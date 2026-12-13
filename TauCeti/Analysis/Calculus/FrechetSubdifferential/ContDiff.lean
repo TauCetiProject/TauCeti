@@ -182,9 +182,9 @@ private theorem exists_isMaxOn_sub_paraboloid {x₀ : V} {p : V →L[ℝ] ℝ} {
     Euclidean.isCompact_closedBall (hu.add (hψ.upperSemicontinuous.upperSemicontinuousOn _))
   refine ⟨y, hyK, (Euclidean.mem_closedBall_iff_norm.1 hyK).lt_of_ne fun hyr ↦ ?_, hmax⟩
   -- On the boundary sphere `u - ψ ≤ u x₀ - η r < u x₀`, the value at the centre.
-  have h₀ := hmax hx₀K
+  have h₀ := isMaxOn_iff.1 hmax x₀ hx₀K
   have h₁ := hup y hyK
-  simp only [sub_self, map_zero, norm_zero, mem_ofPred_eq, hyr] at h₀ h₁
+  simp only [sub_self, map_zero, norm_zero, hyr] at h₀ h₁
   have : 2 * η / r * r ^ 2 = 2 * η * r := by field_simp
   linarith [mul_pos hη hr]
 
@@ -194,7 +194,7 @@ private theorem eventually_lt_of_isMaxOn {ψ : V → ℝ} {K : Set V} {y : V} (h
     (hmax : IsMaxOn (fun z ↦ u z + -ψ z) K y) :
     ∀ᶠ z in 𝓝[≠] y, u z < ψ z + ‖toEuclidean z - toEuclidean y‖ ^ 2 + (u y - ψ y) := by
   filter_upwards [nhdsWithin_le_nhds hK, self_mem_nhdsWithin] with z hz hzy
-  have h₁ : u z + -ψ z ≤ u y + -ψ y := hmax hz
+  have h₁ : u z + -ψ z ≤ u y + -ψ y := isMaxOn_iff.1 hmax z hz
   have h₂ : 0 < ‖toEuclidean z - toEuclidean y‖ ^ 2 :=
     pow_pos (norm_pos_iff.2 (sub_ne_zero.2 (toEuclidean.injective.ne hzy))) 2
   linarith
@@ -208,21 +208,18 @@ private theorem norm_fderiv_paraboloid_sub_le (p : V →L[ℝ] ℝ) {c : ℝ} (h
       2 * c * (‖toEuclidean y - toEuclidean x₀‖ *
         ‖(toEuclidean (E := V) : V →L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ V)))‖) := by
   set E := (toEuclidean (E := V) : V →L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ V)))
-  have h₁ : HasFDerivAt (fun z ↦ toEuclidean z - toEuclidean x₀) E y :=
-    toEuclidean.hasFDerivAt.sub_const _
-  have h₂ : HasFDerivAt (fun z ↦ toEuclidean z - toEuclidean y) E y :=
-    toEuclidean.hasFDerivAt.sub_const _
+  have hsq (a : V) : HasFDerivAt (fun z ↦ ‖toEuclidean z - toEuclidean a‖ ^ 2)
+      ((2 : ℝ) • (innerSL ℝ (toEuclidean y - toEuclidean a)).comp E) y := by
+    simpa only [ofNat_smul_eq_nsmul] using (toEuclidean.hasFDerivAt.sub_const (toEuclidean a)
+      (x := y)).norm_sq
+  have hcenter : HasFDerivAt (𝕜 := ℝ) (fun z ↦ ‖toEuclidean z - toEuclidean y‖ ^ 2) 0 y := by
+    simpa only [sub_self, map_zero, ContinuousLinearMap.zero_comp, smul_zero] using hsq y
   have hD : HasFDerivAt (fun z ↦ p (z - x₀) + c * ‖toEuclidean z - toEuclidean x₀‖ ^ 2 +
       ‖toEuclidean z - toEuclidean y‖ ^ 2 + k)
       (p + (2 * c) • (innerSL ℝ (toEuclidean y - toEuclidean x₀)).comp E) y :=
     ((((p.hasFDerivAt.comp y ((hasFDerivAt_id y).sub_const x₀)).add
-      (h₁.norm_sq.const_mul c)).add h₂.norm_sq).add_const _).congr_fderiv (by
-        ext h
-        simp only [ContinuousLinearMap.comp_id, map_sub, ContinuousLinearMap.sub_comp, sub_self,
-          map_zero, ContinuousLinearMap.zero_comp, nsmul_zero, add_zero, add_apply, smul_apply,
-          sub_apply, ContinuousLinearMap.comp_apply, coe_innerSL_apply, nsmul_eq_mul,
-          Nat.cast_ofNat, smul_eq_mul, add_right_inj]
-        ring)
+      ((hsq x₀).const_mul c)).add hcenter).add_const k).congr_fderiv (by
+        simp only [ContinuousLinearMap.comp_id, ← mul_smul, mul_comm c 2, add_zero])
   rw [hD.fderiv, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg (mul_nonneg zero_le_two hc)]
   refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg zero_le_two hc)
   exact (ContinuousLinearMap.opNorm_comp_le _ _).trans_eq (by rw [innerSL_apply_norm])
@@ -248,7 +245,7 @@ theorem exists_contDiff_infty_upper_contact (hΩ : IsOpen Ω) (hu : UpperSemicon
   have hψ : ContDiff ℝ ∞ ψ := (p.contDiff.comp (contDiff_id.sub contDiff_const)).add
     (contDiff_const.mul ((toEuclidean.contDiff.sub contDiff_const).norm_sq ℝ))
   have hy₀ : u x₀ + -ψ x₀ ≤ u y + -ψ y :=
-    hmax (Euclidean.ball_subset_closedBall (Euclidean.mem_ball_self hr))
+    isMaxOn_iff.1 hmax x₀ (Euclidean.ball_subset_closedBall (Euclidean.mem_ball_self hr))
   have hψ₀ : ψ x₀ = 0 := by simp [ψ]
   have hψy : p (y - x₀) ≤ ψ y := le_add_of_nonneg_right (by positivity)
   refine ⟨y, hyΩ, hyd, abs_sub_lt_iff.2 ⟨by linarith, by linarith⟩,
