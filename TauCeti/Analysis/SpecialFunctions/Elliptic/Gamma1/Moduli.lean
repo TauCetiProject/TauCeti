@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Quoti
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ExactOrder
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.LatticeClassification
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Diamond
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.GammaSet
 
 /-!
@@ -84,7 +84,7 @@ embedding `μ_{NM} ↪ E[NM]` to `μ_N`, using compatible primitive roots
   order `N`, from its sibling `Gamma1.ExactOrder`.
 * `PeriodPair.coprime_gcd_of_addOrderOf_weierstrassPoint_div`, stating that a division point
   `(m ω₁ + n ω₂) / N` of exact order `N` has `gcd(m, n)` prime to `N`, comes from
-  `TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion`.
+  `TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic`.
 * `TauCeti.gamma1QuotientDiamond N`, the diamond action of `(ℤ/Nℤ)ˣ` on `Γ₁(N) \ X` for any
   `SL(2, ℤ)`-space `X`, comes from `TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Diamond`.
 * The map `PointedWeierstrassCurve.nsmulExactOrder` comes from
