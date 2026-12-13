@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Determinant.Line
+public import TauCeti.LinearAlgebra.Prod.Ker
 
 /-!
 # Gauge-fixed operators of a complex and their determinant lines
@@ -26,7 +27,8 @@ row: they are the cohomology of the complex at `B` and at `C`.
   sends the class of `c` to `c - d₀ g` (`LinearMap.coe_gaugeFixedKerEquiv_symm_mk`).
 * **The cokernel.** Since `P` is onto and `B = ker P + ker d₁`, the range of `(P, d₁)` is
   `A × range d₁` (`LinearMap.range_prod_eq_prod_top_range`), and the second coordinate is a linear
-  isomorphism `coker (P, d₁) ≃ C ⧸ range d₁` (`LinearMap.gaugeFixedCokerEquiv`).
+  isomorphism `coker (P, d₁) ≃ C ⧸ range d₁` (`LinearMap.gaugeFixedCokerEquiv`). This side needs
+  only that `P ∘ d₀` is onto.
 
 So for two gauge rows `P : B → A` and `Q : B → A'` the determinant lines
 `det (ker L) ⊗ (det (coker L))^*` of `L_P = (P, d₁)` and of `L_Q = (Q, d₁)` are canonically
@@ -40,9 +42,11 @@ the identity and comparisons compose (`LinearMap.gaugeFixedDetLineEquiv_self`,
 functions, gives the comparison of `L_P` with `L_(e ∘ P)` that is the transport of determinant lines
 along the commuting square `(id, e × id)` (`LinearMap.gaugeFixedDetLineEquiv_comp_eq_detLineCongr`).
 
-In Seiberg–Witten theory this compares the determinant lines of the linearized equations in two
-gauge slices, such as Taubes's charge-one slice of the large-parameter equations and the slice of
-the metric on determinant connections and spinors; see
+The determinant lines here are those of `LinearMap.detLine`; they are lines only when
+`ker d₁ ⧸ range d₀` and `C ⧸ range d₁` are finite-dimensional. In Seiberg–Witten theory this is
+the algebraic input for comparing the determinant lines of the linearized equations in two gauge
+slices, such as Taubes's charge-one slice of the large-parameter equations and the slice of the
+metric on determinant connections and spinors; the gauge rows of these slices are in
 `TauCeti.Analysis.PDE.SeibergWitten.GaugeLaplacian`.
 
 ## Main definitions
@@ -78,60 +82,58 @@ variable {R : Type*} [Ring R] {G B A C : Type*} [AddCommGroup G] [Module R G]
 private def gaugeCorrection (hP : Function.Bijective (P ∘ₗ d₀)) (b : B) : G :=
   (LinearEquiv.ofBijective (P ∘ₗ d₀) hP).symm (P b)
 
+private theorem gaugeCorrection_def (hP : Function.Bijective (P ∘ₗ d₀)) (b : B) :
+    gaugeCorrection hP b = (LinearEquiv.ofBijective (P ∘ₗ d₀) hP).symm (P b) :=
+  rfl
+
 private theorem apply_gaugeCorrection (hP : Function.Bijective (P ∘ₗ d₀)) (b : B) :
     P (d₀ (gaugeCorrection hP b)) = P b :=
   (LinearEquiv.ofBijective (P ∘ₗ d₀) hP).apply_symm_apply (P b)
 
-/-- Subtracting the gauge correction moves `b` into the slice `ker P`. -/
-private theorem apply_sub_gaugeCorrection (hP : Function.Bijective (P ∘ₗ d₀)) (b : B) :
-    P (b - d₀ (gaugeCorrection hP b)) = 0 := by
-  rw [map_sub, apply_gaugeCorrection, sub_self]
-
-private theorem mem_ker_prod_iff {b : B} : b ∈ ker (P.prod d₁) ↔ P b = 0 ∧ d₁ b = 0 := by
-  rw [ker_prod, Submodule.mem_inf, mem_ker, mem_ker]
-
-/-- The kernel of the gauge-fixed operator lies in the cocycles `ker d₁`. -/
-private theorem ker_prod_le_ker_right : ker (P.prod d₁) ≤ ker d₁ :=
-  (ker_prod P d₁).trans_le inf_le_right
+/-- Subtracting the gauge correction moves a cocycle `c` into the kernel of `(P, d₁)`. -/
+private theorem sub_gaugeCorrection_mem_ker_prod (h : d₁ ∘ₗ d₀ = 0)
+    (hP : Function.Bijective (P ∘ₗ d₀)) (c : ker d₁) :
+    (c : B) - d₀ (gaugeCorrection hP c) ∈ ker (P.prod d₁) := by
+  have hd₀ (g : G) : d₁ (d₀ g) = 0 := LinearMap.congr_fun h g
+  exact mem_ker_prod.2 ⟨by rw [map_sub, apply_gaugeCorrection, sub_self],
+    by rw [map_sub, hd₀, mem_ker.1 c.property, sub_zero]⟩
 
 /-- **The configurations split into slice and gauge directions.** If `d₁ ∘ d₀ = 0` and `P ∘ d₀` is
-bijective, every configuration is a sum of an element of the slice `ker P` and a cocycle; indeed
-the gauge directions `range d₀` are cocycles complementing `ker P`. -/
-theorem ker_sup_ker_eq_top_of_bijective_comp (h : d₁ ∘ₗ d₀ = 0)
-    (hP : Function.Bijective (P ∘ₗ d₀)) : ker P ⊔ ker d₁ = ⊤ := by
+onto, every configuration is a sum of an element of the slice `ker P` and a cocycle; indeed
+`b = (b - d₀ g) + d₀ g` for any `g` with `P (d₀ g) = P b`. -/
+theorem ker_sup_ker_eq_top_of_surjective_comp (h : d₁ ∘ₗ d₀ = 0)
+    (hP : Function.Surjective (P ∘ₗ d₀)) : ker P ⊔ ker d₁ = ⊤ := by
   refine eq_top_iff.2 fun b _ ↦ ?_
-  rw [← sub_add_cancel b (d₀ (gaugeCorrection hP b))]
-  refine Submodule.add_mem_sup (mem_ker.2 (apply_sub_gaugeCorrection hP b)) (mem_ker.2 ?_)
-  exact LinearMap.congr_fun h _
+  obtain ⟨g, hg⟩ := hP (P b)
+  rw [← sub_add_cancel b (d₀ g)]
+  refine Submodule.add_mem_sup (mem_ker.2 ?_) (mem_ker.2 (LinearMap.congr_fun h g))
+  rw [map_sub, ← comp_apply, hg, sub_self]
 
-/-- **The range of the gauge-fixed operator.** If `d₁ ∘ d₀ = 0` and `P ∘ d₀` is bijective, the
-range of `(P, d₁)` is `A × range d₁`. -/
-theorem range_prod_eq_prod_top_range (h : d₁ ∘ₗ d₀ = 0) (hP : Function.Bijective (P ∘ₗ d₀)) :
+/-- **The range of the gauge-fixed operator.** If `d₁ ∘ d₀ = 0` and `P ∘ d₀` is onto, the range of
+`(P, d₁)` is `A × range d₁`. -/
+theorem range_prod_eq_prod_top_range (h : d₁ ∘ₗ d₀ = 0) (hP : Function.Surjective (P ∘ₗ d₀)) :
     range (P.prod d₁) = (⊤ : Submodule R A).prod (range d₁) := by
-  rw [range_prod_eq (ker_sup_ker_eq_top_of_bijective_comp h hP),
-    range_eq_top.2 (Function.Surjective.of_comp (f := P) hP.2)]
+  rw [range_prod_eq (ker_sup_ker_eq_top_of_surjective_comp h hP),
+    range_eq_top.2 (Function.Surjective.of_comp (f := P) hP)]
 
 variable (d₀) in
 /-- The class map `ker (P, d₁) → ker d₁ ⧸ range d₀`. -/
 private def gaugeFixedKerMap : ker (P.prod d₁) →ₗ[R] ker d₁ ⧸ (range d₀).comap (ker d₁).subtype :=
-  ((range d₀).comap (ker d₁).subtype).mkQ ∘ₗ
-    Submodule.inclusion (ker_prod_le_ker_right (P := P) (d₁ := d₁))
+  ((range d₀).comap (ker d₁).subtype).mkQ ∘ₗ Submodule.inclusion (ker_prod_le_ker_right P d₁)
 
 private theorem gaugeFixedKerMap_bijective (h : d₁ ∘ₗ d₀ = 0)
     (hP : Function.Bijective (P ∘ₗ d₀)) :
     Function.Bijective (gaugeFixedKerMap d₀ (P := P) (d₁ := d₁)) := by
-  have hd₀ (g : G) : d₁ (d₀ g) = 0 := LinearMap.congr_fun h g
   refine ⟨(injective_iff_map_eq_zero _).2 fun b hb ↦ ?_, fun c ↦ ?_⟩
   · -- A slice element that is a gauge direction `d₀ g` has `P (d₀ g) = 0`, so `g = 0`.
     obtain ⟨g, hg⟩ := (Submodule.Quotient.mk_eq_zero _).1 hb
-    have hPb : P b = 0 := (mem_ker_prod_iff.1 b.property).1
+    have hPb : P b = 0 := (mem_ker_prod.1 b.property).1
     have hg' : (b : B) = d₀ g := hg.symm
     have : g = 0 := hP.1 (by simp [← hg', hPb])
     exact Subtype.ext (by simp [hg', this])
   · -- A cocycle `c` is cohomologous to `c - d₀ g`, which lies in the slice.
     obtain ⟨c, rfl⟩ := Submodule.Quotient.mk_surjective _ c
-    refine ⟨⟨c - d₀ (gaugeCorrection hP c), mem_ker_prod_iff.2
-      ⟨apply_sub_gaugeCorrection hP c, by simp [hd₀, mem_ker.1 c.property]⟩⟩, ?_⟩
+    refine ⟨⟨_, sub_gaugeCorrection_mem_ker_prod h hP c⟩, ?_⟩
     refine (Submodule.Quotient.eq _).2 ?_
     simp [Submodule.mem_comap]
 
@@ -155,39 +157,37 @@ theorem coe_gaugeFixedKerEquiv_symm_mk (h : d₁ ∘ₗ d₀ = 0) (hP : Function
     (c : ker d₁) :
     ((gaugeFixedKerEquiv h hP).symm (Submodule.Quotient.mk c) : B) =
       c - d₀ ((LinearEquiv.ofBijective (P ∘ₗ d₀) hP).symm (P c)) := by
-  have hd₀ (g : G) : d₁ (d₀ g) = 0 := LinearMap.congr_fun h g
-  have hmem : (c : B) - d₀ (gaugeCorrection hP c) ∈ ker (P.prod d₁) :=
-    mem_ker_prod_iff.2 ⟨apply_sub_gaugeCorrection hP c, by simp [hd₀, mem_ker.1 c.property]⟩
-  have heq : (gaugeFixedKerEquiv h hP).symm (Submodule.Quotient.mk c) = ⟨_, hmem⟩ := by
+  have heq : (gaugeFixedKerEquiv h hP).symm (Submodule.Quotient.mk c) =
+      ⟨_, sub_gaugeCorrection_mem_ker_prod h hP c⟩ := by
     refine (gaugeFixedKerEquiv h hP).symm_apply_eq.2 ?_
     rw [gaugeFixedKerEquiv_apply]
     refine (Submodule.Quotient.eq _).2 ?_
     simp [Submodule.mem_comap]
-  rw [heq]
-  rfl
+  rw [heq, Submodule.coe_mk, gaugeCorrection_def]
 
 variable (d₁ P) in
 /-- The second coordinate followed by the quotient map, `A × C → C ⧸ range d₁`. -/
 private def gaugeFixedCokerMap : A × C →ₗ[R] C ⧸ range d₁ :=
   (range d₁).mkQ ∘ₗ snd R A C
 
-private theorem ker_gaugeFixedCokerMap_eq (h : d₁ ∘ₗ d₀ = 0) (hP : Function.Bijective (P ∘ₗ d₀)) :
+private theorem ker_gaugeFixedCokerMap_eq (h : d₁ ∘ₗ d₀ = 0)
+    (hP : Function.Surjective (P ∘ₗ d₀)) :
     range (P.prod d₁) = ker (gaugeFixedCokerMap d₁ (A := A)) := by
   rw [range_prod_eq_prod_top_range h hP]
   ext ⟨a, c⟩
   simp [gaugeFixedCokerMap, Submodule.mem_prod]
 
 /-- **The cokernel of a gauge-fixed operator is the cokernel of `d₁`.** If `d₁ ∘ d₀ = 0` and
-`P ∘ d₀` is bijective, the second coordinate induces a linear isomorphism
+`P ∘ d₀` is onto, the second coordinate induces a linear isomorphism
 `coker (P, d₁) ≃ C ⧸ range d₁`. -/
-def gaugeFixedCokerEquiv (h : d₁ ∘ₗ d₀ = 0) (hP : Function.Bijective (P ∘ₗ d₀)) :
+def gaugeFixedCokerEquiv (h : d₁ ∘ₗ d₀ = 0) (hP : Function.Surjective (P ∘ₗ d₀)) :
     ((A × C) ⧸ range (P.prod d₁)) ≃ₗ[R] C ⧸ range d₁ :=
   (Submodule.quotEquivOfEq _ _ (ker_gaugeFixedCokerMap_eq h hP)).trans
     ((gaugeFixedCokerMap d₁ (A := A)).quotKerEquivOfSurjective
       ((range d₁).mkQ_surjective.comp fun c ↦ ⟨(0, c), rfl⟩))
 
 @[simp]
-theorem gaugeFixedCokerEquiv_mk (h : d₁ ∘ₗ d₀ = 0) (hP : Function.Bijective (P ∘ₗ d₀))
+theorem gaugeFixedCokerEquiv_mk (h : d₁ ∘ₗ d₀ = 0) (hP : Function.Surjective (P ∘ₗ d₀))
     (x : A × C) :
     gaugeFixedCokerEquiv h hP (Submodule.Quotient.mk x) = Submodule.Quotient.mk x.2 :=
   (rfl)
@@ -195,7 +195,7 @@ theorem gaugeFixedCokerEquiv_mk (h : d₁ ∘ₗ d₀ = 0) (hP : Function.Biject
 /-- The inverse of `LinearMap.gaugeFixedCokerEquiv` sends the class of `c` to the class of
 `(0, c)`. -/
 @[simp]
-theorem gaugeFixedCokerEquiv_symm_mk (h : d₁ ∘ₗ d₀ = 0) (hP : Function.Bijective (P ∘ₗ d₀))
+theorem gaugeFixedCokerEquiv_symm_mk (h : d₁ ∘ₗ d₀ = 0) (hP : Function.Surjective (P ∘ₗ d₀))
     (c : C) :
     (gaugeFixedCokerEquiv h hP).symm (Submodule.Quotient.mk c) =
       Submodule.Quotient.mk ((0 : A), c) := by
@@ -218,13 +218,13 @@ and both cokernels are `C ⧸ range d₁` (`LinearMap.gaugeFixedKerEquiv`,
 def gaugeFixedDetLineEquiv (h : d₁ ∘ₗ d₀ = 0) (hP : Function.Bijective (P ∘ₗ d₀))
     (hQ : Function.Bijective (Q ∘ₗ d₀)) : (P.prod d₁).detLine ≃ₗ[R] (Q.prod d₁).detLine :=
   detLineCongrKerCoker ((gaugeFixedKerEquiv h hP).trans (gaugeFixedKerEquiv h hQ).symm)
-    ((gaugeFixedCokerEquiv h hP).trans (gaugeFixedCokerEquiv h hQ).symm)
+    ((gaugeFixedCokerEquiv h hP.2).trans (gaugeFixedCokerEquiv h hQ.2).symm)
 
 theorem gaugeFixedDetLineEquiv_def (h : d₁ ∘ₗ d₀ = 0) (hP : Function.Bijective (P ∘ₗ d₀))
     (hQ : Function.Bijective (Q ∘ₗ d₀)) :
     gaugeFixedDetLineEquiv h hP hQ =
       detLineCongrKerCoker ((gaugeFixedKerEquiv h hP).trans (gaugeFixedKerEquiv h hQ).symm)
-        ((gaugeFixedCokerEquiv h hP).trans (gaugeFixedCokerEquiv h hQ).symm) :=
+        ((gaugeFixedCokerEquiv h hP.2).trans (gaugeFixedCokerEquiv h hQ.2).symm) :=
   (rfl)
 
 /-- **The comparison on kernels is the projection along the gauge orbits.** The isomorphism of
@@ -260,8 +260,8 @@ theorem gaugeFixedDetLineEquiv_trans (h : d₁ ∘ₗ d₀ = 0) (hP : Function.B
 theorem gaugeFixedDetLineEquiv_symm (h : d₁ ∘ₗ d₀ = 0) (hP : Function.Bijective (P ∘ₗ d₀))
     (hQ : Function.Bijective (Q ∘ₗ d₀)) :
     (gaugeFixedDetLineEquiv h hP hQ).symm = gaugeFixedDetLineEquiv h hQ hP := by
-  rw [gaugeFixedDetLineEquiv_def, gaugeFixedDetLineEquiv_def, detLineCongrKerCoker_symm]
-  congr 1
+  rw [gaugeFixedDetLineEquiv_def, gaugeFixedDetLineEquiv_def, detLineCongrKerCoker_symm,
+    LinearEquiv.trans_symm, LinearEquiv.symm_symm, LinearEquiv.trans_symm, LinearEquiv.symm_symm]
 
 /-- **Rescaling the gauge row.** For a linear isomorphism `e : A ≃ A'`, the comparison of `(P, d₁)`
 with `(e ∘ P, d₁)` is the transport of determinant lines along the commuting square with the
@@ -277,18 +277,14 @@ theorem gaugeFixedDetLineEquiv_comp_eq_detLineCongr (h : d₁ ∘ₗ d₀ = 0)
   congr 1
   · ext b
     rw [coe_gaugeFixedKerEquiv_trans_symm_apply]
-    have hPb : P b = 0 := (mem_ker_prod_iff.1 b.property).1
+    have hPb : P b = 0 := (mem_ker_prod.1 b.property).1
     simp [hPb]
   · refine LinearEquiv.toLinearMap_injective
       (Submodule.linearMap_qext _ (LinearMap.ext fun x ↦ ?_))
     obtain ⟨a, c⟩ := x
-    simp only [LinearMap.coe_comp, Function.comp_apply, Submodule.mkQ_apply,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, gaugeFixedCokerEquiv_mk,
-      gaugeFixedCokerEquiv_symm_mk]
-    rw [Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
-    refine (Submodule.Quotient.eq _).2 ?_
-    rw [range_prod_eq_prod_top_range h (e.bijective.comp hP)]
-    simp [Submodule.mem_prod]
+    simp [Submodule.Quotient.equiv_apply, Submodule.Quotient.eq,
+      range_prod_eq_prod_top_range (P := e.toLinearMap ∘ₗ P) h (e.surjective.comp hP.2),
+      Submodule.mem_prod]
 
 end CommRing
 
