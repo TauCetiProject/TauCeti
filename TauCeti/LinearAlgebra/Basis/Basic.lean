@@ -342,19 +342,13 @@ vanish. The basis need not be finite. -/
 theorem ringHom_comp_ne_zero {R S F : Type*} [NonAssocRing R] [NonAssocSemiring S] [Nontrivial S]
     [FunLike F R S] [RingHomClass F R S] (b : Basis ι ℤ R) (ψ : F) : ⇑ψ ∘ ⇑b ≠ 0 := by
   intro h
-  have h1 : (1 : R) + ∑ i ∈ (b.repr 1).support, (-b.repr 1 i).toNat • b i =
-      ∑ i ∈ (b.repr 1).support, (b.repr 1 i).toNat • b i := by
-    have hrepr : ∑ i ∈ (b.repr 1).support, b.repr 1 i • b i = 1 := by
-      simpa [Finsupp.linearCombination_apply, Finsupp.sum] using b.linearCombination_repr 1
-    conv_lhs => arg 1; rw [← hrepr]
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← natCast_zsmul, ← natCast_zsmul, ← add_zsmul]
-    congr 1
-    omega
-  have h0 : ∀ i, ψ (b i) = 0 := congrFun h
-  have hψ : (1 : S) = 0 := by simpa [map_sum, map_nsmul, h0] using congrArg ψ h1
-  exact one_ne_zero hψ
+  have hspan : AddSubgroup.closure (Set.range b) = ⊤ := by
+    rw [← Submodule.span_int_eq_addSubgroupClosure, b.span_eq, Submodule.top_toAddSubgroup]
+  have hψ : (ψ : R →+ S) = 0 := by
+    apply AddMonoidHom.eq_of_eqOn_dense hspan
+    rintro _ ⟨i, rfl⟩
+    exact congrFun h i
+  exact one_ne_zero ((map_one ψ).symm.trans (DFunLike.congr_fun hψ 1))
 
 end Int
 
