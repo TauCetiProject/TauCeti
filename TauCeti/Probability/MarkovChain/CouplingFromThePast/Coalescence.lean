@@ -11,6 +11,7 @@ import TauCeti.Data.ENat.LeastBound
 import TauCeti.MeasureTheory.MeasurableSpace.LeastENatBound
 import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.Kernel.Composition.Power
+import TauCeti.Probability.Process.HittingTime.GeometricTail
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.Independence.InfinitePi
 
@@ -59,8 +60,8 @@ so `T` is almost surely finite exactly when some `F_t` is constant with positive
 * `TauCeti.Probability.measure_lt_backwardCoalescenceTime_add_le`,
   `TauCeti.Probability.measureReal_lt_backwardCoalescenceTime_add_le`: the tail of the backward
   coalescence time is submultiplicative.
-* `TauCeti.Probability.measure_lt_backwardCoalescenceTime_mul_le`: the geometric tail
-  `P (m t < T) ≤ P (t < T) ^ m`.
+* `TauCeti.Probability.measureReal_lt_backwardCoalescenceTime_mul_le`: the geometric tail
+  `P (m t < T) ≤ (1 - P (T ≤ t)) ^ m`.
 * `TauCeti.Probability.ae_backwardCoalescenceTime_lt_top_iff`: the backward compositions coalesce
   almost surely exactly when some `F_t` is constant with positive probability.
 * `TauCeti.Probability.hasLaw_backwardMap_backwardCoalescenceTime`: the exactness theorem of
@@ -406,19 +407,25 @@ theorem measureReal_lt_backwardCoalescenceTime_add_le [Countable S]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _))
     (measure_lt_backwardCoalescenceTime_add_le hf hindep hlaw s t)
 
-/-- **Geometric tail of the backward coalescence time**: `P (m t < T) ≤ P (t < T) ^ m`. -/
-theorem measure_lt_backwardCoalescenceTime_mul_le [Countable S] [MeasurableSingletonClass S]
-    (hf : Measurable (uncurry f)) (hindep : iIndepFun U P) (hlaw : ∀ i, HasLaw (U i) ρ P)
-    (m t : ℕ) :
-    P {ω | ((m * t : ℕ) : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)} ≤
-      P {ω | (t : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)} ^ m := by
+/-- The event that the backward coalescence time is at most `t` is null measurable. -/
+private theorem nullMeasurableSet_backwardCoalescenceTime_le [Countable S]
+    [MeasurableSingletonClass S] (hf : Measurable (uncurry f)) (hlaw : ∀ i, HasLaw (U i) ρ P)
+    (t : ℕ) : NullMeasurableSet {ω | backwardCoalescenceTime f (fun i => U i ω) ≤ t} P :=
+  ((measurable_backwardCoalescenceTime hf).comp_aemeasurable
+    (aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable)).nullMeasurable
+    (MeasurableSet.of_discrete : MeasurableSet (Set.Iic (t : ℕ∞)))
+
+/-- **Geometric tail of the backward coalescence time**:
+`P (m t < T) ≤ (1 - P (T ≤ t)) ^ m`. -/
+theorem measureReal_lt_backwardCoalescenceTime_mul_le [Countable S]
+    [MeasurableSingletonClass S] (hf : Measurable (uncurry f)) (hindep : iIndepFun U P)
+    (hlaw : ∀ i, HasLaw (U i) ρ P) (m t : ℕ) :
+    P.real {ω | ((m * t : ℕ) : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)} ≤
+      (1 - P.real {ω | backwardCoalescenceTime f (fun i => U i ω) ≤ t}) ^ m := by
   have := hindep.isProbabilityMeasure
-  induction m with
-  | zero => simpa using prob_le_one
-  | succ m ih =>
-    rw [Nat.succ_mul, pow_succ]
-    exact (measure_lt_backwardCoalescenceTime_add_le hf hindep hlaw (m * t) t).trans
-      (by gcongr)
+  exact Measure.measureReal_natCast_mul_lt_le_pow_of_submultiplicative P
+    (measureReal_lt_backwardCoalescenceTime_add_le hf hindep hlaw) m
+    (nullMeasurableSet_backwardCoalescenceTime_le hf hlaw t)
 
 /-- **Almost sure coalescence.** The backward compositions coalesce almost surely if and only if
 some composition of finitely many maps is constant with positive probability. -/
@@ -427,34 +434,10 @@ theorem ae_backwardCoalescenceTime_lt_top_iff [Countable S] [MeasurableSingleton
     (∀ᵐ ω ∂P, backwardCoalescenceTime f (fun i => U i ω) < ⊤) ↔
       ∃ t : ℕ, 0 < P {ω | backwardCoalescenceTime f (fun i => U i ω) ≤ t} := by
   have := hindep.isProbabilityMeasure
-  refine ⟨fun hT => ?_, fun ⟨t, ht⟩ => ?_⟩
-  · -- `{T < ⊤}` is the union of the events `{T ≤ t}`, and it has probability one.
-    by_contra! h
-    have h0 : P {ω | backwardCoalescenceTime f (fun i => U i ω) < ⊤} = 0 :=
-      measure_mono_null (fun ω hω => Set.mem_iUnion.2 ⟨_, (ENat.natCast_toNat hω.ne).ge⟩)
-        (measure_iUnion_null fun t => nonpos_iff_eq_zero.1 (h t))
-    obtain ⟨ω, h1, h2⟩ := (hT.and (measure_eq_zero_iff_ae_notMem.1 h0)).exists
-    exact h2 h1
-  · -- `P (t < T) < 1`, and `P (T = ⊤) ≤ P (m t < T) ≤ P (t < T) ^ m` for every `m`.
-    have hU : AEMeasurable (fun ω i => U i ω) P :=
-      aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable
-    have hle : NullMeasurableSet {ω | backwardCoalescenceTime f (fun i => U i ω) ≤ t} P :=
-      ((measurable_backwardCoalescenceTime hf).comp_aemeasurable hU).nullMeasurable
-        (MeasurableSet.of_discrete : MeasurableSet (Set.Iic (t : ℕ∞)))
-    have hq : P {ω | (t : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)} < 1 := by
-      have hc : {ω | (t : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)} =
-          {ω | backwardCoalescenceTime f (fun i => U i ω) ≤ t}ᶜ := by
-        ext
-        simp only [Set.mem_ofPred_eq, Set.mem_compl_iff, not_le]
-      rw [hc, prob_compl_eq_one_sub₀ hle]
-      exact ENNReal.sub_lt_self ENNReal.one_ne_top one_ne_zero ht.ne'
-    rw [ae_iff]
-    refine nonpos_iff_eq_zero.1 (ge_of_tendsto' (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hq)
-      fun m => ?_)
-    refine (measure_mono fun ω hω => ?_).trans (measure_lt_backwardCoalescenceTime_mul_le hf
-      hindep hlaw m t)
-    rw [Set.mem_ofPred_eq, not_lt_top_iff.1 hω]
-    exact ENat.natCast_lt_top _
+  refine (Measure.ae_lt_top_iff_of_submultiplicative_tail P
+    (measureReal_lt_backwardCoalescenceTime_add_le hf hindep hlaw)
+    (nullMeasurableSet_backwardCoalescenceTime_le hf hlaw)).trans (exists_congr fun t => ?_)
+  rw [measureReal_def, ENNReal.toReal_pos_iff, and_iff_left (measure_lt_top _ _)]
 
 /-- The law of `F_T x` under the product of copies of the noise law is invariant for `κ`. -/
 private theorem invariant_map_infinitePi [Countable S] [MeasurableSingletonClass S]
