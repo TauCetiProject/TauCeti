@@ -55,11 +55,11 @@ positivity results over `RCLike` would fix the wrong one of the two for the `ℂ
 
 ## Main results
 
-* `Representation.isInvariantSesqForm_iff_of_closure_eq_top`: invariance may be tested on a
-  generating set of the group.
 * `Representation.isInvariantSesqForm_sumOfConjugatesSesqForm`: that sum is invariant.
 * `Representation.isPosSemidef_sumOfConjugatesSesqForm`: that sum is positive semidefinite if the
   form is.
+* `Representation.isInvariantSesqForm_iff_of_closure_eq_top`: invariance may be tested on a
+  generating set of the group.
 * `Representation.exists_isInvariantSesqForm_isPosSemidef_apply_self_ne_zero`: **a
   complex representation of a finite group carries a positive definite invariant Hermitian
   form.**  This is the unitarian trick for a finite group, with the undivided sum in
