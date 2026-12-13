@@ -23,6 +23,7 @@ recovers the predicate from the invariant.
 ## Main results
 
 * `TauCeti.leastENatBound`: the infimum in `ℕ∞` of the natural numbers satisfying a predicate.
+* `TauCeti.leastENatBound_eq_iInf`: the least bound as the infimum `⨅ (n : ℕ) (_ : P n), n`.
 * `TauCeti.leastENatBound_le_iff`: `leastENatBound P ≤ n ↔ ∃ m ≤ n, P m`.
 * `TauCeti.leastENatBound_eq_natCast_iff`: the value is `n` exactly when `n` is the least natural
   number satisfying the predicate.
@@ -43,6 +44,12 @@ variable {P Q : ℕ → Prop}
 numbers satisfying `P`, which is `⊤` when there are none. -/
 noncomputable def leastENatBound (P : ℕ → Prop) : ℕ∞ :=
   ⨅ n : {n : ℕ // P n}, ((n : ℕ) : ℕ∞)
+
+/-- The least bound is the infimum in `ℕ∞` of the natural numbers satisfying the predicate,
+written as an infimum over `n` and over the proofs of `P n`. -/
+theorem leastENatBound_eq_iInf (P : ℕ → Prop) :
+    leastENatBound P = ⨅ (n : ℕ) (_ : P n), (n : ℕ∞) := by
+  rw [leastENatBound, iInf_subtype]
 
 /-- A lower bound for the least bound is a lower bound for every natural number satisfying the
 predicate. -/
