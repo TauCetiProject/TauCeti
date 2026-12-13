@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Martingale.OnCover
+public import TauCeti.Probability.Martingale.Transform.StartedDistribution
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.Int.Interval
 
@@ -23,7 +23,7 @@ and every `ℱ k`-measurable set `A` of finite measure, the transform of the dif
 `(k, b]` exceeds `α ‖f b - f k‖_∞` on at most the fraction `η` of `A`. This is the form in which a
 weak-type bound for the transform enters Burkholder's good-λ method: on a σ-finite filtration, a
 weak-type bound from `H^q` to `L^{q, ∞}` with constant `K` gives a started distribution bound with
-`η = (K / α) ^ q` (`TauCeti.MartingaleOnCover.measure_inter_lt_eNorm_sum_le`).
+`η = (K / α) ^ q` (`TauCeti.startedDistributionBound_of_eLorentzNorm_le`).
 
 The main result is **Burkholder's good-λ inequality** for the maximal function
 `M = max_{a ≤ j ≤ b} ‖g j‖` of such a transform
@@ -253,36 +253,7 @@ private theorem startedStopped_eq_sub {ω : Ω} (hω : ω ∈ A) {m : ℤ} (hm :
 
 end StartedStopped
 
-variable [NormedField 𝕜] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [NormedSpace 𝕜 Y]
-  {v : ℤ → Ω → E →L[𝕜] Y}
-
-variable (μ ℱ v) in
-/-- The coefficients `v` satisfy a **started distribution bound** with constants `α` and `η` if,
-for every martingale on a cover `f`, all times `k ≤ b` and every `ℱ k`-measurable set `A` of
-finite measure, the points of `A` at which the transform of the differences of `f` on `(k, b]`,
-`∑_{k < j ≤ b} v j (f j - f (j - 1))`, exceeds `α ‖f b - f k‖_∞` form a set of measure at most
-`η μ(A)`. -/
-def StartedDistributionBound (α η : ℝ≥0∞) : Prop :=
-  ∀ ⦃k b : ℤ⦄, k ≤ b → ∀ ⦃f : ℤ → Ω → E⦄, MartingaleOnCover f ℱ μ →
-    ∀ ⦃A : Set Ω⦄, MeasurableSet[ℱ k] A → μ A < ∞ →
-      μ (A ∩ {ω | α * eLpNorm (f b - f k) ∞ μ <
-        ‖∑ j ∈ Ioc k b, v j ω (f j ω - f (j - 1) ω)‖ₑ}) ≤ η * μ A
-
-/-- The defining property of a started distribution bound. -/
-theorem startedDistributionBound_iff {α η : ℝ≥0∞} :
-    StartedDistributionBound μ ℱ v α η ↔
-      ∀ ⦃k b : ℤ⦄, k ≤ b → ∀ ⦃f : ℤ → Ω → E⦄, MartingaleOnCover f ℱ μ →
-        ∀ ⦃A : Set Ω⦄, MeasurableSet[ℱ k] A → μ A < ∞ →
-          μ (A ∩ {ω | α * eLpNorm (f b - f k) ∞ μ <
-            ‖∑ j ∈ Ioc k b, v j ω (f j ω - f (j - 1) ω)‖ₑ}) ≤ η * μ A :=
-  Iff.rfl
-
-/-- A started distribution bound persists when either constant is increased. -/
-theorem StartedDistributionBound.mono {α α' η η' : ℝ≥0∞} (h : StartedDistributionBound μ ℱ v α η)
-    (hα : α ≤ α') (hη : η ≤ η') : StartedDistributionBound μ ℱ v α' η' :=
-  fun _ _ hkb _ hf _ hA hAμ ↦ (measure_mono (Set.inter_subset_inter_right _
-    fun _ hω ↦ (mul_le_mul_left hα _).trans_lt hω)).trans
-      ((h hkb hf hA hAμ).trans (mul_le_mul_left hη _))
+variable [NormedSpace ℝ E] [Semiring 𝕜] [Module 𝕜 E] [Module 𝕜 Y] {v : ℤ → Ω → E →L[𝕜] Y}
 
 /-- The started and stopped process is a martingale on a cover when `A` is measurable at time `k`
 and the event that `P` has held on `[k, j)` is measurable at time `j - 1` for `k < j ≤ b`. -/
@@ -365,7 +336,8 @@ private theorem measure_inter_firstCrossing_le [CompleteSpace E] {η : ℝ≥0�
   have hnorm := eLpNorm_startedStopped_le hF hk'.2 (W := fun j ω ↦ (w j ω : ℝ))
     (by positivity) (fun _ hω ↦ hω.2.2) (fun _ _ h ↦ h.2)
     (hgood.mono fun _ hω j hj ↦ (hω.2 j (Ioc_subset_Ioc_left hk'.1 hj)).2.2)
-  refine (measure_mono_ae (Filter.eventuallySubset_iff.2 ?_)).trans (hd hk'.2 hF hAk hA.lt_top)
+  refine (measure_mono_ae (Filter.eventuallySubset_iff.2 ?_)).trans
+    (startedDistributionBound_iff.1 hd hk'.2 hF hAk hA.lt_top)
   filter_upwards [hgood] with ω hω ⟨hωS, hωA⟩
   refine ⟨hωA, ?_⟩
   obtain ⟨hcross, hfS, hwS⟩ := hS ω hωS

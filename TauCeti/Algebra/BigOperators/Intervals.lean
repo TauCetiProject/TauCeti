@@ -673,24 +673,17 @@ theorem sum_Ioc_ite_forall_Ico_eq_sub {G : Type*} [AddCommGroup G] (x : ℤ → 
     (hPm : m < n → ¬ P m) :
     ∑ j ∈ Ioc k n, (if ∀ i ∈ Ico k j, P i then x j - x (j - 1) else 0) = x m - x k := by
   rw [mem_Icc] at hm
-  -- For `k ≤ l ≤ n`, the partial sum up to `l` is `x (min l m) - x k`.
-  suffices h : ∀ l, k ≤ l → l ≤ n →
-      ∑ j ∈ Ioc k l, (if ∀ i ∈ Ico k j, P i then x j - x (j - 1) else 0) = x (min l m) - x k by
-    rw [h n (hm.1.trans hm.2) le_rfl, min_eq_right hm.2]
-  intro l hkl
-  induction hkl using Succ.rec with
-  | rfl => simp [min_eq_left hm.1]
-  | succ l hkl ih =>
-    intro hln
-    rw [Order.succ_eq_add_one] at hln ⊢
-    rw [← insert_Ioc_right_eq_Ioc_add_one hkl, sum_insert (by simp), ih (by omega),
-      add_sub_cancel_right]
-    by_cases hlm : l < m
-    · rw [ite_eq_left fun i hi ↦ hP i (by simp only [mem_Ico] at hi ⊢; omega),
-        min_eq_left (by omega : l + 1 ≤ m), min_eq_left hlm.le]
-      abel
-    · rw [ite_eq_right fun h ↦ hPm (by omega) (h m (mem_Ico.2 ⟨hm.1, by omega⟩)),
-        min_eq_right (by omega : m ≤ l + 1), min_eq_right (by omega : m ≤ l), zero_add]
+  -- Split `(k, n]` at `m`: on `(k, m]` the predicate has held throughout, so the sum telescopes;
+  -- on `(m, n]` it has failed at `m`, so every term vanishes.
+  rw [← Ioc_union_Ioc_eq_Ioc hm.1 hm.2, sum_union (Ioc_disjoint_Ioc_of_le le_rfl),
+    ← sum_Ioc_sub_sub_one x hm.1, ← add_zero (∑ j ∈ Ioc k m, (x j - x (j - 1)))]
+  congr 1
+  · refine sum_congr rfl fun j hj ↦ ite_eq_left fun i hi ↦ hP i ?_
+    simp only [mem_Ioc, mem_Ico] at hj hi ⊢
+    omega
+  · refine sum_eq_zero fun j hj ↦ ite_eq_right fun h ↦ ?_
+    rw [mem_Ioc] at hj
+    exact hPm (by omega) (h m (mem_Ico.2 ⟨hm.1, hj.1⟩))
 
 /-- The product over `Icc (-(N + 1)) (N + 1)` is the product over `Icc (-N) N` times the two new
 factors. This is `Finset.prod_Icc_succ_eq_mul_endpoints` for a commutative monoid. -/

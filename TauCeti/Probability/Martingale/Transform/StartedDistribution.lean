@@ -32,8 +32,11 @@ most the fraction `(K / α) ^ q` of `A`
 
 `μ (A ∩ {α ‖f b - f k‖_∞ < ‖∑_{k < j ≤ b} v j (f j - f (j - 1))‖}) ≤ (K / α) ^ q μ(A)`.
 
-This is the form in which a weak-type bound for a martingale transform enters Burkholder's good-λ
-method, which compares the maximal function of the transform with that of the martingale.
+For `A` of finite measure this is the defining inequality of a **started distribution bound**
+with constants `α` and `η = (K / α) ^ q` (`TauCeti.StartedDistributionBound`,
+`TauCeti.startedDistributionBound_of_eLorentzNorm_le`). This is the form in which a weak-type bound
+for a martingale transform enters Burkholder's good-λ method, which compares the maximal function
+of the transform with that of the martingale.
 
 ## Implementation notes
 
@@ -63,6 +66,42 @@ namespace TauCeti
 variable {Ω 𝕜 E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup Y]
   [Semiring 𝕜] [Module 𝕜 E] [Module 𝕜 Y] {ℱ : Filtration ℤ m}
+
+section StartedDistributionBound
+
+omit [CompleteSpace E]
+
+variable (μ ℱ) in
+/-- The coefficients `v` satisfy a **started distribution bound** with constants `α` and `η` if,
+for every martingale on a cover `f`, all times `k ≤ b` and every `ℱ k`-measurable set `A` of
+finite measure, the points of `A` at which the transform of the differences of `f` on `(k, b]`,
+`∑_{k < j ≤ b} v j (f j - f (j - 1))`, exceeds `α ‖f b - f k‖_∞` form a set of measure at most
+`η μ(A)`. -/
+def StartedDistributionBound (v : ℤ → Ω → E →L[𝕜] Y) (α η : ℝ≥0∞) : Prop :=
+  ∀ ⦃k b : ℤ⦄, k ≤ b → ∀ ⦃f : ℤ → Ω → E⦄, MartingaleOnCover f ℱ μ →
+    ∀ ⦃A : Set Ω⦄, MeasurableSet[ℱ k] A → μ A < ∞ →
+      μ (A ∩ {ω | α * eLpNorm (f b - f k) ∞ μ <
+        ‖∑ j ∈ Ioc k b, v j ω (f j ω - f (j - 1) ω)‖ₑ}) ≤ η * μ A
+
+variable {v : ℤ → Ω → E →L[𝕜] Y}
+
+/-- The defining property of a started distribution bound. -/
+theorem startedDistributionBound_iff {α η : ℝ≥0∞} :
+    StartedDistributionBound μ ℱ v α η ↔
+      ∀ ⦃k b : ℤ⦄, k ≤ b → ∀ ⦃f : ℤ → Ω → E⦄, MartingaleOnCover f ℱ μ →
+        ∀ ⦃A : Set Ω⦄, MeasurableSet[ℱ k] A → μ A < ∞ →
+          μ (A ∩ {ω | α * eLpNorm (f b - f k) ∞ μ <
+            ‖∑ j ∈ Ioc k b, v j ω (f j ω - f (j - 1) ω)‖ₑ}) ≤ η * μ A :=
+  Iff.rfl
+
+/-- A started distribution bound persists when either constant is increased. -/
+theorem StartedDistributionBound.mono {α α' η η' : ℝ≥0∞} (h : StartedDistributionBound μ ℱ v α η)
+    (hα : α ≤ α') (hη : η ≤ η') : StartedDistributionBound μ ℱ v α' η' :=
+  fun _ _ hkb _ hf _ hA hAμ ↦ (measure_mono (Set.inter_subset_inter_right _
+    fun _ hω ↦ (mul_le_mul_left hα _).trans_lt hω)).trans
+      ((h hkb hf hA hAμ).trans (mul_le_mul_left hη _))
+
+end StartedDistributionBound
 
 namespace MartingaleOnCover
 
@@ -207,5 +246,19 @@ theorem measure_inter_lt_eNorm_sum_le {v : ℤ → Ω → E →L[𝕜] Y} {q : �
     (fun _ hA' hAμ ↦ measure_inter_lt_eNorm_sum_le_of_lt_top hq0 hq hK hα hf hkb hA' hAμ) hA
 
 end MartingaleOnCover
+
+/-- **A weak bound gives a started distribution bound.** Let `ℱ` be σ-finite, let `0 < q < ∞` and
+suppose that the transforms `∑_{a < j ≤ b} v j (g j - g (j - 1))` of all martingales on a cover `g`
+that vanish up to time `a`, are constant from time `b` on and have `g b ∈ L^q` satisfy the weak-type
+bound `‖∑_{a < j ≤ b} v j (g j - g (j - 1))‖_{q, ∞} ≤ K ‖g★‖_q`. Then for every `α ≠ 0` the
+coefficients `v` satisfy a started distribution bound with constants `α` and `(K / α) ^ q`. -/
+theorem startedDistributionBound_of_eLorentzNorm_le [SigmaFiniteFiltration μ ℱ]
+    {v : ℤ → Ω → E →L[𝕜] Y} {q : ℝ≥0∞} (hq0 : q ≠ 0) (hq : q ≠ ∞) {K : ℝ≥0∞}
+    (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
+      (∀ j ≤ a, g j = 0) → (∀ j, b ≤ j → g j = g b) → MemLp (g b) q μ →
+      eLorentzNorm (fun ω ↦ ∑ j ∈ Ioc a b, v j ω (g j ω - g (j - 1) ω)) q ∞ μ ≤
+        K * eLpNorm (runningMax g b) q μ)
+    {α : ℝ≥0∞} (hα : α ≠ 0) : StartedDistributionBound μ ℱ v α ((K / α) ^ q.toReal) :=
+  fun _ _ hkb _ hf _ hA _ ↦ MartingaleOnCover.measure_inter_lt_eNorm_sum_le hq0 hq hK hα hf hkb hA
 
 end TauCeti
