@@ -24,8 +24,9 @@ representing orbit schemes is surjective (`CommHopfAlgCat.surjective_represented
 so properness of `G/P` again gives properness of `G/Q`. In particular properness of `G/Q` only
 depends on the conjugacy class of `Q`.
 
-Applied to a Borel subgroup `P`, whose homogeneous quotient is complete, this shows that `G/Q` is
-proper for every closed subgroup `Q` containing a Borel subgroup.
+Hence, if some projective orbit representing `G/B` is proper for one Borel subgroup `B`, then
+`G/Q` is proper for every closed subgroup `Q` containing a Borel subgroup
+(`HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_le`).
 
 ## Main declarations
 

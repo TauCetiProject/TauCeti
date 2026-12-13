@@ -42,7 +42,7 @@ All declarations below are in the `TauCeti.SpecialLinear.Borel` namespace.
   `k e₀`.
 * `exists_span_basePointsRepresentation_single_eq`: the rational points of `SL₂` act
   transitively on the lines of `k²`.
-* `fppfHomogeneousQuotientIsoProjectiveLinePoints`: `SL₂/B` is represented by the orbit scheme of
+* `fppfHomogeneousQuotientIsoProjectiveOrbitPoints`: `SL₂/B` is represented by the orbit scheme of
   `[e₀]`.
 * `isIso_projectiveOrbitι_single`: that orbit scheme is the whole projective line.
 * `isProper_projectiveOrbitToSpec_of_le_definingHopfIdeal`: `SL₂/H` is proper for every closed
@@ -122,7 +122,7 @@ variable (k) in
 /-- **`SL₂/B` is represented by the orbit of the line `k e₀`.** Over an algebraically closed
 field, the fppf homogeneous quotient of `SL₂` by its upper-triangular subgroup is isomorphic to
 the sheaf of points of the projective orbit scheme of `[e₀]` in `P(k²)`. -/
-noncomputable def fppfHomogeneousQuotientIsoProjectiveLinePoints :
+noncomputable def fppfHomogeneousQuotientIsoProjectiveOrbitPoints :
     CommHopfAlgCat.fppfHomogeneousQuotient (SpecialLinear.coordinateHopfAlgebra k 2)
         (definingHopfIdeal k) ≅
       Comodule.projectiveOrbitPointsSheaf (H := SpecialLinear.coordinateHopfAlgebra k 2)
@@ -136,9 +136,9 @@ variable (k) in
 /-- The representing isomorphism of `SL₂/B` restricts to the orbit map of `[e₀]` along the
 projection `SL₂ ⟶ SL₂/B`. -/
 @[reassoc (attr := simp)]
-theorem fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoProjectiveLinePoints_hom :
+theorem fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoProjectiveOrbitPoints_hom :
     CommHopfAlgCat.fppfHomogeneousQuotientProjection (SpecialLinear.coordinateHopfAlgebra k 2)
-        (definingHopfIdeal k) ≫ (fppfHomogeneousQuotientIsoProjectiveLinePoints k).hom.hom =
+        (definingHopfIdeal k) ≫ (fppfHomogeneousQuotientIsoProjectiveOrbitPoints k).hom.hom =
       Comodule.toProjectiveOrbitPoints (H := SpecialLinear.coordinateHopfAlgebra k 2)
         (Pi.single 0 1 : Fin 2 → k) (MultiplicativeGroup.isUnimodular_single k 0) := by
   let _ : IsReduced (SpecialLinear.coordinateHopfAlgebra k 2) := isReduced_of_smooth k _
@@ -148,7 +148,7 @@ theorem fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoProject
         CommHopfAlgCat.fppfHomogeneousQuotientProjection _ I := by
     rintro _ _ rfl
     simp
-  simp only [fppfHomogeneousQuotientIsoProjectiveLinePoints, Iso.trans_hom, eqToIso.hom]
+  simp only [fppfHomogeneousQuotientIsoProjectiveOrbitPoints, Iso.trans_hom, eqToIso.hom]
   rw [ObjectProperty.FullSubcategory.comp_hom, ← Category.assoc,
     key (stabilizerHopfIdeal_span_single_eq_definingHopfIdeal k),
     Comodule.fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoLineOrbitPoints_hom]
@@ -208,7 +208,7 @@ theorem isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
   have := isProper_projectiveOrbitToSpec_single k
   exact (SpecialLinear.UpperTriangular.isBorelOverAlgClosed_definingHopfIdeal k 2
     ).isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
-    (fppfHomogeneousQuotientIsoProjectiveLinePoints k) I hI e
+    (fppfHomogeneousQuotientIsoProjectiveOrbitPoints k) I hI e
 
 /-- **Proper is parabolic for `SL₂` in characteristic zero.** Over an algebraically closed field
 of characteristic zero, a closed subgroup `H` of `SL₂` has a proper homogeneous quotient `SL₂/H`
