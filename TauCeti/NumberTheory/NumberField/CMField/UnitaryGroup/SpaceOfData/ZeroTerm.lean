@@ -21,8 +21,8 @@ hermitian space `V₀` of signs `s₀`, with isotropic frames `k, l` of rank `p`
 be a bounded form on the space of data `𝒮(V)` invariant under the rational vectors of `V`, and
 `θ₀` a theta functional of `V₀`. The **zero term** `ev_D : 𝒮(V) → 𝒮(V₀)` is the bounded map
 determined by its theta values `θ₀(ϱ(y) ev_D f) = ∫ θ(ϱ(x⁻¹ ι x₀ y + x⁻¹ k b) f) dμ(b)`, the
-integral running over `b ∈ 𝔸^p / E^p`. Its translates `f[x] = ev_D(ϱ(x⁻¹ l x) f)` along the frame
-`l` are the **slices** of `f`.
+integral running over `b ∈ 𝔸^p / E^p`. Its translates `f[ξ] = ev_D(ϱ(x⁻¹ l ξ) f)`, `ξ ∈ 𝔸^p`,
+along the frame `l` are the **slices** of `f`.
 
 The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the splitting
 (`TauCeti.IsotropicSplitting.lVec`, `TauCeti.IsotropicSplitting.kVec`,
@@ -33,7 +33,7 @@ The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the spli
 
 * `TauCeti.IsotropicSplitting.kMean`: the mean `ℓ_D` of `θ` along the frame `k`.
 * `TauCeti.IsotropicSplitting.zeroTerm`: the zero term `ev_D`.
-* `TauCeti.IsotropicSplitting.slice`: the slices `f ↦ f[x]`.
+* `TauCeti.IsotropicSplitting.slice`: the slices `f ↦ f[ξ]`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw`: the transformation law of a family of slices under the
   Heisenberg operators of `l`, the core and `k`.
 
@@ -88,8 +88,8 @@ theorem apply_dataHeisenbergRep_kVec_of_mem
     ∀ γ ∈ (FramedHermitianSpace.standard E p).rationalVectors.range, ∀ f,
       θ (W.dataHeisenbergRep s (D.kVec γ) f) = θ f := by
   rintro _ ⟨γ, rfl⟩ f
-  rw [kVec_rationalVectors]
-  exact hθ.apply_dataHeisenbergRep _ f
+  rw [kVec_rationalVectors, dataHeisenbergRep_eq]
+  exact hθ.apply_heisenbergRep _ f
 
 /-! ### The zero term -/
 
@@ -112,14 +112,14 @@ def zeroTerm : W.spaceOfData s →L[ℂ] W.spaceOfData s₀ :=
 /-! ### Slices and the mixed law -/
 
 variable (θ θ₀) in
-/-- The **slice** `f ↦ f[x] = ev_D(ϱ(x⁻¹ l x) f)` at `x ∈ 𝔸^p`, a bounded map `𝒮(V) → 𝒮(V₀)`. -/
-def slice (x : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
+/-- The **slice** `f ↦ f[ξ] = ev_D(ϱ(x⁻¹ l ξ) f)` at `ξ ∈ 𝔸^p`, a bounded map `𝒮(V) → 𝒮(V₀)`. -/
+def slice (ξ : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
     W.spaceOfData s →L[ℂ] W.spaceOfData s₀ :=
-  D.zeroTerm W μ θ θ₀ ∘L W.dataHeisenbergRep s (D.lVec x)
+  D.zeroTerm W μ θ θ₀ ∘L W.dataHeisenbergRep s (D.lVec ξ)
 
-/-- The slice at `x` is the zero term of the translate by `x⁻¹ l x`. -/
-theorem slice_apply (x : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
-    D.slice W μ θ θ₀ x f = D.zeroTerm W μ θ θ₀ (W.dataHeisenbergRep s (D.lVec x) f) :=
+/-- The slice at `ξ` is the zero term of the translate by `x⁻¹ l ξ`. -/
+theorem slice_apply (ξ : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
+    D.slice W μ θ θ₀ ξ f = D.zeroTerm W μ θ θ₀ (W.dataHeisenbergRep s (D.lVec ξ) f) :=
   (rfl)
 
 /-- The slice at `0` is the zero term. -/
@@ -128,25 +128,25 @@ theorem slice_zero : D.slice W μ θ θ₀ 0 = D.zeroTerm W μ θ θ₀ := by
   ext1 f
   rw [slice_apply, map_zero, HeisenbergDatum.Representation.zero_apply]
 
-/-- A family `T_x : 𝒮(V) → 𝒮(V₀)`, `x ∈ 𝔸^p`, of bounded maps has the **mixed law** of the
-splitting `D` if `T_x(ϱ(x⁻¹(l a + ι x₀ w + k b)) f) = ψ(½ j · b*(2x + a)) · ϱ(w) T_{x+a} f` for
+/-- A family `T_ξ : 𝒮(V) → 𝒮(V₀)`, `ξ ∈ 𝔸^p`, of bounded maps has the **mixed law** of the
+splitting `D` if `T_ξ(ϱ(x⁻¹(l a + ι x₀ w + k b)) f) = ψ(½ j · b*(2ξ + a)) · ϱ(w) T_{ξ+a} f` for
 all `a, b ∈ 𝔸^p`, adelic vectors `w` of `V₀` and `f`. The phase is the datum
-`β_1(2x + a, b)` of the standard signs on `𝔸^p`, written with `2x + a = x + (x + a)`. -/
+`β_1(2ξ + a, b)` of the standard signs on `𝔸^p`, written with `2ξ + a = ξ + (ξ + a)`. -/
 def IsMixedLaw (T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) →
     W.spaceOfData s →L[ℂ] W.spaceOfData s₀) : Prop :=
-  ∀ x a w b f, T x (W.dataHeisenbergRep s (D.lVec a + D.coreVec w + D.kVec b) f) =
-    adelicHeisenbergDatum p (W.j / 2) W.half_j_mem_skewAdjoint 1 (x + (x + a)) b •
-      W.dataHeisenbergRep s₀ w (T (x + a) f)
+  ∀ ξ a w b f, T ξ (W.dataHeisenbergRep s (D.lVec a + D.coreVec w + D.kVec b) f) =
+    adelicHeisenbergDatum p (W.j / 2) W.half_j_mem_skewAdjoint 1 (ξ + (ξ + a)) b •
+      W.dataHeisenbergRep s₀ w (T (ξ + a) f)
 
-/-- A family `T_x` has the mixed law of `D` iff
-`T_x(ϱ(x⁻¹(l a + ι x₀ w + k b)) f) = β_1(x + (x + a), b) · ϱ(w) T_{x+a} f` for all
-`x, a, w, b` and `f`. -/
+/-- A family `T_ξ` has the mixed law of `D` iff
+`T_ξ(ϱ(x⁻¹(l a + ι x₀ w + k b)) f) = β_1(ξ + (ξ + a), b) · ϱ(w) T_{ξ+a} f` for all
+`ξ, a, w, b` and `f`. -/
 theorem isMixedLaw_iff {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) →
     W.spaceOfData s →L[ℂ] W.spaceOfData s₀} :
-    D.IsMixedLaw W T ↔ ∀ x a w b f,
-      T x (W.dataHeisenbergRep s (D.lVec a + D.coreVec w + D.kVec b) f) =
-        adelicHeisenbergDatum p (W.j / 2) W.half_j_mem_skewAdjoint 1 (x + (x + a)) b •
-          W.dataHeisenbergRep s₀ w (T (x + a) f) :=
+    D.IsMixedLaw W T ↔ ∀ ξ a w b f,
+      T ξ (W.dataHeisenbergRep s (D.lVec a + D.coreVec w + D.kVec b) f) =
+        adelicHeisenbergDatum p (W.j / 2) W.half_j_mem_skewAdjoint 1 (ξ + (ξ + a)) b •
+          W.dataHeisenbergRep s₀ w (T (ξ + a) f) :=
   Iff.rfl
 
 variable [IsFiniteMeasure μ]
@@ -185,8 +185,8 @@ theorem kMean_dataHeisenbergRep_coreVec_rationalVectors (γ : n₀ → E) (f : W
   refine integral_congr_ae (.of_forall fun q ↦ ?_)
   dsimp only
   rw [HeisenbergDatum.Representation.apply_apply_comm, adelicHeisenbergDatum_kVec_coreVec,
-    one_pow, one_smul, coreVec_rationalVectors]
-  exact hθ.apply_dataHeisenbergRep _ _
+    one_pow, one_smul, coreVec_rationalVectors, dataHeisenbergRep_eq]
+  exact hθ.apply_heisenbergRep _ _
 
 /-- For a right-invariant measure, the mean along the frame `k` is invariant along `k`:
 `ℓ_D(ϱ(x⁻¹ k b) f) = ℓ_D(f)`. -/
@@ -214,8 +214,9 @@ theorem eq_zeroTerm [IsFiniteMeasure ν₀] {L : W.spaceOfData s →L[ℂ] W.spa
         ∫ q, θ (W.dataHeisenbergRep s (D.coreVec y + D.kVec (Quotient.out q)) f) ∂μ := ⟨L, hL⟩
   simp only [zeroTerm, h, ↓reduceDIte]
   ext1 f
-  exact hθ₀.injective_apply_dataHeisenbergRep
-    (funext fun y ↦ (hL f y).trans (h.choose_spec f y).symm)
+  refine hθ₀.injective_apply_heisenbergRep (funext fun y ↦ ?_)
+  rw [← dataHeisenbergRep_eq]
+  exact (hL f y).trans (h.choose_spec f y).symm
 
 variable [IsProbabilityMeasure ν₀]
 
@@ -343,9 +344,9 @@ theorem zeroTerm_dataHeisenbergRep_coreVec (w : (n₀ → InfiniteAdeleRing E) �
     (f : W.spaceOfData s) :
     D.zeroTerm W μ θ θ₀ (W.dataHeisenbergRep s (D.coreVec w) f) =
       W.dataHeisenbergRep s₀ w (D.zeroTerm W μ θ θ₀ f) := by
-  refine hθ₀.injective_apply_dataHeisenbergRep (funext fun y ↦ ?_)
+  refine hθ₀.injective_apply_heisenbergRep (funext fun y ↦ ?_)
   beta_reduce
-  rw [HeisenbergDatum.Representation.apply_apply, map_smul,
+  rw [← dataHeisenbergRep_eq, HeisenbergDatum.Representation.apply_apply, map_smul,
     D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀,
     D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀,
     HeisenbergDatum.Representation.apply_apply, map_smul, map_add,
@@ -356,32 +357,32 @@ right-invariant measure `μ`. -/
 theorem zeroTerm_dataHeisenbergRep_kVec [μ.IsAddRightInvariant]
     (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
     D.zeroTerm W μ θ θ₀ (W.dataHeisenbergRep s (D.kVec b) f) = D.zeroTerm W μ θ θ₀ f := by
-  refine hθ₀.injective_apply_dataHeisenbergRep (funext fun y ↦ ?_)
+  refine hθ₀.injective_apply_heisenbergRep (funext fun y ↦ ?_)
   beta_reduce
-  rw [D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀,
+  rw [← dataHeisenbergRep_eq, D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀,
     D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀,
     HeisenbergDatum.Representation.apply_apply_comm, adelicHeisenbergDatum_coreVec_kVec, one_pow,
     one_smul, kMean_dataHeisenbergRep_kVec]
 
 include h₄ h₇ hθ hθ₀ in
 /-- **The slices have the mixed law**: for a right-invariant measure `μ`,
-`(ϱ(x⁻¹(l a + ι x₀ w + k b)) f)[x] = ψ(½ j · b*(2x + a)) · ϱ(w) f[x + a]`. -/
+`(ϱ(x⁻¹(l a + ι x₀ w + k b)) f)[ξ] = ψ(½ j · b*(2ξ + a)) · ϱ(w) f[ξ + a]`. -/
 theorem isMixedLaw_slice [μ.IsAddRightInvariant] :
     D.IsMixedLaw W (D.slice W μ θ θ₀) := by
-  intro x a w b f
+  intro ξ a w b f
   set ϱ := W.dataHeisenbergRep s
   set β := adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s
   set β₁ := adelicHeisenbergDatum p (W.j / 2) W.half_j_mem_skewAdjoint (1 : p → ℤˣ)
-  -- `ϱ(l x) ϱ(l a + ι w + k b) = β₁(x, b) β₁(x + a, b) ϱ(k b) ϱ(ι w) ϱ(l (x + a))`.
-  have h_phase : β (D.lVec x) (D.lVec a + D.coreVec w + D.kVec b) = β₁ x b := by
+  -- `ϱ(l ξ) ϱ(l a + ι w + k b) = β₁(ξ, b) β₁(ξ + a, b) ϱ(k b) ϱ(ι w) ϱ(l (ξ + a))`.
+  have h_phase : β (D.lVec ξ) (D.lVec a + D.coreVec w + D.kVec b) = β₁ ξ b := by
     simp only [β, β₁, HeisenbergDatum.map_add_right, adelicHeisenbergDatum_lVec_lVec,
       adelicHeisenbergDatum_lVec_coreVec, adelicHeisenbergDatum_lVec_kVec, one_mul]
-  have h_swap : β (D.kVec b) (D.lVec (x + a)) * β₁ (x + a) b = 1 := by
-    rw [← D.adelicHeisenbergDatum_lVec_kVec (W.j / 2) W.half_j_mem_skewAdjoint (x + a) b,
+  have h_swap : β (D.kVec b) (D.lVec (ξ + a)) * β₁ (ξ + a) b = 1 := by
+    rw [← D.adelicHeisenbergDatum_lVec_kVec (W.j / 2) W.half_j_mem_skewAdjoint (ξ + a) b,
       HeisenbergDatum.apply_mul_apply_swap]
-  have h_op : ϱ (D.lVec x + (D.lVec a + D.coreVec w + D.kVec b)) f =
-      β₁ (x + a) b • ϱ (D.kVec b) (ϱ (D.coreVec w) (ϱ (D.lVec (x + a)) f)) := by
-    rw [ϱ.apply_apply (D.coreVec w) (D.lVec (x + a)), adelicHeisenbergDatum_coreVec_lVec, one_smul,
+  have h_op : ϱ (D.lVec ξ + (D.lVec a + D.coreVec w + D.kVec b)) f =
+      β₁ (ξ + a) b • ϱ (D.kVec b) (ϱ (D.coreVec w) (ϱ (D.lVec (ξ + a)) f)) := by
+    rw [ϱ.apply_apply (D.coreVec w) (D.lVec (ξ + a)), adelicHeisenbergDatum_coreVec_lVec, one_smul,
       ϱ.apply_apply (D.kVec b), HeisenbergDatum.map_add_right,
       adelicHeisenbergDatum_kVec_coreVec, one_mul, smul_smul, mul_comm, h_swap, one_smul, map_add]
     congr 2

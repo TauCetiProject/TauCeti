@@ -45,10 +45,6 @@ splitting `𝔸^{n₁} × 𝔸^{n₂} ≃ 𝔸^n` carries `Λ_{V₁} × 0` and `
 
 * `TauCeti.WeilData.isSelfDualLattice_rationalVectors`: `Λ_V` is a self-dual lattice of the
   Heisenberg datum of the space of data.
-* `TauCeti.ReproducingModel.IsLatticeInvariant.apply_dataHeisenbergRep`,
-  `TauCeti.ReproducingModel.IsThetaFunctional.injective_apply_dataHeisenbergRep`: lattice
-  invariance and the injectivity of theta functions, stated with
-  `TauCeti.WeilData.dataHeisenbergRep`.
 * `TauCeti.ReproducingModel.IsThetaFunctional.exists_apply_boxProd`,
   `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd_sum`: theta
   functionals factor over products of data.
@@ -82,36 +78,6 @@ theorem isSelfDualLattice_rationalVectors :
   V.isSelfDualLattice_rationalVectors _ _ (div_ne_zero W.j_ne_zero two_ne_zero)
 
 end TauCeti.WeilData
-
-namespace TauCeti.ReproducingModel
-
-open WeilData
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {W : WeilData Φ}
-  {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ} {I : Type*} [AddCommGroup I]
-  {φ : I →+ (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])}
-
-/-- A form on the space of data invariant under the lattice `φ(I)` takes the same value at
-`ϱ(φ γ) f` and at `f`. -/
-@[simp]
-theorem IsLatticeInvariant.apply_dataHeisenbergRep {ℓ : W.spaceOfData s →L[ℂ] ℂ}
-    (hℓ : IsLatticeInvariant φ ℓ) (γ : I) (f : W.spaceOfData s) :
-    ℓ (W.dataHeisenbergRep s (φ γ) f) = ℓ f := by
-  rw [dataHeisenbergRep_eq]
-  exact hℓ.apply_heisenbergRep γ f
-
-/-- **Theta functions determine data**: for a finite right-invariant measure `ν` on `𝔸^n / φ(I)`
-and a theta functional `θ`, a datum `f` is determined by its theta function `y ↦ θ(ϱ(y) f)`. -/
-theorem IsThetaFunctional.injective_apply_dataHeisenbergRep
-    {ν : Measure (((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸ φ.range)}
-    [OpensMeasurableSpace (((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸ φ.range)]
-    [MeasurableAdd (((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸ φ.range)] [IsFiniteMeasure ν]
-    [ν.IsAddRightInvariant] {θ : W.spaceOfData s →L[ℂ] ℂ} (hθ : IsThetaFunctional φ ν θ) :
-    Function.Injective fun (f : W.spaceOfData s) y ↦ θ (W.dataHeisenbergRep s y f) := by
-  rw [dataHeisenbergRep_eq]
-  exact hθ.injective_apply_heisenbergRep
-
-end TauCeti.ReproducingModel
 
 namespace TauCeti.ReproducingModel.IsThetaFunctional
 

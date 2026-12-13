@@ -252,6 +252,12 @@ section MulVec
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
 
+/-- Moving `N` across the hermitian dot product: `(N v)* (M u) = v* (Nᴴ M) u`. -/
+private theorem star_mulVec_dotProduct_mulVec {R k l l' : Type*} [Semiring R] [StarRing R]
+    [Fintype k] [Fintype l] [Fintype l'] (N : Matrix k l' R) (M : Matrix k l R) (v : l' → R)
+    (u : l → R) : star (N *ᵥ v) ⬝ᵥ M *ᵥ u = star v ⬝ᵥ (Nᴴ * M) *ᵥ u := by
+  rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
+
 /-- **Orthogonal adelic matrices**: if `N_∞* diag(s) M_∞ = 0` and `N_f* M_f = 0`, then
 `β_s(M u, N v) = 1`. -/
 theorem adelicHeisenbergDatum_adelicMulVec_eq_one {m' : Type*} [Fintype m'] (t : E)
@@ -261,14 +267,8 @@ theorem adelicHeisenbergDatum_adelicMulVec_eq_one {m' : Type*} [Fintype m'] (t :
     (h₂ : N.2ᴴ * M.2 = 0) (u : (m → InfiniteAdeleRing E) × (m → 𝔸ᶠ[E]))
     (v : (m' → InfiniteAdeleRing E) × (m' → 𝔸ᶠ[E])) :
     adelicHeisenbergDatum n t ht s (M.adelicMulVec u) (N.adelicMulVec v) = 1 := by
-  have h_inf : star (N.1 *ᵥ v.1) ⬝ᵥ diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *ᵥ
-      (M.1 *ᵥ u.1) = 0 := by
-    rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec, h₁, zero_mulVec,
-      dotProduct_zero]
-  have h_fin : star (N.2 *ᵥ v.2) ⬝ᵥ (M.2 *ᵥ u.2) = 0 := by
-    rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, h₂, zero_mulVec, dotProduct_zero]
-  rw [adelicHeisenbergDatum_apply, Prod.adelicMulVec_apply, Prod.adelicMulVec_apply, h_inf, h_fin,
-    mul_zero, mul_zero, AddChar.map_zero_eq_one, AddChar.map_zero_eq_one]
+  rw [adelicHeisenbergDatum_apply, Prod.adelicMulVec_apply, Prod.adelicMulVec_apply, mulVec_mulVec,
+    star_mulVec_dotProduct_mulVec, star_mulVec_dotProduct_mulVec, ← Matrix.mul_assoc, h₁, h₂]
   simp
 
 variable [DecidableEq m]
@@ -282,12 +282,9 @@ theorem adelicHeisenbergDatum_adelicMulVec (t : E) (ht : t ∈ skewAdjoint E) {s
     (h₂ : N.2ᴴ * M.2 = 1) (u v : (m → InfiniteAdeleRing E) × (m → 𝔸ᶠ[E])) :
     adelicHeisenbergDatum n t ht s (M.adelicMulVec u) (N.adelicMulVec v) =
       adelicHeisenbergDatum m t ht σ u v := by
-  have h_inf : star (N.1 *ᵥ v.1) ⬝ᵥ diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *ᵥ
-      (M.1 *ᵥ u.1) = star v.1 ⬝ᵥ diagonal (fun i ↦ ((σ i : ℤ) : InfiniteAdeleRing E)) *ᵥ u.1 := by
-    rw [← h₁, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec]
-  have h_fin : star (N.2 *ᵥ v.2) ⬝ᵥ (M.2 *ᵥ u.2) = star v.2 ⬝ᵥ u.2 := by
-    rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, h₂, one_mulVec]
-  simp only [adelicHeisenbergDatum_apply, Prod.adelicMulVec_apply, h_inf, h_fin]
+  rw [adelicHeisenbergDatum_apply, adelicHeisenbergDatum_apply, Prod.adelicMulVec_apply,
+    Prod.adelicMulVec_apply, mulVec_mulVec, star_mulVec_dotProduct_mulVec,
+    star_mulVec_dotProduct_mulVec, ← Matrix.mul_assoc, h₁, h₂, one_mulVec]
 
 end MulVec
 
