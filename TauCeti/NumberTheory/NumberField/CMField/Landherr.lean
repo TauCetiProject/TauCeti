@@ -86,7 +86,7 @@ private theorem exists_one_add_mul_eq_and_star_mul_self_eq {A : Type*} [CommRing
     linear_combination ht + t * (2 - x) * hq - t * hp
   refine ⟨z * (x * (1 - e) - star (e : A)), z * (x * (1 - star (e : A)) + e), ?_, ?_⟩
   · linear_combination (-1 : A) * hz
-  · -- Both brackets have norm `x x̄ (1 - e) (1 - ē) + e ē`, as `e` and `ē` are idempotent.
+  · -- Both brackets have norm `x x* (1 - e) (1 - e*) + e e*`, as `e` and `e*` are idempotent.
     have he_star : star (e : A) * star (e : A) = star (e : A) := by rw [← star_mul, he']
     simp only [star_mul', star_sub, star_add, star_one, star_star]
     linear_combination star z * z * (x + star x) * (he_star + he')
@@ -103,7 +103,7 @@ private theorem conjTranspose_one_add_mul_mul_self {R : Type*} [CommRing R] [Sta
 
 variable {E : Type*} [Field E] [StarRing E]
 
-/-- Let `J` be hermitian, `c = c̄`, `c c = 1`, `w* (c J) w = 1`, and `J'` the projection of `J`
+/-- Let `J` be hermitian, `c* = c`, `c c = 1`, `w* (c J) w = 1`, and `J'` the projection of `J`
 to the orthogonal complement of `w`. For every `A` there is `A'`, namely `A` with its columns
 projected to that complement and `w` added to column `j`, with `A'* J A' = A* J' A + c eⱼ eⱼᵀ`. -/
 private theorem exists_gram_eq_gram_compl_add_single {J : Matrix n n E} (hJ : Jᴴ = J) {c : E}
