@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Fourier.ZMod
 
 import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.Analysis.Fourier.ZMod.Matrix
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
@@ -38,9 +37,10 @@ desired coordinates nonzero at once.
 * `TauCeti.add_one_le_ncard_support_add_ncard_support_dft`: the Biró–Tao uncertainty principle for
   a prime modulus, `p + 1 ≤ (Function.support f).ncard + (Function.support (ZMod.dft f)).ncard`
   for every nonzero `f : ZMod p → E`.
-* `TauCeti.exists_ne_zero_support_subset_and_support_dft_subset`: a signal supported inside
-  two prescribed sets when their sizes sum to more than the modulus, even for composite moduli.
-* `TauCeti.exists_support_eq_and_support_dft_eq`: exact realization for prime moduli.
+* `Finset.exists_ne_zero_support_subset_and_support_dft_subset`: for every nonzero modulus,
+  a nonzero signal whose support and DFT support lie inside two prescribed sets whenever their
+  sizes sum to more than the modulus.
+* `Finset.exists_support_eq_and_support_dft_eq`: exact realization for prime moduli.
 
 ## References
 
@@ -151,30 +151,24 @@ private noncomputable def timeFreqEval {N : ℕ} [NeZero N] (A B : Finset (ZMod 
   Sum.elim (fun a => LinearMap.proj a.val)
     (fun b => (LinearMap.proj b.val).comp (ZMod.dft (N := N) (E := ℂ)).toLinearMap)
 
+@[simp] private theorem timeFreqEval_inl_apply {N : ℕ} [NeZero N] {A B : Finset (ZMod N)}
+    (a : A) (f : ZMod N → ℂ) : timeFreqEval A B (.inl a) f = f a := rfl
+
+@[simp] private theorem timeFreqEval_inr_apply {N : ℕ} [NeZero N] {A B : Finset (ZMod N)}
+    (b : B) (f : ZMod N → ℂ) : timeFreqEval A B (.inr b) f = ZMod.dft f b := rfl
+
 /-- The homogeneous equations on the two complements impose exactly the support constraints. -/
 private theorem mem_ker_timeFreqEval_iff {N : ℕ} [NeZero N] {A B : Finset (ZMod N)}
     {f : ZMod N → ℂ} :
     f ∈ LinearMap.ker (LinearMap.pi (timeFreqEval Aᶜ Bᶜ)) ↔
       support f ⊆ A ∧ support (ZMod.dft f) ⊆ B := by
-  rw [LinearMap.mem_ker]
-  constructor
-  · intro h
-    constructor
-    · intro i hi
-      by_contra hia
-      exact hi (congrFun h (.inl ⟨i, Finset.mem_compl.mpr hia⟩))
-    · intro i hi
-      by_contra hib
-      exact hi (congrFun h (.inr ⟨i, Finset.mem_compl.mpr hib⟩))
-  · rintro ⟨hA, hB⟩
-    funext i
-    cases i with
-    | inl a => exact not_ne_iff.mp fun ha => Finset.mem_compl.mp a.property (hA ha)
-    | inr b => exact not_ne_iff.mp fun hb => Finset.mem_compl.mp b.property (hB hb)
+  rw [LinearMap.mem_ker, funext_iff, Sum.forall, support_subset_iff', support_subset_iff']
+  simp only [LinearMap.pi_apply, timeFreqEval_inl_apply, timeFreqEval_inr_apply, Pi.zero_apply,
+    Subtype.forall, Finset.mem_compl, Finset.mem_coe]
 
 /-- For any nonzero modulus, fewer than `N` vanishing conditions in time and frequency
 leave room for a nonzero signal. Its two supports may be smaller than prescribed. -/
-theorem exists_ne_zero_support_subset_and_support_dft_subset {N : ℕ} [NeZero N]
+theorem _root_.Finset.exists_ne_zero_support_subset_and_support_dft_subset {N : ℕ} [NeZero N]
     (A B : Finset (ZMod N)) (h : N < A.card + B.card) :
     ∃ f : ZMod N → ℂ, f ≠ 0 ∧ support f ⊆ A ∧ support (ZMod.dft f) ⊆ B := by
   have hd : Module.finrank ℂ (↥(Aᶜ) ⊕ ↥(Bᶜ) → ℂ) < Module.finrank ℂ (ZMod N → ℂ) := by
@@ -192,7 +186,8 @@ theorem exists_ne_zero_support_subset_and_support_dft_subset {N : ℕ} [NeZero N
 private theorem exists_support_eq_and_support_dft_eq_of_card_add_eq {p : ℕ} [Fact p.Prime]
     (A B : Finset (ZMod p)) (h : A.card + B.card = p + 1) :
     ∃ f : ZMod p → ℂ, support f = A ∧ support (ZMod.dft f) = B := by
-  obtain ⟨f, hf, hA, hB⟩ := exists_ne_zero_support_subset_and_support_dft_subset A B (by omega)
+  obtain ⟨f, hf, hA, hB⟩ :=
+    A.exists_ne_zero_support_subset_and_support_dft_subset B (by omega)
   have ha := Set.ncard_le_ncard hA
   have hb := Set.ncard_le_ncard hB
   have hle := add_one_le_ncard_support_add_ncard_support_dft f hf
@@ -202,7 +197,7 @@ private theorem exists_support_eq_and_support_dft_eq_of_card_add_eq {p : ℕ} [F
 /-- **Converse of the additive uncertainty principle.** For a prime modulus, every pair
 of time and frequency supports satisfying the uncertainty bound is realized exactly
 (Tao, Theorem 1.1, second assertion). -/
-theorem exists_support_eq_and_support_dft_eq {p : ℕ} [Fact p.Prime]
+theorem _root_.Finset.exists_support_eq_and_support_dft_eq {p : ℕ} [Fact p.Prime]
     (A B : Finset (ZMod p)) (h : p + 1 ≤ A.card + B.card) :
     ∃ f : ZMod p → ℂ, support f = A ∧ support (ZMod.dft f) = B := by
   let W := LinearMap.ker (LinearMap.pi (timeFreqEval Aᶜ Bᶜ))
@@ -216,7 +211,8 @@ theorem exists_support_eq_and_support_dft_eq {p : ℕ} [Fact p.Prime]
       obtain ⟨f, hf, ht'⟩ := exists_support_eq_and_support_dft_eq_of_card_add_eq A T (by omega)
       refine ⟨f, mem_ker_timeFreqEval_iff.mpr ⟨hf.subset, ht'.subset.trans
         (Finset.coe_subset.mpr ht)⟩, ?_⟩
-      exact show a.val ∈ support f from hf.symm ▸ a.property
+      rw [timeFreqEval_inl_apply, ← mem_support, hf, Finset.mem_coe]
+      exact a.property
     | inr b =>
       have hb := Finset.card_le_univ B
       rw [ZMod.card] at hb
@@ -224,11 +220,15 @@ theorem exists_support_eq_and_support_dft_eq {p : ℕ} [Fact p.Prime]
       obtain ⟨f, hs', hf⟩ := exists_support_eq_and_support_dft_eq_of_card_add_eq S B (by omega)
       refine ⟨f, mem_ker_timeFreqEval_iff.mpr ⟨hs'.subset.trans (Finset.coe_subset.mpr hs),
         hf.subset⟩, ?_⟩
-      exact show b.val ∈ support (ZMod.dft f) from hf.symm ▸ b.property
+      rw [timeFreqEval_inr_apply, ← mem_support, hf, Finset.mem_coe]
+      exact b.property
   obtain ⟨f, hf, hne⟩ := Module.Dual.exists_forall_mem_ne_zero_of_forall_exists W
     (timeFreqEval A B) hw
   obtain ⟨ha, hb⟩ := mem_ker_timeFreqEval_iff.mp hf
-  exact ⟨f, ha.antisymm fun i hi => hne (.inl ⟨i, hi⟩),
-    hb.antisymm fun i hi => hne (.inr ⟨i, hi⟩)⟩
+  refine ⟨f, ha.antisymm ?_, hb.antisymm ?_⟩
+  · intro i hi
+    simpa only [timeFreqEval_inl_apply, mem_support] using hne (.inl ⟨i, hi⟩)
+  · intro i hi
+    simpa only [timeFreqEval_inr_apply, mem_support] using hne (.inr ⟨i, hi⟩)
 
 end TauCeti
