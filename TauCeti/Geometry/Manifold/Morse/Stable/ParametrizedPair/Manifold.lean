@@ -42,10 +42,6 @@ are endpoints.
   `C¹` manifold of dimension `ind a - ind b + 1`
   (`IsParametrizedMorseSmalePair.exists_parametrizedPairSlice_fst_mem_Ioo_isManifold`).
 
-The tangent spaces, slice charts and manifold structure away from the edges hold more generally
-for the cut of `ℝ × W^u_{X₀}(a)` by the preimage of a stable manifold of any pseudo-gradient on
-`M'` under any transverse map `F : ℝ × M → M'` of class `C¹`, such as a homotopy of continuation
-maps; the parametrized intersections are the case `F = (λ, y) ↦ Φ λ y`.
 * **The edges.** When `ind a = ind b` the intersection is one-dimensional. At a point `z` with
   `λ = 0` or `λ = 1` at which the pair `(X₀, Φ λ)` is transverse, the tangent line meets the slice
   `λ = const` only in `0`, so along it `λ` moves at a nonzero rate and is a coordinate of the
@@ -60,6 +56,15 @@ maps; the parametrized intersections are the case `F = (λ, y) ↦ Φ λ y`.
   dimension `dim M - ind a` and transverse to `W^u_{X₀}(a)`
   (`IsParametrizedMorseSmalePair.exists_isSliceChart_graph`). This reduces gluing at the
   configurations broken at the source to gluing into a transverse set of `M`.
+
+Only the tangent dimension, the slice charts and the manifold structure for `0 < λ < 1` hold more
+generally, for the cut of `ℝ × W^u_{X₀}(a)` by the preimage of a stable manifold of any
+pseudo-gradient on `M'` under any transverse map `F : ℝ × M → M'` of class `C¹`, such as a homotopy
+of continuation maps (`finrank_prod_inf_comap_add_manifoldMorseIndex_of_map_sup_eq_top`,
+`exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet_of_map_sup_eq_top` and
+`exists_Ioo_prod_unstableSet_inter_preimage_stableSet_isManifold_of_map_sup_eq_top`); the
+parametrized intersections are the case `F = (λ, y) ↦ Φ λ y`. The results on the edges and on rigid
+points are only about families of pairs.
 
 For the transition maps of a family of continuations, the one-dimensional parametrized
 intersections are the spaces of digon trajectories between critical points of equal index, and

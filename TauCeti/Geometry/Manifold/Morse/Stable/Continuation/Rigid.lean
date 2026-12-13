@@ -478,14 +478,13 @@ omit hΨΦ in
 /-- **There are finitely many rigid parametrized trajectories along a Morse–Smale homotopy.** For
 a Morse–Smale homotopy `Ψ` of class `C¹` whose ends are Morse–Smale maps, and Morse–Smale
 pseudo-gradients adapted to Morse functions, the pairs `(λ, y)` with `0 < λ < 1`,
-`y ∈ W^u_{X₀}(p)` and `Ψ λ y ∈ W^s_{X₁}(r)` are finitely many when `ind p + 1 ≤ ind r`: they form a
-copy of the parametrized space from `p` to `r` along the restriction of `Ψ` to `[0, 1] × M`, on the
-empty family of levels, which is compact and discrete. -/
+`y ∈ W^u_{X₀}(p)` and `Ψ λ y ∈ W^s_{X₁}(r)` are finitely many when `ind p + 1 ≤ ind r`. -/
 theorem finite_Ioo_prod_unstableSet_inter_preimage_stableSet (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
     (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ))
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r) :
     (Ioo 0 1 ×ˢ hX₀.flow.unstableSet p ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet r).Finite := by
-  -- The restriction of `Ψ` to `[0, 1] × M` is a homotopy.
+  -- The pairs form a copy of the parametrized space from `p` to `r` along the restriction of `Ψ`
+  -- to `[0, 1] × M`, a homotopy, on the empty family of levels, which is compact and discrete.
   let Φ : C(I × M, M') := ⟨fun x ↦ Ψ x.1 x.2,
     hΨ.continuous.comp (by fun_prop : Continuous fun x : I × M ↦ ((x.1 : ℝ), x.2))⟩
   have hΨΦ : ∀ (t : I) (y : M), Ψ t y = Φ (t, y) := fun _ _ ↦ rfl
