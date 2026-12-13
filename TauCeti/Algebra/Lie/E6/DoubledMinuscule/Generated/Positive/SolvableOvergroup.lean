@@ -231,7 +231,8 @@ theorem quotient_genericMatrix_eq_zero_of_posRootCone
     rw [GeneralLinear.genericMatrix_apply]
     apply hfull
     apply baseChangeDefiningIdeal_le_generatedDefiningIdeal k
-    have hz := RingHom.mem_ker.mpr (coordinateMap_X_eq_zero k hblock)
+    have hz := (RingHom.mem_ker (f := RingHomClass.toRingHom (coordinateMap k).hom)).mpr
+      (coordinateMap_X_eq_zero k hblock)
     rwa [coordinateMap_ker] at hz
 
 /-- Every nonzero negative-cone character has zero adjoint weight space in a reduced connected
@@ -270,7 +271,8 @@ private theorem carrier_comap_bounds
   constructor
   · intro x hx
     apply HopfIdeal.mem_comapOfSurjective.mpr
-    have hz : (generatedCoordinateMap k).hom x = 0 := RingHom.mem_ker.mp (by
+    have hz : (generatedCoordinateMap k).hom x = 0 :=
+      (RingHom.mem_ker (f := RingHomClass.toRingHom (generatedCoordinateMap k).hom)).mp (by
       rw [generatedCoordinateMap_ker]
       exact hx)
     rw [hz]

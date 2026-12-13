@@ -148,7 +148,8 @@ theorem exists_eLpNorm_sub_sum_le_tsum_compl [CompleteSpace F] {x : ι → Lp F 
       ∀ s : Finset ι, Tendsto (fun t : Finset ι ↦ eLpNorm (⇑(∑ i ∈ t, x i) - ⇑(∑ i ∈ s, x i)) r μ)
         atTop (𝓝 (eLpNorm (⇑v - ⇑(∑ i ∈ s, x i)) r μ)) := by
   have hmem (i : ι) : MemLp (x i) r μ :=
-    memLp_iff.2 ((le_tsum _ i).trans_lt hx.lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
+      ((le_tsum _ i).trans_lt hx.lt_top)
   set y : ι → Lp F r μ := fun i ↦ (hmem i).toLp _
   have hy (i : ι) : ‖y i‖ₑ = eLpNorm (x i) r μ := Lp.eNorm_toLp _
   have hsum : Summable y :=

@@ -159,7 +159,7 @@ private theorem genus_le_genus_of_linearDisjoint [Algebra.IsAlgebraic k k']
   have hx' : Transcendental k' (algebraMap F F' x) := hx.algebraMap_of_isAlgebraic
   have := hF'.finiteDimensional_adjoin hx'
   have hdegB' : Divisor.degree B' = Module.finrank k'⟮algebraMap F F' x⟯ F' :=
-    Divisor.degree_poles hF' _ (by simpa [z, Transcendental] using hx')
+    Divisor.degree_poles hF' _ (by simpa [z] using hx')
   have hdeg : Divisor.degree B' ≤ Divisor.degree B := by
     rw [Divisor.degree_poles hF z hx, hdegB']
     exact_mod_cast finrank_over_adjoin_simple_le_of_constantCompositum_eq_top h x
@@ -219,7 +219,7 @@ private theorem genus_le_genus_aux (n : ℕ) :
   have hlt : Module.finrank M⟮algebraMap E EM x⟯ EM < n := by
     have hconorm := Divisor.finrank_mul_degree_conorm M EM hE (Divisor.poles hE z)
     rw [Divisor.conorm_poles M EM hE hFEM, Divisor.degree_poles hFEM _
-      (by simpa [z, Transcendental] using hx'), Divisor.degree_poles hE z hx] at hconorm
+      (by simpa [z] using hx'), Divisor.degree_poles hE z hx] at hconorm
     simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_mk0, z] at hconorm
     have hconorm' : Module.finrank K M * Module.finrank M⟮algebraMap E EM x⟯ EM =
         Module.finrank E EM * Module.finrank K⟮x⟯ E := by
@@ -288,7 +288,7 @@ theorem genus_eq_genus_of_constantCompositum_eq_top (hF : IsFunctionField k F)
   have hdegB : Divisor.degree B = Module.finrank k⟮x⟯ F := Divisor.degree_poles hF z hx
   have hdeg : Divisor.degree B' = Divisor.degree B := by
     rw [hdegB, ← finrank_over_adjoin_simple_eq_of_constantCompositum_eq_top hex h x]
-    exact Divisor.degree_poles hF' _ (by simpa [z, Transcendental] using hx')
+    exact Divisor.degree_poles hF' _ (by simpa [z] using hx')
   have hpos : 0 < Divisor.degree B := by
     have := hF.finiteDimensional_adjoin hx
     rw [hdegB]

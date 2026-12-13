@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.Dickson
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Data.Nat.Choose.Pascal
 
 /-!
 # Evaluating Dickson polynomials
@@ -48,6 +49,13 @@ on homogeneous polynomials of degree `n`.
   `t = 0, 1, -1` of the elliptic elements of `SL(2, ℤ)`, which have periods `4`, `6` and `3` in `n`
   (`Polynomial.dickson_eval_one_six_mul_add`, `Polynomial.dickson_eval_neg_one_three_mul_add`).
   The periods at `t = ±1` hold for Dickson polynomials of every kind with parameter `1`.
+* `TauCeti.X_pow_eq_sum_dickson_two`: `X ^ n = ∑_{2i ≤ n} (C(n, i) - C(n, i - 1)) eⁱ E_{n-2i}`
+  for `E_j = dickson 2 e j`, which inverts `E_n = X ^ n - (n - 1) e X ^ (n - 2) + ⋯` for `n ≥ 2`.
+* `TauCeti.iterate_eval_dickson`: for every kind `k`, iterating `(x, y) ↦ (y, t y - a x)` steps
+  the values `E_j = (dickson k a j).eval t` from `(E_j, E_{j+1})` to `(E_{j+m}, E_{j+m+1})`.
+* `TauCeti.dickson_eval_intCast`: for every kind `k`, at integers `a` and `t`,
+  `(dickson k a m).eval t` is the image of the integer that `m` such steps compute from
+  `(3 - k, t)`, which the kernel can evaluate.
 
 ## References
 
@@ -259,3 +267,128 @@ theorem dickson_eval_neg_one_three_mul_add (k j r : ℕ) :
     rw [Nat.mul_succ, add_right_comm, dickson_eval_neg_one_add_three, ih]
 
 end Polynomial
+
+namespace TauCeti
+
+open Polynomial
+
+variable {R : Type*} [CommRing R]
+
+/-! ### Powers of `X` -/
+
+/-- The coefficient `C(n, i) - C(n, n + 1 - i)` of `X_pow_eq_sum_dickson_two`. -/
+private def dicksonTwoCoeff (n i : ℕ) : ℤ :=
+  n.choose i - n.choose (n + 1 - i)
+
+/-- The term `eⁱ E_{n-2i}` of `X_pow_eq_sum_dickson_two`, extended by `0` past `2 i = n`. -/
+private noncomputable def dicksonTwoTerm (e : R) (n i : ℕ) : R[X] :=
+  if n < 2 * i then 0 else C (e ^ i) * dickson 2 e (n - 2 * i)
+
+/-- Pascal's rule for the coefficients: `c(n + 1, i + 1) = c(n, i + 1) + c(n, i)` for `i ≤ n`
+(`Nat.choose_succ_succ_sub_choose_succ_sub`). -/
+private theorem dicksonTwoCoeff_add_one {n i : ℕ} (hi : i ≤ n) :
+    dicksonTwoCoeff (n + 1) (i + 1) = dicksonTwoCoeff n (i + 1) + dicksonTwoCoeff n i := by
+  simp only [dicksonTwoCoeff, Nat.add_sub_add_right]
+  exact Nat.choose_succ_succ_sub_choose_succ_sub hi
+
+/-- Multiplying by `X` raises the terms: `X E₀ = E₁`, and `X E_m = E_{m+1} + e E_{m-1}` for
+`m ≥ 1`. At `2 i = n + 1` this fails, as `E_{n-2i}` is then the `0` past the end. -/
+private theorem X_mul_dicksonTwoTerm (e : R) {n i : ℕ} (hi : 2 * i ≠ n + 1) :
+    X * dicksonTwoTerm e n i = dicksonTwoTerm e (n + 1) i + dicksonTwoTerm e (n + 1) (i + 1) := by
+  rcases lt_trichotomy n (2 * i) with h | rfl | h
+  · -- past the end, all three terms are `0`
+    simp (disch := omega) only [dicksonTwoTerm, ite_eq_left, mul_zero, add_zero]
+  · -- `X E₀ = E₁`, and `E_{-1}` is past the end
+    have h₁ : 2 * i + 1 < 2 * (i + 1) := by omega
+    norm_num [dicksonTwoTerm, h₁]
+    ring
+  · -- `X E_{m+1} = E_{m+2} + e E_m` for `m + 1 = n - 2 i`
+    obtain ⟨m, hm⟩ : ∃ m, n - 2 * i = m + 1 := ⟨n - 2 * i - 1, by omega⟩
+    have hm₂ : n + 1 - 2 * i = m + 2 := by omega
+    have hm₀ : n + 1 - 2 * (i + 1) = m := by omega
+    simp (disch := omega) only [dicksonTwoTerm, ite_eq_right, hm, hm₂, hm₀, dickson_add_two,
+      pow_succ, C_mul]
+    ring
+
+/-- **Powers of `X` in terms of the Dickson polynomials of the second kind**:
+`X ^ n = ∑_{2i ≤ n} (C(n, i) - C(n, i - 1)) eⁱ E_{n-2i}` for `E_j = dickson 2 e j`, which inverts
+`E_n = X ^ n - (n - 1) e X ^ (n - 2) + ⋯` for `n ≥ 2`. The subtracted coefficient is written
+`n.choose (n + 1 - i)`: by symmetry it is `C(n, i - 1)` for `i ≥ 1`, and it is `0` at `i = 0`. -/
+theorem X_pow_eq_sum_dickson_two (e : R) (n : ℕ) :
+    (X : R[X]) ^ n = ∑ i ∈ range (n / 2 + 1),
+      ((n.choose i : ℤ) - n.choose (n + 1 - i)) • (C (e ^ i) * dickson 2 e (n - 2 * i)) := by
+  -- induct on `n` with Pascal's rule and the recurrences `X E₀ = E₁` and
+  -- `X E_m = E_{m+1} + e E_{m-1}` for `m ≥ 1`, writing `c` and `F` for the coefficients and terms
+  set c := dicksonTwoCoeff
+  set F := dicksonTwoTerm e
+  have hF (n : ℕ) : X ^ n = ∑ i ∈ range (n + 1), c n i • F n i := by
+    induction n with
+    | zero => norm_num [c, F, dicksonTwoCoeff, dicksonTwoTerm]
+    | succ n ih =>
+      -- multiplying by `X` raises each term; at `2 i = n + 1` the coefficient `c n i` is `0`
+      have hterm (i : ℕ) :
+          X * (c n i • F n i) = c n i • F (n + 1) i + c n i • F (n + 1) (i + 1) := by
+        rw [mul_smul_comm, ← smul_add]
+        by_cases h : 2 * i = n + 1
+        · have hi : n + 1 - i = i := by omega
+          simp [c, dicksonTwoCoeff, hi]
+        · exact congrArg (c n i • ·) (X_mul_dicksonTwoTerm e h)
+      -- the term `i = n + 1` is past the end, and both coefficients at `i = 0` are `1`
+      have hlast : F (n + 1) (n + 1) = 0 := by
+        simp (disch := omega) only [F, dicksonTwoTerm, ite_eq_left]
+      have hc₀ (n : ℕ) : c n 0 = 1 := by simp [c, dicksonTwoCoeff]
+      calc X ^ (n + 1)
+          = ∑ i ∈ range (n + 1), c n i • F (n + 1) i +
+              ∑ i ∈ range (n + 1), c n i • F (n + 1) (i + 1) := by
+            rw [pow_succ', ih, mul_sum, ← sum_add_distrib]
+            exact sum_congr rfl fun i _ ↦ hterm i
+        _ = ∑ i ∈ range n, (c n (i + 1) + c n i) • F (n + 1) (i + 1) + c n 0 • F (n + 1) 0 := by
+            rw [sum_range_succ' (fun i ↦ c n i • F (n + 1) i),
+              sum_range_succ (fun i ↦ c n i • F (n + 1) (i + 1)), hlast, smul_zero, add_zero]
+            simp only [add_smul, sum_add_distrib]
+            abel
+        _ = ∑ i ∈ range (n + 1 + 1), c (n + 1) i • F (n + 1) i := by
+            rw [sum_range_succ, sum_range_succ', hlast, smul_zero, add_zero, hc₀, hc₀]
+            congr 1
+            refine sum_congr rfl fun i hi ↦ ?_
+            rw [mem_range] at hi
+            exact congrArg (· • F (n + 1) (i + 1)) (dicksonTwoCoeff_add_one hi.le).symm
+  -- the terms past `i = n / 2` vanish
+  have hlen : n / 2 + 1 ≤ n + 1 := by omega
+  rw [hF n, ← sum_range_add_sum_Ico _ hlen,
+    sum_eq_zero (s := Ico (n / 2 + 1) (n + 1)) fun i hi ↦ ?_, add_zero]
+  · refine sum_congr rfl fun i hi ↦ ?_
+    rw [mem_range] at hi
+    simp (disch := omega) only [c, F, dicksonTwoCoeff, dicksonTwoTerm, ite_eq_right]
+  · rw [mem_Ico] at hi
+    simp (disch := omega) only [F, dicksonTwoTerm, ite_eq_left, smul_zero]
+
+/-! ### Evaluation by the recurrence -/
+
+/-- **The Dickson values follow their recurrence**: for every kind `k`, the update
+`(x, y) ↦ (y, t y - a x)`, iterated `m` times, takes `(E_j, E_{j+1})` to `(E_{j+m}, E_{j+m+1})`,
+where `E_j = (dickson k a j).eval t`. -/
+theorem iterate_eval_dickson (k : ℕ) (a t : R) (m j : ℕ) :
+    (fun p : R × R ↦ (p.2, t * p.2 - a * p.1))^[m]
+        ((dickson k a j).eval t, (dickson k a (j + 1)).eval t) =
+      ((dickson k a (j + m)).eval t, (dickson k a (j + m + 1)).eval t) := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    -- the last step is the recurrence `E_{j+m+2} = t E_{j+m+1} - a E_{j+m}`
+    rw [Function.iterate_succ_apply', ih, ← Nat.add_assoc]
+    simp [dickson_add_two]
+
+/-- **Dickson values at integers by the recurrence**: for every kind `k`, at integers `a` and `t`,
+the value `(dickson k a m).eval t` is the image of the first entry of `m` steps of
+`(x, y) ↦ (y, t y - a x)` from `(E₀, E₁) = (3 - k, t)`. As `Nat.iterate` is exposed, the kernel
+can evaluate this integer. -/
+theorem dickson_eval_intCast (k : ℕ) (a t : ℤ) (m : ℕ) :
+    (dickson k (a : R) m).eval (t : R) =
+      (((fun p : ℤ × ℤ ↦ (p.2, t * p.2 - a * p.1))^[m] (3 - (k : ℤ), t)).1 : R) := by
+  have h := eval_intCast_map (Int.castRingHom R) (dickson k a m) t
+  have h₀ := iterate_eval_dickson k a t m 0
+  norm_num [map_dickson] at h h₀
+  rw [h, h₀]
+
+end TauCeti
