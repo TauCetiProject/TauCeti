@@ -197,22 +197,36 @@ theorem mapCompanion_comp_uniqueUpToIso_hom (F : OplaxDoubleFunctor D E) [F.IsNo
     (((F.mapCompanion C₁).comp (F.mapCompanion C₂)).cast (F.map_comp f g).symm)
     (F.mapComp C₁.loose C₂.loose) ?_).symm
   dsimp only [mapCompanion, Companion.comp, Companion.cast]
-  rw [vcomp_assoc (F.mapUnitIso a).inv _ (F.mapComp C₁.loose C₂.loose)
-      (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map (f ≫ g)),
-    F.mapCell_vcomp, F.mapCell_vcomp,
-    vcomp_assoc (F.mapCell C₁.unit) (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map g),
-    vcomp_assoc (F.mapCell C₁.unit) (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map g),
-    vcomp_assoc (F.mapCell (rightUnitorInv C₁.loose)) (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map g),
-    F.mapCell_rightUnitorInv_vcomp_hcomp_cellId_vcomp_mapComp C₂.unit,
-    vcomp_cast_right,
-    ← vcomp_assoc (F.mapCell C₁.unit) (rightUnitorInv (F.mapLoose C₁.loose)) _
-      (f₁₂ := F.map (𝟙 a)) (g₁₂ := F.map f),
-    ← vcomp_assoc (F.mapUnitIso a).inv (vcomp (F.mapCell C₁.unit) _ _ _) _
-      (f₁₂ := 𝟙 (F.obj a)) (g₁₂ := F.map f),
-    ← vcomp_assoc (F.mapUnitIso a).inv (F.mapCell C₁.unit) _
-      (f₁₂ := 𝟙 (F.obj a)) (g₁₂ := F.map f),
-    Cell.eq_cast_iff_heq]
-  exact PseudoDoubleCategory.vcomp_heq_vcomp (D := E) _ _ _ _ _ _
+  -- Reassociate `F.mapComp` onto the `rightUnitorInv`/`C₂.unit` tail, absorb it there,
+  -- then reassociate back and drop the `(F.map_comp f g).symm` frame cast from `Companion.cast`.
+  calc
+    _ = vcomp (F.mapUnitIso a).inv
+          (vcomp (F.mapCell C₁.unit)
+            (vcomp (F.mapCell (rightUnitorInv C₁.loose))
+              (vcomp (F.mapCell (hcomp (cellId C₁.loose) C₂.unit)) (F.mapComp C₁.loose C₂.loose)
+                (Category.comp_id _) (Category.comp_id _))
+              (by rw [← F.map_comp, Category.id_comp]) (by rw [← F.map_comp, Category.id_comp]))
+            (by rw [← F.map_comp, Category.id_comp, F.map_id]) (F.map_comp f g).symm)
+          (Category.id_comp _) (Category.id_comp _) := by
+      rw [vcomp_assoc_right_globular_left, F.mapCell_vcomp, F.mapCell_vcomp,
+        vcomp_assoc_right_globular_right,
+        vcomp_assoc (F.mapCell C₁.unit) (F.mapCell (rightUnitorInv C₁.loose)) _
+          (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map g)]
+    _ = vcomp (F.mapUnitIso a).inv
+          (vcomp (F.mapCell C₁.unit)
+            (vcomp (rightUnitorInv (F.mapLoose C₁.loose))
+              (hcomp (cellId (F.mapLoose C₁.loose))
+                (vcomp (F.mapUnitIso b).inv (F.mapCell C₂.unit)
+                  ((Category.id_comp _).trans (F.map_id b)) (Category.id_comp _)))
+              (Category.id_comp _) (Category.id_comp _))
+            ((Category.comp_id _).trans (F.map_id a)) (F.map_comp f g).symm)
+          (Category.id_comp _) (Category.id_comp _) := by
+      rw [F.mapCell_rightUnitorInv_vcomp_hcomp_cellId_vcomp_mapComp C₂.unit, vcomp_cast_right]
+    _ = _ := by
+      rw [← vcomp_assoc (F.mapUnitIso a).inv (F.mapCell C₁.unit) _
+          (f₁₂ := 𝟙 (F.obj a)) (g₁₂ := F.map f),
+        vcomp_assoc_globular_middle, Cell.eq_cast_iff_heq]
+      exact vcomp_heq_vcomp (D := E) _ _ _ _ _ _
 
 /-- The composition comparison `F.mapComp` of a normal oplax double functor is invertible on any
 pair of companions. -/
@@ -406,22 +420,37 @@ theorem mapConjoint_comp_uniqueUpToIso_hom (F : OplaxDoubleFunctor D E) [F.IsNor
     (((F.mapConjoint C₁).comp (F.mapConjoint C₂)).cast (F.map_comp f g).symm)
     (F.mapComp C₂.loose C₁.loose) ?_).symm
   dsimp only [mapConjoint, Conjoint.comp, Conjoint.cast]
-  rw [vcomp_assoc (F.mapUnitIso a).inv _ (F.mapComp C₂.loose C₁.loose)
-      (f₂₃ := F.map (f ≫ g)) (g₂₃ := F.map (𝟙 a)),
-    F.mapCell_vcomp, F.mapCell_vcomp,
-    vcomp_assoc (F.mapCell C₁.unit) (f₂₃ := F.map g) (g₂₃ := F.map (𝟙 a)),
-    vcomp_assoc (F.mapCell C₁.unit) (f₂₃ := F.map g) (g₂₃ := F.map (𝟙 a)),
-    vcomp_assoc (F.mapCell (leftUnitorInv C₁.loose)) (f₂₃ := F.map g) (g₂₃ := F.map (𝟙 a)),
-    F.mapCell_leftUnitorInv_vcomp_hcomp_cellId_vcomp_mapComp C₂.unit,
-    vcomp_cast_right,
-    ← vcomp_assoc (F.mapCell C₁.unit) (leftUnitorInv (F.mapLoose C₁.loose)) _
-      (f₁₂ := F.map f) (g₁₂ := F.map (𝟙 a)),
-    ← vcomp_assoc (F.mapUnitIso a).inv (vcomp (F.mapCell C₁.unit) _ _ _) _
-      (f₁₂ := F.map f) (g₁₂ := 𝟙 (F.obj a)),
-    ← vcomp_assoc (F.mapUnitIso a).inv (F.mapCell C₁.unit) _
-      (f₁₂ := F.map f) (g₁₂ := 𝟙 (F.obj a)),
-    Cell.eq_cast_iff_heq]
-  exact PseudoDoubleCategory.vcomp_heq_vcomp (D := E) _ _ _ _ _ _
+  -- Reassociate `F.mapComp` onto the `leftUnitorInv`/`C₂.unit` tail, absorb it there,
+  -- then reassociate back and drop the `(F.map_comp f g).symm` frame cast from `Conjoint.cast`.
+  calc
+    _ = vcomp (F.mapUnitIso a).inv
+          (vcomp (F.mapCell C₁.unit)
+            (vcomp (F.mapCell (leftUnitorInv C₁.loose))
+              (vcomp (F.mapCell (hcomp C₂.unit (cellId C₁.loose))) (F.mapComp C₂.loose C₁.loose)
+                (Category.comp_id _) (Category.comp_id _))
+              (by rw [← F.map_comp, Category.id_comp]) (by rw [← F.map_comp, Category.id_comp]))
+            (F.map_comp f g).symm (by rw [← F.map_comp, Category.id_comp, F.map_id]))
+          (Category.id_comp _) (Category.id_comp _) := by
+      rw [vcomp_assoc_right_globular_left, F.mapCell_vcomp, F.mapCell_vcomp,
+        vcomp_assoc_right_globular_right,
+        vcomp_assoc (F.mapCell C₁.unit) (F.mapCell (leftUnitorInv C₁.loose)) _
+          (f₂₃ := F.map g) (g₂₃ := F.map (𝟙 a))]
+    _ = vcomp (F.mapUnitIso a).inv
+          (vcomp (F.mapCell C₁.unit)
+            (vcomp (leftUnitorInv (F.mapLoose C₁.loose))
+              (hcomp
+                (vcomp (F.mapUnitIso b).inv (F.mapCell C₂.unit)
+                  (Category.id_comp _) ((Category.id_comp _).trans (F.map_id b)))
+                (cellId (F.mapLoose C₁.loose)))
+              (Category.id_comp _) (Category.id_comp _))
+            (F.map_comp f g).symm ((Category.comp_id _).trans (F.map_id a)))
+          (Category.id_comp _) (Category.id_comp _) := by
+      rw [F.mapCell_leftUnitorInv_vcomp_hcomp_cellId_vcomp_mapComp C₂.unit, vcomp_cast_right]
+    _ = _ := by
+      rw [← vcomp_assoc (F.mapUnitIso a).inv (F.mapCell C₁.unit) _
+          (f₁₂ := F.map f) (g₁₂ := 𝟙 (F.obj a)),
+        vcomp_assoc_globular_middle, Cell.eq_cast_iff_heq]
+      exact vcomp_heq_vcomp (D := E) _ _ _ _ _ _
 
 /-- The composition comparison `F.mapComp` of a normal oplax double functor is invertible on any
 pair of conjoints. -/

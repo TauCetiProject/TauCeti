@@ -196,18 +196,24 @@ theorem mapCompanion_comp_uniqueUpToIso_hom (F : LaxDoubleFunctor D E) [F.IsNorm
     (((F.mapCompanion C₁).comp (F.mapCompanion C₂)).cast (F.map_comp f g).symm)
     (F.mapCompanion (C₁.comp C₂)) (F.mapComp C₁.loose C₂.loose) ?_).symm
   dsimp only [mapCompanion, Companion.comp, Companion.cast]
-  rw [← vcomp_assoc (F.mapComp C₁.loose C₂.loose) _ (F.mapUnitIso c).inv
-      (f₁₂ := F.map (f ≫ g)) (g₁₂ := F.map (𝟙 c)),
-    F.mapCell_vcomp,
-    ← vcomp_assoc (F.mapComp C₁.loose C₂.loose) _ (F.mapCell C₂.counit)
-      (f₁₂ := F.map f) (g₁₂ := F.map (𝟙 c)),
-    F.mapComp_vcomp_mapCell_hcomp_cellId_vcomp_leftUnitor C₁.counit,
-    vcomp_cast_left,
-    vcomp_assoc _ (F.mapCell C₂.counit) (F.mapUnitIso c).inv
-      (f₂₃ := F.map g) (g₂₃ := 𝟙 (F.obj c)),
-    Cell.eq_cast_iff_heq]
-  exact vcomp_heq_of_heq (D := E) rfl rfl rfl rfl rfl rfl rfl
-    (vcomp_heq_vcomp _ _ _ _ _ _) HEq.rfl _ _ _ _
+  -- Reassociate `F.mapComp` onto the `C₁.counit`/`leftUnitor` factor, absorb it there,
+  -- then drop the `(F.map_comp f g).symm` frame cast from `Companion.cast`.
+  calc
+    _ = vcomp
+          (vcomp (F.mapComp C₁.loose C₂.loose)
+            (F.mapCell (vcomp (hcomp C₁.counit (cellId C₂.loose)) (leftUnitor C₂.loose)
+              (Category.comp_id f) (Category.comp_id (𝟙 c))))
+            (Category.id_comp _) (Category.id_comp _))
+          (vcomp (F.mapCell C₂.counit) (F.mapUnitIso c).inv
+            (Category.comp_id _) ((Category.comp_id _).trans (F.map_id c)))
+          (F.map_comp f g).symm ((Category.comp_id _).trans (F.map_id c)) := by
+      rw [vcomp_assoc_globular_left, F.mapCell_vcomp, vcomp_assoc_globular_left,
+        vcomp_assoc _ (F.mapCell C₂.counit) (F.mapUnitIso c).inv
+          (f₂₃ := F.map g) (g₂₃ := 𝟙 (F.obj c))]
+    _ = _ := by
+      rw [F.mapComp_vcomp_mapCell_hcomp_cellId_vcomp_leftUnitor C₁.counit,
+        vcomp_cast_left, Cell.eq_cast_iff_heq]
+      exact vcomp_heq_vcomp _ _ _ _ _ _
 
 /-- The composition comparison `F.mapComp` of a normal lax double functor is invertible on any
 pair of companions. -/
@@ -399,18 +405,24 @@ theorem mapConjoint_comp_uniqueUpToIso_hom (F : LaxDoubleFunctor D E) [F.IsNorma
     (((F.mapConjoint C₁).comp (F.mapConjoint C₂)).cast (F.map_comp f g).symm)
     (F.mapConjoint (C₁.comp C₂)) (F.mapComp C₂.loose C₁.loose) ?_).symm
   dsimp only [mapConjoint, Conjoint.comp, Conjoint.cast]
-  rw [← vcomp_assoc (F.mapComp C₂.loose C₁.loose) _ (F.mapUnitIso c).inv
-      (f₁₂ := F.map (𝟙 c)) (g₁₂ := F.map (f ≫ g)),
-    F.mapCell_vcomp,
-    ← vcomp_assoc (F.mapComp C₂.loose C₁.loose) _ (F.mapCell C₂.counit)
-      (f₁₂ := F.map (𝟙 c)) (g₁₂ := F.map f),
-    F.mapComp_vcomp_mapCell_hcomp_cellId_vcomp_rightUnitor C₁.counit,
-    vcomp_cast_left,
-    vcomp_assoc _ (F.mapCell C₂.counit) (F.mapUnitIso c).inv
-      (f₂₃ := 𝟙 (F.obj c)) (g₂₃ := F.map g),
-    Cell.eq_cast_iff_heq]
-  exact vcomp_heq_of_heq (D := E) rfl rfl rfl rfl rfl rfl rfl
-    (vcomp_heq_vcomp _ _ _ _ _ _) HEq.rfl _ _ _ _
+  -- Reassociate `F.mapComp` onto the `C₁.counit`/`rightUnitor` factor, absorb it there,
+  -- then drop the `(F.map_comp f g).symm` frame cast from `Conjoint.cast`.
+  calc
+    _ = vcomp
+          (vcomp (F.mapComp C₂.loose C₁.loose)
+            (F.mapCell (vcomp (hcomp (cellId C₂.loose) C₁.counit) (rightUnitor C₂.loose)
+              (Category.comp_id (𝟙 c)) (Category.comp_id f)))
+            (Category.id_comp _) (Category.id_comp _))
+          (vcomp (F.mapCell C₂.counit) (F.mapUnitIso c).inv
+            ((Category.comp_id _).trans (F.map_id c)) (Category.comp_id _))
+          ((Category.comp_id _).trans (F.map_id c)) (F.map_comp f g).symm := by
+      rw [vcomp_assoc_globular_left, F.mapCell_vcomp, vcomp_assoc_globular_left,
+        vcomp_assoc _ (F.mapCell C₂.counit) (F.mapUnitIso c).inv
+          (f₂₃ := 𝟙 (F.obj c)) (g₂₃ := F.map g)]
+    _ = _ := by
+      rw [F.mapComp_vcomp_mapCell_hcomp_cellId_vcomp_rightUnitor C₁.counit,
+        vcomp_cast_left, Cell.eq_cast_iff_heq]
+      exact vcomp_heq_vcomp _ _ _ _ _ _
 
 /-- The composition comparison `F.mapComp` of a normal lax double functor is invertible on any
 pair of conjoints. -/
