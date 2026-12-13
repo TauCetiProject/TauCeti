@@ -55,6 +55,20 @@ theorem scalarTransform_apply (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E) (
       v 0 ω • f 0 ω + ∑ j ∈ Finset.range n, v (j + 1) ω • (f (j + 1) ω - f j ω) :=
   (rfl)
 
+/-- Changing a path almost everywhere through the terminal time preserves its scalar
+transform almost everywhere. No condition on the multipliers is needed. -/
+theorem scalarTransform_congr_ae {m : MeasurableSpace Ω} {μ : Measure Ω}
+    (v : ℕ → Ω → 𝕜) {f g : ℕ → Ω → E} {n : ℕ}
+    (hfg : ∀ j ≤ n, f j =ᵐ[μ] g j) :
+    scalarTransform v f n =ᵐ[μ] scalarTransform v g n := by
+  filter_upwards [ae_all_iff.2 fun j : Fin (n + 1) ↦ hfg j (by omega)] with ω hω
+  simp only [scalarTransform_apply]
+  rw [hω ⟨0, by omega⟩]
+  congr 1
+  exact Finset.sum_congr rfl fun j hj ↦ by
+    rw [hω ⟨j + 1, by simpa using Finset.mem_range.mp hj⟩,
+      hω ⟨j, by have := Finset.mem_range.mp hj; omega⟩]
+
 @[simp]
 theorem scalarTransform_zero (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E) (ω : Ω) :
     scalarTransform v f 0 ω = v 0 ω • f 0 ω := by
