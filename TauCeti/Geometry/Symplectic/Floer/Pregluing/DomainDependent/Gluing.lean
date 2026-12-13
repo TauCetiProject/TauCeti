@@ -535,26 +535,6 @@ private theorem cylindrical_data_of_eventually_eq
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- The weak Floer equation along `w + ξ`, written with the zeroth-order term
-`-X_{K_s} - J X_{K_t}` and written with the Hamiltonian vector fields inside the derivative
-terms. -/
-private theorem ae_floer_add_iff (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
-    (Ks Kt : ℝ × ℝ → V → ℝ) (w : ℝ × ℝ → V) (ξ : CylinderSobolev.W1p V p) :
-    (∀ᵐ z ∂stripMeasure,
-      fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 +
-          J z (w z + continuousValue p ξ z)
-            (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2) +
-        ω.floerZerothOrder J Ks Kt z (w z + continuousValue p ξ z) = 0) ↔
-      ∀ᵐ z ∂stripMeasure,
-        fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 -
-            ω.hamiltonianVectorField (Ks z) (w z + continuousValue p ξ z) +
-          J z (w z + continuousValue p ξ z)
-            (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
-              ω.hamiltonianVectorField (Kt z) (w z + continuousValue p ξ z)) = 0 := by
-  refine eventually_congr (Eventually.of_forall fun z ↦ ?_)
-  rw [floerZerothOrder_def, map_sub]
-  constructor <;> intro h <;> rw [← h] <;> abel
-
 /-- Uniformly in `R`, along the pre-glued map `w_R` with the data `(J_R, K_s^R, K_t^R)`: right
 inverses of `D_{w_R}` of norm at most `8 (‖Q_u‖ + ‖Q_v‖)`, a defect `F_R(w_R)` in `Lᵖ` of norm
 `O(e^{-κ R})`, a bound `B'` on `∂t w_R`, and the agreement of the data with the translated data of
@@ -703,7 +683,7 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq
     (calc _ ≤ 2 * Q₀ ^ 2 * Λ * (Cd * Real.exp (-(κ * R))) := by gcongr
       _ = 2 * Q₀ ^ 2 * Λ * Cd * Real.exp (-(κ * R)) := by ring
       _ < 1 := hRs)
-  refine ⟨ξ, hξn.trans ?_, (ae_floer_add_iff ω _ _ _ _ ξ).1 hξ⟩
+  refine ⟨ξ, hξn.trans ?_, (ae_floer_add_iff ξ).1 hξ⟩
   calc _ ≤ 2 * Q₀ * (Cd * Real.exp (-(κ * R))) := by gcongr
     _ = _ := by ring
 
@@ -1099,8 +1079,8 @@ theorem
       (J' := fun z ↦ fderiv ℝ (Jg R z))
       (G' := fun z ↦ fderiv ℝ (ω.floerZerothOrder (Jg R) (Ksg R) (Ktg R) z)) hp hpt hJc hGc hJ'c
       hG'c (hw R).1 (hw R).2 hJC hJd hJ'K hJ'L hGd hG'K hG'L (fun z ↦ hKs z _)
-      (fun z ↦ hKt z _) Q hξ hη ((ae_floer_add_iff ω _ _ _ _ ξ).2 hξF)
-      ((ae_floer_add_iff ω _ _ _ _ η).2 hηF)
+      (fun z ↦ hKt z _) Q hξ hη ((ae_floer_add_iff ξ).2 hξF)
+      ((ae_floer_add_iff η).2 hηF)
     nlinarith [norm_nonneg (ξ - η)]
   · -- The defect is small against `r`, so the kernel element `k` is attained.
     have hcr : 8 * ‖Q‖ * (eLpNorm (ω.floerOperator (Jg R) (Ksg R) (Ktg R) (preglue x u v R)) p
@@ -1114,7 +1094,7 @@ theorem
       hG'c (hw R).1 (hw R).2 hJC hJd hJ'K hJ'L hGd hG'K hG'L (fun z ↦ hKs z _)
       (fun z ↦ hKt z _) hQR hF hk hkr (κ := r / 2) (ρ := r / 2) (by linarith)
       (by nlinarith [norm_nonneg Q])
-    refine ⟨ξ, ?_, (ae_floer_add_iff ω _ _ _ _ ξ).1 hξF, hξ⟩
+    refine ⟨ξ, ?_, (ae_floer_add_iff ξ).1 hξF, hξ⟩
     calc ‖ξ‖ = ‖(ξ - k) + k‖ := by rw [sub_add_cancel]
       _ ≤ ‖ξ - k‖ + ‖k‖ := norm_add_le _ _
       _ ≤ r := by linarith
