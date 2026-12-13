@@ -19,17 +19,18 @@ Let `E` be a finite-dimensional real inner product space, `U : E → ℝ` a pote
 `targetMeasure U` with density `exp (-U)` against Lebesgue measure; it is not assumed to be
 finite. On phase space `E × E` the Hamiltonian is `hamiltonian U (q, p) = U q + ‖p‖² / 2`.
 
-One step of **Hamiltonian Monte Carlo** with step size `h` and `n` leapfrog steps, `hmcKernel U g h
-n`, starts at a position `q`, draws a momentum `p` from the standard Gaussian law, runs `n` leapfrog
-steps from `(q, p)` to `(q', p')`, and moves to `q'` with probability
-`min 1 (exp (H (q, p) - H (q', p')))`, staying at `q` otherwise. It is assembled from two general
+For a measurable potential and a measurable drift, one step of **Hamiltonian Monte Carlo** with step
+size `h` and `n` leapfrog steps, `hmcKernel U g h n`, starts at a position `q`, draws a momentum `p`
+from the standard Gaussian law, runs `n` leapfrog steps from `(q, p)` to `(q', p')`, and moves to
+`q'` with probability `min 1 (exp (H (q, p) - H (q', p')))`, staying at `q` otherwise
+(`TauCeti.hmcKernel_apply`). It is assembled from two general
 constructions: the Metropolis–Hastings kernel on phase space with the deterministic proposal
 `momentumFlip ∘ (leapfrogStep g h)^[n]`, and the auxiliary-variable kernel that draws the momentum
 and forgets it afterwards.
 
 The main result is that this kernel satisfies detailed balance with respect to the target, for
 every measurable potential and every measurable drift, every step size and every number of steps.
-The drift need not be the gradient of `U`: a wrong drift only lowers the acceptance probability.
+The drift need not be the gradient of `U`; it affects the acceptance rate, not reversibility.
 The proof combines three facts. The product of the target with the standard Gaussian law is a
 constant multiple of the measure with density `exp (-H)` on phase space. The proposal is a
 measurable involution preserving Lebesgue measure. For such a proposal, the acceptance probability
@@ -82,6 +83,12 @@ def hamiltonian (U : E → ℝ) (z : E × E) : ℝ := U z.1 + ‖z.2‖ ^ 2 / 2
 theorem hamiltonian_apply (U : E → ℝ) (z : E × E) :
     hamiltonian U z = U z.1 + ‖z.2‖ ^ 2 / 2 := (rfl)
 
+/-- Negating the momentum does not change the Hamiltonian. -/
+@[simp]
+theorem hamiltonian_neg_snd (U : E → ℝ) (q p : E) :
+    hamiltonian U (q, -p) = hamiltonian U (q, p) := by
+  simp [hamiltonian_apply]
+
 /-- Flipping the momentum does not change the Hamiltonian. -/
 theorem hamiltonian_momentumFlip (U : E → ℝ) (z : E × E) :
     hamiltonian U (momentumFlip z) = hamiltonian U z := by
@@ -103,13 +110,20 @@ def targetMeasure [MeasureSpace E] (U : E → ℝ) : Measure E :=
 theorem targetMeasure_def [MeasureSpace E] (U : E → ℝ) :
     targetMeasure U = volume.withDensity fun x ↦ ENNReal.ofReal (exp (-U x)) := (rfl)
 
+/-- The target measure is σ-finite whenever Lebesgue measure is, for every potential. -/
+instance sigmaFinite_targetMeasure [MeasureSpace E] [SigmaFinite (volume : Measure E)]
+    (U : E → ℝ) : SigmaFinite (targetMeasure U) := by
+  rw [targetMeasure_def]
+  infer_instance
+
 variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E]
 
 /-- The **Hamiltonian Monte Carlo kernel** for the potential `U`, the drift `g`, the step size `h`
-and `n` leapfrog steps. From `q` it draws a momentum `p` from the standard Gaussian law, runs `n`
-leapfrog steps from `(q, p)` to `(q', p')`, and moves to `q'` with probability
-`min 1 (exp (H (q, p) - H (q', p')))`, staying at `q` otherwise. -/
+and `n` leapfrog steps. For a measurable potential and a measurable drift, from `q` it draws a
+momentum `p` from the standard Gaussian law, runs `n` leapfrog steps from `(q, p)` to `(q', p')`,
+and moves to `q'` with probability `min 1 (exp (H (q, p) - H (q', p')))`, staying at `q` otherwise
+(`TauCeti.hmcKernel_apply`). -/
 def hmcKernel (U : E → ℝ) (g : E → E) (h : ℝ) (n : ℕ) : Kernel E E :=
   (Kernel.deterministicMetropolisHastings (momentumFlip ∘ (leapfrogStep g h)^[n]) fun z ↦
     ENNReal.ofReal (min 1 (exp (hamiltonian U z - hamiltonian U ((leapfrogStep g h)^[n] z))))
