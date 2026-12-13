@@ -163,19 +163,12 @@ end Elliptic
 end TauCeti
 
 open TauCeti in
-/-- An element of `GL₂` over a finite field with irreducible characteristic polynomial fixes
-no Borel coset, since every upper-triangular conjugate would split its characteristic
-polynomial. Its projective-line augmentation character therefore has value `-1`. -/
+/-- The Steinberg character on an element of `GL₂` over a finite field with irreducible
+characteristic polynomial has value `-1`. -/
 @[simp high]
 theorem Matrix.GeneralLinearGroup.character_GL2Steinberg_of_irreducible_charpoly {F : Type*}
     [Field F] [Fintype F] (g : GL (Fin 2) F) (hg : Irreducible g.val.charpoly) :
     (GL2Steinberg F).character g = -1 := by
   rw [character_GL2Steinberg, GL2Borel.natCard_fixedCosets_eq_zero]
   · simp
-  intro y hy
-  let A := (y * g * y⁻¹).val
-  have hA : A.charpoly = g.val.charpoly := by simp [A, Matrix.coe_units_inv]
-  rw [← hA, A.charpoly_of_isUpperTriangular (UpperTriangularGroup.mem_iff.mp hy),
-    Fin.prod_univ_two] at hg
-  exact (hg.isUnit_or_isUnit rfl).elim (Polynomial.not_isUnit_X_sub_C _)
-    (Polynomial.not_isUnit_X_sub_C _)
+  exact GL2Borel.conj_notMem_of_irreducible_charpoly hg

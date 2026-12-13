@@ -162,8 +162,8 @@ theorem steinbergClassFunction_apply_one (n : ℕ) :
 end TauCeti.HallAlgebra
 
 open TauCeti.HallAlgebra in
-/-- Over a finite field, `steinbergClassFunction_apply` turns the Hall Möbius value `-1`
-into the elliptic value `(-1)^n` of `steinbergClassFunction` in rank `n + 1`. -/
+/-- The Steinberg class function takes value `(-1)^n` on elements of `GL_{n+1}` over a finite
+field whose characteristic polynomial is irreducible. -/
 @[simp]
 theorem Matrix.GeneralLinearGroup.steinbergClassFunction_apply_of_irreducible_charpoly
     {k : Type*} [Field k] [Finite k] {n : ℕ} (g : GL (Fin (n + 1)) k)

@@ -95,9 +95,8 @@ theorem isSemisimple_of_moebius_ne_zero (g : Module.End k V) (h : moebius (ofEnd
   rw [hsup, top_le_iff, e.symm_apply_eq, map_top] at key
   exact key.ge
 
-/-- Over a finite field, irreducibility gives a two-element invariant-subspace lattice.
-`Module.End.moebius_ofEnd_eq_mu` and `IncidenceAlgebra.mu_eq_neg_sum_Ico_of_ne` then give
-Hall Möbius value `-1`. -/
+/-- The Hall Möbius function takes the value `-1` on the class of an endomorphism over a finite
+field whose characteristic polynomial is irreducible. -/
 @[simp]
 theorem moebius_ofEnd_of_irreducible_charpoly (f : Module.End k V)
     (hf : Irreducible f.charpoly) : moebius (ofEnd f) = -1 := by
@@ -105,10 +104,7 @@ theorem moebius_ofEnd_of_irreducible_charpoly (f : Module.End k V)
   let := f.isSimpleOrder_invtSubmodule_of_irreducible_charpoly hf
   let : Fintype f.invtSubmodule := Fintype.ofFinite _
   let : LocallyFiniteOrder f.invtSubmodule := Fintype.toLocallyFiniteOrder
-  have hI : Finset.Ico (⊥ : f.invtSubmodule) ⊤ = {⊥} :=
-    Finset.coe_injective (by simpa only [Finset.coe_Ico, Finset.coe_singleton] using
-      (bot_covBy_top (α := f.invtSubmodule)).Ico_eq)
-  rw [f.moebius_ofEnd_eq_mu, IncidenceAlgebra.mu_eq_neg_sum_Ico_of_ne bot_ne_top, hI]
-  simp
+  rw [f.moebius_ofEnd_eq_mu]
+  exact IncidenceAlgebra.mu_eq_neg_one_of_covBy _ bot_covBy_top
 
 end Module.End
