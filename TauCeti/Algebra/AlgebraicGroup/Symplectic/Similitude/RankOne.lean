@@ -43,7 +43,9 @@ noncomputable def coordinateIsoGLTwo :
     apply (ConcreteCategory.isIso_iff_bijective _).2
     let e := GeneralLinear.pointsMulEquiv (R := R) (A := A) 2
     have h : e ∘ (CommHopfAlgCat.Hom.mapPointsFunctor f).app A = pointsMulEquivGLTwo R A :=
-      funext (pointsMulEquiv_matrixProjection R A)
+      funext fun p ↦
+        (ConstantFormSimilitude.pointsMulEquiv_matrixProjection R 2 (JFin 1 R) A p).trans
+          (pointsMulEquivGLTwo_apply p).symm
     exact Function.Bijective.of_comp_left (h ▸ (pointsMulEquivGLTwo R A).bijective) e.injective
   haveI := CommHopfAlgCat.isIso_of_isIso_mapPointsFunctor f
   exact (asIso f).symm
@@ -74,7 +76,8 @@ theorem coordinateIsoGLTwo_hom_multiplier :
     _ = ((multiplierPoints R 1 A (pointsMulEquiv R 1 A p) : Aˣ) : A) := by
       rw [multiplierPoints_pointsMulEquiv, ofConv_toConv, BialgHom.coe_toAlgHom]
     _ = _ := by
-      rw [← det_pointsMulEquivGLTwo, ← pointsMulEquiv_matrixProjection R A p]
+      rw [← det_pointsMulEquivGLTwo, pointsMulEquivGLTwo_apply,
+        ← ConstantFormSimilitude.pointsMulEquiv_matrixProjection R 2 (JFin 1 R) A p]
       simp only [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply _ A p,
         Matrix.GeneralLinearGroup.val_det_apply, GeneralLinear.pointsMulEquiv_apply,
         ← GeneralLinear.point_apply_determinantGroupLike, AlgHom.comp_apply, p,

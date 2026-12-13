@@ -235,17 +235,6 @@ theorem pointsMulEquivGLTwo_apply
     pointsMulEquivGLTwo R A f = (pointsMulEquiv R 1 A f : GL (Fin (1 + 1)) A × Aˣ).1 := by
   rw [pointsMulEquivGLTwo, MulEquiv.trans_apply, pointsSubgroupOneMulEquiv_symm_apply]
 
-open ConstantFormSimilitude (inl coordinateMap) in
-variable (R) in
-/-- Pullback along the matrix projection induces the rank-one equivalence on points. -/
-theorem pointsMulEquiv_matrixProjection (A : CommAlgCat.{w} R)
-    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R 1) A) :
-    GeneralLinear.pointsMulEquiv 2
-      ((CommHopfAlgCat.Hom.mapPointsFunctor (inl R 2 ≫ coordinateMap R 2 (JFin 1 R))).app A p) =
-        pointsMulEquivGLTwo R A p := by
-  rw [pointsMulEquivGLTwo_apply]
-  exact ConstantFormSimilitude.pointsMulEquiv_matrixProjection R 2 (JFin 1 R) A p
-
 /-- **Under `GSp₂ = GL₂` on points, the multiplier is the determinant.** -/
 theorem det_pointsMulEquivGLTwo
     (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R 1) (CommAlgCat.of R A)) :
