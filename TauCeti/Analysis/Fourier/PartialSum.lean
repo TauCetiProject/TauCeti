@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.AddCircle
-import TauCeti.Analysis.Normed.Operator.Dense
-import TauCeti.MeasureTheory.Function.Lp.DenseSpan
-import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
+public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Basic
+import Mathlib.Order.Filter.AtTopBot.Interval
 
 /-!
 # Fourier partial sums on Banach-valued Lp spaces
 
-Finite Fourier sums act as bounded projections on `Lp E p haarAddCircle`. For
-`1 ≤ p < ∞`, the vector-valued Fourier modes span a dense subspace. Consequently,
+Finite Fourier sums, built from `TauCeti.ProjectionFamily`, act as bounded projections on
+`Lp E p haarAddCircle`. For `1 ≤ p < ∞`, the vector-valued Fourier modes span a dense
+subspace. Consequently,
 uniform boundedness of the symmetric Fourier partial sums is equivalent to their
 norm convergence to every input. Bounds can be tested on trigonometric polynomials
 without increasing the constant.
@@ -43,18 +43,37 @@ variable {T : ℝ} [Fact (0 < T)] {E : Type*}
 
 variable [CompleteSpace E]
 
-/-- Projection onto a finite set of Fourier frequencies on Bochner `Lᵖ`. -/
+/-- The mutually annihilating Fourier mode projections on Bochner `Lᵖ`. -/
+def fourierProjectionFamily (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    ProjectionFamily ℤ ℂ (Lp E p (haarAddCircle (T := T))) where
+  component n := (fourierModeLp p n).comp (fourierCoeffCLM p n)
+  orthogonal := OrthogonalIdempotents.iff_mul_eq.mpr fun i j ↦ by
+    apply ContinuousLinearMap.ext
+    intro f
+    simp only [mul_apply_eq_comp, ContinuousLinearMap.comp_apply,
+      fourierCoeffCLM_apply, fourierCoeff_fourierModeLp]
+    split_ifs with h
+    · subst j
+      simp
+    · simp
+
+/-- A Fourier component is the mode weighted by its Fourier coefficient. -/
+@[simp]
+theorem fourierProjectionFamily_component (n : ℤ) (f : Lp E p (haarAddCircle (T := T))) :
+    (fourierProjectionFamily p).component n f =
+      fourierModeLp (T := T) p n (AddCircle.fourierCoeff f n) := by
+  simp only [fourierProjectionFamily, ContinuousLinearMap.comp_apply, fourierCoeffCLM_apply]
+
+/-- Projection onto a finite set of Fourier frequencies on Bochner `Lᵖ` with Banach fibre. -/
 def fourierSumCLM (p : ℝ≥0∞) [Fact (1 ≤ p)] (s : Finset ℤ) :
     Lp E p (haarAddCircle (T := T)) →L[ℂ] Lp E p (haarAddCircle (T := T)) :=
-  ∑ n ∈ s, (fourierModeLp p n).comp (fourierCoeffCLM p n)
+  (fourierProjectionFamily p).partialSum s
 
-omit [CompleteSpace E] in
 /-- A finite Fourier projection is the sum of the modes with their Fourier coefficients. -/
 theorem fourierSumCLM_apply (s : Finset ℤ) (f : Lp E p (haarAddCircle (T := T))) :
     fourierSumCLM p s f = ∑ n ∈ s, fourierModeLp p n (AddCircle.fourierCoeff f n) := by
-  simp [fourierSumCLM]
+  simp only [fourierSumCLM, ProjectionFamily.partialSum_apply, fourierProjectionFamily_component]
 
-omit [CompleteSpace E] in
 /-- The representative of a finite Fourier projection is its usual trigonometric polynomial. -/
 theorem coeFn_fourierSumCLM (s : Finset ℤ) (f : Lp E p (haarAddCircle (T := T))) :
     (fourierSumCLM p s f : AddCircle T → E) =ᵐ[haarAddCircle]
@@ -66,11 +85,10 @@ theorem coeFn_fourierSumCLM (s : Finset ℤ) (f : Lp E p (haarAddCircle (T := T)
     with t ht hm
   simpa only [Finset.sum_apply, hm] using ht
 
-omit [CompleteSpace E] in
 @[simp]
 theorem fourierSumCLM_empty :
     fourierSumCLM (T := T) (E := E) p ∅ = 0 := by
-  simp [fourierSumCLM]
+  exact (fourierProjectionFamily p).partialSum_empty
 
 /-- A finite Fourier projection keeps exactly the coefficients in its frequency set. -/
 @[simp]
@@ -78,129 +96,142 @@ theorem fourierCoeff_fourierSumCLM (s : Finset ℤ) (k : ℤ)
     (f : Lp E p (haarAddCircle (T := T))) :
     AddCircle.fourierCoeff (fourierSumCLM p s f) k =
       if k ∈ s then AddCircle.fourierCoeff f k else 0 := by
-  classical
-  rw [← fourierCoeffCLM_apply, fourierSumCLM]
-  simp only [sum_apply, ContinuousLinearMap.comp_apply, map_sum,
-    fourierCoeffCLM_apply, fourierCoeff_fourierModeLp]
-  simp
+  have hinj : Function.Injective (fourierModeLp (T := T) (E := E) p k) :=
+    (AddMonoidHomClass.isometry_of_norm _ (norm_fourierModeLp k)).injective
+  apply hinj
+  simpa only [fourierSumCLM, fourierProjectionFamily_component, apply_ite, map_zero] using
+    (fourierProjectionFamily (T := T) (E := E) p).component_partialSum s k f
 
 /-- A finite Fourier projection keeps a mode exactly when its frequency belongs to the set. -/
 @[simp]
 theorem fourierSumCLM_fourierModeLp (s : Finset ℤ) (n : ℤ) (x : E) :
     fourierSumCLM (T := T) p s (fourierModeLp p n x) =
       if n ∈ s then fourierModeLp p n x else 0 := by
-  classical
-  simp only [fourierSumCLM, sum_apply, ContinuousLinearMap.comp_apply,
-    fourierCoeffCLM_apply, fourierCoeff_fourierModeLp]
-  simp_rw [apply_ite (fourierModeLp (T := T) p _), map_zero]
-  exact Finset.sum_ite_eq' s n (fun i ↦ fourierModeLp (T := T) p i x)
+  have hmode : (fourierProjectionFamily p).component n (fourierModeLp (T := T) p n x) =
+      fourierModeLp p n x := by simp
+  simpa only [fourierSumCLM, hmode] using
+    (fourierProjectionFamily p).partialSum_component s n (fourierModeLp (T := T) p n x)
 
 /-- Composing finite Fourier projections intersects their frequency sets. -/
 @[simp]
 theorem fourierSumCLM_comp (s t : Finset ℤ) :
     (fourierSumCLM (T := T) (E := E) p s).comp (fourierSumCLM p t) =
       fourierSumCLM p (s ∩ t) := by
-  classical
-  apply ContinuousLinearMap.ext
-  intro f
-  rw [ContinuousLinearMap.comp_apply, fourierSumCLM_apply]
-  simp only [fourierCoeff_fourierSumCLM, apply_ite, map_zero]
-  rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, fourierSumCLM_apply]
+  exact (fourierProjectionFamily p).partialSum_comp s t
 
-omit [CompleteSpace E] in
-/-- Vector-valued Fourier modes span a dense subspace of Bochner `Lᵖ` for finite `p`. -/
-theorem dense_span_fourierModeLp (hp : p ≠ ∞) :
-    Dense (↑(Submodule.span ℂ {f : Lp E p (haarAddCircle (T := T)) |
-      ∃ (n : ℤ) (x : E), fourierModeLp p n x = f}) :
-        Set (Lp E p (haarAddCircle (T := T)))) := by
-  let S := Submodule.span ℂ {f : Lp E p (haarAddCircle (T := T)) |
-    ∃ (n : ℤ) (x : E), fourierModeLp p n x = f}
-  rw [Submodule.dense_iff_topologicalClosure_eq_top]
-  apply top_unique
-  rw [← Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top
-    (𝕜 := ℂ) (E := E) (μ := haarAddCircle (T := T)) hp]
-  apply Submodule.topologicalClosure_minimal
+/-- The range of a finite Fourier projection consists exactly of the polynomials on its set. -/
+theorem mem_range_fourierSumCLM_iff (s : Finset ℤ)
+    (f : Lp E p (haarAddCircle (T := T))) :
+    f ∈ LinearMap.range (fourierSumCLM p s).toLinearMap ↔
+      ∃ c : ℤ → E, ∑ n ∈ s, fourierModeLp p n (c n) = f := by
+  classical
+  constructor
+  · rintro ⟨g, rfl⟩
+    exact ⟨AddCircle.fourierCoeff g, (fourierSumCLM_apply s g).symm⟩
+  · rintro ⟨c, rfl⟩
+    refine ⟨∑ n ∈ s, fourierModeLp p n (c n), ?_⟩
+    simp only [ContinuousLinearMap.coe_coe, map_sum, fourierSumCLM_fourierModeLp,
+      Finset.sum_ite_mem, Finset.inter_self]
+
+/-- Finite sums of Fourier components are precisely the span of the vector-valued modes. -/
+theorem finiteSumsOfRanges_fourierProjectionFamily :
+    (fourierProjectionFamily (T := T) (E := E) p).finiteSumsOfRanges =
+      (Submodule.span ℂ {f : Lp E p (haarAddCircle (T := T)) |
+        ∃ (n : ℤ) (x : E), fourierModeLp p n x = f} : Set (Lp E p haarAddCircle)) := by
+  rw [ProjectionFamily.finiteSumsOfRanges_eq_iSup_range]
+  congr 1
+  apply le_antisymm
+  · refine iSup_le fun n ↦ ?_
+    rintro f ⟨g, rfl⟩
+    exact Submodule.subset_span ⟨n, AddCircle.fourierCoeff g n,
+      (fourierProjectionFamily_component n g).symm⟩
   · refine Submodule.span_le.mpr ?_
-    rintro f ⟨φ, x, rfl⟩
-    let J := (ContinuousLinearMap.toSpanSingleton ℂ x).compLpL p (haarAddCircle (T := T))
-    have hd := Submodule.dense_iff_topologicalClosure_eq_top.mpr
-      (AddCircle.span_fourierLp_closure_eq_top (T := T) hp)
-    have hmem : ∀ ψ, J ψ ∈ S.topologicalClosure := by
-      refine hd.induction ?_ (S.isClosed_topologicalClosure.preimage J.continuous)
-      intro ψ hψ
-      induction hψ using Submodule.span_induction with
-      | mem ψ hψ =>
-          obtain ⟨n, rfl⟩ := hψ
-          refine S.le_topologicalClosure (Submodule.subset_span ⟨n, x, ?_⟩)
-          simpa only [J, ContinuousLinearMap.compLpL_apply] using
-            (fourierModeLp_apply (T := T) (p := p) n x)
-      | zero => simpa only [map_zero] using S.topologicalClosure.zero_mem
-      | add ψ χ _ _ hψ hχ =>
-          simpa only [map_add] using S.topologicalClosure.add_mem hψ hχ
-      | smul c ψ _ hψ =>
-          simpa only [map_smul] using S.topologicalClosure.smul_mem c hψ
-    exact hmem φ
-  · exact S.isClosed_topologicalClosure
+    rintro f ⟨n, x, rfl⟩
+    exact Submodule.mem_iSup_of_mem n ⟨fourierModeLp p n x, by simp⟩
 
 /-- The symmetric Fourier partial sum, with frequencies `-N, …, N`. -/
 def fourierPartialSumCLM (p : ℝ≥0∞) [Fact (1 ≤ p)] (N : ℕ) :
     Lp E p (haarAddCircle (T := T)) →L[ℂ] Lp E p (haarAddCircle (T := T)) :=
   fourierSumCLM p (Finset.Icc (-(N : ℤ)) N)
 
-omit [CompleteSpace E] in
 /-- The symmetric partial sum is the Fourier projection onto the symmetric integer interval. -/
 theorem fourierPartialSumCLM_def (N : ℕ) :
     fourierPartialSumCLM (T := T) (E := E) p N =
       fourierSumCLM p (Finset.Icc (-(N : ℤ)) N) := (rfl)
 
+/-- A symmetric partial sum retains exactly the coefficients between its cutoffs. -/
+@[simp]
+theorem fourierCoeff_fourierPartialSumCLM (N : ℕ) (k : ℤ)
+    (f : Lp E p (haarAddCircle (T := T))) :
+    AddCircle.fourierCoeff (fourierPartialSumCLM p N f) k =
+      if -(N : ℤ) ≤ k ∧ k ≤ N then AddCircle.fourierCoeff f k else 0 := by
+  simp only [fourierPartialSumCLM_def, fourierCoeff_fourierSumCLM, Finset.mem_Icc]
+
+/-- A symmetric partial sum retains a mode exactly when it lies between the cutoffs. -/
+@[simp]
+theorem fourierPartialSumCLM_fourierModeLp (N : ℕ) (n : ℤ) (x : E) :
+    fourierPartialSumCLM (T := T) p N (fourierModeLp p n x) =
+      if -(N : ℤ) ≤ n ∧ n ≤ N then fourierModeLp p n x else 0 := by
+  simp only [fourierPartialSumCLM_def, fourierSumCLM_fourierModeLp, Finset.mem_Icc]
+
+/-- Symmetric partial sums compose by taking the smaller cutoff. -/
+@[simp]
+theorem fourierPartialSumCLM_comp (M N : ℕ) :
+    (fourierPartialSumCLM (T := T) (E := E) p M).comp (fourierPartialSumCLM p N) =
+      fourierPartialSumCLM p (min M N) := by
+  rw [fourierPartialSumCLM_def, fourierPartialSumCLM_def, fourierSumCLM_comp,
+    fourierPartialSumCLM_def]
+  congr 1
+  ext k
+  simp only [Finset.mem_inter, Finset.mem_Icc]
+  omega
+
+/-- Nested symmetric partial sums retain the frequencies up to the smaller cutoff. -/
+@[simp]
+theorem fourierPartialSumCLM_fourierPartialSumCLM (M N : ℕ)
+    (f : Lp E p (haarAddCircle (T := T))) :
+    fourierPartialSumCLM p M (fourierPartialSumCLM p N f) =
+      fourierPartialSumCLM p (min M N) f := by
+  rw [← ContinuousLinearMap.comp_apply, fourierPartialSumCLM_comp]
+
+/-- The zero cutoff is the constant mode with amplitude equal to the mean. -/
+@[simp]
+theorem _root_.MeasureTheory.Lp.fourierPartialSumCLM_zero (f : Lp E p (haarAddCircle (T := T))) :
+    fourierPartialSumCLM p 0 f = fourierModeLp p 0 (∫ t, f t ∂haarAddCircle) := by
+  simp only [fourierPartialSumCLM_def, CharP.cast_eq_zero, neg_zero, Finset.Icc_self,
+    fourierSumCLM_apply, Finset.sum_singleton, fourierCoeff_zero_eq_integral]
+
 /-- A fixed Fourier mode is preserved by all sufficiently large symmetric partial sums. -/
 theorem eventually_fourierPartialSumCLM_fourierModeLp (n : ℤ) (x : E) :
     ∀ᶠ N in atTop, fourierPartialSumCLM (T := T) p N (fourierModeLp p n x) =
       fourierModeLp p n x := by
-  filter_upwards [eventually_ge_atTop n.natAbs] with N hN
-  rw [fourierPartialSumCLM_def, fourierSumCLM_fourierModeLp, ite_eq_left]
-  simp only [Finset.mem_Icc]
-  have hn := Int.natCast_natAbs n
-  constructor <;> omega
+  have hmode : (fourierProjectionFamily p).component n (fourierModeLp (T := T) p n x) =
+      fourierModeLp p n x := by simp
+  exact Finset.tendsto_Icc_neg.eventually
+    ((fourierProjectionFamily p).eventually_partialSum_eq
+      (hmode ▸ (fourierProjectionFamily p).component_mem_finiteSumsOfRanges n
+        (fourierModeLp (T := T) p n x)))
 
 /-- Every trigonometric polynomial is fixed by all sufficiently large symmetric partial sums. -/
 theorem eventually_fourierPartialSumCLM_eq_self_of_mem_span
     {f : Lp E p (haarAddCircle (T := T))}
     (hf : f ∈ Submodule.span ℂ {g : Lp E p (haarAddCircle (T := T)) |
       ∃ (n : ℤ) (x : E), fourierModeLp p n x = g}) :
-    ∀ᶠ N in atTop, fourierPartialSumCLM p N f = f := by
-  induction hf using Submodule.span_induction with
-  | mem f hf =>
-      obtain ⟨n, x, rfl⟩ := hf
-      exact eventually_fourierPartialSumCLM_fourierModeLp n x
-  | zero => simp
-  | add f g _ _ hf hg =>
-      filter_upwards [hf, hg] with N hf hg
-      simp [hf, hg]
-  | smul c f _ hf =>
-      filter_upwards [hf] with N hf
-      simp [hf]
+    ∀ᶠ N in atTop, fourierPartialSumCLM p N f = f :=
+  Finset.tendsto_Icc_neg.eventually ((fourierProjectionFamily p).eventually_partialSum_eq
+    (by rwa [finiteSumsOfRanges_fourierProjectionFamily]))
 
 /-- Bounds on trigonometric polynomials characterize the norm of each symmetric Fourier
-partial sum, with exactly the same constant on all of Bochner `Lᵖ`. -/
+partial sum for `1 ≤ p < ∞`, with exactly the same constant on all of Bochner `Lᵖ`. -/
 theorem norm_fourierPartialSumCLM_le_iff (hp : p ≠ ∞) (N : ℕ) (C : ℝ≥0) :
     ‖fourierPartialSumCLM (T := T) (E := E) p N‖ ≤ C ↔
       ∀ (s : Finset ℤ) (c : ℤ → E),
         ‖fourierPartialSumCLM (T := T) p N (∑ n ∈ s, fourierModeLp p n (c n))‖ ≤
-          C * ‖∑ n ∈ s, fourierModeLp (T := T) p n (c n)‖ := by
-  constructor
-  · intro h s c
-    exact (fourierPartialSumCLM (T := T) (E := E) p N).le_of_opNorm_le h _
-  · intro h
-    refine (fourierPartialSumCLM (T := T) (E := E) p N).opNorm_le_bound C.coe_nonneg ?_
-    refine (dense_span_fourierModeLp hp).induction ?_
-      (isClosed_le (by fun_prop) (by fun_prop))
-    intro f hf
-    obtain ⟨M, hM⟩ := (eventually_fourierPartialSumCLM_eq_self_of_mem_span hf).exists
-    have htest := h (Finset.Icc (-(M : ℤ)) M) (AddCircle.fourierCoeff f)
-    simpa only [← fourierSumCLM_apply, ← fourierPartialSumCLM_def, hM] using htest
+          C * ‖∑ n ∈ s, fourierModeLp (T := T) p n (c n)‖ :=
+  (fourierPartialSumCLM (T := T) (E := E) p N).norm_le_iff_fourierModeLp hp C
 
-/-- Under a common operator bound, symmetric Fourier partial sums converge to every input. -/
+/-- For `1 ≤ p < ∞`, a common operator bound makes symmetric Fourier partial sums converge
+to every input. -/
 theorem tendsto_fourierPartialSumCLM_of_bound (hp : p ≠ ∞) {C : ℝ}
     (hC : ∀ N, ‖fourierPartialSumCLM (T := T) (E := E) p N‖ ≤ C)
     (f : Lp E p (haarAddCircle (T := T))) :
