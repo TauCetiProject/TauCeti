@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.OfType
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.RingTheory.FractionalIdeal.Norm
 
@@ -34,7 +35,8 @@ The computation is Tate's, at the finite places only. The fractional ideal of a 
 (`IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal`) has kernel `Ô^×`, so the integrand is
 supported on the integral ideles, the disjoint union over the nonzero integral ideals `𝔞` of the
 cosets `ϖ ^ 𝔞 · Ô^×` (`IsDedekindDomain.FiniteAdeleRing.uniformizerPow`). On the coset of `𝔞` the
-idele norm is `N(𝔞)⁻¹` (`IsDedekindDomain.FiniteAdeleRing.coe_distribHaarChar_eq_inv_absNorm`) and
+idele norm is `N(𝔞)⁻¹`
+(`TauCeti.GlobalNumberFields.coe_distribHaarChar_finiteAdeleRing_eq_inv_absNorm`) and
 the integrand is `ψ(ϖ ^ 𝔞) N(𝔞) ^ (-s)` times the translate of `1_V`, so by invariance of `μ` its
 integral is `ψ(ϖ ^ 𝔞) N(𝔞) ^ (-s) μ(Ô^× ∩ V)`. The map `𝔞 ↦ ψ(ϖ ^ 𝔞)` on the ideals prime to `S`,
 extended by zero, is completely multiplicative (`MonoidHom.heckeIdealCharacter`), so the sum of
@@ -153,9 +155,9 @@ private theorem tateIntegrand_eq_indicator
   -- the idele norm of `x` is `N(I)⁻¹`
   have hnorm : ((distribHaarChar (FiniteAdeleRing (𝓞 K) K) x : ℝ) : ℂ) ^ s =
       ((Ideal.absNorm (I : Ideal (𝓞 K)) : ℂ) ^ s)⁻¹ := by
-    rw [coe_distribHaarChar_eq_inv_absNorm, hx, FractionalIdeal.coe_mk0,
-      FractionalIdeal.coeIdeal_absNorm, Rat.cast_natCast, Complex.ofReal_inv,
-      Complex.ofReal_natCast, Complex.inv_cpow _ _ (by
+    rw [GlobalNumberFields.coe_distribHaarChar_finiteAdeleRing_eq_inv_absNorm, hx,
+      FractionalIdeal.coe_mk0, FractionalIdeal.coeIdeal_absNorm, Rat.cast_natCast,
+      Complex.ofReal_inv, Complex.ofReal_natCast, Complex.inv_cpow _ _ (by
         rw [Complex.natCast_arg]
         exact Real.pi_ne_zero.symm)]
   by_cases hI : (I : Ideal (𝓞 K)).IsPrimeTo S
