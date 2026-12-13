@@ -36,6 +36,8 @@ compares the mapping cone of the first map with the third term.
 * `CochainComplex.mappingCocone.shiftFunctor_map_mappingCone_map_comp_fst` and
   `CochainComplex.mappingCocone.shiftFunctor_map_mappingCone_map_f_snd_v`: the projections of
   the mapping cocone are natural in commutative squares.
+* `CochainComplex.mappingCocone.lift_comp_shiftFunctor_map_mappingCone_map`: the lift
+  `x ↦ (α x, 0)` to the mapping cocone is natural in commutative squares.
 * `CochainComplex.mappingCocone.inl_v_d`, `CochainComplex.mappingCocone.inr_v_d`: the
   differential of the mapping cocone on the two inclusions; in particular `inr φ` sends cocycles
   to cocycles (`CochainComplex.mappingCocone.comp_inr_v_d_eq_zero`).
@@ -171,6 +173,40 @@ lemma ext_to {K L : CochainComplex C ℤ} (φ : K ⟶ L) (p q : ℤ) (hpq : p + 
     (h₂ : f ≫ (snd φ).v p q hpq = g ≫ (snd φ).v p q hpq) : f = g := by
   rw [← Category.comp_id f, ← Category.comp_id g, ← id_X φ p q hpq, Preadditive.comp_add,
     Preadditive.comp_add, reassoc_of% h₁, reassoc_of% h₂]
+
+/-- The lift `x ↦ (α x, 0)` to the mapping cocone is natural in commutative squares: if
+`α₁ ≫ a = c ≫ α₂`, then lifting `α₁` and applying the map of mapping cocones induced by a square
+with left side `a` is `c` followed by lifting `α₂`. -/
+@[reassoc]
+lemma lift_comp_shiftFunctor_map_mappingCone_map {K₁ L₁ K₂ L₂ M₁ M₂ : CochainComplex C ℤ}
+    (φ₁ : K₁ ⟶ L₁) (φ₂ : K₂ ⟶ L₂) (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : φ₁ ≫ b = a ≫ φ₂)
+    (α₁ : M₁ ⟶ K₁) (α₂ : M₂ ⟶ K₂) (c : M₁ ⟶ M₂) (hα : α₁ ≫ a = c ≫ α₂)
+    (h₁ : δ (-1) 0 (0 : Cochain M₁ L₁ (-1)) + Cochain.ofHom (α₁ ≫ φ₁) = 0)
+    (h₂ : δ (-1) 0 (0 : Cochain M₂ L₂ (-1)) + Cochain.ofHom (α₂ ≫ φ₂) = 0) :
+    lift φ₁ α₁ 0 h₁ ≫ (mappingCone.map φ₁ φ₂ a b comm)⟦(-1 : ℤ)⟧' = c ≫ lift φ₂ α₂ 0 h₂ := by
+  -- `mappingCocone φ` is `(mappingCone φ)⟦-1⟧` only up to unfolding, so the shifted cone map is
+  -- named as a map of cocones before its components are rewritten.
+  obtain ⟨m, hm⟩ : ∃ m : mappingCocone φ₁ ⟶ mappingCocone φ₂,
+      m = (mappingCone.map φ₁ φ₂ a b comm)⟦(-1 : ℤ)⟧' := ⟨_, rfl⟩
+  have hfst : m ≫ fst φ₂ = fst φ₁ ≫ a := by
+    rw [hm]
+    exact shiftFunctor_map_mappingCone_map_comp_fst φ₁ φ₂ a b comm
+  have hsnd (p : ℤ) :
+      m.f p ≫ (snd φ₂).v p (p + -1) rfl = (snd φ₁).v p (p + -1) rfl ≫ b.f (p + -1) := by
+    rw [hm]
+    exact shiftFunctor_map_mappingCone_map_f_snd_v φ₁ φ₂ a b comm p
+  rw [← hm]
+  -- Retype the composite through the mapping cocone of `φ₂`, the target of `m`.
+  change lift φ₁ α₁ 0 h₁ ≫ m = c ≫ lift φ₂ α₂ 0 h₂
+  ext p : 1
+  apply ext_to φ₂ p (p + -1) rfl
+  · have h := HomologicalComplex.congr_hom hfst p
+    rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f] at h
+    rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, Category.assoc, Category.assoc, h,
+      lift_f_fst_f_assoc, lift_f_fst_f, ← HomologicalComplex.comp_f, hα, HomologicalComplex.comp_f]
+  · rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, Category.assoc, Category.assoc, hsnd,
+      lift_f_snd_v_assoc, lift_f_snd_v]
+    simp
 
 /-- The differential of the mapping cocone on the inclusion of `K`:
 `d (inl a) = inl (d a) - inr (φ a)`. -/
