@@ -24,6 +24,10 @@ in which they compare composites of such morphisms. These are the identities beh
 componentwise tensor product of morphisms of the form `t ⊗ p ⟶ q`, as in Quillen's category
 `S⁻¹S`.
 
+For a lax braided functor `F`, the tensorators of `F` move past `tensorμ` followed by such
+morphisms (`TauCeti.whiskerRight_μ_comp_whiskerLeft_μ_comp_μ_comp_map_tensorμ`), extending
+Mathlib's `CategoryTheory.MonoidalCategory.tensorμ_comp_μ_tensorHom_μ_comp_μ`.
+
 In a symmetric monoidal category, `tensorμ` also commutes with the braiding
 (`TauCeti.tensorμ_comp_braiding`): the tensor product `C × C ⥤ C` is then a braided functor.
 This generalises Mathlib's `CategoryTheory.SymmetricCategory.tensorμ_braid_swap`, the case
@@ -37,7 +41,7 @@ This generalises Mathlib's `CategoryTheory.SymmetricCategory.tensorμ_braid_swap
 
 public section
 
-universe v u
+universe v u v₁ v₂ u₁ u₂
 
 open CategoryTheory MonoidalCategory BraidedCategory
 
@@ -126,6 +130,28 @@ theorem rightUnitor_whiskerRight_comp_whiskerLeft_rightUnitor_comp {t p q : C}
     rightUnitor_naturality]
 
 end Braided
+
+section LaxBraided
+
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [BraidedCategory C]
+  {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D] [BraidedCategory D]
+
+open Functor.LaxMonoidal in
+/-- For a lax braided functor `F` and morphisms `φ : t ⊗ a ⟶ a'` and `ψ : t' ⊗ b ⟶ b'`, the
+tensorators of `F` move past `tensorμ` and past `φ ⊗ ψ`: Mathlib's
+`CategoryTheory.MonoidalCategory.tensorμ_comp_μ_tensorHom_μ_comp_μ`, followed by `F.map (φ ⊗ ψ)`.
+This is the identity, in each factor, behind the naturality of the tensorator of the functor
+`S⁻¹F` induced on Quillen's category `S⁻¹S`. -/
+theorem whiskerRight_μ_comp_whiskerLeft_μ_comp_μ_comp_map_tensorμ (F : C ⥤ D) [F.LaxBraided]
+    {t t' a b a' b' : C} (φ : t ⊗ a ⟶ a') (ψ : t' ⊗ b ⟶ b') :
+    μ F t t' ▷ (F.obj a ⊗ F.obj b) ≫ F.obj (t ⊗ t') ◁ μ F a b ≫ μ F (t ⊗ t') (a ⊗ b) ≫
+        F.map (tensorμ t t' a b) ≫ F.map (φ ⊗ₘ ψ) =
+      tensorμ (F.obj t) (F.obj t') (F.obj a) (F.obj b) ≫
+        ((μ F t a ≫ F.map φ) ⊗ₘ (μ F t' b ≫ F.map ψ)) ≫ μ F a' b' := by
+  rw [← tensorHom_def_assoc, ← tensorμ_comp_μ_tensorHom_μ_comp_μ_assoc, ← μ_natural,
+    tensorHom_comp_tensorHom_assoc]
+
+end LaxBraided
 
 section Symmetric
 

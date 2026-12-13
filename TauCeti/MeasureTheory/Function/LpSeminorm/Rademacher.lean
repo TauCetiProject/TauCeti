@@ -8,6 +8,8 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 public import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Randomized Lᵖ seminorms of finite families
@@ -129,6 +131,25 @@ theorem rademacherELpNorm_congr_ae {d' : ι → Ω → E} (h : ∀ i, d i =ᵐ[�
   simpa only [Finset.sum_fn, Pi.smul_apply] using
     eventuallyEq_sum (s := Finset.univ) fun i _ ↦ (h i).const_smul (ε i)
 
+/-- A semilinear isometry preserves the randomized seminorm of any finite family. -/
+@[simp]
+theorem _root_.LinearIsometry.rademacherELpNorm_comp {R R₂ F G : Type*} [Semiring R] [Semiring R₂]
+    [NormedAddCommGroup F] [Module R F] [SeminormedAddCommGroup G] [Module R₂ G]
+    {σ : R →+* R₂} (L : F →ₛₗᵢ[σ] G) (d : ι → Ω → F) (p : ℝ≥0∞) (μ : Measure Ω) :
+    rademacherELpNorm (fun i ω ↦ L (d i ω)) p μ = rademacherELpNorm d p μ := by
+  simp_rw [rademacherELpNorm_def, Units.smul_def, ← map_zsmul, ← map_sum,
+    L.isometry.eLpNorm_comp_of_map_zero L.map_zero]
+
+/-- A finite sum randomized by the coordinate signs is a.e. strongly measurable on the
+product with the uniform sign cube when every summand is a.e. strongly measurable.
+The original measure is arbitrary. -/
+theorem aestronglyMeasurable_sum_units_smul_prod
+    (hd : ∀ i, AEStronglyMeasurable (d i) μ) :
+    AEStronglyMeasurable (fun z : (ι → ℤˣ) × Ω ↦ ∑ i, z.1 i • d i z.2)
+      ((uniformOn Set.univ).prod μ) := by
+  exact aestronglyMeasurable_sum_smul_prod (fun i (ε : ι → ℤˣ) ↦ ε i) d
+    (fun _ ↦ .of_discrete) hd
+
 /-- For a.e. strongly measurable summands on an s-finite measure space, randomization is
 the Lᵖ seminorm on the product of the uniform sign cube and the original measure space. -/
 theorem rademacherELpNorm_eq_eLpNorm_prod [SFinite μ]
@@ -136,15 +157,9 @@ theorem rademacherELpNorm_eq_eLpNorm_prod [SFinite μ]
     rademacherELpNorm d p μ =
       eLpNorm (fun z : (ι → ℤˣ) × Ω ↦ ∑ i, z.1 i • d i z.2)
         p ((uniformOn Set.univ).prod μ) := by
-  have hsum : AEStronglyMeasurable (fun z : (ι → ℤˣ) × Ω ↦ ∑ i, z.1 i • d i z.2)
-      ((uniformOn Set.univ).prod μ) := by
-    apply Finset.aestronglyMeasurable_fun_sum
-    intro i _
-    exact (StronglyMeasurable.of_discrete.comp_measurable
-      ((measurable_pi_apply i).comp measurable_fst)).aestronglyMeasurable.smul
-        ((hd i).comp_measurePreserving measurePreserving_snd)
   rw [rademacherELpNorm_def]
-  exact (eLpNorm_prod_eq_eLpNorm_eLpNorm hsum).symm
+  exact (eLpNorm_prod_eq_eLpNorm_eLpNorm
+    (aestronglyMeasurable_sum_units_smul_prod d μ hd)).symm
 
 /-- Deterministic real sign changes leave the randomized Lᵖ seminorm unchanged. -/
 @[simp]
