@@ -168,50 +168,29 @@ theorem pantsGlue_pairOfPantsHom_comp_exchangeMap_eq_of_continuous {u : I → �
     (fun μ t ↦ tendsto_comp_exchangeMap_comp_endChart_family (by decide) (Hγ₁ μ t))
     (fun μ t ↦ tendsto_comp_exchangeMap_comp_endChart_inf_family (Hγ μ t)) _ _ _ _ _ _ _ _ q₀ q₁
 
-/-- Gluing cap classes along the seamed pairs of pants of two equal maps gives the same cap class,
-whatever the proofs of their continuity and convergence. -/
-private theorem pantsGlue_pairOfPantsHom_congr {u v : ℝ × ℝ → X} (h : u = v)
-    (hu : ContinuousOn u thricePuncturedSphereReal)
-    (hγ₀ : ∀ t : I, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
-    (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
-    (hγ : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    (hv : ContinuousOn v thricePuncturedSphereReal)
-    (hvγ₀ : ∀ t : I, Tendsto (v ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
-    (hvγ₁ : ∀ t : I, Tendsto (v ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
-    (hvγ : ∀ t : I, Tendsto (v ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    (q₀ : SphericalCapClass ω ch γ₀) (q₁ : SphericalCapClass ω ch γ₁) :
-    pantsGlue (pairOfPantsHom hu hγ₀ hγ₁ hγ) (transport (pairOfPantsSeam hu (by decide) hγ₀ hγ) q₀)
-        (transport (pairOfPantsSeam hu (by decide) hγ₁ hγ) q₁) =
-      pantsGlue (pairOfPantsHom hv hvγ₀ hvγ₁ hvγ)
-        (transport (pairOfPantsSeam hv (by decide) hvγ₀ hvγ) q₀)
-        (transport (pairOfPantsSeam hv (by decide) hvγ₁ hvγ) q₁) := by
-  subst h
-  rfl
-
 /-- **The member `0` of the input-exchange family is the pair of pants.** Since `Φ_0` is the
 identity, gluing cap classes of `γ₀` and `γ₁` along the seamed pair of pants of `u ∘ Φ_0`, the class
 of `u` as the member `0` of the input-exchange family, gives the same cap class of `γ` as gluing
-them along the seamed pair of pants of `u`. The convergence of `u` along the output end enters
-the two sides in two forms, along the end recentred at `0` and along the end itself, and both are
-arguments because the statement involves them. -/
+them along the seamed pair of pants of `u`. -/
 theorem pantsGlue_pairOfPantsHom_comp_exchangeMap_zero {u : ℝ × ℝ → X}
     (hu : ContinuousOn u thricePuncturedSphereReal)
     (hγ₀ : ∀ t : I, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
     (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
-    (hγ' : ∀ t : I, Tendsto (fun z ↦ u (endChart .inf z + (0, 0))) (atBot ×ˢ 𝓝 (t : ℝ))
-      (𝓝 (γ t)))
     (hγ : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
     (q₀ : SphericalCapClass ω ch γ₀) (q₁ : SphericalCapClass ω ch γ₁) :
     pantsGlue (pairOfPantsHom (continuousOn_comp_exchangeMap (c := 0) (by simp) hu)
           (fun t ↦ tendsto_comp_exchangeMap_comp_endChart (by decide) (hγ₀ t))
           (fun t ↦ tendsto_comp_exchangeMap_comp_endChart (by decide) (hγ₁ t))
-          (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf (hγ' t)))
+          (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf
+            (by simpa only [Prod.mk_zero_zero, add_zero, Function.comp_def] using hγ t)))
         (transport (pairOfPantsSeam (continuousOn_comp_exchangeMap (c := 0) (by simp) hu)
           (by decide) (fun t ↦ tendsto_comp_exchangeMap_comp_endChart (by decide) (hγ₀ t))
-          (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf (hγ' t))) q₀)
+          (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf
+            (by simpa only [Prod.mk_zero_zero, add_zero, Function.comp_def] using hγ t))) q₀)
         (transport (pairOfPantsSeam (continuousOn_comp_exchangeMap (c := 0) (by simp) hu)
           (by decide) (fun t ↦ tendsto_comp_exchangeMap_comp_endChart (by decide) (hγ₁ t))
-          (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf (hγ' t))) q₁) =
+          (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf
+            (by simpa only [Prod.mk_zero_zero, add_zero, Function.comp_def] using hγ t))) q₁) =
       pantsGlue (pairOfPantsHom hu hγ₀ hγ₁ hγ)
         (transport (pairOfPantsSeam hu (by decide) hγ₀ hγ) q₀)
         (transport (pairOfPantsSeam hu (by decide) hγ₁ hγ) q₁) :=
@@ -292,32 +271,29 @@ theorem pantsGlue_pairOfPantsHom_comp_exchangeMap_eq_of_continuous {u : I → �
 identity, the gluing map of orbit cap classes along the seamed pair of pants of `u ∘ Φ_0` is the
 gluing map along the seamed pair of pants of `u`, so `u` has the same class
 `TauCeti.Floer.productClass (OrbitCapClass.pantsGlue p₀ p₁ P) q₀ q₁ q` as the member `0` of the
-input-exchange family and as a pair of pants. The convergence of `u` along the output end enters
-in two forms, along the end recentred at `0` and along the end itself. -/
+input-exchange family and as a pair of pants. -/
 theorem pantsGlue_pairOfPantsHom_comp_exchangeMap_zero {u : ℝ × ℝ → M}
     (hu : ContinuousOn u thricePuncturedSphereReal)
     (hx₀ : ∀ t : I, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x₀ t)))
     (hx₁ : ∀ t : I, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x₁ t)))
-    (hx' : ∀ t : I, Tendsto (fun z ↦ u (endChart .inf z + (0, 0))) (atBot ×ˢ 𝓝 (t : ℝ))
-      (𝓝 (orbitLoop x t)))
     (hx : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x t))) :
     pantsGlue (ω := ω) (c := ch)
         (pairOfPantsSeam (continuousOn_comp_exchangeMap (c := 0) (by simp) hu) (by decide)
           (fun t ↦ tendsto_comp_exchangeMap_comp_endChart (by decide) (hx₀ t))
-          (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf (hx' t)))
+          (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf
+            (by simpa only [Prod.mk_zero_zero, add_zero, Function.comp_def] using hx t)))
         (pairOfPantsSeam (continuousOn_comp_exchangeMap (c := 0) (by simp) hu) (by decide)
           (fun t ↦ tendsto_comp_exchangeMap_comp_endChart (by decide) (hx₁ t))
-          (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf (hx' t)))
+          (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf
+            (by simpa only [Prod.mk_zero_zero, add_zero, Function.comp_def] using hx t)))
         (pairOfPantsHom (continuousOn_comp_exchangeMap (c := 0) (by simp) hu)
           (fun t ↦ tendsto_comp_exchangeMap_comp_endChart (by decide) (hx₀ t))
           (fun t ↦ tendsto_comp_exchangeMap_comp_endChart (by decide) (hx₁ t))
-          (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf (hx' t))) =
+          (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf
+            (by simpa only [Prod.mk_zero_zero, add_zero, Function.comp_def] using hx t))) =
       pantsGlue (pairOfPantsSeam hu (by decide) hx₀ hx) (pairOfPantsSeam hu (by decide) hx₁ hx)
-        (pairOfPantsHom hu hx₀ hx₁ hx) := by
-  funext q₀ q₁
-  apply toSphericalCapClass.injective
-  rw [toSphericalCapClass_pantsGlue, toSphericalCapClass_pantsGlue]
-  exact SphericalCapClass.pantsGlue_pairOfPantsHom_comp_exchangeMap_zero hu hx₀ hx₁ hx' hx _ _
+        (pairOfPantsHom hu hx₀ hx₁ hx) :=
+  pantsGlue_pairOfPantsHom_congr (by rw [exchangeMap_zero, Function.comp_id]) _ _ _ _ _ _ _ _
 
 end OrbitCapClass
 
