@@ -23,6 +23,12 @@ literally natural sums of simple coroots. Based equivalences preserve and reflec
 Integral comparison implies rational-cone comparison; the converse is proved only when the
 difference has integral simple-root coordinates.
 
+Over an ordered coefficient ring `R`, `RootPairing.rootConeLE P b x y` is the saturated relation:
+`y - x` lies in the cone of nonnegative `R`-combinations of the simple roots. Over `ℝ` it is the
+order on real weights, such as valuations of torus characters, in which slopes are compared. It
+is also translation invariant, and it is antisymmetric because the simple roots are linearly
+independent; integral comparison implies it.
+
 ## References
 
 * M. Rapoport, *A positivity property of the Satake isomorphism*, Manuscripta Math. 101 (2000),
@@ -228,5 +234,119 @@ theorem rootLE_iff_sub_mem_hull_of_eq_sum_int {x y : M} (z : b.support → ℤ)
   simpa only [Pi.zero_apply, zero_smul, Finset.sum_const_zero, rootLE, sub_zero, ← hz] using hc
 
 end RationalCone
+
+/-! ### Cone dominance -/
+
+section Cone
+
+omit [CharZero R]
+
+variable [PartialOrder R] [IsOrderedRing R]
+
+/-- **Cone dominance**: `y - x` is a nonnegative `R`-linear combination of the simple roots of
+`b`. Unlike integral root dominance `RootPairing.rootLE`, fractions of simple roots are allowed
+increments; over `ℝ` this is the order of the positive simple-root cone on real weights. As for
+`RootPairing.rootLE`, comparable weights have the same central component. -/
+def rootConeLE (x y : M) : Prop := y - x ∈ PointedCone.hull R (P.root '' (b.support : Set ι))
+
+/-- The defining cone criterion for cone dominance. -/
+theorem rootConeLE_iff_sub_mem_hull {x y : M} :
+    P.rootConeLE b x y ↔ y - x ∈ PointedCone.hull R (P.root '' (b.support : Set ι)) := Iff.rfl
+
+/-- Cone dominance is equivalent to a nonnegative simple-root expansion of the difference. -/
+theorem rootConeLE_iff_exists_nonneg {x y : M} :
+    P.rootConeLE b x y ↔
+      ∃ c : ι → R, (∀ i ∈ b.support, 0 ≤ c i) ∧
+        y - x = ∑ i ∈ b.support, c i • P.root i := by
+  classical
+  rw [rootConeLE_iff_sub_mem_hull, Submodule.mem_span_image_finset_iff_exists_fun']
+  constructor
+  · rintro ⟨c, hc⟩
+    exact ⟨fun i ↦ c i, fun i _ ↦ (c i).property, by simpa only [Nonneg.coe_smul] using hc.symm⟩
+  · rintro ⟨c, hc, h⟩
+    refine ⟨fun i ↦ if hi : i ∈ b.support then ⟨c i, hc i hi⟩ else 0, ?_⟩
+    rw [h]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    simp [hi, ← Nonneg.coe_smul]
+
+/-- Every weight is below itself in cone dominance. -/
+@[simp]
+theorem rootConeLE_refl (x : M) : P.rootConeLE b x x := by
+  simp [rootConeLE]
+
+/-- The weights above zero are exactly the members of the positive simple-root cone. -/
+@[simp]
+theorem rootConeLE_zero_left_iff (x : M) :
+    P.rootConeLE b 0 x ↔ x ∈ PointedCone.hull R (P.root '' (b.support : Set ι)) := by
+  simp [rootConeLE]
+
+/-- Cone dominance is transitive. -/
+theorem rootConeLE_trans {x y z : M} (hxy : P.rootConeLE b x y) (hyz : P.rootConeLE b y z) :
+    P.rootConeLE b x z := by
+  rw [rootConeLE] at *
+  simpa only [sub_add_sub_cancel] using add_mem hyz hxy
+
+/-- Translating both endpoints leaves cone dominance unchanged. -/
+@[simp]
+theorem rootConeLE_add_right_iff (x y z : M) :
+    P.rootConeLE b (x + z) (y + z) ↔ P.rootConeLE b x y := by
+  simp [rootConeLE]
+
+/-- Translating both endpoints on the left leaves cone dominance unchanged. -/
+@[simp]
+theorem rootConeLE_add_left_iff (x y z : M) :
+    P.rootConeLE b (z + x) (z + y) ↔ P.rootConeLE b x y := by
+  simpa only [add_comm z] using P.rootConeLE_add_right_iff b x y z
+
+/-- Cone dominance is compatible with adding comparisons. -/
+theorem rootConeLE_add {x₁ y₁ x₂ y₂ : M} (h₁ : P.rootConeLE b x₁ y₁)
+    (h₂ : P.rootConeLE b x₂ y₂) : P.rootConeLE b (x₁ + x₂) (y₁ + y₂) := by
+  rw [rootConeLE] at *
+  simpa only [add_sub_add_comm] using add_mem h₁ h₂
+
+/-- Negation reverses cone dominance. -/
+@[simp]
+theorem rootConeLE_neg_iff (x y : M) : P.rootConeLE b (-x) (-y) ↔ P.rootConeLE b y x := by
+  simp [rootConeLE, sub_eq_add_neg, add_comm]
+
+/-- Integral root dominance implies cone dominance. -/
+theorem rootConeLE_of_rootLE {x y : M} (h : P.rootLE b x y) : P.rootConeLE b x y := by
+  obtain ⟨n, hn⟩ := (P.rootLE_iff_exists_nat b).mp h
+  rw [rootConeLE, hn]
+  exact sum_mem fun i hi ↦
+    nsmul_mem (PointedCone.subset_hull (R := R) (Set.mem_image_of_mem P.root hi)) (n i)
+
+/-- Weights comparable in cone dominance differ by an element of the root span: they have the
+same central component. -/
+theorem sub_mem_rootSpan_of_rootConeLE {x y : M} (h : P.rootConeLE b x y) :
+    y - x ∈ P.rootSpan R :=
+  Submodule.span_mono (Set.image_subset_range _ _)
+    (PointedCone.hull_le_span R _ ((P.rootConeLE_iff_sub_mem_hull b).mp h))
+
+/-- Linear independence of the simple roots makes cone dominance antisymmetric. -/
+theorem rootConeLE_antisymm {x y : M} (hxy : P.rootConeLE b x y) (hyx : P.rootConeLE b y x) :
+    x = y := by
+  obtain ⟨c, hc, hcxy⟩ := (P.rootConeLE_iff_exists_nonneg b).mp hxy
+  obtain ⟨d, hd, hdyx⟩ := (P.rootConeLE_iff_exists_nonneg b).mp hyx
+  have hsum : ∑ i ∈ b.support, (c i + d i) • P.root i = 0 := by
+    simp only [add_smul, Finset.sum_add_distrib, ← hcxy, ← hdyx, sub_add_sub_cancel, sub_self]
+  have hzero := linearIndepOn_finset_iff.mp b.linearIndepOn_root _ hsum
+  rw [← sub_eq_zero, ← neg_sub, hcxy, neg_eq_zero]
+  refine Finset.sum_eq_zero fun i hi ↦ ?_
+  have hci : c i = 0 :=
+    le_antisymm ((le_add_of_nonneg_right (hd i hi)).trans_eq (hzero i hi)) (hc i hi)
+  rw [hci, zero_smul]
+
+/-- Cone dominance in both directions is equality. -/
+@[simp]
+theorem rootConeLE_antisymm_iff (x y : M) :
+    (P.rootConeLE b x y ∧ P.rootConeLE b y x) ↔ x = y := by
+  constructor
+  · rintro ⟨hxy, hyx⟩
+    exact P.rootConeLE_antisymm b hxy hyx
+  · rintro rfl
+    simp
+
+end Cone
 
 end RootPairing
