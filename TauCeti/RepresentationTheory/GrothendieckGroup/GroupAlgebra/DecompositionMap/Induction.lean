@@ -149,6 +149,7 @@ theorem _root_.FDRep.reductionK0_indFDRep (V : FDRep K S) :
           (FDRep.reductionK0 (O := O) (K := K) (G := S) V) := by
         rw [FDRep.reductionK0_eq_of_isFullLattice V L]
 
+omit [CharZero K] in
 /-- **The decomposition map commutes with induction**, as a composite of homomorphisms:
 inducing a class from `S` to `G` over `K` and then applying the decomposition map for `G`
 is applying the decomposition map for `S` and then inducing over the residue field. -/
@@ -163,6 +164,7 @@ theorem decompositionMap_comp_indK0 :
     decompositionMap_of_fdRep, fdRepK0RingEquiv_of, decompositionMap_of_fdRep,
     FDRep.reductionK0_indFDRep]
 
+omit [CharZero K] in
 /-- **The decomposition map commutes with induction**, on classes:
 `TauCeti.decompositionMap_comp_indK0` evaluated at a class `x`. -/
 @[simp]
