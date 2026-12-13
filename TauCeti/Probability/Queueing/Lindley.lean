@@ -82,14 +82,14 @@ theorem lindley_succ (w : α) (ξ : ℕ → α) (n : ℕ) :
 
 end Def
 
-section LinearOrder
+section SemilatticeSup
 
-variable [Add α] [Zero α] [LinearOrder α]
+variable [Add α] [Zero α] [SemilatticeSup α]
 
 /-- After the first step the Lindley recursion is nonnegative, for every initial value. -/
 theorem lindley_succ_nonneg (w : α) (ξ : ℕ → α) (n : ℕ) : 0 ≤ lindley w ξ (n + 1) := by
   rw [lindley_succ]
-  exact le_max_right _ _
+  exact le_sup_right
 
 /-- The Lindley recursion started at `w ≥ 0` is nonnegative. -/
 theorem lindley_nonneg {w : α} (hw : 0 ≤ w) (ξ : ℕ → α) : ∀ n, 0 ≤ lindley w ξ n
@@ -103,9 +103,9 @@ theorem lindley_left_mono [AddRightMono α] (ξ : ℕ → α) (n : ℕ) :
   induction n with
   | zero => simpa only [lindley_zero] using hvw
   | succ n ih =>
-    simpa only [lindley_succ] using max_le_max (add_le_add_left ih (ξ n)) le_rfl
+    simpa only [lindley_succ] using sup_le_sup (add_le_add_left ih (ξ n)) le_rfl
 
-end LinearOrder
+end SemilatticeSup
 
 section OrderedAddCommMonoid
 
@@ -191,6 +191,28 @@ theorem lindley_zero_left_eq_sup'_sum_range_reflect (ξ : ℕ → α) (n : ℕ) 
 
 end OrderedAddCommMonoid
 
+section AddCommGroup
+
+variable [AddCommGroup α] [LinearOrder α]
+
+/-- The regulator `lindley w ξ n - (w + S n)` of the Lindley recursion increases only at times
+when the recursion is `0`. -/
+theorem lindley_succ_eq_zero_of_lt {w : α} {ξ : ℕ → α} {n : ℕ}
+    (h : lindley w ξ n - (w + ∑ i ∈ range n, ξ i) <
+      lindley w ξ (n + 1) - (w + ∑ i ∈ range (n + 1), ξ i)) :
+    lindley w ξ (n + 1) = 0 := by
+  rw [lindley_succ] at h ⊢
+  rcases max_choice (lindley w ξ n + ξ n) 0 with hm | hm
+  · have hreg : lindley w ξ n + ξ n - (w + ∑ i ∈ range (n + 1), ξ i) =
+        lindley w ξ n - (w + ∑ i ∈ range n, ξ i) := by
+      rw [sum_range_succ]
+      abel
+    rw [hm, hreg] at h
+    exact absurd h (lt_irrefl _)
+  · exact hm
+
+end AddCommGroup
+
 section OrderedAddCommGroup
 
 variable [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α]
@@ -212,19 +234,6 @@ theorem monotone_lindley_sub_add_sum_range (w : α) (ξ : ℕ → α) :
   refine monotone_nat_of_le_succ fun n ↦ ?_
   rw [lindley_succ_sub_add_sum_range]
   exact le_add_of_nonneg_right (le_max_right _ _)
-
-/-- The regulator `lindley w ξ n - (w + S n)` of the Lindley recursion increases only at times
-when the recursion is `0`. -/
-theorem lindley_succ_eq_zero_of_lt {w : α} {ξ : ℕ → α} {n : ℕ}
-    (h : lindley w ξ n - (w + ∑ i ∈ range n, ξ i) <
-      lindley w ξ (n + 1) - (w + ∑ i ∈ range (n + 1), ξ i)) :
-    lindley w ξ (n + 1) = 0 := by
-  rw [lindley_succ_sub_add_sum_range, lt_add_iff_pos_right, lt_max_iff] at h
-  rw [lindley_succ]
-  refine max_eq_right ?_
-  rcases h with h | h
-  · exact (neg_pos.mp h).le
-  · exact absurd h (lt_irrefl 0)
 
 /-- Uniqueness in the discrete Skorokhod problem: if `z n = w + S n + l n` with `z ≥ 0`,
 `l 0 = 0`, `l` nondecreasing and `l` increasing only at times when `z` is `0`, then `z` is the
