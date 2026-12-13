@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.MetricSpace.Length
 import TauCeti.Topology.Path.Basic
+import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Real trees, segments and most recent common ancestors
@@ -365,15 +366,11 @@ private theorem segPath_apply (a b : T) (t : unitInterval) :
     hT.segPath a b t = hT.geod a b ((t : ℝ) * dist a b) :=
   rfl
 
-omit hT in
-private theorem mul_dist_mem_Icc (a b : T) (t : unitInterval) :
-    (t : ℝ) * dist a b ∈ Icc 0 (dist a b) :=
-  ⟨mul_nonneg t.property.1 dist_nonneg, mul_le_of_le_one_left dist_nonneg t.property.2⟩
-
 private theorem injective_segPath {a b : T} (hab : a ≠ b) :
     Function.Injective (hT.segPath a b) := by
   intro t t' h
-  have := hT.dist_geod (mul_dist_mem_Icc a b t) (mul_dist_mem_Icc a b t')
+  have := hT.dist_geod (unitInterval.coe_mul_mem_Icc t (dist_nonneg (x := a) (y := b)))
+    (unitInterval.coe_mul_mem_Icc t' dist_nonneg)
   rw [← segPath_apply, ← segPath_apply, h, dist_self] at this
   exact Subtype.ext
     (mul_right_cancel₀ (dist_pos.2 hab).ne' (sub_eq_zero.1 (abs_eq_zero.1 this.symm)))
@@ -381,7 +378,7 @@ private theorem injective_segPath {a b : T} (hab : a ≠ b) :
 private theorem range_segPath (a b : T) : range (hT.segPath a b) = treeSegment a b := by
   refine Subset.antisymm ?_ fun x hx => ?_
   · rintro _ ⟨t, rfl⟩
-    exact hT.geod_mem_treeSegment (mul_dist_mem_Icc a b t)
+    exact hT.geod_mem_treeSegment (unitInterval.coe_mul_mem_Icc t dist_nonneg)
   · rcases eq_or_ne a b with rfl | hab
     · rw [treeSegment_self, mem_singleton_iff] at hx
       exact ⟨0, by simp [hx]⟩
@@ -425,7 +422,8 @@ theorem isGeodesicSpace : IsGeodesicSpace T where
     refine ⟨fun s => hT.geod a b (s * dist a b), ⟨?_, ?_, fun s hs t ht => ?_⟩⟩
     · rw [zero_mul, hT.geod_zero]
     · rw [one_mul, hT.geod_dist]
-    · rw [hT.dist_geod (mul_dist_mem_Icc a b ⟨s, hs⟩) (mul_dist_mem_Icc a b ⟨t, ht⟩),
+    · rw [hT.dist_geod (unitInterval.coe_mul_mem_Icc ⟨s, hs⟩ dist_nonneg)
+        (unitInterval.coe_mul_mem_Icc ⟨t, ht⟩ dist_nonneg),
         ← sub_mul, abs_mul, abs_of_nonneg dist_nonneg]
 
 /-- A real tree is path connected, being a nonempty geodesic space. -/
