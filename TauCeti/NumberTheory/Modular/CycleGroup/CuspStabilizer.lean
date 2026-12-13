@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Modular.CycleGroup
-import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.UpperHalfPlane.SemicircleHeight
 
 /-!
@@ -37,25 +36,21 @@ private theorem periodTranslation_zpow (n : List ℕ) (m : ℤ) :
 
 private def halfTurnWord (l : List ℤ) : PSL(2, ℤ) := (l.map halfTurn).prod
 
-private theorem halfTurnWord_nil : halfTurnWord [] = 1 := by
-  simp [halfTurnWord]
-
-private theorem halfTurnWord_cons (c : ℤ) (l : List ℤ) :
-    halfTurnWord (c :: l) = halfTurn c * halfTurnWord l := by
-  simp [halfTurnWord]
-
 private theorem exists_reduced_cons (c : ℤ) (l : List ℤ) (hl : l.IsChain (· ≠ ·)) :
     ∃ l', (∀ a ∈ l', a = c ∨ a ∈ l) ∧ l'.IsChain (· ≠ ·) ∧
       halfTurn c * halfTurnWord l = halfTurnWord l' := by
   cases l with
-  | nil => exact ⟨[c], by simp, List.isChain_singleton _, (halfTurnWord_cons _ _).symm⟩
+  | nil =>
+    exact ⟨[c], by simp, List.isChain_singleton _,
+      by simp only [halfTurnWord, List.map_cons, List.prod_cons]⟩
   | cons d l =>
     by_cases hcd : c = d
     · subst d
       refine ⟨l, fun a ha ↦ Or.inr (List.mem_cons_of_mem _ ha), hl.tail, ?_⟩
-      rw [halfTurnWord_cons, ← mul_assoc, halfTurn_mul_self, one_mul]
+      simp only [halfTurnWord, List.map_cons, List.prod_cons, ← mul_assoc, halfTurn_mul_self,
+        one_mul]
     · exact ⟨c :: d :: l, by simp, List.isChain_cons_cons.mpr ⟨hcd, hl⟩,
-        (halfTurnWord_cons _ _).symm⟩
+        by simp only [halfTurnWord, List.map_cons, List.prod_cons]⟩
 
 /-- Every element of the cycle group is a period translation followed by a product of half-turns
 about cycle centres, with distinct adjacent centres. -/
@@ -88,7 +83,8 @@ public theorem exists_reduced_halfTurnWord {n : List ℕ} {g : PSL(2, ℤ)} (hg 
   have hg' : Reduced g := by
     rw [cycleGroup_def] at hg
     refine Subgroup.closure_induction_left (p := fun x _ ↦ Reduced x) ?_ ?_ ?_ hg
-    · exact ⟨0, [], by simp, List.isChain_nil, by simp [halfTurnWord_nil]⟩
+    · exact ⟨0, [], by simp, List.isChain_nil, by
+        simp only [halfTurnWord, List.map_nil, List.prod_nil, zpow_zero, one_mul]⟩
     · intro x hx y _ hy
       rcases hx with hx | ⟨k, rfl⟩
       · rw [Set.mem_singleton_iff.mp hx]
@@ -110,13 +106,18 @@ private theorem centerNormSq_halfTurn_lt_one (a : ℤ) (z : UpperHalfPlane)
   simpa only [centerNormSq, Complex.ofReal_intCast, normSq_sub_halfTurn_smul] using
     inv_lt_one_of_one_lt₀ hz
 
-private theorem centerNormSq_halfTurnWord_lt_one {n : List ℕ} (hdigits : ∀ a ∈ n, 2 ≤ a)
-    {z : UpperHalfPlane} (hz : 1 < z.im) (a : ℤ) (l : List ℤ)
+/-- A nonempty product of half-turns about cycle centres with distinct adjacent centres sends
+every point of height greater than one into the open unit half-disc at the first centre, provided
+every digit of the cycle is at least two. -/
+public theorem normSq_sub_prod_halfTurn_smul_lt_one {n : List ℕ}
+    (hdigits : ∀ a ∈ n, 2 ≤ a) {z : UpperHalfPlane} (hz : 1 < z.im) (a : ℤ) (l : List ℤ)
     (hmem : ∀ c ∈ a :: l, c ∈ cycleCenters n) (hl : (a :: l).IsChain (· ≠ ·)) :
-    centerNormSq a (halfTurnWord (a :: l) • z) < 1 := by
+    Complex.normSq (((((a :: l).map halfTurn).prod • z : UpperHalfPlane) : ℂ) - (a : ℂ)) < 1 := by
+  rw [← Complex.ofReal_intCast]
   induction l generalizing a with
   | nil =>
-    simpa only [halfTurnWord_cons, halfTurnWord_nil, mul_one] using
+    simpa only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
+      centerNormSq] using
       centerNormSq_halfTurn_lt_one a z (TauCeti.UpperHalfPlane.one_lt_normSq_sub_of_one_lt_im hz a)
   | cons b l ih =>
     obtain ⟨hab, hbl⟩ := List.isChain_cons_cons.mp hl
@@ -125,19 +126,9 @@ private theorem centerNormSq_halfTurnWord_lt_one {n : List ℕ} (hdigits : ∀ a
       fun c hc ↦ hmem c (List.mem_cons_of_mem _ hc)
     have hsep := cycleCenters_separated hdigits ha (hmem' b List.mem_cons_self) hab
     have hsep' : (a : ℝ) + 2 ≤ b ∨ (b : ℝ) + 2 ≤ a := by exact_mod_cast hsep
-    rw [halfTurnWord_cons, mul_smul]
+    rw [List.map_cons, List.prod_cons, mul_smul]
     exact centerNormSq_halfTurn_lt_one _ _
       (TauCeti.UpperHalfPlane.one_lt_normSq_sub_of_normSq_sub_le_one hsep' (ih b hmem' hbl).le)
-
-/-- A nonempty product of half-turns about cycle centres with distinct adjacent centres sends
-every point of height greater than one into the open unit half-disc at the first centre, provided
-every digit of the cycle is at least two. -/
-public theorem normSq_sub_prod_halfTurn_smul_lt_one {n : List ℕ}
-    (hdigits : ∀ a ∈ n, 2 ≤ a) {z : UpperHalfPlane} (hz : 1 < z.im) (a : ℤ) (l : List ℤ)
-    (hmem : ∀ c ∈ a :: l, c ∈ cycleCenters n) (hl : (a :: l).IsChain (· ≠ ·)) :
-    Complex.normSq (((((a :: l).map halfTurn).prod • z : UpperHalfPlane) : ℂ) - (a : ℂ)) < 1 := by
-  simpa only [centerNormSq, Complex.ofReal_intCast, halfTurnWord] using
-    centerNormSq_halfTurnWord_lt_one hdigits hz a l hmem hl
 
 /-- For a cycle with all digits at least two, the translations in its cycle group are exactly
 the powers of the translation by its digit sum. -/

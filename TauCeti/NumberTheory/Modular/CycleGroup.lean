@@ -380,27 +380,10 @@ theorem mem_cycleCenters_iff_exists_periodicCenter {c : ℤ} :
     exact ⟨k, k.isLt, p, by simpa only [periodicCenter_def] using hc⟩
 
 /-- Every indexed periodic centre belongs to the set of cycle centres. -/
+@[simp]
 theorem periodicCenter_mem_cycleCenters (i : Fin n.length × ℤ) :
     periodicCenter n i ∈ cycleCenters n :=
   mem_cycleCenters_iff_exists_periodicCenter.mpr ⟨i, rfl⟩
-
-private theorem center_add_two_le_of_period_lt (hdigits : ∀ d ∈ n, 2 ≤ d)
-    {k l : ℕ} (hk : k < n.length) {u v : ℤ} (huv : u < v) :
-    ((n.take k).sum : ℤ) + u * n.sum + 2 ≤ (n.take l).sum + v * n.sum := by
-  have hperiod : (u + 1) * (n.sum : ℤ) ≤ v * n.sum :=
-    mul_le_mul_of_nonneg_right (by omega) (Int.natCast_nonneg _)
-  have hprefix := List.sum_take_add_le_sum_take hdigits hk hk
-  rw [List.take_length] at hprefix
-  have hgap : ((n.take k).sum : ℤ) + 2 ≤ n.sum := by exact_mod_cast hprefix
-  have hnonneg : 0 ≤ ((n.take l).sum : ℤ) := Int.natCast_nonneg _
-  linarith only [hperiod, hgap, hnonneg]
-
-private theorem center_add_two_le_of_index_lt (hdigits : ∀ d ∈ n, 2 ≤ d)
-    {k l : ℕ} (hk : k < n.length) (hkl : k < l) (u : ℤ) :
-    ((n.take k).sum : ℤ) + u * n.sum + 2 ≤ (n.take l).sum + u * n.sum := by
-  have hgap : ((n.take k).sum : ℤ) + 2 ≤ (n.take l).sum := by
-    exact_mod_cast List.sum_take_add_le_sum_take hdigits hkl hk
-  linarith only [hgap]
 
 /-- If every digit is at least two, distinct prefix-index and period pairs give centres at
 least two apart. -/
@@ -412,12 +395,12 @@ theorem periodicCenter_separated (hdigits : ∀ d ∈ n, 2 ≤ d)
   obtain ⟨j, q⟩ := j
   simp only [periodicCenter_def]
   rcases lt_trichotomy p q with hpq | rfl | hqp
-  · exact Or.inl (center_add_two_le_of_period_lt hdigits i.isLt hpq)
+  · exact Or.inl (List.sum_take_add_mul_sum_add_le_of_period_lt hdigits i.isLt hpq)
   · have hne : i ≠ j := fun h ↦ hij (by rw [h])
     rcases lt_or_gt_of_ne hne with h | h
-    · exact Or.inl (center_add_two_le_of_index_lt hdigits i.isLt h p)
-    · exact Or.inr (center_add_two_le_of_index_lt hdigits j.isLt h p)
-  · exact Or.inr (center_add_two_le_of_period_lt hdigits j.isLt hqp)
+    · exact Or.inl (List.sum_take_add_mul_sum_add_le_of_index_lt hdigits i.isLt h p)
+    · exact Or.inr (List.sum_take_add_mul_sum_add_le_of_index_lt hdigits j.isLt h p)
+  · exact Or.inr (List.sum_take_add_mul_sum_add_le_of_period_lt hdigits j.isLt hqp)
 
 /-- If every digit is at least two, each periodic centre determines its prefix index and period. -/
 theorem periodicCenter_injective (hdigits : ∀ d ∈ n, 2 ≤ d) :
