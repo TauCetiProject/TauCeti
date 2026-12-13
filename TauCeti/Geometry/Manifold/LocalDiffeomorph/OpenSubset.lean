@@ -476,6 +476,8 @@ theorem isLocalDiffeomorph_subtype_val {U : TopologicalSpace.Opens M} :
 restrictions of the charts of `M`, is a `C^n` local diffeomorphism. -/
 theorem isLocalDiffeomorph_inclusion {U V : TopologicalSpace.Opens M} (h : U ≤ V) :
     IsLocalDiffeomorph I I n (TopologicalSpace.Opens.inclusion h) := fun x ↦
+  -- By definition, `(nestedOpen h).symm` sends `x` to `⟨⟨x.val, h x.property⟩, x.property⟩`.
+  -- Projecting with `Subtype.val` therefore gives exactly `Opens.inclusion h x`.
   ((Diffeomorph.nestedOpen (I := I) (n := n) h).symm.isLocalDiffeomorph x).comp
     (hg := isLocalDiffeomorph_subtype_val _)
 

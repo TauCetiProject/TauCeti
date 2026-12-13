@@ -137,6 +137,8 @@ theorem RiemannianIsometry.inner_mfderiv_liftOpens
   have hΦ : ⇑Φ = ⇑Ψ := Diffeomorph.coe_toPartialDiffeomorph _
   have he : Φ.liftOpens hU y = (Ψ x : N) :=
     (Φ.liftOpens_apply_coe hU x).trans (congrArg Subtype.val (congrFun hΦ x))
+  -- Since `↑x` reduces to `y` and both tangent spaces are definitionally `E`, we can use
+  -- the same vectors at `x` and `y`. The inclusion isometry below identifies the inner products.
   have hd (w : TangentSpace I x) :
       mfderiv I J (Φ.liftOpens hU) y w =
         mfderiv J J (Subtype.val : V → N) (Ψ x) (mfderiv I J Ψ x w) := by
