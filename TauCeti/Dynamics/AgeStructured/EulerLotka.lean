@@ -149,7 +149,7 @@ theorem exists_eulerLotka_root_ge (hk0 : k 0 = 0) (hz : 0 < z) {c : ℝ} (hc : 1
   rw [hk0] at hlim
   obtain ⟨y, hy1, hzy⟩ := ((hlim.eventually_lt_const one_pos).and (eventually_ge_atTop z)).exists
   have h1 : (1 : ℝ) ∈ Set.Icc (∑' s, k s * (y ^ s)⁻¹) (∑' s, k s * (z ^ s)⁻¹) :=
-    ⟨hy1.le, h.tsum_eq ▸ hc⟩
+    ⟨hy1.le, hc.trans h.tsum_eq.ge⟩
   obtain ⟨ρ, hρ, hρ1⟩ := intermediate_value_Icc' hzy
     ((continuousOn_tsum_mul_inv_pow hz h.summable).mono Set.Icc_subset_Ici_self) h1
   exact ⟨ρ, hρ.1, (summable_mul_inv_pow_of_le hz hρ.1 h.summable).hasSum_iff.2 hρ1⟩
