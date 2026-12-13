@@ -613,6 +613,21 @@ theorem eNorm_fourierCoeff_le_eLpNorm_one {E : Type*} [NormedAddCommGroup E] [No
   refine (eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun t ↦ ?_)
   rw [eNorm_fourier_smul]
 
+/-- Each Fourier mode reconstructed from a coefficient is bounded in `Lᵖ` by the
+original function, for `1 ≤ p`, with respect to normalized Haar measure. -/
+theorem eLpNorm_fourier_smul_fourierCoeff_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {p : ℝ≥0∞} (hp : 1 ≤ p) (f : AddCircle T → E) (n : ℤ) :
+    eLpNorm (fun x : AddCircle T ↦ AddCircle.fourier n x • AddCircle.fourierCoeff f n)
+        p haarAddCircle ≤ eLpNorm f p haarAddCircle := by
+  have hc := (eNorm_fourierCoeff_le_eLpNorm_one f n).trans
+    (eLpNorm_le_eLpNorm_of_exponent_le hp)
+  simpa only [Pi.smul_def, measure_univ, ENNReal.one_rpow,
+    ENNReal.smul_def, smul_eq_mul, mul_one] using
+    eLpNorm_le_of_ae_eNorm_bound (p := p) (μ := (haarAddCircle : Measure (AddCircle T)))
+      (f := fun x : AddCircle T ↦ AddCircle.fourier n x • AddCircle.fourierCoeff f n)
+      ((AddCircle.fourier n).continuous.smul continuous_const).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun x ↦ (eNorm_fourier_smul n x _).le.trans hc)
+
 /-- **The `ℓ^∞` bound for Fourier coefficients**: `‖f̂‖_{ℓ^∞} ≤ ‖f‖_{L¹}` on the circle. -/
 theorem eLpNorm_fourierCoeff_top_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     (f : AddCircle T → E) :
