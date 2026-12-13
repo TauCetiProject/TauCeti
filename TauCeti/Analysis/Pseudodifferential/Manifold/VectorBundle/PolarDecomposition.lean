@@ -10,7 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Polar.Bounded
 public import TauCeti.Analysis.InnerProductSpace.Polar.Finite
 public import TauCeti.Analysis.InnerProductSpace.Positive.SquareRoot
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Index
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Analysis.InnerProductSpace.FunctionalCalculusComparison
 import TauCeti.Analysis.InnerProductSpace.Polar.Smooth
 import TauCeti.Analysis.Normed.Operator.Banach
