@@ -34,7 +34,7 @@ that are H-spaces. This file provides the **reverse direction** at n = 7.
 
 * J. F. Adams, *On the non-existence of elements of Hopf invariant one*,
   Ann. of Math. 72 (1960), 20–104.
-* J. C. Baez, *The octonions*, Bull. Amer. Math. Soc. **39** (2002), §2.
+* J. C. Baez, *The octonions*, Bull. Amer. Math. Soc. **39** (2002), 145–205, §2.
 -/
 
 open scoped Quaternion
