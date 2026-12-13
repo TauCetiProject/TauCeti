@@ -61,7 +61,8 @@ theorem cup_fromGroupCohomology_H1π (x : cocycles₁ M) (y : cocycles₁ N) :
     have h := congrFun hx g
     rw [Function.comp_apply, d₀₁_hom_apply] at h
     rw [← Rep.hom_comm_apply, ← sub_eq_zero, ← map_sub, ← h]
-    exact DFunLike.congr_fun (congrArg Rep.Hom.hom S.zero) (x g)
+    simpa only [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, Rep.zero_hom,
+      Representation.IntertwiningMap.coe_zero, Pi.zero_apply] using congr(($S.zero).hom (x g))
   let a : S.X₃.ρ.invariants := ⟨S.g.hom b, ha⟩
   have hδ : _root_.TateCohomology.δ hS 0 (H0π _ a) =
       fromGroupCohomology M 1 (H1π M x) := by
