@@ -25,8 +25,8 @@ variety, and `c` a line-bundle class on `G`. The rational points `a` of `G` with
 the subgroup `K(c)(K)` of the points of `G`
 (`TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernel`). This file proves that it is finite
 when `c` is ample (`TauCeti.GroupScheme.finite_pairingKernel_of_isAmple`), and more generally that
-the group of points of `K(c)` with values in a perfect field over `K`, such as an algebraic closure,
-is finite (`TauCeti.GroupScheme.finite_pairingKernel_of_isAmple_of_perfectField`). This is the
+the group of points of `K(c)` with values in any field over `K`, such as an algebraic closure, is
+finite (`TauCeti.GroupScheme.finite_pairingKernel_of_isAmple_of_field`). This is the
 finiteness of `K(L)` for ample `L` in Mumford's §6, which makes the Mumford map `φ_L` of an ample
 line bundle on an abelian variety an isogeny onto the dual abelian variety.
 
@@ -50,11 +50,12 @@ scheme over a field has finitely many rational points
 `Z`.
 
 The perfectness of `K` gives the reduced closure of a subgroup of rational points the structure of
-a subgroup scheme. Over an arbitrary field the statement for points with values in a perfect
-extension `L` follows by base change to `L`, since `K(c)` commutes with base change
-(`TauCeti.AlgebraicGeometry.LineBundleClass.mem_pairingKernel_pullback_fst_iff`). Finally the
-`K`-points inject into the points with values in an algebraic closure of `K`, since the spectrum of
-a field extension is an epimorphism of schemes.
+a subgroup scheme. Over an arbitrary field `K`, the points with values in an extension `L` are the
+rational points of the base change of `G` to `L`, since `K(c)` commutes with base change
+(`TauCeti.AlgebraicGeometry.LineBundleClass.mem_pairingKernel_pullback_fst_iff`). Taking for `L` an
+algebraic closure of `K`, the `K`-points inject into these, since the spectrum of a field extension
+is an epimorphism of schemes; this proves the statement for `K`-points over any field, and then by
+base change for points with values in any field `L`.
 
 ## Main results
 
@@ -64,8 +65,8 @@ a field extension is an epimorphism of schemes.
   finite over `K`.
 * `TauCeti.GroupScheme.finite_pairingKernel_of_isAmple`: for ample `c` and any field `K`, the
   group `K(c)(K)` is finite.
-* `TauCeti.GroupScheme.finite_pairingKernel_of_isAmple_of_perfectField`: for ample `c` and any
-  field `K`, the group of points of `K(c)` with values in a perfect field over `K` is finite.
+* `TauCeti.GroupScheme.finite_pairingKernel_of_isAmple_of_field`: for ample `c` and any field
+  `K`, the group of points of `K(c)` with values in any field over `K` is finite.
 
 ## References
 
@@ -173,14 +174,15 @@ private theorem finite_pairingKernel_of_isAmple_of_perfect {c : LineBundleClass 
 end PerfectField
 
 open scoped CategoryTheory.Obj in
-/-- **`K(L)` is finite for ample `L`, over any field.** For an ample class `c` on a proper
-geometrically integral group scheme `G` over a field `K` and a perfect field `L` over `K`, for
-instance an algebraic closure of `K`, the group of `L`-points `a` of `G` with `t_a^*c = c` is
-finite. -/
-theorem finite_pairingKernel_of_isAmple_of_perfectField {K : Type u} [Field K]
+/-- Base change to a field `L` over `K`: if the rational `K(c)` of every ample class on every
+proper geometrically integral group scheme over `L` is finite, then so is the group of `L`-points
+`a` of `G` with `t_a^*c = c`, for `c` ample on `G` over `K`. -/
+private theorem finite_pairingKernel_of_isAmple_of_baseChange {K : Type u} [Field K]
     (G : Over (Spec (.of K))) [GrpObj G] [IsProper G.hom] [GeometricallyIntegral G.hom]
     {c : LineBundleClass G.left} (hc : c.IsAmple) (L : Type u) [Field L] [Algebra K L]
-    [PerfectField L] :
+    (hL : ∀ (G' : Over (Spec (.of L))) [GrpObj G'] [IsProper G'.hom]
+      [GeometricallyIntegral G'.hom] {c' : LineBundleClass G'.left}, c'.IsAmple →
+        Finite (pairingKernel c' (𝟙_ (Over (Spec (.of L)))))) :
     Finite (pairingKernel c (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))))) := by
   set s := Spec.map (CommRingCat.ofHom (algebraMap K L))
   have : IsAffineHom (Limits.pullback.fst G.hom s) :=
@@ -190,8 +192,7 @@ theorem finite_pairingKernel_of_isAmple_of_perfectField {K : Type u} [Field K]
     inferInstanceAs (IsProper (Limits.pullback.snd G.hom s))
   have : GeometricallyIntegral ((Over.pullback s).obj G).hom :=
     inferInstanceAs (GeometricallyIntegral (Limits.pullback.snd G.hom s))
-  have := finite_pairingKernel_of_isAmple_of_perfect ((Over.pullback s).obj G)
-    (hc.pullback (Limits.pullback.fst G.hom s))
+  have := hL ((Over.pullback s).obj G) (hc.pullback (Limits.pullback.fst G.hom s))
   -- The `L`-points of `G` over `K` are the rational points of the base change of `G` to `L`.
   let e : (Over.map s).obj (𝟙_ (Over (Spec (.of L)))) ≅ Over.mk s :=
     Over.isoMk (Iso.refl _) (Category.id_comp _)
@@ -213,7 +214,8 @@ theorem finite_pairingKernel_of_isAmple {K : Type u} [Field K] (G : Over (Spec (
     [GrpObj G] [IsProper G.hom] [GeometricallyIntegral G.hom] {c : LineBundleClass G.left}
     (hc : c.IsAmple) : Finite (pairingKernel c (𝟙_ (Over (Spec (.of K))))) := by
   set s := Spec.map (CommRingCat.ofHom (algebraMap K (AlgebraicClosure K)))
-  have := finite_pairingKernel_of_isAmple_of_perfectField G hc (AlgebraicClosure K)
+  have := finite_pairingKernel_of_isAmple_of_baseChange G hc (AlgebraicClosure K)
+    fun G' _ _ _ _ hc' ↦ finite_pairingKernel_of_isAmple_of_perfect G' hc'
   -- A rational point is determined by the `AlgebraicClosure K`-point it induces, since `s` is an
   -- epimorphism of schemes.
   refine .of_injective (fun a ↦ (⟨toUnit (Over.mk s) ≫ a.val,
@@ -221,5 +223,15 @@ theorem finite_pairingKernel_of_isAmple {K : Type u} [Field K] (G : Over (Spec (
   have h := congrArg (fun x : pairingKernel c (Over.mk s) ↦ x.val.left) hab
   simp only [Over.comp_left, Over.toUnit_left, Over.mk_hom] at h
   exact Subtype.ext (Over.OverMorphism.ext ((cancel_epi s).mp h))
+
+/-- **`K(L)` is finite for ample `L`, with values in any field.** For an ample class `c` on a
+proper geometrically integral group scheme `G` over a field `K` and any field `L` over `K`, such
+as an algebraic closure of `K`, the group of `L`-points `a` of `G` with `t_a^*c = c` is finite. -/
+theorem finite_pairingKernel_of_isAmple_of_field {K : Type u} [Field K]
+    (G : Over (Spec (.of K))) [GrpObj G] [IsProper G.hom] [GeometricallyIntegral G.hom]
+    {c : LineBundleClass G.left} (hc : c.IsAmple) (L : Type u) [Field L] [Algebra K L] :
+    Finite (pairingKernel c (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))))) :=
+  finite_pairingKernel_of_isAmple_of_baseChange G hc L
+    fun G' _ _ _ _ hc' ↦ finite_pairingKernel_of_isAmple G' hc'
 
 end TauCeti.GroupScheme
