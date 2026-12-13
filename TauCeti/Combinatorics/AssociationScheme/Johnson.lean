@@ -139,6 +139,14 @@ theorem exists_perm_map_eq_of_johnsonRel_eq
     (A.property.trans A'.property.symm) (B.property.trans B'.property.symm) hinter
   exact ⟨σ, Subtype.ext hA, Subtype.ext hB⟩
 
+/-- The adjacency matrices of the Johnson relations are symmetric, with no bound on the ground
+type; `IsAssocScheme.transpose_adjMat` gives this only when the relations form a scheme. -/
+@[simp]
+theorem transpose_adjMat_johnsonRel (i : Fin (k + 1)) :
+    (adjMat (johnsonRel (α := α) (k := k)) i)ᵀ = adjMat johnsonRel i := by
+  ext A B
+  rw [transpose_apply, adjMat_apply, adjMat_apply, johnsonRel_comm]
+
 section Finite
 
 variable [Fintype α]
@@ -334,29 +342,37 @@ def eberlein (n k i j : ℕ) : ℤ :=
   ∑ h ∈ range (i + 1),
     (-1) ^ h * (j.choose h * (k - j).choose (i - h) * (n - k - j).choose (i - h) : ℕ)
 
+/-- The defining sum of the Eberlein value. -/
+theorem eberlein_def (n k i j : ℕ) :
+    eberlein n k i j = ∑ h ∈ range (i + 1),
+      (-1 : ℤ) ^ h * (j.choose h * (k - j).choose (i - h) * (n - k - j).choose (i - h) : ℕ) :=
+  (rfl)
+
 /-- Class `0`, the identity matrix, has Eberlein value `1`. -/
 @[simp]
 theorem eberlein_zero_left (n k j : ℕ) : eberlein n k 0 j = 1 := by
-  simp [eberlein]
+  simp [eberlein_def]
 
 /-- For `j = 0` the Eberlein value is the valency `C(k, i) C(n - k, i)` of class `i`. -/
 @[simp]
 theorem eberlein_zero_right (n k i : ℕ) :
     eberlein n k i 0 = (k.choose i * (n - k).choose i : ℕ) := by
-  rw [eberlein, sum_eq_single 0 (fun h _ hh => by simp [Nat.choose_eq_zero_of_lt
+  rw [eberlein_def, sum_eq_single 0 (fun h _ hh => by simp [Nat.choose_eq_zero_of_lt
     (Nat.pos_of_ne_zero hh)]) (fun h => absurd (mem_range.mpr i.succ_pos) h)]
   simp
 
 /-- The Eberlein values of class `1`, the Johnson graph: `(k - j)(n - k - j) - j`. -/
 theorem eberlein_one_left (n k j : ℕ) :
     eberlein n k 1 j = (k - j : ℕ) * (n - k - j : ℕ) - j := by
-  simp [eberlein, sum_range_succ]
+  simp only [eberlein_def, Nat.reduceAdd, Int.reduceNeg, Nat.cast_mul, sum_range_succ, range_one,
+    sum_singleton, pow_zero, Nat.choose_zero_right, Nat.cast_one, tsub_zero, Nat.choose_one_right,
+    one_mul, pow_one, tsub_self, mul_one, neg_mul]
   ring
 
 /-- The Eberlein values of class `k`, the Kneser graph: `(-1)^j C(n - k - j, k - j)`. -/
 theorem eberlein_self {n k j : ℕ} (hj : j ≤ k) :
     eberlein n k k j = (-1) ^ j * ((n - k - j).choose (k - j) : ℕ) := by
-  rw [eberlein, sum_eq_single j (fun h _ hh => ?_) (fun h => absurd (mem_range.mpr
+  rw [eberlein_def, sum_eq_single j (fun h _ hh => ?_) (fun h => absurd (mem_range.mpr
     (Nat.lt_succ_of_le hj)) h)]
   · simp
   · rcases lt_or_gt_of_ne hh with hh | hh
@@ -394,6 +410,17 @@ omit [DecidableEq α] in
 private theorem card_transversal [DecidableEq ι] (p : ι ⊕ ι ↪ α) (t : Finset ι) :
     #(transversal p t) = Fintype.card ι := by
   rw [transversal, card_map, card_disjSum, card_sdiff_add_card_eq_card (subset_univ t), card_univ]
+
+omit [DecidableEq α] in
+private theorem transversal_subset_map [DecidableEq ι] (p : ι ⊕ ι ↪ α) (t : Finset ι) :
+    transversal p t ⊆ univ.map p :=
+  map_subset_map.mpr (subset_univ _)
+
+/-- Removing the pairs from a set avoiding them, together with a transversal, recovers it. -/
+private theorem union_transversal_sdiff_map [DecidableEq ι] (p : ι ⊕ ι ↪ α) (t : Finset ι)
+    {C : Finset α} (hC : Disjoint C (univ.map p)) : (C ∪ transversal p t) \ univ.map p = C := by
+  rw [union_sdiff_distrib, sdiff_eq_empty_iff_subset.mpr (transversal_subset_map p t),
+    union_empty, sdiff_eq_self_of_disjoint hC]
 
 /-- `w` is a signed sum of the indicators of the `k`-sets containing a transversal. -/
 private theorem pairVec_eq_sum [DecidableEq ι] (p : ι ⊕ ι ↪ α) (k : ℕ) :
@@ -535,7 +562,7 @@ private theorem card_sdiff_of_inter_map_eq_transversal [DecidableEq ι] (p : ι 
     {B : Finset α} (ha : ∀ r, p (.inl r) ∈ B) (hb : ∀ r, p (.inr r) ∉ B) {t : Finset ι}
     {E : Finset α} (hE : E ∩ univ.map p = transversal p t) :
     #(E \ B) = #t + #((E \ univ.map p) \ (B \ univ.map p)) := by
-  have hXP : transversal p t ⊆ univ.map p := map_subset_map.mpr (subset_univ _)
+  have hXP := transversal_subset_map p t
   have hXB : transversal p t \ B = ((∅ : Finset ι).disjSum t).map p := by
     ext x
     constructor
@@ -571,7 +598,7 @@ private theorem card_filter_inter_map_eq_transversal [Fintype α] [DecidableEq �
     #{C : Set.powersetCard α k | C.val ∩ univ.map p = transversal p t ∧
         q (C.val \ univ.map p)} =
       #(((univ.map p)ᶜ.powersetCard (k - Fintype.card ι)).filter q) := by
-  have hXP : transversal p t ⊆ univ.map p := map_subset_map.mpr (subset_univ _)
+  have hXP := transversal_subset_map p t
   have hconv : #{C : Set.powersetCard α k | C.val ∩ univ.map p = transversal p t ∧
       q (C.val \ univ.map p)} = #((univ.powersetCard k).filter fun E =>
         E ∩ univ.map p = transversal p t ∧ q (E \ univ.map p)) := by
@@ -595,10 +622,7 @@ private theorem card_filter_inter_map_eq_transversal [Fintype α] [DecidableEq �
     simp only [coe_filter, mem_powersetCard, subset_univ, true_and, Set.mem_ofPred_eq] at hC' ⊢
     obtain ⟨⟨hC'P, hC'k⟩, hC'q⟩ := hC'
     have hC'P' : Disjoint C' (univ.map p) := disjoint_left.mpr fun x hx => mem_compl.mp (hC'P hx)
-    have hsd : (C' ∪ transversal p t) \ univ.map p = C' := by
-      rw [union_sdiff_distrib, sdiff_eq_empty_iff_subset.mpr hXP, union_empty,
-        sdiff_eq_self_of_disjoint hC'P']
-    refine ⟨?_, ?_, by rwa [hsd]⟩
+    refine ⟨?_, ?_, by rwa [union_transversal_sdiff_map p t hC'P']⟩
     · rw [card_union_of_disjoint (hC'P'.mono_right hXP), hC'k, card_transversal]
       omega
     · rw [union_inter_distrib_right, inter_eq_left.mpr hXP,
@@ -610,8 +634,8 @@ private theorem card_filter_inter_map_eq_transversal [Fintype α] [DecidableEq �
   · intro C' hC'
     simp only [coe_filter, mem_powersetCard, Set.mem_ofPred_eq] at hC'
     dsimp only
-    rw [union_sdiff_distrib, sdiff_eq_empty_iff_subset.mpr hXP, union_empty,
-      sdiff_eq_self_of_disjoint (disjoint_left.mpr fun x hx => mem_compl.mp (hC'.1.1 hx))]
+    exact union_transversal_sdiff_map p t
+      (disjoint_left.mpr fun x hx => mem_compl.mp (hC'.1.1 hx))
 
 /-- The number of `k`-sets in class `i` from `B` meeting the pairs in the transversal of `t`. -/
 private theorem card_filter_johnsonRel_and_inter_eq_transversal [Fintype α] [DecidableEq ι]
@@ -660,31 +684,34 @@ private theorem adjMat_johnsonRel_mulVec_pairVec_apply [Fintype α] (p : ι ⊕ 
     (i : Fin (k + 1)) :
     (adjMat johnsonRel i *ᵥ pairVec p k) B = eberlein (Fintype.card α) k i (Fintype.card ι) := by
   classical
+  -- The contribution of the `k`-sets in class `i` from `B` meeting the pairs in a transversal
+  -- with `h` points `b_r`.
+  obtain ⟨f, hf⟩ : ∃ f : ℕ → ℝ, ∀ h, f h = (-1) ^ h * ((if h ≤ i.val then
+      (k - Fintype.card ι).choose (i - h) * (Fintype.card α - k - Fintype.card ι).choose (i - h)
+      else 0 : ℕ) : ℝ) :=
+    ⟨_, fun _ => rfl⟩
   have h (t : Finset ι) : ∑ C : Set.powersetCard α k, (if johnsonRel B C = i then 1 else 0) *
-      ((-1 : ℝ) ^ #t * if C.val ∩ univ.map p = transversal p t then 1 else 0) =
-      (-1) ^ #t * #{C : Set.powersetCard α k |
-        johnsonRel B C = i ∧ C.val ∩ univ.map p = transversal p t} := by
-    rw [natCast_card_filter, mul_sum]
+      ((-1 : ℝ) ^ #t * if C.val ∩ univ.map p = transversal p t then 1 else 0) = f #t := by
+    rw [hf, ← card_filter_johnsonRel_and_inter_eq_transversal p ha hb, natCast_card_filter,
+      mul_sum]
     refine sum_congr rfl fun C _ => ?_
     split_ifs <;> simp_all
   simp only [mulVec, dotProduct, adjMat_apply, pairVec_eq_sum_inter, mul_sum]
   rw [sum_comm]
-  simp only [h, card_filter_johnsonRel_and_inter_eq_transversal p ha hb]
-  rw [sum_powerset_apply_card (fun h => (-1 : ℝ) ^ h * ((if h ≤ i.val then
-    (k - Fintype.card ι).choose (i - h) * (Fintype.card α - k - Fintype.card ι).choose (i - h)
-    else 0 : ℕ) : ℝ)), card_univ]
-  simp only [apply_ite (Nat.cast (R := ℝ)), mul_ite, Nat.cast_zero, mul_zero, smul_ite,
+  simp only [h]
+  rw [sum_powerset_apply_card f, card_univ]
+  simp only [hf, apply_ite (Nat.cast (R := ℝ)), mul_ite, Nat.cast_zero, mul_zero, smul_ite,
     smul_zero, nsmul_eq_mul]
-  rw [← sum_filter, eberlein]
+  rw [← sum_filter, eberlein_def]
   push_cast
   -- The terms with `h > i` vanish on the left, and those with `h > j` on the right.
   refine sum_subset (fun h hh => ?_) (fun h hh hh' => ?_) |>.trans (sum_congr rfl fun h _ => ?_)
   · simp only [mem_filter, mem_range] at hh ⊢
     omega
-  · simp only [mem_filter, mem_range, not_and, not_le] at hh hh'
-    rw [Nat.choose_eq_zero_of_lt (n := Fintype.card ι) (by
-      by_contra! hJ
-      exact absurd (hh' (by omega)) (by omega))]
+  · -- A term on the right only, with `h ≤ i`, has `j < h`, so `C(j, h) = 0`.
+    simp only [mem_filter, mem_range, not_and', not_lt] at hh hh'
+    have hjh : Fintype.card ι < h := hh' (by omega)
+    rw [Nat.choose_eq_zero_of_lt hjh]
     simp
   · ring
 
@@ -702,19 +729,16 @@ private theorem adjMat_johnsonRel_mulVec_pairVec [Fintype α] (i : Fin (k + 1)) 
       (Set.range fun T : Set.powersetCard α j => T.val.containsVec k)) :
       pairVec p k ⬝ᵥ u = 0 :=
     pairVec_dotProduct_eq_zero_of_mem_span p (by omega) hu
-  -- `IsAssocScheme.transpose_adjMat` would need `2 * k ≤ n`; `johnsonRel_comm` suffices.
-  have hsymm : (adjMat (johnsonRel (α := α) (k := k)) i)ᵀ = adjMat johnsonRel i := by
-    ext A B
-    simp [johnsonRel_comm]
   -- `x = A_i w - c • w` lies in `U_j` and is orthogonal to `U_j`, so it vanishes.
   have hxU := hc _ (pairVec_mem_span p hι)
   generalize hx : adjMat johnsonRel i *ᵥ pairVec p k - c • pairVec p k = x at hxU
   rw [← sub_eq_zero, hx]
   refine dotProduct_self_eq_zero.mp ?_
   nth_rw 2 [← hx]
-  rw [dotProduct_sub, dotProduct_smul, dotProduct_mulVec, ← mulVec_transpose, hsymm,
-    dotProduct_comm, hworth (adjMat_johnsonRel_mulVec_mem_span_containsVec i hxU),
-    dotProduct_comm, hworth hxU, smul_zero, sub_zero]
+  rw [dotProduct_sub, dotProduct_smul, dotProduct_mulVec, ← mulVec_transpose,
+    transpose_adjMat_johnsonRel, dotProduct_comm,
+    hworth (adjMat_johnsonRel_mulVec_mem_span_containsVec i hxU), dotProduct_comm, hworth hxU,
+    smul_zero, sub_zero]
 
 end PairVec
 
