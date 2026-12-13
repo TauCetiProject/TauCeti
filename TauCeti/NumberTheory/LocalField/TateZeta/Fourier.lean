@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LocalField.AddChar.SelfDualMeasure
 public import TauCeti.NumberTheory.LocalField.TateZeta.Normalized
-import TauCeti.NumberTheory.LocalField.AddChar.Fourier
 
 /-!
 # The Fourier transform of an eigendistribution
@@ -25,21 +24,20 @@ is an `ω⁻¹ ω₁`-eigendistribution, and conversely
 (`TauCeti.TateZeta.dualMap_fourierCompactlySupported_mem_eigendistributions_iff`): the Fourier
 transform is a linear isomorphism `S′(ω) ≃ S′(ω⁻¹ ω₁)`
 (`TauCeti.TateZeta.fourierEigendistributions`). As `ω ↦ ω⁻¹ ω₁` is an involution, applying it
-twice returns to `S′(ω)`, where Fourier inversion `𝓕 (𝓕 f) = f (-·)` makes the double transform
-the scalar `ω(-1)`.
+twice returns to `S′(ω)`, where Fourier inversion `𝓕 (𝓕 f) = f (-·)`
+(`AddChar.fourierCompactlySupported_fourierCompactlySupported`) makes the double transform the
+scalar `ω(-1)`.
 
 In particular the transform of Kudla's normalized zeta distribution `z₀(1 - s, ω⁻¹)` lies in
 `S′(ω ω_s)`, the space containing `z₀(s, ω)`
 (`dualMap_fourierCompactlySupported_normalizedZetaFunctional_mem_eigendistributions` below).
 Where `S′(ω ω_s)` is a line (local uniqueness), this makes `z₀(1 - s, ω⁻¹) ∘ 𝓕` a multiple
 `ε(s, ω, ψ) z₀(s, ω)` of `z₀(s, ω)`, which is Kudla's definition of the local epsilon factor. The
-transform of `δ₀` is the self-dual Haar measure `μ_ψ`, an `ω₁`-eigendistribution, and
-conversely `∫ 𝓕 f dμ_ψ = f(0)`.
+transform of `δ₀` is the self-dual Haar measure `μ_ψ`, an `ω₁`-eigendistribution, and Fourier
+inversion at `0` gives `∫ 𝓕 f dμ_ψ = f(0)`.
 
 ## Main results
 
-* `AddChar.fourierCompactlySupported_compactlySupportedRep`: `𝓕 (f (a⁻¹ ·)) = |a| (𝓕 f) (a ·)`.
-* `AddChar.fourierCompactlySupported_fourierCompactlySupported`: `𝓕 (𝓕 f) = f (-·)` on `S(K)`.
 * `TauCeti.TateZeta.dualMap_fourierCompactlySupported_mem_eigendistributions_iff`:
   `T̂ ∈ S′(ω⁻¹ ω₁) ↔ T ∈ S′(ω)`.
 * `TauCeti.TateZeta.fourierEigendistributions`: the isomorphism `S′(ω) ≃ S′(ω⁻¹ ω₁)`.
@@ -49,8 +47,8 @@ conversely `∫ 𝓕 f dμ_ψ = f(0)`.
   `TauCeti.TateZeta`: `z₀(1 - s, ω⁻¹) ∘ 𝓕 ∈ S′(ω ω_s)`.
 * `TauCeti.TateZeta.dualMap_fourierCompactlySupported_evalₗ_zero_apply`,
   `TauCeti.TateZeta.dualMap_fourierCompactlySupported_evalₗ_zero_mem_eigendistributions`: `δ̂₀`
-  is the self-dual Haar measure, an `ω₁`-eigendistribution; conversely the Haar measure of `𝓕 f`
-  is `f(0)` (`AddChar.integral_fourierCompactlySupported`).
+  is the self-dual Haar measure, an `ω₁`-eigendistribution; and, by Fourier inversion at `0`,
+  `∫ 𝓕 f dμ_ψ = f(0)` (`AddChar.integral_fourierCompactlySupported`).
 
 ## References
 
@@ -68,58 +66,11 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [MeasurableSpace K] [BorelSpace K]
   {ψ : AddChar K Circle}
 
-namespace AddChar
-
-open TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
-
-/-- **Dilation law for the Fourier transform on `S(K)`.** Translating a test function by a unit,
-`f ↦ f (a⁻¹ ·)`, multiplies its Fourier transform by `|a|` and translates it by `a⁻¹`:
-`𝓕 (f (a⁻¹ ·)) = |a| (𝓕 f) (a ·)`. -/
-theorem fourierCompactlySupported_compactlySupportedRep (hψ : Continuous ψ) (h1 : ψ ≠ 1)
-    (a : Kˣ) (f : compactlySupported ℂ K E) :
-    fourierCompactlySupported ψ hψ h1 (compactlySupportedRep ℂ Kˣ K E a f) =
-      ((normalizedAbsoluteValue K (a : K) : ℝ) : ℂ) •
-        compactlySupportedRep ℂ Kˣ K E a⁻¹ (fourierCompactlySupported ψ hψ h1 f) := by
-  refine compactlySupported.ext fun y ↦ ?_
-  have h := fourierIntegral_comp_smul_of_isNonarchimedeanLocalField ψ ψ.selfDualMeasure
-    (LinearMap.mul K K) (f : LocallyConstant K E) a⁻¹ y
-  simp only [Module.finrank_self, pow_one, Units.val_inv_eq_inv_val, map_inv₀, NNRat.cast_inv,
-    inv_inv] at h
-  have hf : ⇑(compactlySupportedRep ℂ Kˣ K E a f : LocallyConstant K E) =
-      fun v ↦ (f : LocallyConstant K E) (a⁻¹ • v) :=
-    funext (compactlySupportedRep_apply_coe a f)
-  rw [coe_fourierCompactlySupported_apply, Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply,
-    compactlySupportedRep_apply_coe, coe_fourierCompactlySupported_apply, hf, inv_inv,
-    Fourier.fourierIntegral_eq_vectorFourierIntegral,
-    Fourier.fourierIntegral_eq_vectorFourierIntegral, h, Complex.coe_smul]
-
-/-- **Fourier inversion on `S(K)`**: `𝓕 (𝓕 f) = f (-·)`, the translate of `f` by the unit `-1`. -/
-theorem fourierCompactlySupported_fourierCompactlySupported (hψ : Continuous ψ) (h1 : ψ ≠ 1)
-    (f : compactlySupported ℂ K E) :
-    fourierCompactlySupported ψ hψ h1 (fourierCompactlySupported ψ hψ h1 f) =
-      compactlySupportedRep ℂ Kˣ K E (-1) f := by
-  refine compactlySupported.ext fun x ↦ ?_
-  rw [coe_fourierCompactlySupported_apply, coe_fourierCompactlySupported_apply,
-    fourierIntegral_fourierIntegral_selfDualMeasure (f := ⇑(f : LocallyConstant K E)) hψ h1
-      (f : LocallyConstant K E).isLocallyConstant (mem_compactlySupported.1 f.property),
-    compactlySupportedRep_apply_coe]
-  simp
-
-end AddChar
-
 namespace TauCeti.TateZeta
 
 open AddChar
 
 variable (hψ : Continuous ψ) (h1 : ψ ≠ 1)
-
-omit [MeasurableSpace K] [BorelSpace K] in
-/-- `ω₁(a) = |a|`. -/
-private theorem coe_normalizedAbsCpowCharacter_one_apply (a : Kˣ) :
-    (normalizedAbsCpowCharacter K 1 a : ℂ) = ((normalizedAbsoluteValue K (a : K) : ℝ) : ℂ) := by
-  rw [coe_normalizedAbsCpowCharacter_apply, Complex.cpow_one]
 
 /-- The transform of `T` on a translate: `T̂ (h (a⁻¹ ·)) = |a| T ((𝓕 h) (a ·))`. -/
 private theorem dualMap_fourierCompactlySupported_compactlySupportedRep
@@ -171,6 +122,14 @@ def fourierEigendistributions (ω : Kˣ →* ℂˣ) :
 theorem coe_fourierEigendistributions_apply (ω : Kˣ →* ℂˣ) (T : eigendistributions ω) :
     (fourierEigendistributions hψ h1 ω T : Module.Dual ℂ (compactlySupported ℂ K ℂ)) =
       (fourierCompactlySupported ψ hψ h1).dualMap T :=
+  (rfl)
+
+/-- The inverse of `TauCeti.TateZeta.fourierEigendistributions` sends `T` to `T ∘ 𝓕⁻¹`. -/
+@[simp]
+theorem coe_fourierEigendistributions_symm_apply (ω : Kˣ →* ℂˣ)
+    (T : eigendistributions (ω⁻¹ * (normalizedAbsCpowCharacter K 1 : Kˣ →* ℂˣ))) :
+    ((fourierEigendistributions hψ h1 ω).symm T : Module.Dual ℂ (compactlySupported ℂ K ℂ)) =
+      (fourierCompactlySupported ψ hψ h1).dualMap.symm T :=
   (rfl)
 
 /-- **The double transform of an eigendistribution.** For `T ∈ S′(ω)`, Fourier inversion
