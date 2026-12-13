@@ -62,7 +62,7 @@ neighbourhood `U` of `0` such that for `s` near `t`
 The zeros of `f s` in `U` converge to `0` as `s` tends to `t`, so the born orbit `{x₀, σ x₀}` lies
 in any prescribed neighbourhood of `0` for `s` near `t`. This is what lets the theorem be read in
 other coordinates, as for the period doubling of fixed points in
-`TauCeti.Dynamics.PeriodicPts.Flip`.
+`TauCeti.Dynamics.PeriodicPts.PeriodDoublingBifurcation`.
 
 **Orientations in Banach spaces.** In infinite dimensions the sign of a nondegenerate zero `x`
 of `f s` is read off an orientation of the Fredholm determinant line of `D(f s)_x`. Let `o` be a
@@ -492,27 +492,22 @@ private theorem exists_pos_forall_setOf_apply_eq_zero_eq_image {X : ℝ → ℝ 
     exact ⟨⟨hXb', by simpa [hℓX] using abs_lt.2 ha⟩, by rw [hfX, ha0, zero_smul]⟩
 
 omit [NormedSpace ℝ E] in
-/-- **The zeros of the reduction shrink.** If the scalar family `a ↦ φ (f s (X s a))` has the
-zeros of the one-dimensional pitchfork for all small radii, then for a radius `δ` at which it has
-them, its zeros `a` in `(-δ, δ)` have `X s a` in any given neighbourhood `V` of `0` for `s` near
-`t`, when `X` is continuous at `(t, 0)` with `X t 0 = 0`: the nontrivial zero in `(-δ, δ)` is also
-the nontrivial zero in every smaller interval. -/
+/-- **The zeros of the reduction shrink.** If the zeros in `(-δ, δ)` of the scalar family
+`a ↦ φ (f s (X s a))` are those of the one-dimensional pitchfork, `{0}` or `{-a₀, 0, a₀}` with
+`a₀ ∈ (0, δ)`, for all small radii `δ`, then for a radius `δ` at which they are, its zeros `a` in
+`(-δ, δ)` have `X s a` in any given neighbourhood `V` of `0` for `s` near `t`, when `X` is
+continuous at `(t, 0)` with `X t 0 = 0`: the nontrivial zero in `(-δ, δ)` is also the nontrivial
+zero in every smaller interval. -/
 private theorem eventually_forall_apply_mem_of_pitchfork {X : ℝ → ℝ → E} {φ : StrongDual ℝ F}
     {β δ : ℝ} (hXc : ContinuousAt (uncurry X) (t, 0)) (hX0 : X t 0 = 0) (hδ : 0 < δ)
     (hP : ∀ᶠ δ in 𝓝[>] 0, ∀ᶠ s in 𝓝 t,
       (0 ≤ β * (s - t) → {a ∈ Ioo (-δ) δ | φ (f s (X s a)) = 0} = {0}) ∧
-      (0 < β * (s - t) → 0 < deriv (fun a ↦ φ (f s (X s a))) 0) ∧
-      (β * (s - t) < 0 → deriv (fun a ↦ φ (f s (X s a))) 0 < 0 ∧ ∃ a₀ ∈ Ioo 0 δ,
-        {a ∈ Ioo (-δ) δ | φ (f s (X s a)) = 0} = {-a₀, 0, a₀} ∧
-        0 < deriv (fun a ↦ φ (f s (X s a))) a₀ ∧
-        deriv (fun a ↦ φ (f s (X s a))) (-a₀) = deriv (fun a ↦ φ (f s (X s a))) a₀))
+      (β * (s - t) < 0 →
+        ∃ a₀ ∈ Ioo 0 δ, {a ∈ Ioo (-δ) δ | φ (f s (X s a)) = 0} = {-a₀, 0, a₀}))
     (hδP : ∀ᶠ s in 𝓝 t,
       (0 ≤ β * (s - t) → {a ∈ Ioo (-δ) δ | φ (f s (X s a)) = 0} = {0}) ∧
-      (0 < β * (s - t) → 0 < deriv (fun a ↦ φ (f s (X s a))) 0) ∧
-      (β * (s - t) < 0 → deriv (fun a ↦ φ (f s (X s a))) 0 < 0 ∧ ∃ a₀ ∈ Ioo 0 δ,
-        {a ∈ Ioo (-δ) δ | φ (f s (X s a)) = 0} = {-a₀, 0, a₀} ∧
-        0 < deriv (fun a ↦ φ (f s (X s a))) a₀ ∧
-        deriv (fun a ↦ φ (f s (X s a))) (-a₀) = deriv (fun a ↦ φ (f s (X s a))) a₀))
+      (β * (s - t) < 0 →
+        ∃ a₀ ∈ Ioo 0 δ, {a ∈ Ioo (-δ) δ | φ (f s (X s a)) = 0} = {-a₀, 0, a₀}))
     {V : Set E} (hV : V ∈ 𝓝 0) :
     ∀ᶠ s in 𝓝 t, ∀ a ∈ Ioo (-δ) δ, φ (f s (X s a)) = 0 → X s a ∈ V := by
   -- `X` maps a box `|s - t| < ε`, `|a| < ε` into `V`.
@@ -531,8 +526,8 @@ private theorem eventually_forall_apply_mem_of_pitchfork {X : ℝ → ℝ → E}
         exact ⟨ha, ha0⟩
       rw [mem_singleton_iff.1 h, abs_zero]
       exact hδ'.1
-    · obtain ⟨-, a₀, ha₀, hset, -⟩ := hQ.2.2 hlt
-      obtain ⟨-, a₁, ha₁, hset', -⟩ := hQ'.2.2 hlt
+    · obtain ⟨a₀, ha₀, hset⟩ := hQ.2 hlt
+      obtain ⟨a₁, ha₁, hset'⟩ := hQ'.2 hlt
       -- The nontrivial zero `a₁ ∈ (0, δ')` is a zero in `(-δ, δ)`, hence is `a₀`.
       have h₁ : a₁ ∈ {a ∈ Ioo (-δ') δ' | φ (f s (X s a)) = 0} := by
         rw [hset']
@@ -601,7 +596,12 @@ private theorem exists_mem_nhds_of_reduction {X : ℝ → ℝ → E} {φ : Stron
   obtain ⟨δ, hδP, hδ⟩ := (hP.and (Ioo_mem_nhdsGT (lt_min hη₁ hη₂))).exists
   obtain ⟨U, hU, hUZ⟩ := hZ δ ⟨hδ.1, lt_of_lt_of_le hδ.2 (min_le_left _ _)⟩
   refine ⟨U, hU, fun V hV ↦ ?_, ?_⟩
-  · filter_upwards [eventually_forall_apply_mem_of_pitchfork hXc hX0 hδ.1 hP hδP hV,
+  · -- Only the zero sets of the one-dimensional pitchfork are needed.
+    filter_upwards [eventually_forall_apply_mem_of_pitchfork hXc hX0 hδ.1
+      (hP.mono fun _ h ↦ h.mono fun _ hs ↦ ⟨hs.1, fun hlt ↦
+        let ⟨a₀, ha₀, hset, _⟩ := (hs.2.2 hlt).2; ⟨a₀, ha₀, hset⟩⟩)
+      (hδP.mono fun _ hs ↦ ⟨hs.1, fun hlt ↦
+        let ⟨a₀, ha₀, hset, _⟩ := (hs.2.2 hlt).2; ⟨a₀, ha₀, hset⟩⟩) hV,
       Metric.ball_mem_nhds t (lt_min hη₁ hη₂)] with s hsV hs
     rw [hUZ s (lt_of_lt_of_le (Metric.mem_ball.1 hs) (min_le_left _ _))]
     rintro _ ⟨a, ⟨ha, ha0⟩, rfl⟩

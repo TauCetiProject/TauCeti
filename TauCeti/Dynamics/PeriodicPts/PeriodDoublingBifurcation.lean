@@ -16,15 +16,17 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 
 Let `φ s : E → E` be a one-parameter family of maps of a real Banach space, jointly `C³` near
 `(t, p t)`, with a `C³` branch of fixed points `φ s (p s) = p s`. Suppose that the derivative
-`P = D(φ t)_{p t}` has no eigenvalue `1`, in the sense that `P - 1` is bijective, and that `-1` is
-a simple eigenvalue: the kernel of `P + 1` is the line through `v` and its range is the kernel of a
-functional `ψ`. Let `a` solve `P a - a = D²(φ t)_{p t} (v, v)` and put
+`P = D(φ t)_{p t}` has no eigenvalue `1`, in the sense that `P - 1` is bijective, that the kernel
+of `P + 1` is the line through `v`, and that the range of `P + 1` is the kernel of a functional `ψ`,
+so has codimension one. Then `-1` is an eigenvalue of `P` with a one-dimensional eigenspace; it is
+algebraically simple exactly when `ψ v ≠ 0`, which is not assumed. Let `a` solve
+`P a - a = D²(φ t)_{p t} (v, v)` and put
 
 `κ = (ψ (D³(φ t)_{p t} (v, v, v)) - 3 ψ (D²(φ t)_{p t} (a, v))) · ψ (∂ₛ D(φ s)_{p s} v)`.
 
 When `κ ≠ 0`, the fixed point undergoes a *flip*, or *period doubling*, bifurcation
-(`TauCeti.exists_mem_nhds_setOf_apply_apply_eq_self_flip`): there is a neighbourhood `U` of `p t`
-such that, for `s` near `t`,
+(`TauCeti.exists_mem_nhds_setOf_apply_apply_eq_self_periodDoubling`): there is a neighbourhood
+`U` of `p t` such that, for `s` near `t`,
 
 * if `κ (s - t) ≥ 0`, the only point of `U` fixed by `φ s ∘ φ s` is `p s`;
 * if `κ (s - t) < 0`, the points of `U` fixed by `φ s ∘ φ s` are exactly `p s`, `q` and `φ s q`,
@@ -32,7 +34,9 @@ such that, for `s` near `t`,
 
 and these points converge to `p t` as `s` tends to `t`. The first factor of `κ` is the cubic
 coefficient of the reduced map on the `-1` eigendirection, corrected by the curvature of the
-centre manifold through `a`; the second is the speed at which the eigenvalue `-1` is crossed.
+centre manifold through `a`; the second measures how the derivative moves off `-1` along `v`. When
+`ψ v ≠ 0`, so that `-1` is algebraically simple, the eigenvalue `-1` is crossed at speed
+`ψ (∂ₛ D(φ s)_{p s} v) / ψ v`.
 
 **The proof.** The points of period two of `φ s` near `p s` are the zeros of the *doubled
 displacement*
@@ -52,8 +56,8 @@ neighbourhood of `p t`.
 
 ## Main results
 
-* `TauCeti.exists_mem_nhds_setOf_apply_apply_eq_self_flip`: the points of period at most two near
-  a flip point.
+* `TauCeti.exists_mem_nhds_setOf_apply_apply_eq_self_periodDoubling`: the points of period at
+  most two near a flip point.
 
 ## References
 
@@ -92,57 +96,26 @@ private theorem doubled_swap (g : E → E) (z : E × E) : doubled g z.swap = (do
 private theorem hasFDerivAt_doubled {g : E → E} {z : E × E} (h₁ : DifferentiableAt ℝ g z.1)
     (h₂ : DifferentiableAt ℝ g z.2) :
     HasFDerivAt (doubled g)
-      (ContinuousLinearMap.prodMapL ℝ E E E E (fderiv ℝ g z.1, fderiv ℝ g z.2) -
+      ((fderiv ℝ g z.1).prodMap (fderiv ℝ g z.2) -
         (ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E)) z :=
   (HasFDerivAt.prodMap z h₁.hasFDerivAt h₂.hasFDerivAt).sub
     (ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E).hasFDerivAt
 
-/-- The second derivative of the doubled displacement acts factorwise. -/
-private theorem fderiv_fderiv_doubled {g : E → E} {z : E × E}
-    (hz : ∀ᶠ y in 𝓝 z, DifferentiableAt ℝ g y.1 ∧ DifferentiableAt ℝ g y.2)
-    (h₁ : DifferentiableAt ℝ (fderiv ℝ g) z.1) (h₂ : DifferentiableAt ℝ (fderiv ℝ g) z.2) :
-    fderiv ℝ (fderiv ℝ (doubled g)) z =
-      (ContinuousLinearMap.prodMapL ℝ E E E E).comp
-        ((fderiv ℝ (fderiv ℝ g) z.1).prodMap (fderiv ℝ (fderiv ℝ g) z.2)) := by
-  have heq : fderiv ℝ (doubled g) =ᶠ[𝓝 z]
-      fun y ↦ ContinuousLinearMap.prodMapL ℝ E E E E (fderiv ℝ g y.1, fderiv ℝ g y.2) -
-        (ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E) :=
-    hz.mono fun y hy ↦ (hasFDerivAt_doubled hy.1 hy.2).fderiv
-  rw [heq.fderiv_eq]
-  exact (((ContinuousLinearMap.prodMapL ℝ E E E E).hasFDerivAt.comp z
-    (HasFDerivAt.prodMap z h₁.hasFDerivAt h₂.hasFDerivAt)).sub_const
-      (ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E)).fderiv
-
-/-- The third derivative of the doubled displacement at a point near which `g` is `C³` acts
-factorwise. -/
-private theorem fderiv_fderiv_fderiv_doubled_apply {g : E → E} {z : E × E}
-    (hz : ∀ᶠ y in 𝓝 z, ContDiffAt ℝ 3 g y.1 ∧ ContDiffAt ℝ 3 g y.2) (k l m : E × E) :
-    fderiv ℝ (fderiv ℝ (fderiv ℝ (doubled g))) z k l m =
-      (fderiv ℝ (fderiv ℝ (fderiv ℝ g)) z.1 k.1 l.1 m.1,
-        fderiv ℝ (fderiv ℝ (fderiv ℝ g)) z.2 k.2 l.2 m.2) := by
-  have hdiff {x : E} (hx : ContDiffAt ℝ 3 g x) : DifferentiableAt ℝ g x ∧
-      DifferentiableAt ℝ (fderiv ℝ g) x ∧ DifferentiableAt ℝ (fderiv ℝ (fderiv ℝ g)) x := by
-    have h₂ := hx.fderiv_right (m := 2) (by norm_num)
-    exact ⟨hx.differentiableAt (by norm_num), h₂.differentiableAt (by norm_num),
-      (h₂.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)⟩
-  obtain ⟨Lp, hLp⟩ : ∃ L, L = ContinuousLinearMap.prodMapL ℝ E (E →L[ℝ] E) E (E →L[ℝ] E) :=
-    ⟨_, rfl⟩
-  have heq : fderiv ℝ (fderiv ℝ (doubled g)) =ᶠ[𝓝 z] fun y ↦
-      (ContinuousLinearMap.prodMapL ℝ E E E E).comp
-        ((⇑Lp ∘ Prod.map (fderiv ℝ (fderiv ℝ g)) (fderiv ℝ (fderiv ℝ g))) y) := by
-    filter_upwards [hz.eventually_nhds, hz] with y hy hy'
-    rw [hLp]
-    exact fderiv_fderiv_doubled (hy.mono fun y' hy' ↦ ⟨(hdiff hy'.1).1, (hdiff hy'.2).1⟩)
-      (hdiff hy'.1).2.1 (hdiff hy'.2).2.1
-  obtain ⟨hz₁, hz₂⟩ := hz.self_of_nhds
-  have h₃ : HasFDerivAt (Prod.map (fderiv ℝ (fderiv ℝ g)) (fderiv ℝ (fderiv ℝ g)))
-      ((fderiv ℝ (fderiv ℝ (fderiv ℝ g)) z.1).prodMap (fderiv ℝ (fderiv ℝ (fderiv ℝ g)) z.2)) z :=
-    HasFDerivAt.prodMap z (hdiff hz₁).2.2.hasFDerivAt (hdiff hz₂).2.2.hasFDerivAt
-  have h₄ := HasFDerivAt.comp (g := ⇑Lp) z Lp.hasFDerivAt h₃
-  have h₅ := (hasFDerivAt_const (ContinuousLinearMap.prodMapL ℝ E E E E) z).clm_comp h₄
-  rw [heq.fderiv_eq, h₅.fderiv]
-  simp [hLp]
-  rfl
+/-- Near a point at both of whose coordinates `g` is differentiable nearby, the second derivative
+of the doubled displacement is that of `Prod.map g g`, since the exchange is linear. -/
+private theorem fderiv_fderiv_doubled_eventuallyEq {g : E → E} {z : E × E}
+    (h₁ : ∀ᶠ x in 𝓝 z.1, DifferentiableAt ℝ g x) (h₂ : ∀ᶠ x in 𝓝 z.2, DifferentiableAt ℝ g x) :
+    fderiv ℝ (fderiv ℝ (doubled g)) =ᶠ[𝓝 z] fderiv ℝ (fderiv ℝ (Prod.map g g)) := by
+  have hz : ∀ᶠ y in 𝓝 z, DifferentiableAt ℝ g y.1 ∧ DifferentiableAt ℝ g y.2 :=
+    (continuousAt_fst.tendsto.eventually h₁).and (continuousAt_snd.tendsto.eventually h₂)
+  filter_upwards [hz.eventually_nhds] with y hy
+  have heq : fderiv ℝ (doubled g) =ᶠ[𝓝 y] fun y' ↦
+      fderiv ℝ (Prod.map g g) y' - (ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E) :=
+    hy.mono fun y' hy' ↦ by
+      dsimp only
+      rw [(hasFDerivAt_doubled hy'.1 hy'.2).fderiv,
+        (HasFDerivAt.prodMap y' hy'.1.hasFDerivAt hy'.2.hasFDerivAt).fderiv]
+  rw [heq.fderiv_eq, fderiv_sub_const]
 
 end Doubled
 
@@ -153,8 +126,7 @@ section Linear
 /-- The derivative `(u, w) ↦ (P u - w, P w - u)` of the doubled displacement at a fixed point
 with derivative `P`. -/
 private noncomputable def doubledLin (P : E →L[ℝ] E) : E × E →L[ℝ] E × E :=
-  ContinuousLinearMap.prodMapL ℝ E E E E (P, P) -
-    (ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E)
+  P.prodMap P - (ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E)
 
 private theorem doubledLin_apply (P : E →L[ℝ] E) (z : E × E) :
     doubledLin P z = (P z.1 - z.2, P z.2 - z.1) := rfl
@@ -199,18 +171,20 @@ private theorem range_doubledLin (h1 : Surjective ((P - 1 : E →L[ℝ] E) : E �
   -- `ψ (P x) = -ψ x`, since `P x + x` lies in the range of `P + 1`.
   have hψ (x : E) : ψ (P x) = -ψ x := by
     have h : (P + 1) x ∈ LinearMap.ker (ψ : E →ₗ[ℝ] ℝ) := hrange ▸ LinearMap.mem_range_self _ x
-    simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at h
-    simp at h
+    simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, add_apply, one_apply_eq_self,
+      map_add] at h
     linarith
   ext ⟨a, b⟩
   simp only [LinearMap.mem_range, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
     doubledLin_apply, Prod.exists, Prod.mk.injEq]
   constructor
   · rintro ⟨u, w, rfl, rfl⟩
-    simp [hψ]
+    simp only [sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
+      ContinuousLinearMap.coe_snd', map_sub, hψ]
     ring
   · intro hab
-    simp at hab
+    simp only [sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
+      ContinuousLinearMap.coe_snd'] at hab
     -- `b + P a` lies in the kernel of `ψ`, so it is `(P + 1) ((P - 1) u)` for some `u`.
     have hba : b + P a ∈ LinearMap.ker (ψ : E →ₗ[ℝ] ℝ) := by
       simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_add, hψ]
@@ -220,8 +194,8 @@ private theorem range_doubledLin (h1 : Surjective ((P - 1 : E →L[ℝ] E) : E �
     obtain ⟨u, rfl⟩ := h1 y
     have hPu : P (P u) - u = b + P a := by
       rw [← hy]
-      simp only [ContinuousLinearMap.coe_coe]
-      simp [map_sub]
+      simp only [ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_one,
+        LinearMap.add_apply, ContinuousLinearMap.coe_coe, sub_apply, one_apply_eq_self, map_sub]
       abel
     refine ⟨u, P u - a, sub_sub_cancel _ _, ?_⟩
     rw [map_sub, sub_right_comm, hPu, add_sub_cancel_right]
@@ -239,12 +213,12 @@ private def translate (φ : ℝ → E → E) (p : ℝ → E) (s : ℝ) : E → E
 
 /-- The doubled displacement `(u, w) ↦ (φ s (u + p s) - p s - w, φ s (w + p s) - p s - u)` of the
 family: its zeros are the orbits of period at most two of `φ s`, read from `p s`. -/
-private def flipFamily (φ : ℝ → E → E) (p : ℝ → E) (s : ℝ) : E × E → E × E :=
+private def periodDoublingFamily (φ : ℝ → E → E) (p : ℝ → E) (s : ℝ) : E × E → E × E :=
   doubled (translate φ p s)
 
 omit [NormedSpace ℝ E] in
-private theorem flipFamily_apply (s : ℝ) (z : E × E) :
-    flipFamily φ p s z = (φ s (z.1 + p s) - p s - z.2, φ s (z.2 + p s) - p s - z.1) := rfl
+private theorem periodDoublingFamily_apply (s : ℝ) (z : E × E) :
+    periodDoublingFamily φ p s z = (φ s (z.1 + p s) - p s - z.2, φ s (z.2 + p s) - p s - z.1) := rfl
 
 private theorem fderiv_translate (s : ℝ) :
     fderiv ℝ (translate φ p s) = fun x ↦ fderiv ℝ (φ s) (x + p s) := by
@@ -263,57 +237,54 @@ private theorem fderiv_fderiv_fderiv_translate (s : ℝ) :
   funext x
   rw [fderiv_fderiv_translate, fderiv_comp_add_right]
 
-/-- Near `0`, the translate of `φ t` is `C³` at both points of a pair. -/
+/-- Near `0`, the translate of `φ t` is `C³`. -/
 private theorem eventually_contDiffAt_translate (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t)) :
-    ∀ᶠ y in 𝓝 (0 : E × E),
-      ContDiffAt ℝ 3 (translate φ p t) y.1 ∧ ContDiffAt ℝ 3 (translate φ p t) y.2 := by
+    ∀ᶠ x in 𝓝 (0 : E), ContDiffAt ℝ 3 (translate φ p t) x := by
   have htr : Tendsto (fun x : E ↦ x + p t) (𝓝 0) (𝓝 (p t)) :=
     (continuous_id.add continuous_const).tendsto' (0 : E) (p t) (by simp)
-  have hht : ∀ᶠ x in 𝓝 (0 : E), ContDiffAt ℝ 3 (translate φ p t) x := by
-    filter_upwards [htr.eventually (hφ.uncurry_left.eventually (by simp))] with x hx
-    exact (hx.comp x (contDiffAt_id.add contDiffAt_const)).sub contDiffAt_const
-  have hfst : Tendsto Prod.fst (𝓝 (0 : E × E)) (𝓝 (0 : E)) := by
-    simpa using continuous_fst.tendsto (0 : E × E)
-  have hsnd : Tendsto Prod.snd (𝓝 (0 : E × E)) (𝓝 (0 : E)) := by
-    simpa using continuous_snd.tendsto (0 : E × E)
-  exact (hfst.eventually hht).and (hsnd.eventually hht)
+  filter_upwards [htr.eventually (hφ.uncurry_left.eventually (by simp))] with x hx
+  exact (hx.comp x (contDiffAt_id.add contDiffAt_const)).sub contDiffAt_const
 
 /-- At a parameter where `φ r` is differentiable at `p r`, the derivative of the doubled
 displacement at `0` is `(u, w) ↦ (P u - w, P w - u)` with `P = D(φ r)_{p r}`. -/
-private theorem fderiv_flipFamily {r : ℝ} (hr : DifferentiableAt ℝ (φ r) (p r)) :
-    fderiv ℝ (flipFamily φ p r) 0 = doubledLin (fderiv ℝ (φ r) (p r)) := by
+private theorem fderiv_periodDoublingFamily {r : ℝ} (hr : DifferentiableAt ℝ (φ r) (p r)) :
+    fderiv ℝ (periodDoublingFamily φ p r) 0 = doubledLin (fderiv ℝ (φ r) (p r)) := by
   have hdr : DifferentiableAt ℝ (translate φ p r) 0 := by
     have hr' : DifferentiableAt ℝ (φ r) (0 + p r) := by rwa [zero_add]
     exact (hr'.comp (0 : E) (differentiableAt_id.add_const (p r))).sub_const (p r)
-  rw [flipFamily, (hasFDerivAt_doubled (z := 0) hdr hdr).fderiv]
+  rw [periodDoublingFamily, (hasFDerivAt_doubled (z := 0) hdr hdr).fderiv, doubledLin]
   simp only [Prod.fst_zero, Prod.snd_zero, fderiv_translate, zero_add]
-  rfl
 
-private theorem fderiv_fderiv_flipFamily_apply (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t))
-    (k l : E × E) : fderiv ℝ (fderiv ℝ (flipFamily φ p t)) 0 k l =
+private theorem fderiv_fderiv_periodDoublingFamily_apply
+    (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t)) (k l : E × E) :
+    fderiv ℝ (fderiv ℝ (periodDoublingFamily φ p t)) 0 k l =
       (fderiv ℝ (fderiv ℝ (φ t)) (p t) k.1 l.1, fderiv ℝ (fderiv ℝ (φ t)) (p t) k.2 l.2) := by
-  have hz₀ := eventually_contDiffAt_translate hφ
-  have hddiff₀ : DifferentiableAt ℝ (fderiv ℝ (translate φ p t)) 0 :=
-    (hz₀.self_of_nhds.1.fderiv_right (m := 2) (by norm_num)).differentiableAt (by norm_num)
-  rw [flipFamily, fderiv_fderiv_doubled (hz₀.mono fun y hy ↦
-    ⟨hy.1.differentiableAt (by norm_num), hy.2.differentiableAt (by norm_num)⟩) hddiff₀ hddiff₀,
-    fderiv_fderiv_translate]
-  simp
-  rfl
+  have h₀ := eventually_contDiffAt_translate hφ
+  have hd := h₀.mono fun x hx ↦ hx.differentiableAt (by norm_num)
+  have hdd : DifferentiableAt ℝ (fderiv ℝ (translate φ p t)) 0 :=
+    (h₀.self_of_nhds.fderiv_right (m := 2) (by norm_num)).differentiableAt (by norm_num)
+  rw [periodDoublingFamily, (fderiv_fderiv_doubled_eventuallyEq hd hd).eq_of_nhds,
+    fderiv_fderiv_prodMap hd hd hdd hdd, fderiv_fderiv_translate]
+  simp only [Prod.fst_zero, Prod.snd_zero, zero_add, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_prodMap', ContinuousLinearMap.prodMapL_apply, Prod.map_apply']
 
-private theorem fderiv_fderiv_fderiv_flipFamily_apply (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t))
-    (k l m : E × E) : fderiv ℝ (fderiv ℝ (fderiv ℝ (flipFamily φ p t))) 0 k l m =
+private theorem fderiv_fderiv_fderiv_periodDoublingFamily_apply
+    (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t)) (k l m : E × E) :
+    fderiv ℝ (fderiv ℝ (fderiv ℝ (periodDoublingFamily φ p t))) 0 k l m =
       (fderiv ℝ (fderiv ℝ (fderiv ℝ (φ t))) (p t) k.1 l.1 m.1,
         fderiv ℝ (fderiv ℝ (fderiv ℝ (φ t))) (p t) k.2 l.2 m.2) := by
-  rw [flipFamily, fderiv_fderiv_fderiv_doubled_apply (eventually_contDiffAt_translate hφ),
+  have h₀ := eventually_contDiffAt_translate hφ
+  have hd := h₀.mono fun x hx ↦ hx.differentiableAt (by norm_num)
+  rw [periodDoublingFamily, (fderiv_fderiv_doubled_eventuallyEq hd hd).fderiv_eq,
+    fderiv_fderiv_fderiv_prodMap_apply h₀.self_of_nhds h₀.self_of_nhds,
     fderiv_fderiv_fderiv_translate]
-  simp
+  simp only [Prod.fst_zero, Prod.snd_zero, zero_add]
 
 /-- The parameter derivative of `D(F r)₀ (v, -v) = (A r v + v, -(A r v + v))`, with
 `A r = D(φ r)_{p r}`. -/
-private theorem deriv_fderiv_flipFamily_apply (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t))
+private theorem deriv_fderiv_periodDoublingFamily_apply (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t))
     (hp : ContDiffAt ℝ 3 p t) (v : E) :
-    deriv (fun r ↦ fderiv ℝ (flipFamily φ p r) 0 (v, -v)) t =
+    deriv (fun r ↦ fderiv ℝ (periodDoublingFamily φ p r) 0 (v, -v)) t =
       (deriv (fun r ↦ fderiv ℝ (φ r) (p r) v) t, -deriv (fun r ↦ fderiv ℝ (φ r) (p r) v) t) := by
   have hφr : ∀ᶠ r in 𝓝 t, ContDiffAt ℝ 3 (φ r) (p r) :=
     ((continuousAt_id.prodMk hp.continuousAt).tendsto.eventually
@@ -323,10 +294,10 @@ private theorem deriv_fderiv_flipFamily_apply (hφ : ContDiffAt ℝ 3 (uncurry �
       (hφ.fderiv_slice (m := 2) (by norm_num)).comp t
         ((contDiffAt_id.prodMk hp).of_le (by norm_num))
     exact (hs'.clm_apply contDiffAt_const).differentiableAt (by norm_num)
-  have heq : (fun r ↦ fderiv ℝ (flipFamily φ p r) 0 (v, -v)) =ᶠ[𝓝 t]
+  have heq : (fun r ↦ fderiv ℝ (periodDoublingFamily φ p r) 0 (v, -v)) =ᶠ[𝓝 t]
       fun r ↦ (fderiv ℝ (φ r) (p r) v + v, -(fderiv ℝ (φ r) (p r) v + v)) := by
     filter_upwards [hφr] with r hr
-    rw [fderiv_flipFamily (hr.differentiableAt (by norm_num)), doubledLin_apply]
+    rw [fderiv_periodDoublingFamily (hr.differentiableAt (by norm_num)), doubledLin_apply]
     simp only [map_neg, sub_neg_eq_add, neg_add']
   have hB : HasDerivAt (fun r ↦ fderiv ℝ (φ r) (p r) v + v)
       (deriv (fun r ↦ fderiv ℝ (φ r) (p r) v) t) t := hAd.hasDerivAt.add_const v
@@ -335,8 +306,8 @@ private theorem deriv_fderiv_flipFamily_apply (hφ : ContDiffAt ℝ 3 (uncurry �
     HasDerivAt.prodMk hB (HasDerivAt.neg hB)
   rw [heq.deriv_eq, hG.deriv]
 
-private theorem contDiffAt_uncurry_flipFamily (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t))
-    (hp : ContDiffAt ℝ 3 p t) : ContDiffAt ℝ 3 (uncurry (flipFamily φ p)) (t, 0) := by
+private theorem contDiffAt_uncurry_periodDoublingFamily (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t))
+    (hp : ContDiffAt ℝ 3 p t) : ContDiffAt ℝ 3 (uncurry (periodDoublingFamily φ p)) (t, 0) := by
   have hpath₁ : ContDiffAt ℝ 3 (fun q : ℝ × (E × E) ↦ (q.1, q.2.1 + p q.1)) (t, 0) :=
     contDiffAt_fst.prodMk (contDiffAt_snd.fst.add (hp.comp _ contDiffAt_fst))
   have hpath₂ : ContDiffAt ℝ 3 (fun q : ℝ × (E × E) ↦ (q.1, q.2.2 + p q.1)) (t, 0) :=
@@ -349,11 +320,11 @@ private theorem contDiffAt_uncurry_flipFamily (hφ : ContDiffAt ℝ 3 (uncurry �
 omit [NormedSpace ℝ E] in
 /-- The points of period two of `φ s` near `p t` are zeros of the doubled displacement in any
 given neighbourhood `UF` of `0`, through `x ↦ (x - p s, φ s x - p s)`. -/
-private theorem exists_pos_forall_mem_setOf_flipFamily_eq_zero
+private theorem exists_pos_forall_mem_setOf_periodDoublingFamily_eq_zero
     (hφ : ContinuousAt (uncurry φ) (t, p t)) (hp : ContinuousAt p t) (hpt : φ t (p t) = p t)
     {UF : Set (E × E)} (hUF : UF ∈ 𝓝 0) :
     ∃ ρ > 0, ∀ s, dist s t < ρ → ∀ x ∈ Metric.ball (p t) ρ, φ s (φ s x) = x →
-      ((x - p s, φ s x - p s) : E × E) ∈ {z ∈ UF | flipFamily φ p s z = 0} := by
+      ((x - p s, φ s x - p s) : E × E) ∈ {z ∈ UF | periodDoublingFamily φ p s z = 0} := by
   have hpq : Tendsto (fun q : ℝ × E ↦ p q.1) (𝓝 (t, p t)) (𝓝 (p t)) :=
     (hp.comp continuousAt_fst).tendsto
   have h₁ : Tendsto (fun q : ℝ × E ↦ q.2 - p q.1) (𝓝 (t, p t)) (𝓝 (p t - p t)) :=
@@ -368,14 +339,15 @@ private theorem exists_pos_forall_mem_setOf_flipFamily_eq_zero
   obtain ⟨ρ, hρ, hρe⟩ := Metric.mem_nhds_iff.1 (hcont (Metric.ball_mem_nhds 0 hε))
   refine ⟨ρ, hρ, fun s hs x hx hxx ↦ ⟨hεUF (hρe ((ball_prod_same t (p t) ρ).subset
     (mk_mem_prod (Metric.mem_ball.2 hs) hx))), ?_⟩⟩
-  rw [flipFamily_apply]
+  rw [periodDoublingFamily_apply]
   simp [hxx]
 
 omit [NormedSpace ℝ E] in
 /-- A zero `z` of the doubled displacement is the orbit `z.1 + p s ↦ z.2 + p s ↦ z.1 + p s`. -/
-private theorem apply_eq_of_flipFamily_eq_zero {s : ℝ} {z : E × E} (hz : flipFamily φ p s z = 0) :
+private theorem apply_eq_of_periodDoublingFamily_eq_zero {s : ℝ} {z : E × E}
+    (hz : periodDoublingFamily φ p s z = 0) :
     φ s (z.1 + p s) = z.2 + p s ∧ φ s (z.2 + p s) = z.1 + p s := by
-  rw [flipFamily_apply, Prod.mk_eq_zero, sub_eq_zero, sub_eq_zero] at hz
+  rw [periodDoublingFamily_apply, Prod.mk_eq_zero, sub_eq_zero, sub_eq_zero] at hz
   exact ⟨by rw [← hz.1, sub_add_cancel], by rw [← hz.2, sub_add_cancel]⟩
 
 omit [NormedSpace ℝ E] in
@@ -396,10 +368,10 @@ end Family
 variable [CompleteSpace E] {φ : ℝ → E → E} {p : ℝ → E} {t : ℝ}
 
 /-- **The pitchfork of the doubled displacement.** Under the hypotheses of
-`TauCeti.exists_mem_nhds_setOf_apply_apply_eq_self_flip`, the doubled displacement satisfies the
-hypotheses of the equivariant pitchfork theorem for the exchange of the two factors, with
-coefficient `4 κ`. -/
-private theorem exists_mem_nhds_setOf_flipFamily_eq_zero
+`TauCeti.exists_mem_nhds_setOf_apply_apply_eq_self_periodDoubling`, the doubled displacement
+satisfies the hypotheses of the equivariant pitchfork theorem for the exchange of the two factors,
+with coefficient `4 κ`. -/
+private theorem exists_mem_nhds_setOf_periodDoublingFamily_eq_zero
     (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t)) (hp : ContDiffAt ℝ 3 p t)
     (hfix : ∀ᶠ s in 𝓝 t, φ s (p s) = p s)
     (h1 : Bijective ((fderiv ℝ (φ t) (p t) - 1 : E →L[ℝ] E) : E → E)) {v : E}
@@ -412,30 +384,32 @@ private theorem exists_mem_nhds_setOf_flipFamily_eq_zero
       3 * ψ (fderiv ℝ (fderiv ℝ (φ t)) (p t) a v)) *
         ψ (deriv (fun r ↦ fderiv ℝ (φ r) (p r) v) t) = κ) (hκ0 : κ ≠ 0) :
     ∃ UF ∈ 𝓝 (0 : E × E),
-      (∀ V ∈ 𝓝 (0 : E × E), ∀ᶠ s in 𝓝 t, {z ∈ UF | flipFamily φ p s z = 0} ⊆ V) ∧
-      ∀ᶠ s in 𝓝 t, (0 ≤ 4 * κ * (s - t) → {z ∈ UF | flipFamily φ p s z = 0} = {0}) ∧
+      (∀ V ∈ 𝓝 (0 : E × E), ∀ᶠ s in 𝓝 t, {z ∈ UF | periodDoublingFamily φ p s z = 0} ⊆ V) ∧
+      ∀ᶠ s in 𝓝 t, (0 ≤ 4 * κ * (s - t) → {z ∈ UF | periodDoublingFamily φ p s z = 0} = {0}) ∧
         (4 * κ * (s - t) < 0 → ∃ z₀, z₀.swap ≠ z₀ ∧
-          {z ∈ UF | flipFamily φ p s z = 0} = {0, z₀, z₀.swap}) := by
-  have hF₁ : fderiv ℝ (flipFamily φ p t) 0 = doubledLin (fderiv ℝ (φ t) (p t)) :=
-    fderiv_flipFamily (hφ.uncurry_left.differentiableAt (by norm_num))
-  have hw : fderiv ℝ (flipFamily φ p t) 0 (a, a) =
-      fderiv ℝ (fderiv ℝ (flipFamily φ p t)) 0 (v, -v) (v, -v) := by
-    rw [hF₁, doubledLin_apply, fderiv_fderiv_flipFamily_apply hφ]
+          {z ∈ UF | periodDoublingFamily φ p s z = 0} = {0, z₀, z₀.swap}) := by
+  have hF₁ : fderiv ℝ (periodDoublingFamily φ p t) 0 = doubledLin (fderiv ℝ (φ t) (p t)) :=
+    fderiv_periodDoublingFamily (hφ.uncurry_left.differentiableAt (by norm_num))
+  have hw : fderiv ℝ (periodDoublingFamily φ p t) 0 (a, a) =
+      fderiv ℝ (fderiv ℝ (periodDoublingFamily φ p t)) 0 (v, -v) (v, -v) := by
+    rw [hF₁, doubledLin_apply, fderiv_fderiv_periodDoublingFamily_apply hφ]
     simp [ha]
   -- The pitchfork coefficient of the doubled displacement is `4 κ`.
   have hκF : ((ψ.comp (ContinuousLinearMap.fst ℝ E E) - ψ.comp (ContinuousLinearMap.snd ℝ E E))
-        (fderiv ℝ (fderiv ℝ (fderiv ℝ (flipFamily φ p t))) 0 (v, -v) (v, -v) (v, -v)) -
+        (fderiv ℝ (fderiv ℝ (fderiv ℝ (periodDoublingFamily φ p t))) 0 (v, -v) (v, -v) (v, -v)) -
       3 * (ψ.comp (ContinuousLinearMap.fst ℝ E E) - ψ.comp (ContinuousLinearMap.snd ℝ E E))
-        (fderiv ℝ (fderiv ℝ (flipFamily φ p t)) 0 (a, a) (v, -v))) *
+        (fderiv ℝ (fderiv ℝ (periodDoublingFamily φ p t)) 0 (a, a) (v, -v))) *
       (ψ.comp (ContinuousLinearMap.fst ℝ E E) - ψ.comp (ContinuousLinearMap.snd ℝ E E))
-        (deriv (fun r ↦ fderiv ℝ (flipFamily φ p r) 0 (v, -v)) t) = 4 * κ := by
-    rw [fderiv_fderiv_fderiv_flipFamily_apply hφ, fderiv_fderiv_flipFamily_apply hφ,
-      deriv_fderiv_flipFamily_apply hφ hp, ← hκ]
-    simp
+        (deriv (fun r ↦ fderiv ℝ (periodDoublingFamily φ p r) 0 (v, -v)) t) = 4 * κ := by
+    rw [fderiv_fderiv_fderiv_periodDoublingFamily_apply hφ,
+      fderiv_fderiv_periodDoublingFamily_apply hφ, deriv_fderiv_periodDoublingFamily_apply hφ hp,
+      ← hκ]
+    simp only [map_neg, neg_apply, neg_neg, sub_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', sub_neg_eq_add]
     ring
   have h := exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_equivariant
-    (contDiffAt_uncurry_flipFamily hφ hp)
-    (hfix.mono fun s hs ↦ by simp [flipFamily_apply, hs])
+    (contDiffAt_uncurry_periodDoublingFamily hφ hp)
+    (hfix.mono fun s hs ↦ by simp [periodDoublingFamily_apply, hs])
     (σ := ContinuousLinearEquiv.prodComm ℝ E E) (τ := ContinuousLinearEquiv.prodComm ℝ E E)
     (fun _ ↦ rfl) (fun _ ↦ rfl) (Eventually.of_forall fun q ↦ doubled_swap _ _)
     (hF₁ ▸ ker_doubledLin h1.1 hker) (by simp) (hF₁ ▸ range_doubledLin h1.2 hrange)
@@ -446,17 +420,18 @@ private theorem exists_mem_nhds_setOf_flipFamily_eq_zero
 omit [NormedSpace ℝ E] [CompleteSpace E] in
 /-- The zeros of the doubled displacement, read as points of period two of `φ s` in a fixed
 neighbourhood of `p t`. -/
-private theorem exists_mem_nhds_setOf_apply_apply_eq_self_of_flipFamily
+private theorem exists_mem_nhds_setOf_apply_apply_eq_self_of_periodDoublingFamily
     (hφ : ContinuousAt (uncurry φ) (t, p t)) (hp : ContinuousAt p t)
     (hfix : ∀ᶠ s in 𝓝 t, φ s (p s) = p s) {c : ℝ} {UF : Set (E × E)} (hUF : UF ∈ 𝓝 0)
-    (hconv : ∀ V ∈ 𝓝 (0 : E × E), ∀ᶠ s in 𝓝 t, {z ∈ UF | flipFamily φ p s z = 0} ⊆ V)
-    (hev : ∀ᶠ s in 𝓝 t, (0 ≤ c * (s - t) → {z ∈ UF | flipFamily φ p s z = 0} = {0}) ∧
+    (hconv : ∀ V ∈ 𝓝 (0 : E × E), ∀ᶠ s in 𝓝 t, {z ∈ UF | periodDoublingFamily φ p s z = 0} ⊆ V)
+    (hev : ∀ᶠ s in 𝓝 t, (0 ≤ c * (s - t) → {z ∈ UF | periodDoublingFamily φ p s z = 0} = {0}) ∧
       (c * (s - t) < 0 → ∃ z₀, z₀.swap ≠ z₀ ∧
-        {z ∈ UF | flipFamily φ p s z = 0} = {0, z₀, z₀.swap})) :
+        {z ∈ UF | periodDoublingFamily φ p s z = 0} = {0, z₀, z₀.swap})) :
     ∃ U ∈ 𝓝 (p t), (∀ V ∈ 𝓝 (p t), ∀ᶠ s in 𝓝 t, {x ∈ U | φ s (φ s x) = x} ⊆ V) ∧
       ∀ᶠ s in 𝓝 t, (0 ≤ c * (s - t) → {x ∈ U | φ s (φ s x) = x} = {p s}) ∧
         (c * (s - t) < 0 → ∃ q, φ s q ≠ q ∧ {x ∈ U | φ s (φ s x) = x} = {p s, q, φ s q}) := by
-  obtain ⟨ρ, hρ, hA⟩ := exists_pos_forall_mem_setOf_flipFamily_eq_zero hφ hp hfix.self_of_nhds hUF
+  obtain ⟨ρ, hρ, hA⟩ :=
+    exists_pos_forall_mem_setOf_periodDoublingFamily_eq_zero hφ hp hfix.self_of_nhds hUF
   have hpnear {r : ℝ} (hr : 0 < r) : ∀ᶠ s in 𝓝 t, dist (p s) (p t) < r / 2 :=
     hp.tendsto (Metric.ball_mem_nhds _ (half_pos hr))
   refine ⟨Metric.ball (p t) ρ, Metric.ball_mem_nhds _ hρ, fun V hV ↦ ?_, ?_⟩
@@ -483,10 +458,10 @@ private theorem exists_mem_nhds_setOf_apply_apply_eq_self_of_flipFamily
       exact ⟨hpsU, hpsfix⟩
   · -- The orbit `{z₀, z₀.swap}` of the exchange is an orbit `{q, φ s q}` of period two.
     obtain ⟨z₀, hz₀, hset⟩ := hs.2 hlt
-    have hz₀mem : z₀ ∈ {z ∈ UF | flipFamily φ p s z = 0} := by
+    have hz₀mem : z₀ ∈ {z ∈ UF | periodDoublingFamily φ p s z = 0} := by
       rw [hset]
       exact Or.inr (Or.inl rfl)
-    obtain ⟨hq₁, hq₂⟩ := apply_eq_of_flipFamily_eq_zero hz₀mem.2
+    obtain ⟨hq₁, hq₂⟩ := apply_eq_of_periodDoublingFamily_eq_zero hz₀mem.2
     obtain ⟨hqU, hφqU⟩ := dist_add_lt hps (mem_ball_zero_iff.1 (hsc hz₀mem))
     refine ⟨z₀.1 + p s, fun heq ↦ hz₀ ?_, ?_⟩
     · rw [hq₁] at heq
@@ -525,7 +500,7 @@ Then there is a neighbourhood `U` of `p t` such that, for every `s` near `t`:
 So an orbit `{q, φ s q}` of period two is born from `p s` on one side of `t`. Moreover the points of
 `U` fixed by `φ s ∘ φ s` converge to `p t` as `s` tends to `t`: they lie in any given neighbourhood
 `V` of `p t` for `s` near `t`. -/
-theorem exists_mem_nhds_setOf_apply_apply_eq_self_flip
+theorem exists_mem_nhds_setOf_apply_apply_eq_self_periodDoubling
     (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t)) (hp : ContDiffAt ℝ 3 p t)
     (hfix : ∀ᶠ s in 𝓝 t, φ s (p s) = p s)
     (h1 : Bijective ((fderiv ℝ (φ t) (p t) - 1 : E →L[ℝ] E) : E → E)) {v : E}
@@ -547,9 +522,9 @@ theorem exists_mem_nhds_setOf_apply_apply_eq_self_flip
           3 * ψ (fderiv ℝ (fderiv ℝ (φ t)) (p t) a v)) *
           ψ (deriv (fun r ↦ fderiv ℝ (φ r) (p r) v) t) * (s - t) < 0 →
         ∃ q, φ s q ≠ q ∧ {x ∈ U | φ s (φ s x) = x} = {p s, q, φ s q}) := by
-  obtain ⟨UF, hUF, hconv, hev⟩ := exists_mem_nhds_setOf_flipFamily_eq_zero hφ hp hfix h1 hker
-    hrange ha rfl hκ
-  obtain ⟨U, hU, hUconv, hUs⟩ := exists_mem_nhds_setOf_apply_apply_eq_self_of_flipFamily
+  obtain ⟨UF, hUF, hconv, hev⟩ :=
+    exists_mem_nhds_setOf_periodDoublingFamily_eq_zero hφ hp hfix h1 hker hrange ha rfl hκ
+  obtain ⟨U, hU, hUconv, hUs⟩ := exists_mem_nhds_setOf_apply_apply_eq_self_of_periodDoublingFamily
     hφ.continuousAt hp.continuousAt hfix hUF hconv hev
   refine ⟨U, hU, hUconv, hUs.mono fun s hs ↦ ⟨fun hle ↦ hs.1 ?_, fun hlt ↦ hs.2 ?_⟩⟩
   · rw [mul_assoc]
