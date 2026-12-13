@@ -30,6 +30,9 @@ the sparse random projections of Achlioptas: it is symmetric, its mean is `0`, i
 
 ## Main statements
 
+* `TauCeti.Probability.sparseSignMeasure_eq` and `TauCeti.Probability.sparseSignMeasure_apply`:
+  the law is the weighted sum of three Dirac masses, and the mass of a set is the sum of the
+  weights of the points that it contains.
 * `TauCeti.Probability.integral_sparseSignMeasure`: integration against the sparse sign law is the
   weighted average `f (√3) / 6 + 2 f 0 / 3 + f (-√3) / 6`.
 * `TauCeti.Probability.isNegInvariant_sparseSignMeasure`: the law is invariant under `x ↦ -x`.
@@ -53,7 +56,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real
-open scoped Nat
+open scoped Nat ENNReal
 
 namespace TauCeti.Probability
 
@@ -65,6 +68,33 @@ def sparseSignMeasure : Measure ℝ :=
 /-- Multiplication by `√3` is a measurable embedding. -/
 private theorem measurableEmbedding_sqrt_three_mul : MeasurableEmbedding (√3 * · : ℝ → ℝ) :=
   measurableEmbedding_mulLeft₀ (by positivity)
+
+/-- The sparse sign law is the weighted sum of the Dirac masses at `√3`, `0` and `-√3`, with
+weights `1 / 6`, `2 / 3` and `1 / 6`. -/
+theorem sparseSignMeasure_eq :
+    sparseSignMeasure = (6⁻¹ : ℝ≥0∞) • Measure.dirac √3 + (2 / 3 : ℝ≥0∞) • Measure.dirac 0 +
+      (6⁻¹ : ℝ≥0∞) • Measure.dirac (-√3) := by
+  have hw0 : ENNReal.ofReal (2 / 3) = 2 / 3 := by
+    rw [ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_ofNat, ENNReal.ofReal_ofNat]
+  have h3 : (1 - 2 / 3 : ℝ) = 3⁻¹ := by norm_num
+  have hw1 : ENNReal.ofReal (1 - 2 / 3) * 2⁻¹ = 6⁻¹ := by
+    rw [h3, ENNReal.ofReal_inv_of_pos (by norm_num),
+      ENNReal.ofReal_ofNat, ← ENNReal.mul_inv (by simp) (by simp)]
+    norm_num
+  ext s hs
+  rw [sparseSignMeasure, Measure.atomMixture_apply _ _ _ hs,
+    Measure.map_apply measurableEmbedding_sqrt_three_mul.measurable hs, rademacherMeasure_apply]
+  by_cases h₁ : √3 ∈ s <;> by_cases h₀ : (0 : ℝ) ∈ s <;> by_cases h₂ : -√3 ∈ s <;>
+    simp [Measure.dirac_apply' _ hs, h₁, h₀, h₂, mul_add, hw0, hw1] <;> ring
+
+/-- The mass of a set is the sum of the masses of the points `√3`, `0` and `-√3` that it
+contains. -/
+@[simp low]
+theorem sparseSignMeasure_apply (s : Set ℝ) :
+    sparseSignMeasure s =
+      6⁻¹ * s.indicator 1 √3 + 2 / 3 * s.indicator 1 0 + 6⁻¹ * s.indicator 1 (-√3) := by
+  rw [sparseSignMeasure_eq]
+  simp [Measure.dirac_apply]
 
 /-- The sparse sign law is a probability measure. -/
 instance : IsProbabilityMeasure sparseSignMeasure := by
