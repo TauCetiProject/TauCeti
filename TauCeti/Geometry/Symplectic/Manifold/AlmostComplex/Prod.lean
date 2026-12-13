@@ -372,6 +372,13 @@ theorem prodFamily_apply (p : P × M) (v : TangentSpace (I.prod I') p) :
     toContMDiff_toEndomorphism_apply] using
     ContMDiffAlmostComplexStructure.prodFamily_apply (J.toContMDiff ⊤) K hK p v
 
+/-- The vertical component of a smooth block structure applied to `a` is the vertical block applied
+to the vertical component of `a`. -/
+theorem snd_prodFamily_apply (p : P × M) (a : E × F) :
+    (prodFamily J K hK p a : E × F).2 = K p a.2 := by
+  rw [prodFamily_apply J K hK p a, Manifold.tangentSpaceProdEquiv_symm_apply]
+  exact congrArg (K p) (congrArg Prod.snd (Manifold.tangentSpaceProdEquiv_apply p a))
+
 /-- Viewing the smooth block construction at finite regularity gives the native finite block
 construction. This includes the infinite-order equivalence with the smooth carrier. -/
 @[simp]

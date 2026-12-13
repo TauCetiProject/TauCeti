@@ -185,6 +185,12 @@ theorem YoungDiagram.ofPartition_conjugate {n : ℕ} (μ : n.Partition) :
 
 namespace Nat.Partition
 
+/-- A partition is self-conjugate exactly when its Young diagram is symmetric. -/
+theorem conjugate_eq_self_iff {n : ℕ} {μ : n.Partition} :
+    μ.conjugate = μ ↔ (YoungDiagram.ofPartition μ).transpose = YoungDiagram.ofPartition μ := by
+  rw [← YoungDiagram.ofPartition_conjugate]
+  exact YoungDiagram.ofPartition_injective.eq_iff.symm
+
 /-- The parts of the conjugate partition are the row lengths of the transposed diagram. -/
 @[simp]
 theorem conjugate_parts {n : ℕ} (μ : n.Partition) :

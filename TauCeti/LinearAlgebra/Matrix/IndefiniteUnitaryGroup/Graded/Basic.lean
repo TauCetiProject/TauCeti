@@ -71,6 +71,10 @@ pass to vectors with coefficients in any `E`-algebra, such as the finite adeles.
 * `TauCeti.gradedGrade_inr_rev`, `TauCeti.gradedGrade_inr_lt_iff`: reversing the string negates
   the grade, and the grade strictly decreases along the string.
 * `TauCeti.even_gradedGrade`: for a string of odd length every grade is even.
+* `TauCeti.gradedGrade_inr_castSucc`, `TauCeti.isUnit_stringMapCoeff_castSucc`: the source basis
+  vector `e_b` of the string map lies one grade above the target one `e'_b`, and, if `c` is a
+  unit when `s` is odd, for `e'_b` of nonnegative grade the string map sends `e_b` to a unit
+  multiple of `e'_b`.
 * `TauCeti.gradedGram_inr_inr_rev`: the pairing of a string vector with its partner.
 * `TauCeti.gradedGram_mul_apply_inl`, `TauCeti.gradedGram_mul_apply_inr`: the rows of
   `gradedGram X s N * M`.
@@ -150,6 +154,13 @@ def gradedGram [Zero R] [One R] [Neg R] [DecidableEq X] (N : R) :
 def gradedGrade : X ⊕ Fin s → ℤ :=
   Sum.elim 0 fun a ↦ (s : ℤ) - 1 - 2 * a
 
+/-- The nonnegative part of the string in decreasing grade order, regarded as column indices.
+For length `2ρ + 1` this is the ordered frame of `ρ` isotropic vectors followed by the middle
+string vector. -/
+def gradedBesselFrameIndex : Fin ((s + 1) / 2) ↪ X ⊕ Fin s where
+  toFun i := .inr (i.castLE (by omega))
+  inj' i j h := Fin.castLE_injective _ (Sum.inr.inj h)
+
 variable [Ring R]
 
 /-- The factor by which the shift of a string of length `s` multiplies `e_a`: `-N c` if `e_a` has
@@ -215,6 +226,15 @@ end Gram
 @[simp] lemma gradedGrade_inl (x : X) : gradedGrade X s (.inl x) = 0 := (rfl)
 @[simp] lemma gradedGrade_inr (a : Fin s) : gradedGrade X s (.inr a) = s - 1 - 2 * a := (rfl)
 
+/-- The nonnegative string indices are included without changing their positions. -/
+@[simp] theorem gradedBesselFrameIndex_apply (i : Fin ((s + 1) / 2)) :
+    gradedBesselFrameIndex X s i = .inr (i.castLE (by omega)) := (rfl)
+
+/-- The grade of a frame index decreases by two at each position. -/
+theorem gradedGrade_gradedBesselFrameIndex (i : Fin ((s + 1) / 2)) :
+    gradedGrade X s (gradedBesselFrameIndex X s i) = (s : ℤ) - 1 - 2 * (i : ℕ) := by
+  simp
+
 /-- Reversing the string negates the grade: `e_{s-1-a}` has the grade opposite to that of
 `e_a`. -/
 theorem gradedGrade_inr_rev (a : Fin s) :
@@ -251,6 +271,14 @@ theorem gradedGrade_inr_lt_iff {a b : Fin s} :
   simp only [gradedGrade_inr, Fin.lt_def]
   omega
 
+variable (X X') in
+/-- The source basis vector `e_b` of `X ⊕ Fin (s + 1)` lies one grade above the target basis
+vector `e'_b` of `X' ⊕ Fin s`. -/
+theorem gradedGrade_inr_castSucc (b : Fin s) :
+    gradedGrade X (s + 1) (.inr b.castSucc) = gradedGrade X' s (.inr b) + 1 := by
+  simp only [gradedGrade_inr, Fin.val_castSucc]
+  omega
+
 variable [Ring R] (N c : R)
 
 lemma gradedShiftCoeff_def (a : ℕ) : gradedShiftCoeff s N c a =
@@ -259,6 +287,17 @@ lemma gradedShiftCoeff_def (a : ℕ) : gradedShiftCoeff s N c a =
 lemma stringMapCoeff_def (a : ℕ) : stringMapCoeff s N c a =
     if Even s then (if 2 * a < s then 1 else if 2 * a = s then -N * c else c)
     else if 2 * a < s then c else 1 := (rfl)
+
+variable {N c} in
+/-- If `c` is a unit when `s` is odd, the string map sends the source basis vector `e_b`, one grade
+above a target basis vector `e'_b` of nonnegative grade, to a unit multiple of `e'_b`. -/
+theorem isUnit_stringMapCoeff_castSucc (hc : Odd s → IsUnit c) {b : Fin s}
+    (hb : 0 ≤ gradedGrade X' s (.inr b)) : IsUnit (stringMapCoeff s N c (b.castSucc : ℕ)) := by
+  -- In nonnegative target grade, `2 b < s`, where the coefficient is `1` or, for odd `s`, `c`.
+  have : 2 * (b : ℕ) < s := by simp only [gradedGrade_inr] at hb; omega
+  rcases Nat.even_or_odd s with hs | hs
+  · simp [stringMapCoeff_def, hs, this]
+  · simp [stringMapCoeff_def, Nat.not_even_iff_odd.mpr hs, this, hc hs]
 
 lemma stringPowerCoeff_def (i : ℕ) : stringPowerCoeff s N c i =
     if 2 * i < s then c⁻¹ʳ ^ (s / 2) * c ^ i else -N * c⁻¹ʳ ^ ((s + 1) / 2) * c ^ (i + 1) := (rfl)
@@ -382,6 +421,12 @@ theorem toBlocks₂₂_gradedGram [Zero R] [One R] [Neg R] (N : R) :
     (gradedGram X s N).toBlocks₂₂ = gradedStringGram s N := by
   rw [gradedGram_eq_fromBlocks, toBlocks_fromBlocks₂₂]
 
+/-- With an empty string the graded Gram matrix is the identity. -/
+@[simp] theorem gradedGram_zero [Zero R] [One R] [Neg R] (N : R) :
+    gradedGram X 0 N = 1 := by
+  have h : gradedStringGram 0 N = 1 := Subsingleton.elim _ _
+  rw [gradedGram_eq_fromBlocks, h, fromBlocks_one]
+
 /-- The graded Gram matrix acts as the identity on the rows indexed by `X`. -/
 theorem gradedGram_mul_apply_inl [Fintype X] [NonAssocRing R] (N : R) {m : Type*}
     (M : Matrix (X ⊕ Fin s) m R) (x : X) (j : m) :
@@ -397,7 +442,7 @@ theorem gradedGram_mul_apply_inr [Fintype X] [NonAssocRing R] (N : R) {m : Type*
   simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
 /-- The graded Gram matrix is hermitian when `N` is self-adjoint. -/
-theorem isHermitian_gradedGram [Ring R] [StarRing R] {N : R} (hN : star N = N) :
+theorem isHermitian_gradedGram [NonAssocRing R] [StarRing R] {N : R} (hN : star N = N) :
     (gradedGram X s N).IsHermitian := by
   ext (x | a) (y | b)
   · simp [(isHermitian_one (n := X) (α := R)).apply]
@@ -555,7 +600,7 @@ theorem gradedGram_eq_of_even [Zero R] [One R] [Neg R] (hs : Even s) (N N' : R) 
     · simp only [gradedGram_inr_inr, ite_eq_right hij]
 
 /-- The graded Gram matrix of an even string is Hermitian for any middle parameter. -/
-theorem isHermitian_gradedGram_of_even [Ring R] [StarRing R] (hs : Even s) (N : R) :
+theorem isHermitian_gradedGram_of_even [NonAssocRing R] [StarRing R] (hs : Even s) (N : R) :
     (gradedGram X s N).IsHermitian := by
   rw [gradedGram_eq_of_even (X := X) hs N 1]
   exact isHermitian_gradedGram (star_one R)
@@ -1069,7 +1114,8 @@ section Map
 variable {S : Type*}
 
 /-- The graded Gram matrix is compatible with ring homomorphisms. -/
-@[simp] theorem gradedGram_map [Ring R] [Ring S] [DecidableEq X] (f : R →+* S) (N : R) :
+@[simp] theorem gradedGram_map [NonAssocRing R] [NonAssocRing S] [DecidableEq X]
+    (f : R →+* S) (N : R) :
     (gradedGram X s N).map f = gradedGram X s (f N) := by
   ext (x | a) (y | b) <;> simp [Matrix.one_apply, apply_ite f]
 
