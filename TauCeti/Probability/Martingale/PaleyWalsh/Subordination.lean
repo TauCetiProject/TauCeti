@@ -9,15 +9,14 @@ public import TauCeti.Probability.Martingale.PaleyWalsh.Cube
 import Mathlib.Analysis.InnerProductSpace.Completion
 import TauCeti.Probability.Martingale.Subordination.Simple
 import TauCeti.Probability.Martingale.Basic
-import Mathlib.Probability.HasLawExists
 
 /-!
 # Differential subordination on Hilbert-valued binary cubes
 
 Pointwise domination of predictable amplitude norms and domination of the initial norm
-give the terminal Lᵖ comparison with coefficient `max p (Real.conjExponent p) - 1`.
+give the terminal Lᵖ comparison for `p > 1` with coefficient `max p (Real.conjExponent p) - 1`.
 The two paths may take values in different real inner product spaces. Completeness is
-unnecessary: their isometric embeddings into Hilbert completions preserve all cube norms.
+unnecessary: norm-preserving linear maps into Hilbert completions preserve all cube norms.
 
 The central input is
 `MeasureTheory.Martingale.eLpNorm_le_of_finite_range_differential_subordination`, applied
@@ -54,12 +53,7 @@ private theorem eLpNorm_paleyWalshCube_le_of_norm_le_complete
     eLpNorm (paleyWalshCube y w n) (.ofReal p) (uniformOn univ) ≤
       .ofReal (max p (Real.conjExponent p) - 1) *
         eLpNorm (paleyWalshCube x v n) (.ofReal p) (uniformOn univ) := by
-  obtain ⟨Ω, m, μ, r, hr, hlaw, hind, _⟩ :=
-    exists_iid ℕ (uniformOn (univ : Set Bool))
-  have hfair (i : ℕ) (b : Bool) : μ (r i ⁻¹' {b}) = 2⁻¹ := by
-    have h := (hlaw i).measure_eq (measurableSet_singleton b)
-    rw [uniformOn_univ] at h
-    simpa only [Set.preimage, Set.mem_singleton_iff] using h.trans (by simp)
+  obtain ⟨Ω, m, μ, r, hr, hind, hfair, _⟩ := exists_independent_fair_bits ℕ
   have hf := (martingale_paleyWalshProcess hr hind hfair x v).comp
     Int.natCast_strictMono.monotone
   have hg := (martingale_paleyWalshProcess hr hind hfair y w).comp
