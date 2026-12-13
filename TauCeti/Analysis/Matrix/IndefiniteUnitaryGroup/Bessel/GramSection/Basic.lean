@@ -30,6 +30,7 @@ adapted from the open Tau Ceti pull request #48599 by sqrt-of-2.
 
 * `TauCeti.besselGramFrame`, with cross Gram `Z` (`besselGramFrame_crossGram`), the self-Gram of
   the standard frame (`besselGramFrame_selfGram`) and continuity (`continuousOn_besselGramFrame`).
+* `besselGramFrame_crossGram_left`, `besselGramFrame_crossGram_right`: the cross Grams as products.
 -/
 
 public section
@@ -146,6 +147,22 @@ row of `Z`, with coefficient given by the square root of the inverse-corner defe
   rw [besselGramFrame, ← Matrix.mul_assoc,
     Matrix.submatrix_mul _ _ besselFrame id id Function.bijective_id]
   simp only [normalizedFrame_cross, Matrix.submatrix_id_id, Matrix.one_mul]
+
+local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ)
+  (Equiv.refl _) (besselFrame (ϱ := r) (κ := κ))
+
+/-- The cross Gram `Eᴴ J Φ` with the standard frame `E` as a matrix product: it is `Z`. -/
+theorem besselGramFrame_crossGram_left [Fintype κ] (k : κ)
+    (Z : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ) : Eᴴ * J * besselGramFrame k Z = Z := by
+  ext i j
+  simpa [Matrix.mul_apply, Matrix.one_apply] using congrFun₂ (besselGramFrame_crossGram k Z) i j
+
+/-- The conjugate cross Gram `Φᴴ J E` with the standard frame `E` is `Zᴴ`. -/
+theorem besselGramFrame_crossGram_right [Fintype κ] (k : κ)
+    (Z : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ) : (besselGramFrame k Z)ᴴ * J * E = Zᴴ := by
+  have hJ : (J).IsHermitian := isHermitian_splitGram (isHermitian_middleGram (by simp))
+  simpa only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc, hJ.eq] using
+    congrArg conjTranspose (besselGramFrame_crossGram_left k Z)
 
 /-- At every invertible `Z` with inverse corner of norm at most one, the chosen frame has the
 same self-Gram as the standard frame: the last diagonal entry is `-1` and all others are zero. -/
