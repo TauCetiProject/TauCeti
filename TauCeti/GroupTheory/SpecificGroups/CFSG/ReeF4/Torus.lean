@@ -102,26 +102,20 @@ theorem steinberg_weightTorusPoints (s : Fin 4 → d.val.Closureˣ) :
           s 0 ^ 2 ^ d.toSuzukiReeIndex.halfExponent] := by
   let reverse (t : Fin 4 → d.val.Closureˣ) : Fin 4 → d.val.Closureˣ :=
     ![t 3 ^ 2, t 2 ^ 2, t 1, t 0]
-  -- The odd-power lemma uses the composition monoid; the pointwise rules use `MonoidHom`.
-  have h := d.toSuzukiReeIndex.pow_fieldExponent_apply_pow
-    (τ := d.halfFrobenius) (x := fun t ↦ weightTorusPoints d.val.Closure t)
+  have h := d.steinberg_apply_pow (x := fun t ↦ weightTorusPoints d.val.Closure t)
     (y := fun t ↦ weightTorusPoints d.val.Closure (reverse t)) (c := 1)
     (fun t ↦ by simpa only [pow_one, reverse] using! d.halfFrobenius_weightTorusPoints t)
     (fun t ↦ by
-      -- Unfold the one-parameter map `y`, so that the half-Frobenius is applied twice to a
-      -- torus point.
-      change d.halfFrobenius (d.halfFrobenius (weightTorusPoints d.val.Closure (reverse t))) = _
       rw [d.halfFrobenius_halfFrobenius, primeFrobenius_def, frobenius_weightTorusPoints]
       apply congrArg (weightTorusPoints d.val.Closure)
       funext i
-      simp only [reverse, Pi.pow_apply, characteristic_eq_two, pow_one]
+      simp only [reverse, Pi.pow_apply, pow_one]
       fin_cases i <;> rfl) s
-  rw [steinberg_def]
   refine h.trans ?_
   apply congrArg (weightTorusPoints d.val.Closure)
   funext i
   fin_cases i <;>
-    simp [reverse, characteristic_eq_two, pow_succ, pow_mul]
+    simp [reverse, pow_succ, pow_mul]
 
 /-- The two exponents of the Steinberg map on the weight torus multiply to the field order:
 `2^m * 2^(m+1) = q` for `q = 2^(2m+1)`. -/

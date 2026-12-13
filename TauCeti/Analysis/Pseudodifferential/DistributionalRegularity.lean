@@ -249,17 +249,17 @@ variable {Ω : Opens (CoordinateSpace n)} {c : ι → ℂ} {g : ι → Coordinat
 `c i (g i ψ)` of its coefficients are smooth and compactly supported, and so it has compact spatial
 support. -/
 private theorem exists_hasCompactSpatialSupport_cutoff {V W : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] (hg : ∀ i, ContDiff ℝ ∞ (g i))
+    [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W]
     {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) (A : ι → V →L[ℂ] W) (ψ : 𝓓(Ω, ℂ)) :
-    ∃ hβ : ∀ i ∈ t, ContDiff ℝ ∞ fun y ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ y,
-      (∀ i ∈ t, HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ y) ∧
+    ∃ hβ : ∀ i ∈ t, ContDiff ℝ ∞ fun y ↦ c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y,
+      (∀ i ∈ t, HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y) ∧
       (ClassicalSymbol.ofDifferentialSymbol M t m
-        (fun i y ↦ (c i * TestFunction.smulLeftCLM' (hg i) ψ y) • A i)
+        (fun i y ↦ (c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y) • A i)
         (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).toSymbol.HasCompactSpatialSupport := by
   have hβc (i : ι) (_ : i ∈ t) :
-      HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ y :=
-    (TestFunction.smulLeftCLM' (hg i) ψ).hasCompactSupport.mul_left
-  exact ⟨fun i _ ↦ contDiff_const.mul (TestFunction.smulLeftCLM' (hg i) ψ).contDiff, hβc,
+      HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y :=
+    (TestFunction.smulLeftCLM _ _ _ (g i) ψ).hasCompactSupport.mul_left
+  exact ⟨fun i _ ↦ contDiff_const.mul (TestFunction.smulLeftCLM _ _ _ (g i) ψ).contDiff, hβc,
     ClassicalSymbol.hasCompactSpatialSupport_toSymbol_ofDifferentialSymbol M t m _ _ hk
       fun i hi ↦ (hβc i hi).smul_right⟩
 
@@ -273,22 +273,22 @@ theorem exists_cutoff_ofDifferentialSymbol_coefficient_eq {V W : Type*} [NormedA
     {l : Filter (CoordinateSpace n)} {b : ι → CoordinateSpace n → V →L[ℂ] W}
     (hb : ∀ i ∈ t, ContDiff ℝ ∞ (b i))
     (hbψ : ∀ᶠ y in l, ψ y = 1 ∧ ∀ i ∈ t, b i y = (c i * g i y) • A i) :
-    ∃ hβ : ∀ i ∈ t, ContDiff ℝ ∞ fun y ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ y,
-      (∀ i ∈ t, HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ y) ∧
+    ∃ hβ : ∀ i ∈ t, ContDiff ℝ ∞ fun y ↦ c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y,
+      (∀ i ∈ t, HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y) ∧
       (ClassicalSymbol.ofDifferentialSymbol M t m
-        (fun i y ↦ (c i * TestFunction.smulLeftCLM' (hg i) ψ y) • A i)
+        (fun i y ↦ (c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y) • A i)
         (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).toSymbol.HasCompactSpatialSupport ∧
       ∀ᶠ y in l, ∀ ξ,
         (ClassicalSymbol.ofDifferentialSymbol M t m
-          (fun i y ↦ (c i * TestFunction.smulLeftCLM' (hg i) ψ y) • A i)
+          (fun i y ↦ (c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y) • A i)
           (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).toSymbol.coefficient (y, ξ) =
         (ClassicalSymbol.ofDifferentialSymbol M t m b hb hk).toSymbol.coefficient (y, ξ) := by
-  obtain ⟨hβ, hβc, hc⟩ := exists_hasCompactSpatialSupport_cutoff (c := c) (m := m) hg hk A ψ
+  obtain ⟨hβ, hβc, hc⟩ := exists_hasCompactSpatialSupport_cutoff (c := c) (g := g) (m := m) hk A ψ
   refine ⟨hβ, hβc, hc, ?_⟩
   filter_upwards [hbψ] with y ⟨hψy, hby⟩ ξ
   simp only [ClassicalSymbol.coefficient_toSymbol_ofDifferentialSymbol, differentialSymbol_def]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
-  simp only [hby i hi, TestFunction.smulLeftCLM'_apply, hψy, Complex.real_smul, mul_one]
+  simp only [hby i hi, TestFunction.smulLeftCLM_apply_apply (hg i), hψy, Complex.real_smul, mul_one]
 
 open Metric in
 /-- The cutoffs of the regularity argument at a point `x ∈ Ω` near which the top-order part of the
@@ -496,20 +496,20 @@ theorem IsMicrolocallySobolevAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp
   -- `χ T` is some `u ∈ H^r`, and the operator with coefficients cut off by `ψ` sends it to `ψ P T`.
   obtain ⟨r, hr⟩ := T.exists_memSobolev_cutoffTempered χ
   obtain ⟨hβ, hβc, hc⟩ :=
-    exists_hasCompactSpatialSupport_cutoff (c := c) (m := m) hg hk (fun _ ↦ .id ℂ ℂ) ψ
+    exists_hasCompactSpatialSupport_cutoff (c := c) (g := g) (m := m) hk (fun _ ↦ .id ℂ ℂ) ψ
   have hu := ClassicalSymbol.toDistr_quantizeSobolev_ofDifferentialSymbol M t m hk
     (fun i hi ↦ (hβc i hi).hasTemperateGrowth (hβ i hi)) hc r hr.toBesselPotentialSpace
   rw [hr.toBesselPotentialSpace_toDistr, sum_smulLeftCLM_iteratedLineDerivOp_cutoffTempered hg T
     fun y hy ↦ hχ1.self_of_nhdsSet y (ball_subset_closedBall (hψs hy))] at hu
   -- Since `ψ x = 1`, the cut-off symbol has the principal symbol of `P` at `(x, ξ)`.
   have hprin : ((ClassicalSymbol.ofDifferentialSymbol M t m
-      (fun i y ↦ (c i * TestFunction.smulLeftCLM' (hg i) ψ y) • ContinuousLinearMap.id ℂ ℂ)
+      (fun i y ↦ (c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y) • ContinuousLinearMap.id ℂ ℂ)
       (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).principal.coefficient
         (x, ξ)).IsInvertible := by
     rw [ClassicalSymbol.coefficient_principal_ofDifferentialSymbol _ _ _ _ _ _ hξ0,
       differentialSymbol_filter_smul_id]
     exact ContinuousLinearMap.isInvertible_smul_id_iff.2 (mul_ne_zero (pow_ne_zero _ I_ne_zero)
-      (by simpa [principalSymbol_def, hψx x hx4] using hξ))
+      (by simpa [principalSymbol_def, hg, hψx x hx4] using hξ))
   obtain ⟨U, hU, Γ, hΓ, hξΓ, hcone, R, hell⟩ :=
     ClassicalSymbol.exists_isEllipticOn_of_isInvertible_coefficient_principal hξ0 hprin
   -- `ψ P T` agrees with `P T` near `x`, and `χ T` with `T`.

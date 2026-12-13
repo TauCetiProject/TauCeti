@@ -34,7 +34,8 @@ obtained from the Marsden–Weinstein–Meyer theorem
   (`TauCeti.CotangentGroupoid.anchor_eq_objOf_iff`), and the isotropy group of `G ⋉ 𝔤*` at `c`
   is the coadjoint stabilizer `G_c`, as a topological group
   (`TauCeti.ActionGroupoid.isotropyContinuousMulEquivStabilizer`), acting through the labels of
-  its arrows.
+  its arrows, which are exactly the elements of `G_c`
+  (`TauCeti.CotangentGroupoid.range_isotropy_label_objOf`).
 * **Regularity, properness and freeness transfer.** If `c` is a regular value of `μ`, it is a
   regular value of the anchor
   (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isRegularValue_anchor`); a proper action of `G`
@@ -85,11 +86,15 @@ acts on the fibre.
 
 ## Main results
 
+* `TauCeti.CotangentGroupoid.range_isotropy_label_objOf`: the labels of the isotropy arrows of
+  the cotangent groupoid at `c` are the elements of the coadjoint stabilizer `G_c`.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isRegularValue_anchor`: a regular value of `μ`
   is a regular value of the anchor.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.properSMul_isotropy`,
   `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isCancelSMul_isotropy`: the isotropy group acts
   properly and freely on the fibre.
+* `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.finrank_quotientModelSpace_isotropy_eq`: the
+  model spaces of the two reduced spaces have the same dimension.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback_quotientMk_isotropy_eq_iff`: the
   diffeomorphism matches the descent equations of the two reduced forms.
 * `existsUnique_isSymplectic_mpullback_quotientMk_isotropy_eq_mpullback`, in the namespace
@@ -124,6 +129,23 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+
+namespace CotangentGroupoid
+
+/-- **The isotropy of the cotangent groupoid is the coadjoint stabilizer.** The labels of the
+arrows of `T*G ⇉ 𝔤*` from a covector `c` to itself are exactly the elements of the coadjoint
+stabilizer `G_c`. -/
+theorem range_isotropy_label_objOf (c : Module.Dual ℝ (GroupLieAlgebra I G)) :
+    Set.range (fun a : Isotropy (ActionCategory G (CoadjointModule I G)) (objOf I G c) ↦
+      a.arrow.hom.hom) = (coadjointRepresentation ℝ I G).stabilizer c := by
+  rw [ActionCategory.range_isotropy_label,
+    CoadjointModule.stabilizer_eq_stabilizer_coadjointRepresentation]
+  -- Read in `E →ₗ[ℝ] ℝ`, `c` is an element of the algebraic dual only after unfolding
+  -- `Module.Dual`, which `rw` does not do, so the two functionals are compared as terms.
+  exact congrArg _ (congrArg _ ((congrArg ContinuousLinearMap.toLinearMap
+    (CoadjointModule.of.symm_apply_apply _)).trans (LinearMap.coe_toContinuousLinearMap _)))
+
+end CotangentGroupoid
 
 namespace SmoothTwoForm.IsEquivariantMomentMap
 
@@ -474,6 +496,27 @@ theorem isotropyQuotientDiffeomorphOrbitRelQuotient_symm_mk (z : h.levelSubMulAc
     (h.isotropyQuotientDiffeomorphOrbitRelQuotient_mk hreg hn d ⟨z,
       (CotangentGroupoid.anchor_eq_objOf_iff h.apply_smul).2
         (h.mem_levelSubMulAction.1 z.property)⟩).symm
+
+include hreg hn d in
+/-- **The two reduced spaces have model spaces of the same dimension.** When the level `μ⁻¹(c)`
+contains a point `z`, the model space of the groupoid reduced space `Z_c / Γ_c` has the dimension
+of the model space of the Marsden–Weinstein–Meyer reduced space `μ⁻¹(c) / G_c`: the differential
+of `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isotropyQuotientDiffeomorphOrbitRelQuotient` at
+the orbit of `z` identifies them. -/
+theorem finrank_quotientModelSpace_isotropy_eq (z : h.levelSubMulAction c) :
+    finrank ℝ (ProperSMul.QuotientModelSpace
+        (Fin (finrank ℝ (Fin (finrank ℝ (E × CoadjointModule I G) -
+          finrank ℝ (CoadjointModule I G)) → ℝ) -
+            IsLieGroupoid.anchorRank 𝓘(ℝ, CoadjointModule I G)
+              (I.prod 𝓘(ℝ, CoadjointModule I G)) (CotangentGroupoid.objOf I G c)) → ℝ)
+        (Fin (finrank ℝ E' - finrank ℝ (CoadjointModule I G)) → ℝ)) =
+      finrank ℝ (ProperSMul.QuotientModelSpace F (Fin n → ℝ)) := by
+  let := h.isotropyQuotientChartedSpace hreg
+  let := h.orbitRelQuotientChartedSpace c hreg hn d
+  have := h.isManifold_isotropyQuotient hreg
+  have := h.isManifold_orbitRelQuotient hreg hn d
+  exact ((h.isotropyQuotientDiffeomorphOrbitRelQuotient hreg hn d).symm
+    |>.mfderivToContinuousLinearEquiv (by simp) (Quotient.mk _ z)).toLinearEquiv.finrank_eq.symm
 
 /-- **The descent equations of the two reduced forms correspond.** A two-form `η` on the groupoid
 reduced space `Z_c / Γ_c` descends the restriction `i^* σ` of `σ` to the fibre of the anchor,
