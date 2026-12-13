@@ -20,9 +20,10 @@ import TauCeti.Combinatorics.Enumerative.Inversion
 /-!
 # Unanimity games and Harsanyi dividends
 
-A set function `v : Finset ι → ℝ` on the coalitions of players `ι` is a unique linear combination
-of unanimity games, and its coefficients are the Harsanyi dividends of `v`, the Möbius transform
-of `v` on the lattice of finite subsets of `ι`.
+The Harsanyi dividends of a set function `v : Finset ι → ℝ` on the coalitions of players `ι`
+are the Möbius transform of `v` on the lattice of finite subsets of `ι`. On a finite type of
+players, `v` is a unique linear combination of unanimity games, and its coefficients are the
+dividends of `v`.
 
 ## Main definitions
 
@@ -35,17 +36,20 @@ of `v` on the lattice of finite subsets of `ι`.
 * `TauCeti.sum_powerset_dividend`: `∑_{S ⊆ T} dividend v S = v T`, on every type `ι`.
 * `TauCeti.eq_dividend_iff_sum_powerset_eq`: the dividends are the only coefficients with this
   property.
+* `TauCeti.sum_powerset_mul_unanimity`: for `T ⊆ U`,
+  `∑_{S ⊆ U} d S * unanimity S T = ∑_{S ⊆ T} d S`.
 * `TauCeti.eq_sum_smul_unanimity_iff`: on a finite type, `v = ∑_S d S • unanimity S` if and only
   if `d = dividend v`.
 * `TauCeti.dividend_unanimity`, `TauCeti.dividend_finsetSum`: the dividends of a unanimity game
   and of an additive set function.
 * `TauCeti.isSubmodular_neg_unanimity`: a unanimity game is convex.
+* `TauCeti.isSubmodular_neg_of_dividend_nonneg`: a set function whose dividends are nonnegative
+  on the coalitions of at least two players is convex.
 
 ## References
 
-* L. S. Shapley, *A value for n-person games*, RAND paper P-295, 1952; published in
-  *Contributions to the theory of games II*, Ann. of Math. Stud. **28**, Princeton University
-  Press, 1953, 307–317. Lemma 3 with (7) and (8), for the expansion of a game.
+* L. S. Shapley, *A value for n-person games*, RAND paper P-295 (1952), Lemma 3 with (7) and
+  (8), for the expansion of a game. The dividend criterion is proved here.
 -/
 
 public noncomputable section
@@ -205,14 +209,24 @@ theorem dividend_finsetSum_singleton (a : ι → ℝ) (i : ι) :
     dividend (fun S ↦ ∑ j ∈ S, a j) {i} = a i := by
   rw [dividend_finsetSum, ite_eq_left (card_singleton i), sum_singleton]
 
+/-- A combination of the unanimity games of the subcoalitions of `U`, at a subcoalition `T` of
+`U`, is the sum of the coefficients of the subcoalitions of `T`. -/
+theorem sum_powerset_mul_unanimity [DecidableEq ι] (d : Finset ι → ℝ) {T U : Finset ι}
+    (hTU : T ⊆ U) : ∑ S ∈ U.powerset, d S * unanimity S T = ∑ S ∈ T.powerset, d S := by
+  simp only [unanimity_apply, mul_ite, mul_one, mul_zero]
+  rw [← sum_filter]
+  refine sum_congr ?_ fun _ _ ↦ rfl
+  ext S
+  simp only [mem_filter, mem_powerset]
+  exact ⟨And.right, fun h ↦ ⟨h.trans hTU, h⟩⟩
+
 /-- Evaluation of a linear combination of unanimity games: the sum of the coefficients of the
 subcoalitions. -/
 theorem sum_smul_unanimity_apply [Fintype ι] [DecidableEq ι] (d : Finset ι → ℝ)
     (T : Finset ι) : (∑ S, d S • unanimity S) T = ∑ S ∈ T.powerset, d S := by
-  simp only [Finset.sum_apply, Pi.smul_apply, unanimity_apply, smul_eq_mul, mul_ite, mul_one,
-    mul_zero]
-  rw [← sum_filter]
-  exact sum_congr (by ext S; simp) fun _ _ ↦ rfl
+  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  rw [← powerset_univ]
+  exact sum_powerset_mul_unanimity d (subset_univ T)
 
 /-- **The unanimity basis.** On a finite type of players, a set function is a linear combination
 of the unanimity games with coefficients `d` if and only if `d` is its family of dividends. -/
@@ -224,13 +238,8 @@ theorem eq_sum_smul_unanimity_iff [Fintype ι] [DecidableEq ι] (v d : Finset ι
 /-- On the subcoalitions `T` of a coalition `U`, a set function is the combination of the
 unanimity games of the subcoalitions of `U` with its dividends as coefficients. -/
 theorem sum_powerset_dividend_mul_unanimity [DecidableEq ι] (v : Finset ι → ℝ)
-    {T U : Finset ι} (hTU : T ⊆ U) : ∑ S ∈ U.powerset, dividend v S * unanimity S T = v T := by
-  simp only [unanimity_apply, mul_ite, mul_one, mul_zero]
-  rw [← sum_filter, ← sum_powerset_dividend v T]
-  refine sum_congr ?_ fun _ _ ↦ rfl
-  ext S
-  simp only [mem_filter, mem_powerset]
-  exact ⟨And.right, fun h ↦ ⟨h.trans hTU, h⟩⟩
+    {T U : Finset ι} (hTU : T ⊆ U) : ∑ S ∈ U.powerset, dividend v S * unanimity S T = v T :=
+  (sum_powerset_mul_unanimity (dividend v) hTU).trans (sum_powerset_dividend v T)
 
 /-- **The dividend criterion.** A set function whose dividends are nonnegative on the coalitions
 of at least two players is convex: its negation is submodular. -/
