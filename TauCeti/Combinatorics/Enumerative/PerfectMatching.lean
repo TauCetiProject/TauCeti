@@ -738,8 +738,8 @@ theorem IsPerfectMatching.two_mul_orbitCount {f : Equiv.Perm α}
   classical
   cases finite_or_infinite α
   · have := Fintype.ofFinite α
-    have hsupp : f.support = Finset.univ :=
-      Finset.eq_univ_of_forall fun a => Equiv.Perm.mem_support.mpr (hf.2 a)
+    have hsupp : f.supportFinset = Finset.univ :=
+      Finset.eq_univ_of_forall fun a => Equiv.Perm.mem_supportFinset_iff.mpr (hf.2 a)
     have hsq : f ^ 2 = 1 := Equiv.ext fun a => by simp [sq, hf.1 a]
     -- Every orbit of `f` is a pair: `f` has no fixed points, and its cycles have length `2`.
     have hpair : ∀ k ∈ f.partition.parts, k = 2 := fun k hk => by

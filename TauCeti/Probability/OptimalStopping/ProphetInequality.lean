@@ -70,15 +70,15 @@ private lemma add_sum_indicator_sub_le_stoppedValue {t : ℝ} (ω : Ω) (hω : 0
     t + ∑ i : Fin (n + 1),
         {ω | ∀ j < i, X j ω ≤ t}.indicator (fun ω ↦ max (X i ω - t) 0) ω -
       t * {ω | ∀ i : Fin (n + 1), X i ω ≤ t}.indicator 1 ω ≤
-      stoppedValue X (fun ω ↦ (↑(hittingBtwn X (Set.Ioi t) 0 n ω) : WithTop ℕ)) ω := by
-  rw [stoppedValue_of_eq (ω := ω) (Nat.cast_withTop (hittingBtwn X (Set.Ioi t) 0 n ω))]
+      stoppedValue X (fun ω ↦ (↑(Function.hittingBtwn (X · ω) (Set.Ioi t) 0 n) : WithTop ℕ)) ω := by
+  rw [stoppedValue_of_eq (ω := ω) (Nat.cast_withTop (Function.hittingBtwn (X · ω) (Set.Ioi t) 0 n))]
   by_cases h : ∃ j ∈ Set.Icc 0 n, X j ω ∈ Set.Ioi t
   · -- The rule stops at the first time `k` at which the reward exceeds `t`.
-    set k := hittingBtwn X (Set.Ioi t) 0 n ω
-    have hkX : t < X k ω := hittingBtwn_mem_set h
-    have hkn : k < n + 1 := Nat.lt_succ_of_le (hittingBtwn_le ω)
+    set k := Function.hittingBtwn (X · ω) (Set.Ioi t) 0 n
+    have hkX : t < X k ω := Function.hittingBtwn_mem h
+    have hkn : k < n + 1 := Nat.lt_succ_of_le (Function.hittingBtwn_le _ _ _ _)
     have hlt (j : ℕ) (hj : j < k) : X j ω ≤ t :=
-      not_lt.1 (notMem_of_lt_hittingBtwn hj (Nat.zero_le j))
+      not_lt.1 (Function.notMem_of_lt_hittingBtwn (Nat.zero_le j) hj)
     have hall : ω ∉ {ω | ∀ i : Fin (n + 1), X i ω ≤ t} := fun h' ↦ (h' ⟨k, hkn⟩).not_gt hkX
     rw [Set.indicator_of_notMem hall, Finset.sum_eq_single (⟨k, hkn⟩ : Fin (n + 1))]
     · have hmem : ω ∈ {ω | ∀ j < (⟨k, hkn⟩ : Fin (n + 1)), X j ω ≤ t} :=
@@ -94,8 +94,8 @@ private lemma add_sum_indicator_sub_le_stoppedValue {t : ℝ} (ω : Ω) (hω : 0
   · -- No reward exceeds `t`, and the rule stops at `n`.
     have hle (j : ℕ) (hj : j ≤ n) : X j ω ≤ t :=
       not_lt.1 fun hj' ↦ h ⟨j, ⟨Nat.zero_le j, hj⟩, hj'⟩
-    have hτ : hittingBtwn X (Set.Ioi t) 0 n ω = n := by
-      simp only [hittingBtwn, h, ↓reduceIte]
+    have hτ : Function.hittingBtwn (X · ω) (Set.Ioi t) 0 n = n := by
+      simp only [Function.hittingBtwn, h, ↓reduceIte]
     have hall : ω ∈ {ω | ∀ i : Fin (n + 1), X i ω ≤ t} := fun i ↦ hle i (Nat.lt_succ_iff.1 i.isLt)
     rw [hτ, Set.indicator_of_mem hall, Finset.sum_eq_zero fun i _ ↦ ?_]
     · simpa using hω
@@ -149,7 +149,8 @@ theorem add_measureReal_mul_le_integral_stoppedValue_hittingBtwn
     (hnonneg : 0 ≤ᵐ[μ] X n) (t : ℝ) :
     t + μ.real {ω | ∀ i ≤ n, X i ω ≤ t} *
         (∑ i ∈ Finset.range (n + 1), ∫ ω, max (X i ω - t) 0 ∂μ - t) ≤
-      ∫ ω, stoppedValue X (fun ω ↦ (↑(hittingBtwn X (Set.Ioi t) 0 n ω) : WithTop ℕ)) ω ∂μ := by
+      ∫ ω, stoppedValue X
+        (fun ω ↦ (↑(Function.hittingBtwn (X · ω) (Set.Ioi t) 0 n) : WithTop ℕ)) ω ∂μ := by
   have hprob : IsProbabilityMeasure μ := hindep.isProbabilityMeasure
   have hint' (i : Fin (n + 1)) : Integrable (X i) μ := hint i (Nat.lt_succ_iff.1 i.isLt)
   let A (i : Fin (n + 1)) : Set Ω := {ω | ∀ j < i, X j ω ≤ t}
@@ -178,7 +179,8 @@ theorem add_measureReal_mul_le_integral_stoppedValue_hittingBtwn
     ((integrable_const (1 : ℝ)).indicator₀ hBnull).const_mul t
   have hpt : ∀ᵐ ω ∂μ, t + ∑ i : Fin (n + 1),
       (A i).indicator (fun ω ↦ max (X i ω - t) 0) ω - t * B.indicator 1 ω ≤
-        stoppedValue X (fun ω ↦ (↑(hittingBtwn X (Set.Ioi t) 0 n ω) : WithTop ℕ)) ω := by
+        stoppedValue X
+          (fun ω ↦ (↑(Function.hittingBtwn (X · ω) (Set.Ioi t) 0 n) : WithTop ℕ)) ω := by
     filter_upwards [hnonneg] with ω hω using TauCeti.add_sum_indicator_sub_le_stoppedValue ω hω
   calc t + μ.real {ω | ∀ i ≤ n, X i ω ≤ t} *
         (∑ i ∈ Finset.range (n + 1), ∫ ω, max (X i ω - t) 0 ∂μ - t)
@@ -207,8 +209,8 @@ least half the expected maximum. -/
 theorem prophet_inequality (hindep : iIndepFun (fun i : Fin (n + 1) ↦ X i) μ)
     (hint : ∀ i ≤ n, Integrable (X i) μ) (hnonneg : 0 ≤ᵐ[μ] X n) :
     μ[(Finset.range (n + 1)).sup' Finset.nonempty_range_add_one X] ≤
-      2 * μ[stoppedValue X fun ω ↦ (↑(hittingBtwn X
-        (Set.Ioi (μ[(Finset.range (n + 1)).sup' Finset.nonempty_range_add_one X] / 2)) 0 n ω) :
+      2 * μ[stoppedValue X fun ω ↦ (↑(Function.hittingBtwn (X · ω)
+        (Set.Ioi (μ[(Finset.range (n + 1)).sup' Finset.nonempty_range_add_one X] / 2)) 0 n) :
           WithTop ℕ)] := by
   set M := (Finset.range (n + 1)).sup' Finset.nonempty_range_add_one X
   have hprob : IsProbabilityMeasure μ := hindep.isProbabilityMeasure
@@ -258,7 +260,7 @@ theorem exists_isStoppingTime_prophet_inequality (hmeas : ∀ i, StronglyMeasura
       μ[(Finset.range (n + 1)).sup' Finset.nonempty_range_add_one X] ≤
         2 * μ[stoppedValue X τ] :=
   ⟨_, (Filtration.stronglyAdapted_natural hmeas).adapted.isStoppingTime_hittingBtwn
-    measurableSet_Ioi, fun ω ↦ WithTop.coe_le_coe.2 (hittingBtwn_le ω),
+    measurableSet_Ioi, fun _ ↦ WithTop.coe_le_coe.2 (Function.hittingBtwn_le _ _ _ _),
     hindep.prophet_inequality hint hnonneg⟩
 
 /-- **The constant `2` in the prophet inequality cannot be lowered.** For every `c < 2` there are

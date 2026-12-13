@@ -57,9 +57,8 @@ theorem localQuotientHilbertSamuel_map_algebraMap_atPrime_pointToPoint [Finite �
   have : p.IsMaximal := by rw [hp, pointToPoint_asIdeal]; infer_instance
   set B := Localization.AtPrime p
   -- The residue field of `B` is `K`, since `p` is the kernel of evaluation at `x`.
-  have hker : RingHom.ker (aeval (R := K) x) = p := by
-    rw [hp, pointToPoint_asIdeal, vanishingIdeal_singleton_eq_ker_eval, ← coe_aeval_eq_eval,
-      RingHom.ker_coe_toRingHom]
+  have hker : RingHom.ker (aeval (R := K) x : MvPolynomial σ K →+* K) = p := by
+    rw [hp, pointToPoint_asIdeal, vanishingIdeal_singleton_eq_ker_eval, ← coe_aeval_eq_eval]
   have hres : Module.finrank K (IsLocalRing.ResidueField B) = 1 := by
     let e : K ≃ₐ[K] IsLocalRing.ResidueField B :=
       ((Ideal.quotientKerAlgEquivOfRightInverse (f := aeval (R := K) x)
@@ -71,9 +70,9 @@ theorem localQuotientHilbertSamuel_map_algebraMap_atPrime_pointToPoint [Finite �
   let e₀ := IsLocalization.AtPrime.equivQuotMaximalIdealPow p B (n + 1)
   have hmap : (I.map (algebraMap _ B)).map (Ideal.Quotient.mkₐ (MvPolynomial σ K)
       (maximalIdeal B ^ (n + 1))) =
-      (I.map (Ideal.Quotient.mkₐ (MvPolynomial σ K) (p ^ (n + 1)))).map (e₀ : _ →+* _) := by
-    rw [← Ideal.map_coe (Ideal.Quotient.mkₐ _ _), ← Ideal.map_coe (Ideal.Quotient.mkₐ _ _),
-      Ideal.map_map, Ideal.map_map]
+      (I.map (Ideal.Quotient.mkₐ (MvPolynomial σ K) (p ^ (n + 1)))).map
+        (e₀ : MvPolynomial σ K ⧸ p ^ (n + 1) →+* B ⧸ maximalIdeal B ^ (n + 1)) := by
+    rw [Ideal.map_map, Ideal.map_map]
     exact congrArg (fun g ↦ I.map g) (RingHom.ext fun f ↦ by simp [e₀])
   let e : (MvPolynomial σ K ⧸ (p ^ (n + 1) ⊔ I)) ≃ₐ[MvPolynomial σ K]
       (B ⧸ (maximalIdeal B ^ (n + 1) ⊔ I.map (algebraMap _ B))) :=
@@ -85,7 +84,7 @@ theorem localQuotientHilbertSamuel_map_algebraMap_atPrime_pointToPoint [Finite �
     Ideal.quotientEquivAlg _ _ (taylorEquiv x) (by
       have ht : ((taylorEquiv x : MvPolynomial σ K ≃ₐ[K] _) : MvPolynomial σ K →+* _) =
           (taylor x : MvPolynomial σ K →+* MvPolynomial σ K) := RingHom.ext fun f ↦ by simp
-      rw [ht, Ideal.map_coe, Ideal.map_sup, Ideal.map_pow, hp, pointToPoint_asIdeal,
+      rw [ht, Ideal.map_sup, Ideal.map_pow, hp, pointToPoint_asIdeal,
         map_taylor_vanishingIdeal_singleton, sup_comm])
   have hfin := localQuotientHilbertSamuel_ne_top (I.map (algebraMap _ B)) n
   have hlen := TauCeti.finrank_eq_length_mul_finrank_residueField K B

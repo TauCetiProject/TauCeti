@@ -201,10 +201,10 @@ pullback `J` satisfies `J ∘ (z - Δ_N)⁻¹ = (z - Δ_M)⁻¹ ∘ J`. -/
 theorem normalizedPullbackLp_comp_resolvent_chartSobolevRealization {z : ℂ}
     (hzN : z ∈ (chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc' ψ' hψ'
       (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) N))
-      zero_le_two).resolventSet)
+      zero_le_two).continuousResolventSet)
     (hzM : z ∈ (chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
       (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
-      zero_le_two).resolventSet) :
+      zero_le_two).continuousResolventSet) :
     (hq.normalizedPullbackLp ℂ 2 hf.inner_mfderiv).toContinuousLinearMap ∘L
         (chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc' ψ' hψ'
           (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) N))

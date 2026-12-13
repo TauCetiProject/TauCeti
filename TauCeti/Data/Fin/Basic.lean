@@ -61,6 +61,8 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.finRotate_pow_apply_zero`: the `k`-th power of `finRotate (n + 1)` sends `0` to `k`;
   so a function invariant under `finRotate n` is constant
   (`Fin.apply_eq_apply_of_forall_apply_finRotate_eq`).
+* `Fin.coe_finRotate_pow_rev_lt_iff`: reversal followed by rotation by `n` keeps the first `n`
+  indices of `Fin (n + m)` among themselves.
 * `Fin.coe_finRotate_eq_ite`: the value of `finRotate n` on any `Fin n`, with wrap-around
   determined by whether the index plus one equals `n`.
 * `Fin.finCongr_finRotate`: transport along an equality of lengths commutes with rotation.
@@ -526,6 +528,18 @@ theorem apply_eq_apply_of_forall_apply_finRotate_eq {α : Type*} {n : ℕ} {x : 
       | zero => rfl
       | succ k ih => rw [pow_succ', Equiv.Perm.mul_apply, h, ih]
     rw [← finRotate_pow_apply_zero i, ← finRotate_pow_apply_zero j, hpow, hpow]
+
+/-- Reversing `Fin (n + m)` and then rotating by `n` sends `a` to `n - 1 - a` modulo `n + m`.
+This keeps the two blocks `0, …, n - 1` and `n, …, n + m - 1` in place. -/
+theorem coe_finRotate_pow_rev_lt_iff {n m : ℕ} (a : Fin (n + m)) :
+    ((finRotate (n + m) ^ n) a.rev : ℕ) < n ↔ (a : ℕ) < n := by
+  rw [coe_finRotate_pow, val_rev]
+  have := a.isLt
+  by_cases ha : (a : ℕ) < n
+  · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+    omega
+  · rw [Nat.mod_eq_of_lt (by omega)]
+    omega
 
 /-- Away from the last index, the cyclic permutation `finRotate n` adds one without wrapping
 around. -/

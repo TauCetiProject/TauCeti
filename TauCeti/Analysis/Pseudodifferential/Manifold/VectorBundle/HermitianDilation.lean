@@ -395,10 +395,10 @@ theorem hasCompactResolvent_hermitianDilation_sectionChartSobolevRealization
     ((isCompactOperator_sectionChartSobolevToLpSection he ψ t ρ hρ b hμ hψ hρψ hm).prodMap
       (isCompactOperator_sectionChartSobolevToLpSection he' φ t' χ hχ b' hμ hφ hχφ hm)).clm_comp L
   have hI := (hPe.isSelfAdjoint_hermitianDilation_sectionChartSobolevRealization hμ he ψ t ρ hρ b
-    hψ hρψ he' φ t' χ hχ b' hφ hχφ hm.le hP).I_mem_resolventSet
+    hψ hρψ he' φ t' χ hχ b' hφ hχφ hm.le hP).I_mem_continuousResolventSet
   rw [hD] at hI ⊢
   exact ContinuousLinearMap.hasCompactResolvent_domainOperator hcι
-    (ContinuousLinearMap.mem_resolventSet_domainOperator_iff.1 hI)
+    (ContinuousLinearMap.mem_continuousResolventSet_domainOperator_iff.1 hI)
 
 end IsSectionClassicalElliptic
 
