@@ -176,7 +176,7 @@ theorem memLp_two_hermiteMatrixElement (m n : ℕ) :
   refine (integrable_prod_iff (hcont.norm.pow 2).aestronglyMeasurable).2
     ⟨Filter.Eventually.of_forall fun x ↦ ?_, ?_⟩
   · -- For fixed `x`, the function of `y` is a rescaled Schwartz function.
-    have h := (𝓕 (hermiteProductSchwartz m n x) : 𝓢(ℝ, ℂ)).memLp 2 (volume : Measure ℝ)
+    have h := (𝓕 (hermiteProductSchwartz m n x) : 𝓢(ℝ, ℂ)).memLp 2 two_ne_zero (volume : Measure ℝ)
     simp only [hermiteMatrixElement_eq_fourier]
     exact (integrable_comp_mul_left_iff _ (neg_ne_zero.2 (inv_ne_zero (by positivity)))).2
       ((memLp_two_iff_integrable_sq_norm h.aestronglyMeasurable).1 h)

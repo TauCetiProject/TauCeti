@@ -148,6 +148,14 @@ theorem cappedCylindricalWeight_eq_cylindricalWeight {z : ℝ × ℝ}
   rw [Complex.normSq_eq_norm_sq]
   nlinarith
 
+/-- Away from `0`, the cylindrical weight of the capped surface is at most the cylindrical weight
+of the pair of pants. -/
+theorem cappedCylindricalWeight_le_cylindricalWeight {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ 0) :
+    cappedCylindricalWeight z ≤ cylindricalWeight z := by
+  rw [cappedCylindricalWeight_apply, cylindricalWeight_apply]
+  exact add_le_add_left (inv_anti₀ (Complex.normSq_pos.2 hz) (le_max_left _ _)) _
+
 /-! ### The ends of the capped surface -/
 
 /-- Beyond the height `0` of the input end at `1` or of the output end, the cylindrical weight of
@@ -156,6 +164,20 @@ theorem cappedCylindricalWeight_positiveEndChart {q : Puncture} (hq : q ≠ zero
     (hζ : 0 < ζ.1) :
     cappedCylindricalWeight (positiveEndChart q ζ) = cylindricalWeight (positiveEndChart q ζ) :=
   cappedCylindricalWeight_eq_cylindricalWeight (half_le_norm_positiveEndChart hq hζ)
+
+/-- Beyond the height `0` of the output end recentred at `c ∈ [0, 1]`, the cylindrical weight of
+the capped surface is the cylindrical weight of the pair of pants: the point lies off the disc
+`|w| < 1/2`. -/
+theorem cappedCylindricalWeight_positiveEndChart_inf_add {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    cappedCylindricalWeight (positiveEndChart inf ζ + (c, 0)) =
+      cylindricalWeight (positiveEndChart inf ζ + (c, 0)) := by
+  refine cappedCylindricalWeight_eq_cylindricalWeight ?_
+  have h2 := two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ
+  have h := norm_sub_norm_le (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) (-(c : ℂ))
+  rw [sub_neg_eq_add, norm_neg, Complex.norm_real, Real.norm_of_nonneg hc₀] at h
+  rw [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero]
+  linarith
 
 /-- Beyond the height `0` of the input end, `|w - 1|² ≤ 5 ρ⁻¹` for the cylindrical weight `ρ` of the
 capped surface. -/
