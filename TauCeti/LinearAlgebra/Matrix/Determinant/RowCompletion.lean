@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 
 /-!
@@ -58,8 +59,7 @@ theorem GeneralLinearGroup.det_toCols₁_toRows₁ (g : GL (b ⊕ a) R) :
   have h := det_submatrix_inr_eq_sign_mul_det_mul_det_submatrix_inl _ _ (Units.inv_mul g) 1 1
   simp only [Equiv.Perm.sign_one, Equiv.Perm.coe_one, Function.id_comp, Units.val_one,
     Int.cast_one, one_mul] at h
-  change _ = (g⁻¹.val.submatrix Sum.inr Sum.inr).det * _
-  rw [h, mul_right_comm, ← det_mul, Units.inv_mul, det_one, one_mul]
-  rfl
+  rw [toCols₁_toRows₁_eq_submatrix, toRows₂_toCols₂_eq_submatrix, h, mul_right_comm, ← det_mul,
+    Units.inv_mul, det_one, one_mul]
 
 end Matrix

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
+import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Determinant.RowCompletion
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -152,6 +153,12 @@ theorem areMatrixPartners_blockData :
   · rw [blockRowDatum_map, blockColDatum_map]
     exact blockRowDatum_toRows₂_inv O χ f g
 
+/-- Over `⊤`, the inclusion into `A` commutes with the nonsingular inverse. -/
+private theorem map_top_subtype_inv {n : Type*} [Fintype n] [DecidableEq n]
+    (M : Matrix n n (⊤ : Subring A)) :
+    M⁻¹.map (⊤ : Subring A).subtype = (M.map (⊤ : Subring A).subtype)⁻¹ :=
+  map_nonsing_inv Subring.topEquiv M
+
 /-- **Block functions over the ring itself are matched.** For `χ` and `f` over `A`, the row block
 function `χ⁻¹ (det x₂) * f (x₂⁻¹ * x₁)` and the column block function
 `χ⁻¹ (det y₁) * f (-(y₂ * y₁⁻¹))` are partners for `χ` over `⊤`. -/
@@ -162,18 +169,11 @@ theorem areMatrixPartners_top_blockData (χ : MulChar A C) (f : Matrix a b A →
   convert areMatrixPartners_blockData ⊤ (χ.domRestrict ⊤) (f ∘ (Matrix.map · Subtype.val))
     using 1 <;> funext x <;>
     obtain ⟨x, rfl⟩ : ∃ x' : Matrix _ _ (⊤ : Subring A), x'.map Subtype.val = x :=
-      ⟨x.map (⟨·, trivial⟩), rfl⟩
-  · have hinv : x.toCols₂⁻¹.map (⊤ : Subring A).subtype =
-        (x.toCols₂.map (⊤ : Subring A).subtype)⁻¹ := map_nonsing_inv Subring.topEquiv _
-    rw [blockRowDatum_map, Function.comp_apply, MulChar.domRestrict_inv,
-      MulChar.domRestrict_top_apply, ← Subring.coe_subtype ⊤, Matrix.map_mul, hinv,
-      RingHom.map_det, RingHom.mapMatrix_apply]
-    rfl
-  · have hinv : x.toRows₁⁻¹.map (⊤ : Subring A).subtype =
-        (x.toRows₁.map (⊤ : Subring A).subtype)⁻¹ := map_nonsing_inv Subring.topEquiv _
-    rw [blockColDatum_map, Function.comp_apply, MulChar.domRestrict_inv,
-      MulChar.domRestrict_top_apply, ← Subring.coe_subtype ⊤, Matrix.map_neg _ (map_neg _),
-      Matrix.map_mul, hinv, RingHom.map_det, RingHom.mapMatrix_apply]
-    rfl
+      ⟨x.map (⟨·, trivial⟩), rfl⟩ <;>
+    simp only [blockRowDatum_map, blockColDatum_map, Function.comp_apply,
+      MulChar.domRestrict_inv, MulChar.domRestrict_top_apply] <;>
+    simp only [← Subring.coe_subtype ⊤, ← Subring.subtype_apply, toCols₁_map, toCols₂_map,
+      toRows₁_map, toRows₂_map, Matrix.map_mul, Matrix.map_neg _ (map_neg (⊤ : Subring A).subtype),
+      map_top_subtype_inv, RingHom.map_det, RingHom.mapMatrix_apply]
 
 end Subring
