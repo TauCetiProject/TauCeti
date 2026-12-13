@@ -51,7 +51,9 @@ noncomputable def complexEuclideanRealLinearIsometryEquiv (n : ℕ) :
     (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ
       ((Equiv.sigmaEquivProd (Fin n) (Fin 2)).trans (complexRealIndexEquiv n)))
 
-/-- The coordinates are read through the real basis `(1, I)` of `ℂ`. -/
+/-- The coordinates are read through the real basis `(1, I)` of `ℂ`. At an interleaved index,
+`simp` uses this formula before the general quotient and remainder formula. -/
+@[simp↓ high]
 theorem complexEuclideanRealLinearIsometryEquiv_apply_complexRealIndexEquiv {n : ℕ}
     (v : EuclideanSpace ℂ (Fin n)) (j : Fin n) (a : Fin 2) :
     complexEuclideanRealLinearIsometryEquiv n v (complexRealIndexEquiv n (j, a)) =
@@ -86,14 +88,12 @@ theorem complexEuclideanRealLinearIsometryEquiv_apply {n : ℕ}
 theorem complexEuclideanRealLinearIsometryEquiv_apply_re {n : ℕ}
     (v : EuclideanSpace ℂ (Fin n)) (j : Fin n) :
     complexEuclideanRealLinearIsometryEquiv n v (complexRealIndexEquiv n (j, 0)) = (v j).re := by
-  rw [complexEuclideanRealLinearIsometryEquiv_apply_complexRealIndexEquiv]
   simp
 
 /-- The odd coordinates are the imaginary parts. -/
 theorem complexEuclideanRealLinearIsometryEquiv_apply_im {n : ℕ}
     (v : EuclideanSpace ℂ (Fin n)) (j : Fin n) :
     complexEuclideanRealLinearIsometryEquiv n v (complexRealIndexEquiv n (j, 1)) = (v j).im := by
-  rw [complexEuclideanRealLinearIsometryEquiv_apply_complexRealIndexEquiv]
   simp
 
 /-- After dropping the Euclidean norm wrappers, the interleaved isometry agrees with the
