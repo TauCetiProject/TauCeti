@@ -89,13 +89,12 @@ theorem mem_davenportHeilbronnResidues_iff {P : Cubic (ZMod (p ^ 2))} :
 @[simp] theorem smul_mem_davenportHeilbronnResidues_iff (g : GL (Fin 2) (ZMod (p ^ 2)))
     {P : Cubic (ZMod (p ^ 2))} :
     g • P ∈ davenportHeilbronnResidues p ↔ P ∈ davenportHeilbronnResidues p := by
-  -- Adapt the original proof of smul_mem_davenportHeilbronnSet_iff in CubicMaximality
-  -- to residue classes, using the orbit to reindex all translates at once.
+  -- MulAction.orbit_smul reindexes the translates of g • P as translates of P.
   have test (Q : Cubic (ZMod (p ^ 2))) :
       (∀ F ∈ MulAction.orbit (GL (Fin 2) (ZMod (p ^ 2))) Q,
         ¬ (F.a = 0 ∧ (ZMod.cast F.b : ZMod p) = 0)) ↔
       ∀ k : GL (Fin 2) (ZMod (p ^ 2)), ¬ ((k • Q).a = 0 ∧ (ZMod.cast (k • Q).b : ZMod p) = 0) :=
-    Set.forall_mem_range
+    by simp only [MulAction.orbit, Set.forall_mem_range]
   simp only [mem_davenportHeilbronnResidues_iff, ne_eq, ← Cubic.smul_map, Cubic.smul_eq_zero_iff,
     ← test, MulAction.orbit_smul]
 

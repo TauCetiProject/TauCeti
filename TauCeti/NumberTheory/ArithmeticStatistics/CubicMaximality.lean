@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
 /-!
 # Davenport–Heilbronn sets and local cubic maximality
 
-The integral sieve `TauCeti.Cubic.davenportHeilbronnSet` is defined in
+The integral sieve `Uₚ` (`TauCeti.Cubic.davenportHeilbronnSet p`) is defined in
 `TauCeti.NumberTheory.ArithmeticStatistics.DavenportHeilbronn.Basic`.
 
 The main result is the **Davenport–Heilbronn criterion**: the cubic ring `R(f)` of an integral
