@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Quantile
+import TauCeti.MeasureTheory.Measure.Bonferroni
 import TauCeti.MeasureTheory.Measure.Real
 
 /-!
@@ -18,36 +19,37 @@ coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i 
 
 ## Main definitions
 
-* `ProbabilityTheory.IsCopula` — a probability measure on `ι → ℝ` whose margins are all the
+* `ProbabilityTheory.IsCopula`: a probability measure on `ι → ℝ` whose margins are all the
   uniform law on `[0, 1]`;
-* `ProbabilityTheory.IsCopulaOf` — a copula of a law `ν` in the sense of Sklar's identity;
-* `ProbabilityTheory.comonotoneLaw` — the joint law of the quantile functions of the laws `μ i`
+* `ProbabilityTheory.IsCopulaOf`: a copula of a law `ν` in the sense of Sklar's identity;
+* `ProbabilityTheory.comonotoneLaw`: the joint law of the quantile functions of the laws `μ i`
   read off one uniform variable on the open unit interval;
-* `ProbabilityTheory.frechetLower` — the lower Fréchet-Hoeffding bound
+* `ProbabilityTheory.frechetLower`: the lower Fréchet-Hoeffding bound
   `max (∑ i, u i - (d - 1)) 0` with `d = Fintype.card ι`.
 
 ## Main statements
 
 * `ProbabilityTheory.measureReal_Iic_le_cdf_map`,
   `ProbabilityTheory.frechetLower_le_measureReal_Iic` and their conjunction
-  `ProbabilityTheory.frechetHoeffding_bounds` — the Fréchet-Hoeffding bounds
+  `ProbabilityTheory.frechetHoeffding_bounds`: the Fréchet-Hoeffding bounds
   `W(F(x)) ≤ H(x) ≤ F i (x i)` for every law on `ι → ℝ`;
 * `ProbabilityTheory.map_eval_comonotoneLaw` and
-  `ProbabilityTheory.measureReal_comonotoneLaw_Iic` — the comonotone law has margins `μ i` and
+  `ProbabilityTheory.measureReal_comonotoneLaw_Iic`: the comonotone law has margins `μ i` and
   joint distribution function `x ↦ min_i cdf (μ i) (x i)`;
-* `ProbabilityTheory.measureReal_map_quantile_one_sub_Iic` — the joint law of the quantiles of
+* `ProbabilityTheory.measureReal_map_quantile_one_sub_Iic`: the joint law of the quantiles of
   `U` and `1 - U` has joint distribution function `max (cdf μ₁ x₀ + cdf μ₂ x₁ - 1) 0`;
-* `ProbabilityTheory.frechetHoeffding_attained` — the conjunction of the three attainment
+* `ProbabilityTheory.frechetHoeffding_attained`: the conjunction of the three attainment
   statements.
 
 ## References
 
 * P. Embrechts, F. Lindskog and A. McNeil, *Modelling dependence with copulas and applications
-  to risk management*, in *Handbook of Heavy Tailed Distributions in Finance*, Elsevier 2003,
-  Theorem 2.3.
-* P. Embrechts, A. McNeil and D. Straumann, *Correlation and dependence in risk management:
-  properties and pitfalls*, in *Risk Management: Value at Risk and Beyond*, Cambridge University
-  Press 2002, Theorem 2 and Theorem 4.
+  to risk management*, preprint, ETH Zürich, 10 September 2001; published in *Handbook of Heavy
+  Tailed Distributions in Finance*, Elsevier, 2003, pp. 329-384,
+  doi:10.1016/B978-044450896-6.50010-8. Theorem 2.3 (preprint, p. 5), for the bounds for copulas.
+* P. Embrechts, A. McNeil and D. Straumann, *Correlation and dependency in risk management:
+  properties and pitfalls*, preprint, ETH Zürich, November 1998. (12), p. 13, and Theorem 4,
+  p. 24, for the bounds for joint laws; Theorem 2, p. 14, for the attainment in two coordinates.
 -/
 
 public section
@@ -68,6 +70,7 @@ the Dirac measure at the unique point the only copula. -/
 def IsCopula (C : Measure (ι → ℝ)) : Prop :=
   IsProbabilityMeasure C ∧ ∀ i, C.map (fun u ↦ u i) = volume.restrict (Icc (0 : ℝ) 1)
 
+/-- Unfolding lemma for `ProbabilityTheory.IsCopula`. -/
 theorem isCopula_iff {C : Measure (ι → ℝ)} :
     IsCopula C ↔
       IsProbabilityMeasure C ∧ ∀ i, C.map (fun u ↦ u i) = volume.restrict (Icc (0 : ℝ) 1) :=
@@ -90,6 +93,7 @@ def IsCopulaOf (C ν : Measure (ι → ℝ)) : Prop :=
   IsCopula C ∧ ∀ x : ι → ℝ,
     ν.real (Iic x) = C.real (Iic fun i ↦ cdf (ν.map fun y ↦ y i) (x i))
 
+/-- Unfolding lemma for `ProbabilityTheory.IsCopulaOf`. -/
 theorem isCopulaOf_iff {C ν : Measure (ι → ℝ)} :
     IsCopulaOf C ν ↔ IsCopula C ∧ ∀ x : ι → ℝ,
       ν.real (Iic x) = C.real (Iic fun i ↦ cdf (ν.map fun y ↦ y i) (x i)) :=
@@ -109,6 +113,7 @@ theorem IsCopulaOf.measureReal_Iic {C ν : Measure (ι → ℝ)} (h : IsCopulaOf
 def comonotoneLaw (μ : ι → Measure ℝ) : Measure (ι → ℝ) :=
   (volume.restrict (Ioo (0 : ℝ) 1)).map fun t i ↦ (μ i).quantile t
 
+/-- Unfolding lemma for `ProbabilityTheory.comonotoneLaw`. -/
 theorem comonotoneLaw_def (μ : ι → Measure ℝ) :
     comonotoneLaw μ = (volume.restrict (Ioo (0 : ℝ) 1)).map fun t i ↦ (μ i).quantile t :=
   (rfl)
@@ -128,15 +133,23 @@ theorem map_eval_comonotoneLaw (μ : ι → Measure ℝ) (i : ι) [IsProbability
   rw [comonotoneLaw_def, Measure.map_map (measurable_pi_apply i) (by fun_prop)]
   exact (μ i).map_quantile_volume_Ioo
 
+/-- The comonotone law of the uniform law on `[0, 1]` in each coordinate is a copula. -/
+theorem isCopula_comonotoneLaw_uniform :
+    IsCopula (comonotoneLaw fun _ : ι ↦ volume.restrict (Icc (0 : ℝ) 1)) := by
+  have : IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) := ⟨by simp⟩
+  exact ⟨inferInstance, fun i ↦ map_eval_comonotoneLaw _ i⟩
+
 /-- The **lower Fréchet-Hoeffding bound** `W(u) = max (∑ i, u i - (d - 1)) 0` with
 `d = Fintype.card ι`, computed in `ℝ`. -/
 def frechetLower [Fintype ι] (u : ι → ℝ) : ℝ :=
   max (∑ i, u i - ((Fintype.card ι : ℝ) - 1)) 0
 
+/-- Unfolding lemma for `ProbabilityTheory.frechetLower`. -/
 theorem frechetLower_def [Fintype ι] (u : ι → ℝ) :
     frechetLower u = max (∑ i, u i - ((Fintype.card ι : ℝ) - 1)) 0 :=
   (rfl)
 
+/-- The lower Fréchet-Hoeffding bound is nonnegative. -/
 theorem frechetLower_nonneg [Fintype ι] (u : ι → ℝ) : 0 ≤ frechetLower u := by
   rw [frechetLower_def]
   exact le_max_right _ _
@@ -149,18 +162,11 @@ theorem frechetLower_fin_two (u : Fin 2 → ℝ) : frechetLower u = max (u 0 + u
 
 /-! ### The Fréchet-Hoeffding bounds -/
 
-/-- The distribution function of the `i`-th margin of a law `ν` on `ι → ℝ` is the mass of the
-half-space `{y | y i ≤ a}`. -/
-theorem cdf_map_eval_eq_measureReal (ν : Measure (ι → ℝ)) [IsProbabilityMeasure ν] (i : ι)
-    (a : ℝ) : cdf (ν.map fun y ↦ y i) a = ν.real {y | y i ≤ a} := by
-  rw [cdf_eq_real, map_measureReal_apply (measurable_pi_apply i) measurableSet_Iic]
-  rfl
-
 /-- **The upper Fréchet-Hoeffding bound.** The joint distribution function of a law on `ι → ℝ`
 is at most each marginal distribution function. -/
 theorem measureReal_Iic_le_cdf_map (ν : Measure (ι → ℝ)) [IsProbabilityMeasure ν] (x : ι → ℝ)
     (i : ι) : ν.real (Iic x) ≤ cdf (ν.map fun y ↦ y i) (x i) := by
-  rw [cdf_map_eval_eq_measureReal]
+  rw [Measure.cdf_map ν _ (measurable_pi_apply i).aemeasurable]
   exact measureReal_mono fun y hy ↦ hy i
 
 variable [Fintype ι]
@@ -169,18 +175,14 @@ variable [Fintype ι]
 is at least `W` of the vector of its marginal distribution functions. -/
 theorem frechetLower_le_measureReal_Iic (ν : Measure (ι → ℝ)) [IsProbabilityMeasure ν]
     (x : ι → ℝ) : frechetLower (fun i ↦ cdf (ν.map fun y ↦ y i) (x i)) ≤ ν.real (Iic x) := by
+  rw [frechetLower_def]
   refine max_le ?_ measureReal_nonneg
-  have hcompl : (Iic x)ᶜ = ⋃ i, {y : ι → ℝ | y i ≤ x i}ᶜ := by
+  have hIic : Iic x = ⋂ i, (fun y : ι → ℝ ↦ y i) ⁻¹' Iic (x i) := by
     ext y
     simp [Pi.le_def]
-  have hunion := measureReal_iUnion_fintype_le (μ := ν) fun i ↦ {y : ι → ℝ | y i ≤ x i}ᶜ
-  rw [← hcompl, measureReal_compl measurableSet_Iic, probReal_univ] at hunion
-  simp_rw [cdf_map_eval_eq_measureReal]
-  have hsum : ∑ i, ν.real {y : ι → ℝ | y i ≤ x i}ᶜ
-      = (Fintype.card ι : ℝ) - ∑ i, ν.real {y : ι → ℝ | y i ≤ x i} := by
-    simp_rw [measureReal_compl (measurableSet_le (measurable_pi_apply _) measurable_const),
-      probReal_univ, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_one]
-  linarith
+  simp_rw [Measure.cdf_map ν _ (measurable_pi_apply _).aemeasurable, hIic]
+  exact sum_measureReal_sub_le_measureReal_iInter ν fun i ↦
+    (measurableSet_Iic.preimage (measurable_pi_apply i)).nullMeasurableSet
 
 /-- **The Fréchet-Hoeffding bounds.** For every law `ν` on `ι → ℝ` with marginal distribution
 functions `F i` and every `x`, `W(F(x)) ≤ H(x) ≤ F i (x i)` for each `i`. -/
