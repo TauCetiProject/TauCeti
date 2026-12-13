@@ -13,7 +13,6 @@ import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Topology.Ultrafilter
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Calculus.ContDiff.PeriodicExtension
-import TauCeti.Analysis.Calculus.FDeriv.Det.Sign
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.JointImplicitFunction
@@ -192,20 +191,16 @@ private theorem contDiffOn_invFunOn {m : WithTop ℕ∞} (hm : m ≠ 0)
   have hinvu : (fderiv ℝ (uncurry h) u ∘L .inr ℝ ℝ (ℝ × ℝ)).IsInvertible := by
     rw [← fderiv_slice_right ((hh.differentiable hm) u)]
     exact hinv z.1 _ ((hbij z.1).surjOn.mapsTo_invFunOn hz.2)
-  have hfu : uncurry h u = z.2 := hhG z hz
-  -- Near `z` in `ℝ × S`, `G` solves `h t (G (t, q)) = q` with values near `G z`, so it is the
-  -- joint implicit function there.
-  have ht : Tendsto (fun w ↦ ((w.1, G w), w.2)) (𝓝[univ ×ˢ S] z) (𝓝 (u, uncurry h u)) := by
-    rw [hfu]
-    exact (continuousWithinAt_fst.prodMk (continuousWithinAt_invFunOn hh.continuous hdeck hbij
-      hz)).prodMk continuousWithinAt_snd
-  have heq : G =ᶠ[𝓝[univ ×ˢ S] z] hdu.jointImplicitFunctionOfProdDomain hinvu := by
-    filter_upwards [self_mem_nhdsWithin,
-      ht.eventually (hdu.eventually_apply_eq_iff_jointImplicitFunctionOfProdDomain hinvu)]
-      with w hw hwe
-    exact (hwe.1 (hhG w hw)).symm
+  have hz' : (u.1, uncurry h u) = z := Prod.ext rfl (hhG z hz)
+  -- Near `z` in `ℝ × S`, `G` is continuous and solves `h t (G (t, q)) = q`, so it is the joint
+  -- implicit function there.
+  have heq := hdu.eventuallyEq_jointImplicitFunctionOfProdDomain_of_continuousWithinAt hinvu
+    (s := univ ×ˢ S) (φ := G)
+    (by rw [hz']; exact continuousWithinAt_invFunOn hh.continuous hdeck hbij hz)
+    (by rw [hz'])
+    (by rw [hz']; filter_upwards [self_mem_nhdsWithin] with w hw using hhG w hw)
   have hψ := hdu.contDiffAt_jointImplicitFunctionOfProdDomain hinvu hh.contDiffAt
-  rw [show (u.1, uncurry h u) = z from Prod.ext rfl hfu] at hψ
+  rw [hz'] at heq hψ
   exact hψ.contDiffWithinAt.congr_of_eventuallyEq heq (heq.eq_of_nhdsWithin hz)
 
 /-! ### The velocity field -/

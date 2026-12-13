@@ -10,10 +10,9 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.Topology.Algebra.Module.Determinant
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Topology.Order.IntermediateValue
 
 /-!
-# The sign of the determinant of a family of endomorphisms
+# The sign of the determinant of a family of endomorphisms vanishing to first order
 
 If a family `A(t)` of continuous endomorphisms of a finite-dimensional real normed space `V`
 vanishes at `t₀` and has there a derivative `B` with `det B ≠ 0`, then
@@ -23,17 +22,9 @@ is invertible for `t ≠ t₀` near `t₀`, and `det A(t)` changes sign at `t₀
 odd. This is the finite-dimensional model of a regular crossing of a path of Fredholm operators
 (`TauCeti.Analysis.Fredholm.DeterminantLine.Crossing`).
 
-Away from such crossings the sign is constant: along a continuous family `A(x)` over a connected
-space whose determinants never vanish, they all have the sign of any one of them
-(`TauCeti.det_pos_of_continuous_of_forall_det_ne_zero`). For instance the Jacobian determinants
-of a continuous path of diffeomorphisms starting at the identity are positive.
-
 ## Main results
 
 * `TauCeti.eventually_sign_det_eq_of_hasDerivAt`: the sign of `det A(t)` near a first-order zero.
-* `TauCeti.det_pos_of_continuous_of_forall_det_ne_zero`: a continuous family of endomorphisms
-  over a preconnected space with nonvanishing determinants has positive determinants if one of
-  them is positive.
 -/
 
 public section
@@ -68,17 +59,5 @@ theorem eventually_sign_det_eq_of_hasDerivAt {A : ℝ → V →L[ℝ] V} {B : V 
     rw [slope_def_module, h₀, sub_zero, smul_smul, mul_inv_cancel₀ (sub_ne_zero.2 hne), one_smul]
   rw [hAt, ContinuousLinearMap.toLinearMap_smul, LinearMap.det_smul, sign_mul, sign_pow]
   exact congrArg _ ht
-
-/-- **Determinants along a family without crossings keep their sign.** If `A(x)` is a continuous
-family of continuous endomorphisms of a real normed space `V`, over a preconnected space, whose
-determinants never vanish, and `det A(x₀) > 0`, then `det A(x) > 0` for every `x`, by the
-intermediate value theorem. -/
-theorem det_pos_of_continuous_of_forall_det_ne_zero {X : Type*} [TopologicalSpace X]
-    [PreconnectedSpace X] {A : X → V →L[ℝ] V} (hA : Continuous A) (hne : ∀ x, (A x).det ≠ 0)
-    {x₀ : X} (h₀ : 0 < (A x₀).det) (x : X) : 0 < (A x).det := by
-  by_contra hle
-  obtain ⟨y, hy⟩ := intermediate_value_univ x x₀ (ContinuousLinearMap.continuous_det.comp hA)
-    ⟨not_lt.1 hle, h₀.le⟩
-  exact hne y hy
 
 end TauCeti
