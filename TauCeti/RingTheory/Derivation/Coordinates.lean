@@ -199,11 +199,11 @@ into `ker χ • N`, then it maps every element into `ker χ • N`: modulo `ker
 depend on `m`-jets at `χ`, which are spanned by these monomials. -/
 theorem apply_mem_smul_top_of_forall_prod_pow_mem {m : ℕ} {D : A →ₗ[R] N}
     (hD : D ∈ differentialOperators R A A N m) (ht : ∀ j, χ (t j) = 0)
-    (hI : RingHom.ker χ ≤ Ideal.span (Set.range t))
+    (hI : RingHom.ker (χ : A →+* R) ≤ Ideal.span (Set.range t))
     (hmono : ∀ β : ι → ℕ, ∑ j, β j ≤ m →
-      D (∏ j, t j ^ β j) ∈ RingHom.ker χ • (⊤ : Submodule A N)) (f : A) :
-    D f ∈ RingHom.ker χ • (⊤ : Submodule A N) := by
-  set I := RingHom.ker χ
+      D (∏ j, t j ^ β j) ∈ RingHom.ker (χ : A →+* R) • (⊤ : Submodule A N)) (f : A) :
+    D f ∈ RingHom.ker (χ : A →+* R) • (⊤ : Submodule A N) := by
+  set I := RingHom.ker (χ : A →+* R)
   let K : Submodule R A := ((I • ⊤ : Submodule A N).restrictScalars R).comap D
   -- Downward induction on the power of `I`: `I ^ (m + 1)` lies in `K`, and each lower power is
   -- spanned modulo the next one by monomials of degree at most `m`.
@@ -263,7 +263,7 @@ theorem coordinateOperator_apply_prod_pow_sub_mem {χ : A →ₐ[R] R} {t : ι �
     (hdt : ∀ i j, d i (t j) = if j = i then 1 else 0) (ht : ∀ j, χ (t j) = 0) {m : ℕ}
     (c : (ι → ℕ) → N) {β : ι → ℕ} (hβ : ∑ j, β j ≤ m) :
     coordinateOperator d hd m c (∏ j, t j ^ β j) - ((∏ j, (β j)! : ℕ) : R) • c β ∈
-      RingHom.ker χ • (⊤ : Submodule A N) := by
+      RingHom.ker (χ : A →+* R) • (⊤ : Submodule A N) := by
   have hcollapse : ∑ k ∈ range (m + 1), ∑ α ∈ piAntidiag univ k,
       χ (multiIndexDeriv d hd α (∏ j, t j ^ β j)) • c α = ((∏ j, (β j)! : ℕ) : R) • c β := by
     simp only [apply_multiIndexDeriv_prod_pow d hd χ hdt ht, ite_smul, zero_smul, sum_ite_eq',
@@ -324,7 +324,7 @@ theorem factorial_smul_coordinateCoeff_sub_apply_mem (χ : A →ₐ[R] R) (u : �
     (D : A →ₗ[R] N) (α : ι → ℕ) :
     ((∏ i, (α i)! : ℕ) : R) • coordinateCoeff u D α -
         D (∏ i, (u i - algebraMap R A (χ (u i))) ^ α i) ∈
-      RingHom.ker χ • (⊤ : Submodule A N) := by
+      RingHom.ker (χ : A →+* R) • (⊤ : Submodule A N) := by
   set coef : (ι → ℕ) → A := fun γ ↦ ∏ i, ((α i).choose (γ i) : A) * (-u i) ^ (α i - γ i)
   have hbin : ∏ i, (u i - algebraMap R A (χ (u i))) ^ α i =
       ∑ γ ∈ Fintype.piFinset fun i ↦ range (α i + 1), χ (coef γ) • ∏ i, u i ^ γ i := by
@@ -343,9 +343,9 @@ theorem factorial_smul_coordinateCoeff_sub_apply_mem (χ : A →ₐ[R] R) (u : �
 
 variable {u : ι → A} (hdu : ∀ i j, d i (u j) = if j = i then 1 else 0)
   {X : Type*} (ev : X → A →ₐ[R] R)
-  (hker : ∀ x, RingHom.ker (ev x) ≤
+  (hker : ∀ x, RingHom.ker (ev x : A →+* R) ≤
     Ideal.span (Set.range fun i ↦ u i - algebraMap R A (ev x (u i))))
-  (hsep : ∀ y : N, (∀ x, y ∈ RingHom.ker (ev x) • (⊤ : Submodule A N)) → y = 0)
+  (hsep : ∀ y : N, (∀ x, y ∈ RingHom.ker (ev x : A →+* R) • (⊤ : Submodule A N)) → y = 0)
 
 omit [Fintype ι] [Algebra ℚ R] in
 include hdu in

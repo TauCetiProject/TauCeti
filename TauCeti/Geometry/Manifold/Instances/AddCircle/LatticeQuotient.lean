@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Torus
 
 Let `L` be a full lattice in a finite-dimensional real normed space `E`, with a `ℤ`-basis `b`
 indexed by `ι`. The orbit space `E / L` of translation by `L` is a smooth manifold modelled on `E`
-(`TauCeti.instIsManifoldAddQuotient`), and for a period `p > 0` the torus `ι → AddCircle p` is a
+(`AddAction.instIsManifoldQuotient`), and for a period `p > 0` the torus `ι → AddCircle p` is a
 smooth manifold modelled on `ModelWithCorners.pi fun _ ↦ 𝓘(ℝ)` (`TauCeti.instIsManifoldPi`). The
 circle coordinates of `b`, which reduce the real coordinates `xᵢ` of `x` in the basis `b`
 modulo one (`Module.Basis.orbitRelQuotientLatticeEquiv`), rescaled to period `p`, give the map

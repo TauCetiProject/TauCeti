@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Dawson
-public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The complex error functions
@@ -28,10 +27,15 @@ The Fresnel integrals are in `TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Basi
 * `TauCeti.Complex.deriv_erf_ne_zero`: `erf′` never vanishes.
 * `TauCeti.Complex.erf_I_mul`: `erf(iz) = (2i/√π) e^{z²} F(z)` for complex `z`, with Dawson's
   integral `F = TauCeti.dawson`.
+* `TauCeti.dawson_eq_erf_I_mul`, `TauCeti.dawson_eq_faddeeva`: Dawson's integral through
+  the error and Faddeeva functions (DLMF 7.5.1).
 * `TauCeti.Complex.erf_I_mul_ofReal`: `erf (iy) = (2i/√π) y ∫₀¹ e^{(sy)²} ds` for real `y`.
 * `TauCeti.Complex.norm_erf_le`: the growth bound `|erf z| ≤ (2/√π) |z| e^{|z|²}`.
 * `TauCeti.Complex.erf_conj`, `TauCeti.faddeeva_neg_conj`: the conjugation symmetries.
 * `TauCeti.Complex.erf_sqrt_pi_mul`: `2 ∫₀ʷ e^{−πt²} dt = erf(√π w)` along the segment.
+* `TauCeti.faddeeva_neg`: the reflection formula DLMF 7.4.3.
+* `TauCeti.faddeeva_I_mul`, `TauCeti.faddeeva_I_mul_ofReal`: `w(iz) = e^{z²} erfc z` and
+  its restriction to real `z`.
 * Special values and symmetry identities: `erf` is odd, `w(0) = 1`, and `w(iy) = e^{y²} erfc y`
   for real `y`.
 
@@ -45,12 +49,15 @@ differentiating under the integral sign. Oddness and the conjugation symmetry co
 
 The definitions and proofs are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), files `DLMF/ErrorFunctions/Basic/Functions.lean` and
-`DLMF/Confluent/Basic/ErrorFunctions.lean`, and the erf–Dawson relation from
+`DLMF/Confluent/Basic/ErrorFunctions.lean`, and the erf–Dawson and Faddeeva relations from
 `DLMF/ErrorFunctions/Relations.lean`.
 
 ## References
 
-* [DLMF] *NIST Digital Library of Mathematical Functions*, §7.2, <https://dlmf.nist.gov/7.2>.
+* [DLMF] *NIST Digital Library of Mathematical Functions*, §7.2, <https://dlmf.nist.gov/7.2>,
+  §7.4, <https://dlmf.nist.gov/7.4>, and §7.5, <https://dlmf.nist.gov/7.5>.
+* N. M. Temme, *Special Functions: An Introduction to the Classical Functions of Mathematical
+  Physics*, Wiley, 1996, §11.1, p. 276.
 -/
 
 public section
@@ -247,19 +254,44 @@ theorem differentiable_faddeeva : Differentiable ℂ faddeeva := by
 @[simp]
 theorem faddeeva_zero : faddeeva 0 = 1 := by simp [faddeeva_def]
 
+/-- `w(−z) = 2e^{−z²} − w(z)` (DLMF 7.4.3). -/
+@[simp]
+theorem faddeeva_neg (z : ℂ) : faddeeva (-z) = 2 * cexp (-z ^ 2) - faddeeva z := by
+  rw [faddeeva_def, faddeeva_def, neg_sq, mul_neg, Complex.erfc_neg]
+  ring
+
+/-- `w(iz) = e^{z²} erfc z`. -/
+theorem faddeeva_I_mul (z : ℂ) : faddeeva (I * z) = cexp (z ^ 2) * Complex.erfc z := by
+  have h1 : -I * (I * z) = z := by linear_combination -z * I_sq
+  rw [faddeeva_def, h1, mul_pow, I_sq, neg_one_mul, neg_neg]
+
 /-- `w(iy) = e^{y²} erfc y` for real `y`, with `TauCeti.Real.erfc`. -/
-theorem faddeeva_I_mul (y : ℝ) :
+theorem faddeeva_I_mul_ofReal (y : ℝ) :
     faddeeva (I * y) = (Real.exp (y ^ 2) : ℂ) * (TauCeti.Real.erfc y : ℂ) := by
-  have h1 : -I * (I * y) = (y : ℂ) := by linear_combination (-(y : ℂ)) * I_sq
-  have h2 : -(I * (y : ℂ)) ^ 2 = ((y ^ 2 : ℝ) : ℂ) := by
-    push_cast
-    linear_combination (-(y : ℂ) ^ 2) * I_sq
-  rw [faddeeva_def, h1, h2, Complex.erfc_ofReal, ofReal_exp]
+  rw [faddeeva_I_mul, Complex.erfc_ofReal, ← ofReal_pow, ← ofReal_exp]
 
 /-- `w(−conj z) = conj (w z)`. -/
 theorem faddeeva_neg_conj (z : ℂ) : faddeeva (-conj z) = conj (faddeeva z) := by
   have h : -I * -conj z = conj (-I * z) := by simp [conj_I]
   rw [faddeeva_def, faddeeva_def, h, Complex.erfc_conj, map_mul, ← exp_conj]
   simp [map_neg, map_pow]
+
+/-- **Dawson's integral through the error function** (DLMF 7.5.1):
+`F(z) = −(i√π/2) e^{−z²} erf(iz)`. -/
+theorem dawson_eq_erf_I_mul (z : ℂ) :
+    dawson z = -I * (Real.sqrt π : ℂ) / 2 * (cexp (-z ^ 2) * Complex.erf (I * z)) := by
+  have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr Real.pi_pos)
+  have hexp : cexp (-z ^ 2) * cexp (z ^ 2) = 1 := by
+    simp [Complex.exp_neg]
+  rw [Complex.erf_I_mul]
+  field_simp
+  linear_combination dawson z * (cexp (-z ^ 2) * cexp (z ^ 2)) * I_sq - dawson z * hexp
+
+/-- **Dawson's integral through the Faddeeva function** (DLMF 7.5.1):
+`F(z) = (i√π/2)(e^{−z²} − w(z))`. -/
+theorem dawson_eq_faddeeva (z : ℂ) :
+    dawson z = I * (Real.sqrt π : ℂ) / 2 * (cexp (-z ^ 2) - faddeeva z) := by
+  rw [faddeeva_def, Complex.erfc_def, neg_mul, Complex.erf_neg, dawson_eq_erf_I_mul]
+  ring
 
 end TauCeti

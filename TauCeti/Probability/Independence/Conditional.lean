@@ -52,6 +52,8 @@ the generic contraction-independence identity that feeds them:
   the observation `Y`, the conditional law of `f (Y, X)` given `Y = y` is the law of `f (y, X)`,
   and conditional independence of `f (Y, X)` and `g (Y, X)` given `Y` is almost sure
   independence of `f (y, X)` and `g (y, X)`.
+* `condIndep_sup_self_right` — the conditioning σ-algebra may be joined to one side of a
+  conditional independence.
 
 The first four results feed the de Finetti block-product factorisation / prefix-deletion drop-info
 step — the standard conditional-independence characterisation of the de Finetti route; see
@@ -291,6 +293,18 @@ theorem condIndep_of_condIndep_of_le_of_le {Ω : Type*} {mΩ : MeasurableSpace �
   rw [sup_eq_left.mpr (hGG'.trans hG'H)] at hdrop
   exact hdrop.trans
     (TauCeti.MeasureTheory.condExp_ae_eq_of_le_of_le hGG' hG'H hmH hdrop).symm
+
+/-- **The conditioning information may be added to one side.** If `mF` and `mH` are conditionally
+independent given `mG`, then `mF` is conditionally independent of the join `mH ⊔ mG` given `mG`. -/
+theorem condIndep_sup_self_right {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    [StandardBorelSpace Ω] {μ : @Measure Ω mΩ} [IsFiniteMeasure μ]
+    {mF mG mH : MeasurableSpace Ω} (hmF : mF ≤ mΩ) (hmG : mG ≤ mΩ)
+    (hmH : mH ≤ mΩ) (h : CondIndep mG mF mH hmG μ) :
+    CondIndep mG mF (mH ⊔ mG) hmG μ := by
+  apply CondIndep.symm
+  refine condIndep_of_indicator_condExp_eq (sup_le hmH hmG) hmG hmF fun F hF ↦ ?_
+  rw [sup_assoc, sup_idem]
+  exact condExp_indicator_sup_eq_of_condIndep hmH hmG hmF h.symm hF
 
 /-! ### Kallenberg Lemma 1.3 (contraction-independence)
 

@@ -168,13 +168,13 @@ matrix `t • 1` has `t = 1`. So the scalar clause for pure Hodge structures of 
 fails for this mixed one. -/
 theorem eq_one_of_pointToGeneralLinear_eq_scalar_mixedTateComodule {A : Type*} [CommRing A]
     [Algebra ℚ A] (g : WithConv (coordinateHopfAlgebra ℚ 2 →ₐ[ℚ] A))
-    (hg : (mumfordTateHopfIdeal h₀).toIdeal ≤ RingHom.ker g.ofConv) {t : A}
+    (hg : (mumfordTateHopfIdeal h₀).toIdeal ≤ RingHom.ker (g.ofConv : _ →+* A)) {t : A}
     (ht : (pointToGeneralLinear 2 g : Matrix (Fin 2) (Fin 2) A) = Matrix.scalar (Fin 2) t) :
     t = 1 := by
   have h0 := hg genericMatrix_zero_zero_sub_one_mem_mumfordTateHopfIdeal_mixedTateComodule
   have h1 := congr_fun₂ ht 0 0
   rw [pointToGeneralLinear_apply] at h1
-  rw [RingHom.mem_ker, map_sub, map_one, sub_eq_zero, genericMatrix_apply] at h0
+  rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, map_one, sub_eq_zero, genericMatrix_apply] at h0
   simpa [h0] using h1.symm
 
 end TauCeti.DeligneTorus
