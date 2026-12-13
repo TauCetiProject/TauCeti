@@ -25,7 +25,7 @@ the same bound as for a Gaussian matrix: with `g(ε) = ε² / 2 - ε³ / 3`,
 
 For a unit vector `u`, the coordinates `Qᵢ = ∑ⱼ Rᵢⱼ uⱼ` of `Ru` are independent, since the rows of
 `R` are independent, and each `Qᵢ` is again sub-Gaussian with variance proxy `1` and has second
-moment `1`. The tails of `∑ᵢ Qᵢ ^ 2` are then those of
+moment `1`. The deviation bounds of `∑ᵢ Qᵢ ^ 2` are then those of
 `TauCeti.Probability.Moments.SubGaussian.SquaredSum`.
 
 The three Johnson-Lindenstrauss entry laws (`TauCeti.Probability.IsJLEntryLaw`) satisfy the
@@ -84,11 +84,9 @@ theorem subgaussian_jl_tail (x : n → ℝ) {ε : ℝ} (hε : 0 ≤ ε)
     exact inv_mul_cancel₀ hv.ne'
   set Q : m → Ω → ℝ := fun i ω ↦ R ω i ⬝ᵥ u
   have hS (ω : Ω) : (R ω *ᵥ x) ⬝ᵥ (R ω *ᵥ x) = v * ∑ i, Q i ω ^ 2 := by
-    have hrow (i : m) : (R ω *ᵥ x) i = √v * Q i ω := by
-      simp only [Matrix.mulVec, dotProduct, hx, Q, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun j _ ↦ by ring
-    simp only [dotProduct, hrow, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ by linear_combination Q i ω ^ 2 * mul_self_sqrt hv.le
+    rw [show x = √v • u from funext hx, Matrix.mulVec_smul, smul_dotProduct, dotProduct_smul,
+      smul_eq_mul, smul_eq_mul, ← mul_assoc, mul_self_sqrt hv.le]
+    simp [dotProduct, Q, Matrix.mulVec, sq]
   have hQind : iIndepFun Q μ := by
     have hrows := hind.matrix_row fun i j ↦ (hlaw (i, j)).aemeasurable
     exact hrows.comp (fun _ r ↦ ∑ j, r j * u j) fun _ ↦ by fun_prop
@@ -107,7 +105,8 @@ theorem subgaussian_jl_tail (x : n → ℝ) {ε : ℝ} (hε : 0 ≤ ε)
       (fun j ↦ (hr (i, j)).integral_eq_zero) u
     simp only [e, mul_one] at h
     exact h.trans hu
-  -- The deviation event is the two-sided chi-squared event for the `Q i`.
+  -- The deviation event is the two-sided deviation event for the sum of squared row projections
+  -- `Q i`, bounded in `TauCeti.Probability.Moments.SubGaussian.SquaredSum`.
   refine le_trans (measureReal_mono fun ω hω ↦ ?_)
     (hQind.measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le hsubQ h2Q hε)
   rw [mem_ofPred_eq, hS, show (Fintype.card m : ℝ)⁻¹ * (v * ∑ i, Q i ω ^ 2) - v =

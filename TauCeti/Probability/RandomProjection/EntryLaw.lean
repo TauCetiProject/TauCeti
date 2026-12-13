@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.SparseSign.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
 
 /-!
 # Entry laws of Johnson-Lindenstrauss matrices
@@ -87,7 +88,7 @@ theorem IsJLEntryLaw.integral_sq {ν : Measure ℝ} (hν : IsJLEntryLaw ν) : �
 theorem IsJLEntryLaw.hasSubgaussianMGF_id {ν : Measure ℝ} (hν : IsJLEntryLaw ν) :
     HasSubgaussianMGF id 1 ν := by
   rcases hν with rfl | rfl | rfl
-  · exact ⟨fun _ ↦ integrable_exp_mul_gaussianReal _, fun t ↦ by simp [mgf_id_gaussianReal]⟩
+  · exact (HasLaw.id (μ := gaussianReal 0 1)).hasSubgaussianMGF
   · exact ⟨fun _ ↦ integrable_rademacherMeasure _, fun t ↦ by
       simpa using Real.cosh_le_exp_half_sq t⟩
   · exact hasSubgaussianMGF_id_sparseSignMeasure

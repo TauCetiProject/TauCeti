@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Ring.Pow
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -95,14 +96,9 @@ theorem doubleFactorial_two_mul_sub_one_le_pow (n : ℕ) : (2 * n - 1)‼ ≤ n 
 /-- `3 ^ (n - 1) ≤ (2n - 1)‼`: each factor `2k + 1` of `(2n - 1)‼` with `k ≥ 1` is at least `3`. -/
 theorem three_pow_sub_one_le_doubleFactorial_two_mul_sub_one (n : ℕ) :
     3 ^ (n - 1) ≤ (2 * n - 1)‼ := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rcases n with _ | n
-    · simp
-    simp only [Nat.add_sub_cancel] at ih ⊢
-    rw [show 2 * (n + 1 + 1) - 1 = 2 * (n + 1) - 1 + 2 by omega, doubleFactorial_add_two, pow_succ,
-      mul_comm]
-    exact Nat.mul_le_mul (by omega) ih
+  rcases n with _ | m
+  · simp
+  rw [show 2 * (m + 1) - 1 = 2 * m + 1 by omega, Nat.add_sub_cancel, doubleFactorial_eq_prod_odd]
+  simpa using Finset.pow_card_le_prod (Finset.range m) _ 3 fun i _ ↦ by omega
 
 end Nat

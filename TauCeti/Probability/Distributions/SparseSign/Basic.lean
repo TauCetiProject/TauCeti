@@ -9,9 +9,12 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.SubGaussian
 public import Mathlib.Probability.Moments.Variance
+public import TauCeti.MeasureTheory.Measure.AtomMixture
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # The sparse sign distribution
@@ -29,7 +32,7 @@ the sparse random projections of Achlioptas: it is symmetric, its mean is `0`, i
 
 * `TauCeti.Probability.integral_sparseSignMeasure`: integration against the sparse sign law is the
   weighted average `f (√3) / 6 + 2 f 0 / 3 + f (-√3) / 6`.
-* `TauCeti.Probability.sparseSignMeasure_map_neg`: the law is invariant under `x ↦ -x`.
+* `TauCeti.Probability.isNegInvariant_sparseSignMeasure`: the law is invariant under `x ↦ -x`.
 * `TauCeti.Probability.integral_pow_two_mul_sparseSignMeasure`: the even moment `∫ x ^ (2 m)` is
   `3 ^ (m - 1)`, with natural subtraction, so the moment of order `0` is `1`.
 * `TauCeti.Probability.integral_pow_sparseSignMeasure_of_odd`: the odd moments are `0`.
@@ -54,29 +57,26 @@ open scoped Nat
 
 namespace TauCeti.Probability
 
-/-- The sparse sign law: mass `1 / 6` at `√3`, mass `2 / 3` at `0` and mass `1 / 6` at `-√3`. -/
+/-- The sparse sign law: mass `1 / 6` at `√3`, mass `2 / 3` at `0` and mass `1 / 6` at `-√3`.
+It is the mixture of an atom of weight `2 / 3` at `0` with the Rademacher law scaled by `√3`. -/
 def sparseSignMeasure : Measure ℝ :=
-  (1 / 6 : ENNReal) • Measure.dirac (√3) + (2 / 3 : ENNReal) • Measure.dirac 0 +
-    (1 / 6 : ENNReal) • Measure.dirac (-√3)
+  (rademacherMeasure.map (√3 * ·)).atomMixture 0 ⟨2 / 3, by norm_num, by norm_num⟩
+
+/-- Multiplication by `√3` is a measurable embedding. -/
+private theorem measurableEmbedding_sqrt_three_mul : MeasurableEmbedding (√3 * · : ℝ → ℝ) :=
+  measurableEmbedding_mulLeft₀ (by positivity)
 
 /-- The sparse sign law is a probability measure. -/
 instance : IsProbabilityMeasure sparseSignMeasure := by
-  constructor
-  simp only [sparseSignMeasure, _root_.add_apply, _root_.smul_apply, measure_univ, smul_eq_mul,
-    mul_one]
-  refine (ENNReal.toReal_eq_one_iff _).1 ?_
-  rw [ENNReal.toReal_add (by finiteness) (by finiteness),
-    ENNReal.toReal_add (by finiteness) (by finiteness)]
-  simp only [ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat]
-  norm_num
+  rw [sparseSignMeasure]
+  infer_instance
 
 /-- Every function is integrable with respect to the finitely supported sparse sign law. -/
 @[simp]
 theorem integrable_sparseSignMeasure {E : Type*} [NormedAddCommGroup E] (f : ℝ → E) :
-    Integrable f sparseSignMeasure := by
-  have hdirac (a : ℝ) : Integrable f (Measure.dirac a) := integrable_dirac eNorm_lt_top
-  exact (((hdirac _).smul_measure (by norm_num)).add_measure
-    ((hdirac _).smul_measure (by norm_num))).add_measure ((hdirac _).smul_measure (by norm_num))
+    Integrable f sparseSignMeasure :=
+  _root_.Integrable.atomMixture (measurableEmbedding_sqrt_three_mul.integrable_map_iff.2
+    (integrable_rademacherMeasure _)) _ _
 
 /-- Integration against the sparse sign law is the weighted average of the values at `√3`, `0`
 and `-√3`, with weights `1 / 6`, `2 / 3` and `1 / 6`. -/
@@ -84,36 +84,27 @@ theorem integral_sparseSignMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpa
     [CompleteSpace E] (f : ℝ → E) :
     ∫ x, f x ∂sparseSignMeasure =
       (1 / 6 : ℝ) • f (√3) + (2 / 3 : ℝ) • f 0 + (1 / 6 : ℝ) • f (-√3) := by
-  have hdirac (a : ℝ) : Integrable f (Measure.dirac a) := integrable_dirac eNorm_lt_top
-  rw [sparseSignMeasure, integral_add_measure, integral_add_measure, integral_smul_measure,
-    integral_smul_measure, integral_smul_measure, integral_dirac, integral_dirac, integral_dirac]
-  · norm_num
-  all_goals
-    first
-    | exact (hdirac _).smul_measure (by norm_num)
-    | exact ((hdirac _).smul_measure (by norm_num)).add_measure
-        ((hdirac _).smul_measure (by norm_num))
-
-/-- The sparse sign law is invariant under reflection in the origin. -/
-theorem sparseSignMeasure_map_neg :
-    sparseSignMeasure.map (fun x : ℝ ↦ -x) = sparseSignMeasure := by
-  rw [sparseSignMeasure, Measure.map_add _ _ measurable_neg, Measure.map_add _ _ measurable_neg,
-    Measure.map_smul, Measure.map_smul, Measure.map_smul, Measure.map_dirac' measurable_neg,
-    Measure.map_dirac' measurable_neg, Measure.map_dirac' measurable_neg, neg_neg, neg_zero,
-    add_comm _ ((1 / 6 : ENNReal) • Measure.dirac (√3)), add_comm _ ((2 / 3 : ENNReal) • _)]
-  · exact (add_assoc _ _ _).symm
-  all_goals exact measurable_neg.aemeasurable
+  rw [sparseSignMeasure, Measure.integral_atomMixture _ _ _ _
+    (measurableEmbedding_sqrt_three_mul.integrable_map_iff.2 (integrable_rademacherMeasure _)),
+    measurableEmbedding_sqrt_three_mul.integral_map, integral_rademacherMeasure]
+  simp only [mul_neg, mul_one, smul_add, smul_smul]
+  module
 
 /-- The sparse sign law is invariant under negation. -/
-instance : sparseSignMeasure.IsNegInvariant :=
-  ⟨by simpa [Measure.neg_def] using sparseSignMeasure_map_neg⟩
+instance isNegInvariant_sparseSignMeasure : sparseSignMeasure.IsNegInvariant := by
+  refine ⟨?_⟩
+  have hcomm : (fun x : ℝ ↦ -x) ∘ (√3 * ·) = (√3 * ·) ∘ (fun x : ℝ ↦ -x) := by
+    ext x
+    simp
+  rw [Measure.neg_def, sparseSignMeasure, Measure.map_atomMixture _ _ _ measurable_neg,
+    Measure.map_map measurable_neg measurableEmbedding_sqrt_three_mul.measurable, hcomm,
+    ← Measure.map_map measurableEmbedding_sqrt_three_mul.measurable measurable_neg,
+    Measure.map_neg_eq_self, neg_zero]
 
 /-- The odd moments of the sparse sign law are `0`. -/
 theorem integral_pow_sparseSignMeasure_of_odd {n : ℕ} (hn : Odd n) :
-    ∫ x : ℝ, x ^ n ∂sparseSignMeasure = 0 := by
-  rw [integral_sparseSignMeasure, hn.neg_pow, zero_pow hn.pos.ne']
-  simp only [smul_eq_mul]
-  ring
+    ∫ x : ℝ, x ^ n ∂sparseSignMeasure = 0 :=
+  integral_eq_zero_of_odd (Filter.Eventually.of_forall fun x ↦ hn.neg_pow x)
 
 /-- The even moment of order `2 m` of the sparse sign law is `3 ^ (m - 1)`. With natural
 subtraction, the case `m = 0` reads `∫ 1 = 1`. -/
@@ -157,10 +148,13 @@ theorem mgf_id_sparseSignMeasure (t : ℝ) :
   simp only [id_eq, smul_eq_mul, mul_zero, exp_zero]
   ring_nf
 
-/-- The moment generating function of the sparse sign law is at most `exp (t ^ 2 / 2)`, the
-moment generating function of the standard Gaussian law. The power series of the two sides are
-compared term by term: `3 ^ (n - 1) / (2n)! ≤ 1 / (2 ^ n n!)` since `3 ^ (n - 1) ≤ (2n - 1)‼`. -/
-theorem mgf_id_sparseSignMeasure_le (t : ℝ) : mgf id sparseSignMeasure t ≤ exp (t ^ 2 / 2) := by
+/-- The sparse sign law is sub-Gaussian with variance proxy `1`: its moment generating function
+is at most `exp (t ^ 2 / 2)`, the moment generating function of the standard Gaussian law. The
+power series of the two sides are compared term by term: `3 ^ (n - 1) / (2n)! ≤ 1 / (2 ^ n n!)`
+since `3 ^ (n - 1) ≤ (2n - 1)‼`. -/
+theorem hasSubgaussianMGF_id_sparseSignMeasure : HasSubgaussianMGF id 1 sparseSignMeasure := by
+  refine ⟨fun _ ↦ integrable_sparseSignMeasure _, fun t ↦ ?_⟩
+  rw [NNReal.coe_one, one_mul]
   have hcosh := ((hasSum_cosh (√3 * t)).div_const 3).add (hasSum_ite_eq 0 (2 / 3 : ℝ))
   have hexp := NormedSpace.expSeries_div_hasSum_exp (t ^ 2 / 2)
   rw [← exp_eq_exp_ℝ] at hexp
@@ -181,10 +175,5 @@ theorem mgf_id_sparseSignMeasure_le (t : ℝ) : mgf id sparseSignMeasure t ≤ e
   simp only [div_div]
   rw [div_le_div_iff₀ (by positivity) (by positivity)]
   nlinarith [mul_le_mul_of_nonneg_right h3 (mul_nonneg hT hA.le)]
-
-/-- The sparse sign law is sub-Gaussian with variance proxy `1`. -/
-theorem hasSubgaussianMGF_id_sparseSignMeasure : HasSubgaussianMGF id 1 sparseSignMeasure :=
-  ⟨fun _ ↦ integrable_sparseSignMeasure _, fun t ↦ by
-    simpa using mgf_id_sparseSignMeasure_le t⟩
 
 end TauCeti.Probability

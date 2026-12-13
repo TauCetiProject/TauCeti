@@ -177,10 +177,8 @@ private theorem chernoff_exponent_chiSquaredMeasure {k β : ℝ} (hk : 0 ≤ k) 
   have hs : (1 - β⁻¹) / 2 < 2⁻¹ := by
     have := inv_pos.2 hβ
     linarith
-  have h1 : 1 - 2 * ((1 - β⁻¹) / 2) = β⁻¹ := by ring
-  rw [cgf_id_chiSquaredMeasure hk hs, h1, log_inv]
-  field_simp
-  ring
+  rw [cgf_id_chiSquaredMeasure hk hs]
+  exact neg_mul_add_neg_mul_log_one_sub_two_mul_eq hβ
 
 /-- The upper chi-squared tail in rate-function form: for `Z` of law `χ²ₖ` and `β ≥ 1`,
 `P(Z ≥ βk) ≤ exp(-k(β - 1 - log β)/2)` (Dasgupta–Gupta, Lemma 2.2). The bound holds for every
@@ -242,11 +240,7 @@ theorem chiSquared_tail_upper_jl {k ε : ℝ} (hε : 0 ≤ ε) :
   · simp only [chiSquaredMeasure_of_neg hk, measureReal_zero]
     positivity
   refine (chiSquared_tail_upper_rate (by linarith)).trans (exp_le_exp.2 ?_)
-  -- `ε - log (1 + ε) ≥ ε² / 2 - ε³ / 3`.
-  have := log_one_add_le_cubic hε
-  have : k * (ε ^ 2 / 2 - ε ^ 3 / 3) ≤ k * ((1 + ε) - 1 - log (1 + ε)) :=
-    mul_le_mul_of_nonneg_left (by linarith) hk
-  linarith
+  linarith [mul_sq_div_two_sub_pow_three_div_three_le_mul_sub_log hk hε]
 
 /-- The lower chi-squared tail with the Johnson–Lindenstrauss exponent: for `Z` of law `χ²ₖ` and
 `ε ≥ 0`, `P(Z < (1 - ε) k) ≤ exp (-k (ε² / 2 - ε³ / 3) / 2)`. The bound holds for every real `k`,

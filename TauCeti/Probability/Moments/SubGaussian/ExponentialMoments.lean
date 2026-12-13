@@ -167,10 +167,8 @@ theorem integral_pow_four_le_three_mul_sq [IsProbabilityMeasure μ] (h : HasSubg
     (h2 : (c : ℝ) ≤ ∫ ω, X ω ^ 2 ∂μ) : ∫ ω, X ω ^ 4 ∂μ ≤ 3 * (c : ℝ) ^ 2 := by
   have hX2 : Integrable (fun ω ↦ X ω ^ 2) μ := (h.memLp 2).integrable_sq
   have hX4 : Integrable (fun ω ↦ X ω ^ 4) μ := by
-    have hX' : MemLp X ((4 : ℕ) : ℝ≥0∞) μ := by exact_mod_cast h.memLp 4
-    refine (hX'.integrable_norm_pow (by norm_num)).congr (ae_of_all _ fun ω ↦ ?_)
-    dsimp only
-    rw [Real.norm_eq_abs, Even.pow_abs ⟨2, rfl⟩]
+    simpa only [Real.norm_eq_abs, Even.pow_abs (n := 4) ⟨2, rfl⟩] using
+      (by exact_mod_cast h.memLp 4 : MemLp X (4 : ℕ) μ).integrable_norm_pow'
   have hc : (0 : ℝ) ≤ c := c.coe_nonneg
   -- For `0 < s` with `c s ≤ 1/8`, `1 + s E X ^ 2 + s ^ 2 E X ^ 4 / 2 ≤ E exp (s X ^ 2)`
   -- `≤ 1 + c s + 3 (c s) ^ 2 / 2 + 5 (c s) ^ 3`.
