@@ -246,16 +246,6 @@ private theorem apply_eq_sum_frameCoeff_smul (h : Cₛ^∞⟮𝓘(ℝ, Coordinat
   conv_lhs => rw [eq_sum_frameCoeff_smul t hχ b hχ1 h]
   simp [ContMDiffSection.coe_sum, ContMDiffSection.smul_apply_of_normedAlgebra]
 
-/-- A vector of a fibre is the sum of the cut-off frame vectors times its coefficients
-`χᵢ(x) bⱼ*(tᵢ,ₓ w)`. -/
-private theorem eq_sum_smul_frameSection [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M]
-    {x : M} (w : F x) :
-    w = ∑ q, (χ q.1 x • (b.coord q.2).toContinuousLinearMap
-      ((t q.1).continuousLinearMapAt ℂ x w)) • frameSection t hχ b q x := by
-  obtain ⟨h, hh, hhx⟩ := FiberBundle.exists_contMDiff_section_eq 𝓘(ℝ, CoordinateSpace n) W ∞ w
-  have := apply_eq_sum_frameCoeff_smul t hχ b hχ1 ⟨h, hh⟩ x
-  simpa [frameCoeff, Bundle.Trivialization.cutoffFrameCoeff_apply, hhx] using this
-
 end Frame
 
 /-! ### The moved operator in cut-off frames -/
@@ -429,10 +419,11 @@ private theorem sum_sum_outputWeight_mul_mul_inputWeight [IsManifold 𝓘(ℝ, C
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   -- Expand the image under `L` of each frame vector of `E` in the cut-off frames of `F`.
-  conv_rhs => rw [eq_sum_smul_frameSection tF hχF bF hχF1
-    (L (frameSection tE hχE bE q ((ρ g).symm x)))]
-  simp only [map_sum, map_smul, smul_eq_mul, Finset.mul_sum, Finset.smul_sum, outputWeight]
-  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  conv_rhs => rw [Bundle.Trivialization.eq_sum_sum_smul_coord_smul_cutoffFrameSection_apply tF χF
+    hχF bF (L (frameSection tE hχE bE q ((ρ g).symm x))) fun _ ↦ hχF1 _]
+  simp only [map_sum, map_smul, smul_eq_mul, Finset.mul_sum, Finset.smul_sum, outputWeight,
+    Fintype.sum_prod_type, frameSection]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   simp only [Complex.real_smul]
   ring
 

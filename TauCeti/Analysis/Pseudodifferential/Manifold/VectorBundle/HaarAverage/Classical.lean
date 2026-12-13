@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.HaarAverage
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Square
 
 /-!
 # Averaging classical pseudodifferential operators between bundles over a compact group
@@ -45,8 +45,8 @@ not computed here.
 ## The argument
 
 Choose finitely many trivializations `tₖ` of `F`, smooth functions `gₖ` supported in their base
-sets with `∑ₖ gₖ² = 1` (`IsCompact.exists_sum_sq_eq_one`), and a basis `(bⱼ)` of the model fibre;
-likewise for `E`. Every section `h` of `F` is `∑ₖⱼ gₖ bⱼ*(tₖ h) · gₖ tₖ⁻¹ bⱼ`
+sets with `∑ₖ gₖ² = 1` (`IsCompact.exists_sum_sq_eq_one_trivializationAt`), and a basis `(bⱼ)`
+of the model fibre; likewise for `E`. Every section `h` of `F` is `∑ₖⱼ gₖ bⱼ*(tₖ h) · gₖ tₖ⁻¹ bⱼ`
 (`ContMDiffSection.eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection`), and every vector of a fibre
 has the same expansion
 (`Bundle.Trivialization.eq_sum_sum_smul_coord_smul_cutoffFrameSection_apply`).
@@ -425,12 +425,10 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_i
         φ (Q s x) = ∫ g, φ (Φ g x (P (σ g s) ((ρ g).symm x))) ∂ν := by
   -- Cut-off frames of `E` and `F` from square partitions of unity subordinate to the base sets of
   -- trivializations.
-  obtain ⟨ιE, _, cE, χE, hχE, hχE1⟩ := isCompact_univ.exists_sum_sq_eq_one
-    𝓘(ℝ, CoordinateSpace n) (U := fun x ↦ (trivializationAt V E x).baseSet) fun x _ ↦
-      (trivializationAt V E x).open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' x)
-  obtain ⟨ιF, _, cF, χF, hχF, hχF1⟩ := isCompact_univ.exists_sum_sq_eq_one
-    𝓘(ℝ, CoordinateSpace n) (U := fun x ↦ (trivializationAt W F x).baseSet) fun x _ ↦
-      (trivializationAt W F x).open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' x)
+  obtain ⟨ιE, _, cE, χE, hχE, hχE1⟩ :=
+    isCompact_univ.exists_sum_sq_eq_one_trivializationAt 𝓘(ℝ, CoordinateSpace n) V E
+  obtain ⟨ιF, _, cF, χF, hχF, hχF1⟩ :=
+    isCompact_univ.exists_sum_sq_eq_one_trivializationAt 𝓘(ℝ, CoordinateSpace n) W F
   set tE : ιE → Trivialization V (π V E) := fun a ↦ trivializationAt V E (cE a)
   set tF : ιF → Trivialization W (π W F) := fun k ↦ trivializationAt W F (cF k)
   have hχE' (a : ιE) : tsupport (χE a) ⊆ (tE a).baseSet := (hχE a).2
