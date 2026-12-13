@@ -42,6 +42,9 @@ determinant localization.
 * `TauCeti.MatrixMonoid.pointsMulEquiv`: the monoid of points is the monoid of matrices.
 * `TauCeti.MatrixMonoid.pointToMatrix_toConv_comp`: the identification is natural in the value
   algebra.
+* `TauCeti.MatrixMonoid.algHom_ext_pointToMatrix` and
+  `TauCeti.MatrixMonoid.bialgEquiv_ext_genericMatrix`: morphisms out of the coordinate bialgebra
+  are determined by the image of the generic matrix.
 
 ## References
 
@@ -88,6 +91,20 @@ theorem map_counitAlgHom_genericMatrix :
     (genericMatrix R ι).map (Bialgebra.counitAlgHom R (coordinateBialgebra R ι)) = 1 := by
   ext i j
   simp [Matrix.one_apply]
+
+variable {R ι} in
+/-- Pushing the comultiplication of the generic matrix through `φ ⊗ φ`, for an algebra morphism
+`φ` out of the coordinate bialgebra, gives the product of the images of `X.map φ` under the two
+tensor inclusions. -/
+theorem map_tensorMap_comp_comulAlgHom_genericMatrix {B : Type*} [CommSemiring B]
+    [Algebra R B] (φ : coordinateBialgebra R ι →ₐ[R] B) :
+    (genericMatrix R ι).map
+        ((Algebra.TensorProduct.map φ φ).comp (Bialgebra.comulAlgHom R _)) =
+      ((genericMatrix R ι).map φ).map (Algebra.TensorProduct.includeLeft (R := R) (S := R)) *
+        ((genericMatrix R ι).map φ).map (Algebra.TensorProduct.includeRight (R := R)) := by
+  rw [AlgHom.coe_comp, ← Matrix.map_map, map_comulAlgHom_genericMatrix]
+  ext i j
+  simp [Matrix.mul_apply, map_sum]
 
 section Points
 
@@ -214,6 +231,24 @@ theorem matrixToPoint_map {B : Type*} [CommSemiring B] [Algebra R B] (φ : A →
 theorem map_genericMatrix_eq_pointToMatrix (f : coordinateBialgebra R ι →ₐ[R] A) :
     (genericMatrix R ι).map f = pointToMatrix (toConv f) :=
   (rfl)
+
+/-- Two algebra morphisms out of the matrix-coordinate bialgebra are equal once their matrices
+are. -/
+theorem algHom_ext_pointToMatrix {f g : coordinateBialgebra R ι →ₐ[R] A}
+    (h : pointToMatrix (toConv f) = pointToMatrix (toConv g)) : f = g :=
+  coordinateBialgebra_algHom_ext R ι fun i j ↦ by
+    simpa using congr($h i j)
+
+/-- Two bialgebra isomorphisms out of the matrix-coordinate bialgebra are equal once they agree
+on the generic matrix. -/
+theorem bialgEquiv_ext_genericMatrix {B : Type*} [CommSemiring B] [Bialgebra R B]
+    {e e' : coordinateBialgebra R ι ≃ₐc[R] B}
+    (h : (genericMatrix R ι).map e = (genericMatrix R ι).map e') : e = e' := by
+  have h' : (e : coordinateBialgebra R ι →ₐ[R] B) = e' :=
+    algHom_ext_pointToMatrix <| by
+      rw [← map_genericMatrix_eq_pointToMatrix, ← map_genericMatrix_eq_pointToMatrix]
+      exact h
+  exact BialgEquiv.ext fun x ↦ congr($h' x)
 
 end Points
 
