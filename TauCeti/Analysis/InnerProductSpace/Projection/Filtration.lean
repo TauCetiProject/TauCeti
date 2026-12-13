@@ -26,7 +26,10 @@ open scoped InnerProductSpace
 
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
-private theorem eigenvector_in_layer {T : Module.End 𝕜 H} {a : H} {c : 𝕜} {U M : Submodule 𝕜 H}
+/-- An eigenvector orthogonal to the smaller submodule but not to the larger one projects
+to a nonzero eigenvector in the intervening orthogonal layer. -/
+theorem exists_eigenvector_mem_inf_orthogonal {T : Module.End 𝕜 H} {a : H} {c : 𝕜}
+    {U M : Submodule 𝕜 H}
     [M.HasOrthogonalProjection] (hUM : U ≤ M) (hT : T.IsSymmetric)
     (hstable : Set.MapsTo T M M) (ha : T a = c • a)
     (hperp : a ∈ Uᗮ) (hhit : a ∉ Mᗮ) :
@@ -56,7 +59,7 @@ theorem mem_orthogonal_of_layer_bound {T : Module.End 𝕜 H} {F : ℕ → Submo
     · exact orthogonal_le (hF hj) hperp
     by_contra hhit
     let _ := hproj j
-    obtain ⟨b, hb, hne, heig⟩ := eigenvector_in_layer
+    obtain ⟨b, hb, hne, heig⟩ := exists_eigenvector_mem_inf_orthogonal
       (hF (Nat.le_succ j)) hT (hstable (j + 1)) ha ih hhit
     have hsj : s ≤ j := by omega
     exact (hθ.trans_le (hmono hsj)).not_ge (hlayer j b hb hne heig)

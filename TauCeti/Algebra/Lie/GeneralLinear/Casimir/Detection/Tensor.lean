@@ -48,7 +48,7 @@ private abbrev spanFactor (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
 two independent universes of indices and vectors. -/
 noncomputable abbrev glBlockDetectionSpace (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
     (ε : n → Bool) (x : H) (t : ℕ) : ModuleCat.{max un uh} ℂ :=
-  detectionTensorSpace (ModuleCat.of ℂ (ULift.{uh} (Matrix n n ℂ)))
+  dualTensorTower (ModuleCat.of ℂ (ULift.{uh} (Matrix n n ℂ)))
     (ModuleCat.of ℂ (ULift.{un} (glBlockSpan ρ ε x))) t
 
 private def matrixFactorAction (ε : n → Bool) :
@@ -107,10 +107,11 @@ theorem glBlockDetectionAction_contract (t : ℕ) (A : glCompactBlock ε)
         (dualTensorHom ℂ (ULift.{uh} (Matrix n n ℂ)) (glBlockDetectionSpace ρ ε x t) z X) -
       dualTensorHom ℂ (ULift.{uh} (Matrix n n ℂ)) (glBlockDetectionSpace ρ ε x t) z
         ⟨⁅(A : Matrix n n ℂ), X.down⁆⟩ := by
-  have h := dualTensorHom_detectionTensorSpace_lie (V := matrixFactor.{un, uh} n)
+  have h := dualTensorHom_dualTensorTower_lie (V := matrixFactor.{un, uh} n)
     (M := spanFactor ρ ε x) t A z X
   rw [matrixFactor_lie] at h
-  simpa only [glBlockDetectionAction, LieModule.toEnd_apply_apply] using h
+  rw [glBlockDetectionAction, LieModule.toEnd_apply_apply]
+  exact h
 
 private def liftedMatrixRep (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H) :
     matrixFactor.{un, uh} n →ₗ[ℂ] Module.End ℂ H :=
@@ -125,14 +126,14 @@ private noncomputable def liftedSpanProjection
 noncomputable def glBlockDetection (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
     (ε : n → Bool) (x : H) (t : ℕ) [(glBlockSpan ρ ε x).HasOrthogonalProjection] :
     H →ₗ[ℂ] glBlockDetectionSpace ρ ε x t :=
-  detectionTensorMap (liftedMatrixRep ρ) (liftedSpanProjection ρ ε x) t
+  dualTensorTowerMap (liftedMatrixRep ρ) (liftedSpanProjection ρ ε x) t
 
 /-- In degree zero the diagonal action is the restricted action on the cyclic span. -/
 @[simp]
 theorem glBlockDetectionAction_zero_apply (A : glCompactBlock ε)
     (z : glBlockDetectionSpace ρ ε x 0) :
     (glBlockDetectionAction ρ ε x 0 A z).down = glCompactBlockSpanAction ρ ε x A z.down := by
-  rw [glBlockDetectionAction, LieModule.toEnd_apply_apply, detectionTensorSpace_lie_zero]
+  rw [glBlockDetectionAction, LieModule.toEnd_apply_apply]
   -- The degree-zero action transports the cyclic-span action through ULift.
   rfl
 
@@ -140,7 +141,7 @@ theorem glBlockDetectionAction_zero_apply (A : glCompactBlock ε)
 @[simp]
 theorem glBlockDetection_zero_apply [(glBlockSpan ρ ε x).HasOrthogonalProjection] (y : H) :
     (glBlockDetection ρ ε x 0 y).down = (glBlockSpan ρ ε x).orthogonalProjectionOnto y := by
-  rw [glBlockDetection, detectionTensorMap_zero]
+  rw [glBlockDetection, dualTensorTowerMap_zero]
   -- The coefficient projection is the lift of the orthogonal projection.
   rfl
 
@@ -151,7 +152,7 @@ theorem glBlockDetection_contract [(glBlockSpan ρ ε x).HasOrthogonalProjection
     (t : ℕ) (y : H) (X : Matrix n n ℂ) :
     dualTensorHom ℂ (ULift.{uh} (Matrix n n ℂ)) (glBlockDetectionSpace ρ ε x t)
       (glBlockDetection ρ ε x (t + 1) y) ⟨X⟩ = glBlockDetection ρ ε x t (ρ X y) :=
-  dualTensorHom_detectionTensorMap_succ (liftedMatrixRep ρ) (liftedSpanProjection ρ ε x)
+  dualTensorHom_dualTensorTowerMap_succ (liftedMatrixRep ρ) (liftedSpanProjection ρ ε x)
     t y ⟨X⟩
 
 /-- Detection in the tensor representation intertwines the compact-block Lie action. -/
@@ -178,7 +179,7 @@ theorem glBlockDetection_map_compact
     rw [LieHom.map_lie, LieRing.of_associative_ring_bracket, LinearMap.sub_apply,
       mul_apply_eq_comp, mul_apply_eq_comp]
   unfold glBlockDetectionAction glBlockDetection
-  exact detectionTensorMap_map_lie _ _ hP hact t A y
+  exact dualTensorTowerMap_map_lie _ _ hP hact t A y
 
 end Compact
 

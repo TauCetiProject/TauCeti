@@ -16,6 +16,7 @@ public import Mathlib.Topology.Algebra.Monoid.FunOnFinite
 public import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
+import TauCeti.Algebra.BigOperators.Fin
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
@@ -1354,3 +1355,43 @@ theorem cons_single_succ (i : Fin n) :
   simp [cons_apply]
 
 end LinearIsometry
+
+namespace PiLp
+
+open scoped InnerProductSpace
+
+variable {𝕜 J S : Type*} [RCLike 𝕜] {s : ℕ}
+section Module
+variable [AddCommGroup S] [Module 𝕜 S]
+
+/-- Take a section of an array of finite tuples by fixing all but coordinate `i`. -/
+def tupleSection (i : Fin (s + 1)) (w : Fin s → J) :
+    PiLp 2 (fun _ : Fin (s + 1) → J ↦ S) →ₗ[𝕜] PiLp 2 (fun _ : Fin 1 → J ↦ S) :=
+  (WithLp.linearEquiv 2 𝕜 _).symm.toLinearMap.comp
+    ((LinearMap.funLeft 𝕜 S (fun p : Fin 1 → J ↦
+      i.insertNth (p 0) w)).comp (WithLp.linearEquiv 2 𝕜 _).toLinearMap)
+
+/-- A section evaluates the array after inserting the free coordinate. -/
+theorem tupleSection_apply (i : Fin (s + 1)) (w : Fin s → J)
+    (z : PiLp 2 (fun _ : Fin (s + 1) → J ↦ S))
+    (p : Fin 1 → J) : tupleSection (𝕜 := 𝕜) i w z p = z (i.insertNth (p 0) w) := (rfl)
+
+end Module
+variable [Fintype J] [NormedAddCommGroup S] [InnerProductSpace 𝕜 S]
+
+/-- The inner product is the sum of the inner products on the coordinate sections. -/
+theorem inner_tupleSections (i : Fin (s + 1)) (z v : PiLp 2 (fun _ : Fin (s + 1) → J ↦ S)) :
+    ⟪z, v⟫_𝕜 = ∑ w, ⟪tupleSection (𝕜 := 𝕜) i w z, tupleSection (𝕜 := 𝕜) i w v⟫_𝕜 := by
+  simp only [PiLp.inner_apply, tupleSection_apply]
+  rw [Fintype.sum_fin_tuple_insertNth i]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  exact (Equiv.sum_comp (Equiv.funUnique (Fin 1) J)
+    (fun p ↦ ⟪z (i.insertNth p w), v (i.insertNth p w)⟫_𝕜)).symm
+
+/-- The squared norm is the sum of the squared norms of the coordinate sections. -/
+theorem norm_sq_tupleSections (i : Fin (s + 1)) (z : PiLp 2 (fun _ : Fin (s + 1) → J ↦ S)) :
+    ‖z‖ ^ 2 = ∑ w, ‖tupleSection (𝕜 := 𝕜) i w z‖ ^ 2 := by
+  simp_rw [← inner_self_eq_norm_sq (𝕜 := 𝕜)]
+  rw [inner_tupleSections (𝕜 := 𝕜) i z z, map_sum]
+
+end PiLp

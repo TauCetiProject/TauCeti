@@ -44,14 +44,14 @@ values in the cyclic span. The order of the coordinates is the order of contract
 noncomputable def glBlockDetectionCoordinates (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
     (ε : n → Bool) (x : H) (t : ℕ) :
     glBlockDetectionSpace ρ ε x t ≃ₗ[ℂ] ((Fin t → n × n) → glBlockSpan ρ ε x) :=
-  detectionTensorCoordinates matrixUnitBasis t ≪≫ₗ
+  dualTensorTowerCoordinates matrixUnitBasis t ≪≫ₗ
     LinearEquiv.piCongrRight (fun _ ↦ ULift.moduleEquiv)
 
 -- Keep the lifted cyclic span out of the statements that use the coordinates.
 private theorem coordinates_apply (t : ℕ) (z : glBlockDetectionSpace ρ ε x t)
     (w : Fin t → n × n) :
     glBlockDetectionCoordinates ρ ε x t z w =
-      (detectionTensorCoordinates (matrixUnitBasis (n := n)) t z w).down := by
+      (dualTensorTowerCoordinates (matrixUnitBasis (n := n)) t z w).down := by
   simp only [glBlockDetectionCoordinates, LinearEquiv.trans_apply, LinearEquiv.piCongrRight_apply]
   -- The coefficient equivalence removes the universe lift pointwise.
   rfl
@@ -61,7 +61,7 @@ private theorem coordinates_apply (t : ℕ) (z : glBlockDetectionSpace ρ ε x t
 theorem glBlockDetectionCoordinates_zero (z : glBlockDetectionSpace ρ ε x 0)
     (w : Fin 0 → n × n) :
     glBlockDetectionCoordinates ρ ε x 0 z w = z.down := by
-  rw [coordinates_apply, detectionTensorCoordinates_zero]
+  rw [coordinates_apply, dualTensorTowerCoordinates_zero]
   -- The constant array returns z at the unique empty tuple.
   rfl
 
@@ -73,7 +73,7 @@ theorem glBlockDetectionCoordinates_succ (t : ℕ)
       glBlockDetectionCoordinates ρ ε x t
         (dualTensorHom ℂ (ULift.{uh} (Matrix n n ℂ)) (glBlockDetectionSpace ρ ε x t) z
           ⟨single (w 0).1 (w 0).2 1⟩) (Fin.tail w) := by
-  rw [coordinates_apply, coordinates_apply, detectionTensorCoordinates_succ]
+  rw [coordinates_apply, coordinates_apply, dualTensorTowerCoordinates_succ]
   unfold matrixUnitBasis
   rw [Module.Basis.map_apply, Matrix.stdBasis_eq_single]
   -- The inverse universe equivalence sends a matrix unit to its lift.
@@ -276,6 +276,7 @@ def glDetectionSlot {S : Type*} [AddCommGroup S] [Module ℂ S]
 
 omit [Fintype n] in
 /-- The coordinate formula for the individual slot operator. -/
+@[simp]
 theorem glDetectionSlot_apply {S : Type*} [AddCommGroup S] [Module ℂ S] {t : ℕ}
     (i : Fin t) (a b : n) (f : (Fin t → n × n) → S) (w : Fin t → n × n) :
     glDetectionSlot i a b f w =

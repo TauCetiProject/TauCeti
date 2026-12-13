@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Filtration.Finite
 
 import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Tensor
 import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
-import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Semisimple
 
 /-!
@@ -28,6 +28,7 @@ public section
 namespace TauCeti
 
 open Matrix Submodule Finset
+open PiLp (tupleSection_apply inner_tupleSections norm_sq_tupleSections)
 open scoped InnerProductSpace
 
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -114,17 +115,8 @@ private theorem hilbertDetection_glBlockCasimir [(glBlockSpan ρ ε x).HasOrthog
   rw [hc]
   exact hilbertCoordinates_action t a b hab _
 
-private def hilbertSection {S : Type*} [AddCommGroup S] [Module ℂ S] {s : ℕ}
-    (i : Fin (s + 1)) (w : Fin s → n × n) : SlotArray n S (s + 1) →ₗ[ℂ] SlotArray n S 1 :=
-  (WithLp.linearEquiv 2 ℂ _).symm.toLinearMap.comp
-    ((LinearMap.funLeft ℂ S (fun p : Fin 1 → n × n ↦
-      i.insertNth (p 0) w)).comp (WithLp.linearEquiv 2 ℂ _).toLinearMap)
-
-omit [Fintype n] [DecidableEq n] in
-private theorem hilbertSection_apply {S : Type*} [AddCommGroup S] [Module ℂ S] {s : ℕ}
-    (i : Fin (s + 1)) (w : Fin s → n × n) (z : SlotArray n S (s + 1)) (p : Fin 1 → n × n) :
-    hilbertSection i w z p = z (i.insertNth (p 0) w) :=
-  rfl
+private abbrev hilbertSection {S : Type*} [AddCommGroup S] [Module ℂ S] {s : ℕ} :=
+  PiLp.tupleSection (𝕜 := ℂ) (J := n × n) (S := S) (s := s)
 
 private theorem hilbertSection_tensors {s : ℕ} (i : Fin (s + 1)) (w : Fin s → n × n)
     (z : glBlockDetectionSpace ρ ε x (s + 1)) :
@@ -132,7 +124,7 @@ private theorem hilbertSection_tensors {s : ℕ} (i : Fin (s + 1)) (w : Fin s �
       glBlockDetectionHilbertCoordinates ρ ε x 1 (glBlockDetectionSection ρ ε x i w z) := by
   apply WithLp.ofLp_injective 2
   funext p
-  rw [hilbertSection_apply]
+  rw [PiLp.tupleSection_apply]
   exact (glBlockDetectionCoordinates_section i w z p).symm
 
 omit [Fintype n] [DecidableEq n] in
@@ -140,36 +132,19 @@ private theorem hilbertSection_span {S : Type*} [AddCommGroup S] [Module ℂ S] 
     (i : Fin (s + 1)) (w : Fin s → n × n) (T : Module.End ℂ S) (z : SlotArray n S (s + 1)) :
     hilbertSection i w (spanSlot (s + 1) T z) = spanSlot 1 T (hilbertSection i w z) := by
   ext p
-  simp only [hilbertSection_apply, spanSlot_apply]
+  simp only [tupleSection_apply, spanSlot_apply]
 
 omit [Fintype n] in
 private theorem hilbertSection_slot {S : Type*} [AddCommGroup S] [Module ℂ S] {s : ℕ}
     (i : Fin (s + 1)) (w : Fin s → n × n) (a b : n) (z : SlotArray n S (s + 1)) :
     hilbertSection i w (dualSlot i a b z) = dualSlot (0 : Fin 1) a b (hilbertSection i w z) := by
   ext p
-  rw [hilbertSection_apply, dualSlot_apply, glDetectionSlot_insertNth,
+  rw [tupleSection_apply, dualSlot_apply, glDetectionSlot_insertNth,
     dualSlot_apply, glDetectionSlot_apply]
   -- Evaluating a Hilbert array reads its underlying coefficient function.
   change _ = (if (p 0).2 = a then hilbertSection i w z (Function.update p 0 ((p 0).1, b))
     else 0) - if (p 0).1 = b then hilbertSection i w z (Function.update p 0 (a, (p 0).2)) else 0
-  simp only [hilbertSection_apply, Function.update_self]
-
-omit [DecidableEq n] in
-private theorem inner_sections {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S] {s : ℕ}
-    (i : Fin (s + 1)) (z v : SlotArray n S (s + 1)) :
-    ⟪z, v⟫_ℂ = ∑ w, ⟪hilbertSection i w z, hilbertSection i w v⟫_ℂ := by
-  simp only [PiLp.inner_apply, hilbertSection_apply]
-  rw [Fintype.sum_fin_tuple_insertNth i]
-  refine sum_congr rfl fun w _ ↦ ?_
-  exact (Equiv.sum_comp (Equiv.funUnique (Fin 1) (n × n))
-    (fun p ↦ ⟪z (i.insertNth p w), v (i.insertNth p w)⟫_ℂ)).symm
-
-omit [DecidableEq n] in
-private theorem norm_sections {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S] {s : ℕ}
-    (i : Fin (s + 1)) (z : SlotArray n S (s + 1)) :
-    ‖z‖ ^ 2 = ∑ w, ‖hilbertSection i w z‖ ^ 2 := by
-  simp_rw [← inner_self_eq_norm_sq (𝕜 := ℂ)]
-  rw [inner_sections i z z, map_sum]
+  simp only [tupleSection_apply, Function.update_self]
 
 private def scalarComponent {S J : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
     [Fintype J] (b : OrthonormalBasis J ℂ S) (k : J) : SlotArray n S 1 →ₗ[ℂ]
@@ -231,7 +206,7 @@ private theorem inner_dualSlot {S : Type*} [NormedAddCommGroup S] [InnerProductS
     (z v : SlotArray n S (s + 1)) :
     ⟪dualSlot i a b z, v⟫_ℂ = ⟪z, dualSlot i b a v⟫_ℂ := by
   let basis := stdOrthonormalBasis ℂ S
-  rw [inner_sections i (dualSlot i a b z) v, inner_sections i z (dualSlot i b a v)]
+  rw [inner_tupleSections i (dualSlot i a b z) v, inner_tupleSections i z (dualSlot i b a v)]
   refine sum_congr rfl fun w _ ↦ ?_
   rw [hilbertSection_slot, hilbertSection_slot, inner_components basis, inner_components basis]
   refine sum_congr rfl fun k _ ↦ ?_
@@ -246,7 +221,7 @@ private theorem re_inner_dualSlotCasimir_le {S : Type*} [NormedAddCommGroup S]
     RCLike.re ⟪z, relationCasimirOf (fun a b ↦ ε a = ε b) (dualSlot i) z⟫_ℂ ≤
       4 * (Fintype.card n : ℝ) * ‖z‖ ^ 2 := by
   let basis := stdOrthonormalBasis ℂ S
-  rw [inner_sections i z, map_sum, norm_sections i z, Finset.mul_sum]
+  rw [inner_tupleSections i z, map_sum, norm_sq_tupleSections (𝕜 := ℂ) i z, Finset.mul_sum]
   refine sum_le_sum fun w _ ↦ ?_
   rw [relationCasimirOf_intertwines (fun a b ↦ ε a = ε b) (dualSlot i) (dualSlot 0)
     (hilbertSection i w) (fun a b _ ↦ hilbertSection_slot i w a b)]
@@ -400,7 +375,7 @@ private theorem pair_form_of_detection [FiniteDimensional ℂ (glBlockSpan ρ ε
         (spanSlots ρ ε x (s + 1) + dualSlot i) :
         Module.End ℂ (SlotArray n (glBlockSpan ρ ε x) (s + 1))) z⟫_ℂ := by
   intro z
-  rw [norm_sections i z, mul_sum, inner_sections i z, map_sum]
+  rw [norm_sq_tupleSections (𝕜 := ℂ) i z, mul_sum, inner_tupleSections i z, map_sum]
   refine sum_le_sum fun w _ ↦ ?_
   rw [relationCasimirOf_intertwines (fun a b ↦ ε a = ε b)
     _ (spanSlots ρ ε x 1 + dualSlot 0) (hilbertSection i w) ?_]
