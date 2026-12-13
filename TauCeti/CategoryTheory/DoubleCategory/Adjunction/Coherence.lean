@@ -208,6 +208,29 @@ theorem rebracketHorizontalIso_trans {a b : FreeBicategory B} {f f' f'' : a ⟶ 
     horizontalEvaluation_rebracketHorizontalIso, horizontalEvaluation_rebracketHorizontalIso]
   exact congrArg Iso.hom (Prefunctor.rebracketIso_trans (Prefunctor.id B) hf hf')
 
+/-- Evaluating the horizontal paste of two singleton horizontal globular cells computes to
+horizontal composition of their evaluated 2-cells in `B`. -/
+private theorem horizontalEvaluation_hCompHom_toPath {a b c : B}
+    {f f' : a ⟶ b} {g g' : b ⟶ c}
+    (σ : (⟨f.toPath⟩ : (leftAdjointDoubleCategory B).HorizontalGlobular a b) ⟶ ⟨f'.toPath⟩)
+    (τ : (⟨g.toPath⟩ : (leftAdjointDoubleCategory B).HorizontalGlobular b c) ⟶ ⟨g'.toPath⟩) :
+    (horizontalEvaluation B a c).map ((leftAdjointDoubleCategory B).hCompHom σ τ) =
+      (horizontalEvaluation B a b).map σ ▷ g ≫ f' ◁ (horizontalEvaluation B b c).map τ := by
+  have h := (horizontalPathEvaluation B).map_hCompHom σ τ
+  have he : Path.evalComp f.toPath g.toPath = Iso.refl (f ≫ g) :=
+    (Path.evalComp_toPath f.toPath g).trans (Path.evalCons_cons Path.nil f g)
+  have he' : Path.evalComp f'.toPath g'.toPath = Iso.refl (f' ≫ g') :=
+    (Path.evalComp_toPath f'.toPath g').trans (Path.evalCons_cons Path.nil f' g')
+  dsimp only [horizontalPathEvaluation] at h
+  rw [he, he', Iso.refl_hom, Iso.refl_inv] at h
+  -- Unfold `horizontalEvaluation.obj` so `Category.id_comp` / `comp_id` match `f` and `g'`.
+  change _ = 𝟙 (f ≫ g) ≫
+    (horizontalEvaluation B a b).map σ ▷ g ≫ f' ◁ (horizontalEvaluation B b c).map τ ≫
+      𝟙 (f' ≫ g') at h
+  -- `horizontalEvaluation.obj` is reducible only at default transparency.
+  erw [Category.id_comp, Category.comp_id] at h
+  exact h
+
 /-- Rebracketing adjacent formal composites is the horizontal paste of their comparisons,
 conjugated by the binary horizontal representation isomorphisms. -/
 theorem rebracketHorizontalIso_comp {a b c : FreeBicategory B}
@@ -230,30 +253,15 @@ theorem rebracketHorizontalIso_comp {a b c : FreeBicategory B}
   rw [← Functor.mapIso_hom, horizontalEvaluation_rebracketHorizontalIso,
     Prefunctor.rebracketIso_comp (Prefunctor.id B) hf hg,
     Iso.trans_hom, whiskerRightIso_hom, whiskerLeftIso_hom]
-  have hc := hCompHom_comp (D := leftAdjointDoubleCategory B)
-    (rebracketHorizontalIso hf).hom (𝟙 _) (𝟙 _) (rebracketHorizontalIso hg).hom
-  simp only [Category.comp_id, Category.id_comp, hCompHom_id, id_hCompHom] at hc
-  have hR := horizontalEvaluation_hWhiskerRight (rebracketHorizontalIso hf).hom
-    (FreeBicategory.liftHom (Prefunctor.id B) g).toPath
-  have hL := horizontalEvaluation_hWhiskerLeft (FreeBicategory.liftHom (Prefunctor.id B) f').toPath
-    (rebracketHorizontalIso hg).hom
-  -- `horizontalEvaluation` and `hCompIso` hide the underlying globular path wrappers.
-  erw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Functor.map_comp, Functor.map_comp,
-    horizontalRepresentation_mulIso_inv, horizontalRepresentation_mulIso_hom,
-    Category.id_comp, Category.comp_id, hCompIso_hom, hc, Functor.map_comp, hR, hL,
-    Path.whiskerRightEval_def, Path.whiskerLeftEval_def]
-  dsimp only
-  -- Singleton horizontal paths sit behind implicit functor object wrappers.
-  erw [Path.evalComp_toPath, Path.evalComp_toPath, Path.evalComp_toPath,
-    Path.evalCons_cons, Path.evalCons_cons, Path.evalCons_cons,
-    Iso.refl_hom, Iso.refl_inv, ← Functor.mapIso_hom, ← Functor.mapIso_hom,
+  simp only [Iso.trans_hom, Iso.symm_hom, hCompIso_hom]
+  -- `mulIso` endpoints wrap `f.toPath.comp g.toPath` behind `HorizontalGlobular`.
+  erw [Functor.map_comp, Functor.map_comp, horizontalRepresentation_mulIso_inv,
+    horizontalRepresentation_mulIso_hom, horizontalEvaluation_hCompHom_toPath]
+  rw [← Functor.mapIso_hom, ← Functor.mapIso_hom,
     horizontalEvaluation_rebracketHorizontalIso, horizontalEvaluation_rebracketHorizontalIso]
-  -- Normalize evaluated singleton endpoints before cancelling identity morphisms.
-  change (Prefunctor.rebracketIso (Prefunctor.id B) hf).hom ▷ _ ≫
-      _ ◁ (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom =
-    (𝟙 _ ≫ (Prefunctor.rebracketIso (Prefunctor.id B) hf).hom ▷ _ ≫ 𝟙 _) ≫
-      𝟙 _ ≫ _ ◁ (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom ≫ 𝟙 _
-  simp only [Category.id_comp, Category.comp_id]
+  -- Cancel the unitors left by `mulIso` behind `horizontalEvaluation` wrappers.
+  erw [Category.id_comp, Category.comp_id]
+  rfl
 
 /-- Every formal coherence isomorphism gives the singleton image of its evaluated
 comparison. This includes whiskered and composite coherence. -/
@@ -628,23 +636,10 @@ theorem rebracketHorizontalIso_comp {a b c : FreeBicategory B}
   rw [mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso] at he
   refine he.trans ?_
   -- Reduce singleton endpoints before mapping the composite isomorphism.
-  erw [Functor.mapIso_trans, Functor.mapIso_trans, Functor.mapIso_symm]
-  congr 1
-  congr 1
-  apply Iso.ext
-  apply HorizontalGlobular.hom_ext
-  rw [← mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso hf,
-    ← mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso hg]
-  -- Globular mapping fixes all boundary paths; only the strict pasting law remains.
-  erw [Functor.mapIso_hom, StrictDoubleFunctor.horizontalGlobularFunctor_map_cell,
-    DoubleCategoryStruct.Cell.cast_rfl, hCompIso_hom_cell, hCompIso_hom_cell,
-    Functor.mapIso_hom, Functor.mapIso_hom,
-    StrictDoubleFunctor.horizontalGlobularFunctor_map_cell,
-    StrictDoubleFunctor.horizontalGlobularFunctor_map_cell,
-    DoubleCategoryStruct.Cell.cast_rfl, DoubleCategoryStruct.Cell.cast_rfl]
-  convert (matesDoubleIso B).hom.map_hComp
-    (leftAdjointDoubleCategory.rebracketHorizontalIso hf).hom.cell
-    (leftAdjointDoubleCategory.rebracketHorizontalIso hg).hom.cell using 1
+  erw [Functor.mapIso_trans, Functor.mapIso_trans, Functor.mapIso_symm,
+    mates_horizontalGlobularFunctor_mapIso_hCompIso,
+    mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso,
+    mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso]
   rfl
 
 /-- Every formal coherence isomorphism gives the singleton image of its evaluated comparison

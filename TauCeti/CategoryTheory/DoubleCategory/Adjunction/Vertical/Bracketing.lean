@@ -533,23 +533,10 @@ theorem rebracketVerticalIso_comp {a b c : FreeBicategory (Adj B)}
   rw [mates_verticalGlobularFunctor_mapIso_rebracketVerticalIso] at he
   refine he.trans ?_
   -- Reduce singleton endpoints before mapping the composite isomorphism.
-  erw [Functor.mapIso_trans, Functor.mapIso_trans, Functor.mapIso_symm]
-  congr 1
-  congr 1
-  apply Iso.ext
-  apply HorizontalGlobular.hom_ext
-  rw [← mates_verticalGlobularFunctor_mapIso_rebracketVerticalIso hf,
-    ← mates_verticalGlobularFunctor_mapIso_rebracketVerticalIso hg]
-  -- Globular mapping fixes all boundary paths; only the strict pasting law remains.
-  erw [Functor.mapIso_hom, StrictDoubleFunctor.verticalGlobularFunctor_map_cell,
-    DoubleCategoryStruct.Cell.cast_rfl, hCompIso_hom_cell, hCompIso_hom_cell,
-    Functor.mapIso_hom, Functor.mapIso_hom,
-    StrictDoubleFunctor.verticalGlobularFunctor_map_cell,
-    StrictDoubleFunctor.verticalGlobularFunctor_map_cell,
-    DoubleCategoryStruct.Cell.cast_rfl, DoubleCategoryStruct.Cell.cast_rfl]
-  convert (matesDoubleIso B).hom.map_vComp
-    (leftAdjointDoubleCategory.rebracketVerticalIso hf).hom.cell
-    (leftAdjointDoubleCategory.rebracketVerticalIso hg).hom.cell using 1
+  erw [Functor.mapIso_trans, Functor.mapIso_trans, Functor.mapIso_symm,
+    mates_verticalGlobularFunctor_mapIso_hCompIso,
+    mates_verticalGlobularFunctor_mapIso_rebracketVerticalIso,
+    mates_verticalGlobularFunctor_mapIso_rebracketVerticalIso]
   rfl
 
 /-- Every formal coherence isomorphism gives the singleton image of its evaluated
