@@ -21,6 +21,8 @@ of `W₁` and `W₂`. Then `e` is a vacuum for the image of `μ₁ × μ₂`, wh
 which `e` is a vacuum, and the tensor product `(v ⊗ w) (φ (x₁, x₂)) = v x₁ * w x₂` is a bounded
 bilinear map `M(β₁, e₁) × M(β₂, e₂) → M(β, e)`, multiplicative for norms and for `⟨·, ·⟩`,
 compatible with the Heisenberg operators and with the Weil representations of product actions.
+For a product action, the cocycle of a multiplier that is the product of multipliers of the two
+summands is the product of their cocycles.
 
 The product `β₁ ⊠ β₂` of two Heisenberg data (`TauCeti.HeisenbergDatum.prod`), with the product
 vacuum, is their orthogonal sum along the identity.
@@ -39,6 +41,8 @@ vacuum, is their orthogonal sum along the identity.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.isVacuum`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.measurePreserving_equiv`: the product vacuum and its
   measure.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.cocycle_eq_mul`: the cocycle of a product multiplier
+  is the product of the cocycles of the factors.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.tmul_apply`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.norm_tmul`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.innerSL_tmul`,

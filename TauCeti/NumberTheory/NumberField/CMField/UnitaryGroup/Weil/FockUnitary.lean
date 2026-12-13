@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
+public import TauCeti.Analysis.HeisenbergModel.Fock.Tensor
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 
 /-!
@@ -16,15 +17,23 @@ read in `ℂ` through the embedding `Φ_w` (`TauCeti.CMType.unitaryAt`), lies in
 file transports it to the unitary group `TauCeti.Fock.unitaryGroup s` of the Fock model, the
 group on which the Fock multiplier and the Weil actions of the Fock model are defined.
 
+For a number field `E` and signs `s` on `ι`, the components at all infinite places together give
+the block diagonal element `(Φ_w g_w)_w` of the unitary group of the Fock model on `ℂ^{Φ × ι}`,
+for the signs `(w, i) ↦ s_i` (`TauCeti.fockBlockUnitary`).
+
 ## Main definitions
 
 * `TauCeti.fockUnitaryAt Φ w s`: the component at `w` of `g ∈ G_∞(s)` read through `Φ_w`, in the
   unitary group `TauCeti.Fock.unitaryGroup s` of the Fock model.
+* `TauCeti.fockBlockUnitary Φ s`: the block diagonal element `(Φ_w g_w)_w` of the unitary group of
+  the Fock model on `ℂ^{Φ × ι}` attached to `g ∈ G_∞(s)`.
 
 ## Main results
 
 * `TauCeti.coe_fockUnitaryAt`: the transport does not change the matrix.
 * `TauCeti.continuous_fockUnitaryAt`: the component is continuous.
+* `TauCeti.multiplier_fockBlockUnitary`: the Fock multiplier of `(Φ_w g_w)_w` is
+  `∏_w Δ_∞(Φ_w g_w)`.
 -/
 
 public noncomputable section
@@ -32,6 +41,8 @@ public noncomputable section
 open NumberField Matrix
 
 namespace TauCeti
+
+section Component
 
 variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] {ι : Type*}
   [Fintype ι] [DecidableEq ι]
@@ -58,5 +69,35 @@ theorem continuous_fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) (s : ι �
     Continuous (fockUnitaryAt Φ w s) :=
   continuous_induced_rng.2 <| (continuous_subtypeVal.comp (Φ.continuous_unitaryAt w s)).congr
     fun g ↦ (coe_fockUnitaryAt Φ w g).symm
+
+end Component
+
+section Block
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)]
+  {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The **block diagonal Fock element** of `g ∈ G_∞(s)`: the element `(Φ_w g_w)_w` of the unitary
+group of the Fock model on `ℂ^{Φ × ι}` for the signs `(w, i) ↦ s_i`, whose block at the infinite
+place `w` is the component `g_w` read through `Φ_w` (`TauCeti.fockUnitaryAt`). -/
+def fockBlockUnitary (Φ : CMType E) (s : ι → ℤˣ) :
+    infiniteAdelicUnitaryGroup E s →* Fock.unitaryGroup (Fock.blockSign (InfinitePlace E) s) :=
+  (Fock.blockDiagonalHom (InfinitePlace E)).comp (MonoidHom.pi fun w ↦ fockUnitaryAt Φ w s)
+
+/-- The block of the block diagonal Fock element of `g` at `w` is `Φ_w g_w`. -/
+theorem fockBlockUnitary_apply (Φ : CMType E) {s : ι → ℤˣ} (g : infiniteAdelicUnitaryGroup E s) :
+    fockBlockUnitary Φ s g =
+      Fock.blockDiagonalHom (InfinitePlace E) fun w ↦ fockUnitaryAt Φ w s g :=
+  (rfl)
+
+/-- The Fock multiplier of the block diagonal Fock element of `g` is the product of the Fock
+multipliers of its blocks: `Δ_∞((Φ_w g_w)_w) = ∏_w Δ_∞(Φ_w g_w)`. -/
+theorem multiplier_fockBlockUnitary (Φ : CMType E) {s : ι → ℤˣ}
+    (g : infiniteAdelicUnitaryGroup E s) :
+    Fock.multiplier (Fock.blockSign (InfinitePlace E) s) (fockBlockUnitary Φ s g) =
+      ∏ w : InfinitePlace E, Fock.multiplier s (fockUnitaryAt Φ w s g) := by
+  rw [fockBlockUnitary_apply, Fock.multiplier_blockDiagonalHom]
+
+end Block
 
 end TauCeti

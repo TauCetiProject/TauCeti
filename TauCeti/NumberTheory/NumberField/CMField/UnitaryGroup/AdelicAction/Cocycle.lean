@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.HeisenbergModel.Fock.Tensor
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction.Haar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FiniteCocycle
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Index
 
 /-!
 # The cocycle of the adelic multiplier
@@ -29,17 +27,10 @@ is `∏_w Δ_∞(Φ_w g_w)`, times the finite multiplier `Δ_f(g_f)`.
 
 Hence the cocycle of `Δ` on the adelic vacuum is the product of the Fock cocycle of the block
 diagonal elements and of the finite cocycle `c_f`. The Fock cocycle is trivial
-(`TauCeti.Fock.cocycle_multiplier`), so the cocycle of `Δ` is `c_f(g_f, h_f)`. The same splitting
-bounds `|Δ(g)|` by `∏_w ‖Φ_w g_w‖^{|ι|} · [Ô^ι : Ô^ι ∩ g_f⁻¹ Ô^ι]^{1/2}`.
-
-## Main definitions
-
-* `TauCeti.fockBlockUnitary`: the block diagonal element `(Φ_w g_w)_w` of the unitary group of
-  the Fock model on `ℂ^{Φ × ι}` attached to `g ∈ G_∞(s)`.
+(`TauCeti.Fock.cocycle_multiplier`), so the cocycle of `Δ` is `c_f(g_f, h_f)`.
 
 ## Main results
 
-* `TauCeti.multiplier_fockBlockUnitary`: its Fock multiplier is `∏_w Δ_∞(Φ_w g_w)`.
 * `TauCeti.WeilData.realCoord_fockBlockUnitary_smul`,
   `TauCeti.WeilData.smul_coordEquiv`: `G_∞(s)` acts on the real coordinates through
   `fockBlockUnitary`, and `G(s)` acts on the coordinates componentwise.
@@ -48,7 +39,6 @@ bounds `|Δ(g)|` by `∏_w ‖Φ_w g_w‖^{|ι|} · [Ô^ι : Ô^ι ∩ g_f⁻¹ 
 * `TauCeti.WeilData.adelicMultiplier_cocycle_eq_mul`,
   `TauCeti.WeilData.adelicMultiplier_cocycle_eq`: the cocycle of `Δ` on the adelic vacuum is the
   product of the Fock cocycle and the finite cocycle, hence equals the finite cocycle.
-* `TauCeti.WeilData.norm_weilMultiplier_le`: the bound on `|Δ(g)|`.
 
 ## Attribution
 
@@ -72,27 +62,6 @@ namespace TauCeti
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)]
   {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The **block diagonal Fock element** of `g ∈ G_∞(s)`: the element `(Φ_w g_w)_w` of the unitary
-group of the Fock model on `ℂ^{Φ × ι}` for the signs `(w, i) ↦ s_i`, whose block at the infinite
-place `w` is the component `g_w` read through `Φ_w` (`TauCeti.fockUnitaryAt`). -/
-def fockBlockUnitary (Φ : CMType E) (s : ι → ℤˣ) :
-    infiniteAdelicUnitaryGroup E s →* Fock.unitaryGroup (Fock.blockSign (InfinitePlace E) s) :=
-  (Fock.blockDiagonalHom (InfinitePlace E)).comp (MonoidHom.pi fun w ↦ fockUnitaryAt Φ w s)
-
-/-- The block of the block diagonal Fock element of `g` at `w` is `Φ_w g_w`. -/
-theorem fockBlockUnitary_apply (Φ : CMType E) {s : ι → ℤˣ} (g : infiniteAdelicUnitaryGroup E s) :
-    fockBlockUnitary Φ s g =
-      Fock.blockDiagonalHom (InfinitePlace E) fun w ↦ fockUnitaryAt Φ w s g :=
-  (rfl)
-
-/-- The Fock multiplier of the block diagonal Fock element of `g` is the product of the Fock
-multipliers of its blocks: `Δ_∞((Φ_w g_w)_w) = ∏_w Δ_∞(Φ_w g_w)`. -/
-theorem multiplier_fockBlockUnitary (Φ : CMType E) {s : ι → ℤˣ}
-    (g : infiniteAdelicUnitaryGroup E s) :
-    Fock.multiplier (Fock.blockSign (InfinitePlace E) s) (fockBlockUnitary Φ s g) =
-      ∏ w : InfinitePlace E, Fock.multiplier s (fockUnitaryAt Φ w s g) := by
-  rw [fockBlockUnitary_apply, Fock.multiplier_blockDiagonalHom]
 
 namespace WeilData
 
@@ -167,24 +136,6 @@ theorem adelicMultiplier_cocycle_eq (g h : adelicUnitaryGroup E s) :
         (adelicUnitaryGroup.finitePart E s g) (adelicUnitaryGroup.finitePart E s h) := by
   classical
   rw [adelicMultiplier_cocycle_eq_mul, Fock.cocycle_multiplier, one_mul]
-
-omit [DecidableEq (InfinitePlace E)] in
-open scoped Matrix.Norms.L2Operator in
-/-- **The bound on the adelic multiplier**:
-`|Δ(g)| ≤ ∏_w ‖Φ_w g_w‖^{|ι|} · [Ô^ι : Ô^ι ∩ g_f⁻¹ Ô^ι]^{1/2}`, with `‖Φ_w g_w‖` the operator norm
-for the standard hermitian norm on `ℂ^ι`. -/
-theorem norm_weilMultiplier_le (g : adelicUnitaryGroup E s) :
-    ‖W.weilMultiplier g‖ ≤
-      (∏ w : InfinitePlace E, ‖((Φ.unitaryAt w s (adelicUnitaryGroup.infinitePart E s g) :
-        GL ι ℂ) : Matrix ι ι ℂ)‖ ^ Fintype.card ι) *
-        √(finiteAdelicUnitaryGroup.relIndexLattice (adelicUnitaryGroup.finitePart E s g)) := by
-  classical
-  rw [weilMultiplier_eq_mul, multiplier_fockBlockUnitary, unitaryFinMultiplier_apply, norm_mul,
-    norm_prod, ← Real.sqrt_sq (norm_nonneg (W.finMultiplier _)),
-    norm_finMultiplier_sq_eq_relIndexLattice]
-  gcongr with w
-  simpa using
-    Fock.norm_multiplier_le (fockUnitaryAt Φ w s (adelicUnitaryGroup.infinitePart E s g))
 
 end WeilData
 
