@@ -41,8 +41,8 @@ compactness holds for all subspaces of `K^ι`.
   over `K` that vanishes on `Z` vanishes, after mapping the matrix to `R`, on the images of
   `Z(𝔸)` under a ring homomorphism `F : 𝔸[K] →+* R` whose composite
   `F.comp (algebraMap K 𝔸[K])` with the embedding of `K` commutes with `star`.
-* `Set.adelicPoints_span`, `TauCeti.mem_adelicPoints_span_range_iff`: the adelic points of the
-  span of a set of vectors are the `𝔸[K]`-span of their images, and for finitely many vectors
+* `Submodule.adelicPoints_span`, `Submodule.mem_adelicPoints_span_range_iff`: the adelic points
+  of the span of a set of vectors are the `𝔸[K]`-span of their images, and for finitely many vectors
   their adelic combinations.
 * `Submodule.mem_adelicPoints_iff_exists_sum_smul`: the adelic points of `Z` are the
   `𝔸[K]`-combinations of the images of a basis of `Z`.
@@ -141,18 +141,18 @@ theorem mem_rationalPoints_iff {Z : Submodule K (ι → K)} {x : Z.adelicPoints}
 
 /-- The adelic points of the span of a set `S` of vectors are the `𝔸[K]`-span of the
 coordinatewise images of the vectors of `S`. -/
-theorem _root_.Set.adelicPoints_span (S : Set (ι → K)) :
+theorem adelicPoints_span {S : Set (ι → K)} :
     (span K S).adelicPoints = span 𝔸[K] ((fun z i ↦ algebraMap K 𝔸[K] (z i)) '' S) := by
   rw [adelicPoints, map_span, span_span_of_tower]
   rfl
 
 /-- The adelic points of the span of finitely many vectors `z i` are the adelic combinations
 `∑ i, c i • z i` of the `z i`. -/
-theorem _root_.TauCeti.mem_adelicPoints_span_range_iff {κ : Type*} [Fintype κ] (z : κ → ι → K)
-    (a : ι → 𝔸[K]) :
+theorem mem_adelicPoints_span_range_iff {κ : Type*} [Fintype κ] {z : κ → ι → K}
+    {a : ι → 𝔸[K]} :
     a ∈ (span K (Set.range z)).adelicPoints ↔
       ∃ c : κ → 𝔸[K], ∑ i, c i • (fun k ↦ algebraMap K 𝔸[K] (z i k)) = a := by
-  rw [Set.adelicPoints_span, ← Set.range_comp, mem_span_range_iff_exists_fun]
+  rw [adelicPoints_span, ← Set.range_comp, mem_span_range_iff_exists_fun]
   rfl
 
 /-- The adelic points of `Z` are the `𝔸[K]`-combinations of the coordinatewise images of a
@@ -164,7 +164,7 @@ theorem mem_adelicPoints_iff_exists_sum_smul {Z : Submodule K (ι → K)} {d : T
   have h_span : span K (Set.range fun j ↦ (b j : ι → K)) = Z := by
     rw [show (Set.range fun j ↦ (b j : ι → K)) = Z.subtype '' Set.range b from
       Set.range_comp' _ _, span_image, b.span_eq, map_subtype_top]
-  simpa only [h_span] using TauCeti.mem_adelicPoints_span_range_iff (fun j ↦ (b j : ι → K)) x
+  simpa only [h_span] using mem_adelicPoints_span_range_iff (z := fun j ↦ (b j : ι → K)) (a := x)
 
 /-- **A compact set of representatives for `Z(𝔸) / Z(K)`.** For a finite-dimensional subspace `Z`
 of `ι → K` there is a compact set `C` of adelic points of `Z` such that every adelic point of `Z`

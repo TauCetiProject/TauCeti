@@ -63,7 +63,7 @@ descended from https://github.com/lsernau/grh-lean), file
 `New.Space.exists_rho_eq_realHeisenbergOp`, `New.Space.rho_omega`,
 `New.Space.exists_norm_le_of_differences`, `New.Space.exists_norm_sub_subspaceMean_le`). Their
 supporting steps live next to the APIs they extend: the span criterion is
-`TauCeti.mem_adelicPoints_span_range_iff` in `Global/Adeles/CompactQuotient/Subspace.lean`, the
+`Submodule.mem_adelicPoints_span_range_iff` in `Global/Adeles/CompactQuotient/Subspace.lean`, the
 bounded representatives of `New.exists_toAdele_add_eq_nsmul` are
 `TauCeti.GlobalNumberFields.exists_forall_exists_norm_fst_sub_algebraMap_le` in
 `Global/Adeles/FundamentalDomain.lean`, the moved frame coordinates of `New.Space.rho_omega` are
@@ -144,7 +144,7 @@ theorem exists_dataHeisenbergRep_frameCoords_symm_realIntegrated_eq {f₀ : W.sp
       (by positivity), ?_⟩
   intro V δ z hz_mem hz_len a ha
   -- Write `a = ∑ c i • z i` and reduce `ρ⁻¹ c i` modulo `E` to `w i`, so `c i ≡ ρ w i`.
-  obtain ⟨c, rfl⟩ := (mem_adelicPoints_span_range_iff z a).1 ha
+  obtain ⟨c, rfl⟩ := Submodule.mem_adelicPoints_span_range_iff.1 ha
   choose b hb_le hb_int using fun i ↦ hR (algebraMap E 𝔸[E] ρ⁻¹ * c i)
   set w : κ → 𝔸[E] := fun i ↦ algebraMap E 𝔸[E] ρ⁻¹ * c i - algebraMap E 𝔸[E] (b i)
   have hc (i : κ) : c i = algebraMap E 𝔸[E] ρ * w i + algebraMap E 𝔸[E] (ρ * b i) := by
