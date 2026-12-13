@@ -90,7 +90,7 @@ theorem petermichlTruncationError_apply (x : ℝ) :
   simp [petermichlTruncationError_apply]
 
 /-- The error kernel vanishes outside the open unit interval. -/
-theorem petermichlTruncationError_eq_zero {x : ℝ} (hx : 1 ≤ |x|) :
+theorem petermichlTruncationError_eq_zero_of_one_le_abs {x : ℝ} (hx : 1 ≤ |x|) :
     petermichlTruncationError x = 0 := by
   simp [petermichlTruncationError_apply, not_lt.mpr hx]
 
@@ -111,7 +111,7 @@ theorem petermichlTruncationError_eq_zero {x : ℝ} (hx : 1 ≤ |x|) :
 /-- The error kernel has compact support. -/
 theorem hasCompactSupport_petermichlTruncationError : HasCompactSupport petermichlTruncationError :=
   HasCompactSupport.intro (isCompact_Icc : IsCompact (Icc (-1 : ℝ) 1)) fun x hx ↦
-    petermichlTruncationError_eq_zero (by
+    petermichlTruncationError_eq_zero_of_one_le_abs (by
       simp only [mem_Icc, not_and_or, not_le] at hx
       rcases hx with hx | hx
       · exact le_abs.mpr (Or.inr (by linarith))
@@ -135,7 +135,7 @@ theorem integrable_petermichlTruncationError : Integrable petermichlTruncationEr
       (C := max C 0) (fun t _ ↦ (hC t).trans (le_max_left _ _))).trans_eq (by simp)
   · simp
 
-/-- Cancellation removes the small-scale cutoff error on `Lᵖ`. -/
+/-- The cutoff error kernel has integral zero. -/
 @[simp] theorem integral_petermichlTruncationError : ∫ x, petermichlTruncationError x = 0 := by
   have h := integral_neg_eq_self petermichlTruncationError (volume : Measure ℝ)
   simp only [petermichlTruncationError_neg, integral_neg] at h
@@ -145,7 +145,7 @@ private theorem petermichlPrimitive_eq (x : ℝ) :
     petermichlPrimitive x = x * petermichlTruncationError x -
       if 1 ≤ |x| then 1 / 8 else 0 := by
   by_cases hx : 1 ≤ |x|
-  · rw [petermichlPrimitive_of_one_le_abs hx, petermichlTruncationError_eq_zero hx]
+  · rw [petermichlPrimitive_of_one_le_abs hx, petermichlTruncationError_eq_zero_of_one_le_abs hx]
     norm_num [hx]
   · rw [petermichlTruncationError_apply, ite_eq_left (lt_of_not_ge hx), ite_eq_right hx]
     by_cases hzero : x = 0
@@ -155,7 +155,7 @@ private theorem petermichlPrimitive_eq (x : ℝ) :
 
 /-- A finite continuous scale average is a sharp annular Hilbert kernel plus two dilated
 integrable errors. The annulus uses the half-open convention `a ≤ |x| < b`. -/
-theorem integral_dilate_petermichlCorrelation_eq_truncation {a b : ℝ}
+theorem integral_dilate_petermichlCorrelation_eq_petermichlTruncationError_sub {a b : ℝ}
     (ha : 0 < a) (hab : a ≤ b) (x : ℝ) :
     (∫ t in a..b, petermichlCorrelation (x / t) / t ^ 2) =
       a⁻¹ * petermichlTruncationError (x / a) -
@@ -164,19 +164,19 @@ theorem integral_dilate_petermichlCorrelation_eq_truncation {a b : ℝ}
   have hb : 0 < b := ha.trans_le hab
   by_cases hx : x = 0
   · simp [hx]
+  have hne (t : ℝ) (ht : t ∈ uIcc a b) : t ≠ 0 := by
+    rw [uIcc_of_le hab] at ht
+    exact ne_of_gt (ha.trans_le ht.1)
   have hi : IntervalIntegrable (fun t ↦ petermichlCorrelation (x / t) / t ^ 2) volume a b := by
     apply ContinuousOn.intervalIntegrable
     exact (continuous_petermichlCorrelation.comp_continuousOn
-      (continuousOn_const.div continuousOn_id (fun t ht ↦
-        ne_of_gt (ha.trans_le ((uIcc_of_le hab ▸ ht).1))))).div
-      (continuousOn_id.pow 2) (fun t ht ↦ pow_ne_zero _
-        (ne_of_gt (ha.trans_le ((uIcc_of_le hab ▸ ht).1))))
+      (continuousOn_const.div continuousOn_id hne)).div
+      (continuousOn_id.pow 2) (fun t ht ↦ pow_ne_zero _ (hne t ht))
   have hderiv (t : ℝ) (ht : t ∈ uIcc a b) :
       HasDerivAt (fun t ↦ -(petermichlPrimitive (x / t) / x))
         (petermichlCorrelation (x / t) / t ^ 2) t := by
-    have ht0 : t ≠ 0 := ne_of_gt (ha.trans_le ((uIcc_of_le hab ▸ ht).1))
     convert (((hasDerivAt_petermichlPrimitive (x / t)).comp t
-      ((hasDerivAt_const t x).div (hasDerivAt_id t) ht0)).div_const x).neg using 1
+      ((hasDerivAt_const t x).div (hasDerivAt_id t) (hne t ht))).div_const x).neg using 1
     · rfl
     · field_simp
       ring
@@ -186,14 +186,25 @@ theorem integral_dilate_petermichlCorrelation_eq_truncation {a b : ℝ}
   have hxb : 1 ≤ |x / b| ↔ b ≤ |x| := by rw [abs_div, abs_of_pos hb, le_div_iff₀ hb, one_mul]
   simp only [hxa, hxb] at h
   rw [h]
-  split_ifs <;> field_simp <;> ring_nf <;> grind
+  by_cases hbx : b ≤ |x|
+  · simp only [hbx, hab.trans hbx, not_lt.mpr hbx, and_false, ite_true, ite_false]
+    field_simp
+    ring
+  · by_cases hax : a ≤ |x|
+    · simp only [hbx, hax, lt_of_not_ge hbx, and_self, ite_true, ite_false]
+      field_simp
+      ring
+    · simp only [hbx, hax, false_and, ite_false]
+      field_simp
+      ring
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
   {p : ℝ≥0∞}
 
-/-- The two dilated cutoff errors vanish independently in Bochner `Lᵖ`. The small scale
-uses cancellation, while the large scale uses `1 < p < ∞`. -/
-theorem tendsto_eLpNorm_petermichlTruncationError (hp : 1 < p) (hp_top : p ≠ ∞)
+/-- The Bochner `Lᵖ` norm of the difference of the convolutions of `f` with the two dilated
+cutoff error kernels tends to zero as the scales tend independently to zero from above and
+infinity, for `1 < p < ∞`. -/
+theorem tendsto_eLpNorm_convolution_petermichlTruncationError_sub (hp : 1 < p) (hp_top : p ≠ ∞)
     {f : ℝ → X} (hf : MemLp f p volume) :
     Tendsto (fun ab : ℝ × ℝ ↦ eLpNorm
       (((fun y ↦ ab.1⁻¹ * petermichlTruncationError (ab.1⁻¹ * y)) ⋆[lsmul ℝ ℝ] f) -
@@ -213,13 +224,14 @@ theorem tendsto_eLpNorm_petermichlTruncationError (hp : 1 < p) (hp_top : p ≠ �
 /-- Convolution with the difference between the continuous Petermichl scale average and
 `-1/8` times the annular Hilbert kernel tends to zero in `Lᵖ` as the cutoffs tend independently
 to zero and infinity. No UMD assumption on the Banach target is needed for these errors. -/
-theorem tendsto_eLpNorm_petermichl_scale_average_sub_truncation (hp : 1 < p) (hp_top : p ≠ ∞)
+theorem tendsto_eLpNorm_convolution_integral_dilate_petermichlCorrelation_add
+    (hp : 1 < p) (hp_top : p ≠ ∞)
     {f : ℝ → X} (hf : MemLp f p volume) :
     Tendsto (fun ab : ℝ × ℝ ↦ eLpNorm
       ((fun y ↦ (∫ t in ab.1..ab.2, petermichlCorrelation (y / t) / t ^ 2) +
         if ab.1 ≤ |y| ∧ |y| < ab.2 then 1 / (8 * y) else 0) ⋆[lsmul ℝ ℝ] f) p volume)
       ((𝓝[>] 0) ×ˢ atTop) (𝓝 0) := by
-  apply (tendsto_eLpNorm_petermichlTruncationError hp hp_top hf).congr'
+  apply (tendsto_eLpNorm_convolution_petermichlTruncationError_sub hp hp_top hf).congr'
   have hpos : ∀ᶠ a : ℝ in 𝓝[>] 0, 0 < a := self_mem_nhdsWithin
   have hs : ∀ᶠ a : ℝ in 𝓝[>] 0, 0 < a ∧ a < 1 :=
     hpos.and
@@ -232,7 +244,7 @@ theorem tendsto_eLpNorm_petermichl_scale_average_sub_truncation (hp : 1 < p) (hp
       (fun y ↦ ab.1⁻¹ * petermichlTruncationError (ab.1⁻¹ * y)) -
         (fun y ↦ ab.2⁻¹ * petermichlTruncationError (ab.2⁻¹ * y)) := by
     ext y
-    rw [integral_dilate_petermichlCorrelation_eq_truncation ha hab']
+    rw [integral_dilate_petermichlCorrelation_eq_petermichlTruncationError_sub ha hab']
     simp only [Pi.sub_apply, div_eq_mul_inv, mul_comm y]
     ring
   rw [hk]
