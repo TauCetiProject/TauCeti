@@ -8,12 +8,12 @@ module
 public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
-import Mathlib.RingTheory.Adjoin.PowerBasis
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Finite.Minpoly.BaseChange
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 import TauCeti.RingTheory.Adjoin.Polynomial.Basic
+import TauCeti.RingTheory.TensorProduct.BaseChange.Eval
 
 /-!
 # Base change of a finite field extension along a finite field extension
@@ -127,17 +127,6 @@ theorem map_prod_map_eq_prod_frobeniusTwist [Fintype k] [Finite k'] [Finite L] {
   refine (map_frobenius_pow_eq hn φ hi t).trans ?_
   rw [← pow_mul, ← pow_add]
 
-/-- `φ(1 ⊗ α)` is a root of every polynomial over `k` that vanishes at `α`. -/
-theorem aeval_map_one_tmul_eq_zero {P : k[X]}
-    (φ : k' ⊗[k] L →ₐ[k'] K) {α : L} (hα : aeval α P = 0) : aeval (φ (1 ⊗ₜ α)) P = 0 :=
-  (aeval_algHom_apply ((φ.restrictScalars k).comp Algebra.TensorProduct.includeRight) α P).trans
-    (by rw [hα, map_zero])
-
-/-- `φ(1 ⊗ α)` is integral over `k'` when `α` is a root of a nonzero polynomial over `k`. -/
-theorem isIntegral_map_one_tmul {P : k[X]} (hP : P ≠ 0) (φ : k' ⊗[k] L →ₐ[k'] K) {α : L}
-    (hα : aeval α P = 0) : IsIntegral k' (φ (1 ⊗ₜ α)) :=
-  (IsAlgebraic.isIntegral ⟨P, hP, aeval_map_one_tmul_eq_zero φ hα⟩).tower_top
-
 /-- The Frobenius twists of `φ` take values in `k'(x)`, `x = φ(1 ⊗ α)`. -/
 theorem frobeniusTwist_mem_adjoin [Fintype k] {P : k[X]} (hP : Irreducible P)
     (hL : finrank k L = P.natDegree) (φ : k' ⊗[k] L →ₐ[k'] K) {α : L} (hα : aeval α P = 0)
@@ -153,7 +142,7 @@ theorem frobeniusTwist_mem_adjoin [Fintype k] {P : k[X]} (hP : Irreducible P)
   have hle : Algebra.adjoin k' {(1 : k') ⊗ₜ[k] α} ≤
       (k'⟮φ (1 ⊗ₜ α)⟯).toSubalgebra.comap (frobeniusTwist φ c) := by
     apply Algebra.adjoin_singleton_le
-    change frobeniusTwist φ c (1 ⊗ₜ α) ∈ k'⟮φ (1 ⊗ₜ α)⟯
+    rw [Subalgebra.mem_comap, IntermediateField.mem_toSubalgebra]
     simpa using pow_mem (mem_adjoin_simple_self k' (φ (1 ⊗ₜ α))) (Fintype.card k ^ c)
   have htop : Algebra.adjoin k' {(1 : k') ⊗ₜ[k] α} = ⊤ := by simpa using hbase
   exact hle (htop ▸ Algebra.mem_top)
@@ -170,14 +159,6 @@ private theorem coe_decomp_apply [Fintype k] {P : k[X]} (hP : Irreducible P)
     (t : k' ⊗[k] L) (i : Fin (Nat.gcd P.natDegree (finrank k k'))) :
     (decomp hP hL φ hα t i : K) = frobeniusTwist φ (P.natDegree - i) t :=
   rfl
-
-omit [Algebra k K] [IsScalarTower k k' K] in
-/-- `x = φ(1 ⊗ α)` is fixed by the `q ^ deg P`-th power map. -/
-private theorem map_one_tmul_pow_card_pow [Fintype k] [Finite L] {P : k[X]}
-    (hL : finrank k L = P.natDegree) (φ : k' ⊗[k] L →ₐ[k'] K) (α : L) :
-    φ (1 ⊗ₜ α) ^ Fintype.card k ^ P.natDegree = φ (1 ⊗ₜ α) := by
-  rw [← map_pow, Algebra.TensorProduct.tmul_pow, one_pow, ← hL,
-    ← Module.card_eq_pow_finrank (K := k) (V := L), FiniteField.pow_card]
 
 /-- The `i`-th component of `decomp` at `1 ⊗ α` is `x ^ q ^ (deg P - i)`, `x = φ(1 ⊗ α)`. -/
 private theorem coe_decomp_one_tmul [Fintype k] {P : k[X]} (hP : Irreducible P)
@@ -199,7 +180,7 @@ private theorem injective_minpoly_decomp [Fintype k] [Finite k'] {P : k[X]}
   set m := P.natDegree
   set d := Nat.gcd m (finrank k k')
   have hx' : aeval (x ^ Nat.card k ^ (m - (d - 1))) P = 0 :=
-    TauCeti.FiniteField.aeval_pow_card_pow_eq_zero (aeval_map_one_tmul_eq_zero φ hα) _
+    TauCeti.FiniteField.aeval_pow_card_pow_eq_zero (φ.aeval_map_one_tmul_eq_zero hα) _
   have hdm : d ≤ m := Nat.gcd_le_left _ (hL ▸ Module.finrank_pos)
   have hmin (i : Fin d) : minpoly k' ((x ^ Nat.card k ^ (m - (d - 1))) ^
       Nat.card k ^ ((Fin.rev i : Fin d) : ℕ)) = minpoly k' (decomp hP hL φ hα (1 ⊗ₜ α) i) := by
@@ -223,7 +204,8 @@ private theorem exists_decomp_eq_single [Fintype k] [Finite k'] {P : k[X]}
     Module.finite_of_finrank_pos (hL.symm ▸ hP.natDegree_pos)
   have : Finite L := Module.finite_of_finite k
   set e := decomp hP hL φ hα
-  have hint := isIntegral_map_one_tmul hP.ne_zero φ hα
+  have hint := Polynomial.isIntegral_tower_top_of_aeval_eq_zero (k' := k') hP.ne_zero
+    (φ.aeval_map_one_tmul_eq_zero hα)
   have : FiniteDimensional k' k'⟮φ (1 ⊗ₜ α)⟯ := adjoin.finiteDimensional hint
   set y := fun i ↦ e (1 ⊗ₜ α) i
   have hintE (i) : IsIntegral k' (y i) := Algebra.IsIntegral.isIntegral _
@@ -234,7 +216,8 @@ private theorem exists_decomp_eq_single [Fintype k] [Finite k'] {P : k[X]}
       Nat.gcd_le_left _ (hL ▸ Module.finrank_pos)
     refine Subtype.ext ?_
     rw [IntermediateField.coe_pow, coe_decomp_one_tmul, AdjoinSimple.coe_gen, ← pow_mul,
-      ← pow_add, Nat.sub_add_cancel (i₀.isLt.trans_le hdm).le, map_one_tmul_pow_card_pow hL]
+      ← pow_add, Nat.sub_add_cancel (i₀.isLt.trans_le hdm).le,
+      (pow_card_pow_eq_self_iff hP (φ.aeval_map_one_tmul_eq_zero hα)).2 dvd_rfl]
   -- `h` vanishes at the other components and not at `y i₀`.
   set h : k'[X] := ∏ i ∈ Finset.univ.erase i₀, minpoly k' (y i)
   have hh0 : aeval (y i₀) h ≠ 0 := by
@@ -262,7 +245,8 @@ private theorem bijective_decomp [Fintype k] [Finite k'] {P : k[X]}
     Module.finite_of_finrank_pos (hL.symm ▸ hP.natDegree_pos)
   have : Finite L := Module.finite_of_finite k
   set x := φ (1 ⊗ₜ α)
-  have hint := isIntegral_map_one_tmul hP.ne_zero φ hα
+  have hint := Polynomial.isIntegral_tower_top_of_aeval_eq_zero (k' := k') hP.ne_zero
+    (φ.aeval_map_one_tmul_eq_zero hα)
   have : FiniteDimensional k' k'⟮x⟯ := adjoin.finiteDimensional hint
   have hsurj : Function.Surjective (decomp hP hL φ hα) := by
     intro w
@@ -276,7 +260,7 @@ private theorem bijective_decomp [Fintype k] [Finite k'] {P : k[X]}
       finrank k' (Fin (Nat.gcd P.natDegree (finrank k k')) → k'⟮x⟯) := by
     rw [Module.finrank_baseChange, Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ,
       Fintype.card_fin, smul_eq_mul, adjoin.finrank hint,
-      hP.natDegree_minpoly_baseChange (aeval_map_one_tmul_eq_zero φ hα), hL,
+      hP.natDegree_minpoly_baseChange (φ.aeval_map_one_tmul_eq_zero hα), hL,
       Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _)]
   exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hrank
     (f := (decomp hP hL φ hα).toLinearMap)).mpr hsurj

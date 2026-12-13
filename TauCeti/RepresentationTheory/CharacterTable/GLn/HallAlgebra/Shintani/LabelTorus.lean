@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.BaseChange
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Product
 import TauCeti.FieldTheory.Finite.TensorProduct
+import TauCeti.RingTheory.TensorProduct.BaseChange.Eval
 
 /-!
 # The torus identity for a base-changed label character
@@ -25,8 +26,9 @@ function `Y` on the matrices over `k'`,
 
 where `P'` is the image of `P` in `k'[X]` and `Ξ_{P'}` its label character over `k'`
 (`TauCeti.HallAlgebra.rankInner_labelChar_map_fun_mul_moebius_eq_expect`). This is the inner
-product formula under which the character of `GL_m(k') ⋊ Gal(k'/k)` induced from the torus
-`(k' ⊗ L)ˣ` (`TauCeti.HallAlgebra.exists_torus_induced_descendsTo`) descends over `k'` to
+product formula under which the character of `GL_m(k') ⋊ Gal(k'/k)` induced from the norm
+linear character on `(k' ⊗ L)ˣ ⋊ Gal(k'/k)`
+(`TauCeti.HallAlgebra.exists_torus_induced_descendsTo`) descends over `k'` to
 `(-1)^m · Ξ_{P'} · μ`, for every degree `[k' : k]` and every `m`.
 
 ## Proof
@@ -115,8 +117,8 @@ theorem rankInner_labelChar_map_fun_mul_moebius_eq_expect {k k' K L : Type*} [Fi
   set m := P.natDegree
   set d := Nat.gcd m (finrank k k')
   set E := k'⟮x⟯
-  have hx := TauCeti.FiniteField.aeval_map_one_tmul_eq_zero φ hα
-  have hint := TauCeti.FiniteField.isIntegral_map_one_tmul hP.ne_zero φ hα
+  have hx := φ.aeval_map_one_tmul_eq_zero hα
+  have hint := Polynomial.isIntegral_tower_top_of_aeval_eq_zero (k' := k') hP.ne_zero hx
   have : FiniteDimensional k' E := adjoin.finiteDimensional hint
   have : Finite E := Module.finite_of_finite k'
   -- The product torus identity over `k'`, on `d` copies of `E`.
