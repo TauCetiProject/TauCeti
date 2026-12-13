@@ -15,10 +15,10 @@ import Mathlib.Tactic.FinCases
 
 `TauCeti.twoStateGenerator a b` is the matrix `!![-a, a; b, -b]` on `Fin 2`: the rate matrix of
 the continuous-time chain that jumps from state `0` to state `1` at rate `a` and from `1` to `0`
-at rate `b`. Rows index the starting state, and every row sums to zero. The rates are arbitrary
-elements of the entry ring; no sign condition is built in.
+at rate `b`. Rows index the starting state. The rates are arbitrary elements of the entry ring;
+no sign condition is built in.
 
-The matrix has rank at most one, and its square is `-(a + b)` times itself
+The square of the matrix is `-(a + b)` times itself
 (`TauCeti.twoStateGenerator_mul_self`). It is the birth-death generator on `Fin (1 + 1)` with
 the constant birth rate `a` and the constant death rate `b`
 (`TauCeti.twoStateGenerator_eq_birthDeathGenerator`), so the results on birth-death generators

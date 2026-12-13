@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
-public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import TauCeti.LinearAlgebra.Matrix.TwoStateGenerator
 
+import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Analysis.Normed.Algebra.Exponential.ScaledIdempotent
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 
