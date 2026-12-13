@@ -83,18 +83,8 @@ theorem LpDifferences.comap_of_measurePreserving {Ω' : Type*} [MeasurableSpace 
     (hf : MeasurePreserving f μ' μ) (hemb : MeasurableEmbedding f) :
     LpDifferences μ' (F.comap hf.measurable) p (fun i ↦ d i ∘ f) := by
   let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
-  let : SigmaFiniteFiltration μ' (F.comap hf.measurable) := ⟨fun j ↦ by
-    refine ⟨⟨{
-      set := fun k ↦ f ⁻¹' spanningSets (μ.trim (F.le j)) k
-      set_mem := fun _ ↦ Set.mem_univ _
-      finite := fun k ↦ ?_
-      spanning := by simp [← Set.preimage_iUnion] }⟩⟩
-    have hset : MeasurableSet[(F.comap hf.measurable) j]
-        (f ⁻¹' spanningSets (μ.trim (F.le j)) k) := by
-      rw [Filtration.comap_apply]
-      exact ⟨_, measurableSet_spanningSets _ _, rfl⟩
-    rw [trim_measurableSet_eq _ hset, hf.measure_preimage_emb hemb]
-    exact measure_spanningSets_trim_lt_top (F.le j) μ k⟩
+  let : SigmaFiniteFiltration μ' (F.comap hf.measurable) :=
+    hd.sigmaFiniteFiltration.comap_of_measurePreserving hf
   rw [lpDifferences_iff] at hd ⊢
   intro i
   refine ⟨?_, (hd i).2.1.comp_measurePreserving hf, ?_⟩
