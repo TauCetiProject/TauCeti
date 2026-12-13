@@ -111,6 +111,13 @@ theorem coe_smul_actionCategory {y : Y}
       g.arrow.hom.hom • (z : X) :=
   (rfl)
 
+/-- An arrow `y ⟶ y'` of `M ⋉ Y` moves the points of the fibre `f⁻¹(y)` by its label. -/
+theorem coe_fiberMap_actionCategory {y y' : Y}
+    (φ : ActionCategory.objEquiv M Y y ⟶ ActionCategory.objEquiv M Y y')
+    (x : {z : X // ActionCategory.objEquiv M Y (f z) = ActionCategory.objEquiv M Y y}) :
+    (fiberMap (p := fun z ↦ ActionCategory.objEquiv M Y (f z)) φ x : X) = φ.hom • (x : X) :=
+  (coe_fiberMap φ x).trans (act_actionCategory f _ _ _)
+
 /-- **The action domain is `M × X`.** For the action of `M ⋉ Y` on an equivariant map `f`, a pair
 of an arrow and a point over its source is determined by the label of the arrow and the point: the
 pair `(m, x)` corresponds to the arrow labelled `m` with source `f x`, together with `x`. -/
@@ -222,13 +229,6 @@ theorem isCancelSMul_isotropy (y : Y) (hfree : ∀ x, f x = y → stabilizer G x
   rw [map_one, ActionCategory.coe_isotropyMulEquivStabilizer_apply]
   exact (Subgroup.eq_bot_iff_forall _).1
     (hfree z ((ActionCategory.objEquiv G Y).injective z.property)) _ (mem_stabilizer_iff.2 hgz)
-
-/-- An arrow `y ⟶ y'` of `G ⋉ Y` moves the points of the fibre `f⁻¹(y)` by its label. -/
-theorem coe_fiberMap_actionCategory {y y' : Y}
-    (φ : ActionCategory.objEquiv G Y y ⟶ ActionCategory.objEquiv G Y y')
-    (x : {z : X // ActionCategory.objEquiv G Y (f z) = ActionCategory.objEquiv G Y y}) :
-    (fiberMap (p := fun z ↦ ActionCategory.objEquiv G Y (f z)) φ x : X) = φ.hom • (x : X) :=
-  (coe_fiberMap φ x).trans (act_actionCategory f _ _ _)
 
 /-- **Isotropy orbits are `G`-orbits.** Two points of the fibre `f⁻¹(y)` of an equivariant map
 have the same class in the orbit space of the isotropy group of `G ⋉ Y` at `y` exactly when some
