@@ -54,8 +54,11 @@ namespace TauCeti.FiniteField
 
 attribute [local instance low] Fintype.ofFinite
 
-variable {k k' K L : Type*} [Field k] [Field k'] [Algebra k k'] [Field K] [Algebra k K]
-  [Algebra k' K] [IsScalarTower k k' K] [Field L] [Algebra k L]
+section Twists
+
+variable {k k' K L : Type*} [Field k] [CommSemiring k'] [Algebra k k']
+  [CommRing K] [Algebra k K] [Algebra k' K] [IsScalarTower k k' K]
+  [Semiring L] [Algebra k L]
 
 /-- The Frobenius twist `a ⊗ b ↦ a · φ(1 ⊗ b) ^ q ^ c` of `φ : k' ⊗[k] L →ₐ[k'] K`, `q = |k|`. -/
 noncomputable def frobeniusTwist [Fintype k] (φ : k' ⊗[k] L →ₐ[k'] K) (c : ℕ) :
@@ -68,6 +71,14 @@ noncomputable def frobeniusTwist [Fintype k] (φ : k' ⊗[k] L →ₐ[k'] K) (c 
 theorem frobeniusTwist_tmul [Fintype k] (φ : k' ⊗[k] L →ₐ[k'] K) (c : ℕ) (a : k') (b : L) :
     frobeniusTwist φ c (a ⊗ₜ b) = algebraMap k' K a * φ (1 ⊗ₜ b) ^ Fintype.card k ^ c := by
   simp [frobeniusTwist, FiniteField.coe_frobeniusAlgHom, pow_iterate]
+
+end Twists
+
+section Norm
+
+variable {k k' K L : Type*} [Field k] [Field k'] [Algebra k k']
+  [CommRing K] [Algebra k K] [Algebra k' K] [IsScalarTower k k' K]
+  [Field L] [Algebra k L]
 
 /-- The `l` ring maps `φ ∘ (τ ⊗ 1)` are the `q ^ (n j + i)`-th powers of the twist by `n - i`,
 for `τ` the `(n j + i) mod l`-th power of the Frobenius. -/
@@ -126,6 +137,11 @@ theorem map_prod_map_eq_prod_frobeniusTwist [Fintype k] [Finite k'] [Finite L] {
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   refine (map_frobenius_pow_eq hn φ hi t).trans ?_
   rw [← pow_mul, ← pow_add]
+
+end Norm
+
+variable {k k' K L : Type*} [Field k] [Field k'] [Algebra k k'] [Field K] [Algebra k K]
+  [Algebra k' K] [IsScalarTower k k' K] [Field L] [Algebra k L]
 
 /-- The Frobenius twists of `φ` take values in `k'(x)`, `x = φ(1 ⊗ α)`. -/
 theorem frobeniusTwist_mem_adjoin [Fintype k] {P : k[X]} (hP : Irreducible P)

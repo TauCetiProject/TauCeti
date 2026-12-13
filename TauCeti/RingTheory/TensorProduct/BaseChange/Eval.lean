@@ -67,8 +67,9 @@ namespace AlgHom
 
 /-- `φ(1 ⊗ α)` is a root of every polynomial over `k` that vanishes at `α`. -/
 theorem aeval_map_one_tmul_eq_zero
-    {k k' K L : Type*} [Field k] [Field k'] [Algebra k k'] [Field K] [Algebra k K]
-    [Algebra k' K] [IsScalarTower k k' K] [Field L] [Algebra k L] {P : k[X]}
+    {k k' K L : Type*} [CommSemiring k] [CommSemiring k'] [Algebra k k']
+    [Semiring K] [Algebra k K] [Algebra k' K] [IsScalarTower k k' K]
+    [Semiring L] [Algebra k L] {P : k[X]}
     (φ : k' ⊗[k] L →ₐ[k'] K) {α : L} (hα : aeval α P = 0) : aeval (φ (1 ⊗ₜ α)) P = 0 :=
   (aeval_algHom_apply ((φ.restrictScalars k).comp Algebra.TensorProduct.includeRight) α P).trans
     (by rw [hα, map_zero])
