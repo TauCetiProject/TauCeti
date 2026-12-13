@@ -1,0 +1,98 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Complex.Conformal.Continuation.Basic
+import Mathlib.Analysis.Complex.CauchyIntegral
+
+/-!
+# Continuable germs
+
+A function `ϕ : ℂ → ℂ` is `Ω`-continuable (`TauCeti.IsOmegaContinuable`), for a set `Ω ⊆ ℂ` of
+singular points, when it is holomorphic on a disc `|ξ| < r` that meets `Ω` at most in `0` and
+its germ continues analytically (`TauCeti.ContinuesAlong`) along every continuous path
+`c : [0, 1] → ℂ \ Ω` that starts in that disc. These are the germs of resurgence theory: the
+Borel transforms of resurgent series.
+
+A function holomorphic on an open set containing `ℂ \ Ω` and such a disc is `Ω`-continuable
+(`TauCeti.IsOmegaContinuable.of_differentiableOn`); for instance `1/(1 - ξ)` is
+`{1}`-continuable. Enlarging `Ω` keeps a germ continuable, provided the larger set still leaves a
+punctured disc about `0` free (`TauCeti.IsOmegaContinuable.mono`).
+
+## Main definitions
+
+* `TauCeti.IsOmegaContinuable`: `Ω`-continuability of a germ at `0`.
+
+## Main results
+
+* `TauCeti.IsOmegaContinuable.of_differentiableOn`: holomorphic functions on a neighbourhood of
+  `ℂ \ Ω` are `Ω`-continuable.
+* `TauCeti.IsOmegaContinuable.mono`: monotonicity in `Ω`.
+
+## References
+
+* E. Delabaere, *Divergent Series, Summability and Resurgence III: Resurgent Methods and the First
+  Painlevé Equation*, Lecture Notes in Mathematics 2155, Springer, 2016, Definition 3.7, p. 39.
+-/
+
+public section
+
+open Metric Set unitInterval
+
+namespace TauCeti
+
+/-- `ϕ` is `Ω`-continuable: holomorphic on a disc about `0` that meets `Ω` at most in `0`, and
+continuable (`TauCeti.ContinuesAlong`) along every path in `ℂ \ Ω` that starts in that disc
+(Delabaere, Definition 3.7). -/
+def IsOmegaContinuable (Ω : Set ℂ) (ϕ : ℂ → ℂ) : Prop :=
+  ∃ r > (0 : ℝ), Disjoint (Metric.ball (0 : ℂ) r) (Ω \ {0}) ∧
+    DifferentiableOn ℂ ϕ (Metric.ball 0 r) ∧
+    ∀ c : unitInterval → ℂ, Continuous c → c 0 ∈ Metric.ball (0 : ℂ) r → (∀ t, c t ∉ Ω) →
+      TauCeti.ContinuesAlong ϕ c
+
+/-- The defining property of `TauCeti.IsOmegaContinuable`. -/
+theorem isOmegaContinuable_iff {Ω : Set ℂ} {ϕ : ℂ → ℂ} :
+    IsOmegaContinuable Ω ϕ ↔ ∃ r > (0 : ℝ), Disjoint (ball (0 : ℂ) r) (Ω \ {0}) ∧
+      DifferentiableOn ℂ ϕ (ball 0 r) ∧
+      ∀ c : I → ℂ, Continuous c → c 0 ∈ ball (0 : ℂ) r → (∀ t, c t ∉ Ω) → ContinuesAlong ϕ c :=
+  (Iff.rfl)
+
+namespace IsOmegaContinuable
+
+variable {Ω Ω' U : Set ℂ} {ϕ : ℂ → ℂ}
+
+/-- A function holomorphic on an open set `U` that contains `ℂ \ Ω` and a disc `|ξ| < r` meeting
+`Ω` at most in `0` is `Ω`-continuable: along a path in `ℂ \ Ω ⊆ U` it continues as itself. -/
+theorem of_differentiableOn {r : ℝ} (hU : IsOpen U) (hϕ : DifferentiableOn ℂ ϕ U)
+    (hΩU : Ωᶜ ⊆ U) (hr : 0 < r) (hrU : ball 0 r ⊆ U)
+    (hdisj : Disjoint (ball (0 : ℂ) r) (Ω \ {0})) :
+    IsOmegaContinuable Ω ϕ :=
+  ⟨r, hr, hdisj, hϕ.mono hrU, fun _ hc _ hcΩ ↦
+    ContinuesAlong.of_differentiableOn hU hϕ hc fun t ↦ hΩU (hcΩ t)⟩
+
+/-- **Monotonicity in `Ω`.** An `Ω`-continuable germ is `Ω'`-continuable for every `Ω' ⊇ Ω` that
+leaves some punctured disc `0 < |ξ| < r'` free. -/
+theorem mono (h : IsOmegaContinuable Ω ϕ) (hΩ : Ω ⊆ Ω') {r' : ℝ} (hr' : 0 < r')
+    (hdisj : Disjoint (ball (0 : ℂ) r') (Ω' \ {0})) : IsOmegaContinuable Ω' ϕ := by
+  obtain ⟨r, hr, -, hd, hc⟩ := h
+  have hsub : ball (0 : ℂ) (min r r') ⊆ ball 0 r := ball_subset_ball (min_le_left _ _)
+  exact ⟨min r r', lt_min hr hr', hdisj.mono_left (ball_subset_ball (min_le_right _ _)),
+    hd.mono hsub, fun c hcc hc0 hcΩ ↦ hc c hcc (hsub hc0) fun t ht ↦ hcΩ t (hΩ ht)⟩
+
+/-- An `Ω`-continuable germ is holomorphic on a disc about `0`. -/
+theorem exists_differentiableOn_ball (h : IsOmegaContinuable Ω ϕ) :
+    ∃ r > (0 : ℝ), DifferentiableOn ℂ ϕ (ball 0 r) :=
+  let ⟨r, hr, _, hd, _⟩ := h
+  ⟨r, hr, hd⟩
+
+/-- An `Ω`-continuable germ is analytic at `0`. -/
+theorem analyticAt_zero (h : IsOmegaContinuable Ω ϕ) : AnalyticAt ℂ ϕ 0 :=
+  let ⟨_, hr, _, hd, _⟩ := h
+  hd.analyticOnNhd isOpen_ball 0 (mem_ball_self hr)
+
+end IsOmegaContinuable
+
+end TauCeti
