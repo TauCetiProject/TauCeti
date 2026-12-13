@@ -505,7 +505,8 @@ theorem exists_eLpNorm_le_mul_rpow_mul_add_eLpNorm_posPart_of_wkp
 
 omit [DecidableEq ι] in
 /-- On a ball `B(z, r)` where `ū ≥ 0` and `ū^p` is integrable, the `Lᵖ` norm of `ū` is
-`r^(n/p) |B(0, 1)|^(1/p) (⨍_{B(z, r)} ū^p)^(1/p)`. -/
+`r^(n/p) |B(0, 1)|^(1/p) (⨍_{B(z, r)} ū^p)^(1/p)`: the integral form
+`MeasureTheory.MemLp.eLpNorm_eq_integral_rpow_norm`, with the volume of the ball scaled out. -/
 private theorem eLpNorm_ball_eq_ofReal_rpow_mul_setAverage_rpow {p r : ℝ} (hp : 0 < p)
     (hr : 0 < r) {z : EuclideanSpace ℝ ι} {ū : EuclideanSpace ℝ ι → ℝ}
     (hmeas : AEStronglyMeasurable ū (volume.restrict (ball z r)))
@@ -536,16 +537,15 @@ private theorem eLpNorm_ball_eq_ofReal_rpow_mul_setAverage_rpow {p r : ℝ} (hp 
 
 omit [DecidableEq ι] in
 /-- An inequality `A ≤ g` holding almost everywhere on `B(c, R)`, for `g` continuous on
-`closedBall c R`, holds at every point of `closedBall c R`. -/
+`closedBall c R`, holds at every point of `closedBall c R`: on the open ball by
+`ContinuousOn.le_of_ae_le`, and on its closure by continuity. -/
 private theorem le_of_ae_le_of_continuousOn_closedBall {g : EuclideanSpace ℝ ι → ℝ} {A R : ℝ}
     {c : EuclideanSpace ℝ ι} (hR : 0 < R) (hg : ContinuousOn g (closedBall c R))
     (hae : ∀ᵐ x ∂volume.restrict (ball c R), A ≤ g x) {y : EuclideanSpace ℝ ι}
     (hy : y ∈ closedBall c R) : A ≤ g y := by
-  have hball : ∀ x ∈ ball c R, A ≤ g x := fun x hx ↦ min_eq_left_iff.1 <|
-    Measure.eqOn_open_of_ae_eq (f := fun x ↦ min A (g x)) (g := fun _ ↦ A)
-      (hae.mono fun x hx ↦ min_eq_left hx) isOpen_ball
-      ((continuous_const.min continuous_id).comp_continuousOn
-        (hg.mono ball_subset_closedBall)) continuousOn_const hx
+  have hball : ∀ x ∈ ball c R, A ≤ g x :=
+    ContinuousOn.le_of_ae_le (f := fun _ ↦ A) isOpen_ball continuousOn_const
+      (hg.mono ball_subset_closedBall) hae
   rw [← closure_ball c hR.ne'] at hy
   exact ContinuousWithinAt.closure_le hy continuousWithinAt_const
     ((hg y (closure_ball c hR.ne' ▸ hy)).mono ball_subset_closedBall) hball
