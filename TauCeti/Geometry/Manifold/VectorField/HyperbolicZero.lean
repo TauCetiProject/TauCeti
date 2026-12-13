@@ -295,7 +295,7 @@ the coordinate fields in the extended chart `φ` at `x` of a `C¹` vector field 
 and of fields `Vs i` vanishing at `xs i → x`, whose coordinate fields are `C¹` on a neighbourhood
 `U` of `φ x` with derivatives converging uniformly there: on a smaller neighbourhood `U'` the
 coordinate fields are `C¹`, they vanish at `φ x` and, eventually, at `φ (xs i)`, and their
-derivatives converge uniformly. The points `xs i` eventually lie in the chart domain. -/
+derivatives converge uniformly. -/
 private theorem exists_mem_nhds_coordinateField_tendsto (hV : ContMDiffAt I I.tangent 1
       (fun y ↦ (V y : TangentBundle I M)) x)
     (hx : V x = 0) (hA : (A : E →ₗ[ℝ] E) = vectorFieldChartDerivative I V x)
