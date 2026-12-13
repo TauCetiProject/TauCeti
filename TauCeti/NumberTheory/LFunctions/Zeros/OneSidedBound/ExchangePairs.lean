@@ -7,9 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LiftWeightCompatibility
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.CriticalPair
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeilData
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 
 /-!
 # The pairs of the three exchanges
@@ -59,6 +58,20 @@ def mainPairPoint : ℕ := 7 * (2 ^ D.e / 2) + (3 ^ D.e' + 1 - 2 ^ D.e) / 2
 does not truncate: `m ≤ x` (`chainLength_le_cutoff`) and `r ≥ x ^ 5` (`rank_mem`). -/
 def mainPairShift (j : ℕ) : ℕ := j + (5 * 3 ^ D.e' - 11 * 2 ^ D.e - 1) / 2
 
+/-- `z₊ = m`. -/
+@[simp] theorem signPoint_true : D.signPoint true = 2 ^ D.e := (rfl)
+
+/-- `z₋ = m / 2`. -/
+@[simp] theorem signPoint_false : D.signPoint false = 2 ^ D.e / 2 := (rfl)
+
+/-- The defining formula of `z_*`. -/
+theorem mainPairPoint_def : D.mainPairPoint = 7 * (2 ^ D.e / 2) + (3 ^ D.e' + 1 - 2 ^ D.e) / 2 :=
+  (rfl)
+
+/-- The defining formula of `n`. -/
+theorem mainPairShift_def (j : ℕ) :
+    D.mainPairShift j = j + (5 * 3 ^ D.e' - 11 * 2 ^ D.e - 1) / 2 := (rfl)
+
 /-- `1 ≤ z_± ≤ m`. -/
 theorem signPoint_mem_Icc (plus : Bool) : D.signPoint plus ∈ Set.Icc 1 (2 ^ D.e) := by
   have h : 2 ≤ 2 ^ D.e := Nat.le_self_pow D.e_pos.ne' 2
@@ -99,9 +112,9 @@ theorem hasWeightTamePart_untwistedLiftChar_mul_pow (j : ℕ) :
     (P.hostCMType s).HasWeightTamePart
       (fun w ↦ -((D.liftWeight j (P.hostPlaceEquiv s w) - D.mainPairShift j : ℕ) : ℤ))
       (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j)
-      (D.untwistedLiftChar W.υ.kerNormOneRestriction j *
-        W.υ.kerNormOneRestriction ^ D.mainPairShift j) := by
-  have hυ := W.isSplitting.hasWeightTamePart_kerNormOneRestriction (Q := D.auxiliaryPrimePlaces)
+      (D.untwistedLiftChar W.υ.normOneRestriction j *
+        W.υ.normOneRestriction ^ D.mainPairShift j) := by
+  have hυ := W.isSplitting.hasWeightTamePart_normOneRestriction (Q := D.auxiliaryPrimePlaces)
   convert (D.hasWeightTamePart_untwistedLiftChar hυ j).mul (hυ.pow (D.mainPairShift j))
     using 1
   · funext w
@@ -112,13 +125,13 @@ theorem hasWeightTamePart_untwistedLiftChar_mul_pow (j : ℕ) :
 /-- The pair `p_* = (μ_j⁰ υ₁ ^ n, z_*)` of the third exchange, for `j ≤ m`. -/
 def mainExchangePair {j : ℕ} (hj : j ≤ 2 ^ D.e) :
     CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces (5 * 3 ^ D.e') (4 * D.b) where
-  character := D.untwistedLiftChar W.υ.kerNormOneRestriction j *
-    W.υ.kerNormOneRestriction ^ D.mainPairShift j
+  character := D.untwistedLiftChar W.υ.normOneRestriction j *
+    W.υ.normOneRestriction ^ D.mainPairShift j
   point := D.mainPairPoint
   apply_principal y hy := by
-    have hυ := W.υ.kerNormOneRestriction_apply_of_mem_principalSubgroup y hy
-    simp [ContinuousMonoidHom.pow_apply, D.untwistedLiftChar_apply_of_mem_principalSubgroup j hy hυ,
-      hυ]
+    have hυ := W.υ.normOneRestriction_apply_of_mem_principalSubgroup y hy
+    rw [mul_apply, pow_apply, D.untwistedLiftChar_apply_of_mem_principalSubgroup j hy hυ, hυ,
+      one_pow, one_mul]
   point_pos := D.mainPairPoint_mem_Icc.1
   point_le := D.mainPairPoint_mem_Icc.2
   exists_presentation := ⟨fun w ↦ D.liftWeight j (P.hostPlaceEquiv s w) - D.mainPairShift j,
@@ -127,6 +140,15 @@ def mainExchangePair {j : ℕ} (hj : j ≤ 2 ^ D.e) :
       have := D.liftWeight_le_two_mul_b (by omega : j ≤ 2 * 2 ^ D.e) (P.hostPlaceEquiv s w)
       dsimp only; omega,
     D.hasWeightTamePart_untwistedLiftChar_mul_pow W j⟩
+
+/-- The point of `p_*` is `z_*`. -/
+@[simp] theorem mainExchangePair_point {j : ℕ} (hj : j ≤ 2 ^ D.e) :
+    (D.mainExchangePair W hj).point = D.mainPairPoint := (rfl)
+
+/-- The character of `p_*` is `μ_j⁰ υ₁ ^ n`. -/
+@[simp] theorem mainExchangePair_character {j : ℕ} (hj : j ≤ 2 ^ D.e) :
+    (D.mainExchangePair W hj).character = D.untwistedLiftChar W.υ.normOneRestriction j *
+      W.υ.normOneRestriction ^ D.mainPairShift j := (rfl)
 
 /-- The pair `p_*` has weight `-(κ_j - n)`. -/
 theorem negWeight_mainExchangePair {j : ℕ} (hj : j ≤ 2 ^ D.e) :
@@ -141,9 +163,9 @@ theorem hasWeightTamePart_zpow_mul_chiM_zpow (plus : Bool) (j : ℕ) :
     (P.hostCMType s).HasWeightTamePart (fun _ ↦ -(D.signPoint plus : ℤ))
       (fun w : D.auxiliaryPrimePlaces ↦
         D.completedAuxiliaryResidueChar w ^ (if plus then (j : ℤ) else -j))
-      (W.υ.kerNormOneRestriction ^ (-(D.signPoint plus : ℤ)) *
+      (W.υ.normOneRestriction ^ (-(D.signPoint plus : ℤ)) *
         D.chiM ^ (if plus then (j : ℤ) else -j)) := by
-  have hυ := W.isSplitting.hasWeightTamePart_kerNormOneRestriction (Q := D.auxiliaryPrimePlaces)
+  have hυ := W.isSplitting.hasWeightTamePart_normOneRestriction (Q := D.auxiliaryPrimePlaces)
   convert (hυ.zpow (-(D.signPoint plus : ℤ))).mul
     (D.hasWeightTamePart_chiM.zpow (if plus then (j : ℤ) else -j)) using 1 <;>
     funext w <;> cases plus <;> simp
@@ -152,12 +174,12 @@ theorem hasWeightTamePart_zpow_mul_chiM_zpow (plus : Bool) (j : ℕ) :
 `true` and `p₋` for `false`; see `hasWeightTamePart_zpow_mul_chiM_zpow`. -/
 def signExchangePair (plus : Bool) (j : ℕ) :
     CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces (5 * 3 ^ D.e') (4 * D.b) where
-  character := W.υ.kerNormOneRestriction ^ (-(D.signPoint plus : ℤ)) *
+  character := W.υ.normOneRestriction ^ (-(D.signPoint plus : ℤ)) *
     D.chiM ^ (if plus then (j : ℤ) else -j)
   point := D.signPoint plus
   apply_principal y hy := by
-    cases plus <;> simp [ContinuousMonoidHom.pow_apply, D.chiM_apply_eq_one hy,
-      W.υ.kerNormOneRestriction_apply_of_mem_principalSubgroup y hy]
+    cases plus <;> simp [pow_apply, D.chiM_apply_eq_one hy,
+      W.υ.normOneRestriction_apply_of_mem_principalSubgroup y hy]
   point_pos := (D.signPoint_mem_Icc plus).1
   point_le := (D.signPoint_mem_Icc plus).2.trans
     (D.chainLength_le_rank.trans (Nat.le_mul_of_pos_left _ (by decide)))
@@ -166,6 +188,16 @@ def signExchangePair (plus : Bool) (j : ℕ) :
       have := (D.signPoint_mem_Icc plus).2
       have := D.chainLength_le_cutoff.trans (by simpa using D.pow_x_le_b (n := 1) (by decide))
       dsimp only; omega, by simpa using D.hasWeightTamePart_zpow_mul_chiM_zpow W plus j⟩
+
+/-- The point of `p_±` is `z_±`. -/
+@[simp] theorem signExchangePair_point (plus : Bool) (j : ℕ) :
+    (D.signExchangePair W plus j).point = D.signPoint plus := (rfl)
+
+/-- The character of `p_±` is `υ₁ ^ (-z_±) χ_M ^ (±j)`. -/
+@[simp] theorem signExchangePair_character (plus : Bool) (j : ℕ) :
+    (D.signExchangePair W plus j).character =
+      W.υ.normOneRestriction ^ (-(D.signPoint plus : ℤ)) *
+        D.chiM ^ (if plus then (j : ℤ) else -j) := (rfl)
 
 /-- The pair `p_±` has weight `-z_±` at every place. -/
 theorem negWeight_signExchangePair (plus : Bool) (j : ℕ) :
