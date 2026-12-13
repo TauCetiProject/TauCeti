@@ -16,7 +16,10 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 An exponential growth bound with real rate `k` on the upper half-plane (typically at `i∞`), in
 the form `exp (2 π k Im z / w)` or `exp (k Im z)`, remains valid after increasing `k`. This
 monotonicity feeds the independence of a cusp Laurent expansion from the chosen growth bound, and
-the closure properties of exponential growth conditions such as that defining weak forms.
+the closure properties of exponential growth conditions such as that defining weak forms. Every
+bound `O(exp (c Im z))` is also a bound `O(exp (2 π k Im z / w))` with an integer rate `k`, for
+any `w > 0` (`TauCeti.UpperHalfPlane.exists_isBigO_exp_div`): the form of the growth condition at
+a cusp of width `w`.
 
 At `i∞` the constant `1` is `O(Im z)` (`TauCeti.UpperHalfPlane.isBigO_one_im`), and so is `z`
 itself on a vertical strip `a ≤ Re z ≤ b` (`TauCeti.UpperHalfPlane.isBigO_coe_im_strip`). So a
@@ -47,9 +50,7 @@ theorem isBigO_exp_of_le {E : Type*} [Norm E] {l : Filter ℍ} {w : ℝ} (hw : 0
     {k k' : ℝ} (hkk' : k ≤ k') {f : ℍ → E}
     (hf : f =O[l] fun z ↦ Real.exp (2 * Real.pi * k * z.im / w)) :
     f =O[l] fun z ↦ Real.exp (2 * Real.pi * k' * z.im / w) := by
-  have hrate (c : ℝ) (z : ℍ) : 2 * Real.pi * c * z.im / w = 2 * Real.pi * c / w * z.im := by
-    ring
-  simp only [hrate] at hf ⊢
+  simp only [mul_div_right_comm _ (UpperHalfPlane.im _) w] at hf ⊢
   exact isBigO_exp_mul_im_of_le (div_le_div_of_nonneg_right (by gcongr) hw) hf
 
 /-- At `i∞`, `1 = O(Im z)`. -/
@@ -86,5 +87,17 @@ theorem tendsto_mul_of_isBigO_exp {R : Type*} [NormedRing R] {l : Filter ℍ}
       rw [neg_mul, Real.exp_neg, div_eq_mul_inv, mul_comm]
   exact hO.trans_tendsto ((isLittleO_pow_exp_pos_mul_atTop n hc).tendsto_div_nhds_zero.comp
     (tendsto_comap.mono_left hl))
+
+/-- **An exponential growth bound has an integer rate.** For `w > 0`, a bound `O(exp (c · Im z))`
+on `ℍ` is a bound `O(exp (2 π k Im z / w))` for an integer `k`, namely `k = ⌈c w / (2 π)⌉`. -/
+theorem exists_isBigO_exp_div {E : Type*} [Norm E] {l : Filter ℍ} {c w : ℝ} (hw : 0 < w)
+    {f : ℍ → E} (hf : f =O[l] fun z ↦ Real.exp (c * z.im)) :
+    ∃ k : ℤ, f =O[l] fun z ↦ Real.exp (2 * Real.pi * k * z.im / w) := by
+  refine ⟨⌈c * w / (2 * Real.pi)⌉, ?_⟩
+  have hc : c ≤ 2 * Real.pi * ⌈c * w / (2 * Real.pi)⌉ / w := by
+    rw [le_div_iff₀ hw, ← div_le_iff₀' (by positivity)]
+    exact Int.le_ceil _
+  simp only [mul_div_right_comm _ (UpperHalfPlane.im _) w]
+  exact isBigO_exp_mul_im_of_le hc hf
 
 end TauCeti.UpperHalfPlane

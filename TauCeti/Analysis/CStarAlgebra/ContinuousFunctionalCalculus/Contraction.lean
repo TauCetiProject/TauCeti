@@ -15,8 +15,9 @@ C⋆-algebra stays below `e`: `e p e ≤ e` (`CStarAlgebra.mul_mul_le_of_nonneg_
 Conversely, compressing a self-adjoint `p` by a projection `e` stays above a multiple of `e`:
 `(1 - ‖p - e‖) e ≤ e p e` (`IsStarProjection.one_sub_norm_sub_smul_le_mul_mul`).
 
-For a contraction `a` of a unital C⋆-algebra, `1 - a⋆a` is positive
-(`CStarAlgebra.one_sub_star_mul_self_nonneg`); for a self-adjoint contraction this is `1 - a²`
+For an element `a` of a unital C⋆-algebra, `1 - a⋆a` and `1 - aa⋆` are positive exactly when
+`a` is a contraction (`CStarAlgebra.one_sub_star_mul_self_nonneg_iff`,
+`CStarAlgebra.one_sub_mul_star_self_nonneg_iff`); for a self-adjoint contraction this is `1 - a²`
 (`IsSelfAdjoint.one_sub_mul_self_nonneg`), so `1 - a²` has the positive square root
 `√(1 - a²)`.
 These are the entries of the self-adjoint unitary `[[a, √(1 - a²)], [√(1 - a²), -a]]` dilating
@@ -59,13 +60,24 @@ section Order
 
 variable [PartialOrder A] [StarOrderedRing A]
 
+/-- The element `1 - a⋆a` is positive if and only if `a` is a contraction. -/
+theorem CStarAlgebra.one_sub_star_mul_self_nonneg_iff {a : A} : 0 ≤ 1 - star a * a ↔ ‖a‖ ≤ 1 := by
+  rw [sub_nonneg, ← CStarAlgebra.norm_le_one_iff_of_nonneg _ (star_mul_self_nonneg a),
+    CStarRing.norm_star_mul_self, ← sq, sq_le_one_iff₀ (norm_nonneg a)]
+
+/-- The element `1 - aa⋆` is positive if and only if `a` is a contraction. -/
+theorem CStarAlgebra.one_sub_mul_star_self_nonneg_iff {a : A} : 0 ≤ 1 - a * star a ↔ ‖a‖ ≤ 1 := by
+  simpa only [star_star, norm_star] using one_sub_star_mul_self_nonneg_iff (a := star a)
+
 /-- For a contraction `a`, the element `1 - a⋆a` is positive. -/
 theorem CStarAlgebra.one_sub_star_mul_self_nonneg {a : A} (ha : ‖a‖ ≤ 1) :
-    0 ≤ 1 - star a * a := by
-  rw [sub_nonneg]
-  refine (star_mul_le_algebraMap_norm_sq a).trans ?_
-  rw [← sub_nonneg, ← map_one (algebraMap ℝ A), ← map_sub]
-  exact algebraMap_nonneg A (sub_nonneg.2 (pow_le_one₀ (norm_nonneg a) ha))
+    0 ≤ 1 - star a * a :=
+  one_sub_star_mul_self_nonneg_iff.2 ha
+
+/-- For a contraction `a`, the element `1 - aa⋆` is positive. -/
+theorem CStarAlgebra.one_sub_mul_star_self_nonneg {a : A} (ha : ‖a‖ ≤ 1) :
+    0 ≤ 1 - a * star a :=
+  one_sub_mul_star_self_nonneg_iff.2 ha
 
 /-- For a self-adjoint contraction `a`, the element `1 - a²` is positive. -/
 theorem IsSelfAdjoint.one_sub_mul_self_nonneg {a : A} (ha : IsSelfAdjoint a) (ha₁ : ‖a‖ ≤ 1) :

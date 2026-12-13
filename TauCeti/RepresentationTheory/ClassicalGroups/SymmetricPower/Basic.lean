@@ -85,18 +85,21 @@ variable [Field k]
 /-- The character of the `d`th symmetric power on a diagonal matrix is the `d`th complete
 homogeneous symmetric polynomial in its diagonal entries. -/
 @[simp]
-theorem char_symPowerRep_diagonal (t : Fin n → kˣ) : (symPowerRep k n d).character (diagGL t) =
+theorem char_symPowerRep_diagonal (t : Fin n → kˣ) : (symPowerRep k n d).character
+    (GeneralLinearGroup.diagonal t) =
       MvPolynomial.eval (fun i => (t i : k)) (MvPolynomial.hsymm (Fin n) k d) := by
   rw [Representation.character, Representation.symmetricPower_apply,
     Module.Basis.trace_map_symmetricPower_of_apply (Pi.basisFun k (Fin n))
-      (stdRep k n (diagGL t)) (fun i => (t i : k)) d (stdRep_diagGL_apply_basisFun t)]
+      (stdRep k n (GeneralLinearGroup.diagonal t)) (fun i =>
+          (t i : k)) d (stdRep_diagGL_apply_basisFun t)]
   -- both sides sum, over the unordered `d`-tuples of indices, the product of the entries listed
   rw [eval_hsymm]
 
 /-- The character of the bundled `d`th symmetric power on a diagonal matrix is the `d`th complete
 homogeneous symmetric polynomial in its diagonal entries. -/
 @[simp]
-theorem char_symPowerFDRep_diagonal (t : Fin n → kˣ) : (symPowerFDRep k n d).character (diagGL t) =
+theorem char_symPowerFDRep_diagonal (t : Fin n → kˣ) : (symPowerFDRep k n d).character
+    (GeneralLinearGroup.diagonal t) =
       MvPolynomial.eval (fun i => (t i : k)) (MvPolynomial.hsymm (Fin n) k d) := by
   simpa only [FDRep.character, FDRep.of_ρ', Representation.character] using
     char_symPowerRep_diagonal k n d t
