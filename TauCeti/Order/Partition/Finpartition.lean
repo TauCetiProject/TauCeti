@@ -959,6 +959,9 @@ theorem card_filter_forall_mem_part_le : #{x ∈ s | ∀ y ∈ P.part x, y ≤ x
 /-- A finite partition of a finite set in a linear order has as many parts as there are points
 that are the least point of their part. -/
 theorem card_filter_forall_mem_part_ge : #{x ∈ s | ∀ y ∈ P.part x, x ≤ y} = #P.parts :=
+  -- `αᵒᵈ` is definitionally `α` with the same decidable equality, so `s` and `P` are unchanged.
+  -- Both `≤` and its decision procedure reverse their arguments, so the filter for greatest
+  -- elements in the dual is definitionally the filter for least elements in `α`.
   @card_filter_forall_mem_part_le αᵒᵈ inferInstance s P
 
 end LinearOrder
