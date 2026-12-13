@@ -144,13 +144,8 @@ theorem unconditional_iff_dense_and_coefficient_bound [CompleteSpace E] :
     have hC0 : 0 ≤ C := by simpa using hC ∅
     let K : ℝ≥0 := (4 * C).toNNReal
     refine ⟨hD.dense, K, fun s x a ha ↦ ?_⟩
-    have heq : (∑ i ∈ s, a i • D.component i (D.partialSum s x)) =
-        ∑ i ∈ s, a i • D.component i x := by
-      apply Finset.sum_congr rfl
-      intro i hi
-      rw [D.component_partialSum]
-      simp [hi]
-    simpa [heq, K, max_eq_left (mul_nonneg (by positivity : 0 ≤ (4 : ℝ)) hC0)] using
+    simpa [D.sum_smul_component_partialSum, K,
+      max_eq_left (mul_nonneg (by positivity : 0 ≤ (4 : ℝ)) hC0)] using
       D.norm_sum_smul_le_of_partialSum_bound hC s zero_le_one (fun i _ ↦ ha i)
         (D.partialSum s x)
   · rintro ⟨hd, C, hC⟩
