@@ -315,10 +315,9 @@ private theorem quadraticHamiltonian_lie_majorana {m : ℕ} {A : Matrix (Fin m) 
   have hskew (a : Fin m) : A l a = -A a l := by
     simpa using congrFun (congrFun hA a) l
   rw [quadraticHamiltonian_eq_quadraticElement, smul_mul_assoc, mul_smul_comm, ← smul_sub,
-    quadraticElement_lie_majorana, smul_smul, Finset.smul_sum, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [smul_smul, smul_smul, Matrix.map_apply, Matrix.map_apply, hskew, Complex.ofReal_neg]
-  congr 1
+    quadraticElement_lie_majorana]
+  simp only [Finset.smul_sum, smul_smul, Matrix.map_apply, hskew, Complex.ofReal_neg]
+  refine Finset.sum_congr rfl fun a _ ↦ congrArg (· • majorana m a) ?_
   ring
 
 /-- **The commutator of a quadratic Hamiltonian with a generator**: for skew-symmetric `A`,
