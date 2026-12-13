@@ -93,6 +93,8 @@ of closed orbits in the window.
   parameters for which these closed orbits are nondegenerate form an open set.
 * `TauCeti.eventually_forall_mapsTo_velocity_mem_flowOf_ne`: the absence of such closed orbits
   persists as well.
+* `TauCeti.exists_isCompact_forall_ne_zero_iff_exists_mem`: the nonzero tangent vectors of a
+  σ-compact manifold are a countable union of compact sets.
 * `TauCeti.isGδ_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_param`: on a σ-compact
   manifold, the parameters for which every nonstationary closed orbit is nondegenerate form a `Gδ`
   set.
@@ -426,10 +428,8 @@ private theorem exists_mem_Icc_mem_flowDomain_flowOf_notMem (hK : IsCompact K) {
   by_contra hno
   push Not at hno
   have hD : (t, x) ∈ flowDomain (v a₀) :=
-    mem_flowDomain.2 (mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ico
-      (hv.apply_param a₀) hK ht fun s hs ↦ by
-        rw [← flowOf_apply]
-        exact hno s ⟨hs.2.1, hs.2.2.le⟩ (mem_flowDomain.2 hs.1))
+    mem_flowDomain_of_isCompact_of_mapsTo (hv.apply_param a₀) hK ht fun s hs ↦
+      hno s ⟨hs.2.1, hs.2.2.le⟩ hs.1
   exact hbad ⟨hD, fun s hs ↦
     hno s hs (uIcc_subset_setOf_mem_flowDomain hD (Icc_subset_uIcc hs))⟩
 
@@ -596,6 +596,22 @@ theorem isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivati
   isOpen_iff_mem_nhds.2 fun _ ha ↦
     eventually_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative hv hK hL ha
 
+omit hv [T2Space M] [BoundarylessManifold I M] in
+/-- **The nonzero tangent vectors of a σ-compact manifold form a σ-compact set.** On a σ-compact
+manifold modelled on a finite-dimensional real space, there are countably many compact sets `L n`
+of tangent vectors whose union is the set of nonzero tangent vectors. -/
+theorem exists_isCompact_forall_ne_zero_iff_exists_mem [SigmaCompactSpace M] :
+    ∃ L : ℕ → Set (TangentBundle I M), (∀ n, IsCompact (L n)) ∧
+      ∀ x (w : TangentSpace I x), w ≠ 0 ↔ ∃ n, (⟨x, w⟩ : TangentBundle I M) ∈ L n := by
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  have : SecondCountableTopology H := I.secondCountableTopology
+  have : SecondCountableTopology M := ChartedSpace.secondCountable_of_sigmaCompact H M
+  obtain ⟨L, hLc, hL⟩ := isSigmaCompact_zeroSectionCompl E (TangentSpace (M := M) I)
+  refine ⟨L, hLc, fun x w ↦ ?_⟩
+  rw [← mem_iUnion (s := L), hL]
+  exact (mem_zeroSectionCompl (F := E) (E := TangentSpace (M := M) I) (v := ⟨x, w⟩)).symm
+
 /-- **Nondegeneracy of all nonstationary closed orbits is a `Gδ` condition on the parameter.** Let
 `v` be a jointly `C¹` family of vector fields on a σ-compact manifold `M`, which need not be
 compact. The parameters `a` such that every closed orbit of `v a` through a point `x` with
@@ -612,10 +628,8 @@ theorem isGδ_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_param [Sig
         ¬(returnDerivative (v a) g t x).HasEigenvalue 1} := by
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  have : SecondCountableTopology H := I.secondCountableTopology
-  have : SecondCountableTopology M := ChartedSpace.secondCountable_of_sigmaCompact H M
   -- The nonzero tangent vectors are σ-compact, and `M` has a compact exhaustion.
-  obtain ⟨L, hLc, hL⟩ := isSigmaCompact_zeroSectionCompl E (TangentSpace (M := M) I)
+  obtain ⟨L, hLc, hL⟩ := exists_isCompact_forall_ne_zero_iff_exists_mem (I := I) (M := M)
   let K := CompactExhaustion.choice M
   have hset : {a | ∀ x, v a x ≠ 0 → ∀ t > 0, (t, x) ∈ flowDomain (v a) →
       flowOf (v a) t x = x → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧
@@ -629,15 +643,10 @@ theorem isGδ_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_param [Sig
     simp only [mem_ofPred_eq, mem_iInter, Prod.forall]
     constructor
     · intro ha n A m x t ht hD hper _ hxL
-      have hx : (⟨x, v a x⟩ : TangentBundle I M) ∈
-          zeroSectionCompl E (TangentSpace (M := M) I) := hL ▸ mem_iUnion_of_mem m hxL
-      exact ha x ((mem_zeroSectionCompl (F := E) (E := TangentSpace (M := M) I)).1 hx) t ht.1
-        hD hper
+      exact ha x ((hL x _).2 ⟨m, hxL⟩) t ht.1 hD hper
     · intro ha x hx t ht hD hper
       -- The velocity lies in some `L m`.
-      have hx' : (⟨x, v a x⟩ : TangentBundle I M) ∈ ⋃ m, L m :=
-        hL ▸ (mem_zeroSectionCompl (F := E) (E := TangentSpace (M := M) I)).2 hx
-      obtain ⟨m, hm⟩ := mem_iUnion.1 hx'
+      obtain ⟨m, hm⟩ := (hL x _).1 hx
       -- The orbit is the compact image of `[0, t]`, so it lies in some `K n`.
       have hcont : ContinuousOn (fun s ↦ flowOf (v a) s x) (Icc 0 t) :=
         (isMIntegralCurveOn_flowOf (hv.apply_param a) x).continuousOn.mono fun s hs ↦
