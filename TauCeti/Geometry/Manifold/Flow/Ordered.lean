@@ -28,8 +28,9 @@ ordered flows of fields vanishing outside a set `L` are the identity outside `L`
 
 At the times zero, the derivative of `s ↦ orderedFlowOf v s x` sends `τ` to `∑ i, τ i • v i x`
 (`TauCeti.mfderiv_orderedFlowOf_zero_apply`): each flow moves `x` along its own field, and the
-others are the identity there. So the ordered flows move `x` in every direction exactly when the
-values `v i x` span the tangent space at `x` (`TauCeti.surjective_mfderiv_orderedFlowOf_zero`).
+others are the identity there. So, for complete `C¹` fields, the ordered flows move `x` in every
+direction when the values `v i x` span the tangent space at `x`
+(`TauCeti.surjective_mfderiv_orderedFlowOf_zero`).
 
 ## Main definitions
 
