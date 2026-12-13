@@ -88,7 +88,7 @@ theorem hasLimitsOfSize (F : C ⥤ D) [F.IsDense] : HasLimitsOfSize.{w, w} D :=
 /-- Left adjoint functor theorem: if a locally small category `D` with small colimits has a dense
 functor `F` from a small category, then every functor from `D` to a locally small category that
 preserves small colimits is a left adjoint. -/
-theorem isLeftAdjoint_of_preservesColimitsOfSize (F : C ⥤ D) [F.IsDense] {E : Type u₃}
+theorem isLeftAdjoint_of_preservesColimits (F : C ⥤ D) [F.IsDense] {E : Type u₃}
     [Category.{v₃} E] [LocallySmall.{w} E]
     (G : D ⥤ E) [PreservesColimitsOfSize.{w, w} G] : G.IsLeftAdjoint := by
   let L := shrinkYoneda.{w}.leftKanExtension F
@@ -112,10 +112,10 @@ theorem isLeftAdjoint_of_preservesColimitsOfSize (F : C ⥤ D) [F.IsDense] {E : 
       fun _ ↦ (adjG.counit.app Z.unop).op, fun Y h ↦ ⟨PUnit.unit,
         (CategoryTheory.inv (adjF.counit.app Y.unop) ≫
           L.map (adjG.homEquiv _ _ (G.map (adjF.counit.app Y.unop) ≫ h.unop))).op, ?_⟩⟩
+    -- After folding `G.map (L.map _)` into `(L ⋙ G).map _`, the counit of `adjG` undoes the
+    -- transpose `adjG.homEquiv`, and `inv` cancels the counit of `adjF`.
     apply Quiver.Hom.unop_inj
-    dsimp only [unop_comp, Functor.op_map, Quiver.Hom.unop_op]
-    rw [Functor.map_comp, Category.assoc, ← Functor.comp_map, ← Adjunction.homEquiv_counit,
-      Equiv.symm_apply_apply, Functor.map_inv, IsIso.inv_hom_id_assoc]
+    simp [← Functor.comp_map, ← Adjunction.homEquiv_counit]
   have := preservesLimitsOfSize_op G
   have := isRightAdjoint_of_preservesLimits_of_solutionSetCondition G.op hG
   exact ⟨_, ⟨(Adjunction.ofIsRightAdjoint G.op).unop⟩⟩

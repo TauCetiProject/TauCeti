@@ -19,7 +19,7 @@ A functor `F : C ⥤ D` from a locally presentable category to a locally small c
 adjoint exactly when it preserves small colimits. The `κ`-presentable objects of `C` form a
 small dense subcategory, so this is an instance of the left adjoint functor theorem for categories
 with a small dense subcategory,
-`CategoryTheory.Functor.IsDense.isLeftAdjoint_of_preservesColimitsOfSize`.
+`CategoryTheory.Functor.IsDense.isLeftAdjoint_of_preservesColimits`.
 
 A functor `G : D ⥤ C` between accessible categories, with `D` complete, is a right adjoint
 exactly when it is accessible and preserves small limits. Accessible functors between accessible
@@ -33,7 +33,7 @@ uniformization theorem provides such a `κ`.
 
 ## Main results
 
-* `CategoryTheory.Functor.isLeftAdjoint_iff_preservesColimitsOfSize`: a functor from a locally
+* `CategoryTheory.Functor.isLeftAdjoint_iff_preservesColimits`: a functor from a locally
   presentable category to a locally small one is a left adjoint if and only if it preserves
   small colimits.
 * `CategoryTheory.Adjunction.isCardinalAccessible_of_preservesCardinalPresentable`: if `F ⊣ G`,
@@ -41,7 +41,7 @@ uniformization theorem provides such a `κ`.
   `κ`-accessible.
 * `CategoryTheory.Functor.isAccessible_of_isRightAdjoint`: a right adjoint between accessible
   categories is accessible.
-* `CategoryTheory.Functor.isRightAdjoint_iff_isAccessible_and_preservesLimitsOfSize`: a functor
+* `CategoryTheory.Functor.isRightAdjoint_iff_isAccessible_and_preservesLimits`: a functor
   between accessible categories with complete source is a right adjoint if and only if it is
   accessible and preserves small limits.
 
@@ -65,20 +65,20 @@ namespace Functor
 
 /-- Left adjoint functor theorem: a functor from a locally presentable category to a locally
 small category that preserves small colimits is a left adjoint. -/
-theorem isLeftAdjoint_of_preservesColimitsOfSize [IsLocallyPresentable.{w} C]
+theorem isLeftAdjoint_of_preservesColimits [IsLocallyPresentable.{w} C]
     [LocallySmall.{w} D] (F : C ⥤ D) [PreservesColimitsOfSize.{w, w} F] : F.IsLeftAdjoint := by
   obtain ⟨κ, _, _⟩ := IsLocallyPresentable.exists_cardinal.{w} C
-  exact IsDense.isLeftAdjoint_of_preservesColimitsOfSize
+  exact IsDense.isLeftAdjoint_of_preservesColimits
     ((equivSmallModel.{w} (isCardinalPresentable C κ).FullSubcategory).inverse ⋙
       (isCardinalPresentable C κ).ι) F
 
 /-- A functor from a locally presentable category to a locally small category is a left adjoint
 if and only if it preserves small colimits. -/
-theorem isLeftAdjoint_iff_preservesColimitsOfSize [IsLocallyPresentable.{w} C]
+theorem isLeftAdjoint_iff_preservesColimits [IsLocallyPresentable.{w} C]
     [LocallySmall.{w} D] (F : C ⥤ D) :
     F.IsLeftAdjoint ↔ PreservesColimitsOfSize.{w, w} F :=
   ⟨fun _ ↦ (Adjunction.ofIsLeftAdjoint F).leftAdjoint_preservesColimits,
-    fun _ ↦ F.isLeftAdjoint_of_preservesColimitsOfSize⟩
+    fun _ ↦ F.isLeftAdjoint_of_preservesColimits⟩
 
 end Functor
 
@@ -111,9 +111,10 @@ lemma isCardinalAccessible_of_preservesCardinalPresentable (adj : F ⊣ G) (κ :
           rw [hu, ← adj.homEquiv_naturality_right_symm]
           congr 1
           simpa [hK] using hg)
-      rw [colimit.cocone_ι, ← colimit.w (K ⋙ G) a, ← colimit.w (K ⋙ G) b]
-      simp only [Functor.comp_map, ← Category.assoc, ← adj.homEquiv_naturality_right, ← hab]
-      simp [adj.homEquiv_naturality_right]⟩⟩
+      -- Transposing `hab` along `adj` identifies `v` and `adj.homEquiv _ _ u` at stage `k`.
+      have key : v ≫ G.map (K.map a) = adj.homEquiv _ _ u ≫ G.map (K.map b) := by
+        simpa [adj.homEquiv_naturality_right] using congrArg (adj.homEquiv _ _) hab
+      simp [← colimit.w (K ⋙ G) a, ← colimit.w (K ⋙ G) b, reassoc_of% key]⟩⟩
 
 end Adjunction
 
@@ -129,7 +130,7 @@ theorem isAccessible_of_isRightAdjoint [IsAccessibleCategory.{w} C]
 
 /-- Right adjoint functor theorem: a functor between accessible categories whose source is
 complete is a right adjoint if and only if it is accessible and preserves small limits. -/
-theorem isRightAdjoint_iff_isAccessible_and_preservesLimitsOfSize [IsAccessibleCategory.{w} C]
+theorem isRightAdjoint_iff_isAccessible_and_preservesLimits [IsAccessibleCategory.{w} C]
     [IsAccessibleCategory.{w} D] [HasLimitsOfSize.{w, w} D] (G : D ⥤ C) :
     G.IsRightAdjoint ↔ G.IsAccessible.{w} ∧ PreservesLimitsOfSize.{w, w} G :=
   ⟨fun _ ↦ ⟨G.isAccessible_of_isRightAdjoint,
