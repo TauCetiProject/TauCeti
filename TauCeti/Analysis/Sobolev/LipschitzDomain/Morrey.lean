@@ -12,6 +12,9 @@ public import TauCeti.Analysis.Sobolev.W1p.SupercriticalMultiplication
 public import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Normed.Module.DiamFrontier
+import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
+import TauCeti.Analysis.Sobolev.W1p.Exponent
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -32,7 +35,9 @@ bilinear map `W^{1,p}(Ω) × W^{1,p}(Ω) → W^{1,p}(Ω)`.
 The boundary regularity enters only through the extension operator
 `TauCeti.W1p.exists_extensionL_of_isLipschitzDomainWith`: each map factors as extension to
 `W^{1,p}(ℝ × E)`, the whole-space theorem (Morrey's embedding `TauCeti.W1p.morreyEmbedding`, or
-the product `TauCeti.W1p.mulL`), and restriction to `closure Ω` or to `Ω`. The representative is
+the product `TauCeti.W1p.mulL`), and restriction to `closure Ω` or to `Ω`. Morrey's embedding
+has norm at most `‖T‖` times that of the whole-space one for every extension operator `T`
+(`TauCeti.W1p.exists_morreyEmbeddingL_of_restrictL_comp_eq_id`). The representative is
 unique (`IsOpen.ext_closure_of_ae_eq`): a continuous function on `closure Ω` is determined by its
 values at almost every point of `Ω`, so the maps below do not depend on the extension chosen.
 
@@ -63,6 +68,9 @@ such as `EuclideanSpace ℝ (Fin n)`, in the sense of the intrinsic predicate
   `TauCeti.W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain` and
   `TauCeti.W1p.exists_continuousOn_frontierTraceOfIsLipschitzDomain_ae_eq`: the same on bounded
   Lipschitz domains of a Euclidean space, for every additive Haar measure.
+* `TauCeti.W1p.memLp_value_top_of_memLp_gradient_top_of_isLipschitzDomain`: on such a domain, a
+  function of `W^{1,p}(Ω)` with essentially bounded gradient is essentially bounded. This is the
+  case `q = ∞` of `TauCeti.W1p.memLp_value_of_memLp_gradient_of_isLipschitzDomain`.
 
 ## References
 
@@ -152,14 +160,8 @@ theorem W1p.exists_morreyEmbeddingL_of_isLipschitzDomainWith
         (closure (Ω : Set (WithLp 2 (ℝ × E)))) ℝ,
       ∀ u, ∀ᵐ x ∂volume, ∀ hx : x ∈ Ω, T u ⟨x, subset_closure hx⟩ = W1p.value u x := by
   obtain ⟨X, hX, _⟩ := W1p.exists_extensionL_of_isLipschitzDomainWith (p := p) hΩ hb
-  refine ⟨(HolderSpace.compLipschitzL Subtype.val (LipschitzWith.subtypeVal _)).comp
-    ((W1p.morreyEmbedding hp).comp X), fun u => ?_⟩
-  have hu : W1p.restrictL le_top (X u) = u := by
-    simpa using congrArg (· u) hX
-  have h₁ := (ae_restrict_iff' Ω.isOpen.measurableSet).1 (W1p.value_ae_eq_of_restrictL_eq hu)
-  filter_upwards [h₁, W1p.value_ae_eq_morreyEmbedding (mu := volume) hp (X u)] with x hx₁ hx₂ hx
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    HolderSpace.compLipschitzL_apply, hx₁ hx, hx₂]
+  obtain ⟨S, -, hS⟩ := W1p.exists_morreyEmbeddingL_of_restrictL_comp_eq_id hp hX
+  exact ⟨S, hS⟩
 
 /-- **Hölder compactness on bounded Lipschitz domains.** If `Ω ⊆ ℝ × E` is a bounded Lipschitz
 domain of dimension `n` and `n < p < ∞`, then for every `β < 1 - n/p` the Morrey representative
@@ -352,6 +354,43 @@ theorem W1p.exists_continuousOn_frontierTraceOfIsLipschitzDomain_ae_eq
     W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn ENNReal.coe_ne_top hΩ hb hf hu⟩
 
 end Intrinsic
+
+section BoundedGradient
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F] {Ω : Opens F} {mu : Measure F} [mu.IsAddHaarMeasure]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **An essentially bounded gradient gives an essentially bounded function on a bounded
+Lipschitz domain.** Let `Ω` be a bounded Lipschitz domain in a finite-dimensional real inner
+product space `F`, let `μ` be an additive Haar measure on `F` and let `1 ≤ p`. If `u ∈ W^{1,p}(Ω)`
+has its weak gradient in `L^∞(Ω)`, then its value lies in `L^∞(Ω)`. This is the case `q = ∞` of
+`TauCeti.W1p.memLp_value_of_memLp_gradient_of_isLipschitzDomain`. -/
+theorem W1p.memLp_value_top_of_memLp_gradient_top_of_isLipschitzDomain
+    (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) {u : W1p mu Ω p}
+    (hu : MemLp (W1p.gradient u) ⊤ (mu.restrict (Ω : Set F))) :
+    MemLp (W1p.value u) ⊤ (mu.restrict (Ω : Set F)) := by
+  have : IsFiniteMeasure (mu.restrict (Ω : Set F)) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  rcases subsingleton_or_nontrivial F with hF | hF
+  · -- On the zero space every function is constant, and `Ω` has finite measure.
+    rw [show ⇑(W1p.value u) = fun _ => W1p.value u 0 from
+      funext fun x => by rw [Subsingleton.elim x 0]]
+    exact memLp_const _
+  -- With `r = n + 1 > n`, the gradient lies in `L^r(Ω)`, hence so does the value, and `u` has a
+  -- representative in `W^{1,r}(Ω)`. Morrey's embedding makes it continuous on the compact set
+  -- `closure Ω`, hence bounded.
+  have : Fact (1 ≤ ((finrank ℝ F + 1 : ℝ≥0) : ℝ≥0∞)) := ⟨by simp⟩
+  have hgr : MemLp (W1p.gradient u) (finrank ℝ F + 1 : ℝ≥0) (mu.restrict (Ω : Set F)) :=
+    hu.mono_exponent le_top
+  obtain ⟨w, hwv, -⟩ := W1p.exists_value_gradient_ae_eq_of_memLp u
+    (W1p.memLp_value_of_memLp_gradient_of_isLipschitzDomain ENNReal.coe_ne_top hΩ hb hgr) hgr
+  obtain ⟨f, hf, hwf⟩ :=
+    W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain (lt_add_one _) hΩ hb w
+  exact (hf.memLp_top_restrict_of_subset_isCompact hb.isCompact_closure Ω.isOpen.measurableSet
+    subset_closure).ae_eq (hwf.symm.trans hwv)
+
+end BoundedGradient
 
 end TauCeti
 

@@ -22,7 +22,7 @@ import TauCeti.Analysis.PDE.Regularity.Classical
 import TauCeti.Analysis.PDE.EnergyForm.Poincare
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
-import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.Instances.Matrix
@@ -35,6 +35,10 @@ form, on the annulus `D = {1/2 < ‖z‖ < 1}` of `ℝ^{n+1}` (`TauCeti.PDE.unit
 coefficients close to a constant matrix and small lower-order terms. The general lemma at a point
 of the sphere of an interior ball, in
 `TauCeti.Analysis.PDE.MaximumPrinciple.DivergenceFormHopf.Ball`, is reduced to it by rescaling.
+The version with a flux term `eⁱ u` inside the divergence, in
+`TauCeti.Analysis.PDE.MaximumPrinciple.DivergenceFormHopf.Flux`
+(`TauCeti.PDE.exists_pos_mul_le_sub_of_forall_energyFormH1_add_setIntegral_flux_nonneg`), is in
+turn reduced to the lemma on a ball by a change of unknown.
 
 Let `b` be uniformly elliptic and `α`-Hölder, `0 < α < 1`, close to a matrix `A`, let `β ∈ L^q(D)`
 be a drift and `0 ≤ c ∈ L^{q/2}(D)` a mass coefficient in the Morrey space `L^{1, n + α}(D)`,
@@ -1062,7 +1066,7 @@ private theorem energyFormH1_eq_split {b : E → Matrix (Fin (n + 1)) (Fin (n + 
       (Omega := unitAnnulus (n := n)) hfin hq2 hcard
   have hdrift := integrable_inner_gradient_mul_value (beta := 0) (d := fun z => ‖β z‖)
     hβ.aestronglyMeasurable hβ.norm (fun z _ => by simp) hpq u
-    (W1p.memLp_value_of_eLpNorm_le (hsob _ φ.property))
+    (W1p.memLp_value_of_eLpNorm_le (fun h ↦ by simp [h, eq_comm] at hpq) (hsob _ φ.property))
   have hmass := integrable_mul_mul_value hq2 hqn hcq hu φ
   have hsum : ∫ z in (unitAnnulus (n := n) : Set E),
       (⟪β z, W1p.gradient u z⟫_ℝ + c z * W1p.value u z) *

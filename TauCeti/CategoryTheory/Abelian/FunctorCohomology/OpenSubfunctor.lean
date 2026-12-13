@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ZariskiDescent
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 
 import Mathlib.RingTheory.Localization.Ideal
 import TauCeti.Algebra.Category.CommAlgCat.Away.Basic

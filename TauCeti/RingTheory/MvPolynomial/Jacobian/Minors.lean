@@ -9,6 +9,8 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 
+import Mathlib.LinearAlgebra.Matrix.Block
+
 /-!
 # Ideals of full-size Jacobian minors
 
@@ -19,6 +21,13 @@ zero determinant. The definition makes sense for an arbitrary family of equation
 
 The empty selection gives the unit ideal, and a singleton selection gives the ideal generated
 by the partial derivatives of its equation. These ideals commute with coefficient change.
+
+For a triangular system, in which each of the first `n` equations involves its own variable
+and the later equations do not involve it, the full minor through those variables and one
+further variable `k` is the product of the diagonal derivatives times the partial derivative of
+the last equation in `k`. When the first `n` equations each have the form `X (ℓ i)` plus a
+polynomial in other variables, the partial derivatives of the last equation therefore belong
+to the minor ideal.
 -/
 
 public section
@@ -79,5 +88,35 @@ theorem jacobianMinorsIdeal_le_iff (f : σ → MvPolynomial ι R) (s : Finset σ
   · rw [Ideal.span_le, Set.range_subset_iff]
     intro i
     simpa using det_mem_jacobianMinorsIdeal f {a} (fun _ => i)
+
+/-- **Minors of a triangular system.** Suppose the variables `ℓ j` occur in none of the
+equations `f i` with `j < i`, the last equation included. Then the full minor through the
+columns `ℓ 0, …, ℓ (n - 1), k` is the product of the diagonal derivatives `∂ f i / ∂ ℓ i` and
+`∂ f last / ∂ k`, so this product lies in the full-size minor ideal. -/
+theorem prod_pderiv_mul_pderiv_mem_jacobianMinorsIdeal {n : ℕ}
+    (f : Fin (n + 1) → MvPolynomial ι R) (ℓ : Fin n → ι) (k : ι)
+    (hℓ : ∀ i j : Fin n, j < i → pderiv (ℓ j) (f i.castSucc) = 0)
+    (hlast : ∀ j : Fin n, pderiv (ℓ j) (f (Fin.last n)) = 0) :
+    (∏ i : Fin n, pderiv (ℓ i) (f i.castSucc)) * pderiv k (f (Fin.last n)) ∈
+      jacobianMinorsIdeal f Finset.univ := by
+  let col : Fin (n + 1) → ι := Fin.snoc ℓ k
+  let M : Matrix (Fin (n + 1)) (Fin (n + 1)) (MvPolynomial ι R) :=
+    Matrix.of fun i j => pderiv (col j) (f i)
+  have hM : M.IsUpperTriangular := by
+    intro i j hji
+    induction j using Fin.lastCases with
+    | last => exact absurd hji (not_lt.mpr (Fin.le_last i))
+    | cast j =>
+      induction i using Fin.lastCases with
+      | last => simpa [M, col] using hlast j
+      | cast i => simpa [M, col] using hℓ i j (by simpa using hji)
+  have hdet : M.det = (∏ i : Fin n, pderiv (ℓ i) (f i.castSucc)) *
+      pderiv k (f (Fin.last n)) := by
+    rw [Matrix.det_of_isUpperTriangular hM, Fin.prod_univ_castSucc]
+    simp [M, col]
+  rw [← hdet, ← Matrix.det_submatrix_equiv_self (Equiv.subtypeUnivEquiv Finset.mem_univ) M]
+  convert det_mem_jacobianMinorsIdeal f Finset.univ (fun j => col j.val) using 2
+  ext i j
+  simp [M]
 
 end MvPolynomial

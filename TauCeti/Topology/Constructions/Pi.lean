@@ -65,6 +65,8 @@ finitely supported functions are dense in `ι → M`, whatever the index type `�
 * `TauCeti.exists_finset_forall_mem_of_mem_nhds`: for a neighbourhood of a point of a product,
   there is a finite set of indices such that the neighbourhood contains every point agreeing with
   the given one there.
+* `TauCeti.exists_finset_forall_exists_mem_set_pi`: finitely many basic open cylinders, each
+  around its own point, cover a compact product.
 * `TauCeti.dense_setOf_support_finite`: the finitely supported functions are dense in a product.
 * `Finset.continuous_extendByZero₂`: extension by zero of dependent functions on a finite set
   `s` to a finite set `t` is continuous.
@@ -252,6 +254,19 @@ theorem exists_finset_forall_mem_of_mem_nhds {ι : Type*} {Y : ι → Type*}
   rw [nhds_pi] at hU
   obtain ⟨s, V, hV, hs⟩ := Filter.mem_pi'.1 hU
   exact ⟨s, fun y hy ↦ hs fun i hi ↦ (hy i hi).symm ▸ mem_of_mem_nhds (hV i)⟩
+
+/-- On a compact product, finitely many basic open cylinders `(Δ x).pi (u x)`, each around its
+own point `x`, cover the product. -/
+theorem exists_finset_forall_exists_mem_set_pi {ι : Type*} {Y : ι → Type*}
+    [∀ i, TopologicalSpace (Y i)] [CompactSpace (∀ i, Y i)] (Δ : (∀ i, Y i) → Finset ι)
+    (u : (∀ i, Y i) → ∀ i, Set (Y i)) (hu : ∀ x, ∀ i ∈ Δ x, IsOpen (u x i) ∧ x i ∈ u x i) :
+    ∃ F : Finset (∀ i, Y i), ∀ y, ∃ x ∈ F, y ∈ (Δ x : Set ι).pi (u x) := by
+  obtain ⟨F, hF⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ (Δ x : Set ι).pi (u x))
+    (fun x ↦ isOpen_set_pi (Δ x).finite_toSet fun i hi ↦ (hu x i hi).1)
+    fun x _ ↦ mem_iUnion.2 ⟨x, fun i hi ↦ (hu x i hi).2⟩
+  refine ⟨F, fun y ↦ ?_⟩
+  obtain ⟨x, hx, hy⟩ := mem_iUnion₂.1 (hF (mem_univ y))
+  exact ⟨x, hx, hy⟩
 
 /-- The finitely supported functions are dense in `ι → M` with the product topology. -/
 theorem dense_setOf_support_finite {ι M : Type*} [Zero M] [TopologicalSpace M] :

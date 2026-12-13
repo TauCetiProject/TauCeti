@@ -50,7 +50,11 @@ probabilities are computed.
   by the binomial–entropy bounds `TauCeti.choose_le_exp_mul_binEntropy` and
   `TauCeti.exp_mul_binEntropy_div_le_choose`, the term of level `k` lies between
   `exp (N (h m_k - f_β(m_k))) / (N + 1)` and `exp (N (h m_k - f_β(m_k)))`, where `f_β` is the
-  mean-field free energy `TauCeti.CurieWeiss.freeEnergy β`. Hence
+  mean-field free energy `TauCeti.CurieWeiss.freeEnergy β`. Hence the configurations with
+  magnetisation in a set `J` have total weight at most `(N + 1) exp (N c)` when `c` bounds
+  `h m - f_β(m)` on `J ∩ [-1, 1]` (`TauCeti.CurieWeiss.sum_exp_neg_energy_magnetization_mem_le`),
+  and at least the bound of any single level in `J`
+  (`TauCeti.CurieWeiss.exp_div_le_sum_exp_neg_energy_magnetization_mem`). For `J = ℝ`,
   `Z_N(β, h) ≤ (N + 1) exp (N ψ(β, h))` with `ψ` the pressure
   (`TauCeti.CurieWeiss.partitionFunction_le`), and every level gives a lower bound
   (`TauCeti.CurieWeiss.exp_div_le_partitionFunction`).
@@ -292,27 +296,52 @@ theorem exp_div_le_choose_mul_exp (β h : ℝ) {k : ℕ} (hk : k ≤ N) :
   gcongr
   exact exp_mul_binEntropy_div_le_choose hk
 
+/-- **Upper bound on the weight of a set of magnetisations**: if `h m - f_β(m) ≤ c` at every
+magnetisation `m ∈ J ∩ [-1, 1]`, then the configurations whose magnetisation lies in `J` have total
+Boltzmann weight at most `(N + 1) exp (N c)`, one term `exp (N c)` for each of the `N + 1`
+levels. -/
+theorem sum_exp_neg_energy_magnetization_mem_le (β h : ℝ) {J : Set ℝ} [DecidablePred (· ∈ J)]
+    {c : ℝ} (hc : ∀ m ∈ J ∩ Set.Icc (-1) 1, h * m - freeEnergy β m ≤ c) :
+    ∑ x with magnetization x ∈ J, exp (-energy N β h x) ≤ (N + 1) * exp (N * c) := by
+  rw [sum_exp_neg_energy_magnetization_mem]
+  calc _ ≤ ∑ k ∈ range (N + 1) with ((N : ℝ) - 2 * (k : ℕ)) / N ∈ J, exp (N * c) := by
+        refine sum_le_sum fun k hk ↦ (choose_mul_exp_le_exp β h k).trans ?_
+        rw [mem_filter, mem_range] at hk
+        gcongr
+        exact hc _ ⟨hk.2, sub_two_mul_div_mem_Icc (Nat.lt_succ_iff.mp hk.1)⟩
+    _ ≤ ∑ _k ∈ range (N + 1), exp (N * c) :=
+        sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ ↦ (exp_pos _).le
+    _ = (N + 1) * exp (N * c) := by simp
+
+/-- **Each level in a set bounds its weight from below**: if `k ≤ N` and the level
+`m_k = (N - 2 k) / N` lies in `J`, then the configurations whose magnetisation lies in `J` have
+total Boltzmann weight at least `exp (N (h m_k - f_β(m_k))) / (N + 1)`. -/
+theorem exp_div_le_sum_exp_neg_energy_magnetization_mem (β h : ℝ) {J : Set ℝ}
+    [DecidablePred (· ∈ J)] {k : ℕ} (hk : k ≤ N) (hkJ : ((N : ℝ) - 2 * k) / N ∈ J) :
+    exp (N * (h * (((N : ℝ) - 2 * k) / N) - freeEnergy β (((N : ℝ) - 2 * k) / N))) / (N + 1) ≤
+      ∑ x with magnetization x ∈ J, exp (-energy N β h x) := by
+  refine (exp_div_le_choose_mul_exp β h hk).trans ?_
+  rw [sum_exp_neg_energy_magnetization_mem]
+  exact single_le_sum (f := fun j ↦ (N.choose j : ℝ) * exp (N * (β * (((N : ℝ) - 2 * j) / N) ^ 2 /
+    2 + h * (((N : ℝ) - 2 * j) / N)))) (fun _ _ ↦ by positivity)
+    (mem_filter.2 ⟨mem_range.2 (Nat.lt_succ_of_le hk), hkJ⟩)
+
 /-- **The partition function is at most `(N + 1) exp (N ψ)`**, where `ψ = pressure β h` is the
 variational pressure: each of the `N + 1` levels contributes at most `exp (N ψ)`. -/
 theorem partitionFunction_le (N : ℕ) (β h : ℝ) :
     partitionFunction N β h ≤ (N + 1) * exp (N * pressure β h) := by
-  rw [partitionFunction_eq_sum_choose]
-  calc _ ≤ ∑ _k ∈ range (N + 1), exp (N * pressure β h) := by
-        refine sum_le_sum fun k hk ↦ (choose_mul_exp_le_exp β h k).trans ?_
-        gcongr
-        exact le_pressure β h (sub_two_mul_div_mem_Icc (Nat.lt_succ_iff.mp (mem_range.mp hk)))
-    _ = (N + 1) * exp (N * pressure β h) := by simp
+  classical
+  simpa [partitionFunction_def] using sum_exp_neg_energy_magnetization_mem_le (N := N) β h
+    (J := Set.univ) fun m hm ↦ le_pressure β h hm.2
 
 /-- **Each level bounds the partition function from below**: for `k ≤ N`,
 `exp (N (h m_k - f_β(m_k))) / (N + 1) ≤ Z_N(β, h)`. -/
 theorem exp_div_le_partitionFunction (β h : ℝ) {k : ℕ} (hk : k ≤ N) :
     exp (N * (h * (((N : ℝ) - 2 * k) / N) - freeEnergy β (((N : ℝ) - 2 * k) / N))) / (N + 1) ≤
       partitionFunction N β h := by
-  refine (exp_div_le_choose_mul_exp β h hk).trans ?_
-  rw [partitionFunction_eq_sum_choose]
-  exact single_le_sum (f := fun j ↦ (N.choose j : ℝ) * exp (N * (β * (((N : ℝ) - 2 * j) / N) ^ 2 /
-    2 + h * (((N : ℝ) - 2 * j) / N)))) (fun _ _ ↦ by positivity)
-    (mem_range.2 (Nat.lt_succ_of_le hk))
+  classical
+  simpa [partitionFunction_def] using exp_div_le_sum_exp_neg_energy_magnetization_mem β h
+    (J := Set.univ) hk (Set.mem_univ _)
 
 /-! ### Spin-flip symmetry -/
 

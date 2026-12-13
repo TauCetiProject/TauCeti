@@ -109,7 +109,8 @@ variable [G.IsStack J]
 
 /-- The extension along the unit of the associated stack of a strong transformation `ψ : F ⟶ G`
 into a stack: its extension to the Hom-sheafification of `F`, extended to the stackification. -/
--- Expose the composite to state the dependent component formula.
+-- Exposed so that the component formulas for `toStackificationOfPseudofunctorCompLiftIso`
+-- typecheck: their two sides have the same type only after unfolding this composite.
 @[expose] def stackificationOfPseudofunctorLift (ψ : F ⟶ G) :
     stackificationOfPseudofunctor.{w} J F ⟶ G :=
   stackificationLift.{w, v', u'} J (prestackificationLift J ψ)
@@ -132,6 +133,45 @@ def toStackificationOfPseudofunctorCompLiftIso (ψ : F ⟶ G) :
     (stackificationLift.{w, v', u'} J (prestackificationLift J ψ))
     (toStackificationCompStackificationLiftIso.{w, v', u'} J (prestackificationLift J ψ))
     (toPrestackificationCompLiftIso J ψ)
+
+/-- On objects, the restriction isomorphism of `stackificationOfPseudofunctorLift J ψ` is that of
+the extension of `prestackificationLift J ψ` to the stackification, at the image of the object in
+the Hom-sheafification. -/
+@[simp]
+lemma toStackificationOfPseudofunctorCompLiftIso_hom_as_app_toNatTrans_app (ψ : F ⟶ G)
+    (a : LocallyDiscrete Cᵒᵖ) (M : F.obj a) :
+    ((toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).hom.as.app a).toNatTrans.app M =
+      ((toStackificationCompStackificationLiftIso.{w, v', u'} J
+        (prestackificationLift J ψ)).hom.as.app a).toNatTrans.app
+          (((toPrestackification J F).app a).toFunctor.obj M) := by
+  -- The associator of `Cat` and the whiskering by `toPrestackification J F` are the identity and
+  -- precomposition on components by definition.
+  change 𝟙 _ ≫ ((toStackificationCompStackificationLiftIso.{w, v', u'} J
+      (prestackificationLift J ψ)).hom.as.app a).toNatTrans.app
+          (((toPrestackification J F).app a).toFunctor.obj M) ≫
+        ((toPrestackificationCompLiftIso J ψ).hom.as.app a).toNatTrans.app M = _
+  rw [toPrestackificationCompLiftIso_hom_as_app_toNatTrans_app, Category.id_comp]
+  -- The trailing identity is on an object that agrees with the target only up to unfolding the
+  -- composite strong transformations, so it is removed by `exact` rather than `rw`.
+  exact Category.comp_id _
+
+/-- On objects, the inverse of the restriction isomorphism of
+`stackificationOfPseudofunctorLift J ψ` is that of the extension of `prestackificationLift J ψ` to
+the stackification. -/
+@[simp]
+lemma toStackificationOfPseudofunctorCompLiftIso_inv_as_app_toNatTrans_app (ψ : F ⟶ G)
+    (a : LocallyDiscrete Cᵒᵖ) (M : F.obj a) :
+    ((toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).inv.as.app a).toNatTrans.app M =
+      ((toStackificationCompStackificationLiftIso.{w, v', u'} J
+        (prestackificationLift J ψ)).inv.as.app a).toNatTrans.app
+          (((toPrestackification J F).app a).toFunctor.obj M) := by
+  -- As for `toStackificationOfPseudofunctorCompLiftIso_hom_as_app_toNatTrans_app`.
+  change (((toPrestackificationCompLiftIso J ψ).inv.as.app a).toNatTrans.app M ≫
+      ((toStackificationCompStackificationLiftIso.{w, v', u'} J
+        (prestackificationLift J ψ)).inv.as.app a).toNatTrans.app
+          (((toPrestackification J F).app a).toFunctor.obj M)) ≫ 𝟙 _ = _
+  rw [toPrestackificationCompLiftIso_inv_as_app_toNatTrans_app]
+  exact (Category.comp_id _).trans (Category.id_comp _)
 
 variable (F G) in
 /-- Precomposition with the unit of the associated stack is an equivalence on strong

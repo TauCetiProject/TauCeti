@@ -20,6 +20,11 @@ A `c`-periodic function on an Archimedean linearly ordered additive group that i
 (`Function.Periodic.injOn_Ico`): two points of `[s, s + c)` with the same value reduce modulo `c`
 to the same point of `[0, c)`, hence to the same point of `[s, s + c)`. Such a function descends to
 an injective function on the quotient `α ⧸ zmultiples c` (`Function.Periodic.lift_injective`).
+
+On a densely ordered Archimedean group, a function having every period in an interval `(0, ε)` is
+constant (`Function.apply_eq_of_forall_periodic_Ioo`): each point differs from `0` by a multiple of
+such a period `c` plus its remainder modulo `c`, which lies in `[0, c)` and so is either `0` or
+another such period.
 -/
 
 public section
@@ -63,5 +68,19 @@ theorem Periodic.lift_injective (hf : Periodic f c) (hc : 0 < c) (h : Set.InjOn 
     exact hf.injOn_Ico hc h s (toIcoMod_mem_Ico hc s t) hs
       (by rw [toIcoMod, hf.sub_zsmul_eq]; exact hxy.symm)
   exact (AddCommGroup.modEq_iff_eq_mod_zmultiples.1 ((toIcoMod_inj hc).1 hst)).symm
+
+/-- **A function with all small periods is constant.** On a densely ordered Archimedean group, a
+function having every period in an interval `(0, ε)` takes the same value at every point. -/
+theorem apply_eq_of_forall_periodic_Ioo [DenselyOrdered α] {ε : α} (hε : 0 < ε)
+    (h : ∀ c ∈ Set.Ioo 0 ε, Periodic f c) (x y : α) : f x = f y := by
+  -- Reduce every point modulo one small period `c`; the remainder is `0` or a smaller period.
+  obtain ⟨c, hc, hcε⟩ := exists_between hε
+  have h₀ (x : α) : f x = f 0 := by
+    have hr := toIcoMod_mem_Ico' hc x
+    rw [← toIcoMod_add_toIcoDiv_zsmul hc 0 x, ((h c ⟨hc, hcε⟩).zsmul _) _]
+    rcases hr.1.eq_or_lt with hr₀ | hr₀
+    · rw [← hr₀]
+    · exact (h _ ⟨hr₀, hr.2.trans hcε⟩).eq
+  rw [h₀ x, h₀ y]
 
 end Function

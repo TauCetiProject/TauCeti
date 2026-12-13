@@ -1,0 +1,66 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.PointProcess.Poisson.Basic
+public import TauCeti.Probability.RandomMeasure.Intensity
+
+import TauCeti.Probability.Distributions.Poisson.SizeBias
+
+/-!
+# The intensity measure of a Poisson random measure
+
+The parameter `Λ` of a Poisson random measure `N` is its intensity measure: the mean count
+`𝔼 N(B)` of every measurable set `B` is `Λ(B)`. No finiteness assumption on `Λ` is needed: on a
+set of finite intensity the count is Poisson with mean `Λ(B)`, and on a set of infinite intensity
+the count is almost surely infinite.
+
+## Main results
+
+* `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_apply`: `∫⁻ ω, N ω B ∂P = Λ B` for
+  measurable `B`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.intensity_eq`: `intensity P N = Λ`.
+
+## References
+
+* G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge University Press, 2018,
+  Chapter 3.
+* F. Baccelli, B. Błaszczyszyn and M. Karray, *Random Measures, Point Processes, and Stochastic
+  Geometry*, manuscript, 2024, Definition 2.1.1, p. 29.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory
+open scoped ENNReal
+
+namespace TauCeti.Probability
+
+variable {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
+  {P : Measure Ω} {N : Ω → Measure X} {Λ : Measure X}
+
+/-- The mean count of a Poisson random measure on a measurable set is the intensity of the set,
+as an identity in `ℝ≥0∞`: both sides are infinite on a set of infinite intensity. -/
+theorem IsPoissonRandomMeasure.lintegral_apply (h : IsPoissonRandomMeasure P N Λ) {B : Set X}
+    (hB : MeasurableSet B) : ∫⁻ ω, N ω B ∂P = Λ B := by
+  rcases eq_top_or_lt_top (Λ B) with hΛ | hΛ
+  · have := h.isProbabilityMeasure
+    rw [lintegral_congr_ae (h.ae_eq_top hB hΛ), lintegral_const, measure_univ, mul_one, hΛ]
+  · have hlaw := h.hasLaw hB hΛ
+    calc ∫⁻ ω, N ω B ∂P
+        = ∫⁻ y, y ∂(P.map fun ω ↦ N ω B) := (lintegral_map' aemeasurable_id hlaw.aemeasurable).symm
+      _ = ∫⁻ n : ℕ, (n : ℝ≥0∞) ∂poissonMeasure (Λ B).toNNReal := by
+        rw [hlaw.map_eq]
+        exact lintegral_map measurable_id (by fun_prop)
+      _ = Λ B := by rw [lintegral_natCast_poissonMeasure, ENNReal.coe_toNNReal hΛ.ne]
+
+/-- The intensity measure of a Poisson random measure is its parameter. -/
+theorem IsPoissonRandomMeasure.intensity_eq (h : IsPoissonRandomMeasure P N Λ) :
+    Measure.intensity P N = Λ :=
+  Measure.ext fun _ hB ↦
+    (Measure.intensity_apply h.measurable.aemeasurable hB).trans (h.lintegral_apply hB)
+
+end TauCeti.Probability

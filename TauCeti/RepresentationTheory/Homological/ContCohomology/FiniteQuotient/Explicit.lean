@@ -167,6 +167,24 @@ theorem explicitFiniteQuotientTransition1_mk (hVU : V ≤ U)
           (fixedPointsInclusion_continuousFiniteQuotientMap_smul G M hVU) c) :=
   explicitMap1_mk _ _ _ _ _ _ _ _ c
 
+/-- The cocycle pullback underlying a degree-one finite-quotient transition takes, at the class
+of `g` in `G ⧸ V`, the value in `M` of the original cocycle at the class of `g` in `G ⧸ U`. -/
+@[simp]
+theorem coe_cocyclesMap1_finiteQuotient_apply (hVU : V ≤ U)
+    (c : Z1 (G ⧸ U.toSubgroup) (FixedPoints.addSubgroup U.toSubgroup M)) (g : G) :
+    ((cocyclesMap1 (G ⧸ U.toSubgroup) (FixedPoints.addSubgroup U.toSubgroup M)
+        (G ⧸ V.toSubgroup) (FixedPoints.addSubgroup V.toSubgroup M)
+        (continuousFiniteQuotientMap G hVU) (fixedPointsInclusion hVU)
+        continuous_of_discreteTopology
+          (fixedPointsInclusion_continuousFiniteQuotientMap_smul G M hVU) c :
+        G ⧸ V.toSubgroup → FixedPoints.addSubgroup V.toSubgroup M) (g : G ⧸ V.toSubgroup) : M) =
+      ((c : G ⧸ U.toSubgroup → FixedPoints.addSubgroup U.toSubgroup M) (g : G ⧸ U.toSubgroup) :
+        M) :=
+  -- `fixedPointsInclusion` is stated on `FixedPoints.addSubmonoid`, so `rw` cannot match
+  -- `cocyclesMap1_apply` and `coe_fixedPointsInclusion` against this `addSubgroup`-typed term.
+  (congrArg Subtype.val (cocyclesMap1_apply _ _ _ _ _ _ _ _ c (g : G ⧸ V.toSubgroup))).trans <|
+    (coe_fixedPointsInclusion hVU _).trans <| by rw [continuousFiniteQuotientMap_mk]
+
 /-- A degree-one finite-quotient transition is the compatible-pair pullback along the quotient
 homomorphism `G ⧸ V → G ⧸ U` and the inclusion of invariant coefficients `M ^ U → M ^ V`. -/
 -- The pullback is ascribed its type because `fixedPointsInclusion` is stated on

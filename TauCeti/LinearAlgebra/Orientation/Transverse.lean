@@ -162,22 +162,10 @@ theorem transverse_neg : (-o).transverse hV hW hv = -o.transverse hV hW hv := by
   set b := refBasis hV hW
   set c := Basis.mkFinConsOfNotMem v b hv hV
   have hc : ⇑c = Fin.cons v (W.subtype ∘ b) := Basis.coe_mkFinConsOfNotMem v b hv hV
-  have hneg := transverse_eq_orientation_iff (-o) hV hW hv b c hc
-  rcases b.orientation_eq_or_eq_neg (o.transverse hV hW hv) with h | h
-  · -- `c` is positive for `o`, hence not for `-o`.
-    have ho : c.orientation = o := (transverse_eq_orientation_iff o hV hW hv b c hc).1 h
-    rw [h, ← b.orientation_ne_iff_eq_neg, ne_eq, hneg, ho]
-    exact Module.Ray.ne_neg_self o
-  · -- `c` is not positive for `o`, hence positive for `-o`.
-    have ho : c.orientation ≠ o := fun ho ↦ Module.Ray.ne_neg_self b.orientation
-      (((transverse_eq_orientation_iff o hV hW hv b c hc).2 ho).symm.trans h)
-    have hc' : c.orientation = -o := by
-      rcases c.orientation_eq_or_eq_neg o with h' | h'
-      · exact absurd h'.symm ho
-      · rw [h']
-        exact (_root_.neg_neg c.orientation).symm
-    rw [hneg.2 hc', h]
-    exact (_root_.neg_neg b.orientation).symm
+  -- `c` is positive for `-o` exactly when it is not positive for `o`.
+  refine b.eq_neg_of_eq_orientation_iff (transverse_eq_orientation_iff (-o) hV hW hv b c hc) ?_
+  rw [transverse_eq_orientation_iff o hV hW hv b c hc,
+    ← ne_iff_eq_neg_of_card_eq_finrank _ _ (finrank_eq_card_basis c).symm, not_not]
 
 /-- Scaling the orientation of `V` by a unit scales the induced orientation of `W`. -/
 @[simp]

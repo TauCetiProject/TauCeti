@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.CoefficientMap
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 public import TauCeti.RingTheory.LaurentSeries.RatFunc
 public import TauCeti.RingTheory.PolylogLieCoalgebra.RawSymbol
@@ -55,6 +56,10 @@ table along the order and reduced unit part of any other discrete valuation
   `TauCeti.RawPolylogSymbols.specializeAlong_double_eq_zero`: the table, case by case.
 * `TauCeti.RawPolylogSymbols.specialization_comp_map_C`: the `t`-adic specialization fixes the
   symbols of constant arguments.
+* `TauCeti.RawPolylogSymbols.map_comp_specializeAlong` and
+  `TauCeti.RawPolylogSymbols.map_comp_specialization`: specialization is natural, in particular it
+  commutes with the maps induced by a field embedding `F → K` and its coefficient map
+  `F(t) → K(t)`.
 * `TauCeti.RawPolylogSymbols.specialization_single_C_mul_X_zpow` and
   `TauCeti.RawPolylogSymbols.specialization_double_C_mul_X_zpow`: the table on monomial
   arguments `c tⁿ`.
@@ -193,6 +198,19 @@ theorem specializeAlong_map {f : k →* K} (hord : ∀ x, ord (Units.map f x) = 
     specializeAlong w ord res (map f s) = s :=
   LinearMap.congr_fun (specializeAlong_comp_map hord hres) s
 
+/-- **Naturality of the specialization table.** If `φ : K →* K'` preserves the order function and
+carries the leading unit along `g : k →* k'`, then specializing and then applying `g` agrees with
+applying `φ` and then specializing. -/
+theorem map_comp_specializeAlong {K' k' : Type*} [Monoid K'] [Monoid k'] {ord' : K'ˣ → ℤ}
+    {res' : K'ˣ → k'ˣ} {φ : K →* K'} {g : k →* k'} (hord : ∀ x, ord' (Units.map φ x) = ord x)
+    (hres : ∀ x, res' (Units.map φ x) = Units.map g (res x)) :
+    (map g).comp (specializeAlong w ord res) = (specializeAlong w ord' res').comp (map φ) := by
+  ext x
+  · simp only [LinearMap.comp_apply, map_single, specializeAlong_single, hord, hres]
+    split_ifs <;> simp
+  · simp only [LinearMap.comp_apply, map_double, specializeAlong_double, hord, hres]
+    split_ifs <;> simp [map_div]
+
 end SpecializeAlong
 
 section RatFunc
@@ -226,6 +244,30 @@ theorem specialization_comp_map_C (w : Weight) :
 theorem specialization_map_C (w : Weight) (s : RawPolylogSymbols F) :
     specialization w (map ((C : F →+* RatFunc F) : F →* RatFunc F) s) = s :=
   LinearMap.congr_fun (specialization_comp_map_C w) s
+
+open scoped Polynomial nonZeroDivisors in
+/-- **Specialization commutes with field embeddings.** For a field embedding `f : F →+* K`,
+specializing a symbol over `F(t)` and applying `f` agrees with applying the coefficient map
+`F(t) → K(t)` and specializing over `K(t)`. -/
+theorem map_comp_specialization {K : Type*} [Field K] (w : Weight) (f : F →+* K)
+    (hf : F[X]⁰ ≤ K[X]⁰.comap (Polynomial.mapRingHom f)) :
+    (map (f : F →* K)).comp (specialization w) =
+      (specialization w).comp
+        (map ((mapRingHom (Polynomial.mapRingHom f) hf : RatFunc F →+* RatFunc K) :
+          RatFunc F →* RatFunc K)) :=
+  map_comp_specializeAlong (fun x ↦ Place.ord_adicOfIrreducible_X_mapRingHom f hf x)
+    fun x ↦ Units.ext (leadingCoeffAtZero_mapRingHom f hf x)
+
+open scoped Polynomial nonZeroDivisors in
+/-- Applying a field embedding to the specialization of a symbol over `F(t)` is the specialization
+of its image under the coefficient map `F(t) → K(t)`. -/
+theorem map_specialization {K : Type*} [Field K] (w : Weight) (f : F →+* K)
+    (hf : F[X]⁰ ≤ K[X]⁰.comap (Polynomial.mapRingHom f)) (s : RawPolylogSymbols (RatFunc F)) :
+    map (f : F →* K) (specialization w s) =
+      specialization w
+        (map ((mapRingHom (Polynomial.mapRingHom f) hf : RatFunc F →+* RatFunc K) :
+          RatFunc F →* RatFunc K) s) :=
+  LinearMap.congr_fun (map_comp_specialization w f hf) s
 
 /-- On a single symbol of a monomial argument `c tⁿ`, the specialization is `{c}` if `n = 0` and
 `0` otherwise. -/

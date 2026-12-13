@@ -431,7 +431,7 @@ theorem minusCoefficient_iterateSumCircleTimesSphere (x y : H.Generator) :
     -- (`iterateSumCircleTimesSphere_succ`); rewriting with that lemma is blocked by the generators
     -- of the goal, whose types depend on the diagram.
     refine ((H.iterateSumCircleTimesSphere r₀ k).minusCoefficient_sumCircleTimesSphere
-      (iterateSumCircleTimesSphereRegion r₀ k) _ _ _ _).trans ?_
+      (IteratedSum.inl r₀ k) _ _ _ _).trans ?_
     rw [minusCoefficient_iterateSumCircleTimesSphere x y k]
     -- `ε = δ` exactly when they agree before the last entry and at the last entry.
     have hεδ : ε = δ ↔ Fin.init ε = Fin.init δ ∧ ε (Fin.last k) = δ (Fin.last k) := by
@@ -455,7 +455,7 @@ theorem minusDifferential_iterateSumCircleTimesSphere_eq_zero_iff :
     -- As above, the `(k + 1)`-fold sum is by definition the connected sum of the `k`-fold one.
     rw [iterateSumCircleTimesSphereEuler_succ]
     exact ((H.iterateSumCircleTimesSphere r₀ k).minusDifferential_sumCircleTimesSphere_eq_zero_iff
-      (iterateSumCircleTimesSphereRegion r₀ k)).trans
+      (IteratedSum.inl r₀ k)).trans
         (minusDifferential_iterateSumCircleTimesSphere_eq_zero_iff k)
 
 /-- The infinity differential of the `k`-fold connected sum with `S¹ × S²` in any region vanishes
@@ -485,7 +485,7 @@ theorem minusDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero_iff :
     -- As above, the `(k + 1)`-fold sum is by definition the connected sum of the `k`-fold one.
     rw [iterateSumCircleTimesSphereEuler_succ]
     exact (minusDifferential_sumCircleTimesSphere_comp_self_eq_zero_iff
-      (H.iterateSumCircleTimesSphere r₀ k) (iterateSumCircleTimesSphereRegion r₀ k)).trans
+      (H.iterateSumCircleTimesSphere r₀ k) (IteratedSum.inl r₀ k)).trans
         (minusDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero_iff k)
 
 end Iterate

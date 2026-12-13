@@ -95,6 +95,8 @@ compact window one at a time.
   to time `B` are nondegenerate, the closed orbits of period at most `B` near `p` are that of `p`.
 * `TauCeti.eventually_forall_mem_Ioc_not_hasEigenvalue_returnDerivative`: and they are
   nondegenerate.
+* `TauCeti.exists_not_hasEigenvalue_returnDerivative_flowOf`: nondegeneracy of a closed orbit
+  does not depend on the point of the orbit.
 
 ## References
 
@@ -391,5 +393,26 @@ theorem eventually_forall_mem_Ioc_not_hasEigenvalue_returnDerivative :
     hg' hg'v]
 
 end BoundedPeriod
+
+/-- **Nondegeneracy does not depend on the point of the orbit.** If the closed orbit through `y`
+is nondegenerate at return time `t` for some transverse section, then so is the closed orbit
+through every point `flowOf v r y` of its trajectory. -/
+theorem exists_not_hasEigenvalue_returnDerivative_flowOf {t r : ℝ} {y : M}
+    (ht : (t, y) ∈ flowDomain v) (hy : flowOf v t y = y) (hr : (r, y) ∈ flowDomain v)
+    (hnd : ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g y ∧ mvfderiv I g y (v y) ≠ 0 ∧
+      ¬(returnDerivative v g t y).HasEigenvalue 1) :
+    ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v r y) ∧
+      mvfderiv I g (flowOf v r y) (v (flowOf v r y)) ≠ 0 ∧
+        ¬(returnDerivative v g t (flowOf v r y)).HasEigenvalue 1 := by
+  obtain ⟨g, hg, hgv, hndg⟩ := hnd
+  -- A rest point is fixed by the flow, so the velocity along the orbit does not vanish.
+  have hvx : v (flowOf v r y) ≠ 0 := by
+    intro h0
+    have hback := flowOf_neg_flowOf hv hr
+    rw [flowOf_eq_self_of_eq_zero hv h0] at hback
+    exact hgv (by rw [← hback, h0, map_zero])
+  obtain ⟨g', hg', hg'v⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I) hvx 1
+  exact ⟨g', hg', hg'v, fun h ↦ hndg
+    ((hasEigenvalue_returnDerivative_iff hv hr rfl ht hy hg hgv hg' hg'v 1).2 h)⟩
 
 end TauCeti

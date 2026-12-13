@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ThetaLift.UpOperator
-public import TauCeti.RepresentationTheory.Coinduced.IntegralAt
+public import TauCeti.RepresentationTheory.Coinduced.Integral.At
 
 /-!
 # The level operator on shifted integral source forms

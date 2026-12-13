@@ -35,6 +35,8 @@ independent.
 ## Main results
 
 * `TauCeti.Probability.mem_dependencyNbhd_comm`: the variable-sharing digraph is symmetric.
+* `TauCeti.Probability.card_dependencyNbhd_eq_card_filter`: for events indexed by a finset, the
+  dependency neighbourhood counts the other members whose variable sets meet.
 * `TauCeti.Probability.isDependencyDigraph_dependencyNbhd`: for mutually independent measurable
   random variables, `dependencyNbhd vbl` is a dependency digraph for events determined by the
   variables in `vbl`.
@@ -86,6 +88,20 @@ that of `i`. -/
 theorem disjoint_of_notMem_dependencyNbhd (hji : j ≠ i) (hj : j ∉ dependencyNbhd vbl i) :
     Disjoint (vbl i) (vbl j) := by
   simpa [hji] using hj
+
+/-- For events indexed by the elements of a finset `s`, with variable sets `f a`, the dependency
+neighbourhood of `a` has as many elements as there are `b ∈ s`, `b ≠ a`, with `f b` meeting
+`f a`. -/
+theorem card_dependencyNbhd_eq_card_filter {α : Type*} [DecidableEq α] {s : Finset α}
+    (f : α → Finset V) (a : s) :
+    #(dependencyNbhd (fun b : s ↦ f b) a) =
+      #{b ∈ s | b ≠ (a : α) ∧ ¬Disjoint (f a) (f b)} := by
+  refine card_nbij Subtype.val (fun b hb ↦ ?_) Subtype.val_injective.injOn fun b hb ↦ ?_
+  · rw [mem_coe, mem_dependencyNbhd] at hb
+    exact mem_coe.2 <| mem_filter.2 ⟨b.property, Subtype.coe_injective.ne hb.1, hb.2⟩
+  · obtain ⟨hbs, hba, hab⟩ := mem_filter.1 (mem_coe.1 hb)
+    exact ⟨⟨b, hbs⟩, mem_coe.2 (mem_dependencyNbhd.2 ⟨fun h ↦ hba (congrArg Subtype.val h), hab⟩),
+      rfl⟩
 
 end dependencyNbhd
 

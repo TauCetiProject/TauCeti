@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Trace.Reflection.Basic
 public import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Calculus.FDeriv.Integrable
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Decay
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -56,6 +57,12 @@ assumed of `v` near the hyperplane beyond continuity, which is the form in which
 solutions of the Dirichlet problem, given by Perron's method or a Poisson integral, are known to
 attain zero boundary values on a flat boundary portion.
 
+With `Ω` the whole space, the odd reflection of a function bounded and harmonic on the open
+half-space, continuous up to the hyperplane and zero on it, is bounded and harmonic everywhere, so
+constant by Liouville's theorem, and hence zero
+(`TauCeti.eqOn_zero_of_harmonicOnNhd_halfSpace_of_isBounded_of_eq_zero`). This is the uniqueness
+of bounded solutions of the Dirichlet problem on a half-space.
+
 ## The argument
 
 For the weak form, given a test function `φ` on `U`, change variables by `ρ` in the second term:
@@ -88,6 +95,9 @@ agree on it, so they agree by the maximum principle
   that is odd under `ρ`, and its weak gradient agrees there with the classical gradient.
 * `TauCeti.harmonicOnNhd_ite_neg_comp_hyperplaneReflection`: the classical form, the odd reflection
   of a harmonic function continuous up to the hyperplane and zero on it is harmonic.
+* `TauCeti.eqOn_zero_of_harmonicOnNhd_halfSpace_of_isBounded_of_eq_zero`: Liouville's theorem on
+  a half-space, a bounded harmonic function continuous up to the hyperplane and zero on it
+  vanishes.
 
 ## References
 
@@ -419,6 +429,46 @@ theorem harmonicOnNhd_ite_neg_comp_hyperplaneReflection (hν : ν ≠ 0) {Ω : S
       ((isOpen_lt continuous_const hinner).mem_nhds h) fun y (hy : c < ⟪y, ν⟫_ℝ) ↦ ?_)).2
       (hv x ⟨hx, h⟩)
     simp [hy.le]
+
+/-- **Liouville's theorem on a half-space.** A function harmonic and bounded on the open
+half-space `c < ⟪y, ν⟫`, continuous up to the hyperplane `⟪y, ν⟫ = c` and zero on it, vanishes on
+the closed half-space. Boundedness cannot be dropped: `y ↦ ⟪y, ν⟫ - c` is harmonic, continuous and
+zero on the hyperplane. -/
+theorem eqOn_zero_of_harmonicOnNhd_halfSpace_of_isBounded_of_eq_zero (hν : ν ≠ 0)
+    (hv : HarmonicOnNhd v {y | c < ⟪y, ν⟫_ℝ}) (hvc : ContinuousOn v {y | c ≤ ⟪y, ν⟫_ℝ})
+    (hvb : Bornology.IsBounded (v '' {y | c < ⟪y, ν⟫_ℝ}))
+    (hv0 : ∀ y, ⟪y, ν⟫_ℝ = c → v y = 0) :
+    EqOn v 0 {y | c ≤ ⟪y, ν⟫_ℝ} := by
+  set w : F → ℝ := fun y ↦ if c ≤ ⟪y, ν⟫_ℝ then v y else -v (hyperplaneReflection ν c y)
+  -- The odd reflection `w` of `v` is harmonic on the whole space ...
+  have hw : HarmonicOnNhd w univ :=
+    harmonicOnNhd_ite_neg_comp_hyperplaneReflection hν isOpen_univ (fun _ _ ↦ mem_univ _)
+      (by simpa using hv) (by simpa using hvc) fun y _ ↦ hv0 y
+  -- ... and bounded, since every value of `w` is `0` or `±` a value of `v` above the hyperplane.
+  obtain ⟨M, hM⟩ := hvb.exists_norm_le
+  have hbound {y : F} (hy : c < ⟪y, ν⟫_ℝ) : ‖v y‖ ≤ max M 0 :=
+    (hM _ (mem_image_of_mem v hy)).trans (le_max_left _ _)
+  have hwb : Bornology.IsBounded (range w) := by
+    refine isBounded_iff_forall_norm_le.2 ⟨max M 0, ?_⟩
+    rintro _ ⟨y, rfl⟩
+    rcases lt_trichotomy c ⟪y, ν⟫_ℝ with h | h | h
+    · simpa [w, h.le] using hbound h
+    · simp [w, h.le, hv0 y h.symm]
+    · have hρ : c < ⟪hyperplaneReflection ν c y, ν⟫_ℝ := by
+        rw [inner_hyperplaneReflection hν]
+        linarith
+      simpa [w, not_le.2 h] using hbound hρ
+  -- By Liouville's theorem `w` is constant, and it vanishes on the hyperplane.
+  obtain ⟨k, hk⟩ := hw.exists_const_forall_eq_of_bounded hwb
+  set y₀ : F := (c / ‖ν‖ ^ 2) • ν
+  have hy₀ : ⟪y₀, ν⟫_ℝ = c := by
+    have : ‖ν‖ ^ 2 ≠ 0 := by positivity
+    rw [real_inner_smul_left, real_inner_self_eq_norm_sq, div_mul_cancel₀ _ this]
+  have hk0 : k = 0 := by
+    rw [← hk y₀]
+    simp [w, hy₀, hv0 y₀ hy₀]
+  intro y (hy : c ≤ ⟪y, ν⟫_ℝ)
+  simpa [w, hy, hk0] using hk y
 
 end Classical
 

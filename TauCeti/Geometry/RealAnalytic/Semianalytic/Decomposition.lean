@@ -25,6 +25,7 @@ import TauCeti.Geometry.RealAlgebraic.Stack.Frontier.Lifting
 import TauCeti.Geometry.RealAlgebraic.Stack.Sectors
 import TauCeti.Geometry.RealAnalytic.Projection
 import TauCeti.Geometry.RealAnalytic.Semianalytic.Stack
+import TauCeti.Topology.Closure
 import TauCeti.Topology.ContinuousOn.Extension
 
 /-!
@@ -33,7 +34,7 @@ import TauCeti.Topology.ContinuousOn.Extension
 Given finitely many real functions analytic at a point `x₀` of a finite-dimensional real normed
 space and a prescribed neighborhood `V` of `x₀`, there exists an open semianalytic neighborhood
 `U ⊆ V` of `x₀` partitioned into finitely many pairwise disjoint connected semianalytic sets on
-each of which every function of the family has constant sign
+each of which every function of the family has constant sign, and each having `x₀` in its closure
 (`TauCeti.exists_isConnected_partition_signInvariant`).
 In coordinate space `Fin n → ℝ`, every piece of the partition is also a real analytic submanifold of
 some dimension `d ≤ n` (`TauCeti.exists_isAnalyticSubmanifold_partition_signInvariant`), so in any
@@ -45,6 +46,13 @@ the dimension of `B` is strictly smaller than that of `C`. Since the pieces cove
 `U ∩ closure C` of the closure of a piece is the union of the pieces it contains. Every piece also
 has preconnected approach regions (`TauCeti.IsPreconnectedApproachAt`) at every point of `U`: the
 piece is locally connected near each of its frontier points in `U`.
+
+That `x₀` lies in the closure of every piece makes the pieces a description of the germ at `x₀`:
+the largest dimension of a piece inside a set `A` compatible with the partition is then the local
+dimension of `A` at `x₀` (`TauCeti.analyticDimAt_eq_iSup_of_subset_iUnion`), whereas a piece away
+from `x₀` would make it depend on the size of `U`. Discarding such pieces costs nothing: by the
+frontier condition, the pieces having `x₀` in their closure have open union
+(`TauCeti.isOpen_sUnion_sep_mem_closure`).
 
 Applying this decomposition to the analytic functions appearing in local sign-condition descriptions
 of semianalytic germs yields simultaneous local partitions compatible with any finite family of
@@ -95,8 +103,8 @@ delineation with Nash coefficients over a semialgebraic base has semialgebraic c
 
 * `TauCeti.exists_isAnalyticSubmanifold_partition_signInvariant`: local partition of an open
   semianalytic neighborhood in `Fin n → ℝ` into finitely many connected semianalytic real analytic
-  submanifolds on which finitely many analytic germs are sign-invariant, satisfying the frontier
-  condition.
+  submanifolds having `x₀` in their closures, on which finitely many analytic germs are
+  sign-invariant, satisfying the frontier condition.
 * `TauCeti.exists_isAnalyticSubmanifold_partition_subset_or_disjoint`: the same for a partition
   compatible with finitely many semianalytic germs.
 * `TauCeti.SemianalyticAt.exists_isAnalyticSubmanifold_partition_inter`: a local analytic
@@ -677,52 +685,88 @@ private theorem exists_partition_signInvariant_aux.{u} {n : ℕ} {ι : Type u} [
           L.toLinearEquiv.toAffineEquiv,
         fun C hC ↦ (h𝒞cell C hC).2.2.2.2 hN⟩⟩
 
+/-- `TauCeti.exists_partition_signInvariant_aux` with `x₀` in the closure of every piece: by the
+frontier condition, the pieces having `x₀` in their closure partition an open neighborhood of `x₀`
+(`TauCeti.isOpen_sUnion_sep_mem_closure`). -/
+private theorem exists_partition_signInvariant_mem_closure_aux {n : ℕ} {ι : Type*} [Finite ι]
+    {f : ι → (Fin n → ℝ) → ℝ} {x₀ : Fin n → ℝ} {V : Set (Fin n → ℝ)}
+    (hf : ∀ i, AnalyticAt ℝ (f i) x₀) (hV : V ∈ 𝓝 x₀) :
+    ∃ (U : Set (Fin n → ℝ)) (𝒞 : Set (Set (Fin n → ℝ))),
+      IsOpen U ∧ x₀ ∈ U ∧ U ⊆ V ∧ IsSemianalytic U ∧
+      𝒞.Finite ∧ 𝒞.PairwiseDisjoint id ∧ ⋃₀ 𝒞 = U ∧ (∀ C ∈ 𝒞, x₀ ∈ closure C) ∧
+      (∀ C ∈ 𝒞, IsConnected C ∧ IsSemianalytic C ∧ (∃ d ≤ n, IsAnalyticSubmanifold d C) ∧
+        ∀ i, SignInvariant (f i) C) ∧
+      (∀ B ∈ 𝒞, ∀ C ∈ 𝒞, (B ∩ closure C).Nonempty → B ⊆ closure C) ∧
+      (∀ B ∈ 𝒞, ∀ C ∈ 𝒞, B ⊆ closure C → B ≠ C →
+        ∀ d e, IsAnalyticSubmanifold d B → IsAnalyticSubmanifold e C → d < e) ∧
+      (∀ C ∈ 𝒞, ∀ x ∈ U, IsPreconnectedApproachAt C x) ∧
+      ((∀ i, IsNashAt (f i) x₀) → IsSemialgebraic U ∧ ∀ C ∈ 𝒞, IsSemialgebraic C) := by
+  obtain ⟨U, 𝒞, hUo, hx₀U, hUV, -, h𝒞fin, h𝒞disj, h𝒞cov, h𝒞cell, h𝒞front, h𝒞dim, h𝒞conn, h𝒞N⟩ :=
+    exists_partition_signInvariant_aux hf hV
+  have h𝒩fin : {C ∈ 𝒞 | x₀ ∈ closure C}.Finite := h𝒞fin.subset (sep_subset _ _)
+  have h𝒩U : ⋃₀ {C ∈ 𝒞 | x₀ ∈ closure C} ⊆ U := h𝒞cov ▸ sUnion_mono (sep_subset _ _)
+  have hx₀ : x₀ ∈ ⋃₀ {C ∈ 𝒞 | x₀ ∈ closure C} := by
+    obtain ⟨C, hC, hx₀C⟩ := mem_sUnion.1 (h𝒞cov ▸ hx₀U)
+    exact ⟨C, ⟨hC, subset_closure hx₀C⟩, hx₀C⟩
+  refine ⟨_, {C ∈ 𝒞 | x₀ ∈ closure C}, isOpen_sUnion_sep_mem_closure h𝒞fin (h𝒞cov ▸ hUo)
+      h𝒞front x₀, hx₀, h𝒩U.trans hUV, ?_, h𝒩fin, h𝒞disj.subset (sep_subset _ _), rfl,
+    fun C hC ↦ hC.2, fun C hC ↦ h𝒞cell C hC.1, fun B hB C hC ↦ h𝒞front B hB.1 C hC.1,
+    fun B hB C hC ↦ h𝒞dim B hB.1 C hC.1, fun C hC x hx ↦ h𝒞conn C hC.1 x (h𝒩U hx),
+    fun hN ↦ ⟨?_, fun C hC ↦ (h𝒞N hN).2 C hC.1⟩⟩
+  · rw [sUnion_eq_biUnion]
+    exact .biUnion h𝒩fin fun C hC ↦ (h𝒞cell C hC.1).2.1
+  · rw [sUnion_eq_biUnion]
+    exact .biUnion h𝒩fin fun C hC ↦ (h𝒞N hN).2 C hC.1
+
 /-- **Local normal decomposition of real analytic germs in `Fin n → ℝ`.** Given a finite family of
 functions `f i` analytic at `x₀ : Fin n → ℝ` and a neighborhood `V` of `x₀`, there exists an open
 semianalytic neighborhood `U ⊆ V` of `x₀` partitioned into finitely many pairwise disjoint connected
 semianalytic sets `C ∈ 𝒞`, each a real analytic submanifold of some dimension `d ≤ n`, on which
-every `f i` is sign-invariant. The partition satisfies the frontier condition: a piece `B` meeting
-the closure of a piece `C` lies in it, and then has strictly smaller dimension unless `B = C`.
-Every piece has preconnected approach regions at every point of `U`. -/
+every `f i` is sign-invariant. Every piece has `x₀` in its closure. The partition satisfies the
+frontier condition: a piece `B` meeting the closure of a piece `C` lies in it, and then has
+strictly smaller dimension unless `B = C`. Every piece has preconnected approach regions at every
+point of `U`. -/
 theorem exists_isAnalyticSubmanifold_partition_signInvariant {n : ℕ} {ι : Type*} [Finite ι]
     {f : ι → (Fin n → ℝ) → ℝ} {x₀ : Fin n → ℝ} {V : Set (Fin n → ℝ)}
     (hf : ∀ i, AnalyticAt ℝ (f i) x₀) (hV : V ∈ 𝓝 x₀) :
     ∃ (U : Set (Fin n → ℝ)) (𝒞 : Set (Set (Fin n → ℝ))),
       IsOpen U ∧ x₀ ∈ U ∧ U ⊆ V ∧ IsSemianalytic U ∧
-      𝒞.Finite ∧ 𝒞.PairwiseDisjoint id ∧ ⋃₀ 𝒞 = U ∧
+      𝒞.Finite ∧ 𝒞.PairwiseDisjoint id ∧ ⋃₀ 𝒞 = U ∧ (∀ C ∈ 𝒞, x₀ ∈ closure C) ∧
       (∀ C ∈ 𝒞, IsConnected C ∧ IsSemianalytic C ∧ (∃ d ≤ n, IsAnalyticSubmanifold d C) ∧
         ∀ i, SignInvariant (f i) C) ∧
       (∀ B ∈ 𝒞, ∀ C ∈ 𝒞, (B ∩ closure C).Nonempty → B ⊆ closure C) ∧
       (∀ B ∈ 𝒞, ∀ C ∈ 𝒞, B ⊆ closure C → B ≠ C →
         ∀ d e, IsAnalyticSubmanifold d B → IsAnalyticSubmanifold e C → d < e) ∧
       ∀ C ∈ 𝒞, ∀ x ∈ U, IsPreconnectedApproachAt C x := by
-  obtain ⟨U, 𝒞, hUo, hx₀U, hUV, hUsa, h𝒞fin, h𝒞disj, h𝒞cov, h𝒞cell, h𝒞front, h𝒞dim, h𝒞conn, -⟩ :=
-    exists_partition_signInvariant_aux hf hV
-  exact ⟨U, 𝒞, hUo, hx₀U, hUV, hUsa, h𝒞fin, h𝒞disj, h𝒞cov, h𝒞cell, h𝒞front, h𝒞dim, h𝒞conn⟩
+  obtain ⟨U, 𝒞, hUo, hx₀U, hUV, hUsa, h𝒞fin, h𝒞disj, h𝒞cov, h𝒞x₀, h𝒞cell, h𝒞front, h𝒞dim,
+    h𝒞conn, -⟩ := exists_partition_signInvariant_mem_closure_aux hf hV
+  exact ⟨U, 𝒞, hUo, hx₀U, hUV, hUsa, h𝒞fin, h𝒞disj, h𝒞cov, h𝒞x₀, h𝒞cell, h𝒞front, h𝒞dim,
+    h𝒞conn⟩
 
 /-- **Local normal decomposition of Nash germs in `Fin n → ℝ`.** Given a finite family of Nash
 germs `f i` at `x₀ : Fin n → ℝ` and a neighborhood `V` of `x₀`, there exists an open semialgebraic
 neighborhood `U ⊆ V` of `x₀` partitioned into finitely many pairwise disjoint connected
 semialgebraic sets `C ∈ 𝒞`, each a real analytic submanifold of some dimension `d ≤ n`, on which
-every `f i` is sign-invariant. The partition satisfies the frontier condition: a piece `B` meeting
-the closure of a piece `C` lies in it, and then has strictly smaller dimension unless `B = C`.
-Every piece has preconnected approach regions at every point of `U`. -/
+every `f i` is sign-invariant. Every piece has `x₀` in its closure. The partition satisfies the
+frontier condition: a piece `B` meeting the closure of a piece `C` lies in it, and then has
+strictly smaller dimension unless `B = C`. Every piece has preconnected approach regions at every
+point of `U`. -/
 theorem exists_isAnalyticSubmanifold_partition_signInvariant_of_isNashAt {n : ℕ} {ι : Type*}
     [Finite ι] {f : ι → (Fin n → ℝ) → ℝ} {x₀ : Fin n → ℝ} {V : Set (Fin n → ℝ)}
     (hf : ∀ i, IsNashAt (f i) x₀) (hV : V ∈ 𝓝 x₀) :
     ∃ (U : Set (Fin n → ℝ)) (𝒞 : Set (Set (Fin n → ℝ))),
       IsOpen U ∧ x₀ ∈ U ∧ U ⊆ V ∧ IsSemialgebraic U ∧
-      𝒞.Finite ∧ 𝒞.PairwiseDisjoint id ∧ ⋃₀ 𝒞 = U ∧
+      𝒞.Finite ∧ 𝒞.PairwiseDisjoint id ∧ ⋃₀ 𝒞 = U ∧ (∀ C ∈ 𝒞, x₀ ∈ closure C) ∧
       (∀ C ∈ 𝒞, IsConnected C ∧ IsSemialgebraic C ∧ (∃ d ≤ n, IsAnalyticSubmanifold d C) ∧
         ∀ i, SignInvariant (f i) C) ∧
       (∀ B ∈ 𝒞, ∀ C ∈ 𝒞, (B ∩ closure C).Nonempty → B ⊆ closure C) ∧
       (∀ B ∈ 𝒞, ∀ C ∈ 𝒞, B ⊆ closure C → B ≠ C →
         ∀ d e, IsAnalyticSubmanifold d B → IsAnalyticSubmanifold e C → d < e) ∧
       ∀ C ∈ 𝒞, ∀ x ∈ U, IsPreconnectedApproachAt C x := by
-  obtain ⟨U, 𝒞, hUo, hx₀U, hUV, -, h𝒞fin, h𝒞disj, h𝒞cov, h𝒞cell, h𝒞front, h𝒞dim, h𝒞conn,
-    hsa⟩ := exists_partition_signInvariant_aux (fun i ↦ (hf i).analyticAt) hV
-  refine ⟨U, 𝒞, hUo, hx₀U, hUV, (hsa hf).1, h𝒞fin, h𝒞disj, h𝒞cov, fun C hC ↦ ?_, h𝒞front,
-    h𝒞dim, h𝒞conn⟩
+  obtain ⟨U, 𝒞, hUo, hx₀U, hUV, -, h𝒞fin, h𝒞disj, h𝒞cov, h𝒞x₀, h𝒞cell, h𝒞front, h𝒞dim,
+    h𝒞conn, hsa⟩ := exists_partition_signInvariant_mem_closure_aux (fun i ↦ (hf i).analyticAt) hV
+  refine ⟨U, 𝒞, hUo, hx₀U, hUV, (hsa hf).1, h𝒞fin, h𝒞disj, h𝒞cov, h𝒞x₀, fun C hC ↦ ?_,
+    h𝒞front, h𝒞dim, h𝒞conn⟩
   obtain ⟨hCc, -, hCsub, hCsign⟩ := h𝒞cell C hC
   exact ⟨hCc, (hsa hf).2 C hC, hCsub, hCsign⟩
 
@@ -730,15 +774,16 @@ theorem exists_isAnalyticSubmanifold_partition_signInvariant_of_isNashAt {n : �
 Given finitely many sets `s i` semianalytic at `x₀ : Fin n → ℝ` and a neighborhood `V` of `x₀`,
 there exists an open semianalytic neighborhood `U ⊆ V` of `x₀` partitioned into finitely many
 pairwise disjoint connected semianalytic real analytic submanifolds, each lying either inside or
-outside every `s i`. The partition satisfies the frontier condition: a piece `B` meeting the
-closure of a piece `C` lies in it, and then has strictly smaller dimension unless `B = C`. Every
-piece has preconnected approach regions at every point of `U`. -/
+outside every `s i`. Every piece has `x₀` in its closure. The partition satisfies the
+frontier condition: a piece `B` meeting the closure of a piece `C` lies in it, and then has
+strictly smaller dimension unless `B = C`. Every piece has preconnected approach regions at every
+point of `U`. -/
 theorem exists_isAnalyticSubmanifold_partition_subset_or_disjoint {n : ℕ} {ι : Type*} [Finite ι]
     {s : ι → Set (Fin n → ℝ)} {x₀ : Fin n → ℝ} {V : Set (Fin n → ℝ)}
     (hs : ∀ i, SemianalyticAt (s i) x₀) (hV : V ∈ 𝓝 x₀) :
     ∃ (U : Set (Fin n → ℝ)) (𝒞 : Set (Set (Fin n → ℝ))),
       IsOpen U ∧ x₀ ∈ U ∧ U ⊆ V ∧ IsSemianalytic U ∧
-      𝒞.Finite ∧ 𝒞.PairwiseDisjoint id ∧ ⋃₀ 𝒞 = U ∧
+      𝒞.Finite ∧ 𝒞.PairwiseDisjoint id ∧ ⋃₀ 𝒞 = U ∧ (∀ C ∈ 𝒞, x₀ ∈ closure C) ∧
       (∀ C ∈ 𝒞, IsConnected C ∧ IsSemianalytic C ∧ (∃ d ≤ n, IsAnalyticSubmanifold d C) ∧
         ∀ i, C ⊆ s i ∨ Disjoint C (s i)) ∧
       (∀ B ∈ 𝒞, ∀ C ∈ 𝒞, (B ∩ closure C).Nonempty → B ⊆ closure C) ∧
@@ -751,10 +796,10 @@ theorem exists_isAnalyticSubmanifold_partition_subset_or_disjoint {n : ℕ} {ι 
   choose m f hf Φ ht_eq using fun i ↦ (ht i).exists_eq_setOf_sign
   have hfx (p : Σ i, Fin (m i)) : AnalyticAt ℝ (f p.1 p.2) x₀ :=
     hf p.1 p.2 x₀ (mem_of_mem_nhds (hW p.1))
-  obtain ⟨U, 𝒞, hUo, hx₀U, hUW, hUsa, h𝒞fin, h𝒞disj, h𝒞cov, h𝒞cell, h𝒞front⟩ :=
+  obtain ⟨U, 𝒞, hUo, hx₀U, hUW, hUsa, h𝒞fin, h𝒞disj, h𝒞cov, h𝒞x₀, h𝒞cell, h𝒞front⟩ :=
     exists_isAnalyticSubmanifold_partition_signInvariant (f := fun p : Σ i, Fin (m i) ↦ f p.1 p.2)
       hfx (inter_mem hV (iInter_mem.2 hW))
-  refine ⟨U, 𝒞, hUo, hx₀U, hUW.trans inter_subset_left, hUsa, h𝒞fin, h𝒞disj, h𝒞cov,
+  refine ⟨U, 𝒞, hUo, hx₀U, hUW.trans inter_subset_left, hUsa, h𝒞fin, h𝒞disj, h𝒞cov, h𝒞x₀,
     fun C hC ↦ ?_, h𝒞front⟩
   obtain ⟨hCc, hCsa, hCsub, hCsign⟩ := h𝒞cell C hC
   refine ⟨hCc, hCsa, hCsub, fun i ↦ ?_⟩
@@ -773,15 +818,16 @@ theorem exists_isAnalyticSubmanifold_partition_subset_or_disjoint {n : ℕ} {ι 
 Given finitely many sets `s i` semialgebraic at `x₀ : Fin n → ℝ` and a neighborhood `V` of `x₀`,
 there exists an open semialgebraic neighborhood `U ⊆ V` of `x₀` partitioned into finitely many
 pairwise disjoint connected semialgebraic real analytic submanifolds, each lying either inside or
-outside every `s i`. The partition satisfies the frontier condition: a piece `B` meeting the
-closure of a piece `C` lies in it, and then has strictly smaller dimension unless `B = C`. Every
-piece has preconnected approach regions at every point of `U`. -/
+outside every `s i`. Every piece has `x₀` in its closure. The partition satisfies the
+frontier condition: a piece `B` meeting the closure of a piece `C` lies in it, and then has
+strictly smaller dimension unless `B = C`. Every piece has preconnected approach regions at every
+point of `U`. -/
 theorem exists_isAnalyticSubmanifold_partition_subset_or_disjoint_of_semialgebraicAt {n : ℕ}
     {ι : Type*} [Finite ι] {s : ι → Set (Fin n → ℝ)} {x₀ : Fin n → ℝ} {V : Set (Fin n → ℝ)}
     (hs : ∀ i, SemialgebraicAt (s i) x₀) (hV : V ∈ 𝓝 x₀) :
     ∃ (U : Set (Fin n → ℝ)) (𝒞 : Set (Set (Fin n → ℝ))),
       IsOpen U ∧ x₀ ∈ U ∧ U ⊆ V ∧ IsSemialgebraic U ∧
-      𝒞.Finite ∧ 𝒞.PairwiseDisjoint id ∧ ⋃₀ 𝒞 = U ∧
+      𝒞.Finite ∧ 𝒞.PairwiseDisjoint id ∧ ⋃₀ 𝒞 = U ∧ (∀ C ∈ 𝒞, x₀ ∈ closure C) ∧
       (∀ C ∈ 𝒞, IsConnected C ∧ IsSemialgebraic C ∧ (∃ d ≤ n, IsAnalyticSubmanifold d C) ∧
         ∀ i, C ⊆ s i ∨ Disjoint C (s i)) ∧
       (∀ B ∈ 𝒞, ∀ C ∈ 𝒞, (B ∩ closure C).Nonempty → B ⊆ closure C) ∧
@@ -792,12 +838,12 @@ theorem exists_isAnalyticSubmanifold_partition_subset_or_disjoint_of_semialgebra
   cases nonempty_fintype ι
   choose W hWo hW _ hsW using fun i ↦ semialgebraicAt_def.1 (hs i)
   choose m p Φ hΦ using fun i ↦ (hsW i).exists_eq_setOf_sign_eval
-  obtain ⟨U, 𝒞, hUo, hx₀U, hUW, hUsa, h𝒞fin, h𝒞disj, h𝒞cov, h𝒞cell, h𝒞front⟩ :=
+  obtain ⟨U, 𝒞, hUo, hx₀U, hUW, hUsa, h𝒞fin, h𝒞disj, h𝒞cov, h𝒞x₀, h𝒞cell, h𝒞front⟩ :=
     exists_isAnalyticSubmanifold_partition_signInvariant_of_isNashAt
       (f := fun q : Σ i, Fin (m i) ↦ fun x ↦ MvPolynomial.eval x (p q.1 q.2))
       (fun _ ↦ MvPolynomial.isNashAt_eval _)
       (inter_mem hV (iInter_mem.2 fun i ↦ (hWo i).mem_nhds (hW i)))
-  refine ⟨U, 𝒞, hUo, hx₀U, hUW.trans inter_subset_left, hUsa, h𝒞fin, h𝒞disj, h𝒞cov,
+  refine ⟨U, 𝒞, hUo, hx₀U, hUW.trans inter_subset_left, hUsa, h𝒞fin, h𝒞disj, h𝒞cov, h𝒞x₀,
     fun C hC ↦ ?_, h𝒞front⟩
   obtain ⟨hCc, hCsa, hCsub, hCsign⟩ := h𝒞cell C hC
   refine ⟨hCc, hCsa, hCsub, fun i ↦ ?_⟩
@@ -819,7 +865,7 @@ theorem SemianalyticAt.exists_isAnalyticSubmanifold_partition_inter {n : ℕ}
       IsOpen U ∧ x₀ ∈ U ∧ U ⊆ V ∧ IsSemianalytic U ∧ IsSemianalytic (s ∩ U) ∧
       𝒞.Finite ∧ 𝒞.PairwiseDisjoint id ∧ ⋃₀ 𝒞 = s ∩ U ∧
       ∀ C ∈ 𝒞, IsConnected C ∧ IsSemianalytic C ∧ ∃ d ≤ n, IsAnalyticSubmanifold d C := by
-  obtain ⟨U, 𝒟, hUo, hx₀U, hUV, hUsa, h𝒟fin, h𝒟disj, h𝒟cov, h𝒟cell, -⟩ :=
+  obtain ⟨U, 𝒟, hUo, hx₀U, hUV, hUsa, h𝒟fin, h𝒟disj, h𝒟cov, -, h𝒟cell, -⟩ :=
     exists_isAnalyticSubmanifold_partition_subset_or_disjoint (fun _ : Unit ↦ hs) hV
   have h𝒞fin : {C ∈ 𝒟 | C ⊆ s}.Finite := h𝒟fin.subset (sep_subset _ _)
   have h𝒞cov : ⋃₀ {C ∈ 𝒟 | C ⊆ s} = s ∩ U := by
@@ -836,64 +882,82 @@ section FiniteDimensional
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
+omit [FiniteDimensional ℝ E] in
+/-- If every member of `𝒞₀` has `φ x₀` in its closure, every member of its pushforward along
+`φ.symm` has `x₀` in its closure. -/
+private theorem mem_closure_image_continuousLinearEquiv_symm {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (φ : E ≃L[ℝ] F) {x₀ : E} {𝒞₀ : Set (Set F)}
+    (h𝒞₀ : ∀ C₀ ∈ 𝒞₀, φ x₀ ∈ closure C₀) : ∀ C ∈ image φ.symm '' 𝒞₀, x₀ ∈ closure C := by
+  rintro _ ⟨C₀, hC₀, rfl⟩
+  exact image_closure_subset_closure_image φ.symm.continuous
+    ⟨φ x₀, h𝒞₀ C₀ hC₀, φ.symm_apply_apply x₀⟩
+
 /-- **Local sign-invariant decomposition of real analytic germs.** Given finitely many real
 functions `f i` analytic at a point `x₀` of a finite-dimensional real normed space `E` and a
 neighborhood `V` of `x₀`, there exists an open semianalytic neighborhood `U ⊆ V` of `x₀` partitioned
-into finitely many pairwise disjoint connected, semianalytic, locally closed sets on each of which
-every `f i` is sign-invariant. -/
+into finitely many pairwise disjoint connected, semianalytic, locally closed sets, each having `x₀`
+in its closure, on each of which every `f i` is sign-invariant. -/
 theorem exists_isConnected_partition_signInvariant {ι : Type*} [Finite ι]
     {f : ι → E → ℝ} {x₀ : E} {V : Set E}
     (hf : ∀ i, AnalyticAt ℝ (f i) x₀) (hV : V ∈ 𝓝 x₀) :
     ∃ (U : Set E) (𝒞 : Set (Set E)),
       IsOpen U ∧ x₀ ∈ U ∧ U ⊆ V ∧ IsSemianalytic U ∧
-      𝒞.Finite ∧ 𝒞.PairwiseDisjoint id ∧ ⋃₀ 𝒞 = U ∧
+      𝒞.Finite ∧ 𝒞.PairwiseDisjoint id ∧ ⋃₀ 𝒞 = U ∧ (∀ C ∈ 𝒞, x₀ ∈ closure C) ∧
       ∀ C ∈ 𝒞, IsConnected C ∧ IsSemianalytic C ∧ IsLocallyClosed C ∧
         ∀ i, SignInvariant (f i) C := by
   let φ : E ≃L[ℝ] (Fin (Module.finrank ℝ E) → ℝ) :=
     (Module.finBasis ℝ E).equivFun.toContinuousLinearEquiv
-  obtain ⟨U₀, 𝒞₀, hU₀o, hx₀U₀, hU₀V, _, h𝒞₀fin, h𝒞₀disj, h𝒞₀cov, h𝒞₀cell, -⟩ :=
+  obtain ⟨U₀, 𝒞₀, hU₀o, hx₀U₀, hU₀V, _, h𝒞₀fin, h𝒞₀disj, h𝒞₀cov, h𝒞₀x₀, h𝒞₀cell, -⟩ :=
     exists_isAnalyticSubmanifold_partition_signInvariant (f := fun i ↦ f i ∘ φ.symm)
       (fun i ↦ (hf i).comp_of_eq (φ.symm.analyticAt (φ x₀)) (φ.symm_apply_apply x₀))
       (φ.toHomeomorph.symm.continuous.continuousAt.preimage_mem_nhds
         (by simpa [φ.symm_apply_apply] using hV))
-  refine ⟨_, _, image_continuousLinearEquiv_partition φ.symm hU₀o hx₀U₀ (image_subset_iff.2 hU₀V)
-    h𝒞₀fin h𝒞₀disj h𝒞₀cov fun C₀ hC₀ ↦ ?_⟩
-  obtain ⟨hCc, hCsa, ⟨_, _, hCsub⟩, hCsign⟩ := h𝒞₀cell C₀ hC₀
-  exact ⟨hCc, hCsa,
-    (φ.symm.image_eq_preimage_symm C₀).symm ▸ hCsub.isLocallyClosed.preimage φ.continuous,
-    fun i ↦ signInvariant_image.2 (hCsign i)⟩
+  obtain ⟨hUo, hx₀U, hUV, hUsa, h𝒞fin, h𝒞disj, h𝒞cov, h𝒞cell⟩ :=
+    image_continuousLinearEquiv_partition (Q := fun C ↦ IsLocallyClosed C ∧
+        ∀ i, SignInvariant (f i) C) φ.symm hU₀o hx₀U₀ (image_subset_iff.2 hU₀V)
+      h𝒞₀fin h𝒞₀disj h𝒞₀cov fun C₀ hC₀ ↦ by
+        obtain ⟨hCc, hCsa, ⟨_, _, hCsub⟩, hCsign⟩ := h𝒞₀cell C₀ hC₀
+        exact ⟨hCc, hCsa,
+          (φ.symm.image_eq_preimage_symm C₀).symm ▸ hCsub.isLocallyClosed.preimage φ.continuous,
+          fun i ↦ signInvariant_image.2 (hCsign i)⟩
+  exact ⟨_, _, hUo, hx₀U, hUV, hUsa, h𝒞fin, h𝒞disj, h𝒞cov,
+    mem_closure_image_continuousLinearEquiv_symm φ h𝒞₀x₀, h𝒞cell⟩
 
 /-- **Simultaneous local connected partition for semianalytic germs.** Given finitely many sets
 `s i` semianalytic at a point `x₀` of a finite-dimensional real normed space `E` and `V ∈ 𝓝 x₀`,
 there exists an open semianalytic neighborhood `U ⊆ V` of `x₀` partitioned into finitely many
-pairwise disjoint connected, semianalytic, locally closed sets, each lying inside or outside every
-`s i`. -/
+pairwise disjoint connected, semianalytic, locally closed sets, each having `x₀` in its closure and
+lying inside or outside every `s i`. -/
 theorem exists_isConnected_partition_subset_or_disjoint {ι : Type*} [Finite ι]
     {s : ι → Set E} {x₀ : E} {V : Set E}
     (hs : ∀ i, SemianalyticAt (s i) x₀) (hV : V ∈ 𝓝 x₀) :
     ∃ (U : Set E) (𝒞 : Set (Set E)),
       IsOpen U ∧ x₀ ∈ U ∧ U ⊆ V ∧ IsSemianalytic U ∧
-      𝒞.Finite ∧ 𝒞.PairwiseDisjoint id ∧ ⋃₀ 𝒞 = U ∧
+      𝒞.Finite ∧ 𝒞.PairwiseDisjoint id ∧ ⋃₀ 𝒞 = U ∧ (∀ C ∈ 𝒞, x₀ ∈ closure C) ∧
       ∀ C ∈ 𝒞, IsConnected C ∧ IsSemianalytic C ∧ IsLocallyClosed C ∧
         ∀ i, C ⊆ s i ∨ Disjoint C (s i) := by
   let φ : E ≃L[ℝ] (Fin (Module.finrank ℝ E) → ℝ) :=
     (Module.finBasis ℝ E).equivFun.toContinuousLinearEquiv
   have hs' (i : ι) : SemianalyticAt (φ.symm ⁻¹' s i) (φ x₀) :=
     (φ.symm_apply_apply x₀ ▸ hs i).preimage (φ.symm.analyticAt (φ x₀))
-  obtain ⟨U₀, 𝒞₀, hU₀o, hx₀U₀, hU₀V, _, h𝒞₀fin, h𝒞₀disj, h𝒞₀cov, h𝒞₀cell, -⟩ :=
+  obtain ⟨U₀, 𝒞₀, hU₀o, hx₀U₀, hU₀V, _, h𝒞₀fin, h𝒞₀disj, h𝒞₀cov, h𝒞₀x₀, h𝒞₀cell, -⟩ :=
     exists_isAnalyticSubmanifold_partition_subset_or_disjoint hs'
       (φ.toHomeomorph.symm.continuous.continuousAt.preimage_mem_nhds
         (by simpa [φ.symm_apply_apply] using hV))
-  refine ⟨_, _, image_continuousLinearEquiv_partition φ.symm hU₀o hx₀U₀ (image_subset_iff.2 hU₀V)
-    h𝒞₀fin h𝒞₀disj h𝒞₀cov fun C₀ hC₀ ↦ ?_⟩
-  obtain ⟨hCc, hCsa, ⟨_, _, hCsub⟩, hCcompat⟩ := h𝒞₀cell C₀ hC₀
-  refine ⟨hCc, hCsa,
-    (φ.symm.image_eq_preimage_symm C₀).symm ▸ hCsub.isLocallyClosed.preimage φ.continuous,
-    fun i ↦ ?_⟩
-  rcases hCcompat i with hsub | hdisj
-  · exact .inl (image_subset_iff.2 hsub)
-  · exact .inr (disjoint_left.2 fun _ ⟨y, hy, hxy⟩ hys ↦
-      disjoint_left.1 hdisj hy (by simpa [mem_preimage, hxy] using hys))
+  obtain ⟨hUo, hx₀U, hUV, hUsa, h𝒞fin, h𝒞disj, h𝒞cov, h𝒞cell⟩ :=
+    image_continuousLinearEquiv_partition (Q := fun C ↦ IsLocallyClosed C ∧
+        ∀ i, C ⊆ s i ∨ Disjoint C (s i)) φ.symm hU₀o hx₀U₀ (image_subset_iff.2 hU₀V)
+      h𝒞₀fin h𝒞₀disj h𝒞₀cov fun C₀ hC₀ ↦ by
+        obtain ⟨hCc, hCsa, ⟨_, _, hCsub⟩, hCcompat⟩ := h𝒞₀cell C₀ hC₀
+        refine ⟨hCc, hCsa,
+          (φ.symm.image_eq_preimage_symm C₀).symm ▸ hCsub.isLocallyClosed.preimage φ.continuous,
+          fun i ↦ ?_⟩
+        rcases hCcompat i with hsub | hdisj
+        · exact .inl (image_subset_iff.2 hsub)
+        · exact .inr (disjoint_left.2 fun _ ⟨y, hy, hxy⟩ hys ↦
+            disjoint_left.1 hdisj hy (by simpa [mem_preimage, hxy] using hys))
+  exact ⟨_, _, hUo, hx₀U, hUV, hUsa, h𝒞fin, h𝒞disj, h𝒞cov,
+    mem_closure_image_continuousLinearEquiv_symm φ h𝒞₀x₀, h𝒞cell⟩
 
 /-- **Local connected partition of a semianalytic germ.** If `s` is semianalytic at a point `x₀` of
 a finite-dimensional real normed space `E` and `V ∈ 𝓝 x₀`, there exists an open semianalytic
@@ -905,7 +969,7 @@ theorem SemianalyticAt.exists_isConnected_partition_inter {s V : Set E} {x₀ : 
       IsOpen U ∧ x₀ ∈ U ∧ U ⊆ V ∧ IsSemianalytic U ∧ IsSemianalytic (s ∩ U) ∧
       𝒞.Finite ∧ 𝒞.PairwiseDisjoint id ∧ ⋃₀ 𝒞 = s ∩ U ∧
       ∀ C ∈ 𝒞, IsConnected C ∧ IsSemianalytic C ∧ IsLocallyClosed C := by
-  obtain ⟨U, 𝒟, hUo, hx₀U, hUV, hUsa, h𝒟fin, h𝒟disj, h𝒟cov, h𝒟cell⟩ :=
+  obtain ⟨U, 𝒟, hUo, hx₀U, hUV, hUsa, h𝒟fin, h𝒟disj, h𝒟cov, -, h𝒟cell⟩ :=
     exists_isConnected_partition_subset_or_disjoint (fun _ : Unit ↦ hs) hV
   have h𝒞fin : {C ∈ 𝒟 | C ⊆ s}.Finite := h𝒟fin.subset (sep_subset _ _)
   have h𝒞cov : ⋃₀ {C ∈ 𝒟 | C ⊆ s} = s ∩ U := by

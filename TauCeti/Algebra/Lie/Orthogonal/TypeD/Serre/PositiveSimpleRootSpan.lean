@@ -58,6 +58,6 @@ theorem positiveSimpleRootLieSpan_le_lieAnnihilator
     [LieModule ℚ (Matrix.ToLieAlgebra ℚ (CartanMatrix.D n)) M]
     (v : M) (hv : ∀ i : Fin n, ⁅TauCeti.serreE ℚ (CartanMatrix.D n) i, v⁆ = 0) :
     positiveSimpleRootLieSpan n ≤ TauCeti.lieAnnihilator ℚ _ v :=
-  TauCeti.lieSpan_le_lieAnnihilator ℚ _ (by rintro - ⟨i, rfl⟩; exact hv i)
+  (TauCeti.lieSpan_le_lieAnnihilator_iff ℚ _).mpr (by rintro - ⟨i, rfl⟩; exact hv i)
 
 end TauCeti.TypeDStd

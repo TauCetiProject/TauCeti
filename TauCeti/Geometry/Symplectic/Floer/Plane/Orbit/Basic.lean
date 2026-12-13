@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Action
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 
@@ -368,13 +369,6 @@ private theorem exists_periodic_hasDerivAt_tendstoUniformly_positive
   simp only [comp_apply, realChart_mk, endSign_positive, one_mul] at hux ⊢
   exact ⟨x, hxper, hx, φ, hφ, hux⟩
 
-omit [FiniteDimensional ℝ V] in
-/-- The negative plane given by `H` is the positive plane given by the reversed Hamiltonian
-`-H(-t)` (`TauCeti.Floer.PSSPlane.perturbation_negative`), which is again period-one and `C¹`. -/
-private theorem periodic_contDiff_reverse (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) :
-    Periodic (fun t y ↦ -H (-t) y) 1 ∧ ContDiff ℝ 1 (uncurry fun t y ↦ -H (-t) y) :=
-  ⟨hH.comp_neg.comp Neg.neg, (hHs.comp (contDiff_fst.neg.prodMk contDiff_snd)).neg⟩
-
 /-- **The orbit at the end of the negative plane.** Reversing time turns a one-periodic orbit `y` of
 the reversed Hamiltonian `-H(-t)` into the one-periodic orbit `t ↦ y(-t)` of `H`; if the loops of
 `u` along the end of the positive plane converge uniformly to `y` along `R_n`, then the loops of `u`
@@ -423,11 +417,12 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_pssPlanePerturbation (p : PS
           (p.cylindricalEndLift (↑(p.endSign * R n) + ↑t * Complex.I)))) x atTop := by
   cases p
   · exact exists_periodic_hasDerivAt_tendstoUniformly_positive hH hHs hu hK huK hc hJc hJM hfloer hE
-  -- The negative plane is the positive plane for the reversed Hamiltonian `-H(-t)`.
+  -- The negative plane is the positive plane for the reversed Hamiltonian `-H(-t)`
+  -- (`TauCeti.Floer.PSSPlane.perturbation_negative`), which is again period-one and `C¹`.
   rw [perturbation_negative] at hfloer hE
-  obtain ⟨hH', hHs'⟩ := periodic_contDiff_reverse hH hHs
   obtain ⟨y, hyper, hy, R, hR, huy⟩ :=
-    exists_periodic_hasDerivAt_tendstoUniformly_positive hH' hHs' hu hK huK hc hJc hJM hfloer hE
+    exists_periodic_hasDerivAt_tendstoUniformly_positive (hH.comp_neg.comp Neg.neg)
+      hHs.uncurry_neg_comp_neg hu hK huK hc hJc hJM hfloer hE
   obtain ⟨hxper, hx, hux⟩ := ω.periodic_hasDerivAt_tendstoUniformly_negative hyper hy huy
   exact ⟨_, hxper, hx, R, hR, hux⟩
 

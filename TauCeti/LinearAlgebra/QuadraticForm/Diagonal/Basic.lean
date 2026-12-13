@@ -40,6 +40,12 @@ of squares.
   (`QuadraticMap.nondegenerate_weightedSumSquares_one_neg`,
   `QuadraticMap.nondegenerate_weightedSumSquares_neg_self_mul`,
   `QuadraticMap.nondegenerate_weightedSumSquares_one_self_neg`).
+* `QuadraticMap.weightedSumSquares_sumElim_apply`: a diagonal form indexed by a sum type is the
+  sum of the diagonal forms of the two blocks.
+* `QuadraticMap.weightedSumSquares_mul_left_apply`: multiplying the weights by `c` multiplies the
+  values by `c`.
+* `QuadraticMap.map_weightedSumSquares`: a ring homomorphism carries a diagonal form to the
+  diagonal form with the image weights.
 * `QuadraticMap.weightedSumSquares_units`: unit weights may be replaced by the scalars they name.
 * `QuadraticMap.smul_weightedSumSquares` and `QuadraticMap.neg_weightedSumSquares`: scaling or
   negating a diagonal form scales or negates its weights.
@@ -232,6 +238,26 @@ theorem _root_.QuadraticForm.equivalent_weightedSumSquares_of_comp_eq
   exact ⟨(QuadraticForm.isometryEquivWeightedSumSquaresReindex w e).symm⟩
 
 end Reindex
+
+/-- A diagonal form indexed by a sum type is the sum of the diagonal forms of the two blocks. -/
+theorem _root_.QuadraticMap.weightedSumSquares_sumElim_apply {S : Type*} [Monoid S]
+    [DistribMulAction S R] [SMulCommClass S R R] (w : ι → S) (w' : κ → S) (x : ι ⊕ κ → R) :
+    weightedSumSquares R (Sum.elim w w') x =
+      weightedSumSquares R w (fun i ↦ x (.inl i)) + weightedSumSquares R w' fun j ↦ x (.inr j) := by
+  simp [weightedSumSquares_apply, Fintype.sum_sum_type]
+
+/-- Multiplying every weight of a diagonal form by `c` multiplies its values by `c`. This is the
+pointwise form of `QuadraticMap.smul_weightedSumSquares` for weights in the ring itself. -/
+theorem _root_.QuadraticMap.weightedSumSquares_mul_left_apply (c : R) (w x : ι → R) :
+    weightedSumSquares R (fun i ↦ c * w i) x = c * weightedSumSquares R w x := by
+  simp [weightedSumSquares_apply, Finset.mul_sum, mul_assoc]
+
+/-- A ring homomorphism carries the value of a diagonal form to the value of the diagonal form with
+the image weights at the image vector. -/
+theorem _root_.QuadraticMap.map_weightedSumSquares {S F : Type*} [CommSemiring S] [FunLike F R S]
+    [RingHomClass F R S] (f : F) (w x : ι → R) :
+    f (weightedSumSquares R w x) = weightedSumSquares S (fun i ↦ f (w i)) fun i ↦ f (x i) := by
+  simp [weightedSumSquares_apply, map_sum, map_mul]
 
 /-- A diagonal form with unit weights is the diagonal form with the underlying scalar weights. -/
 theorem _root_.QuadraticMap.weightedSumSquares_units (w : ι → Rˣ) :

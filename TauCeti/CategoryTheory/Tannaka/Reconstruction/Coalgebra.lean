@@ -18,7 +18,7 @@ public import TauCeti.CategoryTheory.Tannaka.Hull.Algebra
 
 Let `C` be an essentially small abelian category and `ω : C ⥤ ModuleCat K` an exact functor with
 finite-dimensional values to vector spaces over a field `K`. This file constructs the coalgebra
-`B = ω.reconstructionCoalgebra` of `ω` and lifts `ω` to a functor
+`B = ω.ReconstructionCoalgebra` of `ω` and lifts `ω` to a functor
 `ω.toReconstructionComodule : C ⥤ FGComoduleCat K B` to finite right `B`-comodules, whose
 underlying vector spaces are the values of `ω`
 (`CategoryTheory.Functor.toReconstructionComoduleCompForget₂Iso`).
@@ -45,7 +45,7 @@ every morphism `g`. No tensor structure on `C` is used.
   model.
 * `CategoryTheory.Functor.ReconstructionStage`: the dual coalgebra `A_s^∨` of a stage.
 * `CategoryTheory.Functor.reconstructionTransition`: the transition coalgebra maps.
-* `CategoryTheory.Functor.reconstructionCoalgebra`: the coalgebra `B` of `ω`.
+* `CategoryTheory.Functor.ReconstructionCoalgebra`: the coalgebra `B` of `ω`.
 * `CategoryTheory.Functor.toReconstructionCoalgebra`: the canonical coalgebra maps `A_s^∨ → B`.
 * `CategoryTheory.Functor.liftReconstructionCoalgebra`: the coalgebra map out of `B` induced by
   compatible coalgebra maps out of the stages, unique by
@@ -215,24 +215,24 @@ open scoped Classical in
 objects of the small model of `C`, of the dual coalgebras of the algebras
 `ω.hullAlgebra (smallModelBiproduct C s)`, along `reconstructionTransition`. -/
 -- The module compiler needs the underlying type to compile the inherited instances.
-@[expose] def reconstructionCoalgebra : Type u :=
+@[expose] def ReconstructionCoalgebra : Type u :=
   Module.DirectLimit ω.ReconstructionStage
     fun s t h ↦ (ω.reconstructionTransition s t h : ω.ReconstructionStage s →ₗ[K] _)
 
 open scoped Classical in
-noncomputable instance : AddCommGroup ω.reconstructionCoalgebra :=
+noncomputable instance : AddCommGroup ω.ReconstructionCoalgebra :=
   inferInstanceAs (AddCommGroup (Module.DirectLimit ω.ReconstructionStage
     fun s t h ↦ (ω.reconstructionTransition s t h : ω.ReconstructionStage s →ₗ[K] _)))
 
 open scoped Classical in
-noncomputable instance : Module K ω.reconstructionCoalgebra :=
+noncomputable instance : Module K ω.ReconstructionCoalgebra :=
   inferInstanceAs (Module K (Module.DirectLimit ω.ReconstructionStage
     fun s t h ↦ (ω.reconstructionTransition s t h : ω.ReconstructionStage s →ₗ[K] _)))
 
 open scoped Classical in
 /-- The coalgebra structure of the directed colimit of the stages
 (`Module.DirectLimit.instCoalgebra`). -/
-noncomputable instance : Coalgebra K ω.reconstructionCoalgebra :=
+noncomputable instance : Coalgebra K ω.ReconstructionCoalgebra :=
   @Module.DirectLimit.instCoalgebra K _ _ _ _ ω.ReconstructionStage _ _ (fun _ ↦ inferInstance)
     fun s t h ↦ ω.reconstructionTransition s t h
 
@@ -240,7 +240,7 @@ open scoped Classical in
 /-- The canonical coalgebra map from the dual coalgebra of the stage `s` to the coalgebra of
 `ω`. -/
 noncomputable def toReconstructionCoalgebra (s : Finset (SmallModel.{u} C)) :
-    ω.ReconstructionStage s →ₗc[K] ω.reconstructionCoalgebra :=
+    ω.ReconstructionStage s →ₗc[K] ω.ReconstructionCoalgebra :=
   @Module.DirectLimit.ofCoalgHom K _ _ _ _ ω.ReconstructionStage _ _ (fun _ ↦ inferInstance)
     (fun s t h ↦ ω.reconstructionTransition s t h) s
 
@@ -255,8 +255,16 @@ theorem toReconstructionCoalgebra_comp_reconstructionTransition {s t : Finset (S
   exact @Module.DirectLimit.ofCoalgHom_comp K _ _ _ _ ω.ReconstructionStage _ _
     (fun _ ↦ inferInstance) (fun s t h ↦ ω.reconstructionTransition s t h) s t h
 
+/-- The canonical maps are compatible with the transition maps, evaluated at an element. -/
+@[simp]
+theorem toReconstructionCoalgebra_reconstructionTransition_apply
+    {s t : Finset (SmallModel.{u} C)} (h : s ≤ t) (x : ω.ReconstructionStage s) :
+    ω.toReconstructionCoalgebra t (ω.reconstructionTransition s t h x) =
+      ω.toReconstructionCoalgebra s x :=
+  CoalgHom.congr_fun (ω.toReconstructionCoalgebra_comp_reconstructionTransition h) x
+
 /-- Every element of the reconstructed coalgebra is the image of an element of a stage. -/
-theorem exists_toReconstructionCoalgebra_eq (b : ω.reconstructionCoalgebra) :
+theorem exists_toReconstructionCoalgebra_eq (b : ω.ReconstructionCoalgebra) :
     ∃ s x, ω.toReconstructionCoalgebra s x = b := by
   classical
   obtain ⟨s, x, hx⟩ := Module.DirectLimit.exists_of b
@@ -275,7 +283,7 @@ open scoped Classical in
 /-- **The universal property of the coalgebra of `ω`.** A family of coalgebra maps out of the
 stages, compatible with the transition maps, induces a coalgebra map out of the coalgebra
 of `ω` (`Module.DirectLimit.liftCoalgHom`). -/
-noncomputable def liftReconstructionCoalgebra : ω.reconstructionCoalgebra →ₗc[K] D :=
+noncomputable def liftReconstructionCoalgebra : ω.ReconstructionCoalgebra →ₗc[K] D :=
   @Module.DirectLimit.liftCoalgHom K _ _ _ _ ω.ReconstructionStage _ _ (fun _ ↦ inferInstance)
     (fun s t h ↦ ω.reconstructionTransition s t h) D _ _ _ g hg
 
@@ -298,7 +306,7 @@ theorem liftReconstructionCoalgebra_toReconstructionCoalgebra_apply
 
 /-- Coalgebra maps out of the coalgebra of `ω` agree when they agree on every stage. -/
 @[ext]
-theorem reconstructionCoalgebra_coalgHom_ext {φ ψ : ω.reconstructionCoalgebra →ₗc[K] D}
+theorem reconstructionCoalgebra_coalgHom_ext {φ ψ : ω.ReconstructionCoalgebra →ₗc[K] D}
     (h : ∀ s, φ.comp (ω.toReconstructionCoalgebra s) = ψ.comp (ω.toReconstructionCoalgebra s)) :
     φ = ψ := by
   classical
@@ -387,7 +395,7 @@ along the canonical map to `B`. It does not depend on `s`
 (`CategoryTheory.Functor.reconstructionComodule_coact`). -/
 @[expose, implicit_reducible]
 noncomputable def reconstructionComodule (Y : C) :
-    Comodule K ω.reconstructionCoalgebra (ω.obj Y) :=
+    Comodule K ω.ReconstructionCoalgebra (ω.obj Y) :=
   letI := ω.reconstructionStageComodule
     (subquotientHull_smallModelBiproduct (Y := Y) (Finset.mem_singleton_self _))
   Comodule.Corestrict (C := ω.ReconstructionStage {(equivSmallModel C).functor.obj Y})
@@ -412,11 +420,11 @@ theorem reconstructionComodule_coact {s : Finset (SmallModel.{u} C)} {Y : C}
 
 /-- Fibre matrix coefficients are the images of the coefficients of any stage containing
 the object in its hull. -/
-theorem reconstruction_matrixCoefficient {s : Finset (SmallModel.{u} C)} {Y : C}
+theorem matrixCoefficient_reconstructionComodule {s : Finset (SmallModel.{u} C)} {Y : C}
     (h : subquotientHull (smallModelBiproduct C s) Y) (φ : Module.Dual K (ω.obj Y))
     (y : ω.obj Y) :
     (letI := ω.reconstructionComodule Y
-     Comodule.matrixCoefficient (C := ω.reconstructionCoalgebra) φ y) =
+     Comodule.matrixCoefficient (C := ω.ReconstructionCoalgebra) φ y) =
       ω.toReconstructionCoalgebra s
         (letI := ω.reconstructionStageComodule h
          Comodule.matrixCoefficient (C := ω.ReconstructionStage s) φ y) := by
@@ -427,7 +435,7 @@ theorem reconstruction_matrixCoefficient {s : Finset (SmallModel.{u} C)} {Y : C}
 /-- Matrix coefficients of the fibres span the reconstructed coalgebra. -/
 theorem iSup_matrixCoefficientSubmodule_reconstructionComodule_eq_top :
     (⨆ Y, letI := ω.reconstructionComodule Y
-      Comodule.matrixCoefficientSubmodule (R := K) (C := ω.reconstructionCoalgebra)
+      Comodule.matrixCoefficientSubmodule (R := K) (C := ω.ReconstructionCoalgebra)
         (M := ω.obj Y)) = ⊤ := by
   refine ConvolutionDual.submodule_eq_top_of_forall_ofConv_eq_zero
     (A := fun s : Finset (SmallModel.{u} C) ↦ ω.hullAlgebra (smallModelBiproduct C s))
@@ -440,10 +448,10 @@ theorem iSup_matrixCoefficientSubmodule_reconstructionComodule_eq_top :
   have hc := ha (Comodule.matrixCoefficient (C := ω.ReconstructionStage s) φ y) <| by
     -- View the linear map out of the convolution dual as the coalgebra map out of the stage.
     change ω.toReconstructionCoalgebra s _ ∈ _
-    rw [← ω.reconstruction_matrixCoefficient]
+    rw [← ω.matrixCoefficient_reconstructionComodule]
     let := ω.reconstructionComodule (smallModelBiproduct C s)
     exact Submodule.mem_iSup_of_mem _
-      (Comodule.matrixCoefficient_mem_submodule (C := ω.reconstructionCoalgebra) φ y)
+      (Comodule.matrixCoefficient_mem_submodule (C := ω.ReconstructionCoalgebra) φ y)
   rwa [ω.reconstructionStage_matrixCoefficient_apply, ω.hullAction_self] at hc
 
 /-- For every morphism `g`, the linear map `ω g` commutes with the coactions of
@@ -465,7 +473,7 @@ theorem map_comp_reconstructionComodule_coact {Y Y' : C} (g : Y ⟶ Y') :
 
 /-- A finite comodule over the coalgebra of `ω` descends to the dual coalgebra of a stage. -/
 theorem exists_reconstructionStage_comodule (M : Type*) [AddCommGroup M] [Module K M]
-    [σ : Comodule K ω.reconstructionCoalgebra M] [Module.Finite K M] :
+    [σ : Comodule K ω.ReconstructionCoalgebra M] [Module.Finite K M] :
     ∃ s, ∃ σ' : Comodule K (ω.ReconstructionStage s) M,
       (ω.toReconstructionCoalgebra s).toLinearMap.lTensor M ∘ₗ σ'.coact = σ.coact := by
   classical
@@ -489,7 +497,7 @@ theorem exists_le_map_comp_reconstructionStageComodule_coact_eq
   classical
   let := ω.reconstructionComodule Y
   let := ω.reconstructionComodule Y'
-  let g : Comodule.Hom K ω.reconstructionCoalgebra (ω.obj Y) (ω.obj Y') := ⟨φ, hφ⟩
+  let g : Comodule.Hom K ω.ReconstructionCoalgebra (ω.obj Y) (ω.obj Y') := ⟨φ, hφ⟩
   have hc := (ω.reconstructionComodule_coact h).symm
   have hc' := (ω.reconstructionComodule_coact h').symm
   unfold toReconstructionCoalgebra at hc hc'
@@ -506,7 +514,7 @@ theorem exists_le_map_comp_reconstructionStageComodule_coact_eq
 /-- **The lift of a fibre functor to comodules.** The functor sending `Y` to the fibre `ω Y` with
 the coaction `reconstructionComodule` of the coalgebra of `ω`, and a morphism `g` to `ω g`. -/
 @[expose] noncomputable def toReconstructionComodule :
-    C ⥤ FGComoduleCat.{u, u, u} K ω.reconstructionCoalgebra where
+    C ⥤ FGComoduleCat.{u, u, u} K ω.ReconstructionCoalgebra where
   obj Y :=
     letI := ω.reconstructionComodule Y
     FGComoduleCat.of (ω.obj Y)
@@ -523,14 +531,14 @@ the coaction `reconstructionComodule` of the coalgebra of `ω`, and a morphism `
     simp only [FGComoduleCat.of_obj, map_id, ModuleCat.hom_id, ObjectProperty.homMk_hom,
       ComoduleCat.hom_ofHom, Comodule.Hom.coe_mk, LinearMap.id_coe, id_eq,
       ObjectProperty.FullSubcategory.id_hom]
-    exact (ComoduleCat.id_apply K ω.reconstructionCoalgebra _ y).symm
+    exact (ComoduleCat.id_apply K ω.ReconstructionCoalgebra _ y).symm
   map_comp g g' := by
     ext y
     simp [← ComoduleCat.ofHom_comp]
 
 /-- The comodule attached to `Y` has the coaction `reconstructionComodule`. -/
 theorem coact_toReconstructionComodule_obj (Y : C) :
-    Comodule.coact (R := K) (C := ω.reconstructionCoalgebra)
+    Comodule.coact (R := K) (C := ω.ReconstructionCoalgebra)
         (M := ω.toReconstructionComodule.obj Y) = (ω.reconstructionComodule Y).coact :=
   (rfl)
 
@@ -545,7 +553,7 @@ theorem toReconstructionComodule_map_apply {Y Y' : C} (g : Y ⟶ Y')
 `Y` is `ω Y`; the components are the identity on elements. -/
 noncomputable def toReconstructionComoduleCompForget₂Iso :
     ω.toReconstructionComodule ⋙
-        forget₂ (FGComoduleCat.{u, u, u} K ω.reconstructionCoalgebra) (ModuleCat.{u} K) ≅ ω :=
+        forget₂ (FGComoduleCat.{u, u, u} K ω.ReconstructionCoalgebra) (ModuleCat.{u} K) ≅ ω :=
   NatIso.ofComponents (fun _ ↦
     { hom := ModuleCat.homEquiv.symm LinearMap.id
       inv := ModuleCat.homEquiv.symm LinearMap.id })
@@ -558,7 +566,7 @@ noncomputable def toReconstructionComoduleCompForget₂Iso :
 @[simp]
 theorem toReconstructionComoduleCompForget₂Iso_hom_app_hom_apply (Y : C)
     (y : (ω.toReconstructionComodule ⋙
-      forget₂ (FGComoduleCat.{u, u, u} K ω.reconstructionCoalgebra) (ModuleCat.{u} K)).obj Y) :
+      forget₂ (FGComoduleCat.{u, u, u} K ω.ReconstructionCoalgebra) (ModuleCat.{u} K)).obj Y) :
     dsimp% (ω.toReconstructionComoduleCompForget₂Iso.hom.app Y).hom y = y :=
   (rfl)
 

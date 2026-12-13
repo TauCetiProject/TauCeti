@@ -37,6 +37,8 @@ products and base change.
   a Hurewicz fibration.
 * `TauCeti.IsHurewiczFibration.comp_subtypeVal`: the restriction of a Hurewicz fibration to a
   subset of the total space closed under joining by paths is a Hurewicz fibration.
+* `TauCeti.IsHurewiczFibration.codRestrict`: the corestriction of a Hurewicz fibration to a subset
+  of the base containing its range is a Hurewicz fibration.
 * `Homeomorph.isHurewiczFibration`, `TauCeti.isHurewiczFibration_id`,
   `TauCeti.isHurewiczFibration_fst`, `TauCeti.isHurewiczFibration_of_subsingleton`:
   homeomorphisms, the identity, product projections and maps to a subsingleton are Hurewicz
@@ -129,6 +131,12 @@ theorem comp_subtypeVal (hp : IsHurewiczFibration.{w} p) {S : Set E}
     IsHurewiczFibration.{w} (p ∘ Subtype.val : S → B) :=
   ⟨hp.1.comp continuous_subtypeVal,
     fun A _ ↦ HasHomotopyLiftingProperty.comp_subtypeVal (hp.2 A) hS⟩
+
+/-- The corestriction of a Hurewicz fibration to a subset of the base containing its range, for
+instance a path component of the base containing the range, is a Hurewicz fibration. -/
+theorem codRestrict (hp : IsHurewiczFibration.{w} p) {S : Set B} (hS : ∀ e, p e ∈ S) :
+    IsHurewiczFibration.{w} (Set.codRestrict p S hS) :=
+  ⟨hp.1.codRestrict hS, fun A _ ↦ (hp.2 A).codRestrict hS⟩
 
 end IsHurewiczFibration
 

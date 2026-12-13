@@ -108,6 +108,16 @@ theorem atom_eq_atom_iff {n m : ℕ} {R : L.Relations n} {S : L.Relations m} {x 
     cases hxy
     rfl
 
+/-- Distinct argument tuples give distinct atoms `R(x)`. -/
+theorem atom_injective {n : ℕ} (R : L.Relations n) :
+    Function.Injective (atom R : (Fin n → V) → Atom L V) := fun _ _ h =>
+  eq_of_heq (atom_eq_atom_iff.1 h).2
+
+/-- Distinct elements give distinct unary atoms `R(v)`. -/
+theorem atom_unary_injective (R : L.Relations 1) :
+    Function.Injective fun v : V => atom R ![v] := fun v w h => by
+  simpa using congrFun (atom_injective R h) 0
+
 /-- The relation symbol of an atom, together with its arity. -/
 def Atom.symbol (a : Atom L V) : Σ n, L.Relations n := ⟨a.1, a.2.1⟩
 

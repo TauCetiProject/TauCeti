@@ -203,7 +203,9 @@ variable (F φ s p q) in
 potential `J^{s-1}`, as a bounded linear map into `Lᵖ`. -/
 private def highFrequencyLp : HomogeneousBesovSpace F φ s p q →L[ℂ] Lp F p (volume : Measure E) :=
   .ofTendstoOfInjective (besselPotential E F (1 - s) ∘L Lp.toTemperedDistributionCLM F volume p)
-    ((besselPotential_injective _).comp Lp.toTemperedDistribution_injective)
+    (by
+      rw [ContinuousLinearMap.coe_comp]
+      exact (besselPotential_injective _).comp Lp.toTemperedDistribution_injective)
     (fun b ↦ blockSum F φ s p q 0 b) exists_tendsto_blockSum_atTop_and_norm_le.choose_spec
 
 /-- The realisation is the sum of its low-frequency part and of `J^{1-s}` of its high-frequency

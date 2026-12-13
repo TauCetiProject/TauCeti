@@ -27,11 +27,13 @@ spectral sequence are composed.
 * `CategoryTheory.SpectralSequence.pageXToNextPageX`: the quotient map
   `E_r^{pq} ↠ E_{r'}^{pq}` when the differential of the page `r` leaving `pq` vanishes, with
   `E_r^{pq₀} ⟶ E_r^{pq} ↠ E_{r'}^{pq}` exact
-  (`CategoryTheory.SpectralSequence.exact_d_pageXToNextPageX`).
+  (`CategoryTheory.SpectralSequence.exact_d_pageXToNextPageX`), natural in the spectral sequence
+  (`CategoryTheory.SpectralSequence.Hom.comm_pageXToNextPageX`).
 * `CategoryTheory.SpectralSequence.nextPageXToPageX`: the inclusion `E_{r'}^{pq} ↪ E_r^{pq}`
   when the differential of the page `r` arriving at `pq` vanishes, with
   `E_{r'}^{pq} ↪ E_r^{pq} ⟶ E_r^{pq'}` exact
-  (`CategoryTheory.SpectralSequence.exact_nextPageXToPageX_d`).
+  (`CategoryTheory.SpectralSequence.exact_nextPageXToPageX_d`), natural in the spectral sequence
+  (`CategoryTheory.SpectralSequence.Hom.comm_nextPageXToPageX`).
 
 ## References
 
@@ -90,6 +92,23 @@ lemma exact_d_pageXToNextPageX {pq₀ : κ} (hpq₀ : (c r).prev pq = pq₀) :
       (ShortComplex.mk ((E.page r hr).d pq₀ pq) ((E.page r hr).pOpcycles pq) (by simp))
       ((E.page r hr).opcyclesIsCokernel pq₀ pq hpq₀))
 
+/-- **Naturality of the quotient map `E_r ↠ E_{r'}`.** A morphism of spectral sequences commutes
+with the quotient maps `pageXToNextPageX` of its source and target. -/
+@[reassoc]
+lemma Hom.comm_pageXToNextPageX {E' : SpectralSequence C c r₀} (f : E ⟶ E')
+    (hd' : (E'.page r hr).d pq pq' = 0) :
+    (f.hom r hr).f pq ≫ E'.pageXToNextPageX r r' hrr' hr hpq' hd' =
+      E.pageXToNextPageX r r' hrr' hr hpq' hd ≫ (f.hom r').f pq := by
+  have h : HomologicalComplex.opcyclesMap (f.hom r hr) pq ≫
+      ((E'.page r hr).isoHomologyι pq pq' hpq' hd').inv =
+        ((E.page r hr).isoHomologyι pq pq' hpq' hd).inv ≫
+          HomologicalComplex.homologyMap (f.hom r hr) pq := by
+    rw [Iso.comp_inv_eq, Category.assoc, HomologicalComplex.isoHomologyι_hom,
+      HomologicalComplex.homologyι_naturality,
+      ← HomologicalComplex.isoHomologyι_hom _ pq pq' hpq' hd, Iso.inv_hom_id_assoc]
+  rw [pageXToNextPageX_def, pageXToNextPageX_def, ← HomologicalComplex.p_opcyclesMap_assoc,
+    reassoc_of% h, f.comm r r' pq hrr' hr, Category.assoc, Category.assoc]
+
 end ToNextPage
 
 section FromNextPage
@@ -120,6 +139,25 @@ instance mono_nextPageXToPageX : Mono (E.nextPageXToPageX r r' hrr' hr hpq₀ hd
 lemma nextPageXToPageX_d (pq' : κ) :
     E.nextPageXToPageX r r' hrr' hr hpq₀ hd ≫ (E.page r hr).d pq pq' = 0 := by
   simp [nextPageXToPageX_def]
+
+/-- **Naturality of the inclusion `E_{r'} ↪ E_r`.** A morphism of spectral sequences commutes
+with the inclusions `nextPageXToPageX` of its source and target. -/
+@[reassoc]
+lemma Hom.comm_nextPageXToPageX {E' : SpectralSequence C c r₀} (f : E ⟶ E')
+    (hd' : (E'.page r hr).d pq₀ pq = 0) :
+    (f.hom r').f pq ≫ E'.nextPageXToPageX r r' hrr' hr hpq₀ hd' =
+      E.nextPageXToPageX r r' hrr' hr hpq₀ hd ≫ (f.hom r hr).f pq := by
+  have h' : (f.hom r').f pq ≫ (E'.iso r r' pq hrr' hr).inv =
+      (E.iso r r' pq hrr' hr).inv ≫ HomologicalComplex.homologyMap (f.hom r hr) pq := by
+    rw [Iso.eq_inv_comp, ← Category.assoc, Iso.comp_inv_eq, f.comm r r' pq hrr' hr]
+  have h : HomologicalComplex.homologyMap (f.hom r hr) pq ≫
+      ((E'.page r hr).isoHomologyπ pq₀ pq hpq₀ hd').inv =
+        ((E.page r hr).isoHomologyπ pq₀ pq hpq₀ hd).inv ≫
+          HomologicalComplex.cyclesMap (f.hom r hr) pq := by
+    rw [Iso.eq_inv_comp, ← Category.assoc, Iso.comp_inv_eq, HomologicalComplex.isoHomologyπ_hom,
+      HomologicalComplex.isoHomologyπ_hom, HomologicalComplex.homologyπ_naturality]
+  rw [nextPageXToPageX_def, nextPageXToPageX_def, reassoc_of% h', reassoc_of% h,
+    HomologicalComplex.cyclesMap_i, Category.assoc, Category.assoc]
 
 /-- The inclusion `nextPageXToPageX` of the page `r'`, followed by the differential of the
 page `r` leaving `pq`, is exact. The target `pq'` of the differential is given through

@@ -207,7 +207,8 @@ theorem tendsto_measure_exists_eNorm_toReal_accumulatedEnergy_sub_gt {K : Type*}
     (tendsto_eLpNorm_norm_sq_sub hH hlim) hε
   refine hb.congr' ?_
   filter_upwards [hlim.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with k hk
-  have hd : MemLp (Function.uncurry (F k) - Function.uncurry H) 2 (μ.prod P) := memLp_iff.2 hk
+  have hd : MemLp (Function.uncurry (F k) - Function.uncurry H) 2 (μ.prod P) :=
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 hk
   have hFk : MemLp (Function.uncurry (F k)) 2 (μ.prod P) := by
     simpa only [sub_add_cancel] using hd.add hH
   have hF₂ : Integrable (fun p : ℝ≥0 × Ω ↦ ‖F k p.1 p.2‖ ^ 2) (μ.prod P) :=

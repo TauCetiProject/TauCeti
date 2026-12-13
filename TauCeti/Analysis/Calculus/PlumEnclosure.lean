@@ -10,9 +10,9 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.Analysis.NonlinearEquations.RadiiPolynomial
 import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
@@ -35,13 +35,17 @@ of a zero of `F` in the closed ball of radius `α` about `ω`.
   `‖u - ω‖ ≤ α'`; neither surjectivity of `L` nor completeness of `X` is needed.
 
 The existence proof uses that `L` is bijective
-(`ContinuousLinearMap.bijective_of_denseRange_of_norm_le`) and that the simplified Newton map
-`x ↦ x - L⁻¹ F x` is a contraction of the closed ball of radius `α` with constant `K g(α)`; the
-linearization remainder `‖F(ω + v) - F ω - L v‖ ≤ G(‖v‖)` is
-`TauCeti.norm_add_sub_sub_fderiv_le_integral`. The compact case of Plum's theorem and its form
+(`ContinuousLinearMap.bijective_of_denseRange_of_norm_le`). It is then the case `A = L⁻¹` of the
+Newton–Kantorovich theorem with a derivative bound
+(`ContinuousLinearMap.existsUnique_eq_zero_of_norm_id_sub_comp_fderiv_le`), with the bound
+`‖I - L⁻¹ F'(x)‖ ≤ K g(‖x - ω‖)`: the simplified Newton map `x ↦ x - L⁻¹ F x` is a contraction
+of the closed ball of radius `α` with constant `K g(α)`. The uniqueness proof uses the
+linearization remainder `‖F(ω + v) - F ω - L v‖ ≤ G(‖v‖)`
+(`TauCeti.norm_add_sub_sub_fderiv_le_integral`). The compact case of Plum's theorem and its form
 with a remainder majorant are not treated here.
 
-The existence proof is adapted from B. Braams, `lean-NASC`
+The contraction argument behind the existence proof, now
+`TauCeti.existsUnique_fixedPoint_of_norm_fderiv_le`, is adapted from B. Braams, `lean-NASC`
 (<https://github.com/bjbraams/lean-NASC>), file `NASC/VerifiedComputation/Enclosures.lean`,
 with AI assistance (Claude); the local uniqueness proof is new.
 
@@ -76,25 +80,6 @@ private theorem nonneg_of_mem_Icc {r : ℝ} (hg : MonotoneOn g (Icc 0 r))
     (ht : t ∈ Icc 0 r) : 0 ≤ g t :=
   (norm_nonneg _).trans ((hgF 0 (by simpa using ht.1.trans ht.2)).trans
     (by simpa using hg ⟨le_rfl, ht.1.trans ht.2⟩ ht ht.1))
-
-/-- If `K g(r) < 1`, then `F` is differentiable on the closed ball of radius `r` about `ω`: at a
-point where it is not, `F'` takes the value `0`, so `‖F'(ω)‖ ≤ g(r)`, which contradicts
-`‖v‖ ≤ K ‖F'(ω) v‖` unless `X` is trivial. -/
-private theorem differentiableAt_of_mem_closedBall {K r : ℝ} (hg : MonotoneOn g (Icc 0 r))
-    (hKL : ∀ v, ‖v‖ ≤ K * ‖fderiv ℝ F ω v‖)
-    (hgF : ∀ v, ‖v‖ ≤ r → ‖fderiv ℝ F (ω + v) - fderiv ℝ F ω‖ ≤ g ‖v‖) (hKg : K * g r < 1) {z : X}
-    (hz : z ∈ closedBall ω r) : DifferentiableAt ℝ F z := by
-  by_contra hz'
-  have h := norm_fderiv_sub_le_of_mem_closedBall hg hgF hz
-  rw [fderiv_zero_of_not_differentiableAt hz', zero_sub, norm_neg] at h
-  have hX (v : X) : v = 0 := by
-    have hLv := ((fderiv ℝ F ω).le_opNorm v).trans (mul_le_mul_of_nonneg_right h (norm_nonneg v))
-    refine norm_le_zero_iff.1 ?_
-    rcases le_or_gt K 0 with hK | hK
-    · nlinarith [hKL v, norm_nonneg (fderiv ℝ F ω v)]
-    · nlinarith [hKL v, mul_le_mul_of_nonneg_left hLv hK.le, norm_nonneg v]
-  exact hz' ((differentiableAt_const (F z)).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun y ↦ by rw [hX y, hX z]))
 
 /-- On the closed ball of radius `r` about `ω`, `‖F x - F y - F'(ω) (x - y)‖ ≤ g(r) ‖x - y‖`. -/
 private theorem norm_sub_sub_fderiv_le_of_mem_closedBall {r : ℝ} (hg : MonotoneOn g (Icc 0 r))
@@ -157,45 +142,32 @@ theorem exists_zero_of_plum_denseRange [CompleteSpace X] (F : X → Y) (ω : X) 
     have hFω : F ω = 0 := norm_le_zero_iff.1 <| hδ.trans <| hαδ.trans <| by
       linarith [div_nonpos_of_nonneg_of_nonpos hα hK]
     exact ⟨ω, mem_closedBall_self hα, hFω, L.bijective_of_denseRange_of_norm_le hKL hdense⟩
-  have hF (z : X) (hz : z ∈ closedBall ω α) : DifferentiableAt ℝ F z :=
-    differentiableAt_of_mem_closedBall hg hKL hgF hKg hz
-  have hrem {x : X} (hx : x ∈ closedBall ω α) :=
-    norm_sub_sub_fderiv_le_integral_of_mem_closedBall hg hF hgF hx
   have hsurj : Function.Surjective L := (L.bijective_of_denseRange_of_norm_le hKL hdense).2
   have hLi : L.IsInvertible :=
     ContinuousLinearMap.isInvertible_of_surjective_of_forall_norm_le hsurj hKL
   have hinv (y : Y) : ‖L.inverse y‖ ≤ K * ‖y‖ :=
     ContinuousLinearMap.norm_inverse_apply_le_of_forall_norm_le hsurj hKL y
-  -- The simplified Newton map `T x = x - L⁻¹ F x`.
-  set T : X → X := fun x ↦ x - L.inverse (F x)
-  have hmaps : MapsTo T (closedBall ω α) (closedBall ω α) := by
-    intro x hx
-    have hT : T x - ω = -L.inverse (F x - F ω - L (x - ω) + F ω) := by
-      simp only [T, map_add, map_sub, hLi.inverse_apply_self]
-      abel
-    rw [mem_closedBall_iff_norm, hT, norm_neg]
-    calc _ ≤ K * ‖F x - F ω - L (x - ω) + F ω‖ := hinv _
-      _ ≤ K * ((∫ t in (0 : ℝ)..α, g t) + δ) :=
-        mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (add_le_add (hrem hx) hδ)) hK.le
-      _ ≤ α := by
-        rw [le_sub_iff_add_le, le_div_iff₀ hK] at hαδ
-        linarith
-  set q : NNReal := ⟨K * g α, mul_nonneg hK.le <| (norm_nonneg _).trans
-    (norm_fderiv_sub_le_of_mem_closedBall hg hgF (mem_closedBall_self hα))⟩
-  have hq : (q : ℝ) = K * g α := rfl
-  have hlip : LipschitzOnWith q T (closedBall ω α) :=
-    LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ by
-      have hT : T x - T y = -L.inverse (F x - F y - L (x - y)) := by
-        simp only [T, map_sub, hLi.inverse_apply_self]
-        abel
-      rw [dist_eq_norm, dist_eq_norm, hT, norm_neg, hq, mul_assoc]
-      exact (hinv _).trans (mul_le_mul_of_nonneg_left
-        (norm_sub_sub_fderiv_le_of_mem_closedBall hg hF hgF hx hy) hK.le)
-  obtain ⟨u, hu, hfix, -⟩ := ContractingWith.exists_fixedPoint'
-    isClosed_closedBall.isComplete hmaps
-    ⟨by rwa [← NNReal.coe_lt_coe, hq, NNReal.coe_one], hlip.mapsToRestrict hmaps⟩
-    (mem_closedBall_self hα) (edist_ne_top _ _)
-  have hFu : F u = 0 := by rw [← hLi.self_apply_inverse (F u), sub_eq_self.mp hfix.eq, map_zero]
+  -- Apply Newton–Kantorovich with a derivative bound, `A = L⁻¹` and the bound `K g`:
+  -- `I - L⁻¹ F'(x) = L⁻¹ (L - F'(x))`, so `‖I - L⁻¹ F'(x)‖ ≤ K g(‖x - ω‖)`.
+  have hZ (x : X) (hx : x ∈ closedBall ω α) :
+      ‖ContinuousLinearMap.id ℝ X - L.inverse ∘L fderiv ℝ F x‖ ≤ K * g ‖x - ω‖ := by
+    have hgx : ‖L - fderiv ℝ F x‖ ≤ g ‖x - ω‖ := by
+      simpa [norm_sub_rev] using hgF (x - ω) (mem_closedBall_iff_norm.1 hx)
+    rw [← hLi.inverse_comp_self, ← ContinuousLinearMap.comp_sub]
+    refine ContinuousLinearMap.opNorm_le_bound _
+      (mul_nonneg hK.le ((norm_nonneg _).trans hgx)) fun v ↦ ?_
+    refine (hinv _).trans ?_
+    rw [mul_assoc]
+    exact mul_le_mul_of_nonneg_left (((L - fderiv ℝ F x).le_opNorm v).trans
+      (mul_le_mul_of_nonneg_right hgx (norm_nonneg v))) hK.le
+  have hrad : K * δ + ∫ t in (0 : ℝ)..α, K * g t ≤ α := by
+    rw [intervalIntegral.integral_const_mul]
+    rw [le_sub_iff_add_le, le_div_iff₀ hK] at hαδ
+    linarith
+  obtain ⟨u, ⟨hu, hFu⟩, -⟩ := L.inverse.existsUnique_eq_zero_of_norm_id_sub_comp_fderiv_le
+    (fun y y' h ↦ by simpa only [hLi.self_apply_inverse] using congrArg L h) hα
+    (fun s hs t ht hst ↦ mul_le_mul_of_nonneg_left (hg hs ht hst) hK.le)
+    ((hinv _).trans (mul_le_mul_of_nonneg_left hδ hK.le)) hZ hrad hKg
   exact ⟨u, hu, hFu, (ContinuousLinearMap.isInvertible_of_mul_norm_sub_lt hsurj hKL
     ((mul_le_mul_of_nonneg_left (norm_fderiv_sub_le_of_mem_closedBall hg hgF hu) hK.le).trans_lt
       hKg)).bijective⟩

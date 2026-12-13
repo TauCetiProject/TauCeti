@@ -14,7 +14,6 @@ import TauCeti.Analysis.Complex.VerticalStrip.Basic
 import TauCeti.Analysis.Complex.VerticalStrip.Gaussian
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
-import TauCeti.Data.ENNReal.InterpolatedExponent
 
 /-!
 # Complex interpolation of Bessel-potential spaces of different orders
@@ -563,8 +562,7 @@ private theorem exists_besselPotentialSpace_complexMethod_continuousLinearEquiv 
   set C := besselPotentialSpace E F s₀ p₀ s₁ p₁
   set D := besselPotentialSpace E F 0 p₀ 0 p₁
   set sθ := (1 - θ) * s₀ + θ * s₁
-  have hp_top : p ≠ ∞ := fun h ↦ hp₀_top ((eq_top_iff_of_inv_eq hθ hp).1 h).1
-  set eD := besselPotentialSpaceOfOrderComplexMethodEquiv E F 0 p₀ p₁ hθ hp hp_top
+  set eD := besselPotentialSpaceOfOrderComplexMethodEquiv E F 0 p₀ p₁ hθ hp
   -- `J^{s_θ}` maps `[H^{s₀,p₀}, H^{s₁,p₁}]_θ` to `[L^{p₀}, L^{p₁}]_θ`, and `J^{-s_θ}` back.
   obtain ⟨TB, hTB⟩ := exists_besselPotentialSpace_complexMethod_map (E := E) (F := F) hp₀
     hp₀_top hp₁ hp₁_top s₀ s₁ 0 0 (Ioo_subset_Icc_self hθ)

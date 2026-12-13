@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Co
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Section
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Section
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalFrameCoeff
@@ -64,6 +66,22 @@ the smooth functions.
   namespace `OpenPartialHomeomorph`), and `P` has order at most `m` exactly when it kills these
   sections at `x` (`TauCeti.mem_differentialOperators_section_iff_forall_apply_eq_zero`).
 
+The principal symbol `TauCeti.sectionPrincipalSymbol`, defined by iterated commutators, is the
+top-order part of the coordinate expression: if
+`tW (P s x) = ∑_{|α| ≤ m} c_α (∂^α (tV s ∘ e⁻¹)(e x))` at a point `x` of the chart source, then at
+a covector `ξ` at `x` the principal symbol sends the vector with frame coefficients `v` to the
+vector with frame coefficients
+
+`∑_{|α| = m} (∏ᵢ ξ(∂ᵢ) ^ αᵢ) c_α v`,
+
+where `∂ᵢ = d(e⁻¹)(bᵢ)` are the coordinate tangent vectors at `x`
+(`OpenPartialHomeomorph.continuousLinearMapAt_sectionPrincipalSymbol_eq_sum_mfderiv_symm`). Each
+coefficient of this identity along a functional `ℓ` is the scalar identity for the `(ℓ, v)` entry
+of the compression of `P` by a cutoff equal to `1` near `e x`, whose coordinate expression at
+`e x` has the numbers `ℓ (c_α v)` and whose principal symbol is that of `P` read through the chart
+and the frames
+(`OpenPartialHomeomorph.smoothPrincipalSymbol_sectionChartCompressionDifferentialOperators`).
+
 ## Main results
 
 * `OpenPartialHomeomorph.exists_contDiffOn_forall_continuousLinearMapAt_apply_eq_sum`: a
@@ -75,6 +93,10 @@ the smooth functions.
   differential operators of order at most `m` between bundles are exactly the operators which are
   coordinate expressions of order `m` with smooth matrix-valued coefficients in every chart and
   frames.
+* `OpenPartialHomeomorph.continuousLinearMapAt_sectionPrincipalSymbol_comp_mfderiv_eq_sum`,
+  `OpenPartialHomeomorph.continuousLinearMapAt_sectionPrincipalSymbol_eq_sum_mfderiv_symm`: in a
+  chart and frames, the principal symbol is the matrix polynomial `∑_{|α| = m} ξ^α c_α` in the
+  top-order coefficients of the coordinate expression.
 
 ## References
 
@@ -341,10 +363,8 @@ theorem eq_of_forall_sum_apply_iteratedFDeriv_continuousLinearMapAt_eq {x : M} (
   have hloc (f : C^∞⟮𝓘(ℝ, E), M; ℝ⟯) :
       (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) ((f • σ) (e.symm y))) =ᶠ[𝓝 (e x)]
         fun y ↦ ((f : M → ℝ) ∘ e.symm) y • v := by
-    filter_upwards [e.open_target.mem_nhds hy, hθ] with z hz hθz
-    rw [ContMDiffSection.smul_apply, map_smul,
-      sectionCutoffPullback_apply_of_mem he tV hV _ _ _ (e.map_target hz), e.right_inv hz, hθz,
-      tV.continuousLinearMapAt_symmL (hV (e.map_target hz))]
+    filter_upwards [e.sectionCutoffPullback_comp_symm_eventuallyEq he tV hV hy hθ v 1] with z hz
+    rw [ContMDiffSection.smul_apply, map_smul, hz]
     simp
   have hder (f : C^∞⟮𝓘(ℝ, E), M; ℝ⟯) (α : Fin n → ℕ) :
       iteratedFDeriv ℝ (∑ i, α i)
@@ -361,6 +381,101 @@ theorem eq_of_forall_sum_apply_iteratedFDeriv_continuousLinearMapAt_eq {x : M} (
   have hf := congrArg ℓ (h (f • σ))
   simp only [hder, map_smul, map_sum, smul_eq_mul] at hf
   simpa only [mul_comm] using hf
+
+/-! ### The principal symbol in a chart and frames -/
+
+include he hV hW in
+/-- **The principal symbol between bundles in local coordinates.** Let `P : Γ(V) → Γ(W)` be a
+differential operator of order at most `m`, and let `x` be a point of the source of a chart `e`
+at which `P` is, in frames `tV` and `tW` over the chart source, the coordinate expression
+
+`tW (P s x) = ∑_{|α| ≤ m} c_α (∂^α (tV s ∘ e⁻¹)(e x))`
+
+with linear maps `c_α : F →L[ℝ] F'`, as the values at `e x` of the coefficients of
+`OpenPartialHomeomorph.exists_contDiffOn_forall_continuousLinearMapAt_apply_eq_sum` are. Then the
+principal symbol of `P` at `x`, defined by iterated commutators, is the matrix polynomial in the
+top-order coefficients: at the covector `η ∘ de_x`, for a covector `η` on the model space read
+through the differential of the chart, it sends the vector with frame coefficients `v` to the
+vector with frame coefficients `∑_{|α| = m} η^α c_α v`, `η^α = ∏ᵢ η(bᵢ) ^ αᵢ`. -/
+theorem continuousLinearMapAt_sectionPrincipalSymbol_comp_mfderiv_eq_sum [FiniteDimensional ℝ F]
+    {m : ℕ} (P : differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); F', W⟯ m)
+    {x : M} (hx : x ∈ e.source) {c : (Fin n → ℕ) → F →L[ℝ] F'}
+    (hc : ∀ s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯,
+      tW.continuousLinearMapAt ℝ x
+          ((P : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); F', W⟯) s x) =
+        ∑ k ∈ range (m + 1), ∑ α ∈ piAntidiag univ k,
+          c α (iteratedFDeriv ℝ (∑ i, α i)
+            (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) (s (e.symm y))) (e x)
+              (b ∘ multiIndexWord α)))
+    (η : TangentSpace 𝓘(ℝ, E) (e x) →L[ℝ] ℝ) (v : F) :
+    tW.continuousLinearMapAt ℝ x (sectionPrincipalSymbol 𝓘(ℝ, E)
+        BoundarylessManifold.isInteriorPoint P (η.comp (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e x))
+          (tV.symmL ℝ x v)) =
+      ∑ α ∈ piAntidiag univ m, (∏ i, η (b i) ^ α i) • c α v := by
+  have hy : e x ∈ e.target := e.map_source hx
+  obtain ⟨θ, hθ⟩ := TestFunction.exists_eventually_eq_one_nhds (n := ⊤)
+    (Ω := ⟨e.target, e.open_target⟩) hy
+  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun ℓ ↦ ?_
+  -- The `(ℓ, v)` entry of the compression of `P` by `θ` is, at `e x`, the coordinate expression
+  -- with the numbers `ℓ (c_α v)`: near `e x` the frame coefficients of the section pulled back
+  -- from `g` are `g • v`.
+  have hC (g : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) :
+      (e.sectionChartCompressionDifferentialOperators he tV hV tW hW θ θ ℓ v m P :
+          C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯) g (e x) =
+        ∑ k ∈ range (m + 1), ∑ α ∈ piAntidiag univ k,
+          ℓ (c α v) * multiIndexDeriv (fun i ↦ lineDerivation ℝ (b i))
+            (fun i j ↦ commute_lineDerivation (b i) (b j)) α g (e x) := by
+    rw [sectionChartCompressionDifferentialOperators_apply, hθ.self_of_nhds, one_mul,
+      e.left_inv hx, hc, map_sum]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [map_sum]
+    refine Finset.sum_congr rfl fun α _ ↦ ?_
+    rw [((e.sectionCutoffPullback_comp_symm_eventuallyEq he tV hV hy hθ v g).iteratedFDeriv ℝ
+        _).eq_of_nhds, iteratedFDeriv_smul_const_apply
+      ((contMDiff_iff_contDiff.1 g.contMDiff).contDiffAt.of_le (by exact_mod_cast le_top)),
+      multiIndexDeriv_apply_eq_iteratedFDeriv_multiIndexWord]
+    simp [ContinuousLinearMap.compContinuousMultilinearMap_coe, mul_comm]
+  -- So is its principal symbol, which is the `ℓ`-coefficient of that of `P` read through the
+  -- chart and the frames.
+  have h := e.smoothPrincipalSymbol_sectionChartCompressionDifferentialOperators he tV hV tW hW θ θ
+    ℓ v P hy η
+  rw [b.smoothPrincipalSymbol_eq_sum_of_forall_apply_eq_sum _ hC, hθ.self_of_nhds, one_mul,
+    one_mul, e.left_inv hx] at h
+  rw [← h, map_sum]
+  exact Finset.sum_congr rfl fun α _ ↦ by rw [map_smul, smul_eq_mul, mul_comm]
+
+include he hV hW in
+/-- **The principal symbol between bundles in local coordinates**, at every covector. Let
+`P : Γ(V) → Γ(W)` be a differential operator of order at most `m`, and let `x` be a point of the
+source of a chart `e` at which `P` is, in frames `tV` and `tW` over the chart source, the
+coordinate expression `tW (P s x) = ∑_{|α| ≤ m} c_α (∂^α (tV s ∘ e⁻¹)(e x))` with linear maps
+`c_α : F →L[ℝ] F'`. Then the principal symbol of `P` at a covector `ξ` at `x` sends the vector
+with frame coefficients `v` to the vector with frame coefficients
+`∑_{|α| = m} (∏ᵢ ξ(∂ᵢ) ^ αᵢ) c_α v`, where `∂ᵢ = d(e⁻¹)(bᵢ)` are the coordinate tangent vectors of
+the chart at `x`: the covector `ξ` is read in the chart as `ξ ∘ d(e⁻¹)`. -/
+theorem continuousLinearMapAt_sectionPrincipalSymbol_eq_sum_mfderiv_symm [FiniteDimensional ℝ F]
+    {m : ℕ} (P : differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); F', W⟯ m)
+    {x : M} (hx : x ∈ e.source) {c : (Fin n → ℕ) → F →L[ℝ] F'}
+    (hc : ∀ s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯,
+      tW.continuousLinearMapAt ℝ x
+          ((P : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); F', W⟯) s x) =
+        ∑ k ∈ range (m + 1), ∑ α ∈ piAntidiag univ k,
+          c α (iteratedFDeriv ℝ (∑ i, α i)
+            (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) (s (e.symm y))) (e x)
+              (b ∘ multiIndexWord α)))
+    (ξ : TangentSpace 𝓘(ℝ, E) x →L[ℝ] ℝ) (v : F) :
+    tW.continuousLinearMapAt ℝ x (sectionPrincipalSymbol 𝓘(ℝ, E)
+        BoundarylessManifold.isInteriorPoint P ξ (tV.symmL ℝ x v)) =
+      ∑ α ∈ piAntidiag univ m,
+        (∏ i, (ξ ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (e x)) (b i) ^ α i) • c α v := by
+  -- `ξ` is the covector `ξ ∘ d(e⁻¹)` on the model space read through the differential of `e`.
+  have hξ := (mdifferentiable_of_mem_maximalAtlas
+    (IsManifold.maximalAtlas_subset_of_le (by simp) he)).comp_mfderiv_symm_comp_mfderiv hx ξ
+  have h := e.continuousLinearMapAt_sectionPrincipalSymbol_comp_mfderiv_eq_sum he tV hV tW hW b P
+    hx hc (ξ ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (e x)) v
+  rwa [hξ] at h
 
 end OpenPartialHomeomorph
 

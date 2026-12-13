@@ -18,8 +18,9 @@ equation into a bound on the full differential: if `L I = A (L 1)` with `‖A‖
 `‖L a‖ ≤ (1 + M) * ‖L 1‖ * ‖a‖` (`ContinuousLinearMap.norm_apply_le_of_apply_I_eq`); with
 `‖L 1‖ ≤ B` this bounds the operator norm by `(1 + M) * B`
 (`ContinuousLinearMap.norm_le_of_apply_I_eq`), and such an `L` vanishes exactly when `L 1` does
-(`ContinuousLinearMap.eq_zero_iff_apply_one_eq_zero_of_apply_I_eq`). If moreover `A² = -1`, then
-`L I` vanishes exactly when `L 1` does
+(`ContinuousLinearMap.eq_zero_iff_apply_one_eq_zero_of_apply_I_eq`), so two maps satisfying the same
+equation are equal when they agree at `1` (`ContinuousLinearMap.eq_of_apply_one_eq_of_apply_I_eq`).
+If moreover `A² = -1`, then `L I` vanishes exactly when `L 1` does
 (`ContinuousLinearMap.apply_I_eq_zero_iff_apply_one_eq_zero_of_apply_I_eq`).
 
 For `K = ℝ` the imaginary unit is `0` and the first bound reduces to `‖L z‖ ≤ ‖L 1‖ * ‖z‖`; the
@@ -67,6 +68,15 @@ theorem eq_zero_iff_apply_one_eq_zero_of_apply_I_eq {f : K →L[ℝ] V} {L : V �
   ext z
   conv_lhs => rw [← RCLike.re_add_im z]
   simp [RCLike.ofReal_alg, hCR, h]
+
+/-- Two real-linear maps out of an `RCLike` field satisfying the same Cauchy--Riemann equation
+`f I = L (f 1)` are equal as soon as they agree at `1`. -/
+theorem eq_of_apply_one_eq_of_apply_I_eq {f g : K →L[ℝ] V} {L : V →L[ℝ] V}
+    (hf : f RCLike.I = L (f 1)) (hg : g RCLike.I = L (g 1)) (h1 : f 1 = g 1) : f = g := by
+  rw [← sub_eq_zero]
+  refine (eq_zero_iff_apply_one_eq_zero_of_apply_I_eq (L := L) ?_).2 ?_
+  · simp only [sub_apply, map_sub, hf, hg]
+  · simp only [sub_apply, h1, sub_self]
 
 /-- If a real-linear map `f : K → V` out of an `RCLike` field satisfies `f I = L (f 1)` for a
 complex structure `L`, `L² = -1`, then `f I` vanishes exactly when `f 1` does. -/

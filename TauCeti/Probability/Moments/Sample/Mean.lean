@@ -9,6 +9,7 @@ public import Mathlib.Probability.Independence.Integration
 public import TauCeti.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.Convex.FiniteMean
 public import Mathlib.Probability.Moments.Variance
+public import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
@@ -55,6 +56,9 @@ real `f` and `r ≥ 1` the sum of the squared deviations from the sample mean ha
   independent sample from one law.
 * `TauCeti.integral_sum_sub_finiteMean_sq_pi`: the expected sum of squared deviations of a
   nonempty sample, `(r - 1) Var_ν(f)`; for `r ≥ 2` the sample variance is unbiased.
+* `TauCeti.integral_inv_mul_sum_comp` and `TauCeti.integral_inv_mul_sum_comp_le`: the average
+  `n⁻¹ ∑_{i<n} g (X i)` over samples `X i` of one law `q`, not necessarily independent, has mean
+  `(n⁻¹ n) ∫ g dq`, which is at most `∫ g dq` when `∫ g dq ≥ 0`.
 
 ## References
 
@@ -274,5 +278,32 @@ theorem integral_sum_sub_finiteMean_sq_pi {f : M → ℝ} (hf : MemLp f 2 ν) :
   field_simp
 
 end Pi
+
+section HasLaw
+
+/-! ### Averages over samples of a common law -/
+
+variable {α : Type*} [MeasurableSpace α] {q : Measure α} {P : Measure Ω}
+
+/-- The mean of the average `(1/n) ∑_{i<n} g(X i)` of an integrand `g` over `n` samples `X i` of
+law `q` is `(n⁻¹ n) ∫ g dq`: it is `∫ g dq` for `n ≠ 0` and `0` for `n = 0`. The samples need not
+be independent. -/
+theorem integral_inv_mul_sum_comp {X : ℕ → Ω → α} (hX : ∀ i, HasLaw (X i) q P)
+    {g : α → ℝ} (hg : Integrable g q) (n : ℕ) :
+    ∫ ω, (n : ℝ)⁻¹ * ∑ i ∈ range n, g (X i ω) ∂P = (n : ℝ)⁻¹ * n * ∫ x, g x ∂q := by
+  have hi (i : ℕ) : ∫ ω, g (X i ω) ∂P = ∫ x, g x ∂q :=
+    (hX i).integral_comp hg.aestronglyMeasurable
+  rw [integral_const_mul, integral_finsetSum _ fun i _ ↦ (hX i).integrable_fun_comp hg]
+  simp_rw [hi, sum_const, card_range, nsmul_eq_mul, mul_assoc]
+
+/-- If `∫ g dq ≥ 0`, the mean of the average `(1/n) ∑_{i<n} g(X i)` of `g` over `n` samples `X i`
+of law `q` is at most `∫ g dq`, including for `n = 0`. -/
+theorem integral_inv_mul_sum_comp_le {X : ℕ → Ω → α}
+    (hX : ∀ i, HasLaw (X i) q P) {g : α → ℝ} (hg : Integrable g q) (hg0 : 0 ≤ ∫ x, g x ∂q)
+    (n : ℕ) : ∫ ω, (n : ℝ)⁻¹ * ∑ i ∈ range n, g (X i ω) ∂P ≤ ∫ x, g x ∂q := by
+  rw [integral_inv_mul_sum_comp hX hg n]
+  exact mul_le_of_le_one_left hg0 inv_mul_le_one
+
+end HasLaw
 
 end TauCeti

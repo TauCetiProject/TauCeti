@@ -79,8 +79,7 @@ private lemma epi_lerayOneSeq_g_zero
     apply _root_.CategoryTheory.Sheaf.H'.g_hom_app_surjective
       (injectiveCokernelSequence_shortExact F)
     have heq : (∏ᶜ fun j : Fin 1 ↦ U (a j)) = U (a 0) := by
-      classical
-      simp [CompleteLattice.finite_product_eq_finset_image_inf, Finset.univ_unique]
+      simp [CompleteLattice.finite_product_eq_finset_univ_inf, Finset.univ_unique]
     rw [heq]
     exact hF (a 0)
   let α : Discrete.functor (fun a : Fin 1 → ι ↦

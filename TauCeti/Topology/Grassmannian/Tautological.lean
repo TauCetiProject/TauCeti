@@ -221,6 +221,12 @@ noncomputable def tautologicalEquiv (V : finiteGrassmannian 𝕜 r N) :
     ((tautologicalEquiv 𝕜 r N V).symm v : EuclideanSpace 𝕜 (Fin N)) =
       WithLp.toLp 2 v.val := (rfl)
 
+/-- The fibres of the tautological bundle are finite-dimensional and Hausdorff, so their subspace
+topology is the module topology. With it, a linear equivalence onto a fibre is continuous
+(`LinearEquiv.toContinuousLinearEquivOfIsModuleTopology`). -/
+instance (V : finiteGrassmannian 𝕜 r N) : IsModuleTopology 𝕜 (Tautological 𝕜 r N V) :=
+  isModuleTopologyOfFiniteDimensional
+
 /-- The orthogonal complement `γ⊥` of the tautological bundle over the finite Grassmannian: its
 fibre over `V` is the range of `1 - p`, for `p` the orthogonal projection onto `V`, that is, the
 orthogonal complement of `V` in `EuclideanSpace 𝕜 (Fin N)`

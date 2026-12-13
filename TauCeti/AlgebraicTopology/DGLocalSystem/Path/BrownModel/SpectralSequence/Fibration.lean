@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence.Coefficients
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Transport
+public import TauCeti.AlgebraicTopology.Singular.Fibration.MooreReplacement
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Naturality
-public import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
 
 /-!
 # Brown's theorem on spectral sequences for a fibration
@@ -21,14 +21,15 @@ of the Moore-path replacement `E' → B` of `p` with the Serre spectral sequence
 of `E' → B` (`TauCeti.brownModelSerreSpectralSequenceIso`). This file moves both ends of that
 isomorphism to the fibration `p` itself.
 
-* **The total space.** When `p` is a Hurewicz fibration, the inclusion `E → E'` of `p` into its
-  Moore-path replacement is a fibre homotopy equivalence over `B`
-  (`TauCeti.MooreReplacement.fiberHomotopyEquiv`), so it induces an isomorphism from the Serre
-  spectral sequence of `p` to that of `E' → B`
-  (`TauCeti.FiberHomotopyEquiv.isIso_serreSpectralSequenceMapOver`). Together with the comparison
-  of cubical and simplicial chains (`TauCeti.filteredSpaceCubicalSpectralSequenceIso`), the index
-  spectral sequence with coefficients in `C_*(F'_b)` is the Serre spectral sequence of `p` on
-  singular chains (`TauCeti.brownModelFibrationSerreSpectralSequenceIso`).
+* **The total space.** When `p` is a Serre fibration, the inclusion `E → E'` of `p` into its
+  Moore-path replacement is a weak homotopy equivalence on every fibre, so it induces an
+  isomorphism from the Serre spectral sequence of `p` to that of `E' → B`
+  (`TauCeti.TopCat.isIso_serreSpectralSequenceMapOver_mooreReplacementIncl`). Together with the
+  comparison of cubical and simplicial chains (`TauCeti.filteredSpaceCubicalSpectralSequenceIso`),
+  the index spectral sequence with coefficients in `C_*(F'_b)` is the Serre spectral sequence of
+  `p` on singular chains (`TauCeti.brownModelFibrationSerreSpectralSequenceIso`). A Hurewicz
+  fibration is a Serre fibration, and for it the inclusion is even a fibre homotopy equivalence
+  (`TauCeti.MooreReplacement.fiberHomotopyEquiv`).
 * **The coefficients.** When `p` has a transitive Moore lifting function `Φ`, transport
   `C_*(F'_b) → C_*(F)_Φ` onto the chains on the fibre `F = p⁻¹(b)`, with the loops acting
   through `Φ`, is a quasi-isomorphism of DG local systems
@@ -36,8 +37,8 @@ isomorphism to the fibration `p` itself.
   nonnegative index, so it induces an isomorphism of index spectral sequences from the first page
   on (`TauCeti.RowFiniteTwistingCocycle.isIso_indexSpectralSequenceCoefficientMap`). A Moore
   lifting function makes `p` a Hurewicz fibration
-  (`TauCeti.MooreLiftingFunction.isHurewiczFibration`), so the index spectral sequence with
-  coefficients in `C_*(F)_Φ` is the Serre spectral sequence of `p`
+  (`TauCeti.MooreLiftingFunction.isHurewiczFibration`), hence a Serre fibration, so the index
+  spectral sequence with coefficients in `C_*(F)_Φ` is the Serre spectral sequence of `p`
   (`TauCeti.brownModelLiftingSerreSpectralSequenceIso`).
 
 This is the comparison of spectral sequences in the fibration theorem of Barraud, Damian,
@@ -49,7 +50,7 @@ fibre `F` itself, with the fundamental group acting through the transport of `Φ
 
 ## Main definitions
 
-* `TauCeti.brownModelFibrationSerreSpectralSequenceIso`: for a Hurewicz fibration `p`, the index
+* `TauCeti.brownModelFibrationSerreSpectralSequenceIso`: for a Serre fibration `p`, the index
   spectral sequence of Brown's model with coefficients in `C_*(F'_b)` is the Serre spectral
   sequence of `p`.
 * `TauCeti.brownModelLiftingSerreSpectralSequenceIso`: for a transitive lifting function `Φ`, the
@@ -80,28 +81,29 @@ variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b :
   [CWComplex C] {H : Type*} {R : Type} [CommRing R]
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (hC : pathComponent b ⊆ C)
 
-/-! ### The total space of a Hurewicz fibration -/
+/-! ### The total space of a Serre fibration -/
 
-/-- **Brown's theorem on spectral sequences for a Hurewicz fibration.** Let `C ⊆ B` be a CW
-complex containing the path component of `b` and `p : E → B` a Hurewicz fibration. For Brown's
+/-- **Brown's theorem on spectral sequences for a Serre fibration.** Let `C ⊆ B` be a CW
+complex containing the path component of `b` and `p : E → B` a Serre fibration. For Brown's
 model of `C`, the index spectral sequence of the twisted complex with coefficients in the chains
 on the fibre `F'_b` of the Moore-path replacement of `p` is isomorphic to the Serre spectral
 sequence of `p` on singular chains, on every page from the first one on. It is Brown's isomorphism
 `TauCeti.brownModelSerreSpectralSequenceIso` onto the Serre spectral sequence on cubical chains of
 the Moore-path replacement `E' → B`, followed by the comparison of cubical and simplicial chains
-and the inverse of the isomorphism induced by the fibre homotopy equivalence `E → E'`. -/
-def brownModelFibrationSerreSpectralSequenceIso {p : C(E, B)} (hp : IsHurewiczFibration.{0} p) :
+and the inverse of the isomorphism induced by the inclusion `E → E'`, which is a weak homotopy
+equivalence on every fibre. -/
+def brownModelFibrationSerreSpectralSequenceIso {p : C(E, B)}
+    (hp : TopCat.serreFibrations (TopCat.ofHom p)) :
     (brownModel H R τ hC).cocycle.indexSpectralSequence
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
         (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h) ≅
       TopCat.serreSpectralSequence C (TopCat.ofHom p) R :=
-  haveI := (fiberHomotopyEquiv hp).isIso_serreSpectralSequenceMapOver (C := C) R
-    (p := TopCat.ofHom p) (p' := TopCat.ofHom (endpoint p))
+  haveI := TopCat.isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (C := C) R hp
   brownModelSerreSpectralSequenceIso τ hC p ≪≫
     filteredSpaceCubicalSpectralSequenceIso R _ ≪≫
     (asIso (TopCat.serreSpectralSequenceMapOver C R (p := TopCat.ofHom p)
-      (p' := TopCat.ofHom (endpoint p)) (f := TopCat.ofHom (fiberHomotopyEquiv hp).toFun)
-      (TopCat.hom_ext (fiberHomotopyEquiv hp).comp_toFun))).symm
+      (p' := TopCat.ofHom (endpoint p)) (f := TopCat.ofHom (incl p))
+      (TopCat.hom_ext (endpoint_comp_incl p)))).symm
 
 /-- **The characteristic square of `TauCeti.brownModelFibrationSerreSpectralSequenceIso`.**
 Followed by the morphism of Serre spectral sequences induced by the inclusion `E → E'` of `p` into
@@ -110,7 +112,7 @@ fibration comparison of Brown's model, followed by the comparison of cubical and
 chains. -/
 @[reassoc (attr := simp)]
 theorem brownModelFibrationSerreSpectralSequenceIso_hom_comp {p : C(E, B)}
-    (hp : IsHurewiczFibration.{0} p) :
+    (hp : TopCat.serreFibrations (TopCat.ofHom p)) :
     (brownModelFibrationSerreSpectralSequenceIso (H := H) (R := R) τ hC hp).hom ≫
         TopCat.serreSpectralSequenceMapOver C R (p := TopCat.ofHom p)
           (p' := TopCat.ofHom (endpoint p)) (f := TopCat.ofHom (incl p))
@@ -147,7 +149,8 @@ def brownModelLiftingSerreSpectralSequenceIso {p : C(E, B)} {Φ : MooreLiftingFu
   (asIso ((brownModel H R τ hC).cocycle.indexSpectralSequenceCoefficientMap _ _
       (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h)
       (transportLocalSystemHom hΦ b))).symm ≪≫
-    brownModelFibrationSerreSpectralSequenceIso τ hC Φ.isHurewiczFibration
+    brownModelFibrationSerreSpectralSequenceIso τ hC
+      ((Φ.isHurewiczFibration.{0}).mem_serreFibrations (p := TopCat.ofHom p))
 
 /-- **Transport and the spectral-sequence isomorphisms.** The isomorphism
 `TauCeti.brownModelLiftingSerreSpectralSequenceIso` for a transitive lifting function `Φ` is
@@ -162,7 +165,8 @@ theorem indexSpectralSequenceCoefficientMap_brownModelLiftingSerreSpectralSequen
           (fun _ _ ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le)
           (transportLocalSystemHom hΦ b) ≫
         (brownModelLiftingSerreSpectralSequenceIso τ hC hΦ).hom =
-      (brownModelFibrationSerreSpectralSequenceIso τ hC Φ.isHurewiczFibration).hom := by
+      (brownModelFibrationSerreSpectralSequenceIso τ hC
+        ((Φ.isHurewiczFibration.{0}).mem_serreFibrations (p := TopCat.ofHom p))).hom := by
   simp [brownModelLiftingSerreSpectralSequenceIso]
 
 /-- **The second page of the Serre spectral sequence of a fibration through Brown's model.** Let

@@ -24,9 +24,9 @@ inverse Fourier transform is the Fourier transform evaluated at `-x`
 functions with integrable Fourier transforms as the inverse Fourier transform of an integrable
 function, which is how products are handled in Fourier-side Sobolev estimates.
 
-For a real kernel `k` and a function `f` with values in a complex Banach space, the plain
-convolution `k ⋆ f` has Fourier transform `𝓕 k • 𝓕 f`, with `k` viewed as complex valued
-(`Real.fourier_convolution_eq`).
+For an integrable real kernel `k` and an integrable function `f` with values in a complex Banach
+space, the plain convolution `k ⋆ f` has Fourier transform `𝓕 k • 𝓕 f`, with `k` viewed as complex
+valued (`Real.fourier_convolution_eq`).
 
 Finally, the inverse Fourier image of `L¹` is stable under convolution with integrable functions:
 for a bounded complex bilinear map `B` and integrable `u` and `v`,

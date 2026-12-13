@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Idempotent
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Reindex
 public import Mathlib.LinearAlgebra.Matrix.Trace
@@ -45,6 +46,8 @@ columns of `v` into the span of the columns of `w` with matrix `N`, and `Z` is a
   `R` mapped into an `R`-algebra are `tr (Bᵏ) • aᵏ`.
 * `Matrix.sum_trace_prod_update_lie`: the trace of an ordered product is invariant under
   simultaneous infinitesimal conjugation.
+* `Matrix.trace_mul_mul_one_sub_mul_eq_zero`: if `P` is idempotent and commutes with `D`, then
+  `trace (P * X * (1 - P) * D) = 0`.
 * `Matrix.star_trace_mul_of_conjTranspose_eq_neg`: the trace of a product of two skew-Hermitian
   matrices is fixed by `star`.
 * `Matrix.sum_map_mul_comm`: the trace property for rectangular matrices over a possibly
@@ -181,5 +184,15 @@ theorem trace_submatrix_mul_mul_eq_sum {k : Type*} [DecidableEq m] {v : Matrix n
         rw [trace_mul_comm, ← Matrix.mul_assoc, h_cols]
     _ = (N.submatrix id t).trace := by rw [trace_mul_cycle, hZ, Matrix.one_mul]
     _ = ∑ a, N a (t a) := by simp [Matrix.trace]
+
+/-- If `P` is idempotent and commutes with `D`, the off-diagonal block `P * X * (1 - P)`
+has zero trace against `D`. -/
+theorem trace_mul_mul_one_sub_mul_eq_zero {R : Type*} [CommRing R] [DecidableEq n]
+    {P D : Matrix n n R} (X : Matrix n n R) (hP : IsIdempotentElem P) (hD : Commute P D) :
+    (P * X * (1 - P) * D).trace = 0 := by
+  have hzero : (1 - P) * D * P = 0 := by
+    rw [Matrix.mul_assoc, ← hD.eq, ← Matrix.mul_assoc, hP.one_sub_mul_self, Matrix.zero_mul]
+  rw [Matrix.mul_assoc (P * X), trace_mul_cycle]
+  simp only [hzero, Matrix.zero_mul, trace_zero]
 
 end Matrix

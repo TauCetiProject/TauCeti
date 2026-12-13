@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 public import Mathlib.RingTheory.ClassGroup.Basic
-public import TauCeti.NumberTheory.NumberField.FractionalIdeal
+public import TauCeti.NumberTheory.NumberField.FractionalIdeal.Basic
 import TauCeti.Algebra.Module.ZLattice.Summable
 
 /-!

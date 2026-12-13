@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+import Mathlib.Algebra.Order.Chebyshev
 
 /-!
 # Regrouping a finite sum by the fibres of a map
@@ -56,6 +57,8 @@ for the fibre sums over the range holds for the fibre sum over every value of th
 * `Finset.sum_sum_ite_eq_sum_card_filter_sq`: the ordered pairs of elements of `s` with the same
   image under `f` number `∑_a m_a²`, where `m_a` is the number of elements of `s` that `f` sends
   to `a` and `a` ranges over any finite set that contains the image of `s`.
+* `Finset.card_sq_le_card_mul_card_filter_eq`: Cauchy–Schwarz over the fibres; if `f` maps `s`
+  into `t`, then `#s ^ 2 ≤ #t * #{p ∈ s ×ˢ s | f p.1 = f p.2}`.
 -/
 
 public section
@@ -191,5 +194,14 @@ theorem _root_.Finset.sum_sum_ite_eq_sum_card_filter_sq {ι κ : Type*} [Decidab
   rw [sum_congr rfl hrow]
   simpa only [nsmul_eq_mul, Nat.cast_id, sq] using
     (TauCeti.sum_card_filter_nsmul_eq_sum_comp h fun a ↦ #{y ∈ s | f y = a}).symm
+
+/-- **Cauchy–Schwarz over the fibres.** If `f` maps `s` into `t`, then
+`#s ^ 2 ≤ #t * #{p ∈ s ×ˢ s | f p.1 = f p.2}`. -/
+theorem _root_.Finset.card_sq_le_card_mul_card_filter_eq {ι κ : Type*} [DecidableEq κ]
+    (s : Finset ι) (f : ι → κ) {t : Finset κ} (h : ∀ x ∈ s, f x ∈ t) :
+    #s ^ 2 ≤ #t * #{p ∈ s ×ˢ s | f p.1 = f p.2} := by
+  rw [card_filter, sum_product, sum_sum_ite_eq_sum_card_filter_sq s f h,
+    card_eq_sum_card_fiberwise h]
+  exact sq_sum_le_card_mul_sum_sq
 
 end TauCeti

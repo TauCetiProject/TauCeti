@@ -71,18 +71,16 @@ theorem conjugate_eq_self_iff (hI : I ≤ definingHopfIdeal k (n + 1))
     (g : WithConv (GeneralLinear.coordinateHopfAlgebra k (n + 1) →ₐ[k] k)) :
     I.conjugate g = I ↔
       g ∈ CommHopfAlgCat.quotientPointsSubgroup (GeneralLinear.coordinateHopfAlgebra k (n + 1)) I
-        (CommAlgCat.of k k) := by
-  refine ⟨fun hg ↦ ?_, I.conjugate_eq_self_of_mem_quotientPointsSubgroup⟩
-  rw [← normalizer_quotientPointsSubgroup I hI]
-  exact I.mem_normalizer_quotientPointsSubgroup_of_conjugate_eq_self g hg
+        (CommAlgCat.of k k) :=
+  HopfIdeal.conjugate_eq_self_iff_of_normalizer_eq (normalizer_quotientPointsSubgroup I hI) g
 
 /-- Under rational-point conjugation, the stabilizer of the ideal of a closed overgroup
 of the upper-triangular subgroup is precisely its subgroup of rational points. -/
 theorem stabilizer_eq_quotientPointsSubgroup (hI : I ≤ definingHopfIdeal k (n + 1)) :
     MulAction.stabilizer (WithConv (GeneralLinear.coordinateHopfAlgebra k (n + 1) →ₐ[k] k)) I =
       CommHopfAlgCat.quotientPointsSubgroup (GeneralLinear.coordinateHopfAlgebra k (n + 1)) I
-        (CommAlgCat.of k k) := by
-  ext g
-  rw [MulAction.mem_stabilizer_iff, HopfIdeal.smul_eq_conjugate, conjugate_eq_self_iff I hI]
+        (CommAlgCat.of k k) :=
+  HopfIdeal.stabilizer_eq_quotientPointsSubgroup_of_normalizer_eq
+    (normalizer_quotientPointsSubgroup I hI)
 
 end TauCeti.GeneralLinear.UpperTriangular

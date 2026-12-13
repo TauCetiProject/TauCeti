@@ -466,6 +466,12 @@ lemma ofValuation_valuation (v : Spv A) : ofValuation v.valuation = v := by
   let := v.toValuativeRel
   exact ext' fun x y ↦ (ValuativeRel.valuation A).vle_iff_le.symm
 
+/-- A point of `Spv A` is the point defined by its canonical valuation restricted to its value
+group. -/
+@[simp]
+theorem ofValuation_valuation_restrict (v : Spv A) : ofValuation v.valuation.restrict = v :=
+  (ofValuation_eq_of_isEquiv v.valuation.isEquiv_restrict.symm).trans (ofValuation_valuation v)
+
 /-- The canonical valuation of the point determined by `w` is equivalent to `w`. -/
 lemma isEquiv_valuation_ofValuation {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
     (w : Valuation A Γ₀) : Valuation.IsEquiv (ofValuation w).valuation w := by

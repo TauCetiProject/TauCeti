@@ -17,6 +17,8 @@ import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.MeasureTheory.Integral.ComapSubtype
+import TauCeti.Topology.OpenPartialHomeomorph.Basic
+import TauCeti.Topology.OpenPartialHomeomorph.Support
 
 /-!
 # Measures with a smooth positive density on a manifold
@@ -82,6 +84,10 @@ instance with the Riemannian volume of an auxiliary metric.
   atlas.
 * `TauCeti.HasSmoothPositiveDensity.comap_subtypeVal`: the restriction of a measure with a smooth
   positive density to an open subset has a smooth positive density.
+* `TauCeti.HasSmoothPositiveDensity.withDensity`: weighting a measure with a smooth positive density
+  by a smooth positive function gives a measure with a smooth positive density.
+* `TauCeti.integral_eq_setIntegral_target_of_eqOn_symm`: the chart formula for a density passes to
+  a subchart with the same inverse.
 * `TauCeti.map_restrict_source_eq_withDensity_of_forall_integral_eq`: a measure finite on compact
   sets whose integrals of continuous functions with compact support in a chart source are
   `∫_{e.target} ρ(y) f(e⁻¹ y) dy` reads in the chart as `ρ(y) dy`.
@@ -220,6 +226,57 @@ theorem HasSmoothPositiveDensity.comap_subtypeVal [IsManifold 𝓘(ℝ, E) ∞ M
 
 /-! ### Densities read in a chart -/
 
+/-- **Smooth positive weights preserve smooth positive densities.** If `μ` has a smooth positive
+density and `w` is a smooth positive function, then `w μ` has a smooth positive density: in a chart
+`e` it is `ρ(y) w(e⁻¹ y)` for the density `ρ` of `μ`. Conversely any two smooth positive densities
+differ by such a weight (`TauCeti.HasSmoothPositiveDensity.exists_eq_withDensity`). -/
+theorem HasSmoothPositiveDensity.withDensity [OpensMeasurableSpace M]
+    {μ : Measure M} (hμ : HasSmoothPositiveDensity E μ) {w : M → ℝ}
+    (hw : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ w) (hwpos : ∀ x, 0 < w x) :
+    HasSmoothPositiveDensity E (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) := by
+  intro e he
+  obtain ⟨ρ, hρ, hρpos, h⟩ := hμ e he
+  have hwe : ContDiffOn ℝ ∞ (fun y ↦ w (e.symm y)) e.target :=
+    contMDiffOn_iff_contDiffOn.1 (hw.comp_contMDiffOn (contMDiffOn_symm_of_mem_maximalAtlas he))
+  refine ⟨fun y ↦ ρ y * w (e.symm y), hρ.mul hwe, fun y hy ↦ mul_pos (hρpos y hy) (hwpos _),
+    fun f hf hfc hfs ↦ ?_⟩
+  -- `∫ f d(w μ) = ∫ w f dμ`, and `w f` has compact support in the chart source.
+  have hwm : Measurable fun x ↦ ENNReal.ofReal (w x) :=
+    ENNReal.measurable_ofReal.comp hw.continuous.measurable
+  have hwf := h (fun x ↦ (w x : ℂ) * f x) ((Complex.continuous_ofReal.comp hw.continuous).mul hf)
+    hfc.mul_left (tsupport_mul_subset_right.trans hfs)
+  rw [integral_withDensity_eq_integral_toReal_smul hwm (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+  simp only [ENNReal.toReal_ofReal (hwpos _).le, Complex.real_smul]
+  rw [hwf]
+  congr 1 with y
+  push_cast
+  ring
+
+omit [NormedSpace ℝ E] [ChartedSpace E M] in
+/-- **The chart formula in a subchart.** Let integration against `μ` of every continuous
+complex-valued function with compact support in the source of `e₁` read in `e₁` with the density
+`ρ`. If a partial homeomorphism `e` has the same inverse as `e₁` on its target, which is contained
+in the target of `e₁`, then integration against `μ` reads in `e` with the same density `ρ`. -/
+theorem integral_eq_setIntegral_target_of_eqOn_symm [OpensMeasurableSpace E] {μ : Measure M}
+    {e e₁ : OpenPartialHomeomorph M E} (hee₁ : EqOn e.symm e₁.symm e.target)
+    (het : e.target ⊆ e₁.target) {ρ : E → ℝ}
+    (hint : ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e₁.source →
+      ∫ x, f x ∂μ = ∫ y in e₁.target, (ρ y : ℂ) * f (e₁.symm y))
+    (f : M → ℂ) (hf : Continuous f) (hfc : HasCompactSupport f) (hfe : tsupport f ⊆ e.source) :
+    ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y) := by
+  -- A point `x` of `e.source` lies in `e₁.source`, and `e₁ x = e x`.
+  have hsrc {x : M} (hx : x ∈ e.source) :=
+    OpenPartialHomeomorph.mem_source_and_apply_eq_of_eqOn_symm het hee₁ hx (e.map_source hx)
+  rw [hint f hf hfc (hfe.trans fun x hx ↦ (hsrc hx).1),
+    setIntegral_eq_of_subset_of_forall_sdiff_eq_zero e₁.open_target.measurableSet het
+      fun y hy ↦ ?_]
+  · exact setIntegral_congr_fun e.open_target.measurableSet fun y hy ↦ by rw [hee₁ hy]
+  -- Off `e.target`, the point `x = e₁⁻¹ y` is not in `e.source`: otherwise `y = e₁ x = e x`.
+  refine mul_eq_zero_of_right _ (image_eq_zero_of_notMem_tsupport fun h ↦ hy.2 ?_)
+  have hy' := (hsrc (hfe h)).2
+  rw [e₁.right_inv hy.1] at hy'
+  exact hy' ▸ e.map_source (hfe h)
+
 section Chart
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [T2Space M] [OpensMeasurableSpace M]
@@ -257,27 +314,24 @@ theorem map_restrict_source_eq_withDensity_of_forall_integral_eq
       Measure.restrict_restrict hK.isClosed.measurableSet, inter_eq_left.2 hKs]
     exact ((hρ.mono hKs).integrableOn_compact hK).lintegral_lt_top
   -- Test against `g`: read `g` on `M` through the chart, as the function `F` extended by zero.
-  set F : M → ℂ := e.source.indicator fun x ↦ (g (e x) : ℂ)
+  set F : M → ℂ := e.source.indicator ((fun y ↦ (g y : ℂ)) ∘ e)
   have hKsrc : e.symm '' tsupport g ⊆ e.source :=
     (image_mono hg).trans e.symm_image_target_eq_source.le
-  have hFK : tsupport F ⊆ e.symm '' tsupport g := by
-    refine closure_minimal (fun x hx ↦ ?_)
-      (g.hasCompactSupport.isCompact.image_of_continuousOn (e.continuousOn_symm.mono hg)).isClosed
-    have hxs : x ∈ e.source := by
-      by_contra h
-      simp [F, h] at hx
-    exact ⟨e x, subset_tsupport _ (by simpa [F, hxs] using hx), e.left_inv hxs⟩
-  have hF : Continuous F :=
-    ((continuousOn_congr fun x hx ↦ by simp [F, hx]).2 (Complex.continuous_ofReal.comp_continuousOn
-      (g.continuous.comp_continuousOn e.continuousOn))).continuous_of_tsupport_subset
-      e.open_source (hFK.trans hKsrc)
+  have hgℂ : tsupport (fun y ↦ (g y : ℂ)) = tsupport g :=
+    tsupport_comp_eq Complex.ofReal_eq_zero g
+  have hFK : tsupport F ⊆ e.symm '' tsupport g := hgℂ ▸
+    e.tsupport_indicator_comp_subset_image (g.hasCompactSupport.comp_left Complex.ofReal_zero)
+      (hgℂ ▸ hg)
+  have hF : Continuous F := e.continuous_indicator_comp
+    (Complex.continuous_ofReal.comp g.continuous) (g.hasCompactSupport.comp_left
+      Complex.ofReal_zero) (hgℂ ▸ hg)
   have key := hint F hF ((g.hasCompactSupport.isCompact.image_of_continuousOn
     (e.continuousOn_symm.mono hg)).of_isClosed_subset (isClosed_tsupport F) hFK) (hFK.trans hKsrc)
   -- Both sides of `key` are the integrals of `g` against the two measures.
   have hL : ∫ x, F x ∂μ = ((∫ y, g y ∂(μ.restrict e.source).map e : ℝ) : ℂ) := by
     rw [← integral_complex_ofReal, integral_map (f := fun y ↦ (g y : ℂ)) he
       (Complex.continuous_ofReal.comp g.continuous).aestronglyMeasurable,
-      integral_indicator hsrc]
+      integral_indicator hsrc, Function.comp_def]
   have hR : ∫ y in e.target, (ρ y : ℂ) * F (e.symm y) = ((∫ y, g y ∂(volume.restrict
       e.target).withDensity fun y ↦ ENNReal.ofReal (ρ y) : ℝ) : ℂ) := by
     rw [integral_withDensity_eq_integral_toReal_smul₀ (hρ.aemeasurable hs).ennreal_ofReal

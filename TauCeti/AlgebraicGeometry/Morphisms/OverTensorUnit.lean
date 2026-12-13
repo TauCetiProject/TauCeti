@@ -17,7 +17,8 @@ The monoidal unit `𝟙_ (Over S)` of the cartesian monoidal category of schemes
 itself, with structure morphism the identity `𝟙 S` (`CategoryTheory.Over.tensorUnit_hom`). This
 file records, as instances, that this structure morphism is proper, smooth and geometrically
 integral, so the monoidal unit is a group scheme over `S` satisfying the hypotheses of abelian
-varieties and abelian schemes.
+varieties and abelian schemes. It also records that the underlying scheme of the monoidal unit
+inherits reducedness and having at most one point from `S`, as is the case for `S = Spec K`.
 -/
 
 public section
@@ -51,3 +52,19 @@ instance geometricallyIntegral_tensorUnit_hom (S : Scheme.{u}) :
 end AlgebraicGeometry
 
 end TauCeti
+
+namespace CategoryTheory.Over
+
+universe u
+
+/-- The tensor unit of schemes over a reduced base is reduced. -/
+instance isReduced_tensorUnit_left {S : Scheme.{u}} [IsReduced S] :
+    IsReduced (𝟙_ (Over S)).left :=
+  inferInstanceAs (IsReduced S)
+
+/-- The tensor unit of schemes over a base with at most one point has at most one point. -/
+instance subsingleton_tensorUnit_left {S : Scheme.{u}} [Subsingleton S] :
+    Subsingleton (𝟙_ (Over S)).left :=
+  inferInstanceAs (Subsingleton S)
+
+end CategoryTheory.Over

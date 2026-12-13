@@ -37,7 +37,7 @@ leading-term criterion then gives `f 0 = f (p.eval x) = f (xᵈ)`, contradicting
 Applied to the equation of integrality mapped into an `R`-algebra, the root bound shows that such
 an `f` which is at most `1` on the image of `R` is at most `1` on every element integral over `R`
 (`IsNonarchimedean.apply_le_one_of_isIntegral_of_isPowMul`). This is the common argument behind
-the bounds for nonarchimedean absolute values (`IsNonarchimedean.apply_le_one_of_isIntegral`) and
+the bounds for nonarchimedean absolute values (`AbsoluteValue.apply_le_one_of_isIntegral`) and
 for power-multiplicative ultrametric seminorms (`IsUltrametricDist.norm_le_one_of_isIntegral`).
 
 For real-valued `f` with `f 0 = 0`, taking `(d - i)`-th roots gives the root bound

@@ -37,6 +37,8 @@ components of a quasisymmetric polynomial are quasisymmetric as well.
 * `MvPolynomial.IsQuasisymmetric`: the coefficient of `∏ᵢ x_(φ i)^(aᵢ)`, for positive exponents
   `a`, does not depend on the order embedding `φ : Fin k ↪o σ`.
 * `TauCeti.quasisymmetricSubalgebra`: the subalgebra of quasisymmetric polynomials.
+* `TauCeti.quasisymmetricHomogeneousSubmodule σ R n`: the quasisymmetric polynomials that are
+  homogeneous of degree `n`.
 
 ## Main results
 
@@ -212,7 +214,7 @@ theorem IsSymmetric.isQuasisymmetric {p : MvPolynomial σ R} (hp : p.IsSymmetric
     rcases finite_or_infinite σ with hσ | hσ
     · exact Cardinal.extend_function_finite f ⟨Equiv.refl σ⟩
     · exact Cardinal.extend_function_of_lt f
-        ((Cardinal.lt_aleph0_of_finite _).trans_le (Cardinal.aleph0_le_mk σ)) ⟨Equiv.refl σ⟩
+        ((Cardinal.mk_lt_aleph0 _).trans_le (Cardinal.aleph0_le_mk σ)) ⟨Equiv.refl σ⟩
   have hgφ : ⇑g ∘ ⇑φ = ⇑ψ := funext fun i => by
     simpa only [Function.comp_apply, f, Function.Embedding.trans_apply, Equiv.coe_toEmbedding,
       Equiv.ofInjective_symm_apply, RelEmbedding.coe_toEmbedding] using hg ⟨φ i, i, rfl⟩
@@ -244,5 +246,18 @@ theorem mem_quasisymmetricSubalgebra (p : MvPolynomial σ R) :
 theorem symmetricSubalgebra_le_quasisymmetricSubalgebra :
     symmetricSubalgebra σ R ≤ quasisymmetricSubalgebra σ R :=
   fun _ => IsSymmetric.isQuasisymmetric
+
+variable (σ R) in
+/-- **The quasisymmetric polynomials of degree `n`**: those polynomials in the alphabet `σ` over
+`R` that are both quasisymmetric and homogeneous of degree `n`. -/
+noncomputable def quasisymmetricHomogeneousSubmodule (n : ℕ) : Submodule R (MvPolynomial σ R) :=
+  (quasisymmetricSubalgebra σ R).toSubmodule ⊓ homogeneousSubmodule σ R n
+
+/-- Membership in `TauCeti.quasisymmetricHomogeneousSubmodule` is the conjunction of the two
+conditions defining it. -/
+@[simp]
+theorem mem_quasisymmetricHomogeneousSubmodule {n : ℕ} {p : MvPolynomial σ R} :
+    p ∈ quasisymmetricHomogeneousSubmodule σ R n ↔ p.IsQuasisymmetric ∧ p.IsHomogeneous n :=
+  Iff.rfl
 
 end TauCeti

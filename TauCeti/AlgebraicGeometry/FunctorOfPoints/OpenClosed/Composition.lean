@@ -98,7 +98,7 @@ theorem IsClosedSubfunctor.image_ι {G : Subfunctor F} (hG : IsClosedSubfunctor 
       (G.toFunctor.map ψ.op.op ⟨_, hx⟩).val = F.map (q ≫ ψ).op.op x :=
     congrArg Subtype.val (G.toFunctor_map_mk_of_comp_eq (op_op_comp _ _) hx)
   have hIK : I ≤ J.comap q.hom := fun a ha ↦ by
-    rw [Ideal.mem_comap, quotientMk_apply, Ideal.Quotient.eq_zero_iff_mem.2 ha]
+    rw [Ideal.mem_comap, RingHom.coe_coe, quotientMk_apply, Ideal.Quotient.eq_zero_iff_mem.2 ha]
     exact J.zero_mem
   constructor
   · rintro ⟨y, hy, hyx⟩
@@ -113,7 +113,7 @@ theorem IsClosedSubfunctor.image_ι {G : Subfunctor F} (hG : IsClosedSubfunctor 
       ⟨_, quotientMk_comp_quotientLift φ fun a ha ↦ hφ a (hIK ha)⟩
     refine ⟨G.toFunctor.map ψ.op.op ⟨_, hx⟩, (hJ B ψ).2 fun b hb ↦ ?_, hval ψ⟩
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective b
-    have := hφ a (by rw [Ideal.mem_comap, quotientMk_apply]; exact hb)
+    have := hφ a (by rw [Ideal.mem_comap, RingHom.coe_coe, quotientMk_apply]; exact hb)
     rwa [CommAlgCat.hom_comp, AlgHom.comp_apply, quotientMk_apply] at this
 
 /-! ### Open subfunctors of open subfunctors -/

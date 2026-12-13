@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.InvariantDiffe
 public import TauCeti.RingTheory.FormalGroup.Height.Ideal
 import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Height.Ideal
 import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Order
+import TauCeti.LinearAlgebra.Span.NatIndexed
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.Ideal.Radical
@@ -165,8 +166,8 @@ theorem isUnit_mk_coeff_nsmulSeries_formalGroup_iff (hp : p ≠ 0) :
       (PowerSeries.coeff (p ^ 2) ((formalGroup W).nsmulSeries p))) ↔
       Ideal.span {(p : R), W.c₄, W.Δ} = ⊤ := by
   have h := W.span_coeff_nsmulSeries_eq_top_iff hp (Or.inl (Nat.lt_add_one (p ^ 2)))
-  rw [Ideal.span_image_Iio_succ] at h
-  simpa [Ideal.Quotient.isUnit_mk_iff, FormalGroup.heightIdeal_def] using h
+  rw [← Ideal.submodule_span_eq, Submodule.span_image_Iio_succ, sup_comm] at h
+  simpa [Ideal.Quotient.isUnit_mk_iff, FormalGroup.heightIdeal_def, Ideal.submodule_span_eq] using h
 
 /-- **Height-two bound for smooth-or-nodal Weierstrass families.** If `(c₄, Δ) = R`, then for
 every `p > 1` every height ideal from `I₃` onward of the formal group of `W` is the unit ideal. -/

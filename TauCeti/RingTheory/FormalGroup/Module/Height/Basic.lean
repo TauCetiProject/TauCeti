@@ -20,7 +20,8 @@ the special fibre. It is infinite when the reduced uniformizer action is zero. O
 the logarithm of the order of that action with base `Nat.card (ResidueField O)`.
 
 For finite residue cardinality `q`, the reduced uniformizer action has order `q ^ h` exactly
-when the formal module has height `h`. Any uniformizer gives the same height, and local base
+when the formal module has height `h`, and then the reduced action of `π ^ m` has order
+`q ^ (h m)`; in particular it is nonzero. Any uniformizer gives the same height, and local base
 change and changes of formal coordinate preserve it. Finite height forces the residue field
 of `O` to be finite. The order characterization also lets one compare heights under
 restriction of scalars by comparing the two uniformizer actions.
@@ -152,6 +153,24 @@ theorem height_eq_natCast_iff {π : O} (hπ : Irreducible π) {h : ℕ} :
     rw [hi, ENat.map_natCast]
     have heq : Nat.log 0 (0 ^ 0) = h ↔ 0 ^ 0 = (0 : ℕ) ^ h := by cases h <;> simp
     exact ENat.natCast_inj.trans (heq.trans ENat.natCast_inj.symm)
+
+/-- At finite height `h`, the reduction of `[π ^ m]` modulo the maximal ideal has order
+`q ^ (h m)`, where `q` is the residue cardinality of `O`. -/
+theorem order_map_residue_act_pow {π : O} (hπ : Irreducible π) {h : ℕ} (hρ : ρ.height = h)
+    (m : ℕ) : ((ρ.act (π ^ m)).toPowerSeries.map (residue R)).order =
+      (Nat.card (ResidueField O) ^ (h * m) : ℕ) := by
+  have hord := (ρ.height_eq_natCast_iff hπ).mp hρ
+  have hpow := ρ.specialFiber.order_act_pow π m
+  simp only [specialFiber_act, FormalGroupHom.map_toPowerSeries] at hord hpow
+  rw [hpow, hord, pow_mul]
+  norm_cast
+
+/-- At finite height, the reduction of `[π ^ m]` modulo the maximal ideal is nonzero. -/
+theorem map_residue_act_pow_ne_zero {π : O} (hπ : Irreducible π) (hρ : ρ.height ≠ ⊤) (m : ℕ) :
+    (ρ.act (π ^ m)).toPowerSeries.map (residue R) ≠ 0 := by
+  obtain ⟨h, hh⟩ := ENat.ne_top_iff_exists.mp hρ
+  rw [ne_eq, ← PowerSeries.order_eq_top, ρ.order_map_residue_act_pow hπ hh.symm m]
+  exact ENat.natCast_ne_top _
 
 /-- Base change along a local algebra map preserves formal-module height. -/
 @[simp]
