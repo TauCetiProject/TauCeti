@@ -46,7 +46,8 @@ at an object of `\hat{C}_Λ` through its truncations (Stacks, Section 90.7).
   with the quotient morphism `TauCeti.Deformation.CompleteLocalAlg.toTruncation` and the
   transition morphisms `TauCeti.Deformation.CompleteLocalAlg.truncationMap`.
 * `TauCeti.Deformation.CompleteLocalAlg.truncationHom f h`: the morphism
-  `A ⧸ 𝔪_A ^ (m + 1) ⟶ B ⧸ 𝔪_B ^ (m' + 1)` induced by a morphism `f : A ⟶ B`, for `m' ≤ m`.
+  `A ⧸ 𝔪_A ^ (m + 1) ⟶ B ⧸ 𝔪_B ^ (m' + 1)` induced by a morphism `f : A ⟶ B`, for `m' ≤ m`,
+  compatible with composition and with the transition morphisms.
 * `TauCeti.Deformation.CompleteLocalAlg.truncationDiagram A`: the tower of truncations of `A`,
   and `TauCeti.Deformation.CompleteLocalAlg.truncationCone A`: the cone over it with vertex `A`.
 
@@ -450,6 +451,31 @@ theorem toTruncation_comp_truncationHom (f : A ⟶ B) {m m' : ℕ} (h : m' ≤ m
   simp only [comp_hom_left_hom_apply, toCompleteLocalAlg_map_hom_left_hom,
     toTruncation_hom_left_hom_apply]
   exact truncationHom_hom_left_hom_mk f h a
+
+/-- Morphisms of truncations induced by composable morphisms of `\hat{C}_Λ` compose. -/
+@[reassoc (attr := simp)]
+theorem truncationHom_comp_truncationHom {C : CompleteLocalAlg Λ k} (f : A ⟶ B) (g : B ⟶ C)
+    {l m n : ℕ} (hmn : m ≤ n) (hlm : l ≤ m) :
+    truncationHom f hmn ≫ truncationHom g hlm = truncationHom (f ≫ g) (hlm.trans hmn) := by
+  apply toTruncation_cancel
+  simp only [Functor.map_comp, toTruncation_comp_truncationHom_assoc,
+    toTruncation_comp_truncationHom, Category.assoc]
+
+/-- A transition morphism followed by a morphism of truncations is a morphism of truncations. -/
+@[reassoc (attr := simp)]
+theorem truncationMap_comp_truncationHom (f : A ⟶ B) {l m n : ℕ} (hmn : m ≤ n) (hlm : l ≤ m) :
+    A.truncationMap hmn ≫ truncationHom f hlm = truncationHom f (hlm.trans hmn) := by
+  apply toTruncation_cancel
+  simp only [Functor.map_comp, toTruncation_comp_truncationMap_assoc,
+    toTruncation_comp_truncationHom]
+
+/-- A morphism of truncations followed by a transition morphism is a morphism of truncations. -/
+@[reassoc (attr := simp)]
+theorem truncationHom_comp_truncationMap (f : A ⟶ B) {l m n : ℕ} (hmn : m ≤ n) (hlm : l ≤ m) :
+    truncationHom f hmn ≫ B.truncationMap hlm = truncationHom f (hlm.trans hmn) := by
+  apply toTruncation_cancel
+  simp only [Functor.map_comp, toTruncation_comp_truncationHom_assoc,
+    toTruncation_comp_truncationMap, toTruncation_comp_truncationHom]
 
 end Truncation
 

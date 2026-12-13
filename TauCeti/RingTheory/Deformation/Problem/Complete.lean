@@ -33,7 +33,7 @@ particular, membership descends along injective morphisms. Taking quotient morph
 detected along a decreasing separated filtration of `A` by ideals whose quotients are objects of
 `\hat{C}_Λ`. Unlike its
 analogue `TauCeti.Deformation.DeformationProblem.mem_iff_forall_map_mem` over `C_Λ`, this
-uses Chevalley's lemma (`TauCeti.exists_finset_biInf_le_iInf_sup_pow_smul_top`): for every `m`, the
+uses Chevalley's lemma (`TauCeti.exists_finset_biInf_comap_pow_le_pow`): for every `m`, the
 kernels of finitely many of the composites `A ⟶ Bᵢ ⟶ Bᵢ ⧸ 𝔪 ^ (N + 1)` already meet inside
 `𝔪_A ^ (m + 1)`, so the truncation of the lift at level `m` is detected over `C_Λ`.
 
@@ -179,27 +179,6 @@ theorem continuousLiftSubfunctor_injective :
 
 /-! ### Detecting membership along families of morphisms -/
 
-/-- Let `fᵢ : A ⟶ Bᵢ` be morphisms of `\hat{C}_Λ` whose kernels have zero intersection. For every
-`m` there are finitely many pairs `(i, N)` such that the kernels of the composites
-`A ⟶ Bᵢ ⟶ Bᵢ ⧸ 𝔪 ^ (N + 1)` meet inside `𝔪_A ^ (m + 1)`. This is Chevalley's lemma. -/
-private theorem exists_finset_biInf_comap_le {ι : Type*} {B : ι → CompleteLocalAlg Λ k}
-    (f : ∀ i, A ⟶ B i) (hf : ⨅ i, RingHom.ker (f i).hom.left.hom = ⊥) (m : ℕ) :
-    ∃ s : Finset (ι × ℕ), ⨅ p ∈ s,
-      (maximalIdeal (B p.1).obj.left ^ (p.2 + 1)).comap (f p.1).hom.left.hom ≤
-        maximalIdeal A.obj.left ^ (m + 1) := by
-  have hbot : ⨅ p : ι × ℕ,
-      (maximalIdeal (B p.1).obj.left ^ (p.2 + 1)).comap (f p.1).hom.left.hom = ⊥ := by
-    refine eq_bot_iff.mpr fun a ha ↦ hf.le ((Submodule.mem_iInf _).mpr fun i ↦ ?_)
-    rw [RingHom.mem_ker]
-    refine CompleteLocalAlg.eq_of_forall_toTruncation_eq fun N ↦ ?_
-    rw [CompleteLocalAlg.toTruncation_hom_left_hom_apply, map_zero]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr ((Submodule.mem_iInf _).mp ha (i, N))
-  obtain ⟨s, hs⟩ := TauCeti.exists_finset_biInf_le_iInf_sup_pow_smul_top
-    (M := A.obj.left) (fun p : ι × ℕ ↦
-      (maximalIdeal (B p.1).obj.left ^ (p.2 + 1)).comap (f p.1).hom.left.hom) (m + 1)
-  refine ⟨s, hs.trans ?_⟩
-  rw [hbot, bot_sup_eq, smul_eq_mul, Ideal.mul_top]
-
 /-- **Detection along families of morphisms.** A continuous lift satisfies a deformation problem
 exactly when its pushforwards along a family of morphisms of `\hat{C}_Λ` whose kernels have zero
 intersection all do. None of the morphisms needs to be injective, and the family need not be
@@ -212,7 +191,8 @@ theorem mem_continuousLiftSubfunctor_obj_iff_forall_map_mem {ι : Type*}
   refine ⟨fun hρ i ↦ D.map_mem_continuousLiftSubfunctor_obj (f i) hρ, fun hρ m ↦ ?_⟩
   -- Detect the truncation at level `m` from a truncation at a level `M` dominating finitely many
   -- truncations of the `Bᵢ`, given by Chevalley's lemma.
-  obtain ⟨s, hs⟩ := exists_finset_biInf_comap_le f hf m
+  obtain ⟨s, hs⟩ := TauCeti.exists_finset_biInf_comap_pow_le_pow
+    (fun i ↦ ((f i).hom.left.hom : A.obj.left →+* (B i).obj.left)) hf (m + 1)
   set M := s.sup Prod.snd ⊔ m
   have hsM : ∀ p : s, p.val.2 ≤ M := fun p ↦
     le_sup_of_le_left (Finset.le_sup (f := Prod.snd) p.property)
@@ -226,7 +206,8 @@ theorem mem_continuousLiftSubfunctor_obj_iff_forall_map_mem {ι : Type*}
         (Submodule.mem_iInf _).mpr fun hp ↦ ?_))))
     have hy' := RingHom.mem_ker.mp ((Submodule.mem_iInf _).mp hy ⟨p, hp⟩)
     rw [CompleteLocalAlg.truncationHom_hom_left_hom_mk] at hy'
-    exact Ideal.mem_comap.mpr (Ideal.Quotient.eq_zero_iff_mem.mp hy')
+    exact Ideal.mem_comap.mpr
+      (Ideal.pow_le_pow_right p.2.le_succ (Ideal.Quotient.eq_zero_iff_mem.mp hy'))
   · rw [ContinuousLift.map_truncationHom_truncation]
     exact hρ p.val.1 p.val.2
 

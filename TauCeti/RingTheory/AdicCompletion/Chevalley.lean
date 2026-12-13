@@ -29,9 +29,10 @@ condition detected on the quotients by such a sequence is detected on each trunc
 The lemma is proved here in its general form, for an arbitrary family `(N i)` of submodules: for
 every `q`, a finite intersection of the `N i` lies in `(⨅ i, N i) ⊔ 𝔪 ^ q M`. When the family is
 directed downwards, as a decreasing sequence is, a single member of it does. Applied to the
-pullbacks of the powers of the maximal ideal along an injective map `f : R → S` of local rings,
-with `R` complete Noetherian and `S` separated, it says that every power of `𝔪_R` contains the
-pullback of some power of `𝔪_S`.
+pullbacks of the powers of the maximal ideals along a family of maps `fᵢ : R → Sᵢ` of local rings
+whose kernels have zero intersection, with `R` complete Noetherian and each `Sᵢ` separated, it says
+that every power of `𝔪_R` contains finitely many such pullbacks; for a single injective map `f`,
+it contains the pullback of some power of `𝔪_S`.
 
 The proof works one truncation at a time. Modulo `𝔪 ^ (r + 1) M`, which has finite length, the
 images of the finite intersections have a smallest member. These smallest members are compatible
@@ -46,6 +47,9 @@ Krull's intersection theorem.
   family of submodules.
 * `Directed.exists_le_iInf_sup_pow_smul_top`: the same for a family directed downwards, such as a
   decreasing sequence, where a single member of the family suffices.
+* `TauCeti.exists_finset_biInf_comap_pow_le_pow`: for a family of ring homomorphisms
+  `fᵢ : R →+* Sᵢ` to separated local rings whose kernels have zero intersection, with `R`
+  complete, every power of `𝔪_R` contains finitely many pullbacks of powers of the `𝔪_{Sᵢ}`.
 * `TauCeti.exists_comap_pow_le_pow_of_injective`: for an injective ring homomorphism `f : R →+* S`
   to a separated local ring, with `R` complete, every power of `𝔪_R` contains the pullback of a
   power of `𝔪_S`.
@@ -166,6 +170,28 @@ theorem Directed.exists_le_iInf_sup_pow_smul_top {R : Type*} [CommRing R] [IsNoe
 
 namespace TauCeti
 
+/-- Let `fᵢ : R →+* Sᵢ` be ring homomorphisms from a complete Noetherian local ring to local rings
+that are separated for their maximal-ideal-adic topologies, such as Noetherian local rings, and
+suppose that the kernels of the `fᵢ` have zero intersection. Then every power of the maximal ideal
+of `R` contains the intersection of finitely many pullbacks of powers of the maximal ideals of the
+`Sᵢ`. This is Chevalley's lemma applied to all these pullbacks. -/
+theorem exists_finset_biInf_comap_pow_le_pow {R : Type*} [CommRing R] [IsNoetherianRing R]
+    [IsLocalRing R] [IsPrecomplete (maximalIdeal R) R] {ι : Type*} {S : ι → Type*}
+    [∀ i, CommRing (S i)] [∀ i, IsLocalRing (S i)] [∀ i, IsHausdorff (maximalIdeal (S i)) (S i)]
+    (f : ∀ i, R →+* S i) (hf : ⨅ i, RingHom.ker (f i) = ⊥) (q : ℕ) :
+    ∃ s : Finset (ι × ℕ),
+      ⨅ p ∈ s, (maximalIdeal (S p.1) ^ p.2).comap (f p.1) ≤ maximalIdeal R ^ q := by
+  have hbot : ⨅ p : ι × ℕ, (maximalIdeal (S p.1) ^ p.2).comap (f p.1) = ⊥ := by
+    rw [iInf_prod, ← hf]
+    refine iInf_congr fun i ↦ ?_
+    have hS := IsHausdorff.iInf_pow_smul (I := maximalIdeal (S i)) (M := S i) inferInstance
+    simp only [smul_eq_mul, Ideal.mul_top] at hS
+    rw [RingHom.ker_eq_comap_bot, ← hS, Ideal.comap_iInf]
+  obtain ⟨s, hs⟩ := exists_finset_biInf_le_iInf_sup_pow_smul_top (M := R)
+    (fun p : ι × ℕ ↦ (maximalIdeal (S p.1) ^ p.2).comap (f p.1)) q
+  refine ⟨s, hs.trans ?_⟩
+  rw [hbot, bot_sup_eq, smul_eq_mul, Ideal.mul_top]
+
 /-- Let `f : R →+* S` be an injective ring homomorphism from a complete Noetherian local ring to a
 local ring `S` that is separated for its maximal-ideal-adic topology, such as a Noetherian local
 ring. Then every power of the maximal ideal of `R` contains the pullback of some
@@ -174,15 +200,9 @@ theorem exists_comap_pow_le_pow_of_injective {R S : Type*} [CommRing R] [IsNoeth
     [IsLocalRing R] [IsPrecomplete (maximalIdeal R) R] [CommRing S] [IsLocalRing S]
     [IsHausdorff (maximalIdeal S) S] {f : R →+* S} (hf : Function.Injective f) (q : ℕ) :
     ∃ n, (maximalIdeal S ^ n).comap f ≤ maximalIdeal R ^ q := by
-  have hdir : Directed (· ≥ ·) fun n : ℕ ↦ (maximalIdeal S ^ n).comap f :=
-    Antitone.directed_ge fun _ _ h ↦ Ideal.comap_mono (Ideal.pow_le_pow_right h)
-  have hbot : ⨅ n : ℕ, (maximalIdeal S ^ n).comap f = ⊥ := by
-    have hS := IsHausdorff.iInf_pow_smul (I := maximalIdeal S) (M := S) inferInstance
-    simp only [smul_eq_mul, Ideal.mul_top] at hS
-    rw [← Ideal.comap_iInf, hS, ← RingHom.ker_eq_comap_bot,
-      (RingHom.injective_iff_ker_eq_bot f).mp hf]
-  obtain ⟨n, hn⟩ := hdir.exists_le_iInf_sup_pow_smul_top (M := R) q
-  refine ⟨n, hn.trans ?_⟩
-  simp [hbot, smul_eq_mul, Ideal.mul_top]
+  obtain ⟨s, hs⟩ := exists_finset_biInf_comap_pow_le_pow (fun _ : Unit ↦ f)
+    (by simpa using (RingHom.injective_iff_ker_eq_bot f).mp hf) q
+  exact ⟨s.sup Prod.snd, (le_iInf₂ fun p hp ↦
+    Ideal.comap_mono (Ideal.pow_le_pow_right (Finset.le_sup (f := Prod.snd) hp))).trans hs⟩
 
 end TauCeti
