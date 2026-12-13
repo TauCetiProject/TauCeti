@@ -15,7 +15,8 @@ Let `S` be a set of finite places disjoint from its conjugate and `Ψ·` the ope
 of data named by a Schwartz–Bruhat function `Ψ` above `S` (`TauCeti.WeilData.schrodingerOp`).
 For a splitting `e : n₁ ⊕ n₂ ≃ n` compatible with the signs and `Θ(x) = Ψ₁(x₁) Ψ₂(x₂)`,
 `(Ψ₁·f₁) ⊠ (Ψ₂·f₂) = Θ·(f₁ ⊠ f₂)`. For a change of coordinates `D` whose finite part `B` satisfies
-`B(e_{S'} x) = e_S B(x)` and `B(e_{S'∪S̄'} x) = e_{S∪S̄} B(x)`, `D_φ (Ψ·f) = (σ ∘ Ψ ∘ B)·(D_φ f)`.
+`B(e_{S'} x) = e_S B(x)` and `B(e_{S' ∪ conj S'} x) = e_{S ∪ conj S} B(x)`,
+`D_φ (Ψ·f) = (σ ∘ Ψ ∘ B)·(D_φ f)`.
 With `vac ⊠ vac = vac` and `D_φ vac = vac` these give `(Ψ₁·vac) ⊠ (Ψ₂·vac) = Θ·vac` and
 `D_φ (Ψ·vac) = (σ ∘ Ψ ∘ B)·vac`.
 
@@ -241,9 +242,9 @@ theorem comp_finEquiv_mem_range_schrodingerCombination
 
 omit h₂ in
 /-- **Transport of named data.** Let `S` and `S'` be disjoint from their conjugates and let the
-finite part `B` of `D` carry `e_{S'}` to `e_S` and `e_{S'∪S̄'}` to `e_{S∪S̄}`:
-`B(e_{S'} x) = e_S B(x)` and `B(e_{S'∪S̄'} x) = e_{S∪S̄} B(x)`. If `Ψ` is Schwartz–Bruhat above `S`
-and `Ψ' = σ ∘ Ψ ∘ B`, then `D_φ (Ψ·f) = Ψ'·(D_φ f)`. -/
+finite part `B` of `D` carry `e_{S'}` to `e_S` and `e_{S' ∪ conj S'}` to `e_{S ∪ conj S}`:
+`B(e_{S'} x) = e_S B(x)` and `B(e_{S' ∪ conj S'} x) = e_{S ∪ conj S} B(x)`. If `Ψ` is
+Schwartz–Bruhat above `S` and `Ψ' = σ ∘ Ψ ∘ B`, then `D_φ (Ψ·f) = Ψ'·(D_φ f)`. -/
 theorem map_schrodingerOp [RingHomIsometric σ]
     (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
     (hc' : indicatorOne (K := E) S' * star (indicatorOne (K := E) S') = 0)
