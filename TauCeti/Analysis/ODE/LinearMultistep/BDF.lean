@@ -12,22 +12,22 @@ import TauCeti.LinearAlgebra.Lagrange
 /-!
 # Backward differentiation formulas
 
-The `k`-step backward differentiation formula `LinearMultistepMethod.bdf k` sets the derivative
+The `k`-step backward differentiation formula `TauCeti.bdf k` sets the derivative
 at the last node `k` of the interpolant of the values at the nodes `0, ..., k` equal to the field
 there. Its state coefficient `α j` is the derivative at `k` of the Lagrange basis polynomial of
 the node `j`, and its field coefficients are `β k = 1` and `β j = 0` for `j < k`.
 
 ## Main definitions
 
-* `LinearMultistepMethod.bdf`: the `k`-step backward differentiation formula.
+* `TauCeti.bdf`: the `k`-step backward differentiation formula.
 
 ## Main statements
 
-* `LinearMultistepMethod.sum_bdf_α_mul_eval`: for a real polynomial `P` of degree at most `k`,
+* `TauCeti.sum_bdf_α_mul_eval`: for a real polynomial `P` of degree at most `k`,
   `∑ j, α j P(j) = P'(k)`.
-* `LinearMultistepMethod.bdf_orderConditions`: `bdf k` satisfies the order conditions up to `k`
+* `TauCeti.bdf_orderConditions`: `bdf k` satisfies the order conditions up to `k`
   and not up to `k + 1`.
-* `LinearMultistepMethod.bdf_one`: `bdf 1` is the implicit Euler method, `α = (-1, 1)` and
+* `TauCeti.bdf_one`: `bdf 1` is the implicit Euler method, `α = (-1, 1)` and
   `β = (0, 1)`.
 
 ## References
@@ -44,7 +44,7 @@ open Polynomial
 
 namespace TauCeti
 
-namespace LinearMultistepMethod
+open LinearMultistepMethod
 
 /-- The `k`-step backward differentiation formula: `α j` is the derivative at `k` of the Lagrange
 basis polynomial of the node `j` for the nodes `0, ..., k`, and `β` is `1` at the last index and
@@ -127,7 +127,5 @@ theorem bdf_one : bdf 1 = ⟨![-1, 1], ![0, 1]⟩ := by
   · simpa using hX
   · simp
   · simp
-
-end LinearMultistepMethod
 
 end TauCeti
