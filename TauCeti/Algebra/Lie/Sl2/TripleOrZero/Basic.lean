@@ -56,6 +56,10 @@ restricted action, `E₀₀ - E₁₁` acts by `h` (`IsSl2TripleOrZero.toEnd_com
   `TauCeti.IsSl2TripleOrZero.smul_of_mem_intLieAlgebra`, in
   `TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup`.
 * `TauCeti.IsSl2TripleOrZero.symm`: `(-h, f, e)` is a zero-inclusive triple when `(h, e, f)` is.
+* `TauCeti.IsSl2TripleOrZero.lie_e_pow_succ_toEnd_f`: the string formula
+  `e f^(n+1) m = (n + 1)(μ - n) f^n m` for an `h`-eigenvector `m` killed by `e`, and
+  `TauCeti.IsSl2TripleOrZero.exists_natCast_eq_of_pow_toEnd_f_eq_zero`: if moreover `m ≠ 0` and a
+  power of `f` kills `m`, then `μ` is a natural number.
 * `TauCeti.IsSl2TripleOrZero.toLieHom_eq_zero_iff`: the homomorphism of a triple vanishes exactly
   for the zero triple; `TauCeti.IsSl2TripleOrZero.toLieHom_map` is its naturality.
 * `LieHom.eq_toLieHom_map`: every homomorphism `φ` out of `sl (Fin 2) K` is the homomorphism of the
@@ -188,6 +192,59 @@ theorem map {L' : Type*} [LieRing L'] [LieAlgebra R L'] (t : IsSl2TripleOrZero h
   lie_h_f_nsmul := by rw [← LieHom.map_lie, t.lie_h_f_nsmul, map_neg, map_nsmul]
 
 end CommRing
+
+section String
+
+open LieModule
+
+variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
+  [LieRingModule L M] [LieModule R L M] {h e f : L} {m : M} {μ : R}
+
+/-- Lowering an `h`-eigenvector of eigenvalue `μ` by `f^n` gives an `h`-eigenvector of eigenvalue
+`μ - 2n`. This is `IsSl2Triple.HasPrimitiveVectorWith.lie_h_pow_toEnd_f` without `h ≠ 0` and
+without `m ≠ 0`. -/
+theorem lie_h_pow_toEnd_f (t : IsSl2TripleOrZero h e f) (hm : ⁅h, m⁆ = μ • m) (n : ℕ) :
+    ⁅h, (toEnd R L M f ^ n) m⁆ = (μ - 2 * n) • (toEnd R L M f ^ n) m := by
+  induction n with
+  | zero => simpa using hm
+  | succ n ih =>
+    rw [pow_succ', mul_apply_eq_comp, toEnd_apply_apply, Nat.cast_add, Nat.cast_one,
+      leibniz_lie h, t.lie_lie_smul_f R, ← neg_smul, ih, lie_smul, smul_lie, ← add_smul]
+    congr
+    ring
+
+/-- **The `sl₂` string formula.** If `m` is an `h`-eigenvector of eigenvalue `μ` killed by `e`, then
+`e f^(n+1) m = (n + 1)(μ - n) f^n m`. This is
+`IsSl2Triple.HasPrimitiveVectorWith.lie_e_pow_succ_toEnd_f` without `h ≠ 0` and without `m ≠ 0`. -/
+theorem lie_e_pow_succ_toEnd_f (t : IsSl2TripleOrZero h e f) (hm : ⁅h, m⁆ = μ • m)
+    (he : ⁅e, m⁆ = 0) (n : ℕ) :
+    ⁅e, (toEnd R L M f ^ (n + 1)) m⁆ = ((n + 1) * (μ - n)) • (toEnd R L M f ^ n) m := by
+  induction n with
+  | zero =>
+    simp only [zero_add, pow_one, toEnd_apply_apply, Nat.cast_zero, sub_zero, one_mul, pow_zero,
+      one_apply_eq_self, leibniz_lie e, t.lie_e_f, he, hm, lie_zero, add_zero]
+  | succ n ih =>
+    rw [pow_succ', mul_apply_eq_comp, toEnd_apply_apply, leibniz_lie e, t.lie_e_f,
+      t.lie_h_pow_toEnd_f hm, ih, lie_smul, ← toEnd_apply_apply R, ← mul_apply_eq_comp,
+      ← pow_succ', ← add_smul,
+      Nat.cast_add, Nat.cast_one]
+    congr
+    ring
+
+/-- **A power of `f` killing a primitive vector forces integrality.** Over a domain of
+characteristic zero, if a nonzero `h`-eigenvector `m` of eigenvalue `μ` is killed by `e` and by
+some power of `f`, then `μ` is a natural number. -/
+theorem exists_natCast_eq_of_pow_toEnd_f_eq_zero [IsDomain R] [CharZero R]
+    [Module.IsTorsionFree R M] (t : IsSl2TripleOrZero h e f) (hm : ⁅h, m⁆ = μ • m) (hm0 : m ≠ 0)
+    (he : ⁅e, m⁆ = 0) {k : ℕ} (hk : (toEnd R L M f ^ k) m = 0) : ∃ n : ℕ, μ = n := by
+  obtain ⟨n, hn, hn1⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+    (p := fun k => (toEnd R L M f ^ k) m = 0) (by simpa using hm0) ⟨k, hk⟩
+  refine ⟨n, ?_⟩
+  have h := t.lie_e_pow_succ_toEnd_f hm he n
+  rw [hn1, lie_zero, eq_comm, smul_eq_zero_iff_left hn, mul_eq_zero, sub_eq_zero] at h
+  exact h.resolve_left (Nat.cast_add_one_ne_zero n)
+
+end String
 
 end IsSl2TripleOrZero
 

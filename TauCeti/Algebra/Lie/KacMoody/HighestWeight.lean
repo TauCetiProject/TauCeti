@@ -137,6 +137,29 @@ theorem lie_negativeGenerator_mem_weightSpace {μ : Module.Dual K H} {m : M}
   rw [← neg_add_eq_sub]
   exact lie_mem_weightSpace_of_mem_rootSpace (negativeGenerator_mem_rootSpace R i) hm
 
+/-- Lowering a vector of weight `μ` by `fᵢ^n` gives a vector of weight `μ - n αᵢ`. -/
+theorem pow_toEnd_negativeGenerator_mem_weightSpace {μ : Module.Dual K H} {m : M}
+    (hm : m ∈ weightSpace R M μ) (i : I) (n : ℕ) :
+    (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) m ∈
+      weightSpace R M (μ - n • R.root i) := by
+  induction n with
+  | zero => simpa using hm
+  | succ n ih =>
+    rw [pow_succ', mul_apply_eq_comp, toEnd_apply_apply, succ_nsmul, ← sub_sub]
+    exact lie_negativeGenerator_mem_weightSpace ih i
+
+/-- A raising generator `eⱼ` with `j ≠ i` commutes with the powers of `fᵢ`. -/
+theorem lie_positiveGenerator_pow_toEnd_negativeGenerator_of_ne {i j : I} (hji : j ≠ i) (m : M)
+    (n : ℕ) :
+    ⁅positiveGenerator R j, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) m⁆ =
+      (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n)
+        ⁅positiveGenerator R j, m⁆ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [pow_succ', mul_apply_eq_comp, toEnd_apply_apply]
+    rw [leibniz_lie, lie_positiveGenerator_negativeGenerator_of_ne R hji, zero_lie, zero_add, ih]
+
 /-- The sum of the weight spaces of a `𝔤`-module is stable under `𝔤`, since `𝔤` is the sum of its
 root spaces. -/
 theorem lie_mem_iSup_weightSpace (x : PresentedLieAlgebra R) {m : M}
