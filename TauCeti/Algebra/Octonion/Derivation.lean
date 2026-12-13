@@ -175,6 +175,13 @@ def degreeTwoAlgebraData : DegreeTwoAlgebraData R (Octonion R) where
   sep := fun _ _ h => eq_zero_of_forall_smul_self_eq_smul_one h
   faithful := fun r h => by simpa using congrArg Octonion.a h
 
+@[simp] theorem degreeTwoAlgebraData_trace (x : Octonion R) :
+    (degreeTwoAlgebraData (R := R)).trace x = trace x := by
+  unfold degreeTwoAlgebraData; rfl
+@[simp] theorem degreeTwoAlgebraData_conj (x : Octonion R) :
+    (degreeTwoAlgebraData (R := R)).conj x = conj x := by
+  unfold degreeTwoAlgebraData; rfl
+
 /-! ### Derivations are imaginary-valued and skew -/
 
 /-- **A derivation negates conjugated inputs.** It kills `1` and conjugation is the reflection

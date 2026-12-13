@@ -336,17 +336,14 @@ theorem eq_zero_of_forall_smul_self_eq_smul_one
     simp only [smul_snd, one_snd, smul_zero] at this; exact this
   have hfz : f ⟨0, 1⟩ = 0 := by
     have h₁ := hsnd ⟨0, 1⟩
-    have h₂ := congrArg QuaternionAlgebra.re h₁
-    simpa using h₂
+    simpa using congrArg QuaternionAlgebra.re h₁
   ext y
-  have hyz := h (y + ⟨0, 1⟩)
-  rw [map_add, hfz, add_zero, smul_add] at hyz
-  have hy := h y
-  have key : f y • (⟨0, 1⟩ : CayleyDickson ℍ[R]) =
-      (c (y + ⟨0, 1⟩) - c y) • (1 : CayleyDickson ℍ[R]) := by
-    linear_combination (norm := module) hyz - hy
-  have h₃ := congrArg (fun z => z.snd.re) key
-  simpa using h₃
+  have h₁ := hsnd y
+  have h₂ := hsnd (y + ⟨0, 1⟩)
+  rw [map_add, hfz, add_zero, add_snd] at h₂
+  have : f y • (1 : ℍ[R]) = 0 := by
+    linear_combination (norm := module) h₂ - h₁
+  simpa using congrArg QuaternionAlgebra.re this
 
 end CommRing
 

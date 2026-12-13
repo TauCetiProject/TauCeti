@@ -41,10 +41,11 @@ instantiate this structure to obtain their skewness theorems.
 
 * R. D. Schafer, *An Introduction to Nonassociative Algebras*, Ch. III, §8, pp. 79–80
   (Lemma 3.4: derivations of a composition algebra are skew for the norm form).
-  The generic `DegreeTwoAlgebraData` here assumes only the degree-two equation, the polar
-  identity, separation and faithfulness — strictly weaker than a composition algebra.
-* The proof chain was first written for the split octonions in
-  `TauCeti.Algebra.Octonion.Derivation` and then extracted to this generic setting.
+  The generic `DegreeTwoAlgebraData` here assumes the degree-two equation, the polar
+  identity, separation and faithfulness. The separation and faithfulness axioms are
+  model-specific: each concrete algebra supplies its own proof.
+* The generic proof chain was extracted from the split-octonion derivation skewness
+  argument originally in `TauCeti.Algebra.Octonion.Derivation`.
 -/
 
 public section

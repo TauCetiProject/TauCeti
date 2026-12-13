@@ -55,13 +55,9 @@ infinitesimally.  Polarizing once more gives the **bilinear skewness**
 
 The norm polar form `trace (x * star y)` equals `N(x + y) − N(x) − N(y)` by
 `normSq_add_eq_add_trace_mul_star` from `TauCeti.Algebra.CayleyDickson.Quaternion`.
-On imaginary elements, `star v = −v`, so `trace (v * star w) = 2 · imaginaryForm v w`
-where `imaginaryForm` is the bilinear form `g(x, y) = −Re(x * y)` defined in
-`TauCeti.Algebra.CayleyDickson.Imaginary`.
-
-The polarized skewness `trace (D x * star y) = −trace (x * star (D y))` therefore says that
-derivations are skew-adjoint for `imaginaryForm` when restricted to `Im A`.  This embeds
-`Der(A) ⊂ 𝔰𝔬(imaginaryForm)`.
+The polarized skewness `trace (D x * star y) = −trace (x * star (D y))` says that
+derivations are skew-adjoint for this trace pairing on all of `A`; this embeds `Der(A)` into
+the orthogonal Lie algebra of the norm, `Der(A) ⊂ 𝔰𝔬(N)`.
 
 ## References
 
@@ -100,6 +96,13 @@ def degreeTwoAlgebraData : DegreeTwoAlgebraData R (CayleyDickson ℍ[R]) where
   polar := mul_star_add_mul_star
   sep := fun _ _ h => eq_zero_of_forall_smul_self_eq_smul_one h
   faithful := fun _ h => eq_zero_of_smul_one_eq_zero h
+
+@[simp] theorem degreeTwoAlgebraData_trace (x : CayleyDickson ℍ[R]) :
+    (degreeTwoAlgebraData (R := R)).trace x = trace x := by
+  unfold degreeTwoAlgebraData; rfl
+@[simp] theorem degreeTwoAlgebraData_conj (x : CayleyDickson ℍ[R]) :
+    (degreeTwoAlgebraData (R := R)).conj x = star x := by
+  unfold degreeTwoAlgebraData; rfl
 
 /-! ### Derivations are imaginary-valued and skew -/
 
