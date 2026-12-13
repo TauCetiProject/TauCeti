@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.JetInterpolation
-import TauCeti.Data.Set.Infinite
 import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
 # Maximal rank of double points and the number of points
@@ -43,8 +41,6 @@ given rank attains it over every field of characteristic zero.
 
 * `TauCeti.rank_firstJetMatrix_map`: the rank of the first-jet matrix is invariant under field
   homomorphisms applied to the coordinates.
-* `TauCeti.firstJetMap_injective_iff_rank`: over a field, the first-jet map is injective iff the
-  first-jet matrix has full column rank `(d + card σ).choose (card σ)`.
 * `TauCeti.rank_firstJetMatrix_eq_min_iff`: the first-jet matrix has maximal rank iff the
   first-jet map is surjective or injective.
 * `TauCeti.exists_injective_wellPoised_of_card_le`: distinct well-poised points give distinct
@@ -91,24 +87,19 @@ theorem exists_injective_firstJetMap_injective_of_card_le [Infinite (σ → R)] 
     (h : Fintype.card ι ≤ Fintype.card κ) :
     ∃ Q : κ → σ → R, Function.Injective Q ∧ Function.Injective (firstJetMap Q d) := by
   classical
-  -- Only the set `S` of points matters: `P` factors through the inclusion of `S`.
-  set S := Set.range P
-  have hS : Function.Injective (firstJetMap ((↑) : S → σ → R) d) := by
-    rw [show P = ((↑) : S → σ → R) ∘ Set.rangeFactorization P from rfl, firstJetMap_comp,
-      LinearMap.coe_comp] at hinj
+  -- Enlarge the finite set of points to a set `t` of `card κ` points.
+  obtain ⟨t, hst, ht⟩ := Infinite.exists_superset_card_eq (Finset.univ.image P)
+    (Fintype.card κ) (Finset.card_image_le.trans h)
+  let e : κ ≃ t := Fintype.equivOfCardEq (by simp [ht])
+  -- `P` factors through the inclusion of `t`, so the first-jet map of `t` is injective.
+  have hPt : ∀ i, P i ∈ t := fun i ↦ hst (Finset.mem_image_of_mem P (Finset.mem_univ i))
+  have ht' : Function.Injective (firstJetMap ((↑) : t → σ → R) d) := by
+    rw [← show ((↑) : t → σ → R) ∘ (fun i ↦ ⟨P i, hPt i⟩) = P from
+      funext fun i ↦ Subtype.coe_mk (P i) (hPt i), firstJetMap_comp, LinearMap.coe_comp] at hinj
     exact hinj.of_comp
-  have hcard : Fintype.card S ≤ Fintype.card κ := (Fintype.card_range_le P).trans h
-  -- Further distinct points outside the finite set `S`.
-  obtain ⟨g, hg, hgS⟩ := (Set.forall_exists_injective_iff_infinite _).2
-    (Set.finite_range P).infinite_compl (Fintype.card κ - Fintype.card S)
-  have hQ : Function.Injective (Sum.elim ((↑) : S → σ → R) g) :=
-    Subtype.val_injective.sumElim hg fun a b hab ↦ hgS b (hab ▸ a.property)
-  let e : κ ≃ S ⊕ Fin (Fintype.card κ - Fintype.card S) :=
-    Fintype.equivOfCardEq <| by rw [Fintype.card_sum, Fintype.card_fin]; omega
-  refine ⟨Sum.elim (↑) g ∘ e, hQ.comp e.injective, ?_⟩
-  rw [← Sum.elim_comp_inl ((↑) : S → σ → R) g, firstJetMap_comp, LinearMap.coe_comp] at hS
+  refine ⟨(↑) ∘ e, Subtype.val_injective.comp e.injective, ?_⟩
   rw [firstJetMap_comp, LinearMap.coe_comp]
-  exact (LinearMap.funLeft_injective_of_surjective _ _ _ e.surjective).comp hS.of_comp
+  exact (LinearMap.funLeft_injective_of_surjective _ _ _ e.surjective).comp ht'
 
 end CommSemiring
 
@@ -123,16 +114,6 @@ field of characteristic zero. -/
 theorem rank_firstJetMatrix_map {L : Type*} [Field L] [Finite ι] [Finite σ] (φ : k →+* L) :
     (firstJetMatrix (fun i s ↦ φ (P i s)) d).rank = (firstJetMatrix P d).rank := by
   rw [← firstJetMatrix_map, Matrix.rank_map]
-
-/-- Over a field, the first-jet map is injective iff the first-jet matrix has full column rank,
-the number `(d + card σ).choose (card σ)` of monomials of total degree at most `d`. -/
-theorem firstJetMap_injective_iff_rank [Finite ι] [Fintype σ] :
-    Function.Injective (firstJetMap P d) ↔
-      (firstJetMatrix P d).rank = (d + Fintype.card σ).choose (Fintype.card σ) := by
-  have h := (firstJetMap P d).finrank_range_add_finrank_ker
-  rw [finrank_restrictTotalDegree] at h
-  rw [rank_firstJetMatrix_eq_finrank_range, ← LinearMap.ker_eq_bot, ← Submodule.finrank_eq_zero]
-  omega
 
 /-- **Maximal rank.** Over a field, the first-jet matrix of `card ι` points in `card σ` variables
 attains its upper bound `min ((d + card σ).choose (card σ)) (card ι * (card σ + 1))` iff the

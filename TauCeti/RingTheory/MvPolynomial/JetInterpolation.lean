@@ -68,6 +68,8 @@ when `d + 1 ≤ 2 * card ι` and surjective when `2 * card ι ≤ d + 1`; under 
 * `TauCeti.WellPoised.rank_firstJetMatrix`, `TauCeti.WellPoised.card_mul_le_choose`,
   `TauCeti.wellPoised_iff_rank`: well-poisedness forces full row rank and the dimension bound, and
   over a field is equivalent to full row rank `|ι| (|σ| + 1)`.
+* `TauCeti.firstJetMap_injective_iff_rank`: over a field, the first-jet map is injective iff the
+  first-jet matrix has full column rank `(d + |σ|).choose |σ|`.
 * `TauCeti.injective_of_det_submatrix_firstJetMatrix_ne_zero`,
   `TauCeti.wellPoised_of_isUnit_det_submatrix_firstJetMatrix`: a configuration at which a maximal
   minor of the first-jet matrix does not vanish consists of distinct points, and it is well poised
@@ -476,6 +478,17 @@ theorem wellPoised_iff_rank {k : Type*} [Field k] [Fintype ι] [Fintype σ] {P :
   classical
   rw [WellPoised, firstJetMap_surjective_iff_mulVec_surjective,
     Matrix.mulVec_surjective_iff_rank_eq_card, Fintype.card_prod, Fintype.card_option]
+
+/-- Over a field, the first-jet map is injective iff the first-jet matrix has full column rank,
+the number `(d + card σ).choose (card σ)` of monomials of total degree at most `d`. -/
+theorem firstJetMap_injective_iff_rank {k : Type*} [Field k] [Finite ι] [Fintype σ]
+    {P : ι → σ → k} :
+    Function.Injective (firstJetMap P d) ↔
+      (firstJetMatrix P d).rank = (d + Fintype.card σ).choose (Fintype.card σ) := by
+  have h := (firstJetMap P d).finrank_range_add_finrank_ker
+  rw [finrank_restrictTotalDegree] at h
+  rw [rank_firstJetMatrix_eq_finrank_range, ← LinearMap.ker_eq_bot, ← Submodule.finrank_eq_zero]
+  omega
 
 /-- If a maximal minor, with all the jet rows, of the first-jet matrix of a configuration does not
 vanish, the points of the configuration are distinct: two equal points give two equal value rows. -/
