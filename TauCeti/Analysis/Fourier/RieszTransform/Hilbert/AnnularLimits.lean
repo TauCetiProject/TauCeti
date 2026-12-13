@@ -23,7 +23,7 @@ import TauCeti.MeasureTheory.Function.Lp.BallAverage
 For a locally integrable Banach-valued function, the integral of `f(x - t) / (π t)` over
 `a ≤ |t| ≤ b` tends to zero at almost every `x`, uniformly for `a ≤ b ≤ C a`, as `a → 0⁺`.
 Cancellation reduces the integral to the mean oscillation at a Lebesgue point. For functions
-in finite-exponent `Lᵖ`, the same integrals tend uniformly to zero at every `x` as `a → ∞`.
+in `Lᵖ` for `1 ≤ p < ∞`, the same integrals tend uniformly to zero at every `x` as `a → ∞`.
 These estimates allow annular cutoffs to vary between consecutive geometric scales.
 
 The estimates use real scalar multiplication, so they apply to both real Banach spaces and
@@ -59,8 +59,7 @@ theorem integrableOn_hilbertKernel_smul {a b : ℝ} (ha : 0 < a) {g : ℝ → F}
     (hg : IntegrableOn g {t : ℝ | a ≤ |t| ∧ |t| ≤ b}) :
     IntegrableOn (fun t ↦ (Real.pi * t)⁻¹ • g t) {t : ℝ | a ≤ |t| ∧ |t| ≤ b} := by
   have hs : MeasurableSet {t : ℝ | a ≤ |t| ∧ |t| ≤ b} :=
-    (isClosed_le continuous_const continuous_abs).measurableSet.inter
-      (isClosed_le continuous_abs continuous_const).measurableSet
+    measurableSet_Icc.preimage continuous_abs.measurable
   exact hg.bdd_smul (Real.pi * a)⁻¹ (by fun_prop)
     (ae_restrict_of_forall_mem hs fun _ ht ↦ hilbert_annulus_bound ha ht)
 
@@ -72,8 +71,7 @@ private theorem hilbert_annulus_cancel {a b : ℝ} (ha : 0 < a) {g : ℝ → F}
       ∫ t in {t : ℝ | a ≤ |t| ∧ |t| ≤ b}, (Real.pi * t)⁻¹ • (g t - v) := by
   let S : Set ℝ := {t | a ≤ |t| ∧ |t| ≤ b}
   have hs : MeasurableSet S :=
-    (isClosed_le continuous_const continuous_abs).measurableSet.inter
-      (isClosed_le continuous_abs continuous_const).measurableSet
+    measurableSet_Icc.preimage continuous_abs.measurable
   have hfin : volume S ≠ ∞ :=
     (measure_mono (fun t (ht : t ∈ S) ↦ mem_closedBall_zero_iff.mpr ht.2) |>.trans_lt
       (measure_closedBall_lt_top (x := (0 : ℝ)) (r := b))).ne
@@ -98,8 +96,7 @@ theorem norm_integral_hilbertKernel_le_average_norm_sub
       (2 * R / (Real.pi * a)) * ⨍ y in ball x R, ‖f y - v‖ := by
   let S : Set ℝ := {t | a ≤ |t| ∧ |t| ≤ b}
   have hS : MeasurableSet S :=
-    (isClosed_le continuous_const continuous_abs).measurableSet.inter
-      (isClosed_le continuous_abs continuous_const).measurableSet
+    measurableSet_Icc.preimage continuous_abs.measurable
   have hpre : (fun t : ℝ ↦ x - t) ⁻¹' ball x R = ball 0 R := by
     ext t
     simp
@@ -132,6 +129,32 @@ theorem norm_integral_hilbertKernel_le_average_norm_sub
       rw [hreflect, setAverage_eq, smul_eq_mul, Real.volume_real_ball hR.le]
       field_simp
 
+/-- Vanishing mean oscillation on comparison balls implies uniform vanishing of annular
+Hilbert integrals along any filter of eventually positive inner radii. -/
+theorem tendstoUniformlyOn_integral_hilbertKernel_of_tendsto_average_norm_sub
+    {l : Filter ℝ} (x : ℝ) (v : F) (C : ℝ≥0)
+    (hpos : ∀ᶠ a in l, 0 < a)
+    (hint : ∀ᶠ a in l, IntegrableOn f (ball x (((C : ℝ) + 1) * a)))
+    (havg : Tendsto (fun a ↦ ⨍ y in ball x (((C : ℝ) + 1) * a), ‖f y - v‖)
+      l (𝓝 0)) :
+    TendstoUniformlyOn
+      (fun a c : ℝ ↦ ∫ t in {t : ℝ | a ≤ |t| ∧ |t| ≤ c * a},
+        (Real.pi * t)⁻¹ • f (x - t))
+      (fun _ ↦ 0) l (Icc 1 (C : ℝ)) := by
+  have hC : 0 < (C : ℝ) + 1 := by positivity
+  have hlim := havg.const_mul (2 * ((C : ℝ) + 1) / Real.pi)
+  rw [mul_zero] at hlim
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro δ hδ
+  filter_upwards [hlim.eventually (gt_mem_nhds hδ), hint, hpos] with a hδa hfa ha
+  intro c hc
+  have hb : c * a < ((C : ℝ) + 1) * a := by nlinarith [hc.2]
+  have h := norm_integral_hilbertKernel_le_average_norm_sub ha (mul_pos hC ha) hb x v hfa
+  have hcoeff : 2 * (((C : ℝ) + 1) * a) / (Real.pi * a) =
+      2 * ((C : ℝ) + 1) / Real.pi := by field_simp
+  rw [hcoeff] at h
+  simpa only [dist_zero_left] using h.trans_lt hδa
+
 /-- At a Lebesgue point, small annular Hilbert integrals tend uniformly to zero as their
 radius tends to zero, with the ratio of outer and inner radii in any fixed bounded interval. -/
 theorem tendstoUniformlyOn_integral_hilbertKernel_nhdsGT_zero
@@ -148,19 +171,8 @@ theorem tendstoUniformlyOn_integral_hilbertKernel_nhdsGT_zero
   have hint : ∀ᶠ r in 𝓝[>] (0 : ℝ), IntegrableOn f (ball x r) :=
     (((tendsto_closedBall_smallSets x).eventually hf.eventually).filter_mono
       nhdsWithin_le_nhds).mono fun _ h ↦ h.mono_set ball_subset_closedBall
-  have hlim := (hx.comp hr).const_mul (2 * ((C : ℝ) + 1) / Real.pi)
-  rw [mul_zero] at hlim
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro δ hδ
-  filter_upwards [hlim.eventually (gt_mem_nhds hδ), hr.eventually hint,
-    self_mem_nhdsWithin] with a hδa hfa (ha : 0 < a)
-  intro c hc
-  have hb : c * a < ((C : ℝ) + 1) * a := by nlinarith [hc.2]
-  have h := norm_integral_hilbertKernel_le_average_norm_sub ha (mul_pos hC ha) hb x (f x) hfa
-  have hcoeff : 2 * (((C : ℝ) + 1) * a) / (Real.pi * a) =
-      2 * ((C : ℝ) + 1) / Real.pi := by field_simp
-  rw [hcoeff] at h
-  simpa only [dist_zero_left] using h.trans_lt hδa
+  exact tendstoUniformlyOn_integral_hilbertKernel_of_tendsto_average_norm_sub x (f x) C
+    self_mem_nhdsWithin (hr.eventually hint) (hx.comp hr)
 
 /-- Almost every point of a locally integrable Banach-valued function has uniformly vanishing
 small annular Hilbert integrals, for every fixed bound on the radius ratio. -/
@@ -174,7 +186,7 @@ theorem ae_tendstoUniformlyOn_integral_hilbertKernel_nhdsGT_zero
     with x hx C
   exact tendstoUniformlyOn_integral_hilbertKernel_nhdsGT_zero x (hf x) hx C
 
-/-- For a function in finite-exponent `Lᵖ`, the large annular Hilbert integrals vanish at every
+/-- For a function in `Lᵖ` with `1 ≤ p < ∞`, the large annular Hilbert integrals vanish at every
 point, uniformly when the ratio of their radii is bounded. This includes `p = 1`. -/
 theorem tendstoUniformlyOn_integral_hilbertKernel_atTop
     {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hf : MemLp f p volume)
@@ -186,24 +198,12 @@ theorem tendstoUniformlyOn_integral_hilbertKernel_atTop
   have hC : 0 < (C : ℝ) + 1 := by positivity
   have hr : Tendsto (fun a : ℝ ↦ ((C : ℝ) + 1) * a) atTop atTop :=
     tendsto_id.const_mul_atTop hC
-  have hlim := ((tendsto_ballAverage_atTop hf.norm hp hp_top x).comp hr).const_mul
-    (2 * ((C : ℝ) + 1) / Real.pi)
-  rw [mul_zero] at hlim
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro δ hδ
-  filter_upwards [hlim.eventually (gt_mem_nhds hδ), eventually_gt_atTop (0 : ℝ)]
-    with a hδa ha
-  intro c hc
-  have hb : c * a < ((C : ℝ) + 1) * a := by nlinarith [hc.2]
-  have hfa : IntegrableOn f (ball x (((C : ℝ) + 1) * a)) :=
-    ((hf.locallyIntegrable hp).integrableOn_isCompact (isCompact_closedBall x _)).mono_set
-      ball_subset_closedBall
-  have h := norm_integral_hilbertKernel_le_average_norm_sub ha (mul_pos hC ha) hb x 0 hfa
-  have hcoeff : 2 * (((C : ℝ) + 1) * a) / (Real.pi * a) =
-      2 * ((C : ℝ) + 1) / Real.pi := by field_simp
-  rw [hcoeff] at h
-  simp only [Function.comp_apply, ballAverage_apply] at hδa
-  simp only [sub_zero] at h
-  simpa only [dist_zero_left] using h.trans_lt hδa
+  apply tendstoUniformlyOn_integral_hilbertKernel_of_tendsto_average_norm_sub x 0 C
+    (eventually_gt_atTop 0)
+  · exact .of_forall fun a ↦
+      ((hf.locallyIntegrable hp).integrableOn_isCompact (isCompact_closedBall x _)).mono_set
+        ball_subset_closedBall
+  · simpa only [Function.comp_def, ballAverage_apply, sub_zero] using
+      (tendsto_ballAverage_atTop hf.norm hp hp_top x).comp hr
 
 end TauCeti
