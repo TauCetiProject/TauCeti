@@ -354,17 +354,20 @@ private theorem commonKernelBaseChangeInv_map_ι :
 /-- The comparison of the base change of the common kernel of `f` with the common kernel of the
 base-changed family, on underlying objects of `Over T`. -/
 private noncomputable def commonKernelBaseChangeCarrierIso :
-    ((Over.pullback b).mapGrp.obj (commonKernel f)).X ≅ (commonKernel g).X where
+    (Over.pullback b).obj (commonKernel f).X ≅ (commonKernel g).X where
   hom := commonKernelBaseChangeHom b hg
   inv := commonKernelBaseChangeInv b hg
-  hom_inv_id := (cancel_mono ((Over.pullback b).map (commonKernelι f))).1 <|
-    (Category.assoc _ _ _).trans <| ((commonKernelBaseChangeHom b hg ≫=
-      commonKernelBaseChangeInv_map_ι b hg).trans (commonKernelBaseChangeHom_ι b hg)).trans
-        (Category.id_comp _).symm
-  inv_hom_id := (cancel_mono (commonKernelι g)).1 <|
-    (Category.assoc _ _ _).trans <| ((commonKernelBaseChangeInv b hg ≫=
-      commonKernelBaseChangeHom_ι b hg).trans (commonKernelBaseChangeInv_map_ι b hg)).trans
-        (Category.id_comp _).symm
+  -- cancel the inclusions; the target `((Over.pullback b).mapGrp.obj G).X` of `commonKernelι g`
+  -- is `(Over.pullback b).obj G.X` only by unfolding `Functor.mapGrp`, which `rw` does not see
+  -- through, so the last step of each proof is closed by `exact`
+  hom_inv_id := by
+    rw [← cancel_mono ((Over.pullback b).map (commonKernelι f)), Category.assoc,
+      commonKernelBaseChangeInv_map_ι, Category.id_comp]
+    exact commonKernelBaseChangeHom_ι b hg
+  inv_hom_id := by
+    rw [← cancel_mono (commonKernelι g), Category.assoc, commonKernelBaseChangeHom_ι,
+      Category.id_comp]
+    exact commonKernelBaseChangeInv_map_ι b hg
 
 private instance : IsMonHom (commonKernelBaseChangeCarrierIso b hg).hom :=
   -- the base change of a homomorphism is a homomorphism for the base-changed group laws

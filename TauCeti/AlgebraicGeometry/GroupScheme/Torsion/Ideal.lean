@@ -482,16 +482,18 @@ theorem torsionBySetBaseChangeIso_hom_hom_hom_comp_torsionBySetSMul (𝔞 : Idea
         torsionBySetSMul (((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ) 𝔞 c hc =
       (Over.pullback b).map (torsionBySetSMul ρ 𝔞 c hc) ≫
         (torsionBySetBaseChangeIso ρ b 𝔞).hom.hom.hom := by
-  have h := torsionBySetBaseChangeIso_hom_hom_hom_torsionBySetι ρ b (𝔞 : Set O)
+  have hι := torsionBySetBaseChangeIso_hom_hom_hom_torsionBySetι ρ b (𝔞 : Set O)
+  have hs := (Over.pullback b).congr_map (torsionBySetSMul_ι ρ 𝔞 c hc)
+  rw [Functor.map_comp, Functor.map_comp] at hs
   refine (cancel_mono (torsionBySetι (((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ)
     𝔞)).1 ?_
-  -- both sides are the base change of `torsionBySetι ρ 𝔞 ≫ ρ c = torsionBySetSMul ρ 𝔞 c hc ≫ …`
-  refine (Category.assoc _ _ _).trans <| (_ ≫= torsionBySetSMul_ι _ _ _ _).trans <|
-    (Category.assoc _ _ _).symm.trans <| (h =≫ _).trans <|
-      (congrArg (_ ≫ ·) (baseChange_action_asHom_hom_hom_hom ρ b c)).trans <|
-        ((Over.pullback b).map_comp _ _).symm.trans <| ?_
-  refine (congrArg (Over.pullback b).map (torsionBySetSMul_ι ρ 𝔞 c hc).symm).trans <|
-    ((Over.pullback b).map_comp _ _).trans <| (_ ≫= h.symm).trans (Category.assoc _ _ _).symm
+  -- after cancelling, the left side is the base change of `torsionBySetι ρ 𝔞 ≫ ρ c`
+  rw [Category.assoc, torsionBySetSMul_ι, reassoc_of% hι, baseChange_action_asHom_hom_hom_hom]
+  -- and the right side is that of `torsionBySetSMul ρ 𝔞 c hc ≫ torsionBySetι ρ 𝔞`, equal to it by
+  -- `hs`. The carrier `((Over.pullback b).mapGrp.obj _).X` of the source of the comparison is
+  -- `(Over.pullback b).obj _.X` only after unfolding `Functor.mapGrp`, which `rw` and `simp` do
+  -- not do, so the right side is reassociated by a term
+  exact hs.symm.trans ((_ ≫= hι.symm).trans (Category.assoc _ _ _).symm)
 
 end BaseChange
 
