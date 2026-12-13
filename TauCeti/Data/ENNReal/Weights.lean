@@ -222,7 +222,8 @@ theorem Function.eq_of_forall_eq_mul_of_update_eq {ι S : Type*} [Fintype ι] [D
     obtain ⟨ζ₀, -, h₀⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hsv ▸ one_ne_zero)
     have hc := Function.apply_eq_apply_of_forall_update_eq (F := fun ζ ↦ v ζ = 0)
       (fun ζ i s ↦ by simp only [hv i, mul_eq_zero, hq₀, false_or, hU]) ζ ζ₀
-    exact fun h ↦ h₀ (cast hc h)
+    -- `F` is Prop-valued, so `hc` is an equality of propositions; transport along it.
+    exact fun h ↦ h₀ ((iff_of_eq hc).1 h)
   have hwt {v : (ι → S) → ℝ≥0∞} (hsv : ∑ ζ, v ζ = 1) (ζ : ι → S) : v ζ ≠ ∞ :=
     ne_top_of_le_ne_top ENNReal.one_ne_top
       (hsv ▸ Finset.single_le_sum (fun _ _ ↦ zero_le) (Finset.mem_univ ζ))

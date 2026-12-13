@@ -368,8 +368,10 @@ theorem kernel_singleton_eq_sum [Fintype S] [DecidableEq I] (i : I) (ω : (⊤ :
     (X := (⊤ : Subshift Γ I S)) {i} x.val
   rw [Subshift.singleton_eq_inter_setOf_notMem_eq x i,
     γ.kernel_apply_inter _ (Subshift.measurableSet_setOf_apply_eq i _) hB]
-  rw [indicator_of_mem (show ∀ k ∉ ({i} : Finset I), ω.val k = x.val k from
-    fun k hk ↦ (Function.update_of_ne (show k ≠ i by simpa using hk) _ _).symm)]
+  have hω : ω ∈ {σ : (⊤ : Subshift Γ I S) | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k} := by
+    rw [Set.mem_ofPred_eq]
+    exact fun k hk ↦ (Function.update_of_ne (Finset.notMem_singleton.mp hk) _ _).symm
+  rw [indicator_of_mem hω]
   simp [x]
 
 end SingleSite
