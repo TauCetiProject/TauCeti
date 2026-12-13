@@ -85,13 +85,14 @@ theorem vcDimSet_thresholds [LinearOrder α] [Nontrivial α] :
   rw [image_thresholds_eq_range_Iio, vcDimSet_range_Iio]
 
 /-- The thresholds at the points of an order embedding `e : Fin (2 ^ d) ↪o α` shatter a tree of
-depth `d`. The root carries the largest point of the lower half: the label `false` keeps the
-thresholds of the lower half, the label `true` those of the upper half. -/
+depth `d`. -/
 theorem exists_isShatteredTree_range_thresholds [LinearOrder α] {d : ℕ} (e : Fin (2 ^ d) ↪o α) :
     ∃ t, (range fun i x ↦ decide (x < e i)).IsShatteredTree d t := by
   induction d with
   | zero => exact ⟨fun _ ↦ e 0, isShatteredTree_zero_iff.2 (range_nonempty _)⟩
   | succ d ih =>
+    -- The root carries the largest point of the lower half: the label `false` keeps the
+    -- thresholds of the lower half, the label `true` those of the upper half.
     have hpos : 0 < 2 ^ d := Nat.two_pow_pos d
     refine exists_isShatteredTree_succ_iff.2 ⟨e ⟨2 ^ d - 1, by omega⟩, fun b ↦ ?_⟩
     cases b with
@@ -121,11 +122,11 @@ theorem exists_isShatteredTree_thresholds_Ioc (d k : ℕ) :
     ∃ t, ((fun a x ↦ decide (x < a)) '' Ioc k (k + 2 ^ d)).IsShatteredTree d t := by
   simpa using exists_isShatteredTree_image_thresholds (s := Finset.Ioc k (k + 2 ^ d)) (by simp)
 
-/-- In an infinite linear order the thresholds have Littlestone dimension `⊤`: they shatter a
-binary search tree of every depth. -/
+/-- In an infinite linear order the thresholds have Littlestone dimension `⊤`. -/
 @[simp]
 theorem littlestoneDim_thresholds [LinearOrder α] [Infinite α] :
     (thresholds α).littlestoneDim = ⊤ :=
+  -- The thresholds shatter a binary search tree of every depth.
   littlestoneDim_eq_top_iff.2 fun d ↦
     let ⟨_, hs⟩ := Infinite.exists_subset_card_eq α (2 ^ d)
     let ⟨t, ht⟩ := exists_isShatteredTree_image_thresholds hs.ge

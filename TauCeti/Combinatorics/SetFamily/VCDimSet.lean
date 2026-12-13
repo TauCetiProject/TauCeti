@@ -54,6 +54,17 @@ finite family `Set.traceFinset C s` of its traces on a finite set `s` connects t
 
 public section
 
+namespace Finset
+
+/-- The `Finset.vcDim` of `𝒜`, cast to `ℕ∞`, is the supremum of the sizes of the sets that `𝒜`
+shatters. -/
+theorem natCast_vcDim {X : Type*} [DecidableEq X] (𝒜 : Finset (Finset X)) :
+    (𝒜.vcDim : ℕ∞) = 𝒜.shatterer.sup fun s ↦ (s.card : ℕ∞) := by
+  rw [vcDim, apply_sup_eq_sup_comp_of_linearOrder _ (fun _ _ ↦ ENat.natCast_le_natCast.2) rfl]
+  rfl
+
+end Finset
+
 namespace Set
 
 variable {X : Type*} {C D : Set (Set X)} {s : Finset X} {n : ℕ∞}
@@ -83,6 +94,13 @@ theorem vcDimSet_le_iff :
       ∀ s : Finset X, (∀ u ⊆ s, ∃ A ∈ C, ∀ x ∈ s, x ∈ A ↔ x ∈ u) → (s.card : ℕ∞) ≤ n := by
   simp only [vcDimSet, iSup₂_le_iff]
 
+/-- If `C` shatters a finite set `s`, then `C` shatters each subset `r` of `s`. -/
+theorem shatters_of_subset {r : Finset X} (hrs : r ⊆ s)
+    (hs : ∀ u ⊆ s, ∃ A ∈ C, ∀ x ∈ s, x ∈ A ↔ x ∈ u) :
+    ∀ u ⊆ r, ∃ A ∈ C, ∀ x ∈ r, x ∈ A ↔ x ∈ u := fun u hu ↦
+  let ⟨A, hA, hAu⟩ := hs u (hu.trans hrs)
+  ⟨A, hA, fun x hx ↦ hAu x (hrs hx)⟩
+
 /-- The VC dimension of `C` exceeds `n` exactly when `C` shatters a finite set of size `n + 1`.
 The strict form also holds for the empty family, which shatters no set. -/
 theorem natCast_lt_vcDimSet_iff {n : ℕ} :
@@ -93,9 +111,7 @@ theorem natCast_lt_vcDimSet_iff {n : ℕ} :
     refine h.not_ge (vcDimSet_le_iff.2 fun s hs ↦ le_of_not_gt fun hlt ↦ hn ?_)
     -- A subset of size `n + 1` of a shattered set is shattered.
     obtain ⟨r, hrs, hr⟩ := Finset.exists_subset_card_eq (ENat.natCast_lt_natCast.1 hlt)
-    refine ⟨r, hr, fun u hu ↦ ?_⟩
-    obtain ⟨A, hA, hAu⟩ := hs u (hu.trans hrs)
-    exact ⟨A, hA, fun x hx ↦ hAu x (hrs hx)⟩
+    exact ⟨r, hr, shatters_of_subset hrs hs⟩
   · exact (ENat.natCast_lt_natCast.2 (Nat.lt_add_one n)).trans_le (hs ▸ card_le_vcDimSet hsh)
 
 /-- The VC dimension is monotone in the family. -/
@@ -112,10 +128,11 @@ theorem vcDimSet_empty : (∅ : Set (Set X)).vcDimSet = 0 :=
     let ⟨_, hA, _⟩ := hs ∅ s.empty_subset
     absurd hA (notMem_empty _)
 
-/-- A chain for inclusion has VC dimension at most `1`: for two points `a ≠ b`, the members with
-the traces `{a}` and `{b}` on `{a, b}` are not nested. -/
+/-- A chain for inclusion has VC dimension at most `1`. -/
 theorem vcDimSet_le_one_of_isChain (hC : IsChain (· ⊆ ·) C) : C.vcDimSet ≤ 1 := by
   refine vcDimSet_le_iff.2 fun s hs ↦ ?_
+  -- For two points `a ≠ b`, the members with the traces `{a}` and `{b}` on `{a, b}` are not
+  -- nested.
   have key : ∀ a ∈ s, ∀ b ∈ s, a = b := by
     intro a ha b hb
     by_contra hab
@@ -128,11 +145,11 @@ theorem vcDimSet_le_one_of_isChain (hC : IsChain (· ⊆ ·) C) : C.vcDimSet ≤
       exact hab (Finset.mem_singleton.1 ((hAa b hb).1 hbA)).symm
   exact_mod_cast Finset.card_le_one.2 key
 
-/-- A chain for inclusion with two different members has VC dimension `1`: a point of the larger
-member that is not in the smaller one is shattered. -/
+/-- A chain for inclusion with two different members has VC dimension `1`. -/
 theorem vcDimSet_eq_one_of_isChain (hC : IsChain (· ⊆ ·) C) (hC' : C.Nontrivial) :
     C.vcDimSet = 1 := by
   refine le_antisymm (vcDimSet_le_one_of_isChain hC) ?_
+  -- A point of the larger member that is not in the smaller one is shattered.
   obtain ⟨A, hA, B, hB, hAB⟩ := hC'
   wlog h : A ⊆ B generalizing A B
   · exact this B hB A hA hAB.symm ((hC.total hA hB).resolve_left h)
@@ -143,11 +160,11 @@ theorem vcDimSet_eq_one_of_isChain (hC : IsChain (· ⊆ ·) C) (hC' : C.Nontriv
     · exact ⟨B, hB, by simp [hxB]⟩
   simpa using hx
 
-/-- In a nontrivial linear order, the initial segments `Set.Iio a` have VC dimension `1`: they
-form a chain for inclusion, and `Iio x ≠ Iio y` for `x < y`. -/
+/-- In a nontrivial linear order, the initial segments `Set.Iio a` have VC dimension `1`. -/
 @[simp]
 theorem vcDimSet_range_Iio {α : Type*} [LinearOrder α] [Nontrivial α] :
     (range (Iio : α → Set α)).vcDimSet = 1 := by
+  -- The initial segments form a chain for inclusion, and `Iio x ≠ Iio y` for `x < y`.
   obtain ⟨x, y, hxy⟩ := exists_pair_lt α
   refine vcDimSet_eq_one_of_isChain (fun A hA B hB _ ↦ ?_)
     ⟨Iio x, mem_range_self x, Iio y, mem_range_self y, fun h ↦ ?_⟩
@@ -162,6 +179,7 @@ noncomputable def traceFinset (C : Set (Set X)) (s : Finset X) : Finset (Finset 
   classical exact s.powerset.filter fun u ↦ ∃ A ∈ C, ∀ x ∈ s, x ∈ A ↔ x ∈ u
 
 /-- The traces of `C` on `s` are the subsets of `s` cut out by the members of `C`. -/
+@[simp]
 theorem mem_traceFinset {u : Finset X} :
     u ∈ C.traceFinset s ↔ u ⊆ s ∧ ∃ A ∈ C, ∀ x ∈ s, x ∈ A ↔ x ∈ u := by
   simp only [traceFinset, Finset.mem_filter, Finset.mem_powerset]
@@ -185,8 +203,7 @@ theorem shatters_traceFinset_iff [DecidableEq X] {r : Finset X} (hr : r ⊆ s) :
 /-- The `Finset.vcDim` of the traces of `C` on a finite set is at most `C.vcDimSet`. -/
 theorem vcDim_traceFinset_le [DecidableEq X] (C : Set (Set X)) (s : Finset X) :
     ((C.traceFinset s).vcDim : ℕ∞) ≤ C.vcDimSet := by
-  rw [Finset.vcDim, Finset.apply_sup_eq_sup_comp_of_linearOrder _
-    (fun _ _ ↦ ENat.natCast_le_natCast.2) rfl]
+  rw [Finset.natCast_vcDim]
   refine Finset.sup_le fun r hr ↦ ?_
   have hr := Finset.mem_shatterer.1 hr
   obtain ⟨t, ht, hrt⟩ := hr.exists_superset
@@ -212,18 +229,15 @@ theorem shatters_iff_image_coe {𝒜 : Finset (Finset X)} {s : Finset X} :
       ∀ u ⊆ s, ∃ A ∈ (fun t : Finset X ↦ (t : Set X)) '' 𝒜, ∀ x ∈ s, x ∈ A ↔ x ∈ u := by
   simp only [Shatters, Set.mem_image, mem_coe, exists_exists_and_eq_and]
   refine forall₂_congr fun u hu ↦ exists_congr fun t ↦ and_congr_right fun _ ↦ ?_
-  rw [← coe_inj, coe_inter, ← Set.sep_mem_eq, ← Set.sep_eq_of_subset (coe_subset.2 hu),
-    Set.sep_ext_iff]
-  simp only [mem_coe]
+  simp only [Finset.ext_iff, Finset.mem_inter]
+  grind
 
 /-- On a finite family `𝒜` of finite sets, the VC dimension of the family of the underlying sets
 is Mathlib's `Finset.vcDim 𝒜`. -/
 @[simp]
 theorem vcDimSet_image_coe (𝒜 : Finset (Finset X)) :
     ((fun t : Finset X ↦ (t : Set X)) '' 𝒜).vcDimSet = 𝒜.vcDim := by
-  rw [vcDim, apply_sup_eq_sup_comp_of_linearOrder _
-    (fun _ _ ↦ ENat.natCast_le_natCast.2) rfl, sup_eq_iSup,
-    Set.vcDimSet_def]
-  simp only [mem_shatterer, shatters_iff_image_coe, Function.comp_apply]
+  rw [natCast_vcDim, sup_eq_iSup, Set.vcDimSet_def]
+  simp only [mem_shatterer, shatters_iff_image_coe]
 
 end Finset
