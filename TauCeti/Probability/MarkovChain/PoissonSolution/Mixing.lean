@@ -6,10 +6,8 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
-public import TauCeti.Probability.MarkovChain.Mixing
+public import TauCeti.Probability.MarkovChain.Mixing.Matrix
 import Mathlib.Topology.Instances.Matrix
-import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
-import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 
 /-!
 # The Poisson solution under a mixing-time bound
@@ -30,8 +28,6 @@ and `TauCeti.Probability.MarkovChain.AsymptoticVariance`, `g` solves the Poisson
 
 ## Main results
 
-* `ProbabilityTheory.Kernel.abs_transitionMatrix_pow_sub_stationaryMatrix_apply_le`:
-  `|(P ^ t - Π) x y| ≤ d(t)`.
 * `ProbabilityTheory.Kernel.hasSum_transitionMatrix_pow_sub_stationaryMatrix`: under
   `t_mix(1/4) ≤ T`, `1 - P + Π` is invertible and `Σ_t (P ^ t - Π) = Z`.
 * `ProbabilityTheory.Kernel.fundamentalMatrix_of_mixingTime_le`: the Poisson solution `Z f`,
@@ -55,52 +51,8 @@ open scoped Matrix
 
 namespace ProbabilityTheory.Kernel
 
-variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S]
+variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S] [Fintype S] [DecidableEq S]
   {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S} [IsProbabilityMeasure π] {T : ℕ}
-
-/-! ### Entries and averages of the centred powers -/
-
-variable [Fintype S] [DecidableEq S]
-
-omit [IsProbabilityMeasure π] in
-/-- The `(x, y)` entry of `P ^ t - Π` is `κ ^ t (x, {y}) - π {y}`. -/
-theorem transitionMatrix_pow_sub_stationaryMatrix_apply (t : ℕ) (x y : S) :
-    (κ.transitionMatrix ^ t - π.stationaryMatrix) x y = ((κ ^ t) x).real {y} - π.real {y} := by
-  rw [Matrix.sub_apply, ← transitionMatrix_pow, transitionMatrix_apply,
-    Measure.stationaryMatrix_apply]
-
-/-- The entries of `P ^ t - Π` are at most the distance to stationarity `d(t)`. -/
-theorem abs_transitionMatrix_pow_sub_stationaryMatrix_apply_le (t : ℕ) (x y : S) :
-    |(κ.transitionMatrix ^ t - π.stationaryMatrix) x y| ≤ κ.tvToStationary π t := by
-  rw [transitionMatrix_pow_sub_stationaryMatrix_apply]
-  exact (abs_measureReal_sub_le_tvDist_div_two (by simp) _).trans
-    (κ.tvDist_pow_apply_div_two_le_tvToStationary x)
-
-/-- `(P ^ t - Π) f` at `x` is the difference of the means of `f` under `κ ^ t (x, ·)` and `π`. -/
-theorem transitionMatrix_pow_sub_stationaryMatrix_mulVec_apply (t : ℕ) (f : S → ℝ) (x : S) :
-    ((κ.transitionMatrix ^ t - π.stationaryMatrix) *ᵥ f) x =
-      ∫ y, f y ∂(κ ^ t) x - ∫ y, f y ∂π := by
-  rw [Matrix.sub_mulVec, ← transitionMatrix_pow, transitionMatrix_mulVec,
-    Measure.stationaryMatrix_mulVec, Pi.sub_apply]
-
-/-- For `f` of oscillation at most `c`, `|(P ^ t - Π) f| ≤ c d(t)`. -/
-theorem abs_transitionMatrix_pow_sub_stationaryMatrix_mulVec_apply_le {f : S → ℝ} {c : ℝ}
-    (hf : ∀ x y, |f x - f y| ≤ c) (t : ℕ) (x : S) :
-    |((κ.transitionMatrix ^ t - π.stationaryMatrix) *ᵥ f) x| ≤ c * κ.tvToStationary π t := by
-  have hc : 0 ≤ c := (abs_nonneg _).trans (hf x x)
-  rw [transitionMatrix_pow_sub_stationaryMatrix_mulVec_apply]
-  exact (abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le (by simp) hf).trans
-    (mul_le_mul_of_nonneg_left (κ.tvDist_pow_apply_div_two_le_tvToStationary x) hc)
-
-/-- For `f` of oscillation at most `c`, `|(P ^ t f) x - (P ^ t f) y| ≤ c D(t)`. -/
-theorem abs_transitionMatrix_pow_mulVec_sub_le {f : S → ℝ} {c : ℝ}
-    (hf : ∀ x y, |f x - f y| ≤ c) (t : ℕ) (x y : S) :
-    |(κ.transitionMatrix ^ t *ᵥ f) x - (κ.transitionMatrix ^ t *ᵥ f) y| ≤
-      c * κ.tvBetweenStarts t := by
-  have hc : 0 ≤ c := (abs_nonneg _).trans (hf x x)
-  rw [← transitionMatrix_pow, transitionMatrix_mulVec]
-  exact (abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le (by simp) hf).trans
-    (mul_le_mul_of_nonneg_left (κ.tvDist_pow_apply_div_two_le_tvBetweenStarts x y) hc)
 
 /-! ### The fundamental matrix as a series -/
 
