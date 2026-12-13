@@ -43,6 +43,8 @@ prove their projectivity theorem for cyclotomic quotients over such a nonnegativ
   quotient, giving `instGradedRingTotalGradedPiece`.
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.mkGradedRingHom`: the quotient map as a graded ring
   homomorphism.
+* `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.liftGradedRingHom`: its graded universal property, a
+  graded ring homomorphism killing the cyclotomic ideal descends to the cyclotomic quotient.
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.exists_forall_lt_totalGradedPiece_eq_bot`: over a
   nonnegatively graded base the cyclotomic quotient vanishes in sufficiently negative degrees.
 
@@ -167,6 +169,51 @@ theorem mkGradedRingHom_apply (a : QuiverHeckeAlgebra P n) :
 theorem mkGradedRingHom_toRingHom :
     (mkGradedRingHom (P := P) (𝓑 := 𝓑) (n := n) Λ).toRingHom = mkAlgHom.toRingHom :=
   (rfl)
+
+section GradedLift
+
+variable {C τ : Type*} [Semiring C] [SetLike τ C] {𝒞 : ℤ → τ}
+
+/-- **Graded universal property of the cyclotomic quotient.** A graded ring homomorphism killing
+the cyclotomic ideal descends to a graded ring homomorphism from the cyclotomic quotient. -/
+def liftGradedRingHom (f : QuiverHeckeAlgebra.totalGradedPiece P 𝓑 n →+*ᵍ 𝒞)
+    (hf : ∀ z ∈ cyclotomicIdeal P n Λ, f z = 0) : totalGradedPiece P 𝓑 n Λ →+*ᵍ 𝒞 where
+  __ := liftRingHom f.toRingHom hf
+  map_mem hx := by
+    obtain ⟨a, ha, rfl⟩ := mem_totalGradedPiece_iff.mp hx
+    simpa using f.map_mem ha
+
+@[simp]
+theorem liftGradedRingHom_mkAlgHom (f : QuiverHeckeAlgebra.totalGradedPiece P 𝓑 n →+*ᵍ 𝒞)
+    (hf : ∀ z ∈ cyclotomicIdeal P n Λ, f z = 0) (z : QuiverHeckeAlgebra P n) :
+    liftGradedRingHom f hf (mkAlgHom z) = f z :=
+  liftRingHom_mkAlgHom f.toRingHom hf z
+
+/-- The underlying ring hom of the graded lift is the ungraded lift. -/
+@[simp]
+theorem liftGradedRingHom_toRingHom (f : QuiverHeckeAlgebra.totalGradedPiece P 𝓑 n →+*ᵍ 𝒞)
+    (hf : ∀ z ∈ cyclotomicIdeal P n Λ, f z = 0) :
+    (liftGradedRingHom f hf).toRingHom = liftRingHom f.toRingHom hf := (rfl)
+
+/-- The graded lift composed with the graded quotient map is the original map. -/
+@[simp]
+theorem liftGradedRingHom_comp_mkGradedRingHom
+    (f : QuiverHeckeAlgebra.totalGradedPiece P 𝓑 n →+*ᵍ 𝒞)
+    (hf : ∀ z ∈ cyclotomicIdeal P n Λ, f z = 0) :
+    (liftGradedRingHom f hf).comp (mkGradedRingHom Λ) = f := by
+  ext z
+  simp [GradedRingHom.comp_apply]
+
+/-- A graded ring homomorphism from the cyclotomic quotient is determined by its composite with
+the graded quotient map. -/
+theorem liftGradedRingHom_unique (f : QuiverHeckeAlgebra.totalGradedPiece P 𝓑 n →+*ᵍ 𝒞)
+    (hf : ∀ z ∈ cyclotomicIdeal P n Λ, f z = 0) (g : totalGradedPiece P 𝓑 n Λ →+*ᵍ 𝒞)
+    (hg : g.comp (mkGradedRingHom Λ) = f) : g = liftGradedRingHom f hf := by
+  ext z
+  obtain ⟨z, rfl⟩ := mkAlgHom_surjective z
+  exact (GradedRingHom.congr_fun hg z).trans (liftGradedRingHom_mkAlgHom f hf z).symm
+
+end GradedLift
 
 variable [SetLike.GradedOne 𝓑]
 
