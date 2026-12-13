@@ -31,8 +31,9 @@ act compatibly on permutations and patterns.
 
 * `Equiv.Perm.containsPattern_finRotate_three_iff`: `σ` contains `231` if and only if there are
   positions `i < j < k` with `σ k < σ i < σ j`.
-* `Equiv.Perm.containsPattern_self`, `Equiv.Perm.not_containsPattern_of_lt`: every permutation
-  contains itself, and no permutation of `Fin n` contains a pattern of length `k > n`.
+* `Equiv.Perm.containsPattern_self`, `Equiv.Perm.ContainsPattern.trans`,
+  `Equiv.Perm.not_containsPattern_of_lt`: containment is reflexive and transitive, and no
+  permutation of `Fin n` contains a pattern of length `k > n`.
 * `Equiv.Perm.containsPattern_mul_revPerm_iff`, `Equiv.Perm.containsPattern_revPerm_mul_iff`,
   `Equiv.Perm.containsPattern_inv_iff`: containment is invariant under reversal, complement and
   inversion applied to both the permutation and the pattern.
@@ -78,6 +79,15 @@ theorem containsPattern_finRotate_three_iff {n : ℕ} (σ : Equiv.Perm (Fin n)) 
 @[simp]
 theorem containsPattern_self {n : ℕ} (σ : Equiv.Perm (Fin n)) : σ.ContainsPattern σ :=
   ⟨(OrderIso.refl _).toOrderEmbedding, fun _ _ => Iff.rfl⟩
+
+/-- Pattern containment is transitive: if `σ` contains `τ` and `τ` contains `π`, then `σ`
+contains `π`. -/
+theorem ContainsPattern.trans {n k m : ℕ} {σ : Equiv.Perm (Fin n)} {τ : Equiv.Perm (Fin k)}
+    {π : Equiv.Perm (Fin m)} (h₁ : σ.ContainsPattern τ) (h₂ : τ.ContainsPattern π) :
+    σ.ContainsPattern π := by
+  obtain ⟨f, hf⟩ := h₁
+  obtain ⟨g, hg⟩ := h₂
+  exact ⟨g.trans f, fun i j => (hf (g i) (g j)).trans (hg i j)⟩
 
 /-- A permutation of `Fin n` contains no pattern of length `k > n`. -/
 theorem not_containsPattern_of_lt {n k : ℕ} (h : n < k) (σ : Equiv.Perm (Fin n))

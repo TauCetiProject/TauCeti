@@ -12,6 +12,8 @@ public import TauCeti.Combinatorics.Enumerative.PermutationPattern
 import Mathlib.Combinatorics.Enumerative.Catalan.Tree
 import Mathlib.Data.List.NodupEquivFin
 import Mathlib.Tactic.FinCases
+import TauCeti.Data.List.Range
+import TauCeti.Data.List.Sublist
 
 /-!
 # `231`-avoiding permutations
@@ -198,8 +200,7 @@ private theorem perm_range_of_append_avoids {L R : List ℕ} {m : ℕ}
         (List.cons_sublist_cons.mpr (List.singleton_sublist.mpr hz))
     exact hav x m z hsub ⟨by omega, hLm x hx⟩
   have hLp : L ~ List.range L.length := by
-    refine (hLnd.subperm fun x hx ↦ ?_).perm_of_length_le (by simp)
-    rw [List.mem_range]
+    refine hLnd.perm_range (fun x hx ↦ ?_) le_rfl
     have hsub : List.range (x + 1) ⊆ L := fun y hy ↦ by
       rw [List.mem_range] at hy
       have := hLm x hx
@@ -245,11 +246,9 @@ private theorem exists_treeList (n : ℕ) : ∀ l : List ℕ, l ~ List.range n �
       have := (hR x hx).1
       have := (hR y hy).1
       omega
-    refine (hnd0.subperm fun z hz ↦ ?_).perm_of_length_le
-      (by rw [hR0, List.length_map, List.length_range]; omega)
+    refine hnd0.perm_range (fun z hz ↦ ?_) (by rw [hR0, List.length_map]; omega)
     obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hz
     have := hR y hy
-    rw [List.mem_range]
     omega
   have havL : ListAvoids231 L := hav.sublist (List.sublist_append_left _ _)
   have havR : ListAvoids231 R0 := by
@@ -266,20 +265,9 @@ private def permList {n : ℕ} (σ : Equiv.Perm (Fin n)) : List ℕ := List.ofFn
 /-- The one-line notation of a permutation of `Fin n` is a permutation of `0, …, n - 1`. -/
 private theorem permList_perm {n : ℕ} (σ : Equiv.Perm (Fin n)) : permList σ ~ List.range n := by
   have hnd : (permList σ).Nodup := List.nodup_ofFn.mpr (Fin.val_injective.comp σ.injective)
-  refine (hnd.subperm fun x hx ↦ ?_).perm_of_length_le (by simp [permList])
+  refine hnd.perm_range (fun x hx ↦ ?_) (by simp [permList])
   obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hx
-  exact List.mem_range.mpr (σ i).isLt
-
-/-- Entries at increasing positions `i < j < k` of a list form a sublist. -/
-private theorem _root_.List.triple_getElem_sublist {α : Type*} (l : List α) {i j k : ℕ}
-    (hij : i < j) (hjk : j < k) (hk : k < l.length) : [l[i], l[j], l[k]] <+ l := by
-  rw [List.sublist_iff_exists_fin_orderEmbedding_get_eq]
-  refine ⟨OrderEmbedding.ofStrictMono ![⟨i, by omega⟩, ⟨j, by omega⟩, ⟨k, hk⟩] ?_, ?_⟩
-  · rw [Fin.strictMono_iff_lt_succ]
-    intro a
-    fin_cases a <;> simpa [Fin.lt_def]
-  · intro a
-    fin_cases a <;> simp
+  exact (σ i).isLt
 
 /-- A permutation avoids `231` exactly when its one-line notation does. -/
 private theorem not_containsPattern_iff_listAvoids231 {n : ℕ} (σ : Equiv.Perm (Fin n)) :
