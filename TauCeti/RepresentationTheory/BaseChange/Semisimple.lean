@@ -14,9 +14,17 @@ import TauCeti.RepresentationTheory.Semisimple.Range
 import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
 import TauCeti.RingTheory.Semisimple.BaseChange
 import TauCeti.RingTheory.SimpleModule.Basic
+-- Non-public: absolute irreducibility in dimension two and its invariance under base change, and
+-- the splitting of a representation along complementary subrepresentations, are used only in the
+-- proof for planes.
+import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
+import TauCeti.RepresentationTheory.Irreducible.Absolute.RankOne
+import TauCeti.RepresentationTheory.Semisimple
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
-# Semisimple representations stay semisimple under base change over a perfect field
+# Semisimple representations under base change
 
 Let `k` be a perfect field and `ρ` a finite-dimensional semisimple representation of a monoid `G`
 over `k`. Then for every field extension `L / k` the base change `L ⊗[k] ρ` is semisimple
@@ -30,6 +38,13 @@ and `L[G]` acts on it through a surjection onto `L ⊗[k] B`.
 This fails for imperfect `k`: for `k = 𝔽_p(s)`, `L = k(s^{1/p})` and `G = Lˣ` acting on `V = L`
 by multiplication, `V` is simple, but `L ⊗[k] V` is the regular module of the non-reduced ring
 `L ⊗[k] L`, which is not semisimple.
+
+Over an arbitrary field `k`, a semisimple representation on a plane in which some operator `ρ g`
+has an eigenvalue in `k` without being a scalar also stays semisimple under every base change
+(`Representation.isSemisimpleRepresentation_baseChange_of_hasEigenvalue_of_finrank_eq_two`). Such
+a plane is either a sum of two lines or absolutely irreducible. This applies to a two-dimensional
+Galois representation over a field of characteristic other than `2` in which a complex
+conjugation acts with trace `0`.
 -/
 
 public section
@@ -90,5 +105,45 @@ instance isSemisimpleRepresentation_baseChange [PerfectField k] [FiniteDimension
         ((Algebra.TensorProduct.comm k k[G] L).surjective.comp
           (MonoidAlgebra.tensorAlgEquiv k L G).symm.surjective))
     fun r x ↦ tensorPairAction_liftBaseChange_apply L ρ r x).mpr hss
+
+/-- **Semisimplicity of a plane survives base change in the presence of a nonscalar operator with
+an eigenvalue.** Let `ρ` be a semisimple representation of a monoid over any field `k` on a plane,
+and suppose some operator `ρ g` has an eigenvalue `a ∈ k` without being the scalar `a`. Then the
+extension of scalars of `ρ` to every field `L` is semisimple; `k` need not be perfect.
+
+The operator `ρ g` cannot be dropped: for `k = 𝔽₂(s)`, the field `k(√s)`, on which its group of
+units acts by multiplication, is an irreducible plane over `k`, while its extension of scalars to
+`k(√s)` is the regular module of the non-reduced ring `k(√s) ⊗[k] k(√s)`. -/
+theorem isSemisimpleRepresentation_baseChange_of_hasEigenvalue_of_finrank_eq_two
+    (ρ : Representation k G V) [ρ.IsSemisimpleRepresentation] (hdim : Module.finrank k V = 2)
+    {g : G} {a : k} (ha : Module.End.HasEigenvalue (ρ g) a)
+    (hne : ρ g ≠ algebraMap k (Module.End k V) a) :
+    (ρ.baseChange L).IsSemisimpleRepresentation := by
+  -- An irreducible `ρ` is absolutely irreducible, and stays so after extension of scalars.
+  by_cases hρ : ρ.IsIrreducible
+  · have := (isAbsolutelyIrreducible_baseChange_iff (K := L).mpr
+      (isAbsolutelyIrreducible_of_hasEigenvalue_of_finrank_eq_two hρ hdim ha hne)).isIrreducible
+    infer_instance
+  -- Otherwise `ρ` is the sum of a proper nonzero subrepresentation `W` and a complement `W'`.
+  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hdim
+  have : FiniteDimensional k V := Module.finite_of_finrank_eq_succ hdim
+  obtain ⟨W, hWbot, hWtop⟩ : ∃ W : Subrepresentation ρ, W ≠ ⊥ ∧ W ≠ ⊤ := by
+    by_contra! h
+    exact hρ ⟨fun W ↦ (eq_or_ne W ⊥).imp_right (h W)⟩
+  obtain ⟨W', hWW'⟩ := exists_isCompl W
+  have hW'bot : W' ≠ ⊥ := fun h ↦ hWtop (by simpa [h] using hWW'.sup_eq_top)
+  -- Both are lines, so their extensions of scalars are lines, hence irreducible.
+  have hsum := Submodule.finrank_add_eq_of_isCompl (Subrepresentation.isCompl_toSubmodule.mpr hWW')
+  have hpos (U : Subrepresentation ρ) (hU : U ≠ ⊥) : 0 < Module.finrank k U.toSubmodule :=
+    Submodule.one_le_finrank_iff.mpr fun h ↦ hU (Subrepresentation.toSubmodule_injective
+      (h.trans Subrepresentation.toSubmodule_bot.symm))
+  have h₁ := hpos W hWbot
+  have h₂ := hpos W' hW'bot
+  have := isIrreducible_of_finrank_eq_one (W.toRepresentation.baseChange L)
+    (by rw [Module.finrank_baseChange]; omega)
+  have := isIrreducible_of_finrank_eq_one (W'.toRepresentation.baseChange L)
+    (by rw [Module.finrank_baseChange]; omega)
+  exact (((Subrepresentation.equivProdOfIsCompl hWW').baseChange L).trans
+    (baseChangeProdEquiv _ _)).isSemisimpleRepresentation_iff.mpr inferInstance
 
 end Representation
