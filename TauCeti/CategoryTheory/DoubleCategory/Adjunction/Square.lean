@@ -151,6 +151,7 @@ open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
 variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
 
 /-- Taking mates preserves represented horizontal identity squares. -/
+@[simp↓]
 theorem mates_map_representation_hId {a b : B} (l : Adj.Hom a b) :
     (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.representation B).hId l) =
       (representation B).hId l := by
@@ -173,6 +174,7 @@ theorem representation_hId {a b : B} (l : Adj.Hom a b) :
       exact mateEquiv_leftUnitor_hom_rightUnitor_inv l.adj
 
 /-- Taking mates preserves represented vertical identity squares. -/
+@[simp↓]
 theorem mates_map_representation_vId {a b : B} (p : a ⟶ b) :
     (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.representation B).vId p) =
       (representation B).vId p := by
@@ -200,6 +202,7 @@ theorem representation_vId {a b : B} (p : a ⟶ b) :
       simpa only [Category.id_comp] using mateEquiv_adjunction_id (𝟙 p)
 
 /-- Taking mates preserves represented horizontal pasting of singleton squares. -/
+@[simp↓]
 theorem mates_map_representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : b ⟶ c}
     {r : d ⟶ e} {t : e ⟶ f} {l : Adj.Hom a d} {m : Adj.Hom b e} {n : Adj.Hom c f}
     (α : (leftAdjointDoubleCategory B).Square p r l m)
@@ -213,6 +216,7 @@ theorem mates_map_representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : b �
   exact h
 
 /-- Taking mates preserves represented vertical pasting of singleton squares. -/
+@[simp↓]
 theorem mates_map_representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d}
     {r : e ⟶ f} {l : Adj.Hom a c} {m : Adj.Hom b d}
     {n : Adj.Hom c e} {t : Adj.Hom d f}
@@ -276,6 +280,7 @@ theorem representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d}
       exact mateEquiv_hcomp l.adj m.adj n.adj t.adj _ _
 
 /-- Taking the inverse mate preserves represented horizontal identity squares. -/
+@[simp↓]
 theorem mates_inv_map_representation_hId {a b : B} (l : Adj.Hom a b) :
     (matesDoubleIso B).inv.map ((representation B).hId l) =
       (leftAdjointDoubleCategory.representation B).hId l := by
@@ -283,6 +288,7 @@ theorem mates_inv_map_representation_hId {a b : B} (l : Adj.Hom a b) :
   exact mates_inv_map_map _
 
 /-- Taking the inverse mate preserves represented vertical identity squares. -/
+@[simp↓]
 theorem mates_inv_map_representation_vId {a b : B} (p : a ⟶ b) :
     (matesDoubleIso B).inv.map ((representation B).vId p) =
       (leftAdjointDoubleCategory.representation B).vId p := by
@@ -290,6 +296,7 @@ theorem mates_inv_map_representation_vId {a b : B} (p : a ⟶ b) :
   exact mates_inv_map_map _
 
 /-- Taking the inverse mate preserves represented horizontal pasting of singleton squares. -/
+@[simp↓]
 theorem mates_inv_map_representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : b ⟶ c}
     {r : d ⟶ e} {t : e ⟶ f} {l : Adj.Hom a d} {m : Adj.Hom b e} {n : Adj.Hom c f}
     (α : (rightAdjointDoubleCategory B).Square p r l m)
@@ -303,6 +310,7 @@ theorem mates_inv_map_representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : 
         (congrArg₂ (representation B).hComp (mates_map_inv_map α) (mates_map_inv_map β))).symm
 
 /-- Taking the inverse mate preserves represented vertical pasting of singleton squares. -/
+@[simp↓]
 theorem mates_inv_map_representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d}
     {r : e ⟶ f} {l : Adj.Hom a c} {m : Adj.Hom b d}
     {n : Adj.Hom c e} {t : Adj.Hom d f}
