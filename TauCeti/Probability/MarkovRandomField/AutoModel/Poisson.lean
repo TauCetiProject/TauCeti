@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Poisson.Basic
-public import TauCeti.Probability.MarkovRandomField.AutoModel
+public import TauCeti.Probability.MarkovRandomField.AutoModel.Basic
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
@@ -17,16 +18,20 @@ import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 Besag's *auto-Poisson model* on counts `x : S → ℕ` at finitely many sites `S` has the
 unnormalized weight
-`exp (∑_i (α_i x_i - log x_i!) + ∑_{i<j} β_{ij} x_i x_j)`,
-the auto-model of `TauCeti.autoModel` with `B_i(x) = x` and `C_i(x) = -log x!`.
+`exp (∑_i (α_i x_i - log x_i!) + ½ ∑_{i ≠ j} β_{ij} x_i x_j)`,
+the auto-model of `TauCeti.autoModel` with `B_i(x) = x` and `C_i(x) = -log x!`. Each unordered
+pair `{i, j}` has weight `(β_{ij} + β_{ji}) / 2`, so the pair term is
+`∑_{i<j} ((β_{ij} + β_{ji}) / 2) x_i x_j`; for symmetric `β` it is `∑_{i<j} β_{ij} x_i x_j`.
 
 For symmetric `β` its full conditional at a site `i`, with respect to the counting measure, is
 the Poisson law whose mean is `exp (α_i + ∑_{j ≠ i} β_{ij} x_j)`. The weight is summable, so that
-it defines a joint law, if and only if every interaction `β_{ij}`, `i ≠ j`, is nonpositive:
-for nonpositive interactions the weight is at most the product of the Poisson weights
-`e^{α_i x_i} / x_i!`, while a positive interaction `β_{ij}` makes the weights of the
-configurations with `x_i = x_j = k` and the other counts `0` grow like `exp (β_{ij} k²) / k!²`,
-which tends to infinity.
+it defines a joint law, if and only if `β_{ij} + β_{ji} ≤ 0` for all `i ≠ j`; for symmetric `β`,
+if and only if every interaction `β_{ij}`, `i ≠ j`, is nonpositive. If `β_{ij} + β_{ji} ≤ 0` for
+all `i ≠ j`, the pair term is nonpositive, so the weight is at most the product of the Poisson
+weights `e^{α_i x_i} / x_i!`, whose sum is `∏_i exp (e^{α_i})`. If `β_{ij} + β_{ji} > 0` for some
+`i ≠ j`, the weights of the configurations with `x_i = x_j = k` and the other counts `0` are
+`exp ((α_i + α_j) k + ((β_{ij} + β_{ji}) / 2) k²) / k!²`, which tends to infinity since
+`k! ≤ k^k` and `log k = o(k)`.
 
 ## Main definitions
 
@@ -34,10 +39,12 @@ which tends to infinity.
 
 ## Main results
 
-* `TauCeti.tsum_autoPoissonWeight_ne_top`: with nonpositive interactions the weight has finite
-  total mass; this direction does not need `β` symmetric.
+* `TauCeti.tsum_autoPoissonWeight_ne_top`: if `β_{ij} + β_{ji} ≤ 0` for all `i ≠ j`, the weight
+  has finite total mass.
 * `TauCeti.tsum_autoPoissonWeight_eq_top`: if `β_{ij} + β_{ji} > 0` for some `i ≠ j`, the total
   mass is infinite.
+* `TauCeti.tsum_autoPoissonWeight_ne_top_iff_add_nonpos`: for every `β`, the total mass is finite
+  if and only if `β_{ij} + β_{ji} ≤ 0` for all `i ≠ j`.
 * `TauCeti.tsum_autoPoissonWeight_ne_top_iff`: **auto-Poisson normalizability**: for symmetric
   `β`, the total mass is finite if and only if `β_{ij} ≤ 0` for all `i ≠ j`.
 * `TauCeti.fullConditional_autoPoisson`: **Poisson full conditionals**: for symmetric `β`, the
@@ -64,8 +71,9 @@ namespace TauCeti
 variable {S : Type*} [Fintype S] [DecidableEq S]
 
 /-- The unnormalized **auto-Poisson weight**
-`exp (∑_i (α_i x_i - log x_i!) + ∑_{i<j} β_{ij} x_i x_j)` on `ℕ^S`: the auto-model with
-`B_i(x) = x` and `C_i(x) = -log x!`. -/
+`exp (∑_i (α_i x_i - log x_i!) + ½ ∑_{i ≠ j} β_{ij} x_i x_j)` on `ℕ^S`: the auto-model with
+`B_i(x) = x` and `C_i(x) = -log x!`. Each unordered pair `{i, j}` has weight
+`(β_{ij} + β_{ji}) / 2`; for symmetric `β` the pair term is `∑_{i<j} β_{ij} x_i x_j`. -/
 noncomputable def autoPoissonWeight (α : S → ℝ) (β : S → S → ℝ) (x : S → ℕ) : ℝ :=
   Real.exp (autoModel (E := fun _ ↦ ℕ) α β (fun _ n ↦ n) (fun _ n ↦ -Real.log n !) x)
 
@@ -87,16 +95,32 @@ private theorem exp_mul_add_neg_log_factorial (a : ℝ) (n : ℕ) :
   rw [← sub_eq_add_neg, Real.exp_sub, Real.exp_log (by positivity), mul_comm,
     Real.exp_natCast_mul]
 
-/-- With nonpositive interactions, the auto-Poisson weight is at most the product of the
-unnormalized Poisson weights `(e^{α_i})^{x_i} / x_i!`. -/
+/-- The exponential series in `ℝ≥0∞`: for `r ≥ 0`, `∑_n r^n / n! = e^r`. -/
+private theorem tsum_ofReal_pow_div_factorial {r : ℝ} (hr : 0 ≤ r) :
+    ∑' n : ℕ, ENNReal.ofReal (r ^ n / n !) = ENNReal.ofReal (Real.exp r) := by
+  rw [← ENNReal.ofReal_tsum_of_nonneg (fun n ↦ by positivity) (Real.summable_pow_div_factorial _),
+    Real.exp_eq_exp_ℝ, (NormedSpace.expSeries_div_hasSum_exp r).tsum_eq]
+
+/-- If `β_{ij} + β_{ji} ≤ 0` for all `i ≠ j`, the auto-Poisson weight is at most the product of
+the unnormalized Poisson weights `(e^{α_i})^{x_i} / x_i!`. -/
 theorem autoPoissonWeight_le_prod (α : S → ℝ) {β : S → S → ℝ}
-    (hβ : ∀ i j, i ≠ j → β i j ≤ 0) (x : S → ℕ) :
+    (hβ : ∀ i j, i ≠ j → β i j + β j i ≤ 0) (x : S → ℕ) :
     autoPoissonWeight α β x ≤ ∏ i, Real.exp (α i) ^ x i / (x i)! := by
-  have hpair : ∑ i, ∑ j ∈ univ.erase i, β i j * (x i : ℝ) * x j ≤ 0 :=
+  have hsym : ∑ i, ∑ j ∈ univ.erase i, (β i j + β j i) * (x i : ℝ) * x j ≤ 0 :=
     sum_nonpos fun i _ ↦ sum_nonpos fun j hj ↦
       mul_nonpos_of_nonpos_of_nonneg
         (mul_nonpos_of_nonpos_of_nonneg (hβ i j (ne_of_mem_erase hj).symm) (Nat.cast_nonneg _))
         (Nat.cast_nonneg _)
+  have hanti : ∑ i, ∑ j ∈ univ.erase i, (β j i - β i j) * (x i : ℝ) * x j = 0 :=
+    sum_sum_erase_eq_zero (f := fun i j ↦ (β j i - β i j) * (x i : ℝ) * x j) _
+      fun _ _ _ _ _ ↦ by ring
+  have hpair : ∑ i, ∑ j ∈ univ.erase i, β i j * (x i : ℝ) * x j ≤ 0 := by
+    have h : ∑ i, ∑ j ∈ univ.erase i, (β i j + β j i) * (x i : ℝ) * x j =
+        2 * ∑ i, ∑ j ∈ univ.erase i, β i j * (x i : ℝ) * x j +
+          ∑ i, ∑ j ∈ univ.erase i, (β j i - β i j) * (x i : ℝ) * x j := by
+      simp only [mul_sum, ← sum_add_distrib]
+      exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
+    linarith
   rw [autoPoissonWeight_def, autoModel_def]
   calc Real.exp (∑ i, (α i * x i + -Real.log (x i)!) +
           2⁻¹ * ∑ i, ∑ j ∈ univ.erase i, β i j * (x i : ℝ) * x j)
@@ -107,12 +131,10 @@ theorem autoPoissonWeight_le_prod (α : S → ℝ) {β : S → S → ℝ}
         rw [Real.exp_sum]
         exact prod_congr rfl fun i _ ↦ exp_mul_add_neg_log_factorial _ _
 
-/-- **Normalizability with nonpositive interactions** (Besag, §4.2.4). If `β_{ij} ≤ 0` for all
-`i ≠ j`, the auto-Poisson weight has finite total mass. The weight is at most the product of the
-Poisson weights `e^{α_i x_i} / x_i!`, whose sum is `∏_i exp (e^{α_i})`. Symmetry of `β` is not
-needed. -/
+/-- **Normalizability with nonpositive interactions** (Besag, §4.2.4). If `β_{ij} + β_{ji} ≤ 0`
+for all `i ≠ j`, the auto-Poisson weight has finite total mass. -/
 theorem tsum_autoPoissonWeight_ne_top (α : S → ℝ) {β : S → S → ℝ}
-    (hβ : ∀ i j, i ≠ j → β i j ≤ 0) :
+    (hβ : ∀ i j, i ≠ j → β i j + β j i ≤ 0) :
     ∑' x : S → ℕ, ENNReal.ofReal (autoPoissonWeight α β x) ≠ ∞ := by
   have hle : ∑' x : S → ℕ, ENNReal.ofReal (autoPoissonWeight α β x) ≤
       ∏ i, ∑' n : ℕ, ENNReal.ofReal (Real.exp (α i) ^ n / n !) := by
@@ -121,8 +143,7 @@ theorem tsum_autoPoissonWeight_ne_top (α : S → ℝ) {β : S → S → ℝ}
     rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ by positivity]
     exact ENNReal.ofReal_le_ofReal (autoPoissonWeight_le_prod α hβ x)
   refine ne_top_of_le_ne_top (ENNReal.prod_ne_top fun i _ ↦ ?_) hle
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun n ↦ by positivity)
-    (Real.summable_pow_div_factorial _)]
+  rw [tsum_ofReal_pow_div_factorial (Real.exp_pos _).le]
   exact ENNReal.ofReal_ne_top
 
 /-- The exponent `(α_i + α_j) k + ((β_{ij} + β_{ji}) / 2) k² - 2 log k!` of the auto-Poisson
@@ -174,9 +195,7 @@ private theorem tendsto_mul_add_mul_sq_sub_log_factorial (a : ℝ) {b : ℝ} (hb
   nlinarith
 
 /-- **Divergence with a positive interaction** (Besag, §4.2.4). If `β_{ij} + β_{ji} > 0` for
-some distinct sites `i`, `j`, the auto-Poisson weight has infinite total mass: at the
-configurations with `x_i = x_j = k` and the other counts `0`, the weight
-`exp ((α_i + α_j) k + ((β_{ij} + β_{ji}) / 2) k² - 2 log k!)` tends to infinity. -/
+some distinct sites `i`, `j`, the auto-Poisson weight has infinite total mass. -/
 theorem tsum_autoPoissonWeight_eq_top (α : S → ℝ) {β : S → S → ℝ} {i j : S} (hij : i ≠ j)
     (hβ : 0 < β i j + β j i) :
     ∑' x : S → ℕ, ENNReal.ofReal (autoPoissonWeight α β x) = ∞ := by
@@ -189,6 +208,14 @@ theorem tsum_autoPoissonWeight_eq_top (α : S → ℝ) {β : S → S → ℝ} {i
   exact top_le_iff.1 (le_of_tendsto' hlim fun k ↦
     le_tsum (fun x : S → ℕ ↦ ENNReal.ofReal (autoPoissonWeight α β x)) _)
 
+/-- **Auto-Poisson normalizability for arbitrary interactions** (Besag, §4.2.4). The auto-Poisson
+weight has finite total mass if and only if `β_{ij} + β_{ji} ≤ 0` for all `i ≠ j`. -/
+theorem tsum_autoPoissonWeight_ne_top_iff_add_nonpos (α : S → ℝ) (β : S → S → ℝ) :
+    ∑' x : S → ℕ, ENNReal.ofReal (autoPoissonWeight α β x) ≠ ∞ ↔
+      ∀ i j, i ≠ j → β i j + β j i ≤ 0 :=
+  ⟨fun h _ _ hij ↦ not_lt.1 fun hpos ↦ h (tsum_autoPoissonWeight_eq_top α hij hpos),
+    tsum_autoPoissonWeight_ne_top α⟩
+
 /-- **Auto-Poisson normalizability** (Besag, §4.2.4, p. 202; Gaetan–Guyon, pp. 69–70). For
 symmetric `β`, the auto-Poisson weight has finite total mass if and only if every interaction
 `β_{ij}`, `i ≠ j`, is nonpositive. -/
@@ -196,8 +223,10 @@ theorem tsum_autoPoissonWeight_ne_top_iff (α : S → ℝ) {β : S → S → ℝ
     (hβ : ∀ i j, β i j = β j i) :
     ∑' x : S → ℕ, ENNReal.ofReal (autoPoissonWeight α β x) ≠ ∞ ↔
       ∀ i j, i ≠ j → β i j ≤ 0 := by
-  refine ⟨fun h i j hij ↦ not_lt.1 fun hpos ↦ h ?_, tsum_autoPoissonWeight_ne_top α⟩
-  exact tsum_autoPoissonWeight_eq_top α hij (by rw [hβ j i]; linarith)
+  rw [tsum_autoPoissonWeight_ne_top_iff_add_nonpos]
+  refine forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ ?_
+  rw [hβ j i]
+  constructor <;> intro h <;> linarith
 
 /-- **Poisson full conditionals** (Besag, §4.2.4, p. 202). For symmetric `β`, the full
 conditional at the site `i` of the auto-Poisson weight, with respect to the counting measures, is
@@ -210,13 +239,10 @@ theorem fullConditional_autoPoisson (α : S → ℝ) {β : S → S → ℝ} (hβ
       poissonMeasure (Real.exp (α i + ∑ j ∈ univ.erase i, β i j * x j)).toNNReal {y} := by
   set r := Real.exp (α i + ∑ j ∈ univ.erase i, β i j * x j) with hr
   have hr0 : 0 < r := Real.exp_pos _
-  have htsum : ∑' z : ℕ, ENNReal.ofReal (r ^ z / z !) = ENNReal.ofReal (Real.exp r) := by
-    rw [← ENNReal.ofReal_tsum_of_nonneg (fun n ↦ by positivity) (Real.summable_pow_div_factorial _),
-      Real.exp_eq_exp_ℝ, (NormedSpace.expSeries_div_hasSum_exp r).tsum_eq]
   simp only [autoPoissonWeight_def]
   rw [fullConditional_autoModel (E := fun _ ↦ ℕ) _ α hβ, lintegral_count, poissonMeasure_singleton,
     Real.coe_toNNReal _ hr0.le]
-  simp only [exp_mul_add_neg_log_factorial, ← hr, htsum]
+  simp only [exp_mul_add_neg_log_factorial, ← hr, tsum_ofReal_pow_div_factorial hr0.le]
   rw [← ENNReal.ofReal_div_of_pos (Real.exp_pos _), Real.exp_neg]
   congr 1
   field_simp
