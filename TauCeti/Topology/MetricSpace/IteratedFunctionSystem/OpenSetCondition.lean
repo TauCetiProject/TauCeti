@@ -9,6 +9,7 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.StoppingWords
 
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CodingMap
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # The open set condition
@@ -21,6 +22,8 @@ dimension (the theorem of Moran and Hutchinson).
 
 This file proves the facts about the condition that hold in every metric space.
 
+* Each map sends the `δ`-thickening of a set into the `δ`-thickening of its image
+  (`TauCeti.IFS.image_thickening_subset`), since the maps are `1`-Lipschitz.
 * A nonempty set `U` that each map sends into itself has an attractor in its closure
   (`TauCeti.IFS.IsAttractor.subset_closure_of_mapsTo`): along every sequence of indices, the images
   of a point of `U` stay in `U` and converge to the point of the attractor that the sequence codes.
@@ -64,6 +67,18 @@ theorem openSetCondition_iff :
     F.OpenSetCondition ↔ ∃ U : Set X, IsOpen U ∧ U.Nonempty ∧ (∀ i, MapsTo (F i) U U) ∧
       Pairwise (Disjoint on fun i ↦ F i '' U) :=
   Iff.rfl
+
+variable (F) in
+/-- Each map sends the `δ`-thickening of a set `A` into the `δ`-thickening of the image of `A`,
+since it is `1`-Lipschitz. -/
+theorem image_thickening_subset (i : ι) (δ : ℝ) (A : Set X) :
+    F i '' thickening δ A ⊆ thickening δ (F i '' A) := by
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨a, ha, hxa⟩ := mem_thickening_iff.1 hx
+  refine mem_thickening_iff.2 ⟨F i a, mem_image_of_mem _ ha, ?_⟩
+  calc dist (F i x) (F i a) ≤ F.ratio i * dist x a := (F.lipschitz i).dist_le_mul x a
+    _ ≤ 1 * dist x a := by gcongr; exact_mod_cast F.ratio_le_one i
+    _ < δ := by rwa [one_mul]
 
 /-- If every map is injective on `U` and sends it into itself, with pairwise disjoint images
 `F i '' U`, then the images of `U` under two words neither of which is a prefix of the other are
@@ -121,12 +136,9 @@ theorem exists_isBounded_of_openSetCondition [Finite ι] (hK : F.IsAttractor K)
       Pairwise (Disjoint on fun i ↦ F i '' U) := by
   obtain ⟨U, hUo, hU₀, hU, hdisj⟩ := h
   -- The neighbourhood `thickening 1 K` of the attractor is sent into itself by every map.
-  have hT (i : ι) : MapsTo (F i) (thickening 1 K) (thickening 1 K) := fun x hx ↦ by
-    obtain ⟨k, hk, hxk⟩ := mem_thickening_iff.1 hx
-    refine mem_thickening_iff.2 ⟨F i k, hK.mapsTo i hk, ?_⟩
-    calc dist (F i x) (F i k) ≤ F.ratio i * dist x k := (F.lipschitz i).dist_le_mul x k
-      _ ≤ 1 * dist x k := by gcongr; exact_mod_cast F.ratio_le_one i
-      _ < 1 := by rwa [one_mul]
+  have hT (i : ι) : MapsTo (F i) (thickening 1 K) (thickening 1 K) :=
+    mapsTo_iff_image_subset.2 <|
+      (F.image_thickening_subset i 1 K).trans (thickening_subset_of_subset 1 (hK.image_subset i))
   have hV (i : ι) : MapsTo (F i) (U ∩ thickening 1 K) (U ∩ thickening 1 K) :=
     (hU i).inter_inter (hT i)
   -- `U` meets the neighbourhood, since `K` is nonempty and lies in the closure of `U`.
@@ -147,30 +159,14 @@ condition holds, with a small open neighbourhood of `K` as the open set (Hutchin
 5.2(2)(a)). -/
 theorem openSetCondition_of_pairwise_disjoint [Finite ι] (hK : F.IsAttractor K)
     (hdisj : Pairwise (Disjoint on fun i ↦ F i '' K)) : F.OpenSetCondition := by
-  -- Small enough thickenings of distinct images are disjoint, for all pairs at once.
-  have hev : ∀ᶠ δ in 𝓝[>] (0 : ℝ), ∀ i j, i ≠ j →
-      Disjoint (thickening δ (F i '' K)) (thickening δ (F j '' K)) := by
-    refine eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ ?_
-    by_cases hij : i = j
-    · exact Eventually.of_forall fun _ h ↦ absurd hij h
-    obtain ⟨δ, hδ, h⟩ := (hdisj hij).exists_thickenings (hK.isCompact.image (F.continuous i))
-      (hK.isCompact.image (F.continuous j)).isClosed
-    filter_upwards [Ioc_mem_nhdsGT hδ] with ε hε _
-    exact h.mono (thickening_mono hε.2 _) (thickening_mono hε.2 _)
-  obtain ⟨δ, hδ, hδ₀⟩ := (hev.and self_mem_nhdsWithin).exists
-  -- The map `F i` sends the `δ`-thickening of `K` into the `δ`-thickening of `F i '' K`.
-  have himage (i : ι) : F i '' thickening δ K ⊆ thickening δ (F i '' K) := by
-    rintro _ ⟨x, hx, rfl⟩
-    obtain ⟨k, hk, hxk⟩ := mem_thickening_iff.1 hx
-    refine mem_thickening_iff.2 ⟨F i k, mem_image_of_mem _ hk, ?_⟩
-    calc dist (F i x) (F i k) ≤ F.ratio i * dist x k := (F.lipschitz i).dist_le_mul x k
-      _ ≤ 1 * dist x k := by gcongr; exact_mod_cast F.ratio_le_one i
-      _ < δ := by rwa [one_mul]
+  -- Thickenings of one small radius of the distinct images are disjoint.
+  obtain ⟨δ, hδ₀, hδ⟩ := TauCeti.exists_thickenings_pairwiseDisjoint (fun i ↦ F i '' K)
+    (fun i ↦ hK.isCompact.image (F.continuous i)) hdisj
   obtain ⟨k, hk⟩ := hK.nonempty
   exact ⟨thickening δ K, isOpen_thickening, ⟨k, self_subset_thickening hδ₀ K hk⟩,
     fun i ↦ mapsTo_iff_image_subset.2 <|
-      (himage i).trans (thickening_subset_of_subset δ (hK.image_subset i)),
-    fun i j hij ↦ (hδ i j hij).mono (himage i) (himage j)⟩
+      (F.image_thickening_subset i δ K).trans (thickening_subset_of_subset δ (hK.image_subset i)),
+    fun i j hij ↦ (hδ hij).mono (F.image_thickening_subset i δ K) (F.image_thickening_subset j δ K)⟩
 
 end IsAttractor
 

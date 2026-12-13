@@ -93,17 +93,12 @@ sequences beginning with a word `w` have mass at most `F.wordRatio w ^ s`. -/
 private theorem infinitePi_wordCylinder_le (hP : ∀ i, P {i} = (F.ratio i ^ s : ℝ≥0))
     (w : List ι) :
     Measure.infinitePi (fun _ : ℕ ↦ P) (PiNat.wordCylinder w) ≤ (F.wordRatio w ^ s : ℝ≥0) := by
-  rcases (PiNat.wordCylinder w).eq_empty_or_nonempty with he | ⟨ω₀, hω₀⟩
-  · simp [he]
-  -- `w` lists the first `w.length` letters of `ω₀`, and its cylinder is Mathlib's cylinder of
-  -- that length about `ω₀`.
-  have hw : List.ofFn (fun k : Fin w.length ↦ ω₀ k) = w :=
-    List.ext_getElem (by simp) fun i _ hi ↦ by simp [PiNat.mem_wordCylinder_iff.1 hω₀ i hi]
-  conv_rhs => rw [← hw]
-  rw [← PiNat.cylinder_eq_wordCylinder hω₀, PiNat.cylinder_eq_pi, infinitePi_pi', wordRatio_ofFn,
-    ← NNReal.finsetProd_rpow, ENNReal.ofNNReal_finsetProd,
-    Fin.prod_univ_eq_prod_range (fun k ↦ ((F.ratio (ω₀ k) ^ s : ℝ≥0) : ℝ≥0∞))]
-  exact (Finset.prod_congr rfl fun k _ ↦ hP (ω₀ k)).le
+  rw [infinitePi_wordCylinder]
+  refine le_of_eq ?_
+  induction w with
+  | nil => simp
+  | cons i w ih =>
+    rw [List.map_cons, List.prod_cons, ih, hP, wordRatio_cons, NNReal.mul_rpow, ENNReal.coe_mul]
 
 /-- Let `π` be a coding map and `P` the probability measure on `ι` giving each `i` mass
 `F.ratio i ^ s`. If at most `C` stopping words at each scale `ρ` send a point of the attractor
@@ -155,7 +150,11 @@ private theorem IsCodingMap.map_infinitePi_closedBall_le [Finite ι] [Topologica
 end Metric
 
 variable {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {F : IFS ι E} {K U : Set E}
+  {F : IFS ι E} {K U : Set E}
+
+section Borel
+
+variable [MeasurableSpace E] [BorelSpace E]
 
 /-- **Counting lemma** (Bishop and Peres, Lemma 2.2.5). For a similarity system and a bounded open
 set `U` witnessing the open set condition with `K ⊆ closure U`, there is a constant `C` such that,
@@ -185,8 +184,7 @@ private theorem exists_card_le_of_openSetCondition [Nonempty ι] [Finite ι] (hF
       ρ).subset fun w hw ↦ (hT w hw).1
   have hmeas (w : List ι) : MeasurableSet (F.wordMap w '' U) :=
     hUo.measurableSet.image_of_continuousOn_injOn
-      (F.lipschitzWith_wordMap w).continuous.continuousOn fun a _ b _ hab ↦ by
-        simpa [hab, (F.wordRatio_pos w).ne'] using hF.dist_wordMap w a b
+      (F.lipschitzWith_wordMap w).continuous.continuousOn (hF.injective_wordMap w).injOn
   -- Comparing volumes, `#T · (ρ · c) ^ n · vol U ≤ ((1 + diam U) · ρ) ^ n · vol (ball 0 1)`.
   have key : (ρ : ℝ≥0∞) ^ n * (T.card * ((c : ℝ≥0∞) ^ n * μH[n] U)) ≤
       (ρ : ℝ≥0∞) ^ n * (ENNReal.ofReal ((1 + diam U) ^ n) * μH[n] (ball (0 : E) 1)) :=
@@ -240,17 +238,14 @@ private theorem IsAttractor.exists_measure_closedBall_le [Fintype ι] (hK : F.Is
   rw [Measure.map_apply hπm hK.isCompact.isClosed.measurableSet,
     preimage_eq_univ_iff.2 (range_subset_iff.2 (hπ.apply_mem hK)), measure_univ]
 
-namespace IsAttractor
-
-variable [Fintype ι] {s : ℝ}
-
 /-- **The theorem of Moran and Hutchinson: positive measure.** Let `F` be a similarity system with
 finitely many maps on a finite-dimensional real normed space, satisfying the open set condition,
 `K` an attractor of `F` and `s` a real number with `∑ i, F.ratio i ^ s = 1`. Then the
 `s`-dimensional Hausdorff measure of `K` is positive (Hutchinson 1981, 5.3(1)(ii); Bishop and Peres,
 Theorem 2.2.2). -/
-theorem hausdorffMeasure_pos_of_openSetCondition (hK : F.IsAttractor K) (hF : F.IsSimilarity)
-    (h : F.OpenSetCondition) (hs : ∑ i, F.ratio i ^ s = 1) : 0 < μH[s] K := by
+theorem IsAttractor.hausdorffMeasure_pos_of_openSetCondition [Fintype ι] {s : ℝ}
+    (hK : F.IsAttractor K) (hF : F.IsSimilarity) (h : F.OpenSetCondition)
+    (hs : ∑ i, F.ratio i ^ s = 1) : 0 < μH[s] K := by
   have hs₀ : 0 ≤ s := NNReal.nonneg_of_sum_rpow_eq_one F.ratio_lt_one hs
   obtain ⟨μ, hμK, C, hC, hball⟩ := hK.exists_measure_closedBall_le hF h hs
   -- The mass distribution principle, with the constant `C + 1 ≠ 0`.
@@ -266,12 +261,19 @@ theorem hausdorffMeasure_pos_of_openSetCondition (hK : F.IsAttractor K) (hF : F.
   refine pos_iff_ne_zero.2 fun h0 ↦ ?_
   simp [h0] at hle
 
+end Borel
+
+namespace IsAttractor
+
+variable [Fintype ι] {s : ℝ}
+
 /-- **The theorem of Moran and Hutchinson: Hausdorff dimension.** Under the open set condition, the
 attractor of a similarity system with finitely many maps on a finite-dimensional real normed space
 has Hausdorff dimension `s`, where `∑ i, F.ratio i ^ s = 1` (Hutchinson 1981, 5.3(1)(ii); Bishop and
 Peres, Theorem 2.2.2). -/
 theorem dimH_eq_of_openSetCondition (hK : F.IsAttractor K) (hF : F.IsSimilarity)
     (h : F.OpenSetCondition) (hs : ∑ i, F.ratio i ^ s = 1) : dimH K = ENNReal.ofReal s := by
+  borelize E
   have hs₀ : 0 ≤ s := NNReal.nonneg_of_sum_rpow_eq_one F.ratio_lt_one hs
   refine (hK.dimH_le hs).antisymm (le_dimH_of_hausdorffMeasure_ne_zero ?_)
   rw [Real.coe_toNNReal _ hs₀]
