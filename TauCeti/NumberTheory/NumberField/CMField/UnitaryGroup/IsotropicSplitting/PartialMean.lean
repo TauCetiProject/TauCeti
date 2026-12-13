@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix
 
 /-!
 # Coefficients along the centre of a radical, and partial means
