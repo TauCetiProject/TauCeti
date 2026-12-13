@@ -32,6 +32,8 @@ bounded continuous function is approximated from below and above by bounded Lips
 
 ## Main results
 
+* `MeasureTheory.TendstoInDistribution.of_forall_lipschitzWith_integral_tendsto`: convergence in
+  distribution on varying spaces, along any filter, from bounded Lipschitz test functions.
 * `MeasureTheory.TendstoInDistribution.of_tendstoInProbability_dist`: Slutsky's lemma on varying
   spaces.
 * `MeasureTheory.TendstoInDistribution.prodMk_of_tendstoInProbability`: the joint form with a
@@ -112,16 +114,14 @@ private theorem tendsto_integral_sub_integral_of_lipschitzWith
           nlinarith [norm_nonneg g]
         nlinarith [mul_le_mul_of_nonneg_right hmass (by positivity : (0 : ℝ) ≤ 2 * ‖g‖)]
 
-/-- **Slutsky's lemma on varying spaces** (van der Vaart, Theorem 2.7 (iv)). If `X i → Z` in
-distribution and `dist (Y i) (X i) → 0` in probability along any filter, with every `Y i` almost
-everywhere measurable, then `Y i → Z` in distribution. The distance need not be measurable. -/
-theorem TendstoInDistribution.of_tendstoInProbability_dist {X Y : ∀ i, Ω i → E} {Z : Ω' → E}
-    (hY : ∀ i, AEMeasurable (Y i) (μ i)) (hXZ : TendstoInDistribution X l Z μ μ')
-    (hXY : TendstoInProbability μ (fun i ω ↦ dist (Y i ω) (X i ω)) l 0) :
+/-- **Convergence in distribution from bounded Lipschitz test functions**, along any filter and on
+varying spaces. If the integrals of every bounded Lipschitz function along `Y i` converge to its
+integral along `Z`, then `Y i → Z` in distribution. -/
+theorem TendstoInDistribution.of_forall_lipschitzWith_integral_tendsto {Y : ∀ i, Ω i → E}
+    {Z : Ω' → E} (hY : ∀ i, AEMeasurable (Y i) (μ i)) (hZ : AEMeasurable Z μ')
+    (h : ∀ (g : E →ᵇ ℝ) (K : ℝ≥0), LipschitzWith K g →
+      Tendsto (fun i ↦ ∫ ω, g (Y i ω) ∂μ i) l (𝓝 (∫ ω, g (Z ω) ∂μ'))) :
     TendstoInDistribution Y l Z μ μ' := by
-  have hX := hXZ.forall_aemeasurable
-  have hZ := hXZ.aemeasurable_limit
-  rw [tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hX hZ] at hXZ
   rw [tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hY hZ]
   -- the lower bound, through Lipschitz approximations from below
   have key (f : E →ᵇ ℝ) (ε : ℝ) (hε : 0 < ε) :
@@ -135,10 +135,8 @@ theorem TendstoInDistribution.of_tendstoInProbability_dist {X Y : ∀ i, Ω i �
           exact abs_le.2 ⟨hglow n _, (hgf n _).trans (f.apply_le_norm _)⟩)
         (ae_of_all _ fun ω ↦ hgt (Z ω))
     obtain ⟨n, hn⟩ := (hconv.eventually (lt_mem_nhds (sub_lt_self _ (half_pos hε)))).exists
-    have hYn : Tendsto (fun i ↦ ∫ ω, g n (Y i ω) ∂μ i) l (𝓝 (∫ ω, g n (Z ω) ∂μ')) := by
-      simpa using (tendsto_integral_sub_integral_of_lipschitzWith hX hY hXY (g n)
-        (hglip n)).add (hXZ (g n))
-    filter_upwards [hYn.eventually (lt_mem_nhds (sub_lt_self _ (half_pos hε)))] with i hi
+    filter_upwards [(h (g n) _ (hglip n)).eventually
+      (lt_mem_nhds (sub_lt_self _ (half_pos hε)))] with i hi
     have : ∫ ω, g n (Y i ω) ∂μ i ≤ ∫ ω, f (Y i ω) ∂μ i :=
       integral_mono ((g n).integrable _ |>.comp_aemeasurable (hY i))
         ((f.integrable _).comp_aemeasurable (hY i)) fun ω ↦ hgf n _
@@ -149,6 +147,19 @@ theorem TendstoInDistribution.of_tendstoInProbability_dist {X Y : ∀ i, Ω i �
   · filter_upwards [key (-f) _ (sub_pos.2 ha)] with i hi
     simp only [FunLike.coe_neg, Pi.neg_apply, integral_neg] at hi
     linarith
+
+/-- **Slutsky's lemma on varying spaces** (van der Vaart, Theorem 2.7 (iv)). If `X i → Z` in
+distribution and `dist (Y i) (X i) → 0` in probability along any filter, with every `Y i` almost
+everywhere measurable, then `Y i → Z` in distribution. The distance need not be measurable. -/
+theorem TendstoInDistribution.of_tendstoInProbability_dist {X Y : ∀ i, Ω i → E} {Z : Ω' → E}
+    (hY : ∀ i, AEMeasurable (Y i) (μ i)) (hXZ : TendstoInDistribution X l Z μ μ')
+    (hXY : TendstoInProbability μ (fun i ω ↦ dist (Y i ω) (X i ω)) l 0) :
+    TendstoInDistribution Y l Z μ μ' := by
+  have hX := hXZ.forall_aemeasurable
+  have hZ := hXZ.aemeasurable_limit
+  rw [tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hX hZ] at hXZ
+  refine .of_forall_lipschitzWith_integral_tendsto hY hZ fun g K hg ↦ ?_
+  simpa using (tendsto_integral_sub_integral_of_lipschitzWith hX hY hXY g hg).add (hXZ g)
 
 end Slutsky
 
