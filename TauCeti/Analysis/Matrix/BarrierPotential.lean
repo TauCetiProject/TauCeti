@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Algebra.BigOperators.Field
+import TauCeti.Analysis.Matrix.Resolvent.Basic
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
 import TauCeti.LinearAlgebra.Matrix.PosDef.RankOne
@@ -364,8 +365,8 @@ private theorem one_div_sub_lowerPotential_le [Nonempty n] {l δ : ℝ} (hl : (A
   set a := (P * N).trace
   set b := (N * P * N).trace
   have hD : N.trace - P.trace = δ * a := by
-    rw [← trace_sub, inv_sub_inv_of_sub_eq_smul_one hX.isUnit hl.isUnit hsub, trace_smul,
-      smul_eq_mul]
+    rw [← trace_sub, inv_sub_smul_one_sub_inv_sub_smul_one_eq (iff_of_true hX.isUnit hl.isUnit),
+      add_sub_cancel_left, trace_smul, smul_eq_mul, trace_mul_comm]
   have ha : 0 < a := by
     have h := lowerPotential_lt_lowerPotential hX (lt_add_of_pos_right l hδ)
     rw [lowerPotential_def, lowerPotential_def] at h
