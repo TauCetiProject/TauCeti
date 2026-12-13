@@ -368,8 +368,9 @@ theorem bijective_liftEquiv_semilinearCentralizer_inclusion (hσ : IsOfFinOrder 
     refine eq_top_iff.mpr (span_fixed_conj_eq_top σ φ hσ ▸ Submodule.span_mono ?_)
     intro f hf
     refine ⟨⟨f, mem_semilinearCentralizer_iff_comp.mpr ?_⟩, rfl⟩
-    rw [← φ.eq_conjRingEquiv_apply_iff, φ.conjRingEquiv_apply_eq_conj]
-    exact (Set.mem_setOf.mp hf).symm
+    apply (φ.eq_conjRingEquiv_apply_iff (f : Module.End E V)).mp
+    rw [φ.conjRingEquiv_apply_eq_conj]
+    exact (Set.mem_ofPred.mp hf).symm
 
 /-- For a bijective semilinear map with finite-order twist, scalar extension from any
 commutative semiring whose image is the fixed field identifies the semilinear centralizer
