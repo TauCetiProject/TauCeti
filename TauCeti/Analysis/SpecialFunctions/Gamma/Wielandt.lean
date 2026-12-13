@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
-import TauCeti.Analysis.Complex.PeriodicExtension
+import TauCeti.Analysis.Complex.Periodic.Extension
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.DivSinPi
 
@@ -133,10 +133,11 @@ private theorem mul_div_sin_eq {W v : ℂ → ℂ} (hWp : Function.Periodic W 1)
     rw [← Gamma_add_one _ h1z]
     congr 1
     ring
-  rw [hW2, hWv z hz, hWv (2 - z) (by simp only [sub_re, re_ofNat]; linarith), hΓ2]
+  -- the reflection formula, solved for `sin (π z)`
+  have hsin : sin (π * z) = π / (Gamma z * Gamma (1 - z)) := by
+    rw [hrefl, div_div_cancel₀ (ofReal_ne_zero.2 Real.pi_ne_zero)]
+  rw [hW2, hWv z hz, hWv (2 - z) (by simp only [sub_re, re_ofNat]; linarith), hΓ2, hsin]
   field_simp
-  rw [mul_comm z, mul_div_assoc, ← hrefl]
-  ring
 
 /-- The bound in Wielandt's theorem: for `F` as there and `W = F / Γ - F(1)` on `Re z > 0`,
 `W(z) W(-z) / sin(πz)` is bounded on `{0 < Re z ≤ 1, |Im z| ≥ 1}`. -/
