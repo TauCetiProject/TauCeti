@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Sl2.Basic
+import TauCeti.Algebra.Lie.Sl2.Associative
 
 /-!
 # Zero-inclusive `sl₂` triples
@@ -200,36 +201,38 @@ open LieModule
 variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
   [LieRingModule L M] [LieModule R L M] {h e f : L} {m : M} {μ : R}
 
+/-- The relation `⁅h, f⁆ = -2f` for the endomorphisms by which `h` and `f` act, in the form taken
+by the associative commutation formulas of `TauCeti.Algebra.Lie.Sl2.Associative`. -/
+private theorem toEnd_h_mul_sub (t : IsSl2TripleOrZero h e f) :
+    toEnd R L M h * toEnd R L M f - toEnd R L M f * toEnd R L M h = -(2 • toEnd R L M f) := by
+  ext x
+  simp [← lie_lie, t.lie_h_f_nsmul]
+
 /-- Lowering an `h`-eigenvector of eigenvalue `μ` by `f^n` gives an `h`-eigenvector of eigenvalue
 `μ - 2n`. This is `IsSl2Triple.HasPrimitiveVectorWith.lie_h_pow_toEnd_f` without `h ≠ 0` and
-without `m ≠ 0`. -/
+without `m ≠ 0`, obtained by applying the operator identity `TauCeti.Sl2.h_mul_f_pow` to `m`. -/
 theorem lie_h_pow_toEnd_f (t : IsSl2TripleOrZero h e f) (hm : ⁅h, m⁆ = μ • m) (n : ℕ) :
     ⁅h, (toEnd R L M f ^ n) m⁆ = (μ - 2 * n) • (toEnd R L M f ^ n) m := by
-  induction n with
-  | zero => simpa using hm
-  | succ n ih =>
-    rw [pow_succ', mul_apply_eq_comp, toEnd_apply_apply, Nat.cast_add, Nat.cast_one,
-      leibniz_lie h, t.lie_lie_smul_f R, ← neg_smul, ih, lie_smul, smul_lie, ← add_smul]
-    congr
-    ring
+  have := congr($(Sl2.h_mul_f_pow (t.toEnd_h_mul_sub (R := R) (M := M)) n) m)
+  simp only [mul_apply_eq_comp, toEnd_apply_apply, LinearMap.sub_apply, hm] at this
+  rw [this]
+  simp [sub_smul, mul_smul, Nat.cast_smul_eq_nsmul, ofNat_smul_eq_nsmul (R := R)]
 
 /-- **The `sl₂` string formula.** If `m` is an `h`-eigenvector of eigenvalue `μ` killed by `e`, then
 `e f^(n+1) m = (n + 1)(μ - n) f^n m`. This is
-`IsSl2Triple.HasPrimitiveVectorWith.lie_e_pow_succ_toEnd_f` without `h ≠ 0` and without `m ≠ 0`. -/
+`IsSl2Triple.HasPrimitiveVectorWith.lie_e_pow_succ_toEnd_f` without `h ≠ 0` and without `m ≠ 0`,
+obtained by applying the operator identity `TauCeti.Sl2.e_mul_f_pow_succ` to `m`. -/
 theorem lie_e_pow_succ_toEnd_f (t : IsSl2TripleOrZero h e f) (hm : ⁅h, m⁆ = μ • m)
     (he : ⁅e, m⁆ = 0) (n : ℕ) :
     ⁅e, (toEnd R L M f ^ (n + 1)) m⁆ = ((n + 1) * (μ - n)) • (toEnd R L M f ^ n) m := by
-  induction n with
-  | zero =>
-    simp only [zero_add, pow_one, toEnd_apply_apply, Nat.cast_zero, sub_zero, one_mul, pow_zero,
-      one_apply_eq_self, leibniz_lie e, t.lie_e_f, he, hm, lie_zero, add_zero]
-  | succ n ih =>
-    rw [pow_succ', mul_apply_eq_comp, toEnd_apply_apply, leibniz_lie e, t.lie_e_f,
-      t.lie_h_pow_toEnd_f hm, ih, lie_smul, ← toEnd_apply_apply R, ← mul_apply_eq_comp,
-      ← pow_succ', ← add_smul,
-      Nat.cast_add, Nat.cast_one]
-    congr
-    ring
+  have hef : toEnd R L M e * toEnd R L M f - toEnd R L M f * toEnd R L M e = toEnd R L M h := by
+    ext x
+    simp [← lie_lie, t.lie_e_f]
+  have := congr($(Sl2.e_mul_f_pow_succ hef (t.toEnd_h_mul_sub (R := R) (M := M)) n) m)
+  simp only [mul_apply_eq_comp, toEnd_apply_apply, LinearMap.add_apply, he, map_zero, zero_add,
+    LinearMap.smul_apply, LinearMap.sub_apply, hm] at this
+  rw [this]
+  simp [sub_smul, mul_smul, Nat.cast_smul_eq_nsmul, add_smul]
 
 /-- **A power of `f` killing a primitive vector forces integrality.** Over a domain of
 characteristic zero, in a torsion-free module, if a nonzero `h`-eigenvector `m` of eigenvalue `μ` is
