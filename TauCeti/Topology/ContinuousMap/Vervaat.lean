@@ -89,7 +89,7 @@ theorem driftCorrected_apply_one_eq_apply_zero (g : C(I, ℝ)) :
   simp
 
 /-- A path taking the same value at `0` and `1` is its own drift-corrected path. -/
-theorem driftCorrected_of_apply_zero_eq_apply_one {g : C(I, ℝ)} (hg : g 0 = g 1) :
+@[simp] theorem driftCorrected_of_apply_zero_eq_apply_one {g : C(I, ℝ)} (hg : g 0 = g 1) :
     driftCorrected g = g := by
   ext s
   simp [hg]

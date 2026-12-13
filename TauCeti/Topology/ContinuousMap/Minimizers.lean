@@ -13,7 +13,7 @@ import Mathlib.Topology.Maps.Proper.Basic
 # Minimizers of continuous maps
 
 For a continuous map `f : X → α` into an order-closed space, the set `{s | ∀ t, f s ≤ f t}` of
-its minimizers is closed. On a locally compact space `X`, the pairs `(f, s)` of a map and a
+its minimizers is closed. When evaluation is continuous, the pairs `(f, s)` of a map and a
 minimizer form a closed subset of `C(X, α) × X`, and so do the triples of a real map, a tolerance
 `ε` and an `ε`-minimizer. On a compact space `X`, projecting along `X` then shows that
 approximate minimizers of maps converging to `f` converge to the set of minimizers of `f`.
@@ -43,18 +43,18 @@ theorem isClosed_setOf_forall_apply_le {α : Type*} [TopologicalSpace α] [Preor
 
 namespace ContinuousMap
 
-/-- On a locally compact space, the pairs of a continuous map and a minimizer of the map form a
-closed set. -/
-theorem isClosed_setOf_forall_le [LocallyCompactSpace X] {α : Type*} [TopologicalSpace α]
-    [Preorder α] [OrderClosedTopology α] :
+/-- When evaluation is continuous, the pairs of a continuous map and a minimizer of the map
+form a closed set. -/
+theorem isClosed_setOf_forall_le {α : Type*} [TopologicalSpace α] [Preorder α]
+    [OrderClosedTopology α] [LocallyCompactPair X α] :
     IsClosed {p : C(X, α) × X | ∀ t, p.1 p.2 ≤ p.1 t} := by
   simp only [ofPred_forall]
   exact isClosed_iInter fun t ↦ isClosed_le continuous_eval
     (continuous_eval.comp (continuous_fst.prodMk continuous_const))
 
-/-- On a locally compact space, the triples of a real continuous map, a tolerance `ε` and an
-`ε`-minimizer of the map form a closed set. -/
-theorem isClosed_setOf_forall_le_add [LocallyCompactSpace X] :
+/-- On a weakly locally compact space, the triples of a real continuous map, a tolerance `ε`
+and an `ε`-minimizer of the map form a closed set. -/
+theorem isClosed_setOf_forall_le_add [WeaklyLocallyCompactSpace X] :
     IsClosed {p : (C(X, ℝ) × ℝ) × X | ∀ t, p.1.1 p.2 ≤ p.1.1 t + p.1.2} := by
   simp only [ofPred_forall]
   exact isClosed_iInter fun t ↦ isClosed_le (continuous_eval.comp
@@ -64,7 +64,7 @@ theorem isClosed_setOf_forall_le_add [LocallyCompactSpace X] :
 /-- **Approximate minimizers converge to the minimizers.** On a compact space, if continuous maps
 `h a` converge to `f` and `u a` is an `ε a`-minimizer of `h a`, with `ε a → 0`, then `u a`
 converges to the set of minimizers of `f`. -/
-theorem tendsto_nhdsSet_setOf_forall_le [CompactSpace X] [LocallyCompactSpace X] {β : Type*}
+theorem tendsto_nhdsSet_setOf_forall_le [CompactSpace X] {β : Type*}
     {l : Filter β} {h : β → C(X, ℝ)} {f : C(X, ℝ)} (hh : Tendsto h l (𝓝 f)) {ε : β → ℝ}
     (hε : Tendsto ε l (𝓝 0)) {u : β → X} (hu : ∀ a t, h a (u a) ≤ h a t + ε a) :
     Tendsto u l (𝓝ˢ {s | ∀ t, f s ≤ f t}) := by
