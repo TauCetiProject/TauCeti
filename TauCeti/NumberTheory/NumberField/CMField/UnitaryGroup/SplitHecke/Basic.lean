@@ -71,6 +71,7 @@ which a subgroup integral at `w` and `conj w` acts through a character.
 * `HeckeRing.GLn.natCard_quotient_conjAct_minusculeDiag`: for `j ≤ n` that sum has `[n, j]_q`
   terms.
 * `Representation.apply_ofSplitPlace_comm`, `Representation.map_splitHeckeOperator_apply`,
+  `Representation.map_splitHeckeOperator_apply_semilinear`,
   `Representation.splitHeckeOperator_apply_comm`: intertwiners and commutation.
 * `Representation.splitHeckeOperator_apply_comm_of_proj_mem`,
   `Representation.splitHeckeOperator_apply_mem_weightSpace`: commutation with elements integral at
@@ -270,9 +271,10 @@ theorem apply_ofSplitPlace_comm {g : finiteAdelicUnitaryGroup E ι}
     ρ g (ρ (ofSplitPlace E ι w hw x) y) = ρ (ofSplitPlace E ι w hw x) (ρ g y) :=
   ((commute_ofSplitPlace hw hg x).map ρ).apply_apply y
 
-/-- A linear map intertwining `ρ ∘ ι_w` and `ρ' ∘ ι_w` preserves vectors spherical at `w`. -/
-theorem map_mem_splitSphericalVectors {W' : Type*} [AddCommMonoid W'] [Module A W']
-    {ρ' : Representation A (finiteAdelicUnitaryGroup E ι) W'} (L : W →ₗ[A] W')
+/-- A `σ`-semilinear map intertwining `ρ ∘ ι_w` and `ρ' ∘ ι_w` preserves vectors spherical at
+`w`. -/
+theorem map_mem_splitSphericalVectors_semilinear {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A (finiteAdelicUnitaryGroup E ι) W'} {σ : A →+* A} (L : W →ₛₗ[σ] W')
     (hL : ∀ (x : GL ι (w.adicCompletion E)) (y : W),
       L (ρ (ofSplitPlace E ι w hw x) y) = ρ' (ofSplitPlace E ι w hw x) (L y))
     (hv : v ∈ ρ.splitSphericalVectors w hw) :
@@ -280,6 +282,15 @@ theorem map_mem_splitSphericalVectors {W' : Type*} [AddCommMonoid W'] [Module A 
   rw [mem_splitSphericalVectors_iff_mem_weightSpace, mem_weightSpace] at hv ⊢
   intro k
   simpa [MonoidHom.comp_apply] using (hL k.val v).symm.trans (congrArg L (hv k))
+
+/-- A linear map intertwining `ρ ∘ ι_w` and `ρ' ∘ ι_w` preserves vectors spherical at `w`. -/
+theorem map_mem_splitSphericalVectors {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A (finiteAdelicUnitaryGroup E ι) W'} (L : W →ₗ[A] W')
+    (hL : ∀ (x : GL ι (w.adicCompletion E)) (y : W),
+      L (ρ (ofSplitPlace E ι w hw x) y) = ρ' (ofSplitPlace E ι w hw x) (L y))
+    (hv : v ∈ ρ.splitSphericalVectors w hw) :
+    L v ∈ ρ'.splitSphericalVectors w hw :=
+  map_mem_splitSphericalVectors_semilinear hw L hL hv
 
 /-- Elements of `G_f` trivial at `w` and `w.conjPlace` preserve vectors spherical at `w`. -/
 theorem apply_mem_splitSphericalVectors {g : finiteAdelicUnitaryGroup E ι}
@@ -384,6 +395,25 @@ theorem splitHeckeOperator_zero_apply (hv : v ∈ ρ.splitSphericalVectors w hw)
   rw [finsum_unique, mul_one]
   simpa using mem_weightSpace.1 hvK (Quotient.out _)
 
+/-- **Semilinear intertwiners commute with `T_{w,j}`.** A `σ`-semilinear map `L` with
+`L ∘ ρ(ι_w(x)) = ρ'(ι_w(x)) ∘ L` for every `x ∈ GL_n(E_w)` carries `T_{w,j}` for `ρ` to `T_{w,j}`
+for `ρ'`. -/
+theorem map_splitHeckeOperator_apply_semilinear {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W'} {σ : A →+* A}
+    (L : W →ₛₗ[σ] W')
+    (hL : ∀ (x : GL (Fin n) (w.adicCompletion E)) (y : W),
+      L (ρ (ofSplitPlace E (Fin n) w hw x) y) = ρ' (ofSplitPlace E (Fin n) w hw x) (L y))
+    (j : ℕ) (v : W) :
+    L (ρ.splitHeckeOperator w hw j v) = ρ'.splitHeckeOperator w hw j (L v) := by
+  rw [splitHeckeOperator, splitHeckeOperator, doubleCosetOperator_def, doubleCosetOperator_def]
+  refine (heckeOperator_apply_map_semilinear (ρ' := ρ'.comp (ofSplitPlace E (Fin n) w hw))
+    (QuotientGroup.finite_support_indicator_doubleCoset
+      (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
+      (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _)
+    L (fun x _ ↦ hL x) v).trans ?_
+  -- `σ` fixes the values `0` and `1` of the indicator function
+  rw [← Set.indicator_comp_of_zero (map_zero σ), Pi.comp_one, map_one, Function.const_one]
+
 /-- **Intertwiners commute with `T_{w,j}`.** A linear map `L` with
 `L ∘ ρ(ι_w(x)) = ρ'(ι_w(x)) ∘ L` for every `x ∈ GL_n(E_w)` carries `T_{w,j}` for `ρ` to `T_{w,j}`
 for `ρ'`. -/
@@ -392,11 +422,8 @@ theorem map_splitHeckeOperator_apply {W' : Type*} [AddCommMonoid W'] [Module A W
     (hL : ∀ (x : GL (Fin n) (w.adicCompletion E)) (y : W),
       L (ρ (ofSplitPlace E (Fin n) w hw x) y) = ρ' (ofSplitPlace E (Fin n) w hw x) (L y))
     (j : ℕ) (v : W) :
-    L (ρ.splitHeckeOperator w hw j v) = ρ'.splitHeckeOperator w hw j (L v) := by
-  rw [splitHeckeOperator, splitHeckeOperator, doubleCosetOperator_def, doubleCosetOperator_def]
-  exact heckeOperator_apply_map (QuotientGroup.finite_support_indicator_doubleCoset
-    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-    (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _) L (fun x _ ↦ hL x) v
+    L (ρ.splitHeckeOperator w hw j v) = ρ'.splitHeckeOperator w hw j (L v) :=
+  map_splitHeckeOperator_apply_semilinear hw L hL j v
 
 /-- **Elements trivial at `w` and `conj w` commute with `T_{w,j}`.** -/
 theorem splitHeckeOperator_apply_comm {g : finiteAdelicUnitaryGroup E (Fin n)}

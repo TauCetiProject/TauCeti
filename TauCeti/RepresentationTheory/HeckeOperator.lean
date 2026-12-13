@@ -39,7 +39,9 @@ back along homomorphisms with commuting images on supports commute
 (`Representation.commute_heckeOperator_comp`), the operator of a
 `K`-bi-invariant function preserves `W^K`
 (`Representation.heckeOperator_apply_mem_weightSpace`), and intertwiners carry the Hecke operators
-of one representation to those of another (`Representation.heckeOperator_apply_map`).
+of one representation to those of another (`Representation.heckeOperator_apply_map`), with
+`σ`-semilinear intertwiners carrying `ρ(f)` to `ρ'(σ ∘ f)`
+(`Representation.heckeOperator_apply_map_semilinear`).
 For `K` compact and open, the indicator of a double coset `K g K` lives on finitely many cosets
 (`QuotientGroup.finite_support_indicator_doubleCoset`), and its operator, the double coset
 operator `[K g K]`, preserves `W^K`
@@ -279,18 +281,30 @@ theorem heckeOperator_apply_mem_weightSpace {K' : Subgroup G} {χ' : K' →* A}
   rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← heckeOperator_apply_comp_inv_mul hf hv,
     h_scale, LinearMap.smul_apply]
 
+/-- **Hecke operators under semilinear intertwiners.** A `σ`-semilinear map `L` with
+`L ∘ ρ(g) = ρ'(g) ∘ L` for every `g` in the support of `f` carries the Hecke operator `ρ(f)` to
+`ρ'(σ ∘ f)`, for `f` supported on finitely many cosets of `K`. -/
+theorem heckeOperator_apply_map_semilinear {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A G W'} {σ : A →+* A}
+    (hf_fin : (support fun q : G ⧸ K ↦ f q.out).Finite)
+    (L : W →ₛₗ[σ] W') (hL : ∀ g, f g ≠ 0 → ∀ x, L (ρ g x) = ρ' g (L x)) (v : W) :
+    L (ρ.heckeOperator K f v) = ρ'.heckeOperator K (σ ∘ f) (L v) := by
+  have hsupp : (support fun q : G ⧸ K ↦ (σ ∘ f) q.out • ρ' q.out) ⊆ hf_fin.toFinset :=
+    fun q hq ↦ hf_fin.mem_toFinset.2 fun h ↦ hq (by simp [h])
+  rw [heckeOperator_eq_sum hf_fin, heckeOperator_def, finsum_eq_sum_of_support_subset _ hsupp,
+    LinearMap.sum_apply, LinearMap.sum_apply, map_sum]
+  refine Finset.sum_congr rfl fun q hq ↦ ?_
+  simp only [LinearMap.smul_apply, LinearMap.map_smulₛₗ, comp_apply,
+    hL _ (Function.mem_support.1 (hf_fin.mem_toFinset.1 hq))]
+
 /-- **Hecke operators commute with intertwiners.** A linear map `L` with `L ∘ ρ(g) = ρ'(g) ∘ L`
 for every `g` in the support of `f` carries the Hecke operator `ρ(f)` to `ρ'(f)`, for `f`
 supported on finitely many cosets of `K`. -/
 theorem heckeOperator_apply_map {W' : Type*} [AddCommMonoid W'] [Module A W']
     {ρ' : Representation A G W'} (hf_fin : (support fun q : G ⧸ K ↦ f q.out).Finite)
     (L : W →ₗ[A] W') (hL : ∀ g, f g ≠ 0 → ∀ x, L (ρ g x) = ρ' g (L x)) (v : W) :
-    L (ρ.heckeOperator K f v) = ρ'.heckeOperator K f (L v) := by
-  rw [heckeOperator_eq_sum hf_fin, heckeOperator_eq_sum hf_fin, LinearMap.sum_apply,
-    LinearMap.sum_apply, map_sum]
-  refine Finset.sum_congr rfl fun q hq ↦ ?_
-  simp only [LinearMap.smul_apply, map_smul,
-    hL _ (Function.mem_support.1 (hf_fin.mem_toFinset.1 hq))]
+    L (ρ.heckeOperator K f v) = ρ'.heckeOperator K f (L v) :=
+  heckeOperator_apply_map_semilinear hf_fin L hL v
 
 variable (ρ K) in
 /-- **The double coset operator** `[K g K]`: the Hecke operator of the indicator of `K g K`, the sum

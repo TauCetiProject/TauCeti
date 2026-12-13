@@ -59,6 +59,7 @@ is fixed by the elements of `K₀` trivial on `S`, and `v` has Hecke polynomial 
 * `Representation.HasSplitHeckePolynomialAt.coeff_smul`,
   `Representation.HasSplitHeckePolynomialAt.smul`,
   `Representation.HasSplitHeckePolynomialAt.map`,
+  `Representation.HasSplitHeckePolynomialAt.map_semilinear`,
   `Representation.HasSplitHeckePolynomialAt.apply_of_mem_supportedOn`: coefficient action and
   stability under scalars, intertwiners of `ρ ∘ ι_w`, and group elements trivial at `{w, conj w}`.
 * `Representation.isSplitHeckeEigenform_iff`, `Representation.IsSplitHeckeEigenform.ne_zero`,
@@ -215,15 +216,27 @@ theorem HasSplitHeckePolynomialAt.smul (hP : ρ.HasSplitHeckePolynomialAt w hw v
   refine ⟨(ρ.splitSphericalVectors w hw).smul_mem c h_sph, t, rfl, fun j ↦ ?_⟩
   rw [map_smul, ht j, smul_comm]
 
+/-- A `σ`-semilinear map intertwining `ρ ∘ ι_w` and `ρ' ∘ ι_w` sends a vector with Hecke
+polynomial `P` at `w` to a vector with Hecke polynomial `P.map σ` at `w`. -/
+theorem HasSplitHeckePolynomialAt.map_semilinear {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W'} {σ : A →+* A}
+    (L : W →ₛₗ[σ] W')
+    (hL : ∀ (x : GL (Fin n) (w.adicCompletion E)) (y : W),
+      L (ρ (ofSplitPlace E (Fin n) w hw x) y) = ρ' (ofSplitPlace E (Fin n) w hw x) (L y))
+    (hP : ρ.HasSplitHeckePolynomialAt w hw v P) :
+    ρ'.HasSplitHeckePolynomialAt w hw (L v) (P.map σ) := by
+  rcases hP with ⟨h_sph, t, rfl, ht⟩
+  refine ⟨map_mem_splitSphericalVectors_semilinear hw L hL h_sph, fun j ↦ σ (t j), ?_, fun j ↦ ?_⟩
+  · rw [map_glnHeckePolynomial, map_natCast]
+  · rw [← map_splitHeckeOperator_apply_semilinear hw L hL j v, ht j, LinearMap.map_smulₛₗ]
+
 /-- A linear map intertwining `ρ ∘ ι_w` and `ρ' ∘ ι_w` preserves `HasSplitHeckePolynomialAt`. -/
 theorem HasSplitHeckePolynomialAt.map {W' : Type*} [AddCommMonoid W'] [Module A W']
     {ρ' : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W'} (L : W →ₗ[A] W')
     (hL : ∀ (x : GL (Fin n) (w.adicCompletion E)) (y : W),
       L (ρ (ofSplitPlace E (Fin n) w hw x) y) = ρ' (ofSplitPlace E (Fin n) w hw x) (L y))
     (hP : ρ.HasSplitHeckePolynomialAt w hw v P) : ρ'.HasSplitHeckePolynomialAt w hw (L v) P := by
-  rcases hP with ⟨h_sph, t, rfl, ht⟩
-  exact ⟨map_mem_splitSphericalVectors hw L hL h_sph, t, rfl, fun j ↦ by
-    rw [← map_splitHeckeOperator_apply hw L hL j v, ht j, map_smul]⟩
+  simpa using hP.map_semilinear L hL
 
 /-- Elements of `G_f` trivial at `w` and `w.conjPlace` preserve `HasSplitHeckePolynomialAt`. -/
 theorem HasSplitHeckePolynomialAt.apply_of_mem_supportedOn
