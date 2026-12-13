@@ -1,0 +1,300 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.InvariantBasisNumber
+public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+
+/-!
+# Finite hermitian representation and embedding counts
+
+The representation count counts matrices `X` satisfying `Xᴴ * G * X = B`. The embedding count
+additionally requires injectivity of `X.mulVecLin`. These differ for degenerate source forms:
+the zero map can preserve a zero form but is not an embedding of a nonzero module.
+
+The counts use `Nat.card`, which returns zero for an infinite solution set. The solution sets are
+finite for finite index types over a finite coefficient semiring.
+These counts are unchanged by invertible source and target coordinate changes. When `B.mulVecLin`
+is injective, every representation is injective, so the two counts agree. Empty sources have count
+one.
+Over a semiring with the strong rank condition, embeddings into a smaller dimensional target
+have count zero.
+
+The definitions apply to arbitrary Gram matrices over a commutative star semiring, without a
+hermitian hypothesis. For hermitian matrices they count the form-preserving maps used in local
+representation densities, as in Chao Li and Wei Zhang, *Kudla–Rapoport cycles and derivatives of
+local densities*, §3.1 and the proof of Theorem 3.5.1 (arXiv:1908.01701v3).
+-/
+
+public section
+
+namespace Matrix
+
+variable {R m n : Type*} [CommSemiring R] [StarRing R] [Fintype m]
+
+/-- The number of matrices representing the Gram matrix `B` in `G`, counting all
+form-preserving maps, including noninjective ones. The count is zero if there are infinitely many
+solutions. -/
+noncomputable def hermitianRepresentationCount (G : Matrix m m R) (B : Matrix n n R) : ℕ :=
+  Nat.card {X : Matrix m n R // Xᴴ * G * X = B}
+
+/-- The number of injective form-preserving maps from the coordinate module with Gram matrix
+`B` to the coordinate module with Gram matrix `G`. The count is zero if there are infinitely many
+such maps. -/
+noncomputable def hermitianEmbeddingCount [Fintype n]
+    (G : Matrix m m R) (B : Matrix n n R) : ℕ :=
+  Nat.card {X : Matrix m n R // Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin}
+
+/-- The representation count is `Nat.card` of the Gram equation's solution subtype. -/
+theorem hermitianRepresentationCount_def (G : Matrix m m R) (B : Matrix n n R) :
+    hermitianRepresentationCount G B = Nat.card {X : Matrix m n R // Xᴴ * G * X = B} :=
+  (rfl)
+
+variable [Fintype n]
+
+/-- The embedding count is `Nat.card` of the solution subtype with injective linear maps. -/
+theorem hermitianEmbeddingCount_def (G : Matrix m m R) (B : Matrix n n R) :
+    hermitianEmbeddingCount G B =
+      Nat.card {X : Matrix m n R // Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin} :=
+  (rfl)
+
+omit [Fintype n] in
+/-- Over finite coefficients, the representation count is positive exactly when a
+representation exists. -/
+theorem hermitianRepresentationCount_pos_iff [Finite R] [Finite n]
+    (G : Matrix m m R) (B : Matrix n n R) :
+    0 < hermitianRepresentationCount G B ↔ ∃ X : Matrix m n R, Xᴴ * G * X = B := by
+  rw [hermitianRepresentationCount_def, Finite.card_pos_iff, nonempty_subtype]
+
+/-- Over finite coefficients, the embedding count is positive exactly when an embedding exists. -/
+theorem hermitianEmbeddingCount_pos_iff [Finite R] (G : Matrix m m R) (B : Matrix n n R) :
+    0 < hermitianEmbeddingCount G B ↔
+      ∃ X : Matrix m n R, Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin := by
+  rw [hermitianEmbeddingCount_def, Finite.card_pos_iff, nonempty_subtype]
+
+/-- Every embedding is a representation, but the converse can fail for a degenerate source. -/
+theorem hermitianEmbeddingCount_le_hermitianRepresentationCount [Finite R]
+    (G : Matrix m m R) (B : Matrix n n R) :
+    hermitianEmbeddingCount G B ≤ hermitianRepresentationCount G B :=
+  Nat.card_le_card_of_injective _
+    (Subtype.map_injective (f := id) (fun _ h ↦ h.1) Function.injective_id)
+
+omit [Fintype n] in
+/-- An empty source has exactly one representation in every target. -/
+@[simp]
+theorem hermitianRepresentationCount_of_isEmpty [IsEmpty n]
+    (G : Matrix m m R) (B : Matrix n n R) : hermitianRepresentationCount G B = 1 := by
+  have : Nonempty {X : Matrix m n R // Xᴴ * G * X = B} :=
+    ⟨⟨0, Subsingleton.elim _ _⟩⟩
+  exact Nat.card_eq_one_iff_unique.2 ⟨inferInstance, this⟩
+
+/-- An empty source has exactly one embedding in every target. -/
+@[simp]
+theorem hermitianEmbeddingCount_of_isEmpty [IsEmpty n]
+    (G : Matrix m m R) (B : Matrix n n R) : hermitianEmbeddingCount G B = 1 := by
+  have : Nonempty {X : Matrix m n R // Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin} :=
+    ⟨⟨0, Subsingleton.elim _ _, Function.injective_of_subsingleton _⟩⟩
+  exact Nat.card_eq_one_iff_unique.2 ⟨inferInstance, this⟩
+
+/-- A solution of the Gram equation is injective when the source Gram matrix acts injectively. -/
+theorem mulVecLin_injective_of_conjTranspose_mul_mul_eq (X : Matrix m n R)
+    {G : Matrix m m R} {B : Matrix n n R} (hX : Xᴴ * G * X = B)
+    (hB : Function.Injective B.mulVecLin) : Function.Injective X.mulVecLin := by
+  simp only [← hX, mulVecLin_mul, LinearMap.coe_comp] at hB
+  exact hB.of_comp
+
+/-- The embedding and representation counts agree if `B.mulVecLin` is injective.
+Over a ring this is equivalent to trivial kernel. -/
+theorem hermitianEmbeddingCount_eq_hermitianRepresentationCount
+    (G : Matrix m m R) (B : Matrix n n R) (hB : Function.Injective B.mulVecLin) :
+    hermitianEmbeddingCount G B = hermitianRepresentationCount G B := by
+  apply Nat.card_congr
+  exact Equiv.subtypeEquivRight fun X ↦
+    and_iff_left_of_imp fun hX ↦ X.mulVecLin_injective_of_conjTranspose_mul_mul_eq hX hB
+
+section Coordinates
+
+/-- Changing source coordinates by `Q` sends a representation `X` to `X * Q`. -/
+def hermitianRepresentationEquivSource [DecidableEq n] (G : Matrix m m R) (B : Matrix n n R)
+    (Q : (Matrix n n R)ˣ) :
+    {X : Matrix m n R // Xᴴ * G * X = B} ≃
+      {X : Matrix m n R // Xᴴ * G * X = Q.valᴴ * B * Q.val} := by
+  have gram_mul (X : Matrix m n R) (S : Matrix n n R) :
+      (X * S)ᴴ * G * (X * S) = Sᴴ * (Xᴴ * G * X) * S := by
+    simp only [conjTranspose_mul, Matrix.mul_assoc]
+  exact
+    { toFun := fun X ↦ ⟨X.val * Q.val, by rw [gram_mul, X.property]⟩
+      invFun := fun X ↦ ⟨X.val * (Q⁻¹).val, by
+        rw [gram_mul, X.property]
+        calc
+          _ = (Q.val * (Q⁻¹).val)ᴴ * B * (Q.val * (Q⁻¹).val) := by
+            simp only [conjTranspose_mul, Matrix.mul_assoc]
+          _ = B := by simp⟩
+      left_inv := fun X ↦ Subtype.ext (by simp [Matrix.mul_assoc])
+      right_inv := fun X ↦ Subtype.ext (by simp [Matrix.mul_assoc]) }
+
+/-- Changing target coordinates by `P` sends a representation `X` in `G` to `P⁻¹ * X`
+in `Pᴴ * G * P`. -/
+def hermitianRepresentationEquivTarget [DecidableEq m] (G : Matrix m m R) (B : Matrix n n R)
+    (P : (Matrix m m R)ˣ) :
+    {X : Matrix m n R // Xᴴ * G * X = B} ≃
+      {X : Matrix m n R // Xᴴ * (P.valᴴ * G * P.val) * X = B} := by
+  have hP : star P.val * G * P.val = P.valᴴ * G * P.val := by rw [star_eq_conjTranspose]
+  exact
+    { toFun := fun X ↦ ⟨(P⁻¹).val * X.val, by
+        rw [← conjTranspose_mul_mul_mul_of_star_mul_mul_eq hP]
+        simpa [← Matrix.mul_assoc] using X.property⟩
+      invFun := fun X ↦ ⟨P.val * X.val,
+        (conjTranspose_mul_mul_mul_of_star_mul_mul_eq hP X.val X.val).trans X.property⟩
+      left_inv := fun X ↦ Subtype.ext (by simp [← Matrix.mul_assoc])
+      right_inv := fun X ↦ Subtype.ext (by simp [← Matrix.mul_assoc]) }
+
+/-- Source coordinate change acts by right multiplication. -/
+@[simp]
+theorem hermitianRepresentationEquivSource_apply_val [DecidableEq n]
+    (G : Matrix m m R) (B : Matrix n n R) (Q : (Matrix n n R)ˣ)
+    (X : {X : Matrix m n R // Xᴴ * G * X = B}) :
+    (hermitianRepresentationEquivSource G B Q X).val = X.val * Q.val :=
+  (rfl)
+
+/-- The inverse source coordinate change acts by right multiplication by `Q⁻¹`. -/
+@[simp]
+theorem hermitianRepresentationEquivSource_symm_apply_val [DecidableEq n]
+    (G : Matrix m m R) (B : Matrix n n R) (Q : (Matrix n n R)ˣ)
+    (X : {X : Matrix m n R // Xᴴ * G * X = Q.valᴴ * B * Q.val}) :
+    ((hermitianRepresentationEquivSource G B Q).symm X).val = X.val * (Q⁻¹).val :=
+  (rfl)
+
+omit [Fintype n] in
+/-- Target coordinate change acts by left multiplication by `P⁻¹`. -/
+@[simp]
+theorem hermitianRepresentationEquivTarget_apply_val [DecidableEq m]
+    (G : Matrix m m R) (B : Matrix n n R) (P : (Matrix m m R)ˣ)
+    (X : {X : Matrix m n R // Xᴴ * G * X = B}) :
+    (hermitianRepresentationEquivTarget G B P X).val = (P⁻¹).val * X.val :=
+  (rfl)
+
+omit [Fintype n] in
+/-- The inverse target coordinate change acts by left multiplication by `P`. -/
+@[simp]
+theorem hermitianRepresentationEquivTarget_symm_apply_val [DecidableEq m]
+    (G : Matrix m m R) (B : Matrix n n R) (P : (Matrix m m R)ˣ)
+    (X : {X : Matrix m n R // Xᴴ * (P.valᴴ * G * P.val) * X = B}) :
+    ((hermitianRepresentationEquivTarget G B P).symm X).val = P.val * X.val :=
+  (rfl)
+
+private def hermitianEmbeddingEquivOfRepresentationEquiv
+    {G G' : Matrix m m R} {B B' : Matrix n n R}
+    (e : {X : Matrix m n R // Xᴴ * G * X = B} ≃ {X : Matrix m n R // Xᴴ * G' * X = B'})
+    (h : ∀ X, Function.Injective X.val.mulVecLin ↔ Function.Injective (e X).val.mulVecLin) :
+    {X : Matrix m n R // Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin} ≃
+      {X : Matrix m n R // Xᴴ * G' * X = B' ∧ Function.Injective X.mulVecLin} :=
+  (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm.trans
+    ((e.subtypeEquiv h).trans (Equiv.subtypeSubtypeEquivSubtypeInter _ _))
+
+/-- Source coordinate changes restrict to bijections on injective representations. -/
+def hermitianEmbeddingEquivSource [DecidableEq n]
+    (G : Matrix m m R) (B : Matrix n n R) (Q : (Matrix n n R)ˣ) :
+    {X : Matrix m n R // Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin} ≃
+      {X : Matrix m n R //
+        Xᴴ * G * X = Q.valᴴ * B * Q.val ∧ Function.Injective X.mulVecLin} := by
+  refine hermitianEmbeddingEquivOfRepresentationEquiv (hermitianRepresentationEquivSource G B Q)
+    fun X ↦ ?_
+  rw [hermitianRepresentationEquivSource_apply_val, mulVecLin_mul, LinearMap.coe_comp]
+  exact (Function.Injective.of_comp_iff' _
+    ((Module.End.isUnit_iff _).1 (isUnit_mulVecLin_iff.2 Q.isUnit))).symm
+
+/-- Target coordinate changes restrict to bijections on injective representations. -/
+def hermitianEmbeddingEquivTarget [DecidableEq m]
+    (G : Matrix m m R) (B : Matrix n n R) (P : (Matrix m m R)ˣ) :
+    {X : Matrix m n R // Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin} ≃
+      {X : Matrix m n R //
+        Xᴴ * (P.valᴴ * G * P.val) * X = B ∧ Function.Injective X.mulVecLin} := by
+  refine hermitianEmbeddingEquivOfRepresentationEquiv (hermitianRepresentationEquivTarget G B P)
+    fun X ↦ ?_
+  rw [hermitianRepresentationEquivTarget_apply_val, mulVecLin_mul, LinearMap.coe_comp,
+    coe_mulVecLin]
+  exact (Function.Injective.of_comp_iff (mulVec_injective_of_isUnit (P⁻¹).isUnit) _).symm
+
+/-- Source coordinate change on embeddings acts by right multiplication. -/
+@[simp]
+theorem hermitianEmbeddingEquivSource_apply_val [DecidableEq n]
+    (G : Matrix m m R) (B : Matrix n n R) (Q : (Matrix n n R)ˣ)
+    (X : {X : Matrix m n R // Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin}) :
+    (hermitianEmbeddingEquivSource G B Q X).val = X.val * Q.val := by
+  simp [hermitianEmbeddingEquivSource, hermitianEmbeddingEquivOfRepresentationEquiv]
+
+/-- The inverse source coordinate change on embeddings multiplies on the right by `Q⁻¹`. -/
+@[simp]
+theorem hermitianEmbeddingEquivSource_symm_apply_val [DecidableEq n]
+    (G : Matrix m m R) (B : Matrix n n R) (Q : (Matrix n n R)ˣ)
+    (X : {X : Matrix m n R //
+      Xᴴ * G * X = Q.valᴴ * B * Q.val ∧ Function.Injective X.mulVecLin}) :
+    ((hermitianEmbeddingEquivSource G B Q).symm X).val = X.val * (Q⁻¹).val := by
+  simp [hermitianEmbeddingEquivSource, hermitianEmbeddingEquivOfRepresentationEquiv]
+
+/-- Target coordinate change on embeddings multiplies on the left by `P⁻¹`. -/
+@[simp]
+theorem hermitianEmbeddingEquivTarget_apply_val [DecidableEq m]
+    (G : Matrix m m R) (B : Matrix n n R) (P : (Matrix m m R)ˣ)
+    (X : {X : Matrix m n R // Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin}) :
+    (hermitianEmbeddingEquivTarget G B P X).val = (P⁻¹).val * X.val := by
+  simp [hermitianEmbeddingEquivTarget, hermitianEmbeddingEquivOfRepresentationEquiv]
+
+/-- The inverse target coordinate change on embeddings multiplies on the left by `P`. -/
+@[simp]
+theorem hermitianEmbeddingEquivTarget_symm_apply_val [DecidableEq m]
+    (G : Matrix m m R) (B : Matrix n n R) (P : (Matrix m m R)ˣ)
+    (X : {X : Matrix m n R //
+      Xᴴ * (P.valᴴ * G * P.val) * X = B ∧ Function.Injective X.mulVecLin}) :
+    ((hermitianEmbeddingEquivTarget G B P).symm X).val = P.val * X.val := by
+  simp [hermitianEmbeddingEquivTarget, hermitianEmbeddingEquivOfRepresentationEquiv]
+
+/-- The representation count is independent of source coordinates. -/
+@[simp]
+theorem hermitianRepresentationCount_conjTranspose_mul_mul_right [DecidableEq n]
+    (G : Matrix m m R) (B : Matrix n n R) (Q : (Matrix n n R)ˣ) :
+    hermitianRepresentationCount G (Q.valᴴ * B * Q.val) = hermitianRepresentationCount G B :=
+  (Nat.card_congr (hermitianRepresentationEquivSource G B Q)).symm
+
+omit [Fintype n] in
+/-- The representation count is independent of target coordinates. -/
+@[simp]
+theorem hermitianRepresentationCount_conjTranspose_mul_mul_left [DecidableEq m]
+    (G : Matrix m m R) (B : Matrix n n R) (P : (Matrix m m R)ˣ) :
+    hermitianRepresentationCount (P.valᴴ * G * P.val) B = hermitianRepresentationCount G B :=
+  (Nat.card_congr (hermitianRepresentationEquivTarget G B P)).symm
+
+/-- The embedding count is independent of source coordinates. -/
+@[simp]
+theorem hermitianEmbeddingCount_conjTranspose_mul_mul_right [DecidableEq n]
+    (G : Matrix m m R) (B : Matrix n n R) (Q : (Matrix n n R)ˣ) :
+    hermitianEmbeddingCount G (Q.valᴴ * B * Q.val) = hermitianEmbeddingCount G B :=
+  (Nat.card_congr (hermitianEmbeddingEquivSource G B Q)).symm
+
+/-- The embedding count is independent of target coordinates. -/
+@[simp]
+theorem hermitianEmbeddingCount_conjTranspose_mul_mul_left [DecidableEq m]
+    (G : Matrix m m R) (B : Matrix n n R) (P : (Matrix m m R)ˣ) :
+    hermitianEmbeddingCount (P.valᴴ * G * P.val) B = hermitianEmbeddingCount G B :=
+  (Nat.card_congr (hermitianEmbeddingEquivTarget G B P)).symm
+
+end Coordinates
+
+/-- A source of larger dimension than the target has no embeddings, even when its form
+is degenerate. This holds over every coefficient semiring with the strong rank condition. -/
+theorem hermitianEmbeddingCount_eq_zero_of_card_lt [StrongRankCondition R]
+    (G : Matrix m m R) (B : Matrix n n R)
+    (h : Fintype.card m < Fintype.card n) : hermitianEmbeddingCount G B = 0 := by
+  have : IsEmpty {X : Matrix m n R // Xᴴ * G * X = B ∧ Function.Injective X.mulVecLin} := by
+    refine ⟨fun X ↦ ?_⟩
+    exact (not_le_of_gt h) (card_le_of_injective R X.val.mulVecLin X.property.2)
+  exact Nat.card_of_isEmpty
+
+end Matrix

@@ -52,8 +52,11 @@ symplectic reduction of the action at `ξ`.
 For a Hamiltonian action of a Lie group `G` read as an action of the cotangent groupoid
 `T*G ⇉ 𝔤*` (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isSymplecticGroupoidAction`), the
 isotropy group at `ξ` consists of the arrows `(g, ξ)` with `g` in the coadjoint stabilizer `G_ξ`,
-and `Z / Γ_ξ` is the Marsden–Weinstein–Meyer reduced space `μ⁻¹(ξ) / G_ξ`; the comparison of the
-two reduced forms is not made in this file.
+and `Z / Γ_ξ` is the Marsden–Weinstein–Meyer reduced space `μ⁻¹(ξ) / G_ξ`. The two reduced forms
+correspond under this identification
+(`mpullback_isotropyQuotientDiffeomorphOrbitRelQuotient_eq_reducedForm_iff`, in the namespace
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap` and the module
+`TauCeti.Geometry.Symplectic.Groupoid.Reduction`).
 
 ## Main results
 

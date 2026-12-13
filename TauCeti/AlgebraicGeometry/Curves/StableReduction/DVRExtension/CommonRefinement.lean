@@ -72,7 +72,8 @@ theorem exists_isPrime_liesOver_comap_mapIntegralClosure_eq (L : Type*) [CommRin
     E.prime.exists_isPrime_comap_mapIntegralClosure_eq k.injective
   refine ⟨Q, hQ, ⟨?_⟩, hQE⟩
   rw [← E.under_prime, ← hQE]
-  exact Ideal.ext fun x => by simp only [Ideal.under_def, Ideal.mem_comap, AlgHom.commutes]
+  exact Ideal.ext fun x => by
+    simp only [Ideal.under_def, Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes]
 
 /-- Chosen extensions whose extension fields embed over `K` into a common finite Galois extension
 `N` of `K` admit a common refinement whose extension field is `K`-isomorphic to `N`. -/
@@ -93,7 +94,8 @@ theorem exists_binaryCofan_of_isGalois (N : Type u) [Field N] [Algebra K N]
     Subtype.ext (algebraMap_galRestrict_apply R σ x).symm
   have hσ' : Q₁.comap ((σ : N →ₐ[K] N).restrictScalars R).mapIntegralClosure = Q₂ := by
     rw [← hσ]
-    exact Ideal.ext fun x => by rw [Ideal.mem_comap, Ideal.mem_comap, hmap x]
+    exact Ideal.ext fun x => by
+      rw [Ideal.mem_comap, Ideal.mem_comap, RingHom.coe_coe, RingHom.coe_coe, hmap x]
   have hQ₁F : Q₁.comap (((σ : N →ₐ[K] N).comp k₂).restrictScalars R).mapIntegralClosure =
       F.prime := by
     rw [AlgHom.restrictScalars_comp, AlgHom.mapIntegralClosure_comp,

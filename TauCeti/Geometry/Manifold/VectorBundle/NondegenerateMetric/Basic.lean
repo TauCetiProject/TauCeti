@@ -38,6 +38,8 @@ construction of the Levi-Civita connection for an indefinite metric.
 
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric`: a symmetric nondegenerate tangent bilinear
   form of class `C^k`.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.toContMDiffSection_apply`: evaluation of the
+  underlying smooth section agrees with evaluation of the metric.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.ofLE`: the same metric read at a lower
   regularity, with `ofLE_refl` and `ofLE_ofLE`.
 * `TauCeti.Manifold.tangentBilinFormInCoordinates`: a tangent bilinear form read in a
@@ -104,6 +106,12 @@ instance : CoeFun (ContMDiffNondegenerateMetric (I := I) (M := M) k) fun _ ↦
     (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ where
   coe g := g.toContMDiffSection
 
+/-- Evaluating the underlying smooth section gives the metric's bilinear field. -/
+@[simp]
+theorem toContMDiffSection_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    (x : M) : g.toContMDiffSection x = g x := by
+  rfl
+
 /-- The underlying field of bilinear forms is of class `C^k`. -/
 theorem contMDiff (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) :
     ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) k
@@ -117,7 +125,20 @@ theorem mdifferentiableAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M :=
     (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
     MDiffAt (fun y ↦ g y (Y y) (Z y)) x := by
   have h := (g.contMDiff.mdifferentiable hk).mdifferentiableAt.clm_bundle_apply₂ hY hZ
-  simpa [mdifferentiableAt_section] using h
+  simpa [mdifferentiableAt_section_iff] using h
+
+/-- Pairing two vector fields continuous at a point with a nondegenerate metric of any class
+`C^k`, continuous metrics included, gives a function continuous at that point. -/
+protected theorem continuousAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    {Y Z : Π x : M, TangentSpace I x} {x : M}
+    (hY : ContinuousAt (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Y x)) x)
+    (hZ : ContinuousAt (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Z x)) x) :
+    ContinuousAt (fun x ↦ g x (Y x) (Z x)) x := by
+  have h := (Trivial.homeomorphProd M ℝ).continuous.continuousAt.comp <|
+    ContinuousAt.clm_bundle_apply₂ (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ)
+      g.contMDiff.continuous.continuousAt hY hZ
+  simpa only [Function.comp_def, Trivial.homeomorphProd_apply] using
+    continuous_snd.continuousAt.comp h
 
 /-- Pairing two continuous vector fields with a nondegenerate metric of any class `C^k`,
 continuous metrics included, gives a continuous function. -/
@@ -125,11 +146,8 @@ protected theorem continuous_apply (g : ContMDiffNondegenerateMetric (I := I) (M
     {Y Z : Π x : M, TangentSpace I x}
     (hY : Continuous fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Y x))
     (hZ : Continuous fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Z x)) :
-    Continuous fun x ↦ g x (Y x) (Z x) := by
-  have h := (Trivial.homeomorphProd M ℝ).continuous.comp <|
-    Continuous.clm_bundle_apply₂ (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ)
-      g.contMDiff.continuous hY hZ
-  simpa only [Function.comp_def, Trivial.homeomorphProd_apply] using continuous_snd.comp h
+    Continuous fun x ↦ g x (Y x) (Z x) :=
+  continuous_iff_continuousAt.mpr fun _ ↦ g.continuousAt_apply hY.continuousAt hZ.continuousAt
 
 /-- Evaluation of a nondegenerate metric is symmetric in its tangent arguments. -/
 theorem apply_comm (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
@@ -382,7 +400,7 @@ theorem chartMetric_extChartAt_apply_basis {ι : Type*} (b : Module.Basis ι ℝ
       g y ((trivializationAt E (TangentSpace I) x₀).localFrame b i y)
         ((trivializationAt E (TangentSpace I) x₀).localFrame b j y) := by
   have hbase : y ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by simpa using hy
-  simp only [g.chartMetric_extChartAt_apply hy, ← symmL_basis_eq_localFrame b hbase,
+  simp only [g.chartMetric_extChartAt_apply hy, ← symmL_basis_eq_localFrame b,
     Trivialization.symmL_apply _ hbase]
 
 /-- At the centre of its chart, the chart metric is the metric itself. -/

@@ -122,7 +122,8 @@ theorem integral_abs_rpow_le_mul_measureReal_univ_rpow [IsFiniteMeasure μ] {u :
   have hconj := Real.HolderConjugate.conjExponent hr
   have hf : MemLp (fun x ↦ |u x| ^ s) (ENNReal.ofReal (p / s)) μ := by
     simpa only [ENNReal.toReal_ofReal hs.le, ← ENNReal.ofReal_div_of_pos hs, Real.norm_eq_abs]
-      using hu.norm_rpow_div (ENNReal.ofReal s)
+      using hu.norm_rpow_div (q := ENNReal.ofReal s) (.inr (by simpa using hs))
+        ENNReal.ofReal_ne_top
   have h := integral_mul_le_Lp_mul_Lq_of_nonneg hconj
     (.of_forall fun x ↦ Real.rpow_nonneg (abs_nonneg (u x)) s) (.of_forall fun _ ↦ zero_le_one)
     hf (memLp_const 1)

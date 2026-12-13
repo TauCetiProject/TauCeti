@@ -91,7 +91,7 @@ theorem le_rationalCoordinateKernel_iff
       J.map (Algebra.TensorProduct.includeRight : H →ₐ[ℚ] ℝ ⊗[ℚ] H) ≤
         RingHom.ker h.hom.toAlgHom.toRingHom := by
   simp only [rationalCoordinateKernel, rationalCoordinateMap, AlgHom.toRingHom_eq_coe]
-  rw [Ideal.map_le_iff_le_comap, ← Ideal.comap_coe, RingHom.comap_ker]
+  rw [Ideal.map_le_iff_le_comap, RingHom.comap_ker]
 
 /-- **The Mumford–Tate ideal is the largest Hopf ideal inside `K_h`.** A Hopf ideal of `H` lies
 below the Mumford–Tate ideal of `h` exactly when it consists of rational functions vanishing on
