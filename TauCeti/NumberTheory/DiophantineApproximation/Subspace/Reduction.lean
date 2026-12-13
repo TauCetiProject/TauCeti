@@ -11,7 +11,6 @@ import Mathlib.NumberTheory.NumberField.ClassNumber
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.NumberTheory.Height.Northcott
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.SInteger.ClassGroup
 
 /-!
@@ -103,28 +102,11 @@ theorem exists_forall_approxProd_le_imp (Sinf : Finset (InfinitePlace K))
     simp [hS₀_def, Set.image_image, FinitePlace.maximalIdeal_mk]
   have hsub : Sfin ⊆ S₀ := fun v hv ↦ mem_image.mpr
     ⟨v.maximalIdeal, hSS' (mem_image_of_mem _ hv), FinitePlace.mk_maximalIdeal v⟩
-  -- keep `L` at the places of `Sinf` and `Sfin`, and put the coordinate forms everywhere else;
-  -- this is consistent since an infinite place is archimedean and a finite place is not
-  have hne (v : InfinitePlace K) (u : FinitePlace K) : v.val ≠ u.val := fun h ↦
-    v.not_isNonarchimedean (h ▸ fun x y ↦ u.add_le x y)
-  set L' : AbsoluteValue K ℝ → ι → Dual K (ι → K) := fun v ↦
-    if (∃ u ∈ Sinf, u.val = v) ∨ ∃ u ∈ Sfin, u.val = v then L v else fun i ↦ LinearMap.proj i
-  have hL'inf : ∀ v ∈ Sinf, L' v.val = L v.val := fun v hv ↦ ite_eq_left (Or.inl ⟨v, hv, rfl⟩)
-  have hL'fin : ∀ v ∈ Sfin, L' v.val = L v.val := fun v hv ↦ ite_eq_left (Or.inr ⟨v, hv, rfl⟩)
-  have hL'inf' : ∀ v : InfinitePlace K, v ∉ Sinf → ∀ i, L' v.val i = LinearMap.proj i := by
-    intro v hv i
-    refine congrFun (ite_eq_right ?_) i
-    rintro (⟨u, hu, huv⟩ | ⟨u, -, huv⟩)
-    · exact hv (Subtype.ext huv ▸ hu)
-    · exact hne v u huv.symm
-  have hL'fin' : ∀ v ∈ S₀, v ∉ Sfin → ∀ i, L' v.val i = LinearMap.proj i := by
-    intro v _ hv i
-    refine congrFun (ite_eq_right ?_) i
-    rintro (⟨u, -, huv⟩ | ⟨u, hu, huv⟩)
-    · exact hne u v huv
-    · exact hv (Subtype.ext huv ▸ hu)
+  obtain ⟨w', L', hInf, hFin, hInfNew, hFinNew⟩ :=
+    exists_extend_absoluteValue_linearMap_proj Sinf Sfin id L
   obtain ⟨T, Q₀, hT, hsol⟩ := exists_finset_forall_exists_smul_mem_approxDomain S₀ L' hε
-  refine ⟨S₀, L', T, Q₀, hsub, hL'inf, hL'fin, hL'inf', hL'fin', hT, ?_⟩
+  refine ⟨S₀, L', T, Q₀, hsub, fun v hv ↦ (hInf v hv).2, fun v hv ↦ (hFin v hv).2,
+    fun v hv ↦ congrFun (hInfNew v hv).2, fun v _ hv ↦ congrFun (hFinNew v hv).2, hT, ?_⟩
   intro x hx hQ hLinf hLfin happrox
   -- pass to an `S₀`-primitive multiple `a • x`, which has the same height
   obtain ⟨a, ha, hprim⟩ := Set.exists_isPrimitive_smul (S := (S' : Set (HeightOneSpectrum (𝓞 K))))
@@ -139,8 +121,10 @@ theorem exists_forall_approxProd_le_imp (Sinf : Finset (InfinitePlace K))
     rw [approxProd_smul (fun _ _ ↦ hid) (fun _ _ ↦ hid) ha, hH]
     calc approxProd univ S₀ id L' x ≤ approxProd Sinf Sfin id L' x :=
           approxProd_le_approxProd_of_subset (subset_univ _) hsub (fun _ _ _ ↦ hid)
-            (fun _ _ _ ↦ hid) (fun v _ hv ↦ hL'inf' v hv) (fun v hv hv' ↦ hL'fin' v hv hv') x
-      _ = approxProd Sinf Sfin id L x := approxProd_congr hL'inf hL'fin x
+            (fun _ _ _ ↦ hid) (fun v _ hv ↦ congrFun (hInfNew v hv).2)
+            (fun v _ hv ↦ congrFun (hFinNew v hv).2) x
+      _ = approxProd Sinf Sfin id L x :=
+        approxProd_congr (fun v hv ↦ ⟨rfl, (hInf v hv).2⟩) (fun v hv ↦ ⟨rfl, (hFin v hv).2⟩) x
       _ ≤ _ := happrox
   obtain ⟨u, c, hc, hmem⟩ := hsol (a • x) (hS₀ ▸ hprim) (hH ▸ hQ) (fun v i ↦ hL (hLinf v i))
     (fun v hv i ↦ hL (hLfin v hv i)) happrox'

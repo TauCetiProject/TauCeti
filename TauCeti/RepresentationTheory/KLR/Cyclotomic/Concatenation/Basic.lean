@@ -133,14 +133,34 @@ theorem commute_initialBlockMap_mkAlgHom_blockMap {n n' b m : ℕ} (h : n ≤ m)
   exact (commute_blockMap _ h' (by omega) z w).map mkAlgHom
 
 variable (P Λ) in
+/-- The quiver Hecke algebra `Rₘ` on the last `m` strands of the cyclotomic quotient `R^Λₙ₊ₘ`:
+the restriction `z ↦ ι(1 ⊗ z)` of cyclotomic concatenation to its right factor. -/
+def finalBlockMap (n m : ℕ) :
+    QuiverHeckeAlgebra P m →ₐ[k] CyclotomicQuiverHeckeAlgebra P (n + m) Λ :=
+  mkAlgHom.comp (blockMap P n m (n + m) le_rfl)
+
+variable (P Λ) in
+/-- The final-block map is the shifted block map followed by the quotient map. -/
+theorem finalBlockMap_apply (n m : ℕ) (z : QuiverHeckeAlgebra P m) :
+    finalBlockMap P Λ n m z = mkAlgHom (blockMap P n m (n + m) le_rfl z) :=
+  (rfl)
+
+variable (P Λ) in
+/-- The first `n` strands commute with the last `m` strands. -/
+theorem commute_initialBlockMap_finalBlockMap (n m : ℕ) (z : CyclotomicQuiverHeckeAlgebra P n Λ)
+    (w : QuiverHeckeAlgebra P m) :
+    Commute (initialBlockMap P Λ n (n + m) (by omega) z) (finalBlockMap P Λ n m w) := by
+  rw [finalBlockMap_apply]
+  exact commute_initialBlockMap_mkAlgHom_blockMap _ _ le_rfl z w
+
+variable (P Λ) in
 /-- Concatenate a cyclotomic quiver Hecke algebra on the initial strands with a quiver Hecke
 algebra on the final strands. This is a map from the ordinary, unsigned tensor product. -/
 def concat (n m : ℕ) :
     CyclotomicQuiverHeckeAlgebra P n Λ ⊗[k] QuiverHeckeAlgebra P m →ₐ[k]
       CyclotomicQuiverHeckeAlgebra P (n + m) Λ :=
-  Algebra.TensorProduct.lift (initialBlockMap P Λ n (n + m) (by omega))
-    (mkAlgHom.comp (blockMap P n m (n + m) le_rfl))
-    (fun z w ↦ commute_initialBlockMap_mkAlgHom_blockMap _ _ le_rfl z w)
+  Algebra.TensorProduct.lift (initialBlockMap P Λ n (n + m) (by omega)) (finalBlockMap P Λ n m)
+    (commute_initialBlockMap_finalBlockMap P Λ n m)
 
 /-- Restricting cyclotomic concatenation to the left factor gives the initial-block map. -/
 @[simp]
@@ -149,12 +169,10 @@ theorem concat_comp_includeLeft (n m : ℕ) :
       initialBlockMap P Λ n (n + m) (by omega) :=
   Algebra.TensorProduct.lift_comp_includeLeft _ _ _
 
-/-- Restricting cyclotomic concatenation to the right factor gives the shifted block map
-followed by the quotient map. -/
+/-- Restricting cyclotomic concatenation to the right factor gives the final-block map. -/
 @[simp]
 theorem concat_comp_includeRight (n m : ℕ) :
-    (concat P Λ n m).comp Algebra.TensorProduct.includeRight =
-      mkAlgHom.comp (blockMap P n m (n + m) le_rfl) :=
+    (concat P Λ n m).comp Algebra.TensorProduct.includeRight = finalBlockMap P Λ n m :=
   Algebra.TensorProduct.lift_comp_includeRight' _ _ _
 
 /-- Concatenating a pure tensor multiplies its two consecutive-block images. -/
@@ -162,16 +180,22 @@ theorem concat_comp_includeRight (n m : ℕ) :
 theorem concat_tmul (n m : ℕ) (z : CyclotomicQuiverHeckeAlgebra P n Λ)
     (w : QuiverHeckeAlgebra P m) :
     concat P Λ n m (z ⊗ₜ[k] w) =
-      initialBlockMap P Λ n (n + m) (by omega) z *
-        mkAlgHom (blockMap P n m (n + m) le_rfl w) :=
+      initialBlockMap P Λ n (n + m) (by omega) z * finalBlockMap P Λ n m w :=
   Algebra.TensorProduct.lift_tmul _ _ _ _ _
+
+variable (P Λ) in
+/-- The final-block map is cyclotomic concatenation with `1` on the first `n` strands. -/
+theorem concat_one_tmul (n m : ℕ) (z : QuiverHeckeAlgebra P m) :
+    concat P Λ n m (1 ⊗ₜ[k] z) = finalBlockMap P Λ n m z := by
+  rw [concat_tmul, map_one, one_mul]
 
 /-- Cyclotomic concatenation is induced by the concatenation of quiver Hecke algebras. -/
 theorem concat_mkAlgHom_tmul (n m : ℕ) (z : QuiverHeckeAlgebra P n)
     (w : QuiverHeckeAlgebra P m) :
     concat P Λ n m (mkAlgHom z ⊗ₜ[k] w) =
       mkAlgHom (QuiverHeckeAlgebra.concat P n m (z ⊗ₜ[k] w)) := by
-  rw [concat_tmul, initialBlockMap_mkAlgHom, QuiverHeckeAlgebra.concat_tmul, map_mul]
+  rw [concat_tmul, initialBlockMap_mkAlgHom, finalBlockMap_apply, QuiverHeckeAlgebra.concat_tmul,
+    map_mul]
 
 /-- Cyclotomic concatenation sends sequence idempotents to the quotient class of the
 concatenated sequence idempotent. -/
@@ -188,7 +212,7 @@ theorem concat_comp_map_mkAlgHom (n m : ℕ) :
       mkAlgHom.comp (QuiverHeckeAlgebra.concat P n m) := by
   apply Algebra.TensorProduct.ext'
   intro z w
-  simp
+  simp [finalBlockMap_apply]
 
 /-- Mixed concatenation is independent of the parenthesization on pure tensors. -/
 theorem concat_assoc_tmul (n m l : ℕ) (z : CyclotomicQuiverHeckeAlgebra P n Λ)
@@ -224,7 +248,7 @@ theorem concat_zeroStrand_tmul_left (n : ℕ) (z : CyclotomicQuiverHeckeAlgebra 
     (w : QuiverHeckeAlgebra P n) :
     initialBlockMap P Λ (0 + n) n (by omega) (concat P Λ 0 n (z ⊗ₜ[k] w)) =
       algebraMap k _ (zeroStrandAlgEquiv P Λ z) * mkAlgHom w := by
-  simp [concat_tmul]
+  simp [concat_tmul, finalBlockMap_apply]
 
 /-- Mixed concatenation with an empty right block is scalar multiplication. -/
 @[simp]
@@ -232,7 +256,7 @@ theorem concat_zeroStrand_tmul_right (n : ℕ) (z : CyclotomicQuiverHeckeAlgebra
     (w : QuiverHeckeAlgebra P 0) :
     concat P Λ n 0 (z ⊗ₜ[k] w) =
       z * algebraMap k _ (QuiverHeckeAlgebra.zeroStrandAlgEquiv P w) := by
-  rw [concat_tmul]
+  rw [concat_tmul, finalBlockMap_apply]
   simp
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

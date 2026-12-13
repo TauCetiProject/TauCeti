@@ -32,6 +32,12 @@ martingale limits vanish:
   space is purely infinite for the tail, a martingale with a level of nonzero integral has no
   `L¹` limit as time tends to `-∞`, so `1 < p` is needed in the preceding statement. This needs
   no σ-finiteness of the levels.
+* `TauCeti.MartingaleOnCover.integral_eq_zero_of_forall_le_ae_eq`: in the same situation, a
+  martingale on a cover that is almost everywhere constant up to some time, a finite test of
+  martingale transforms, has integral zero at every time. So the `L¹` closure of these levels
+  consists of functions of integral zero
+  (`TauCeti.closure_setOf_ae_eq_subset_setOf_integral_eq_zero`), and these finite tests are not
+  dense in `L¹` as soon as some integrable function has nonzero integral.
 
 The mechanism is general. If the running maximum up to a time `n` of an adapted process
 `u ≥ 0` exceeds each height `t > 0` only on a set of finite measure, then the event that `u`
@@ -61,7 +67,8 @@ whose atoms `(0, k δ]` grow instead of the dyadic intervals.
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
-  Springer, 2016, Section 3.3 (pp. 202–207) and Appendix A.1.
+  Springer, 2016, Section 3.3 (pp. 202–207), Section 3.5, 3.5.4–3.5.5 and 3.5.9
+  (pp. 223–226), and Appendix A.1.
 -/
 
 public section
@@ -348,6 +355,32 @@ theorem not_tendsto_eLpNorm_sub_atBot_of_integral_ne_zero (hf : MartingaleOnCove
   simp only [Pi.zero_apply, integral_zero] at h
   exact hn0 (tendsto_nhds_unique (tendsto_const_nhds.congr' (hint.mono fun _ h ↦ h.symm)) h)
 
+/-- **Finite tests have integral zero on a purely infinite tail.** If every tail event has measure
+`0` or `∞`, a martingale on a cover that is almost everywhere constant up to some time `a` has
+integral zero at every time. (A level that is not integrable has integral zero by convention.) -/
+theorem integral_eq_zero_of_forall_le_ae_eq (hf : MartingaleOnCover f ℱ μ)
+    (hS : ∀ A, MeasurableSet[⨅ j, ℱ j] A → μ A = 0 ∨ μ A = ∞) {a : ι}
+    (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (n : ι) :
+    ∫ ω, f n ω ∂μ = 0 := by
+  by_contra hn0
+  refine hf.not_tendsto_eLpNorm_sub_atBot_of_integral_ne_zero hS hn0 (f a) <|
+    tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_le_atBot a] with j hj
+  rw [eLpNorm_congr_ae ((ha j hj).sub EventuallyEq.rfl), sub_self, eLpNorm_zero]
+
 end MartingaleOnCover
+
+/-- **The `L¹` closure of finite tests has integral zero on a purely infinite tail.** If every
+tail event has measure `0` or `∞`, every element of the `L¹` closure of the levels of martingales
+on a cover that are almost everywhere constant up to some time has integral zero. Hence these
+tests are not dense in `L¹` as soon as some `L¹` function has nonzero integral. -/
+theorem closure_setOf_ae_eq_subset_setOf_integral_eq_zero
+    (hS : ∀ A, MeasurableSet[⨅ j, ℱ j] A → μ A = 0 ∨ μ A = ∞) :
+    closure {u : Lp E 1 μ | ∃ (f : ι → Ω → E) (a n : ι), MartingaleOnCover f ℱ μ ∧
+        (∀ j ≤ a, f j =ᵐ[μ] f a) ∧ u =ᵐ[μ] f n} ⊆
+      {u : Lp E 1 μ | ∫ ω, u ω ∂μ = 0} := by
+  refine closure_minimal ?_ (isClosed_eq continuous_integral continuous_const)
+  rintro u ⟨f, a, n, hf, ha, hu⟩
+  rw [Set.mem_ofPred_eq, integral_congr_ae hu, hf.integral_eq_zero_of_forall_le_ae_eq hS ha n]
 
 end TauCeti

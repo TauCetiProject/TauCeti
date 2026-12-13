@@ -183,7 +183,8 @@ theorem fundamentalLinearMap_circle_apply
     fundamentalLinearMap 𝓘(ℝ) (Multiplicative (AddCircle (2 * π)))
         (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ξ z =
       weightGenerator (fun _ ↦ angularVelocity ξ) z := by
-  rw [fundamentalLinearMap_apply, mvfderiv_apply_eq_mfderiv_apply]
+  rw [fundamentalLinearMap_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
   have hrot : MDifferentiableAt (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
       𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
       (fun φ : ι → AddCircle (2 * π) ↦ torusRotation φ z) 0 :=
