@@ -74,7 +74,7 @@ public instance : SMul ℂ[X] (DualWeakForm Φ) where
       transform := fun γ τ ↦ by
         rw [G.transform]
         simp only [ModularForm.j_smul_SL2Z, Matrix.mulVec_smul, smul_smul]
-        ring
+        ring_nf
       translated_growth := fun g i ↦ by
         obtain ⟨CP, hP⟩ := polynomialJ_translated_growth P g
         obtain ⟨CG, hG⟩ := G.translated_growth g i
@@ -232,7 +232,7 @@ public instance : SMul ℂ[X] (CovariantWeakForm Φ) where
       transform := fun γ τ ↦ by
         rw [F.transform]
         simp only [ModularForm.j_smul_SL2Z, Matrix.mulVec_smul, smul_smul]
-        ring
+        ring_nf
       translated_growth := fun g i ↦ by
         obtain ⟨CP, hP⟩ := polynomialJ_translated_growth P g
         obtain ⟨CF, hF⟩ := F.translated_growth g i
