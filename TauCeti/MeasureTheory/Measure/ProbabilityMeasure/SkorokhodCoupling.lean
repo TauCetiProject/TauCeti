@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
-public import Mathlib.Topology.MetricSpace.Polish
+public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.Topology.Instances.CantorSet
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.MeasureTheory.Measure.Portmanteau
@@ -28,11 +26,11 @@ set, applies the real quantile coupling, and pushes the resulting law forward to
 original space.
 
 The encoding and quantile arguments are adapted from Igor Kortchemski's
-`BGW.Probability.SkorokhodRepresentationEncoding` and
-`BGW.Probability.SkorokhodRepresentationReal` in random-trees-lean v1.0.1. The countable
-continuity balls replace the measurable partitions used there. The theorem is Billingsley,
-*Convergence of Probability Measures*, second edition (1999), Theorem 6.7, pp. 70–71. The proof
-uses a real quantile coupling.
+`BGW/Probability/SkorokhodRepresentationEncoding.lean` and
+`BGW/Probability/SkorokhodRepresentationReal.lean` in random-trees-lean v1.0.1. The countable
+continuity balls replace the measurable partitions used there. For the classical representation
+theorem, see Billingsley, *Convergence of Probability Measures*, second edition (1999),
+Theorem 6.7, p. 70.
 -/
 
 @[expose] public section
@@ -64,10 +62,10 @@ private theorem tendsto_of_tendsto_code {S : Type*} [PseudoMetricSpace S]
     (d : ℕ → S) (hd : DenseRange d) (r : ℕ → ℝ)
     (hr : ∀ m, r m ∈ Ioo 0 ((1 / 2 : ℝ) ^ m)) {C : S → ℕ → ℕ → Bool}
     (hC : ∀ x m k, C x m k = true ↔ x ∈ Metric.ball (d k) (r m))
-    {e : (ℕ → ℕ → Bool) → ℝ} (he : Topology.IsEmbedding e) (u : ℕ → S) (x : S)
+    {e : (ℕ → ℕ → Bool) → ℝ} (he : Topology.IsInducing e) (u : ℕ → S) (x : S)
     (hu : Tendsto (fun n => e (C (u n))) atTop (𝓝 (e (C x)))) : Tendsto u atTop (𝓝 x) := by
   have hcode : Tendsto (fun n => C (u n)) atTop (𝓝 (C x)) :=
-    he.isInducing.tendsto_nhds_iff.mpr hu
+    he.tendsto_nhds_iff.mpr hu
   apply Metric.tendsto_atTop.mpr
   intro ε hε
   have hpow : Tendsto (fun m : ℕ => (1 / 2 : ℝ) ^ m) atTop (𝓝 0) :=
@@ -130,7 +128,7 @@ private theorem exists_ae_continuous_real_encoding {S : Type*} [MetricSpace S]
     let g : S → ℝ := e ∘ C
     have hreflect (u : ℕ → S) (x : S)
         (hu : Tendsto (fun n => g (u n)) atTop (𝓝 (g x))) : Tendsto u atTop (𝓝 x) :=
-      tendsto_of_tendsto_code d hd r hr (fun x m k => by simp [C]) he u x hu
+      tendsto_of_tendsto_code d hd r hr (fun x m k => by simp [C]) he.isInducing u x hu
     have hinj : Function.Injective g := by
       intro x y hxy
       have ht : Tendsto (fun _ : ℕ => x) atTop (𝓝 y) := by
@@ -196,25 +194,18 @@ private theorem ae_tendsto_quantile
     (hcdf : ∀ x ∈ D, Tendsto (fun n => cdf (μ n) x) atTop (𝓝 (cdf ν x))) :
     ∀ᵐ u ∂(volume.restrict (Ioo (0 : ℝ) 1)),
       Tendsto (fun n => (μ n).quantile u) atTop (𝓝 (ν.quantile u)) := by
-  have hcount := (Measure.monotoneOn_quantile ν).countable_not_continuousWithinAt
-  have hzero : (volume.restrict (Ioo (0 : ℝ) 1))
-      {u ∈ Ioo 0 1 | ¬ContinuousWithinAt ν.quantile (Ioo 0 1) u} = 0 := by
-    apply le_antisymm _ bot_le
-    exact (Measure.restrict_apply_le _ _).trans_eq (hcount.measure_zero volume)
-  have hgood : ∀ᵐ u ∂(volume.restrict (Ioo (0 : ℝ) 1)),
-      u ∉ {u ∈ Ioo 0 1 | ¬ContinuousWithinAt ν.quantile (Ioo 0 1) u} := by
-    exact ae_iff.2 (by simpa only [mem_ofPred_eq, not_not] using hzero)
-  filter_upwards [ae_restrict_mem measurableSet_Ioo, hgood] with u hu hg
+  filter_upwards [ae_restrict_mem measurableSet_Ioo,
+    (Measure.monotoneOn_quantile ν).countable_not_continuousWithinAt.ae_notMem
+      (volume.restrict (Ioo (0 : ℝ) 1))] with u hu hg
   apply tendsto_quantile_of_continuousWithinAt μ ν hD hcdf hu
   by_contra hc
   exact hg ⟨hu, hc⟩
 
 private theorem map_invFun_of_map_eq {S : Type*} [MeasurableSpace S] [Nonempty S]
-    {g : S → ℝ} (hg : MeasurableEmbedding g) (μ : Measure ℝ) (ν : ProbabilityMeasure S)
-    {Z : ℝ → ℝ} (hZ : AEMeasurable Z μ) (hZlaw : μ.map Z = (ν.map g : Measure ℝ)) :
-    μ.map (hg.invFun ∘ Z) = (ν : Measure S) := by
+    {g : S → ℝ} (hg : MeasurableEmbedding g) (μ : Measure ℝ) (ν : Measure S)
+    {Z : ℝ → ℝ} (hZ : AEMeasurable Z μ) (hZlaw : μ.map Z = ν.map g) :
+    μ.map (hg.invFun ∘ Z) = ν := by
   rw [← AEMeasurable.map_map_of_aemeasurable hg.measurable_invFun.aemeasurable hZ, hZlaw]
-  change ((ν : Measure S).map g).map hg.invFun = (ν : Measure S)
   rw [Measure.map_map hg.measurable_invFun hg.measurable,
     hg.leftInverse_invFun.id, Measure.map_id]
 
@@ -256,7 +247,8 @@ private theorem ae_tendsto_invFun_quantile {S : Type*} [TopologicalSpace S]
   apply hreflect
   simpa only [hXeq, hYeq] using hu
 
-/-- **Joint-law Skorokhod coupling.** -/
+/-- **Joint-law Skorokhod coupling.** The canonical coordinates have laws `Q` and `P n`, and the
+path coordinates converge to the first coordinate almost everywhere. -/
 theorem exists_jointLaw_tendsto_ae_of_tendsto
     {S : Type*} [TopologicalSpace S] [TopologicalSpace.MetrizableSpace S]
     [SecondCountableTopology S]
