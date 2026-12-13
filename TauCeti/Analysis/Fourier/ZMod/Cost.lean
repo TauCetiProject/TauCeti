@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Fourier.CostModel
 public import TauCeti.Analysis.Fourier.ZMod.RadixTwo
-public import TauCeti.LinearAlgebra.Matrix.MulVec.Cost
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Data.ZMod.Count
 import TauCeti.Data.ZMod.FinEquiv
@@ -81,7 +81,7 @@ theorem _root_.Complex.constMulCost_exp_neg {N : ℕ} (hN : N ≠ 0) (j : ℕ) :
   have h (k : ℕ) : cexp (-(2 * π * I * j / N)) ^ k = 1 ↔ N ∣ j * k := by
     rw [Complex.exp_neg, inv_pow, inv_eq_one, he, ← pow_mul,
       (Complex.isPrimitiveRoot_exp N hN).pow_eq_one_iff_dvd]
-  simp only [constMulCost_eq_ite, h]
+  simp only [constMulCost_def, h]
 
 /-- All repetitions of a twiddle block have the same cost. Only the second half
 of the block contributes. -/

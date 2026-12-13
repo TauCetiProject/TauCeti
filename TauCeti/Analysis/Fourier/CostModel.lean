@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 
 /-!
-# Arithmetic costs of sparse complex matrix-vector products
+# Arithmetic cost model for Fourier transforms
 
 `Matrix.mulVecCost` counts real multiplications and additions, in that order.
 `TauCeti.factorizationCost` adds these counts for a list of factors, so that one
@@ -35,12 +35,12 @@ def constMulCost (c : ℂ) : ℕ × ℕ :=
   if c ^ 4 = 1 then 0 else if c ^ 8 = 1 then (2, 2) else (3, 3)
 
 /-- Cost by fourth and eighth power tests, useful for roots of unity. -/
-theorem constMulCost_eq_ite (c : ℂ) :
+theorem constMulCost_def (c : ℂ) :
     c.constMulCost = if c ^ 4 = 1 then 0 else if c ^ 8 = 1 then (2, 2) else (3, 3) :=
   constMulCost.eq_def c
 
 /-- The counting rule in terms of signs, quarter turns, and primitive eighth roots. -/
-theorem constMulCost_def (c : ℂ) :
+theorem constMulCost_eq_ite_fourth_root (c : ℂ) :
     c.constMulCost = if c = 1 ∨ c = -1 ∨ c = I ∨ c = -I then 0
       else if c ^ 4 = -1 then (2, 2) else (3, 3) := by
   have h : c ^ 4 = 1 ↔ c = 1 ∨ c = -1 ∨ c = I ∨ c = -I := by
@@ -54,7 +54,7 @@ theorem constMulCost_def (c : ℂ) :
 
 @[simp] theorem constMulCost_one : (1 : ℂ).constMulCost = 0 := by simp [constMulCost]
 
-@[simp] theorem constMulCost_I : I.constMulCost = 0 := by simp [constMulCost_def]
+@[simp] theorem constMulCost_I : I.constMulCost = 0 := by simp [constMulCost_eq_ite_fourth_root]
 
 @[simp] theorem constMulCost_neg (c : ℂ) : (-c).constMulCost = c.constMulCost := by
   simp only [constMulCost, (by decide : Even 4).neg_pow, (by decide : Even 8).neg_pow]
