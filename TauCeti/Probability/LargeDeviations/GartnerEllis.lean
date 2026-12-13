@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.LargeDeviations.LegendreRate
 public import TauCeti.Probability.LargeDeviations.Weak
 import TauCeti.Analysis.Convex.EpigraphOperations
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
 import TauCeti.Data.EReal.Operations
@@ -78,28 +77,6 @@ theorem convex_epigraph_inv_mul_log_lintegral_exp [MeasurableSpace E] [OpensMeas
     Prod.smul_mk, smul_eq_mul, Measure.logMGF_def, real_inner_smul_left]
   rw [EReal.coe_mul, EReal.le_coe_mul_iff_coe_inv_mul_le hc]
 
-/-- Outside the closed ball of radius `card κ * R`, some coordinate `± ⟪bᵢ, x⟫` of an
-orthonormal basis exceeds `R`: in the form used for exponential tightness, some
-`⟪± δ bᵢ, x⟫` is at least `δ R`. -/
-private theorem compl_closedBall_subset_iUnion {κ : Type*} [Fintype κ]
-    (b : OrthonormalBasis κ ℝ E) {δ R : ℝ} (hδ : 0 < δ) :
-    (Metric.closedBall (0 : E) (Fintype.card κ * R))ᶜ ⊆
-      ⋃ j : κ × Bool, {x | δ * R ≤ ⟪if j.2 then δ • b j.1 else -(δ • b j.1), x⟫} := by
-  intro x hx
-  by_contra hnot
-  simp only [mem_iUnion, mem_ofPred_eq, not_exists, not_le] at hnot
-  apply hx
-  rw [mem_closedBall_zero_iff]
-  have hi (i) : ‖⟪b i, x⟫‖ ≤ R := by
-    have h1 := hnot (i, true)
-    have h2 := hnot (i, false)
-    simp only [ite_true, Bool.false_eq_true, ite_false, real_inner_smul_left,
-      inner_neg_left] at h1 h2
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> nlinarith
-  refine (b.norm_le_sum_norm_inner x).trans ((Finset.sum_le_sum fun i _ ↦ hi i).trans_eq ?_)
-  simp
-
 /-! ### Exponential tightness and the closed-set upper bound -/
 
 variable [MeasurableSpace E] [OpensMeasurableSpace E] [FiniteDimensional ℝ E]
@@ -116,48 +93,29 @@ theorem isExponentiallyTight_of_limsup_lintegral_exp_inner_le (hε : Tendsto ε 
     (h0 : (0 : E) ∈ interior {t | Λ t < ⊤}) : IsExponentiallyTight l ε μ := by
   rw [isExponentiallyTight_iff]
   intro L
-  obtain ⟨ρ, hρ, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 h0)
-  set b := stdOrthonormalBasis ℝ E
-  set δ := ρ / 2
-  have hδ : 0 < δ := half_pos hρ
-  -- The `2 d` test vectors `± δ bᵢ` lie in the ball, where `Λ` is finite.
-  set w : Fin (Module.finrank ℝ E) × Bool → E := fun j ↦ if j.2 then δ • b j.1 else -(δ • b j.1)
-  have hw (j) : Λ (w j) ≠ ⊤ := by
-    refine (hball (mem_ball_zero_iff.2 ?_)).ne
-    have : ‖w j‖ = δ := by
-      simp only [w]
-      split_ifs <;> simp [norm_smul, b.orthonormal.1 j.1, abs_of_pos hδ]
-    rw [this]
-    exact half_lt_self hρ
-  set r : Fin (Module.finrank ℝ E) × Bool → ℝ := fun j ↦ (Λ (w j)).toReal
-  set R := (|L| + ∑ j, |r j|) / δ
-  refine ⟨Metric.closedBall 0 (Fintype.card (Fin (Module.finrank ℝ E)) * R),
-    isCompact_closedBall _ _, ?_⟩
-  have hcover := compl_closedBall_subset_iUnion b hδ (R := R)
+  obtain ⟨R, w, r, hr, hcover⟩ := exists_closedBall_compl_subset_iUnion_inner h0 L
+  refine ⟨Metric.closedBall 0 R, isCompact_closedBall _ _, ?_⟩
   calc limsup (fun i ↦ ((ε i : ℝ) : EReal) *
-        ENNReal.log (μ i (Metric.closedBall 0 (Fintype.card (Fin (Module.finrank ℝ E)) * R))ᶜ)) l
+        ENNReal.log (μ i (Metric.closedBall 0 R)ᶜ)) l
       ≤ limsup (fun i ↦ ((ε i : ℝ) : EReal) *
-          ENNReal.log (∑ j, μ i {x | δ * R ≤ ⟪w j, x⟫})) l :=
+          ENNReal.log (∑ j, μ i {x | r j + L ≤ ⟪w j, x⟫})) l :=
         ENNReal.limsup_coe_mul_log_mono (.of_forall fun i ↦
           (measure_mono hcover).trans (measure_iUnion_fintype_le _ _))
     _ = ⨆ j ∈ Finset.univ, limsup (fun i ↦ ((ε i : ℝ) : EReal) *
-          ENNReal.log (μ i {x | δ * R ≤ ⟪w j, x⟫})) l :=
+          ENNReal.log (μ i {x | r j + L ≤ ⟪w j, x⟫})) l :=
         ENNReal.limsup_coe_mul_log_sum _ _ hε fun _ ↦ hpos
     _ ≤ -(L : EReal) := iSup₂_le fun j _ ↦ ?_
   -- The one-set exponential Chebyshev bound along `w j`.
-  calc limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i {x | δ * R ≤ ⟪w j, x⟫})) l
-      ≤ ((-(δ * R) : ℝ) : EReal) + limsup (fun i ↦ ((ε i : ℝ) : EReal) *
+  calc limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i {x | r j + L ≤ ⟪w j, x⟫})) l
+      ≤ ((-(r j + L) : ℝ) : EReal) + limsup (fun i ↦ ((ε i : ℝ) : EReal) *
           ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (⟪w j, x⟫ / ε i)) ∂μ i)) l :=
         limsup_coe_mul_log_measure_le_of_lintegral_exp hpos
           (.of_forall fun _ ↦ (continuous_const.inner continuous_id).measurable.aemeasurable) _
-    _ ≤ ((-(δ * R) : ℝ) : EReal) + (r j : EReal) :=
-        add_le_add le_rfl ((hΛ _).trans (EReal.le_coe_toReal (hw j)))
+    _ ≤ ((-(r j + L) : ℝ) : EReal) + (r j : EReal) :=
+        add_le_add le_rfl ((hΛ _).trans (hr j))
     _ ≤ -(L : EReal) := by
         rw [← EReal.coe_add, ← EReal.coe_neg, EReal.coe_le_coe_iff]
-        have hR : δ * R = |L| + ∑ j, |r j| := mul_div_cancel₀ _ hδ.ne'
-        have := Finset.single_le_sum (f := fun j ↦ |r j|) (fun _ _ ↦ abs_nonneg _)
-          (Finset.mem_univ j)
-        linarith [le_abs_self L, le_abs_self (r j)]
+        linarith
 
 /-- **The closed-set upper bound with the Legendre rate.** In finite dimension, at an eventually
 positive inverse speed `ε → 0`, if the exponential moments of `⟪t, ·⟫` have rates

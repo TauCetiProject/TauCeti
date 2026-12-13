@@ -175,39 +175,65 @@ theorem inner_le_add_of_legendreRate_le {Λ : E → EReal} {t x : E} {r : ℝ} (
 
 end Seminormed
 
+/-- If `Λ t < ⊤` for all `t` near zero, then for every `L` the exterior of
+some closed ball is covered by finitely many half-spaces `⟪wⱼ, x⟫ ≥ rⱼ + L` with `Λ wⱼ ≤ rⱼ`. -/
+theorem exists_closedBall_compl_subset_iUnion_inner {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {Λ : E → EReal}
+    (h0 : (0 : E) ∈ interior {t | Λ t < ⊤}) (L : ℝ) :
+    ∃ (R : ℝ) (w : Fin (Module.finrank ℝ E) × Bool → E)
+      (r : Fin (Module.finrank ℝ E) × Bool → ℝ), (∀ j, Λ (w j) ≤ r j) ∧
+        (Metric.closedBall (0 : E) R)ᶜ ⊆ ⋃ j, {x | r j + L ≤ ⟪w j, x⟫} := by
+  obtain ⟨ρ, hρ, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 h0)
+  set b := stdOrthonormalBasis ℝ E
+  set δ := ρ / 2
+  have hδ : 0 < δ := half_pos hρ
+  -- The `2 d` test vectors `± δ bᵢ` lie in the ball, where `Λ` avoids `⊤`.
+  set w : Fin (Module.finrank ℝ E) × Bool → E := fun j ↦ if j.2 then δ • b j.1 else -(δ • b j.1)
+  have hw (j) : Λ (w j) ≠ ⊤ := by
+    refine (hball (mem_ball_zero_iff.2 ?_)).ne
+    have : ‖w j‖ = δ := by
+      simp only [w]
+      split_ifs <;> simp [norm_smul, b.orthonormal.1 j.1, abs_of_pos hδ]
+    rw [this]
+    exact half_lt_self hρ
+  set r : Fin (Module.finrank ℝ E) × Bool → ℝ := fun j ↦ (Λ (w j)).toReal
+  set R := (|L| + ∑ j, |r j|) / δ
+  refine ⟨Fintype.card (Fin (Module.finrank ℝ E)) * R, w, r,
+    fun j ↦ EReal.le_coe_toReal (hw j), ?_⟩
+  intro x hx
+  by_contra hnot
+  simp only [mem_iUnion, mem_ofPred_eq, not_exists, not_le] at hnot
+  have hbound (j) : ⟪w j, x⟫ < δ * R := by
+    rw [show δ * R = |L| + ∑ j, |r j| from mul_div_cancel₀ _ hδ.ne']
+    exact (hnot j).trans_le (by
+      rw [add_comm]
+      exact add_le_add (le_abs_self L) ((le_abs_self _).trans
+        (Finset.single_le_sum (fun i _ ↦ abs_nonneg (r i)) (Finset.mem_univ j))))
+  apply hx
+  rw [mem_closedBall_zero_iff]
+  have hi (i) : ‖⟪b i, x⟫‖ ≤ R := by
+    have h1 := hbound (i, true)
+    have h2 := hbound (i, false)
+    simp only [w, ite_true, Bool.false_eq_true, ite_false, real_inner_smul_left,
+      inner_neg_left] at h1 h2
+    rw [Real.norm_eq_abs, abs_le]
+    constructor <;> nlinarith
+  refine (b.norm_le_sum_norm_inner x).trans ((Finset.sum_le_sum fun i _ ↦ hi i).trans_eq ?_)
+  simp
+
 /-- **Goodness of the Legendre transform.** In finite dimension, if `0` is an interior point
 of `{t | Λ t < ⊤}`, then `legendreRate Λ` is a good rate function. -/
 theorem isGoodRateFunction_legendreRate {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {Λ : E → EReal}
     (h0 : (0 : E) ∈ interior {t | Λ t < ⊤}) : IsGoodRateFunction (legendreRate Λ) := by
   refine ⟨lowerSemicontinuous_legendreRate Λ, fun α hα ↦ ?_⟩
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 h0)
-  set b := stdOrthonormalBasis ℝ E
-  set δ := ε / 2
-  -- Real upper bounds for `Λ` at the points `±δ bᵢ` of the ball.
-  have hfin (v : E) (hv : ‖v‖ = δ) : ∃ r : ℝ, Λ v ≤ r := by
-    obtain ⟨r, hr, -⟩ := EReal.lt_iff_exists_real_btwn.1
-      (hball (mem_ball_zero_iff.2 (by rw [hv]; exact half_lt_self hε)))
-    exact ⟨r, hr.le⟩
-  have hnorm (i) : ‖δ • b i‖ = δ := by
-    rw [norm_smul, b.orthonormal.1 i, mul_one, Real.norm_of_nonneg (by positivity)]
-  choose r hr using fun i ↦ hfin _ (hnorm i)
-  choose r' hr' using fun i ↦ hfin _ ((norm_neg _).trans (hnorm i))
-  -- On the sublevel set, each coordinate `⟪bᵢ, x⟫` is bounded.
-  have hcoord (x : E) (hx : legendreRate Λ x ≤ α) (i) :
-      |⟪b i, x⟫| ≤ (|r i| + |r' i| + α.toReal) / δ := by
-    have h1 := inner_le_add_of_legendreRate_le (hr i) hα hx
-    have h2 := inner_le_add_of_legendreRate_le (hr' i) hα hx
-    rw [real_inner_smul_left] at h1
-    rw [inner_neg_left, real_inner_smul_left] at h2
-    rw [le_div_iff₀ (by positivity)]
-    rcases abs_cases ⟪b i, x⟫ with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h] <;>
-      nlinarith [le_abs_self (r i), le_abs_self (r' i), abs_nonneg (r i), abs_nonneg (r' i)]
-  refine (isCompact_closedBall 0 (∑ i, (|r i| + |r' i| + α.toReal) / δ)).of_isClosed_subset
+  obtain ⟨R, w, r, hr, hcover⟩ := exists_closedBall_compl_subset_iUnion_inner h0 (α.toReal + 1)
+  refine (isCompact_closedBall 0 R).of_isClosed_subset
     ((lowerSemicontinuous_legendreRate Λ).isClosed_preimage α) fun x hx ↦ ?_
-  rw [mem_closedBall_zero_iff]
-  exact (b.norm_le_sum_norm_inner x).trans
-    (Finset.sum_le_sum fun i _ ↦ (Real.norm_eq_abs _).trans_le (hcoord x hx i))
+  by_contra hout
+  obtain ⟨j, hj⟩ := mem_iUnion.1 (hcover hout)
+  change r j + (α.toReal + 1) ≤ ⟪w j, x⟫ at hj
+  linarith [inner_le_add_of_legendreRate_le (hr j) hα hx]
 
 end TauCeti.Probability
 
