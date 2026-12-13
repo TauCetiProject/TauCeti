@@ -93,7 +93,8 @@ variable [DecidableEq σ] [Finite σ]
 /-- For finitely many distinct points over a field, the ideal of the doubled points is the
 intersection of the kernels of the first jets at the points. -/
 theorem doubleIdeal_eq_iInf_ker_jetAlgebra [Finite ι] (hP : Function.Injective P) :
-    doubleIdeal P = ⨅ i, RingHom.ker (jetAlgebra (P i)) := by
+    doubleIdeal P =
+      ⨅ i, RingHom.ker (jetAlgebra (P i) : MvPolynomial σ k →+* TrivSqZeroExt k (σ → k)) := by
   simp only [doubleIdeal_eq_iInf hP, ker_jetAlgebra]
 
 /-- **Simultaneous first-jet interpolation.** At finitely many distinct points in finitely many
@@ -102,7 +103,9 @@ polynomial. -/
 theorem exists_forall_jetAlgebra_eq [Finite ι] (hP : Function.Injective P)
     (y : ι → TrivSqZeroExt k (σ → k)) : ∃ f : MvPolynomial σ k, ∀ i, jetAlgebra (P i) f = y i := by
   choose g hg using fun i ↦ jetAlgebra_surjective (P i) (y i)
-  have hcop : Pairwise (IsCoprime on fun i ↦ RingHom.ker (jetAlgebra (P i))) := fun i j h ↦ by
+  have hcop : Pairwise (IsCoprime on fun i ↦
+      RingHom.ker (jetAlgebra (P i) : MvPolynomial σ k →+* TrivSqZeroExt k (σ → k))) :=
+    fun i j h ↦ by
     simpa only [ker_jetAlgebra] using isCoprime_ker_eval_sq (hP.ne h)
   obtain ⟨f, hf⟩ := Ideal.exists_forall_sub_mem_ideal hcop g
   refine ⟨f, fun i ↦ ?_⟩

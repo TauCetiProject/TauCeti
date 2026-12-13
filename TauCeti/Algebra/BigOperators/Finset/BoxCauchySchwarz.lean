@@ -192,8 +192,8 @@ theorem sum_sum_sum_mul_pow_eight_le {s : Finset α} {t : Finset β} {r : Finset
   have h₁ : _ ≤ #s * #t * X := sq_sum_sum_sum_mul_le G v w hu
   have h₂ : X ^ 2 ≤ #s * #(r ×ˢ r) * Y := sq_sum_sum_sq_le G w hv
   have h₃ := sq_sum_sum_sq_le_octahedral (s := s) G hw
-  have hX₀ : 0 ≤ X := sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ sq_nonneg _
-  have hY₀ : 0 ≤ Y := sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ sq_nonneg _
+  have _ : 0 ≤ X := sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ sq_nonneg _
+  have _ : 0 ≤ Y := sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ sq_nonneg _
   simp only [card_product, Nat.cast_mul] at h₂ h₃
   calc _ = ((∑ x ∈ s, ∑ y ∈ t, ∑ z ∈ r, G x y z * u x y * v x z * w y z) ^ 2) ^ 4 := by ring
     _ ≤ (#s * #t * X) ^ 4 := pow_le_pow_left₀ (sq_nonneg _) h₁ 4

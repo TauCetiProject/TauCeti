@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ZLattice.ComapIndex
-public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction
+public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction.AveragedPullback
 public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Sizes
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+import TauCeti.Basic.NNReal.ISup
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
@@ -38,6 +39,17 @@ bounded size `φ` of degree `A` at `v` and every torsion point `y`. For `c ∈ R
   of degree `B` for a twisted multiplier, so the bound at `F c w` applies to it; the constant `1`
   on the kernel of `c` compares its sizes with those of `t`; and the eigensums add up to
   `#(c⁻¹ L ⧸ L) · (t ∘ (F c)⁻¹)`.
+* **The constant `1` on the kernel of `c`**
+  (`TauCeti.IsHermitianAction.hasShiftBound_one_of_averagedPullback_eq_smul`). Let `c` be coprime
+  to `star c`, and let the averaged pull-back along `c`
+  (`TauCeti.IsHermitianAction.averagedPullback`) act on theta functions as a scalar `μ` with
+  `v μ = 1`. If `p` is a prime with `v p < 1`, then every torsion point `w` with `F c w ∈ L` and
+  `p ^ n • w ∈ L` has the constant `1` in every degree `A` such that `B - A` has a positive
+  Riemann form. Write `w ≡ F (star c) g`
+  modulo `L` with `F c g ∈ L`. Translating the scalar identity by `F (star c) g` multiplies its
+  terms by `p ^ n`-th roots of unity `ζ`, and `v (ζ - 1) < 1`. So the ultrametric inequality gives
+  `φ (x) ≤ max (φ (x + w)) (ρ · sup φ)` with `ρ < 1` for the sizes `φ` of degree `B`, and hence
+  `(sup φ) ^ 2 ≤ sup_x φ (x) φ (x + w)`.
 * **Existence of a constant** (`TauCeti.IsHermitianAction.eventually_hasShiftBound`). Suppose that
   arbitrarily close to `0` there are continuous linear maps `e` with `F c ∘ e = id` for some
   `c ∈ R` such that the torsion points `y` with `F c y ∈ L` have the constant `1` in degree
@@ -55,6 +67,8 @@ bounded size `φ` of degree `A` at `v` and every torsion point `y`. For `c ∈ R
 ## Main declarations
 
 * `TauCeti.IsHermitianAction.hasShiftBound_of_map`: constants descend along `c`.
+* `TauCeti.IsHermitianAction.hasShiftBound_one_of_averagedPullback_eq_smul`: the constant `1` on
+  the torsion points of `p`-power order killed by `c`.
 * `TauCeti.IsHermitianAction.eventually_hasShiftBound`: some constant exists.
 * `TauCeti.IsHermitianAction.hasMultiplicativeThetaNorm_of_frequently_hasShiftBound`: the
   multiplicative theta norm.
@@ -62,6 +76,7 @@ bounded size `φ` of degree `A` at `v` and every torsion point `y`. For `c ∈ R
 ## Provenance
 
 Adapted from `New.ThetaTori.IsHermitianAction.hasShiftBound_of_torsionAction`,
+`New.ThetaTori.IsHermitianAction.hasShiftBound_one_of_ker`,
 `New.ThetaTori.IsHermitianAction.eventually_hasShiftBound` and
 `New.ThetaTori.IsHermitianAction.hasMultiplicativeNorm_of_frequently_hasShiftBound`, together with
 the private `torsionAction_surjective` (file
@@ -69,10 +84,12 @@ the private `torsionAction_surjective` (file
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
 Anthropic, PBC). Here the descent and the existence of a constant require the constant `1` on the
 kernels only in the degree in which it is used, and `c ≠ 0` in a domain finite over `ℤ` is replaced
-by the injectivity of `F c`, or by its right inverse `e`. The pull-back of the form
-(`TauCeti.IsHermitianAction.pullbackForm`) and the reflection of torsion points
-(`ZLattice.mem_torsionPoints_of_map_mem`), adapted from the private `isHermitianAction_pullForm`
-and `mem_torsionPoints` of the same file, are in
+by the injectivity of `F c`, or by its right inverse `e`. The constant `1` on the kernel takes the
+scalar `μ` of the averaged pull-back with `v μ = 1` as its hypothesis, where the source derives
+`v μ = 1` from the theta identity `μ ^ 8 = det (F (star c)) ^ 8` and `v (det F (star c)) = 1`.
+The pull-back of the form (`TauCeti.IsHermitianAction.pullbackForm`) and the reflection of
+torsion points (`ZLattice.mem_torsionPoints_of_map_mem`), adapted from the private
+`isHermitianAction_pullForm` and `mem_torsionPoints` of the same file, are in
 `TauCeti.Analysis.Complex.AppellHumbert.HermitianAction` and
 `TauCeti.Algebra.Module.ZLattice.ComapIndex`.
 -/
@@ -344,6 +361,172 @@ theorem hasShiftBound_of_map (hc : Injective (F c))
     _ = C * (v n)⁻¹ ^ 2 * S := by ring
 
 end Descent
+
+/-! ### The constant `1` on the kernel of `c` -/
+
+section Kernel
+
+variable [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L] {v : Valuation ℂ ℝ≥0}
+
+omit [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- Two normalised translates by torsion points `a`, `b`, evaluated at `0`, are measured by the
+size at `a + b`: `v (N_a (N_b f) (0)) = φ (a + b)` for the size `φ` of `f` in degree `B`. -/
+private theorem valuation_normalizedTranslate_normalizedTranslate_apply_zero (f : V → ℂ) {a b : V}
+    (ha : a ∈ L.torsionPoints) (hb : b ∈ L.torsionPoints) :
+    v (h.appellHumbertData.normalizedTranslate (F β) a
+      (h.appellHumbertData.normalizedTranslate (F β) b f) 0) =
+        thetaSize L v B f (⟨a, ha⟩ + ⟨b, hb⟩) := by
+  have hsize := thetaSize_normalizedTranslate (v := v) h.appellHumbertData (F β)
+    (h.appellHumbertData.normalizedTranslate (F β) b f) ⟨a, ha⟩ 0
+    (h.map_mem_torsionPoints (c := β) ha)
+  rw [thetaSize_normalizedTranslate h.appellHumbertData (F β) f ⟨b, hb⟩ (0 + ⟨a, ha⟩)
+    (h.map_mem_torsionPoints (c := β) hb), zero_add, form_appellHumbertData] at hsize
+  rw [← hsize, thetaSize_apply]
+  simp
+
+/-- **One step of the ultrametric argument.** Let the averaged pull-back along `c` act on a theta
+function `f` as a scalar `μ` with `v μ = 1`, let `w ≡ F (star c) g` modulo `L` with `F c g ∈ L`,
+and let `ρ` bound the valuations `v (ζ - 1)` of the phases `ζ = exp (2πi E (F c z, F c g))`,
+`z ∈ (star c)⁻¹ L ⧸ L`. Then the size `φ` of `f` satisfies
+`φ (x) ≤ max (φ (x + w)) (ρ · sup φ)` at every torsion point `x`. -/
+private theorem thetaSize_le_max {e : V ≃L[ℂ] V} (he : ∀ x, e x = F (star c) x)
+    {μ : ℂ} (hvμ : v μ = 1) {f : V → ℂ} (hf : f ∈ h.appellHumbertData.thetaSpace)
+    (hfμ : h.averagedPullback c e f = μ • f) {g : V} {w : L.torsionPoints} (hg : F c g ∈ L)
+    (hwg : (w : V) - F (star c) g ∈ L) {ρ : ℝ≥0}
+    (hρ : ∀ z : ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+        L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V)),
+      v ((Circle.exp (2 * π * h.appellHumbertData.riemannForm (F c z.out) (F c g)) : ℂ) - 1) ≤ ρ)
+    (x : L.torsionPoints) :
+    thetaSize L v B f x ≤ max (thetaSize L v B f (x + w)) (ρ * ⨆ y, thetaSize L v B f y) := by
+  have hinj : Injective (F (star c)) := fun a b hab ↦ e.injective (by rw [he, he, hab])
+  have := h.finite_quotient hinj
+  let _ : Fintype (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V))) := Fintype.ofFinite _
+  have hφ := thetaSize_mem_thetaSizes (v := v) h.isAmpleType hf
+  rw [form_appellHumbertData] at hφ
+  -- `x = F (star c) q` for the torsion point `q = e⁻¹ x`, and `F (star c) g ≡ w` is a torsion point
+  have hxq : F (star c) (e.symm x) = x := by rw [← he, e.apply_symm_apply]
+  have hq : e.symm x ∈ L.torsionPoints :=
+    h.mem_torsionPoints_of_map_mem (c := star c) hinj (by rw [hxq]; exact x.property)
+  have hdg : F (star c) g ∈ L.torsionPoints := by
+    simpa using sub_mem w.property (L.le_torsionPoints hwg)
+  have h0 : (0 : V) ∈ L.torsionPoints := zero_mem _
+  -- the difference formula of the scalar averaged pull-back, translated by `x = F (star c) q`
+  have hdiff := h.mul_normalizedTranslate_eq_mul_normalizedTranslate_sub_sum he hf hfμ hg
+    (e.symm x)
+  rw [hxq] at hdiff
+  -- its main term is measured by `φ (x + w)`
+  have hmain : v (μ * h.appellHumbertData.normalizedTranslate (F β) x
+      (h.appellHumbertData.normalizedTranslate (F β) (F (star c) g) f) 0) =
+        thetaSize L v B f (x + w) := by
+    rw [v.map_mul, hvμ, one_mul,
+      h.valuation_normalizedTranslate_normalizedTranslate_apply_zero f x.property hdg]
+    refine factorsThrough_mkQ_of_mem_thetaSizes hφ ?_
+    simpa [Submodule.Quotient.eq] using sub_mem_comm_iff.mp hwg
+  -- each term of the error is at most `ρ · sup φ`
+  have herror : v (∑ z : ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+        L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V)),
+      ((Circle.exp (2 * π * h.appellHumbertData.riemannForm (F c z.out) (F c g)) : ℂ) - 1) *
+        h.appellHumbertData.normalizedTranslate (F β) (F c (e.symm x))
+          (h.appellHumbertData.normalizedTranslate (F β) (F c z.out) f) 0) ≤
+      ρ * ⨆ y, thetaSize L v B f y := by
+    refine v.map_sum_le fun z _ ↦ ?_
+    have hz : (z.out : V) ∈ L.torsionPoints :=
+      h.mem_torsionPoints_of_map_mem (c := star c) hinj
+        (L.le_torsionPoints ((ZLattice.mem_comap ℂ L _).mp z.out.property))
+    rw [v.map_mul, h.valuation_normalizedTranslate_normalizedTranslate_apply_zero f
+      (h.map_mem_torsionPoints hq) (h.map_mem_torsionPoints hz)]
+    exact mul_le_mul' (hρ z) (le_iSup_of_mem_thetaSizes hφ _)
+  calc thetaSize L v B f x
+      = v (μ * h.appellHumbertData.normalizedTranslate (F β) x
+          (h.appellHumbertData.normalizedTranslate (F β) 0 f) 0) := by
+        rw [v.map_mul, hvμ, one_mul,
+          h.valuation_normalizedTranslate_normalizedTranslate_apply_zero f x.property h0]
+        exact congrArg _ (add_zero x).symm
+    _ ≤ max (thetaSize L v B f (x + w)) (ρ * ⨆ y, thetaSize L v B f y) := by
+        rw [normalizedTranslate_zero, hdiff, ← hmain]
+        exact (v.map_sub _ _).trans (max_le_max le_rfl herror)
+
+omit [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- If `c` is coprime to `star c`, `F c w ∈ L` and `p ^ n • w ∈ L` for a prime `p` with
+`v p < 1`, then `w ≡ F (star c) g` modulo `L` for some `g` with `F c g ∈ L`, such that the
+phases `exp (2πi E (F c z, F c g))`, `z ∈ (star c)⁻¹ L`, are `p ^ n`-th roots of unity and
+hence have `v (ζ - 1)` bounded by a single `ρ < 1`. -/
+private theorem exists_sub_map_star_mem_and_valuation_sub_one_le {e : V ≃L[ℂ] V}
+    (he : ∀ x, e x = F (star c) x) [Module.Finite ℤ L] (hc : IsCoprime c (star c)) {p n : ℕ}
+    (hp : p.Prime) (hvp : v p < 1) {w : V} (hcw : F c w ∈ L) (hpw : p ^ n • w ∈ L) :
+    ∃ g : V, F c g ∈ L ∧ w - F (star c) g ∈ L ∧ ∃ ρ : ℝ≥0, ρ < 1 ∧
+      ∀ z : ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+          L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V)),
+        v ((Circle.exp (2 * π * h.appellHumbertData.riemannForm (F c z.out) (F c g)) : ℂ) - 1) ≤
+          ρ := by
+  have hinj : Injective (F (star c)) := fun a b hab ↦ e.injective (by rw [he, he, hab])
+  have := h.finite_quotient hinj
+  let _ : Fintype (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V))) := Fintype.ofFinite _
+  -- `g = F b w`, where `a c + b (star c) = 1`, so that `w - F (star c) g = F a (F c w)`
+  obtain ⟨a, b, hab⟩ := hc
+  have hwg : w - F (star c) (F b w) ∈ L := by
+    -- apply `F` to `a c + (star c) b = 1` at `w`
+    have hdg : F a (F c w) + F (star c) (F b w) = w := by
+      simpa [mul_comm b] using congr($(congrArg F hab) w)
+    rw [← eq_sub_of_add_eq hdg]
+    exact h.map_mem a hcw
+  -- `E (F c z, F c (p ^ n • g)) = E (F c (F (star c) z), p ^ n • g)` pairs two vectors of `L`
+  have hm : p ^ n • F b w ∈ L := by
+    rw [← map_nsmul]
+    exact h.map_mem b hpw
+  have hζ (z : ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V))) :
+      v ((Circle.exp (2 * π * h.appellHumbertData.riemannForm (F c z.out) (F c (F b w))) : ℂ) -
+        1) < 1 := by
+    have hl : F c (F (star c) z.out) ∈ L :=
+      h.map_mem c ((ZLattice.mem_comap ℂ L _).mp z.out.property)
+    -- by adjointness, `E (F c (F (star c) z), p ^ n • g) = p ^ n * E (F c z, F c g)`, so the
+    -- phase `ζ = exp (2πi E (F c z, F c g))` is a `p ^ n`-th root of unity
+    have h1 : Circle.exp (2 * π * h.appellHumbertData.riemannForm (F c z.out) (F c (F b w))) ^
+        (p ^ n) = 1 := by
+      have h0 : Circle.exp (2 * π * h.appellHumbertData.riemannForm
+          (F c (F (star c) z.out)) (p ^ n • F b w)) = 1 :=
+        h.appellHumbertData.circleExp_two_pi_mul_riemannForm_eq_one ⟨_, hl⟩ ⟨_, hm⟩
+      rw [← F.map_apply_map_comm, h.riemannForm_apply_map, star_star] at h0
+      simpa only [map_nsmul, nsmul_eq_mul, mul_left_comm, Circle.exp_natCast_mul] using h0
+    refine (pow_lt_one_iff (pow_ne_zero n hp.ne_zero)).mp
+      ((v.map_sub_one_pow_le_of_pow_eq_one hp ?_).trans_lt hvp)
+    rw [← Circle.coe_pow, h1, Circle.coe_one]
+  let r (z : ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+      L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V))) : ℝ≥0 :=
+    v ((Circle.exp (2 * π * h.appellHumbertData.riemannForm (F c z.out) (F c (F b w))) : ℂ) - 1)
+  exact ⟨F b w, by rw [F.map_apply_map_comm c b]; exact h.map_mem b hcw, hwg, Finset.univ.sup r,
+    (Finset.sup_lt_iff zero_lt_one).mpr fun z _ ↦ hζ z,
+    fun z ↦ Finset.le_sup (f := r) (Finset.mem_univ z)⟩
+
+/-- **The constant `1` on the kernel of `c`.** Let `V ⧸ L` be a complex torus with a Hermitian
+action of a commutative ring `R` with involution, let `v` be a valuation of `ℂ`, and let `c ∈ R`
+be coprime to `star c`, with `F (star c)` invertible (represented by `e`). Suppose that the
+averaged pull-back along `c` (`TauCeti.IsHermitianAction.averagedPullback`) acts on theta functions
+as a scalar `μ` with `v μ = 1`. Let `p` be a prime with `v p < 1`, and let `A` be a form such that
+`B - A` has a positive Riemann form. Then every torsion point `w` with `F c w ∈ L` and
+`p ^ n • w ∈ L` has the constant `1` in degree `A`. -/
+theorem hasShiftBound_one_of_averagedPullback_eq_smul {e : V ≃L[ℂ] V}
+    (he : ∀ x, e x = F (star c) x) {μ : ℂ}
+    (hμ : ∀ t ∈ h.appellHumbertData.thetaSpace, h.averagedPullback c e t = μ • t)
+    (hvμ : v μ = 1) (hc : IsCoprime c (star c)) {p n : ℕ} (hp : p.Prime) (hvp : v p < 1)
+    {A : V →L[ℝ] V →L[ℂ] ℂ} (h_pos : (B - A).HasPositiveRiemannForm) {w : L.torsionPoints}
+    (hcw : F c w ∈ L) (hpw : p ^ n • (w : V) ∈ L) :
+    HasShiftBound L v A w 1 := by
+  obtain ⟨g, hg, hwg, ρ, hρ, hζ⟩ :=
+    h.exists_sub_map_star_mem_and_valuation_sub_one_le he hc hp hvp hcw hpw
+  refine HasShiftBound.of_hasPositiveRiemannForm_sub h.isAmpleType
+    (by rwa [form_appellHumbertData]) fun f hf y ↦ ?_
+  have hφ := thetaSize_mem_thetaSizes (v := v) h.isAmpleType hf
+  rw [form_appellHumbertData] at hφ ⊢
+  rw [one_mul]
+  calc thetaSize L v B f y ^ 2 ≤ (⨆ x, thetaSize L v B f x) ^ 2 := by
+        grw [le_iSup_of_mem_thetaSizes hφ y]
+    _ ≤ _ := NNReal.iSup_sq_le_of_le_max hρ (h.thetaSize_le_max he hvμ hf (hμ f hf) hg hwg hζ)
+
+end Kernel
 
 /-! ### Existence of a constant -/
 

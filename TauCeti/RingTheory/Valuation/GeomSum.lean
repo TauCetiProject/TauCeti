@@ -72,7 +72,7 @@ theorem map_geom_sum_pow_le (v : Valuation R Γ₀) {α : R} (hα : v α ≤ 1) 
   induction n with
   | zero => simp
   | succ n ih =>
-    have hαpow : v (α ^ d ^ n) ≤ 1 := (v.map_pow α (d ^ n)).trans_le (pow_le_one' hα _)
+    have hαpow : v (α ^ d ^ n) ≤ 1 := (v.map_pow α (d ^ n)).trans_le (pow_le_one hα _)
     have hsub : v (α ^ d ^ n - 1) ≤ v (α - 1) := v.map_pow_sub_one_le hα (d ^ n)
     have hstep : v (∑ j ∈ Finset.range d, (α ^ d ^ n) ^ j) ≤ max (v (α - 1)) (v (d : R)) :=
       (v.map_geom_sum_le_max hαpow d).trans (max_le_max hsub le_rfl)
@@ -103,8 +103,8 @@ theorem pow_dvd_geom_sum_pow (v : Valuation R Γ₀) {α : R} {d m n : ℕ}
     · have hsub : v (α - 1) = v α := v.map_sub_eq_of_lt_left (v.map_one.symm ▸ hα)
       have hmax : 1 < max (v (α - 1)) (v (d : R)) :=
         hα.trans_le (hsub ▸ le_max_left _ _)
-      have hpow := one_lt_pow' hmax n.succ_ne_zero
-      exact absurd ((hpow.trans_le h).trans_le (pow_le_one' (v.map_natCast_le_one d) m))
+      have hpow := one_lt_pow hmax n.succ_ne_zero
+      exact absurd ((hpow.trans_le h).trans_le (pow_le_one (v.map_natCast_le_one d) m))
         (lt_irrefl 1)
 
 end Valuation

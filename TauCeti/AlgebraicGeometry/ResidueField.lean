@@ -38,6 +38,8 @@ give residue-field generators even after restricting the source to an open subsc
   residue field at `x` iff it is invertible in the residue field at `f x`, for any morphism `f`.
 * `AlgebraicGeometry.Spec.natCast_residueField_ne_zero_iff`: `N` is invertible in the residue field
   of `Spec K` at any point iff it is invertible in the field `K`.
+* `AlgebraicGeometry.Scheme.intCast_residueField_ne_zero_of_isUnit`: an integer invertible on `X`
+  is nonzero in every residue field of `X`.
 * `AlgebraicGeometry.Spec.isSepClosed_residueField`: the residue field of the spectrum of a
   separably closed field is separably closed.
 * `AlgebraicGeometry.Spec.isIso_fromSpecResidueField`: for a field `k`, the morphism
@@ -123,6 +125,13 @@ theorem Spec.natCast_residueField_ne_zero_iff {K : Type u} [Field K] {N : ℕ}
     (s : Spec (.of K)) : (N : (Spec (.of K)).residueField s) ≠ 0 ↔ (N : K) ≠ 0 := by
   rw [← map_natCast (Scheme.Spec.residueFieldIsoOfField s).inv.hom]
   exact map_ne_zero _
+
+/-- An integer invertible on `X` is nonzero in every residue field of `X`. -/
+theorem Scheme.intCast_residueField_ne_zero_of_isUnit {X : Scheme.{u}} {n : ℤ}
+    (hn : IsUnit (n : Γ(X, ⊤))) (x : X) : (n : X.residueField x) ≠ 0 := by
+  have := hn.map (X.Γevaluation x).hom
+  rw [map_intCast] at this
+  exact this.ne_zero
 
 /-- The residue field of the spectrum of a separably closed field is separably closed: it is the
 field itself (`AlgebraicGeometry.Scheme.Spec.residueFieldIsoOfField`). -/

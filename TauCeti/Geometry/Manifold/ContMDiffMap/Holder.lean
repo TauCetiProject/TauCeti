@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMap
-public import TauCeti.Geometry.Manifold.ContMDiff.Holder.CompPositiveOrder
+public import TauCeti.Geometry.Manifold.ContMDiff.Holder.Comp.PositiveOrder
 
 /-!
 # Bundled `C^{k,α}` maps between manifolds
