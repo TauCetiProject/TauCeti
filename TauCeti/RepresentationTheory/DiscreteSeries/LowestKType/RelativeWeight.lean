@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
+import TauCeti.Algebra.Ring.Int.Units
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fintype.BigOperators
@@ -39,8 +40,8 @@ and `ε r = ε' c` (see `TauCeti.lowestKType_def`), which this relabelling prese
 
 * `TauCeti.two_mul_fockRelWeight`, `TauCeti.DiscreteSeries.HasGap.two_mul_fockRelWeight`: twice
   the relative weight as the shifted entry plus sums of signs.
-* `TauCeti.intUnits_mul_eq_ite`, `TauCeti.intUnits_mul_sign_add_eq_of_pos`,
-  `TauCeti.intUnits_mul_sign_add_eq_zero_of_abs_lt`: identities between products of signs.
+* `Int.units_coe_mul_eq_ite`, `Int.units_mul_sign_add_eq_of_pos`,
+  `Int.units_mul_sign_add_eq_zero_of_abs_lt`: identities between products of signs.
 * `TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq`: matched rows and columns have equal
   relative weights.
 
@@ -56,7 +57,7 @@ matched relative weights are opposite.
 Also adapted from the second half of the closed Tau Ceti pull request
 [#56122](https://github.com/TauCetiProject/TauCeti/pull/56122) by tauceti-ai-for-science:
 `fockRelWeight`, `two_mul_fockRelWeight`, `IsMatching.fockRelWeight_eq` and its summand lemmas,
-here `intUnits_mul_sign_add_eq_of_pos` and `intUnits_mul_sign_add_eq_zero_of_abs_lt`.
+here `Int.units_mul_sign_add_eq_of_pos` and `Int.units_mul_sign_add_eq_zero_of_abs_lt`.
 -/
 
 public section
@@ -78,12 +79,6 @@ theorem fockRelWeight_def (ε : I → ℤˣ) (ε' : I' → ℤˣ) (γ : ℤ) (l 
     fockRelWeight ε ε' γ l r = lowestKType ε l r - γ + #{c | ε r ≠ ε' c} :=
   (rfl)
 
-/-- The product of two signs `e e' : ℤˣ`, read in `ℤ`, is `1` when they agree and `-1`
-otherwise. -/
-theorem intUnits_mul_eq_ite (e e' : ℤˣ) : (e : ℤ) * e' = if e = e' then 1 else -1 := by
-  rcases Int.units_eq_one_or e with rfl | rfl <;> rcases Int.units_eq_one_or e' with rfl | rfl <;>
-    decide
-
 variable {gap : ℕ} {ε : I → ℤˣ} {ε' : I' → ℤˣ} {γ γ' : ℤ} {l : I → ℤ} {m : I' → ℤ}
 
 /-- **Twice the relative weight** is the shifted entry `l r - 2γ + n'` plus
@@ -97,12 +92,12 @@ theorem two_mul_fockRelWeight (hl : Function.Injective l) (r : I)
       ∑ j, (ε r : ℤ) * ε j * (l j - l r).sign := by
     push_cast [twoRhoOn_def, card_filter, ← sum_sub_distrib]
     refine sum_congr rfl fun j _ ↦ ?_
-    rw [intUnits_mul_eq_ite]
+    rw [Int.units_coe_mul_eq_ite]
     rcases lt_trichotomy (l j) (l r) with h | h | h <;> by_cases he : ε r = ε j <;>
       simp [he, h, h.not_gt, Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos]
   have h_cols : (2 * #{c | ε r ≠ ε' c} : ℤ) = card I' - ∑ c, (ε r : ℤ) * ε' c := by
     push_cast [Fintype.card_eq_sum_ones, card_filter, ← sum_sub_distrib, mul_sum,
-      intUnits_mul_eq_ite]
+      Int.units_coe_mul_eq_ite]
     refine sum_congr rfl fun c _ ↦ ?_
     by_cases he : ε r = ε' c <;> simp [he]
   rw [fockRelWeight_def, mul_add, mul_sub, two_mul_lowestKType ε hl r hpar, shiftedEntry_def,
@@ -115,34 +110,6 @@ theorem DiscreteSeries.HasGap.two_mul_fockRelWeight (hg : HasGap gap ε l) (r : 
     2 * fockRelWeight ε ε' γ l r = shiftedEntry γ (card I') l r +
       ∑ j, (ε r : ℤ) * ε j * (l j - l r).sign - ∑ c, (ε r : ℤ) * ε' c :=
   TauCeti.two_mul_fockRelWeight hg.injective r (hg.parity r)
-
-/-! ### Termwise comparisons -/
-
-/-- Let `e₁ e₂ e₃ e₄` be signs and `a b` integers such that `e₁ e₃ a` and `e₂ e₄ b` are positive.
-Then `e₃ e₄ sign (b - a) + e₁ e₄ = e₁ e₂ sign (b - a) + e₃ e₂`. These are the summands of
-`TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq` at matched pairs `(r, c)`, `(j, d)` with
-signs `e₁`, `e₃`, resp. `e₂`, `e₄`, and common shifted entries `a`, resp. `b`. -/
-theorem intUnits_mul_sign_add_eq_of_pos (e₁ e₂ e₃ e₄ : ℤˣ) {a b : ℤ}
-    (ha : 0 < (e₁ * e₃ : ℤˣ) * a)
-    (hb : 0 < (e₂ * e₄ : ℤˣ) * b) :
-    (e₃ : ℤ) * e₄ * (b - a).sign + e₁ * e₄ = e₁ * e₂ * (b - a).sign + e₃ * e₂ := by
-  rcases lt_trichotomy (b - a) 0 with h | h | h <;>
-    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
-    obtain rfl | rfl := Int.units_eq_one_or e₁ <;> obtain rfl | rfl := Int.units_eq_one_or e₂ <;>
-    obtain rfl | rfl := Int.units_eq_one_or e₃ <;> obtain rfl | rfl := Int.units_eq_one_or e₄ <;>
-    simp at ha hb ⊢ <;> omega
-
-/-- Let `e₁ e₂ e₃` be signs and `a b` integers with `|b| < e₁ e₃ a`. Then
-`e₁ e₂ sign (b - a) + e₃ e₂ = 0`. This is the summand of
-`TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq` at a central index of sign `e₂` and shifted
-entry `b`. -/
-theorem intUnits_mul_sign_add_eq_zero_of_abs_lt (e₁ e₂ e₃ : ℤˣ) {a b : ℤ}
-    (hb : |b| < (e₁ * e₃ : ℤˣ) * a) : (e₁ : ℤ) * e₂ * (b - a).sign + e₃ * e₂ = 0 := by
-  rw [abs_lt] at hb
-  rcases lt_trichotomy (b - a) 0 with h | h | h <;>
-    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
-    obtain rfl | rfl := Int.units_eq_one_or e₁ <;> obtain rfl | rfl := Int.units_eq_one_or e₂ <;>
-    obtain rfl | rfl := Int.units_eq_one_or e₃ <;> simp at hb ⊢ <;> omega
 
 namespace DiscreteSeries.IsMatching
 
@@ -162,15 +129,15 @@ theorem fockRelWeight_eq {c : I'} {r : I} (hrc : IsMatchedPair ε' ε γ γ' m l
   let G (d : I') : ℤ := (ε' c : ℤ) * ε' d * (m d - m c).sign + ε r * ε' d
   have h_matched (d : I') (j : I) (h : IsMatchedPair ε' ε γ γ' m l d j) : G d = F j := by
     simp only [F, G, hL, hM, ← h_eq, ← (isMatchedPair_iff.1 h).1]
-    exact intUnits_mul_sign_add_eq_of_pos _ _ _ _ ((abs_nonneg _).trans_lt h_lt)
+    exact Int.units_mul_sign_add_eq_of_pos _ _ _ _ ((abs_nonneg _).trans_lt h_lt)
       ((abs_nonneg _).trans_lt (isMatchedPair_iff.1 h).2)
   have h_row (j : I) (hj : |shiftedEntry γ (card I') l j| < (card I : ℤ) - card I') : F j = 0 := by
     simp only [F, hL]
-    exact intUnits_mul_sign_add_eq_zero_of_abs_lt _ _ _ (hj.trans ((le_abs_self _).trans_lt h_lt))
+    exact Int.units_mul_sign_add_eq_zero_of_abs_lt _ _ _ (hj.trans ((le_abs_self _).trans_lt h_lt))
   have h_col (d : I') (hd : |shiftedEntry γ' (card I) m d| < (card I' : ℤ) - card I) :
       G d = 0 := by
     simp only [G, hM]
-    exact intUnits_mul_sign_add_eq_zero_of_abs_lt _ _ _
+    exact Int.units_mul_sign_add_eq_zero_of_abs_lt _ _ _
       (hd.trans ((le_abs_self _).trans_lt (isMatchedPair_iff.1 hrc.symm).2))
   have h_ge := hm.sum_le_sum (-F) (-G) (fun d j h ↦ neg_le_neg (h_matched d j h).ge)
     (fun j hj ↦ neg_nonneg.2 (h_row j hj).le) fun d hd ↦ neg_nonpos.2 (h_col d hd).ge

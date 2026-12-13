@@ -163,6 +163,7 @@ theorem mem_centeredBlock_iff_exists_lt {e : ℤ} {d : ℕ} {y : ℤ} :
   funext fun i ↦ by simp only [shiftedEntry_def]; omega
 
 /-- Shifting preserves differences of entries. -/
+@[simp]
 theorem shiftedEntry_sub_shiftedEntry {ι : Type*} (γ : ℤ) (m : ℕ) (l : ι → ℤ) (i j : ι) :
     shiftedEntry γ m l i - shiftedEntry γ m l j = l i - l j := by
   simp only [shiftedEntry_def]; omega
