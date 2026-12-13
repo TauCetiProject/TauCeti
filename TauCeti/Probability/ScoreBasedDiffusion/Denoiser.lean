@@ -686,7 +686,8 @@ theorem hasFDerivAt_denoiser [IsFiniteMeasure μ₀] (c s : ℝ) (y : EuclideanS
         inv_smul_smul₀ hc]
   rw [hfun]
   refine h.congr_fderiv ?_
-  simp [hs, smul_smul]
+  simp only [smul_smul, mul_inv_cancel₀ (pow_ne_zero 2 hs), one_smul, sub_add_cancel]
+  -- What is left is the scalar identity `c⁻¹ * (c ^ 2 / s ^ 2) = c / s ^ 2`.
   congr 1
   field_simp
 
