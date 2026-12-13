@@ -157,12 +157,95 @@ theorem dividedPowerInitialBlockMap_mem_grading {d : ℤ}
   exact concat_tmul_mem_gradedPiece ((mem_contentGradedPiece_iff P Λ β d x).1 hx)
     (dividedPowerIdempotent_mem_gradedPiece P _ i)
 
+/-- The divided-power projection inside the fixed-content cyclotomic algebra. -/
+@[expose]
+def contentDividedPowerConcatIdempotent :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P)
+      (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ) (β + Finsupp.single i m)).Corner :=
+  (isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom k
+    (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m))
+    (dividedPowerConcatIdempotent P Λ β i m)
+
+/-- The projection in the content corner has the original divided-power projection as its
+ambient value: compression does not discard any part of it. -/
+@[simp]
+theorem val_contentDividedPowerConcatIdempotent :
+    (contentDividedPowerConcatIdempotent P Λ β i m).val =
+      dividedPowerConcatIdempotent P Λ β i m := by
+  have hblock : concatIdempotent P Λ β.degree (Finsupp.single i m).degree β
+      (Finsupp.single i m) * dividedPowerConcatIdempotent P Λ β i m =
+        dividedPowerConcatIdempotent P Λ β i m := by
+    rw [concatIdempotent_eq_concat, dividedPowerConcatIdempotent_eq_concat,
+      ← map_mul, Algebra.TensorProduct.tmul_mul_tmul,
+      (isIdempotentElem_mkAlgHom_contentIdempotent β).eq,
+      QuiverHeckeAlgebra.contentIdempotent_single_of_eq i (Finsupp.degree_single i m).symm,
+      QuiverHeckeAlgebra.e_mul_dividedPowerIdempotent]
+  rw [contentDividedPowerConcatIdempotent, IsIdempotentElem.val_compressAlgHom]
+  calc
+    _ = mkAlgHom (QuiverHeckeAlgebra.contentIdempotent (β + Finsupp.single i m)) *
+        (concatIdempotent P Λ β.degree (Finsupp.single i m).degree β (Finsupp.single i m) *
+          dividedPowerConcatIdempotent P Λ β i m) := by rw [hblock]
+    _ = dividedPowerConcatIdempotent P Λ β i m := by
+      rw [← mul_assoc, mkAlgHom_contentIdempotent_mul_concatIdempotent, hblock]
+
+/-- Central compression preserves idempotency of the divided-power projection. -/
+theorem isIdempotentElem_contentDividedPowerConcatIdempotent :
+    IsIdempotentElem (contentDividedPowerConcatIdempotent P Λ β i m) :=
+  (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m).map
+    ((isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m)))
+
+/-- The divided-power projection has degree zero inside its content block. -/
+theorem contentDividedPowerConcatIdempotent_mem_contentGradedPiece :
+    contentDividedPowerConcatIdempotent P Λ β i m ∈
+      contentGradedPiece P Λ (n := β.degree + (Finsupp.single i m).degree)
+        (β + Finsupp.single i m) 0 :=
+  compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ _
+    (dividedPowerConcatIdempotent_mem_gradedPiece P Λ β i m)
+
+/-- The initial-block action with target the divided-power corner of `R^Λ(β + mαᵢ)`. -/
+@[expose]
+def contentDividedPowerInductionMap :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner →ₐ[k]
+      (isIdempotentElem_contentDividedPowerConcatIdempotent P Λ β i m).Corner :=
+  ((isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m).cornerAlgHom
+    (isIdempotentElem_contentDividedPowerConcatIdempotent P Λ β i m)
+    ((isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m)))
+    rfl).comp (dividedPowerInitialBlockMap P Λ β i m)
+
+/-- Initial-block scalars in the nested corner are their central compressions. -/
+@[simp]
+theorem val_contentDividedPowerInductionMap_apply
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree) (Λ := Λ) β).Corner) :
+    (contentDividedPowerInductionMap P Λ β i m x).val =
+      (isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m))
+        (dividedPowerInitialBlockMap P Λ β i m x).val :=
+  IsIdempotentElem.val_cornerAlgHom_apply _ _ _ _ _
+
+/-- The scalar map for divided-power induction preserves degrees. -/
+theorem contentDividedPowerInductionMap_mem_grading {d : ℤ}
+    {x : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree) (Λ := Λ) β).Corner}
+    (hx : x ∈ contentGradedPiece P Λ β d) :
+    contentDividedPowerInductionMap P Λ β i m x ∈
+      (isIdempotentElem_contentDividedPowerConcatIdempotent P Λ β i m).grading
+        (contentGradedPiece P Λ (n := β.degree + (Finsupp.single i m).degree)
+          (β + Finsupp.single i m)) d := by
+  rw [IsIdempotentElem.mem_grading_iff, val_contentDividedPowerInductionMap_apply]
+  exact compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ _
+    ((IsIdempotentElem.mem_grading_iff _ _ _ _).1
+      (dividedPowerInitialBlockMap_mem_grading P Λ β i m hx))
+
 /-! ### The graded functor `Eᵢ^(m)` -/
 
 /-- **The graded divided-power functor `Eᵢ^(m)`**, from graded `R^Λ(β + mαᵢ)`-modules to graded
 `R^Λ(β)`-modules: the piece `e(β, i^(m))M` with the action of `R^Λ(β)` on the first strands,
 shifted by `dᵢm(1 - ⟨hᵢ, Λ - β⟩) + dᵢm(m-1)/2`. This is the normalization of Kang–Kashiwara §6
 in which `Eᵢ^m ≅ Eᵢ^(m)^(⊕[m]ᵢ!)`. -/
+@[expose]
 def gradedDividedPowerRestriction :
     GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree + (Finsupp.single i m).degree)
       (β + Finsupp.single i m)) ⥤ GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree) β) :=
@@ -197,6 +280,12 @@ theorem gradedDividedPowerRestriction_ext {x y : (gradedDividedPowerRestriction 
     (h : gradedDividedPowerRestrictionInclusion P Λ β i m M x =
       gradedDividedPowerRestrictionInclusion P Λ β i m M y) : x = y :=
   gradedDividedPowerRestrictionInclusion_injective P Λ β i m M h
+
+/-- In the subtype presentation of the divided-power piece, its inclusion is the value map.
+This connects the inclusion API to generic corner change of scalars. -/
+theorem gradedDividedPowerRestrictionInclusion_apply
+    (x : (gradedDividedPowerRestriction P Λ β i m).obj M) :
+    gradedDividedPowerRestrictionInclusion P Λ β i m M x = x.val := (rfl)
 
 /-- The inclusion of a vector of `Eᵢ^(m)M` is fixed by `e(β, i^(m))`. -/
 @[simp]
