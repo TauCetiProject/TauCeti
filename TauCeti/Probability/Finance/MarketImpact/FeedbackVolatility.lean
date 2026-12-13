@@ -343,6 +343,38 @@ theorem linearFeedbackResidual_const_mul_deriv (r σ ρ : ℝ) (C : ℝ → ℝ 
   simp only [linearFeedbackResidual_def, linearFeedbackVolatility_def, deriv_const_mul_field]
   ring
 
+/-- The feedback pricing residual at `(x, t)` depends on the program-trader demand only through its
+values at time `t` near `x`. -/
+theorem linearFeedbackResidual_congr_demand {r σ x t : ℝ} {H H' C : ℝ → ℝ → ℝ}
+    (h : (fun y ↦ H y t) =ᶠ[𝓝 x] fun y ↦ H' y t) :
+    linearFeedbackResidual r σ H C x t = linearFeedbackResidual r σ H' C x t := by
+  rw [linearFeedbackResidual_def, linearFeedbackResidual_def, h.deriv_eq, h.eq_of_nhds]
+
+/-- For a fixed program-trader demand the feedback pricing residual is linear in the price, up to
+the time derivatives of the weights: the residual of a finite combination `∑ᵢ wᵢ(t) Pᵢ` of prices,
+each differentiable in time at `(x, t)` and twice differentiable in the spot at `x`, with weights
+differentiable at `t`, is `∑ᵢ (wᵢ(t) Rᵢ + wᵢ'(t) Pᵢ)`, where `Rᵢ` is the residual of `Pᵢ`. -/
+theorem linearFeedbackResidual_sum_mul {ι : Type*} [Fintype ι] {r σ x t : ℝ} {H : ℝ → ℝ → ℝ}
+    {P : ι → ℝ → ℝ → ℝ} {w : ι → ℝ → ℝ} (hw : ∀ i, DifferentiableAt ℝ (w i) t)
+    (hPt : ∀ i, DifferentiableAt ℝ (fun u ↦ P i x u) t)
+    (hPx : ∀ i, ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (fun y ↦ P i y t) y)
+    (hPxx : ∀ i, DifferentiableAt ℝ (deriv fun y ↦ P i y t) x) :
+    linearFeedbackResidual r σ H (fun y u ↦ ∑ i, w i u * P i y u) x t =
+      ∑ i, (w i t * linearFeedbackResidual r σ H (P i) x t + deriv (w i) t * P i x t) := by
+  have ht : HasDerivAt (fun u ↦ ∑ i, w i u * P i x u)
+      (∑ i, (deriv (w i) t * P i x t + w i t * deriv (fun u ↦ P i x u) t)) t :=
+    HasDerivAt.fun_sum fun i _ ↦ (hw i).hasDerivAt.mul (hPt i).hasDerivAt
+  have hx : (deriv fun y ↦ ∑ i, w i t * P i y t) =ᶠ[𝓝 x]
+      fun y ↦ ∑ i, w i t * deriv (fun y ↦ P i y t) y := by
+    filter_upwards [eventually_all.2 hPx] with y hy
+    exact (HasDerivAt.fun_sum fun i _ ↦ (hy i).hasDerivAt.const_mul (w i t)).deriv
+  have hxx : HasDerivAt (fun y ↦ ∑ i, w i t * deriv (fun y ↦ P i y t) y)
+      (∑ i, w i t * deriv (deriv fun y ↦ P i y t) x) x :=
+    HasDerivAt.fun_sum fun i _ ↦ (hPxx i).hasDerivAt.const_mul (w i t)
+  simp only [linearFeedbackResidual_def, ht.deriv, hx.deriv_eq, hxx.deriv, hx.eq_of_nhds,
+    Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun i _ ↦ by ring
+
 /-! ### Parabolicity of the single-claim equation -/
 
 /-- For a single claim with demand `ρ C_x` of level `h`, the diffusion term
