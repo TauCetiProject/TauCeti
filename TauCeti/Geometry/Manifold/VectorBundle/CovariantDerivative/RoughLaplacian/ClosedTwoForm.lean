@@ -19,7 +19,7 @@ Let `∇` be a smooth torsion-free connection on the tangent bundle, inducing a 
 bundle of two-forms with values in a fixed space `F`. A two-form `φ` is closed exactly when the
 alternation of its covariant derivative vanishes,
 `(∇_u φ)(v, w) - (∇_v φ)(u, w) + (∇_w φ)(u, v) = 0`
-(`CovariantDerivative.mextDeriv_two_eq_zero_iff_of_torsion_eq_zero`). If this holds everywhere,
+(`CovariantDerivative.mextDeriv_apply_two_of_torsion_eq_zero`). If this holds everywhere,
 it can be differentiated once more: the second covariant derivative satisfies
 
 `∇²φ(a, u)(v, w) - ∇²φ(a, v)(u, w) + ∇²φ(a, w)(u, v) = 0`
@@ -100,9 +100,10 @@ theorem secondCovariantDerivative_continuousAlternatingMap_apply_alternate_eq_ze
   have hc (y : M) (p q r : TangentSpace I y) :
       covT.continuousAlternatingMap (Fin 2) (trivial F) φ y p ![q, r] -
           covT.continuousAlternatingMap (Fin 2) (trivial F) φ y q ![p, r] +
-          covT.continuousAlternatingMap (Fin 2) (trivial F) φ y r ![p, q] = 0 :=
-    (covT.mextDeriv_two_eq_zero_iff_of_torsion_eq_zero (hT y)
-      ((hφ y).mdifferentiableAt (by simp))).1 (hd y) p q r
+          covT.continuousAlternatingMap (Fin 2) (trivial F) φ y r ![p, q] = 0 := by
+    rw [← covT.mextDeriv_apply_two_of_torsion_eq_zero (hT y)
+      ((hφ y).mdifferentiableAt (by simp)), hd y]
+    rfl
   -- The functions `y ↦ (∇_{P y} φ)(Q y, R y)` are differentiable.
   have hsmooth {P Q R : Π y : M, TangentSpace I y} (hP : CMDiff ∞ (T% P))
       (hQ : CMDiff ∞ (T% Q)) (hR : CMDiff ∞ (T% R)) :=
