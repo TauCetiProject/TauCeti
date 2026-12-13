@@ -47,15 +47,17 @@ The first mixed formula at `w = z` is the duplication formula
 `-θ₃²(0) θ₁(z) θ₃(z) / θ₄²(z)` of the quotient `θ₂/θ₄` at every `z` with `θ₄(z) ≠ 0`
 (DLMF 20.7.25).
 
-All the formulas are instances of Riemann's theta formula
-(`TauCeti.two_mul_jacobiThetaThree_mul_eq_sum`), translated by half periods. The formula for
-`θ₃(z + w) θ₃(z - w)` is the instance `(z + w, z - w, 0, 0)`, reduced from four terms to two by
-the quadratic relations and Jacobi's quartic identity; the other three follow from it by the
-translations `z ↦ z + π/2` and `z ↦ z + πτ/2`. The mixed formulas are the instances
+The formulas for `θⱼ(z + w) θⱼ(z - w)` and all the mixed formulas except the one for `θ₁θ₄`
+are instances of Riemann's theta formula (`TauCeti.two_mul_jacobiThetaThree_mul_eq_sum`),
+translated by half periods. The formula for `θ₃(z + w) θ₃(z - w)` is the instance
+`(z + w, z - w, 0, 0)`, reduced from four terms to two by the quadratic relations and Jacobi's
+quartic identity; the other three follow from it by the translations `z ↦ z + π/2` and
+`z ↦ z + πτ/2`. The first two mixed formulas are the instances
 `(z + w + π/2 + πτ/2, z - w + πτ/2, 0, π/2)` and `(z + w + πτ/2 + π, z - w + π/2, πτ/2, π/2)`,
-and the third is the second translated by `z ↦ z + π/2`. The last two mixed
-formulas are not translates of the first three by half periods; they come from Watson's
-identities between `τ` and `2τ` (`TauCeti.jacobiThetaOne_mul_jacobiThetaOne` at `τ/2`, and
+the third is the second translated by `z ↦ z + π/2`, and the fifth is the first translated by
+`z ↦ z + πτ/2` together with `w ↦ -w`. The mixed formula for `θ₁θ₄` is not a half-period
+translate of the others. The last two mixed formulas are proved here from Watson's identities
+between `τ` and `2τ` (`TauCeti.jacobiThetaOne_mul_jacobiThetaOne` at `τ/2`, and
 `TauCeti.jacobiThetaThree_mul_jacobiThetaThree`) with the Landen products of
 `JacobiTheta/Landen.lean`. The quadratic relations and the quartic
 identity turn the first forms for `θ₁` and `θ₄` into the second forms, and the translation
