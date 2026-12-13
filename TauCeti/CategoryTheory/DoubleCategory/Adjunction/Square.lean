@@ -150,34 +150,46 @@ open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
 
 variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
 
-/-- The represented right-adjoint horizontal identity has the usual unitor formula. -/
-@[simp]
-theorem representation_hId {a b : B} (l : Adj.Hom a b) :
-    (representation B).hId l = (ρ_ l.r).hom ≫ (λ_ l.r).inv := by
+/-- Taking mates preserves represented horizontal identity squares. -/
+theorem mates_map_representation_hId {a b : B} (l : Adj.Hom a b) :
+    (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.representation B).hId l) =
+      (representation B).hId l := by
   have h := (mates_preservesHorizontalRepresentation B).mapSquare_hId
     (S₁ := leftAdjointDoubleCategory.representation B) (S₂ := representation B) l
   simp only [ImplicitDoubleFunctor.mapSquare_def, matesFunctor] at h
   repeat' erw [DoubleCategoryStruct.Cell.cast_rfl] at h
+  exact h
+
+/-- The represented right-adjoint horizontal identity has the usual unitor formula. -/
+@[simp]
+theorem representation_hId {a b : B} (l : Adj.Hom a b) :
+    (representation B).hId l = (ρ_ l.r).hom ≫ (λ_ l.r).inv := by
   calc
     _ = (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.representation B).hId l) :=
-      h.symm
+      (mates_map_representation_hId l).symm
     _ = _ := by
       rw [mates_map]
       erw [leftAdjointDoubleCategory.cellEquiv_representation_hId]
       exact mateEquiv_leftUnitor_hom_rightUnitor_inv l.adj
 
-/-- The represented right-adjoint vertical identity uses the specified identity adjunctions. -/
-@[simp]
-theorem representation_vId {a b : B} (p : a ⟶ b) :
-    (representation B).vId p = (λ_ p).hom ≫ (ρ_ p).inv := by
+/-- Taking mates preserves represented vertical identity squares. -/
+theorem mates_map_representation_vId {a b : B} (p : a ⟶ b) :
+    (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.representation B).vId p) =
+      (representation B).vId p := by
   have h := ImplicitDoubleFunctor.PreservesHorizontalRepresentation.mapSquare_vId
     (S₁ := leftAdjointDoubleCategory.representation B) (S₂ := representation B)
     (mates_preservesVerticalRepresentation B) p
   simp only [ImplicitDoubleFunctor.mapSquare_def, matesFunctor] at h
   repeat' erw [DoubleCategoryStruct.Cell.cast_rfl] at h
+  exact h
+
+/-- The represented right-adjoint vertical identity uses the specified identity adjunctions. -/
+@[simp]
+theorem representation_vId {a b : B} (p : a ⟶ b) :
+    (representation B).vId p = (λ_ p).hom ≫ (ρ_ p).inv := by
   calc
     _ = (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.representation B).vId p) :=
-      h.symm
+      (mates_map_representation_vId p).symm
     _ = _ := by
       rw [mates_map]
       erw [leftAdjointDoubleCategory.cellEquiv_representation_vId]
@@ -262,5 +274,66 @@ theorem representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d}
       -- vertical generators; identify their singleton evaluations with the full composites.
       change mateEquiv (l.adj.comp n.adj) (m.adj.comp t.adj) _ = _
       exact mateEquiv_hcomp l.adj m.adj n.adj t.adj _ _
+
+/-- Taking the inverse mate preserves represented horizontal identity squares. -/
+theorem mates_inv_map_representation_hId {a b : B} (l : Adj.Hom a b) :
+    (matesDoubleIso B).inv.map ((representation B).hId l) =
+      (leftAdjointDoubleCategory.representation B).hId l := by
+  rw [← mates_map_representation_hId]
+  exact mates_inv_map_map _
+
+/-- Taking the inverse mate preserves represented vertical identity squares. -/
+theorem mates_inv_map_representation_vId {a b : B} (p : a ⟶ b) :
+    (matesDoubleIso B).inv.map ((representation B).vId p) =
+      (leftAdjointDoubleCategory.representation B).vId p := by
+  rw [← mates_map_representation_vId]
+  exact mates_inv_map_map _
+
+/-- Taking the inverse mate preserves represented horizontal pasting of singleton squares. -/
+theorem mates_inv_map_representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : b ⟶ c}
+    {r : d ⟶ e} {t : e ⟶ f} {l : Adj.Hom a d} {m : Adj.Hom b e} {n : Adj.Hom c f}
+    (α : (rightAdjointDoubleCategory B).Square p r l m)
+    (β : (rightAdjointDoubleCategory B).Square q t m n) :
+    (matesDoubleIso B).inv.map ((representation B).hComp α β) =
+      (leftAdjointDoubleCategory.representation B).hComp
+        ((matesDoubleIso B).inv.map α) ((matesDoubleIso B).inv.map β) := by
+  let α' : (leftAdjointDoubleCategory B).Square p r l m := (matesDoubleIso B).inv.map α
+  let β' : (leftAdjointDoubleCategory B).Square q t m n := (matesDoubleIso B).inv.map β
+  have hα : (matesDoubleIso B).hom.map α' = α := mates_map_inv_map α
+  have hβ : (matesDoubleIso B).hom.map β' = β := mates_map_inv_map β
+  rw [← hα, ← hβ]
+  calc
+    _ = (matesDoubleIso B).inv.map
+        ((matesDoubleIso B).hom.map
+          ((leftAdjointDoubleCategory.representation B).hComp α' β')) :=
+      congrArg (matesDoubleIso B).inv.map (mates_map_representation_hComp α' β').symm
+    _ = _ := by
+      rw [mates_inv_map_map]
+      exact congrArg₂ (leftAdjointDoubleCategory.representation B).hComp
+        (mates_inv_map_map α').symm (mates_inv_map_map β').symm
+
+/-- Taking the inverse mate preserves represented vertical pasting of singleton squares. -/
+theorem mates_inv_map_representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d}
+    {r : e ⟶ f} {l : Adj.Hom a c} {m : Adj.Hom b d}
+    {n : Adj.Hom c e} {t : Adj.Hom d f}
+    (α : (rightAdjointDoubleCategory B).Square p q l m)
+    (β : (rightAdjointDoubleCategory B).Square q r n t) :
+    (matesDoubleIso B).inv.map ((representation B).vComp α β) =
+      (leftAdjointDoubleCategory.representation B).vComp
+        ((matesDoubleIso B).inv.map α) ((matesDoubleIso B).inv.map β) := by
+  let α' : (leftAdjointDoubleCategory B).Square p q l m := (matesDoubleIso B).inv.map α
+  let β' : (leftAdjointDoubleCategory B).Square q r n t := (matesDoubleIso B).inv.map β
+  have hα : (matesDoubleIso B).hom.map α' = α := mates_map_inv_map α
+  have hβ : (matesDoubleIso B).hom.map β' = β := mates_map_inv_map β
+  rw [← hα, ← hβ]
+  calc
+    _ = (matesDoubleIso B).inv.map
+        ((matesDoubleIso B).hom.map
+          ((leftAdjointDoubleCategory.representation B).vComp α' β')) :=
+      congrArg (matesDoubleIso B).inv.map (mates_map_representation_vComp α' β').symm
+    _ = _ := by
+      rw [mates_inv_map_map]
+      exact congrArg₂ (leftAdjointDoubleCategory.representation B).vComp
+        (mates_inv_map_map α').symm (mates_inv_map_map β').symm
 
 end TauCeti.Bicategory.rightAdjointDoubleCategory

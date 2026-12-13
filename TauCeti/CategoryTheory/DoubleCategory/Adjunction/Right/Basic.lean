@@ -73,6 +73,30 @@ def matesDoubleIso :
   (leftAdjointDoubleCategory B).transportIso
     (leftAdjointDoubleCategory.mateCellEquiv B)
 
+@[simp]
+theorem matesDoubleIso_hom_obj (a : B) :
+    (matesDoubleIso B).hom.obj a = a := (rfl)
+
+@[simp]
+theorem matesDoubleIso_hom_hMap {a b : B} (p : Path a b) :
+    (matesDoubleIso B).hom.hMap p = p := (rfl)
+
+@[simp]
+theorem matesDoubleIso_hom_vMap {a b : B} (l : @Path B (adjunctionQuiver B) a b) :
+    (matesDoubleIso B).hom.vMap l = l := (rfl)
+
+@[simp]
+theorem matesDoubleIso_inv_obj (a : B) :
+    (matesDoubleIso B).inv.obj a = a := (rfl)
+
+@[simp]
+theorem matesDoubleIso_inv_hMap {a b : B} (p : Path a b) :
+    (matesDoubleIso B).inv.hMap p = p := (rfl)
+
+@[simp]
+theorem matesDoubleIso_inv_vMap {a b : B} (l : @Path B (adjunctionQuiver B) a b) :
+    (matesDoubleIso B).inv.vMap l = l := (rfl)
+
 /-- The forward mates functor preserves horizontal and vertical generators. -/
 @[expose, simps! -isSimp]
 def matesFunctor :
@@ -167,6 +191,143 @@ theorem mates_inv_map_singletons (p : a ⟶ b) (q : c ⟶ d) (l : Adj.Hom a c) (
   (Equiv.eq_symm_apply _).mpr <| (Equiv.eq_symm_apply _).mpr <|
     (mates_map_singletons p q l r _).symm.trans (mates_map_inv_map β)
 
+/-- The mates isomorphism sends horizontal identity squares on arbitrary vertical paths to
+right-adjoint horizontal identity squares without boundary casts. -/
+@[simp↓]
+theorem mates_map_hId (l : @Path B (adjunctionQuiver B) a b) :
+    (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).hId l) =
+      (rightAdjointDoubleCategory B).hId l := (rfl)
+
+/-- The mates isomorphism sends vertical identity squares on arbitrary horizontal paths to
+right-adjoint vertical identity squares without boundary casts. -/
+@[simp↓]
+theorem mates_map_vId (p : Path a b) :
+    (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).vId p) =
+      (rightAdjointDoubleCategory B).vId p := (rfl)
+
+/-- The mates isomorphism preserves horizontal pasting on arbitrary path boundaries without
+boundary casts. -/
+@[simp↓]
+theorem mates_map_hComp {a b c d e f : B} {p : Path a b} {q : Path b c}
+    {r : Path d e} {t : Path e f} {l : @Path B (adjunctionQuiver B) a d}
+    {m : @Path B (adjunctionQuiver B) b e} {n : @Path B (adjunctionQuiver B) c f}
+    (α : (leftAdjointDoubleCategory B).Cell p r l m)
+    (β : (leftAdjointDoubleCategory B).Cell q t m n) :
+    (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).hComp α β) =
+      (rightAdjointDoubleCategory B).hComp
+        ((matesDoubleIso B).hom.map α) ((matesDoubleIso B).hom.map β) :=
+  congrArg (leftAdjointDoubleCategory.mateCellEquiv B)
+    (congrArg₂ (leftAdjointDoubleCategory B).hComp
+      (mates_inv_map_map α).symm (mates_inv_map_map β).symm)
+
+/-- The mates isomorphism preserves vertical pasting on arbitrary path boundaries without
+boundary casts. -/
+@[simp↓]
+theorem mates_map_vComp {a b c d e f : B} {p : Path a b} {q : Path c d} {r : Path e f}
+    {l : @Path B (adjunctionQuiver B) a c} {m : @Path B (adjunctionQuiver B) b d}
+    {n : @Path B (adjunctionQuiver B) c e} {t : @Path B (adjunctionQuiver B) d f}
+    (α : (leftAdjointDoubleCategory B).Cell p q l m)
+    (β : (leftAdjointDoubleCategory B).Cell q r n t) :
+    (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).vComp α β) =
+      (rightAdjointDoubleCategory B).vComp
+        ((matesDoubleIso B).hom.map α) ((matesDoubleIso B).hom.map β) :=
+  congrArg (leftAdjointDoubleCategory.mateCellEquiv B)
+    (congrArg₂ (leftAdjointDoubleCategory B).vComp
+      (mates_inv_map_map α).symm (mates_inv_map_map β).symm)
+
+/-- The inverse mates isomorphism preserves horizontal identity squares on arbitrary vertical
+paths without boundary casts. -/
+@[simp↓]
+theorem mates_inv_map_hId (l : @Path B (adjunctionQuiver B) a b) :
+    (matesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).hId l) =
+      (leftAdjointDoubleCategory B).hId l :=
+  (leftAdjointDoubleCategory.mateCellEquiv B).symm_apply_apply _
+
+/-- The inverse mates isomorphism preserves vertical identity squares on arbitrary horizontal
+paths without boundary casts. -/
+@[simp↓]
+theorem mates_inv_map_vId (p : Path a b) :
+    (matesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).vId p) =
+      (leftAdjointDoubleCategory B).vId p :=
+  (leftAdjointDoubleCategory.mateCellEquiv B).symm_apply_apply _
+
+/-- The inverse mates isomorphism preserves horizontal pasting on arbitrary path boundaries
+without boundary casts. -/
+@[simp↓]
+theorem mates_inv_map_hComp {a b c d e f : B} {p : Path a b} {q : Path b c}
+    {r : Path d e} {t : Path e f} {l : @Path B (adjunctionQuiver B) a d}
+    {m : @Path B (adjunctionQuiver B) b e} {n : @Path B (adjunctionQuiver B) c f}
+    (α : (rightAdjointDoubleCategory B).Cell p r l m)
+    (β : (rightAdjointDoubleCategory B).Cell q t m n) :
+    (matesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).hComp α β) =
+      (leftAdjointDoubleCategory B).hComp
+        ((matesDoubleIso B).inv.map α) ((matesDoubleIso B).inv.map β) :=
+  (leftAdjointDoubleCategory.mateCellEquiv B).symm_apply_apply _
+
+/-- The inverse mates isomorphism preserves vertical pasting on arbitrary path boundaries without
+boundary casts. -/
+@[simp↓]
+theorem mates_inv_map_vComp {a b c d e f : B} {p : Path a b} {q : Path c d} {r : Path e f}
+    {l : @Path B (adjunctionQuiver B) a c} {m : @Path B (adjunctionQuiver B) b d}
+    {n : @Path B (adjunctionQuiver B) c e} {t : @Path B (adjunctionQuiver B) d f}
+    (α : (rightAdjointDoubleCategory B).Cell p q l m)
+    (β : (rightAdjointDoubleCategory B).Cell q r n t) :
+    (matesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).vComp α β) =
+      (leftAdjointDoubleCategory B).vComp
+        ((matesDoubleIso B).inv.map α) ((matesDoubleIso B).inv.map β) :=
+  (leftAdjointDoubleCategory.mateCellEquiv B).symm_apply_apply _
+
+/-- Taking mates commutes with middle-four interchange on any `2 × 2` grid of arbitrary path
+squares in a bicategory. -/
+theorem mates_map_interchange {a b c d e f g k i : B}
+    {p : Path a b} {q : Path b c} {r : Path d e} {t : Path e f}
+    {x : Path g k} {y : Path k i}
+    {l : @Path B (adjunctionQuiver B) a d} {m : @Path B (adjunctionQuiver B) b e}
+    {n : @Path B (adjunctionQuiver B) c f}
+    {l' : @Path B (adjunctionQuiver B) d g} {m' : @Path B (adjunctionQuiver B) e k}
+    {n' : @Path B (adjunctionQuiver B) f i}
+    (α : (leftAdjointDoubleCategory B).Cell p r l m)
+    (β : (leftAdjointDoubleCategory B).Cell q t m n)
+    (γ : (leftAdjointDoubleCategory B).Cell r x l' m')
+    (δ : (leftAdjointDoubleCategory B).Cell t y m' n') :
+    (matesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory B).vComp
+          ((leftAdjointDoubleCategory B).hComp α β)
+          ((leftAdjointDoubleCategory B).hComp γ δ)) =
+      (rightAdjointDoubleCategory B).hComp
+        ((rightAdjointDoubleCategory B).vComp
+          ((matesDoubleIso B).hom.map α) ((matesDoubleIso B).hom.map γ))
+        ((rightAdjointDoubleCategory B).vComp
+          ((matesDoubleIso B).hom.map β) ((matesDoubleIso B).hom.map δ)) := by
+  rw [(leftAdjointDoubleCategory B).interchange, mates_map_hComp, mates_map_vComp, mates_map_vComp]
+  rfl
+
+/-- Taking the inverse mate commutes with middle-four interchange on any `2 × 2` grid of
+arbitrary path squares in a bicategory. -/
+theorem mates_inv_map_interchange {a b c d e f g k i : B}
+    {p : Path a b} {q : Path b c} {r : Path d e} {t : Path e f}
+    {x : Path g k} {y : Path k i}
+    {l : @Path B (adjunctionQuiver B) a d} {m : @Path B (adjunctionQuiver B) b e}
+    {n : @Path B (adjunctionQuiver B) c f}
+    {l' : @Path B (adjunctionQuiver B) d g} {m' : @Path B (adjunctionQuiver B) e k}
+    {n' : @Path B (adjunctionQuiver B) f i}
+    (α : (rightAdjointDoubleCategory B).Cell p r l m)
+    (β : (rightAdjointDoubleCategory B).Cell q t m n)
+    (γ : (rightAdjointDoubleCategory B).Cell r x l' m')
+    (δ : (rightAdjointDoubleCategory B).Cell t y m' n') :
+    (matesDoubleIso B).inv.map
+        ((rightAdjointDoubleCategory B).vComp
+          ((rightAdjointDoubleCategory B).hComp α β)
+          ((rightAdjointDoubleCategory B).hComp γ δ)) =
+      (leftAdjointDoubleCategory B).hComp
+        ((leftAdjointDoubleCategory B).vComp
+          ((matesDoubleIso B).inv.map α) ((matesDoubleIso B).inv.map γ))
+        ((leftAdjointDoubleCategory B).vComp
+          ((matesDoubleIso B).inv.map β) ((matesDoubleIso B).inv.map δ)) := by
+  rw [(rightAdjointDoubleCategory B).interchange, mates_inv_map_hComp, mates_inv_map_vComp,
+    mates_inv_map_vComp]
+  rfl
+
 /-- Horizontal identity squares have the right and inverse left unitors of the
 evaluated right adjoint. This includes empty vertical paths. -/
 @[simp]
@@ -206,13 +367,12 @@ theorem hComp_def {a b c d e f : B} {p : Path a b} {q : Path b c}
         rightAdjointSquare.vcomp α β ≫ (Path.evalComp r t).inv ▷ n.evalAdjunction.r := by
   obtain ⟨α, rfl⟩ := (leftAdjointDoubleCategory.mateCellEquiv B).surjective α
   obtain ⟨β, rfl⟩ := (leftAdjointDoubleCategory.mateCellEquiv B).surjective β
-  have h := (matesDoubleIso B).hom.map_hComp α β
-  erw [mates_map, leftAdjointDoubleCategory.cellEquiv_hComp] at h
-  erw [DoubleCategoryStruct.Cell.cast_rfl] at h
-  exact h.symm.trans (Path.mateEquiv_evalComp p q r t
+  refine (mates_map_hComp α β).symm.trans ?_
+  erw [mates_map, leftAdjointDoubleCategory.cellEquiv_hComp]
+  exact Path.mateEquiv_evalComp p q r t
     l.evalAdjunction m.evalAdjunction n.evalAdjunction
     (leftAdjointDoubleCategory.cellEquiv p r l m α)
-    (leftAdjointDoubleCategory.cellEquiv q t m n β))
+    (leftAdjointDoubleCategory.cellEquiv q t m n β)
 
 /-- Vertical pasting is the usual pasting of right-adjoint 2-cells. The comparison
 for each evaluated concatenation uses the reversed order of right adjoints, and
@@ -229,12 +389,11 @@ theorem vComp_def {a b c d e f : B} {p : Path a b} {q : Path c d}
           r.eval ◁ (Adj.rIso (Path.evalAdjunctionComp m t)).inv := by
   obtain ⟨α, rfl⟩ := (leftAdjointDoubleCategory.mateCellEquiv B).surjective α
   obtain ⟨β, rfl⟩ := (leftAdjointDoubleCategory.mateCellEquiv B).surjective β
-  have h := (matesDoubleIso B).hom.map_vComp α β
-  erw [mates_map, leftAdjointDoubleCategory.cellEquiv_vComp] at h
-  erw [DoubleCategoryStruct.Cell.cast_rfl] at h
-  exact h.symm.trans (Path.mateEquiv_evalAdjunctionComp l m n t
+  refine (mates_map_vComp α β).symm.trans ?_
+  erw [mates_map, leftAdjointDoubleCategory.cellEquiv_vComp]
+  exact Path.mateEquiv_evalAdjunctionComp l m n t
     (leftAdjointDoubleCategory.cellEquiv p q l m α)
-    (leftAdjointDoubleCategory.cellEquiv q r n t β))
+    (leftAdjointDoubleCategory.cellEquiv q r n t β)
 
 end rightAdjointDoubleCategory
 

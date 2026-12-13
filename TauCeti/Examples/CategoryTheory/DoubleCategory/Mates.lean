@@ -21,16 +21,19 @@ evaluation results in `TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right.Bi
 without assuming `CategoryTheory.Bicategory.Strict`.
 
 * Singleton horizontal globular squares and their evaluation under `representedMatesDoubleIso`
-  via `mateEquiv_adjunction_id`, as well as singleton vertical globular squares and conjugate
-  recovery with explicit right-adjoint unitors in an arbitrary bicategory.
-* Non-strict length-three horizontal associator compatibility, arbitrary formal boundary
-  rebracketing via `Prefunctor.rebracketIso`, and length-three vertical associator compatibility
-  in `FreeBicategory (Quiver.SingleObj Unit)`, where neither horizontal composition nor vertical
-  adjunction composition is strictly associative.
+  via `mateEquiv_adjunction_id`, singleton vertical globular squares and conjugate
+  recovery with explicit right-adjoint unitors, singleton-boundary mate reductions, arbitrary-path
+  identity, pasting, middle-four interchange, and two-sided inverse round-trip checks in an
+  arbitrary bicategory.
+* Non-strict length-three horizontal associator compatibility, horizontal and vertical unitor
+  coherence compatibility, arbitrary formal boundary rebracketing via `Prefunctor.rebracketIso`,
+  and length-three vertical associator compatibility in `FreeBicategory (Quiver.SingleObj Unit)`,
+  where neither horizontal composition nor vertical adjunction composition is strictly
+  associative or unital.
 * Triple horizontal pasting associativity, triple horizontal and vertical pasting with explicit
   concatenation comparisons, `2 × 2` middle-four interchange grids, arbitrary-path horizontal
-  and vertical concatenation comparison evaluation and mates preservation, and four-sided boundary
-  reduction under mates in the free loop bicategory.
+  and vertical concatenation comparison evaluation and mates preservation, four-sided boundary
+  reduction, and length-three cell round-trips under mates in the free loop bicategory.
 -/
 
 public section
@@ -138,6 +141,131 @@ theorem representedMates_singletonConjugateSquare_id {a b : B} (F : Adj.Hom a b)
   -- The identity conjugate has the original singleton adjunction endpoints.
   rfl
 
+-- On singleton boundaries, `representedMatesDoubleIso` reduces to `Bicategory.mateEquiv`.
+example {a b c d : B} (p : a ⟶ b) (q : c ⟶ d) (l : Adj.Hom a c) (r : Adj.Hom b d)
+    (α : (leftAdjointDoubleCategory B).Cell p.toPath q.toPath
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l)
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ r)) :
+    (representedMatesDoubleIso B).hom.map α = CategoryTheory.Bicategory.mateEquiv l.adj r.adj
+      (leftAdjointDoubleCategory.pathCellEquiv p.toPath q.toPath _ _ α) :=
+  representedMatesDoubleIso_hom_map_singletons p q l r α
+
+-- On singleton boundaries, the inverse of `representedMatesDoubleIso` reduces to the inverse mate.
+example {a b c d : B} (p : a ⟶ b) (q : c ⟶ d) (l : Adj.Hom a c) (r : Adj.Hom b d)
+    (β : (rightAdjointDoubleCategory B).Cell p.toPath q.toPath
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l)
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ r)) :
+    (representedMatesDoubleIso B).inv.map β =
+      (leftAdjointDoubleCategory.pathCellEquiv p.toPath q.toPath
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l)
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ r)).symm
+        ((CategoryTheory.Bicategory.mateEquiv l.adj r.adj).symm β) :=
+  representedMatesDoubleIso_inv_map_singletons p q l r β
+
+-- `representedMatesDoubleIso` sends every horizontal identity cell (including empty vertical paths)
+-- to `(ρ_ _).hom ≫ (λ_ _).inv`.
+example {a b : B} (l : @Quiver.Path B (adjunctionQuiver B) a b) :
+    (representedMatesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).hId l) =
+      (ρ_ l.evalAdjunction.r).hom ≫ (λ_ l.evalAdjunction.r).inv := by
+  rw [representedMatesDoubleIso_hom_map_hId, rightAdjointDoubleCategory.hId]
+
+-- On an empty vertical path, the horizontal identity cell maps to
+-- `(ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv`.
+example (a : B) :
+    (representedMatesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory B).hId (@Quiver.Path.nil B (adjunctionQuiver B) a)) =
+      (ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv := by
+  rw [representedMatesDoubleIso_hom_map_hId, rightAdjointDoubleCategory.hId]
+  rfl
+
+-- `representedMatesDoubleIso` sends every vertical identity cell (including empty horizontal paths)
+-- to `(λ_ _).hom ≫ (ρ_ _).inv`.
+example {a b : B} (p : Quiver.Path a b) :
+    (representedMatesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).vId p) =
+      (λ_ p.eval).hom ≫ (ρ_ p.eval).inv := by
+  rw [representedMatesDoubleIso_hom_map_vId, rightAdjointDoubleCategory.vId]
+
+-- On an empty horizontal path, the vertical identity cell maps to
+-- `(λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv`.
+example (a : B) :
+    (representedMatesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory B).vId (@Quiver.Path.nil B _ a)) =
+      (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv := by
+  rw [representedMatesDoubleIso_hom_map_vId, rightAdjointDoubleCategory.vId]
+  rfl
+
+-- `representedMatesDoubleIso` preserves horizontal pasting on arbitrary path boundaries.
+example {a b c d e f : B} {p : Quiver.Path a b} {q : Quiver.Path b c}
+    {r : Quiver.Path d e} {t : Quiver.Path e f}
+    {l : @Quiver.Path B (adjunctionQuiver B) a d}
+    {m : @Quiver.Path B (adjunctionQuiver B) b e}
+    {n : @Quiver.Path B (adjunctionQuiver B) c f}
+    (α : (leftAdjointDoubleCategory B).Cell p r l m)
+    (β : (leftAdjointDoubleCategory B).Cell q t m n) :
+    (representedMatesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).hComp α β) =
+      (rightAdjointDoubleCategory B).hComp
+        ((representedMatesDoubleIso B).hom.map α)
+        ((representedMatesDoubleIso B).hom.map β) :=
+  representedMatesDoubleIso_hom_map_hComp α β
+
+-- `representedMatesDoubleIso` preserves vertical pasting on arbitrary path boundaries.
+example {a b c d e f : B} {p : Quiver.Path a b} {q : Quiver.Path c d} {r : Quiver.Path e f}
+    {l : @Quiver.Path B (adjunctionQuiver B) a c}
+    {m : @Quiver.Path B (adjunctionQuiver B) b d}
+    {n : @Quiver.Path B (adjunctionQuiver B) c e}
+    {t : @Quiver.Path B (adjunctionQuiver B) d f}
+    (α : (leftAdjointDoubleCategory B).Cell p q l m)
+    (β : (leftAdjointDoubleCategory B).Cell q r n t) :
+    (representedMatesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).vComp α β) =
+      (rightAdjointDoubleCategory B).vComp
+        ((representedMatesDoubleIso B).hom.map α)
+        ((representedMatesDoubleIso B).hom.map β) :=
+  representedMatesDoubleIso_hom_map_vComp α β
+
+-- Taking mates commutes with middle-four interchange on any `2 × 2` grid in an arbitrary
+-- bicategory.
+example {a b c d e f g k i : B}
+    {p : Quiver.Path a b} {q : Quiver.Path b c} {r : Quiver.Path d e}
+    {t : Quiver.Path e f} {x : Quiver.Path g k} {y : Quiver.Path k i}
+    {l : @Quiver.Path B (adjunctionQuiver B) a d}
+    {m : @Quiver.Path B (adjunctionQuiver B) b e}
+    {n : @Quiver.Path B (adjunctionQuiver B) c f}
+    {l' : @Quiver.Path B (adjunctionQuiver B) d g}
+    {m' : @Quiver.Path B (adjunctionQuiver B) e k}
+    {n' : @Quiver.Path B (adjunctionQuiver B) f i}
+    (α : (leftAdjointDoubleCategory B).Cell p r l m)
+    (β : (leftAdjointDoubleCategory B).Cell q t m n)
+    (γ : (leftAdjointDoubleCategory B).Cell r x l' m')
+    (δ : (leftAdjointDoubleCategory B).Cell t y m' n') :
+    (representedMatesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory B).vComp
+          ((leftAdjointDoubleCategory B).hComp α β)
+          ((leftAdjointDoubleCategory B).hComp γ δ)) =
+      (rightAdjointDoubleCategory B).hComp
+        ((rightAdjointDoubleCategory B).vComp
+          ((representedMatesDoubleIso B).hom.map α)
+          ((representedMatesDoubleIso B).hom.map γ))
+        ((rightAdjointDoubleCategory B).vComp
+          ((representedMatesDoubleIso B).hom.map β)
+          ((representedMatesDoubleIso B).hom.map δ)) :=
+  representedMatesDoubleIso_hom_map_interchange α β γ δ
+
+-- The inverse mates functor after the forward mates functor fixes every path cell.
+example {a b c d : B} {p : Quiver.Path a b} {q : Quiver.Path c d}
+    {l : @Quiver.Path B (adjunctionQuiver B) a c}
+    {r : @Quiver.Path B (adjunctionQuiver B) b d}
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    (representedMatesDoubleIso B).inv.map ((representedMatesDoubleIso B).hom.map α) = α :=
+  representedMatesDoubleIso_inv_map_hom_map α
+
+-- The forward mates functor after the inverse mates functor fixes every right-adjoint path cell.
+example {a b c d : B} {p : Quiver.Path a b} {q : Quiver.Path c d}
+    {l : @Quiver.Path B (adjunctionQuiver B) a c}
+    {r : @Quiver.Path B (adjunctionQuiver B) b d}
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    (representedMatesDoubleIso B).hom.map ((representedMatesDoubleIso B).inv.map β) = β :=
+  representedMatesDoubleIso_hom_map_inv_map β
+
 end GeneralBicategory
 
 section FreeLoopChecks
@@ -159,6 +287,82 @@ theorem idAdj_comp_comp_ne_comp_comp :
   have hl := congrArg Adj.Hom.l h
   rw [Adj.comp_l, Adj.comp_l, Adj.comp_l, Adj.comp_l] at hl
   cases hl
+
+/-- Horizontal left composition with `𝟙 point` in `FreeLoop` is distinct from `loop`, so the
+horizontal left unitor cannot degenerate to `𝟙`. -/
+theorem loop_id_comp_ne : (𝟙 point ≫ loop : point ⟶ point) ≠ loop := by
+  intro h
+  let size : {a b : Quiver.SingleObj Unit} → FreeBicategory.Hom a b → ℕ :=
+    FreeBicategory.Hom.rec (fun _ ↦ 1) (fun _ ↦ 1) (fun _ _ m n ↦ m + n + 1)
+  have hs := congrArg size h
+  simp only [← FreeBicategory.comp_def, ← FreeBicategory.id_def, size] at hs
+  omega
+
+/-- Horizontal right composition with `𝟙 point` in `FreeLoop` is distinct from `loop`, so the
+horizontal right unitor cannot degenerate to `𝟙`. -/
+theorem loop_comp_id_ne : (loop ≫ 𝟙 point : point ⟶ point) ≠ loop := by
+  intro h
+  let size : {a b : Quiver.SingleObj Unit} → FreeBicategory.Hom a b → ℕ :=
+    FreeBicategory.Hom.rec (fun _ ↦ 1) (fun _ ↦ 1) (fun _ _ m n ↦ m + n + 1)
+  have hs := congrArg size h
+  simp only [← FreeBicategory.comp_def, ← FreeBicategory.id_def, size] at hs
+  omega
+
+/-- Taking mates carries the horizontal left unitor cell of `loop` in `L(FreeLoop)` to that of
+`R(FreeLoop)`. -/
+theorem freeLoop_horizontalLeftUnitor_mates :
+    (representedMatesDoubleIso FreeLoop).hom.map
+        (((leftAdjointDoubleCategory FreeLoop).singletonFunctor point point).map
+          (@CategoryTheory.Bicategory.leftUnitor
+            (leftAdjointDoubleCategory.horizontalRepresentation FreeLoop).GeneratorBicategory _
+            ⟨point⟩ ⟨point⟩ loop).hom).cell =
+      (((rightAdjointDoubleCategory FreeLoop).singletonFunctor point point).map
+        (@CategoryTheory.Bicategory.leftUnitor
+          (rightAdjointDoubleCategory.horizontalRepresentation FreeLoop).GeneratorBicategory _
+          ⟨point⟩ ⟨point⟩ loop).hom).cell :=
+  rightAdjointDoubleCategory.mates_map_horizontalLeftUnitor_hom loop
+
+/-- Taking mates carries the horizontal right unitor cell of `loop` in `L(FreeLoop)` to that of
+`R(FreeLoop)`. -/
+theorem freeLoop_horizontalRightUnitor_mates :
+    (representedMatesDoubleIso FreeLoop).hom.map
+        (((leftAdjointDoubleCategory FreeLoop).singletonFunctor point point).map
+          (@CategoryTheory.Bicategory.rightUnitor
+            (leftAdjointDoubleCategory.horizontalRepresentation FreeLoop).GeneratorBicategory _
+            ⟨point⟩ ⟨point⟩ loop).hom).cell =
+      (((rightAdjointDoubleCategory FreeLoop).singletonFunctor point point).map
+        (@CategoryTheory.Bicategory.rightUnitor
+          (rightAdjointDoubleCategory.horizontalRepresentation FreeLoop).GeneratorBicategory _
+          ⟨point⟩ ⟨point⟩ loop).hom).cell :=
+  rightAdjointDoubleCategory.mates_map_horizontalRightUnitor_hom loop
+
+/-- Taking mates carries the vertical left unitor cell of `idAdj` in `L(FreeLoop)` to that of
+`R(FreeLoop)`. -/
+theorem freeLoop_verticalLeftUnitor_mates :
+    (representedMatesDoubleIso FreeLoop).hom.map
+        (((leftAdjointDoubleCategory FreeLoop).transpose.singletonFunctor point point).map
+          (@CategoryTheory.Bicategory.leftUnitor
+            (leftAdjointDoubleCategory.verticalRepresentation FreeLoop).GeneratorBicategory _
+            ⟨point⟩ ⟨point⟩ idAdj).hom).cell =
+      (((rightAdjointDoubleCategory FreeLoop).transpose.singletonFunctor point point).map
+        (@CategoryTheory.Bicategory.leftUnitor
+          (rightAdjointDoubleCategory.verticalRepresentation FreeLoop).GeneratorBicategory _
+          ⟨point⟩ ⟨point⟩ idAdj).hom).cell :=
+  rightAdjointDoubleCategory.mates_map_verticalLeftUnitor_hom idAdj
+
+/-- Taking mates carries the vertical right unitor cell of `idAdj` in `L(FreeLoop)` to that of
+`R(FreeLoop)`. -/
+theorem freeLoop_verticalRightUnitor_mates :
+    (representedMatesDoubleIso FreeLoop).hom.map
+        (((leftAdjointDoubleCategory FreeLoop).transpose.singletonFunctor point point).map
+          (@CategoryTheory.Bicategory.rightUnitor
+            (leftAdjointDoubleCategory.verticalRepresentation FreeLoop).GeneratorBicategory _
+            ⟨point⟩ ⟨point⟩ idAdj).hom).cell =
+      (((rightAdjointDoubleCategory FreeLoop).transpose.singletonFunctor point point).map
+        (@CategoryTheory.Bicategory.rightUnitor
+          (rightAdjointDoubleCategory.verticalRepresentation FreeLoop).GeneratorBicategory _
+          ⟨point⟩ ⟨point⟩ idAdj).hom).cell :=
+  rightAdjointDoubleCategory.mates_map_verticalRightUnitor_hom idAdj
 
 /-- In `FreeLoop`, taking mates along `representedMatesDoubleIso` maps the length-three horizontal
 associator of `loop` from `L(FreeLoop)` to that of `R(FreeLoop)`. -/
@@ -270,10 +474,7 @@ theorem freeLoop_tripleHComp_mates
     eq_of_heq ((DoubleCategoryStruct.Cell.cast_heq ..).trans
       ((heq_of_eq ha).trans (DoubleCategoryStruct.Cell.cast_heq ..)))
   simp only [representedMatesDoubleIso_hom_map]
-  rw [hc]
-  -- Semireducible matching identifies the fixed path boundaries in the functor laws.
-  erw [(matesDoubleIso FreeLoop).hom.map_hComp, (matesDoubleIso FreeLoop).hom.map_hComp]
-  -- Mates fixes all path boundaries, so the functor-law casts are reflexive.
+  rw [hc, rightAdjointDoubleCategory.mates_map_hComp, rightAdjointDoubleCategory.mates_map_hComp]
   rfl
 
 /-- A `2 × 2` middle-four interchange grid of squares on `loop` and `idAdj` commutes with taking
@@ -293,14 +494,8 @@ theorem freeLoop_grid_mates
           ((representedMatesDoubleIso FreeLoop).hom.map γ))
         ((rightAdjointDoubleCategory FreeLoop).vComp
           ((representedMatesDoubleIso FreeLoop).hom.map β)
-          ((representedMatesDoubleIso FreeLoop).hom.map δ)) := by
-  simp only [representedMatesDoubleIso_hom_map]
-  rw [(leftAdjointDoubleCategory FreeLoop).interchange]
-  -- Semireducible matching identifies the fixed path boundaries in the functor laws.
-  erw [(matesDoubleIso FreeLoop).hom.map_hComp,
-    (matesDoubleIso FreeLoop).hom.map_vComp, (matesDoubleIso FreeLoop).hom.map_vComp]
-  -- Mates fixes all path boundaries, so the functor-law casts are reflexive.
-  rfl
+          ((representedMatesDoubleIso FreeLoop).hom.map δ)) :=
+  representedMatesDoubleIso_hom_map_interchange α β γ δ
 
 -- Evaluating the right-adjoint horizontal concatenation comparison of `loop.toPath` and
 -- `loop.toPath.cons loop` in `FreeLoop` recovers `Path.evalComp` on the non-strict length-three
@@ -435,6 +630,42 @@ example
       (rightAdjointDoubleCategory.representation FreeLoop).reduceCellEquiv _ _ _ _
         ((representedMatesDoubleIso FreeLoop).hom.map α) :=
   rightAdjointDoubleCategory.mates_map_reduceCellEquiv_heq α
+
+/-- Applying the inverse represented mates functor after the forward one fixes a cell with
+length-three non-strict horizontal and vertical boundaries in `FreeLoop`. -/
+theorem freeLoop_triple_inv_hom
+    (α : (leftAdjointDoubleCategory FreeLoop).Cell
+      (loop.toPath.comp (loop.toPath.cons loop))
+      (loop.toPath.comp (loop.toPath.cons loop))
+      (@Quiver.Path.comp FreeLoop (adjunctionQuiver FreeLoop) _ _ _
+        (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)
+        (@Quiver.Path.cons FreeLoop (adjunctionQuiver FreeLoop) _ _ _
+          (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj) idAdj))
+      (@Quiver.Path.comp FreeLoop (adjunctionQuiver FreeLoop) _ _ _
+        (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)
+        (@Quiver.Path.cons FreeLoop (adjunctionQuiver FreeLoop) _ _ _
+          (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj) idAdj))) :
+    (representedMatesDoubleIso FreeLoop).inv.map
+        ((representedMatesDoubleIso FreeLoop).hom.map α) = α :=
+  representedMatesDoubleIso_inv_map_hom_map α
+
+/-- Applying the forward represented mates functor after its inverse fixes a right-adjoint cell
+with length-three non-strict horizontal and vertical boundaries in `FreeLoop`. -/
+theorem freeLoop_triple_hom_inv
+    (β : (rightAdjointDoubleCategory FreeLoop).Cell
+      (loop.toPath.comp (loop.toPath.cons loop))
+      (loop.toPath.comp (loop.toPath.cons loop))
+      (@Quiver.Path.comp FreeLoop (adjunctionQuiver FreeLoop) _ _ _
+        (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)
+        (@Quiver.Path.cons FreeLoop (adjunctionQuiver FreeLoop) _ _ _
+          (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj) idAdj))
+      (@Quiver.Path.comp FreeLoop (adjunctionQuiver FreeLoop) _ _ _
+        (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)
+        (@Quiver.Path.cons FreeLoop (adjunctionQuiver FreeLoop) _ _ _
+          (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj) idAdj))) :
+    (representedMatesDoubleIso FreeLoop).hom.map
+        ((representedMatesDoubleIso FreeLoop).inv.map β) = β :=
+  representedMatesDoubleIso_hom_map_inv_map β
 
 /-- Right-associated triple horizontal pasting on `[loop]` in `FreeLoop` respects the non-strict
 concatenation comparison `(α_ loop loop loop)` under taking mates. -/

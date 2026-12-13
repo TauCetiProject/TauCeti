@@ -311,6 +311,72 @@ theorem horizontalRepresentation_repIso_inv_cell {a b : B} (p : Quiver.Path a b)
   rw [horizontalRepresentation_repIso_inv] at h
   exact h
 
+/-- Horizontal singleton evaluation sends the generator left unitor of `R(B)` to the ambient
+left unitor. -/
+theorem horizontalEvaluation_map_leftUnitor_hom {a b : B} (f : a ⟶ b) :
+    (horizontalEvaluation B a b).map
+        (((rightAdjointDoubleCategory B).singletonFunctor a b).map
+          (@CategoryTheory.Bicategory.leftUnitor
+            (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom) =
+      (λ_ f).hom :=
+  (eq_of_heq (horizontalEvaluation_map_heq_of_mates_map_cell_heq rfl rfl
+    ((representedMatesDoubleIso B).hom.horizontal.map_generator_leftUnitor_heq f))).trans
+    (leftAdjointDoubleCategory.horizontalEvaluation_map_leftUnitor_hom f)
+
+/-- Horizontal singleton evaluation sends the generator right unitor of `R(B)` to the ambient
+right unitor. -/
+theorem horizontalEvaluation_map_rightUnitor_hom {a b : B} (f : a ⟶ b) :
+    (horizontalEvaluation B a b).map
+        (((rightAdjointDoubleCategory B).singletonFunctor a b).map
+          (@CategoryTheory.Bicategory.rightUnitor
+            (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom) =
+      (ρ_ f).hom :=
+  (eq_of_heq (horizontalEvaluation_map_heq_of_mates_map_cell_heq rfl rfl
+    ((representedMatesDoubleIso B).hom.horizontal.map_generator_rightUnitor_heq f))).trans
+    (leftAdjointDoubleCategory.horizontalEvaluation_map_rightUnitor_hom f)
+
+/-- Horizontal singleton evaluation sends the generator associator of `R(B)` to the ambient
+associator. -/
+theorem horizontalEvaluation_map_associator_hom {a b c d : B}
+    (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    (horizontalEvaluation B a d).map
+        (((rightAdjointDoubleCategory B).singletonFunctor a d).map
+          (@CategoryTheory.Bicategory.associator
+            (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom) =
+      (α_ f g h).hom :=
+  (eq_of_heq (horizontalEvaluation_map_heq_of_mates_map_cell_heq rfl rfl
+    ((representedMatesDoubleIso B).hom.horizontal.map_generator_associator_heq f g h))).trans
+    (leftAdjointDoubleCategory.horizontalEvaluation_map_associator_hom f g h)
+
+/-- The horizontal left unitor cell in `R(B)` is `(λ_ f).hom` flanked by the left unitor of
+`𝟙 a ≫ f` and the inverse right unitor of `f`. -/
+theorem horizontalLeftUnitor_hom_cell {a b : B} (f : a ⟶ b) :
+    (((rightAdjointDoubleCategory B).singletonFunctor a b).map
+        (@CategoryTheory.Bicategory.leftUnitor
+          (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom).cell =
+      (λ_ (𝟙 a ≫ f)).hom ≫ (λ_ f).hom ≫ (ρ_ f).inv := by
+  have h := horizontalGlobular_cell
+    (((rightAdjointDoubleCategory B).singletonFunctor a b).map
+      (@CategoryTheory.Bicategory.leftUnitor
+        (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom)
+  -- `singletonFunctor` and `horizontalEvaluation` have semireducible object maps.
+  erw [horizontalEvaluation_map_leftUnitor_hom] at h
+  exact h
+
+/-- The horizontal right unitor cell in `R(B)` reduces to the outer left unitor of `f ≫ 𝟙 b`. -/
+theorem horizontalRightUnitor_hom_cell {a b : B} (f : a ⟶ b) :
+    (((rightAdjointDoubleCategory B).singletonFunctor a b).map
+        (@CategoryTheory.Bicategory.rightUnitor
+          (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom).cell =
+      (λ_ (f ≫ 𝟙 b)).hom := by
+  have h := horizontalGlobular_cell
+    (((rightAdjointDoubleCategory B).singletonFunctor a b).map
+      (@CategoryTheory.Bicategory.rightUnitor
+        (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom)
+  -- `singletonFunctor` and `horizontalEvaluation` have semireducible object maps.
+  erw [horizontalEvaluation_map_rightUnitor_hom, Iso.hom_inv_id, Category.comp_id] at h
+  exact h
+
 /-- Right-adjoint horizontal evaluation sends `repCompIso` of arbitrary paths to
 `Quiver.Path.evalComp`. -/
 theorem horizontalEvaluation_repCompIso_hom {a b c : B}

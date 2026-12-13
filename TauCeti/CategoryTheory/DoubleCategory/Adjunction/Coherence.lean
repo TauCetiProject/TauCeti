@@ -110,6 +110,42 @@ theorem cellEquiv_horizontalAssociator_hom {a b c d : B}
   erw [ha] at hc
   exact hc
 
+/-- The horizontal left unitor square of `leftAdjointDoubleCategory B` reduces to the outer
+right unitor on `𝟙 a ≫ f`. -/
+theorem cellEquiv_horizontalLeftUnitor_hom {a b : B} (f : a ⟶ b) :
+    cellEquiv (𝟙 a ≫ f).toPath f.toPath
+        (@Path.nil B (adjunctionQuiver B) a) (@Path.nil B (adjunctionQuiver B) b)
+        (((leftAdjointDoubleCategory B).singletonFunctor a b).map
+          (@CategoryTheory.Bicategory.leftUnitor
+            (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom).cell =
+      (ρ_ (𝟙 a ≫ f)).hom := by
+  have ha := horizontalEvaluation_map_leftUnitor_hom f
+  have hc := cellEquiv_horizontalGlobular
+    (((leftAdjointDoubleCategory B).singletonFunctor a b).map
+      (@CategoryTheory.Bicategory.leftUnitor
+        (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom)
+  -- The singleton path evaluates to its generating 1-cell on both endpoints.
+  erw [ha, Iso.hom_inv_id, Category.comp_id] at hc
+  exact hc
+
+/-- The horizontal right unitor square of `leftAdjointDoubleCategory B` evaluates to the
+ambient right unitor flanked by the horizontal globular unitors. -/
+theorem cellEquiv_horizontalRightUnitor_hom {a b : B} (f : a ⟶ b) :
+    cellEquiv (f ≫ 𝟙 b).toPath f.toPath
+        (@Path.nil B (adjunctionQuiver B) a) (@Path.nil B (adjunctionQuiver B) b)
+        (((leftAdjointDoubleCategory B).singletonFunctor a b).map
+          (@CategoryTheory.Bicategory.rightUnitor
+            (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom).cell =
+      (ρ_ (f ≫ 𝟙 b)).hom ≫ (ρ_ f).hom ≫ (λ_ f).inv := by
+  have ha := horizontalEvaluation_map_rightUnitor_hom f
+  have hc := cellEquiv_horizontalGlobular
+    (((leftAdjointDoubleCategory B).singletonFunctor a b).map
+      (@CategoryTheory.Bicategory.rightUnitor
+        (horizontalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).hom)
+  -- The singleton path evaluates to its generating 1-cell on both endpoints.
+  erw [ha] at hc
+  exact hc
+
 /-- Changing the top length-three path along `rightReductionIso` acts by the inverse
 ambient associator whiskered on the right by the evaluated left adjoint of the right
 boundary `r`. -/
@@ -416,6 +452,32 @@ theorem horizontalAssociator_hom_eq {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h
     leftAdjointDoubleCategory.cellEquiv_horizontalAssociator_hom]
   -- The singleton square carrier is the ambient 2-cell type on both sides of the mate formula.
   exact (mateEquiv_adjunction_id (α_ f g h).hom).trans rfl
+
+/-- Taking mates sends the horizontal left unitor cell of `L(B)` to that of `R(B)`. -/
+theorem mates_map_horizontalLeftUnitor_hom {a b : B} (f : a ⟶ b) :
+    (matesDoubleIso B).hom.map
+        (((leftAdjointDoubleCategory B).singletonFunctor a b).map
+          (@CategoryTheory.Bicategory.leftUnitor
+            (leftAdjointDoubleCategory.horizontalRepresentation B).GeneratorBicategory _
+            ⟨a⟩ ⟨b⟩ f).hom).cell =
+      (((rightAdjointDoubleCategory B).singletonFunctor a b).map
+        (@CategoryTheory.Bicategory.leftUnitor
+          (rightAdjointDoubleCategory.horizontalRepresentation B).GeneratorBicategory _
+          ⟨a⟩ ⟨b⟩ f).hom).cell :=
+  eq_of_heq ((representedMatesDoubleIso B).hom.horizontal.map_generator_leftUnitor_heq f)
+
+/-- Taking mates sends the horizontal right unitor cell of `L(B)` to that of `R(B)`. -/
+theorem mates_map_horizontalRightUnitor_hom {a b : B} (f : a ⟶ b) :
+    (matesDoubleIso B).hom.map
+        (((leftAdjointDoubleCategory B).singletonFunctor a b).map
+          (@CategoryTheory.Bicategory.rightUnitor
+            (leftAdjointDoubleCategory.horizontalRepresentation B).GeneratorBicategory _
+            ⟨a⟩ ⟨b⟩ f).hom).cell =
+      (((rightAdjointDoubleCategory B).singletonFunctor a b).map
+        (@CategoryTheory.Bicategory.rightUnitor
+          (rightAdjointDoubleCategory.horizontalRepresentation B).GeneratorBicategory _
+          ⟨a⟩ ⟨b⟩ f).hom).cell :=
+  eq_of_heq ((representedMatesDoubleIso B).hom.horizontal.map_generator_rightUnitor_heq f)
 
 /-- Changing a length-three top path via `rightReductionIso` commutes with taking mates. -/
 theorem mates_map_changeTop_rightReductionIso {a b c d e g : B}
@@ -928,6 +990,32 @@ theorem mates_map_verticalAssociator_hom {a b c d : B}
           (rightAdjointDoubleCategory.verticalRepresentation B).GeneratorBicategory _
           ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃).hom).cell := by
   exact eq_of_heq ((representedMatesDoubleIso B).hom.vertical.map_generator_associator_heq F₁ F₂ F₃)
+
+/-- Taking mates sends the vertical left unitor cell of `L(B)` to that of `R(B)`. -/
+theorem mates_map_verticalLeftUnitor_hom {a b : B} (F : Adj.Hom a b) :
+    (matesDoubleIso B).hom.map
+        (((leftAdjointDoubleCategory B).transpose.singletonFunctor a b).map
+          (@CategoryTheory.Bicategory.leftUnitor
+            (leftAdjointDoubleCategory.verticalRepresentation B).GeneratorBicategory _
+            ⟨a⟩ ⟨b⟩ F).hom).cell =
+      (((rightAdjointDoubleCategory B).transpose.singletonFunctor a b).map
+        (@CategoryTheory.Bicategory.leftUnitor
+          (rightAdjointDoubleCategory.verticalRepresentation B).GeneratorBicategory _
+          ⟨a⟩ ⟨b⟩ F).hom).cell :=
+  eq_of_heq ((representedMatesDoubleIso B).hom.vertical.map_generator_leftUnitor_heq F)
+
+/-- Taking mates sends the vertical right unitor cell of `L(B)` to that of `R(B)`. -/
+theorem mates_map_verticalRightUnitor_hom {a b : B} (F : Adj.Hom a b) :
+    (matesDoubleIso B).hom.map
+        (((leftAdjointDoubleCategory B).transpose.singletonFunctor a b).map
+          (@CategoryTheory.Bicategory.rightUnitor
+            (leftAdjointDoubleCategory.verticalRepresentation B).GeneratorBicategory _
+            ⟨a⟩ ⟨b⟩ F).hom).cell =
+      (((rightAdjointDoubleCategory B).transpose.singletonFunctor a b).map
+        (@CategoryTheory.Bicategory.rightUnitor
+          (rightAdjointDoubleCategory.verticalRepresentation B).GeneratorBicategory _
+          ⟨a⟩ ⟨b⟩ F).hom).cell :=
+  eq_of_heq ((representedMatesDoubleIso B).hom.vertical.map_generator_rightUnitor_heq F)
 
 /-- The length-three vertical associator cell in `R(B)` evaluates to the inverse ambient
 associator of the reversed right adjoints, flanked by the vertical globular unitors. -/

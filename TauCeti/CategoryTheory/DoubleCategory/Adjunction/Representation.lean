@@ -421,6 +421,206 @@ theorem representedMatesDoubleIso_inv_map {a b c d : B} {p : Quiver.Path a b}
     (β : (rightAdjointDoubleCategory B).Cell p q l r) :
     (representedMatesDoubleIso B).inv.map β = (matesDoubleIso B).inv.map β := rfl
 
+-- Not `@[simp]`: `representedMatesDoubleIso_{hom,inv}_toImplicitDoubleFunctor` rewrite
+-- `(representedMatesDoubleIso B).{hom,inv}.toImplicitDoubleFunctor` to `matesFunctor B` /
+-- `inverseMatesFunctor B`, making LHS patterns with `(representedMatesDoubleIso B).{hom,inv}.map`
+-- non-canonical in `simpNF`.
+
+section
+
+variable {B}
+
+/-- Applying the inverse represented mates functor after the forward one fixes each path cell. -/
+theorem representedMatesDoubleIso_inv_map_hom_map {a b c d : B} {p : Quiver.Path a b}
+    {q : Quiver.Path c d} {l : @Quiver.Path B (adjunctionQuiver B) a c}
+    {r : @Quiver.Path B (adjunctionQuiver B) b d}
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    (representedMatesDoubleIso B).inv.map ((representedMatesDoubleIso B).hom.map α) = α :=
+  rightAdjointDoubleCategory.mates_inv_map_map α
+
+/-- Applying the forward represented mates functor after its inverse fixes each path cell. -/
+theorem representedMatesDoubleIso_hom_map_inv_map {a b c d : B} {p : Quiver.Path a b}
+    {q : Quiver.Path c d} {l : @Quiver.Path B (adjunctionQuiver B) a c}
+    {r : @Quiver.Path B (adjunctionQuiver B) b d}
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    (representedMatesDoubleIso B).hom.map ((representedMatesDoubleIso B).inv.map β) = β :=
+  rightAdjointDoubleCategory.mates_map_inv_map β
+
+/-- On singleton boundaries, the represented mates functor acts by Mathlib's `mateEquiv`. -/
+theorem representedMatesDoubleIso_hom_map_singletons {a b c d : B}
+    (p : a ⟶ b) (q : c ⟶ d) (l : Adj.Hom a c) (r : Adj.Hom b d)
+    (α : (leftAdjointDoubleCategory B).Cell p.toPath q.toPath
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l)
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ r)) :
+    (representedMatesDoubleIso B).hom.map α = CategoryTheory.Bicategory.mateEquiv l.adj r.adj
+      (leftAdjointDoubleCategory.pathCellEquiv p.toPath q.toPath _ _ α) :=
+  rightAdjointDoubleCategory.mates_map_singletons p q l r α
+
+/-- On singleton boundaries, the inverse represented mates functor acts by the inverse mate. -/
+theorem representedMatesDoubleIso_inv_map_singletons {a b c d : B}
+    (p : a ⟶ b) (q : c ⟶ d) (l : Adj.Hom a c) (r : Adj.Hom b d)
+    (β : (rightAdjointDoubleCategory B).Cell p.toPath q.toPath
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l)
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ r)) :
+    (representedMatesDoubleIso B).inv.map β =
+      (leftAdjointDoubleCategory.pathCellEquiv p.toPath q.toPath
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l)
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ r)).symm
+        ((CategoryTheory.Bicategory.mateEquiv l.adj r.adj).symm β) :=
+  rightAdjointDoubleCategory.mates_inv_map_singletons p q l r β
+
+/-- The represented mates isomorphism preserves horizontal identity cells on arbitrary vertical
+paths without boundary casts. -/
+theorem representedMatesDoubleIso_hom_map_hId {a b : B}
+    (l : @Quiver.Path B (adjunctionQuiver B) a b) :
+    (representedMatesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).hId l) =
+      (rightAdjointDoubleCategory B).hId l :=
+  rightAdjointDoubleCategory.mates_map_hId l
+
+/-- The represented mates isomorphism preserves vertical identity cells on arbitrary horizontal
+paths without boundary casts. -/
+theorem representedMatesDoubleIso_hom_map_vId {a b : B} (p : Quiver.Path a b) :
+    (representedMatesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).vId p) =
+      (rightAdjointDoubleCategory B).vId p :=
+  rightAdjointDoubleCategory.mates_map_vId p
+
+/-- The represented mates isomorphism preserves horizontal pasting on arbitrary path boundaries
+without boundary casts. -/
+theorem representedMatesDoubleIso_hom_map_hComp {a b c d e f : B}
+    {p : Quiver.Path a b} {q : Quiver.Path b c}
+    {r : Quiver.Path d e} {t : Quiver.Path e f}
+    {l : @Quiver.Path B (adjunctionQuiver B) a d}
+    {m : @Quiver.Path B (adjunctionQuiver B) b e}
+    {n : @Quiver.Path B (adjunctionQuiver B) c f}
+    (α : (leftAdjointDoubleCategory B).Cell p r l m)
+    (β : (leftAdjointDoubleCategory B).Cell q t m n) :
+    (representedMatesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).hComp α β) =
+      (rightAdjointDoubleCategory B).hComp
+        ((representedMatesDoubleIso B).hom.map α)
+        ((representedMatesDoubleIso B).hom.map β) :=
+  rightAdjointDoubleCategory.mates_map_hComp α β
+
+/-- The represented mates isomorphism preserves vertical pasting on arbitrary path boundaries
+without boundary casts. -/
+theorem representedMatesDoubleIso_hom_map_vComp {a b c d e f : B}
+    {p : Quiver.Path a b} {q : Quiver.Path c d} {r : Quiver.Path e f}
+    {l : @Quiver.Path B (adjunctionQuiver B) a c}
+    {m : @Quiver.Path B (adjunctionQuiver B) b d}
+    {n : @Quiver.Path B (adjunctionQuiver B) c e}
+    {t : @Quiver.Path B (adjunctionQuiver B) d f}
+    (α : (leftAdjointDoubleCategory B).Cell p q l m)
+    (β : (leftAdjointDoubleCategory B).Cell q r n t) :
+    (representedMatesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).vComp α β) =
+      (rightAdjointDoubleCategory B).vComp
+        ((representedMatesDoubleIso B).hom.map α)
+        ((representedMatesDoubleIso B).hom.map β) :=
+  rightAdjointDoubleCategory.mates_map_vComp α β
+
+/-- Taking mates along `representedMatesDoubleIso` commutes with middle-four interchange on any
+`2 × 2` grid of arbitrary path squares. -/
+theorem representedMatesDoubleIso_hom_map_interchange {a b c d e f g k i : B}
+    {p : Quiver.Path a b} {q : Quiver.Path b c} {r : Quiver.Path d e}
+    {t : Quiver.Path e f} {x : Quiver.Path g k} {y : Quiver.Path k i}
+    {l : @Quiver.Path B (adjunctionQuiver B) a d}
+    {m : @Quiver.Path B (adjunctionQuiver B) b e}
+    {n : @Quiver.Path B (adjunctionQuiver B) c f}
+    {l' : @Quiver.Path B (adjunctionQuiver B) d g}
+    {m' : @Quiver.Path B (adjunctionQuiver B) e k}
+    {n' : @Quiver.Path B (adjunctionQuiver B) f i}
+    (α : (leftAdjointDoubleCategory B).Cell p r l m)
+    (β : (leftAdjointDoubleCategory B).Cell q t m n)
+    (γ : (leftAdjointDoubleCategory B).Cell r x l' m')
+    (δ : (leftAdjointDoubleCategory B).Cell t y m' n') :
+    (representedMatesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory B).vComp
+          ((leftAdjointDoubleCategory B).hComp α β)
+          ((leftAdjointDoubleCategory B).hComp γ δ)) =
+      (rightAdjointDoubleCategory B).hComp
+        ((rightAdjointDoubleCategory B).vComp
+          ((representedMatesDoubleIso B).hom.map α)
+          ((representedMatesDoubleIso B).hom.map γ))
+        ((rightAdjointDoubleCategory B).vComp
+          ((representedMatesDoubleIso B).hom.map β)
+          ((representedMatesDoubleIso B).hom.map δ)) :=
+  rightAdjointDoubleCategory.mates_map_interchange α β γ δ
+
+/-- The inverse represented mates isomorphism preserves horizontal identity cells on arbitrary
+vertical paths without boundary casts. -/
+theorem representedMatesDoubleIso_inv_map_hId {a b : B}
+    (l : @Quiver.Path B (adjunctionQuiver B) a b) :
+    (representedMatesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).hId l) =
+      (leftAdjointDoubleCategory B).hId l :=
+  rightAdjointDoubleCategory.mates_inv_map_hId l
+
+/-- The inverse represented mates isomorphism preserves vertical identity cells on arbitrary
+horizontal paths without boundary casts. -/
+theorem representedMatesDoubleIso_inv_map_vId {a b : B} (p : Quiver.Path a b) :
+    (representedMatesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).vId p) =
+      (leftAdjointDoubleCategory B).vId p :=
+  rightAdjointDoubleCategory.mates_inv_map_vId p
+
+/-- The inverse represented mates isomorphism preserves horizontal pasting on arbitrary path
+boundaries without boundary casts. -/
+theorem representedMatesDoubleIso_inv_map_hComp {a b c d e f : B}
+    {p : Quiver.Path a b} {q : Quiver.Path b c}
+    {r : Quiver.Path d e} {t : Quiver.Path e f}
+    {l : @Quiver.Path B (adjunctionQuiver B) a d}
+    {m : @Quiver.Path B (adjunctionQuiver B) b e}
+    {n : @Quiver.Path B (adjunctionQuiver B) c f}
+    (α : (rightAdjointDoubleCategory B).Cell p r l m)
+    (β : (rightAdjointDoubleCategory B).Cell q t m n) :
+    (representedMatesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).hComp α β) =
+      (leftAdjointDoubleCategory B).hComp
+        ((representedMatesDoubleIso B).inv.map α)
+        ((representedMatesDoubleIso B).inv.map β) :=
+  rightAdjointDoubleCategory.mates_inv_map_hComp α β
+
+/-- The inverse represented mates isomorphism preserves vertical pasting on arbitrary path
+boundaries without boundary casts. -/
+theorem representedMatesDoubleIso_inv_map_vComp {a b c d e f : B}
+    {p : Quiver.Path a b} {q : Quiver.Path c d} {r : Quiver.Path e f}
+    {l : @Quiver.Path B (adjunctionQuiver B) a c}
+    {m : @Quiver.Path B (adjunctionQuiver B) b d}
+    {n : @Quiver.Path B (adjunctionQuiver B) c e}
+    {t : @Quiver.Path B (adjunctionQuiver B) d f}
+    (α : (rightAdjointDoubleCategory B).Cell p q l m)
+    (β : (rightAdjointDoubleCategory B).Cell q r n t) :
+    (representedMatesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).vComp α β) =
+      (leftAdjointDoubleCategory B).vComp
+        ((representedMatesDoubleIso B).inv.map α)
+        ((representedMatesDoubleIso B).inv.map β) :=
+  rightAdjointDoubleCategory.mates_inv_map_vComp α β
+
+/-- Taking the inverse mate along `representedMatesDoubleIso` commutes with middle-four
+interchange on any `2 × 2` grid of arbitrary path squares. -/
+theorem representedMatesDoubleIso_inv_map_interchange {a b c d e f g k i : B}
+    {p : Quiver.Path a b} {q : Quiver.Path b c} {r : Quiver.Path d e}
+    {t : Quiver.Path e f} {x : Quiver.Path g k} {y : Quiver.Path k i}
+    {l : @Quiver.Path B (adjunctionQuiver B) a d}
+    {m : @Quiver.Path B (adjunctionQuiver B) b e}
+    {n : @Quiver.Path B (adjunctionQuiver B) c f}
+    {l' : @Quiver.Path B (adjunctionQuiver B) d g}
+    {m' : @Quiver.Path B (adjunctionQuiver B) e k}
+    {n' : @Quiver.Path B (adjunctionQuiver B) f i}
+    (α : (rightAdjointDoubleCategory B).Cell p r l m)
+    (β : (rightAdjointDoubleCategory B).Cell q t m n)
+    (γ : (rightAdjointDoubleCategory B).Cell r x l' m')
+    (δ : (rightAdjointDoubleCategory B).Cell t y m' n') :
+    (representedMatesDoubleIso B).inv.map
+        ((rightAdjointDoubleCategory B).vComp
+          ((rightAdjointDoubleCategory B).hComp α β)
+          ((rightAdjointDoubleCategory B).hComp γ δ)) =
+      (leftAdjointDoubleCategory B).hComp
+        ((leftAdjointDoubleCategory B).vComp
+          ((representedMatesDoubleIso B).inv.map α)
+          ((representedMatesDoubleIso B).inv.map γ))
+        ((leftAdjointDoubleCategory B).vComp
+          ((representedMatesDoubleIso B).inv.map β)
+          ((representedMatesDoubleIso B).inv.map δ)) :=
+  rightAdjointDoubleCategory.mates_inv_map_interchange α β γ δ
+
+end
+
 /-- The forward functor is the existing generator-preserving mates functor. -/
 @[simp]
 theorem representedMatesDoubleIso_hom_toImplicitDoubleFunctor :

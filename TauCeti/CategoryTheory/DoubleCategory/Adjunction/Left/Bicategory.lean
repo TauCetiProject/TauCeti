@@ -210,6 +210,22 @@ theorem horizontalEvaluation_map_associator_hom {a b c d : B}
           _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom.hom = (α_ f g h).hom :=
   eq_of_heq ((generatorEvaluation B).map₂_associator_hom_heq f g h)
 
+/-- Horizontal singleton evaluation sends the generator left unitor to the ambient left
+unitor. -/
+theorem horizontalEvaluation_map_leftUnitor_hom {a b : B} (f : a ⟶ b) :
+    (horizontalEvaluation B a b).map
+        (@CategoryTheory.Bicategory.leftUnitor (horizontalRepresentation B).GeneratorBicategory
+          _ ⟨a⟩ ⟨b⟩ f).hom.hom = (λ_ f).hom :=
+  eq_of_heq ((generatorEvaluation B).map₂_leftUnitor_hom_heq f)
+
+/-- Horizontal singleton evaluation sends the generator right unitor to the ambient right
+unitor. -/
+theorem horizontalEvaluation_map_rightUnitor_hom {a b : B} (f : a ⟶ b) :
+    (horizontalEvaluation B a b).map
+        (@CategoryTheory.Bicategory.rightUnitor (horizontalRepresentation B).GeneratorBicategory
+          _ ⟨a⟩ ⟨b⟩ f).hom.hom = (ρ_ f).hom :=
+  eq_of_heq ((generatorEvaluation B).map₂_rightUnitor_hom_heq f)
+
 variable (B)
 
 /-- Insert each original arrow and 2-cell as a singleton horizontal globular square.
