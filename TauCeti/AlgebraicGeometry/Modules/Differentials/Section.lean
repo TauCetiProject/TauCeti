@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Conormal
-import TauCeti.AlgebraicGeometry.IdealSheaf.Section
-import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
-import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
+import TauCeti.AlgebraicGeometry.Modules.Differentials.ClosedImmersion
 
 /-!
 # The conormal sheaf of a section
@@ -36,13 +34,12 @@ with vanishing differentials. Its conormal sequence
 (`AlgebraicGeometry.Scheme.IdealSheafData.shortExact_conormalSequence`) is therefore short exact
 with last term zero, so its first map is an isomorphism. The vanishing of the differentials holds
 for every closed subscheme of `Spec R`
-(`AlgebraicGeometry.Scheme.isZero_relativeDifferentials_of_isClosedImmersion`): its ring of
-global functions is a quotient of `R`.
+(`AlgebraicGeometry.Scheme.isZero_relativeDifferentials_of_isClosedImmersion`, in
+`TauCeti.AlgebraicGeometry.Modules.Differentials.ClosedImmersion`): its ring of global functions
+is a quotient of `R`.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.isZero_relativeDifferentials_of_isClosedImmersion`: a closed
-  subscheme of `Spec R` has no differentials over `R`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isIso_conormalMap`: the conormal map of an ideal sheaf
   whose closed subscheme maps isomorphically to `Spec R` is an isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.isIso_conormalMap`: the conormal map `C_i ⟶ i^* Ω_{X/R}` of a
@@ -66,24 +63,6 @@ universe u
 namespace AlgebraicGeometry.Scheme
 
 variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
-
-/-- A closed subscheme of `Spec R` has no differentials over `R`: its global functions form a
-quotient of `R`. -/
-theorem isZero_relativeDifferentials_of_isClosedImmersion
-    [IsClosedImmersion (X ↘ Spec (.of R))] : IsZero (X.relativeDifferentials R) := by
-  obtain ⟨_, hsurj⟩ := IsClosedImmersion.isAffine_surjective_of_isAffine (X ↘ Spec (.of R))
-  let U : X.affineOpens := ⟨⊤, isAffineOpen_top X⟩
-  let : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
-  have hR : Function.Surjective (algebraMap R Γ(X, U)) := by
-    rw [RingHom.algebraMap_toAlgebra, baseRingToStructurePresheaf_app_top, CommRingCat.hom_ofHom]
-    intro s
-    obtain ⟨a, rfl⟩ := hsurj s
-    obtain ⟨r, rfl⟩ := (ConcreteCategory.bijective_of_isIso (ΓSpecIso (.of R)).inv).2 a
-    exact ⟨r, Modules.baseRingToGlobalSections_apply R X r⟩
-  have := KaehlerDifferential.subsingleton_of_surjective R Γ(X, U) hR
-  have : Subsingleton Γ(X.relativeDifferentials R, ⊤) :=
-    (TauCeti.AlgebraicGeometry.relativeDifferentialsSectionsEquiv R X U).symm.toEquiv.subsingleton
-  exact Modules.isZero_of_subsingleton_sections_top _
 
 namespace IdealSheafData
 

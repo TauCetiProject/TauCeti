@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
@@ -19,12 +20,17 @@ For a closed immersion `i : Z ⟶ X` over `Spec R`, the cotangent map
 map on sections over `i⁻¹ V` is `KaehlerDifferential.mapBaseChange`, which is surjective by
 `KaehlerDifferential.mapBaseChange_surjective`; the opens `i⁻¹ V` form a basis of `Z`.
 
+A closed subscheme of `Spec R` has no differentials over `R`: its ring of global functions is a
+quotient of `R`, whose module of Kähler differentials over `R` vanishes.
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.surjective_cotangentMap_app_preimage`: for a closed immersion `i` and
   an affine open `V` of `X`, `cotangentMap R i` is surjective on the sections over `i⁻¹ V`.
 * `TauCeti.AlgebraicGeometry.epi_cotangentMap_of_isClosedImmersion`: for a closed immersion `i`,
   `cotangentMap R i` is an epimorphism.
+* `AlgebraicGeometry.Scheme.isZero_relativeDifferentials_of_isClosedImmersion`: a closed
+  subscheme of `Spec R` has no differentials over `R`.
 
 ## References
 
@@ -76,3 +82,27 @@ theorem epi_cotangentMap_of_isClosedImmersion : Epi (cotangentMap R i) := by
 end AlgebraicGeometry
 
 end TauCeti
+
+namespace AlgebraicGeometry.Scheme
+
+variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+
+/-- A closed subscheme of `Spec R` has no differentials over `R`: its global functions form a
+quotient of `R`. -/
+theorem isZero_relativeDifferentials_of_isClosedImmersion
+    [IsClosedImmersion (X ↘ Spec (.of R))] : Limits.IsZero (X.relativeDifferentials R) := by
+  obtain ⟨_, hsurj⟩ := IsClosedImmersion.isAffine_surjective_of_isAffine (X ↘ Spec (.of R))
+  let U : X.affineOpens := ⟨⊤, isAffineOpen_top X⟩
+  let : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
+  have hR : Function.Surjective (algebraMap R Γ(X, U)) := by
+    rw [RingHom.algebraMap_toAlgebra, baseRingToStructurePresheaf_app_top, CommRingCat.hom_ofHom]
+    intro s
+    obtain ⟨a, rfl⟩ := hsurj s
+    obtain ⟨r, rfl⟩ := (ConcreteCategory.bijective_of_isIso (ΓSpecIso (.of R)).inv).2 a
+    exact ⟨r, Modules.baseRingToGlobalSections_apply R X r⟩
+  have := KaehlerDifferential.subsingleton_of_surjective R Γ(X, U) hR
+  have : Subsingleton Γ(X.relativeDifferentials R, ⊤) :=
+    (TauCeti.AlgebraicGeometry.relativeDifferentialsSectionsEquiv R X U).symm.toEquiv.subsingleton
+  exact Modules.isZero_of_subsingleton_sections_top _
+
+end AlgebraicGeometry.Scheme
