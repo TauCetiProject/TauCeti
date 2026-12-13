@@ -19,9 +19,10 @@ convergence on truncation cylinders. The local topology is developed separately 
 
 ## Main statement
 
-* `TauCeti.tendsto_integral_iff_truncate`: for a sequence of probability measures, convergence of
-  integrals of all bounded continuous real functions is equivalent to convergence of every
-  truncation-cylinder probability.
+* `TauCeti.tendsto_integral_iff_truncate`: for probability measures indexed by a countably
+  generated filter, convergence of integrals of all bounded continuous real functions is
+  equivalent to convergence of every truncation-cylinder probability. Specializing to `atTop`
+  gives the sequence statement.
 
 ## References
 
@@ -38,33 +39,14 @@ open scoped ENNReal NNReal Topology BoundedContinuousFunction
 
 namespace LocallyFiniteTree
 
-/-- Nonempty intersections of truncation cylinders are truncation cylinders at the larger cutoff.
-A tree in the intersection supplies the label at that cutoff. -/
-private theorem isPiSystem_range_setOf_truncate_eq :
-    IsPiSystem (Set.range fun p : ℕ × PlaneTree Unit ↦
-      {T : LocallyFiniteTree | T.truncate p.1 = p.2}) := by
-  rintro _ ⟨⟨h, t⟩, rfl⟩ _ ⟨⟨k, s⟩, rfl⟩ ⟨T, hTt, hTs⟩
-  refine ⟨⟨max h k, T.truncate (max h k)⟩, ?_⟩
-  apply Set.ext
-  intro U
-  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq]
-  symm
-  constructor
-  · rintro ⟨hUt, hUs⟩
-    rcases le_total h k with hk | hk
-    · simpa [max_eq_right hk] using hUs.trans hTs.symm
-    · simpa [max_eq_left hk] using hUt.trans hTt.symm
-  · intro hU
-    exact ⟨(truncate_eq_truncate_of_le (le_max_left h k) hU).trans hTt,
-      (truncate_eq_truncate_of_le (le_max_right h k) hU).trans hTs⟩
-
 /-- Cylinder convergence with values in `ProbabilityMeasure` implies weak convergence. -/
 private theorem tendsto_probabilityMeasure_of_tendsto_truncate
-    (μ : ℕ → ProbabilityMeasure LocallyFiniteTree) (μ₀ : ProbabilityMeasure LocallyFiniteTree)
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    (μ : ι → ProbabilityMeasure LocallyFiniteTree) (μ₀ : ProbabilityMeasure LocallyFiniteTree)
     (h : ∀ (h : ℕ) (t : PlaneTree Unit),
-      Tendsto (fun n : ℕ ↦ μ n {T : LocallyFiniteTree | T.truncate h = t}) atTop
+      Tendsto (fun i : ι ↦ μ i {T : LocallyFiniteTree | T.truncate h = t}) l
         (𝓝 (μ₀ {T : LocallyFiniteTree | T.truncate h = t}))) :
-    Tendsto μ atTop (𝓝 μ₀) := by
+    Tendsto μ l (𝓝 μ₀) := by
   apply isPiSystem_range_setOf_truncate_eq.tendsto_probabilityMeasure_of_tendsto_of_mem
   · rintro _ ⟨⟨h, t⟩, rfl⟩
     exact (isClopen_setOf_truncate_eq h t).2.measurableSet
@@ -77,46 +59,63 @@ private theorem tendsto_probabilityMeasure_of_tendsto_truncate
 
 end LocallyFiniteTree
 
-/-- **Convergence in distribution through truncations** (Abraham–Delmas, (21)–(22)): probability
-measures on locally finite plane trees converge in distribution exactly when the probabilities of
-every truncation cylinder `{T | T.truncate h = t}` converge. -/
-theorem tendsto_integral_iff_truncate (μ : ℕ → Measure LocallyFiniteTree)
-    (μ₀ : Measure LocallyFiniteTree) [∀ n : ℕ, IsProbabilityMeasure (μ n)]
+/-- Integral convergence of raw probability laws is weak convergence of their bundled
+`ProbabilityMeasure` counterparts. -/
+private theorem tendsto_integral_toProbabilityMeasure_iff
+    {ι : Type*} {l : Filter ι} (μ : ι → Measure LocallyFiniteTree)
+    (μ₀ : Measure LocallyFiniteTree) [∀ i : ι, IsProbabilityMeasure (μ i)]
     [IsProbabilityMeasure μ₀] :
     (∀ g : LocallyFiniteTree →ᵇ ℝ,
-        Tendsto (fun n : ℕ ↦ ∫ T, g T ∂(μ n)) atTop (𝓝 (∫ T, g T ∂μ₀))) ↔
+        Tendsto (fun i : ι ↦ ∫ T, g T ∂(μ i)) l (𝓝 (∫ T, g T ∂μ₀))) ↔
+      Tendsto (fun i ↦ (μ i).toProbabilityMeasure) l (𝓝 μ₀.toProbabilityMeasure) := by
+  rw [ProbabilityMeasure.tendsto_iff_forall_integral_tendsto]
+  simp only [Measure.coe_toProbabilityMeasure]
+
+/-- Convergence of `ℝ≥0∞`-valued cylinder probabilities for raw laws is convergence of the
+corresponding `ProbabilityMeasure` cylinder probabilities. -/
+private theorem tendsto_truncate_toProbabilityMeasure_iff
+    {ι : Type*} {l : Filter ι} (μ : ι → Measure LocallyFiniteTree)
+    (μ₀ : Measure LocallyFiniteTree) [∀ i : ι, IsProbabilityMeasure (μ i)]
+    [IsProbabilityMeasure μ₀] :
+    (∀ (h : ℕ) (t : PlaneTree Unit),
+        Tendsto (fun i : ι ↦ μ i {T : LocallyFiniteTree | T.truncate h = t}) l
+          (𝓝 (μ₀ {T : LocallyFiniteTree | T.truncate h = t}))) ↔
       ∀ (h : ℕ) (t : PlaneTree Unit),
-        Tendsto (fun n : ℕ ↦ μ n {T : LocallyFiniteTree | T.truncate h = t}) atTop
-          (𝓝 (μ₀ {T : LocallyFiniteTree | T.truncate h = t})) := by
+        Tendsto (fun i : ι ↦ (μ i).toProbabilityMeasure
+          {T : LocallyFiniteTree | T.truncate h = t}) l
+          (𝓝 (μ₀.toProbabilityMeasure {T : LocallyFiniteTree | T.truncate h = t})) := by
   constructor
   · intro h height t
-    have hweak : Tendsto (fun n ↦ (μ n).toProbabilityMeasure) atTop
-        (𝓝 μ₀.toProbabilityMeasure) := by
-      rw [ProbabilityMeasure.tendsto_iff_forall_integral_tendsto]
-      intro g
-      simpa only [Measure.coe_toProbabilityMeasure] using h g
-    have hnn := ProbabilityMeasure.tendsto_measure_of_isClopen_of_tendsto hweak
-      (LocallyFiniteTree.isClopen_setOf_truncate_eq height t)
-    have he := ENNReal.tendsto_coe.2 hnn
+    have he : Tendsto (fun i : ι ↦ ((μ i).toProbabilityMeasure : Measure LocallyFiniteTree)
+        {T : LocallyFiniteTree | T.truncate height = t}) l
+        (𝓝 ((μ₀.toProbabilityMeasure : Measure LocallyFiniteTree)
+          {T : LocallyFiniteTree | T.truncate height = t})) := by
+      simpa only [Measure.coe_toProbabilityMeasure] using h height t
+    simpa only [← ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure,
+      ENNReal.tendsto_coe] using he
+  · intro h height t
+    have he := ENNReal.tendsto_coe.2 (h height t)
     simpa only [Measure.coe_toProbabilityMeasure,
       ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure] using he
-  · intro h
-    have hcyl : ∀ (height : ℕ) (t : PlaneTree Unit),
-        Tendsto (fun n : ℕ ↦ (μ n).toProbabilityMeasure
-          {T : LocallyFiniteTree | T.truncate height = t}) atTop
-          (𝓝 (μ₀.toProbabilityMeasure {T : LocallyFiniteTree | T.truncate height = t})) := by
-      intro height t
-      have he : Tendsto (fun n : ℕ ↦ ((μ n).toProbabilityMeasure : Measure LocallyFiniteTree)
-          {T : LocallyFiniteTree | T.truncate height = t}) atTop
-          (𝓝 ((μ₀.toProbabilityMeasure : Measure LocallyFiniteTree)
-            {T : LocallyFiniteTree | T.truncate height = t})) := by
-        simpa only [Measure.coe_toProbabilityMeasure] using h height t
-      simpa only [← ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure,
-        ENNReal.tendsto_coe] using he
-    have hweak := LocallyFiniteTree.tendsto_probabilityMeasure_of_tendsto_truncate
-      (fun n ↦ (μ n).toProbabilityMeasure) μ₀.toProbabilityMeasure hcyl
-    rw [ProbabilityMeasure.tendsto_iff_forall_integral_tendsto] at hweak
-    intro g
-    simpa only [Measure.coe_toProbabilityMeasure] using hweak g
+
+/-- **Convergence in distribution through truncations** (Abraham–Delmas, (21)–(22)): probability
+measures on locally finite plane trees converge in distribution exactly when the probabilities of
+every truncation cylinder `{T | T.truncate h = t}` converge along a countably generated filter.
+The filter `atTop` recovers the sequence formulation. -/
+theorem tendsto_integral_iff_truncate {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    (μ : ι → Measure LocallyFiniteTree) (μ₀ : Measure LocallyFiniteTree)
+    [∀ i : ι, IsProbabilityMeasure (μ i)]
+    [IsProbabilityMeasure μ₀] :
+    (∀ g : LocallyFiniteTree →ᵇ ℝ,
+        Tendsto (fun i : ι ↦ ∫ T, g T ∂(μ i)) l (𝓝 (∫ T, g T ∂μ₀))) ↔
+      ∀ (h : ℕ) (t : PlaneTree Unit),
+        Tendsto (fun i : ι ↦ μ i {T : LocallyFiniteTree | T.truncate h = t}) l
+          (𝓝 (μ₀ {T : LocallyFiniteTree | T.truncate h = t})) := by
+  rw [tendsto_integral_toProbabilityMeasure_iff, tendsto_truncate_toProbabilityMeasure_iff]
+  constructor
+  · intro h height t
+    exact ProbabilityMeasure.tendsto_measure_of_isClopen_of_tendsto h
+      (LocallyFiniteTree.isClopen_setOf_truncate_eq height t)
+  · exact LocallyFiniteTree.tendsto_probabilityMeasure_of_tendsto_truncate _ _
 
 end TauCeti
