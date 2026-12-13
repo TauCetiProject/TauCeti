@@ -33,14 +33,14 @@ the complex picture. Moving parallel to the imaginary axis is the phase shift
 `t ↦ exp (-i b t) S(t)`, whose generator is `A - i b`
 (`TauCeti.Semigroups.StronglyContinuousSemigroup.complexGenerator_phaseShift`) and whose growth
 bound is that of `S`; moving from a real to a complex scalar field is
-`LinearPMap.mem_resolventSet_restrictScalars_iff`, which upgrades a bounded real-linear
+`LinearPMap.mem_continuousResolventSet_restrictScalars_iff`, which upgrades a bounded real-linear
 inverse of `mu • I - A` to the complex resolvent. Holomorphy is then the abstract
 `LinearPMap.analyticOnNhd_resolvent` restricted to the half-plane.
 
 ## Main results
 
-* `TauCeti.Semigroups.StronglyContinuousSemigroup.mem_resolventSet_complexGenerator` and
-  `TauCeti.Semigroups.StronglyContinuousSemigroup.setOf_lt_re_subset_resolventSet_complexGenerator`:
+* `TauCeti.Semigroups.StronglyContinuousSemigroup.mem_continuousResolventSet_complexGenerator` and
+  `StronglyContinuousSemigroup.setOf_lt_re_subset_continuousResolventSet_complexGenerator`:
   the half-plane `omega < re lambda` lies in the complex resolvent set.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.resolvent_complexGenerator_apply`: the complex
   resolvent is the Laplace transform of the semigroup.
@@ -71,20 +71,20 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X
 
 /-- **The complex resolvent set of the generator contains the half-plane of the growth bound.**
 Every `lambda` with `omega < re lambda` is a resolvent point of the complex generator. -/
-theorem mem_resolventSet_complexGenerator (S : StronglyContinuousSemigroup X)
+theorem mem_continuousResolventSet_complexGenerator (S : StronglyContinuousSemigroup X)
     (hS : S.IsComplexLinear) (hb : S.HasGrowthBound omega M)
     (hlambda : omega < lambda.re) :
-    lambda ∈ LinearPMap.resolventSet (S.complexGenerator hS) := by
+    lambda ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS) := by
   have hT : (S.phaseShift hS lambda.im).IsComplexLinear := hS.phaseShift lambda.im
   have hreal : lambda.re ∈
-      LinearPMap.resolventSet
+      LinearPMap.continuousResolventSet
         (((S.phaseShift hS lambda.im).complexGenerator hT).restrictScalars ℝ) := by
     rw [(S.phaseShift hS lambda.im).complexGenerator_restrictScalars hT]
-    exact (S.phaseShift hS lambda.im).mem_resolventSet_generator
+    exact (S.phaseShift hS lambda.im).mem_continuousResolventSet_generator
       (hb.phaseShift hS lambda.im) hlambda
-  have hc := LinearPMap.mem_resolventSet_restrictScalars_iff.mp hreal
+  have hc := LinearPMap.mem_continuousResolventSet_restrictScalars_iff.mp hreal
   rw [Complex.coe_algebraMap, complexGenerator_phaseShift] at hc
-  have hshift := (TauCeti.LinearPMap.mem_resolventSet_subScalar_iff
+  have hshift := (TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff
     (A := S.complexGenerator hS) (omega := (lambda.im : ℂ) * Complex.I)
     (lambda := (lambda.re : ℂ))).mp hc
   rwa [Complex.re_add_im] at hshift
@@ -99,16 +99,17 @@ theorem restrictScalars_resolvent_complexGenerator (S : StronglyContinuousSemigr
       = (S.phaseShift hS lambda.im).resolvent (hb.phaseShift hS lambda.im) lambda.re hlambda := by
   have hT : (S.phaseShift hS lambda.im).IsComplexLinear := hS.phaseShift lambda.im
   have hreal : lambda.re ∈
-      LinearPMap.resolventSet (S.phaseShift hS lambda.im).generator :=
-    (S.phaseShift hS lambda.im).mem_resolventSet_generator (hb.phaseShift hS lambda.im) hlambda
+      LinearPMap.continuousResolventSet (S.phaseShift hS lambda.im).generator :=
+    (S.phaseShift hS lambda.im).mem_continuousResolventSet_generator (hb.phaseShift hS lambda.im)
+      hlambda
   have hrestrict :
       ((S.phaseShift hS lambda.im).complexGenerator hT).restrictScalars ℝ =
         (S.phaseShift hS lambda.im).generator :=
     (S.phaseShift hS lambda.im).complexGenerator_restrictScalars hT
   have hmem : (lambda.re : ℂ) + (lambda.im : ℂ) * Complex.I ∈
-      LinearPMap.resolventSet (S.complexGenerator hS) := by
+      LinearPMap.continuousResolventSet (S.complexGenerator hS) := by
     rw [Complex.re_add_im]
-    exact S.mem_resolventSet_complexGenerator hS hb hlambda
+    exact S.mem_continuousResolventSet_complexGenerator hS hb hlambda
   have hshift : LinearPMap.resolvent
       ((S.phaseShift hS lambda.im).complexGenerator hT) (lambda.re : ℂ)
       = LinearPMap.resolvent (S.complexGenerator hS) lambda := by
@@ -124,10 +125,10 @@ theorem restrictScalars_resolvent_complexGenerator (S : StronglyContinuousSemigr
 
 /-- The open half-plane `omega < re lambda` of a growth bound `(omega, M)` lies in the complex
 resolvent set of the generator. -/
-theorem setOf_lt_re_subset_resolventSet_complexGenerator (S : StronglyContinuousSemigroup X)
-    (hS : S.IsComplexLinear) (hb : S.HasGrowthBound omega M) :
-    {z : ℂ | omega < z.re} ⊆ LinearPMap.resolventSet (S.complexGenerator hS) :=
-  fun _ hz => S.mem_resolventSet_complexGenerator hS hb hz
+theorem setOf_lt_re_subset_continuousResolventSet_complexGenerator
+    (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear) (hb : S.HasGrowthBound omega M) :
+    {z : ℂ | omega < z.re} ⊆ LinearPMap.continuousResolventSet (S.complexGenerator hS) :=
+  fun _ hz => S.mem_continuousResolventSet_complexGenerator hS hb hz
 
 /-- **The complex Laplace-transform bridge.** On the half-plane `omega < re lambda` the resolvent
 of the complex generator is the pointwise Bochner integral
@@ -183,7 +184,7 @@ theorem analyticOnNhd_resolvent_complexGenerator (S : StronglyContinuousSemigrou
     AnalyticOnNhd ℂ (LinearPMap.resolvent (S.complexGenerator hS))
       {z : ℂ | omega < z.re} :=
   (LinearPMap.analyticOnNhd_resolvent (S.complexGenerator hS)).mono
-    (S.setOf_lt_re_subset_resolventSet_complexGenerator hS hb)
+    (S.setOf_lt_re_subset_continuousResolventSet_complexGenerator hS hb)
 
 end TauCeti.Semigroups.StronglyContinuousSemigroup
 

@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Circle
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ResidueCharacter
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Bounds
 import TauCeti.RingTheory.Norm.Embeddings
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.UnitQuotient
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 
 /-!
 # Unit compatibility of the first theta-lift weight
@@ -18,16 +19,42 @@ import TauCeti.RingTheory.Norm.Embeddings
 The initial weight is the two-cutoff weight plus the common half-gap. At an integral
 norm-one point, the two-cutoff weight contributes trivially because it is divisible by
 the cyclotomic order. The contribution of the half-gap is a power of the relative norm
-of the point to the quadratic base, which is one. Taking the `q₂`-th powers of the
-residue characters kills the cyclotomic torsion since its order divides `q₂`.
+of the point to the quadratic base, which is one. The point is a `q₁`-th root of unity, so
+every tame family trivial on the `q₁`-torsion of the residue fields is compatible with it.
+
+## Main definitions
+
+* `AdmissibleData.liftWeight`: the lift-weight parameter `κ_j = w₀ + j Δ` of the `j`-th lift; the
+  character of the `j`-th lift has weight `-κ_j`.
+* `AdmissibleData.chiZero` (`χ₀`) and `AdmissibleData.chiM` (`χ_M`): fixed characters of weight
+  `-w₀` with trivial tame part, and of weight `0` with tame part `ω`, with their specifications
+  `hasWeightTamePart_chiZero`, `hasWeightTamePart_chiM`, `chiZero_apply_eq_one` and
+  `chiM_apply_eq_one`.
+
+## Main results
+
+* `AdmissibleData.prod_hostEmbedding_zpow_initialLiftWeight_eq_one`: at a `q₁`th root of unity
+  `y` of the host, the product over the labels `v` of `σ_v(y) ^ (-a · w₀(v))` is `1`.
+* `AdmissibleData.prod_initialLiftWeight_mul_prod_residue_eq_one`: the weight and any tame family
+  trivial on `q₁`-torsion are compatible on the units `u` of `𝓞 E` with `u ^ q₁ = 1`, which are
+  the integral principal norm-one points.
+* `AdmissibleData.exists_hasWeightTamePart_initialLiftWeight`: hence, by the existence theorem
+  `TauCeti.CMType.exists_hasWeightTamePart` at the host CM type, some character of the norm-one
+  ideles, trivial on the principal ones, has that weight and tame part.
+* `AdmissibleData.exists_hasWeightTamePart_auxiliaryResidueChar`: the tame part `ω ^ n` for the
+  residue characters `ω = D.auxiliaryResidueChar` of the auxiliary places, read on the
+  completions (`completedAuxiliaryResidueChar`).
 
 The compatibility calculation is that of `New.Data.exists_char_hasWeight` and
 `New.Data.prod_phi_zeta_pow_pow_liftWeight_zero_eq_one` in
 [lsernau/grh-lean, `New/Derivatives/Field/ChosenPlaces.lean`][short-proof]. The unit
 compatibility condition for algebraic Hecke characters is classical (Weil, *On a certain type
-of characters of the idèle-class group of an algebraic number-field*, 1956).
+of characters of the idèle-class group of an algebraic number-field*, 1956). The lift weight
+`liftWeight` follows `New.Data.liftWeight` and `New.Data.shiftedWeight` in
+[`New/Reduction/Data/AdmissibleData.lean`][lift-weight] of grh-lean.
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Derivatives/Field/ChosenPlaces.lean
+[lift-weight]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Reduction/Data/AdmissibleData.lean
 -/
 
 public noncomputable section
@@ -62,6 +89,22 @@ theorem initialLiftWeight_def (v : (ZMod (P.q₁ s))ˣ) :
     D.initialLiftWeight v = x * D.b / D.x₁ + ((3 : ℕ) ^ D.e') ^ 8 := by
   simp [D.initialLiftWeight_def, h]
 
+/-- The lift-weight parameter `κ_j = κ + (j + 1/2) Δ = w₀ + j Δ` of the `j`-th lift at a place
+label (the character of the `j`-th lift has weight `-κ_j`), where `w₀ = κ + Δ / 2` is the
+initial lift weight and `Δ / 2 = (3 ^ D.e') ^ 8` the half-gap. -/
+def liftWeight (j : ℕ) (v : (ZMod (P.q₁ s))ˣ) : ℕ :=
+  D.initialLiftWeight v + 2 * j * ((3 : ℕ) ^ D.e') ^ 8
+
+/-- The defining formula of `AdmissibleData.liftWeight`. -/
+theorem liftWeight_def (j : ℕ) (v : (ZMod (P.q₁ s))ˣ) :
+    D.liftWeight j v = D.initialLiftWeight v + 2 * j * ((3 : ℕ) ^ D.e') ^ 8 :=
+  (rfl)
+
+/-- At step `0` the lift weight is the initial lift weight `w₀`. -/
+@[simp] theorem liftWeight_zero (v : (ZMod (P.q₁ s))ˣ) :
+    D.liftWeight 0 v = D.initialLiftWeight v := by
+  simp [liftWeight_def]
+
 /-- Every initial weight is congruent to the common half-gap modulo the cyclotomic order. -/
 theorem initialLiftWeight_modEq (v : (ZMod (P.q₁ s))ˣ) :
     D.initialLiftWeight v ≡ ((3 : ℕ) ^ D.e') ^ 8 [MOD P.q₁ s] := by
@@ -70,7 +113,7 @@ theorem initialLiftWeight_modEq (v : (ZMod (P.q₁ s))ˣ) :
   rw [D.initialLiftWeight_def]
   simpa only [zero_add] using (Nat.modEq_zero_iff_dvd.mpr h).add_right (((3 : ℕ) ^ D.e') ^ 8)
 
-private theorem prod_hostEmbedding_pow_zpow_initialLiftWeight_eq_one (a : ℤ) (k : ℕ) :
+private theorem prod_hostEmbedding_hostRoot_pow_zpow_initialLiftWeight_eq_one (a : ℤ) (k : ℕ) :
     (∏ v : (ZMod (P.q₁ s))ˣ,
       P.hostEmbedding s v (P.hostRoot s ^ k) ^ (-a * D.initialLiftWeight v)) = 1 := by
   let e := Equiv.ofBijective (P.hostEmbedding s) (P.hostEmbedding_bijective s)
@@ -95,31 +138,128 @@ private theorem prod_hostEmbedding_pow_zpow_initialLiftWeight_eq_one (a : ℤ) (
     _ = 1 := by
       simp [hζ.norm_eq_one hord.ne' (P.irreducible_cyclotomic_baseField s)]
 
-/-- The weight `-a • w₀` and tame part `(ψ ^ q₂) ^ n` are compatible on the integral
-principal norm-one points, as required for extension to an automorphic character.
-The completed residue characters `ψ` can be taken at any finite set of places. -/
+/-- At a `q₁`th root of unity `y` of the host, the product over the labels `v` of
+`σ_v(y) ^ (-a · w₀(v))` is `1`, where `w₀` is the initial lift weight. -/
+theorem prod_hostEmbedding_zpow_initialLiftWeight_eq_one (a : ℤ) {y : E}
+    (hy : y ^ P.q₁ s = 1) :
+    ∏ v : (ZMod (P.q₁ s))ˣ, P.hostEmbedding s v y ^ (-a * D.initialLiftWeight v) = 1 := by
+  obtain ⟨k, -, rfl⟩ := (P.isPrimitiveRoot_hostRoot s).eq_pow_of_pow_eq_one hy
+  exact D.prod_hostEmbedding_hostRoot_pow_zpow_initialLiftWeight_eq_one a k
+
+/-- The weight `-a` times the initial lift weight is compatible with every tame family `ψ`
+trivial on the `q₁`-torsion of the residue fields, on the units `u` of `𝓞 E` with
+`u ^ q₁ = 1`: the condition for extension to an automorphic character. The residue characters
+`ψ` can be taken at any finite set `Q` of places. -/
 theorem prod_initialLiftWeight_mul_prod_residue_eq_one
-    (a n : ℤ) (Q : Finset (HeightOneSpectrum (𝓞 E)))
+    (a : ℤ) (Q : Finset (HeightOneSpectrum (𝓞 E)))
     (ψ : (w : Q) → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* Circle)
-    (u : (𝓞 E)ˣ) (hu : (u.val : E) * complexConj E (u.val : E) = 1) :
+    (hψ : ∀ w r, r ^ P.q₁ s = 1 → ψ w r = 1)
+    (u : (𝓞 E)ˣ) (hu : u ^ P.q₁ s = 1) :
     (∏ v : (ZMod (P.q₁ s))ˣ, P.hostEmbedding s v (u.val : E) ^ (-a * D.initialLiftWeight v)) *
-      (∏ w : Q, ((ψ w ^ P.q₂ s) (Units.map
-        ((IsLocalRing.residue (w.val.adicCompletionIntegers E)).comp
-          (algebraMap (𝓞 E) (w.val.adicCompletionIntegers E))) u) : ℂ) ^ n) = 1 := by
-  obtain ⟨k, -, hk⟩ := P.exists_hostRoot_pow_eq_of_isIntegral_of_mul_complexConj_eq_one s
-    (RingOfIntegers.isIntegral_coe u.val) hu
-  have harch := D.prod_hostEmbedding_pow_zpow_initialLiftWeight_eq_one a k
-  rw [hk] at harch
-  rw [harch, one_mul]
-  have hpow : u ^ P.q₁ s = 1 := by
-    apply Units.ext
-    apply RingOfIntegers.coe_injective
-    simp [← hk, pow_right_comm (P.hostRoot s) k,
-      (P.isPrimitiveRoot_hostRoot s).pow_eq_one]
-  have hpow₂ : u ^ P.q₂ s = 1 := by
-    obtain ⟨j, hj⟩ := (dvd_mul_right (P.q₁ s) P.d).trans (P.q₁_mul_d_dvd_q₂ s)
-    rw [hj, pow_mul, hpow, one_pow]
-  refine Finset.prod_eq_one fun w _ ↦ ?_
-  simp [MonoidHom.pow_apply, ← map_pow, hpow₂]
+      ∏ w : Q, (ψ w (w.val.integralUnitsReduction
+        ⟨FiniteAdeleRing.unitEmbedding (𝓞 E) E (Units.map (algebraMap (𝓞 E) E : 𝓞 E →* E) u),
+          FiniteAdeleRing.unitEmbedding_map_algebraMap_mem_integralUnits u⟩) : ℂ) = 1 := by
+  have harch := D.prod_hostEmbedding_zpow_initialLiftWeight_eq_one a (y := (u.val : E))
+    (by simpa using congrArg (fun x : (𝓞 E)ˣ ↦ (x : E)) hu)
+  refine (congrArg (· * _) harch).trans ((one_mul _).trans (Finset.prod_eq_one fun w _ ↦ ?_))
+  have hx : (⟨_, FiniteAdeleRing.unitEmbedding_map_algebraMap_mem_integralUnits u⟩ :
+      FiniteAdeleRing.integralUnits (𝓞 E) E) ^ P.q₁ s = 1 :=
+    Subtype.ext (by simp [← map_pow, hu])
+  rw [hψ w _ (by rw [← map_pow, hx, map_one]), Circle.coe_one]
+
+open TauCeti.GlobalNumberFields in
+/-- **Characters of weight `-a • w₀` and a given tame part**, where `w₀` is the initial lift
+weight `D.initialLiftWeight` read through `hostPlaceEquiv`. For every integer `a` and every
+family `ψ` of residue characters at a finite set `Q` of places, trivial on the `q₁`-torsion of
+the residue fields, some continuous character of the norm-one ideles of the host, trivial on
+the principal ones, has weight `-a • w₀` and tame part `ψ`, read in the host CM type. -/
+theorem exists_hasWeightTamePart_initialLiftWeight
+    (a : ℤ) (Q : Finset (HeightOneSpectrum (𝓞 E)))
+    (ψ : (w : Q) → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* Circle)
+    (hψ : ∀ w r, r ^ P.q₁ s = 1 → ψ w r = 1) :
+    ∃ χ : MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
+        (ideleNormMap (maximalRealSubfield E) E)) →ₜ* Circle,
+      (∀ x, x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1) ∧
+        (P.hostCMType s).HasWeightTamePart
+          (fun w ↦ -a * D.initialLiftWeight (P.hostPlaceEquiv s w)) ψ χ := by
+  refine TauCeti.CMType.exists_hasWeightTamePart _ _ _ fun u hU hu ↦ ?_
+  -- `u` is the image of a unit `u'` of `𝓞 E`, a root of unity since its idele has norm one.
+  obtain ⟨u', rfl⟩ := MonoidHom.mem_range.mp
+    ((FiniteAdeleRing.comap_unitEmbedding_integralUnits (𝓞 E) E).le hu)
+  have htor := u'.ideleNormMap_unitEmbedding_ringOfIntegers_eq_one_iff.mp (MonoidHom.mem_ker.mp hU)
+  have hfin : IsOfFinOrder ((u' : 𝓞 E) : E) :=
+    (algebraMap (𝓞 E) E).toMonoidHom.isOfFinOrder
+      ((Units.coeHom _).isOfFinOrder ((CommGroup.mem_torsion _).mp htor))
+  have hq : u' ^ P.q₁ s = 1 := NumberField.Units.coe_injective E <| by
+    beta_reduce
+    rw [NumberField.Units.coe_pow, NumberField.Units.coe_one]
+    exact P.pow_q₁_eq_one_of_isOfFinOrder s hfin
+  -- Read the labelled embeddings through `hostPlaceEquiv` and apply the compatibility.
+  simp only [P.embedding_hostCMType, Units.coe_map, MonoidHom.coe_ofClass, RingHom.coe_coe,
+    ← RingOfIntegers.coe_eq_algebraMap]
+  rw [Fintype.prod_equiv (P.hostPlaceEquiv s) _
+    (fun v ↦ P.hostEmbedding s v (u'.val : E) ^ (-a * D.initialLiftWeight v)) fun _ ↦ rfl]
+  exact D.prod_initialLiftWeight_mul_prod_residue_eq_one a Q ψ hψ u' hq
+
+open TauCeti.GlobalNumberFields in
+/-- **Characters of weight `-a • w₀` and tame part `ω ^ n`.** For all integers `a` and `n`,
+some continuous character of the norm-one ideles of the host, trivial on the principal ones,
+has weight `-a • w₀` and tame part `ω ^ n`, where `ω` is the family `D.auxiliaryResidueChar`
+at the auxiliary places, read on the residue fields of the completions. -/
+theorem exists_hasWeightTamePart_auxiliaryResidueChar (a n : ℤ) :
+    ∃ χ : MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
+        (ideleNormMap (maximalRealSubfield E) E)) →ₜ* Circle,
+      (∀ x, x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1) ∧
+        (P.hostCMType s).HasWeightTamePart
+          (fun w ↦ -a * D.initialLiftWeight (P.hostPlaceEquiv s w))
+          (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ n) χ :=
+  D.exists_hasWeightTamePart_initialLiftWeight a _ _ fun w r hr ↦ by
+    rw [MonoidHom.zpow_apply, D.completedAuxiliaryResidueChar_apply_eq_one_of_pow_q₁_eq_one w hr,
+      one_zpow]
+
+open TauCeti.GlobalNumberFields in
+/-- `χ₀`: a fixed character of the norm-one ideles of the host, trivial on the principal ones,
+of weight `-w₀` and trivial tame part (the case `(a, n) = (1, 0)`). -/
+def chiZero : MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
+    (ideleNormMap (maximalRealSubfield E) E)) →ₜ* Circle :=
+  (D.exists_hasWeightTamePart_auxiliaryResidueChar 1 0).choose
+
+open TauCeti.GlobalNumberFields in
+/-- `χ₀` is trivial on the principal norm-one ideles. -/
+theorem chiZero_apply_eq_one {x : MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
+    (ideleNormMap (maximalRealSubfield E) E))}
+    (hx : x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) : D.chiZero x = 1 :=
+  (D.exists_hasWeightTamePart_auxiliaryResidueChar 1 0).choose_spec.1 x hx
+
+/-- `χ₀` has weight `-w₀` and trivial tame part at the auxiliary places. -/
+theorem hasWeightTamePart_chiZero :
+    (P.hostCMType s).HasWeightTamePart
+      (fun w ↦ -(D.initialLiftWeight (P.hostPlaceEquiv s w) : ℤ))
+      (fun _ : D.auxiliaryPrimePlaces ↦ 1) D.chiZero := by
+  rw [chiZero]
+  simpa only [neg_one_mul, zpow_zero] using
+    (D.exists_hasWeightTamePart_auxiliaryResidueChar 1 0).choose_spec.2
+
+open TauCeti.GlobalNumberFields in
+/-- `χ_M`: a fixed character of the norm-one ideles of the host, trivial on the principal ones,
+of weight `0` and tame part `ω` (the case `(a, n) = (0, 1)`). -/
+def chiM : MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
+    (ideleNormMap (maximalRealSubfield E) E)) →ₜ* Circle :=
+  (D.exists_hasWeightTamePart_auxiliaryResidueChar 0 1).choose
+
+open TauCeti.GlobalNumberFields in
+/-- `χ_M` is trivial on the principal norm-one ideles. -/
+theorem chiM_apply_eq_one {x : MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
+    (ideleNormMap (maximalRealSubfield E) E))}
+    (hx : x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) : D.chiM x = 1 :=
+  (D.exists_hasWeightTamePart_auxiliaryResidueChar 0 1).choose_spec.1 x hx
+
+/-- `χ_M` has weight `0` and tame part `ω` at the auxiliary places. -/
+theorem hasWeightTamePart_chiM :
+    (P.hostCMType s).HasWeightTamePart (fun _ ↦ 0)
+      (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w) D.chiM := by
+  rw [chiM]
+  simpa only [neg_zero, zero_mul, zpow_one] using
+    (D.exists_hasWeightTamePart_auxiliaryResidueChar 0 1).choose_spec.2
 
 end TauCeti.OneSidedBound.AdmissibleData

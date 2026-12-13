@@ -83,7 +83,9 @@ contribute to a parametrix of `D_u` spliced from inverses of its end models.
   `TauCeti.Floer.norm_endModelRotation_comp_sub_comp_le`; all from the rotation of `J_t` by
   the unit tangent, `TauCeti.AlmostComplexStructure.rotation`), and for continuous loops it
   depends continuously on `t` alone. Multiplication by it is therefore an isomorphism of
-  `L²(ℝ × S¹, V)` (`TauCeti.CylinderSobolev.isInvertible_operatorMultiplication_comp_snd`). The
+  `L²(ℝ × S¹, V)` (`TauCeti.CylinderSobolev.isInvertible_operatorMultiplication_comp_snd`), and
+  rotating a Fredholm first-order operator by it keeps it Fredholm of the same index
+  (`TauCeti.Floer.isFredholm_and_index_jetOperator_endModelRotation_comp`). The
   realization `TauCeti.Floer.endModelSobolevOperator` of the end model on `W^{1,2}(ℝ × S¹, V)` is
   this multiplication after the stationary cylinder operator
   (`TauCeti.Floer.endModelSobolevOperator_eq_comp`), so it is an isomorphism exactly when the
@@ -341,6 +343,27 @@ theorem endModelRotation_neg_comp_endModelRotation (q : Puncture)
       ContinuousLinearMap.id ℝ V := by
   rw [endModelRotation_eq_rotation, endModelRotation_eq_rotation]
   exact (positiveEndBandChart q).rotation_neg_comp_rotation _ ζ
+
+/-- **Rotating a first-order operator by the end model.** If the operator of an essentially bounded
+coefficient field `N` on a space of jets mapped in by `ι` is Fredholm, then so is the operator of
+`N` followed by the rotation `a' + b' L_ζ(t)` of the end model, for a field `L_ζ` of loops of
+almost complex structures whose rotations and those of `-L_ζ` are essentially bounded, and the two
+operators have the same index: the rotation is invertible on both sides. -/
+theorem isFredholm_and_index_jetOperator_endModelRotation_comp {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {μ : Measure (ℝ × ℝ)} {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (q : Puncture)
+    {L : ℝ × ℝ → ℝ → AlmostComplexStructure V} {N : ℝ × ℝ → V × V × V →L[ℝ] V}
+    (hL : MemLp (fun ζ ↦ endModelRotation q (L ζ) ζ) ∞ μ)
+    (hL' : MemLp (fun ζ ↦ endModelRotation q (fun t ↦ -L ζ t) ζ) ∞ μ) (hN : MemLp N ∞ μ)
+    {ι : X →L[ℝ] Lp (V × V × V) p μ} (h : ((jetOperator p μ N).comp ι).IsFredholm) :
+    ((jetOperator p μ fun ζ ↦ (endModelRotation q (L ζ) ζ).comp (N ζ)).comp ι).IsFredholm ∧
+      ((jetOperator p μ fun ζ ↦ (endModelRotation q (L ζ) ζ).comp (N ζ)).comp ι).index =
+        ((jetOperator p μ N).comp ι).index :=
+  ⟨isFredholm_jetOperator_comp_comp hL hL' hN
+      (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ)
+      (.of_forall fun ζ ↦ endModelRotation_neg_comp_endModelRotation q _ ζ) h,
+    index_jetOperator_comp_comp hL hL' hN
+      (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ)
+      (.of_forall fun ζ ↦ endModelRotation_neg_comp_endModelRotation q _ ζ) ι⟩
 
 /-- The **coefficient field of the end model** of the end `q`, for loops `J_t` of almost complex
 structures and `S_t` of endomorphisms: at `ζ = (s, t)`, the coefficient field of the stationary

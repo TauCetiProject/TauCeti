@@ -195,27 +195,27 @@ theorem agreeCount_one_left (τ : Perm (Fin m)) (n : ℕ) :
   (agreeCount_comm 1 τ).trans (agreeCount_one_right τ n)
 
 /-- When `n ≤ m`, the number of agreements between `σ : Perm (Fin n)` and `1 : Perm (Fin m)` is the
-number `n - #σ.support` of fixed points of `σ`. -/
+number `n - #σ.supportFinset` of fixed points of `σ`. -/
 theorem agreeCount_one_right_of_le (σ : Perm (Fin n)) {m : ℕ} (hnm : n ≤ m) :
-    agreeCount σ (1 : Perm (Fin m)) = n - #σ.support := by
+    agreeCount σ (1 : Perm (Fin m)) = n - #σ.supportFinset := by
   have h1 : agreeCount σ (1 : Perm (Fin m)) = agreeCount σ (1 : Perm (Fin n)) := by
     rw [agreeCount_one_right, agreeCount_eq_card_eq]
     exact congrArg card (filter_congr fun i _ => by simp [i.isLt.trans_le hnm])
-  have h2 : agreeCount σ (1 : Perm (Fin n)) + #σ.support = n := by
-    simpa [hammingDist, support, eq_comm] using agreeCount_add_hammingDist σ 1
+  have h2 : agreeCount σ (1 : Perm (Fin n)) + #σ.supportFinset = n := by
+    simpa [hammingDist, supportFinset, eq_comm] using agreeCount_add_hammingDist σ 1
   omega
 
 /-- When `m ≤ n`, the number of agreements between `1 : Perm (Fin n)` and `τ : Perm (Fin m)` is the
-number `m - #τ.support` of fixed points of `τ`. -/
+number `m - #τ.supportFinset` of fixed points of `τ`. -/
 theorem agreeCount_one_left_of_ge {n : ℕ} (τ : Perm (Fin m)) (hmn : m ≤ n) :
-    agreeCount (1 : Perm (Fin n)) τ = m - #τ.support :=
+    agreeCount (1 : Perm (Fin n)) τ = m - #τ.supportFinset :=
   (agreeCount_comm 1 τ).trans (agreeCount_one_right_of_le τ hmn)
 
 /-- When `n ≤ m`, the distance with errors from `σ : Perm (Fin n)` to `1 : Perm (Fin m)` equals
 `1 - n / m + movedNorm (Fin n) σ / m`. -/
 theorem distErr_one_right_of_le (σ : Perm (Fin n)) {m : ℕ} (hnm : n ≤ m) :
     distErr σ (1 : Perm (Fin m)) = 1 - (n : ℝ) / m + movedNorm (Fin n) σ / m := by
-  have hle : #σ.support ≤ n := (card_le_univ _).trans_eq (Fintype.card_fin n)
+  have hle : #σ.supportFinset ≤ n := (card_le_univ _).trans_eq (Fintype.card_fin n)
   rw [distErr_def, agreeCount_one_right_of_le σ hnm, Nat.max_eq_right hnm, Nat.cast_sub hle,
     movedNorm_apply]
   ring

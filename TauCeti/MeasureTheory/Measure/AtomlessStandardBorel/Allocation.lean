@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.Transport
 import Mathlib.MeasureTheory.Integral.Indicator
+import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 
 /-!

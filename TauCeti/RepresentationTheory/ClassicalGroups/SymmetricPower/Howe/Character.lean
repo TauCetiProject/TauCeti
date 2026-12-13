@@ -40,7 +40,8 @@ variable {k : Type} [Field k] {m n : ℕ}
 /-- The character of degree-`d` rectangular forms on a pair of diagonal matrices is the
 complete homogeneous symmetric polynomial in the pairwise products of their diagonal entries. -/
 theorem char_rectangularHomogeneousMatrixRep_diagGL (d : ℕ) (x : Fin m → kˣ) (y : Fin n → kˣ) :
-    (rectangularHomogeneousMatrixRep d).character (diagGL x, diagGL y) =
+    (rectangularHomogeneousMatrixRep d).character (GeneralLinearGroup.diagonal x,
+        GeneralLinearGroup.diagonal y) =
       eval (fun p : Fin m × Fin n ↦ (x p.1 : k) * (y p.2 : k)) (hsymm _ k d) := by
   let b := (Pi.basisFun k (Fin m)).tensorProduct (Pi.basisFun k (Fin n))
   -- Supply the additive group inducing the additive monoid used by the tensor action.
@@ -59,10 +60,13 @@ there is one product of Weyl characters per partition of the degree with at most
 parts. -/
 theorem char_rectangularHomogeneousMatrixRep_diagGL_eq_sum [CharZero k] (d : ℕ)
     (x : Fin m → kˣ) (y : Fin n → kˣ) :
-    (rectangularHomogeneousMatrixRep d).character (diagGL x, diagGL y) =
+    (rectangularHomogeneousMatrixRep d).character (GeneralLinearGroup.diagonal x,
+        GeneralLinearGroup.diagonal y) =
       ∑ μ : {μ : d.Partition // μ.parts.card ≤ min m n},
-        (weylFDRepOfShape k m (YoungDiagram.ofPartition μ.val)).character (diagGL x) *
-        (weylFDRepOfShape k n (YoungDiagram.ofPartition μ.val)).character (diagGL y) := by
+        (weylFDRepOfShape k m (YoungDiagram.ofPartition μ.val)).character
+            (GeneralLinearGroup.diagonal x) *
+        (weylFDRepOfShape k n (YoungDiagram.ofPartition μ.val)).character
+            (GeneralLinearGroup.diagonal y) := by
   rw [char_rectangularHomogeneousMatrixRep_diagGL, ← aeval_eq_eval,
     ← sum_aeval_schurPoly_mul_aeval_schurPoly (R := k) (fun i ↦ (x i : k)) (fun j ↦ (y j : k)) d,
     ← Fintype.sum_subtype_add_sum_subtype (fun μ : d.Partition ↦ μ.parts.card ≤ min m n)]
@@ -88,7 +92,8 @@ theorem char_rectangularHomogeneousMatrixRep_unitary_eq_sum (d : ℕ)
   obtain ⟨b, hb⟩ := isConj_iff.mp (Unitary.toUnits.map_isConj hy)
   rw [toUnits_unitaryTorusHom] at ha hb
   have hpair : (a, b) * (Unitary.toUnits u, Unitary.toUnits v) * (a, b)⁻¹ =
-      (diagGL (fun i ↦ Circle.toUnits (x i)), diagGL (fun j ↦ Circle.toUnits (y j))) :=
+      (GeneralLinearGroup.diagonal (fun i ↦ Circle.toUnits (x i)),
+          GeneralLinearGroup.diagonal (fun j ↦ Circle.toUnits (y j))) :=
     Prod.ext ha hb
   rw [← Representation.char_conj _ _ (a, b), hpair,
     char_rectangularHomogeneousMatrixRep_diagGL_eq_sum]

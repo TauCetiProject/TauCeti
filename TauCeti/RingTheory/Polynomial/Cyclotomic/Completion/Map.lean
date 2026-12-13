@@ -53,6 +53,12 @@ surjectivity:
 
 * `TauCeti.CycloCompletion.continuous_restrict`, `TauCeti.CycloCompletion.continuous_map`:
   continuity of `restrict` and `map`.
+* `TauCeti.CycloCompletion.proj_mk_restrict`: the residue modulo an index `f` of `T` of the
+  restriction of `x` is the residue of `x` modulo `f`.
+* `TauCeti.CycloCompletion.universalValues_apply_eq_proj_restrict`,
+  `TauCeti.CycloCompletion.universalValues_restrict`: the universal value at an order `n` is the
+  residue modulo `Φ_n` of the restriction to `{n}`, and taking universal values commutes with
+  restriction.
 * `TauCeti.CycloCompletion.restrict_map`: commuting square between `restrict` and `map`.
 * `TauCeti.CycloCompletion.map_injective`: `map φ S` is injective when `φ` is injective.
 * `TauCeti.CycloCompletion.map_surjective`: `map φ S` is surjective when `φ` is surjective.
@@ -95,6 +101,16 @@ theorem proj_restrict {S T : Set ℕ} (hTS : T ⊆ S) (f : cycloIndex R T)
     proj f (restrict R hTS x) = proj (Submonoid.inclusion (cycloIndex_mono hTS) f) x :=
   proj_liftCompatAlgHom _ f x
 
+/-- The coordinate equation of restriction for an index given by a polynomial `f` of `T`: the
+residue modulo `f` of the restriction of `x` is the residue of `x` modulo `f`, as an index of
+`S`. -/
+theorem proj_mk_restrict {S T : Set ℕ} (hTS : T ⊆ S) {f : R[X]} (hf : f ∈ cycloIndex R T)
+    (x : CycloCompletion R S) :
+    proj ⟨f, hf⟩ (restrict R hTS x) = proj ⟨f, cycloIndex_mono hTS hf⟩ x :=
+  -- `Submonoid.inclusion` keeps the polynomial `f` and transports its membership proof, so the
+  -- index of `proj_restrict` is `⟨f, cycloIndex_mono hTS hf⟩` by definition.
+  proj_restrict hTS ⟨f, hf⟩ x
+
 @[simp]
 theorem restrict_fromPoly {S T : Set ℕ} (hTS : T ⊆ S) (p : R[X]) :
     restrict R hTS (fromPoly R S p) = fromPoly R T p := by
@@ -129,6 +145,23 @@ theorem restrict_restrict {S T U : Set ℕ} (hUT : U ⊆ T) (hTS : T ⊆ S)
     (x : CycloCompletion R S) :
     restrict R hUT (restrict R hTS x) = restrict R (hUT.trans hTS) x :=
   AlgHom.congr_fun (restrict_comp hUT hTS) x
+
+/-- The universal value of `x` at an order `n ∈ T` is the residue modulo `Φ_n` of the restriction
+of `x` to `{n}`. -/
+theorem universalValues_apply_eq_proj_restrict {S T : Set ℕ} (hTS : T ⊆ S)
+    (x : CycloCompletion R S) (n : T) :
+    universalValues R hTS x n =
+      proj (⟨cyclotomic n R, cyclotomic_mem_cycloIndex rfl⟩ : cycloIndex R {(n : ℕ)})
+        (restrict R (Set.singleton_subset_iff.2 (hTS n.property)) x) := by
+  rw [universalValues_apply, proj_mk_restrict]
+
+/-- The universal values at `U ⊆ T` of the restriction to `T` are the universal values at `U`. -/
+@[simp]
+theorem universalValues_restrict {S T U : Set ℕ} (hUT : U ⊆ T) (hTS : T ⊆ S)
+    (x : CycloCompletion R S) :
+    universalValues R hUT (restrict R hTS x) = universalValues R (hUT.trans hTS) x := by
+  funext n
+  rw [universalValues_apply, universalValues_apply, proj_mk_restrict]
 
 /-- Root-order restriction `restrict R hTS` is continuous. -/
 @[fun_prop, continuity]

@@ -37,6 +37,8 @@ in the theory of chordal graphs.
 * `SimpleGraph.Reachable.exists_isPath_isChordless`: reachable vertices are joined by a chordless
   path.
 * `SimpleGraph.Walk.exists_isPath_isChordless_of_forall_mem_support`: the same inside a vertex set.
+* `SimpleGraph.Walk.IsChordless.of_isSubwalk`: a contiguous subwalk of a chordless path is
+  chordless.
 * `SimpleGraph.Walk.IsChordless.append_of_forall_mem_support`: two chordless walks with no edges
   between their private parts append to a chordless walk.
 * `SimpleGraph.Walk.IsChordless.cycleGraph_isIndContained`: a chordless cycle of length `n` gives an
@@ -101,6 +103,48 @@ theorem exists_isPath_isChordless_of_forall_mem_support (p : G.Walk u v) {s : Se
     hqc.map (Embedding.induce s), fun w hw ↦ ?_⟩
   obtain ⟨x, -, rfl⟩ := List.mem_map.1 ((q.support_map _) ▸ hw)
   exact x.property
+
+/-- The reverse of a chordless walk is chordless. -/
+theorem IsChordless.reverse {p : G.Walk u v} (hp : p.IsChordless) : p.reverse.IsChordless := by
+  rw [isChordless_iff_forall_mem_edges] at hp ⊢
+  intro a b ha hb hab
+  rw [support_reverse, List.mem_reverse] at ha hb
+  rw [edges_reverse, List.mem_reverse]
+  exact hp ha hb hab
+
+@[simp]
+theorem isChordless_reverse {p : G.Walk u v} : p.reverse.IsChordless ↔ p.IsChordless :=
+  ⟨fun h ↦ by simpa using h.reverse, IsChordless.reverse⟩
+
+/-- If `p` followed by `q` is a chordless path, then `p` is chordless. -/
+theorem IsChordless.of_append_left {w : V} {p : G.Walk u v} {q : G.Walk v w}
+    (hpq : (p.append q).IsPath) (hc : (p.append q).IsChordless) : p.IsChordless := by
+  rw [isChordless_iff_forall_mem_edges] at hc ⊢
+  intro a b ha hb hab
+  have hjunction {x : V} (hxp : x ∈ p.support) (hxq : x ∈ q.support) : x = v := by
+    by_contra hxv
+    exact hpq.ne_of_mem_support_of_append hxv hxp hxq rfl
+  have h := hc (by simp [ha]) (by simp [hb]) hab
+  rw [edges_append, List.mem_append] at h
+  rcases h with h | h
+  · exact h
+  · have hav := hjunction ha (q.fst_mem_support_of_mem_edges h)
+    have hbv := hjunction hb (q.snd_mem_support_of_mem_edges h)
+    exact absurd (hav.trans hbv.symm) hab.ne
+
+/-- If `p` followed by `q` is a chordless path, then `q` is chordless. -/
+theorem IsChordless.of_append_right {w : V} {p : G.Walk u v} {q : G.Walk v w}
+    (hpq : (p.append q).IsPath) (hc : (p.append q).IsChordless) : q.IsChordless := by
+  rw [← isChordless_reverse]
+  rw [← isPath_reverse_iff, reverse_append] at hpq
+  rw [← isChordless_reverse, reverse_append] at hc
+  exact hc.of_append_left hpq
+
+/-- A contiguous subwalk of a chordless path is chordless. -/
+theorem IsChordless.of_isSubwalk {u' v' : V} {p : G.Walk u v} {q : G.Walk u' v'}
+    (hq : q.IsPath) (hc : q.IsChordless) (h : p.IsSubwalk q) : p.IsChordless := by
+  obtain ⟨ru, rv, rfl⟩ := h
+  exact (hc.of_append_left hq).of_append_right hq.of_append_left
 
 /-- Two chordless walks `P` from `x` to `y` and `Q` from `y` to `z` append to a chordless walk
 when each vertex of `P` lies on `Q` or in `A`, each vertex of `Q` lies on `P` or in `B`, and no

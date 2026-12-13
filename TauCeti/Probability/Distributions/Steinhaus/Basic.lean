@@ -39,6 +39,7 @@ independent phases (`TauCeti.IndependentPhases.map_mul_eq`).
   probability measure on the circle are independent phases.
 * `TauCeti.IndependentPhases.map_mul_eq`: rotating independent phases coordinatewise preserves
   their joint law.
+* `TauCeti.IndependentPhases.map_units_smul_eq`: so does changing their signs coordinatewise.
 * `TauCeti.eLpNorm_sum_mul_smul_eq_of_map_mul_eq`,
   `TauCeti.IndependentPhases.eLpNorm_sum_mul_smul_eq`: unimodular coefficients preserve the `Lᵖ`
   norm of a phase sum.
@@ -102,6 +103,25 @@ theorem IndependentPhases.map_mul_eq [Finite ι] {μ : Measure Ω} {r : ι → �
       fun i => ((hmul i).comp (hr.measurable i)).aemeasurable).1 hind,
     (iIndepFun_iff_map_fun_eq_pi_map fun i => (hr.measurable i).aemeasurable).1 hr.independent]
   exact congrArg Measure.pi (funext fun i => hr.map_mul i (a i))
+
+/-- Changing the signs of independent phases coordinatewise does not change their joint law. -/
+theorem IndependentPhases.map_units_smul_eq [Finite ι] {μ : Measure Ω} {r : ι → Ω → Circle}
+    (hr : IndependentPhases μ r) (ε : ι → ℤˣ) :
+    μ.map (fun ω i => ε i • (r i ω : ℂ)) = μ.map (fun ω i => (r i ω : ℂ)) := by
+  let a : ι → Circle := fun i => if ε i = 1 then 1 else -1
+  have ha (i : ι) (z : Circle) : ((a i * z : Circle) : ℂ) = ε i • (z : ℂ) := by
+    rcases Int.units_eq_one_or (ε i) with h | h <;> simp [a, h]
+  have hcoe : Measurable fun z : ι → Circle => fun i => (z i : ℂ) :=
+    Measurable.of_eval fun i => Circle.measurable_coe.comp (measurable_pi_apply i)
+  have hmul : Measurable fun ω i => a i * r i ω :=
+    Measurable.of_eval fun i => (measurable_const_mul (a i)).comp (hr.measurable i)
+  have hr' : Measurable fun ω i => r i ω := Measurable.of_eval hr.measurable
+  calc μ.map (fun ω i => ε i • (r i ω : ℂ))
+      = (μ.map fun ω i => a i * r i ω).map fun z i => (z i : ℂ) := by
+        rw [Measure.map_map hcoe hmul]
+        simp_rw [Function.comp_def, ha]
+    _ = μ.map (fun ω i => (r i ω : ℂ)) := by
+        rw [hr.map_mul_eq a, Measure.map_map hcoe hr', Function.comp_def]
 
 variable [Fintype ι] [NormedAddCommGroup X] [NormedSpace ℂ X]
 
