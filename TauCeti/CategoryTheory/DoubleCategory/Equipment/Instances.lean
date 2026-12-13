@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Groupoid
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.CommutativeSquares
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Monoidal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Monoidal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Terminal
 import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Comp
@@ -27,10 +26,6 @@ pseudo double categories:
   category is always an equipment (`MonoidalDouble.isEquipment`), and any companion or conjoint of
   `𝟙 (MonoidalDouble.star C)` has loose arrow isomorphic to `𝟙_ C`
   (`Companion.nonempty_loose_iso_tensorUnit`, `Conjoint.nonempty_loose_iso_tensorUnit`).
-  Consequently, an internal monoid `A : Mon C` whose underlying object is not isomorphic to
-  `𝟙_ C` yields a non-normal lax double functor failing to preserve the unit companion and conjoint
-  (`CategoryTheory.Mon.not_exists_companion_mapLoose_looseId`,
-  `CategoryTheory.Mon.not_exists_conjoint_mapLoose_looseId`).
 * `Discrete PUnit`: the terminal pseudo double category is an equipment
   (`isEquipment_discretePUnit`).
 
@@ -139,36 +134,3 @@ theorem Conjoint.nonempty_loose_iso_tensorUnit
 end MonoidalDoubleObstruction
 
 end TauCeti
-
-namespace CategoryTheory.Mon
-
-open TauCeti PseudoDoubleCategoryStruct MonoidalCategory
-open scoped PseudoDoubleCategoryStruct
-
-universe u₁ u₂ v₁ w₁ w₂
-
-variable {C : Type w₁} [Category.{v₁} C] [MonoidalCategory C]
-
-/-- If `A.X` is not isomorphic to `𝟙_ C`, no companion of `𝟙 (MonoidalDouble.star C)` can have
-underlying loose arrow `A.toLaxDoubleFunctor.mapLoose (looseId _)`. -/
-theorem not_exists_companion_mapLoose_looseId (A : Mon C) (h : IsEmpty (A.X ≅ 𝟙_ C)) :
-    ¬ ∃ F : Companion (𝟙 (MonoidalDouble.star.{u₂} C)),
-      F.loose = (A.toLaxDoubleFunctor.{u₁, u₂, v₁, w₁, w₂}).mapLoose
-        (looseId (MonoidalDouble.star.{u₁} (Discrete PUnit.{w₂ + 1}))) := by
-  rintro ⟨F, hF⟩
-  obtain ⟨iso⟩ := Companion.nonempty_loose_iso_tensorUnit F
-  rw [toLaxDoubleFunctor_mapLoose] at hF
-  exact h.false (hF ▸ iso)
-
-/-- If `A.X` is not isomorphic to `𝟙_ C`, no conjoint of `𝟙 (MonoidalDouble.star C)` can have
-underlying loose arrow `A.toLaxDoubleFunctor.mapLoose (looseId _)`. -/
-theorem not_exists_conjoint_mapLoose_looseId (A : Mon C) (h : IsEmpty (A.X ≅ 𝟙_ C)) :
-    ¬ ∃ F : Conjoint (𝟙 (MonoidalDouble.star.{u₂} C)),
-      F.loose = (A.toLaxDoubleFunctor.{u₁, u₂, v₁, w₁, w₂}).mapLoose
-        (looseId (MonoidalDouble.star.{u₁} (Discrete PUnit.{w₂ + 1}))) := by
-  rintro ⟨F, hF⟩
-  obtain ⟨iso⟩ := Conjoint.nonempty_loose_iso_tensorUnit F
-  rw [toLaxDoubleFunctor_mapLoose] at hF
-  exact h.false (hF ▸ iso)
-
-end CategoryTheory.Mon

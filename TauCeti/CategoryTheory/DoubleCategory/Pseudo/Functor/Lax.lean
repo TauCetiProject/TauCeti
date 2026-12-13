@@ -476,6 +476,23 @@ theorem mapUnitIso_inv_naturality (F : LaxDoubleFunctor D E) [F.IsNormal] {a c :
         (Category.id_comp _) (Category.id_comp _) :=
   GlobularIso.inv_naturality (F.mapUnitIso a) (F.mapUnitIso c) _ _ (by simp)
 
+/-- Pasting `F.mapCell (unitCell f)` between `F.mapUnit a` and `(F.mapUnitIso b).inv` recovers
+`unitCell (F.map f)`. -/
+theorem mapUnit_vcomp_mapCell_unitCell_vcomp_mapUnitIso_inv
+    (F : LaxDoubleFunctor D E) [F.IsNormal] {a b : D} (f : a ⟶ b)
+    {f₁₂ g₁₂ : F.obj a ⟶ F.obj b}
+    {hf₁ : F.map f ≫ 𝟙 (F.obj b) = f₁₂} {hg₁ : F.map f ≫ 𝟙 (F.obj b) = g₁₂}
+    {hf₂ : 𝟙 (F.obj a) ≫ f₁₂ = F.map f} {hg₂ : 𝟙 (F.obj a) ≫ g₁₂ = F.map f} :
+    vcomp (F.mapUnit a)
+      (vcomp (F.mapCell (unitCell f)) (F.mapUnitIso b).inv hf₁ hg₁) hf₂ hg₂ =
+      unitCell (F.map f) := by
+  obtain rfl : f₁₂ = F.map f := hf₁.symm.trans (Category.comp_id _)
+  obtain rfl : g₁₂ = F.map f := hg₁.symm.trans (Category.comp_id _)
+  rw [← vcomp_assoc (F.mapUnit a) (F.mapCell (unitCell f)) (F.mapUnitIso b).inv
+      (f₁₂ := F.map f) (g₁₂ := F.map f),
+    ← F.mapUnit_naturality f, vcomp_vcomp_globular,
+    ← F.mapUnitIso_hom b, (F.mapUnitIso b).hom_inv_id, vcomp_id]
+
 /-- Right-unit coherence for a normal lax double functor, canceling the unit comparison on the
 right via `(F.mapUnitIso b).inv`. -/
 theorem whiskerLeft_mapUnitIso_inv_comp_rightUnitor

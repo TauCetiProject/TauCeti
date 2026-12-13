@@ -274,7 +274,8 @@ variable {C : Type w₁} [Category.{v₁} C] [MonoidalCategory C]
 /-- The lax double functor between monoidal double categories induced by an internal monoid
 `A : Mon C`, via the equivalence between internal monoids in `C` and lax monoidal functors out of
 `Discrete PUnit`. -/
--- Exposed so `mapLoose (looseId a)` computes to `A.X` in the type of `toLaxDoubleFunctor_mapUnit`.
+-- Exposed so `mapLoose` computes to `A.X` in the types of
+-- `toLaxDoubleFunctor_mapCell`/`mapUnit`/`mapComp`.
 @[expose] noncomputable def toLaxDoubleFunctor (A : Mon C) :
     LaxDoubleFunctor (MonoidalDouble.{u₁} (Discrete PUnit.{w₂ + 1})) (MonoidalDouble.{u₂} C) :=
   ((EquivLaxMonoidalFunctorPUnit.monToLaxMonoidal.{w₂} C).obj A).toLaxDoubleFunctor
@@ -286,12 +287,28 @@ theorem toLaxDoubleFunctor_mapLoose (A : Mon C)
   (rfl)
 
 @[simp]
+theorem toLaxDoubleFunctor_mapCell (A : Mon C)
+    {a b c d : MonoidalDouble.{u₁} (Discrete PUnit.{w₂ + 1})}
+    {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
+    (A.toLaxDoubleFunctor.{u₁, u₂, v₁, w₁, w₂}).mapCell α = 𝟙 A.X :=
+  (rfl)
+
+@[simp]
 theorem toLaxDoubleFunctor_mapUnit (A : Mon C)
     (a : MonoidalDouble.{u₁} (Discrete PUnit.{w₂ + 1})) :
     (A.toLaxDoubleFunctor.{u₁, u₂, v₁, w₁, w₂}).mapUnit a = η[A.X] := by
   dsimp only [toLaxDoubleFunctor, LaxMonoidalFunctor.toLaxDoubleFunctor_mapUnit,
     EquivLaxMonoidalFunctorPUnit.monToLaxMonoidal]
   exact EquivLaxMonoidalFunctorPUnit.monToLaxMonoidalObj_ε.{v₁, w₁, w₂} A
+
+@[simp]
+theorem toLaxDoubleFunctor_mapComp (A : Mon C)
+    {a b c : MonoidalDouble.{u₁} (Discrete PUnit.{w₂ + 1})}
+    (m : Loose a b) (n : Loose b c) :
+    (A.toLaxDoubleFunctor.{u₁, u₂, v₁, w₁, w₂}).mapComp m n = μ[A.X] := by
+  dsimp only [toLaxDoubleFunctor, LaxMonoidalFunctor.toLaxDoubleFunctor_mapComp,
+    EquivLaxMonoidalFunctorPUnit.monToLaxMonoidal]
+  exact EquivLaxMonoidalFunctorPUnit.monToLaxMonoidalObj_μ.{v₁, w₁, w₂} A m n
 
 /-- `A.toLaxDoubleFunctor` is normal if and only if the unit morphism `η[A.X] : 𝟙_ C ⟶ A.X`
 is an isomorphism in `C`. -/
