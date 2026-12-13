@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.Period
 import Mathlib.Algebra.Ring.Periodic
 import Mathlib.RingTheory.Int.Basic
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # Elements of prime-power order commuting with an element of prime order
@@ -60,15 +61,6 @@ open Function
 section Monoid
 
 variable {M X : Type*} [Monoid M] [MulAction M X] {h c : M}
-
-/-- If two commuting elements `h` and `c` of a monoid map a point `y` to the same point, then so
-do their powers. -/
-theorem pow_smul_eq_pow_smul (hhc : Commute h c) {y : X} (hy : h • y = c • y) (l : ℕ) :
-    h ^ l • y = c ^ l • y := by
-  induction l with
-  | zero => rw [pow_zero, pow_zero]
-  | succ l ih => rw [pow_succ, mul_smul, hy, smul_smul, (hhc.pow_left l).eq, mul_smul, ih,
-      smul_smul, ← pow_succ']
 
 /-- Let `h` commute with `c`, with `h ^ N = 1`. If a power `h ^ d` with `d` prime to `N` maps a
 point `y` into its orbit under the powers of `c`, then so does `h`: it is a power of `h ^ d`. -/

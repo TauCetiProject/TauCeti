@@ -11,6 +11,7 @@ import TauCeti.Data.Nat.Bitwise
 import TauCeti.Data.Set.Card
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.GroupAction.CommutePrimeOrder
+import TauCeti.GroupTheory.Perm.InvariantRelation
 import TauCeti.GroupTheory.Sylow.Basic
 
 /-!
@@ -19,9 +20,9 @@ import TauCeti.GroupTheory.Sylow.Basic
 The square of `19` does not divide the order of the permutation model `TauCeti.Sporadic.J3` of
 the third Janko group `J₃` on `6156` points (`TauCeti.Sporadic.not_nineteen_sq_dvd_natCard_J3`).
 Since `J3.a * J3.b` has order `19`, the Sylow `19`-subgroups of the model have order `19`
-(`TauCeti.Sporadic.card_sylow_J3`). The order of the model is not used, and is not determined
-here. Instead, an element of the model whose order is a power of `19` and that commutes with
-`J3.a * J3.b` is a power of `J3.a * J3.b`
+(`TauCeti.Sporadic.natCard_eq_nineteen_of_sylow_J3`). The order of the model is not used, and is
+not determined here. Instead, an element of the model whose order is a power of `19` and that
+commutes with `J3.a * J3.b` is a power of `J3.a * J3.b`
 (`TauCeti.Sporadic.J3.mem_zpowers_a_mul_b_of_commute`), and a subgroup of order `19 ^ 2` that
 contains `J3.a * J3.b` would be commutative
 (`TauCeti.not_sq_dvd_natCard_of_forall_commute_mem_zpowers`).
@@ -66,7 +67,8 @@ were found.
   order that commutes with `J3.a * J3.b` is a power of `J3.a * J3.b`.
 * `TauCeti.Sporadic.not_nineteen_sq_dvd_natCard_J3`: the square of `19` does not divide the order
   of the model.
-* `TauCeti.Sporadic.card_sylow_J3`: the Sylow `19`-subgroups of the model have order `19`.
+* `TauCeti.Sporadic.natCard_eq_nineteen_of_sylow_J3`: the Sylow `19`-subgroups of the model have
+  order `19`.
 -/
 
 public section
@@ -316,6 +318,16 @@ private theorem certificate :
         !Nat.beq (Nat.land 1 (Nat.shiftRight (stages 3) z)) 0) = true := by
   decide +kernel
 
+/-- The kernel-checked facts about the point `x`: the generators map the points adjacent to `x`
+to points adjacent to its image, the product `a * b` moves `x`, and the invariant of `x` is below
+`64`. -/
+private theorem certificate_apply (x : Fin 6156) :
+    rowCheck x = true ∧ cAt x ≠ x ∧ key x < 64 := by
+  have h := List.all_eq_true.mp certificate.1 x (List.mem_range.mpr x.isLt)
+  rw [Bool.and_eq_true, Bool.and_eq_true, Bool.not_eq_true', ← Bool.not_eq_true, Nat.beq_eq,
+    Nat.blt_eq] at h
+  exact ⟨h.1.1, h.1.2, h.2⟩
+
 /-! ### The generators and the graph -/
 
 private theorem coe_a_apply (x : Fin 6156) : (a x : ℕ) = aAt x := by
@@ -347,15 +359,10 @@ points named by its row. -/
 private noncomputable def adj (x y : Fin 6156) : Bool :=
   (mask x).testBit y
 
-private theorem rowCheck_eq_true (x : Fin 6156) : rowCheck x = true := by
-  have h := List.all_eq_true.mp certificate.1 x (List.mem_range.mpr x.isLt)
-  rw [Bool.and_eq_true, Bool.and_eq_true] at h
-  exact h.1.1
-
 private theorem adj_a_and_adj_b_of_adj {x y : Fin 6156} (h : adj x y = true) :
     adj (a x) (a y) = true ∧ adj (b x) (b y) = true := by
   obtain ⟨j, hj, hy⟩ := (testBit_mask x y).mp h
-  have hx := rowCheck_eq_true x
+  have hx := (certificate_apply x).1
   rw [rowCheck] at hx
   simp only [Nat.force_eq] at hx
   rw [Nat.beq_land_one_shiftRight_zero, Bool.not_not, Nat.testBit_rec_land] at hx
@@ -365,22 +372,17 @@ private theorem adj_a_and_adj_b_of_adj {x y : Fin 6156} (h : adj x y = true) :
   rw [adj, adj, coe_a_apply, coe_a_apply, coe_b_apply, coe_b_apply]
   exact hbit
 
-/-- The generator `a` is an involution, so it preserves a graph that it maps into itself. -/
-private theorem adj_a (x y : Fin 6156) : adj (a x) (a y) = adj x y := by
-  have h2 (z : Fin 6156) : a (a z) = z := by
-    rw [← Equiv.Perm.mul_apply, ← pow_two, ← orderOf_a, pow_orderOf_eq_one, Equiv.Perm.one_apply]
-  rw [Bool.eq_iff_iff]
-  refine ⟨fun h ↦ ?_, fun h ↦ (adj_a_and_adj_b_of_adj h).1⟩
-  simpa only [h2] using (adj_a_and_adj_b_of_adj h).1
+/-- The generator `a` permutes finitely many points, so it preserves a graph that it maps into
+itself. -/
+private theorem adj_a (x y : Fin 6156) : adj (a x) (a y) = adj x y :=
+  Bool.eq_iff_iff.mpr (a.rel_apply_iff_of_imp (R := fun x y ↦ adj x y = true)
+    (fun _ _ h ↦ (adj_a_and_adj_b_of_adj h).1) x y)
 
-/-- The generator `b` has order three, so it preserves a graph that it maps into itself. -/
-private theorem adj_b (x y : Fin 6156) : adj (b x) (b y) = adj x y := by
-  have h3 (z : Fin 6156) : b (b (b z)) = z := by
-    rw [← Equiv.Perm.mul_apply, ← Equiv.Perm.mul_apply, ← pow_two, ← pow_succ]
-    exact DFunLike.congr_fun (orderOf_b ▸ pow_orderOf_eq_one b) z
-  rw [Bool.eq_iff_iff]
-  refine ⟨fun h ↦ ?_, fun h ↦ (adj_a_and_adj_b_of_adj h).2⟩
-  simpa only [h3] using (adj_a_and_adj_b_of_adj (adj_a_and_adj_b_of_adj h).2).2
+/-- The generator `b` permutes finitely many points, so it preserves a graph that it maps into
+itself. -/
+private theorem adj_b (x y : Fin 6156) : adj (b x) (b y) = adj x y :=
+  Bool.eq_iff_iff.mpr (b.rel_apply_iff_of_imp (R := fun x y ↦ adj x y = true)
+    (fun _ _ h ↦ (adj_a_and_adj_b_of_adj h).2) x y)
 
 /-- The model preserves the graph. -/
 private theorem adj_apply {g : Equiv.Perm (Fin 6156)} (hg : g ∈ J3) (x y : Fin 6156) :
@@ -399,14 +401,10 @@ private theorem joined_iff (y z : Fin 6156) :
       w < 6156 ∧ (mask y).testBit w = true ∧ (mask z).testBit w = true := by
     rw [Nat.testBit_bitField, Nat.mul_zero, Nat.zero_add, Nat.land_eq, Nat.testBit_and,
       Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq]
-  rw [joined, Bool.not_eq_true', ← Bool.not_eq_true, Nat.beq_eq, Nat.readField_eq_bitField]
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨w, hw⟩ := Nat.exists_testBit_of_ne_zero h
-    exact ⟨⟨w, ((hbit w).mp hw).1⟩, ((hbit w).mp hw).2⟩
-  · rintro ⟨w, hw⟩ h
-    have hw' := (hbit w).mpr ⟨w.isLt, hw⟩
-    rw [h, Nat.zero_testBit] at hw'
-    exact Bool.false_ne_true hw'
+  rw [joined, Bool.not_eq_true', ← Bool.not_eq_true, Nat.beq_eq, Nat.readField_eq_bitField,
+    ← ne_eq, Nat.ne_zero_iff_exists_testBit]
+  exact ⟨fun ⟨w, hw⟩ ↦ ⟨⟨w, ((hbit w).mp hw).1⟩, ((hbit w).mp hw).2⟩,
+    fun ⟨w, hw⟩ ↦ ⟨w, (hbit w).mpr ⟨w.isLt, hw⟩⟩⟩
 
 /-- An element of the model permutes the points adjacent to two given points. -/
 private theorem joined_apply {g : Equiv.Perm (Fin 6156)} (hg : g ∈ J3) (y z : Fin 6156) :
@@ -432,22 +430,20 @@ private theorem key_apply {g : Equiv.Perm (Fin 6156)} (hg : g ∈ J3) (hc : Comm
 /-- Fewer than `19 ^ 2` points have the same invariant as a given point. -/
 private theorem ncard_setOf_key_eq_lt (z : Fin 6156) :
     {x : Fin 6156 | key x = key z}.ncard < 19 ^ 2 := by
-  have hz := List.all_eq_true.mp certificate.1 z (List.mem_range.mpr z.isLt)
-  rw [Bool.and_eq_true, Nat.blt_eq] at hz
-  have hc := List.all_eq_true.mp certificate.2.1 (key z) (List.mem_range.mpr hz.2)
+  have hc := List.all_eq_true.mp certificate.2.1 (key z)
+    (List.mem_range.mpr (certificate_apply z).2.2)
   rw [Nat.blt_eq] at hc
-  rw [Fin.ncard_setOf_val 6156 fun n ↦ key n = key z, Finset.card_def, Finset.filter_val,
-    Finset.range_val, ← Multiset.countP_eq_card_filter, Multiset.range, Multiset.coe_countP,
-    List.countP_congr (q := fun y ↦ Nat.beq (key y) (key z)) fun y _ ↦ by
+  -- `Nat.count` is by definition the count over `List.range` that the certificate bounds
+  rw [Fin.ncard_setOf_val 6156 fun n ↦ key n = key z, ← Nat.count_eq_card_filter_range,
+    Nat.count, List.countP_congr (q := fun y ↦ Nat.beq (key y) (key z)) fun y _ ↦ by
       rw [decide_eq_true_eq, Nat.beq_eq]]
   exact hc
 
 /-- The product `a * b` fixes no point. -/
 private theorem a_mul_b_apply_ne (x : Fin 6156) : (a * b) x ≠ x := by
-  have hx := List.all_eq_true.mp certificate.1 x (List.mem_range.mpr x.isLt)
-  rw [Bool.and_eq_true, Bool.and_eq_true, Bool.not_eq_true', ← Bool.not_eq_true, Nat.beq_eq,
-    ← coe_a_mul_b_apply] at hx
-  exact fun h ↦ hx.1.2 (congrArg Fin.val h)
+  have hx := (certificate_apply x).2.1
+  rw [← coe_a_mul_b_apply] at hx
+  exact fun h ↦ hx (congrArg Fin.val h)
 
 /-! ### The chains -/
 
@@ -466,14 +462,9 @@ private theorem linkTest_iff (D z : ℕ) :
     rw [Nat.land_eq, Nat.xor_eq, Nat.land_eq, Nat.testBit_and, Nat.testBit_xor, Nat.testBit_and]
     exact hbool _ _ _
   rw [linkTest, Nat.force_eq, Nat.force_eq, Bool.or_eq_true, Nat.beq_land_one_shiftRight_zero,
-    Bool.not_not, Bool.not_eq_true', ← Bool.not_eq_true, Nat.beq_eq]
-  refine or_congr Iff.rfl ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨w, hw⟩ := Nat.exists_testBit_of_ne_zero h
-    exact ⟨w, (hbit w).mp hw⟩
-  · rintro ⟨w, hw⟩ h
-    have hw' := (hbit w).mpr hw
-    rw [h, Nat.zero_testBit] at hw'
-    exact Bool.false_ne_true hw'
+    Bool.not_not, Bool.not_eq_true', ← Bool.not_eq_true, Nat.beq_eq, ← ne_eq,
+    Nat.ne_zero_iff_exists_testBit]
+  exact or_congr Iff.rfl (exists_congr hbit)
 
 /-- The bits of `next D` are the points that pass `linkTest`. -/
 private theorem testBit_next (D m : ℕ) :
@@ -486,6 +477,10 @@ private theorem testBit_next (D m : ℕ) :
   · cases linkTest D m <;> simp [hm]
   · simp [hm]
 
+/-- One application of `next` leads from a set of `stages` to the following one. -/
+private theorem stages_succ (k : ℕ) : stages (k + 1) = next (stages k) := by
+  simp only [stages]
+
 /-- Every point of a set of `stages` is joined to the point `0` by a chain of linked points. -/
 private theorem reflTransGen_of_testBit_stages (k : ℕ) {m : ℕ}
     (h : (stages k).testBit m = true) :
@@ -496,7 +491,7 @@ private theorem reflTransGen_of_testBit_stages (k : ℕ) {m : ℕ}
     obtain rfl := Nat.testBit_one_eq_true_iff_self_eq_zero.mp h
     exact ⟨by norm_num, Relation.ReflTransGen.refl⟩
   | succ k ih =>
-    rw [show stages (k + 1) = next (stages k) from rfl, testBit_next, linkTest_iff] at h
+    rw [stages_succ, testBit_next, linkTest_iff] at h
     obtain ⟨hm, h | ⟨w, hw, h1, h2⟩⟩ := h
     · exact ih h
     · obtain ⟨hw', hchain⟩ := ih hw
@@ -546,7 +541,7 @@ theorem not_nineteen_sq_dvd_natCard_J3 : ¬ 19 ^ 2 ∣ Nat.card J3 := by
   exact Subgroup.mem_zpowers_iff.mpr ⟨k, Subtype.ext (by rw [Subgroup.coe_zpow]; exact hk)⟩
 
 /-- The Sylow `19`-subgroups of the permutation model of the third Janko group have order `19`. -/
-theorem card_sylow_J3 (P : Sylow 19 J3) : Nat.card P = 19 :=
+theorem natCard_eq_nineteen_of_sylow_J3 (P : Sylow 19 J3) : Nat.card P = 19 :=
   have : Fact (Nat.Prime 19) := ⟨by decide⟩
   P.card_eq_of_dvd_of_not_sq_dvd
     (J3.orderOf_a_mul_b ▸ Subgroup.orderOf_dvd_natCard J3 (mul_mem J3.a_mem J3.b_mem))
