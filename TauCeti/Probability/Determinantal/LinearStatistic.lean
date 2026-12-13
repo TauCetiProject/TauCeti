@@ -156,20 +156,13 @@ section LinearStatistic
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
 
-omit [SigmaFinite μ] in
-/-- Transfer of the one-point correlation identity from `μ^⊗1` to `μ`. -/
-private theorem measurePreserving_piUnique_fin_one :
-    MeasurePreserving (MeasurableEquiv.piUnique fun _ : Fin 1 ↦ E)
-      (Measure.pi fun _ : Fin 1 ↦ μ) μ :=
-  measurePreserving_piUnique fun _ : Fin 1 ↦ μ
-
 omit [DecidableEq ι] [SigmaFinite μ] in
 private theorem integrable_one_point {f : E → G}
     (hf : Integrable (fun x ↦ RCLike.re (finiteRankKernel φ x x) • f x) μ) :
     Integrable (fun y : Fin 1 → E ↦
       RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det • f (y 0))
         (Measure.pi fun _ ↦ μ) := by
-  refine (((measurePreserving_piUnique_fin_one (μ := μ)).integrable_comp_emb
+  refine (((measurePreserving_piUnique fun _ : Fin 1 ↦ μ).integrable_comp_emb
     (MeasurableEquiv.measurableEmbedding _)).2 hf).congr (.of_forall fun y ↦ ?_)
   simp [Matrix.det_unique]
 
@@ -193,7 +186,7 @@ theorem integral_sum_apply_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 2 μ
     (Fintype.sum_equiv Equiv.embeddingUnique _ _ fun _ ↦ rfl).symm
   simp_rw [hsum]
   rw [integral_sum_embedding_comp_determinantalEnsemble hφ horth (integrable_one_point hf),
-    ← (measurePreserving_piUnique_fin_one (μ := μ)).integral_comp']
+    ← (measurePreserving_piUnique fun _ : Fin 1 ↦ μ).integral_comp']
   simp [Matrix.det_unique]
 
 omit [DecidableEq ι] [MeasurableSpace E] in
