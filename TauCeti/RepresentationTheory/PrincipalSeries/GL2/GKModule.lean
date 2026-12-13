@@ -169,34 +169,32 @@ private theorem isIrreducible_untwisted (hk : ∀ m : ℤ, (m : ZMod 2) = ε →
   · exact GKSubmodule.toLieSubmodule_injective
       (hinj (by rw [h, GKSubmodule.toLieSubmodule_top, LieSubmodule.map_incl_top]))
 
-/-- A symmetric set `S` of weights of parity `ε` that `X_c` and `Y_c` leave only with coefficient
-zero, containing a weight `a` and missing a weight `b` of parity `ε`, cuts out a proper nonzero
+/-- A Lie submodule `L` of the vectors supported on a symmetric set `S` of weights, containing a
+weight `a` and missing a weight `b` of parity `ε`, cuts out a proper nonzero
 `(𝔤𝔩₂(ℂ), O(2))`-submodule of the principal series, which is then reducible. -/
-private theorem not_isIrreducible_untwisted (S : Set ℤ) (hX : ∀ ℓ ∈ S, ℓ + 2 ∉ S → k + ℓ = 0)
-    (hY : ∀ ℓ ∈ S, ℓ - 2 ∉ S → k - ℓ = 0) (hS : ∀ ℓ, -ℓ ∈ S ↔ ℓ ∈ S)
+private theorem not_isIrreducible_untwisted (S : Set ℤ)
+    {L : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)}
+    (hL : ∀ v, v ∈ L ↔ equivFinsupp k μ v ∈ Finsupp.supported ℂ ℂ S) (hS : ∀ ℓ, -ℓ ∈ S ↔ ℓ ∈ S)
     {a b : ℤ} (ha : a ∈ S) (haε : a ∈ principalSeriesWeights ε) (hb : b ∉ S)
     (hbε : b ∈ principalSeriesWeights ε) : ¬(untwisted ε k μ).IsIrreducible := by
   intro hirr
   let P := principalSeries ε k μ
   let N : GKSubmodule (untwisted ε k μ) :=
-    { toLieSubmodule := (weightLieSubmodule k μ S hX hY).comap P.incl
+    { toLieSubmodule := L.comap P.incl
       apply_mem g v hv := by
-        rw [LieSubmodule.mem_comap, LieSubmodule.incl_apply, untwisted_ρ_apply_coe,
-          mem_weightLieSubmodule]
+        rw [LieSubmodule.mem_comap, LieSubmodule.incl_apply, untwisted_ρ_apply_coe, hL]
         exact equivFinsupp_orthogonalRep_mem_supported hS g
-          (mem_weightLieSubmodule.1 (LieSubmodule.mem_comap.1 hv)) }
+          ((hL _).1 (LieSubmodule.mem_comap.1 hv)) }
   have hmem {ℓ : ℤ} (hℓ : ℓ ∈ principalSeriesWeights ε) :
       (⟨weightVector k μ ℓ, weightVector_mem_principalSeries hℓ⟩ : P) ∈ N ↔ ℓ ∈ S := by
-    rw [← GKSubmodule.mem_toLieSubmodule, LieSubmodule.mem_comap, LieSubmodule.incl_apply,
-      mem_weightLieSubmodule, equivFinsupp_weightVector]
+    rw [← GKSubmodule.mem_toLieSubmodule, LieSubmodule.mem_comap, LieSubmodule.incl_apply, hL,
+      equivFinsupp_weightVector]
     exact ⟨fun h ↦ (Finsupp.mem_supported ℂ _).1 h (by simp),
       fun h ↦ Finsupp.single_mem_supported ℂ _ h⟩
   rcases hirr.eq_bot_or_eq_top N with h | h
   · have := (hmem haε).2 ha
     rw [h, GKSubmodule.mem_bot] at this
-    have h' : weightVector k μ a = 0 := congrArg Subtype.val this
-    rw [← weightBasis_apply] at h'
-    exact (weightBasis k μ).ne_zero a h'
+    exact weightVector_ne_zero a (congrArg Subtype.val this)
   · exact hb ((hmem hbε).1 (h ▸ GKSubmodule.mem_top _))
 
 /-- For an integer `m ≤ 0`, the untwisted principal series of parity `m` at `k = m` is reducible:
@@ -205,53 +203,47 @@ the vectors supported on the weights `m ≤ ℓ ≤ -m` form a proper finite-dim
 private theorem not_isIrreducible_untwisted_of_nonpos {m : ℤ} (hm0 : m ≤ 0) :
     ¬(untwisted (m : ZMod 2) (m : ℂ) μ).IsIrreducible := by
   have hmw : m ∈ principalSeriesWeights (m : ZMod 2) := mem_principalSeriesWeights.2 rfl
-  refine not_isIrreducible_untwisted
-    {ℓ | ℓ ∈ principalSeriesWeights (m : ZMod 2) ∧ m ≤ ℓ ∧ ℓ ≤ -m}
-    (fun ℓ hℓ h ↦ ?_) (fun ℓ hℓ h ↦ ?_) (fun ℓ ↦ ?_) (a := m) (b := -m + 2)
-    ⟨hmw, le_rfl, by omega⟩ hmw (fun h ↦ by have := h.2; omega)
-    (mem_principalSeriesWeights_of_two_dvd_sub hmw ⟨-m + 1, by ring⟩)
-  · have := two_dvd_sub_of_mem_principalSeriesWeights hmw hℓ.1
+  let S := {ℓ | ℓ ∈ principalSeriesWeights (m : ZMod 2) ∧ m ≤ ℓ ∧ ℓ ≤ -m}
+  have hX : ∀ ℓ ∈ S, ℓ + 2 ∉ S → (m : ℂ) + ℓ = 0 := fun ℓ hℓ h ↦ by
+    have := two_dvd_sub_of_mem_principalSeriesWeights hmw hℓ.1
     have := hℓ.2
     have : ¬(m ≤ ℓ + 2 ∧ ℓ + 2 ≤ -m) := fun h' ↦
       h ⟨mem_principalSeriesWeights_of_two_dvd_sub hℓ.1 ⟨1, by ring⟩, h'⟩
     exact_mod_cast (show m + ℓ = 0 by omega)
-  · have := two_dvd_sub_of_mem_principalSeriesWeights hmw hℓ.1
+  have hY : ∀ ℓ ∈ S, ℓ - 2 ∉ S → (m : ℂ) - ℓ = 0 := fun ℓ hℓ h ↦ by
+    have := two_dvd_sub_of_mem_principalSeriesWeights hmw hℓ.1
     have := hℓ.2
     have : ¬(m ≤ ℓ - 2 ∧ ℓ - 2 ≤ -m) := fun h' ↦
       h ⟨mem_principalSeriesWeights_of_two_dvd_sub hℓ.1 ⟨-1, by ring⟩, h'⟩
     exact_mod_cast (show m - ℓ = 0 by omega)
-  · exact and_congr neg_mem_principalSeriesWeights_iff (by omega)
+  exact not_isIrreducible_untwisted S (L := weightLieSubmodule (m : ℂ) μ S hX hY)
+    (fun _ ↦ mem_weightLieSubmodule)
+    (fun ℓ ↦ and_congr neg_mem_principalSeriesWeights_iff (by omega)) (a := m) (b := -m + 2)
+    ⟨hmw, le_rfl, by omega⟩ hmw (fun h ↦ by have := h.2; omega)
+    (mem_principalSeriesWeights_of_two_dvd_sub hmw ⟨-m + 1, by ring⟩)
 
 /-- For an integer `m ≥ 2`, the untwisted principal series of parity `m` at `k = m` is reducible:
-the vectors supported on the weights `|ℓ| ≥ m` form the discrete series `D_m(μ)`, a proper
-submodule, since `Y_c v_m = 0` and `X_c v_{-m} = 0`. -/
-private theorem not_isIrreducible_untwisted_of_two_le {m : ℤ} (hm2 : 2 ≤ m) :
+the discrete series `D_m(μ)`, supported on the weights `|ℓ| ≥ m`, is a proper submodule. -/
+private theorem not_isIrreducible_untwisted_of_two_le {m : ℕ} (hm2 : 2 ≤ m) :
     ¬(untwisted (m : ZMod 2) (m : ℂ) μ).IsIrreducible := by
-  have hmw : m ∈ principalSeriesWeights (m : ZMod 2) := mem_principalSeriesWeights.2 rfl
-  refine not_isIrreducible_untwisted
-    {ℓ | ℓ ∈ principalSeriesWeights (m : ZMod 2) ∧ (m ≤ ℓ ∨ ℓ ≤ -m)}
-    (fun ℓ hℓ h ↦ ?_) (fun ℓ hℓ h ↦ ?_) (fun ℓ ↦ ?_) (a := m) (b := m - 2)
-    ⟨hmw, Or.inl le_rfl⟩ hmw (fun h ↦ by have := h.2; omega)
+  have hmw : (m : ℤ) ∈ principalSeriesWeights (m : ZMod 2) := by simp
+  refine not_isIrreducible_untwisted (discreteSeriesWeights m) (L := discreteSeries m μ)
+    (fun _ ↦ mem_discreteSeries_iff) (fun _ ↦ neg_mem_discreteSeriesWeights_iff) (a := m)
+    (b := m - 2) (by simp) hmw (fun h ↦ ?_)
     (mem_principalSeriesWeights_of_two_dvd_sub hmw ⟨-1, by ring⟩)
-  · have := two_dvd_sub_of_mem_principalSeriesWeights hmw hℓ.1
-    have := hℓ.2
-    have : ¬(m ≤ ℓ + 2 ∨ ℓ + 2 ≤ -m) := fun h' ↦
-      h ⟨mem_principalSeriesWeights_of_two_dvd_sub hℓ.1 ⟨1, by ring⟩, h'⟩
-    exact_mod_cast (show m + ℓ = 0 by omega)
-  · have := two_dvd_sub_of_mem_principalSeriesWeights hmw hℓ.1
-    have := hℓ.2
-    have : ¬(m ≤ ℓ - 2 ∨ ℓ - 2 ≤ -m) := fun h' ↦
-      h ⟨mem_principalSeriesWeights_of_two_dvd_sub hℓ.1 ⟨-1, by ring⟩, h'⟩
-    exact_mod_cast (show m - ℓ = 0 by omega)
-  · exact and_congr neg_mem_principalSeriesWeights_iff (by omega)
+  rw [mem_discreteSeriesWeights, abs_of_nonneg (by omega)] at h
+  omega
 
 /-- At an integer `k = m ≡ ε mod 2` with `m ≠ 1` the untwisted principal series is reducible. -/
 private theorem not_isIrreducible_untwisted_of_eq {m : ℤ} (hm : (m : ZMod 2) = ε) (hkm : k = m)
     (hm1 : m ≠ 1) : ¬(untwisted ε k μ).IsIrreducible := by
-  subst hm hkm
   rcases le_or_gt m 0 with hm0 | hm0
-  · exact not_isIrreducible_untwisted_of_nonpos hm0
-  · exact not_isIrreducible_untwisted_of_two_le (by omega)
+  · subst hm hkm
+    exact not_isIrreducible_untwisted_of_nonpos hm0
+  · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hm0.le
+    obtain rfl : ε = (n : ZMod 2) := by simpa using hm.symm
+    obtain rfl : k = (n : ℂ) := by simpa using hkm
+    exact not_isIrreducible_untwisted_of_two_le (by omega)
 
 /-- **Irreducibility of the principal series of `GL₂(ℝ)`.** The `(𝔤𝔩₂(ℂ), O(2))`-module
 `TauCeti.principalSeriesGKModule ε δ k μ` is irreducible exactly when `k` is not an integer

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Basic
-public import TauCeti.RepresentationTheory.DiscreteSeries.GL2
+public import TauCeti.RepresentationTheory.DiscreteSeries.GL2.Irreducible
 
 /-!
 # The principal series of `GL₂(ℝ)` as explicit `𝔤𝔩₂(ℂ)`-modules
@@ -34,7 +34,8 @@ every weight vector, and the principal series is an irreducible `𝔤𝔩₂(ℂ
 (`TauCeti.eq_bot_or_eq_principalSeries`). When `k = 1` and `ε = 1`, the principal series is the sum
 of the two limits of discrete series `D₁^±`; a Lie submodule stable under the reflection
 `v_ℓ ↦ v_{-ℓ}` is still `⊥` or everything (`TauCeti.eq_bot_or_eq_principalSeries_of_reflection`),
-since the reflection interchanges the two rays. For `k ≥ 1`, the discrete series `D_k(μ)` is a Lie
+since the principal series is then `D₁(μ)` (`TauCeti.discreteSeries_one_eq_principalSeries`) and the
+reflection interchanges the two rays. For `k ≥ 1`, the discrete series `D_k(μ)` is a Lie
 submodule of the principal series of parity `k` (`TauCeti.discreteSeries_le_principalSeries`), as
 in Casselman's embedding of the discrete series.
 
@@ -50,6 +51,8 @@ in Casselman's embedding of the discrete series.
 * `TauCeti.gl2Casimir_principalSeries`: its Casimir operator is `k (k - 2) / 4`.
 * `TauCeti.discreteSeries_le_principalSeries`: `D_k(μ)` is a Lie submodule of the principal series
   of parity `k`.
+* `TauCeti.discreteSeries_one_eq_principalSeries`: at `k = 1` the odd principal series is
+  `D₁(μ)`.
 * `TauCeti.eq_bot_or_eq_principalSeries`: when `k` is not an integer of parity `ε`, the principal
   series is an irreducible `𝔤𝔩₂(ℂ)`-module.
 * `TauCeti.eq_bot_or_eq_principalSeries_of_reflection`: when `k` is not an integer of parity `ε`
@@ -153,10 +156,7 @@ instance nontrivial_principalSeries (ε : ZMod 2) (k μ : ℂ) :
     Nontrivial (principalSeries ε k μ) := by
   have hmem : weightVector k μ (ε.val : ℤ) ∈ principalSeries ε k μ :=
     weightVector_mem_principalSeries (by simp)
-  refine ⟨⟨⟨_, hmem⟩, 0, fun h ↦ ?_⟩⟩
-  have h' : weightVector k μ (ε.val : ℤ) = 0 := congrArg Subtype.val h
-  rw [← weightBasis_apply] at h'
-  exact (weightBasis k μ).ne_zero _ h'
+  exact ⟨⟨⟨_, hmem⟩, 0, fun h ↦ weightVector_ne_zero _ (congrArg Subtype.val h)⟩⟩
 
 /-- **The central scalar of the principal series is `μ`.** -/
 theorem one_lie_principalSeries (v : principalSeries ε k μ) :
@@ -186,29 +186,19 @@ theorem discreteSeries_le_principalSeries (k : ℕ) (μ : ℂ) :
     ZMod.intCast_eq_intCast_iff']
   exact_mod_cast hj
 
-/-! ### Irreducibility -/
+/-- At `k = 1` the odd principal series is `D₁(μ)`, the sum of the limits of discrete series
+`D₁^±`: every odd weight `ℓ` has `|ℓ| ≥ 1`. -/
+theorem discreteSeries_one_eq_principalSeries (μ : ℂ) :
+    discreteSeries 1 μ = principalSeries ((1 : ℕ) : ZMod 2) ((1 : ℕ) : ℂ) μ := by
+  ext v
+  rw [mem_discreteSeries_iff, mem_principalSeries_iff]
+  congr! 2
+  ext ℓ
+  simp only [mem_discreteSeriesWeights, mem_principalSeriesWeights, Nat.cast_one]
+  rw [← Int.cast_one (R := ZMod 2), ZMod.intCast_eq_intCast_iff']
+  rcases abs_cases ℓ with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] <;> omega
 
-/-- A Lie submodule of the principal series which contains, with one weight vector of parity `ε`,
-every weight vector of parity `ε`, is `⊥` or the principal series. -/
-private theorem eq_bot_or_eq_principalSeries_of_forall
-    {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)}
-    (hN : N ≤ principalSeries ε k μ)
-    (hall : ∀ ℓ ∈ principalSeriesWeights ε, ∀ j ∈ principalSeriesWeights ε,
-      weightVector k μ ℓ ∈ N → weightVector k μ j ∈ N) :
-    N = ⊥ ∨ N = principalSeries ε k μ := by
-  refine or_iff_not_imp_left.mpr fun hbot ↦ le_antisymm hN ?_
-  obtain ⟨v, hv, hv0⟩ : ∃ v ∈ N, v ≠ 0 := by
-    by_contra! h
-    exact hbot ((LieSubmodule.eq_bot_iff N).mpr h)
-  obtain ⟨ℓ, hℓ⟩ : ∃ ℓ, equivFinsupp k μ v ℓ ≠ 0 := by
-    by_contra! h
-    exact hv0 ((equivFinsupp k μ).injective (by ext ℓ; simp [h ℓ]))
-  have hℓw := mem_principalSeriesWeights_of_equivFinsupp_ne_zero (hN hv) hℓ
-  intro w hw
-  rw [← sum_smul_weightVector w]
-  exact sum_mem fun j hj ↦ N.smul_mem _ (hall ℓ hℓw j
-    (mem_principalSeriesWeights_of_equivFinsupp_ne_zero hw (Finsupp.mem_support_iff.mp hj))
-    (weightVector_mem_of_mem hv hℓ))
+/-! ### Irreducibility -/
 
 /-- When `k` is not an integer of parity `ε`, every raising and lowering coefficient on the weights
 of parity `ε` is nonzero, so one weight vector of parity `ε` generates all of them. -/
@@ -237,34 +227,8 @@ of parity `ε`, a Lie submodule of the principal series of parity `ε` is `⊥` 
 theorem eq_bot_or_eq_principalSeries (hk : ∀ m : ℤ, (m : ZMod 2) = ε → k ≠ m)
     {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)}
     (hN : N ≤ principalSeries ε k μ) : N = ⊥ ∨ N = principalSeries ε k μ :=
-  eq_bot_or_eq_principalSeries_of_forall hN fun _ hℓ _ hj h ↦
-    weightVector_mem_of_forall_ne hk hℓ hj h
-
-/-- At `k = 1`, one weight vector `v_ℓ` with `ℓ ≥ 1` odd generates every `v_j` with `j ≥ 1` odd:
-lowering reaches `v_1`, and raising then reaches every `v_{1 + 2t}`. -/
-private theorem weightVector_mem_of_one_le (hk : k = 1)
-    {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)} {ℓ : ℤ}
-    (hℓ : ℓ ∈ principalSeriesWeights 1) (hℓ1 : 1 ≤ ℓ) {j : ℤ} (hj : j ∈ principalSeriesWeights 1)
-    (hj1 : 1 ≤ j) (h : weightVector k μ ℓ ∈ N) : weightVector k μ j ∈ N := by
-  have h1w : (1 : ℤ) ∈ principalSeriesWeights 1 := by simp
-  obtain ⟨a, ha⟩ := two_dvd_sub_of_mem_principalSeriesWeights h1w hℓ
-  obtain ⟨b, hb⟩ := two_dvd_sub_of_mem_principalSeriesWeights h1w hj
-  subst hk
-  -- Lower from `v_ℓ = v_{1 + 2a}` to `v_1`: the coefficients `1 - (ℓ - 2s)` are nonzero.
-  have h1 : weightVector 1 μ 1 ∈ N := by
-    have := weightVector_sub_two_mul_mem (t := a.toNat) (ℓ := ℓ) (N := N) (fun s hs h0 ↦ by
-      have : ((ℓ - 2 * s : ℤ) : ℂ) = ((1 : ℤ) : ℂ) := by
-        push_cast at h0 ⊢; linear_combination -h0
-      have := Int.cast_injective this
-      omega) h
-    rwa [show ℓ - 2 * (a.toNat : ℤ) = 1 by omega] at this
-  -- Raise from `v_1` to `v_j = v_{1 + 2b}`: the coefficients `1 + 1 + 2s` are nonzero.
-  have := weightVector_add_two_mul_mem (t := b.toNat) (ℓ := 1) (N := N) (fun s _ h0 ↦ by
-    have : ((1 + 2 * s : ℤ) : ℂ) = ((-1 : ℤ) : ℂ) := by
-      push_cast at h0 ⊢; linear_combination h0
-    have := Int.cast_injective this
-    omega) h1
-  rwa [show 1 + 2 * (b.toNat : ℤ) = j by omega] at this
+  eq_bot_or_eq_of_forall_weightVector_mem (fun _ ↦ mem_principalSeries_iff) hN
+    fun _ hℓ _ hj h ↦ weightVector_mem_of_forall_ne hk hℓ hj h
 
 /-- **Irreducibility of the principal series for the full group `GL₂(ℝ)`.** When `k` is not an
 integer of parity `ε` other than `1`, a Lie submodule of the principal series of parity `ε` stable
@@ -276,24 +240,12 @@ theorem eq_bot_or_eq_principalSeries_of_reflection
     (hN : N ≤ principalSeries ε k μ) (hrefl : ∀ v ∈ N, reflection k μ v ∈ N) :
     N = ⊥ ∨ N = principalSeries ε k μ := by
   by_cases hk1 : (1 : ℤ) ∈ principalSeriesWeights ε ∧ k = 1
-  · obtain ⟨hε, hk1⟩ := hk1
-    have hε1 : ε = 1 := by simpa using hε.symm
-    subst hε1
-    refine eq_bot_or_eq_principalSeries_of_forall hN fun ℓ hℓ j hj h ↦ ?_
-    -- The weights of parity `1` are nonzero, so `±ℓ ≥ 1` and `±j ≥ 1`.
-    have hℓ0 : ℓ ≠ 0 := by rintro rfl; simp at hℓ
-    have hj0 : j ≠ 0 := by rintro rfl; simp at hj
-    have hpos : ∀ i ∈ principalSeriesWeights 1, 1 ≤ i →
-        weightVector k μ i ∈ N := fun i hi hi1 ↦ by
-      rcases lt_or_gt_of_ne hℓ0 with hℓn | hℓp
-      · have h' := hrefl _ h
-        rw [reflection_weightVector] at h'
-        exact weightVector_mem_of_one_le hk1 (neg_mem_principalSeriesWeights_iff.2 hℓ) (by omega)
-          hi hi1 h'
-      · exact weightVector_mem_of_one_le hk1 hℓ (by omega) hi hi1 h
-    rcases lt_or_gt_of_ne hj0 with hjn | hjp
-    · simpa using hrefl _ (hpos (-j) (neg_mem_principalSeriesWeights_iff.2 hj) (by omega))
-    · exact hpos j hj (by omega)
+  · -- At `k = 1` and `ε = 1` the principal series is `D₁(μ)`.
+    obtain ⟨hε, hk1⟩ := hk1
+    obtain rfl : ε = ((1 : ℕ) : ZMod 2) := by simpa using hε.symm
+    obtain rfl : k = ((1 : ℕ) : ℂ) := by simpa using hk1
+    rw [← discreteSeries_one_eq_principalSeries] at hN ⊢
+    exact eq_bot_or_eq_discreteSeries le_rfl hN hrefl
   · refine eq_bot_or_eq_principalSeries (fun m hm hkm ↦ hk1 ?_) hN
     obtain rfl := hk m hm hkm
     exact ⟨hm, by simpa using hkm⟩
