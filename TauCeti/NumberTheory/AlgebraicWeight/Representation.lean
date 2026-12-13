@@ -88,7 +88,7 @@ instance isIrreducible_coefficientRep [Finite ι] (a : EmbeddingWeight ι n) :
 diagonal torus and is fixed by each upper root subgroup in every factor. -/
 theorem exists_highestWeightVector [Fintype ι] [DecidableEq ι] (a : EmbeddingWeight ι n) :
     ∃ v : a.CoefficientSpace, v ≠ 0 ∧
-      (∀ t : ι → Fin n → ℂˣ, a.coefficientRep (fun i ↦ diagGL (t i)) v =
+      (∀ t : ι → Fin n → ℂˣ, a.coefficientRep (fun i ↦ GeneralLinearGroup.diagonal (t i)) v =
         (∏ i, (↑(weightChar ℂ (a i).val (t i)) : ℂ)) • v) ∧
       ∀ (i : ι) (p q : Fin n) (h : p < q) (c : ℂ),
         a.coefficientRep (Function.update 1 i (transvectionUnit h.ne c)) v = v := by

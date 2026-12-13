@@ -189,6 +189,13 @@ section Map
 
 variable {R S : Type*} [Semiring R] [Semiring S]
 
+/-- On a single variable, the univariate and multivariate coefficient maps agree. -/
+theorem map_eq_mvPowerSeries_map (f : R →+* S) :
+    PowerSeries.map f = MvPowerSeries.map (σ := Unit) f := by
+  refine RingHom.ext fun φ ↦ PowerSeries.ext fun n ↦ ?_
+  exact (PowerSeries.coeff_map f n φ).trans
+    (MvPowerSeries.coeff_map f (Finsupp.single () n) φ).symm
+
 /-- A change of coefficients `map f` acts on the constant coefficient by `f`. -/
 @[simp]
 theorem constantCoeff_map (f : R →+* S) (φ : R⟦X⟧) :
