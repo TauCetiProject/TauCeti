@@ -73,13 +73,11 @@ theorem truncatedHilbertKernel_ae_eq_indicator (ε R : ℝ) :
   filter_upwards [volume.ae_ne ε, volume.ae_ne (-ε), volume.ae_ne R, volume.ae_ne (-R)]
     with t htε htε' htR htR'
   have hε : |t| ≠ ε := by
-    rcases le_or_gt 0 t with ht | ht
-    · simpa [abs_of_nonneg ht] using htε
-    · simpa [abs_of_neg ht, neg_eq_iff_eq_neg] using htε'
+    intro h
+    exact (eq_or_eq_neg_of_abs_eq h).elim htε htε'
   have hR : |t| ≠ R := by
-    rcases le_or_gt 0 t with ht | ht
-    · simpa [abs_of_nonneg ht] using htR
-    · simpa [abs_of_neg ht, neg_eq_iff_eq_neg] using htR'
+    intro h
+    exact (eq_or_eq_neg_of_abs_eq h).elim htR htR'
   simp only [truncatedHilbertKernel_apply, indicator_apply, mem_ofPred_eq]
   split_ifs <;> grind
 
@@ -98,7 +96,7 @@ theorem fourier_truncatedHilbertKernel_eq_integral (ε R ξ : ℝ) :
         rw [ht])
     _ = _ := by
       rw [← indicator_smul, integral_indicator]
-      · rfl
+      · simp only [smul_eq_mul]
       · exact (isOpen_lt continuous_const continuous_abs).measurableSet.inter
           (isOpen_lt continuous_abs continuous_const).measurableSet
 
@@ -255,7 +253,7 @@ theorem tendsto_fourier_truncatedHilbertKernel (ξ : ℝ) :
   · field_simp
   · filter_upwards [prod_mem_prod (Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1))
       (eventually_ge_atTop (1 : ℝ))] with q hq
-    simpa [Function.comp_def, mul_comm q.2] using
+    simpa only [Function.comp_def, mul_comm q.2] using
       (fourier_truncatedHilbertKernel hq.1.1 (hq.1.2.le.trans hq.2) ξ).symm
 
 end TauCeti
