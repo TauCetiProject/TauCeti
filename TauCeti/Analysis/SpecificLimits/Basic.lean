@@ -285,12 +285,18 @@ theorem _root_.Filter.Tendsto.add_div_natCast_add_one {𝕜 : Type*} [DivisionSe
 open Topology in
 /-- For `0 < C`, `C / n` tends to `0` from above as the natural number `n` tends to infinity.
 
-The topology of `𝕜` must make the multiplication and the scalar action of `ℚ≥0` continuous. -/
-theorem tendsto_const_div_atTop_nhdsGT_zero_nat {𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [ContinuousSMul ℚ≥0 𝕜] [ContinuousMul 𝕜]
+The topology of `𝕜` must make the scalar action of `ℚ≥0` continuous. -/
+theorem tendsto_const_div_atTop_nhdsGT_zero_nat {𝕜 : Type*} [DivisionSemiring 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [ContinuousSMul ℚ≥0 𝕜]
     {C : 𝕜} (hC : 0 < C) :
-    Tendsto (fun n : ℕ ↦ C / n) atTop (𝓝[>] 0) :=
-  tendsto_nhdsWithin_iff.2 ⟨tendsto_const_div_atTop_nhds_zero_nat C,
+    Tendsto (fun n : ℕ ↦ C / n) atTop (𝓝[>] 0) := by
+  have h0 : Tendsto (fun n : ℕ ↦ C / n) atTop (𝓝 0) := by
+    have h := (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℚ≥0)).smul_const C
+    rw [zero_smul] at h
+    refine h.congr fun n ↦ ?_
+    rw [NNRat.smul_def, NNRat.cast_inv, NNRat.cast_natCast, div_eq_mul_inv]
+    exact (Nat.cast_commute n C).inv_left₀.eq
+  exact tendsto_nhdsWithin_iff.2 ⟨h0,
     (eventually_gt_atTop 0).mono fun _ hn ↦ div_pos hC (Nat.cast_pos.2 hn)⟩
 
 end TauCeti
