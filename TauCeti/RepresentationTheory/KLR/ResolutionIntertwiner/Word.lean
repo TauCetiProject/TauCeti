@@ -71,31 +71,6 @@ theorem resolutionIntertwinerWord_eq_prod_finRange (t : ℕ) :
       (((List.finRange (t + 1 - 1)).reverse).map (resolutionIntertwiner (n := t + 1) P)).prod := by
   rw [resolutionIntertwinerWord_eq_prod, List.take_of_length_le (by simp)]
 
-/-- The permutation of the first `t` adjacent transpositions in descending order sends the first
-strand to strand `t` and fixes the strands beyond `t`. -/
-private theorem prod_map_transposition_take_reverse_apply (t : ℕ) (ht : t < n + 1) :
-    ((((List.finRange (n + 1 - 1)).take t).reverse).map transposition).prod 0 = ⟨t, ht⟩ ∧
-      ∀ s : Fin (n + 1), t < (s : ℕ) →
-        ((((List.finRange (n + 1 - 1)).take t).reverse).map transposition).prod s = s := by
-  induction t with
-  | zero => exact ⟨rfl, fun _ _ => rfl⟩
-  | succ t ih =>
-    obtain ⟨h0, hs⟩ := ih (by omega)
-    have hl : ((((List.finRange (n + 1 - 1)).take (t + 1)).reverse).map transposition).prod =
-        transposition ⟨t, by omega⟩ *
-          ((((List.finRange (n + 1 - 1)).take t).reverse).map transposition).prod := by
-      rw [List.take_add_one, List.getElem?_eq_getElem (by simp; omega), List.getElem_finRange]
-      simp [List.reverse_append]
-    refine ⟨?_, fun s hst => ?_⟩
-    · rw [hl, Equiv.Perm.mul_apply, h0]
-      ext
-      rw [val_transposition_apply]
-      simp
-    · rw [hl, Equiv.Perm.mul_apply, hs s (by omega)]
-      ext
-      rw [val_transposition_apply]
-      split_ifs <;> simp only at * <;> omega
-
 /-- The resolution word on the first `t + 1` strands transports polynomials and sequence
 idempotents by a permutation sending the first strand to strand `t` and fixing the strands
 beyond `t`. -/
@@ -106,8 +81,8 @@ theorem exists_perm_resolutionIntertwinerWord (t : ℕ) (ht : t < n + 1) :
           resolutionIntertwinerWord P t ht * orderedProdEval y p) ∧
       ∀ i, resolutionIntertwinerWord P t ht * e i =
         e (i ∘ ⇑ρ⁻¹) * resolutionIntertwinerWord P t ht := by
-  obtain ⟨h0, hs⟩ := prod_map_transposition_take_reverse_apply t ht
-  refine ⟨_, h0, hs, fun p => ?_, fun i => ?_⟩
+  refine ⟨_, prod_map_transposition_take_reverse_apply_zero t ht,
+    fun s hs => prod_map_transposition_take_reverse_apply_of_lt t hs, fun p => ?_, fun i => ?_⟩
   · rw [resolutionIntertwinerWord_eq_prod, resolutionIntertwiner_prod_mul_orderedProdEval]
   · rw [resolutionIntertwinerWord_eq_prod, e_mul_resolutionIntertwiner_prod, Function.comp_assoc,
       Equiv.Perm.coe_inv, Equiv.symm_comp_self, Function.comp_id]

@@ -61,6 +61,9 @@ Iwahori–Hecke algebra is defined.
   `n` letters, of order `n`.
 * `TauCeti.permCoxeterSystem_wordProd_finRange`: the Coxeter element in the natural order is
   `finRotate n`.
+* `TauCeti.prod_map_transposition_take_reverse_apply_zero` and
+  `TauCeti.prod_map_transposition_take_reverse_apply_of_lt`: the descending product
+  `s (t - 1) * ⋯ * s 0` sends `0` to `t` and fixes the letters beyond `t`.
 * `TauCeti.BraidGroup.permHom_eq_toCoxeterGroup`: the strand permutation of a braid is the
   canonical map from the Artin group of type `A` onto its Coxeter group.
 
@@ -531,6 +534,42 @@ theorem permCoxeterSystem_isReduced_finRange :
     (permCoxeterSystem n).IsReduced (List.finRange (n - 1)) := by
   rw [CoxeterSystem.IsReduced, permCoxeterSystem_wordProd_finRange,
     permCoxeterSystem_length_finRotate, List.length_finRange]
+
+/-- The descending product of the first `t + 1` adjacent transpositions peels off `s t` on the
+left. -/
+private theorem prod_map_transposition_take_add_one_reverse (t : ℕ) (ht : t < n) :
+    ((((List.finRange (n + 1 - 1)).take (t + 1)).reverse).map transposition).prod =
+      transposition ⟨t, by omega⟩ *
+        ((((List.finRange (n + 1 - 1)).take t).reverse).map transposition).prod := by
+  rw [List.take_add_one, List.getElem?_eq_getElem (by simp; omega), List.getElem_finRange]
+  simp [List.reverse_append]
+
+/-- The descending product `s (t - 1) * ⋯ * s 0` of the first `t` adjacent transpositions sends
+the first letter to `t`. -/
+theorem prod_map_transposition_take_reverse_apply_zero (t : ℕ) (ht : t < n + 1) :
+    ((((List.finRange (n + 1 - 1)).take t).reverse).map transposition).prod 0 = ⟨t, ht⟩ := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    rw [prod_map_transposition_take_add_one_reverse t (by omega), Equiv.Perm.mul_apply,
+      ih (by omega)]
+    ext
+    rw [val_transposition_apply]
+    simp
+
+/-- The descending product `s (t - 1) * ⋯ * s 0` of the first `t` adjacent transpositions fixes
+the letters beyond `t`. -/
+theorem prod_map_transposition_take_reverse_apply_of_lt (t : ℕ) {s : Fin (n + 1)}
+    (hs : t < (s : ℕ)) :
+    ((((List.finRange (n + 1 - 1)).take t).reverse).map transposition).prod s = s := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    rw [prod_map_transposition_take_add_one_reverse t (by omega), Equiv.Perm.mul_apply,
+      ih (by omega)]
+    ext
+    rw [val_transposition_apply]
+    split_ifs <;> simp only at * <;> omega
 
 end TauCeti
 

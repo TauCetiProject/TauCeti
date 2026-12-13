@@ -104,12 +104,12 @@ theorem mul_y_mem_blockCyclotomicRelations {x : QuiverHeckeAlgebra P m}
     x * y s ∈ blockCyclotomicRelations P Λ a n m h := by
   by_cases hs : a ≤ (s : ℕ) ∧ (s : ℕ) < a + n
   · have hy := mul_blockMap_mem_blockCyclotomicRelations P Λ a n m h hx (y ⟨s - a, by omega⟩)
-    rwa [blockMap_y, show (⟨a + (s - a), by omega⟩ : Fin m) = s from Fin.ext (by simp; omega)]
-      at hy
+    have hs' : (⟨a + (s - a), by omega⟩ : Fin m) = s := Fin.ext (by simp; omega)
+    rwa [blockMap_y, hs'] at hy
   · have hy := mul_disjoint_blockMap_mem_blockCyclotomicRelations P Λ a n m h hx (b := s)
       (l := 1) (by omega) (by omega) (y 0)
-    rwa [blockMap_y, show (⟨s + (0 : Fin 1), by omega⟩ : Fin m) = s from Fin.ext (by simp)]
-      at hy
+    have hs' : (⟨s + (0 : Fin 1), by omega⟩ : Fin m) = s := Fin.ext (by simp)
+    rwa [blockMap_y, hs'] at hy
 
 /-- Right multiplication by a polynomial in the dots preserves the partial relations. -/
 theorem mul_orderedProdEval_y_mem_blockCyclotomicRelations {x : QuiverHeckeAlgebra P m}

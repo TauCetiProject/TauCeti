@@ -159,8 +159,9 @@ private theorem mul_psi_mem_lastRelations {x : QuiverHeckeAlgebra P (n + 1)}
     x * psi r ∈ lastRelations P Λ n := by
   have h := mul_blockMap_mem_blockCyclotomicRelations P Λ 1 n (n + 1) (by omega) hx
     (psi ⟨r - 1, by have := r.isLt; omega⟩)
-  rwa [blockMap_psi, show (⟨1 + (r - 1 : ℕ), by have := r.isLt; omega⟩ : Fin (n + 1 - 1)) = r
-    from Fin.ext (by simp only; omega)] at h
+  have hr' : (⟨1 + (r - 1 : ℕ), by have := r.isLt; omega⟩ : Fin (n + 1 - 1)) = r :=
+    Fin.ext (by simp only; omega)
+  rwa [blockMap_psi, hr'] at h
 
 /-- The cyclotomic relation on the second strand is one of the relations of `K₁`. -/
 private theorem y_one_pow_mul_e_mem_lastRelations (hn : 0 < n) (i : Fin (n + 1) → I) :
@@ -658,10 +659,10 @@ private theorem lhs_succ_succ_of_eq (u : ℕ) (hu : u + 2 ≤ n) (i : Fin (n + 1
         (orderedProdEval y (X ⟨u + 1 + 1, by omega⟩ - X 0 : MvPolynomial (Fin (n + 1)) k) *
           (psi ⟨u + 1, hs1⟩ * orderedProdEval y (X ⟨u + 1, by omega⟩ - X 0 :
             MvPolynomial (Fin (n + 1)) k)))) := by
-    rw [← e_mul_orderedProdEval_mul, ← mul_assoc, hψe, mul_assoc, ← orderedProdEval_y_mul,
-      show ((X ⟨u + 1, by omega⟩ - X 0) ^ 2 * (X ⟨u + 1 + 1, by omega⟩ - X 0) :
+    have hsq : ((X ⟨u + 1, by omega⟩ - X 0) ^ 2 * (X ⟨u + 1 + 1, by omega⟩ - X 0) :
         MvPolynomial (Fin (n + 1)) k) = (X ⟨u + 1, by omega⟩ - X 0) *
-          (X ⟨u + 1 + 1, by omega⟩ - X 0) * (X ⟨u + 1, by omega⟩ - X 0) by ring,
+          (X ⟨u + 1 + 1, by omega⟩ - X 0) * (X ⟨u + 1, by omega⟩ - X 0) := by ring
+    rw [← e_mul_orderedProdEval_mul, ← mul_assoc, hψe, mul_assoc, ← orderedProdEval_y_mul, hsq,
       orderedProdEval_y_mul, ← mul_assoc (psi _) (orderedProdEval y _), hab.eq,
       orderedProdEval_y_mul]
     simp only [mul_assoc]

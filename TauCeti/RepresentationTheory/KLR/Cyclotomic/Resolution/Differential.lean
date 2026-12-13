@@ -84,6 +84,16 @@ of the crossing word. -/
 def crossingPrefix (P : Parameters A k) (n r : ℕ) : QuiverHeckeAlgebra P (n + 1) :=
   (((List.finRange (n + 1 - 1)).take r).map psi).prod
 
+variable (P n) in
+/-- Unfolds the crossing prefix to its defining product. -/
+theorem crossingPrefix_def (r : ℕ) :
+    crossingPrefix P n r = (((List.finRange (n + 1 - 1)).take r).map psi).prod := (rfl)
+
+/-- A crossing prefix at least as long as the crossing word is the whole crossing word. -/
+theorem crossingPrefix_of_le (r : ℕ) (hr : n ≤ r) :
+    crossingPrefix P n r = resolutionCrossingWord P n := by
+  rw [crossingPrefix, resolutionCrossingWord, List.take_of_length_le (by simp; omega)]
+
 /-- The crossing word after its first `r` letters, `ψᵣ₊₁ ⋯ ψₙ`. -/
 private def tailWord (P : Parameters A k) (n r : ℕ) : QuiverHeckeAlgebra P (n + 1) :=
   (((List.finRange (n + 1 - 1)).drop r).map psi).prod
