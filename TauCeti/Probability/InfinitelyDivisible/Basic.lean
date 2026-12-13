@@ -62,6 +62,8 @@ from convolution-power algebra.
   divisible law on a finite-dimensional real inner product space has no zeros.
 * `TauCeti.iidSumLaw_map_smul_add`: for a finite measure, `iidSumLaw` of the image under
   `x ↦ a • x + b` is the image of `iidSumLaw μ n` under `x ↦ a • x + n • b`.
+* `TauCeti.measure_pow_le_iidSumLaw`: if every sum of `n` points of `s` lies in `t`, then
+  `iidSumLaw μ n t ≥ μ s ^ n` for a σ-finite measure `μ`.
 * `TauCeti.IsInfinitelyDivisible.conv`, `TauCeti.IsInfinitelyDivisible.map_smul_add`: convolutions
   and affine images of infinitely divisible laws are infinitely divisible.
 * `TauCeti.IsInfinitelyDivisible.charFun_root`: an `n`-th root of an infinitely divisible law
@@ -191,6 +193,19 @@ theorem iidSumLaw_map_smul_add [MeasurableAdd₂ α]
     iidSumLaw (μ.map fun x ↦ a • x + b) n = (iidSumLaw μ n).map fun x ↦ a • x + n • b := by
   rw [iidSumLaw_eq_convolutionPower, iidSumLaw_eq_convolutionPower,
     Measure.convolutionPower_map_smul_add]
+
+/-- If every sum of `n` points of `s` lies in `t`, the law of the sum of `n` independent draws
+from a σ-finite measure `μ` gives `t` at least the mass `μ s ^ n`. -/
+theorem measure_pow_le_iidSumLaw [MeasurableAdd₂ α] (μ : Measure α) [SigmaFinite μ] {n : ℕ}
+    {s t : Set α} (h : ∀ x : Fin n → α, (∀ i, x i ∈ s) → ∑ i, x i ∈ t) :
+    μ s ^ n ≤ iidSumLaw μ n t := by
+  rw [iidSumLaw_def]
+  calc μ s ^ n = Measure.pi (fun _ : Fin n ↦ μ) (Set.univ.pi fun _ ↦ s) := by
+        rw [Measure.pi_pi, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    _ ≤ Measure.pi (fun _ : Fin n ↦ μ) ((fun x ↦ ∑ i, x i) ⁻¹' t) :=
+        measure_mono fun x hx ↦ h x fun i ↦ hx i (Set.mem_univ i)
+    _ ≤ _ := Measure.le_map_apply
+        (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i).aemeasurable t
 
 end Defs
 
