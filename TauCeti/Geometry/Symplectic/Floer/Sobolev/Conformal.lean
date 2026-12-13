@@ -188,6 +188,30 @@ theorem floerConformalJetCoeff_congr_weight (ω : SymplecticForm V) {ρ ρ' : �
     ω.floerConformalJetCoeff ρ J Ks Kt u z = ω.floerConformalJetCoeff ρ' J Ks Kt u z := by
   rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def, hρ]
 
+/-- **The coefficient field for a larger weight is smaller.** If `0 < ρ'(z) ≤ ρ(z)`, the
+coefficient field on conformal jets for the weight `ρ` at `z` has norm at most that for `ρ'`: the
+two differ only in the factor `ρ^{-1/2}` of the zeroth-order part. -/
+theorem norm_floerConformalJetCoeff_le_of_weight_le (ω : SymplecticForm V) {ρ ρ' : ℝ × ℝ → ℝ}
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) {z : ℝ × ℝ}
+    (hρ' : 0 < ρ' z) (hρ : ρ' z ≤ ρ z) :
+    ‖ω.floerConformalJetCoeff ρ J Ks Kt u z‖ ≤ ‖ω.floerConformalJetCoeff ρ' J Ks Kt u z‖ := by
+  have h : 0 < √(ρ z) := Real.sqrt_pos.2 (hρ'.trans_le hρ)
+  have hl1 : √(ρ' z) / √(ρ z) ≤ 1 := div_le_one_of_le₀ (Real.sqrt_le_sqrt hρ) h.le
+  refine opNorm_le_bound _ (norm_nonneg _) fun w ↦ ?_
+  -- Rescaling the value of the jet by `√ρ' / √ρ` turns the weight `ρ'` into `ρ`.
+  have hw : ω.floerConformalJetCoeff ρ J Ks Kt u z w =
+      ω.floerConformalJetCoeff ρ' J Ks Kt u z ((√(ρ' z) / √(ρ z)) • w.1, w.2) := by
+    rw [floerConformalJetCoeff_apply, floerConformalJetCoeff_apply, map_smul, smul_smul]
+    congr 2
+    field_simp [(Real.sqrt_pos.2 hρ').ne']
+  have hn : ‖(((√(ρ' z) / √(ρ z)) • w.1, w.2) : V × V × V)‖ ≤ ‖w‖ := by
+    rw [Prod.norm_def, Prod.norm_def w]
+    refine max_le_max ?_ le_rfl
+    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+    exact mul_le_of_le_one_left (norm_nonneg _) hl1
+  rw [hw]
+  exact (le_opNorm _ _).trans (mul_le_mul_of_nonneg_left hn (norm_nonneg _))
+
 /-- The coefficient field on conformal jets of the translate by `v` of Floer data is that of the
 data at the translated point, with the weight still read at the original point. -/
 theorem floerConformalJetCoeff_comp_add_right (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)

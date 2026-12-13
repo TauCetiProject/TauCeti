@@ -81,6 +81,8 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 * `Matrix.adjoint_toEuclideanCLM`, `Matrix.det_toEuclideanCLM`, `Matrix.trace_toEuclideanCLM`:
   the adjoint, the determinant and the trace of the induced continuous linear map are those of
   the conjugate transpose and of the matrix;
+* `Matrix.adjoint_toContinuousLinearMap_toEuclideanLin` — the same adjoint for a rectangular `A`,
+  and `Matrix.smul_one_add_adjoint_comp_eq_toEuclideanCLM` — `α • 1 + A† A` as a matrix map;
 * `Matrix.inner_toEuclideanCLM_mul_mul_conjTranspose` — the sesquilinear form of `A * B * Aᴴ`
   at `x, y` is that of `B` at `Aᴴ x, Aᴴ y`;
 * `Matrix.inner_toEuclideanCLM_left_of_conjTranspose_eq_neg`,
@@ -493,6 +495,25 @@ transpose. -/
 theorem adjoint_toEuclideanCLM (A : Matrix ι ι 𝕜) :
     (toEuclideanCLM (𝕜 := 𝕜) A).adjoint = toEuclideanCLM (𝕜 := 𝕜) Aᴴ := by
   rw [← ContinuousLinearMap.star_eq_adjoint, ← map_star, star_eq_conjTranspose]
+
+/-- The adjoint of the continuous linear map of a rectangular matrix is the map of its conjugate
+transpose. -/
+theorem adjoint_toContinuousLinearMap_toEuclideanLin (A : Matrix κ ι 𝕜) :
+    (LinearMap.toContinuousLinearMap A.toEuclideanLin).adjoint =
+      LinearMap.toContinuousLinearMap Aᴴ.toEuclideanLin := by
+  rw [← LinearMap.adjoint_toContinuousLinearMap, ← toEuclideanLin_conjTranspose_eq_adjoint]
+
+omit [DecidableEq κ] in
+/-- For a rectangular matrix `A` with continuous linear map `T`, the operator `α • 1 + T† ∘L T` is
+the map of the square matrix `α • 1 + Aᴴ * A`. -/
+theorem smul_one_add_adjoint_comp_eq_toEuclideanCLM (A : Matrix κ ι 𝕜) (α : 𝕜) :
+    α • (1 : EuclideanSpace 𝕜 ι →L[𝕜] EuclideanSpace 𝕜 ι) +
+        (LinearMap.toContinuousLinearMap A.toEuclideanLin).adjoint ∘L
+          LinearMap.toContinuousLinearMap A.toEuclideanLin =
+      toEuclideanCLM (𝕜 := 𝕜) (α • 1 + Aᴴ * A) := by
+  classical
+  ext x : 1
+  simp [adjoint_toContinuousLinearMap_toEuclideanLin]
 
 /-- A skew-Hermitian matrix, `Aᴴ = -A`, acts by a skew-adjoint operator:
 `⟪A x, y⟫ = -⟪x, A y⟫`. -/

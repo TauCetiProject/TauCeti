@@ -236,8 +236,8 @@ theorem snd_eq_oneFormLagrangian_mextDerivₗ_id :
   funext v
   -- The coercion of `ContMDiffMap.id` is `id` by definition.
   have hid : ⇑(ContMDiffMap.id : C^∞⟮𝓘(ℝ, ℝ), ℝ; 𝓘(ℝ, ℝ), ℝ⟯) = id := rfl
-  rw [oneFormLagrangian_mextDerivₗ_apply, hid, mvfderiv_apply_eq_mfderiv_apply, mfderiv_id,
-    ContinuousLinearMap.id_apply]
+  rw [oneFormLagrangian_mextDerivₗ_apply, hid, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mfderiv_id, ContinuousLinearMap.id_apply, NormedSpace.fromTangentSpace_apply]
 
 /-- **The Cartan two-form of `L(q, v) = v` vanishes.** Its Cartan one-form is `dq`, which is
 closed. -/

@@ -66,8 +66,9 @@ theorem exists_surjective_algHom_isRestricted_subring {A : Type*} [NormedCommRin
   -- give `B` the residue norm of the presentation `π`
   let e := Ideal.quotientKerAlgEquivOfSurjective hπ
   have hB' : IsAffinoidAlgebra K (IsRestricted.subring (R := K) (fun _ : Fin m ↦ 1) ⧸
-      RingHom.ker π) := isAffinoidAlgebra_tate.quotient _
-  let b (i : Fin m) : IsRestricted.subring (R := K) (fun _ : Fin m ↦ 1) ⧸ RingHom.ker π :=
+      RingHom.ker (RingHomClass.toRingHom π)) := isAffinoidAlgebra_tate.quotient _
+  let b (i : Fin m) :
+      IsRestricted.subring (R := K) (fun _ : Fin m ↦ 1) ⧸ RingHom.ker (RingHomClass.toRingHom π) :=
     Ideal.Quotient.mk _ ⟨X i, isRestricted_X _ i⟩
   let β := restrictedLift hA hB' (e.symm.toAlgHom.comp φ) (b := b) fun i ↦
     .of_norm_le_one <| (Submodule.Quotient.norm_mk_le _ _).trans (norm_X (R := K) i).le

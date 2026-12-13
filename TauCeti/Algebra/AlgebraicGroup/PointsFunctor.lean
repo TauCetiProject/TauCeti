@@ -176,6 +176,16 @@ lemma pointsFunctor_map_apply_apply {A B : CommAlgCat.{w} R} (φ : A ⟶ B)
   erw [pointsFunctor_map, mapPoints_apply]
   rw [WithConv.ofConv_toConv, AlgHom.comp_apply]
 
+/-- The image of an `A`-point under `pointsFunctor.map φ` is its image under change of the value
+algebra along `φ`. -/
+lemma pointsFunctor_map_eq_mapValue {A B : CommAlgCat.{w} R} (φ : A ⟶ B)
+    (f : points (H := H) A) :
+    (pointsFunctor (H := H)).map φ f = AlgHom.mapValue φ.hom f := by
+  apply WithConv.ofConv_injective
+  ext x
+  rw [pointsFunctor_map_apply_apply, AlgHom.mapValue_apply, WithConv.ofConv_toConv,
+    AlgHom.comp_apply]
+
 /-- A natural transformation `α` of functors to commutative algebras, whiskered by
 `pointsFunctor`, acts at `X` by post-composition with the component `α.app X`. -/
 lemma whiskerRight_pointsFunctor_app_hom {C : Type*} [Category C] {F G : C ⥤ CommAlgCat.{w} R}

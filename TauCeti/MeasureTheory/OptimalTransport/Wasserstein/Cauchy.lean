@@ -62,7 +62,7 @@ theorem wassersteinEDist_cauchyMeasure_eq_top_of_scale_ne {p : ℝ≥0∞} (hp :
   let Q := (cauchyMeasure 0 1).quantile
   let D := fun t ↦ (cauchyMeasure m γ).quantile t - (cauchyMeasure n δ).quantile t
   have hD : Integrable D U := by
-    exact memLp_one_iff_integrable.mp <|
+    exact memLp_one_iff_integrable.mp <| (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 <|
       lt_of_le_of_lt (eLpNorm_le_eLpNorm_of_exponent_le hp)
         (by simpa [D, U, wassersteinEDist_eq_eLpNorm_quantile_sub hp] using
           (lt_top_iff_ne_top.mpr hfin))

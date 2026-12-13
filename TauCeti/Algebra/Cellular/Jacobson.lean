@@ -120,9 +120,9 @@ theorem cellModuleQuotientPiAlgHom_eq_zero_iff {a : B} :
 `K`-algebra with well-founded cell order, an element acts by zero on every simple head
 `d.CellModule μ ⧸ d.cellRadical μ` exactly when it lies in `Ring.jacobson B`. -/
 theorem ker_cellModuleQuotientPiAlgHom [WellFoundedLT Λ] :
-    RingHom.ker d.cellModuleQuotientPiAlgHom = Ring.jacobson B := by
+    RingHom.ker (RingHomClass.toRingHom d.cellModuleQuotientPiAlgHom) = Ring.jacobson B := by
   ext a
-  rw [RingHom.mem_ker, cellModuleQuotientPiAlgHom_eq_zero_iff]
+  rw [RingHom.mem_ker, RingHom.coe_coe, cellModuleQuotientPiAlgHom_eq_zero_iff]
   refine ⟨fun h ↦ (TauCeti.Ring.mem_jacobson_iff_forall_mem_isPrimitive B).mpr fun I hI ↦ ?_,
     fun ha μ hμ x ↦ ?_⟩
   · -- A primitive ideal is the annihilator of a simple module, which is one of the heads.
@@ -141,7 +141,8 @@ with nonzero form. -/
 theorem mem_jacobson_iff_forall_smul_eq_zero [WellFoundedLT Λ] {b : B} :
     b ∈ Ring.jacobson B ↔
       ∀ μ, d.cellForm μ ≠ 0 → ∀ x : d.CellModule μ ⧸ d.cellRadical μ, b • x = 0 := by
-  rw [← d.ker_cellModuleQuotientPiAlgHom, RingHom.mem_ker, cellModuleQuotientPiAlgHom_eq_zero_iff]
+  rw [← d.ker_cellModuleQuotientPiAlgHom, RingHom.mem_ker, RingHom.coe_coe,
+    cellModuleQuotientPiAlgHom_eq_zero_iff]
 
 /-- **Burnside's theorem for the heads of a cellular algebra.** Over any field `K`, when
 `d.cellForm μ ≠ 0`, every `K`-linear endomorphism of the head
