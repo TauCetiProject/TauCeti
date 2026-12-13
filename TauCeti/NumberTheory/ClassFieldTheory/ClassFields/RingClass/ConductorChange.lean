@@ -42,6 +42,9 @@ in `ℚ(i)` the layer `K[3] / K[1]` has degree `2`, not `3 + 1 = 4`
   `finrank_ringClassField_intAddMulOrder_mul_of_dvd`: the degree of `K[c ℓ] / K[c]` in an imaginary
   quadratic field, when the unit index is `1`.
 
+The relative degree formulas hold for any module structure of the upper field over the lower
+one. In particular, the degrees do not depend on the choice of embedding.
+
 ## References
 
 * D. A. Cox, *Primes of the Form x² + ny²*, §7, Theorem 7.24, and §9, Exercise 9.20.
@@ -66,7 +69,7 @@ quadratic character `χ_D`, a conductor `c ≥ 1` and a prime `ℓ ∤ c`,
 `[K[c ℓ] : K[c]] · [O_cˣ : O_{c ℓ}ˣ] = ℓ - χ_D(ℓ)`. -/
 theorem finrank_ringClassField_intAddMulOrder_mul_mul_relIndex_of_not_dvd
     (hK : Module.finrank ℚ K = 2) (c ℓ : ℕ) [NeZero c] [Fact ℓ.Prime] (hℓc : ¬ ℓ ∣ c)
-    [Algebra (ringClassField (intAddMulOrder K c)) (ringClassField (intAddMulOrder K (c * ℓ)))] :
+    [Module (ringClassField (intAddMulOrder K c)) (ringClassField (intAddMulOrder K (c * ℓ)))] :
     (Module.finrank (ringClassField (intAddMulOrder K c))
         (ringClassField (intAddMulOrder K (c * ℓ))) : ℤ) *
         (Units.map ((intAddMulOrder K (c * ℓ)).toRingOfIntegers.val :
@@ -83,7 +86,7 @@ theorem finrank_ringClassField_intAddMulOrder_mul_mul_relIndex_of_not_dvd
 conductor `c ≥ 1` and a prime `ℓ ∣ c`, `[K[c ℓ] : K[c]] · [O_cˣ : O_{c ℓ}ˣ] = ℓ`. -/
 theorem finrank_ringClassField_intAddMulOrder_mul_mul_relIndex_of_dvd
     (hK : Module.finrank ℚ K = 2) (c ℓ : ℕ) [NeZero c] [Fact ℓ.Prime] (hℓc : ℓ ∣ c)
-    [Algebra (ringClassField (intAddMulOrder K c)) (ringClassField (intAddMulOrder K (c * ℓ)))] :
+    [Module (ringClassField (intAddMulOrder K c)) (ringClassField (intAddMulOrder K (c * ℓ)))] :
     Module.finrank (ringClassField (intAddMulOrder K c))
         (ringClassField (intAddMulOrder K (c * ℓ))) *
         (Units.map ((intAddMulOrder K (c * ℓ)).toRingOfIntegers.val :
@@ -122,7 +125,7 @@ with `c > 1` or `D ≠ -3, -4`, and a prime `ℓ ∤ c`, `[K[c ℓ] : K[c]] = �
 theorem finrank_ringClassField_intAddMulOrder_mul_of_not_dvd
     (hK : Module.finrank ℚ K = 2) (c ℓ : ℕ) [NeZero c] [Fact ℓ.Prime]
     (hu : 1 < c ∨ NumberField.discr K ≠ -4 ∧ NumberField.discr K ≠ -3) (hℓc : ¬ ℓ ∣ c)
-    [Algebra (ringClassField (intAddMulOrder K c)) (ringClassField (intAddMulOrder K (c * ℓ)))] :
+    [Module (ringClassField (intAddMulOrder K c)) (ringClassField (intAddMulOrder K (c * ℓ)))] :
     (Module.finrank (ringClassField (intAddMulOrder K c))
         (ringClassField (intAddMulOrder K (c * ℓ))) : ℤ) =
       ℓ - fundamentalDiscriminantChar (NumberField.discr K)
@@ -134,7 +137,7 @@ theorem finrank_ringClassField_intAddMulOrder_mul_of_not_dvd
 an imaginary quadratic field `K`, a conductor `c` and a prime `ℓ ∣ c`, `[K[c ℓ] : K[c]] = ℓ`. -/
 theorem finrank_ringClassField_intAddMulOrder_mul_of_dvd (hK : Module.finrank ℚ K = 2)
     (c ℓ : ℕ) [NeZero c] [Fact ℓ.Prime] (hℓc : ℓ ∣ c)
-    [Algebra (ringClassField (intAddMulOrder K c)) (ringClassField (intAddMulOrder K (c * ℓ)))] :
+    [Module (ringClassField (intAddMulOrder K c)) (ringClassField (intAddMulOrder K (c * ℓ)))] :
     Module.finrank (ringClassField (intAddMulOrder K c))
         (ringClassField (intAddMulOrder K (c * ℓ))) = ℓ := by
   have hc : 1 < c :=
@@ -149,7 +152,7 @@ field of discriminant `-4`, such as `ℚ(i)`, the layer `K[3] / K[1]` has degree
 is inert, but `[𝓞 Kˣ : O_3ˣ] = 2`, so the degree is `(3 + 1) / 2` rather than `3 + 1`. -/
 theorem finrank_ringClassField_intAddMulOrder_three_of_discr_eq_neg_four
     (hD : NumberField.discr K = -4)
-    [Algebra (ringClassField (intAddMulOrder K 1)) (ringClassField (intAddMulOrder K 3))] :
+    [Module (ringClassField (intAddMulOrder K 1)) (ringClassField (intAddMulOrder K 3))] :
     Module.finrank (ringClassField (intAddMulOrder K 1))
       (ringClassField (intAddMulOrder K 3)) = 2 := by
   -- The discriminant bound forces degree at most two, and the sign forces a complex place.
