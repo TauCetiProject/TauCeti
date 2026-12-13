@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Exponential
 public import TauCeti.RingTheory.PowerSeries.Exp.Derivative
-public import TauCeti.RingTheory.PowerSeries.Pade
+public import TauCeti.RingTheory.PowerSeries.Pade.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -30,18 +30,18 @@ vanishes to order at least `k + m + 1` at `0`.
 
 ## Main definitions
 
-* `Complex.padeNum k m`, `Complex.padeDen k m`: the polynomials `p_km` and `q_km`.
+* `TauCeti.padeNum k m`, `TauCeti.padeDen k m`: the polynomials `p_km` and `q_km`.
 
 ## Main results
 
-* `Complex.isBakerPade_exp_padeNum_padeDen`: `p_km / q_km` is the Baker approximant `[k/m]` of
+* `TauCeti.isBakerPade_exp_padeNum_padeDen`: `p_km / q_km` is the Baker approximant `[k/m]` of
   the formal exponential series, in the sense of `PowerSeries.IsBakerPade`.
-* `Complex.natCast_le_analyticOrderAt_iff_X_pow_dvd`: `q(z) eᶻ - p(z)` vanishes to order at least
-  `n` at `0` exactly when `Xⁿ` divides the formal power series `p - exp · q`.
-* `Complex.le_analyticOrderAt_padeDen_mul_exp_sub_padeNum`: the order condition.
-* `PowerSeries.IsBakerPade.eq_padeNum_and_eq_padeDen`, `Complex.eq_padeNum_of_le_analyticOrderAt`:
+* `Polynomial.natCast_le_analyticOrderAt_iff_X_pow_dvd`: `q(z) eᶻ - p(z)` vanishes to order at
+  least `n` at `0` exactly when `Xⁿ` divides the formal power series `p - exp · q`.
+* `TauCeti.le_analyticOrderAt_padeDen_mul_exp_sub_padeNum`: the order condition.
+* `PowerSeries.IsBakerPade.eq_padeNum_and_eq_padeDen`, `TauCeti.eq_padeNum_of_le_analyticOrderAt`:
   uniqueness of the normalized pair.
-* `Complex.padeDen_eq_padeNum_comp_neg_X`: `q_km(z) = p_mk(-z)`.
+* `TauCeti.padeDen_eq_padeNum_comp_neg_X`: `q_km(z) = p_mk(-z)`.
 
 ## Implementation notes
 
@@ -67,10 +67,10 @@ public section
 
 noncomputable section
 
-open Polynomial
+open Complex Polynomial
 open scoped PowerSeries
 
-namespace Complex
+namespace TauCeti
 
 /-! ### The approximants -/
 
@@ -111,12 +111,14 @@ theorem coeff_padeDen (k m j : ℕ) : (padeDen k m).coeff j =
 /-- `p_km` has degree at most `k`. -/
 theorem natDegree_padeNum_le (k m : ℕ) : (padeNum k m).natDegree ≤ k :=
   natDegree_le_iff_coeff_eq_zero.2 fun j hj ↦ by
-    simp [coeff_padeNum, show ¬ j ≤ k by exact_mod_cast hj.not_ge]
+    have hjk : ¬ j ≤ k := by exact_mod_cast hj.not_ge
+    simp [coeff_padeNum, hjk]
 
 /-- `q_km` has degree at most `m`. -/
 theorem natDegree_padeDen_le (k m : ℕ) : (padeDen k m).natDegree ≤ m :=
   natDegree_le_iff_coeff_eq_zero.2 fun j hj ↦ by
-    simp [coeff_padeDen, show ¬ j ≤ m by exact_mod_cast hj.not_ge]
+    have hjm : ¬ j ≤ m := by exact_mod_cast hj.not_ge
+    simp [coeff_padeDen, hjm]
 
 /-- `q_km(0) = 1`. -/
 @[simp]
@@ -149,8 +151,10 @@ private theorem coeff_padeDen_eq_choose {k m j : ℕ} (hj : j ≤ k + m) :
       (-1) ^ j * (k + m - j).choose k / ((k + m).choose k * j.factorial) := by
   rw [coeff_padeDen]
   split_ifs with hjm
-  · rw [Nat.cast_choose ℂ (by omega : k ≤ k + m - j), Nat.cast_choose ℂ (by omega : k ≤ k + m),
-      show k + m - j - k = m - j by omega, show k + m - k = m by omega]
+  · have h₁ : k + m - j - k = m - j := by omega
+    have h₂ : k + m - k = m := by omega
+    rw [Nat.cast_choose ℂ (by omega : k ≤ k + m - j), Nat.cast_choose ℂ (by omega : k ≤ k + m),
+      h₁, h₂]
     field_simp
   · rw [Nat.choose_eq_zero_of_lt (by omega : k + m - j < k)]
     simp
@@ -160,8 +164,10 @@ private theorem coeff_padeNum_eq_choose {k m j : ℕ} (hj : j ≤ k + m) :
     (padeNum k m).coeff j = (k + m - j).choose m / ((k + m).choose k * j.factorial) := by
   rw [coeff_padeNum]
   split_ifs with hjk
-  · rw [Nat.cast_choose ℂ (by omega : m ≤ k + m - j), Nat.cast_choose ℂ (by omega : k ≤ k + m),
-      show k + m - j - m = k - j by omega, show k + m - k = m by omega]
+  · have h₁ : k + m - j - m = k - j := by omega
+    have h₂ : k + m - k = m := by omega
+    rw [Nat.cast_choose ℂ (by omega : m ≤ k + m - j), Nat.cast_choose ℂ (by omega : k ≤ k + m),
+      h₁, h₂]
     field_simp
   · rw [Nat.choose_eq_zero_of_lt (by omega : k + m - j < m)]
     simp
@@ -219,7 +225,7 @@ private theorem iteratedDeriv_eval_mul_exp_sub_eval (p q : ℂ[X]) (i : ℕ) :
 
 /-- `q(z) eᶻ - p(z)` vanishes to order at least `n` at `0` exactly when `Xⁿ` divides the formal
 power series `p - exp · q`. -/
-theorem natCast_le_analyticOrderAt_iff_X_pow_dvd (p q : ℂ[X]) (n : ℕ) :
+theorem _root_.Polynomial.natCast_le_analyticOrderAt_iff_X_pow_dvd (p q : ℂ[X]) (n : ℕ) :
     (n : ℕ∞) ≤ analyticOrderAt (fun z ↦ q.eval z * exp z - p.eval z) 0 ↔
       PowerSeries.X ^ n ∣ (p : PowerSeries ℂ) - PowerSeries.exp ℂ * (q : PowerSeries ℂ) := by
   have han : AnalyticAt ℂ (fun z ↦ q.eval z * exp z - p.eval z) 0 :=
@@ -234,7 +240,7 @@ theorem natCast_le_analyticOrderAt_iff_X_pow_dvd (p q : ℂ[X]) (n : ℕ) :
 theorem le_analyticOrderAt_padeDen_mul_exp_sub_padeNum (k m : ℕ) :
     ((k + m + 1 : ℕ) : ℕ∞) ≤
       analyticOrderAt (fun z ↦ (padeDen k m).eval z * exp z - (padeNum k m).eval z) 0 :=
-  (natCast_le_analyticOrderAt_iff_X_pow_dvd _ _ _).2
+  (Polynomial.natCast_le_analyticOrderAt_iff_X_pow_dvd _ _ _).2
     (isBakerPade_exp_padeNum_padeDen k m).X_pow_dvd
 
 /-! ### Uniqueness -/
@@ -316,4 +322,4 @@ theorem eq_padeNum_of_le_analyticOrderAt {k m : ℕ} {p q : ℂ[X]} (hp : p.natD
   PowerSeries.IsBakerPade.eq_padeNum_and_eq_padeDen (PowerSeries.isBakerPade_iff.2
     ⟨hp, hq, hq0, (natCast_le_analyticOrderAt_iff_X_pow_dvd p q _).1 h⟩)
 
-end Complex
+end TauCeti

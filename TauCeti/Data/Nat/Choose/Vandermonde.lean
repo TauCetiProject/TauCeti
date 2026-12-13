@@ -204,11 +204,13 @@ theorem sum_range_neg_one_pow_mul_choose_mul_choose {R : Type*} [Ring R] {k m n 
   have hpoly : ∑ j ∈ Finset.range (n + 1),
       C ((-1) ^ j * n.choose j : ℤ) * (X + 1) ^ (k + m - j) = X ^ n * (X + 1) ^ (k + m - n) := by
     have h := add_pow (-1 : ℤ[X]) (X + 1) n
-    rw [show (-1 : ℤ[X]) + (X + 1) = X by ring] at h
+    have hX : (-1 : ℤ[X]) + (X + 1) = X := by ring
+    rw [hX] at h
     rw [h, Finset.sum_mul]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     have hj : j ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
-    rw [show k + m - j = (k + m - n) + (n - j) by omega, pow_add]
+    have hkm : k + m - j = (k + m - n) + (n - j) := by omega
+    rw [hkm, pow_add]
     simp only [map_mul, map_pow, map_neg, map_one, map_natCast]
     ring
   -- compare the coefficients of `Xᵏ` over `ℤ`, then cast to `R`
