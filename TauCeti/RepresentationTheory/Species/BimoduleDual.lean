@@ -253,18 +253,20 @@ noncomputable def rightLeftIso (h : X.FiniteRight) : X.Iso X.rightDual.leftDual 
 variable {X}
 variable {Y : Arrow.{u}}
 
+-- Simplify before the coercions on the bundled duals are reduced.
+
 /-- Evaluate a transported left-linear form. -/
-@[simp]
+@[simp↓]
 theorem Iso.leftDual_map_apply (e : X.Iso Y) (φ : Module.Dual X.left X.carrier)
     (y : Y.carrier) : e.leftDual.map φ y = e.left (φ (e.map.symm y)) := (rfl)
 
 /-- Evaluate a transported right-linear form. -/
-@[simp]
+@[simp↓]
 theorem Iso.rightDual_map_apply (e : X.Iso Y) (ψ : X.carrier →ₗ[X.rightᵐᵒᵖ] X.right)
     (y : Y.carrier) : e.rightDual.map ψ y = e.right (ψ (e.map.symm y)) := (rfl)
 
 /-- The image in the mixed bidual acts by evaluating left-linear forms. -/
-@[simp]
+@[simp↓]
 theorem leftRightIso_map_apply (h : X.FiniteLeft) (x : X.carrier)
     (φ : Module.Dual X.left X.carrier) :
     (X.leftRightIso h).map x φ = φ x := by
@@ -272,7 +274,7 @@ theorem leftRightIso_map_apply (h : X.FiniteLeft) (x : X.carrier)
   exact opDualEvalEquiv_apply X.left X.carrier x φ
 
 /-- The image in the other mixed bidual evaluates right-linear forms. -/
-@[simp]
+@[simp↓]
 theorem rightLeftIso_map_apply (h : X.FiniteRight) (x : X.carrier)
     (ψ : X.carrier →ₗ[X.rightᵐᵒᵖ] X.right) :
     (X.rightLeftIso h).map x ψ = ψ x := by
