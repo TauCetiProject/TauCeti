@@ -44,6 +44,7 @@ gradient on `P_{k+1}` is the constants.
 * `TauCeti.finrank_nedelec_add`: with `d` variables over a field,
   `dim N_k + dim H_{k+2} = dim P_k^d + d dim H_{k+1}`, with `H_n` the homogeneous polynomials of
   degree `n`.
+* `TauCeti.two_mul_finrank_nedelec`: in three variables, `2 dim N_k = (k + 1) (k + 3) (k + 4)`.
 * `TauCeti.finrank_nedelec`: in three variables, `dim N_k = (k + 1) (k + 3) (k + 4) / 2`
   (Ern and Guermond, Lemma 15.7, p. 176).
 * `TauCeti.map_polyGradient_restrictTotalDegree_eq`: the gradients of `P_{k+1}` are the
@@ -160,10 +161,10 @@ theorem disjoint_polyFieldsTotalDegreeLE_nedelecHomogeneous (k : ℕ) :
 theorem homogeneousComponent_add_of_mem_nedelecHomogeneous {k : ℕ} {p q : σ → MvPolynomial σ R}
     (hp : p ∈ polyFieldsTotalDegreeLE σ R k) (hq : q ∈ nedelecHomogeneous σ R (k + 1)) (i : σ) :
     homogeneousComponent (k + 1) ((p + q) i) = q i := by
-  rw [Pi.add_apply, map_add, homogeneousComponent_eq_zero _ _
-    (Nat.lt_succ_of_le (mem_polyFieldsTotalDegreeLE.1 hp i)), zero_add,
-    homogeneousComponent_of_mem ((mem_homogeneousSubmodule _ _).2
-      ((mem_nedelecHomogeneous.1 hq).1 i)), ite_eq_left rfl]
+  have h1 : (p i).totalDegree < k + 1 := Nat.lt_succ_of_le (mem_polyFieldsTotalDegreeLE.1 hp i)
+  have h2 : q i ∈ homogeneousSubmodule σ R (k + 1) :=
+    (mem_homogeneousSubmodule _ _).2 ((mem_nedelecHomogeneous.1 hq).1 i)
+  simp [homogeneousComponent_eq_zero _ _ h1, homogeneousComponent_of_mem h2]
 
 end Space
 
@@ -213,19 +214,24 @@ theorem finrank_nedelec_add (k : ℕ) :
     finrank_polyFieldsTotalDegreeLE] at h
   rw [nedelec_def, h, add_assoc, finrank_nedelecHomogeneous_add]
 
-/-- **Dimension of the Nédélec space in three variables** (Ern and Guermond, Lemma 15.7):
-`dim N_k = (k + 1) (k + 3) (k + 4) / 2`. -/
-theorem finrank_nedelec (k : ℕ) :
-    Module.finrank K (nedelec (Fin 3) K k) = (k + 1) * (k + 3) * (k + 4) / 2 := by
+/-- Twice the dimension of the Nédélec space in three variables:
+`2 dim N_k = (k + 1) (k + 3) (k + 4)`. -/
+theorem two_mul_finrank_nedelec (k : ℕ) :
+    2 * Module.finrank K (nedelec (Fin 3) K k) = (k + 1) * (k + 3) * (k + 4) := by
   have h := finrank_nedelec_add (σ := Fin 3) (K := K) k
   have h3 := Nat.six_mul_choose_three k
   have h2a := Nat.two_mul_choose_two (k + 1 + 2)
   have h2b := Nat.two_mul_choose_two (k + 2 + 2)
   simp only [Nat.add_succ_sub_one] at h2a h2b
   rw [Fintype.card_fin, Nat.multichoose_three, Nat.multichoose_three] at h
-  refine (Nat.div_eq_of_eq_mul_right two_pos ?_).symm
   zify at h h2a h2b h3 ⊢
-  linear_combination h2b - h3 - 3 * h2a - 2 * h
+  linear_combination 2 * h + h3 + 3 * h2a - h2b
+
+/-- **Dimension of the Nédélec space in three variables** (Ern and Guermond, Lemma 15.7):
+`dim N_k = (k + 1) (k + 3) (k + 4) / 2`. -/
+theorem finrank_nedelec (k : ℕ) :
+    Module.finrank K (nedelec (Fin 3) K k) = (k + 1) * (k + 3) * (k + 4) / 2 := by
+  rw [← two_mul_finrank_nedelec (K := K), Nat.mul_div_cancel_left _ two_pos]
 
 end Field
 
@@ -294,13 +300,12 @@ theorem map_polyCurl_nedelec (k : ℕ) :
   have h1 := polyCurl.finrank_map_add_finrank_inf_ker (nedelec (Fin 3) K k)
   have h2 := polyGradient.finrank_map_add_finrank_inf_ker (restrictTotalDegree (Fin 3) K (k + 1))
   have h3 := polyDivergence.finrank_map_add_finrank_inf_ker (raviartThomas (Fin 3) K k)
-  have h4 := finrank_nedelec_add (σ := Fin 3) (K := K) k
+  have h4 := two_mul_finrank_nedelec (K := K) k
   rw [← map_polyGradient_restrictTotalDegree_eq] at h1
   rw [restrictTotalDegree_inf_ker_polyGradient, finrank_restrictTotalDegree,
     finrank_restrictTotalDegree] at h2
   rw [(map_polyDivergence_raviartThomas k).1, finrank_restrictTotalDegree,
     finrank_raviartThomas] at h3
-  rw [Fintype.card_fin, Nat.multichoose_three, Nat.multichoose_three] at h4
   simp only [Fintype.card_fin, zero_add, Nat.choose_self,
     Nat.add_succ_sub_one, Nat.reduceSub] at h2 h3
   -- The alternating sum dim P_{k+1} - dim N_k + dim RT_k - dim P_k is 1.
@@ -308,13 +313,10 @@ theorem map_polyCurl_nedelec (k : ℕ) :
   have hc := Nat.six_mul_choose_three k
   have hcSucc := Nat.six_mul_choose_three (k + 1)
   have hq := Nat.two_mul_choose_two (k + 2)
-  have hqSucc := Nat.two_mul_choose_two (k + 1 + 2)
-  have hqSuccSucc := Nat.two_mul_choose_two (k + 2 + 2)
-  simp only [Nat.add_succ_sub_one] at hq hqSucc hqSuccSucc
+  simp only [Nat.add_succ_sub_one] at hq
   apply Nat.eq_of_mul_eq_mul_left (by decide : 0 < 6)
-  zify at h1 h2 h3 h4 hc hcSucc hq hqSucc hqSuccSucc ⊢
-  linear_combination 6 * (h1 - h2 - h3 + h4) - hcSucc + hc -
-    3 * hq - 3 * hqSuccSucc + 9 * hqSucc
+  zify at h1 h2 h3 h4 hc hcSucc hq ⊢
+  linear_combination 6 * (h1 - h2 - h3) + 3 * h4 - hcSucc - 2 * hc - 3 * hq
 
 /-- **Exactness of the polynomial de Rham complex** `P_{k+1} → N_k → RT_k → P_k → 0` in three
 variables, under gradient, curl and divergence, over a field of characteristic zero; the kernel

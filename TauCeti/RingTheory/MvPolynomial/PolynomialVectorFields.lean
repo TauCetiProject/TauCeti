@@ -199,8 +199,8 @@ noncomputable def xDot [Fintype σ] : (σ → MvPolynomial σ R) →ₗ[R] MvPol
 
 /-- `xDot v` is the sum of the products `X i * v i`. -/
 @[simp] theorem xDot_apply [Fintype σ] (v : σ → MvPolynomial σ R) :
-    xDot v = ∑ i : σ, X i * v i :=
-  (rfl)
+    xDot v = ∑ i : σ, X i * v i := by
+  rw [xDot, dotProductBilin_apply_apply, dotProduct]
 
 /-- **Euler's identity**: `x · ∇q = k q` for `q` homogeneous of degree `k`. -/
 theorem _root_.MvPolynomial.IsHomogeneous.xDot_polyGradient [Fintype σ] {q : MvPolynomial σ R}
