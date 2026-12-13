@@ -132,7 +132,8 @@ theorem mem_diamondIntegral_of_mem_cuspFormCharSpace
     (hf : f ∈ cuspFormCharSpace k χ) (hχ : ∀ d, (χ d : ℂ) ∈ R)
     (h : ∀ n, (qExpansion 1 f).coeff n ∈ R) : f ∈ diamondIntegral R N k := by
   refine mem_diamondIntegral_iff.mpr fun d n ↦ ?_
-  rw [qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace hf, PowerSeries.coeff_smul, smul_eq_mul]
+  rw [qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace hf d one_pos
+    (one_mem_strictPeriods_Gamma1_map N), PowerSeries.coeff_smul, smul_eq_mul]
   exact R.mul_mem (hχ d) (h n)
 
 /-- When the ordinary coefficients span one over `R`, a form of character `χ` is diamond
@@ -151,8 +152,8 @@ theorem mem_diamondIntegral_iff_of_mem_cuspFormCharSpace
     | mem x hx =>
       obtain ⟨n, rfl⟩ := hx
       have hd := mem_diamondIntegral_iff.mp h d n
-      rwa [qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace hf, PowerSeries.coeff_smul,
-        smul_eq_mul] at hd
+      rwa [qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace hf d one_pos
+        (one_mem_strictPeriods_Gamma1_map N), PowerSeries.coeff_smul, smul_eq_mul] at hd
     | zero => simp
     | add x y _ _ hx hy => rw [mul_add]; exact R.add_mem hx hy
     | smul a x _ hx =>

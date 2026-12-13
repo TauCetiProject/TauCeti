@@ -60,7 +60,7 @@ Hecke pair `(Γ₁(N), Δ₁(N))` from the same source file is not ported here.
 ## Main results
 
 * `TauCeti.CuspForm.qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace`: each diamond operator
-  scales the full series of a character eigenform at any real width.
+  scales the full series of a character eigenform at every positive strict period.
 * `mem_modFormCharSpace_iff_nebentypus`/`mem_cuspFormCharSpace_iff_nebentypus`: membership in the
   character space is the classical nebentypus relation `f ∣[k] g = χ(d_g) • f` for all
   `g ∈ Γ₀(N)`.
@@ -344,16 +344,14 @@ theorem diamondOpCusp_apply_of_mem_cuspFormCharSpace (k : ℤ) (χ : (ZMod N)ˣ 
   (mem_cuspFormCharSpace_iff k χ f).mp hf d
 
 /-- On a character space, a diamond operator scales the whole `q`-expansion by the
-character value at every real width. -/
+character value at every positive strict period. -/
 theorem CuspForm.qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace {k : ℤ}
     {χ : (ZMod N)ˣ →* ℂˣ} {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
-    (hf : f ∈ cuspFormCharSpace k χ) (d : (ZMod N)ˣ) (h : ℝ) :
+    (hf : f ∈ cuspFormCharSpace k χ) (d : (ZMod N)ˣ) {h : ℝ} (hh : 0 < h)
+    (hΓ : h ∈ ((Gamma1 N).map (mapGL ℝ)).strictPeriods) :
     qExpansion h (diamondOpCusp k d f) = (χ d : ℂ) • qExpansion h f := by
-  have hc := UpperHalfPlane.continuousAt_cuspFunction_zero_of_tendsto (h := h)
-    (ModularFormClass.tendsto_atImInfty f one_pos (one_mem_strictPeriods_Gamma1_map N))
-  rw [diamondOpCusp_apply_of_mem_cuspFormCharSpace _ _ d hf, FunLike.coe_smul]
-  ext n
-  simp [qExpansion_coeff, cuspFunction_smul hc, mul_left_comm]
+  rw [diamondOpCusp_apply_of_mem_cuspFormCharSpace _ _ d hf, FunLike.coe_smul,
+    _root_.ModularForm.qExpansion_smul hh hΓ]
 
 /-- Compatibility with every diamond translate includes the ordinary expansion at infinity. -/
 theorem qExpansion_eq_map_of_diamondOpCusp_eq_map {k : ℤ} {σ : ℂ →+* ℂ}
