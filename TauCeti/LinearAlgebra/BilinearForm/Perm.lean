@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Basic
 public import TauCeti.InformationTheory.Coding.Elementary.Basic
 import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.LinearAlgebra.BilinearMap.Sum
 
 /-!
 # Permutation-invariant bilinear forms on the coordinate-sum-zero subspace
@@ -61,9 +62,7 @@ theorem exists_eq_mul_sum_mul_of_forall_comp_perm (B : LinearMap.BilinForm K (ι
       (hv' : v ∈ singleParityCheckCode K ι) :
       B u v = ∑ i, ∑ j, u i * v j * B (f i) (f j) := by
     conv_lhs => rw [hu u hu', hu v hv']
-    simp only [map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply, smul_eq_mul, mul_sum]
-    rw [sum_comm]
-    exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
+    simpa only [smul_eq_mul, mul_assoc] using LinearMap.apply_sum_smul_sum_smul B univ univ u f v f
   by_cases hne : ∃ i₀ j₀ : ι, i₀ ≠ j₀
   · -- The matrix of `B` in the vectors `f i` has one value on and one value off the diagonal.
     obtain ⟨i₀, j₀, h₀⟩ := hne
