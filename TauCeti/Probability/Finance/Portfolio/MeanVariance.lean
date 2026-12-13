@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.Order
+public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Order.Filter.Extr
 import TauCeti.Analysis.Matrix.EqualityConstrained
 import TauCeti.Analysis.Matrix.PosSemidef.EqualityConstrained
@@ -36,11 +36,13 @@ mean `r`.
 * `TauCeti.Finance.isFrontier_iff_forall`: for any `S`, a feasible `w` is a frontier portfolio
   if and only if `d ⬝ᵥ (S + Sᵀ) *ᵥ w = 0` and `0 ≤ d ⬝ᵥ S *ᵥ d` for each direction `d` with
   `∑ i, d i = 0` and `μ ⬝ᵥ d = 0`.
+* `TauCeti.Finance.IsFeasible.affineCombination`: each affine combination of two portfolios is
+  a portfolio.
 * `TauCeti.Finance.isFrontier_affineCombination`: the two-fund theorem. For any `S`, each affine
   combination of two frontier portfolios is a frontier portfolio.
-* `TauCeti.Finance.IsFrontier.eq_of_posDef`: for positive definite `S`, the frontier portfolio of
-  a given mean is unique.
-* `TauCeti.Finance.isFrontier_iff_eq_of_posDef`: for positive definite `S` and linearly
+* `TauCeti.Finance.IsFrontier.eq_of_posDef`: for positive definite `S`, any two frontier
+  portfolios of the same mean are equal.
+* `TauCeti.Finance.isFrontier_iff_eq_and_variance_of_posDef`: for positive definite `S` and linearly
   independent `1` and `μ`, the frontier portfolio of mean `r` in closed form, and its variance
   `(C r² - 2 B r + A) / D`.
 
@@ -71,14 +73,9 @@ def IsFrontier (S : Matrix ι ι ℝ) (μ : ι → ℝ) (r : ℝ) (w : ι → �
   IsFeasible μ r w ∧ ∀ v, IsFeasible μ r v → w ⬝ᵥ S *ᵥ w ≤ v ⬝ᵥ S *ᵥ v
 
 /-- Unfolding lemma for `IsFeasible`. -/
+@[simp]
 theorem isFeasible_iff {μ : ι → ℝ} {r : ℝ} {w : ι → ℝ} :
     IsFeasible μ r w ↔ ∑ i, w i = 1 ∧ μ ⬝ᵥ w = r :=
-  Iff.rfl
-
-/-- Unfolding lemma for `IsFrontier`. -/
-theorem isFrontier_def {S : Matrix ι ι ℝ} {μ : ι → ℝ} {r : ℝ} {w : ι → ℝ} :
-    IsFrontier S μ r w ↔
-      IsFeasible μ r w ∧ ∀ v, IsFeasible μ r v → w ⬝ᵥ S *ᵥ w ≤ v ⬝ᵥ S *ᵥ v :=
   Iff.rfl
 
 /-- A frontier portfolio is a feasible point at which the variance is least on the feasible
@@ -89,16 +86,19 @@ theorem isFrontier_iff_isMinOn {S : Matrix ι ι ℝ} {μ : ι → ℝ} {r : ℝ
   Iff.rfl
 
 /-- The weights of a portfolio sum to `1`. -/
+@[grind →]
 theorem IsFeasible.sum_eq_one {μ : ι → ℝ} {r : ℝ} {w : ι → ℝ} (hw : IsFeasible μ r w) :
     ∑ i, w i = 1 :=
   hw.1
 
 /-- A portfolio of mean `r` has mean `r`. -/
+@[grind →]
 theorem IsFeasible.dotProduct_eq {μ : ι → ℝ} {r : ℝ} {w : ι → ℝ} (hw : IsFeasible μ r w) :
     μ ⬝ᵥ w = r :=
   hw.2
 
 /-- A frontier portfolio of mean `r` has mean `r`. -/
+@[grind →]
 theorem IsFrontier.isFeasible {S : Matrix ι ι ℝ} {μ : ι → ℝ} {r : ℝ} {w : ι → ℝ}
     (hw : IsFrontier S μ r w) : IsFeasible μ r w :=
   hw.1
@@ -109,12 +109,17 @@ theorem IsFrontier.dotProduct_mulVec_le {S : Matrix ι ι ℝ} {μ : ι → ℝ}
     (hw : IsFrontier S μ r w) (hv : IsFeasible μ r v) : w ⬝ᵥ S *ᵥ w ≤ v ⬝ᵥ S *ᵥ v :=
   hw.2 v hv
 
+/-- The two linear constraints of a portfolio as one matrix equation, with an arbitrary right
+side `![a, b]`. -/
+private theorem constraints_mulVec_eq_iff {μ : ι → ℝ} {a b : ℝ} {w : ι → ℝ} :
+    (of ![(1 : ι → ℝ), μ])ᵀᵀ *ᵥ w = ![a, b] ↔ ∑ i, w i = a ∧ μ ⬝ᵥ w = b := by
+  rw [transpose_transpose, cons_mulVec, cons_mulVec, empty_mulVec, one_dotProduct]
+  simp [funext_iff, Fin.forall_fin_two]
+
 /-- The two linear constraints of a portfolio as one matrix equation. -/
 private theorem isFeasible_iff_mulVec {μ : ι → ℝ} {r : ℝ} {w : ι → ℝ} :
     IsFeasible μ r w ↔ (of ![(1 : ι → ℝ), μ])ᵀᵀ *ᵥ w = ![1, r] := by
-  rw [isFeasible_iff, transpose_transpose, cons_mulVec, cons_mulVec, empty_mulVec,
-    one_dotProduct]
-  simp [funext_iff, Fin.forall_fin_two]
+  rw [isFeasible_iff, constraints_mulVec_eq_iff]
 
 /-- The variance as the function of `Matrix.isMinOn_dotProduct_mulVec_sub_iff` with linear
 term `0`. -/
@@ -166,14 +171,24 @@ theorem isFrontier_iff_forall {S : Matrix ι ι ℝ} {μ : ι → ℝ} {r : ℝ}
       d ⬝ᵥ (S + Sᵀ) *ᵥ w = 0 ∧ 0 ≤ d ⬝ᵥ S *ᵥ d := by
   -- the directions along the set of portfolios of mean `r`
   have hdir (d : ι → ℝ) : (of ![(1 : ι → ℝ), μ])ᵀᵀ *ᵥ d = 0 ↔ ∑ i, d i = 0 ∧ μ ⬝ᵥ d = 0 := by
-    rw [transpose_transpose, cons_mulVec, cons_mulVec, empty_mulVec, one_dotProduct]
-    simp [funext_iff, Fin.forall_fin_two]
+    rw [← constraints_mulVec_eq_iff, ← cons_zero_zero, ← cons_zero_zero, zero_empty]
   have key (hw : IsFeasible μ r w) : IsFrontier S μ r w ↔ ∀ d, ∑ i, d i = 0 → μ ⬝ᵥ d = 0 →
       d ⬝ᵥ (S + Sᵀ) *ᵥ w = 0 ∧ 0 ≤ d ⬝ᵥ S *ᵥ d := by
     rw [isFrontier_iff_isMinOn_sub hw,
       isMinOn_dotProduct_mulVec_sub_iff _ _ _ (isFeasible_iff_mulVec.1 hw)]
     simp only [hdir, dotProduct_zero, mul_zero, and_imp]
   exact ⟨fun h ↦ ⟨h.1, (key h.1).1 h⟩, fun h ↦ (key h.1).2 h.2⟩
+
+/-- Each affine combination of two portfolios is a portfolio, of the corresponding affine
+combination of their means. -/
+theorem IsFeasible.affineCombination {μ : ι → ℝ} {r₁ r₂ : ℝ} {w₁ w₂ : ι → ℝ}
+    (h₁ : IsFeasible μ r₁ w₁) (h₂ : IsFeasible μ r₂ w₂) (α : ℝ) :
+    IsFeasible μ (α * r₁ + (1 - α) * r₂) (α • w₁ + (1 - α) • w₂) := by
+  obtain ⟨hs₁, hm₁⟩ := h₁
+  obtain ⟨hs₂, hm₂⟩ := h₂
+  refine ⟨?_, ?_⟩
+  · simp [Finset.sum_add_distrib, ← Finset.mul_sum, hs₁, hs₂]
+  · simp [hm₁, hm₂]
 
 /-- **The two-fund theorem.** Each affine combination of two frontier portfolios is a frontier
 portfolio for the corresponding affine combination of their means. No hypothesis on `S` is
@@ -182,15 +197,8 @@ theorem isFrontier_affineCombination {S : Matrix ι ι ℝ} {μ : ι → ℝ} {r
     {w₁ w₂ : ι → ℝ} (h₁ : IsFrontier S μ r₁ w₁) (h₂ : IsFrontier S μ r₂ w₂) (α : ℝ) :
     IsFrontier S μ (α * r₁ + (1 - α) * r₂) (α • w₁ + (1 - α) • w₂) := by
   rw [isFrontier_iff_forall] at h₁ h₂ ⊢
-  obtain ⟨⟨hs₁, hm₁⟩, hd₁⟩ := h₁
-  obtain ⟨⟨hs₂, hm₂⟩, hd₂⟩ := h₂
-  refine ⟨⟨?_, ?_⟩, fun d hs hm ↦ ⟨?_, (hd₁ d hs hm).2⟩⟩
-  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
-      ← Finset.mul_sum, hs₁, hs₂]
-    ring
-  · rw [dotProduct_add, dotProduct_smul, dotProduct_smul, hm₁, hm₂, smul_eq_mul, smul_eq_mul]
-  · rw [mulVec_add, mulVec_smul, mulVec_smul, dotProduct_add, dotProduct_smul, dotProduct_smul,
-      (hd₁ d hs hm).1, (hd₂ d hs hm).1, smul_zero, smul_zero, add_zero]
+  refine ⟨h₁.1.affineCombination h₂.1 α, fun d hs hm ↦ ⟨?_, (h₁.2 d hs hm).2⟩⟩
+  simp [mulVec_add, mulVec_smul, (h₁.2 d hs hm).1, (h₂.2 d hs hm).1]
 
 /-- **Uniqueness of frontier portfolios.** For a positive definite covariance matrix, two
 frontier portfolios of the same mean are equal. -/
@@ -233,7 +241,7 @@ private theorem isFrontier_inv_mulVec [DecidableEq ι] {S : Matrix ι ι ℝ} (h
 `C = 1 ⬝ᵥ S⁻¹ *ᵥ 1` and `D = A C - B²`, a vector `w` is a frontier portfolio of mean `r` if and
 only if `w = S⁻¹ *ᵥ (((A - B r) / D) • 1 + ((C r - B) / D) • μ)`, and its variance is then
 `(C r² - 2 B r + A) / D`. -/
-theorem isFrontier_iff_eq_of_posDef [DecidableEq ι] {S : Matrix ι ι ℝ} (hS : S.PosDef)
+theorem isFrontier_iff_eq_and_variance_of_posDef [DecidableEq ι] {S : Matrix ι ι ℝ} (hS : S.PosDef)
     {μ : ι → ℝ} (hind : LinearIndependent ℝ ![(1 : ι → ℝ), μ]) (r : ℝ) (w : ι → ℝ) :
     let A := μ ⬝ᵥ (S⁻¹ *ᵥ μ)
     let B := (1 : ι → ℝ) ⬝ᵥ (S⁻¹ *ᵥ μ)
@@ -253,8 +261,9 @@ theorem isFrontier_iff_eq_of_posDef [DecidableEq ι] {S : Matrix ι ι ℝ} (hS 
       w ⬝ᵥ (S *ᵥ w) = (C * r ^ 2 - 2 * B * r + A) / D := by
     rintro rfl
     obtain ⟨⟨hs, hm⟩, -⟩ := hstar
-    rw [mulVec_nonsing_inv_mulVec hS.det_pos.ne'.isUnit, dotProduct_add, dotProduct_smul,
-      dotProduct_smul, dotProduct_one, hs, dotProduct_comm, hm, smul_eq_mul, smul_eq_mul]
+    rw [mulVec_nonsing_inv_mulVec hS.det_pos.ne'.isUnit]
+    simp only [dotProduct_add, dotProduct_smul, dotProduct_one, hs, dotProduct_comm _ μ, hm,
+      smul_eq_mul]
     field_simp
     ring
   refine ⟨⟨fun h ↦ h.eq_of_posDef hS hstar, ?_⟩, fun h ↦ hvar (h.eq_of_posDef hS hstar)⟩
