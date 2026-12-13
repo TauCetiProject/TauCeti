@@ -283,7 +283,9 @@ theorem isNontrivial_comp_comp_iff {M : Type*} [Field M] {u : Place M} {w : Plac
     {τ : L →+* M} {hτ : (u.rep.comp τ.injective).IsNontrivial} (h : u.comap τ hτ = w)
     (σ : K →+* L) :
     (u.rep.comp (τ.comp σ).injective).IsNontrivial ↔ (w.rep.comp σ.injective).IsNontrivial :=
-  AbsoluteValue.IsEquiv.isNontrivial_congr fun x y ↦ comap_eq_iff.mp h (σ x) (σ y)
+  AbsoluteValue.IsEquiv.isNontrivial_congr fun x y ↦ by
+    simpa only [AbsoluteValue.comp_apply, RingHom.comp_apply] using
+      (comap_eq_iff.mp h).le_iff_le (x := σ x) (y := σ y)
 
 /-- The restriction of the place of `w` is the place of the restriction of `w`. -/
 theorem comap_mk {w : AbsoluteValue L ℝ} {hw : w.IsNontrivial} (σ : K →+* L)

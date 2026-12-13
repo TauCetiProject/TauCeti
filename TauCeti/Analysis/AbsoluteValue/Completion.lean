@@ -124,6 +124,8 @@ open Completion
 /-- The canonical topological `K`-algebra isomorphism between the completions at equivalent
 absolute values. It fixes the image of `K` by `AlgHomClass.commutes`. -/
 noncomputable def completionEquiv (h : v.IsEquiv w) : v.Completion ≃A[K] w.Completion := by
+  -- Both extensions use the same uniformity on K. Name it so that in hw we can unfold
+  -- the implicit instance and rewrite it to w.uniformSpace using h.uniformSpace_eq.
   let source : UniformSpace K := v.uniformSpace
   have hv := (isUniformEmbedding_algebraMap v).isUniformInducing
   have hw : IsUniformInducing (algebraMap K w.Completion) := by
