@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 import TauCeti.Algebra.Order.Module.FiniteDisjointNorming
 public import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
-import TauCeti.Analysis.Normed.Order.StateSpace
+import TauCeti.Analysis.Normed.Order.StateSpace.Basic
 import Mathlib.Order.Filter.Ultrafilter.Basic
 import Mathlib.Topology.UrysohnsLemma
 import Mathlib.Topology.ContinuousMap.Lattice
