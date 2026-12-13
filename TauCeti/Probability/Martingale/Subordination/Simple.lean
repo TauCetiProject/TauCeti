@@ -83,9 +83,10 @@ private theorem integral_burkholderU_le_of_subordinate_increment_sigmaFinite
     have hm := ((S.toLargerSpace (F.le i)).stronglyMeasurable.memLp_iff_eq_top_or_integrable
       (S.toLargerSpace (F.le i)).finite_range (μ := μ)).2 (Or.inl rfl)
     simpa only [SimpleFunc.coe_toLargerSpace_eq, hS] using hm
-  obtain ⟨hleft, hzeroF⟩ := hf.integrable_inner_increment_and_integral_eq_zero hij hSm.fst hStop.fst
+  obtain ⟨hleft, hzeroF⟩ :=
+    hf.integrable_inner_increment_and_integral_eq_zero hij hSm.fst.aestronglyMeasurable hStop.fst
   obtain ⟨hright, hzeroG⟩ :=
-    hg.integrable_inner_increment_and_integral_eq_zero hij hSm.snd hStop.snd
+    hg.integrable_inner_increment_and_integral_eq_zero hij hSm.snd.aestronglyMeasurable hStop.snd
   have hUi := StronglyMeasurable.integrable_comp₂_of_finite_range
     (op := fun x y ↦ burkholderU p ‖x‖ ‖y‖)
     ((hf.stronglyAdapted i).mono (F.le i)) ((hg.stronglyAdapted i).mono (F.le i))
