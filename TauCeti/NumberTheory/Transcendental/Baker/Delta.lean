@@ -11,14 +11,13 @@ public import Mathlib.Algebra.Polynomial.Lifts
 public import Mathlib.Algebra.Polynomial.Sequence
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.Analysis.Polynomial.L1Norm
-import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.MeanInequalities
-import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecialFunctions.Stirling
 import Mathlib.Data.Nat.Choose.Bounds
 import TauCeti.Analysis.Polynomial.Majorant
+import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Algebra.Polynomial.HasseDeriv
 import TauCeti.Data.Nat.Choose.Bounds
 import TauCeti.Algebra.Polynomial.Degree.Operations
@@ -54,7 +53,7 @@ denominator bound and a size bound.
   as coefficients.
 * **Size.** If `x` is rational with `|x| ≤ n`, then `|Δ(x; k, l, m)| ≤ 2 ^ (l (n + k + 1))`,
   because the coefficient length of `Δ(X + x; k)` is at most `(n + k + 1 choose k)`. Yu's sharper
-  bound `|Δ(z; k, l, m)| ≤ (e (|z| + k) / k) ^ (k l)` holds at every complex `z`: the Taylor
+  bound `|Δ(z; k, l, m)| ≤ (e (|z| + k) / k) ^ (k l)` holds at every real or complex `z`: the Taylor
   expansion of `Δ(z + Y; k)` is majorized coefficientwise by `(Y + |z| + k) ^ k / k!`, and
   Stirling's formula bounds the resulting binomial coefficients. For a product of values at
   points `z j` with `|z j| ≤ A` and orders `τ j` with `∑ j, τ j ≤ T`, the weighted
@@ -91,7 +90,7 @@ Read at a single prime `p`, the denominator bound with `L = lcm(1, …, k)` says
   (in `TauCeti`): a bound on a differential operator `P(d/dX)` applied to `Δ(q X; τ)`, with
   rational rescaling and evaluation parameters.
 * `TauCeti.norm_aeval_hasseDeriv_multichoose_X_add_one_pow_le`: Yu's size bound
-  `|Δ(z; k, l, m)| ≤ (e (|z| + k) / k) ^ (k l)` at complex `z` (Yu, Lemma 1.6, (1.11)).
+  `|Δ(z; k, l, m)| ≤ (e (|z| + k) / k) ^ (k l)` at real or complex `z` (Yu, Lemma 1.6, (1.11)).
 * `TauCeti.norm_aeval_multichoose_X_add_one_le`: its case `|Δ(z; k)| ≤ e ^ k (1 + A / k) ^ k`
   for `|z| ≤ A`.
 * `TauCeti.prod_norm_aeval_multichoose_X_add_one_le`: Yu's product bound
@@ -440,66 +439,12 @@ theorem abs_sum_eval_iterate_derivative_mul_eval_hasseDeriv_multichoose_X_add_on
 
 section YuSize
 
-/-- The numerical core of Yu's size bound: for `k ≤ a`,
-`(k l choose m) a ^ (k l - m) / k! ^ l ≤ (e a / k) ^ (k l)`. -/
-private theorem inv_factorial_pow_mul_pow_mul_choose_le {k l m : ℕ} {a : ℝ} (hka : (k : ℝ) ≤ a) :
-    ((k ! : ℝ)⁻¹) ^ l * (a ^ (k * l - m) * ((k * l).choose m : ℝ)) ≤
-      (Real.exp 1 * a / k) ^ (k * l) := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · rcases m with _ | m <;> simp
-  have hk' : (0 : ℝ) < k := Nat.cast_pos.mpr hk
-  have ha : 0 < a := hk'.trans_le hka
-  rcases lt_or_ge (k * l) m with hm | hm
-  · rw [Nat.choose_eq_zero_of_lt hm, Nat.cast_zero, mul_zero, mul_zero]
-    positivity
-  -- `(k l choose m) a ^ (k l - m) ≤ e ^ l a ^ (k l)`, from `(k l) ^ m / m! = k ^ m l ^ m / m!`.
-  have hchoose : a ^ (k * l - m) * ((k * l).choose m : ℝ) ≤ Real.exp l * a ^ (k * l) := by
-    calc a ^ (k * l - m) * ((k * l).choose m : ℝ)
-        ≤ a ^ (k * l - m) * (k ^ m * Real.exp l) := by
-          gcongr
-          calc ((k * l).choose m : ℝ) ≤ ((k * l : ℕ) : ℝ) ^ m / m ! := Nat.choose_le_pow_div m _
-            _ = k ^ m * ((l : ℝ) ^ m / m !) := by push_cast; ring
-            _ ≤ k ^ m * Real.exp l := by
-              gcongr
-              exact Real.pow_div_factorial_le_exp _ (Nat.cast_nonneg l) m
-      _ ≤ a ^ (k * l - m) * a ^ m * Real.exp l := by
-          rw [← mul_assoc]
-          gcongr
-      _ = Real.exp l * a ^ (k * l) := by rw [← pow_add, Nat.sub_add_cancel hm, mul_comm]
-  -- Stirling's formula gives `e / k! ≤ (e / k) ^ k`.
-  have hstirling : Real.exp 1 / k ! ≤ (Real.exp 1 / k) ^ k := by
-    rw [div_le_iff₀ (by positivity)]
-    rcases Nat.lt_or_ge k 2 with hk2 | hk2
-    · obtain rfl : k = 1 := by omega
-      simp
-    have he : Real.exp 1 ≤ √(2 * Real.pi * k) := by
-      rw [Real.le_sqrt (Real.exp_pos 1).le (by positivity)]
-      have h3 := Real.exp_one_lt_three
-      have hπ := Real.pi_gt_three
-      have hk2' : (2 : ℝ) ≤ k := by exact_mod_cast hk2
-      nlinarith [Real.exp_pos 1]
-    calc Real.exp 1 ≤ √(2 * Real.pi * k) := he
-      _ = (Real.exp 1 / k) ^ k * (√(2 * Real.pi * k) * (k / Real.exp 1) ^ k) := by
-          rw [mul_left_comm, ← mul_pow, div_mul_div_comm, mul_comm (Real.exp 1) (k : ℝ),
-            div_self (by positivity), one_pow, mul_one]
-      _ ≤ (Real.exp 1 / k) ^ k * k ! := by
-          gcongr
-          exact Stirling.le_factorial_stirling k
-  calc ((k ! : ℝ)⁻¹) ^ l * (a ^ (k * l - m) * ((k * l).choose m : ℝ))
-      ≤ ((k ! : ℝ)⁻¹) ^ l * (Real.exp l * a ^ (k * l)) := by gcongr
-    _ = (Real.exp 1 / k !) ^ l * a ^ (k * l) := by
-        rw [← Real.exp_one_pow, div_eq_mul_inv, mul_pow]
-        ring
-    _ ≤ ((Real.exp 1 / k) ^ k) ^ l * a ^ (k * l) := by gcongr
-    _ = (Real.exp 1 * a / k) ^ (k * l) := by
-        rw [← pow_mul, mul_div_right_comm, mul_pow]
-
 /-- The Taylor expansion `Δ(z + Y; j) = ∏_{i ≤ j} ((z + i) / i + Y / i)` of Baker's binomial
-polynomial at a complex point `z` is majorized coefficientwise by `(Y + a) ^ j / j!` whenever
+polynomial at a point `z` of `ℝ` or `ℂ` is majorized coefficientwise by `(Y + a) ^ j / j!` whenever
 `|z| + j ≤ a`. -/
-private theorem norm_coeff_taylor_map_multichoose_X_add_one_le (z : ℂ) {a : ℝ} {j : ℕ}
-    (hj : ‖z‖ + j ≤ a) (i : ℕ) :
-    ‖(taylor z ((Ring.multichoose (X + 1 : ℚ[X]) j).map (algebraMap ℚ ℂ))).coeff i‖ ≤
+private theorem norm_coeff_taylor_map_multichoose_X_add_one_le {𝕂 : Type*} [RCLike 𝕂] (z : 𝕂)
+    {a : ℝ} {j : ℕ} (hj : ‖z‖ + j ≤ a) (i : ℕ) :
+    ‖(taylor z ((Ring.multichoose (X + 1 : ℚ[X]) j).map (algebraMap ℚ 𝕂))).coeff i‖ ≤
       (C ((j ! : ℝ)⁻¹) * (X + C a) ^ j).coeff i := by
   induction j generalizing i with
   | zero =>
@@ -508,17 +453,15 @@ private theorem norm_coeff_taylor_map_multichoose_X_add_one_le (z : ℂ) {a : �
     split_ifs <;> simp
   | succ j ih =>
     push_cast at hj
-    have hc : ‖((j : ℂ) + 1)⁻¹‖ = ((j : ℝ) + 1)⁻¹ := by
-      rw [norm_inv, show (j : ℂ) + 1 = ((j + 1 : ℕ) : ℂ) by push_cast; ring, Complex.norm_natCast]
-      push_cast
-      ring
+    have hc : ‖((j : 𝕂) + 1)⁻¹‖ = ((j : ℝ) + 1)⁻¹ := by
+      rw [norm_inv, ← Nat.cast_add_one, RCLike.norm_natCast, Nat.cast_add_one]
     -- The new linear factor `(z + j + 1) / (j + 1) + Y / (j + 1)` is majorized by
     -- `(Y + a) / (j + 1)`.
     have hlin (i : ℕ) :
-        ‖(taylor z ((C ((j + 1 : ℚ)⁻¹) * X + 1).map (algebraMap ℚ ℂ))).coeff i‖ ≤
+        ‖(taylor z ((C ((j + 1 : ℚ)⁻¹) * X + 1).map (algebraMap ℚ 𝕂))).coeff i‖ ≤
           (C (((j : ℝ) + 1)⁻¹) * (X + C a)).coeff i := by
-      have hmap : (C ((j + 1 : ℚ)⁻¹) * X + 1 : ℚ[X]).map (algebraMap ℚ ℂ) =
-          C (((j : ℂ) + 1)⁻¹) * X + C 1 := by
+      have hmap : (C ((j + 1 : ℚ)⁻¹) * X + 1 : ℚ[X]).map (algebraMap ℚ 𝕂) =
+          C (((j : 𝕂) + 1)⁻¹) * X + C 1 := by
         simp
       rw [hmap, map_add, taylor_mul, taylor_C, taylor_X, taylor_C]
       rcases i with _ | _ | i
@@ -538,16 +481,17 @@ private theorem norm_coeff_taylor_map_multichoose_X_add_one_le (z : ℂ) {a : �
     exact norm_coeff_mul_le_coeff_mul (ih (by linarith)) hlin i
 
 /-- **Yu's size bound for Baker's binomial polynomials** (Yu, Lemma 1.6, (1.11)). For every
-complex number `z` and all `k, l, m`,
+`z` in `ℝ` or `ℂ` (any `RCLike` field) and all `k, l, m`,
 
 `|Δ(z; k, l, m)| = |(1 / m!) (d / dz) ^ m (Δ(z; k) ^ l)| ≤ (e (|z| + k) / k) ^ (k l)`. -/
-theorem norm_aeval_hasseDeriv_multichoose_X_add_one_pow_le (z : ℂ) (k l m : ℕ) :
+theorem norm_aeval_hasseDeriv_multichoose_X_add_one_pow_le {𝕂 : Type*} [RCLike 𝕂] (z : 𝕂)
+    (k l m : ℕ) :
     ‖aeval z (hasseDeriv m (Ring.multichoose (X + 1 : ℚ[X]) k ^ l))‖ ≤
       (Real.exp 1 * (‖z‖ + k) / k) ^ (k * l) := by
   -- The `m`-th Taylor coefficient of `Δ(z + Y; k) ^ l` is majorized by that of
   -- `(Y + |z| + k) ^ (k l) / k! ^ l`.
   have hlhs : aeval z (hasseDeriv m (Ring.multichoose (X + 1 : ℚ[X]) k ^ l)) =
-      (taylor z ((Ring.multichoose (X + 1 : ℚ[X]) k).map (algebraMap ℚ ℂ)) ^ l).coeff m := by
+      (taylor z ((Ring.multichoose (X + 1 : ℚ[X]) k).map (algebraMap ℚ 𝕂)) ^ l).coeff m := by
     rw [← taylor_pow, taylor_coeff, aeval_def, eval₂_eq_eval_map, ← hasseDeriv_map,
       Polynomial.map_pow]
   have hrhs : ((C ((k ! : ℝ)⁻¹) * (X + C (‖z‖ + k)) ^ k) ^ l).coeff m =
@@ -561,7 +505,8 @@ theorem norm_aeval_hasseDeriv_multichoose_X_add_one_pow_le (z : ℂ) (k l m : �
 
 /-- The case `l = 1`, `m = 0` of Yu's size bound, in the form used for products: if `|z| ≤ A`,
 then `|Δ(z; k)| ≤ e ^ k (1 + A / k) ^ k`. -/
-theorem norm_aeval_multichoose_X_add_one_le {z : ℂ} {A : ℝ} (hz : ‖z‖ ≤ A) (k : ℕ) :
+theorem norm_aeval_multichoose_X_add_one_le {𝕂 : Type*} [RCLike 𝕂] {z : 𝕂} {A : ℝ}
+    (hz : ‖z‖ ≤ A) (k : ℕ) :
     ‖aeval z (Ring.multichoose (X + 1 : ℚ[X]) k)‖ ≤ Real.exp k * (1 + A / k) ^ k := by
   have h := norm_aeval_hasseDeriv_multichoose_X_add_one_pow_le z k 1 0
   rw [hasseDeriv_zero, LinearMap.id_apply, pow_one, mul_one] at h
@@ -574,16 +519,16 @@ theorem norm_aeval_multichoose_X_add_one_le {z : ℂ} {A : ℝ} (hz : ‖z‖ �
   rw [add_div, div_self hk.ne', add_comm]
   gcongr
 
-/-- **Yu's product bound for Baker's binomial polynomials** (Yu, Lemma 1.7). Let `z j` be complex
-numbers with `|z j| ≤ A`, indexed by a finite type of cardinality `n`, and let `τ j` be natural
-numbers with `∑ j, τ j ≤ T`. Then
+/-- **Yu's product bound for Baker's binomial polynomials** (Yu, Lemma 1.7). Let `z j` be real or
+complex numbers (in any `RCLike` field) with `|z j| ≤ A`, indexed by a finite type of cardinality
+`n`, and let `τ j` be natural numbers with `∑ j, τ j ≤ T`. Then
 
 `∏ j, |Δ(z j; τ j)| ≤ e ^ T (1 + n A / T) ^ T`.
 
 In Yu's application `z j = b_n λ_j - b_j λ_n` for integers with `|b_j| ≤ B'`, `|b_n| ≤ B_n`,
 `0 ≤ λ_j ≤ L'` and `0 ≤ λ_n ≤ L_n`, so that `A = B_n L' + B' L_n`. -/
-theorem prod_norm_aeval_multichoose_X_add_one_le {ι : Type*} [Fintype ι] (z : ι → ℂ)
-    (τ : ι → ℕ) {A : ℝ} (hz : ∀ j, ‖z j‖ ≤ A) {T : ℕ} (hT : ∑ j, τ j ≤ T) :
+theorem prod_norm_aeval_multichoose_X_add_one_le {𝕂 ι : Type*} [RCLike 𝕂] [Fintype ι]
+    (z : ι → 𝕂) (τ : ι → ℕ) {A : ℝ} (hz : ∀ j, ‖z j‖ ≤ A) {T : ℕ} (hT : ∑ j, τ j ≤ T) :
     ∏ j, ‖aeval (z j) (Ring.multichoose (X + 1 : ℚ[X]) (τ j))‖ ≤
       Real.exp T * (1 + Fintype.card ι * A / T) ^ T := by
   classical
