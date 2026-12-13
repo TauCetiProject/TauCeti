@@ -19,6 +19,8 @@ has minimum cost for its excess. This is the step of the successive shortest pat
 
 ## Main results
 
+* `TauCeti.isMinCost_residualUpdate_walkAssignment_of_nodup` allows the augmenting walk to
+  revisit vertices as long as it repeats no residual arrow.
 * `TauCeti.isMinCost_residualUpdate_walkAssignment`: shortest-path augmentation preserves minimum
   cost.
 
@@ -57,9 +59,8 @@ variable {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K]
 variable {lo hi : Assignment Q K} {b : V → K} {c : Assignment Q K}
 
 /-- A minimum-cost assignment `f` admits a potential for the residual costs on the arrows of
-positive residual capacity that is tight along a given residual path `P` of least residual cost
-among those along arrows of positive residual capacity, provided every arrow of `P` has positive
-residual capacity. -/
+positive residual capacity that is tight along a residual walk `P` of positive-capacity arrows
+whose cost is at most that of every residual path of positive-capacity arrows with the same ends. -/
 private theorem exists_isPotential_eq_add_of_mem_arrows {f : ExcessFlow lo hi b}
     (hf : IsMinCost c f) {s t : V} (P : ArrowWalk (ResidualHom Q) s t)
     (hshort : ∀ P' : ArrowWalk (ResidualHom Q) s t, P'.IsPath →
@@ -71,7 +72,7 @@ private theorem exists_isPotential_eq_add_of_mem_arrows {f : ExcessFlow lo hi b}
       ∀ a ∈ P.arrows, p a.2.1 = p a.1 + residualCost c a.2.2 := by
   have hcons := (isMinCost_iff_isConservative c f).1 hf
   obtain ⟨P', rfl⟩ := PositiveHom.exists_mapPath_incl_eq P hpos
-  -- The lifted path is a shortest walk along the arrows of positive residual capacity.
+  -- The lifted walk is a shortest walk along the arrows of positive residual capacity.
   have hP' : IsShortest (Q := PositiveHom (residualCapacity lo hi f.val))
       (fun _ _ a ↦ residualCost c a.val) P' := isShortest_def.2 fun W ↦ by
     obtain ⟨W', hW', hle⟩ := hcons.exists_isPath_walkWeight_le W
@@ -86,13 +87,14 @@ private theorem exists_isPotential_eq_add_of_mem_arrows {f : ExcessFlow lo hi b}
   obtain ⟨a', ha', rfl⟩ := List.mem_map.1 ha
   exact hp.eq_add_of_mem_arrows (eq_add_of_sub_eq' hpP) a' ha'
 
-/-- **Shortest-path augmentation.** Let `f` be a minimum-cost assignment of excess `b` and let `P`
-be a residual path from `s` to `t` whose residual cost is at most that of every residual path from
-`s` to `t` along arrows of positive residual capacity. Augmenting `f` along `P` by any `ε ≥ 0` at
-most the residual capacity of each arrow of `P` gives a feasible assignment whose excess is `b`
-raised by `ε` at `t` and lowered by `ε` at `s`, and it has minimum cost for that excess. -/
-theorem isMinCost_residualUpdate_walkAssignment [DecidableEq V] {f : ExcessFlow lo hi b}
-    (hf : IsMinCost c f) {s t : V} (P : ArrowWalk (ResidualHom Q) s t) (hP : P.IsPath)
+/-- Augmenting a minimum-cost flow along a residual walk that repeats no arrow preserves
+minimum cost for the new excess if the walk costs at most as much as every residual path of
+positive-capacity arrows with the same endpoints and the nonnegative augmentation fits each
+residual capacity. -/
+theorem isMinCost_residualUpdate_walkAssignment_of_nodup [DecidableEq V]
+    {f : ExcessFlow lo hi b}
+    (hf : IsMinCost c f) {s t : V} (P : ArrowWalk (ResidualHom Q) s t)
+    (hP : P.arrows.Nodup)
     (hshort : ∀ P' : ArrowWalk (ResidualHom Q) s t, P'.IsPath →
       (∀ a ∈ P'.arrows, 0 < residualCapacity lo hi f.val a.2.2) →
         walkWeight (residualCost c) P ≤ walkWeight (residualCost c) P')
@@ -104,7 +106,7 @@ theorem isMinCost_residualUpdate_walkAssignment [DecidableEq V] {f : ExcessFlow 
         ExcessFlow lo hi fun v => b v + (if v = t then ε else 0) - (if v = s then ε else 0)) := by
   set g := residualUpdate f.val (walkAssignment P ε) with hg
   have hIcc : g ∈ Set.Icc lo hi :=
-    residualUpdate_walkAssignment_mem_Icc f.mem_Icc hP.nodup_arrows hε hεP
+    residualUpdate_walkAssignment_mem_Icc f.mem_Icc hP hε hεP
   have hex : excessAt g = fun v => b v + (if v = t then ε else 0) - (if v = s then ε else 0) :=
     funext fun v ↦ by rw [hg, excessAt_residualUpdate, excessAt_walkAssignment, f.excessAt_eq,
       add_sub_assoc]
@@ -134,5 +136,23 @@ theorem isMinCost_residualUpdate_walkAssignment [DecidableEq V] {f : ExcessFlow 
     fun x y e h ↦ ?_).trans (congrArg (dualValue lo hi c · p) hex)
   · rw [hsame x y e h.ne', hp.eq_lo_of_reweight_pos f.mem_Icc.1 e h]
   · rw [hsame x y e h.ne, hp.eq_hi_of_reweight_neg f.mem_Icc.2 e h]
+
+/-- **Shortest-path augmentation.** Let `f` be a minimum-cost assignment of excess `b` and let `P`
+be a residual path from `s` to `t` whose residual cost is at most that of every residual path from
+`s` to `t` along arrows of positive residual capacity. Augmenting `f` along `P` by any `ε ≥ 0` at
+most the residual capacity of each arrow of `P` gives a feasible assignment whose excess is `b`
+raised by `ε` at `t` and lowered by `ε` at `s`, and it has minimum cost for that excess. -/
+theorem isMinCost_residualUpdate_walkAssignment [DecidableEq V] {f : ExcessFlow lo hi b}
+    (hf : IsMinCost c f) {s t : V} (P : ArrowWalk (ResidualHom Q) s t) (hP : P.IsPath)
+    (hshort : ∀ P' : ArrowWalk (ResidualHom Q) s t, P'.IsPath →
+      (∀ a ∈ P'.arrows, 0 < residualCapacity lo hi f.val a.2.2) →
+        walkWeight (residualCost c) P ≤ walkWeight (residualCost c) P')
+    {ε : K} (hε : 0 ≤ ε) (hεP : ∀ a ∈ P.arrows, ε ≤ residualCapacity lo hi f.val a.2.2) :
+    ∃ h : residualUpdate f.val (walkAssignment P ε) ∈ Set.Icc lo hi ∧
+        excessAt (residualUpdate f.val (walkAssignment P ε)) =
+          fun v => b v + (if v = t then ε else 0) - (if v = s then ε else 0),
+      IsMinCost c (⟨residualUpdate f.val (walkAssignment P ε), h⟩ :
+        ExcessFlow lo hi fun v => b v + (if v = t then ε else 0) - (if v = s then ε else 0)) :=
+  isMinCost_residualUpdate_walkAssignment_of_nodup hf P hP.nodup_arrows hshort hε hεP
 
 end TauCeti

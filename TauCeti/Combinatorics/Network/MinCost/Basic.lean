@@ -48,9 +48,9 @@ bound for the cost of every feasible assignment of excess `b`.
   every feasible assignment of excess `b`.
 * `TauCeti.isMinCost_of_flowCost_le_dualValue`: a feasible assignment whose cost is at most some
   dual value has minimum cost.
-* `TauCeti.flowCost_eq_dualValue_excessAt`: complementary slackness, an assignment at its lower
+* `TauCeti.flowCost_eq_dualValue_excessAt`: For bounds `lo ≤ hi`, an assignment at its lower
   bound where the reduced cost is positive and at its upper bound where it is negative costs the
-  dual value for its own excess.
+  dual value for its own excess (complementary slackness).
 
 ## References
 
