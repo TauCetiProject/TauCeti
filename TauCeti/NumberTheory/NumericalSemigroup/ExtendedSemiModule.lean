@@ -152,11 +152,11 @@ theorem ext {E E' : ExtendedSemiModule m h μ} (hφ : E.φ = E'.φ) : E = E' := 
   cases hφ
   rfl
 
-/-- There are no extended semi-modules for `h = 0`: the semi-module is nonempty but is covered by
-no sequence. -/
-theorem pos_h (E : ExtendedSemiModule m h μ) : 0 < h := by
+/-- There are no extended semi-modules for `h = 0`. -/
+theorem h_pos (E : ExtendedSemiModule m h μ) : 0 < h := by
   rcases Nat.eq_zero_or_pos h with rfl | hh
-  · obtain ⟨seq, hseq⟩ := E.exists_isSequenceDecomposition
+  · -- The semi-module is nonempty, but no sequence covers any of its elements.
+    obtain ⟨seq, hseq⟩ := E.exists_isSequenceDecomposition
     obtain ⟨a, ha⟩ := E.isNormalizedSemiModule.nonempty
     rw [← hseq.range_eq] at ha
     obtain ⟨⟨l, _⟩, _⟩ := ha
@@ -176,15 +176,16 @@ theorem φ_add_le_φ_add_mul (a : ℤ) (k : ℕ) : E.φ a + k ≤ E.φ (a + k * 
 /-- If every integer `≥ a - h` lies in `A`, then `φ (a - h) + 1 = φ a`. -/
 theorem φ_sub_h_add_one (hc : Set.Ici (a - h) ⊆ E.A) : E.φ (a - h) + 1 = E.φ a := by
   have hA := E.isNormalizedSemiModule.toIsSemiModule
-  have hjump := hA.semiModuleJump_add_h E.pos_h (hc (Set.self_mem_Ici (a := a - h)))
+  have hjump := hA.semiModuleJump_add_h E.h_pos (hc (Set.self_mem_Ici (a := a - h)))
   rw [sub_add_cancel] at hjump
   rw [E.φ_eq_semiModuleJump _ hc,
     E.φ_eq_semiModuleJump _ ((Set.Ici_subset_Ici.mpr (by omega)).trans hc), hjump]
   norm_cast
 
-/-- Below each bound `x`, `φ` takes values at only finitely many elements of `A`: every element
-of `A` is `b + k h` with `b` in the finite residue basis, and there `φ` is at least `k`. -/
+/-- For each `x`, only finitely many `a ∈ A` have `φ a < x`. -/
 theorem finite_setOf_mem_φ_lt (x : WithBot ℕ) : {a | a ∈ E.A ∧ E.φ a < x}.Finite := by
+  -- Every element of `A` is `b + k h` with `b` in the finite residue basis, and there `φ` is at
+  -- least `k`.
   have hA := E.isNormalizedSemiModule.toIsSemiModule
   induction x using WithBot.recBotCoe with
   | bot => simp
@@ -192,7 +193,7 @@ theorem finite_setOf_mem_φ_lt (x : WithBot ℕ) : {a | a ∈ E.A ∧ E.φ a < x
     refine (((finite_residueBasis hA.add_h_mem).prod (Set.finite_Iio n)).image
       fun p : ℤ × ℕ => p.1 + p.2 * h).subset ?_
     rintro _ ⟨ha, hlt⟩
-    obtain ⟨b, hb, k, rfl⟩ := exists_mem_residueBasis_add_mul_eq E.pos_h hA.bddBelow ha
+    obtain ⟨b, hb, k, rfl⟩ := exists_mem_residueBasis_add_mul_eq E.h_pos hA.bddBelow ha
     obtain ⟨n₀, hn₀⟩ := E.exists_φ_eq_coe (residueBasis_subset hb)
     have hle := E.φ_add_le_φ_add_mul b k
     rw [hn₀, ← Nat.cast_add, Nat.cast_withBot] at hle
@@ -216,7 +217,7 @@ variable {E}
 theorem IsCyclic.φ_add_h (hE : E.IsCyclic) (ha : a ∈ E.A) : E.φ (a + h) = E.φ a + 1 := by
   have hA := E.isNormalizedSemiModule.toIsSemiModule
   rw [hE _ ha, hE _ (hA.add_h_mem _ ha),
-    hA.semiModuleJump_add_h E.pos_h ha]
+    hA.semiModuleJump_add_h E.h_pos ha]
   norm_cast
 
 /-- A cyclic extended semi-module is determined by its semi-module `A`. -/
@@ -256,10 +257,11 @@ theorem IsCyclic.range_seq_zero (hE : E.IsCyclic) {seq : Fin h → ℕ → ℤ}
       exact absurd ⟨(l, j), by simp [hE.seq_succ hseq]⟩ hbh
 
 /-- For `m` coprime to `h`, the tuple `μ` of a cyclic extended semi-module is a rearrangement of
-the type `TauCeti.semiModuleType m h A` of its semi-module: the sequences of a decomposition start
-at the elements of the residue basis, where `φ` is the jump, and so are the cycle's values. -/
+the type `TauCeti.semiModuleType m h A` of its semi-module. -/
 theorem IsCyclic.exists_perm_comp_eq_semiModuleType (hE : E.IsCyclic) (hmh : m.Coprime h) :
     ∃ e : Equiv.Perm (Fin h), μ ∘ e = semiModuleType m h E.A := by
+  -- The sequences of a decomposition start at the elements of the residue basis, which are the
+  -- values of the cycle, and there `φ` is the jump.
   have hA := E.isNormalizedSemiModule.toIsSemiModule
   obtain ⟨seq, hseq⟩ := E.exists_isSequenceDecomposition
   obtain ⟨e, he⟩ := hseq.exists_perm
@@ -345,7 +347,7 @@ theorem isCyclic_cyclic : (cyclic hA hh hmh hμ).IsCyclic :=
 
 /-- A cyclic extended semi-module is the cyclic extended semi-module of its semi-module. -/
 theorem IsCyclic.eq_cyclic (hE : E.IsCyclic) (hmh : m.Coprime h) :
-    E = cyclic E.isNormalizedSemiModule E.pos_h hmh (hE.exists_perm_comp_eq_semiModuleType hmh) :=
+    E = cyclic E.isNormalizedSemiModule E.h_pos hmh (hE.exists_perm_comp_eq_semiModuleType hmh) :=
   hE.ext (isCyclic_cyclic _ _ _ _) (cyclic_A _ _ _ _).symm
 
 end cyclic
@@ -361,15 +363,17 @@ def chartIndices : Set (ℤ × ℤ) :=
   {p | p.1 ∈ E.A ∧ p.2 ∈ E.A ∧ p.1 < p.2 ∧ E.φ p.2 < E.φ p.1 ∧ E.φ (p.1 - h) < E.φ p.2}
 
 /-- Membership in the chart index set. -/
+@[simp, grind =]
 theorem mem_chartIndices {p : ℤ × ℤ} :
     p ∈ E.chartIndices ↔
       p.1 ∈ E.A ∧ p.2 ∈ E.A ∧ p.1 < p.2 ∧ E.φ p.2 < E.φ p.1 ∧ E.φ (p.1 - h) < E.φ p.2 :=
   Iff.rfl
 
-/-- If `A` contains the half-line `[c, ∞)`, the chart index set is finite: its first coordinates
-lie in `A` below `c + h`, since beyond that `φ (a - h) + 1 = φ a` leaves no room for `φ b`, and
-for each first coordinate `a` its second coordinates lie in the finite set where `φ < φ a`. -/
+/-- If `A` contains the half-line `[c, ∞)`, the chart index set is finite. -/
 theorem finite_chartIndices_of_Ici_subset (hc : Set.Ici c ⊆ E.A) : E.chartIndices.Finite := by
+  -- The first coordinates lie in `A` below `c + h`, since beyond that `φ (a - h) + 1 = φ a` leaves
+  -- no room for `φ b`, and for each first coordinate `a` the second coordinates lie in the finite
+  -- set where `φ < φ a`.
   have hA := E.isNormalizedSemiModule.toIsSemiModule
   obtain ⟨L, hL⟩ := hA.bddBelow
   refine ((Set.finite_Ico L (c + h)).biUnion fun a _ =>
@@ -411,12 +415,12 @@ theorem IsNormalizedSemiModule.exists_extendedSemiModule_isCyclic_iff
 namespace ExtendedSemiModule
 
 /-- For a semi-module `A` with `m` coprime to `h`, only finitely many functions `φ` are `⊥` exactly
-off `A`, bounded on `A` by the jump, and equal to the jump on every half-line in `A`: such a `φ` is
-determined by its values on the finite window between a lower bound of `A` and the start of a
-half-line in `A`, where each value is at most the jump. -/
+off `A`, bounded on `A` by the jump, and equal to the jump on every half-line in `A`. -/
 private theorem finite_setOf_φ (hA : IsSemiModule m h A) (hmh : m.Coprime h) :
     {φ : ℤ → WithBot ℕ | (∀ a, φ a = ⊥ ↔ a ∉ A) ∧ (∀ a ∈ A, φ a ≤ semiModuleJump m h A a) ∧
       ∀ a, Set.Ici a ⊆ A → φ a = semiModuleJump m h A a}.Finite := by
+  -- Such a `φ` is determined by its values on the finite window between a lower bound of `A` and
+  -- the start of a half-line in `A`, where each value is at most the jump.
   obtain ⟨c, hc⟩ := hA.exists_Ici_subset hmh
   obtain ⟨L, hL⟩ := hA.bddBelow
   have : Finite (Set.Ico L c) := (Set.finite_Ico L c).to_subtype
@@ -439,11 +443,12 @@ private theorem finite_setOf_φ (hA : IsSemiModule m h A) (hmh : m.Coprime h) :
 
 end ExtendedSemiModule
 
-/-- For `m` coprime to `h`, there are only finitely many extended semi-modules for `μ`: there are
-finitely many normalized semi-modules, and for each of them finitely many admissible `φ`. -/
+/-- For `m` coprime to `h`, there are only finitely many extended semi-modules for `μ`. -/
 theorem finite_extendedSemiModule (hmh : m.Coprime h) : Finite (ExtendedSemiModule m h μ) := by
+  -- There are finitely many normalized semi-modules, and for each of them finitely many
+  -- admissible `φ`.
   rcases Nat.eq_zero_or_pos h with rfl | hh
-  · have : IsEmpty (ExtendedSemiModule m 0 μ) := ⟨fun E => E.pos_h.ne' rfl⟩
+  · have : IsEmpty (ExtendedSemiModule m 0 μ) := ⟨fun E => E.h_pos.ne' rfl⟩
     infer_instance
   have hfin : (Set.range (ExtendedSemiModule.φ (m := m) (μ := μ))).Finite :=
     ((finite_setOf_isNormalizedSemiModule hh hmh).biUnion fun A hA =>

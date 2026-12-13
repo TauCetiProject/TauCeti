@@ -570,10 +570,10 @@ theorem IsNormalizedSemiModule.eq_of_semiModuleType_eq {A' : Set ℤ}
       ((hA'.isNormalizedSemiModule_vadd_iff hh hc 0).mp (by rwa [zero_vadd])).symm
   rw [hAeq, ht0, zero_vadd]
 
-/-- For `m` coprime to `0 < h`, there are only finitely many normalized semi-modules: each is
-determined by its type, an `h`-tuple of natural numbers with sum `m`. -/
+/-- For `m` coprime to `0 < h`, there are only finitely many normalized semi-modules. -/
 theorem finite_setOf_isNormalizedSemiModule (hh : 0 < h) (hmh : m.Coprime h) :
     {A : Set ℤ | IsNormalizedSemiModule m h A}.Finite := by
+  -- Each is determined by its type, an `h`-tuple of natural numbers with sum `m`.
   refine Set.Finite.of_finite_image (f := semiModuleType m h)
     ((Set.Finite.pi fun _ : Fin h => Set.finite_Iic m).subset ?_)
     fun A hA A' hA' => hA.eq_of_semiModuleType_eq hA' hh hmh
