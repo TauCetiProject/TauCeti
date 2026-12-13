@@ -51,7 +51,7 @@ public section
 namespace TauCeti
 
 open Filter MeasureTheory Set
-open scoped ENNReal NNReal symmDiff
+open scoped ENNReal NNReal
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
@@ -138,40 +138,28 @@ theorem _root_.MeasureTheory.exists_measurable_le_lintegral_rpow_eq (f : α → 
       _ = f a := by rw [← ENNReal.rpow_mul, mul_one_div_cancel hp.ne', ENNReal.rpow_one]
   · simp_rw [hu_eq, ← ENNReal.rpow_mul, one_div_mul_cancel hp.ne', ENNReal.rpow_one]
 
+-- Restrict to `s` first so only the complement of the measurable hull needs to be measurable.
+private theorem mul_measure_sdiff_toMeasurable_le_setLIntegral {s t : Set α} {f : α → ℝ≥0∞}
+    {c : ℝ≥0∞} (hcf : ∀ᵐ x ∂μ, x ∉ t → c ≤ f x) :
+    c * μ (s \ toMeasurable μ t) ≤ ∫⁻ x in s \ toMeasurable μ t, f x ∂μ := by
+  have hm := (measurableSet_toMeasurable μ t).compl
+  rw [sdiff_eq, inter_comm, ← Measure.restrict_apply hm, ← Measure.restrict_restrict hm]
+  exact mul_measure_le_setLIntegral_ae₀ hm.nullMeasurableSet <|
+    (ae_restrict_of_ae hcf).mono fun _ h hx ↦ h fun ht ↦ hx (subset_toMeasurable μ t ht)
+
 /-- If `f` is bounded below by a nonzero constant `c` almost everywhere outside a set `t` of finite
 measure, then any set `s` on which `f` has finite lower integral has finite measure. Neither `f`,
 `s`, nor `t` needs to be measurable. -/
 theorem measure_ne_top_of_setLIntegral_ne_top {s t : Set α} {f : α → ℝ≥0∞} {c : ℝ≥0∞}
     (ht : μ t ≠ ∞) (hc : c ≠ 0) (hcf : ∀ᵐ x ∂μ, x ∉ t → c ≤ f x)
     (hf : (∫⁻ x in s, f x ∂μ) ≠ ∞) : μ s ≠ ∞ := by
-  let N : Set α := {x | ¬ (x ∉ t → c ≤ f x)}
-  have hN : μ N = 0 := ae_iff.1 hcf
-  let M : Set α := toMeasurable μ (t ∪ N)
-  have hMm : MeasurableSet M := measurableSet_toMeasurable μ (t ∪ N)
-  have hMfin : μ M < ∞ := by
-    rw [measure_toMeasurable]
-    exact (measure_union_le t N).trans_lt (ENNReal.add_lt_top.2 ⟨ht.lt_top, by simp [hN]⟩)
-  have hle : Mᶜ.indicator (fun _ ↦ c) ≤ f := fun x ↦ by
-    by_cases hx : x ∈ M
-    · simp [hx]
-    · have hx' : x ∉ t ∪ N := fun h ↦ hx (subset_toMeasurable μ (t ∪ N) h)
-      have hxt : x ∉ t := fun h ↦ hx' (Or.inl h)
-      have hxN : x ∉ N := fun h ↦ hx' (Or.inr h)
-      rw [indicator_of_mem hx]
-      exact of_not_not hxN hxt
-  have htail : c * μ (Mᶜ ∩ s) < ∞ := by
-    calc c * μ (Mᶜ ∩ s) = ∫⁻ x in s, Mᶜ.indicator (fun _ ↦ c) x ∂μ := by
-          rw [lintegral_indicator hMm.compl, setLIntegral_const, Measure.restrict_apply hMm.compl]
-      _ ≤ ∫⁻ x in s, f x ∂μ := lintegral_mono hle
-      _ < ∞ := hf.lt_top
-  have htail_fin : μ (Mᶜ ∩ s) < ∞ := by
-    by_contra h
-    rw [not_lt, top_le_iff] at h
-    exact (ENNReal.mul_top hc ▸ h ▸ htail).false
-  have hsub : s ⊆ M ∪ (Mᶜ ∩ s) := fun x hx ↦
-    (em (x ∈ M)).imp_right fun h ↦ ⟨h, hx⟩
-  exact ((measure_mono hsub).trans_lt ((measure_union_le _ _).trans_lt
-    (ENNReal.add_lt_top.2 ⟨hMfin, htail_fin⟩))).ne
+  have htail : c * μ (s \ toMeasurable μ t) ≠ ∞ :=
+    ne_top_of_le_ne_top hf <| (mul_measure_sdiff_toMeasurable_le_setLIntegral hcf).trans
+      (lintegral_mono_set sdiff_subset)
+  rw [← measure_inter_add_sdiff s (measurableSet_toMeasurable μ t)]
+  exact ENNReal.add_ne_top.mpr
+    ⟨ne_top_of_le_ne_top (by rwa [measure_toMeasurable]) (measure_mono inter_subset_right),
+      (ENNReal.lt_top_of_mul_ne_top_right htail hc).ne⟩
 
 /-- Bounding `∫⁻ x in s, f x ∂μ` by `∫⁻ x in t, f x ∂μ` plus an upper bound on `s \ t`: if `f ≤ c`
 almost everywhere on `s \ t`, then `∫⁻ x in s, f x ∂μ ≤ (∫⁻ x in t, f x ∂μ) + c * μ (s \ t)`.
@@ -193,51 +181,31 @@ theorem setLIntegral_le_of_measure_le {I s : Set α} (hfin : μ I ≠ ∞) (hmas
     {f : α → ℝ≥0∞} {c : ℝ≥0∞}
     (hle : ∀ᵐ x ∂μ, x ∈ I → f x ≤ c) (hge : ∀ᵐ x ∂μ, x ∉ I → c ≤ f x) :
     ∫⁻ x in I, f x ∂μ ≤ ∫⁻ x in s, f x ∂μ := by
-  by_cases hsfin : μ s = ∞
-  · rcases eq_or_ne c 0 with rfl | hc
-    · have hzero : ∫⁻ x in I, f x ∂μ ≤ 0 := by
-        simpa using (setLIntegral_mono_ae aemeasurable_const hle).trans_eq (setLIntegral_const I 0)
-      exact hzero.trans zero_le
-    · have htop : ∫⁻ x in s, f x ∂μ = ∞ :=
-        by_contra fun h ↦ measure_ne_top_of_setLIntegral_ne_top hfin hc hge h hsfin
-      exact htop ▸ le_top
-  · let T : Set α := toMeasurable μ I
-    let s' : Set α := toMeasurable μ s
-    have hTm : MeasurableSet T := measurableSet_toMeasurable μ I
-    have hs'm : MeasurableSet s' := measurableSet_toMeasurable μ s
-    have hIT : μ.restrict T = μ.restrict I := Measure.restrict_toMeasurable hfin
-    have hss' : μ.restrict s' = μ.restrict s := Measure.restrict_toMeasurable hsfin
-    have hdiff : μ (I \ s') ≤ μ (s' \ T) := by
-      have h1 : μ (T ∩ s') + μ (T \ s') = μ I := by
-        rw [measure_inter_add_sdiff T hs'm, measure_toMeasurable]
-      have h2 : μ (T ∩ s') + μ (s' \ T) = μ s := by
-        rw [inter_comm, measure_inter_add_sdiff s' hTm, measure_toMeasurable]
-      have h3 : μ (T \ s') = μ (I \ s') := by
-        rw [Set.sdiff_eq, Set.sdiff_eq, inter_comm T, inter_comm I,
-          ← Measure.restrict_apply hs'm.compl, ← Measure.restrict_apply hs'm.compl, hIT]
-      have hfin_inter : μ (T ∩ s') ≠ ∞ :=
-        ne_top_of_le_ne_top (by rwa [measure_toMeasurable]) (measure_mono inter_subset_left)
-      rw [← ENNReal.add_le_add_iff_left hfin_inter, ← h3, h1, h2]
-      exact hmass
-    have hinter : μ.restrict (I ∩ s') = μ.restrict (s' ∩ T) := by
-      rw [inter_comm I, ← Measure.restrict_restrict hs'm,
-        ← Measure.restrict_restrict hs'm, hIT]
-    have h1 : ∫⁻ x in I \ s', f x ∂μ ≤ c * μ (I \ s') :=
-      (setLIntegral_mono_ae (s := I \ s') aemeasurable_const
-        (hle.mono fun _ h hx ↦ h hx.1)).trans_eq (setLIntegral_const _ _)
-    have h2 : c * μ (s' \ T) ≤ ∫⁻ x in s' \ T, f x ∂μ := by
-      rw [← setLIntegral_const]
-      exact setLIntegral_mono_ae' (hs'm.diff hTm)
-        (hge.mono fun _ h hx ↦ h fun hxI ↦ hx.2 (subset_toMeasurable μ I hxI))
-    calc ∫⁻ x in I, f x ∂μ
-        = (∫⁻ x in I ∩ s', f x ∂μ) + ∫⁻ x in I \ s', f x ∂μ := by
-          rw [← lintegral_add_measure, Measure.restrict_inter_add_sdiff I hs'm]
-      _ ≤ (∫⁻ x in s' ∩ T, f x ∂μ) + ∫⁻ x in s' \ T, f x ∂μ := by
-          rw [hinter]
-          grw [h1, hdiff, h2]
-      _ = ∫⁻ x in s', f x ∂μ := by
-          rw [← lintegral_add_measure, Measure.restrict_inter_add_sdiff s' hTm]
-      _ = ∫⁻ x in s, f x ∂μ := by rw [hss']
+  -- Take the hull of `s` for the finite measure restricted to `I`, even when `μ s = ∞`.
+  -- The two intersections then carry the same measure, leaving only the differences to compare.
+  let T := toMeasurable μ I
+  let U := toMeasurable (μ.restrict I) s
+  have hT : MeasurableSet T := measurableSet_toMeasurable μ I
+  have hU : MeasurableSet U := measurableSet_toMeasurable _ _
+  have hfin' : μ (s ∩ T) ≠ ∞ :=
+    ne_top_of_le_ne_top (by rwa [measure_toMeasurable]) (measure_mono inter_subset_right)
+  have hinter : μ.restrict (I ∩ U) = μ.restrict (s ∩ T) := by
+    have h : μ.restrict I s ≠ ∞ := by
+      rwa [← Measure.restrict_toMeasurable hfin, Measure.restrict_apply' hT]
+    rw [inter_comm, ← Measure.restrict_restrict hU, Measure.restrict_toMeasurable h,
+      ← Measure.restrict_toMeasurable hfin, Measure.restrict_restrict' hT]
+  have hdiff : μ (I \ U) ≤ μ (s \ T) := by
+    have heq : μ (I ∩ U) = μ (s ∩ T) := by
+      rw [← Measure.restrict_apply_univ, hinter, Measure.restrict_apply_univ]
+    rw [← ENNReal.add_le_add_iff_left hfin', measure_inter_add_sdiff s hT, ← heq,
+      measure_inter_add_sdiff I hU]
+    exact hmass
+  have hupper : ∫⁻ x in I \ U, f x ∂μ ≤ c * μ (I \ U) :=
+    (setLIntegral_mono_ae (s := I \ U) aemeasurable_const (hle.mono fun _ h hx ↦ h hx.1)).trans_eq
+      (setLIntegral_const _ _)
+  rw [← lintegral_inter_add_sdiff f I hU, ← lintegral_inter_add_sdiff f s hT, hinter]
+  exact add_le_add le_rfl <| hupper.trans <| (mul_le_mul_right hdiff c).trans
+    (mul_measure_sdiff_toMeasurable_le_setLIntegral hge)
 
 /-- **Equality in the bathtub inequality.** If `I` and `s` are null-measurable sets of the same
 finite measure, `∫⁻ x in I, f x ∂μ ≠ ∞`, `f < c` almost everywhere on `I`, and `c ≤ f` almost
@@ -259,20 +227,16 @@ theorem setLIntegral_eq_iff_of_measure_eq {I s : Set α} (hI : NullMeasurableSet
     ne_top_of_le_ne_top hIfin (lintegral_mono_set inter_subset_left)
   have hseq : (∫⁻ x in I \ s, f x ∂μ) = ∫⁻ x in s \ I, f x ∂μ :=
     (ENNReal.add_right_inj hinter_fin).mp (by rw [hsplitI, hsplits, heq])
-  have h1 : ∫⁻ x in I \ s, f x ∂μ ≤ ∫⁻ _ in I \ s, c ∂μ :=
-    setLIntegral_mono_ae aemeasurable_const (hlt.mono fun _ h hx ↦ (h hx.1).le)
-  have h2 : ∫⁻ _ in I \ s, c ∂μ ≤ ∫⁻ x in s \ I, f x ∂μ := by
-    rw [setLIntegral_const, hdiff, ← setLIntegral_const]
-    exact setLIntegral_mono_ae'₀ (hs.diff hI) (hge.mono fun _ h hx ↦ h hx.2)
+  have hlower : ∫⁻ _ in I \ s, c ∂μ ≤ ∫⁻ x in s \ I, f x ∂μ := by
+    rw [setLIntegral_const, hdiff]
+    exact mul_measure_le_setLIntegral_ae₀ (hs.diff hI) (hge.mono fun _ h hx ↦ h hx.2)
   have hIs_zero : μ (I \ s) = 0 := by
     by_contra hne
     have hlt_int : ∫⁻ x in I \ s, f x ∂μ < ∫⁻ _ in I \ s, c ∂μ :=
       lintegral_strict_mono (by simp [Measure.restrict_eq_zero, hne]) aemeasurable_const
         (ne_top_of_le_ne_top hIfin (lintegral_mono_set sdiff_subset))
         ((ae_restrict_iff'₀ (hI.diff hs)).2 (hlt.mono fun _ h hx ↦ h hx.1))
-    exact hlt_int.ne (le_antisymm h1 (h2.trans_eq hseq.symm))
-  have hsI_zero : μ (s \ I) = 0 := hdiff ▸ hIs_zero
-  exact measure_symmDiff_eq_zero_iff.mp <| le_antisymm
-    ((measure_union_le (s \ I) (I \ s)).trans (by simp [hsI_zero, hIs_zero])) zero_le
+    exact hlt_int.not_ge (hlower.trans_eq hseq.symm)
+  exact ae_eq_set.mpr ⟨hdiff.symm.trans hIs_zero, hIs_zero⟩
 
 end TauCeti
