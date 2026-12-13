@@ -14,13 +14,17 @@ import Mathlib.Algebra.Polynomial.Monic
 
 On a finite vertex type, the chromatic polynomial `P_G` is monic of degree `Nat.card V`. In
 Whitney's sum `P_G = ∑_{A ⊆ E(G)} (-1)^|A| X^c(A)`, the term of `A = ∅` is `X ^ Nat.card V`, and
-every nonempty set `A` of edges gives fewer than `Nat.card V` components.
+every nonempty set `A` of edges gives fewer than `Nat.card V` components. The degree statement
+also holds on an infinite vertex type, where `Nat.card V = 0` and `P_G` is a constant.
 
 ## Main statements
 
 * `SimpleGraph.numComponents_lt_natCard`: a set of edges with a non-diagonal element gives
   fewer components than vertices.
-* `SimpleGraph.chromaticPolynomial_monic`: the chromatic polynomial is monic.
+* `SimpleGraph.numComponents_eq_zero`: on an infinite vertex type, a finite set of edges gives
+  `numComponents A = 0`, because `Nat.card` of an infinite type is `0`.
+* `SimpleGraph.chromaticPolynomial_monic`: on a finite vertex type, the chromatic polynomial is
+  monic.
 * `SimpleGraph.natDegree_chromaticPolynomial`: the chromatic polynomial has degree
   `Nat.card V`.
 
@@ -77,10 +81,35 @@ theorem chromaticPolynomial_monic [Finite V] (G : SimpleGraph V) [Fintype G.edge
   obtain ⟨p, hp, h⟩ := G.exists_chromaticPolynomial_eq_X_pow_add
   exact h ▸ monic_X_pow_add hp
 
-/-- On a finite vertex type, the chromatic polynomial has degree `Nat.card V`. -/
-theorem natDegree_chromaticPolynomial [Finite V] (G : SimpleGraph V) [Fintype G.edgeSet] :
+/-- On an infinite vertex type, a finite set of edges leaves infinitely many components, so
+`numComponents A`, a `Nat.card`, is `0`. -/
+theorem numComponents_eq_zero [Infinite V] {A : Set (Sym2 V)} (hA : A.Finite) :
+    numComponents A = 0 := by
+  set S : Set V := ⋃ e ∈ A, {v | v ∈ e}
+  have hS : S.Finite := hA.biUnion fun e _ ↦ by
+    induction e using Sym2.ind with
+    | mk a b => exact (Set.toFinite {a, b}).subset fun u hu ↦ by simpa using hu
+  have : Infinite (Sᶜ : Set V) := hS.infinite_compl.to_subtype
+  have : Infinite (fromEdgeSet A).ConnectedComponent := by
+    refine Infinite.of_injective (fun v : (Sᶜ : Set V) ↦ (fromEdgeSet A).connectedComponentMk v)
+      fun v w h ↦ Subtype.ext ?_
+    obtain ⟨p⟩ := ConnectedComponent.exact h
+    by_cases hp : p.Nil
+    · exact hp.eq
+    · exact absurd (Set.mem_biUnion ((fromEdgeSet_adj A).1 (p.adj_snd hp)).1
+        (Sym2.mem_mk_left _ _)) v.property
+  rw [numComponents_def, Nat.card_eq_zero_of_infinite]
+
+/-- The chromatic polynomial has degree `Nat.card V`. On an infinite vertex type both sides
+are `0`. -/
+theorem natDegree_chromaticPolynomial (G : SimpleGraph V) [Fintype G.edgeSet] :
     G.chromaticPolynomial.natDegree = Nat.card V := by
-  obtain ⟨p, hp, h⟩ := G.exists_chromaticPolynomial_eq_X_pow_add
-  rw [h, natDegree_add_eq_left_of_degree_lt (by rwa [degree_X_pow]), natDegree_X_pow]
+  cases finite_or_infinite V
+  · obtain ⟨p, hp, h⟩ := G.exists_chromaticPolynomial_eq_X_pow_add
+    rw [h, natDegree_add_eq_left_of_degree_lt (by rwa [degree_X_pow]), natDegree_X_pow]
+  · rw [Nat.card_eq_zero_of_infinite, chromaticPolynomial_def,
+      Finset.sum_congr rfl fun A _ ↦ by
+        rw [numComponents_eq_zero (Finset.finite_toSet A), pow_zero, mul_one]]
+    exact_mod_cast natDegree_intCast (∑ A ∈ G.edgeFinset.powerset, (-1 : ℤ) ^ #A)
 
 end SimpleGraph
