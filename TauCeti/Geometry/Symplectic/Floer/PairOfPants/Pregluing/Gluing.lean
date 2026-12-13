@@ -310,8 +310,9 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_err
     hdux hvx
   obtain ⟨CF, hCF⟩ := hF
   have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  refine ω.exists_eventually_exists_norm_le_ae_floerConformal_add hκ ?_ hB' hp hpt hCF hJc hGc
-    hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+  refine ω.exists_eventually_exists_norm_le_ae_floerConformal_add
+    hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hκ ?_ hB' hp hpt
+    hCF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact (contDiffOn_preglueEnd (n := 0) (contDiff_zero.2 hxc) hxp (hu.of_le (by norm_num))
     (hv.of_le (by norm_num)) hvp hR1).continuousOn
@@ -386,8 +387,9 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_error (ω :
   -- The orbit `x` is as regular as `H_e`, so `w_R` is `C^ℓ` on `S`.
   have hxℓ : ContDiff ℝ ℓ x :=
     (ω.contDiff_of_hasDerivAt_hamiltonianVectorField hHe hx).of_le le_self_add
-  refine ω.exists_eventually_exists_floerOperator_eq_zero hℓ hκ ?_ hB' hp hpt hCF hJℓ hKsℓ hKtℓ
-    hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+  refine ω.exists_eventually_exists_floerOperator_eq_zero hasBoundedGeometry_cylindricalWeight
+    finite_compl_thricePuncturedSphereReal hℓ hκ ?_ hB' hp hpt hCF hJℓ hKsℓ hKtℓ hJ'c
+    hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact contDiffOn_preglueEnd hxℓ hxp hu hv hvp hR1
 
