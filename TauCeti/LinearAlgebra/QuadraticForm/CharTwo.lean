@@ -19,6 +19,9 @@ import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basis
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Dimension.Basis
+import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.LinearIndependent.Fin
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
@@ -87,6 +90,11 @@ structure that underpins the Arf invariant:
   alternating bilinear forms on a projective module are exactly the polar forms of quadratic forms,
   so two bilinear forms have the same diagonal quadratic form exactly when they differ by a polar
   form.
+* `QuadraticMap.eq_sum_polar_smul_add_polar_smul`: in any characteristic, dual families that
+  are each polar-orthogonal give a coordinate expansion when their sizes sum to the dimension.
+* `QuadraticMap.IsTotallyIsotropic.exists_singular_pair_of_le_orthogonal_span_pair`: in
+  characteristic two, a totally isotropic subspace in the orthogonal complement of a pair
+  with nonzero polar pairing supplies two more independent vectors if its rank is at least two.
 * `QuadraticMap.toMatrix_polarBilin_eq_J_iff`: in characteristic two, `toMatrix b Q.polarBilin = J`
   if and only if each half is polar-isotropic and opposite halves pair by the Kronecker delta.
 * `TauCeti.nondegenerate_polarBilin_binaryQuadraticForm`: in characteristic two, every binary form
@@ -473,7 +481,67 @@ theorem isometryEquivPiBinaryQuadraticForm_symm_apply (Q : QuadraticForm R M)
       b.equivFun.symm (Sum.elim (fun i ↦ c i 0) (fun i ↦ c i 1)) :=
   (rfl)
 
+/-- In a finite-dimensional space, a full set of hyperbolic pairs for the polar form
+gives coordinates by pairing against the opposite half. This works in any characteristic.
+In characteristic two the vectors need not be isotropic for `Q`. -/
+theorem eq_sum_polar_smul_add_polar_smul {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] {Q : QuadraticForm K V} {x y : ι → V}
+    (hxy : ∀ i j, polar Q (x i) (y j) = if i = j then 1 else 0)
+    (hxx : ∀ i j, polar Q (x i) (x j) = 0) (hyy : ∀ i j, polar Q (y i) (y j) = 0)
+    (hn : Module.finrank K V = 2 * Fintype.card ι) (u : V) :
+    u = ∑ i, (polar Q u (y i) • x i + polar Q u (x i) • y i) := by
+  have h := LinearMap.eq_sum_apply_smul (B := Q.polarBilin) (v := Sum.elim x y)
+    (w := Sum.elim y x) (fun a b ↦ by
+      rw [polarBilin_apply_apply]
+      rcases a with i | i <;> rcases b with j | j
+      · simp [hxy]
+      · simp [hxx]
+      · simp [hyy]
+      · rw [Sum.elim_inr, Sum.elim_inr, polar_comm, hxy]
+        simp [eq_comm])
+    (by simp [hn, two_mul]) u
+  simp only [polarBilin_apply_apply] at h
+  rwa [Fintype.sum_sum_type, ← Finset.sum_add_distrib] at h
+
 end SymplecticDecomposition
+
+/-- In characteristic two, a pair with nonzero polar pairing can be extended by two
+independent singular vectors from any totally isotropic subspace of rank at least two
+in its polar orthogonal complement. The ambient space may be infinite-dimensional. -/
+theorem IsTotallyIsotropic.exists_singular_pair_of_le_orthogonal_span_pair
+    {K V : Type*} [Field K] [CharP K 2] [AddCommGroup V] [Module K V]
+    {Q : QuadraticForm K V} {U : Submodule K V} (hU : Q.IsTotallyIsotropic U)
+    {e f : V} (hef : polar Q e f ≠ 0)
+    (hUW : U ≤ LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span K {e, f}))
+    (hdim : 2 ≤ Module.rank K U) :
+    ∃ s₁ ∈ U, ∃ s₂ ∈ U, polar Q e s₁ = 0 ∧ polar Q f s₁ = 0 ∧ polar Q e s₂ = 0 ∧
+      polar Q f s₂ = 0 ∧ Q s₁ = 0 ∧ Q s₂ = 0 ∧ polar Q s₁ s₂ = 0 ∧
+      LinearIndependent K ![e, f, s₁, s₂] := by
+  obtain ⟨P, hPU, hP⟩ := Submodule.exists_le_rank_eq (M := U) (k := 2) (by simpa using hdim)
+  obtain ⟨s₁, hs₁, s₂, hs₂, hli₂⟩ :=
+    Submodule.exists_linearIndependent_pair_of_two_le_finrank (Module.finrank_eq_of_rank_eq hP).ge
+  have hu₁ := hPU hs₁
+  have hu₂ := hPU hs₂
+  obtain ⟨hes₁, hfs₁⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (hUW hu₁)
+  obtain ⟨hes₂, hfs₂⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (hUW hu₂)
+  rw [polarBilin_apply_apply] at hes₁ hfs₁ hes₂ hfs₂
+  refine ⟨s₁, hu₁, s₂, hu₂, hes₁, hfs₁, hes₂, hfs₂, hU.apply_eq_zero hu₁, hU.apply_eq_zero hu₂,
+    hU.polar_eq_zero hu₁ hu₂, ?_⟩
+  have hne : Q.polarBilin e f ≠ 0 := by rwa [polarBilin_apply_apply]
+  have hd := mem_nonZeroDivisors_of_ne_zero hne
+  have htuple : ![e, f, s₁, s₂] = Fin.append ![e, f] ![s₁, s₂] := by
+    funext i
+    fin_cases i <;> rfl
+  rw [htuple]
+  refine linearIndependent_fin_append.mpr
+    ⟨LinearMap.BilinForm.IsAlt.linearIndependent_pair_of_mem_nonZeroDivisors
+      Q.isAlt_polarBilin hd, hli₂, ?_⟩
+  rw [Matrix.range_cons_cons_empty, Matrix.range_cons_cons_empty]
+  have hcompl := LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal_of_dvd
+    Q.isAlt_polarBilin hd fun _ ↦ ⟨hne.isUnit.dvd, hne.isUnit.dvd⟩
+  have hspan : Submodule.span K {s₁, s₂} ≤ U :=
+    Submodule.span_le.mpr (Set.insert_subset hu₁ (Set.singleton_subset_iff.mpr hu₂))
+  exact hcompl.disjoint.mono_right (hspan.trans hUW)
 
 section CharTwoField
 

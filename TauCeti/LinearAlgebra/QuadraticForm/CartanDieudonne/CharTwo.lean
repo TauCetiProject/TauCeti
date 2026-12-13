@@ -12,9 +12,6 @@ import TauCeti.Algebra.CharP.Two
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
-import TauCeti.LinearAlgebra.Dimension.Submodule
-import TauCeti.LinearAlgebra.LinearIndependent.Fin
-import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Restrict
 import TauCeti.LinearAlgebra.QuadraticForm.Representation
@@ -394,27 +391,6 @@ private theorem eq_zero_and_eq_zero_of_natCard_eq_two (hcard : Nat.card K = 2) {
     simp at h
 
 omit [CharP K 2] in
-/-- Expansion in a symplectic family `x i, y i` spanning the space. -/
-private theorem eq_sum_polar_smul_add_polar_smul [FiniteDimensional K V]
-    {Q : QuadraticForm K V} {m : ℕ} {x y : Fin m → V}
-    (hxy : ∀ i j, polar Q (x i) (y j) = if i = j then 1 else 0)
-    (hxx : ∀ i j, polar Q (x i) (x j) = 0) (hyy : ∀ i j, polar Q (y i) (y j) = 0)
-    (hn : finrank K V = 2 * m) (u : V) :
-    u = ∑ i, (polar Q u (y i) • x i + polar Q u (x i) • y i) := by
-  have h := LinearMap.eq_sum_apply_smul (B := Q.polarBilin) (v := Sum.elim x y)
-    (w := Sum.elim y x) (fun a b ↦ by
-      rw [polarBilin_apply_apply]
-      rcases a with i | i <;> rcases b with j | j
-      · simp [hxy]
-      · simp [hxx]
-      · simp [hyy]
-      · rw [Sum.elim_inr, Sum.elim_inr, polar_comm, hxy]
-        simp [eq_comm])
-    (by simp [hn, two_mul]) u
-  simp only [polarBilin_apply_apply] at h
-  rwa [Fintype.sum_sum_type, ← Finset.sum_add_distrib] at h
-
-omit [CharP K 2] in
 /-- A subspace `W` is not exceptional if each of its singular vectors `u` whose pairings with a
 hyperbolic pair `h, h'` have vanishing product is `polar Q u h' • h + polar Q u h • h'`. Indeed, a
 totally isotropic plane `U ≤ W` would then map isomorphically onto `K × K` by these two pairings,
@@ -492,7 +468,7 @@ private theorem not_exc_orthogonal_span_pair_add {Q : QuadraticForm K V} {x y : 
   have huy₀ : polar Q u (y 0) = polar Q u (x 1) + polar Q u (y 1) := by
     rw [polar_comm _ u (y 0), polar_comm _ u (x 1), polar_comm _ u (y 1)]
     exact (add_eq_zero_iff_eq_of_charTwo K).mp (by rwa [add_assoc] at hfu)
-  have hexp := eq_sum_polar_smul_add_polar_smul hxy hxx hyy hn u
+  have hexp := eq_sum_polar_smul_add_polar_smul hxy hxx hyy (by simpa using hn) u
   rw [Fin.sum_univ_three, hux₀, zero_smul, add_zero] at hexp
   have hyx (i j : Fin 3) : polar Q (y i) (x j) = if j = i then 1 else 0 := by
     rw [polar_comm, hxy]
@@ -506,74 +482,6 @@ private theorem not_exc_orthogonal_span_pair_add {Q : QuadraticForm K V} {x y : 
   obtain ⟨h₁, h₂⟩ := eq_zero_and_eq_zero_of_natCard_eq_two hcard (p := polar Q u (x 1))
     (q := polar Q u (y 1)) (by linear_combination -hQ)
   simpa only [huy₀, h₁, h₂, add_zero, zero_smul, zero_add] using hexp
-
-/-- A totally isotropic plane in the polar orthogonal complement of a frame `(e, f)` supplies
-singular vectors `s₁, s₂` with `e, f, s₁, s₂` linearly independent. -/
-private theorem exists_singular_pair_of_plane {Q : QuadraticForm K V} {e f : V}
-    (hef : polar Q e f = 1) {U : Submodule K V}
-    (hUW : U ≤ LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span K {e, f}))
-    (hU : Q.IsTotallyIsotropic U) (hdim : 2 ≤ finrank K U) :
-    ∃ s₁ s₂ : V, polar Q e s₁ = 0 ∧ polar Q f s₁ = 0 ∧ polar Q e s₂ = 0 ∧ polar Q f s₂ = 0 ∧
-      Q s₁ = 0 ∧ Q s₂ = 0 ∧ polar Q s₁ s₂ = 0 ∧ LinearIndependent K ![e, f, s₁, s₂] := by
-  obtain ⟨s₁, hs₁, s₂, hs₂, hli₂⟩ := Submodule.exists_linearIndependent_pair_of_two_le_finrank hdim
-  obtain ⟨hes₁, hfs₁⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (hUW hs₁)
-  obtain ⟨hes₂, hfs₂⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (hUW hs₂)
-  rw [polarBilin_apply_apply] at hes₁ hfs₁ hes₂ hfs₂
-  refine ⟨s₁, s₂, hes₁, hfs₁, hes₂, hfs₂, hU.apply_eq_zero hs₁, hU.apply_eq_zero hs₂,
-    hU.polar_eq_zero hs₁ hs₂, ?_⟩
-  have hfe := polarBilin_apply_eq_one_of_polar_eq_one hef
-  have htuple : ![e, f, s₁, s₂] = Fin.append ![e, f] ![s₁, s₂] := by
-    funext i
-    fin_cases i <;> rfl
-  rw [htuple]
-  refine linearIndependent_fin_append.mpr
-    ⟨LinearMap.BilinForm.IsAlt.linearIndependent_pair_of_apply_eq_one Q.isAlt_polarBilin hfe,
-      hli₂, ?_⟩
-  rw [Matrix.range_cons_cons_empty, Matrix.range_cons_cons_empty]
-  have hcompl := LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal Q.isAlt_polarBilin hfe
-  have hspan : Submodule.span K {s₁, s₂} ≤ U :=
-    Submodule.span_le.mpr (Set.insert_subset hs₁ (Set.singleton_subset_iff.mpr hs₂))
-  exact hcompl.disjoint.mono_right (hspan.trans hUW)
-
-omit [CharP K 2] in
-/-- Singular hyperbolic partners `s₁', s₂'` of `s₁, s₂` in the polar orthogonal complement of the
-frame `(e, f)`, with `s₁'` and `s₂'` polar orthogonal. -/
-private theorem exists_hyperbolic_partners {Q : QuadraticForm K V}
-    (hB : Q.polarBilin.Nondegenerate) {e f s₁ s₂ : V} (hes₁ : polar Q e s₁ = 0)
-    (hfs₁ : polar Q f s₁ = 0) (hes₂ : polar Q e s₂ = 0) (hfs₂ : polar Q f s₂ = 0)
-    (hQs₁ : Q s₁ = 0) (hQs₂ : Q s₂ = 0) (hs₁s₂ : polar Q s₁ s₂ = 0)
-    (hli : LinearIndependent K ![e, f, s₁, s₂]) :
-    ∃ s₁' s₂' : V, Q s₁' = 0 ∧ Q s₂' = 0 ∧ polar Q e s₁' = 0 ∧ polar Q f s₁' = 0 ∧
-      polar Q e s₂' = 0 ∧ polar Q f s₂' = 0 ∧ polar Q s₁ s₁' = 1 ∧ polar Q s₂ s₁' = 0 ∧
-      polar Q s₁ s₂' = 0 ∧ polar Q s₂ s₂' = 1 ∧ polar Q s₁' s₂' = 0 := by
-  obtain ⟨s₁', hQs₁', hs₁'⟩ :=
-    exists_isotropic_forall_polar_eq hB hli 2 hQs₁ (by
-      intro j
-      fin_cases j <;> simp [hes₁, hfs₁, polar_self, hQs₁,
-        polar_comm (⇑Q) s₂ s₁, hs₁s₂]) ![0, 0, 1, 0] one_ne_zero
-  obtain ⟨t, hQt, ht⟩ :=
-    exists_isotropic_forall_polar_eq hB hli 3 hQs₂ (by
-      intro j
-      fin_cases j <;> simp [hes₂, hfs₂, polar_self, hQs₂, hs₁s₂])
-      ![0, 0, 0, 1] one_ne_zero
-  have hes₁' : polar Q e s₁' = 0 := by simpa using hs₁' 0
-  have hfs₁' : polar Q f s₁' = 0 := by simpa using hs₁' 1
-  have hs₁s₁' : polar Q s₁ s₁' = 1 := by simpa using hs₁' 2
-  have hs₂s₁' : polar Q s₂ s₁' = 0 := by simpa using hs₁' 3
-  have het : polar Q e t = 0 := by simpa using ht 0
-  have hft : polar Q f t = 0 := by simpa using ht 1
-  have hs₁t : polar Q s₁ t = 0 := by simpa using ht 2
-  have hs₂t : polar Q s₂ t = 1 := by simpa using ht 3
-  refine ⟨s₁', t - polar Q s₁' t • s₁, hQs₁', ?_, hes₁', hfs₁', ?_, ?_, hs₁s₁', hs₂s₁', ?_, ?_,
-    ?_⟩
-  · simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, hQt,
-      hQs₁, polar_smul_right, polar_comm _ t s₁, hs₁t]
-  · simp [polar_sub_right, polar_smul_right, het, hes₁]
-  · simp [polar_sub_right, polar_smul_right, hft, hfs₁]
-  · simp [polar_sub_right, polar_smul_right, hs₁t, polar_self, hQs₁]
-  · simp [polar_sub_right, polar_smul_right, hs₂t, polar_comm (⇑Q) s₂ s₁, hs₁s₂]
-  · rw [polar_sub_right, polar_smul_right, polar_comm _ s₁' s₁, hs₁s₁', smul_eq_mul, mul_one,
-      sub_self]
 
 omit [CharP K 2] in
 /-- **The frame switch.** If the polar orthogonal complement of a frame `(e, f)` is exceptional,
@@ -593,11 +501,22 @@ private theorem exists_frame_not_exc_of_exc
   let := Fintype.ofFinite K
   have : CharP K 2 := charP_of_card_eq_prime (by rwa [← Nat.card_eq_fintype_card])
   obtain ⟨U, hU, hdim⟩ := hexc.2.2
-  obtain ⟨s₁, s₂, hes₁, hfs₁, hes₂, hfs₂, hQs₁, hQs₂, hs₁s₂, hli⟩ :=
-    exists_singular_pair_of_plane hef (Submodule.map_subtype_le _ U)
-      (isTotallyIsotropic_restrict_iff.mp hU) (by rw [Submodule.finrank_map_subtype_eq, hdim])
-  obtain ⟨s₁', s₂', hQs₁', hQs₂', hes₁', hfs₁', hes₂', hfs₂', hs₁s₁', hs₂s₁', hs₁s₂', hs₂s₂',
-    hs₁'s₂'⟩ := exists_hyperbolic_partners hB hes₁ hfs₁ hes₂ hfs₂ hQs₁ hQs₂ hs₁s₂ hli
+  obtain ⟨s₁, -, s₂, -, hes₁, hfs₁, hes₂, hfs₂, hQs₁, hQs₂, hs₁s₂, hli⟩ :=
+    (isTotallyIsotropic_restrict_iff.mp hU).exists_singular_pair_of_le_orthogonal_span_pair
+      (hef.trans_ne one_ne_zero) (Submodule.map_subtype_le _ U) (by
+        apply Eq.ge
+        rw [Module.rank_eq_ofNat_iff_finrank_eq_ofNat 2, Submodule.finrank_map_subtype_eq, hdim])
+  obtain ⟨s₁', s₂', hQs₁', hQs₂', hs₁'s₂', hs₁', hs₂'⟩ :=
+    exists_hyperbolic_partners hB hli 2 3 hQs₁ hQs₂
+      (by intro j; fin_cases j <;> simp [hes₁, hfs₁, polar_self, hQs₁,
+        polar_comm (⇑Q) s₂ s₁, hs₁s₂])
+      (by intro j; fin_cases j <;> simp [hes₂, hfs₂, polar_self, hQs₂, hs₁s₂])
+  obtain ⟨hes₁', hfs₁', hs₁s₁', hs₂s₁'⟩ :
+      polar Q e s₁' = 0 ∧ polar Q f s₁' = 0 ∧ polar Q s₁ s₁' = 1 ∧ polar Q s₂ s₁' = 0 := by
+    simpa [Fin.forall_fin_succ] using hs₁'
+  obtain ⟨hes₂', hfs₂', hs₁s₂', hs₂s₂'⟩ :
+      polar Q e s₂' = 0 ∧ polar Q f s₂' = 0 ∧ polar Q s₁ s₂' = 0 ∧ polar Q s₂ s₂' = 1 := by
+    simpa [Fin.forall_fin_succ] using hs₂'
   refine ⟨e, f + s₁ + s₁', he, by rw [polar_add_right, polar_add_right, hef, hes₁, hes₁',
     add_zero, add_zero], ?_⟩
   exact not_exc_orthogonal_span_pair_add (x := ![e, s₁, s₂])

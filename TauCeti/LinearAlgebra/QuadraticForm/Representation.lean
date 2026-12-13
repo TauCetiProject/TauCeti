@@ -40,7 +40,8 @@ A nonzero polar form admits a pair `e, f` with `Q e ≠ 0` and `polar Q e f = 1`
 `QuadraticMap.exists_isotropic_forall_polar_eq` constructs an isotropic vector with prescribed
 pairings against a finite independent family. The family must contain an isotropic member
 orthogonal to the whole family whose prescribed pairing is nonzero. Taking the values `1, 0`
-gives `QuadraticMap.exists_isotropic_polar_eq_one_and_polar_eq_zero`.
+gives `QuadraticMap.exists_isotropic_polar_eq_one_and_polar_eq_zero`. For two such members,
+`QuadraticMap.exists_hyperbolic_partners` gives mutually orthogonal isotropic partners.
 
 An injective isometry identifies its source with the restriction of the target to its image.
 In equal finite dimensions over a field, `QuadraticMap.IsRepresentedBy.equivalent_of_finrank_eq`
@@ -469,6 +470,30 @@ theorem exists_isotropic_forall_polar_eq {Q : QuadraticForm K V} (hB : Q.polarBi
   · simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul,
       hi, polar_smul_right, polar_comm Q t (v i), ht, div_mul_cancel₀ _ hc]
   · simp [polar_sub_right, polar_smul_right, hp, ht]
+
+/-- Two isotropic members of a finite independent family, each polar-orthogonal to the
+whole family, have mutually orthogonal isotropic partners dual to them. When the indices
+coincide one partner suffices for both. -/
+theorem exists_hyperbolic_partners {Q : QuadraticForm K V} (hB : Q.polarBilin.Nondegenerate)
+    {ι : Type*} [Finite ι] [DecidableEq ι] {v : ι → V} (hv : LinearIndependent K v)
+    (i j : ι) (hi : Q (v i) = 0) (hj : Q (v j) = 0)
+    (hpi : ∀ k, polar Q (v k) (v i) = 0) (hpj : ∀ k, polar Q (v k) (v j) = 0) :
+    ∃ x y : V, Q x = 0 ∧ Q y = 0 ∧ polar Q x y = 0 ∧
+      (∀ k, polar Q (v k) x = if k = i then 1 else 0) ∧
+      (∀ k, polar Q (v k) y = if k = j then 1 else 0) := by
+  obtain ⟨x, hQx, hx⟩ := exists_isotropic_forall_polar_eq hB hv i hi hpi
+    (fun k ↦ if k = i then 1 else 0) (by simp)
+  by_cases hij : i = j
+  · subst j
+    exact ⟨x, x, hQx, hQx, by simp [polar_self, hQx], hx, hx⟩
+  obtain ⟨y, hQy, hy⟩ := exists_isotropic_forall_polar_eq hB hv j hj hpj
+    (fun k ↦ if k = j then 1 else 0) (by simp)
+  -- Translating y along v i kills its pairing with x and preserves its norm and coordinates.
+  refine ⟨x, y - polar Q x y • v i, hQx, ?_, ?_, hx, fun k ↦ ?_⟩
+  · simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul,
+      hQy, hi, polar_smul_right, polar_comm Q y (v i), hy, hij]
+  · simp [polar_sub_right, polar_smul_right, polar_comm Q x (v i), hx]
+  · simp [polar_sub_right, polar_smul_right, hpi, hy]
 
 /-- **A singular partner orthogonal to a given vector.** Let the polar form `B` of `Q` be
 nondegenerate, let `u` be singular, and let `x` be orthogonal to `u` and linearly independent of

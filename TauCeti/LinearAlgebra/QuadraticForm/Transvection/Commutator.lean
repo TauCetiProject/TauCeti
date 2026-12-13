@@ -225,23 +225,11 @@ section Field
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {Q : QuadraticForm K V}
 
-/-- A subspace `W` of dimension at least two contains a nonzero `e₁` and a vector `e₂` such that a
-nondegenerate polar form supplies a vector `p` dual to `e₂` and orthogonal to `e₁`, and a vector
-`q` pairing to one with `e₁`. -/
-private theorem exists_polar_eq_of_two_le_finrank (hQ : (polarBilin Q).Nondegenerate)
-    {W : Submodule K V} (hW₂ : 2 ≤ finrank K W) :
-    ∃ e₁ ∈ W, ∃ e₂ ∈ W, ∃ p q : V, e₁ ≠ 0 ∧ polar Q e₁ p = 0 ∧ polar Q e₂ p = 1 ∧
-      polar Q e₁ q = 1 := by
-  obtain ⟨e₁, he₁, e₂, he₂, hli⟩ := Submodule.exists_linearIndependent_pair_of_two_le_finrank hW₂
-  obtain ⟨p, hp⟩ := hQ.1.exists_forall_apply_eq hli ![0, 1]
-  obtain ⟨q, hq⟩ := hQ.1.exists_forall_apply_eq hli ![1, 0]
-  exact ⟨e₁, he₁, e₂, he₂, p, q, hli.ne_zero 0, hp 0, hp 1, hq 0⟩
-
-/-- In the situation of `exists_polar_eq_of_two_le_finrank`, a vector outside the span of `e₁`,
-`e₂`, `p` and `q` yields two vectors `a` and `b` orthogonal to `e₁`, `e₂` and `p` with
-`B a b = 1`. -/
+/-- Let `e₂` be singular and orthogonal to `e₁`. Suppose `p` pairs to zero with `e₁` and to
+one with `e₂`, and `q` pairs to one with `e₁`. A vector outside the span of these four vectors
+yields two vectors `a` and `b` orthogonal to `e₁`, `e₂` and `p` with `B a b = 1`. -/
 private theorem exists_polar_eq_one_of_notMem_span (hQ : (polarBilin Q).Nondegenerate)
-    {e₁ e₂ p q y : V} (he₁ : e₁ ≠ 0) (he₂ : Q e₂ = 0) (he₁e₂ : polar Q e₁ e₂ = 0)
+    {e₁ e₂ p q y : V} (he₂ : Q e₂ = 0) (he₁e₂ : polar Q e₁ e₂ = 0)
     (he₁p : polar Q e₁ p = 0) (he₂p : polar Q e₂ p = 1) (he₁q : polar Q e₁ q = 1)
     (hy : y ∉ Submodule.span K ({e₁, e₂, p, q} : Set V)) :
     ∃ a b : V, polar Q e₁ a = 0 ∧ polar Q e₁ b = 0 ∧ polar Q e₂ a = 0 ∧ polar Q e₂ b = 0 ∧
@@ -251,6 +239,9 @@ private theorem exists_polar_eq_one_of_notMem_span (hQ : (polarBilin Q).Nondegen
     simp [polar_sub_right, polar_smul_right, he₁q]
   obtain ⟨s, t, ha₁, ha₂, ha₃⟩ :=
     exists_polar_sub_smul_sub_smul_eq_zero he₂ he₁e₂ he₁p he₂p hy₁
+  have he₁ : e₁ ≠ 0 := by
+    rintro rfl
+    simp at he₁q
   have hli : LinearIndependent K ![e₁, y - polar Q e₁ y • q - s • p - t • e₂] := by
     refine (LinearIndependent.pair_iff' he₁).mpr fun c hc => hy ?_
     have h : y = c • e₁ + t • e₂ + s • p + polar Q e₁ y • q := by
@@ -279,18 +270,19 @@ private theorem exists_forall_transvection_mem_commutator (hQ : (polarBilin Q).N
     ∃ (u : V) (hu : Q u = 0), u ≠ 0 ∧ ∀ (x : V) (hux : polar Q u x = 0),
       transvection Q hu hux ∈
         ⁅elementaryOrthogonalGroup Q, elementaryOrthogonalGroup Q⁆ := by
-  obtain ⟨e₁, h₁, e₂, h₂, p, q, he₁, he₁p, he₂p, he₁q⟩ :=
-    exists_polar_eq_of_two_le_finrank hQ hW₂
+  obtain ⟨e₁, h₁, e₂, h₂, hli⟩ := Submodule.exists_linearIndependent_pair_of_two_le_finrank hW₂
+  obtain ⟨p, hp⟩ := hQ.1.exists_forall_apply_eq hli ![0, 1]
+  obtain ⟨q, hq⟩ := hQ.1.exists_forall_apply_eq hli ![1, 0]
   -- Four vectors do not span a space of dimension at least five.
   obtain ⟨y, hy⟩ : ∃ y, y ∉ Submodule.span K ({e₁, e₂, p, q} : Set V) := by
     classical
     simpa using Submodule.exists_notMem_span_finset_of_card_lt_rank (R := K)
       (s := {e₁, e₂, p, q}) (hV.trans_le' (mod_cast Finset.card_le_four))
-  obtain ⟨a, b, ha₁, hb₁, ha₂, hb₂, ha₃, hb₃, hab⟩ := exists_polar_eq_one_of_notMem_span hQ he₁
-    (hW.apply_eq_zero h₂) (hW.polar_eq_zero h₁ h₂) he₁p he₂p he₁q hy
-  exact ⟨e₁, hW.apply_eq_zero h₁, he₁, fun x hux =>
-    transvection_mem_commutator_elementaryOrthogonalGroup _ hux (hW.apply_eq_zero h₂) he₂p
-      (hW.polar_eq_zero h₁ h₂) he₁p ha₁ hb₁ ha₂ hb₂ ha₃ hb₃ hab⟩
+  obtain ⟨a, b, ha₁, hb₁, ha₂, hb₂, ha₃, hb₃, hab⟩ := exists_polar_eq_one_of_notMem_span hQ
+    (hW.apply_eq_zero h₂) (hW.polar_eq_zero h₁ h₂) (hp 0) (hp 1) (hq 0) hy
+  exact ⟨e₁, hW.apply_eq_zero h₁, hli.ne_zero 0, fun x hux =>
+    transvection_mem_commutator_elementaryOrthogonalGroup _ hux (hW.apply_eq_zero h₂) (hp 1)
+      (hW.polar_eq_zero h₁ h₂) (hp 0) ha₁ hb₁ ha₂ hb₂ ha₃ hb₃ hab⟩
 
 /-- **The elementary orthogonal group is perfect in Witt index at least two and dimension at least
 five.** Over a field, let the polar form of `Q` be nondegenerate, let `Q` vanish on a subspace of
