@@ -47,6 +47,8 @@ Only the second measure needs to be s-finite.
   bound on the mixed seminorms `Lᵖ(Lᵖ(μ))` of the weighted norms `t ↦ w t ‖v i t‖`.
 * `MeasureTheory.MemLp.ae_memLp_prod_right` — for `f ∈ Lᵖ(μ ⊗ ν)`, almost every section is in
   `Lᵖ(ν)`.
+* `TauCeti.ae_memLp_top_and_ae_norm_le_of_subset` — sections of an a.e. strongly measurable
+  function bounded on `Ω` lie in `L∞(ν|_Ω)`, with the bound almost everywhere on subsets of `Ω`.
 -/
 
 public section
@@ -353,6 +355,18 @@ theorem eLpNorm_eLpNorm_sum_smul_le [SFinite μ] {ι κ 𝕜 X : Type*} [Fintype
     _ = _ := by
         rw [eLpNorm_const_mul_ennreal hG.eLpNorm_prod_left,
           ← eLpNorm_prod_eq_eLpNorm_eLpNorm_left hG, eLpNorm_prod_eq_eLpNorm_eLpNorm hG]
+
+/-- If `f` is a.e. strongly measurable on `μ ⊗ ν|_Ω` and, for `μ`-almost every `x`, the section
+`f x` is bounded by `B` on `Ω`, then almost every section lies in `L∞(ν|_Ω)` and is bounded by `B`
+almost everywhere on every measurable `S ⊆ Ω`. -/
+theorem ae_memLp_top_and_ae_norm_le_of_subset [SFinite ν] {E : Type*} [NormedAddCommGroup E]
+    {f : α → β → E} {B : ℝ} {Ω S : Set β} (hΩ : MeasurableSet Ω) (hS : S ⊆ Ω)
+    (hS' : MeasurableSet S) (hf : AEStronglyMeasurable (Function.uncurry f) (μ.prod (ν.restrict Ω)))
+    (hf_bound : ∀ᵐ x ∂μ, ∀ y ∈ Ω, ‖f x y‖ ≤ B) :
+    ∀ᵐ x ∂μ, MemLp (f x) ∞ (ν.restrict Ω) ∧ ∀ᵐ y ∂ν.restrict S, ‖f x y‖ ≤ B := by
+  filter_upwards [hf.prodMk_left, hf_bound] with x hfx hbx
+  exact ⟨memLp_top_of_bound hfx B (ae_restrict_of_forall_mem hΩ hbx),
+    ae_restrict_of_forall_mem hS' fun y hy ↦ hbx y (hS hy)⟩
 
 end TauCeti
 

@@ -11,6 +11,8 @@ public import TauCeti.Analysis.PDE.Regularity.Interior.Basic
 import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
 import TauCeti.Analysis.Sobolev.Wkp.Gluing
 import TauCeti.Analysis.Sobolev.Wkp.Measurable
+import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.Sets.Opens
@@ -282,21 +284,6 @@ theorem exists_memLp_lowerOrder_eq_restrictL_and_norm_le_of_thickening [Decidabl
       rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (div_nonneg (sq_nonneg δ) hlam.le),
         eLpNorm_norm _ hFd.aestronglyMeasurable, eLpNorm_norm _ hval.aestronglyMeasurable]
 
-/-- A jointly measurable coefficient `f` bounded by `B` on `Ω` at almost every time lies in
-`L∞(Ω)` at almost every time, with the bound almost everywhere on every measurable `S ⊆ Ω`; these
-are the forms in which the interior estimate takes the bounds on `b` and `c`. -/
-private theorem ae_memLp_top_and_ae_norm_le_of_subset {X E : Type*} [MeasurableSpace X]
-    [NormedAddCommGroup E] {ν : Measure X} [SFinite ν] {f : ℝ → X → E} {B : ℝ} {Ω S : Set X}
-    (hΩ : MeasurableSet Ω) (hS : S ⊆ Ω) (hS' : MeasurableSet S)
-    (hf : AEStronglyMeasurable (Function.uncurry f)
-      ((volume.restrict (Ioo t₀ t₁)).prod (ν.restrict Ω)))
-    (hf_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ x ∈ Ω, ‖f t x‖ ≤ B) :
-    ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
-      MemLp (f t) ⊤ (ν.restrict Ω) ∧ ∀ᵐ x ∂ν.restrict S, ‖f t x‖ ≤ B := by
-  filter_upwards [hf.prodMk_left, hf_bound] with t hft hbt
-  exact ⟨memLp_top_of_bound hft B (ae_restrict_of_forall_mem hΩ hbt),
-    ae_restrict_of_forall_mem hS' fun x hx => hbt x (hS hx)⟩
-
 /-- **Interior `H²` regularity in space on balls, for time-dependent coefficients.** Let the
 coefficients of `L(t) u = -∂ᵢ(aⁱʲ(t, ·) ∂ⱼu) + bⁱ(t, ·) ∂ᵢu + c(t, ·) u` satisfy, for every
 `t ∈ [t₀, t₁]`: `a(t, ·)` is measurable, uniformly elliptic on `Ω` and symmetric almost
@@ -474,40 +461,6 @@ theorem exists_memLp_lowerOrder_eq_restrictL_of_isSymm_of_lipschitz [DecidableEq
   rw [Wkp.restrictL_one] at hv
   exact ⟨v, hv, hvn⟩
 
-/-- Squaring and integrating a pointwise bound `‖U‖ ≤ C (r ‖F - d‖ + ‖u‖)`:
-`∫ ‖U‖² ≤ 3 C² (r² (∫ ‖F‖² + ∫ ‖d‖²) + ∫ ‖u‖²)`. -/
-private theorem integral_norm_sq_le_of_ae_norm_le_mul_add {E G H : Type*} [NormedAddCommGroup E]
-    [NormedAddCommGroup G] [NormedAddCommGroup H] {ν : Measure ℝ} {U : ℝ → E} {F d : ℝ → G}
-    {u : ℝ → H} {C r : ℝ} (hC : 0 ≤ C) (hr : 0 ≤ r) (hU : MemLp U 2 ν) (hF : MemLp F 2 ν)
-    (hd : MemLp d 2 ν) (hu : MemLp u 2 ν) (hle : ∀ᵐ t ∂ν, ‖U t‖ ≤ C * (r * ‖F t - d t‖ + ‖u t‖)) :
-    ∫ t, ‖U t‖ ^ 2 ∂ν ≤
-      3 * C ^ 2 * (r ^ 2 * ((∫ t, ‖F t‖ ^ 2 ∂ν) + ∫ t, ‖d t‖ ^ 2 ∂ν) + ∫ t, ‖u t‖ ^ 2 ∂ν) := by
-  have hF2 := (memLp_two_iff_integrable_sq_norm hF.aestronglyMeasurable).1 hF
-  have hd2 := (memLp_two_iff_integrable_sq_norm hd.aestronglyMeasurable).1 hd
-  have hu2 := (memLp_two_iff_integrable_sq_norm hu.aestronglyMeasurable).1 hu
-  have hg : Integrable (fun t => 3 * C ^ 2 *
-      (r ^ 2 * ‖F t‖ ^ 2 + r ^ 2 * ‖d t‖ ^ 2 + ‖u t‖ ^ 2)) ν :=
-    (((hF2.const_mul _).add (hd2.const_mul _)).add hu2).const_mul _
-  -- Pointwise, `‖U‖² ≤ C² (r ‖F‖ + r ‖d‖ + ‖u‖)² ≤ 3 C² (r² ‖F‖² + r² ‖d‖² + ‖u‖²)`.
-  have hpt : ∀ᵐ t ∂ν, ‖U t‖ ^ 2 ≤
-      3 * C ^ 2 * (r ^ 2 * ‖F t‖ ^ 2 + r ^ 2 * ‖d t‖ ^ 2 + ‖u t‖ ^ 2) := by
-    filter_upwards [hle] with t ht
-    have h1 : ‖U t‖ ≤ C * (r * ‖F t‖ + r * ‖d t‖ + ‖u t‖) :=
-      ht.trans (by rw [← mul_add]; gcongr; exact norm_sub_le _ _)
-    have h3 (x y z : ℝ) : (x + y + z) ^ 2 ≤ 3 * (x ^ 2 + y ^ 2 + z ^ 2) := by
-      nlinarith [sq_nonneg (x - y), sq_nonneg (y - z), sq_nonneg (x - z)]
-    calc ‖U t‖ ^ 2 ≤ C ^ 2 * (r * ‖F t‖ + r * ‖d t‖ + ‖u t‖) ^ 2 := by
-          rw [← mul_pow]
-          exact pow_le_pow_left₀ (norm_nonneg _) h1 2
-      _ ≤ C ^ 2 * (3 * ((r * ‖F t‖) ^ 2 + (r * ‖d t‖) ^ 2 + ‖u t‖ ^ 2)) :=
-          mul_le_mul_of_nonneg_left (h3 _ _ _) (sq_nonneg C)
-      _ = _ := by ring
-  refine (integral_mono_ae ((memLp_two_iff_integrable_sq_norm hU.aestronglyMeasurable).1 hU) hg
-    hpt).trans_eq ?_
-  rw [integral_const_mul, integral_add (f := fun t => r ^ 2 * ‖F t‖ ^ 2 + r ^ 2 * ‖d t‖ ^ 2)
-    ((hF2.const_mul _).add (hd2.const_mul _)) hu2, integral_add (hF2.const_mul _)
-    (hd2.const_mul _), integral_const_mul, integral_const_mul, mul_add (r ^ 2)]
-
 /-- **The interior `L²(H²)` estimate for the parabolic Dirichlet problem in terms of the data**
 (Evans, §7.1.3, Theorem 5, in its interior form, for time-dependent coefficients). Fix `M`. There
 is a constant `C`, depending only on the dimension `n` and on `M`, with the following property.
@@ -516,10 +469,10 @@ every `t ∈ [t₀, t₁]` the principal coefficient `a(t, ·)` is measurable, u
 with constants `λ, Λ` and symmetric almost everywhere, and `a` is Lipschitz in time with
 constant `L`. Let `b` and `c` be jointly measurable on `(t₀, t₁) × Ω`, with `‖b(t, ·)‖ ≤ β` and
 `|c(t, ·)| ≤ γ` on `Ω` for almost every `t`. Let `V` be open with its `δ`-thickening `V_δ` inside
-`Ω`, let every `x ↦ a(t, x)` be `K`-Lipschitz on `V_δ` in the operator norm of its bilinear forms,
-and suppose that `Λ ≤ M λ`, `δ β ≤ M λ`, `δ K ≤ M λ` and `δ² γ ≤ M λ`. Let `u` be a weak solution
-of `∂ₜu + L(t) u = F` in `(t₀, t₁) × Ω`, `u = 0` on `(t₀, t₁) × ∂Ω`, with forcing
-`F ∈ L²(t₀, t₁; L²(Ω))`, whose continuous `L²(Ω)`-valued representative starts at
+`Ω`, let `x ↦ a(t, x)` be `K`-Lipschitz on `V_δ` in the operator norm of its bilinear forms for
+almost every `t`, and suppose that `Λ ≤ M λ`, `δ β ≤ M λ`, `δ K ≤ M λ` and `δ² γ ≤ M λ`. Let
+`u` be a weak solution of `∂ₜu + L(t) u = F` in `(t₀, t₁) × Ω`, `u = 0` on `(t₀, t₁) × ∂Ω`, with
+forcing `F ∈ L²(t₀, t₁; L²(Ω))`, whose continuous `L²(Ω)`-valued representative starts at
 `u₀ ∈ H¹₀(Ω)`. Then there is a square integrable curve `U` in `W^{2,2}(V)` whose first-order part
 at almost every time is the restriction of `u(t)` to `V`, with
 
@@ -546,7 +499,7 @@ theorem exists_memLp_lowerOrder_eq_restrictL_and_integral_norm_sq_le_of_isSymm_o
       (∀ t ∈ Icc t₀ t₁, ∀ᵐ x ∂mu.restrict Omega, (a t x).IsSymm) →
       (∀ s ∈ Icc t₀ t₁, ∀ t ∈ Icc t₀ t₁, ∀ᵐ x ∂mu.restrict Omega,
         ∀ η ξ : EuclideanSpace ℝ ι, |η ⬝ᵥ ((a t x - a s x) *ᵥ ξ)| ≤ L * |t - s| * ‖η‖ * ‖ξ‖) →
-      (∀ t ∈ Icc t₀ t₁, LipschitzOnWith K (fun x => matrixBilinearForm (a t x))
+      (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), LipschitzOnWith K (fun x => matrixBilinearForm (a t x))
         (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι)))) →
       AEStronglyMeasurable (Function.uncurry b)
         ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)) →
@@ -586,11 +539,9 @@ theorem exists_memLp_lowerOrder_eq_restrictL_and_integral_norm_sq_le_of_isSymm_o
     hell hsymm hLip hK hb hc hb_bound hc_bound hMΛ hMβ hMK hMγ hF h hu hu' heq hw hae h₀ => ?_⟩
   have hI : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), t ∈ Icc t₀ t₁ :=
     (ae_restrict_mem measurableSet_Ioo).mono fun _ ht => Ioo_subset_Icc_self ht
-  have hlam : 0 < lam := (hell t₀ (left_mem_Icc.2 ht)).pos
-  have hLam : 0 < Lam :=
-    hlam.trans_le (uniformlyEllipticOn_iff.1 (hell t₀ (left_mem_Icc.2 ht))).2.1
-  -- The time derivative `d = ∂ₜu`, with the time-regularity estimate bounding `∫ ‖d‖²`, and the
-  -- energy estimate bounding `∫ ‖u‖²_{H¹}`.
+  obtain ⟨hlam, hlL, -⟩ := uniformlyEllipticOn_iff.1 (hell t₀ (left_mem_Icc.2 ht))
+  have hLam : 0 < Lam := hlam.trans_le hlL
+  -- `d = ∂ₜu`; time regularity bounds `∫ ‖d‖²` and the energy estimate bounds `∫ ‖u‖²_{H¹}`.
   obtain ⟨d, hd, -, hu'd, hE⟩ :=
     exists_hasWeakLineDerivOn_valueL_and_ae_mul_norm_sq_add_integral_le_of_isSymm_of_lipschitz ht
       ha hell hsymm hLip hb hc hb_bound hc_bound hF h hu hu' heq hw hae h₀
@@ -601,22 +552,25 @@ theorem exists_memLp_lowerOrder_eq_restrictL_and_integral_norm_sq_le_of_isSymm_o
     Metric.isOpen_thickening.measurableSet hb hb_bound
   have hc' := ae_memLp_top_and_ae_norm_le_of_subset Omega.isOpen.measurableSet hΩ
     Metric.isOpen_thickening.measurableSet hc hc_bound
-  obtain ⟨U, hUL, hU, -⟩ := hH2 mu hδ hΩ (hI.mono fun t ht => (hell t ht).mono_set hΩ)
-    (hI.mono fun t ht => hK t ht)
+  obtain ⟨U, hUL, hU, -⟩ := hH2 mu hδ hΩ (hI.mono fun t ht => (hell t ht).mono_set hΩ) hK
     (hb'.mono fun _ h => h.1) (hc'.mono fun _ h => h.1) (hb'.mono fun _ h => h.2)
     (hc'.mono fun t h => h.2.mono fun x hx => (Real.norm_eq_abs (c t x)).symm.trans_le hx)
     hMΛ hMβ hMK hMγ (hF.sub hd) ((w1p0Submodule mu Omega 2).toSubmodule.subtypeL.comp_memLp' hu)
-    (by filter_upwards [heq, hu'd] with t ht hdt v
-        rw [← hdt v]
-        exact ht v)
+    (by filter_upwards [heq, hu'd] with t ht hdt v using hdt v ▸ ht v)
   refine ⟨U, hUL, hU.mono fun t ht => ht.1, ?_⟩
   -- Square and integrate the pointwise estimate, then bound `∫ ‖d‖²` and `∫ ‖u‖²_{H¹}` by the data.
-  have hint := integral_norm_sq_le_of_ae_norm_le_mul_add (C := C * (1 + δ⁻¹ ^ 2))
-    (r := δ ^ 2 / lam) (mul_nonneg hC (by positivity))
-    (div_nonneg (sq_nonneg δ) hlam.le) hUL hF hd hu (hU.mono fun t ht => ht.2.trans <| by
-      rw [mul_div_right_comm]
-      gcongr
-      exact (W1p.norm_value_le (u t : W1p mu Omega 2)).trans_eq (Submodule.norm_coe _))
+  have hr : 0 ≤ δ ^ 2 / lam := div_nonneg (sq_nonneg δ) hlam.le
+  have hle : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ‖U t‖ ≤ C * (1 + δ⁻¹ ^ 2) *
+      (δ ^ 2 / lam * ‖F t‖ + δ ^ 2 / lam * ‖d t‖ + ‖u t‖) := hU.mono fun t ht => ht.2.trans <| by
+    rw [mul_div_right_comm, ← mul_add]
+    gcongr
+    exacts [norm_sub_le _ _, (W1p.norm_value_le _).trans_eq (Submodule.norm_coe _)]
+  have hint := (integral_norm_sq_le_sq_mul_of_norm_le hUL (((hF.norm.const_mul (δ ^ 2 / lam)).add
+    (hd.norm.const_mul (δ ^ 2 / lam))).add hu.norm) (hle.mono fun t ht => ht.trans
+    (mul_le_mul_of_nonneg_left (Real.le_norm_self _) (mul_nonneg hC (by positivity))))).trans
+    (mul_le_mul_of_nonneg_left (integral_norm_sq_le_three_mul (hF.norm.const_mul _)
+      (hd.norm.const_mul _) hu.norm (ae_of_all _ fun _ => rfl)) (sq_nonneg _))
+  simp only [norm_mul, norm_norm, Real.norm_of_nonneg hr, mul_pow, integral_const_mul] at hint
   refine hint.trans ?_
   calc _ = 3 * (C * (1 + δ⁻¹ ^ 2)) ^ 2 * (δ ^ 4 / lam ^ 2 * ((∫ t in Ioo t₀ t₁, ‖F t‖ ^ 2) +
         ∫ t in Ioo t₀ t₁, ‖d t‖ ^ 2) + ∫ t in Ioo t₀ t₁, ‖u t‖ ^ 2) := by ring
