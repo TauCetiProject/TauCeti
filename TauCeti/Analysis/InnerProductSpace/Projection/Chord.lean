@@ -12,15 +12,12 @@ public import Mathlib.Topology.MetricSpace.Antilipschitz
 # Chord bounds and orthogonal projection
 
 A normal chord bound strictly below one gives a quantitative lower bound on horizontal
-projection. This estimate, and the norm of the projection onto a line
-(`Submodule.norm_starProjection_singleton`), are shared by Lipschitz graph selection and cone
-rectifiability.
+projection. This estimate is shared by Lipschitz graph selection and cone rectifiability.
 -/
 
 public section
 
 open Set
-open scoped InnerProductSpace
 
 namespace Submodule
 
@@ -61,17 +58,5 @@ theorem antilipschitzWith_domRestrict_orthogonalProjectionOnto_of_normalChord_le
       dist (S.orthogonalProjectionOnto (x : E)) (S.orthogonalProjectionOnto (y : E)) := by
     linarith
   simpa only [Subtype.dist_eq, domRestrict_apply] using hbound
-
-omit S [S.HasOrthogonalProjection] in
-/-- The norm of the projection of `w` onto the line spanned by `v` is `‖⟪v, w⟫‖ / ‖v‖`. This also
-holds for `v = 0`, by the convention `x / 0 = 0`. -/
-theorem norm_starProjection_singleton (v w : E) :
-    ‖(𝕜 ∙ v).starProjection w‖ = ‖⟪v, w⟫_𝕜‖ / ‖v‖ := by
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
-  rw [starProjection_singleton, norm_smul, norm_div, RCLike.norm_ofReal,
-    abs_of_nonneg (by positivity)]
-  field_simp
 
 end Submodule

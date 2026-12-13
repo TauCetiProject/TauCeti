@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Projection.Nested
 public import TauCeti.Probability.Distributions.NoncentralChiSquared.Projection
 public import TauCeti.Probability.Distributions.NoncentralF.Basic
-import TauCeti.Analysis.InnerProductSpace.Projection.Chord
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # The variance ratio of a Gaussian linear model and the `F`-test
