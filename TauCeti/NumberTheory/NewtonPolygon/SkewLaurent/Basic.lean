@@ -12,6 +12,7 @@ public import TauCeti.Algebra.SkewMonoidAlgebra.Reversal
 public import TauCeti.Analysis.Convex.Sequence.Int.Basic
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Group.TypeTags.Basic
 
 /-!
 # Newton faces of skew Laurent operators
@@ -433,6 +434,38 @@ theorem isTiltedBound_mul_single_one [MulSemiringAction (Multiplicative ℤ) K]
   push_cast
   ring
 
+/-- Every skew Laurent operator admits a tilted valuation bound. -/
+theorem exists_isTiltedBound {v : AddValuation K (WithTop ℝ)} {γ : ℝ}
+    (f : SkewMonoidAlgebra K (Multiplicative ℤ)) :
+    ∃ r : ℝ, IsTiltedBound v γ r f := by
+  rcases f.support.eq_empty_or_nonempty with h | hs
+  · exact ⟨0, by rw [support_eq_empty.mp h]; exact isTiltedBound_zero v γ 0⟩
+  obtain ⟨a, _, hmin⟩ :=
+    Finset.exists_min_image f.support (fun b ↦ (v (f.coeff b)).untop₀ - γ * b.toAdd) hs
+  refine ⟨(v (f.coeff a)).untop₀ - γ * a.toAdd, fun i ↦ ?_⟩
+  by_cases hi : v (f.coeff (ofAdd i)) = ⊤
+  · simp [hi]
+  have hmem : ofAdd i ∈ f.support := mem_support_iff.mpr fun h0 ↦ hi (by simp [h0])
+  rw [← WithTop.coe_untop₀_of_ne_top hi, WithTop.coe_le_coe]
+  exact le_sub_iff_add_le.mp (by simpa only [toAdd_ofAdd] using hmin (ofAdd i) hmem)
+
+/-- Products add the intercepts of tilted valuation bounds when the coefficient action preserves
+the valuation. -/
+theorem isTiltedBound_mul [MulSemiringAction (Multiplicative ℤ) K]
+    {v : AddValuation K (WithTop ℝ)}
+    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
+    {γ r₁ r₂ : ℝ} {f g : SkewMonoidAlgebra K (Multiplicative ℤ)}
+    (hf : IsTiltedBound v γ r₁ f) (hg : IsTiltedBound v γ r₂ g) :
+    IsTiltedBound v γ (r₁ + r₂) (f * g) := by
+  intro i
+  rw [coeff_mul_left, Finsupp.sum]
+  refine v.map_le_sum fun a _ ↦ ?_
+  have hline : r₁ + r₂ + γ * i = (r₁ + γ * a.toAdd) + (r₂ + γ * (i - a.toAdd : ℤ)) := by
+    push_cast
+    ring
+  rw [hline, WithTop.coe_add, v.map_mul, hv, inv_mul_ofAdd]
+  exact add_le_add (by simpa [ofAdd_toAdd] using hf a.toAdd) (hg (i - a.toAdd))
+
 /-- If a coefficient at `d` has valuation `0` and all other coefficients lie strictly above the
 line of slope `γ` through `(d, 0)`, then the Newton face at `γ` is `{d}`. -/
 theorem newtonFace_eq_singleton_of_isTiltedBound_val_zero
@@ -670,17 +703,6 @@ theorem newtonSlopeMultiplicity_mul_left_of_isUnit (hP : IsUnit P) :
     newtonSlopeMultiplicity_eq_zero_of_isUnit hv hP, zero_add]
 
 omit [MulSemiringAction (Multiplicative ℤ) L] in
-/-- Every skew Laurent operator over a division ring admits a tilted valuation bound. -/
-theorem exists_isTiltedBound {v : AddValuation L (WithTop ℝ)} {γ : ℝ}
-    (f : SkewMonoidAlgebra L (Multiplicative ℤ)) :
-    ∃ r : ℝ, IsTiltedBound v γ r f := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · exact ⟨0, isTiltedBound_zero v γ 0⟩
-  obtain ⟨_, hi⟩ := newtonFace_nonempty hf v γ
-  obtain ⟨c, hc, _⟩ := mem_newtonFace.mp hi
-  exact ⟨c, isTiltedBound_iff_coe_le_intSupportingValue.mpr hc.ge⟩
-
-omit [MulSemiringAction (Multiplicative ℤ) L] in
 /-- Only the zero operator satisfies every tilted valuation bound at a fixed slope. -/
 theorem eq_zero_of_forall_isTiltedBound {v : AddValuation L (WithTop ℝ)} {γ : ℝ}
     {f : SkewMonoidAlgebra L (Multiplicative ℤ)} (hf : ∀ r : ℝ, IsTiltedBound v γ r f) :
@@ -691,20 +713,6 @@ theorem eq_zero_of_forall_isTiltedBound {v : AddValuation L (WithTop ℝ)} {γ :
   have hle := (isTiltedBound_iff_coe_le_intSupportingValue.mp (hf (c + 1))).trans_eq hc
   rw [EReal.coe_le_coe_iff] at hle
   linarith
-
-include hv in
-/-- Products add the intercepts of tilted valuation bounds when the coefficient action preserves
-the valuation. -/
-theorem isTiltedBound_mul {γ r₁ r₂ : ℝ} {f g : SkewMonoidAlgebra L (Multiplicative ℤ)}
-    (hf : IsTiltedBound v γ r₁ f) (hg : IsTiltedBound v γ r₂ g) :
-    IsTiltedBound v γ (r₁ + r₂) (f * g) := by
-  by_cases hfg : f = 0 ∨ g = 0
-  · rcases hfg with rfl | rfl <;> simp
-  push Not at hfg
-  rw [isTiltedBound_iff_coe_le_intSupportingValue,
-    intSupportingValue_coeff_mul hv hfg.1 hfg.2, EReal.coe_add]
-  exact add_le_add (isTiltedBound_iff_coe_le_intSupportingValue.mp hf)
-    (isTiltedBound_iff_coe_le_intSupportingValue.mp hg)
 
 omit [MulSemiringAction (Multiplicative ℤ) L] in
 /-- Subtracting a normalized singleton contact term raises the tilted valuation bound strictly
