@@ -28,7 +28,7 @@ private def toOrderedTree : PlaneTree Unit → OrderedTree :=
 
 private theorem toOrderedTree_node (ts : List (PlaneTree Unit)) :
     toOrderedTree (.node () ts) =
-      OrderedTree.node ts.length (fun i => toOrderedTree (ts.get i)) := by
+      OrderedTree.node ts.length (fun i => toOrderedTree ts[i]) := by
   rw [toOrderedTree, PlaneTree.rec'_node]
   congr 1
 
@@ -58,10 +58,9 @@ def equivOrderedTree : PlaneTree Unit ≃ OrderedTree where
       simp only [ofOrderedTree]
       congr 1
       calc
-        List.ofFn (fun i => ofOrderedTree (toOrderedTree (ts.get i))) =
+        List.ofFn (fun i => ofOrderedTree (toOrderedTree ts[i])) =
             ts.map (fun t => ofOrderedTree (toOrderedTree t)) := by
-          simpa only [List.get_eq_getElem] using
-            List.ofFn_getElem_eq_map ts (fun t => ofOrderedTree (toOrderedTree t))
+          exact List.ofFn_getElem_eq_map ts (fun t => ofOrderedTree (toOrderedTree t))
         _ = ts.map id := List.map_congr_left ih
         _ = ts := List.map_id ts
   right_inv t := by
@@ -70,12 +69,13 @@ def equivOrderedTree : PlaneTree Unit ≃ OrderedTree where
       rw [ofOrderedTree_node, toOrderedTree_node]
       apply node_congr_cast List.length_ofFn
       intro i
+      change toOrderedTree ((List.ofFn fun i => ofOrderedTree (ch i)).get i) = _
       simpa only [List.get_ofFn] using ih (Fin.cast List.length_ofFn i)
 
 /-- The forward map sends the ordered child list to the family with the same `Fin` indices. -/
 @[simp] theorem equivOrderedTree_node (ts : List (PlaneTree Unit)) :
     equivOrderedTree (.node () ts) =
-      OrderedTree.node ts.length (fun i => equivOrderedTree (ts.get i)) :=
+      OrderedTree.node ts.length (fun i => equivOrderedTree ts[i]) :=
   toOrderedTree_node ts
 
 /-- The inverse lists the child family in increasing `Fin` order. -/
@@ -93,19 +93,24 @@ def equivOrderedTree : PlaneTree Unit ≃ OrderedTree where
     rw [equivOrderedTree_node, OrderedTree.order_node, size_node, ← List.sum_ofFn]
     congr 1
     calc
-      (List.ofFn fun i => (equivOrderedTree (ts.get i)).order).sum =
+      (List.ofFn fun i => (equivOrderedTree ts[i]).order).sum =
           (ts.map (fun t => (equivOrderedTree t).order)).sum := by
         congr 1
-        simpa only [List.get_eq_getElem] using
-          List.ofFn_getElem_eq_map ts (fun t => (equivOrderedTree t).order)
+        exact List.ofFn_getElem_eq_map ts (fun t => (equivOrderedTree t).order)
       _ = (ts.map size).sum := by rw [List.map_congr_left ih]
+
+/-- The inverse preserves the number of vertices. -/
+@[simp] theorem size_equivOrderedTree_symm (t : OrderedTree) :
+    (equivOrderedTree.symm t).size = t.order := by
+  simpa only [Equiv.apply_symm_apply] using
+    (order_equivOrderedTree (equivOrderedTree.symm t)).symm
 
 /-- Unit-labelled plane trees are equivalent to ordered trees, preserving root children in order
 and the number of vertices. -/
 theorem exists_equiv_orderedTree :
     ∃ e : PlaneTree Unit ≃ OrderedTree,
       (∀ ts : List (PlaneTree Unit), e (.node () ts) =
-        OrderedTree.node ts.length (fun i => e (ts.get i))) ∧
+        OrderedTree.node ts.length (fun i => e ts[i])) ∧
         ∀ t : PlaneTree Unit, (e t).order = t.size :=
   ⟨equivOrderedTree, equivOrderedTree_node, order_equivOrderedTree⟩
 
