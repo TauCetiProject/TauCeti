@@ -58,21 +58,6 @@ public section
 
 open Finset IncidenceAlgebra
 
-/-- The Möbius function of a locally finite preorder takes value `-1` on a cover. -/
-@[simp]
-theorem IncidenceAlgebra.mu_eq_neg_one_of_covBy {α : Type*} (𝕜 : Type*) [AddCommGroup 𝕜] [One 𝕜]
-    [Preorder α] [LocallyFiniteOrder α] [DecidableEq α] {a b : α} (h : a ⋖ b) :
-    mu 𝕜 a b = -1 := by
-  rw [mu_eq_neg_sum_Ico_of_ne h.lt.ne, sum_eq_single a]
-  · simp
-  · intro x hx hxa
-    obtain ⟨hax, hxb⟩ := mem_Ico.mp hx
-    have hxa' : x ≤ a := by
-      by_contra hn
-      exact h.2 (lt_of_le_not_ge hax hn) hxb
-    rw [mu_eq_neg_sum_Ico_of_ne hxa.symm, Ico_eq_empty_of_le hxa', sum_empty, neg_zero]
-  · exact fun ha ↦ (ha (mem_Ico.mpr ⟨le_rfl, h.lt⟩)).elim
-
 namespace OrderIso
 
 variable {𝕜 α β : Type*} [AddCommGroup 𝕜] [One 𝕜]
@@ -117,6 +102,22 @@ theorem map_mu (f : F) (hf : f 1 = 1) (a b : α) : f (mu 𝕜 a b) = mu 𝕝 a b
     exact ih _ (hn ▸ card_Icc_lt_card_Icc_right (hax.trans hxb.le) le_rfl hxb) x rfl
 
 end MapMu
+
+/-- The Möbius function of a locally finite preorder takes value `-1` on a cover. -/
+@[simp]
+theorem mu_eq_neg_one_of_covBy {α : Type*} (𝕜 : Type*) [AddCommGroup 𝕜] [One 𝕜]
+    [Preorder α] [LocallyFiniteOrder α] [DecidableEq α] {a b : α} (h : a ⋖ b) :
+    mu 𝕜 a b = -1 := by
+  rw [mu_eq_neg_sum_Ico_of_ne h.lt.ne, sum_eq_single a]
+  · simp
+  · intro x hx hxa
+    obtain ⟨hax, hxb⟩ := mem_Ico.mp hx
+    -- Distinct points equivalent to the lower endpoint have Möbius value zero.
+    have hxa' : x ≤ a := by
+      by_contra hn
+      exact h.2 (lt_of_le_not_ge hax hn) hxb
+    rw [mu_eq_neg_sum_Ico_of_ne hxa.symm, Ico_eq_empty_of_le hxa', sum_empty, neg_zero]
+  · exact fun ha ↦ (ha (mem_Ico.mpr ⟨le_rfl, h.lt⟩)).elim
 
 section Converse
 
