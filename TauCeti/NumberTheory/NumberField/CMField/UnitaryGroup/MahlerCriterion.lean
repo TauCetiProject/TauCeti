@@ -30,7 +30,8 @@ bounded rational frame.
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.exists_isCompact_forall_exists_rationalEmbedding_mul_mem`: the
-  points `g` with a bounded rational frame from `H` lie in `(Γ_V ∩ H) C`, `C` compact.
+  the points `g` with a bounded rational frame from `H` lie in `x⁻¹ (U_J(E) ∩ H) x · C`,
+  `C` compact.
 * `TauCeti.FramedHermitianSpace.exists_isCompact_forall_basis_exists_rationalPoints_mul_mem`: the
   points `g` whose moved lattice has a basis of bounded length lie in `Γ_V C`, `C` compact.
 * `TauCeti.FramedHermitianSpace.exists_isCompact_setOf_height_le_subset_rationalPoints_mul`:
@@ -59,32 +60,18 @@ open scoped NumberField.AdeleRing Pointwise
 
 namespace TauCeti.FramedHermitianSpace
 
-variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
-  {s : ι → ℤˣ}
+universe u
+
+variable {E : Type u} {ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι]
+  [DecidableEq ι] {s : ι → ℤˣ}
 
 /-! ### Bounded translates by rational points -/
-
-/-- The matrix `Y* J Y` read in `R` is `M* (F* J F) M` for `M = F⁻¹ Y`. -/
-private theorem map_conjTranspose_mul_mul {R : Type*} [CommRing R] [StarRing R] [Algebra E R]
-    [StarModule E R] (J : Matrix ι ι E) (F : GL ι R) (Y : GL ι E) :
-    ((Y : Matrix ι ι E)ᴴ * J * Y).map (algebraMap E R) =
-      ((F⁻¹ * GeneralLinearGroup.map (algebraMap E R) Y : GL ι R) : Matrix ι ι R)ᴴ *
-        (star (F : Matrix ι ι R) * J.map (algebraMap E R) * (F : Matrix ι ι R)) *
-          ((F⁻¹ * GeneralLinearGroup.map (algebraMap E R) Y : GL ι R) : Matrix ι ι R) := by
-  have hY : (Y : Matrix ι ι E).map (algebraMap E R) = (F : Matrix ι ι R) *
-      ((F⁻¹ * GeneralLinearGroup.map (algebraMap E R) Y : GL ι R) : Matrix ι ι R) := by
-    rw [← Units.val_mul, mul_inv_cancel_left]
-    rfl
-  rw [Matrix.map_mul, Matrix.map_mul, conjTranspose_map _ fun x ↦ algebraMap_star_comm x, hY,
-    conjTranspose_mul, star_eq_conjTranspose]
-  simp only [Matrix.mul_assoc]
 
 /-- **A bounded rational frame from a subgroup gives a bounded translate.** Let `C₁` and `C₂` be
 compact sets of matrices over `E_∞` and over `𝔸_f`, and `H` a subgroup of `GL_n(E)`. There is a
 compact set `K ⊆ G(s)` with the following property: if `Y ∈ H` and the frame `x g` of the moved
 space `V · g` has `(x_∞ g_∞)⁻¹ Y ∈ C₁` and `(x_f g_f)⁻¹ Y ∈ C₂`, then `x⁻¹ γ x g ∈ K` for some
-rational isometry `γ ∈ H` of `J`. Namely `γ = Y' Y⁻¹`, where `Y' ∈ H` is a fixed choice with the
-Gram matrix `Y* J Y`, of which there are finitely many. -/
+rational isometry `γ ∈ H` of `J`. -/
 theorem exists_isCompact_forall_exists_rationalEmbedding_mul_mem (V : FramedHermitianSpace E s)
     {C₁ : Set (Matrix ι ι (InfiniteAdeleRing E))} {C₂ : Set (Matrix ι ι 𝔸ᶠ[E])}
     (hC₁ : IsCompact C₁) (hC₂ : IsCompact C₂) (H : Subgroup (GL ι E)) :
@@ -96,8 +83,7 @@ theorem exists_isCompact_forall_exists_rationalEmbedding_mul_mem (V : FramedHerm
         (((MulOpposite.op g • V).frame.2⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) Y :
           GL ι _) : Matrix ι ι 𝔸ᶠ[E]) ∈ C₂ →
         ∃ γ : unitaryGroupOf V.gram, (γ : GL ι E) ∈ H ∧ V.rationalEmbedding γ * g ∈ K := by
-  -- The Gram matrix `T Y = Y* J Y` is read in `C₁* diag(s) C₁` at the infinite places and in
-  -- `C₂* C₂` at the finite places, so it takes finitely many values; fix `rep A ∈ H` for each.
+  -- `T Y = Y* J Y` takes values in a finite set `S`; fix one `rep A ∈ H` for each `A`.
   let T (Y : GL ι E) : Matrix ι ι E := (Y : Matrix ι ι E)ᴴ * V.gram * Y
   let rep : Matrix ι ι E → H := Function.invFun fun Y : H ↦ T Y
   let D₁ := (fun c ↦ cᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * c) '' C₁
@@ -108,7 +94,7 @@ theorem exists_isCompact_forall_exists_rationalEmbedding_mul_mem (V : FramedHerm
   have hS : S.Finite :=
     (GlobalNumberFields.finite_setOf_map_mem_of_isCompact
       (hD.image (Matrix.prodHomeomorph ι ι _ _).symm.continuous)).subset
-      fun A hA ↦ ⟨(_, _), hA, by rw [Matrix.prodHomeomorph_symm_apply]; rfl⟩
+      fun A hA ↦ ⟨(_, _), hA, Matrix.ext fun i j ↦ Prod.ext (by simp) (by simp)⟩
   let K₁ := C₁ * (fun A ↦ ((GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E))
     (rep A : GL ι E)⁻¹ * V.frame.1 : GL ι _) : Matrix ι ι (InfiniteAdeleRing E))) '' S
   let K₂ := C₂ * (fun A ↦ ((GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (rep A : GL ι E)⁻¹ *
@@ -120,12 +106,15 @@ theorem exists_isCompact_forall_exists_rationalEmbedding_mul_mem (V : FramedHerm
   set W := MulOpposite.op g • V
   have hW := And.intro W.star_mul_gram_mul_fst W.star_mul_gram_mul_snd
   rw [gram_smul] at hW
-  -- `T Y ∈ S`, as the moved frame pulls `J` back to `diag(s)` and to `1_n`
-  have hTS : T Y ∈ S :=
-    ⟨⟨_, h₁, by simp only [T]; rw [map_conjTranspose_mul_mul V.gram W.frame.1, hW.1]⟩,
-      ⟨_, h₂, by simp only [T]; rw [map_conjTranspose_mul_mul V.gram W.frame.2, hW.2,
-        Matrix.mul_one]⟩⟩
-  -- `γ = rep (T Y) Y⁻¹` is a rational isometry in `H`, as `T (rep (T Y)) = T Y`
+  -- `T Y ∈ S`: `Y = (x g) M` with `M` bounded, and `x g` pulls `J` back to `diag(s)` and `1_n`
+  have hfac {R : Type u} [CommRing R] (F : GL ι R) (f : E →+* R) : (Y : Matrix ι ι E).map f =
+      (F : Matrix ι ι R) * ((F⁻¹ * GeneralLinearGroup.map f Y : GL ι R) : Matrix ι ι R) := by
+    rw [← Units.val_mul, mul_inv_cancel_left, GeneralLinearGroup.val_map_apply]
+  have hTS : T Y ∈ S := by
+    refine ⟨⟨_, h₁, ?_⟩, ⟨_, h₂, ?_⟩⟩ <;>
+      simp only [T, Matrix.map_mul, conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
+    · rw [hfac W.frame.1, conjTranspose_mul_mul_mul_of_star_mul_mul_eq hW.1]
+    · rw [hfac W.frame.2, conjTranspose_mul_mul_mul_of_star_mul_mul_eq hW.2, Matrix.mul_one]
   have hγ : (rep (T Y) : GL ι E) * Y⁻¹ ∈ unitaryGroupOf V.gram := mem_unitaryGroupOf_iff.mpr (by
     simpa only [Units.val_mul, star_eq_conjTranspose, GeneralLinearGroup.coe_inv] using
       conjTranspose_mul_inv_mul_mul_mul_inv (isUnits_det_units _)
