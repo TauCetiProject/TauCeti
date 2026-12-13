@@ -7,323 +7,352 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Ein
 public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Unoffset
-import TauCeti.Analysis.SpecialFunctions.Exp.ExpIntegralSeries
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.LogIntegral.PrincipalValue
 
 /-!
 # The exponential integral `Ei`
 
-The exponential integral of a real variable is `Ei(x) = γ + ln |x| − Ein(−x)` (DLMF 6.2.7), where
-`Ein` is the entire function `TauCeti.expIntegralEin` and `γ` is Euler's constant. For `x > 0` it
-is the Cauchy principal value `⨍_{−∞}^x eᵗ/t dt` (DLMF 6.2.5), and for `x < 0` it is
-`Ei(x) = −E₁(−x)` (DLMF 6.2.6), with `E₁ = TauCeti.expIntegralE 1`. On the negative real axis,
-where `E₁` has its cut, `Ei` is minus the average of the two boundary values of `E₁`, which differ
-from `−Ei` by `∓πi` (DLMF 6.5.1).
+For real `x ≠ 0` the exponential integral is `Ei(x) = γ + ln |x| − Ein(−x)` (DLMF 6.2.7), where
+`Ein` is the entire function `TauCeti.expIntegralEin` and `γ` is Euler's constant. For `x > 0`
+it is the principal value `⨍_{−∞}^x eᵗ/t dt` (DLMF 6.2.5), and for `x < 0` it is the ordinary
+integral `∫_{−∞}^x eᵗ/t dt`, so that `Ei(−x) = −E₁(x)` for `x > 0` (DLMF 6.2.6). The value
+`Ei(0) = γ` is junk: `Ei(x) → −∞` as `x → 0`.
 
-The logarithmic integral `li(x) = Ei(ln x)` (DLMF 6.2.8) is Tau Ceti's unoffset logarithmic
-integral `TauCeti.Real.li`, defined by the same series; `TauCeti.Real.li_eq_expIntegralEi_log`
-identifies the two, so the principal-value representation of `li` and its relation to the offset
-logarithmic integral `TauCeti.Real.logIntegral` apply to `Ei ∘ ln`. Conversely `Ei = li ∘ exp`,
-which transfers the derivative and the limits of `li` to `Ei`.
+DLMF's logarithmic integral `li(x) = Ei(ln x)` (DLMF 6.2.8) is Tau Ceti's unoffset logarithmic
+integral `TauCeti.Real.li`, defined by its series; `TauCeti.Real.li_eq_expIntegralEi_log` is the
+identity `li(x) = Ei(ln x)`, valid for every real `x` (junk values included). The derivative,
+the limits, the principal value DLMF 6.2.8 and the relation to the offset logarithmic integral
+`TauCeti.Real.logIntegral` are proved for `TauCeti.Real.li` in
+`TauCeti.Analysis.SpecialFunctions.LogIntegral.Unoffset` and
+`TauCeti.Analysis.SpecialFunctions.LogIntegral.PrincipalValue`; this file uses them for `Ei`
+through `Ei(x) = li(eˣ)`.
 
 ## Main definitions
 
-* `TauCeti.Real.expIntegralEi x`: `Ei(x) = γ + ln |x| − Ein(−x)`. At `x = 0`, where `Ei` has a
-  logarithmic singularity, it takes the junk value `γ`.
+* `TauCeti.Real.expIntegralEi x`: `Ei(x)`.
 
 ## Main results
 
+* `TauCeti.Real.li_eq_expIntegralEi_log`, `TauCeti.Real.expIntegralEi_eq_li_exp`:
+  `li(x) = Ei(ln x)` and `Ei(x) = li(eˣ)` for every real `x`.
 * `TauCeti.Real.expIntegralEi_eq_add_tsum`: the series `Ei(x) = γ + ln |x| + ∑_{n ≥ 1} xⁿ/(n n!)`
   (DLMF 6.6.2).
-* `TauCeti.Real.ofReal_expIntegralEi`: `Ei(x) = −Ein(−x) + ln |x| + γ` in `ℂ` (DLMF 6.2.7).
-* `TauCeti.Real.ofReal_expIntegralEi_neg`: `Ei(−x) = −E₁(x)` for `x > 0` (DLMF 6.2.6).
-* `TauCeti.Real.expIntegralEi_eq_li_exp`, `TauCeti.Real.li_eq_expIntegralEi_log`: `Ei = li ∘ exp`
-  and `li = Ei ∘ ln` (DLMF 6.2.8).
-* `TauCeti.Real.hasDerivAt_expIntegralEi`: `Ei′(x) = eˣ/x` for `x ≠ 0`.
-* `TauCeti.Real.strictMonoOn_expIntegralEi`, `TauCeti.Real.strictAntiOn_expIntegralEi`: `Ei` is
-  strictly increasing on `(0, ∞)` and strictly decreasing on `(−∞, 0)`.
+* `TauCeti.Real.ofReal_expIntegralEi`, `TauCeti.Real.ofReal_expIntegralEi_neg`:
+  `Ei(±x) = −Ein(∓x) + ln x + γ` (DLMF 6.2.7).
+* `TauCeti.Real.ofReal_expIntegralEi_neg_eq_neg_expIntegralE_one`:
+  `Ei(−x) = −E₁(x)` for `x > 0` (DLMF 6.2.6).
+* `TauCeti.Real.hasDerivAt_expIntegralEi`: `Ei′(x) = eˣ/x` for `x ≠ 0`;
+  `TauCeti.Real.strictAntiOn_expIntegralEi` and `TauCeti.Real.strictMonoOn_expIntegralEi`: `Ei`
+  is strictly decreasing on `(−∞, 0)` and strictly increasing on `(0, ∞)`.
 * `TauCeti.Real.tendsto_expIntegralEi_nhdsNE_zero`, `TauCeti.Real.tendsto_expIntegralEi_atBot`,
-  `TauCeti.Real.tendsto_expIntegralEi_atTop`: `Ei(x) → −∞` as `x → 0`, `Ei(x) → 0` as `x → −∞`
-  and `Ei(x) → +∞` as `x → +∞`.
-* `TauCeti.Real.tendsto_setIntegral_exp_div_expIntegralEi`,
-  `TauCeti.Real.tendsto_neg_setIntegral_exp_neg_div_expIntegralEi`: the two principal-value
-  integrals of DLMF 6.2.5.
+  `TauCeti.Real.tendsto_expIntegralEi_atTop`: `Ei(x) → −∞` as `x → 0`, `Ei(x) → 0` as
+  `x → −∞` and `Ei(x) → +∞` as `x → +∞`; more precisely `Ei(x) − ln |x| → γ` as `x → 0`
+  (`TauCeti.Real.tendsto_expIntegralEi_sub_log`).
+* `TauCeti.Real.tendsto_expIntegralEi`, `TauCeti.Real.tendsto_expIntegralEi_Ici`: the two
+  principal-value integrals DLMF 6.2.5, `Ei(x) = ⨍_{−∞}^x eᵗ/t dt = −⨍_{−x}^∞ e^{−t}/t dt`, as
+  limits of the integrals over the complement of `(−ε, ε)`, for every `x ≠ 0`;
+  `TauCeti.Real.integral_Iic_exp_div_eq_expIntegralEi`: `Ei(x) = ∫_{−∞}^x eᵗ/t dt` for `x < 0`,
+  and `TauCeti.Real.integral_exp_div_eq_expIntegralEi_sub`: `∫ₐᵇ eᵗ/t dt = Ei(b) − Ei(a)` on
+  intervals avoiding `0`.
 * `TauCeti.Real.tendsto_expIntegralE_one_neg_add_mul_I`,
-  `TauCeti.Real.tendsto_expIntegralE_one_neg_sub_mul_I`: the boundary values
-  `E₁(−x ± i0) = −Ei(x) ∓ πi` for `x > 0` (DLMF 6.5.1), with their average
-  `TauCeti.Real.tendsto_expIntegralE_one_neg_add_mul_I_add_neg_sub_mul_I_div_two` (DLMF 6.5.2).
+  `TauCeti.Real.tendsto_expIntegralE_one_neg_sub_mul_I`: `E₁(−x ± i0) = −Ei(x) ∓ πi` for `x > 0`
+  (DLMF 6.5.1), as limits of `E₁(−x ± iy)` as `y → 0+`.
+* `TauCeti.Real.ofReal_expIntegralEi_eq_expIntegralELog`:
+  `Ei(x) = −(E₁(x e^{πi}) + E₁(x e^{−πi}))/2` for `x > 0` (DLMF 6.5.2), with `E₁` continued to
+  the logarithmic plane.
 
 ## References
 
 * NIST *Digital Library of Mathematical Functions*, §6.2(i), §6.5 and §6.6,
   <https://dlmf.nist.gov/6.2>.
 * F. W. J. Olver, *Asymptotics and Special Functions*, A K Peters, 1997, Ch. 2, §3.2, p. 41.
-* N. N. Lebedev, *Special Functions and Their Applications*, Dover, 1972, (3.1.7), p. 32.
+* N. N. Lebedev, *Special Functions and Their Applications*, Dover, 1972, (3.1.7), p. 32, and
+  §3.4, pp. 37–38.
+* R. Wong, *Asymptotic Approximations of Integrals*, SIAM, 2001, Ch. I, §5, pp. 28–30.
+* N. M. Temme, *Special Functions*, Wiley, 1996, (7.25), p. 180.
+
+The definition and the statements of DLMF 6.2.5–6.2.7 and 6.5.1–6.5.2 follow B. Braams,
+`lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), files
+`DLMF/ExpIntegrals/Basic/Functions.lean`, `DLMF/ExpIntegrals/AnalyticProperties.lean` and
+`DLMF/ExpIntegrals/Continuation.lean`, adapted to the integral definition of `Ein`, the
+generalized exponential integral and the unoffset logarithmic integral of Tau Ceti.
 -/
 
 public section
 
 noncomputable section
 
-open Filter MeasureTheory Set
-open _root_.Real
-open scoped Nat Topology
+open Complex Filter MeasureTheory Set
+open scoped Nat Real Topology
 
 namespace TauCeti.Real
 
-/-- The **exponential integral** `Ei(x) = γ + ln |x| − Ein(−x)` of a real variable
-(DLMF 6.2.7), where `Ein = TauCeti.expIntegralEin` is real on the real axis. For `x > 0` this is
-the principal value `⨍_{−∞}^x eᵗ/t dt` (DLMF 6.2.5), and for `x < 0` it is `−E₁(−x)`
-(DLMF 6.2.6). At `x = 0` it takes the junk value `γ`. -/
+/-! ### Definition and the relation to `li` -/
+
+/-- The exponential integral `Ei(x) = γ + ln |x| − Ein(−x)` for real `x ≠ 0` (DLMF 6.2.7), the
+principal value `⨍_{−∞}^x eᵗ/t dt`. The value `Ei(0) = γ` is junk. -/
 def expIntegralEi (x : ℝ) : ℝ :=
-  eulerMascheroniConstant + log |x| - (expIntegralEin (-x : ℂ)).re
+  Real.eulerMascheroniConstant + Real.log |x| - (expIntegralEin (-x : ℂ)).re
 
 /-- The defining formula of `TauCeti.Real.expIntegralEi`. -/
 theorem expIntegralEi_def (x : ℝ) :
-    expIntegralEi x = eulerMascheroniConstant + log |x| - (expIntegralEin (-x : ℂ)).re := (rfl)
+    expIntegralEi x =
+      Real.eulerMascheroniConstant + Real.log |x| - (expIntegralEin (-x : ℂ)).re := (rfl)
 
-/-- `Ei(0)` takes the junk value `γ`. -/
+/-- The junk value `Ei(0) = γ`. -/
 @[simp]
-theorem expIntegralEi_zero : expIntegralEi 0 = eulerMascheroniConstant := by
+theorem expIntegralEi_zero : expIntegralEi 0 = Real.eulerMascheroniConstant := by
   simp [expIntegralEi_def]
 
-/-- **DLMF 6.2.7**: `Ei(x) = −Ein(−x) + ln |x| + γ`, as an identity in `ℂ`. DLMF states it for
-`x > 0`; it holds for every `x`, with the junk value at `x = 0`. -/
-theorem ofReal_expIntegralEi (x : ℝ) :
-    (expIntegralEi x : ℂ) = -expIntegralEin (-x : ℂ) + log |x| + eulerMascheroniConstant := by
-  have him : (expIntegralEin (-x : ℂ)).im = 0 := by
-    rw [← Complex.ofReal_neg, expIntegralEin_ofReal_im]
-  apply Complex.ext
-  · simp only [expIntegralEi_def, Complex.ofReal_re, Complex.add_re, Complex.neg_re]
-    ring
-  · simp [him]
-
-/-- **DLMF 6.2.6**: `Ei(−x) = −E₁(x)` for `x > 0`. -/
-theorem ofReal_expIntegralEi_neg {x : ℝ} (hx : 0 < x) :
-    (expIntegralEi (-x) : ℂ) = -expIntegralE 1 x := by
-  rw [ofReal_expIntegralEi, expIntegralE_one (Complex.ofReal_mem_slitPlane.2 hx), abs_neg,
-    abs_of_pos hx, ← Complex.ofReal_log hx.le, Complex.ofReal_neg, neg_neg]
+/-- DLMF's logarithmic integral is `li(x) = Ei(ln x)` (DLMF 6.2.8), for every real `x`; at `x = 1`
+and for `x ≤ 0` both sides take the same junk values. -/
+theorem li_eq_expIntegralEi_log (x : ℝ) : li x = expIntegralEi (Real.log x) := by
+  -- the series of `li` is the series of `−Ein(−ln x)` (DLMF 6.6.4)
+  have hs : HasSum (fun n : ℕ ↦ Real.log x ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ)))
+      (-(expIntegralEin (-(Real.log x) : ℂ)).re) := by
+    rw [← Complex.hasSum_ofReal, Complex.ofReal_neg, ← Complex.ofReal_neg (Real.log x),
+      ofReal_re_expIntegralEin, Complex.ofReal_neg]
+    convert (hasSum_expIntegralEin (-(Real.log x) : ℂ)).neg using 1
+    funext k
+    have h1 : ((-1 : ℂ) ^ k) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
+    push_cast
+    rw [neg_pow (Real.log x : ℂ), pow_succ (-1 : ℂ)]
+    linear_combination (-(Real.log x : ℂ) ^ (k + 1) / ((k + 1)! * (k + 1))) * h1
+  rw [li_def, hs.tsum_eq, expIntegralEi_def, Real.log_abs]
   ring
 
-/-- **DLMF 6.6.2**: `Ei(x) = γ + ln |x| + ∑_{n ≥ 1} xⁿ/(n n!)` for every `x`, written with
-`n = k + 1`. -/
+/-- `Ei(x) = li(eˣ)` for every real `x`. -/
+theorem expIntegralEi_eq_li_exp (x : ℝ) : expIntegralEi x = li (Real.exp x) := by
+  rw [li_eq_expIntegralEi_log, Real.log_exp]
+
+/-- **DLMF 6.6.2**: `Ei(x) = γ + ln |x| + ∑_{n ≥ 1} xⁿ/(n n!)` for every real `x`, written with
+`n = k + 1`; at `x = 0` both sides take the junk value `γ`. -/
 theorem expIntegralEi_eq_add_tsum (x : ℝ) :
-    expIntegralEi x = eulerMascheroniConstant + log |x| +
+    expIntegralEi x = Real.eulerMascheroniConstant + Real.log |x| +
       ∑' n : ℕ, x ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ)) := by
-  have h : HasSum (fun n : ℕ ↦ -(x ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ))))
-      (expIntegralEin (-x : ℂ)).re := by
-    convert Complex.hasSum_re (hasSum_expIntegralEin (-x : ℂ)) using 1
-    funext n
-    rw [pow_succ (-(x : ℂ)), ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg]
-    norm_cast
-    push_cast
-    ring
-  rw [expIntegralEi_def, ← h.tsum_eq, tsum_neg, sub_neg_eq_add]
+  rw [expIntegralEi_eq_li_exp, li_eq_add_log_abs, Real.log_exp]
 
-/-! ### `Ei` and the logarithmic integral -/
+/-! ### Relations to `Ein` and `E₁` -/
 
-/-- **DLMF 6.2.8**: the logarithmic integral is `li(x) = Ei(ln x)`. This holds for every `x`,
-including the junk values of both sides at `x ≤ 0` and `x = 1`. -/
-theorem li_eq_expIntegralEi_log (x : ℝ) : li x = expIntegralEi (log x) := by
-  rw [li_eq_add_log_abs, expIntegralEi_eq_add_tsum]
+/-- **DLMF 6.2.7**, upper sign: `Ei(x) = −Ein(−x) + ln x + γ`. This holds for every real `x`, with
+Mathlib's convention `Real.log x = Real.log |x|`. -/
+theorem ofReal_expIntegralEi (x : ℝ) :
+    (expIntegralEi x : ℂ) =
+      -expIntegralEin (-x : ℂ) + Real.log x + Real.eulerMascheroniConstant := by
+  rw [expIntegralEi_def, Real.log_abs]
+  push_cast
+  rw [← Complex.ofReal_neg x, ofReal_re_expIntegralEin, Complex.ofReal_neg]
+  ring
 
-/-- `Ei(x) = li(eˣ)` for every `x`. -/
-theorem expIntegralEi_eq_li_exp (x : ℝ) : expIntegralEi x = li (exp x) := by
-  rw [li_eq_expIntegralEi_log, log_exp]
+/-- **DLMF 6.2.7**, lower sign: `Ei(−x) = −Ein(x) + ln x + γ`. This holds for every real `x`, with
+Mathlib's convention `Real.log x = Real.log |x|`. -/
+theorem ofReal_expIntegralEi_neg (x : ℝ) :
+    (expIntegralEi (-x) : ℂ) =
+      -expIntegralEin x + Real.log x + Real.eulerMascheroniConstant := by
+  rw [ofReal_expIntegralEi, Complex.ofReal_neg, neg_neg, Real.log_neg_eq_log]
+
+/-- **DLMF 6.2.6**: `Ei(−x) = −E₁(x)` for `x > 0`. -/
+theorem ofReal_expIntegralEi_neg_eq_neg_expIntegralE_one {x : ℝ} (hx : 0 < x) :
+    (expIntegralEi (-x) : ℂ) = -expIntegralE 1 x := by
+  rw [ofReal_expIntegralEi_neg, expIntegralE_one (Complex.ofReal_mem_slitPlane.2 hx),
+    Complex.ofReal_log hx.le]
+  ring
 
 /-! ### Derivative and monotonicity -/
 
 /-- `Ei′(x) = eˣ/x` for `x ≠ 0`. -/
 theorem hasDerivAt_expIntegralEi {x : ℝ} (hx : x ≠ 0) :
-    HasDerivAt expIntegralEi (exp x / x) x :=
-  (hasDerivAt_li_exp hx).congr_of_eventuallyEq (.of_forall expIntegralEi_eq_li_exp)
+    HasDerivAt expIntegralEi (Real.exp x / x) x := by
+  rw [funext expIntegralEi_eq_li_exp]
+  exact hasDerivAt_li_exp hx
 
-/-- `Ei′(x) = eˣ/x` for `x ≠ 0`. -/
-theorem deriv_expIntegralEi {x : ℝ} (hx : x ≠ 0) : deriv expIntegralEi x = exp x / x :=
-  (hasDerivAt_expIntegralEi hx).deriv
+/-- `Ei` is differentiable at every `x ≠ 0`. -/
+theorem differentiableAt_expIntegralEi {x : ℝ} (hx : x ≠ 0) :
+    DifferentiableAt ℝ expIntegralEi x :=
+  (hasDerivAt_expIntegralEi hx).differentiableAt
 
-/-- `Ei` is differentiable away from `0`. -/
-theorem differentiableOn_expIntegralEi : DifferentiableOn ℝ expIntegralEi {0}ᶜ := fun _ hx ↦
-  (hasDerivAt_expIntegralEi hx).differentiableAt.differentiableWithinAt
-
-/-- `Ei` is continuous away from `0`, so on `(−∞, 0)` and on `(0, ∞)`. -/
-theorem continuousOn_expIntegralEi : ContinuousOn expIntegralEi {0}ᶜ :=
-  differentiableOn_expIntegralEi.continuousOn
+/-- `Ei` is continuous on `(−∞, 0) ∪ (0, ∞)`. -/
+theorem continuousOn_expIntegralEi : ContinuousOn expIntegralEi {0}ᶜ := fun _ hx ↦
+  (hasDerivAt_expIntegralEi hx).continuousAt.continuousWithinAt
 
 /-- `Ei` is strictly increasing on `(0, ∞)`. -/
 theorem strictMonoOn_expIntegralEi : StrictMonoOn expIntegralEi (Ioi 0) := by
   refine strictMonoOn_of_deriv_pos (convex_Ioi 0)
-    (continuousOn_expIntegralEi.mono fun x hx ↦ ne_of_gt hx) fun x hx ↦ ?_
+    (continuousOn_expIntegralEi.mono fun x hx ↦ (ne_of_gt hx)) fun x hx ↦ ?_
   rw [interior_Ioi] at hx
-  rw [deriv_expIntegralEi (ne_of_gt hx)]
-  exact div_pos (exp_pos x) hx
+  rw [(hasDerivAt_expIntegralEi (ne_of_gt hx)).deriv]
+  exact div_pos (Real.exp_pos x) hx
 
 /-- `Ei` is strictly decreasing on `(−∞, 0)`. -/
 theorem strictAntiOn_expIntegralEi : StrictAntiOn expIntegralEi (Iio 0) := by
   refine strictAntiOn_of_deriv_neg (convex_Iio 0)
-    (continuousOn_expIntegralEi.mono fun x hx ↦ ne_of_lt hx) fun x hx ↦ ?_
+    (continuousOn_expIntegralEi.mono fun x hx ↦ (ne_of_lt hx)) fun x hx ↦ ?_
   rw [interior_Iio] at hx
-  rw [deriv_expIntegralEi (ne_of_lt hx)]
-  exact div_neg_of_pos_of_neg (exp_pos x) hx
+  rw [(hasDerivAt_expIntegralEi (ne_of_lt hx)).deriv]
+  exact div_neg_of_pos_of_neg (Real.exp_pos x) hx
 
 /-! ### Limits -/
 
+/-- `Ei(x) − ln |x| → γ` as `x → 0`: the logarithmic singularity of `Ei` at the origin. -/
+theorem tendsto_expIntegralEi_sub_log :
+    Tendsto (fun x ↦ expIntegralEi x - Real.log |x|) (𝓝 0)
+      (𝓝 Real.eulerMascheroniConstant) := by
+  have hc : Continuous fun x : ℝ ↦ (expIntegralEin (-x : ℂ)).re :=
+    Complex.continuous_re.comp
+      (differentiable_expIntegralEin.continuous.comp Complex.continuous_ofReal.neg)
+  have h := (hc.tendsto 0).const_sub Real.eulerMascheroniConstant
+  simp only [Complex.ofReal_zero, neg_zero, expIntegralEin_zero, Complex.zero_re, sub_zero] at h
+  refine h.congr fun x ↦ ?_
+  rw [expIntegralEi_def]
+  ring
+
 /-- `Ei(x) → −∞` as `x → 0`, from either side. -/
 theorem tendsto_expIntegralEi_nhdsNE_zero : Tendsto expIntegralEi (𝓝[≠] 0) atBot := by
-  have hser : Tendsto (fun x : ℝ ↦ ∑' n : ℕ, x ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ)))
-      (𝓝[≠] 0) (𝓝 0) := by
-    simpa using (continuous_tsum_pow_div_mul_factorial.tendsto 0).mono_left nhdsWithin_le_nhds
-  refine ((tendsto_atBot_add_const_left _ eulerMascheroniConstant
-    tendsto_log_nhdsNE_zero).atBot_add hser).congr fun x ↦ ?_
-  rw [expIntegralEi_eq_add_tsum, log_abs]
+  have hlog : Tendsto (fun x : ℝ ↦ Real.log |x|) (𝓝[≠] 0) atBot := by
+    simpa only [Real.log_abs] using Real.tendsto_log_nhdsNE_zero
+  refine ((tendsto_expIntegralEi_sub_log.mono_left nhdsWithin_le_nhds).add_atBot hlog).congr
+    fun x ↦ ?_
+  rw [sub_add_cancel]
+
+/-- `Ei′(x) = eˣ/x` for every `x`; at `x = 0`, where `Ei` is not differentiable, both sides take
+the junk value `0`. -/
+@[simp]
+theorem deriv_expIntegralEi (x : ℝ) : deriv expIntegralEi x = Real.exp x / x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · refine (deriv_zero_of_not_differentiableAt fun h ↦ ?_).trans (div_zero _).symm
+    exact not_tendsto_nhds_of_tendsto_atBot tendsto_expIntegralEi_nhdsNE_zero _
+      (h.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
+  · exact (hasDerivAt_expIntegralEi hx).deriv
 
 /-- `Ei(x) → 0` as `x → −∞`. -/
-theorem tendsto_expIntegralEi_atBot : Tendsto expIntegralEi atBot (𝓝 0) :=
-  tendsto_li_exp_atBot.congr fun x ↦ (expIntegralEi_eq_li_exp x).symm
+theorem tendsto_expIntegralEi_atBot : Tendsto expIntegralEi atBot (𝓝 0) := by
+  rw [funext expIntegralEi_eq_li_exp]
+  exact tendsto_li_exp_atBot
 
 /-- `Ei(x) → +∞` as `x → +∞`. -/
-theorem tendsto_expIntegralEi_atTop : Tendsto expIntegralEi atTop atTop :=
-  (tendsto_li_atTop.comp tendsto_exp_atTop).congr fun x ↦ (expIntegralEi_eq_li_exp x).symm
+theorem tendsto_expIntegralEi_atTop : Tendsto expIntegralEi atTop atTop := by
+  rw [funext expIntegralEi_eq_li_exp]
+  exact tendsto_li_atTop.comp Real.tendsto_exp_atTop
 
-/-! ### Integral representations -/
+/-! ### The principal-value integrals DLMF 6.2.5 -/
 
 /-- On an interval avoiding `0`, `∫ₐᵇ eᵗ/t dt = Ei(b) − Ei(a)`. -/
 theorem integral_exp_div_eq_expIntegralEi_sub {a b : ℝ} (h0 : (0 : ℝ) ∉ uIcc a b) :
-    ∫ t in a..b, exp t / t = expIntegralEi b - expIntegralEi a := by
+    ∫ t in a..b, Real.exp t / t = expIntegralEi b - expIntegralEi a := by
   rw [expIntegralEi_eq_li_exp, expIntegralEi_eq_li_exp]
   exact integral_exp_div_eq_li_exp_sub h0
 
 /-- For `x < 0`, `Ei(x) = ∫_{−∞}^x eᵗ/t dt`, an absolutely convergent integral. -/
 theorem integral_Iic_exp_div_eq_expIntegralEi {x : ℝ} (hx : x < 0) :
-    ∫ t in Iic x, exp t / t = expIntegralEi x := by
+    ∫ t in Iic x, Real.exp t / t = expIntegralEi x := by
   rw [expIntegralEi_eq_li_exp]
   exact integral_Iic_exp_div_eq_li_exp hx
 
-/-- The logarithmic singularities of `Ei(−ε)` and `Ei(ε)` cancel: `Ei(−ε) − Ei(ε) → 0` as
-`ε → 0`. -/
-private theorem tendsto_expIntegralEi_neg_sub_expIntegralEi :
-    Tendsto (fun ε : ℝ ↦ expIntegralEi (-ε) - expIntegralEi ε) (𝓝 0) (𝓝 0) := by
-  have hc : Continuous fun ε : ℝ ↦
-      (∑' n : ℕ, (-ε) ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ))) -
-        ∑' n : ℕ, ε ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ)) := by
-    exact (continuous_tsum_pow_div_mul_factorial.comp continuous_neg).sub
-      continuous_tsum_pow_div_mul_factorial
-  have h := hc.tendsto 0
-  simp only [neg_zero, sub_self] at h
-  refine h.congr fun ε ↦ ?_
-  rw [expIntegralEi_eq_add_tsum, expIntegralEi_eq_add_tsum, abs_neg]
-  ring
-
-/-- **DLMF 6.2.5**, second form: for `x > 0`, `Ei(x)` is the principal value
-`⨍_{−∞}^x eᵗ/t dt`, the limit as `ε → 0+` of the integral over `(−∞, x] \ (−ε, ε)`. For `x < 0`
-the excised interval is eventually disjoint from `(−∞, x]`, and the integral is
-`TauCeti.Real.integral_Iic_exp_div_eq_expIntegralEi`. -/
-theorem tendsto_setIntegral_exp_div_expIntegralEi {x : ℝ} (hx : x ≠ 0) :
-    Tendsto (fun ε : ℝ ↦ ∫ t in Iic x \ Ioo (-ε) ε, exp t / t) (𝓝[>] 0)
+/-- **DLMF 6.2.5**, second integral: `Ei(x) = ⨍_{−∞}^x eᵗ/t dt` for `x ≠ 0`, as the limit as
+`ε → 0+` of the integrals over `(−∞, x] \ (−ε, ε)`. For `x < 0` these integrals are eventually
+the ordinary integral `∫_{−∞}^x eᵗ/t dt`. -/
+theorem tendsto_expIntegralEi {x : ℝ} (hx : x ≠ 0) :
+    Tendsto (fun ε : ℝ ↦ ∫ t in Iic x \ Ioo (-ε) ε, Real.exp t / t) (𝓝[>] 0)
       (𝓝 (expIntegralEi x)) := by
-  rcases hx.lt_or_gt with hx | hx
+  rcases hx.lt_or_gt with hneg | hpos
   · refine tendsto_const_nhds.congr' ?_
-    filter_upwards [Ioo_mem_nhdsGT (neg_pos.2 hx)] with ε ⟨_, hεx⟩
-    rw [sdiff_eq_left.2 (Set.disjoint_left.2 fun t htx ht ↦ by linarith [ht.1, mem_Iic.1 htx]),
-      integral_Iic_exp_div_eq_expIntegralEi hx]
-  have hlim : Tendsto (fun ε : ℝ ↦ expIntegralEi x + (expIntegralEi (-ε) - expIntegralEi ε))
-      (𝓝[>] 0) (𝓝 (expIntegralEi x)) := by
-    simpa using tendsto_const_nhds.add
-      (tendsto_expIntegralEi_neg_sub_expIntegralEi.mono_left nhdsWithin_le_nhds)
-  refine hlim.congr' ?_
-  filter_upwards [Ioo_mem_nhdsGT hx] with ε ⟨hε0, hεx⟩
-  have hset : Iic x \ Ioo (-ε) ε = Iic (-ε) ∪ Icc ε x := by
+    filter_upwards [Ioo_mem_nhdsGT (neg_pos.2 hneg)] with ε hε
+    rw [sdiff_eq_left.2 (Set.disjoint_left.2 fun t h1 h2 ↦ by
+      linarith [mem_Iic.1 h1, h2.1, hε.2]), integral_Iic_exp_div_eq_expIntegralEi hneg]
+  -- for `0 < ε < x` the integral is `Ei(−ε) + Ei(x) − Ei(ε)`, and `Ei(−ε) − Ei(ε) → 0`
+  have hsub : Tendsto (fun ε : ℝ ↦ expIntegralEi (-ε) - expIntegralEi ε) (𝓝 0) (𝓝 0) := by
+    have h := (tendsto_expIntegralEi_sub_log.comp (continuous_neg.tendsto' 0 0 neg_zero)).sub
+      tendsto_expIntegralEi_sub_log
+    rw [sub_self] at h
+    refine h.congr fun ε ↦ ?_
+    simp only [Function.comp_apply, abs_neg]
+    ring
+  have h := (hsub.mono_left (nhdsWithin_le_nhds (s := Ioi 0))).const_add (expIntegralEi x)
+  rw [add_zero] at h
+  refine h.congr' ?_
+  filter_upwards [Ioo_mem_nhdsGT hpos] with ε hε
+  have hS : Iic x \ Ioo (-ε) ε = Iic (-ε) ∪ Icc ε x := by
     ext t
-    simp only [Set.mem_sdiff, mem_Iic, mem_Ioo, not_and, not_lt, mem_union, mem_Icc]
+    simp only [Set.mem_sdiff, mem_Iic, mem_Ioo, not_and_or, not_lt, mem_union, mem_Icc]
     constructor
-    · rintro ⟨htx, ht⟩
-      by_cases h : -ε < t
-      · exact Or.inr ⟨ht h, htx⟩
-      · exact Or.inl (not_lt.1 h)
-    · rintro (ht | ⟨ht, htx⟩)
-      · exact ⟨by linarith, fun h ↦ absurd h (not_lt.2 ht)⟩
-      · exact ⟨htx, fun _ ↦ ht⟩
+    · rintro ⟨h1, h2 | h2⟩
+      · exact Or.inl h2
+      · exact Or.inr ⟨h2, h1⟩
+    · rintro (h1 | ⟨h1, h2⟩)
+      · exact ⟨by linarith [hε.1], Or.inl h1⟩
+      · exact ⟨h2, Or.inr h1⟩
   have hdisj : Disjoint (Iic (-ε)) (Icc ε x) :=
-    Set.disjoint_left.2 fun t ht ht' ↦ by
-      simp only [mem_Iic, mem_Icc] at ht ht'
-      linarith [ht'.1]
-  have h0 : (0 : ℝ) ∉ uIcc ε x := by
-    rw [uIcc_of_le hεx.le]
-    exact fun h ↦ by linarith [h.1]
-  have hcont : ContinuousOn (fun t : ℝ ↦ exp t / t) (Icc ε x) := fun t ht ↦
-    (continuous_exp.continuousAt.div continuousAt_id (hε0.trans_le ht.1).ne').continuousWithinAt
-  rw [hset, setIntegral_union hdisj measurableSet_Icc
-      (integrableOn_exp_div_Iic (neg_lt_zero.2 hε0)) (hcont.integrableOn_compact isCompact_Icc),
-    integral_Iic_exp_div_eq_expIntegralEi (neg_lt_zero.2 hε0), integral_Icc_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le hεx.le, integral_exp_div_eq_expIntegralEi_sub h0]
+    Set.disjoint_left.2 fun t h1 h2 ↦ by linarith [mem_Iic.1 h1, h2.1, hε.1]
+  have hcont : ContinuousOn (fun t ↦ Real.exp t / t) (Icc ε x) :=
+    Real.continuous_exp.continuousOn.div continuousOn_id fun t ht ↦ (hε.1.trans_le ht.1).ne'
+  have hIcc : ∫ t in Icc ε x, Real.exp t / t = expIntegralEi x - expIntegralEi ε := by
+    rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hε.2.le,
+      integral_exp_div_eq_expIntegralEi_sub fun h0 ↦ ?_]
+    rw [uIcc_of_le hε.2.le] at h0
+    exact absurd h0.1 (not_le.2 hε.1)
+  rw [hS, setIntegral_union hdisj measurableSet_Icc
+    (integrableOn_exp_div_Iic (neg_lt_zero.2 hε.1)) hcont.integrableOn_Icc,
+    integral_Iic_exp_div_eq_expIntegralEi (neg_lt_zero.2 hε.1), hIcc]
   ring
 
-/-- **DLMF 6.2.5**, first form: for `x > 0`, `Ei(x)` is the negative of the principal value
-`⨍_{−x}^∞ e^{−t}/t dt`, the limit as `ε → 0+` of the integral over `[−x, ∞) \ (−ε, ε)`. As in
-`TauCeti.Real.tendsto_setIntegral_exp_div_expIntegralEi`, the limit also holds for `x < 0`. -/
-theorem tendsto_neg_setIntegral_exp_neg_div_expIntegralEi {x : ℝ} (hx : x ≠ 0) :
-    Tendsto (fun ε : ℝ ↦ -∫ t in Ici (-x) \ Ioo (-ε) ε, exp (-t) / t) (𝓝[>] 0)
+/-- **DLMF 6.2.5**, first integral: `Ei(x) = −⨍_{−x}^∞ e^{−t}/t dt` for `x ≠ 0`, as the limit as
+`ε → 0+` of the integrals over `[−x, ∞) \ (−ε, ε)`. -/
+theorem tendsto_expIntegralEi_Ici {x : ℝ} (hx : x ≠ 0) :
+    Tendsto (fun ε : ℝ ↦ -∫ t in Ici (-x) \ Ioo (-ε) ε, Real.exp (-t) / t) (𝓝[>] 0)
       (𝓝 (expIntegralEi x)) := by
-  refine (tendsto_setIntegral_exp_div_expIntegralEi hx).congr fun ε ↦ ?_
-  have hemb : MeasurableEmbedding fun t : ℝ ↦ -t :=
-    (Homeomorph.neg ℝ).isClosedEmbedding.measurableEmbedding
-  have h := hemb.setIntegral_map (μ := volume) (fun t : ℝ ↦ exp t / t) (Iic x \ Ioo (-ε) ε)
-  rw [Measure.map_neg_eq_self] at h
-  have hpre : (fun t : ℝ ↦ -t) ⁻¹' (Iic x \ Ioo (-ε) ε) = Ici (-x) \ Ioo (-ε) ε := by
+  refine (tendsto_expIntegralEi hx).congr fun ε ↦ ?_
+  -- the substitution `t ↦ −t`
+  have hpre : Neg.neg ⁻¹' (Iic x \ Ioo (-ε) ε) = Ici (-x) \ Ioo (-ε) ε := by
     ext t
-    simp only [mem_preimage, Set.mem_sdiff, mem_Iic, mem_Ici, mem_Ioo]
-    constructor <;> rintro ⟨h1, h2⟩ <;>
-      exact ⟨by linarith, fun h3 ↦ h2 ⟨by linarith [h3.2], by linarith [h3.1]⟩⟩
-  rw [h, hpre, ← integral_neg]
-  refine setIntegral_congr_fun ((measurableSet_Ici).diff measurableSet_Ioo) fun t _ ↦ ?_
+    simp only [mem_preimage, Set.mem_sdiff, mem_Iic, mem_Ici, mem_Ioo, neg_le, neg_lt_neg_iff,
+      neg_lt]
+    tauto
+  have h := (Measure.measurePreserving_neg (volume : Measure ℝ)).setIntegral_preimage_emb
+    (MeasurableEquiv.neg ℝ).measurableEmbedding (fun t ↦ Real.exp t / t) (Iic x \ Ioo (-ε) ε)
+  rw [hpre] at h
+  rw [← h, ← integral_neg]
+  refine setIntegral_congr_fun (measurableSet_Ici.diff measurableSet_Ioo) fun t _ ↦ ?_
   rw [div_neg]
 
-/-! ### Boundary values of `E₁` on the negative real axis -/
+/-! ### `E₁` on the negative real axis: DLMF 6.5.1–6.5.2 -/
 
-/-- **DLMF 6.5.1**, upper sign: for `x > 0`, `E₁(−x + iy) → −Ei(x) − πi` as `y → 0+`. -/
+/-- **DLMF 6.5.1**, upper branch: `E₁(e^{ln x + πi}) = −Ei(x) − πi` for `x > 0`. -/
+theorem expIntegralELog_one_log_add_pi_mul_I {x : ℝ} (hx : 0 < x) :
+    expIntegralELog 1 (Real.log x + π * I) = -(expIntegralEi x : ℂ) - π * I := by
+  rw [expIntegralELog_one_add_pi_mul_I, ← Complex.ofReal_exp, Real.exp_log hx,
+    ofReal_expIntegralEi]
+  ring
+
+/-- **DLMF 6.5.1**, lower branch: `E₁(e^{ln x − πi}) = −Ei(x) + πi` for `x > 0`. -/
+theorem expIntegralELog_one_log_sub_pi_mul_I {x : ℝ} (hx : 0 < x) :
+    expIntegralELog 1 (Real.log x - π * I) = -(expIntegralEi x : ℂ) + π * I := by
+  rw [expIntegralELog_one_sub_pi_mul_I, ← Complex.ofReal_exp, Real.exp_log hx,
+    ofReal_expIntegralEi]
+  ring
+
+/-- **DLMF 6.5.1**, upper sign: `E₁(−x + iy) → −Ei(x) − πi` as `y → 0+`, for `x > 0`. -/
 theorem tendsto_expIntegralE_one_neg_add_mul_I {x : ℝ} (hx : 0 < x) :
-    Tendsto (fun y : ℝ ↦ expIntegralE 1 (-x + y * Complex.I)) (𝓝[>] 0)
-      (𝓝 (-expIntegralEi x - π * Complex.I)) := by
-  have hpath : Tendsto (fun y : ℝ ↦ (-x : ℂ) + y * Complex.I) (𝓝[>] 0)
-      (𝓝[{z : ℂ | 0 ≤ z.im}] (-x : ℂ)) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have hc : Continuous fun y : ℝ ↦ (-x : ℂ) + y * Complex.I := by fun_prop
-      simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with y (hy : 0 < y)
-      simpa using hy.le
-  have hlog := (Complex.tendsto_log_nhdsWithin_im_nonneg_of_re_neg_of_im_zero
-    (z := -x) (by simpa using hx) (by simp)).comp hpath
-  have hEin := (differentiable_expIntegralEin.continuous.tendsto _).comp
-    (hpath.mono_right nhdsWithin_le_nhds)
-  have hlim := (hEin.sub hlog).sub_const (eulerMascheroniConstant : ℂ)
-  convert hlim.congr' ?_ using 2
-  · rw [ofReal_expIntegralEi, norm_neg, Complex.norm_real, Real.norm_eq_abs]
-    ring
-  · filter_upwards [self_mem_nhdsWithin] with y (hy : 0 < y)
-    have hs : (-x : ℂ) + y * Complex.I ∈ Complex.slitPlane :=
-      Complex.mem_slitPlane_iff.2 (Or.inr (by simpa using hy.ne'))
-    exact (expIntegralE_one hs).symm
+    Tendsto (fun y : ℝ ↦ expIntegralE 1 (-x + y * I)) (𝓝[>] 0)
+      (𝓝 (-(expIntegralEi x : ℂ) - π * I)) := by
+  simpa only [expIntegralE_one_left, ← expIntegralELog_one_left,
+    expIntegralELog_one_log_add_pi_mul_I hx] using
+    tendsto_upperIncompleteGamma_neg_add_mul_I 0 hx
 
-/-- **DLMF 6.5.1**, lower sign: for `x > 0`, `E₁(−x − iy) → −Ei(x) + πi` as `y → 0+`, the
-conjugate of the upper sign. -/
+/-- **DLMF 6.5.1**, lower sign: `E₁(−x − iy) → −Ei(x) + πi` as `y → 0+`, for `x > 0`. -/
 theorem tendsto_expIntegralE_one_neg_sub_mul_I {x : ℝ} (hx : 0 < x) :
-    Tendsto (fun y : ℝ ↦ expIntegralE 1 (-x - y * Complex.I)) (𝓝[>] 0)
-      (𝓝 (-expIntegralEi x + π * Complex.I)) := by
-  convert (Complex.continuous_conj.tendsto _).comp (tendsto_expIntegralE_one_neg_add_mul_I hx)
-    using 2 with y
-  · rw [Function.comp_apply, ← expIntegralE_one_conj]
-    simp [sub_eq_add_neg]
-  · simp
+    Tendsto (fun y : ℝ ↦ expIntegralE 1 (-x - y * I)) (𝓝[>] 0)
+      (𝓝 (-(expIntegralEi x : ℂ) + π * I)) := by
+  simpa only [expIntegralE_one_left, ← expIntegralELog_one_left,
+    expIntegralELog_one_log_sub_pi_mul_I hx] using
+    tendsto_upperIncompleteGamma_neg_sub_mul_I 0 hx
 
-/-- **DLMF 6.5.2**: for `x > 0`, `Ei(x)` is minus the average of the boundary values of `E₁` from
-above and below the cut at `−x`: `(E₁(−x + iy) + E₁(−x − iy))/2 → −Ei(x)` as `y → 0+`. -/
-theorem tendsto_expIntegralE_one_neg_add_mul_I_add_neg_sub_mul_I_div_two {x : ℝ} (hx : 0 < x) :
-    Tendsto (fun y : ℝ ↦
-        (expIntegralE 1 (-x + y * Complex.I) + expIntegralE 1 (-x - y * Complex.I)) / 2)
-      (𝓝[>] 0) (𝓝 (-expIntegralEi x)) := by
-  convert ((tendsto_expIntegralE_one_neg_add_mul_I hx).add
-    (tendsto_expIntegralE_one_neg_sub_mul_I hx)).div_const 2 using 2
+/-- **DLMF 6.5.2**: `Ei(x) = −(E₁(x e^{πi}) + E₁(x e^{−πi}))/2` for `x > 0`, with `E₁` continued to
+the logarithmic plane by `TauCeti.expIntegralELog 1`. -/
+theorem ofReal_expIntegralEi_eq_expIntegralELog {x : ℝ} (hx : 0 < x) :
+    (expIntegralEi x : ℂ) =
+      -(expIntegralELog 1 (Real.log x + π * I) + expIntegralELog 1 (Real.log x - π * I)) / 2 := by
+  rw [expIntegralELog_one_log_add_pi_mul_I hx, expIntegralELog_one_log_sub_pi_mul_I hx]
   ring
 
 end TauCeti.Real

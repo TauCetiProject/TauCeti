@@ -51,14 +51,14 @@ variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
 /-- The represented center-quotient projection is a central isogeny. -/
 theorem isCentralIsogeny_centerQuotientι (hH : semisimpleCommHopfAlgProperty k H) :
-    CommHopfAlgCat.IsCentralIsogeny hH.reductive.centerQuotientι :=
+    CommHopfAlgCat.IsCentralIsogeny H.centerQuotientι :=
   hH.reductive.isCentralIsogeny_centerQuotientι_of_moduleFinite hH.moduleFinite_centerCoordinate
 
 /-- The represented quotient of a semisimple affine group by its scheme-theoretic center is
 semisimple. -/
 theorem semisimple_centerQuotient (hH : semisimpleCommHopfAlgProperty k H) :
-    semisimpleCommHopfAlgProperty k hH.reductive.centerQuotient :=
-  hH.of_isCentralIsogeny hH.reductive.centerQuotientι hH.isCentralIsogeny_centerQuotientι
+    semisimpleCommHopfAlgProperty k H.centerQuotient :=
+  hH.of_isCentralIsogeny H.centerQuotientι hH.isCentralIsogeny_centerQuotientι
 
 end semisimpleCommHopfAlgProperty
 

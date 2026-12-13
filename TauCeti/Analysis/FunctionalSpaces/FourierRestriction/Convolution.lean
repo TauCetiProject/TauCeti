@@ -179,9 +179,10 @@ private theorem memLp_convolution_fst (hh : Measurable h) (hw : Measurable w)
     (hFμ : MemLp F 2 (fourierRestrictionMeasure m h w b)) :
     MemLp (fun p => (g ⋆[lsmul 𝕜 𝕜] fun τ => F (τ, p.2)) p.1) 2
       (fourierRestrictionMeasure m h w b) := by
-  refine (eLpNorm_fourierRestrictionMeasure_convolution_le hh hw b hg hF).trans_lt ?_
+  refine (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+    ((eLpNorm_fourierRestrictionMeasure_convolution_le hh hw b hg hF).trans_lt ?_)
   rw [lintegral_eNorm_mul_ofReal_eq hgi]
-  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hFμ
+  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hFμ.eLpNorm_lt_top
 
 omit [NormedSpace ℝ E] in
 /-- For a kernel with `∫ ⟨ρ⟩^{|b|} |g(ρ)| dρ < ∞` and `F ∈ X^{w,b}_h`, the integral defining the
@@ -198,7 +199,7 @@ private theorem ae_integrable_smul_comp_sub (hh : Measurable h) (hw : Measurable
     simpa only [eNorm_smul] using hG.eNorm.lintegral_prod_right'
   have hlt := (eLpNorm_fourierRestrictionMeasure_lintegral_mul_comp_sub_le hh hw b hg.eNorm
     hF).trans_lt (ENNReal.mul_lt_top ((lintegral_eNorm_mul_ofReal_eq hgi).trans_lt
-      ENNReal.ofReal_lt_top) hFμ)
+      ENNReal.ofReal_lt_top) hFμ.eLpNorm_lt_top)
   have hsq := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top hlt
   simp only [eNorm_eq_self] at hsq
   filter_upwards [ae_lt_top' (hN.pow_const _) hsq.ne, hG.prodMk_left] with p hp hpm
