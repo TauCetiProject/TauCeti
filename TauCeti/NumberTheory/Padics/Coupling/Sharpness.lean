@@ -14,8 +14,8 @@ import TauCeti.Data.Finsupp.Factorial
 /-!
 # The sharp coefficient of a coupling family
 
-In the distinguished copy substitute `z′ + z″` and in each other copy substitute a
-multiple of `z′`. For a coupling family of multiplicities `j`, the selected source degree has
+In the distinguished copy substitute the sum of the source and partner variables. In each other
+copy substitute a multiple of the source variable. For multiplicities `j`, the selected degree has
 `p ^ e i * j i` at source `i`. The selected partner degree counts `j i` at its partner.
 The theorem computes the norm of the coefficient at these two degrees when the original
 product of rescalings is integral. In additive valuations the answer is the total multiplicity
