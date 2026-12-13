@@ -18,7 +18,9 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Field.Basic
 
 /-!
 # Finite products and sums in a field
@@ -39,6 +41,8 @@ as `w` tends to infinity.
 
 * `Multiset.prod_map_add_eq_pow_mul`: factoring `w ^ a.card` out of a multiset product of
   `x + w` for `w ≠ 0` in a semifield.
+* `Finset.sum_range_natCast_add_inv_two`: the first `n` unit interval midpoints sum to `n ^ 2 / 2`
+  in a division semiring where `2 ≠ 0`.
 * `Finset.sum_range_natCast`, `Finset.sum_range_natCast_sq`: sums of naturals and their squares in
   a division ring where `2 ≠ 0` (and, for the squares, also `3 ≠ 0`).
 * `Finset.prod_pow_sub_one`: factoring `q ^ (∑ i ∈ s, f i)` out of `∏ i ∈ s, (q ^ f i - 1)`.
@@ -104,15 +108,13 @@ theorem prod_sub_pow_eq_pow_sum_mul_prod_one_sub_mul_inv_pow {ι K : Type*} [Fie
   congr 1
   field_simp
 
--- The midpoints of the unit intervals below n sum to half the area of the n-by-n square.
-private theorem sum_range_natCast_add_inv_two {K : Type*} [DivisionSemiring K] [NeZero (2 : K)]
+/-- The midpoints `k + 1/2` of the first `n` unit intervals sum to `n ^ 2 / 2`.
+Doubling each midpoint gives the corresponding odd number `2 * k + 1`. -/
+theorem sum_range_natCast_add_inv_two {K : Type*} [DivisionSemiring K] [NeZero (2 : K)]
     (n : ℕ) : ∑ k ∈ range n, ((k : K) + 2⁻¹) = (n : K) ^ 2 / 2 := by
-  induction n with
-  | zero => simp
-  | succ k ih =>
-    rw [sum_range_succ, ih, Nat.cast_succ, (Commute.one_right (k : K)).add_sq]
-    simp only [mul_one, one_pow, two_mul, add_div, add_halves, one_div]
-    rw [add_assoc]
+  rw [eq_div_iff two_ne_zero, sum_mul]
+  simp only [add_mul, inv_mul_cancel₀ (NeZero.ne (2 : K))]
+  simpa [sq, two_mul, mul_two] using congrArg (Nat.cast : ℕ → K) (sum_range_add_two_mul 0 n)
 
 /-- The increments `a * u + (k * a + a / 2) * a * X` of the quadratic
 `t ↦ t * u + t ^ 2 * X / 2` along the grid `k * a` sum, over `k < n`, to the increment
@@ -231,13 +233,6 @@ theorem sum_sq_div_sub_sq_sum_div {ι K : Type*} [Field K] (s : Finset ι) {a b 
   · field_simp
     ring
 
--- Partial fractions for consecutive nonzero elements in a division ring.
-private theorem inv_mul_add_one_eq_inv_sub_inv {K : Type*} [DivisionRing K] {x : K}
-    (hx : x ≠ 0) (hx' : x + 1 ≠ 0) :
-    (x * (x + 1))⁻¹ = x⁻¹ - (x + 1)⁻¹ := by
-  have hc : Commute x (x + 1) := (Commute.refl x).add_right (Commute.one_right x)
-  rw [hc.inv_sub_inv hx hx', add_sub_cancel_left, one_div]
-
 /-- **A telescoping sum.** In a division ring of characteristic zero, for natural numbers `k ≤ N`,
 `∑_{k ≤ n < N} ((n + 1)(n + 2))⁻¹ = (k + 1)⁻¹ - (N + 1)⁻¹`. -/
 theorem sum_Ico_inv_add_one_mul_add_two {K : Type*} [DivisionRing K] [CharZero K] {k N : ℕ}
@@ -246,7 +241,7 @@ theorem sum_Ico_inv_add_one_mul_add_two {K : Type*} [DivisionRing K] [CharZero K
   have hstep (n : ℕ) : (((n : K) + 1) * ((n : K) + 2))⁻¹ =
       ((n : K) + 1)⁻¹ - (↑(n + 1) + 1 : K)⁻¹ := by
     simpa [add_assoc, one_add_one_eq_two] using
-      inv_mul_add_one_eq_inv_sub_inv (K := K) (Nat.cast_add_one_ne_zero n)
+      TauCeti.inv_mul_add_one_eq_inv_sub_inv (K := K) (Nat.cast_add_one_ne_zero n)
         (by simpa using Nat.cast_add_one_ne_zero (R := K) (n + 1))
   rw [sum_congr rfl fun n _ ↦ hstep n]
   -- The reciprocal difference is the forward difference of the negative reciprocal.
