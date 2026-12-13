@@ -117,8 +117,7 @@ theorem energyNorm_sub_comm (W : Matrix ι ι 𝕜) (u w : ι → 𝕜) :
 theorem energyNorm_smul (W : Matrix ι ι 𝕜) (c : 𝕜) (v : ι → 𝕜) :
     energyNorm W (c • v) = ‖c‖ * energyNorm W v := by
   have h : star (c • v) ⬝ᵥ (W *ᵥ (c • v)) = ((‖c‖ ^ 2 : ℝ) : 𝕜) * (star v ⬝ᵥ (W *ᵥ v)) := by
-    rw [star_smul, mulVec_smul, smul_dotProduct, dotProduct_smul, smul_smul, smul_eq_mul,
-      RCLike.star_def, RCLike.conj_mul, ofReal_pow]
+    simp [mulVec_smul, ← mul_assoc, RCLike.mul_conj]
   rw [energyNorm_def, energyNorm_def, h, re_ofReal_mul,
     Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg c)]
 
@@ -166,9 +165,7 @@ theorem PosDef.exists_mem_forall_star_dotProduct_mulVec_sub_eq_zero (hW : W.PosD
   set c := (Vᴴ * W * V)⁻¹ *ᵥ (Vᴴ *ᵥ (W *ᵥ e)) with hc
   -- The normal equations `(Vᴴ W V) c = Vᴴ W e`.
   have hnormal : Vᴴ *ᵥ (W *ᵥ (V *ᵥ c)) = Vᴴ *ᵥ (W *ᵥ e) := by
-    rw [show Vᴴ *ᵥ (W *ᵥ (V *ᵥ c)) = (Vᴴ * W * V) *ᵥ c by
-        simp only [mulVec_mulVec, Matrix.mul_assoc], hc, mulVec_mulVec, mul_nonsing_inv _ hG,
-      one_mulVec]
+    simp [hc, mulVec_mulVec, ← Matrix.mul_assoc, mul_nonsing_inv _ hG]
   refine ⟨V *ᵥ c, hV _ ▸ Submodule.coe_mem _, fun v hv ↦ ?_⟩
   obtain ⟨a, rfl⟩ : ∃ a, V *ᵥ a = v := ⟨b.equivFun ⟨v, hv⟩, by simp [hV]⟩
   rw [star_mulVec, ← dotProduct_mulVec, mulVec_sub, mulVec_sub, hnormal, sub_self,
