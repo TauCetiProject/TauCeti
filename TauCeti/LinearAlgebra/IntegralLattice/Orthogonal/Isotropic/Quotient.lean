@@ -15,9 +15,8 @@ import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isometry
-import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic
+import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Basic
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
-import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Splitting
 import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -25,12 +24,12 @@ import TauCeti.LinearAlgebra.Quotient.Basic
 
 Given an integral lattice `L` and a vector `δ : L`, the radical quotient of the restriction
 `L.restrict (L.integralForm.orthogonal (ℤ ∙ δ))` is an integral lattice `L.isotropicQuotient δ`
-with nondegenerate bilinear form. When `L` is nondegenerate and `δ` is primitive and isotropic
-(`L.integralForm δ δ = 0`):
+with nondegenerate bilinear form. When `L` is nondegenerate and `δ` is nonzero and isotropic
+(`L.integralForm δ δ = 0`), `rank (L.isotropicQuotient δ) + 2 = rank L`.
+When `δ` is also primitive:
 
 * the kernel of `L.isotropicQuotientMap δ : δ^⊥ → L.isotropicQuotient δ` is `ℤ δ`, so
   `L.isotropicQuotient δ` identifies with `δ^⊥ / ℤδ`;
-* `rank (L.isotropicQuotient δ) + 2 = rank L`;
 * if `L` is unimodular, `L.isotropicQuotient δ` is unimodular;
 * for any sublattice `M` with `δ ∈ M ≤ δ^⊥`, the torsion subgroup of `L / M` has the same
   cardinality as the torsion subgroup of `(L.isotropicQuotient δ) / Mbar`, where `Mbar` is the
@@ -39,7 +38,7 @@ with nondegenerate bilinear form. When `L` is nondegenerate and `δ` is primitiv
 ## Main declarations
 
 * `TauCeti.IntegralLattice.isotropicQuotient`: the radical quotient of `δ^⊥`, which identifies
-  with `δ^⊥ / ℤδ` when `L` is nondegenerate and `δ` is primitive.
+  with `δ^⊥ / ℤδ` when `L` is nondegenerate and `δ` is primitive and isotropic.
 * `TauCeti.IntegralLattice.isotropicQuotientMap`: the canonical projection `δ^⊥ →ₗ[ℤ] E`.
 * `TauCeti.IntegralLattice.ker_isotropicQuotientMap`: under nondegeneracy and primitivity, the
   kernel is `ℤ δ`.
@@ -71,7 +70,7 @@ theorem self_mem_orthogonal_span_singleton (L : IntegralLattice V) {δ : L}
   L.integralForm.mem_orthogonal_span_singleton_iff.mpr h0
 
 /-- The radical quotient of `L.restrict (L.integralForm.orthogonal (ℤ ∙ δ))`. When `L` is
-nondegenerate and `δ` is primitive (`ker_isotropicQuotientMap`), this identifies with
+nondegenerate and `δ` is primitive and isotropic, this identifies with
 `δ^⊥ / ℤδ`. -/
 noncomputable abbrev isotropicQuotient (L : IntegralLattice V) (δ : L) :
     IntegralLattice ((ℚ ⊗[ℤ] L.integralForm.orthogonal (ℤ ∙ δ)) ⧸
@@ -164,30 +163,49 @@ theorem isotropicQuotientMap_eq_zero_iff (L : IntegralLattice V) [L.IsNondegener
   simpa only [LinearMap.mem_ker, Submodule.mem_comap, Submodule.coe_subtype] using
     SetLike.ext_iff.mp (L.ker_isotropicQuotientMap hδ) x
 
-/-- When `L` is nondegenerate and `δ` is primitive and isotropic,
+/-- When `L` is nondegenerate and `δ` is nonzero and isotropic,
 `rank (L.isotropicQuotient δ) + 2 = rank L`. -/
 theorem finrank_isotropicQuotient_add_two (L : IntegralLattice V) [L.IsNondegenerate] {δ : L}
-    (hδ : IsPrimitive δ) (h0 : L.integralForm δ δ = 0) :
+    (hδ : δ ≠ 0) (h0 : L.integralForm δ δ = 0) :
     Module.finrank ℤ (L.isotropicQuotient δ) + 2 = Module.finrank ℤ L := by
-  have hne : L.integralForm δ ≠ 0 := fun h ↦
-    hδ.ne_zero (((nondegenerate_integralForm_iff L).mpr L.form_nondegenerate).1 δ
-      fun y ↦ DFunLike.congr_fun h y)
-  have hperp := L.finrank_orthogonal_span_singleton_add_one δ hne
-  have hr := (LinearMap.ker (L.isotropicQuotientMap δ)).finrank_quotient_add_finrank
-  rw [((L.isotropicQuotientMap δ).quotKerEquivOfSurjective
-      (L.isotropicQuotientMap_surjective δ)).finrank_eq] at hr
-  have hle : ℤ ∙ δ ≤ L.integralForm.orthogonal (ℤ ∙ δ) :=
-    Submodule.span_le.mpr (Set.singleton_subset_iff.mpr (L.self_mem_orthogonal_span_singleton h0))
-  have hli : LinearIndependent ℤ (fun _ : Unit ↦ δ) :=
-    Fintype.linearIndependent_iff.mpr fun c hc _ ↦
-      (smul_eq_zero.mp (by simpa using hc)).resolve_right hδ.ne_zero
-  have hspan_eq : Submodule.span ℤ (Set.range (fun _ : Unit ↦ δ)) = ℤ ∙ δ := by
-    simp [Set.range_const]
-  have hrank_span : Module.finrank ℤ (ℤ ∙ δ) = 1 := by
-    rw [← hspan_eq, Module.finrank_eq_card_basis (Basis.span hli), Fintype.card_unique]
-  have hker : Module.finrank ℤ (LinearMap.ker (L.isotropicQuotientMap δ)) = 1 := by
-    rw [L.ker_isotropicQuotientMap hδ]
-    exact (Submodule.submoduleOfEquivOfLe hle).finrank_eq.trans hrank_span
+  have := L.finiteDimensional
+  let S := L.integralForm.orthogonal (ℤ ∙ δ)
+  let f := L.restrictMap S
+  let D := ℚ ∙ (δ : V)
+  have hrange : LinearMap.range f = L.form.orthogonal D := by
+    rw [L.range_restrictMap_orthogonal, L.range_restrictMap, Submodule.map_span,
+      Set.image_singleton, Submodule.span_span_of_tower]
+    rfl
+  have hline : Module.finrank ℚ D = 1 :=
+    finrank_span_singleton (fun h ↦ hδ (Subtype.ext h))
+  have hperp := L.form.finrank_orthogonal L.form_nondegenerate D
+  rw [← hrange, LinearMap.finrank_range_of_inj (L.restrictMap_injective S), hline] at hperp
+  -- The radical of the rational hyperplane maps onto the isotropic line.
+  have horth : L.form.orthogonal (LinearMap.range f) = D := by
+    rw [hrange, L.form.orthogonal_orthogonal L.form_nondegenerate L.isSymm.isRefl]
+  have hrad : (L.restrict S).radical.map f = D := by
+    ext v
+    rw [← horth, Submodule.mem_map, LinearMap.BilinForm.mem_orthogonal_iff]
+    constructor
+    · rintro ⟨x, hx, rfl⟩ _ ⟨y, rfl⟩
+      rw [L.isSymm.eq, L.form_restrictMap]
+      exact ((L.restrict S).mem_radical_iff x).mp hx y
+    · intro hv
+      have hvD : v ∈ D := by
+        rwa [← horth, LinearMap.BilinForm.mem_orthogonal_iff]
+      have hle : D ≤ LinearMap.range f := by
+        rw [Submodule.span_singleton_le_iff_mem]
+        exact ⟨1 ⊗ₜ[ℤ] ⟨δ, L.self_mem_orthogonal_span_singleton h0⟩, by simp [f]⟩
+      obtain ⟨x, rfl⟩ := hle hvD
+      exact ⟨x, ((L.restrict S).mem_radical_iff x).mpr fun y ↦ by
+        rw [← L.form_restrictMap, L.isSymm.eq]
+        exact hv _ ⟨y, rfl⟩, rfl⟩
+  have hrank := ((L.restrict S).radical.equivMapOfInjective f
+    (L.restrictMap_injective S)).finrank_eq
+  rw [hrad, hline] at hrank
+  have hquot := (L.restrict S).radical.finrank_quotient_add_finrank
+  rw [← (L.isotropicQuotient δ).finrank_carrier, hrank] at hquot
+  rw [L.finrank_carrier]
   omega
 
 private theorem sub_smul_mem_orthogonal_pair (L : IntegralLattice V) {δ e : L}

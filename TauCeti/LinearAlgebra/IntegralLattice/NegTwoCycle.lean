@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Data.ZMod.Basic
-public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.IsotropicQuotient
+public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Quotient
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.Basic
 
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
@@ -296,7 +296,7 @@ theorem isUnimodular_quotientLattice (hL : L.IsUnimodular) : C.quotientLattice.I
 /-- When `L` is nondegenerate, `rank E + 2 = rank L`. -/
 theorem finrank_quotientLattice_add_two [L.IsNondegenerate] :
     Module.finrank ℤ C.quotientLattice + 2 = Module.finrank ℤ L :=
-  L.finrank_isotropicQuotient_add_two C.isPrimitive_sum C.integralForm_nullVector_self
+  L.finrank_isotropicQuotient_add_two C.isPrimitive_sum.ne_zero C.integralForm_nullVector_self
 
 /-! ## The cycle sublattice `Mbar ≅ -A_{n-1}` and the image `R` of `K = M^⊥` in `E` -/
 
@@ -310,10 +310,10 @@ theorem quotientComp_def (i : ZMod n) :
 
 @[simp] theorem sum_quotientComp : ∑ i : ZMod n, C.quotientComp i = 0 := by
   have hsum : (∑ i : ZMod n, (⟨C.comp i, C.comp_mem_nullOrthogonal i⟩ : C.nullOrthogonal)) =
-      ⟨C.nullVector, C.nullVector_mem_nullOrthogonal⟩ := Subtype.ext (by simp [nullVector_eq_sum])
-  rw [show (∑ i : ZMod n, C.quotientComp i) =
-    C.quotientMap (∑ i : ZMod n, ⟨C.comp i, C.comp_mem_nullOrthogonal i⟩) from
-      (map_sum C.quotientMap _ _).symm, hsum, C.quotientMap_nullVector]
+      ⟨C.nullVector, C.nullVector_mem_nullOrthogonal⟩ := by
+    apply Subtype.ext
+    simpa only [Submodule.coe_sum, Subtype.coe_mk] using C.nullVector_eq_sum.symm
+  simp only [C.quotientComp_def, ← map_sum, hsum, C.quotientMap_nullVector]
 
 @[simp] theorem integralForm_quotientComp (i j : ZMod n) :
     C.quotientLattice.integralForm (C.quotientComp i) (C.quotientComp j) =
@@ -334,18 +334,15 @@ theorem quotientCycle_eq_span :
 /-- `Mbar` is the image of `M` under `quotientMap`. -/
 theorem quotientCycle_eq_map :
     C.quotientCycle = (C.cycleSubmodule.comap C.nullOrthogonal.subtype).map C.quotientMap := by
-  apply le_antisymm
-  · rw [quotientCycle, Submodule.span_le]; rintro _ ⟨i, rfl⟩
-    exact ⟨⟨C.comp i, C.comp_mem_nullOrthogonal i⟩, C.comp_mem_cycleSubmodule i, rfl⟩
-  · rintro _ ⟨⟨x, hx⟩, hxm, rfl⟩
-    simp only [SetLike.mem_coe, Submodule.mem_comap, Submodule.coe_subtype] at hxm
-    rw [cycleSubmodule, Submodule.mem_span_range_iff_exists_fun] at hxm
-    obtain ⟨c, rfl⟩ := hxm
-    rw [show (⟨∑ i : ZMod n, c i • C.comp i, hx⟩ : C.nullOrthogonal) =
-        ∑ i : ZMod n, c i • ⟨C.comp i, C.comp_mem_nullOrthogonal i⟩ from Subtype.ext (by simp),
-      map_sum]
-    exact Submodule.sum_mem _ fun i _ ↦ by
-      rw [map_zsmul]; exact Submodule.smul_mem _ _ (C.quotientComp_mem_quotientCycle i)
+  have hspan : C.cycleSubmodule.comap C.nullOrthogonal.subtype =
+      Submodule.span ℤ (Set.range fun i ↦
+        (⟨C.comp i, C.comp_mem_nullOrthogonal i⟩ : C.nullOrthogonal)) := by
+    apply Submodule.map_injective_of_injective C.nullOrthogonal.injective_subtype
+    rw [Submodule.map_comap_subtype, inf_eq_right.mpr C.cycleSubmodule_le_nullOrthogonal,
+      Submodule.map_span, ← Set.range_comp]
+    exact C.cycleSubmodule_eq_span
+  rw [hspan, Submodule.map_span, ← Set.range_comp]
+  exact C.quotientCycle_eq_span
 
 private noncomputable def quotientCycleVec (k : Fin (n - 1)) : C.quotientCycle :=
   ⟨C.quotientComp (k.val : ZMod n), C.quotientComp_mem_quotientCycle _⟩
@@ -361,17 +358,18 @@ private theorem gram_quotientCycleVec (i j : Fin (n - 1)) :
     rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
       Fin.ext_iff]
   have hsucc : ((j.val : ZMod n) = (i.val : ZMod n) + 1) ↔ i.val + 1 = j.val := by
-    rw [show (i.val : ZMod n) + 1 = ((i.val + 1 : ℕ) : ZMod n) by push_cast; rfl,
+    rw [← Nat.cast_add_one,
       ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
       eq_comm]
   have hpred : ((j.val : ZMod n) = (i.val : ZMod n) - 1) ↔ j.val + 1 = i.val := by
-    rw [eq_sub_iff_add_eq, show (j.val : ZMod n) + 1 = ((j.val + 1 : ℕ) : ZMod n) by push_cast; rfl,
+    rw [eq_sub_iff_add_eq, ← Nat.cast_add_one,
       ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
   simp only [Matrix.neg_apply, CartanMatrix.A, Matrix.of_apply, heq, hsucc, hpred]
   by_cases hij : i = j
   · subst hij; simp
   · by_cases h1 : i.val + 1 = j.val
-    · simp [hij, h1, show ¬ j.val + 1 = i.val by omega]
+    · have h2 : j.val + 1 ≠ i.val := by omega
+      simp [hij, h1, h2]
     · by_cases h2 : j.val + 1 = i.val <;> simp [hij, h1, h2]
 
 private theorem linearIndependent_quotientCycleVec :
@@ -385,8 +383,9 @@ private theorem linearIndependent_quotientCycleVec :
         ((C.quotientLattice.restrictCarrierEquiv C.quotientCycle) (C.quotientCycleVec x))
         ((C.quotientLattice.restrictCarrierEquiv C.quotientCycle) (C.quotientCycleVec y))) =
       -CartanMatrix.A (n - 1) := by ext i j; exact C.gram_quotientCycleVec i j
-  rw [hmat, Matrix.det_neg, CartanMatrix.A_det, Fintype.card_fin,
-    show ((n - 1 : ℕ) : ℤ) + 1 = n by exact_mod_cast Nat.sub_add_cancel (NeZero.pos n)]
+  have hn : ((n - 1 : ℕ) : ℤ) + 1 = n := by
+    exact_mod_cast Nat.sub_add_cancel (NeZero.pos n)
+  rw [hmat, Matrix.det_neg, CartanMatrix.A_det, Fintype.card_fin, hn]
   exact mul_ne_zero (pow_ne_zero _ (by norm_num)) (by exact_mod_cast NeZero.ne n)
 
 private theorem span_quotientCycleVec_eq_top :
@@ -398,20 +397,22 @@ private theorem span_quotientCycleVec_eq_top :
     · exact Submodule.subset_span ⟨⟨i.val, hi⟩, Subtype.ext (by simp [quotientCycleVec])⟩
     · have hlast : i = ((n - 1 : ℕ) : ZMod n) := by
         have hlt : i.val < n := ZMod.val_lt i
-        rw [← ZMod.natCast_zmod_val i, show i.val = n - 1 by omega]
+        have hi' : i.val = n - 1 := by omega
+        rw [← ZMod.natCast_zmod_val i, hi']
       have hsplit := ZMod.sum_eq_add_last C.quotientComp
       rw [C.sum_quotientComp] at hsplit
-      rw [show (⟨C.quotientComp i, C.quotientComp_mem_quotientCycle i⟩ : C.quotientCycle) =
-          -∑ k : Fin (n - 1), C.quotientCycleVec k from Subtype.ext <| by
-        simpa [quotientCycleVec, hlast] using eq_neg_of_add_eq_zero_right hsplit.symm]
+      have hlastComp :
+          (⟨C.quotientComp i, C.quotientComp_mem_quotientCycle i⟩ : C.quotientCycle) =
+            -∑ k : Fin (n - 1), C.quotientCycleVec k := by
+        apply Subtype.ext
+        simpa only [Subtype.coe_mk, Submodule.coe_neg, Submodule.coe_sum,
+          quotientCycleVec, hlast] using eq_neg_of_add_eq_zero_right hsplit.symm
+      rw [hlastComp]
       exact Submodule.neg_mem _ (Submodule.sum_mem _ fun k _ ↦ Submodule.subset_span ⟨k, rfl⟩)
-  rw [eq_top_iff']; rintro ⟨x, hx⟩
-  rw [quotientCycle, Submodule.mem_span_range_iff_exists_fun] at hx; obtain ⟨c, rfl⟩ := hx
-  rw [show (⟨∑ i : ZMod n, c i • C.quotientComp i, Submodule.sum_mem _ fun i _ ↦
-      Submodule.smul_mem _ _ (C.quotientComp_mem_quotientCycle i)⟩ : C.quotientCycle) =
-      ∑ i : ZMod n, c i • ⟨C.quotientComp i, C.quotientComp_mem_quotientCycle i⟩ from
-    Subtype.ext (by simp)]
-  exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (hcomp i)
+  apply top_le_iff.mp
+  rw [← (Submodule.span_range_subtype_eq_top_iff C.quotientCycle
+    C.quotientComp_mem_quotientCycle).mpr C.quotientCycle_eq_span.symm]
+  exact Submodule.span_le.mpr (Set.range_subset_iff.mpr hcomp)
 
 /-- The `ℤ`-basis `Dbar_0, …, Dbar_{n-2}` of the restricted lattice `Mbar`. -/
 noncomputable def quotientCycleBasis :
