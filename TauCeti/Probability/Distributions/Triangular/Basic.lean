@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Probability.Cdf
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -478,13 +478,13 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with a triangular law has a Lebesgue density. -/
 theorem hasPDF_of_hasLaw_triangularMeasure (hX : HasLaw X (triangularMeasure a b c) P) :
     HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_triangularPDF a b c).aemeasurable hX
+  hX.hasPDF (measurable_triangularPDF a b c).aemeasurable
 
 /-- The density of a random variable with a triangular law is `triangularPDF`. -/
 theorem pdf_eq_triangularPDF_of_hasLaw_triangularMeasure
     (hX : HasLaw X (triangularMeasure a b c) P) :
     pdf X P volume =ᵐ[volume] triangularPDF a b c :=
-  pdf_eq_of_hasLaw_withDensity (measurable_triangularPDF a b c).aemeasurable hX
+  hX.pdf_eq (measurable_triangularPDF a b c).aemeasurable
 
 end RandomVariables
 

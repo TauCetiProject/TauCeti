@@ -161,14 +161,9 @@ private theorem exists_pullbackSections_comp_ne_zero_of_surjective_cohomologyBas
   let e : ((InvertibleSheaf.pullback i).obj L).obj ≅ N :=
     eqToIso (InvertibleSheaf.pullback_obj_obj i L)
   let v : Γ(N, ⊤) := e.hom.app ⊤ t
-  have hv : j.pullbackSections N ⊤ v ≠ 0 := by
-    intro h
-    have hh := j.nonvanishingLocus_pullbackSections (M := N) v
-    have htop : N.nonvanishingLocus v = ⊤ := (nonvanishingLocus_hom_app e t).trans ht
-    rw [h, nonvanishingLocus_zero, htop, Scheme.Hom.preimage_top] at hh
-    have : Nonempty (Spec (.of K)) := inferInstance
-    have hp : this.some ∈ (⊥ : (Spec (.of K)).Opens) := hh.symm ▸ Opens.mem_top this.some
-    exact hp
+  have hv : j.pullbackSections N ⊤ v ≠ 0 :=
+    j.pullbackSections_ne_zero_of_nonvanishingLocus_eq_top
+      ((nonvanishingLocus_hom_app e t).trans ht)
   -- By surjectivity the pullbacks of the classes on `X` span `H⁰(Y, N)` over `K`, and a section
   -- that vanishes after every such pullback still vanishes on their span.
   have hspan : Submodule.span K (Set.range (i.cohomologyPullback L.obj 0)) = ⊤ :=
