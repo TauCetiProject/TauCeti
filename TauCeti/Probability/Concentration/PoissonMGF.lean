@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Moments.Basic
 
 /-!
@@ -40,8 +41,6 @@ bounds in two cases:
 * `ProbabilityTheory.iIndepFun.mgf_sum_le_prod_of_mem_Icc`: the bound for independent sums.
 * `TauCeti.Probability.mgf_sum_le_prod_of_cylinder`: the bound under the Panconesi-Srinivasan
   condition.
-* `TauCeti.Probability.integrable_prod_of_mem_Icc`: a finite product of `[0, 1]`-valued
-  variables is integrable under a finite measure.
 
 ## References
 
@@ -167,17 +166,6 @@ theorem ProbabilityTheory.iIndepFun.mgf_sum_le_prod_of_mem_Icc {ι : Type*} {X :
 
 namespace TauCeti.Probability
 
-/-- A finite product of variables with values in `[0, 1]` almost surely is integrable under a
-finite measure. -/
-theorem integrable_prod_of_mem_Icc [IsFiniteMeasure μ] {ι : Type*} {X : ι → Ω → ℝ}
-    {s : Finset ι} (hX : ∀ i ∈ s, AEMeasurable (X i) μ)
-    (h01 : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ∈ Set.Icc (0 : ℝ) 1) :
-    Integrable (fun ω ↦ ∏ i ∈ s, X i ω) μ := by
-  refine .of_mem_Icc 0 1 (Finset.aemeasurable_fun_prod s hX) ?_
-  filter_upwards [(Filter.eventually_all_finset s).2 h01] with ω hω
-  exact ⟨Finset.prod_nonneg fun i hi ↦ (hω i hi).1,
-    Finset.prod_le_one₀ (fun i hi ↦ (hω i hi).1) fun i hi ↦ (hω i hi).2⟩
-
 /-- **The Panconesi-Srinivasan condition.** Let `X i`, `i ∈ s`, be variables with values in
 `[0, 1]` almost surely under a finite measure, not necessarily independent, such that
 `E ∏ i ∈ T, X i ≤ ∏ i ∈ T, q i` for every `T ⊆ s`. Then for every `t ≥ 0` the sum
@@ -198,14 +186,16 @@ theorem mgf_sum_le_prod_of_cylinder [IsFiniteMeasure μ] {ι : Type*} {X : ι �
     filter_upwards [hall] with ω hω
     refine ⟨Finset.sum_nonneg fun i hi ↦ (hω i hi).1, ?_⟩
     simpa using Finset.sum_le_card_nsmul s (fun i ↦ X i ω) 1 fun i hi ↦ (hω i hi).2
+  -- Each product `∏ i ∈ T, X i` is integrable, since every factor is bounded.
   have hintT (T : Finset ι) (hT : T ∈ s.powerset) :
       Integrable (fun ω ↦ ∏ i ∈ T, X i ω) μ :=
-    integrable_prod_of_mem_Icc (fun i hi ↦ hX i (Finset.mem_powerset.1 hT hi))
-      fun i hi ↦ h01 i (Finset.mem_powerset.1 hT hi)
+    TauCeti.integrable_fun_prod_of_memLp_card fun i hi ↦
+      .of_bound (hX i (Finset.mem_powerset.1 hT hi)).aestronglyMeasurable 1
+        ((h01 i (Finset.mem_powerset.1 hT hi)).mono fun _ hω ↦ by
+          rw [Real.norm_eq_abs, abs_le]; exact ⟨by linarith [hω.1], hω.2⟩)
   have hprod (t : ℝ) (ht : 0 ≤ t) :
       mgf (fun ω ↦ ∑ i ∈ s, X i ω) μ t ≤ ∏ i ∈ s, (1 + q i * (exp t - 1)) := by
     set u := exp t - 1
-    have hu : 0 ≤ u := sub_nonneg.2 (one_le_exp ht)
     calc mgf (fun ω ↦ ∑ i ∈ s, X i ω) μ t
         ≤ ∫ ω, ∑ T ∈ s.powerset, u ^ T.card * ∏ i ∈ T, X i ω ∂μ := by
           rw [mgf]
@@ -223,15 +213,14 @@ theorem mgf_sum_le_prod_of_cylinder [IsFiniteMeasure μ] {ι : Type*} {X : ι �
           simp_rw [integral_const_mul]
       _ ≤ ∑ T ∈ s.powerset, u ^ T.card * ∏ i ∈ T, q i :=
           Finset.sum_le_sum fun T hT ↦ mul_le_mul_of_nonneg_left
-            (hcyl T (Finset.mem_powerset.1 hT)) (pow_nonneg hu _)
+            (hcyl T (Finset.mem_powerset.1 hT)) (pow_nonneg (sub_nonneg.2 (one_le_exp ht)) _)
       _ = ∏ i ∈ s, (1 + q i * u) := by
           simp only [mul_comm (q _), Finset.prod_one_add, Finset.prod_mul_distrib,
             Finset.prod_const]
   -- The condition at `T = {i}` gives `0 ≤ E X i ≤ q i`.
-  have hq (i : ι) (hi : i ∈ s) : 0 ≤ q i := by
-    have h := hcyl {i} (Finset.singleton_subset_iff.2 hi)
-    simp only [Finset.prod_singleton] at h
-    exact (integral_nonneg_of_ae ((h01 i hi).mono fun _ hω ↦ hω.1)).trans h
+  have hq (i : ι) (hi : i ∈ s) : 0 ≤ q i :=
+    (integral_nonneg_of_ae ((h01 i hi).mono fun _ hω ↦ hω.1)).trans
+      (by simpa only [Finset.prod_singleton] using hcyl {i} (Finset.singleton_subset_iff.2 hi))
   refine ⟨fun t ht ↦ ⟨hint t, hprod t ht⟩, hasPoissonUpperMGF_iff.2 fun t ht ↦ ⟨hint t, ?_⟩⟩
   have hu : 0 ≤ exp t - 1 := sub_nonneg.2 (one_le_exp ht)
   refine (hprod t ht).trans ?_
