@@ -171,13 +171,6 @@ theorem IsEig.nonneg [DecidableEq V] [Nonempty V] (h : G.IsEig p ε) : 0 ≤ ε 
 theorem IsDisc.isDiscSelf (h : G.IsDisc p ε) : G.IsDiscSelf p ε := fun X ↦ by
   simpa only [mul_assoc, sq] using h X X
 
-/-- The DISC deviation of `(X, Y)` as a sum over all ordered pairs of vertices of the adjacency
-indicator less `p`, cut down to `X × Y`. -/
-private theorem card_interedges_sub_eq_sum_ite [DecidableEq V] (X Y : Finset V) :
-    (#(G.interedges X Y) : ℝ) - p * #X * #Y =
-      ∑ u, ∑ v, if u ∈ X ∧ v ∈ Y then (if G.Adj u v then 1 else 0) - (p : ℝ) else 0 := by
-  simp_rw [card_interedges_sub_mul_card_mul_card, ite_and, ← ite_sum_zero, Fintype.sum_ite_mem]
-
 /-- **DISC′ implies DISC**: if `G` satisfies DISC′ with density `p` and tolerance `ε`, then it
 satisfies DISC with density `p` and tolerance `2ε`. -/
 theorem IsDiscSelf.isDisc (h : G.IsDiscSelf p ε) : G.IsDisc p (2 * ε) := by
@@ -201,8 +194,9 @@ theorem IsDiscSelf.isDisc (h : G.IsDiscSelf p ε) : G.IsDisc p (2 * ε) := by
     by_cases hux : u ∈ X <;> by_cases huy : u ∈ Y <;> by_cases hvx : v ∈ X <;>
       by_cases hvy : v ∈ Y <;> simp [hux, huy, hvx, hvy]
   have hD (Z : Finset V) : |S Z Z| ≤ ε * (Fintype.card V : ℝ) ^ 2 := by
-    simpa only [sq (#Z : ℝ), ← mul_assoc, card_interedges_sub_eq_sum_ite, ← hS] using h Z
-  rw [card_interedges_sub_eq_sum_ite, ← hS]
+    simpa only [sq (#Z : ℝ), ← mul_assoc, card_interedges_sub_mul_card_mul_card_eq_sum_univ, ← hS]
+      using h Z
+  rw [card_interedges_sub_mul_card_mul_card_eq_sum_univ, ← hS]
   have h₁ := abs_le.1 (hD (X ∪ Y))
   have h₂ := abs_le.1 (hD (X ∩ Y))
   have h₃ := abs_le.1 (hD (X \ Y))
