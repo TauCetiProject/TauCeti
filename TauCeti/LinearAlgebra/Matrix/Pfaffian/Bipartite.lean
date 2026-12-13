@@ -107,60 +107,59 @@ theorem bipartiteSkew_apply_inr_inr (M : Matrix (Fin N) (Fin N) R) (j k : Fin N)
 
 end Defs
 
+/-- Two matrices indexed by `Fin (2 * N)` are equal once they agree after reindexing along
+`TauCeti.finSumFinInterleaveEquiv N`, that is, on the four blocks of even and odd indices. -/
+private theorem ext_of_submatrix_finSumFinInterleaveEquiv
+    {A B : Matrix (Fin (2 * N)) (Fin (2 * N)) R}
+    (h : A.submatrix (finSumFinInterleaveEquiv N) (finSumFinInterleaveEquiv N) =
+      B.submatrix (finSumFinInterleaveEquiv N) (finSumFinInterleaveEquiv N)) :
+    A = B :=
+  submatrix_injective (finSumFinInterleaveEquiv N).surjective
+    (finSumFinInterleaveEquiv N).surjective h
+
 /-- The bipartite skew matrix is skew-symmetric. -/
+@[simp]
 theorem bipartiteSkew_transpose [SubtractionMonoid R] (M : Matrix (Fin N) (Fin N) R) :
-    (bipartiteSkew M)ᵀ = -bipartiteSkew M := by
-  refine submatrix_injective (finSumFinInterleaveEquiv N).surjective
-    (finSumFinInterleaveEquiv N).surjective ?_
-  ext (j | j) (k | k) <;> simp
+    (bipartiteSkew M)ᵀ = -bipartiteSkew M :=
+  ext_of_submatrix_finSumFinInterleaveEquiv <| by ext (j | j) (k | k) <;> simp
 
 @[simp]
 theorem bipartiteSkew_zero [NegZeroClass R] :
-    bipartiteSkew (0 : Matrix (Fin N) (Fin N) R) = 0 := by
-  refine submatrix_injective (finSumFinInterleaveEquiv N).surjective
-    (finSumFinInterleaveEquiv N).surjective ?_
-  ext (j | j) (k | k) <;> simp
+    bipartiteSkew (0 : Matrix (Fin N) (Fin N) R) = 0 :=
+  ext_of_submatrix_finSumFinInterleaveEquiv <| by ext (j | j) (k | k) <;> simp
 
 @[simp]
 theorem bipartiteSkew_neg [SubtractionMonoid R] (M : Matrix (Fin N) (Fin N) R) :
-    bipartiteSkew (-M) = -bipartiteSkew M := by
-  refine submatrix_injective (finSumFinInterleaveEquiv N).surjective
-    (finSumFinInterleaveEquiv N).surjective ?_
-  ext (j | j) (k | k) <;> simp
+    bipartiteSkew (-M) = -bipartiteSkew M :=
+  ext_of_submatrix_finSumFinInterleaveEquiv <| by ext (j | j) (k | k) <;> simp
 
 @[simp]
 theorem bipartiteSkew_add [SubtractionCommMonoid R] (M M' : Matrix (Fin N) (Fin N) R) :
-    bipartiteSkew (M + M') = bipartiteSkew M + bipartiteSkew M' := by
-  refine submatrix_injective (finSumFinInterleaveEquiv N).surjective
-    (finSumFinInterleaveEquiv N).surjective ?_
-  ext (j | j) (k | k) <;> simp [add_comm]
+    bipartiteSkew (M + M') = bipartiteSkew M + bipartiteSkew M' :=
+  ext_of_submatrix_finSumFinInterleaveEquiv <| by ext (j | j) (k | k) <;> simp [add_comm]
 
 @[simp]
 theorem bipartiteSkew_sub [SubtractionCommMonoid R] (M M' : Matrix (Fin N) (Fin N) R) :
-    bipartiteSkew (M - M') = bipartiteSkew M - bipartiteSkew M' := by
-  refine submatrix_injective (finSumFinInterleaveEquiv N).surjective
-    (finSumFinInterleaveEquiv N).surjective ?_
-  ext (j | j) (k | k) <;> simp [sub_eq_add_neg, add_comm]
+    bipartiteSkew (M - M') = bipartiteSkew M - bipartiteSkew M' :=
+  ext_of_submatrix_finSumFinInterleaveEquiv <| by
+    ext (j | j) (k | k) <;> simp [sub_eq_add_neg, add_comm]
 
 @[simp]
 theorem bipartiteSkew_smul {S : Type*} [Monoid S] [AddGroup R] [DistribMulAction S R] (s : S)
     (M : Matrix (Fin N) (Fin N) R) :
-    bipartiteSkew (s • M) = s • bipartiteSkew M := by
-  refine submatrix_injective (finSumFinInterleaveEquiv N).surjective
-    (finSumFinInterleaveEquiv N).surjective ?_
-  ext (j | j) (k | k) <;> simp
+    bipartiteSkew (s • M) = s • bipartiteSkew M :=
+  ext_of_submatrix_finSumFinInterleaveEquiv <| by ext (j | j) (k | k) <;> simp
 
 /-- An entrywise map preserving `0` and negation commutes with `bipartiteSkew`. -/
 theorem bipartiteSkew_map {S : Type*} [Zero R] [Neg R] [Zero S] [Neg S] (f : R → S)
     (h₀ : f 0 = 0) (hneg : ∀ a, f (-a) = -f a) (M : Matrix (Fin N) (Fin N) R) :
-    (bipartiteSkew M).map f = bipartiteSkew (M.map f) := by
-  refine submatrix_injective (finSumFinInterleaveEquiv N).surjective
-    (finSumFinInterleaveEquiv N).surjective ?_
-  ext (j | j) (k | k) <;> simp [h₀, hneg]
+    (bipartiteSkew M).map f = bipartiteSkew (M.map f) :=
+  ext_of_submatrix_finSumFinInterleaveEquiv <| by ext (j | j) (k | k) <;> simp [h₀, hneg]
 
 /-- **The Pfaffian of the bipartite skew matrix** is the determinant of its block `M`, with no
 sign: in block order the Pfaffian of `[[0, M], [-Mᵀ, 0]]` is `(-1) ^ (N * (N - 1) / 2) * det M`
 (`Matrix.pfaffian_fromBlocks_offDiagonal`), and the interleaved order removes this sign. -/
+@[simp]
 theorem pfaffian_bipartiteSkew [CommRing R] (M : Matrix (Fin N) (Fin N) R) :
     (bipartiteSkew M).pfaffian = M.det := by
   let E := finSumFinInterleaveEquiv N
@@ -182,11 +181,14 @@ theorem pfaffian_bipartiteSkew [CommRing R] (M : Matrix (Fin N) (Fin N) R) :
       (bipartiteSkew M).submatrix σ.symm σ.symm j i =
         -(bipartiteSkew M).submatrix σ.symm σ.symm i j := by
     simpa using congrFun₂ (bipartiteSkew_transpose M) (σ.symm i) (σ.symm j)
-  have hpf := pfaffian_submatrix_perm _ σ hskew
-  rw [submatrix_submatrix, Equiv.symm_comp_self, submatrix_id_id, hP,
-    pfaffian_submatrix_orderIso, pfaffian_fromBlocks_offDiagonal, Fintype.card_fin,
-    ← Nat.choose_two_right, hσ] at hpf
-  rw [hpf, ← mul_assoc]
-  norm_num [← pow_add, ← two_mul, pow_mul]
+  calc (bipartiteSkew M).pfaffian
+      = (((bipartiteSkew M).submatrix σ.symm σ.symm).submatrix σ σ).pfaffian := by
+        simp only [submatrix_submatrix, Equiv.symm_comp_self, submatrix_id_id]
+    _ = ((σ.sign : ℤ) : R) * ((-1) ^ N.choose 2 * M.det) := by
+        rw [pfaffian_submatrix_perm _ σ hskew, hP, pfaffian_submatrix_orderIso,
+          pfaffian_fromBlocks_offDiagonal, Fintype.card_fin, ← Nat.choose_two_right]
+    _ = M.det := by
+        rw [hσ, ← mul_assoc]
+        norm_num [← pow_add, ← two_mul, pow_mul]
 
 end Matrix
