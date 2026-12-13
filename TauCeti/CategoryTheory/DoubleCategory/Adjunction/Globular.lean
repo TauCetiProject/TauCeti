@@ -306,6 +306,28 @@ theorem horizontalEvaluation_hWhiskerLeft {a b c : B} (p : Path a b)
   rw [horizontalCellEquiv_vId, id_whiskerRight, Category.id_comp]
   exact (Path.whiskerLeftEval_def p _).symm
 
+/-- Taking mates preserves horizontal pasting of horizontal globular isomorphisms. -/
+@[simp]
+theorem mates_horizontalGlobularFunctor_mapIso_hCompIso {a b c : B}
+    {p p' : Path a b} {q q' : Path b c}
+    (ep : (leftAdjointDoubleCategory B).HorizontalIso p p')
+    (eq : (leftAdjointDoubleCategory B).HorizontalIso q q') :
+    ((matesDoubleIso B).hom.horizontalGlobularFunctor a c).mapIso
+        ((leftAdjointDoubleCategory B).hCompIso ep eq) =
+      (rightAdjointDoubleCategory B).hCompIso
+        (((matesDoubleIso B).hom.horizontalGlobularFunctor a b).mapIso ep)
+        (((matesDoubleIso B).hom.horizontalGlobularFunctor b c).mapIso eq) := by
+  apply Iso.ext
+  have h := ((matesDoubleIso B).hom.horizontalCompComparison a b c).hom.naturality
+    (X := (⟨p⟩, ⟨q⟩)) (Y := (⟨p'⟩, ⟨q'⟩)) (ep.hom, eq.hom)
+  simp only [Functor.comp_map,
+    StrictDoubleFunctor.horizontalCompComparison_hom_app] at h
+  -- `matesDoubleIso` fixes edges, so the comparison `eqToHom`s are reflexive.
+  erw [eqToHom_refl, eqToHom_refl, Category.comp_id, Category.id_comp] at h
+  -- Unfold `hCompIso` and `mapIso` behind the globular boundary wrappers.
+  erw [hCompIso_def, hCompIso_def, Functor.mapIso_hom, Functor.mapIso_hom]
+  exact h
+
 end Horizontal
 
 section Vertical
@@ -515,6 +537,30 @@ theorem verticalEvaluation_map_heq_of_mates_map_cell_heq
   rw [← hm]
   -- `(matesDoubleIso B).hom` fixes objects definitionally (`transportIso` is not reducible).
   erw [verticalEvaluation_mates_map]
+
+variable {B} in
+/-- Taking mates preserves vertical pasting of vertical globular isomorphisms. -/
+@[simp]
+theorem mates_verticalGlobularFunctor_mapIso_hCompIso {a b c : B}
+    {l l' : @Path B (adjunctionQuiver B) a b} {r r' : @Path B (adjunctionQuiver B) b c}
+    (el : (leftAdjointDoubleCategory B).VerticalIso l l')
+    (er : (leftAdjointDoubleCategory B).VerticalIso r r') :
+    ((matesDoubleIso B).hom.verticalGlobularFunctor a c).mapIso
+        ((leftAdjointDoubleCategory B).transpose.hCompIso el er) =
+      (rightAdjointDoubleCategory B).transpose.hCompIso
+        (((matesDoubleIso B).hom.verticalGlobularFunctor a b).mapIso el)
+        (((matesDoubleIso B).hom.verticalGlobularFunctor b c).mapIso er) := by
+  apply Iso.ext
+  -- `verticalCompComparison` is `transpose.horizontalCompComparison`.
+  have h := ((matesDoubleIso B).hom.verticalCompComparison a b c).hom.naturality
+    (X := (⟨l⟩, ⟨r⟩)) (Y := (⟨l'⟩, ⟨r'⟩)) (el.hom, er.hom)
+  simp only [Functor.comp_map,
+    StrictDoubleFunctor.verticalCompComparison_hom_app] at h
+  -- `matesDoubleIso` fixes edges, so the comparison `eqToHom`s are reflexive.
+  erw [eqToHom_refl, eqToHom_refl, Category.comp_id, Category.id_comp] at h
+  -- Unfold `hCompIso` and `mapIso` behind the globular boundary wrappers.
+  erw [hCompIso_def, hCompIso_def, Functor.mapIso_hom, Functor.mapIso_hom]
+  exact h
 
 end Vertical
 
