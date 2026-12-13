@@ -80,7 +80,7 @@ so `T` is almost surely finite exactly when some `F_t` is constant with positive
 
 public section
 
-open MeasureTheory ProbabilityTheory Function Filter Topology
+open MeasureTheory ProbabilityTheory Function
 
 namespace TauCeti.Probability
 
