@@ -23,10 +23,10 @@ maps is additive in each variable. The forgetful functor to `TauCeti.FiniteRankA
 strictly monoidal and braided: the tensor products, the unit and the associator, unitors and
 braiding of `G`-vector bundles are those of the underlying bundles, all of which are equivariant.
 
-Together with the Whitney-sum biproducts, this is the structure from which the split Grothendieck
-group of `G`-vector bundles, the ring `K_G(X)`, inherits its commutative multiplication
-(`TauCeti.SplitK0.instCommRing`), as the non-equivariant `K⁰(X)` does from
-`TauCeti.FiniteRankAtlas.instMonoidalCategory`.
+Together with the Whitney-sum biproducts, this gives the split Grothendieck group
+`TauCeti.SplitK0 (TauCeti.EquivariantFiniteRankAtlas 𝕜 G X)` a commutative ring structure
+(`TauCeti.SplitK0.instCommRing`), as `TauCeti.FiniteRankAtlas.instMonoidalCategory` does for
+`TauCeti.FiniteRankAtlas 𝕜 X`.
 
 ## The argument
 
@@ -51,8 +51,6 @@ coherence laws are then inherited along the faithful forgetful functor
 
 ## Main definitions
 
-* `TauCeti.FiniteRankAtlas.LinearAction.actCLM`: the fibre maps of an action as continuous linear
-  maps.
 * `TauCeti.FiniteRankAtlas.LinearAction.toPullbackHom`: an action as a bundle map over `G × X`.
 * `TauCeti.FiniteRankAtlas.LinearAction.tensor`: the diagonal action on a tensor product.
 * `TauCeti.EquivariantFiniteRankAtlas.tensor`: the tensor product of two `G`-vector bundles, and
@@ -64,9 +62,8 @@ coherence laws are then inherited along the faithful forgetful functor
 
 * `TauCeti.FiniteRankAtlas.LinearAction.continuous_of_pullbackHom`: fibre maps forming a bundle
   map over `G × X` are jointly continuous on the total space.
-* `TauCeti.FiniteRankAtlas.LinearAction.forall_fiberMap_act_iff` and
-  `TauCeti.FiniteRankAtlas.LinearAction.fiberMap_tensorHom_tensor_act`: equivariance of a bundle
-  map in terms of its continuous fibre maps; tensor products of equivariant maps are equivariant.
+* `TauCeti.FiniteRankAtlas.LinearAction.fiberMap_tensorHom_tensor_act`: tensor products of
+  equivariant bundle maps are equivariant.
 * `TauCeti.EquivariantFiniteRankAtlas.instMonoidalCategory`,
   `TauCeti.EquivariantFiniteRankAtlas.instSymmetricCategory` and
   `TauCeti.EquivariantFiniteRankAtlas.instMonoidalPreadditive`: the symmetric monoidal preadditive
@@ -98,22 +95,6 @@ open ContinuousLinearMap
 variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {X : Type u} [TopologicalSpace X]
   {G : Type w} [Monoid G] [TopologicalSpace G] [MulAction G X] {A D : FiniteRankAtlas 𝕜 X}
 
-/-- The fibre map of an action from the fibre over `x` to the fibre over `g • x`, as a continuous
-linear map. Linear maps between finite coordinate spaces are continuous, without assuming
-completeness of `𝕜`. -/
-def actCLM (α : A.LinearAction G) (g : G) (x : X) : A.Fiber x →L[𝕜] A.Fiber (g • x) :=
-  ⟨α.act g x, LinearMap.continuous_on_pi _⟩
-
-/-- The continuous fibre map of an action is the fibre map of the action. -/
-@[simp]
-theorem coe_actCLM (α : A.LinearAction G) (g : G) (x : X) :
-    (α.actCLM g x : A.Fiber x →ₗ[𝕜] A.Fiber (g • x)) = α.act g x := (rfl)
-
-/-- The continuous fibre map of an action applies the fibre map of the action. -/
-@[simp]
-theorem actCLM_apply (α : A.LinearAction G) (g : G) (x : X) (v : A.Fiber x) :
-    α.actCLM g x v = α.act g x v := (rfl)
-
 section PullbackHom
 
 variable [ContinuousSMul G X]
@@ -139,7 +120,7 @@ def toPullbackHom (α : A.LinearAction G) :
 @[simp]
 theorem fiberCLM_toPullbackHom (α : A.LinearAction G) (q : G × X) :
     α.toPullbackHom.fiberCLM q = α.actCLM q.1 q.2 :=
-  ContinuousLinearMap.ext fun v ↦ Hom.fiberCLM_apply _ q v
+  ContinuousLinearMap.ext fun v ↦ (Hom.fiberCLM_apply _ q v).trans (actCLM_apply α q.1 q.2 v).symm
 
 /-- **Joint continuity from a bundle map over `G × X`.** If linear maps
 `a g x : A.Fiber x → A.Fiber (g • x)` are the fibre maps of a bundle map over `G × X` from the
@@ -226,16 +207,14 @@ actions. -/
 @[simp]
 theorem actCLM_tensor (α : A.LinearAction G) (β : D.LinearAction G) (g : G) (x : X) :
     (α.tensor β).actCLM g x = (α.actCLM g x).kronecker (β.actCLM g x) :=
-  ContinuousLinearMap.ext fun _ ↦ rfl
+  ContinuousLinearMap.ext fun v ↦ actCLM_apply _ g x v
+
+/-- The diagonal action on a tensor product applies the Kronecker product of the two actions. -/
+theorem tensor_act (α : A.LinearAction G) (β : D.LinearAction G) (g : G) (x : X)
+    (v : (FiniteRankAtlas.tensor A D).Fiber x) :
+    (α.tensor β).act g x v = (α.actCLM g x).kronecker (β.actCLM g x) v := (rfl)
 
 end Tensor
-
-/-- A bundle map intertwines two actions exactly when its continuous linear fibre maps do. -/
-theorem forall_fiberMap_act_iff {α : A.LinearAction G} {β : D.LinearAction G} {φ : A ⟶ D} :
-    (∀ g x v, φ.fiberMap (g • x) (α.act g x v) = β.act g x (φ.fiberMap x v)) ↔
-      ∀ g x, (φ.fiberCLM (g • x)).comp (α.actCLM g x) = (β.actCLM g x).comp (φ.fiberCLM x) :=
-  ⟨fun h g x ↦ ContinuousLinearMap.ext fun v ↦ by simpa using h g x v,
-    fun h g x v ↦ by simpa using DFunLike.congr_fun (h g x) v⟩
 
 /-- **Tensor products of equivariant bundle maps are equivariant.** -/
 theorem fiberMap_tensorHom_tensor_act {A' D' : FiniteRankAtlas 𝕜 X} {α : A.LinearAction G}
@@ -270,16 +249,6 @@ noncomputable def tensor (A D : EquivariantFiniteRankAtlas 𝕜 G X) :
 
 variable [ContinuousSMul G X]
 
-/-- The trivial representation acts on the trivial bundle `X × 𝕜ⁿ` by the identity of every
-fibre. -/
-@[simp]
-theorem actCLM_trivial_representationTrivial {n : ℕ}
-    (hρ : Continuous fun q : G × (Fin n → 𝕜) ↦ Representation.trivial 𝕜 G (Fin n → 𝕜) q.1 q.2)
-    (g : G) (x : X) :
-    (trivial X (Representation.trivial 𝕜 G (Fin n → 𝕜)) hρ).action.actCLM g x =
-      ContinuousLinearMap.id 𝕜 (Fin n → 𝕜) :=
-  ContinuousLinearMap.ext fun v ↦ Representation.trivial_apply 𝕜 g v
-
 /-- The tensor product of `G`-vector bundles, with the trivial line bundle and the trivial action as
 unit. The tensor products of equivariant bundle maps, the associator and the unitors are those of
 the underlying bundles, which are equivariant. -/
@@ -299,16 +268,14 @@ noncomputable instance instMonoidalCategoryStruct :
       forall_fiberMap_act_iff.2 fun g x ↦ by
         simp only [tensor, actCLM_tensor, FiniteRankAtlas.fiberCLM_associator_hom]
         exact kroneckerAssoc_comp_kronecker _ _ _
-  leftUnitor A := isoMk (λ_ A.toFiniteRankAtlas) <| forall_fiberMap_act_iff.2 fun g x ↦ by
-    have h2 := FiniteRankAtlas.fiberCLM_leftUnitor_hom A.toFiniteRankAtlas
-    simp only [tensor, actCLM_tensor, actCLM_trivial_representationTrivial]
-    exact (congrArg (· ∘L _) (h2 (g • x))).trans
-      ((kroneckerLid_comp_kronecker _).trans (congrArg (_ ∘L ·) (h2 x).symm))
-  rightUnitor A := isoMk (ρ_ A.toFiniteRankAtlas) <| forall_fiberMap_act_iff.2 fun g x ↦ by
-    have h2 := FiniteRankAtlas.fiberCLM_rightUnitor_hom A.toFiniteRankAtlas
-    simp only [tensor, actCLM_tensor, actCLM_trivial_representationTrivial]
-    exact (congrArg (· ∘L _) (h2 (g • x))).trans
-      ((kroneckerRid_comp_kronecker _).trans (congrArg (_ ∘L ·) (h2 x).symm))
+  leftUnitor A := isoMk (λ_ A.toFiniteRankAtlas) <|
+    fiberMap_act_of_fiberCLM_eq (FiniteRankAtlas.fiberCLM_leftUnitor_hom _) fun _ _ ↦ by
+      simp only [tensor, actCLM_tensor, actCLM_trivial_representationTrivial]
+      exact kroneckerLid_comp_kronecker _
+  rightUnitor A := isoMk (ρ_ A.toFiniteRankAtlas) <|
+    fiberMap_act_of_fiberCLM_eq (FiniteRankAtlas.fiberCLM_rightUnitor_hom _) fun _ _ ↦ by
+      simp only [tensor, actCLM_tensor, actCLM_trivial_representationTrivial]
+      exact kroneckerRid_comp_kronecker _
 
 variable {A A' D D' C : EquivariantFiniteRankAtlas 𝕜 G X}
 
@@ -453,11 +420,9 @@ instance instMonoidalPreadditive : MonoidalPreadditive (EquivariantFiniteRankAtl
 which swaps the Kronecker coordinates on every fibre and is equivariant. -/
 noncomputable def tensorComm (A D : EquivariantFiniteRankAtlas 𝕜 G X) : A ⊗ D ≅ D ⊗ A :=
   isoMk (β_ A.toFiniteRankAtlas D.toFiniteRankAtlas) <|
-    forall_fiberMap_act_iff.2 fun g x ↦ by
-      have h := FiniteRankAtlas.fiberCLM_tensorComm_hom A.toFiniteRankAtlas D.toFiniteRankAtlas
+    fiberMap_act_of_fiberCLM_eq (FiniteRankAtlas.fiberCLM_tensorComm_hom _ _) fun _ _ ↦ by
       rw [actCLM_tensorObj, actCLM_tensorObj]
-      exact (congrArg (· ∘L _) (h (g • x))).trans
-        ((kroneckerComm_comp_kronecker _ _).trans (congrArg (_ ∘L ·) (h x).symm))
+      exact kroneckerComm_comp_kronecker _ _
 
 /-- The braiding of `G`-vector bundles is the braiding of the underlying bundles. -/
 @[simp]
@@ -481,6 +446,18 @@ noncomputable instance instBraidedCategory : BraidedCategory (EquivariantFiniteR
 /-- The braiding of `G`-vector bundles is `tensorComm`. -/
 theorem braiding_eq_tensorComm (A D : EquivariantFiniteRankAtlas 𝕜 G X) :
     β_ A D = tensorComm A D := (rfl)
+
+/-- The braiding of `G`-vector bundles is the braiding of the underlying bundles. -/
+@[simp]
+theorem braiding_hom_hom (A D : EquivariantFiniteRankAtlas 𝕜 G X) :
+    (β_ A D).hom.hom = (β_ A.toFiniteRankAtlas D.toFiniteRankAtlas).hom :=
+  tensorComm_hom_hom A D
+
+/-- The inverse braiding of `G`-vector bundles is that of the underlying bundles. -/
+@[simp]
+theorem braiding_inv_hom (A D : EquivariantFiniteRankAtlas 𝕜 G X) :
+    (β_ A D).inv.hom = (β_ A.toFiniteRankAtlas D.toFiniteRankAtlas).inv :=
+  tensorComm_inv_hom A D
 
 /-- Forgetting the action is a braided monoidal functor. -/
 noncomputable instance instBraidedForget : (forget 𝕜 G X).Braided where
