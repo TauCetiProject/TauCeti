@@ -49,8 +49,8 @@ private theorem analyticOrderAt_vectorSectionChartReading_le
     (ht' : t'.toOpenPartialHomeomorph ∈ (contMDiffFiberwiseLinear X F 𝓘(K) ω).maximalAtlas _)
     (hx : x ∈ c.source) (hx' : x ∈ c'.source) (hxt : x ∈ t.baseSet)
     (hxt' : x ∈ t'.baseSet) (σ : ∀ z, E z) :
-    analyticOrderAt (vectorSectionChartReading c t σ) (c x) ≤
-      analyticOrderAt (vectorSectionChartReading c' t' σ) (c' x) := by
+    analyticOrderAt (c.vectorSectionChartReading t σ) (c x) ≤
+      analyticOrderAt (c'.vectorSectionChartReading t' σ) (c' x) := by
   let g := c ∘ c'.symm
   let B := fun z ↦ (t.coordChangeL K t' (c'.symm z) : F →L[K] F)
   have hinv := contMDiffAt_symm_of_mem_maximalAtlas hc' (c'.map_source hx')
@@ -64,8 +64,8 @@ private theorem analyticOrderAt_vectorSectionChartReading_le
   rw [analyticOrderAt_congr heq]
   have hgc : g (c' x) = c x := congrArg c (c'.left_inv hx')
   rw [← hgc]
-  exact (hg.analyticOrderAt_le_comp (vectorSectionChartReading c t σ)).trans
-    (hB.analyticOrderAt_le_clm_apply (vectorSectionChartReading c t σ ∘ g))
+  exact (hg.analyticOrderAt_le_comp (c.vectorSectionChartReading t σ)).trans
+    (hB.analyticOrderAt_le_clm_apply (c.vectorSectionChartReading t σ ∘ g))
 
 /-- The extended vanishing order of a section over an analytic curve is independent of the
 chosen chart and analytic linear frame at the point. -/
@@ -75,8 +75,8 @@ theorem analyticOrderAt_vectorSectionChartReading_eq (hc : c ∈ IsManifold.maxi
     (ht' : t'.toOpenPartialHomeomorph ∈ (contMDiffFiberwiseLinear X F 𝓘(K) ω).maximalAtlas _)
     (hx : x ∈ c.source) (hx' : x ∈ c'.source) (hxt : x ∈ t.baseSet)
     (hxt' : x ∈ t'.baseSet) (σ : ∀ z, E z) :
-    analyticOrderAt (vectorSectionChartReading c' t' σ) (c' x) =
-      analyticOrderAt (vectorSectionChartReading c t σ) (c x) :=
+    analyticOrderAt (c'.vectorSectionChartReading t' σ) (c' x) =
+      analyticOrderAt (c.vectorSectionChartReading t σ) (c x) :=
   le_antisymm (analyticOrderAt_vectorSectionChartReading_le hc' hc ht' ht hx' hx hxt' hxt σ)
     (analyticOrderAt_vectorSectionChartReading_le hc hc' ht ht' hx hx' hxt hxt' σ)
 
@@ -89,12 +89,13 @@ variable {X : Type*} [TopologicalSpace X]
 /-- The scalar reading of a line-bundle section in a base chart and a bundle trivialization. -/
 def scalarSectionChartReading (c : OpenPartialHomeomorph X ℂ) (t : Trivialization F (π F E))
     (q : F ≃L[ℂ] ℂ) (σ : ∀ z, E z) (z : ℂ) : ℂ :=
-  q (vectorSectionChartReading c t σ z)
+  q (c.vectorSectionChartReading t σ z)
 
 /-- The scalar reading identifies the vector reading with a point of the model field. -/
-theorem scalarSectionChartReading_apply_eq (c : OpenPartialHomeomorph X ℂ)
+theorem _root_.OpenPartialHomeomorph.scalarSectionChartReading_apply_eq
+    (c : OpenPartialHomeomorph X ℂ)
     (t : Trivialization F (π F E)) (q : F ≃L[ℂ] ℂ) (σ : ∀ z, E z) (z : ℂ) :
-    scalarSectionChartReading c t q σ z = q (vectorSectionChartReading c t σ z) := (rfl)
+    scalarSectionChartReading c t q σ z = q (c.vectorSectionChartReading t σ z) := (rfl)
 
 /-- The scalar chart reading evaluates the section over the inverse chart point. -/
 theorem scalarSectionChartReading_apply (c : OpenPartialHomeomorph X ℂ)
@@ -144,7 +145,7 @@ theorem scalarSectionChartReading_eventuallyEq_scalarCoordChange_mul {x : X}
         scalarSectionChartReading c t q σ (c (c'.symm z)) := by
   filter_upwards [vectorSectionChartReading_eventuallyEq_coordChangeL_apply ℂ hx hx' hxt hxt' σ]
     with z hz
-  rw [scalarSectionChartReading_apply_eq, scalarSectionChartReading_apply_eq, hz,
+  rw [c'.scalarSectionChartReading_apply_eq, c.scalarSectionChartReading_apply_eq, hz,
     t.apply_coordChangeL_eq_scalarCoordChange_mul t' q q']
 
 /-- Changing the holomorphic base chart and the holomorphic line frame preserves the extended
