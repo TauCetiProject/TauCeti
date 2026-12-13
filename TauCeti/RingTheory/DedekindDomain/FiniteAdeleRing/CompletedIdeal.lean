@@ -42,6 +42,8 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
   and it is closed for every `N`.
 * `IsDedekindDomain.FiniteAdeleRing.quotientEquivQuotientCompletedIdeal`: the diagonal ring
   isomorphism `R ⧸ N ≃ Ô ⧸ NÔ` for `N ≠ ⊥`.
+* `IsDedekindDomain.FiniteAdeleRing.integralAdelesToQuotient`: the reduction `Ô → R ⧸ N`
+  extending `R → R ⧸ N`, with kernel `NÔ`, for `N ≠ ⊥`.
 * `IsDedekindDomain.FiniteAdeleRing.cardQuot_completedIdeal`: `[Ô : NÔ] = [R : N]` for `N ≠ ⊥`.
 * `IsDedekindDomain.FiniteAdeleRing.valued_le_of_mem_completedIdeal`: if `N ⊆ vᵏ`, every element
   of `NÔ` has `v`-adic valuation at most `exp (-k)`.
@@ -63,6 +65,11 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
 ## References
 
 * J. S. Milne, *Introduction to Shimura varieties*, §4, p. 42.
+* The reduction `IsDedekindDomain.FiniteAdeleRing.integralAdelesToQuotient` is the map `ρ` of
+  `New.exists_reduction_and_idele_generator` in `src/Lib/Adelic/Adeles/LocalFactors.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0,
+  descended from https://github.com/lsernau/grh-lean), built here on
+  `quotientEquivQuotientCompletedIdeal`.
 -/
 
 public section
@@ -270,6 +277,50 @@ theorem quotientEquivQuotientCompletedIdeal_mk {N : Ideal R} (hN : N ≠ ⊥) (r
       Ideal.Quotient.mk _ (algebraMap R (integralAdeles R K) r) := by
   rw [quotientEquivQuotientCompletedIdeal, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
     RingHom.quotientKerEquivOfSurjective_apply_mk, RingHom.comp_apply]
+
+variable (K) in
+/-- For a nonzero ideal `N` of `R`, the reduction `Ô → R ⧸ N` of the integral finite adeles:
+the quotient map `Ô → Ô ⧸ NÔ` followed by the inverse of `quotientEquivQuotientCompletedIdeal`. -/
+def integralAdelesToQuotient {N : Ideal R} (hN : N ≠ ⊥) : integralAdeles R K →+* R ⧸ N :=
+  (quotientEquivQuotientCompletedIdeal K hN).symm.toRingHom.comp (Ideal.Quotient.mk _)
+
+/-- The reduction `Ô → R ⧸ N` sends `x` to the preimage of `x mod NÔ` under
+`quotientEquivQuotientCompletedIdeal`. -/
+theorem integralAdelesToQuotient_apply {N : Ideal R} (hN : N ≠ ⊥) (x : integralAdeles R K) :
+    integralAdelesToQuotient K hN x =
+      (quotientEquivQuotientCompletedIdeal K hN).symm (Ideal.Quotient.mk _ x) := by
+  rw [integralAdelesToQuotient]
+  rfl
+
+/-- The isomorphism `R ⧸ N ≃ Ô ⧸ NÔ` sends the reduction of `x` to `x mod NÔ`. -/
+@[simp]
+theorem quotientEquivQuotientCompletedIdeal_integralAdelesToQuotient {N : Ideal R} (hN : N ≠ ⊥)
+    (x : integralAdeles R K) :
+    quotientEquivQuotientCompletedIdeal K hN (integralAdelesToQuotient K hN x) =
+      Ideal.Quotient.mk _ x := by
+  rw [integralAdelesToQuotient_apply, RingEquiv.apply_symm_apply]
+
+/-- The reduction `Ô → R ⧸ N` extends the quotient map `R → R ⧸ N`. -/
+@[simp]
+theorem integralAdelesToQuotient_algebraMap {N : Ideal R} (hN : N ≠ ⊥) (r : R) :
+    integralAdelesToQuotient K hN (algebraMap R (integralAdeles R K) r) =
+      Ideal.Quotient.mk N r := by
+  rw [← (quotientEquivQuotientCompletedIdeal K hN).injective.eq_iff,
+    quotientEquivQuotientCompletedIdeal_integralAdelesToQuotient,
+    quotientEquivQuotientCompletedIdeal_mk]
+
+/-- The kernel of the reduction `Ô → R ⧸ N` is `NÔ`. -/
+theorem ker_integralAdelesToQuotient {N : Ideal R} (hN : N ≠ ⊥) :
+    RingHom.ker (integralAdelesToQuotient K hN) = completedIdeal K N := by
+  ext x
+  rw [RingHom.mem_ker, ← (quotientEquivQuotientCompletedIdeal K hN).injective.eq_iff, map_zero,
+    quotientEquivQuotientCompletedIdeal_integralAdelesToQuotient, Ideal.Quotient.eq_zero_iff_mem]
+
+/-- The reduction `Ô → R ⧸ N` is surjective. -/
+theorem integralAdelesToQuotient_surjective {N : Ideal R} (hN : N ≠ ⊥) :
+    Function.Surjective (integralAdelesToQuotient K hN) := fun x ↦ by
+  obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
+  exact ⟨_, integralAdelesToQuotient_algebraMap hN r⟩
 
 variable (K) in
 /-- For `N ≠ ⊥`, the completion `NÔ` has the same index in `Ô` as `N` has in `R`. -/

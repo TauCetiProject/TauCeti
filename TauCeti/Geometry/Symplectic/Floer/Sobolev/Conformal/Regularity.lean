@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.ZeroSet
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap.RealCoordinates
+import TauCeti.Analysis.Sobolev.Conformal.Regularity
 import TauCeti.Analysis.Sobolev.Conformal.WeakDeriv
 
 /-!
@@ -47,7 +48,11 @@ does for the Floer section of the cylinder.
   (`floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal`, in the namespace
   `TauCeti.SymplecticForm`), already for `C¹` data: its classical derivative agrees almost
   everywhere with its weak one, so the equation holds almost everywhere on `U`, and the Floer
-  operator of a `C¹` map is continuous.
+  operator of a `C¹` map is continuous. For a family of complex structures and an increment of
+  norm at most `ε`, this gives a classical solution within `‖ι‖ ε` of `w` at every point, `ι` the
+  continuous-representative map
+  (`exists_contDiffOn_floerOperator_eq_zero_norm_sub_le_of_ae_floerConformal`, in the namespace
+  `TauCeti.SymplecticForm`), the form in which the gluing theorems use it.
 * **Zeros of the conformal Floer section.** In particular, around a solution `w` the zeros of
   `floerConformalSection`, such as those in the charts of
   `TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_floerConformalSection_eq_zero`, are
@@ -55,6 +60,15 @@ does for the Floer section of the cylinder.
   (`TauCeti.SymplecticForm.contDiffOn_add_continuousValue_of_floerConformalSection_eq_zero`,
   `floerOperator_add_continuousValue_eq_zero_of_floerConformalSection_eq_zero`), not merely weak
   ones.
+* **The kernel of the linearized operator.** An element `x = (√ρ ξ, ξ_s, ξ_t)` of the kernel of
+  the realization `D : W^{1,2}_0(U, V) → L²(U, V)` of the linearized operator
+  (`TauCeti.SymplecticForm.floerConformalSobolevOperator`) has a `C¹` representative of `ξ` solving
+  `∂s ξ + J ∂t ξ + C ξ = 0` on `U` when `J` is `C²` and the zeroth-order part `C` is `C¹` on `U`
+  (`TauCeti.ConformalSobolev.exists_contDiffOn_ae_eq_of_ae_cauchyRiemann`), with
+  `∫_U ρ ‖ξ‖² = ‖√ρ ξ‖² < ∞`, and `x` is determined by `ξ`. So `D` is injective as soon as such
+  classical solutions vanish
+  (`TauCeti.SymplecticForm.injective_floerConformalSobolevOperator_of_eqOn_zero`); this is how the
+  kernels of model operators are computed.
 
 ## References
 
@@ -66,7 +80,7 @@ does for the Floer section of the cylinder.
 
 public section
 
-open MeasureTheory Filter Function TauCeti.ConformalSobolev
+open MeasureTheory Filter Function Set TauCeti.ConformalSobolev
 open scoped ENNReal NNReal
 
 namespace TauCeti.SymplecticForm
@@ -207,6 +221,48 @@ theorem floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal
       fun z _ ↦ floerOperator_eq_add_floerZerothOrder ω J Ks Kt u z
   exact Measure.eqOn_open_of_ae_eq hFae hUo hFc continuousOn_const hz
 
+/-- **Small weak solutions give nearby classical solutions.** Let `2 < p < ∞`, let `ρ` have bounded
+geometry on `U` and `1 ≤ ℓ ≤ ∞`, and let `J` be a family of complex structures on `V`, of class
+`C^ℓ` jointly on `U × V` as operators, with `K_s`, `K_t` of class `C^(ℓ+1)` there. Let `w` be of
+class `C^ℓ` on `U`. If `x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}_0(U, V)` has norm at most `ε` and `w + ξ`, for
+`ξ` the continuous representative, solves the Floer equation in the orthonormal frame almost
+everywhere for the area measure, then there is a map of class `C^ℓ` on `U` which solves the Floer
+equation at every point of `U` and lies within `‖ι‖ ε` of `w` at every point, where `ι` is the
+continuous-representative map `TauCeti.ConformalSobolev.continuousValue`. This is the form in which
+gluing by the Newton iteration produces classical solutions near a pre-glued map `w`. -/
+theorem exists_contDiffOn_floerOperator_eq_zero_norm_sub_le_of_ae_floerConformal
+    (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJ : ContDiffOn ℝ ℓ (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (U ×ˢ Set.univ))
+    (hKs : ContDiffOn ℝ (ℓ + 1) (uncurry Ks) (U ×ˢ Set.univ))
+    (hKt : ContDiffOn ℝ (ℓ + 1) (uncurry Kt) (U ×ˢ Set.univ)) (hw : ContDiffOn ℝ ℓ w U)
+    {x : ConformalSobolev.W1p V U ρ p} {ε : ℝ} (hx : ‖x‖ ≤ ε)
+    (h : ∀ᵐ z ∂areaMeasure U ρ,
+      (√(ρ z))⁻¹ • fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 +
+          (J z (w z + continuousValue p hρ x z)).toLinearMap
+            ((√(ρ z))⁻¹ • fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
+        ω.floerConformalZerothOrder ρ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z
+          (w z + continuousValue p hρ x z) = 0) :
+    ∃ u : ℝ × ℝ → V, ContDiffOn ℝ ℓ u U ∧
+      (∀ z ∈ U,
+        ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z = 0) ∧
+      ∀ z, ‖u z - w z‖ ≤ ‖continuousValue (V := V) p hρ‖ * ε := by
+  have hJ2 (z : ℝ × ℝ) (y : V) := (J z y).toContinuousLinearMap_mul_self
+  -- The regularity theorems apply `J` as a continuous linear map.
+  have h' := h.mono fun z hz ↦ by rwa [← LinearMap.coe_toContinuousLinearMap'] at hz
+  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
+  have h2 : ((2 : ℕ∞) : WithTop ℕ∞) ≤ ↑(ℓ + 1) := WithTop.coe_le_coe.2 (add_le_add_left hℓ 1)
+  refine ⟨fun z ↦ w z + continuousValue p hρ x z,
+    contDiffOn_add_continuousValue_of_ae_floerConformal hρ hp hpt hJ hKs hKt (hw.of_le hℓ')
+      (.of_forall fun z ↦ hJ2 z _) h',
+    fun z hz ↦ floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal hρ hp hpt
+      (hJ.of_le hℓ') (hKs.of_le h2) (hKt.of_le h2) (hw.of_le hℓ') (.of_forall fun z ↦ hJ2 z _) h'
+      hz, fun z ↦ ?_⟩
+  rw [add_sub_cancel_left]
+  exact ((continuousValue p hρ x).norm_coe_le_norm z).trans
+    (((continuousValue p hρ).le_opNorm x).trans (by gcongr))
+
 
 /-! ### Zeros of the conformal Floer section -/
 
@@ -296,5 +352,56 @@ theorem floerOperator_add_continuousValue_eq_zero_of_floerConformalSection_eq_ze
     (hKs.of_le h2) (hKt.of_le h2) (hw.of_le hℓ') hJ2
     (ae_floerConformal_of_floerConformalSection_eq_zero hρ hp hpt hJ hKs hKt hw.continuousOn hwB
       hJC hJL hGL hFw hx) hz
+
+/-- **Injectivity of the linearized operator from the vanishing of classical solutions.** Let the
+complex structure `J(z, w z)` along `w` be `C²` on `U`, with `J² = -1`, and the zeroth-order part
+`C` of the linearized operator `C¹` on `U`, with its coefficient field on conformal jets essentially
+bounded. If every `C¹` solution `ξ` of `∂s ξ + J ∂t ξ + C ξ = 0` on `U` with `∫_U ρ ‖ξ‖² < ∞`
+vanishes on `U`, then the realization `D : W^{1,2}_0(U, V) → L²(U, V)` of the linearized operator
+along `w` is injective: a kernel element `x = (√ρ ξ, ξ_s, ξ_t)` has such a representative of `ξ`
+(`TauCeti.ConformalSobolev.exists_contDiffOn_ae_eq_of_ae_cauchyRiemann`), and `x` is determined by
+its weighted value `√ρ ξ` (`TauCeti.ConformalSobolev.weightedValueL_injective`). -/
+theorem injective_floerConformalSobolevOperator_of_eqOn_zero (hρ : IsWeight U ρ)
+    (hM : MemLp (ω.floerConformalJetCoeff ρ J Ks Kt w) ∞ (volume.restrict U))
+    (hJ : ContDiffOn ℝ 2 (fun z ↦ J z (w z)) U) (hJ2 : ∀ z ∈ U, J z (w z) * J z (w z) = -1)
+    (hC : ContDiffOn ℝ 1 (ω.floerLinearizationCoeff J Ks Kt w) U)
+    (h : ∀ ξ : ℝ × ℝ → V, ContDiffOn ℝ 1 ξ U →
+      (∀ z ∈ U, fderiv ℝ ξ z (1, 0) + J z (w z) (fderiv ℝ ξ z (0, 1)) +
+        ω.floerLinearizationCoeff J Ks Kt w z (ξ z) = 0) →
+      IntegrableOn (fun z ↦ ρ z * ‖ξ z‖ ^ 2) U → EqOn ξ 0 U) :
+    Injective (ω.floerConformalSobolevOperator U ρ J Ks Kt w) := by
+  have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+  set X : Lp (V × V × V) 2 (volume.restrict U) := x.val
+  -- `D x = 0` is the weak equation `ξ_s + J ξ_t + C ξ = 0`.
+  have hCR : ∀ᵐ z ∂(volume.restrict U),
+      (X z).2.1 + J z (w z) (X z).2.2 + ω.floerLinearizationCoeff J Ks Kt w z
+        ((√(ρ z))⁻¹ • (X z).1) = 0 := by
+    have hD := ω.coeFn_floerConformalSobolevOperator hM x
+    rw [hx] at hD
+    filter_upwards [hD.symm.trans (Lp.coeFn_zero V 2 (volume.restrict U))] with z hz
+    rw [floerConformalJetCoeff_apply] at hz
+    rw [map_smul]
+    exact hz
+  obtain ⟨ξ, hξ, hξae, hD⟩ := exists_contDiffOn_ae_eq_of_ae_cauchyRiemann hρ x.property le_rfl
+    (J := fun z ↦ J z (w z)) hJ hC hJ2 hCR
+  -- `x₁ = √ρ ξ` almost everywhere on `U`, so `∫_U ρ ‖ξ‖² = ‖x₁‖² < ∞`.
+  have hX1ξ := fst_ae_eq_sqrt_smul_of_ae_eq hρ hξae
+  have hX1 : MemLp (fun z ↦ (X z).1) 2 (volume.restrict U) :=
+    (ContinuousLinearMap.fst ℝ V (V × V)).comp_memLp' (Lp.memLp X)
+  have hi : IntegrableOn (fun z ↦ ρ z * ‖ξ z‖ ^ 2) U := by
+    refine ((memLp_two_iff_integrable_sq_norm hX1.aestronglyMeasurable).1 hX1).congr ?_
+    filter_upwards [hX1ξ, ae_restrict_mem hρ.isOpen.measurableSet] with z hz hzU
+    rw [hz, norm_smul, mul_pow, Real.norm_of_nonneg (Real.sqrt_nonneg _),
+      Real.sq_sqrt (hρ.pos z hzU).le]
+  have hξ0 := h ξ hξ hD hi
+  -- The weighted value of `x` vanishes, hence so does `x`.
+  refine weightedValueL_injective hρ ?_
+  rw [map_zero]
+  refine Lp.ext ?_
+  filter_upwards [coeFn_weightedValueL x, Lp.coeFn_zero V 2 _, hX1ξ,
+    ae_restrict_mem hρ.isOpen.measurableSet] with z h₁ h₂ h₃ hzU
+  rw [h₁, h₂, h₃, hξ0 hzU]
+  simp
 
 end TauCeti.SymplecticForm

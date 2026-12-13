@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Basis.Prod
 import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
 /-!
 # Ricci curvature of a smooth connection
@@ -318,6 +319,25 @@ theorem continuous_ricciTensor_apply_self_tangentBundle :
       ((cov.contMDiff_ricciTensor.continuous.comp hπ).clm_bundle_apply₂
         (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ) hv hv))
   simpa only [LinearMap.toContinuousBilinearMap_apply] using h
+
+/-- Evaluating Ricci on the within-domain velocity of a C¹ curve twice is continuous
+on a parameter set with unique manifold derivatives. -/
+theorem continuousOn_ricciTensor_curveVelocityWithin {γ : ℝ → M} {s : Set ℝ}
+    (hγ : ContMDiffOn 𝓘(ℝ) I 1 γ s) (hs : UniqueMDiffOn 𝓘(ℝ) s) :
+    ContinuousOn (fun t ↦ cov.ricciTensor (γ t) (TauCeti.Manifold.curveVelocityWithin I γ s t)
+      (TauCeti.Manifold.curveVelocityWithin I γ s t)) s := by
+  refine (cov.continuous_ricciTensor_apply_self_tangentBundle.comp_continuousOn
+    (hγ.continuousOn_curveVelocityLiftWithin hs)).congr fun t _ ↦ ?_
+  rw [Function.comp_apply, TauCeti.Manifold.curveVelocityLiftWithin_apply]
+
+/-- The Ricci tensor evaluated twice on the velocity of a C¹ curve is continuous on an
+open set of parameters. -/
+theorem continuousOn_ricciTensor_curveVelocity {γ : ℝ → M} {s : Set ℝ}
+    (hγ : ContMDiffOn 𝓘(ℝ) I 1 γ s) (hs : IsOpen s) :
+    ContinuousOn (fun t ↦ cov.ricciTensor (γ t) (TauCeti.Manifold.curveVelocity I γ t)
+      (TauCeti.Manifold.curveVelocity I γ t)) s := by
+  exact (cov.continuousOn_ricciTensor_curveVelocityWithin hγ hs.uniqueMDiffOn).congr fun t ht ↦ by
+    simp only [TauCeti.Manifold.curveVelocityWithin_of_mem_nhds (hs.mem_nhds ht)]
 
 section Prod
 

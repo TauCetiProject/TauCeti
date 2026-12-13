@@ -15,7 +15,8 @@ import TauCeti.Probability.Kernel.Invariance
 # Positive recurrence, cycle occupation measures, and Kac's theorem
 
 Let `κ : Kernel α α` be a Markov transition kernel, write `ℙ_x = markovChainLaw (dirac x) κ` for the
-path law of the chain started at `x`, and write `T_x⁺ = hittingAfter (fun n w => w n) {x} 1` for the
+path law of the chain started at `x`, and write
+`T_x⁺ = fun ω ↦ Function.hittingAfter ω {x} 1` for the
 first positive return time to `x`, with extended expectation `κ.meanReturnTime x` in `ℝ≥0∞`.
 
 * A state `x` is *positive recurrent* (`κ.IsPositiveRecurrent x`) when `κ.meanReturnTime x < ∞`.
@@ -152,21 +153,21 @@ restricted to `{n < T_x⁺}`, the `n`-th summand of `Measure.occupationMeasure_d
 private noncomputable def cycleStep (κ : Kernel α α) [IsMarkovKernel κ] (x : α) (n : ℕ) :
     Measure α :=
   ((markovChainLaw (Measure.dirac x) κ).restrict
-    {w | (n : WithTop ℕ) < hittingAfter (fun k w => w k) {x} 1 w}).map fun w => w n
+    {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}).map fun w => w n
 
 /-- **Expected occupation measure in one return cycle** started at `x`: for a measurable set `s`,
 `κ.cycleOccupation x s` is the expected number of times `n < T_x⁺` before the first positive return
 to `x` at which the chain started at `x` visits `s`. -/
 noncomputable def cycleOccupation (κ : Kernel α α) [IsMarkovKernel κ] (x : α) : Measure α :=
   (markovChainLaw (Measure.dirac x) κ).occupationMeasure (fun n w => w n)
-    (hittingAfter (fun k w => w k) {x} 1)
+    (fun ω : ℕ → α ↦ Function.hittingAfter ω {x} 1)
 
 /-- The cycle occupation measure is the occupation measure, before the first positive return time
 to `x`, of the coordinate process of the chain started at `x`. -/
 theorem cycleOccupation_eq_occupationMeasure (κ : Kernel α α) [IsMarkovKernel κ] (x : α) :
     κ.cycleOccupation x =
       (markovChainLaw (Measure.dirac x) κ).occupationMeasure (fun n w => w n)
-        (hittingAfter (fun k w => w k) {x} 1) := (rfl)
+        (fun ω : ℕ → α ↦ Function.hittingAfter ω {x} 1) := (rfl)
 
 private theorem cycleOccupation_eq_sum_cycleStep (κ : Kernel α α) [IsMarkovKernel κ] (x : α) :
     κ.cycleOccupation x = Measure.sum (cycleStep κ x) := by
@@ -193,7 +194,7 @@ theorem cycleOccupation_apply (κ : Kernel α α) [IsMarkovKernel κ] (x : α) {
     (hs : MeasurableSet s) :
     κ.cycleOccupation x s =
       ∑' n : ℕ, markovChainLaw (Measure.dirac x) κ
-        {w | w n ∈ s ∧ (n : WithTop ℕ) < hittingAfter (fun k w => w k) {x} 1 w} := by
+        {w | w n ∈ s ∧ (n : WithTop ℕ) < Function.hittingAfter w {x} 1} := by
   rw [cycleOccupation_eq_occupationMeasure]
   exact Measure.occupationMeasure_apply (fun n => (measurable_pi_apply n).aemeasurable) hs
 
@@ -202,7 +203,7 @@ theorem cycleOccupation_apply_singleton [MeasurableSingletonClass α] (κ : Kern
     [IsMarkovKernel κ] (x y : α) :
     κ.cycleOccupation x {y} =
       ∑' n : ℕ, markovChainLaw (Measure.dirac x) κ
-        {w | w n = y ∧ (n : WithTop ℕ) < hittingAfter (fun k w => w k) {x} 1 w} := by
+        {w | w n = y ∧ (n : WithTop ℕ) < Function.hittingAfter w {x} 1} := by
   simpa using κ.cycleOccupation_apply x (measurableSet_singleton y)
 
 /-- Integrating a measurable nonnegative function against `κ.cycleOccupation x` computes its
@@ -211,14 +212,14 @@ theorem lintegral_cycleOccupation [MeasurableSingletonClass α] (κ : Kernel α 
     (x : α) {f : α → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ y, f y ∂κ.cycleOccupation x =
       ∫⁻ w, ∑' n : ℕ,
-        {w | (n : WithTop ℕ) < hittingAfter (fun k w => w k) {x} 1 w}.indicator
+        {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}.indicator
           (fun w => f (w n)) w
         ∂markovChainLaw (Measure.dirac x) κ := by
   have hτ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ => α))
-      (hittingAfter (fun k (w : ℕ → α) => w k) {x} 1) :=
+      (fun ω : ℕ → α ↦ Function.hittingAfter ω {x} 1) :=
     Filtration.adapted_piLE.isStoppingTime_hittingAfter (measurableSet_singleton x)
   have hE : ∀ n : ℕ, MeasurableSet
-      {w : ℕ → α | (n : WithTop ℕ) < hittingAfter (fun k w => w k) {x} 1 w} :=
+      {w : ℕ → α | (n : WithTop ℕ) < Function.hittingAfter w {x} 1} :=
     fun n => Filtration.le _ n _ (hτ.measurableSet_gt n)
   rw [cycleOccupation_eq_occupationMeasure]
   exact Measure.lintegral_occupationMeasure_eq_lintegral_tsum
@@ -264,7 +265,7 @@ theorem cycleOccupation_singleton_eq_zero_of_not_reaches {κ : Kernel α α} [Is
     Measure.sum_apply_eq_zero]
   intro n
   have hle : ((markovChainLaw (Measure.dirac x) κ).restrict
-      {w | (n : WithTop ℕ) < hittingAfter (fun k w => w k) {x} 1 w}).map (fun w => w n) {y} ≤
+      {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}).map (fun w => w n) {y} ≤
       (κ ^ n) x {y} := by
     simpa only [Measure.markovChainLaw_map_eval, Measure.dirac_bind (κ ^ n).measurable] using
       Measure.map_restrict_le_map (μ := markovChainLaw (Measure.dirac x) κ)
@@ -273,9 +274,9 @@ theorem cycleOccupation_singleton_eq_zero_of_not_reaches {κ : Kernel α α} [Is
 
 private theorem cycleStep_zero (κ : Kernel α α) [IsMarkovKernel κ] (x : α) :
     cycleStep κ x 0 = Measure.dirac x := by
-  have hu : {w : ℕ → α | (0 : WithTop ℕ) < hittingAfter (fun k w => w k) {x} 1 w} = Set.univ :=
+  have hu : {w : ℕ → α | (0 : WithTop ℕ) < Function.hittingAfter w {x} 1} = Set.univ :=
     Set.eq_univ_of_forall fun w =>
-      (by decide : (0 : WithTop ℕ) < 1).trans_le (le_hittingAfter w)
+      (by decide : (0 : WithTop ℕ) < 1).trans_le (Function.start_le_hittingAfter _ _ _)
   simp [cycleStep, hu]
 
 private theorem cycleStep_succ_singleton_self [MeasurableSingletonClass α] (κ : Kernel α α)
@@ -284,8 +285,8 @@ private theorem cycleStep_succ_singleton_self [MeasurableSingletonClass α] (κ 
   rw [cycleStep, Measure.map_apply (measurable_pi_apply (n + 1)) (measurableSet_singleton x),
     Measure.restrict_apply ((measurableSet_singleton x).preimage (measurable_pi_apply (n + 1)))]
   refine measure_mono_null (fun w hw => ?_) measure_empty
-  have hle : hittingAfter (fun (k : ℕ) w => w k) {x} 1 w ≤ ((n + 1 : ℕ) : WithTop ℕ) :=
-    hittingAfter_le_of_mem (Nat.le_add_left 1 n) hw.1
+  have hle : Function.hittingAfter w {x} 1 ≤ ((n + 1 : ℕ) : WithTop ℕ) :=
+    Function.hittingAfter_le_of_mem (Nat.le_add_left 1 n) hw.1
   exact False.elim (hw.2.trans_le hle).false
 
 /-- Before its first positive return to `x`, the chain visits `x` once, at time `0`. -/
@@ -313,9 +314,9 @@ private theorem comp_cycleStep [MeasurableSingletonClass α] (κ : Kernel α α)
     (x : α) (n : ℕ) :
     κ ∘ₘ cycleStep κ x n =
       ((markovChainLaw (Measure.dirac x) κ).restrict
-        {w | (n : WithTop ℕ) < hittingAfter (fun k w => w k) {x} 1 w}).map fun w => w (n + 1) := by
+        {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}).map fun w => w (n + 1) := by
   have hτ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ => α))
-      (hittingAfter (fun k (w : ℕ → α) => w k) {x} 1) :=
+      (fun ω : ℕ → α ↦ Function.hittingAfter ω {x} 1) :=
     Filtration.adapted_piLE.isStoppingTime_hittingAfter (measurableSet_singleton x)
   have hEn := hτ.measurableSet_gt n
   rw [Filtration.piLE_eq_comap_prefix] at hEn
@@ -334,10 +335,10 @@ private theorem comp_cycleStep_eq [MeasurableSingletonClass α] (κ : Kernel α 
     κ ∘ₘ cycleStep κ x n =
       cycleStep κ x (n + 1) +
         markovChainLaw (Measure.dirac x) κ
-          {w | hittingAfter (fun k w => w k) {x} 1 w = ((n + 1 : ℕ) : WithTop ℕ)} •
+          {w | Function.hittingAfter w {x} 1 = ((n + 1 : ℕ) : WithTop ℕ)} •
             Measure.dirac x := by
   set P := markovChainLaw (Measure.dirac x) κ
-  set τ := hittingAfter (fun k (w : ℕ → α) => w k) {x} 1
+  set τ := (fun ω : ℕ → α ↦ Function.hittingAfter ω {x} 1)
   have hτ : Measurable τ := measurable_hittingAfter_coord (measurableSet_singleton x) 1
   set E₁ : Set (ℕ → α) := {w | ((n + 1 : ℕ) : WithTop ℕ) < τ w}
   set F : Set (ℕ → α) := {w | τ w = ((n + 1 : ℕ) : WithTop ℕ)}
@@ -360,7 +361,7 @@ private theorem comp_cycleStep_eq [MeasurableSingletonClass α] (κ : Kernel α 
     have hne : τ w ≠ ⊤ := by
       rw [hw]
       exact WithTop.coe_ne_top
-    have hmem : w (τ w).untopA ∈ ({x} : Set α) := hittingAfter_mem_set_of_ne_top hne
+    have hmem : w (τ w).untopA ∈ ({x} : Set α) := Function.hittingAfter_mem_of_ne_top hne
     rw [hw, Set.mem_singleton_iff] at hmem
     exact hmem
   rw [comp_cycleStep, hunion, Measure.restrict_union hdisj hF,
@@ -408,10 +409,10 @@ theorem comp_cycleOccupation_eq [MeasurableSingletonClass α] (κ : Kernel α α
     (x : α) :
     κ ∘ₘ κ.cycleOccupation x =
       markovChainLaw (Measure.dirac x) κ
-        {w | hittingAfter (fun k w => w k) {x} 1 w ≠ ⊤} • Measure.dirac x +
+        {w | Function.hittingAfter w {x} 1 ≠ ⊤} • Measure.dirac x +
         (κ.cycleOccupation x).restrict {x}ᶜ := by
   set P := markovChainLaw (Measure.dirac x) κ
-  set τ := hittingAfter (fun k (w : ℕ → α) => w k) {x} 1
+  set τ := (fun ω : ℕ → α ↦ Function.hittingAfter ω {x} 1)
   have hτ : Measurable τ := measurable_hittingAfter_coord (measurableSet_singleton x) 1
   set F : ℕ → Set (ℕ → α) := fun n => {w | τ w = ((n + 1 : ℕ) : WithTop ℕ)}
   have hFm : ∀ n, MeasurableSet (F n) := fun n => (measurableSet_singleton _).preimage hτ
@@ -422,7 +423,7 @@ theorem comp_cycleOccupation_eq [MeasurableSingletonClass α] (κ : Kernel α α
   have hiUnion : {w | τ w ≠ ⊤} = ⋃ n : ℕ, F n := by
     ext w
     simp only [F, Set.mem_ofPred_eq, Set.mem_iUnion]
-    have h1 : (1 : WithTop ℕ) ≤ τ w := le_hittingAfter w
+    have h1 : (1 : WithTop ℕ) ≤ τ w := Function.start_le_hittingAfter _ _ _
     induction h : τ w using WithTop.recTopCoe with
     | top =>
       exact ⟨fun hne => (hne rfl).elim, fun ⟨_, hn⟩ => False.elim (WithTop.coe_ne_top hn.symm)⟩
@@ -797,7 +798,7 @@ theorem cycleOccupation_deterministic {f : α → α} (hf : Measurable f) (x : �
         Measure.sum fun k : ℕ => Measure.dirac (f^[k] x) := by
   classical
   -- Along the orbit the return time is the constant `minimalPeriod f x` or `⊤`.
-  have hτ : hittingAfter (fun j (w : ℕ → α) => w j) {x} 1 =ᵐ[Measure.dirac fun n => f^[n] x]
+  have hτ : (fun ω : ℕ → α ↦ Function.hittingAfter ω {x} 1) =ᵐ[Measure.dirac fun n => f^[n] x]
       fun _ => if x ∈ Function.periodicPts f then (Function.minimalPeriod f x : WithTop ℕ) else ⊤ :=
     (ae_eq_dirac _).trans (by rw [hittingAfter_one_iterate]; exact Filter.EventuallyEq.rfl)
   rw [cycleOccupation_eq_occupationMeasure, markovChainLaw_dirac_deterministic,

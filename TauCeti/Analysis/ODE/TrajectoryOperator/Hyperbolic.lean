@@ -104,6 +104,7 @@ theorem exists_prev_ae_eq_greenIntegral_and_trajectoryOperator_ae_eq
   have hvc : Continuous v := continuous_iff_continuousAt.2 fun s ↦ (hv s).continuousAt
   have hfp : MemLp f p volume := hf.memLp_of_hasCompactSupport hfc
   have hvp : MemLp v p volume :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2 <|
     (ContinuousLinearMap.eLpNorm_greenIntegral_le hs hu hα hf.aestronglyMeasurable
       Fact.out).trans_lt
       (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfp.eLpNorm_lt_top)

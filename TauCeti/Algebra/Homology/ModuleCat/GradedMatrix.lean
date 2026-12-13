@@ -50,7 +50,11 @@ other up to such homotopies give a homotopy equivalence
 In the bases of generators, the matrix of the differential from degree `a` to degree `b` is the
 transpose of the block of `D` with rows of degree `a` and columns of degree `b`
 (`TauCeti.toMatrix_gradedMatrixComplex_d`), also when the generators of each degree are reordered
-(`TauCeti.toMatrix_gradedMatrixComplex_d_reindex_apply`).
+(`TauCeti.toMatrix_gradedMatrixComplex_d_reindex_apply`). If `D' i k = u i * D i k * (u k)⁻¹` for
+units `u i`, the complex of `D'` has the matrices of the complex of `D` in its bases of generators
+rescaled by `u` (`TauCeti.toMatrix_gradedMatrixComplex_d_reindex_eq_unitsSMul`), and relabelling
+the generators along an equivalence does not change the matrices
+(`TauCeti.toMatrix_gradedMatrixComplex_d_reindex_submatrix`).
 
 Reading the degrees through an additive map `φ : A →+ B` sending `1` to `1`, for instance from
 `ZMod n` to `ZMod m` for `m ∣ n`, folds the complex: the term of degree `b` of the complex of `D`
@@ -211,6 +215,20 @@ theorem gradedMatrix_eq_zero_of_map_eq {R : Type*} [Zero R] {ι κ A B : Type*} 
   rw [map_add, he i k] at h'
   exact hχ (left_eq_add.1 h')
 
+/-- Rescaling the odd generators by `-1` negates a matrix `D` that changes the parities of the
+generators: `-D i k = u i * D i k * (u k)⁻¹` for the unit `u i` equal to `1` on the even and to
+`-1` on the odd generators. -/
+theorem gradedMatrix_neg_apply_eq_mul_mul {R : Type*} [Ring R] {ι : Type*} {e : ι → ZMod 2}
+    {D : Matrix ι ι R} (hD : ∀ i k, D i k ≠ 0 → e k = e i + 1) (i k : ι) :
+    (-D) i k = ↑(if e i = 0 then (1 : Rˣ) else -1) * D i k *
+      ↑(if e k = 0 then (1 : Rˣ) else -1)⁻¹ := by
+  by_cases h : D i k = 0
+  · simp [h]
+  · have hk := hD i k h
+    have h2 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
+    have h11 : (1 : ZMod 2) + 1 = 0 := by decide
+    rcases h2 (e i) with hi | hi <;> simp [hi, hk, h11]
+
 end Degree
 
 section Complex
@@ -284,6 +302,76 @@ theorem toMatrix_gradedMatrixComplex_d_reindex_apply {κ : A → Type*} [∀ a, 
   rw [LinearMap.toMatrix_apply, Basis.reindex_apply, Basis.repr_reindex_apply,
     gradedMatrixComplex_d_basis]
   simp [Finsupp.single_apply]
+
+/-- **Rescaled generators.** If `D' i k = u i * D i k * (u k)⁻¹` for units `u i`, and the degrees
+`e'` and `e` agree, then the differentials of `gradedMatrixComplex e' D'` in its bases of
+generators have the matrices of the differentials of `gradedMatrixComplex e D` in its bases of
+generators rescaled by `u`, both ordered by bijections `σ a`. -/
+theorem toMatrix_gradedMatrixComplex_d_reindex_eq_unitsSMul {e' : ι → A} {D' : Matrix ι ι R}
+    {hD' : ∀ i k, D' i k ≠ 0 → e' k = e' i + 1} {hDD' : D' * D' = 0} (he : ∀ i, e' i = e i)
+    (u : ι → Rˣ) (hu : ∀ i k, D' i k = u i * D i k * ↑(u k)⁻¹) {κ : A → Type*}
+    [∀ a, Fintype (κ a)] [∀ a, DecidableEq (κ a)] (σ : ∀ a, {i // e i = a} ≃ κ a) (a b : A) :
+    LinearMap.toMatrix
+        ((gradedMatrixComplexBasis e' D' hD' hDD' a).reindex
+          ((Equiv.subtypeEquivRight fun i ↦ by rw [he i]).trans (σ a)))
+        ((gradedMatrixComplexBasis e' D' hD' hDD' b).reindex
+          ((Equiv.subtypeEquivRight fun i ↦ by rw [he i]).trans (σ b)))
+        ((gradedMatrixComplex e' D' hD' hDD').d a b).hom =
+      LinearMap.toMatrix
+        (((gradedMatrixComplexBasis e D hD hDD a).reindex (σ a)).unitsSMul
+          fun r ↦ u ((σ a).symm r))
+        (((gradedMatrixComplexBasis e D hD hDD b).reindex (σ b)).unitsSMul
+          fun r ↦ u ((σ b).symm r))
+        ((gradedMatrixComplex e D hD hDD).d a b).hom := by
+  ext r s
+  rw [toMatrix_gradedMatrixComplex_d_reindex_apply (e := e') (κ := κ)
+    fun a ↦ (Equiv.subtypeEquivRight fun i ↦ by rw [he i]).trans (σ a), LinearMap.toMatrix_apply]
+  simp only [Basis.unitsSMul_apply, Basis.repr_unitsSMul, Units.smul_def, map_smul,
+    Finsupp.smul_apply, smul_eq_mul]
+  rw [← LinearMap.toMatrix_apply, toMatrix_gradedMatrixComplex_d_reindex_apply σ, hu]
+  simp only [Equiv.symm_trans_apply, Equiv.subtypeEquivRight_symm_apply_coe]
+  ring
+
+/-- **Relabelled generators.** Relabelling the generators along an equivalence `σ : μ ≃ ι` does
+not change the matrices of the differentials, when the generators of `D.submatrix σ σ` are ordered
+along `σ` as those of `D`. -/
+theorem toMatrix_gradedMatrixComplex_d_reindex_submatrix {μ : Type*} [Fintype μ] (σ : μ ≃ ι)
+    {hD' : ∀ i k, D.submatrix σ σ i k ≠ 0 → (e ∘ σ) k = (e ∘ σ) i + 1}
+    {hDD' : D.submatrix σ σ * D.submatrix σ σ = 0} {κ : A → Type*} [∀ a, Fintype (κ a)]
+    [∀ a, DecidableEq (κ a)] (τ : ∀ a, {i // e i = a} ≃ κ a) (a b : A) :
+    LinearMap.toMatrix
+        ((gradedMatrixComplexBasis (e ∘ σ) _ hD' hDD' a).reindex
+          ((σ.subtypeEquiv fun _ ↦ Iff.rfl).trans (τ a)))
+        ((gradedMatrixComplexBasis (e ∘ σ) _ hD' hDD' b).reindex
+          ((σ.subtypeEquiv fun _ ↦ Iff.rfl).trans (τ b)))
+        ((gradedMatrixComplex (e ∘ σ) _ hD' hDD').d a b).hom =
+      LinearMap.toMatrix ((gradedMatrixComplexBasis e D hD hDD a).reindex (τ a))
+        ((gradedMatrixComplexBasis e D hD hDD b).reindex (τ b))
+        ((gradedMatrixComplex e D hD hDD).d a b).hom := by
+  ext r s
+  rw [toMatrix_gradedMatrixComplex_d_reindex_apply (e := e ∘ σ) (κ := κ)
+      fun a ↦ (σ.subtypeEquiv fun _ ↦ Iff.rfl).trans (τ a),
+    toMatrix_gradedMatrixComplex_d_reindex_apply]
+  simp
+
+/-- **Transposed generators.** For a ring homomorphism `h : R →+* R'`, the complex of the
+transpose `(D.map h)ᵀ`, with the same degrees, is the dual of the complex of `D` read through `h`:
+in the bases of generators ordered by bijections `σ a`, its differential from degree `a` to degree
+`b` has the transpose of the image under `h` of the matrix of the differential of the complex of
+`D` from degree `b` to degree `a`. -/
+theorem toMatrix_gradedMatrixComplex_d_reindex_transpose_map {R' : Type*} [CommRing R']
+    (h : R →+* R') {hD' : ∀ i k, (D.map h)ᵀ i k ≠ 0 → e k = e i + 1}
+    {hDD' : (D.map h)ᵀ * (D.map h)ᵀ = 0} {κ : A → Type*} [∀ a, Fintype (κ a)]
+    [∀ a, DecidableEq (κ a)] (σ : ∀ a, {i // e i = a} ≃ κ a) (a b : A) :
+    LinearMap.toMatrix ((gradedMatrixComplexBasis e _ hD' hDD' a).reindex (σ a))
+        ((gradedMatrixComplexBasis e _ hD' hDD' b).reindex (σ b))
+        ((gradedMatrixComplex e (D.map h)ᵀ hD' hDD').d a b).hom =
+      ((LinearMap.toMatrix ((gradedMatrixComplexBasis e D hD hDD b).reindex (σ b))
+        ((gradedMatrixComplexBasis e D hD hDD a).reindex (σ a))
+        ((gradedMatrixComplex e D hD hDD).d b a).hom).map h)ᵀ := by
+  ext r s
+  rw [transpose_apply, map_apply, toMatrix_gradedMatrixComplex_d_reindex_apply σ,
+    toMatrix_gradedMatrixComplex_d_reindex_apply σ, transpose_apply, map_apply]
 
 instance (a : A) : Module.Free R ((gradedMatrixComplex e D hD hDD).X a) :=
   Module.Free.of_basis (gradedMatrixComplexBasis e D hD hDD a)

@@ -54,9 +54,10 @@ algebra homomorphism from the invariant Poisson Lie subalgebra to the Poisson Li
 reduced form, whose kernel is exactly the vanishing ideal of the level
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_lieHom_ker_eq_levelVanishingLieIdeal`). So
 `C^∞(M)^G / I_Z` is identified with the Lie algebra of reduced functions of invariant functions.
-When moreover `G` is compact, `M` is σ-compact and `c` is fixed by the coadjoint action, as is every
-value of a torus moment map, every smooth function on the reduced space `Z / G` is such a reduced
-function: a smooth extension of its pullback to `Z`, averaged over `G`, is an invariant smooth
+When moreover `G` is compact and `M` is σ-compact, every smooth function `f'` on the reduced
+space `Z / G_c` is such a reduced function, whether or not `c` is fixed by the coadjoint action:
+the function `(x, g G_c) ↦ f' [g⁻¹ • x]` on the preimage `μ⁻¹(O)` of the coadjoint orbit `O` of
+`c` has a smooth extension to `M`, and averaging that extension over `G` gives an invariant smooth
 function on `M` with the same restriction to `Z`
 (`exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk`, in the namespace
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). So reduction is onto
@@ -78,11 +79,12 @@ function on `M` with the same restriction to `Z`
   regular value with a free proper stabilizer action, the vanishing ideal of the level is the
   kernel of the reduction homomorphism to the Poisson Lie algebra of the reduced space.
 * `exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective`, in the namespace
-  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`: for a compact group and a coadjoint-fixed value,
-  this homomorphism is moreover surjective.
+  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`: for a compact group `G` and a σ-compact `M`, at
+  any regular value with a free `G_c`-action on the level, this homomorphism is moreover
+  surjective.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.nonempty_lieEquiv_quotient_levelVanishingLieIdeal`:
-  for a compact group and a coadjoint-fixed regular value, `C^∞(M)^G / I_Z` is isomorphic to the
-  Poisson Lie algebra of the reduced space.
+  for a compact group `G` and a σ-compact `M`, at any regular value with a free `G_c`-action on the
+  level, `C^∞(M)^G / I_Z` is isomorphic to the Poisson Lie algebra of the reduced space `Z / G_c`.
 
 ## References
 
@@ -290,14 +292,12 @@ theorem exists_lieHom_ker_eq_levelVanishingLieIdeal (hσ : σ.IsSymplectic)
   · simp [hred, h0 ((h.mem_levelSubMulAction (c := c)).1 z.property)]
 
 /-- **For a compact group the reduction of invariant functions is onto.** Let moreover `G` be
-compact, `M` σ-compact and `c` fixed by the coadjoint action of `G`, as is every value for a torus.
-Then the reduction homomorphism of
+compact and `M` σ-compact. Then the reduction homomorphism of
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_lieHom_ker_eq_levelVanishingLieIdeal` is also
-surjective: every smooth function on the reduced space `Z / G` is the reduced function of a
-`G`-invariant smooth function on `M`. -/
-theorem exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective [CompactSpace G] [T2Space G]
-    [SigmaCompactSpace M] (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g c = c)
-    (hσ : σ.IsSymplectic)
+surjective: every smooth function on the reduced space `Z / G_c` is the reduced function of a
+`G`-invariant smooth function on `M`. The value `c` need not be fixed by the coadjoint action. -/
+theorem exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective [I.Boundaryless]
+    [CompactSpace G] [T2Space G] [SigmaCompactSpace M] (hσ : σ.IsSymplectic)
     (hσG : ∀ a : G, SmoothForm.mpullback (fun x : M ↦ a • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ) :
     letI := h.levelSubMulActionChartedSpace c hreg hn
@@ -326,7 +326,7 @@ theorem exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective [CompactSpace
   refine ⟨ψ, hker, fun F ↦ ?_, hψ⟩
   -- Lift the reduced function `F` to a `G`-invariant smooth function on `M`.
   obtain ⟨f, hf, hfG, hfF⟩ := h.exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk hreg
-    hn d hc (k := ⊤) (η.poissonLieAlgebraEquiv hη F).contMDiff
+    hn d (k := ⊤) (η.poissonLieAlgebraEquiv hη F).contMDiff
   let f₁ : C^∞⟮I', M; ℝ⟯ := ⟨f, hf⟩
   let f₀ : invariantPoissonLieSubalgebra I G hσ hσG :=
     ⟨(σ.poissonLieAlgebraEquiv hσ).symm f₁,
@@ -339,13 +339,12 @@ theorem exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective [CompactSpace
   exact congrFun hfF z
 
 /-- **The algebraic and the geometric reduced Lie algebras agree.** For a compact group `G`, a
-σ-compact manifold `M` and a value `c` fixed by the coadjoint action of `G`, regular with a free
-action of `G` on the level `Z = μ⁻¹(c)`, the Lie algebra `C^∞(M)^G / I_Z` of Arms, Cushman and
-Gotay is isomorphic to the Poisson Lie algebra of the reduced space `Z / G`, for any symplectic
-form `η` on it with `π^* η = i^* σ`, such as the reduced symplectic form. -/
-theorem nonempty_lieEquiv_quotient_levelVanishingLieIdeal [CompactSpace G] [T2Space G]
-    [SigmaCompactSpace M] (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g c = c)
-    (hσ : σ.IsSymplectic)
+σ-compact manifold `M` and a regular value `c` with a free action of the coadjoint stabilizer
+`G_c` on the level `Z = μ⁻¹(c)`, the Lie algebra `C^∞(M)^G / I_Z` of Arms, Cushman and Gotay is
+isomorphic to the Poisson Lie algebra of the reduced space `Z / G_c`, for any symplectic form `η`
+on it with `π^* η = i^* σ`, such as the reduced symplectic form. -/
+theorem nonempty_lieEquiv_quotient_levelVanishingLieIdeal [I.Boundaryless] [CompactSpace G]
+    [T2Space G] [SigmaCompactSpace M] (hσ : σ.IsSymplectic)
     (hσG : ∀ a : G, SmoothForm.mpullback (fun x : M ↦ a • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ) :
     letI := h.levelSubMulActionChartedSpace c hreg hn
@@ -366,7 +365,7 @@ theorem nonempty_lieEquiv_quotient_levelVanishingLieIdeal [CompactSpace G] [T2Sp
   have := h.isManifold_orbitRelQuotient hreg hn d
   intro η hη hpi
   obtain ⟨ψ, hker, hsurj, -⟩ :=
-    h.exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective hreg hn d hc hσ hσG η hη hpi
+    h.exists_lieHom_ker_eq_levelVanishingLieIdeal_and_surjective hreg hn d hσ hσG η hη hpi
   rw [← hker]
   exact ⟨ψ.quotKerEquivRange.trans
     ((LieEquiv.ofEq _ _ (congrArg SetLike.coe (ψ.range_eq_top.2 hsurj))).trans

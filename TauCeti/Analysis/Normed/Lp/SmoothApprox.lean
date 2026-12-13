@@ -121,7 +121,7 @@ private theorem exists_sum_smul_eLpNorm_indicator_simpleFunc_sub_lt {b : ℝ≥0
     rcases eq_or_ne c 0 with rfl | hc
     · exact ⟨0, finZeroElim, finZeroElim, finZeroElim, by simpa using hε.bot_lt⟩
     have hμA : μ (s ∩ A) ≠ ⊤ := ((measure_mono inter_subset_right).trans_lt
-      (SimpleFunc.measure_lt_top_of_memLp_indicator (zero_lt_one.trans_le hb).ne' hb_top hc hA
+      (SimpleFunc.measure_lt_top_of_memLp_indicator hb_top hc hA
         hg)).ne
     obtain ⟨ψ, hψd, hψc, hψt, hψ⟩ := exists_contDiff_smul_eLpNorm_indicator_sub_lt (μ := μ) hb
       hb_top hs ht (hs.measurableSet.inter hA) hμA inter_subset_left c hε

@@ -121,6 +121,15 @@ theorem evalAdjunction_cons_cons (p : @Path B (adjunctionQuiver B) a b)
       (@cons B (adjunctionQuiver B) _ _ _ p f) g).evalAdjunction =
       Adj.Hom.mk ((@cons B (adjunctionQuiver B) _ _ _ p f).evalAdjunction.adj.comp g.adj) := (rfl)
 
+/-- Evaluating the concatenation of two singleton adjunction paths composes the specified
+adjunctions. -/
+-- Not `@[simp]`: `Quiver.Path.comp_toPath_eq_cons` simplifies the left-hand side.
+theorem evalAdjunction_toPath_comp_toPath (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    (@comp B (adjunctionQuiver B) _ _ _
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) a b f)
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) b c g)).evalAdjunction =
+      (f : (⟨a⟩ : Adj B) ⟶ ⟨b⟩) ≫ g := (rfl)
+
 /-- In a strict bicategory, composing specified adjunction edges agrees with path
 evaluation, including the full unit and counit data. -/
 theorem composePath_eq_evalAdjunction [Bicategory.Strict B]
@@ -201,6 +210,14 @@ theorem evalAdjunctionComp_cons_toPath (p : @Path B (adjunctionQuiver B) a b)
   dsimp only [evalAdjunctionComp]
   erw [eqToIso_refl, Iso.refl_trans, evalComp_toPath, evalCons_cons]
   rfl
+
+/-- Concatenating two singleton adjunction paths needs no comparison isomorphism. -/
+@[simp]
+theorem evalAdjunctionComp_toPath_toPath (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    evalAdjunctionComp
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) a b f)
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) b c g) = Iso.refl _ :=
+  evalAdjunctionComp_cons_toPath (@nil B (adjunctionQuiver B) a) f g
 
 /-- The specified unit of an evaluated concatenation is the composite unit transported
 along both adjoint comparisons. -/

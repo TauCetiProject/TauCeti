@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Real.Sqrt
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
 /-!
@@ -98,6 +99,8 @@ exponent.
 
 On `(0, ∞)` every real power `u ↦ u ^ t` is quasiconvex, being monotone for `t ≥ 0` and antitone
 for `t ≤ 0`.
+On the whole real line, the positive part raised to a power, `t ↦ (max t 0) ^ q`, is monotone for
+`0 ≤ q` and convex for `1 ≤ q`.
 
 A two-sided real exponential with positive decay rate is little-o of every real power of
 `|x|` outside compact subsets of the real line.
@@ -137,6 +140,9 @@ with the corresponding integral of `q`-th powers.
 
 * `Real.sum_mul_rpow_nonneg` and `Real.sum_mul_rpow_pos`: nonnegativity and positivity of
   finite weighted real-power sums on positive-weight support.
+* `Real.prod_rpow_le_rpow_sum`: for `0 ≤ p` and exponents of either sign,
+  `∏ j ∈ s, p ^ r j ≤ p ^ ∑ j ∈ s, r j`, the finite form of `Real.le_rpow_add`; for `0 < p` it is
+  the equality `Real.rpow_sum_of_pos`. Adapted from Tau Ceti PR #49183 by sqrt-of-2.
 
 * `Real.inv_sqrt_eq_rpow`: `(√x)⁻¹ = x ^ (-1 / 2)` for every real `x`.
 * `Real.inv_sqrt_pow_eq_rpow`: `(√t)⁻¹ ^ n = t ^ (-n/2)` for `0 ≤ t`.
@@ -202,6 +208,9 @@ with the corresponding integral of `q`-th powers.
   `0 ≤ P` and `0 ≤ δ ≤ 1`.
 * `Real.le_mul_rpow_mul_rpow_of_le_of_le`: `P ≤ K a ^ e` and `P ≤ K a ^ (e - c) r` give
   `P ≤ K a ^ (e - c θ) r ^ θ` for `0 ≤ P`, `0 ≤ K`, `0 < a`, `0 ≤ r` and `0 ≤ θ ≤ 1`.
+* `Real.exists_rpow_mul_eq_geomMean_rpow`: for `a, b, θ > 0` and `(1 - θ) r₀ + θ r₁ = 1`, a
+  dilation factor `c > 0` turns `a`, `b` into `c ^ θ a = m ^ r₀` and `c ^ (θ - 1) b = m ^ r₁`,
+  where `m = a ^ (1 - θ) b ^ θ`.
 * `Real.rpow_mul_mul_le_rpow_mul_rpow`: `s ^ p u ≤ M` gives `s ^ (p θ) u ≤ M ^ θ u ^ (1 - θ)` for
   `0 ≤ s`, `0 ≤ u` and `0 ≤ θ`.
 * `Real.rpow_le_mul_of_mul_le_of_inv_le`: from `a * b ≤ K` and `t⁻¹ ≤ c * b ^ q`, deduce
@@ -235,6 +244,8 @@ with the corresponding integral of `q`-th powers.
 * `Real.le_rpow_inv_mul_of_rpow_le`: `x ≤ r ^ r⁻¹ n` when `x ^ r ≤ (r - 1) y ^ r + z ^ r` with
   `1 ≤ r` and `0 ≤ y, z ≤ n`, the step turning an `Lʳ` trace inequality into a linear bound.
 * `Real.quasiconvexOn_rpow_Ioi`: `u ↦ u ^ t` is quasiconvex on `(0, ∞)`.
+* `Real.monotone_max_zero_rpow`, `Real.convexOn_max_zero_rpow`: `t ↦ (max t 0) ^ q` is monotone
+  for `0 ≤ q` and convex for `1 ≤ q`.
 * `Real.natCast_mul_rpow_sub_one_div_two_le_sum_pow`:
   `q * x ^ ((q - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ)` for `0 ≤ x`.
 * `Finsupp.prod_pow_rpow`: `(μ.prod (c · ^ ·)) ^ a = μ.prod fun i k ↦ (c i ^ a) ^ k` for `c`
@@ -276,6 +287,17 @@ theorem sum_mul_rpow_pos {ι : Type*} (s : Finset ι) {w x : ι → ℝ}
   · simp [hwj]
   · exact mul_nonneg (hw j hj)
       (rpow_pos_of_pos (hx j hj (lt_of_le_of_ne (hw j hj) (Ne.symm hwj))) r).le
+
+/-- For `0 ≤ p`, a finite product of real powers of `p` is at most the power of the sum of the
+exponents. The exponents may have either sign; equality can fail only when `p = 0`. -/
+theorem prod_rpow_le_rpow_sum {ι : Type*} {p : ℝ} (hp : 0 ≤ p) (r : ι → ℝ) (s : Finset ι) :
+    ∏ j ∈ s, p ^ r j ≤ p ^ ∑ j ∈ s, r j := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp only [Finset.prod_empty, Finset.sum_empty, rpow_zero, le_refl]
+  | insert j s hj ih =>
+    rw [Finset.prod_insert hj, Finset.sum_insert hj]
+    exact (mul_le_mul_of_nonneg_left ih (rpow_nonneg hp _)).trans (le_rpow_add hp _ _)
 
 
 /-- The inverse square root is the real power with exponent `-1 / 2`: `(√x)⁻¹ = x ^ (-1 / 2)`,
@@ -673,6 +695,30 @@ theorem le_mul_rpow_mul_rpow_of_le_of_le {P K a e c r θ : ℝ} (hP : 0 ≤ P) (
         rw [← rpow_mul ha.le, ← rpow_mul ha.le, ← rpow_add ha]
         ring_nf
 
+/-- **Balancing a geometric mean.** Given `a, b > 0`, `θ > 0` and `(1 - θ) r₀ + θ r₁ = 1`, some
+`c > 0` satisfies `c ^ θ a = m ^ r₀` and `c ^ (θ - 1) b = m ^ r₁` for the geometric mean
+`m = a ^ (1 - θ) b ^ θ`. -/
+theorem exists_rpow_mul_eq_geomMean_rpow {a b θ : ℝ} (ha : 0 < a) (hb : 0 < b) (hθ : 0 < θ)
+    {r₀ r₁ : ℝ} (hr : (1 - θ) * r₀ + θ * r₁ = 1) :
+    ∃ c : ℝ, 0 < c ∧ c ^ θ * a = (a ^ (1 - θ) * b ^ θ) ^ r₀ ∧
+      c ^ (θ - 1) * b = (a ^ (1 - θ) * b ^ θ) ^ r₁ := by
+  set m := a ^ (1 - θ) * b ^ θ with hm_def
+  have hm : 0 < m := by positivity
+  have hlog : log m = (1 - θ) * log a + θ * log b := by
+    rw [hm_def, log_mul (by positivity) (by positivity), log_rpow ha, log_rpow hb]
+  -- Take `c = exp ((r₀ log m - log a) / θ)`.
+  set c := exp ((r₀ * log m - log a) / θ)
+  have hc : 0 < c := exp_pos _
+  refine ⟨c, hc, ?_, ?_⟩
+  · rw [rpow_def_of_pos hc, log_exp, rpow_def_of_pos hm, ← exp_log ha, ← exp_add, log_exp]
+    congr 1
+    field_simp
+    ring
+  · rw [rpow_def_of_pos hc, log_exp, rpow_def_of_pos hm, ← exp_log hb, ← exp_add]
+    congr 1
+    field_simp
+    linear_combination (-log m) * hr - hlog
+
 /-- **Splitting a power bound.** If `s ^ p u ≤ M` with `s, u ≥ 0`, then
 `s ^ (p θ) u ≤ M ^ θ u ^ (1 - θ)` for every `θ ≥ 0`: write `s ^ (p θ) u` as
 `(s ^ p u) ^ θ u ^ (1 - θ)`. -/
@@ -898,6 +944,22 @@ theorem quasiconvexOn_rpow_Ioi (t : ℝ) : QuasiconvexOn ℝ (Set.Ioi 0) fun u :
   · exact ((monotoneOn_rpow_Ici_of_exponent_nonneg ht).mono Set.Ioi_subset_Ici_self).quasiconvexOn
       (convex_Ioi 0)
   · exact (antitoneOn_rpow_Ioi_of_exponent_nonpos ht).quasiconvexOn (convex_Ioi 0)
+
+/-- For `0 ≤ q`, the function `t ↦ (max t 0) ^ q` is monotone. -/
+theorem monotone_max_zero_rpow {q : ℝ} (hq : 0 ≤ q) : Monotone fun t : ℝ ↦ max t 0 ^ q :=
+  fun _ _ hst ↦ rpow_le_rpow (le_max_right _ _) (max_le_max hst le_rfl) hq
+
+/-- For `1 ≤ q`, the function `t ↦ (max t 0) ^ q` is convex, as the composition of the convex
+function `t ↦ max t 0` with the monotone convex function `t ↦ t ^ q` on `[0, ∞)`. -/
+theorem convexOn_max_zero_rpow {q : ℝ} (hq : 1 ≤ q) :
+    ConvexOn ℝ Set.univ fun t : ℝ ↦ max t 0 ^ q := by
+  have himage : (fun t : ℝ ↦ max t 0) '' Set.univ = Set.Ici 0 := by
+    ext t
+    exact ⟨fun ⟨s, _, hs⟩ ↦ hs ▸ le_max_right s 0, fun ht ↦ ⟨t, trivial, max_eq_left ht⟩⟩
+  refine ConvexOn.comp (g := fun t : ℝ ↦ t ^ q) ?_
+    ((convexOn_id convex_univ).sup (convexOn_const 0 convex_univ)) ?_ <;> rw [himage]
+  · exact convexOn_rpow hq
+  · exact fun s hs t _ hst ↦ rpow_le_rpow hs hst (by linarith)
 
 /-- Lower bound for a geometric sum: `(q : ℝ) * x ^ (((q : ℝ) - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ)`
 for every `q : ℕ` and `0 ≤ x`. -/
