@@ -476,6 +476,37 @@ theorem torsion_le_ker [Module.IsTorsionFree R N] (f : M →ₗ[R] N) :
 
 end LinearMap
 
+namespace Submodule
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- If `M ⧸ P` is torsion-free and `N ≤ P`, the inclusion of `P` induces an equivalence
+between the torsion of `M ⧸ N` and the torsion of `P ⧸ N.submoduleOf P`. -/
+noncomputable def torsionQuotientEquivOfIsTorsionFree (P N : Submodule R M) (hNP : N ≤ P)
+    [Module.IsTorsionFree R (M ⧸ P)] :
+    torsion R (M ⧸ N) ≃ₗ[R] torsion R (P ⧸ N.submoduleOf P) := by
+  let f := (N.comap P.subtype).mapQ N P.subtype le_rfl
+  have hf : Function.Injective f := by
+    dsimp only [f]
+    rw [← LinearMap.ker_eq_bot, ker_mapQ]
+    exact mkQ_map_self _
+  have hrange : LinearMap.range f = LinearMap.ker (factor hNP) := by
+    dsimp only [f]
+    rw [range_mapQ, range_subtype, ker_mapQ, comap_id]
+  have htor : torsion R (M ⧸ N) ≤ LinearMap.range f := by
+    rw [hrange]
+    exact (factor hNP).torsion_le_ker
+  exact (f.torsionEquivOfInjective hf htor).symm
+
+/-- The inverse equivalence sends a torsion element to its image under the inclusion. -/
+@[simp] theorem coe_torsionQuotientEquivOfIsTorsionFree_symm_apply
+    (P N : Submodule R M) (hNP : N ≤ P) [Module.IsTorsionFree R (M ⧸ P)]
+    (x : torsion R (P ⧸ N.submoduleOf P)) :
+    ((P.torsionQuotientEquivOfIsTorsionFree N hNP).symm x : M ⧸ N) =
+      (N.comap P.subtype).mapQ N P.subtype le_rfl (x : P ⧸ N.submoduleOf P) := (rfl)
+
+end Submodule
+
 namespace Module.IsTorsion
 
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]

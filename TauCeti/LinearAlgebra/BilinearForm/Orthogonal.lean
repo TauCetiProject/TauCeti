@@ -146,6 +146,11 @@ namespace LinearMap.BilinForm
 
 variable {K V : Type*} [CommSemiring K] [AddCommMonoid V] [Module K V]
 
+/-- Membership in the orthogonal complement of a singleton span is tested on its generator. -/
+theorem mem_orthogonal_span_singleton_iff (B : LinearMap.BilinForm K V) {v x : V} :
+    x ∈ B.orthogonal (K ∙ v) ↔ B v x = 0 := by
+  rw [orthogonal, Submodule.orthogonalBilin_span_singleton, LinearMap.mem_ker]
+
 /-- A submodule on which the restricted form is nondegenerate meets its orthogonal complement only
 in zero. This converse of `LinearMap.BilinForm.nondegenerate_restrict_of_disjoint_orthogonal`
 needs no reflexivity. -/

@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.Basic
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 
@@ -23,14 +24,15 @@ A `NegTwoCycle` of length `n ≥ 1` in an integral lattice `L` is a cyclic famil
 satisfying `D_i · D_j = -2 [i = j] + [j = i + 1] + [j = i - 1]` (so `D_0² = 0` for `n = 1` and
 `D_0 · D_1 = 2` for `n = 2`) whose sum `δ = ∑ i, D_i` is primitive in `L`.
 
-In surface geometry, this models the anticanonical cycle `D = D_0 + ⋯ + D_{n-1}` inside the
-Picard lattice `L = Pic(Y)` of a log Calabi–Yau surface (Looijenga pair) `(Y, D)`. Let
+In surface geometry, this models square-zero anticanonical cycles with primitive class in
+the Picard lattice of a Looijenga pair. For a reducible cycle, each component has
+self-intersection `-2`. Let
 `M = ∑ ℤ D_i`, `K = M^⊥`, and `E = L.isotropicQuotient δ` (the radical quotient of `δ^⊥`, which
 identifies with `δ^⊥ / ℤδ` when `L` is nondegenerate). This module proves:
 
 * `ℤ`-linear independence of `D` (`linearIndependent_comp`) so `rank M = n`;
-* unimodularity and rank `rank L - 2` of `E` (`isUnimodular_quotientLattice`,
-  `finrank_quotientLattice_add_two`);
+* unimodularity of `E` when `L` is unimodular (`isUnimodular_quotientLattice`) and rank
+  `rank L - 2` when `L` is nondegenerate (`finrank_quotientLattice_add_two`);
 * an isometry `Mbar ≅ -A_{n-1}` for the cycle image `Mbar` in `E`, giving `rank Mbar = n - 1`
   and `disc(Mbar) = n`;
 * nondegeneracy of `R = Mbar^⊥` (the image of `K` in `E`, identifying with `K / ℤδ` when `L` is
@@ -38,10 +40,6 @@ identifies with `δ^⊥ / ℤδ` when `L` is nondegenerate). This module proves:
 * saturation index identities `s = [Mbar^sat : Mbar] = #Tor(L / M)` (when `L` is nondegenerate),
   `disc(Mbar^sat) · s² = n`, and `s² ∣ n`;
 * concrete cycle witnesses of length `1` in `U` and length `2` in `U ⊕ U`.
-
-Downstream, `R` and the saturation index `s` describe the discriminant-type quotient
-`R^*/b(R) ≅ (sℤ/nℤ)/((n/s)ℤ/nℤ)` and the split exact sequence `1 → 𝒯 → 𝒢⁺ → Õ(R) → 1` of
-isometries preserving the cycle up to rotation via Eichler translations.
 
 ## References
 
@@ -122,8 +120,8 @@ end Unbundled
 
 /-- A cyclic family of `n ≥ 1` vectors `D_i` in an integral lattice `L` with
 `D_i · D_j = -2 [i = j] + [j = i + 1] + [j = i - 1]` (meaning `D_0² = 0` for `n = 1` and
-`D_0 · D_1 = 2` for `n = 2`) and primitive sum `δ = ∑ i, D_i`. This models an anticanonical
-cycle in the Picard lattice `Pic(Y)` of a log Calabi–Yau surface `(Y, D)`. -/
+`D_0 · D_1 = 2` for `n = 2`) and primitive sum `δ = ∑ i, D_i`. This models a square-zero
+anticanonical cycle with primitive class in the Picard lattice of a Looijenga pair. -/
 @[ext]
 structure NegTwoCycle {V : Type u} [AddCommGroup V] [Module ℚ V]
     (L : IntegralLattice V) (n : ℕ) [NeZero n] where
@@ -141,7 +139,7 @@ namespace NegTwoCycle
 variable {V : Type u} [AddCommGroup V] [Module ℚ V] {L : IntegralLattice V} {n : ℕ} [NeZero n]
 
 /-- Construct a `NegTwoCycle` from the rational pairing formula and primitivity. -/
-@[expose] def ofRationalForm (D : ZMod n → L)
+def ofRationalForm (D : ZMod n → L)
     (hD : ∀ i j : ZMod n, L (D i) (D j) = (-2 : ℚ) * (if i = j then 1 else 0) +
       (if j = i + 1 then 1 else 0) + (if j = i - 1 then 1 else 0))
     (hprim : ∀ (k : ℤ) (y : L), (∑ i : ZMod n, D i) = k • y → IsUnit k) :
@@ -163,13 +161,17 @@ variable {V : Type u} [AddCommGroup V] [Module ℚ V] {L : IntegralLattice V} {n
 variable (C : NegTwoCycle L n)
 
 /-- The null vector `δ = ∑ i, D_i` of the cycle. -/
-@[expose] def nullVector : L := ∑ i : ZMod n, C.comp i
+def nullVector : L := ∑ i : ZMod n, C.comp i
 
 -- Keep `C.nullVector` as the `simp` normal form used by the `nullVector` simp lemmas below.
 theorem nullVector_eq_sum : C.nullVector = ∑ i : ZMod n, C.comp i := by rw [nullVector]
 
 /-- The sublattice `M = ∑ ℤ D_i` spanned by the cycle components. -/
 def cycleSubmodule : Submodule ℤ L := Submodule.span ℤ (Set.range C.comp)
+
+/-- The cycle sublattice is the span of the component vectors. -/
+theorem cycleSubmodule_eq_span :
+    C.cycleSubmodule = Submodule.span ℤ (Set.range C.comp) := (rfl)
 
 @[simp] theorem comp_mem_cycleSubmodule (i : ZMod n) : C.comp i ∈ C.cycleSubmodule :=
   Submodule.subset_span ⟨i, rfl⟩
@@ -183,8 +185,7 @@ noncomputable def orthogonalSubmodule : Submodule ℤ L := L.integralForm.orthog
 
 @[simp] theorem mem_nullOrthogonal_iff (x : L) :
     x ∈ C.nullOrthogonal ↔ L.integralForm C.nullVector x = 0 := by
-  rw [nullOrthogonal, LinearMap.BilinForm.orthogonal, Submodule.orthogonalBilin_span_singleton,
-    LinearMap.mem_ker]
+  rw [nullOrthogonal, L.integralForm.mem_orthogonal_span_singleton_iff]
 
 @[simp] theorem mem_orthogonalSubmodule_iff (x : L) :
     x ∈ C.orthogonalSubmodule ↔ ∀ i : ZMod n, L.integralForm (C.comp i) x = 0 := by
@@ -248,8 +249,11 @@ noncomputable abbrev quotientLattice :
   L.isotropicQuotient C.nullVector
 
 /-- The canonical projection `δ^⊥ →ₗ[ℤ] E`, whose kernel is `ℤδ` when `L` is nondegenerate. -/
-@[expose] noncomputable def quotientMap : C.nullOrthogonal →ₗ[ℤ] C.quotientLattice :=
+noncomputable def quotientMap : C.nullOrthogonal →ₗ[ℤ] C.quotientLattice :=
   L.isotropicQuotientMap C.nullVector
+
+/-- The cycle projection is the isotropic quotient map of the null vector. -/
+theorem quotientMap_eq : C.quotientMap = L.isotropicQuotientMap C.nullVector := (rfl)
 
 theorem quotientMap_surjective : Function.Surjective C.quotientMap :=
   L.isotropicQuotientMap_surjective C.nullVector
@@ -318,6 +322,10 @@ theorem quotientComp_def (i : ZMod n) :
 /-- The sublattice `Mbar = ∑ ℤ Dbar_i` inside `E`. -/
 noncomputable def quotientCycle : Submodule ℤ C.quotientLattice :=
   Submodule.span ℤ (Set.range C.quotientComp)
+
+/-- The projected cycle sublattice is the span of the projected component vectors. -/
+theorem quotientCycle_eq_span :
+    C.quotientCycle = Submodule.span ℤ (Set.range C.quotientComp) := (rfl)
 
 @[simp] theorem quotientComp_mem_quotientCycle (i : ZMod n) :
     C.quotientComp i ∈ C.quotientCycle :=
@@ -533,6 +541,10 @@ theorem mem_saturation_iff (w : C.quotientLattice) :
 noncomputable def saturationIndex : ℕ :=
   Nat.card (C.saturation ⧸ C.quotientCycle.submoduleOf C.saturation)
 
+/-- The saturation index counts the classes of the saturation modulo the projected cycle. -/
+theorem saturationIndex_def :
+    C.saturationIndex = Nat.card (C.saturation ⧸ C.quotientCycle.submoduleOf C.saturation) := (rfl)
+
 /-- When `L` is nondegenerate, `s` equals the order of the torsion subgroup of `L / M`. -/
 theorem saturationIndex_eq_natCard_torsion [L.IsNondegenerate] :
     C.saturationIndex = Nat.card (Submodule.torsion ℤ (L ⧸ C.cycleSubmodule)) := by
@@ -581,9 +593,6 @@ noncomputable def doubleHyperbolicPlaneCycle :
   let v0 := orthogonalSumInr hyperbolicPlane hyperbolicPlane (e - f)
   let v1 := orthogonalSumInl hyperbolicPlane hyperbolicPlane e +
     orthogonalSumInr hyperbolicPlane hyperbolicPlane (f - e)
-  have hc0 : (if (0 : ZMod 2) = 0 then v0 else v1) = v0 := by simp
-  have hc1 : (if (1 : ZMod 2) = 0 then v0 else v1) = v1 := by
-    simp [show (1 : ZMod 2) ≠ 0 by decide]
   { comp := fun i ↦ if i = 0 then v0 else v1
     integralForm_comp := fun i j ↦ by
       have h01 : (0 : ZMod 2) + 1 = 1 := by decide
@@ -595,11 +604,11 @@ noncomputable def doubleHyperbolicPlaneCycle :
     isPrimitive_sum := by
       have hsum : (∑ i : ZMod 2, if i = 0 then v0 else v1) =
           orthogonalSumInl hyperbolicPlane hyperbolicPlane e := by
-        rw [ZMod.sum_eq_add_last]; simp only [Nat.reduceSub, Fin.sum_univ_one]
-        rw [show ((0 : Fin 1).val : ZMod 2) = 0 by decide,
-          show ((2 - 1 : ℕ) : ZMod 2) = 1 by decide, hc0, hc1]
-        dsimp only [v0, v1]
-        rw [add_left_comm, ← map_add, show (e - f) + (f - e) = 0 by abel, map_zero, add_zero]
+        have huniv : (Finset.univ : Finset (ZMod 2)) = {0, 1} := by decide
+        have hne : (0 : ZMod 2) ≠ 1 := by decide
+        rw [huniv, Finset.sum_pair hne]
+        simp only [ite_true, ite_eq_right hne.symm, v0, v1]
+        rw [add_left_comm, ← map_add, sub_add_sub_cancel, sub_self, map_zero, add_zero]
       rw [hsum]
       exact isPrimitive_def.mpr
         ⟨(hyperbolicPlaneBasis.coord 0).comp (orthogonalSumFst hyperbolicPlane hyperbolicPlane), by

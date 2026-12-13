@@ -187,6 +187,24 @@ theorem form_restrictMap (L : IntegralLattice V) (S : Submodule ℤ L) (x y : �
   exact (L.integralForm.restrict S).liftBaseChange L.form
     (fun s t ↦ (L.integralForm_cast s t).symm) x y
 
+/-- The restriction of `L.form` to the rational image of `S` is nondegenerate exactly when
+`L.restrict S` is nondegenerate. -/
+theorem nondegenerate_form_restrict_range_restrictMap_iff (L : IntegralLattice V)
+    (S : Submodule ℤ L) :
+    (L.form.restrict (LinearMap.range (L.restrictMap S))).Nondegenerate ↔
+      (L.restrict S).IsNondegenerate := by
+  let e := LinearEquiv.ofInjective (L.restrictMap S) (L.restrictMap_injective S)
+  have he : LinearMap.BilinForm.congr e (L.restrict S).form =
+      L.form.restrict (LinearMap.range (L.restrictMap S)) := by
+    ext x y
+    obtain ⟨x, rfl⟩ := e.surjective x
+    obtain ⟨y, rfl⟩ := e.surjective y
+    simpa only [LinearMap.BilinForm.congr_apply, LinearEquiv.symm_apply_apply,
+      LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
+      e, LinearEquiv.ofInjective_apply] using (L.form_restrictMap S x y).symm
+  rw [← he, LinearMap.BilinForm.nondegenerate_congr_iff]
+  exact ⟨fun h ↦ ⟨h⟩, fun h ↦ h.nondegenerate⟩
+
 /-- The rational extension of the inclusion, as an isometric embedding of rational forms. -/
 def restrictIsometry (L : IntegralLattice V) (S : Submodule ℤ L) :
     (L.restrict S).form →bᵢ L.form :=
