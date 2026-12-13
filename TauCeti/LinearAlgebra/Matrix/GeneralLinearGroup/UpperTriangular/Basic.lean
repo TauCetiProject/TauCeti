@@ -9,7 +9,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- The upper-unitriangular subgroup is the kernel of the diagonal projection.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
-import TauCeti.Data.Fin.PrefixCount
 
 /-!
 # Upper-triangular general linear groups
@@ -157,16 +156,6 @@ theorem blockTriangularGroup_eq_upperTriangularGroup_of_strictMono {α : Type*} 
   rw [UpperTriangularGroup.mem_iff, Matrix.IsUpperTriangular, Matrix.BlockTriangular]
   rw [mem_blockTriangularGroup_iff, Matrix.BlockTriangular] at hg
   exact fun _ _ h ↦ hg (hb h)
-
-/-- Cutting between all consecutive indices gives the ordinary upper-triangular subgroup. -/
--- Rewrite the subgroup before `Fin.card_filter_castSucc_lt` simplifies its ranking.
-@[simp↓]
-theorem blockTriangularGroup_fullCuts (n : ℕ) :
-    blockTriangularGroup R
-        (fun i : Fin (n + 1) ↦ ((Finset.univ : Finset (Fin n)).filter (·.castSucc < i)).card) =
-      upperTriangularGroup (Fin (n + 1)) R := by
-  simp only [Fin.card_filter_castSucc_lt]
-  exact blockTriangularGroup_eq_upperTriangularGroup_of_strictMono Fin.val_strictMono
 
 namespace UpperTriangularGroup
 
