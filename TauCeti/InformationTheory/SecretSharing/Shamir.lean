@@ -212,8 +212,7 @@ private theorem randomShares_apply (T : Finset P) (a : Fin t → F) (i : T) :
 private theorem sharesOn_shamirScheme (T : Finset P) (s : F) (a : Fin t → F) :
     (shamirScheme F α t).sharesOn T s a = (fun _ => s) + randomShares α t T a := by
   ext i
-  rw [DistributionScheme.sharesOn_apply, shamirScheme_share, shamirPoly_eq_C_add_X_mul,
-    Pi.add_apply, randomShares_apply, eval_add, eval_C, eval_mul, eval_X]
+  simp [shamirPoly_eq_C_add_X_mul, randomShares_apply]
 
 /-- The random strings giving the share vector `v` to `T` form a fibre of the random part. -/
 private theorem setOfPred_sharesOn_eq_preimage (T : Finset P) (s : F) (v : T → F) :
@@ -246,8 +245,8 @@ theorem natCard_setOfPred_sharesOn_shamirScheme {T : Finset P} (hα : Set.InjOn 
   -- The kernel of the random part has `#F ^ t / #F ^ #T` elements.
   have hker := AddSubgroup.card_ker_mul_card_of_surjective
     (f := (randomShares α t T).toAddMonoidHom) hsurj
-  rw [Nat.card_fun, Nat.card_fun, Nat.card_fin, Nat.card_eq_fintype_card (α := T),
-    Fintype.card_coe, ← Nat.pow_sub_mul_pow _ hT] at hker
+  simp only [Nat.card_fun, Nat.card_fin, Nat.card_eq_finsetCard] at hker
+  rw [← Nat.pow_sub_mul_pow _ hT] at hker
   rw [setOfPred_sharesOn_eq_preimage]
   exact (Nat.card_congr (AddMonoidHom.fiberEquivKerOfSurjective
     (f := (randomShares α t T).toAddMonoidHom) hsurj (v - fun _ => s))).trans
