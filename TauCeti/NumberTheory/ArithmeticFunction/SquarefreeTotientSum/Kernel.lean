@@ -15,7 +15,8 @@ import Mathlib.NumberTheory.EulerProduct.Basic
 import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.NumberTheory.SumPrimeReciprocals
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
-import TauCeti.NumberTheory.EulerProduct.Squarefree
+import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt
+import TauCeti.NumberTheory.EulerProduct.Summable
 
 /-!
 # The Möbius kernel of the squarefree reciprocal-totient sum
@@ -33,8 +34,9 @@ therefore gives the exact form of Montgomery–Vaughan's diagonal sum
 `S(u) = log u + γ + ∑_p log p / (p (p - 1)) + R₁(u) + R₂(u)`, where
 `R₁(u) = ∑_{d > u} h(d) (log (d / u) - γ)` is the tail of the kernel series and
 `R₂(u) = ∑_{d ≤ u} h(d) (H(⌊u / d⌋) - log (u / d) - γ)` collects the errors of the harmonic numbers.
-Bounding `R₁` and `R₂` by `O(1 / √u)` gives Büthe's explicit asymptotic for `S(u)`, the lower bound
-`S(u) ≥ log u + 1.07` behind Montgomery–Vaughan's Brun–Titchmarsh inequality.
+An explicit bound on `|R₁(u) + R₂(u)|` of order `1 / √u` gives Büthe's explicit asymptotic for
+`S(u)`; together with a check of the finitely many remaining values, this yields the lower bound
+`S(u) ≥ log u + 1.07` for `u ≥ 6` behind Montgomery–Vaughan's Brun–Titchmarsh inequality.
 
 ## Main definitions
 
@@ -70,59 +72,13 @@ namespace TauCeti
 
 /-! ### The kernel and its values at prime powers -/
 
-/-- The arithmetic function `n ↦ μ(n)² / φ(n)`. -/
-private noncomputable def moebiusSqDivTotient : ArithmeticFunction ℝ :=
-  ⟨fun n ↦ (μ n : ℝ) ^ 2 / φ n, by simp⟩
-
-private theorem moebiusSqDivTotient_apply (n : ℕ) :
-    moebiusSqDivTotient n = (μ n : ℝ) ^ 2 / φ n := (rfl)
-
-private theorem isMultiplicative_moebiusSqDivTotient : moebiusSqDivTotient.IsMultiplicative :=
-  ⟨by simp [moebiusSqDivTotient_apply], fun h ↦ by
-    simpa only [moebiusSqDivTotient_apply] using h.moebius_sq_div_totient_mul⟩
-
-/-- The arithmetic function `n ↦ μ(n) / n`, the Dirichlet inverse of `n ↦ 1 / n`. -/
-private noncomputable def moebiusDivId : ArithmeticFunction ℝ :=
-  ⟨fun n ↦ (μ n : ℝ) / n, by simp⟩
-
-private theorem moebiusDivId_apply (n : ℕ) : moebiusDivId n = (μ n : ℝ) / n := (rfl)
-
-private theorem isMultiplicative_moebiusDivId : moebiusDivId.IsMultiplicative :=
-  ⟨by simp [moebiusDivId_apply], fun {m n} h ↦ by
-    simp only [moebiusDivId_apply, isMultiplicative_moebius.map_mul_of_coprime h, Int.cast_mul,
-      Nat.cast_mul, mul_div_mul_comm]⟩
-
-/-- The arithmetic function `n ↦ 1 / n`. -/
-private noncomputable def invId : ArithmeticFunction ℝ :=
-  ⟨fun n ↦ (n : ℝ)⁻¹, by simp⟩
-
-private theorem invId_apply (n : ℕ) : invId n = (n : ℝ)⁻¹ := (rfl)
-
-/-- `n ↦ μ(n) / n` is the Dirichlet inverse of `n ↦ 1 / n`. -/
-private theorem moebiusDivId_mul_invId : moebiusDivId * invId = 1 := by
-  ext n
-  rw [ArithmeticFunction.mul_apply, ArithmeticFunction.one_apply]
-  have hμ := congrArg (fun f : ArithmeticFunction ℤ ↦ (f n : ℝ)) moebius_mul_coe_zeta
-  simp only [coe_mul_zeta_apply, ArithmeticFunction.one_apply, Int.cast_sum] at hμ
-  calc ∑ x ∈ n.divisorsAntidiagonal, moebiusDivId x.1 * invId x.2
-      = ∑ x ∈ n.divisorsAntidiagonal, (μ x.1 : ℝ) / n := sum_congr rfl fun x hx ↦ by
-        rw [moebiusDivId_apply, invId_apply, ← (Nat.mem_divisorsAntidiagonal.mp hx).1,
-          Nat.cast_mul, div_mul_eq_div_div, div_eq_mul_inv, div_eq_mul_inv]
-    _ = (∑ d ∈ n.divisors, (μ d : ℝ)) / n := by
-        rw [← sum_div, Nat.sum_divisorsAntidiagonal (fun a _ ↦ (μ a : ℝ))]
-    _ = if n = 1 then 1 else 0 := by
-        rw [hμ]
-        split_ifs with h1
-        · simp [h1]
-        · simp
-
 /-- The kernel `h(d) = g(d) / d` of the squarefree reciprocal-totient sum, where
 `g = (n ↦ n μ(n)² / φ(n)) * μ`: the multiplicative function with
 `∑_{d m = n} h(d) / m = μ(n)² / φ(n)`
 (`TauCeti.sum_divisorsAntidiagonal_squarefreeTotientKernel_div`). Its values are
 `h(p) = 1 / (p (p - 1))`, `h(p²) = -1 / (p (p - 1))` and `h(p ^ k) = 0` for `k ≥ 3`. -/
 noncomputable def squarefreeTotientKernel : ArithmeticFunction ℝ :=
-  moebiusSqDivTotient * moebiusDivId
+  moebiusSqDivTotient ℝ * moebiusDivId ℝ
 
 /-- The defining convolution `h(n) = ∑_{a b = n} (μ(a)² / φ(a)) (μ(b) / b)`. -/
 theorem squarefreeTotientKernel_apply (n : ℕ) :
@@ -141,34 +97,17 @@ theorem isMultiplicative_squarefreeTotientKernel :
 theorem sum_divisorsAntidiagonal_squarefreeTotientKernel_div (n : ℕ) :
     ∑ x ∈ n.divisorsAntidiagonal, squarefreeTotientKernel x.1 / x.2 = (μ n : ℝ) ^ 2 / φ n := by
   have h := congrArg (fun f : ArithmeticFunction ℝ ↦ f n)
-    (show squarefreeTotientKernel * invId = moebiusSqDivTotient by
+    (show squarefreeTotientKernel * invId ℝ = moebiusSqDivTotient ℝ by
       rw [squarefreeTotientKernel, mul_assoc, moebiusDivId_mul_invId, mul_one])
   simpa only [ArithmeticFunction.mul_apply, invId_apply, ← div_eq_mul_inv,
     moebiusSqDivTotient_apply] using h
 
-private theorem moebiusSqDivTotient_apply_prime_pow {p : ℕ} (hp : p.Prime) (i : ℕ) :
-    moebiusSqDivTotient (p ^ i) =
-      if i = 0 then 1 else if i = 1 then ((p : ℝ) - 1)⁻¹ else 0 := by
-  rw [moebiusSqDivTotient_apply, moebius_sq_apply_prime_pow hp]
-  rcases i with _ | _ | i
-  · simp
-  · simp [Nat.totient_prime hp, Nat.cast_sub hp.one_le]
-  · simp
-
-private theorem moebiusDivId_apply_prime_pow {p : ℕ} (hp : p.Prime) (j : ℕ) :
-    moebiusDivId (p ^ j) = if j = 0 then 1 else if j = 1 then -(p : ℝ)⁻¹ else 0 := by
-  rw [moebiusDivId_apply]
-  rcases j with _ | _ | j
-  · simp
-  · simp [moebius_apply_prime hp, neg_div]
-  · simp [moebius_apply_prime_pow hp]
-
 /-- The kernel at a prime power, as the convolution of its two factors along the exponents. -/
 private theorem squarefreeTotientKernel_apply_prime_pow_eq_sum {p : ℕ} (hp : p.Prime) (k : ℕ) :
     squarefreeTotientKernel (p ^ k) =
-      ∑ i ∈ range (k + 1), moebiusSqDivTotient (p ^ i) * moebiusDivId (p ^ (k - i)) := by
+      ∑ i ∈ range (k + 1), moebiusSqDivTotient ℝ (p ^ i) * moebiusDivId ℝ (p ^ (k - i)) := by
   rw [squarefreeTotientKernel, ArithmeticFunction.mul_apply,
-    Nat.sum_divisorsAntidiagonal (fun a b ↦ moebiusSqDivTotient a * moebiusDivId b),
+    Nat.sum_divisorsAntidiagonal (fun a b ↦ moebiusSqDivTotient ℝ a * moebiusDivId ℝ b),
     Nat.sum_divisors_prime_pow hp]
   exact sum_congr rfl fun i hi ↦ by
     rw [Nat.pow_div (Nat.lt_succ_iff.mp (mem_range.mp hi)) hp.pos]
@@ -181,7 +120,9 @@ theorem squarefreeTotientKernel_apply_prime {p : ℕ} (hp : p.Prime) :
   have h := squarefreeTotientKernel_apply_prime_pow_eq_sum hp 1
   rw [pow_one] at h
   rw [h]
-  simp [sum_range_succ, moebiusSqDivTotient_apply_prime_pow hp, moebiusDivId_apply_prime_pow hp]
+  simp only [sum_range_succ, range_zero, sum_empty, zero_add, Nat.sub_zero, Nat.sub_self,
+    moebiusSqDivTotient_apply_prime_pow hp, moebiusDivId_apply_prime_pow hp, one_ne_zero,
+    ↓reduceIte, one_mul, mul_one]
   field_simp
   ring
 
@@ -201,11 +142,16 @@ theorem squarefreeTotientKernel_apply_prime_pow_of_three_le {p k : ℕ} (hp : p.
   have := mem_range.mp hi
   split_ifs <;> first | omega | simp
 
+/-- `h(p ^ e) = 0` for `e ∉ range 3`, the form used to truncate the local series. -/
+private theorem squarefreeTotientKernel_apply_prime_pow_of_notMem_range {p e : ℕ} (hp : p.Prime)
+    (he : e ∉ range 3) : squarefreeTotientKernel (p ^ e) = 0 :=
+  squarefreeTotientKernel_apply_prime_pow_of_three_le hp (by simp at he; omega)
+
 /-- The local factor `∑ₑ h(p ^ e) = 1 + h(p) + h(p²)` is `1`. -/
 private theorem tsum_squarefreeTotientKernel_prime_pow {p : ℕ} (hp : p.Prime) :
     ∑' e, squarefreeTotientKernel (p ^ e) = 1 := by
   rw [tsum_eq_sum (s := range 3) fun e he ↦
-    squarefreeTotientKernel_apply_prime_pow_of_three_le hp (by simp at he; omega)]
+    squarefreeTotientKernel_apply_prime_pow_of_notMem_range hp he]
   simp [sum_range_succ, squarefreeTotientKernel_apply_prime hp,
     squarefreeTotientKernel_apply_prime_sq hp, isMultiplicative_squarefreeTotientKernel.map_one]
 
@@ -216,7 +162,7 @@ private theorem hasSum_squarefreeTotientKernel_prime_pow_mul_log {p : ℕ} (hp :
   have h : HasSum (fun e : ℕ ↦ squarefreeTotientKernel (p ^ e) * (e * Real.log p))
       (∑ e ∈ range 3, squarefreeTotientKernel (p ^ e) * (e * Real.log p)) :=
     hasSum_sum_of_ne_finset_zero fun e he ↦ by
-      rw [squarefreeTotientKernel_apply_prime_pow_of_three_le hp (by simp at he; omega), zero_mul]
+      rw [squarefreeTotientKernel_apply_prime_pow_of_notMem_range hp he, zero_mul]
   have hval : ∑ e ∈ range 3, squarefreeTotientKernel (p ^ e) * (e * Real.log p) =
       -(Real.log p / ((p : ℝ) * (p - 1))) := by
     simp only [sum_range_succ, range_zero, sum_empty, pow_zero, pow_one,
@@ -232,7 +178,7 @@ theorem sum_Icc_moebius_sq_div_totient_eq_sum_mul_harmonic (N : ℕ) :
     ∑ q ∈ Icc 1 N, (μ q : ℝ) ^ 2 / φ q =
       ∑ d ∈ Icc 1 N, squarefreeTotientKernel d * harmonic (N / d) := by
   have hIoc (M : ℕ) : Ioc 0 M = Icc 1 M := by ext; simp [Nat.lt_iff_add_one_le]
-  have h := sum_Ioc_mul_eq_sum_sum squarefreeTotientKernel invId N
+  have h := sum_Ioc_mul_eq_sum_sum squarefreeTotientKernel (invId ℝ) N
   simp only [ArithmeticFunction.mul_apply, invId_apply, ← div_eq_mul_inv,
     sum_divisorsAntidiagonal_squarefreeTotientKernel_div, hIoc] at h
   rw [h]
@@ -254,8 +200,7 @@ theorem summable_abs_squarefreeTotientKernel_mul_rpow {σ : ℝ} (hσ : σ < 1 /
       ring
   have hvanish {p e : ℕ} (hp : p.Prime) (he : e ∉ range 3) :
       |h (p ^ e)| * ((p ^ e : ℕ) : ℝ) ^ σ = 0 := by
-    rw [squarefreeTotientKernel_apply_prime_pow_of_three_le hp (by simp at he; omega), abs_zero,
-      zero_mul]
+    rw [squarefreeTotientKernel_apply_prime_pow_of_notMem_range hp he, abs_zero, zero_mul]
   refine summable_of_summable_primes_tsum_pow_succ (fun n ↦ by positivity)
     (by simp [h, hmult.map_one]) hmul (fun hp ↦ summable_of_ne_finset_zero fun e he ↦
       hvanish hp he) ?_
@@ -314,7 +259,7 @@ theorem tsum_squarefreeTotientKernel : ∑' d, squarefreeTotientKernel d = 1 := 
 private theorem summable_norm_squarefreeTotientKernel_prime_pow {p : ℕ} (hp : p.Prime) :
     Summable fun e : ℕ ↦ ‖squarefreeTotientKernel (p ^ e)‖ :=
   summable_of_ne_finset_zero (s := range 3) fun e he ↦ by
-    rw [squarefreeTotientKernel_apply_prime_pow_of_three_le hp (by simp at he; omega), norm_zero]
+    rw [squarefreeTotientKernel_apply_prime_pow_of_notMem_range hp he, norm_zero]
 
 /-- Adjoining a prime `p ∉ s` to the set of allowed prime factors adds `-log p / (p (p - 1))` to
 `∑ h(m) log m`: write `m = p ^ e m'` and `log m = e log p + log m'`. -/
@@ -339,8 +284,7 @@ private theorem hasSum_factoredNumbers_insert_squarefreeTotientKernel_mul_log {s
     exact (summable_norm_squarefreeTotientKernel_prime_pow hpp).of_norm.hasSum
   have hlocLog : Summable fun e : ℕ ↦ ‖squarefreeTotientKernel (p ^ e) * (e * Real.log p)‖ :=
     summable_of_ne_finset_zero (s := range 3) fun e he ↦ by
-      rw [squarefreeTotientKernel_apply_prime_pow_of_three_le hpp (by simp at he; omega),
-        zero_mul, norm_zero]
+      rw [squarefreeTotientKernel_apply_prime_pow_of_notMem_range hpp he, zero_mul, norm_zero]
   have hA : HasSum (fun x : ℕ × Nat.factoredNumbers s ↦
       squarefreeTotientKernel (p ^ x.1) * (x.1 * Real.log p) * squarefreeTotientKernel x.2)
       (-(Real.log p / ((p : ℝ) * (p - 1))) * 1) := by
@@ -384,28 +328,15 @@ private theorem hasSum_factoredNumbers_squarefreeTotientKernel_mul_log (s : Fins
     · rwa [Nat.factoredNumbers_insert s hpp]
 
 /-- `∑ h(d) log d = -∑_p log p / (p (p - 1))`: the derivative of the Euler factors of
-`∑ h(d) d ^ (-s)` at `s = 0`. -/
+`∑ h(d) d ^ s` at `s = 0`. -/
 theorem tsum_squarefreeTotientKernel_mul_log :
     ∑' d, squarefreeTotientKernel d * Real.log d =
       -∑' p : Nat.Primes, Real.log p / ((p : ℝ) * (p - 1)) := by
   set c : ℕ → ℝ := fun p ↦ -(Real.log p / ((p : ℝ) * (p - 1)))
-  -- The primes' series converges: `log p / (p (p - 1)) ≤ 2 p ^ (-3 / 2)`.
   have hc : Summable fun p : Nat.Primes ↦ c p := by
-    refine Summable.neg (((Nat.Primes.summable_rpow (r := -3 / 2)).2 (by norm_num)).mul_left 4
-      |>.of_nonneg_of_le (fun p ↦ ?_) fun p ↦ ?_)
-    · have : (1 : ℝ) < (p : ℕ) := by exact_mod_cast p.prop.one_lt
-      exact div_nonneg (Real.log_nonneg this.le) (mul_nonneg (by linarith) (by linarith))
-    · have hq2 : (2 : ℝ) ≤ (p : ℕ) := by exact_mod_cast p.prop.two_le
-      set q : ℝ := ((p : ℕ) : ℝ)
-      have hq0 : 0 < q := by linarith
-      have hlog : Real.log q ≤ q ^ (1 / 2 : ℝ) / (1 / 2) :=
-        Real.log_le_rpow_div hq0.le (by norm_num)
-      have hsplit : q ^ (-3 / 2 : ℝ) * (q * q) = q ^ (1 / 2 : ℝ) := by
-        rw [show q * q = q ^ (2 : ℝ) by rw [Real.rpow_two]; ring, ← Real.rpow_add hq0]
-        norm_num
-      rw [div_le_iff₀ (by nlinarith)]
-      nlinarith [mul_nonneg (Real.rpow_pos_of_pos hq0 (-3 / 2 : ℝ)).le
-        (mul_nonneg hq0.le (sub_nonneg.2 hq2))]
+    have hg := vonMangoldt.hasSum_prime_log_div_rpow_mul_sub_one (σ := 1) (by norm_num)
+    simp only [Real.rpow_one] at hg
+    exact hg.summable.neg
   have hcN : HasSum ({p : ℕ | p.Prime}.indicator c) (∑' p : Nat.Primes, c p) :=
     hasSum_subtype_iff_indicator.mp hc.hasSum
   -- Both series are limits of the partial sums `∑_{p < N} c p`.

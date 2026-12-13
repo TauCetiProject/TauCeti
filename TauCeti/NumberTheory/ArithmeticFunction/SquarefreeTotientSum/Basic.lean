@@ -29,7 +29,7 @@ instance to count primes in a progression modulo `k`
   `∑_{1 ≤ n < N} 1 / n ≤ (k / φ(k)) ∑_{1 ≤ d < N, (d, k) = 1} μ(d)² / φ(d)`.
 * `ArithmeticFunction.totient_div_mul_log_le_sum_moebius_sq_div_totient`: the logarithmic
   lower bound above.
-* `ArithmeticFunction.log_lt_sum_Icc_moebius_sq_div_totient`: for `k = 1`, the strict bound
+* `TauCeti.log_lt_sum_Icc_moebius_sq_div_totient`: for `k = 1`, the strict bound
   `log u < ∑_{1 ≤ q ≤ u} μ(q)² / φ(q)` for every real `u > 0`, the trivial half of
   Montgomery–Vaughan's diagonal bound.
 
@@ -159,6 +159,12 @@ theorem totient_div_mul_log_le_sum_moebius_sq_div_totient (k : ℕ) {z : ℝ} (h
         have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hk
         field_simp
 
+end ArithmeticFunction
+
+namespace TauCeti
+
+open ArithmeticFunction
+
 /-- For every real `u > 0`, `log u < ∑_{1 ≤ q ≤ u} μ(q)² / φ(q)`: the sum is at least the harmonic
 number `H(⌊u⌋) ≥ log (⌊u⌋ + 1)`. -/
 theorem log_lt_sum_Icc_moebius_sq_div_totient {u : ℝ} (hu : 0 < u) :
@@ -174,4 +180,4 @@ theorem log_lt_sum_Icc_moebius_sq_div_totient {u : ℝ} (hu : 0 < u) :
         simp only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
     _ ≤ _ := hcomp
 
-end ArithmeticFunction
+end TauCeti
