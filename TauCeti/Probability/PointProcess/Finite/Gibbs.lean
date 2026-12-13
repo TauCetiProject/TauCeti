@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
+public import TauCeti.Probability.PointProcess.Gibbs.LocalEnergy
 import TauCeti.Probability.PointProcess.Finite.Normalisability
 
 /-!
@@ -39,6 +40,8 @@ contribution of the empty configuration, and the upper bound is the Poisson seri
 
 ## Main statements
 
+* `TauCeti.Probability.coe_gibbsWeight`: as a real number, the weight is the Boltzmann factor
+  `TauCeti.Probability.boltzmann β (H x)`.
 * `TauCeti.Probability.measurable_gibbsWeight`: the weight of a measurable energy is measurable.
 * `TauCeti.Probability.gibbsWeight_le_pow`: for `β ≥ 0` the weight of a configuration with
   `H x ≥ A n(x)` is at most `(e^{-β A})^{n(x)}`.
@@ -127,11 +130,18 @@ theorem gibbsWeight_def (β : ℝ) (H : Finset S → WithTop ℝ) (x : Finset S)
   (rfl)
 
 omit [MeasurableSpace S] in
+/-- As a real number, the Boltzmann weight is the Boltzmann factor `boltzmann β (H x)`. -/
+theorem coe_gibbsWeight (β : ℝ) (H : Finset S → WithTop ℝ) (x : Finset S) :
+    (gibbsWeight β H x : ℝ) = boltzmann β (H x) := by
+  rw [gibbsWeight_def, boltzmann_def]
+  split_ifs <;> simp [Real.coe_toNNReal _ (Real.exp_pos _).le]
+
+omit [MeasurableSpace S] in
 /-- At `β = 0` every configuration has weight `1`, also where the energy is infinite. -/
 @[simp]
 theorem gibbsWeight_zero_left (H : Finset S → WithTop ℝ) (x : Finset S) :
     gibbsWeight 0 H x = 1 := by
-  by_cases h : H x = ⊤ <;> simp [gibbsWeight_def, h]
+  rw [← NNReal.coe_eq_one, coe_gibbsWeight, boltzmann_zero_left]
 
 omit [MeasurableSpace S] in
 /-- Where the energy is finite, the weight is `e^{-β H x}`. -/
@@ -143,7 +153,7 @@ omit [MeasurableSpace S] in
 /-- Where the energy is infinite, the weight is `0` for `β ≠ 0`. -/
 theorem gibbsWeight_of_eq_top {β : ℝ} {H : Finset S → WithTop ℝ} {x : Finset S} (h : H x = ⊤)
     (hβ : β ≠ 0) : gibbsWeight β H x = 0 := by
-  simp [gibbsWeight_def, h, hβ]
+  rw [← NNReal.coe_eq_zero, coe_gibbsWeight, h, boltzmann_top_of_ne_zero hβ]
 
 omit [MeasurableSpace S] in
 /-- A configuration of finite energy has positive Boltzmann weight. -/
@@ -157,9 +167,7 @@ omit [MeasurableSpace S] in
 @[simp]
 theorem gibbsWeight_eq_zero_iff {β : ℝ} {H : Finset S → WithTop ℝ} {x : Finset S} :
     gibbsWeight β H x = 0 ↔ H x = ⊤ ∧ β ≠ 0 := by
-  by_cases h : H x = ⊤
-  · by_cases hβ : β = 0 <;> simp [gibbsWeight_def, h, hβ]
-  · simp [h, (gibbsWeight_pos_of_ne_top (β := β) h).ne']
+  rw [← NNReal.coe_eq_zero, coe_gibbsWeight, boltzmann_eq_zero_iff, and_comm]
 
 omit [MeasurableSpace S] in
 /-- For a hereditary energy, removing a point preserves nonzero Boltzmann weight. -/
@@ -176,8 +184,7 @@ omit [MeasurableSpace S] in
 @[simp]
 theorem gibbsWeight_of_eq_coe {β : ℝ} {H : Finset S → WithTop ℝ} {x : Finset S} {a : ℝ}
     (h : H x = a) : gibbsWeight β H x = Real.toNNReal (Real.exp (-β * a)) := by
-  rw [gibbsWeight_of_ne_top (h ▸ WithTop.coe_ne_top)]
-  simp [h]
+  rw [← NNReal.coe_inj, coe_gibbsWeight, h, boltzmann_coe, Real.coe_toNNReal _ (Real.exp_pos _).le]
 
 /-- The weight of a measurable energy is a measurable function of the configuration. -/
 theorem measurable_gibbsWeight {H : Finset S → WithTop ℝ} (hH : IsEnergyMeasurable H) (β : ℝ) :
