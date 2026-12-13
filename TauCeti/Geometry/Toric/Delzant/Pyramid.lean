@@ -345,9 +345,7 @@ theorem dualMeasure_convexJoin_facetFace_eq_mul_volume {n : ℕ} (hi : IsIntegra
     · rintro ⟨rfl, y, hy, rfl⟩
       exact ⟨y, hy, (mem_facetFace.1 hy).2 j rfl, rfl⟩
   have hLP : L '' convexJoin ℝ {x₀} F = convexJoin ℝ {L x₀} (L '' F) := by
-    rw [← image_singleton]
-    simp_rw [convexJoin, image_iUnion₂, biUnion_image, ← LinearMap.coe_toAffineMap,
-      image_segment]
+    rw [← LinearMap.coe_toAffineMap, AffineMap.image_convexJoin, image_singleton]
   calc hi.dualMeasure (convexJoin ℝ {x₀} F)
       -- The lattice-normalized measure is Lebesgue measure in the dual-basis coordinates `E`.
       _ = volume (E '' convexJoin ℝ {x₀} F) := by
