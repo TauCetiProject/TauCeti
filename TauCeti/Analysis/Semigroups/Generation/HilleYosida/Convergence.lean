@@ -70,7 +70,7 @@ growth constant `M`, and for every vector `x` and every `T ≥ 0`, the vectors
 This is the estimate from which a candidate pointwise limit family is defined; later arguments
 establish its semigroup structure and identify its generator as `A`. -/
 theorem exp_yosidaApproximation_uniformCauchySeqOn_compact_of_norm_resolvent_pow_le (hM : 1 ≤ M)
-    (hres : ∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.resolventSet A)
+    (hres : ∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.continuousResolventSet A)
     (hpow : ∀ n : ℕ, 1 ≤ n → ∀ lambda : ℝ, 0 < lambda →
       ‖LinearPMap.resolvent A lambda ^ n‖ ≤ M / lambda ^ n)
     (hdense : Dense (A.domain : Set X)) (x : X) {T : ℝ} :

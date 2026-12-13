@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Order.Monotone.Monovary
 
 /-!
 # Topological support on discrete spaces and under sums, restriction, products, scalars and maps
@@ -24,6 +25,8 @@ of the supports of their factors. A measurable map that is
 continuous at a source support point sends that point into the support of the pushforward;
 global continuity is unnecessary for this inclusion. Two continuous functions that agree almost
 everywhere agree on the support, and in a hereditarily Lindelöf space the converse holds.
+Likewise, an almost everywhere monovariance of two continuous observables of a random variable
+holds pointwise on the support of its law.
 
 ## Main results
 
@@ -52,6 +55,8 @@ everywhere agree on the support, and in a hereditarily Lindelöf space the conve
   everywhere agree on the support.
 * `MeasureTheory.Measure.ae_eq_iff_eqOn_support` — in a hereditarily Lindelöf space, continuous
   functions agree almost everywhere exactly when they agree on the support.
+* `MeasureTheory.Measure.monovaryOn_support_map` — continuous observables whose compositions with
+  a measurable map vary together almost everywhere vary together on the support of its law.
 -/
 
 public section
@@ -182,6 +187,30 @@ theorem ae_eq_iff_eqOn_support {X Y : Type*} [TopologicalSpace X] [MeasurableSpa
     (hf : Continuous f) (hg : Continuous g) :
     f =ᵐ[μ] g ↔ EqOn f g μ.support :=
   ⟨eqOn_support_of_ae_eq hf hg, fun h ↦ Filter.mem_of_superset support_mem_ae h⟩
+
+/-- Continuous observables whose compositions with `T` vary together almost everywhere vary
+together on the support of the law of `T`. The observables may take values in different ordered
+spaces, only the second of which needs a linear order. Neither the source nor its measure needs
+a topology, finiteness or a countability assumption. -/
+theorem monovaryOn_support_map {X Y A B : Type*} [MeasurableSpace X] [TopologicalSpace Y]
+    [MeasurableSpace Y] [OpensMeasurableSpace Y] [Preorder A] [TopologicalSpace A]
+    [OrderClosedTopology A] [LinearOrder B] [TopologicalSpace B] [OrderClosedTopology B]
+    (μ : Measure X) {T : X → Y} (hT : AEMeasurable T μ) {f : Y → A} {g : Y → B}
+    (hf : Continuous f) (hg : Continuous g)
+    (h : ∀ᵐ x ∂μ, ∀ᵐ y ∂μ, g (T x) < g (T y) → f (T x) ≤ f (T y)) :
+    MonovaryOn f g (μ.map T).support := by
+  have hinner : ∀ᵐ x ∂μ, ∀ y ∈ (μ.map T).support, g (T x) < g y → f (T x) ≤ f y := by
+    filter_upwards [h] with x hx
+    have hc : IsClosed {y | g (T x) < g y → f (T x) ≤ f y} := by
+      simp only [imp_iff_not_or, not_lt, ofPred_or]
+      exact (isClosed_le hg continuous_const).union (isClosed_le continuous_const hf)
+    exact support_subset_of_isClosed hc ((ae_map_iff hT hc.measurableSet).mpr hx)
+  intro x hx y hy
+  have hc : IsClosed {x | g x < g y → f x ≤ f y} := by
+    simp only [imp_iff_not_or, not_lt, ofPred_or]
+    exact (isClosed_le continuous_const hg).union (isClosed_le hf continuous_const)
+  exact support_subset_of_isClosed hc
+    ((ae_map_iff hT hc.measurableSet).mpr (hinner.mono fun _ h ↦ h y hy)) hx
 
 variable {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   [TopologicalSpace Y] [MeasurableSpace Y] [BorelSpace Y]
