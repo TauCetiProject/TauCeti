@@ -16,15 +16,18 @@ import TauCeti.Analysis.Calculus.ContDiff.Puncture
 /-!
 # Regularity at the origin of positively homogeneous maps
 
-A degree `p` homogeneous map which is `Cᵏ` away from zero and vanishes at zero is globally `Cᵏ`
-when `k < p` in finite-dimensional sources. Such maps give finite-regularity examples with
-vanishing jets at the origin and allow singular homogeneous formulas to extend across zero.
+A degree `p` homogeneous map which is `Cᵏ` away from zero is globally `Cᵏ` when `k < p` in
+finite-dimensional sources; it vanishes at zero by homogeneity. Such maps give finite-regularity
+examples with vanishing jets at the origin and allow singular homogeneous formulas to extend
+across zero.
 More generally, punctured derivative bounds of degree `p-j` give the same extension on arbitrary
 normed sources, without compactness or finite-dimensionality assumptions.
 
 Away from zero, on a real inner product space, the homogeneous extension
 `ξ ↦ ‖ξ‖ ^ m • g (‖ξ‖⁻¹ • ξ)` of a map `g` that is `C^n` off zero is `C^n`, with `C^n` dependence
-on an extra parameter (`ContDiffOn.norm_rpow_smul_comp_normalize`).
+on an extra parameter (`ContDiffOn.norm_rpow_smul_comp_normalize`). In particular the Riesz
+symbol `ξ ↦ (2π‖ξ‖)^s`, the Fourier symbol of `(-Δ)^{s/2}`, is smooth off zero
+(`TauCeti.contDiffOn_ofReal_two_pi_mul_norm_rpow`).
 -/
 
 public section
@@ -54,12 +57,14 @@ theorem exists_norm_le_mul_rpow_of_homogeneous
   simpa [g, iteratedFDeriv_zero_apply] using hb 0 rfl x hx (fun i ↦ Fin.elim0 i)
 
 /-- A homogeneous map of degree greater than one has zero derivative at the origin.
-This uses only continuity away from the origin, not global differentiability. -/
-theorem hasFDerivAt_zero_of_homogeneous (hf : ContinuousOn f {0}ᶜ) (h0 : f 0 = 0)
+This uses only continuity away from the origin, not global differentiability; the value `f 0 = 0`
+follows from homogeneity. -/
+theorem hasFDerivAt_zero_of_homogeneous (hf : ContinuousOn f {0}ᶜ)
     (hhom : ∀ t : ℝ, 0 < t → ∀ x, f (t • x) = t ^ p • f x) (hp : 1 < p) :
     HasFDerivAt f (0 : E →L[ℝ] F) 0 := by
   obtain ⟨C, _, hbound⟩ := exists_norm_le_mul_rpow_of_homogeneous hf hhom
-  exact hasFDerivAt_zero_of_norm_rpow_bound h0 (by simpa using hbound) hp
+  exact hasFDerivAt_zero_of_norm_rpow_bound (map_zero_of_homogeneous hhom (one_pos.trans hp).ne')
+    (by simpa using hbound) hp
 
 omit [ProperSpace E] in
 /-- Differentiation lowers the degree of a positively homogeneous map by one. -/
@@ -80,10 +85,11 @@ theorem fderiv_smul_of_homogeneous
   simpa [L, smul_smul, ht.ne', Real.rpow_sub_one, div_eq_mul_inv, mul_comm] using hh
 
 omit [ProperSpace E] in
-/-- A positively homogeneous map of degree `p > k`, vanishing at the origin and `Cᵏ` elsewhere,
-is globally `Cᵏ`. The target may be infinite-dimensional and need not be complete. -/
+/-- A positively homogeneous map of degree `p > k` that is `Cᵏ` away from the origin is globally
+`Cᵏ`; it vanishes at the origin by homogeneity. The target may be infinite-dimensional and need
+not be complete. -/
 theorem contDiff_of_homogeneous [FiniteDimensional ℝ E] {k : ℕ}
-    (hf : ContDiffOn ℝ k f {0}ᶜ) (h0 : f 0 = 0)
+    (hf : ContDiffOn ℝ k f {0}ᶜ)
     (hhom : ∀ t : ℝ, 0 < t → ∀ x, f (t • x) = t ^ p • f x) (hp : (k : ℝ) < p) :
     ContDiff ℝ k f := by
   -- Compactness of the unit sphere supplies origin bounds; the zero derivative is
@@ -91,6 +97,7 @@ theorem contDiff_of_homogeneous [FiniteDimensional ℝ E] {k : ℕ}
   induction k generalizing F p with
   | zero =>
     simp only [Nat.cast_zero] at hf hp ⊢
+    have h0 : f 0 = 0 := map_zero_of_homogeneous hhom hp.ne'
     rw [contDiff_zero, continuous_iff_continuousAt]
     intro x
     by_cases hx : x = 0
@@ -110,7 +117,7 @@ theorem contDiff_of_homogeneous [FiniteDimensional ℝ E] {k : ℕ}
   | succ k ih =>
     have hp1 : 1 < p :=
       lt_of_le_of_lt (by exact_mod_cast Nat.succ_le_succ (Nat.zero_le k)) hp
-    have hzero := hasFDerivAt_zero_of_homogeneous hf.continuousOn h0 hhom hp1
+    have hzero := hasFDerivAt_zero_of_homogeneous hf.continuousOn hhom hp1
     have hd : Differentiable ℝ f := by
       intro x
       by_cases hx : x = 0
@@ -122,7 +129,6 @@ theorem contDiff_of_homogeneous [FiniteDimensional ℝ E] {k : ℕ}
     refine ⟨hd, by simp, fun v ↦ ?_⟩
     apply ih ((hf.fderiv_of_isOpen isOpen_compl_singleton
       (show (k : ℕ∞ω) + 1 ≤ ↑(k + 1) by simp)).clm_apply contDiffOn_const)
-    · simp only [hzero.fderiv, zero_apply]
     · intro t ht x
       rw [fderiv_smul_of_homogeneous hhom ht x (hd x) (hd (t • x))]
       rfl
@@ -201,3 +207,18 @@ theorem ContDiffOn.norm_rpow_smul_comp_normalize {Y E F : Type*} [NormedAddCommG
   have hg' := (hg.contDiffAt ((isOpen_ne_fun continuous_snd continuous_const).mem_nhds hmem)).comp
     q (contDiffAt_fst.prodMk ((hnorm.inv hn).smul contDiffAt_snd))
   exact ((hnorm.rpow_const_of_ne (p := m) hn).smul hg').contDiffWithinAt
+
+namespace TauCeti
+
+/-- The **Riesz symbol** `ξ ↦ (2π‖ξ‖)^s` of order `s ∈ ℝ`, as a complex-valued function, is smooth
+away from the origin. -/
+theorem contDiffOn_ofReal_two_pi_mul_norm_rpow {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {n : WithTop ℕ∞} (s : ℝ) :
+    ContDiffOn ℝ n (fun ξ : E ↦ (((2 * Real.pi * ‖ξ‖) ^ s : ℝ) : ℂ)) {0}ᶜ := fun ξ hξ ↦ by
+  have hpos : 0 < 2 * Real.pi * ‖ξ‖ := by
+    have := norm_pos_iff.2 hξ
+    positivity
+  exact (Complex.ofRealCLM.contDiff.contDiffAt.comp ξ
+    ((contDiffAt_const.mul (contDiffAt_norm ℝ hξ)).rpow_const_of_ne hpos.ne')).contDiffWithinAt
+
+end TauCeti

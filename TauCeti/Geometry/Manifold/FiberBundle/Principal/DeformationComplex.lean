@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
+import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Bianchi
 
 /-!
 # The deformation complex of a flat connection

@@ -1,0 +1,166 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.DSlope
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.LinearAlgebra.Lagrange
+import TauCeti.LinearAlgebra.Lagrange
+
+/-!
+# Divided differences
+
+The divided difference `[x₀, …, xₙ] f` of a function `f : 𝕜 → 𝕜` on nodes `x : Fin (n + 1) → 𝕜`
+is defined by recursion on the number of nodes: `[x₀] f = f x₀`, and for `n ≥ 1`
+
+* if `x₀ = xₙ` the value is the normalized derivative `f⁽ⁿ⁾(x₀) / n!`;
+* otherwise it is `([x₁, …, xₙ] f - [x₀, …, x_{n-1}] f) / (xₙ - x₀)`.
+
+The definition is total. It is the usual divided difference on nodes that are distinct, where
+the first case does not occur, and on nondecreasing real nodes, where `x₀ = xₙ` means that all
+the nodes are equal; with two nodes it is Mathlib's `dslope`.
+
+On distinct nodes the divided difference is the sum of the values `f (xᵢ)` multiplied by the
+nodal weights `∏_{j ≠ i} (xᵢ - xⱼ)⁻¹`, and it is the coefficient of `Xⁿ` of the Lagrange
+interpolant of `f` at the nodes. Injectivity is needed: on the nodes `(0, 0)` the divided
+difference of `f` is `f' 0`, and the nodal weights vanish.
+
+## Main definitions
+
+* `TauCeti.dividedDifference f n x`: the divided difference of `f` on the `n + 1` nodes `x`.
+
+## Main results
+
+* `TauCeti.dividedDifference_one`: with two nodes, the divided difference is `dslope`.
+* `TauCeti.dividedDifference_eq_sum_nodalWeight`: the explicit formula on distinct nodes.
+* `TauCeti.dividedDifference_eq_coeff_interpolate`: on distinct nodes, the divided difference is
+  the coefficient of `Xⁿ` of the Lagrange interpolant.
+
+## References
+
+* R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Grundlehren der mathematischen
+  Wissenschaften 303, Springer (1993), Chapter 4, §7, pp. 120-121: (7.1), properties (c), (d),
+  (g), (7.5) and (7.7).
+* L. L. Schumaker, *Spline Functions: Basic Theory*, 3rd ed., Cambridge University Press (2007),
+  Definition 2.49, p. 45, Theorem 2.50, (2.87), p. 46, and Theorem 2.51, (2.91)-(2.92), p. 47,
+  where the divided difference is a quotient of determinants and the recurrence is a theorem.
+
+The identification with the coefficient of `Xⁿ` of the interpolant follows the treatment of
+divided differences along a sequence of nodes in B. Braams, `lean-POLY`
+(https://github.com/bjbraams/lean-POLY), `POLY/Interpolation/Newton.lean`
+(`coeff_interpolate_Ico`).
+-/
+
+public section
+
+open Finset Polynomial
+
+namespace TauCeti
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+
+open scoped Classical in
+/-- The divided difference `[x₀, …, xₙ] f` of `f` on the nodes `x : Fin (n + 1) → 𝕜`: `f (x 0)`
+for one node; for more nodes the normalized derivative `f⁽ⁿ⁾(x₀) / n!` if the first and the last
+node are equal, and otherwise the difference of the divided differences on the last `n` and on
+the first `n` nodes, divided by `xₙ - x₀`. -/
+noncomputable def dividedDifference (f : 𝕜 → 𝕜) : (n : ℕ) → (Fin (n + 1) → 𝕜) → 𝕜
+  | 0, x => f (x 0)
+  | n + 1, x =>
+    if x 0 = x (Fin.last (n + 1)) then
+      iteratedDeriv (n + 1) f (x 0) / (n + 1).factorial
+    else
+      (dividedDifference f n (Fin.tail x) - dividedDifference f n (Fin.init x)) /
+        (x (Fin.last (n + 1)) - x 0)
+
+variable (f : 𝕜 → 𝕜)
+
+/-- The divided difference on one node is the value at the node. -/
+@[simp]
+theorem dividedDifference_zero (x : Fin 1 → 𝕜) : dividedDifference f 0 x = f (x 0) :=
+  (rfl)
+
+open scoped Classical in
+/-- The defining recurrence of the divided difference on at least two nodes. -/
+theorem dividedDifference_succ (n : ℕ) (x : Fin (n + 2) → 𝕜) :
+    dividedDifference f (n + 1) x =
+      if x 0 = x (Fin.last (n + 1)) then iteratedDeriv (n + 1) f (x 0) / (n + 1).factorial
+      else (dividedDifference f n (Fin.tail x) - dividedDifference f n (Fin.init x)) /
+        (x (Fin.last (n + 1)) - x 0) :=
+  (rfl)
+
+/-- If the first and the last node are equal, the divided difference is the normalized
+derivative at that node. -/
+theorem dividedDifference_succ_of_eq {n : ℕ} {x : Fin (n + 2) → 𝕜}
+    (h : x 0 = x (Fin.last (n + 1))) :
+    dividedDifference f (n + 1) x = iteratedDeriv (n + 1) f (x 0) / (n + 1).factorial := by
+  simp only [dividedDifference_succ, h, ↓reduceIte]
+
+/-- If the first and the last node are different, the divided difference is the difference of
+the divided differences on the last and on the first nodes, divided by the difference of the
+two nodes. -/
+theorem dividedDifference_succ_of_ne {n : ℕ} {x : Fin (n + 2) → 𝕜}
+    (h : x 0 ≠ x (Fin.last (n + 1))) :
+    dividedDifference f (n + 1) x =
+      (dividedDifference f n (Fin.tail x) - dividedDifference f n (Fin.init x)) /
+        (x (Fin.last (n + 1)) - x 0) := by
+  simp only [dividedDifference_succ, h, ↓reduceIte]
+
+/-- The divided difference on two nodes is Mathlib's `dslope`: the slope for distinct nodes and
+the derivative for equal ones. -/
+theorem dividedDifference_one (x : Fin 2 → 𝕜) :
+    dividedDifference f 1 x = dslope f (x 0) (x 1) := by
+  by_cases h : x 0 = x 1
+  · rw [dividedDifference_succ_of_eq f h, ← h, dslope_same]
+    simp
+  · rw [dividedDifference_succ_of_ne f h, dslope_of_ne f (Ne.symm h), slope_def_field]
+    simp [Fin.tail, Fin.init]
+
+/-- The divided difference on the two nodes `a`, `b` is `dslope f a b`. -/
+theorem dividedDifference_one_eq_dslope (a b : 𝕜) :
+    dividedDifference f 1 ![a, b] = dslope f a b :=
+  dividedDifference_one f ![a, b]
+
+/-- **The explicit formula for the divided difference.** On distinct nodes,
+`[x₀, …, xₙ] f = ∑ᵢ f (xᵢ) ∏_{j ≠ i} (xᵢ - xⱼ)⁻¹`. -/
+theorem dividedDifference_eq_sum_nodalWeight (n : ℕ) {x : Fin (n + 1) → 𝕜}
+    (hx : Function.Injective x) :
+    dividedDifference f n x = ∑ i, f (x i) * Lagrange.nodalWeight univ x i := by
+  induction n with
+  | zero => simp [Lagrange.nodalWeight]
+  | succ n ih =>
+    have h0 : x 0 ≠ x (Fin.last (n + 1)) := fun h ↦ (Fin.last_pos' (n := n + 1)).ne (hx h)
+    have htail : ∑ i, f (Fin.tail x i) * Lagrange.nodalWeight univ (Fin.tail x) i =
+        ∑ j, f (x j) * Lagrange.nodalWeight univ x j * (x j - x 0) := by
+      rw [Fin.sum_univ_succ (fun j ↦ f (x j) * Lagrange.nodalWeight univ x j * (x j - x 0)),
+        sub_self, mul_zero, zero_add]
+      refine sum_congr rfl fun i _ ↦ ?_
+      rw [Lagrange.nodalWeight_univ_succ, Fin.tail]
+      field_simp [sub_ne_zero.mpr (hx.ne (Fin.succ_ne_zero i))]
+    have hinit : ∑ i, f (Fin.init x i) * Lagrange.nodalWeight univ (Fin.init x) i =
+        ∑ j, f (x j) * Lagrange.nodalWeight univ x j * (x j - x (Fin.last (n + 1))) := by
+      rw [Fin.sum_univ_castSucc
+          (fun j ↦ f (x j) * Lagrange.nodalWeight univ x j * (x j - x (Fin.last (n + 1)))),
+        sub_self, mul_zero, add_zero]
+      refine sum_congr rfl fun i _ ↦ ?_
+      rw [Lagrange.nodalWeight_univ_castSucc, Fin.init]
+      field_simp [sub_ne_zero.mpr (hx.ne (Fin.castSucc_lt_last i).ne)]
+    have hxt : Function.Injective (Fin.tail x) := hx.comp (Fin.succ_injective _)
+    have hxi : Function.Injective (Fin.init x) := hx.comp (Fin.castSucc_injective _)
+    rw [dividedDifference_succ_of_ne f h0, ih hxt, ih hxi, htail, hinit, ← sum_sub_distrib,
+      div_eq_iff (sub_ne_zero.mpr h0.symm), sum_mul]
+    exact sum_congr rfl fun j _ ↦ by ring
+
+/-- **The divided difference as the coefficient of `Xⁿ` of the interpolant.** On distinct nodes,
+the divided difference of `f` is the coefficient of `Xⁿ` of the Lagrange interpolant of `f` at
+the nodes. -/
+theorem dividedDifference_eq_coeff_interpolate (n : ℕ) {x : Fin (n + 1) → 𝕜}
+    (hx : Function.Injective x) :
+    dividedDifference f n x = (Lagrange.interpolate univ x fun i ↦ f (x i)).coeff n := by
+  rw [dividedDifference_eq_sum_nodalWeight f n hx, ← Lagrange.coeff_interpolate_card_sub_one,
+    card_univ, Fintype.card_fin, Nat.add_sub_cancel]
+
+end TauCeti

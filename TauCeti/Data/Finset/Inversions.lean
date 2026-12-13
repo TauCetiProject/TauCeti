@@ -61,6 +61,8 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
   `g ∘ f` on `s` add up to an even number.
 * `Finset.neg_one_pow_card_inversions_comp`: the inversion sign of `g ∘ f` on `s` is the product
   of the inversion signs of `f` on `s` and of `g` on `f(s)`.
+* `Finset.card_inversions_map_symm`: the inverse of an equivalence `e` has as many inversions on
+  `e(s)` as `e` has on `s`.
 * `Finset.prod_univ_inversions_eq_comp_succAbove`: deleting the entry at `k` of a tuple splits
   a product over its inversions into the product over the inversions of the remaining entries and
   the factors at the inversions involving `k`.
@@ -113,6 +115,28 @@ theorem notMem_inversions_iff {f : α → β} (hf : Injective f) {s : Finset α}
   · intro h h'
     obtain ⟨_, _, _, hlt⟩ := mem_inversions.mp h'
     exact (not_lt_of_ge h.le) hlt
+
+/-- Every inversion of `f` on `s` is an increasing pair of elements of `s`. -/
+theorem inversions_subset_filter_lt (s : Finset α) (f : α → β) :
+    s.inversions f ⊆ (s ×ˢ s).filter (fun p => p.1 < p.2) := by
+  intro p hp
+  obtain ⟨hi, hj, hij, _⟩ := mem_inversions.mp hp
+  exact mem_filter.mpr ⟨mem_product.mpr ⟨hi, hj⟩, hij⟩
+
+/-- Postcomposing an injective map with a strictly decreasing map turns its noninversions
+into inversions. The complement is taken among the pairs `a < b` in the indexing set. -/
+theorem inversions_comp_strictAnti {f : α → β} (hf : Injective f) {g : β → γ}
+    (hg : StrictAnti g) (s : Finset α) :
+    s.inversions (g ∘ f) = ((s ×ˢ s).filter fun p => p.1 < p.2) \ s.inversions f := by
+  ext ⟨i, j⟩
+  simp only [mem_inversions, Function.comp_apply, hg.lt_iff_gt, mem_sdiff, mem_filter,
+    mem_product]
+  constructor
+  · rintro ⟨hi, hj, hij, h⟩
+    exact ⟨⟨⟨hi, hj⟩, hij⟩, fun h' => h.not_gt h'.2.2.2⟩
+  · rintro ⟨⟨⟨hi, hj⟩, hij⟩, h⟩
+    exact ⟨hi, hj, hij, lt_of_le_of_ne (le_of_not_gt fun h' => h ⟨hi, hj, hij, h'⟩)
+      (hf.ne hij.ne)⟩
 
 @[simp]
 theorem inversions_empty (f : α → β) : (∅ : Finset α).inversions f = ∅ := by
@@ -354,11 +378,24 @@ theorem neg_one_pow_card_inversions_comp {R : Type*} [Monoid R] [HasDistribNeg R
   have h := even_card_inversions_comp (f := f) hg s
   rw [add_assoc, Nat.even_add] at h
   rw [← pow_add]
-  rcases Nat.even_or_odd #(s.inversions (g ∘ f)) with h' | h'
-  · rw [h'.neg_one_pow, (h.1 h').neg_one_pow]
-  · have h'' : Odd (#(s.inversions f) + #((s.map f).inversions g)) :=
-      Nat.not_even_iff_odd.1 fun h'' ↦ Nat.not_even_iff_odd.2 h' (h.2 h'')
-    rw [h'.neg_one_pow, h''.neg_one_pow]
+  exact neg_one_pow_congr h
+
+/-- **The inverse of an equivalence reverses as many pairs.** The pairs of `e(s)` whose order
+`e.symm` reverses are the images of the pairs of `s` whose order `e` reverses, with their entries
+exchanged. -/
+theorem card_inversions_map_symm (e : α ≃ β) (s : Finset α) :
+    #((s.map e.toEmbedding).inversions e.symm) = #(s.inversions e) := by
+  refine card_nbij' (fun p => (e.symm p.2, e.symm p.1)) (fun p => (e p.2, e p.1)) ?_ ?_ ?_ ?_
+  · rintro ⟨a, b⟩ h
+    simp only [mem_coe, mem_inversions, mem_map_equiv, Equiv.apply_symm_apply] at h ⊢
+    exact ⟨h.2.1, h.1, h.2.2.2, h.2.2.1⟩
+  · rintro ⟨a, b⟩ h
+    simp only [mem_coe, mem_inversions, mem_map_equiv, Equiv.symm_apply_apply] at h ⊢
+    exact ⟨h.2.1, h.1, h.2.2.2, h.2.2.1⟩
+  · rintro ⟨a, b⟩ -
+    simp
+  · rintro ⟨a, b⟩ -
+    simp
 
 section Tuple
 

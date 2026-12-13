@@ -46,6 +46,14 @@ lies in the pullback of that of `T`
 
 `WF(f^* T) ⊆ {(x, η ∘ D f(x)) | (f x, η) ∈ WF(T)}`.
 
+The pullback is natural in the coefficients. It commutes with multiplication by a smooth function
+`g` on `Y`, `f^* (g T) = (g ∘ f) f^* T`
+(`TauCeti.BundleDistribution.bundlePullback_smulLeftDualCLM`), and with smooth bundle maps
+`A : V → V'`, `f^* (A T) = (A ∘ f) f^* T` for the pulled-back bundle map `x ↦ A (f x)` from `f*V`
+to `f*V'` (`TauCeti.BundleDistribution.bundlePullback_mapCLM`). Both follow from the
+characterization of the pullback, since multiplication by `g` and the bundle map `A` act on the
+contractions `⟨T, ε⟩` through `⟨g T, ε⟩ = g ⟨T, ε⟩` and `⟨A T, ε⟩ = ⟨T, ε ∘ A⟩`.
+
 The pullback is functorial. Along the identity it is the identity
 (`TauCeti.BundleDistribution.bundlePullback_id`), and for smooth maps `f : X → Y`, `g : Y → Z` and
 a distributional section `T` of a vector bundle `W` over `Z`,
@@ -560,6 +568,54 @@ theorem bundlePullback_ofSection [SigmaCompactSpace X] [SigmaCompactSpace Y] {u 
   · intro p hp
     rw [← mapCLM_ofSection hε hu] at hp
     exact hT p (waveFrontSet_mapCLM_subset hε _ hp)
+
+/-! ### Naturality -/
+
+section Naturality
+
+omit h in
+/-- **The pullback commutes with multiplication by smooth functions.** For a smooth function `g` on
+`Y`, `f^* (g T) = (g ∘ f) f^* T`. This is the bundle form of
+`TauCeti.BundleDistribution.pullback_smulLeftDualCLM`. -/
+theorem bundlePullback_smulLeftDualCLM (g : C^∞⟮J, Y; ℝ⟯)
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
+    bundlePullback (T := BundleTest.smulLeftDualCLM g T) f (fun p hp ↦
+      hT p (BundleTest.waveFrontSet_smulLeftDualCLM_subset g T hp).1) =
+      BundleTest.smulLeftDualCLM (g.comp f) (T.bundlePullback f hT) := by
+  refine ((eq_bundlePullback_iff f _).2 fun ε hε ↦ ?_).symm
+  have hεT : ∀ p ∈ BundleTest.waveFrontSet J (mapCLM hε T), ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv I J f x ≠ 0 := fun p hp ↦ hT p (waveFrontSet_mapCLM_subset hε T hp)
+  refine (mapCLM_smulLeftDualCLM (V := (ContinuousMap.ofClass f) *ᵖ V) (W := Trivial X ℝ)
+    (Pullback.contMDiff_dual_comp f hε) (g.comp f) _).trans ?_
+  rw [mapCLM_bundlePullback f hT hε, ← pullback_smulLeftDualCLM g hεT]
+  exact pullback_congr (mapCLM_smulLeftDualCLM hε g T).symm _ _
+
+variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  {V' : Y → Type*} [TopologicalSpace (TotalSpace F' V')]
+  [∀ y, AddCommGroup (V' y)] [∀ y, Module ℝ (V' y)] [∀ y, TopologicalSpace (V' y)]
+  [∀ y, IsTopologicalAddGroup (V' y)] [∀ y, ContinuousSMul ℝ (V' y)]
+  [FiberBundle F' V'] [VectorBundle ℝ F' V'] [ContMDiffVectorBundle ∞ F' V' J]
+
+omit h in
+/-- **The pullback commutes with bundle maps.** For a smooth section `A` of the Hom bundle
+`Hom(V, V')`, `f^* (A T) = (A ∘ f) f^* T`, where `A ∘ f : x ↦ A (f x)` is the pulled-back bundle map
+from `f*V` to `f*V'` (`Bundle.Pullback.contMDiff_hom_comp`). -/
+theorem bundlePullback_mapCLM {A : ∀ y, V y →L[ℝ] V' y}
+    (hA : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] F')) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F') (E := fun y ↦ V y →L[ℝ] V' y) y (A y)))
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
+    (mapCLM hA T).bundlePullback f (fun p hp ↦ hT p (waveFrontSet_mapCLM_subset hA T hp)) =
+      mapCLM (V := (ContinuousMap.ofClass f) *ᵖ V) (W := (ContinuousMap.ofClass f) *ᵖ V')
+        (Pullback.contMDiff_hom_comp f hA) (T.bundlePullback f hT) := by
+  refine ((eq_bundlePullback_iff f _).2 fun ε hε ↦ ?_).symm
+  -- Contracting with `f^* ε` after `A ∘ f` is contracting with `f^* (ε ∘ A)`.
+  have hεA := hε.clm_bundle_comp hA
+  refine (mapCLM_comp _ _ _).trans <| (mapCLM_congr (V := (ContinuousMap.ofClass f) *ᵖ V)
+    (W := Trivial X ℝ) _ (Pullback.contMDiff_dual_comp f hεA) (fun _ ↦ rfl) _).trans <|
+    (mapCLM_bundlePullback f hT hεA).trans ?_
+  exact pullback_congr (mapCLM_comp hA hε T).symm _ _
+
+end Naturality
 
 /-! ### Functoriality -/
 

@@ -30,6 +30,9 @@ pairs `(a, b)` with `a < b` suffice (`TauCeti.sum_symmetric_pairs`); there are
 
 * `Matrix.rank_hadamard_le`: `rk (A ⊙ B) ≤ rk A · rk B`.
 * `Matrix.two_mul_rank_hadamard_self_le`: `2 rk (A ⊙ A) ≤ rk A (rk A + 1)`.
+* `Matrix.card_le_choose_of_isUnit_hadamard_self`: the absolute bound. If a square matrix `A`
+  has rank at most `d` and its entrywise square is invertible, then `A` has at most
+  `(d + 1).choose 2` rows.
 
 ## References
 
@@ -82,6 +85,18 @@ theorem two_mul_rank_hadamard_self_le (A : Matrix m n K) :
     _ = A.rank * (A.rank + 1) := by
         rw [Nat.choose_two_right, Nat.add_sub_cancel, mul_comm (A.rank + 1),
           Nat.mul_div_cancel' (Nat.even_mul_succ_self A.rank).two_dvd]
+
+/-- **The absolute bound.** If a square matrix of rank at most `d` has an invertible entrywise
+square, then it has at most `(d + 1).choose 2` rows. This is the step of the absolute bound of
+Delsarte, Goethals and Seidel that turns `Matrix.two_mul_rank_hadamard_self_le` into a bound on
+the size of a family of vectors from its Gram matrix. -/
+theorem card_le_choose_of_isUnit_hadamard_self [Fintype m] [DecidableEq m] {A : Matrix m m K}
+    (h : IsUnit (A ⊙ A)) {d : ℕ} (hd : A.rank ≤ d) : Fintype.card m ≤ (d + 1).choose 2 := by
+  have h2 := two_mul_rank_hadamard_self_le A
+  rw [rank_of_isUnit _ h] at h2
+  rw [Nat.choose_two_right, Nat.add_sub_cancel, Nat.le_div_iff_mul_le two_pos, mul_comm,
+    mul_comm (d + 1)]
+  exact h2.trans (Nat.mul_le_mul hd (Nat.add_le_add_right hd 1))
 
 end Field
 

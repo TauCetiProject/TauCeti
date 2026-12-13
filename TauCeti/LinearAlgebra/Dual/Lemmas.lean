@@ -47,7 +47,7 @@ space contains such a family, which gives coordinates on the space.
 * `Module.Dual.linearIndependent_iff_apply_basis`: a family of forms is linearly independent
   exactly when the family of its coefficient vectors with respect to a basis is.
 * `Module.Dual.eval_eq_applyₗ`: evaluation into the double dual is `LinearMap.applyₗ`.
-* `Module.Dual.linearIndependent_proj` and `Module.Dual.span_range_proj_eq_top`: the coordinate
+* `Module.Dual.linearIndependent_proj` and `Module.Dual.span_range_proj`: the coordinate
   projections on `ι → R` are linearly independent in the dual space, and span it when `ι` is
   finite.
 * `Module.Dual.apply_eq_mul_apply_of_nonneg`: over an ordered ring, if `f x = 1`, a functional `g`
@@ -183,15 +183,6 @@ theorem linearIndependent_proj :
   classical
   refine linearIndependent_iff'ₛ.mpr fun s l₁ l₂ h j hj ↦ ?_
   simpa [hj, Pi.single_apply] using LinearMap.congr_fun h (Pi.single j (1 : R))
-
-/-- The coordinate projections on `ι → R` span the dual space when `ι` is finite. -/
-theorem span_range_proj_eq_top [Finite ι] :
-    Submodule.span R (Set.range fun i : ι ↦ (LinearMap.proj i : Dual R (ι → R))) = ⊤ := by
-  classical
-  have h : ⇑(Pi.basisFun R ι).dualBasis = fun i ↦ (LinearMap.proj i : Dual R (ι → R)) := by
-    ext i x
-    simp
-  exact h ▸ (Pi.basisFun R ι).dualBasis.span_eq
 
 end Proj
 

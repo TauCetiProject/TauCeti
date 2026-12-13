@@ -95,6 +95,13 @@ compared with its real extension.
 * `IsBaseChange.nondegenerate_bilinForm_iff`: the same equivalence for `IsBaseChange.bilinForm`.
 * `LinearMap.BilinForm.IsometryEquiv.baseChange`: an isometric equivalence of bilinear forms
   base-changes to an isometric equivalence of their base changes.
+* `LinearMap.BilinForm.IsometryEquiv.baseChange_refl`,
+  `LinearMap.BilinForm.IsometryEquiv.baseChange_trans` and
+  `LinearMap.BilinForm.IsometryEquiv.baseChange_symm`: base change of isometric equivalences is
+  functorial.
+* `LinearMap.BilinForm.IsometryEquiv.baseChange_map_app` and
+  `LinearMap.BilinForm.IsometryEquiv.baseChange_map_app_tmul`: the base change of the underlying
+  linear equivalence preserves the base-changed forms.
 * `TauCeti.bilinFormBaseChangeProdIsometry`: base change commutes with products of
   bilinear forms, via the canonical tensor-product equivalence.
 * `LinearMap.BilinForm.posDef_toQuadraticMap_baseChange_iff`: along an order-preserving
@@ -251,6 +258,20 @@ theorem baseChange_add (B B' : LinearMap.BilinForm R M) :
 theorem IsAlt.baseChange {B : LinearMap.BilinForm R M} (hB : B.IsAlt) :
     (B.baseChange A).IsAlt :=
   IsSymm.tmul_isAlt ⟨mul_comm⟩ hB
+
+/-- Scalar extension preserves adjoint pairs of linear maps for bilinear forms. -/
+theorem _root_.LinearMap.IsAdjointPair.baseChange {N : Type*} [AddCommMonoid N] [Module R N]
+    {B : LinearMap.BilinForm R M} {B' : LinearMap.BilinForm R N}
+    {f : M →ₗ[R] N} {g : N →ₗ[R] M} (h : LinearMap.IsAdjointPair B B' f g) :
+    LinearMap.IsAdjointPair (B.baseChange A) (B'.baseChange A)
+      (f.baseChange A) (g.baseChange A) := by
+  intro x y
+  induction x using TensorProduct.inductionOn with
+  | tmul a x =>
+    induction y using TensorProduct.inductionOn with
+    | tmul b y => simp [h x y]
+    | add y z hy hz => simp_all
+  | add x z hx hz => simp_all
 
 /-- Scalar extension commutes with composing a bilinear form with linear maps on both sides. -/
 @[simp]
@@ -601,10 +622,12 @@ namespace TauCeti
 
 section IsometryEquiv
 
-variable {R A M₁ M₂ : Type*}
+variable {R A M₁ M₂ M₃ : Type*}
 variable [CommSemiring R] [CommSemiring A] [Algebra R A]
 variable [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
+variable [AddCommMonoid M₃] [Module R M₃]
 variable {B₁ : LinearMap.BilinForm R M₁} {B₂ : LinearMap.BilinForm R M₂}
+  {B₃ : LinearMap.BilinForm R M₃}
 
 variable (A) in
 /-- Base change of an isometric equivalence of bilinear forms: the base change of the underlying
@@ -621,6 +644,56 @@ vector. -/
 theorem _root_.LinearMap.BilinForm.IsometryEquiv.baseChange_tmul (f : B₁.IsometryEquiv B₂)
     (a : A) (m : M₁) : f.baseChange A (a ⊗ₜ m) = a ⊗ₜ f m :=
   LinearEquiv.baseChange_tmul R A M₁ M₂ (e := (f : M₁ ≃ₗ[R] M₂)) a m
+
+/-- The linear equivalence underlying a base-changed isometric equivalence is the base change of
+the underlying linear equivalence. -/
+theorem _root_.LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_baseChange
+    (f : B₁.IsometryEquiv B₂) :
+    (f.baseChange A).toLinearEquiv = (f : M₁ ≃ₗ[R] M₂).baseChange R A M₁ M₂ :=
+  (rfl)
+
+/-- **The base change of an isometric equivalence preserves the base-changed forms**, read through
+the base change of its underlying linear equivalence. -/
+@[simp]
+theorem _root_.LinearMap.BilinForm.IsometryEquiv.baseChange_map_app (f : B₁.IsometryEquiv B₂)
+    (x y : A ⊗[R] M₁) :
+    B₂.baseChange A ((f : M₁ ≃ₗ[R] M₂).baseChange R A M₁ M₂ x)
+        ((f : M₁ ≃ₗ[R] M₂).baseChange R A M₁ M₂ y) = B₁.baseChange A x y :=
+  (f.baseChange A).map_app y x
+
+/-- The base change of an isometric equivalence preserves the base-changed forms against a pure
+tensor, in the simp normal form `a ⊗ₜ f m` of its image. -/
+@[simp]
+theorem _root_.LinearMap.BilinForm.IsometryEquiv.baseChange_map_app_tmul (f : B₁.IsometryEquiv B₂)
+    (x : A ⊗[R] M₁) (a : A) (m : M₁) :
+    B₂.baseChange A ((f : M₁ ≃ₗ[R] M₂).baseChange R A M₁ M₂ x) (a ⊗ₜ f m) =
+      B₁.baseChange A x (a ⊗ₜ m) :=
+  f.baseChange_map_app x (a ⊗ₜ m)
+
+variable (A) in
+/-- Base change sends the identity isometric equivalence to the identity. -/
+@[simp]
+theorem _root_.LinearMap.BilinForm.IsometryEquiv.baseChange_refl (B : LinearMap.BilinForm R M₁) :
+    (LinearMap.BilinForm.IsometryEquiv.refl B).baseChange A =
+      LinearMap.BilinForm.IsometryEquiv.refl (B.baseChange A) :=
+  DFunLike.ext _ _ (LinearEquiv.congr_fun (LinearEquiv.baseChange_one R A M₁))
+
+variable (A) in
+/-- Base change commutes with composition of isometric equivalences. -/
+@[simp]
+theorem _root_.LinearMap.BilinForm.IsometryEquiv.baseChange_trans (f : B₁.IsometryEquiv B₂)
+    (g : B₂.IsometryEquiv B₃) :
+    (f.trans g).baseChange A = (f.baseChange A).trans (g.baseChange A) :=
+  DFunLike.ext _ _ (LinearEquiv.congr_fun
+    (LinearEquiv.baseChange_trans R A M₁ M₂ (f : M₁ ≃ₗ[R] M₂) (g : M₂ ≃ₗ[R] M₃)))
+
+variable (A) in
+/-- Base change commutes with inversion of isometric equivalences. -/
+@[simp]
+theorem _root_.LinearMap.BilinForm.IsometryEquiv.baseChange_symm (f : B₁.IsometryEquiv B₂) :
+    f.symm.baseChange A = (f.baseChange A).symm :=
+  DFunLike.ext _ _ (LinearEquiv.congr_fun
+    (LinearEquiv.baseChange_symm R A M₁ M₂ (f : M₁ ≃ₗ[R] M₂)))
 
 variable (A) in
 /-- Base change of a product of bilinear forms is isometric to the product of their base changes,

@@ -41,6 +41,8 @@ definition does not centre `X`: statements about fluctuations apply it to `X - E
 * `ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF` and
   `MeasureTheory.MemLp.hasSubgammaMGF_of_ae_le`: sub-Gaussian variables, and centred square
   integrable variables bounded above by `b`, are sub-gamma (the latter with scale `b / 3`);
+* `TauCeti.hasSubgaussianMGF_iff_hasSubgammaMGF`: a variable is sub-Gaussian exactly when it and
+  its negative are sub-gamma with scale parameter `0`;
 * `TauCeti.hasSubgammaMGF_zero_measure` and `TauCeti.hasSubgammaMGF_zero_iff`: `@[simp]` normal
   forms for the zero measure and the zero variable.
 
@@ -373,6 +375,19 @@ lemma _root_.ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF (h : HasSubgauss
     HasSubgammaMGF X v 0 μ where
   integrable_exp_mul t _ _ := h.integrable_exp_mul t
   mgf_le t _ _ := (h.mgf_le t).trans_eq (by simp)
+
+/-- A variable is sub-Gaussian with variance proxy `v` exactly when it and its negative are
+sub-gamma with variance factor `v` and scale parameter `0`: the sub-gamma condition bounds the
+moment generating function at nonnegative arguments only. -/
+theorem hasSubgaussianMGF_iff_hasSubgammaMGF :
+    HasSubgaussianMGF X v μ ↔ HasSubgammaMGF X v 0 μ ∧ HasSubgammaMGF (-X) v 0 μ := by
+  refine ⟨fun h ↦ ⟨h.hasSubgammaMGF, h.neg.hasSubgammaMGF⟩, fun h ↦ ⟨fun t ↦ ?_, fun t ↦ ?_⟩⟩
+  · rcases le_total 0 t with ht | ht
+    · exact h.1.integrable_exp_mul ht (by simp)
+    · simpa using h.2.integrable_exp_mul (neg_nonneg.2 ht) (by simp)
+  · rcases le_total 0 t with ht | ht
+    · simpa using h.1.mgf_le ht (by simp)
+    · simpa [mgf_neg] using h.2.mgf_le (neg_nonneg.2 ht) (by simp)
 
 /-- **Bernstein's condition for bounded variables**: a centred square integrable variable with
 `X ≤ b` almost surely and `E X² ≤ v` is sub-gamma with variance factor `v` and scale parameter

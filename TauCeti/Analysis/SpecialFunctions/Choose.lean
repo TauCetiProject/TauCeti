@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic.Linarith
@@ -43,6 +44,8 @@ tail of the binomial sum, being at most the full sum `2 ^ n`, is at most `exp n`
   infinity.
 * `TauCeti.tendsto_choose_div_pow_of_tendsto_div` — the normalized fixed-order binomial
   coefficient along an asymptotically proportional sequence.
+* `TauCeti.tendsto_sqrt_choose_div_choose` — the square root of the ratio of fixed-order
+  binomial coefficients tends to `1` when their upper indices are asymptotic to the index.
 * `TauCeti.tendsto_choose_mul_div_choose_of_tendsto_div` — the resulting limit of the ratio
   of products of normalized binomial coefficients, as in the hypergeometric-to-binomial limit.
 * `TauCeti.exists_pos_choose_mul_pow_le_exp` — an exponential bound for weighted binomial
@@ -88,6 +91,24 @@ theorem tendsto_choose_div_pow_of_tendsto_div {α 𝕜 : Type*} [Field 𝕜] [Ch
     ← sub_mul, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
   ring
 
+
+/-- The square root of the ratio of fixed-order binomial coefficients tends to `1` when
+both upper indices are asymptotic to the natural index. -/
+theorem tendsto_sqrt_choose_div_choose {k e : ℕ → ℕ}
+    (hk : Tendsto (fun l ↦ (k l : ℝ) / l) atTop (𝓝 1))
+    (he : Tendsto (fun l ↦ (e l : ℝ) / l) atTop (𝓝 1)) (n : ℕ) :
+    Tendsto (fun l ↦ √(((k l + n).choose n : ℝ) / (e l).choose n)) atTop (𝓝 1) := by
+  have hinv : Tendsto (fun l : ℕ ↦ ((l : ℝ))⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_nhds_zero_nat
+  have hkn : Tendsto (fun l ↦ ((k l + n : ℕ) : ℝ) / l) atTop (𝓝 1) := by
+    have h := hk.add (hinv.const_mul (n : ℝ))
+    rw [mul_zero, add_zero] at h
+    exact h.congr fun l ↦ by rw [Nat.cast_add, add_div, div_eq_mul_inv (n : ℝ)]
+  have h := ((tendsto_choose_div_pow_of_tendsto_div hkn hinv n).div
+    (tendsto_choose_div_pow_of_tendsto_div he hinv n) (by positivity)).sqrt
+  rw [div_self (by positivity), Real.sqrt_one] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with l hl
+  rw [Pi.div_apply, div_div_div_cancel_right₀ (pow_ne_zero n (Nat.cast_ne_zero.2 hl))]
 
 /-- If the marked proportion `K N / N` tends to `p`, the product of the normalized marked and
 unmarked binomial coefficients, divided by the normalized total one, tends to the corresponding

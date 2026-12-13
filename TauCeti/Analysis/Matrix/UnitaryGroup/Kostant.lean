@@ -116,6 +116,11 @@ theorem coe_unitaryTorusLieMap_apply (θ : ι → ℝ) :
     (unitaryTorusLieMap ι θ : Matrix ι ι ℂ) = diagonal fun k => I * θ k :=
   (rfl)
 
+/-- The constant `i diag(s, …, s)` is the scalar matrix `i s · 1`. -/
+theorem coe_unitaryTorusLieMap_const (s : ℝ) :
+    (unitaryTorusLieMap ι (fun _ => s) : Matrix ι ι ℂ) = ((s : ℂ) * I) • 1 := by
+  rw [coe_unitaryTorusLieMap_apply, smul_one_eq_diagonal, mul_comm]
+
 /-- The skew-Hermitian matrix `i diag(θ)` acts on `y ∈ ℂⁿ` by `y ↦ (i θₖ yₖ)ₖ`. -/
 theorem toEuclideanCLM_unitaryTorusLieMap (θ : ι → ℝ) (y : EuclideanSpace ℂ ι) :
     toEuclideanCLM (𝕜 := ℂ) (unitaryTorusLieMap ι θ : Matrix ι ι ℂ) y =

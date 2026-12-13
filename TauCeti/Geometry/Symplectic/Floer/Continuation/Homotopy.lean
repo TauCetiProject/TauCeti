@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.MeasureTheory.Integral.Rectangle
+import TauCeti.Order.Monotone.Basic
 import TauCeti.Topology.Constructions.SumProd
 
 /-!
@@ -196,10 +197,8 @@ the homotopy `K(β(s), t)` is then `K(0, ·)` for `s ≤ a` and `K(1, ·)` for `
 theorem le_and_reparam_eq {K : ℝ × ℝ → X} {β : ℝ → ℝ} (hβ₀ : ∀ s ≤ a, β s = 0)
     (hβ₁ : ∀ s ≥ b, β s = 1) :
     a ≤ b ∧ (∀ s ≤ a, ∀ t, K (β s, t) = K (0, t)) ∧ ∀ s ≥ b, ∀ t, K (β s, t) = K (1, t) := by
-  refine ⟨le_of_not_gt fun hba ↦ ?_, fun s hs t ↦ by rw [hβ₀ s hs],
+  exact ⟨le_of_forall_le_eq_of_forall_ge_eq hβ₀ hβ₁ zero_ne_one, fun s hs t ↦ by rw [hβ₀ s hs],
     fun s hs t ↦ by rw [hβ₁ s hs]⟩
-  have h := (hβ₀ b hba.le).symm.trans (hβ₁ b le_rfl)
-  norm_num at h
 
 /-- **The slices of a continuous homotopy are continuous.** If `G` is jointly continuous and
 `G(c, ·) = H`, then `H` is jointly continuous; in particular so are the ends `H₀ = G(a, ·)` and

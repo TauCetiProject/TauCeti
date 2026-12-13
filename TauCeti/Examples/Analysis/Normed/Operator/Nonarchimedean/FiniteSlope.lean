@@ -5,31 +5,33 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.RieszColeman.FiniteSlope
-public import TauCeti.Examples.Analysis.Normed.Operator.Nonarchimedean.DominantMinor
+public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.RieszColeman.Diagonal
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.NumberTheory.NewtonPolygon.Roots
+import TauCeti.RingTheory.Valuation.NormNormalization
 
 /-!
 # Finite-slope and pure-slope summands of diagonal operators
 
 Let `K` be a complete ultrametric field whose norm is recovered from a real additive valuation
 `v` by `‖x‖ = b ^ (-v x)` with `b > 1`, and let `u = diag (d i)` act on `C₀(ℕ, K)`, with entries
-of strictly decreasing norms tending to zero. The Fredholm slopes of `u` are the valuations
-`v (d i)`, each of multiplicity one
-(`TauCeti.DominantMinorExample.newtonSlopeMultiplicity_diagonalCLM`). This file identifies the
-spectral summands attached to these slopes:
+tending to zero. The Fredholm slopes of `u` are the valuations `v (d i)`, the multiplicity of a
+slope being the number of entries of that valuation
+(`ZeroAtInftyContinuousMap.newtonSlopeMultiplicity_charPowerSeries_diagonalCLM`). This file
+identifies the spectral summands attached to these slopes as spans of unit vectors:
 
 * the finite-slope summand `M_(≤h) = ker Q_(≤h)*(u)`, the range of a Riesz–Coleman projection of
   `u` for the polynomial factor `Q_(≤h)` of the normalised entire preparation of `H_u` at the
-  radius `b ^ h`, is spanned by the unit vectors `eᵢ` with `v (d i) ≤ h`;
-* the pure-slope summand of a slope `σ`, the range of a Riesz–Coleman projection of `u` for a
-  nonzero polynomial all of whose slopes equal `σ`, with range of dimension at least the
-  multiplicity of `σ`, is spanned by the `eᵢ` with `v (d i) = σ`. The pure-slope summands of
+  radius `b ^ h`, is spanned by the unit vectors `eᵢ` with `v (d i) ≤ h`, since the projection is
+  the coordinate projection onto these indices
+  (`ZeroAtInftyContinuousMap.eq_indicatorCLM_of_isEntirePreparation_diagonalCLM`);
+* if the entries have strictly decreasing norms, the pure-slope summand of a slope `σ`, the range
+  of a Riesz–Coleman projection of `u` for a nonzero polynomial all of whose slopes equal `σ`, with
+  range of dimension at least the multiplicity of `σ`, is spanned by the `eᵢ` with `v (d i) = σ`.
+  The pure-slope summands of
   `ContinuousLinearMap.IsPrCompact.exists_isRieszColemanProjection_pureSlope` are of this form.
-
-In both cases the range is spanned by the `eᵢ` for which `d i` is a root of the reversed factor
-(`ContinuousLinearMap.IsRieszColemanProjection.range_eq_span_of_diagonalCLM`).
+  Here the range is spanned by the `eᵢ` for which `d i` is a root of the reversed factor
+  (`ContinuousLinearMap.IsRieszColemanProjection.range_eq_span_of_diagonalCLM`).
 
 Two diagonal examples follow, with `v ϖ = 1`:
 
@@ -41,19 +43,27 @@ Two diagonal examples follow, with `v ϖ = 1`:
   `ContinuousLinearMap.IsPrCompact.eq_of_dvd_of_norm_le_one`, which identifies them, cannot be
   dropped.
 
+In both examples the projectors themselves are identified: they are the coordinate projections
+onto the indices spanning the summand.
+
 ## Main results
 
 * `TauCeti.FiniteSlopeExample.range_eq_span_of_isEntirePreparation`: the finite-slope summand
-  `M_(≤h)` of `diag (d i)` is spanned by the `eᵢ` with `v (d i) ≤ h`.
+  `M_(≤h)` of `diag (d i)` is spanned by the `eᵢ` with `v (d i) ≤ h`, for any null family `d`.
 * `TauCeti.FiniteSlopeExample.range_eq_span_of_forall_mem_newtonSlopes_eq`: the pure-slope summand
   of a slope `σ` is spanned by the `eᵢ` with `v (d i) = σ`.
 * `TauCeti.FiniteSlopeExample.range_eq_span_of_forall_apply_eq_pow`,
   `TauCeti.FiniteSlopeExample.range_eq_bot_of_forall_apply_eq_pow`: the summands `M_(≤h)` of
-  `diag (ϖ ^ i)`.
+  `diag (ϖ ^ i)`; `TauCeti.FiniteSlopeExample.eq_indicatorCLM_of_forall_apply_eq_pow` and
+  `TauCeti.FiniteSlopeExample.eq_zero_of_forall_apply_eq_pow` identify their projectors.
 * `TauCeti.FiniteSlopeExample.range_eq_span_pair_of_forall_apply_eq_inv_mul_pow`,
   `TauCeti.FiniteSlopeExample.range_eq_span_singleton_of_forall_apply_eq_inv_mul_pow`,
   `TauCeti.FiniteSlopeExample.range_ne_range_of_forall_apply_eq_inv_mul_pow`: `M_(≤0)` and
-  `M_(=0)` of `diag (ϖ⁻¹, 1, ϖ, ϖ ^ 2, …)`, and that they differ.
+  `M_(=0)` of `diag (ϖ⁻¹, 1, ϖ, ϖ ^ 2, …)`, and that they differ;
+  `TauCeti.FiniteSlopeExample.eq_indicatorCLM_pair_of_forall_apply_eq_inv_mul_pow`,
+  `TauCeti.FiniteSlopeExample.eq_indicatorCLM_singleton_of_forall_apply_eq_inv_mul_pow` and
+  `TauCeti.FiniteSlopeExample.ne_of_forall_apply_eq_inv_mul_pow` do the same for their projectors,
+  the slope-`0` factor being given as a divisor of the finite-slope factor.
 
 ## References
 
@@ -86,9 +96,17 @@ private theorem coe_untop₀ (hdec : StrictAnti fun i ↦ ‖d i‖) (i : ℕ) :
     (((v (d i)).untop₀ : ℝ) : WithTop ℝ) = v (d i) :=
   WithTop.coe_untop₀_of_ne_top (v.ne_top_iff.mpr (TauCeti.ne_zero_of_strictAnti_norm hdec i))
 
-/-- A diagonal operator whose entries tend to zero is row-compact. -/
-private theorem isRowCompact (hd₀ : Tendsto d atTop (𝓝 0)) : (diagonalCLM d).IsRowCompact :=
-  isRowCompact_diagonalCLM (by rwa [Nat.cofinite_eq_atTop])
+omit [NontriviallyNormedField K] in
+/-- The range of the coordinate projection onto a finite set `S` of indices is spanned by the unit
+vectors `eᵢ` with `i ∈ S`. -/
+private theorem range_indicatorCLM {K : Type*} [NormedField K] {S : Set ℕ} (hS : S.Finite) :
+    (indicatorCLM K S : C₀(ℕ, K) →L[K] C₀(ℕ, K)).range =
+      Submodule.span K ((fun i ↦ single i (1 : K)) '' S) := by
+  ext x
+  rw [mem_span_image_single_one_iff hS, LinearMap.mem_range]
+  refine ⟨?_, fun hx ↦ ⟨x, indicatorCLM_eq_self hx⟩⟩
+  rintro ⟨y, rfl⟩ i hi
+  simp [coe_indicatorCLM, hi]
 
 variable [IsUltrametricDist K] [CompleteSpace K] {b : ℝ} (hb : 1 < b)
   (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀))
@@ -97,11 +115,9 @@ include hb hv
 
 /-- The multiplicity of a slope `σ` of the Fredholm series of `diag (d i)` is the number of
 entries of valuation `σ`. -/
-private theorem newtonSlopeMultiplicity_eq_ncard (hdec : StrictAnti fun i ↦ ‖d i‖)
-    (hd₀ : Tendsto d atTop (𝓝 0)) (σ : ℝ) :
-    (diagonalCLM d).charPowerSeries.newtonSlopeMultiplicity v σ = {i | v (d i) = σ}.ncard := by
-  rw [(isRowCompact hd₀).charPowerSeries_eq_charPowerSeries_matrixCoeff]
-  exact DominantMinorExample.newtonSlopeMultiplicity_diagonalCLM v hb hv d hdec hd₀ σ
+private theorem newtonSlopeMultiplicity_eq_ncard (hd₀ : Tendsto d atTop (𝓝 0)) (σ : ℝ) :
+    (diagonalCLM d).charPowerSeries.newtonSlopeMultiplicity v σ = {i | v (d i) = σ}.ncard :=
+  newtonSlopeMultiplicity_charPowerSeries_diagonalCLM v hb hv (by rwa [Nat.cofinite_eq_atTop]) σ
 
 /-- **Pure-slope summands of a diagonal operator.** Let the entries of `d` have strictly
 decreasing norms tending to zero. If `g` is a nonzero polynomial all of whose finite slopes equal
@@ -128,7 +144,7 @@ theorem range_eq_span_of_forall_mem_newtonSlopes_eq (hdec : StrictAnti fun i ↦
   have hrange := hE.range_eq_span_of_diagonalCLM hZ
   -- The dimension count `|T| = dim (range E) ≤ |Z|` upgrades `Z ⊆ T` to an equality.
   have hcard : T.ncard ≤ Z.ncard := by
-    rw [← newtonSlopeMultiplicity_eq_ncard v hb hv hdec hd₀]
+    rw [← newtonSlopeMultiplicity_eq_ncard v hb hv hd₀]
     refine hrank.trans ?_
     rw [hrange]
     exact (finrank_span_le_ncard _ (hZ.image _)).trans (Set.ncard_image_le hZ)
@@ -136,43 +152,21 @@ theorem range_eq_span_of_forall_mem_newtonSlopes_eq (hdec : StrictAnti fun i ↦
   congr 2
   exact Set.eq_of_subset_of_ncard_le hZT hcard hT
 
-/-- **Finite-slope summands of a diagonal operator.** Let the entries of `d` have strictly
-decreasing norms tending to zero, and let `H_u = Q * S` be the normalised entire preparation of the
-Fredholm series of `u = diag (d i)` at the radius `b ^ h`, in the degree given by the number of
-slopes at most `h`. Then the range `M_(≤h) = ker Q*(u)` of any Riesz–Coleman projection of `u`
-for `Q` is spanned by the unit vectors `eᵢ` with `v (d i) ≤ h`. -/
-theorem range_eq_span_of_isEntirePreparation (hdec : StrictAnti fun i ↦ ‖d i‖)
-    (hd₀ : Tendsto d atTop (𝓝 0)) {h : ℝ} {Q : K[X]} {S : K⟦X⟧}
-    {E : C₀(ℕ, K) →L[K] C₀(ℕ, K)}
+/-- **Finite-slope summands of a diagonal operator.** Let the entries of `d` tend to zero, and let
+`H_u = Q * S` be the normalised entire preparation of the Fredholm series of `u = diag (d i)` at the
+radius `b ^ h`, in the degree given by the number of slopes at most `h`. Then the range
+`M_(≤h) = ker Q*(u)` of any Riesz–Coleman projection of `u` for `Q` is spanned by the unit vectors
+`eᵢ` with `v (d i) ≤ h`. -/
+theorem range_eq_span_of_isEntirePreparation (hd₀ : Tendsto d atTop (𝓝 0)) {h : ℝ} {Q : K[X]}
+    {S : K⟦X⟧} {E : C₀(ℕ, K) →L[K] C₀(ℕ, K)}
     (hQS : IsEntirePreparation (b ^ h)
       (∑ᶠ s ∈ Set.Iic h, (diagonalCLM d).charPowerSeries.newtonSlopeMultiplicity v s)
       (diagonalCLM d).charPowerSeries Q S)
     (hE : IsRieszColemanProjection (diagonalCLM d) Q E) :
     E.range = Submodule.span K ((fun i ↦ single i (1 : K)) '' {i | v (d i) ≤ h}) := by
-  have hu : (diagonalCLM d).IsPrCompact := isPrCompact_iff_isRowCompact.2 (isRowCompact hd₀)
-  have hQ : Q ≠ 0 := fun h0 ↦ by simpa [h0] using hQS.coeff_zero_eq_one
-  have hZ : {i | Q.reverse.IsRoot (d i)}.Finite :=
-    (finite_setOfPred_isRoot (mt reverse_eq_zero.mp hQ)).preimage
-      ((Function.Injective.of_comp (f := norm) hdec.injective).injOn)
-  rw [hE.range_eq_span_of_diagonalCLM hZ]
-  congr 2
-  ext i
-  simp only [Set.mem_ofPred_eq]
-  refine ⟨fun hi ↦ ?_, fun hi ↦ ?_⟩
-  · -- A root of `Q*` has valuation among the slopes of `Q`, all of which are at most `h`.
-    rw [← coe_untop₀ v hdec i, WithTop.coe_le_coe]
-    exact hQS.le_of_mem_newtonSlopes v hb hv
-      (hu.isMulDistinguished_finsum_newtonSlopeMultiplicity v hb hv h).toIsDistinguished
-      (untop₀_mem_newtonSlopes v hQ hdec hi)
-  · -- The unit vector `eᵢ` lies in the pure-slope summand of `v (d i)`, hence in `ker Q*(u)`.
-    rw [← coe_untop₀ v hdec i, WithTop.coe_le_coe] at hi
-    obtain ⟨g, E', hg, hgσ, -, -, hE', hrank, hle⟩ :=
-      hu.exists_isRieszColemanProjection_pureSlope v hb hv hi hQS
-    have hmem : single i (1 : K) ∈ E'.range := by
-      rw [range_eq_span_of_forall_mem_newtonSlopes_eq v hb hv hdec hd₀
-        (fun h0 ↦ by simp [h0] at hg) hgσ hE' hrank.ge]
-      exact Submodule.subset_span ⟨i, (coe_untop₀ v hdec i).symm, rfl⟩
-    simpa using (hE.mem_range_iff_of_diagonalCLM).1 (hle E hE hmem) i
+  rw [Nat.cofinite_eq_atTop.symm] at hd₀
+  rw [eq_indicatorCLM_of_isEntirePreparation_diagonalCLM v hb hv hd₀ hQS hE,
+    range_indicatorCLM (v.finite_setOf_le_of_tendsto_zero hb hv hd₀ h)]
 
 section Examples
 
@@ -208,8 +202,8 @@ theorem range_eq_span_of_forall_apply_eq_pow (hd : ∀ i, d i = ϖ ^ i) {h : ℝ
       (diagonalCLM d).charPowerSeries Q S)
     (hE : IsRieszColemanProjection (diagonalCLM d) Q E) :
     E.range = Submodule.span K ((fun i ↦ single i (1 : K)) '' {i : ℕ | (i : ℝ) ≤ h}) := by
-  obtain ⟨hdec, hd₀⟩ := strictAnti_norm_and_tendsto v hb hv hϖ one_ne_zero (by simpa using hd)
-  rw [range_eq_span_of_isEntirePreparation v hb hv hdec hd₀ hQS hE]
+  obtain ⟨-, hd₀⟩ := strictAnti_norm_and_tendsto v hb hv hϖ one_ne_zero (by simpa using hd)
+  rw [range_eq_span_of_isEntirePreparation v hb hv hd₀ hQS hE]
   congr 2
   ext i
   simp [hd, hϖ, ← WithTop.coe_natCast]
@@ -226,6 +220,36 @@ theorem range_eq_bot_of_forall_apply_eq_pow (hd : ∀ i, d i = ϖ ^ i) {h : ℝ}
   rintro _ ⟨i, hi, -⟩
   exact absurd (hh.trans_le' hi) (Nat.cast_nonneg i).not_gt
 
+/-- **Finite-slope projectors of `diag (ϖ ^ i)`.** If `v ϖ = 1` and `d i = ϖ ^ i`, the
+Riesz–Coleman projection of `diag (d i)` for the polynomial factor of the normalised entire
+preparation of its Fredholm series at `b ^ h` is the coordinate projection onto the `i ≤ h`. -/
+theorem eq_indicatorCLM_of_forall_apply_eq_pow (hd : ∀ i, d i = ϖ ^ i) {h : ℝ} {Q : K[X]}
+    {S : K⟦X⟧} {E : C₀(ℕ, K) →L[K] C₀(ℕ, K)}
+    (hQS : IsEntirePreparation (b ^ h)
+      (∑ᶠ s ∈ Set.Iic h, (diagonalCLM d).charPowerSeries.newtonSlopeMultiplicity v s)
+      (diagonalCLM d).charPowerSeries Q S)
+    (hE : IsRieszColemanProjection (diagonalCLM d) Q E) :
+    E = indicatorCLM K {i : ℕ | (i : ℝ) ≤ h} := by
+  obtain ⟨-, hd₀⟩ := strictAnti_norm_and_tendsto v hb hv hϖ one_ne_zero (by simpa using hd)
+  rw [eq_indicatorCLM_of_isEntirePreparation_diagonalCLM v hb hv
+    (by rwa [Nat.cofinite_eq_atTop]) hQS hE]
+  congr 1
+  ext i
+  simp [hd, hϖ, ← WithTop.coe_natCast]
+
+/-- For a negative cutoff `h`, the finite-slope projector of `diag (ϖ ^ i)` is zero. -/
+theorem eq_zero_of_forall_apply_eq_pow (hd : ∀ i, d i = ϖ ^ i) {h : ℝ} (hh : h < 0)
+    {Q : K[X]} {S : K⟦X⟧} {E : C₀(ℕ, K) →L[K] C₀(ℕ, K)}
+    (hQS : IsEntirePreparation (b ^ h)
+      (∑ᶠ s ∈ Set.Iic h, (diagonalCLM d).charPowerSeries.newtonSlopeMultiplicity v s)
+      (diagonalCLM d).charPowerSeries Q S)
+    (hE : IsRieszColemanProjection (diagonalCLM d) Q E) :
+    E = 0 := by
+  rw [eq_indicatorCLM_of_forall_apply_eq_pow v hb hv hϖ hd hQS hE,
+    Set.eq_empty_of_forall_notMem (s := {i : ℕ | (i : ℝ) ≤ h}) fun i hi ↦
+      (Nat.cast_nonneg (α := ℝ) i).not_gt (Set.mem_ofPred_eq ▸ hi |>.trans_lt hh),
+    indicatorCLM_empty]
+
 section InvMulPow
 
 variable (hd : ∀ i, d i = ϖ⁻¹ * ϖ ^ i)
@@ -235,6 +259,22 @@ omit [IsUltrametricDist K] [CompleteSpace K] hb hv in
 /-- The entries `ϖ⁻¹ * ϖ ^ i` of `diag (ϖ⁻¹, 1, ϖ, ϖ ^ 2, …)` have valuation `i - 1`. -/
 private theorem addValuation_apply_eq (i : ℕ) : v (d i) = ((i - 1 : ℝ) : WithTop ℝ) := by
   simp [hd, hϖ, sub_eq_add_neg, add_comm]
+
+omit [IsUltrametricDist K] [CompleteSpace K] hb hv in
+/-- The entries of `diag (ϖ⁻¹, 1, ϖ, ϖ ^ 2, …)` of nonpositive valuation are those at `0` and
+`1`. -/
+private theorem setOf_le_zero_eq : {i | v (d i) ≤ ((0 : ℝ) : WithTop ℝ)} = {0, 1} := by
+  ext i
+  simp only [Set.mem_ofPred_eq, addValuation_apply_eq v hϖ hd, WithTop.coe_le_coe, sub_nonpos,
+    Set.mem_insert_iff, Set.mem_singleton_iff]
+  norm_cast
+  omega
+
+omit [IsUltrametricDist K] [CompleteSpace K] hb hv in
+/-- The only entry of `diag (ϖ⁻¹, 1, ϖ, ϖ ^ 2, …)` of valuation zero is the one at `1`. -/
+private theorem setOf_eq_zero_eq : {i | v (d i) = ((0 : ℝ) : WithTop ℝ)} = {1} := by
+  ext i
+  simp [addValuation_apply_eq v hϖ hd]
 
 omit [IsUltrametricDist K] [CompleteSpace K] in
 private theorem strictAnti_norm_and_tendsto_inv_mul_pow :
@@ -256,8 +296,8 @@ theorem one_lt_norm_diagonalCLM_of_forall_apply_eq_inv_mul_pow : 1 < ‖diagonal
 `diag (d i) = diag (ϖ⁻¹, 1, ϖ, ϖ ^ 2, …)` has the slope `-1`, with multiplicity one. -/
 theorem newtonSlopeMultiplicity_neg_one_of_forall_apply_eq_inv_mul_pow :
     (diagonalCLM d).charPowerSeries.newtonSlopeMultiplicity v (-1) = 1 := by
-  obtain ⟨hdec, hd₀⟩ := strictAnti_norm_and_tendsto_inv_mul_pow v hb hv hϖ hd
-  rw [newtonSlopeMultiplicity_eq_ncard v hb hv hdec hd₀, Set.ncard_eq_one]
+  obtain ⟨-, hd₀⟩ := strictAnti_norm_and_tendsto_inv_mul_pow v hb hv hϖ hd
+  rw [newtonSlopeMultiplicity_eq_ncard v hb hv hd₀, Set.ncard_eq_one]
   refine ⟨0, Set.ext fun i ↦ ?_⟩
   rw [Set.mem_ofPred_eq, addValuation_apply_eq v hϖ hd, WithTop.coe_eq_coe]
   simp
@@ -272,14 +312,9 @@ theorem range_eq_span_pair_of_forall_apply_eq_inv_mul_pow {Q : K[X]} {S : K⟦X�
       (diagonalCLM d).charPowerSeries Q S)
     (hE : IsRieszColemanProjection (diagonalCLM d) Q E) :
     E.range = Submodule.span K {single 0 (1 : K), single 1 1} := by
-  obtain ⟨hdec, hd₀⟩ := strictAnti_norm_and_tendsto_inv_mul_pow v hb hv hϖ hd
-  have hset : {i | v (d i) ≤ ((0 : ℝ) : WithTop ℝ)} = {0, 1} := by
-    ext i
-    simp only [Set.mem_ofPred_eq, addValuation_apply_eq v hϖ hd, WithTop.coe_le_coe, sub_nonpos,
-      Set.mem_insert_iff, Set.mem_singleton_iff]
-    norm_cast
-    omega
-  rw [range_eq_span_of_isEntirePreparation v hb hv hdec hd₀ hQS hE, hset, Set.image_pair]
+  obtain ⟨-, hd₀⟩ := strictAnti_norm_and_tendsto_inv_mul_pow v hb hv hϖ hd
+  rw [range_eq_span_of_isEntirePreparation v hb hv hd₀ hQS hE, setOf_le_zero_eq v hϖ hd,
+    Set.image_pair]
 
 /-- **The unit-root summand of `diag (ϖ⁻¹, 1, ϖ, ϖ ^ 2, …)`.** If `v ϖ = 1` and
 `d i = ϖ⁻¹ * ϖ ^ i`, the pure-slope summand `M_(=0)` of `diag (d i)` at the slope `0`, the range
@@ -292,11 +327,8 @@ theorem range_eq_span_singleton_of_forall_apply_eq_inv_mul_pow {g : K[X]}
       Module.finrank K E.range) :
     E.range = K ∙ single 1 (1 : K) := by
   obtain ⟨hdec, hd₀⟩ := strictAnti_norm_and_tendsto_inv_mul_pow v hb hv hϖ hd
-  have hset : {i | v (d i) = ((0 : ℝ) : WithTop ℝ)} = {1} := by
-    ext i
-    simp [addValuation_apply_eq v hϖ hd]
-  rw [range_eq_span_of_forall_mem_newtonSlopes_eq v hb hv hdec hd₀ hg hg0 hE hrank, hset,
-    Set.image_singleton]
+  rw [range_eq_span_of_forall_mem_newtonSlopes_eq v hb hv hdec hd₀ hg hg0 hE hrank,
+    setOf_eq_zero_eq v hϖ hd, Set.image_singleton]
 
 /-- **The finite-slope and unit-root summands can differ.** If `v ϖ = 1` and `d i = ϖ⁻¹ * ϖ ^ i`,
 the operator `u = diag (ϖ⁻¹, 1, ϖ, ϖ ^ 2, …)`, of norm greater than one, has `M_(≤0) ≠ M_(=0)`:
@@ -320,6 +352,57 @@ theorem range_ne_range_of_forall_apply_eq_inv_mul_pow {Q : K[X]} {S : K⟦X⟧} 
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1
     (h ▸ Submodule.subset_span (Set.mem_insert _ _) : single 0 (1 : K) ∈ K ∙ single 1 (1 : K))
   simpa using congr($ha 0)
+
+/-- **The finite-slope projector at `0` of `diag (ϖ⁻¹, 1, ϖ, ϖ ^ 2, …)`.** If `v ϖ = 1` and
+`d i = ϖ⁻¹ * ϖ ^ i`, the Riesz–Coleman projection of `diag (d i)` for the polynomial factor of the
+normalised entire preparation of its Fredholm series at `b ^ 0` is the coordinate projection onto
+`{0, 1}`. -/
+theorem eq_indicatorCLM_pair_of_forall_apply_eq_inv_mul_pow {Q : K[X]} {S : K⟦X⟧}
+    {E : C₀(ℕ, K) →L[K] C₀(ℕ, K)}
+    (hQS : IsEntirePreparation (b ^ (0 : ℝ))
+      (∑ᶠ s ∈ Set.Iic (0 : ℝ), (diagonalCLM d).charPowerSeries.newtonSlopeMultiplicity v s)
+      (diagonalCLM d).charPowerSeries Q S)
+    (hE : IsRieszColemanProjection (diagonalCLM d) Q E) :
+    E = indicatorCLM K {0, 1} := by
+  obtain ⟨-, hd₀⟩ := strictAnti_norm_and_tendsto_inv_mul_pow v hb hv hϖ hd
+  rw [eq_indicatorCLM_of_isEntirePreparation_diagonalCLM v hb hv
+    (by rwa [Nat.cofinite_eq_atTop]) hQS hE, setOf_le_zero_eq v hϖ hd]
+
+/-- **The unit-root projector of `diag (ϖ⁻¹, 1, ϖ, ϖ ^ 2, …)`.** If `v ϖ = 1` and
+`d i = ϖ⁻¹ * ϖ ^ i`, let `H = Q * S` be the normalised entire preparation of the Fredholm series of
+`diag (d i)` at `b ^ 0`, and let `g ∣ Q` have only the slope `0` and degree the multiplicity of
+`0`. Then the Riesz–Coleman projection for `g` is the coordinate projection onto `{1}`. -/
+theorem eq_indicatorCLM_singleton_of_forall_apply_eq_inv_mul_pow {Q g : K[X]} {S : K⟦X⟧}
+    {E : C₀(ℕ, K) →L[K] C₀(ℕ, K)}
+    (hQS : IsEntirePreparation (b ^ (0 : ℝ))
+      (∑ᶠ s ∈ Set.Iic (0 : ℝ), (diagonalCLM d).charPowerSeries.newtonSlopeMultiplicity v s)
+      (diagonalCLM d).charPowerSeries Q S)
+    (hgQ : g ∣ Q) (hg0 : ∀ s ∈ g.newtonSlopes v, s = 0)
+    (hgdeg : g.natDegree = (diagonalCLM d).charPowerSeries.newtonSlopeMultiplicity v 0)
+    (hE : IsRieszColemanProjection (diagonalCLM d) g E) :
+    E = indicatorCLM K {1} := by
+  obtain ⟨-, hd₀⟩ := strictAnti_norm_and_tendsto_inv_mul_pow v hb hv hϖ hd
+  rw [eq_indicatorCLM_of_dvd_diagonalCLM v hb hv (by rwa [Nat.cofinite_eq_atTop]) le_rfl hQS hgQ
+    hg0 hgdeg hE, setOf_eq_zero_eq v hϖ hd]
+
+/-- **The finite-slope and unit-root projectors differ.** If `v ϖ = 1` and `d i = ϖ⁻¹ * ϖ ^ i`, the
+finite-slope projector of `diag (d i)` at the cutoff `0` and the projector of a slope-`0` divisor
+`g` of its finite-slope factor, of degree the multiplicity of `0`, differ: the first fixes the
+eigenvector `e₀` of slope `-1`, which the second kills. -/
+theorem ne_of_forall_apply_eq_inv_mul_pow {Q g : K[X]} {S : K⟦X⟧}
+    {E E' : C₀(ℕ, K) →L[K] C₀(ℕ, K)}
+    (hQS : IsEntirePreparation (b ^ (0 : ℝ))
+      (∑ᶠ s ∈ Set.Iic (0 : ℝ), (diagonalCLM d).charPowerSeries.newtonSlopeMultiplicity v s)
+      (diagonalCLM d).charPowerSeries Q S)
+    (hE : IsRieszColemanProjection (diagonalCLM d) Q E)
+    (hgQ : g ∣ Q) (hg0 : ∀ s ∈ g.newtonSlopes v, s = 0)
+    (hgdeg : g.natDegree = (diagonalCLM d).charPowerSeries.newtonSlopeMultiplicity v 0)
+    (hE' : IsRieszColemanProjection (diagonalCLM d) g E') :
+    E ≠ E' := by
+  rw [eq_indicatorCLM_pair_of_forall_apply_eq_inv_mul_pow v hb hv hϖ hd hQS hE,
+    eq_indicatorCLM_singleton_of_forall_apply_eq_inv_mul_pow v hb hv hϖ hd hQS hgQ hg0 hgdeg hE']
+  intro h
+  simpa using congr($h (single 0 1) 0)
 
 end InvMulPow
 

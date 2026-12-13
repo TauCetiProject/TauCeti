@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Family
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
 import TauCeti.Analysis.Calculus.ContDiff.TimeReparametrization
-import TauCeti.Analysis.Calculus.ContDiff.BilinearJet
+import TauCeti.Analysis.Calculus.ContDiff.Bilinear.Jet
 
 /-!
 # Scalar curvature of smooth metric families

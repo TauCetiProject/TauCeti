@@ -16,7 +16,8 @@ In a reduced commutative monoid with zero, powers can be cancelled from annihila
 if `a * b ^ k = 0`, then `a * b = 0`. In any monoid with zero, two elements that are each either
 `0` or an `n`-th root of unity are equal once they agree at a nonzero exponent coprime to `n`. In
 a group with zero, integer powers of an `n`-th root of unity depend only on the exponent modulo
-`n`.
+`n`. In a `MulZeroClass`, two products with an `if _ then _ else 0` factor agree when the
+conditions are equivalent and the products of the branches agree under the condition.
 
 ## Main results
 
@@ -32,6 +33,8 @@ a group with zero, integer powers of an `n`-th root of unity depend only on the 
   `z ≠ 0` and `z ^ m = z`, then `z ^ (m - 1) = 1`.
 * `TauCeti.eq_of_pow_eq_of_pow_succ_eq`: in a left-cancellative monoid with zero, two elements
   with equal `n`-th and `(n + 1)`-st powers are equal.
+* `TauCeti.mul_ite_zero_eq_mul_ite_zero`: `a * (if p then b else 0) = c * (if p' then d else 0)`
+  when `p ↔ p'` and `p → a * b = c * d`.
 -/
 
 public section
@@ -102,5 +105,14 @@ theorem eq_of_pow_eq_of_pow_succ_eq {M : Type*} [MonoidWithZero M] [IsLeftCancel
     exact h'.symm
   · rw [pow_succ, pow_succ, h] at h'
     exact mul_left_cancel₀ (h ▸ pow_ne_zero n hu) h'
+
+/-- Two products `a * (if p then b else 0)` and `c * (if p' then d else 0)` agree when `p ↔ p'`
+and `a * b = c * d` under `p`. -/
+theorem mul_ite_zero_eq_mul_ite_zero {R : Type*} [MulZeroClass R] {p p' : Prop} [Decidable p]
+    [Decidable p'] {a b c d : R} (h : p ↔ p') (habcd : p → a * b = c * d) :
+    a * (if p then b else 0) = c * (if p' then d else 0) := by
+  by_cases hp : p
+  · simpa [hp, h.1 hp] using habcd hp
+  · simp [hp, mt h.2 hp]
 
 end TauCeti

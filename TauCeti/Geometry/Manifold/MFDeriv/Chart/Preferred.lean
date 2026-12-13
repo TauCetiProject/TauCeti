@@ -40,6 +40,8 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
     boundary, its inverse) has the identity as its derivative at its centre.
   - `TauCeti.mvfderiv_extChartAt_comp_apply_self`: hence a map read in the preferred chart at the
     image of `x` has derivative `mfderiv` at `x`.
+  - `HasMFDerivAt.hasFDerivAt_extChartAt_comp_of_eq`: a map from a normed space, read in the
+    extended chart centred at its value, has its manifold derivative as ordinary derivative.
   - `TauCeti.writtenInExtChartAt_self_eq` and `MDifferentiableAt.mfderiv_eq_fderivWithin_self`: a
     map of model spaces reads in charts as `I' ∘ g ∘ I.symm`, with `mfderiv` its derivative on
     `range I`.
@@ -221,6 +223,17 @@ theorem mvfderiv_extChartAt_comp_apply_self {f : M → M'} {x : M}
     ContinuousLinearMap.comp_apply, mfderiv_extChartAt_eq_id]
   -- `NormedSpace.fromTangentSpace` and `ContinuousLinearMap.id` act as the identity on `E'`.
   rfl
+
+/-- Read in the extended chart centred at its value `α = Q z`, a manifold derivative `L` at `z` of
+a map `Q` from a normed space is its ordinary derivative: that chart has derivative the identity at
+its centre. There is no smoothness hypothesis on the atlas. -/
+theorem _root_.HasMFDerivAt.hasFDerivAt_extChartAt_comp_of_eq {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {Q : F → M} {z : F} {α : M} {L : F →L[𝕜] TangentSpace I (Q z)}
+    (hQ : HasMFDerivAt 𝓘(𝕜, F) I Q z L) (hα : Q z = α) :
+    HasFDerivAt (extChartAt I α ∘ Q) (L : F →L[𝕜] E) z := by
+  subst hα
+  exact (hasMFDerivAt_iff_hasFDerivAt.1
+    ((hasMFDerivAt_extChartAt_self (Q z)).comp z hQ)).congr_fderiv (ContinuousLinearMap.id_comp _)
 
 /-- On a boundaryless manifold, the inverse of the preferred extended chart at `x` has the identity
 as its manifold derivative at the chart image `extChartAt I x x` of its centre. There is no

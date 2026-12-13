@@ -38,12 +38,20 @@ A decreasing surjection of a closed interval `[a, b]` onto itself exchanges its 
 A strictly increasing family indexed by an order without a maximum lies strictly below exactly
 its upper bounds (`StrictMono.forall_lt_iff_mem_upperBounds_range`).
 
+A monotone map applied coordinatewise is monotone on functions (`Monotone.comp_left`), so
+Mathlib's `Monotone.mapsTo_Icc`, `Monotone.map_isLeast` and `Monotone.map_isGreatest` apply to it:
+it maps the box `Set.Icc l u` into `Set.Icc (f ∘ l) (f ∘ u)`, attaining both bounds when `l ≤ u`.
+
 A monotone map sending every point to a nonzero element sends two points with a common lower
 bound to elements that meet (`Monotone.inf_ne_bot_of_exists_le_le`).
 
 A function on a linearly ordered domain that decreases on `s ∩ (-∞, a]` and increases
 on `s ∩ [a, ∞)` attains its global minimum on `s` at `a` (`TauCeti.le_of_antitoneOn_monotoneOn`),
 strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAntiOn_strictMonoOn`).
+
+A function on a linearly ordered domain that takes one value on `(-∞, a]` and a different value on
+`[b, ∞)`, such as a profile going from `0` to `1`, has `a ≤ b`
+(`TauCeti.le_of_forall_le_eq_of_forall_ge_eq`).
 
 ## Main results
 
@@ -62,12 +70,15 @@ strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAnti
 * `StrictMono.forall_lt_iff_mem_upperBounds_range`: for `f` strictly monotone on an index order
   without a maximum, `f i < a` for all `i` exactly when `a` is an upper bound of `range f`.
 * `IsCofinal.forall_of_antitone`: an antitone predicate true on a cofinal set is true everywhere.
+* `Monotone.comp_left`: a monotone map applied coordinatewise, `g ↦ f ∘ g`, is monotone.
 * `Monotone.inf_ne_bot_of_exists_le_le`: a monotone map into nonzero elements sends two points
   with a common lower bound to elements whose infimum is nonzero.
 * `TauCeti.le_of_antitoneOn_monotoneOn`: if `f` is antitone on `s ∩ Iic a` and monotone on
   `s ∩ Ici a` with `a ∈ s`, then `f a ≤ f x` for all `x ∈ s`.
 * `TauCeti.lt_of_strictAntiOn_strictMonoOn`: if `f` is strictly antitone on `s ∩ Iic a` and
   strictly monotone on `s ∩ Ici a` with `a ∈ s`, then `f a < f x` for all `x ∈ s` with `x ≠ a`.
+* `TauCeti.le_of_forall_le_eq_of_forall_ge_eq`: if `f = c` on `Iic a` and `f = d` on `Ici b`
+  with `c ≠ d`, then `a ≤ b`.
 -/
 
 public section
@@ -168,6 +179,12 @@ theorem StrictMono.forall_lt_iff_mem_upperBounds_range {α ι : Type*} [Preorder
   rw [mem_upperBounds, Set.forall_mem_range]
   exact ⟨fun h i => (h i).le, fun h i => let ⟨j, hj⟩ := exists_gt i; (hf hj).trans_le (h j)⟩
 
+/-- A monotone map applied coordinatewise is monotone: `g ↦ f ∘ g` is monotone for the pointwise
+order on functions. -/
+theorem Monotone.comp_left {ι α β : Type*} [Preorder α] [Preorder β] {f : α → β}
+    (hf : Monotone f) : Monotone (f ∘ · : (ι → α) → ι → β) :=
+  fun _ _ h => hf.comp_le_comp_left h
+
 /-- A monotone map sending every point to a nonzero element sends two points with a common lower
 bound to elements that meet. -/
 theorem Monotone.inf_ne_bot_of_exists_le_le {α β : Type*} [Preorder α] [SemilatticeInf β]
@@ -195,5 +212,11 @@ theorem lt_of_strictAntiOn_strictMonoOn {α β : Type*} [LinearOrder α] [Preord
     f a < f x :=
   hne.lt_or_gt.elim (fun h ↦ hanti ⟨hx, h.le⟩ ⟨ha, le_rfl⟩ h)
     (fun h ↦ hmono ⟨ha, le_rfl⟩ ⟨hx, h.le⟩ h)
+
+/-- A function on a linear order which is `c` on `(-∞, a]` and `d ≠ c` on `[b, ∞)`, such as a
+profile which is `0` for `s ≤ a` and `1` for `s ≥ b`, has `a ≤ b`. -/
+theorem le_of_forall_le_eq_of_forall_ge_eq {α β : Type*} [LinearOrder α] {f : α → β} {a b : α}
+    {c d : β} (hc : ∀ x ≤ a, f x = c) (hd : ∀ x ≥ b, f x = d) (hcd : c ≠ d) : a ≤ b :=
+  le_of_not_gt fun h ↦ hcd ((hc b h.le).symm.trans (hd b le_rfl))
 
 end TauCeti

@@ -23,6 +23,8 @@ import Mathlib.Tactic.Positivity
 
 The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`), and
 every member `k` of `[c - n, c + n]` satisfies `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
+Likewise the window `[k - L, k + L)` has `2 L` elements (`Int.card_Ico_sub_add`), each at distance
+at most `L` from `k` (`Int.abs_sub_le_of_mem_Ico`).
 For `0 < n`, reduction modulo `n` lands in `[0, n)` (`Int.mapsTo_emod_Ico`). For `0 < d`, the
 indices `k : ℕ` of the terms `x - k d` of a descending progression that lie in a set bounded below
 have a greatest element whenever there is one (`Int.isGreatest_sSup_sub_mul_mem`), and the term
@@ -99,6 +101,18 @@ theorem natAbs_le_of_mem_Icc_sub_add {n : ℕ} {c k : ℤ}
   obtain ⟨hlo, hhi⟩ := Finset.mem_Icc.1 hk
   have h₁ := neg_abs_le c
   have h₂ := le_abs_self c
+  omega
+
+/-- The window `[k - L, k + L)` of integers has `2 L` elements. -/
+theorem card_Ico_sub_add (k : ℤ) (L : ℕ) : #(Ico (k - L) (k + L)) = 2 * L := by
+  rw [card_Ico]
+  omega
+
+/-- A member `j` of `Finset.Ico (k - L) (k + L)` satisfies `|j - k| ≤ L`. -/
+theorem abs_sub_le_of_mem_Ico {L : ℕ} {k j : ℤ} (hj : j ∈ Ico (k - L) (k + L)) :
+    |j - k| ≤ L := by
+  rw [mem_Ico] at hj
+  rw [abs_sub_le_iff]
   omega
 
 /-- For a positive modulus `n`, reduction modulo `n` maps every set of integers into the interval

@@ -99,7 +99,7 @@ theorem mem_map_innerAut_bot_matrix_iff (g : GL n K) {x : Matrix n n K} :
         ((innerAut g).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K) ↔
       ∀ v ∈ (coefficientLattice g : Submodule R (n → K)),
         x *ᵥ v ∈ (coefficientLattice g : Submodule R (n → K)) := by
-  rw [mem_map_innerAut_matrix_iff]
+  rw [mem_map_innerAut_iff]
   set y := (↑g⁻¹ : Matrix n n K) * x * g
   have hx : x = g * y * (↑g⁻¹ : Matrix n n K) := by simp [y, ← mul_assoc]
   simp only [mem_coefficientLattice_iff]

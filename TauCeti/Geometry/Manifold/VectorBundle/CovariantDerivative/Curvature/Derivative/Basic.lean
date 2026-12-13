@@ -340,6 +340,23 @@ theorem derivCurvatureTensor_apply (x : M) (v : TangentSpace I x)
   rw [h]
   exact derivCurvatureValue_eq cov covT x v hY hZ hσ
 
+/-- Two smooth connections which agree on every smooth section have the same covariant derivative
+of curvature; compare `CovariantDerivative.curvatureTensor_congr`. -/
+theorem derivCurvatureTensor_congr {cov' : CovariantDerivative I F V}
+    [ContMDiffCovariantDerivative cov' ∞]
+    (h : ∀ σ : Π y : M, V y, CMDiff ∞ (T% σ) → ∀ y, cov σ y = cov' σ y) (x : M) :
+    cov.derivCurvatureTensor covT x = cov'.derivCurvatureTensor covT x := by
+  ext v u w s
+  obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ u
+  obtain ⟨Z, hZ, rfl⟩ := exists_contMDiff_section_eq I E ∞ w
+  obtain ⟨σ, hσ, rfl⟩ := exists_contMDiff_section_eq I F ∞ s
+  have hR (y : M) := curvatureTensor_congr cov h y
+  have hop : curvatureOperator cov Y Z σ = curvatureOperator cov' Y Z σ := funext fun y ↦ by
+    rw [← curvatureTensor_apply cov y hY hZ hσ, ← curvatureTensor_apply cov' y hY hZ hσ, hR]
+  rw [derivCurvatureTensor_apply cov covT x v hY hZ hσ,
+    derivCurvatureTensor_apply cov' covT x v hY hZ hσ, hop,
+    h _ (cov'.contMDiff_curvatureOperator hY hZ hσ) x, h σ hσ x, hR x]
+
 /-- The covariant curvature derivative evaluated on fields smooth only on a neighbourhood.
 This applies in particular to local frames, without choosing global frame extensions. -/
 theorem derivCurvatureTensor_apply_of_contMDiffOn (x : M) {U : Set M}

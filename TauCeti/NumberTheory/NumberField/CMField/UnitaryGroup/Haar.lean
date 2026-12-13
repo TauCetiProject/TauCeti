@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.MeasurableSpace
-public import TauCeti.MeasureTheory.Constructions.Polish.Units
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
-public import TauCeti.NumberTheory.NumberField.Countable
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
-public import TauCeti.Topology.MetricSpace.Polish.Matrix
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
@@ -21,7 +17,7 @@ Let `E` be a CM field and `G_f = U(1_n)(𝔸_f)` its finite adelic unitary group
 (`TauCeti.integralAdelicUnitaryGroup`). The group `G_f` is locally compact, and it carries the
 Borel σ-algebra: the finite adeles are Polish, so are the matrices over them and their units
 `GL_n(𝔸_f)`, whose σ-algebra pulled back along `Units.val` is Borel (`Units.borelSpace`), and
-`G_f` is a subspace.
+`G_f` is a second-countable subspace, so its Haar measure is σ-finite.
 
 This file defines the left Haar measure `TauCeti.finiteAdelicUnitaryGroup.haar E ι` of `G_f`
 normalised by `vol(K₀) = 1`, and computes the volume of every level `K` (an open subgroup of
@@ -41,6 +37,9 @@ coefficient in quotient integrals expressed as class sums.
 * `TauCeti.finiteAdelicUnitaryGroup.haar_integralAdelicUnitaryGroup`: `vol(K₀) = 1`.
 * `TauCeti.IsUnitaryLevel.haar_eq_inv_relIndex`: `vol(K) = [K₀ : K]⁻¹` for every level `K`, with
   the real-valued form `TauCeti.IsUnitaryLevel.haar_real_eq_inv_relIndex`.
+* Instances: `G_f` and `G(s) = G_∞(s) × G_f` (`TauCeti.adelicUnitaryGroup`) are second countable,
+  and multiplication on `G(s)` is measurable. As `G_f` is also locally compact, it is σ-compact,
+  so its Haar measure is σ-finite (`MeasureTheory.Measure.IsHaarMeasure.sigmaFinite`).
 
 ## Attribution
 
@@ -110,6 +109,10 @@ instance : (haar E ι).IsHaarMeasure := by
   rw [haar_def]
   infer_instance
 
+/-- `G_f` is second countable, as a subspace of `GL_n(𝔸_f)`. -/
+instance : SecondCountableTopology (finiteAdelicUnitaryGroup E ι) :=
+  TopologicalSpace.Subtype.secondCountableTopology _
+
 variable (E ι) in
 /-- **The normalisation of the Haar measure of `G_f`**: `vol(K₀) = 1`. -/
 @[simp]
@@ -126,6 +129,37 @@ theorem haar_real_integralAdelicUnitaryGroup :
   simp [measureReal_def]
 
 end finiteAdelicUnitaryGroup
+
+namespace adelicUnitaryGroup
+
+variable {s : ι → ℤˣ}
+
+/-- `G(s)` is second countable, as a subspace of `GL_n(E_∞) × GL_n(𝔸_f)`. -/
+instance : SecondCountableTopology (adelicUnitaryGroup E s) :=
+  TopologicalSpace.Subtype.secondCountableTopology _
+
+/-- Multiplication on `G(s)` is measurable for its Borel σ-algebra. -/
+instance : MeasurableMul (adelicUnitaryGroup E s) :=
+  ContinuousMul.measurableMul
+
+end adelicUnitaryGroup
+
+/-- When open sets are measurable, every principal level is measurable, including the
+trivial level of the zero ideal. -/
+theorem measurableSet_principalUnitaryLevel [MeasurableSpace (finiteAdelicUnitaryGroup E ι)]
+    [OpensMeasurableSpace (finiteAdelicUnitaryGroup E ι)] (N : Ideal (𝓞 E)) :
+    MeasurableSet (principalUnitaryLevel E ι N : Set (finiteAdelicUnitaryGroup E ι)) := by
+  rcases eq_or_ne N ⊥ with rfl | hN
+  · rw [principalUnitaryLevel_bot, Subgroup.coe_bot]
+    exact measurableSet_singleton _
+  · exact (isOpen_principalUnitaryLevel hN).measurableSet
+
+/-- A principal level has finite measure for any measure finite on compact sets,
+in particular for the normalised Haar measure. -/
+theorem measure_principalUnitaryLevel_lt_top {μ : Measure (finiteAdelicUnitaryGroup E ι)}
+    [IsFiniteMeasureOnCompacts μ] (N : Ideal (𝓞 E)) : μ (principalUnitaryLevel E ι N) < ⊤ :=
+  measure_lt_top_of_subset (principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι N)
+    (isCompact_integralAdelicUnitaryGroup E ι).measure_lt_top.ne
 
 namespace IsUnitaryLevel
 

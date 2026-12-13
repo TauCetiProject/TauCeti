@@ -25,6 +25,8 @@ the frequencies between a fixed bound and a small multiple of `√n`.
   `P[X ^ 2] = 1`, eventually near `0`, `‖φ(t)‖ ≤ exp (-(t² / 4))`.
 * `MeasureTheory.exists_norm_charFun_mul_le_exp`: the same bound for the rescaled function
   `t ↦ φ(σ t)`, on an explicit window: `‖φ(σ t)‖ ≤ exp (-(σ² / 4) t²)` for `|t| ≤ δ`.
+* `MeasureTheory.hasDerivAt_charFun_zero`: for a law on `ℝ` with a first moment, `φ'(0)` is `I`
+  times the mean.
 
 ## References
 
@@ -75,5 +77,15 @@ theorem exists_norm_charFun_mul_le_exp (hX : AEMeasurable X P) (h0 : P[X] = 0)
         gcongr
         linarith
     _ < ε := by field_simp; linarith
+
+/-- The characteristic function of a finite measure `μ` on `ℝ` with integrable identity has
+derivative `I * ∫ x, x ∂μ` at `0`. -/
+theorem hasDerivAt_charFun_zero {μ : Measure ℝ} [IsFiniteMeasure μ] (hμ : Integrable id μ) :
+    HasDerivAt (charFun μ) (I * ∫ x, x ∂μ) 0 := by
+  have hmem : MemLp id ((1 : ℕ) : ENNReal) μ := by
+    rwa [Nat.cast_one, memLp_one_iff_integrable]
+  have hd := ((contDiff_charFun hmem).differentiable (by norm_num) 0).hasDerivAt
+  rw [← iteratedDeriv_one, iteratedDeriv_charFun_zero hmem] at hd
+  simpa only [pow_one] using hd
 
 end MeasureTheory

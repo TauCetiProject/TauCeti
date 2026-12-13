@@ -790,7 +790,8 @@ private theorem pow_descendPow_ne_of_ne {g : ℂ → Multiset (ℂ × ℕ)} {δ 
 solve the equation of the elementary symmetric functions of `m` solutions of
 `D_C = \bar∂ + ν W + μ \bar W` with continuous `ν`, `μ`. Then near `x` the root multigraph
 `{(y, w) : w ∈ R(y)}` is parametrized by finitely many local branches `t ↦ (x + t^(kₐ), vₐ(t))` on a
-disc `ball 0 δ`, with sheet numbers `kₐ ≥ 1` and multiplicities `Nₐ ≥ 1`, `∑ Nₐ kₐ = m`:
+disc `ball 0 δ`, with sheet numbers `kₐ ≥ 1` summing to `d` and multiplicities `Nₐ ≥ 1`,
+`∑ Nₐ kₐ = m`:
 
 * for `s` in a disc `ball 0 ε`, `R(x + s)` is, with multiplicity, `Nₐ` times the multiset of the
   values `vₐ(t)` at the `kₐ`-th roots `t` of `s`, summed over the branches `a`, and these roots lie
@@ -816,7 +817,7 @@ theorem exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn (hr : 0 < r)
     (heq : ∀ y ∈ ball x r, ∀ j ∈ Icc 1 m, conjWirtingerDeriv (b j) y + (j * b j y) • ν y +
       ((R y).map fun w ↦ conj w * ((R y).erase w).esymm (j - 1)).sum • μ y = 0) :
     ∃ (ι : Type) (_ : Fintype ι) (k N : ι → ℕ) (v : ι → ℂ → ℂ), ∃ ε > 0, ∃ δ > 0,
-      (∀ a, 0 < k a) ∧ (∀ a, 0 < N a) ∧ ∑ a, N a * k a = m ∧
+      (∀ a, 0 < k a) ∧ (∀ a, 0 < N a) ∧ ∑ a, k a = d ∧ ∑ a, N a * k a = m ∧
       (∀ s ∈ ball (0 : ℂ) ε, R (x + s) = ∑ a, N a • (nthRoots (k a) s).map (v a)) ∧
       (∀ a, ∀ s ∈ ball (0 : ℂ) ε, ∀ t ∈ nthRoots (k a) s, t ∈ ball (0 : ℂ) δ) ∧
       (∀ a, Set.InjOn (fun t ↦ (t ^ k a, v a t)) (ball 0 δ)) ∧
@@ -853,14 +854,14 @@ theorem exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn (hr : 0 < r)
     exact Multiset.mem_sum_replicate_of_pos (hN i)
   have hbr (a : Fin d) := descendPow_hasWeakConjWirtingerDerivOn hb hR hcard hν hμ heq hρ hρ1
     hρr hc hn huc hmem hσ hinjU a
-  obtain ⟨hk0, -, -, hball, -, hinjOn, -⟩ :=
+  obtain ⟨hk0, hksum, -, hball, -, hinjOn, -⟩ :=
     eq_sum_map_nthRoots_descendPow (g := g) hρ hρ1 hc hn hσ hinjU hg hδ hδρn
   have hRs (s : ℂ) (hs : s ∈ ball (0 : ℂ) (δ ^ (d + 1))) :=
     eq_sum_nsmul_map_nthRoots_descendPow hρ hρ1 hc hn hroots hg hσ hinjU hδ hδρn hs
   refine ⟨Quotient (Equiv.Perm.SameCycle.setoid σ), inferInstance,
     fun q ↦ Function.minimalPeriod σ q.out, fun q ↦ N q.out,
     fun q ↦ descendPow (n / Function.minimalPeriod σ q.out) (u q.out),
-    δ ^ (d + 1), by positivity, δ, hδ, hk0, fun q ↦ hN q.out, ?_, hRs, hball,
+    δ ^ (d + 1), by positivity, δ, hδ, hk0, fun q ↦ hN q.out, hksum, ?_, hRs, hball,
     fun q t ht t' ht' h ↦ hinjOn q ht ht' ?_,
     fun q q' hqq' t ht t' ht' ht0 ↦ pow_descendPow_ne_of_ne hρ hρ1 hc hn hg hσ hinj hδ hδρn hqq'
       ht ht' ht0,

@@ -407,16 +407,21 @@ theorem HasPerfectlyManyCountableModels.of_fin {φ : L.SentenceInf ι} {n : ℕ}
     HasPerfectlyManyCountableModels φ :=
   hasPerfectlyManyCountableModels_iff.2 (.inr ⟨n, h⟩)
 
+/-- A perfect set of pairwise non-isomorphic models at any countable tier gives at least continuum
+many countable models, for every relational language. -/
+theorem HasPerfectlyManyCountableModels.continuum_le_countableModelCount
+    {φ : L.SentenceInf ι} (h : HasPerfectlyManyCountableModels φ) : 𝔠 ≤ countableModelCount φ := by
+  rcases h with h | ⟨n, h⟩
+  · exact h.continuum_le_mk_quotient_comap.trans
+      (mk_quotient_isoSetoidOn_nat_le_countableModelCount φ)
+  · exact h.continuum_le_mk_quotient_comap.trans
+      (mk_quotient_isoSetoidOn_fin_le_countableModelCount φ n)
+
 /-- In a language with countably many relation symbols of each arity, a sentence with perfectly
 many countable models has exactly continuum many. -/
 theorem HasPerfectlyManyCountableModels.countableModelCount_eq [∀ n, Countable (L.Relations n)]
-    {φ : L.SentenceInf ι} (h : HasPerfectlyManyCountableModels φ) : countableModelCount φ = 𝔠 := by
-  refine (countableModelCount_le_continuum φ).antisymm ?_
-  rcases h with h | ⟨n, h⟩
-  · exact h.hasCantorAntichainOn.continuum_le_mk_quotient_comap.trans
-      (mk_quotient_isoSetoidOn_nat_le_countableModelCount φ)
-  · exact h.hasCantorAntichainOn.continuum_le_mk_quotient_comap.trans
-      (mk_quotient_isoSetoidOn_fin_le_countableModelCount φ n)
+    {φ : L.SentenceInf ι} (h : HasPerfectlyManyCountableModels φ) : countableModelCount φ = 𝔠 :=
+  (countableModelCount_le_continuum φ).antisymm h.continuum_le_countableModelCount
 
 /-! ### The finite-tier dichotomy -/
 

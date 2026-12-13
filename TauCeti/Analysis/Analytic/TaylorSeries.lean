@@ -42,9 +42,9 @@ germs of analytic and meromorphic functions are compared with the functions them
   products of those of `f` and `g`.
 * `TauCeti.taylorSeries`: the Taylor series at a point, as a formal power series.
 * `TauCeti.taylorSeries_add`, `TauCeti.taylorSeries_mul`, `TauCeti.taylorSeries_const`,
-  `TauCeti.taylorSeries_pow`, `TauCeti.taylorSeries_prod`, `AnalyticAt.taylorSeries_eval`: on
-  analytic functions, `TauCeti.taylorSeries` preserves constants, sums, products, powers, and
-  polynomial evaluation.
+  `TauCeti.taylorSeries_const_smul`, `TauCeti.taylorSeries_pow`, `TauCeti.taylorSeries_prod`,
+  `AnalyticAt.taylorSeries_eval`: on analytic functions, `TauCeti.taylorSeries` preserves
+  constants, sums, products, scalar multiples, powers, and polynomial evaluation.
 * `TauCeti.taylorSeries_eq_C_add_X_mul`: the constant term and divided-difference tail.
 * `TauCeti.taylorSeries_inj`, `AnalyticOnNhd.eq_of_taylorSeries_eq`: two functions analytic at `a`
   have the same Taylor series at `a` exactly when they agree near `a`, and globally analytic
@@ -56,7 +56,8 @@ germs of analytic and meromorphic functions are compared with the functions them
   `iteratedDeriv n f a / n!` into a normed field).
 * `TauCeti.derivative_taylorSeries`: formal differentiation of `taylorSeries f a` gives
   `taylorSeries (deriv f) a`.
-* `TauCeti.taylorSeries_comp`, `TauCeti.taylorSeries_comp_mul_left`: the Taylor series of a
+* `TauCeti.taylorSeries_comp`, `TauCeti.taylorSeries_comp_mul_left`,
+  `TauCeti.taylorSeries_comp_mul_left_zero`: the Taylor series of a
   composition `F ∘ φ` of scalar analytic functions is the formal substitution of the Taylor series
   of `φ - φ a` into that of `F`, specializing to `PowerSeries.rescale` for left multiplication.
 
@@ -201,6 +202,14 @@ theorem taylorSeries_mul (hf : AnalyticAt 𝕜 f a) (hg : AnalyticAt 𝕜 g a) :
   rw [hr.coeff_taylorSeries, hp.coeff_mul hq hr, PowerSeries.coeff_mul]
   simp only [hp.coeff_taylorSeries, hq.coeff_taylorSeries]
 
+/-- The Taylor series of `c • f`, for `c : A` and `f` analytic at `a`, is the constant series `c`
+times the Taylor series of `f`. -/
+@[simp]
+theorem taylorSeries_const_smul (c : A) (hf : AnalyticAt 𝕜 f a) :
+    taylorSeries (c • f) a = PowerSeries.C c * taylorSeries f a := by
+  rw [show c • f = (fun _ ↦ c) * f from funext fun _ ↦ smul_eq_mul .., taylorSeries_mul
+    analyticAt_const hf, taylorSeries_const]
+
 /-- The Taylor series of a power of a function analytic at `a` is the power of its Taylor
 series. -/
 @[simp]
@@ -229,6 +238,14 @@ theorem taylorSeries_sub_const : taylorSeries (fun z : 𝕜 ↦ z - a) a = Power
 @[simp]
 theorem taylorSeries_id : taylorSeries (fun z : 𝕜 ↦ z) 0 = PowerSeries.X := by
   simpa using (taylorSeries_sub_const (𝕜 := 𝕜) (a := 0))
+
+/-- The Taylor series of the monomial `z ↦ z ^ n` at zero is `X ^ n`. -/
+@[simp]
+theorem taylorSeries_pow_id (n : ℕ) :
+    taylorSeries (fun z : 𝕜 ↦ z ^ n) 0 = PowerSeries.X ^ n := by
+  have h := taylorSeries_pow (analyticAt_id (𝕜 := 𝕜) (z := 0)) n
+  rw [Function.id_def, taylorSeries_id] at h
+  simpa [Pi.pow_def] using h
 
 /-- The Taylor series is its constant term plus `X` times the Taylor series of the
 divided difference at the same centre. -/
@@ -472,5 +489,11 @@ theorem taylorSeries_comp_mul_left {f : 𝕜 → 𝕜} {c : 𝕜} (hf : Analytic
       taylorSeries_const, taylorSeries_const, taylorSeries_sub_const]
     simp [PowerSeries.smul_eq_C_mul]
   simpa only [Function.comp_def, hsub, PowerSeries.rescale_eq_subst] using h
+
+/-- `TauCeti.taylorSeries_comp_mul_left` at the origin: the Taylor series at `0` of
+`z ↦ f (c * z)` is `PowerSeries.rescale c` of that of `f`. -/
+theorem taylorSeries_comp_mul_left_zero {f : 𝕜 → 𝕜} {c : 𝕜} (hf : AnalyticAt 𝕜 f 0) :
+    taylorSeries (fun z ↦ f (c * z)) 0 = PowerSeries.rescale c (taylorSeries f 0) := by
+  simpa using taylorSeries_comp_mul_left (a := 0) (c := c) (by simpa using hf)
 
 end TauCeti

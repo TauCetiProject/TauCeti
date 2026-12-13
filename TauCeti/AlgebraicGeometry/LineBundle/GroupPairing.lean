@@ -30,7 +30,10 @@ class `x^*c = LineBundleClass.pullback x.left c` on `T`. This file defines
 
 The pairing is natural in `T` (`LineBundleClass.pullback_pairing`), trivial when one point is the
 unit (`LineBundleClass.pairing_one_left`, `LineBundleClass.pairing_one_right`), and a group
-homomorphism in the class (`LineBundleClass.pairingClassHom`). Pullback along the inverse of a
+homomorphism in the class (`LineBundleClass.pairingClassHom`, with `LineBundleClass.pairing_pow`
+and `LineBundleClass.pairing_zpow`), compatible with pullback along monoid homomorphisms
+(`LineBundleClass.pairing_pullback`), and symmetric on a commutative monoid object
+(`LineBundleClass.pairing_comm`). Pullback along the inverse of a
 point is pullback along the point of the pullback along the inversion
 (`LineBundleClass.pullback_inv_point`). The classes satisfying the
 parallelogram law form a subgroup (`LineBundleClass.ParallelogramLaw.one`,
@@ -41,6 +44,13 @@ parallelogram law form a subgroup (`LineBundleClass.ParallelogramLaw.one`,
 * The definitions follow the folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207 (`New.Pic.atPoint`, `New.Pic.pairing`,
   `New.Pic.ParallelogramLaw`).
+* `LineBundleClass.pairing_comm` and `LineBundleClass.pairing_pullback` state
+  `New.Variety.pairing_comm` and `New.Variety.pairing_comp` of `Lib/Shimura/AbelianScheme/Pairings`
+  in the same repository and commit.
+* `LineBundleClass.pairing_pow`, `LineBundleClass.pairing_zpow`, `LineBundleClass.pairing_pullback`
+  and `LineBundleClass.pairing_comm` are adapted from
+  [Tau Ceti PR #50491](https://github.com/TauCetiProject/TauCeti/pull/50491) by @righi, at commit
+  `b1e5eb414b97dbb97f7504de32a1d9aea49718da`.
 -/
 
 public section
@@ -163,6 +173,33 @@ lemma pairingClassHom_apply (c : LineBundleClass G.left) (x y : T ⟶ G) :
 lemma pairing_inv (c : LineBundleClass G.left) {T : Over S} (x y : T ⟶ G) :
     pairing c⁻¹ x y = (pairing c x y)⁻¹ :=
   map_inv (pairingClassHom x y) c
+
+/-- The pairing of a power of a class is the power of the pairing:
+`⟨x, y⟩_{c ^ n} = ⟨x, y⟩_c ^ n`. -/
+@[simp]
+lemma pairing_pow (c : LineBundleClass G.left) (n : ℕ) {T : Over S} (x y : T ⟶ G) :
+    pairing (c ^ n) x y = pairing c x y ^ n :=
+  map_pow (pairingClassHom x y) c n
+
+/-- The pairing of an integer power of a class is the integer power of the pairing:
+`⟨x, y⟩_{c ^ n} = ⟨x, y⟩_c ^ n`. -/
+@[simp]
+lemma pairing_zpow (c : LineBundleClass G.left) (n : ℤ) {T : Over S} (x y : T ⟶ G) :
+    pairing (c ^ n) x y = pairing c x y ^ n :=
+  map_zpow (pairingClassHom x y) c n
+
+/-- The pairing of a pulled-back class: for a homomorphism `f : H ⟶ G` of monoid objects,
+`⟨x, y⟩_{f^*c} = ⟨f x, f y⟩_c`. -/
+@[simp]
+lemma pairing_pullback {H : Over S} [MonObj H] (f : H ⟶ G) [IsMonHom f]
+    (c : LineBundleClass G.left) {T : Over S} (x y : T ⟶ H) :
+    pairing (pullback f.left c) x y = pairing c (x ≫ f) (y ≫ f) := by
+  simp only [pairing_def, pullback_comp, ← Over.comp_left, MonObj.mul_comp, MonObj.one_comp]
+
+/-- On a commutative monoid object the pairing is symmetric: `⟨x, y⟩_c = ⟨y, x⟩_c`. -/
+lemma pairing_comm [IsCommMonObj G] (c : LineBundleClass G.left) {T : Over S} (x y : T ⟶ G) :
+    pairing c x y = pairing c y x := by
+  rw [pairing_def, pairing_def, mul_comm x y, mul_right_comm _ (pullback x.left c)⁻¹]
 
 end Monoid
 

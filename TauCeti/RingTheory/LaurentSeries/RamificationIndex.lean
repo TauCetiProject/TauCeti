@@ -8,21 +8,26 @@ module
 public import Mathlib.Data.PNat.Basic
 public import Mathlib.Order.BoundedOrder.Basic
 public import Mathlib.Order.Directed
+public import TauCeti.Data.Nat.Factorial.Basic
 
 /-!
 # Ramification indices
 
 Ramified Laurent levels are indexed by positive natural numbers ordered by divisibility. This
 file introduces that index type, shows it is a directed order with bottom element `1`, and
-records the transition degree `m / n` attached to `n ∣ m`.
+records the transition degree `m / n` attached to `n ∣ m`. The factorial indices `(i + 1)!` are
+monotone and cofinal in this order.
 
 ## Main definitions
 
 * `TauCeti.RamificationIndex`: positive natural numbers ordered by divisibility.
 * `TauCeti.RamificationIndex.transitionDegree`: the quotient `m / n` attached to `n ≤ m`.
+* `TauCeti.RamificationIndex.factorial`: the index `(i + 1)!`.
 -/
 
 public section
+
+open scoped Nat
 
 namespace TauCeti
 
@@ -88,6 +93,27 @@ theorem transitionDegree_trans {n m l : RamificationIndex} (hnm : n ≤ m) (hml 
     _ = l.toPNat := mul_transitionDegree hml
     _ = n.toPNat * transitionDegree (hnm.trans hml) :=
       (mul_transitionDegree (hnm.trans hml)).symm
+
+/-! ### Factorial ramification indices -/
+
+/-- The factorial index of exponent `(i + 1)!`. -/
+def factorial (i : ℕ) : RamificationIndex :=
+  ⟨⟨(i + 1)!, Nat.factorial_pos _⟩⟩
+
+/-- The factorial index `factorial i` has exponent `(i + 1)!`. -/
+@[simp]
+theorem coe_toPNat_factorial (i : ℕ) : ((factorial i).toPNat : ℕ) = (i + 1)! :=
+  (rfl)
+
+/-- The factorial indices are monotone: `(i + 1)! ∣ (j + 1)!` for `i ≤ j`. -/
+theorem monotone_factorial : Monotone factorial := fun _ _ h =>
+  le_iff_dvd.2 (PNat.dvd_iff.2 (Nat.factorial_dvd_factorial (Nat.succ_le_succ h)))
+
+/-- The factorial indices are cofinal: every index `n` divides the factorial index
+`n! = (n - 1 + 1)!`. -/
+theorem le_factorial_coe_toPNat_sub_one (n : RamificationIndex) :
+    n ≤ factorial ((n.toPNat : ℕ) - 1) :=
+  le_iff_dvd.2 (PNat.dvd_iff.2 (Nat.dvd_factorial_sub_one_add_one (n.toPNat : ℕ)))
 
 end RamificationIndex
 

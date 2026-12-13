@@ -216,7 +216,7 @@ noncomputable def completedCovectorHomologyEquivPiOrbit :
       ∀ o, (P.completedCovectorOrbitDifferential o).homology
         (P.completedCovectorOrbitDifferential_comp_self o) :=
   (P.completedCovectorChainEquivPi.homologyEquiv P.completedCovectorDifferential_comp_self
-      (LinearMap.piMap_comp_piMap_eq_zero _ P.completedCovectorOrbitDifferential_comp_self)
+      (LinearMap.piMap_comp_piMap_eq_zero P.completedCovectorOrbitDifferential_comp_self)
       P.completedCovectorChainEquivPi_comp_completedCovectorDifferential).trans
     (LinearMap.homologyPiEquiv _ P.completedCovectorOrbitDifferential_comp_self)
 

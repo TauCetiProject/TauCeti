@@ -94,7 +94,7 @@ variable {K F : Type*} [Field K] [Field F] [NumberField K] [NumberField F] [Alge
 of integers. -/
 private theorem apply_le_one_of_liesOver (v : FinitePlace K) [w.LiesOver v.val] (y : 𝓞 F) :
     w (y : F) ≤ 1 :=
-  (isNonarchimedean_of_liesOver (u := v.val) v.add_le).apply_le_one_of_isIntegral_int
+  w.apply_le_one_of_isIntegral_int (isNonarchimedean_of_liesOver (u := v.val) v.add_le)
     (RingOfIntegers.isIntegral_coe y)
 
 /-- An element of the ring of integers of `K` lies in `𝔭` if and only if an absolute value lying

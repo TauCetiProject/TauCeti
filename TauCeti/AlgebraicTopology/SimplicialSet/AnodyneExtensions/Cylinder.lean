@@ -16,7 +16,9 @@ The ends `Z ⊗ {0}` and `Z ⊗ {1}` of the cylinder `Z ⊗ Δ[1]` are anodyne e
 `Z ⊗ Λ[1, 0]` and `Z ⊗ Λ[1, 1]`, and the product of `Z` with a horn inclusion is anodyne. So a
 homotopy into the base of a Kan fibration lifts, starting from a lift of either of its ends.
 More precisely, the start is left anodyne (`SSet.leftAnodyneExtensions_ι₀`) and the end is right
-anodyne (`SSet.rightAnodyneExtensions_ι₁`).
+anodyne (`SSet.rightAnodyneExtensions_ι₁`). Likewise the vertices of `Δ[1]` are anodyne
+(`SSet.anodyneExtensions_δ`), and hence so is the vertex `1` of the span `Λ[2, 0]`
+(`SSet.anodyneExtensions_horn₂₀_vertex_one`).
 
 More generally, a left (resp. right) fibration has the covering homotopy extension property at
 the start (resp. end) with respect to every monomorphism `i : A ⟶ B`
@@ -52,6 +54,12 @@ open modelCategoryQuillen
 private noncomputable def cylinderEnd (Z : SSet.{u}) (k : Fin 2) : Z ⟶ Z ⊗ Δ[1] :=
   lift (𝟙 Z) (const (stdSimplex.obj₀Equiv.symm k))
 
+/-- The end `Z ⊗ {0}` of the cylinder is `ι₀`. -/
+private lemma cylinderEnd_zero (Z : SSet.{u}) : cylinderEnd Z 0 = ι₀ := rfl
+
+/-- The end `Z ⊗ {1}` of the cylinder is `ι₁`. -/
+private lemma cylinderEnd_one (Z : SSet.{u}) : cylinderEnd Z 1 = ι₁ := rfl
+
 /-- The end `Z ⊗ {k}` of the cylinder factors through `Z ⊗ Λ[1, k]` by a section of the
 projection to `Z`. -/
 private lemma exists_section_whiskerLeft_horn_one_ι (Z : SSet.{u}) (k : Fin 2) :
@@ -83,7 +91,7 @@ lemma leftAnodyneExtensions_ι₀ (Z : SSet.{u}) :
   have : LeftFibration p := ⟨hp⟩
   have := leftAnodyneExtensions.hasLiftingProperty
     ((leftAnodyneExtensions.horn_ι (n := 1) (i := 0) (by decide)).whiskerLeft Z) p
-  simpa only [cylinderEnd, lift_const_zero_eq_comp_ι₀, Category.id_comp] using
+  simpa only [cylinderEnd_zero] using
     hasLiftingProperty_cylinderEnd Z 0 p
 
 /-- The end `Z ⊗ {1}` of the cylinder `Z ⊗ Δ[1]` is a right anodyne extension. -/
@@ -94,7 +102,7 @@ lemma rightAnodyneExtensions_ι₁ (Z : SSet.{u}) :
   have : RightFibration p := ⟨hp⟩
   have := rightAnodyneExtensions.hasLiftingProperty
     ((rightAnodyneExtensions.horn_ι (n := 1) (i := 1) (by decide)).whiskerLeft Z) p
-  simpa only [cylinderEnd, lift_const_one_eq_comp_ι₁, Category.id_comp] using
+  simpa only [cylinderEnd_one] using
     hasLiftingProperty_cylinderEnd Z 1 p
 
 /-- The end `Z ⊗ {0}` of the cylinder `Z ⊗ Δ[1]` is an anodyne extension. -/
@@ -104,6 +112,20 @@ lemma anodyneExtensions_ι₀ (Z : SSet.{u}) : anodyneExtensions (ι₀ : Z ⟶ 
 /-- The end `Z ⊗ {1}` of the cylinder `Z ⊗ Δ[1]` is an anodyne extension. -/
 lemma anodyneExtensions_ι₁ (Z : SSet.{u}) : anodyneExtensions (ι₁ : Z ⟶ Z ⊗ Δ[1]) :=
   rightAnodyneExtensions_le_anodyneExtensions _ (rightAnodyneExtensions_ι₁ Z)
+
+/-- The inclusion of a vertex into `Δ[1]` is anodyne: it is the horn `Λ[1, j.rev]`. -/
+lemma anodyneExtensions_δ (j : Fin 2) :
+    anodyneExtensions (stdSimplex.δ j : (Δ[0] : SSet.{u}) ⟶ Δ[1]) := by
+  have := horn.isIso_ι_one.{u} j.rev j (by fin_cases j <;> decide)
+  rw [← horn.ι_ι j.rev j (by fin_cases j <;> decide)]
+  exact anodyneExtensions.comp_mem _ _ (anodyneExtensions.of_isIso _)
+    (anodyneExtensions.horn_ι _)
+
+/-- The inclusion of the vertex `1` into the span `Λ[2, 0]` is anodyne. -/
+lemma anodyneExtensions_horn₂₀_vertex_one :
+    anodyneExtensions (stdSimplex.δ 0 ≫ horn₂₀.ι₀₁ : (Δ[0] : SSet.{u}) ⟶ Λ[2, 0]) :=
+  anodyneExtensions.comp_mem _ _ (anodyneExtensions_δ 0)
+    (anodyneExtensions.of_isPushout horn₂₀.isPushout (anodyneExtensions_δ 1))
 
 /-- The covering homotopy extension property of `p : X ⟶ Y` when it lifts against the
 pushout-product of `i : A ⟶ B` with the horn `Λ[1, k]`: a homotopy `H : B ⊗ Δ[1] ⟶ Y` lifts
@@ -146,10 +168,10 @@ theorem exists_lift_cylinder_ι₀_of_mono {A B X Y : SSet.{u}} (i : A ⟶ B) [M
   have := (leftAnodyneExtensions_pushoutObjObjι
     (Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet.{u}) i Λ[1, 0].ι)
     (.horn_ι (by decide))).hasLiftingProperty p
-  simpa only [cylinderEnd, lift_const_zero_eq_comp_ι₀, Category.id_comp] using
+  simpa only [cylinderEnd_zero] using
     exists_lift_cylinderEnd 0 i p H g L
-      (by simpa only [cylinderEnd, lift_const_zero_eq_comp_ι₀, Category.id_comp] using hg)
-      hL (by simpa only [cylinderEnd, lift_const_zero_eq_comp_ι₀, Category.id_comp] using hgL)
+      (by simpa only [cylinderEnd_zero] using hg)
+      hL (by simpa only [cylinderEnd_zero] using hgL)
 
 /-- The covering homotopy extension property of a right fibration `p : X ⟶ Y` with respect to a
 monomorphism `i : A ⟶ B`, backwards in time: a homotopy `H : B ⊗ Δ[1] ⟶ Y` lifts along `p`,
@@ -162,9 +184,9 @@ theorem exists_lift_cylinder_ι₁_of_mono {A B X Y : SSet.{u}} (i : A ⟶ B) [M
   have := (rightAnodyneExtensions_pushoutObjObjι
     (Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet.{u}) i Λ[1, 1].ι)
     (.horn_ι (by decide))).hasLiftingProperty p
-  simpa only [cylinderEnd, lift_const_one_eq_comp_ι₁, Category.id_comp] using
+  simpa only [cylinderEnd_one] using
     exists_lift_cylinderEnd 1 i p H g L
-      (by simpa only [cylinderEnd, lift_const_one_eq_comp_ι₁, Category.id_comp] using hg)
-      hL (by simpa only [cylinderEnd, lift_const_one_eq_comp_ι₁, Category.id_comp] using hgL)
+      (by simpa only [cylinderEnd_one] using hg)
+      hL (by simpa only [cylinderEnd_one] using hgL)
 
 end SSet

@@ -181,6 +181,8 @@ so the cross product of two local orientations is a local orientation
   `ULift ℤ ⊗ ULift ℤ ≅ ULift ℤ`.
 * `TauCeti.localHomologyCross_singularHomologyπ_tmul`: on the images of absolute classes the local
   cross product is the singular cross product.
+* `TauCeti.localHomologyCross_localHomologyPointClass_tmul`: the local cross product of the
+  weighted classes of two points is the class of the pair, weighted by the product.
 * `TauCeti.IsLocalOrientation.localHomologyCross`: the cross product of local orientations is a
   local orientation.
 * `TauCeti.HomologicalOrientation.span_cubicalHomologyKunnethPair_fundamentalClassRel_eq_top`:
@@ -1041,6 +1043,40 @@ theorem localHomologyCross_singularHomologyπ_tmul (S : Set M) (T : Set N) (m n 
     (singularHomologyπ_naturality (f := (prodPairIso S T).hom) (ModuleCat.of ℤ ℤ) (m + n))
   rw [hid] at hnat
   exact hnat.symm
+
+/-- **The local cross product of the classes of two points.** For `x ∈ M`, `y ∈ N`, `S ⊆ M`,
+`T ⊆ N` and weights `r` and `s`, the local cross product of the class of `x` weighted by `r` in
+`H₀(M, M ∖ S; ℤ)` and of the class of `y` weighted by `s` in `H₀(N, N ∖ T; ℤ)` is the class of
+`(x, y)` weighted by `r * s` in `H₀(M × N, M × N ∖ S × T; ℤ)`. -/
+@[simp]
+theorem localHomologyCross_localHomologyPointClass_tmul (S : Set M) (T : Set N) (x : M) (y : N)
+    (r s : ULift.{0} ℤ) :
+    localHomologyCross S T 0 0
+        (localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) S x r ⊗ₜ
+          localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) T y s) =
+      localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) (S ×ˢ T) (x, y) (r * s) := by
+  -- The singular cross product of the weighted classes of `x` and `y` is the weighted class of
+  -- `(x, y)`.
+  have hxy : TopCat.singularHomologyCrossBilinear ℤ (TopCat.of M) (TopCat.of N) 0 0 0 rfl
+      (singularHomology₀Section (ModuleCat.of ℤ ℤ) (X := TopCat.of M) x r.down)
+      (singularHomology₀Section (ModuleCat.of ℤ ℤ) (X := TopCat.of N) y s.down) =
+        singularHomology₀Section (ModuleCat.of ℤ ℤ) (X := TopCat.of (M × N)) (x, y)
+          (r * s).down := by
+    refine (TopCat.singularHomologyCrossBilinear_singularHomology₀Section ℤ 0 _ y _).trans ?_
+    rw [ULift.mul_down, mul_comm, ← smul_eq_mul, LinearMap.map_smul]
+    congr 1
+    exact homologyMap_singularHomology₀Section_apply (M := ModuleCat.of ℤ ℤ)
+      (TopCat.ofHom (⟨fun x ↦ (x, y), by fun_prop⟩ : C(M, M × N))) x r.down
+  rw [localHomologyPointClass_def_apply, localHomologyPointClass_def_apply,
+    localHomologyPointClass_def_apply]
+  -- `erw`: the point classes are typed by the singular homology functor, which unfolds to the
+  -- homology of the singular simplicial set in `localHomologyCross_singularHomologyπ_tmul`.
+  erw [localHomologyCross_singularHomologyπ_tmul, uliftIntHomologyIso_hom_singularHomology₀Section,
+    uliftIntHomologyIso_hom_singularHomology₀Section, hxy,
+    ← uliftIntHomologyIso_hom_singularHomology₀Section, Iso.hom_inv_id_apply,
+    ConcreteCategory.comp_apply]
+  -- `rfl`: the two sides differ only in the degree, `0 + 0` against `0`.
+  rfl
 
 /-- Read with coefficients `ℤ`, the local cross product at a point is the Künneth class of the
 two classes, carried to the local homology of `M × N` at `(x, y)` by isomorphisms. -/

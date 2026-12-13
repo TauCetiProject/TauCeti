@@ -168,13 +168,13 @@ private theorem comul_one_sub_connectedComponentIdempotent_mem
   have hker_eq : RingHom.ker F.toRingHom =
       Ideal.leftTensorIdeal (R := k) (B := H) I ⊔
         Ideal.rightTensorIdeal (R := k) (A := H) I := by
-    have hqker : RingHom.ker q = I := by
+    have hqker : RingHom.ker (q : H →+* B) = I := by
       -- Unfold the local quotient-map abbreviation for Mathlib's kernel theorem.
-      change RingHom.ker (Ideal.Quotient.mkₐ k I) = I
+      change RingHom.ker (Ideal.Quotient.mkₐ k I : H →+* H ⧸ I) = I
       exact Ideal.Quotient.mkₐ_ker k I
     -- Unfold the local tensor-square map abbreviation before tensor-product exactness rewrites it.
-    change RingHom.ker (Algebra.TensorProduct.map q q) = _
-    simpa only [AlgHom.ker_coe, AlgHom.toRingHom_eq_coe, hqker] using
+    change RingHom.ker (Algebra.TensorProduct.map q q : H ⊗[k] H →+* B ⊗[k] B) = _
+    simpa only [AlgHom.toRingHom_eq_coe, hqker] using
       AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal q q hq hq
   rwa [hker_eq] at hker
 

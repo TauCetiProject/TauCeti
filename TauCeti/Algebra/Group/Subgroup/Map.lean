@@ -54,6 +54,8 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   centreless group.
 * `Subgroup.map_inf_comap`, `AddSubgroup.map_inf_comap`: the image of `H ⊓ f⁻¹(K)` is
   `f(H) ⊓ K`.
+* `Subgroup.map_equiv_eq_of_forall_mem_iff`, `AddSubgroup.map_equiv_eq_of_forall_mem_iff`: an
+  isomorphism `e` with `e x ∈ B ↔ x ∈ A` carries `A` onto `B`.
 * `Subgroup.normalCore_comap_of_forall_exists_mul_eq`: the normal core of `f⁻¹(B)` is the preimage
   of the normal core of `B` when every element is `f x * b` with `b` in the normalizer of `B`.
 * `Subgroup.normalCore_inf_eq_bot_of_disjoint_map_conj`,
@@ -208,6 +210,15 @@ theorem _root_.MonoidHom.closure_preimage_eq_of_injective (f : G →* H)
 /-! ## Restricting an isomorphism to a subgroup -/
 
 variable {K : Type*} [Group K]
+
+/-- An isomorphism `e` carries `A` onto `B` when `e x ∈ B ↔ x ∈ A` for every `x`: `A` is then the
+preimage of `B` under `e`. -/
+@[to_additive /-- An additive isomorphism `e` carries `A` onto `B` when `e x ∈ B ↔ x ∈ A` for
+every `x`: `A` is then the preimage of `B` under `e`. -/]
+theorem _root_.Subgroup.map_equiv_eq_of_forall_mem_iff (e : G ≃* H) {A : Subgroup G}
+    {B : Subgroup H} (h : ∀ x, e x ∈ B ↔ x ∈ A) : A.map (e : G →* H) = B := by
+  ext y
+  exact Subgroup.mem_map_equiv.trans (by rw [← h, e.apply_symm_apply])
 
 /-- The isomorphism of subgroups restricted from an isomorphism of groups carrying the one onto the
 other. -/
