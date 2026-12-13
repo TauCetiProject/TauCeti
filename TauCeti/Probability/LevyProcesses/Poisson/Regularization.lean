@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.LevyProcesses.Poisson
+public import TauCeti.Probability.LevyProcesses.Poisson.Basic
 public import TauCeti.Probability.Process.Poisson.Regularization
 
 /-!
@@ -18,7 +18,7 @@ a Lévy process in law, and its paths are càdlàg, so it is a Lévy process.
 
 ## Main results
 
-* `TauCeti.Probability.IsFilteredPoissonProcess.exists_isLevyProcess_ae_eq`: a Poisson process has
+* `TauCeti.Probability.IsFilteredPoissonProcess.exists_isLevyProcess_version`: a Poisson process has
   a natural-valued modification, all of whose paths are simple counting paths, whose real cast is
   both a Poisson process and a Lévy process.
 -/
@@ -36,7 +36,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtrat
 /-- **The regularized Poisson process is a Lévy process.** A Poisson process has a natural-valued
 modification, all of whose paths are simple counting paths, whose real cast is a Poisson process of
 the same rate for the null-augmented filtration and a Lévy process. -/
-theorem exists_isLevyProcess_ae_eq (h : IsFilteredPoissonProcess ℱ α N P) :
+theorem exists_isLevyProcess_version (h : IsFilteredPoissonProcess ℱ α N P) :
     ∃ M : ℝ≥0 → Ω → ℕ, (∀ t, (fun ω ↦ (M t ω : ℝ)) =ᵐ[P] N t) ∧
       (∀ ω, IsSimpleCountingPath (M · ω)) ∧
       IsFilteredPoissonProcess (Filtration.ambientNullAugmentation P ℱ) α

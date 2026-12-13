@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import TauCeti.Probability.InfinitelyDivisible.Gaussian
 public import TauCeti.Probability.LevyProcesses.Basic
+import TauCeti.MeasureTheory.Measure.Update
 import TauCeti.Topology.Piecewise
 
 /-!
@@ -63,13 +64,9 @@ theorem exists_isLevyProcessInLaw_forall_not_isRightContinuous :
       unitInterval.toNNReal_continuous.measurable hU₀ (measurable_const (a := (1 : ℝ))), ?_,
     fun ω ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
   · -- At time `1` the process vanishes off the null event `{u = 1}`.
-    have h1 : (fun ω : unitInterval ↦ update ((0 : ℝ≥0 → unitInterval → ℝ) · ω)
-        (unitInterval.toNNReal ω) 1 1) =ᵐ[volume] fun _ ↦ 0 := by
-      filter_upwards [measure_eq_zero_iff_ae_notMem.1 (hU₀ 1)] with ω hω
-      rw [mem_preimage, mem_singleton_iff] at hω
-      exact update_of_ne (Ne.symm hω) _ _
-    rw [Measure.map_congr h1]
-    simp
+    rw [Measure.map_congr
+      (update_ae_eq_of_measure_zero 0 unitInterval.toNNReal (fun _ ↦ 1) (hU₀ 1))]
+    simp [Pi.zero_def]
   · have : (𝓝[Ioi (unitInterval.toNNReal ω) \ {unitInterval.toNNReal ω}]
         unitInterval.toNNReal ω).NeBot := by
       rw [sdiff_singleton_eq_self (lt_irrefl _)]

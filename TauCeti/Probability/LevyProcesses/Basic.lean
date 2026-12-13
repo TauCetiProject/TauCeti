@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Measure.Update
 import TauCeti.Probability.Independence.Basic
 
 /-!
@@ -126,12 +127,9 @@ event `{U = t}`. -/
 theorem update (hX : IsLevyProcessInLaw X P) {U : Ω → ℝ≥0} (hU : Measurable U)
     (hU₀ : ∀ t, P (U ⁻¹' {t}) = 0) {V : Ω → ℝ} (hV : Measurable V) :
     IsLevyProcessInLaw (fun t ω ↦ Function.update (X · ω) (U ω) (V ω) t) P := by
-  refine hX.congr (fun t ↦ ?_) fun t ↦ ?_
-  · simp_rw [Function.update_apply, eq_comm (a := t)]
-    exact Measurable.ite (hU (measurableSet_singleton t)) hV (hX.measurable t)
-  · filter_upwards [measure_eq_zero_iff_ae_notMem.1 (hU₀ t)] with ω hω
-    rw [Set.mem_preimage, Set.mem_singleton_iff] at hω
-    exact (Function.update_of_ne (Ne.symm hω) (V ω) (X · ω)).symm
+  refine hX.congr (fun t ↦ ?_) fun t ↦ (update_ae_eq_of_measure_zero X U V (hU₀ t)).symm
+  simp_rw [Function.update_apply, eq_comm (a := t)]
+  exact Measurable.ite (hU (measurableSet_singleton t)) hV (hX.measurable t)
 
 /-- **Affine images.** If `X` is a Lévy process in law, so is `t ↦ b t + c X t`, for all real `b`
 and `c`. -/

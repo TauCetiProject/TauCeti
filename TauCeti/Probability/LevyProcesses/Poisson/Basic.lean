@@ -18,7 +18,7 @@ in law. The law of its value at time `t` is the Poisson law of mean `α t`, with
 `(α t, 0, α t δ₁)`; at `t = 1` this is the triplet `(α, 0, α δ₁)`, whose drift is `α` because the
 jump `1` lies inside the truncation. This is checked by an example at the end of the file. Its
 natural-valued regularization is a Lévy process
-(`TauCeti.Probability.IsFilteredPoissonProcess.exists_isLevyProcess_ae_eq`, in
+(`TauCeti.Probability.IsFilteredPoissonProcess.exists_isLevyProcess_version`, in
 `TauCeti.Probability.LevyProcesses.Poisson.Regularization`).
 
 Conversely, if the law at time `1` of a Lévy process in law is the Poisson law of mean `r`, pushed
