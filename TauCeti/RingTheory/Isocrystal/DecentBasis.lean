@@ -185,28 +185,21 @@ private theorem finrank_span_setOf_iterate_eq [Fintype ι] (hv : ∀ x, v (σ x)
 
 /-- If `σ` fixes `π`, a basis on which `Φ ^ r` is diagonal with entries `π ^ a i` is one on which
 `Φ ^ (r * m)` is diagonal with entries `π ^ (a i * m)`. -/
-private theorem iterate_mul_basis (hπ : π ≠ 0) (hσπ : σ π = π)
+private theorem iterate_mul_basis (hσπ : σ π = π)
     (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (m : ℕ) (i : ι) :
     Φ^[r * m] (e i) = π ^ (a i * m) • e i := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    have hσa : σ (π ^ a i) = π ^ a i := by rw [map_zpow₀, hσπ]
-    rw [Nat.mul_succ, iterate_add_apply, he, TauCeti.iterate_map_smulₛₗ, iterate_fixed hσa, ih,
-      smul_smul, ← zpow_add₀ hπ]
-    congr 2
-    push_cast
-    ring
+  rw [TauCeti.iterate_mul_apply_eq_pow_smul Φ (by rw [map_zpow₀, hσπ]) (he i) m, ← zpow_natCast,
+    ← zpow_mul]
 
-/-- **Multiples of a decent period.** If `σ` fixes `π ≠ 0`, Newton slopes `s` of `Φ` are computed
+/-- **Multiples of a decent period.** If `σ` fixes `π`, Newton slopes `s` of `Φ` are computed
 by a basis `f` and a period `n` that may be replaced by any multiple: with `b i = n * s i`, the
 iterate `Φ ^ (n * m)` acts on `f` by `π ^ (b i * m)` for every `m`. -/
-theorem HasNewtonSlopes.exists_basis_iterate_mul (hπ : π ≠ 0) (hσπ : σ π = π) {s : ι → ℚ}
+theorem HasNewtonSlopes.exists_basis_iterate_mul (hσπ : σ π = π) {s : ι → ℚ}
     (h : Φ.HasNewtonSlopes π s) :
     ∃ (f : Basis ι L V) (n : ℕ) (b : ι → ℤ), 0 < n ∧ (∀ i, (b i : ℚ) = n * s i) ∧
       ∀ m i, Φ^[n * m] (f i) = π ^ (b i * m) • f i := by
   obtain ⟨f, n, b, hn, hb, hf⟩ := h
-  exact ⟨f, n, b, hn, hb, iterate_mul_basis hπ hσπ hf⟩
+  exact ⟨f, n, b, hn, hb, iterate_mul_basis hσπ hf⟩
 
 end Coordinates
 
@@ -238,8 +231,8 @@ theorem HasNewtonSlopes.card_filter_eq (hv : ∀ x, v (σ x) = v x) (hπ : π �
   obtain ⟨e, r, a, hr, ha, he⟩ := hs
   obtain ⟨f, r', a', hr', ha', hf⟩ := ht
   -- Pass to the common period `r * r'`, where both bases diagonalize the same iterate of `Φ`.
-  have he' := iterate_mul_basis hπ hσπ he r'
-  have hf' := iterate_mul_basis hπ hσπ hf r
+  have he' := iterate_mul_basis hσπ he r'
+  have hf' := iterate_mul_basis hσπ hf r
   rw [mul_comm r' r] at hf'
   have key (c : ℤ) : #{i | a i * r' = c} = #{j | a' j * r = c} := by
     rw [← finrank_span_setOf_iterate_eq hv hπ hvπ he' c,

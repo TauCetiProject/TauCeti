@@ -130,7 +130,8 @@ theorem ofLpMultiplication_generator_resolvent_apply_apply (hp : p ≠ ∞) (m :
   let S := ContractionSemigroup.ofLpMultiplication hp
     (shiftedMultiplier m a hm)
   have hca : 0 < c + a := by linarith
-  have hρ := S.toStronglyContinuousSemigroup.mem_resolventSet_generator S.hasGrowthBound hca
+  have hρ :=
+    S.toStronglyContinuousSemigroup.mem_continuousResolventSet_generator S.hasGrowthBound hca
   rw [ofLpMultiplication, generator_expShift, LinearPMap.resolvent_subScalar hρ,
     generator_resolvent_eq _ S.hasGrowthBound hca,
     ← ContractionSemigroup.resolvent_eq_stronglyContinuousSemigroup_resolvent]
