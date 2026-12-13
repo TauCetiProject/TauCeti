@@ -25,7 +25,8 @@ and at `(k + 1, k)`. In particular it is symmetric.
 
 * `TauCeti.jacobiSymmetrizer_ne_zero`: the scalings `d_0, ..., d_k` are nonzero.
 * `TauCeti.diagonal_inv_mul_jacobiMatrix_mul_diagonal`: the conjugation formula.
-* `TauCeti.isSymm_diagonal_inv_mul_jacobiMatrix_mul_diagonal`: the conjugate is symmetric.
+* `TauCeti.isSymm_diagonal_inv_mul_jacobiMatrix_mul_diagonal`: the conjugate is symmetric, with
+  no sign condition.
 -/
 
 @[expose] public section
@@ -96,15 +97,39 @@ theorem diagonal_inv_mul_jacobiMatrix_mul_diagonal (b : ℕ → ℝ) {n : ℕ}
   · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁, jacobiMatrix_apply_eq_zero _ _ _ h₁, mul_zero,
       zero_mul]
 
-/-- If `a_k c_{k+1} > 0` for `k + 1 < n`, then the conjugate `D⁻¹ J_n D` of the Jacobi matrix
-`J_n = jacobiMatrix a b c n` by `D = diag(jacobiSymmetrizer a c)` is symmetric. -/
-theorem isSymm_diagonal_inv_mul_jacobiMatrix_mul_diagonal (b : ℕ → ℝ) {n : ℕ}
-    (h : ∀ k, k + 1 < n → 0 < a k * c (k + 1)) :
+/-- The two entries at `(k, k + 1)` and `(k + 1, k)` of the conjugate agree for any `x = a_k`,
+`y = c_{k+1}` and `d = d_k`, also when `x * y ≤ 0`, where both of them vanish. -/
+private theorem inv_mul_mul_eq_inv_mul_mul (x y d : ℝ) :
+    (d * (√(x * y) / x))⁻¹ * y * d = d⁻¹ * x * (d * (√(x * y) / x)) := by
+  by_cases hd : d = 0
+  · simp [hd]
+  by_cases ht : √(x * y) / x = 0
+  · simp [ht]
+  obtain ⟨hs, hx⟩ := div_ne_zero_iff.1 ht
+  have key : ∀ t : ℝ, t ≠ 0 → (d * t)⁻¹ * y * d = y / t ∧ d⁻¹ * x * (d * t) = x * t :=
+    fun t ht ↦ ⟨by field_simp, by field_simp⟩
+  rw [(key _ ht).1, (key _ ht).2, div_sqrt_mul_div_self (Real.sqrt_ne_zero'.1 hs),
+    mul_div_cancel₀ _ hx]
+
+/-- The conjugate `D⁻¹ J_n D` of the Jacobi matrix `J_n = jacobiMatrix a b c n` by
+`D = diag(jacobiSymmetrizer a c)` is symmetric. No sign condition on `a` and `c` is needed: when
+`a_k c_{k+1} ≤ 0`, the scalings `d_{k+1}, d_{k+2}, ...` vanish, and so do the entries of the
+conjugate at `(k, k + 1)` and `(k + 1, k)`. -/
+theorem isSymm_diagonal_inv_mul_jacobiMatrix_mul_diagonal (a b c : ℕ → ℝ) (n : ℕ) :
     (diagonal (fun i : Fin n ↦ (jacobiSymmetrizer a c i)⁻¹) * jacobiMatrix a b c n *
         diagonal (fun i : Fin n ↦ jacobiSymmetrizer a c i)).IsSymm := by
-  rw [diagonal_inv_mul_jacobiMatrix_mul_diagonal b h, isSymm_jacobiMatrix_iff]
-  intro k hk _
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hk
-  simp
+  refine IsSymm.ext fun i j ↦ ?_
+  rw [mul_diagonal, diagonal_mul, mul_diagonal, diagonal_mul]
+  obtain h₁ | h₁ | h₁ | h₁ : (i : ℕ) = j ∨ (j : ℕ) = i + 1 ∨ (i : ℕ) = j + 1 ∨
+      ((i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) := by omega
+  · rw [Fin.ext h₁]
+  · rw [jacobiMatrix_apply_subdiag _ _ _ h₁, jacobiMatrix_apply_superdiag _ _ _ h₁, h₁,
+      jacobiSymmetrizer_succ]
+    exact inv_mul_mul_eq_inv_mul_mul _ _ _
+  · rw [jacobiMatrix_apply_superdiag _ _ _ h₁, jacobiMatrix_apply_subdiag _ _ _ h₁, h₁,
+      jacobiSymmetrizer_succ]
+    exact (inv_mul_mul_eq_inv_mul_mul _ _ _).symm
+  · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁.symm, jacobiMatrix_apply_eq_zero _ _ _ h₁, mul_zero,
+      zero_mul, mul_zero, zero_mul]
 
 end TauCeti
