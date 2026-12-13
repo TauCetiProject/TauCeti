@@ -52,24 +52,6 @@ namespace TauCeti.Floer
 
 variable {ι : Type*} [Fintype ι]
 
-/-- Moving `w` by at most `(1 + |w|) / 2` changes `(1 + |w|²)⁻¹` by at most the factor `8`, in
-either direction. -/
-private theorem inv_one_add_norm_sq_le_of_norm_sub_le {w w' : ℂ} (h : ‖w' - w‖ ≤ (1 + ‖w‖) / 2) :
-    (1 + ‖w'‖ ^ 2)⁻¹ ≤ 8 * (1 + ‖w‖ ^ 2)⁻¹ ∧ (1 + ‖w‖ ^ 2)⁻¹ ≤ 8 * (1 + ‖w'‖ ^ 2)⁻¹ := by
-  set a := ‖w‖
-  set b := ‖w'‖
-  have ha : 0 ≤ a := norm_nonneg _
-  have hb : 0 ≤ b := norm_nonneg _
-  have hba : b ≤ a + (1 + a) / 2 := (norm_le_norm_add_norm_sub' w' w).trans (by linarith)
-  have hab : a ≤ b + (1 + a) / 2 := by
-    refine (norm_le_norm_add_norm_sub' w w').trans ?_
-    rw [norm_sub_rev]
-    linarith
-  constructor <;> rw [← div_eq_mul_inv, inv_eq_one_div, div_le_div_iff₀ (by positivity)
-    (by positivity)]
-  · nlinarith [sq_nonneg (2 * b - 1)]
-  · nlinarith [sq_nonneg (a - 1)]
-
 /-- **The cylindrical weight of a sphere with moving input ends has bounded geometry**: the ball
 of radius `1 / (4 √(ρ z))` about a point `z` of the plane minus the centers `c i` lies off the
 centers, and on it the weight `ρ(w) = ∑ i |w - c i|⁻² + (1 + |w|²)⁻¹` stays within the factor `8` of
@@ -85,12 +67,8 @@ theorem hasBoundedGeometry_movingEndsWeight (c : ι → ℂ) :
     set w' := Complex.equivRealProdCLM.symm y
     set r := (√(movingEndsWeight c z))⁻¹
     -- The complex distance between the two points is at most `r / 2`.
-    have hd : ‖w' - w‖ ≤ r / 2 := by
-      rw [← map_sub]
-      refine (norm_equivRealProdCLM_symm_le_two_mul _).trans ?_
-      have h := mem_ball_iff_norm.1 hy
-      have h4 : (1 : ℝ) / 4 / √(movingEndsWeight c z) = r / 4 := by ring
-      linarith
+    have hd : ‖w' - w‖ ≤ r / 2 :=
+      (norm_equivRealProdCLM_symm_sub_lt_two_mul_of_mem_ball hy).le.trans_eq (by ring)
     -- Each term `|w - c i|⁻²` changes by at most the factor `4`.
     have hdi (i : ι) : ‖(w' - c i) - (w - c i)‖ ≤ ‖w - c i‖ / 2 := by
       rw [sub_sub_sub_cancel_right]
@@ -105,8 +83,10 @@ theorem hasBoundedGeometry_movingEndsWeight (c : ι → ℂ) :
         inv_four_mul_inv_norm_sq_le_inv_norm_sq_of_norm_sub_le_half (hdi i)
     -- The term `(1 + |w|²)⁻¹` changes by at most the factor `8`.
     have hr : r ≤ 1 + ‖w‖ := inv_sqrt_movingEndsWeight_le c z
-    have hT := inv_one_add_norm_sq_le_of_norm_sub_le (w := w) (w' := w') (by linarith)
-    refine ⟨fun i ↦ ?_, by linarith [hT.1], by linarith [hT.2]⟩
+    have hdT : ‖w' - w‖ ≤ (1 + ‖w‖) / 2 := by linarith
+    have hT₁ := inv_one_add_norm_sq_le_eight_mul_inv_one_add_norm_sq_of_norm_sub_le hdT
+    have hT₂ := inv_eight_mul_inv_one_add_norm_sq_le_inv_one_add_norm_sq_of_norm_sub_le hdT
+    refine ⟨fun i ↦ ?_, by linarith, by linarith⟩
     have hp := (half_pos (norm_pos_iff.2 (sub_ne_zero.2 (hz i)))).trans_le
       (half_norm_le_norm_of_norm_sub_le_half (hdi i))
     exact sub_ne_zero.1 (norm_pos_iff.1 hp)

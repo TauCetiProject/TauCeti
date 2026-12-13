@@ -28,9 +28,11 @@ complement is finite (`TauCeti.finite_compl_setOf_forall_equivRealProdCLM_symm_n
 Euclidean norm `‖w‖` of the point `w` with real coordinates `z` has `‖w‖² = z.1² + z.2²`
 (`TauCeti.sq_norm_equivRealProdCLM_symm`) and lies between the sup norm `‖z‖`
 (`TauCeti.norm_le_norm_equivRealProdCLM_symm`) and twice it
-(`TauCeti.norm_equivRealProdCLM_symm_le_two_mul`), so the disc `‖w‖ ≤ r` lies in the square
-`‖z‖ ≤ r` (`TauCeti.setOf_norm_equivRealProdCLM_symm_le_subset_closedBall`), and distances to a
-point compare in the same way (`TauCeti.norm_equivRealProdCLM_sub_le`,
+(`TauCeti.norm_equivRealProdCLM_symm_le_two_mul`), so points in a sup-norm ball of radius `r`
+correspond to points of `ℂ` less than `2 r` apart
+(`TauCeti.norm_equivRealProdCLM_symm_sub_lt_two_mul_of_mem_ball`), and the disc `‖w‖ ≤ r` lies
+in the square `‖z‖ ≤ r` (`TauCeti.setOf_norm_equivRealProdCLM_symm_le_subset_closedBall`), and
+distances to a point compare in the same way (`TauCeti.norm_equivRealProdCLM_sub_le`,
 `TauCeti.norm_sub_equivRealProdCLM_symm_le_two_mul`), so discs and punctured discs map into the
 corresponding sup-norm balls (`TauCeti.mapsTo_equivRealProdCLM_ball`,
 `TauCeti.mapsTo_equivRealProdCLM_ball_diff_singleton`). Punctured neighbourhoods correspond
@@ -145,6 +147,14 @@ theorem norm_equivRealProdCLM_symm_le_two_mul (z : ℝ × ℝ) :
   have h₂ := norm_snd_le z
   rw [Real.norm_eq_abs] at h₁ h₂
   linarith
+
+/-- If `y` lies in the sup-norm ball of radius `r` about `z`, then the corresponding points of `ℂ`
+are less than `2 r` apart. -/
+theorem norm_equivRealProdCLM_symm_sub_lt_two_mul_of_mem_ball {y z : ℝ × ℝ} {r : ℝ}
+    (h : y ∈ Metric.ball z r) :
+    ‖Complex.equivRealProdCLM.symm y - Complex.equivRealProdCLM.symm z‖ < 2 * r := by
+  rw [← map_sub]
+  exact (norm_equivRealProdCLM_symm_le_two_mul _).trans_lt (by linarith [mem_ball_iff_norm.1 h])
 
 /-- The disc `‖w‖ ≤ r` of the plane, read in the real coordinates, lies in the square
 `‖z‖ ≤ r` of the sup norm. -/
