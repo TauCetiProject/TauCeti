@@ -86,6 +86,9 @@ depends on the cutoffs only through their values at the point.
   `TauCeti.classicalPrincipalSymbolLinearMap` is the principal symbol as a linear map from the
   operators of order `m` to it, with kernel the operators of order `m - 1`
   (`TauCeti.ker_classicalPrincipalSymbolLinearMap`).
+* `TauCeti.apply_smul_of_mem_homogeneousCotangentSymbols`: the homogeneity law
+  `q(x, t ξ) = t ^ m q(x, ξ)` of a real-valued member `q` of
+  `TauCeti.homogeneousCotangentSymbols m`, for `t > 0`.
 * `TauCeti.mul_inv_mem_homogeneousCotangentSymbols`, `TauCeti.inv_mem_homogeneousCotangentSymbols`:
   the inverse of a smooth homogeneous function of degree `m` on the cotangent bundle, where it
   vanishes at no nonzero covector, is smooth and homogeneous of degree `-m`; outside that set it
@@ -335,6 +338,17 @@ theorem mem_homogeneousCotangentSymbols_iff
       ∀ e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M,
         ContDiffOn ℝ ∞ (chartCotangentSymbol s e) (e.target ×ˢ {η | η ≠ 0}) :=
   Iff.rfl
+
+omit [T2Space M] in
+/-- A real-valued homogeneous function `q` of degree `m`, as a member of
+`TauCeti.homogeneousCotangentSymbols`, satisfies `q(x, t ξ) = t ^ m q(x, ξ)` for `t > 0`. -/
+theorem apply_smul_of_mem_homogeneousCotangentSymbols
+    {q : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
+    (hq : (fun x ξ ↦ (q x ξ : ℂ)) ∈ homogeneousCotangentSymbols n M m) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) {t : ℝ} (ht : 0 < t) :
+    q x (t • ξ) = t ^ m * q x ξ :=
+  Complex.ofReal_injective (((mem_homogeneousCotangentSymbols_iff.1 hq).2.1 x ξ t ht).trans
+    (Complex.ofReal_mul _ _).symm)
 
 omit [T2Space M] in
 /-- **The cut-off inverse of a homogeneous symbol.** Let `s` be a smooth positively homogeneous

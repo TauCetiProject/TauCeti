@@ -105,16 +105,6 @@ section Chart
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
 
-/-- A real-valued homogeneous function `q` of degree `k`, as a member of
-`TauCeti.homogeneousCotangentSymbols`, satisfies `q(x, t ξ) = t ^ k q(x, ξ)` for `t > 0`. -/
-private theorem apply_smul_of_mem_homogeneousCotangentSymbols {k : ℝ}
-    {q : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
-    (hq : (fun x ξ ↦ (q x ξ : ℂ)) ∈ homogeneousCotangentSymbols n M k) (x : M)
-    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) {t : ℝ} (ht : 0 < t) :
-    q x (t • ξ) = t ^ k * q x ξ :=
-  Complex.ofReal_injective (((mem_homogeneousCotangentSymbols_iff.1 hq).2.1 x ξ t ht).trans
-    (Complex.ofReal_mul _ _).symm)
-
 /-- The reading in a chart of a real-valued smooth positively homogeneous function `q` of positive
 degree, positive at the nonzero covectors: it is continuous on the chart target times all
 frequencies, smooth at the nonzero frequencies, nonnegative, and positive exactly at the nonzero
@@ -191,30 +181,6 @@ private theorem contDiffAt_conicCutoff_mul_chartCotangentSymbol (χ : ConicCutof
     · exact add_pos_of_nonneg_of_pos hA0 (hBpos.2 h)
   · exact (((mem_homogeneousCotangentSymbols_iff.1 hs).2.2 c hc).contDiffAt
       ((c.open_target.prod isOpen_ne).mem_nhds ⟨hw, hApos.1 h⟩)).comp w hπ.contDiffAt
-
-/-- If the chart expression `e ∘ ι` of a map `ι : N → M` reads as `G ∘ c` through a chart `c` of
-`N` of the `C¹` maximal atlas, and `G` has derivative `L` at `c y`, then the derivative of `e`
-along `dι_y v` is `L (dc_y v)`. -/
-private theorem mvfderiv_mfderiv_apply_of_eqOn {d : ℕ} {N : Type*} [TopologicalSpace N]
-    [ChartedSpace (CoordinateSpace d) N] [IsManifold 𝓘(ℝ, CoordinateSpace n) 1 M]
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)} (he : e ∈ atlas (CoordinateSpace n) M)
-    {c : OpenPartialHomeomorph N (CoordinateSpace d)}
-    (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace d) 1 N) {ι : N → M} {y : N}
-    (hy : y ∈ c.source) (hιy : ι y ∈ e.source)
-    (hι : MDifferentiableAt 𝓘(ℝ, CoordinateSpace d) 𝓘(ℝ, CoordinateSpace n) ι y)
-    {G : CoordinateSpace d → CoordinateSpace n} {L : CoordinateSpace d →L[ℝ] CoordinateSpace n}
-    (hG : HasFDerivAt G L (c y)) (hιG : Set.EqOn (e ∘ ι) (G ∘ c) c.source)
-    (v : TangentSpace 𝓘(ℝ, CoordinateSpace d) y) :
-    mvfderiv 𝓘(ℝ, CoordinateSpace n) e (ι y) (mfderiv 𝓘(ℝ, CoordinateSpace d)
-      𝓘(ℝ, CoordinateSpace n) ι y v) =
-      L (mfderiv 𝓘(ℝ, CoordinateSpace d) 𝓘(ℝ, CoordinateSpace d) c y v) := by
-  rw [← mvfderiv_comp_apply y (mdifferentiableAt_atlas he hιy) hι v,
-    mvfderiv_apply_eq_fderiv_comp_symm hc hy]
-  -- Near `c y`, the reading of `e ∘ ι` in `c` is `G`.
-  have hev : (e ∘ ι) ∘ c.symm =ᶠ[𝓝 (c y)] G := by
-    filter_upwards [c.open_target.mem_nhds (c.map_source hy)] with z hz
-    rw [Function.comp_apply, hιG (c.map_target hz), Function.comp_apply, c.right_inv hz]
-  rw [(hG.congr_of_eventuallyEq hev).fderiv]
 
 end Chart
 

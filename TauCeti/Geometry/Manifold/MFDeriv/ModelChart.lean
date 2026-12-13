@@ -37,6 +37,8 @@ open set.
 * `TauCeti.mfderiv_eq_fderiv_comp_of_eqOn`: `df_y = dh_{e y} ∘ de_y` where `f = h ∘ e`.
 * `TauCeti.mvfderiv_apply_eq_fderiv_comp_symm`: the chain rule through a chart of the maximal
   atlas, `dg_y v = d(g ∘ e⁻¹)_{e y} (de_y v)`.
+* `TauCeti.mvfderiv_mfderiv_apply_of_eqOn`: if `e ∘ ι = G ∘ c` for a chart `c` of the source of
+  `ι`, then `de (dι_y v) = dG_{c y} (dc_y v)`.
 * `TauCeti.isInvertible_mfderiv_chart`: the derivative of a chart of the `C^1` maximal atlas is
   invertible, and so is the derivative of its inverse (`TauCeti.isInvertible_mfderiv_chart_symm`)
   and the derivative read in the model space (`TauCeti.isInvertible_mvfderiv_chart`).
@@ -144,6 +146,26 @@ theorem mvfderiv_apply_eq_fderiv_comp_symm (he : e ∈ IsManifold.maximalAtlas �
   -- `mvfderiv` is `mfderiv` followed by the identification of the tangent space of `F` at `g y`
   -- with `F`, which is the identity.
   rfl
+
+/-- If the chart expression `e ∘ ι` of a map `ι : N → M` reads as `G ∘ c` through a chart `c` of
+`N` of the `C^1` maximal atlas, and `G` has derivative `L` at `c y`, then the derivative of `e`
+along `dι_y v` is `L (dc_y v)`. -/
+theorem mvfderiv_mfderiv_apply_of_eqOn [IsManifold 𝓘(𝕜, E) 1 M] {D : Type*}
+    [NormedAddCommGroup D] [NormedSpace 𝕜 D] {N : Type*} [TopologicalSpace N] [ChartedSpace D N]
+    (he : e ∈ atlas E M) {c : OpenPartialHomeomorph N D}
+    (hc : c ∈ IsManifold.maximalAtlas 𝓘(𝕜, D) 1 N) {ι : N → M} {y : N} (hy : y ∈ c.source)
+    (hιy : ι y ∈ e.source) (hι : MDifferentiableAt 𝓘(𝕜, D) 𝓘(𝕜, E) ι y) {G : D → E}
+    {L : D →L[𝕜] E} (hG : HasFDerivAt G L (c y)) (hιG : EqOn (e ∘ ι) (G ∘ c) c.source)
+    (v : TangentSpace 𝓘(𝕜, D) y) :
+    mvfderiv 𝓘(𝕜, E) e (ι y) (mfderiv 𝓘(𝕜, D) 𝓘(𝕜, E) ι y v) =
+      L (mfderiv 𝓘(𝕜, D) 𝓘(𝕜, D) c y v) := by
+  rw [← mvfderiv_comp_apply y (mdifferentiableAt_atlas he hιy) hι v,
+    mvfderiv_apply_eq_fderiv_comp_symm hc hy]
+  -- Near `c y`, the reading of `e ∘ ι` in `c` is `G`.
+  have hev : (e ∘ ι) ∘ c.symm =ᶠ[𝓝 (c y)] G := by
+    filter_upwards [c.open_target.mem_nhds (c.map_source hy)] with z hz
+    rw [Function.comp_apply, hιG (c.map_target hz), Function.comp_apply, c.right_inv hz]
+  rw [(hG.congr_of_eventuallyEq hev).fderiv]
 
 /-- `isInvertible_mfderiv_extend` for a chart of the `C^1` maximal atlas of a manifold modelled on
 its own model space, where the extended chart is the chart itself. -/
