@@ -46,11 +46,12 @@ on `[0, ∞)` but decreasing.
 
 Let `P = V * Vᴴ` be the range projection of the isometry `V`, let `c ≤ A ≤ d` with `c` the least
 point of the spectrum of `A`, and let `X = Vᴴ * A * V`. For `ε > 0` the weighted pinching
-inequality `A - c ≤ (1 + ε) • P (A - c) P + (1 + ε⁻¹) • (1 - P) (A - c) (1 - P)` bounds `A` by a
-Hermitian `M` that acts on the range of `V` as `Z = X + ε • (X - c)` and on its orthogonal
-complement as a scalar. Then `cfc f A ≤ cfc f M` by monotonicity, and compressing by `V` gives
-`Vᴴ * cfc f A * V ≤ cfc f Z`, since `M * V = V * Z`. As `ε → 0`, `Z` decreases to `X` and
-`cfc f Z → cfc f X` by continuity of `f`. Davis's criterion
+inequality `A - c ≤ (1 + ε) • P (A - c) P + (1 + ε⁻¹) • (1 - P) (A - c) (1 - P)`
+(`Matrix.le_smul_mul_mul_add_smul_mul_mul`) bounds `A` by a Hermitian `M` that acts on the
+range of `V` as `Z = X + ε • (X - c)` and on its orthogonal complement as a scalar. Then
+`cfc f A ≤ cfc f M` by monotonicity, and compressing by `V` gives `Vᴴ * cfc f A * V ≤ cfc f Z`,
+since `M * V = V * Z`. As `ε → 0`, `Z` decreases to `X` and `cfc f Z → cfc f X` by continuity of
+`f`. Davis's criterion
 `TauCeti.isOperatorConvexOn_iff_forall_cfc_conjTranspose_mul_mul_le`, applied to `-f`, turns the
 compression inequality into operator concavity, and the Hansen–Pedersen inequality gives the
 contraction form. This replaces the unitary dilation of a contraction in Bhatia's proof by the
@@ -80,38 +81,6 @@ namespace TauCeti
 variable {f : ℝ → ℝ} {I : Set ℝ}
 variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
-/-- A Hermitian matrix over a nonempty index type dominates a scalar from every set containing its
-spectrum, namely its least eigenvalue. -/
-private theorem exists_mem_algebraMap_le [Nonempty m] {A : Matrix m m ℂ} (hA : A.IsHermitian)
-    (hAI : spectrum ℝ A ⊆ I) : ∃ c ∈ I, algebraMap ℝ (Matrix m m ℂ) c ≤ A := by
-  obtain ⟨c, hc, hmin⟩ := Set.exists_min_image _ id A.finite_real_spectrum
-    (ContinuousFunctionalCalculus.spectrum_nonempty A hA.isSelfAdjoint)
-  exact ⟨c, hAI hc, algebraMap_le_of_le_spectrum hmin hA.isSelfAdjoint⟩
-
-/-- A Hermitian matrix dominating a scalar of an upper set `I` has its spectrum in `I`. -/
-private theorem spectrum_subset_of_algebraMap_le (hI : IsUpperSet I) {c : ℝ} (hc : c ∈ I)
-    {B : Matrix m m ℂ} (hB : B.IsHermitian) (h : algebraMap ℝ (Matrix m m ℂ) c ≤ B) :
-    spectrum ℝ B ⊆ I := fun x hx ↦
-  hI ((algebraMap_le_iff_le_spectrum hB.isSelfAdjoint).1 h x hx) hc
-
-/-- The weighted pinching bound: for `0 ≤ A`, a Hermitian `P` and `ε > 0`,
-`A ≤ (1 + ε) • (P * A * P) + (1 + ε⁻¹) • ((1 - P) * A * (1 - P))`. -/
-private theorem le_smul_mul_mul_add_smul_mul_mul {A P : Matrix m m ℂ} (hA : 0 ≤ A)
-    (hP : Pᴴ = P) {ε : ℝ} (hε : 0 < ε) :
-    A ≤ (1 + ε) • (P * A * P) + (1 + ε⁻¹) • ((1 - P) * A * (1 - P)) := by
-  set R : Matrix m m ℂ := ε • P - (1 - P) with hR_def
-  have hR : Rᴴ = R := by
-    simp [hR_def, conjTranspose_sub, conjTranspose_smul, hP]
-  have h0 : 0 ≤ ε⁻¹ • (Rᴴ * A * R) := by
-    refine smul_nonneg (inv_nonneg.2 hε.le) ?_
-    simpa using R.conjTranspose_mul_mul_le_conjTranspose_mul_mul hA
-  rw [← sub_nonneg]
-  convert h0 using 1
-  rw [hR, hR_def]
-  simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
-    Matrix.mul_one, smul_sub, smul_smul]
-  match_scalars <;> field_simp <;> ring
-
 /-- The block bound behind the compression inequality. For an isometry `V` with range projection
 `P = V * Vᴴ`, a Hermitian `A` with `c ≤ A ≤ d`, its compression `X = Vᴴ * A * V` and `ε > 0`,
 `A ≤ V * (X + ε • (X - c)) * Vᴴ + (c + (1 + ε⁻¹) * (d - c)) • (1 - P)`. -/
@@ -130,9 +99,9 @@ private theorem le_mul_mul_conjTranspose_add_smul_one_sub {A : Matrix m m ℂ} {
       (d - c) • (1 - V * Vᴴ) := by
     have h := (1 - V * Vᴴ).conjTranspose_mul_mul_le_conjTranspose_mul_mul
       (sub_le_sub_right hAd (algebraMap ℝ (Matrix m m ℂ) c))
-    rwa [hQh, ← map_sub, Algebra.algebraMap_eq_smul_one (d - c), Matrix.mul_smul, Matrix.mul_one,
-      Matrix.smul_mul, hQ] at h
-  have h1 := le_smul_mul_mul_add_smul_mul_mul hA' hPh hε
+    simpa [Algebra.algebraMap_eq_smul_one, ← sub_smul, Matrix.mul_smul, Matrix.smul_mul, hQ, hQh]
+      using h
+  have h1 := Matrix.le_smul_mul_mul_add_smul_mul_mul hA' hPh hε
   have h4 : (1 + ε⁻¹) • ((1 - V * Vᴴ) * (A - algebraMap ℝ (Matrix m m ℂ) c) * (1 - V * Vᴴ)) ≤
       (1 + ε⁻¹) • ((d - c) • (1 - V * Vᴴ)) :=
     smul_le_smul_of_nonneg_left h2 (by positivity)
@@ -170,7 +139,7 @@ private theorem IsOperatorMonotoneOn.conjTranspose_mul_cfc_mul_le_cfc_add_smul
     simp [hM_def, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_assoc, hV]
   calc Vᴴ * cfc f A * V ≤ Vᴴ * cfc f M * V :=
         V.conjTranspose_mul_mul_le_conjTranspose_mul_mul (hf.cfc_le_cfc hAI
-          (spectrum_subset_of_algebraMap_le hI hcI hM (hcA.trans hAM)) hAM)
+          (hM.spectrum_subset_of_algebraMap_le hI hcI (hcA.trans hAM)) hAM)
     _ = cfc f Z := by
       rw [Matrix.mul_assoc, hM.cfc_mul_eq_mul_cfc hZ hMV f, ← Matrix.mul_assoc, hV,
         Matrix.one_mul]
@@ -195,7 +164,7 @@ theorem IsOperatorMonotoneOn.conjTranspose_mul_cfc_mul_le
       ext i j
       simp [Matrix.mul_apply]
     exact one_ne_zero h1
-  obtain ⟨c, hcI, hcA⟩ := exists_mem_algebraMap_le hA hAI
+  obtain ⟨c, hcI, hcA⟩ := hA.exists_mem_algebraMap_le hAI
   obtain ⟨d, hd⟩ := A.finite_real_spectrum.bddAbove
   have hAd : A ≤ algebraMap ℝ (Matrix m m ℂ) d := le_algebraMap_of_spectrum_le hd hA.isSelfAdjoint
   set X := Vᴴ * A * V
@@ -211,7 +180,7 @@ theorem IsOperatorMonotoneOn.conjTranspose_mul_cfc_mul_le
   have hlim : Tendsto (fun ε ↦ cfc (fun x ↦ f (x + ε * (x - c))) X) (𝓝[>] 0)
       (𝓝 (cfc f X)) := by
     refine tendsto_cfc_fun_of_finite_spectrum X.finite_real_spectrum fun x hx ↦ ?_
-    have hxI := spectrum_subset_of_algebraMap_le hI hcI hX hcX hx
+    have hxI := hX.spectrum_subset_of_algebraMap_le hI hcI hcX hx
     have hcx : c ≤ x := (algebraMap_le_iff_le_spectrum hX.isSelfAdjoint).1 hcX x hx
     have hcont : Tendsto (fun ε : ℝ ↦ x + ε * (x - c)) (𝓝 0) (𝓝 x) := by
       simpa using ((continuous_id.mul continuous_const).const_add x).tendsto (0 : ℝ)
@@ -228,9 +197,7 @@ concave on `I`. -/
 theorem IsOperatorMonotoneOn.isOperatorConcaveOn (hf : IsOperatorMonotoneOn f I)
     (hI : IsUpperSet I) (hc : ContinuousOn f I) : IsOperatorConcaveOn f I :=
   isOperatorConcaveOn_iff.2 <| isOperatorConvexOn_iff_forall_cfc_conjTranspose_mul_mul_le.2
-    fun hA hAI _ hV ↦ by
-      rw [cfc_neg .., cfc_neg .., Matrix.mul_neg, Matrix.neg_mul, neg_le_neg_iff]
-      exact hf.conjTranspose_mul_cfc_mul_le hI hc hA hAI hV
+    fun hA hAI _ hV ↦ by simpa [cfc_neg] using hf.conjTranspose_mul_cfc_mul_le hI hc hA hAI hV
 
 /-- **Compression by a contraction lowers a nonnegative operator monotone function.** Let `f` be
 operator monotone and continuous on an upper set `I` containing `0`, with `0 ≤ f 0`. For a
@@ -243,7 +210,7 @@ theorem IsOperatorMonotoneOn.conjTranspose_mul_cfc_mul_le_of_conjTranspose_mul_s
     Kᴴ * cfc f A * K ≤ cfc f (Kᴴ * A * K) := by
   have h := IsOperatorConvexOn.cfc_conjTranspose_mul_mul_le_of_conjTranspose_mul_self_le_one
     (isOperatorConcaveOn_iff.1 (hf.isOperatorConcaveOn hI hc)) h0 (neg_nonpos.2 hf0) hA hAI hK
-  rwa [cfc_neg .., cfc_neg .., Matrix.mul_neg, Matrix.neg_mul, neg_le_neg_iff] at h
+  simpa [cfc_neg] using h
 
 /-- **Operator concave functions bounded below on a half-line are operator monotone.** A function
 that is operator concave on an upper set `I` of `ℝ` and bounded below on `I` is operator monotone
@@ -254,7 +221,7 @@ theorem IsOperatorConcaveOn.isOperatorMonotoneOn (hf : IsOperatorConcaveOn f I)
   refine isOperatorMonotoneOn_iff.2 fun k ↦ isMatrixMonotoneOn_iff.2 fun A B hA hB hAI _ hAB ↦ ?_
   cases isEmpty_or_nonempty (Fin k)
   · exact le_of_eq (Subsingleton.elim _ _)
-  obtain ⟨c, hcI, hcA⟩ := exists_mem_algebraMap_le hA hAI
+  obtain ⟨c, hcI, hcA⟩ := hA.exists_mem_algebraMap_le hAI
   -- for `t ∈ (0, 1]`, `B = (1 - t) • A + t • D` with `D = A + t⁻¹ • (B - A) ≥ A`
   have key : ∀ t ∈ Ioc (0 : ℝ) 1,
       (1 - t) • cfc f A + t • algebraMap ℝ (Matrix (Fin k) (Fin k) ℂ) b ≤ cfc f B := by
@@ -263,7 +230,7 @@ theorem IsOperatorConcaveOn.isOperatorMonotoneOn (hf : IsOperatorConcaveOn f I)
     have hD : D.IsHermitian := hA.add ((hB.sub hA).smul (.all _))
     have hAD : A ≤ D :=
       le_add_of_nonneg_right (smul_nonneg (inv_nonneg.2 ht.1.le) (sub_nonneg.2 hAB))
-    have hDI : spectrum ℝ D ⊆ I := spectrum_subset_of_algebraMap_le hI hcI hD (hcA.trans hAD)
+    have hDI : spectrum ℝ D ⊆ I := hD.spectrum_subset_of_algebraMap_le hI hcI (hcA.trans hAD)
     have hBD : (1 - t) • A + t • D = B := by
       rw [hD_def, smul_add, smul_smul, mul_inv_cancel₀ ht.1.ne', one_smul]
       module
