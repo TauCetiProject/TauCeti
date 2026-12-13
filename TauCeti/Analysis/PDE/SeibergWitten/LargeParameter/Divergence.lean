@@ -16,13 +16,13 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism.S
 # The divergence of the curvature at a solution of the large-parameter equations
 
 On a symplectic four-manifold Taubes writes the Seiberg–Witten equations perturbed by `r ω` for
-the normalized spinor `χ` and a connection `A₀ + 2 i b` on the determinant line, whose spin
-connection is the twisted connection `∇' = ∇ + b ⊗ J` (`CovariantDerivative.smulRightOneForm`),
+the normalized spinor `χ` and a connection `A₀ + 2 i θ` on the determinant line, whose spin
+connection is the twisted connection `∇' = ∇ + θ ⊗ J` (`CovariantDerivative.smulRightOneForm`),
 with `∇` the spin connection of the reference connection `A₀` and `J` the multiplication by `i`.
 The equations are the Dirac equation `D' χ = 0` and the curvature equation, which prescribes the
-self-dual part of `db`:
+self-dual part of `dθ`:
 
-`db + ⋆db = (r / 4) σ_χ + ζ`.
+`dθ + ⋆dθ = (r / 4) σ_χ + ζ`.
 
 Here `σ_χ(u, w) = ⟪χ, c(u) c(w) J χ⟫` is the Clifford two-form of `χ` (`TauCeti.cliffordTwoForm`),
 which is `4 q(χ)` read on two-forms, and the field `ζ` of bilinear forms collects the terms that do
@@ -34,11 +34,12 @@ The divergence `∑ᵢ (∇'_{eᵢ} R')(·, eᵢ)` of the curvature of `∇'` is
 differentiated Weitzenböck inequalities behind Taubes's gradient bound
 (`TauCeti.SeibergWitten.innerCovariantDerivative_self_add_mul_innerCovariantDerivative_self_le`).
 The covariant derivative of the curvature is not controlled by the equations, but its divergence
-is. In dimension four the divergence of the twisted curvature is that of `∇` plus the divergence
-of `db + ⋆db` times `J`
+is. In dimension four the divergence of the twisted curvature is that of `∇` plus the contraction
+`∑ᵢ (∇ᵀ_{eᵢ} (dθ + ⋆dθ))(·, eᵢ)` times `J`
 (`CovariantDerivative.IsMetricCompatible.`
-`sum_derivCurvatureTensor_addOneForm_smulRightOneForm_eq_add_smul`), and at a solution of the Dirac
-equation the divergence of `σ_χ` is the current `2 ⟪∇' χ, J χ⟫`
+`sum_derivCurvatureTensor_addOneForm_smulRightOneForm_eq_add_smul`). Since `dθ + ⋆dθ` is
+alternating, this contraction is minus its divergence `∑ᵢ (∇ᵀ_{eᵢ} (dθ + ⋆dθ))(eᵢ, ·)`, and at a
+solution of the Dirac equation the divergence of `σ_χ` is the current `2 ⟪∇' χ, J χ⟫`
 (`CovariantDerivative.divergenceBilinearTensor_cliffordTwoForm_of_diracOperator_eq_zero`), which
 involves only the first derivative of `χ`. So, at a point `x` with an orthonormal basis `(eᵢ)`,
 `∑ᵢ (∇'_{eᵢ} R')(a, eᵢ) s` is
