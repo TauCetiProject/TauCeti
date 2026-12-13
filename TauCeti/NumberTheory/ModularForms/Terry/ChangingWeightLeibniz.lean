@@ -46,7 +46,8 @@ theorem serreBinomialProduct_zero (F G : ℕ → ℍ → ℂ) :
     serreBinomialProduct F G 0 = F 0 * G 0 := by
   simp [serreBinomialProduct]
 
-/-- Pascal's identity and the native first-order Leibniz rule give the changing-weight recurrence. -/
+/-- Pascal's identity and the native first-order Leibniz rule give the changing-weight
+recurrence. -/
 theorem serreBinomialProduct_succ (a b : ℂ) (F G : ℕ → ℍ → ℂ)
     (hF0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F 0))
     (hG0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (G 0))
@@ -102,7 +103,8 @@ theorem serreBinomialProduct_succ (a b : ℂ) (F G : ℕ → ℍ → ℂ)
         (Finset.sum_choose_succ_mul (R := ℂ) (fun i j => F i z * G j z) n)
     _ = _ := add_comm _ _
 
-/-- The binomial product is the unique sequence with the product initial value and this recurrence. -/
+/-- The binomial product is the unique sequence with the product initial value and this
+recurrence. -/
 theorem serreBinomialProduct_unique (a b : ℂ) (F G H : ℕ → ℍ → ℂ)
     (hF0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F 0))
     (hG0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (G 0))
