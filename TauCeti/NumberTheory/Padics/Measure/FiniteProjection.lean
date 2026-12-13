@@ -130,8 +130,9 @@ values of the test function. -/
 theorem ofFiniteCoefficients_apply (c : A →₀ R) (f : C(A, R)) :
     ofFiniteCoefficients c f = c.sum fun a r ↦ r * f a := by
   classical
+  let : IsZeroApply D(A, R) := {}
   rw [ofFiniteCoefficients, Finsupp.linearCombination_apply,
-    Finsupp.sum_apply'' _ _ _ (by rfl) (by intros; rfl)]
+    Finsupp.sum_apply]
   simp only [_root_.smul_apply, dirac_apply, smul_eq_mul]
 
 /-- Finite projection along the identity recovers the coefficients used to build a measure. -/

@@ -87,7 +87,7 @@ theorem subgroupCharSum_mul_subgroupCharSum_coeff (A B : Subgroup G) [Fintype A]
       ∑ p : A × B, MonoidAlgebra.single ((p.1 : G) * p.2) (χ ((p.1 : G) * p.2)) := by
     simp [subgroupCharSum_def, Finset.sum_mul_sum, Fintype.sum_prod_type,
       MonoidAlgebra.smul_single]
-  rw [hprod, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [hprod, MonoidAlgebra.coeff_sum, sum_apply]
   simp only [MonoidAlgebra.coeff_single, Finsupp.single_apply]
   split_ifs with hg
   · -- The pairs `(a, b)` with `ab = g` are counted by `Subgroup.card_filter_mul_eq_natCard_inf`.
@@ -107,7 +107,7 @@ theorem subgroupCharSum_mul_subgroupCharSum {A B W : Subgroup G} [Fintype A] [Fi
   classical
   ext g
   simp only [subgroupCharSum_mul_subgroupCharSum_coeff, h, SetLike.mem_coe,
-    MonoidAlgebra.coeff_smul, Finsupp.smul_apply, subgroupCharSum_coeff, smul_ite, smul_zero]
+    MonoidAlgebra.coeff_smul, smul_apply, subgroupCharSum_coeff, smul_ite, smul_zero]
 
 end Semiring
 

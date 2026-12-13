@@ -154,7 +154,7 @@ otherwise. -/
 private theorem finrank_trivSqZeroExtGrading_dualNumber (p : ℤ) :
     (Module.finrank k (trivSqZeroExtGrading k k k p) : ℤ) =
       (1 + T 1 : LaurentPolynomial ℤ).coeff p := by
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_one, T_apply]
+  rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_one, T_apply]
   rcases eq_or_ne p 0 with rfl | h0
   · simp [(trivSqZeroExtGradingZeroEquiv k k k).finrank_eq]
   rcases eq_or_ne p 1 with rfl | h1
