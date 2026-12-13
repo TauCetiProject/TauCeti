@@ -89,7 +89,10 @@ compact.
   right-invariant measure along a surjective measurable homomorphism is right-invariant.
 * `Measure.isInvInvariant_map`, `Measure.isNegInvariant_map`: the push-forward of an
   inversion-invariant measure along an almost everywhere measurable homomorphism is
-  inversion-invariant.
+  inversion-invariant (adapted from the inversion-invariance instance for `volume.map embedH` in
+  `grh/src/Lib/DiscreteSeries/Bruhat/FloorFibre.lean` of `grh-lean`,
+  https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+  PBC).
 * `Subgroup.measure_eq_inv_index`, `AddSubgroup.measure_eq_inv_index`: a left-invariant
   probability measure gives mass `n⁻¹` to a measurable subgroup of finite index `n`.
 * `Subgroup.relIndex_mul_measure_of_le`, `AddSubgroup.relIndex_mul_measure_of_le`:
