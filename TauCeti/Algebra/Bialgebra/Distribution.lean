@@ -136,24 +136,6 @@ theorem map_comulAlgHom_augmentationIdeal_pow_le (m n : ℕ) :
 
 /-! ### Convolution adds orders -/
 
-/-- A tensor product `f ⊗ g` of linear forms kills the tensor ideal `J ⊗ H` of an ideal `J`, as
-soon as `f` kills `J`. -/
-private theorem map_eq_zero_of_mem_leftTensorIdeal {J : Ideal H} {f : H →ₗ[R] R}
-    (g : H →ₗ[R] R) (hf : ∀ x ∈ J, f x = 0) {z : H ⊗[R] H}
-    (hz : z ∈ Ideal.leftTensorIdeal R H J) : TensorProduct.map f g z = 0 := by
-  obtain ⟨t, rfl⟩ := (Ideal.mem_leftTensorIdeal_iff R H).1 hz
-  have h0 : f ∘ₗ (J.restrictScalars R).subtype = 0 := LinearMap.ext fun x ↦ hf x x.property
-  rw [LinearMap.map_rTensor, h0, TensorProduct.map_zero_left, LinearMap.zero_apply]
-
-/-- A tensor product `f ⊗ g` of linear forms kills the tensor ideal `H ⊗ J` of an ideal `J`, as
-soon as `g` kills `J`. -/
-private theorem map_eq_zero_of_mem_rightTensorIdeal {J : Ideal H} (f : H →ₗ[R] R)
-    {g : H →ₗ[R] R} (hg : ∀ x ∈ J, g x = 0) {z : H ⊗[R] H}
-    (hz : z ∈ Ideal.rightTensorIdeal R H J) : TensorProduct.map f g z = 0 := by
-  obtain ⟨t, rfl⟩ := (Ideal.mem_rightTensorIdeal_iff R H).1 hz
-  have h0 : g ∘ₗ (J.restrictScalars R).subtype = 0 := LinearMap.ext fun x ↦ hg x x.property
-  rw [LinearMap.map_lTensor, h0, TensorProduct.map_zero_right, LinearMap.zero_apply]
-
 /-- **Convolution adds orders.** The convolution of distributions of orders at most `m` and `n`
 is a distribution of order at most `m + n`. -/
 theorem mul_mem_distOrder {m n : ℕ} {φ ψ : WithConv (H →ₗ[R] R)} (hφ : φ ∈ distOrder R H m)
@@ -164,8 +146,8 @@ theorem mul_mem_distOrder {m n : ℕ} {φ ψ : WithConv (H →ₗ[R] R)} (hφ : 
     (map_comulAlgHom_augmentationIdeal_pow_le m n (Ideal.mem_map_of_mem _ hx))
   rw [LinearMap.convMul_apply, ← Bialgebra.comulAlgHom_apply,
     ← RingHom.coe_coe (Bialgebra.comulAlgHom R H), ← hyz, map_add,
-    map_eq_zero_of_mem_leftTensorIdeal _ (mem_distOrder.1 hφ) hy,
-    map_eq_zero_of_mem_rightTensorIdeal _ (mem_distOrder.1 hψ) hz, add_zero, map_zero]
+    TensorProduct.map_eq_zero_of_mem_leftTensorIdeal _ (mem_distOrder.1 hφ) hy,
+    TensorProduct.map_eq_zero_of_mem_rightTensorIdeal _ (mem_distOrder.1 hψ) hz, add_zero, map_zero]
 
 /-- **Convolution adds orders**, for the submodules of distributions. -/
 theorem distOrder_mul_le (m n : ℕ) :

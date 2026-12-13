@@ -19,7 +19,9 @@ under `includeRight`. They represent the images of `I ⊗[R] B` and `A ⊗[R] J`
 (`Ideal.restrictScalars_rightTensorIdeal_eq_baseChange`).
 
 The constructions preserve joins and arbitrary suprema and commute with tensor-product
-maps. Over a commutative ring, tensoring a quotient map has the corresponding tensor ideal
+maps. A tensor product `TensorProduct.map f g` of linear maps vanishes on `I ⊗ B` when `f`
+vanishes on `I` (`TensorProduct.map_eq_zero_of_mem_leftTensorIdeal`), and symmetrically on the
+right. Over a commutative ring, tensoring a quotient map has the corresponding tensor ideal
 as its kernel; tensoring two surjective algebra maps, for instance two quotient maps, has the
 sum of the two tensor ideals as its kernel. Quotients of a noncommutative algebra require a
 two-sided ideal. For commutative `A` and `B`, the kernel of `A ⊗[R] B → (A ⧸ I) ⊗[R] B` is
@@ -305,3 +307,28 @@ theorem ker_tensorProduct_map_quotient_quotient (I : Ideal A) (J : Ideal B) [I.I
       (Quotient.mkₐ R J) (Quotient.mkₐ_surjective R I) (Quotient.mkₐ_surjective R J)
 
 end Ideal
+
+namespace TensorProduct
+
+variable {R A B M N : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A]
+  [Algebra R B] [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module R N]
+
+/-- A tensor product `map f g` of linear maps kills the left tensor ideal `I ⊗ B` as soon as `f`
+kills `I`. -/
+theorem map_eq_zero_of_mem_leftTensorIdeal {I : Ideal A} {f : A →ₗ[R] M} (g : B →ₗ[R] N)
+    (hf : ∀ x ∈ I, f x = 0) {z : A ⊗[R] B} (hz : z ∈ Ideal.leftTensorIdeal R B I) :
+    map f g z = 0 := by
+  obtain ⟨t, rfl⟩ := (Ideal.mem_leftTensorIdeal_iff R B).1 hz
+  have h0 : f ∘ₗ (I.restrictScalars R).subtype = 0 := LinearMap.ext fun x ↦ hf x x.property
+  rw [LinearMap.map_rTensor, h0, map_zero_left, LinearMap.zero_apply]
+
+/-- A tensor product `map f g` of linear maps kills the right tensor ideal `A ⊗ I` as soon as `g`
+kills `I`. -/
+theorem map_eq_zero_of_mem_rightTensorIdeal {I : Ideal B} (f : A →ₗ[R] M) {g : B →ₗ[R] N}
+    (hg : ∀ x ∈ I, g x = 0) {z : A ⊗[R] B} (hz : z ∈ Ideal.rightTensorIdeal R A I) :
+    map f g z = 0 := by
+  obtain ⟨t, rfl⟩ := (Ideal.mem_rightTensorIdeal_iff R A).1 hz
+  have h0 : g ∘ₗ (I.restrictScalars R).subtype = 0 := LinearMap.ext fun x ↦ hg x x.property
+  rw [LinearMap.map_lTensor, h0, map_zero_right, LinearMap.zero_apply]
+
+end TensorProduct
