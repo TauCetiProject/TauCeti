@@ -54,14 +54,11 @@ theorem hComp_changeTop_left {a b c d x y : O}
       D.changeTop ((D.singletonFunctor a c).mapIso
           (@Bicategory.whiskerRightIso R.horizontal.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ p p' ep q))
         (R.hComp α β) := by
-  simp only [hComp_def]
-  rw [D.hComp_changeTop_left]
-  -- Move `changeBottom` outside all `changeTop` layers so the inverse `mulIso`s cancel.
-  erw [R.horizontal.singletonFunctor_mapIso_whiskerRightIso, D.changeTop_trans,
-    D.changeTop_trans, ← D.changeBottom_changeTop, ← D.changeBottom_changeTop,
-    D.changeTop_symm_changeTop, D.hCompIso_refl_right, ← D.changeTop_trans,
-    D.changeTop_trans, ← D.changeBottom_changeTop]
-  rfl
+  -- `GeneratorBicategory` hom-categories require default transparency when matching `mapIso`.
+  erw [R.horizontal.singletonFunctor_mapIso_whiskerRightIso]
+  dsimp only [CategoryStruct.comp, HorizontalRepresentation.inductionData]
+  simp only [hComp_def, D.hComp_changeTop_left, D.changeBottom_changeTop,
+    D.changeTop_trans, D.changeTop_symm_changeTop]
 
 /-- Changing the top generator of the right factor in `R.hComp` pulls out as left whiskering
 in the horizontal generator bicategory. -/
@@ -75,14 +72,11 @@ theorem hComp_changeTop_right {a b c d x y : O}
       D.changeTop ((D.singletonFunctor a c).mapIso
           (@Bicategory.whiskerLeftIso R.horizontal.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ p q q' eq))
         (R.hComp α β) := by
-  simp only [hComp_def]
-  rw [D.hComp_changeTop_right]
-  -- Move `changeBottom` outside all `changeTop` layers so the inverse `mulIso`s cancel.
-  erw [R.horizontal.singletonFunctor_mapIso_whiskerLeftIso, D.changeTop_trans,
-    D.changeTop_trans, ← D.changeBottom_changeTop, ← D.changeBottom_changeTop,
-    D.changeTop_symm_changeTop, D.hCompIso_refl_left, ← D.changeTop_trans,
-    D.changeTop_trans, ← D.changeBottom_changeTop]
-  rfl
+  -- `GeneratorBicategory` hom-categories require default transparency when matching `mapIso`.
+  erw [R.horizontal.singletonFunctor_mapIso_whiskerLeftIso]
+  dsimp only [CategoryStruct.comp, HorizontalRepresentation.inductionData]
+  simp only [hComp_def, D.hComp_changeTop_right, D.changeBottom_changeTop,
+    D.changeTop_trans, D.changeTop_symm_changeTop]
 
 /-- Changing the bottom generator of the left factor in `R.hComp` pulls out as right whiskering
 in the horizontal generator bicategory. -/
@@ -96,13 +90,11 @@ theorem hComp_changeBottom_left {a b c d x y : O}
       D.changeBottom ((D.singletonFunctor d y).mapIso
           (@Bicategory.whiskerRightIso R.horizontal.GeneratorBicategory _ ⟨d⟩ ⟨x⟩ ⟨y⟩ r r' er t))
         (R.hComp α β) := by
-  simp only [hComp_def]
-  rw [D.hComp_changeBottom_left, ← D.changeBottom_changeTop, ← D.changeBottom_trans]
-  -- `GeneratorBicategory` has `Bicategory.homCategory` rather than `InducedCategory.instCategory`.
-  erw [R.horizontal.singletonFunctor_mapIso_whiskerRightIso, D.changeBottom_trans,
-    D.changeBottom_trans, D.hCompIso_refl_right, D.changeBottom_symm_changeBottom,
-    ← D.changeBottom_trans]
-  rfl
+  -- `GeneratorBicategory` hom-categories require default transparency when matching `mapIso`.
+  erw [R.horizontal.singletonFunctor_mapIso_whiskerRightIso]
+  dsimp only [CategoryStruct.comp, HorizontalRepresentation.inductionData]
+  simp only [hComp_def, D.hComp_changeBottom_left, D.changeBottom_changeTop,
+    D.changeBottom_trans, D.changeBottom_symm_changeBottom]
 
 /-- Changing the bottom generator of the right factor in `R.hComp` pulls out as left whiskering
 in the horizontal generator bicategory. -/
@@ -116,13 +108,11 @@ theorem hComp_changeBottom_right {a b c d x y : O}
       D.changeBottom ((D.singletonFunctor d y).mapIso
           (@Bicategory.whiskerLeftIso R.horizontal.GeneratorBicategory _ ⟨d⟩ ⟨x⟩ ⟨y⟩ r t t' et))
         (R.hComp α β) := by
-  simp only [hComp_def]
-  rw [D.hComp_changeBottom_right, ← D.changeBottom_changeTop, ← D.changeBottom_trans]
-  -- `GeneratorBicategory` has `Bicategory.homCategory` rather than `InducedCategory.instCategory`.
-  erw [R.horizontal.singletonFunctor_mapIso_whiskerLeftIso, D.changeBottom_trans,
-    D.changeBottom_trans, D.hCompIso_refl_left, D.changeBottom_symm_changeBottom,
-    ← D.changeBottom_trans]
-  rfl
+  -- `GeneratorBicategory` hom-categories require default transparency when matching `mapIso`.
+  erw [R.horizontal.singletonFunctor_mapIso_whiskerLeftIso]
+  dsimp only [CategoryStruct.comp, HorizontalRepresentation.inductionData]
+  simp only [hComp_def, D.hComp_changeBottom_right, D.changeBottom_changeTop,
+    D.changeBottom_trans, D.changeBottom_symm_changeBottom]
 
 /-- Changing the left generator of the top factor in `R.vComp` pulls out as right whiskering
 in the vertical generator bicategory. -/
@@ -202,6 +192,22 @@ end Naturality
 
 section WeakLaws
 
+/-- Normalizing a pasted inverse with a right identity factor as the inverse of the pasted
+isomorphism preserves `HorizontalGlobular.mk` endpoints for boundary-change cancellation. -/
+private theorem hCompIso_symm_refl_right {a b c : O} {p p' : Edge (pathCategory O H) a b}
+    (ep : D.HorizontalIso p p') (q : Edge (pathCategory O H) b c) :
+    D.hCompIso ep.symm (Iso.refl (⟨q⟩ : D.HorizontalGlobular b c)) =
+      (D.hCompIso ep (Iso.refl (⟨q⟩ : D.HorizontalGlobular b c))).symm := by
+  rw [D.hCompIso_symm, Iso.refl_symm]
+
+/-- Normalizing a pasted inverse with a left identity factor as the inverse of the pasted
+isomorphism preserves `HorizontalGlobular.mk` endpoints for boundary-change cancellation. -/
+private theorem hCompIso_refl_left_symm {a b c : O} (p : Edge (pathCategory O H) a b)
+    {q q' : Edge (pathCategory O H) b c} (eq : D.HorizontalIso q q') :
+    D.hCompIso (Iso.refl (⟨p⟩ : D.HorizontalGlobular a b)) eq.symm =
+      (D.hCompIso (Iso.refl (⟨p⟩ : D.HorizontalGlobular a b)) eq).symm := by
+  rw [D.hCompIso_symm, Iso.refl_symm]
+
 /-- Horizontal represented square pasting satisfies associativity up to the derived
 associator of `R.horizontal.GeneratorBicategory`, without assuming strictness. -/
 theorem changeBottom_changeTop_associator_hComp {a b c d x y z w : O}
@@ -218,18 +224,14 @@ theorem changeBottom_changeTop_associator_hComp {a b c d x y z w : O}
       R.hComp α (R.hComp β γ) := by
   -- `GeneratorBicategory` hom-categories require default transparency when matching `mapIso`.
   erw [R.horizontal.singletonFunctor_mapIso_associator p q r,
-    R.horizontal.singletonFunctor_mapIso_associator p' q' r',
-    hComp_def, hComp_def, hComp_def, hComp_def,
-    D.hComp_changeBottom_left, D.hComp_changeTop_left,
-    D.hComp_changeBottom_right, D.hComp_changeTop_right]
+    R.horizontal.singletonFunctor_mapIso_associator p' q' r']
   dsimp only [CategoryStruct.comp, HorizontalRepresentation.inductionData]
-  simp only [D.changeBottom_changeTop, D.changeTop_trans, D.changeBottom_trans,
-    D.changeTop_symm_changeTop, D.changeBottom_symm_changeBottom]
-  simp only [D.hCompIso_refl_right, D.hCompIso_refl_left, Functor.mapIso_symm]
-  erw [D.changeTop_symm_changeTop, D.changeBottom_symm_changeBottom,
-    D.changeTop_eqToIso, D.changeBottom_eqToIso, D.hComp_assoc]
-  repeat' erw [D.changeBottom_cast]
-  repeat' erw [D.changeTop_cast]
+  simp only [hComp_def, D.hComp_changeBottom_left, D.hComp_changeTop_left,
+    D.hComp_changeBottom_right, D.hComp_changeTop_right, hCompIso_symm_refl_right,
+    D.changeBottom_changeTop, D.changeTop_trans, D.changeBottom_trans,
+    D.changeTop_symm_changeTop, D.changeBottom_symm_changeBottom,
+    D.changeTop_eqToIso, D.changeBottom_eqToIso, D.hComp_assoc,
+    D.changeBottom_cast, Cell.cast_cast, Cell.cast_rfl]
 
 /-- The represented horizontal identity square is a left unit up to the derived left unitor
 of `R.horizontal.GeneratorBicategory`, without assuming strictness. -/
@@ -244,15 +246,13 @@ theorem changeBottom_changeTop_leftUnitor_hId_hComp {a b c d : O}
         (R.hComp (R.hId l) α)) = α := by
   -- `GeneratorBicategory` hom-categories require default transparency when matching `mapIso`.
   erw [R.horizontal.singletonFunctor_mapIso_leftUnitor p,
-    R.horizontal.singletonFunctor_mapIso_leftUnitor q,
-    hComp_def, hId_def, D.hComp_changeBottom_left, D.hComp_changeTop_left]
+    R.horizontal.singletonFunctor_mapIso_leftUnitor q]
   dsimp only [CategoryStruct.comp, CategoryStruct.id, HorizontalRepresentation.inductionData]
-  simp only [D.changeBottom_changeTop, D.changeTop_trans, D.changeBottom_trans,
-    D.changeTop_symm_changeTop, D.changeBottom_symm_changeBottom]
-  simp only [D.hCompIso_refl_right, Functor.mapIso_symm]
-  erw [D.changeTop_symm_changeTop, D.changeBottom_symm_changeBottom,
-    D.changeTop_eqToIso, D.changeBottom_eqToIso, D.hId_hComp, Cell.cast_cast]
-  rfl
+  simp only [hComp_def, hId_def, D.hComp_changeBottom_left, D.hComp_changeTop_left,
+    hCompIso_symm_refl_right, D.changeBottom_changeTop, D.changeTop_trans,
+    D.changeBottom_trans, D.changeTop_symm_changeTop, D.changeBottom_symm_changeBottom,
+    D.changeTop_eqToIso, D.changeBottom_eqToIso, D.hId_hComp,
+    D.changeBottom_cast, Cell.cast_cast, Cell.cast_rfl]
 
 /-- The represented horizontal identity square is a right unit up to the derived right unitor
 of `R.horizontal.GeneratorBicategory`, without assuming strictness. -/
@@ -267,15 +267,13 @@ theorem changeBottom_changeTop_rightUnitor_hComp_hId {a b c d : O}
         (R.hComp α (R.hId r))) = α := by
   -- `GeneratorBicategory` hom-categories require default transparency when matching `mapIso`.
   erw [R.horizontal.singletonFunctor_mapIso_rightUnitor p,
-    R.horizontal.singletonFunctor_mapIso_rightUnitor q,
-    hComp_def, hId_def, D.hComp_changeBottom_right, D.hComp_changeTop_right]
+    R.horizontal.singletonFunctor_mapIso_rightUnitor q]
   dsimp only [CategoryStruct.comp, CategoryStruct.id, HorizontalRepresentation.inductionData]
-  simp only [D.changeBottom_changeTop, D.changeTop_trans, D.changeBottom_trans,
-    D.changeTop_symm_changeTop, D.changeBottom_symm_changeBottom]
-  simp only [D.hCompIso_refl_left, Functor.mapIso_symm]
-  erw [D.changeTop_symm_changeTop, D.changeBottom_symm_changeBottom,
-    D.changeTop_eqToIso, D.changeBottom_eqToIso, D.hComp_hId, Cell.cast_cast]
-  rfl
+  simp only [hComp_def, hId_def, D.hComp_changeBottom_right, D.hComp_changeTop_right,
+    hCompIso_refl_left_symm, D.changeBottom_changeTop, D.changeTop_trans,
+    D.changeBottom_trans, D.changeTop_symm_changeTop, D.changeBottom_symm_changeBottom,
+    D.changeTop_eqToIso, D.changeBottom_eqToIso, D.hComp_hId,
+    D.changeBottom_cast, Cell.cast_cast, Cell.cast_rfl]
 
 /-- Vertical represented square pasting satisfies associativity up to the derived
 associator of `R.vertical.GeneratorBicategory`, without assuming strictness. -/
