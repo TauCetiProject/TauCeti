@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Negative.Order
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import Mathlib.Algebra.Order.Group.Multiset
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -47,12 +46,6 @@ variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
   {E : X → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)]
   [FiberBundle F E]
-
-private theorem contMDiffAt_section_iff_contDiffAt_preferredChartReading
-    {n : ℕ∞ω} {σ : ∀ y, E y} {x : X} :
-    ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun y ↦ TotalSpace.mk' F y (σ y)) x ↔
-      ContDiffAt ℂ n (preferredChartReading ℂ F σ x) (chartAt ℂ x x) :=
-  (Bundle.contMDiffAt_section_iff x).trans contMDiffAt_iff_contDiffAt_comp_extChartAt_symm
 
 variable [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)] [VectorBundle ℂ F E]
 
