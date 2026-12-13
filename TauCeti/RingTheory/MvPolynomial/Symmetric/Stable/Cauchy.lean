@@ -244,8 +244,10 @@ theorem map_omega_map_lof_stableCauchy :
         DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n ∘ₗ
           (stableOmega R n).toLinearMap :=
     LinearMap.ext fun f => by simp [DirectSum.lof_eq_of, SymmetricFunction.omega_of]
-  change (SymmetricFunction.omega R).toLinearMap.lTensor _ _ = _
-  rw [LinearMap.lTensor_map, h, ← LinearMap.map_lTensor, lTensor_stableOmega_stableCauchy]
+  rw [← AlgHom.toLinearMap_apply, Algebra.TensorProduct.toLinearMap_map,
+    TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_id, ← LinearMap.lTensor_def,
+    LinearMap.lTensor_map, AlgEquiv.toAlgHom_toLinearMap, h, ← LinearMap.map_lTensor,
+    lTensor_stableOmega_stableCauchy]
 
 /-- **The `h ⊗ m` form of the Cauchy element**: `Cₙ = ∑_{λ ⊢ n} h_λ ⊗ m_λ`, since the complete
 homogeneous products `h_λ` and the monomial symmetric functions `m_λ` are dual for the Hall inner
