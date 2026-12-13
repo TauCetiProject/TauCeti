@@ -217,7 +217,7 @@ noncomputable def standardPolytabloidMatrix :
 theorem standardPolytabloidMatrix_apply (S T : StandardYoungTableau μ) :
     standardPolytabloidMatrix R μ S T = (polytabloid (R := R) T.toTableau).coeff
       (tabloid S.toTableau) :=
-  rfl
+  (rfl)
 
 /-- The standard tabloid minor is unitriangular for dominance, hence has determinant one. -/
 @[simp]
@@ -241,12 +241,13 @@ noncomputable def standardPolytabloidCoords :
 theorem standardPolytabloidCoords_apply (v : (permutationModule (R := R) (shapePartition μ)).V) :
     standardPolytabloidCoords R μ v =
       (standardPolytabloidMatrix R μ)⁻¹ *ᵥ fun S ↦ v.coeff (tabloid S.toTableau) :=
-  rfl
+  (rfl)
 
 /-- The recovered coordinate vector of a standard polytabloid is the corresponding unit vector. -/
 @[simp]
 theorem standardPolytabloidCoords_polytabloid (T : StandardYoungTableau μ) :
-    standardPolytabloidCoords R μ (polytabloid (R := R) T.toTableau) = Pi.single T 1 := by
+    (dsimp% only (standardPolytabloidCoords R μ (polytabloid (R := R) T.toTableau))) =
+      Pi.single T 1 := by
   change (standardPolytabloidMatrix R μ)⁻¹ *ᵥ (standardPolytabloidMatrix R μ).col T = _
   rw [← Matrix.mulVec_single_one, Matrix.nonsing_inv_mulVec_mulVec (by simp)]
 
