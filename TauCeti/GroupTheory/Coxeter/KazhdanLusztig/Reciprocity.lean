@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.RPolynomial
-public import Mathlib.Algebra.Polynomial.Reverse
 
 /-!
 # Reciprocal symmetry of R-polynomials
@@ -80,35 +79,38 @@ private theorem reflect_ascent_second {u v : W} {i : B}
   ring
 
 /-- On a Bruhat interval, `q^d R(1/q) = (-1)^d R(q)`, where `d` is the length difference.
-The degree bound makes `Polynomial.reflect` the bounded polynomial reciprocal. -/
-theorem reflect {u v : W} (huv : cs.BruhatLE u v) :
+The degree bound makes `Polynomial.reflect` the bounded polynomial reciprocal.
+The identity also holds outside Bruhat order, where the R-polynomial vanishes. -/
+theorem reflect {u v : W} :
     Polynomial.reflect (cs.length v - cs.length u) (R u v) =
       (-1 : ℤ[X]) ^ (cs.length v - cs.length u) * R u v := by
-  induction v using cs.induction_on_rightDescent generalizing u with
-  | one =>
-    obtain rfl := cs.bruhatLE_one_iff.mp huv
-    simp [hR.diagonal, Polynomial.reflect_one]
-  | step v i hi ih =>
-    by_cases hu : cs.IsRightDescent u i
-    · have hus := cs.isRightDescent_iff_not_isRightDescent_mul.mp hu
-      have hsub := (huv.mul_simple_of_isRightDescent i hi).bruhatLE_mul_simple hus
-      have hv := cs.isRightDescent_iff.mp hi
-      have hul := cs.isRightDescent_iff.mp hu
-      have hd : cs.length v - cs.length u =
-          cs.length (v * cs.simple i) - cs.length (u * cs.simple i) := by omega
-      rw [hR.descent u v i hi hu, hd]
-      exact ih hsub
-    · have hfirst := hR.reflect_ascent_first hi hu (fun _ h => ih h)
-      have hsecond := hR.reflect_ascent_second hi hu huv (ih (huv.bruhatLE_mul_simple hu))
-      rw [hR.ascent u v i hi hu, reflect_add, hfirst, hsecond, mul_add]
+  by_cases huv : cs.BruhatLE u v
+  · induction v using cs.induction_on_rightDescent generalizing u with
+    | one =>
+      obtain rfl := cs.bruhatLE_one_iff.mp huv
+      simp [hR.diagonal, Polynomial.reflect_one]
+    | step v i hi ih =>
+      by_cases hu : cs.IsRightDescent u i
+      · have hus := cs.isRightDescent_iff_not_isRightDescent_mul.mp hu
+        have hsub := (huv.mul_simple_of_isRightDescent i hi).bruhatLE_mul_simple hus
+        have hv := cs.isRightDescent_iff.mp hi
+        have hul := cs.isRightDescent_iff.mp hu
+        have hd : cs.length v - cs.length u =
+            cs.length (v * cs.simple i) - cs.length (u * cs.simple i) := by omega
+        rw [hR.descent u v i hi hu, hd]
+        exact ih hsub
+      · have hfirst := hR.reflect_ascent_first hi hu (fun _ h => ih h)
+        have hsecond := hR.reflect_ascent_second hi hu huv (ih (huv.bruhatLE_mul_simple hu))
+        rw [hR.ascent u v i hi hu, reflect_add, hfirst, hsecond, mul_add]
+  · simp [hR.zero_of_not_bruhatLE _ _ huv, reflect_zero]
 
 /-- Coefficients in complementary degrees of an R-polynomial differ by the parity sign
 of the length difference. -/
-theorem coeff_compl {u v : W} (huv : cs.BruhatLE u v) {k : ℕ}
+theorem coeff_compl {u v : W} {k : ℕ}
     (hk : k ≤ cs.length v - cs.length u) :
     (R u v).coeff (cs.length v - cs.length u - k) =
       (-1 : ℤ) ^ (cs.length v - cs.length u) * (R u v).coeff k := by
-  have h := congrArg (fun p : ℤ[X] => p.coeff k) (hR.reflect huv)
+  have h := congrArg (fun p : ℤ[X] => p.coeff k) (hR.reflect (u := u) (v := v))
   have hc : (-1 : ℤ[X]) ^ (cs.length v - cs.length u) =
       C ((-1 : ℤ) ^ (cs.length v - cs.length u)) := by simp
   simpa only [coeff_reflect, revAt_le hk, hc, coeff_C_mul] using h
@@ -119,10 +121,10 @@ namespace CoxeterSystem
 
 variable {B W : Type*} [Group W] {M : CoxeterMatrix B} {cs : CoxeterSystem M W}
 
-/-- Reciprocal symmetry of the R-polynomials on a Bruhat interval. -/
-theorem reflect_rPolynomial {u v : W} (huv : cs.BruhatLE u v) :
+/-- Reciprocal symmetry of the R-polynomials, including their zero values outside Bruhat order. -/
+theorem reflect_rPolynomial {u v : W} :
     Polynomial.reflect (cs.length v - cs.length u) (cs.rPolynomial u v) =
       (-1 : ℤ[X]) ^ (cs.length v - cs.length u) * cs.rPolynomial u v :=
-  cs.rConditions_rPolynomial.reflect huv
+  cs.rConditions_rPolynomial.reflect
 
 end CoxeterSystem
