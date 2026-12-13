@@ -253,7 +253,7 @@ private noncomputable def indInvIntertwining :
     apply LinearMap.ext
     intro m
     simp only [LinearMap.comp_apply]
-    show indInv φ ((Representation.ind φ
+    change indInv φ ((Representation.ind φ
         (Representation.ofModule' (k := k) (G := H) M)) g
         (Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M) h m)) =
       (Representation.ofModule' (k := k) (G := G)
