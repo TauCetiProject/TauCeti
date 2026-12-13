@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Intervals
-public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Data.Finset.Lattice.Fold
+import Mathlib.Algebra.Order.Group.Defs
 import Mathlib.Algebra.Order.Monoid.Unbundled.MinMax
 import Mathlib.Tactic.Abel
 
@@ -43,10 +43,12 @@ Write `S n = ∑ i ∈ range n, ξ i` for the walk of the increments, so that `S
 ## References
 
 * Ivo Adan and Jacques Resing, *Queueing Systems*, lecture notes, Eindhoven University of
-  Technology: Section 7.5, equation (7.10), p. 68 (the recursion, called Lindley's equation).
-* Rick Durrett, *Probability: Theory and Examples*, version 5 of 11 January 2019: Example 5.8.3,
-  p. 323 (the recursion), and Exercise 5.8.6 (i) and (ii), p. 330 (the pathwise identity for
-  `w = 0`).
+  Technology, posted on I. Adan's page (`www.win.tue.nl/~iadan/queueing.pdf`): §7.5, equation
+  (7.10), p. 68 (the recursion, called Lindley's equation).
+* Rick Durrett, *Probability: Theory and Examples*, version 5 of 11 January 2019, posted on the
+  author's page at Duke University (`services.math.duke.edu/~rtd/PTE/PTE5_011119.pdf`):
+  Example 5.8.3, p. 323 (the recursion), and Exercise 5.8.6 (i) and (ii), p. 330 (the pathwise
+  identity for `w = 0`).
 -/
 
 public section
