@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Taylor
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 
 /-!
@@ -37,8 +38,6 @@ derivative on `(x - h, x + h)`. The constant `1 / 12` is attained by `f x = x ^ 
   derivative Lipschitz.
 * `TauCeti.abs_secondDifference_le_of_abs_iteratedDeriv_le`: `|f (x + h) - 2 f x + f (x - h)|`
   is at most `M h²` when `|f''| ≤ M` on `(x - h, x + h)`.
-* `TauCeti.continuousOn_Icc_of_hasDerivWithinAt_Ici`: a function with a right derivative at `a`
-  that is continuous on `(a, b]` is continuous on `[a, b]`.
 * `TauCeti.abs_deriv_sub_le_of_abs_iteratedDeriv_le`: near an end point `a` with right derivative
   `f'`, `|f'(u) - f'| ≤ M (u - a)`.
 * `TauCeti.abs_sub_sub_mul_le_of_abs_iteratedDeriv_le`: the first-order expansion at an end
@@ -190,17 +189,6 @@ theorem abs_secondDifference_le_of_abs_iteratedDeriv_le {f : ℝ → ℝ} {x h M
   rw [show f (x + h) - 2 * f x + f (x - h) = h ^ 2 * iteratedDeriv 2 f ξ by linarith, abs_mul,
     abs_of_nonneg (sq_nonneg h), mul_comm]
   exact mul_le_mul_of_nonneg_right (hM ξ hξ) (sq_nonneg h)
-
-/-- A function with a right derivative at `a` that is continuous on `(a, b]` is continuous on
-`[a, b]`. -/
-theorem continuousOn_Icc_of_hasDerivWithinAt_Ici {f : ℝ → ℝ} {a b f' : ℝ}
-    (hd : HasDerivWithinAt f f' (Ici a) a) (hf : ContinuousOn f (Ioc a b)) :
-    ContinuousOn f (Icc a b) := by
-  intro y hy
-  rcases hy.1.eq_or_lt with rfl | hy0
-  · exact hd.continuousWithinAt.mono Icc_subset_Ici_self
-  · refine (hf y ⟨hy0, hy.2⟩).mono_of_mem_nhdsWithin ?_
-    exact mem_nhdsWithin.2 ⟨Ioi a, isOpen_Ioi, hy0, fun z hz ↦ ⟨hz.1, hz.2.2⟩⟩
 
 /-- **The derivative near an end point with a bounded second derivative.** If `f` has right
 derivative `f'` at `a` and is `C²` on `(a, x)` with `|f''| ≤ M` there, then

@@ -84,6 +84,8 @@ derivative `-D` at `0`.
 * `TauCeti.eq_of_isLittleO_sub_sub_mul_abs`,
   `TauCeti.hasDerivWithinAt_Ici_zero_of_isLittleO_sub_sub_mul_abs`: a corner expansion
   `f t = C - D |t| + o(t)` at `0` gives `f 0 = C` and the right derivative `-D` at `0`.
+* `TauCeti.continuousOn_Icc_of_hasDerivWithinAt_Ici`: a function with a right derivative at `a`
+  that is continuous on `(a, b]` is continuous on `[a, b]`.
 * `Convex.norm_slope_sub_le_of_norm_hasDerivWithin_sub_le`: a slope of `f` on a convex set is
   within `C` of `v` when the derivative of `f` there is.
 * `TauCeti.tendstoUniformlyOn_slope_of_tendstoUniformlyOn`: if the derivatives `f' t r` of a family
@@ -231,6 +233,17 @@ theorem hasDerivWithinAt_Ici_zero_of_isLittleO_sub_sub_mul_abs {f : ℝ → ℝ}
     ring
   · filter_upwards with t
     rw [sub_zero]
+
+/-- A function with a right derivative at `a` that is continuous on `(a, b]` is continuous on
+`[a, b]`. -/
+theorem continuousOn_Icc_of_hasDerivWithinAt_Ici {f : ℝ → ℝ} {a b f' : ℝ}
+    (hd : HasDerivWithinAt f f' (Ici a) a) (hf : ContinuousOn f (Ioc a b)) :
+    ContinuousOn f (Icc a b) := by
+  intro y hy
+  rcases hy.1.eq_or_lt with rfl | hy0
+  · exact hd.continuousWithinAt.mono Icc_subset_Ici_self
+  · refine (hf y ⟨hy0, hy.2⟩).mono_of_mem_nhdsWithin ?_
+    exact mem_nhdsWithin.2 ⟨Ioi a, isOpen_Ioi, hy0, fun z hz ↦ ⟨hz.1, hz.2.2⟩⟩
 
 end TauCeti
 

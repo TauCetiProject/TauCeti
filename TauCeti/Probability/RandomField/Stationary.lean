@@ -288,9 +288,9 @@ theorem covariance_sub_sub [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P
       2 * stationaryCov Z P (s - t) - stationaryCov Z P (s - t + h) -
         stationaryCov Z P (s - t - h) := by
   have hL := hZ.isSecondOrderField.memLp
-  rw [covariance_fun_sub_fun_sub (hL _) (hL _) (hL _) (hL _), hZ.covariance_eq,
-    hZ.covariance_eq, hZ.covariance_eq, hZ.covariance_eq, add_sub_add_right_eq_sub,
-    add_sub_right_comm, sub_add_eq_sub_sub]
+  rw [covariance_fun_sub_fun_sub (hL _) (hL _) (hL _) (hL _)]
+  simp only [hZ.covariance_eq, add_sub_add_right_eq_sub, add_sub_right_comm s h t,
+    sub_add_eq_sub_sub s t h]
   ring
 
 /-- **Stationary implies intrinsic**: over a finite measure, a second-order stationary field is

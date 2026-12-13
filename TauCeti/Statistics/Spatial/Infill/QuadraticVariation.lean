@@ -114,10 +114,11 @@ theorem variance_halfQuadraticVariation (hZ : IsGaussianProcess Z P)
   have := hZ.isProbabilityMeasure
   set Y : Fin n → Ω → ℝ := fun i ω ↦ Z (((i : ℕ) : ℝ) / n + 1 / n) ω - Z (((i : ℕ) : ℝ) / n) ω
   have hG : HasGaussianLaw (fun ω i ↦ Y i ω) P := by
-    simpa [Y, Fin.val_succ, Fin.val_castSucc, add_div] using
+    simpa only [Y, Fin.val_succ, Fin.val_castSucc, Nat.cast_add, Nat.cast_one, add_div] using
       hZ.hasGaussianLaw_increments (t := fun k : Fin (n + 1) ↦ ((k : ℕ) : ℝ) / n)
-  have h0 (i : Fin n) : P[Y i] = 0 :=
-    hstat.isIntrinsicallyStationary.1.integral_sub_eq_zero _ _
+  have h0 (i : Fin n) : P[Y i] = 0 := by
+    unfold Y
+    exact hstat.isIntrinsicallyStationary.1.integral_sub_eq_zero _ _
   have hU : halfQuadraticVariation Z n = fun ω ↦ (1 / 2) * ∑ i : Fin n, Y i ω ^ 2 := by
     funext ω
     rw [halfQuadraticVariation_def, Finset.sum_range]
