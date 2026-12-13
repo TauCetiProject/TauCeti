@@ -39,6 +39,8 @@ probability), `Λ₀` is invariant under the operators `ϱ (x⁻¹ a)` for all `
 * `TauCeti.FramedHermitianSpace.norm_subspaceMean_le`: `‖Λ₀‖ ≤ ν(Z(𝔸) / Z(E)) ‖Λ‖`.
 * `TauCeti.FramedHermitianSpace.subspaceMean_apply_dataHeisenbergRep`: for measurable addition
   and a right-invariant measure, `Λ₀ (ϱ (x⁻¹ a) f) = Λ₀ f` for `a ∈ Z(𝔸)`.
+* `TauCeti.FramedHermitianSpace.norm_sub_subspaceMean_apply_le`: for a probability measure,
+  `|(Λ - Λ₀) f|` is at most any bound of the differences `|Λ f - Λ (ϱ (x⁻¹ a) f)|`, `a ∈ Z(𝔸)`.
 
 ## Provenance
 
@@ -144,5 +146,20 @@ theorem subspaceMean_apply_dataHeisenbergRep [MeasurableAdd (Z.adelicPoints ⧸ 
       V.subspaceMean W hZ hℓ ν f := by
   rw [← V.adelicPointsFrameCoords_apply Z ⟨a, ha⟩]
   exact HeisenbergDatum.Representation.isotropicMean_apply_map _ _ _ _ _ f
+
+/-- For a probability measure, the difference `Λ - Λ₀` between an invariant form and its mean is
+bounded at `f` by any bound `B` of the differences `‖Λ f - Λ (ϱ (x⁻¹ a) f)‖`, `a ∈ Z(𝔸)`: it is
+their mean. -/
+theorem norm_sub_subspaceMean_apply_le [IsProbabilityMeasure ν] (f : W.spaceOfData s) {B : ℝ}
+    (hB : ∀ a ∈ Z.adelicPoints,
+      ‖ℓ f - ℓ (W.dataHeisenbergRep s (V.frameCoords.symm a) f)‖ ≤ B) :
+    ‖(ℓ - V.subspaceMean W hZ hℓ ν) f‖ ≤ B := by
+  have h_int : (ℓ - V.subspaceMean W hZ hℓ ν) f = ∫ q, (ℓ f - ℓ (W.dataHeisenbergRep s
+      (V.frameCoords.symm (Quotient.out q : Z.adelicPoints)) f)) ∂ν := by
+    rw [integral_sub (integrable_const _) (V.integrable_apply_dataHeisenbergRep_out W hZ hℓ ν f),
+      integral_const, probReal_univ, one_smul, _root_.sub_apply, subspaceMean_apply]
+  rw [h_int]
+  simpa using norm_integral_le_of_norm_le_const (μ := ν)
+    (.of_forall fun q ↦ hB _ (Quotient.out q).property)
 
 end TauCeti.FramedHermitianSpace
