@@ -135,7 +135,7 @@ private theorem abs_steinMean_sub_le (hβ : 0 ≤ β) (h : ℝ) (x : Fin N → B
     calc _ ≤ ∑ _k : Fin N, 2 * β / N := (abs_sum_le_sum_abs _ _).trans
           (sum_le_sum fun k _ ↦ abs_cavityTanh_sub_le hβ h x i k)
       _ = 2 * β := by
-        rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+        rw [Fin.sum_const, nsmul_eq_mul]
         field_simp
   rw [heq, abs_div, Nat.abs_cast, div_le_div_iff_of_pos_right hN']
   linarith [abs_sub (∑ k, (spin x k - spin (bitFlip i x) k))
@@ -153,13 +153,13 @@ private theorem abs_steinMean_sub_le_div (hN : 0 < N) (hβ : 0 ≤ β) (h : ℝ)
       mul_one, abs_of_nonneg (by positivity)]
   have heq : steinMean β h x - (magnetization x - tanh (β * magnetization x + h)) =
       (∑ k, (tanh (β * magnetization x + h) - cavityTanh β h x k)) / N := by
-    rw [steinMean, magnetization_def, sum_sub_distrib, sum_sub_distrib, sum_const, card_univ,
-      Fintype.card_fin, nsmul_eq_mul]
+    rw [steinMean, magnetization_def, sum_sub_distrib, sum_sub_distrib, Fin.sum_const,
+      nsmul_eq_mul]
     field_simp
     ring
   rw [heq, abs_div, Nat.abs_cast, div_le_iff₀ hN']
   calc _ ≤ ∑ _k : Fin N, β / N := (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun k _ ↦ hk k)
-    _ = β / N * N := by rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_comm]
+    _ = β / N * N := by rw [Fin.sum_const, nsmul_eq_mul, mul_comm]
 
 /-- **The second moment of the conditional mean**: `E[f²] ≤ (2 + 2 β) / N`. -/
 private theorem sum_measureReal_mul_steinMean_sq_le (hβ : 0 ≤ β) (h : ℝ) :
@@ -191,7 +191,7 @@ private theorem sum_measureReal_mul_steinMean_sq_le (hβ : 0 ≤ β) (h : ℝ) :
         gcongr with i
         exact hsite i
     _ = (2 + 2 * β) / N := by
-        rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+        rw [Fin.sum_const, nsmul_eq_mul]
         rcases eq_or_ne (N : ℝ) 0 with h0 | h0
         · simp [h0]
         · field_simp
