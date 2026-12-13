@@ -95,10 +95,6 @@ instance : IsPartialOrder (Composition w) PrefixLE where
 
 /-! ### The collapse operators -/
 
-/-- An index of positive weight has at least one block. -/
-theorem blocks_ne_nil_of_pos (hw : 0 < w) (s : Composition w) : s.blocks ≠ [] :=
-  List.ne_nil_of_length_pos ((s.length_pos_of_pos hw).trans_eq s.blocks_length.symm)
-
 /-- The collapse `T_i(s)` of an index `s` of weight `w`: its first `i` blocks (all of them if
 `i ≥ s.length`) are merged into one, the remaining blocks are kept, and the weight is unchanged.
 `T_0` and `T_1` are the identity. See `TauCeti.MultipleZeta.collapse`. -/
@@ -133,15 +129,15 @@ single block `w`. -/
 theorem collapse_of_length_le {i : ℕ} (hw : 0 < w) {s : Composition w} (h : s.length ≤ i) :
     s.collapse i = single w hw :=
   Composition.ext (by
-    simp [MultipleZeta.collapse_of_length_le (s.blocks_ne_nil_of_pos hw) (s.blocks_length ▸ h),
-      s.blocks_sum])
+    simp [MultipleZeta.collapse_of_length_le (s.blocks_eq_nil.not.mpr hw.ne')
+      (s.blocks_length ▸ h), s.blocks_sum])
 
 /-- The depth of `T_i(s)` is `s.length - i + 1` for an index `s` of positive weight and
 `i ≥ 1`. -/
 theorem length_collapse {i : ℕ} (hi : i ≠ 0) (hw : 0 < w) (s : Composition w) :
     (s.collapse i).length = s.length - i + 1 := by
   simp only [← blocks_length, blocks_collapse,
-    MultipleZeta.length_collapse hi (s.blocks_ne_nil_of_pos hw)]
+    MultipleZeta.length_collapse hi (s.blocks_eq_nil.not.mpr hw.ne')]
 
 /-- The collapse does not increase the depth. -/
 theorem length_collapse_le (i : ℕ) (s : Composition w) : (s.collapse i).length ≤ s.length := by
