@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.OrthogonalPolynomials.ChristoffelDarboux
 public import TauCeti.Analysis.OrthogonalPolynomials.Zeros
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.LinearAlgebra.Lagrange
 
 /-!
 # Gauss quadrature and the Christoffel numbers
@@ -31,8 +32,8 @@ most `2n − 1`, and the weights are the reciprocals of the Christoffel function
 * `TauCeti.OrthogonalPolynomials.christoffelNumber_eq`: `w_i = 1 / K_n(x_i, x_i)` for the zeros
   `x_i` of `p_{n+1}` and the monic Christoffel–Darboux kernel `K_n`.
 * `TauCeti.OrthogonalPolynomials.sum_christoffelNumber`: `Σ_i w_i = μ(ℝ)` for `n ≥ 1`.
-* `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.eq_sum_C_mul_divByMonic`: Lagrange
-  interpolation at the zeros of `p_n`, with the basis `p_n /ₘ (X − x_i)`.
+* `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.modByMonic_eq_sum_C_mul_divByMonic`:
+  the remainder modulo `p_n` in the basis `p_n /ₘ (X − x_i)`.
 
 ## Implementation notes
 
@@ -83,14 +84,10 @@ namespace IsOrthogonalityMeasure
 variable (hμ : IsOrthogonalityMeasure μ)
 include hμ
 
-/-- `p_n` is the Lagrange nodal polynomial of its zeros: `p_n = ∏_j (X − x_j)`. -/
-theorem monic_eq_nodal (n : ℕ) : monic μ n = Lagrange.nodal univ (zeros μ n) :=
-  hμ.monic_eq_prod_zeros n
-
 /-- `p_n /ₘ (X − x_i)` is the nodal polynomial `∏_{j ≠ i} (X − x_j)` of the other zeros. -/
 theorem monic_divByMonic_eq_nodal_erase (n : ℕ) (i : Fin n) :
     monic μ n /ₘ (X - C (zeros μ n i)) = Lagrange.nodal (univ.erase i) (zeros μ n) := by
-  rw [hμ.monic_eq_nodal, divByMonic_eq_div _ (monic_X_sub_C _),
+  rw [hμ.monic_eq_prod_zeros, ← Lagrange.nodal, divByMonic_eq_div _ (monic_X_sub_C _),
     Lagrange.nodal_erase_eq_nodal_div (mem_univ i)]
 
 /-- `p_n /ₘ (X − x_i)` vanishes at the other zeros `x_j`, `j ≠ i`. -/
@@ -106,16 +103,14 @@ theorem eval_monic_divByMonic_zeros_ne_zero (n : ℕ) (i : Fin n) :
   exact Lagrange.eval_nodal_not_at_node fun j hj =>
     (hμ.zeros_injective n).ne (mem_erase.1 hj).1.symm
 
-/-- **Lagrange interpolation at the zeros of `p_n`.** A polynomial `r` of degree less than `n` is
-`Σ_i r(x_i) / ℓ_i(x_i) · ℓ_i` for `ℓ_i = p_n /ₘ (X − x_i)`. -/
-theorem eq_sum_C_mul_divByMonic {n : ℕ} {r : ℝ[X]} (hr : r.natDegree < n) :
-    r = ∑ i, C (r.eval (zeros μ n i) /
+/-- The remainder of `q` modulo `p_n` is the Lagrange interpolant
+`Σ_i q(x_i) / ℓ_i(x_i) · ℓ_i` for `ℓ_i = p_n /ₘ (X − x_i)`. -/
+theorem modByMonic_eq_sum_C_mul_divByMonic (n : ℕ) (q : ℝ[X]) :
+    q %ₘ monic μ n = ∑ i, C (q.eval (zeros μ n i) /
       (monic μ n /ₘ (X - C (zeros μ n i))).eval (zeros μ n i)) *
         (monic μ n /ₘ (X - C (zeros μ n i))) := by
-  have hdeg : r.degree < #(univ : Finset (Fin n)) := by
-    rw [card_univ, Fintype.card_fin]
-    exact degree_le_natDegree.trans_lt (by exact_mod_cast hr)
-  conv_lhs => rw [Lagrange.eq_interpolate (hμ.zeros_injective n).injOn hdeg,
+  conv_lhs => rw [hμ.monic_eq_prod_zeros, ← Lagrange.nodal,
+    Lagrange.modByMonic_nodal_eq_interpolate (hμ.zeros_injective n).injOn,
     Lagrange.interpolate_apply]
   refine sum_congr rfl fun i _ => ?_
   rw [Lagrange.basis_eq_prod_sub_inv_mul_nodal_div (mem_univ i),
@@ -127,22 +122,11 @@ theorem eq_sum_C_mul_divByMonic {n : ℕ} {r : ℝ[X]} (hr : r.natDegree < n) :
 polynomial `q` of degree less than `2n`. -/
 theorem integral_eq_sum_christoffelNumber {n : ℕ} {q : ℝ[X]} (hq : q.natDegree < 2 * n) :
     ∫ x, q.eval x ∂μ = ∑ i, christoffelNumber μ n i * q.eval (zeros μ n i) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · omega
   set P := monic μ n
   have hdec := modByMonic_add_div q P
   have hs : (q /ₘ P).natDegree < n := by
     rw [natDegree_divByMonic _ (monic_monic μ n), natDegree_monic]
     omega
-  have hr : (q %ₘ P).natDegree < n := by
-    have := natDegree_modByMonic_lt q (monic_monic μ n) fun h => by
-      have h' := congrArg natDegree h
-      rw [natDegree_one, natDegree_monic] at h'
-      omega
-    rwa [natDegree_monic] at this
-  have hqr : ∀ i, q.eval (zeros μ n i) = (q %ₘ P).eval (zeros μ n i) := fun i => by
-    conv_lhs => rw [← hdec]
-    rw [eval_add, eval_mul, hμ.eval_monic_zeros n i, zero_mul, add_zero]
   calc ∫ x, q.eval x ∂μ = ∫ x, (q %ₘ P).eval x + P.eval x * (q /ₘ P).eval x ∂μ := by
         conv_lhs => rw [← hdec]
         simp only [eval_add, eval_mul]
@@ -151,11 +135,11 @@ theorem integral_eq_sum_christoffelNumber {n : ℕ} {q : ℝ[X]} (hq : q.natDegr
     _ = ∫ x, (q %ₘ P).eval x ∂μ := by
         rw [pairing_monic_eq_zero hμ.integrable_pow hs, add_zero]
     _ = ∑ i, christoffelNumber μ n i * q.eval (zeros μ n i) := by
-        conv_lhs => rw [hμ.eq_sum_C_mul_divByMonic hr]
+        rw [hμ.modByMonic_eq_sum_C_mul_divByMonic n q]
         simp only [eval_finsetSum, eval_mul, eval_C]
         rw [integral_finsetSum _ fun i _ => (hμ.integrable_eval _).const_mul _]
         refine sum_congr rfl fun i _ => ?_
-        rw [integral_const_mul, christoffelNumber_def, ← eval_divByMonic_X_sub_C_self, hqr]
+        rw [integral_const_mul, christoffelNumber_def, ← eval_divByMonic_X_sub_C_self]
         ring
 
 /-- The Christoffel numbers of an orthogonality measure are positive. -/
