@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Words.Lyndon.Basic
-public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.NumberTheory.Divisors
 public import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Combinatorics.Words.Lyndon.Extension
@@ -31,7 +30,6 @@ where `L(d)` is the number of Lyndon words of length `d`.
 * `List.lyndonRotationEquiv`: the bijection between pairs of a Lyndon word whose length divides
   `n` and a position in it, and the words of length `n`.
 * `List.sum_divisors_mul_card_isLyndon`: `∑_{d ∣ n} d · L(d) = |α| ^ n` for `n ≥ 1`.
-* `List.natCast_mul_card_isLyndon`: `n · L(n) = ∑_{d ∣ n} μ(n / d) |α| ^ d` in `ℤ`.
 
 ## References
 
@@ -40,8 +38,6 @@ where `L(d)` is the number of Lyndon words of length `d`.
 -/
 
 public section
-
-open scoped ArithmeticFunction.Moebius
 
 namespace List
 
@@ -198,22 +194,6 @@ theorem sum_divisors_mul_card_isLyndon {n : ℕ} (hn : 0 < n) :
     ← Nat.card_eq_fintype_card, ← Nat.card_congr e, Nat.card_sigma]
   refine Finset.sum_congr rfl fun d _ ↦ ?_
   rw [Nat.card_prod, Nat.card_eq_fintype_card (α := Fin _), Fintype.card_fin, mul_comm]
-
-/-- **The number of Lyndon words**, inverted: over a linearly ordered alphabet `α`,
-`n · L(n) = ∑_{d ∣ n} μ(n / d) |α| ^ d` in `ℤ` for every `n`, where `L(n)` is the number of
-Lyndon words of length `n`. -/
-theorem natCast_mul_card_isLyndon (n : ℕ) :
-    (n * Nat.card {w : Fin n → α // (ofFn w).IsLyndon} : ℤ) =
-      ∑ d ∈ n.divisors, μ (n / d) * (Nat.card α : ℤ) ^ d := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  -- Mathlib's inversion sums over the factor pairs `(n / d, d)` of `n`.
-  simp only [← Nat.sum_divisorsAntidiagonal' fun i j ↦ μ i * (Nat.card α : ℤ) ^ j]
-  have := (ArithmeticFunction.sum_eq_iff_sum_mul_moebius_eq (R := ℤ)
-    (f := fun d ↦ (d : ℤ) * Nat.card {w : Fin d → α // (ofFn w).IsLyndon})
-    (g := fun d ↦ (Nat.card α : ℤ) ^ d)).mp (fun m hm ↦ by
-      exact_mod_cast sum_divisors_mul_card_isLyndon (α := α) hm) n (Nat.pos_of_ne_zero hn)
-  simpa only [Int.cast_id] using this.symm
 
 /-- The roadmap form, over the alphabet `Fin k`: `∑_{d ∣ n} d · L(k, d) = kⁿ`. -/
 example (k n : ℕ) (hn : 0 < n) :

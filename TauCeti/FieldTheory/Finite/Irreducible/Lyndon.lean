@@ -17,8 +17,9 @@ import TauCeti.FieldTheory.Finite.Irreducible.Count
 Let `F` be a finite field with `q` elements. For every `d`, the number of monic irreducible
 polynomials of degree `d` over `F` is the number of Lyndon words of length `d` on `q` letters.
 
-For `n ≥ 1` both numbers `N(n)` satisfy `n N(n) = ∑_{d ∣ n} μ(n / d) q ^ d`
-(`Polynomial.natCast_mul_ncard_monicIrreduciblesOfDegree` and `List.natCast_mul_card_isLyndon`).
+For `n ≥ 1` both numbers `N(n)` satisfy `∑_{d ∣ n} d N(d) = q ^ n`
+(`Polynomial.sum_divisors_mul_ncard_monicIrreduciblesOfDegree` and
+`List.sum_divisors_mul_card_isLyndon`), so Möbius inversion makes them equal.
 For `d = 0` both numbers are `0`.
 
 ## Main statements
@@ -31,7 +32,7 @@ For `d = 0` both numbers are `0`.
 
 * S. K. Chebolu and J. Mináč, *Counting irreducible polynomials over finite fields using the
   inclusion-exclusion principle*, arXiv:1001.0409v6; Mathematics Magazine 84 (2011), 369-371.
-  Cited for the formula `n N(n) = ∑_{d ∣ n} μ(n / d) q ^ d`.
+  Cited for the formula `∑_{d ∣ n} d N(d) = q ^ n` of the polynomial count.
 -/
 
 public section
@@ -47,10 +48,14 @@ theorem ncard_monicIrreduciblesOfDegree_eq_card_isLyndon (F : Type*) [Field F] [
       Nat.card {w : Fin d → Fin (Nat.card F) // (List.ofFn w).IsLyndon} := by
   rcases eq_or_ne d 0 with rfl | hd
   · simp
-  -- Both `d * N(d)` are the same Möbius sum.
-  have hL := List.natCast_mul_card_isLyndon (α := Fin (Nat.card F)) d
-  rw [Nat.card_fin] at hL
-  exact_mod_cast mul_left_cancel₀ (Nat.cast_ne_zero.mpr hd)
-    ((natCast_mul_ncard_monicIrreduciblesOfDegree d).trans hL.symm)
+  -- For each count `N` with divisor sums `q ^ n`, Möbius inversion gives the same `d N(d)`.
+  have inv (N : ℕ → ℕ) (hN : ∀ n > 0, ∑ i ∈ n.divisors, i * N i = Nat.card F ^ n) :=
+    ArithmeticFunction.sum_eq_iff_sum_mul_moebius_eq (R := ℤ) (f := fun n ↦ (n : ℤ) * N n)
+      (g := fun n ↦ (Nat.card F : ℤ) ^ n) |>.mp (fun n hn ↦ by exact_mod_cast hN n hn) d
+      (Nat.pos_of_ne_zero hd)
+  have hP := inv _ fun n hn ↦ sum_divisors_mul_ncard_monicIrreduciblesOfDegree (K := F) hn.ne'
+  have hL := inv _ fun n hn ↦ by
+    simpa only [Nat.card_fin] using List.sum_divisors_mul_card_isLyndon (α := Fin (Nat.card F)) hn
+  exact_mod_cast mul_left_cancel₀ (Nat.cast_ne_zero.mpr hd) (hP.symm.trans hL)
 
 end Polynomial
