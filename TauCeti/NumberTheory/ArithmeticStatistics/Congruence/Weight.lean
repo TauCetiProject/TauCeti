@@ -18,8 +18,9 @@ A `CongruenceWeight` supplies one unit-interval-valued factor at each place. Its
 is the Euler product along the localization maps. The predicates `ConvergesTo`,
 `IsLocallyConstantAE`, and `IsAcceptable` express pointwise convergence, local constancy
 off closed null sets, and eventual triviality off prescribed bad loci, respectively.
-Condition (1) holds for every congruence weight: an Euler product of factors in `[0, 1]`
-always converges, possibly to zero (`CongruenceWeight.convergesTo_weight`).
+Convergence of the Euler product (`ConvergesTo`) holds for every congruence weight: an Euler
+product of factors in `[0, 1]` always converges, possibly to zero
+(`CongruenceWeight.convergesTo_weight`).
 Congruence weights form a commutative monoid by pointwise multiplication of their factors.
 `CongruenceWeight.ConvergesTo.mul` multiplies the limits of convergent weights, and
 `CongruenceWeight.weight_one` computes the Euler product of the unit weight.
@@ -118,12 +119,13 @@ theorem convergesTo_mem_Icc {φ : ι → ℝ} (h : w.ConvergesTo φ) (i : ι) : 
 
 /-- **Euler products of unit-interval factors converge.** The finite partial products decrease
 as the set of places grows and are bounded below by `0`, so they converge to their infimum.
-Thus condition (1) holds for every congruence weight, with limit its `weight`. -/
+Thus every congruence weight converges (`ConvergesTo`), with limit its `weight`. -/
 theorem convergesTo_weight : w.ConvergesTo w.weight := by
   intro i
   let coe : I →* ℝ := { toFun := (↑), map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
   have h : HasProd (fun p ↦ w.factor p (loc p i)) (⨅ s : Finset P, ∏ p ∈ s, w.factor p (loc p i)) :=
     hasProd_of_isGLB_of_le_one _ (fun p ↦ unitInterval.le_one _) (isGLB_iInf ..)
+  rw [weight_apply]
   exact (h.map coe continuous_subtypeVal).multipliable.hasProd
 
 /-- A weight converges to `φ` exactly when its Euler product is `φ`. -/

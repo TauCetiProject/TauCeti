@@ -31,9 +31,9 @@ mass `∫ φ_p dμ_p` of each factor against the Haar probability `μ_p` on `ℤ
 of the resulting density.
 
 `TauCeti.CongruenceConditions n` is the specialization of `TauCeti.CongruenceWeight` to the
-localization maps `TauCeti.padicCoeffLoc n : ℤⁿ → ℤ_pⁿ`. Condition (1) of the definition, the
-convergence of the Euler product, holds for every presentation
-(`TauCeti.CongruenceWeight.convergesTo_weight`), and condition (2) is
+maps `TauCeti.padicCoeffLoc n : ℤⁿ → ℤ_pⁿ` induced by the inclusions `ℤ → ℤ_p` into the `p`-adic
+completions. The convergence of the Euler product holds for every presentation
+(`TauCeti.CongruenceWeight.convergesTo_weight`), and local constancy off a closed null set is
 `TauCeti.CongruenceWeight.IsLocallyConstantAE`. Local masses are computed for every
 translation-invariant probability measure on `ℤ_pⁿ` with a Borel σ-algebra, which is the
 normalized additive Haar measure; no particular σ-algebra on `ℤ_[p]` is fixed.
@@ -83,12 +83,12 @@ namespace TauCeti
 
 variable {n : ℕ}
 
-/-- The image of an integral coefficient vector in `ℤ_pⁿ`, the localization of `ℤⁿ` at the prime
-`p`. -/
+/-- The image of an integral coefficient vector in `ℤ_pⁿ` under the inclusion `ℤ → ℤ_p` of the
+integers into the `p`-adic completion, applied coordinatewise. -/
 noncomputable def padicCoeffLoc (n : ℕ) (p : Nat.Primes) (v : Fin n → ℤ) : Fin n → ℤ_[p] :=
   fun i ↦ v i
 
-/-- The coordinates of the localization are the casts of the integer coordinates. -/
+/-- The coordinates of the image in `ℤ_pⁿ` are the casts of the integer coordinates. -/
 @[simp] theorem padicCoeffLoc_apply (p : Nat.Primes) (v : Fin n → ℤ) (i : Fin n) :
     padicCoeffLoc n p v i = v i := (rfl)
 
@@ -115,8 +115,9 @@ def sqDvdLocus : Set (Fin n → ℤ_[p]) := {x | (p : ℤ_[p]) ^ 2 ∣ aeval x f
 theorem sqDvdLocus_eq_preimage :
     sqDvdLocus f p = (fun x i ↦ PadicInt.toZModPow 2 (x i)) ⁻¹' {a | aeval a f = 0} := by
   ext x
-  rw [mem_sqDvdLocus, ← PadicInt.toZModPow_eq_zero_iff_dvd, mem_preimage, mem_ofPred_eq]
-  exact iff_of_eq (congrArg (· = 0) (comp_aeval_apply x (PadicInt.toZModPow 2).toIntAlgHom f))
+  rw [mem_sqDvdLocus, ← PadicInt.toZModPow_eq_zero_iff_dvd, mem_preimage, mem_ofPred_eq,
+    ← RingHom.toIntAlgHom_apply, comp_aeval_apply]
+  simp only [RingHom.toIntAlgHom_apply]
 
 /-- The bad locus is open and closed, since it is a union of residue classes modulo `p²`. -/
 theorem isClopen_sqDvdLocus : IsClopen (sqDvdLocus f p) := by
@@ -205,7 +206,7 @@ theorem convergesTo_squarefree :
     (squarefree f).weight = {v | Squarefree (eval v f)}.indicator 1 :=
   (CongruenceWeight.convergesTo_iff_weight_eq _).mp (convergesTo_squarefree f)
 
-/-- The squarefree presentation is acceptable for `f`, at every prime. -/
+/-- The squarefree presentation is acceptable for `f`. -/
 theorem isAcceptable_squarefree : (squarefree f).IsAcceptable (sqDvdLocus f) := by
   rw [squarefree, LocalConditions.indicatorWeight_isAcceptable_iff]
   exact Eventually.of_forall fun p ↦ (cond_squarefreeConditions f p).symm.subset
@@ -302,20 +303,18 @@ theorem localMass_ofResidues (p : Nat.Primes) [MeasurableSpace ℤ_[p]] [BorelSp
   have hpre : (residueConditions k A).cond p = φ ⁻¹' A p := by
     ext x
     simp [φ]
-  have hcard : Nat.card (Fin n → ZMod ((p : ℕ) ^ k p)) = (p : ℕ) ^ (k p * n) := by
-    rw [Nat.card_fun, Nat.card_zmod, Nat.card_fin, pow_mul]
   rw [ofResidues, LocalConditions.localMass_indicatorWeight _ _ _
     (isClopen_cond_residueConditions k A p).isClosed.measurableSet, hpre, measureReal_def,
-    measure_preimage_addMonoidHom μ φ hφ hker, hcard, measure_univ, mul_one, ENNReal.toReal_div]
-  simp
+    measure_preimage_addMonoidHom μ φ hφ hker]
+  simp [ENNReal.toReal_div, pow_mul]
 
 /-- The squarefree presentation is the residue presentation modulo `p²` by the residues at which
 `f` does not vanish. -/
 theorem squarefree_eq_ofResidues (f : MvPolynomial (Fin n) ℤ) :
     squarefree f = ofResidues (fun _ ↦ 2) (fun _ ↦ {a | aeval a f ≠ 0}) := by
   ext p x
-  simp only [factor_squarefree, factor_ofResidues, sqDvdLocus_eq_preimage]
-  rfl
+  simp only [factor_squarefree, factor_ofResidues, sqDvdLocus_eq_preimage, ← preimage_compl,
+    compl_ofPred]
 
 /-- **The local mass of the squarefree presentation** is the proportion of residues modulo `p²` at
 which `f` does not vanish, for every translation-invariant probability measure on `ℤ_pⁿ`. -/
@@ -337,8 +336,8 @@ theorem localMass_squarefree_X (p : Nat.Primes) [MeasurableSpace ℤ_[p]] [Borel
     (Equiv.funUnique (Fin 1) _).subtypeEquiv fun a ↦ by simp
   have hcard : Nat.card {a : Fin 1 → ZMod ((p : ℕ) ^ 2) |
       aeval a (X 0 : MvPolynomial (Fin 1) ℤ) ≠ 0} = (p : ℕ) ^ 2 - 1 := by
-    rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype_compl, ZMod.card,
-      Fintype.card_subtype_eq]
+    rw [Nat.card_congr e]
+    simp [Nat.card_eq_fintype_card, Fintype.card_subtype_compl]
   have hp : (1 : ℕ) ≤ (p : ℕ) ^ 2 := Nat.one_le_pow _ _ p.property.pos
   have hp0 : (p : ℝ) ≠ 0 := by exact_mod_cast p.property.ne_zero
   rw [localMass_squarefree, hcard, Nat.cast_sub hp]
