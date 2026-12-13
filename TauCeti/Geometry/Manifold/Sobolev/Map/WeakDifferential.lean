@@ -6,16 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Measure.Chart.MeasurableMFDeriv
-public import TauCeti.Geometry.Manifold.Sobolev.LocalMap.WeakDeriv.Basic
 public import TauCeti.Geometry.Manifold.Sobolev.Map
 public import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
-import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.Measure.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
-import TauCeti.Geometry.Manifold.Sobolev.LocalMap.WeakDeriv.Calculus
+import TauCeti.Geometry.Manifold.Sobolev.Map.ChartChange
 import TauCeti.Geometry.Manifold.Sobolev.Map.Atlas
 
 /-!
@@ -29,7 +27,8 @@ derivative (`TauCeti.HasWeakFDerivOn`) of the chart representative `writtenInExt
 `TauCeti.chartDomain I J f x`, for the measure `volume` on the model. No metric enters, and no
 measure on `N`. For a normed space seen as a manifold over itself as target, these are the weak
 differentials of functions on `M` (`TauCeti.hasWeakMFDerivMap_modelWithCornersSelf_iff`).
-The name `TauCeti.HasWeakMFDeriv` is used by the weak differential of a map from a Riemann surface.
+The name `TauCeti.HasWeakMFDeriv` is used by the weak differential of a map from a Riemann surface;
+the two notions are compared in `TauCeti.hasWeakMFDeriv_iff_hasWeakMFDerivMap`.
 
 For a manifold modelled on a finite-dimensional space with Haar `volume`:
 
@@ -458,35 +457,5 @@ theorem isSobolevMap_iff_exists_hasWeakMFDerivMap [SecondCountableTopology M] :
   exact ⟨hy'.1, mem_univ _, by rw [← extChartAt_source (I := J)]; exact hy'.2⟩
 
 end Atlas
-
-/-! ### Maps from a Riemann surface -/
-
-section RiemannSurface
-
-open scoped ContDiff
-
-variable [J.Boundaryless] [CompleteSpace E'] [IsManifold J ∞ N] {X : Type*} [TopologicalSpace X]
-  [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] {u : X → N}
-  {du : (x : X) → TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] TangentSpace J (u x)}
-
-/-- On a Riemann surface `X` without boundary, `du` is a weak differential of `u : X → N` in the
-sense of `TauCeti.HasWeakMFDeriv`, tested on the holomorphic maximal atlas of `X`, exactly when `u`
-is continuous and `du` is a weak differential of `u` in the sense of `HasWeakMFDerivMap`, for `X`
-seen as a real manifold. -/
-theorem hasWeakMFDeriv_iff_hasWeakMFDerivMap :
-    HasWeakMFDeriv J u du ↔ Continuous u ∧ HasWeakMFDerivMap 𝓘(ℝ, ℂ) J u du := by
-  have : IsManifold 𝓘(ℝ, ℂ) 1 X := IsManifold.restrictScalars_of_ne_zero 1 one_ne_zero ‹_›
-  have : IsManifold J 1 N := IsManifold.of_le (n := ∞) (by simp)
-  rw [hasWeakMFDeriv_iff_chartAt]
-  refine and_congr_right fun hc ↦ ?_
-  rw [hasWeakMFDerivMap_iff_of_iUnion_source_eq_univ hc IsManifold.chart_mem_maximalAtlas
-    (iUnion_source_chartAt ℂ X) IsManifold.chart_mem_maximalAtlas (iUnion_source_chartAt H' N)]
-  simp only [extChartAt, OpenPartialHomeomorph.extend_modelWithCornersSelf,
-    OpenPartialHomeomorph.coe_toPartialEquiv_symm]
-  -- The two sides differ only in writing the open set as `Opens.interior s` or as
-  -- `⟨interior s, isOpen_interior⟩`, which agree by the definition of `Opens.interior`.
-  rfl
-
-end RiemannSurface
 
 end TauCeti

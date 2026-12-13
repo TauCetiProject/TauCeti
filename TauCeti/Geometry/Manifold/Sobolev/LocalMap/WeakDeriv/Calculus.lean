@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.Sobolev.LocalMap.WeakDeriv.Basic
-import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
-import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
+public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Complex.Analytic
@@ -19,6 +18,7 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.Sobolev.LocalMap.Atlas
 import TauCeti.Geometry.Manifold.Sobolev.LocalMap.WeakDeriv.Gluing
+import TauCeti.Geometry.Manifold.Sobolev.Map.ChartChange
 
 /-!
 # Chart independence, chain rules, and existence of the weak differential
@@ -30,9 +30,6 @@ derivatives; the existence results for `W^{1,p}_loc` maps are corollaries.
 
 ## Main declarations
 
-* `TauCeti.hasWeakFDerivOn_comp_chart_transition`, `TauCeti.hasWeakFDerivOn_extend_comp`: the
-  chart expressions of a weak differential under a change of source chart and under
-  postcomposition in target charts, for a source modelled on any finite-dimensional real space.
 * `TauCeti.hasWeakMFDerivOnGroupoid_iff_of_subset_maximalAtlas`,
   `TauCeti.hasWeakMFDerivOnGroupoid_iff_atlas`, `TauCeti.hasWeakMFDerivOnGroupoid_iff_chartAt`:
   chart independence for covering subfamilies, atlases, and preferred charts.
@@ -49,6 +46,9 @@ derivatives; the existence results for `W^{1,p}_loc` maps are corollaries.
   `TauCeti.memWkpLocMapOnGroupoid_one_iff_exists_hasWeakMFDerivOnGroupoid`,
   `TauCeti.memWkpLocMapOn_one_iff_exists_hasWeakMFDerivOn`: existence and `W^{1,p}_loc`
   characterizations.
+* `TauCeti.hasWeakMFDeriv_iff_hasWeakMFDerivMap`: on a Riemann surface without boundary, the weak
+  differential `TauCeti.HasWeakMFDeriv` is the weak differential `TauCeti.HasWeakMFDerivMap` of a
+  continuous map, for the surface seen as a real manifold.
 
 ## References
 
@@ -63,78 +63,6 @@ open scoped ContDiff Manifold Topology
 noncomputable section
 
 namespace TauCeti
-
-section ChartChange
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasureSpace E]
-  [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
-  {H' : Type*} [TopologicalSpace H'] {X : Type*} [TopologicalSpace X] [ChartedSpace H' X]
-  {J : ModelWithCorners ℝ E H'}
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ F H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
-  {H'' : Type*} [TopologicalSpace H''] {I' : ModelWithCorners ℝ F' H''}
-  {N : Type*} [TopologicalSpace N] [ChartedSpace H'' N]
-  {u : X → M} {du : ∀ x : X, TangentSpace J x →L[ℝ] TangentSpace I (u x)}
-
-/-- **Change of source chart.** If the chart expression of `du` in charts `φ` of `X` and `ψ` of `M`
-is a weak derivative of the representative `ψ.extend I ∘ u ∘ (φ.extend J).symm` on `U`, and `φ'` is
-another chart of the `C¹` maximal atlas of `X`, then the chart expression of `du` in `φ'` and `ψ`
-is a weak derivative of the representative in these charts on every open `W` inside the interior
-of the overlap that the transition map `φ.extend J ∘ (φ'.extend J).symm` sends into `U`. -/
-theorem hasWeakFDerivOn_comp_chart_transition
-    {φ φ' : OpenPartialHomeomorph X H'} (hφ : φ ∈ IsManifold.maximalAtlas J 1 X)
-    (hφ' : φ' ∈ IsManifold.maximalAtlas J 1 X) (ψ : OpenPartialHomeomorph M H) {U W : Opens E}
-    (hU : HasWeakFDerivOn volume U (ψ.extend I ∘ u ∘ (φ.extend J).symm)
-      (chartTangentHom J I φ ψ u du))
-    (hW : (W : Set E) ⊆ interior ((φ'.extend J).target ∩ (φ'.extend J).symm ⁻¹' φ.source))
-    (hmaps : MapsTo (φ.extend J ∘ (φ'.extend J).symm) W U) :
-    HasWeakFDerivOn volume W (ψ.extend I ∘ u ∘ (φ'.extend J).symm)
-      (chartTangentHom J I φ' ψ u du) := by
-  have hsrc : (W : Set E) ⊆ (J.extendCoordChange φ' φ).source := by
-    rw [ModelWithCorners.extendCoordChange, PartialEquiv.trans_source, PartialEquiv.symm_source,
-      φ.extend_source]; exact hW.trans interior_subset
-  refine ((hU.comp_contDiffOn_diffeo ((J.contDiffOn_extendCoordChange hφ' hφ).mono hsrc)
-    (fun w hw ↦ J.det_fderiv_extendCoordChange_ne_zero one_ne_zero hφ' hφ (hW hw))
-    hmaps).congr_ae ?_).congr_ae_deriv ?_
-  · filter_upwards [ae_restrict_mem W.isOpen.measurableSet] with w hw
-    simp only [Function.comp_apply, ModelWithCorners.extendCoordChange, PartialEquiv.trans_apply,
-      φ.extend_left_inv (interior_subset (hW hw)).2]
-  · filter_upwards [ae_restrict_mem W.isOpen.measurableSet] with w hw
-    exact chartTangentHom_comp_fderiv_transition hφ hφ' ψ du (hW hw)
-
-/-- **Weak chain rule in charts.** Let `M` be boundaryless, `ψ` and `ψ'` charts of the `C¹`
-maximal atlases of `M` and `N`, and `f : M → N` a map that is `C¹` on an open set `t`. If the
-chart expression of `du` in charts `φ` of `X` and `ψ` is a weak derivative of the continuous
-representative `ψ.extend I ∘ u ∘ (φ.extend J).symm` on `W`, and `u` maps the points of `W` into
-`ψ.source ∩ t` with images in `ψ'.source` under `f`, then the chart expression of
-`x ↦ mfderiv f (u x) ∘ du x` in `φ` and `ψ'` is a weak derivative of the representative of
-`f ∘ u` on `W`. -/
-theorem hasWeakFDerivOn_extend_comp [I.Boundaryless] [CompleteSpace F']
-    {φ : OpenPartialHomeomorph X H'} {ψ : OpenPartialHomeomorph M H}
-    (hψ : ψ ∈ IsManifold.maximalAtlas I 1 M) {ψ' : OpenPartialHomeomorph N H''}
-    (hψ' : ψ' ∈ IsManifold.maximalAtlas I' 1 N) {f : M → N} {t : Set M}
-    (hf : ContMDiffOn I I' 1 f t) (ht : IsOpen t) {W : Opens E}
-    (hW : HasWeakFDerivOn volume W (ψ.extend I ∘ u ∘ (φ.extend J).symm)
-      (chartTangentHom J I φ ψ u du))
-    (huc : ContinuousOn (ψ.extend I ∘ u ∘ (φ.extend J).symm) W)
-    (hmaps : MapsTo (u ∘ (φ.extend J).symm) W (ψ.source ∩ (t ∩ f ⁻¹' ψ'.source))) :
-    HasWeakFDerivOn volume W (ψ'.extend I' ∘ (f ∘ u) ∘ (φ.extend J).symm)
-      (chartTangentHom J I' φ ψ' (f ∘ u) (fun x ↦ (mfderiv I I' f (u x)).comp (du x))) := by
-  refine ((hW.contDiffOn_comp huc
-    (ψ.isOpen_extend_target_inter_preimage
-      (hf.continuousOn.isOpen_inter_preimage ht ψ'.open_source))
-    (ψ.contDiffOn_extend_comp hψ hψ' hf) fun w hw ↦
-    ⟨(ψ.extend I).map_source ((ψ.extend_source (I := I)).symm ▸ (hmaps hw).1),
-      by rw [mem_preimage, Function.comp_apply, ψ.extend_left_inv (I := I) (hmaps hw).1]
-         exact (hmaps hw).2⟩).congr_ae ?_).congr_ae_deriv ?_
-  · filter_upwards [ae_restrict_mem W.isOpen.measurableSet] with w hw
-    exact congrArg (ψ'.extend I' ∘ f) (ψ.extend_left_inv (I := I) (hmaps hw).1)
-  · filter_upwards [ae_restrict_mem W.isOpen.measurableSet] with w hw
-    exact fderiv_extend_comp_chartTangentHom hψ hψ' hf ht du (hmaps hw)
-
-end ChartChange
 
 section Transitions
 
@@ -947,5 +875,35 @@ theorem memWkpLocMapBordered_one_iff_exists_hasWeakMFDerivBordered :
 end BorderedManifold
 
 end BorderedSurface
+
+/-! ### Comparison with the weak differential of maps between manifolds -/
+
+section RiemannSurface
+
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] [TopologicalSpace N]
+  [ChartedSpace H' N] [IsManifold J ∞ N] {X : Type*} [TopologicalSpace X]
+  [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] {u : X → N}
+  {du : (x : X) → TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] TangentSpace J (u x)}
+
+/-- On a Riemann surface `X` without boundary, `du` is a weak differential of `u : X → N` in the
+sense of `TauCeti.HasWeakMFDeriv`, tested on the holomorphic maximal atlas of `X`, exactly when `u`
+is continuous and `du` is a weak differential of `u` in the sense of `HasWeakMFDerivMap`, for `X`
+seen as a real manifold. -/
+theorem hasWeakMFDeriv_iff_hasWeakMFDerivMap :
+    HasWeakMFDeriv J u du ↔ Continuous u ∧ HasWeakMFDerivMap 𝓘(ℝ, ℂ) J u du := by
+  have : IsManifold 𝓘(ℝ, ℂ) 1 X := IsManifold.restrictScalars_of_ne_zero 1 one_ne_zero ‹_›
+  have : IsManifold J 1 N := IsManifold.of_le (n := ∞) (by simp)
+  rw [hasWeakMFDeriv_iff_chartAt]
+  refine and_congr_right fun hc ↦ ?_
+  rw [hasWeakMFDerivMap_iff_of_iUnion_source_eq_univ hc IsManifold.chart_mem_maximalAtlas
+    (iUnion_source_chartAt ℂ X) IsManifold.chart_mem_maximalAtlas (iUnion_source_chartAt H' N)]
+  simp only [extChartAt, OpenPartialHomeomorph.extend_modelWithCornersSelf,
+    OpenPartialHomeomorph.coe_toPartialEquiv_symm]
+  -- The two sides differ only in writing the open set as `Opens.interior s` or as
+  -- `⟨interior s, isOpen_interior⟩`, which agree by the definition of `Opens.interior`.
+  rfl
+
+end RiemannSurface
 
 end TauCeti
