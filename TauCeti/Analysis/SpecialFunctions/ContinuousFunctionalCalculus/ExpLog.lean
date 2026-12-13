@@ -38,6 +38,8 @@ The hypothesis on the derivative holds for matrices; see
 
 * `CFC.log_mul_of_commute`: `log (a * b) = log a + log b` for commuting strictly positive `a`
   and `b`.
+* `CFC.rpow_mul_of_commute`: `(a * b) ^ s = a ^ s * b ^ s` for commuting strictly positive `a`
+  and `b`.
 * `CFC.rpow_eq_exp_smul_log`: `a ^ s = exp (s • log a)` for strictly positive `a`.
 * `CFC.continuousOn_rpow_prod`: `(a, s) ↦ a ^ s` is jointly continuous on the strictly positive
   elements.
@@ -95,6 +97,21 @@ theorem log_mul_of_commute {a b : A} (hab : Commute a b)
   let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℝ A
   conv_lhs => rw [← exp_log a, ← exp_log b, ← exp_add_of_commute hlog]
   exact log_exp _ (IsSelfAdjoint.log.add IsSelfAdjoint.log)
+
+/-- A real power of a product of commuting strictly positive elements is the product of their
+real powers. -/
+theorem rpow_mul_of_commute [NonnegSpectrumClass ℝ A] {a b : A} (hab : Commute a b) (s : ℝ)
+    (ha : IsStrictlyPositive a := by cfc_tac) (hb : IsStrictlyPositive b := by cfc_tac) :
+    (a * b) ^ s = a ^ s * b ^ s := by
+  have hlog : Commute (log a) (log b) := ((hab.cfc_real Real.log).symm.cfc_real Real.log).symm
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℝ A
+  -- `a * b` is the exponential of the self-adjoint `log a + log b`, hence strictly positive.
+  have hab' : IsStrictlyPositive (a * b) := by
+    rw [← exp_log a, ← exp_log b, ← exp_add_of_commute hlog,
+      ← real_exp_eq_normedSpace_exp (IsSelfAdjoint.log.add IsSelfAdjoint.log)]
+    exact (cfc_isStrictlyPositive_iff Real.exp _).2 fun x _ ↦ Real.exp_pos x
+  rw [rpow_eq_exp_smul_log (a * b) s, rpow_eq_exp_smul_log a s, rpow_eq_exp_smul_log b s,
+    log_mul_of_commute hab, smul_add, exp_add_of_commute ((hlog.smul_left s).smul_right s)]
 
 end LogMul
 
