@@ -16,6 +16,9 @@ import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 -- Non-public: `TauCeti.transvectionWeylElement_mem_elementarySubgroup` is used only in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Permutation
+-- Non-public: `TauCeti.single_mul_diagonal` and `TauCeti.diagonal_mul_single` are used only in
+-- proofs.
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The oriented relation of Bass–Milnor–Serre
@@ -47,8 +50,6 @@ relation with `t ∈ I`. The results here are the properties of the relation use
   `⁅E_{n+1}(A), GL_{n+1}(A, I)⁆` of the elementary subgroup with the principal congruence
   subgroup. Hence `g` and `h` have the same class in every quotient of `GL_{n+1}(A, I)` by a
   subgroup containing this commutator, and in particular in relative `K₁`.
-* `Ideal.transvectionUnit_mem_ker_map_quotientMk`: an elementary matrix `e_{i,j}(c)` with `c ∈ I`
-  is congruent to `1` modulo `I`.
 * `Ideal.map_eq_one_of_coe_eq_transvectionUnit`: a homomorphism `κ : GL(A, I) → C` that takes
   equal values on matrices in oriented relation at `i₀` with `t ∈ I`, and is invariant under
   conjugation by elementary matrices, kills the elementary matrices at level `I`. For `t = 0` the
@@ -338,12 +339,6 @@ end Stabilization
 
 section Elementary
 
-/-- An elementary matrix `e_{i,j}(c)` with `c ∈ I` is congruent to `1` modulo `I`. -/
-theorem transvectionUnit_mem_ker_map_quotientMk {i j : ι} (hij : i ≠ j) {c : A} (hc : c ∈ I) :
-    transvectionUnit hij c ∈ (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker := by
-  rw [MonoidHom.mem_ker, map_transvectionUnit, Ideal.Quotient.eq_zero_iff_mem.2 hc,
-    transvectionUnit_zero]
-
 variable {C : Type*} [MulOneClass C]
   {κ : (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker →* C}
   (hrel : ∀ t ∈ I, ∀ x x' : (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker,
@@ -360,18 +355,10 @@ theorem map_eq_one_of_coe_eq_transvectionUnit_row {j : ι} (hj : i₀ ≠ j) {c 
     (hx : (x : GL ι A) = transvectionUnit hj c) : κ x = 1 := by
   refine (hrel 0 I.zero_mem x 1 <| orientedRel_def.2 ⟨Matrix.single i₀ j c,
     by rw [Matrix.single_apply_of_col_ne _ _ hj.symm]; exact I.zero_mem, ?_, ?_⟩).trans (map_one κ)
-  · rw [hx, coe_transvectionUnit_eq_one_add_single]
-    ext k l
-    simp only [Matrix.add_apply, Matrix.mul_diagonal, Matrix.single_apply]
-    split_ifs with h
-    · rw [Pi.mulSingle_eq_of_ne (h.2 ▸ hj.symm), mul_one]
-    · rw [zero_mul]
-  · ext k l
-    simp only [Matrix.add_apply, Matrix.diagonal_mul, OneMemClass.coe_one, Units.val_one,
-      add_eq_left]
-    rcases eq_or_ne k i₀ with rfl | hk
-    · rw [Pi.mulSingle_eq_same, zero_mul]
-    · rw [Matrix.single_apply_of_row_ne hk.symm, mul_zero]
+  · rw [hx, coe_transvectionUnit_eq_one_add_single, single_mul_diagonal,
+      Pi.mulSingle_eq_of_ne hj.symm, mul_one]
+  · rw [diagonal_mul_single, Pi.mulSingle_eq_same, zero_mul, Matrix.single_zero, add_zero,
+      OneMemClass.coe_one, Units.val_one]
 
 include hrel in
 /-- `κ` kills the elementary matrices of the `i₀`-th column at level `I`: for `t = 0` the oriented
@@ -381,18 +368,10 @@ theorem map_eq_one_of_coe_eq_transvectionUnit_col {i : ι} (hi : i ≠ i₀) {c 
     (hx : (x : GL ι A) = transvectionUnit hi c) : κ x = 1 := by
   refine ((hrel 0 I.zero_mem 1 x <| orientedRel_def.2 ⟨Matrix.single i i₀ c,
     by rw [Matrix.single_apply_of_row_ne hi]; exact I.zero_mem, ?_, ?_⟩).symm.trans (map_one κ))
-  · ext k l
-    simp only [Matrix.add_apply, Matrix.mul_diagonal, OneMemClass.coe_one, Units.val_one,
-      add_eq_left]
-    rcases eq_or_ne l i₀ with rfl | hl
-    · rw [Pi.mulSingle_eq_same, mul_zero]
-    · rw [Matrix.single_apply_of_col_ne _ _ hl.symm, zero_mul]
-  · rw [hx, coe_transvectionUnit_eq_one_add_single]
-    ext k l
-    simp only [Matrix.add_apply, Matrix.diagonal_mul, Matrix.single_apply]
-    split_ifs with h
-    · rw [Pi.mulSingle_eq_of_ne (h.1 ▸ hi), one_mul]
-    · rw [mul_zero]
+  · rw [single_mul_diagonal, Pi.mulSingle_eq_same, mul_zero, Matrix.single_zero, add_zero,
+      OneMemClass.coe_one, Units.val_one]
+  · rw [hx, coe_transvectionUnit_eq_one_add_single, diagonal_mul_single,
+      Pi.mulSingle_eq_of_ne hi, one_mul]
 
 include hrel hconj in
 /-- **`κ` kills the elementary matrices at level `I`.** The elementary matrices of the `i₀`-th

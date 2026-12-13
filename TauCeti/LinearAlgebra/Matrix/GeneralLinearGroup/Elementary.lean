@@ -93,6 +93,8 @@ Over a commutative ring the elementary matrices are Mathlib's determinant-one tr
   single nonzero entry is an elementary matrix.
 * `Matrix.upperBlockGL_mem_elementarySubgroup`, `Matrix.lowerBlockGL_mem_elementarySubgroup`:
   block unipotent matrices are elementary.
+* `TauCeti.transvectionUnit_mem_ker_map_quotientMk`: an elementary matrix `e_{i,j}(c)` with
+  `c ∈ I` is congruent to `1` modulo `I`.
 * `TauCeti.transvectionUnit_mem_commutator_elementarySubgroup_ker`,
   `Matrix.upperBlockGL_mem_commutator_elementarySubgroup_ker`,
   `Matrix.lowerBlockGL_mem_commutator_elementarySubgroup_ker`: in size at least three, elementary
@@ -738,6 +740,12 @@ section CommRing
 
 variable {n A : Type*} [DecidableEq n] [Fintype n] [CommRing A] {I : Ideal A} {i j l : n}
 
+/-- An elementary matrix `e_{i,j}(c)` with `c ∈ I` is congruent to `1` modulo `I`. -/
+theorem transvectionUnit_mem_ker_map_quotientMk (hij : i ≠ j) {c : A} (hc : c ∈ I) :
+    transvectionUnit hij c ∈ (Matrix.GeneralLinearGroup.map (Ideal.Quotient.mk I)).ker := by
+  rw [MonoidHom.mem_ker, map_transvectionUnit, Ideal.Quotient.eq_zero_iff_mem.2 hc,
+    transvectionUnit_zero]
+
 /-- An elementary matrix with coefficient in `I` lies in the commutator of the elementary
 subgroup with the principal congruence subgroup of level `I`, as soon as a third index exists:
 `eᵢⱼ(c) = ⁅eᵢₗ(c), eₗⱼ(1)⁆`. -/
@@ -746,9 +754,8 @@ theorem transvectionUnit_mem_commutator_elementarySubgroup_ker (hij : i ≠ j) (
     transvectionUnit hij c ∈ ⁅elementarySubgroup n A,
       (Matrix.GeneralLinearGroup.map (Ideal.Quotient.mk I)).ker⁆ := by
   rw [Subgroup.commutator_comm, ← mul_one c, ← commutatorElement_transvectionUnit hil hlj hij]
-  refine Subgroup.commutator_mem_commutator ?_ (transvectionUnit_mem_elementarySubgroup _ _)
-  rw [MonoidHom.mem_ker, map_transvectionUnit, Ideal.Quotient.eq_zero_iff_mem.2 hc,
-    transvectionUnit_zero]
+  exact Subgroup.commutator_mem_commutator (transvectionUnit_mem_ker_map_quotientMk hil hc)
+    (transvectionUnit_mem_elementarySubgroup _ _)
 
 variable {m k B : Type*} [DecidableEq m] [Fintype m] [DecidableEq k] [Fintype k] [CommRing B]
 
