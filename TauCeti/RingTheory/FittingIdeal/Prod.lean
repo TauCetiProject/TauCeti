@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Basis.Prod
 public import TauCeti.RingTheory.FittingIdeal.Determinant
+import TauCeti.LinearAlgebra.Quotient.Prod
 
 /-!
 # The zeroth Fitting ideal of a product
@@ -139,6 +140,12 @@ theorem fittingIdeal_prod_zero (N : Type*) [AddCommGroup N] [Module R N] [Module
   rw [fittingIdeal_eq_minorsIdeal_ker hφ, fittingIdeal_eq_minorsIdeal_ker hψ,
     fittingIdeal_eq_minorsIdeal_ker (φ := φ.prodMap ψ) (hφ.prodMap hψ), ker_prodMap,
     finrank_prod, Nat.sub_zero, Nat.sub_zero, Nat.sub_zero, Submodule.minorsIdeal_prod_finrank]
+
+/-- The zeroth Fitting ideal of the quotient of `R × R` by `I × J` is `I * J`. -/
+@[simp] theorem fittingIdeal_quotient_prod_zero (I J : Ideal R) :
+    fittingIdeal R ((R × R) ⧸ Submodule.prod I J) 0 = I * J := by
+  rw [fittingIdeal_congr (Submodule.quotientProdEquiv I J), fittingIdeal_prod_zero,
+    fittingIdeal_quotient_zero, fittingIdeal_quotient_zero]
 
 /-- The zeroth Fitting ideal of a finite product of finite modules is the product of their
 zeroth Fitting ideals: `Fitt₀(∏ i, M i) = ∏ i, Fitt₀(M i)`. -/
