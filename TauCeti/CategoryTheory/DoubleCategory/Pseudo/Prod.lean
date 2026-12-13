@@ -413,7 +413,8 @@ theorem eqToIso_prod_hom {a b : D × E} {m₁ n₁ : Loose a.1 b.1} {m₂ n₂ :
     (GlobularIso.eqToIso (a := a) (b := b) (m := (m₁, m₂)) (n := (n₁, n₂)) (Prod.ext h₁ h₂)).hom =
       ((GlobularIso.eqToIso h₁).hom, (GlobularIso.eqToIso h₂).hom) := by
   subst h₁ h₂
-  simp [GlobularIso.eqToIso_rfl]
+  simp only [GlobularIso.eqToIso_rfl, CellIso.refl_hom]
+  -- The identity cell in the product is the pair of component identity cells.
   rfl
 
 -- The object maps are exposed so the dependent morphism equations below typecheck.

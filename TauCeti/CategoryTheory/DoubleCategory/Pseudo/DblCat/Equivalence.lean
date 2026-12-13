@@ -23,6 +23,10 @@ invertibility condition. Its reconstruction and unpacking are inverse, including
 units and counits. It presupposes a pseudo double functor in each direction; it does not
 construct a pseudo inverse from ordinary inverse functors alone.
 
+A strict isomorphism `PseudoDoubleIso` induces an adjoint equivalence in `DblCat` via
+`PseudoDoubleIso.toDoubleEquivalence`, with equality isomorphisms as unit and counit.
+This construction commutes with taking the inverse (`PseudoDoubleIso.symm_toDoubleEquivalence`).
+
 ## References
 
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of
@@ -420,18 +424,14 @@ theorem toDoubleEquivalence_counit {D E : DblCat.{u, v, w, x}} (e : PseudoDouble
 @[simp]
 theorem symm_toDoubleEquivalence {D E : DblCat.{u, v, w, x}} (e : PseudoDoubleIso D E) :
     e.symm.toDoubleEquivalence = e.toDoubleEquivalence.symm := by
-  have iso_heq : ∀ {C : Type _} [Category C] {X Y₁ Y₂ : C} (_ : Y₁ = Y₂)
-      (h₁ : X = Y₁) (h₂ : Y₂ = X), HEq (eqToIso h₁) (eqToIso h₂).symm := by
-    rintro _ _ _ _ _ rfl _ _; rfl
-  have iso_heq' : ∀ {C : Type _} [Category C] {X₁ X₂ Y : C} (_ : X₁ = X₂)
-      (h₁ : X₁ = Y) (h₂ : Y = X₂), HEq (eqToIso h₁) (eqToIso h₂).symm := by
-    rintro _ _ _ _ _ rfl _ _; rfl
   apply Bicategory.Equivalence.ext (by simp) (by simp)
-  · rw [Bicategory.Equivalence.symm_unit]
-    refine iso_heq ?_ _ _
-    simp
-  · rw [Bicategory.Equivalence.symm_counit]
-    refine iso_heq' ?_ _ _
-    simp
+  · simp only [Bicategory.Equivalence.symm_unit, toDoubleEquivalence_unit,
+      toDoubleEquivalence_counit]
+    congr 1 <;> simp [← StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor,
+      e.inv_hom_id]
+  · simp only [Bicategory.Equivalence.symm_counit, toDoubleEquivalence_unit,
+      toDoubleEquivalence_counit]
+    congr 1 <;> simp [← StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor,
+      e.hom_inv_id]
 
 end TauCeti.PseudoDoubleIso

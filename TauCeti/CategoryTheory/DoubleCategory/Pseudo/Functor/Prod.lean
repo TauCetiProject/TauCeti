@@ -248,6 +248,8 @@ category. -/
     PseudoDoubleCategory.Prod.cell_ext (F.mapUnit_naturality f) (G.mapUnit_naturality f)
   mapComp_naturality α β :=
     PseudoDoubleCategory.Prod.cell_ext (F.mapComp_naturality α β) (G.mapComp_naturality α β)
+  -- Reduce the already-defined prelax pairing only to identify dependent cell boundaries;
+  -- the coherence equations themselves come from the component pseudo double functors.
   mapComp_assoc m n p := by
     simp only [Globular.comp_def, Globular.whiskerRight_def, Globular.whiskerLeft_def]
     apply PseudoDoubleCategory.Prod.cell_ext
@@ -255,13 +257,13 @@ category. -/
         PseudoDoubleCategory.Prod.cellId_fst, PseudoDoubleCategory.Prod.associator_fst]
       rw [PrelaxDoubleFunctor.prod'_mapGlobular]
       dsimp only [PrelaxDoubleFunctor.prod']
-      simpa [Globular.comp_def, Globular.whiskerRight_def, Globular.whiskerLeft_def] using
+      simpa only [Globular.comp_def, Globular.whiskerRight_def, Globular.whiskerLeft_def] using
         F.mapComp_assoc m n p
     · simp only [PseudoDoubleCategory.Prod.vcomp_snd, PseudoDoubleCategory.Prod.hcomp_snd,
         PseudoDoubleCategory.Prod.cellId_snd, PseudoDoubleCategory.Prod.associator_snd]
       rw [PrelaxDoubleFunctor.prod'_mapGlobular]
       dsimp only [PrelaxDoubleFunctor.prod']
-      simpa [Globular.comp_def, Globular.whiskerRight_def, Globular.whiskerLeft_def] using
+      simpa only [Globular.comp_def, Globular.whiskerRight_def, Globular.whiskerLeft_def] using
         G.mapComp_assoc m n p
   mapUnit_left m := by
     simp only [Globular.comp_def, Globular.whiskerRight_def]
@@ -270,12 +272,12 @@ category. -/
         PseudoDoubleCategory.Prod.cellId_fst, PseudoDoubleCategory.Prod.leftUnitor_fst]
       rw [PrelaxDoubleFunctor.prod'_mapGlobular]
       dsimp only [PrelaxDoubleFunctor.prod']
-      simpa [Globular.comp_def, Globular.whiskerRight_def] using F.mapUnit_left m
+      simpa only [Globular.comp_def, Globular.whiskerRight_def] using F.mapUnit_left m
     · simp only [PseudoDoubleCategory.Prod.vcomp_snd, PseudoDoubleCategory.Prod.hcomp_snd,
         PseudoDoubleCategory.Prod.cellId_snd, PseudoDoubleCategory.Prod.leftUnitor_snd]
       rw [PrelaxDoubleFunctor.prod'_mapGlobular]
       dsimp only [PrelaxDoubleFunctor.prod']
-      simpa [Globular.comp_def, Globular.whiskerRight_def] using G.mapUnit_left m
+      simpa only [Globular.comp_def, Globular.whiskerRight_def] using G.mapUnit_left m
   mapUnit_right m := by
     simp only [Globular.comp_def, Globular.whiskerLeft_def]
     apply PseudoDoubleCategory.Prod.cell_ext
@@ -283,12 +285,12 @@ category. -/
         PseudoDoubleCategory.Prod.cellId_fst, PseudoDoubleCategory.Prod.rightUnitor_fst]
       rw [PrelaxDoubleFunctor.prod'_mapGlobular]
       dsimp only [PrelaxDoubleFunctor.prod']
-      simpa [Globular.comp_def, Globular.whiskerLeft_def] using F.mapUnit_right m
+      simpa only [Globular.comp_def, Globular.whiskerLeft_def] using F.mapUnit_right m
     · simp only [PseudoDoubleCategory.Prod.vcomp_snd, PseudoDoubleCategory.Prod.hcomp_snd,
         PseudoDoubleCategory.Prod.cellId_snd, PseudoDoubleCategory.Prod.rightUnitor_snd]
       rw [PrelaxDoubleFunctor.prod'_mapGlobular]
       dsimp only [PrelaxDoubleFunctor.prod']
-      simpa [Globular.comp_def, Globular.whiskerLeft_def] using G.mapUnit_right m
+      simpa only [Globular.comp_def, Globular.whiskerLeft_def] using G.mapUnit_right m
 
 @[simp]
 theorem prod'_toPrelaxDoubleFunctor (F : PseudoDoubleFunctor K D) (G : PseudoDoubleFunctor K E) :
@@ -332,35 +334,71 @@ theorem prod'_mapComp_inv (F : PseudoDoubleFunctor K D) (G : PseudoDoubleFunctor
     {a b c : K} (m : Loose a b) (n : Loose b c) :
     ((F.prod' G).mapComp m n).inv = ((F.mapComp m n).inv, (G.mapComp m n).inv) := (rfl)
 
+/-- The forward unit comparison of a composite with `fst` is the
+first component. -/
+@[simp↓]
+theorem comp_fst_mapUnit_hom (H : PseudoDoubleFunctor K (D × E))
+    (a : K) :
+    ((H.comp (StrictPseudoDoubleFunctor.fst D E).toPseudoDoubleFunctor).mapUnit a).hom =
+      (H.mapUnit a).hom.1 := by
+  rw [comp_mapUnit, CellIso.trans_hom, StrictPseudoDoubleFunctor.fst_mapUnit,
+    CellIso.refl_hom, PrelaxDoubleFunctor.mapGlobularIso_hom,
+    StrictPseudoDoubleFunctor.fst_mapGlobular]
+  exact PseudoDoubleCategory.id_vcomp _
+
+/-- The forward composition comparison of a composite with `fst` is the
+first component. -/
+@[simp↓]
+theorem comp_fst_mapComp_hom (H : PseudoDoubleFunctor K (D × E))
+    {a b c : K} (m : Loose a b) (n : Loose b c) :
+    ((H.comp (StrictPseudoDoubleFunctor.fst D E).toPseudoDoubleFunctor).mapComp m n).hom =
+      (H.mapComp m n).hom.1 := by
+  rw [comp_mapComp, CellIso.trans_hom, StrictPseudoDoubleFunctor.fst_mapComp,
+    CellIso.refl_hom, PrelaxDoubleFunctor.mapGlobularIso_hom,
+    StrictPseudoDoubleFunctor.fst_mapGlobular]
+  exact PseudoDoubleCategory.id_vcomp _
+
+/-- The forward unit comparison of a composite with `snd` is the
+second component. -/
+@[simp↓]
+theorem comp_snd_mapUnit_hom (H : PseudoDoubleFunctor K (D × E))
+    (a : K) :
+    ((H.comp (StrictPseudoDoubleFunctor.snd D E).toPseudoDoubleFunctor).mapUnit a).hom =
+      (H.mapUnit a).hom.2 := by
+  rw [comp_mapUnit, CellIso.trans_hom, StrictPseudoDoubleFunctor.snd_mapUnit,
+    CellIso.refl_hom, PrelaxDoubleFunctor.mapGlobularIso_hom,
+    StrictPseudoDoubleFunctor.snd_mapGlobular]
+  exact PseudoDoubleCategory.id_vcomp _
+
+/-- The forward composition comparison of a composite with `snd` is the
+second component. -/
+@[simp↓]
+theorem comp_snd_mapComp_hom (H : PseudoDoubleFunctor K (D × E))
+    {a b c : K} (m : Loose a b) (n : Loose b c) :
+    ((H.comp (StrictPseudoDoubleFunctor.snd D E).toPseudoDoubleFunctor).mapComp m n).hom =
+      (H.mapComp m n).hom.2 := by
+  rw [comp_mapComp, CellIso.trans_hom, StrictPseudoDoubleFunctor.snd_mapComp,
+    CellIso.refl_hom, PrelaxDoubleFunctor.mapGlobularIso_hom,
+    StrictPseudoDoubleFunctor.snd_mapGlobular]
+  exact PseudoDoubleCategory.id_vcomp _
+
 @[simp]
 theorem prod'_comp_fst (F : PseudoDoubleFunctor K D) (G : PseudoDoubleFunctor K E) :
     (F.prod' G).comp (StrictPseudoDoubleFunctor.fst D E).toPseudoDoubleFunctor = F := by
   refine PseudoDoubleFunctor.hext rfl (fun a ↦ heq_of_eq ?_) (fun m n ↦ heq_of_eq ?_)
   · apply CellIso.ext_hom
-    rw [comp_mapUnit, CellIso.trans_hom, StrictPseudoDoubleFunctor.fst_mapUnit, CellIso.refl_hom,
-      PrelaxDoubleFunctor.mapGlobularIso_hom, StrictPseudoDoubleFunctor.fst_mapGlobular,
-      prod'_mapUnit_hom]
-    exact PseudoDoubleCategory.id_vcomp (F.mapUnit a).hom
+    rw [comp_fst_mapUnit_hom, prod'_mapUnit_hom]
   · apply CellIso.ext_hom
-    rw [comp_mapComp, CellIso.trans_hom, StrictPseudoDoubleFunctor.fst_mapComp, CellIso.refl_hom,
-      PrelaxDoubleFunctor.mapGlobularIso_hom, StrictPseudoDoubleFunctor.fst_mapGlobular,
-      prod'_mapComp_hom]
-    exact PseudoDoubleCategory.id_vcomp (F.mapComp m n).hom
+    rw [comp_fst_mapComp_hom, prod'_mapComp_hom]
 
 @[simp]
 theorem prod'_comp_snd (F : PseudoDoubleFunctor K D) (G : PseudoDoubleFunctor K E) :
     (F.prod' G).comp (StrictPseudoDoubleFunctor.snd D E).toPseudoDoubleFunctor = G := by
   refine PseudoDoubleFunctor.hext rfl (fun a ↦ heq_of_eq ?_) (fun m n ↦ heq_of_eq ?_)
   · apply CellIso.ext_hom
-    rw [comp_mapUnit, CellIso.trans_hom, StrictPseudoDoubleFunctor.snd_mapUnit, CellIso.refl_hom,
-      PrelaxDoubleFunctor.mapGlobularIso_hom, StrictPseudoDoubleFunctor.snd_mapGlobular,
-      prod'_mapUnit_hom]
-    exact PseudoDoubleCategory.id_vcomp (G.mapUnit a).hom
+    rw [comp_snd_mapUnit_hom, prod'_mapUnit_hom]
   · apply CellIso.ext_hom
-    rw [comp_mapComp, CellIso.trans_hom, StrictPseudoDoubleFunctor.snd_mapComp, CellIso.refl_hom,
-      PrelaxDoubleFunctor.mapGlobularIso_hom, StrictPseudoDoubleFunctor.snd_mapGlobular,
-      prod'_mapComp_hom]
-    exact PseudoDoubleCategory.id_vcomp (G.mapComp m n).hom
+    rw [comp_snd_mapComp_hom, prod'_mapComp_hom]
 
 @[simp]
 theorem prod'_comp_fst_snd (H : PseudoDoubleFunctor K (D × E)) :
@@ -370,33 +408,11 @@ theorem prod'_comp_fst_snd (H : PseudoDoubleFunctor K (D × E)) :
     (PrelaxDoubleFunctor.hext rfl (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl))
     (fun a ↦ heq_of_eq ?_) (fun m n ↦ heq_of_eq ?_)
   · apply CellIso.ext_hom
-    have h₁ :
-        ((H.comp (StrictPseudoDoubleFunctor.fst D E).toPseudoDoubleFunctor).mapUnit a).hom =
-          (H.mapUnit a).hom.1 := by
-      rw [comp_mapUnit, CellIso.trans_hom, StrictPseudoDoubleFunctor.fst_mapUnit, CellIso.refl_hom,
-        PrelaxDoubleFunctor.mapGlobularIso_hom, StrictPseudoDoubleFunctor.fst_mapGlobular]
-      exact PseudoDoubleCategory.id_vcomp _
-    have h₂ :
-        ((H.comp (StrictPseudoDoubleFunctor.snd D E).toPseudoDoubleFunctor).mapUnit a).hom =
-          (H.mapUnit a).hom.2 := by
-      rw [comp_mapUnit, CellIso.trans_hom, StrictPseudoDoubleFunctor.snd_mapUnit, CellIso.refl_hom,
-        PrelaxDoubleFunctor.mapGlobularIso_hom, StrictPseudoDoubleFunctor.snd_mapGlobular]
-      exact PseudoDoubleCategory.id_vcomp _
-    exact PseudoDoubleCategory.Prod.cell_ext h₁ h₂
+    rw [prod'_mapUnit_hom]
+    exact Prod.ext (comp_fst_mapUnit_hom H a) (comp_snd_mapUnit_hom H a)
   · apply CellIso.ext_hom
-    have h₁ :
-        ((H.comp (StrictPseudoDoubleFunctor.fst D E).toPseudoDoubleFunctor).mapComp m n).hom =
-          (H.mapComp m n).hom.1 := by
-      rw [comp_mapComp, CellIso.trans_hom, StrictPseudoDoubleFunctor.fst_mapComp, CellIso.refl_hom,
-        PrelaxDoubleFunctor.mapGlobularIso_hom, StrictPseudoDoubleFunctor.fst_mapGlobular]
-      exact PseudoDoubleCategory.id_vcomp _
-    have h₂ :
-        ((H.comp (StrictPseudoDoubleFunctor.snd D E).toPseudoDoubleFunctor).mapComp m n).hom =
-          (H.mapComp m n).hom.2 := by
-      rw [comp_mapComp, CellIso.trans_hom, StrictPseudoDoubleFunctor.snd_mapComp, CellIso.refl_hom,
-        PrelaxDoubleFunctor.mapGlobularIso_hom, StrictPseudoDoubleFunctor.snd_mapGlobular]
-      exact PseudoDoubleCategory.id_vcomp _
-    exact PseudoDoubleCategory.Prod.cell_ext h₁ h₂
+    rw [prod'_mapComp_hom]
+    exact Prod.ext (comp_fst_mapComp_hom H m n) (comp_snd_mapComp_hom H m n)
 
 @[simp]
 theorem comp_prod' (H : PseudoDoubleFunctor L K) (F : PseudoDoubleFunctor K D)
@@ -413,10 +429,12 @@ theorem comp_prod' (H : PseudoDoubleFunctor L K) (F : PseudoDoubleFunctor K D)
     · rw [PseudoDoubleCategory.Prod.vcomp_fst, congrArg Prod.fst hg, prod'_mapUnit_hom,
         prod'_mapUnit_hom, comp_mapUnit H F, CellIso.trans_hom,
         PrelaxDoubleFunctor.mapGlobularIso_hom]
+      -- Both sides now differ only by projecting a pair of comparison cells.
       rfl
     · rw [PseudoDoubleCategory.Prod.vcomp_snd, congrArg Prod.snd hg, prod'_mapUnit_hom,
         prod'_mapUnit_hom, comp_mapUnit H G, CellIso.trans_hom,
         PrelaxDoubleFunctor.mapGlobularIso_hom]
+      -- Both sides now differ only by projecting a pair of comparison cells.
       rfl
   · apply CellIso.ext_hom
     rw [comp_mapComp, CellIso.trans_hom, PrelaxDoubleFunctor.mapGlobularIso_hom]
@@ -427,10 +445,12 @@ theorem comp_prod' (H : PseudoDoubleFunctor L K) (F : PseudoDoubleFunctor K D)
     · rw [PseudoDoubleCategory.Prod.vcomp_fst, congrArg Prod.fst hg, prod'_mapComp_hom,
         prod'_mapComp_hom, comp_mapComp H F, CellIso.trans_hom,
         PrelaxDoubleFunctor.mapGlobularIso_hom]
+      -- Both sides now differ only by projecting a pair of comparison cells.
       rfl
     · rw [PseudoDoubleCategory.Prod.vcomp_snd, congrArg Prod.snd hg, prod'_mapComp_hom,
         prod'_mapComp_hom, comp_mapComp H G, CellIso.trans_hom,
         PrelaxDoubleFunctor.mapGlobularIso_hom]
+      -- Both sides now differ only by projecting a pair of comparison cells.
       rfl
 
 /-- Two pseudo double functors into `D × E` agree if their composites with `fst` and `snd`

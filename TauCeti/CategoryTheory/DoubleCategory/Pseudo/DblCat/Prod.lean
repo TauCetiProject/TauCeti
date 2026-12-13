@@ -52,19 +52,32 @@ def prod (D E : DblCat.{u, v, w, x}) : DblCat.{u, v, w, x} := of (D × E)
 theorem coe_prod (D E : DblCat.{u, v, w, x}) : (prod D E : Type u) = (D × E) := (rfl)
 
 /-- First projection from a product double category in `DblCat`. -/
--- Exposed so projections reduce to the underlying strict double functors.
+-- Exposed so the projected hom-category objects in `prodHomIso_functor_map` identify
+-- the endpoints of the whiskered transformations in its statement.
 @[expose] def fst (D E : DblCat.{u, v, w, x}) : prod D E ⟶ D :=
   (StrictPseudoDoubleFunctor.fst D E).toPseudoDoubleFunctor
 
+@[simp]
+theorem fst_def (D E : DblCat.{u, v, w, x}) :
+    fst D E = (StrictPseudoDoubleFunctor.fst D E).toPseudoDoubleFunctor := (rfl)
+
 /-- Second projection from a product double category in `DblCat`. -/
--- Exposed so projections reduce to the underlying strict double functors.
+-- Exposed so the projected hom-category objects in `prodHomIso_functor_map` identify
+-- the endpoints of the whiskered transformations in its statement.
 @[expose] def snd (D E : DblCat.{u, v, w, x}) : prod D E ⟶ E :=
   (StrictPseudoDoubleFunctor.snd D E).toPseudoDoubleFunctor
 
+@[simp]
+theorem snd_def (D E : DblCat.{u, v, w, x}) :
+    snd D E = (StrictPseudoDoubleFunctor.snd D E).toPseudoDoubleFunctor := (rfl)
+
 /-- The diagonal double functor `D ⟶ prod D D` in `DblCat`. -/
--- Exposed so the diagonal reduces to the underlying strict double functor.
-@[expose] def diag (D : DblCat.{u, v, w, x}) : D ⟶ prod D D :=
+def diag (D : DblCat.{u, v, w, x}) : D ⟶ prod D D :=
   (StrictPseudoDoubleFunctor.diag D).toPseudoDoubleFunctor
+
+@[simp]
+theorem diag_def (D : DblCat.{u, v, w, x}) :
+    diag D = (StrictPseudoDoubleFunctor.diag D).toPseudoDoubleFunctor := (rfl)
 
 /-- The binary product universal property, including tight transformations, as an isomorphism of
 hom-categories in `DblCat`. -/
@@ -91,18 +104,39 @@ theorem prodHomIso_inverse_map {K D E : DblCat.{u, v, w, x}} {p q : (K ⟶ D) ×
     (α : p ⟶ q) :
     (prodHomIso K D E).inverse.map α = PseudoDoubleFunctor.prodTrans α.1 α.2 := (rfl)
 
+-- Simplify composites before the projection/diagonal definitions and `comp_def` unfold.
+@[simp↓]
+theorem prod'_comp_fst {K D E : DblCat.{u, v, w, x}} (F : K ⟶ D) (G : K ⟶ E) :
+    PseudoDoubleFunctor.prod' F G ≫ fst D E = F := by
+  rw [comp_def, fst_def, PseudoDoubleFunctor.prod'_comp_fst]
+
+@[simp↓]
+theorem prod'_comp_snd {K D E : DblCat.{u, v, w, x}} (F : K ⟶ D) (G : K ⟶ E) :
+    PseudoDoubleFunctor.prod' F G ≫ snd D E = G := by
+  rw [comp_def, snd_def, PseudoDoubleFunctor.prod'_comp_snd]
+
+/-- Maps into a bundled product agree when both their projections agree. -/
+theorem prod_ext {K D E : DblCat.{u, v, w, x}} {H₁ H₂ : K ⟶ prod D E}
+    (h₁ : H₁ ≫ fst D E = H₂ ≫ fst D E)
+    (h₂ : H₁ ≫ snd D E = H₂ ≫ snd D E) : H₁ = H₂ :=
+  PseudoDoubleFunctor.prod_ext (by simpa only [comp_def, fst_def] using h₁)
+    (by simpa only [comp_def, snd_def] using h₂)
+
+@[simp↓]
 theorem diag_comp_fst (D : DblCat.{u, v, w, x}) : diag D ≫ fst D D = 𝟙 D :=
   (StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor _ _).symm.trans <|
     (congrArg StrictPseudoDoubleFunctor.toPseudoDoubleFunctor
       StrictPseudoDoubleFunctor.diag_comp_fst).trans
       StrictPseudoDoubleFunctor.id_toPseudoDoubleFunctor
 
+@[simp↓]
 theorem diag_comp_snd (D : DblCat.{u, v, w, x}) : diag D ≫ snd D D = 𝟙 D :=
   (StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor _ _).symm.trans <|
     (congrArg StrictPseudoDoubleFunctor.toPseudoDoubleFunctor
       StrictPseudoDoubleFunctor.diag_comp_snd).trans
       StrictPseudoDoubleFunctor.id_toPseudoDoubleFunctor
 
+@[simp↓]
 theorem comp_diag {K D : DblCat.{u, v, w, x}} (F : K ⟶ D) :
     F ≫ diag D = PseudoDoubleFunctor.prod' F F :=
   PseudoDoubleFunctor.comp_diag F

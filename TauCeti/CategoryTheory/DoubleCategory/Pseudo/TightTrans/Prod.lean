@@ -96,6 +96,8 @@ a product pseudo double category. -/
 @[expose] def prodTrans {F₁ F₂ : PseudoDoubleFunctor K D} {G₁ G₂ : PseudoDoubleFunctor K E}
     (τ : F₁ ⟶ F₂) (σ : G₁ ⟶ G₂) : F₁.prod' G₁ ⟶ F₂.prod' G₂ where
   __ := τ.toPrelaxTightTrans.prod' σ.toPrelaxTightTrans
+  -- The component equations have different dependent cell boundaries until the prelax
+  -- pairing is reduced. Product composition and unit cells then compute componentwise.
   mapUnit_compat a := by
     apply PseudoDoubleCategory.Prod.cell_ext
     · dsimp only [vcomp, unitCell, PrelaxTightTrans.prod', NatTrans.prod']
@@ -290,11 +292,13 @@ double functors and tight transformations. -/
     refine Functor.ext (fun p ↦ by ext <;> simp) (fun _ _ α ↦ ?_)
     apply Prod.ext
     · rw [prod_comp, prod_comp, eqToHom_fst, eqToHom_fst, Functor.id_map]
-      dsimp only [Functor.comp_map, CategoryTheory.Prod.mkHom, prodHomFunctor, prodHomInverse]
-      exact (whiskerRight_prodTrans_fst α.1 α.2).trans rfl
+      dsimp only [Functor.comp_map, Functor.comp_obj, prodHomFunctor_map, prodHomFunctor_obj,
+        prodHomInverse_map, prodHomInverse_obj]
+      exact whiskerRight_prodTrans_fst α.1 α.2
     · rw [prod_comp, prod_comp, eqToHom_snd, eqToHom_snd, Functor.id_map]
-      dsimp only [Functor.comp_map, CategoryTheory.Prod.mkHom, prodHomFunctor, prodHomInverse]
-      exact (whiskerRight_prodTrans_snd α.1 α.2).trans rfl
+      dsimp only [Functor.comp_map, Functor.comp_obj, prodHomFunctor_map, prodHomFunctor_obj,
+        prodHomInverse_map, prodHomInverse_obj]
+      exact whiskerRight_prodTrans_snd α.1 α.2
 
 @[simp]
 theorem prodHomIso_functor : (prodHomIso K D E).functor = prodHomFunctor K D E := (rfl)
