@@ -559,7 +559,8 @@ end CanonicalChart
 section SpecialCasesAndOpenTopology
 
 /-- Over an affine open `U` of a scheme `X`, `X.toFormalScheme.sectionsTopology U _` is discrete. -/
-theorem sectionsTopology_ofScheme {X : Scheme.{u}} {U : X.Opens}
+theorem _root_.AlgebraicGeometry.IsAffineOpen.sectionsTopology_toFormalScheme
+    {X : Scheme.{u}} {U : X.Opens}
     (hU : AlgebraicGeometry.IsAffineOpen U) :
     X.toFormalScheme.sectionsTopology U hU.isAffineOpen_toFormalScheme = ⊥ := by
   let R : Type u := X.presheaf.obj (op U)

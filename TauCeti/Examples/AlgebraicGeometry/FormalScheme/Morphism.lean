@@ -33,7 +33,7 @@ namespace TauCeti.Examples.FormalScheme.Morphism
 /-- Every affine open of an ordinary scheme `X` has discrete `sectionsTopology`. -/
 example (X : Scheme.{u}) (U : Opens X) (hU : IsAffineOpen U) :
     X.toFormalScheme.sectionsTopology U hU.isAffineOpen_toFormalScheme = ⊥ :=
-  sectionsTopology_ofScheme hU
+  hU.sectionsTopology_toFormalScheme
 
 /-- Every ring hom from a discrete ring `A` to `Γ(X, ⊤)` corresponds to a unique `X ⟶ ofSpf A`. -/
 example (X : FormalScheme.{u}) (A : Type u) [CommRing A] [TopologicalSpace A]
