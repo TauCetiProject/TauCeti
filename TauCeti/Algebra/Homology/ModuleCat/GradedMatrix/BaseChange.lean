@@ -22,7 +22,9 @@ are matched with the generators `i`, and the differential of `S ⊗[R] -` sends 
 
 Extension of scalars along a flat algebra is exact, so it commutes with homology. Hence when `S` is
 flat over `R` the homology of the complex of `D` over `S` is the extension of scalars of the
-homology of the complex of `D` over `R` (`TauCeti.gradedMatrixComplexHomologyTensorIso`):
+homology of the complex of `D` over `R` (`TauCeti.gradedMatrixComplexHomologyTensorIso`, the flat
+base change of homology `HomologicalComplex.homologyTensorIso` of an arbitrary complex followed by
+`TauCeti.gradedMatrixComplexExtendScalarsIso`):
 
 `S ⊗[R] Hᵃ(gradedMatrixComplex e D) ≅ Hᵃ(gradedMatrixComplex e (D.map (algebraMap R S)))`.
 
@@ -69,81 +71,54 @@ variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {A : Type*}
   {e : ι → A} {D : Matrix ι ι R} {hD : ∀ i k, D i k ≠ 0 → e k = e i + 1} {hDD : D * D = 0}
 
 variable (S e D hD hDD) in
-/-- The basis of the extension of scalars of the term of degree `a` of `gradedMatrixComplex e D`
-whose vector of index `i` is `1 ⊗ i`. -/
-private def extendScalarsGradedMatrixComplexBasis (a : A) :
-    Basis {i // e i = a} S ((ModuleCat.extendScalars (algebraMap R S)).obj
-      ((gradedMatrixComplex e D hD hDD).X a)) :=
-  ((gradedMatrixComplexBasis e D hD hDD a).baseChange S).map
-    (ModuleCat.extendScalarsAlgebraMapIso _).symm.toLinearEquiv
-
-private theorem extendScalarsGradedMatrixComplexBasis_apply (a : A) (i : {i // e i = a}) :
-    extendScalarsGradedMatrixComplexBasis S e D hD hDD a i =
-      (ModuleCat.extendScalarsAlgebraMapIso _).inv
-        ((1 : S) ⊗ₜ[R] gradedMatrixComplexBasis e D hD hDD a i) := by
-  rw [extendScalarsGradedMatrixComplexBasis, Basis.map_apply, Basis.baseChange_apply,
-    Iso.toLinearEquiv_apply, Iso.symm_hom]
-
-/-- If an `R`-linear map sends the basis vector `i` to `∑ₖ m i k • k`, its extension of scalars
-sends `1 ⊗ i` to `∑ₖ m i k • (1 ⊗ k)`, with the coefficients read in `S`. -/
-private theorem extendScalars_map_inv_one_tmul_basis {M N : ModuleCat.{max u v} R} {α β : Type*}
-    [Fintype β] (bM : Basis α R M) (bN : Basis β R N) (f : M ⟶ N) (m : α → β → R)
-    (hf : ∀ i, f.hom (bM i) = ∑ k, m i k • bN k) (i : α) :
-    ((ModuleCat.extendScalars (algebraMap R S)).map f).hom
-        ((ModuleCat.extendScalarsAlgebraMapIso M).inv ((1 : S) ⊗ₜ[R] bM i)) =
-      ∑ k, algebraMap R S (m i k) •
-        (ModuleCat.extendScalarsAlgebraMapIso N).inv ((1 : S) ⊗ₜ[R] bN k) := by
-  have h := congrArg (fun g ↦ g.hom ((1 : S) ⊗ₜ[R] bM i))
-    (ModuleCat.extendScalarsAlgebraMapIso_inv_naturality (S := S) f)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
-    LinearMap.baseChange_tmul] at h
-  rw [← h, hf, tmul_sum, map_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [tmul_smul, ← algebraMap_smul S, map_smul]
-
-variable (S e D hD hDD) in
 /-- **The extension of scalars of a graded matrix complex.** Extending the scalars of
 `gradedMatrixComplex e D` along an `R`-algebra `S` gives the complex of free `S`-modules of the
-matrix `D` with its entries read in `S`. The vector `s ⊗ i` goes to `s` times the generator `i`
-(`TauCeti.gradedMatrixComplexExtendScalarsIso_hom_f_tmul`). -/
+matrix `D` with its entries read in `S`. The vector `1 ⊗ i` goes to the generator `i`
+(`TauCeti.gradedMatrixComplexExtendScalarsIso_hom_f_oneTmul`). -/
 def gradedMatrixComplexExtendScalarsIso :
     ((ModuleCat.extendScalars.{u, u, max u v} (algebraMap R S)).mapHomologicalComplex _).obj
         (gradedMatrixComplex e D hD hDD) ≅
       gradedMatrixComplex e (D.map (algebraMap R S)) (gradedMatrix_degree_map hD (map_zero _))
         (gradedMatrix_map_mul_map_eq_zero hDD _) :=
-  isoGradedMatrixComplexOfBasis _ _ _ _ (extendScalarsGradedMatrixComplexBasis S e D hD hDD)
+  isoGradedMatrixComplexOfBasis _ _ _ _
+    (fun a ↦ ModuleCat.ExtendScalars.basis (algebraMap R S) (gradedMatrixComplexBasis e D hD hDD a))
     fun a a' i ↦ by
-      rw [Functor.mapHomologicalComplex_obj_d, extendScalarsGradedMatrixComplexBasis_apply,
-        extendScalars_map_inv_one_tmul_basis (S := S) _ _ _
-          (fun (i : {i // e i = a}) (k : {k // e k = a'}) ↦ D i k)
-          (gradedMatrixComplex_d_basis (hD := hD) (hDD := hDD) a a') i]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [extendScalarsGradedMatrixComplexBasis_apply, Matrix.map_apply]
+      rw [Functor.mapHomologicalComplex_obj_d, ModuleCat.ExtendScalars.map_basis _ _ _ _
+        (fun (i : {i // e i = a}) (k : {k // e k = a'}) ↦ D i k)
+        (gradedMatrixComplex_d_basis (hD := hD) (hDD := hDD) a a') i]
+      simp only [Matrix.map_apply]
 
-/-- The isomorphism `TauCeti.gradedMatrixComplexExtendScalarsIso` sends `s ⊗ i` to `s` times the
+/-- The isomorphism `TauCeti.gradedMatrixComplexExtendScalarsIso` sends `1 ⊗ i` to the
 generator `i`. -/
-theorem gradedMatrixComplexExtendScalarsIso_hom_f_tmul (a : A) (s : S) (i : {i // e i = a}) :
-    ((gradedMatrixComplexExtendScalarsIso S e D hD hDD).hom.f a).hom
-        ((ModuleCat.extendScalarsAlgebraMapIso _).inv
-          (s ⊗ₜ[R] gradedMatrixComplexBasis e D hD hDD a i)) =
-      s • gradedMatrixComplexBasis e _ (gradedMatrix_degree_map hD (map_zero _))
+@[simp]
+theorem gradedMatrixComplexExtendScalarsIso_hom_f_oneTmul (a : A) (i : {i // e i = a}) :
+    -- The source is written as the extension of scalars of the term of degree `a`, the simp
+    -- normal form of the term of degree `a` of the extended complex.
+    ConcreteCategory.hom (X := (ModuleCat.extendScalars.{u, u, max u v} (algebraMap R S)).obj
+        ((gradedMatrixComplex e D hD hDD).X a))
+        ((gradedMatrixComplexExtendScalarsIso S e D hD hDD).hom.f a)
+        (ModuleCat.ExtendScalars.oneTmul (algebraMap R S) _
+          (gradedMatrixComplexBasis e D hD hDD a i)) =
+      gradedMatrixComplexBasis e _ (gradedMatrix_degree_map hD (map_zero _))
         (gradedMatrix_map_mul_map_eq_zero hDD _) a i := by
-  have h : (s ⊗ₜ[R] gradedMatrixComplexBasis e D hD hDD a i) =
-      s • ((1 : S) ⊗ₜ[R] gradedMatrixComplexBasis e D hD hDD a i) := by
-    rw [smul_tmul', smul_eq_mul, mul_one]
-  rw [h, map_smul, map_smul, ← extendScalarsGradedMatrixComplexBasis_apply,
-    gradedMatrixComplexExtendScalarsIso, isoGradedMatrixComplexOfBasis_hom_f_basis]
+  rw [← ModuleCat.ExtendScalars.basis_apply, gradedMatrixComplexExtendScalarsIso,
+    isoGradedMatrixComplexOfBasis_hom_f_basis]
 
 /-- The inverse of `TauCeti.gradedMatrixComplexExtendScalarsIso` sends the generator `i` to
 `1 ⊗ i`. -/
+@[simp]
 theorem gradedMatrixComplexExtendScalarsIso_inv_f_basis (a : A) (i : {i // e i = a}) :
-    ((gradedMatrixComplexExtendScalarsIso S e D hD hDD).inv.f a).hom
+    -- The target is written as the extension of scalars of the term of degree `a`, the simp
+    -- normal form of the term of degree `a` of the extended complex.
+    ConcreteCategory.hom (Y := (ModuleCat.extendScalars.{u, u, max u v} (algebraMap R S)).obj
+        ((gradedMatrixComplex e D hD hDD).X a))
+        ((gradedMatrixComplexExtendScalarsIso S e D hD hDD).inv.f a)
         (gradedMatrixComplexBasis e _ (gradedMatrix_degree_map hD (map_zero _))
           (gradedMatrix_map_mul_map_eq_zero hDD _) a i) =
-      (ModuleCat.extendScalarsAlgebraMapIso _).inv
-        ((1 : S) ⊗ₜ[R] gradedMatrixComplexBasis e D hD hDD a i) := by
+      ModuleCat.ExtendScalars.oneTmul (algebraMap R S) _
+        (gradedMatrixComplexBasis e D hD hDD a i) := by
   rw [gradedMatrixComplexExtendScalarsIso, isoGradedMatrixComplexOfBasis_inv_f_basis,
-    extendScalarsGradedMatrixComplexBasis_apply]
+    ModuleCat.ExtendScalars.basis_apply]
 
 variable {e' : κ → A} {D' : Matrix κ κ R} {hD' : ∀ i k, D' i k ≠ 0 → e' k = e' i + 1}
   {hDD' : D' * D' = 0} {Φ : Matrix ι κ R} {hΦ : ∀ i k, Φ i k ≠ 0 → e' k = e i}
@@ -162,17 +137,17 @@ theorem gradedMatrixComplexExtendScalarsIso_hom_naturality :
           (fun i k h ↦ hΦ i k fun h' ↦ h (by rw [Matrix.map_apply, h', map_zero]))
           (by rw [← Matrix.map_mul, hΦD, Matrix.map_mul]) := by
   refine HomologicalComplex.hom_ext _ _ fun a ↦ ModuleCat.hom_ext <|
-    (extendScalarsGradedMatrixComplexBasis S e D hD hDD a).ext fun i ↦ ?_
+    (ModuleCat.ExtendScalars.basis (algebraMap R S) (gradedMatrixComplexBasis e D hD hDD a)).ext
+      fun i ↦ ?_
   simp only [HomologicalComplex.comp_f, Functor.mapHomologicalComplex_map_f, ModuleCat.hom_comp,
-    LinearMap.comp_apply, extendScalarsGradedMatrixComplexBasis_apply]
-  rw [extendScalars_map_inv_one_tmul_basis (S := S) _ _ _
+    LinearMap.comp_apply]
+  rw [ModuleCat.ExtendScalars.map_basis _ _ _ _
     (fun (i : {i // e i = a}) (k : {k // e' k = a}) ↦ Φ i k)
     (gradedMatrixComplexHom_f_basis (hD := hD) (hDD := hDD) (hD' := hD') (hDD' := hDD')
       (hΦ := hΦ) (hΦD := hΦD) a) i]
-  rw [map_sum, gradedMatrixComplexExtendScalarsIso_hom_f_tmul, one_smul,
-    gradedMatrixComplexHom_f_basis]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [map_smul, gradedMatrixComplexExtendScalarsIso_hom_f_tmul, one_smul, Matrix.map_apply]
+  simp only [ModuleCat.ExtendScalars.basis_apply, map_sum, map_smul,
+    Functor.mapHomologicalComplex_obj_X, gradedMatrixComplexExtendScalarsIso_hom_f_oneTmul,
+    gradedMatrixComplexHom_f_basis, Matrix.map_apply]
 
 variable (S e D hD hDD) in
 /-- **Flat base change of the homology of a graded matrix complex.** For a flat `R`-algebra `S`,
@@ -183,19 +158,15 @@ def gradedMatrixComplexHomologyTensorIso [Module.Flat R S] (a : A) :
     ModuleCat.of S (S ⊗[R] (gradedMatrixComplex e D hD hDD).homology a) ≅
       (gradedMatrixComplex e (D.map (algebraMap R S)) (gradedMatrix_degree_map hD (map_zero _))
         (gradedMatrix_map_mul_map_eq_zero hDD _)).homology a :=
-  (ModuleCat.extendScalarsAlgebraMapIso _).symm ≪≫
-    (((gradedMatrixComplex e D hD hDD).sc a).mapHomologyIso
-      (ModuleCat.extendScalars.{u, u, max u v} (algebraMap R S))).symm ≪≫
+  (gradedMatrixComplex e D hD hDD).homologyTensorIso S a ≪≫
     HomologicalComplex.homologyMapIso (gradedMatrixComplexExtendScalarsIso S e D hD hDD) a
 
-/-- The identification `TauCeti.gradedMatrixComplexHomologyTensorIso` identifies `S ⊗[R] H` with
-the extension of scalars of `H`, commutes extension of scalars with homology, and then applies
+/-- The identification `TauCeti.gradedMatrixComplexHomologyTensorIso` is the flat base change of
+homology `HomologicalComplex.homologyTensorIso` followed by the map induced on homology by
 `TauCeti.gradedMatrixComplexExtendScalarsIso`. -/
 theorem gradedMatrixComplexHomologyTensorIso_hom [Module.Flat R S] (a : A) :
     (gradedMatrixComplexHomologyTensorIso S e D hD hDD a).hom =
-      (ModuleCat.extendScalarsAlgebraMapIso ((gradedMatrixComplex e D hD hDD).homology a)).inv ≫
-        (((gradedMatrixComplex e D hD hDD).sc a).mapHomologyIso
-          (ModuleCat.extendScalars.{u, u, max u v} (algebraMap R S))).inv ≫
+      ((gradedMatrixComplex e D hD hDD).homologyTensorIso S a).hom ≫
         HomologicalComplex.homologyMap (gradedMatrixComplexExtendScalarsIso S e D hD hDD).hom a :=
   (rfl)
 
@@ -211,24 +182,9 @@ theorem gradedMatrixComplexHomologyTensorIso_hom_naturality [Module.Flat R S] (a
       ModuleCat.ofHom ((HomologicalComplex.homologyMap
           (gradedMatrixComplexHom (hD' := hD') (hDD' := hDD') Φ hΦ hΦD) a).hom.baseChange S) ≫
         (gradedMatrixComplexHomologyTensorIso S e' D' hD' hDD' a).hom := by
-  let F := ModuleCat.extendScalars.{u, u, max u v} (algebraMap R S)
-  let f := gradedMatrixComplexHom (hD := hD) (hDD := hDD) (hD' := hD') (hDD' := hDD') Φ hΦ hΦD
-  -- Extension of scalars commutes with homology naturally in the chain map, and the identification
-  -- of extended complexes with complexes of matrices over `S` is natural in matrices.
-  have h₁ : F.map (HomologicalComplex.homologyMap f a) ≫
-      (((gradedMatrixComplex e' D' hD' hDD').sc a).mapHomologyIso F).inv =
-        (((gradedMatrixComplex e D hD hDD).sc a).mapHomologyIso F).inv ≫
-          HomologicalComplex.homologyMap ((F.mapHomologicalComplex _).map f) a :=
-    -- The homology of a complex in degree `a` is that of its short complex there, so this is the
-    -- naturality of `ShortComplex.mapHomologyIso` for the short complex map of `f`.
-    ShortComplex.mapHomologyIso_inv_naturality
-      ((HomologicalComplex.shortComplexFunctor _ _ a).map f) F
-  have h₂ := ModuleCat.extendScalarsAlgebraMapIso_inv_naturality (S := S)
-    (HomologicalComplex.homologyMap f a)
-  rw [gradedMatrixComplexHomologyTensorIso_hom, gradedMatrixComplexHomologyTensorIso_hom]
-  simp only [Category.assoc]
-  rw [← HomologicalComplex.homologyMap_comp,
+  rw [gradedMatrixComplexHomologyTensorIso_hom, gradedMatrixComplexHomologyTensorIso_hom,
+    Category.assoc, ← HomologicalComplex.homologyMap_comp,
     ← gradedMatrixComplexExtendScalarsIso_hom_naturality (hΦ := hΦ) (hΦD := hΦD),
-    HomologicalComplex.homologyMap_comp, reassoc_of% h₂, ← reassoc_of% h₁]
+    HomologicalComplex.homologyMap_comp, HomologicalComplex.homologyTensorIso_hom_naturality_assoc]
 
 end TauCeti

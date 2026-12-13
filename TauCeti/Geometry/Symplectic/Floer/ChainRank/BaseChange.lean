@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.GradedMatrix.BaseChange
 public import TauCeti.Geometry.Symplectic.Floer.ChainRank
+import TauCeti.Algebra.Homology.Homotopy
 
 /-!
 # Floer homology on a spherically `c₁`-zero target as the Novikov extension of Morse homology
@@ -113,9 +114,7 @@ theorem homologyFloerComplexIsoTensorOfChernEqZero_hom [Module.Flat R (NovikovRi
           (map_coefficientComparison_mul_eq_mul_algebraMap q hq hΨD)) a ≫
         (gradedMatrixComplexHomologyTensorIso (NovikovRing R ω c) e M hM hMM a).inv := by
   rw [homologyFloerComplexIsoTensorOfChernEqZero, Iso.trans_hom, Iso.symm_hom,
-    ← pssHomotopyEquivOfChernEqZero_hom q hq hM hMM hc hD hΦ hΨ hK hK' hDD hΦD hΨD hΦΨ hΨΦ]
-  -- Mathlib defines the forward map of `HomotopyEquiv.toHomologyIso` as the map induced on
-  -- homology by the forward map of the homotopy equivalence, and states no lemma for it.
-  rfl
+    HomotopyEquiv.toHomologyIso_hom,
+    pssHomotopyEquivOfChernEqZero_hom q hq hM hMM hc hD hΦ hΨ hK hK' hDD hΦD hΨD hΦΨ hΨΦ]
 
 end TauCeti.Floer
