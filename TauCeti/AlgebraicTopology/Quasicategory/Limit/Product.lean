@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.HasLimits
 public import TauCeti.AlgebraicTopology.Quasicategory.Product
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable
+public import TauCeti.AlgebraicTopology.SimplicialSet.Product
 
 /-!
 # Limits and colimits in products of quasicategories
@@ -31,54 +32,6 @@ open CategoryTheory Limits MonoidalCategory Simplicial
 namespace SSet
 
 variable {ι : Type v} {X : ι → SSet.{u}} {F : Fan X}
-
-/-- The projections from a product jointly distinguish vertices. -/
-lemma vertex_ext_of_isLimit_fan (hF : IsLimit F) {x y : F.pt _⦋0⦌}
-    (h : ∀ i, (F.proj i).app _ x = (F.proj i).app _ y) : x = y := by
-  apply yonedaEquiv.symm.injective
-  refine Fan.IsLimit.hom_ext hF _ _ fun i ↦ yonedaEquiv.injective ?_
-  simpa only [yonedaEquiv_comp, Equiv.apply_symm_apply] using h i
-
-/-- A componentwise condition on vertices is realizable in a product if and only if
-it is realizable in each factor. -/
-lemma exists_vertex_iff_of_isLimit_fan (hF : IsLimit F) (P : ∀ i, X i _⦋0⦌ → Prop) :
-    (∃ x : F.pt _⦋0⦌, ∀ i, P i ((F.proj i).app _ x)) ↔ ∀ i, ∃ y, P i y := by
-  constructor
-  · rintro ⟨x, hx⟩ i
-    exact ⟨_, hx i⟩
-  · intro h
-    choose y hy using h
-    refine ⟨yonedaEquiv (Fan.IsLimit.lift hF fun i ↦ yonedaEquiv.symm (y i)), fun i ↦ ?_⟩
-    rw [← yonedaEquiv_comp, Fan.IsLimit.fac, Equiv.apply_symm_apply]
-    exact hy i
-
-/-- Boundary extension at a prescribed vertex can be tested in each factor. To lift a
-boundary in just one factor we use constant boundaries at the other components. -/
-private lemma extends_boundary_iff_of_isLimit_fan (hF : IsLimit F) (x : F.pt _⦋0⦌)
-    {n : ℕ} (v : (∂Δ[n + 1] : SSet.{u}) _⦋0⦌) :
-    (∀ σ₀ : (∂Δ[n + 1] : SSet) ⟶ F.pt, σ₀.app _ v = x →
-      ∃ σ : Δ[n + 1] ⟶ F.pt, σ₀ = ∂Δ[n + 1].ι ≫ σ) ↔
-    ∀ i, ∀ σ₀ : (∂Δ[n + 1] : SSet) ⟶ X i, σ₀.app _ v = (F.proj i).app _ x →
-      ∃ σ : Δ[n + 1] ⟶ X i, σ₀ = ∂Δ[n + 1].ι ≫ σ := by
-  classical
-  constructor
-  · intro h i σ₀ hσ₀
-    let t : ∀ j, (∂Δ[n + 1] : SSet) ⟶ X j :=
-      Function.update (fun j ↦ const ((F.proj j).app _ x)) i σ₀
-    obtain ⟨σ, hσ⟩ := h (Fan.IsLimit.lift hF t) (by
-      refine vertex_ext_of_isLimit_fan hF fun j ↦ ?_
-      rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, Fan.IsLimit.fac]
-      by_cases hj : j = i
-      · subst j
-        simpa [t] using hσ₀
-      · simp [t, Function.update_of_ne hj])
-    refine ⟨σ ≫ F.proj i, ?_⟩
-    rw [← Category.assoc, ← hσ, Fan.IsLimit.fac]
-    simp [t]
-  · intro h σ₀ hσ₀
-    choose σ hσ using fun i ↦ h i (σ₀ ≫ F.proj i) (by simp [hσ₀])
-    refine ⟨Fan.IsLimit.lift hF σ, Fan.IsLimit.hom_ext hF _ _ fun i ↦ ?_⟩
-    rw [Category.assoc, Fan.IsLimit.fac, hσ]
 
 /-- A vertex of a product is terminal if and only if all of its components are terminal. -/
 lemma isTerminalVertex_iff_of_isLimit_fan (hF : IsLimit F) (x : F.pt _⦋0⦌) :
@@ -129,8 +82,7 @@ noncomputable def isLimitFanMap (hF : Limits.IsLimit F) (p : K ⟶ F.pt) :
       fun i ↦ map (𝟙 _) (F.proj i) (Category.id_comp _)) :=
   isLimitFanOfExtensions hF p _ (J := fun A ↦ join A K) (fun A ↦ join.inr A K)
     (fun _ ↦ homEquiv) (fun _ _ ↦ homEquiv) fun A g i ↦ by
-      change (homEquiv (g ≫ map _ _ _)).val = _
-      rw [homEquiv_comp_map_coe, join.map_id, Category.id_comp]
+      rw [fan_mk_proj, homEquiv_comp_map_coe, join.map_id, Category.id_comp]
 
 /-- A cone in a product is limiting if and only if its projections are limiting. -/
 lemma isLimit_iff_of_isLimit_fan (hF : Limits.IsLimit F) (p : K ⟶ F.pt)
@@ -143,7 +95,7 @@ lemma isLimit_iff_of_isLimit_fan (hF : Limits.IsLimit F) (p : K ⟶ F.pt)
 lemma exists_isLimit_iff_of_isLimit_fan (hF : Limits.IsLimit F) (p : K ⟶ F.pt) :
     (∃ c, IsLimit p c) ↔ ∀ i, ∃ c, IsLimit (p ≫ F.proj i) c := by
   simp only [isLimit_iff_of_isLimit_fan hF]
-  exact exists_vertex_iff_of_isLimit_fan (isLimitFanMap hF p)
+  exact exists_simplex_iff_of_isLimit_fan (isLimitFanMap hF p)
     (fun i ↦ IsLimit (p ≫ F.proj i))
 
 end slice
@@ -156,8 +108,7 @@ noncomputable def isLimitFanMap (hF : Limits.IsLimit F) (p : K ⟶ F.pt) :
       fun i ↦ map (𝟙 _) (F.proj i) (Category.id_comp _)) :=
   isLimitFanOfExtensions hF p _ (J := fun A ↦ join K A) (fun A ↦ join.inl K A)
     (fun _ ↦ homEquiv) (fun _ _ ↦ homEquiv) fun A g i ↦ by
-      change (homEquiv (g ≫ map _ _ _)).val = _
-      rw [homEquiv_comp_map_coe, join.map_id, Category.id_comp]
+      rw [fan_mk_proj, homEquiv_comp_map_coe, join.map_id, Category.id_comp]
 
 /-- A cocone in a product is colimiting if and only if its projections are colimiting. -/
 lemma isColimit_iff_of_isLimit_fan (hF : Limits.IsLimit F) (p : K ⟶ F.pt)
@@ -170,7 +121,7 @@ lemma isColimit_iff_of_isLimit_fan (hF : Limits.IsLimit F) (p : K ⟶ F.pt)
 lemma exists_isColimit_iff_of_isLimit_fan (hF : Limits.IsLimit F) (p : K ⟶ F.pt) :
     (∃ c, IsColimit p c) ↔ ∀ i, ∃ c, IsColimit (p ≫ F.proj i) c := by
   simp only [isColimit_iff_of_isLimit_fan hF]
-  exact exists_vertex_iff_of_isLimit_fan (isLimitFanMap hF p)
+  exact exists_simplex_iff_of_isLimit_fan (isLimitFanMap hF p)
     (fun i ↦ IsColimit (p ≫ F.proj i))
 
 end coslice
@@ -255,7 +206,7 @@ lemma isZeroVertex_iff_of_isLimit_fan (hF : IsLimit F) (x : F.pt _⦋0⦌) :
 lemma hasZeroVertex_iff_of_isLimit_fan (hF : IsLimit F) :
     F.pt.HasZeroVertex ↔ ∀ i, (X i).HasZeroVertex := by
   simp only [hasZeroVertex_iff, isZeroVertex_iff_of_isLimit_fan hF]
-  exact exists_vertex_iff_of_isLimit_fan hF (fun i ↦ (X i).IsZeroVertex)
+  exact exists_simplex_iff_of_isLimit_fan hF (fun i ↦ (X i).IsZeroVertex)
 
 /-- A square in a product is a pullback if and only if each projection is a pullback. -/
 lemma isPullbackSquare_iff_of_isLimit_fan (hF : IsLimit F) (σ : Δ[1] ⊗ Δ[1] ⟶ F.pt) :
@@ -266,8 +217,8 @@ lemma isPullbackSquare_iff_of_isLimit_fan (hF : IsLimit F) (σ : Δ[1] ⊗ Δ[1]
     simp [square.cospan_def]
   rw [isPullbackSquare_iff_isLimit h]
   refine iff_of_eq (congrArg (slice.IsLimit _) (slice.objEquiv.injective (Subtype.ext ?_)))
-  rw [slice.objEquiv_map_app_coe, square.objEquiv_cone, join.map_id, Category.id_comp,
-    Equiv.apply_symm_apply, Category.assoc]
+  rw [slice.objEquiv_map_app_coe, square.objEquiv_cone]
+  simp
 
 /-- A square in a product is a pushout if and only if each projection is a pushout. -/
 lemma isPushoutSquare_iff_of_isLimit_fan (hF : IsLimit F) (σ : Δ[1] ⊗ Δ[1] ⟶ F.pt) :
@@ -278,8 +229,8 @@ lemma isPushoutSquare_iff_of_isLimit_fan (hF : IsLimit F) (σ : Δ[1] ⊗ Δ[1] 
     simp [square.span_def]
   rw [isPushoutSquare_iff_isColimit h]
   refine iff_of_eq (congrArg (coslice.IsColimit _) (coslice.objEquiv.injective (Subtype.ext ?_)))
-  rw [coslice.objEquiv_map_app_coe, square.objEquiv_cocone, join.map_id, Category.id_comp,
-    Equiv.apply_symm_apply, Category.assoc]
+  rw [coslice.objEquiv_map_app_coe, square.objEquiv_cocone]
+  simp
 
 /-- A product of stable quasicategories is stable. -/
 instance isStable_piObj (X : ι → SSet.{u}) [HasProduct X] [∀ i, (X i).Quasicategory]
