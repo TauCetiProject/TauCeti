@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.SphereMap
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Geometry.Manifold.Complex
 import TauCeti.Analysis.Complex.RiemannSurface.LocalNormalForm
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
@@ -508,6 +509,10 @@ instance instAlgebra : Algebra ℂ (MeromorphicFunction X) :=
         filter_upwards [finitePart_mul_eventuallyEq (ofMeromorphic fun _ ↦ meromorphicAt_const a _)
           (ofMeromorphic fun _ ↦ meromorphicAt_const b _) x] with y hy
         simp [hy, finitePart_of_eq_coe] }
+
+/-- The field of meromorphic functions on a connected Riemann surface has characteristic zero. -/
+instance instCharZero : CharZero (MeromorphicFunction X) :=
+  charZero_of_injective_algebraMap (algebraMap ℂ (MeromorphicFunction X)).injective
 
 @[simp]
 theorem coe_algebraMap (c : ℂ) :

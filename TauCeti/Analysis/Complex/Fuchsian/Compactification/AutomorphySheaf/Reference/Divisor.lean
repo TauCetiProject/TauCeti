@@ -221,7 +221,8 @@ def automorphySectionsToMeromorphic :
   map_smul' c F := by
     refine (hr.descendMul_mul_inv_eq_iff ω hΓ hω hω₀ (isAutomorphySection_coe (c • F))
       (subset_univ _) (meromorphicAt_coe_automorphySections _)).mpr ?_
-    rw [RingHom.id_apply, map_smul, smul_mul_assoc,
+    rw [RingHom.id_apply, (compactifiedQuotientUpperHalfPlaneComap Γ).map_smul_of_tower,
+      smul_mul_assoc,
       hr.comap_descendMul_mul_inv_mul ω hΓ hω hω₀ (isAutomorphySection_coe F) (subset_univ _)
         (meromorphicAt_coe_automorphySections F), Algebra.smul_def,
       ← MeromorphicFunction.ofMeromorphic_const, ← MeromorphicFunction.ofMeromorphic_mul]

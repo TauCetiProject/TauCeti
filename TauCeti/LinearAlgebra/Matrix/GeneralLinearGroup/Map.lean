@@ -78,6 +78,14 @@ lemma stated with `Units.map`, such as `map_inverseTranspose`, be applied to `ma
 theorem map_eq_unitsMap (f : R →+* S) :
     map (n := n) f = Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) := rfl
 
+/-- If two invertible matrices transform under an entrywise algebra endomorphism by the same
+left multiplier, their right ratio is fixed. -/
+theorem _root_.AlgHom.map_inv_mul_eq_self_of_map_eq_mul [Algebra R S] (σ : S →ₐ[R] S)
+    {C Y₁ Y₂ : GL n S}
+    (h₁ : map σ.toRingHom Y₁ = C * Y₁) (h₂ : map σ.toRingHom Y₂ = C * Y₂) :
+    map σ.toRingHom (Y₁⁻¹ * Y₂) = Y₁⁻¹ * Y₂ := by
+  rw [_root_.map_mul, _root_.map_inv, h₁, h₂, _root_.mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+
 /-- The component of an invertible matrix over a product of rings is its image under the
 corresponding evaluation homomorphism. -/
 theorem piEquiv_apply_eq_map_eval {ι : Type*} (A : ι → Type*) [∀ i, CommRing (A i)]

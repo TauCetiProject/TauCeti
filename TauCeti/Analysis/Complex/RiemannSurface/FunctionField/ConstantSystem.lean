@@ -136,9 +136,6 @@ theorem rescale_qLogMeromorphic (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :
 
 section FundamentalSolution
 
-local instance : CharZero (MeromorphicFunction ℂˣ) :=
-  charZero_of_injective_algebraMap (algebraMap ℂ (MeromorphicFunction ℂˣ)).injective
-
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Canonical fundamental solution `E_C ∈ GL ι (MeromorphicFunction ℂˣ)` of `σ_q Y = C Y`. -/

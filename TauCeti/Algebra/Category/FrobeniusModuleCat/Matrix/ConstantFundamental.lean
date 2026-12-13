@@ -7,10 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.Eigenspace.Semisimple.Eval
 public import TauCeti.LinearAlgebra.JordanChevalley.Matrix
-public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 public import TauCeti.RingTheory.Nilpotent.Log
 import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Exponential.Block
 
 /-!
@@ -216,11 +216,28 @@ theorem coe_unipotentFundamental (ℓ : M) (C : GL ι K) :
         (algebraMap K M)) := by
   rw [unipotentFundamental, coe_expSMulHom, toAdd_ofAdd, RingHom.mapMatrix_apply]
 
+/-- The unipotent factor is the identity if the unipotent part of the coefficient is trivial. -/
+theorem unipotentFundamental_eq_one_of_unipotentPart_eq_one (ℓ : M) {C : GL ι K}
+    (hC : C.unipotentPart = 1) : unipotentFundamental ℓ C = 1 :=
+  Units.ext <| by simp [coe_unipotentFundamental, hC]
+
 /-- The unipotent factor of the identity matrix is the identity. -/
 @[simp]
 theorem unipotentFundamental_one (ℓ : M) :
     unipotentFundamental ℓ (1 : GL ι K) = 1 :=
-  Units.ext <| by simp [coe_unipotentFundamental]
+  unipotentFundamental_eq_one_of_unipotentPart_eq_one ℓ unipotentPart_one
+
+/-- Mapping the unipotent factor by a coefficient algebra homomorphism maps its logarithm
+parameter. -/
+theorem _root_.AlgHom.map_unipotentFundamental_eq_unipotentFundamental {M' : Type*}
+    [CommRing M'] [Algebra K M'] [Algebra ℚ M'] (σ : M →ₐ[K] M') (ℓ : M) (C : GL ι K) :
+    Matrix.GeneralLinearGroup.map σ.toRingHom (unipotentFundamental ℓ C) =
+      unipotentFundamental (σ ℓ) C := Units.ext <| by
+  rw [val_map_apply, coe_unipotentFundamental, coe_unipotentFundamental,
+    ← RingHom.mapMatrix_apply σ.toRingHom,
+    IsNilpotent.map_exp (isNilpotent_smul_map_unipotentLog ℓ C),
+    RingHom.mapMatrix_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    Matrix.map_smul' _ _ _ (map_mul σ), Matrix.map_map_algebraMap σ]
 
 /-- Difference equation for `unipotentFundamental`: `σ (E_{C_u}) = C_u E_{C_u}`. -/
 theorem _root_.AlgHom.map_unipotentFundamental (σ : M →ₐ[K] M) {ℓ : M} {C : GL ι K}
@@ -229,21 +246,10 @@ theorem _root_.AlgHom.map_unipotentFundamental (σ : M →ₐ[K] M) {ℓ : M} {C
       Matrix.GeneralLinearGroup.map (algebraMap K M) C.unipotentPart *
         unipotentFundamental ℓ C := by
   by_cases hC : C.unipotentPart = 1
-  · have hu : unipotentFundamental ℓ C = 1 := Units.ext <| by
-      simp [coe_unipotentFundamental, hC]
-    rw [hu, hC, map_one, map_one, mul_one]
-  have hℓ' := hℓ hC
-  let hL := (isNilpotent_unipotentLog C).map (RingHom.mapMatrix (algebraMap K M))
-  have hmap : Matrix.GeneralLinearGroup.map σ.toRingHom (unipotentFundamental ℓ C) =
-      expSMulHom M hL (Multiplicative.ofAdd (σ ℓ)) := Units.ext <| by
-    have h := congrArg Units.val (map_expSMulHom M hL (RingHom.mapMatrix σ.toRingHom) σ.toRingHom
-      (fun _ _ ↦ by ext i j; simp) (Multiplicative.ofAdd ℓ))
-    simp only [Units.coe_map, coe_expSMulHom, toAdd_ofAdd, RingHom.coe_toMonoidHom,
-      RingHom.mapMatrix_apply] at h
-    rw [val_map_apply, coe_unipotentFundamental, coe_expSMulHom, toAdd_ofAdd,
-      RingHom.mapMatrix_apply, h]
-    congr 2; ext i j; simp [AlgHom.commutes]
-  rw [hmap, hℓ', add_comm, ofAdd_add, map_mul, expSMulHom_ofAdd_one]
+  · rw [unipotentFundamental_eq_one_of_unipotentPart_eq_one ℓ hC, hC, map_one, map_one, mul_one]
+  rw [σ.map_unipotentFundamental_eq_unipotentFundamental, hℓ hC]
+  conv_lhs =>
+    rw [unipotentFundamental, add_comm, ofAdd_add, map_mul, expSMulHom_ofAdd_one]
   refine congrArg (· * unipotentFundamental ℓ C) <| Units.ext ?_
   rw [coe_nilpotentExpUnit, val_map_apply, ← RingHom.mapMatrix_apply (algebraMap K M),
     ← IsNilpotent.map_exp (isNilpotent_unipotentLog C) (RingHom.mapMatrix (algebraMap K M)),
@@ -273,14 +279,12 @@ theorem unipotentFundamental_fromBlocksGL [Fintype κ] [DecidableEq κ]
     (ℓ : M) (C : GL ι K) (D : GL κ K) :
     unipotentFundamental ℓ (fromBlocksGL (C, D)) =
       fromBlocksGL (unipotentFundamental ℓ C, unipotentFundamental ℓ D) := Units.ext <| by
-  rw [coe_fromBlocksGL, coe_unipotentFundamental, coe_unipotentFundamental,
-    coe_unipotentFundamental, unipotentPart_fromBlocksGL, coe_fromBlocksGL,
+  simp only [coe_fromBlocksGL, coe_unipotentFundamental, unipotentPart_fromBlocksGL,
     IsNilpotent.log_fromBlocks C.isNilpotent_unipotentPart_sub_one
       D.isNilpotent_unipotentPart_sub_one,
-    fromBlocks_map, Matrix.map_zero _ (map_zero _), Matrix.map_zero _ (map_zero _),
-    fromBlocks_smul, smul_zero, smul_zero,
-    IsNilpotent.exp_fromBlocks (isNilpotent_smul_map_unipotentLog ℓ C)
-      (isNilpotent_smul_map_unipotentLog ℓ D)]
+    fromBlocks_map, Matrix.map_zero _ (map_zero _), fromBlocks_smul, smul_zero]
+  exact IsNilpotent.exp_fromBlocks (isNilpotent_smul_map_unipotentLog ℓ C)
+    (isNilpotent_smul_map_unipotentLog ℓ D)
 
 end Unipotent
 
@@ -314,8 +318,9 @@ theorem constantFundamental_def (e : Kˣ → Mˣ) (ℓ : M) (C : GL ι K) :
 theorem constantFundamental_of_isSemisimple (e : Kˣ → Mˣ) (ℓ : M) {C : GL ι K}
     (hC : LinearMap.GeneralLinearGroup.IsSemisimple (toLin C)) :
     constantFundamental e ℓ C = semisimpleFundamental e C := by
-  suffices hu : unipotentFundamental ℓ C = 1 by rw [constantFundamental_def, hu, mul_one]
-  exact Units.ext <| by rw [coe_unipotentFundamental, unipotentPart_eq_one_of_isSemisimple hC]; simp
+  rw [constantFundamental_def,
+    unipotentFundamental_eq_one_of_unipotentPart_eq_one ℓ (unipotentPart_eq_one_of_isSemisimple hC),
+    mul_one]
 
 /-- For unipotent `C`, `constantFundamental` equals its unipotent factor when `e 1 = 1`. -/
 theorem constantFundamental_of_isUnipotent {e : Kˣ → Mˣ} (he1 : e 1 = 1) (ℓ : M) {C : GL ι K}
@@ -370,23 +375,5 @@ theorem constantFundamental_fromBlocksGL [Fintype κ] [DecidableEq κ] (e : Kˣ 
     unipotentFundamental_fromBlocksGL, ← map_mul, Prod.mk_mul_mk]
 
 end Fundamental
-
-section SolutionRatio
-
-variable {K M : Type*} [CommRing K] [CommRing M] [Algebra K M] {ι : Type*} [Fintype ι]
-  [DecidableEq ι]
-
-/-- Any two invertible fundamental solutions `Y₁, Y₂ : GL ι M` of `σ (Y) = C Y` differ on the
-right by a `σ`-invariant matrix. -/
-theorem _root_.AlgHom.map_inv_mul_eq_self_of_map_eq_mul (σ : M →ₐ[K] M)
-    {C : GL ι K} {Y₁ Y₂ : GL ι M}
-    (h₁ : Matrix.GeneralLinearGroup.map σ.toRingHom Y₁ =
-      Matrix.GeneralLinearGroup.map (algebraMap K M) C * Y₁)
-    (h₂ : Matrix.GeneralLinearGroup.map σ.toRingHom Y₂ =
-      Matrix.GeneralLinearGroup.map (algebraMap K M) C * Y₂) :
-    Matrix.GeneralLinearGroup.map σ.toRingHom (Y₁⁻¹ * Y₂) = Y₁⁻¹ * Y₂ := by
-  rw [map_mul, map_inv, h₁, h₂, _root_.mul_inv_rev, mul_assoc, inv_mul_cancel_left]
-
-end SolutionRatio
 
 end TauCeti

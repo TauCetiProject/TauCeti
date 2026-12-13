@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.Eigenspace.Decomposition
-import Mathlib.Algebra.Algebra.Pi
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.End.Prod
@@ -21,11 +19,11 @@ import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 Given a scalar function `f : K → M` into a commutative `K`-algebra `M` and an endomorphism
 `S : Module.End K (ι → K)`, when the generalized eigenspaces of `S` span `ι → K`,
 `TauCeti.semisimpleEval f S` is the matrix acting by `f α` on each generalized `α`-eigenspace
-of `S` (and `0` otherwise). All API lemmas assume the eigenspaces of `S` span
-(`⨆ α, S.eigenspace α = ⊤`) — for instance when `S` is semisimple and its minimal polynomial
-splits over `K` (`Module.End.IsSemisimple.iSup_eigenspace_eq_top_of_splits`) — in which case
-`semisimpleEval f S` is uniquely characterized by scaling every `α`-eigenvector by `f α`, and
-respects multiplication, intertwiners, scalar extension, and block-diagonal direct sums.
+of `S` (and `0` otherwise). When the ordinary eigenspaces span, this matrix is uniquely
+characterized by its action on eigenvectors and respects multiplication, intertwiners, and
+block-diagonal direct sums. This applies when `S` is semisimple and its minimal polynomial splits
+over `K` (`Module.End.IsSemisimple.iSup_eigenspace_eq_top_of_splits`).
+`AlgHom.map_semisimpleEval` gives scalar extension for arbitrary endomorphisms.
 -/
 
 public section
@@ -41,9 +39,9 @@ variable {ι κ : Type*} [Fintype ι] [DecidableEq ι]
 
 open Classical in
 /-- When the generalized eigenspaces of `S : Module.End K (ι → K)` span `ι → K`, the matrix
-acting by `f α` on each generalized `α`-eigenspace of `S` (and `0` otherwise). All API lemmas
-assume the eigenspaces of `S` span (`⨆ α, S.eigenspace α = ⊤`), where this value is uniquely
-characterized. -/
+acting by `f α` on each generalized `α`-eigenspace of `S` (and `0` otherwise).
+When the ordinary eigenspaces span, their eigenvectors determine this matrix uniquely.
+Spectral evaluation commutes with algebra homomorphisms for every `S`. -/
 noncomputable def semisimpleEval (f : K → M) (S : Module.End K (ι → K)) : Matrix ι ι M :=
   ∑ α ∈ (minpoly K S).roots.toFinset,
     f α • (LinearMap.toMatrix' (Module.End.scalarOn S (Pi.single α 1))).map (algebraMap K M)
@@ -84,12 +82,12 @@ theorem eq_of_mulVec_eigenspace {κ' : Type*} {S : Module.End K (ι → K)}
   have hlin : (A.mulVecLin.restrictScalars K).comp (Pi.algebraMap ι K M) =
       (B.mulVecLin.restrictScalars K).comp (Pi.algebraMap ι K M) :=
     LinearMap.ext_of_iSup_eq_top hS h
-  ext i j
+  refine Matrix.ext_of_mulVec_single fun j ↦ ?_
   have hsingle : Pi.algebraMap ι K M (Pi.single j (1 : K)) = Pi.single j (1 : M) := by
-    ext k; simp [Pi.algebraMap, Pi.single_apply, apply_ite (algebraMap K M)]
+    simpa only [Pi.algebraMap, LinearMap.coe_mk, AddHom.coe_mk, Function.comp_def, map_one] using
+      (Pi.single_op (fun _ ↦ algebraMap K M) (fun _ ↦ map_zero (algebraMap K M)) j (1 : K)).symm
   simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, Matrix.mulVecLin_apply,
-    hsingle, Matrix.mulVec_single_one, Matrix.col_apply] using
-    congrFun (LinearMap.congr_fun hlin (Pi.single j 1)) i
+    hsingle] using LinearMap.congr_fun hlin (Pi.single j 1)
 
 /-- Characterization of `semisimpleEval f S` by its action on eigenvectors of `S`. -/
 theorem eq_semisimpleEval_iff {S : Module.End K (ι → K)}
