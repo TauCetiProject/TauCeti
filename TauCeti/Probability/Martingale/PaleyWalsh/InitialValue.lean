@@ -193,8 +193,9 @@ theorem rademacherELpNorm_paleyWalsh_symmetrized [SeminormedAddCommGroup E]
     rw [hcube, paleyWalshCube_zero_smul_eq_sum]
     funext ω
     simp only [Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
-    have hc0 : c 0 = ε 0 := hc 0
-    have hcs (i : Fin n) : c (i + 1) = ε i.succ := hc i.succ
+    have hc0 : c 0 = ε 0 := by simpa only [Fin.val_zero] using hc 0
+    have hcs (i : Fin n) : c (i + 1) = ε i.succ := by
+      simpa only [Fin.val_succ] using hc i.succ
     simp only [hc0, hcs]
   rw [hleft, hright, ← paleyWalshSymmetrizedAmplitudes_smul]
   exact eLpNorm_paleyWalshCube_symmetrized _ _ _ _

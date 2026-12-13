@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 # Scalar multiplication and `Lᵖ` seminorms
 
 Constant scalar multiplication factors out of the `Lᵖ` seminorm by its extended norm,
-also for seminormed spaces (`MeasureTheory.eLpNorm_const_smul'`).
+also for extended-seminormed additive monoids (`MeasureTheory.eLpNorm_const_smul'`).
 
 For a scalar function `f` and a nonzero vector `c`, the function `x ↦ f x • c` lies in `Lᵖ(μ)`
 exactly when `f` does (`MeasureTheory.memLp_smul_const_iff`). This is the `Lᵖ` analogue of
@@ -30,10 +30,11 @@ namespace MeasureTheory
 variable {α : Type*} {m : MeasurableSpace α} {μ : Measure α} {p : ℝ≥0∞}
 
 /-- A constant scalar factors out of the `Lᵖ` seminorm by its extended norm, including
-for seminormed spaces and at every extended exponent. This extends Mathlib's
-`MeasureTheory.eLpNorm_const_smul` to seminormed spaces. -/
-theorem eLpNorm_const_smul' {𝕜 E : Type*} [SeminormedAddCommGroup E]
-    [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
+for extended-seminormed additive monoids and at every extended exponent. This extends
+Mathlib's `MeasureTheory.eLpNorm_const_smul` beyond normed spaces. -/
+theorem eLpNorm_const_smul' {𝕜 E : Type*} [NormedDivisionRing 𝕜]
+    [TopologicalSpace E] [ESeminormedAddMonoid E] [MulActionWithZero 𝕜 E]
+    [ENormSMulClass 𝕜 E] [ContinuousConstSMul 𝕜 E]
     (c : 𝕜) (f : α → E) (p : ℝ≥0∞) (μ : Measure α) :
     eLpNorm (c • f) p μ = ‖c‖ₑ * eLpNorm f p μ := by
   obtain rfl | hc := eq_or_ne c 0
