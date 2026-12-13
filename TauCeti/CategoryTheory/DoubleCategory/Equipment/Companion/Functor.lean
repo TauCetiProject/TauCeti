@@ -57,12 +57,10 @@ theorem companionMap_vcomp_counit (F : LaxDoubleFunctor D E) {a c : D} {f : a �
         (Category.id_comp _) (by rw [F.map_id, Category.id_comp]) =
       vcomp Cf'.counit (F.mapUnit c) (Category.comp_id _) (Category.comp_id _) := by
   refine IsOpcartesianCell.vcomp_ext Cf'.unit (Category.id_comp _) (Category.comp_id _) ?_
-  rw [← PseudoDoubleCategory.vcomp_assoc Cf'.unit (companionMap F Cf Cf') (F.mapCell Cf.counit)
-      (f₁₂ := 𝟙 (F.obj a)) (g₁₂ := F.map f) (f₂₃ := F.map f) (g₂₃ := 𝟙 (F.obj c)),
-    unit_vcomp_companionMap,
-    PseudoDoubleCategory.vcomp_assoc (F.mapUnit a) (F.mapCell Cf.unit) (F.mapCell Cf.counit)
-      (f₂₃ := F.map f) (g₂₃ := F.map f),
-    ← F.mapCell_vcomp Cf.unit Cf.counit (Category.id_comp f) (Category.comp_id f),
+  simp only [PseudoDoubleCategory.vcomp_assoc_globular_middle]
+  rw [unit_vcomp_companionMap]
+  simp only [PseudoDoubleCategory.vcomp_assoc_right_globular_left]
+  rw [← F.mapCell_vcomp Cf.unit Cf.counit (Category.id_comp f) (Category.comp_id f),
     Cf.unit_vcomp_counit, ← F.mapUnit_naturality f,
     ← PseudoDoubleCategory.vcomp_assoc Cf'.unit Cf'.counit (F.mapUnit c)
       (f₁₂ := F.map f) (g₁₂ := F.map f) (f₂₃ := F.map f) (g₂₃ := 𝟙 (F.obj c)),
@@ -93,12 +91,10 @@ theorem conjointMap_vcomp_counit (F : LaxDoubleFunctor D E) {b d : D} {g : b ⟶
         (by rw [F.map_id, Category.id_comp]) (Category.id_comp _) =
       vcomp Cg'.counit (F.mapUnit d) (Category.comp_id _) (Category.comp_id _) := by
   refine IsOpcartesianCell.vcomp_ext Cg'.unit (Category.comp_id _) (Category.id_comp _) ?_
-  rw [← PseudoDoubleCategory.vcomp_assoc Cg'.unit (conjointMap F Cg Cg') (F.mapCell Cg.counit)
-      (f₁₂ := F.map g) (g₁₂ := 𝟙 (F.obj b)) (f₂₃ := 𝟙 (F.obj d)) (g₂₃ := F.map g),
-    unit_vcomp_conjointMap,
-    PseudoDoubleCategory.vcomp_assoc (F.mapUnit b) (F.mapCell Cg.unit) (F.mapCell Cg.counit)
-      (f₂₃ := F.map g) (g₂₃ := F.map g),
-    ← F.mapCell_vcomp Cg.unit Cg.counit (Category.comp_id g) (Category.id_comp g),
+  simp only [PseudoDoubleCategory.vcomp_assoc_globular_middle]
+  rw [unit_vcomp_conjointMap]
+  simp only [PseudoDoubleCategory.vcomp_assoc_right_globular_left]
+  rw [← F.mapCell_vcomp Cg.unit Cg.counit (Category.comp_id g) (Category.id_comp g),
     Cg.unit_vcomp_counit, ← F.mapUnit_naturality g,
     ← PseudoDoubleCategory.vcomp_assoc Cg'.unit Cg'.counit (F.mapUnit d)
       (f₁₂ := F.map g) (g₁₂ := F.map g) (f₂₃ := 𝟙 (F.obj d)) (g₂₃ := F.map g),

@@ -178,7 +178,9 @@ theorem mapUnit_right_inv (F : LaxDoubleFunctor D E) {a b : D}
   simpa only [PrelaxDoubleFunctor.mapGlobularIso_hom, rightUnitorIso_hom,
     ← Globular.comp_def, Globular.comp_assoc] using F.mapUnit_right m
 
-/-- Unit coherence with the mapped identity frames retained. -/
+/-- Left unitor coherence: composing the lax unit and composition comparisons with the mapped
+left unitor gives `leftUnitor (F.mapLoose n)`, cast to the frames
+`F.map (𝟙 c)` and `F.map (𝟙 d)`. -/
 theorem mapUnit_left_cell (F : LaxDoubleFunctor D E) {c d : D} (n : Loose c d) :
     vcomp (Globular.whiskerRight (F.mapUnit c) (F.mapLoose n))
       (vcomp (F.mapComp (looseId c) n) (F.mapCell (leftUnitor n))
@@ -195,7 +197,9 @@ theorem mapUnit_left_cell (F : LaxDoubleFunctor D E) {c d : D} (n : Loose c d) :
       (hf₂ := (F.map_id c).symm) (hg₂ := (F.map_id d).symm),
     ← Globular.comp_def, ← Globular.comp_def, F.mapUnit_left n]
 
-/-- Unit coherence with the mapped identity frames retained. -/
+/-- Right unitor coherence: composing the lax unit and composition comparisons with the mapped
+right unitor gives `rightUnitor (F.mapLoose m)`, cast to the frames
+`F.map (𝟙 a)` and `F.map (𝟙 d)`. -/
 theorem mapUnit_right_cell (F : LaxDoubleFunctor D E) {a d : D} (m : Loose a d) :
     vcomp (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit d))
       (vcomp (F.mapComp m (looseId d)) (F.mapCell (rightUnitor m))

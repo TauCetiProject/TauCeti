@@ -13,8 +13,7 @@ public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Comp
 
 Every oplax double functor between equipments sends opcartesian cells to opcartesian cells, without
 requiring normality, and induces canonical extension comparisons and a morphism of opfibrations
-`mapLooseArrow`. The preservation theorem is proved directly without appealing to tight-opposite
-duality on double functors.
+`mapLooseArrow`.
 
 ## Main declarations
 
@@ -128,12 +127,10 @@ private theorem ofConjointLeft_comparison_vcomp_desc_aux (F : OplaxDoubleFunctor
     (Extension.ofConjointLeft_desc Cf' (F.mapLoose m)
       (F.mapCell (Extension.ofConjointLeft Cf m).cell)
       (Category.comp_id (F.map f)) (by simp))).trans ?_
-  rw [Globular.comp_def, Globular.whiskerRight_def,
-    ← PseudoDoubleCategory.vcomp_assoc
-      (hcomp (conjointMap F Cf Cf') (cellId (F.mapLoose m))) _
-      (leftUnitor (F.mapLoose (Extension.ofConjointLeft Cf m).loose))
-      (f₁₂ := 𝟙 (F.obj c)) (g₁₂ := F.map (𝟙 b)) (f₂₃ := 𝟙 (F.obj c)) (g₂₃ := 𝟙 (F.obj b)),
-    PseudoDoubleCategory.unitCell_id, PseudoDoubleCategory.vcomp_id,
+  simp only [Globular.comp_def, Globular.whiskerRight_def,
+    PseudoDoubleCategory.vcomp_assoc_globular_left,
+    PseudoDoubleCategory.unitCell_id, PseudoDoubleCategory.vcomp_id]
+  rw [
     ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp (F.map f))
       (hh := Category.id_comp (F.map (𝟙 b))),
     PseudoDoubleCategory.id_vcomp, conjointMap_vcomp_counit]
@@ -166,16 +163,10 @@ private theorem ofConjointLeft_comparison_vcomp_desc (F : OplaxDoubleFunctor D E
       vcomp (F.mapCell (hcomp Cf.counit E_D.cell)) (F.mapGlobular (leftUnitor E_D.loose))
         (by simp : F.map (𝟙 c) ≫ 𝟙 (F.obj c) = 𝟙 (F.obj c))
         (by simp : F.map (𝟙 b) ≫ 𝟙 (F.obj b) = 𝟙 (F.obj b)) := by
-    rw [← PseudoDoubleCategory.vcomp_assoc (F.mapComp Cf.loose m)
-        (hcomp (F.mapCell Cf.counit) (F.mapCell E_D.cell)) _
-        (f₁₂ := F.map (𝟙 c)) (g₁₂ := F.map (𝟙 b))
-        (f₂₃ := 𝟙 (F.obj c)) (g₂₃ := 𝟙 (F.obj b)),
-      ← F.mapComp_naturality Cf.counit E_D.cell,
-      PseudoDoubleCategory.vcomp_assoc (F.mapCell (hcomp Cf.counit E_D.cell))
-        (F.mapComp (looseId c) E_D.loose) _
-        (f₁₂ := F.map (𝟙 c)) (g₁₂ := F.map (𝟙 b))
-        (f₂₃ := 𝟙 (F.obj c)) (g₂₃ := 𝟙 (F.obj b)),
-      ← Globular.comp_def, F.mapUnit_left E_D.loose]
+    simp only [PseudoDoubleCategory.vcomp_assoc_globular_left]
+    rw [← F.mapComp_naturality Cf.counit E_D.cell]
+    simp only [PseudoDoubleCategory.vcomp_assoc_right_globular_right, ← Globular.comp_def,
+      F.mapUnit_left]
   have h2 : vcomp (F.mapCell (hcomp Cf.counit E_D.cell)) (F.mapGlobular (leftUnitor E_D.loose))
       (by simp : F.map (𝟙 c) ≫ 𝟙 (F.obj c) = 𝟙 (F.obj c))
       (by simp : F.map (𝟙 b) ≫ 𝟙 (F.obj b) = 𝟙 (F.obj b)) =
@@ -188,15 +179,9 @@ private theorem ofConjointLeft_comparison_vcomp_desc (F : OplaxDoubleFunctor D E
         rw [Extension.ofConjointLeft_desc, PseudoDoubleCategory.unitCell_id,
           PseudoDoubleCategory.vcomp_id]
       exact hd.symm.trans (Extension.desc_self E_D)
-    have hfc : vcomp (F.mapCell (hcomp Cf.counit E_D.cell)) (F.mapCell (leftUnitor E_D.loose))
-        (by rw [← F.map_comp, Category.comp_id]) (by rw [← F.map_comp, Category.comp_id]) =
-        F.mapCell (cellId E_D.loose) :=
-      (F.mapCell_vcomp _ _ _ _).symm.trans (congrArg F.mapCell hself)
-    have hfc' := congrArg (Cell.cast · (F.map_id c) (F.map_id b)) hfc
-    rw [PseudoDoubleCategory.cast_vcomp] at hfc'
-    rw [PrelaxDoubleFunctor.mapGlobular_def, PseudoDoubleCategory.vcomp_cast_right]
-    exact hfc'.trans ((PrelaxDoubleFunctor.mapGlobular_def F.toPrelaxDoubleFunctor
-      (cellId E_D.loose)).symm.trans (F.mapGlobular_cellId E_D.loose))
+    simpa only [F.mapCell_globular, PseudoDoubleCategory.vcomp_cast_left,
+      ← Globular.comp_def, F.mapGlobular_comp] using
+      (congrArg F.mapGlobular hself).trans (F.mapGlobular_cellId E_D.loose)
   refine (Globular.comp_def _ _).trans ?_
   exact h1.trans h2
 
@@ -208,37 +193,9 @@ private theorem isOpcartesianCell_mapCell_ofConjointLeft (F : OplaxDoubleFunctor
   let φ : Globular (F.mapLoose E_D.loose) E_E.loose :=
     Globular.comp (F.mapComp Cf.loose m)
       (Globular.whiskerRight (conjointMap F Cf Cf') (F.mapLoose m))
-  let ψ : Globular E_E.loose (F.mapLoose E_D.loose) :=
-    E_E.desc (F.mapCell E_D.cell) (Category.comp_id (F.map f)) (by simp)
-  have hψ : vcomp E_E.cell ψ (Category.comp_id (F.map f)) (by simp) = F.mapCell E_D.cell :=
-    E_E.vcomp_desc (F.mapCell E_D.cell) (Category.comp_id (F.map f)) (by simp)
-  have hψφ : Globular.comp ψ φ = cellId E_E.loose := by
-    refine IsOpcartesianCell.vcomp_ext E_E.cell (Category.comp_id (F.map f))
-      (Category.comp_id (𝟙 (F.obj b))) ?_
-    have hc : vcomp (F.mapCell E_D.cell) φ (Category.comp_id (F.map f)) (by simp) =
-        E_E.cell := ofConjointLeft_comparison_vcomp F Cf Cf' m
-    rw [Globular.comp_def,
-      ← PseudoDoubleCategory.vcomp_assoc E_E.cell ψ φ
-        (f₁₂ := F.map f) (g₁₂ := F.map (𝟙 b))
-        (hf₁₂ := Category.comp_id (F.map f)) (hg₁₂ := by simp)
-        (f₂₃ := 𝟙 (F.obj c)) (g₂₃ := 𝟙 (F.obj b)),
-      hψ,
-      hc, PseudoDoubleCategory.vcomp_id]
-  let e : GlobularIso (F.mapLoose E_D.loose) E_E.loose :=
-    { hom := φ
-      inv := ψ
-      hom_inv_id := (Globular.comp_def φ ψ).symm.trans
-        (ofConjointLeft_comparison_vcomp_desc F Cf Cf' m)
-      inv_hom_id := (Globular.comp_def ψ φ).symm.trans hψφ }
-  have hcell : F.mapCell E_D.cell =
-      vcomp E_E.cell e.inv (by simp) (by simp) :=
-    hψ.symm
-  rw [hcell]
-  have : IsIsoCell e.inv := by
-    rw [← CellIso.symm_hom]
-    exact e.symm.isIsoCell
-  exact (IsOpcartesianCell.vcomp_iso_iff E_E.cell e.inv (by simp) (by simp)).mpr
-    E_E.isOpcartesianCell
+  exact E_E.isOpcartesianCell_of_comparison (F.mapCell E_D.cell) φ (by simp) (by simp)
+    (ofConjointLeft_comparison_vcomp F Cf Cf' m)
+    (ofConjointLeft_comparison_vcomp_desc F Cf Cf' m)
 
 private theorem unit_vcomp_companionMap_whiskerLeft (F : OplaxDoubleFunctor D E) {a b d : D}
     {g : b ⟶ d} (m : Loose a b) (Cg : Companion g) (Cg' : Companion (F.map g)) :
@@ -314,12 +271,10 @@ private theorem ofCompanionRight_comparison_vcomp_desc_aux (F : OplaxDoubleFunct
     (Extension.ofCompanionRight_desc (F.mapLoose m) Cg'
       (F.mapCell (Extension.ofCompanionRight m Cg).cell)
       (by simp) (Category.comp_id (F.map g)))).trans ?_
-  rw [Globular.comp_def, Globular.whiskerLeft_def,
-    ← PseudoDoubleCategory.vcomp_assoc
-      (hcomp (cellId (F.mapLoose m)) (companionMap F Cg Cg')) _
-      (rightUnitor (F.mapLoose (Extension.ofCompanionRight m Cg).loose))
-      (f₁₂ := F.map (𝟙 a)) (g₁₂ := 𝟙 (F.obj d)) (f₂₃ := 𝟙 (F.obj a)) (g₂₃ := 𝟙 (F.obj d)),
-    PseudoDoubleCategory.unitCell_id, PseudoDoubleCategory.vcomp_id,
+  simp only [Globular.comp_def, Globular.whiskerLeft_def,
+    PseudoDoubleCategory.vcomp_assoc_globular_left,
+    PseudoDoubleCategory.unitCell_id, PseudoDoubleCategory.vcomp_id]
+  rw [
     ← PseudoDoubleCategory.interchange (hf := Category.id_comp (F.map (𝟙 a)))
       (hg := Category.id_comp (F.map g)) (hh := Category.id_comp _),
     PseudoDoubleCategory.id_vcomp, companionMap_vcomp_counit]
@@ -352,16 +307,10 @@ private theorem ofCompanionRight_comparison_vcomp_desc (F : OplaxDoubleFunctor D
       vcomp (F.mapCell (hcomp E_D.cell Cg.counit)) (F.mapGlobular (rightUnitor E_D.loose))
         (by simp : F.map (𝟙 a) ≫ 𝟙 (F.obj a) = 𝟙 (F.obj a))
         (by simp : F.map (𝟙 d) ≫ 𝟙 (F.obj d) = 𝟙 (F.obj d)) := by
-    rw [← PseudoDoubleCategory.vcomp_assoc (F.mapComp m Cg.loose)
-        (hcomp (F.mapCell E_D.cell) (F.mapCell Cg.counit)) _
-        (f₁₂ := F.map (𝟙 a)) (g₁₂ := F.map (𝟙 d))
-        (f₂₃ := 𝟙 (F.obj a)) (g₂₃ := 𝟙 (F.obj d)),
-      ← F.mapComp_naturality E_D.cell Cg.counit,
-      PseudoDoubleCategory.vcomp_assoc (F.mapCell (hcomp E_D.cell Cg.counit))
-        (F.mapComp E_D.loose (looseId d)) _
-        (f₁₂ := F.map (𝟙 a)) (g₁₂ := F.map (𝟙 d))
-        (f₂₃ := 𝟙 (F.obj a)) (g₂₃ := 𝟙 (F.obj d)),
-      ← Globular.comp_def, F.mapUnit_right E_D.loose]
+    simp only [PseudoDoubleCategory.vcomp_assoc_globular_left]
+    rw [← F.mapComp_naturality E_D.cell Cg.counit]
+    simp only [PseudoDoubleCategory.vcomp_assoc_right_globular_right, ← Globular.comp_def,
+      F.mapUnit_right]
   have h2 : vcomp (F.mapCell (hcomp E_D.cell Cg.counit)) (F.mapGlobular (rightUnitor E_D.loose))
       (by simp : F.map (𝟙 a) ≫ 𝟙 (F.obj a) = 𝟙 (F.obj a))
       (by simp : F.map (𝟙 d) ≫ 𝟙 (F.obj d) = 𝟙 (F.obj d)) =
@@ -374,15 +323,9 @@ private theorem ofCompanionRight_comparison_vcomp_desc (F : OplaxDoubleFunctor D
         rw [Extension.ofCompanionRight_desc, PseudoDoubleCategory.unitCell_id,
           PseudoDoubleCategory.vcomp_id]
       exact hd.symm.trans (Extension.desc_self E_D)
-    have hfc : vcomp (F.mapCell (hcomp E_D.cell Cg.counit)) (F.mapCell (rightUnitor E_D.loose))
-        (by rw [← F.map_comp, Category.comp_id]) (by rw [← F.map_comp, Category.comp_id]) =
-        F.mapCell (cellId E_D.loose) :=
-      (F.mapCell_vcomp _ _ _ _).symm.trans (congrArg F.mapCell hself)
-    have hfc' := congrArg (Cell.cast · (F.map_id a) (F.map_id d)) hfc
-    rw [PseudoDoubleCategory.cast_vcomp] at hfc'
-    rw [PrelaxDoubleFunctor.mapGlobular_def, PseudoDoubleCategory.vcomp_cast_right]
-    exact hfc'.trans ((PrelaxDoubleFunctor.mapGlobular_def F.toPrelaxDoubleFunctor
-      (cellId E_D.loose)).symm.trans (F.mapGlobular_cellId E_D.loose))
+    simpa only [F.mapCell_globular, PseudoDoubleCategory.vcomp_cast_left,
+      ← Globular.comp_def, F.mapGlobular_comp] using
+      (congrArg F.mapGlobular hself).trans (F.mapGlobular_cellId E_D.loose)
   refine (Globular.comp_def _ _).trans ?_
   exact h1.trans h2
 
@@ -394,37 +337,9 @@ private theorem isOpcartesianCell_mapCell_ofCompanionRight (F : OplaxDoubleFunct
   let φ : Globular (F.mapLoose E_D.loose) E_E.loose :=
     Globular.comp (F.mapComp m Cg.loose)
       (Globular.whiskerLeft (F.mapLoose m) (companionMap F Cg Cg'))
-  let ψ : Globular E_E.loose (F.mapLoose E_D.loose) :=
-    E_E.desc (F.mapCell E_D.cell) (by simp) (Category.comp_id (F.map g))
-  have hψ : vcomp E_E.cell ψ (by simp) (Category.comp_id (F.map g)) = F.mapCell E_D.cell :=
-    E_E.vcomp_desc (F.mapCell E_D.cell) (by simp) (Category.comp_id (F.map g))
-  have hψφ : Globular.comp ψ φ = cellId E_E.loose := by
-    refine IsOpcartesianCell.vcomp_ext E_E.cell (Category.comp_id (𝟙 (F.obj a)))
-      (Category.comp_id (F.map g)) ?_
-    have hc : vcomp (F.mapCell E_D.cell) φ (by simp) (Category.comp_id (F.map g)) =
-        E_E.cell := ofCompanionRight_comparison_vcomp F m Cg Cg'
-    rw [Globular.comp_def,
-      ← PseudoDoubleCategory.vcomp_assoc E_E.cell ψ φ
-        (f₁₂ := F.map (𝟙 a)) (g₁₂ := F.map g)
-        (hf₁₂ := by simp) (hg₁₂ := Category.comp_id (F.map g))
-        (f₂₃ := 𝟙 (F.obj a)) (g₂₃ := 𝟙 (F.obj d)),
-      hψ,
-      hc, PseudoDoubleCategory.vcomp_id]
-  let e : GlobularIso (F.mapLoose E_D.loose) E_E.loose :=
-    { hom := φ
-      inv := ψ
-      hom_inv_id := (Globular.comp_def φ ψ).symm.trans
-        (ofCompanionRight_comparison_vcomp_desc F m Cg Cg')
-      inv_hom_id := (Globular.comp_def ψ φ).symm.trans hψφ }
-  have hcell : F.mapCell E_D.cell =
-      vcomp E_E.cell e.inv (by simp) (by simp) :=
-    hψ.symm
-  rw [hcell]
-  have : IsIsoCell e.inv := by
-    rw [← CellIso.symm_hom]
-    exact e.symm.isIsoCell
-  exact (IsOpcartesianCell.vcomp_iso_iff E_E.cell e.inv (by simp) (by simp)).mpr
-    E_E.isOpcartesianCell
+  exact E_E.isOpcartesianCell_of_comparison (F.mapCell E_D.cell) φ (by simp) (by simp)
+    (ofCompanionRight_comparison_vcomp F m Cg Cg')
+    (ofCompanionRight_comparison_vcomp_desc F m Cg Cg')
 
 end Helpers
 
@@ -454,7 +369,7 @@ theorem isOpcartesianCell_mapCell_of_conjoint_of_companion (F : OplaxDoubleFunct
         (Category.comp_id f) (Category.id_comp g))
   have hc : IsOpcartesianCell (F.mapCell (Extension.ofConjointCompanion Cf m Cg).cell) := by
     rw [hcc]
-    exact @isOpcartesianCell_vcomp_of_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hc1 hc2 _ _
+    exact isOpcartesianCell_vcomp_of_eq _ _ (hα := hc1) (hβ := hc2) _ _
   let e := (Extension.ofConjointCompanion Cf m Cg).uniqueUpToIso (Extension.ofIsOpcartesianCell α)
   have hα : α = vcomp (Extension.ofConjointCompanion Cf m Cg).cell e.hom
       (Category.comp_id f) (Category.comp_id g) :=

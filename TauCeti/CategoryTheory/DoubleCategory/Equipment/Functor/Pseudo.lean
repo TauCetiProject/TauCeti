@@ -17,8 +17,8 @@ oplax double functors `F.toLax` and `F.toOplax`, so it preserves both cartesian 
 restrictions) and opcartesian cells (and hence extensions). Equivalently, `F.toPrelaxDoubleFunctor`
 induces both a morphism of fibrations `srcTgt D → srcTgt E` and a morphism of opfibrations.
 
-This file delegates the preservation API and the canonical comparison isomorphisms `restrictIso` and
-`extendIso` cleanly to `LaxDoubleFunctor` and `OplaxDoubleFunctor`.
+The preservation API and the canonical comparison isomorphisms `restrictIso` and `extendIso` are
+the lax and oplax APIs applied to `F.toLax` and `F.toOplax`, respectively.
 
 ## Main declarations
 
