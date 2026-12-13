@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.MeasurableSpace.Invariants
 public import Mathlib.Dynamics.BirkhoffSum.Average
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 import TauCeti.Probability.Ergodic.Bernoulli.Shift
+import TauCeti.Probability.Ergodic.InvariantSigma
 import TauCeti.Probability.Ergodic.PointwiseErgodic
 
 /-!
@@ -441,18 +442,11 @@ theorem tendsto_rangeCard_div_iid (ν : Measure G) [IsProbabilityMeasure ν] :
       atTop (𝓝 ((Measure.infinitePi fun _ : ℕ ↦ ν) (noReturn G)).toReal) := by
   set m := Measure.infinitePi fun _ : ℕ ↦ ν
   have herg := Measure.ergodic_shift_infinitePi_const ν
-  have hlim (s : Set (ℕ → G)) (hs : MeasurableSet s) := herg.ae_tendsto_birkhoffAverage_integral
-    ((integrable_const (1 : ℝ) (μ := m)).indicator hs)
-  have hint (s : Set (ℕ → G)) (hs : MeasurableSet s) :
-      ∫ ω, s.indicator (fun _ ↦ (1 : ℝ)) ω ∂m = m.real s := by
-    rw [integral_indicator_const _ hs, smul_eq_mul, mul_one]
-  filter_upwards [hlim _ measurableSet_noReturn, ae_all_iff.2 fun k ↦
-    (hlim _ (measurableSet_noReturnWithin k)).mono fun ω h ↦ by
-      rwa [hint _ (measurableSet_noReturnWithin k)] at h] with ω ha hb
-  rw [hint _ measurableSet_noReturn] at ha
-  rw [← measureReal_def]
-  refine tendsto_rangeCard_div_of_tendsto ha hb fun ε hε ↦ ?_
-  exact ((tendsto_measureReal_noReturnWithin m).eventually (gt_mem_nhds (by linarith))).exists
+  filter_upwards [tendsto_rangeCard_div m herg.toMeasurePreserving,
+    herg.toPreErgodic.condExp_invariants_ae_eq_integral
+      ((noReturn G).indicator (1 : (ℕ → G) → ℝ))]
+    with ω hlim heq
+  rwa [← measureReal_def, ← integral_indicator_one measurableSet_noReturn, ← heq]
 
 /-- **Recurrence criterion.** For i.i.d. increments, the walk returns to its starting point almost
 surely exactly when `R_n / n → 0` almost surely. -/
