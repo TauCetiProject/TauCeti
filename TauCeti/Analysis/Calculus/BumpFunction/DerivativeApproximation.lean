@@ -78,7 +78,7 @@ theorem ContDiff.exists_contDiff_hasCompactSupport_tendstoUniformly_iteratedFDer
   let : BorelSpace E := ⟨rfl⟩
   let μ : Measure E := Measure.addHaar
   obtain ⟨δ, hδ, K, hK, hKU, -, hgK⟩ :=
-    hfc.exists_shrinking_normed_convolution_tsupport_subset (μ := μ) hU hfU
+    hfc.exists_shrinking_normed_convolution_tsupport_subset (μ := μ) (hU.mem_nhdsSet.2 hfU)
   let ρ : ℕ → ContDiffBump (0 : E) := ContDiffBump.shrinking hδ
   refine ⟨fun n ↦ (ρ n).normed μ ⋆[lsmul ℝ ℝ, μ] f, K, hK, hKU, fun n ↦ ?_, ?_⟩
   · exact ⟨(ρ n).contDiff_normed_convolution hf.continuous.locallyIntegrable, hgK n⟩
