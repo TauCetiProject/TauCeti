@@ -15,9 +15,10 @@ The unit and counit isomorphisms of the composite `e.trans f` of equivalences `e
 isomorphism of `e` is followed by the image under `e.inverse` of the unit isomorphism of `f` at
 `e.functor.obj X`. The counit has the dual description.
 
-The `@[simp↓]` rules compute these components before `simp` expands the natural isomorphisms
-of `CategoryTheory.Equivalence.trans` into whiskerings, associators, and unitors. The corresponding
-`@[simp, reassoc]` rules compute the components of `unit`, `unitInv`, `counit`, and `counitInv`.
+The `@[simp↓]` rules compute the isomorphism components and their forward and inverse morphisms
+before `simp` expands the natural isomorphisms into whiskerings, associators, and unitors.
+For example, the same rule handles `(e.trans f).unit.app X` and `(e.trans f).unitIso.hom.app X`.
+The morphism rules also have reassociated forms for postcomposition.
 -/
 
 public section
@@ -47,7 +48,7 @@ theorem trans_counitIso_app (Y : E) :
 
 /-- The unit of a composite equivalence `e.trans f` at `X` is the unit of `e` at `X`, followed by
 `e.inverse` applied to the unit of `f` at `e.functor.obj X`. -/
-@[to_dual (attr := simp, reassoc) trans_unitInv_app
+@[to_dual (attr := reassoc (attr := simp↓)) trans_unitInv_app
   /-- The inverse unit of a composite equivalence `e.trans f` at `X` is `e.inverse` applied to the
   inverse unit of `f` at `e.functor.obj X`, followed by the inverse unit of `e` at `X`. -/]
 theorem trans_unit_app (X : C) :
@@ -56,7 +57,7 @@ theorem trans_unit_app (X : C) :
 
 /-- The counit of a composite equivalence `e.trans f` at `Y` is `f.functor` applied to the counit
 of `e` at `f.inverse.obj Y`, followed by the counit of `f` at `Y`. -/
-@[to_dual (attr := simp, reassoc) trans_counitInv_app
+@[to_dual (attr := reassoc (attr := simp↓)) trans_counitInv_app
   /-- The inverse counit of a composite equivalence `e.trans f` at `Y` is the inverse counit of `f`
   at `Y`, followed by `f.functor` applied to the inverse counit of `e` at `f.inverse.obj Y`. -/]
 theorem trans_counit_app (Y : E) :
