@@ -60,6 +60,12 @@ theorem permutationEstimator_def (v : Finset ι → ℝ) {m : ℕ}
     (s : Fin m → ι ≃ Fin (Fintype.card ι)) (i : ι) :
     permutationEstimator v s i = (∑ k, marginalVector v (s k) i) / m := (rfl)
 
+/-- For the empty sample, the estimator is `0`. -/
+@[simp]
+theorem permutationEstimator_fin_zero (v : Finset ι → ℝ) (s : Fin 0 → ι ≃ Fin (Fintype.card ι))
+    (i : ι) : permutationEstimator v s i = 0 := by
+  rw [permutationEstimator_def, Nat.cast_zero, div_zero]
+
 /-- For a sample of one order, the estimator is the marginal contribution in that order. -/
 @[simp]
 theorem permutationEstimator_fin_one (v : Finset ι → ℝ) (s : Fin 1 → ι ≃ Fin (Fintype.card ι))
