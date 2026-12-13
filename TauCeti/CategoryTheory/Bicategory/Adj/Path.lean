@@ -318,20 +318,14 @@ theorem evalAdjunctionComp_lIso
   apply Iso.ext
   dsimp only [evalAdjunctionComp, Adj.lIso, Iso.trans_hom, eqToIso.hom, Adj.comp_τl]
   rw [Adj.eqToHom_τl]
-  let F : StrictPseudofunctor (Adj B) B :=
-    { toPseudofunctor := Adj.forget₁
-      map_id _ := rfl
-      mapId_eq_eqToIso _ := rfl
-      map_comp _ _ := rfl
-      mapComp_eq_eqToIso _ _ := rfl }
   let mp := @Prefunctor.mapPath B (adjunctionQuiver B) (Adj B) inferInstance adjunctionInclusion
-  have hF := F.map₂_evalComp_hom (mp p) (mp q)
-  have hp : F.toPrefunctor.mapPath (mp p) = p.leftAdjoints :=
+  have hF := (Adj.forget₁Strict (B := B)).map₂_evalComp_hom (mp p) (mp q)
+  have hp : (Adj.forget₁Strict (B := B)).toPrefunctor.mapPath (mp p) = p.leftAdjoints :=
     (@Prefunctor.mapPath_comp_apply B (adjunctionQuiver B) (Adj B) inferInstance
-      adjunctionInclusion B inferInstance F.toPrefunctor _ _ p).symm
-  have hq : F.toPrefunctor.mapPath (mp q) = q.leftAdjoints :=
+      adjunctionInclusion B inferInstance (Adj.forget₁Strict (B := B)).toPrefunctor _ _ p).symm
+  have hq : (Adj.forget₁Strict (B := B)).toPrefunctor.mapPath (mp q) = q.leftAdjoints :=
     (@Prefunctor.mapPath_comp_apply B (adjunctionQuiver B) (Adj B) inferInstance
-      adjunctionInclusion B inferInstance F.toPrefunctor _ _ q).symm
+      adjunctionInclusion B inferInstance (Adj.forget₁Strict (B := B)).toPrefunctor _ _ q).symm
   have hF' : HEq ((evalComp (mp p) (mp q)).hom.τl)
       (evalComp p.leftAdjoints q.leftAdjoints).hom := by
     have h1 := (conj_eqToHom_iff_heq' ..).mp hF

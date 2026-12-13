@@ -127,6 +127,18 @@ theorem cellTransportEquiv_apply (p : Path a b) (q : Path c d) {l : Path a c} {r
         eqToHom (congrArg (fun x ↦ x ≫ q.eval) hl) := by
   simp [cellTransportEquiv, Iso.homCongr]
 
+/-- Explicit formula for the inverse of `cellTransportEquiv`, using the opposite
+path-concatenation comparisons and vertical boundary transports. -/
+theorem cellTransportEquiv_symm_apply (p : Path a b) (q : Path c d) {l : Path a c} {r : Path b d}
+    {L : a ⟶ c} {R : b ⟶ d} (hl : l.eval = L) (hr : r.eval = R)
+    (α : p.eval ≫ R ⟶ L ≫ q.eval) :
+    (cellTransportEquiv p q hl hr).symm α =
+      (Path.evalComp p r).hom ≫
+        eqToHom (congrArg (fun x ↦ p.eval ≫ x) hr) ≫ α ≫
+        eqToHom (congrArg (fun x ↦ x ≫ q.eval) hl).symm ≫
+        (Path.evalComp l q).inv := by
+  simp [cellTransportEquiv, Iso.homCongr]
+
 /-- With reflexive vertical boundary identifications, `cellTransportEquiv` conjugates by the
 path-concatenation comparisons alone. -/
 @[simp]
@@ -187,8 +199,8 @@ theorem pathCellEquiv_cellEquiv_symm (p : Path a b) (q : Path c d)
         eqToHom (congrArg (fun x ↦ p.eval ≫ x) r.leftAdjoints_eval) ≫ α ≫
         eqToHom (congrArg (fun x ↦ x ≫ q.eval) l.leftAdjoints_eval).symm ≫
         (Path.evalComp l.leftAdjoints q).inv := by
-  simp only [cellEquiv, cellTransportEquiv, Equiv.symm_trans_apply, Equiv.apply_symm_apply]
-  simp [Iso.homCongr]
+  simp only [cellEquiv, Equiv.symm_trans_apply, Equiv.apply_symm_apply]
+  exact cellTransportEquiv_symm_apply p q l.leftAdjoints_eval r.leftAdjoints_eval α
 
 /-- On singleton boundaries the square map is the original 2-cell, without coherence factors. -/
 @[simp]

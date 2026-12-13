@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import TauCeti.CategoryTheory.Bicategory.Adj.Basic
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
@@ -20,6 +21,8 @@ vertical arrows in strict double categories.
 original object type, independently of its category of ambient arrows.
 
 The bicategory of adjunctions and its coherence maps are Mathlib's `Bicategory.Adj`.
+Without assuming strictness on the ambient bicategory, `CategoryTheory.Bicategory.Adj.forget₁Strict`
+upgrades Mathlib's forgetful pseudofunctor `Adj.forget₁` to a strict pseudofunctor.
 -/
 
 public section
@@ -31,6 +34,22 @@ namespace CategoryTheory.Bicategory.Adj
 open scoped Bicategory
 
 variable {B : Type u} [Bicategory.{w, v} B]
+
+/-- The forgetful pseudofunctor `Adj.forget₁` from specified adjunctions to their left adjoints,
+upgraded to a strict pseudofunctor without assuming `B` is strict. Its body is exposed so its
+object, 1-cell, and 2-cell actions compute definitionally with `Adj.forget₁`. -/
+@[expose]
+def forget₁Strict : StrictPseudofunctor (Adj B) B where
+  toPseudofunctor := forget₁
+  map_id _ := rfl
+  mapId_eq_eqToIso _ := rfl
+  map_comp _ _ := rfl
+  mapComp_eq_eqToIso _ _ := rfl
+
+/-- Forgetting strictness of `forget₁Strict` recovers Mathlib's `Adj.forget₁`. -/
+@[simp]
+theorem forget₁Strict_toPseudofunctor :
+    (forget₁Strict (B := B)).toPseudofunctor = forget₁ := (rfl)
 
 variable [Bicategory.Strict B] {a b c d : Adj B}
 
