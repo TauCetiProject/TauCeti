@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 public import TauCeti.AlgebraicGeometry.LineBundle.Power
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.ResidueField
+public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 public import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
@@ -68,6 +69,9 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
   smaller open, and `X_{r s} = X_r ∩ X_s` for a regular function `r`;
 * `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_eq_bot_iff`: on a reduced scheme, `X_s` is
   empty only for `s = 0`;
+* `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_eq_bot_of_mem_smul_top`: on a scheme over
+  `S`, `X_s` is empty for a section `s ∈ J • Γ(M, U)` with `J` an ideal of nilpotent elements of
+  `S`;
 * `AlgebraicGeometry.Scheme.Modules.le_nonvanishingLocus_iff`: `s` is a basis of `M` exactly over
   open subsets of `X_s`;
 * `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_hom_app`: the nonvanishing locus is
@@ -96,6 +100,8 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
 * `AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSections` and
   `AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_restrictAppIso_inv`: the nonvanishing locus
   of a pulled-back or restricted section is the preimage;
+* `AlgebraicGeometry.Scheme.Hom.pullbackSections_ne_zero_of_nonvanishingLocus_eq_top`: a nowhere
+  vanishing section pulls back to a nonzero section on a nonempty scheme;
 * `AlgebraicGeometry.Scheme.Hom.pullbackSections_injective_of_isDominant`: on a reduced scheme,
   pullback of sections along a dominant morphism is injective;
 * `AlgebraicGeometry.Scheme.Hom.pullbackSections_injective_of_isSchemeTheoreticallyDominant`:
@@ -556,6 +562,33 @@ theorem mem_nonvanishingLocus_sub {U : X.Opens} {s t : Γ(M, U)} {x : X}
   rw [map_sub, not_not.mp ht, sub_zero]
   exact hs
 
+variable (M) in
+/-- **Nilpotent multiples vanish at every point.** Let `X` be a scheme over `Spec S` and `J` an
+ideal of `S` consisting of nilpotent elements. A section `t` of the invertible sheaf `M` over `W`
+lying in `J • Γ(M, W)`, for the `S`-module structure given by
+`AlgebraicGeometry.Scheme.Modules.sectionsBasePresheafFunctor`, has empty nonvanishing
+locus: its value in the fibre at every point of `W` is zero, although its germs need not be
+zero. -/
+theorem nonvanishingLocus_eq_bot_of_mem_smul_top {S : Type u} [CommRing S]
+    [X.Over (Spec (.of S))] {J : Ideal S} (hJ : J ≤ _root_.nilradical S) {W : X.Opens} {t : Γ(M, W)}
+    (ht : t ∈ (J • ⊤ : Submodule S (((sectionsBasePresheafFunctor S).obj M).obj (op W)))) :
+    M.nonvanishingLocus t = ⊥ := by
+  refine Submodule.smul_induction_on
+    (p := fun t : ((sectionsBasePresheafFunctor S).obj M).obj (op W) ↦ M.nonvanishingLocus t = ⊥)
+    ht (fun r hr t _ ↦ ?_) fun t t' h h' ↦ ?_
+  · let φ := (X.baseRingToStructurePresheaf S).app (op W)
+    have hb : X.basicOpen (φ r) = ⊥ :=
+      X.basicOpen_eq_bot_of_isNilpotent W _ ((mem_nilradical.1 (hJ hr)).map φ.hom)
+    rw [sectionsBasePresheafFunctor_obj_obj_smul]
+    exact (nonvanishingLocus_smul (φ r) t).trans (by rw [hb, bot_inf_eq])
+  · -- A point where `t + t'` vanishes nowhere, but `t'` vanishes, is one where `t` vanishes
+    -- nowhere.
+    refine eq_bot_iff.2 fun y hy ↦ ?_
+    have h₁ : y ∉ M.nonvanishingLocus t' := by simp [h']
+    have h₂ := (congrArg (y ∈ M.nonvanishingLocus ·) (add_sub_cancel_right t t')).mp
+      (mem_nonvanishingLocus_sub hy h₁)
+    rwa [h] at h₂
+
 /-- **The nonvanishing locus of a pulled-back section is the preimage.** For a morphism
 `g : Y ⟶ X` and a section `s` of the invertible sheaf `M` over `U`, the pullback of `s` to a
 section of `g^* M` over `g⁻¹ U` has nonvanishing locus `g⁻¹ X_s`. -/
@@ -610,6 +643,17 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSections
   rw [he]
   exact map_ne_zero_iff _ (f.pullbackSectionsLE_injective_of_isIso _ ⊤ ⊤ hW
     (f.pullbackSections_injective_of_field _))
+
+/-- **A nowhere vanishing section pulls back to a nonzero section** along any morphism from a
+nonempty scheme: the pullback vanishes nowhere either. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.pullbackSections_ne_zero_of_nonvanishingLocus_eq_top
+    {Y : Scheme.{u}} [Nonempty Y] (g : Y ⟶ X) {s : Γ(M, ⊤)} (hs : M.nonvanishingLocus s = ⊤) :
+    g.pullbackSections M ⊤ s ≠ 0 := by
+  intro h
+  have hh := g.nonvanishingLocus_pullbackSections s
+  rw [h, nonvanishingLocus_zero, hs, Scheme.Hom.preimage_top] at hh
+  obtain ⟨y⟩ := ‹Nonempty Y›
+  exact (hh.symm ▸ Opens.mem_top y : y ∈ (⊥ : Y.Opens))
 
 /-- The nonvanishing locus of a pulled-back section restricted to `V` is the intersection
 of `V` with the preimage of the original nonvanishing locus. -/

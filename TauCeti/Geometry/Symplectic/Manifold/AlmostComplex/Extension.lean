@@ -38,8 +38,10 @@ interpolation is tame everywhere, and compatible wherever the prescribed structu
 * `TauCeti.SmoothTwoForm.IsNondegenerate.tames_cutoffInterp`,
   `TauCeti.SmoothTwoForm.IsNondegenerate.compatible_cutoffInterp`: it is tame everywhere, and
   compatible wherever the prescribed structure is.
-* `TauCeti.SmoothTwoForm.IsNondegenerate.contMDiff_cutoffInterp`: it is smooth along a smooth
-  `f` for a smooth weight with topological support where the prescribed structures are smooth.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.contMDiffAt_cutoffInterp`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.contMDiff_cutoffInterp`: it is smooth along a smooth
+  `f` for a smooth weight with topological support where the prescribed structures are smooth,
+  at a point or everywhere.
 * `TauCeti.SmoothTwoForm.Compatible.exists_compatible_eq_of_cutoff`: extend using a specified
   smooth cutoff with topological support in the prescribed open set.
 * `TauCeti.SmoothTwoForm.Compatible.exists_compatible_eqOn`: extend from an arbitrary closed
@@ -151,6 +153,49 @@ theorem toContinuousLinearMap_cutoffInterp {n : N} (h : n ∈ W) :
   exact (hK₀ n).toContinuousLinearMap_cayleyInterp (V := E) (hK₁ n h) (hρ n)
     (LinearMap.coe_toContinuousLinearMap _) (LinearMap.coe_toContinuousLinearMap _)
 
+/-- **Smoothness of cutoff interpolation at a point.** Along a map `f : N → M` smooth at `n₀`, let
+the background be smooth at `n₀`, and the prescribed structures smooth at `n₀` if `n₀` lies in the
+open set `W`. For a weight smooth at `n₀` with topological support in `W`, the cutoff
+interpolation is smooth at `n₀` as a section of the tangent endomorphism bundle along `f`. -/
+theorem contMDiffAt_cutoffInterp {EN HN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN]
+    [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N]
+    {n₀ : N} (hf : ContMDiffAt IN I ∞ f n₀) (hW : IsOpen W)
+    (hK₀s : ContMDiffAt IN (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun n ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        (f n) (LinearMap.toContinuousLinearMap (K₀ n).toLinearMap)) n₀)
+    (hK₁s : n₀ ∈ W → ContMDiffAt IN (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun n ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        (f n) (LinearMap.toContinuousLinearMap (K₁ n).toLinearMap)) n₀)
+    (hsρ : ContMDiffAt IN 𝓘(ℝ) ∞ ρ n₀) (hsupp : tsupport ρ ⊆ W) :
+    ContMDiffAt IN (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun n ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        (f n) (LinearMap.toContinuousLinearMap (cutoffInterp hσn hK₀ hK₁ ρ hρ n).toLinearMap))
+      n₀ := by
+  by_cases h₀ : n₀ ∈ W
+  · -- Over the open set `W` the interpolation is the Cayley path expression.
+    have hu₁ := SymplecticForm.Tames.isUnit_one_sub_mul_of_toLinearMap (V := E)
+      (hK₀ n₀).tames (hK₁ n₀ h₀)
+      (LinearMap.coe_toContinuousLinearMap _) (LinearMap.coe_toContinuousLinearMap _)
+    have hu₂ := SymplecticForm.Compatible.isUnit_one_sub_smul_cayleyFormula (V := E)
+      (hK₀ n₀) (hK₁ n₀ h₀) (b := ρ n₀)
+      (by simpa only [abs_of_nonneg (hρ n₀).1] using (hρ n₀).2)
+      (LinearMap.coe_toContinuousLinearMap _) (LinearMap.coe_toContinuousLinearMap _)
+    refine (ContMDiffAt.cayleyPathFormula_hom_bundle hf hsρ hK₀s (hK₁s h₀) hu₁
+      hu₂).congr_of_eventuallyEq ?_
+    filter_upwards [hW.mem_nhds h₀] with n hn
+    exact congrArg (fun L : E →L[ℝ] E ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (f n) L)
+      (toContinuousLinearMap_cutoffInterp hσn hK₀ hK₁ ρ hρ hn)
+  · -- Away from the support of the weight the interpolation is the background.
+    have hz : ∀ᶠ n in 𝓝 n₀, ρ n = 0 :=
+      notMem_tsupport_iff_eventuallyEq.mp fun h ↦ h₀ (hsupp h)
+    refine hK₀s.congr_of_eventuallyEq ?_
+    filter_upwards [hz] with n hn
+    rw [cutoffInterp_of_eq_zero hσn hK₀ hK₁ ρ hρ hn]
+
 /-- **Smoothness of cutoff interpolation.** Along a smooth map `f : N → M`, let the background
 be smooth everywhere and the prescribed structures smooth on an open set `W`. For a smooth weight
 with topological support in `W`, the cutoff interpolation is smooth as a section of the tangent
@@ -170,29 +215,9 @@ theorem contMDiff_cutoffInterp {EN HN : Type*} [NormedAddCommGroup EN] [NormedSp
     ContMDiff IN (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun n ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        (f n) (LinearMap.toContinuousLinearMap (cutoffInterp hσn hK₀ hK₁ ρ hρ n).toLinearMap)) := by
-  intro n₀
-  by_cases h₀ : n₀ ∈ W
-  · -- Over the open set `W` the interpolation is the Cayley path expression.
-    have hu₁ := SymplecticForm.Tames.isUnit_one_sub_mul_of_toLinearMap (V := E)
-      (hK₀ n₀).tames (hK₁ n₀ h₀)
-      (LinearMap.coe_toContinuousLinearMap _) (LinearMap.coe_toContinuousLinearMap _)
-    have hu₂ := SymplecticForm.Compatible.isUnit_one_sub_smul_cayleyFormula (V := E)
-      (hK₀ n₀) (hK₁ n₀ h₀) (b := ρ n₀)
-      (by simpa only [abs_of_nonneg (hρ n₀).1] using (hρ n₀).2)
-      (LinearMap.coe_toContinuousLinearMap _) (LinearMap.coe_toContinuousLinearMap _)
-    refine (ContMDiffAt.cayleyPathFormula_hom_bundle (hf n₀) (hsρ n₀) (hK₀s n₀)
-      ((hK₁s n₀ h₀).contMDiffAt (hW.mem_nhds h₀)) hu₁ hu₂).congr_of_eventuallyEq ?_
-    filter_upwards [hW.mem_nhds h₀] with n hn
-    exact congrArg (fun L : E →L[ℝ] E ↦ TotalSpace.mk' (E →L[ℝ] E)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (f n) L)
-      (toContinuousLinearMap_cutoffInterp hσn hK₀ hK₁ ρ hρ hn)
-  · -- Away from the support of the weight the interpolation is the background.
-    have hz : ∀ᶠ n in 𝓝 n₀, ρ n = 0 :=
-      notMem_tsupport_iff_eventuallyEq.mp fun h ↦ h₀ (hsupp h)
-    refine (hK₀s n₀).congr_of_eventuallyEq ?_
-    filter_upwards [hz] with n hn
-    rw [cutoffInterp_of_eq_zero hσn hK₀ hK₁ ρ hρ hn]
+        (f n) (LinearMap.toContinuousLinearMap (cutoffInterp hσn hK₀ hK₁ ρ hρ n).toLinearMap)) :=
+  fun n₀ ↦ contMDiffAt_cutoffInterp hσn hK₀ hK₁ ρ hρ (hf n₀) hW (hK₀s n₀)
+    (fun h₀ ↦ (hK₁s n₀ h₀).contMDiffAt (hW.mem_nhds h₀)) (hsρ n₀) hsupp
 
 end SmoothTwoForm.IsNondegenerate
 
