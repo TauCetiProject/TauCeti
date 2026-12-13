@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.UMD.Isomorphism
 public import TauCeti.Analysis.Normed.Module.UMD.Duality
 public import TauCeti.Analysis.Normed.Module.UMD.ScalarField
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
