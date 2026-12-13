@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.KloostermanSum.Basic
 import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.NumberTheory.MulChar.Duality
+import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.SpecificLimits.PowerSum
 import TauCeti.NumberTheory.KloostermanSum.BinaryCurve
 import TauCeti.NumberTheory.KloostermanSum.DiscriminantCurve
@@ -102,13 +103,6 @@ theorem norm_sum_kloostermanSum_one_mulShift_liftTrace_le {F : Type*} [Field F] 
   rw [eq_sub_of_add_eq' hcount.symm, Nat.cast_sub hQ]
   exact_mod_cast hbound
 
-/-- Every pair `(s, p)` of complex numbers is the sum and product of two complex numbers, the
-roots of `X ^ 2 - s X + p`. -/
-private theorem exists_add_eq_and_mul_eq (s p : ℂ) : ∃ x y : ℂ, x + y = s ∧ x * y = p := by
-  obtain ⟨x, hx⟩ := exists_quadratic_eq_zero one_ne_zero (IsAlgClosed.isSquare (discrim 1 (-s) p))
-  obtain ⟨y, -, h⟩ := vieta_formula_quadratic (b := s) (c := p) (x := x) (by linear_combination hx)
-  exact ⟨x, y, h⟩
-
 open scoped Classical in
 /-- If `r t` is a pair of reciprocal roots of the `L`-polynomial of `K(1, ψ_t; a, b)` for each
 `t ≠ 0` and `r 0 = 0`, then the sum of the `n`-th powers of all these roots is `O(q ^ (n / 2))`:
@@ -173,7 +167,8 @@ theorem norm_eq_sqrt_card_of_add_eq_neg_kloostermanSum_one {F : Type*} [Field F]
     · subst ht1
       exact ⟨(ω₁, ω₂), fun h ↦ absurd h one_ne_zero, fun _ ↦ rfl, fun _ ↦
         ⟨by rw [AddChar.mulShift_one]; exact hadd, hmul⟩⟩
-    obtain ⟨x, y, hxy⟩ := exists_add_eq_and_mul_eq (-kloostermanSum 1 (ψ.mulShift t) a b) q
+    obtain ⟨x, y, hxy⟩ := exists_add_eq_and_mul_eq_of_isSquare_discrim
+      (s := -kloostermanSum 1 (ψ.mulShift t) a b) (p := q) (IsAlgClosed.isSquare _)
     exact ⟨(x, y), fun h ↦ absurd h ht0, fun h ↦ absurd h ht1, fun _ ↦ hxy⟩
   choose r hr0 hr1 hr using hroots
   -- The power-sum lemma bounds every root, and `‖ω₁‖ ‖ω₂‖ = q` forces equality.
@@ -212,7 +207,8 @@ theorem norm_kloostermanSum_one_le {F : Type*} [Field F] [Finite F] {ψ : AddCha
   · rw [hb, kloostermanSum_one_zero_right hψ ha]
     simpa using h1
   -- Otherwise the sum is minus the sum of two reciprocal roots of absolute value `√q`.
-  obtain ⟨ω₁, ω₂, hadd, hmul⟩ := exists_add_eq_and_mul_eq (-kloostermanSum 1 ψ a b) (Nat.card F)
+  obtain ⟨ω₁, ω₂, hadd, hmul⟩ := exists_add_eq_and_mul_eq_of_isSquare_discrim
+    (s := -kloostermanSum 1 ψ a b) (p := Nat.card F) (IsAlgClosed.isSquare _)
   have h₁ := norm_eq_sqrt_card_of_add_eq_neg_kloostermanSum_one hψ ha hb hadd hmul
   have h₂ := norm_eq_sqrt_card_of_add_eq_neg_kloostermanSum_one hψ ha hb
     ((add_comm _ _).trans hadd) ((mul_comm _ _).trans hmul)
