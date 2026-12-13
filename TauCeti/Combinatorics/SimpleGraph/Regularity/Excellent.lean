@@ -99,6 +99,11 @@ def IsExcellent (ε : ℝ) (A : Finset V) : Prop :=
 
 variable {G}
 
+/-- The disagreement set, unfolded. -/
+theorem disagree_def (P : Finset V) (b : V) (v : Bool) :
+    G.disagree P b v = P.filter fun a => decide (G.Adj a b) ≠ v :=
+  (rfl)
+
 /-- Membership in the disagreement set. -/
 @[simp]
 theorem mem_disagree {P : Finset V} {a b : V} {v : Bool} :
@@ -229,7 +234,8 @@ theorem IsGood.isExcellent [Nonempty V] {δ η : ℝ} (hη : η ≤ δ * (1 - 2 
   set B₀ := B.filter (w · = σ)
   have hB₀ : B₀.Nonempty := card_pos.1 (by
     have : (0 : ℝ) < #B := by exact_mod_cast hB.nonempty.card_pos
-    exact_mod_cast (show (0 : ℝ) < #B₀ by linarith))
+    have hposB₀ : (0 : ℝ) < #B₀ := by linarith
+    exact_mod_cast hposB₀)
   refine ⟨σ, ?_⟩
   set F := A.filter fun a => ¬ ((#(G.disagree B a σ) : ℝ) < δ * #B)
   -- double count the pairs `(a, b) ∈ A × B₀` where the adjacency differs from `σ`
