@@ -281,6 +281,14 @@ def unitaryGroupEquiv : unitaryGroupOf J ≃* unitaryGroupOf (gradedGram X m N) 
   -- `subgroupCongr` and `subgroupMap` keep the underlying element, which is `reindexGL` of `g`.
   Equiv.coe_reindexGL _ _ _
 
+/-- Back from graded coordinates, the matrix of `h` is reindexed along the identification. -/
+@[simp] theorem coe_unitaryGroupEquiv_symm (h : unitaryGroupOf (gradedGram X m N)) :
+    ((Y.unitaryGroupEquiv.symm h : GL ι R) : Matrix ι ι R) =
+      ((h : GL (X ⊕ Fin m) R) : Matrix (X ⊕ Fin m) (X ⊕ Fin m) R).submatrix Y.indexEquiv
+        Y.indexEquiv := by
+  rw [← Y.unitaryGroupEquiv.apply_symm_apply h, coe_unitaryGroupEquiv, submatrix_submatrix,
+    Equiv.symm_comp_self, submatrix_id_id, MulEquiv.symm_apply_apply]
+
 end Unitary
 
 end Grading

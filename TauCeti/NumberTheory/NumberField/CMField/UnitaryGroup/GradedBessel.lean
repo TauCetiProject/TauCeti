@@ -9,19 +9,15 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Grading
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # The adelic Bessel group of a graded hermitian space
 
-Let `V = (J, x)` be a hermitian space with an adelic frame over a CM field `E`, with adelic unitary
-group `G(s) = G_∞(s) × G_f`, and `Y` a grading of `J` by `(X, m, N, c)` (`Matrix.Grading`). An
-element `g ∈ G(s)` is read in rational coordinates as `x g x⁻¹`, an isometry of `J` over the
-infinite and over the finite adeles, and then in the coordinates of `Y`. This file defines the
-**adelic Bessel group** `R(𝔸) ⊆ G(s)` (`TauCeti.FramedHermitianSpace.besselGroup`), the `g` whose
-graded rational coordinates lie in the Bessel group `TauCeti.gradedBesselGroup` of the graded Gram
-matrix at the infinite and at the finite places, and its **rational points** `R(E) = Γ_V ∩ R(𝔸)`
-(`TauCeti.FramedHermitianSpace.ratBessel`).
+For a hermitian space `V = (J, x)` with an adelic frame over a CM field `E`, with group
+`G(s) = G_∞(s) × G_f`, and a grading `Y` of `J` (`Matrix.Grading`), this file defines the **adelic
+Bessel group** `R(𝔸) ⊆ G(s)`: the `g` whose rational coordinates `x g x⁻¹`, read in `Y`, lie in
+`TauCeti.gradedBesselGroup` at the infinite and at the finite places. Its **rational points** are
+`R(E) = Γ_V ∩ R(𝔸)`.
 
 ## Main definitions
 
@@ -29,15 +25,14 @@ matrix at the infinite and at the finite places, and its **rational points** `R(
   `TauCeti.FramedHermitianSpace.finiteGradedCoords`: the rational coordinates `x_∞ g_∞ x_∞⁻¹` and
   `x_f g_f x_f⁻¹` of `g ∈ G(s)`, read in the grading (`Matrix.Grading.unitaryGroupEquiv`).
 * `TauCeti.FramedHermitianSpace.besselGroup`: the adelic Bessel group `R(𝔸)`.
-* `TauCeti.FramedHermitianSpace.ratBessel`: its rational points `R(E)`.
+* `TauCeti.FramedHermitianSpace.besselRationalPoints`: its rational points `R(E)`.
 
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_mem_besselGroup_iff`,
-  `TauCeti.FramedHermitianSpace.mem_ratBessel_iff`: `x⁻¹ γ x ∈ R(𝔸)` exactly when `γ`, read in the
-  grading, lies in the Bessel group over `E`; so `R(E)` is the image of that group.
-* `TauCeti.FramedHermitianSpace.isClosed_besselGroup`: `R(𝔸)` is closed in `G(s)`, and
-  `TauCeti.FramedHermitianSpace.discreteTopology_ratBessel`: `R(E)` is discrete, as `Γ_V` is.
+  `TauCeti.FramedHermitianSpace.mem_besselRationalPoints_iff`: `x⁻¹ γ x ∈ R(𝔸)` exactly when
+  `γ`, read in `Y`, lies in the Bessel group over `E`; so `R(E)` is the image of that group.
+* `TauCeti.FramedHermitianSpace.discreteTopology_besselRationalPoints`: `R(E)` is discrete.
 
 ## Attribution
 
@@ -105,8 +100,14 @@ def besselGroup : Subgroup (adelicUnitaryGroup E s) :=
     (gradedBesselGroup X m _).comap (V.finiteGradedCoords Y)
 
 /-- The **rational points** `R(E) = Γ_V ∩ R(𝔸)` of the adelic Bessel group. -/
-def ratBessel : Subgroup (adelicUnitaryGroup E s) :=
+def besselRationalPoints : Subgroup (adelicUnitaryGroup E s) :=
   V.rationalPoints ⊓ V.besselGroup Y
+
+/-- `R(E)` is the intersection of `Γ_V` and `R(𝔸)`. -/
+theorem besselRationalPoints_def :
+    V.besselRationalPoints Y = V.rationalPoints ⊓ V.besselGroup Y :=
+  -- This is the definition.
+  (rfl)
 
 /-- `g` lies in `R(𝔸)` exactly when its graded coordinates lie in the Bessel groups of the graded
 Gram matrix over the infinite and over the finite adeles. -/
@@ -117,13 +118,13 @@ theorem mem_besselGroup_iff {g : adelicUnitaryGroup E s} :
   Iff.rfl
 
 /-- The rational points of `R(𝔸)` are rational points of `G(s)`. -/
-theorem ratBessel_le_rationalPoints : V.ratBessel Y ≤ V.rationalPoints :=
-  -- `ratBessel` is by definition the intersection.
+theorem besselRationalPoints_le_rationalPoints : V.besselRationalPoints Y ≤ V.rationalPoints :=
+  -- `besselRationalPoints` is by definition the intersection.
   inf_le_left
 
 /-- The rational points of `R(𝔸)` lie in `R(𝔸)`. -/
-theorem ratBessel_le_besselGroup : V.ratBessel Y ≤ V.besselGroup Y :=
-  -- `ratBessel` is by definition the intersection.
+theorem besselRationalPoints_le_besselGroup : V.besselRationalPoints Y ≤ V.besselGroup Y :=
+  -- `besselRationalPoints` is by definition the intersection.
   inf_le_right
 
 /-- A rational point `x⁻¹ γ x` lies in the adelic Bessel group exactly when `γ`, read in the
@@ -146,11 +147,10 @@ theorem rationalEmbedding_mem_besselGroup_iff (γ : unitaryGroupOf V.gram) :
 
 /-- The rational points of the adelic Bessel group are the images `x⁻¹ γ x` of the isometries `γ`
 of `J` over `E` that lie, read in the grading, in the Bessel group of the graded Gram matrix. -/
-theorem mem_ratBessel_iff {g : adelicUnitaryGroup E s} :
-    g ∈ V.ratBessel Y ↔
+theorem mem_besselRationalPoints_iff {g : adelicUnitaryGroup E s} :
+    g ∈ V.besselRationalPoints Y ↔
       ∃ γ, Y.unitaryGroupEquiv γ ∈ gradedBesselGroup X m N ∧ V.rationalEmbedding γ = g := by
-  -- `ratBessel` is by definition the intersection.
-  rw [ratBessel, Subgroup.mem_inf, rationalPoints_def, MonoidHom.mem_range]
+  rw [besselRationalPoints_def, Subgroup.mem_inf, rationalPoints_def, MonoidHom.mem_range]
   constructor
   · rintro ⟨⟨γ, rfl⟩, h⟩
     exact ⟨γ, (V.rationalEmbedding_mem_besselGroup_iff Y γ).1 h, rfl⟩
@@ -159,34 +159,9 @@ theorem mem_ratBessel_iff {g : adelicUnitaryGroup E s} :
 
 /-- The rational points of the adelic Bessel group form a discrete subgroup of `G(s)`, as `Γ_V`
 does. -/
-instance discreteTopology_ratBessel : DiscreteTopology (V.ratBessel Y) :=
+instance discreteTopology_besselRationalPoints : DiscreteTopology (V.besselRationalPoints Y) :=
   DiscreteTopology.of_continuous_injective
-    (f := Subgroup.inclusion (V.ratBessel_le_rationalPoints Y))
+    (f := Subgroup.inclusion (V.besselRationalPoints_le_rationalPoints Y))
     (continuous_subtypeVal.subtype_mk _) (Subgroup.inclusion_injective _)
-
-/-- The graded coordinates at the infinite places are continuous. -/
-theorem continuous_infiniteGradedCoords : Continuous (V.infiniteGradedCoords Y) := by
-  refine continuous_induced_rng.2 ((Equiv.continuous_reindexGL (e := Y.indexEquiv)).comp
-    (f := fun g : adelicUnitaryGroup E s ↦
-      V.frame.1 * (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 * V.frame.1⁻¹)
-    ((continuous_const.mul (continuous_fst.comp continuous_subtypeVal)).mul
-      continuous_const) |>.congr fun g ↦ Units.ext ?_)
-  simp only [Function.comp_apply, coe_infiniteGradedCoords, MonoidHom.coe_ofClass,
-    Equiv.coe_reindexGL]
-
-/-- The graded coordinates at the finite places are continuous. -/
-theorem continuous_finiteGradedCoords : Continuous (V.finiteGradedCoords Y) := by
-  refine continuous_induced_rng.2 ((Equiv.continuous_reindexGL (e := Y.indexEquiv)).comp
-    (f := fun g : adelicUnitaryGroup E s ↦
-      V.frame.2 * (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 * V.frame.2⁻¹)
-    ((continuous_const.mul (continuous_snd.comp continuous_subtypeVal)).mul
-      continuous_const) |>.congr fun g ↦ Units.ext ?_)
-  simp only [Function.comp_apply, coe_finiteGradedCoords, MonoidHom.coe_ofClass,
-    Equiv.coe_reindexGL]
-
-/-- The adelic Bessel group is closed in `G(s)`. -/
-theorem isClosed_besselGroup : IsClosed (V.besselGroup Y : Set (adelicUnitaryGroup E s)) :=
-  (isClosed_gradedBesselGroup.preimage (V.continuous_infiniteGradedCoords Y)).inter
-    (isClosed_gradedBesselGroup.preimage (V.continuous_finiteGradedCoords Y))
 
 end TauCeti.FramedHermitianSpace
