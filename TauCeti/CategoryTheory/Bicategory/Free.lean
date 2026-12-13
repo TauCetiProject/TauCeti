@@ -38,23 +38,16 @@ open Bicategory
 
 variable {Q : Type u} [Quiver.{v} Q]
 
-private def Hom.size {a b : Q} : Hom a b → ℕ
-  | .of _ => 1
-  | .id _ => 1
-  | .comp f g => f.size + g.size + 1
-
-private theorem Hom.size_comp {a b c : FreeBicategory Q} (f : a ⟶ b) (g : b ⟶ c) :
-    Hom.size (f ≫ g) = Hom.size f + Hom.size g + 1 := by
-  simp only [← comp_def, Hom.size]
-
 /-- Composing a 1-cell on the left with a formal identity yields a distinct 1-cell. -/
 theorem Hom.id_comp_ne {a b : FreeBicategory Q} (f : a ⟶ b) : 𝟙 a ≫ f ≠ f := fun e ↦ by
-  have hs := (Hom.size_comp (𝟙 a) f).symm.trans (congrArg Hom.size e)
+  rw [← comp_def] at e
+  have hs := (Hom.comp.sizeOf_spec (𝟙 a) f).symm.trans (congrArg _ e)
   omega
 
 /-- Composing a 1-cell on the right with a formal identity yields a distinct 1-cell. -/
 theorem Hom.comp_id_ne {a b : FreeBicategory Q} (f : a ⟶ b) : f ≫ 𝟙 b ≠ f := fun e ↦ by
-  have hs := (Hom.size_comp f (𝟙 b)).symm.trans (congrArg Hom.size e)
+  rw [← comp_def] at e
+  have hs := (Hom.comp.sizeOf_spec f (𝟙 b)).symm.trans (congrArg _ e)
   omega
 
 /-- Formal composites of three 1-cells retain their different parentheses. -/
@@ -64,7 +57,7 @@ theorem Hom.comp_comp_ne_comp_comp {a b c d : FreeBicategory Q}
   simp only [← comp_def] at e
   injection e with _ hbc _ hfg
   subst c
-  have hs := (Hom.size_comp f g).symm.trans (congrArg Hom.size (eq_of_heq hfg))
+  have hs := (Hom.comp.sizeOf_spec f g).symm.trans (congrArg _ (eq_of_heq hfg))
   omega
 
 /-- A free bicategory with an object is not strict: even the formal identity fails the
