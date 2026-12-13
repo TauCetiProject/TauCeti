@@ -8,8 +8,8 @@ module
 public import TauCeti.Dynamics.Billiard.CotangentGeneratingFunction
 public import TauCeti.Dynamics.Billiard.Measure
 public import TauCeti.Dynamics.Billiard.Symplectic
+import Mathlib.Analysis.Calculus.Deriv.CompMul
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
-import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # The billiard map in period-one coordinates
@@ -114,17 +114,9 @@ theorem wedge_compContinuousLinearMap_periodOneCoord (x y : ℝ × ℝ) :
     ((realPlaneDx y).wedge (realPlaneDy y)).compContinuousLinearMap
         (χ.periodOneCoord : (ℝ × ℝ) →L[ℝ] ℝ × ℝ) =
       (realPlaneDx x).wedge (realPlaneDy x) := by
-  have hx : (realPlaneDx y).compContinuousLinearMap (χ.periodOneCoord : (ℝ × ℝ) →L[ℝ] ℝ × ℝ) =
-      χ.period⁻¹ • realPlaneDx x := by
-    ext v
-    simp [realPlaneDx_apply, div_eq_inv_mul]
-  have hy : (realPlaneDy y).compContinuousLinearMap (χ.periodOneCoord : (ℝ × ℝ) →L[ℝ] ℝ × ℝ) =
-      χ.period • realPlaneDy x := by
-    ext v
-    simp [realPlaneDy_apply]
-  rw [← ContinuousAlternatingMap.wedge_compContinuousLinearMap, hx, hy,
-    ContinuousAlternatingMap.wedge_smul_left, ContinuousAlternatingMap.wedge_smul_right, smul_smul,
-    inv_mul_cancel₀ χ.period_pos.ne', one_smul]
+  -- `periodOneCoord` is diagonal with entries `L⁻¹` and `L`, so its determinant is `1`.
+  rw [realPlaneDx_wedge_realPlaneDy_compContinuousLinearMap x, LinearMap.det_finTwoProd]
+  simp [χ.period_pos.ne']
 
 /-- The hypotheses of the strip theorems hold at the state `(s, v) = (L u, p / L)` of a state
 `(u, p)` of the strip `ℝ × (-L, L)`: `v ∈ (-1, 1)`, and `χ` is `C^n` at the initial and the next
@@ -251,20 +243,7 @@ theorem wedge_compContinuousLinearMap_fderiv_periodOneNextCollision {y : ℝ × 
   -- form, and the determinant is `1`.
   have hdet : LinearMap.det (fderiv ℝ χ.periodOneNextCollision y : (ℝ × ℝ) →ₗ[ℝ] ℝ × ℝ) = 1 :=
     χ.det_fderiv_periodOneNextCollision hs ht hy
-  ext v
-  rw [ContinuousAlternatingMap.apply_eq_det_mul _ (Module.Basis.finTwoProd ℝ),
-    ContinuousAlternatingMap.compContinuousLinearMap_apply_basis, hdet, one_mul,
-    realPlaneDx_wedge_realPlaneDy_finTwoProd,
-    ContinuousAlternatingMap.apply_eq_det_mul _ (Module.Basis.finTwoProd ℝ) v,
-    realPlaneDx_wedge_realPlaneDy_finTwoProd]
-
-/-- The period-one reparametrization `u ↦ χ(L u)` of the boundary has velocity `L χ'(L u)`. -/
-private theorem hasDerivAt_apply_period_mul (u : ℝ) :
-    HasDerivAt (fun u ↦ χ (χ.period * u)) (χ.period • deriv χ (χ.period * u)) u := by
-  convert (χ.differentiableAt (χ.period * u)).hasDerivAt.scomp u
-    ((hasDerivAt_id u).const_mul χ.period) using 1
-  · rfl
-  · rw [mul_one]
+  rw [realPlaneDx_wedge_realPlaneDy_compContinuousLinearMap y, hdet, one_smul]
 
 /-- The next collision parameter of a state in period-one coordinates is the next collision
 parameter of the corresponding state of the strip, divided by the period. -/
@@ -287,13 +266,14 @@ private theorem cotangentGenerating_billiardGeneratingFunction_periodOneNextColl
       ((χ.periodOneNextCollision y).1, toSpanSingleton ℝ (χ.period * ⟪χ.chordDir (χ.period * y.1)
         (χ.nextParam (χ.period * y.1) (y.2 / χ.period)),
           deriv χ (χ.nextParam (χ.period * y.1) (y.2 / χ.period))⟫)) := by
-  have hd (u : ℝ) := (χ.hasDerivAt_apply_period_mul u).differentiableAt
+  have hd (u : ℝ) : DifferentiableAt ℝ (fun u ↦ χ (χ.period * u)) u :=
+    (χ.differentiableAt _).comp u (differentiableAt_id.const_mul _)
   have hst : χ (χ.period * (χ.periodOneNextCollision y).1) ≠ χ (χ.period * y.1) := by
     rw [χ.period_mul_periodOneNextCollision_fst]
     exact χ.apply_nextParam_ne ((χ.div_period_mem_Ioo_iff).2 hy)
   rw [cotangentGeneratingSource_billiardGeneratingFunction (hd _) (hd _) hst,
     cotangentGeneratingTarget_billiardGeneratingFunction (hd _) (hd _) hst,
-    (χ.hasDerivAt_apply_period_mul _).deriv, (χ.hasDerivAt_apply_period_mul _).deriv,
+    deriv_comp_mul_left, deriv_comp_mul_left,
     χ.period_mul_periodOneNextCollision_fst, ← chordDir_eq_inv_norm_smul,
     real_inner_smul_right, real_inner_smul_right]
   exact ⟨rfl, rfl⟩
