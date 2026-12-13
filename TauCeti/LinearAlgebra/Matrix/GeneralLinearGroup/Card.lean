@@ -22,7 +22,7 @@ import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.SetTheory.Cardinal.NatCard
 -- Non-public: the density identity reverses its product and clears denominators.
 import Mathlib.Tactic.FieldSimp
-import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.BigOperators.Field
 -- Non-public: the count along a local surjection is the unit count of the matrix rings.
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -58,6 +58,9 @@ Dividing `Matrix.card_GL_field` by the `q^{n²}` matrices gives the proportion o
 matrices, `∏_{i=0}^{n-1} (q^n - q^i) / q^{n²} = ∏_{i=1}^n (1 - q^{-i})`, the q-Pochhammer product
 `(q⁻¹; q⁻¹)_n`; the identity behind this holds for any nonzero `q` in a field.
 
+Squaring the prime-to-characteristic part of the finite general linear group order and dividing
+by its order gives `q^n` times this density, a common normalization for squared character degrees.
+
 ## Along a local surjection
 
 A surjective ring homomorphism `f : R →+* S` that reflects units (`IsLocalHom f`), such as the
@@ -85,6 +88,8 @@ unit, together with an arbitrary lower block, so such matrices number
 * `TauCeti.natCard_GL_fin_two_of_card_eq_two`: `|GL₂(𝔽₂)| = 6`.
 * `TauCeti.prod_range_pow_sub_pow_div_pow`: `∏_{i=0}^{n-1} (q^n - q^i) / q^{n²} = (q⁻¹; q⁻¹)_n`
   in a field, the proportion of invertible matrices over `𝔽_q`.
+* `TauCeti.sq_prod_range_pow_sub_one_div_natCard_GL`: the squared prime-to-characteristic factor
+  divided by the group order is `q^n` times the invertible-matrix density.
 * `TauCeti.natCard_pi_GL_le`: the number of matrix tuples bounds the order of a product of
   general linear groups.
 * `Function.Embedding.natCard_pi_GL_dvd`: enlarging the matrix indices increases the order of
@@ -211,6 +216,40 @@ theorem prod_range_pow_sub_pow_div_pow {q : F} (hq : q ≠ 0) (n : ℕ) :
     field_simp
   _ = qPochhammer q⁻¹ q⁻¹ n := by
     simpa [qPochhammer_self] using Finset.prod_range_add_sub_eq (fun j => 1 - q⁻¹ ^ j) 0 n
+
+/-- Squaring the prime-to-characteristic part of the order of `GLᵣ(𝔽_q)` and dividing by the
+full order gives `q^r` times the invertible-matrix density. Over an infinite field, both sides
+are `1` in rank zero and `0` in positive rank. -/
+theorem sq_prod_range_pow_sub_one_div_natCard_GL (R K : Type*) [Field R] [CharZero R]
+    [Field K] {n : Type*} [Fintype n] [DecidableEq n] :
+    let q : R := Nat.card K
+    let r := Fintype.card n
+    (∏ i ∈ Finset.range r, (q ^ (i + 1) - 1)) ^ 2 / (Nat.card (GL n K) : R) =
+      q ^ r * qPochhammer q⁻¹ q⁻¹ r := by
+  dsimp only
+  set q : R := (Nat.card K : R)
+  set r := Fintype.card n with hr
+  by_cases hK : Infinite K
+  · have hq : Nat.card K = 0 := Nat.card_eq_zero_of_infinite
+    rw [natCard_GL K, ← hr, hq]
+    by_cases h : r = 0 <;> simp [q, h]
+  have : Finite K := not_infinite_iff_finite.mp hK
+  have hq₀ : q ≠ 0 := Nat.cast_ne_zero.mpr (Nat.card_pos (α := K)).ne'
+  have hcard : (Nat.card (GL n K) : R) =
+      q ^ r.choose 2 * ∏ i ∈ Finset.range r, (q ^ (i + 1) - 1) := natCast_natCard_GL K
+  have hprod : (∏ i ∈ Finset.range r, (q ^ (i + 1) - 1)) =
+      q ^ (r.choose 2 + r) * qPochhammer q⁻¹ q⁻¹ r := by
+    have hsum : (∑ i ∈ Finset.range r, (i + 1)) = r.choose 2 + r := by
+      simp [Finset.sum_add_distrib, Finset.sum_range_id, Nat.choose_two_right]
+    rw [Finset.prod_pow_sub_one hq₀ (Finset.range r) (· + 1), hsum]
+    simp only [qPochhammer_self, inv_pow]
+  have hcard₀ : (Nat.card (GL n K) : R) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Nat.card_pos (α := GL n K)).ne'
+  have hprod₀ := right_ne_zero_of_mul (hcard ▸ hcard₀)
+  rw [hcard]
+  field_simp [hq₀, hprod₀]
+  rw [hprod, pow_add]
+  ring_nf
 
 /-- The order of a product of general linear groups is bounded by the number of tuples of
 underlying matrices. The coefficient semirings need not be fields. -/

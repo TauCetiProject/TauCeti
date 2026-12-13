@@ -50,6 +50,9 @@ degree.
 
 ## Main results
 
+* `TauCeti.IsCanonicalExtension.apply_inr_inv_mul_inl`: `ψ (s⁻¹ t) = ψ (s t)` for `t ∈ C`.
+* `TauCeti.IsCanonicalExtension.inv_natCard_mul_sum_mem_virtualCharacters`: pairing the coset
+  functions `t ↦ ψ (s t)` with an irreducible character of `C` gives a virtual character of `S`.
 * `TauCeti.IsCanonicalExtension.sum_apply_inr_mul_inl_mul_apply_inr_mul_inl_inv_eq_natCard`: the
   norm identity `∑_{t ∈ C} ψ (a t) ψ (a t⁻¹) = |C|`.
 * `TauCeti.IsCanonicalExtension.sum_apply_inr_mul_inl_mul_apply_inr_mul_inl_inv_eq_zero`: the
@@ -77,6 +80,19 @@ variable {k Γ S : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group Γ] [Gro
   [MulDistribMulAction S Γ] [Finite Γ] [Finite S] {χ : Γ → k}
   {ψ : Γ ⋊[MulDistribMulAction.toMulAut S Γ] S → k}
 
+/-- On the fixed points, the canonical extension takes the same values on the cosets of `inr s`
+and `inr s⁻¹`: `s⁻¹ = s ^ (|S| - 1)` and `|S| - 1` is coprime to `|S|`. -/
+theorem IsCanonicalExtension.apply_inr_inv_mul_inl
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) (hχ : χ ∈ irreducibleCharacters k Γ)
+    (hψ : IsCanonicalExtension (MulDistribMulAction.toMulAut S Γ) χ ψ) (s : S) {t : Γ}
+    (ht : t ∈ FixedPoints.subgroup S Γ) :
+    ψ (inr s⁻¹ * inl t) = ψ (inr s * inl t) := by
+  have hs : s ^ (Nat.card S - 1) = s⁻¹ :=
+    eq_inv_of_mul_eq_one_left (by rw [pow_sub_one_mul Nat.card_pos.ne', pow_card_eq_one'])
+  have hj : (Nat.card S - 1).Coprime (Nat.card S) :=
+    (Nat.coprime_self_sub_left Nat.card_pos).2 (Nat.coprime_one_left _)
+  rw [← hs, hψ.apply_inr_pow_mul_inl hcop hχ hj ((FixedPoints.mem_subgroup S Γ _).1 ht s)]
+
 /-- On the coset of `inr s`, the canonical extension takes the same value at `(inr s * inl t)⁻¹`
 as at `inr s * inl t⁻¹`, for `t ∈ C`. -/
 private theorem IsCanonicalExtension.apply_inv_inr_mul_inl
@@ -84,14 +100,8 @@ private theorem IsCanonicalExtension.apply_inv_inr_mul_inl
     (hψ : IsCanonicalExtension (MulDistribMulAction.toMulAut S Γ) χ ψ) (s : S) {t : Γ}
     (ht : t ∈ FixedPoints.subgroup S Γ) :
     ψ ((inr s * inl t)⁻¹) = ψ (inr s * inl t⁻¹) := by
-  have hn : Nat.card S ≠ 0 := Nat.card_pos.ne'
-  have hs : s ^ (Nat.card S - 1) = s⁻¹ :=
-    eq_inv_of_mul_eq_one_left (by rw [pow_sub_one_mul hn, pow_card_eq_one'])
-  have hj : (Nat.card S - 1).Coprime (Nat.card S) :=
-    (Nat.coprime_self_sub_left Nat.card_pos).2 (Nat.coprime_one_left _)
   rw [mul_inv_rev, ← (commute_inr_inl_of_mem_fixedPoints s ht).inv_inv.eq, ← map_inv, ← map_inv,
-    ← hs, hψ.apply_inr_pow_mul_inl hcop hχ hj
-      ((FixedPoints.mem_subgroup S Γ _).1 (inv_mem ht) s)]
+    hψ.apply_inr_inv_mul_inl hcop hχ s (inv_mem ht)]
 
 omit [IsAlgClosed k] [CharZero k] [Finite Γ] [Finite S] in
 /-- The canonical extension restricted to the coset of `inr s`, read on `C`, is a class function
@@ -196,6 +206,28 @@ theorem IsCanonicalExtension.sum_apply_inr_mul_inl_mul_apply_inr_mul_inl_inv_eq_
   rw [hΓ, mul_zero] at hred
   exact (mul_eq_zero.1 hred.symm).resolve_left (Nat.cast_ne_zero.2 Nat.card_pos.ne')
 
+omit [IsAlgClosed k] [CharZero k] [Finite Γ] in
+/-- **Pairing the coset functions with a character of `C`.** Pairing `(t, s) ↦ ψ (s t)` on
+`C × S` in the first variable with an irreducible character `β` of `C` gives the virtual character
+`s ↦ |C|⁻¹ ∑_{t ∈ C} β(t) ψ (s t⁻¹)` of `S`. -/
+theorem IsCanonicalExtension.inv_natCard_mul_sum_mem_virtualCharacters [IsAlgClosed k]
+    [CharZero k] [Fintype (FixedPoints.subgroup S Γ)]
+    (hψ : IsCanonicalExtension (MulDistribMulAction.toMulAut S Γ) χ ψ)
+    {β : FixedPoints.subgroup S Γ → k} (hβ : β ∈ irreducibleCharacters k _) :
+    (fun s : S => (Nat.card (FixedPoints.subgroup S Γ) : k)⁻¹ *
+      ∑ t, β t * ψ (inr s * inl ((t⁻¹ : FixedPoints.subgroup S Γ) : Γ))) ∈
+        virtualCharacters k S := by
+  -- Pull `ψ` back along `C × S → Γ ⋊ S`, `(t, s) ↦ inr s * inl t`.
+  have hcomm (t : FixedPoints.subgroup S Γ) (s : S) :=
+    (commute_inr_inl_of_mem_fixedPoints s t.property).symm
+  let h : FixedPoints.subgroup S Γ × S →* Γ ⋊[MulDistribMulAction.toMulAut S Γ] S :=
+    (inl.comp (FixedPoints.subgroup S Γ).subtype).noncommCoprod inr hcomm
+  have hh (t : FixedPoints.subgroup S Γ) (s : S) : h (t, s) = inr s * inl (t : Γ) :=
+    MonoidHom.noncommCoprod_apply' _ _ hcomm (t, s)
+  simpa only [Function.comp_apply, hh] using inv_natCard_mul_sum_mul_apply_mem_virtualCharacters
+    (comp_mem_virtualCharacters h
+      (irreducibleCharacters_subset_virtualCharacters (isCanonicalExtension_iff.1 hψ).1)) hβ
+
 /-- **The pairings of the coset function are integers.** For `a ∈ S` and an irreducible character
 `β` of `C`, the pairing of `β` with `t ↦ ψ (a t)` is an integer. -/
 private theorem IsCanonicalExtension.exists_characterPairing_eq_intCast
@@ -206,26 +238,14 @@ private theorem IsCanonicalExtension.exists_characterPairing_eq_intCast
     (hβ : (β : FixedPoints.subgroup S Γ → k) ∈ irreducibleCharacters k _) :
     ∃ z : ℤ, ClassFunction.characterPairing β
       ⟨_, hψ.apply_inr_mul_inl_mem_classFunction a⟩ = z := by
-  -- Pull `ψ` back along `C × S → Γ ⋊ S`, `(t, s) ↦ inr s * inl t`.
-  have hcomm (t : FixedPoints.subgroup S Γ) (s : S) :=
-    (commute_inr_inl_of_mem_fixedPoints s t.property).symm
-  let h : FixedPoints.subgroup S Γ × S →* Γ ⋊[MulDistribMulAction.toMulAut S Γ] S :=
-    (inl.comp (FixedPoints.subgroup S Γ).subtype).noncommCoprod inr hcomm
-  have hh (t : FixedPoints.subgroup S Γ) (s : S) : h (t, s) = inr s * inl (t : Γ) :=
-    MonoidHom.noncommCoprod_apply' _ _ hcomm (t, s)
-  have hvirt := inv_natCard_mul_sum_mul_apply_mem_virtualCharacters
-    (comp_mem_virtualCharacters h
-      (irreducibleCharacters_subset_virtualCharacters (isCanonicalExtension_iff.1 hψ).1)) hβ
   -- The pairing in the first variable is fixed by the power maps coprime to `|S|`.
-  obtain ⟨z, hz⟩ := exists_int_eq_of_forall_apply_pow_eq hvirt (fun j hj s => by
-    simp only [Function.comp_apply, hh]
-    congr 1
-    refine Finset.sum_congr rfl fun t _ => ?_
-    rw [hψ.apply_inr_pow_mul_inl hcop hχ hj
-      ((FixedPoints.mem_subgroup S Γ _).1 (t⁻¹).property s)]) a
-  refine ⟨z, ?_⟩
-  rw [ClassFunction.characterPairing_apply, ← hz]
-  simp [hh]
+  obtain ⟨z, hz⟩ := exists_int_eq_of_forall_apply_pow_eq
+    (hψ.inv_natCard_mul_sum_mem_virtualCharacters hβ) (fun j hj s => by
+      congr 1
+      refine Finset.sum_congr rfl fun t _ => ?_
+      rw [hψ.apply_inr_pow_mul_inl hcop hχ hj
+        ((FixedPoints.mem_subgroup S Γ _).1 (t⁻¹).property s)]) a
+  exact ⟨z, by rw [ClassFunction.characterPairing_apply, ← hz]⟩
 
 /-- **Glauberman's sign on a generator coset** (Glauberman 1968, Theorem 3, p. 1472). Let `a`
 generate `S`, of order coprime to `|Γ|`, and let `ψ` be the canonical extension of an

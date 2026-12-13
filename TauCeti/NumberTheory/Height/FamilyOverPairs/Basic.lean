@@ -11,6 +11,8 @@ public import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.Basic
+import TauCeti.NumberTheory.Padics.Cardinality
+import TauCeti.NumberTheory.Padics.RatCast
 
 /-!
 # Heights of families of complex numbers over all places
@@ -37,6 +39,9 @@ finite set `S` of primes. Only this upper bound is defined.
   local integrality means `|ι z| ≤ 1`, and a local integer is a unit exactly when `|ι z| = 1`.
 * `TauCeti.PrimePadicIso.mem_integers_of_isIntegral`: algebraic integers are integral at every pair.
 * `TauCeti.PrimePadicIso.instValuationRingIntegers`: the local integers form a valuation ring.
+* `TauCeti.PrimePadicIso.exists_prime_eq`,
+  `TauCeti.PrimePadicIso.den_eq_one_of_forall_ratCast_mem_integers`: every prime carries a pair,
+  and a rational number integral at every pair is an integer.
 * `TauCeti.PrimePadicIso.norm_rpow_ratCast_eq_one`: a real power `N ^ e`, with `e ∈ ℚ` and `N`
   prime to `ℓ(ι)`, has `|ι(N ^ e)| = 1`.
 * `TauCeti.PrimePadicIso.HeightLe.mono`: the bound survives raising `c` and shrinking each
@@ -135,7 +140,7 @@ noncomputable def integers (ι : PrimePadicIso) : Subring ℂ :=
 theorem mem_integers {ι : PrimePadicIso} {z : ℂ} : z ∈ ι.integers ↔ ‖ι.iso z‖ ≤ 1 := by
   rw [integers, Valuation.mem_integer_iff, Valuation.comap_apply, ← PadicAlgCl.valuation_coe,
     NNReal.coe_le_one]
-  simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+  simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- An algebraic integer belongs to the valuation subring at every prime-adic embedding. -/
 theorem mem_integers_of_isIntegral (ι : PrimePadicIso) {z : ℂ} (hz : IsIntegral ℤ z) :
@@ -174,7 +179,7 @@ theorem isUnit_iff_norm_iso_eq_one {ι : PrimePadicIso} {z : ι.integers} :
     exact Valuation.integer.integers _
   rw [h.isUnit_iff_valuation_eq_one, Valuation.comap_apply, ← PadicAlgCl.valuation_coe,
     NNReal.coe_eq_one]
-  simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     Algebra.algebraMap_ofSubsemiring_apply]
 
 /-- The complex numbers integral at a pair form a valuation ring: of two of them, one divides the
@@ -219,6 +224,24 @@ theorem norm_natCast_eq_one (ι : PrimePadicIso) {N : ℕ} (hN : ι.prime.Coprim
   rw [map_natCast, ← map_natCast (algebraMap ℚ_[ι.prime] (PadicAlgCl ι.prime)),
     PadicAlgCl.norm_extends, Padic.norm_natCast_eq_one_iff]
   exact hN
+
+/-- Every prime is the prime of some pair. -/
+theorem exists_prime_eq (ℓ : ℕ) [Fact ℓ.Prime] : ∃ ι : PrimePadicIso, ι.prime = ℓ :=
+  ⟨⟨ℓ, (Padic.nonempty_ringEquiv_complex ℓ (PadicAlgCl ℓ)).some.symm⟩, rfl⟩
+
+/-- A rational number is integral at a pair exactly when its `ℓ`-adic norm is at most one. -/
+theorem ratCast_mem_integers_iff (ι : PrimePadicIso) (q : ℚ) :
+    (q : ℂ) ∈ ι.integers ↔ ‖(q : ℚ_[ι.prime])‖ ≤ 1 := by
+  rw [mem_integers, map_ratCast, ← map_ratCast (algebraMap ℚ_[ι.prime] (PadicAlgCl ι.prime)),
+    PadicAlgCl.norm_extends]
+
+/-- A rational number that is integral at every pair is an integer. -/
+theorem den_eq_one_of_forall_ratCast_mem_integers {q : ℚ}
+    (h : ∀ ι : PrimePadicIso, (q : ℂ) ∈ ι.integers) : q.den = 1 := by
+  refine Padic.forall_norm_rat_le_one_iff_den_eq_one.mp fun ⟨p, hp⟩ ↦ ?_
+  have := Fact.mk hp
+  obtain ⟨ι, rfl⟩ := exists_prime_eq p
+  exact (ratCast_mem_integers_iff ι q).mp (h ι)
 
 /-- The image of a real power `N ^ e`, with `e ∈ ℚ` and `N` prime to `ℓ`, has norm `1` in
 `PadicAlgCl ℓ`: its `e.den`-th power is `N ^ e.num`. -/

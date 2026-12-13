@@ -80,7 +80,7 @@ private theorem eLpNorm_toSpanSingleton_compLp_toLp (f : 𝓢(V, ℂ)) {v : F} (
     (q : ℝ≥0∞) :
     eLpNorm ((ContinuousLinearMap.toSpanSingleton ℂ v).compLp (f.toLp 2 : Lp ℂ 2 volume)) q
       volume = eLpNorm f q volume := by
-  simp [Lp.eLpNorm_toSpanSingleton_compLp, eLpNorm_congr_ae (f.coeFn_toLp 2 volume),
+  simp [Lp.eLpNorm_toSpanSingleton_compLp, eLpNorm_congr_ae (f.coeFn_toLp two_ne_zero volume),
     ← ofReal_norm, hv]
 
 /-- **A block of a band-limited function.** If `σ` is `1` on the support of the cutoff `τ`, so that
@@ -141,7 +141,7 @@ theorem exists_eLpNorm_one_ne_top_and_eLpNorm_one_tsum_enorm_littlewoodPaley_sq_
   set σ := φ.inhomogeneousLittlewoodPaleySchwartz 0
   refine ⟨(ContinuousLinearMap.toSpanSingleton ℂ v).compLp ((𝓕⁻ σ).toLp 2), ?_, ?_⟩
   · rw [eLpNorm_toSpanSingleton_compLp_toLp _ hv]
-    exact ((𝓕⁻ σ).memLp 1 volume).eLpNorm_ne_top
+    exact ((𝓕⁻ σ).memLp 1 one_ne_zero volume).eLpNorm_ne_top
   -- Every cutoff `ψⱼ` with `j ≤ -k` is supported in the ball of radius `φ.rIn`, where `φ = 1`.
   have hblock (j : ℤ) (hj : j ≤ -k) :
       eLpNorm (Lp.fourierMultiplierCLM F (m j)
@@ -263,7 +263,7 @@ theorem not_exists_eLpNorm_one_tsum_enorm_fourierMultiplierCLM_sq_rpow_le [Nontr
     have hφ : ⇑(φ.inhomogeneousLittlewoodPaleySchwartz 0) = fun ξ ↦ (φ ξ : ℂ) := by
       funext ξ
       simp
-    have h := (𝓕⁻ (φ.inhomogeneousLittlewoodPaleySchwartz 0)).memLp 1 volume
+    have h := (𝓕⁻ (φ.inhomogeneousLittlewoodPaleySchwartz 0)).memLp 1 one_ne_zero volume
     rw [SchwartzMap.fourierInv_coe, hφ] at h
     exact h.eLpNorm_ne_top
   obtain ⟨n, hn⟩ := ENNReal.exists_nat_mul_gt

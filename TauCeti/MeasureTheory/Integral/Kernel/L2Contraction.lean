@@ -146,7 +146,7 @@ private theorem IsL2Contraction.pi_fin {N : ℕ} {X Y I : Fin N → Type*}
     simp only [Measure.pi_of_empty m, Measure.pi_of_empty μ, Measure.pi_of_empty n,
       lintegral_dirac, Finset.univ_eq_empty, Finset.prod_empty, mul_one, Finset.univ_unique,
       Finset.sum_singleton]
-    exact pow_le_pow_left' ((eNorm_integral_le_lintegral_eNorm φ).trans_eq (lintegral_dirac _ _)) 2
+    exact pow_le_pow_left ((eNorm_integral_le_lintegral_eNorm φ).trans_eq (lintegral_dirac _ _)) 2
   | succ N ih =>
     let k' (i : ∀ j : Fin N, I j.succ) (x : ∀ j : Fin N, X j.succ) (y : ∀ j : Fin N, Y j.succ) :
         𝕜 := ∏ j : Fin N, k j.succ (i j) (x j) (y j)

@@ -46,12 +46,12 @@ theorem isRegularLocalRing_iff (h : IsAffinoidSubdomainMap φ U) (hA : IsAffinoi
   have hAmbient : IsRegularLocalRing (AdicCompletion x.asIdeal A) ↔
       IsRegularLocalRing (Localization.AtPrime x.asIdeal) := by
     exact AdicCompletion.isRegularLocalRing_iff_of_isMaximal x.asIdeal _
-  have hSubdomain : IsRegularLocalRing (AdicCompletion (x.asIdeal.map φ) B) ↔
+  have hSubdomain : IsRegularLocalRing (AdicCompletion (x.asIdeal.map (φ : A →+* B)) B) ↔
       IsRegularLocalRing (Localization.AtPrime y.asIdeal) := by
     rw [h.map_maximalSpectrumComap_asIdeal hA y]
     exact AdicCompletion.isRegularLocalRing_iff_of_isMaximal y.asIdeal _
   have hCompletion : IsRegularLocalRing (AdicCompletion x.asIdeal A) ↔
-      IsRegularLocalRing (AdicCompletion (x.asIdeal.map φ) B) := by
+      IsRegularLocalRing (AdicCompletion (x.asIdeal.map (φ : A →+* B)) B) := by
     have hx : x ∈ U := h.range_maximalSpectrumComap_subset ⟨y, rfl⟩
     exact (h.completionMaximalAlgEquiv hA hx).toRingEquiv.isRegularLocalRing_iff
   exact hSubdomain.symm.trans (hCompletion.symm.trans hAmbient)

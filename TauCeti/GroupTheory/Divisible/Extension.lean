@@ -18,6 +18,9 @@ if and only if it kills the kernel of that map. This is Baer's criterion
 (`Module.Baer.of_divisible`), applied after descent to the image
 (`AddMonoidHom.exists_comp_eq_iff_ker_le_ker_of_divisibleBy`), and its multiplicative form
 (`MonoidHom.exists_comp_eq_iff_ker_le_ker_of_rootableBy`).
+Consequently, a homomorphism `ψ` from a commutative group into a divisible commutative group that
+is trivial on `R ⊓ U` agrees on `U` with a homomorphism trivial on `R`
+(`MonoidHom.exists_le_ker_and_eqOn_of_inf_le_ker`).
 
 The domain of an injective map need not be a group: a homomorphism from a commutative monoid into a
 divisible commutative group extends along every injective homomorphism into a cancellative
@@ -81,6 +84,24 @@ theorem exists_comp_eq_iff_ker_le_ker_of_rootableBy {H G A : Type*} [Group H] [C
     fun x hx ↦ h hx
   exact ⟨MonoidHom.toAdditive.symm F, MonoidHom.ext fun x ↦
     congrArg Additive.toMul (DFunLike.congr_fun hF (Additive.ofMul x))⟩
+
+/-- A homomorphism `ψ` from a commutative group into a divisible commutative group that is trivial
+on `R ⊓ U` agrees on `U` with a homomorphism trivial on `R`. -/
+theorem exists_le_ker_and_eqOn_of_inf_le_ker {G A : Type*} [CommGroup G] [CommGroup A]
+    [RootableBy A ℕ] {R U : Subgroup G} (ψ : G →* A) (hψ : R ⊓ U ≤ ψ.ker) :
+    ∃ θ : G →* A, R ≤ θ.ker ∧ Set.EqOn θ ψ U := by
+  -- `ψ|_U` is trivial on `R ⊓ U`, the kernel of `U → G ⧸ R`, so it factors through `G ⧸ R`.
+  obtain ⟨e, he⟩ := (exists_comp_eq_iff_ker_le_ker_of_rootableBy
+    ((QuotientGroup.mk' R).comp U.subtype) (ψ.comp U.subtype)).2 fun a ha ↦ by
+      rw [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype, QuotientGroup.mk'_apply,
+        QuotientGroup.eq_one_iff] at ha
+      rw [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype]
+      exact MonoidHom.mem_ker.mp (hψ (Subgroup.mem_inf.mpr ⟨ha, a.property⟩))
+  refine ⟨e.comp (QuotientGroup.mk' R), fun r hr ↦ ?_, fun a ha ↦ ?_⟩
+  · rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+      (QuotientGroup.eq_one_iff r).mpr hr, map_one]
+  · simpa only [MonoidHom.comp_apply, Subgroup.coe_subtype, QuotientGroup.mk'_apply] using
+      DFunLike.congr_fun he ⟨a, ha⟩
 
 /-- A homomorphism `χ` from a commutative monoid into a divisible commutative group extends along
 every injective homomorphism `f` into a cancellative commutative monoid. -/
