@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Constants
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Cube
 import TauCeti.Probability.Martingale.PaleyWalsh.FiniteFiltration
-import TauCeti.Probability.Process.Filtration.Comap
 
 /-!
 # Comparing weighted and dyadic randomized UMD constants
@@ -40,30 +39,6 @@ namespace TauCeti.UMD
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-private theorem cube_lpDifferences (n : ℕ)
-    (v : (k : ℕ) → (Fin k → Bool) → E) (p : ℝ≥0∞) :
-    LpDifferences (uniformOn Set.univ)
-      ((binaryFiltration (fun _ ↦ Measurable.of_discrete :
-        ∀ k, Measurable (finiteWordBits n k))).comp Nat.mono_cast)
-      p (fun i : Fin n ↦ paleyWalshIncrement (finiteWordBits n) v i) := by
-  let r := finiteWordBits n
-  let hr : ∀ k, Measurable (r k) := fun _ ↦ .of_discrete
-  let f (j : ℕ) := paleyWalshProcess r (0 : E) v ((min j n : ℕ) : ℤ)
-  have hf := martingale_paleyWalshProcess_min hr (iIndepFun_finiteWordBits n)
-    (fun _ hk ↦ uniformOn_finiteWordBits_preimage_singleton hk) (0 : E) v
-  rw [lpDifferences_iff]
-  intro i
-  refine ⟨?_, .of_discrete, fun A hA _ ↦ ⟨IntegrableOn.of_finite A.toFinite, ?_⟩⟩
-  · rw [Filtration.comp_apply, binaryFiltration_apply]
-    exact (stronglyMeasurable_paleyWalshIncrement r v i).aestronglyMeasurable
-  · have hinc : paleyWalshIncrement r v i = f (i + 1) - f i := by
-      ext ω
-      simp [f, paleyWalshProcess_natCast_add_one]
-    rw [hinc]
-    simp only [Pi.sub_apply]
-    rw [integral_sub (hf.integrable (i + 1)).integrableOn (hf.integrable i).integrableOn,
-      ← hf.setIntegral_eq (Nat.le_succ i) hA, sub_self]
-
 /-- Each weighted finite-probability randomized bound controls its dyadic counterpart
 with the same constant. This holds separately in either direction at every exponent. -/
 theorem RandomBound.cubeRandomBound {upper : Bool} {p : ℝ≥0∞} {C : ℝ≥0}
@@ -78,24 +53,10 @@ theorem RandomBound.cubeRandomBound {upper : Bool} {p : ℝ≥0∞} {C : ℝ≥0
     ∀ k, Measurable (finiteWordBits n k))).comp Nat.mono_cast
   let d (i : Fin n) := paleyWalshIncrement (finiteWordBits n) v i
   have he := e.measurePreserving_uniformOn_univ Measurable.of_discrete
-  have hd := cube_lpDifferences n v p
+  have hd := lpDifferences_paleyWalshIncrement_finiteWordBits n v p
   have hd' : LpDifferences μ (F.comap (f := e) Measurable.of_discrete) p
-      (fun i ω ↦ d i (e ω)) := by
-    rw [lpDifferences_iff] at hd ⊢
-    intro i
-    refine ⟨?_, .of_discrete, ?_⟩
-    · have hstrong := stronglyMeasurable_paleyWalshIncrement (finiteWordBits n) v i
-      have hstrong' : StronglyMeasurable[F (i.val + 1)] (d i) := by
-        rw [Filtration.comp_apply, binaryFiltration_apply]
-        exact hstrong
-      rw [Filtration.comap_apply]
-      exact (hstrong'.comp_measurable (comap_measurable e)).aestronglyMeasurable
-    · intro A hA _
-      rw [Filtration.comap_apply] at hA
-      obtain ⟨B, hB, rfl⟩ := hA
-      refine ⟨IntegrableOn.of_finite (Set.toFinite _), ?_⟩
-      rw [he.setIntegral_preimage_emb ⟨e.injective, .of_discrete, fun _ _ ↦ .of_discrete⟩]
-      exact (hd i).2.2 B hB (measure_lt_top _ _) |>.2
+      (fun i ω ↦ d i (e ω)) :=
+    hd.comap_of_measurePreserving he ⟨e.injective, .of_discrete, fun _ _ ↦ .of_discrete⟩
   have hnorm (a : Fin n → ℤˣ) :
       eLpNorm (fun ω ↦ ∑ i, a i • d i (e ω)) p μ =
         eLpNorm (fun ω ↦ ∑ i, a i • d i ω) p ν :=

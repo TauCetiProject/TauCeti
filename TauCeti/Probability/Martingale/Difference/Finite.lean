@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Filtration
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+public import TauCeti.Probability.Process.Filtration.Comap
 
 /-!
 # Finite Lᵖ martingale difference sequences
@@ -16,7 +17,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 sequence in a Banach space over a σ-finite filtration. Local integrability and zero integral
 are tested on finite-measure events at the preceding level, so the differences need not be
 globally integrable.
-Continuous real linear maps between Banach spaces preserve these conditions.
+Continuous real linear maps between Banach spaces preserve these conditions, as do
+measure-preserving measurable embeddings when the filtration is pulled back.
 
 ## References
 
@@ -73,5 +75,39 @@ theorem LpDifferences.map [CompleteSpace G] (hd : LpDifferences μ F p d)
   obtain ⟨hint, hzero⟩ := (hd i).2.2 A hA hμA
   refine ⟨T.integrable_comp hint, ?_⟩
   rw [T.integral_comp_comm hint, hzero, map_zero]
+
+/-- Pulling back a finite Lᵖ difference sequence along a measure-preserving measurable
+embedding preserves adaptedness, Lᵖ membership and local centering for the pullback filtration. -/
+theorem LpDifferences.comap_of_measurePreserving {Ω' : Type*} [MeasurableSpace Ω']
+    {μ' : Measure Ω'} {f : Ω' → Ω} (hd : LpDifferences μ F p d)
+    (hf : MeasurePreserving f μ' μ) (hemb : MeasurableEmbedding f) :
+    LpDifferences μ' (F.comap hf.measurable) p (fun i ↦ d i ∘ f) := by
+  let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
+  let : SigmaFiniteFiltration μ' (F.comap hf.measurable) := ⟨fun j ↦ by
+    refine ⟨⟨{
+      set := fun k ↦ f ⁻¹' spanningSets (μ.trim (F.le j)) k
+      set_mem := fun _ ↦ Set.mem_univ _
+      finite := fun k ↦ ?_
+      spanning := by simp [← Set.preimage_iUnion] }⟩⟩
+    have hset : MeasurableSet[(F.comap hf.measurable) j]
+        (f ⁻¹' spanningSets (μ.trim (F.le j)) k) := by
+      rw [Filtration.comap_apply]
+      exact ⟨_, measurableSet_spanningSets _ _, rfl⟩
+    rw [trim_measurableSet_eq _ hset, hf.measure_preimage_emb hemb]
+    exact measure_spanningSets_trim_lt_top (F.le j) μ k⟩
+  rw [lpDifferences_iff] at hd ⊢
+  intro i
+  refine ⟨?_, (hd i).2.1.comp_measurePreserving hf, ?_⟩
+  · rw [Filtration.comap_apply]
+    obtain ⟨g, hg, heq⟩ := (hd i).1
+    exact ⟨g ∘ f, hg.comp_measurable (comap_measurable f),
+      hf.quasiMeasurePreserving.ae_eq_comp heq⟩
+  · intro A hA hμA
+    rw [Filtration.comap_apply] at hA
+    obtain ⟨B, hB, rfl⟩ := hA
+    rw [hf.measure_preimage_emb hemb] at hμA
+    obtain ⟨hint, hzero⟩ := (hd i).2.2 B hB hμA
+    exact ⟨(hf.integrableOn_comp_preimage hemb).mpr hint,
+      (hf.setIntegral_preimage_emb hemb (d i) B).trans hzero⟩
 
 end TauCeti
