@@ -193,8 +193,9 @@ private theorem gaussNewtonSeq_tendsto_of_convex {f : E → F} {f' : E → E →
     nlinarith [norm_nonneg (x - xStar)]
   -- a point within `θ ^ (k + 1) ρ` of `x⋆` lies in `D`
   have hmem (k : ℕ) (y : E) (hy : ‖y - xStar‖ ≤ θ ^ (k + 1) * ρ) : y ∈ D := by
-    rcases (norm_nonneg (x₀ - xStar)).eq_or_lt with hρ0 | hρ0
-    · rw [← show (0 : ℝ) = ρ from hρ0, mul_zero, norm_le_zero_iff, sub_eq_zero] at hy
+    have hρnn : 0 ≤ ρ := norm_nonneg _
+    rcases hρnn.eq_or_lt with hρ0 | hρ0
+    · rw [← hρ0, mul_zero, norm_le_zero_iff, sub_eq_zero] at hy
       exact hy ▸ hxStar
     · exact hball (mem_ball_iff_norm.2 (hy.trans_lt
         (mul_lt_of_lt_one_left hρ0 (pow_lt_one₀ hθ0 hθ1 k.succ_ne_zero))))
@@ -246,7 +247,8 @@ theorem gaussNewtonSeq_tendsto {f : E → F} {f' : E → E →L[ℝ] F} {D : Set
       exact singleton_subset_iff.2 ha
     · exact (openSegment_subset_ball_of_ne (hsub ha) (hsub hb) hab).trans (subset_insert _ _)
   have hxStar : xStar ∈ D' := by
-    rcases (norm_nonneg (x₀ - xStar)).eq_or_lt with hρ0 | hρ0
+    have hρnn : 0 ≤ ρ := norm_nonneg _
+    rcases hρnn.eq_or_lt with hρ0 | hρ0
     · exact Or.inl (sub_eq_zero.1 (norm_eq_zero.1 hρ0.symm)).symm
     · exact Or.inr (mem_ball_self hρ0)
   obtain ⟨h1, h2, h3⟩ := gaussNewtonSeq_tendsto_of_convex hD'c (fun y hy ↦ hf y (hD' hy))
