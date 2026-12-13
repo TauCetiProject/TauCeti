@@ -38,9 +38,12 @@ of a group topology on `V`, the *lattice topology* `TauCeti.latticeTopology S f`
   ring in which `R` is a neighbourhood of zero (as for `ℤ_ℓ ⊆ ℚ_ℓ`), the lattice topology is itself
   such a topology, hence the finest one.
 
-The image of `M` need not be open in `V`, and `V` need not be Hausdorff. For `M = ∏ ℤ_ℓ` with the
-product topology, for instance, `f M` is not open: an open lattice must contain an `ℓ`-power
-multiple of each vector, and every open subgroup of `M` contains a coordinate vector `e_m ∉ ℓM`.
+The image of `M` need not be open in `V`, and `V` need not be Hausdorff. For `M = ∏_{i ∈ I} ℤ_ℓ`
+with `I` infinite and the product topology, for instance, `f M` contains no open lattice, so it is
+not open. Indeed, if `Ω ⊆ f M` were an open lattice, the open set `{m | f m / ℓ ∈ Ω}`
+(`TauCeti.IsOpenLattice.isOpen_setOf_mk'_mem`) would be a neighbourhood of zero, hence contain a
+coordinate vector `e_i`. Then `f e_i / ℓ ∈ f M`, so `e_i ∈ ℓM` because `M` is torsion-free, which
+is false.
 
 ## Main definitions
 

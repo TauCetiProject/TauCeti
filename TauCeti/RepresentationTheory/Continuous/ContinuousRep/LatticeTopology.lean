@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.BaseChange
+public import TauCeti.Algebra.Module.LocalizedModule.BaseChange
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 public import TauCeti.Topology.Algebra.Module.LatticeTopology
 
@@ -23,7 +24,8 @@ action on the rational cohomology `ℚ_ℓ ⊗[ℤ_ℓ] M` (`TauCeti.ContinuousR
 Compactness enters twice. Every open lattice `Ω` contains the `G`-stable lattice
 `⋂_g g⁻¹ Ω` (`TauCeti.ContinuousRep.isOpenLattice_iInf_comap`): each orbit `G • m` is compact, so
 it lies in one of the increasing open subgroups `f⁻¹(s⁻¹ Ω)`, and by the tube lemma the elements
-`m` whose whole orbit stays in a given open subgroup form a neighbourhood of zero. Joint
+`m` whose whole orbit stays in a given open submodule form an open submodule
+(`TauCeti.ContinuousRep.isOpen_iInf_comap`). Joint
 continuity at `(g₀, v₀)` then follows from the continuity of the orbit map of `v₀`, through that of
 `M`.
 
@@ -34,6 +36,8 @@ continuity at `(g₀, v₀)` then follows from the continuity of the orbit map o
 
 ## Main results
 
+* `TauCeti.ContinuousRep.isOpen_iInf_comap`: for a compact monoid, the `G`-stable part of an open
+  submodule is open.
 * `TauCeti.ContinuousRep.isOpenLattice_iInf_comap`: the `G`-stable part of an open lattice is an
   open lattice.
 * `TauCeti.ContinuousRep.continuous_map_action_latticeTopology`: the localized action is jointly
@@ -45,6 +49,20 @@ public section
 open Filter Topology TensorProduct
 
 namespace TauCeti.ContinuousRep
+
+/-- **The `G`-stable part of an open submodule is open.** For a jointly continuous representation
+`ρ` of a compact monoid `G` on `M`, the `m` whose whole orbit lies in an open submodule `N` form an
+open submodule, by the tube lemma. -/
+theorem isOpen_iInf_comap {G A M : Type*} [Monoid G] [TopologicalSpace G] [CompactSpace G]
+    [Ring A] [AddCommGroup M] [Module A M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+    (ρ : ContinuousRep G A M) {N : Submodule A M} (hN : IsOpen (N : Set M)) :
+    IsOpen ((⨅ g, N.comap (ρ g) : Submodule A M) : Set M) := by
+  obtain ⟨u, W, -, hW, hu, hW0, huW⟩ := generalized_tube_lemma isCompact_univ
+    (isCompact_singleton (x := (0 : M))) (hN.preimage ρ.continuous_action)
+    (by rintro ⟨g, m⟩ ⟨-, rfl⟩; simp)
+  exact (⨅ g, N.comap (ρ g)).toAddSubgroup.isOpen_of_mem_nhds (mem_of_superset
+    (hW.mem_nhds (hW0 rfl)) fun m hm ↦ Submodule.mem_iInf _ |>.2 fun g ↦
+      huW (Set.mk_mem_prod (hu (Set.mem_univ g)) hm))
 
 variable {G R M V : Type*} [Monoid G] [TopologicalSpace G] [CompactSpace G] [CommRing R]
   (S : Submonoid R) [AddCommGroup M] [Module R M] [TopologicalSpace M] [IsTopologicalAddGroup M]
@@ -75,20 +93,15 @@ theorem isOpenLattice_iInf_comap (ρ : ContinuousRep G R M) {Ω : Submodule R V}
       rw [← Submonoid.smul_def, IsLocalizedModule.mk'_cancel']
     simpa [mul_smul, Submonoid.smul_def, key] using hg
   isOpen_setOf_mk'_mem s := by
-    -- the `m` whose orbit stays in the open subgroup `{m | f m / s ∈ Ω}` contain a neighbourhood
-    -- of zero, by the tube lemma
-    let H := ⨅ g, Ω.comap (IsLocalizedModule.mk'LinearMap f s ∘ₗ ρ g)
+    -- the `m` whose orbit stays in the open submodule `{m | f m / s ∈ Ω}`
     have hset : {m | IsLocalizedModule.mk' f m s ∈
-        ⨅ g, Ω.comap (IsLocalizedModule.map S f f (ρ g))} = H := by
+        ⨅ g, Ω.comap (IsLocalizedModule.map S f f (ρ g))} =
+          ((⨅ g, (Ω.comap (IsLocalizedModule.mk'LinearMap f s)).comap (ρ g) : Submodule R M) :
+            Set M) := by
       ext m
-      simp [H, Submodule.mem_iInf]
-    obtain ⟨u, W, -, hW, hu, hW0, hWn⟩ := generalized_tube_lemma isCompact_univ
-      (isCompact_singleton (x := (0 : M)))
-      ((hΩ.isOpen_setOf_mk'_mem s).preimage ρ.continuous_action)
-      (by rintro ⟨g, m⟩ ⟨-, rfl⟩; simp [IsLocalizedModule.mk'_zero])
+      simp [Submodule.mem_iInf]
     rw [hset]
-    exact H.toAddSubgroup.isOpen_of_mem_nhds (mem_of_superset (hW.mem_nhds (hW0 rfl))
-      fun m hm ↦ Submodule.mem_iInf _ |>.2 fun g ↦ hWn (Set.mk_mem_prod (hu (Set.mem_univ g)) hm))
+    exact isOpen_iInf_comap ρ (hΩ.isOpen_setOf_mk'_mem s)
 
 /-- **The localized action of a compact monoid is jointly continuous.** For a jointly continuous
 representation `ρ` of a compact monoid `G` on `M`, the action map `G × V → V` of the localized
@@ -136,13 +149,9 @@ noncomputable def latticeBaseChange (ρ : ContinuousRep G R M) :
       refine (continuous_map_action_latticeTopology S (TensorProduct.mk R K M 1) ρ).congr
         fun p ↦ ?_
       -- the base-changed operators are the localized ones
-      have h : IsLocalizedModule.map S (TensorProduct.mk R K M 1) (TensorProduct.mk R K M 1)
-          (ρ p.1) = (Representation.baseChange K ρ.toRepresentation p.1).restrictScalars R :=
-        IsLocalizedModule.ext S (TensorProduct.mk R K M 1)
-          (IsLocalizedModule.map_units (TensorProduct.mk R K M 1)) (LinearMap.ext fun m ↦ by
-            rw [LinearMap.comp_apply, IsLocalizedModule.map_apply]
-            simp)
-      exact LinearMap.congr_fun h p.2)
+      rw [Representation.baseChange_apply]
+      exact (LinearMap.congr_fun (IsLocalization.restrictScalars_baseChange_eq_map S K (ρ p.1))
+        p.2).symm)
 
 /-- The underlying representation of `latticeBaseChange` is `Representation.baseChange`. -/
 @[simp]
