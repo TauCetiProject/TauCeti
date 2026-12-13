@@ -201,6 +201,21 @@ theorem map_changeOfBasis_genericMatrix :
   rw [AlgHom.id_comp, pointToMatrix_toConv_id] at h
   exact (map_genericMatrix_eq_pointToMatrix _).trans h
 
+/-- `changeOfBasis b b'` sends the coordinate `X'ₐₑ` of the basis `b'` to the entry
+`∑ᵢ ∑ⱼ Pₐᵢ Xᵢⱼ Qⱼₑ` of `P X Q`, with `P = b'.toMatrix b` and `Q = b.toMatrix b'`. -/
+@[simp]
+theorem changeOfBasis_X (a e : κ) :
+    changeOfBasis b b' (coordinateBialgebraAlgEquiv R κ (MvPolynomial.X (a, e))) =
+      ∑ i, ∑ j, (b'.toMatrix b a i * b.toMatrix b' j e) •
+        coordinateBialgebraAlgEquiv R ι (MvPolynomial.X (i, j)) := by
+  have h := congrFun₂ (map_changeOfBasis_genericMatrix b b') a e
+  rw [Matrix.map_apply, genericMatrix_apply] at h
+  simp only [h, Matrix.mul_apply, Finset.sum_mul, Matrix.map_apply, genericMatrix_apply]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ ?_
+  rw [Algebra.smul_def, map_mul]
+  ring
+
 /-- The change of basis from a basis to itself is the identity. -/
 @[simp]
 theorem changeOfBasis_self : changeOfBasis b b = BialgEquiv.refl R _ := by
@@ -215,6 +230,12 @@ theorem changeOfBasis_self : changeOfBasis b b = BialgEquiv.refl R _ := by
 @[simp]
 theorem changeOfBasis_symm : (changeOfBasis b b').symm = changeOfBasis b' b :=
   BialgEquiv.ofBialgHom_symm _ _ _ _
+
+/-- Changing basis from `b` to `b'` and back is the identity. -/
+@[simp]
+theorem changeOfBasis_apply_changeOfBasis (x : coordinateBialgebra R ι) :
+    changeOfBasis b b' (changeOfBasis b' b x) = x := by
+  rw [← changeOfBasis_symm b b', BialgEquiv.apply_symm_apply]
 
 /-- **The cocycle relation.** Changing basis from `b''` to `b'` and then from `b'` to `b` is
 changing basis from `b''` to `b`. -/
@@ -342,10 +363,7 @@ theorem endRepresentation_corestrict_changeOfBasis (e : Module.End A (A ⊗[R] V
   rw [endRepresentation_pointsEndMulEquiv, endRepresentation_pointsEndMulEquiv, ofConv_toConv,
     Comodule.endOfPoint_corestrict]
   congr 1
-  refine AlgHom.ext fun x ↦ ?_
-  have h := (changeOfBasis b b').apply_symm_apply x
-  rw [changeOfBasis_symm] at h
-  simp [h]
+  exact AlgHom.ext fun x ↦ by simp
 
 end End
 
