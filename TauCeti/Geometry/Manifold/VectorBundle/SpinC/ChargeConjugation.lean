@@ -107,6 +107,13 @@ representation composed with charge conjugation `χ [s, z] = [s, z⁻¹]`. -/
 abbrev chargeConjSpinorBundle : B → Type _ :=
   AssociatedBundle SpinC P (SpinCConjHalfSpinor o hQ b ρ ε)
 
+/-- The spinor bundle of the charge conjugate of a `C^k` principal `Spinᶜ(4)`-bundle is a `C^k`
+vector bundle. -/
+instance {k : ℕ∞ω} [ENat.LEInfty k] [ContMDiffFiberBundle k SpinC P IB I] :
+    ContMDiffVectorBundle k (SpinCConjHalfSpinor o hQ b ρ ε) (o.chargeConjSpinorBundle hQ b ρ ε P)
+      IB :=
+  AssociatedBundle.contMDiffVectorBundle (𝕜 := ℝ) I
+
 variable {o hQ b ρ ε P}
 variable {W' : Type*} [NormedAddCommGroup W'] [NormedSpace ℂ W'] [FiniteDimensional ℂ W']
   {ρ' : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W'} {ε' : ℂ} (j : W →ₛₗ[starRingEnd ℂ] W')
