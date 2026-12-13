@@ -51,6 +51,8 @@ chain rule for the gradient of a real profile composed with a real function.
   the gradient.
 * `TauCeti.hasGradientAt_inner_const_left` and `TauCeti.gradient_inner_const_left`: the functional
   `y ↦ ⟪v, y⟫_𝕜` has gradient `v`.
+* `TauCeti.eq_smul_of_hasGradientAt_of_lt_norm`: over `ℝ`, a function equal to `v ↦ t ⟪a, v⟫_ℝ`
+  wherever `‖v‖ ≥ C` has gradient `t a` at every `w` with `‖w‖ > C`.
 * `TauCeti.hasGradientAt_euclideanSpace_apply` and `TauCeti.gradient_euclideanSpace_apply`: on
   `EuclideanSpace 𝕜 ι`, the coordinate `y ↦ y i` has gradient `eᵢ`.
 * `TauCeti.gradient_const_smul`: `∇ (c • f) x = conj c • ∇ f x`.
@@ -170,6 +172,18 @@ theorem gradient_inner_const_left (v x : F) :
     ∇ (fun y : F => inner 𝕜 v y) x = v :=
   (hasGradientAt_inner_const_left v x).gradient
 
+/-- **The gradient far out.** If a real function `H` on a real inner product space equals
+`t ⟪a, v⟫_ℝ` wherever `‖v‖ ≥ C`, then at every `w` with `‖w‖ > C` its gradient is `t a`. -/
+theorem eq_smul_of_hasGradientAt_of_lt_norm {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [CompleteSpace F] {H : F → ℝ} {a g w : F} {t C : ℝ}
+    (hH : ∀ v, C ≤ ‖v‖ → H v = t * ⟪a, v⟫_ℝ) (hg : HasGradientAt H g w) (hw : C < ‖w‖) :
+    g = t • a := by
+  have hlin : HasGradientAt (fun v ↦ t * ⟪a, v⟫_ℝ) (t • a) w := by
+    simpa only [real_inner_smul_left] using hasGradientAt_inner_const_left (𝕜 := ℝ) (t • a) w
+  have heq : H =ᶠ[𝓝 w] fun v ↦ t * ⟪a, v⟫_ℝ :=
+    Filter.mem_of_superset ((isOpen_lt continuous_const continuous_norm).mem_nhds hw)
+      fun v hv ↦ hH v hv.le
+  exact hg.unique (hlin.congr_of_eventuallyEq heq)
 /-- On `EuclideanSpace 𝕜 ι`, the coordinate function `y ↦ y i` has gradient `eᵢ` at every point
 `x`. -/
 theorem hasGradientAt_euclideanSpace_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι)

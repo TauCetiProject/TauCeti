@@ -23,7 +23,9 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 A map into the total space of a pullback bundle is smooth exactly when its projection to the new
 base and its lift to the original total space are smooth. This is the smooth analogue of the
-initial-topology description of a pullback bundle.
+initial-topology description of a pullback bundle. For sections, it says that a section `s` of
+`f *ᵖ E` is smooth exactly when the map `x ↦ (f x, s x)` into the total space of `E` is
+(`Bundle.Pullback.contMDiff_mk_iff`).
 
 The criterion lets a map into a pullback bundle be checked without unfolding the pulled-back
 trivializations. It is particularly useful for tangent maps whose base points agree through a
@@ -144,6 +146,15 @@ theorem contMDiff_iff (f : K) (hf : ContMDiff I' I n f)
   simp only [ContMDiff, ← forall_and]
   exact forall_congr' fun x => contMDiffAt_iff f hf.contMDiffAt
 
+/-- A section `s` of a pullback bundle is `C^n` exactly when it is `C^n` read as the map
+`x ↦ (f x, s x)` into the original total space along `f`. -/
+theorem contMDiff_mk_iff (f : K) (hf : ContMDiff I' I n f) {s : ∀ x, E (f x)} :
+    ContMDiff I' (I'.prod 𝓘(𝕜, F)) n
+        (fun x ↦ TotalSpace.mk' F (E := (f : B' → B) *ᵖ E) x (s x)) ↔
+      ContMDiff I' (I.prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F (f x) (s x)) := by
+  simp only [contMDiff_iff f hf, Pullback.lift_mk]
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨contMDiff_id, h⟩⟩
+
 /-- The canonical map `Pullback.lift f` from the total space of a pullback bundle to the original
 total space is `C^n` at every point over which `f` is `C^n`. -/
 theorem contMDiffAt_lift (f : K) {p : TotalSpace F ((f : B' → B) *ᵖ E)}
@@ -156,11 +167,11 @@ total space is differentiable at every point over which `f` is differentiable. -
 theorem mdifferentiableAt_lift (f : K) {p : TotalSpace F ((f : B' → B) *ᵖ E)}
     (hf : MDifferentiableAt I' I f p.proj) :
     MDifferentiableAt (I'.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F)) (Pullback.lift f) p := by
-  have h := (mdifferentiableAt_totalSpace I' (IM := I'.prod 𝓘(𝕜, F))
+  have h := (mdifferentiableAt_totalSpace_iff I' (IM := I'.prod 𝓘(𝕜, F))
     (id : TotalSpace F ((f : B' → B) *ᵖ E) → _)).1 (mdifferentiableAt_id (x := p))
   simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
     Trivialization.pullback_apply] at h
-  rw [mdifferentiableAt_totalSpace I]
+  rw [mdifferentiableAt_totalSpace_iff I]
   simp only [Pullback.lift_proj]
   exact ⟨hf.comp p h.1, h.2⟩
 

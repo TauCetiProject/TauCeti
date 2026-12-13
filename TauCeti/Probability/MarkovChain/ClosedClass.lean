@@ -64,7 +64,7 @@ classes. Entrance includes time zero, and the initial measure need not be finite
 theorem ae_hittingAfter_isClosedSet_communicatingClass_ne_top (κ : Kernel S S)
     [IsMarkovKernel κ] (ν : Measure S) :
     ∀ᵐ w ∂markovChainLaw ν κ,
-      hittingAfter (fun n w => w n) {x | κ.IsClosedSet (κ.communicatingClass x)} 0 w ≠ ⊤ := by
+      Function.hittingAfter w {x | κ.IsClosedSet (κ.communicatingClass x)} 0 ≠ ⊤ := by
   exact κ.ae_hittingAfter_ne_top_of_finite (Set.toFinite _).measurableSet
     (κ.exists_pow_apply_isClosedSet_communicatingClass_pos) ν
 
@@ -78,7 +78,7 @@ theorem ae_exists_forall_mem_isClosedSet_communicatingClass (κ : Kernel S S)
   filter_upwards [κ.ae_hittingAfter_isClosedSet_communicatingClass_ne_top ν,
     κ.ae_forall_reaches ν] with w hhit hreach
   have hex : ∃ n, κ.IsClosedSet (κ.communicatingClass (w n)) := by
-    simpa only [ne_eq, hittingAfter_eq_top_iff, zero_le, forall_const, mem_ofPred_eq,
+    simpa only [ne_eq, Function.hittingAfter_eq_top_iff, zero_le, forall_const, mem_ofPred_eq,
       not_forall, not_not] using hhit
   obtain ⟨n, hn⟩ := hex
   refine ⟨n, hn, fun m hnm => ?_⟩
@@ -98,7 +98,7 @@ closed communicating classes. The entrance time is zero if the initial state is 
 theorem ae_hittingAfter_isClosedSet_communicatingClass_ne_top
     (h : HasLaw (fun ω n => X n ω) (markovChainLaw ν κ) μ) :
     ∀ᵐ ω ∂μ,
-      hittingAfter X {x | κ.IsClosedSet (κ.communicatingClass x)} 0 ω ≠ ⊤ := by
+      Function.hittingAfter (X · ω) {x | κ.IsClosedSet (κ.communicatingClass x)} 0 ≠ ⊤ := by
   exact h.ae_hittingAfter_ne_top_of_finite (Set.toFinite _).measurableSet
     (κ.exists_pow_apply_isClosedSet_communicatingClass_pos)
 
@@ -161,10 +161,10 @@ Nonentrance retains its value `⊤`. -/
 theorem map_hittingAfter_markovChainLaw_subtype (ν : Measure s)
     {t : Set S} (ht : MeasurableSet t) (m : ℕ) :
     (markovChainLaw ν (κ.subtype hs)).map
-        (hittingAfter (fun n ω => ω n) (Subtype.val ⁻¹' t) m) =
+        (fun ω ↦ Function.hittingAfter ω (Subtype.val ⁻¹' t) m) =
       (markovChainLaw (ν.map Subtype.val) κ).map
-        (hittingAfter (fun n ω => ω n) t m) := by
-  have hhit : Measurable (hittingAfter (fun n (ω : ℕ → S) => ω n) t m) :=
+        (fun ω ↦ Function.hittingAfter ω t m) := by
+  have hhit : Measurable (fun ω : ℕ → S ↦ Function.hittingAfter ω t m) :=
     measurable_hittingAfter_coord ht m
   have hi : Measurable (fun ω : ℕ → s => fun n => (ω n).val) :=
     measurable_pi_iff.2 fun n => measurable_subtypeVal.comp (measurable_pi_apply n)
@@ -176,14 +176,13 @@ theorem map_hittingAfter_markovChainLaw_subtype (ν : Measure s)
 `t = {x.val}` compare positive-return means at `x`; nonreturn contributes infinite mean. -/
 theorem lintegral_hittingAfter_markovChainLaw_subtype (ν : Measure s)
     {t : Set S} (ht : MeasurableSet t) (m : ℕ) :
-    (∫⁻ ω, (hittingAfter (fun n ω => ω n) (Subtype.val ⁻¹' t) m ω).recTopCoe ⊤
+    (∫⁻ ω, (Function.hittingAfter ω (Subtype.val ⁻¹' t) m).recTopCoe ⊤
       (fun n => (n : ℝ≥0∞)) ∂markovChainLaw ν (κ.subtype hs)) =
-    ∫⁻ ω, (hittingAfter (fun n ω => ω n) t m ω).recTopCoe ⊤
+    ∫⁻ ω, (Function.hittingAfter ω t m).recTopCoe ⊤
       (fun n => (n : ℝ≥0∞)) ∂markovChainLaw (ν.map Subtype.val) κ := by
-  have hhit : Measurable (hittingAfter (fun n (ω : ℕ → S) => ω n) t m) :=
+  have hhit : Measurable (fun ω : ℕ → S ↦ Function.hittingAfter ω t m) :=
     measurable_hittingAfter_coord ht m
-  have hhit' : Measurable (hittingAfter (fun n (ω : ℕ → s) => ω n)
-      (Subtype.val ⁻¹' t) m) :=
+  have hhit' : Measurable (fun ω : ℕ → s ↦ Function.hittingAfter ω (Subtype.val ⁻¹' t) m) :=
     measurable_hittingAfter_coord (ht.preimage measurable_subtypeVal) m
   have hmean : Measurable (fun n : WithTop ℕ =>
       (n.recTopCoe ⊤ (fun k => (k : ℝ≥0∞)) : ℝ≥0∞)) := measurable_of_countable _
@@ -219,8 +218,8 @@ theorem isRecurrent_subtype_iff (x : s) :
     (MeasurableEmbedding.piMap (fun _ : ℕ => MeasurableEmbedding.subtypeVal hs)
       (Set.to_countable _)).map_apply]
   have heq : (Pi.map fun _ : ℕ => (Subtype.val : s → S)) ⁻¹'
-      {ω : ℕ → S | hittingAfter (fun n ω => ω n) {x.val} 1 ω ≠ ⊤} =
-      {ω : ℕ → s | hittingAfter (fun n ω => ω n) {x} 1 ω ≠ ⊤} := by
+      {ω : ℕ → S | Function.hittingAfter ω {x.val} 1 ≠ ⊤} =
+      {ω : ℕ → s | Function.hittingAfter ω {x} 1 ≠ ⊤} := by
     ext ω
     exact iff_of_eq (congrArg (· ≠ ⊤)
       (congrFun (Subtype.coe_injective.hittingAfter_singleton

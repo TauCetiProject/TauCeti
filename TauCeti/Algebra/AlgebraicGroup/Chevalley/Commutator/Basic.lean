@@ -47,6 +47,8 @@ convention `⁅x, y⁆ = x y x⁻¹ y⁻¹`.
 
 * `TauCeti.DynkinType.ChevalleyDatum.commute_rootSubgroup`: root subgroups of roots whose sum is
   neither a root nor zero commute.
+* `TauCeti.DynkinType.ChevalleyDatum.pairwise_commute_rootSubgroupPoints_of_degree_pos`: root
+  subgroups of roots of positive degree, no two of which add up to a root, commute pairwise.
 * `TauCeti.DynkinType.ChevalleyDatum.commutatorElement_rootSubgroup_of_root_eq_add`: the
   one-factor commutator formula.
 * `TauCeti.DynkinType.ChevalleyDatum.commutatorElement_rootSubgroup_of_root_eq_two_nsmul_add`:
@@ -83,6 +85,22 @@ theorem commute_rootSubgroup
   simp only [Subgroup.coe_subtype, coe_rootSubgroupPoints]
   exact (commute_chevalleyRootSubgroup D.representation D.lattice D.representation_mem_lattice
     D.isNilpotent_representation_rootGenerator h h₀ (CommAlgCat.of ℤ A) u v).map _
+
+/-- Root subgroups at roots of positive degree, no two of which add up to a root, commute
+pairwise. -/
+theorem pairwise_commute_rootSubgroupPoints_of_degree_pos {S : Set (Fin t.numRoots)}
+    (degree : (Fin t.rank → ℤ) →+ ℚ)
+    (hdegree : ∀ γ ∈ S, 0 < degree ((t.simplyConnectedRootDatum ht).root γ))
+    (hsum : S.Pairwise fun β γ => (t.simplyConnectedRootDatum ht).root β +
+      (t.simplyConnectedRootDatum ht).root γ ∉ Set.range (t.simplyConnectedRootDatum ht).root)
+    {A : Type v} [CommRing A] :
+    S.Pairwise fun β γ => ∀ u v : Multiplicative A,
+      Commute (D.rootSubgroupPoints β A u) (D.rootSubgroupPoints γ A v) := by
+  intro β hβ γ hγ hne u v
+  refine D.commute_rootSubgroup (hsum hβ hγ hne) (fun h₀ => ?_) A u.toAdd v.toAdd
+  have h := add_pos (hdegree β hβ) (hdegree γ hγ)
+  rw [← map_add, h₀, map_zero] at h
+  exact lt_irrefl _ h
 
 /-- **The one-factor Chevalley commutator formula.** If `γ = α + β` is a root while `2α + β` and
 `α + 2β` are not, then `⁅x_α(u), x_β(v)⁆ = x_γ(N_{α,β} u v)` in the points of `D` over every

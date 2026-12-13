@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedChainComplex
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedCochainComplex
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Projectivization
 public import TauCeti.Geometry.Manifold.Projectivization.Signs
+import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential
 import TauCeti.LinearAlgebra.Finsupp.LSum
@@ -288,7 +289,7 @@ theorem signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_re
 
 /-- For distinct weights, the moment function on `ℝℙ²` has exactly one critical point of each index
 `k ≤ 2`. -/
-private theorem exists_forall_eq_projectiveMomentFunction_real (hw : Injective w) {k : ℕ}
+theorem exists_forall_eq_projectiveMomentFunction_real (hw : Injective w) {k : ℕ}
     (hk : k ≤ 2) :
     ∃ p : {p : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) //
         manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) p = k}, ∀ q, q = p :=
@@ -790,7 +791,7 @@ theorem nonempty_linearEquiv_homology_one_signedMorseComplex_projectiveMomentFun
   have hd : (K.d (1 + 1) 1).hom = hX.signedMorseBoundaryAt 𝔬 hf ℤ 1 :=
     LinearMap.ext (hMS.signedMorseComplex_d_apply 1)
   rw [← hd, ← ChainComplex.prev ℕ 1] at hexact
-  exact ⟨((K.isoHomologyι 1 0 hm hd0) ≪≫ (K.sc 1).moduleCatOpcyclesIso).toLinearEquiv.trans
+  exact ⟨(K.homologyLinearEquivQuotOfOutgoingDEqZero rfl hm hd0).trans
     (hexact.linearEquivOfSurjective hψ)⟩
 
 include hX hXε in
@@ -990,9 +991,8 @@ theorem nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMo
   have hd' : (K.d 1 (1 + 1)).hom = LinearMap.lcomp ℤ ℤ (hX.signedMorseBoundaryAt 𝔬 hf ℤ 1) :=
     (congrArg ModuleCat.Hom.hom (hMS.signedMorseCochainComplex_d 1)).trans (ModuleCat.hom_ofHom _)
   rw [← hd'] at hexact
-  exact ⟨(K.homologyIsoSc' 1 2 3 (by simp) (by simp) ≪≫ (K.sc' 1 2 3).asIsoHomologyι hd ≪≫
-    (K.sc' 1 2 3).moduleCatOpcyclesIso).toLinearEquiv.trans
-      (hexact.linearEquivOfSurjective hψ)⟩
+  exact ⟨(K.homologyLinearEquivQuotOfOutgoingDEqZero (by simp) (by simp) hd).trans
+    (hexact.linearEquivOfSurjective hψ)⟩
 
 include hX hXε in
 /-- On `ℝℙ²`, the integral Morse cohomology in degree `2` is killed by `2`. -/
