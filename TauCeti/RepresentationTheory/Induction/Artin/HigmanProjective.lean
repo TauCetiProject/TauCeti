@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Order.Ring.Units
 public import TauCeti.RepresentationTheory.Augmentation.Basic
 public import TauCeti.RepresentationTheory.NormSplit.Permutation
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
+public import TauCeti.RingTheory.CompositionSeries.MultiplicativeFunctions
 public import TauCeti.RepresentationTheory.Induction.Artin.Spanning
 
 
@@ -79,25 +80,9 @@ section Main
 open Finset
 
 variable [Fintype Δ] {z : Δ} {φ : ModuleCat.{v} R[Δ] → ℚ≥0}
-  (h_mul : ∀ S : ShortComplex (ModuleCat.{v} R[Δ]), S.ShortExact → Finite S.X₂ →
-    (∀ m : S.X₂, ℓ • m = 0) → (∀ m : S.X₂, MonoidAlgebra.of R Δ z • m = m → m = 0) →
-    φ S.X₂ = φ S.X₁ * φ S.X₃)
+  (h_mul : MultiplicativeInClass (MonoidAlgebra.of R Δ z) ℓ φ)
   (h_higman : ∀ P : ModuleCat.{v} R[Δ], Finite P → (∀ m : P, ℓ • m = 0) →
     (∀ m : P, MonoidAlgebra.of R Δ z • m = m → m = 0) → IsHigmanProjective R Δ P → φ P = 1)
-
-omit [Fact ℓ.Prime] in
-include h_mul h_higman in
-/-- `φ` takes the same value on linearly equivalent modules. -/
-private theorem phi_eq_of_linearEquiv {X Y : ModuleCat.{v} R[Δ]} (e : X ≃ₗ[R[Δ]] Y) [Finite Y]
-    (hY : ∀ y : Y, ℓ • y = 0) (hzY : ∀ y : Y, MonoidAlgebra.of R Δ z • y = y → y = 0) :
-    φ Y = φ X := by
-  have h0 : φ (ModuleCat.of R[Δ] PUnit.{v + 1}) = 1 :=
-    h_higman _ inferInstance (fun _ ↦ Subsingleton.elim _ _) (fun _ _ ↦ Subsingleton.elim _ _)
-      ((isHigmanProjective_iff ..).2 ⟨0, fun _ ↦ Subsingleton.elim _ _⟩)
-  have hS := (ShortComplex.Splitting.ofIsIsoOfIsZero
-    (S := ShortComplex.mk e.toModuleIso.hom (0 : Y ⟶ ModuleCat.of R[Δ] PUnit.{v + 1}) (by simp))
-    inferInstance (ModuleCat.isZero_of_subsingleton _)).shortExact
-  rw [h_mul _ hS ‹_› hY hzY, h0, mul_one]
 
 include h_mul h_higman in
 /-- `φ` does not vanish on the modules of the class: such a module `N` is a quotient of the
@@ -238,11 +223,11 @@ private theorem phi_eq_one_of_quotient {a : ℕ} (hC : ¬ ℓ ∣ Nat.card C) (h
       h2)
   simp only [f, toMul_ofMul, Units.val_mk0, toMul_zero, OneMemClass.coe_one, Units.val_one] at h3
   rw [inflTensor_of] at h3
-  exact (phi_eq_of_linearEquiv h_mul h_higman
+  exact ((eq_of_linearEquiv_of_multiplicative h_mul
     (Representation.diagonalTensorTrivialEquiv N (k := ZMod ℓ)
       (τ := (Representation.trivial (ZMod ℓ) (Δ ⧸ C) (ZMod ℓ)).comp (QuotientGroup.mk' C))
       fun _ ↦ rfl)
-    (ZModModule.char_nsmul_eq_zero ℓ) hzM).trans (by exact_mod_cast h3)
+    inferInstance (ZModModule.char_nsmul_eq_zero ℓ) hzM).symm).trans (by exact_mod_cast h3)
 
 end Main
 
@@ -264,9 +249,7 @@ statement that such an invariant is determined by its values on projective modul
 theorem eq_one_of_multiplicative_of_eq_one_of_higman {R : Type u} [Ring R] {Δ : Type}
     [Group Δ] [Fintype Δ] {z : Δ} (hz : ∀ g : Δ, z * g = g * z) {ℓ : ℕ} (hℓ : ℓ.Prime)
     (φ : ModuleCat.{v} R[Δ] → ℚ≥0)
-    (h_mul : ∀ S : ShortComplex (ModuleCat.{v} R[Δ]), S.ShortExact → Finite S.X₂ →
-      (∀ m : S.X₂, ℓ • m = 0) → (∀ m : S.X₂, MonoidAlgebra.of R Δ z • m = m → m = 0) →
-      φ S.X₂ = φ S.X₁ * φ S.X₃)
+    (h_mul : MultiplicativeInClass (MonoidAlgebra.of R Δ z) ℓ φ)
     (h_higman : ∀ P : ModuleCat.{v} R[Δ], Finite P → (∀ m : P, ℓ • m = 0) →
       (∀ m : P, MonoidAlgebra.of R Δ z • m = m → m = 0) → IsHigmanProjective R Δ P → φ P = 1)
     (M : ModuleCat.{v} R[Δ]) [Finite M] (hℓM : ∀ m : M, ℓ • m = 0)
