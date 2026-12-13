@@ -335,16 +335,16 @@ theorem mem_fixedSubgroup_chevalleyGraphAut_comp_map_inf_subsystemPoints_iff_of_
         Set.range (t.simplyConnectedRootDatum ht).root := by
     rw [two_nsmul, ← add_assoc, ← hγ, add_comm]
     exact RootPairing.root_add_notMem_of_root_eq_add hcomm (hγ.trans (add_comm _ _))
-  -- The symmetry `σ` is an involution, so `ρ` exchanges `α` and `ρ α` and fixes their sum.
+  -- The symmetry `σ` is an involution, so `ρ` exchanges `α` and `ρ α`.
   have hsq := sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root ht hσ hcyc ⟨γ, hγ⟩
   have hρ : t.diagramRootPerm ht hσ (t.diagramRootPerm ht hσ α) = α := by
     simpa [pow_two] using Equiv.Perm.congr_fun (diagramRootPerm_pow_eq_one ht hσ hsq) α
-  -- The signs of `σ` at `α` and `ρ α` are equal.
-  have hε : ((t.chevalleyDiagramSign ht hσ α : ℤ) : A) *
-      ((t.chevalleyDiagramSign ht hσ (t.diagramRootPerm ht hσ α) : ℤ) : A) = 1 := by
+  -- The signs of `σ` at `α` and `ρ α` are equal, and `φ` fixes them.
+  have hε : ((t.chevalleyDiagramSign ht hσ (t.diagramRootPerm ht hσ α) : ℤ) : A) *
+      φ ((t.chevalleyDiagramSign ht hσ α : ℤ) : A) = 1 := by
     have h := t.prod_range_chevalleyDiagramSign_iterate_eq_one ht hσ hsq α
     rw [Finset.prod_range_succ, Finset.prod_range_one, iterate_zero_apply, iterate_one] at h
-    rw [← Int.cast_mul, ← Units.val_mul, h, Units.val_one, Int.cast_one]
+    rw [map_intCast, mul_comm, ← Int.cast_mul, ← Units.val_mul, h, Units.val_one, Int.cast_one]
   -- The root string through `ρ α` in the direction of `α` starts at `ρ α`, so `N = ±1`.
   have hN : IsUnit ((t.structureConstant ht α (t.diagramRootPerm ht hσ α) : ℤ) : A) := by
     have h := structureConstant_eq_natCast_or_eq_neg_natCast (ht := ht) ⟨γ, hγ⟩
@@ -352,9 +352,9 @@ theorem mem_fixedSubgroup_chevalleyGraphAut_comp_map_inf_subsystemPoints_iff_of_
       (.inr (root_sub_root_notMem_range_root_of_sameCycle ht hσ hcyc.symm))] at h
     rcases h with h | h <;> simp [h]
   rw [(t.scChevalleyDatum ht).fixedSubgroup_inf_subsystemPoints_eq_map_unitarySubgroup
-    (ε := fun δ => ((t.chevalleyDiagramSign ht hσ δ : ℤ) : A))
-    (fun δ u => t.chevalleyGraphAut_map_rootSubgroupPoints ht hσ φ δ u) hγ hα hβ rfl hρ
-    (diagramRootPerm_eq_self_of_root_eq_add ht hσ hγ rfl hρ) (map_intCast φ _) hε hN,
+    (fun u => t.chevalleyGraphAut_map_rootSubgroupPoints ht hσ φ α u)
+    (fun u => (t.chevalleyGraphAut_map_rootSubgroupPoints ht hσ φ _ u).trans (by rw [hρ]))
+    hγ hα hβ hε ((t.chevalleyDiagramSign ht hσ α).isUnit.map (Int.castRingHom A)) hN,
     Subgroup.mem_map]
   simp only [MonoidHom.comp_apply, ChevalleyDatum.heisenbergHom_apply, HeisenbergGroup.scale_x,
     HeisenbergGroup.scale_y, HeisenbergGroup.scale_z, one_mul]
