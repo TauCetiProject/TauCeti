@@ -302,7 +302,10 @@ theorem hasWeightTamePart_untwistedLiftChar {υ : U →ₜ* Circle}
       (fun w ↦ -(D.liftWeight j (P.hostPlaceEquiv s w) : ℤ))
       (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j)
       (D.untwistedLiftChar υ j) := by
-  rw [untwistedLiftChar_def, ThetaLift.untwistedLiftCharacter]
+  have h : D.untwistedLiftChar υ j = D.chiZero *
+      (υ ^ (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))) * D.chiM) ^ j := by
+    ext x; simp [pow_apply, ContinuousMonoidHom.zpow_apply]
+  rw [h]
   convert D.hasWeightTamePart_chiZero.mul
     (((hυ.zpow (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ)))).mul D.hasWeightTamePart_chiM).pow j)
     using 1
