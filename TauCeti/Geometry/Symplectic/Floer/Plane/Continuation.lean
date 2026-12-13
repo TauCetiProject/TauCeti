@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.EndLift
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Gluing.Index
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Restriction
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Topology.UniformSpace.UniformConvergence.Translate
@@ -399,30 +400,10 @@ private theorem memLp_endRotation_and_floerJetCoeff_continuationHomotopy (ω : S
       MemLp (fun ζ : ℝ × ℝ ↦ endRotation (-Je ζ.2) ζ.2) ∞ stripMeasure ∧
       MemLp (ω.floerJetCoeff (fun p _ ↦ (Je p.2).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (continuationHomotopy G H) v) ∞ stripMeasure := by
-  have hFc : Continuous (ω.floerJetCoeff (fun p _ ↦ (Je p.2).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (continuationHomotopy G H) v) :=
-    ω.continuous_floerJetCoeff (fun _ ↦ (hJe.comp contDiff_fst.snd).contDiffAt)
-      (fun _ ↦ contDiffAt_const)
-      (fun _ ↦ (contDiff_uncurry_continuationHomotopy hGs hHs).contDiffAt) hv
-  -- The structure `J_e(t)` is the leading coefficient of the field, so it is bounded by `B_v`.
-  have hJb (ζ : ℝ × ℝ) : ‖(Je ζ.2).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
-    (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB ζ)
-  have hc : Continuous fun ζ : ℝ × ℝ ↦ (Real.cos (2 * π * ζ.2), Real.sin (2 * π * ζ.2)) := by
-    fun_prop
-  have hrot {K : ℝ × ℝ → AlmostComplexStructure V}
-      (hK : Continuous fun ζ ↦ (K ζ).toLinearMap.toContinuousLinearMap)
-      (hKb : ∀ ζ, ‖(K ζ).toLinearMap.toContinuousLinearMap‖ ≤ Bv) :
-      MemLp (fun ζ ↦ endRotation (K ζ) ζ.2) ∞ stripMeasure := by
-    simp only [endRotation_def]
-    exact memLp_top_of_bound (AlmostComplexStructure.continuous_rotation hK hc).aestronglyMeasurable
-      (1 + Bv) (.of_forall fun ζ ↦ ((K ζ).norm_rotation_le (Real.cos_sq_add_sin_sq _)).trans
-        (by linarith [hKb ζ]))
-  have hJc : Continuous fun ζ : ℝ × ℝ ↦ (Je ζ.2).toLinearMap.toContinuousLinearMap :=
-    hJe.continuous.comp continuous_snd
-  refine ⟨hrot hJc hJb, hrot ?_ ?_, memLp_top_of_bound hFc.aestronglyMeasurable Bv
-    (.of_forall hvB)⟩ <;>
-    simp only [AlmostComplexStructure.neg_toLinearMap, map_neg, norm_neg]
-  exacts [hJc.neg, hJb]
+  simpa only [endRotation_def] using memLp_rotation_and_floerJetCoeff ω
+    (contDiff_uncurry_continuationHomotopy hGs hHs) (Jq := fun t _ ↦ Je t) (hJe.comp contDiff_fst)
+    hv (c := fun ζ ↦ (Real.cos (2 * π * ζ.2), Real.sin (2 * π * ζ.2))) (by fun_prop)
+    (fun _ ↦ Real.cos_sq_add_sin_sq _) hvB
 
 /-- **The rotated continuation cylinder is Fredholm of the same index.** The rotation of the end
 lift is invertible, with inverse the rotation of `-J_e(t)`, so composing the coefficient field of
@@ -495,12 +476,8 @@ private theorem memLp_and_ae_norm_floerConformalJetCoeff_preglueEnd_continuation
   have hNB (ζ : ℝ × ℝ) : ‖(endRotation (Je ζ.2) ζ.2).comp
       (ω.floerJetCoeff (fun p _ ↦ (Je p.2).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (continuationHomotopy G H) v ζ)‖ ≤ (1 + Bv) * Bv := by
-    have hBv : 0 ≤ Bv := (norm_nonneg _).trans (hvB 0)
-    have hJb : ‖(Je ζ.2).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
-      (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB ζ)
-    refine (opNorm_comp_le _ _).trans (mul_le_mul ?_ (hvB ζ) (norm_nonneg _) (by positivity))
-    rw [endRotation_def]
-    exact ((Je ζ.2).norm_rotation_le (Real.cos_sq_add_sin_sq _)).trans (by linarith)
+    simpa only [endRotation_def] using ω.norm_rotation_comp_floerJetCoeff_le
+      (Jq := fun t _ ↦ Je t) (Real.cos_sq_add_sin_sq _) (hvB ζ)
   have hK (w : ℂ) := contDiff_uncurry_continuationPerturbation (p := positive) hG hH hGs hHs
     (2 * R) w
   have hc := ω.continuousOn_floerConformalJetCoeff isWeight_cylindricalWeight

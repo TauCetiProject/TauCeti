@@ -429,7 +429,8 @@ theorem memLp_endRotation_and_floerJetCoeff (ω : SymplecticForm V) {H : ℝ →
       MemLp (fun ζ ↦ endRotation (-Je ζ.2 (v ζ)) ζ.2) ∞ stripMeasure ∧
       MemLp (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun p ↦ H p.2) v) ∞ stripMeasure := by
-  simpa only [endRotation_def] using memLp_rotation_and_floerJetCoeff ω hHs hJe hv
+  simpa only [endRotation_def] using memLp_rotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
+    (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv
     (c := fun ζ ↦ (Real.cos (2 * π * ζ.2), Real.sin (2 * π * ζ.2))) (by fun_prop)
     (fun _ ↦ Real.cos_sq_add_sin_sq _) hvB
 
