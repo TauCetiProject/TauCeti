@@ -233,6 +233,38 @@ theorem mapHomFunctor_obj (a b : D) (m : LooseHom a b) :
 theorem mapHomFunctor_map {a b : D} {m n : LooseHom a b} (α : m ⟶ n) :
     (F.mapHomFunctor a b).map α = F.mapGlobular α := (rfl)
 
+/-- If `F.mapLooseArrow` is faithful, then each globular hom-functor `F.mapHomFunctor a b` is
+faithful. -/
+theorem faithful_mapHomFunctor_of_faithful_mapLooseArrow
+    (F : PrelaxDoubleFunctor D E) [F.mapLooseArrow.Faithful] (a b : D) :
+    (F.mapHomFunctor a b).Faithful := by
+  refine ⟨fun {m n α β} h => ?_⟩
+  have hc : F.mapCell α = F.mapCell β := by
+    simp only [mapHomFunctor_map] at h
+    rw [mapCell_globular, mapCell_globular, h]
+  have hmap : F.mapLooseArrow.map (⟨𝟙 a, 𝟙 b, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨a, b, n⟩) =
+      F.mapLooseArrow.map ⟨𝟙 a, 𝟙 b, β⟩ :=
+    LooseArrow.Hom.ext rfl rfl ((Cell.cast_rfl _).trans hc)
+  have heq := F.mapLooseArrow.map_injective hmap
+  exact (Cell.cast_rfl α).symm.trans (LooseArrow.cell_cast_eq_of_eq heq)
+
+/-- If `F.mapLooseArrow` is full and `F.toFunctor` is faithful, then each globular hom-functor
+`F.mapHomFunctor a b` is full. -/
+theorem full_mapHomFunctor_of_full_mapLooseArrow
+    (F : PrelaxDoubleFunctor D E) [F.mapLooseArrow.Full] [F.toFunctor.Faithful] (a b : D) :
+    (F.mapHomFunctor a b).Full := by
+  refine ⟨fun {m n} β => ?_⟩
+  let ψ : F.mapLooseArrow.obj ⟨a, b, m⟩ ⟶ F.mapLooseArrow.obj ⟨a, b, n⟩ :=
+    ⟨𝟙 (F.obj a), 𝟙 (F.obj b), β⟩
+  obtain ⟨φ, hφ⟩ := F.mapLooseArrow.map_surjective ψ
+  have hl : φ.left = 𝟙 a :=
+    F.toFunctor.map_injective ((congrArg LooseArrow.Hom.left hφ).trans (F.map_id a).symm)
+  have hr : φ.right = 𝟙 b :=
+    F.toFunctor.map_injective ((congrArg LooseArrow.Hom.right hφ).trans (F.map_id b).symm)
+  refine ⟨φ.cell.cast hl hr, ?_⟩
+  rw [mapHomFunctor_map, mapGlobular_def, mapCell_cast, Cell.cast_cast]
+  exact LooseArrow.cell_cast_eq_of_eq hφ
+
 /-- A prelax double functor preserves invertible cells. -/
 def mapCellIso {a b c d : D} {m : Loose a b} {n : Loose c d} {e₁ : a ≅ c} {e₂ : b ≅ d}
     (α : CellIso m n e₁ e₂) :

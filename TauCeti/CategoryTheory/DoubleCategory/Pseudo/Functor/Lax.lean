@@ -514,6 +514,40 @@ theorem mapUnit_vcomp_mapCell_unitCell_vcomp_mapUnitIso_inv
     ← F.mapUnit_naturality f, vcomp_vcomp_globular,
     ← F.mapUnitIso_hom b, (F.mapUnitIso b).hom_inv_id, vcomp_id]
 
+/-- If a normal lax double functor `F` has faithful `F.mapLooseArrow`, then its tight functor
+`F.toFunctor` is faithful. -/
+theorem faithful_toFunctor_of_faithful_mapLooseArrow
+    (F : LaxDoubleFunctor D E) [F.IsNormal] [F.mapLooseArrow.Faithful] :
+    F.toFunctor.Faithful := by
+  refine ⟨fun {a b f g} h => ?_⟩
+  have hc : (F.mapCell (unitCell f)).cast h h = F.mapCell (unitCell g) := by
+    apply (F.mapUnitIso a).vcomp_cancel_left (hf := Category.id_comp _) (hg := Category.id_comp _)
+    rw [PseudoDoubleCategory.vcomp_cast_right,
+      ← PseudoDoubleCategory.cast_vcomp _ _ (Category.id_comp _) (Category.id_comp _) h h,
+      mapUnitIso_hom, ← F.mapUnit_naturality f]
+    generalize F.map f = u at h ⊢
+    subst h
+    simp [F.mapUnit_naturality g]
+  have hmap : F.toPrelaxDoubleFunctor.mapLooseArrow.map ((PseudoDoubleCategory.unit D).map f) =
+      F.toPrelaxDoubleFunctor.mapLooseArrow.map ((PseudoDoubleCategory.unit D).map g) :=
+    LooseArrow.Hom.ext h h hc
+  exact congrArg LooseArrow.Hom.left (F.toPrelaxDoubleFunctor.mapLooseArrow.map_injective hmap)
+
+/-- If a normal lax double functor `F` has full `F.mapLooseArrow`, then its tight functor
+`F.toFunctor` is full. -/
+theorem full_toFunctor_of_full_mapLooseArrow
+    (F : LaxDoubleFunctor D E) [F.IsNormal] [F.mapLooseArrow.Full] :
+    F.toFunctor.Full := by
+  refine ⟨fun {a b} u => ?_⟩
+  let θ : Cell (F.mapLoose (looseId a)) (F.mapLoose (looseId b)) u u :=
+    vcomp (F.mapUnitIso a).inv
+      (vcomp (unitCell u) (F.mapUnit b) (Category.comp_id u) (Category.comp_id u))
+      (Category.id_comp u) (Category.id_comp u)
+  let ψ : F.toPrelaxDoubleFunctor.mapLooseArrow.obj ⟨a, a, looseId a⟩ ⟶
+      F.toPrelaxDoubleFunctor.mapLooseArrow.obj ⟨b, b, looseId b⟩ := ⟨u, u, θ⟩
+  obtain ⟨φ, hφ⟩ := F.toPrelaxDoubleFunctor.mapLooseArrow.map_surjective ψ
+  exact ⟨φ.left, congrArg LooseArrow.Hom.left hφ⟩
+
 /-- Right-unit coherence for a normal lax double functor, canceling the unit comparison on the
 right via `(F.mapUnitIso b).inv`. -/
 theorem whiskerLeft_mapUnitIso_inv_comp_rightUnitor
