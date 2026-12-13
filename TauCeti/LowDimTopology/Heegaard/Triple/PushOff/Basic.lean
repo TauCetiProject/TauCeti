@@ -545,6 +545,12 @@ private theorem pushOffAlphaRight_pushOffAlphaSecond (q : Point) :
     pushOffAlphaRight H p hp (H.pushOffAlphaSecond q) = .inl (H.alphaRight q) := by
   simp [pushOffAlphaRight, pushOffAlphaOrder_second]
 
+attribute [local simp] pushOffBetaLeft_inl pushOffBetaRight_inl pushOffGammaLeft_inr
+  pushOffGammaRight_inr pushOffBetaLeft_betaNext_symm_inl pushOffBetaRight_betaNext_symm_inl
+  pushOffGammaLeft_betaNext_symm_inl pushOffGammaRight_betaNext_symm_inl
+  pushOffAlphaLeft_pushOffAlphaFirst pushOffAlphaRight_pushOffAlphaFirst
+  pushOffAlphaLeft_pushOffAlphaSecond pushOffAlphaRight_pushOffAlphaSecond
+
 /-- The crossing of `α` and `β` at a point `q` of the push-off triple. -/
 private theorem pushOffCrossing_alphaBeta (q : Point) :
     IsCrossingCompatible H.pushOffAlphaNext (pushOffAlphaLeft H p hp) (pushOffAlphaRight H p hp)
@@ -554,18 +560,12 @@ private theorem pushOffCrossing_alphaBeta (q : Point) :
   · left
     rw [← pushOffAlphaFirst_of_isPositiveCrossing hq]
     obtain ⟨h₁, h₂, -, -⟩ := H.isPositiveCrossing_iff.1 hq
-    simp [pushOffAlphaLeft_pushOffAlphaFirst, pushOffAlphaRight_pushOffAlphaFirst,
-      pushOffAlphaLeft_pushOffAlphaSecond, pushOffAlphaRight_pushOffAlphaSecond,
-      pushOffBetaLeft_betaNext_symm_inl, pushOffBetaRight_betaNext_symm_inl, pushOffBetaLeft_inl,
-      pushOffBetaRight_inl, hq, h₁, h₂]
+    simp [hq, h₁, h₂]
   · right
     obtain ⟨-, -, h₃, h₄⟩ := (isCrossingCompatible_iff.1 (H.crossingCompatible q)).resolve_left
       fun h => hq (H.isPositiveCrossing_iff.2 h)
     rw [← pushOffAlphaSecond_of_not_isPositiveCrossing hq]
-    simp [pushOffAlphaLeft_pushOffAlphaFirst, pushOffAlphaRight_pushOffAlphaFirst,
-      pushOffAlphaLeft_pushOffAlphaSecond, pushOffAlphaRight_pushOffAlphaSecond,
-      pushOffBetaLeft_betaNext_symm_inl, pushOffBetaRight_betaNext_symm_inl, pushOffBetaLeft_inl,
-      pushOffBetaRight_inl, hq, h₃, h₄]
+    simp [hq, h₃, h₄]
 
 /-- The crossing of `α` and `γ` at the copy `q'` of a point `q` in the push-off triple. -/
 private theorem pushOffCrossing_alphaGamma (q : Point) :
@@ -577,18 +577,12 @@ private theorem pushOffCrossing_alphaGamma (q : Point) :
   · left
     rw [← pushOffAlphaSecond_of_isPositiveCrossing hq]
     obtain ⟨-, -, h₃, h₄⟩ := H.isPositiveCrossing_iff.1 hq
-    simp [pushOffAlphaLeft_pushOffAlphaFirst, pushOffAlphaRight_pushOffAlphaFirst,
-      pushOffAlphaLeft_pushOffAlphaSecond, pushOffAlphaRight_pushOffAlphaSecond,
-      pushOffGammaLeft_betaNext_symm_inl, pushOffGammaRight_betaNext_symm_inl, pushOffGammaLeft_inr,
-      pushOffGammaRight_inr, hq, h₃, h₄]
+    simp [hq, h₃, h₄]
   · right
     obtain ⟨h₁, h₂, -, -⟩ := (isCrossingCompatible_iff.1 (H.crossingCompatible q)).resolve_left
       fun h => hq (H.isPositiveCrossing_iff.2 h)
     rw [← pushOffAlphaFirst_of_not_isPositiveCrossing hq]
-    simp [pushOffAlphaLeft_pushOffAlphaFirst, pushOffAlphaRight_pushOffAlphaFirst,
-      pushOffAlphaLeft_pushOffAlphaSecond, pushOffAlphaRight_pushOffAlphaSecond,
-      pushOffGammaLeft_betaNext_symm_inl, pushOffGammaRight_betaNext_symm_inl, pushOffGammaLeft_inr,
-      pushOffGammaRight_inr, hq, h₁, h₂]
+    simp [hq, h₁, h₂]
 
 /-- The crossing of `β` and `γ` at `θⱼᵏ` in the push-off triple. -/
 private theorem pushOffCrossing_betaGamma (x : Fin n × Fin 2) :
@@ -921,8 +915,8 @@ theorem pushOffSmallTriangle_inr_inr (x : (H.pushOffTriple p hp).alphaBeta.Gener
   (rfl)
 
 /-- The `α`-part of the boundary of a domain carried by the pieces of the thin region and vanishing
-on the pieces ending at the points of `α ∩ β`: along every `α`-arc it runs from the copy `q'` of
-each point `q` to `q` with the multiplicity of the piece starting at `q`. -/
+on the pieces ending at the points of `α ∩ β`: along every `α`-arc it runs from each point `q` to
+its copy `q'` with the multiplicity of the piece starting at `q`. -/
 private theorem pushOffTriple_alphaArcBoundary_alphaBoundary
     {D : Region ⊕ (Point ⊕ Fin n × Fin 2) → ℤ} (hinl : ∀ r, D (.inl r) = 0)
     (hprev : ∀ q, D (.inr ((H.pushOffBetaNext p hp).symm (.inl q))) = 0) :
@@ -1025,9 +1019,9 @@ theorem pushOffStrip_inr_inr (j : Fin n) (y : Fin n × Fin 2) :
   (rfl)
 
 /-- The `α`-arcs of the push-off triple have a region of `H`, a piece starting at a point of
-`α ∩ β`, or the piece ending at such a point on each side; so a domain carried by the pieces at the
-points of `β ∩ γ` whose multiplicities agree on the two pieces next to every point of `α ∩ β` has
-no `α`-boundary. -/
+`α ∩ β`, or the piece ending at such a point on each side; so a domain vanishing on the regions
+of `H`, with equal multiplicities on the two pieces next to every point of `α ∩ β`, has no
+`α`-boundary. -/
 private theorem pushOffTriple_alphaBoundary_eq_zero {D : Region ⊕ (Point ⊕ Fin n × Fin 2) → ℤ}
     (hinl : ∀ r, D (.inl r) = 0)
     (hprev : ∀ q, D (.inr ((H.pushOffBetaNext p hp).symm (.inl q))) = D (.inr (.inl q))) :
@@ -1041,58 +1035,51 @@ private theorem pushOffTriple_alphaBoundary_eq_zero {D : Region ⊕ (Point ⊕ F
         pushOffTriple_alphaRight_pushOffAlphaFirst_of_not_isPositiveCrossing hq, hprev]
   · simp [hinl]
 
+/-- A domain vanishing on the regions of `H`, with equal multiplicities on the two pieces next to
+every point of `α ∩ β`, is a domain of `(β, γ)` from the generator `pushOffTheta H p hp a` through
+`θⱼ⁰` to the one through `θⱼ¹` with the same other points, when along every `βᵢ` both the piece
+starting at `pᵢ` plus the bigon and the bigon plus the piece starting at `θᵢ¹` have multiplicity
+`1` for `i = j` and `0` otherwise. -/
+private theorem isBetaGammaDomainBetween_pushOffTheta_update {a : Fin n → Fin 2} {j : Fin n}
+    (ha : a j = 0) {D : Region ⊕ (Point ⊕ Fin n × Fin 2) → ℤ} (hinl : ∀ r, D (.inl r) = 0)
+    (hprev : ∀ q, D (.inr ((H.pushOffBetaNext p hp).symm (.inl q))) = D (.inr (.inl q)))
+    (hfirst : ∀ i, D (.inr (.inl (p i))) + D (.inr (.inr (i, 0))) = if i = j then 1 else 0)
+    (hsecond : ∀ i, D (.inr (.inr (i, 0))) + D (.inr (.inr (i, 1))) = if i = j then 1 else 0) :
+    (H.pushOffTriple p hp).IsBetaGammaDomainBetween (H.pushOffTheta p hp a)
+      (H.pushOffTheta p hp (Function.update a j 1)) D := by
+  refine HeegaardTripleRegionSystem.isBetaGammaDomainBetween_iff.2
+    ⟨pushOffTriple_alphaBoundary_eq_zero hinl hprev, funext fun y => ?_, funext fun y => ?_⟩
+  · rcases y with q | ⟨i, k⟩
+    · simp [hinl, hprev]
+    · have h₁ := hfirst i
+      have h₂ := hsecond i
+      rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;> by_cases hi : i = j <;>
+        simp [hinl, hi, ha] at h₁ h₂ ⊢ <;> linarith
+  · rcases y with ⟨i, k⟩ | q
+    · have h₁ := hfirst i
+      have h₂ := hsecond i
+      rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;> by_cases hi : i = j <;>
+        simp [hinl, hi, ha] at h₁ h₂ ⊢ <;> linarith
+    · simp [hinl, hprev]
+
 /-- **The bigon of the push-off triple** is a domain of `(β, γ)` from every generator through
 `θⱼ⁰` to the generator through `θⱼ¹` with the same other points. -/
 theorem isBetaGammaDomainBetween_pushOffBigon {a : Fin n → Fin 2} {j : Fin n} (ha : a j = 0) :
     (H.pushOffTriple p hp).IsBetaGammaDomainBetween (H.pushOffTheta p hp a)
       (H.pushOffTheta p hp (Function.update a j 1)) (pushOffBigon Point Region j) := by
-  have hprev (q : Point) :
-      pushOffBigon Point Region j (.inr ((H.pushOffBetaNext p hp).symm (.inl q))) = 0 := by
-    rcases pushOffBetaNext_symm_inl_eq_or hp q with ⟨h, -⟩ | ⟨h, -⟩ <;> simp [h]
-  refine HeegaardTripleRegionSystem.isBetaGammaDomainBetween_iff.2
-    ⟨pushOffTriple_alphaBoundary_eq_zero (fun r => rfl) (by simp [hprev]), funext fun y => ?_,
-      funext fun y => ?_⟩
-  · rcases y with q | ⟨i, k⟩
-    · simp [hprev]
-    · by_cases hi : i = j
-      · subst hi
-        rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;> simp [ha]
-      · rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;>
-          simp [hi]
-  · rcases y with ⟨i, k⟩ | q
-    · by_cases hi : i = j
-      · subst hi
-        rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;> simp [ha]
-      · rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;>
-          simp [hi]
-    · simp [hprev]
+  refine isBetaGammaDomainBetween_pushOffTheta_update ha (fun r => rfl) (fun q => ?_)
+    (fun i => by simp) (fun i => by simp)
+  rcases pushOffBetaNext_symm_inl_eq_or hp q with ⟨h, -⟩ | ⟨h, -⟩ <;> simp [h]
 
 /-- **The thin region to the right of `βⱼ`** is a domain of `(β, γ)` from every generator through
 `θⱼ⁰` to the generator through `θⱼ¹` with the same other points. -/
 theorem isBetaGammaDomainBetween_pushOffStrip {a : Fin n → Fin 2} {j : Fin n} (ha : a j = 0) :
     (H.pushOffTriple p hp).IsBetaGammaDomainBetween (H.pushOffTheta p hp a)
       (H.pushOffTheta p hp (Function.update a j 1)) (H.pushOffStrip j) := by
-  have hprev (q : Point) : H.pushOffStrip j (.inr ((H.pushOffBetaNext p hp).symm (.inl q))) =
-      H.pushOffStrip j (.inr (.inl q)) := by
-    rcases pushOffBetaNext_symm_inl_eq_or hp q with ⟨h, -⟩ | ⟨h, -⟩ <;>
-      simp [h, H.beta_betaNext_symm]
-  refine HeegaardTripleRegionSystem.isBetaGammaDomainBetween_iff.2
-    ⟨pushOffTriple_alphaBoundary_eq_zero (fun r => rfl) hprev, funext fun y => ?_,
-      funext fun y => ?_⟩
-  · rcases y with q | ⟨i, k⟩
-    · simp [hprev]
-    · by_cases hi : i = j
-      · subst hi
-        rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;> simp [ha, hp]
-      · rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;>
-          simp [hi, hp]
-  · rcases y with ⟨i, k⟩ | q
-    · by_cases hi : i = j
-      · subst hi
-        rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;> simp [ha, hp]
-      · rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;>
-          simp [hi, hp]
-    · simp [hprev]
+  refine isBetaGammaDomainBetween_pushOffTheta_update ha (fun r => rfl) (fun q => ?_)
+    (fun i => by simp [hp]) (fun i => by simp)
+  rcases pushOffBetaNext_symm_inl_eq_or hp q with ⟨h, -⟩ | ⟨h, -⟩ <;>
+    simp [h, H.beta_betaNext_symm]
 
 /-- The difference of the two bigons from `θⱼ⁰` to `θⱼ¹` is a periodic domain of `(β, γ)`.
 Geometrically it is the thin annulus between `βⱼ` and `γⱼ`, whose boundary is `βⱼ - γⱼ`; only
