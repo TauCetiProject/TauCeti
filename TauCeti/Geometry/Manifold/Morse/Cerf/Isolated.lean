@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.Morse.Hessian
 import Mathlib.Topology.DiscreteSubset
 import TauCeti.Analysis.Calculus.Morse.Cerf.Persistence
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 
 /-!
 # Birth–death points of a family on a manifold are isolated degeneracies
@@ -34,14 +33,15 @@ Together with the density of the families with only birth–death degeneracies o
 (`TauCeti.dense_setOf_hasManifoldBirthDeathCriticalPointsOn`), this is the statement of Cerf's
 theorem that a generic one-parameter family has only isolated birth–death degeneracies.
 
-Both results are read off their Euclidean counterparts,
-`TauCeti.HasBirthDeathCriticalPointsOn.eventually_isNondegenerateCriticalPoint` and
-`TauCeti.eventually_isNondegenerateCriticalPoint_of_fderiv_eq_zero`, in the preferred chart at
-`x`. The map `(s, y) ↦ (s, φ y)`, with `φ` the extended chart at `x`, is injective on its source,
-so it sends punctured neighbourhoods of `(t, x)` to punctured neighbourhoods of `(t, φ x)`, and on
-the source of the chart both criticality and nondegeneracy of `y` may be read in `φ`
-(`TauCeti.mvfderiv_eq_zero_iff_fderiv_comp_extend_symm_eq_zero` and
-`TauCeti.isManifoldNondegenerateCriticalPoint_iff_of_mem_maximalAtlas`).
+The isolation is read off its Euclidean counterpart,
+`TauCeti.HasBirthDeathCriticalPointsOn.eventually_isNondegenerateCriticalPoint`, in the preferred
+chart at `x`. The map `(s, y) ↦ (s, φ y)`, with `φ` the extended chart at `x`, sends punctured
+neighbourhoods of `(t, x)` to punctured neighbourhoods of `(t, φ x)`
+(`ModelWithCorners.tendsto_prodMk_extChartAt_nhdsNE`), and on the source of the chart both
+criticality and nondegeneracy of `y` may be read in `φ`
+(`TauCeti.mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_mem_source` and
+`TauCeti.isManifoldNondegenerateCriticalPoint_iff_of_mem_maximalAtlas`). The finiteness follows
+from the isolation by compactness (`IsCompact.finite_sdiff_of_mem_codiscreteWithin`).
 
 ## Main results
 
@@ -72,46 +72,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I 3 M] {f : ℝ → M → ℝ} {t : ℝ} {x : M}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I 3 M] in
-/-- Reading the manifold variable in the extended chart at `x` sends punctured neighbourhoods of
-`(t, x)` to punctured neighbourhoods of `(t, φ x)`, since the chart is injective on its source. -/
-private theorem tendsto_prodMk_extChartAt_nhdsNE (t : ℝ) (x : M) :
-    Tendsto (fun z : ℝ × M ↦ (z.1, extChartAt I x z.2)) (𝓝[≠] (t, x))
-      (𝓝[≠] (t, extChartAt I x x)) := by
-  have hcont : ContinuousAt (fun z : ℝ × M ↦ (z.1, extChartAt I x z.2)) (t, x) :=
-    continuousAt_fst.prodMk ((continuousAt_extChartAt (I := I) x).comp_of_eq continuousAt_snd rfl)
-  refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-    (hcont.tendsto.mono_left nhdsWithin_le_nhds) ?_
-  filter_upwards [nhdsWithin_le_nhds (continuousAt_snd.preimage_mem_nhds
-    (extChartAt_source_mem_nhds (I := I) x)), self_mem_nhdsWithin] with z hz hzx
-  refine mem_compl_singleton_iff.2 fun h ↦ hzx ?_
-  simp only [Prod.mk.injEq] at h
-  exact Prod.ext h.1 ((extChartAt I x).injOn hz (mem_extChartAt_source x) h.2)
-
-omit [FiniteDimensional ℝ E] in
-/-- On the source of the chart at `x`, a critical point of `f s` on `M` is a critical point of the
-coordinate expression of `f s` in the extended chart at `x`. -/
-private theorem mem_criticalPoints_iff_fderiv_comp_extChartAt_symm {s : ℝ} {y : M}
-    (hy : y ∈ (chartAt H x).source) :
-    y ∈ criticalPoints I (f s) ↔
-      fderiv ℝ (fun y' ↦ f s ((extChartAt I x).symm y')) (extChartAt I x y) = 0 :=
-  mem_criticalPoints.trans (mvfderiv_eq_zero_iff_fderiv_comp_extend_symm_eq_zero
-    (IsManifold.maximalAtlas_subset_of_le (m := 1) (by norm_num)
-      (IsManifold.chart_mem_maximalAtlas (n := 3) x)) hy)
-
-omit [FiniteDimensional ℝ E] in
-/-- On the source of the chart at `x`, a nondegenerate critical point of `f s` on `M` is a
-nondegenerate critical point of the coordinate expression of `f s` in the extended chart at
-`x`. -/
-private theorem isManifoldNondegenerateCriticalPoint_iff_comp_extChartAt_symm {s : ℝ} {y : M}
-    (hy : y ∈ (chartAt H x).source) :
-    IsManifoldNondegenerateCriticalPoint I (f s) y ↔
-      IsNondegenerateCriticalPoint (fun y' ↦ f s ((extChartAt I x).symm y'))
-        (extChartAt I x y) :=
-  isManifoldNondegenerateCriticalPoint_iff_of_mem_maximalAtlas
-    (IsManifold.maximalAtlas_subset_of_le (m := 2) (by norm_num)
-      (IsManifold.chart_mem_maximalAtlas (n := 3) x)) hy
-
 namespace HasManifoldBirthDeathCriticalPointsOn
 
 /-- **Degeneracies are isolated at a point where only birth–death degeneracies occur.** Let `f t`
@@ -133,11 +93,13 @@ theorem eventually_isManifoldNondegenerateCriticalPoint
       (mem_chart_source H x)
   have hE := HasBirthDeathCriticalPointsOn.eventually_isNondegenerateCriticalPoint
     (hasManifoldBirthDeathCriticalPointsOn_singleton_iff.1 h) hg
-  filter_upwards [(tendsto_prodMk_extChartAt_nhdsNE t x).eventually hE,
-    nhdsWithin_le_nhds (continuousAt_snd.preimage_mem_nhds (chart_source_mem_nhds H x))]
+  filter_upwards [(I.tendsto_prodMk_extChartAt_nhdsNE t x).eventually hE,
+    nhdsWithin_le_nhds (continuousAt_snd.preimage_mem_nhds (extChartAt_source_mem_nhds (I := I) x))]
     with z hz hzs hzc
-  exact (isManifoldNondegenerateCriticalPoint_iff_comp_extChartAt_symm hzs).2
-    (hz ((mem_criticalPoints_iff_fderiv_comp_extChartAt_symm hzs).1 hzc))
+  -- Criticality and nondegeneracy of `z.2` are both read in the chart at `x`.
+  exact (isManifoldNondegenerateCriticalPoint_iff_of_mem_maximalAtlas
+    (IsManifold.chart_mem_maximalAtlas x) (by rwa [← extChartAt_source (I := I)])).2
+    (hz ((mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_mem_source hzs).1 hzc))
 
 /-- **A family with only birth–death degeneracies has finitely many of them in a compact set.** Let
 `f t` be a family of functions on a boundaryless finite-dimensional manifold with only birth–death
