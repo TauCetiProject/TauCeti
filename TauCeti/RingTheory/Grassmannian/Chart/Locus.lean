@@ -128,7 +128,7 @@ chart locus of `N` at `1 ⊗ₜ x` extends to the unit ideal of `B`, that is, ex
 `Spec B ⟶ Spec A` factors through the basic open `D(chartLocus N (1 ⊗ₜ x))`. -/
 theorem map_mem_chart_iff (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) (x : Fin k → M) :
     map f N ∈ chart B (fun i ↦ (1 : B) ⊗ₜ[R] x i) ↔
-      (chartLocus N (fun i ↦ (1 : A) ⊗ₜ[R] x i)).map f = ⊤ := by
+      (chartLocus N (fun i ↦ (1 : A) ⊗ₜ[R] x i)).map (f : A →+* B) = ⊤ := by
   algebraize [f.toRingHom]
   set Q := (A ⊗[R] M) ⧸ N.toSubmodule
   set g := baseChangeMkQ B N.toSubmodule

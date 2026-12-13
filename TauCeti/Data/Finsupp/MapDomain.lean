@@ -39,6 +39,9 @@ Restricting `Finsupp.single a m` to a predicate gives `Finsupp.single ⟨a, ha�
 holds at `a` (`Finsupp.subtypeDomain_single_of_pos`), and `0` otherwise
 (`Finsupp.subtypeDomain_single_of_neg`).
 
+The push-forward along a monotone map out of a linear order is supported on a chain
+(`Finsupp.isChain_support_mapDomain`).
+
 Pushing forward along a strictly monotone map of linearly ordered indices preserves and reflects
 the strict and non-strict lexicographic orders, since the relabeled functions vanish off the image
 and the order relabels the positions where they first differ.
@@ -255,6 +258,15 @@ theorem sum_mapDomain_index_le {α β M N : Type*} [AddCommMonoid M] [AddCommMon
     _ = ∑ a ∈ c.support with f a = f a₀, h (f a) (c a) :=
         Finset.sum_congr rfl fun a ha ↦ by rw [(Finset.mem_filter.1 ha).2]
 
+/-- The push-forward of a finitely supported function along a monotone map out of a linear order is
+supported on a chain: its support lies in the range of the map. -/
+theorem isChain_support_mapDomain {α β M : Type*} [LinearOrder α] [Preorder β] [AddCommMonoid M]
+    {f : α → β} (hf : Monotone f) (v : α →₀ M) :
+    IsChain (· ≤ ·) ((v.mapDomain f).support : Set β) := by
+  classical
+  refine hf.isChain_range.mono fun b hb ↦ ?_
+  obtain ⟨a, -, rfl⟩ := Finset.mem_image.1 (mapDomain_support (Finset.mem_coe.1 hb))
+  exact Set.mem_range_self a
 
 /-- Summing an additive function over the push-forward along `x` of the finitely supported
 function on a finite type with values `α` is summing over the indices, provided the summand

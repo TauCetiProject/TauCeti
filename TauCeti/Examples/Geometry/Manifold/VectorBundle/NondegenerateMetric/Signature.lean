@@ -22,8 +22,9 @@ Examples of constant nondegenerate metrics on normed spaces, which are
 `ContMDiffNondegenerateMetric`s of every regularity class `C^k`, and their signatures.
 
 * For a finite-dimensional real inner product space `E`, the Minkowski metric
-  `((t, x), (s, y)) ↦ −ts + ⟪x, y⟫` on `ℝ × E`, given by the Lorentz form `TauCeti.lorentzForm`,
-  has signature `(dim E, 1)`, so it is Lorentzian.
+  `((t, x), (s, y)) ↦ −ts + ⟪x, y⟫` on `ℝ × E` is the Lorentzian metric
+  `TauCeti.Manifold.minkowskiMetric`, of signature `(dim E, 1)` by
+  `TauCeti.Manifold.signature_minkowskiMetric`.
 * The Euclidean metric `⟪x, y⟫` on `E`, Mathlib's `riemannianMetricVectorSpace E`, has signature
   `(dim E, 0)`; on a real Hilbert space it is strong.
 * `−dt² − dx² + dy²` on `ℝ × (ℝ × ℝ)` is nondegenerate of signature `(1, 2)`, so it is not
@@ -80,38 +81,7 @@ theorem isStrong_euclidean [CompleteSpace E] (k : ℕ∞ω) : (euclidean E k).Is
 
 end Euclidean
 
-/-! ### Lorentzian and other signatures -/
-
-section Lorentzian
-
-variable (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The Minkowski metric `((t, x), (s, y)) ↦ −ts + ⟪x, y⟫` on `ℝ × E`, of class `C^k`. -/
-def minkowski (k : ℕ∞ω) : ContMDiffNondegenerateMetric (I := 𝓘(ℝ, ℝ × E)) (M := ℝ × E) k :=
-  const lorentzForm (toBilinForm_lorentzForm (E := E) ▸ isSymm_minkowskiForm)
-    (toBilinForm_lorentzForm (E := E) ▸ nondegenerate_minkowskiForm)
-
-/-- The Minkowski metric pairs `(t, x)` and `(s, y)` to `−ts + ⟪x, y⟫`. -/
-@[simp]
-theorem minkowski_apply (k : ℕ∞ω) (p : ℝ × E) (u v : TangentSpace 𝓘(ℝ, ℝ × E) p) :
-    minkowski E k p u v = -(u.1 * v.1) + ⟪u.2, v.2⟫_ℝ := by
-  rw [minkowski, const_apply, neg_add_eq_sub]
-  -- `lorentzForm_apply` read at `u v : TangentSpace 𝓘(ℝ, ℝ × E) p = ℝ × E`.
-  exact lorentzForm_apply u v
-
-/-- **Check.** For a finite-dimensional real inner product space `E`, the metric
-`−ts + ⟪x, y⟫` on `ℝ × E` has signature `(dim E, 1)`. -/
-theorem signature_minkowski [FiniteDimensional ℝ E] (k : ℕ∞ω) (p : ℝ × E) :
-    (minkowski E k).signature p = (Module.finrank ℝ E, 1) := by
-  rw [minkowski, signature_const]
-  simp [toBilinForm_lorentzForm]
-
-/-- **Check.** The metric `−ts + ⟪x, y⟫` on `ℝ × E` is Lorentzian. -/
-theorem isLorentzian_minkowski [FiniteDimensional ℝ E] (k : ℕ∞ω) :
-    (minkowski E k).IsLorentzian :=
-  (isLorentzian_iff_signature _).2 fun p ↦ by rw [signature_minkowski]
-
-end Lorentzian
+/-! ### Other signatures -/
 
 /-- The metric `−dt² − dx² + dy²` on `ℝ × (ℝ × ℝ)`, of class `C^k`: the orthogonal product of
 `−dt²` with the Minkowski form `−dx² + dy²` on `ℝ × ℝ`. -/

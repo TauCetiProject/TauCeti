@@ -392,7 +392,7 @@ theorem IsRoot.coeff_mul_eval_derivative_eq_neg_coeff_eval_trunc {P : R⟦X⟧[X
       ← PowerSeries.coeff_zero_eq_constantCoeff_apply]
     simp [x, Polynomial.coeff_coe, PowerSeries.coeff_trunc, Nat.pos_of_ne_zero hk]
   -- Expand `P (x + tᵏ w)` to first order; the remainder is divisible by `t ^ (2 * k)`.
-  obtain ⟨K, hK⟩ := P.binomExpansion x (α - x)
+  obtain ⟨K, hK⟩ := P.binom_expansion x (α - x)
   rw [add_sub_cancel, hα.eq_zero, hw] at hK
   have hK' : P.eval x + PowerSeries.X ^ k * (P.derivative.eval x * w +
       PowerSeries.X ^ k * (K * w ^ 2)) = 0 := by

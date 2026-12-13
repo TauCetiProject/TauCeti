@@ -56,7 +56,7 @@ theorem memLp_id_compoundPoissonMeasure {p : ℝ≥0∞} (hp_top : p ≠ ∞)
     exact AEStronglyMeasurable.sum_measure fun n ↦
       (μ.memLp_id_convolutionPower hμ n).aestronglyMeasurable.smul_measure _
   rcases eq_or_ne p 0 with rfl | hp
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hmeas
+  · exact memLp_zero_iff.2 ⟨hmeas, measure_lt_top _ _⟩
   have hp_real : 0 < p.toReal := ENNReal.toReal_pos hp hp_top
   rw [← integrable_norm_rpow_iff hmeas hp hp_top]
   simp only [id_eq]

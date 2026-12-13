@@ -122,6 +122,14 @@ theorem secondEigenvalue_le_iff (R : V × P → V × P) {c : ℝ} :
   simpa using
     abs_dotProduct_normAdj_mulVec_le_secondEigenvalue R (x := 0) (by simp) (by simp)
 
+/-- With at most one vertex, the spectral parameter vanishes: the only vector of coordinate sum
+zero is `0`. -/
+@[simp] theorem secondEigenvalue_eq_zero_of_subsingleton [Subsingleton V] (R : V × P → V × P) :
+    secondEigenvalue R = 0 := by
+  refine le_antisymm ((secondEigenvalue_le_iff R).2 fun x hx _ ↦ ?_) (secondEigenvalue_nonneg R)
+  have hx0 : x = 0 := funext fun v ↦ by rwa [Fintype.sum_subsingleton _ v] at hx
+  simp [hx0]
+
 /-- The defining bound of `secondEigenvalue R`, without normalizing the vector: for `x` with
 coordinate sum zero, `|x ⬝ᵥ (normAdj R *ᵥ x)| ≤ secondEigenvalue R * (x ⬝ᵥ x)`. -/
 theorem abs_dotProduct_normAdj_mulVec_le_secondEigenvalue_mul (R : V × P → V × P)
