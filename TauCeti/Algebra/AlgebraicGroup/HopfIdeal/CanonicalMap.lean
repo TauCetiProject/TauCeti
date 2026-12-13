@@ -117,7 +117,8 @@ private theorem canonicalMap_injective_of_le_span [Module.Flat R H] (I : HopfIde
   let σ := HopfAlgebra.tensorShearMulRight (R := R) (H := H)
   let q := mapOfCompatibleSMul B R R H H
   -- Undoing the shear and balancing over `B` kills `H ⊗ I`.
-  have hker : Ideal.rightTensorIdeal R H I.toIdeal ≤ RingHom.ker (q.comp σ.symm.toAlgHom) := by
+  have hker : Ideal.rightTensorIdeal R H I.toIdeal ≤
+      RingHom.ker (q.comp σ.symm.toAlgHom : H ⊗[R] H →+* H ⊗[B] H) := by
     rw [Ideal.rightTensorIdeal_le_iff]
     refine hI.trans (Ideal.span_le.mpr ?_)
     rintro b ⟨hb, hb0⟩
@@ -139,7 +140,7 @@ private theorem canonicalMap_injective_of_le_span [Module.Flat R H] (I : HopfIde
       exact hq w
     apply Ideal.mem_comap.mpr
     apply RingHom.mem_ker.mpr
-    rw [AlgHom.comp_apply]
+    rw [RingHom.coe_coe, AlgHom.comp_apply]
     have hinclude : includeRight.toRingHom b = (1 : H) ⊗ₜ[R] b := by
       exact (congrFun (AlgHom.coe_toRingHom includeRight) b).trans
         (Algebra.TensorProduct.includeRight_apply (R := R) (A := H) b)

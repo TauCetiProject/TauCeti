@@ -15,16 +15,15 @@ import Mathlib.FieldTheory.Finite.Trace
 # Power sums over finite fields
 
 Let `F` be a finite field with `q` elements. Mathlib computes `∑ x, x ^ m = 0` for `m < q - 1`
-(`FiniteField.sum_pow_lt_card_sub_one`) and the sums of powers over the units
-(`FiniteField.sum_pow_units`). This file computes `∑ x, x ^ m` for every `0 < m`: the sum is `-1`
-when `q - 1` divides `m` and `0` otherwise. In particular for `m < 2 (q - 1)` the sum is `-1`
-at `m = q - 1` and `0` otherwise. Consequently the sum of the values of a polynomial of degree
-below `2 (q - 1)` is minus its coefficient of `X ^ (q - 1)`; this computes point counts of curves
-modulo the characteristic. The power sums also give two sums used for Jacobi and Gauss sums.
+(`FiniteField.sum_pow_lt_card_sub_one`) and, for every `m ≠ 0`, shows that the sum is `-1` when
+`q - 1` divides `m` and `0` otherwise (`FiniteField.sum_pow_of_ne_zero`). This file deduces that
+for `m < 2 (q - 1)` the sum is `-1` at `m = q - 1` and `0` otherwise. Consequently the sum of the
+values of a polynomial of degree below `2 (q - 1)` is minus its coefficient of `X ^ (q - 1)`; this
+computes point counts of curves modulo the characteristic. The power sums also give two sums used
+for Jacobi and Gauss sums.
 
 ## Main results
 
-* `TauCeti.FiniteField.sum_pow_of_pos`: `∑ x, x ^ m = if q - 1 ∣ m then -1 else 0` for `0 < m`.
 * `TauCeti.FiniteField.sum_pow_of_lt`: `∑ x, x ^ m = if m = q - 1 then -1 else 0` for
   `m < 2 (q - 1)`.
 * `TauCeti.FiniteField.sum_eval_of_natDegree_lt`: `∑ x, g(x) = -g.coeff (q - 1)` for a polynomial
@@ -46,27 +45,13 @@ namespace FiniteField
 
 variable {F : Type*} [Field F] [Fintype F]
 
-/-- The power sums `∑ x, x ^ m` of a finite field of cardinality `q`, for `0 < m`: the sum is `-1`
-when `q - 1` divides `m` and `0` otherwise. -/
-theorem sum_pow_of_pos {m : ℕ} (hm : 0 < m) :
-    ∑ x : F, x ^ m = if Fintype.card F - 1 ∣ m then -1 else 0 := by
-  classical
-  rw [← _root_.FiniteField.sum_pow_units]
-  let ι : Fˣ ↪ F := ⟨(↑), Units.val_injective⟩
-  refine Eq.trans ?_ (Finset.sum_map univ ι (· ^ m))
-  refine (Finset.sum_subset (subset_univ _) fun x _ hx ↦ ?_).symm
-  have : x = 0 := by
-    by_contra h
-    exact hx (mem_map.2 ⟨Units.mk0 x h, mem_univ _, rfl⟩)
-  simp [this, hm.ne']
-
 /-- The power sums `∑ x, x ^ m` of a finite field of cardinality `q`, for `m < 2 (q - 1)`. -/
 theorem sum_pow_of_lt {m : ℕ} (hm' : m < 2 * (Fintype.card F - 1)) :
     ∑ x : F, x ^ m = if m = Fintype.card F - 1 then -1 else 0 := by
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · have := Fintype.one_lt_card (α := F)
     rw [_root_.FiniteField.sum_pow_lt_card_sub_one _ _ (by omega), ite_eq_right (by omega)]
-  rw [sum_pow_of_pos hm]
+  rw [_root_.FiniteField.sum_pow_of_ne_zero F m hm.ne']
   congr 1
   refine propext ⟨fun ⟨k, hk⟩ ↦ ?_, fun h ↦ h ▸ dvd_rfl⟩
   have hk1 : k = 1 := by

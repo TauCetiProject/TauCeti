@@ -100,7 +100,7 @@ theorem fullCycleType_translation [Fintype F] [DecidableEq F]
     (hright : g.right = 1) (hleft : g.left ≠ 1) :
     (MulAction.toPerm g : Equiv.Perm F).fullCycleType = {Fintype.card F} := by
   have h := cycleType_translation g hp hright hleft
-  have hsupp : (MulAction.toPerm g : Equiv.Perm F).support.card = Fintype.card F := by
+  have hsupp : (MulAction.toPerm g : Equiv.Perm F).supportFinset.card = Fintype.card F := by
     rw [← sum_cycleType, h, Multiset.sum_singleton]
   rw [fullCycleType_def, parts_partition, h, hsupp, Nat.sub_self, Multiset.replicate_zero, add_zero]
 
@@ -137,7 +137,7 @@ variable [Fintype F] [DecidableEq F]
 /-- The permutation induced by an affine map with nontrivial linear part `a` moves every point
 but one. -/
 theorem card_support_toPerm_of_right_ne_one {g : AffineGroup F} (hg : g.right ≠ 1) :
-    (MulAction.toPerm g : Equiv.Perm F).support.card = Fintype.card F - 1 := by
+    (MulAction.toPerm g : Equiv.Perm F).supportFinset.card = Fintype.card F - 1 := by
   have h := (card_support_add_one_eq_card_iff_existsUnique_fixedPoint
     (MulAction.toPerm g : Equiv.Perm F)).mpr (existsUnique_smul_eq_self hg)
   omega
@@ -151,7 +151,7 @@ theorem cycleType_toPerm_of_right_ne_one {g : AffineGroup F} (hg : g.right ≠ 1
   obtain ⟨c, hc, -⟩ := existsUnique_smul_eq_self hg
   rw [← card_support_toPerm_of_right_ne_one hg]
   refine cycleType_eq_replicate_of_forall_minimalPeriod_eq fun x hx => ?_
-  rw [mem_support, MulAction.toPerm_apply] at hx
+  rw [mem_supportFinset_iff, MulAction.toPerm_apply] at hx
   have hσ : ⇑(MulAction.toPerm g : Equiv.Perm F) = (g • ·) := funext (MulAction.toPerm_apply g)
   rw [← period_eq_orderOf_right (x := x) hc fun hxc => hx (by rw [hxc]; exact hc),
     period_eq_minimalPeriod, hσ]
