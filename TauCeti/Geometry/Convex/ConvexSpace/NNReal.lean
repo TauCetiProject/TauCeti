@@ -98,7 +98,7 @@ open Convexity
 /-- The barycenter of the standard simplex, with weights in `ℝ≥0`, has every weight equal to
 `(card X)⁻¹`. -/
 @[simp]
-theorem weights_toNNReal_barycenter {X : Type*} [Fintype X] [Nonempty X] (i : X) :
+theorem weights_toNNReal_barycenter_apply {X : Type*} [Fintype X] [Nonempty X] (i : X) :
     (StdSimplex.barycenter : StdSimplex ℝ X).toNNReal.weights i = (Fintype.card X : ℝ≥0)⁻¹ :=
   NNReal.coe_injective <| by simp [StdSimplex.weights_barycenter_apply]
 

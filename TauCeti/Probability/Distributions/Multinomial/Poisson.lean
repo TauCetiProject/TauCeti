@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Multinomial.Basic
 public import TauCeti.Probability.Distributions.Poisson.Sum
 public import TauCeti.Probability.HasLaw
 import TauCeti.Geometry.Convex.ConvexSpace.NNReal
+import TauCeti.Probability.Distributions.Poisson.MeanMass
 
 /-!
 # Poisson allocation and conditioning
@@ -18,6 +19,7 @@ produces independent Poisson counts. Conversely, conditioning independent Poisso
 their total gives a multinomial law with weights proportional to their rates. So, when the total
 has nonzero Poisson mass, the multinomial law is at most the product of the Poisson laws divided
 by that mass.
+For `m ≥ 1` trials and the total `m`, the inverse of this mass is at most `e √m`.
 
 The measure identity uses `Measure.bind` for allocation and `Measure.pi` for independence.
 Zero category weights and zero rates are allowed; conditioning is asserted to be a probability
@@ -128,6 +130,20 @@ theorem _root_.Convexity.StdSimplex.multinomialMeasure_le_smul_pi_poissonMeasure
       (poissonMeasure r {n})⁻¹ • Measure.pi (fun i => poissonMeasure (r * p.weights i)) := by
   rw [← inv_smul_restrict_pi_poissonMeasure_mul_weights p n hn]
   exact smul_le_smul_left _ Measure.restrict_le_self
+
+/-- For `m ≥ 1`, the multinomial law of `m` trials with weights `p` is at most `e √m` times the
+product of the Poisson laws of means `m * pᵢ`. -/
+theorem _root_.Convexity.StdSimplex.multinomialMeasure_le_exp_one_mul_sqrt_smul_pi_poissonMeasure
+    (p : StdSimplex ℝ≥0 ι) {m : ℕ} (hm : 1 ≤ m) :
+    multinomialMeasure m p ≤ ENNReal.ofReal (Real.exp 1 * √(m : ℝ)) •
+      Measure.pi (fun i ↦ poissonMeasure ((m : ℝ≥0) * p.weights i)) := by
+  have hinv := inv_poissonMeasure_natCast_singleton_le (n := m) (by omega)
+  have hPo : poissonMeasure (m : ℝ≥0) {m} ≠ 0 :=
+    (poissonMeasure_singleton_ne_zero_iff _ _).2 (.inl (Nat.cast_ne_zero.2 (by omega)))
+  refine (p.multinomialMeasure_le_smul_pi_poissonMeasure m hPo).trans
+    (Measure.le_iff'.2 fun s ↦ ?_)
+  simp only [smul_apply, smul_eq_mul]
+  exact mul_le_mul_left hinv _
 
 /-- Conditioning independent Poisson counts of rates `r * pᵢ` on a total with nonzero
 probability gives the multinomial law. At rate zero, this includes conditioning on total zero. -/
