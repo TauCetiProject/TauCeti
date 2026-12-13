@@ -31,6 +31,10 @@ and the column of `u ^ i` is `M` shifted by `2 i`), so the product total complex
 
 * `TauCeti.MixedComplex.negativeCyclic`: the negative cyclic complex `CC⁻(M)`, a chain complex
   indexed by `ℤ`, in a preadditive category with products indexed by `ℕ`.
+* `TauCeti.MixedComplex.negativeCyclicπ`: the coefficient of `u ^ i`, the projection
+  `CC⁻(M)_n ⟶ M_{n + 2 i}`.
+* `TauCeti.MixedComplex.negativeCyclicLift`: the morphism into `CC⁻(M)_n` with given
+  coefficients.
 * `TauCeti.MixedComplex.negativeCyclicMap`: the chain map induced by a morphism of mixed
   complexes.
 * `TauCeti.MixedComplex.negativeCyclicFunctor`: `CC⁻` as a functor to chain complexes.
@@ -103,21 +107,39 @@ lemma negativeCyclic_X (n : ℤ) :
     M.negativeCyclic.X n = ∏ᶜ fun i : ℕ ↦ M.complex.X (n + 2 * i) :=
   (rfl)
 
+/-- The coefficient of `u ^ i` in degree `n`, the projection `CC⁻(M)_n ⟶ M_{n + 2 i}`. -/
+noncomputable def negativeCyclicπ (n : ℤ) (i : ℕ) :
+    M.negativeCyclic.X n ⟶ M.complex.X (n + 2 * i) :=
+  Pi.π (fun i : ℕ ↦ M.complex.X (n + 2 * i)) i
+
+/-- The morphism into `CC⁻(M)_n` with the coefficients `c`. -/
+noncomputable def negativeCyclicLift (n : ℤ) {Z : C} (c : ∀ i : ℕ, Z ⟶ M.complex.X (n + 2 * i)) :
+    Z ⟶ M.negativeCyclic.X n :=
+  Pi.lift c
+
+/-- The coefficients of `negativeCyclicLift n c` are the given ones. -/
+@[reassoc (attr := simp)]
+lemma negativeCyclicLift_π (n : ℤ) {Z : C} (c : ∀ i : ℕ, Z ⟶ M.complex.X (n + 2 * i)) (i : ℕ) :
+    M.negativeCyclicLift n c ≫ M.negativeCyclicπ n i = c i :=
+  Pi.lift_comp_π c i
+
+/-- Two morphisms into `CC⁻(M)_n` with the same coefficients are equal. -/
+@[ext]
+lemma negativeCyclic_hom_ext {n : ℤ} {Z : C} {f g : Z ⟶ M.negativeCyclic.X n}
+    (h : ∀ i, f ≫ M.negativeCyclicπ n i = g ≫ M.negativeCyclicπ n i) : f = g :=
+  Pi.hom_ext _ _ h
+
 /-- The `u ^ 0`-coefficient of the differential of `CC⁻(M)` is `b x_0`. -/
 @[simp, reassoc]
 lemma negativeCyclic_d_π_zero (n m : ℤ) :
-    M.negativeCyclic.d n m ≫
-        (Pi.π (fun i : ℕ ↦ M.complex.X (m + 2 * i)) 0 : M.negativeCyclic.X m ⟶ _) =
-      Pi.π (fun i : ℕ ↦ M.complex.X (n + 2 * i)) 0 ≫ M.complex.d _ _ :=
+    M.negativeCyclic.d n m ≫ M.negativeCyclicπ m 0 = M.negativeCyclicπ n 0 ≫ M.complex.d _ _ :=
   Pi.lift_comp_π _ _
 
 /-- The `u ^ (i + 1)`-coefficient of the differential of `CC⁻(M)` is `b x_{i + 1} + B x_i`. -/
 @[simp, reassoc]
 lemma negativeCyclic_d_π_succ (n m : ℤ) (i : ℕ) :
-    M.negativeCyclic.d n m ≫
-        (Pi.π (fun i : ℕ ↦ M.complex.X (m + 2 * i)) (i + 1) : M.negativeCyclic.X m ⟶ _) =
-      Pi.π (fun i : ℕ ↦ M.complex.X (n + 2 * i)) (i + 1) ≫ M.complex.d _ _ +
-        Pi.π (fun i : ℕ ↦ M.complex.X (n + 2 * i)) i ≫ M.B _ _ :=
+    M.negativeCyclic.d n m ≫ M.negativeCyclicπ m (i + 1) =
+      M.negativeCyclicπ n (i + 1) ≫ M.complex.d _ _ + M.negativeCyclicπ n i ≫ M.B _ _ :=
   Pi.lift_comp_π _ _
 
 variable {M} {N P : MixedComplex C}
@@ -135,9 +157,8 @@ noncomputable def negativeCyclicMap (f : M ⟶ N) : M.negativeCyclic ⟶ N.negat
 /-- The coefficients of the chain map induced by a morphism of mixed complexes. -/
 @[simp, reassoc]
 lemma negativeCyclicMap_f_π (f : M ⟶ N) (n : ℤ) (i : ℕ) :
-    (negativeCyclicMap f).f n ≫
-        (Pi.π (fun i : ℕ ↦ N.complex.X (n + 2 * i)) i : N.negativeCyclic.X n ⟶ _) =
-      Pi.π (fun i : ℕ ↦ M.complex.X (n + 2 * i)) i ≫ f.hom.f (n + 2 * i) :=
+    (negativeCyclicMap f).f n ≫ N.negativeCyclicπ n i =
+      M.negativeCyclicπ n i ≫ f.hom.f (n + 2 * i) :=
   Limits.Pi.map_π (fun i : ℕ ↦ f.hom.f (n + 2 * i)) i
 
 /-- The identity of a mixed complex induces the identity of `CC⁻`. -/
