@@ -28,7 +28,7 @@ of `w` at `cosh⁻² s`. These formulas support changes of variable in hypergeom
   `(1 + tanh t) ^ q = exp (-(q * log (cosh t))) * exp (q * t)`.
 * `Complex.one_sub_ofReal_tanh_cpow`:
   `(1 - tanh t) ^ q = exp (-(q * log (cosh t))) * exp (-(q * t))`.
-* `Complex.hasDerivAt_two_mul_cosh_cpow`: the derivative of `(2 cosh s)^σ`.
+* `Complex.hasDerivAt_ofReal_two_mul_cosh_cpow`: the derivative of `(2 cosh s)^σ`.
 * `Complex.hasDerivAt_cpow_mul_comp_inv_ofReal_cosh_sq` and
   `Complex.deriv_deriv_cpow_mul_comp_inv_ofReal_cosh_sq`: the first and second derivatives of
   `(2 cosh s)^σ K w(cosh⁻² s)` under pointwise regularity assumptions on `w`.
@@ -61,7 +61,7 @@ theorem one_sub_ofReal_tanh_cpow (q : ℂ) (t : ℝ) :
 
 /-- The derivative of the complex power `(2 cosh s)^σ` along the real axis: its logarithmic
 derivative is `σ tanh s`. -/
-theorem hasDerivAt_two_mul_cosh_cpow (σ : ℂ) (s : ℝ) :
+theorem hasDerivAt_ofReal_two_mul_cosh_cpow (σ : ℂ) (s : ℝ) :
     HasDerivAt (fun s : ℝ => ((2 * Real.cosh s : ℝ) : ℂ) ^ σ)
       (((2 * Real.cosh s : ℝ) : ℂ) ^ σ * (σ * Real.tanh s)) s := by
   have hc : Complex.cosh s ≠ 0 := by
@@ -84,7 +84,7 @@ theorem hasDerivAt_cpow_mul_comp_inv_ofReal_cosh_sq (σ K : ℂ) {w : ℂ → �
     HasDerivAt (fun s : ℝ => ((2 * Real.cosh s : ℝ) : ℂ) ^ σ * (K * w ((Real.cosh s : ℂ) ^ 2)⁻¹))
       (K * (((2 * Real.cosh s : ℝ) : ℂ) ^ σ * (σ * Real.tanh s * w ((Real.cosh s : ℂ) ^ 2)⁻¹ -
         2 * ((Real.cosh s : ℂ) ^ 2)⁻¹ * Real.tanh s * deriv w ((Real.cosh s : ℂ) ^ 2)⁻¹))) s :=
-  ((hasDerivAt_two_mul_cosh_cpow σ s).mul
+  ((hasDerivAt_ofReal_two_mul_cosh_cpow σ s).mul
     ((hw.hasDerivAt.comp s (hasDerivAt_inv_ofReal_cosh_sq s)).const_mul K)).congr_deriv
     (by simp only [Function.comp_apply]; ring)
 
@@ -116,7 +116,7 @@ theorem deriv_deriv_cpow_mul_comp_inv_ofReal_cosh_sq (σ K : ℂ) {w : ℂ → �
     ((hq t).continuousAt.eventually hw.eventually_analyticAt).mono fun s hs =>
       (hasDerivAt_cpow_mul_comp_inv_ofReal_cosh_sq σ K hs.differentiableAt).deriv
   rw [hd1.deriv_eq]
-  exact (((hasDerivAt_two_mul_cosh_cpow σ t).mul ((((hT.const_mul σ).mul hwq).sub
+  exact (((hasDerivAt_ofReal_two_mul_cosh_cpow σ t).mul ((((hT.const_mul σ).mul hwq).sub
     ((((hq t).const_mul 2).mul hT).mul hw'q)))).const_mul K).deriv.trans
     (by simp only [Pi.mul_apply, Pi.sub_apply, Q, R, q, T]; ring)
 
