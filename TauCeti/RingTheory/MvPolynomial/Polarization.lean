@@ -36,10 +36,18 @@ polynomials on a Cartan subalgebra, where `S` is the set of dominant integral we
 * `TauCeti.MvPolynomial.span_sum_smul_X_pow_eq_homogeneousSubmodule`: the `n`-th powers of the
   linear forms with coefficient vectors in a polynomially dense set span the homogeneous
   polynomials of degree `n`.
+* `TauCeti.MvPolynomial.sum_smul_X_pow_mem_span_iff`: the `n`-th power of the linear form with
+  coefficient vector `c` lies in the span of those with coefficient vectors in `S` if and only if
+  every homogeneous polynomial of degree `n` that vanishes on `S` vanishes at `c`.
+* `TauCeti.MvPolynomial.exists_isHomogeneous_eval_eq`,
+  `TauCeti.MvPolynomial.exists_dual_sum_smul_X_pow_eq`: the duality between linear functionals and
+  homogeneous polynomials behind both.
 
 ## References
 
 * J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, GTM 9, §23.1.
+* A. Pinkus, *Ridge Functions*, Cambridge Tracts in Mathematics 205, Cambridge University Press,
+  2015, Proposition 5.1 and Corollary 5.2.
 -/
 
 public section
@@ -95,5 +103,87 @@ theorem span_sum_smul_X_pow_eq_homogeneousSubmodule (S : Set (σ → K))
       (Finsupp.multinomial_eq d ▸ Nat.multinomial_pos _ _).ne')
   exact hφu <| (hφ hu).trans <|
     Finset.sum_eq_zero fun d hd ↦ by rw [hmono d hd, mul_zero]
+
+/-- **Linear functionals on powers of linear forms are polynomial.** For every linear functional
+`φ` on the polynomials, `x ↦ φ ((∑ i, x i • X i) ^ n)` is the evaluation of a homogeneous
+polynomial of degree `n`. -/
+theorem exists_isHomogeneous_eval_eq {R : Type*} [CommSemiring R]
+    (φ : Module.Dual R (MvPolynomial σ R)) (n : ℕ) :
+    ∃ Q : MvPolynomial σ R, Q.IsHomogeneous n ∧
+      ∀ x : σ → R, eval x Q = φ ((∑ i, x i • X i : MvPolynomial σ R) ^ n) := by
+  classical
+  set D := (Finset.univ : Finset σ).finsuppAntidiag n
+  have hdeg {d : σ →₀ ℕ} (hd : d ∈ D) : d.sum (fun _ m ↦ m) = n := by
+    simpa [Finsupp.sum_fintype] using (Finset.mem_finsuppAntidiag.mp hd).1
+  refine ⟨∑ d ∈ D, monomial d ((d.multinomial : R) * φ (monomial d 1)),
+    IsHomogeneous.sum _ _ _ fun d hd ↦ isHomogeneous_monomial _ ?_, fun x ↦ ?_⟩
+  · simpa [Finsupp.degree_eq_sum, Finsupp.sum_fintype] using hdeg hd
+  have hx := (mem_homogeneousSubmodule n _).mp (sum_smul_X_pow_mem_homogeneousSubmodule x n)
+  conv_rhs => rw [← aeval_X_left_apply ((∑ i, x i • X i : MvPolynomial σ R) ^ n),
+    hx.aeval_eq_sum_finsuppAntidiag, map_sum]
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun d hd ↦ ?_
+  simp only [eval_monomial, coeff_linearCombination_X_pow_of_fintype, hdeg hd, ↓reduceIte,
+    algebraMap_eq, Finsupp.prod_fintype _ _ fun i ↦ pow_zero (x i)]
+  rw [show (∏ i, X i ^ d i : MvPolynomial σ R) = monomial d 1 by
+    simp [monomial_eq, Finsupp.prod_fintype], C_mul', map_smul, smul_eq_mul]
+  ring
+
+/-- **Pairing with a homogeneous component.** For every polynomial `q` and every `n`, some linear
+functional takes the value `eval x (homogeneousComponent n q)` at `(∑ i, x i • X i) ^ n` and
+vanishes at every power `(∑ i, x i • X i) ^ j` with `j ≠ n`. -/
+theorem exists_dual_sum_smul_X_pow_eq (q : MvPolynomial σ K) (n : ℕ) :
+    ∃ Λ : Module.Dual K (MvPolynomial σ K), ∀ (x : σ → K) (j : ℕ),
+      Λ ((∑ i, x i • X i : MvPolynomial σ K) ^ j) =
+        if j = n then eval x (homogeneousComponent n q) else 0 := by
+  classical
+  set D := (Finset.univ : Finset σ).finsuppAntidiag n
+  refine ⟨∑ d ∈ D, (q.coeff d / d.multinomial) • lcoeff K d, fun x j ↦ ?_⟩
+  simp only [LinearMap.coe_sum, Finset.sum_apply, LinearMap.smul_apply, lcoeff_apply,
+    smul_eq_mul, coeff_linearCombination_X_pow_of_fintype]
+  split_ifs with hj
+  · subst hj
+    rw [← aeval_eq_eval, (homogeneousComponent_isHomogeneous j q).aeval_eq_sum_finsuppAntidiag]
+    refine Finset.sum_congr rfl fun d hd ↦ ?_
+    have hdeg : d.sum (fun _ m ↦ m) = j := by
+      simpa [Finsupp.sum_fintype] using (Finset.mem_finsuppAntidiag.mp hd).1
+    have hmult : (d.multinomial : K) ≠ 0 :=
+      Nat.cast_ne_zero.mpr (Finsupp.multinomial_eq d ▸ Nat.multinomial_pos _ _).ne'
+    simp only [hdeg, ↓reduceIte, coeff_homogeneousComponent, Finsupp.degree_eq_sum,
+      Finsupp.prod_fintype _ _ fun i ↦ pow_zero (x i), Algebra.algebraMap_self,
+      RingHom.id_apply]
+    have hdeg' : ∑ i, d i = j := by simpa [Finsupp.sum_fintype] using hdeg
+    simp only [hdeg', ↓reduceIte]
+    field_simp
+  · refine Finset.sum_eq_zero fun d hd ↦ ?_
+    have hdeg : d.sum (fun _ m ↦ m) = n := by
+      simpa [Finsupp.sum_fintype] using (Finset.mem_finsuppAntidiag.mp hd).1
+    simp [hdeg, Ne.symm hj]
+
+/-- **Powers of linear forms in a span.** Over a field of characteristic zero,
+`(∑ i, c i • X i) ^ n` lies in the span of the powers `(∑ i, x i • X i) ^ n` with `x ∈ S` if and
+only if every homogeneous polynomial of degree `n` that vanishes on `S` vanishes at `c`. -/
+theorem sum_smul_X_pow_mem_span_iff (S : Set (σ → K)) (n : ℕ) (c : σ → K) :
+    (∑ i, c i • X i : MvPolynomial σ K) ^ n ∈
+        Submodule.span K ((fun x ↦ (∑ i, x i • X i : MvPolynomial σ K) ^ n) '' S) ↔
+      ∀ q : MvPolynomial σ K, q.IsHomogeneous n → (∀ x ∈ S, eval x q = 0) → eval c q = 0 := by
+  constructor
+  · intro hc q hq hS
+    obtain ⟨Λ, hΛ⟩ := exists_dual_sum_smul_X_pow_eq q n
+    have hle : Submodule.span K ((fun x ↦ (∑ i, x i • X i : MvPolynomial σ K) ^ n) '' S) ≤
+        LinearMap.ker Λ := Submodule.span_le.mpr <| by
+      rintro _ ⟨x, hx, rfl⟩
+      simp [hΛ, homogeneousComponent_eq_self hq, hS x hx]
+    simpa [hΛ, homogeneousComponent_eq_self hq] using hle hc
+  · intro h
+    by_contra hc
+    obtain ⟨φ, hφc, hφS⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hc inferInstance
+    obtain ⟨Q, hQ, hQx⟩ := exists_isHomogeneous_eval_eq φ n
+    refine hφc ?_
+    rw [← hQx]
+    refine h Q hQ fun x hx ↦ ?_
+    rw [hQx]
+    exact (Submodule.mem_bot K).mp
+      (hφS ▸ Submodule.mem_map_of_mem (Submodule.subset_span ⟨x, hx, rfl⟩))
 
 end TauCeti.MvPolynomial
