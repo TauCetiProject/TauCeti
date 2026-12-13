@@ -90,6 +90,12 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`:
   configurations.
 * `exists_nhds_homeomorph_of_fst_mem_Ioo`, `exists_homeomorph_Ico_of_mem_ends`: the local models
   of the compactified parametrized intersection, off the ends and at the ends.
+* `exists_parametrizedRecord_eq_of_notMem_parametrizedEndRecords`,
+  `parametrizedEndRecords_subset_closure`: the points of the compactification are the records of
+  the points with `0 < λ < 1` and the records of the ends.
+* `exists_nhds_homeomorph_of_notMem_parametrizedEndRecords`,
+  `exists_homeomorph_Ico_of_mem_preimage_parametrizedEndRecords`: the same local models, as points
+  of the compactification.
 * `finite_parametrizedEndRecords`, `isCollared_parametrizedEndRecords`: the records of the ends
   are finitely many and collared in the compactified parametrized intersection.
 * `even_ncard_ends_parametrizedPairSlice`:
@@ -333,6 +339,13 @@ theorem isCompact_closure_image_parametrizedRecord :
   refine hK.of_isClosed_subset isClosed_closure (closure_minimal ?_ hK.isClosed)
   rintro _ ⟨z, hz, rfl⟩
   exact ⟨mem_univ _, ⟨(mem_parametrizedPairSlice.1 hz).1, mem_univ _⟩, mem_univ _⟩
+
+variable (p q c₀ c₁) in
+/-- The closure of the records of a parametrized intersection is a compact space. -/
+private theorem compactSpace_closure_image_parametrizedRecord :
+    CompactSpace (closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
+      hX₀.parametrizedPairSlice hX₁ Φ p q)) :=
+  isCompact_iff_compactSpace.1 (hX₀.isCompact_closure_image_parametrizedRecord hX₁ Φ)
 
 /-- **Counting the ends through their records.** When finitely many, the records of the
 configurations broken at the source and at the target and of the points on the two edges are as
@@ -713,31 +726,58 @@ theorem exists_homeomorph_Ico_of_mem_ends
   · exact h.exists_homeomorph_Ico_of_edge_parametrizedRecord h₀ h₁ hf₀ hf₁ hΦ hind hc₀ hgap₀
       hc₁ hgap₁ hΦ₁ hp hq hz (Or.inr hz₁) (hedge.map_sup_span_mtangentConeAt_eq_top hz (Or.inr hz₁))
 
-/-- The points of the closure of the records that are not records of ends are records of points
-`(λ, y)` with `0 < λ < 1`, so they have neighbourhoods homeomorphic to open subsets of `ℝ`. -/
-private theorem exists_nhds_homeomorph_of_notMem_parametrizedEndRecords
+/-- **The interior of the compactified parametrized intersection.** A point of the closure of the
+records which is not the record of an end is the record of a point `(λ, y)` of the parametrized
+intersection with `0 < λ < 1`. -/
+theorem exists_parametrizedRecord_eq_of_notMem_parametrizedEndRecords {w : M × (ℝ × M) × M}
+    (hw : w ∈ closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q))
+    (hx : w ∉ hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁) :
+    ∃ z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q, z.1 ∈ Ioo 0 1 ∧
+      hX₀.parametrizedRecord hX₁ Φ c₀ c₁ z = w := by
+  simp only [parametrizedEndRecords, mem_union, not_or] at hx
+  obtain ⟨z, hz, rfl⟩ :=
+    (h.closure_parametrizedRecords_subset h₀ h₁ hf₀ hf₁ hΦ hind hc₀ hgap₀ hc₁ hgap₁
+      hw).resolve_right fun hw' ↦ hw'.elim hx.1.1 hx.1.2
+  obtain ⟨⟨h0, h1⟩, -, -⟩ := mem_parametrizedPairSlice.1 hz
+  exact ⟨z, hz, ⟨lt_of_le_of_ne h0 fun h0' ↦ hx.2.1 ⟨z, ⟨hz, h0'.symm⟩, rfl⟩,
+    lt_of_le_of_ne h1 fun h1' ↦ hx.2.2 ⟨z, ⟨hz, h1'⟩, rfl⟩⟩, rfl⟩
+
+/-- **The local models off the ends.** The points of the closure of the records that are not
+records of ends are records of points `(λ, y)` with `0 < λ < 1`, so they have neighbourhoods
+homeomorphic to open subsets of `ℝ`. -/
+theorem exists_nhds_homeomorph_of_notMem_parametrizedEndRecords
     (hΦ₁ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
     (hp : p ∈ criticalPoints 𝓘(ℝ, E) f₀) (hq : q ∈ criticalPoints 𝓘(ℝ, E) f₁)
     (x : closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q))
     (hx : (x : M × (ℝ × M) × M) ∉ hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁) :
     ∃ N ∈ 𝓝 x, ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
   obtain ⟨w, hw⟩ := x
-  simp only [parametrizedEndRecords, mem_union, not_or] at hx
-  obtain ⟨z, hz, rfl⟩ :=
-    (h.closure_parametrizedRecords_subset h₀ h₁ hf₀ hf₁ hΦ hind hc₀ hgap₀ hc₁ hgap₁
-      hw).resolve_right fun hw' ↦ hw'.elim hx.1.1 hx.1.2
-  obtain ⟨⟨h0, h1⟩, -, -⟩ := mem_parametrizedPairSlice.1 hz
+  obtain ⟨z, hz, hz₁, rfl⟩ :=
+    h.exists_parametrizedRecord_eq_of_notMem_parametrizedEndRecords h₀ h₁ hf₀ hf₁ hΦ hind hc₀
+      hgap₀ hc₁ hgap₁ hw hx
   exact h.exists_nhds_homeomorph_of_fst_mem_Ioo h₀ h₁ hf₀ hf₁ hΦ hind hc₀ hgap₀ hc₁ hgap₁ hΦ₁
-    hp hq hz ⟨lt_of_le_of_ne h0 fun h0' ↦ hx.2.1 ⟨z, ⟨hz, h0'.symm⟩, rfl⟩,
-      lt_of_le_of_ne h1 fun h1' ↦ hx.2.2 ⟨z, ⟨hz, h1'⟩, rfl⟩⟩ hw
+    hp hq hz hz₁ hw
 
-/-- The records of the ends, as points of the closure of the records, have half-open charts. -/
-private theorem exists_homeomorph_Ico_of_mem_preimage_parametrizedEndRecords
-    (hΦs : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Φ))
-    (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Ψ)) (hΨΦ : ∀ s y, Ψ s (Φ s y) = y)
-    (hΦΨ : ∀ s w, Φ s (Ψ s w) = w)
-    (hp : p ∈ criticalPoints 𝓘(ℝ, E) f₀) (hq : q ∈ criticalPoints 𝓘(ℝ, E) f₁)
-    (hedge : HasTransverseEdges hX₀ hX₁ Φ)
+variable (hΦs : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Φ))
+  (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Ψ)) (hΨΦ : ∀ s y, Ψ s (Φ s y) = y)
+  (hΦΨ : ∀ s w, Φ s (Ψ s w) = w)
+  (hp : p ∈ criticalPoints 𝓘(ℝ, E) f₀) (hq : q ∈ criticalPoints 𝓘(ℝ, E) f₁)
+  (hedge : HasTransverseEdges hX₀ hX₁ Φ)
+
+include hΦs hΨ hΨΦ hΦΨ hp hq hedge
+
+/-- When the edge pairs are transverse and the family has a smooth inverse family, the records of
+the ends lie in the closure of the records. -/
+theorem parametrizedEndRecords_subset_closure :
+    hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁ ⊆
+      closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q) :=
+  fun _ hw ↦ (h.exists_homeomorph_Ico_of_mem_ends h₀ h₁ hf₀ hf₁ hΦ hind hc₀ hgap₀ hc₁ hgap₁ hΦs
+    hΨ hΨΦ hΦΨ hp hq hedge hw).1
+
+/-- **The local models at the ends.** When the edge pairs are transverse and the family has a
+smooth inverse family, the records of the ends, as points of the closure of the records, have
+half-open charts sending `0` to them. -/
+theorem exists_homeomorph_Ico_of_mem_preimage_parametrizedEndRecords
     (x : closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q))
     (hx : (x : M × (ℝ × M) × M) ∈ hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁) :
     ∃ N ∈ 𝓝 x, ∃ (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
@@ -752,24 +792,10 @@ pairs are transverse and the family has a smooth inverse family, the records of 
 broken at the source or at the target and of the points on the edges `λ = 0` and `λ = 1` form a
 finite set: they are the endpoints of the compact closure of the records, which is locally modelled
 on the half-line (`TauCeti.finite_of_forall_exists_homeomorph_Ico`). -/
-theorem finite_parametrizedEndRecords
-    (hΦs : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Φ))
-    (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Ψ)) (hΨΦ : ∀ s y, Ψ s (Φ s y) = y)
-    (hΦΨ : ∀ s w, Φ s (Ψ s w) = w)
-    (hp : p ∈ criticalPoints 𝓘(ℝ, E) f₀) (hq : q ∈ criticalPoints 𝓘(ℝ, E) f₁)
-    (hedge : HasTransverseEdges hX₀ hX₁ Φ) :
+theorem finite_parametrizedEndRecords :
     (hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁).Finite := by
-  have : CompactSpace (closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
-      hX₀.parametrizedPairSlice hX₁ Φ p q)) :=
-    isCompact_iff_compactSpace.1 (hX₀.isCompact_closure_image_parametrizedRecord hX₁ Φ)
-  have hsub : hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁ ⊆ range ((↑) : closure
-      (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q) →
-        M × (ℝ × M) × M) := by
-    rw [Subtype.range_coe]
-    exact fun w hw ↦ (h.exists_homeomorph_Ico_of_mem_ends h₀ h₁ hf₀ hf₁ hΦ hind hc₀ hgap₀ hc₁
-      hgap₁ hΦs hΨ hΨΦ hΦΨ hp hq hedge hw).1
+  have := compactSpace_closure_image_parametrizedRecord hX₀ hX₁ Φ p q c₀ c₁
   have := (finite_of_forall_exists_homeomorph_Ico (F := ℝ)
-    (X := closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q))
     (B := Subtype.val ⁻¹' hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁) (Module.finrank_self ℝ)
     (h.exists_homeomorph_Ico_of_mem_preimage_parametrizedEndRecords h₀ h₁ hf₀ hf₁ hΦ hind hc₀
       hgap₀ hc₁ hgap₁ hΦs hΨ hΨΦ hΦΨ hp hq hedge)
@@ -777,7 +803,8 @@ theorem finite_parametrizedEndRecords
       hc₁ hgap₁ (hΦs.of_le (by simp)) hp hq)).image ((↑) : closure
         (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q) →
           M × (ℝ × M) × M)
-  rwa [image_preimage_eq_of_subset hsub] at this
+  rwa [Subtype.image_preimage_coe, inter_eq_right.2 (h.parametrizedEndRecords_subset_closure h₀
+    h₁ hf₀ hf₁ hΦ hind hc₀ hgap₀ hc₁ hgap₁ hΦs hΨ hΨΦ hΦΨ hp hq hedge)] at this
 
 /-- **The ends of a one-dimensional parametrized intersection are collared.** When the edge pairs
 are transverse and the family has a smooth inverse family, the records of the ends, those of the
@@ -785,19 +812,12 @@ configurations broken at the source or at the target and of the points on the ed
 `λ = 1`, have a collar in the closure of the records: an open embedding of their set times `[0, 1)`
 into the closure which is the inclusion at depth `0`. The closure is a compact space modelled on
 the half-line whose boundary is that set (`TauCeti.isCollared_of_forall_exists_homeomorph_Ico`). -/
-theorem isCollared_parametrizedEndRecords
-    (hΦs : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Φ))
-    (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Ψ)) (hΨΦ : ∀ s y, Ψ s (Φ s y) = y)
-    (hΦΨ : ∀ s w, Φ s (Ψ s w) = w)
-    (hp : p ∈ criticalPoints 𝓘(ℝ, E) f₀) (hq : q ∈ criticalPoints 𝓘(ℝ, E) f₁)
-    (hedge : HasTransverseEdges hX₀ hX₁ Φ) :
+theorem isCollared_parametrizedEndRecords :
     IsCollared (Subtype.val : {x : closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
         hX₀.parametrizedPairSlice hX₁ Φ p q) |
           (x : M × (ℝ × M) × M) ∈ hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁} →
       closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q)) := by
-  have : CompactSpace (closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
-      hX₀.parametrizedPairSlice hX₁ Φ p q)) :=
-    isCompact_iff_compactSpace.1 (hX₀.isCompact_closure_image_parametrizedRecord hX₁ Φ)
+  have := compactSpace_closure_image_parametrizedRecord hX₀ hX₁ Φ p q c₀ c₁
   exact isCollared_of_forall_exists_homeomorph_Ico (F := ℝ) (Module.finrank_self ℝ)
     (h.exists_homeomorph_Ico_of_mem_preimage_parametrizedEndRecords h₀ h₁ hf₀ hf₁ hΦ hind hc₀
       hgap₀ hc₁ hgap₁ hΦs hΨ hΨΦ hΦΨ hp hq hedge)
@@ -842,24 +862,18 @@ theorem even_ncard_ends_parametrizedPairSlice (h : IsParametrizedMorseSmalePair 
   obtain ⟨c₁, hc₁, hgap₁⟩ := hf₁.exists_gt_forall_gt (f₁ q)
   -- The closure of the records is a compact space locally modelled on the half-line, whose
   -- endpoints are the ends: the broken records and the records on the edges.
-  have : CompactSpace (closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
-      hX₀.parametrizedPairSlice hX₁ Φ p q)) :=
-    isCompact_iff_compactSpace.1 (hX₀.isCompact_closure_image_parametrizedRecord hX₁ Φ)
+  have := compactSpace_closure_image_parametrizedRecord hX₀ hX₁ Φ p q c₀ c₁
   have hE := even_ncard_of_forall_exists_homeomorph_Ico (F := ℝ)
-    (X := closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q))
     (B := Subtype.val ⁻¹' hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁) (Module.finrank_self ℝ)
     (h.exists_homeomorph_Ico_of_mem_preimage_parametrizedEndRecords h₀ h₁ hf₀ hf₁ hΦc hind hc₀
       hgap₀ hc₁ hgap₁ hΦ hΨ hΨΦ hΦΨ p.property q.property hedge)
     (h.exists_nhds_homeomorph_of_notMem_parametrizedEndRecords h₀ h₁ hf₀ hf₁ hΦc hind hc₀ hgap₀
       hc₁ hgap₁ hΦ₁ p.property q.property)
   -- Count the ends through their records.
-  have hsub : hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁ ⊆ range ((↑) : closure
-      (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q) →
-        M × (ℝ × M) × M) := by
-    rw [Subtype.range_coe]
-    exact fun w hw ↦ (h.exists_homeomorph_Ico_of_mem_ends h₀ h₁ hf₀ hf₁ hΦc hind hc₀ hgap₀ hc₁
-      hgap₁ hΦ hΨ hΨΦ hΦΨ p.property q.property hedge hw).1
-  rwa [ncard_preimage_of_injective_subset_range Subtype.val_injective hsub,
+  rwa [ncard_preimage_of_injective_subset_range Subtype.val_injective (by
+      rw [Subtype.range_coe]
+      exact h.parametrizedEndRecords_subset_closure h₀ h₁ hf₀ hf₁ hΦc hind hc₀ hgap₀ hc₁ hgap₁ hΦ
+        hΨ hΨΦ hΦΨ p.property q.property hedge),
     hX₀.ncard_ends_eq hX₁ Φ hc₀ hgap₀ hc₁ hgap₁ (h.finite_parametrizedEndRecords h₀ h₁ hf₀ hf₁ hΦc
       hind hc₀ hgap₀ hc₁ hgap₁ hΦ hΨ hΨΦ hΦΨ p.property q.property hedge)] at hE
 

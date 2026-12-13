@@ -597,6 +597,13 @@ variable {f₀ f₁ : M → ℝ} {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ,
 
 namespace IsParametrizedMorseSmalePair
 
+/-- A configuration is unbroken when both of its half-trajectories are. -/
+private abbrev IsUnbroken (w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r) : Prop :=
+  (w.val.2.1.val : M × (c₀ ⁻¹' Iio (f₀ p) → M)) ∈
+      hX₀.morseUnstableRecords p ((c₀ ⁻¹' Iio (f₀ p)).domRestrict c₀) ∧
+    (w.val.2.2.val : M × ((-c₁) ⁻¹' Iio ((-f₁) r) → M)) ∈
+      (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁))
+
 variable (h : IsParametrizedMorseSmalePair hX₀ hX₁ F) (h₀ : hX₀.IsMorseSmale)
   (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hΦF : ∀ q : I × M, Φ q = F q.1 q.2)
 
@@ -613,7 +620,9 @@ omit h in
 /-- **The indices along a configuration.** The parameter and the end of a configuration from `p`
 to `r` form a point of the parametrized intersection from `a` to `b`, for critical points `a` of
 `f₀` and `b` of `f₁` with `ind a ≤ ind p` and `ind r ≤ ind b`, where the first inequality is strict
-if the half-trajectory of `X₀` breaks, and the second one if the half-trajectory of `X₁` breaks. -/
+if the half-trajectory of `X₀` breaks, and the second one if the half-trajectory of `X₁` breaks.
+The end of the half-trajectory of `-X₁` lies on the unstable manifold of `b` for `-X₁`, and the
+indices of `b` and `r` for `f₁` and `-f₁` have the same sums. -/
 private theorem exists_mem_parametrizedPairSlice
     (w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r) :
     ∃ a ∈ criticalPoints 𝓘(ℝ, E) f₀, ∃ b ∈ criticalPoints 𝓘(ℝ, E) f₁,
@@ -625,7 +634,10 @@ private theorem exists_mem_parametrizedPairSlice
         manifoldMorseIndex 𝓘(ℝ, E) f₀ a < manifoldMorseIndex 𝓘(ℝ, E) f₀ p) ∧
       ((w.val.2.2.val : M × ((-c₁) ⁻¹' Iio ((-f₁) r) → M)) ∉
           (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁)) →
-        manifoldMorseIndex 𝓘(ℝ, E) f₁ r < manifoldMorseIndex 𝓘(ℝ, E) f₁ b) := by
+        manifoldMorseIndex 𝓘(ℝ, E) f₁ r < manifoldMorseIndex 𝓘(ℝ, E) f₁ b) ∧
+      (w.val.2.2.val.1 : M) ∈ (hX₁.neg hf₁).flow.unstableSet b ∧
+      manifoldMorseIndex 𝓘(ℝ, E) (-f₁) b + manifoldMorseIndex 𝓘(ℝ, E) f₁ b =
+        manifoldMorseIndex 𝓘(ℝ, E) (-f₁) r + manifoldMorseIndex 𝓘(ℝ, E) f₁ r := by
   obtain ⟨a, ha, hya, hap, hap'⟩ := h₀.exists_mem_unstableSet_of_mem_morseBrokenUnstableRecords hf₀
     (fun i ↦ i.property) (mem_morseLatourCell.1 w.val.2.1.property)
   obtain ⟨b, hb, hyb, hbr, hbr'⟩ :=
@@ -636,7 +648,7 @@ private theorem exists_mem_parametrizedPairSlice
     hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq
     (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints r.property)
   refine ⟨a, ha, b, hb, mem_parametrizedPairSlice.2 ⟨w.val.1.property, hya, ?_⟩, hap, by omega,
-    hap', fun hv ↦ by have := hbr' hv; omega⟩
+    hap', fun hv ↦ by have := hbr' hv; omega, hyb, hn⟩
   rw [apply_fst_fst_eq_snd_fst hΦF w, hX₁.stableSet_eq_unstableSet_neg hf₁]
   exact hyb
 
@@ -645,13 +657,10 @@ omit h h₀ h₁ hf₀ in
 `c₁ j₁`, is the record of its parameter and end, a point of the parametrized intersection from `p`
 to `r`. -/
 private theorem reading_mem_parametrizedRecords
-    {w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r}
-    (hu : (w.val.2.1.val : M × (c₀ ⁻¹' Iio (f₀ p) → M)) ∈
-      hX₀.morseUnstableRecords p ((c₀ ⁻¹' Iio (f₀ p)).domRestrict c₀))
-    (hv : (w.val.2.2.val : M × ((-c₁) ⁻¹' Iio ((-f₁) r) → M)) ∈
-      (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁))) :
+    {w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r} (hw : IsUnbroken w) :
     (w.val.2.1.val.2 j₀, ((w.val.1 : ℝ), w.val.2.1.val.1), w.val.2.2.val.2 j₁) ∈
       hX₀.parametrizedRecord hX₁ F (c₀ j₀) (c₁ j₁) '' hX₀.parametrizedPairSlice hX₁ F p r := by
+  obtain ⟨hu, hv⟩ := hw
   have hu' := hX₀.mem_morseUnstableRecords.1 hu
   refine ⟨((w.val.1 : ℝ), w.val.2.1.val.1),
     mem_parametrizedPairSlice.2 ⟨w.val.1.property, hu'.1, ?_⟩, ?_⟩
@@ -671,11 +680,7 @@ private theorem mem_brokenRecords_of_not_and
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ r)
     (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀ j₀)
     (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ r < f₁ x → c₁ j₁ < f₁ x)
-    {w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r}
-    (hw : ¬((w.val.2.1.val : M × (c₀ ⁻¹' Iio (f₀ p) → M)) ∈
-        hX₀.morseUnstableRecords p ((c₀ ⁻¹' Iio (f₀ p)).domRestrict c₀) ∧
-      (w.val.2.2.val : M × ((-c₁) ⁻¹' Iio ((-f₁) r) → M)) ∈
-        (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁)))) :
+    {w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r} (hw : ¬IsUnbroken w) :
     ((w.val.2.1.val : M × (c₀ ⁻¹' Iio (f₀ p) → M)) ∉
         hX₀.morseUnstableRecords p ((c₀ ⁻¹' Iio (f₀ p)).domRestrict c₀) ∧
       (w.val.2.2.val : M × ((-c₁) ⁻¹' Iio ((-f₁) r) → M)) ∈
@@ -688,7 +693,7 @@ private theorem mem_brokenRecords_of_not_and
         (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁)) ∧
       (w.val.2.1.val.2 j₀, ((w.val.1 : ℝ), w.val.2.1.val.1), w.val.2.2.val.2 j₁) ∈
         hX₀.parametrizedTargetBrokenRecords hX₁ F p r (c₀ j₀) (c₁ j₁)) := by
-  obtain ⟨a, ha, b, hb, hz, hap, hrb, hap', hrb'⟩ :=
+  obtain ⟨a, ha, b, hb, hz, hap, hrb, hap', hrb', hyb, hn⟩ :=
     exists_mem_parametrizedPairSlice h₀ h₁ hf₀ hΦF w
   have hba := h.manifoldMorseIndex_le_add_one hf₀ hz
   have hzm := mem_parametrizedPairSlice.1 hz
@@ -699,12 +704,6 @@ private theorem mem_brokenRecords_of_not_and
         (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁)) :=
       fun hv ↦ hw ⟨hu, hv⟩
     have hrb'' := hrb' hv
-    have hn := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-      hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq
-      (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints r.property)
-    have hyb : (w.val.2.2.val.1 : M) ∈ (hX₁.neg hf₁).flow.unstableSet b := by
-      rw [← apply_fst_fst_eq_snd_fst hΦF w, ← hX₁.stableSet_eq_unstableSet_neg hf₁]
-      exact hzm.2.2
     obtain ⟨hbr, z, hz', hzi⟩ :=
       (h₁.neg hf₁).exists_mem_unstableSet_inter_stableSet_of_notMem_morseUnstableRecords hf₁.neg
         (fun i ↦ i.property) (mem_morseLatourCell.1 w.val.2.2.property) hv hyb (by omega)
@@ -746,17 +745,28 @@ private theorem reading_mem_parametrizedRecords_iff
     (w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r) :
     (w.val.2.1.val.2 j₀, ((w.val.1 : ℝ), w.val.2.1.val.1), w.val.2.2.val.2 j₁) ∈
         hX₀.parametrizedRecord hX₁ F (c₀ j₀) (c₁ j₁) '' hX₀.parametrizedPairSlice hX₁ F p r ↔
-      (w.val.2.1.val : M × (c₀ ⁻¹' Iio (f₀ p) → M)) ∈
-          hX₀.morseUnstableRecords p ((c₀ ⁻¹' Iio (f₀ p)).domRestrict c₀) ∧
-        (w.val.2.2.val : M × ((-c₁) ⁻¹' Iio ((-f₁) r) → M)) ∈
-          (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁)) := by
+      IsUnbroken w := by
   refine ⟨fun hP ↦ not_not.1 fun hw ↦
     (hX₀.disjoint_parametrizedRecords_brokenRecords hX₁ F).notMem_of_mem_left hP ?_,
-    fun hw ↦ reading_mem_parametrizedRecords hΦF hw.1 hw.2⟩
+    reading_mem_parametrizedRecords hΦF⟩
   rcases h.mem_brokenRecords_of_not_and h₀ h₁ hf₀ hΦF hind hgap₀ hgap₁ hw with
     ⟨-, -, hs⟩ | ⟨-, -, ht⟩
   · exact Or.inl hs
   · exact Or.inr ht
+
+omit h h₀ h₁ hf₀ in
+/-- Two configurations with the same reading on the levels `c₀ j₀` and `c₁ j₁` have the same points
+on these levels and the same parameter, and their two half-trajectories have the same ends. -/
+private theorem eq_of_reading_eq {w w' : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r}
+    (hR : (w.val.2.1.val.2 j₀, ((w.val.1 : ℝ), w.val.2.1.val.1), w.val.2.2.val.2 j₁) =
+      (w'.val.2.1.val.2 j₀, ((w'.val.1 : ℝ), w'.val.2.1.val.1), w'.val.2.2.val.2 j₁)) :
+    w.val.2.1.val.2 j₀ = w'.val.2.1.val.2 j₀ ∧ (w.val.1 : ℝ) = w'.val.1 ∧
+      (w.val.2.1.val.1 : M) = w'.val.2.1.val.1 ∧ (w.val.2.2.val.1 : M) = w'.val.2.2.val.1 ∧
+        w.val.2.2.val.2 j₁ = w'.val.2.2.val.2 j₁ := by
+  simp only [Prod.mk.injEq] at hR
+  obtain ⟨e₁, ⟨eT, e₂⟩, e₃⟩ := hR
+  refine ⟨e₁, eT, e₂, ?_, e₃⟩
+  rw [← apply_fst_fst_eq_snd_fst hΦF w, ← apply_fst_fst_eq_snd_fst hΦF w', eT, e₂]
 
 /-- In dimension one, two configurations with broken half-trajectories and with the same reading
 on the levels `c₀ j₀` and `c₁ j₁` are equal: they break on the same side, at the same critical
@@ -768,24 +778,13 @@ private theorem eq_of_reading_eq_of_not_and
     (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀ j₀)
     (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ r < f₁ x → c₁ j₁ < f₁ x)
     {w w' : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r}
-    (hB : ¬((w.val.2.1.val : M × (c₀ ⁻¹' Iio (f₀ p) → M)) ∈
-        hX₀.morseUnstableRecords p ((c₀ ⁻¹' Iio (f₀ p)).domRestrict c₀) ∧
-      (w.val.2.2.val : M × ((-c₁) ⁻¹' Iio ((-f₁) r) → M)) ∈
-        (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁))))
-    (hB' : ¬((w'.val.2.1.val : M × (c₀ ⁻¹' Iio (f₀ p) → M)) ∈
-        hX₀.morseUnstableRecords p ((c₀ ⁻¹' Iio (f₀ p)).domRestrict c₀) ∧
-      (w'.val.2.2.val : M × ((-c₁) ⁻¹' Iio ((-f₁) r) → M)) ∈
-        (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁))))
+    (hB : ¬IsUnbroken w) (hB' : ¬IsUnbroken w')
     (hR : (w.val.2.1.val.2 j₀, ((w.val.1 : ℝ), w.val.2.1.val.1), w.val.2.2.val.2 j₁) =
       (w'.val.2.1.val.2 j₀, ((w'.val.1 : ℝ), w'.val.2.1.val.1), w'.val.2.2.val.2 j₁)) :
     w = w' := by
-  obtain ⟨e₁, ⟨eT, e₂⟩, e₃⟩ := (by simpa only [Prod.mk.injEq] using hR :
-    w.val.2.1.val.2 j₀ = w'.val.2.1.val.2 j₀ ∧
-      ((w.val.1 : ℝ) = w'.val.1 ∧ (w.val.2.1.val.1 : M) = w'.val.2.1.val.1) ∧
-        w.val.2.2.val.2 j₁ = w'.val.2.2.val.2 j₁)
-  have e₂' : (w.val.2.2.val.1 : M) = w'.val.2.2.val.1 := by
-    rw [← apply_fst_fst_eq_snd_fst hΦF w, ← apply_fst_fst_eq_snd_fst hΦF w', eT, e₂]
-  obtain ⟨a, ha, b, hb, hz, hap, hrb, -, hrb'⟩ := exists_mem_parametrizedPairSlice h₀ h₁ hf₀ hΦF w
+  obtain ⟨e₁, eT, e₂, e₂', e₃⟩ := eq_of_reading_eq hΦF hR
+  obtain ⟨a, ha, b, hb, hz, hap, hrb, -, hrb', hyb, hn⟩ :=
+    exists_mem_parametrizedPairSlice h₀ h₁ hf₀ hΦF w
   have hba := h.manifoldMorseIndex_le_add_one hf₀ hz
   have hzm := mem_parametrizedPairSlice.1 hz
   have hdisj := (hX₀.disjoint_parametrizedSourceBrokenRecords_parametrizedTargetBrokenRecords
@@ -809,12 +808,6 @@ private theorem eq_of_reading_eq_of_not_and
   · exact (hdisj (hR ▸ hs) ht').elim
   · exact (hdisj hs' (hR ▸ ht)).elim
   · -- Broken at the target, at `b`: the half-trajectories of `X₁` agree on the level `c₁ j₁`.
-    have hn := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-      hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq
-      (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints r.property)
-    have hyb : (w.val.2.2.val.1 : M) ∈ (hX₁.neg hf₁).flow.unstableSet b := by
-      rw [← apply_fst_fst_eq_snd_fst hΦF w, ← hX₁.stableSet_eq_unstableSet_neg hf₁]
-      exact hzm.2.2
     have := hrb' hv
     have hbr := ((h₁.neg hf₁).exists_mem_unstableSet_inter_stableSet_of_notMem_morseUnstableRecords
       hf₁.neg (fun i ↦ i.property) (mem_morseLatourCell.1 w.val.2.2.property) hv hyb
@@ -839,21 +832,13 @@ private theorem injective_reading
   intro w w' hR
   beta_reduce at hR
   have hiff := h.reading_mem_parametrizedRecords_iff (hf₁ := hf₁) h₀ h₁ hf₀ hΦF hind hgap₀ hgap₁
-  by_cases hB : (w.val.2.1.val : M × (c₀ ⁻¹' Iio (f₀ p) → M)) ∈
-        hX₀.morseUnstableRecords p ((c₀ ⁻¹' Iio (f₀ p)).domRestrict c₀) ∧
-      (w.val.2.2.val : M × ((-c₁) ⁻¹' Iio ((-f₁) r) → M)) ∈
-        (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁))
+  by_cases hB : IsUnbroken w
   swap
   · exact h.eq_of_reading_eq_of_not_and h₀ h₁ hf₀ hΦF hc₀ hc₁ hind hgap₀ hgap₁ hB
       (fun hB' ↦ hB ((hiff w).1 (hR ▸ (hiff w').2 hB'))) hR
   -- Two configurations with unbroken half-trajectories, the same parameter and the same end.
   obtain ⟨hu', hv'⟩ := (hiff w').1 (hR ▸ (hiff w).2 hB)
-  obtain ⟨-, ⟨eT, e₂⟩, -⟩ := (by simpa only [Prod.mk.injEq] using hR :
-    w.val.2.1.val.2 j₀ = w'.val.2.1.val.2 j₀ ∧
-      ((w.val.1 : ℝ) = w'.val.1 ∧ (w.val.2.1.val.1 : M) = w'.val.2.1.val.1) ∧
-        w.val.2.2.val.2 j₁ = w'.val.2.2.val.2 j₁)
-  have e₂' : (w.val.2.2.val.1 : M) = w'.val.2.2.val.1 := by
-    rw [← apply_fst_fst_eq_snd_fst hΦF w, ← apply_fst_fst_eq_snd_fst hΦF w', eT, e₂]
+  obtain ⟨-, eT, e₂, e₂', -⟩ := eq_of_reading_eq hΦF hR
   exact Subtype.ext (Prod.ext (Subtype.ext eT)
     (Prod.ext (Subtype.ext (hX₀.injOn_fst_morseUnstableRecords _ _ hB.1 hu' e₂))
       (Subtype.ext ((hX₁.neg hf₁).injOn_fst_morseUnstableRecords _ _ hB.2 hv' e₂'))))
@@ -886,11 +871,7 @@ private theorem reading_mem_parametrizedEndRecords_of_not_and
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ r)
     (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀ j₀)
     (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ r < f₁ x → c₁ j₁ < f₁ x)
-    {w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r}
-    (hw : ¬((w.val.2.1.val : M × (c₀ ⁻¹' Iio (f₀ p) → M)) ∈
-        hX₀.morseUnstableRecords p ((c₀ ⁻¹' Iio (f₀ p)).domRestrict c₀) ∧
-      (w.val.2.2.val : M × ((-c₁) ⁻¹' Iio ((-f₁) r) → M)) ∈
-        (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁)))) :
+    {w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r} (hw : ¬IsUnbroken w) :
     (w.val.2.1.val.2 j₀, ((w.val.1 : ℝ), w.val.2.1.val.1), w.val.2.2.val.2 j₁) ∈
       hX₀.parametrizedEndRecords hX₁ F p r (c₀ j₀) (c₁ j₁) := by
   rw [parametrizedEndRecords_def]
@@ -913,16 +894,13 @@ private theorem mem_morseParametrizedSpaceBoundary_iff
         hX₀.parametrizedEndRecords hX₁ F p r (c₀ j₀) (c₁ j₁) := by
   rw [mem_morseParametrizedSpaceBoundary, mem_morseLatourCellBoundary,
     mem_morseLatourCellBoundary]
-  by_cases hw : (w.val.2.1.val : M × (c₀ ⁻¹' Iio (f₀ p) → M)) ∈
-        hX₀.morseUnstableRecords p ((c₀ ⁻¹' Iio (f₀ p)).domRestrict c₀) ∧
-      (w.val.2.2.val : M × ((-c₁) ⁻¹' Iio ((-f₁) r) → M)) ∈
-        (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁))
+  by_cases hw : IsUnbroken w
   swap
   · exact iff_of_true (Or.inr (Or.inr (not_and_or.1 hw)))
       (h.reading_mem_parametrizedEndRecords_of_not_and h₀ h₁ hf₀ hΦF hind hgap₀ hgap₁ hw)
   -- With unbroken half-trajectories, the configuration lies on the boundary exactly when its
   -- parameter is `0` or `1`, and its reading is the record of its parameter and end.
-  obtain ⟨z, hz, hzw⟩ := reading_mem_parametrizedRecords (j₀ := j₀) (j₁ := j₁) hΦF hw.1 hw.2
+  obtain ⟨z, hz, hzw⟩ := reading_mem_parametrizedRecords (j₀ := j₀) (j₁ := j₁) hΦF hw
   rw [parametrizedRecord_apply] at hzw
   have hzT : z.1 = (w.val.1 : ℝ) := congrArg (fun x : M × (ℝ × M) × M ↦ x.2.1.1) hzw
   have hedge' (l : ℝ) : (w.val.1 : ℝ) = l ↔
@@ -992,11 +970,8 @@ theorem exists_homeomorph_morseParametrizedSpace_closure_parametrizedRecords [Co
   -- of records.
   have hmem (w) : π w ∈ closure (hX₀.parametrizedRecord hX₁ F (c₀ j₀) (c₁ j₁) ''
       hX₀.parametrizedPairSlice hX₁ F p r) := by
-    by_cases hw : (w.val.2.1.val : M × (c₀ ⁻¹' Iio (f₀ p) → M)) ∈
-          hX₀.morseUnstableRecords p ((c₀ ⁻¹' Iio (f₀ p)).domRestrict c₀) ∧
-        (w.val.2.2.val : M × ((-c₁) ⁻¹' Iio ((-f₁) r) → M)) ∈
-          (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁))
-    · exact subset_closure (reading_mem_parametrizedRecords hΦF hw.1 hw.2)
+    by_cases hw : IsUnbroken w
+    · exact subset_closure (reading_mem_parametrizedRecords hΦF hw)
     · exact (h.exists_homeomorph_Ico_of_mem_ends h₀ h₁ hf₀ hf₁ hF.continuous hind j₀.property
         hgap₀ (lt_apply_of_mem j₁) hgap₁ hF hG hGF hFG p.property r.property hedge
         (h.reading_mem_parametrizedEndRecords_of_not_and h₀ h₁ hf₀ hΦF hind hgap₀ hgap₁ hw)).1
