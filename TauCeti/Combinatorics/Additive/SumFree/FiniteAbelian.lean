@@ -29,8 +29,8 @@ times as many elements (`AddMonoidHom.card_filter_mem_mul_card_eq_of_surjective`
 
 ## References
 
-* B. Green and I. Z. Ruzsa, *Sum-free sets in abelian groups*, Israel J. Math. 147 (2005),
-  §1, p. 1.
+* B. Green and I. Z. Ruzsa, *Sum-free sets in abelian groups*, Israel J. Math. 147 (2005)
+  157–188, §1.
 -/
 
 public section

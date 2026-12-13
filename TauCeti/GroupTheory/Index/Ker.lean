@@ -23,8 +23,8 @@ the kernel, which counts the preimage of any finite set.
 * `MonoidHom.index_ker_dvd_factorial`: the kernel of `f : G →* Equiv.Perm α` has index dividing
   `(Nat.card α)!`.
 * `MonoidHom.card_filter_mem_mul_card_eq_of_surjective`: for a surjective `f : G →* H` out of a
-  finite group, the preimage of `S : Finset H` has `#{g | f g ∈ S} * Nat.card H = #S * Nat.card G`
-  elements, since every fibre has the size of the kernel.
+  finite group, the preimage of `S : Finset H` satisfies
+  `#{g | f g ∈ S} * Nat.card H = #S * Nat.card G`, since every fibre has the size of the kernel.
 -/
 
 public section
