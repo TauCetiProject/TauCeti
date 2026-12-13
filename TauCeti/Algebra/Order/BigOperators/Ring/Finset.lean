@@ -45,6 +45,10 @@ a vector of integers of norm `1` is seen to be `±` a basis vector.
 affine function divided by a positive concave function is convex, as in the concavity of Hessian
 quotients.
 
+`TauCeti.abs_sum_sum_sq_sub_card_mul_sq_le`: a square array `c` over `n` indices with constant
+diagonal `d` and off-diagonal entries of absolute value at most `B` has
+`|∑ᵢ ∑ⱼ cᵢⱼ² - n d²| ≤ n² B²`.
+
 `Finset.sum_div_sub_lt_sum_div_sub` is the strict monotonicity of a sum of simple poles
 `∑ i ∈ s, w i / (f i - t)` with nonnegative weights, not all zero, in `t` above every pole.
 
@@ -303,5 +307,33 @@ theorem sum_mul_le_of_bipartition_gap {ι R : Type*} [CommRing R] [LinearOrder R
   refine (Finset.sum_le_sum hterm).trans_eq ?_
   simp only [Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.mul_sum, ← Finset.sum_filter, hsum,
     zero_mul, zero_sub]
+
+/-- A square array with constant diagonal `d` and off-diagonal entries of absolute value at most
+`B` has `|∑ᵢ ∑ⱼ cᵢⱼ² - n d²| ≤ n² B²`, where `n` is the number of indices. -/
+theorem abs_sum_sum_sq_sub_card_mul_sq_le {ι R : Type*} [Fintype ι] [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] (c : ι → ι → R) {d B : R} (hd : ∀ i, c i i = d)
+    (hB : ∀ i j, i ≠ j → |c i j| ≤ B) :
+    |∑ i, ∑ j, c i j ^ 2 - Fintype.card ι * d ^ 2| ≤ Fintype.card ι ^ 2 * B ^ 2 := by
+  classical
+  have hterm (i j : ι) : |c i j ^ 2 - (if i = j then d ^ 2 else 0)| ≤ B ^ 2 := by
+    by_cases hij : i = j
+    · subst hij
+      simp only [hd, ↓reduceIte, sub_self, abs_zero]
+      positivity
+    · simp only [hij, ↓reduceIte, sub_zero]
+      rw [abs_of_nonneg (sq_nonneg _), ← sq_abs]
+      exact pow_le_pow_left₀ (abs_nonneg _) (hB i j hij) 2
+  have hdiag : ∑ i : ι, ∑ j : ι, (if i = j then d ^ 2 else 0) = Fintype.card ι * d ^ 2 := by
+    simp [Finset.card_univ, nsmul_eq_mul]
+  rw [← hdiag]
+  simp only [← Finset.sum_sub_distrib]
+  calc _ ≤ ∑ i : ι, ∑ j : ι, |c i j ^ 2 - (if i = j then d ^ 2 else 0)| :=
+        (Finset.abs_sum_le_sum_abs _ _).trans
+          (Finset.sum_le_sum fun i _ ↦ Finset.abs_sum_le_sum_abs _ _)
+    _ ≤ ∑ _i : ι, ∑ _j : ι, B ^ 2 :=
+        Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ hterm i j
+    _ = Fintype.card ι ^ 2 * B ^ 2 := by
+        simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+        ring
 
 end TauCeti

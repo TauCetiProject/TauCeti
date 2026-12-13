@@ -12,6 +12,8 @@ public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.RandomField.Stationary
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.Calculus.Taylor.Lagrange
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
@@ -128,17 +130,6 @@ theorem variance_halfQuadraticVariation (hZ : IsGaussianProcess Z P)
   rw [(hG.prodMk i j).covariance_sq_sq (h0 i) (h0 j), hstat.covariance_sub_sub, sub_div]
   ring
 
-/-- A function with a right derivative at `0` that is `C²` on `(0, 1]` is continuous on
-`[0, 1]`. -/
-private theorem continuousOn_Icc_zero_one {f : ℝ → ℝ} {f' : ℝ}
-    (hd : HasDerivWithinAt f f' (Ici 0) 0) (hf : ContDiffOn ℝ 2 f (Ioc 0 1)) :
-    ContinuousOn f (Icc 0 1) := by
-  intro y hy
-  rcases hy.1.eq_or_lt with rfl | hy0
-  · exact hd.continuousWithinAt.mono Icc_subset_Ici_self
-  · refine (hf.continuousOn y ⟨hy0, hy.2⟩).mono_of_mem_nhdsWithin ?_
-    exact mem_nhdsWithin.2 ⟨Ioi 0, isOpen_Ioi, hy0, fun z hz ↦ ⟨hz.1, hz.2.2⟩⟩
-
 variable {f : ℝ → ℝ} {C D M : ℝ}
 
 /-- On `(0, 1)` the second derivative within `(0, 1]` is the second derivative. -/
@@ -160,7 +151,8 @@ private theorem abs_nat_mul_sub_sub_le
   have h1 : 1 / (n : ℝ) ≤ 1 := (div_le_one hn').2 (Nat.one_le_cast.2 hn)
   have hsub : Ioo 0 (1 / (n : ℝ)) ⊆ Ioo 0 1 := Ioo_subset_Ioo_right h1
   have h := abs_sub_sub_mul_le_of_abs_iteratedDeriv_le (by positivity)
-    ((continuousOn_Icc_zero_one hd hf).mono (Icc_subset_Icc le_rfl h1)) hd
+    ((continuousOn_Icc_of_hasDerivWithinAt_Ici hd hf.continuousOn).mono
+      (Icc_subset_Icc le_rfl h1)) hd
     (hf.mono (hsub.trans Ioo_subset_Ioc_self)) fun t ht ↦ abs_iteratedDeriv_le hM (hsub ht)
   have he : (n : ℝ) * (f 0 - f (1 / n)) - D =
       -(n * (f (1 / n) - f 0 - -D * (1 / n - 0))) := by
@@ -180,7 +172,8 @@ private theorem abs_second_difference_le
   have hd := hasDerivWithinAt_Ici_zero_of_isLittleO_sub_sub_mul_abs hK
   have hsub : Ioo (y - h) (y + h) ⊆ Ioo 0 1 := Ioo_subset_Ioo (by linarith) hy1
   have h2 := abs_secondDifference_le_of_abs_iteratedDeriv_le hh
-    ((continuousOn_Icc_zero_one hd hf).mono (Icc_subset_Icc (by linarith) hy1))
+    ((continuousOn_Icc_of_hasDerivWithinAt_Ici hd hf.continuousOn).mono
+      (Icc_subset_Icc (by linarith) hy1))
     (hf.mono (hsub.trans Ioo_subset_Ioc_self)) fun t ht ↦ abs_iteratedDeriv_le hM (hsub ht)
   rw [← abs_neg]
   convert h2 using 2
@@ -218,32 +211,6 @@ private theorem abs_second_difference_fin_le (hstat : IsSecondOrderStationary Z 
     exact key i j hlt
   · exact key j i hlt
 
-/-- A square matrix with constant diagonal `d` and off-diagonal entries bounded by `B` has
-`|∑ᵢⱼ cᵢⱼ² − n d²| ≤ n² B²`. -/
-private theorem abs_sum_sum_sq_sub_le {n : ℕ} (c : Fin n → Fin n → ℝ) {d B : ℝ}
-    (hd : ∀ i, c i i = d) (hB : ∀ i j, i ≠ j → |c i j| ≤ B) :
-    |∑ i, ∑ j, c i j ^ 2 - n * d ^ 2| ≤ n ^ 2 * B ^ 2 := by
-  have hterm (i j : Fin n) : |c i j ^ 2 - (if i = j then d ^ 2 else 0)| ≤ B ^ 2 := by
-    by_cases hij : i = j
-    · subst hij
-      simp only [hd, ↓reduceIte, sub_self, abs_zero]
-      positivity
-    · simp only [hij, ↓reduceIte, sub_zero]
-      rw [abs_of_nonneg (sq_nonneg _), ← sq_abs]
-      exact pow_le_pow_left₀ (abs_nonneg _) (hB i j hij) 2
-  have hdiag : ∑ i : Fin n, ∑ j : Fin n, (if i = j then d ^ 2 else 0) = n * d ^ 2 := by
-    simp
-  rw [← hdiag]
-  simp only [← Finset.sum_sub_distrib]
-  calc _ ≤ ∑ i : Fin n, ∑ j : Fin n, |c i j ^ 2 - (if i = j then d ^ 2 else 0)| :=
-        (Finset.abs_sum_le_sum_abs _ _).trans
-          (Finset.sum_le_sum fun i _ ↦ Finset.abs_sum_le_sum_abs _ _)
-    _ ≤ ∑ _i : Fin n, ∑ _j : Fin n, B ^ 2 :=
-        Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ hterm i j
-    _ = n ^ 2 * B ^ 2 := by
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        ring
-
 /-- The variance of `U_n` is `2D²/n + O(1/n²)`, with an explicit constant. -/
 private theorem abs_variance_halfQuadraticVariation_sub_le (hZ : IsGaussianProcess Z P)
     (hstat : IsSecondOrderStationary Z P)
@@ -262,12 +229,13 @@ private theorem abs_variance_halfQuadraticVariation_sub_le (hZ : IsGaussianProce
   set c : Fin n → Fin n → ℝ := fun i j ↦ 2 * K (((i : ℕ) - (j : ℕ) : ℝ) / n) -
     K (((i : ℕ) - (j : ℕ) : ℝ) / n + 1 / n) - K (((i : ℕ) - (j : ℕ) : ℝ) / n - 1 / n)
   set B := M * (1 / (n : ℝ)) ^ 2
-  have hsum : |∑ i, ∑ j, c i j ^ 2 - n * (2 * a) ^ 2| ≤ n ^ 2 * B ^ 2 := by
-    refine abs_sum_sum_sq_sub_le c (fun i ↦ ?_) fun i j hij ↦
-      abs_second_difference_fin_le hstat hK hK2 hM hij
+  have hdiag (i : Fin n) : c i i = 2 * a := by
     have hneg : K (-(1 / n)) = K (1 / n) := hstat.stationaryCov_neg _
     simp only [c, a, sub_self, zero_div, zero_add, zero_sub, hneg]
     ring
+  have hsum : |∑ i, ∑ j, c i j ^ 2 - n * (2 * a) ^ 2| ≤ n ^ 2 * B ^ 2 := by
+    simpa only [Fintype.card_fin] using abs_sum_sum_sq_sub_card_mul_sq_le c hdiag
+      fun i j hij ↦ abs_second_difference_fin_le hstat hK hK2 hM hij
   have hexp : |n * a - D| ≤ M / (2 * n) := abs_nat_mul_sub_sub_le hK hK2 hM hn
   have hplus : |n * a + D| ≤ M + 2 * |D| := by
     have : M / (2 * n) ≤ M :=

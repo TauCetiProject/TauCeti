@@ -57,6 +57,9 @@ If `f d + q = 0` near `x`, where `f` vanishes at `x`, `q` has derivative `κ` at
 to `a ≠ 0`, then near `x` the slope of `f` is `-(slope of q) / d`, so `f` has derivative `-κ / a`
 at `x`.
 
+A corner expansion `f t = C - D |t| + o(t)` at `0` fixes the value `f 0 = C` and gives the right
+derivative `-D` at `0`.
+
 ## Main results
 
 * `HasDerivAtFilter.tendsto_slope`: slopes converge to the derivative away from the base point.
@@ -78,6 +81,9 @@ at `x`.
   `a` is the right derivative at `0`.
 * `TauCeti.hasDerivAt_neg_div_of_mul_add_eq_zero`: if `f d + q = 0` near `x`, with `f x = 0`,
   `q' (x) = κ` and `d → a ≠ 0` at `x`, then `f' (x) = -κ / a`.
+* `TauCeti.eq_of_isLittleO_sub_sub_mul_abs`,
+  `TauCeti.hasDerivWithinAt_Ici_zero_of_isLittleO_sub_sub_mul_abs`: a corner expansion
+  `f t = C - D |t| + o(t)` at `0` gives `f 0 = C` and the right derivative `-D` at `0`.
 * `Convex.norm_slope_sub_le_of_norm_hasDerivWithin_sub_le`: a slope of `f` on a convex set is
   within `C` of `v` when the derivative of `f` there is.
 * `TauCeti.tendstoUniformlyOn_slope_of_tendstoUniformlyOn`: if the derivatives `f' t r` of a family
@@ -207,6 +213,24 @@ theorem hasDerivAt_neg_div_of_mul_add_eq_zero {𝕜 : Type*} [NontriviallyNormed
   rw [Pi.div_apply, slope_def_field, slope_def_field, hq0, hf]
   field_simp
   linear_combination -hsid
+
+/-- A corner expansion `f t = C - D |t| + o(t)` at `0` fixes the value `f 0 = C`. -/
+theorem eq_of_isLittleO_sub_sub_mul_abs {f : ℝ → ℝ} {C D : ℝ}
+    (hK : (fun t ↦ f t - (C - D * |t|)) =o[𝓝 0] fun t ↦ t) : f 0 = C := by
+  have := mem_of_mem_nhds (hK.bound one_pos)
+  simp only [mem_ofPred_eq, abs_zero, mul_zero, sub_zero, norm_zero, mul_zero] at this
+  exact sub_eq_zero.1 (norm_le_zero_iff.1 this)
+
+/-- A corner expansion `f t = C - D |t| + o(t)` at `0` gives the right derivative `-D` at `0`. -/
+theorem hasDerivWithinAt_Ici_zero_of_isLittleO_sub_sub_mul_abs {f : ℝ → ℝ} {C D : ℝ}
+    (hK : (fun t ↦ f t - (C - D * |t|)) =o[𝓝 0] fun t ↦ t) :
+    HasDerivWithinAt f (-D) (Ici 0) 0 := by
+  refine hasDerivWithinAt_iff_isLittleO.2 ((hK.mono nhdsWithin_le_nhds).congr' ?_ ?_)
+  · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 ≤ t)
+    rw [abs_of_nonneg ht, eq_of_isLittleO_sub_sub_mul_abs hK, smul_eq_mul]
+    ring
+  · filter_upwards with t
+    rw [sub_zero]
 
 end TauCeti
 

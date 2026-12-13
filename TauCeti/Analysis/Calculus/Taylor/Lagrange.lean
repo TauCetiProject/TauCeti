@@ -37,13 +37,12 @@ derivative on `(x - h, x + h)`. The constant `1 / 12` is attained by `f x = x ^ 
   derivative Lipschitz.
 * `TauCeti.abs_secondDifference_le_of_abs_iteratedDeriv_le`: `|f (x + h) - 2 f x + f (x - h)|`
   is at most `M h²` when `|f''| ≤ M` on `(x - h, x + h)`.
+* `TauCeti.continuousOn_Icc_of_hasDerivWithinAt_Ici`: a function with a right derivative at `a`
+  that is continuous on `(a, b]` is continuous on `[a, b]`.
 * `TauCeti.abs_deriv_sub_le_of_abs_iteratedDeriv_le`: near an end point `a` with right derivative
   `f'`, `|f'(u) - f'| ≤ M (u - a)`.
 * `TauCeti.abs_sub_sub_mul_le_of_abs_iteratedDeriv_le`: the first-order expansion at an end
   point with a one-sided derivative, `|f x - f a - f' (x - a)| ≤ M (x - a)² / 2`.
-* `TauCeti.eq_of_isLittleO_sub_sub_mul_abs`,
-  `TauCeti.hasDerivWithinAt_Ici_zero_of_isLittleO_sub_sub_mul_abs`: a corner expansion
-  `f t = C - D |t| + o(t)` at `0` gives `f 0 = C` and the right derivative `-D` at `0`.
 
 ## References
 
@@ -178,8 +177,7 @@ theorem abs_secondDifference_le_of_abs_iteratedDeriv_le {f : ℝ → ℝ} {x h M
     (hM : ∀ y ∈ Ioo (x - h) (x + h), |iteratedDeriv 2 f y| ≤ M) :
     |f (x + h) - 2 * f x + f (x - h)| ≤ M * h ^ 2 := by
   rcases hh.eq_or_lt with rfl | hh
-  · simp only [add_zero, sub_zero]
-    ring_nf
+  · rw [add_zero, sub_zero, show f x - 2 * f x + f x = 0 by ring]
     simp
   have hD (y : ℝ) (hy : y ∈ Ioo (x - h) (x + h)) : HasDerivAt f (deriv f y) y :=
     ((hf.differentiableOn two_ne_zero y hy).differentiableAt (isOpen_Ioo.mem_nhds hy)).hasDerivAt
@@ -193,6 +191,17 @@ theorem abs_secondDifference_le_of_abs_iteratedDeriv_le {f : ℝ → ℝ} {x h M
     abs_of_nonneg (sq_nonneg h), mul_comm]
   exact mul_le_mul_of_nonneg_right (hM ξ hξ) (sq_nonneg h)
 
+/-- A function with a right derivative at `a` that is continuous on `(a, b]` is continuous on
+`[a, b]`. -/
+theorem continuousOn_Icc_of_hasDerivWithinAt_Ici {f : ℝ → ℝ} {a b f' : ℝ}
+    (hd : HasDerivWithinAt f f' (Ici a) a) (hf : ContinuousOn f (Ioc a b)) :
+    ContinuousOn f (Icc a b) := by
+  intro y hy
+  rcases hy.1.eq_or_lt with rfl | hy0
+  · exact hd.continuousWithinAt.mono Icc_subset_Ici_self
+  · refine (hf y ⟨hy0, hy.2⟩).mono_of_mem_nhdsWithin ?_
+    exact mem_nhdsWithin.2 ⟨Ioi a, isOpen_Ioi, hy0, fun z hz ↦ ⟨hz.1, hz.2.2⟩⟩
+
 /-- **The derivative near an end point with a bounded second derivative.** If `f` has right
 derivative `f'` at `a` and is `C²` on `(a, x)` with `|f''| ≤ M` there, then
 `|f'(u) - f'| ≤ M (u - a)` for every `u ∈ (a, x)`. -/
@@ -205,11 +214,8 @@ theorem abs_deriv_sub_le_of_abs_iteratedDeriv_le {f : ℝ → ℝ} {a x f' M u :
     rw [iteratedDerivWithin_of_mem_nhds (isOpen_Ioo.mem_nhds hy)]
     exact hM y hy
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM u hu)
-  have hcont (v : ℝ) (hv : v < x) : ContinuousOn f (Icc a v) := fun y hy ↦ by
-    rcases hy.1.eq_or_lt with rfl | hy0
-    · exact hd.continuousWithinAt.mono Icc_subset_Ici_self
-    · exact ((hf.continuousOn y ⟨hy0, hy.2.trans_lt hv⟩).continuousAt
-        (isOpen_Ioo.mem_nhds ⟨hy0, hy.2.trans_lt hv⟩)).continuousWithinAt
+  have hcont (v : ℝ) (hv : v < x) : ContinuousOn f (Icc a v) :=
+    continuousOn_Icc_of_hasDerivWithinAt_Ici hd (hf.continuousOn.mono (Ioc_subset_Ioo_right hv))
   have hslope (v : ℝ) (hv : v ∈ s) :
       ∃ c ∈ Ioo a v, derivWithin f s c = (f v - f a) / (v - a) :=
     exists_hasDerivAt_eq_slope f (derivWithin f s) hv.1 (hcont v hv.2)
@@ -266,23 +272,5 @@ theorem abs_sub_sub_mul_le_of_abs_iteratedDeriv_le {f : ℝ → ℝ} {a x f' M :
         linarith [le_abs_self (σ * (deriv f u - f'))]
     simpa using hanti (left_mem_Icc.2 hax.le) (right_mem_Icc.2 hax.le) hax.le
   exact abs_le.2 ⟨by linarith [hσ (-1) (by simp)], by linarith [hσ 1 (by simp)]⟩
-
-/-- A corner expansion `f t = C - D |t| + o(t)` at `0` fixes the value `f 0 = C`. -/
-theorem eq_of_isLittleO_sub_sub_mul_abs {f : ℝ → ℝ} {C D : ℝ}
-    (hK : (fun t ↦ f t - (C - D * |t|)) =o[𝓝 0] fun t ↦ t) : f 0 = C := by
-  have := mem_of_mem_nhds (hK.bound one_pos)
-  simp only [mem_ofPred_eq, abs_zero, mul_zero, sub_zero, norm_zero, mul_zero] at this
-  exact sub_eq_zero.1 (norm_le_zero_iff.1 this)
-
-/-- A corner expansion `f t = C - D |t| + o(t)` at `0` gives the right derivative `-D` at `0`. -/
-theorem hasDerivWithinAt_Ici_zero_of_isLittleO_sub_sub_mul_abs {f : ℝ → ℝ} {C D : ℝ}
-    (hK : (fun t ↦ f t - (C - D * |t|)) =o[𝓝 0] fun t ↦ t) :
-    HasDerivWithinAt f (-D) (Ici 0) 0 := by
-  refine hasDerivWithinAt_iff_isLittleO.2 ((hK.mono nhdsWithin_le_nhds).congr' ?_ ?_)
-  · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 ≤ t)
-    rw [abs_of_nonneg ht, eq_of_isLittleO_sub_sub_mul_abs hK, smul_eq_mul]
-    ring
-  · filter_upwards with t
-    rw [sub_zero]
 
 end TauCeti
