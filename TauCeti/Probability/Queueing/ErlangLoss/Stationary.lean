@@ -33,7 +33,7 @@ stationary law is the truncated Poisson law `erlangLaw c (λ / μ)`.
 
 public noncomputable section
 
-open Finset Matrix
+open Matrix
 open scoped Nat
 
 namespace TauCeti
