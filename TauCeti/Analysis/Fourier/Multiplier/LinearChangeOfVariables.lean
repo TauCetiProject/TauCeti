@@ -54,13 +54,7 @@ theorem eLpNorm_fourierInv_symbol_comp_continuousLinearEquiv_le
   have hv : Integrable v := memLp_one_iff_integrable.1
     ((memLp_one_iff_integrable.2 hg).comp_continuousLinearEquiv A.symm)
   have hvp : MemLp (𝓕⁻ v) p volume := by
-    have hv_eq : 𝓕⁻ v = |LinearMap.det (A.symm : V →ₗ[ℝ] V)|⁻¹ •
-        (𝓕⁻ g ∘ A.adjointEquiv) := by
-      ext x
-      simp only [v, A.symm.fourierInv_comp, ContinuousLinearEquiv.symm_symm,
-        ContinuousLinearEquiv.adjointEquiv_apply, Pi.smul_apply, Function.comp_apply]
-    rw [hv_eq]
-    exact (hgp.comp_continuousLinearEquiv A.adjointEquiv).const_smul _
+    simpa [v, Function.comp_def] using hgp.fourierInv_comp_affine A.symm 0
   have h := hm v hv hvp
   have hout : (fun ξ ↦ m ξ (v ξ)) = (fun ξ ↦ m (A ξ) (g ξ)) ∘ A.symm := by
     ext ξ

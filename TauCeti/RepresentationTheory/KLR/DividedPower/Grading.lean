@@ -77,21 +77,26 @@ theorem dividedPowerIdempotent_mem_gradedPiece :
   simpa only [smul_eq_mul, Algebra.smul_def, map_pow, map_neg, map_one] using
     (gradedPiece P n 0).smul_mem ((-1 : k) ^ n.choose 2) h
 
-/-- The homogeneous nilHecke splitting of `1`, transported into the corner `e(cⁿ) Rₙ e(cⁿ)`,
-where degrees are multiplied by `d_c`. -/
-private theorem exists_homogeneous_splitting :
-    ∃ G T : ArtinExponent n → QuiverHeckeAlgebra P n,
-      (∀ a, G a * dividedPowerIdempotent P n c = G a) ∧
-      (∀ a b, T a * G b = if a = b then dividedPowerIdempotent P n c else 0) ∧
-      ∑ a, G a * T a = e (fun _ => c) ∧ (∀ a, T a * e (fun _ => c) = T a) ∧
-      (∀ a, G a ∈ gradedPiece P n
+/-- **A homogeneous splitting of `e(cⁿ)` into divided powers.** There are elements `gₐ`, `tₐ` of
+`Rₙ`, indexed by the Artin exponents `a`, with `gₐ e(c^(n)) = gₐ`, `tₐ e(cⁿ) = tₐ`,
+`tₐ g_b = δ_(ab) e(c^(n))` and `∑ₐ gₐ tₐ = e(cⁿ)`, such that `gₐ` is homogeneous of degree
+`d_c (2|a| - n(n-1))` and `tₐ` of the opposite degree. This is the homogeneous splitting of
+the regular nilHecke module transported into the corner `e(cⁿ) Rₙ e(cⁿ)`, where degrees are
+multiplied by `d_c`; it is the graded form of `exists_mul_eq_ite_and_sum_mul_eq_e`, and holds for
+all parameters. -/
+theorem exists_mul_eq_ite_and_sum_mul_eq_e_and_mem_gradedPiece :
+    ∃ g t : ArtinExponent n → QuiverHeckeAlgebra P n,
+      (∀ a, g a * dividedPowerIdempotent P n c = g a) ∧ (∀ a, t a * e (fun _ => c) = t a) ∧
+      (∀ a b, t a * g b = if a = b then dividedPowerIdempotent P n c else 0) ∧
+      ∑ a, g a * t a = e (fun _ => c) ∧
+      (∀ a, g a ∈ gradedPiece P n
         ((A.symmetrizer c : ℤ) * (2 * ∑ r : Fin n, (a r : ℤ) - 2 * n.choose 2))) ∧
-      (∀ a, T a ∈ gradedPiece P n
+      (∀ a, t a ∈ gradedPiece P n
         (-((A.symmetrizer c : ℤ) * (2 * ∑ r : Fin n, (a r : ℤ) - 2 * n.choose 2)))) := by
   obtain ⟨g, t, hg, htg, hgt, hgdeg, htdeg⟩ :=
     NilHeckeAlgebra.exists_mul_eq_ite_and_sum_mul_eq_one k n
   obtain ⟨hG, hTG, hGT⟩ := val_cornerNilHeckeEquiv_symm_mul_eq_ite_and_sum_mul_eq P n c hg htg hgt
-  refine ⟨_, _, hG, hTG, hGT, fun a ↦ IsIdempotentElem.corner_val_mul _ _,
+  refine ⟨_, _, hG, fun a ↦ IsIdempotentElem.corner_val_mul _ _, hTG, hGT,
     fun a ↦ val_cornerNilHeckeEquiv_symm_mem_gradedPiece P n c (hgdeg a), fun a ↦ ?_⟩
   convert val_cornerNilHeckeEquiv_symm_mem_gradedPiece P n c (htdeg a) using 2
   ring
@@ -142,7 +147,8 @@ theorem nonempty_iso_directSumObj_dividedPowerModule :
         (dividedPowerModule P n c).shiftObj
           ((A.symmetrizer c : ℤ) * ((n.choose 2 : ℤ) - 2 * ∑ r : Fin n, (a r : ℤ))))) := by
   classical
-  obtain ⟨G, T, hG, hTG, hGT, hT, hGdeg, hTdeg⟩ := exists_homogeneous_splitting P n c
+  obtain ⟨G, T, hG, hT, hTG, hGT, hGdeg, hTdeg⟩ :=
+    exists_mul_eq_ite_and_sum_mul_eq_e_and_mem_gradedPiece P n c
   let Ψ := (piSpanSingletonLinearEquiv hG hTG hGT hT
     (isIdempotentElem_dividedPowerIdempotent P n c)).trans
       (DirectSum.linearEquivFunOnFintype (QuiverHeckeAlgebra P n) (ArtinExponent n)
