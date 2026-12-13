@@ -25,9 +25,9 @@ countably many isomorphism classes in its closure. So the closure of a countable
 satisfying these conditions is a Fraïssé class (`isFraisse_representativeClass`).
 
 When the age of a structure `M` lies in the closure, every finite tuple of `M`, repeated
-coordinates allowed, factors through an embedding of some representative: the representative is
-isomorphic to the substructure the tuple generates. Injective tuples factor through injective
-tuples. The representative and the isomorphism are chosen classically.
+coordinates allowed, factors through an embedding of some representative, and injective tuples
+factor through injective tuples. The proof takes a representative isomorphic to the substructure
+the tuple generates; the representative and the isomorphism are chosen classically.
 
 The index type and the carrier universe are independent. Neither countability of the language nor a
 decision procedure for isomorphism is needed, and no canonical representative is chosen.
@@ -241,8 +241,8 @@ variable {M : Type w} [L.Structure M] {ι : Type*} [Finite ι]
 
 /-- **Finite tuples factor through representatives.** If the age of `M` lies in the isomorphism
 closure of `F`, every finite tuple of `M`, repeated coordinates allowed, factors through an
-embedding of some representative. The representative is isomorphic to the substructure the tuple
-generates, which is nonempty when the language has constants even if the tuple is empty. -/
+embedding of some representative. The empty tuple factors too, through a representative whose
+image contains the constants of `M`. -/
 theorem exists_factor_tuple_of_age_subset (h : L.age M ⊆ representativeClass F) (a : ι → M) :
     ∃ (i : I) (e : F i ↪[L] M) (b : ι → F i), e ∘ b = a := by
   let S := Substructure.closure L (Set.range a)
