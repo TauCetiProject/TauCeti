@@ -114,7 +114,6 @@ theorem fiberThomPairOverSignLocalSystemIso_inv_app {W : Set B} {x : B} (hx : x 
 /-- Evaluating `TauCeti.fiberThomPairOverSignLocalSystemIso` at a point `v` of the fibre pair
 evaluates the fibre of `o(E)` at `o` after transporting to the fibre over `π (fiberThomPairMap v)`.
 -/
-@[simp]
 theorem fiberThomPairOverSignLocalSystemIso_hom_app_apply {W : Set B} {x : B} (hx : x ∈ W)
     (o : Orientation ℝ (E x) ι)
     (v : FundamentalGroupoid (TopPair.ofSubset (X := TopCat.of (E x)) ({0}ᶜ : Set (E x))).fst)
@@ -276,7 +275,6 @@ def thomPairOverSignLocalSystemIso (e : Trivialization F (π F E)) [e.IsLinear �
 
 /-- Evaluating `TauCeti.thomPairOverSignLocalSystemIso` at a point `v` of `E|_W` evaluates the
 fibre of `o(E)` over `π v` at the orientation which `e` reads as `ω`. -/
-@[simp]
 theorem thomPairOverSignLocalSystemIso_hom_app_apply (e : Trivialization F (π F E)) [e.IsLinear ℝ]
     {W : Set B} (hW : W ⊆ e.baseSet) (ω : Orientation ℝ F ι)
     (v : FundamentalGroupoid (thomPairOver F E W).fst)

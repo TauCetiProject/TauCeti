@@ -20,7 +20,8 @@ For a continuous linear equivalence `e : E ≃L[R] F`, conjugation `A ↦ e A e�
 
 * `LinearPMap.IsResolventAt.conj`: `e T e⁻¹` inverts `z • I - e A e⁻¹` when `T` inverts
   `z • I - A`.
-* `LinearPMap.resolventSet_conj` and `LinearPMap.spectrum_conj`: resolvent sets and spectra.
+* `LinearPMap.continuousResolventSet_conj` and `LinearPMap.spectrum_conj`: resolvent sets and
+  spectra.
 * `LinearPMap.resolvent_conj`: `R(z, e A e⁻¹) = e R(z, A) e⁻¹`.
 
 ## References
@@ -50,25 +51,25 @@ theorem IsResolventAt.conj {z : R} {T : E →L[R] E} (h : A.IsResolventAt z T) :
 
 /-- Conjugation by a continuous linear equivalence preserves the resolvent set. -/
 @[simp]
-theorem resolventSet_conj (A : E →ₗ.[R] E) :
-    (A.conj (e : E ≃ₗ[R] F)).resolventSet = A.resolventSet := by
+theorem continuousResolventSet_conj (A : E →ₗ.[R] E) :
+    (A.conj (e : E ≃ₗ[R] F)).continuousResolventSet = A.continuousResolventSet := by
   ext z
   refine ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
-  · obtain ⟨T, hT⟩ := mem_resolventSet_iff.1 hz
+  · obtain ⟨T, hT⟩ := mem_continuousResolventSet_iff.1 hz
     have := hT.conj e.symm
     rw [ContinuousLinearEquiv.toLinearEquiv_symm, conj_conj_symm] at this
-    exact this.mem_resolventSet
-  · obtain ⟨T, hT⟩ := mem_resolventSet_iff.1 hz
-    exact (hT.conj e).mem_resolventSet
+    exact this.mem_continuousResolventSet
+  · obtain ⟨T, hT⟩ := mem_continuousResolventSet_iff.1 hz
+    exact (hT.conj e).mem_continuousResolventSet
 
 /-- Conjugation by a continuous linear equivalence preserves the spectrum. -/
 @[simp]
 theorem spectrum_conj (A : E →ₗ.[R] E) : (A.conj (e : E ≃ₗ[R] F)).spectrum = A.spectrum := by
   ext z
-  rw [mem_spectrum_iff, mem_spectrum_iff, resolventSet_conj]
+  rw [mem_spectrum_iff, mem_spectrum_iff, continuousResolventSet_conj]
 
 /-- The resolvent of `e A e⁻¹` is `e R(z, A) e⁻¹`. -/
-theorem resolvent_conj {z : R} (hz : z ∈ A.resolventSet) :
+theorem resolvent_conj {z : R} (hz : z ∈ A.continuousResolventSet) :
     (A.conj (e : E ≃ₗ[R] F)).resolvent z =
       (e : E →L[R] F) ∘L A.resolvent z ∘L (e.symm : F →L[R] E) :=
   resolvent_eq_of_isResolventAt ((isResolventAt_resolvent hz).conj e)

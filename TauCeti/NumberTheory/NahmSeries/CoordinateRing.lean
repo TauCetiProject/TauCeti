@@ -184,9 +184,10 @@ theorem algHom_ext {f g : NahmCoordinateRing k A ε →ₐ[k] S}
 /-- The clearing polynomials vanish at a nondegenerate solution. -/
 private theorem aeval_eq_zero_of_mem_ideal (s : NondegenerateNahmSolution A ε S)
     {p : MvPolynomial ι k} (hp : p ∈ ideal k A ε) : aeval (fun i ↦ (s.coord i : S)) p = 0 := by
-  refine (Ideal.span_le (I := RingHom.ker (aeval (R := k) fun i ↦ (s.coord i : S)))).2 ?_ hp
+  refine (Ideal.span_le (I := RingHom.ker
+    (aeval (R := k) (fun i ↦ (s.coord i : S)) : MvPolynomial ι k →+* S))).2 ?_ hp
   rintro _ ⟨i, rfl⟩
-  rw [SetLike.mem_coe, RingHom.mem_ker, aeval_nahmClearingPolynomial_eq_zero_iff]
+  rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, aeval_nahmClearingPolynomial_eq_zero_iff]
   simpa using signedNahmEq_iff.1 s.signedNahmEq i
 
 /-- Evaluation at a nondegenerate solution, on `k[X]` modulo the signed Nahm equations. -/

@@ -132,7 +132,8 @@ theorem not_moduleFinite_quotient_span_X_sq {i j : σ} (hij : i ≠ j) :
   intro _
   -- The evaluation `X i ↦ 0`, `X l ↦ T` for `l ≠ i` kills `X i ^ 2` and sends `X j` to `T`.
   let ψ : MvPolynomial σ k →ₐ[k] Polynomial k := aeval (Function.update (fun _ ↦ .X) i 0)
-  have hψ : Ideal.span {(X i ^ 2 : MvPolynomial σ k)} ≤ RingHom.ker ψ := by
+  have hψ : Ideal.span {(X i ^ 2 : MvPolynomial σ k)} ≤
+      RingHom.ker (ψ : MvPolynomial σ k →+* Polynomial k) := by
     rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker]
     simp [ψ]
   have hj : ψ (X j) = .X := by simp [ψ, hij.symm]
@@ -180,7 +181,8 @@ theorem not_moduleFinite_quotient_span_X_sq_add_X_sq :
   -- to `T`.
   let ψ : MvPolynomial (Fin 2) ℝ →ₐ[ℝ] Polynomial ℂ :=
     aeval ![Polynomial.C Complex.I * Polynomial.X, Polynomial.X]
-  have hψ : Ideal.span {(X 0 ^ 2 + X 1 ^ 2 : MvPolynomial (Fin 2) ℝ)} ≤ RingHom.ker ψ := by
+  have hψ : Ideal.span {(X 0 ^ 2 + X 1 ^ 2 : MvPolynomial (Fin 2) ℝ)} ≤
+      RingHom.ker (ψ : MvPolynomial (Fin 2) ℝ →+* Polynomial ℂ) := by
     rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker]
     simp [ψ, mul_pow, ← Polynomial.C_pow]
   have h1 : ψ (X 1) = .X := by simp [ψ]
@@ -215,8 +217,8 @@ private theorem card_maximalSpectrum_finrank_eq_one :
     (Ideal.zeroLocusEquivAlgHom I).symm.subsingleton
   let φ₀ := Ideal.zeroLocusEquivAlgHom I ⟨0, by rw [hZ]; exact Set.mem_singleton 0⟩
   have hsurj : Function.Surjective φ₀ := fun r ↦ ⟨algebraMap ℝ _ r, by simp⟩
-  have hmax := RingHom.ker_isMaximal_of_surjective _ hsurj
-  refine Nat.card_eq_one_iff_exists.2 ⟨⟨⟨RingHom.ker φ₀, hmax⟩, ?_⟩, ?_⟩
+  have hmax := RingHom.ker_isMaximal_of_surjective (φ₀ : MvPolynomial (Fin 2) ℝ ⧸ I →+* ℝ) hsurj
+  refine Nat.card_eq_one_iff_exists.2 ⟨⟨⟨_, hmax⟩, ?_⟩, ?_⟩
   · rw [(Ideal.quotientKerAlgEquivOfSurjective hsurj).toLinearEquiv.finrank_eq, finrank_self]
   · rintro ⟨𝔪, h𝔪⟩
     -- A residue field of dimension `1` is `ℝ`, so `𝔪` is the kernel of an `ℝ`-algebra map
@@ -224,7 +226,7 @@ private theorem card_maximalSpectrum_finrank_eq_one :
     let e := AlgEquiv.ofBijective (Algebra.ofId ℝ (_ ⧸ 𝔪.asIdeal))
       (Algebra.finrank_eq_one_iff_bijective_algebraMap.1 h𝔪)
     let φ := (e.symm : _ →ₐ[ℝ] ℝ).comp (Ideal.Quotient.mkₐ ℝ 𝔪.asIdeal)
-    have hle : RingHom.ker φ₀ ≤ 𝔪.asIdeal := fun a ha ↦ by
+    have hle : RingHom.ker (φ₀ : _ →+* ℝ) ≤ 𝔪.asIdeal := fun a ha ↦ by
       rw [RingHom.mem_ker, Subsingleton.elim φ₀ φ] at ha
       rw [← Ideal.Quotient.eq_zero_iff_mem]
       simpa [φ, e] using congrArg e ha
