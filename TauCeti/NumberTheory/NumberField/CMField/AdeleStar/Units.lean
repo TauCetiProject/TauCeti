@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.Unitary
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
-import TauCeti.Logic.Function.Involutive
+import TauCeti.Data.Set.Image
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 import TauCeti.Topology.Algebra.Star.Unitary
 
