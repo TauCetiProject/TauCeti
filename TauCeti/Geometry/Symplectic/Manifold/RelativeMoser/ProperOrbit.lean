@@ -127,7 +127,7 @@ private theorem mpullback_smul_subtype_source {θ : SmoothTwoForm J Y}
     mpullback J J ((Diffeomorph.smul I J ∞ g).subtype hg) (SmoothForm.mpullback _ hΨS σ₂).val =
       (SmoothForm.mpullback _ hΨS σ₂).val := by
   refine ⟨?_, ?_⟩
-  · rw [SmoothForm.coe_mpullback, mpullback_subtype_mpullback_subtype_val _ (by simp) hg]
+  · rw [SmoothForm.coe_mpullback, mpullback_subtype_mpullback_subtype_val _ hg]
     exact congrArg _ (hθG g)
   · have hcomp : (Ψ ∘ Subtype.val) ∘ (Diffeomorph.smul I J ∞ g).subtype hg =
         (g • ·) ∘ (Ψ ∘ Subtype.val) :=
@@ -157,7 +157,7 @@ private theorem trans_liftOpens_spec {θ : SmoothTwoForm J Y} {σ₂ : SmoothTwo
   set Λ := Φ'.liftOpens ⟨x₀⟩
   have hΛs {y : Y} : y ∈ Λ.source ↔ ∃ x ∈ Φ'.source, (x : Y) = y := by
     rw [PartialDiffeomorph.liftOpens_source, mem_image]
-  have hΛ (x : (⟨Ψ.source, Ψ.open_source⟩ : Opens Y)) : Λ x = Φ' x := Φ'.liftOpens_apply_coe _ x
+  have hΛ (x : (⟨Ψ.source, Ψ.open_source⟩ : Opens Y)) : Λ x = Φ' x := Φ'.liftOpens_apply_coe x
   have hsrcΦ {y : Y} : y ∈ (Λ.trans Ψ).source ↔ y ∈ Λ.source := by
     rw [PartialDiffeomorph.trans_source]
     refine ⟨fun h ↦ h.1, fun h ↦ ⟨h, ?_⟩⟩
@@ -181,7 +181,7 @@ private theorem trans_liftOpens_spec {θ : SmoothTwoForm J Y} {σ₂ : SmoothTwo
   have h : mpullback J I₂ (Λ.trans Ψ) σ₂.val x = θ.val x := by
     rw [PartialDiffeomorph.coe_trans, mpullback_comp_at
       (Λ.mdifferentiableAt (by simp) (hsrcΦ.1 hy)) (Ψ.mdifferentiableAt (by simp) hΨx),
-      mpullback_liftOpens_apply_coe Φ' ⟨x₀⟩ _ x, hσΨ, hΦ'σ x hx,
+      mpullback_liftOpens_apply_coe Φ' _ x, hσΨ, hΦ'σ x hx,
       SmoothForm.coe_mpullback_subtype_val_apply]
   rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply, ← mpullback_apply_pair, h]
 
@@ -197,7 +197,7 @@ private theorem mfderiv_trans_liftOpens_eq (Ψ : PartialDiffeomorph J I₂ Y M�
     (hd : mfderiv J J Φ' x = ContinuousLinearMap.id ℝ (TangentSpace J (x : Y))) :
     mfderiv J I₂ ((Φ'.liftOpens ⟨x⟩).trans Ψ) x = mfderiv J I₂ Ψ x := by
   have hΛ : Φ'.liftOpens ⟨x⟩ x = x :=
-    (Φ'.liftOpens_apply_coe _ x).trans (congrArg Subtype.val hfix)
+    (Φ'.liftOpens_apply_coe x).trans (congrArg Subtype.val hfix)
   have hdΛ (v : TangentSpace J (x : Y)) : mfderiv J J (Φ'.liftOpens ⟨x⟩) x v = v := by
     -- The tangent spaces of the open subset and of `Y` are definitionally `EY`.
     rw [PartialDiffeomorph.mfderiv_liftOpens_apply_coe, hd]

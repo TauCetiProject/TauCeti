@@ -239,7 +239,7 @@ private theorem exists_partialDiffeomorph_of_opens {W : Opens M} {W' : Opens N}
     have hd (x : M) (hx : (i' q : M) = x) (w : TangentSpace I x) :
         mfderiv I K (φ₀.liftOpens hW) x w = mfderiv I K φ₀ (i' q) w := by
       subst hx
-      exact PartialDiffeomorph.mfderiv_liftOpens_apply_coe φ₀ hW (i' q) w
+      exact PartialDiffeomorph.mfderiv_liftOpens_apply_coe φ₀ (i' q) w
     have hσβ (y : W') (hy : y = j' q) (w : TangentSpace K y) :
         σ' q w = k' q * β.val y ![w] := by
       subst hy

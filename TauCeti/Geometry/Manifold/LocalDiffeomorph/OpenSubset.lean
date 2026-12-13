@@ -356,30 +356,30 @@ variable {U : TopologicalSpace.Opens M} {V : TopologicalSpace.Opens N}
 
 /-- On `U`, the lift of `Ψ` is `Ψ`. -/
 @[simp]
-theorem liftOpens_apply_coe (x : U) : ⇑(Ψ.liftOpens hU) x = Ψ x := by
+theorem liftOpens_apply_coe (x : U) : ⇑(Ψ.liftOpens ⟨x⟩) x = Ψ x := by
   simp only [liftOpens, coe_trans, Function.comp_apply, PartialDiffeomorph.symm_toPartialEquiv,
     subtypeVal_symm_apply_coe, coe_subtypeVal]
 
 /-- The lift of `Ψ` restricts to `Ψ` on `U`. -/
 theorem liftOpens_comp_subtypeVal :
     ⇑(Ψ.liftOpens hU) ∘ Subtype.val = Subtype.val ∘ Ψ :=
-  funext (Ψ.liftOpens_apply_coe hU)
+  funext Ψ.liftOpens_apply_coe
 
 /-- On `U`, the lift of `Ψ` has the differential of `Ψ`, the tangent spaces of `U` and `V` being
 those of `M` and `N`. -/
 theorem mfderiv_liftOpens_apply_coe (x : U) (v : TangentSpace I (x : M)) :
-    mfderiv I J (Ψ.liftOpens hU) x v = mfderiv I J Ψ x v :=
+    mfderiv I J (Ψ.liftOpens ⟨x⟩) x v = mfderiv I J Ψ x v :=
   (TauCeti.Manifold.mfderiv_apply_of_subtype_val_comp_eq
-    (Ψ.liftOpens_comp_subtypeVal hU).symm v).symm
+    (Ψ.liftOpens_comp_subtypeVal ⟨x⟩).symm v).symm
 
 /-- On `V`, the inverse of the lift of `Ψ` is the inverse of `Ψ`. -/
 @[simp]
 theorem liftOpens_symm_apply_coe (y : V) :
-    (Ψ.liftOpens hU).toPartialEquiv.symm y = Ψ.toPartialEquiv.symm y :=
+    (Ψ.liftOpens ⟨Ψ.symm y⟩).toPartialEquiv.symm y = Ψ.toPartialEquiv.symm y :=
   -- By definition, the inverse of the lift is the inverse of the inclusion of `V`, followed by
   -- the inverse of `Ψ` and the inclusion of `U`.
   congrArg Subtype.val
-    (congrArg Ψ.toPartialEquiv.symm (subtypeVal_symm_apply_coe (I := J) (n := n) V (hU.map Ψ) y))
+    (congrArg Ψ.toPartialEquiv.symm (subtypeVal_symm_apply_coe (I := J) (n := n) V ⟨y⟩ y))
 
 @[simp]
 theorem liftOpens_source : (Ψ.liftOpens hU).source = Subtype.val '' Ψ.source := by

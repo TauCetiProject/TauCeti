@@ -238,10 +238,10 @@ theorem snd_zeroSectionTangentEquiv_mfderiv_apply {σ : SmoothTwoForm J N} {U : 
     funext fun x ↦ by
       rw [Function.comp_apply, ← hφi x]
       simpa only [coe_toPartialDiffeomorph] using
-        φ.toPartialDiffeomorph.liftOpens_apply_coe hU' ⟨i x, hU x⟩
+        φ.toPartialDiffeomorph.liftOpens_apply_coe ⟨i x, hU x⟩
   have hd : (mfderiv J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) Ψ (i q) n : E × (E →L[ℝ] ℝ)) =
       mfderiv J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) φ ⟨i q, hU q⟩ n := by
-    have hv := φ.toPartialDiffeomorph.mfderiv_liftOpens_apply_coe hU' ⟨i q, hU q⟩ n
+    have hv := φ.toPartialDiffeomorph.mfderiv_liftOpens_apply_coe ⟨i q, hU q⟩ n
     rwa [coe_toPartialDiffeomorph] at hv
   refine (congrArg (fun a : E × (E →L[ℝ] ℝ) ↦ (TauCeti.Bundle.zeroSectionTangentEquiv (I := I)
     (F := E →L[ℝ] ℝ) (V := fun x : Q ↦ TangentSpace I x →L[ℝ] ℝ) q a).2 w) hd.symm).trans ?_

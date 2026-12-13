@@ -127,23 +127,23 @@ theorem RiemannianIsometry.inner_mfderiv_liftOpens
     {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
     {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
     [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-    {U : Opens M} {V : Opens N} (Ψ : RiemannianIsometry I J U V) (hU : Nonempty U)
+    {U : Opens M} {V : Opens N} (Ψ : RiemannianIsometry I J U V)
     {y : M} (hy : y ∈ U) (u v : TangentSpace I y) :
-    inner ℝ (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hU) y u)
-      (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hU) y v) =
+    inner ℝ (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens ⟨⟨y, hy⟩⟩) y u)
+      (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens ⟨⟨y, hy⟩⟩) y v) =
         inner ℝ u v := by
   let x : U := ⟨y, hy⟩
   let Φ := Ψ.toDiffeomorph.toPartialDiffeomorph
   have hΦ : ⇑Φ = ⇑Ψ := Diffeomorph.coe_toPartialDiffeomorph _
-  have he : Φ.liftOpens hU y = (Ψ x : N) :=
-    (Φ.liftOpens_apply_coe hU x).trans (congrArg Subtype.val (congrFun hΦ x))
+  have he : Φ.liftOpens ⟨x⟩ y = (Ψ x : N) :=
+    (Φ.liftOpens_apply_coe x).trans (congrArg Subtype.val (congrFun hΦ x))
   -- Since `↑x` reduces to `y` and both tangent spaces are definitionally `E`, we can use
   -- the same vectors at `x` and `y`. The inclusion isometry below identifies the inner products.
   have hd (w : TangentSpace I x) :
-      mfderiv I J (Φ.liftOpens hU) y w =
+      mfderiv I J (Φ.liftOpens ⟨x⟩) y w =
         mfderiv J J (Subtype.val : V → N) (Ψ x) (mfderiv I J Ψ x w) := by
     rw [Manifold.mfderiv_subtype_val_apply]
-    have h := Φ.mfderiv_liftOpens_apply_coe hU x w
+    have h := Φ.mfderiv_liftOpens_apply_coe x w
     rw [hΦ] at h
     exact h
   rw [inner_tangentSpace_congr (I := J) he (hd u) (hd v),

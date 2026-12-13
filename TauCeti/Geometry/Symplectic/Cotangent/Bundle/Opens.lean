@@ -438,7 +438,7 @@ theorem exists_partialDiffeomorph_openInclusion_eq {U : Opens M} {V : Opens N} [
     · rintro ⟨z, hz, rfl⟩
       exact ⟨r z, (hsrc _).2 (by rwa [r.symm_apply_apply]), coe_restrictOpen U z⟩
   refine ⟨Ψ, hΨsrc, fun z _ ↦ ?_, fun z hz ↦ ?_⟩
-  · have h := Φ'.liftOpens_apply_coe hA (r z)
+  · have h := Φ'.liftOpens_apply_coe (r z)
     rw [hΦ', Function.comp_apply, Function.comp_apply, r.symm_apply_apply] at h
     rw [← coe_restrictOpen, ← coe_restrictOpen]
     exact h
@@ -451,7 +451,7 @@ theorem exists_partialDiffeomorph_openInclusion_eq {U : Opens M} {V : Opens N} [
   have hrV := congrArg Subtype.val (mpullback_restrictOpen_symplecticForm (I := J) V)
   simp only [SmoothForm.coe_mpullback] at hrU hrV
   have hΦa := Φ.mdifferentiableAt (by simp) haΦ
-  rw [mpullback_liftOpens_apply_coe Φ' hA _ a, hΦ', ← Function.comp_assoc,
+  rw [mpullback_liftOpens_apply_coe Φ' _ a, hΦ', ← Function.comp_assoc,
     mpullback_comp_at (r.symm.mdifferentiable (by simp) _)
       ((r'.mdifferentiable (by simp) _).comp _ hΦa),
     mpullback_apply_congr (η := mpullback (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (J.prod 𝓘(ℝ, E' →L[ℝ] ℝ)) Φ

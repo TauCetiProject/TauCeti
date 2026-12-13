@@ -278,11 +278,11 @@ theorem exists_equivariant_partialDiffeomorph_mfderiv_eq_of_eval₂_eq [SecondCo
     ext y
     exact ⟨fun ⟨z, _, hz⟩ ↦ hz ▸ z.property, fun hy ↦ ⟨⟨y, hy⟩, by simp, rfl⟩⟩
   have hΦ (y : Y) (hy : y ∈ U₀) : Φ y = φ ⟨y, hy⟩ :=
-    (PartialDiffeomorph.liftOpens_apply_coe _ _ ⟨y, hy⟩).trans
+    (PartialDiffeomorph.liftOpens_apply_coe _ ⟨y, hy⟩).trans
       (by rw [Diffeomorph.coe_toPartialDiffeomorph])
   have hdΦ (y : Y) (hy : y ∈ U₀) (v : TangentSpace J y) :
       mfderiv J I₂ Φ y v = mfderiv J I₂ φ ⟨y, hy⟩ v :=
-    (PartialDiffeomorph.mfderiv_liftOpens_apply_coe _ _ ⟨y, hy⟩ v).trans
+    (PartialDiffeomorph.mfderiv_liftOpens_apply_coe _ ⟨y, hy⟩ v).trans
       (by rw [Diffeomorph.coe_toPartialDiffeomorph])
   refine ⟨Φ, fun g ↦ ?_, fun g y hy ↦ ?_, fun y hy v w ↦ ?_⟩
   · obtain ⟨hg, hφg, hdφg⟩ := hφ g
