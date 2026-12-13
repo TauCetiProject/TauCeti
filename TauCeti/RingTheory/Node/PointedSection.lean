@@ -336,6 +336,17 @@ theorem det_sectionMatrix : (sectionMatrix γ δ s t).det = 0 := by
   rw [sectionMatrix_def, BinaryQuadraticForm.det_sectionMatrix, eval_coordX_coordY,
     eval_nodeForm_map, sub_self]
 
+/-- The expanded determinant relation `cb + da = 0` of the pointed node. -/
+theorem sectionCoord_relation :
+    (coordX γ δ s t - algebraMap A _ s) *
+        (coordX γ δ s t + algebraMap A _ s + algebraMap A _ γ * algebraMap A _ t) +
+      (coordY γ δ s t - algebraMap A _ t) *
+        (algebraMap A _ δ * coordY γ δ s t + algebraMap A _ δ * algebraMap A _ t +
+          algebraMap A _ γ * coordX γ δ s t) = 0 := by
+  have h := det_sectionMatrix γ δ s t
+  simp [sectionMatrix_def, Matrix.det_fin_two] at h
+  linear_combination h
+
 /-- On the pointed node ring the node-section factorization becomes `Φ * Ψ = 0`. -/
 theorem sectionMatrix_mul_adjugate :
     sectionMatrix γ δ s t * (sectionMatrix γ δ s t).adjugate = 0 := by

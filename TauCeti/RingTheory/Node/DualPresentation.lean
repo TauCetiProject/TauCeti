@@ -54,12 +54,6 @@ local notation "d" => (coordY γ δ s t - algebraMap A R t)
 local notation "cJ" => (Subtype.mk c (coordX_sub_mem_sectionIdeal γ δ s t) : J)
 local notation "dJ" => (Subtype.mk d (coordY_sub_mem_sectionIdeal γ δ s t) : J)
 
-/-- The expanded determinant relation `cb + da = 0` of the pointed node. -/
-theorem sectionCoord_relation : c * b + d * a = 0 := by
-  have h := det_sectionMatrix γ δ s t
-  simp [sectionMatrix_def, det_fin_two] at h
-  linear_combination h
-
 /-- Multiplying an element of the section ideal by `b` gives a multiple of `d`. -/
 theorem coordY_sub_dvd_mul_sectionIdeal (j : J) : d ∣ b * (j : R) := by
   obtain ⟨z, rfl⟩ := sectionIdealPresentation_surjective γ δ s t j
