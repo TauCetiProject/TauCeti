@@ -14,7 +14,6 @@ public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.Topology.Algebra.Group.FirstCountable
 public import TauCeti.Topology.Algebra.Group.Units
-public import TauCeti.Topology.Bases
 public import TauCeti.Topology.Instances.Matrix
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalMinorProd

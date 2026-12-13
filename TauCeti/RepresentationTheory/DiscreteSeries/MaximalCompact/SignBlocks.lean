@@ -8,8 +8,7 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.SignBlocks
 public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
-import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Bases
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 
@@ -60,8 +59,7 @@ unitary. -/
 theorem signBlocksGL_mem_maxCompact_iff {g : GL {i // ε i = 1} ℂ × GL {i // ¬ε i = 1} ℂ} :
     signBlocksGL ε ℂ g ∈ maxCompact ε ↔
       g.1 ∈ maxCompact (1 : {i // ε i = 1} → ℤˣ) ∧ g.2 ∈ maxCompact (1 : {i // ¬ε i = 1} → ℤˣ) := by
-  rw [mem_maxCompact_one_iff, mem_maxCompact_one_iff,
-    ← reindex_fromBlocks_zero_zero_mem_unitary_iff (Equiv.sumCompl (ε · = 1)), ← signBlocks_def,
+  rw [mem_maxCompact_one_iff, mem_maxCompact_one_iff, ← signBlocks_mem_unitary_iff,
     ← coe_signBlocksGL, ← mem_unitarySubgroup_GL_iff_mem_unitaryGroup, mem_maxCompact_iff,
     and_iff_right_iff_imp]
   -- A unitary matrix commuting with `diag ε` preserves the form `diag ε`.
@@ -71,6 +69,19 @@ theorem signBlocksGL_mem_maxCompact_iff {g : GL {i // ε i = 1} ℂ × GL {i // 
   rw [mem_unitarySubgroup_GL_iff_mem_unitaryGroup, coe_signBlocksGL] at hg
   rw [mem_unitaryGroupOf_iff, coe_signBlocksGL]
   exact (commute_unitary_iff_star_left_conjugate hg).1 hcomm
+
+/-- A block diagonal invertible matrix lies in `U(ε)` exactly when both of its blocks are
+unitary. -/
+@[simp]
+theorem signBlocksGL_mem_unitaryGroup_iff {g : GL {i // ε i = 1} ℂ × GL {i // ¬ε i = 1} ℂ} :
+    signBlocksGL ε ℂ g ∈ unitaryGroup ε ↔
+      (g.1 : Matrix {i // ε i = 1} {i // ε i = 1} ℂ) ∈ unitary (Matrix _ _ ℂ) ∧
+        (g.2 : Matrix {i // ¬ε i = 1} {i // ¬ε i = 1} ℂ) ∈ unitary (Matrix _ _ ℂ) := by
+  rw [← mem_maxCompact_one_iff, ← mem_maxCompact_one_iff, ← signBlocksGL_mem_maxCompact_iff]
+  refine ⟨fun hg ↦ (mem_maxCompact_iff_mem_blockDiagonalSubalgebra ε hg).2 ?_,
+    fun hg ↦ maxCompact_le_unitaryGroup ε hg⟩
+  rw [coe_signBlocksGL]
+  exact signBlocks_mem_blockDiagonalSubalgebra _ _
 
 variable (ε) in
 /-- The block diagonal homomorphism `K_1 × K_1 → K_ε` for the sign blocks of `ε`. -/

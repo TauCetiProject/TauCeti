@@ -129,13 +129,12 @@ theorem twoRhoOn_subtype {α : Type*} [LT α] [DecidableLT α] (l : n → α) (r
   have hcard (q : n → Prop) [DecidablePred q] :
       (Finset.univ.filter fun b : {b // p b} ↦ True ∧ q b).card =
         (Finset.univ.filter fun b ↦ r a b ∧ q b).card := by
-    calc _ = ((Finset.univ.map (Function.Embedding.subtype p)).filter q).card := by
-          rw [Finset.filter_map, Finset.card_map]
-          simp only [true_and]
-          rfl
-      _ = _ := by
-          rw [Finset.univ_map_subtype, Finset.filter_filter]
-          exact congrArg _ (Finset.filter_congr fun b _ ↦ by rw [hr a b a.property])
+    have hs : (Finset.univ.filter fun b : {b // p b} ↦ True ∧ q b) =
+        (Finset.univ.filter q).subtype p := by
+      ext b
+      simp [Finset.mem_subtype]
+    rw [hs, Finset.card_subtype, Finset.filter_filter]
+    exact congrArg _ (Finset.filter_congr fun b _ ↦ by rw [hr a b a.property, and_comm])
   rw [twoRhoOn_def, twoRhoOn_def, hcard (l · < l a), hcard (l a < l ·)]
 
 /-- For a linearly ordered `l : n → α` with `l b ≤ l a` and relations `r a`, `r b` that agree,
