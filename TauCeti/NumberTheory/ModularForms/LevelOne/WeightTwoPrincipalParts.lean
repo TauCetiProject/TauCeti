@@ -616,8 +616,6 @@ theorem laurentQExpansion_weightTwoPrincipalForm_coeff_eq_zero_of_lt
 
 private theorem exists_fin_eq_neg_of_neg_le {N : ℕ} {n : ℤ}
     (hN : -N ≤ n) (hn : n < 0) : ∃ i : Fin N, n = -(i + 1 : ℕ) := by
-  have hpos : 0 < -n := by omega
-  have hle : -n ≤ N := by omega
   let i : ℕ := (-n).toNat - 1
   have hi : i < N := by
     dsimp [i]
@@ -658,10 +656,6 @@ theorem eq_weightTwoPrincipalForm (N : ℕ) {f : ℍ → ℂ} (hf : IsWeakForm �
   let g := f - weightTwoPrincipalForm N c
   have hg : IsWeakForm ⊤ 2 g := hf.sub (isWeakForm_weightTwoPrincipalForm N c)
   have hfbelow := HahnSeries.le_orderTop_iff_forall.mp hN
-  have hgmero : MeromorphicAt (cuspFunction 1 g) 0 := by
-    exact TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_sub
-      (by simpa using hf.meromorphicAt_cuspFunction_slash (1 : SL(2, ℤ)))
-      (meromorphicAt_cuspFunction_weightTwoPrincipalForm N c)
   have hL : TauCeti.UpperHalfPlane.laurentQExpansion 1 g =
       TauCeti.UpperHalfPlane.laurentQExpansion 1 f -
         TauCeti.UpperHalfPlane.laurentQExpansion 1 (weightTwoPrincipalForm N c) := by
