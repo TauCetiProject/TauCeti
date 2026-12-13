@@ -302,6 +302,7 @@ theorem coe_fixedPointsWeylGroupMulEquiv_mk
 
 /-- The simple reflections of the Tits system on the fixed points correspond to the chosen
 generators `R` of the fixed Weyl elements. -/
+@[simp]
 theorem fixedPoints_simple :
     (T.fixedPoints F hB hN R hcell hR hpar hconj).simple =
       (fun w ↦ (T.fixedPointsWeylGroupMulEquiv F hB hN R hcell hR hpar hconj w : T.WeylGroup)) ⁻¹'
@@ -314,6 +315,7 @@ theorem fixedPoints_simple :
 
 /-- The Bruhat cells of the Tits system on the fixed points are the fixed points of the Bruhat
 cells of the ambient group whose index is fixed by the induced endomorphism. -/
+@[simp]
 theorem fixedPoints_bruhatCell (w : (T.fixedPoints F hB hN R hcell hR hpar hconj).WeylGroup) :
     (T.fixedPoints F hB hN R hcell hR hpar hconj).bruhatCell w =
       (fixedSubgroup F).subtype ⁻¹' T.bruhatCell
