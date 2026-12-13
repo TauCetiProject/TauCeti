@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Martingale.Difference.Basic
 public import TauCeti.Probability.Martingale.Difference.Hilbert
 public import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Data.ENNReal.Mul
@@ -68,6 +69,8 @@ We prove the elementary facts about these notions:
 
 ## Main results
 
+* `TauCeti.jumpTerm_eq_enorm_jumpDiff`: the jump terms are the norms of the differences
+  imported from `TauCeti.Probability.Martingale.Difference.Basic`.
 * `TauCeti.martingaleTypeBound_one`: every normed space has martingale type `1` with constant `1`.
 * `TauCeti.eLpNorm_jumpNorm_le_of_exponent_le`: the `Lᵖ` norm of the jump norm is antitone in the
   positive exponent.
@@ -141,6 +144,11 @@ theorem jumpTerm_zero (f : ℕ → Ω → E) (ω : Ω) : jumpTerm f ω 0 = ‖f 
 theorem jumpTerm_succ (f : ℕ → Ω → E) (ω : Ω) (j : ℕ) :
     jumpTerm f ω (j + 1) = ‖f (j + 1) ω - f j ω‖ₑ :=
   (rfl)
+
+/-- The jump terms are the norms of the differences. -/
+theorem jumpTerm_eq_enorm_jumpDiff (f : ℕ → Ω → E) (ω : Ω) (j : ℕ) :
+    jumpTerm f ω j = ‖jumpDiff f j ω‖ₑ := by
+  cases j <;> simp
 
 /-- The jump norm up to time `N` is the `ℓˢ` norm of the first `N + 1` jump terms. -/
 theorem jumpNorm_eq_sum_jumpTerm (f : ℕ → Ω → E) (N : ℕ) (s : ℝ) (ω : Ω) :
@@ -220,6 +228,13 @@ theorem jumpNorm_add_le (f g : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 1 ≤
         ENNReal.rpow_le_rpow (sum_le_sum fun i _ ↦ ENNReal.rpow_le_rpow (hle i) hs0)
           (one_div_nonneg.2 hs0)
     _ ≤ _ := ENNReal.Lp_add_le _ _ _ hs
+
+/-- The jump terms of a.e. strongly measurable functions are a.e. measurable. -/
+theorem aemeasurable_jumpTerm [MeasurableSpace Ω] {μ : Measure Ω} {f : ℕ → Ω → E}
+    {i : ℕ} (hf : ∀ k ≤ i, AEStronglyMeasurable (f k) μ) : AEMeasurable (jumpTerm f · i) μ := by
+  cases i with
+  | zero => exact (hf 0 le_rfl).eNorm
+  | succ j => exact ((hf (j + 1) le_rfl).sub (hf j (Nat.le_succ j))).eNorm
 
 /-- The jump norm of a.e. strongly measurable functions is a.e. measurable. -/
 theorem aemeasurable_jumpNorm [MeasurableSpace Ω] {μ : Measure Ω} {f : ℕ → Ω → E} {N : ℕ}
@@ -601,7 +616,7 @@ theorem _root_.MeasureTheory.Martingale.eLpNorm_jumpNorm_two_of_finite {S : Type
     [a : MeasurableSpace S] {ν : Measure S} [IsFiniteMeasure ν] {F : Filtration ℕ a}
     {f : ℕ → S → H} (hf : Martingale f F ν) (n : ℕ) :
     eLpNorm (jumpNorm f n 2) 2 ν = eLpNorm (f n) 2 ν :=
-  hf.eLpNorm_jumpNorm_two 𝕜 fun k _ ↦ memLp_iff.2 <|
+  hf.eLpNorm_jumpNorm_two 𝕜 fun k _ ↦ memLp_iff_eLpNorm_of_isFiniteMeasure.2 <|
     eLpNorm_lt_top_of_finite ((hf.stronglyMeasurable k).mono (F.le k)).aestronglyMeasurable
 
 variable (H) in

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.Coding.Binary.Basic
 public import TauCeti.InformationTheory.Coding.EuclideanDual
+public import Mathlib.LinearAlgebra.Dual.Defs
 import Mathlib.Algebra.Module.ZMod
 import TauCeti.LinearAlgebra.QuadraticForm.CubicDiagonal
 
@@ -29,6 +30,8 @@ its second variable.
 
 ## Main definitions
 
+* `TauCeti.BinaryCode.associatorForm`: the trilinear form `(d, e, f) ↦ |d ∩ e ∩ f|` of a binary
+  linear code, as a bilinear map from the code to its dual.
 * `TauCeti.BinaryCode.LoopFactorSet`: the factor sets of a binary linear code.
 
 ## Main results
@@ -55,6 +58,35 @@ namespace TauCeti.BinaryCode
 open Finset Matrix
 
 variable {ι : Type*} [Fintype ι] {C : LinearCode (ZMod 2) ι}
+
+/-- The **associator form** of a binary linear code `C`: the trilinear form
+`(d, e, f) ↦ |d ∩ e ∩ f|` on `C`, the parity of the number of coordinates in which three codewords
+are all nonzero, as a bilinear map from `C` to its dual. It is the coboundary of every factor set
+of `C` (`TauCeti.BinaryCode.LoopFactorSet.cocycle`), and so measures the failure of associativity
+in the code loops of `C`. -/
+def associatorForm (C : LinearCode (ZMod 2) ι) :
+    C →ₗ[ZMod 2] C →ₗ[ZMod 2] Module.Dual (ZMod 2) C :=
+  (((LinearMap.mul (ZMod 2) (ι → ZMod 2)).compr₂
+    (dotProductBilin (ZMod 2) (ZMod 2))).domRestrict₁₂ C C).compr₂
+      (LinearMap.lcomp (ZMod 2) (ZMod 2) C.subtype)
+
+/-- The associator form is the dot product of the coordinatewise product of two codewords with
+the third. -/
+@[simp]
+theorem associatorForm_apply (d e f : C) :
+    associatorForm C d e f = (d * e : ι → ZMod 2) ⬝ᵥ f :=
+  (rfl)
+
+/-- The associator form is symmetric in its first two codewords. -/
+theorem associatorForm_comm (d e : C) : associatorForm C d e = associatorForm C e d := by
+  ext f
+  rw [associatorForm_apply, associatorForm_apply, mul_comm]
+
+/-- The associator form of a self-orthogonal code vanishes on a repeated codeword. -/
+theorem associatorForm_self (hC : C.IsSelfOrthogonal) (d : C) : associatorForm C d d = 0 := by
+  ext f
+  rw [associatorForm_apply, mul_self_dotProduct, LinearMap.zero_apply]
+  exact Submodule.isSelfOrthogonal_iff.mp hC d d.property f f.property
 
 /-- A *factor set* of a binary linear code `C`, in the sense of Griess: a function
 `θ : C → C → 𝔽₂` whose diagonal is a quarter of the weight, whose symmetrization is half the size
@@ -167,19 +199,15 @@ theorem IsDoublyEven.nonempty_loopFactorSet (hC : IsDoublyEven C) :
   -- function of two codewords that is linear in the second, whose symmetrization and coboundary
   -- are its two polarizations: half the size of the intersection of two supports, and the
   -- trilinear form `(d, e, f) ↦ |d ∩ e ∩ f| mod 2` on the code.
-  let T : C →ₗ[ZMod 2] C →ₗ[ZMod 2] C →ₗ[ZMod 2] ZMod 2 :=
-    (((LinearMap.mul (ZMod 2) (ι → ZMod 2)).compr₂
-      (dotProductBilin (ZMod 2) (ZMod 2))).domRestrict₁₂ C C).compr₂
-        (LinearMap.lcomp (ZMod 2) (ZMod 2) C.subtype)
-  have hT (d e f : C) : T d e f = (d * e : ι → ZMod 2) ⬝ᵥ f := rfl
   obtain ⟨θ, hadd, hself, hswap⟩ := exists_map_add_eq_and_apply_self_eq
-    (fun d : C ↦ ((hammingNorm (d : ι → ZMod 2) / 4 : ℕ) : ZMod 2)) T fun d e f ↦ by
-      rw [hT]
+    (fun d : C ↦ ((hammingNorm (d : ι → ZMod 2) / 4 : ℕ) : ZMod 2)) (associatorForm C)
+    fun d e f ↦ by
+      rw [associatorForm_apply]
       exact hC.mul_dotProduct_eq_sum_hammingNorm_div_four d.property e.property f.property
   refine ⟨⟨fun d e ↦ θ d e, hself, fun d e ↦ ?_, fun d e f ↦ ?_⟩⟩
   · rw [hswap, Submodule.coe_add, hC.natCast_hammingNorm_add_div_four d.property e.property]
     exact (by decide : ∀ a b k : ZMod 2, a + b + k + a + b = k) _ _ _
-  · simp only [hadd, map_add, LinearMap.add_apply, hT]
+  · simp only [hadd, map_add, LinearMap.add_apply, associatorForm_apply]
     exact (by decide : ∀ a b c t : ZMod 2, a + (b + c + t) + c + (a + b) = t) _ _ _ _
 
 /-- A binary linear code has a factor set if and only if it is doubly even. -/

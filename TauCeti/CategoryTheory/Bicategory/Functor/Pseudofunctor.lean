@@ -11,7 +11,11 @@ public import Mathlib.CategoryTheory.Functor.Currying
 /-!
 # Extensionality, composition, underlying lax functors, and pullbacks for pseudofunctors
 
-Composition is associative on the full pseudofunctor data (`Pseudofunctor.comp_assoc`).
+Composition is associative on the full pseudofunctor data (`Pseudofunctor.comp_assoc`), and its
+actions on objects, 1-morphisms, 2-morphisms, and comparison isomorphisms expand
+componentwise (`Pseudofunctor.comp_obj`, `Pseudofunctor.comp_map`, `Pseudofunctor.comp_map₂`,
+`Pseudofunctor.comp_mapId_hom`, `Pseudofunctor.comp_mapId_inv`, `Pseudofunctor.comp_mapComp_hom`,
+`Pseudofunctor.comp_mapComp_inv`).
 
 The composition comparison is natural in the pair of composable 1-morphisms
 (`Pseudofunctor.mapCompNatIso`). We bundle it as a natural isomorphism between composing then
@@ -101,6 +105,39 @@ theorem id_toLax : (id B).toLax = LaxFunctor.id B := (rfl)
 @[simp]
 theorem comp_toLax {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) :
     (F.comp G).toLax = F.toLax.comp G.toLax := (rfl)
+
+/-- A composite pseudofunctor acts on objects by applying the two object maps in sequence. -/
+theorem comp_obj {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) (a : B) :
+    (F.comp G).obj a = G.obj (F.obj a) := rfl
+
+/-- A composite pseudofunctor acts on 1-morphisms by applying the two morphism maps in sequence. -/
+theorem comp_map {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D)
+    {a b : B} (f : a ⟶ b) : (F.comp G).map f = G.map (F.map f) := rfl
+
+/-- A composite pseudofunctor acts on 2-morphisms by applying the two 2-morphism maps in
+sequence. -/
+theorem comp_map₂ {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D)
+    {a b : B} {f g : a ⟶ b} (η : f ⟶ g) : (F.comp G).map₂ η = G.map₂ (F.map₂ η) := rfl
+
+/-- The forward identity comparison of a composite pseudofunctor. -/
+theorem comp_mapId_hom {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) (a : B) :
+    ((F.comp G).mapId a).hom = G.map₂ (F.mapId a).hom ≫ (G.mapId (F.obj a)).hom := rfl
+
+/-- The inverse identity comparison of a composite pseudofunctor. -/
+theorem comp_mapId_inv {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) (a : B) :
+    ((F.comp G).mapId a).inv = (G.mapId (F.obj a)).inv ≫ G.map₂ (F.mapId a).inv := rfl
+
+/-- The forward composition comparison of a composite pseudofunctor. -/
+theorem comp_mapComp_hom {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D)
+    {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    ((F.comp G).mapComp f g).hom =
+      G.map₂ (F.mapComp f g).hom ≫ (G.mapComp (F.map f) (F.map g)).hom := rfl
+
+/-- The inverse composition comparison of a composite pseudofunctor. -/
+theorem comp_mapComp_inv {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D)
+    {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    ((F.comp G).mapComp f g).inv =
+      (G.mapComp (F.map f) (F.map g)).inv ≫ G.map₂ (F.mapComp f g).inv := rfl
 
 /-- Composing a pseudofunctor on the left with the identity pseudofunctor leaves it unchanged. -/
 @[simp]

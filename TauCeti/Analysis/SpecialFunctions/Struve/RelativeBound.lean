@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
@@ -38,6 +39,8 @@ whenever the principal phase of `z e^{mπi}` is `ph z + mπ`. This condition res
 
 * `Complex.norm_Gamma_mul_Gamma_mul_regularizedHGFun_sub_one_lt`: the relative bound for the
   normalized entire factor `Γ(3/2) Γ(ν + 3/2) 𝐅₁₂(3/2, ν + 3/2; x)`.
+* `Complex.tendsto_Gamma_mul_Gamma_mul_regularizedHGFun`: the normalized entire factor
+  tends to `1` as the order tends to infinity in a closed sector avoiding the negative real axis.
 * `Complex.struveH_relative_bound`: DLMF 11.4.14 with the corrected bound 11.4.15.
 * `Complex.struveH_mul_exp_intCast_mul_pi_mul_I`,
   `Complex.struveL_mul_exp_intCast_mul_pi_mul_I`: principal-branch forms of DLMF 11.4.16–11.4.17.
@@ -143,6 +146,44 @@ theorem norm_Gamma_mul_Gamma_mul_regularizedHGFun_sub_one_lt {ν x : ℂ} (hx : 
     _ < _ := (Summable.tsum_lt_tsum_of_nonneg (i := 1) (fun _ => norm_nonneg _) hbound
       (norm_struve_term_two_lt hx hd hdν) hm.summable).trans_eq hm.tsum_eq
 
+open Filter Bornology Topology in
+/-- In the sector `|arg ν| ≤ π − δ` with `δ > 0`, the normalized entire factor
+`Γ(3/2) Γ(ν + 3/2) 𝐅₁₂(3/2, ν + 3/2; x)` tends to `1` for every fixed `x`. -/
+theorem tendsto_Gamma_mul_Gamma_mul_regularizedHGFun (x : ℂ) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun ν => Gamma (3 / 2) * Gamma (ν + 3 / 2) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} x)
+      (cobounded ℂ ⊓ 𝓟 {ν | |arg ν| ≤ π - δ}) (𝓝 1) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · -- at `x = 0` the factor is `1` as soon as `Γ(ν + 3/2) ≠ 0`
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_Gamma_add_ne_zero_cobounded_sector (3 / 2) hδ] with ν hΓ
+    have hΓ := mul_ne_zero
+      (Gamma_ne_zero_of_re_pos (by norm_num : 0 < (3 / 2 : ℂ).re)) hΓ
+    simp only [regularizedHGFun_zero, Multiset.insert_eq_cons, regularizedHGFunCoeff_one_pair,
+      Nat.cast_zero, add_zero]
+    rw [← mul_inv, mul_inv_cancel₀ hΓ]
+  -- The sector is empty for `δ > π`; otherwise its half-angle has positive sine.
+  by_cases hδπ : δ ≤ π
+  · have hsin : 0 < Real.sin (δ / 2) :=
+      Real.sin_pos_of_pos_of_lt_pi (half_pos hδ) (by linarith [Real.pi_pos])
+    have hnorm : Tendsto (fun ν : ℂ => ‖ν‖ * Real.sin (δ / 2))
+        (cobounded ℂ ⊓ 𝓟 {ν | |arg ν| ≤ π - δ}) atTop :=
+      (tendsto_norm_cobounded_atTop.mono_left inf_le_left).atTop_mul_const hsin
+    have hb : Tendsto (fun ν : ℂ => 2 / 3 * (Real.exp (‖x‖ / (‖ν‖ * Real.sin (δ / 2))) - 1))
+        (cobounded ℂ ⊓ 𝓟 {ν | |arg ν| ≤ π - δ}) (𝓝 0) := by
+      have h := ((Real.continuous_exp.tendsto 0).comp
+        ((tendsto_const_nhds (x := ‖x‖)).div_atTop hnorm)).sub_const 1 |>.const_mul (2 / 3)
+      simpa [Function.comp_def] using h
+    refine tendsto_sub_nhds_zero_iff.mp (squeeze_zero_norm' ?_ hb)
+    rw [eventually_inf_principal]
+    filter_upwards [eventually_ne_cobounded 0] with ν hν0 hν
+    refine (norm_Gamma_mul_Gamma_mul_regularizedHGFun_sub_one_lt hx (by positivity) fun n => ?_).le
+    have h := (mul_le_mul_of_nonneg_left
+      (le_add_of_nonneg_right (by positivity : (0 : ℝ) ≤ 3 / 2 + n)) hsin.le).trans
+      (sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ.le hν (3 / 2 + n))
+    push_cast at h
+    rwa [mul_comm (Real.sin _), ← add_assoc] at h
+  · simp [(setOf_abs_arg_le_pi_sub_eq_empty_iff).2 (lt_of_not_ge hδπ)]
+
 /-- **DLMF 11.4.14 with the corrected bound 11.4.15.** If `z ≠ 0`, `d > 0` and
 `d ≤ |ν + 3/2 + n|` for every `n ∈ ℕ`, then
 `𝐇_ν(z) = 2 (z/2)^{ν+1} (√π Γ(ν + 3/2))⁻¹ (1 + ϑ)` with `|ϑ| < (2/3)(exp(|z|²/(4d)) − 1)`. -/
@@ -151,18 +192,13 @@ theorem struveH_relative_bound {ν z : ℂ} (hz : z ≠ 0) {d : ℝ} (hd : 0 < d
     ∃ θ : ℂ, struveH ν z = 2 * (z / 2) ^ (ν + 1) * ((Real.sqrt π : ℂ) * Gamma (ν + 3 / 2))⁻¹ *
       (1 + θ) ∧ ‖θ‖ < 2 / 3 * (Real.exp (‖z‖ ^ 2 / (4 * d)) - 1) := by
   have hν : Gamma (ν + 3 / 2) ≠ 0 := Gamma_ne_zero (ne_neg_natCast_of_le_norm hd hdν)
-  have hΓ : Gamma (3 / 2 : ℂ) = (Real.sqrt π : ℂ) / 2 := by
-    rw [show (3 / 2 : ℂ) = ((3 / 2 : ℝ) : ℂ) by push_cast; ring, Gamma_ofReal,
-      Real.Gamma_three_halves]
-    push_cast
-    ring
   have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
   have hx : -(z / 2) ^ 2 ≠ 0 := neg_ne_zero.2 (pow_ne_zero _ (div_ne_zero hz two_ne_zero))
   have hn : ‖-(z / 2) ^ 2‖ / d = ‖z‖ ^ 2 / (4 * d) := by
     rw [norm_neg, norm_pow, norm_div, RCLike.norm_two]
     ring
   refine ⟨_, ?_, hn ▸ norm_Gamma_mul_Gamma_mul_regularizedHGFun_sub_one_lt hx hd hdν⟩
-  rw [struveH_def, hΓ]
+  rw [struveH_def, Gamma_three_halves]
   generalize ν + 3 / 2 = b at hν ⊢
   field_simp
   ring
