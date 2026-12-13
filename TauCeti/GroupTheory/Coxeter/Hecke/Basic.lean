@@ -394,9 +394,9 @@ theorem inverse_Tw_inv_of_isRightDescent {w : W} {i : B} (h : cs.IsRightDescent 
   have hw : Tw c cs w⁻¹ = T M c i * Tw c cs (w * cs.simple i)⁻¹ := by
     rw [T_mul_Tw_of_not_isLeftDescent hi, mul_inv_rev, cs.inv_simple,
       cs.simple_mul_simple_cancel_left]
-  obtain ⟨u, hu⟩ := isUnit_Tw c cs (w * cs.simple i)⁻¹
-  rw [hw, ← hu, ← val_unitT, ← Units.val_mul, Ring.inverse_unit, Ring.inverse_unit, mul_inv_rev,
-    Units.val_mul, val_inv_unitT, val_unitT]
+  have hT : Ring.inverse (T M c i) = T M c i - algebraMap R _ c := by
+    rw [← val_unitT, Ring.inverse_unit, val_inv_unitT, val_unitT]
+  rw [hw, Ring.inverse_mul (.inl (isUnit_T M c i)), hT]
 
 end Ring
 

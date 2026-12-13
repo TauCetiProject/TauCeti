@@ -101,8 +101,8 @@ private theorem rCoeff_ascent {u w : W} {i : B} (hw : cs.IsRightDescent w i)
   have e₁ : ((n + 1 : ℕ) : ℤ) - m = ((n : ℤ) - m) + 1 := by push_cast; ring
   have e₂ : (n : ℤ) - ((m + 1 : ℕ) : ℤ) = ((n : ℤ) - m) + -1 := by push_cast; ring
   have hinv : (T 1 * T (-1) : ℤ[T;T⁻¹]) = 1 := by rw [← T_add]; simp
-  rw [e₁, e₂, T_add, T_add, show (2 : ℤ) = 1 + 1 from rfl, T_add,
-    show m + (n + 1) = m + n + 1 by ring, show m + 1 + n = m + n + 1 by ring, pow_succ]
+  have hT2 : (T 2 : ℤ[T;T⁻¹]) = T 1 * T 1 := by rw [← T_add]; norm_num
+  rw [e₁, e₂, T_add, T_add, hT2]
   linear_combination (-1 : ℤ[T;T⁻¹]) ^ (m + n) * T ((n : ℤ) - m) *
     (a * T 1 - T 1 * T 1 * b + b * (T 1 * T 1 - 1)) * hinv
 
@@ -137,10 +137,6 @@ private theorem toLaurent_expand_rPolynomial (u w : W) :
     toLaurent (expand ℤ 2 (rPolynomial cs u w)) = rCoeff cs u w :=
   (exists_toLaurent_expand_eq_rCoeff u w).choose_spec
 
-private theorem toLaurent_expand_injective :
-    Function.Injective fun p : ℤ[X] ↦ toLaurent (expand ℤ 2 p) :=
-  toLaurent_injective.comp (expand_injective two_pos)
-
 variable (cs)
 
 /-- **The R-polynomials in the Hecke algebra.** Over `ℤ[v, v⁻¹]`, with quadratic relation
@@ -150,10 +146,16 @@ theorem basisTw_repr_inverse_Tw_inv (u w : W) :
     (basisTw (T 1 - T (-1)) cs).repr (Ring.inverse (Tw (T 1 - T (-1)) cs w⁻¹)) u =
       (-1) ^ (cs.length u + cs.length w) * T ((cs.length u : ℤ) - cs.length w) *
         toLaurent (expand ℤ 2 (rPolynomial cs u w)) := by
-  rw [toLaurent_expand_rPolynomial, rCoeff, ← mul_assoc, ← mul_assoc,
-    mul_comm _ ((-1) ^ _), ← mul_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow,
-    one_mul, ← T_add]
-  simp
+  rw [toLaurent_expand_rPolynomial, rCoeff]
+  -- The two signs multiply to an even power of `-1`, and the two powers of `v` cancel.
+  generalize cs.length u + cs.length w = k
+  have hsign : (-1 : ℤ[T;T⁻¹]) ^ (k + k) = 1 := Even.neg_one_pow ⟨k, rfl⟩
+  have hT : T ((cs.length u : ℤ) - cs.length w) * T ((cs.length w : ℤ) - cs.length u) =
+      (1 : ℤ[T;T⁻¹]) := by
+    rw [← T_add]; simp
+  generalize (basisTw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs).repr
+    (Ring.inverse (Tw (T 1 - T (-1)) cs w⁻¹)) u = a
+  linear_combination (-a * (-1 : ℤ[T;T⁻¹]) ^ (k + k)) * hT - a * hsign
 
 /-- **Existence of the R-polynomials**: `TauCeti.rPolynomial` satisfies the defining support,
 normalization and right-descent conditions, for every choice of right descent. -/
@@ -161,16 +163,16 @@ theorem rConditions_rPolynomial : RConditions cs (rPolynomial cs) := by
   classical
   have hdesc : ∀ u w i, cs.IsRightDescent w i → cs.IsRightDescent u i →
       rPolynomial cs u w = rPolynomial cs (u * cs.simple i) (w * cs.simple i) :=
-    fun u w i hw hu ↦ toLaurent_expand_injective <| by
-      simp only [toLaurent_expand_rPolynomial, rCoeff_descent hw hu]
+    fun u w i hw hu ↦ toLaurent_injective.comp (expand_injective two_pos) <| by
+      simp only [Function.comp_apply, toLaurent_expand_rPolynomial, rCoeff_descent hw hu]
   have hasc : ∀ u w i, cs.IsRightDescent w i → ¬cs.IsRightDescent u i →
       rPolynomial cs u w = X * rPolynomial cs (u * cs.simple i) (w * cs.simple i) +
         (X - 1) * rPolynomial cs u (w * cs.simple i) :=
-    fun u w i hw hu ↦ toLaurent_expand_injective <| by
+    fun u w i hw hu ↦ toLaurent_injective.comp (expand_injective two_pos) <| by
       simp [toLaurent_expand_rPolynomial, rCoeff_ascent hw hu]
   have hone : ∀ u, rPolynomial cs u 1 = if u = 1 then 1 else 0 := fun u ↦
-    toLaurent_expand_injective <| by
-      simp only [toLaurent_expand_rPolynomial, rCoeff_one]; split_ifs <;> simp
+    toLaurent_injective.comp (expand_injective two_pos) <| by
+      simp only [Function.comp_apply, toLaurent_expand_rPolynomial, rCoeff_one]; split_ifs <;> simp
   refine ⟨fun u w huw ↦ ?_, fun w ↦ ?_, hdesc, hasc⟩
   · induction w using cs.induction_on_rightDescent generalizing u with
     | one =>
@@ -209,6 +211,24 @@ theorem rPolynomial_self (w : W) : rPolynomial cs w w = 1 :=
 theorem rPolynomial_eq_zero_of_not_bruhatLE {u w : W} (h : ¬cs.BruhatLE u w) :
     rPolynomial cs u w = 0 :=
   (rConditions_rPolynomial cs).zero_of_not_bruhatLE u w h
+
+/-- The R-polynomials with upper endpoint the identity. -/
+theorem rPolynomial_one [DecidableEq W] (u : W) :
+    rPolynomial cs u 1 = if u = 1 then 1 else 0 :=
+  (rConditions_rPolynomial cs).apply_one u
+
+/-- A common right descent cancels from both endpoints of an R-polynomial. -/
+theorem rPolynomial_eq_of_isRightDescent {u w : W} {i : B} (hw : cs.IsRightDescent w i)
+    (hu : cs.IsRightDescent u i) :
+    rPolynomial cs u w = rPolynomial cs (u * cs.simple i) (w * cs.simple i) :=
+  (rConditions_rPolynomial cs).descent u w i hw hu
+
+/-- A right descent of the upper endpoint alone gives the two-term R-polynomial recursion. -/
+theorem rPolynomial_eq_of_not_isRightDescent {u w : W} {i : B} (hw : cs.IsRightDescent w i)
+    (hu : ¬cs.IsRightDescent u i) :
+    rPolynomial cs u w = X * rPolynomial cs (u * cs.simple i) (w * cs.simple i) +
+      (X - 1) * rPolynomial cs u (w * cs.simple i) :=
+  (rConditions_rPolynomial cs).ascent u w i hw hu
 
 /-- Any family satisfying `TauCeti.RConditions` is the family of R-polynomials. -/
 theorem RConditions.eq_rPolynomial {R : W → W → ℤ[X]} (hR : RConditions cs R) :
