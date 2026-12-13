@@ -34,6 +34,21 @@ open scoped ENNReal BigOperators
 
 namespace TauCeti
 
+/-- The full prefix of a uniformly sampled finite word has the uniform cube law. -/
+@[simp]
+theorem map_bitPrefix_finiteWordBits (n : ℕ) :
+    (uniformOn univ : Measure (Fin n → Bool)).map (bitPrefix (finiteWordBits n) n) =
+      uniformOn univ := by
+  simp [funext (bitPrefix_finiteWordBits n)]
+
+/-- Each full-prefix atom of a uniformly sampled finite word has mass `2⁻¹ ^ n`. -/
+theorem measure_bitPrefix_finiteWordBits_preimage_singleton (n : ℕ) (e : Fin n → Bool) :
+    (uniformOn univ : Measure (Fin n → Bool))
+      (bitPrefix (finiteWordBits n) n ⁻¹' {e}) = 2⁻¹ ^ n := by
+  rw [← Measure.map_apply (measurable_of_finite _) (measurableSet_singleton e),
+    map_bitPrefix_finiteWordBits, uniformOn_univ]
+  simp [ENNReal.inv_pow]
+
 /-- A uniform finite prefix law identifies the terminal Lᵖ seminorm with the cube seminorm.
 No independence outside this prefix is required. -/
 theorem eLpNorm_paleyWalshProcess_eq_cube {Ω E : Type*} [MeasurableSpace Ω]

@@ -41,11 +41,12 @@ variable {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace
   [NormedSpace ℝ E] {p : ℝ≥0∞} {C : ℝ≥0}
 
 omit [NormedSpace ℝ E] in
-private theorem CubeBound.payoff_nonpos (h : CubeBound 𝕜 E p C) (hp : p ≠ 0)
+/-- Every zero-start power-difference payoff is nonpositive under an admissible cube bound. -/
+theorem CubeBound.paleyWalshPayoffs_nonpos (h : CubeBound 𝕜 E p C) (hp : p ≠ 0)
     (hptop : p ≠ ∞) {a : ℝ}
-    (ha : a ∈ walshPayoffs 𝕜 (fun x y : E ↦
+    (ha : a ∈ paleyWalshPayoffs 𝕜 (fun x y : E ↦
       ‖y‖ ^ p.toReal - (C : ℝ) ^ p.toReal * ‖x‖ ^ p.toReal) 0 0) : a ≤ 0 := by
-  obtain ⟨n, v, c, hc, rfl⟩ := mem_walshPayoffs_iff.mp ha
+  obtain ⟨n, v, c, hc, rfl⟩ := mem_paleyWalshPayoffs_iff.mp ha
   let f := paleyWalshCube (0 : E) v n
   let g := paleyWalshCube (0 : E) (fun k e ↦ c k • v k e) n
   have hf : MemLp f p (uniformOn univ) := .of_discrete
@@ -71,24 +72,34 @@ private theorem CubeBound.payoff_nonpos (h : CubeBound 𝕜 E p C) (hp : p ≠ 0
 
 variable [CharZero 𝕜]
 
+/-- The explicit power-difference envelope of an admissible cube bound is zigzag-concave,
+vanishes at the origin, and majorizes the power difference. -/
+theorem CubeBound.paleyWalshEnvelope_spec (h : CubeBound 𝕜 E p C)
+    (hp : p ≠ 0) (hptop : p ≠ ∞) :
+    let U := paleyWalshEnvelope 𝕜 (fun x y : E ↦
+      ‖y‖ ^ p.toReal - (C : ℝ) ^ p.toReal * ‖x‖ ^ p.toReal)
+    ZigzagConcave 𝕜 U ∧ U 0 0 = 0 ∧
+      ∀ x y, ‖y‖ ^ p.toReal - (C : ℝ) ^ p.toReal * ‖x‖ ^ p.toReal ≤ U x y := by
+  let φ : E → E → ℝ := fun x y ↦
+    ‖y‖ ^ p.toReal - (C : ℝ) ^ p.toReal * ‖x‖ ^ p.toReal
+  have hb : BddAbove (paleyWalshPayoffs 𝕜 φ 0 0) :=
+    ⟨0, fun _ ha ↦ h.paleyWalshPayoffs_nonpos hp hptop ha⟩
+  have hφ : Continuous (Function.uncurry φ) := by
+    exact (continuous_snd.norm.rpow_const (fun _ ↦ Or.inr ENNReal.toReal_nonneg)).sub
+      (continuous_const.mul (continuous_fst.norm.rpow_const (fun _ ↦ Or.inr ENNReal.toReal_nonneg)))
+  refine ⟨zigzagConcave_paleyWalshEnvelope hφ hb, ?_, le_paleyWalshEnvelope_self hb⟩
+  apply le_antisymm (paleyWalshEnvelope_le fun _ ha ↦ h.paleyWalshPayoffs_nonpos hp hptop ha)
+  have hφ0 : φ 0 0 = 0 := by simp [φ, Real.zero_rpow (ENNReal.toReal_pos hp hptop).ne']
+  simpa only [hφ0] using le_paleyWalshEnvelope_self hb 0 0
+
 /-- An admissible cube bound has a zigzag-concave power majorant that vanishes at the
 origin. The exponent is positive and finite; no completeness or nonzero-fibre assumption
 is required. -/
 theorem CubeBound.exists_zigzagConcave_majorant (h : CubeBound 𝕜 E p C)
     (hp : p ≠ 0) (hptop : p ≠ ∞) :
     ∃ U : E → E → ℝ, ZigzagConcave 𝕜 U ∧ U 0 0 = 0 ∧
-      ∀ x y, ‖y‖ ^ p.toReal - (C : ℝ) ^ p.toReal * ‖x‖ ^ p.toReal ≤ U x y := by
-  let φ : E → E → ℝ := fun x y ↦
-    ‖y‖ ^ p.toReal - (C : ℝ) ^ p.toReal * ‖x‖ ^ p.toReal
-  have hb : BddAbove (walshPayoffs 𝕜 φ 0 0) := ⟨0, fun _ ha ↦ h.payoff_nonpos hp hptop ha⟩
-  have hφ : Continuous (Function.uncurry φ) := by
-    exact (continuous_snd.norm.rpow_const (fun _ ↦ Or.inr ENNReal.toReal_nonneg)).sub
-      (continuous_const.mul (continuous_fst.norm.rpow_const (fun _ ↦ Or.inr ENNReal.toReal_nonneg)))
-  refine ⟨walshEnvelope 𝕜 φ, zigzagConcave_walshEnvelope hφ hb, ?_,
-    le_walshEnvelope_self hb⟩
-  apply le_antisymm (walshEnvelope_le fun _ ha ↦ h.payoff_nonpos hp hptop ha)
-  have hφ0 : φ 0 0 = 0 := by simp [φ, Real.zero_rpow (ENNReal.toReal_pos hp hptop).ne']
-  simpa only [hφ0] using le_walshEnvelope_self hb 0 0
+      ∀ x y, ‖y‖ ^ p.toReal - (C : ℝ) ^ p.toReal * ‖x‖ ^ p.toReal ≤ U x y :=
+  ⟨_, h.paleyWalshEnvelope_spec hp hptop⟩
 
 omit [CharZero 𝕜] in
 /-- A normalized zigzag-concave power majorant supplies every finite cube test with the
@@ -119,7 +130,7 @@ theorem cubeBound_of_zigzagConcave_majorant {U : E → E → ℝ}
   have he := hU.eLpNorm_paleyWalshProcess_le hptop C hdom hzero
     (r := r) (fun _ ↦ measurable_of_finite _) hi hfair v (fun k _ ↦ c k) (fun k _ _ ↦ hc k)
   have hlaw : (uniformOn univ : Measure (Fin n → Bool)).map (bitPrefix r n) =
-      uniformOn univ := by simp [r, funext (bitPrefix_finiteWordBits n)]
+      uniformOn univ := map_bitPrefix_finiteWordBits n
   rwa [eLpNorm_paleyWalshProcess_eq_cube _ _ _ _ (measurable_of_finite _).aemeasurable hlaw,
     eLpNorm_paleyWalshProcess_eq_cube _ _ _ _ (measurable_of_finite _).aemeasurable hlaw] at he
 
