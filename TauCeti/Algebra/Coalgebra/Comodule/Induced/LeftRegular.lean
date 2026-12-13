@@ -454,6 +454,24 @@ theorem inducedGroupLikeLeftRegularHom_inducedGroupLikeLeftRegularInv
     inducedGroupLikeLeftRegularHom χ q (inducedGroupLikeLeftRegularInv χ q f) = f := by
   simp [inducedGroupLikeLeftRegularInv, inducedGroupLikeLeftRegularHom]
 
+/-- The comparison from the comodule induced from `χ` to the functions with
+`f(g b) = χ(b)⁻¹ f(g)` is bijective. -/
+theorem inducedGroupLikeLeftRegularHom_bijective :
+    letI := groupLike (R := R) (C := K) (M := R) χ
+    Function.Bijective (inducedGroupLikeLeftRegularHom χ q) :=
+  Function.bijective_iff_has_inverse.mpr ⟨inducedGroupLikeLeftRegularInv χ q,
+    inducedGroupLikeLeftRegularInv_inducedGroupLikeLeftRegularHom χ q,
+    inducedGroupLikeLeftRegularHom_inducedGroupLikeLeftRegularInv χ q⟩
+
+/-- The comparison from the functions with `f(g b) = χ(b)⁻¹ f(g)` to the comodule induced from
+`χ` is bijective. -/
+theorem inducedGroupLikeLeftRegularInv_bijective :
+    letI := groupLike (R := R) (C := K) (M := R) χ
+    Function.Bijective (inducedGroupLikeLeftRegularInv χ q) :=
+  Function.bijective_iff_has_inverse.mpr ⟨inducedGroupLikeLeftRegularHom χ q,
+    inducedGroupLikeLeftRegularHom_inducedGroupLikeLeftRegularInv χ q,
+    inducedGroupLikeLeftRegularInv_inducedGroupLikeLeftRegularHom χ q⟩
+
 /-- **Evaluation at the identity is the counit.** Under the identification of the comodule
 induced from `χ` with the functions with `f(g b) = χ(b)⁻¹ f(g)`, the counit of Frobenius
 reciprocity `inducedEval` is the counit of `H`. -/
