@@ -263,7 +263,9 @@ at the coordinate `i`, times the size of the cell at `i`. -/
 theorem prod_card_eq_card_filter_piFinset_mul {ι : Type*} {κ : ι → Type*} [Fintype ι]
     [DecidableEq ι] (s : ∀ m, Finset (κ m)) (i : ι) [DecidableEq (κ i)] {a : κ i}
     (ha : a ∈ s i) : ∏ m, #(s m) = #{h ∈ piFinset s | h i = a} * #(s i) := by
-  simpa [card_piFinset] using sum_piFinset_eq_sum_filter_sum_update s i ha fun _ ↦ (1 : ℕ)
+  classical
+  rw [← prod_erase_mul _ _ (mem_univ i), ← card_filter_piFinset_eq_of_mem s i ha]
+  exact congrArg (fun t ↦ #t * #(s i)) (filter_congr_decidable _ _ _)
 
 /-- The volume of a finite box is the number of maps in the box with prescribed values `a ∈ s i`
 and `b ∈ s j` at two distinct coordinates `i` and `j`, times the volume of the cells at those
@@ -506,7 +508,7 @@ theorem prod_filter_lt_lex_triple {V ι M : Type*} [Fintype V] [LT V] [Decidable
     ∏ p : (V ×ₗ ι) × (V ×ₗ ι) × (V ×ₗ ι) with p.1 < p.2.1 ∧ p.2.1 < p.2.2,
         g ((ofLex p.1).1, (ofLex p.2.1).1, (ofLex p.2.2).1) =
       (∏ t : V × V × V with t.1 < t.2.1 ∧ t.2.1 < t.2.2, g t) ^ (Fintype.card ι ^ 3) := by
-  -- Only triples meeting three distinct clusters contribute.
+  -- A triple contributes trivially whenever two consecutive clusters coincide.
   have hsub : ({p | (ofLex p.1).1 < (ofLex p.2.1).1 ∧ (ofLex p.2.1).1 < (ofLex p.2.2).1} :
         Finset ((V ×ₗ ι) × (V ×ₗ ι) × (V ×ₗ ι))) ⊆
       ({p | p.1 < p.2.1 ∧ p.2.1 < p.2.2} : Finset ((V ×ₗ ι) × (V ×ₗ ι) × (V ×ₗ ι))) := by
