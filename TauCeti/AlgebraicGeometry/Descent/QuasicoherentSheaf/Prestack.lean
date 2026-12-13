@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -270,5 +270,22 @@ instance qcohPseudofunctor_isPrestack_fpqcTopology :
     refine ⟨e (ObjectProperty.homMk φ), (key _).2 hφ, fun y hy ↦ ?_⟩
     obtain ⟨ψ, rfl⟩ := e.surjective y
     exact congrArg e (ObjectProperty.hom_ext _ (huniq ψ.hom ((key ψ).1 hy)))
+
+/-- Pullbacks along a covering family jointly detect equality of maps of quasi-coherent modules. -/
+theorem pullback_hom_ext_of_mem_fpqcTopology {T : Scheme.{u}} {ι : Type v} {U : ι → Scheme.{u}}
+    (g : ∀ i, U i ⟶ T) (hg : Sieve.ofArrows U g ∈ Scheme.fpqcTopology T)
+    {M N : QuasicoherentSheaf T} {φ ψ : M.obj ⟶ N.obj}
+    (h : ∀ i, (Scheme.Modules.pullback (g i)).map φ =
+      (Scheme.Modules.pullback (g i)).map ψ) :
+    φ = ψ := by
+  let a : M ⟶ N := ObjectProperty.homMk φ
+  let b : M ⟶ N := ObjectProperty.homMk ψ
+  have eq : a = b := by
+    apply (qcohPseudofunctor.fullyFaithfulToDescentData g hg).map_injective
+    ext i
+    apply ObjectProperty.hom_ext
+    exact (qcohPseudofunctor_toDescentData_map_hom_hom g a i).trans
+      ((h i).trans (qcohPseudofunctor_toDescentData_map_hom_hom g b i).symm)
+  exact congrArg InducedCategory.Hom.hom eq
 
 end TauCeti.AlgebraicGeometry.Descent
