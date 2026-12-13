@@ -405,7 +405,7 @@ private theorem norm_interSnd_piece_le [T1Space V] (hx : x ≠ 0) {a : ℤ → X
 variable [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ X₀] [IsScalarTower ℝ 𝕜 X₀] [NormedSpace ℝ X₁]
   [IsScalarTower ℝ 𝕜 X₁] [T1Space V]
 
-variable [CompleteSpace X₀] [CompleteSpace X₁]
+variable [CompleteSpace C.SumSpace]
 
 /-- **The second mean is dominated by the `K`-method norm.** For `0 < θ < 1`, finite exponents
 `1 ≤ p₀, p₁ < ∞` and `1 / p = (1 - θ) / p₀ + θ / p₁`,

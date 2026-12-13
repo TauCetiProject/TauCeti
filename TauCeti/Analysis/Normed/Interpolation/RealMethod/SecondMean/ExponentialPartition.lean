@@ -268,16 +268,14 @@ private theorem meanENormFst_le_of_le_floor_log (hp₀0 : p₀ ≠ 0) (hp₀_top
     C.meanENormFst θ p₀ u ≤ ENNReal.ofReal (2 * B) := by
   have hP : 0 < p₀.toReal := ENNReal.toReal_pos hp₀0 hp₀_top
   set g : ℤ → ℝ≥0∞ := fun n ↦ ENNReal.ofReal B * ENNReal.ofReal (τ (n + 1))
-  calc C.meanENormFst θ p₀ u ≤ eLpNorm (g ∘ fun s ↦ ⌊Real.log s⌋) p₀ multHaar := by
+  calc C.meanENormFst θ p₀ u ≤ eLpNorm g p₀ Measure.count := by
         rw [meanENormFst_def]
-        refine eLpNorm_mono_eNorm_ae (aestronglyMeasurable_rpow_mul_norm_interFst hmeas _)
-          (ae_pos_multHaar.mono fun s hs ↦ ?_)
-        rw [Real.eNorm_eq_ofReal (mul_nonneg (Real.rpow_nonneg hs.le _) (norm_nonneg _)),
-          eNorm_eq_self, Function.comp_apply]
+        refine eLpNorm_multHaar_le_eLpNorm_count_of_le_floor_log
+          (aestronglyMeasurable_rpow_mul_norm_interFst hmeas _) fun s hs ↦ ?_
+        rw [Real.eNorm_eq_ofReal (mul_nonneg (Real.rpow_nonneg hs.le _) (norm_nonneg _))]
         exact (ENNReal.ofReal_le_ofReal (hu s hs)).trans_eq (ENNReal.ofReal_mul hB)
     _ = ENNReal.ofReal B * eLpNorm (fun m ↦ ENNReal.ofReal (τ m)) p₀ Measure.count := by
-        rw [eLpNorm_comp_measurePreserving .of_discrete measurePreserving_floor_log,
-          eLpNorm_const_mul_ennreal_of_pos (pos_iff_ne_zero.2 hp₀0)]
+        rw [eLpNorm_const_mul_ennreal_of_pos (pos_iff_ne_zero.2 hp₀0)]
         exact congrArg _ (eLpNorm_comp_equiv_count (Equiv.addRight 1) fun m ↦ ENNReal.ofReal (τ m))
     _ ≤ ENNReal.ofReal B * ENNReal.ofReal (2 ^ p₀.toReal) ^ (1 / p₀.toReal) := by
         rw [eLpNorm_count_eq_tsum hp₀0 hp₀_top]

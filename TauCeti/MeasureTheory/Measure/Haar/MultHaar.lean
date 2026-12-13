@@ -236,6 +236,7 @@ theorem multHaar_restrict_iUnion_Ico_exp :
     multHaar.restrict (⋃ n : ℤ, Ico (Real.exp n) (Real.exp (n + 1))) = multHaar :=
   Measure.restrict_eq_self_of_ae_mem (ae_pos_multHaar.mono fun _ ht ↦
     mem_iUnion.2 ⟨_, (Real.floor_log_eq_iff_mem_Ico ht _).1 rfl⟩)
+
 /-- An almost everywhere measurable function `ψ : ℝ → ℝ≥0∞` that does not vanish
 `dt / t`-almost everywhere has a nonzero prefix integral `∫₀ˢ ψ(r) dr / r`. -/
 theorem exists_setLIntegral_Ioc_multHaar_ne_zero {ψ : ℝ → ℝ≥0∞} (hψ : AEMeasurable ψ multHaar)
@@ -637,21 +638,6 @@ theorem eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count {b c �
   eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count (fun _ ↦ measurableSet_Ico)
     (fun _ ↦ (multHaar_Ico_mul_rpow hb hc _ μ).le) hf h
 
-/-- **`L^q(dt / t)` norms bounded by `ℓ^q(ℤ)` norms.** If `‖f t‖ ≤ g ⌊log t⌋` for every `t > 0`,
-then `‖f‖_{L^q(dt / t)} ≤ ‖g‖_{ℓ^q}`: the intervals `[e ^ n, e ^ (n + 1))`, `n ∈ ℤ`, partition
-`(0, ∞)` and have mass one. -/
-theorem eLpNorm_multHaar_le_eLpNorm_count_of_le_floor_log {ε : Type*} [TopologicalSpace ε]
-    [ENorm ε] {f : ℝ → ε} {q : ℝ≥0∞} (hf : AEStronglyMeasurable f multHaar) {g : ℤ → ℝ≥0∞}
-    (h : ∀ t, 0 < t → ‖f t‖ₑ ≤ g ⌊Real.log t⌋) :
-    eLpNorm f q multHaar ≤ eLpNorm g q count := by
-  rw [← multHaar_restrict_iUnion_Ico_exp]
-  refine (eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count (M := 1)
-    (fun _ ↦ measurableSet_Ico) (fun n ↦ ?_) hf.restrict fun n t ht ↦ ?_).trans_eq
-    (by rw [ENNReal.one_rpow, one_mul])
-  · rw [multHaar_Ico_exp_add, ENNReal.ofReal_one]
-  · have ht0 : 0 < t := (Real.exp_pos _).trans_le ht.1
-    rw [← (Real.floor_log_eq_iff_mem_Ico ht0 n).2 ht]
-    exact h t ht0
 /-- The map `t ↦ ⌊log t⌋` sends `dt / t` to the counting measure on `ℤ`: the intervals
 `[e ^ n, e ^ (n + 1))` have mass one. -/
 theorem measurePreserving_floor_log :
@@ -663,6 +649,18 @@ theorem measurePreserving_floor_log :
   rw [Measure.map_apply Int.measurable_floor (measurableSet_singleton n),
     Int.preimage_floor_singleton, Real.volume_Ico, Measure.count_singleton, add_sub_cancel_left,
     ENNReal.ofReal_one]
+
+/-- **`L^q(dt / t)` norms bounded by `ℓ^q(ℤ)` norms.** If `‖f t‖ ≤ g ⌊log t⌋` for every `t > 0`,
+then `‖f‖_{L^q(dt / t)} ≤ ‖g‖_{ℓ^q}`: the intervals `[e ^ n, e ^ (n + 1))`, `n ∈ ℤ`, partition
+`(0, ∞)` and have mass one (`TauCeti.measurePreserving_floor_log`). -/
+theorem eLpNorm_multHaar_le_eLpNorm_count_of_le_floor_log {ε : Type*} [TopologicalSpace ε]
+    [ENorm ε] {f : ℝ → ε} {q : ℝ≥0∞} (hf : AEStronglyMeasurable f multHaar) {g : ℤ → ℝ≥0∞}
+    (h : ∀ t, 0 < t → ‖f t‖ₑ ≤ g ⌊Real.log t⌋) :
+    eLpNorm f q multHaar ≤ eLpNorm g q count :=
+  (eLpNorm_mono_eNorm_ae (g := g ∘ fun t ↦ ⌊Real.log t⌋) hf (ae_pos_multHaar.mono fun t ht ↦ by
+    rw [Function.comp_apply, eNorm_eq_self]
+    exact h t ht)).trans_eq
+    (eLpNorm_comp_measurePreserving .of_discrete measurePreserving_floor_log)
 
 /-- A function of `⌊log t⌋` with values in a topological space is strongly measurable. -/
 theorem stronglyMeasurable_comp_floor_log {β : Type*} [TopologicalSpace β] (v : ℤ → β) :
