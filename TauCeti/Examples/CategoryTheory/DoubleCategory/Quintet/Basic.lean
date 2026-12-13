@@ -167,19 +167,31 @@ noncomputable def swapIso : StrictDoubleIso swapQuintet (quintet Cat.{0, 0}) :=
     (Equivalence.induced swapCat).inverse
     swapCat_functor_comp_inverse swapCat_inverse_comp_functor
     (fun f ↦ (Equivalence.induced swapCat).inverse.map f)
-    (edgeCast_functor_map swapCat_functor_comp_inverse)
-    (edgeCast_functor_map swapCat_inverse_comp_functor)
+    (Functor.cast_map_eq_of_eq swapCat_functor_comp_inverse)
+    (Functor.cast_map_eq_of_eq swapCat_inverse_comp_functor)
 
 /-- `swapIso` moves `natCategory` to `emptyCat`, so it is not the identity on objects. -/
 theorem swapIso_hom_obj_natCategory :
     swapIso.hom.obj (natCategory : InducedCategory Cat.{0, 0} swapCat) = emptyCat := by
-  rw [swapIso]
-  -- `StrictBicategory.category Cat` and `Cat.category` are definitionally equal, not reducible.
-  erw [comapIso_hom, comapProjection_obj]
-  · simp [Equivalence.induced, swapCat]
-  · exact (Equivalence.induced swapCat).functor.map_comp
-  · exact edgeCast_functor_map swapCat_functor_comp_inverse
-  · exact edgeCast_functor_map swapCat_inverse_comp_functor
+  -- Supply `comapIso_hom` explicitly because `StrictBicategory.category Cat` and `Cat.category`
+  -- are definitionally equal rather than syntactically equal.
+  have hhom : swapIso.hom = (quintet Cat.{0, 0}).comapProjection
+      (Equivalence.induced swapCat).functor
+      (fun f ↦ (Equivalence.induced swapCat).functor.map f)
+      (Equivalence.induced swapCat).functor.map_id
+      (Equivalence.induced swapCat).functor.map_comp :=
+    (quintet Cat.{0, 0}).comapIso_hom
+      (Equivalence.induced swapCat).functor
+      (fun f ↦ (Equivalence.induced swapCat).functor.map f)
+      (Equivalence.induced swapCat).functor.map_id
+      (Equivalence.induced swapCat).functor.map_comp
+      (Equivalence.induced swapCat).inverse
+      swapCat_functor_comp_inverse swapCat_inverse_comp_functor
+      (fun f ↦ (Equivalence.induced swapCat).inverse.map f)
+      (Functor.cast_map_eq_of_eq swapCat_functor_comp_inverse)
+      (Functor.cast_map_eq_of_eq swapCat_inverse_comp_functor)
+  rw [hhom, comapProjection_obj]
+  simp [Equivalence.induced, swapCat]
 
 /-- `swapIso` acts nontrivially on `natCategory`. -/
 theorem swapIso_hom_obj_ne :

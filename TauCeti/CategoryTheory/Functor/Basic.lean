@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Functor.Basic
+public import Mathlib.Combinatorics.Quiver.Cast
 
 /-!
 # Basic lemmas for functors
 
 This module provides `CategoryTheory.Functor.comp_square` for horizontally composing strictly
-commuting squares of functors.
+commuting squares of functors, and `CategoryTheory.Functor.cast_map_eq_of_eq` for comparing equal
+functors on morphisms after casting endpoints.
 -/
 
 public section
@@ -32,5 +34,12 @@ lemma comp_square {𝒮 𝒯 𝒰 𝒳 𝒴 𝒵 : Type*}
     _ = (F₁ ⋙ q) ⋙ f₂ := rfl
     _ = (p ⋙ f₁) ⋙ f₂ := congrArg (· ⋙ f₂) w₁
     _ = p ⋙ (f₁ ⋙ f₂) := rfl
+
+/-- Equal functors map a morphism equally after casting along the induced endpoint equalities. -/
+theorem cast_map_eq_of_eq {C : Type*} [Category* C] {D : Type*} [Category* D]
+    {F G : C ⥤ D} (h : F = G) {a b : C} (f : a ⟶ b) :
+    (F.map f).cast (congrArg (fun K ↦ K.obj a) h) (congrArg (fun K ↦ K.obj b) h) = G.map f := by
+  subst h
+  rfl
 
 end CategoryTheory.Functor

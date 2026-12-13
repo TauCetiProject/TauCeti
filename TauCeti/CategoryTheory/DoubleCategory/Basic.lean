@@ -118,7 +118,6 @@ theorem edgeCast_edgeId {O : Type u} (C : Category.{h} O) {a a' : O} (ha : a = a
   rfl
 
 /-- Transport of edges commutes with edge composition. -/
-@[simp]
 theorem edgeCast_edgeComp {O : Type u} (C : Category.{h} O) {a b c a' b' c' : O}
     (ha : a = a') (hb : b = b') (hc : c = c') (f : Edge C a b) (g : Edge C b c) :
     edgeCast C ha hc (edgeComp C f g) =

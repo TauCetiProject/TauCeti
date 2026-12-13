@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Functor
+public import TauCeti.CategoryTheory.Functor.Basic
 import Mathlib.CategoryTheory.EqToHom
 
 /-!
@@ -329,10 +330,10 @@ private def comapIsoInvMap
     (congrArg (fun K ↦ K.obj c) hGF).symm (congrArg (fun K ↦ K.obj d) hGF).symm
     ((edgeCast_eq_iff H₂ (congrArg (fun K ↦ K.obj a) hGF)
       (congrArg (fun K ↦ K.obj b) hGF) (F.map (G.map p)) p).1
-      (edgeCast_functor_map hGF p)).symm
+      (@Functor.cast_map_eq_of_eq O₂ H₂ O₂ H₂ _ _ hGF _ _ p)).symm
     ((edgeCast_eq_iff H₂ (congrArg (fun K ↦ K.obj c) hGF)
       (congrArg (fun K ↦ K.obj d) hGF) (F.map (G.map q)) q).1
-      (edgeCast_functor_map hGF q)).symm
+      (@Functor.cast_map_eq_of_eq O₂ H₂ O₂ H₂ _ _ hGF _ _ q)).symm
     ((edgeCast_eq_iff V₂ (congrArg (fun K ↦ K.obj a) hGF)
       (congrArg (fun K ↦ K.obj c) hGF) (vMap (vInv l)) l).1 (hvGF l)).symm
     ((edgeCast_eq_iff V₂ (congrArg (fun K ↦ K.obj b) hGF)
@@ -496,22 +497,16 @@ def comapIso
         (comapIso_vInv_comp hFG hGF vMap_comp vInv hvFG hvGF) hvGF }
   hom_inv_id := StrictDoubleFunctor.ext
     (fun a ↦ congrArg (fun K ↦ K.obj a) hFG)
-    (fun f ↦ edgeCast_functor_map hFG f)
+    (fun f ↦ @Functor.cast_map_eq_of_eq O₁ H₁ O₁ H₁ _ _ hFG _ _ f)
     (fun f ↦ hvFG f)
-    (fun α ↦ by
-      apply eq_of_heq
-      refine (Cell.castObj_heq ..).trans ?_
-      simp only [StrictDoubleFunctor.comp_map, StrictDoubleFunctor.id_map, comapProjection_map]
-      exact comapIsoInvMap_heq D F vMap vMap_id vMap_comp G hGF vInv hvGF α)
+    (fun α ↦ (Cell.castObj_eq_iff_heq ..).2
+      (comapIsoInvMap_heq D F vMap vMap_id vMap_comp G hGF vInv hvGF α))
   inv_hom_id := StrictDoubleFunctor.ext
     (fun a ↦ congrArg (fun K ↦ K.obj a) hGF)
-    (fun f ↦ edgeCast_functor_map hGF f)
+    (fun f ↦ @Functor.cast_map_eq_of_eq O₂ H₂ O₂ H₂ _ _ hGF _ _ f)
     (fun f ↦ hvGF f)
-    (fun α ↦ by
-      apply eq_of_heq
-      refine (Cell.castObj_heq ..).trans ?_
-      simp only [StrictDoubleFunctor.comp_map, StrictDoubleFunctor.id_map, comapProjection_map]
-      exact comapIsoInvMap_heq D F vMap vMap_id vMap_comp G hGF vInv hvGF α)
+    (fun α ↦ (Cell.castObj_eq_iff_heq ..).2
+      (comapIsoInvMap_heq D F vMap vMap_id vMap_comp G hGF vInv hvGF α))
 
 @[simp]
 theorem comapIso_hom (G : @Functor O₂ H₂ O₁ H₁)
@@ -609,10 +604,10 @@ theorem comapIso_inv_map (G : @Functor O₂ H₂ O₁ H₁)
           (congrArg (fun K ↦ K.obj c) hGF).symm (congrArg (fun K ↦ K.obj d) hGF).symm
           ((edgeCast_eq_iff H₂ (congrArg (fun K ↦ K.obj a) hGF)
             (congrArg (fun K ↦ K.obj b) hGF) (F.map (G.map p)) p).1
-            (edgeCast_functor_map hGF p)).symm
+            (@Functor.cast_map_eq_of_eq O₂ H₂ O₂ H₂ _ _ hGF _ _ p)).symm
           ((edgeCast_eq_iff H₂ (congrArg (fun K ↦ K.obj c) hGF)
             (congrArg (fun K ↦ K.obj d) hGF) (F.map (G.map q)) q).1
-            (edgeCast_functor_map hGF q)).symm
+            (@Functor.cast_map_eq_of_eq O₂ H₂ O₂ H₂ _ _ hGF _ _ q)).symm
           ((edgeCast_eq_iff V₂ (congrArg (fun K ↦ K.obj a) hGF)
             (congrArg (fun K ↦ K.obj c) hGF) (vMap (vInv l)) l).1 (hvGF l)).symm
           ((edgeCast_eq_iff V₂ (congrArg (fun K ↦ K.obj b) hGF)

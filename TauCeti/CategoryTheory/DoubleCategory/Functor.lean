@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Functor.Basic
 public import TauCeti.Combinatorics.Quiver.Prefunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Transpose
-import Mathlib.CategoryTheory.EqToHom
 
 /-!
 # Strict double functors and double isomorphisms
@@ -53,19 +52,6 @@ universe s₁ s₂ s₃ s₄ u₁ u₂ u₃ u₄ h₁ h₂ h₃ h₄ v₁ v₂ v
 namespace TauCeti
 
 open CategoryTheory StrictDoubleCategory DoubleCategoryStruct
-
-namespace StrictDoubleCategory
-
-/-- Equal functors between explicitly supplied edge categories agree on morphisms after
-transporting endpoints along the induced object equalities. -/
-theorem edgeCast_functor_map {O₁ : Type u₁} {H₁ : Category.{h₁} O₁}
-    {O₂ : Type u₂} {H₂ : Category.{h₂} O₂}
-    {F G : @Functor O₁ H₁ O₂ H₂} (h : F = G) {a b : O₁} (f : Edge H₁ a b) :
-    edgeCast H₂ (congrArg (fun K ↦ K.obj a) h) (congrArg (fun K ↦ K.obj b) h) (F.map f) =
-      G.map f :=
-  (edgeCast_eq_iff_heq H₂ _ _ _ _).2 (@Functor.hcongr_hom O₁ H₁ O₂ H₂ F G h a b f)
-
-end StrictDoubleCategory
 
 variable {O₁ : Type u₁} {H₁ : Category.{h₁} O₁} {V₁ : Category.{v₁} O₁}
   {O₂ : Type u₂} {H₂ : Category.{h₂} O₂} {V₂ : Category.{v₂} O₂}
