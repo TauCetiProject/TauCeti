@@ -14,15 +14,15 @@ import TauCeti.Analysis.Fourier.PeriodicSinc
 /-!
 # Fourier transforms of interval cutoffs
 
-An interval integral against the Fourier kernel gives the transform of a function
-extended by zero outside a closed interval. Pairing opposite frequencies gives
-an interval integral against a cosine. The transform of the indicator of `[α, β]` itself is
-`(β - α) exp (-π i (α + β) w) sinc (π (β - α) w)` (`TauCeti.fourier_indicator_Icc_one`).
-
 For a spectrum supported on `[a, b]` with `a < b`, `TauCeti.fourierInv_div_eq_smul_fourierCoeffOn`
 identifies the sample at `n / (b - a)` with the interval coefficient at `-n` times `b - a`.
 For a square-integrable spectrum, `TauCeti.hasSum_norm_sq_fourierInv_div` gives Parseval on this
 grid: the sample energy equals the interval width times the energy of the spectrum.
+
+An interval integral against the Fourier kernel gives the transform of a function
+extended by zero outside a closed interval. Pairing opposite frequencies gives
+an interval integral against a cosine. The transform of the indicator of `[α, β]` itself is
+`(β - α) exp (-π i (α + β) w) sinc (π (β - α) w)` (`TauCeti.fourier_indicator_Icc_one`).
 -/
 
 public section
