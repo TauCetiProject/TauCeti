@@ -67,8 +67,6 @@ remainder at `w = 1`.
 * `Matrix.crossTrace_map_conj`: the cross term is invariant under conjugation by an invertible
   matrix commuting with `Q`, and so are the compressed determinant `det (1 + Q (M - 1))`
   (`Matrix.det_one_add_mul_conj_sub_one`) and the trace `tr (Q X)` (`Matrix.trace_mul_conj`).
-* `IsStarProjection.norm_half_sub_conj_two_mul_sub_one`: the part `½ (A - U A U)` of `A` crossing
-  the star projection `Q`, for the reflection `U = 2 Q - 1`, has the Frobenius norm of `[Q, A]`.
 * `Matrix.differentiable_crossTrace`: the cross term of a list of differentiable matrix-valued maps
   is differentiable.
 * `Matrix.det_one_add_mul_list_prod_exp_sub_one_of_forall_commute`: the exact formula
@@ -467,26 +465,6 @@ private theorem norm_half_sub_le (hU : U ∈ unitaryGroup n ℂ) (A : Matrix n n
   rw [norm_smul, norm_inv, Complex.norm_two]
   linarith [norm_sub_le A (U * A * U), norm_conj_eq hU A]
 
-/-- For a star projection `Q` and the reflection `U = 2 Q - 1`, the part `½ (A - U A U)` of `A`
-that crosses `Q` is `-[Q, A] U`, so its Frobenius norm is that of the commutator `[Q, A]`. -/
-theorem _root_.IsStarProjection.norm_half_sub_conj_two_mul_sub_one {𝕜 : Type*} [RCLike 𝕜]
-    {Q : Matrix n n 𝕜} (hQ : IsStarProjection Q) (A : Matrix n n 𝕜) :
-    ‖(2⁻¹ : 𝕜) • (A - (2 * Q - 1) * A * (2 * Q - 1))‖ = ‖⁅Q, A⁆‖ := by
-  have hQQ : Q * Q = Q := hQ.isIdempotentElem.eq
-  have h1 : A - (2 * Q - 1) * A * (2 * Q - 1) =
-      2 * (Q * A) + 2 * (A * Q) - 4 * (Q * A * Q) := by
-    noncomm_ring
-  have h2 : ⁅Q, A⁆ * (2 * Q - 1) = 2 * (Q * A * Q) - Q * A - 2 * (A * (Q * Q)) + A * Q := by
-    rw [Ring.lie_def]
-    noncomm_ring
-  rw [hQQ] at h2
-  have h3 : A - (2 * Q - 1) * A * (2 * Q - 1) = -(2 : 𝕜) • (⁅Q, A⁆ * (2 * Q - 1)) := by
-    rw [h1, h2, neg_smul, two_smul]
-    noncomm_ring
-  rw [h3, smul_smul, norm_smul,
-    UnitaryGroup.frobenius_norm_mul_right ⟨_, hQ.two_mul_sub_one_mem_unitary⟩]
-  norm_num
-
 end Reflection
 
 /-! ### The expansion to second order in the crossing parts -/
@@ -526,16 +504,13 @@ private theorem differentiable_remFactor (Q : Matrix n n ℂ) (L : List (Matrix 
     (NormedSpace.exp_analytic (𝕂 := ℂ) _).differentiableAt.comp w (hp A w)
   have hprod : Differentiable ℂ fun w ↦ (L.map fun A ↦ exp (reflPath Q A w)).prod := fun w ↦
     (HasFDerivAt.list_prod' fun A _ ↦ (he A w).hasFDerivAt).differentiableAt
-  have hdet {M : ℂ → Matrix n n ℂ} (hM : Differentiable ℂ M) :
-      Differentiable ℂ fun w ↦ (M w).det :=
-    hM.matrix_det
   have htr : Differentiable ℂ fun w ↦ (Q * (L.map fun A ↦ reflPath Q A w).sum).trace :=
     ((differentiable_const Q).mul
       (differentiable_list_sum L fun A _ ↦ hp A)).matrix_trace
   unfold remFactor
   simp only [List.map_map, Function.comp_def]
-  exact (hdet ((differentiable_const _).add ((differentiable_const _).mul
-    (hprod.sub (differentiable_const _))))).mul
+  exact ((differentiable_const _).add ((differentiable_const _).mul
+    (hprod.sub (differentiable_const _)))).matrix_det.mul
     (((htr.add (differentiable_crossTrace Q fun A _ ↦ hp A)).neg).cexp)
 
 /-- `remFactor` is even, by conjugation with the reflection `2 Q - 1`. -/

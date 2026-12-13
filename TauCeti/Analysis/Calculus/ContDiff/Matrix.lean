@@ -13,7 +13,6 @@ import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Linear
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
-import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Analysis.Calculus.ContDiff.BoundedDerivatives
 import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
@@ -67,15 +66,10 @@ theorem Differentiable.matrix_elem {M : E → Matrix m n α} (hM : Differentiabl
     (j : n) : Differentiable 𝕜 fun x ↦ M x i j := by
   have := Fintype.ofFinite (α := m)
   have := Fintype.ofFinite (α := n)
-  let e : Matrix m n α →L[𝕜] α :=
-    ⟨Matrix.entryLinearMap 𝕜 α i j, continuous_id.matrix_elem i j⟩
-  intro x
-  refine ((e.differentiable.differentiableAt (x := M x)).comp x
-    (hM.differentiableAt (x := x))).congr_of_eventuallyEq ?_
-  filter_upwards with y
-  rw [show (e : Matrix m n α → α) = Matrix.entryLinearMap 𝕜 α i j from
-    ContinuousLinearMap.coe_mk' _ _]
-  rfl
+  -- the entry `A ↦ A i j` is a continuous linear map, bounded by the Frobenius norm
+  have h := ((Matrix.entryLinearMap 𝕜 α i j).mkContinuous 1 fun A ↦ by
+    simpa using Matrix.norm_apply_le_frobenius_norm A i j).differentiable.comp hM
+  simpa [Function.comp_def] using h
 
 variable [Fintype n]
 

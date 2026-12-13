@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.AbsMax
 public import TauCeti.Analysis.Analytic.ExtractZeros
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import Mathlib.Analysis.Complex.Schwarz
+import TauCeti.Analysis.Calculus.Deriv.Parity
 
 /-!
 # Schwarz's lemma with prescribed zeros
@@ -293,18 +294,9 @@ theorem Complex.norm_le_mul_div_sq_of_even {V : Type*} [NormedAddCommGroup V] [N
     {w : ℂ} (hw : w ∈ Metric.ball (0 : ℂ) ρ) : ‖g w‖ ≤ M * (‖w‖ / ρ) ^ 2 := by
   have hd0 : DifferentiableAt ℂ g 0 :=
     hd.differentiableAt (ball_mem_nhds 0 (nonempty_ball.mp ⟨w, hw⟩))
-  -- the derivative of an even function vanishes at `0`
-  have hderiv : deriv g 0 = 0 := by
-    have h := deriv_comp_neg (f := g) (x := 0)
-    simp only [heven _, neg_zero] at h
-    have h2 : (2 : ℂ) • deriv g 0 = 0 := by
-      rw [two_smul]
-      nth_rw 1 [h]
-      exact neg_add_cancel _
-    exact (smul_eq_zero.mp h2).resolve_left two_ne_zero
   have hlittle : (fun x ↦ g x - g 0) =o[nhds 0] fun x ↦ ‖x - 0‖ ^ 1 := by
     have h := hd0.hasDerivAt
-    rw [hderiv, hasDerivAt_iff_isLittleO] at h
+    rw [heven.deriv_zero, hasDerivAt_iff_isLittleO] at h
     simpa using h.norm_right
   have hmaps : Set.MapsTo g (ball 0 ρ) (closedBall (g 0) M) := fun z hz ↦ by
     simpa [h0] using hM z hz
