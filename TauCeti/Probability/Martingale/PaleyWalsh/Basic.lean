@@ -123,6 +123,11 @@ theorem bitPrefix_finiteWordBits (n : ℕ) (w : Fin n → Bool) :
   ext i
   simp [bitPrefix_apply, i.isLt]
 
+/-- Taking the full prefix of finite-word bits is the identity on words. -/
+@[simp]
+theorem bitPrefix_finiteWordBits_self (n : ℕ) : bitPrefix (finiteWordBits n) n = id :=
+  funext (bitPrefix_finiteWordBits n)
+
 /-- The atom of a word `e` of length `n`: the points whose bits `r i`, `i < n`, are `e i`. -/
 theorem bitPrefix_preimage_singleton (r : ℕ → Ω → Bool) (n : ℕ) (e : Fin n → Bool) :
     bitPrefix r n ⁻¹' {e} = {ω | ∀ i : Fin n, r i ω = e i} := by
