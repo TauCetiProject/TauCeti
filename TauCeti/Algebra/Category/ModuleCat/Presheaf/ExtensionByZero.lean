@@ -28,6 +28,10 @@ presheaf of `S`-modules `F` to the presheaf whose sections over `V` are the copr
 component of `inv φ`. Smallness ensures that this coproduct exists in the chosen universe,
 so we can index it directly by arrows into `U`.
 
+For `f : W ⟶ V`, restriction sends the summand at `h` to the one at `f ≫ h` by the
+restriction map of `F.restrictScalarsObj (inv φ)` on the corresponding slice morphism.
+On a preorder there is just one summand when `V ≤ U` and none otherwise.
+
 Coproducts of modules are exact (`AB4`), so this left adjoint
 `PresheafOfModules.pullback φ` preserves finite limits. On a preorder site, sheafification
 then gives exact extension by zero for sheaves of modules, so restriction to `Over U` preserves
@@ -73,37 +77,30 @@ variable {U} {R : Cᵒᵖ ⥤ RingCat.{w}} {S : (Over U)ᵒᵖ ⥤ RingCat.{w}}
 /-- The `h`-th summand of the extension of `F` at `V`, with scalars transported along `inv φ`. -/
 private abbrev summand (F : PresheafOfModules.{v} S) {V : Cᵒᵖ} (h : V.unop ⟶ U) :
     ModuleCat.{v} (R.obj V) :=
-  (ModuleCat.restrictScalars ((inv φ).app (overObj U h)).hom).obj (F.obj (overObj U h))
+  ((restrictScalars (inv φ)).obj F).obj (overObj U h)
 
 /-- Restriction on one summand. Specifying the target index lets identity and composition
 land in the desired summand without transporting module elements along equalities. -/
 private def summandMap (F : PresheafOfModules.{v} S) {V W : Cᵒᵖ} (f : V ⟶ W)
     (h : V.unop ⟶ U) {k : W.unop ⟶ U} (e : f.unop ≫ h = k) :
     summand φ F h ⟶ (ModuleCat.restrictScalars (R.map f).hom).obj (summand φ F k) :=
-  (ModuleCat.restrictScalars ((inv φ).app (overObj U h)).hom).map (F.map (overHom U f h e)) ≫
-    (ModuleCat.restrictScalarsComp'App ((inv φ).app (overObj U h)).hom
-      (S.map (overHom U f h e)).hom _ rfl _).inv ≫
-    (ModuleCat.restrictScalarsComp'App (R.map f).hom ((inv φ).app (overObj U k)).hom _
-      (congrArg RingCat.Hom.hom ((inv φ).naturality (overHom U f h e)).symm) _).hom
+  (F.restrictScalarsObj (inv φ)).map (overHom U f h e)
 
 private lemma summandMap_hom_apply (F : PresheafOfModules.{v} S) {V W : Cᵒᵖ} (f : V ⟶ W)
     (h : V.unop ⟶ U) {k : W.unop ⟶ U} (e : f.unop ≫ h = k) (x : summand φ F h) :
     (summandMap φ F f h e).hom x = (F.map (overHom U f h e)).hom x := by
-  unfold summandMap
-  erw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.restrictScalarsComp'App_hom_apply,
-    ModuleCat.restrictScalarsComp'App_inv_apply, ModuleCat.restrictScalars.map_apply]
+  -- Restricting scalars changes only the linearity proof, retaining the underlying function.
+  rw [summandMap, restrictScalarsObj_map]
+  rfl
 
+-- State the two slice computations over R.map on the base. This keeps the scalar
+-- restrictions in the form needed for naturality on the coproduct injections.
 private lemma summandMap_id (F : PresheafOfModules.{v} S) {V : Cᵒᵖ} (h : V.unop ⟶ U) :
     summandMap φ F (𝟙 V) h (Category.id_comp h) =
       (ModuleCat.restrictScalarsId'App (R.map (𝟙 V)).hom
-        (congrArg RingCat.Hom.hom (R.map_id V)) _).inv := by
-  have heq : overHom U (𝟙 V) h (Category.id_comp h) = 𝟙 (overObj U h) := by
-    apply Quiver.Hom.unop_inj
-    exact Over.homMk_eta (𝟙 (Over.mk h)) (Category.id_comp h)
-  refine ModuleCat.hom_ext (LinearMap.ext fun (x : summand φ F h) ↦ ?_)
-  rw [summandMap_hom_apply, heq, F.map_id, ModuleCat.restrictScalarsId'_inv_app]
-  exact (ModuleCat.restrictScalarsId'App_inv_apply _ _ (F.obj (overObj U h)) x).trans
-    (ModuleCat.restrictScalarsId'App_inv_apply _ _ (summand φ F h) x).symm
+        (congrArg RingCat.Hom.hom (R.map_id V)) _).inv :=
+  -- With target index h, the slice arrow has underlying map 𝟙 _ and is the identity.
+  (F.restrictScalarsObj (inv φ)).map_id (overObj U h)
 
 private lemma summandMap_comp (F : PresheafOfModules.{v} S) {V W Z : Cᵒᵖ}
     (f : V ⟶ W) (g : W ⟶ Z) (h : V.unop ⟶ U) :
@@ -112,32 +109,10 @@ private lemma summandMap_comp (F : PresheafOfModules.{v} S) {V W Z : Cᵒᵖ}
         (ModuleCat.restrictScalars (R.map f).hom).map
           (summandMap φ F g (f.unop ≫ h) rfl) ≫
         (ModuleCat.restrictScalarsComp'App (R.map f).hom (R.map g).hom (R.map (f ≫ g)).hom
-          (congrArg RingCat.Hom.hom (R.map_comp f g)) _).inv := by
-  have heq : overHom U (f ≫ g) h unop_comp_assoc =
-      overHom U f h rfl ≫ overHom U g (f.unop ≫ h) rfl := by
-    apply Quiver.Hom.unop_inj
-    exact Over.homMk_comp (U := Over.mk (g.unop ≫ f.unop ≫ h)) (V := Over.mk (f.unop ≫ h))
-      (W := Over.mk h) g.unop f.unop rfl rfl
-  refine ConcreteCategory.hom_ext _ _ fun (x : summand φ F h) ↦ ?_
-  simp only [ModuleCat.comp_apply, ModuleCat.restrictScalars.map_apply]
-  refine Eq.trans ?_ (ModuleCat.restrictScalarsComp'App_inv_apply _ _ _ _ _ _).symm
-  erw [summandMap_hom_apply φ F (f ≫ g), heq, summandMap_hom_apply φ F g,
-    summandMap_hom_apply φ F f]
-  exact F.map_comp_apply _ _ x
-
-@[reassoc]
-private lemma summandMap_naturality {F G : PresheafOfModules.{v} S} (α : F ⟶ G)
-    {V W : Cᵒᵖ} (f : V ⟶ W) (h : V.unop ⟶ U) :
-    summandMap φ F f h rfl ≫
-      (ModuleCat.restrictScalars (R.map f).hom).map
-        ((ModuleCat.restrictScalars ((inv φ).app (overObj U (f.unop ≫ h))).hom).map
-          (α.app (overObj U (f.unop ≫ h)))) =
-      (ModuleCat.restrictScalars ((inv φ).app (overObj U h)).hom).map (α.app (overObj U h)) ≫
-        summandMap φ G f h rfl := by
-  refine ConcreteCategory.hom_ext _ _ fun (x : summand φ F h) ↦ ?_
-  simp only [ModuleCat.comp_apply, ModuleCat.restrictScalars.map_apply]
-  erw [summandMap_hom_apply φ F, summandMap_hom_apply φ G]
-  exact PresheafOfModules.naturality_apply α (overHom U f h rfl) x
+          (congrArg RingCat.Hom.hom (R.map_comp f g)) _).inv :=
+  -- Both slice arrows have underlying map g.unop ≫ f.unop and the same target index.
+  (F.restrictScalarsObj (inv φ)).map_comp (overHom U f h rfl)
+    (overHom U g (f.unop ≫ h) rfl)
 
 /-- Transport an element to its summand and restrict the scalars back along `φ`. -/
 private def restrictObjMap (F : PresheafOfModules.{v} S) (X : (Over U)ᵒᵖ) :
@@ -242,8 +217,7 @@ private lemma presheaf_map (F : PresheafOfModules.{v} S) {V W : Cᵒᵖ} (f : V 
 
 private def mapApp {F G : PresheafOfModules.{v} S} (α : F ⟶ G) (V : Cᵒᵖ) :
     obj φ F V ⟶ obj φ G V :=
-  Limits.Sigma.map fun h ↦
-    (ModuleCat.restrictScalars ((inv φ).app (overObj U h)).hom).map (α.app (overObj U h))
+  Limits.Sigma.map fun h ↦ ((restrictScalars (inv φ)).map α).app (overObj U h)
 
 /-- Extension by zero as a functor `PresheafOfModules.{v} S ⥤ PresheafOfModules.{v} R`. -/
 private def functor : PresheafOfModules.{v} S ⥤ PresheafOfModules.{v} R where
@@ -253,12 +227,12 @@ private def functor : PresheafOfModules.{v} S ⥤ PresheafOfModules.{v} R where
       naturality {V W} f := Limits.Sigma.hom_ext _ _ fun h ↦ by
         simp only [presheaf_obj, presheaf_map, map, mapApp, Limits.Sigma.ι_comp_desc_assoc,
           ← Functor.map_comp, Limits.Sigma.ι_map, Category.assoc]
-        rw [Functor.map_comp, reassoc_of% summandMap_naturality, Limits.Sigma.ι_map_assoc,
-          Limits.Sigma.ι_comp_desc] }
+        rw [Functor.map_comp, Limits.Sigma.ι_map_assoc, Limits.Sigma.ι_comp_desc]
+        exact ((restrictScalars (inv φ)).map α).naturality_assoc (overHom U f h rfl) _ }
   map_id F := PresheafOfModules.hom_ext fun V ↦ Limits.Sigma.hom_ext _ _ fun h ↦ by
-    simp [mapApp]
+    simp [mapApp, -restrictScalars_map_app]
   map_comp α β := PresheafOfModules.hom_ext fun V ↦ Limits.Sigma.hom_ext _ _ fun h ↦ by
-    simp [mapApp]
+    simp [mapApp, -restrictScalars_map_app]
 
 @[simp]
 private lemma functor_obj_obj (F : PresheafOfModules.{v} S) (V : Cᵒᵖ) :
