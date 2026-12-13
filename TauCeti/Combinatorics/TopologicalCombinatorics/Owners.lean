@@ -50,20 +50,19 @@ theorem owner_weighted_sum_kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ)
     sum_kuhnVertex, weighted_sum_kuhnVertex]
   ring
 
+open scoped Fin.CommRing in
 /-- The owner advances cyclically by one at each staircase step. -/
 @[simp] theorem kuhnOwner_kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ)
     (σ : Equiv.Perm (Fin n)) (t : Fin (n + 1)) :
     kuhnOwner (kuhnVertex v σ t) = kuhnOwner v + t := by
   apply (ZMod.finEquiv (n + 1)).injective
-  have ht : ZMod.finEquiv (n + 1) t = (t.val : ZMod (n + 1)) := by
-    -- On a successor modulus, `finEquiv` identifies the same finite representatives.
-    exact (Fin.cast_val_eq_self t).symm
   simp only [finEquiv_kuhnOwner, owner_weighted_sum_kuhnVertex, Int.cast_add,
-    Int.cast_natCast, map_add, ht]
+    Int.cast_natCast, map_add, ← map_natCast (ZMod.finEquiv (n + 1)) t.val,
+    Fin.cast_val_eq_self]
 
 /-- Every owner occurs exactly once in a Kuhn staircase, even when the staircase is not
 contained in a simplex grid. -/
-theorem kuhnOwner_bijective {n : ℕ} (v : Fin (n + 1) → ℤ)
+theorem bijective_kuhnOwner_kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ)
     (σ : Equiv.Perm (Fin n)) : Function.Bijective (fun t => kuhnOwner (kuhnVertex v σ t)) := by
   simpa only [kuhnOwner_kuhnVertex, Equiv.coe_addLeft] using
     (Equiv.addLeft (kuhnOwner v)).bijective
@@ -84,6 +83,17 @@ theorem kuhnVertexByOwner_eq {n : ℕ} (v : Fin (n + 1) → ℤ)
     (σ : Equiv.Perm (Fin n)) (p : Fin (n + 1)) :
     kuhnOwner (kuhnVertexByOwner v σ p) = p := by
   simp [kuhnVertexByOwner]
+
+/-- Distinct owners select distinct vertices of a Kuhn staircase. -/
+theorem kuhnVertexByOwner_injective {n : ℕ} (v : Fin (n + 1) → ℤ)
+    (σ : Equiv.Perm (Fin n)) : Function.Injective (kuhnVertexByOwner v σ) :=
+  Function.LeftInverse.injective (kuhnOwner_kuhnVertexByOwner v σ)
+
+/-- Two owner-indexed vertices are equal exactly when their owners are equal. -/
+@[simp] theorem kuhnVertexByOwner_inj {n : ℕ} {v : Fin (n + 1) → ℤ}
+    {σ : Equiv.Perm (Fin n)} {p q : Fin (n + 1)} :
+    kuhnVertexByOwner v σ p = kuhnVertexByOwner v σ q ↔ p = q :=
+  (kuhnVertexByOwner_injective v σ).eq_iff
 
 /-- Adding the base owner to a staircase index selects the vertex at that index. -/
 @[simp] theorem kuhnVertexByOwner_add {n : ℕ} (v : Fin (n + 1) → ℤ)
@@ -117,7 +127,7 @@ theorem bijective_labels_kuhnVertexByOwner_iff {α : Type*} {n : ℕ} (v : Fin (
       Function.Bijective (fun t =>
         L (kuhnOwner (kuhnVertex v σ t)) (kuhnVertex v σ t)) := by
   simpa only [Function.comp_def, kuhnOwner_kuhnVertex, kuhnVertexByOwner_add] using
-    (kuhnOwner_bijective v σ).of_comp_iff
+    (bijective_kuhnOwner_kuhnVertex v σ).of_comp_iff
       (fun p => L p (kuhnVertexByOwner v σ p)) |>.symm
 
 end TauCeti.TopologicalCombinatorics
