@@ -346,10 +346,7 @@ private theorem exists_dotProduct_mulVec_neg
   · simp only [not_exists, not_and, not_lt] at h
     exact exists_dotProduct_mulVec_neg_of_forall_le hθ c h
 
-/-- **Fiedler's nodal domain theorem. It also defines the *weak* nodal domains of Davies, Leydold
-and Stadler (`SimpleGraph.IsWeakNodalDomain`): the maximal connected vertex sets on which a
-vector takes no two values of opposite strict signs, with their characteristic API
-(`SimpleGraph.isWeakNodalDomain_iff`).** If `L ψ = θ ψ` for the Laplacian `L` of `G`, with
+/-- **Fiedler's nodal domain theorem.** If `L ψ = θ ψ` for the Laplacian `L` of `G`, with
 `θ > 0`, and `t ≤ 0`, then the subgraph induced on `{v | t ≤ ψ v}` has at most as many connected
 components as there are Laplacian eigenvalues below `θ`, counted with multiplicity. -/
 theorem card_connectedComponent_induce_le (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) (hθ : 0 < θ)
