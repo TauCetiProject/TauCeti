@@ -25,11 +25,12 @@ map `ψ_c : H₂(Y_{φ⁻¹}; ℤ) → ℤ` evaluating the clutching class of `V
 topological mapping torus of `φ⁻¹` through `TauCeti.SmoothMappingTorus.homeomorphMappingTorus`, as
 the area transgression `TauCeti.SmoothMappingTorus.areaTransgression` reads the fiber period. On the
 torus class of every loop of seamed paths it is the Chern transgression of that loop
-(`TauCeti.SmoothMappingTorus.verticalChernNumberHom_torusClassHom`): on the group of torus classes
-it is the first Chern number `ψ_c(A) = ⟨c₁(V), A⟩` of the vertical bundle, read through clutching.
-This is the homomorphism that the Floer theory on `φ⁻¹`-seamed paths takes as the second
-transgression `Ic` of its reference-cylinder cover (`TauCeti.Floer.seamedPeriodHom`). On these
-classes it is the torus clutching number of every complex structure on `V` tamed by `σ_v`
+(`TauCeti.SmoothMappingTorus.verticalChernNumberHom_torusClassHom`), the torus clutching number of
+the vertical bundle on the torus it sweeps out. It is therefore a valid choice of the second
+transgression `Ic` of the reference-cylinder cover of the Floer theory on `φ⁻¹`-seamed paths
+(`TauCeti.Floer.seamedPeriodHom`, which takes `Ic` as a parameter), and the grading results of
+`TauCeti.Geometry.Symplectic.Floer.Seamed.Grading` hold for it. On torus classes it is also the
+torus clutching number of every complex structure on `V` tamed by `σ_v`
 (`TauCeti.SmoothMappingTorus.`
 `verticalChernNumberHom_torusClassHom_ofMul_mk_eq_torusClutchingNumber`), so there it does not
 depend on the complex structure. Its values on classes of `H₂` that are not torus classes are those

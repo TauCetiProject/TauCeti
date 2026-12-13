@@ -357,8 +357,9 @@ variable (F E) in
 evaluating the class of the clutching (obstruction) cocycle of `E`, built from the frames of the
 trivializations of `E` at the vertices and frames along the simplices. On the torus class of a loop
 of free loops it is the Chern transgression of `E` on that loop
-(`TauCeti.clutchingHomologyHom_freeLoopTorusClassHom`), and on Hurewicz classes of spheres it is a
-universal multiple of the clutching number
+(`TauCeti.clutchingHomologyHom_freeLoopTorusClassHom`). The clutching number of a sphere is a
+universal multiple `k` of its value on the Hurewicz class of that sphere, so that
+`k • clutchingHomologyHom F E` is the factorization of clutching numbers through the Hurewicz map
 (`TauCeti.exists_addMonoidHom_hurewiczIntHom_eq_clutchingNumberHom`). -/
 def _root_.TauCeti.clutchingHomologyHom :
     ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj (TopCat.of X) →+ ℤ :=
