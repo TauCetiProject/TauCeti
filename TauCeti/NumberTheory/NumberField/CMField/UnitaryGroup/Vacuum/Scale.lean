@@ -14,9 +14,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 Let `W` be Weil data for a CM type of a CM field `E`, `s : n → ℤˣ` a signature, `vac` the vacuum
 of the space of data `𝒮(V)` and `θ : 𝒮(V) → ℂ` a theta functional. The *values* of a datum `f` are
 its theta values `θ(ϱ(finVec x) f)` at the finite points `finVec x` (archimedean part `0`, finite
-part `x`). A *vacuum scale* for `θ` with constants `C` and `q₁` is a nonzero `c : ℂ` such that every
-value `c * θ(ϱ(finVec x) vac)` is an algebraic integer whose conjugates under the automorphisms of
-`ℂ` all have absolute value at most `exp (C * q₁ ^ 2)`.
+part `α x`). A *vacuum scale* for `θ` with constants `C` and `q₁` is a nonzero `c : ℂ` such that
+every value `c * θ(ϱ(finVec x) vac)` is an algebraic integer whose conjugates under the
+automorphisms of `ℂ` all have absolute value at most `exp (C * q₁ ^ 2)`.
 
 The scale is used in rank one, for a fixed theta functional of the standard line, with `C`
 depending only on the fixed parameters of the construction and `q₁` the level. A theta functional
@@ -41,6 +41,8 @@ prime under every embedding into a `p`-adic field.
 * `TauCeti.WeilData.IsVacuumScale.mono`: the bound can be raised.
 * `TauCeti.WeilData.apply_dataHeisenbergRep_integralVacuum_of_unique`: in rank one the values of
   the integral vacuum are the scaled values of the vacuum.
+* `TauCeti.WeilData.isVacuumScale_iff_of_unique`: in rank one, a vacuum scale is a nonzero `c`
+  for which the values of the integral vacuum are integral, with bounded conjugates.
 * `TauCeti.WeilData.IsVacuumScale.isIntegral_integralVacuum`,
   `TauCeti.WeilData.IsVacuumScale.norm_integralVacuum_le`: in rank one the values of the integral
   vacuum of a vacuum scale are integral, with conjugates at most `exp (C * q₁ ^ 2)`.
@@ -103,6 +105,7 @@ theorem IsVacuumScale.exists_ne_zero (hc : W.IsVacuumScale θ C q₁ c)
 variable (W) in
 /-- **The values of the integral vacuum in rank one**: for a signature of rank one, the value
 `θ(ϱ(finVec x) vac°)` of the integral vacuum `vac° = c • vac` is `c * θ(ϱ(finVec x) vac)`. -/
+@[simp]
 theorem apply_dataHeisenbergRep_integralVacuum_of_unique [Unique n]
     (θ : W.spaceOfData s →L[ℂ] ℂ) (c : ℂ) (x : n → 𝔸ᶠ[E]) :
     θ (W.dataHeisenbergRep s (W.finVec x) (W.integralVacuum c s)) =
@@ -124,5 +127,17 @@ theorem IsVacuumScale.norm_integralVacuum_le [Unique n] (hc : W.IsVacuumScale θ
       Real.exp (C * q₁ ^ 2) := by
   rw [apply_dataHeisenbergRep_integralVacuum_of_unique]
   exact hc.norm_le σ x
+
+/-- **Vacuum scales in rank one**: for a signature of rank one, `c` is a vacuum scale for `θ` if
+and only if `c ≠ 0` and the values `θ(ϱ(finVec x) vac°)` of the integral vacuum are algebraic
+integers whose conjugates have absolute value at most `exp (C * q₁ ^ 2)`. -/
+theorem isVacuumScale_iff_of_unique [Unique n] :
+    W.IsVacuumScale θ C q₁ c ↔ c ≠ 0 ∧
+      (∀ x, IsIntegral ℤ (θ (W.dataHeisenbergRep s (W.finVec x) (W.integralVacuum c s)))) ∧
+      ∀ (σ : ℂ ≃+* ℂ) x,
+        ‖σ (θ (W.dataHeisenbergRep s (W.finVec x) (W.integralVacuum c s)))‖ ≤
+          Real.exp (C * q₁ ^ 2) := by
+  simp only [apply_dataHeisenbergRep_integralVacuum_of_unique]
+  exact ⟨fun hc ↦ ⟨hc.ne_zero, hc.isIntegral, hc.norm_le⟩, fun ⟨h₀, h₁, h₂⟩ ↦ ⟨h₀, h₁, h₂⟩⟩
 
 end TauCeti.WeilData
