@@ -148,7 +148,8 @@ private theorem coe_aeval_integerX (q : v.valuationSubring[X]) :
   rw [← RatFunc.aeval_X_left_eq_algebraMap]
   exact map_aeval_eq_aeval_map (φ := algebraMap v.valuationSubring K)
     (ψ := (v.gaussRatFunc 1).valuationSubring.subtype)
-    (RingHom.ext fun _ ↦ rfl) q v.integerX
+    (RingHom.ext fun a ↦
+      (HasExtension.coe_algebraMap_valuationSubring_eq v (v.gaussRatFunc 1) a).symm) q v.integerX
 
 /-- A polynomial over the valuation subring of `v` with nonzero reduction gives a unit of the
 valuation subring of the Gauss extension. -/
@@ -167,7 +168,7 @@ subring of `v`, viewed in the Gauss extension, is its reduction evaluated at the
 private theorem residue_aeval_integerX (q : v.valuationSubring[X]) :
     residue _ (aeval v.integerX q) = aeval v.residueX (q.map (residue v.valuationSubring)) :=
   map_aeval_eq_aeval_map (φ := residue v.valuationSubring) (ψ := residue _)
-    (RingHom.ext fun _ ↦ rfl) q v.integerX
+    (RingHom.ext fun a ↦ IsLocalRing.ResidueField.algebraMap_residue a) q v.integerX
 
 /-- The residue of `X` in the Gauss extension is transcendental over the residue field of `v`. -/
 private theorem transcendental_residueX :
