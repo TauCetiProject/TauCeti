@@ -46,8 +46,8 @@ hypotheses, and then transferred to real sums.
   `‖f ⋆ g‖₂ ≤ ‖g‖₁ ‖f‖₂` and `‖f ⋆ g‖₂ ≤ ‖f‖₁ ‖g‖₂` for `ℝ≥0∞`-valued families on a group, in
   squared form, and `DiscreteConvolution.tsum_addRingConvolution_sq_rpow_le'`, the second with
   square roots.
-* `DiscreteConvolution.summable_sq_ringConvolution`,
-  `DiscreteConvolution.tsum_sq_ringConvolution_le` and
+* `DiscreteConvolution.summable_ringConvolution_sq`,
+  `DiscreteConvolution.tsum_ringConvolution_sq_le_real` and
   `DiscreteConvolution.l2Norm_ringConvolution_le`: for real families on a group, with `μ`
   summable and `f` square summable, `μ ⋆ᵣ f` is square summable and
   `‖μ ⋆ᵣ f‖₂ ≤ (∑' s, |μ s|) ‖f‖₂`; `DiscreteConvolution.l2Norm_ringConvolution_le_of_nonneg`
@@ -279,7 +279,7 @@ variable {G : Type*} [Group G] {μ f h : G → ℝ}
 /-- **Young's inequality** `‖μ ⋆ f‖₂ ≤ ‖μ‖₁ ‖f‖₂` for real families on a group, in squared form
 and in `ℝ≥0∞`: for summable `μ` and square-summable `f`,
 `∑' x, ofReal ((μ ⋆ᵣ f) x ^ 2) ≤ ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2)`. -/
-theorem tsum_ofReal_sq_ringConvolution_le (hμ : Summable μ) (hf : Summable fun x ↦ f x ^ 2) :
+theorem tsum_ofReal_ringConvolution_sq_le (hμ : Summable μ) (hf : Summable fun x ↦ f x ^ 2) :
     ∑' x, ENNReal.ofReal ((μ ⋆ᵣ f) x ^ 2) ≤
       ENNReal.ofReal ((∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2) := by
   -- Pointwise, `‖(μ ⋆ᵣ f) x‖ₑ ≤ (‖μ‖ₑ ⋆ᵣ ‖f‖ₑ) x`.
@@ -305,19 +305,19 @@ theorem tsum_ofReal_sq_ringConvolution_le (hμ : Summable μ) (hf : Summable fun
 
 /-- For summable `μ` on a group, convolution by `μ` maps square-summable real functions to
 square-summable functions. -/
-theorem summable_sq_ringConvolution (hμ : Summable μ) (hf : Summable fun x ↦ f x ^ 2) :
+theorem summable_ringConvolution_sq (hμ : Summable μ) (hf : Summable fun x ↦ f x ^ 2) :
     Summable fun x ↦ (μ ⋆ᵣ f) x ^ 2 := by
   simpa only [ENNReal.toReal_ofReal (sq_nonneg _)] using ENNReal.summable_toReal
-    ((tsum_ofReal_sq_ringConvolution_le hμ hf).trans_lt ENNReal.ofReal_lt_top).ne
+    ((tsum_ofReal_ringConvolution_sq_le hμ hf).trans_lt ENNReal.ofReal_lt_top).ne
 
 /-- **Young's inequality** `‖μ ⋆ f‖₂ ≤ ‖μ‖₁ ‖f‖₂` for real families on a group, in squared form:
 for summable `μ` and square-summable `f`,
 `∑' x, (μ ⋆ᵣ f) x ^ 2 ≤ (∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2`. -/
-theorem tsum_sq_ringConvolution_le (hμ : Summable μ) (hf : Summable fun x ↦ f x ^ 2) :
+theorem tsum_ringConvolution_sq_le_real (hμ : Summable μ) (hf : Summable fun x ↦ f x ^ 2) :
     ∑' x, (μ ⋆ᵣ f) x ^ 2 ≤ (∑' s, |μ s|) ^ 2 * ∑' x, f x ^ 2 := by
-  have h := tsum_ofReal_sq_ringConvolution_le hμ hf
+  have h := tsum_ofReal_ringConvolution_sq_le hμ hf
   rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _)
-    (summable_sq_ringConvolution hμ hf)] at h
+    (summable_ringConvolution_sq hμ hf)] at h
   exact (ENNReal.ofReal_le_ofReal_iff
     (mul_nonneg (sq_nonneg _) (tsum_nonneg fun _ ↦ sq_nonneg _))).1 h
 
@@ -327,7 +327,7 @@ theorem l2Norm_ringConvolution_le (hμ : Summable μ) (hf : Summable fun x ↦ f
     l2Norm (μ ⋆ᵣ f) ≤ (∑' s, |μ s|) * l2Norm f := by
   rw [l2Norm_def, l2Norm_def, ← Real.sqrt_sq (tsum_nonneg fun _ ↦ abs_nonneg _),
     ← Real.sqrt_mul (sq_nonneg _)]
-  exact Real.sqrt_le_sqrt (tsum_sq_ringConvolution_le hμ hf)
+  exact Real.sqrt_le_sqrt (tsum_ringConvolution_sq_le_real hμ hf)
 
 /-- For nonnegative `μ` with sum `m` on a group and square-summable `f`,
 `‖μ ⋆ᵣ f‖₂ ≤ m ‖f‖₂`. -/
