@@ -54,25 +54,12 @@ section Innovation
 
 variable {ι : Type*} [Fintype ι] {L Q : Matrix ι ι ℝ}
 
-/-- If `L Lᵀ = Q` with `L` invertible, then `Lᵀ Q⁻¹ = L⁻¹`. -/
-private theorem transpose_mul_inv_eq_inv [DecidableEq ι] (hdet : IsUnit L.det)
-    (hLQ : L * Lᵀ = Q) : Lᵀ * Q⁻¹ = L⁻¹ := by
-  rw [← hLQ, Matrix.mul_inv_rev, ← Matrix.mul_assoc,
-    Matrix.mul_nonsing_inv _ (by rwa [Matrix.det_transpose]), Matrix.one_mul]
-
-/-- If `L Lᵀ = Q`, then `Q⁻¹` is positive semidefinite. -/
-private theorem posSemidef_inv_of_mul_transpose [DecidableEq ι] (hLQ : L * Lᵀ = Q) :
-    Q⁻¹.PosSemidef := by
-  simpa only [Matrix.conjTranspose_eq_transpose_of_trivial, hLQ] using
-    (Matrix.posSemidef_self_mul_conjTranspose L).inv
-
 /-- The innovation `z_i = (Lᵀ (x - μ))_i` of `x ~ N(μ, Q⁻¹)`, for invertible `L` with
-`L Lᵀ = Q`, is standard Gaussian. -/
-private theorem hasLaw_innovation [DecidableEq ι] (hdet : IsUnit L.det) (hLQ : L * Lᵀ = Q)
-    (μ : ι → ℝ) (i : ι) :
+`Lᵀ Q⁻¹ = L⁻¹` and `Q⁻¹` positive semidefinite (both consequences of `L Lᵀ = Q`), is standard
+Gaussian. -/
+private theorem hasLaw_innovation [DecidableEq ι] (hdet : IsUnit L.det)
+    (hTQ : Lᵀ * Q⁻¹ = L⁻¹) (hS : Q⁻¹.PosSemidef) (μ : ι → ℝ) (i : ι) :
     HasLaw (fun x ↦ ∑ j, L j i * (x j - μ j)) (gaussianReal 0 1) (gaussianLaw μ Q⁻¹) := by
-  have hTQ := transpose_mul_inv_eq_inv hdet hLQ
-  have hS := posSemidef_inv_of_mul_transpose hLQ
   have h := (hasLaw_toLp_sub_gaussianLaw μ Q⁻¹).inner_multivariateGaussian hS
     (WithLp.toLp 2 fun j ↦ L j i)
   -- The variance `(Lᵀ Q⁻¹ L)_{ii} = (L⁻¹ L)_{ii}` is `1`.
@@ -88,17 +75,16 @@ private theorem hasLaw_innovation [DecidableEq ι] (hdet : IsUnit L.det) (hLQ : 
   rw [hfun]
   simpa only [inner_zero_right, WithLp.ofLp_toLp, hv, Real.toNNReal_one] using h
 
-/-- For lower-triangular invertible `L` with `L Lᵀ = Q`, the innovation `z_i = (Lᵀ (x - μ))_i` of
-`x ~ N(μ, Q⁻¹)` is independent of the coordinates `x_j`, `j > i`: their covariance
-`(Lᵀ Q⁻¹)_{ij} = (L⁻¹)_{ij}` vanishes. -/
+/-- For lower-triangular invertible `L` with `Lᵀ Q⁻¹ = L⁻¹` and `Q⁻¹` positive semidefinite (both
+consequences of `L Lᵀ = Q`), the innovation `z_i = (Lᵀ (x - μ))_i` of `x ~ N(μ, Q⁻¹)` is
+independent of the coordinates `x_j`, `j > i`: their covariance `(Lᵀ Q⁻¹)_{ij} = (L⁻¹)_{ij}`
+vanishes. -/
 private theorem indepFun_innovation_future [LinearOrder ι] (hL : L.IsLowerTriangular)
-    (hdet : IsUnit L.det) (hLQ : L * Lᵀ = Q) (μ : ι → ℝ) (i : ι) :
+    (hdet : IsUnit L.det) (hTQ : Lᵀ * Q⁻¹ = L⁻¹) (hS : Q⁻¹.PosSemidef) (μ : ι → ℝ) (i : ι) :
     IndepFun (fun x ↦ ∑ j, L j i * (x j - μ j)) ({j | i < j} : Finset ι).restrict
       (gaussianLaw μ Q⁻¹) := by
   set F : Finset ι := {j | i < j}
   let := L.invertibleOfIsUnitDet hdet
-  have hTQ := transpose_mul_inv_eq_inv hdet hLQ
-  have hS := posSemidef_inv_of_mul_transpose hLQ
   have hLinv : L⁻¹.IsLowerTriangular := Matrix.blockTriangular_inv_of_blockTriangular hL
   let A : Matrix Unit ι ℝ := Matrix.of fun _ j ↦ L j i
   let B : Matrix F ι ℝ := (1 : Matrix ι ι ℝ).submatrix (↑) id
@@ -137,6 +123,13 @@ theorem condDistrib_gaussianLaw_future {L Q : Matrix ι ι ℝ} (hL : L.IsLowerT
           ((L i i ^ 2)⁻¹).toNNReal := by
   set F : Finset ι := {j | i < j}
   have hLii : L i i ≠ 0 := (hL.det_ne_zero_iff.1 hdet.ne_zero) i
+  -- The matrix facts behind the innovation: `Lᵀ Q⁻¹ = L⁻¹` and `Q⁻¹` positive semidefinite.
+  have hTQ : Lᵀ * Q⁻¹ = L⁻¹ := by
+    rw [← hLQ, Matrix.mul_inv_rev,
+      Matrix.mul_nonsing_inv_cancel_left (h := by rwa [Matrix.det_transpose])]
+  have hS : Q⁻¹.PosSemidef := by
+    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial, hLQ] using
+      (Matrix.posSemidef_self_mul_conjTranspose L).inv
   -- Solving row `i` of `Lᵀ (x - μ) = z` for `x_i` writes `x_i` as a function of its future and
   -- of the innovation `z_i`, which is standard Gaussian and independent of the future.
   let f : (F → ℝ) × ℝ → ℝ := fun p ↦ μ i + (L i i)⁻¹ * (p.2 - ∑ j : F, L j i * (p.1 j - μ j))
@@ -157,8 +150,8 @@ theorem condDistrib_gaussianLaw_future {L Q : Matrix ι ι ℝ} (hL : L.IsLowerT
   have hf : Measurable f := by fun_prop
   rw [hsplit]
   filter_upwards [condDistrib_comp_prodMk_ae_eq_of_indepFun
-    (Finset.measurable_restrict _).aemeasurable (hasLaw_innovation hdet hLQ μ i)
-    (indepFun_innovation_future hL hdet hLQ μ i) hf] with y hy
+    (Finset.measurable_restrict _).aemeasurable (hasLaw_innovation hdet hTQ hS μ i)
+    (indepFun_innovation_future hL hdet hTQ hS μ i) hf] with y hy
   have hfy : (fun u ↦ f (y, u)) =
       fun u ↦ (μ i - (L i i)⁻¹ * ∑ j : F, L j i * (y j - μ j)) + (L i i)⁻¹ * u := by
     funext u
