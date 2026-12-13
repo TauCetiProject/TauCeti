@@ -110,7 +110,7 @@ private theorem mapCompanion_hcomp_unit_counit (F : LaxDoubleFunctor D E) [F.IsN
           (rightUnitor C.loose) (Category.comp_id _) (Category.comp_id _)) := by
       rw [vcomp_assoc_globular_left (Globular.whiskerRight (F.mapUnit a) (F.mapLoose C.loose)),
         vcomp_assoc_globular_left (leftUnitorInv (F.mapLoose C.loose)),
-        vcomp_vcomp_globular_eq_cast _ _ _ _ (F.mapGlobular_leftUnitorInv C.loose).symm,
+        vcomp_vcomp_globular_eq_cast _ _ _ _ (F.mapUnit_left_inv C.loose),
         vcomp_cast_left, F.mapGlobular_vcomp_mapCell_vcomp_mapGlobular]
     _ = cellId (F.mapLoose C.loose) := by
       rw [C.leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor, F.mapGlobular_cellId]
@@ -319,7 +319,7 @@ private theorem mapConjoint_hcomp_counit_unit (F : LaxDoubleFunctor D E) [F.IsNo
           (leftUnitor C.loose) (Category.comp_id _) (Category.comp_id _)) := by
       rw [vcomp_assoc_globular_left (Globular.whiskerLeft (F.mapLoose C.loose) (F.mapUnit a)),
         vcomp_assoc_globular_left (rightUnitorInv (F.mapLoose C.loose)),
-        vcomp_vcomp_globular_eq_cast _ _ _ _ (F.mapGlobular_rightUnitorInv C.loose).symm,
+        vcomp_vcomp_globular_eq_cast _ _ _ _ (F.mapUnit_right_inv C.loose),
         vcomp_cast_left, F.mapGlobular_vcomp_mapCell_vcomp_mapGlobular]
     _ = cellId (F.mapLoose C.loose) := by
       rw [C.rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor, F.mapGlobular_cellId]

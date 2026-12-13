@@ -180,6 +180,66 @@ theorem restrictionInclusion_map
   exact IsIdempotentElem.coe_cornerFunctor_map_hom_apply
     (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν) _ x
 
+/-- Restriction is the block piece at `e(β,ν)` of the total-content corner, restricted along the
+initial-block map into that nested corner. This is the generic commutation of corners with
+restriction of scalars, `IsIdempotentElem.cornerFunctorRestrictScalarsIso`, at the
+total-content compression. -/
+noncomputable def cornerFunctorCompRestrictScalarsIso :
+    (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν).cornerFunctor.{v} ⋙
+      ModuleCat.restrictScalars
+        (RingHomClass.toRingHom (contentInductionMap P Λ β.degree ν.degree β ν)) ≅
+        restriction P Λ β ν :=
+  Functor.isoWhiskerLeft _ (ModuleCat.restrictScalarsComp'
+      (contentInitialBlockMap P Λ β.degree ν.degree β ν).toRingHom
+      ((isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν).cornerMap
+        (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν)
+        ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+          (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).toRingHom.toNonUnitalRingHom
+        (contentConcatIdempotent_def P Λ β.degree ν.degree β ν).symm) _
+      (RingHom.ext fun x ↦ Subtype.ext
+        ((val_contentInductionMap_apply P Λ β.degree ν.degree β ν x).trans
+          (IsIdempotentElem.val_cornerMap
+            (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν)
+            (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν)
+            ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+              (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).toRingHom.toNonUnitalRingHom
+            (contentConcatIdempotent_def P Λ β.degree ν.degree β ν).symm
+            (contentInitialBlockMap P Λ β.degree ν.degree β ν x)).symm))) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (IsIdempotentElem.cornerFunctorRestrictScalarsIso _ _ _ _) _ ≪≫
+    Functor.associator _ _ _
+
+variable {M} in
+/-- The comparison `cornerFunctorCompRestrictScalarsIso` keeps underlying vectors. Not `@[simp]`:
+the types in its left-hand side mention composite functors, which `simp` unfolds. -/
+theorem restrictionInclusion_cornerFunctorCompRestrictScalarsIso_hom_app_apply
+    (x : ((isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν).cornerFunctor ⋙
+      ModuleCat.restrictScalars
+        (RingHomClass.toRingHom (contentInductionMap P Λ β.degree ν.degree β ν))).obj M) :
+    restrictionInclusion P Λ β ν M ((cornerFunctorCompRestrictScalarsIso P Λ β ν).hom.app M x) =
+      x.val :=
+  -- The scalar-restriction comparisons and associators are identities on underlying vectors.
+  IsIdempotentElem.coe_cornerFunctorRestrictScalarsIso_hom_app_apply
+    (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν)
+    (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν)
+    ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).toRingHom
+    (contentConcatIdempotent_def P Λ β.degree ν.degree β ν).symm M x
+
+variable {M} in
+/-- The inverse of `cornerFunctorCompRestrictScalarsIso` keeps underlying vectors. Not `@[simp]`,
+for the same reason. -/
+theorem coe_cornerFunctorCompRestrictScalarsIso_inv_app_apply
+    (x : (restriction P Λ β ν).obj M) :
+    ((cornerFunctorCompRestrictScalarsIso P Λ β ν).inv.app M x).val =
+      restrictionInclusion P Λ β ν M x :=
+  IsIdempotentElem.coe_cornerFunctorRestrictScalarsIso_inv_app_apply
+    (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν)
+    (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν)
+    ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).toRingHom
+    (contentConcatIdempotent_def P Λ β.degree ν.degree β ν).symm M x
+
 /-- Restriction is additive on morphisms. -/
 instance : (restriction P Λ β ν).Additive := by
   unfold restriction
@@ -200,6 +260,7 @@ instance : Limits.PreservesFiniteColimits (restriction P Λ β ν) := by
 section Graded
 
 open GradedModuleCat
+open scoped Pointwise
 
 /-- The graded counterpart of `restriction`: restrict a graded fixed-content cyclotomic module to
 its initial content block, keeping the grading. Its degree-`p` piece is `e(β,ν)Mₚ`. The grading of
@@ -353,6 +414,40 @@ theorem gradedRestrictionInclusion_gradedRestrictionObjLinearEquiv_symm
     (y : (restriction P Λ β ν).obj (toModuleCat.obj M)) :
     gradedRestrictionInclusion P Λ β ν M ((gradedRestrictionObjLinearEquiv P Λ β ν M).symm y) =
       restrictionInclusion P Λ β ν _ y :=
+  (rfl)
+
+/-- The graded restriction of `M` is the fixed part `e(β,ν) • ⊤` of `M` inflated along the
+total-content compression, without changing underlying vectors. This lets constructions on
+idempotent images, such as `TauCeti.smulTopPiLinearEquiv`, be applied to graded restriction
+outside this module. -/
+def gradedRestrictionObjAddEquivSmulTop :
+    (gradedRestriction P Λ β ν).obj M ≃+ ↥(concatIdempotent P Λ β.degree ν.degree β ν •
+      (⊤ : Submodule k ((restrictScalars
+        ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+          (isMulCentral_mkAlgHom_contentIdempotent (β + ν)))
+        (fun _ _ ha ↦ compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece
+          P Λ _ ha)).obj M))) :=
+  -- The carrier of graded restriction is this idempotent image.
+  AddEquiv.refl _
+
+/-- The comparison with the idempotent image does not change the underlying vector. -/
+@[simp]
+theorem coe_gradedRestrictionObjAddEquivSmulTop_apply (x : (gradedRestriction P Λ β ν).obj M) :
+    Subtype.val (gradedRestrictionObjAddEquivSmulTop P Λ β ν M x) =
+      gradedRestrictionInclusion P Λ β ν M x :=
+  (rfl)
+
+/-- The inverse comparison with the idempotent image does not change the underlying vector. -/
+@[simp]
+theorem gradedRestrictionInclusion_gradedRestrictionObjAddEquivSmulTop_symm_apply
+    (y : ↥(concatIdempotent P Λ β.degree ν.degree β ν •
+      (⊤ : Submodule k ((restrictScalars
+        ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+          (isMulCentral_mkAlgHom_contentIdempotent (β + ν)))
+        (fun _ _ ha ↦ compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece
+          P Λ _ ha)).obj M)))) :
+    gradedRestrictionInclusion P Λ β ν M ((gradedRestrictionObjAddEquivSmulTop P Λ β ν M).symm y) =
+      Subtype.val y :=
   (rfl)
 
 /-- Graded restriction followed by forgetting the grading is ungraded restriction. -/

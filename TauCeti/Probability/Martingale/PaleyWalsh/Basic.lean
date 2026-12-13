@@ -217,17 +217,21 @@ end BitPrefix
 
 section FairBits
 
-/-- Under independent fair bits, each atom of the first `n` bits has mass `2⁻¹ ^ n`. -/
-theorem measure_bitPrefix_preimage_singleton (hind : iIndepFun r μ)
-    (hfair : ∀ i b, μ (r i ⁻¹' {b}) = 2⁻¹) (n : ℕ) (e : Fin n → Bool) :
-    μ (bitPrefix r n ⁻¹' {e}) = 2⁻¹ ^ n := by
-  have hpre : bitPrefix r n ⁻¹' {e} =
-      ⋂ i ∈ (Finset.univ : Finset (Fin n)), (fun i : Fin n ↦ r i) i ⁻¹' {e i} := by
+/-- Finite independence and fairness through a horizon give uniform laws for all shorter
+prefixes. Bits after the horizon are unrestricted. -/
+theorem measure_bitPrefix_preimage_singleton {N : ℕ}
+    (hind : iIndepFun (fun i : Fin N ↦ r i) μ)
+    (hfair : ∀ i < N, ∀ b, μ (r i ⁻¹' {b}) = 2⁻¹)
+    {j : ℕ} (hj : j ≤ N) (e : Fin j → Bool) :
+    μ (bitPrefix r j ⁻¹' {e}) = 2⁻¹ ^ j := by
+  have hpre : bitPrefix r j ⁻¹' {e} =
+      ⋂ i ∈ (Finset.univ : Finset (Fin j)), r i ⁻¹' {e i} := by
     ext ω
     simp [funext_iff]
-  rw [hpre, (hind.precomp Fin.val_injective).measure_inter_preimage_eq_mul _
-    fun _ _ ↦ measurableSet_singleton _]
-  simp [hfair]
+  have hindj : iIndepFun (fun i : Fin j ↦ r i) μ := by
+    simpa only [Fin.val_castLE] using hind.precomp (Fin.castLE_injective hj)
+  rw [hpre, hindj.measure_inter_preimage_eq_mul _ fun _ _ ↦ measurableSet_singleton _]
+  simp [hfair, fun i : Fin j ↦ lt_of_lt_of_le i.isLt hj]
 
 /-- The first `n` bits are uniformly distributed on the sign cube as soon as each of their atoms
 has mass `2⁻¹ ^ n`. -/
@@ -244,7 +248,8 @@ theorem map_bitPrefix_eq_uniformOn (hr : ∀ i, Measurable (r i)) (hind : iIndep
     (hfair : ∀ i b, μ (r i ⁻¹' {b}) = 2⁻¹) (n : ℕ) :
     μ.map (bitPrefix r n) = uniformOn Set.univ :=
   map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton hr
-    (measure_bitPrefix_preimage_singleton hind hfair n)
+    (measure_bitPrefix_preimage_singleton (hind.precomp Fin.val_injective)
+      (fun i _ ↦ hfair i) (N := n) le_rfl)
 
 /-- Under independent fair bits, a function of the first `n` bits integrates over the atom with
 prefix `e` to `2⁻¹ ^ n` times its value at `e`. -/
@@ -255,7 +260,8 @@ theorem setIntegral_bitPrefix_preimage_singleton_comp [CompleteSpace E]
   rw [setIntegral_congr_fun
     (measurable_bitPrefix (n := n) (fun i ↦ hr i) (measurableSet_singleton e))
     fun ω (hω : bitPrefix r n ω = e) ↦ by rw [hω], setIntegral_const, measureReal_def,
-    measure_bitPrefix_preimage_singleton hind hfair]
+    measure_bitPrefix_preimage_singleton (hind.precomp Fin.val_injective)
+      (fun i _ ↦ hfair i) (N := n) le_rfl]
   simp
 
 /-- **Conditioning on the first `n` bits.** Under independent fair bits, the conditional
@@ -614,6 +620,26 @@ theorem paleyWalshProcess_eq_comp_bitPrefix {E : Type*} [AddCommMonoid E] [Neg E
   have hk : (fun i : Fin k ↦ r (Fin.castLE k.isLt.le i) ω) = bitPrefix r k ω :=
     funext fun _ ↦ by simp
   simp only [paleyWalshIncrement_apply, bitPrefix_apply, hk]
+
+/-- A zero-start cube with scalar-multiplied amplitudes is the sum of its coordinate
+increments with those scalar coefficients. -/
+theorem paleyWalshCube_zero_smul_eq_sum {S E : Type*} [AddCommGroup E] [DistribSMul S E]
+    (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → E) (a : ℕ → S) :
+    paleyWalshCube 0 (fun k e ↦ a k • v k e) n =
+      (fun ω ↦ ∑ i : Fin n, a i • paleyWalshIncrement (finiteWordBits n) v i ω) := by
+  have h := paleyWalshProcess_zero_smul_eq_sum (finiteWordBits n) v a n
+  funext ω
+  simpa only [paleyWalshProcess_eq_comp_bitPrefix, Int.toNat_natCast,
+    Function.comp_def, bitPrefix_finiteWordBits, Finset.sum_apply, Pi.smul_apply] using
+    congrFun h ω
+
+/-- A Paley–Walsh process has finite range at every integer time. -/
+theorem finite_range_paleyWalshProcess {E : Type*} [AddCommMonoid E] [Neg E]
+    (r : ℕ → Ω → Bool) (x : E)
+    (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) :
+    (Set.range (paleyWalshProcess r x v j)).Finite := by
+  rw [paleyWalshProcess_eq_comp_bitPrefix]
+  exact (Set.finite_range _).subset (Set.range_comp_subset_range _ _)
 
 /-- At natural time `n`, a Paley–Walsh process factors through its first `n` bits. -/
 theorem exists_paleyWalshProcess_natCast_eq_comp_bitPrefix {E : Type*}
