@@ -82,7 +82,7 @@ theorem sum_conj_mul_apply_gen_inv_pow [Field E] [Algebra K E] (pb : PowerBasis 
   by_cases hn : n = 0
   · subst n
     simp
-  simp only [map_inv_pow_eq_conj hn hζ, Complex.conj_conj]
+  simp only [TauCeti.map_inv_pow_eq_conj hn hζ, Complex.conj_conj]
   rw [eq_comm (a := σ)]
   exact (Finset.sum_congr rfl fun i _ ↦ mul_comm _ _).trans
     (pb.sum_conj_mul_apply_gen_pow hζ τ σ)

@@ -63,7 +63,7 @@ theorem conjTranspose_embeddingsMatrix_inv_pow_mul_traceDual (pb : PowerBasis K 
   have h := pb.basis.sum_apply_mul_apply_traceDual σ τ
   simp only [coe_basis] at h
   simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Algebra.embeddingsMatrix_apply,
-    RCLike.star_def, map_inv_pow_eq_conj hn hζ, Complex.conj_conj, map_mul,
+    RCLike.star_def, TauCeti.map_inv_pow_eq_conj hn hζ, Complex.conj_conj, map_mul,
     AlgHom.commutes, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
     mul_left_comm _ (algebraMap K ℂ a), ← Finset.mul_sum, h]
 
