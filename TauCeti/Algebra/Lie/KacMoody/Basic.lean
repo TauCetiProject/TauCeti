@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Solvable
 public import TauCeti.Algebra.Lie.Presentation.Serre
+public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Basic
 import TauCeti.Algebra.Lie.Basic
 
@@ -53,6 +54,8 @@ relators, so that `TauCeti.KacMoody.cartanElement` is a linear map.
 
 * `TauCeti.KacMoody.lift_cartanElement` and its companions, with `TauCeti.KacMoody.hom_ext` and
   `TauCeti.KacMoody.equiv_ext`: the universal property of the presentation.
+* `TauCeti.KacMoody.isSl2TripleOrZero_cartanElement_coroot`: if `Aᵢᵢ = 2`, then `(hᵢ, eᵢ, fᵢ)` is
+  a zero-inclusive `sl₂` triple.
 * `TauCeti.KacMoody.lieSpan_generators_eq_top`: the generators generate the presented algebra.
 * `TauCeti.KacMoody.cartanElement_mem_center` and `TauCeti.KacMoody.cartanElement_mem_center_iff`:
   vectors in `R.cartanCenter` map into the center of `𝔤`, and when `cartanElement R` is injective
@@ -228,6 +231,14 @@ theorem lie_positiveGenerator_negativeGenerator_self (i : I) :
 theorem lie_positiveGenerator_negativeGenerator_of_ne {i j : I} (hij : i ≠ j) :
     ⁅positiveGenerator R i, negativeGenerator R j⁆ = 0 := by
   simpa using presentationMk_eq_zero_of_isRelator R (.lie_positive_negative_of_ne i j hij)
+
+/-- If `Aᵢᵢ = 2`, then `(hᵢ, eᵢ, fᵢ)` is a zero-inclusive `sl₂` triple. -/
+theorem isSl2TripleOrZero_cartanElement_coroot {i : I} (hdiag : A i i = 2) :
+    IsSl2TripleOrZero (cartanElement R (R.coroot i)) (positiveGenerator R i)
+      (negativeGenerator R i) where
+  lie_e_f := lie_positiveGenerator_negativeGenerator_self R i
+  lie_h_e_nsmul := by simp [hdiag, two_smul]
+  lie_h_f_nsmul := by simp [hdiag, two_smul]
 
 /-- Serre's relation `(ad eᵢ) ^ (-Aᵢⱼ) ⁅eᵢ, eⱼ⁆ = 0` on the raising generators. -/
 @[simp]

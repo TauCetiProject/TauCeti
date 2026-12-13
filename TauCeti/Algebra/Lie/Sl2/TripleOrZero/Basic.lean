@@ -232,8 +232,8 @@ theorem lie_e_pow_succ_toEnd_f (t : IsSl2TripleOrZero h e f) (hm : ⁅h, m⁆ = 
     ring
 
 /-- **A power of `f` killing a primitive vector forces integrality.** Over a domain of
-characteristic zero, if a nonzero `h`-eigenvector `m` of eigenvalue `μ` is killed by `e` and by
-some power of `f`, then `μ` is a natural number. -/
+characteristic zero, in a torsion-free module, if a nonzero `h`-eigenvector `m` of eigenvalue `μ` is
+killed by `e` and by some power of `f`, then `μ` is a natural number. -/
 theorem exists_natCast_eq_of_pow_toEnd_f_eq_zero [IsDomain R] [CharZero R]
     [Module.IsTorsionFree R M] (t : IsSl2TripleOrZero h e f) (hm : ⁅h, m⁆ = μ • m) (hm0 : m ≠ 0)
     (he : ⁅e, m⁆ = 0) {k : ℕ} (hk : (toEnd R L M f ^ k) m = 0) : ∃ n : ℕ, μ = n := by

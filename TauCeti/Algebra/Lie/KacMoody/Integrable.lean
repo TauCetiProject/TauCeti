@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.KacMoody.Irreducible
 public import TauCeti.Algebra.Lie.KacMoody.Triangular
-public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
 public import TauCeti.Algebra.Lie.Submodule.LocallyFinite
 
 /-!
@@ -116,56 +115,6 @@ theorem isIntegrable_adjoint : IsIntegrable R (PresentedLieAlgebra R) where
     (LieSubalgebra.mem_engel_iff K _ _).1 ((engel_negativeGenerator_eq_top R i).ge trivial)
 
 variable {M}
-
-/-! ## The rank-one computation -/
-
-section RankOne
-
-variable {lam : Module.Dual K H} {v : M} {i : I}
-
-variable (R) in
-/-- If `Aᵢᵢ = 2`, then `(hᵢ, eᵢ, fᵢ)` is a zero-inclusive `sl₂` triple. -/
-theorem isSl2TripleOrZero_cartanElement_coroot (hdiag : A i i = 2) :
-    IsSl2TripleOrZero (cartanElement R (R.coroot i)) (positiveGenerator R i)
-      (negativeGenerator R i) where
-  lie_e_f := lie_positiveGenerator_negativeGenerator_self R i
-  lie_h_e_nsmul := by simp [hdiag, two_smul]
-  lie_h_f_nsmul := by simp [hdiag, two_smul]
-
-/-- **The rank-one string formula.** If `Aᵢᵢ = 2` and `v` has weight `λ` and is killed by `eᵢ`,
-then `eᵢ fᵢ^(n+1) v = (n + 1)(λ(hᵢ) - n) fᵢ^n v`. -/
-theorem lie_positiveGenerator_pow_toEnd_negativeGenerator_succ (hdiag : A i i = 2)
-    (hv : v ∈ weightSpace R M lam) (hpos : ⁅positiveGenerator R i, v⁆ = 0) (n : ℕ) :
-    ⁅positiveGenerator R i,
-        (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ (n + 1)) v⁆ =
-      (((n : K) + 1) * (lam (R.coroot i) - n)) •
-        (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) v :=
-  (isSl2TripleOrZero_cartanElement_coroot R hdiag).lie_e_pow_succ_toEnd_f
-    (mem_weightSpace_iff.mp hv _) hpos n
-
-/-- **A power of `fᵢ` killing a highest-weight vector forces integrality.** If `Aᵢᵢ = 2`, `K` has
-characteristic zero, and a nonzero vector `v` of weight `λ` killed by `eᵢ` is killed by some power
-of `fᵢ`, then `λ(hᵢ)` is a natural number. -/
-theorem exists_natCast_eq_of_pow_toEnd_negativeGenerator_eq_zero [CharZero K] (hdiag : A i i = 2)
-    (hv : v ∈ weightSpace R M lam) (hv0 : v ≠ 0) (hpos : ⁅positiveGenerator R i, v⁆ = 0) {k : ℕ}
-    (hk : (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ k) v = 0) :
-    ∃ n : ℕ, lam (R.coroot i) = n :=
-  (isSl2TripleOrZero_cartanElement_coroot R hdiag).exists_natCast_eq_of_pow_toEnd_f_eq_zero
-    (mem_weightSpace_iff.mp hv _) hv0 hpos hk
-
-/-- **The vector `fᵢ^(λ(hᵢ)+1) v` is again a highest-weight vector.** If `Aᵢᵢ = 2`, `v` has
-weight `λ`, every `eⱼ` kills `v`, and `λ(hᵢ) = n`, then every `eⱼ` kills `fᵢ^(n+1) v`. -/
-theorem lie_positiveGenerator_pow_toEnd_negativeGenerator_eq_zero (hdiag : A i i = 2)
-    (hv : v ∈ weightSpace R M lam) (hpos : ∀ j, ⁅positiveGenerator R j, v⁆ = 0) {n : ℕ}
-    (hn : lam (R.coroot i) = n) (j : I) :
-    ⁅positiveGenerator R j,
-        (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ (n + 1)) v⁆ = 0 := by
-  obtain rfl | hji := eq_or_ne j i
-  · rw [lie_positiveGenerator_pow_toEnd_negativeGenerator_succ hdiag hv (hpos j), hn, sub_self,
-      mul_zero, zero_smul]
-  · rw [lie_positiveGenerator_pow_toEnd_negativeGenerator_of_ne hji, hpos, map_zero]
-
-end RankOne
 
 /-! ## Simple highest-weight modules -/
 
