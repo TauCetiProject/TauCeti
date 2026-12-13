@@ -104,7 +104,7 @@ theorem negativeRayCone_mem_projectiveLineFan : negativeRayCone ∈ projectiveLi
 
 /-- The projective-line fan is regular, so its analytic realization is a complex manifold. -/
 theorem isRegular_projectiveLineFan : projectiveLineFan.IsRegular :=
-  Fan.isRegular_iff.mpr (Fan.isRegular_oppositeRays _ _)
+  Fan.isRegular_oppositeRays (isIntegralLattice_intCast 1) isPrimitive_finOne_one
 
 /-- Every real vector lies in one of the two rays of the projective-line fan. -/
 theorem isComplete_projectiveLineFan : projectiveLineFan.IsComplete := by

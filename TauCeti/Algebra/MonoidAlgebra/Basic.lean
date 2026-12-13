@@ -12,6 +12,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 import Mathlib.Algebra.Ring.Regular
 import TauCeti.RingTheory.Ideal.Extended
 
@@ -181,44 +182,32 @@ theorem MonoidAlgebra.isSMulRegular_one_add_single_of_uniqueProds {M : Type*} [M
     IsSMulRegular (MonoidAlgebra R M) (1 + MonoidAlgebra.single g r) := by
   intro f g' hfg
   rw [← sub_eq_zero]
+  nontriviality R
   set d : MonoidAlgebra R M := f - g'
-  have hd0 : (1 + MonoidAlgebra.single g r) * d = 0 := by
-    simpa [d, mul_sub, sub_eq_zero] using hfg
+  let p : MonoidAlgebra R M := 1 + MonoidAlgebra.single g r
+  have hd0 : p * d = 0 := by
+    simpa [p, d, mul_sub, sub_eq_zero] using hfg
   by_contra hd
   classical
-  let A : Finset M := {1, g}
-  obtain ⟨a, haA, b, hb, hu⟩ := UniqueProds.uniqueMul_of_nonempty
-    (A := A) (B := d.coeff.support) ⟨1, by simp [A]⟩
+  have hp : p.coeff.support.Nonempty :=
+    ⟨1, by simp [p, Finsupp.mem_support_iff, MonoidAlgebra.one_def,
+      MonoidAlgebra.coeff_single, hg.symm]⟩
+  obtain ⟨a, ha, b, hb, hu⟩ := UniqueProds.uniqueMul_of_nonempty hp
     (Finsupp.support_nonempty_iff.mpr (mt MonoidAlgebra.coeff_eq_zero.mp hd))
-  have hcoeff : ((1 + MonoidAlgebra.single g r) * d).coeff (a * b) = 0 := by simp [hd0]
-  rw [add_mul, one_mul, MonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply] at hcoeff
-  rcases (by simpa [A] using haA : a = 1 ∨ a = g) with ha1 | hag
-  · rw [ha1, one_mul] at hcoeff
-    rw [ha1] at hu
-    have hmul : (MonoidAlgebra.single g r * d).coeff b = 0 := by
-      rw [MonoidAlgebra.coeff_mul, MonoidAlgebra.coeff_single,
-        Finsupp.sum_single_index (by simp), Finsupp.sum, Finset.sum_eq_zero]
-      intro b' hb'
-      have hne : g * b' ≠ b := fun h ↦
-        hg (hu (by simp [A]) hb' (h.trans (one_mul b).symm)).1
-      simp [hne]
-    rw [hmul, add_zero] at hcoeff
-    exact Finsupp.mem_support_iff.mp hb hcoeff
-  · rw [hag] at hcoeff hu
-    have hd0' : d.coeff (g * b) = 0 := by
-      by_contra hc
-      exact hg (hu (by simp [A]) (Finsupp.mem_support_iff.mpr hc) (one_mul _)).1.symm
-    have hmul : (MonoidAlgebra.single g r * d).coeff (g * b) = r * d.coeff b := by
-      rw [MonoidAlgebra.coeff_mul, MonoidAlgebra.coeff_single,
-        Finsupp.sum_single_index (by simp), Finsupp.sum, Finset.sum_eq_single b]
-      · simp
-      · intro b' hb' hne
-        have hmul_ne : g * b' ≠ g * b := fun h ↦ hne (hu (by simp [A]) hb' h).2
-        simp [hmul_ne]
-      · intro hb'
-        exact (hb' hb).elim
-    rw [hd0', zero_add, hmul] at hcoeff
-    exact Finsupp.mem_support_iff.mp hb (hr (hcoeff.trans (mul_zero r).symm))
+  have hcoeff : p.coeff a * d.coeff b = 0 := by
+    rw [← MonoidAlgebra.coeff_mul_mul_of_uniqueMul hu, hd0]
+    simp
+  apply Finsupp.mem_support_iff.mp hb
+  by_cases ha1 : a = 1
+  · subst a
+    simpa [p, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, hg.symm] using hcoeff
+  · have hag : a = g := by
+      by_contra hne
+      exact Finsupp.mem_support_iff.mp ha (by
+        simp [p, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, ha1, hne])
+    subst a
+    apply hr
+    simpa [p, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, hg] using hcoeff
 
 variable (R) in
 /-- **Torsion gives zero divisors.** If the monoid algebra `MonoidAlgebra R M` over a nontrivial

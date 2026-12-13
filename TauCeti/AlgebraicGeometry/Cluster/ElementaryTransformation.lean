@@ -39,8 +39,9 @@ When `R` is a field and `m ∈ v^⊥` is primitive (hence `m ≠ 0`), `P` is a t
 `(N / ℤv) ⊗ 𝔾_m`, `H` is a hypersurface (the closure of `{1 + c z^m = 0}` in the dense torus),
 and `Z = D_v ∩ H` and `Z' = D_{-v} ∩ H` have codimension two in `P`.
 
-This file sets up the blowup `X = Bl_Z P`: its canonical affine open cover
-`TauCeti.ElementaryTransformation.elemTransCover` by the two positive-ray blowup charts
+This file sets up the blowup `X = Bl_Z P`. Given a character `e : N →+ ℤ` with `e v = 1`, it
+constructs the affine open cover `TauCeti.ElementaryTransformation.elemTransCover` by the two
+positive-ray blowup charts
 (`chartH` and `chartX`) and the negative-ray chart (`chartNeg`), together with the structure
 morphism compatibilities and the opposite-ray blowup symmetry `blowupNegIsoPosNeg`.
 
@@ -52,7 +53,7 @@ morphism compatibilities and the opposite-ray blowup symmetry `blowupNegIsoPosNe
 public section
 
 open AlgebraicGeometry CategoryTheory Limits AddMonoidAlgebra TauCeti.AlgebraicGeometry
-open scoped AlgebraMonoidAlgebra
+open scoped AlgebraMonoidAlgebra TauCeti.Toric
 
 namespace TauCeti.ElementaryTransformation
 
@@ -63,22 +64,6 @@ universe u
 variable (R : Type u) [CommRing R] {N : Type u} {V : Type*}
   [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N →+ V} (hi : IsIntegralLattice i)
   {v : N} (hv : IsPrimitive v)
-
-omit hv in
-/-- Scoped `Algebra` structure from `affineChartRing R hi (rayCone i v)` to
-`affineChartRing R hi ⊥`. -/
-noncomputable scoped instance instRayToBotAlgebra :
-    Algebra (affineChartRing R hi (rayCone i v))
-      (affineChartRing R hi (⊥ : PointedCone ℝ V)) :=
-  rayToBotAlgebra R hi v
-
-omit hv in
-/-- With `instRayToBotAlgebra`, the dense torus chart ring is the localization of the
-ray chart ring away from `z^e` when `e v = 1`. This realizes the ambient ring of `chartXRing`. -/
-scoped instance instIsLocalizationAwayRayMonomial (e : N →+ ℤ) (he : e v = 1) :
-    IsLocalization.Away (rayMonomial R hi e he)
-      (affineChartRing R hi (⊥ : PointedCone ℝ V)) :=
-  isLocalization_away_faceAffineChartRingMap_rayCone R hi he
 
 /-- The canonical isomorphism between the toric schemes of `oppositeRays hi hv.neg` and
 `oppositeRays hi hv`. -/
@@ -277,6 +262,12 @@ noncomputable def boundaryIdealPos :
   Scheme.IdealSheafData.glueOfLocallyDirected ((oppositeRays hi hv).affineChartOpenCover R)
     (boundaryIdealPosPiece R hi hv) (boundaryIdealPos_trans R hi hv)
 
+private theorem comap_boundaryIdealPos (σ : (oppositeRays hi hv).cones) :
+    (boundaryIdealPos R hi hv).comap ((oppositeRays hi hv).affineChartι R σ) =
+      boundaryIdealPosPiece R hi hv σ :=
+  Scheme.IdealSheafData.comap_glueOfLocallyDirected ((oppositeRays hi hv).affineChartOpenCover R)
+    (boundaryIdealPosPiece R hi hv) (boundaryIdealPos_trans R hi hv) σ
+
 /-- Restriction of `boundaryIdealPos` to the positive ray chart `U_+`. -/
 @[simp]
 theorem comap_boundaryIdealPos_pos :
@@ -285,21 +276,14 @@ theorem comap_boundaryIdealPos_pos :
       Scheme.IdealSheafData.ofIdealSpec (R := .of (affineChartRing R hi (rayCone i v)))
         (rayChartIdeal hi (isRegularCone_rayCone hi hv).toIsToricCone R
           (rayConeRay (hv.map_ne_zero hi.injective))) := by
-  refine (Scheme.IdealSheafData.comap_glueOfLocallyDirected
-    ((oppositeRays hi hv).affineChartOpenCover R)
-    (boundaryIdealPosPiece R hi hv) (boundaryIdealPos_trans R hi hv)
-    ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩).trans ?_
-  exact boundaryIdealPosPiece_pos R hi hv
+  rw [comap_boundaryIdealPos, boundaryIdealPosPiece_pos]
 
 /-- Restriction of `boundaryIdealPos` to the dense torus chart `U_⊥` is trivial (`⊤`). -/
 @[simp]
 theorem comap_boundaryIdealPos_bot :
     (boundaryIdealPos R hi hv).comap
         ((oppositeRays hi hv).affineChartι R ⟨⊥, bot_mem_oppositeRays hi hv⟩) = ⊤ := by
-  refine (Scheme.IdealSheafData.comap_glueOfLocallyDirected
-    ((oppositeRays hi hv).affineChartOpenCover R)
-    (boundaryIdealPosPiece R hi hv) (boundaryIdealPos_trans R hi hv)
-    ⟨⊥, bot_mem_oppositeRays hi hv⟩).trans ?_
+  rw [comap_boundaryIdealPos]
   exact boundaryIdealPosPiece_of_ne R hi hv
     (rayCone_ne_bot (hv.map_ne_zero hi.injective)).symm
 
@@ -308,10 +292,7 @@ theorem comap_boundaryIdealPos_bot :
 theorem comap_boundaryIdealPos_neg :
     (boundaryIdealPos R hi hv).comap ((oppositeRays hi hv).affineChartι R
       ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩) = ⊤ := by
-  refine (Scheme.IdealSheafData.comap_glueOfLocallyDirected
-    ((oppositeRays hi hv).affineChartOpenCover R)
-    (boundaryIdealPosPiece R hi hv) (boundaryIdealPos_trans R hi hv)
-    ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩).trans ?_
+  rw [comap_boundaryIdealPos]
   exact boundaryIdealPosPiece_of_ne R hi hv
     (rayCone_neg_ne_rayCone (hv.map_ne_zero hi.injective))
 
@@ -327,10 +308,7 @@ theorem comap_boundaryIdealNeg_pos :
         ((oppositeRays hi hv).affineChartι R ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩) =
       ⊤ := by
   rw [boundaryIdealNeg, ← Scheme.IdealSheafData.comap_comp,
-    affineChartι_finiteFanSchemeOppositeRaysNegIso_inv]
-  refine (Scheme.IdealSheafData.comap_glueOfLocallyDirected
-    ((oppositeRays hi hv.neg).affineChartOpenCover R)
-    (boundaryIdealPosPiece R hi hv.neg) (boundaryIdealPos_trans R hi hv.neg) _).trans ?_
+    affineChartι_finiteFanSchemeOppositeRaysNegIso_inv, comap_boundaryIdealPos]
   exact boundaryIdealPosPiece_of_ne R hi hv.neg
     (rayCone_neg_ne_rayCone (hv.map_ne_zero hi.injective)).symm
 

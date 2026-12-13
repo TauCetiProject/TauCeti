@@ -180,8 +180,10 @@ theorem oppositeRays_neg (hi : IsIntegralLattice i) {v : N} (hv : IsPrimitive v)
 
 /-- Every cone of `oppositeRays hi hv` is regular. -/
 theorem isRegular_oppositeRays (hi : IsIntegralLattice i) {v : N} (hv : IsPrimitive v) :
-    ∀ ⦃σ⦄, σ ∈ (oppositeRays hi hv).cones → IsRegularCone i σ := by
-  rintro σ (rfl | rfl | rfl)
+    (oppositeRays hi hv).IsRegular := by
+  rw [isRegular_iff]
+  intro σ hσ
+  rcases (mem_oppositeRays_cones_iff hi hv σ).mp hσ with rfl | rfl | rfl
   · exact isRegularCone_bot hi
   · exact isRegularCone_rayCone hi hv
   · exact isRegularCone_rayCone hi hv.neg
@@ -301,6 +303,19 @@ theorem isLocalization_away_faceAffineChartRingMap_rayCone {v : N} {e : N →+ �
   exact transport _ _ (rayCone_inf_ker_eq_bot hi he)
     (isLocalization_away_faceAffineChartRingMap_inf_ker R hi
       (isToricCone_hull_singleton i v).fg (rayCharacter hi e he))
+
+/-- The face-restriction algebra structure from the ray chart to the zero-cone chart. -/
+noncomputable scoped instance instRayToBotAlgebra {v : N} :
+    Algebra (affineChartRing R hi (rayCone i v))
+      (affineChartRing R hi (⊥ : PointedCone ℝ V)) :=
+  rayToBotAlgebra R hi v
+
+/-- The zero-cone chart ring is the localization of the ray chart ring away from
+the monomial of a character `e` with `e v = 1`. -/
+scoped instance instIsLocalizationAwayRayMonomial {v : N} (e : N →+ ℤ) (he : e v = 1) :
+    IsLocalization.Away (rayMonomial R hi e he)
+      (affineChartRing R hi (⊥ : PointedCone ℝ V)) :=
+  isLocalization_away_faceAffineChartRingMap_rayCone R hi he
 
 end Localization
 

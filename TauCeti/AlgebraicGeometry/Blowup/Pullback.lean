@@ -330,8 +330,7 @@ private theorem specChartRingHom_fromSpec :
 
 private instance : IsIso (specChartRingHom f) := by
   have : IsIso (Scheme.Spec.map (specChartRingHom f).op) := by
-    change IsIso (Spec.map (specChartRingHom f))
-    rw [specChartRingHom, Spec.map_preimage]
+    rw [Scheme.Spec_map, Quiver.Hom.unop_op, specChartRingHom, Spec.map_preimage]
     infer_instance
   have : IsIso (specChartRingHom f).op := isIso_of_reflects_iso _ Scheme.Spec
   exact isIso_of_op _
