@@ -27,7 +27,7 @@ all of `K₂(F)` (`TauCeti.AlgebraicK2.symbolSubgroup_eq_top`).
 ## References
 
 * J. Milnor, *Introduction to Algebraic K-Theory*, Annals of Mathematics Studies 72 (1971),
-  Corollary 9.13.
+  Corollary 9.13, for the generation of `K₂` of a field by symbols.
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
   Mathematics 145 (2013), Chapter III, Theorem 6.1.
 -/
