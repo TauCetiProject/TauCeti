@@ -85,7 +85,7 @@ private noncomputable abbrev toL2 : (V × V) ≃L[ℝ] WithLp 2 (V × V) :=
 omit [FiniteDimensional ℝ V] in
 private theorem isSymplectomorphism_toL2 :
     IsSymplectomorphism stdSymplecticForm stdSymplecticFormL2 (toL2 (V := V)).toLinearEquiv :=
-  isSymplectomorphism_iff_transport_eq.mpr rfl
+  isSymplectomorphism_iff_transport_eq.mpr stdSymplecticFormL2_eq_transport.symm
 
 /-- The Hamiltonian vector field of a Hamiltonian on `V × V`, transported to the Euclidean
 product. -/
@@ -113,10 +113,10 @@ private theorem isComplexLinearMap_perturbedFDeriv_ωL2_iff (Ks Kt : ℝ × ℝ 
           (fun w y ↦ Kt w (WithLp.ofLp y)) (fun w ↦ WithLp.toLp 2 (u w)) z :
             ℝ × ℝ →ₗ[ℝ] WithLp 2 (V × V)) ↔
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (AlmostComplexStructure.product V)
-        (stdSymplecticForm.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V × V) :=
-  -- `K ∘ toL2.symm` is `K ∘ WithLp.ofLp` and `productL2` is the transported structure, by
-  -- definition.
-  isSymplectomorphism_toL2.isComplexLinearMap_perturbedFDeriv_comp_iff _ Ks Kt u z
+        (stdSymplecticForm.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V × V) := by
+  rw [AlmostComplexStructure.productL2_eq_transport]
+  -- `K ∘ toL2.symm` is `K ∘ WithLp.ofLp`, by definition.
+  exact isSymplectomorphism_toL2.isComplexLinearMap_perturbedFDeriv_comp_iff _ Ks Kt u z
 
 omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
 private theorem toLp_zero_neg (x : V) : WithLp.toLp 2 ((0 : V), -x) = -WithLp.toLp 2 (0, x) := by
@@ -214,7 +214,7 @@ private theorem eqOn_and_hasDerivAt_toLp (hh : ContDiff ℝ 3 h)
     hh.comp (WithLp.fstL 2 ℝ V V).contDiff
   have hu' : ContDiff ℝ 3 (fun w ↦ WithLp.toLp 2 (u w)) := WithLp.contDiff_toLp.comp hu
   have hHL : ∀ x ∈ zeroSectionL2 V, ∇ (fun y : WithLp 2 (V × V) ↦ h y.fst) x ∈ zeroSectionL2 V :=
-    fun x _ ↦ by simp [mem_zeroSectionL2, gradient_comp_fst]
+    fun x _ ↦ by simp [gradient_comp_fst]
   have ha' : ∀ x,
       ‖fderiv ℝ (stdSymplecticFormL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst)
         x‖ ≤ a :=
@@ -236,9 +236,9 @@ private theorem eqOn_and_hasDerivAt_toLp (hh : ContDiff ℝ 3 h)
     fun z hz ↦ (isComplexLinearMap_perturbedFDeriv_ωL2_iff (fun _ _ ↦ 0) (fun _ y ↦ h y.1) u
       z).mpr (hfl z hz)
   have hb0 : ∀ s, WithLp.toLp 2 (u (s, 0)) ∈ zeroSectionL2 V := fun s ↦ by
-    simpa [mem_zeroSectionL2] using hu0 s
+    simpa using hu0 s
   have hb1 : ∀ s, WithLp.toLp 2 (u (s, 1)) ∈ zeroSectionL2 V := fun s ↦ by
-    simpa [mem_zeroSectionL2] using hu1 s
+    simpa using hu1 s
   refine ⟨eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic
     stdSymplecticFormL2_apply_productL2 isIsotropic_zeroSectionL2 hH hHL ha' hc' haπ hcM hu' hb0
     hb1 hfl' hM, fun s ↦ ?_⟩

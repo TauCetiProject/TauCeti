@@ -101,7 +101,8 @@ private theorem exists_flatChart (hU : IsOpen U) (hΩ : IsOpen Ω) (hx₁ : x₁
       WithLp.toLp 2 (x₁, 0) ∈ e.source ∧ e (WithLp.toLp 2 (x₁, 0)) = γ x₁ ∧ e.target ⊆ Ω ∧
       ContDiffOn ℝ (ℓ + 1) e e.source ∧ ContDiffOn ℝ (ℓ + 1) e.symm e.target ∧
       (∀ p ∈ e.source, e p ∈ γ '' U ↔ p.snd = 0) ∧
-      ∀ p ∈ e.source, p.snd = 0 → ∀ a, e.pullbackEnd J p a = WithLp.toLp 2 (-a.snd, a.fst) := by
+      ∀ p ∈ e.source, p.snd = 0 → ∀ a,
+        e.pullbackEnd J p a = AlmostComplexStructure.productL2 V a := by
   have hγ' : ContDiffOn ℝ ((ℓ : WithTop ℕ∞) + 1 + 1) γ U := by
     rwa [add_assoc, one_add_one_eq_two]
   obtain ⟨e, hecoe, hx₁e, hesrc, hetgt, hecd, hescd, heimg⟩ :=
@@ -141,28 +142,6 @@ private theorem exists_flatChart (hU : IsOpen U) (hΩ : IsOpen Ω) (hx₁ : x₁
       ((hescd.differentiableOn (by simp)).differentiableAt (e.open_target.mem_nhds hγt))
     rw [OpenPartialHomeomorph.pullbackEnd_transOpenPartialHomeomorph, hTp, hstd]
     simp [T]
-
-omit [FiniteDimensional ℝ V] [CompleteSpace W] in
-/-- The standard structure `(x, y) ↦ (-y, x)` of `WithLp 2 (V × V)` sends the zero section into
-its orthogonal complement. -/
-private theorem inner_apply_eq_zero_of_snd_eq_zero {A : WithLp 2 (V × V) →L[ℝ] WithLp 2 (V × V)}
-    (hA : ∀ a, A a = WithLp.toLp 2 (-a.snd, a.fst)) {a b : WithLp 2 (V × V)} (ha : a.snd = 0)
-    (hb : b.snd = 0) : ⟪a, A b⟫ = 0 := by
-  simp [hA, WithLp.prod_inner_apply, ha, hb]
-
-omit [FiniteDimensional ℝ V] [CompleteSpace W] in
-/-- The standard structure `(x, y) ↦ (-y, x)` of `WithLp 2 (V × V)` sends the orthogonal
-complement of the zero section into the zero section. -/
-private theorem inner_apply_eq_zero_of_mem_orthogonal
-    {A : WithLp 2 (V × V) →L[ℝ] WithLp 2 (V × V)} (hA : ∀ a, A a = WithLp.toLp 2 (-a.snd, a.fst))
-    {a b : WithLp 2 (V × V)} (ha : a ∈ (zeroSectionL2 V)ᗮ)
-    (hb : b ∈ (zeroSectionL2 V)ᗮ) : ⟪a, A b⟫ = 0 := by
-  -- A vector orthogonal to the zero section has no component along it.
-  have hfst (c : WithLp 2 (V × V)) (hc : c ∈ (zeroSectionL2 V)ᗮ) :
-      c.fst = 0 := by
-    simpa [WithLp.prod_inner_apply] using Submodule.inner_right_of_mem_orthogonal
-      (u := WithLp.toLp 2 (c.fst, 0)) (by simp [mem_zeroSectionL2]) hc
-  simp [hA, WithLp.prod_inner_apply, hfst a ha, hfst b hb]
 
 omit [FiniteDimensional ℝ V] [CompleteSpace W] in
 /-- **Carrying a filling back by a chart.** Let `u` map the punctured half-disc into the target of
@@ -228,7 +207,8 @@ private theorem exists_contDiffOn_update_inter_of_flatChart
     (hescd : ContDiffOn ℝ (ℓ + 1) e.symm e.target) (hJ : ContDiffOn ℝ ℓ J e.target)
     (hsq : ∀ y ∈ e.target, ∀ w, J y (J y w) = -w)
     (hflat : ∀ p ∈ e.source, e p ∈ γ '' U ↔ p.snd = 0)
-    (hstd : ∀ p ∈ e.source, p.snd = 0 → ∀ a, e.pullbackEnd J p a = WithLp.toLp 2 (-a.snd, a.fst))
+    (hstd : ∀ p ∈ e.source, p.snd = 0 → ∀ a,
+      e.pullbackEnd J p a = AlmostComplexStructure.productL2 V a)
     (hK : IsCompact K) (hKs : K ⊆ e.source)
     (htame : ∀ p ∈ K, ∀ v, 1 / 2 * ‖v‖ ^ 2 ≤
       stdSymplecticFormL2 v (e.pullbackEnd J p v))
@@ -282,10 +262,12 @@ private theorem exists_contDiffOn_update_inter_of_flatChart
       (e.contDiffOn_pullbackEnd hecd hescd hJ le_rfl) hK hKs
       (fun p hp ↦ e.pullbackEnd_apply_pullbackEnd_apply (hKs hp) (hdiff p (hKs hp)).1
         (hdiff p (hKs hp)).2 (hsq _ (e.map_source (hKs hp))))
-      (fun p ⟨hp0, hp⟩ a ha b hb ↦ inner_apply_eq_zero_of_snd_eq_zero
-        (hstd p hp (mem_zeroSectionL2.1 hp0)) (mem_zeroSectionL2.1 ha) (mem_zeroSectionL2.1 hb))
-      (fun p ⟨hp0, hp⟩ a ha b hb ↦
-        inner_apply_eq_zero_of_mem_orthogonal (hstd p hp (mem_zeroSectionL2.1 hp0)) ha hb)
+      (fun p ⟨hp0, hp⟩ a ha b hb ↦ hstd p hp (mem_zeroSectionL2.1 hp0) b ▸
+        Submodule.inner_right_of_mem_orthogonal ha
+          (AlmostComplexStructure.productL2_mem_orthogonal_zeroSectionL2 hb))
+      (fun p ⟨hp0, hp⟩ a ha b hb ↦ hstd p hp (mem_zeroSectionL2.1 hp0) b ▸
+        Submodule.inner_left_of_mem_orthogonal
+          (AlmostComplexStructure.productL2_mem_zeroSectionL2 hb) ha)
       (SymplecticForm.isIsotropic_iff.1 isIsotropic_zeroSectionL2) hx₀
       hv hCRv (fun z hz him ↦ mem_zeroSectionL2.2 ((hflat _ (hvs z ⟨him.ge, hz⟩)).1
         ((heq z ⟨him.ge, hz⟩).symm ▸ huL z hz him)))
@@ -335,9 +317,7 @@ theorem exists_mem_nhds_forall_exists_contDiffOn_update_inter_of_finite_energy (
     SymplecticForm.exists_pos_closedBall_subset_forall_half_mul_norm_sq_le_apply
       stdSymplecticFormL2_apply_productL2 (e.open_source.mem_nhds hx₁e)
       ((e.contDiffOn_pullbackEnd hecd hescd hJt le_rfl).continuousOn.continuousAt
-        (e.open_source.mem_nhds hx₁e)) fun a ↦ by
-      rw [hstd p₁ hx₁e rfl]
-      simp [AlmostComplexStructure.productL2]
+        (e.open_source.mem_nhds hx₁e)) (hstd p₁ hx₁e rfl)
   have hK : IsCompact (closedBall p₁ r) := isCompact_closedBall p₁ r
   obtain ⟨C, hC⟩ :=
     (hK.image_of_continuousOn (e.continuousOn.mono hrs)).exists_bound_of_continuousOn
