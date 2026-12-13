@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.FiberBundle
 public import TauCeti.AlgebraicTopology.Singular.PrincipalBundle
 public import TauCeti.Topology.FiberBundle.Associated.Map
 import Mathlib.CategoryTheory.Functor.RegularEpi
@@ -12,7 +13,7 @@ import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import Mathlib.CategoryTheory.Types.Epimorphisms
 import TauCeti.Topology.FiberBundle.Associated.Pullback
 import TauCeti.Topology.FiberBundle.Associated.Section
-import TauCeti.Topology.FiberBundle.Trivialization
+import TauCeti.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 
 /-!
 # Singular orbits of associated bundles
@@ -74,7 +75,43 @@ theorem singularMk_injective
   rw [simplexMap_singularMk_apply, simplexMap_singularMk_apply, TotalSpace.mk_inj] at he
   exact (mk_bijective (simplexMap x t).snd).1 he
 
+section
+
+variable {F}
+
+/-- The singular class map commutes with continuous equivariant maps of model fibres. -/
+@[reassoc]
+theorem singularMk_naturality {F' : Type u} [TopologicalSpace F'] [MulAction G F']
+    [ContinuousSMul G F'] (f : F →[G] F') (hf : Continuous f) :
+    _ ◁ TopCat.toSSet.map (TopCat.ofHom ⟨f, hf⟩) ≫ singularMk G P F' =
+      singularMk G P F ≫ TopCat.toSSet.map
+        (TopCat.ofHom ⟨_, continuous_totalSpaceMap (P := P) f hf⟩) := by
+  ext m ⟨x, v⟩
+  apply simplexMap_injective
+  ext t : 1
+  -- The left whiskering maps the second coordinate, and the right composite maps the class.
+  change simplexMap ((singularMk G P F').app m
+      (x, (TopCat.toSSet.map (TopCat.ofHom ⟨f, hf⟩)).app m v)) t =
+    totalSpaceMap f (simplexMap ((singularMk G P F).app m (x, v)) t)
+  rw [simplexMap_singularMk_apply, simplexMap_singularMk_apply, totalSpaceMap_mk]
+  simp only [simplexMap_app, TopCat.hom_ofHom, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+
+end
+
 variable [ContinuousInv G]
+
+/-- In a frame on the pullback, the inverse trivialization recovers the fibre coordinate. -/
+private theorem mk_pullback_coordinate {X : Type u} [TopologicalSpace X] (f : C(X, B))
+    (s : ∀ t, ((⇑f) *ᵖ P) t) (hs : Continuous fun t ↦ TotalSpace.mk' G t (s t))
+    (t : X) (q : AssociatedBundle G P F (f t)) :
+    letI := nonempty_fiber_of_nonempty G P
+    mk G (P := P) (s t)
+      (((prodHomeomorphOfSection (F := F) s hs).trans
+        (pullbackHomeomorph f)).symm ⟨t, q⟩).2 = q := by
+  have := nonempty_fiber_of_nonempty G P
+  obtain ⟨v, rfl⟩ := (mk_bijective (G := G) (P := P) (F := F) (s t)).surjective q
+  -- A pullback fibre reduces to the original fibre at f t only at default transparency.
+  erw [Homeomorph.symm_trans_apply, pullbackHomeomorph_symm_mk, prodHomeomorphOfSection_symm_mk]
 
 /-- Every singular simplex of the associated bundle can be expressed in a prescribed
 frame over its projection. -/
@@ -90,11 +127,7 @@ theorem exists_singularMk_eq_of_proj_eq
   let s : ∀ t, ((⇑f) *ᵖ P) t := fun t ↦ (simplexMap x t).snd
   have hs : Continuous fun t ↦ TotalSpace.mk' G t (s t) :=
     Pullback.continuous_iff.mpr ⟨continuous_id, (simplexMap x).continuous⟩
-  obtain ⟨q, hq⟩ : ∃ q : ∀ t, AssociatedBundle G P F (f t),
-      (fun t ↦ TotalSpace.mk' F (f t) (q t)) = simplexMap y := by
-    have hf : ⇑f = fun t ↦ (simplexMap y t).proj := funext h
-    rw [hf]
-    exact ⟨fun t ↦ (simplexMap y t).snd, rfl⟩
+  obtain ⟨q, hq⟩ := TotalSpace.exists_section_eq_of_proj_eq f (simplexMap y) h
   let z : C(SimplexCategory.toTop.{u}.obj n.unop,
       TotalSpace F ((⇑f) *ᵖ (AssociatedBundle G P F))) :=
     ⟨fun t ↦ ⟨t, q t⟩, Pullback.continuous_iff.mpr ⟨continuous_id,
@@ -102,17 +135,10 @@ theorem exists_singularMk_eq_of_proj_eq
   let e := (prodHomeomorphOfSection (F := F) s hs).trans (pullbackHomeomorph f)
   let v : C(SimplexCategory.toTop.{u}.obj n.unop, F) :=
     ⟨fun t ↦ (e.symm (z t)).2, (e.symm.continuous.comp z.continuous).snd⟩
-  refine ⟨ULift.up (TopCat.ofHom v), simplexMap_injective (ContinuousMap.ext fun t ↦ ?_)⟩
-  refine (simplexMap_singularMk_apply G P F x _ t).trans (Eq.trans ?_ (congrFun hq t))
-  have hv : (t, v t) = e.symm (z t) := by
-    refine Prod.ext ?_ rfl
-    simp only [e, Homeomorph.symm_trans_apply, fst_prodHomeomorphOfSection_symm,
-      pullbackHomeomorph_symm_proj]
-    rfl
-  have he := (congrArg e hv).trans (e.apply_symm_apply (z t))
-  simp only [e, Homeomorph.trans_apply, prodHomeomorphOfSection_apply] at he
-  have he' := (pullbackHomeomorph_mk (G := G) (P := P) f t (s t) (v t)).symm.trans he
-  exact congrArg (Pullback.lift (F := F) (E := AssociatedBundle G P F) (⇑f)) he'
+  obtain ⟨σ, hσ⟩ := simplexMap_surjective (X := TopCat.of F) (n := n) v
+  refine ⟨σ, simplexMap_injective (ContinuousMap.ext fun t ↦ ?_)⟩
+  rw [simplexMap_singularMk_apply, hσ, ← congrFun hq t]
+  exact congrArg (TotalSpace.mk' F (f t)) (mk_pullback_coordinate G P F f s hs t (q t))
 
 /-- The singular class map is the pullback of the singular principal projection along
 the associated bundle projection. -/
@@ -132,7 +158,7 @@ theorem isPullback_singularMk :
     have he := congrArg (π F (AssociatedBundle G P F)) (simplexMap_singularMk_apply G P F x v t)
     exact he.symm
   · rintro ⟨x, v⟩ ⟨y, w⟩ ⟨hxy, he⟩
-    change x = y at hxy
+    simp only [Functor.Monoidal.fst_app_apply] at hxy
     subst y
     exact Prod.ext rfl (singularMk_injective G P F x he)
   · intro x y he
@@ -171,6 +197,35 @@ theorem simplexMap_singularAction_snd_apply
       (simplexMap g t : G) • simplexMap v t := by
   exact congrArg (fun z : G × F ↦ z.1 • z.2) (simplexMap_μ_apply g v t)
 
+/-- The constant unit simplex fixes both coordinates of the diagonal action. -/
+@[simp]
+theorem one_singularAction
+    (x : (TopCat.toSSet.obj (TopCat.of (TotalSpace G P))).obj n)
+    (v : (TopCat.toSSet.obj (TopCat.of F)).obj n) :
+    (singularAction G P F).app n
+      (ULift.up (TopCat.ofHom (1 : C(SimplexCategory.toTop.{u}.obj n.unop, G))), x, v) =
+        (x, v) := by
+  refine Prod.ext (PrincipalBundle.one_singularAction G P x) ?_
+  apply simplexMap_injective
+  ext t : 1
+  refine (simplexMap_singularAction_snd_apply G P F _ x v t).trans ?_
+  exact one_smul G (simplexMap v t : F)
+
+/-- Pointwise multiplication acts by composition on the diagonal product. -/
+@[simp]
+theorem mul_singularAction (g h : (TopCat.toSSet.obj (TopCat.of G)).obj n)
+    (x : (TopCat.toSSet.obj (TopCat.of (TotalSpace G P))).obj n)
+    (v : (TopCat.toSSet.obj (TopCat.of F)).obj n) :
+    (singularAction G P F).app n (ULift.up (TopCat.ofHom (simplexMap g * simplexMap h)), x, v) =
+      (singularAction G P F).app n (g, (singularAction G P F).app n (h, x, v)) := by
+  refine Prod.ext (PrincipalBundle.mul_singularAction G P g h x) ?_
+  apply simplexMap_injective
+  ext t : 1
+  refine (simplexMap_singularAction_snd_apply G P F _ x v t).trans ?_
+  -- The product simplex uses the underlying ULift model of the topological simplex.
+  erw [simplexMap_singularAction_snd_apply, simplexMap_singularAction_snd_apply]
+  exact mul_smul (simplexMap g t : G) (simplexMap h t : G) (simplexMap v t : F)
+
 /-- The singular class map is invariant under the diagonal action. -/
 @[reassoc (attr := simp)]
 theorem singularAction_singularMk :
@@ -178,6 +233,7 @@ theorem singularAction_singularMk :
   ext m ⟨g, x, v⟩
   apply simplexMap_injective
   ext t : 1
+  -- Expose the two coordinates of the categorical lift before evaluating the class map.
   change simplexMap ((singularMk G P F).app m
     ((PrincipalBundle.singularAction G P).app m (g, x),
       ((singularAction G P F).app m (g, x, v)).2)) t =
@@ -201,8 +257,7 @@ theorem isKernelPair_singularMk :
   · rintro z ⟨g, x⟩ he
     exact ⟨(g, z), rfl, Prod.ext rfl he⟩
 
-/-- The singular class map exhibits the associated bundle as a simplicial quotient.
-Its degreewise surjectivity follows by base change from the principal projection. -/
+/-- The class map is the coequalizer of the second projection and the diagonal action. -/
 def isColimitSingularMk :
     IsColimit (Cofork.ofπ (singularMk G P F) (singularAction_singularMk G P F).symm) := by
   have hp := FiberBundle.epi_toSSet_map_proj G P
@@ -260,22 +315,6 @@ section Naturality
 variable {F} {F' : Type u} [TopologicalSpace F'] [MulAction G F'] [ContinuousSMul G F']
   (f : F →[G] F') (hf : Continuous f)
 
-omit [IsTopologicalGroup G] in
-/-- The singular class map commutes with continuous equivariant maps of model fibres. -/
-@[reassoc]
-theorem singularMk_naturality :
-    _ ◁ TopCat.toSSet.map (TopCat.ofHom ⟨f, hf⟩) ≫ singularMk G P F' =
-      singularMk G P F ≫ TopCat.toSSet.map
-        (TopCat.ofHom ⟨_, continuous_totalSpaceMap (P := P) f hf⟩) := by
-  ext m ⟨x, v⟩
-  apply simplexMap_injective
-  ext t : 1
-  change simplexMap ((singularMk G P F').app m
-      (x, (TopCat.toSSet.map (TopCat.ofHom ⟨f, hf⟩)).app m v)) t =
-    totalSpaceMap f (simplexMap ((singularMk G P F).app m (x, v)) t)
-  rw [simplexMap_singularMk_apply, simplexMap_singularMk_apply, totalSpaceMap_mk]
-  rfl
-
 /-- The map of diagonal orbits induced by a continuous equivariant map of model fibres. -/
 def singularOrbitMap :
     coequalizer (snd _ _) (singularAction G P F) ⟶
@@ -316,6 +355,7 @@ theorem singularOrbitMap_id :
     singularOrbitMap G P (MulActionHom.id G : F →[G] F) continuous_id = 𝟙 _ := by
   apply coequalizer.hom_ext
   rw [π_singularOrbitMap, Category.comp_id]
+  -- Bundling the underlying identity of MulActionHom gives the TopCat identity.
   change _ ◁ TopCat.toSSet.map (𝟙 (TopCat.of F)) ≫ _ = _
   simp
 
@@ -327,6 +367,7 @@ theorem singularOrbitMap_comp {F'' : Type u} [TopologicalSpace F'']
       singularOrbitMap G P f hf ≫ singularOrbitMap G P g hg := by
   apply coequalizer.hom_ext
   rw [π_singularOrbitMap, π_singularOrbitMap_assoc, π_singularOrbitMap]
+  -- Bundling the equivariant composite agrees definitionally with composing in TopCat.
   change _ ◁ TopCat.toSSet.map (TopCat.ofHom ⟨f, hf⟩ ≫ TopCat.ofHom ⟨g, hg⟩) ≫ _ = _
   rw [Functor.map_comp, MonoidalCategory.whiskerLeft_comp, Category.assoc]
 

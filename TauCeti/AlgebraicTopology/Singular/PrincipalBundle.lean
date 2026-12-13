@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
-public import TauCeti.AlgebraicTopology.TopologicalSimplex
+public import TauCeti.AlgebraicTopology.Singular.FiberBundle
 public import TauCeti.Topology.FiberBundle.Principal.Basic
 import Mathlib.CategoryTheory.Functor.RegularEpi
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
-import TauCeti.Topology.FiberBundle.Trivialization
-import TauCeti.Topology.Homotopy.HurewiczFibration.LocallyTrivial
+import TauCeti.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 
 /-!
 # Singular orbits of a principal bundle
@@ -32,35 +31,6 @@ open TauCeti.TopCat
 
 universe u
 
-namespace FiberBundle
-
-variable {B : Type u} [TopologicalSpace B] (F : Type*) [TopologicalSpace F]
-  (E : B → Type u) [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)]
-  [FiberBundle F E]
-
-/-- Every singular simplex lifts to a fibre bundle with nonempty model fibre.
-Pull the bundle back to the simplex and lift a contraction there. -/
-theorem epi_toSSet_map_proj [Nonempty F] :
-    Epi (TopCat.toSSet.map (TopCat.ofHom ⟨TotalSpace.proj, continuous_proj F E⟩ :
-      TopCat.of (TotalSpace F E) ⟶ TopCat.of B)) := by
-  refine (NatTrans.epi_iff_epi_app _).2 fun n ↦ (epi_iff_surjective _).2 fun σ ↦ ?_
-  let f : C(SimplexCategory.toTop.{u}.obj n.unop, B) := simplexMap σ
-  have := TauCeti.nonempty_fiber_of_nonempty F E
-  obtain ⟨b, hb⟩ := id_nullhomotopic (SimplexCategory.toTop.{u}.obj n.unop)
-  obtain ⟨H⟩ := hb.symm
-  obtain ⟨e, he⟩ := surjective_proj F ((⇑f) *ᵖ E) b
-  obtain ⟨L, hL, -⟩ := hasHomotopyLiftingProperty_proj F ((⇑f) *ᵖ E) _
-    (.const _ e) H.toContinuousMap
-    (fun x ↦ (H.apply_zero x).trans he.symm)
-  let s : C(SimplexCategory.toTop.{u}.obj n.unop, TotalSpace F E) :=
-    ⟨fun x ↦ Pullback.lift (⇑f) (L (1, x)), (Pullback.continuous_lift F E _).comp
-      (L.continuous.comp (continuous_const.prodMk continuous_id))⟩
-  refine ⟨ULift.up (TopCat.ofHom s), simplexMap_injective ?_⟩
-  ext x
-  exact congrArg f ((congrFun hL (1, x)).trans (H.apply_one x))
-
-end FiberBundle
-
 namespace TauCeti.PrincipalBundle
 
 variable {B : Type u} [TopologicalSpace B] (G : Type u) [Group G] [TopologicalSpace G]
@@ -79,7 +49,7 @@ def singularAction :
 
 variable {n : SimplexCategoryᵒᵖ}
 
-/-- The acting group element can vary over the simplex. -/
+/-- At each point the action translates the frame on the right by the inverse group element. -/
 theorem simplexMap_singularAction_apply
     (g : (TopCat.toSSet.obj (TopCat.of G)).obj n)
     (x : (TopCat.toSSet.obj (TopCat.of (TotalSpace G P))).obj n)
@@ -89,25 +59,48 @@ theorem simplexMap_singularAction_apply
   exact congrArg (fun z : G × TotalSpace G P ↦ op z.1⁻¹ • z.2)
     (simplexMap_μ_apply g x t)
 
+/-- The constant unit simplex fixes each singular frame. -/
+@[simp]
+theorem one_singularAction
+    (x : (TopCat.toSSet.obj (TopCat.of (TotalSpace G P))).obj n) :
+    (singularAction G P).app n
+      (ULift.up (TopCat.ofHom (1 : C(SimplexCategory.toTop.{u}.obj n.unop, G))), x) = x := by
+  apply simplexMap_injective
+  ext t : 1
+  refine (simplexMap_singularAction_apply G P _ x t).trans ?_
+  -- Evaluating the bundled constant-one map gives the unit of the group.
+  change op (1 : G)⁻¹ • simplexMap x t = _
+  simp
+
+/-- Pointwise multiplication of group simplices acts by composition. -/
+@[simp]
+theorem mul_singularAction (g h : (TopCat.toSSet.obj (TopCat.of G)).obj n)
+    (x : (TopCat.toSSet.obj (TopCat.of (TotalSpace G P))).obj n) :
+    (singularAction G P).app n (ULift.up (TopCat.ofHom (simplexMap g * simplexMap h)), x) =
+      (singularAction G P).app n (g, (singularAction G P).app n (h, x)) := by
+  apply simplexMap_injective
+  ext t : 1
+  refine (simplexMap_singularAction_apply G P _ x t).trans ?_
+  rw [simplexMap_singularAction_apply, simplexMap_singularAction_apply]
+  -- The product of continuous maps evaluates to the pointwise product.
+  change op ((simplexMap g t : G) * simplexMap h t)⁻¹ • simplexMap x t = _
+  rw [mul_inv_rev, op_mul, mul_smul]
+
 /-- Every pair of lifts of the same singular simplex differs by a singular group element. -/
 theorem exists_singularAction_eq_of_proj_eq
     (x y : (TopCat.toSSet.obj (TopCat.of (TotalSpace G P))).obj n)
     (h : ∀ t, (simplexMap x t).proj = (simplexMap y t).proj) :
     ∃ g, (singularAction G P).app n (g, x) = y := by
   let f := fun t ↦ (simplexMap x t).proj
-  obtain ⟨q, hq⟩ : ∃ q : ∀ t, P (f t),
-      (fun t ↦ TotalSpace.mk' G (f t) (q t)) = simplexMap y := by
-    have hf : f = fun t ↦ (simplexMap y t).proj := funext h
-    rw [hf]
-    exact ⟨fun t ↦ (simplexMap y t).snd, rfl⟩
+  obtain ⟨q, hq⟩ := TotalSpace.exists_section_eq_of_proj_eq f (simplexMap y) h
   let g : C(SimplexCategory.toTop.{u}.obj n.unop, G) :=
     ⟨fun t ↦ (division G (simplexMap x t).snd (q t))⁻¹, by
       exact (Continuous.division (p := fun t ↦ (simplexMap x t).snd) (q := q)
         (simplexMap x).continuous (hq.symm ▸ (simplexMap y).continuous)).inv⟩
-  refine ⟨ULift.up (TopCat.ofHom g), simplexMap_injective (ContinuousMap.ext fun t ↦ ?_)⟩
-  refine (simplexMap_singularAction_apply G P _ x t).trans ?_
-  change op (division G (simplexMap x t).snd (q t))⁻¹⁻¹ • simplexMap x t = _
-  rw [inv_inv]
+  obtain ⟨σ, hσ⟩ := simplexMap_surjective (X := TopCat.of G) (n := n) g
+  refine ⟨σ, simplexMap_injective (ContinuousMap.ext fun t ↦ ?_)⟩
+  rw [simplexMap_singularAction_apply, hσ]
+  simp only [g, ContinuousMap.coe_mk, inv_inv]
   exact (smul_division_mk (simplexMap x t).snd (q t)).trans (congrFun hq t)
 
 /-- The singular action is free in every degree. -/
@@ -136,7 +129,7 @@ theorem isKernelPair_toSSet_map_proj :
     have he := congrArg (π G P) (simplexMap_singularAction_apply G P g x t).symm
     exact he
   · rintro ⟨g, x⟩ ⟨h, y⟩ ⟨hxy, he⟩
-    change x = y at hxy
+    simp only [Functor.Monoidal.snd_app_apply] at hxy
     subst y
     exact Prod.ext (singularAction_injective G P x he) rfl
   · intro x y he
