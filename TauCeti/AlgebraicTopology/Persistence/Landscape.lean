@@ -91,6 +91,11 @@ theorem lt_and_lt_of_barTent_pos {p : ℝ × ℝ} {t : ℝ} (h : 0 < barTent p t
   · exact absurd h (lt_irrefl 0)
   · exact ⟨sub_pos.1 h₁, sub_pos.1 h₂⟩
 
+/-- A bar with a positive tent value has birth strictly before death. -/
+theorem fst_lt_snd_of_barTent_pos {p : ℝ × ℝ} {t : ℝ} (h : 0 < barTent p t) : p.1 < p.2 := by
+  obtain ⟨hb, hd⟩ := lt_and_lt_of_barTent_pos h
+  exact hb.trans hd
+
 /-- The tent value of a bar is at most half its length, if that is nonnegative. -/
 theorem barTent_le {p : ℝ × ℝ} {c : ℝ} (hc : 0 ≤ c) (hp : p.2 - p.1 ≤ 2 * c) (t : ℝ) :
     barTent p t ≤ c :=
@@ -184,9 +189,8 @@ theorem landscape_filter_lt (D : Multiset (ℝ × ℝ)) (k : ℕ) (t : ℝ) :
   have h : ∀ r, 0 < r → ((D.filter fun q => q.1 < q.2).filter fun p => r ≤ barTent p t) =
       D.filter fun p => r ≤ barTent p t := fun r hr => by
     rw [Multiset.filter_filter]
-    refine Multiset.filter_congr fun p _ => and_iff_left_of_imp fun hp => ?_
-    have h := lt_and_lt_of_barTent_pos (hr.trans_le hp)
-    exact h.1.trans h.2
+    exact Multiset.filter_congr fun p _ => and_iff_left_of_imp fun hp =>
+      fst_lt_snd_of_barTent_pos (hr.trans_le hp)
   apply le_antisymm <;> simpa using landscape_le_landscape_add le_rfl fun r hr => by
     rw [sub_zero, h r hr]
 
@@ -310,8 +314,7 @@ theorem card_filter_le_barTent_of_cost_le {D D' : Multiset (ℝ × ℝ)}
     (hM : M.cost ≤ ENNReal.ofReal η) (hr : η < r) :
     (D.filter fun p => r ≤ barTent p t).card ≤ (D'.filter fun p => r - η ≤ barTent p t).card := by
   have hP : ∀ ρ, 0 < ρ → ∀ q : ℝ × ℝ, ρ ≤ barTent q t → q.1 < q.2 := fun ρ hρ q hq ↦
-    have h := lt_and_lt_of_barTent_pos (hρ.trans_le hq)
-    h.1.trans h.2
+    fst_lt_snd_of_barTent_pos (hρ.trans_le hq)
   set S := {x : (Diagram.ofMultiset D).Pt | ∃ q ∈ D.filter fun p => r ≤ barTent p t,
     x.point.val = ((q.1 : EReal), (q.2 : EReal))}
   set S' := {y : (Diagram.ofMultiset D').Pt | ∃ q ∈ D'.filter fun p => r - η ≤ barTent p t,
