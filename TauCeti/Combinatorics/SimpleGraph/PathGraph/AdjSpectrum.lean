@@ -153,11 +153,11 @@ theorem adjSpectrum_pathGraph (n : ℕ) :
 theorem strictAntiOn_pathSpectrum (n : ℕ) :
     StrictAntiOn (fun j : ℕ => 2 * cos (π * ((j : ℝ) + 1) / (n + 1))) {j | j ≤ n} := by
   intro a ha b hb hab
-  simp only [Set.mem_setOf_eq] at ha hb
+  simp only [Set.mem_ofPred_eq] at ha hb
   have hn : (0 : ℝ) < n + 1 := by positivity
   have hangle : π * ((a : ℝ) + 1) / (n + 1) < π * ((b : ℝ) + 1) / (n + 1) := by
-    rw [div_lt_div_right hn]
-    have : (a : ℝ) < b := by exact_mod_cast hab
+    have hab' : (a : ℝ) < b := by exact_mod_cast hab
+    gcongr
     nlinarith [pi_pos]
   have hmem : ∀ j : ℕ, j ≤ n → π * ((j : ℝ) + 1) / (n + 1) ∈ Set.Icc (0 : ℝ) π := by
     intro j hj
@@ -183,11 +183,9 @@ theorem largestEigenvalue_pathGraph (n : ℕ) [Nonempty (Fin n)] :
     have hj_lt : j < n := Multiset.mem_range.1 hj
     have hanti := (strictAntiOn_pathSpectrum n).antitoneOn
       (show (0 : ℕ) ≤ n by omega) (show j ≤ n by omega) (Nat.zero_le j)
-    have h0 : (fun j : ℕ => 2 * cos (π * ((j : ℝ) + 1) / (n + 1))) 0 =
+    have h0 : (2 : ℝ) * cos (π * (((0 : ℕ) : ℝ) + 1) / (n + 1)) =
         2 * cos (π / (n + 1)) := by
-      congr 2
-      push_cast
-      ring
+      simp only [Nat.cast_zero, zero_add, mul_one]
     rw [h0] at hanti
     exact hanti
   · apply le_largestEigenvalue_of_mem_adjSpectrum
@@ -210,7 +208,7 @@ theorem le_two_mul_cos_two_pi_div_of_mem_adjSpectrum {N : ℕ} [Nonempty (Fin N)
     simp at hlt
   · have hanti := (strictAntiOn_pathSpectrum N).antitoneOn
       (show (1 : ℕ) ≤ N by omega) (show j ≤ N by omega) hj0
-    have h1 : (fun j : ℕ => 2 * cos (π * ((j : ℝ) + 1) / (N + 1))) 1 =
+    have h1 : (2 : ℝ) * cos (π * (((1 : ℕ) : ℝ) + 1) / (N + 1)) =
         2 * cos (2 * π / (N + 1)) := by
       congr 2
       push_cast
