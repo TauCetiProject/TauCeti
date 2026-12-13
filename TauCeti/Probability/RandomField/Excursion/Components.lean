@@ -115,19 +115,12 @@ private theorem sInf_mem_connectedComponentIn (hd : ∀ t ∈ Icc 0 L, Different
   -- The excursion set does not extend to the left of `a`.
   have hnot : ¬ (0 < a ∧ ∀ᶠ s in 𝓝[<] a, u ≤ g s) := by
     rintro ⟨ha0, hev⟩
-    obtain ⟨b, hb, hsub⟩ := mem_nhdsLT_iff_exists_Ioo_subset.1 hev
-    set b' := max b 0
-    have hIS : Ioc b' a ⊆ S := fun s hs => by
-      rcases eq_or_lt_of_le hs.2 with rfl | hlt
-      · exact haS
-      · exact ⟨⟨(le_max_right b 0).trans hs.1.le, hlt.le.trans haS.1.2⟩,
-          hsub ⟨(le_max_left b 0).trans_lt hs.1, hlt⟩⟩
-    have hsub' := ((isPreconnected_Ioc.union a (show a ∈ Ioc b' a from ⟨max_lt hb ha0, le_rfl⟩) haC
-      isPreconnected_connectedComponentIn).subset_connectedComponentIn
-      (Or.inr (mem_connectedComponentIn ht)) (union_subset hIS hcS))
-    have hb' : b' < a := max_lt hb ha0
-    have hm : (b' + a) / 2 ∈ c := hsub' (Or.inl ⟨by linarith, by linarith⟩)
-    linarith [csInf_le hbdd hm, max_lt hb ha0]
+    have hevS : ∀ᶠ s in 𝓝[<] a, s ∈ S := by
+      filter_upwards [hev, Ioo_mem_nhdsLT ha0] with s hs hs0
+      exact ⟨⟨hs0.1.le, hs0.2.le.trans haS.1.2⟩, hs⟩
+    obtain ⟨s, hsS, hs⟩ := ((frequently_notMem_nhdsLT_of_isLeast_connectedComponentIn
+      ⟨haC, fun s hs => csInf_le hbdd hs⟩).and_eventually hevS).exists
+    exact hsS hs
   rcases eq_or_lt_of_le haS.1.1 with h0 | h0
   · exact Or.inl ⟨haS, h0.symm⟩
   right
