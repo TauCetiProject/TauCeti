@@ -21,6 +21,9 @@ The coordinates of an affine combination of the vertices are its weights
 (`Affine.Simplex.coord_affineBasis_affineCombination`), and the affine span of a face is cut out
 by the vanishing of the coordinates at the vertices outside the face
 (`Affine.Simplex.mem_affineSpan_face_iff`, `Affine.Simplex.mem_affineSpan_faceOpposite_iff`).
+Over an ordered ring, the closed facet opposite a vertex is cut out by the nonnegativity of all
+coordinates and the vanishing of the coordinate at that vertex
+(`Affine.Simplex.mem_closedInterior_faceOpposite_iff`).
 -/
 
 public section
@@ -62,5 +65,20 @@ theorem mem_affineSpan_faceOpposite_iff [Nontrivial k] [NeZero n] (i : Fin (n + 
       (s.affineBasis hs).coord i x = 0 := by
   rw [range_faceOpposite_points, ← s.coe_affineBasis hs, AffineBasis.mem_affineSpan_image_iff]
   simp
+
+/-- A point lies in the closed facet opposite the vertex `vᵢ` iff its barycentric coordinates are
+nonnegative and its `i`-th coordinate vanishes. -/
+theorem mem_closedInterior_faceOpposite_iff [PartialOrder k] [IsOrderedAddMonoid k] [NeZero n]
+    (i : Fin (n + 1)) {x : P} :
+    x ∈ (s.faceOpposite i).closedInterior ↔
+      (∀ j, 0 ≤ (s.affineBasis hs).coord j x) ∧ (s.affineBasis hs).coord i x = 0 := by
+  set b := s.affineBasis hs
+  conv_lhs => rw [← b.affineCombination_coord_eq_self x, coe_affineBasis, faceOpposite,
+    affineCombination_mem_closedInterior_face_iff_nonneg _ _ (b.sum_coord_apply_eq_one x)]
+  simp only [mem_compl, mem_singleton, not_not, forall_eq]
+  refine and_congr_left fun hi ↦ ⟨fun h j ↦ ?_, fun h j _ ↦ h j⟩
+  rcases eq_or_ne j i with rfl | hj
+  · exact hi.ge
+  · exact h j hj
 
 end Affine.Simplex

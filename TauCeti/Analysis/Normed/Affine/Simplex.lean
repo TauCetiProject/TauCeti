@@ -40,6 +40,8 @@ topologically, with Mathlib's barycentric `Affine.Simplex.interior`.
   simplex of positive dimension is its open simplex.
 * Closed facets of a simplex spanning the ambient affine space lie in the frontier of its
   topological interior; the interior of any closed simplex is bounded.
+* `Affine.Simplex.frontier_interior_closedInterior`: the frontier of the topological interior of
+  a closed simplex spanning the ambient affine space is the union of its closed facets.
 -/
 
 public section
@@ -144,5 +146,16 @@ theorem closedInterior_faceOpposite_subset_frontier_interior_closedInterior {n :
   rw [← K.closedInterior_map hf,
     ← (K.faceOpposite i).closedInterior_map hf]
   exact hsub
+
+/-- The frontier of the topological interior of a closed simplex spanning the ambient affine space
+is the union of its closed facets. -/
+theorem frontier_interior_closedInterior {n : ℕ} (K : Simplex ℝ P (n + 1))
+    (hK : affineSpan ℝ (range K.points) = ⊤) :
+    frontier (interior K.closedInterior) = ⋃ i, (K.faceOpposite i).closedInterior := by
+  refine Subset.antisymm ?_ (iUnion_subset
+    (K.closedInterior_faceOpposite_subset_frontier_interior_closedInterior hK))
+  rw [← K.closedInterior_sdiff_interior, ← K.interior_closedInterior hK]
+  refine frontier_interior_subset.trans ?_
+  rw [frontier, K.isCompact_closedInterior.isClosed.closure_eq]
 
 end Affine.Simplex
