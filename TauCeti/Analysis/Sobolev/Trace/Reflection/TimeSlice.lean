@@ -63,14 +63,18 @@ theorem mem_timeReflectionDomain_of_le (hp : t₀ ≤ p.1) :
       (higherReflectionNode_neg j).le (sub_nonneg.mpr hp))).trans hp
   simp [mem_timeReflectionDomain_iff, max_eq_left (h _)]
 
+/-- Each reflection node sends a time strictly before the slice to one strictly after it. -/
+theorem lt_add_higherReflectionNode_mul (j : Fin k) {s : ℝ} (hs : s < t₀) :
+    t₀ < t₀ + higherReflectionNode j * (s - t₀) :=
+  lt_add_of_pos_right t₀ (mul_pos_of_neg_of_neg (higherReflectionNode_neg j) (sub_neg.mpr hs))
+
 /-- Before the initial time the domain is determined by the reflected samples. -/
 @[simp]
 theorem mem_timeReflectionDomain_of_lt (hp : p.1 < t₀) :
     p ∈ timeReflectionDomain t₀ k D ↔
       ∀ j : Fin (k + 1), (t₀ + higherReflectionNode j * (p.1 - t₀), p.2) ∈ D := by
   have h (j : Fin (k + 1)) : p.1 ≤ t₀ + higherReflectionNode j * (p.1 - t₀) :=
-    hp.le.trans (le_add_of_nonneg_right (mul_nonneg_of_nonpos_of_nonpos
-      (higherReflectionNode_neg j).le (sub_nonpos.mpr hp.le)))
+    (hp.trans (lt_add_higherReflectionNode_mul j hp)).le
   simp only [mem_timeReflectionDomain_iff, max_eq_right (h _)]
 
 /-- Reflection adds no new points in the future half-space. -/
@@ -88,10 +92,9 @@ theorem isOpen_timeReflectionDomain [TopologicalSpace E] (t₀ : ℝ) (k : ℕ) 
     (max p.1 (t₀ + higherReflectionNode j * (p.1 - t₀)), p.2)
   have hT (j : Fin (k + 1)) (p : ℝ × E) : T j p ∈ Ici t₀ ×ˢ univ := by
     refine ⟨?_, mem_univ _⟩
-    rcases le_total t₀ p.1 with h | h
+    rcases le_or_gt t₀ p.1 with h | h
     · exact le_max_of_le_left h
-    · exact le_max_of_le_right (le_add_of_nonneg_right (mul_nonneg_of_nonpos_of_nonpos
-        (higherReflectionNode_neg j).le (sub_nonpos.mpr h)))
+    · exact le_max_of_le_right (lt_add_higherReflectionNode_mul j h).le
   have heq : timeReflectionDomain t₀ k ((Ici t₀ ×ˢ univ) ∩ W) = ⋂ j, T j ⁻¹' W := by
     ext p
     simp only [mem_timeReflectionDomain_iff, mem_iInter, mem_preimage]
@@ -227,9 +230,7 @@ theorem _root_.ContDiffOn.timeReflection {n : ℕ}
           f (t₀ + higherReflectionNode j * (q.1 - t₀), q.2)) p := by
       refine ContDiffAt.sum fun j _ ↦ ContDiffAt.const_smul _ ?_
       have hj := (mem_timeReflectionDomain_of_lt ht).mp hp j
-      have hpos := lt_add_of_pos_right t₀
-        (mul_pos_of_neg_of_neg (higherReflectionNode_neg j) (sub_neg.mpr ht))
-      exact (hlocal _ hpos hj.2).fun_comp p
+      exact (hlocal _ (lt_add_higherReflectionNode_mul j ht) hj.2).fun_comp p
         (f := fun q ↦ (t₀ + higherReflectionNode j * (q.1 - t₀), q.2)) (by fun_prop)
     apply hs.congr_of_eventuallyEq
     filter_upwards [(isOpen_lt continuous_fst continuous_const).mem_nhds ht] with q hq
@@ -244,7 +245,7 @@ theorem _root_.ContDiffOn.timeReflection {n : ℕ}
 
 /-- If the first component of a `Cᵏ` field is positive on the original domain, it remains
 positive after reflection on an open set with exactly the same future part. -/
-theorem _root_.IsOpen.exists_open_timeReflection (hW : IsOpen W) {κ : ℝ × E → ℝ × E}
+theorem _root_.IsOpen.exists_open_timeReflection (hW : IsOpen W) {κ : ℝ × E → ℝ × F}
     (hκ : ContDiffOn ℝ k κ ((Ici t₀ ×ˢ univ) ∩ W))
     (hc : ∀ p ∈ (Ici t₀ ×ˢ univ) ∩ W, 0 < (κ p).1) :
     ∃ Ω ⊆ timeReflectionDomain t₀ k ((Ici t₀ ×ˢ univ) ∩ W), IsOpen Ω ∧
