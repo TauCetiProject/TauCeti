@@ -8,13 +8,9 @@ module
 public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Topology.Algebra.Group.CompactOpen
 public import TauCeti.NumberTheory.NumberField.PadicIntegralAlgebra.Basic
-public import TauCeti.NumberTheory.NumberField.TotallyPositive
-public import TauCeti.NumberTheory.Padics.PrincipalUnits
 public import TauCeti.NumberTheory.Padics.WeightSpace.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Prod
-public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 import TauCeti.RingTheory.Norm.Congruence
-import TauCeti.Topology.Algebra.Algebra.Norm
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.CompactOpen
 
@@ -77,8 +73,6 @@ identity, `inverseNormHom ℚ p` with `a ↦ (a ^ 2, a⁻¹)`, and `GeometricWei
 * `TauCeti.NumberField.PadicIntegralAlgebra.GeometricWeight`: continuous characters `O_pˣ →ₜ* Rˣ`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.ArithmeticWeight`: continuous characters
   `O_pˣ × ℤ_pˣ →ₜ* Rˣ`.
-* `TauCeti.NumberField.PadicIntegralAlgebra.normUnitsContinuous`: the continuous norm on units
-  `O_pˣ →ₜ* ℤ_pˣ`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.inverseNormHom`: the continuous homomorphism
   `x ↦ (x ^ 2, N_p(x)⁻¹)`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.inverseNormPullback`: precomposition by
@@ -88,15 +82,11 @@ identity, `inverseNormHom ℚ p` with `a ↦ (a ^ 2, a⁻¹)`, and `GeometricWei
   induced by a ring homomorphism `𝓞 K →+* E`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.algebraicWeight`: the algebraic geometric weight
   `x ↦ ∏_σ σ(x) ^ k_σ`.
-* `TauCeti.NumberField.PadicIntegralAlgebra.ratAlgEquiv`,
-  `TauCeti.NumberField.PadicIntegralAlgebra.ratUnitsEquiv`,
-  `TauCeti.NumberField.PadicIntegralAlgebra.geometricWeightRatEquiv`: the `K = ℚ` identifications
-  with `ℤ_p`, `ℤ_pˣ`, and `TauCeti.WeightSpace p R`.
+* `TauCeti.NumberField.PadicIntegralAlgebra.geometricWeightRatEquiv`: the `K = ℚ` identification
+  with `TauCeti.WeightSpace p R`.
 
 ## Main results
 
-* `TauCeti.NumberField.PadicIntegralAlgebra.normUnitsContinuous_mem_unitsPrincipal`:
-  `N_p` maps the principal unit group `H_r` into `1 + pʳ ℤ_p`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.inverseNormPullback_coprod`:
   `κ = w ^ 2 * (t ∘ N_p)⁻¹`.
 * `PadicIntegralAlgebra.inverseNormPullback_coprod_unitsMap_algebraMap_of_congruent_one`:
@@ -139,114 +129,6 @@ abbrev ArithmeticWeight (R : Type*) [Monoid R] [TopologicalSpace R] : Type _ :=
   (PadicIntegralAlgebra K p)ˣ × ℤ_[p]ˣ →ₜ* Rˣ
 
 end Weights
-
-/-! ### The continuous norm on `O_pˣ` -/
-
-section NormUnits
-
-variable (K : Type*) [Field K] (p : ℕ) [Fact p.Prime]
-
-/-- The **continuous norm on units** `N_p : O_pˣ →ₜ* ℤ_pˣ`, given by `TauCeti.Algebra.normUnits`
-equipped with continuity from the module topology on `O_p`. -/
-noncomputable def normUnitsContinuous : (PadicIntegralAlgebra K p)ˣ →ₜ* ℤ_[p]ˣ :=
-  ContinuousMonoidHom.unitsMap
-    ⟨Algebra.norm ℤ_[p], TauCeti.continuous_algebraNorm ℤ_[p] (PadicIntegralAlgebra K p)⟩
-
-variable {K p}
-
-@[simp]
-theorem toMonoidHom_normUnitsContinuous :
-    (normUnitsContinuous K p : (PadicIntegralAlgebra K p)ˣ →* ℤ_[p]ˣ) =
-      TauCeti.Algebra.normUnits ℤ_[p] :=
-  MonoidHom.ext fun x ↦ Units.ext <| by simp [normUnitsContinuous]
-
-theorem normUnitsContinuous_apply (x : (PadicIntegralAlgebra K p)ˣ) :
-    normUnitsContinuous K p x = TauCeti.Algebra.normUnits ℤ_[p] x :=
-  Units.ext <| by simp [normUnitsContinuous]
-
-@[simp]
-theorem coe_normUnitsContinuous_apply (x : (PadicIntegralAlgebra K p)ˣ) :
-    (normUnitsContinuous K p x : ℤ_[p]) = Algebra.norm ℤ_[p] (x : PadicIntegralAlgebra K p) := by
-  simp [normUnitsContinuous]
-
-/-- The norm maps the principal unit group `H_r = 1 + pʳ O_p` into the principal unit group
-`1 + pʳ ℤ_p`. -/
-theorem normUnitsContinuous_mem_unitsPrincipal {r : ℕ} {u : (PadicIntegralAlgebra K p)ˣ}
-    (hu : u ∈ principalUnits K p r) :
-    normUnitsContinuous K p u ∈ TauCeti.unitsPrincipal p r := by
-  rw [TauCeti.mem_unitsPrincipal_iff, coe_normUnitsContinuous_apply, ← Ideal.mem_span_singleton]
-  have h1 : (1 : ℤ_[p]) = Algebra.norm ℤ_[p] (1 : PadicIntegralAlgebra K p) :=
-    (map_one (Algebra.norm ℤ_[p] : PadicIntegralAlgebra K p →* ℤ_[p])).symm
-  rw [h1]
-  refine Algebra.norm_sub_norm_mem_of_sub_mem_map ?_
-  rw [Ideal.map_span, Set.image_singleton, map_pow, map_natCast, Ideal.mem_span_singleton]
-  exact mem_principalUnits_iff.mp hu
-
-section NumberField
-
-variable [NumberField K]
-
-/-- On a scalar unit `a ∈ ℤ_pˣ`, the norm is `a ^ [K : ℚ]`. -/
-@[simp]
-theorem normUnitsContinuous_unitsMap_algebraMap_padicInt (a : ℤ_[p]ˣ) :
-    normUnitsContinuous K p
-        (Units.map (algebraMap ℤ_[p] (PadicIntegralAlgebra K p) : ℤ_[p] →* _) a) =
-      a ^ Module.finrank ℚ K := by
-  rw [normUnitsContinuous_apply, ← finrank_eq K p]
-  exact TauCeti.Algebra.normUnits_unitsMap_algebraMap ℤ_[p] a
-
-/-- The norm of `-1 ∈ O_pˣ` is `(-1) ^ [K : ℚ]`. -/
-@[simp]
-theorem normUnitsContinuous_neg_one :
-    normUnitsContinuous K p (-1) = (-1 : ℤ_[p]ˣ) ^ Module.finrank ℚ K := by
-  have h : (-1 : (PadicIntegralAlgebra K p)ˣ) =
-      Units.map (algebraMap ℤ_[p] (PadicIntegralAlgebra K p) : ℤ_[p] →* _) (-1) :=
-    Units.ext (by simp)
-  rw [h, normUnitsContinuous_unitsMap_algebraMap_padicInt]
-
-/-- On the image of a global unit `u ∈ (𝓞 K)ˣ`, the norm is `N_{K/ℚ}(u)` read in `ℤ_pˣ`. -/
-@[simp]
-theorem normUnitsContinuous_unitsMap_algebraMap_ringOfIntegers (u : (𝓞 K)ˣ) :
-    normUnitsContinuous K p
-        (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) =
-      Units.map (Int.castRingHom ℤ_[p] : ℤ →* ℤ_[p]) (TauCeti.Algebra.normUnits ℤ u) := by
-  rw [normUnitsContinuous_apply]
-  exact normUnits_unitsMap_algebraMap K p u
-
-/-- A global unit of norm `1` has norm `1` in `O_pˣ`. -/
-theorem normUnitsContinuous_unitsMap_algebraMap_eq_one_of_norm_eq_one {u : (𝓞 K)ˣ}
-    (hu : Algebra.norm ℤ (u : 𝓞 K) = 1) :
-    normUnitsContinuous K p
-        (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) = 1 :=
-  Units.ext <| by simp [hu]
-
-/-- A global unit of norm `-1` has norm `-1` in `O_pˣ`. -/
-theorem normUnitsContinuous_unitsMap_algebraMap_eq_neg_one_of_norm_eq_neg_one {u : (𝓞 K)ˣ}
-    (hu : Algebra.norm ℤ (u : 𝓞 K) = -1) :
-    normUnitsContinuous K p
-        (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) = -1 :=
-  Units.ext <| by simp [hu]
-
-/-- A totally positive global unit has norm `1` in `O_pˣ`. -/
-theorem normUnitsContinuous_unitsMap_algebraMap_of_isTotallyPositive {u : (𝓞 K)ˣ}
-    (hu : NumberField.IsTotallyPositive ((u : 𝓞 K) : K)) :
-    normUnitsContinuous K p
-        (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) = 1 :=
-  normUnitsContinuous_unitsMap_algebraMap_eq_one_of_norm_eq_one
-    (Units.norm_eq_one_of_isTotallyPositive u hu)
-
-/-- A global unit congruent to `1` modulo an integer `N` not dividing `2` (in particular any
-`N ≥ 4`) has norm `1` in `O_pˣ`, with no total-positivity or prime-to-`p` hypothesis. -/
-theorem normUnitsContinuous_unitsMap_algebraMap_of_congruent_one {u : (𝓞 K)ˣ} {N : ℤ}
-    (hN : ¬ N ∣ (2 : ℤ)) (hu : (u : 𝓞 K) - 1 ∈ Ideal.span {(N : 𝓞 K)}) :
-    normUnitsContinuous K p
-        (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) = 1 :=
-  normUnitsContinuous_unitsMap_algebraMap_eq_one_of_norm_eq_one
-    (Units.norm_eq_one_of_congruent_one u hN hu)
-
-end NumberField
-
-end NormUnits
 
 /-! ### The inverse-norm homomorphism and weight pullback -/
 
@@ -362,8 +244,8 @@ theorem inverseNormPullback_unitsMap_algebraMap_of_norm_eq_one (χ : ArithmeticW
     inverseNormPullback K p R χ
         (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) u) =
       χ (Units.map (algebraMap (𝓞 K) (PadicIntegralAlgebra K p) : 𝓞 K →* _) (u ^ 2), 1) := by
-  rw [inverseNormPullback, ContinuousMonoidHom.compLeft_apply, ContinuousMonoidHom.coe_comp,
-    Function.comp_apply, inverseNormHom_unitsMap_algebraMap_of_norm_eq_one hu]
+  simp only [inverseNormPullback_apply,
+    normUnitsContinuous_unitsMap_algebraMap_eq_one_of_norm_eq_one hu, inv_one, map_pow]
 
 /-- On a global unit of norm `1`, the central weight factor cancels: `κ(1 ⊗ u) = w(1 ⊗ u) ^ 2`. -/
 theorem inverseNormPullback_coprod_unitsMap_algebraMap_of_norm_eq_one (w : GeometricWeight K p R)
@@ -430,12 +312,6 @@ section LiftContinuous
 
 variable {K : Type*} [Field K] {p : ℕ} [Fact p.Prime] {E : Type*} [CommRing E] [Algebra ℤ_[p] E]
   [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℤ_[p] E]
-
-/-- Every `ℤ_p`-algebra homomorphism `O_p →ₐ[ℤ_p] E` induced by `σ : 𝓞 K →+* E` is continuous for
-the module topology on `O_p`. -/
-@[continuity, fun_prop]
-theorem continuous_liftEquiv (σ : 𝓞 K →+* E) : Continuous (liftEquiv K p E σ) :=
-  IsModuleTopology.continuous_of_linearMap (liftEquiv K p E σ).toLinearMap
 
 /-- The continuous character `O_pˣ →ₜ* Eˣ` induced by a ring homomorphism `σ : 𝓞 K →+* E` via
 `liftEquiv`. -/
@@ -521,10 +397,7 @@ theorem algebraicWeight_const (hE : Module.finrank ℚ K ≤ Fintype.card (K →
           ⟨(algebraMap ℤ_[p] E : ℤ_[p] →* E), continuous_algebraMap ℤ_[p] E⟩ ^ v).comp
         (normUnitsContinuous K p) := by
   refine ContinuousMonoidHom.ext fun x ↦ Units.ext ?_
-  rw [coe_algebraicWeight_apply, ContinuousMonoidHom.coe_comp, Function.comp_apply,
-    ContinuousMonoidHom.zpow_apply, Units.val_zpow_eq_zpow_val,
-    ContinuousMonoidHom.coe_unitsMap_apply, ContinuousMonoidHom.coe_mk,
-    MonoidHom.coe_ofClass, coe_normUnitsContinuous_apply,
+  simp [coe_algebraicWeight_apply, Units.val_zpow_eq_zpow_val,
     algebraMap_norm_eq_prod_embeddings K p hE, Finset.prod_zpow]
 
 /-- **Algebraic weight pullback formula.** When `K` splits in `E`, pulling back the algebraic
@@ -562,10 +435,7 @@ theorem inverseNormPullback_coprod_algebraicWeight_inclusion
   have hincl : WeightSpace.inclusion (p := p) E = ContinuousMonoidHom.unitsMap
       ⟨(algebraMap ℤ_[p] E : ℤ_[p] →* E), continuous_algebraMap ℤ_[p] E⟩ := by
     refine ContinuousMonoidHom.ext fun x ↦ Units.ext ?_
-    rw [WeightSpace.coe_inclusion_apply, ContinuousMonoidHom.coe_unitsMap_apply,
-      ContinuousMonoidHom.coe_mk, MonoidHom.coe_ofClass, TauCeti.padicIntAlgebraMap_apply,
-      IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] E]
-    rfl
+    simp [TauCeti.padicIntAlgebraMap_apply, IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] E]
   rw [hincl]
   exact inverseNormPullback_coprod_algebraicWeight hE a v
 
@@ -578,59 +448,6 @@ end AlgebraicWeights
 section Rat
 
 variable (p : ℕ) [Fact p.Prime]
-
-/-- For `K = ℚ`, the integral `p`-adic algebra `ℤ_p ⊗[ℤ] 𝓞 ℚ` is canonically isomorphic as a
-`ℤ_p`-algebra to `ℤ_p`. -/
-noncomputable def ratAlgEquiv : PadicIntegralAlgebra ℚ p ≃ₐ[ℤ_[p]] ℤ_[p] :=
-  AlgEquiv.ofAlgHom
-    (liftEquiv ℚ p ℤ_[p] ((Int.castRingHom ℤ_[p]).comp Rat.ringOfIntegersEquiv.toRingHom))
-    (Algebra.ofId ℤ_[p] (PadicIntegralAlgebra ℚ p))
-    (AlgHom.ext fun a ↦ by simp)
-    (algHom_ext fun x ↦ by
-      have hx : x = ((Rat.ringOfIntegersEquiv x : ℤ) : 𝓞 ℚ) :=
-        (Rat.ringOfIntegersEquiv.symm_apply_apply x).symm.trans
-          (map_intCast Rat.ringOfIntegersEquiv.symm (Rat.ringOfIntegersEquiv x))
-      simp only [AlgHom.coe_comp, Function.comp_apply, AlgHom.coe_id, id_eq,
-        liftEquiv_apply_algebraMap, RingHom.coe_comp, eq_intCast, Algebra.ofId_apply]
-      conv_rhs => rw [hx]
-      simp)
-
-@[simp]
-theorem ratAlgEquiv_symm_apply (a : ℤ_[p]) :
-    (ratAlgEquiv p).symm a = algebraMap ℤ_[p] (PadicIntegralAlgebra ℚ p) a :=
-  (rfl)
-
-@[simp]
-theorem ratAlgEquiv_algebraMap_ringOfIntegers (x : 𝓞 ℚ) :
-    ratAlgEquiv p (algebraMap (𝓞 ℚ) (PadicIntegralAlgebra ℚ p) x) =
-      (Rat.ringOfIntegersEquiv x : ℤ_[p]) := by
-  simp [ratAlgEquiv]
-
-/-- For `K = ℚ`, the continuous isomorphism of unit groups `O_pˣ ≃ₜ* ℤ_pˣ`. -/
-noncomputable def ratUnitsEquiv : (PadicIntegralAlgebra ℚ p)ˣ ≃ₜ* ℤ_[p]ˣ :=
-  Units.mapContinuousMulEquiv
-    { toMulEquiv := (ratAlgEquiv p).toMulEquiv
-      continuous_toFun := IsModuleTopology.continuous_of_linearMap (ratAlgEquiv p).toLinearMap
-      continuous_invFun := continuous_algebraMap ℤ_[p] (PadicIntegralAlgebra ℚ p) }
-
-@[simp]
-theorem coe_ratUnitsEquiv_apply (x : (PadicIntegralAlgebra ℚ p)ˣ) :
-    (ratUnitsEquiv p x : ℤ_[p]) = ratAlgEquiv p x :=
-  (rfl)
-
-@[simp]
-theorem coe_ratUnitsEquiv_symm_apply (a : ℤ_[p]ˣ) :
-    ((ratUnitsEquiv p).symm a : PadicIntegralAlgebra ℚ p) =
-      algebraMap ℤ_[p] (PadicIntegralAlgebra ℚ p) a :=
-  (rfl)
-
-/-- For `K = ℚ`, the continuous norm on `O_pˣ` is the canonical identification `O_pˣ ≃ₜ* ℤ_pˣ`. -/
-@[simp]
-theorem normUnitsContinuous_rat (x : (PadicIntegralAlgebra ℚ p)ˣ) :
-    normUnitsContinuous ℚ p x = ratUnitsEquiv p x := by
-  refine Units.ext ?_
-  rw [coe_normUnitsContinuous_apply, coe_ratUnitsEquiv_apply,
-    ← Algebra.norm_eq_of_algEquiv (ratAlgEquiv p), Algebra.norm_self, MonoidHom.id_apply]
 
 /-- For `K = ℚ`, the inverse-norm map on `ℤ_pˣ` (read through `ratUnitsEquiv`) is
 `a ↦ (a ^ 2, a⁻¹)`. -/
