@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.EMetricSpace.MetricCoupling
+import TauCeti.Topology.EMetricSpace.Basic
 
 /-!
 # Metric couplings defined by bounded infima
@@ -48,6 +49,7 @@ namespace ENNReal
 
 /-- At a related pair, the bounded-infimum cross distance with offset `η` is exactly `η`. The
 upper bound comes from that pair; every term in the infimum is at least `η`. -/
+@[simp]
 theorem biInf_edist_add_add_edist_eq_of_mem {A : Type*} {B : Type*}
     [PseudoEMetricSpace A] [PseudoEMetricSpace B] {C : Set (A × B)} {x : A} {y : B}
     (η : ℝ≥0∞) (hp : (x, y) ∈ C) :
@@ -70,26 +72,6 @@ private theorem biInfCross_def (C : Set (X × Y)) (η : ℝ≥0∞) :
       fun (x : X) (y : Y) ↦ ⨅ (p : X × Y) (_ : p ∈ C), edist x p.1 + η + edist p.2 y := by
   funext x y
   rw [biInfCross, iInf_subtype']
-
-/-- Two cross terms bound a within-carrier distance when the related distances differ by at most
-`2 * η`. -/
-private theorem edist_le_add_add_of_edist_le_add_two_mul {A B : Type*}
-    [PseudoEMetricSpace A] [PseudoEMetricSpace B] {η : ℝ≥0∞}
-    (a a' p₁ q₁ : A) (b p₂ q₂ : B) (h : edist p₁ q₁ ≤ edist p₂ q₂ + 2 * η) :
-    edist a a' ≤ (edist a p₁ + η + edist p₂ b) + (edist a' q₁ + η + edist q₂ b) := by
-  calc
-    edist a a' ≤ edist a p₁ + (edist p₁ q₁ + edist q₁ a') :=
-      (edist_triangle a p₁ a').trans (by
-        gcongr
-        exact edist_triangle p₁ q₁ a')
-    _ ≤ edist a p₁ + (edist p₂ q₂ + 2 * η + edist q₁ a') := by
-      gcongr
-    _ ≤ edist a p₁ + (edist p₂ b + edist q₂ b + 2 * η + edist q₁ a') := by
-      gcongr
-      simpa only [edist_comm b q₂] using edist_triangle p₂ b q₂
-    _ = (edist a p₁ + η + edist p₂ b) + (edist a' q₁ + η + edist q₂ b) := by
-      rw [two_mul, edist_comm q₁ a']
-      ac_rfl
 
 /-- Moving the left point changes the bounded-infimum candidate by at most the distance moved. -/
 private theorem biInfCross_le_edist_add_left (C : Set (X × Y)) (η : ℝ≥0∞)

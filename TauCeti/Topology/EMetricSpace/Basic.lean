@@ -20,6 +20,8 @@ kernels in pseudometric spaces.
   of a sequence by the sum of the steps between them when the first index is the smaller. Here the
   two indices may come in either order, and the indices may be the ceilings of scaled times, as for
   the piecewise constant interpolant of a time discretization.
+* A one-sided bound on the discrepancy between two within-carrier distances controls an extended
+  distance by two cross terms, each including an extended radius.
 * Two points lying in open extended balls `Metric.eball p r₁` and `Metric.eball p r₂` about a
   common center `p` have extended distance strictly less than `r₁ + r₂` (and strictly less than
   `2 * r` when `r₁ = r₂ = r`).
@@ -35,6 +37,8 @@ kernels in pseudometric spaces.
   the sum of the steps taken between them, whichever index is larger.
 * `TauCeti.edist_ceil_div_le_Ico_sum_edist`: the same for the terms at the ceilings of `a / τ` and
   `b / τ`.
+* `TauCeti.edist_le_add_add_of_edist_le_add_two_mul`: a one-sided discrepancy bound controls an
+  extended distance by two cross terms with an extended radius.
 * `TauCeti.edist_lt_add_of_mem_eball`: two points in `Metric.eball p r₁` and `Metric.eball p r₂`
   lie at extended distance strictly less than `r₁ + r₂`.
 * `TauCeti.edist_lt_two_mul_of_mem_eball`: any two points in `Metric.eball p r` lie at extended
@@ -70,6 +74,27 @@ theorem edist_ceil_div_le_Ico_sum_edist {K : Type*} [Semifield K] [LinearOrder K
   have hmax : ⌈max a b / τ⌉₊ = max ⌈a / τ⌉₊ ⌈b / τ⌉₊ := hmono.map_max
   rw [hmin, hmax]
   exact edist_le_Ico_min_max_sum_edist U _ _
+
+/-- A one-sided discrepancy bound controls an extended distance by two cross terms. If
+`edist p₁ q₁ ≤ edist p₂ q₂ + 2 * η`, then `edist a a'` is at most the sum of the cross terms
+through `p₁`, `p₂` and through `q₁`, `q₂`, with each cross term including an extra radius `η`. -/
+theorem edist_le_add_add_of_edist_le_add_two_mul {A B : Type*}
+    [PseudoEMetricSpace A] [PseudoEMetricSpace B] {η : ℝ≥0∞}
+    (a a' p₁ q₁ : A) (b p₂ q₂ : B) (h : edist p₁ q₁ ≤ edist p₂ q₂ + 2 * η) :
+    edist a a' ≤ (edist a p₁ + η + edist p₂ b) + (edist a' q₁ + η + edist q₂ b) := by
+  calc
+    edist a a' ≤ edist a p₁ + (edist p₁ q₁ + edist q₁ a') :=
+      (edist_triangle a p₁ a').trans (by
+        gcongr
+        exact edist_triangle p₁ q₁ a')
+    _ ≤ edist a p₁ + (edist p₂ q₂ + 2 * η + edist q₁ a') := by
+      gcongr
+    _ ≤ edist a p₁ + (edist p₂ b + edist q₂ b + 2 * η + edist q₁ a') := by
+      gcongr
+      simpa only [edist_comm b q₂] using edist_triangle p₂ b q₂
+    _ = (edist a p₁ + η + edist p₂ b) + (edist a' q₁ + η + edist q₂ b) := by
+      rw [two_mul, edist_comm q₁ a']
+      ac_rfl
 
 /-- Two points in open extended balls `Metric.eball p r₁` and `Metric.eball p r₂` about a common
 center lie at extended distance strictly less than `r₁ + r₂`. -/
