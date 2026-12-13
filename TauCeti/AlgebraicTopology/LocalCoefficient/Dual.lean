@@ -129,7 +129,14 @@ noncomputable def dualDualEval (L : LocalCoefficientSystem.{u, v, max u w} R X) 
     ext a : 2
     refine LinearMap.ext fun φ ↦ ?_
     simp only [dual_map, transport_dual_symm]
-    -- Both sides are the value of `φ` at the transport of `a` along `γ`.
+    -- Both sides are the value of `φ` at the transport of `a` along `γ`. The components are
+    -- `ModuleCat.ofHom (Module.Dual.eval R (L.obj x))`, whose codomain `Dual R (Dual R (L.obj x))`
+    -- is the fibre `L.dual.dual.obj x` only after unfolding `LocalCoefficientSystem.dual`. So the
+    -- goal is not type-correct at the `implicit` transparency of `rw`: `rw [ModuleCat.hom_comp]`
+    -- finds no instance of its pattern, and the `simp` lemmas `ModuleCat.hom_comp`,
+    -- `ModuleCat.hom_ofHom` and `LinearMap.dualMap_apply` do not fire. `change` performs this
+    -- unfolding together with the composites in `ModuleCat` and the dual maps, leaving the action
+    -- `L.map γ` to be rewritten as transport.
     change Module.Dual.eval R _ (L.map γ a) φ = Module.Dual.eval R _ (transport L γ a) φ
     rw [transport_apply]
 

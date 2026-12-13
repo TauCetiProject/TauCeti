@@ -107,7 +107,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   coboundary squares to zero; it vanishes in negative degrees
   (`isZero_twistedMorseCochainComplex_X_of_neg`), and so does its cohomology
   (`isZero_homology_twistedMorseCochainComplex_of_neg`).
-* `IsMorseSmale.twistedMorseCochainComplexMap`: the cochain map of a morphism of local systems.
+* `IsMorseSmale.twistedMorseCochainComplexMap`: the cochain map of a morphism of local systems,
+  functorial in the morphism (`IsMorseSmale.twistedMorseCochainComplexMap_id`,
+  `IsMorseSmale.twistedMorseCochainComplexMap_comp`).
 * `IsMorseSmale.twistedMorseDualRestriction`: the restrictions of a form on the Morse chains of
   index `i` to the fibres of `L` at the critical points.
 
@@ -627,6 +629,17 @@ theorem twistedMorseCochainComplexXEquiv_d_of_add_one_eq {k k' : ℤ} (hk : k + 
   unfold twistedMorseCochainComplexXEquiv twistedMorseCochainComplex
   exact gradedCochainComplexXEquiv_d_of_add_one_eq hk a
 
+/-- Two cochain maps into the Morse cochain complex with values in `L` agree when they agree on
+families, under `twistedMorseCochainComplexXEquiv`. -/
+theorem twistedMorseCochainComplex_hom_ext {C : CochainComplex (ModuleCat.{max uM w} R) ℤ}
+    {φ ψ : C ⟶ hX.twistedMorseCochainComplex 𝔬 L hf hδ}
+    (hφψ : ∀ k (x : C.X k),
+      (twistedMorseCochainComplexXEquiv hf hδ k ((φ.f k).hom x) :
+          (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) =
+        twistedMorseCochainComplexXEquiv hf hδ k ((ψ.f k).hom x)) : φ = ψ := by
+  ext k x
+  exact (twistedMorseCochainComplexXEquiv hf hδ k).injective (Subtype.ext (hφψ k x))
+
 /-- The Morse cochain complex with values in `L` vanishes in negative degrees, since Morse indices
 are natural numbers. -/
 theorem isZero_twistedMorseCochainComplex_X_of_neg {k : ℤ} (hk : k < 0) :
@@ -684,6 +697,27 @@ theorem IsMorseSmale.twistedMorseCochainComplexXEquiv_twistedMorseCochainComplex
   unfold twistedMorseCochainComplexXEquiv twistedMorseCochainComplexMap twistedMorseCochainComplex
   -- The component is the restriction of `LinearMap.piMap` to the grading submodules.
   exact congrFun (gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply _ _ _ i a) q
+
+/-- The cochain map of the identity of a local system is the identity. -/
+@[simp]
+theorem IsMorseSmale.twistedMorseCochainComplexMap_id :
+    h.twistedMorseCochainComplexMap hf 𝔬 hδL hδL (𝟙 L) = 𝟙 _ :=
+  twistedMorseCochainComplex_hom_ext hf hδL fun i a ↦ funext fun q ↦ by
+    simp only [twistedMorseCochainComplexXEquiv_twistedMorseCochainComplexMap_f,
+      HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply, NatTrans.id_app]
+
+/-- The cochain maps of morphisms of local systems compose. -/
+@[reassoc]
+theorem IsMorseSmale.twistedMorseCochainComplexMap_comp
+    {K' : LocalCoefficientSystem.{u, uM, w} R (TopCat.of M)}
+    (hδK' : hX.twistedMorseCoboundary 𝔬 K' hf ∘ₗ hX.twistedMorseCoboundary 𝔬 K' hf = 0)
+    (η : L ⟶ K) (η' : K ⟶ K') :
+    h.twistedMorseCochainComplexMap hf 𝔬 hδL hδK' (η ≫ η') =
+      h.twistedMorseCochainComplexMap hf 𝔬 hδL hδK η ≫
+        h.twistedMorseCochainComplexMap hf 𝔬 hδK hδK' η' :=
+  twistedMorseCochainComplex_hom_ext hf hδK' fun i a ↦ funext fun q ↦ by
+    simp only [twistedMorseCochainComplexXEquiv_twistedMorseCochainComplexMap_f,
+      HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply, NatTrans.comp_app]
 
 /-- **The cochain map of a morphism of local systems is an isomorphism exactly when the morphism is
 bijective at the critical points.** A cochain of degree `ind q` supported at a critical point `q`

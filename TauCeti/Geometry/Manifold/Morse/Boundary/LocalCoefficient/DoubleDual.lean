@@ -65,7 +65,7 @@ public section
 open CategoryTheory Module
 open scoped ContDiff Manifold
 
-universe w uE uM
+universe u w uE uM
 
 namespace TauCeti
 
@@ -78,9 +78,11 @@ namespace IsAdaptedPseudoGradient
 
 namespace IsMorseSmale
 
-variable {R : Type (max uM w)} [CommRing R] {hX : IsAdaptedPseudoGradient f X}
+section Reflexive
+
+variable {R : Type u} [CommRing R] {hX : IsAdaptedPseudoGradient f X}
   (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) (𝔬 : MorseOrientation f X)
-  {L : LocalCoefficientSystem.{max uM w, uM, max uM w} R (TopCat.of M)}
+  {L : LocalCoefficientSystem.{u, uM, max u w} R (TopCat.of M)}
   (hδ : hX.twistedMorseCoboundary 𝔬 L hf ∘ₗ hX.twistedMorseCoboundary 𝔬 L hf = 0)
 
 /-- **The cochain map into `L^∨∨` is an isomorphism exactly when the fibres of `L` at the critical
@@ -94,6 +96,15 @@ theorem isIso_twistedMorseCochainComplexMap_dualDualEval_iff :
       ∀ q : criticalPoints 𝓘(ℝ, E) f, IsReflexive R (L.obj (FundamentalGroupoid.mk (q : M))) := by
   rw [isIso_twistedMorseCochainComplexMap_iff]
   exact forall_congr' fun q ↦ L.bijective_dualDualEval_app_iff _
+
+end Reflexive
+
+section LinearDual
+
+variable {R : Type (max uM w)} [CommRing R] {hX : IsAdaptedPseudoGradient f X}
+  (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) (𝔬 : MorseOrientation f X)
+  {L : LocalCoefficientSystem.{max uM w, uM, max uM w} R (TopCat.of M)}
+  (hδ : hX.twistedMorseCoboundary 𝔬 L hf ∘ₗ hX.twistedMorseCoboundary 𝔬 L hf = 0)
 
 /-- **The Morse cochains with values in `L` are the dual of the Morse complex with coefficients in
 `L^∨`, for reflexive fibres.** Under the Morse–Smale condition, when the fibre of `L` at every
@@ -132,6 +143,8 @@ theorem twistedMorseDualToCochain_twistedMorseCochainComplexIsoLinearDual_hom_f
     twistedMorseDualToCochain_twistedMorseComplexLinearDualIso_inv_f]
   exact funext fun q ↦ h.twistedMorseCochainComplexXEquiv_twistedMorseCochainComplexMap_f hf 𝔬 hδ
     (h.twistedMorseCoboundary_comp_twistedMorseCoboundary_dual 𝔬 hf) L.dualDualEval i a q
+
+end LinearDual
 
 end IsMorseSmale
 
