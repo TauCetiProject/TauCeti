@@ -13,8 +13,8 @@ import TauCeti.Analysis.ODE.SecondOrder.Reparametrization
 
 A *pregeodesic* of a connection `∇` on the tangent bundle is a `C²` curve with nowhere-vanishing
 velocity whose covariant acceleration is a multiple of its velocity, `D_t γ' = f γ'`, with `f`
-continuous.  Its image is that of a geodesic: a change of parameter `φ` turns it into one.  By the
-chain rule for the covariant acceleration,
+continuous.  On an open parameter interval its image is that of a geodesic: a change of parameter
+`φ` turns it into one.  By the chain rule for the covariant acceleration,
 
 `D_t (γ ∘ φ)' = (φ'' + f(φ) φ'²) γ'(φ)`,
 
@@ -23,8 +23,9 @@ has an increasing solution mapping an open interval onto the parameter interval 
 (`TauCeti.exists_strictMonoOn_deriv_deriv_add_mul_deriv_sq_eq_zero`).
 
 Null geodesics of a Lorentzian metric are preserved, as pregeodesics, by conformal changes of the
-metric, and the curves of a projective class of connections are pregeodesics of each of them; this
-file supplies the reparametrization that turns them back into geodesics.
+metric, and the curves of a projective class of connections are pregeodesics of each of them; for
+such pregeodesics on open intervals, this file supplies the reparametrization that turns them back
+into geodesics.
 
 ## Main definitions and results
 
