@@ -215,7 +215,7 @@ private theorem surjective_circleLiftMap (hc : Continuous F) : Surjective (circl
   have h : Continuous (fun x ↦ x + weight ‖w‖ * (F x - x)) := by fun_prop
   obtain ⟨x, hx⟩ := h.surjective_of_forall_add_eq_add two_pi_pos.ne'
     (AddCircle.add_mul_sub_add_period hper (weight ‖w‖)) (arg w)
-  change x + weight ‖w‖ * (F x - x) = arg w at hx
+  simp only at hx
   refine ⟨‖w‖ * exp (x * I), ?_⟩
   rw [circleLiftMap_mul_exp hper (norm_nonneg _), hx, norm_mul_exp_arg_mul_I]
 

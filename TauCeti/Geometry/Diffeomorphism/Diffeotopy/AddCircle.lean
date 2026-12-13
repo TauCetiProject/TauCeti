@@ -41,7 +41,7 @@ smooth because the quotient map `ℝ → AddCircle T` is a local diffeomorphism.
 slice `L (s, ·)` is a bijection of `ℝ` with positive derivative, so the inverses of the slices are
 jointly `C^n` for `n ≠ 0` by the parametric inverse function theorem
 (`ContDiffOn.parametric_invFun_of_injective_fderiv`). For `n = 0`, strict monotonicity gives
-joint continuity by `continuous_parametric_invFun_of_strictMono`.
+joint continuity by `TauCeti.continuous_parametric_invFun_of_strictMono`.
 In either case the inverse family descends to the circle.
 
 Every `C^n` diffeomorphism `φ` of the circle, `n ≠ 0`, has such a presentation, or the mirror
@@ -138,7 +138,8 @@ private theorem contDiff_invLift (hT : T ≠ 0) : ContDiff ℝ n (invLift L) := 
   have hbij (s : ℝ) : Bijective fun x ↦ L (s, x) :=
     ⟨(hm s).injective, (hc s).surjective_of_forall_add_eq_add hT (hper s)⟩
   rcases eq_or_ne n 0 with rfl | hn
-  · exact contDiff_zero.2 (continuous_parametric_invFun_of_strictMono (f := fun s x ↦ L (s, x))
+  · exact contDiff_zero.2 (TauCeti.continuous_parametric_invFun_of_strictMono
+      (f := fun s x ↦ L (s, x))
       (fun _ ↦ hL.continuous.comp (continuous_id.prodMk continuous_const)) hm
       (fun s ↦ (hbij s).surjective))
   have h := (hL.contDiffOn (s := univ ×ˢ univ)).parametric_invFun_of_injective_fderiv

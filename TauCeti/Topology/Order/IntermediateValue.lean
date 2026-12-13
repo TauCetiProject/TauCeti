@@ -74,7 +74,7 @@ The inverse of a continuous bijection from a conditionally complete densely orde
 to a linearly ordered space with closed order relation is continuous,
 `Continuous.continuous_symm_of_orderTopology`. For a family of strictly increasing surjections,
 continuity in the parameter at each fixed input gives joint continuity of the inverses,
-`continuous_parametric_invFun_of_strictMono`.
+`TauCeti.continuous_parametric_invFun_of_strictMono`.
 
 A function continuous and strictly monotone on a neighbourhood `s` of `x` maps it onto a
 neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`. On `[a, b]`, the inverse
@@ -512,6 +512,8 @@ theorem Continuous.continuous_symm_of_orderTopology.{u, v} {α : Type u} {β : T
   · exact inv (γ := β) ⟨e, hm.le_iff_le⟩
   · exact inv (γ := βᵒᵈ) ⟨e, ha.le_iff_ge⟩
 
+namespace TauCeti
+
 /-- The inverses of a family of strictly increasing surjections are jointly continuous in
 the parameter and the target value. For each fixed input `x`, only continuity of
 `s ↦ f s x` is required. -/
@@ -526,12 +528,14 @@ theorem continuous_parametric_invFun_of_strictMono {P α β : Type*} [Topologica
   constructor
   · convert isOpen_lt ha continuous_snd using 1
     ext p
-    change a < Function.invFun (f p.1) p.2 ↔ f p.1 a < p.2
+    simp only [mem_preimage, mem_Ioi, mem_ofPred_eq]
     rw [← (hm p.1).lt_iff_lt, Function.rightInverse_invFun (hs p.1) p.2]
   · convert isOpen_lt continuous_snd ha using 1
     ext p
-    change Function.invFun (f p.1) p.2 < a ↔ p.2 < f p.1 a
+    simp only [mem_preimage, mem_Iio, mem_ofPred_eq]
     rw [← (hm p.1).lt_iff_lt, Function.rightInverse_invFun (hs p.1) p.2]
+
+end TauCeti
 
 /-- The inverse `invFunOn f (Icc a b)` of a function continuous and strictly increasing on `[a, b]`
 is continuous on `[f a, f b]`. -/

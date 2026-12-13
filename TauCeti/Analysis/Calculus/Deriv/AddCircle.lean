@@ -212,7 +212,7 @@ theorem exists_inverse_of_lift {p q : ℝ} {φ : AddCircle p → AddCircle q} {c
       exact congrArg (fun z : ℝ ↦ (z : AddCircle p)) (hGF x)
     · exact ⟨(homeomorphOfLift φ hq hGF.injective hd.continuous hper hφ).symm,
         homeomorphOfLift_symm_apply_apply hq hGF.injective hd.continuous hper hφ,
-        homeomorphOfLift_symm_coe hq hGF.injective hd.continuous hper hφ hFG⟩
+        homeomorphOfLift_symm_apply_coe hq hGF.injective hd.continuous hper hφ hFG⟩
   exact ⟨ψ, G, hψφ, hGF, hFG, hperG, hψ, hG, fun y ↦ inv_anti₀ (hpos _) (hMF _),
     fun y ↦ inv_anti₀ hc (hcF _)⟩
 
