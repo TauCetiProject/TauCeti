@@ -41,8 +41,8 @@ which make chaoses of different orders orthogonal.
   `W`.
 * `TauCeti.hasSum_wickPower_div_factorial`: the generating function,
   `∑ₙ :W(h)ⁿ: / n! = exp (W h - ‖h‖² / 2)` pointwise, for `‖h‖ ≠ 0`.
-* `TauCeti.IsIsonormal.wickPower_ae_eq_eval_hermiteHeat`: for an isonormal process the same
-  holds almost surely at every `h`, including `h = 0`.
+* `TauCeti.IsIsonormal.wickPower_ae_eq_eval_hermiteHeat`: for an isonormal process,
+  `:W(h)ⁿ: = Hₙ(W h; ‖h‖²)` almost surely at every `h`, including `h = 0`.
 * `TauCeti.IsIsonormal.ae_hasSum_wickPower_div_factorial`: the generating function almost surely,
   for every `h`.
 * `TauCeti.IsIsonormal.memLp_wickPower`: every Wick power has finite moments of every order.
