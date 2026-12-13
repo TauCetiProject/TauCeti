@@ -158,8 +158,8 @@ def toCornerOne : A →ₐ[R] (IsIdempotentElem.one : IsIdempotentElem (1 : B)).
 
 @[simp]
 theorem val_toCornerOne_apply (a : A) : (f.toCornerOne a).val = f a := by
-  rw [toCornerOne, AlgHom.comp_apply, IsIdempotentElem.val_compressAlgHom, one_mul]
-  rfl
+  rw [toCornerOne, AlgHom.comp_apply, IsIdempotentElem.val_compressAlgHom, one_mul,
+    GradedAlgHom.coe_toAlgHom]
 
 /-- `GradedAlgHom.toCornerOne` preserves degrees. -/
 theorem toCornerOne_mem_grading ⦃i : ι⦄ ⦃a : A⦄ (ha : a ∈ 𝒜 i) :

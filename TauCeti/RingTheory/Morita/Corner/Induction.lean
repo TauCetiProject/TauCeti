@@ -53,7 +53,8 @@ non-unital homomorphisms. For `e = 1` it recovers extension of scalars
 ## Main results
 
 * `IsIdempotentElem.Induction.finite` and `IsIdempotentElem.Induction.projective`: induction
-  preserves finitely generated modules and projective modules. Projectivity holds because
+  preserves finitely generated modules, and projective modules when the rings and modules lie
+  in one universe. Projectivity holds because
   restriction is exact, so its left adjoint preserves projective objects.
 
 ## References
@@ -565,7 +566,8 @@ instance finite [Module.Finite A N] : Module.Finite B (he.Induction φ N) := by
     | smul a x _ hx => rw [one_tmul_smul]; exact Submodule.smul_mem _ _ hx
   | add x y hx hy => exact add_mem hx hy
 
-/-- Induction preserves projectivity. Restriction `M ↦ eM` along `φ` preserves surjections, so its
+/-- Induction preserves projectivity when `A`, `B` and `N` lie in one universe.
+Restriction `M ↦ eM` along `φ` preserves surjections, so its
 left adjoint, induction, preserves projective modules. -/
 instance projective {A B N : Type u₁} [Ring A] [Ring B] {e : B} {he : IsIdempotentElem e}
     {φ : A →+* he.Corner} [AddCommGroup N] [Module A N] [Module.Projective A N] :

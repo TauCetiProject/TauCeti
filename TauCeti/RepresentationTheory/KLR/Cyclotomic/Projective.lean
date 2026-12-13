@@ -26,7 +26,7 @@ shows that these projectives are the `R^Λₙ ē` for the images `ē` of degree-
 Graded extension of scalars `P ↦ R^Λₙ ⊗_(Rₙ) P` along the quotient map
 (`GradedAlgHom.gradedFiniteProjectiveModulesK0Extend`) sends `[Rₙ e]` to `[R^Λₙ ē]`, since
 `R^Λₙ ⊗_(Rₙ) Rₙ e ≅ R^Λₙ ē`, so the spanning statement makes it surjective
-(`surjective_gradedFiniteProjectiveModulesK0Extend_mkGradedAlgHom`). This concerns the total
+(`mkGradedAlgHom_gradedFiniteProjectiveModulesK0Extend_surjective`). This concerns the total
 strand algebra for finite colour types. Fixed-content surjectivity
 `K₀(R(ν)) → K₀(R^Λ(ν))`, including arbitrary colour types, is proved in
 `TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Projective`.
@@ -37,7 +37,7 @@ strand algebra for finite colour types. Fixed-content surjectivity
   graded indecomposable projective `R^Λₙ`-modules up to shift.
 * `span_range_laurentK0_gradedIdempotentProjective_mkAlgHom`: their classes span
   `K₀^gr(proj R^Λₙ)` over `ℤ[q,q⁻¹]`.
-* `surjective_gradedFiniteProjectiveModulesK0Extend_mkGradedAlgHom`: every class of
+* `mkGradedAlgHom_gradedFiniteProjectiveModulesK0Extend_surjective`: every class of
   `K₀^gr(proj R^Λₙ)` comes from `Rₙ` by extension of scalars.
 
 ## References
@@ -83,15 +83,11 @@ theorem span_range_laurentK0_gradedIdempotentProjective_mkAlgHom :
 /-- **Every graded projective class of `R^Λₙ` comes from `Rₙ`.** Over a field and for homogeneous
 parameters, graded extension of scalars `K₀^gr(proj Rₙ) → K₀^gr(proj R^Λₙ)`,
 `[P] ↦ [R^Λₙ ⊗_(Rₙ) P]`, is surjective: its image contains the classes `[R^Λₙ ē]`, which span. -/
-theorem surjective_gradedFiniteProjectiveModulesK0Extend_mkGradedAlgHom :
+theorem mkGradedAlgHom_gradedFiniteProjectiveModulesK0Extend_surjective :
     Function.Surjective
       (mkGradedAlgHom (P := P) (n := n) (Λ := Λ)).gradedFiniteProjectiveModulesK0Extend := by
-  rw [← LinearMap.range_eq_top, eq_top_iff,
-    ← span_range_laurentK0_gradedIdempotentProjective_mkAlgHom, Submodule.span_le]
-  rintro _ ⟨a, rfl⟩
-  refine ⟨_, (mkGradedAlgHom.gradedFiniteProjectiveModulesK0Extend_gradedIdempotentProjective
-    a.property.2 a.property.1).trans ?_⟩
-  congr 2
-  exact mkGradedAlgHom_apply a.val
+  apply GradedAlgHom.gradedFiniteProjectiveModulesK0Extend_surjective_of_span
+  simpa only [mkGradedAlgHom_apply] using
+    (span_range_laurentK0_gradedIdempotentProjective_mkAlgHom (P := P) (Λ := Λ) (n := n))
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

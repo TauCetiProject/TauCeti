@@ -35,11 +35,8 @@ restricted to the finite support of `ν`, as in `ContentCyclotomicQuiverHeckeAlg
   degree-zero idempotent of `R(ν)`.
 * `span_range_laurentK0_gradedIdempotentProjective_contentMkGradedAlgHom`: the classes of these
   `R^Λ(ν)ē` span `K₀^gr(proj R^Λ(ν))` over `ℤ[q,q⁻¹]`.
-* `surjective_gradedFiniteProjectiveModulesK0Extend_contentMkGradedAlgHom`: extension of scalars
+* `contentMkGradedAlgHom_gradedFiniteProjectiveModulesK0Extend_surjective`: extension of scalars
   is surjective on fixed-content projective `K₀` for finite colour types.
-* In namespace `TauCeti.KLR.ContentCyclotomicQuiverHeckeAlgebra`,
-  `surjective_gradedFiniteProjectiveModulesK0Extend`: the same surjectivity for arbitrary colour
-  types, computed on the support of `ν`.
 
 ## References
 
@@ -93,39 +90,10 @@ theorem span_range_laurentK0_gradedIdempotentProjective_contentMkGradedAlgHom (�
 /-- **Every graded projective class of `R^Λ(ν)` comes from `R(ν)`.** Over a field and for
 homogeneous parameters, graded extension of scalars along the fixed-content quotient map is
 surjective on projective `K₀`: its image contains the spanning classes `[R^Λ(ν)ē]`. -/
-theorem surjective_gradedFiniteProjectiveModulesK0Extend_contentMkGradedAlgHom (ν : I →₀ ℕ) :
+theorem contentMkGradedAlgHom_gradedFiniteProjectiveModulesK0Extend_surjective (ν : I →₀ ℕ) :
     Function.Surjective
-      (contentMkGradedAlgHom P Λ (n := n) ν).gradedFiniteProjectiveModulesK0Extend := by
-  rw [← LinearMap.range_eq_top, eq_top_iff,
-    ← span_range_laurentK0_gradedIdempotentProjective_contentMkGradedAlgHom ν, Submodule.span_le]
-  rintro _ ⟨a, rfl⟩
-  exact ⟨_,
-    (contentMkGradedAlgHom P Λ ν).gradedFiniteProjectiveModulesK0Extend_gradedIdempotentProjective
-      a.property.2 a.property.1⟩
+      (contentMkGradedAlgHom P Λ (n := n) ν).gradedFiniteProjectiveModulesK0Extend :=
+  (contentMkGradedAlgHom P Λ ν).gradedFiniteProjectiveModulesK0Extend_surjective_of_span
+    (span_range_laurentK0_gradedIdempotentProjective_contentMkGradedAlgHom ν)
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
-
-namespace TauCeti.KLR.ContentCyclotomicQuiverHeckeAlgebra
-
-open CyclotomicQuiverHeckeAlgebra
-
-variable {I : Type u} {k : Type v} [DecidableEq I] [Field k]
-  {A : SymmetrizableDatum I} {P : Parameters A k} {Λ : I → ℕ} [Fact P.IsHomogeneous]
-
-/-- **Fixed-content projective `K₀` surjectivity for arbitrary colour types.** The algebras
-`ContentQuiverHeckeAlgebra P ν` and `ContentCyclotomicQuiverHeckeAlgebra P Λ ν` are computed
-on `ν.support`. Extension of scalars along their graded quotient map is surjective, by the
-finite-colour result on this support. -/
-theorem surjective_gradedFiniteProjectiveModulesK0Extend (ν : I →₀ ℕ) :
-    let : Fact (P.restrict (Function.Embedding.subtype (· ∈ ν.support))).IsHomogeneous :=
-      ⟨(Fact.out : P.IsHomogeneous).restrict _⟩
-    Function.Surjective
-      (CyclotomicQuiverHeckeAlgebra.contentMkGradedAlgHom
-        (P.restrict (Function.Embedding.subtype (· ∈ ν.support))) (fun c => Λ c)
-        (n := ν.degree)
-        (ν.subtypeDomain (· ∈ ν.support))).gradedFiniteProjectiveModulesK0Extend := by
-  let : Fact (P.restrict (Function.Embedding.subtype (· ∈ ν.support))).IsHomogeneous :=
-    ⟨(Fact.out : P.IsHomogeneous).restrict _⟩
-  exact surjective_gradedFiniteProjectiveModulesK0Extend_contentMkGradedAlgHom _
-
-end TauCeti.KLR.ContentCyclotomicQuiverHeckeAlgebra
