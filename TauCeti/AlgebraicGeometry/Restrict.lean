@@ -50,9 +50,6 @@ over the open lift along the same inclusion.
   of the target and an open `V` of the source equal to `f ⁻¹ᵁ U` is a pullback of `f`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_ι_resLE_isoSpec`: the preimage of an affine open `U`
   is the base change of `f` along `Spec Γ(Y, U) ⟶ Y`.
-* `AlgebraicGeometry.Scheme.Hom.isPullback_resLE_pullback_fst_preimage`: the preimage of an affine
-  open `U` of `T` in `T ×_S Z`, over an affine open `V` of `S`, is the base change of `Z` over `V`
-  along `Spec Γ(T, U) ⟶ Spec Γ(S, V)`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_resLEPullbackMap`: the comparison map for a
   base-changed restriction is a pullback of the source open inclusion.
 * `AlgebraicGeometry.Scheme.Hom.range_resLEPullbackMap`: the range of the comparison map is the
@@ -209,31 +206,6 @@ theorem Scheme.Hom.pullback_fst_preimage_le_pullback_snd_preimage {T S Z : Schem
     Limits.pullback.fst g h ⁻¹ᵁ U ≤ Limits.pullback.snd g h ⁻¹ᵁ (h ⁻¹ᵁ V) := by
   rw [← Scheme.Hom.comp_preimage, ← Limits.pullback.condition, Scheme.Hom.comp_preimage]
   exact (Limits.pullback.fst g h).preimage_mono hUV
-
-/-- Let `U` be an affine open of `T` lying over an affine open `V` of `S` along `g : T ⟶ S`. For
-`h : Z ⟶ S`, the preimage of `U` in `T ×_S Z` is the base change of `h ⁻¹ᵁ V ⟶ Spec Γ(S, V)` along
-`Spec Γ(T, U) ⟶ Spec Γ(S, V)`. -/
-theorem Scheme.Hom.isPullback_resLE_pullback_fst_preimage {T S Z : Scheme.{u}} (g : T ⟶ S)
-    (h : Z ⟶ S) {U : T.Opens} {V : S.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V)
-    (hUV : U ≤ g ⁻¹ᵁ V) :
-    IsPullback ((Limits.pullback.snd g h).resLE (h ⁻¹ᵁ V) (Limits.pullback.fst g h ⁻¹ᵁ U)
-        (g.pullback_fst_preimage_le_pullback_snd_preimage h hUV))
-      ((Limits.pullback.fst g h).resLE U _ le_rfl ≫ hU.isoSpec.hom)
-      (h.resLE V (h ⁻¹ᵁ V) le_rfl ≫ hV.isoSpec.hom) (Spec.map (g.appLE V U hUV)) := by
-  have hφ := hV.SpecMap_appLE_fromSpec g hU hUV
-  -- Paste onto the pullback square of `h ⁻¹ᵁ V` over `Spec Γ(S, V) ⟶ S`: the outer rectangle is
-  -- the preimage of `U` in `T ×_S Z`, a base change of `h` along `Spec Γ(T, U) ⟶ T ⟶ S`.
-  refine IsPullback.of_right ?_ ?_ (h.isPullback_ι_resLE_isoSpec hV)
-  · have H := ((Limits.pullback.fst g h).isPullback_ι_resLE_isoSpec hU).paste_horiz
-      (IsPullback.of_hasPullback g h).flip
-    rw [← hφ] at H
-    convert H using 1
-    exact Scheme.Hom.resLE_comp_ι _ _
-  · rw [← cancel_mono hV.fromSpec]
-    simp only [Category.assoc]
-    rw [hφ]
-    simp only [IsAffineOpen.fromSpec, Category.assoc, Iso.hom_inv_id_assoc, Scheme.Hom.resLE_comp_ι,
-      Scheme.Hom.resLE_comp_ι_assoc, Limits.pullback.condition]
 
 /-- Let `U` be an open of the target of `f : X ⟶ Y` and `r : T ⟶ U` a morphism. The base change
 of `r` along the restriction `f ⁻¹ᵁ U ⟶ U` of `f` maps into `T` with image the part of `T` over

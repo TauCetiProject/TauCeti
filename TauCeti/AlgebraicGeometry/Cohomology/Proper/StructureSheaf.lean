@@ -48,8 +48,8 @@ is glued from affine opens of `S` by `Scheme.Hom.isIso_app_of_isBasis`.
 The same holds after every base change, with no hypothesis on the new base. For an `R`-algebra
 `R'`, Noetherian or not, and `Y = X ×_R R'`, cohomology and base change in degree zero identifies
 `Γ(Y, 𝒪_Y)` with `R' ⊗_R Γ(X, 𝒪_X) = R'` as an `R'`-module, so the `R'`-algebra `Γ(Y, 𝒪_Y)` is
-finite flat of constant rank one, hence `R'` itself
-(`baseRingToGlobalSections_bijective_of_isPullback`). Over a locally Noetherian `S`, the
+`R'` itself (`baseRingToGlobalSections_bijective_of_isPullback`, through
+`bijective_algebraMap_of_linearEquiv`). Over a locally Noetherian `S`, the
 preimage of an affine open `U` of `T`, lying over an affine open `V` of `S`, under the projection
 `T ×_S X ⟶ T` is the base change of `f⁻¹ V` along `Spec Γ(T, U) ⟶ Spec Γ(S, V)`. These opens form
 a basis of `T`, so `𝒪_T ⟶ (f_T)_* 𝒪_{X_T}` is an isomorphism for every morphism `T ⟶ S`
@@ -232,13 +232,7 @@ theorem baseRingToGlobalSections_bijective_of_isPullback
           (cohomologyBaseLinearEquivOfIso R' (InvertibleSheaf.pullbackTrivialObjIso g) 0).trans
             (trivialCohomologyZeroBaseLinearEquiv R' Y)
   -- So `Γ(Y, 𝒪_Y)` is an `R'`-algebra which is free of rank one as a module.
-  have : Module.Finite R' Γ(Y, ⊤) := Module.Finite.equiv e
-  have : Module.Flat R' Γ(Y, ⊤) := Module.Flat.of_linearEquiv e.symm
-  have hr : rankAtStalk (R := R') Γ(Y, ⊤) = 1 := by
-    ext p
-    have := p.nontrivial
-    rw [← rankAtStalk_eq_of_equiv e, rankAtStalk_self]
-  have h := Module.algebraMap_bijective_of_rankAtStalk hr
+  have h := bijective_algebraMap_of_linearEquiv e
   rwa [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
     CommRingCat.hom_ofHom] at h
 
@@ -324,7 +318,8 @@ theorem isIso_app_pullback_fst_of_flat_of_geometricallyReduced_of_geometricallyC
     MorphismProperty.of_isPullback HX₀ inferInstance
   have : IsNoetherianRing A := IsLocallyNoetherian.component_noetherian ⟨V, hV⟩
   have hb := Scheme.baseRingToGlobalSections_bijective_of_isPullback A X₀
-    (g.isPullback_resLE_pullback_fst_preimage f hU hV hUV)
+    ((IsPullback.of_hasPullback g f).flip.isPullback_resLE_preimage hV hU hUV
+      (g.pullback_fst_preimage_le_pullback_snd_preimage f hUV))
   -- Global functions on `W = p⁻¹ U` are the sections of `p` over `U`.
   have he : baseRingToGlobalSections B W = (p.app U ≫ W.topIso.inv).hom :=
     RingHom.ext (p.baseRingToGlobalSections_preimage hU)
