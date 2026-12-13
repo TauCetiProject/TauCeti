@@ -124,17 +124,13 @@ theorem prod_ext {K D E : DblCat.{u, v, w, x}} {H₁ H₂ : K ⟶ prod D E}
 
 @[simp↓]
 theorem diag_comp_fst (D : DblCat.{u, v, w, x}) : diag D ≫ fst D D = 𝟙 D :=
-  (StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor _ _).symm.trans <|
-    (congrArg StrictPseudoDoubleFunctor.toPseudoDoubleFunctor
-      StrictPseudoDoubleFunctor.diag_comp_fst).trans
-      StrictPseudoDoubleFunctor.id_toPseudoDoubleFunctor
+  StrictPseudoDoubleFunctor.toPseudoDoubleFunctor_comp_eq_id
+    StrictPseudoDoubleFunctor.diag_comp_fst
 
 @[simp↓]
 theorem diag_comp_snd (D : DblCat.{u, v, w, x}) : diag D ≫ snd D D = 𝟙 D :=
-  (StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor _ _).symm.trans <|
-    (congrArg StrictPseudoDoubleFunctor.toPseudoDoubleFunctor
-      StrictPseudoDoubleFunctor.diag_comp_snd).trans
-      StrictPseudoDoubleFunctor.id_toPseudoDoubleFunctor
+  StrictPseudoDoubleFunctor.toPseudoDoubleFunctor_comp_eq_id
+    StrictPseudoDoubleFunctor.diag_comp_snd
 
 @[simp↓]
 theorem comp_diag {K D : DblCat.{u, v, w, x}} (F : K ⟶ D) :
@@ -181,10 +177,8 @@ theorem diagTerminalEquivalence_inv :
 theorem fst_comp_diag_terminal :
     fst terminal.{u, w, x} terminal.{u, w, x} ≫ diag terminal.{u, w, x} =
       𝟙 (prod terminal.{u, w, x} terminal.{u, w, x}) :=
-  (StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor _ _).symm.trans <|
-    (congrArg StrictPseudoDoubleFunctor.toPseudoDoubleFunctor
-      diagTerminalIso.{u, w, x}.inv_hom_id).trans
-      StrictPseudoDoubleFunctor.id_toPseudoDoubleFunctor
+  StrictPseudoDoubleFunctor.toPseudoDoubleFunctor_comp_eq_id
+    diagTerminalIso.{u, w, x}.inv_hom_id
 
 /-- `fst terminal terminal` is right adjoint to `diag terminal` in `DblCat`. -/
 def diagTerminalRightAdj :

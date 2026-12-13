@@ -383,12 +383,8 @@ def toDoubleEquivalence {D E : DblCat.{u, v, w, x}} (e : PseudoDoubleIso D E) :
     Bicategory.Equivalence D E where
   hom := e.hom.toPseudoDoubleFunctor
   inv := e.inv.toPseudoDoubleFunctor
-  unit := eqToIso <| StrictPseudoDoubleFunctor.id_toPseudoDoubleFunctor.symm.trans
-    ((congrArg StrictPseudoDoubleFunctor.toPseudoDoubleFunctor e.hom_inv_id).symm.trans
-      (StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor e.hom e.inv))
-  counit := eqToIso <| (StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor e.inv e.hom).symm.trans
-    ((congrArg StrictPseudoDoubleFunctor.toPseudoDoubleFunctor e.inv_hom_id).trans
-      StrictPseudoDoubleFunctor.id_toPseudoDoubleFunctor)
+  unit := eqToIso (StrictPseudoDoubleFunctor.toPseudoDoubleFunctor_comp_eq_id e.hom_inv_id).symm
+  counit := eqToIso (StrictPseudoDoubleFunctor.toPseudoDoubleFunctor_comp_eq_id e.inv_hom_id)
   left_triangle := by
     ext
     simp [Bicategory.leftZigzag, bicategoricalComp, Bicategory.Strict.leftUnitor_eqToIso,
@@ -407,18 +403,14 @@ theorem toDoubleEquivalence_inv {D E : DblCat.{u, v, w, x}} (e : PseudoDoubleIso
 
 @[simp]
 theorem toDoubleEquivalence_unit {D E : DblCat.{u, v, w, x}} (e : PseudoDoubleIso D E) :
-    e.toDoubleEquivalence.unit = eqToIso
-      (StrictPseudoDoubleFunctor.id_toPseudoDoubleFunctor.symm.trans
-        ((congrArg StrictPseudoDoubleFunctor.toPseudoDoubleFunctor e.hom_inv_id).symm.trans
-          (StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor e.hom e.inv))) :=
+    e.toDoubleEquivalence.unit =
+      eqToIso (StrictPseudoDoubleFunctor.toPseudoDoubleFunctor_comp_eq_id e.hom_inv_id).symm :=
   (rfl)
 
 @[simp]
 theorem toDoubleEquivalence_counit {D E : DblCat.{u, v, w, x}} (e : PseudoDoubleIso D E) :
-    e.toDoubleEquivalence.counit = eqToIso
-      ((StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor e.inv e.hom).symm.trans
-        ((congrArg StrictPseudoDoubleFunctor.toPseudoDoubleFunctor e.inv_hom_id).trans
-          StrictPseudoDoubleFunctor.id_toPseudoDoubleFunctor)) :=
+    e.toDoubleEquivalence.counit =
+      eqToIso (StrictPseudoDoubleFunctor.toPseudoDoubleFunctor_comp_eq_id e.inv_hom_id) :=
   (rfl)
 
 @[simp]
@@ -427,11 +419,9 @@ theorem toDoubleEquivalence_symm {D E : DblCat.{u, v, w, x}} (e : PseudoDoubleIs
   apply Bicategory.Equivalence.ext (by simp) (by simp)
   · simp only [Bicategory.Equivalence.symm_unit, toDoubleEquivalence_unit,
       toDoubleEquivalence_counit]
-    congr 1 <;> simp [← StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor,
-      e.inv_hom_id]
+    congr 1 <;> simp [StrictPseudoDoubleFunctor.toPseudoDoubleFunctor_comp_eq_id e.inv_hom_id]
   · simp only [Bicategory.Equivalence.symm_counit, toDoubleEquivalence_unit,
       toDoubleEquivalence_counit]
-    congr 1 <;> simp [← StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor,
-      e.hom_inv_id]
+    congr 1 <;> simp [StrictPseudoDoubleFunctor.toPseudoDoubleFunctor_comp_eq_id e.hom_inv_id]
 
 end TauCeti.PseudoDoubleIso
