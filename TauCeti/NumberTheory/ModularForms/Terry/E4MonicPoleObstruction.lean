@@ -159,10 +159,6 @@ theorem E₆_div_three_mul_E₄_meromorphicOrderAt_ρ :
         (3 * (ModularForm.E₄.toSlashInvariantForm ∘ ofComplex) z)) (ρ : ℂ) = -1 := by
   have h4 := UpperHalfPlane.analyticAt_comp_ofComplex ModularForm.E₄.holo' ρ.im_pos
   have h6 := UpperHalfPlane.analyticAt_comp_ofComplex ModularForm.E₆.holo' ρ.im_pos
-  have h4ord : meromorphicOrderAt
-      (ModularForm.E₄.toSlashInvariantForm ∘ ofComplex) (ρ : ℂ) = 1 := by
-    rw [h4.meromorphicOrderAt_eq, E₄_comp_ofComplex_analyticOrderAt_ρ]
-    simp
   have h6ord : meromorphicOrderAt
       (ModularForm.E₆.toSlashInvariantForm ∘ ofComplex) (ρ : ℂ) = 0 := by
     rw [h6.meromorphicOrderAt_eq, h6.analyticOrderAt_eq_zero.mpr]
