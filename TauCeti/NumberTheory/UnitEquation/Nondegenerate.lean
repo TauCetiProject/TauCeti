@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Option
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Ring.Hom.Defs
 
 import Mathlib.Algebra.BigOperators.Field
@@ -169,7 +170,31 @@ theorem _root_.TauCeti.isNondegenerateSolution_of_subsingleton [Semiring R] [Non
   · rw [huniv I hI, sum_singleton, h]
     exact one_ne_zero
 
+/-- Over a Dedekind-finite semiring, a linear unit equation with at most one unknown has at most
+one nondegenerate solution. -/
+theorem eq_of_subsingleton [Semiring R] [IsDedekindFiniteMonoid R] [Subsingleton ι]
+    {α x y : ι → R} (hx : IsNondegenerateSolution α x) (hy : IsNondegenerateSolution α y) :
+    x = y := by
+  funext i
+  have hsum (z : ι → R) (hz : IsNondegenerateSolution α z) : α i * z i = 1 :=
+    Fintype.eq_of_subsingleton_of_sum_eq hz.sum_eq_one i (mem_univ i)
+  exact left_inv_eq_right_inv (mul_eq_one_symm (hsum x hx)) (hsum y hy)
+
 end IsNondegenerateSolution
+
+/-- Multiplying by the coefficient tuple `a` sends nondegenerate solutions in `Γ` to
+nondegenerate solutions with all coefficients equal to one in a subgroup `Δ` containing `Γ`
+and `a`. -/
+theorem mapsTo_mul_of_isNondegenerateSolution [Semiring R] {Γ Δ : Subgroup (ι → Rˣ)}
+    (hΓΔ : Γ ≤ Δ) {a : ι → Rˣ} (ha : a ∈ Δ) :
+    Set.MapsTo (a * ·)
+      {x | x ∈ Γ ∧ IsNondegenerateSolution (fun i ↦ (a i : R)) (fun i ↦ (x i : R))}
+      {y | y ∈ Δ ∧ IsNondegenerateSolution 1 (fun i ↦ (y i : R))} := by
+  intro x hx
+  refine ⟨Δ.mul_mem ha (hΓΔ hx.1), ?_⟩
+  simpa only [Pi.mul_def, Units.val_mul] using
+    (isNondegenerateSolution_mul_iff (α := (1 : ι → R)) (c := fun i ↦ (a i : R))).mp
+      (by simpa only [one_mul] using hx.2)
 
 section Semiring
 

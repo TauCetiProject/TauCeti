@@ -76,12 +76,12 @@ noncomputable def locallyConstantFinsuppEquiv :
   left_inv v := by
     classical
     ext t ⟨y⟩
-    simp [LocallyConstant.finsetSum_apply, Finset.sum_apply',
+    simp [Finset.sum_apply',
       locallyConstantFinsuppPairing_charFn, Finsupp.single_apply]
   right_inv ψ := by
     ext φ t
     conv_rhs => rw [← LocallyConstant.sum_smul_charFn φ]
-    simp only [map_sum, map_zsmul, LocallyConstant.finsetSum_apply, LocallyConstant.smul_apply]
+    simp only [map_sum, map_zsmul, LocallyConstant.finsetSum_apply, smul_apply]
     simp [locallyConstantFinsuppPairing_apply_apply, Int.cast_comm]
 
 variable {R Y T}
