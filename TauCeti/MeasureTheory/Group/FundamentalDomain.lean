@@ -553,7 +553,7 @@ theorem relIndex_mul_covolume_eq {G α : Type*} [Group G] [MulAction G α] [Meas
 /-- **Commensurable subgroups have rationally related covolumes**: for commensurable subgroups
 `Γ`, `Δ`, both countable, leaving the measure invariant and having fundamental domains, the real
 covolume of `Γ` is a positive rational multiple of that of `Δ`, namely
-`[Γ : Γ ∩ Δ] / [Δ : Γ ∩ Δ]`. When the covolumes are infinite both real covolumes are `0`. -/
+`[Δ : Γ ∩ Δ] / [Γ : Γ ∩ Δ]`. When the covolumes are infinite both real covolumes are `0`. -/
 theorem exists_rat_covolume_toReal_eq_mul {G α : Type*} [Group G] [MulAction G α]
     [MeasurableSpace α] {μ : Measure α} {Γ Δ : Subgroup G} [MeasurableConstSMul Γ α]
     [SMulInvariantMeasure Γ α μ] [Countable Γ] [HasFundamentalDomain Γ α μ]
