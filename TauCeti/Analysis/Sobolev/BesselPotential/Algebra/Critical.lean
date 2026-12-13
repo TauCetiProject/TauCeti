@@ -16,7 +16,9 @@ For `s > d / 2`, `d` the dimension of `E`, the real functions in the Sobolev spa
 closed under pointwise multiplication (`TemperedDistribution.mul_mem_realSobolevFunctions`), because
 they are bounded. This file shows that the endpoint `s = d / 2` is excluded: in the plane, `d = 2`,
 some real function `f ∈ H¹` has `f ^ 2 ∉ H¹`
-(`TemperedDistribution.exists_mul_self_notMem_realSobolevFunctions_one`).
+(`TemperedDistribution.exists_mul_self_notMem_realSobolevFunctions_one`). More generally, in
+dimension `d ≥ 2` the space `H^{1,d}` is not an algebra
+(`TemperedDistribution.exists_mul_self_notMem_realSobolevFunctions_one_finrank`).
 
 The example is the element of `W^{1,2}(E)` that `TauCeti.exists_w1p_not_exists_w1p_value_ae_eq_mul`
 provides, `f(x) = χ(x) (-log ‖x‖) ^ (1/4)` for a bump function `χ` equal to `1` near the origin,
@@ -44,30 +46,38 @@ namespace TemperedDistribution
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
+/-- **`H^{1,d}` is not an algebra in dimension `d ≥ 2`.** Some real `f ∈ H^{1,d}(E)`, `d` the
+dimension of `E`, has `f ^ 2 ∉ H^{1,d}(E)`. One example is `f(x) = χ(x) (-log ‖x‖) ^ α` with
+`α = (1 - 1 / d) / 2`, for a bump function `χ` equal to `1` near the origin. -/
+theorem exists_mul_self_notMem_realSobolevFunctions_one_finrank (hd : 2 ≤ finrank ℝ E)
+    [Fact (1 ≤ (finrank ℝ E : ℝ≥0∞))] :
+    ∃ f ∈ realSobolevFunctions E 1 (finrank ℝ E),
+      f * f ∉ realSobolevFunctions E 1 (finrank ℝ E) := by
+  have hp1 : 1 < (finrank ℝ E : ℝ≥0∞) := by exact_mod_cast hd
+  have hp_top : (finrank ℝ E : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top _
+  obtain ⟨u, hu⟩ := exists_w1p_not_exists_w1p_value_ae_eq_mul (μ := (volume : Measure E)) hd
+  -- The value of `u ∈ W^{1,d}(E)` is in `H^{1,d}` by Calderón's identification.
+  have hf := Wkp.value_mem_realSobolevFunctions hp1 hp_top (k := 1) u
+  have e : Wkp.value 1 u = W1p.value u := Wkp.value_one u
+  rw [Nat.cast_one, e] at hf
+  -- If its square were in `H^{1,d}`, it would be the value of an element of `W^{1,d}(E)`.
+  refine ⟨W1p.value u, hf, fun hff ↦ hu ?_⟩
+  obtain ⟨w, hw⟩ := exists_w1p_value_ae_eq_of_mem_realSobolevFunctions hp1 hp_top le_rfl hff
+  exact ⟨w, hw⟩
+
 /-- **`H¹` of the plane is not an algebra.** In dimension two the real functions in the Sobolev
 space `H^s` are closed under multiplication for `s > 1`
 (`TemperedDistribution.mul_mem_realSobolevFunctions`), but not for `s = 1`: some real `f ∈ H¹`
 has `f ^ 2 ∉ H¹`. One example is `f(x) = χ(x) (-log ‖x‖) ^ (1/4)` for a bump function `χ` equal
-to `1` near the origin. -/
+to `1` near the origin. This is the case `d = 2` of
+`TemperedDistribution.exists_mul_self_notMem_realSobolevFunctions_one_finrank`. -/
 theorem exists_mul_self_notMem_realSobolevFunctions_one (hE : finrank ℝ E = 2) :
     ∃ f ∈ realSobolevFunctions E 1 2, f * f ∉ realSobolevFunctions E 1 2 := by
-  -- Work with the exponent `p = d`, which is `2`.
+  -- Generalize the exponent `2` to `p = d`, on which the `Fact (1 ≤ p)` instance depends.
   suffices h : ∀ (p : ℝ≥0∞) [Fact (1 ≤ p)], p = finrank ℝ E →
       ∃ f ∈ realSobolevFunctions E 1 p, f * f ∉ realSobolevFunctions E 1 p from
     h 2 (by rw [hE, Nat.cast_ofNat])
-  intro p _ hp
-  have hp1 : 1 < p := by rw [hp, hE]; norm_num
-  have hp_top : p ≠ ∞ := by rw [hp]; exact ENNReal.natCast_ne_top _
-  subst hp
-  obtain ⟨u, hu⟩ := exists_w1p_not_exists_w1p_value_ae_eq_mul (μ := (volume : Measure E))
-    (by omega)
-  -- The value of `u ∈ W^{1,2}(E)` is in `H¹` by Calderón's identification.
-  have hf := Wkp.value_mem_realSobolevFunctions hp1 hp_top (k := 1) u
-  have e : Wkp.value 1 u = W1p.value u := Wkp.value_one u
-  rw [Nat.cast_one, e] at hf
-  -- If its square were in `H¹`, it would be the value of an element of `W^{1,2}(E)`.
-  refine ⟨W1p.value u, hf, fun hff ↦ hu ?_⟩
-  obtain ⟨w, hw⟩ := exists_w1p_value_ae_eq_of_mem_realSobolevFunctions hp1 hp_top le_rfl hff
-  exact ⟨w, hw⟩
+  rintro p _ rfl
+  exact exists_mul_self_notMem_realSobolevFunctions_one_finrank hE.ge
 
 end TemperedDistribution
