@@ -164,7 +164,11 @@ theorem exists_kalmanDecomposition (A : Matrix n n K) (B : Matrix n m K) :
 
 section ClosedLoop
 
-variable {R : Type*} [CommRing R] {ι₁ ι₂ : Type*} {A : Matrix n n R} {B : Matrix n m R}
+variable {R : Type*} {ι₁ ι₂ : Type*}
+
+section Semiring
+
+variable [Semiring R] {A : Matrix n n R} {B : Matrix n m R}
   {e : ι₁ ⊕ ι₂ ≃ n} {P : (Matrix n n R)ˣ} {A₁₁ : Matrix ι₁ ι₁ R} {A₁₂ : Matrix ι₁ ι₂ R}
   {A₂₂ : Matrix ι₂ ι₂ R} {B₁ : Matrix ι₁ m R}
 
@@ -189,6 +193,14 @@ theorem reindex_units_conj_add_mul_eq_fromBlocks
   rw [h, hA, hB, hF, fromRows_mul_fromCols, fromBlocks_add]
   simp only [Matrix.zero_mul, add_zero]
 
+end Semiring
+
+section CommRing
+
+variable [CommRing R] {A : Matrix n n R} {B : Matrix n m R}
+  {e : ι₁ ⊕ ι₂ ≃ n} {P : (Matrix n n R)ˣ} {A₁₁ : Matrix ι₁ ι₁ R} {A₁₂ : Matrix ι₁ ι₂ R}
+  {A₂₂ : Matrix ι₂ ι₂ R} {B₁ : Matrix ι₁ m R}
+
 /-- In coordinates `P` and `e` where `A` is block upper triangular and `B` vanishes on the second
 block of rows, the characteristic polynomial of every closed loop `A + B * F` is that of
 `A₁₁ + B₁ * G₁` times that of the fixed block `A₂₂`; here `fromCols G₁ G₂` is `F * P` reindexed
@@ -203,6 +215,8 @@ theorem charpoly_add_mul_eq_of_reindex_eq_fromBlocks [Fintype ι₁] [DecidableE
     (A + B * F).charpoly = (A₁₁ + B₁ * G₁).charpoly * A₂₂.charpoly := by
   rw [← charpoly_fromBlocks_zero₂₁ _ (A₁₂ + B₁ * G₂), ← reindex_units_conj_add_mul_eq_fromBlocks
     hA hB hF, charpoly_reindex, coe_units_inv, charpoly_units_conj']
+
+end CommRing
 
 end ClosedLoop
 
