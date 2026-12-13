@@ -156,7 +156,7 @@ theorem mates_map_inv_map (β : (rightAdjointDoubleCategory B).Cell p q l r) :
 /-- Mates take the horizontal identity square of a path of adjunctions to the horizontal
 identity right-adjoint square, without boundary casts. -/
 @[simp↓]
-theorem mates_map_hId (l : @Path B (adjunctionQuiver B) a b) :
+theorem _root_.Quiver.Path.mates_map_hId (l : @Path B (adjunctionQuiver B) a b) :
     (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).hId l) =
       (rightAdjointDoubleCategory B).hId l :=
   (leftAdjointDoubleCategory B).transportIso_hom_map_hId _ l
@@ -164,7 +164,7 @@ theorem mates_map_hId (l : @Path B (adjunctionQuiver B) a b) :
 /-- Mates take the vertical identity square of a path to the vertical identity
 right-adjoint square, without boundary casts. -/
 @[simp↓]
-theorem mates_map_vId (p : Path a b) :
+theorem _root_.Quiver.Path.mates_map_vId (p : Path a b) :
     (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).vId p) =
       (rightAdjointDoubleCategory B).vId p :=
   (leftAdjointDoubleCategory B).transportIso_hom_map_vId _ p
@@ -196,7 +196,7 @@ theorem mates_map_vComp {a b c d e f : B} {p : Path a b} {q : Path c d} {r : Pat
 /-- The inverse square map takes the horizontal identity right-adjoint square back to the
 horizontal identity left-adjoint square, without boundary casts. -/
 @[simp↓]
-theorem mates_inv_map_hId (l : @Path B (adjunctionQuiver B) a b) :
+theorem _root_.Quiver.Path.mates_inv_map_hId (l : @Path B (adjunctionQuiver B) a b) :
     (matesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).hId l) =
       (leftAdjointDoubleCategory B).hId l :=
   (leftAdjointDoubleCategory B).transportIso_inv_map_hId _ l
@@ -204,7 +204,7 @@ theorem mates_inv_map_hId (l : @Path B (adjunctionQuiver B) a b) :
 /-- The inverse square map takes the vertical identity right-adjoint square back to the
 vertical identity left-adjoint square, without boundary casts. -/
 @[simp↓]
-theorem mates_inv_map_vId (p : Path a b) :
+theorem _root_.Quiver.Path.mates_inv_map_vId (p : Path a b) :
     (matesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).vId p) =
       (leftAdjointDoubleCategory B).vId p :=
   (leftAdjointDoubleCategory B).transportIso_inv_map_vId _ p
