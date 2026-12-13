@@ -188,23 +188,26 @@ private theorem trans_liftOpens_spec {θ : SmoothTwoForm J Y} {σ₂ : SmoothTwo
 omit [FiniteDimensional ℝ EY] [J.Boundaryless] [IsManifold J ∞ Y] [T2Space Y]
   [IsManifold I₂ ∞ M₂] in
 /-- **Reading a partial diffeomorphism of the source of `Ψ` in `Y`, to first order.** If a partial
-diffeomorphism `Φ'` of the open submanifold `Ψ.source` of `Y` fixes a point `x` of its source with
+diffeomorphism `Φ'` of the open submanifold `Ψ.source` of `Y` fixes a point `x` with
 identity differential, then `Ψ ∘ Φ'`, read in `Y`, has the differential of `Ψ` at `x`. -/
 private theorem mfderiv_trans_liftOpens_eq (Ψ : PartialDiffeomorph J I₂ Y M₂ ∞)
     (Φ' : PartialDiffeomorph J J (⟨Ψ.source, Ψ.open_source⟩ : Opens Y)
-      (⟨Ψ.source, Ψ.open_source⟩ : Opens Y) ∞) (x₀ : (⟨Ψ.source, Ψ.open_source⟩ : Opens Y))
-    {x : (⟨Ψ.source, Ψ.open_source⟩ : Opens Y)} (hx : x ∈ Φ'.source) (hfix : Φ' x = x)
+      (⟨Ψ.source, Ψ.open_source⟩ : Opens Y) ∞)
+    {x : (⟨Ψ.source, Ψ.open_source⟩ : Opens Y)} (hfix : Φ' x = x)
     (hd : mfderiv J J Φ' x = ContinuousLinearMap.id ℝ (TangentSpace J (x : Y))) :
-    mfderiv J I₂ ((Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩).trans Ψ) x = mfderiv J I₂ Ψ x := by
-  have hΛ : Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩ x = x := by
-    rw [PartialDiffeomorph.liftOpens_apply_coe]
-    exact congrArg Subtype.val hfix
-  have hsrc : (x : Y) ∈ ((Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩).trans Ψ).source := by
-    rw [PartialDiffeomorph.trans_source, PartialDiffeomorph.liftOpens_source]
-    exact ⟨⟨x, hx, rfl⟩, by rw [mem_preimage, hΛ]; exact x.property⟩
-  rw [PartialDiffeomorph.mfderiv_trans _ _ (by simp) hsrc]
+    mfderiv J I₂ ((Φ'.liftOpens ⟨x⟩).trans Ψ) x = mfderiv J I₂ Ψ x := by
+  have hΛ : Φ'.liftOpens ⟨x⟩ x = x :=
+    (Φ'.liftOpens_apply_coe _ x).trans (congrArg Subtype.val hfix)
+  have hdΛ (v : TangentSpace J (x : Y)) : mfderiv J J (Φ'.liftOpens ⟨x⟩) x v = v := by
+    -- The tangent spaces of the open subset and of `Y` are definitionally `EY`.
+    rw [PartialDiffeomorph.mfderiv_liftOpens_apply_coe, hd]
+    rfl
+  -- The identity differential gives differentiability even outside the source of `Φ'`.
+  have hdiff : MDifferentiableAt J J (Φ'.liftOpens ⟨x⟩) (x : Y) :=
+    mdifferentiableAt_of_mfderiv_injective (fun v w h ↦ (hdΛ v).symm.trans (h.trans (hdΛ w)))
   ext v
-  rw [ContinuousLinearMap.comp_apply, PartialDiffeomorph.mfderiv_liftOpens_apply_coe, hd, hΛ]
+  rw [PartialDiffeomorph.coe_trans,
+    mfderiv_comp_apply_of_eq _ (Ψ.mdifferentiableAt (by simp) x.property) hdiff hΛ, hdΛ]
   rfl
 
 include I in
@@ -350,9 +353,9 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
     refine ⟨(hsrcΦ _).2 ⟨_, hs, hy.symm⟩, ?_⟩
     rw [hy, hΦv _ hs, hfix]
   · -- `Φ'` fixes the orbit of `y₀` to first order, where `β` has zero first jet.
-    obtain ⟨hs, -, hfix⟩ := hΦ'K ⟨gS g x₀, hxg g⟩ (hβxg g)
+    obtain ⟨-, -, hfix⟩ := hΦ'K ⟨gS g x₀, hxg g⟩ (hβxg g)
     rw [← hgS g x₀]
-    exact mfderiv_trans_liftOpens_eq Ψ Φ' x₀ hs hfix
+    exact mfderiv_trans_liftOpens_eq Ψ Φ' hfix
       (hΦ'1 ⟨gS g x₀, hxg g⟩ (hβxg g) (hβjetg g))
   · -- `Φ'` commutes with the action, since the data are invariant.
     obtain ⟨x, hx, rfl⟩ := (hsrcΦ y).1 hy
