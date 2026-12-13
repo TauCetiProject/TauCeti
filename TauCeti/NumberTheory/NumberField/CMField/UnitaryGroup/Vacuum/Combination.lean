@@ -23,8 +23,8 @@ The scale is an explicit parameter. It is meant to be a vacuum scale `c₀`
 (`TauCeti.WeilData.IsVacuumScale`), chosen at each level `q₁` for a fixed theta functional `θ` of
 the standard line: a nonzero scalar such that, for every finite adelic vector `x`, the theta value
 `c₀ * θ(ϱ(finVec x) vac₁)` of the vacuum `vac₁` of rank one at the point `finVec x` (archimedean
-part `0`, finite part `α x`) is integral at every prime, and each of its conjugates over the reflex
-field has absolute value at most `exp (C * q₁ ^ 2)`. The constant
+part `0`, finite part `α x`) is integral at every prime, and each of its conjugates under the
+automorphisms of `ℂ` has absolute value at most `exp (C * q₁ ^ 2)`. The constant
 `C` depends only on the fixed parameters of the construction and is shared by all levels: scales
 that are bounded at each level separately, with constants growing with the level, do not qualify.
 Integrality alone does not determine `c₀`; it is a choice. Every statement here holds for an

@@ -24,10 +24,10 @@ is unique only up to a scalar, and the scalar changes which `c` are scales, so `
 data. In rank one the values of the integral vacuum `vac° = c • vac` are exactly the values
 `c * θ(ϱ(finVec x) vac)`, so a vacuum scale makes them integral and bounded.
 
-Requiring the bound for every automorphism of `ℂ` loses nothing against requiring it over the
-reflex field: every automorphism of `ℂ` has the absolute values of one over a given number field
-(`RingEquiv.exists_algEquiv_complex_norm_eq`). Likewise `IsIntegral ℤ` is integrality at every
-prime under every embedding into a `p`-adic field.
+Requiring the bound for every automorphism of `ℂ` implies it over the reflex field; the two
+conditions agree when that field has a single infinite place, as every automorphism of `ℂ` then has
+the absolute values of one over it (`RingEquiv.exists_algEquiv_complex_norm_eq`). The condition
+`IsIntegral ℤ` is integrality at every prime under every embedding into a `p`-adic field.
 
 ## Main definitions
 
@@ -39,8 +39,9 @@ prime under every embedding into a `p`-adic field.
 * `TauCeti.WeilData.IsVacuumScale.exists_ne_zero`: for a theta functional, some value of the
   scaled vacuum is nonzero.
 * `TauCeti.WeilData.IsVacuumScale.mono`: the bound can be raised.
-* `TauCeti.WeilData.apply_dataHeisenbergRep_integralVacuum_of_unique`: in rank one the values of
-  the integral vacuum are the scaled values of the vacuum.
+* `TauCeti.WeilData.apply_dataHeisenbergRep_integralVacuum`: the values of the integral vacuum
+  are `c ^ #n` times those of the vacuum; in rank one
+  (`TauCeti.WeilData.apply_dataHeisenbergRep_integralVacuum_of_unique`) they are the scaled values.
 * `TauCeti.WeilData.isVacuumScale_iff_of_unique`: in rank one, a vacuum scale is a nonzero `c`
   for which the values of the integral vacuum are integral, with bounded conjugates.
 * `TauCeti.WeilData.IsVacuumScale.isIntegral_integralVacuum`,
@@ -103,14 +104,23 @@ theorem IsVacuumScale.exists_ne_zero (hc : W.IsVacuumScale θ C q₁ c)
   exact ⟨x, mul_ne_zero hc.ne_zero hx⟩
 
 variable (W) in
+/-- **The values of the integral vacuum**: the value `θ(ϱ(finVec x) vac°)` of the integral vacuum
+`vac° = c ^ #n • vac` is `c ^ #n * θ(ϱ(finVec x) vac)`. -/
+@[simp]
+theorem apply_dataHeisenbergRep_integralVacuum (θ : W.spaceOfData s →L[ℂ] ℂ) (c : ℂ)
+    (x : n → 𝔸ᶠ[E]) :
+    θ (W.dataHeisenbergRep s (W.finVec x) (W.integralVacuum c s)) =
+      c ^ Fintype.card n * θ (W.dataHeisenbergRep s (W.finVec x) (W.dataVacuum s)) := by
+  simp only [integralVacuum_def, map_smul, smul_eq_mul]
+
+variable (W) in
 /-- **The values of the integral vacuum in rank one**: for a signature of rank one, the value
 `θ(ϱ(finVec x) vac°)` of the integral vacuum `vac° = c • vac` is `c * θ(ϱ(finVec x) vac)`. -/
-@[simp]
 theorem apply_dataHeisenbergRep_integralVacuum_of_unique [Unique n]
     (θ : W.spaceOfData s →L[ℂ] ℂ) (c : ℂ) (x : n → 𝔸ᶠ[E]) :
     θ (W.dataHeisenbergRep s (W.finVec x) (W.integralVacuum c s)) =
       c * θ (W.dataHeisenbergRep s (W.finVec x) (W.dataVacuum s)) := by
-  rw [integralVacuum_def, Fintype.card_unique, pow_one, map_smul, map_smul, smul_eq_mul]
+  simp only [apply_dataHeisenbergRep_integralVacuum, Fintype.card_unique, pow_one]
 
 /-- In rank one, the values of the integral vacuum of a vacuum scale are algebraic integers. -/
 theorem IsVacuumScale.isIntegral_integralVacuum [Unique n] (hc : W.IsVacuumScale θ C q₁ c)
