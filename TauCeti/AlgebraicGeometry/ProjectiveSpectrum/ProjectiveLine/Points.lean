@@ -11,7 +11,6 @@ import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
-import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
 # Polynomial chart points of the projective line
@@ -355,7 +354,7 @@ theorem SpecMap_functionFieldEquiv_fromSpecStalk :
   -- reducible abbreviation for that germ, so `change` only retypes the middle object.
   change Spec.map ((projectiveLine R).germToFunctionField (awayι R 0 ''ᵁ ⊤) ≫
       CommRingCat.ofHom (functionFieldEquiv R).toRingHom) ≫ hU.fromSpec = _
-  rw [hring, Spec.map_comp_assoc, SpecMap_chartSectionsEquiv_fromSpec, ← polynomialPoint_X,
+  rw [hring, Spec.map_comp_assoc, SpecMap_chartSectionsEquiv_fromSpec R 0, ← polynomialPoint_X,
     SpecMap_polynomialPoint, RatFunc.algebraMap_comp_C, ← RatFunc.algebraMap_eq_C,
     RatFunc.algebraMap_X]
 

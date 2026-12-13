@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.InducedCategory
 public import Mathlib.CategoryTheory.Inserter.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
 public import TauCeti.AlgebraicGeometry.VectorBundle.GenericFiber
@@ -157,6 +156,32 @@ theorem forgetBundle_map {E F : RationalDifferenceConnection σ} (f : E ⟶ F) :
     (forgetBundle σ).map f = f.hom.hom :=
   (rfl)
 
+/-- Construct a regular horizontal morphism from a bundle map satisfying the horizontal
+equation on generic fibers. -/
+def homMk {E F : RationalDifferenceConnection σ} (f : E.bundle ⟶ F.bundle)
+    (h : (genericFiber X).map f ≫ F.connectionIso.hom =
+      E.connectionIso.hom ≫
+        (genericFiber X).map ((FiniteLocallyFreeSheaf.pullback σ.hom).map f)) :
+    E ⟶ F :=
+  ObjectProperty.homMk ⟨f, h⟩
+
+/-- The underlying bundle map of a regular horizontal morphism built from `f` is `f`. -/
+@[simp]
+theorem homMk_hom_hom {E F : RationalDifferenceConnection σ}
+    (f : E.bundle ⟶ F.bundle) (h) :
+    (homMk f h).hom.hom = f :=
+  (rfl)
+
+/-- The underlying bundle map of a regular horizontal morphism satisfies the horizontal equation
+on generic fibers. -/
+@[reassoc]
+theorem comm {E F : RationalDifferenceConnection σ} (f : E ⟶ F) :
+    (genericFiber X).map ((forgetBundle σ).map f) ≫ F.connectionIso.hom =
+      E.connectionIso.hom ≫
+        (genericFiber X).map ((FiniteLocallyFreeSheaf.pullback σ.hom).map
+          ((forgetBundle σ).map f)) :=
+  f.hom.comm
+
 /-- The forgetful functor to finite locally free sheaves is faithful. -/
 instance : (forgetBundle σ).Faithful :=
   inferInstanceAs ((isRationalDifferenceConnection σ).ι ⋙ Inserter.proj _ _).Faithful
@@ -281,6 +306,28 @@ theorem WithRationalHom.fiberMap_hom {E F : WithRationalHom σ} (f : E ⟶ F) :
     (WithRationalHom.fiberMap f).hom = f.hom.hom.hom.f :=
   (rfl)
 
+/-- The generic-fiber map of the identity rational morphism is the identity. -/
+@[simp]
+theorem WithRationalHom.fiberMap_id (E : WithRationalHom σ) :
+    WithRationalHom.fiberMap (𝟙 E) = 𝟙 ((genericFiber X).obj E.bundle) := by
+  apply ObjectProperty.hom_ext
+  simp
+
+/-- The generic-fiber map of a composite of rational morphisms is the composite of their maps. -/
+@[simp]
+theorem WithRationalHom.fiberMap_comp {E F G : WithRationalHom σ} (f : E ⟶ F) (g : F ⟶ G) :
+    WithRationalHom.fiberMap (f ≫ g) =
+      WithRationalHom.fiberMap f ≫ WithRationalHom.fiberMap g := by
+  apply ObjectProperty.hom_ext
+  simp
+
+/-- Rational horizontal morphisms are determined by their generic-fiber maps. -/
+@[ext]
+theorem WithRationalHom.hom_ext {E F : WithRationalHom σ} {f g : E ⟶ F}
+    (h : WithRationalHom.fiberMap f = WithRationalHom.fiberMap g) : f = g :=
+  InducedCategory.hom_ext <| ObjectProperty.hom_ext _ <| FrobeniusModuleCat.hom_ext <|
+    congrArg (fun m ↦ m.hom) h
+
 /-- Construct a rational horizontal morphism from a `k(X)`-linear map between generic fibers
 satisfying the rational horizontal equation `(σ^* f) ∘ A_E = A_F ∘ f`. -/
 def WithRationalHom.homMk {E F : WithRationalHom σ}
@@ -311,6 +358,32 @@ theorem WithRationalHom.comm {E F : WithRationalHom σ} (f : E ⟶ F) :
     E.connectionIso.hom.hom ≫ pullbackGenericMap σ.hom (WithRationalHom.fiberMap f) =
       (WithRationalHom.fiberMap f).hom ≫ F.connectionIso.hom.hom :=
   (comm_iff_linearization_comm E F (WithRationalHom.fiberMap f)).mpr f.hom.hom.hom.h
+
+/-- A horizontal isomorphism of generic fibers defines an isomorphism in the category of
+rational horizontal morphisms. -/
+def WithRationalHom.isoMk {E F : WithRationalHom σ}
+    (e : (genericFiber X).obj E.bundle ≅ (genericFiber X).obj F.bundle)
+    (h : E.connectionIso.hom.hom ≫ pullbackGenericMap σ.hom e.hom =
+      e.hom.hom ≫ F.connectionIso.hom.hom) : E ≅ F :=
+  InducedCategory.isoMk <| (FrobeniusModuleCat.isFiniteProjective _).isoMk <|
+    FrobeniusModuleCat.isoMk ((finiteProjectiveModules X.functionField).ι.mapIso e)
+      ((comm_iff_linearization_comm E F e.hom).mp h)
+
+/-- The forward generic-fiber map of a rational isomorphism built from `e` is `e.hom`. -/
+@[simp]
+theorem WithRationalHom.fiberMap_isoMk_hom {E F : WithRationalHom σ}
+    (e : (genericFiber X).obj E.bundle ≅ (genericFiber X).obj F.bundle) (h) :
+    WithRationalHom.fiberMap (WithRationalHom.isoMk e h).hom = e.hom := by
+  apply ObjectProperty.hom_ext
+  simp [WithRationalHom.isoMk]
+
+/-- The inverse generic-fiber map of a rational isomorphism built from `e` is `e.inv`. -/
+@[simp]
+theorem WithRationalHom.fiberMap_isoMk_inv {E F : WithRationalHom σ}
+    (e : (genericFiber X).obj E.bundle ≅ (genericFiber X).obj F.bundle) (h) :
+    WithRationalHom.fiberMap (WithRationalHom.isoMk e h).inv = e.inv := by
+  apply ObjectProperty.hom_ext
+  simp [WithRationalHom.isoMk]
 
 variable (σ) in
 /-- Every regular horizontal morphism gives a rational horizontal morphism by passing to the
@@ -382,8 +455,11 @@ theorem ofBasis_connectionIso_hom_hom (M : FrobeniusModuleCat σ.hom.functionFie
       (genericFiberFreeIsoOfBasis b).hom ≫ M.linearization.inv ≫
         (ModuleCat.extendScalars σ.hom.functionFieldMap.hom).map
           (genericFiberFreeIsoOfBasis b).inv ≫
-        (genericFiberPullbackIso σ.hom (FiniteLocallyFreeSheaf.free X I)).hom :=
-  (rfl)
+        (genericFiberPullbackIso σ.hom (FiniteLocallyFreeSheaf.free X I)).hom := by
+  simp only [ofBasis, mk_connectionIso, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom,
+    Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom]
+  -- The source and target of the composite are computed from the trivial bundle in `ofBasis`.
+  rfl
 
 /-- The generic linearization of `ofBasis σ M b` is `M.linearization`, transported along the
 identification of the generic fiber of `𝒪_X^I` with `M` given by `b`. -/
@@ -394,8 +470,20 @@ theorem ofBasis_genericLinearization_hom (M : FrobeniusModuleCat σ.hom.function
       (ModuleCat.extendScalars σ.hom.functionFieldMap.hom).map
           (genericFiberFreeIsoOfBasis b).hom ≫
         M.linearization.hom ≫ (genericFiberFreeIsoOfBasis b).inv := by
-  dsimp only [genericLinearization, ofBasis, mk, bundle, connectionIso]
-  simp [IsIso.Iso.inv_hom, ← Functor.map_inv, IsIso.Iso.inv_inv]
+  let c : ((genericFiber X).obj (FiniteLocallyFreeSheaf.free X I)).obj ≅
+      ((genericFiber X).obj ((FiniteLocallyFreeSheaf.pullback σ.hom).obj
+        (FiniteLocallyFreeSheaf.free X I))).obj :=
+    (finiteProjectiveModules X.functionField).ι.mapIso (ofBasis σ M b).connectionIso
+  let p := genericFiberPullbackIso σ.hom (FiniteLocallyFreeSheaf.free X I)
+  let e := (ModuleCat.extendScalars σ.hom.functionFieldMap.hom).mapIso
+    (genericFiberFreeIsoOfBasis b)
+  have hc : c.hom = (genericFiberFreeIsoOfBasis b).hom ≫ M.linearization.inv ≫ e.inv ≫ p.hom :=
+    ofBasis_connectionIso_hom_hom M b
+  -- The trivial bundle in `ofBasis` gives the source of `p`. Cancel the connection
+  -- isomorphism by composing with `c.hom` to use the forward formula `hc`.
+  change p.hom ≫ c.inv = e.hom ≫ M.linearization.hom ≫ (genericFiberFreeIsoOfBasis b).inv
+  rw [Iso.comp_inv_eq, hc]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc, Iso.hom_inv_id_assoc]
 
 variable (σ) in
 /-- The generic fiber of `ofBasis σ M b` is canonically isomorphic to `M` as a difference
@@ -575,8 +663,8 @@ theorem genericFiberEquivalence_inverse_obj_bundle
     (M : (FrobeniusModuleCat.isFiniteProjective σ.hom.functionFieldMap.hom).FullSubcategory) :
     ((genericFiberEquivalence σ).inverse.obj M).bundle =
       FiniteLocallyFreeSheaf.free X
-        (ULift.{u} (Fin (Module.finrank X.functionField M.obj.carrier))) :=
-  (rfl)
+        (ULift.{u} (Fin (Module.finrank X.functionField M.obj.carrier))) := by
+  rw [genericFiberEquivalence_inverse_obj, ofFrobeniusModule_eq, ofBasis_bundle]
 
 end Equivalence
 
