@@ -16,10 +16,10 @@ import TauCeti.Probability.Martingale.Transform.WeakOne
 # Weak `L¹` bounds for maximal truncations of martingale transforms
 
 Let `f` be a martingale indexed by `ℕ` with values in a real Banach space `E`, on a filtration
-with σ-finite levels, and let `z : Ω → E →L[ℝ] Y` and `v : ℕ → Ω → E →L[ℝ] Y` be predictable
+with σ-finite levels, and let `z : Ω → E →L[ℝ] Y` and `v : ℕ → Ω → E →L[ℝ] Y` be adapted
 operator-valued coefficient fields: every evaluation `ω ↦ z ω x` is strongly measurable at time
-`0` and every evaluation `ω ↦ v (k + 1) ω x` at time `k`. The truncations of the transform of `f`
-at times `j ≤ n` are
+`0` and every evaluation `ω ↦ v (k + 1) ω x` at time `k + 1`. This covers predictable coefficients,
+measurable at time `k`. The truncations of the transform of `f` at times `j ≤ n` are
 
 `Tⱼ f = z (f 0) + ∑_{k < j} v (k + 1) (f (k + 1) - f k)`,
 
@@ -39,16 +39,16 @@ and the maximal truncation is `T★ f = sup_{j ≤ n} ‖Tⱼ f‖`. This file b
 
 The first bound is Cotlar's inequality in its weak-type form,
 `TauCeti.eLorentzNorm_iSup_eNorm_le_mul_eLpNorm_of_localized_weak_bound`, for the truncations
-`T_{min j n} f`, which are strongly measurable at time `j` by predictability. Its localized
-hypothesis is the weak `(1, 1)` bound applied to the martingale `1_A (f (min k n) - f (min k j))`
-started at time `j` on a set `A` of level `j`
+`T_{min j n} f`, which are strongly measurable at time `j` since the coefficients are adapted.
+Its localized hypothesis is the weak `(1, 1)` bound applied to the martingale
+`1_A (f (min k n) - f (min k j))` started at time `j` on a set `A` of level `j`
 (`TauCeti.MartingaleOnCover.indicator_sub_min`): the terminal transform of this martingale is
 `1_A (Tₙ f - Tⱼ f)` and its terminal value is `1_A (f n - f j)`, where `f j = E_j (f n)`. The second
 bound combines the first with the weak `(1, 1)` bound of
 `MeasureTheory.Martingale.eLorentzNorm_transform_le`, obtained from the weak `(q, q)` bound by
 Gundy's decomposition.
 
-Predictability is stated with everywhere strongly measurable evaluations. Evaluations that are
+Adaptedness is stated with everywhere strongly measurable evaluations. Evaluations that are
 only almost everywhere strongly measurable at time `j`, with exceptional sets depending on the
 vector, are not known here to give truncations almost everywhere strongly measurable at time `j`:
 the composition lemma `MeasureTheory.AEStronglyMeasurable.clm_apply_of_forall` concerns the
@@ -88,11 +88,11 @@ private theorem iSup_eNorm_truncation_min (g : ℕ → Ω → E) (ω : Ω) :
   le_antisymm (iSup_le fun j ↦ le_iSup₂_of_le (min j n) (min_le_right j n) le_rfl)
     (iSup₂_le fun j hj ↦ le_iSup_of_le j (by rw [min_eq_left hj]))
 
-/-- For predictable coefficients, the truncation at time `j` of the transform of an adapted
+/-- For adapted coefficients, the truncation at time `j` of the transform of an adapted
 process, frozen after time `n`, is strongly measurable at time `j`. -/
 private theorem stronglyMeasurable_truncation_min {g : ℕ → Ω → E} (hg : StronglyAdapted ℱ g)
     (hz : ∀ x, StronglyMeasurable[ℱ 0] fun ω ↦ z ω x)
-    (hv : ∀ k < n, ∀ x, StronglyMeasurable[ℱ k] fun ω ↦ v (k + 1) ω x) (j : ℕ) :
+    (hv : ∀ k < n, ∀ x, StronglyMeasurable[ℱ (k + 1)] fun ω ↦ v (k + 1) ω x) (j : ℕ) :
     StronglyMeasurable[ℱ j] (truncation z v g (min j n)) := by
   -- Evaluation of an operator field at a vector, both strongly measurable at time `j`.
   have key {u : Ω → E} {A : Ω → E →L[ℝ] Y} (hu : StronglyMeasurable[ℱ j] u)
@@ -105,7 +105,7 @@ private theorem stronglyMeasurable_truncation_min {g : ℕ → Ω → E} (hg : S
   have hk : k < min j n := mem_range.1 hk
   have hkj : k + 1 ≤ j := (lt_min_iff.1 hk).1
   exact key (((hg (k + 1)).mono (ℱ.mono hkj)).sub ((hg k).mono (ℱ.mono (by omega))))
-    fun x ↦ (hv k (lt_min_iff.1 hk).2 x).mono (ℱ.mono (by omega))
+    fun x ↦ (hv k (lt_min_iff.1 hk).2 x).mono (ℱ.mono hkj)
 
 /-- The transform up to time `n` of `g` started at time `j ≤ n` on `A`, that is of
 `1_A (g (min k n) - g (min k j))`, is `1_A` times the difference of the truncations of the
@@ -171,8 +171,8 @@ private theorem eLorentzNorm_indicator_truncation_sub_le {f : ℕ → Ω → E}
 
 /-- **Weak type `(1, 1)` of the maximal truncation of a martingale transform.** Let `f` be a
 martingale indexed by `ℕ` with values in a real Banach space, on a filtration with σ-finite
-levels, and let the coefficients be predictable: every evaluation `ω ↦ z ω x` is strongly
-measurable at time `0` and every evaluation `ω ↦ v (k + 1) ω x`, `k < n`, at time `k`. If the
+levels, and let the coefficients be adapted: every evaluation `ω ↦ z ω x` is strongly
+measurable at time `0` and every evaluation `ω ↦ v (k + 1) ω x`, `k < n`, at time `k + 1`. If the
 transform at time `n`,
 
 `Tₙ g = z (g 0) + ∑_{k < n} v (k + 1) (g (k + 1) - g k)`,
@@ -181,7 +181,7 @@ satisfies `‖Tₙ g‖_{1, ∞} ≤ K ‖g n‖₁` for every martingale `g` on
 maximal truncation `T★ f = sup_{j ≤ n} ‖Tⱼ f‖` satisfies `‖T★ f‖_{1, ∞} ≤ 48 K ‖f n‖₁`. -/
 theorem eLorentzNorm_iSup_transform_le_of_weak_one {f : ℕ → Ω → E} (hf : Martingale f ℱ μ)
     (hz : ∀ x, StronglyMeasurable[ℱ 0] fun ω ↦ z ω x)
-    (hv : ∀ k < n, ∀ x, StronglyMeasurable[ℱ k] fun ω ↦ v (k + 1) ω x) {K : ℝ≥0}
+    (hv : ∀ k < n, ∀ x, StronglyMeasurable[ℱ (k + 1)] fun ω ↦ v (k + 1) ω x) {K : ℝ≥0}
     (hK : ∀ g : ℕ → Ω → E, Martingale g ℱ μ →
       eLorentzNorm (fun ω ↦ z ω (g 0 ω) + ∑ k ∈ range n, v (k + 1) ω (g (k + 1) ω - g k ω))
         1 ∞ μ ≤ K * eLpNorm (g n) 1 μ) :
@@ -200,8 +200,8 @@ theorem eLorentzNorm_iSup_transform_le_of_weak_one {f : ℕ → Ω → E} (hf : 
 
 /-- **Weak type `(1, 1)` of the maximal truncation from a weak `(q, q)` bound.** Let `f` be a
 martingale indexed by `ℕ` with values in a real Banach space, on a filtration with σ-finite
-levels, and let the coefficients be predictable: every evaluation `ω ↦ z ω x` is strongly
-measurable at time `0` and every evaluation `ω ↦ v (k + 1) ω x`, `k < n`, at time `k`. Suppose
+levels, and let the coefficients be adapted: every evaluation `ω ↦ z ω x` is strongly
+measurable at time `0` and every evaluation `ω ↦ v (k + 1) ω x`, `k < n`, at time `k + 1`. Suppose
 that `‖v (k + 1)‖ ≤ L` almost everywhere for every `k < n` and that, for some `1 ≤ q`, the
 transform at time `n`,
 
@@ -212,7 +212,7 @@ satisfies `‖Tₙ g‖_{q, ∞} ≤ K ‖g n‖_q` for every martingale `g` on 
 `‖T★ f‖_{1, ∞} ≤ 48 (18 K + 8 L) ‖f n‖₁`. -/
 theorem eLorentzNorm_iSup_transform_le {f : ℕ → Ω → E} (hf : Martingale f ℱ μ)
     (hz : ∀ x, StronglyMeasurable[ℱ 0] fun ω ↦ z ω x)
-    (hv : ∀ k < n, ∀ x, StronglyMeasurable[ℱ k] fun ω ↦ v (k + 1) ω x) {L : ℝ≥0}
+    (hv : ∀ k < n, ∀ x, StronglyMeasurable[ℱ (k + 1)] fun ω ↦ v (k + 1) ω x) {L : ℝ≥0}
     (hvL : ∀ k < n, ∀ᵐ ω ∂μ, ‖v (k + 1) ω‖ ≤ L) {q : ℝ} (hq : 1 ≤ q) {K : ℝ≥0}
     (hK : ∀ g : ℕ → Ω → E, Martingale g ℱ μ → MemLp (g n) (ENNReal.ofReal q) μ →
       eLorentzNorm (fun ω ↦ z ω (g 0 ω) + ∑ k ∈ range n, v (k + 1) ω (g (k + 1) ω - g k ω))
@@ -225,7 +225,7 @@ theorem eLorentzNorm_iSup_transform_le {f : ℕ → Ω → E} (hf : Martingale f
       push_cast
       exact eLorentzNorm_transform_le hg
         (fun x ↦ ((hz x).mono (ℱ.le 0)).aestronglyMeasurable)
-        (fun k hk x ↦ ((hv k hk x).mono (ℱ.le k)).aestronglyMeasurable) hvL hq hK
+        (fun k hk x ↦ ((hv k hk x).mono (ℱ.le (k + 1))).aestronglyMeasurable) hvL hq hK
   push_cast at h
   exact h
 
