@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
+public import TauCeti.GroupTheory.SpecificGroups.Braid.HalfTwist
 public import TauCeti.NumberTheory.Modular.Generators
 import Mathlib.GroupTheory.GroupAction.FixedPoints
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
@@ -21,8 +21,8 @@ The two positive crossings of `B₃` act on the integral plane by the upper shea
 `S⁻¹`, so right multiplication by it moves column zero to column one without changing sign.
 The full twist `Δ²` is central but maps to `-1`, not `1`.
 
-* `TauCeti.BraidGroup.ker_modularHom` identifies the kernel as the powers of `Δ⁴`, using
-  `TauCeti.ModularGroup.sl2zPresentationEquiv` for the reverse inclusion.
+* `TauCeti.BraidGroup.ker_modularHom` identifies the kernel as the powers of `Δ⁴`.
+  The presentation `TauCeti.ModularGroup.sl2zPresentationEquiv` gives an inverse modulo `Δ⁴`.
 * `TauCeti.BraidGroup.modularHom_col_eq_iff` describes the ambiguity in lifting a primitive
   column: a power of its elementary crossing and a power of `Δ⁴`.
 * `TauCeti.BraidGroup.smul_eq_of_modularHom_col_eq_iff` tests independence of both completion
@@ -44,48 +44,6 @@ namespace TauCeti.BraidGroup
 local notation "σ₀" => sigma (n := 3) 0
 local notation "σ₁" => sigma (n := 3) 1
 
-/-- The positive half twist on three strands. -/
-def halfTwistThree : BraidGroup 3 := σ₀ * σ₁ * σ₀
-
-/-- The word for the half twist starting at the first crossing. -/
-theorem halfTwistThree_def : halfTwistThree = σ₀ * σ₁ * σ₀ := (rfl)
-
-/-- The other reduced word for the half twist. -/
-theorem halfTwistThree_eq : halfTwistThree = σ₁ * σ₀ * σ₁ :=
-  halfTwistThree_def.trans (sigma_braid (.inl rfl))
-
-/-- The half twist exchanges the first crossing with the second. -/
-theorem sigma_zero_mul_halfTwistThree : σ₀ * halfTwistThree = halfTwistThree * σ₁ := by
-  conv_lhs => rw [halfTwistThree_eq]
-  simp only [halfTwistThree_def, mul_assoc]
-
-/-- The half twist exchanges the second crossing with the first. -/
-theorem sigma_one_mul_halfTwistThree : σ₁ * halfTwistThree = halfTwistThree * σ₀ := by
-  conv_lhs => rw [halfTwistThree_def]
-  simp only [halfTwistThree_eq, mul_assoc]
-
-/-- The full twist is the cube of the product of the two crossings. -/
-theorem halfTwistThree_sq : halfTwistThree ^ 2 = (σ₀ * σ₁) ^ 3 := by
-  rw [sq]
-  conv_lhs => lhs; rw [halfTwistThree_def]
-  simp only [halfTwistThree_eq, pow_succ, pow_zero, one_mul, mul_assoc]
-
-/-- The full twist on three strands is central. -/
-theorem halfTwistThree_sq_mem_center : halfTwistThree ^ 2 ∈ Subgroup.center (BraidGroup 3) := by
-  rw [Subgroup.mem_center_iff]
-  intro b
-  suffices Commute b (halfTwistThree ^ 2) from this.eq
-  induction b using sigma_induction_on with
-  | sigma i =>
-    rw [commute_iff_eq, sq, ← mul_assoc, mul_assoc halfTwistThree]
-    have hi : ∀ j : Fin (3 - 1), j = 0 ∨ j = 1 := by decide
-    rcases hi i with rfl | rfl
-    · rw [sigma_zero_mul_halfTwistThree, mul_assoc, sigma_one_mul_halfTwistThree]
-    · rw [sigma_one_mul_halfTwistThree, mul_assoc, sigma_zero_mul_halfTwistThree]
-  | one => exact Commute.one_left _
-  | mul _ _ h k => exact h.mul_left k
-  | inv _ h => exact h.inv_left
-
 /-- The modular representation of the three-strand braid group, with the two crossings
 acting by the positive twists about the coordinate vectors. -/
 def modularHom : BraidGroup 3 →* SL(2, ℤ) :=
@@ -99,13 +57,17 @@ def modularHom : BraidGroup 3 →* SL(2, ℤ) :=
     · exact hb.symm
     · rfl)
 
-/-- The first crossing acts by the upper shear of parameter one. -/
+/-- The image of each elementary crossing under the modular representation. -/
 @[simp]
-theorem modularHom_sigma_zero : modularHom σ₀ = T := by simp [modularHom]
+theorem modularHom_sigma (j : Fin 2) : modularHom (sigma j) = ![T, S * T * S⁻¹] j := by
+  rw [modularHom, lift_sigma]
+
+-- `modularHom_sigma` already simplifies both concrete crossings.
+/-- The first crossing acts by the upper shear of parameter one. -/
+theorem modularHom_sigma_zero : modularHom σ₀ = T := modularHom_sigma 0
 
 /-- The second crossing acts by the lower shear of parameter minus one. -/
-@[simp]
-theorem modularHom_sigma_one : modularHom σ₁ = S * T * S⁻¹ := by simp [modularHom]
+theorem modularHom_sigma_one : modularHom σ₁ = S * T * S⁻¹ := modularHom_sigma 1
 
 /-- The half twist acts by the clockwise quarter-turn. -/
 @[simp]
@@ -173,6 +135,11 @@ theorem ker_modularHom : modularHom.ker = Subgroup.zpowers (halfTwistThree ^ 4) 
       rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.mem_ker.mp hb, map_one]
     rwa [heq] at hb'
   · rw [MonoidHom.mem_ker, h4, map_pow, modularHom_halfTwistThree_sq, neg_one_sq]
+
+/-- The kernel of the modular representation is central in the braid group. -/
+theorem ker_modularHom_le_center : modularHom.ker ≤ Subgroup.center (BraidGroup 3) := by
+  rw [ker_modularHom, Subgroup.zpowers_le]
+  simpa only [← pow_mul] using pow_mem halfTwistThree_sq_mem_center 2
 
 /-- The half twist converts a first-column lift to a second-column lift with no sign change. -/
 @[simp↓]
