@@ -162,17 +162,9 @@ theorem cellEquiv_singletons (p : a ⟶ b) (q : c ⟶ d) (l : Adj.Hom a c) (r : 
       (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ r)) :
     (cellEquiv p.toPath q.toPath _ _ : _ ≃ (p ≫ r.l ⟶ l.l ≫ q)) α =
       pathCellEquiv p.toPath q.toPath _ _ α := by
-  erw [cellEquiv_apply]
-  have hr : Path.evalComp p.toPath
-      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ r).leftAdjoints =
-      Iso.refl (p ≫ r.l) := by
-    exact (Path.evalComp_toPath p.toPath r.l).trans (Path.evalCons_cons Path.nil p r.l)
-  have hl : Path.evalComp
-      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l).leftAdjoints q.toPath =
-      Iso.refl (l.l ≫ q) := by
-    exact (Path.evalComp_toPath l.l.toPath q).trans (Path.evalCons_cons Path.nil l.l q)
-  erw [hr, hl, eqToHom_refl, eqToHom_refl, Category.id_comp, Category.id_comp,
-    Category.comp_id, Category.comp_id]
+  erw [cellEquiv_apply, Path.evalComp_toPath_toPath p r.l, Path.evalComp_toPath_toPath l.l q,
+    Iso.refl_hom, Iso.refl_inv, eqToHom_refl, eqToHom_refl,
+    Category.id_comp, Category.id_comp, Category.comp_id, Category.comp_id]
 
 /-- Horizontal pasting is the usual right-square-first pasting of genuine 2-cells, with
 canonical reassociation of the composite paths. -/
@@ -220,13 +212,9 @@ theorem pathCellEquiv_vComp {a b c d e f : B} {p : Path a b} {q : Path c d}
     TauCeti.Bicategory.Paths.whiskerLeft_def, TauCeti.Bicategory.Paths.whiskerRight_def]
   erw [Path.whiskerLeftEval_eqToHom, Path.eqToHom_whiskerRightEval,
     Path.eqToHom_whiskerRightEval]
-  · -- Abstract the original cell wrappers before normalizing the ambient composites.
-    generalize (StrictDoubleCategory.quintet.cellEquiv (B := TauCeti.Bicategory.Paths B)
-      p q l.leftAdjoints m.leftAdjoints α) = α'
-    generalize (StrictDoubleCategory.quintet.cellEquiv (B := TauCeti.Bicategory.Paths B)
-      q r n.leftAdjoints t.leftAdjoints β) = β'
-    simp only [Category.assoc, eqToHom_refl]
+  · simp only [Category.assoc, eqToHom_refl]
     erw [Category.id_comp]
+    rfl
   · exact (l.leftAdjoints_comp n).symm
   · rfl
   · exact m.leftAdjoints_comp t
@@ -246,8 +234,7 @@ theorem cellEquiv_hId (l : @Path B (adjunctionQuiver B) a b) :
     CategoryTheory.Bicategory.Strict.rightUnitor_eqToIso]
   simp only [eqToIso.hom, eqToIso.inv, TauCeti.Bicategory.Paths.comp₂_def,
     TauCeti.Bicategory.Paths.eqToHom_def]
-  simp only [Path.evalComp_nil, Iso.symm_hom]
-  erw [Path.nil_evalComp_inv]
+  simp only [Path.evalComp_nil, Iso.symm_hom, Path.nil_evalComp_inv]
   -- Abstract the evaluated endpoints before eliminating equalities: they occur inside
   -- path evaluation, so dependent elimination on the original equality cannot substitute them.
   have transport (f g k : a ⟶ b) (h : f = g)
@@ -277,12 +264,10 @@ theorem cellEquiv_vId (p : Path a b) :
   simp only [eqToIso.hom, eqToIso.inv, TauCeti.Bicategory.Paths.comp₂_def,
     TauCeti.Bicategory.Paths.eqToHom_def]
   erw [Path.evalComp_nil, Path.nil_evalComp_hom]
-  -- Make the strict path unitors and empty-adjunction evaluations explicit. Their hidden
-  -- category structures otherwise prevent rewriting the dependent equality maps with simp.
-  change 𝟙 _ ≫ (ρ_ p.eval).hom ≫
-    (𝟙 _ ≫ eqToHom (congrArg Path.eval (Path.nil_comp p)).symm) ≫
-    (eqToHom (congrArg Path.eval (Path.nil_comp p)) ≫ (λ_ p.eval).inv) ≫ 𝟙 _ = _
-  simp
+  simp only [Iso.symm_inv]
+  erw [eqToHom_refl, Category.id_comp, Category.id_comp, Category.assoc,
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, eqToHom_refl, Category.comp_id]
+  rfl
 
 /-- Horizontal path pasting evaluates to the usual pasting of left-adjoint squares,
 with the concatenation comparisons on the two horizontal boundaries. -/
@@ -295,31 +280,40 @@ theorem cellEquiv_hComp {a b c d e f : B} {p : Path a b} {q : Path b c}
       (Path.evalComp p q).hom ▷ n.evalAdjunction.l ≫
         leftAdjointSquare.vcomp (cellEquiv p r l m α) (cellEquiv q t m n β) ≫
           l.evalAdjunction.l ◁ (Path.evalComp r t).inv := by
-  erw [cellEquiv_apply, cellEquiv_apply, cellEquiv_apply, pathCellEquiv_hComp]
-  simp only [Path.whiskerLeftEval_def,
-    Path.whiskerRightEval_def, leftAdjointSquare.vcomp,
-    Path.comp_evalComp_hom, Path.comp_evalComp_inv, Category.assoc,
-    whiskerLeft_comp, comp_whiskerRight]
-  -- The evaluated adjoints also occur inside the equality maps. Abstract their
-  -- endpoints before eliminating these equalities, so that transport can normalize.
-  generalize_proofs
-  generalize hL : l.evalAdjunction.l = L at *
-  have hl : l.leftAdjoints.eval = L := l.leftAdjoints_eval.trans hL
-  clear hL
-  subst L
-  generalize hM : m.evalAdjunction.l = M at *
-  have hm : m.leftAdjoints.eval = M := m.leftAdjoints_eval.trans hM
-  clear hM
-  subst M
-  generalize hN : n.evalAdjunction.l = N at *
-  have hn : n.leftAdjoints.eval = N := n.leftAdjoints_eval.trans hN
-  clear hN
-  subst N
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id,
-    eqToHom_trans_assoc, Iso.inv_hom_id_assoc,
-    whiskerLeft_id, id_whiskerRight]
-  bicategory
-  simp
+  have haux (L : a ⟶ d) (M : b ⟶ e) (N : c ⟶ f)
+      (hl : l.leftAdjoints.eval = L) (hm : m.leftAdjoints.eval = M)
+      (hn : n.leftAdjoints.eval = N)
+      (α' : (p.comp m.leftAdjoints).eval ⟶ (l.leftAdjoints.comp r).eval)
+      (β' : (q.comp n.leftAdjoints).eval ⟶ (m.leftAdjoints.comp t).eval) :
+      eqToHom (congrArg (fun x ↦ (p.comp q).eval ≫ x) hn).symm ≫
+        (Path.evalComp (p.comp q) n.leftAdjoints).inv ≫
+        (eqToHom (congrArg Path.eval (Path.comp_assoc p q n.leftAdjoints)) ≫
+          Path.whiskerLeftEval p β' ≫
+          eqToHom (congrArg Path.eval (Path.comp_assoc p m.leftAdjoints t)).symm ≫
+          Path.whiskerRightEval α' t ≫
+          eqToHom (congrArg Path.eval (Path.comp_assoc l.leftAdjoints r t))) ≫
+        (Path.evalComp l.leftAdjoints (r.comp t)).hom ≫
+        eqToHom (congrArg (fun x ↦ x ≫ (r.comp t).eval) hl) =
+      (Path.evalComp p q).hom ▷ N ≫
+        leftAdjointSquare.vcomp
+          (eqToHom (congrArg (fun x ↦ p.eval ≫ x) hm).symm ≫
+            (Path.evalComp p m.leftAdjoints).inv ≫ α' ≫
+            (Path.evalComp l.leftAdjoints r).hom ≫
+            eqToHom (congrArg (fun x ↦ x ≫ r.eval) hl))
+          (eqToHom (congrArg (fun x ↦ q.eval ≫ x) hn).symm ≫
+            (Path.evalComp q n.leftAdjoints).inv ≫ β' ≫
+            (Path.evalComp m.leftAdjoints t).hom ≫
+            eqToHom (congrArg (fun x ↦ x ≫ t.eval) hm)) ≫
+        L ◁ (Path.evalComp r t).inv := by
+    subst hl hm hn
+    simp only [Path.whiskerLeftEval_def, Path.whiskerRightEval_def, leftAdjointSquare.vcomp,
+      Path.comp_evalComp_hom, Path.comp_evalComp_inv, eqToHom_refl, Category.id_comp,
+      Category.comp_id, eqToHom_trans_assoc, Iso.inv_hom_id_assoc,
+      whiskerLeft_comp, comp_whiskerRight, Category.assoc]
+    bicategory
+    simp
+  rw [cellEquiv_apply, cellEquiv_apply, cellEquiv_apply, pathCellEquiv_hComp]
+  exact haux _ _ _ l.leftAdjoints_eval m.leftAdjoints_eval n.leftAdjoints_eval _ _
 
 end leftAdjointDoubleCategory
 
