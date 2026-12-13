@@ -35,9 +35,13 @@ finite-dimensional space `E_α` and a `C¹` family `λ_α : V → (E_α →L F)`
 * The footprint map `ψ_IJ : Z_IJ → X_I` forgets the coordinates `e_(J \ I)`, which vanish on
   `Z_IJ`. It is a homeomorphism onto the open set of points of `X_I` lying over
   `⋂_(α ∈ J) V_α` (`TauCeti.ImplicitAtlas.ThickeningData.range_footprintMap`), with inverse the
-  extension of `e` by zero.
+  extension of `e` by zero. On `V × E_J` these coordinate maps are the continuous linear maps
+  `TauCeti.ImplicitAtlas.ThickeningData.forgetL`, `TauCeti.ImplicitAtlas.ThickeningData.extendL`
+  and the extra obstruction `TauCeti.ImplicitAtlas.ThickeningData.sdiffL`, `(b, e) ↦ e_(J \ I)`.
 * The regular locus `X_I^reg` (`TauCeti.ImplicitAtlas.ThickeningData.regLocus`) is the set of
-  points at which the derivative `V × E_I → F` of the thickened section is surjective. By the
+  points at which the derivative `V × E_I → F` of the thickened section is surjective, the trace
+  on `X_I` of the open domain of regularity
+  (`TauCeti.ImplicitAtlas.ThickeningData.regularDomain`) of the thickened section. By the
   implicit function theorem, near a point of `Z_IJ` lying over `X_I^reg` the thickening `X_J` is
   a manifold of dimension `dim V - dim F + dim E_I` times `E_(J \ I)`, the second factor being the
   extra obstruction `s_(J \ I)`
@@ -178,15 +182,38 @@ theorem contDiffAt_thickenedSection {n : WithTop ℕ∞} (hU : IsOpen U) (hs : C
       ((ContinuousLinearMap.proj (R := ℝ) (φ := fun β : I ↦ E β) α).contDiff.comp
         contDiff_snd).contDiffAt
 
-/-- The regular locus is open: the derivative of the thickened section is continuous, and
+variable (D U s) in
+/-- The **domain of regularity** of the thickened section: the set of `V × E_I` where `s_I` is
+defined and has surjective derivative. The regular locus `X_I^reg` is the zero set of `s_I` in it.
+-/
+def regularDomain (I : Finset A) : Set (V × ((α : I) → E α)) :=
+  {p | p ∈ D.thickeningDomain U I ∧ Surjective (fderiv ℝ (D.thickenedSection s I) p)}
+
+/-- A point lies in the domain of regularity when it lies in the domain of the thickening and the
+derivative of the thickened section there is surjective. -/
+@[simp]
+theorem mem_regularDomain {I : Finset A} {p : V × ((α : I) → E α)} :
+    p ∈ D.regularDomain U s I ↔
+      p ∈ D.thickeningDomain U I ∧ Surjective (fderiv ℝ (D.thickenedSection s I) p) :=
+  Iff.rfl
+
+/-- The domain of regularity is open: the derivative of the thickened section is continuous, and
 surjectivity onto the finite-dimensional space `F` is an open condition. -/
-theorem isOpen_regLocus [FiniteDimensional ℝ F] (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U)
-    (I : Finset A) : IsOpen (D.regLocus U s I) := by
+theorem isOpen_regularDomain [FiniteDimensional ℝ F] (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U)
+    (I : Finset A) : IsOpen (D.regularDomain U s I) := by
   have hcd : ContDiffOn ℝ 1 (D.thickenedSection s I) (D.thickeningDomain U I) :=
     fun p hp ↦ (contDiffAt_thickenedSection hU hs D.contDiffOn_map hp).contDiffWithinAt
-  have hc := hcd.continuousOn_fderiv_of_isOpen (isOpen_thickeningDomain hU I) le_rfl
-  exact isOpen_setOf_surjective.preimage
-    (hc.comp_continuous continuous_subtypeVal fun x ↦ x.property.1)
+  exact (hcd.continuousOn_fderiv_of_isOpen (isOpen_thickeningDomain hU I)
+    le_rfl).isOpen_inter_preimage (isOpen_thickeningDomain hU I) isOpen_setOf_surjective
+
+/-- The regular locus is open: it is the trace of the open domain of regularity on the thickening.
+-/
+theorem isOpen_regLocus [FiniteDimensional ℝ F] (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U)
+    (I : Finset A) : IsOpen (D.regLocus U s I) := by
+  have : D.regLocus U s I = Subtype.val ⁻¹' D.regularDomain U s I :=
+    Set.ext fun x ↦ ⟨fun hx ↦ ⟨x.property.1, hx⟩, And.right⟩
+  rw [this]
+  exact (isOpen_regularDomain hU hs I).preimage continuous_subtypeVal
 
 /-- **The derivative of the thickened section along the zero obstruction.** At a point `(b, 0)`
 of the domain of the thickening, the derivative of `s_I` is
@@ -263,6 +290,79 @@ private theorem extendByZero₂_mem_thickening [DecidableEq A] {I J : Finset A} 
     {q : V × ((α : I) → E α)} (hq : q ∈ D.thickening U s I) (hJ : ∀ α : J, q.1 ∈ D.domain α) :
     (q.1, Finset.extendByZero₂ J q.2) ∈ D.thickening U s J :=
   ⟨⟨hq.1.1, hJ⟩, (thickenedSection_extendByZero₂ D s h q.1 q.2).trans hq.2⟩
+
+/-! ### Coordinates on `V × E_J` -/
+
+section Coordinates
+
+variable {I J : Finset A}
+
+/-- Forgetting the coordinates `e_(J \ I)` of a point of `V × E_J`. -/
+def forgetL (h : I ⊆ J) : (V × ((α : J) → E α)) →L[ℝ] V × ((α : I) → E α) :=
+  (ContinuousLinearMap.id ℝ V).prodMap (Finset.restrict₂L ℝ h)
+
+/-- Forgetting the coordinates `e_(J \ I)` keeps the base point and the coordinates `e_I`. -/
+@[simp]
+theorem forgetL_apply (h : I ⊆ J) (p : V × ((α : J) → E α)) :
+    forgetL h p = (p.1, Finset.restrict₂ (π := E) h p.2) :=
+  Prod.ext rfl (Finset.restrict₂L_apply ℝ h _)
+
+variable [DecidableEq A]
+
+variable (I J) in
+/-- The extra obstruction `(b, e) ↦ e_(J \ I)` on `V × E_J`, the coordinates indexed by `J \ I`. -/
+def sdiffL : (V × ((α : J) → E α)) →L[ℝ] (α : ↥(J \ I)) → E α :=
+  (Finset.restrict₂L ℝ Finset.sdiff_subset).comp (ContinuousLinearMap.snd ℝ V ((α : J) → E α))
+
+/-- The extra obstruction of `(b, e)` is the restriction of `e` to `J \ I`. -/
+@[simp]
+theorem sdiffL_apply (p : V × ((α : J) → E α)) :
+    sdiffL I J p = Finset.restrict₂ (π := E) Finset.sdiff_subset p.2 :=
+  Finset.restrict₂L_apply ℝ _ _
+
+/-- The extra obstruction vanishes exactly when the coordinates `e_(J \ I)` do. -/
+theorem sdiffL_eq_zero_iff {p : V × ((α : J) → E α)} :
+    sdiffL I J p = 0 ↔ ∀ α : J, α.val ∉ I → p.2 α = 0 := by
+  refine ⟨fun hp α hα ↦ ?_, fun hp ↦ funext fun α ↦ ?_⟩
+  · simpa using congrFun hp ⟨α.val, Finset.mem_sdiff.2 ⟨α.property, hα⟩⟩
+  · simpa using hp _ (Finset.mem_sdiff.1 α.property).2
+
+variable (J) in
+/-- Extending the obstruction coordinates of a point of `V × E_I` by zero to `V × E_J`. -/
+def extendL : (V × ((α : I) → E α)) →L[ℝ] V × ((α : J) → E α) :=
+  (ContinuousLinearMap.id ℝ V).prodMap (Finset.extendByZero₂L ℝ J)
+
+/-- Extending by zero keeps the base point and extends the coordinates `e_I` by zero. -/
+@[simp]
+theorem extendL_apply (p : V × ((α : I) → E α)) :
+    extendL J p = (p.1, Finset.extendByZero₂ J p.2) :=
+  Prod.ext rfl (Finset.extendByZero₂L_apply ℝ J _)
+
+/-- Extending by zero after forgetting the coordinates `e_(J \ I)` recovers a point at which they
+vanish. -/
+theorem extendL_forgetL (h : I ⊆ J) {w : V × ((α : J) → E α)} (hw : sdiffL I J w = 0) :
+    extendL J (forgetL h w) = w := by
+  rw [extendL_apply, forgetL_apply, Finset.extendByZero₂_restrict₂ h (sdiffL_eq_zero_iff.1 hw)]
+
+/-- Forgetting the coordinates `e_(J \ I)` after extending by zero is the identity. -/
+theorem forgetL_extendL (h : I ⊆ J) (p : V × ((α : I) → E α)) :
+    forgetL h (extendL J p) = p := by
+  rw [extendL_apply, forgetL_apply, Finset.restrict₂_extendByZero₂ h p.2]
+
+/-- The extra obstruction vanishes on points extended by zero. -/
+theorem sdiffL_extendL (p : V × ((α : I) → E α)) : sdiffL I J (extendL J p) = 0 :=
+  sdiffL_eq_zero_iff.2 fun α hα ↦ by
+    rw [extendL_apply]
+    exact Finset.extendByZero₂_of_notMem _ α hα
+
+variable (D s) in
+/-- Extending by zero does not change the thickened section. -/
+theorem thickenedSection_extendL (h : I ⊆ J) (p : V × ((α : I) → E α)) :
+    D.thickenedSection s J (extendL J p) = D.thickenedSection s I p := by
+  rw [extendL_apply]
+  exact thickenedSection_extendByZero₂ D s h p.1 p.2
+
+end Coordinates
 
 /-! ### The footprint maps -/
 
@@ -372,18 +472,18 @@ private theorem fderiv_footprintMap_eq_comp [DecidableEq A] (hU : IsOpen U)
     (hs : ContDiffOn ℝ 1 s U) {I J : Finset A} (h : I ⊆ J)
     (x : kuranishiZeroSet (D.kuranishi U s) I J) :
     fderiv ℝ (D.thickenedSection s I) (D.footprintMap U s h x).val =
-      (fderiv ℝ (D.thickenedSection s J) x.val.val).comp
-        ((ContinuousLinearMap.id ℝ V).prodMap (Finset.extendByZero₂L ℝ (M := E) (s := I) J)) := by
-  set ι := (ContinuousLinearMap.id ℝ V).prodMap (Finset.extendByZero₂L ℝ (M := E) (s := I) J)
-  have hcomp : D.thickenedSection s J ∘ ι = D.thickenedSection s I :=
-    funext fun ⟨b, e⟩ ↦ by simpa [ι] using thickenedSection_extendByZero₂ D s h b e
-  have hpx : ι (D.footprintMap U s h x).val = x.val.val := Prod.ext rfl
-    ((Finset.extendByZero₂L_apply ℝ J _).trans (Finset.extendByZero₂_restrict₂ h fun α hα ↦
-      mem_kuranishiZeroSet.1 x.property α hα))
+      (fderiv ℝ (D.thickenedSection s J) x.val.val).comp (extendL J) := by
+  have hcomp : D.thickenedSection s J ∘ extendL J = D.thickenedSection s I :=
+    funext (thickenedSection_extendL D s h)
+  have hpx : extendL J (D.footprintMap U s h x).val = x.val.val := by
+    rw [coe_footprintMap, ← forgetL_apply]
+    exact extendL_forgetL h (sdiffL_eq_zero_iff.2 fun α hα ↦
+      mem_kuranishiZeroSet.1 x.property α hα)
   have hd := (contDiffAt_thickenedSection hU hs D.contDiffOn_map
     x.val.property.1).differentiableAt one_ne_zero
   rw [← hpx] at hd
-  rw [← hcomp, fderiv_comp _ hd ι.differentiableAt, ι.fderiv, hpx]
+  rw [← hcomp, fderiv_comp _ hd (extendL (V := V) (E := E) J).differentiableAt,
+    (extendL (V := V) (E := E) J).fderiv, hpx]
 
 /-- A point of `Z_IJ` over the regular locus of `X_I` is in the regular locus of `X_J`: the
 derivative of `s_J` at it restricts to that of `s_I` on `V × E_I`. -/
@@ -400,38 +500,26 @@ theorem mem_regLocus_of_footprintMap_mem (hU : IsOpen U) (hs : ContDiffOn ℝ 1 
 
 variable [DecidableEq A]
 
-/-- The extra obstruction `E_J → E_(J \ I)`, the coordinates indexed by `J \ I`: Mathlib's
-`Pi.compRightL` along the inclusion, the bundled `Finset.restrict₂ Finset.sdiff_subset`. -/
-abbrev sdiffProj (I J : Finset A) :
-    ((α : J) → E α) →L[ℝ] ((α : ↥(J \ I)) → E α) :=
-  Pi.compRightL ℝ (fun β : J ↦ E β) fun α : ↥(J \ I) ↦ ⟨α.val, Finset.sdiff_subset α.property⟩
-
 /-- At a point of `Z_IJ` over the regular locus of `X_I`, the derivative of the thickened section
 `s_J` together with the extra obstruction `E_J → E_(J \ I)` is surjective. -/
-theorem surjective_fderiv_prod_sdiffProj (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U)
+theorem surjective_fderiv_prod_sdiffL (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U)
     {I J : Finset A} (h : I ⊆ J) (x : kuranishiZeroSet (D.kuranishi U s) I J)
     (hx : D.footprintMap U s h x ∈ D.regLocus U s I) :
-    Surjective ((fderiv ℝ (D.thickenedSection s J) x.val.val).prod
-      ((sdiffProj I J).comp (ContinuousLinearMap.snd ℝ V ((α : J) → E α)))) := by
+    Surjective ((fderiv ℝ (D.thickenedSection s J) x.val.val).prod (sdiffL I J)) := by
   set L := fderiv ℝ (D.thickenedSection s J) x.val.val
-  set ι := (ContinuousLinearMap.id ℝ V).prodMap (Finset.extendByZero₂L ℝ (M := E) (s := I) J)
   have hLι := fderiv_footprintMap_eq_comp hU hs h x
   rintro ⟨f, ε⟩
   -- The extension of `ε` by zero is a preimage under the extra obstruction.
-  have hw : sdiffProj I J (Finset.extendByZero₂ J ε) = ε := funext fun α ↦ by
-    rw [sdiffProj, Pi.compRightL_apply]
+  have hw : sdiffL I J ((0 : V), Finset.extendByZero₂ J ε) = ε := funext fun α ↦ by
+    rw [sdiffL_apply]
     exact Finset.extendByZero₂_of_mem (t := J) ε ⟨α, Finset.sdiff_subset α.property⟩ α.property
-  -- The extension by zero of `E_I` is killed by the extra obstruction.
-  have hι : ∀ u, sdiffProj (E := E) I J (ι u).2 = 0 := fun u ↦
-    funext fun α ↦ by simp [ι, (Finset.mem_sdiff.1 α.property).2]
   obtain ⟨u, hu⟩ := hx (f - L (0, Finset.extendByZero₂ J ε))
   rw [hLι] at hu
-  refine ⟨(0, Finset.extendByZero₂ J ε) + ι u, Prod.ext ?_ ?_⟩
-  · rw [ContinuousLinearMap.prod_apply, map_add, ← ContinuousLinearMap.comp_apply L ι u, hu,
-      add_sub_cancel]
-  · simp only [ContinuousLinearMap.prod_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.coe_snd', Prod.snd_add]
-    rw [map_add, hι, add_zero, hw]
+  refine ⟨(0, Finset.extendByZero₂ J ε) + extendL J u, Prod.ext ?_ ?_⟩
+  · rw [ContinuousLinearMap.prod_apply, map_add, ← ContinuousLinearMap.comp_apply L (extendL J) u,
+      hu, add_sub_cancel]
+  · -- The extension by zero of `E_I` is killed by the extra obstruction.
+    rw [ContinuousLinearMap.prod_apply, map_add (sdiffL I J), sdiffL_extendL, add_zero, hw]
 
 /-- The dimension count of the local product model: the kernel of the derivative of `s_J`
 together with the extra obstruction has dimension `dim V - dim F + dim E_I`. -/
@@ -462,9 +550,9 @@ theorem exists_openPartialHomeomorph_zeroSet [FiniteDimensional ℝ V] [FiniteDi
       ∃ e : OpenPartialHomeomorph (D.thickening U s J)
           (EuclideanSpace ℝ (Fin n) × ((α : ↥(J \ I)) → E α)),
         x.val ∈ e.source ∧ ∀ y ∈ e.source, (e y).2 = kuranishiSdiff (D.kuranishi U s) I J y := by
-  set P := (sdiffProj (E := E) I J).comp (ContinuousLinearMap.snd ℝ V ((α : J) → E α))
+  set P := sdiffL (V := V) (E := E) I J
   set G' := (fderiv ℝ (D.thickenedSection s J) x.val.val).prod P
-  have hsurj : Surjective G' := surjective_fderiv_prod_sdiffProj hU hs h x hx
+  have hsurj : Surjective G' := surjective_fderiv_prod_sdiffL hU hs h x hx
   have hG : HasStrictFDerivAt (fun q ↦ (D.thickenedSection s J q, P q)) G' x.val.val :=
     ((contDiffAt_thickenedSection hU hs D.contDiffOn_map x.val.property.1).hasStrictFDerivAt_fderiv
       one_ne_zero).prodMk P.hasStrictFDerivAt
@@ -497,7 +585,7 @@ theorem exists_openPartialHomeomorph_zeroSet [FiniteDimensional ℝ V] [FiniteDi
     exact ⟨hG.mem_implicitToOpenPartialHomeomorph_source _, x.val.property.1⟩
   · rw [OpenPartialHomeomorph.subtypeCoord_apply, hψ]
     funext α
-    simp [P, sdiffProj]
+    simp [P]
 
 /-! ### The atlas -/
 

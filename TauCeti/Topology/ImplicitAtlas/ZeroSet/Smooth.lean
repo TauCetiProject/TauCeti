@@ -10,8 +10,7 @@ public import TauCeti.Topology.ImplicitAtlas.ZeroSet
 public import TauCeti.Geometry.Manifold.RegularValue.Level.Open
 public import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
-import TauCeti.Analysis.Calculus.InverseFunctionTheorem
-import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
@@ -57,8 +56,9 @@ projections, so the remaining axioms are immediate, and the structures form a sm
 
 * `TauCeti.ImplicitAtlas.ThickeningData.isManifold_regLocus`: `X_I^reg` is a smooth manifold.
 * `TauCeti.ImplicitAtlas.ThickeningData.contMDiff_coe_regLocus`,
-  `TauCeti.ImplicitAtlas.ThickeningData.contMDiffAt_regLocus_iff`: smooth maps out of and into
-  `X_I^reg` are tested in `V × E_I`.
+  `TauCeti.ImplicitAtlas.ThickeningData.contMDiffAt_regLocus_iff`: the inclusion
+  `X_I^reg → V × E_I` is smooth, and smoothness of maps into `X_I^reg` is tested after composing
+  with it.
 * `TauCeti.ImplicitAtlas.ThickeningData.isSmoothEnhancement_zeroSetAtlas`: the zero-set atlas of a
   smooth map is a smooth implicit atlas.
 
@@ -84,20 +84,6 @@ variable {V F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddComm
 section Structure
 
 variable (D U s) in
-/-- The open set of `V × E_I` where the thickened section `s_I` is defined and has surjective
-derivative. The regular locus `X_I^reg` is the zero set of `s_I` in it. -/
-private def regularDomain (I : Finset A) : Set (V × ((α : I) → E α)) :=
-  {p | p ∈ D.thickeningDomain U I ∧ Surjective (fderiv ℝ (D.thickenedSection s I) p)}
-
-/-- The domain of regularity of the thickened section is open. -/
-private theorem isOpen_regularDomain [FiniteDimensional ℝ F] (hU : IsOpen U)
-    (hs : ContDiffOn ℝ 1 s U) (I : Finset A) : IsOpen (D.regularDomain U s I) := by
-  have hcd : ContDiffOn ℝ 1 (D.thickenedSection s I) (D.thickeningDomain U I) :=
-    fun p hp ↦ (contDiffAt_thickenedSection hU hs D.contDiffOn_map hp).contDiffWithinAt
-  exact (hcd.continuousOn_fderiv_of_isOpen (isOpen_thickeningDomain hU I)
-    le_rfl).isOpen_inter_preimage (isOpen_thickeningDomain hU I) isOpen_setOf_surjective
-
-variable (D U s) in
 /-- The regular locus `X_I^reg` as a subtype of `V × E_I`: the zero set of the thickened section
 in its domain of regularity. -/
 private abbrev RegLevel (I : Finset A) : Type _ :=
@@ -110,11 +96,17 @@ of maps `V → F` with obstruction spaces `E_α`. -/
 noncomputable def regLocusDim (I : Finset A) : ℕ :=
   finrank ℝ (V × ((α : I) → E α)) - finrank ℝ F
 
+variable (V F E) in
+/-- The dimension of the regular loci is `dim (V × E_I) - dim F`, truncated at zero. -/
+theorem regLocusDim_def (I : Finset A) :
+    regLocusDim V F E I = finrank ℝ (V × ((α : I) → E α)) - finrank ℝ F :=
+  (rfl)
+
 /-- The points of `X_I^reg` are the zeros of `s_I` in its domain of regularity. -/
 private theorem mem_regLevel_iff (I : Finset A) (p : V × ((α : I) → E α)) :
     (p ∈ D.thickening U s I ∧ Surjective (fderiv ℝ (D.thickenedSection s I) p)) ↔
       p ∈ D.regularDomain U s I ∧ D.thickenedSection s I p = 0 := by
-  rw [mem_thickening]
+  rw [mem_thickening, mem_regularDomain]
   exact ⟨fun ⟨⟨h₁, h₂⟩, h₃⟩ ↦ ⟨⟨h₁, h₃⟩, h₂⟩, fun ⟨⟨h₁, h₃⟩, h₂⟩ ↦ ⟨⟨h₁, h₂⟩, h₃⟩⟩
 
 /-- The thickened section is `C^n` at the points of `X_I^reg` when `s` and the maps `λ_α` are. -/
@@ -286,57 +278,12 @@ end Smooth
 
 section Coordinates
 
-variable [DecidableEq A] {I J : Finset A}
+variable {I J : Finset A}
 
-/-- Forgetting the coordinates `e_(J \ I)` of a point of `V × E_J`. -/
-private noncomputable def forgetL (h : I ⊆ J) :
-    (V × ((α : J) → E α)) →L[ℝ] V × ((α : I) → E α) :=
-  (ContinuousLinearMap.id ℝ V).prodMap
-    (Pi.compRightL ℝ (fun β : J ↦ E β) fun α : I ↦ ⟨α.val, h α.property⟩)
-
-omit [DecidableEq A] in
-private theorem forgetL_apply (h : I ⊆ J) (p : V × ((α : J) → E α)) :
-    forgetL h p = (p.1, Finset.restrict₂ (π := E) h p.2) :=
-  (rfl)
-
-/-- Extending the obstruction coordinates of a point of `V × E_I` by zero. -/
-private noncomputable def extendL (J : Finset A) :
-    (V × ((α : I) → E α)) →L[ℝ] V × ((α : J) → E α) :=
-  (ContinuousLinearMap.id ℝ V).prodMap (Finset.extendByZero₂L ℝ J)
-
-/-- The extra obstruction `(b, e) ↦ e_(J \ I)` on `V × E_J`. -/
-private noncomputable abbrev sdiffL (I J : Finset A) :
-    (V × ((α : J) → E α)) →L[ℝ] (α : ↥(J \ I)) → E α :=
-  (sdiffProj I J).comp (ContinuousLinearMap.snd ℝ V ((α : J) → E α))
-
-private theorem sdiffL_eq_zero_iff {p : V × ((α : J) → E α)} :
-    sdiffL I J p = 0 ↔ ∀ α : J, α.val ∉ I → p.2 α = 0 := by
-  refine ⟨fun hp α hα ↦ ?_, fun hp ↦ funext fun α ↦ ?_⟩
-  · simpa using congrFun hp ⟨α.val, Finset.mem_sdiff.2 ⟨α.property, hα⟩⟩
-  · simpa using hp _ (Finset.mem_sdiff.1 α.property).2
-
-private theorem extendL_apply (p : V × ((α : I) → E α)) :
-    extendL J p = (p.1, Finset.extendByZero₂ J p.2) :=
-  Prod.ext rfl (Finset.extendByZero₂L_apply ℝ J _)
-
-private theorem extendL_forgetL (h : I ⊆ J) {w : V × ((α : J) → E α)} (hw : sdiffL I J w = 0) :
-    extendL J (forgetL h w) = w :=
-  Prod.ext rfl ((Finset.extendByZero₂L_apply ℝ J _).trans
-    (Finset.extendByZero₂_restrict₂ h (sdiffL_eq_zero_iff.1 hw)))
-
-private theorem forgetL_extendL (h : I ⊆ J) (p : V × ((α : I) → E α)) :
-    forgetL h (extendL J p) = p :=
-  Prod.ext rfl ((congrArg _ (Finset.extendByZero₂L_apply ℝ J _)).trans
-    (Finset.restrict₂_extendByZero₂ h p.2))
-
-private theorem sdiffL_extendL (p : V × ((α : I) → E α)) : sdiffL I J (extendL J p) = 0 :=
-  sdiffL_eq_zero_iff.2 fun α hα ↦ (congrFun (Finset.extendByZero₂L_apply ℝ J p.2) α).trans
-    (Finset.extendByZero₂_of_notMem _ α hα)
-
-omit [DecidableEq A] in
 private theorem mem_thickeningDomain_forgetL (h : I ⊆ J) {w : V × ((α : J) → E α)}
-    (hw : w ∈ D.thickeningDomain U J) : forgetL h w ∈ D.thickeningDomain U I :=
-  mem_thickeningDomain.2 ⟨(mem_thickeningDomain.1 hw).1,
+    (hw : w ∈ D.thickeningDomain U J) : forgetL h w ∈ D.thickeningDomain U I := by
+  rw [forgetL_apply]
+  exact mem_thickeningDomain.2 ⟨(mem_thickeningDomain.1 hw).1,
     fun α ↦ (mem_thickeningDomain.1 hw).2 ⟨α.val, h α.property⟩⟩
 
 end Coordinates
@@ -362,27 +309,22 @@ private theorem exists_straightening (hU : IsOpen U) (hs : ContDiffOn ℝ ∞ s 
       Θ.source ⊆ D.regularDomain U s J ∩ forgetL h ⁻¹' D.regularDomain U s I ∧
       ContDiffOn ℝ ∞ Θ.symm Θ.target := by
   set G' := (fderiv ℝ (D.thickenedSection s J) q₀).prod (sdiffL (E := E) I J)
-  obtain ⟨π, hπ⟩ := G'.ker_closedComplemented_of_finiteDimensional_range
+  have hker := G'.ker_closedComplemented_of_finiteDimensional_range
+  set π := Classical.choose hker
   have hR : IsOpen (D.regularDomain U s J ∩ forgetL h ⁻¹' D.regularDomain U s I) :=
     (isOpen_regularDomain hU (hs.of_le (by simp)) J).inter
       ((isOpen_regularDomain hU (hs.of_le (by simp)) I).preimage (forgetL h).continuous)
   have hd : ∀ q ∈ D.regularDomain U s J ∩ forgetL h ⁻¹' D.regularDomain U s I,
       ContDiffAt ℝ ∞ (D.thickenedSection s J) q :=
-    fun q hq ↦ contDiffAt_thickenedSection hU hs hmap hq.1.1
+    fun q hq ↦ contDiffAt_thickenedSection hU hs hmap (mem_regularDomain.1 hq.1).1
   have hg : ContDiffOn ℝ ∞ (fun q ↦ ((D.thickenedSection s J q, sdiffL I J q), π q))
       (D.regularDomain U s J ∩ forgetL h ⁻¹' D.regularDomain U s I) := fun q hq ↦
     (((hd q hq).prodMk (sdiffL I J).contDiff.contDiffAt).prodMk
       π.contDiff.contDiffAt).contDiffWithinAt
-  let e := ContinuousLinearMap.equivProdOfSurjectiveOfIsCompl G' π (LinearMap.range_eq_top.2 hsurj)
-    (LinearMap.range_eq_of_proj (f := (π : _ →ₗ[ℝ] G'.ker)) hπ)
-    (LinearMap.isCompl_of_proj (f := (π : _ →ₗ[ℝ] G'.ker)) hπ)
-  have he : (e : _ →L[ℝ] _) =
+  have he : (G'.implicitCoordEquiv (LinearMap.range_eq_top.2 hsurj) hker : _ →L[ℝ] _) =
       fderiv ℝ (fun q ↦ ((D.thickenedSection s J q, sdiffL I J q), π q)) q₀ := by
-    rw [((((hd q₀ hq₀).differentiableAt (by simp)).hasFDerivAt.prodMk
-      (sdiffL I J).hasFDerivAt).prodMk π.hasFDerivAt).fderiv]
-    refine ContinuousLinearMap.ext fun v ↦ ?_
-    simp only [e, G', ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearMap.equivProdOfSurjectiveOfIsCompl_apply, ContinuousLinearMap.prod_apply]
+    rw [ContinuousLinearMap.coe_implicitCoordEquiv, ((((hd q₀ hq₀).differentiableAt
+      (by simp)).hasFDerivAt.prodMk (sdiffL I J).hasFDerivAt).prodMk π.hasFDerivAt).fderiv]
   obtain ⟨Θ, hΘ, hq, hsrc, hsymm⟩ :=
     ContDiffOn.exists_openPartialHomeomorph hg hR hq₀ (by simp) he
   exact ⟨G'.ker, π, Θ, fun q ↦ by rw [hΘ], hq, hsrc, hsymm⟩
@@ -399,12 +341,9 @@ variable (hU : IsOpen U) (hs : ContDiffOn ℝ ∞ s U)
     Surjective (fderiv ℝ (D.thickenedSection s I) (b, 0))) (h : I ⊆ J) {G : Type*}
   [NormedAddCommGroup G] [NormedSpace ℝ G] {π : (V × ((α : J) → E α)) →L[ℝ] G}
   {Θ : OpenPartialHomeomorph (V × ((α : J) → E α)) ((F × ((α : ↥(J \ I)) → E α)) × G)}
-  (hΘ : ∀ q, Θ q = ((D.thickenedSection s J q, sdiffProj I J q.2), π q))
+  (hΘ : ∀ q, Θ q = ((D.thickenedSection s J q, sdiffL I J q), π q))
   (hmap : ∀ α, ContDiffOn ℝ ∞ (D.map α) (D.domain α)) (hsymm : ContDiffOn ℝ ∞ Θ.symm Θ.target)
-  (hsrc : Θ.source ⊆ {q | (q ∈ D.thickeningDomain U J ∧
-      Surjective (fderiv ℝ (D.thickenedSection s J) q)) ∧
-    ((q.1, Finset.restrict₂ (π := E) h q.2) ∈ D.thickeningDomain U I ∧
-      Surjective (fderiv ℝ (D.thickenedSection s I) (q.1, Finset.restrict₂ (π := E) h q.2)))})
+  (hsrc : Θ.source ⊆ D.regularDomain U s J ∩ forgetL h ⁻¹' D.regularDomain U s I)
 
 omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ F] [∀ α, FiniteDimensional ℝ (E α)] in
 include hΘ hsrc in
@@ -414,10 +353,10 @@ private theorem symm_mem_thickening {t : (F × ((α : ↥(J \ I)) → E α)) × 
     (ht0 : t.1.1 = 0) :
     Θ.symm t ∈ D.thickening U s J ∧
       Surjective (fderiv ℝ (D.thickenedSection s J) (Θ.symm t)) := by
-  have hw := hsrc (Θ.map_target ht)
+  have hw := mem_regularDomain.1 (hsrc (Θ.map_target ht)).1
   have hΘw := hΘ (Θ.symm t)
   rw [Θ.right_inv ht] at hΘw
-  exact ⟨mem_thickening.2 ⟨hw.1.1, (congrArg (fun z ↦ z.1.1) hΘw).symm.trans ht0⟩, hw.1.2⟩
+  exact ⟨mem_thickening.2 ⟨hw.1, (congrArg (fun z ↦ z.1.1) hΘw).symm.trans ht0⟩, hw.2⟩
 
 omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ F] [∀ α, FiniteDimensional ℝ (E α)] in
 include hΘ hsrc in
@@ -427,16 +366,16 @@ private theorem forgetL_symm_mem_thickening {t : (F × ((α : ↥(J \ I)) → E 
     (ht : t ∈ Θ.target) (ht0 : t.1 = 0) :
     forgetL h (Θ.symm t) ∈ D.thickening U s I ∧
       Surjective (fderiv ℝ (D.thickenedSection s I) (forgetL h (Θ.symm t))) := by
-  have hw := hsrc (Θ.map_target ht)
+  obtain ⟨hJ, hI⟩ := hsrc (Θ.map_target ht)
+  rw [mem_preimage, mem_regularDomain] at hI
   have hΘw := hΘ (Θ.symm t)
   rw [Θ.right_inv ht] at hΘw
   have h₁ : D.thickenedSection s J (Θ.symm t) = 0 :=
-    (congrArg (fun z ↦ z.1.1) hΘw).symm.trans (by rw [ht0]; rfl)
+    (congrArg (fun z ↦ z.1.1) hΘw).symm.trans (by simp [ht0])
   have h₂ : sdiffL I J (Θ.symm t) = 0 :=
-    (congrArg (fun z ↦ z.1.2) hΘw).symm.trans (by rw [ht0]; rfl)
-  refine ⟨mem_thickening.2 ⟨mem_thickeningDomain_forgetL h hw.1.1, ?_⟩, hw.2.2⟩
-  rw [forgetL_apply, ← thickenedSection_extendByZero₂ D s h,
-    Finset.extendByZero₂_restrict₂ h (sdiffL_eq_zero_iff.1 h₂)]
+    (congrArg (fun z ↦ z.1.2) hΘw).symm.trans (by simp [ht0])
+  refine ⟨mem_thickening.2 ⟨mem_thickeningDomain_forgetL h (mem_regularDomain.1 hJ).1, ?_⟩, hI.2⟩
+  rw [← thickenedSection_extendL D s h, extendL_forgetL h h₂]
   exact h₁
 
 open scoped Classical in
@@ -489,14 +428,14 @@ include hΘ in
 /-- The straightened coordinates of a point of `X_J`. -/
 private theorem straighten_of_mem_thickening {q : V × ((α : J) → E α)}
     (hq : q ∈ D.thickening U s J) :
-    Θ q = ((0, sdiffProj I J q.2), π q) := by
+    Θ q = ((0, sdiffL I J q), π q) := by
   rw [hΘ, (mem_thickening.1 hq).2]
 
 omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ F] [∀ α, FiniteDimensional ℝ (E α)] in
 include hΘ in
 /-- The straightened coordinates of the point `Θ⁻¹ t`. -/
 private theorem straighten_symm {t : (F × ((α : ↥(J \ I)) → E α)) × G} (ht : t ∈ Θ.target) :
-    (D.thickenedSection s J (Θ.symm t), sdiffProj I J (Θ.symm t).2) = t.1 ∧
+    (D.thickenedSection s J (Θ.symm t), sdiffL I J (Θ.symm t)) = t.1 ∧
       π (Θ.symm t) = t.2 := by
   have hΘt := hΘ (Θ.symm t)
   rw [Θ.right_inv ht] at hΘt
@@ -507,14 +446,13 @@ include h hΘ in
 /-- The extension by zero of a point of `X_I` has straightened coordinates `((0, 0), k)`. -/
 private theorem straighten_extendL (z : D.thickening U s I) :
     Θ (extendL J z.val) = ((0, 0), π (extendL J z.val)) := by
-  have h₁ : D.thickenedSection s J (extendL J z.val) = 0 := by
-    rw [extendL_apply, thickenedSection_extendByZero₂ D s h]
-    exact (mem_thickening.1 z.property).2
-  rw [hΘ, h₁, show sdiffProj I J (extendL J z.val).2 = 0 from sdiffL_extendL z.val]
+  have h₁ : D.thickenedSection s J (extendL J z.val) = 0 :=
+    (thickenedSection_extendL D s h z.val).trans (mem_thickening.1 z.property).2
+  rw [hΘ, h₁, sdiffL_extendL]
 
 /-- The extra obstruction of the zero-set atlas is the coordinate projection `e ↦ e_(J \ I)`. -/
 private theorem kuranishiSdiff_zeroSetAtlas (y : D.thickening U s J) :
-    kuranishiSdiff (smoothAtlas hU hs hcover).kuranishi I J y = sdiffProj I J y.val.2 := by
+    kuranishiSdiff (smoothAtlas hU hs hcover).kuranishi I J y = sdiffL I J y.val := by
   funext α
   simp
 
@@ -653,7 +591,7 @@ private theorem straightTau_straightInv (x₀ : (smoothAtlas hU hs hcover).regLo
       coe_straightInv hU hs hcover h hΘ hsrc hz.2, hst.2, ← straighten_extendL h hΘ z.1.val,
       Θ.left_inv hz.1, forgetL_extendL]
   · exact (kuranishiSdiff_zeroSetAtlas hU hs hcover _).trans
-      ((congrArg (fun w ↦ sdiffProj I J w.2) (coe_straightInv hU hs hcover h hΘ hsrc hz.2)).trans
+      ((congrArg (sdiffL I J) (coe_straightInv hU hs hcover h hΘ hsrc hz.2)).trans
         (congrArg Prod.snd hst.1))
 
 include hmap hΘ hsrc hsymm in
@@ -758,7 +696,7 @@ theorem isSmoothEnhancement_zeroSetAtlas (hU : IsOpen U) (hs : ContDiffOn ℝ �
     rw [regLocus_zeroSetAtlas] at hy
     have hle := LinearMap.finrank_range_le (fderiv ℝ (D.thickenedSection s I) y.val).toLinearMap
     rw [LinearMap.range_eq_top.2 (mem_regLocus.1 hy), finrank_top] at hle
-    rw [regLocusDim, Nat.cast_sub hle]
+    rw [regLocusDim_def, Nat.cast_sub hle]
     simp only [finrank_prod, finrank_pi_fintype, Nat.cast_add, Nat.cast_sum]
     rw [Finset.sum_coe_sort I (fun α ↦ (finrank ℝ (E α) : ℤ))]
     ring
@@ -776,7 +714,8 @@ theorem isSmoothEnhancement_zeroSetAtlas (hU : IsOpen U) (hs : ContDiffOn ℝ �
     rw [regLocus_zeroSetAtlas, mem_regLocus, coe_footprintMap_zeroSetAtlas] at hxI
     have hdom := (mem_thickening.1 x.val.property).1
     have hq₀ : x.val.val ∈ D.regularDomain U s J ∩ forgetL h ⁻¹' D.regularDomain U s I :=
-      ⟨⟨hdom, mem_regLocus.1 hreg⟩, mem_thickeningDomain_forgetL h hdom, hxI⟩
+      ⟨mem_regularDomain.2 ⟨hdom, mem_regLocus.1 hreg⟩, mem_regularDomain.2
+        ⟨mem_thickeningDomain_forgetL h hdom, by rw [forgetL_apply]; exact hxI⟩⟩
     let xD : kuranishiZeroSet (D.kuranishi U s) I J :=
       ⟨x.val, mem_kuranishiZeroSet.2 fun α hα ↦ by
         simpa using mem_kuranishiZeroSet.1 x.property α hα⟩
@@ -784,7 +723,7 @@ theorem isSmoothEnhancement_zeroSetAtlas (hU : IsOpen U) (hs : ContDiffOn ℝ �
       rw [mem_regLocus, coe_footprintMap]
       exact hxI
     obtain ⟨G, π, Θ, hΘ, hq, hsrc, hsymm⟩ := exists_straightening hU hs hmap h hq₀
-      (surjective_fderiv_prod_sdiffProj hU (hs.of_le (by simp)) h xD hxD)
+      (surjective_fderiv_prod_sdiffL hU (hs.of_le (by simp)) h xD hxD)
     exact exists_isLocalDiffeomorphAt_of_straightening hU hs hcover h hΘ hmap hsymm hsrc x hx hq
 
 end Enhancement
