@@ -17,7 +17,7 @@ public import TauCeti.CategoryTheory.FiberedCategory.CoGrothendieck.Aut
 Let `G` be a group scheme over `S` and `M` a sheaf of modules on `G`, for instance a line bundle.
 Mumford's *theta group* `G(M)` consists of the pairs `(x, ψ)` of an `S`-point `x` of `G` and an
 isomorphism `ψ : M ≅ t_x^* M`, where `t_x` is the translation by `x`. Composing such pairs uses the
-comparison `(t_y ≫ t_x)^* ≅ t_y^* ⋙ t_x^*`-type isomorphisms of pullback functors, so this file
+comparison `(t_y ≫ t_x)^* ≅ t_x^* ⋙ t_y^*`-type isomorphisms of pullback functors, so this file
 realizes the pairs as automorphisms of the object `(G, M)` of the Grothendieck construction of the
 pseudofunctor `X ↦ X.Modules`, `f ↦ f^*` (`Descent.modulesPseudofunctor`), whose category
 structure already contains their coherence. The theta group

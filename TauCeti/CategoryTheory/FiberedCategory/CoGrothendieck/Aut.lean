@@ -16,7 +16,7 @@ Let `F : LocallyDiscrete 𝒮ᵒᵖ ⥤ᵖ Cat` be a pseudofunctor, `S` an objec
 of `F.obj ⟨op S⟩`. An automorphism of the object `(S, x)` of the Grothendieck construction `∫ᶜ F`
 is an automorphism `g` of `S` together with an isomorphism `x ≅ g^* x`, where `g^*` is the functor
 `F.map g.op`. Composition of such pairs involves the composition isomorphisms
-`(g ≫ h)^* ≅ g^* ⋙ h^*` of `F`, and the category structure of `∫ᶜ F` packages the coherence of
+`(g ≫ h)^* ≅ h^* ⋙ g^*` of `F`, and the category structure of `∫ᶜ F` packages the coherence of
 these isomorphisms, so `Aut (S, x)` is a group with no further work.
 
 This file describes this group by the sequence of groups
