@@ -34,6 +34,8 @@ universe u
 
 namespace SSet.Projective
 
+open SimplicialAction
+
 variable {G : SSet.{u}} [MonObj G] {K L : SSet.{u}} {A X E B : Mod SSet G}
   {i : K ⟶ L} {j : A ⟶ X} {p : E ⟶ B}
 
@@ -55,8 +57,9 @@ abbrev underlyingCotensorPullback (P : cotensorFunctor.PullbackObjObj i p) :
     rw [Mod.comp_hom'] at h
     exact h
 
-/-- Pushout-product of a simplicial monomorphism with a projective cofibration. -/
-theorem llp_rlp_monomorphisms_pushout [Mono i]
+/-- The pushout-product of a simplicial monomorphism with a projective cofibration
+is a projective cofibration. -/
+theorem llp_rlp_monomorphisms_tensorFunctor_pushoutObjObjι [Mono i]
     (hj : ((monomorphisms SSet).rlp.inverseImage (Mod.forget G)).llp j)
     (Q : tensorFunctor.PushoutObjObj i j) :
     ((monomorphisms SSet).rlp.inverseImage (Mod.forget G)).llp Q.ι := by
@@ -65,8 +68,9 @@ theorem llp_rlp_monomorphisms_pushout [Mono i]
   rw [cotensorAdjunction₂.hasLiftingProperty_iff Q P]
   exact hj _ ((underlyingCotensorPullback P).rlp_monomorphisms hp)
 
-/-- Pushout-product of a simplicial monomorphism with a projective trivial cofibration. -/
-theorem llp_fibrations_pushout [Mono i]
+/-- The pushout-product of a simplicial monomorphism with a projective trivial cofibration
+is a projective trivial cofibration. -/
+theorem llp_fibrations_tensorFunctor_pushoutObjObjι_of_llp [Mono i]
     (hj : ((fibrations SSet).inverseImage (Mod.forget G)).llp j)
     (Q : tensorFunctor.PushoutObjObj i j) :
     ((fibrations SSet).inverseImage (Mod.forget G)).llp Q.ι := by
@@ -76,8 +80,9 @@ theorem llp_fibrations_pushout [Mono i]
   rw [cotensorAdjunction₂.hasLiftingProperty_iff Q P]
   exact hj _ ((fibration_iff _).mp (fibration_pullbackObjObjπ (underlyingCotensorPullback P)))
 
-/-- Pushout-product of an anodyne extension with a projective cofibration. -/
-theorem llp_fibrations_pushout_of_anodyne (hi : anodyneExtensions i)
+/-- The pushout-product of an anodyne extension with a projective cofibration is a
+projective trivial cofibration. -/
+theorem llp_fibrations_tensorFunctor_pushoutObjObjι_of_anodyne (hi : anodyneExtensions i)
     (hj : ((monomorphisms SSet).rlp.inverseImage (Mod.forget G)).llp j)
     (Q : tensorFunctor.PushoutObjObj i j) :
     ((fibrations SSet).inverseImage (Mod.forget G)).llp Q.ι := by
@@ -90,6 +95,7 @@ theorem llp_fibrations_pushout_of_anodyne (hi : anodyneExtensions i)
 private lemma mapping_lifting (P : mappingFunctor.PullbackObjObj j p) (i : K ⟶ L)
     (h : ∀ Q : tensorFunctor.PushoutObjObj i j, HasLiftingProperty Q.ι p) :
     HasLiftingProperty i P.π := by
+  -- The left action of `G` on simplicial sets is definitionally tensoring on the left.
   have : PreservesColimitsOfSize.{u, u} (MonoidalLeftAction.actionLeft SSet G) :=
     inferInstanceAs (PreservesColimitsOfSize.{u, u} (tensorLeft G))
   let Q := Functor.PushoutObjObj.ofHasPushout tensorFunctor i j
@@ -97,33 +103,35 @@ private lemma mapping_lifting (P : mappingFunctor.PullbackObjObj j p) (i : K ⟶
 
 /-- The corner map of equivariant mapping spaces for a projective cofibration and a map
 whose underlying simplicial map is a Kan fibration is a Kan fibration. -/
-theorem fibration_mapping_corner
+theorem fibration_mappingFunctor_pullbackObjObjπ
     (hj : ((monomorphisms SSet).rlp.inverseImage (Mod.forget G)).llp j)
     [Fibration p.hom] (P : mappingFunctor.PullbackObjObj j p) :
     Fibration P.π := by
   rw [modelCategoryQuillen.fibration_iff]
   intro K L i hi
   exact mapping_lifting P i fun Q ↦
-    llp_fibrations_pushout_of_anodyne (le_llp_rlp _ i hi) hj Q p (mem_fibrations p.hom)
+    llp_fibrations_tensorFunctor_pushoutObjObjι_of_anodyne (le_llp_rlp _ i hi) hj Q p
+      (mem_fibrations p.hom)
 
 /-- When the projective cofibration is trivial, the mapping space corner lifts against
 every simplicial monomorphism. -/
-theorem rlp_monomorphisms_mapping_corner
+theorem rlp_monomorphisms_mappingFunctor_pullbackObjObjπ_of_llp
     (hj : ((fibrations SSet).inverseImage (Mod.forget G)).llp j)
     [Fibration p.hom] (P : mappingFunctor.PullbackObjObj j p) :
     (monomorphisms SSet).rlp P.π := by
   intro K L i hi
-  have : Mono i := hi
-  exact mapping_lifting P i fun Q ↦ llp_fibrations_pushout hj Q p (mem_fibrations p.hom)
+  rw [monomorphisms.iff] at hi
+  exact mapping_lifting P i fun Q ↦
+    llp_fibrations_tensorFunctor_pushoutObjObjι_of_llp hj Q p (mem_fibrations p.hom)
 
 /-- When the underlying fibration is trivial, the mapping space corner lifts against
 every simplicial monomorphism for any projective cofibration. -/
-theorem rlp_monomorphisms_mapping_corner_of_rlp
+theorem rlp_monomorphisms_mappingFunctor_pullbackObjObjπ_of_rlp
     (hj : ((monomorphisms SSet).rlp.inverseImage (Mod.forget G)).llp j)
     (hp : (monomorphisms SSet).rlp p.hom) (P : mappingFunctor.PullbackObjObj j p) :
     (monomorphisms SSet).rlp P.π := by
   intro K L i hi
-  have : Mono i := hi
-  exact mapping_lifting P i fun Q ↦ llp_rlp_monomorphisms_pushout hj Q p hp
+  rw [monomorphisms.iff] at hi
+  exact mapping_lifting P i fun Q ↦ llp_rlp_monomorphisms_tensorFunctor_pushoutObjObjι hj Q p hp
 
 end SSet.Projective

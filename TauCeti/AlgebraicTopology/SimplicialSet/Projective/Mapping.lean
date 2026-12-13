@@ -24,34 +24,49 @@ universe u
 
 namespace SSet.Projective
 
-variable {G : SSet.{u}} [MonObj G] {K L : SSet.{u}} {A X E B : Mod SSet G}
+open SimplicialAction
+
+variable {G : SSet.{u}} [MonObj G] {A X E B : Mod SSet G}
   {j : A ⟶ X} {p : E ⟶ B}
 
-private lemma mapping_lifting_of_initial (hA : IsInitial A) (i : K ⟶ L)
-    (h : ∀ Q : tensorFunctor.PushoutObjObj i j, HasLiftingProperty Q.ι p) :
-    HasLiftingProperty i ((Mod.ihom X).map p) := by
-  have : ((tensorFunctor (G := G)).obj K).IsLeftAdjoint := (cotensorAdjunction K).isLeftAdjoint
-  have : ((tensorFunctor (G := G)).obj L).IsLeftAdjoint := (cotensorAdjunction L).isLeftAdjoint
-  let Q := Functor.PushoutObjObj.ofIsInitialRight tensorFunctor i j hA
-  exact ((Mod.ihomAdjunction X).hasLiftingProperty_iff i p).mp (h Q)
+/-- The equivariant mapping space from an initial action is terminal. -/
+noncomputable def isTerminal_ihom_of_isInitial (hA : IsInitial A) (E : Mod SSet G) :
+    IsTerminal ((Mod.ihom A).obj E) := by
+  have initial (K : SSet.{u}) : IsInitial ((Mod.tensorLeft A).obj K) := by
+    have : (Mod.tensorRight (A := G) K).IsLeftAdjoint := (cotensorAdjunction K).isLeftAdjoint
+    exact hA.isInitialObj (Mod.tensorRight K) A
+  refine IsTerminal.ofUniqueHom (fun K ↦
+    (Mod.ihomAdjunction A).homEquiv K E ((initial K).to E)) ?_
+  intro K f
+  apply ((Mod.ihomAdjunction A).homEquiv K E).symm.injective
+  exact (initial K).hom_ext _ _
+
+private lemma preservesTerminal_mappingFunctor (hA : IsInitial A) (E : Mod SSet G) :
+    PreservesLimitsOfShape (Discrete PEmpty.{1}) (mappingFunctor.flip.obj E) := by
+  have : PreservesLimit (Functor.empty.{0} (Mod SSet G)ᵒᵖ) (mappingFunctor.flip.obj E) := by
+    apply preservesLimit_of_preserves_limit_cone hA.op
+    exact (isLimitMapConeEmptyConeEquiv _ _).symm (isTerminal_ihom_of_isInitial hA E)
+  exact preservesLimitsOfShape_pempty_of_preservesTerminal _
+
+private noncomputable abbrev mappingPullbackOfIsInitial (j : A ⟶ X) (p : E ⟶ B)
+    (hA : IsInitial A) : mappingFunctor.PullbackObjObj j p := by
+  have := preservesTerminal_mappingFunctor hA E
+  have := preservesTerminal_mappingFunctor hA B
+  exact Functor.PullbackObjObj.ofIsInitial mappingFunctor j p hA
 
 /-- Mapping out of a projectively cofibrant action preserves underlying Kan fibrations. -/
 theorem fibration_ihom_map (hA : IsInitial A)
     (hj : ((monomorphisms SSet).rlp.inverseImage (Mod.forget G)).llp j)
-    [Fibration p.hom] : Fibration ((Mod.ihom X).map p) := by
-  rw [modelCategoryQuillen.fibration_iff]
-  intro K L i hi
-  exact mapping_lifting_of_initial (j := j) hA i fun Q ↦
-    llp_fibrations_pushout_of_anodyne (le_llp_rlp _ i hi) hj Q p (mem_fibrations p.hom)
+    [Fibration p.hom] : Fibration ((Mod.ihom X).map p) :=
+  fibration_mappingFunctor_pullbackObjObjπ hj (mappingPullbackOfIsInitial j p hA)
 
 /-- Mapping out of a projectively cofibrant action preserves underlying trivial fibrations. -/
 theorem rlp_monomorphisms_ihom_map (hA : IsInitial A)
     (hj : ((monomorphisms SSet).rlp.inverseImage (Mod.forget G)).llp j)
     (hp : (monomorphisms SSet).rlp p.hom) :
-    (monomorphisms SSet).rlp ((Mod.ihom X).map p) := by
-  intro K L i hi
-  have : Mono i := hi
-  exact mapping_lifting_of_initial (j := j) hA i fun Q ↦ llp_rlp_monomorphisms_pushout hj Q p hp
+    (monomorphisms SSet).rlp ((Mod.ihom X).map p) :=
+  rlp_monomorphisms_mappingFunctor_pullbackObjObjπ_of_rlp hj hp
+    (mappingPullbackOfIsInitial j p hA)
 
 /-- Equivariant maps from a projectively cofibrant action to an action with Kan underlying
 simplicial set form a Kan complex. -/
