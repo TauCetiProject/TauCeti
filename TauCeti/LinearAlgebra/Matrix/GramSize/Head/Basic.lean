@@ -28,8 +28,10 @@ with parameters `p`, for `j ≤ ϱ`. Suppose that `s g` and `η w_p⁻¹ g` have
   (`TauCeti.GramSize.prod_mul_apply_eStar_mem_ofSize_of_splitWeylElement`): it is the minor of
   `s w_p η⁻¹` on the rows `e*₀, …, e*_{a-1}, i` and the columns `e₀, …, e_a`
   (`TauCeti.det_submatrix_mul_splitWeylElement`).
-* If `p` is a head of length `j` (`TauCeti.GramSize.IsHead`), then for `a < j` the units `p_a`,
-  `p_a⁻¹` and the entries of the column `s e*_a` have size `10n`, `n = ϱ + 1`
+* If `p` is a head of length `j` (`TauCeti.GramSize.IsHead`), then for `a < j` the column
+  `s e*_a` has size `8ϱ + 1` (`TauCeti.GramSize.IsHead.mulVec_single_eStar_mem_vecsOfSize`, after
+  `New.Floors.Size.dual_mem_vecsOfSize`), and the units `p_a`, `p_a⁻¹` and the entries of the
+  column `s e*_a` have size `10n`, `n = ϱ + 1`
   (`TauCeti.GramSize.IsHead.mem_ofSize_of_splitWeylElement`).
 * A Weyl matrix whose parameters and their inverses have size `i` has size `i`
   (`TauCeti.GramSize.splitWeylMatrix_mem_matsOfSize`).
@@ -158,6 +160,24 @@ theorem prod_mul_apply_eStar_mem_ofSize_of_splitWeylElement (hT : IsUnit T) {j :
 
 /-! ### Heads -/
 
+/-- **A head bounds the dual columns.** Let `p` be a head of length `j`, and let `s g` and
+`η w_p⁻¹ g` have size `1` for some `s, η ∈ Q_j`. Then for `a < j` the column `s e*_a` has size
+`8ϱ + 1`. -/
+theorem IsHead.mulVec_single_eStar_mem_vecsOfSize (hT : IsUnit T) {j : ℕ} {p : ℕ → Aˣ}
+    (hp : S.IsHead j p) {g η s : unitaryGroupOf (splitGram ϱ T)}
+    (hη : η ∈ partialUnitriangularSubgroup ϱ T j)
+    (hηg : ⟪η * (splitWeylElement j (fun a : Fin ϱ ↦ p a) T)⁻¹ * g⟫ ∈ S.matsOfSize 1)
+    (hs : s ∈ partialUnitriangularSubgroup ϱ T j) (hsg : ⟪s * g⟫ ∈ S.matsOfSize 1) {a : Fin ϱ}
+    (ha : (a : ℕ) < j) :
+    ⟪s⟫ *ᵥ Pi.single (.inr (.inr a)) 1 ∈ S.vecsOfSize (8 * ϱ + 1) := by
+  refine S.mem_vecsOfSize.2 fun i ↦ ?_
+  -- Dividing the Cramer bound by the product `p₀ ⋯ p_a`, whose inverse has size `1`.
+  have h := S.mul_mem (isHead_iff.mp hp ((a : ℕ) + 1) ha)
+    (S.prod_mul_apply_eStar_mem_ofSize_of_splitWeylElement hT p hη hηg hs hsg ha i)
+  rw [← mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mul] at h
+  rw [mulVec_single_one, col_apply]
+  exact S.mem_of_le h (by omega)
+
 /-- **A head bounds its entries and the dual columns.** Let `j ≤ ϱ`, let `p` be a head of length
 `j`, and let `s g` and `η w_p⁻¹ g` have size `1` for some `s, η ∈ Q_j`. Then for `a < j` the unit
 `p_a`, its inverse and the entries of the column `s e*_a` have size `10 (ϱ + 1)`. -/
@@ -179,10 +199,9 @@ theorem IsHead.mem_ofSize_of_splitWeylElement (hT : IsUnit T) {j : ℕ} (hj : j 
   refine ⟨?_, ?_, fun i ↦ ?_⟩
   · simpa only [h_succ, inv_mul_cancel_left] using h_quot ha.le ha
   · simpa only [h_succ, _root_.mul_inv_rev, inv_mul_cancel_right] using h_quot ha ha.le
-  · have h := S.mul_mem (isHead_iff.mp hp (a + 1) ha)
-      (S.prod_mul_apply_eStar_mem_ofSize_of_splitWeylElement hT p hη hηg hs hsg
-        (a := ⟨a, by omega⟩) ha i)
-    rw [← mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mul] at h
+  · have h := S.mem_vecsOfSize.1 (hp.mulVec_single_eStar_mem_vecsOfSize S hT hη hηg hs hsg
+      (a := ⟨a, by omega⟩) ha) i
+    rw [mulVec_single_one, col_apply] at h
     exact S.mem_of_le h (by omega)
 
 /-- A Weyl matrix whose parameters `p_a`, `a < l`, and their inverses have size `i` has size
