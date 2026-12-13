@@ -6,24 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Control.Observability
-import Mathlib.Algebra.Group.Pi.Units
 
 /-!
 # Hankel singular values from factored Gramians
 
 Let `P = U * Uᵀ` and `Q = L * Lᵀ` solve the controllability and observability Lyapunov
-equations. Given a singular value decomposition `Uᵀ * L = Z * diagonal η * Yᵀ`, the squares of
-the singular values are the roots of the characteristic polynomial of `P * Q`, with multiplicity.
-The identity `Matrix.charpoly_mul_gramians` in `TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal`
-uses only the factorization and orthogonality.
+equations. For a real singular value decomposition `Uᵀ * L = Z * diagonal η * Yᵀ` with square
+factors, the Hankel singular values `η i` are the nonnegative square roots of the eigenvalues
+of `P * Q`, counted with multiplicity. See `Matrix.charpoly_mul_gramians` in
+`TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal` for the characteristic polynomial.
 
-For a controllable and observable system these singular values are strictly positive. The theorem
-`Matrix.IsControllable.isUnit_of_lyapunov` makes `P` invertible. Applying it to the dual
-system gives invertibility of `Q`.
+For a controllable and observable system, both Lyapunov solutions have nonzero determinant.
+Thus none of the diagonal entries can vanish, even for arbitrary square outer factors
+`Z` and `Y`. Without orthogonality these entries need not be singular values.
 
 ## Main results
 
-* `Matrix.IsControllable.hankelSingularValues_pos`: positivity over a linearly ordered field.
+* `Matrix.IsControllable.diagonal_entry_pos_of_gramian_factorization`: each nonnegative
+  diagonal entry is positive over a linearly ordered commutative ring.
 
 ## References
 
@@ -37,23 +37,26 @@ namespace Matrix
 
 variable {n m p : Type*} [Fintype n] [DecidableEq n]
 
-variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Fintype m]
+variable {K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] [Fintype m]
   {A : Matrix n n K} {B : Matrix n m K}
 
-/-- Strict positivity of the Hankel singular values for a controllable and observable
-realization. Orthogonality of the outer factors is not needed for this part. -/
-theorem IsControllable.hankelSingularValues_pos [Fintype p] {C : Matrix p n K}
+/-- For a controllable and observable system with factored Lyapunov solutions `U * Uᵀ` and
+`L * Lᵀ`, each nonnegative diagonal entry in a square factorization
+`Uᵀ * L = Z * diagonal η * Yᵀ` is strictly positive. The outer factors need not be orthogonal. -/
+theorem IsControllable.diagonal_entry_pos_of_gramian_factorization [Fintype p] {C : Matrix p n K}
     (hc : IsControllable A B) (ho : IsObservable A C) {U L Z Y : Matrix n n K} {η : n → K}
     (hP : A * (U * Uᵀ) + U * Uᵀ * Aᵀ + B * Bᵀ = 0)
     (hQ : Aᵀ * (L * Lᵀ) + L * Lᵀ * A + Cᵀ * C = 0)
-    (h : Uᵀ * L = Z * diagonal η * Yᵀ) (hη : ∀ i, 0 ≤ η i) (i : n) : 0 < η i := by
-  have hU := hc.isUnit_of_lyapunov (isSymm_mul_transpose_self U) hP
-  have ht := (isObservable_iff_isControllable_transpose A C).mp ho
-  have hL := ht.isUnit_of_lyapunov (isSymm_mul_transpose_self L)
-    (by simpa only [transpose_transpose] using hQ)
-  have hu := (isUnit_of_mul_isUnit_right hU).mul (isUnit_of_mul_isUnit_left hL)
-  rw [h] at hu
-  have hd := isUnit_of_mul_isUnit_right (isUnit_of_mul_isUnit_left hu)
-  exact lt_of_le_of_ne (hη i) (Pi.isUnit_iff.mp (isUnit_diagonal.mp hd) i).ne_zero.symm
+    (h : Uᵀ * L = Z * diagonal η * Yᵀ) (i : n) (hη : 0 ≤ η i) : 0 < η i := by
+  have hU := hc.isObservable_transpose.det_ne_zero_of_lyapunov (isSymm_mul_transpose_self U)
+    (by simpa only [transpose_transpose] using hP)
+  have hL := ho.det_ne_zero_of_lyapunov (isSymm_mul_transpose_self L) hQ
+  rw [det_mul, det_transpose] at hU hL
+  have hd : (Uᵀ * L).det ≠ 0 := by
+    rw [det_mul, det_transpose]
+    exact mul_ne_zero (mul_ne_zero_iff.mp hU).1 (mul_ne_zero_iff.mp hL).1
+  rw [h, det_mul, det_mul, det_diagonal] at hd
+  have hp := (mul_ne_zero_iff.mp (mul_ne_zero_iff.mp hd).1).2
+  exact lt_of_le_of_ne hη (Finset.prod_ne_zero_iff.mp hp i (Finset.mem_univ i)).symm
 
 end Matrix

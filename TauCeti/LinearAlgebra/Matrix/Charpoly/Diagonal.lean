@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 import TauCeti.Algebra.BigOperators.Finset.Periodic
@@ -28,8 +27,9 @@ entries of a diagonalisation are the characteristic roots of the matrix.
 
 ## Main results
 
-* `Matrix.charpoly_mul_gramians` — a diagonal factorization of `Uᵀ * L` gives the characteristic
-  polynomial of the product of the two Gram matrices `U * Uᵀ` and `L * Lᵀ`.
+* `Matrix.charpoly_mul_gramians` — an orthogonal factorization of `Uᵀ * L` with diagonal
+  entries `η i` gives the characteristic polynomial of `U * Uᵀ * (L * Lᵀ)` as the product of
+  `X - C (η i ^ 2)`, padded with powers of `X` for a thin factorization.
 * `Matrix.roots_charpoly_diagonal` — the characteristic roots of a diagonal are its entries.
 * `Matrix.charpoly_eq_prod_of_mul_eq_mul_diagonal`, `Matrix.roots_charpoly_of_mul_eq_mul_diagonal`,
   `Matrix.mem_roots_charpoly_of_mul_eq_mul_diagonal` — the diagonal entries of a diagonalisation
@@ -73,30 +73,30 @@ theorem det_eq_prod_of_mul_eq_mul_diagonal {M : Matrix ι ι R} {P : GL ι R} {d
     (hP : M * P = P * diagonal d) : M.det = ∏ i, d i := by
   rw [(Units.eq_mul_inv_iff_mul_eq (c := P)).2 hP, det_units_conj, det_diagonal]
 
-/-- Cyclically permuting the factors in the Gramian product gives the characteristic
-polynomial of the squared singular values. This identity is purely algebraic. -/
-theorem charpoly_mul_gramians
-    {U L Z Y : Matrix ι ι R} {η : ι → R} (hZ : Z ∈ orthogonalGroup ι R)
-    (hY : Y ∈ orthogonalGroup ι R) (h : Uᵀ * L = Z * diagonal η * Yᵀ) :
-    (U * Uᵀ * (L * Lᵀ)).charpoly = ∏ i, (Polynomial.X - Polynomial.C (η i ^ 2)) := by
-  have hYY : Yᵀ * Y = 1 := (mem_orthogonalGroup_iff' _ _).mp hY
-  have hZZ : Zᵀ * Z = 1 := (mem_orthogonalGroup_iff' _ _).mp hZ
-  have hprod : (Uᵀ * L) * (Uᵀ * L)ᵀ = Z * diagonal (fun i => η i ^ 2) * Zᵀ := by
-    calc
-      _ = Z * diagonal η * (Yᵀ * Y) * (Z * diagonal η)ᵀ := by
-        rw [h, transpose_mul, transpose_transpose]
-        simp only [Matrix.mul_assoc]
-      _ = Z * (diagonal η * diagonal η) * Zᵀ := by
-        rw [hYY, Matrix.mul_one]
-        simp only [transpose_mul, diagonal_transpose, Matrix.mul_assoc]
-      _ = _ := by simp only [diagonal_mul_diagonal, sq]
+/-- If `Uᵀ * L = Z * diagonal η * Yᵀ` with orthonormal columns in `Z` and `Y`, the
+characteristic polynomial of the Gram matrix product `U * Uᵀ * (L * Lᵀ)` has one factor
+`X - C (η i ^ 2)` per diagonal entry and one factor `X` per remaining state dimension. -/
+theorem charpoly_mul_gramians {u v r : Type*} [Fintype u] [Fintype v] [Fintype r] [DecidableEq r]
+    (U : Matrix ι u R) {L : Matrix ι v R} {Z : Matrix u r R} {Y : Matrix v r R} {η : r → R}
+    (hr : Fintype.card r ≤ Fintype.card ι) (hZ : Zᵀ * Z = 1) (hY : Yᵀ * Y = 1)
+    (h : Uᵀ * L = Z * diagonal η * Yᵀ) :
+    (U * Uᵀ * (L * Lᵀ)).charpoly =
+      X ^ (Fintype.card ι - Fintype.card r) * ∏ i, (X - C (η i ^ 2)) := by
+  have ht : Lᵀ * U = Y * diagonal η * Zᵀ := by
+    simpa only [transpose_mul, transpose_transpose, diagonal_transpose, Matrix.mul_assoc]
+      using congrArg Matrix.transpose h
+  have hd : Yᵀ * (Lᵀ * U) * Z = diagonal η := by
+    rw [ht, ← Matrix.mul_assoc Yᵀ, ← Matrix.mul_assoc Yᵀ, hY, Matrix.one_mul,
+      Matrix.mul_assoc, hZ, Matrix.mul_one]
   calc
-    _ = ((Uᵀ * L) * (Uᵀ * L)ᵀ).charpoly := by
-      rw [Matrix.mul_assoc, charpoly_mul_comm U]
-      simp only [transpose_mul, transpose_transpose, Matrix.mul_assoc]
-    _ = (diagonal (fun i => η i ^ 2) * (Zᵀ * Z)).charpoly := by
-      rw [hprod, Matrix.mul_assoc, charpoly_mul_comm Z, Matrix.mul_assoc]
-    _ = _ := by rw [hZZ, Matrix.mul_one, charpoly_diagonal]
+    _ = (U * Z * (diagonal η * (Yᵀ * Lᵀ))).charpoly := by
+      rw [← Matrix.mul_assoc (U * Uᵀ), Matrix.mul_assoc U Uᵀ L, h]
+      simp only [Matrix.mul_assoc]
+    _ = X ^ (Fintype.card ι - Fintype.card r) *
+        (diagonal η * (Yᵀ * (Lᵀ * U) * Z)).charpoly := by
+      rw [charpoly_mul_comm_of_le _ _ hr]
+      simp only [Matrix.mul_assoc]
+    _ = _ := by rw [hd, diagonal_mul_diagonal, charpoly_diagonal]; simp only [sq]
 
 variable [IsDomain R]
 
