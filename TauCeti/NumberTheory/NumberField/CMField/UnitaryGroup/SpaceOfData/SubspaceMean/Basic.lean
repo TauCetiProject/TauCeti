@@ -36,6 +36,8 @@ probability), `Λ₀` is invariant under the operators `ϱ (x⁻¹ a)` for all `
   `Λ (ϱ (x⁻¹ a) f)` of the mean, `a` a representative of each class, is integrable.
 * `TauCeti.FramedHermitianSpace.apply_dataHeisenbergRep_out_mk`: the integrand at the class of
   an adelic point `a` is `Λ (ϱ (x⁻¹ a) f)`.
+* `TauCeti.FramedHermitianSpace.apply_dataHeisenbergRep_frameCoords_symm_algebraMap_comp_add`:
+  `Λ (ϱ (x⁻¹ (γ + a)) f) = Λ (ϱ (x⁻¹ a) f)` for `γ ∈ Z` and `a ∈ Z(𝔸)`.
 * `TauCeti.FramedHermitianSpace.norm_subspaceMean_le`: `‖Λ₀‖ ≤ ν(Z(𝔸) / Z(E)) ‖Λ‖`.
 * `TauCeti.FramedHermitianSpace.subspaceMean_apply_dataHeisenbergRep`: for measurable addition
   and a right-invariant measure, `Λ₀ (ϱ (x⁻¹ a) f) = Λ₀ f` for `a ∈ Z(𝔸)`.
@@ -95,6 +97,20 @@ theorem apply_dataHeisenbergRep_out_mk (a : Z.adelicPoints) (f : W.spaceOfData s
     (fun b _ hγ ↦ (W.dataHeisenbergRep s).apply_map_add_of_mem
       (V.adelicHeisenbergDatum_adelicPointsFrameCoords_eq_one _ _ hZ)
       (fun _ hγ ↦ V.apply_dataHeisenbergRep_adelicPointsFrameCoords_of_mem W hℓ hγ) f b hγ) a
+
+include hZ hℓ in
+/-- An invariant form does not see the rational part of a translation along `Z(𝔸)`:
+`Λ (ϱ (x⁻¹ (γ + a)) f) = Λ (ϱ (x⁻¹ a) f)` for `γ ∈ Z` and an adelic point `a` of `Z`. -/
+theorem apply_dataHeisenbergRep_frameCoords_symm_algebraMap_comp_add {γ : ι → E} (hγ : γ ∈ Z)
+    {a : ι → 𝔸[E]} (ha : a ∈ Z.adelicPoints) (f : W.spaceOfData s) :
+    ℓ (W.dataHeisenbergRep s (V.frameCoords.symm (algebraMap E 𝔸[E] ∘ γ + a)) f) =
+      ℓ (W.dataHeisenbergRep s (V.frameCoords.symm a) f) := by
+  have h_iso := V.adelicHeisenbergDatum_adelicPointsFrameCoords_eq_one (W.j / 2)
+    W.half_j_mem_skewAdjoint hZ ⟨algebraMap E 𝔸[E] ∘ γ,
+      Submodule.algebraMap_comp_mem_adelicPoints hγ⟩ ⟨a, ha⟩
+  simp only [adelicPointsFrameCoords_apply] at h_iso
+  rw [map_add, HeisenbergDatum.Representation.apply_add_of_apply_eq_one _ h_iso,
+    ← rationalVectors_eq_frameCoords_symm, hℓ γ hγ]
 
 variable [MeasurableSpace (Z.adelicPoints ⧸ Z.rationalPoints)]
   [OpensMeasurableSpace (Z.adelicPoints ⧸ Z.rationalPoints)]

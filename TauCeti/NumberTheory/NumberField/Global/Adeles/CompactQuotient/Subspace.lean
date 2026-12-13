@@ -43,6 +43,9 @@ compactness holds for all subspaces of `K^ι`.
   `F.comp (algebraMap K 𝔸[K])` with the embedding of `K` commutes with `star`.
 * `Submodule.mem_adelicPoints_iff_exists_sum_smul`: the adelic points of `Z` are the
   `𝔸[K]`-combinations of the images of a basis of `Z`.
+* `TauCeti.adelicPoints_span`, `TauCeti.mem_adelicPoints_span_range_iff`: the adelic points of
+  the span of a set of vectors are the `𝔸[K]`-span of their images, and for finitely many vectors
+  their adelic combinations.
 * `Submodule.exists_isCompact_forall_exists_sub_mem_rationalPoints`: a compact set of
   representatives for `Z(𝔸) / Z(K)`.
 * `Submodule.compactSpace_adelicPoints_quotient`: the quotient `Z(𝔸) / Z(K)` is compact.
@@ -157,6 +160,22 @@ theorem mem_adelicPoints_iff_exists_sum_smul {Z : Submodule K (ι → K)} {d : T
   · rintro ⟨a, rfl⟩
     exact Submodule.sum_mem _ fun j _ ↦
       Submodule.smul_mem _ _ (algebraMap_comp_mem_adelicPoints (b j).property)
+
+/-- The adelic points of the span of a set `S` of vectors are the `𝔸[K]`-span of the
+coordinatewise images of the vectors of `S`. -/
+theorem _root_.TauCeti.adelicPoints_span (S : Set (ι → K)) :
+    (span K S).adelicPoints = span 𝔸[K] ((fun z i ↦ algebraMap K 𝔸[K] (z i)) '' S) := by
+  rw [adelicPoints, map_span, span_span_of_tower]
+  rfl
+
+/-- The adelic points of the span of finitely many vectors `z i` are the adelic combinations
+`∑ i, c i • z i` of the `z i`. -/
+theorem _root_.TauCeti.mem_adelicPoints_span_range_iff {κ : Type*} [Fintype κ] (z : κ → ι → K)
+    (a : ι → 𝔸[K]) :
+    a ∈ (span K (Set.range z)).adelicPoints ↔
+      ∃ c : κ → 𝔸[K], ∑ i, c i • (fun k ↦ algebraMap K 𝔸[K] (z i k)) = a := by
+  rw [TauCeti.adelicPoints_span, ← Set.range_comp, mem_span_range_iff_exists_fun]
+  rfl
 
 /-- **A compact set of representatives for `Z(𝔸) / Z(K)`.** For a finite-dimensional subspace `Z`
 of `ι → K` there is a compact set `C` of adelic points of `Z` such that every adelic point of `Z`
