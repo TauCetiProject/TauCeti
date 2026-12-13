@@ -304,9 +304,11 @@ theorem orderOf_b : orderOf b = 5 := by
 theorem orderOf_a_mul_b : orderOf (a * b) = 14 := by
   rw [a_def, b_def, ← map_mul, orderOf_injective _ PackedMatrix.toGL_injective]
   refine orderOf_eq_of_pow_and_pow_div_prime (by decide +kernel) fun p hp hdiv ↦ ?_
-  rw [show (14 : ℕ) = 2 * 7 by norm_num, hp.dvd_mul, Nat.prime_dvd_prime_iff_eq hp (by decide),
-    Nat.prime_dvd_prime_iff_eq hp (by decide)] at hdiv
-  rcases hdiv with rfl | rfl <;> decide +kernel
+  have hle : p ≤ 14 := Nat.le_of_dvd (by norm_num) hdiv
+  have h : p = 2 ∨ p = 7 := by
+    revert hp hdiv
+    interval_cases p <;> decide
+  rcases h with rfl | rfl <;> decide +kernel
 
 /-- The word `a * b * a * b * a * b * b` in the two generators has order `67`. -/
 @[simp]
