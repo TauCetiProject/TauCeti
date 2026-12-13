@@ -15,8 +15,8 @@ import TauCeti.Analysis.Normed.Algebra.Exponential
 
 If an element `x` of a complete normed algebra over `ℝ` or `ℂ` satisfies `x * x = c • x` for a
 nonzero scalar `c`, then `c⁻¹ • x` is idempotent, and the exponential of `z • x` is
-`1 + ((exp (c * z) - 1) / c) • x`. Rate matrices of rank one, such as the generator of a
-continuous-time Markov chain on two states, are of this form.
+`1 + ((exp (c * z) - 1) / c) • x`. A square matrix of rank one satisfies `x * x = c • x` with
+`c` its trace; the generator of a continuous-time Markov chain on two states is an example.
 
 ## Main statements
 

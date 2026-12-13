@@ -21,11 +21,11 @@ For real rates `a` and `b` with `a + b ≠ 0` and `Q = twoStateGenerator a b`, t
 multiple of an idempotent and its exponential has this closed form. When `a + b = 0` the square
 of `Q` vanishes and `exp (t • Q) = 1 + t • Q` (`TauCeti.exp_smul_twoStateGenerator_of_add_eq_zero`).
 
-For nonnegative rates and `t ≥ 0`, the entry `(i, j)` of `exp (t • Q)` is the probability that
-the chain started in `i` is in `j` at time `t`. The entries are
-`b / (a + b) + (a / (a + b)) e^(-(a + b) t)` on the diagonal from `0`, and the analogous
-expressions for the other entries (`TauCeti.exp_smul_twoStateGenerator_apply_zero_zero` and the
-three lemmas that follow it). The rates in this file are arbitrary reals.
+When `a + b ≠ 0`, the entry `(0, 0)` of `exp (t • Q)` is
+`b / (a + b) + (a / (a + b)) e^(-(a + b) t)`, and the other three entries have the analogous
+closed forms (`TauCeti.exp_smul_twoStateGenerator_apply_zero_zero` and the three lemmas that
+follow it). For nonnegative rates these entries are the transition probabilities of the
+two-state chain of the reference below. The rates in this file are arbitrary reals.
 
 ## Main statements
 
