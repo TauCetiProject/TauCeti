@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Pasting
 
 /-!
 # Strict double functors on globular cells
@@ -127,6 +128,36 @@ theorem verticalCompComparison_inv_app (F : StrictDoubleFunctor D₁ D₂) {a b 
     (p : D₁.VerticalGlobular a b) (q : D₁.VerticalGlobular b c) :
     (F.verticalCompComparison a b c).inv.app (p, q) =
       eqToHom (HorizontalGlobular.ext (F.vMap_comp p.edge q.edge)).symm := (rfl)
+
+/-- Applying a strict double functor's horizontal globular action to a pasted horizontal
+globular isomorphism equals pasting the mapped isomorphisms, conjugated by
+`horizontalCompComparison`. -/
+theorem horizontalGlobularFunctor_mapIso_hCompIso (F : StrictDoubleFunctor D₁ D₂)
+    {a b c : O₁} {p p' : Edge H₁ a b} {q q' : Edge H₁ b c}
+    (ep : D₁.HorizontalIso p p') (eq : D₁.HorizontalIso q q') :
+    (F.horizontalGlobularFunctor a c).mapIso (D₁.hCompIso ep eq) =
+      (F.horizontalCompComparison a b c).app (⟨p⟩, ⟨q⟩) ≪≫
+        D₂.hCompIso ((F.horizontalGlobularFunctor a b).mapIso ep)
+          ((F.horizontalGlobularFunctor b c).mapIso eq) ≪≫
+        ((F.horizontalCompComparison a b c).app (⟨p'⟩, ⟨q'⟩)).symm := by
+  apply Iso.ext
+  erw [Functor.mapIso_hom, hCompIso_hom, hCompHom_def, Iso.trans_hom, Iso.trans_hom,
+    Iso.symm_hom, hCompIso_hom, hCompHom_def]
+  exact (NatIso.naturality_2 (F.horizontalCompComparison a b c)
+    ((ep.hom, eq.hom) : (⟨p⟩, ⟨q⟩) ⟶ (⟨p'⟩, ⟨q'⟩))).symm
+
+/-- Applying a strict double functor's vertical globular action to a pasted vertical globular
+isomorphism equals pasting the mapped isomorphisms, conjugated by `verticalCompComparison`.
+Obtained from `horizontalGlobularFunctor_mapIso_hCompIso` by transposition. -/
+theorem verticalGlobularFunctor_mapIso_hCompIso (F : StrictDoubleFunctor D₁ D₂)
+    {a b c : O₁} {l l' : Edge V₁ a b} {r r' : Edge V₁ b c}
+    (el : D₁.VerticalIso l l') (er : D₁.VerticalIso r r') :
+    (F.verticalGlobularFunctor a c).mapIso (D₁.transpose.hCompIso el er) =
+      (F.verticalCompComparison a b c).app (⟨l⟩, ⟨r⟩) ≪≫
+        D₂.transpose.hCompIso ((F.verticalGlobularFunctor a b).mapIso el)
+          ((F.verticalGlobularFunctor b c).mapIso er) ≪≫
+        ((F.verticalCompComparison a b c).app (⟨l'⟩, ⟨r'⟩)).symm :=
+  F.transpose.horizontalGlobularFunctor_mapIso_hCompIso el er
 
 section BoundaryChange
 

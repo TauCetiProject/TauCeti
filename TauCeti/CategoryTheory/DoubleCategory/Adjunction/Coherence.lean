@@ -644,32 +644,13 @@ theorem rebracketHorizontalIso_comp {a b c : FreeBicategory B}
         (rebracketHorizontalIso hf) (rebracketHorizontalIso hg) ≪≫
       (horizontalRepresentation B).mulIso
         (FreeBicategory.liftHom (Prefunctor.id B) f')
-        (FreeBicategory.liftHom (Prefunctor.id B) g') := by
-  have hm₁ :
-      ((matesDoubleIso B).hom.horizontalGlobularFunctor
-          ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj c)).mapIso
-        ((leftAdjointDoubleCategory.horizontalRepresentation B).mulIso
-          (FreeBicategory.liftHom (Prefunctor.id B) f)
-          (FreeBicategory.liftHom (Prefunctor.id B) g)) =
-      (horizontalRepresentation B).mulIso
-        (FreeBicategory.liftHom (Prefunctor.id B) f)
-        (FreeBicategory.liftHom (Prefunctor.id B) g) :=
-    Iso.ext (HorizontalGlobular.hom_ext (horizontalRepresentation_mulIso_hom B _ _).symm)
-  have hm₂ :
-      ((matesDoubleIso B).hom.horizontalGlobularFunctor
-          ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj c)).mapIso
-        ((leftAdjointDoubleCategory.horizontalRepresentation B).mulIso
-          (FreeBicategory.liftHom (Prefunctor.id B) f')
-          (FreeBicategory.liftHom (Prefunctor.id B) g')) =
-      (horizontalRepresentation B).mulIso
-        (FreeBicategory.liftHom (Prefunctor.id B) f')
         (FreeBicategory.liftHom (Prefunctor.id B) g') :=
-    Iso.ext (HorizontalGlobular.hom_ext (horizontalRepresentation_mulIso_hom B _ _).symm)
-  exact (congrArg _ (leftAdjointDoubleCategory.rebracketHorizontalIso_comp hf hg)).trans
+  (congrArg _ (leftAdjointDoubleCategory.rebracketHorizontalIso_comp hf hg)).trans
     ((Functor.mapIso_trans _ _ _).trans
-      (congrArg₂ (· ≪≫ ·) (congrArg Iso.symm hm₁)
+      (congrArg₂ (· ≪≫ ·) (congrArg Iso.symm (mates_horizontalGlobularFunctor_mapIso_mulIso _ _))
         ((Functor.mapIso_trans _ _ _).trans
-          (congrArg₂ (· ≪≫ ·) (mates_horizontalGlobularFunctor_mapIso_hCompIso _ _) hm₂))))
+          (congrArg₂ (· ≪≫ ·) (mates_horizontalGlobularFunctor_mapIso_hCompIso _ _)
+            (mates_horizontalGlobularFunctor_mapIso_mulIso _ _)))))
 
 /-- Every formal coherence isomorphism lifts in `rightAdjointDoubleCategory B` to the singleton
 image of its evaluated `2`-isomorphism. -/

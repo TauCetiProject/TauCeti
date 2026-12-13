@@ -527,6 +527,25 @@ theorem mates_inv_map_reduceCellEquiv_symm {a b c d : B}
   erw [hβ]
   exact (DoubleCategoryStruct.Cell.cast_heq ..).symm
 
+/-- Taking mates carries the left-adjoint horizontal binary representation comparison
+`mulIso` to the right-adjoint one. -/
+@[simp]
+theorem mates_horizontalGlobularFunctor_mapIso_mulIso {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    ((matesDoubleIso B).hom.horizontalGlobularFunctor a c).mapIso
+        ((leftAdjointDoubleCategory.horizontalRepresentation B).mulIso f g) =
+      (horizontalRepresentation B).mulIso f g :=
+  rfl
+
+/-- Taking mates carries the left-adjoint vertical binary representation comparison `mulIso`
+to the right-adjoint one. -/
+@[simp]
+theorem mates_verticalGlobularFunctor_mapIso_mulIso {a b c : B}
+    (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    ((matesDoubleIso B).hom.verticalGlobularFunctor a c).mapIso
+        ((leftAdjointDoubleCategory.verticalRepresentation B).mulIso f g) =
+      (verticalRepresentation B).mulIso f g :=
+  rfl
+
 /-- Taking mates sends the forward horizontal `repCompIso` cell of arbitrary paths to the
 corresponding right-adjoint `repCompIso` cell, up to the equality of representatives. -/
 theorem mates_map_horizontalRepresentation_repCompIso_hom_heq {a b c : B}

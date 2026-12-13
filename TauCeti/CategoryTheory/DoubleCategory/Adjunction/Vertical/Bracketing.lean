@@ -589,32 +589,13 @@ theorem rebracketVerticalIso_comp {a b c : FreeBicategory (Adj B)}
         (rebracketVerticalIso hf) (rebracketVerticalIso hg) ≪≫
       (verticalRepresentation B).mulIso
         (FreeBicategory.liftHom (Prefunctor.id (Adj B)) f')
-        (FreeBicategory.liftHom (Prefunctor.id (Adj B)) g') := by
-  have hm₁ :
-      ((matesDoubleIso B).hom.verticalGlobularFunctor
-          ((Prefunctor.id (Adj B)).obj a).obj ((Prefunctor.id (Adj B)).obj c).obj).mapIso
-        ((leftAdjointDoubleCategory.verticalRepresentation B).mulIso
-          (FreeBicategory.liftHom (Prefunctor.id (Adj B)) f)
-          (FreeBicategory.liftHom (Prefunctor.id (Adj B)) g)) =
-      (verticalRepresentation B).mulIso
-        (FreeBicategory.liftHom (Prefunctor.id (Adj B)) f)
-        (FreeBicategory.liftHom (Prefunctor.id (Adj B)) g) :=
-    Iso.ext (HorizontalGlobular.hom_ext (verticalRepresentation_mulIso_hom B _ _).symm)
-  have hm₂ :
-      ((matesDoubleIso B).hom.verticalGlobularFunctor
-          ((Prefunctor.id (Adj B)).obj a).obj ((Prefunctor.id (Adj B)).obj c).obj).mapIso
-        ((leftAdjointDoubleCategory.verticalRepresentation B).mulIso
-          (FreeBicategory.liftHom (Prefunctor.id (Adj B)) f')
-          (FreeBicategory.liftHom (Prefunctor.id (Adj B)) g')) =
-      (verticalRepresentation B).mulIso
-        (FreeBicategory.liftHom (Prefunctor.id (Adj B)) f')
         (FreeBicategory.liftHom (Prefunctor.id (Adj B)) g') :=
-    Iso.ext (HorizontalGlobular.hom_ext (verticalRepresentation_mulIso_hom B _ _).symm)
-  exact (congrArg _ (leftAdjointDoubleCategory.rebracketVerticalIso_comp hf hg)).trans
+  (congrArg _ (leftAdjointDoubleCategory.rebracketVerticalIso_comp hf hg)).trans
     ((Functor.mapIso_trans _ _ _).trans
-      (congrArg₂ (· ≪≫ ·) (congrArg Iso.symm hm₁)
+      (congrArg₂ (· ≪≫ ·) (congrArg Iso.symm (mates_verticalGlobularFunctor_mapIso_mulIso _ _))
         ((Functor.mapIso_trans _ _ _).trans
-          (congrArg₂ (· ≪≫ ·) (mates_verticalGlobularFunctor_mapIso_hCompIso B _ _) hm₂))))
+          (congrArg₂ (· ≪≫ ·) (mates_verticalGlobularFunctor_mapIso_hCompIso B _ _)
+            (mates_verticalGlobularFunctor_mapIso_mulIso _ _)))))
 
 /-- Every formal coherence isomorphism gives in `rightAdjointDoubleCategory B` the singleton
 image of its evaluated, reversed conjugate comparison. -/
@@ -697,7 +678,7 @@ theorem rebracketVerticalIso_comp_id {a b : FreeBicategory (Adj B)} (f : a ⟶ b
     (Opposite.op (FreeBicategory.liftHom (Prefunctor.id (Adj B)) f)))
 
 /-- Changing the left adjunction path of a right-adjoint square along `rebracketVerticalIso`
-postcomposes by the forward `Prefunctor.rebracketIso` right component whiskered by the top
+precomposes by the forward `Prefunctor.rebracketIso` right component whiskered by the top
 path. -/
 theorem changeLeft_rebracketVerticalIso {a b : FreeBicategory (Adj B)} {c d : B}
     {f g : a ⟶ b}
@@ -714,7 +695,7 @@ theorem changeLeft_rebracketVerticalIso {a b : FreeBicategory (Adj B)} {c d : B}
     (congrArg (fun σ ↦ σ ▷ p.eval ≫ β) (verticalCellEquiv_rebracketVerticalIso_inv h))
 
 /-- Changing the right adjunction path of a right-adjoint square along `rebracketVerticalIso`
-precomposes by the inverse `Prefunctor.rebracketIso` right component whiskered on the bottom
+postcomposes by the inverse `Prefunctor.rebracketIso` right component whiskered on the bottom
 path. -/
 theorem changeRight_rebracketVerticalIso {a b : FreeBicategory (Adj B)} {c d : B}
     {f g : a ⟶ b}
