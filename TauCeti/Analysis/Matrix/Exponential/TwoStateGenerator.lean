@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import TauCeti.LinearAlgebra.Matrix.TwoStateGenerator
 
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.Tactic.Field
 import TauCeti.Analysis.Normed.Algebra.Exponential.ScaledIdempotent
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 
@@ -69,44 +70,43 @@ theorem exp_smul_twoStateGenerator_of_add_eq_zero {a b : ℝ} (hab : a + b = 0) 
   rw [smul_pow, sq (twoStateGenerator a b), twoStateGenerator_mul_self, hab, neg_zero, zero_smul,
     smul_zero]
 
+/-- The entry `(i, j)` of `exp (t • twoStateGenerator a b)` when `a + b ≠ 0`. -/
+private theorem exp_smul_twoStateGenerator_apply {a b : ℝ} (hab : a + b ≠ 0) (t : ℝ)
+    (i j : Fin 2) :
+    exp (t • twoStateGenerator a b) i j = (1 : Matrix (Fin 2) (Fin 2) ℝ) i j +
+      (1 - Real.exp (-((a + b) * t))) / (a + b) * twoStateGenerator a b i j := by
+  rw [exp_smul_twoStateGenerator a b t hab, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+
 /-- The entry `(0, 0)` of `exp (t • twoStateGenerator a b)` is
 `b / (a + b) + (a / (a + b)) e^(-(a + b) t)` when `a + b ≠ 0`. -/
 theorem exp_smul_twoStateGenerator_apply_zero_zero {a b : ℝ} (hab : a + b ≠ 0) (t : ℝ) :
     exp (t • twoStateGenerator a b) 0 0 =
       b / (a + b) + a / (a + b) * Real.exp (-((a + b) * t)) := by
-  rw [exp_smul_twoStateGenerator a b t hab]
-  simp only [Matrix.add_apply, Matrix.one_apply_eq, Matrix.smul_apply,
-    twoStateGenerator_apply_zero_zero, smul_eq_mul, mul_neg]
-  field_simp
-  ring
+  rw [exp_smul_twoStateGenerator_apply hab, Matrix.one_apply_eq, twoStateGenerator_apply_zero_zero]
+  field
 
 /-- The entry `(0, 1)` of `exp (t • twoStateGenerator a b)` is
 `(a / (a + b)) (1 - e^(-(a + b) t))` when `a + b ≠ 0`. -/
 theorem exp_smul_twoStateGenerator_apply_zero_one {a b : ℝ} (hab : a + b ≠ 0) (t : ℝ) :
     exp (t • twoStateGenerator a b) 0 1 = a / (a + b) * (1 - Real.exp (-((a + b) * t))) := by
-  rw [exp_smul_twoStateGenerator a b t hab]
-  simp only [Matrix.add_apply, ne_eq, zero_ne_one, not_false_eq_true, Matrix.one_apply_ne,
-    Matrix.smul_apply, twoStateGenerator_apply_zero_one, smul_eq_mul, zero_add]
-  field_simp
+  rw [exp_smul_twoStateGenerator_apply hab, Matrix.one_apply_ne zero_ne_one,
+    twoStateGenerator_apply_zero_one]
+  field
 
 /-- The entry `(1, 0)` of `exp (t • twoStateGenerator a b)` is
 `(b / (a + b)) (1 - e^(-(a + b) t))` when `a + b ≠ 0`. -/
 theorem exp_smul_twoStateGenerator_apply_one_zero {a b : ℝ} (hab : a + b ≠ 0) (t : ℝ) :
     exp (t • twoStateGenerator a b) 1 0 = b / (a + b) * (1 - Real.exp (-((a + b) * t))) := by
-  rw [exp_smul_twoStateGenerator a b t hab]
-  simp only [Matrix.add_apply, ne_eq, one_ne_zero, not_false_eq_true, Matrix.one_apply_ne,
-    Matrix.smul_apply, twoStateGenerator_apply_one_zero, smul_eq_mul, zero_add]
-  field_simp
+  rw [exp_smul_twoStateGenerator_apply hab, Matrix.one_apply_ne one_ne_zero,
+    twoStateGenerator_apply_one_zero]
+  field
 
 /-- The entry `(1, 1)` of `exp (t • twoStateGenerator a b)` is
 `a / (a + b) + (b / (a + b)) e^(-(a + b) t)` when `a + b ≠ 0`. -/
 theorem exp_smul_twoStateGenerator_apply_one_one {a b : ℝ} (hab : a + b ≠ 0) (t : ℝ) :
     exp (t • twoStateGenerator a b) 1 1 =
       a / (a + b) + b / (a + b) * Real.exp (-((a + b) * t)) := by
-  rw [exp_smul_twoStateGenerator a b t hab]
-  simp only [Matrix.add_apply, Matrix.one_apply_eq, Matrix.smul_apply,
-    twoStateGenerator_apply_one_one, smul_eq_mul, mul_neg]
-  field_simp
-  ring
+  rw [exp_smul_twoStateGenerator_apply hab, Matrix.one_apply_eq, twoStateGenerator_apply_one_one]
+  field
 
 end TauCeti
