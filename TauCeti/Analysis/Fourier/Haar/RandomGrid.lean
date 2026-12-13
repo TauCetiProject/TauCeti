@@ -86,6 +86,12 @@ def randomDyadicCell (ω : ℤ → Fin 2) (k j : ℤ) : Set ℝ :=
   Ico (randomDyadicOffset ω k + (2 : ℝ) ^ k * j)
     (randomDyadicOffset ω k + (2 : ℝ) ^ k * (j + 1))
 
+/-- A random dyadic cell is the half-open interval between its consecutive grid points. -/
+theorem randomDyadicCell_def (ω : ℤ → Fin 2) (k j : ℤ) :
+    randomDyadicCell ω k j =
+      Ico (randomDyadicOffset ω k + (2 : ℝ) ^ k * j)
+        (randomDyadicOffset ω k + (2 : ℝ) ^ k * (j + 1)) := (rfl)
+
 /-- Membership in a random dyadic cell is membership in the corresponding half-open interval. -/
 @[simp]
 theorem mem_randomDyadicCell (ω : ℤ → Fin 2) (k j : ℤ) (x : ℝ) :
