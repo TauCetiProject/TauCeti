@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 public import TauCeti.Analysis.Fourier.Torus.SchwartzMultiplier
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
+import TauCeti.Analysis.Fourier.Kronecker
 import TauCeti.MeasureTheory.Integral.BoundedContinuousFunction
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
@@ -98,9 +99,7 @@ private theorem tendsto_periodicAverage_mFourier {k : EuclideanSpace ℝ d → E
     rw [← Metric.cobounded_eq_cocompact, ← tendsto_norm_atTop_iff_cobounded]
     exact hnorm
   have h := (tendsto_integral_exp_inner_smul_cocompact k).comp hfreq
-  have hmean : (∫ z, mFourier n z) = 0 := by
-    rw [← mFourierCoeff_zero_eq_integral, mFourierCoeff_mFourier]
-    simp [Ne.symm hn]
+  have hmean : (∫ z, mFourier n z) = 0 := by simp [integral_mFourier, hn]
   rw [hmean, zero_smul]
   convert h using 1
   ext R
