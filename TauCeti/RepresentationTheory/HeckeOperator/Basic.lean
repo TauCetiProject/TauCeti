@@ -390,7 +390,7 @@ theorem doubleCosetOperator_apply_mem_weightSpace (g : G)
   have : (ConjAct.toConjAct g • K).IsFiniteRelIndex K := ⟨h⟩
   exact heckeOperator_apply_mem_weightSpace
     (fun x _ hk ↦ DoubleCoset.indicator_doubleCoset_mul_right g x hk)
-    (QuotientGroup.finite_support_indicator_doubleCoset_of_isFiniteRelIndex g)
+    ((Subgroup.isCosetSystem_out_mul K K g).finite_support_indicator 1)
     (fun k x ↦ by
       rw [MonoidHom.one_apply, one_mul]
       exact DoubleCoset.indicator_doubleCoset_mul_left g x k.property) hv
@@ -470,8 +470,7 @@ theorem doubleCosetOperator_doubleCosetOperator_apply {g g' : G}
   classical
   have hf'_fin : (support fun q : G ⧸ K ↦
       (DoubleCoset.doubleCoset g (K : Set G) K).indicator (1 : G → A) q.out).Finite :=
-    (hr.finite_iff.mp inferInstance).subset fun q hq ↦
-      ⟨q.out, Set.mem_of_indicator_ne_zero hq, q.out_eq'⟩
+    hr.finite_support_indicator 1
   -- every coset of `K` meeting `K g K` is some `r c K`
   have hsub : hf'_fin.toFinset ⊆ Finset.univ.image fun c ↦ (r c : G ⧸ K) := fun q hq ↦ by
     rw [Set.Finite.mem_toFinset, mem_support] at hq
@@ -481,7 +480,7 @@ theorem doubleCosetOperator_doubleCosetOperator_apply {g g' : G}
       by rw [← q.out_eq', QuotientGroup.eq]; exact (mem_leftCoset_iff _).mp hc⟩
   rw [doubleCosetOperator_def ρ K g, doubleCosetOperator_def ρ K g',
     heckeOperator_heckeOperator (fun x _ hk ↦ DoubleCoset.indicator_doubleCoset_mul_right g' x hk)
-      (QuotientGroup.finite_support_indicator_doubleCoset_of_isFiniteRelIndex g') hv hf'_fin]
+      ((Subgroup.isCosetSystem_out_mul K K g').finite_support_indicator 1) hv hf'_fin]
   refine congrArg (ρ.heckeOperator K · v) (funext fun x ↦ ?_)
   -- reindex the convolution sum along `c ↦ r c K`
   rw [Finset.sum_subset hsub fun q _ hq ↦ by

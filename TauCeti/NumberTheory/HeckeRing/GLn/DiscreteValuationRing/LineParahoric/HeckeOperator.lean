@@ -57,7 +57,7 @@ Anthropic PBC), `Lib/Adelic/TraceFormula/LineStabiliser.lean` (`New.lineRaise_li
 
 public section
 
-open IsLocalRing TauCeti Function HeckeRing.GLn
+open IsLocalRing Matrix TauCeti Function HeckeRing.GLn
 open scoped Pointwise
 
 namespace Representation
@@ -78,8 +78,9 @@ of the residue field and `n = |ι| ≥ 2`. On `J`-invariant vectors the double c
 theorem doubleCosetOperator_doubleCosetOperator_inv_lineParahoric [Finite (ResidueField R)]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hn : 2 ≤ Fintype.card ι) {y : W}
     (hy : y ∈ weightSpace (ρ.comp (lineParahoric R K i).subtype) 1) :
-    ρ.doubleCosetOperator (lineParahoric R K i) (diagGL (Pi.mulSingle i π))
-        (ρ.doubleCosetOperator (lineParahoric R K i) (diagGL (Pi.mulSingle i π))⁻¹ y) =
+    ρ.doubleCosetOperator (lineParahoric R K i) (GeneralLinearGroup.diagonal (Pi.mulSingle i π))
+        (ρ.doubleCosetOperator (lineParahoric R K i)
+          (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ y) =
       Nat.card (ResidueField R) ^ (Fintype.card ι - 2) •
         (y + (Nat.card (ResidueField R) - 1) •
           ∑ᶠ h : integralGL R K ι ⧸ (lineParahoric R K i).subgroupOf (integralGL R K ι),
@@ -87,7 +88,7 @@ theorem doubleCosetOperator_doubleCosetOperator_inv_lineParahoric [Finite (Resid
   have := isFiniteRelIndex_conjAct_lineParahoric (i := i) hϖ hπ
   have := isFiniteRelIndex_conjAct_inv_lineParahoric (i := i) hϖ hπ
   have := Fintype.ofFinite (DoubleCoset.DecompQuotient (lineParahoric R K i)
-    (lineParahoric R K i) (diagGL (Pi.mulSingle i π)))
+    (lineParahoric R K i) (GeneralLinearGroup.diagonal (Pi.mulSingle i π)))
   have := isFiniteRelIndex_lineParahoric R K i
   have hJK : lineParahoric R K i ≤ integralGL R K ι := by
     rw [lineParahoric_def]
@@ -98,9 +99,10 @@ theorem doubleCosetOperator_doubleCosetOperator_inv_lineParahoric [Finite (Resid
   set b : A := ((Nat.card (ResidueField R) ^ (Fintype.card ι - 2) *
     (Nat.card (ResidueField R) - 1) : ℕ) : A)
   -- by the count of cosets, `T⁺ T⁻` is the Hecke operator of `a 1_J + b 1_{GL_ι(R)}`
-  have hfun : (fun x ↦ ∑ h : DoubleCoset.DecompQuotient J J (diagGL (Pi.mulSingle i π)),
-      (DoubleCoset.doubleCoset (diagGL (Pi.mulSingle i π))⁻¹ (J : Set (GL ι K)) J).indicator
-        (1 : GL ι K → A) (((h.out : GL ι K) * diagGL (Pi.mulSingle i π))⁻¹ * x)) =
+  set t := GeneralLinearGroup.diagonal (Pi.mulSingle i π)
+  have hfun : (fun x ↦ ∑ h : DoubleCoset.DecompQuotient J J t,
+      (DoubleCoset.doubleCoset t⁻¹ (J : Set (GL ι K)) J).indicator
+        (1 : GL ι K → A) (((h.out : GL ι K) * t)⁻¹ * x)) =
       fun x ↦ ∑ j ∈ Finset.univ, ![a, b] j *
         ![(J : Set (GL ι K)).indicator 1, (K₀ : Set (GL ι K)).indicator 1] j x := by
     funext x
@@ -128,8 +130,10 @@ theorem sesqForm_doubleCosetOperator_lineParahoric_left_eq_right_inv [StarRing A
     (hπ : algebraMap R K ϖ = π) {x y : W}
     (hx : x ∈ weightSpace (ρ.comp (lineParahoric R K i).subtype) 1)
     (hy : y ∈ weightSpace (ρ.comp (lineParahoric R K i).subtype) 1) :
-    B (ρ.doubleCosetOperator (lineParahoric R K i) (diagGL (Pi.mulSingle i π)) x) y =
-      B x (ρ.doubleCosetOperator (lineParahoric R K i) (diagGL (Pi.mulSingle i π))⁻¹ y) :=
+    B (ρ.doubleCosetOperator (lineParahoric R K i)
+        (GeneralLinearGroup.diagonal (Pi.mulSingle i π)) x) y =
+      B x (ρ.doubleCosetOperator (lineParahoric R K i)
+        (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ y) :=
   ρ.sesqForm_doubleCosetOperator_left_eq_right_inv hB
     (relIndex_conjAct_inv_lineParahoric_eq hϖ hπ) hx hy
 
@@ -146,8 +150,9 @@ theorem doubleCosetOperator_doubleCosetOperator_inv_lineParahoric_eq_mean [Finit
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hn : 2 ≤ Fintype.card ι) (u : Aˣ)
     (hu : (u : A) = (lineParahoric R K i).relIndex (integralGL R K ι)) {y : W}
     (hy : y ∈ weightSpace (ρ.comp (lineParahoric R K i).subtype) 1) :
-    ρ.doubleCosetOperator (lineParahoric R K i) (diagGL (Pi.mulSingle i π))
-        (ρ.doubleCosetOperator (lineParahoric R K i) (diagGL (Pi.mulSingle i π))⁻¹ y) =
+    ρ.doubleCosetOperator (lineParahoric R K i) (GeneralLinearGroup.diagonal (Pi.mulSingle i π))
+        (ρ.doubleCosetOperator (lineParahoric R K i)
+          (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ y) =
       Nat.card (ResidueField R) ^ (Fintype.card ι - 2) •
         (y + (Nat.card (ResidueField R) ^ Fintype.card ι - 1) •
           ((↑u⁻¹ : A) • relNorm (ρ.comp (integralGL R K ι).subtype)

@@ -294,13 +294,14 @@ and `¬ p b` by `π`, multiplies those with `¬ p a` and `p b` by `π` and fixes
 theorem diagGL_inv_mul_map_mul_mem_integralGL {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (p : ι → Prop) [DecidablePred p]
     {γ : GL ι R} (h : ∀ a b, p a → ¬ p b → (γ : Matrix ι ι R) a b ∈ maximalIdeal R) :
-    (diagGL fun a ↦ if p a then π else 1)⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ *
-      diagGL (fun a ↦ if p a then π else 1) ∈ integralGL R K ι := by
+    (GeneralLinearGroup.diagonal fun a ↦ if p a then π else 1)⁻¹ *
+        GeneralLinearGroup.map (algebraMap R K) γ *
+          GeneralLinearGroup.diagonal (fun a ↦ if p a then π else 1) ∈ integralGL R K ι := by
   set d : ι → Kˣ := fun a ↦ if p a then π else 1
   -- every entry `(d a)⁻¹ γ_{ab} (d b)` of the conjugate lies in `R`
   have hent (a b : ι) : ∃ r : R, algebraMap R K r =
-      (((diagGL d)⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * diagGL d : GL ι K) :
-        Matrix ι ι K) a b := by
+      (((GeneralLinearGroup.diagonal d)⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ *
+        GeneralLinearGroup.diagonal d : GL ι K) : Matrix ι ι K) a b := by
     rw [diagGL_inv_mul_mul_apply, GeneralLinearGroup.val_map_apply, map_apply]
     by_cases ha : p a <;> by_cases hb : p b <;>
       simp only [d, ha, hb, ite_true, ite_false, Units.val_inv_eq_inv_val, Units.val_one, inv_one,

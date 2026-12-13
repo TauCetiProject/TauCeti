@@ -336,12 +336,13 @@ entries `γ_{a i}` by `π`; if the `γ_{i b}`, `b ≠ i`, lie in the maximal ide
 private theorem inv_mul_map_mul_mem_lineParahoric (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) {γ : GL ι R}
     (hrow : ∀ b, b ≠ i → (γ : Matrix ι ι R) i b ∈ maximalIdeal R) :
-    (diagGL (Pi.mulSingle i π))⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ *
-      diagGL (Pi.mulSingle i π) ∈ lineParahoric R K i := by
+    (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ *
+      GeneralLinearGroup.diagonal (Pi.mulSingle i π) ∈ lineParahoric R K i := by
   have hinj := IsDiscreteValuationRing.injective_of_map_ne_zero (algebraMap R K) hϖ
     (hπ ▸ π.ne_zero)
-  have hint : (diagGL (Pi.mulSingle i π))⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ *
-      diagGL (Pi.mulSingle i π) ∈ integralGL R K ι := by
+  have hint : (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ *
+      GeneralLinearGroup.map (algebraMap R K) γ * GeneralLinearGroup.diagonal (Pi.mulSingle i π) ∈
+        integralGL R K ι := by
     rw [mulSingle_eq_ite]
     exact diagGL_inv_mul_map_mul_mem_integralGL hϖ hπ (· = i) fun a b ha hb ↦ by
       subst ha
@@ -363,15 +364,17 @@ the diagonal matrix that is `1` at `i` and `π` elsewhere, and the scalar cancel
 private theorem exists_map_eq_mul_map_mul_inv (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     {γ : GL ι R} (hcol : ∀ a, a ≠ i → (γ : Matrix ι ι R) a i ∈ maximalIdeal R) :
     ∃ γ' : GL ι R, GeneralLinearGroup.map (algebraMap R K) γ' =
-      diagGL (Pi.mulSingle i π) * GeneralLinearGroup.map (algebraMap R K) γ *
-        (diagGL (Pi.mulSingle i π))⁻¹ ∧
+      GeneralLinearGroup.diagonal (Pi.mulSingle i π) * GeneralLinearGroup.map (algebraMap R K) γ *
+        (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ ∧
       ∀ b, b ≠ i → (γ' : Matrix ι ι R) i b ∈ maximalIdeal R := by
   have hinj := IsDiscreteValuationRing.injective_of_map_ne_zero (algebraMap R K) hϖ
     (hπ ▸ π.ne_zero)
-  have hconj : diagGL (Pi.mulSingle i π) * GeneralLinearGroup.map (algebraMap R K) γ *
-      (diagGL (Pi.mulSingle i π))⁻¹ =
-        (diagGL fun a ↦ if a ≠ i then π else 1)⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ *
-          diagGL (fun a ↦ if a ≠ i then π else 1) := by
+  have hconj : GeneralLinearGroup.diagonal (Pi.mulSingle i π) *
+      GeneralLinearGroup.map (algebraMap R K) γ *
+      (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ =
+        (GeneralLinearGroup.diagonal fun a ↦ if a ≠ i then π else 1)⁻¹ *
+          GeneralLinearGroup.map (algebraMap R K) γ *
+            GeneralLinearGroup.diagonal (fun a ↦ if a ≠ i then π else 1) := by
     ext a b
     rw [diagGL_mul_mul_inv_apply, diagGL_inv_mul_mul_apply]
     by_cases ha : a = i <;> by_cases hb : b = i
@@ -387,8 +390,9 @@ private theorem exists_map_eq_mul_map_mul_inv (hϖ : Irreducible ϖ) (hπ : alge
         not_false_eq_true, ↓reduceIte, inv_one, Units.val_one, one_mul, mul_one,
         Units.val_inv_eq_inv_val]
       field_simp
-  have hint : diagGL (Pi.mulSingle i π) * GeneralLinearGroup.map (algebraMap R K) γ *
-      (diagGL (Pi.mulSingle i π))⁻¹ ∈ integralGL R K ι := by
+  have hint : GeneralLinearGroup.diagonal (Pi.mulSingle i π) *
+      GeneralLinearGroup.map (algebraMap R K) γ *
+        (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ ∈ integralGL R K ι := by
     rw [hconj]
     exact diagGL_inv_mul_map_mul_mem_integralGL hϖ hπ (· ≠ i) fun a b ha hb ↦ by
       rw [not_not] at hb
@@ -408,7 +412,7 @@ image of the parahoric subgroup `TauCeti.parahoricSubgroup τ 𝔪` of `GL_ι(R)
 that is `0` at `i` and `1` elsewhere: the set of `g ∈ GL_ι(R)` whose entries `g_{i b}`, `b ≠ i`,
 lie in the maximal ideal, the stabiliser of the hyperplane `xᵢ = 0` modulo the maximal ideal. -/
 theorem conjAct_smul_lineParahoric (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
-    ConjAct.toConjAct (diagGL (Pi.mulSingle i π)) • lineParahoric R K i =
+    ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle i π)) • lineParahoric R K i =
       (parahoricSubgroup (fun a ↦ if a = i then 0 else 1 : ι → ℕ) (maximalIdeal R)).map
         (GeneralLinearGroup.map (algebraMap R K)) := by
   ext g
@@ -426,7 +430,7 @@ theorem conjAct_smul_lineParahoric (hϖ : Irreducible ϖ) (hπ : algebraMap R K 
 `γ ∈ GL_ι(R)` whose entries `γ_{i b}` with `b ≠ i` lie in the maximal ideal. -/
 theorem mem_conjAct_lineParahoric_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     {g : GL ι K} :
-    g ∈ ConjAct.toConjAct (diagGL (Pi.mulSingle i π)) • lineParahoric R K i ↔
+    g ∈ ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle i π)) • lineParahoric R K i ↔
       ∃ γ : GL ι R, GeneralLinearGroup.map (algebraMap R K) γ = g ∧
         ∀ b, b ≠ i → (γ : Matrix ι ι R) i b ∈ maximalIdeal R := by
   simp only [conjAct_smul_lineParahoric hϖ hπ, Subgroup.mem_map, mem_parahoricSubgroup_row]
@@ -437,7 +441,7 @@ theorem mem_conjAct_lineParahoric_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R
 theorem map_mem_conjAct_lineParahoric_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (γ : GL ι R) :
     GeneralLinearGroup.map (algebraMap R K) γ ∈
-        ConjAct.toConjAct (diagGL (Pi.mulSingle i π)) • lineParahoric R K i ↔
+        ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle i π)) • lineParahoric R K i ↔
       ∀ b, b ≠ i → (γ : Matrix ι ι R) i b ∈ maximalIdeal R := by
   rw [conjAct_smul_lineParahoric hϖ hπ, Subgroup.mem_map_iff_mem (GeneralLinearGroup.map_injective
     (IsDiscreteValuationRing.injective_of_map_ne_zero _ hϖ (hπ ▸ π.ne_zero))),
@@ -448,7 +452,7 @@ conjugate `t J t⁻¹`, the stabiliser of the hyperplane `xᵢ = 0`. -/
 theorem map_inverseTranspose_lineParahoric (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
     (lineParahoric R K i).map
         (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom =
-      ConjAct.toConjAct (diagGL (Pi.mulSingle i π)) • lineParahoric R K i := by
+      ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle i π)) • lineParahoric R K i := by
   ext g
   rw [Subgroup.mem_map_equiv, GeneralLinearGroup.inverseTranspose_symm, mem_lineParahoric_iff,
     mem_conjAct_lineParahoric_iff hϖ hπ]
@@ -481,12 +485,12 @@ Conjugating by `t` turns the first index into `[t J t⁻¹ : J ∩ t J t⁻¹]`,
 exchanges `J` and `t J t⁻¹`. -/
 theorem relIndex_conjAct_inv_lineParahoric_eq (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) :
-    (ConjAct.toConjAct (diagGL (Pi.mulSingle i π))⁻¹ • lineParahoric R K i).relIndex
-        (lineParahoric R K i) =
-      (ConjAct.toConjAct (diagGL (Pi.mulSingle i π)) • lineParahoric R K i).relIndex
-        (lineParahoric R K i) := by
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ •
+        lineParahoric R K i).relIndex (lineParahoric R K i) =
+      (ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle i π)) •
+          lineParahoric R K i).relIndex (lineParahoric R K i) := by
   set J := lineParahoric R K i
-  set t := diagGL (Pi.mulSingle i π)
+  set t := GeneralLinearGroup.diagonal (Pi.mulSingle i π)
   set σ := (GeneralLinearGroup.inverseTranspose : GL ι K ≃* GL ι K).toMonoidHom
   have hσJ : J.map σ = ConjAct.toConjAct t • J := map_inverseTranspose_lineParahoric hϖ hπ
   have hσσ : (J.map σ).map σ = J := by
@@ -512,7 +516,7 @@ of `rowUnipotent w`. -/
 private noncomputable def cosetRep (π : Kˣ) (i : ι)
     (w : {w : ι → ResidueField R // w i = 1}) : GL ι K :=
   GeneralLinearGroup.map (algebraMap R K) (liftGL R (rowUnipotent w)⁻¹) *
-    diagGL (Pi.mulSingle i π)
+    GeneralLinearGroup.diagonal (Pi.mulSingle i π)
 
 private theorem map_liftGL_inv_rowUnipotent_mem (w : {w : ι → ResidueField R // w i = 1}) :
     GeneralLinearGroup.map (algebraMap R K) (liftGL R (rowUnipotent w)⁻¹) ∈
@@ -525,9 +529,9 @@ private theorem map_liftGL_inv_rowUnipotent_mem (w : {w : ι → ResidueField R 
 left cosets of `J` in `J t J`. -/
 private theorem isCosetSystem_cosetRep (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
     Subgroup.IsCosetSystem (lineParahoric R K i) (lineParahoric R K i)
-      (diagGL (Pi.mulSingle i π)) (cosetRep R π i) := by
+      (GeneralLinearGroup.diagonal (Pi.mulSingle i π)) (cosetRep R π i) := by
   set J := lineParahoric R K i
-  set t := diagGL (Pi.mulSingle i π) with ht
+  set t := GeneralLinearGroup.diagonal (Pi.mulSingle i π) with ht
   refine ⟨fun w ↦ DoubleCoset.mem_doubleCoset.mpr ⟨_, map_liftGL_inv_rowUnipotent_mem w, 1,
     J.one_mem, by rw [cosetRep, mul_one]⟩, fun x hx ↦ ?_, fun w w' h ↦ ?_⟩
   · -- `x = a t b`; choose `w` with `rowUnipotent w` straightening the reduction of `a`
@@ -570,27 +574,30 @@ private theorem isCosetSystem_cosetRep (hϖ : Irreducible ϖ) (hπ : algebraMap 
 finite with `q` elements, `J t J` is the union of `q^{n-1}` left cosets of `J`, one for each
 vector `w` of residues with `wᵢ = 1`; for `k` infinite and `n ≥ 2` both sides are `0`. -/
 theorem relIndex_conjAct_lineParahoric (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
-    (ConjAct.toConjAct (diagGL (Pi.mulSingle i π)) • lineParahoric R K i).relIndex
-        (lineParahoric R K i) = Nat.card (ResidueField R) ^ (Fintype.card ι - 1) := by
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle i π)) •
+        lineParahoric R K i).relIndex (lineParahoric R K i) =
+      Nat.card (ResidueField R) ^ (Fintype.card ι - 1) := by
   rw [← (isCosetSystem_cosetRep hϖ hπ).natCard_eq_relIndex, natCard_apply_eq]
 
 /-- **`[J : J ∩ t⁻¹ J t] = |k|^{n-1}`**: for `k` finite with `q` elements, `J t⁻¹ J` is the union
 of `q^{n-1}` left cosets of `J`. -/
 theorem relIndex_conjAct_inv_lineParahoric (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
-    (ConjAct.toConjAct (diagGL (Pi.mulSingle i π))⁻¹ • lineParahoric R K i).relIndex
-        (lineParahoric R K i) = Nat.card (ResidueField R) ^ (Fintype.card ι - 1) := by
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ •
+        lineParahoric R K i).relIndex (lineParahoric R K i) =
+      Nat.card (ResidueField R) ^ (Fintype.card ι - 1) := by
   rw [relIndex_conjAct_inv_lineParahoric_eq hϖ hπ, relIndex_conjAct_lineParahoric hϖ hπ]
 
 /-- **The double coset `J t⁻¹ J`**: `t⁻¹ z ∈ J t⁻¹ J` exactly when `z ∈ GL_ι(R)` and its `(i, i)`
 entry is a unit. -/
 theorem inv_mul_mem_doubleCoset_inv_lineParahoric_iff (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) {z : GL ι K} :
-    (diagGL (Pi.mulSingle i π))⁻¹ * z ∈ DoubleCoset.doubleCoset (diagGL (Pi.mulSingle i π))⁻¹
-        (lineParahoric R K i) (lineParahoric R K i) ↔
+    (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ * z ∈
+        DoubleCoset.doubleCoset (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹
+          (lineParahoric R K i) (lineParahoric R K i) ↔
       ∃ ξ : GL ι R, GeneralLinearGroup.map (algebraMap R K) ξ = z ∧
         IsUnit ((ξ : Matrix ι ι R) i i) := by
   set J := lineParahoric R K i
-  set t := diagGL (Pi.mulSingle i π)
+  set t := GeneralLinearGroup.diagonal (Pi.mulSingle i π)
   constructor
   · -- `z = (t a t⁻¹) b`, a product of a matrix with `i`th row and one with `i`th column
     -- vanishing off the diagonal modulo the maximal ideal
@@ -628,8 +635,8 @@ theorem inv_mul_mem_doubleCoset_inv_lineParahoric_iff (hϖ : Irreducible ϖ)
 private theorem cosetRep_inv_mul_mem_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (ξ₀ : GL ι R) (w : {w : ι → ResidueField R // w i = 1}) :
     (cosetRep R π i w)⁻¹ * GeneralLinearGroup.map (algebraMap R K) ξ₀ ∈
-        DoubleCoset.doubleCoset (diagGL (Pi.mulSingle i π))⁻¹ (lineParahoric R K i)
-          (lineParahoric R K i) ↔
+        DoubleCoset.doubleCoset (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹
+          (lineParahoric R K i) (lineParahoric R K i) ↔
       ((w : ι → ResidueField R) ⬝ᵥ fun a ↦ residue R ((ξ₀ : Matrix ι ι R) a i)) ≠ 0 := by
   have hinj : Injective (GeneralLinearGroup.map (n := ι) (algebraMap R K)) :=
     GeneralLinearGroup.map_injective
@@ -659,7 +666,8 @@ conventions if the residue field is infinite. -/
 private theorem natCard_cosetRep_inv_mul_mem (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (x : GL ι K) :
     Nat.card {w // (cosetRep R π i w)⁻¹ * x ∈ DoubleCoset.doubleCoset
-        (diagGL (Pi.mulSingle i π))⁻¹ (lineParahoric R K i) (lineParahoric R K i)} =
+        (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ (lineParahoric R K i)
+          (lineParahoric R K i)} =
       if x ∈ lineParahoric R K i then Nat.card (ResidueField R) ^ (Fintype.card ι - 1)
       else if x ∈ integralGL R K ι then
         Nat.card (ResidueField R) ^ (Fintype.card ι - 1) -
@@ -703,9 +711,9 @@ theorem sum_indicator_doubleCoset_inv_lineParahoric {A : Type*} [Semiring A]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (hn : 2 ≤ Fintype.card ι) {κ : Type*} [Fintype κ] {r : κ → GL ι K}
     (hr : Subgroup.IsCosetSystem (lineParahoric R K i) (lineParahoric R K i)
-      (diagGL (Pi.mulSingle i π)) r) (x : GL ι K) :
-    ∑ c, (DoubleCoset.doubleCoset (diagGL (Pi.mulSingle i π))⁻¹ (lineParahoric R K i)
-        (lineParahoric R K i)).indicator (1 : GL ι K → A) ((r c)⁻¹ * x) =
+      (GeneralLinearGroup.diagonal (Pi.mulSingle i π)) r) (x : GL ι K) :
+    ∑ c, (DoubleCoset.doubleCoset (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹
+        (lineParahoric R K i) (lineParahoric R K i)).indicator (1 : GL ι K → A) ((r c)⁻¹ * x) =
       ((Nat.card (ResidueField R) ^ (Fintype.card ι - 2) : ℕ) : A) *
           (lineParahoric R K i : Set (GL ι K)).indicator 1 x +
         ((Nat.card (ResidueField R) ^ (Fintype.card ι - 2) * (Nat.card (ResidueField R) - 1) :
@@ -727,15 +735,13 @@ theorem sum_indicator_doubleCoset_inv_lineParahoric {A : Type*} [Semiring A]
   have hle : Nat.card (ResidueField R) ^ (Fintype.card ι - 2) ≤
       Nat.card (ResidueField R) ^ (Fintype.card ι - 2) * Nat.card (ResidueField R) :=
     Nat.le_mul_of_pos_right _ hq
-  have hmem (c : κ) : (r c)⁻¹ * x ∈ DoubleCoset.doubleCoset (diagGL (Pi.mulSingle i π))⁻¹
-      (lineParahoric R K i : Set (GL ι K)) (lineParahoric R K i) ↔
-        (cosetRep R π i (e c))⁻¹ * x ∈ DoubleCoset.doubleCoset (diagGL (Pi.mulSingle i π))⁻¹
-          (lineParahoric R K i : Set (GL ι K)) (lineParahoric R K i) :=
+  set D := DoubleCoset.doubleCoset (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹
+    (lineParahoric R K i : Set (GL ι K)) (lineParahoric R K i) with hD
+  have hmem (c : κ) : (r c)⁻¹ * x ∈ D ↔ (cosetRep R π i (e c))⁻¹ * x ∈ D :=
     DoubleCoset.inv_mul_mem_doubleCoset_iff_of_mem (QuotientGroup.eq.mp (he c).symm)
   simp only [Set.indicator_apply, Pi.one_apply, SetLike.mem_coe, hmem]
-  rw [e.sum_comp (fun w ↦ if (cosetRep R π i w)⁻¹ * x ∈ DoubleCoset.doubleCoset
-      (diagGL (Pi.mulSingle i π))⁻¹ (lineParahoric R K i : Set (GL ι K)) (lineParahoric R K i)
-      then (1 : A) else 0), Finset.sum_boole, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
+  rw [e.sum_comp (fun w ↦ if (cosetRep R π i w)⁻¹ * x ∈ D then (1 : A) else 0),
+    Finset.sum_boole, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card, hD,
     natCard_cosetRep_inv_mul_mem hϖ hπ x]
   by_cases hJ : x ∈ lineParahoric R K i
   · simp only [hJ, hJK hJ, ↓reduceIte, mul_one, ← Nat.cast_add]
@@ -748,15 +754,15 @@ theorem sum_indicator_doubleCoset_inv_lineParahoric {A : Type*} [Semiring A]
 /-- `J ∩ t J t⁻¹` has finite index in `J`. -/
 theorem isFiniteRelIndex_conjAct_lineParahoric [Finite (ResidueField R)] (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) :
-    (ConjAct.toConjAct (diagGL (Pi.mulSingle i π)) • lineParahoric R K i).IsFiniteRelIndex
-      (lineParahoric R K i) :=
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle i π)) •
+        lineParahoric R K i).IsFiniteRelIndex (lineParahoric R K i) :=
   ⟨by rw [relIndex_conjAct_lineParahoric hϖ hπ]; exact pow_ne_zero _ Nat.card_pos.ne'⟩
 
 /-- `J ∩ t⁻¹ J t` has finite index in `J`. -/
 theorem isFiniteRelIndex_conjAct_inv_lineParahoric [Finite (ResidueField R)]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
-    (ConjAct.toConjAct (diagGL (Pi.mulSingle i π))⁻¹ • lineParahoric R K i).IsFiniteRelIndex
-      (lineParahoric R K i) :=
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle i π))⁻¹ •
+        lineParahoric R K i).IsFiniteRelIndex (lineParahoric R K i) :=
   ⟨by rw [relIndex_conjAct_inv_lineParahoric hϖ hπ]; exact pow_ne_zero _ Nat.card_pos.ne'⟩
 
 end DVR
