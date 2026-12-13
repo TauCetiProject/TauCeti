@@ -7,10 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
+public import Mathlib.MeasureTheory.Measure.GiryMonad
 
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
-import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.MeasureTheory.SetAlgebra
+import TauCeti.MeasureTheory.Measure.Disintegration.Basic
 
 /-!
 # Level occupation measures and almost-everywhere uniqueness
@@ -36,12 +37,11 @@ and (1.25); Duquesne–Le Gall, *Probabilistic and fractal aspects of Lévy tree
 ## Main results
 
 * `TauCeti.isLevelOccupation_iff`: defining restatement of `IsLevelOccupation`.
-* `TauCeti.IsLevelOccupation.measure_inter_preimage_of_mem` and
-  `TauCeti.IsLevelOccupation.measure_inter_preimage_of_notMem`: restricting to `g ⁻¹' B` keeps
-  `L a A` for `a ∈ B` and vanishes for `a ∉ B`.
-* `TauCeti.IsLevelOccupation.setLIntegral_eq`: `∫⁻ a in B, L a A ∂ν = μ (A ∩ g ⁻¹' B)`.
+* `TauCeti.IsLevelOccupation.measurable` and `TauCeti.IsLevelOccupation.eq_bind`: `L` is measurable
+  and `μ = ν.bind L`.
 * `TauCeti.IsLevelOccupation.lintegral_eq` and `TauCeti.IsLevelOccupation.lintegral_comp_eq`:
-  the occupation / disintegration formulas for measurable `ℝ≥0∞`-valued integrands.
+  the occupation / disintegration formulas for `ℝ≥0∞`-valued integrands.
+* `TauCeti.IsLevelOccupation.setLIntegral_eq`: `∫⁻ a in B, L a A ∂ν = μ (A ∩ g ⁻¹' B)`.
 * `TauCeti.IsLevelOccupation.map`: pushing forward `L` and `μ` along a measurable map `p` with
   `g = h ∘ p` yields level occupation measures of `h` (on a coded tree, `ℓ^a = p_* L^a` and
   `m = ∫ ℓ^a da`).
@@ -67,6 +67,48 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {α β γ : Type*} [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ]
+
+/-- On a countably generated measurable space with a σ-finite measure `μ`, there exists a countable
+π-system `𝒞` of measurable sets of finite `μ`-measure that generates the σ-algebra and contains
+every spanning set `μ.toFiniteSpanningSetsIn.set n`. -/
+theorem exists_countable_isPiSystem_generateFrom_of_sigmaFinite
+    [CountablyGenerated α] (μ : Measure α) [SigmaFinite μ] :
+    ∃ 𝒞 : Set (Set α), 𝒞.Countable ∧ IsPiSystem 𝒞 ∧ ‹MeasurableSpace α› = generateFrom 𝒞 ∧
+      (∀ n, μ.toFiniteSpanningSetsIn.set n ∈ 𝒞) ∧ ∀ C ∈ 𝒞, MeasurableSet C ∧ μ C ≠ ⊤ := by
+  let S := μ.toFiniteSpanningSetsIn
+  let 𝒜 := generateSetAlgebra (countableGeneratingSet α ∪ range S.set)
+  have h𝒜_count : 𝒜.Countable :=
+    countable_generateSetAlgebra (countable_countableGeneratingSet.union (countable_range S.set))
+  have h𝒜_alg : IsSetAlgebra 𝒜 := isSetAlgebra_generateSetAlgebra
+  have h𝒜_meas : ∀ A ∈ 𝒜, MeasurableSet A := by
+    have hle : generateFrom 𝒜 ≤ ‹MeasurableSpace α› := by
+      rw [generateFrom_generateSetAlgebra_eq]
+      refine generateFrom_le ?_
+      rintro A (hA | ⟨n, rfl⟩)
+      · exact generateFrom_countableGeneratingSet (α := α) ▸ measurableSet_generateFrom hA
+      · exact S.set_mem n
+    exact fun A hA ↦ hle A (measurableSet_generateFrom hA)
+  let 𝒞 : Set (Set α) := image2 (· ∩ ·) 𝒜 (range S.set)
+  refine ⟨𝒞, h𝒜_count.image2 (countable_range S.set) _, ?_, ?_, ?_, ?_⟩
+  · rintro _ ⟨A₁, hA₁, _, ⟨n₁, rfl⟩, rfl⟩ _ ⟨A₂, hA₂, _, ⟨n₂, rfl⟩, rfl⟩ _
+    have hS₁ : S.set n₁ ∈ 𝒜 := self_subset_generateSetAlgebra (Or.inr ⟨n₁, rfl⟩)
+    refine ⟨A₁ ∩ A₂ ∩ S.set n₁, h𝒜_alg.inter_mem (h𝒜_alg.inter_mem hA₁ hA₂) hS₁,
+      S.set n₂, ⟨n₂, rfl⟩, ?_⟩
+    ext s; simp only [mem_inter_iff]; tauto
+  · refine le_antisymm ?_ (generateFrom_le ?_)
+    · rw [← generateFrom_countableGeneratingSet (α := α)]
+      refine generateFrom_le fun A hA ↦ ?_
+      have hA𝒜 : A ∈ 𝒜 := self_subset_generateSetAlgebra (Or.inl hA)
+      have hEq : A = ⋃ n, A ∩ S.set n := by rw [← inter_iUnion, S.spanning, inter_univ]
+      rw [hEq]
+      exact MeasurableSet.iUnion fun n ↦
+        measurableSet_generateFrom ⟨A, hA𝒜, S.set n, ⟨n, rfl⟩, rfl⟩
+    · rintro _ ⟨A, hA, _, ⟨n, rfl⟩, rfl⟩
+      exact (h𝒜_meas A hA).inter (S.set_mem n)
+  · exact fun n ↦ ⟨univ, h𝒜_alg.univ_mem, S.set n, ⟨n, rfl⟩, univ_inter _⟩
+  · rintro _ ⟨A, hA, _, ⟨n, rfl⟩, rfl⟩
+    exact ⟨(h𝒜_meas A hA).inter (S.set_mem n),
+      ne_top_of_le_ne_top (S.finite n).ne (measure_mono inter_subset_right)⟩
 
 /-- A family `L : β → Measure α` of level occupation measures of `g : α → β` disintegrating `μ`
 with respect to `ν`: each `L a` is carried by `{s | g s = a}`, `a ↦ L a A` is measurable for every
@@ -94,91 +136,43 @@ namespace IsLevelOccupation
 
 variable {g : α → β} {μ : Measure α} {ν : Measure β} {L L' : β → Measure α}
 
-/-- Because `L a` is carried by `{s | g s = a}`, intersecting `A` with `g ⁻¹' B` leaves `L a A`
-unchanged when `a ∈ B`. -/
-theorem measure_inter_preimage_of_mem (hL : IsLevelOccupation g μ ν L) {a : β} {B : Set β}
-    (ha : a ∈ B) (A : Set α) :
-    L a (A ∩ g ⁻¹' B) = L a A := by
-  refine le_antisymm (measure_mono inter_subset_left) ?_
-  have hsub : A ⊆ (A ∩ g ⁻¹' B) ∪ {s | g s ≠ a} := by
-    intro s hs
-    by_cases hgs : g s = a
-    · exact Or.inl ⟨hs, by simpa [hgs] using ha⟩
-    · exact Or.inr hgs
-  calc L a A ≤ L a ((A ∩ g ⁻¹' B) ∪ {s | g s ≠ a}) := measure_mono hsub
-    _ ≤ L a (A ∩ g ⁻¹' B) + L a {s | g s ≠ a} := measure_union_le _ _
-    _ = L a (A ∩ g ⁻¹' B) := by rw [hL.measure_ne_eq_zero a, add_zero]
+/-- A family of level occupation measures is measurable into `Measure α`. -/
+theorem measurable (hL : IsLevelOccupation g μ ν L) : Measurable L :=
+  Measure.measurable_of_measurable_coe L hL.measurable_apply
 
-/-- Because `L a` is carried by `{s | g s = a}`, intersecting `A` with `g ⁻¹' B` has `L a`-measure
-`0` when `a ∉ B`. -/
-theorem measure_inter_preimage_of_notMem (hL : IsLevelOccupation g μ ν L) {a : β} {B : Set β}
-    (ha : a ∉ B) (A : Set α) :
-    L a (A ∩ g ⁻¹' B) = 0 := by
-  refine le_antisymm ?_ bot_le
-  have hsub : A ∩ g ⁻¹' B ⊆ {s | g s ≠ a} := fun s ⟨_, hs⟩ hgs ↦ ha (hgs ▸ hs)
-  exact (measure_mono hsub).trans_eq (hL.measure_ne_eq_zero a)
+/-- The disintegrated measure `μ` is the Giry monad bind `ν.bind L`. -/
+theorem eq_bind (hL : IsLevelOccupation g μ ν L) : μ = ν.bind L :=
+  Measure.ext fun A hA ↦ by
+    rw [Measure.bind_apply hA hL.measurable.aemeasurable, hL.measure_eq_lintegral A hA]
 
-/-- Integrating `L a A` over a measurable set `B` of levels gives `μ (A ∩ g ⁻¹' B)`. -/
-theorem setLIntegral_eq (hL : IsLevelOccupation g μ ν L) (hg : Measurable g)
-    {A : Set α} (hA : MeasurableSet A) {B : Set β} (hB : MeasurableSet B) :
-    ∫⁻ a in B, L a A ∂ν = μ (A ∩ g ⁻¹' B) := by
-  rw [← lintegral_indicator hB, hL.measure_eq_lintegral (A ∩ g ⁻¹' B) (hA.inter (hg hB))]
-  refine lintegral_congr fun a ↦ ?_
-  by_cases ha : a ∈ B
-  · rw [indicator_of_mem ha, hL.measure_inter_preimage_of_mem ha A]
-  · rw [indicator_of_notMem ha, hL.measure_inter_preimage_of_notMem ha A]
-
-/-- The occupation formula for measurable `ℝ≥0∞`-valued functions: integrating `f` against `μ` is
-the `ν`-integral of its level integrals against `L a`. -/
-theorem lintegral_eq (hL : IsLevelOccupation g μ ν L) {f : α → ℝ≥0∞} (hf : Measurable f) :
+/-- The occupation formula for `μ`-a.e. measurable `ℝ≥0∞`-valued functions: integrating `f` against
+`μ` is the `ν`-integral of its level integrals against `L a`. -/
+theorem lintegral_eq (hL : IsLevelOccupation g μ ν L) {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) :
     ∫⁻ s, f s ∂μ = ∫⁻ a, ∫⁻ s, f s ∂L a ∂ν := by
-  have hsf (φ : SimpleFunc α ℝ≥0∞) :
-      ∫⁻ s, φ s ∂μ = ∫⁻ a, ∫⁻ s, φ s ∂L a ∂ν ∧ Measurable fun a ↦ ∫⁻ s, φ s ∂L a := by
-    classical
-    refine SimpleFunc.induction ?_ ?_ φ
-    · intro c A hA
-      have hl (m : Measure α) :
-          ∫⁻ s, (SimpleFunc.const α c).piecewise A hA (SimpleFunc.const α 0) s ∂m = c * m A := by
-        have hfun : (fun s ↦ (SimpleFunc.const α c).piecewise A hA (SimpleFunc.const α 0) s) =
-            A.indicator (fun _ ↦ c) := by
-          ext s; by_cases hs : s ∈ A <;> simp [hs]
-        rw [hfun, lintegral_indicator hA, setLIntegral_const]
-      simp_rw [hl]
-      refine ⟨?_, (hL.measurable_apply A hA).const_mul c⟩
-      rw [hL.measure_eq_lintegral A hA, lintegral_const_mul c (hL.measurable_apply A hA)]
-    · intro φ₁ φ₂ _ ⟨h1, hm1⟩ ⟨h2, hm2⟩
-      have hadd (m : Measure α) :
-          ∫⁻ s, (φ₁ + φ₂) s ∂m = (∫⁻ s, φ₁ s ∂m) + ∫⁻ s, φ₂ s ∂m :=
-        lintegral_add_left φ₁.measurable _
-      simp_rw [hadd]
-      exact ⟨by rw [h1, h2, lintegral_add_left hm1], hm1.add hm2⟩
-  have hmono : Monotone fun n a ↦ ∫⁻ s, SimpleFunc.eapprox f n s ∂L a :=
-    fun _ _ hmn a ↦ lintegral_mono fun s ↦ SimpleFunc.monotone_eapprox f hmn s
-  have hmeas : ∀ n, Measurable fun a ↦ ∫⁻ s, SimpleFunc.eapprox f n s ∂L a :=
-    fun n ↦ (hsf (SimpleFunc.eapprox f n)).2
-  have hsup (m : Measure α) : ∫⁻ s, f s ∂m = ⨆ n, ∫⁻ s, SimpleFunc.eapprox f n s ∂m := by
-    rw [lintegral_eq_iSup_eapprox_lintegral hf]
-    exact iSup_congr fun n ↦ (SimpleFunc.lintegral_eq_lintegral _ m).symm
-  calc ∫⁻ s, f s ∂μ
-      = ⨆ n, ∫⁻ s, SimpleFunc.eapprox f n s ∂μ := hsup μ
-    _ = ⨆ n, ∫⁻ a, ∫⁻ s, SimpleFunc.eapprox f n s ∂L a ∂ν :=
-        iSup_congr fun n ↦ (hsf (SimpleFunc.eapprox f n)).1
-    _ = ∫⁻ a, ⨆ n, ∫⁻ s, SimpleFunc.eapprox f n s ∂L a ∂ν :=
-        (lintegral_iSup hmeas hmono).symm
-    _ = ∫⁻ a, ∫⁻ s, f s ∂L a ∂ν := lintegral_congr fun a ↦ (hsup (L a)).symm
+  rw [hL.eq_bind]
+  exact Measure.lintegral_bind hL.measurable.aemeasurable (hL.eq_bind ▸ hf)
 
 /-- Disintegration formula for joint measurable functions `F : β × α → ℝ≥0∞`: because each `L a`
 is carried by `{s | g s = a}`, `∫⁻ s, F (g s, s) ∂μ = ∫⁻ a, ∫⁻ s, F (a, s) ∂L a ∂ν`. -/
 theorem lintegral_comp_eq (hL : IsLevelOccupation g μ ν L) (hg : Measurable g)
     {F : β × α → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ s, F (g s, s) ∂μ = ∫⁻ a, ∫⁻ s, F (a, s) ∂L a ∂ν := by
-  rw [hL.lintegral_eq (f := fun s ↦ F (g s, s)) (hF.comp (hg.prodMk measurable_id))]
+  rw [hL.lintegral_eq (f := fun s ↦ F (g s, s)) (hF.comp (hg.prodMk measurable_id)).aemeasurable]
   refine lintegral_congr fun a ↦ lintegral_congr_ae ?_
   have hae : ∀ᵐ s ∂L a, g s = a := by
     rw [ae_iff]
     exact hL.measure_ne_eq_zero a
   filter_upwards [hae] with s hs
   rw [hs]
+
+/-- Integrating `L a A` over a measurable set `B` of levels gives `μ (A ∩ g ⁻¹' B)`. -/
+theorem setLIntegral_eq (hL : IsLevelOccupation g μ ν L) (hg : Measurable g)
+    {A : Set α} (hA : MeasurableSet A) {B : Set β} (hB : MeasurableSet B) :
+    ∫⁻ a in B, L a A ∂ν = μ (A ∩ g ⁻¹' B) := by
+  have h := TauCeti.setLIntegral_preimage_eq_of_disintegration
+    (fun F hF ↦ hL.lintegral_comp_eq hg hF) hB (hg hB).nullMeasurableSet
+    (measurable_one.indicator hA)
+  simpa only [lintegral_indicator_one hA, Measure.restrict_apply hA] using h.symm
 
 /-- If `μ A ≠ ⊤` for a measurable set `A`, then `L a A < ⊤` for `ν`-almost every `a`. -/
 theorem ae_lt_top (hL : IsLevelOccupation g μ ν L) {A : Set α} (hA : MeasurableSet A)
@@ -245,53 +239,20 @@ respect to `ν` agree `ν`-almost everywhere. No σ-finiteness assumption on `ν
 theorem ae_eq [CountablyGenerated α] [SigmaFinite μ] (hL : IsLevelOccupation g μ ν L)
     (hL' : IsLevelOccupation g μ ν L') (hg : Measurable g) :
     ∀ᵐ a ∂ν, L a = L' a := by
-  classical
-  let S := μ.toFiniteSpanningSetsIn
-  let 𝒜 := generateSetAlgebra (countableGeneratingSet α ∪ range S.set)
-  have h𝒜_count : 𝒜.Countable :=
-    countable_generateSetAlgebra (countable_countableGeneratingSet.union (countable_range S.set))
-  have h𝒜_alg : IsSetAlgebra 𝒜 := isSetAlgebra_generateSetAlgebra
-  have h𝒜_meas : ∀ A ∈ 𝒜, MeasurableSet A := by
-    have hle : generateFrom 𝒜 ≤ ‹MeasurableSpace α› := by
-      rw [generateFrom_generateSetAlgebra_eq]
-      refine generateFrom_le ?_
-      rintro A (hA | ⟨n, rfl⟩)
-      · exact generateFrom_countableGeneratingSet (α := α) ▸ measurableSet_generateFrom hA
-      · exact S.set_mem n
-    exact fun A hA ↦ hle A (measurableSet_generateFrom hA)
-  let 𝒞 : Set (Set α) := image2 (· ∩ ·) 𝒜 (range S.set)
-  have h𝒞_count : 𝒞.Countable := h𝒜_count.image2 (countable_range S.set) _
-  have h𝒞_pi : IsPiSystem 𝒞 := by
-    rintro _ ⟨A₁, hA₁, _, ⟨n₁, rfl⟩, rfl⟩ _ ⟨A₂, hA₂, _, ⟨n₂, rfl⟩, rfl⟩ _
-    have hS₁ : S.set n₁ ∈ 𝒜 := self_subset_generateSetAlgebra (Or.inr ⟨n₁, rfl⟩)
-    refine ⟨A₁ ∩ A₂ ∩ S.set n₁, h𝒜_alg.inter_mem (h𝒜_alg.inter_mem hA₁ hA₂) hS₁,
-      S.set n₂, ⟨n₂, rfl⟩, ?_⟩
-    ext s; simp only [mem_inter_iff]; tauto
-  have h𝒞_gen : ‹MeasurableSpace α› = generateFrom 𝒞 := by
-    refine le_antisymm ?_ (generateFrom_le ?_)
-    · rw [← generateFrom_countableGeneratingSet (α := α)]
-      refine generateFrom_le fun A hA ↦ ?_
-      have hA𝒜 : A ∈ 𝒜 := self_subset_generateSetAlgebra (Or.inl hA)
-      have hEq : A = ⋃ n, A ∩ S.set n := by rw [← inter_iUnion, S.spanning, inter_univ]
-      rw [hEq]
-      exact MeasurableSet.iUnion fun n ↦
-        measurableSet_generateFrom ⟨A, hA𝒜, S.set n, ⟨n, rfl⟩, rfl⟩
-    · rintro _ ⟨A, hA, _, ⟨n, rfl⟩, rfl⟩
-      exact (h𝒜_meas A hA).inter (S.set_mem n)
-  have hS_mem : ∀ n, S.set n ∈ 𝒞 := fun n ↦
-    ⟨univ, h𝒜_alg.univ_mem, S.set n, ⟨n, rfl⟩, univ_inter _⟩
+  obtain ⟨𝒞, h𝒞_count, h𝒞_pi, h𝒞_gen, hS_mem, h𝒞_meas_fin⟩ :=
+    exists_countable_isPiSystem_generateFrom_of_sigmaFinite μ
   have hae_𝒞 : ∀ᵐ a ∂ν, ∀ C ∈ 𝒞, L a C = L' a C := by
     rw [ae_ball_iff h𝒞_count]
-    rintro _ ⟨A, hA, _, ⟨n, rfl⟩, rfl⟩
-    have hμC : μ (A ∩ S.set n) ≠ ⊤ :=
-      ne_top_of_le_ne_top (S.finite n).ne (measure_mono inter_subset_right)
-    exact hL.ae_eq_apply_of_ne_top hL' hg ((h𝒜_meas A hA).inter (S.set_mem n)) hμC
-  have hae_fin : ∀ᵐ a ∂ν, ∀ n, L a (S.set n) ≠ ⊤ := by
+    intro C hC
+    exact hL.ae_eq_apply_of_ne_top hL' hg (h𝒞_meas_fin C hC).1 (h𝒞_meas_fin C hC).2
+  have hae_fin : ∀ᵐ a ∂ν, ∀ n, L a (μ.toFiniteSpanningSetsIn.set n) ≠ ⊤ := by
     rw [ae_all_iff]
     intro n
-    filter_upwards [hL.ae_lt_top (S.set_mem n) (S.finite n).ne] with a ha using ha.ne
+    filter_upwards [hL.ae_lt_top (μ.toFiniteSpanningSetsIn.set_mem n)
+      (μ.toFiniteSpanningSetsIn.finite n).ne] with a ha using ha.ne
   filter_upwards [hae_𝒞, hae_fin] with a hC hfin
-  exact Measure.ext_of_generateFrom_of_iUnion 𝒞 S.set h𝒞_gen h𝒞_pi S.spanning hS_mem hfin hC
+  exact Measure.ext_of_generateFrom_of_iUnion 𝒞 μ.toFiniteSpanningSetsIn.set h𝒞_gen h𝒞_pi
+    μ.toFiniteSpanningSetsIn.spanning hS_mem hfin hC
 
 end IsLevelOccupation
 
