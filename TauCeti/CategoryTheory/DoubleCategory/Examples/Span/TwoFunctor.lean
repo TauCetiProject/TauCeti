@@ -383,24 +383,6 @@ private theorem mapOplax_mapComp_hom_πᵣ (F : C ⥤ D) {a b c : SpanDbl C}
   exact SpanBicat.mapComp_hom_πᵣ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
     (Wₗ := ⊤) (Wᵣ := ⊤) (Wₗ' := ⊤) (Wᵣ' := ⊤) F le_top le_top m n
 
-private theorem mapPseudo_mapComp_hom_hom_πₗ_dbl (F : C ⥤ D)
-    [PreservesLimitsOfShape WalkingCospan F] {a b c : SpanDbl C}
-    (m : Loose a b) (n : Loose b c) :
-    FramedHom.hom ((mapPseudo F).mapComp m n).hom ≫
-        F.map (SpanBicat.πₗ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n) =
-      SpanBicat.πₗ (X := ⟨F.obj a.of⟩) (Y := ⟨F.obj b.of⟩) (Z := ⟨F.obj c.of⟩)
-        ((mapOplax F).mapLoose m) ((mapOplax F).mapLoose n) :=
-  mapPseudo_mapComp_hom_hom_πₗ F m n
-
-private theorem mapPseudo_mapComp_hom_hom_πᵣ_dbl (F : C ⥤ D)
-    [PreservesLimitsOfShape WalkingCospan F] {a b c : SpanDbl C}
-    (m : Loose a b) (n : Loose b c) :
-    FramedHom.hom ((mapPseudo F).mapComp m n).hom ≫
-        F.map (SpanBicat.πᵣ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n) =
-      SpanBicat.πᵣ (X := ⟨F.obj a.of⟩) (Y := ⟨F.obj b.of⟩) (Z := ⟨F.obj c.of⟩)
-        ((mapOplax F).mapLoose m) ((mapOplax F).mapLoose n) :=
-  mapPseudo_mapComp_hom_hom_πᵣ F m n
-
 private theorem mateEquiv_symm_app_cell_hom {A B : Type*} [Category A] [Category B]
     {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
     {L₁ : A ⥤ B} {R₁ : B ⥤ A} (adj₁ : L₁ ⊣ R₁)
@@ -526,12 +508,12 @@ private theorem mateEquiv_mapCompNatTrans_aux {L : C ⥤ D} {R : D ⥤ C} (adj :
     (X := ⟨L.obj X.left.of⟩) (Y := ⟨L.obj X.mid.of⟩) (Z := ⟨L.obj X.right.of⟩)
   · refine mate_mapComp_proj_aux adj X _ _ _
       (mapOplax_mapComp_hom_πₗ L X.fstLoose X.sndLoose)
-      (mapPseudo_mapComp_hom_hom_πₗ_dbl R ((mapOplax L).mapLoose X.fstLoose)
+      (mapPseudo_mapComp_hom_hom_πₗ R ((mapOplax L).mapLoose X.fstLoose)
         ((mapOplax L).mapLoose X.sndLoose)) ?_
     refine (hcomp_hom_πₗ _ _).trans (congrArg _ (mapPrelaxAdjunction_unit_appLoose_hom adj _))
   · refine mate_mapComp_proj_aux adj X _ _ _
       (mapOplax_mapComp_hom_πᵣ L X.fstLoose X.sndLoose)
-      (mapPseudo_mapComp_hom_hom_πᵣ_dbl R ((mapOplax L).mapLoose X.fstLoose)
+      (mapPseudo_mapComp_hom_hom_πᵣ R ((mapOplax L).mapLoose X.fstLoose)
         ((mapOplax L).mapLoose X.sndLoose)) ?_
     refine (hcomp_hom_πᵣ _ _).trans (congrArg _ (mapPrelaxAdjunction_unit_appLoose_hom adj _))
 
