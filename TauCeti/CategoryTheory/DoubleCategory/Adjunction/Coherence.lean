@@ -592,26 +592,6 @@ theorem rebracketHorizontalIso_trans {a b : FreeBicategory B} {f f' f'' : a ⟶ 
     (leftAdjointDoubleCategory.rebracketHorizontalIso_trans hf hf')
   exact (Functor.mapIso_trans _ _ _).symm.trans h
 
-private theorem mates_horizontalGlobularFunctor_mapIso_mulIso_symm_hCompIso_mulIso
-    {a b c : B} {f f' : a ⟶ b} {g g' : b ⟶ c}
-    (ep : (leftAdjointDoubleCategory B).HorizontalIso f.toPath f'.toPath)
-    (eq : (leftAdjointDoubleCategory B).HorizontalIso g.toPath g'.toPath) :
-    ((matesDoubleIso B).hom.horizontalGlobularFunctor a c).mapIso
-        (((leftAdjointDoubleCategory.horizontalRepresentation B).mulIso f g).symm ≪≫
-          (leftAdjointDoubleCategory B).hCompIso ep eq ≪≫
-          (leftAdjointDoubleCategory.horizontalRepresentation B).mulIso f' g') =
-      ((horizontalRepresentation B).mulIso f g).symm ≪≫
-        (rightAdjointDoubleCategory B).hCompIso
-          (((matesDoubleIso B).hom.horizontalGlobularFunctor a b).mapIso ep)
-          (((matesDoubleIso B).hom.horizontalGlobularFunctor b c).mapIso eq) ≪≫
-        (horizontalRepresentation B).mulIso f' g' := by
-  simp only [Functor.mapIso_trans, Functor.mapIso_symm,
-    mates_horizontalGlobularFunctor_mapIso_mulIso]
-  -- Expose `hCompIso` inside `horizontalRepresentation.mul` endpoints.
-  erw [mates_horizontalGlobularFunctor_mapIso_hCompIso]
-  -- Reduce `HorizontalGlobular.edge` on `⟨_⟩`.
-  rfl
-
 /-- Rebracketing adjacent formal composites in `R(B)` is the horizontal paste of their
 comparisons, conjugated by the binary horizontal representation isomorphisms. -/
 theorem rebracketHorizontalIso_comp {a b c : FreeBicategory B}
@@ -627,11 +607,16 @@ theorem rebracketHorizontalIso_comp {a b c : FreeBicategory B}
         (rebracketHorizontalIso hf) (rebracketHorizontalIso hg) ≪≫
       (horizontalRepresentation B).mulIso
         (FreeBicategory.liftHom (Prefunctor.id B) f')
-        (FreeBicategory.liftHom (Prefunctor.id B) g') :=
-  (congrArg ((matesDoubleIso B).hom.horizontalGlobularFunctor
+        (FreeBicategory.liftHom (Prefunctor.id B) g') := by
+  refine (congrArg ((matesDoubleIso B).hom.horizontalGlobularFunctor
       ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj c)).mapIso
-    (leftAdjointDoubleCategory.rebracketHorizontalIso_comp hf hg)).trans
-    (mates_horizontalGlobularFunctor_mapIso_mulIso_symm_hCompIso_mulIso _ _)
+    (leftAdjointDoubleCategory.rebracketHorizontalIso_comp hf hg)).trans ?_
+  refine (Functor.mapIso_trans _ _ _).trans (congrArg₂ Iso.trans ?_ ?_)
+  · exact (Functor.mapIso_symm _ _).trans
+      (congrArg Iso.symm (mates_horizontalGlobularFunctor_mapIso_mulIso _ _))
+  · refine (Functor.mapIso_trans _ _ _).trans (congrArg₂ Iso.trans ?_ ?_)
+    · exact mates_horizontalGlobularFunctor_mapIso_hCompIso _ _
+    · exact mates_horizontalGlobularFunctor_mapIso_mulIso _ _
 
 /-- Every formal coherence isomorphism gives the singleton image of its evaluated right-adjoint
 comparison. -/

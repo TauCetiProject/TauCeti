@@ -494,30 +494,6 @@ theorem rebracketVerticalIso_trans
     (leftAdjointDoubleCategory.rebracketVerticalIso_trans h h')
   exact (Functor.mapIso_trans _ _ _).symm.trans ht
 
-private theorem mates_verticalGlobularFunctor_mapIso_mulIso_symm_hCompIso_mulIso
-    {a b c : B} {f f' : Adj.Hom a b} {g g' : Adj.Hom b c}
-    (el : (leftAdjointDoubleCategory B).VerticalIso
-      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ f)
-      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ f'))
-    (er : (leftAdjointDoubleCategory B).VerticalIso
-      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ g)
-      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ g')) :
-    ((matesDoubleIso B).hom.verticalGlobularFunctor a c).mapIso
-        (((leftAdjointDoubleCategory.verticalRepresentation B).mulIso f g).symm ≪≫
-          (leftAdjointDoubleCategory B).transpose.hCompIso el er ≪≫
-          (leftAdjointDoubleCategory.verticalRepresentation B).mulIso f' g') =
-      ((verticalRepresentation B).mulIso f g).symm ≪≫
-        (rightAdjointDoubleCategory B).transpose.hCompIso
-          (((matesDoubleIso B).hom.verticalGlobularFunctor a b).mapIso el)
-          (((matesDoubleIso B).hom.verticalGlobularFunctor b c).mapIso er) ≪≫
-        (verticalRepresentation B).mulIso f' g' := by
-  simp only [Functor.mapIso_trans, Functor.mapIso_symm,
-    mates_verticalGlobularFunctor_mapIso_mulIso]
-  -- Expose `hCompIso` inside `verticalRepresentation.mul` endpoints.
-  erw [mates_verticalGlobularFunctor_mapIso_hCompIso]
-  -- Reduce `VerticalGlobular.edge` on `⟨_⟩`.
-  rfl
-
 /-- Rebracketing adjacent formal vertical composites in `R(B)` is the vertical paste of
 their comparisons, conjugated by the binary vertical representation isomorphisms. -/
 theorem rebracketVerticalIso_comp {c : FreeBicategory (Adj B)}
@@ -533,11 +509,16 @@ theorem rebracketVerticalIso_comp {c : FreeBicategory (Adj B)}
         (rebracketVerticalIso hf) (rebracketVerticalIso hg) ≪≫
       (verticalRepresentation B).mulIso
         (FreeBicategory.liftHom (Prefunctor.id (Adj B)) f')
-        (FreeBicategory.liftHom (Prefunctor.id (Adj B)) g') :=
-  (congrArg ((matesDoubleIso B).hom.verticalGlobularFunctor
+        (FreeBicategory.liftHom (Prefunctor.id (Adj B)) g') := by
+  refine (congrArg ((matesDoubleIso B).hom.verticalGlobularFunctor
       ((Prefunctor.id (Adj B)).obj a).obj ((Prefunctor.id (Adj B)).obj c).obj).mapIso
-    (leftAdjointDoubleCategory.rebracketVerticalIso_comp hf hg)).trans
-    (mates_verticalGlobularFunctor_mapIso_mulIso_symm_hCompIso_mulIso _ _)
+    (leftAdjointDoubleCategory.rebracketVerticalIso_comp hf hg)).trans ?_
+  refine (Functor.mapIso_trans _ _ _).trans (congrArg₂ Iso.trans ?_ ?_)
+  · exact (Functor.mapIso_symm _ _).trans
+      (congrArg Iso.symm (mates_verticalGlobularFunctor_mapIso_mulIso _ _))
+  · refine (Functor.mapIso_trans _ _ _).trans (congrArg₂ Iso.trans ?_ ?_)
+    · exact mates_verticalGlobularFunctor_mapIso_hCompIso _ _
+    · exact mates_verticalGlobularFunctor_mapIso_mulIso _ _
 
 /-- Every formal coherence isomorphism gives the singleton image of its evaluated right-adjoint
 conjugate comparison. -/
