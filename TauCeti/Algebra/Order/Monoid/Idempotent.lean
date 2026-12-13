@@ -40,8 +40,8 @@ theorem isIdempotentElem_iff_pow_eq (hn : 1 < n) : IsIdempotentElem a ↔ a ^ n 
   have h2 : 2 ≤ n := hn
   rw [isIdempotentElem_iff, ← pow_two]
   rcases le_total 1 a with ha | ha
-  · exact le_antisymm ((pow_le_pow_right' ha h2).trans_eq h) (le_self_pow ha (by omega))
-  · refine le_antisymm ?_ (h.symm.le.trans (pow_le_pow_right_of_le_one' ha h2))
-    simpa only [pow_one] using pow_le_pow_right_of_le_one' ha (by omega : 1 ≤ 2)
+  · exact le_antisymm ((pow_le_pow_right ha h2).trans_eq h) (le_self_pow ha (by omega))
+  · refine le_antisymm ?_ (h.symm.le.trans (pow_le_pow_right_of_le_one ha h2))
+    simpa only [pow_one] using pow_le_pow_right_of_le_one ha (by omega : 1 ≤ 2)
 
 end TauCeti

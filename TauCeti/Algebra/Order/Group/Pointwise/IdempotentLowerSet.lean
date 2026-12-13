@@ -67,7 +67,7 @@ theorem exists_convexSubgroup_eq_lowerClosure_of_isIdempotentElem (hΛ : IsIdemp
     ((hH x).1 hx).1)⟩
   rcases le_total x 1 with h | h
   · exact mem_lowerClosure.2 ⟨1, one_mem H, h⟩
-  · exact mem_lowerClosure.2 ⟨x, (hH x).2 ⟨hx, Λ.lower (inv_le_one'.2 h) h1⟩, le_rfl⟩
+  · exact mem_lowerClosure.2 ⟨x, (hH x).2 ⟨hx, Λ.lower (inv_le_one.2 h) h1⟩, le_rfl⟩
 
 /-- An idempotent lower set of a linearly ordered commutative group that does not contain `1` is
 the largest lower set disjoint from a convex subgroup, namely from `{g | g ∉ Λ ∧ g⁻¹ ∉ Λ}`. -/
@@ -86,7 +86,7 @@ theorem exists_convexSubgroup_eq_compl_upperClosure_of_isIdempotentElem
   refine ⟨fun hx h hh ↦ lt_of_not_ge fun hhx ↦ ((hH h).1 hh).1 (Λ.lower hhx hx), fun hx ↦ ?_⟩
   by_contra hxΛ
   have hx1 : x < 1 := hx 1 (one_mem H)
-  have hxinv : x⁻¹ ∉ Λ := fun h ↦ h1 (Λ.lower (one_lt_inv'.2 hx1).le h)
+  have hxinv : x⁻¹ ∉ Λ := fun h ↦ h1 (Λ.lower (one_lt_inv.2 hx1).le h)
   exact (hx x ((hH x).2 ⟨hxΛ, hxinv⟩)).false
 
 /-- **Kuhlmann, Lemma 2.14, one direction.** Every idempotent lower set of a linearly ordered
