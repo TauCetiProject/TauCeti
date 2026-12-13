@@ -28,7 +28,9 @@ in the letters `x_0, ..., x_{d-1}`, the sum over all permutations `σ` of `Fin d
 * `TauCeti.lift_multilinearPolynomial_eq_sum_domDomCongr`: this evaluation is the `R`-multilinear
   map `∑_σ α(σ) • (a ↦ a_{σ 0} ... a_{σ (d-1)})`.
 * `TauCeti.multilinearPolynomial_eq_linearCombination`: the multilinear polynomial is the linear
-  combination of the words `x_{σ 0} ... x_{σ (d-1)}` with weights `α`, so it is `R`-linear in `α`.
+  combination of the words `x_{σ 0} ... x_{σ (d-1)}` with weights `α`, so it is `R`-linear in `α`
+  (`TauCeti.multilinearPolynomial_zero`, `TauCeti.multilinearPolynomial_add`,
+  `TauCeti.multilinearPolynomial_smul`).
 * `TauCeti.multilinearPolynomial_fin_zero`: for `d = 0` the multilinear polynomial is the
   constant `α(1)`.
 * `TauCeti.standardPolynomial_eq_multilinearPolynomial`: over a commutative ring, the standard
@@ -68,6 +70,23 @@ theorem multilinearPolynomial_eq_linearCombination (α : Perm (Fin d) → R) :
         α := by
   rw [multilinearPolynomial_def, Fintype.linearCombination_apply]
 
+/-- The multilinear polynomial with the zero coefficient family is `0`. -/
+@[simp]
+theorem multilinearPolynomial_zero : multilinearPolynomial (0 : Perm (Fin d) → R) = 0 := by
+  simp [multilinearPolynomial_eq_linearCombination]
+
+/-- The multilinear polynomial is additive in the coefficient family. -/
+@[simp]
+theorem multilinearPolynomial_add (α β : Perm (Fin d) → R) :
+    multilinearPolynomial (α + β) = multilinearPolynomial α + multilinearPolynomial β := by
+  simp [multilinearPolynomial_eq_linearCombination]
+
+/-- The multilinear polynomial commutes with scalar multiplication of the coefficient family. -/
+@[simp]
+theorem multilinearPolynomial_smul (c : R) (α : Perm (Fin d) → R) :
+    multilinearPolynomial (c • α) = c • multilinearPolynomial α := by
+  simp [multilinearPolynomial_eq_linearCombination]
+
 /-- The multilinear polynomial in no letters is the constant `α 1`. -/
 @[simp]
 theorem multilinearPolynomial_fin_zero (α : Perm (Fin 0) → R) :
@@ -79,7 +98,6 @@ variable {A : Type*} [Semiring A] [Algebra R A]
 
 /-- The evaluation of the multilinear polynomial with coefficient family `α` at `x` is the sum
 `∑_σ α(σ) x_{σ 0} ... x_{σ (d-1)}` computed in `A`. -/
-@[simp]
 theorem lift_multilinearPolynomial (α : Perm (Fin d) → R) (x : Fin d → A) :
     lift R x (multilinearPolynomial α) =
       ∑ σ : Perm (Fin d), α σ • (List.ofFn fun i => x (σ i)).prod := by
@@ -92,7 +110,7 @@ theorem lift_multilinearPolynomial_eq_sum_domDomCongr (α : Perm (Fin d) → R) 
     (fun x : Fin d → A => lift R x (multilinearPolynomial α)) =
       ⇑(∑ σ : Perm (Fin d), α σ • (MultilinearMap.mkPiAlgebraFin R d A).domDomCongr σ) := by
   ext x
-  simp
+  simp [lift_multilinearPolynomial]
 
 end CommSemiring
 
