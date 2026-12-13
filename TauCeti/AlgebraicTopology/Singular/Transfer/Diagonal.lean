@@ -122,6 +122,7 @@ theorem twistedChainComplexConstantIso_inv_comp_permutationLocalSystemDiagonal :
 covering space with the twisted homology of its base**: for a covering map `p : E ⟶ B`, the map
 `Hₖ(E; R) ⟶ Hₖ(B; R[p⁻¹ x])` induced by the diagonal section of `p*R[p⁻¹ x]` is
 `IsCoveringMap.singularHomologyPermutationIso`. -/
+@[simp]
 theorem sectionHomologyMap_permutationLocalSystemDiagonal (k : ℕ) :
     sectionHomologyMap p (hp.permutationLocalSystem R) (hp.permutationLocalSystemDiagonal R) k =
       (hp.singularHomologyPermutationIso R k).hom := by
@@ -153,19 +154,30 @@ theorem signLocalSystemDiagonal_def :
 
 /-- The value at `e` of the diagonal section of the sign local system, evaluated at a sheet `e'`
 over `p e`, is the coefficient of `e'` in the formal difference `e - σ e`. -/
+@[simp]
 theorem signLocalSystemObjEquiv_signLocalSystemDiagonal_app_apply (x : FundamentalGroupoid E)
     (r : R) (e : p ⁻¹' {((FundamentalGroupoid.map p.hom).obj x).as}) :
     (hp.signLocalSystemObjEquiv σ hσ ((FundamentalGroupoid.map p.hom).obj x)
-        (((hp.signLocalSystemDiagonal R hσ hσσ).app x).hom r) : _ → R) e =
+        (ModuleCat.Hom.hom (A := ModuleCat.of R R)
+          (B := (hp.signLocalSystem R σ hσ).obj ((FundamentalGroupoid.map p.hom).obj x))
+          ((hp.signLocalSystemDiagonal R hσ hσσ).app x) r) : _ → R) e =
       Finsupp.single (⟨x.as, rfl⟩ : p ⁻¹' {((FundamentalGroupoid.map p.hom).obj x).as}) r e -
         Finsupp.single (⟨x.as, rfl⟩ : p ⁻¹' {((FundamentalGroupoid.map p.hom).obj x).as}) r
           (Function.fiberMap σ hσ _ e) := by
   have h : ((hp.signLocalSystemDiagonal R hσ hσσ).app x).hom r =
-      hp.permutationLocalSystemToSignApp R hσ hσσ _ (Finsupp.single ⟨x.as, rfl⟩ r) := by
-    rw [← permutationLocalSystemToSign_app_hom, ← permutationLocalSystemSingle_hom_apply]
-    rfl
-  rw [h]
-  exact signLocalSystemObjEquiv_permutationLocalSystemToSignApp_apply hp R hσ hσσ _ _ e
+      hp.permutationLocalSystemToSignApp R hσ hσσ ((FundamentalGroupoid.map p.hom).obj x)
+        (Finsupp.single ⟨x.as, rfl⟩ r) := by
+    rw [signLocalSystemDiagonal_def, NatTrans.comp_app, pullback_map_app,
+      permutationLocalSystemDiagonal_app]
+    -- The sheet `⟨x.as, rfl⟩` belongs to the fibre only after unfolding `FundamentalGroupoid.map`,
+    -- so `rw` cannot rewrite inside the composite: it is evaluated in term mode.
+    exact (LinearMap.congr_fun (ModuleCat.hom_comp
+        (hp.permutationLocalSystemSingle R ((FundamentalGroupoid.map p.hom).obj x) ⟨x.as, rfl⟩)
+        ((hp.permutationLocalSystemToSign R hσ hσσ).app _)) r).trans <|
+      (LinearMap.congr_fun (hp.permutationLocalSystemToSign_app_hom R hσ hσσ _) _).trans <|
+        congrArg _ (hp.permutationLocalSystemSingle_hom_apply R _ _ r)
+  exact (congrArg (fun v ↦ (hp.signLocalSystemObjEquiv σ hσ _ v : _ → R) e) h).trans
+    (signLocalSystemObjEquiv_permutationLocalSystemToSignApp_apply hp R hσ hσσ _ _ e)
 
 /-- **Pushing forward along the diagonal section of the sign local system** is pushing forward
 along the diagonal section of the permutation local system, followed by antisymmetrization into
