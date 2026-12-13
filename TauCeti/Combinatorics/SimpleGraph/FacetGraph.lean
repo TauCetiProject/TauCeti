@@ -77,13 +77,10 @@ theorem facetGraph_adj_iff_of_card_eq {C : Finset (Finset α)} {d : ℕ} {X Y : 
 graph `J(|α|, k)` on the members: the inclusion preserves and reflects adjacency. -/
 def facetGraphEmbedding {C : Finset (Finset α)} {k : ℕ} (hC : ∀ X ∈ C, #X = k) :
     C.facetGraph ↪g TauCeti.johnsonGraph α k where
-  toFun X := ⟨X, hC X X.property⟩
-  inj' _ _ h := Subtype.ext (Subtype.mk.inj h)
+  toEmbedding := Subtype.impEmbedding _ _ hC
   map_rel_iff' {X Y} := by
-    simp only [TauCeti.johnsonGraph_adj,
-      facetGraph_adj_iff_of_card_eq (hC X X.property) (hC Y Y.property), ne_eq, Subtype.ext_iff]
-    -- The underlying set of the image of `X` is `X` by the definition of `toFun`.
-    exact Iff.rfl
+    simp only [TauCeti.johnsonGraph_adj, ne_eq, Subtype.ext_iff, Subtype.impEmbedding_apply_coe,
+      facetGraph_adj_iff_of_card_eq (hC X X.property) (hC Y Y.property)]
 
 /-- The image of a member `X` under `facetGraphEmbedding` has `X` as its underlying set. -/
 @[simp]
@@ -91,9 +88,9 @@ theorem facetGraphEmbedding_apply {C : Finset (Finset α)} {k : ℕ} (hC : ∀ X
     (X : C) : (facetGraphEmbedding hC X : Finset α) = X :=
   (rfl)
 
-/-- The `(d - 1)`-element subsets of the facets of a shortest walk in the facet graph of a family
-of `d`-element sets: at least `(d - 1) * ℓ + d` of them occur along a shortest walk of length
-`ℓ`, since consecutive facets share one of them and facets two or more steps apart share none. -/
+/-- Along a shortest walk of length `ℓ` in the facet graph of a family of `d`-element sets, the
+facets have at least `(d - 1) * ℓ + d` distinct `(d - 1)`-element subsets, since consecutive
+facets share one of them and facets two or more steps apart share none. -/
 private theorem sub_one_mul_length_add_le_card_biUnion {C : Finset (Finset α)} {d : ℕ}
     (hcard : ∀ X ∈ C, #X = d) {u v : C} (p : C.facetGraph.Walk u v)
     (hp : p.length = C.facetGraph.dist u v) :
@@ -121,8 +118,12 @@ private theorem sub_one_mul_length_add_le_card_biUnion {C : Finset (Finset α)} 
       obtain ⟨⟨hρu, hρc⟩, w, hw, hρw, -⟩ := hρ
       have huw : u ≠ w := (ne_of_mem_of_not_mem hw hu).symm
       have hlt : #((u : Finset α) ∩ w) < d := by
-        simpa only [facetGraphEmbedding_apply] using
-          Set.powersetCard.card_inter_lt_of_ne ((facetGraphEmbedding hcard).injective.ne huw)
+        have hsu : (u : Finset α) ∈ Set.powersetCard α d :=
+          Set.powersetCard.mem_iff.2 (hcard u u.property)
+        have hsw : (w : Finset α) ∈ Set.powersetCard α d :=
+          Set.powersetCard.mem_iff.2 (hcard w w.property)
+        exact Set.powersetCard.card_inter_lt_of_ne (s := ⟨_, hsu⟩) (t := ⟨_, hsw⟩)
+          fun h ↦ huw (Subtype.ext (Subtype.mk.inj h))
       have hle := card_le_card (subset_inter hρu hρw)
       have hadj : C.facetGraph.Adj u w :=
         (facetGraph_adj_iff_of_card_eq (hcard u u.property) (hcard w w.property)).2 ⟨huw, by omega⟩
