@@ -35,8 +35,9 @@ and the corresponding fiber of `p.op`, together with its compatibility with `fib
 
 The functoriality section defines `Fiber.mapSquare` for a strictly commuting square
 `w : F ⋙ q = p ⋙ f` together with its basic equations, functoriality, inheritance of
-faithfulness from `F` and of fullness from `F` when `f` is faithful, and compatibility with
-`Fiber.opFunctor`.
+faithfulness from `F` and of fullness from `F` when `f` is faithful, compatibility with
+`Fiber.opFunctor`, and transport of `IsEquivalence` across functor equalities
+(`Fiber.isEquivalence_mapSquare_of_eq`).
 
 The cartesian, opposite, and functoriality sections are not part of the adaptation below. The
 reflection of isomorphisms is adapted from `Mei/CategoryTheory/FiberedCategory/Fiber.lean` in
@@ -320,6 +321,8 @@ def mapSquare {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) (S
       rw [Functor.assoc, w, ← Functor.assoc, fiberInclusion_comp_eq_const]
       exact Functor.ext (fun _ => rfl) (fun _ => by simp))
 
+section
+
 variable {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯} (w : F ⋙ q = p ⋙ f) (S : 𝒮)
 
 /-- `Fiber.mapSquare w S` acts on underlying objects by `F`. -/
@@ -401,6 +404,16 @@ lemma isEquivalence_mapSquare_op_iff (wop : F.op ⋙ q.op = p.op ⋙ f.op) :
     have h1 : (opFunctor p S ⋙ Fiber.mapSquare wop (op S)).IsEquivalence :=
       (opFunctor_comp_mapSquare_op w S wop).symm ▸ inferInstance
     exact Functor.isEquivalence_of_comp_left (opFunctor p S) (Fiber.mapSquare wop (op S))
+
+end
+
+/-- Transfer `IsEquivalence` of `Fiber.mapSquare` across functor equalities. -/
+lemma isEquivalence_mapSquare_of_eq {F₁ F₂ : 𝒳 ⥤ 𝒴} {f₁ f₂ : 𝒮 ⥤ 𝒯}
+    {w₁ : F₁ ⋙ q = p ⋙ f₁} {w₂ : F₂ ⋙ q = p ⋙ f₂} (hF : F₁ = F₂) (hf : f₁ = f₂) (S : 𝒮)
+    (h : (Fiber.mapSquare w₁ S).IsEquivalence) :
+    (Fiber.mapSquare w₂ S).IsEquivalence := by
+  subst hF hf
+  exact h
 
 end MapSquare
 

@@ -32,7 +32,8 @@ epimorphisms, monomorphisms, limits of arbitrary size, and colimits of arbitrary
 
 Finally, an isomorphism of pairs is a pair of isomorphisms (`CategoryTheory.Prod.isoEquiv`), so
 the automorphism group of a pair `(x, y)` has cardinality `#Aut x * #Aut y`
-(`TauCeti.natCard_aut_prod`).
+(`TauCeti.natCard_aut_prod`), and `TauCeti.prod_eq_conj_eqToHom_iff_heq` characterizes
+`eqToHom`-conjugated morphism equalities componentwise.
 -/
 
 public section
@@ -285,5 +286,13 @@ theorem natCard_aut_prod (x : C) (y : D) :
   rw [← Nat.card_prod]
   exact Nat.card_congr <|
     Aut.isoEquiv.trans <| Prod.isoEquiv.trans (Aut.isoEquiv.prodCongr Aut.isoEquiv).symm
+
+/-- A morphism equality up to `eqToHom` conjugation in a product category holds iff both
+components are heterogeneously equal. -/
+theorem prod_eq_conj_eqToHom_iff_heq {X X' Y Y' : C × D}
+    (h₁ : X = X') (h₂ : Y' = Y) (p : X ⟶ Y) (q : X' ⟶ Y') :
+    p = eqToHom h₁ ≫ q ≫ eqToHom h₂ ↔ p.1 ≍ q.1 ∧ p.2 ≍ q.2 := by
+  subst h₁ h₂
+  simp [Prod.ext_iff]
 
 end TauCeti

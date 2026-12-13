@@ -39,8 +39,11 @@ and conjoints, and passing to the tight opposite `Dᵒᵖ` dualizes condition (1
   `TauCeti.Companion.ofExtension`, and `TauCeti.Conjoint.ofExtension`: extraction of companions
   and conjoints from restrictions and extensions of loose identities.
 * `TauCeti.IsEquipment`: the equipment typeclass (`HasCompanions D` and `HasConjoints D`).
-* `TauCeti.isEquipment_iff_isFibered_srcTgt`, `TauCeti.isEquipment_iff_isFibered_srcTgt_op`, and
-  `TauCeti.isFibered_srcTgt_iff_isFibered_srcTgt_op`: Shulman's characterization of equipments.
+* `TauCeti.isEquipment_iff_isFibered_srcTgt`, `TauCeti.isEquipment_iff_isFibered_srcTgt_op`,
+  `TauCeti.isFibered_srcTgt_iff_isFibered_srcTgt_op`,
+  `TauCeti.isIsofibration_srcTgt_iff_nonempty_companion_iso`, and
+  `TauCeti.isIsofibration_srcTgt_iff_nonempty_conjoint_iso`: Shulman's fibration and
+  isofibration characterizations of equipments.
 * `TauCeti.IsEquipment.restrict`, `TauCeti.IsEquipment.extend`, and the canonical globular
   isomorphisms comparing chosen companions and conjoints with restrictions and extensions of loose
   identities.
@@ -1054,6 +1057,28 @@ theorem isFibered_srcTgt_iff_isFibered_srcTgt_op :
     (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).IsFibered ↔
       (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).op.IsFibered :=
   (isEquipment_iff_isFibered_srcTgt D).symm.trans (isEquipment_iff_isFibered_srcTgt_op D)
+
+/-- `srcTgt D : LooseArrow D ⥤ D × D` is an isofibration iff every tight isomorphism in `D` has a
+companion. -/
+theorem isIsofibration_srcTgt_iff_nonempty_companion_iso :
+    (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).IsIsofibration ↔
+      ∀ {a b : D} (e : a ≅ b), Nonempty (Companion e.hom) := by
+  rw [isIsofibration_srcTgt_iff_nonempty_restriction_iso D]
+  refine ⟨fun h a b e => ?_, fun h a b c d e₁ n e₂ => ?_⟩
+  · obtain ⟨R⟩ := h e (looseId b) (Iso.refl b)
+    exact ⟨Companion.ofRestriction R⟩
+  · obtain ⟨F⟩ := h e₁
+    obtain ⟨G'⟩ := h e₂.symm
+    exact ⟨Restriction.ofCompanionConjoint F n (G'.toConjointInv e₂.symm)⟩
+
+/-- `srcTgt D : LooseArrow D ⥤ D × D` is an isofibration iff every tight isomorphism in `D` has a
+conjoint. -/
+theorem isIsofibration_srcTgt_iff_nonempty_conjoint_iso :
+    (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).IsIsofibration ↔
+      ∀ {a b : D} (e : a ≅ b), Nonempty (Conjoint e.hom) := by
+  rw [isIsofibration_srcTgt_iff_nonempty_companion_iso D]
+  exact ⟨fun h _ _ e => let ⟨F⟩ := h e.symm; ⟨F.toConjointInv e.symm⟩,
+    fun h _ _ e => let ⟨G⟩ := h e.symm; ⟨G.toCompanionInv e.symm⟩⟩
 
 variable {D}
 

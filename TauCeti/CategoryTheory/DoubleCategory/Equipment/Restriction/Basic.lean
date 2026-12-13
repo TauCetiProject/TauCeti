@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Cartesian
+public import TauCeti.CategoryTheory.FiberedCategory.Isofibration
 
 /-!
 # Restrictions and extensions along tight arrows
@@ -34,9 +35,10 @@ compose along composable tight frames (`Restriction.comp`, `Extension.comp`).
   identity restrictions and extensions.
 * `TauCeti.Restriction.comp`, `TauCeti.Restriction.compIso`, `TauCeti.Extension.comp`, and
   `TauCeti.Extension.compIso`: composition of restrictions and extensions along tight arrows.
-* `TauCeti.isFibered_srcTgt_iff_nonempty_restriction` and
-  `TauCeti.isFibered_srcTgt_op_iff_nonempty_extension`: fibration and opfibration
-  characterizations of `srcTgt D` via existence of restrictions and extensions.
+* `TauCeti.isFibered_srcTgt_iff_nonempty_restriction`,
+  `TauCeti.isFibered_srcTgt_op_iff_nonempty_extension`, and
+  `TauCeti.isIsofibration_srcTgt_iff_nonempty_restriction_iso`: fibration, opfibration, and
+  isofibration characterizations of `srcTgt D` via existence of restrictions and extensions.
 
 ## References
 
@@ -676,6 +678,25 @@ theorem isFibered_srcTgt_iff_nonempty_restriction (D : Type u) [Category.{v} D]
       (nonempty_restriction_iff_exists_isCartesianCell f n g).mpr (h f n g),
     fun h _ _ _ _ f n g =>
       (nonempty_restriction_iff_exists_isCartesianCell f n g).mp (h f n g)⟩
+
+/-- `srcTgt D : LooseArrow D ⥤ D × D` is an isofibration iff every loose arrow admits a
+restriction along any pair of tight isomorphisms. -/
+theorem isIsofibration_srcTgt_iff_nonempty_restriction_iso (D : Type u) [Category.{v} D]
+    [PseudoDoubleCategory.{u, v, w, x} D] :
+    (PseudoDoubleCategory.srcTgt.{u, v, w, x} D).IsIsofibration ↔
+      ∀ {a b c d : D} (e₁ : a ≅ c) (n : Loose c d) (e₂ : b ≅ d),
+        Nonempty (Restriction e₁.hom n e₂.hom) := by
+  rw [Functor.IsIsofibration.iff_exists_isStronglyCartesian_iso]
+  exact ⟨fun h a b c d e₁ n e₂ =>
+      (nonempty_restriction_iff_exists_isCartesianCell e₁.hom n e₂.hom).mpr
+        ((exists_isStronglyCartesian_srcTgt_iff_exists_isCartesianCell e₁.hom n e₂.hom).mp
+          (h ⟨c, d, n⟩ (a, b) (e₁.prod e₂))),
+    fun h ⟨c, d, n⟩ ⟨a, b⟩ e =>
+      (exists_isStronglyCartesian_srcTgt_iff_exists_isCartesianCell
+          ((CategoryTheory.Prod.fst D D).mapIso e).hom n
+          ((CategoryTheory.Prod.snd D D).mapIso e).hom).mpr
+        ((nonempty_restriction_iff_exists_isCartesianCell _ n _).mp
+          (h ((CategoryTheory.Prod.fst D D).mapIso e) n ((CategoryTheory.Prod.snd D D).mapIso e)))⟩
 
 end LawfulRestriction
 

@@ -7,10 +7,10 @@ module
 
 public import Mathlib.CategoryTheory.CodiscreteCategory
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
-public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Equivalence
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Terminal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Strict
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Instances
+import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Equivalence
 
 /-!
 # Counterexamples for equivalences of non-equipments
