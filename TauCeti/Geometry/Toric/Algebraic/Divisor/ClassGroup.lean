@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FreeModule.Basic
-public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
@@ -40,6 +39,8 @@ for instance when the vectors `v j` span `N` rationally, the class group has ran
 * `TauCeti.Toric.ClassGroup.lift` and `TauCeti.Toric.ClassGroup.hom_ext`: the universal property
   of the class group as the cokernel of the character map.
 * `TauCeti.Toric.ClassGroup.equivOfEq`: equal families of vectors have the same class group.
+* `TauCeti.Toric.finite_classGroup`: for a finite family of vectors, the class group is finitely
+  generated.
 * `TauCeti.Toric.finrank_classGroup_add_finrank`: for an injective character map, the class group
   has rank `#ι - rank N`.
 
@@ -64,8 +65,9 @@ def characterDivisor : (N →+ ℤ) →ₗ[ℤ] (ι → ℤ) :=
 
 /-- The coefficient of the divisor of a character `u` at `j` is `u (v j)`. -/
 @[simp]
-theorem characterDivisor_apply (u : N →+ ℤ) (j : ι) : characterDivisor v u j = u (v j) :=
-  (rfl)
+theorem characterDivisor_apply (u : N →+ ℤ) (j : ι) : characterDivisor v u j = u (v j) := by
+  rw [characterDivisor, LinearMap.pi_apply, AddMonoidHom.coe_toIntLinearMap,
+    AddMonoidHom.eval, AddMonoidHom.flip_apply, AddMonoidHom.id_apply]
 
 /-- The class group of a family of ray vectors `v`: the integer coefficients of invariant divisors
 modulo the coefficients of the divisors of characters. -/
@@ -80,8 +82,8 @@ variable {v}
 
 /-- The class of an invariant divisor is its image in the quotient by the divisors of
 characters. -/
-theorem divisorClass_apply (a : ι → ℤ) : divisorClass v a = Submodule.Quotient.mk a :=
-  (rfl)
+theorem divisorClass_apply (a : ι → ℤ) : divisorClass v a = Submodule.Quotient.mk a := by
+  rw [divisorClass, Submodule.mkQ_apply]
 
 /-- Every element of the class group is the class of an invariant divisor. -/
 theorem divisorClass_surjective : Function.Surjective (divisorClass v) :=
@@ -127,8 +129,15 @@ divisor. -/
 @[simp]
 theorem ClassGroup.lift_divisorClass (f : (ι → ℤ) →ₗ[ℤ] A)
     (hf : ∀ u, f (characterDivisor v u) = 0) (a : ι → ℤ) :
-    ClassGroup.lift f hf (divisorClass v a) = f a :=
-  (rfl)
+    ClassGroup.lift f hf (divisorClass v a) = f a := by
+  rw [ClassGroup.lift, divisorClass_apply, Submodule.liftQ_apply]
+
+/-- Composing a lifted map with `divisorClass` recovers the original map on divisors. -/
+@[simp]
+theorem ClassGroup.lift_comp_divisorClass (f : (ι → ℤ) →ₗ[ℤ] A)
+    (hf : ∀ u, f (characterDivisor v u) = 0) :
+    ClassGroup.lift f hf ∘ₗ divisorClass v = f :=
+  LinearMap.ext (ClassGroup.lift_divisorClass f hf)
 
 /-- Two linear maps out of the class group agree when they agree on the class of every invariant
 divisor. -/
@@ -145,8 +154,20 @@ def ClassGroup.equivOfEq {w : ι → N} (h : v = w) : ClassGroup v ≃ₗ[ℤ] C
 /-- The identification of the class groups of equal families is the identity on divisors. -/
 @[simp]
 theorem ClassGroup.equivOfEq_divisorClass {w : ι → N} (h : v = w) (a : ι → ℤ) :
-    ClassGroup.equivOfEq h (divisorClass v a) = divisorClass w a :=
-  (rfl)
+    ClassGroup.equivOfEq h (divisorClass v a) = divisorClass w a := by
+  rw [ClassGroup.equivOfEq, divisorClass_apply, Submodule.quotEquivOfEq_mk, ← divisorClass_apply]
+
+/-- The inverse identification of the class groups of equal families is the identity on
+divisors. -/
+@[simp]
+theorem ClassGroup.equivOfEq_symm_divisorClass {w : ι → N} (h : v = w) (a : ι → ℤ) :
+    (ClassGroup.equivOfEq h).symm (divisorClass w a) = divisorClass v a := by
+  rw [(ClassGroup.equivOfEq h).symm_apply_eq, ClassGroup.equivOfEq_divisorClass]
+
+/-- The class group of a finite family of ray vectors is a finitely generated `ℤ`-module. -/
+theorem finite_classGroup [Finite ι] : Module.Finite ℤ (ClassGroup v) := by
+  have := Fintype.ofFinite ι
+  infer_instance
 
 /-- If the divisor of a character determines the character, the class group has rank the number
 of vectors minus the rank of the lattice. -/

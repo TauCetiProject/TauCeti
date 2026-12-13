@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.Localization
-public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import Mathlib.LinearAlgebra.FreeModule.PID
-public import TauCeti.Geometry.Toric.Algebraic.Divisor.ClassGroup
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.Weights
 
 /-!

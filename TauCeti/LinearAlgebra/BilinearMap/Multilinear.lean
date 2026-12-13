@@ -8,10 +8,8 @@ module
 public import Mathlib.Data.Fin.Tuple.Reflection
 public import Mathlib.LinearAlgebra.Alternating.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
-public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Alternating.LinearDependent
 
 /-!
@@ -46,9 +44,6 @@ map can likewise be read as an `AlternatingMap` on `Fin 2`, and these two readin
   a pair vanishes on `![x, x]` and changes sign when the two vectors are exchanged. The other
   `AlternatingMap.map_vecCons_*` lemmas restate the multilinear ones for the coercion of an
   alternating map, as Mathlib's `AlternatingMap.map_vecCons_add` does for the first argument.
-* `AlternatingMap.map_vecCons_smul_add_map_vecCons_smul_of_finrank_eq_two`: on a free module of
-  rank two, two vectors `x, y` with `f ![x, y] = 1` form a basis, and every vector expands as
-  `z = f ![z, y] • x + f ![x, z] • y`.
 * `MultilinearMap.isSymm_toBilinMap`: the scalar-valued form is symmetric when `m` is unchanged by
   swapping its two arguments.
 * `MultilinearMap.isAlt_toBilinMap`: the map is alternating when `m` vanishes on a repeated
@@ -232,6 +227,7 @@ variable {S M P : Type*} [Semiring S] [AddCommMonoid M] [Module S M] [AddCommMon
   [Module S P] (f : M [⋀^Fin 2]→ₗ[S] P)
 
 /-- An alternating map of a pair vanishes when the two vectors agree. -/
+@[simp]
 theorem map_vecCons_self (x : M) : f ![x, x] = 0 :=
   f.map_eq_zero_of_eq ![x, x] (i := 0) (j := 1) rfl Fin.zero_ne_one
 
@@ -280,40 +276,5 @@ theorem map_vecCons_sub_right (x y y' : M) : f ![x, y - y'] = f ![x, y] - f ![x,
   f.toMultilinearMap.map_vecCons_sub_right x y y'
 
 end VecConsSub
-
-section RankTwo
-
-variable {S M : Type*} [CommRing S] [Nontrivial S] [AddCommGroup M] [Module S M]
-  [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S)
-
-/-- **Expansion in a unimodular pair.** On a free module of rank two, if an alternating form `f`
-takes the value `1` on `![x, y]`, then every vector is
-`z = f ![z, y] • x + f ![x, z] • y`. -/
-theorem map_vecCons_smul_add_map_vecCons_smul_of_finrank_eq_two (hM : Module.finrank S M = 2)
-    {x y : M} (hxy : f ![x, y] = 1) (z : M) : f ![z, y] • x + f ![x, z] • y = z := by
-  have := Module.finite_of_finrank_eq_succ hM
-  let b : Module.Basis (Fin 2) S M := Module.finBasisOfFinrankEq S M hM
-  have hexp (v w : M) :
-      f ![v, w] = (b.repr v 0 * b.repr w 1 - b.repr v 1 * b.repr w 0) * f ![b 0, b 1] := by
-    have hv : v = b.repr v 0 • b 0 + b.repr v 1 • b 1 := by
-      rw [← Fin.sum_univ_two (fun i ↦ b.repr v i • b i), b.sum_repr]
-    have hw : w = b.repr w 0 • b 0 + b.repr w 1 • b 1 := by
-      rw [← Fin.sum_univ_two (fun i ↦ b.repr w i • b i), b.sum_repr]
-    conv_lhs => rw [hv, hw]
-    simp only [f.map_vecCons_add, f.map_vecCons_add_right, f.map_vecCons_smul,
-      f.map_vecCons_smul_right, smul_eq_mul, f.map_vecCons_self, f.map_vecCons_swap (b 1) (b 0)]
-    ring
-  have hd : (b.repr x 0 * b.repr y 1 - b.repr x 1 * b.repr y 0) * f ![b 0, b 1] = 1 := by
-    rw [← hexp, hxy]
-  apply b.repr.injective
-  ext k
-  simp only [map_add, map_smul, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply,
-    smul_eq_mul]
-  rw [hexp z y, hexp x z]
-  fin_cases k
-  · dsimp; linear_combination (b.repr z 0) * hd
-  · dsimp; linear_combination (b.repr z 1) * hd
-
-end RankTwo
 
 end AlternatingMap
