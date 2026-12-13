@@ -31,11 +31,14 @@ Then `TauCeti.TitsSystem.ofRankOne` is a Tits system with `B`, `N` and the singl
 automatically discharges the `N`-membership obligation. When `B` contains a subgroup `T`
 normalized by `n` with `n ^ 2 ∈ T`, `TauCeti.TitsSystem.ofRankOneOfTorus` does the same for the
 monomial subgroup `N = T ⊔ Subgroup.zpowers n`, which is `T ∪ n T` and meets `B` in `T`
-(`Subgroup.mem_sup_zpowers_iff_of_sq_mem` and `Subgroup.inf_sup_zpowers_eq_of_sq_mem`); this is
-the choice of `N` for which the Tits system is split. Its Coxeter system is irreducible, having
-only one generator, which is the irreducibility hypothesis of Tits's simplicity theorem
-`TauCeti.TitsSystem.le_normalCore_or_eq_top_of_normal`. Applying that theorem additionally requires
-`G` to be perfect and a solvable subgroup normalized by `B` whose conjugates generate `G`.
+(`Subgroup.mem_sup_zpowers_iff_of_sq_mem` and `Subgroup.inf_sup_zpowers_eq_of_sq_mem`). The
+constructor does not make the Tits system split: this choice of `N` supports a split Tits system
+(`TauCeti.SplitTitsSystem`) only when `B` additionally has a solvable normal subgroup `U` of which
+`T` is a complement in `B`, and `U` is not part of its data. The Coxeter system of a Tits system
+of rank one is irreducible, having only one generator, which is the irreducibility hypothesis of
+Tits's simplicity theorem `TauCeti.TitsSystem.le_normalCore_or_eq_top_of_normal`. Applying that
+theorem additionally requires `G` to be perfect and a solvable subgroup normalized by `B` whose
+conjugates generate `G`.
 
 These are the Tits systems of the finite groups of Lie rank one, such as `SL₂(q)`, the unitary
 groups `SU₃(q)`, the Suzuki groups and the Ree groups `²G₂(q)`, where `B` is the stabilizer of a
@@ -190,8 +193,7 @@ def ofRankOneOfTorus (T B : Subgroup G) (n : G) (hTB : T ≤ B)
     (hconj : ∃ b ∈ B, n * b * n⁻¹ ∉ B)
     (hbruhat : ∀ g : G, g ∈ B ∨ g ∈ DoubleCoset.doubleCoset n B B) : TitsSystem G :=
   haveI : (B.subgroupOf (T ⊔ Subgroup.zpowers n)).Normal :=
-    Subgroup.normal_subgroupOf_sup_zpowers_of_sq_mem hTB
-      (fun h ↦ hconj.elim fun _ hb ↦ hb.2 (mul_mem (mul_mem h hb.1) (inv_mem h))) hn hsq
+    Subgroup.normal_subgroupOf_sup_zpowers_of_le_of_mem_normalizer hTB hn
   ofRankOne B (T ⊔ Subgroup.zpowers n) ⟨n, Subgroup.mem_sup_right (Subgroup.mem_zpowers n)⟩
     (by rw [← sq]; exact hTB hsq)
     (fun x hx ↦ ((T.mem_sup_zpowers_iff_of_sq_mem hn hsq).mp hx).imp (fun h ↦ hTB h) fun h ↦ by

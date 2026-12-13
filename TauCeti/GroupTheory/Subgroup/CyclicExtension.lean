@@ -20,10 +20,11 @@ Neither the ambient group nor `x` is assumed finite, and the representatives nee
 be distinct. This is the individual extension step in power-conjugate order bounds.
 
 For `m = 2` the description is a union of two cosets: if `x` normalizes `H` and `x ^ 2 ∈ H`, then
-`g ∈ H ⊔ zpowers x` exactly when `g ∈ H` or `x * g ∈ H`. A subgroup `K` that contains `H` but
-not `x` then meets `H ⊔ zpowers x` in `H`, and `K ∩ (H ⊔ zpowers x)` is normal in
-`H ⊔ zpowers x`. This is the shape of the monomial subgroup `N = T ∪ n T` of a group with a Tits
-system of rank one, where `K` is the Borel subgroup.
+`g ∈ H ⊔ zpowers x` exactly when `g ∈ H` or `x * g ∈ H`, and a subgroup `K` that contains `H` but
+not `x` then meets `H ⊔ zpowers x` in `H`. For every subgroup `K` containing `H` and every `x`
+normalizing `H`, with no condition on the powers of `x`, the intersection `K ∩ (H ⊔ zpowers x)`
+is normal in `H ⊔ zpowers x`. This is the shape of the monomial subgroup `N = T ∪ n T` of a group
+with a Tits system of rank one, where `K` is the Borel subgroup.
 
 When `K = N ⊔ zpowers x` with `N` normal in `K`, the class of `x` generates the quotient
 `K ⧸ N.subgroupOf K`, whose cardinality `n := Nat.card (K ⧸ N.subgroupOf K)` (`n = 0` when the
@@ -89,14 +90,24 @@ theorem inf_sup_zpowers_eq_of_sq_mem {H K : Subgroup G} {x : G} (hHK : H ≤ K) 
   exact ((H.mem_sup_zpowers_iff_of_sq_mem hx hsq).mp hg).resolve_right fun h ↦
     hxK ((K.mul_mem_cancel_right hgK).mp (hHK h))
 
-/-- If `x` normalizes `H` and `x ^ 2 ∈ H`, and the subgroup `K` contains `H` but not `x`, then
-the intersection of `K` with `H ⊔ zpowers x`, which is `H`, is normal in `H ⊔ zpowers x`. -/
-theorem normal_subgroupOf_sup_zpowers_of_sq_mem {H K : Subgroup G} {x : G} (hHK : H ≤ K)
-    (hxK : x ∉ K) (hx : x ∈ normalizer H) (hsq : x ^ 2 ∈ H) :
-    (K.subgroupOf (H ⊔ zpowers x)).Normal := by
-  rw [← inf_subgroupOf_right, inf_sup_zpowers_eq_of_sq_mem hHK hxK hx hsq]
-  exact (normal_subgroupOf_iff_le_normalizer le_sup_left).mpr
-    (sup_le le_normalizer (zpowers_le.mpr hx))
+/-- If `x` normalizes `H` and the subgroup `K` contains `H`, then the intersection of `K` with
+`H ⊔ zpowers x` is normal in `H ⊔ zpowers x`. Neither `x ∉ K` nor a power of `x` in `H` is
+needed: an element `h * x ^ k` with `h ∈ H` lies in `K` exactly when `x ^ k` does, and
+conjugation by `x` fixes `x ^ k`. -/
+theorem normal_subgroupOf_sup_zpowers_of_le_of_mem_normalizer {H K : Subgroup G} {x : G}
+    (hHK : H ≤ K) (hx : x ∈ normalizer H) : (K.subgroupOf (H ⊔ zpowers x)).Normal := by
+  rw [normal_subgroupOf_iff_le_normalizer_inf]
+  refine sup_le ((le_inf hHK le_sup_left).trans le_normalizer) (zpowers_le.mpr ?_)
+  have hxmem : x ∈ H ⊔ zpowers x := mem_sup_right (mem_zpowers x)
+  refine mem_normalizer_iff.mpr fun g ↦ ?_
+  rw [mem_inf, mem_inf, mul_mem_cancel_right (inv_mem hxmem), mul_mem_cancel_left hxmem]
+  refine and_congr_left fun hg ↦ ?_
+  obtain ⟨h, hh, y, hy, rfl⟩ := (mem_sup_of_right_le_normalizer_left (zpowers_le.mpr hx)).mp hg
+  obtain ⟨k, rfl⟩ := mem_zpowers_iff.mp hy
+  have hconj : x * (h * x ^ k) * x⁻¹ = x * h * x⁻¹ * x ^ k := by
+    simp only [mul_assoc, ((Commute.refl x).inv_right.zpow_left k).eq]
+  rw [hconj, K.mul_mem_cancel_left (hHK hh),
+    K.mul_mem_cancel_left (hHK ((mem_normalizer_iff.mp hx h).mp hh))]
 
 -- One finite surjection supplies both public conclusions below.
 private theorem cyclic_extension_bound (H : Subgroup G) [Finite H] {x : G} {m : ℕ}
