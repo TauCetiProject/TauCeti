@@ -18,7 +18,11 @@ mass divided by the marginal mass. Neither the parameter space nor the observati
 be countable. In particular, the formula evaluates reverse transition probabilities of a
 Markov chain at atoms of its marginal law. At an observation atom of positive marginal mass,
 the whole posterior law is the prior weighted by the likelihood of that observation and
-normalized by its marginal mass (`posterior_apply_of_ne_zero`).
+normalized by its marginal mass (`posterior_apply_of_ne_zero`). On a discrete observation space,
+a posterior is therefore identified at every observation of positive probability, rather than
+only almost everywhere, once the prior weighted by the likelihood is recognized as a multiple of
+a probability measure (`ProbabilityTheory.posterior_apply_eq_of_withDensity_eq_smul`); this is
+how conjugate updates for discrete data are computed.
 
 Bayes' formula at parameter atoms (`posterior_apply_singleton_eq_div`) uses Mathlib's joint-law
 identity `compProd_posterior_eq_map_swap`, while `posterior_apply_of_ne_zero` is read off from
@@ -78,6 +82,21 @@ theorem posterior_apply_of_ne_zero [MeasurableSingletonClass X] {x : X}
     smul_eq_mul, withDensity_apply _ hs,
     Measure.map_apply measurable_swap ((measurableSet_singleton x).prod hs),
     Set.preimage_swap_prod, Measure.compProd_apply_prod hs (measurableSet_singleton x)]
+
+/-- **Conjugate updates at an atom.** If the prior weighted by the likelihood of the observation
+`x` is a nonzero multiple of a probability measure `ν`, then the posterior at `x` is `ν`. The
+multiple is then the marginal mass of `{x}`. -/
+theorem posterior_apply_eq_of_withDensity_eq_smul [MeasurableSingletonClass X] {x : X}
+    {ν : Measure Ω} [IsProbabilityMeasure ν] {c : ℝ≥0∞} (hc : c ≠ 0)
+    (h : (μ.withDensity fun ω ↦ κ ω {x}) = c • ν) :
+    (κ†μ) x = ν := by
+  have hmass : (κ ∘ₘ μ) {x} = c := by
+    rw [Measure.bind_apply (measurableSet_singleton x) κ.aemeasurable]
+    simpa [h] using (withDensity_apply (μ := μ) (fun ω ↦ κ ω {x}) .univ).symm
+  ext s hs
+  rw [posterior_apply_eq_setLIntegral_div (hmass ▸ hc) hs, ← withDensity_apply _ hs, h, hmass,
+    smul_apply, smul_eq_mul, mul_comm,
+    ENNReal.mul_div_cancel_right hc (hmass ▸ measure_ne_top _ _)]
 
 end ProbabilityTheory
 

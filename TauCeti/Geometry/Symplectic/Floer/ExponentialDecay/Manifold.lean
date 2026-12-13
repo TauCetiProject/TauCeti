@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
 # Exponential convergence at a nondegenerate end in a symplectic chart of a manifold
@@ -63,6 +65,13 @@ nondegenerate orbit (in `TauCeti.Geometry.Symplectic.Floer.Pregluing`,
 applied to the coordinate maps), and the
 condition under which the end lies in the exponentially weighted function spaces of its linearized
 operator.
+
+When the Hamiltonian `H'` is smooth, any such exponential `C¹` estimate, for an end in any
+parametrisation which eventually lies in a compact set `B ⊆ φ.source`, has a smooth limit orbit in
+`φ(B)`, hence in the target of `φ`, and the end eventually lies in the source of `φ`
+(`TauCeti.SymplecticForm.contDiff_and_forall_eventually_norm_sub_add_norm_sub_le_of_le_exp`). The
+ends of Floer pairs of pants and of PSS planes use this to supply the `C¹` end hypotheses of their
+energy identities at cap classes.
 
 ## References
 
@@ -288,5 +297,62 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp
     hiso hnd
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
+
+namespace TauCeti.SymplecticForm
+
+variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **An end with exponential `C¹` decay in a chart has a smooth limit in the chart.** Let `φ` be a
+smooth partial diffeomorphism from `M` to `V`, `B ⊆ φ.source` a compact set, and `y` an orbit of a
+smooth Hamiltonian `H'` on `V` for the symplectic form `ω`. Let `f(s, t)` be an end in `M` which
+eventually lies in `B`, and `D(s, t)` a family of derivatives, such that eventually
+
+`‖φ(f(s, t)) - y(t)‖ + ‖D(s, t) - dt ⊗ X_{H'_t}(y(t))‖ ≤ C exp (-κ s)`
+
+for every `t`, with `κ > 0`. Then `y` is smooth and lies in `φ(B)`, hence in the target of `φ`,
+the end eventually lies in the source of `φ`, and for every `ε > 0`, eventually
+`‖φ(f(s, t)) - y(t)‖ + ‖D(s, t) - dt ⊗ y'(t)‖ ≤ ε` for every `t`. This turns the exponential
+decay of the end of a Floer map at a nondegenerate orbit into the `C¹` end hypotheses of the
+energy identities at cap classes, whatever the parametrisation `f` of the end. -/
+theorem contDiff_and_forall_eventually_norm_sub_add_norm_sub_le_of_le_exp (ω : SymplecticForm V)
+    (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞)) {B : Set M} (hB : IsCompact B)
+    (hBφ : B ⊆ φ.source) {H' : ℝ → V → ℝ}
+    (hH' : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry H')) {y : ℝ → V}
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H' t) (y t)) t) {f : ℝ × ℝ → M}
+    (hfB : ∀ᶠ s in atTop, ∀ t, f (s, t) ∈ B) {D : ℝ × ℝ → ℝ × ℝ →L[ℝ] V} {κ C : ℝ}
+    (hκ : 0 < κ)
+    (hdecay : ∀ᶠ s in atTop, ∀ t, ‖φ (f (s, t)) - y t‖ +
+      ‖D (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (H' t) (y t))‖ ≤ C * Real.exp (-(κ * s))) :
+    ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) y ∧ (∀ t, y t ∈ φ '' B) ∧ (∀ t, y t ∈ φ.target) ∧
+      (∀ᶠ s in atTop, ∀ t, f (s, t) ∈ φ.source) ∧
+      ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖φ (f (s, t)) - y t‖ +
+        ‖D (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv y t)‖ ≤ ε := by
+  -- The bound `C exp (-κ s)` tends to `0`.
+  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
+  have hconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖φ (f (s, t)) - y t‖ +
+      ‖D (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv y t)‖ ≤ ε := fun ε hε ↦ by
+    filter_upwards [hdecay, (tendsto_order.1 hexp).2 ε hε] with s hs hsε t
+    rw [(hy t).deriv]
+    exact (hs t).trans hsε.le
+  -- The orbit lies in the compact, hence closed, image `φ(B)`, inside the target of `φ`.
+  have hclosed : IsClosed (φ '' B) :=
+    (hB.image_of_continuousOn (φ.contMDiffOn.continuousOn.mono hBφ)).isClosed
+  have hyB : ∀ t, y t ∈ φ '' B := fun t ↦ by
+    refine hclosed.mem_of_tendsto (b := atTop) (f := fun s ↦ φ (f (s, t))) ?_
+      (hfB.mono fun s hs ↦ mem_image_of_mem φ (hs t))
+    refine Metric.tendsto_nhds.2 fun ε hε ↦ (hconv (ε / 2) (half_pos hε)).mono fun s hs ↦ ?_
+    rw [dist_eq_norm]
+    linarith [hs t, norm_nonneg (D (s, t) -
+      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv y t))]
+  have hyC : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) y := by
+    simpa using ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := ⊤) (by simpa using hH') hy
+  refine ⟨hyC, hyB, fun t ↦ ?_, hfB.mono fun s hs t ↦ hBφ (hs t), hconv⟩
+  obtain ⟨x, hx, hxy⟩ := hyB t
+  exact hxy ▸ φ.map_source (hBφ hx)
+
+end TauCeti.SymplecticForm
 
 end
