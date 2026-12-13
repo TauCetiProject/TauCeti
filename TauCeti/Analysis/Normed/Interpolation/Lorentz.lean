@@ -320,7 +320,8 @@ private theorem memLp_toAEEqFun_kMethodSpace (hθ : θ ∈ Ioo 0 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ)) (u : (lebesgue 𝕜 E μ 1 ∞).KMethodSpace θ p) :
     MemLp (L1AddLinfty.toAEEqFun 𝕜 ((lebesgue 𝕜 E μ 1 ∞).sumSpaceEmbed (KMethodSpace.toSumₗ u)))
       p μ := by
-  rw [← memLorentz_self, memLorentz_iff]
+  have hp0 : p ≠ 0 := ENNReal.inv_ne_top.1 (hp ▸ ENNReal.ofReal_ne_top)
+  rw [← memLorentz_self hp0, memLorentz_iff]
   exact (eLorentzNorm_le_kMethodENorm_lebesgue_one_top hθ hp EventuallyEq.rfl).trans_lt
     (mem_kMethod_iff.1 (KMethodSpace.toSumₗ_mem u))
 
@@ -345,7 +346,7 @@ private theorem lpToLebesgueSum_mem_kMethod (hθ : θ ∈ Ioo 0 1) (hp : p⁻¹ 
     (g : Lp E p μ) :
     lpToLebesgueSum (𝕜 := 𝕜) (Fact.out : 1 ≤ p) le_top g ∈ (lebesgue 𝕜 E μ 1 ∞).kMethod θ p :=
   (mem_kMethod_lebesgue_one_top_iff_memLorentz hθ hp Fact.out (coeFn_lpToLebesgueOneTopSum g)).2
-    (memLorentz_self.2 (Lp.memLp g))
+    ((memLorentz_self (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2 (Lp.memLp g))
 
 private theorem norm_lpToLebesgueOneTopKMethod_le (hθ : θ ∈ Ioo 0 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ)) (g : Lp E p μ) :

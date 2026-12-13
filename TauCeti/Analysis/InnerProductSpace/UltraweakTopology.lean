@@ -545,7 +545,7 @@ theorem closure_isStarProjection_eq_positive_contractions
     (hH : ¬ FiniteDimensional ℂ H) :
     closure (ofCLM '' {p : H →L[ℂ] H | IsStarProjection p}) = ofCLM '' Set.Icc 0 1 := by
   have hbounded : ∀ p : H →L[ℂ] H, IsStarProjection p → ‖p‖ ≤ 1 :=
-    fun p hp ↦ hp.norm_le p
+    fun p hp ↦ hp.norm_le
   exact closure_image_ofCLM_of_closure_image_wot (C := 1) hbounded
     (ContinuousLinearMapWOT.closure_isStarProjection_eq_positive_contractions hH)
 

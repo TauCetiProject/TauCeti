@@ -116,7 +116,6 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
   Fourier transform is bounded by finitely many Schwartz seminorms of `g`.
 * `SchwartzMap.fourier_postcompCLM_apply`, `SchwartzMap.fourierInv_postcompCLM_apply`: the
   Fourier transform and its inverse commute with postcomposition by a continuous linear map.
-* `SchwartzMap.norm_fourierInv_toL2_eq`: Plancherel's theorem for the inverse Fourier transform.
 * `SchwartzMap.norm_toLp_fourierMultiplierCLM_eq`: Plancherel's theorem for Fourier multipliers,
   `‖𝓕⁻ (w • 𝓕 f)‖_{L²} = ‖w • 𝓕 f‖_{L²}`.
 * `SchwartzMap.sum_sum_norm_toLp_lineDerivOp_lineDerivOp_sq`: the squared `L²` norms of the
@@ -749,11 +748,6 @@ end Moments
 
 variable [InnerProductSpace ℂ F] [CompleteSpace F]
 
-/-- **Plancherel's theorem** for the inverse Fourier transform of Schwartz functions. -/
-@[simp]
-theorem norm_fourierInv_toL2_eq (f : 𝓢(E, F)) : ‖(𝓕⁻ f).toLp 2‖ = ‖f.toLp 2‖ := by
-  rw [← norm_fourier_toL2_eq (𝓕⁻ f), FourierTransform.fourier_fourierInv_eq]
-
 /-- **Plancherel for Fourier multipliers.** For a symbol `w` of temperate growth, the `L²` norm
 of the Fourier multiplier `𝓕⁻ (w • 𝓕 f)` of a Schwartz function is the `L²` norm of `w • 𝓕 f`. -/
 theorem norm_toLp_fourierMultiplierCLM_eq {w : E → ℂ} (hw : w.HasTemperateGrowth)
@@ -777,7 +771,7 @@ theorem sum_sum_norm_toLp_lineDerivOp_lineDerivOp_sq {ι : Type*} [Fintype ι]
       ← Real.rpow_mul (integral_nonneg fun _ ↦ by positivity)]
     norm_num
   have hint (g : 𝓢(E, F)) : Integrable (fun ξ ↦ ‖𝓕 g ξ‖ ^ 2) :=
-    ((𝓕 g).memLp 2).integrable_norm_pow two_ne_zero
+    ((𝓕 g).memLp 2 two_ne_zero).integrable_norm_pow two_ne_zero
   simp only [hF]
   simp_rw [← integral_finsetSum _ fun _ _ ↦ hint _]
   rw [← integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hint _]

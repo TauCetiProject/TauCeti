@@ -123,7 +123,7 @@ private theorem eq_zero_of_degree_lt_two {ν : I →₀ ℕ} {x : H}
   have hsingle : ν ∈ Set.range (fun j : I => single j (1 : ℕ)) := by
     rwa [Finsupp.range_single_one]
   obtain ⟨i, rfl⟩ := hsingle
-  rw [halfSerreGradedPiece, GradedAlgebra.wordSpan_single_one] at hx
+  rw [halfSerreGradedPiece, SerrePresentation.gradedPiece, GradedAlgebra.wordSpan_single_one] at hx
   obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hx
   have ha := congrArg (fun y => halfPairing _ _ y (halfGenerator _ _ i)) hker
   have ha₀ : a = 0 := by simpa using ha
