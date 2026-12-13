@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.CayleyDickson.Quaternion
 public import TauCeti.Analysis.CayleyDickson.Quaternion
 public import Mathlib.Topology.Homotopy.HSpaces
 
@@ -20,6 +19,10 @@ homotopies in the `HSpace` class are both reflexivity. The key fact that makes
 multiplication well-defined on the unit sphere is the composition law
 `‖x * y‖ = ‖x‖ * ‖y‖` (`NormMulClass`).
 
+Mathlib provides `Submonoid.unitSphere` for a `SeminormedRing` with multiplicative norm, but
+that requires associativity (`Ring`). The construction here works for the nonassociative
+real octonions using only `MulOneClass` and `NormMulClass`.
+
 This is one half of the Adams theorem: S⁰, S¹, S³, S⁷ are the only spheres
 that are H-spaces. This file provides the **reverse direction** at n = 7.
 
@@ -27,7 +30,8 @@ that are H-spaces. This file provides the **reverse direction** at n = 7.
 
 * `TauCeti.DivisionOctonionReal.unitSphere.instMulOneClass` : the unit octonions have a
   `MulOneClass` structure.
-* `TauCeti.DivisionOctonionReal.unitSphere.instContinuousMul` : the multiplication is continuous.
+* `TauCeti.DivisionOctonionReal.unitSphere.instContinuousMul` : the multiplication is
+  continuous.
 * `TauCeti.DivisionOctonionReal.unitSphere.instHSpace` : the unit octonions are an H-space.
 
 ## References
@@ -51,7 +55,8 @@ abbrev unitSphere : Type := Metric.sphere (0 : DivisionOctonionReal) 1
 namespace unitSphere
 
 /-- The unit `1` of the real octonions lies on the unit sphere. -/
-theorem one_mem : (1 : DivisionOctonionReal) ∈ Metric.sphere (0 : DivisionOctonionReal) 1 := by
+theorem one_mem :
+    (1 : DivisionOctonionReal) ∈ Metric.sphere (0 : DivisionOctonionReal) 1 := by
   simp
 
 /-- The product of two elements of the unit sphere lies on the unit sphere. -/
@@ -64,13 +69,13 @@ theorem mul_mem {x y : DivisionOctonionReal}
 
 instance : One unitSphere := ⟨⟨1, one_mem⟩⟩
 
-@[simp]
+@[simp, norm_cast]
 theorem val_one : (1 : unitSphere).val = 1 := rfl
 
 instance : Mul unitSphere where
   mul x y := ⟨x.val * y.val, mul_mem x.property y.property⟩
 
-@[simp]
+@[simp, norm_cast]
 theorem val_mul (x y : unitSphere) : (x * y).val = x.val * y.val := rfl
 
 instance instMulOneClass : MulOneClass unitSphere where
@@ -83,7 +88,10 @@ instance instContinuousMul : ContinuousMul unitSphere := by
   exact continuous_subtypeVal.fst'.mul continuous_subtypeVal.snd'
 
 /-- **The unit octonions are an H-space.** The multiplication is the octonion product,
-the unit is `1`, and both left and right unit laws hold strictly (not just up to homotopy). -/
+the unit is `1`, and both left and right unit laws hold strictly (not just up to homotopy).
+
+Uses `IsTopologicalGroup.toHSpace`, which only requires `MulOneClass` and `ContinuousMul`,
+not associativity or inversions. -/
 noncomputable instance instHSpace : HSpace unitSphere :=
   IsTopologicalGroup.toHSpace unitSphere
 
