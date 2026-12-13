@@ -110,27 +110,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1}
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {m : ℝ}
 
-/-- A linear map into `L²(E, μ)` whose values are classes of smooth sections, read as an operator on
-smooth sections. -/
-private def smoothSectionLift [μ.IsOpenPosMeasure]
-    (L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] LpSection ℂ V E 2 μ)
-    (hL : ∀ u, L u ∈ LinearMap.range
-      (ContMDiffSection.toLp 2 μ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] _)) :
-    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ :=
-  (LinearEquiv.ofInjective _ (ContMDiffSection.toLp_injective 2 μ)).symm.toLinearMap ∘ₗ
-    L.codRestrict _ hL
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-private theorem toLp_smoothSectionLift [μ.IsOpenPosMeasure]
-    (L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] LpSection ℂ V E 2 μ)
-    (hL : ∀ u, L u ∈ LinearMap.range
-      (ContMDiffSection.toLp 2 μ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] _))
-    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    ContMDiffSection.toLp 2 μ (smoothSectionLift L hL u) = L u := by
-  rw [smoothSectionLift, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.ofInjective_symm_apply, LinearMap.codRestrict_apply]
-
 variable (hm : 0 < m)
   (hA : IsSelfAdjoint
     (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le))
@@ -171,7 +150,8 @@ private theorem exists_linearMap_posPow_eq_toLp
     let ⟨v, hv⟩ := exists_toLp_eq_posPow_sectionChartSobolevRealization_toLp hm hA h hpos hker hP
       hPe σ u
     ⟨v, hv⟩
-  exact ⟨hdom, smoothSectionLift L hL, fun u ↦ (toLp_smoothSectionLift L hL u).symm⟩
+  exact ⟨hdom, L.codLift _ (ContMDiffSection.toLp_injective 2 μ) hL,
+    fun u ↦ (LinearMap.congr_fun (L.comp_codLift _ _ hL) u).symm⟩
 
 /-- **The inverse of `P` on smooth sections.** There is a classical pseudodifferential operator
 `G` of order `-m` which is `A^{-1}` on smooth sections; and every smooth `w` is `A^{-1} (P w)`. -/
@@ -197,15 +177,15 @@ private theorem exists_inverse [NeZero n]
       hPe 1 u
     ⟨v, hv⟩
   have hG (u) : A.negPow hA h 1 (ContMDiffSection.toLp 2 μ u) =
-      ContMDiffSection.toLp 2 μ (smoothSectionLift L hL u) :=
-    (toLp_smoothSectionLift L hL u).symm
+      ContMDiffSection.toLp 2 μ (L.codLift _ (ContMDiffSection.toLp_injective 2 μ) hL u) :=
+    (LinearMap.congr_fun (L.comp_codLift _ _ hL) u).symm
   -- `A^{-1} (P w) = w` on smooth sections.
   have hA1 (w) : A.negPow hA h 1 (ContMDiffSection.toLp 2 μ (P w)) =
       ContMDiffSection.toLp 2 μ w := by
     simpa only [pow_one, Nat.cast_one] using
       hPe.negPow_natCast_toLp_pow_apply hP hm.le hA h hpos hker 1 w
-  have hGP : smoothSectionLift L hL ∘ₗ P = LinearMap.id := LinearMap.ext fun w ↦
-    ContMDiffSection.toLp_injective 2 μ <| by
+  have hGP : L.codLift _ (ContMDiffSection.toLp_injective 2 μ) hL ∘ₗ P = LinearMap.id :=
+    LinearMap.ext fun w ↦ ContMDiffSection.toLp_injective 2 μ <| by
       rw [LinearMap.comp_apply, ← hG, hA1, LinearMap.id_apply]
   exact ⟨_, hPe.mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id hP hGP, hG, hA1⟩
 
