@@ -15,8 +15,8 @@ For a discrete codomain, locally constant functions are exactly continuous maps:
 is finite is locally constant (`IsLocallyConstant.of_continuous_of_finite_range`), since its range
 is then a finite, hence discrete, subspace. A function on a subset that near each of its points
 agrees with its value there is locally constant (`IsLocallyConstant.of_eventually_subtype`).
-Extension by zero along an open embedding with closed range preserves local constancy
-(`IsLocallyConstant.extend_zero`).
+Extension by one (or by zero) along an open embedding with closed range preserves local constancy
+(`IsLocallyConstant.extend_one`, `IsLocallyConstant.extend_zero`).
 -/
 
 public section
@@ -88,10 +88,12 @@ theorem of_eventually_subtype {X Y : Type*} [TopologicalSpace X] {s : Set X} {g 
     rw [nhds_subtype]
     exact ((h x).comap Subtype.val).mono fun y hy ↦ hy y.property
 
-/-- Extension by zero along an open embedding with closed range preserves local constancy. -/
-theorem extend_zero {X Y C : Type*} [TopologicalSpace X] [TopologicalSpace Y] [Zero C]
+/-- Extension by one along an open embedding with closed range preserves local constancy. -/
+@[to_additive /-- Extension by zero along an open embedding with closed range preserves local
+constancy. -/]
+theorem extend_one {X Y C : Type*} [TopologicalSpace X] [TopologicalSpace Y] [One C]
     {e : X → Y} {g : X → C} (hg : IsLocallyConstant g) (he : Topology.IsOpenEmbedding e)
-    (hc : IsClosed (Set.range e)) : IsLocallyConstant (Function.extend e g 0) := by
+    (hc : IsClosed (Set.range e)) : IsLocallyConstant (Function.extend e g 1) := by
   refine (iff_eventually_eq _).mpr fun x ↦ ?_
   by_cases hx : x ∈ Set.range e
   · obtain ⟨y, rfl⟩ := hx
@@ -100,6 +102,6 @@ theorem extend_zero {X Y C : Type*} [TopologicalSpace X] [TopologicalSpace Y] [Z
     rintro _ ⟨z, hz, rfl⟩
     rw [he.injective.extend_apply, he.injective.extend_apply, hconst z hz]
   · filter_upwards [hc.isOpen_compl.mem_nhds hx] with z hz
-    simp only [Function.extend_apply' _ _ _ hz, Function.extend_apply' _ _ _ hx, Pi.zero_apply]
+    simp only [Function.extend_apply' _ _ _ hz, Function.extend_apply' _ _ _ hx, Pi.one_apply]
 
 end IsLocallyConstant
