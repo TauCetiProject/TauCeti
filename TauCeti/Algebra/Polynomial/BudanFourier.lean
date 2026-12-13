@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Polynomial.FourierSequence
+public import TauCeti.Algebra.Polynomial.Roots
 public import TauCeti.Algebra.Polynomial.Sturm.Jumps
 import TauCeti.FieldTheory.RealClosure.Basic
 
@@ -66,14 +67,6 @@ private theorem exists_finset_roots_fourierSequence {R : Type*} [CommRing R] [Is
   classical
   exact ⟨(fourierSequence f).toFinset.biUnion fun p => p.roots.toFinset, fun p hp x hx =>
     mem_biUnion.2 ⟨p, List.mem_toFinset.2 hp, Multiset.mem_toFinset.2 hx⟩⟩
-
-/-- Under an injective ring homomorphism `ι` of fields, the roots of `f` satisfying `P ∘ ι` are
-at most the roots of the image of `f` satisfying `P`, counted with multiplicity. -/
-private theorem countP_roots_comp_le {K R : Type*} [Field K] [Field R] (f : K[X]) {ι : K →+* R}
-    (P : R → Prop) [DecidablePred P] :
-    f.roots.countP (fun x => P (ι x)) ≤ (f.map ι).roots.countP P := by
-  rw [Multiset.countP_eq_card_filter, ← Multiset.countP_map]
-  exact Multiset.countP_le_of_le _ (map_roots_le_of_injective f ι.injective)
 
 section RealClosed
 
@@ -149,15 +142,6 @@ section OrderedField
 
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
-omit [IsStrictOrderedRing K] in
-/-- A strictly monotone ring homomorphism into a linearly ordered field preserves the variations
-of the Fourier sequence. -/
-private theorem signVariationsAt_fourierSequence_map {R : Type*} [Field R] [LinearOrder R]
-    (f : K[X]) {ι : K →+* R} (hι : StrictMono ι) (x : K) :
-    signVariationsAt (fourierSequence (f.map ι)) (ι x) =
-      signVariationsAt (fourierSequence f) x := by
-  rw [fourierSequence_map f hι.injective, signVariationsAt_map _ ι hι]
-
 /-- **The Budan–Fourier inequality.** Over an ordered field and for `a ≤ b`, the number of roots
 of `f` in `(a, b]`, counted with multiplicity, is at most the loss of sign variations
 `Var(Der f; a) - Var(Der f; b)` of the Fourier sequence of `f` (Basu–Pollack–Roy, Theorem 2.35,
@@ -215,19 +199,10 @@ theorem signVariationsAt_fourierSequence_eq_of_card_roots_eq_natDegree (f : K[X]
   -- inequalities add up to `deg f ≤ deg f`, so each is an equality.
   have hsplit : Multiset.card f.roots = f.roots.countP (· ≤ a) +
       f.roots.countP (fun x => a < x ∧ x ≤ b) + f.roots.countP (b < ·) := by
-    induction f.roots using Multiset.induction_on with
-    | empty => simp
-    | cons x s ih =>
-      simp only [Multiset.card_cons, Multiset.countP_cons, ih]
-      rcases le_or_gt x a with hxa | hax
-      · simp only [hxa, not_lt_of_ge hxa, not_lt_of_ge (hxa.trans hab), false_and, ite_true,
-          ite_false]
-        omega
-      · rcases le_or_gt x b with hxb | hbx
-        · simp only [hax, hxb, not_le_of_gt hax, not_lt_of_ge hxb, and_self, ite_true, ite_false]
-          omega
-        · simp only [hax, hbx, not_le_of_gt hax, not_le_of_gt hbx, and_false, ite_true, ite_false]
-          omega
+    rw [Multiset.card_eq_countP_add_countP (p := (· ≤ b)),
+      Multiset.countP_eq_countP_filter_add _ (· ≤ b) (· ≤ a)]
+    simp only [Multiset.countP_filter, not_le,
+      and_iff_right_of_imp (fun h : _ ≤ a => h.trans hab), and_comm]
   omega
 
 end OrderedField
