@@ -167,6 +167,8 @@ theorem affineProd_units_smul (hwInf : ∀ v : InfinitePlace K, (w v.val).LiesOv
     affineProd S w L ((u : K) • x) = affineProd S w L x := by
   rw [affineProd_smul hwInf hwFin, prod_abs_eq_one_of_mem_unit S hu, one_pow, one_mul]
 
+variable [DecidableEq (FinitePlace K)]
+
 /-- **The affine product and the approximation product.** The affine product is the approximation
 product over all the infinite places and the places of `S`, times the `card ι`-th power of the
 product of the local sup norms of `x` over these places: dropping the local denominators
@@ -175,15 +177,12 @@ nonempty both sides are `0`. -/
 theorem affineProd_eq_approxProd_mul (S : Finset (HeightOneSpectrum (𝓞 K)))
     (w : AbsoluteValue K ℝ → AbsoluteValue F ℝ) (L : AbsoluteValue K ℝ → ι → Dual F (ι → F))
     (x : ι → K) :
-    affineProd S w L x =
-      approxProd univ (S.map FinitePlace.equivHeightOneSpectrum.symm.toEmbedding) w L x *
+    affineProd S w L x = approxProd univ (S.image FinitePlace.mk) w L x *
       ((∏ v : InfinitePlace K, (⨆ j, v (x j)) ^ v.mult) *
         ∏ v ∈ S, ⨆ j, FinitePlace.mk v (x j)) ^ Fintype.card ι := by
   rw [← generalProd_univ_eq_approxProd, affineProd_def]
-  simpa only [prod_map, Equiv.toEmbedding_apply, FinitePlace.equivHeightOneSpectrum,
-    Equiv.coe_fn_symm_mk] using
-    (generalProd_univ_mul_prod_iSup_pow univ
-      (S.map FinitePlace.equivHeightOneSpectrum.symm.toEmbedding) w L x).symm
+  simpa only [prod_image FinitePlace.mk_injective.injOn] using
+    (generalProd_univ_mul_prod_iSup_pow univ (S.image FinitePlace.mk) w L x).symm
 
 /-- **The affine product of an `S`-primitive point.** For a point whose coordinates are
 `S`-integers generating the unit ideal of `S.integer K`, the affine product is the approximation
@@ -192,8 +191,7 @@ theorem affineProd_eq_approxProd_mul_mulHeight_pow (S : Finset (HeightOneSpectru
     (w : AbsoluteValue K ℝ → AbsoluteValue F ℝ) (L : AbsoluteValue K ℝ → ι → Dual F (ι → F))
     (hx : (S : Set (HeightOneSpectrum (𝓞 K))).IsPrimitive x) :
     affineProd S w L x =
-      approxProd univ (S.map FinitePlace.equivHeightOneSpectrum.symm.toEmbedding) w L x *
-        mulHeight x ^ Fintype.card ι := by
+      approxProd univ (S.image FinitePlace.mk) w L x * mulHeight x ^ Fintype.card ι := by
   rw [affineProd_eq_approxProd_mul, mulHeight_eq_prod_of_isPrimitive S hx]
 
 /-- **The `S`-integral inequality implies the projective one, multiplicatively.** For a point with
@@ -202,14 +200,13 @@ of `S`, times `mulHeight x ^ card ι`, is at most the affine product. -/
 theorem approxProd_mul_mulHeight_pow_le_affineProd (S : Finset (HeightOneSpectrum (𝓞 K)))
     (w : AbsoluteValue K ℝ → AbsoluteValue F ℝ) (L : AbsoluteValue K ℝ → ι → Dual F (ι → F))
     (hxS : ∀ i, x i ∈ (S : Set (HeightOneSpectrum (𝓞 K))).integer K) :
-    approxProd univ (S.map FinitePlace.equivHeightOneSpectrum.symm.toEmbedding) w L x *
-      mulHeight x ^ Fintype.card ι ≤ affineProd S w L x := by
+    approxProd univ (S.image FinitePlace.mk) w L x * mulHeight x ^ Fintype.card ι ≤
+      affineProd S w L x := by
   rcases eq_or_ne x 0 with rfl | hx
   · rcases isEmpty_or_nonempty ι with hι | hι
     · simp [affineProd_eq_approxProd_mul]
     -- at `0` every form vanishes, so the factor at any infinite place is `0`
-    have h : approxProd univ (S.map FinitePlace.equivHeightOneSpectrum.symm.toEmbedding) w L 0 =
-        0 := by
+    have h : approxProd univ (S.image FinitePlace.mk) w L 0 = 0 := by
       rw [approxProd_def]
       refine mul_eq_zero_of_left (prod_eq_zero (mem_univ (Classical.arbitrary _)) ?_) _
       simp [InfinitePlace.mult_ne_zero]
@@ -227,7 +224,7 @@ theorem approxProd_le_of_affineProd_le (S : Finset (HeightOneSpectrum (𝓞 K)))
     (w : AbsoluteValue K ℝ → AbsoluteValue F ℝ) (L : AbsoluteValue K ℝ → ι → Dual F (ι → F))
     {ε : ℝ} (hxS : ∀ i, x i ∈ (S : Set (HeightOneSpectrum (𝓞 K))).integer K)
     (h : affineProd S w L x ≤ mulHeight x ^ (-ε)) :
-    approxProd univ (S.map FinitePlace.equivHeightOneSpectrum.symm.toEmbedding) w L x ≤
+    approxProd univ (S.image FinitePlace.mk) w L x ≤
       mulHeight x ^ (-(Fintype.card ι : ℝ) - ε) := by
   have hH := mulHeight_pos x
   rw [sub_eq_add_neg, Real.rpow_add hH, Real.rpow_neg hH.le (Fintype.card ι : ℝ),
@@ -242,7 +239,7 @@ theorem affineProd_le_iff_approxProd_le (S : Finset (HeightOneSpectrum (𝓞 K))
     (w : AbsoluteValue K ℝ → AbsoluteValue F ℝ) (L : AbsoluteValue K ℝ → ι → Dual F (ι → F))
     {ε : ℝ} (hx : (S : Set (HeightOneSpectrum (𝓞 K))).IsPrimitive x) :
     affineProd S w L x ≤ mulHeight x ^ (-ε) ↔
-      approxProd univ (S.map FinitePlace.equivHeightOneSpectrum.symm.toEmbedding) w L x ≤
+      approxProd univ (S.image FinitePlace.mk) w L x ≤
         mulHeight x ^ (-(Fintype.card ι : ℝ) - ε) := by
   have hH := mulHeight_pos x
   rw [sub_eq_add_neg, Real.rpow_add hH, Real.rpow_neg hH.le (Fintype.card ι : ℝ),
