@@ -615,6 +615,14 @@ theorem paleyWalshProcess_eq_comp_bitPrefix {E : Type*} [AddCommMonoid E] [Neg E
     funext fun _ ↦ by simp
   simp only [paleyWalshIncrement_apply, bitPrefix_apply, hk]
 
+/-- A Paley–Walsh process has finite range at every integer time. -/
+theorem finite_range_paleyWalshProcess {E : Type*} [AddCommMonoid E] [Neg E]
+    (r : ℕ → Ω → Bool) (x : E)
+    (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) :
+    (Set.range (paleyWalshProcess r x v j)).Finite := by
+  rw [paleyWalshProcess_eq_comp_bitPrefix]
+  exact (Set.finite_range _).subset (Set.range_comp_subset_range _ _)
+
 /-- At natural time `n`, a Paley–Walsh process factors through its first `n` bits. -/
 theorem exists_paleyWalshProcess_natCast_eq_comp_bitPrefix {E : Type*}
     [AddCommMonoid E] [Neg E] (r : ℕ → Ω → Bool) (x : E)
