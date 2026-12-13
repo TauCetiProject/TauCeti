@@ -627,13 +627,6 @@ theorem toDegreeAssociatedGraded_surjective :
     hsup (by rw [iSup_range_symbol]; exact Submodule.mem_top)
   exact (AlgHom.mem_range _).mp ((Subalgebra.mem_toSubmodule _).mp hc)
 
-/-- A symbol of degree `d` lies in the degree `d` piece of the symbol grading. -/
-private theorem sym_mem_gradedPiece {d : ℤ} {a : QuiverHeckeAlgebra P n}
-    (ha : a ∈ degreeFiltration P n d) :
-    sym d a ∈ laurentCoeffSubalgebra.gradedPiece (degreeFiltration P n)
-      (one_mem_degreeFiltration_one P n) d :=
-  (laurentCoeffSubalgebra.mem_gradedPiece_iff _).mpr ⟨⟨a, ha⟩, (totalSymbol_of_mem _ ha).symm⟩
-
 variable (n) in
 /-- The comparison map bundled as a graded algebra homomorphism for the symbol grading
 of the associated graded algebra. -/
@@ -644,13 +637,13 @@ def toDegreeAssociatedGradedHom :
   liftGraded P.homogeneousPart (relations_symbols hP)
     (fun i => by
       rw [gE]
-      exact sym_mem_gradedPiece (e_mem_degreeFiltration i))
+      exact totalSymbol_mem_gradedPiece _ (e_mem_degreeFiltration i))
     (fun r i => by
       rw [gY_mul_gE]
-      exact sym_mem_gradedPiece (y_mul_e_mem_degreeFiltration r i))
+      exact totalSymbol_mem_gradedPiece _ (y_mul_e_mem_degreeFiltration r i))
     (fun r i => by
       rw [gPsi_mul_gE]
-      exact sym_mem_gradedPiece (psi_mul_e_mem_degreeFiltration r i))
+      exact totalSymbol_mem_gradedPiece _ (psi_mul_e_mem_degreeFiltration r i))
 
 /-- The underlying algebra homomorphism of the bundled graded comparison. -/
 @[simp]

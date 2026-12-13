@@ -230,15 +230,9 @@ theorem psi_prod_mem_crossingFiltration (ω : List (Fin (n - 1))) :
 
 /-- Polynomials in the dots have no crossings. -/
 theorem orderedProdEval_y_mem_crossingFiltration (p : MvPolynomial (Fin n) k) :
-    orderedProdEval (y (P := P)) p ∈ crossingFiltration P n 0 := by
-  induction p using MvPolynomial.induction_on' with
-  | monomial a c =>
-    rw [orderedProdEval_monomial]
-    refine Submodule.smul_mem _ c ?_
-    simpa using SetLike.list_prod_ofFn_mem_graded (A := crossingFiltration P n) (fun _ => 0)
-      (fun r => y (P := P) r ^ a r) fun r => by
-        simpa using SetLike.pow_mem_graded (a r) (y_mem_crossingFiltration (P := P) r)
-  | add p q hp hq => simpa only [map_add] using add_mem hp hq
+    orderedProdEval (y (P := P)) p ∈ crossingFiltration P n 0 :=
+  orderedProdEval_mem_of_weight_le (crossingFiltration P n) crossingFiltration_mono (w := 0)
+    (fun r => y_mem_crossingFiltration r) fun d _ => by simp [Finsupp.weight_apply]
 
 /-- A normal-form word `ψ_ω p(y) e(i)` lies in the piece of the crossing filtration given by
 the length of `ω`. -/

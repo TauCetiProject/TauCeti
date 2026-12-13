@@ -306,9 +306,9 @@ private theorem crossingSymbol_mul (u v : Equiv.Perm (Fin n)) :
     simp only [ω, List.map_append, List.prod_append]
   rw [hsym]
   split_ifs with h
-  · have hred : (permCoxeterSystem n).IsReduced ω := by
-      rw [CoxeterSystem.IsReduced, hprod, h, List.length_append, length_reducedWord,
-        length_reducedWord]
+  · have hred : (permCoxeterSystem n).IsReduced ω :=
+      (isReduced_reducedWord u).append_of_length_mul (isReduced_reducedWord v)
+        (by rwa [wordProd_reducedWord, wordProd_reducedWord])
     rw [← crossingSymbol_eq hred, hprod]
   · have hred : ¬(permCoxeterSystem n).IsReduced ω := by
       rw [CoxeterSystem.IsReduced, hprod, List.length_append, length_reducedWord,
@@ -340,12 +340,13 @@ def toCrossingAssociatedGraded :
     (crossingSymbol P n) crossingSymbol_one crossingSymbol_mul crossingSymbol_mul_coeffSymbol
 
 /-- The comparison map sends the coefficient `f` to the degree zero symbol of `∑ᵢ fᵢ(y) e(i)`. -/
+@[simp]
 theorem toCrossingAssociatedGraded_skewNilCoxeterCoeff
     (f : (Fin n → I) → MvPolynomial (Fin n) k) :
     toCrossingAssociatedGraded P n
         ((permCoxeterSystem n).skewNilCoxeterCoeff (sequencePolynomialAction k I n) f) =
       totalSymbol _ one_mem_crossingFiltrationInt_one 0 (polynomialFamilyMap P n f) :=
-  CoxeterSystem.skewNilCoxeterLift_skewNilCoxeterCoeff _ _ _ _ _ _ _ f
+  (CoxeterSystem.skewNilCoxeterLift_skewNilCoxeterCoeff _ _ _ _ _ _ _ f).trans (coeffSymbol_apply f)
 
 /-- The comparison map sends `T_w` to the symbol of `ψ_ω` in degree `ℓ(w)`, for any reduced word
 `ω` of `w`. -/
@@ -383,8 +384,8 @@ theorem toCrossingAssociatedGraded_polynomialNilCoxeterTerm_mem (i : Fin n → I
       crossingFiltrationInt P n ω.length := by
     simpa using SetLike.mul_mem_graded (polynomialFamilyMap_mem_crossingFiltrationInt
       (Pi.single i p)) (psi_prod_mem_crossingFiltrationInt (P := P) ω)
-  rw [toCrossingAssociatedGraded_polynomialNilCoxeterTerm i hω, totalSymbol_of_mem _ hmem, hω.eq]
-  exact (mem_gradedPiece_iff _).mpr ⟨_, rfl⟩
+  rw [toCrossingAssociatedGraded_polynomialNilCoxeterTerm i hω, hω.eq]
+  exact totalSymbol_mem_gradedPiece _ hmem
 
 private theorem crossingSymbol_mem_range (w : Equiv.Perm (Fin n)) :
     crossingSymbol P n w ∈ (toCrossingAssociatedGraded P n).range :=
