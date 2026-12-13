@@ -25,6 +25,9 @@ fewer reduction steps than `Nat.testBit`; `Nat.land_one_shiftRight` and
 mask can be accumulated over the numbers below `n` by `Nat.rec` with the operations `Nat.lor` and
 `Nat.land` themselves; `Nat.testBit_rec_lor` and `Nat.testBit_rec_land` read the bits of the
 result.
+
+A natural number is nonzero exactly when one of its bits is set (`Nat.ne_zero_iff_exists_testBit`),
+which reads a test that a mask is nonzero as the existence of a point of the set it encodes.
 -/
 
 public section
@@ -32,6 +35,10 @@ public section
 namespace Nat
 
 variable {α : Type*}
+
+/-- A natural number is nonzero exactly when one of its bits is set. -/
+theorem ne_zero_iff_exists_testBit {n : ℕ} : n ≠ 0 ↔ ∃ i, n.testBit i = true :=
+  ⟨exists_testBit_of_ne_zero, fun ⟨i, hi⟩ hn ↦ by simp [hn] at hi⟩
 
 /-- A bit of an inclusive-or accumulated over a list is set exactly when it is set in the initial
 value or in one of the terms. -/
