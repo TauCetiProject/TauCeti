@@ -210,6 +210,19 @@ theorem complexEuclideanEquivRealProd_symm_apply
     (complexEuclideanEquivRealProd ι).symm p i = p.1 i + p.2 i * Complex.I :=
   (rfl)
 
+/-- The complex coordinate `q i + p i * I` of a pair `(q, p)` of real vectors, bundled as a
+continuous real-linear map. -/
+noncomputable def complexCoordCLM (i : ι) :
+    (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] ℂ :=
+  ((EuclideanSpace.proj (𝕜 := ℂ) i).restrictScalars ℝ).comp
+    (complexEuclideanEquivRealProd ι).symm.toContinuousLinearMap
+
+/-- Applying `complexCoordCLM i` reads coordinate `i` of the reconstructed complex vector. -/
+@[simp]
+theorem complexCoordCLM_apply (i : ι) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    complexCoordCLM i x = (complexEuclideanEquivRealProd ι).symm x i := by
+  simp [complexCoordCLM]
+
 section Fintype
 
 variable [Fintype ι]
@@ -276,6 +289,11 @@ theorem ofRealCLM_apply (x : EuclideanSpace ℝ ι) (i : ι) :
     ofRealCLM x i = (x i : ℂ) := by
   simp [ofRealCLM]
 
+/-- Splitting a complex vector gives the pair of its real and imaginary projections. -/
+theorem _root_.TauCeti.complexEuclideanEquivRealProd_apply (z : EuclideanSpace ℂ ι) :
+    complexEuclideanEquivRealProd ι z = (reCLM z, imCLM z) := by
+  ext <;> simp
+
 /-- The real and imaginary parts of `ofRealCLM x + i ofRealCLM y` are `x` and `y`. -/
 theorem ofRealCLM_add_I_smul (x y : EuclideanSpace ℝ ι) :
     ofRealCLM x + Complex.I • ofRealCLM y = (complexEuclideanEquivRealProd ι).symm (x, y) := by
@@ -285,8 +303,8 @@ theorem ofRealCLM_add_I_smul (x y : EuclideanSpace ℝ ι) :
 /-- Every complex vector is its real part plus `i` times its imaginary part. -/
 theorem ofRealCLM_reCLM_add_I_smul (z : EuclideanSpace ℂ ι) :
     ofRealCLM (reCLM z) + Complex.I • ofRealCLM (imCLM z) = z := by
-  rw [ofRealCLM_add_I_smul]
-  exact (complexEuclideanEquivRealProd ι).symm_apply_apply z
+  rw [ofRealCLM_add_I_smul, ← complexEuclideanEquivRealProd_apply,
+    ContinuousLinearEquiv.symm_apply_apply]
 
 /-- A real vector, read as a complex one, has real part itself. -/
 @[simp]

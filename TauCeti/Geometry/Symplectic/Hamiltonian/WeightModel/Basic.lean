@@ -200,12 +200,14 @@ is, the halved squared moduli `|z_i|² / 2` of its coordinates `z_i = q_i + i p_
 def halfSqRadii (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) : ι → ℝ :=
   fun i ↦ (x.1 i ^ 2 + x.2 i ^ 2) / 2
 
-@[simp]
+-- Let hypotheses about a radius simplify it before expanding it into real coordinates.
+@[simp low]
 theorem halfSqRadii_apply (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (i : ι) :
     halfSqRadii x i = (x.1 i ^ 2 + x.2 i ^ 2) / 2 :=
   (rfl)
 
 /-- The squared norm of a complex coordinate is twice its half squared radius. -/
+@[grind =]
 theorem norm_complexEuclideanEquivRealProd_symm_apply_sq
     (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (i : ι) :
     ‖(complexEuclideanEquivRealProd ι).symm x i‖ ^ 2 = 2 * halfSqRadii x i := by
@@ -213,6 +215,7 @@ theorem norm_complexEuclideanEquivRealProd_symm_apply_sq
     halfSqRadii_apply, mul_div_cancel₀ _ two_ne_zero]
 
 /-- A complex coordinate vanishes exactly when its half squared radius vanishes. -/
+@[simp↓]
 theorem complexEuclideanEquivRealProd_symm_apply_eq_zero_iff
     (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (i : ι) :
     (complexEuclideanEquivRealProd ι).symm x i = 0 ↔ halfSqRadii x i = 0 := by
