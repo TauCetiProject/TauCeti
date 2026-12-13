@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Difference.Conditional
+import TauCeti.MeasureTheory.Function.LpSeminorm.Multiplier
 
 /-!
 # Scalar martingale transforms
@@ -257,7 +258,7 @@ end Lp
 
 section PhaseApproximation
 
-variable [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+variable [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
   {m : MeasurableSpace Ω} {μ : Measure Ω} {p : ℝ≥0∞}
 
 /-- If all path values through time `n` are within `δ` in Lᵖ, their transforms by the
@@ -270,13 +271,10 @@ theorem eLpNorm_scalarTransform_sub_le_of_norm_le_one {f g : ℕ → Ω → E} (
       scalarTransform (fun j _ ↦ c j) g n) p μ ≤ (1 + 2 * n) * δ := by
   have hnorm (j : ℕ) (hj : j ≤ n) (u : Ω → E) :
       eLpNorm (c j • u) p μ ≤ eLpNorm u p μ := by
-    rw [eLpNorm_const_smul, eNorm_eq_nnNorm]
-    have he : ‖c j‖₊ ≤ 1 := by
-      rw [← NNReal.coe_le_one, coe_nnNorm]
-      exact hc j hj
-    calc
-      _ ≤ (1 : ℝ≥0∞) * eLpNorm u p μ := mul_le_mul' (by exact_mod_cast he) le_rfl
-      _ = _ := one_mul _
+    rw [Pi.smul_def]
+    simpa only [ENNReal.ofReal_one, one_mul] using
+      eLpNorm_smul_le_of_ae_norm_le (μ := μ) (φ := fun _ : Ω ↦ c j)
+        aestronglyMeasurable_const (.of_forall fun _ ↦ hc j hj) u p
   have hinit : eLpNorm ((fun _ : Ω ↦ c 0) • f 0 - (fun _ : Ω ↦ c 0) • g 0) p μ ≤ δ := by
     have heq : (fun _ : Ω ↦ c 0) • f 0 - (fun _ : Ω ↦ c 0) • g 0 =
         c 0 • (f 0 - g 0) := by ext ω; simp [smul_sub]

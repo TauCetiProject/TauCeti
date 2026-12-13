@@ -170,13 +170,14 @@ theorem memLp_of_le (hf : MartingaleOnCover f ℱ μ) {i j : ι} [SigmaFinite (�
     (hij : i ≤ j) {p : ℝ≥0∞} (hp : 1 ≤ p) (hj : MemLp (f j) p μ) : MemLp (f i) p μ :=
   (hf.isRelativeCondExp hij).memLp hp hj
 
-/-- For a natural-number-indexed martingale on a cover, membership in `Lᵖ` at a later
-level implies membership at every earlier level if the initial conditioning level is σ-finite. -/
-theorem memLp_of_le_of_sigmaFinite_zero {ℱ : Filtration ℕ m} {f : ℕ → Ω → E}
-    (hf : MartingaleOnCover f ℱ μ) [SigmaFinite (μ.trim (ℱ.le 0))] {i j : ℕ}
+/-- For a martingale on a cover indexed by an order with a least element, membership in `Lᵖ`
+at a later level implies membership at every earlier level if the initial conditioning level
+is σ-finite. -/
+theorem memLp_of_le_of_sigmaFinite_bot [OrderBot ι]
+    (hf : MartingaleOnCover f ℱ μ) [SigmaFinite (μ.trim (ℱ.le ⊥))] {i j : ι}
     (hij : i ≤ j) {p : ℝ≥0∞} (hp : 1 ≤ p) (hj : MemLp (f j) p μ) : MemLp (f i) p μ := by
   have : SigmaFinite (μ.trim (ℱ.le i)) :=
-    sigmaFiniteTrim_mono (ℱ.le i) (ℱ.mono (Nat.zero_le i))
+    sigmaFiniteTrim_mono (ℱ.le i) (ℱ.mono bot_le)
   exact hf.memLp_of_le hij hp hj
 
 /-- On a discrete time interval, domination of jump norms propagates `Lᵖ` membership from

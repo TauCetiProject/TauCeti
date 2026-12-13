@@ -11,6 +11,8 @@ public import TauCeti.Probability.Martingale.Transform.Basic
 import TauCeti.Probability.Martingale.OnCover.SimpleApproximation
 import TauCeti.Probability.Martingale.Burkholder.Simple
 import TauCeti.Probability.Martingale.Transform.Simple
+import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
 
 /-!
@@ -46,35 +48,39 @@ variable {𝕜 E Ω : Type*} [NormedField 𝕜] [NormedAddCommGroup E]
   {p : ℝ≥0∞} {C : ℝ≥0}
 
 /-- A cube bound controls a deterministic phase transform of any finite-range martingale
-on a finite measure space. The initial value is transformed too, and only the coefficients
-through the terminal time need have unit norm. -/
-theorem CubeBound.eLpNorm_scalarTransform_le_of_simple [IsFiniteMeasure μ]
+on a sigma-finite filtration. Only the levels through the terminal time need have finite
+range, and only the coefficients through that time need have unit norm. The initial value
+is transformed too. -/
+theorem CubeBound.eLpNorm_scalarTransform_le_of_simple [SigmaFiniteFiltration μ F]
     (hC : CubeBound 𝕜 E p C) (hp' : p ≠ ∞)
     {f : ℕ → Ω → E} (hf : Martingale f F μ)
-    (hfin : ∀ j, (range (f j)).Finite) (n : ℕ)
+    (n : ℕ) (hfin : ∀ j ≤ n, (range (f j)).Finite)
     (c : ℕ → 𝕜) (hc : ∀ j ≤ n, ‖c j‖ = 1) :
     eLpNorm (scalarTransform (fun j _ ↦ c j) f n) p μ ≤ C * eLpNorm (f n) p μ := by
   classical
-  let : MeasurableSpace E := borel E
-  let : BorelSpace E := ⟨rfl⟩
   let φ (j : ℕ) : @SimpleFunc Ω (F j) E :=
-    @SimpleFunc.mk Ω (F j) E (f j)
-      (fun x ↦ (hf.stronglyAdapted j).measurable (measurableSet_singleton x)) (hfin j)
+    @StronglyMeasurable.toSimpleFunc Ω E (F j) _ _ _
+      ((hf.stronglyAdapted (min j n)).mono (F.mono (min_le_left j n)))
+      (hfin _ (min_le_right j n))
   let a (j : ℕ) : @SimpleFunc Ω (F j) 𝕜 := @SimpleFunc.const Ω 𝕜 (F j) (c (j + 1))
   let a₀ : @SimpleFunc Ω (F 0) 𝕜 := @SimpleFunc.const Ω 𝕜 (F 0) (c 0)
   let ψ := SimpleFunc.predictableTransform
     (@SimpleFunc.map Ω (𝕜 × E) E (F 0) (fun z ↦ z.1 • z.2)
       (@SimpleFunc.pair Ω 𝕜 E (F 0) a₀ (φ 0))) φ a
-  have hcoe (j : ℕ) : ⇑(ψ j) = scalarTransform (fun k _ ↦ c k) f j := by
+  have hcoe (j : ℕ) (hj : j ≤ n) : ⇑(ψ j) = scalarTransform (fun k _ ↦ c k) f j := by
     dsimp only [ψ]
     rw [SimpleFunc.coe_predictableTransform]
+    ext ω
+    simp only [scalarTransform_apply, a₀, a, SimpleFunc.coe_const, φ,
+      StronglyMeasurable.coe_toSimpleFunc, Nat.zero_min, Function.const_apply]
     congr 1
-    funext k
-    cases k <;> funext _ <;> simp [a₀, a, SimpleFunc.coe_const]
+    exact Finset.sum_congr rfl fun k hk ↦ by
+      have hk' : k + 1 ≤ n := (Nat.succ_le_of_lt (Finset.mem_range.mp hk)).trans hj
+      simp only [min_eq_left hk', min_eq_left (Nat.le_of_succ_le hk')]
   by_cases hp : p = 0
   · subst p
     have hψ := ((ψ n).stronglyMeasurable.mono (F.le n)).aestronglyMeasurable (μ := μ)
-    rw [hcoe] at hψ
+    rw [hcoe n le_rfl] at hψ
     simp only [eLpNorm_exponent_zero hψ,
       eLpNorm_exponent_zero ((hf.stronglyAdapted n).mono (F.le n)).aestronglyMeasurable,
       mul_zero, le_refl]
@@ -82,19 +88,18 @@ theorem CubeBound.eLpNorm_scalarTransform_le_of_simple [IsFiniteMeasure μ]
   have hCp : CubeBound 𝕜 E (.ofReal p.toReal) C := by
     simpa only [ENNReal.ofReal_toReal hp'] using hC
   have hU := hCp.zigzagConcave_burkholderEnvelope hp0
-  have hbound := hU.eLpNorm_simple_martingale_transform_restrict_le hp' C
+  have hbound := hU.eLpNorm_simple_martingale_transform_le hp' C
     (hCp.le_burkholderEnvelope hp0) (a := 0) (b := n) (Nat.zero_le n)
-    (f := φ) (g := ψ) (c := a) (fun j _ _ A hA _ ↦ by
-      simp only [φ, SimpleFunc.coe_mk]
+    (f := φ) (g := ψ) (c := a) (fun j _ hj A hA _ ↦ by
+      simp only [φ, StronglyMeasurable.coe_toSimpleFunc, min_eq_left (Nat.succ_le_of_lt hj),
+        min_eq_left (Nat.le_of_lt hj)]
       rw [integral_sub (hf.integrable (j + 1)).integrableOn (hf.integrable j).integrableOn,
         hf.setIntegral_eq j.le_succ hA, sub_self])
-    MeasurableSet.univ (measure_lt_top μ univ)
     (fun j _ hj ↦ .of_forall fun _ ↦ by simpa [a] using hc (j + 1) (by omega))
     (fun j _ _ ↦ .of_forall fun ω ↦ SimpleFunc.predictableTransform_succ_apply _ φ a j ω)
-    (integral_nonpos_of_ae (.of_forall fun ω ↦
-      by simpa [ψ, a₀, φ] using
-        hCp.burkholderEnvelope_smul_nonpos hp0 (f 0 ω) (hc 0 (Nat.zero_le n))))
-  simpa only [Measure.restrict_univ, hcoe, φ, SimpleFunc.coe_mk] using hbound
+    (.of_forall fun ω ↦ by simpa [ψ, a₀, φ, StronglyMeasurable.coe_toSimpleFunc] using
+      hCp.burkholderEnvelope_smul_nonpos hp0 (f 0 ω) (hc 0 (Nat.zero_le n)))
+  simpa only [hcoe n le_rfl, φ, StronglyMeasurable.coe_toSimpleFunc, min_self] using hbound
 
 /-- A cube bound controls every deterministic phase transform of a martingale on a cover,
 with the same constant, including the initial value. The terminal value must lie in Lᵖ,
@@ -106,18 +111,17 @@ theorem CubeBound.eLpNorm_scalarTransform_le
     (c : ℕ → 𝕜) (hc : ∀ j ≤ n, ‖c j‖ = 1) :
     eLpNorm (scalarTransform (fun j _ ↦ c j) f n) p μ ≤ C * eLpNorm (f n) p μ := by
   have hlevels (j : ℕ) (hj : j ≤ n) : MemLp (f j) p μ :=
-    hf.memLp_of_le_of_sigmaFinite_zero hj hp hL
+    hf.memLp_of_le_of_sigmaFinite_bot hj hp hL
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
   obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_pos_mul_lt
     (a := (C : ℝ≥0∞) + (1 + 2 * n)) (by finiteness) (ENNReal.coe_pos.2 hε).ne'
-  obtain ⟨s, G, g, hs, hμs, hg, -, -, -, hfin, herr, -⟩ :=
+  obtain ⟨s, G, g, -, hμs, hg, -, -, -, hfin, herr, -⟩ :=
     hf.exists_simple_martingale_eLpNorm_sub_lt hp hp' hlevels hδ.ne'
   have : IsFiniteMeasure (μ.restrict s) := ⟨by simpa using hμs⟩
   have hnorm (u : Ω → E) (hu : ∀ ω ∉ s, u ω = 0) :
       eLpNorm u p μ = eLpNorm u p (μ.restrict s) := by
-    rw [← eLpNorm_indicator_eq_eLpNorm_restrict (F.le 0 _ hs).nullMeasurableSet,
-      indicator_eq_self.2 (fun ω hω ↦ by_contra fun h ↦ hω (hu ω h))]
-  have htest := hC.eLpNorm_scalarTransform_le_of_simple hp' hg (fun j ↦ (hfin j).1) n c hc
+    exact (eLpNorm_restrict_eq_of_ae_compl_eq_zero (.of_forall hu)).symm
+  have htest := hC.eLpNorm_scalarTransform_le_of_simple hp' hg n (fun j _ ↦ (hfin j).1) c hc
   rw [← hnorm _ (fun ω hω ↦ scalarTransform_apply_eq_zero _ (fun j ↦ (hfin j).2 ω hω) n),
     ← hnorm _ (hfin n).2] at htest
   have hT := eLpNorm_scalarTransform_sub_le_of_norm_le_one hp n c
@@ -191,7 +195,7 @@ theorem CubeBound.eLpNorm_scalarTransform_le_of_norm_le_one
     (c : ℕ → 𝕜) (hc : ∀ j ≤ n, ‖c j‖ ≤ 1) :
     eLpNorm (scalarTransform (fun j _ ↦ c j) f n) p μ ≤ C * eLpNorm (f n) p μ := by
   have hmem (j : ℕ) (hj : j ≤ n) : MemLp (f j) p μ :=
-    hf.memLp_of_le_of_sigmaFinite_zero hj hp hL
+    hf.memLp_of_le_of_sigmaFinite_bot hj hp hL
   have hd (j : ℕ) (hj : j ∈ Finset.range (n + 1)) : MemLp (jumpDiff f j) p μ :=
     memLp_jumpDiff hmem (by simpa using hj)
   have hsum (a : ℕ → 𝕜) : (∑ j ∈ Finset.range (n + 1), a j • jumpDiff f j) =
