@@ -86,13 +86,10 @@ theorem IsSymm.exists_isometry_of_dvd_sub (π : R) [IsAdicComplete (Ideal.span {
   rw [one_smul] at hH₀
   set G := C'.toMatrix b
   set A := BilinForm.toMatrix b (C.comp φ φ)
-  have hG : G.IsSymm := by
-    ext i i'
-    simp [G, toMatrix_apply, hC'.eq (b i') (b i)]
-  have hE : (G - A).IsSymm := by
-    ext i i'
-    simp [G, A, toMatrix_apply, hC'.eq (b i') (b i), hC.eq (φ (b i')) (φ (b i))]
-  obtain ⟨D, hD⟩ := hE.exists_eq_smul_add_transpose (π ^ (j + 1))
+  have hG : G.IsSymm := (isSymm_toMatrix_iff_isSymm b).mpr hC'
+  have hA : A.IsSymm := (isSymm_toMatrix_iff_isSymm b).mpr
+    ⟨fun x y ↦ by rw [comp_apply, comp_apply, hC.eq]⟩
+  obtain ⟨D, hD⟩ := (hG.sub hA).exists_eq_smul_add_transpose (π ^ (j + 1))
     (fun i i' ↦ by simpa [G, A, toMatrix_apply] using h₁ (b i) (b i'))
     (fun i ↦ by simpa [G, A, toMatrix_apply] using h₂ (b i))
   obtain ⟨V, hV⟩ := Matrix.exists_transpose_mul_mul_eq_of_sub_eq π hG (hH₀ ▸ hH) hD

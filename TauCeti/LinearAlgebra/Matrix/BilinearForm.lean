@@ -16,6 +16,7 @@ import TauCeti.Algebra.Group.Even
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.BilinearForm.Prod
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.ToLin
@@ -849,14 +850,10 @@ private theorem exists_det_toMatrix_eq_of_stabilization
     ∃ u : Rˣ, ((B.restrict P).toMatrix d).det = (u : R) ^ 2 * (G.det *
       (Matrix.of fun i j ↦ B (b i).1.val (b j).1.val + (b i).2 ⬝ᵥ (b j).2).det) := by
   let a := Pi.basisFun R ι
-  let f := LinearMap.fst R (↥P) (ι → R)
-  let g := LinearMap.snd R (↥P) (ι → R)
-  let C := ((B.restrict P).comp f f) + (Matrix.toBilin' (1 : Matrix ι ι R)).comp g g
-  have hC (x y) : C x y = B x.1.val y.1.val + x.2 ⬝ᵥ y.2 := by
-    simp [C, f, g, comp_apply, Matrix.toBilin'_apply']
+  let C := (B.restrict P).prod (Matrix.toBilin' (1 : Matrix ι ι R))
   have h₁ : C.toMatrix (d.prod a) = Matrix.fromBlocks ((B.restrict P).toMatrix d) 0 0
       (1 : Matrix ι ι R) := by
-    ext (i | i) (j | j) <;> simp [toMatrix_apply, hC, a, Matrix.one_apply, Pi.single_apply, eq_comm]
+    simp only [C, a, toMatrix_prod, toMatrix_basisFun, toMatrix'_toBilin']
   -- Regroup the summands as `(ι → R) × (T × (ι → R))` to use the given basis of the last two.
   let E := (e.symm.prodCongr (.refl R (ι → R))).trans (LinearEquiv.prodAssoc R _ _ _)
   have hE (z) : E.symm z = (e (z.1, z.2.1), z.2.2) := by
@@ -866,7 +863,8 @@ private theorem exists_det_toMatrix_eq_of_stabilization
   have h₂ : C.toMatrix ((a.prod b).map E.symm) = Matrix.fromBlocks G 0
       (Matrix.of fun i j ↦ B (b i).1.val (v j))
       (Matrix.of fun i j ↦ B (b i).1.val (b j).1.val + (b i).2 ⬝ᵥ (b j).2) := by
-    ext (i | i) (j | j) <;> simp [toMatrix_apply, hC, a, hE, he, hG, hort]
+    ext (i | i) (j | j) <;> simp [C, toMatrix_apply, prod_apply,
+      Matrix.toBilin'_apply', a, hE, he, hG, hort]
   obtain ⟨u, hu⟩ :=
     (Equivalent.refl C).exists_det_eq_unit_sq_mul_det (d.prod a) ((a.prod b).map E.symm)
   rw [h₁, h₂, Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, mul_one,
