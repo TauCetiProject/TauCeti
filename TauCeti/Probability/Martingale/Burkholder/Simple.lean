@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.Zigzag.Conditional
-public import TauCeti.Probability.Martingale.Transform.Simple
-import TauCeti.Probability.Martingale.Basic
+public import TauCeti.Probability.Martingale.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 
@@ -30,8 +29,8 @@ sigma-finiteness of μ trimmed to the earlier observation level.
 The initial pair can be arbitrary. The unimodularity and transform increment
 conditions apply only between the observation times, and in the finite-event
 estimates they need hold only on that event. The bundled simple transform and its
-identification with `TauCeti.scalarTransform` are available from the imported
-`TauCeti.Probability.Martingale.Transform.Simple` module.
+identification with `TauCeti.scalarTransform` are available by separately importing
+the companion module `TauCeti.Probability.Martingale.Transform.Simple`.
 
 ## References
 
