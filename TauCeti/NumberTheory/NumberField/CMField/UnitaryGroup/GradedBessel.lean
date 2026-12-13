@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.Group
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Grading
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
@@ -23,6 +22,14 @@ infinite and over the finite adeles, and then in the coordinates of `Y`. This fi
 graded rational coordinates lie in the Bessel group `TauCeti.gradedBesselGroup` of the graded Gram
 matrix at the infinite and at the finite places, and its **rational points** `R(E) = Γ_V ∩ R(𝔸)`
 (`TauCeti.FramedHermitianSpace.ratBessel`).
+
+## Main definitions
+
+* `TauCeti.FramedHermitianSpace.infiniteGradedCoords`,
+  `TauCeti.FramedHermitianSpace.finiteGradedCoords`: the rational coordinates `x_∞ g_∞ x_∞⁻¹` and
+  `x_f g_f x_f⁻¹` of `g ∈ G(s)`, read in the grading (`Matrix.Grading.unitaryGroupEquiv`).
+* `TauCeti.FramedHermitianSpace.besselGroup`: the adelic Bessel group `R(𝔸)`.
+* `TauCeti.FramedHermitianSpace.ratBessel`: its rational points `R(E)`.
 
 ## Main results
 
@@ -46,32 +53,11 @@ noncomputable section
 open Matrix NumberField TauCeti
 open scoped NumberField.AdeleRing
 
-namespace Matrix.Grading
-
-variable {R ι X : Type*} [CommRing R] [StarRing R] [Fintype ι] [DecidableEq ι] [Fintype X]
-  [DecidableEq X] {m : ℕ} {J : Matrix ι ι R} {N c : R} (Y : J.Grading X m N c)
-
-/-- An isometry of `J` read in the coordinates of a grading `Y` of `J`: reindexing along the
-identification of the index set with `X ⊕ Fin m` carries `U(J)` to the unitary group of the
-graded Gram matrix. -/
-def unitaryGroupHom : unitaryGroupOf J →* unitaryGroupOf (gradedGram X m N) :=
-  ((Y.indexEquiv.reindexGL R).toMonoidHom.comp (unitaryGroupOf J).subtype).codRestrict _
-    fun g ↦ by
-      rw [← Y.submatrix_gram]
-      exact Equiv.reindexGL_mem_unitaryGroupOf_iff.mpr g.property
-
-/-- The matrix of `g` in the coordinates of the grading. -/
-@[simp]
-theorem coe_unitaryGroupHom (g : unitaryGroupOf J) :
-    ((Y.unitaryGroupHom g : GL (X ⊕ Fin m) R) : Matrix (X ⊕ Fin m) (X ⊕ Fin m) R) =
-      ((g : GL ι R) : Matrix ι ι R).submatrix Y.indexEquiv.symm Y.indexEquiv.symm :=
-  Equiv.coe_reindexGL _ _ _
-
-end Matrix.Grading
+universe u
 
 namespace TauCeti.FramedHermitianSpace
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+variable {E : Type u} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s) {X : Type*} [Fintype X]
   [DecidableEq X] {m : ℕ} {N c : E} (Y : V.gram.Grading X m N c)
 
@@ -80,7 +66,7 @@ over `E_∞` since the frame pulls `J` back to `diag(s)`, read in the grading `Y
 def infiniteGradedCoords :
     adelicUnitaryGroup E s →*
       unitaryGroupOf (gradedGram X m (algebraMap E (InfiniteAdeleRing E) N)) :=
-  (Y.map (algebraMap E (InfiniteAdeleRing E))).unitaryGroupHom.comp
+  (Y.map (algebraMap E (InfiniteAdeleRing E))).unitaryGroupEquiv.toMonoidHom.comp
     ((unitaryGroupOf.frameEquiv V.star_mul_gram_mul_fst).symm.toMonoidHom.comp
       (adelicUnitaryGroup.infinitePart E s))
 
@@ -88,7 +74,7 @@ def infiniteGradedCoords :
 over `𝔸_f` since the frame pulls `J` back to `1_n`, read in the grading `Y`. -/
 def finiteGradedCoords :
     adelicUnitaryGroup E s →* unitaryGroupOf (gradedGram X m (algebraMap E 𝔸ᶠ[E] N)) :=
-  (Y.map (algebraMap E 𝔸ᶠ[E])).unitaryGroupHom.comp
+  (Y.map (algebraMap E 𝔸ᶠ[E])).unitaryGroupEquiv.toMonoidHom.comp
     ((unitaryGroupOf.frameEquiv V.star_mul_gram_mul_snd).symm.toMonoidHom.comp
       ((MulEquiv.subgroupCongr unitaryGroupOf_one.symm).toMonoidHom.comp
         (adelicUnitaryGroup.finitePart E s)))
@@ -101,7 +87,7 @@ theorem coe_infiniteGradedCoords (g : adelicUnitaryGroup E s) :
       ((V.frame.1 * (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 * V.frame.1⁻¹ :
         GL ι (InfiniteAdeleRing E)) : Matrix ι ι (InfiniteAdeleRing E)).submatrix
           Y.indexEquiv.symm Y.indexEquiv.symm := by
-  simp [infiniteGradedCoords, adelicUnitaryGroup.coe_infinitePart]
+  simp [infiniteGradedCoords]
 
 /-- The finite graded coordinates of `g` are the matrix `x_f g_f x_f⁻¹` read in the grading. -/
 @[simp]
@@ -109,7 +95,7 @@ theorem coe_finiteGradedCoords (g : adelicUnitaryGroup E s) :
     ((V.finiteGradedCoords Y g : GL (X ⊕ Fin m) 𝔸ᶠ[E]) : Matrix (X ⊕ Fin m) (X ⊕ Fin m) 𝔸ᶠ[E]) =
       ((V.frame.2 * (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 * V.frame.2⁻¹ :
         GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).submatrix Y.indexEquiv.symm Y.indexEquiv.symm := by
-  simp [finiteGradedCoords, adelicUnitaryGroup.coe_finitePart]
+  simp [finiteGradedCoords]
 
 /-- The **adelic Bessel group** `R(𝔸)` of the grading `Y`: the `g ∈ G(s)` whose rational
 coordinates `x g x⁻¹`, read in the grading, lie in the Bessel group of the graded Gram matrix at
@@ -122,36 +108,48 @@ def besselGroup : Subgroup (adelicUnitaryGroup E s) :=
 def ratBessel : Subgroup (adelicUnitaryGroup E s) :=
   V.rationalPoints ⊓ V.besselGroup Y
 
-omit [NumberField E] [IsCMField E] in
-/-- An entry of the image of a matrix under an injective ring map is the corresponding entry of
-`1` exactly when the entry of the matrix is. -/
-private theorem map_eq_one_apply_iff {κ S : Type*} [DecidableEq κ] [Ring S] [Nontrivial S]
-    (f : E →+* S) (a : E) (i j : κ) :
-    f a = (1 : Matrix κ κ S) i j ↔ a = (1 : Matrix κ κ E) i j := by
-  have h : (1 : Matrix κ κ S) i j = f ((1 : Matrix κ κ E) i j) := by
-    rw [← Matrix.map_apply (f := f), Matrix.map_one f (map_zero f) (map_one f)]
-  rw [h, f.injective.eq_iff]
+/-- `g` lies in `R(𝔸)` exactly when its graded coordinates lie in the Bessel groups of the graded
+Gram matrix over the infinite and over the finite adeles. -/
+theorem mem_besselGroup_iff {g : adelicUnitaryGroup E s} :
+    g ∈ V.besselGroup Y ↔ V.infiniteGradedCoords Y g ∈ gradedBesselGroup X m _ ∧
+      V.finiteGradedCoords Y g ∈ gradedBesselGroup X m _ :=
+  -- `besselGroup` is by definition the intersection of the two preimages.
+  Iff.rfl
+
+/-- The rational points of `R(𝔸)` are rational points of `G(s)`. -/
+theorem ratBessel_le_rationalPoints : V.ratBessel Y ≤ V.rationalPoints :=
+  -- `ratBessel` is by definition the intersection.
+  inf_le_left
+
+/-- The rational points of `R(𝔸)` lie in `R(𝔸)`. -/
+theorem ratBessel_le_besselGroup : V.ratBessel Y ≤ V.besselGroup Y :=
+  -- `ratBessel` is by definition the intersection.
+  inf_le_right
 
 /-- A rational point `x⁻¹ γ x` lies in the adelic Bessel group exactly when `γ`, read in the
-grading, lies in the Bessel group of the graded Gram matrix over `E`: the rational coordinates of
-`x⁻¹ γ x` are `γ`, and `E` embeds in the infinite and in the finite adeles. -/
+grading, lies in the Bessel group of the graded Gram matrix over `E`. -/
 theorem rationalEmbedding_mem_besselGroup_iff (γ : unitaryGroupOf V.gram) :
-    V.rationalEmbedding γ ∈ V.besselGroup Y ↔ Y.unitaryGroupHom γ ∈ gradedBesselGroup X m N := by
-  simp only [besselGroup, Subgroup.mem_inf, Subgroup.mem_comap, mem_gradedBesselGroup_iff,
-    coe_infiniteGradedCoords, coe_finiteGradedCoords, Grading.coe_unitaryGroupHom,
-    coe_rationalEmbedding, submatrix_apply, mul_assoc, mul_inv_cancel, mul_one,
-    mul_inv_cancel_left, GeneralLinearGroup.map_apply,
-    map_eq_one_apply_iff (algebraMap E (InfiniteAdeleRing E))]
+    V.rationalEmbedding γ ∈ V.besselGroup Y ↔
+      Y.unitaryGroupEquiv γ ∈ gradedBesselGroup X m N := by
+  -- An entry of `1` over a ring `S` is the image of the entry of `1` over `E`.
+  have hone {S : Type u} [CommRing S] [Algebra E S] (i j : X ⊕ Fin m) :
+      (1 : Matrix (X ⊕ Fin m) (X ⊕ Fin m) S) i j =
+        algebraMap E S ((1 : Matrix (X ⊕ Fin m) (X ⊕ Fin m) E) i j) := by
+    rw [← Matrix.map_apply (f := algebraMap E S), Matrix.map_one _ (map_zero _) (map_one _)]
+  simp only [mem_besselGroup_iff, mem_gradedBesselGroup_iff, coe_infiniteGradedCoords,
+    coe_finiteGradedCoords, Grading.coe_unitaryGroupEquiv, coe_rationalEmbedding,
+    submatrix_apply, mul_assoc, mul_inv_cancel, mul_one, mul_inv_cancel_left,
+    GeneralLinearGroup.map_apply, hone (S := InfiniteAdeleRing E), hone (S := 𝔸ᶠ[E]),
+    (algebraMap E (InfiniteAdeleRing E)).injective.eq_iff]
   -- The infinite component decides; the finite component is then the image of `1`.
-  refine ⟨And.left, fun h ↦ ⟨h, fun i b hb hib ↦ ?_⟩⟩
-  rw [h i b hb hib, ← Matrix.map_apply (f := algebraMap E 𝔸ᶠ[E]),
-    Matrix.map_one _ (map_zero _) (map_one _)]
+  exact ⟨And.left, fun h ↦ ⟨h, fun i b hb hib ↦ by rw [h i b hb hib]⟩⟩
 
 /-- The rational points of the adelic Bessel group are the images `x⁻¹ γ x` of the isometries `γ`
 of `J` over `E` that lie, read in the grading, in the Bessel group of the graded Gram matrix. -/
 theorem mem_ratBessel_iff {g : adelicUnitaryGroup E s} :
     g ∈ V.ratBessel Y ↔
-      ∃ γ, Y.unitaryGroupHom γ ∈ gradedBesselGroup X m N ∧ V.rationalEmbedding γ = g := by
+      ∃ γ, Y.unitaryGroupEquiv γ ∈ gradedBesselGroup X m N ∧ V.rationalEmbedding γ = g := by
+  -- `ratBessel` is by definition the intersection.
   rw [ratBessel, Subgroup.mem_inf, rationalPoints_def, MonoidHom.mem_range]
   constructor
   · rintro ⟨⟨γ, rfl⟩, h⟩
@@ -162,11 +160,11 @@ theorem mem_ratBessel_iff {g : adelicUnitaryGroup E s} :
 /-- The rational points of the adelic Bessel group form a discrete subgroup of `G(s)`, as `Γ_V`
 does. -/
 instance discreteTopology_ratBessel : DiscreteTopology (V.ratBessel Y) :=
-  DiscreteTopology.of_continuous_injective (f := Subgroup.inclusion inf_le_left)
+  DiscreteTopology.of_continuous_injective
+    (f := Subgroup.inclusion (V.ratBessel_le_rationalPoints Y))
     (continuous_subtypeVal.subtype_mk _) (Subgroup.inclusion_injective _)
 
-/-- The graded coordinates at the infinite places are continuous: they are a conjugation followed
-by a reindexing. -/
+/-- The graded coordinates at the infinite places are continuous. -/
 theorem continuous_infiniteGradedCoords : Continuous (V.infiniteGradedCoords Y) := by
   refine continuous_induced_rng.2 ((Equiv.continuous_reindexGL (e := Y.indexEquiv)).comp
     (f := fun g : adelicUnitaryGroup E s ↦
@@ -186,8 +184,7 @@ theorem continuous_finiteGradedCoords : Continuous (V.finiteGradedCoords Y) := b
   simp only [Function.comp_apply, coe_finiteGradedCoords, MonoidHom.coe_ofClass,
     Equiv.coe_reindexGL]
 
-/-- The adelic Bessel group is closed in `G(s)`: it is the preimage of the closed Bessel groups of
-the graded Gram matrix under the continuous graded coordinates. -/
+/-- The adelic Bessel group is closed in `G(s)`. -/
 theorem isClosed_besselGroup : IsClosed (V.besselGroup Y : Set (adelicUnitaryGroup E s)) :=
   (isClosed_gradedBesselGroup.preimage (V.continuous_infiniteGradedCoords Y)).inter
     (isClosed_gradedBesselGroup.preimage (V.continuous_finiteGradedCoords Y))
