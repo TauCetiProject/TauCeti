@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Fintype.Powerset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Finset.Piecewise
 import Mathlib.Tactic.Linarith
@@ -36,6 +37,9 @@ system works with probability `reliability W p`.
   decomposition `h p = p i * h (update p i 1) + (1 - p i) * h (update p i 0)`, for every real `p`.
 * `TauCeti.Reliability.reliability_mono`: for a system closed upwards, the reliability function
   is monotone on `[0, 1]^ι`.
+* `TauCeti.Reliability.reliability_update_zero_lt_one_of_isUpperSet`: for a system closed
+  upwards in which component `i` is relevant, the value with coordinate `i` set to `0` is
+  strictly smaller than the value with coordinate `i` set to `1`, for `p j ∈ (0, 1)`, `j ≠ i`.
 * `TauCeti.Reliability.reliability_update_zero_lt_one`: for a coherent system and `p j ∈ (0, 1)`
   for every `j ≠ i`, the value with coordinate `i` set to `0` is strictly smaller than the value
   with coordinate `i` set to `1`.
@@ -107,6 +111,12 @@ theorem reliability_def (W : Finset (Finset ι)) (p : ι → ℝ) :
 theorem reliability_empty (p : ι → ℝ) : reliability (∅ : Finset (Finset ι)) p = 0 :=
   Finset.sum_empty
 
+/-- The system whose working sets are all sets has reliability `1`. -/
+@[simp]
+theorem reliability_univ (p : ι → ℝ) : reliability (Finset.univ : Finset (Finset ι)) p = 1 := by
+  rw [reliability_def, ← Fintype.prod_add]
+  simp
+
 /-- The term of `s` in the reliability function is a product over all components. -/
 theorem reliability_eq_sum_prod_ite (W : Finset (Finset ι)) (p : ι → ℝ) :
     reliability W p = ∑ s ∈ W, ∏ j, if j ∈ s then p j else 1 - p j := by
@@ -119,6 +129,7 @@ theorem reliability_eq_sum_prod_ite (W : Finset (Finset ι)) (p : ι → ℝ) :
 private noncomputable def offWeight (p : ι → ℝ) (i : ι) (s : Finset ι) : ℝ :=
   ∏ j ∈ univ.erase i, if j ∈ s then p j else 1 - p j
 
+/-- The term of `s` at `update p i a` is the factor of coordinate `i` times `offWeight p i s`. -/
 private theorem prod_ite_update (s : Finset ι) (p : ι → ℝ) (i : ι) (a : ℝ) :
     (∏ j, if j ∈ s then update p i a j else 1 - update p i a j) =
       (if i ∈ s then a else 1 - a) * offWeight p i s := by
@@ -143,6 +154,8 @@ theorem reliability_eq_mul_update_one_add_mul_update_zero (W : Finset (Finset ι
       p i * reliability W (update p i 1) + (1 - p i) * reliability W (update p i 0) := by
   simpa only [update_eq_self] using reliability_update W p i (p i)
 
+/-- The difference of the values at coordinate `i` equal to `1` and to `0` is the sum of the
+weights of the working sets with `i`, minus the sum over the working sets without `i`. -/
 private theorem reliability_update_one_sub_update_zero (W : Finset (Finset ι)) (p : ι → ℝ)
     (i : ι) :
     reliability W (update p i 1) - reliability W (update p i 0) =
@@ -152,6 +165,7 @@ private theorem reliability_update_one_sub_update_zero (W : Finset (Finset ι)) 
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   split_ifs <;> ring
 
+/-- The weight `offWeight p i s` does not depend on whether `i ∈ s`. -/
 private theorem offWeight_insert (p : ι → ℝ) (i : ι) (s : Finset ι) :
     offWeight p i (insert i s) = offWeight p i s :=
   Finset.prod_congr rfl fun j hj ↦ by
@@ -220,13 +234,15 @@ theorem reliability_mono {W : Finset (Finset ι)} (hW : IsUpperSet (W : Set (Fin
       exact hpq k
   simpa only [Finset.piecewise_univ] using key univ
 
-/-- For a coherent system, setting coordinate `i` to `1` strictly increases the reliability
+/-- For a system closed upwards in which component `i` is relevant, that is, `u ∉ W` and
+`insert i u ∈ W` for some `u`, setting coordinate `i` to `1` strictly increases the reliability
 function over setting it to `0`, when the other coordinates lie in `(0, 1)`. -/
-theorem reliability_update_zero_lt_one {W : Finset (Finset ι)} (hW : IsCoherent W) {p : ι → ℝ}
-    {i : ι} (hp : ∀ j ≠ i, p j ∈ Ioo 0 1) :
+theorem reliability_update_zero_lt_one_of_isUpperSet {W : Finset (Finset ι)}
+    (hW : IsUpperSet (W : Set (Finset ι))) {i : ι} {u : Finset ι} (huW : u ∉ W)
+    (hiuW : insert i u ∈ W) {p : ι → ℝ} (hp : ∀ j ≠ i, p j ∈ Ioo 0 1) :
     reliability W (update p i 0) < reliability W (update p i 1) := by
-  obtain ⟨hsub, hsum⟩ := sum_offWeight_notMem_eq hW.isUpperSet p i
-  obtain ⟨u, hiu, huW, hiuW⟩ := hW.2 i
+  have hiu : i ∉ u := fun h ↦ huW (by rwa [Finset.insert_eq_of_mem h] at hiuW)
+  obtain ⟨hsub, hsum⟩ := sum_offWeight_notMem_eq hW p i
   rw [← sub_pos, reliability_update_one_sub_update_zero, sub_pos, hsum]
   refine Finset.sum_lt_sum_of_subset hsub (i := insert i u)
     (Finset.mem_filter.2 ⟨hiuW, Finset.mem_insert_self i u⟩) ?_ ?_ fun s _ _ ↦ ?_
@@ -245,5 +261,13 @@ theorem reliability_update_zero_lt_one {W : Finset (Finset ι)} (hW : IsCoherent
     split_ifs
     · exact this.1.le
     · exact sub_nonneg.2 this.2.le
+
+/-- For a coherent system, setting coordinate `i` to `1` strictly increases the reliability
+function over setting it to `0`, when the other coordinates lie in `(0, 1)`. -/
+theorem reliability_update_zero_lt_one {W : Finset (Finset ι)} (hW : IsCoherent W) {p : ι → ℝ}
+    {i : ι} (hp : ∀ j ≠ i, p j ∈ Ioo 0 1) :
+    reliability W (update p i 0) < reliability W (update p i 1) := by
+  obtain ⟨u, -, huW, hiuW⟩ := hW.2 i
+  exact reliability_update_zero_lt_one_of_isUpperSet hW.isUpperSet huW hiuW hp
 
 end TauCeti.Reliability
