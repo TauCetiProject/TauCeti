@@ -361,12 +361,11 @@ theorem IsRegular.classGroupAddEquivLineBundleClass_comp_divisorClass (hreg : Φ
   let := hreg.uniqueFactorizationMonoid_stalk R
   refine AddMonoidHom.ext fun a ↦ ?_
   rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
-    LinearMap.toAddMonoidHom_coe, hreg.classGroupAddEquivLineBundleClass_divisorClass R a,
-    Scheme.CartierDivisor.weilToLineBundleClassHom_apply]
-  congr 2
-  apply Scheme.CartierDivisor.toWeilDivisor_injective
-  rw [SchemeWeilDivisor.toWeilDivisor_equivCartierDivisorOfUniqueFactorizationMonoid,
-    ← Scheme.CartierDivisor.toWeilDivisorAddEquiv_apply, AddEquiv.apply_symm_apply]
+    LinearMap.toAddMonoidHom_coe, hreg.classGroupAddEquivLineBundleClass_divisorClass R a]
+  simpa only [SchemeWeilDivisor.toWeilDivisor_equivCartierDivisorOfUniqueFactorizationMonoid]
+    using (Scheme.CartierDivisor.weilToLineBundleClassHom_toWeilDivisor
+      (SchemeWeilDivisor.equivCartierDivisorOfUniqueFactorizationMonoid
+        (Φ.invariantWeilDivisor R a))).symm
 
 open SchemeWeilDivisor in
 /-- `IsRegular.classGroupAddEquivLineBundleClass` sends the class of `Pi.single ρ 1` to the

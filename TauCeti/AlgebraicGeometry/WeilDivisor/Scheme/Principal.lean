@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Noetherian
+public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Principal.Basic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 
@@ -25,6 +26,8 @@ The main results are:
 * `WeilDivisor.OrderSystem.ofScheme`: the resulting order system, whose generic
   `OrderSystem.principalDivisor` is the scheme-theoretic principal divisor;
 * `SchemeWeilDivisor.coeff_principalDivisor`: the coefficient of `div g` at `x` is `X.ord g x`;
+* `SchemeWeilDivisor.principalDivisor_unitsMap_baseRingToFunctionField`: base-ring units have
+  zero principal divisor;
 * `SchemeWeilDivisor.add_principalDivisor_nonneg_iff`: the coefficientwise criterion for a
   divisor plus a principal divisor to be effective;
 * `AlgebraicGeometry.Scheme.Hom.pullback_principalDivisor_of_isOpenImmersion`: pulling back a
@@ -102,6 +105,19 @@ lemma coeff_principalDivisor (g : Additive X.functionFieldˣ) (x : CodimensionOn
       X.ord ((Additive.toMul g : X.functionFieldˣ) : X.functionField) x := by
   rw [WeilDivisor.OrderSystem.coeff_principalDivisor, WeilDivisor.OrderSystem.ofScheme_ord,
     orderAt_apply]
+
+/-- On a Noetherian integral scheme over `Spec R`, a unit of `R` has zero principal divisor. -/
+@[simp]
+theorem principalDivisor_unitsMap_baseRingToFunctionField (R : Type u) [CommRing R]
+    (X : Scheme.{u}) [X.Over (Spec (.of R))] [IsIntegral X] [IsNoetherian X] (c : Rˣ) :
+    (WeilDivisor.OrderSystem.ofScheme X).principalDivisor
+      (Additive.ofMul (Units.map (_root_.AlgebraicGeometry.Scheme.baseRingToFunctionField R X :
+        R →* X.functionField) c)) = 0 := by
+  refine WeilDivisor.ext fun x ↦ ?_
+  have hunit : IsUnit (Scheme.Modules.baseRingToGlobalSections R X (c : R)) := c.isUnit.map _
+  rw [coeff_principalDivisor, toMul_ofMul, Units.coe_map, MonoidHom.coe_ofClass,
+    _root_.AlgebraicGeometry.Scheme.baseRingToFunctionField_apply,
+    _root_.AlgebraicGeometry.Scheme.ord_of_isUnit hunit trivial, WeilDivisor.coeff_zero]
 
 /-- A divisor plus a principal divisor is effective exactly when the corresponding rational
 function has order at least the negative of the divisor coefficient at every codimension-one

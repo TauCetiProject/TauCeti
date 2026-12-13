@@ -31,10 +31,8 @@ exactly when its coefficients are those of the divisor of a character
 
 * `TauCeti.Toric.Fan.ord_functionFieldCharacter_rayGenericPoint`: `ord_{D_ρ}(χ^m) = m(v_ρ)`.
 * `TauCeti.Toric.Fan.principalDivisor_functionFieldCharacter`: `div(χ^m) = ∑_ρ m(v_ρ) D_ρ`.
-* `TauCeti.Toric.Fan.principalDivisor_unitsMap_baseRingToFunctionField` and
-  `TauCeti.Toric.Fan.principalDivisor_algebraMap_mul_functionFieldCharacter`: units of `R` have
-  trivial principal divisor, so multiplying `χ^m` by a unit of `R` does not change its principal
-  divisor.
+* `TauCeti.Toric.Fan.principalDivisor_algebraMap_mul_functionFieldCharacter`: multiplying
+  `χ^m` by a unit of `R` leaves its principal divisor unchanged.
 * `TauCeti.Toric.Fan.invariantWeilDivisor_mem_principalSubgroup_iff`: an invariant Weil divisor is
   principal on `X_{Φ,R}` exactly when its coefficient vector is `Φ.characterDivisor m`.
 
@@ -119,7 +117,7 @@ private theorem ord_functionFieldCharacter_rayGenericPoint_of_eq_zero
     (isUnit_single_iff _ _).2
       ⟨⟨⟨uPos, uNeg, Subtype.ext (add_neg_cancel u), Subtype.ext (neg_add_cancel u)⟩, rfl⟩,
         isUnit_one⟩
-  exact Φ.ord_eq_zero_of_functionFieldMap_eq_algebraMap R σ huUnit
+  exact (Φ.affineChartι R σ).ord_eq_zero_of_functionFieldMap_eq_algebraMap huUnit
     (Φ.functionFieldMap_affineChartι_functionFieldCharacter R σ uPos)
     ((Φ.rayGenericPoint_mem_range_affineChartι_iff R ρ σ).2 le_rfl)
 
@@ -174,20 +172,6 @@ theorem principalDivisor_functionFieldCharacter (m : N →+ ℤ) :
       simpa only [range_rayGenericPoint R h₀, Set.mem_ofPred_eq, not_not] using hx
     rw [Φ.ord_functionFieldCharacter R h₀ m hxT,
       Φ.invariantWeilDivisor_apply_of_notMem_range R _ hx]
-
-/-- A unit of the base ring has trivial principal divisor on `X_{Φ,R}`. -/
-@[simp]
-theorem principalDivisor_unitsMap_baseRingToFunctionField (c : Rˣ) :
-    (WeilDivisor.OrderSystem.ofScheme (Φ.finiteFanScheme R)).principalDivisor
-        (Additive.ofMul (Units.map
-          (Scheme.baseRingToFunctionField R (Φ.finiteFanScheme R) : R →* _) c)) =
-      0 := by
-  refine WeilDivisor.ext fun x ↦ ?_
-  have hunit : IsUnit (Scheme.Modules.baseRingToGlobalSections R (Φ.finiteFanScheme R) (c : R)) :=
-    c.isUnit.map _
-  rw [SchemeWeilDivisor.coeff_principalDivisor, toMul_ofMul, Units.coe_map, MonoidHom.coe_ofClass,
-    Scheme.baseRingToFunctionField_apply, Scheme.ord_of_isUnit hunit trivial,
-    WeilDivisor.coeff_zero]
 
 /-- Multiplying a rational character by a unit of the base ring does not change its principal
 divisor. -/
