@@ -29,6 +29,9 @@ maps preserve total degree and commute with the twisted coefficient differential
 ordinary tensor functoriality, not a claim that the twisted modules are resolutions. When no
 entry of the cocycle strictly increases the index, the coefficient map preserves the index
 filtration (`TauCeti.RowFiniteContinuationCocycle.coefficientMap_mem_rowFiniteIndexFiltration`).
+More generally, when the rows at the generators of a set `s` are carried by a set `t`, it sends the
+coefficient vectors carried by `s` to vectors carried by `t`
+(`TauCeti.RowFiniteContinuationCocycle.coefficientMap_mem_supported`).
 
 The generator equation uses `rowFiniteTwistedDifferential`, which includes the Koszul signs.
 The theorem `RowFiniteContinuationCocycle.continuation_iff` expands it into the usual signed
@@ -390,6 +393,18 @@ theorem coefficientMap_mem_rowFiniteIndexFiltration (hν : ∀ x y, indP x < ind
   by_cases hx : p < indP x
   · rw [hf x hx, smul_zero]
   · rw [hν x y (by omega), MulOpposite.op_zero, zero_smul]
+
+/-- A row-finite continuation cocycle whose rows at the generators of `s` are carried by `t` sends
+coefficient vectors carried by `s` to coefficient vectors carried by `t`. -/
+theorem coefficientMap_mem_supported {s : Set P} {t : Set Q}
+    (hν : ∀ x ∈ s, ν.ν x ∈ Finsupp.supported A A t) {f : P →₀ M}
+    (hf : f ∈ Finsupp.supported M R s) : ν.coefficientMap f ∈ Finsupp.supported M R t := by
+  rw [← Finsupp.sum_single f, map_finsuppSum]
+  refine Submodule.sum_mem _ fun x hx ↦ ?_
+  dsimp only
+  rw [coefficientMap_single]
+  exact Submodule.sum_mem _ fun y hy ↦ Finsupp.single_mem_supported R _
+    ((Finsupp.mem_supported A _).1 (hν x ((Finsupp.mem_supported R f).1 hf hx)) hy)
 
 variable {ℳ : ℤ → Submodule R M}
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
