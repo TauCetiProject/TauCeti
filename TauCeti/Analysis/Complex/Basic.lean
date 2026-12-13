@@ -456,6 +456,14 @@ end TauCeti
 
 namespace Complex
 
+/-- The square of `1 + i`. -/
+theorem one_add_I_sq : (1 + I) ^ 2 = 2 * I := by
+  linear_combination I_sq
+
+/-- The square of `1 - i`. -/
+theorem one_sub_I_sq : (1 - I) ^ 2 = -(2 * I) := by
+  linear_combination I_sq
+
 open ComplexConjugate
 
 /-- A nonzero complex number divided by its conjugate has norm one. -/

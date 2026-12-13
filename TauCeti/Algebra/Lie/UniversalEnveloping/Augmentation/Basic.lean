@@ -227,7 +227,7 @@ theorem augmentation_toIdeal_pow_le_comap_map {L' : Type*} [LieRing L'] [LieAlge
   refine Ideal.pow_le_comap_pow_of_le_comap _ ?_ n
   rw [augmentation_toIdeal_eq_span_range_ι, Ideal.span_le]
   rintro _ ⟨x, rfl⟩
-  rw [SetLike.mem_coe, Ideal.mem_comap, map_ι]
+  rw [SetLike.mem_coe, Ideal.mem_comap, RingHom.coe_coe, map_ι]
   exact HopfIdeal.mem_toIdeal.mpr (ι_mem_augmentation R L' (f x))
 
 variable {L} in

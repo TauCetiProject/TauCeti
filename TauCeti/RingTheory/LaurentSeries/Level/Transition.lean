@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.PNat.Basic
 public import TauCeti.RingTheory.LaurentSeries.Level.Residue
+import TauCeti.RingTheory.RootsOfUnity.IntegrallyClosed
 
 /-!
 # Transition maps between ramified Laurent levels and their residues
@@ -142,7 +143,7 @@ theorem exists_eq_transition_comp_kummer (φ : Level K n →ₐ[K⸨X⸩] Level 
   -- `w / t ^ (m / n)` is an `n`-th root of unity of `K⸨X⸩`, hence a constant
   have hv : (w / single (((m : ℕ) / n : ℕ) : ℤ) 1) ^ (n : ℕ) = 1 := by
     rw [div_pow, hw, single_pow, one_pow, hk, div_self (single_ne_zero one_ne_zero)]
-  obtain ⟨η, hη⟩ := exists_rootsOfUnity_algebraMap_eq hv
+  obtain ⟨η, hη⟩ := TauCeti.exists_rootsOfUnity_algebraMap_eq (R := K) hv
   refine ⟨h, η, ?_⟩
   -- both maps are determined by their value on the generator `u_n`
   apply (powerBasis K n).algHom_ext

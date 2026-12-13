@@ -303,8 +303,9 @@ private theorem exists_partialDiffeomorph_of_conformalContactLift
   have hdF (w : V × V × ℝ) : mfderiv 𝓘(ℝ, V × V × ℝ) 𝓘(ℝ, V × V × ℝ) F (c₁ x) w =
       fderiv ℝ (conformalContactLift (A : V × V →L[ℝ] V × V) c) 0 w := by
     -- Read the derivative of `F` in the model space through the tangent-space identification.
-    refine (mvfderiv_apply_eq_mfderiv_apply (I := 𝓘(ℝ, V × V × ℝ)) (⇑F) (c₁ x) w).symm.trans
-      ((mvfderiv_eq_fderiv_apply _ _ w).trans ?_)
+    refine ((mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply (I := 𝓘(ℝ, V × V × ℝ)) (⇑F)
+      (c₁ x) w).trans (NormedSpace.fromTangentSpace_symm_apply (E := V × V × ℝ) _ _)).trans
+        ((mvfderiv_eq_fderiv_apply (F' := V × V × ℝ) _ _ w).trans ?_)
     rw [coe_conformalContactLiftDiffeomorph, hc₁x]
   refine ⟨_, hx, ?_, fun y hy ↦ comap_mfderiv_trans_trans_symm c₁ hc₁D c₂ hc₂D F
     (isContactomorphism_conformalContactLiftDiffeomorph A hc hA) hy, fun v ↦ ?_⟩

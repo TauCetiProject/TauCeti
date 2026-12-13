@@ -1,0 +1,39 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.LinearAlgebra.Span.Basic
+
+/-!
+# Spanning by lifts of coordinate vectors
+
+In a module with an injective evaluation map to a finite product, it suffices to lift
+one-coordinate families to turn coordinatewise span membership into global span membership.
+-/
+
+public section
+
+open Submodule
+
+/-- Suppose `E` embeds a module into a finite product and every one-coordinate family
+with value in `S i` at coordinate `i` lifts to an element of `T`. Then an element whose
+coordinates belong to the spans of the corresponding `S i` belongs to the span of `T`. -/
+theorem LinearMap.mem_span_of_forall_apply_mem_span {R M ι : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [DecidableEq ι] [Finite ι] {V : ι → Type*}
+    [∀ i, AddCommMonoid (V i)] [∀ i, Module R (V i)]
+    (E : M →ₗ[R] (i : ι) → V i) (hE : Function.Injective E)
+    {T : Set M} {S : (i : ι) → Set (V i)}
+    (hlift : ∀ i v, v ∈ S i → Pi.single i v ∈ E '' T)
+    {x : M} (hx : ∀ i, E x i ∈ span R (S i)) : x ∈ span R T := by
+  have hle : Submodule.pi Set.univ (fun i ↦ span R (S i)) ≤ (span R T).map E := by
+    rw [← iSup_map_single, iSup_le_iff, map_span]
+    intro i
+    rw [map_span, span_le]
+    rintro _ ⟨v, hv, rfl⟩
+    exact subset_span (hlift i v hv)
+  rw [← comap_map_eq_of_injective hE (span R T)]
+  exact hle (mem_pi.mpr fun i _ ↦ hx i)

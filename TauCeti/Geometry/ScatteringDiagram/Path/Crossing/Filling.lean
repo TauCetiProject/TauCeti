@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.BigOperators.Group.List
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Sampling
 public import TauCeti.Geometry.ScatteringDiagram.Path.Filling
+import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Regular
 
 /-!
 # Local relations for crossing words of polygonal fillings
@@ -18,7 +19,7 @@ boundary paths are held fixed. This applies to filled triangles by collapsing
 one side of the square to a vertex. In particular, local relations can be
 combined without assuming the wall labels commute.
 
-Adapted from `Filling/Local.lean` and `Filling/Homotopy.lean` under
+Adapted from `Filling/Local.lean`, `Filling/Homotopy.lean` and `Filling/Regular.lean` under
 `Mei/Geometry/Convex/PolyhedralComplex/` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
@@ -182,6 +183,22 @@ theorem crossingWord_triangle_mem_of_cover
     Quiver.Path.crossingWord_reverse _ ν hν, Quiver.Path.crossingWord_toPath,
     Quiver.Path.crossingWord_cons, Quiver.Path.crossingWord_nil,
     C.segmentCrossingWord_reverse ν hν, inv_inv, inv_one, one_mul, mul_assoc] using hb
+
+/-- An admissible triangle filled entirely off the singular support has trivial crossing word
+when each wall functional's kernel lies in the direction of its wall. -/
+theorem crossingWord_triangle_eq_one_of_disjoint_singularSupport
+    (hν : ∀ P, (ν P).ker ≤ (affineSpan ℝ (P : Set V)).direction)
+    {x y z : WallComplement (fun P : C.walls => (P : Set V))}
+    (e : x ⟶ y) (f : y ⟶ z) (r : z ⟶ x)
+    (hreg : Disjoint (convexHull ℝ {x.val, y.val, z.val})
+      (singularSupport (fun P : C.walls => (P : Set V)))) :
+    ((e.toPath.cons f).cons r).crossingWord ν = 1 := by
+  choose ρ hρ hlocal using fun q : convexHull ℝ {x.val, y.val, z.val} =>
+    C.exists_ball_crossingWord_loop_eq_one ν hν (hreg.notMem_of_mem_left q.property)
+  exact Subgroup.mem_bot.mp (C.crossingWord_triangle_mem_of_cover ν hν ⊥ e f r
+    (fun q => Metric.ball q.val (ρ q))
+    (fun q hq => ⟨⟨q, hq⟩, Metric.ball_mem_nhds _ (hρ ⟨q, hq⟩)⟩)
+    (fun q _ p hp => Subgroup.mem_bot.mpr (hlocal q p hp)))
 
 end TauCeti.FinitePolyhedralComplex
 

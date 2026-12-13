@@ -25,7 +25,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
 
 For a positive real `p`, the circle `AddCircle p = ℝ ⧸ pℤ` is the orbit space of the action of
 `Multiplicative ℤ` on the real line by `n • t = t + n p`. This action is free and properly
-discontinuous and acts by analytic maps, so `TauCeti.instIsManifoldQuotient` makes its orbit space
+discontinuous and acts by analytic maps, so `MulAction.instIsManifoldQuotient` makes its orbit space
 an analytic manifold modelled on `ℝ`. This file transports that structure to Mathlib's
 topological circle `AddCircle p`, along the homeomorphism of the orbit space with `AddCircle p`.
 The quotient map `((↑) : ℝ → AddCircle p)` is then an analytic local diffeomorphism; it is a

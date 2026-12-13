@@ -134,7 +134,7 @@ ambient ideal contained in the subring. -/
 theorem isPrime_map_iff_of_coprime_comap (hC : (C : Set R) ⊆ S)
     {I : Ideal S} (hI : I ⊔ C.comap S.subtype = ⊤) :
     (I.map S.subtype).IsPrime ↔ I.IsPrime := by
-  refine ⟨fun _ ↦ comap_map_of_coprime_comap hC hI ▸ Ideal.comap_isPrime S.subtype _,
+  refine ⟨fun _ ↦ comap_map_of_coprime_comap hC hI ▸ Ideal.comap_isPrime _ S.subtype,
     fun h ↦ ?_⟩
   rw [← comap_map_of_coprime_comap hC hI] at h
   exact (Ideal.Quotient.isDomain_iff_prime _).mp <|

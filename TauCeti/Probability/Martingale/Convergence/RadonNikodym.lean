@@ -182,13 +182,16 @@ theorem exists_tendsto_eLpNorm_of_hasRNPWith [IsFiniteMeasure μ]
   -- On a finite measure space, a maximal function in `Lᵖ` is integrable.
   have hmax : ∫⁻ ω, ⨆ n, ‖f n ω‖ₑ ∂μ ≠ ∞ := by
     have h1 : MemLp (fun ω => ⨆ n, ‖f n ω‖ₑ) 1 μ :=
-      MemLp.mono_exponent (q := p) (memLp_iff.2 (lt_top_iff_ne_top.2 hLp)) hp.le
-    rw [memLp_iff, eLpNorm_one_eq_lintegral_eNorm (AEMeasurable.iSup fun n =>
-      ((hf.stronglyAdapted n).mono (F.le n)).eNorm.aemeasurable).aestronglyMeasurable] at h1
+      MemLp.mono_exponent (q := p)
+        ((memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp)).2 (lt_top_iff_ne_top.2 hLp)) hp.le
+    rw [memLp_iff_eLpNorm_of_pos zero_lt_one, eLpNorm_one_eq_lintegral_eNorm
+      (AEMeasurable.iSup fun n =>
+        ((hf.stronglyAdapted n).mono (F.le n)).eNorm.aemeasurable).aestronglyMeasurable] at h1
     simpa only [eNorm_eq_self] using h1.ne
   obtain ⟨g, hgm, hg, hfg, hae, -⟩ := hf.exists_tendsto_of_hasRNPWith hE hmax
   -- By Fatou's lemma, the almost everywhere limit inherits the `Lᵖ` bound.
-  have hgp : MemLp g p μ := memLp_iff.2 ((Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall hC)
+  have hgp : MemLp g p μ := (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp)).2
+    ((Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall hC)
     (fun n => (hf.integrable n).aestronglyMeasurable) hg.aestronglyMeasurable
       hae).trans_lt (lt_top_iff_ne_top.2 hC_top))
   have : SigmaFinite (μ.trim (iSup_le F.le)) := sigmaFiniteTrim_mono _ (le_iSup F 0)
@@ -205,7 +208,8 @@ private theorem ae_exists_tendsto_of_hasRNPWith_of_isFiniteMeasure {μ : Measure
     ∀ᵐ ω ∂μ, ∃ c, Tendsto (fun n => f n ω) atTop (𝓝 c) := by
   -- Stopped at the first time `τ k` at which its norm exceeds `k`, the martingale has integrable
   -- maximal function, so it converges almost everywhere.
-  set τ := fun k : ℕ => hittingAfter (fun n ω => ‖f n ω‖ₑ) (Set.Ioi (k : ℝ≥0∞)) 0
+  set τ := fun (k : ℕ) (ω : Ω) =>
+    Function.hittingAfter (fun n => ‖f n ω‖ₑ) (Set.Ioi (k : ℝ≥0∞)) 0
   have hstop (k : ℕ) :
       ∀ᵐ ω ∂μ, ∃ c, Tendsto (fun n => stoppedProcess f (τ k) n ω) atTop (𝓝 c) := by
     have hτ : IsStoppingTime F (τ k) :=
@@ -230,7 +234,7 @@ private theorem ae_exists_tendsto_of_hasRNPWith_of_isFiniteMeasure {μ : Measure
   obtain ⟨B, hB⟩ := hc.bddAbove_range
   obtain ⟨k, hk⟩ := exists_nat_gt B
   have htop : τ k ω = ⊤ := by
-    refine hittingAfter_eq_top_iff.2 fun j _ hj => not_lt.2 ?_ (Set.mem_Ioi.1 hj)
+    refine Function.hittingAfter_eq_top_iff.2 fun j _ hj => not_lt.2 ?_ (Set.mem_Ioi.1 hj)
     rw [← ofReal_norm, ← ENNReal.ofReal_natCast]
     exact ENNReal.ofReal_le_ofReal ((hB ⟨j, rfl⟩).trans hk.le)
   obtain ⟨c', hc'⟩ := hst k
@@ -372,7 +376,8 @@ theorem hasRNP_iff_forall_uniformIntegrable_tendsto_eLpNorm :
       h.hasRNPWith_trim_dyadicFiltration le_rfl (le_iSup (fun n => eLpNorm (f n) 1 volume))
       hui.iSup_eLpNorm_lt.ne
     exact ⟨g, tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hmeas
-      (memLp_iff.2 (hgC.trans_lt hui.iSup_eLpNorm_lt)) hui.unifIntegrable hg⟩
+      ((memLp_iff_eLpNorm_of_pos zero_lt_one).2 (hgC.trans_lt hui.iSup_eLpNorm_lt))
+      hui.unifIntegrable hg⟩
   · -- A uniformly bounded family is dominated by a constant, hence uniformly integrable.
     refine (memLp_const (μ := volume) (p := 1) C).uniformIntegrable_of_eNorm_le le_rfl
       ENNReal.one_ne_top (fun n => (hf.integrable n).aestronglyMeasurable)
