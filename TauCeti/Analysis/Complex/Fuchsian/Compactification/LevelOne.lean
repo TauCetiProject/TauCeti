@@ -22,6 +22,8 @@ set, and `isCusp_SL2Z_iff'` supplies the classification of modular cusps.
 
 ## Main results
 
+* `Subgroup.isCusp_map_mapGL_iff`: for every subgroup of `SL(2, ℤ)`, Mathlib's cusps are the cusp
+  points of its image in `PSL(2, ℝ)`; at level one, `TauCeti.ModularGroup.isCuspPoint_iff_isCusp`.
 * `TauCeti.ModularGroup.cuspOrbitInfty` and `instUniqueCuspOrbit`: the unique modular cusp orbit.
 * `TauCeti.ModularGroup.compactSpace_compactifiedQuotient`: compactness of the level-one
   compactified quotient.
@@ -41,32 +43,34 @@ open scoped MatrixGroups Modular
 
 namespace TauCeti.ModularGroup
 
-private theorem isParabolic_psl2zToPSL2R_iff (a : SL(2, ℤ)) :
-    IsParabolic (psl2zToPSL2R (a : PSL(2, ℤ))) ↔ (mapGL ℝ a).IsParabolic := by
-  rw [psl2zToPSL2R_mk, sl2zToPSL2R_apply, isParabolic_mk_iff]
-  rfl
+/-- **The cusps of `H` in the sense of Mathlib are the cusp points of `X(H)`.** The cusps of the
+image of `H ≤ SL(2, ℤ)` in `GL(2, ℝ)` are the cusp points of its image in `PSL(2, ℝ)`: both are
+the fixed points of the parabolic elements of `H`. -/
+theorem _root_.Subgroup.isCusp_map_mapGL_iff (H : Subgroup SL(2, ℤ)) {c : OnePoint ℝ} :
+    _root_.IsCusp c H ↔ (H.map sl2zToPSL2R).IsCuspPoint c := by
+  have hpar (a : SL(2, ℤ)) :
+      IsParabolic (sl2zToPSL2R a) ↔ (mapGL ℝ a).IsParabolic := by
+    rw [sl2zToPSL2R_apply, isParabolic_mk_iff]
+    -- both sides are the matrix of `a`, read in `GL(2, ℝ)`
+    rfl
+  rw [Subgroup.isCuspPoint_iff_exists_mem_stabilizer_isParabolic]
+  constructor
+  · rintro ⟨_, ⟨a, ha, rfl⟩, hp, hc⟩
+    refine ⟨⟨sl2zToPSL2R a, Subgroup.mem_map_of_mem _ ha⟩, mem_stabilizer_iff.mpr ?_,
+      (hpar a).mpr hp⟩
+    simpa only [MulAction.subgroup_smul_def, sl2zToPSL2R_smul_eq_mapGL_smul] using hc
+  · rintro ⟨⟨_, a, ha, rfl⟩, hc, hp⟩
+    refine ⟨_, Subgroup.mem_map_of_mem _ ha, (hpar a).mp hp, ?_⟩
+    simpa only [MulAction.subgroup_smul_def, sl2zToPSL2R_smul_eq_mapGL_smul] using
+      mem_stabilizer_iff.mp hc
 
 /-- The projective cusp points of the effective modular group are Mathlib's cusps of
 `SL(2, ℤ)`; in particular, they are the rational projective boundary points. -/
 theorem isCuspPoint_iff_isCusp (c : OnePoint ℝ) :
     psl2zToPSL2R.range.IsCuspPoint c ↔ _root_.IsCusp c 𝒮ℒ := by
-  constructor
-  · intro hc
-    obtain ⟨⟨p, hp⟩, hfix, hpar⟩ :=
-      (Subgroup.isCuspPoint_iff_exists_mem_stabilizer_isParabolic).mp hc
-    obtain ⟨a, rfl⟩ := hp
-    induction a using QuotientGroup.induction_on with
-    | H a =>
-      exact ⟨mapGL ℝ a, ⟨a, rfl⟩,
-        (isParabolic_psl2zToPSL2R_iff a).mp hpar,
-        by simpa only [MulAction.subgroup_smul_def, psl2zToPSL2R_coe_smul_eq_mapGL_smul] using
-          mem_stabilizer_iff.mp hfix⟩
-  · rintro ⟨p, ⟨a, rfl⟩, hpar, hfix⟩
-    apply (Subgroup.isCuspPoint_iff_exists_mem_stabilizer_isParabolic).mpr
-    refine ⟨⟨psl2zToPSL2R (a : PSL(2, ℤ)), ⟨a, rfl⟩⟩, ?_, ?_⟩
-    · exact mem_stabilizer_iff.mpr (by
-        simpa only [MulAction.subgroup_smul_def, psl2zToPSL2R_coe_smul_eq_mapGL_smul] using hfix)
-    · exact (isParabolic_psl2zToPSL2R_iff a).mpr hpar
+  rw [← range_sl2zToPSL2R_eq_range_psl2zToPSL2R, MonoidHom.range_eq_map sl2zToPSL2R,
+    MonoidHom.range_eq_map (mapGL ℝ : SL(2, ℤ) →* GL (Fin 2) ℝ)]
+  exact (Subgroup.isCusp_map_mapGL_iff ⊤).symm
 
 /-- Every cusp of the effective level-one modular group is equivalent to infinity. -/
 theorem cuspPoint_mem_orbit_infty {c : OnePoint ℝ}

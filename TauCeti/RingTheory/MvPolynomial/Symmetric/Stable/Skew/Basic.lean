@@ -26,6 +26,24 @@ derivation. For primitive `f` and `p`, moreover, `f^⊥ p = ⟨f, p⟩`, so the 
 with multiplication by `p` is multiplication by the scalar `⟨f, p⟩`. Since the involution `ω` is
 a ring automorphism and an isometry, it conjugates `f^⊥` into `(ω f)^⊥`.
 
+Since `Δ(h_n) = ∑_(a + b = n) h_a ⊗ h_b`, skewing `h_n` gives `f^⊥ h_n = ∑ ⟨f, h_a⟩ h_b`, and
+likewise for `e_n`. The `h_a` are orthonormal, as are the `e_a`, while `⟨e_a, h_b⟩ = δ_(ab)` for
+`a ≤ 1` and vanishes for `a ≥ 2`. This gives `h_i^⊥ h_n = h_(n - i)`, `e_i^⊥ e_n = e_(n - i)`, and
+`e_i^⊥ h_n = h_(n - i)`, `h_i^⊥ e_n = e_(n - i)` for `i ≤ 1` and `0` for `i ≥ 2`, with
+`h_k = e_k = 0` for `k < 0` (`TauCeti.SymmetricFunction.hsymmInt`,
+`TauCeti.SymmetricFunction.esymmInt`). Written as the operator identity
+`f^⊥ ∘ x = ∑ (f₁^⊥ x) ∘ f₂^⊥`, the Leibniz rule turns these values into commutation rules between
+skewing and multiplication:
+`h_m^⊥ ∘ h_n = ∑_(k ≥ 0) h_(n - k) ∘ h_(m - k)^⊥` and, for `m ≥ 1`,
+`e_m^⊥ ∘ h_n = h_n ∘ e_m^⊥ + h_(n - 1) ∘ e_(m - 1)^⊥`, together with their images
+`e_m^⊥ ∘ e_n = ∑_(k ≥ 0) e_(n - k) ∘ e_(m - k)^⊥` and
+`h_m^⊥ ∘ e_n = e_n ∘ h_m^⊥ + e_(n - 1) ∘ h_(m - 1)^⊥` under `ω`. Here `h_j` and `e_j` on the left
+of a composition stand for multiplication by them.
+
+Finally, since `⟨h_ρ, m_μ⟩ = δ_(ρμ)`, skewing a monomial symmetric function `m_μ` by `h_k`, for
+`k ≥ 1`, removes one part `k` from `μ`: `h_k^⊥ m_μ = m_ν` when the parts of `μ` are those of `ν`
+together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
+
 ## Main definitions
 
 * `TauCeti.SymmetricFunction.skew R`: the algebra homomorphism `f ↦ f^⊥` from `Λ_R` to
@@ -51,6 +69,26 @@ a ring automorphism and an isometry, it conjugates `f^⊥` into `(ω f)^⊥`.
 * `TauCeti.SymmetricFunction.skew_comp_mulLeft_sub_mulLeft_comp_skew`: for primitive `f` and `p`,
   `f^⊥ ∘ p - p ∘ f^⊥` is multiplication by `⟨f, p⟩`.
 * `TauCeti.SymmetricFunction.omega_skew_apply`: `ω (f^⊥ g) = (ω f)^⊥ (ω g)`.
+* `TauCeti.SymmetricFunction.skew_comp_mulLeft`: the Leibniz rule as the operator identity
+  `f^⊥ ∘ x = ∑ (f₁^⊥ x) ∘ f₂^⊥`.
+* `TauCeti.SymmetricFunction.skew_apply_of_stableHsymm`,
+  `TauCeti.SymmetricFunction.skew_apply_of_stableEsymm`: `f^⊥ h_n = ∑ ⟨f, h_a⟩ h_b` and
+  `f^⊥ e_n = ∑ ⟨f, e_a⟩ e_b`.
+* `TauCeti.SymmetricFunction.skew_of_stableHsymm_apply_of_stableHsymm`,
+  `TauCeti.SymmetricFunction.skew_of_stableEsymm_apply_of_stableEsymm`,
+  `TauCeti.SymmetricFunction.skew_of_stableEsymm_apply_of_stableHsymm`,
+  `TauCeti.SymmetricFunction.skew_of_stableHsymm_apply_of_stableEsymm`: the values of `h_i^⊥` and
+  `e_i^⊥` on `h_n` and `e_n`.
+* `TauCeti.SymmetricFunction.skew_of_stableHsymm_comp_mulLeft_of_stableHsymm`,
+  `TauCeti.SymmetricFunction.skew_of_stableEsymm_comp_mulLeft_of_stableHsymm`: the commutation
+  rules `h_m^⊥ ∘ h_n = ∑_(k ≥ 0) h_(n - k) ∘ h_(m - k)^⊥` and
+  `e_m^⊥ ∘ h_n = h_n ∘ e_m^⊥ + h_(n - 1) ∘ e_(m - 1)^⊥` for `m ≥ 1`;
+  `TauCeti.SymmetricFunction.skew_of_stableEsymm_comp_mulLeft_of_stableEsymm`,
+  `TauCeti.SymmetricFunction.skew_of_stableHsymm_comp_mulLeft_of_stableEsymm`: their images under
+  `ω`.
+* `TauCeti.SymmetricFunction.skew_of_stableHsymm_apply_of_stableMsymm`,
+  `TauCeti.SymmetricFunction.skew_of_stableHsymm_apply_of_stableMsymm_eq_zero`: `h_k^⊥ m_μ` is
+  `m_ν` for `ν` the partition `μ` with one part `k` removed, and `0` when `μ` has no part `k`.
 
 ## References
 
@@ -61,7 +99,7 @@ a ring automorphism and an isometry, it conjugates `f^⊥` into `(ω f)^⊥`.
 
 public section
 
-open DirectSum TensorProduct
+open DirectSum Finset TensorProduct
 
 namespace TauCeti.SymmetricFunction
 
@@ -225,5 +263,161 @@ theorem omega_skew_apply (f g : SymmetricFunction R) :
         rw [← hallInner_omega_omega, omega_omega, hallInner_skew]
     _ = hallInner R (skew R (omega R f) (omega R g)) h := by
         rw [hallInner_skew, ← hallInner_omega_omega, map_mul, omega_omega]
+
+/-- **The Leibniz rule as an operator identity**: `f^⊥ ∘ x = ∑ (f₁^⊥ x) ∘ f₂^⊥` for any
+representation `Δ f = ∑ f₁ ⊗ f₂` of the coproduct of `f`, where `x` and `f₁^⊥ x` stand for
+multiplication by them. -/
+theorem skew_comp_mulLeft {ι : Type*} {f : SymmetricFunction R} (𝓡 : Coalgebra.Repr R f ι)
+    (x : SymmetricFunction R) :
+    skew R f ∘ₗ LinearMap.mulLeft R x =
+      ∑ i ∈ 𝓡.index, LinearMap.mulLeft R (skew R (𝓡.left i) x) ∘ₗ skew R (𝓡.right i) := by
+  ext g
+  simp [skew_apply_mul 𝓡]
+
+/-! ### Skewing by complete homogeneous and elementary symmetric functions -/
+
+/-- **Skewing a complete homogeneous symmetric function**: `f^⊥ h_n = ∑_(a + b = n) ⟨f, h_a⟩ h_b`,
+since `Δ(h_n) = ∑_(a + b = n) h_a ⊗ h_b`. -/
+theorem skew_apply_of_stableHsymm (f : SymmetricFunction R) (n : ℕ) :
+    skew R f (of _ n (stableHsymm R n)) = ∑ p ∈ antidiagonal n,
+      hallInner R f (of _ p.1 (stableHsymm R p.1)) • of _ p.2 (stableHsymm R p.2) := by
+  simp [skew_apply]
+
+/-- **Skewing an elementary symmetric function**: `f^⊥ e_n = ∑_(a + b = n) ⟨f, e_a⟩ e_b`, since
+`Δ(e_n) = ∑_(a + b = n) e_a ⊗ e_b`. -/
+theorem skew_apply_of_stableEsymm (f : SymmetricFunction R) (n : ℕ) :
+    skew R f (of _ n (stableEsymm R n)) = ∑ p ∈ antidiagonal n,
+      hallInner R f (of _ p.1 (stableEsymm R p.1)) • of _ p.2 (stableEsymm R p.2) := by
+  simp [skew_apply]
+
+/-- **`h_i^⊥ h_n = h_(n - i)`**, with `h_k = 0` for `k < 0`. -/
+@[simp]
+theorem skew_of_stableHsymm_apply_of_stableHsymm (i n : ℕ) :
+    skew R (of _ i (stableHsymm R i)) (of _ n (stableHsymm R n)) = hsymmInt R (n - i) := by
+  simp [skew_apply_of_stableHsymm, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+    hsymmInt_natCast_sub, ite_smul]
+
+/-- **`e_i^⊥ e_n = e_(n - i)`**, with `e_k = 0` for `k < 0`. -/
+@[simp]
+theorem skew_of_stableEsymm_apply_of_stableEsymm (i n : ℕ) :
+    skew R (of _ i (stableEsymm R i)) (of _ n (stableEsymm R n)) = esymmInt R (n - i) := by
+  simp [skew_apply_of_stableEsymm, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+    esymmInt_natCast_sub, ite_smul]
+
+/-- **`e_i^⊥ h_n` is `h_(n - i)` for `i ≤ 1`, and `0` for `i ≥ 2`**, with `h_k = 0` for `k < 0`. -/
+@[simp]
+theorem skew_of_stableEsymm_apply_of_stableHsymm (i n : ℕ) :
+    skew R (of _ i (stableEsymm R i)) (of _ n (stableHsymm R n)) =
+      if i ≤ 1 then hsymmInt R (n - i) else 0 := by
+  split_ifs with hi <;>
+    simp [skew_apply_of_stableHsymm, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+      hsymmInt_natCast_sub, ite_smul, hi]
+
+/-- **`h_i^⊥ e_n` is `e_(n - i)` for `i ≤ 1`, and `0` for `i ≥ 2`**, with `e_k = 0` for `k < 0`. -/
+@[simp]
+theorem skew_of_stableHsymm_apply_of_stableEsymm (i n : ℕ) :
+    skew R (of _ i (stableHsymm R i)) (of _ n (stableEsymm R n)) =
+      if i ≤ 1 then esymmInt R (n - i) else 0 := by
+  split_ifs with hi <;>
+    simp [skew_apply_of_stableEsymm, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+      esymmInt_natCast_sub, ite_smul, hi]
+
+/-- The Leibniz rule for `h_m^⊥`: `h_m^⊥ ∘ x = ∑_(a + b = m) (h_a^⊥ x) ∘ h_b^⊥`. -/
+private theorem skew_of_stableHsymm_comp_mulLeft (m : ℕ) (x : SymmetricFunction R) :
+    skew R (of _ m (stableHsymm R m)) ∘ₗ LinearMap.mulLeft R x =
+      ∑ p ∈ antidiagonal m, LinearMap.mulLeft R (skew R (of _ p.1 (stableHsymm R p.1)) x) ∘ₗ
+        skew R (of _ p.2 (stableHsymm R p.2)) :=
+  skew_comp_mulLeft ⟨_, _, _, (comul_of_stableHsymm R m).symm⟩ x
+
+/-- The Leibniz rule for `e_m^⊥`: `e_m^⊥ ∘ x = ∑_(a + b = m) (e_a^⊥ x) ∘ e_b^⊥`. -/
+private theorem skew_of_stableEsymm_comp_mulLeft (m : ℕ) (x : SymmetricFunction R) :
+    skew R (of _ m (stableEsymm R m)) ∘ₗ LinearMap.mulLeft R x =
+      ∑ p ∈ antidiagonal m, LinearMap.mulLeft R (skew R (of _ p.1 (stableEsymm R p.1)) x) ∘ₗ
+        skew R (of _ p.2 (stableEsymm R p.2)) :=
+  skew_comp_mulLeft ⟨_, _, _, (comul_of_stableEsymm R m).symm⟩ x
+
+/-- **The commutation rule of `h_m^⊥` with multiplication by `h_n`**:
+`h_m^⊥ ∘ h_n = ∑_(k ≥ 0) h_(n - k) ∘ h_(m - k)^⊥`, with `h_j = 0` for `j < 0`, where `h_j` on the
+left of a composition stands for multiplication by `h_j`. -/
+theorem skew_of_stableHsymm_comp_mulLeft_of_stableHsymm (m n : ℕ) :
+    skew R (of _ m (stableHsymm R m)) ∘ₗ LinearMap.mulLeft R (of _ n (stableHsymm R n)) =
+      ∑ k ∈ range (m + 1),
+        LinearMap.mulLeft R (hsymmInt R (n - k)) ∘ₗ
+          skew R (of _ (m - k) (stableHsymm R (m - k))) := by
+  rw [skew_of_stableHsymm_comp_mulLeft, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  simp
+
+/-- **The commutation rule of `e_m^⊥` with multiplication by `e_n`**, the image of
+`TauCeti.SymmetricFunction.skew_of_stableHsymm_comp_mulLeft_of_stableHsymm` under `ω`:
+`e_m^⊥ ∘ e_n = ∑_(k ≥ 0) e_(n - k) ∘ e_(m - k)^⊥`, with `e_j = 0` for `j < 0`. -/
+theorem skew_of_stableEsymm_comp_mulLeft_of_stableEsymm (m n : ℕ) :
+    skew R (of _ m (stableEsymm R m)) ∘ₗ LinearMap.mulLeft R (of _ n (stableEsymm R n)) =
+      ∑ k ∈ range (m + 1),
+        LinearMap.mulLeft R (esymmInt R (n - k)) ∘ₗ
+          skew R (of _ (m - k) (stableEsymm R (m - k))) := by
+  rw [skew_of_stableEsymm_comp_mulLeft, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  simp
+
+/-- **The commutation rule of `e_m^⊥` with multiplication by `h_n`**: for `m ≥ 1`,
+`e_m^⊥ ∘ h_n = h_n ∘ e_m^⊥ + h_(n - 1) ∘ e_(m - 1)^⊥`, with `h_(-1) = 0`, where `h_j` on the left
+of a composition stands for multiplication by `h_j`. -/
+theorem skew_of_stableEsymm_comp_mulLeft_of_stableHsymm {m : ℕ} (hm : m ≠ 0) (n : ℕ) :
+    skew R (of _ m (stableEsymm R m)) ∘ₗ LinearMap.mulLeft R (of _ n (stableHsymm R n)) =
+      LinearMap.mulLeft R (of _ n (stableHsymm R n)) ∘ₗ skew R (of _ m (stableEsymm R m)) +
+        LinearMap.mulLeft R (hsymmInt R (n - 1)) ∘ₗ
+          skew R (of _ (m - 1) (stableEsymm R (m - 1))) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
+  rw [skew_of_stableEsymm_comp_mulLeft, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+    Finset.sum_range_succ', Finset.sum_range_succ']
+  -- only the terms `k = 0` and `k = 1` survive
+  rw [Finset.sum_eq_zero fun i _ => ?_, zero_add, add_comm] <;>
+    simp [skew_of_stableEsymm_apply_of_stableHsymm]
+
+/-- **The commutation rule of `h_m^⊥` with multiplication by `e_n`**, the image of
+`TauCeti.SymmetricFunction.skew_of_stableEsymm_comp_mulLeft_of_stableHsymm` under `ω`: for
+`m ≥ 1`, `h_m^⊥ ∘ e_n = e_n ∘ h_m^⊥ + e_(n - 1) ∘ h_(m - 1)^⊥`, with `e_(-1) = 0`. -/
+theorem skew_of_stableHsymm_comp_mulLeft_of_stableEsymm {m : ℕ} (hm : m ≠ 0) (n : ℕ) :
+    skew R (of _ m (stableHsymm R m)) ∘ₗ LinearMap.mulLeft R (of _ n (stableEsymm R n)) =
+      LinearMap.mulLeft R (of _ n (stableEsymm R n)) ∘ₗ skew R (of _ m (stableHsymm R m)) +
+        LinearMap.mulLeft R (esymmInt R (n - 1)) ∘ₗ
+          skew R (of _ (m - 1) (stableHsymm R (m - 1))) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
+  rw [skew_of_stableHsymm_comp_mulLeft, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+    Finset.sum_range_succ', Finset.sum_range_succ']
+  -- only the terms `k = 0` and `k = 1` survive
+  rw [Finset.sum_eq_zero fun i _ => ?_, zero_add, add_comm] <;>
+    simp [skew_of_stableHsymm_apply_of_stableEsymm]
+
+/-! ### Skewing the monomial symmetric functions -/
+
+/-- Pairing `h_k^⊥ m_μ` with `h_ρ` gives `⟨m_μ, h_k h_ρ⟩`, which is `1` exactly when the parts of
+`μ` are those of `ρ` together with one part `k`. -/
+private theorem hallInner_skew_of_stableHsymm_of_stableMsymm_hsymmPartBasis {n k : ℕ} (hk : k ≠ 0)
+    (μ : n.Partition) (ρ : Σ d : ℕ, d.Partition) :
+    hallInner R (skew R (of _ k (stableHsymm R k)) (of _ n (stableMsymm R μ)))
+        (hsymmPartBasis R ρ) = if μ.parts = k ::ₘ ρ.2.parts then 1 else 0 := by
+  rw [hallInner_skew, hsymmPartBasis_apply, of_stableHsymmPart, ← Multiset.prod_cons,
+    ← Multiset.map_cons fun i => (of _ i (stableHsymm R i) : SymmetricFunction R)]
+  exact hallInner_of_stableMsymm_prod_map_of_stableHsymm μ
+    (Multiset.forall_mem_cons.mpr ⟨Nat.pos_of_ne_zero hk, fun _ => ρ.2.parts_pos⟩)
+
+/-- **Skewing `m_μ` by `h_k` removes a part `k`**: if the parts of `μ` are those of `ν` together
+with one part `k`, then `h_k^⊥ m_μ = m_ν`. -/
+theorem skew_of_stableHsymm_apply_of_stableMsymm {n m k : ℕ} {μ : n.Partition} {ν : m.Partition}
+    (h : μ.parts = k ::ₘ ν.parts) :
+    skew R (of _ k (stableHsymm R k)) (of _ n (stableMsymm R μ)) = of _ m (stableMsymm R ν) := by
+  have hk : k ≠ 0 := (μ.parts_pos (h ▸ Multiset.mem_cons_self k ν.parts)).ne'
+  refine hallInner_injective ((hsymmPartBasis R).ext fun ρ => ?_)
+  rw [hallInner_skew_of_stableHsymm_of_stableMsymm_hsymmPartBasis hk, hsymmPartBasis_apply,
+    of_stableHsymmPart, hallInner_of_stableMsymm_prod_map_of_stableHsymm ν fun _ => ρ.2.parts_pos]
+  simp only [h, Multiset.cons_inj_right]
+
+/-- **Skewing `m_μ` by `h_k` vanishes when `μ` has no part `k`**, for `k ≥ 1`. -/
+theorem skew_of_stableHsymm_apply_of_stableMsymm_eq_zero {n k : ℕ} (hk : k ≠ 0) {μ : n.Partition}
+    (h : k ∉ μ.parts) : skew R (of _ k (stableHsymm R k)) (of _ n (stableMsymm R μ)) = 0 := by
+  refine hallInner_injective ((hsymmPartBasis R).ext fun ρ => ?_)
+  rw [hallInner_skew_of_stableHsymm_of_stableMsymm_hsymmPartBasis hk, map_zero,
+    LinearMap.zero_apply]
+  exact ite_eq_right fun he => h (by rw [he]; exact Multiset.mem_cons_self k _)
 
 end TauCeti.SymmetricFunction

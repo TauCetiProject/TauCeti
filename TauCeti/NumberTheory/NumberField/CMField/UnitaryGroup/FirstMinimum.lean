@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates
-import Mathlib.NumberTheory.NumberField.House
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
@@ -65,15 +64,8 @@ theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :
       |>.isCompact_preimage (isCompact_closedBall (0 : ℂ) R)
   let C : Set (ι → 𝔸ᶠ[E]) := Set.pi univ fun _ ↦ FiniteAdeleRing.integralAdeles (𝓞 E) E
   have hC : IsCompact C := isCompact_univ_pi fun _ ↦ FiniteAdeleRing.isCompact_integralAdeles
-  -- AdeleRing is defined as the product of the infinite and finite adele rings, so a pair
-  -- constructs the adele with the prescribed components.
-  let T (p : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) : ι → 𝔸[E] := fun i ↦
-    (((↑V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ p.1) i,
-      ((↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ p.2) i)
-  have hT : Continuous T := by
-    fun_prop
   apply (TauCeti.GlobalNumberFields.finite_setOf_comp_mem_of_isCompact
-    ((hB.prod hC).image hT)).subset
+    ((hB.prod hC).image V.frameCoords.continuous)).subset
   intro y hy
   let u := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
     (algebraMap E (InfiniteAdeleRing E) ∘ y)
@@ -81,16 +73,12 @@ theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :
   have hu : u ∈ B := fun i _ w _ ↦
     mem_closedBall_zero_iff.2 ((V.norm_inv_frame_mulVec_apply_le_vectorLength y i w).trans hy.2)
   have hv : v ∈ C := fun i _ ↦ (V.mem_lattice_iff.1 hy.1) i
+  -- `(u, v)` is the adelic vector whose frame coordinates are the diagonal image of `y`.
+  have huv : V.frameCoords.symm (algebraMap E 𝔸[E] ∘ y) = (u, v) := by
+    simp [u, v, Function.comp_def, AdeleRing.algebraMap_fst_def, AdeleRing.algebraMap_snd_def]
   refine ⟨(u, v), ⟨hu, hv⟩, ?_⟩
-  have hu_inv : (↑V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ u =
-      algebraMap E (InfiniteAdeleRing E) ∘ y := by
-    simp only [u, mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
-  have hv_inv : (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ v = algebraMap E 𝔸ᶠ[E] ∘ y := by
-    simp only [v, mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
-  funext i
-  rw [Function.comp_apply, Prod.ext_iff, AdeleRing.algebraMap_fst_def,
-    AdeleRing.algebraMap_snd_def]
-  exact ⟨congrFun hu_inv i, congrFun hv_inv i⟩
+  rw [← huv]
+  exact V.frameCoords.apply_symm_apply _
 
 /-- The first minimum of the rational lattice, truncated at one. In rank zero it is one. -/
 def firstMinimum : ℝ :=
@@ -168,27 +156,6 @@ theorem firstMinimum_eq_one_iff : V.firstMinimum = 1 ↔
     ∀ y ∈ V.lattice, y ≠ 0 → 1 ≤ V.vectorLength y := by
   rw [le_antisymm_iff, and_iff_right V.firstMinimum_le_one, V.le_firstMinimum_iff,
     and_iff_right le_rfl]
-
-/-- The standard framed space has truncated first minimum one: a nonzero integral coordinate
-has absolute value at least one at some infinite place. -/
-@[simp]
-theorem firstMinimum_standard : (standard E ι).firstMinimum = 1 := by
-  refine (firstMinimum_eq_one_iff _).2 fun y hy hy₀ ↦ ?_
-  obtain ⟨i, hi⟩ : ∃ i, y i ≠ 0 := by
-    by_contra! h
-    exact hy₀ (funext h)
-  obtain ⟨z, hz⟩ := mem_lattice_standard_iff.mp hy i
-  rw [← RingOfIntegers.coe_eq_algebraMap] at hz
-  have hz₀ : z ≠ 0 := fun hzero ↦ hi (by simpa [hzero] using hz.symm)
-  obtain ⟨σ, hσ⟩ := NumberField.exists_conjugate_one_le_norm hz₀
-  let w := InfinitePlace.mk σ
-  have hw : 1 ≤ w (y i) := by
-    rw [← hz, InfinitePlace.apply]
-    exact hσ
-  refine hw.trans ?_
-  simpa only [frame_standard, Prod.fst_one, inv_one, Units.val_one, one_mulVec,
-    Function.comp_apply, InfiniteAdeleRing.norm_algebraMap_apply] using
-    (standard E ι).norm_inv_frame_mulVec_apply_le_vectorLength y i w
 
 /-- A lattice vector shorter than the first minimum must be zero; zero is always shorter. -/
 @[simp]

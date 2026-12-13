@@ -6,7 +6,8 @@ Authors: Claude Code
 module
 
 public import Mathlib.Algebra.Lie.Subalgebra
-public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Basic
+public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Ray
+public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.Algebra.DirectSum.Supported
 import Mathlib.LinearAlgebra.DFinsupp
 import TauCeti.Algebra.Lie.Basic
@@ -28,6 +29,8 @@ criterion for a homogeneous bracket.
 Adapted from `Mei/Geometry/ScatteringDiagram/WallSpace/Joint.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
 `bf3986029ff4d3eb4025d4067489511b0724374e` (Apache 2.0).
+The supported-ray inclusion and homogeneous membership results follow the same
+file at `b8e87a259d4a511370e5f8365cc9bc604614d979`.
 
 For the joint calculation in the directed setting, see Travis Mandel,
 *Scattering diagrams, theta functions, and refined tropical curve counts*,
@@ -131,6 +134,15 @@ theorem wall_le_jointSubalgebra {n : Γ} {m : Λ →+ ℤ} (hm : ∀ v ∈ W, m 
     H.wall n m ≤ (H.jointSubalgebra W).toSubmodule :=
   le_iSup_of_le ⟨n, ⟨m, hm⟩⟩ le_rfl
 
+/-- Every supported-ray wall sum with a normal annihilating the tangent set lies
+in the joint subalgebra. -/
+theorem raySubmodule_le_jointSubalgebra {Γ : Type*} [AddCommGroup Γ]
+    {ρ : Γ →+ Λ} {ℒ : Γ → Submodule R L} (H : DirectedWallSpaces ρ ℒ)
+    {d : PositiveDegrees Γ} (w : SupportedRay d) {m : Λ →+ ℤ}
+    (hm : ∀ v ∈ W, m v = 0) :
+    H.raySubmodule w m ≤ (H.jointSubalgebra W).toSubmodule :=
+  (H.raySubmodule_le_iff w m _).2 fun _ _ => H.wall_le_jointSubalgebra hm
+
 /-- The transverse submodule is contained in the joint subalgebra. -/
 theorem transverseJointSubmodule_le_jointSubalgebra :
     H.transverseJointSubmodule W ≤ (H.jointSubalgebra W).toSubmodule :=
@@ -146,6 +158,20 @@ theorem lie_mem_transverseJointSubmodule {x y : L}
 section Decomposition
 
 variable [DecidableEq Γ] [_root_.DirectSum.Decomposition ℒ]
+
+variable {W} in
+/-- The degree-`n` component of a transverse joint element lies in the sum of
+degree-`n` wall spaces whose normals annihilate the tangent set. -/
+theorem homogeneousComponent_mem_iSup_wall_of_mem_transverseJointSubmodule {x : L}
+    (hx : x ∈ H.transverseJointSubmodule W) (n : Γ) :
+    homogeneousComponent ℒ n x ∈
+      ⨆ m : {m : Λ →+ ℤ // ∀ v ∈ W, m v = 0}, H.wall n m := by
+  rw [H.transverseJointSubmodule_eq_iSup] at hx
+  refine homogeneousComponent_mem_of_mem_iSup ℒ
+    (fun p : {p : JointIndex Γ W // ρ p.1 ∉ W} => p.val.1)
+    (fun _ => H.wall_le_piece _ _) (fun p hp => ?_) hx
+  rw [hp]
+  exact le_iSup (fun m : {m : Λ →+ ℤ // ∀ v ∈ W, m v = 0} => H.wall n m) p.val.2
 
 variable {W} in
 /-- A transverse element has zero component in every degree whose geometric

@@ -8,10 +8,10 @@ module
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Analysis.Normed.Interpolation.Lebesgue
-import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.ExtendSimpleFunc
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.MeasureTheory.Function.Lp.LiftSimpleFunc
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import TauCeti.MeasureTheory.Function.SimpleFunc.Lp
@@ -51,7 +51,7 @@ We let `λ ↦ λ f_z` be a bounded analytic family of operators from the trivia
 the Lebesgue couple, and Stein's interpolation theorem
 (`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_analyticFamilyMap_le`) applied to `1 ∈ [ℂ, ℂ]_θ`
 bounds `‖f‖_θ` by `‖f‖_p`. Simple functions are dense in `Lᵖ` for `p < ∞`, so the inclusion
-extends by continuity (`TauCeti.CompatibleCouple.ComplexMethodSpace.extendSimpleFunc`).
+extends by continuity (`ContinuousLinearMap.liftOfSimpleFunc`).
 
 ## References
 
@@ -334,8 +334,14 @@ at most one (`norm_lpToLebesgueComplexMethod_le`). -/
 def lpToLebesgueComplexMethod (hθ : θ ∈ Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞) :
     Lp E p μ →L[ℂ] (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ :=
-  ComplexMethodSpace.extendSimpleFunc L1AddLinfty.ofLp
-    (exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc hθ hp hp_top)
+  L1AddLinfty.ofLp.liftOfSimpleFunc
+    ((lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed.comp ComplexMethodSpace.toSum)
+    (by
+      rw [ContinuousLinearMap.coe_comp]
+      exact (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed_injective.comp ComplexMethodSpace.toSum_injective)
+    fun g ↦ by
+      simpa only [ContinuousLinearMap.comp_apply] using
+        exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc hθ hp hp_top g
 
 variable (hθ : θ ∈ Icc (0 : ℝ) 1)
   (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
@@ -347,25 +353,26 @@ theorem sumSpaceEmbed_toSum_lpToLebesgueComplexMethod (f : Lp E p μ) :
     (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed
         (ComplexMethodSpace.toSum (lpToLebesgueComplexMethod hθ hp hp_top f)) =
       L1AddLinfty.ofLp f :=
-  ComplexMethodSpace.sumSpaceEmbed_toSum_extendSimpleFunc _ hp_top f
+  ContinuousLinearMap.apply_liftOfSimpleFunc
+    (ι := (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed.comp ComplexMethodSpace.toSum) _ hp_top f
 
 /-- The inclusion `Lᵖ → [L^{p₀}, L^{p₁}]_θ` does not increase norms:
 `‖f‖_{[L^{p₀}, L^{p₁}]_θ} ≤ ‖f‖_{Lᵖ}`. -/
 theorem norm_lpToLebesgueComplexMethod_le (f : Lp E p μ) :
     ‖lpToLebesgueComplexMethod hθ hp hp_top f‖ ≤ ‖f‖ :=
-  ComplexMethodSpace.norm_extendSimpleFunc_le _ hp_top f
+  ContinuousLinearMap.norm_liftOfSimpleFunc_le _ hp_top f
 
 /-- The inclusion `Lᵖ → [L^{p₀}, L^{p₁}]_θ` has operator norm at most one. -/
 theorem opNorm_lpToLebesgueComplexMethod_le :
     ‖(lpToLebesgueComplexMethod hθ hp hp_top :
       Lp E p μ →L[ℂ] (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ)‖ ≤ 1 :=
-  ComplexMethodSpace.opNorm_extendSimpleFunc_le _ hp_top
+  ContinuousLinearMap.opNorm_liftOfSimpleFunc_le _ hp_top
 
 /-- The inclusion `Lᵖ → [L^{p₀}, L^{p₁}]_θ` is injective. -/
 theorem lpToLebesgueComplexMethod_injective :
     Function.Injective (lpToLebesgueComplexMethod hθ hp hp_top :
       Lp E p μ → (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ) :=
-  ComplexMethodSpace.extendSimpleFunc_injective _ hp_top L1AddLinfty.ofLp_injective
+  ContinuousLinearMap.liftOfSimpleFunc_injective _ hp_top L1AddLinfty.ofLp_injective
 
 /-- For `p₀ ≤ p ≤ p₁`, the inclusion `Lᵖ → [L^{p₀}, L^{p₁}]_θ` lies over the inclusion
 `Lᵖ → L^{p₀} + L^{p₁}`. -/

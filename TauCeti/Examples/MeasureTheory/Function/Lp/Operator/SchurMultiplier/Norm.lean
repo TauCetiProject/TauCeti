@@ -44,7 +44,7 @@ theorem schurMultiplierNorm_smul_one_unit {w : ℝ≥0} (hw : w ≠ 0) (c : 𝕜
     schurMultiplierNorm p
       (c • (1 : Lp 𝕜 ∞ ((w • Measure.dirac ()).prod (w • Measure.dirac ())))) = ‖c‖ₑ := by
   have : Nontrivial (Lp 𝕜 2 (w • Measure.dirac ())) :=
-    (nontrivial_Lp_iff two_ne_zero ENNReal.ofNat_ne_top).2
+    (nontrivial_Lp_iff ENNReal.ofNat_ne_top).2
       ⟨inferInstance, Set.univ, .univ, by simp [hw], by simp⟩
   exact schurMultiplierNorm_smul_one c
 

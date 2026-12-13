@@ -491,6 +491,12 @@ noncomputable def rationalizationEquiv (S : Submodule R V') [Module.Free R S] [S
     K ⊗[R] S ≃ₗ[K] V' :=
   (isBaseChange_subtype S).equiv
 
+/-- The rationalization equivalence is the equivalence associated to the inclusion's base-change
+property. -/
+theorem rationalizationEquiv_eq (S : Submodule R V') [Module.Free R S] [S.IsFullLattice K] :
+    rationalizationEquiv (K := K) S = (isBaseChange_subtype (K := K) S).equiv :=
+  (rfl)
+
 /-- The rationalization equivalence sends a pure tensor to scalar multiplication of the embedded
 lattice vector. This equation characterizes the equivalence. -/
 @[simp]

@@ -211,9 +211,9 @@ theorem eq_adicCompletion (fg : I.FG) (hp : (p : A) ∈ I) (d : DeltaRing p (Adi
   -- The continuity of `d` makes `d.delta x` congruent to `δ a` modulo the `n`-th power of `I`.
   let := d
   have hd' := delta_sub_delta_mem_pow hp' (n := n) (by rwa [← Ideal.map_pow])
-  rw [hd, ← Ideal.map_pow, ← ker_evalₐ_eq_map_pow fg, RingHom.mem_ker, map_sub, sub_eq_zero]
-    at hd'
-  rw [← ker_evalₐ_eq_map_pow fg, RingHom.mem_ker, map_sub, sub_eq_zero] at ha
+  rw [hd, ← Ideal.map_pow, ← ker_evalₐ_eq_map_pow fg, RingHom.mem_ker, RingHom.coe_coe, map_sub,
+    sub_eq_zero] at hd'
+  rw [← ker_evalₐ_eq_map_pow fg, RingHom.mem_ker, RingHom.coe_coe, map_sub, sub_eq_zero] at ha
   simp [hd', ha]
 
 end Completion
