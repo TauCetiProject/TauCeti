@@ -23,7 +23,7 @@ For an algebra over a commutative ring `R`, the comparison of finitely generated
 one-object categories of the opposite rings, this shows that two `R`-algebras are Morita
 equivalent exactly when their categories of finitely generated projective left modules are
 `R`-linearly equivalent
-(`TauCeti.exists_finiteProjectiveModules_equivalence_iff_isMoritaEquivalent`).
+(`TauCeti.exists_linear_finiteProjectiveModules_equivalence_iff_isMoritaEquivalent`).
 
 ## References
 
@@ -136,8 +136,8 @@ open scoped TauCeti.ModCat ModuleCat.Algebra in
 /-- **Morita equivalence through finitely generated projective modules.** Two algebras `A` and `B`
 over a commutative ring `R` are Morita equivalent exactly when their categories of finitely
 generated projective left modules are `R`-linearly equivalent. -/
-theorem exists_finiteProjectiveModules_equivalence_iff_isMoritaEquivalent (R : Type*) [CommRing R]
-    (B : Type u) [Ring B] [Algebra R A] [Algebra R B] :
+theorem exists_linear_finiteProjectiveModules_equivalence_iff_isMoritaEquivalent (R : Type*)
+    [CommRing R] (B : Type u) [Ring B] [Algebra R A] [Algebra R B] :
     (∃ e : (finiteProjectiveModules A).FullSubcategory ≌
         (finiteProjectiveModules B).FullSubcategory, e.functor.Linear R) ↔
       IsMoritaEquivalent R A B := by
