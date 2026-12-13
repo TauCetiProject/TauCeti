@@ -25,7 +25,8 @@ Two consequences follow, because the monomial subgroup is the stabilizer of the 
   group of the Leech lattice*;
 * the orbit of the frame class under `Co₁ = Co₀ / {±1}` consists of all the classes represented by
   vectors of norm `8`, so the index of the monomial subgroup in `Co₀` is the number of these
-  classes (`TauCeti.Sporadic.Co0.index_monomialSubgroup`). That number is not computed here.
+  classes (`TauCeti.Sporadic.Co0.index_monomialSubgroup_eq_ncard_orbit_leechFrameClass`). That
+  number is not computed here.
 
 ## The fusion
 

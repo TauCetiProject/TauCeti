@@ -78,10 +78,10 @@ theorem isUpperUnitriangular_mul_inv_weightTorusPoints_iff (g : points A)
   let b : upperTriangularGroup (Fin 7) A :=
     ⟨(g : GL (Fin 7) A), UpperTriangularGroup.mem_iff.mpr htri⟩
   have htorus : (weightTorusPoints A s : GL (Fin 7) A) =
-      diagGL (fun i ↦ torusCharacter s (weight i)) := by
+      GeneralLinearGroup.diagonal (fun i ↦ torusCharacter s (weight i)) := by
     apply Units.ext
     rw [coe_weightTorusPoints, IntegralToralClosure.coe_weightTorusPoints_eq_diagonal,
-      diagGL_coe]
+      GeneralLinearGroup.coe_diagonal_apply]
   rw [Subgroup.coe_mul, Subgroup.coe_inv, htorus, ← UpperUnitriangularGroup.mem_iff]
   rw [UpperTriangularGroup.mul_inv_diagGL_mem_upperUnitriangularGroup_iff b]
   constructor

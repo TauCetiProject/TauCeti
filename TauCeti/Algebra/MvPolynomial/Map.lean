@@ -14,6 +14,9 @@ For a ring homomorphism `f : R →+* S` of commutative semirings, changing the c
 polynomials in the variables `σ` along `f` with `MvPolynomial.map f` is additive and sends
 `r • p` to `f r • map f p`, so it is an `f`-semilinear map
 (`MvPolynomial.mapSemilinear`).
+
+Evaluation at coefficient images simplifies to the coefficient image of evaluation, using
+Mathlib's `MvPolynomial.eval₂_comp` in reverse.
 -/
 
 public section
@@ -21,6 +24,15 @@ public section
 namespace MvPolynomial
 
 variable {σ R S : Type*} [CommSemiring R] [CommSemiring S]
+
+/-- Evaluation at coefficient images is the coefficient image of evaluation.
+
+This is Mathlib's `eval₂_comp` in reverse, with a lambda in place of function composition so
+that `simp` can match the expression produced by `eval_map`. -/
+@[simp]
+theorem eval₂_hom_apply (q : R →+* S) (g : σ → R) (p : MvPolynomial σ R) :
+    eval₂ q (fun i => q (g i)) p = q (eval g p) :=
+  (eval₂_comp q g p).symm
 
 variable (σ) in
 /-- `MvPolynomial.map f` on the polynomials in the variables `σ`, as an `f`-semilinear map. -/
