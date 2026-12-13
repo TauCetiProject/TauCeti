@@ -52,9 +52,12 @@ variable {E} {upper : Bool} {p : ℝ≥0∞} {C : ℝ≥0}
 theorem betaRandom_def : betaRandom E upper p =
     ⨅ C : {C : ℝ≥0 // RandomBound E upper p C}, (C.val : ℝ≥0∞) := (rfl)
 
-/-- Each admissible finite randomized bound bounds the optimum from above. -/
-theorem RandomBound.betaRandom_le (h : RandomBound E upper p C) :
+/-- Each admissible randomized bound bounds the optimum from above. -/
+theorem RandomBound.betaRandom_le {C : ℝ≥0∞} (h : RandomBound E upper p C) :
     betaRandom E upper p ≤ C := by
+  rcases eq_or_ne C ∞ with rfl | hC
+  · exact le_top
+  lift C to ℝ≥0 using hC
   rw [betaRandom_def]
   exact iInf_le_of_le ⟨C, h⟩ le_rfl
 
@@ -70,9 +73,8 @@ theorem randomBound_iff_betaRandom_le :
     RandomBound E upper p C ↔ betaRandom E upper p ≤ C := by
   refine ⟨RandomBound.betaRandom_le, fun h ↦ ?_⟩
   rw [betaRandom_def] at h
-  obtain ⟨D, _⟩ := iInf_lt_iff.mp (h.trans_lt ENNReal.coe_lt_top :
-    (⨅ D : {D : ℝ≥0 // RandomBound E upper p D}, (D.val : ℝ≥0∞)) < ∞)
-  have : Nonempty {D : ℝ≥0 // RandomBound E upper p D} := ⟨D⟩
+  have : Nonempty {D : ℝ≥0 // RandomBound E upper p D} :=
+    ENNReal.iInf_coe_lt_top.mp (h.trans_lt ENNReal.coe_lt_top)
   rw [randomBound_iff]
   intro N μ _ F n d hd
   have hplain : eLpNorm (fun ω ↦ ∑ i, d i ω) p μ ≠ ∞ :=
@@ -96,9 +98,7 @@ theorem randomBound_betaRandom_toNNReal (h : betaRandom E upper p ≠ ∞) :
 /-- Finiteness of the optimum is equivalent to existence of a finite randomized bound. -/
 theorem betaRandom_ne_top_iff : betaRandom E upper p ≠ ∞ ↔
     ∃ C : ℝ≥0, RandomBound E upper p C := by
-  refine ⟨fun h ↦ ⟨_, randomBound_betaRandom_toNNReal h⟩, ?_⟩
-  rintro ⟨C, hC⟩
-  exact ne_top_of_le_ne_top ENNReal.coe_ne_top hC.betaRandom_le
+  rw [betaRandom_def, ← lt_top_iff_ne_top, ENNReal.iInf_coe_lt_top, nonempty_subtype]
 
 /-- Both optimal randomized constants are at least one on a nonzero space at every nonzero
 exponent. -/
