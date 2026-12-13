@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
-import Mathlib.Data.List.Perm.Basic
 
 /-!
 # The Janson–Stefánsson bijection of plane trees
 
 Colour the vertices of a plane tree alternately, with a white root. At each white vertex,
-make its black children into a chain ending at their parent. The next vertex on the chain
-becomes the last child, after the original white children. This makes white vertices into
-leaves and turns the total degrees of black vertices into offspring counts. Thus the face
-degrees encoded by a mobile can be read from a single Łukasiewicz word.
+make its black children into a chain ending at their parent. Each black vertex takes as
+children the roots of the recursively transformed subtrees of its white children, in order,
+followed by the next vertex on the chain. This makes white vertices into leaves and turns
+the total degrees of black vertices into offspring counts. Thus the face degrees encoded
+by a mobile can be read from a single Łukasiewicz word.
 
 The transformation `TauCeti.PlaneTree.jsWhite` carries arbitrary labels along with their
 vertices. The inverse `TauCeti.PlaneTree.jsExpand` recovers the chains by following last
@@ -71,6 +71,18 @@ namespace PlaneTree
 @[simp] theorem jsWhite_leaf (a : α) : (leaf a).jsWhite = leaf a := by
   rw [leaf_def, jsWhite_node, PlaneForest.jsChain_nil, leaf_def]
 
+/-- The first black child becomes the root, with the transformed remainder of the tree
+as its last child. -/
+theorem jsWhite_node_cons (a b : α) (ws bs : PlaneForest α) :
+    (node a (node b ws :: bs)).jsWhite = node b (ws.map jsWhite ++ [(node a bs).jsWhite]) := by
+  rw [jsWhite_node, PlaneForest.jsChain_cons, label_node, children_node, jsWhite_node]
+
+/-- The transformed root has the total degree of the first black child, or zero for a leaf. -/
+@[simp] theorem length_children_jsWhite (t : PlaneTree α) :
+    t.jsWhite.children.length = t.children.head?.elim 0 (fun b ↦ b.children.length + 1) := by
+  cases t with
+  | node a bs => cases bs <;> simp
+
 /-- The inverse Janson–Stefánsson transformation. At each internal node the expanded last
 child supplies the white parent and the remaining black siblings. -/
 def jsExpand : PlaneTree α → PlaneTree α
@@ -114,9 +126,7 @@ theorem jsWhite_induction_on {P : PlaneTree α → Prop} (t : PlaneTree α)
     have hs : (ws.map jsWhite).map jsExpand = ws := by
       rw [List.map_map]
       exact (List.map_congr_left hw).trans (List.map_id _)
-    rw [jsWhite_node] at hb
-    simp only [jsWhite_node, PlaneForest.jsChain_cons, label_node, children_node,
-      jsExpand_node_append_singleton, hb, hs]
+    rw [jsWhite_node_cons, jsExpand_node_append_singleton, hb, label_node, children_node, hs]
 
 /-- Reassembling a chain recovers the white parent with its original black children. -/
 @[simp] theorem jsExpand_jsChain (bs : PlaneForest α) (a : α) :
@@ -133,8 +143,7 @@ theorem jsWhite_induction_on {P : PlaneTree α → Prop} (t : PlaneTree α)
       have hs : (ts.map jsExpand).map jsWhite = ts := by
         rw [List.map_map]
         exact (List.map_congr_left fun s h ↦ ih s (by simp [h])).trans (List.map_id _)
-      rw [jsExpand_node_append_singleton, jsWhite_node, PlaneForest.jsChain_cons,
-        label_node, children_node, hs, ← jsWhite_node, node_label_children, ht]
+      rw [jsExpand_node_append_singleton, jsWhite_node_cons, hs, node_label_children, ht]
 
 /-- The Janson–Stefánsson equivalence of plane trees with vertex labels in `α`. -/
 def jsEquiv : Equiv.Perm (PlaneTree α) where
@@ -158,11 +167,11 @@ theorem labels_jsWhite_perm (t : PlaneTree α) : t.jsWhite.labels.Perm t.labels 
   induction t using jsWhite_induction_on with
   | nil => simp [leaf_def]
   | cons a b ws bs hw hb =>
-    rw [jsWhite_node, PlaneForest.jsChain_cons, label_node, children_node, ← jsWhite_node]
+    rw [jsWhite_node_cons]
     simp only [labels_node, List.flatMap_append, List.flatMap_map, List.flatMap_singleton]
     refine ((List.Perm.flatMap_left ws hw |>.append hb).cons b).trans ?_
     simp only [List.flatMap_cons, labels_node, List.cons_append]
-    exact (List.perm_middle.cons _).trans (List.Perm.swap _ _ _)
+    exact List.perm_middle (l₁ := _ :: _)
 
 /-- The transformation preserves the number of vertices. -/
 @[simp] theorem size_jsWhite (t : PlaneTree α) : t.jsWhite.size = t.size := by
@@ -208,19 +217,19 @@ theorem degrees_jsWhite_perm (t : PlaneTree α) :
   induction t using jsWhite_induction_on with
   | nil => simp [jsDegrees_node]
   | cons a b ws bs hw hb =>
-    rw [jsWhite_node, PlaneForest.jsChain_cons, label_node, children_node, ← jsWhite_node]
+    rw [jsWhite_node_cons]
     simp only [degrees_node, PlaneForest.degrees_eq_flatMap, List.flatMap_append,
       List.flatMap_map, List.flatMap_singleton, List.length_append, List.length_map,
       List.length_singleton]
     refine ((List.Perm.flatMap_left ws hw |>.append hb).cons _).trans ?_
     have htwo (w : PlaneTree α) : jsDegrees w 2 = jsDegrees w 0 := by
       simp [jsDegrees, Nat.add_mod_right]
-    simp only [jsDegrees_node, List.flatMap_cons, List.cons_append, Nat.zero_mod,
-      Nat.zero_add, Nat.reduceMod, Nat.reduceEqDiff, ↓reduceIte, Nat.reduceAdd, htwo]
-    exact (List.perm_middle.cons _).trans (List.Perm.swap _ _ _)
+    simpa [jsDegrees_node, htwo] using
+      (List.perm_middle (a := 0) (l₁ := (ws.length + 1) :: ws.flatMap fun w ↦ jsDegrees w 0)
+        (l₂ := bs.flatMap fun b ↦ jsDegrees b 1))
 
 /-- The leaves of the transformed tree are as numerous as the even-depth vertices. -/
-theorem count_zero_degrees_jsWhite (t : PlaneTree α) :
+@[simp] theorem count_zero_degrees_jsWhite (t : PlaneTree α) :
     t.jsWhite.degrees.count 0 = (t.vertices.filter fun u ↦ u.length % 2 = 0).length := by
   rw [t.degrees_jsWhite_perm.count_eq, List.count_eq_countP, List.countP_map,
     ← List.countP_eq_length_filter]
@@ -230,7 +239,7 @@ theorem count_zero_degrees_jsWhite (t : PlaneTree α) :
 
 /-- Vertices with `k + 1` children correspond in number to odd-depth vertices with
 `k` children in the original tree. -/
-theorem count_succ_degrees_jsWhite (t : PlaneTree α) (k : ℕ) :
+@[simp] theorem count_succ_degrees_jsWhite (t : PlaneTree α) (k : ℕ) :
     t.jsWhite.degrees.count (k + 1) =
       ((t.vertices.filter fun u ↦ u.length % 2 = 1).map t.degreeAt).count k := by
   rw [t.degrees_jsWhite_perm.count_eq]
