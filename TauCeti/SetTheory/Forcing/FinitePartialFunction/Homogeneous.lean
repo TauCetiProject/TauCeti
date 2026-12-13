@@ -21,7 +21,10 @@ forcing, the swaps are flips of the values at the coordinates where `p` and `q` 
 Consequently, in every completion of finite partial functions, a formula of set theory whose
 parameters are canonical names of ground sets has Boolean value `⊥` or `⊤`, by
 `TauCeti.Forcing.IsWeaklyHomogeneous.truth_univ_toBName_eq_bot_or_eq_top`: it is decided by every
-condition.
+condition. Likewise, for the forcing relation over all poset names, such a formula is forced at
+every condition or its negation is, by
+`TauCeti.Forcing.IsWeaklyHomogeneous.forall_forces_univ_toPName_or_forall_forces_not`; in
+particular the empty condition, the weakest one, decides it.
 
 ## Main results
 

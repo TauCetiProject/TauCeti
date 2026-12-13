@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Funext
+public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 public import TauCeti.LinearAlgebra.Matrix.Rank
@@ -21,7 +22,10 @@ polynomial in the entries of `Z`, with integer coefficients, and so is each mino
 closed: they pass from a set of matrices to every point of the zero locus of the polynomials
 vanishing on that set. Over a field with continuous ring operations and closed points, such as
 `ℂ`, they are also closed in the usual topology. The Zariski closure is expressed through
-Mathlib's `MvPolynomial.zeroLocus` and `MvPolynomial.vanishingIdeal`.
+Mathlib's `MvPolynomial.zeroLocus` and `MvPolynomial.vanishingIdeal`. Conversely, the vanishing of
+the minors of a fixed size cuts out exactly a rank bound: the zero locus of Mathlib's determinantal
+ideal of `t`-minors of the generic matrix is the set of matrices of rank less than the
+cardinality of `t`, the determinantal variety.
 
 The same holds for a linear family `φ : V →ₗ[K] M →ₗ[K] N` of linear maps between
 finite-dimensional spaces, read in the coordinates of a basis of the parameter space `V`: the
@@ -37,6 +41,8 @@ of the elements whose centralizer has minimal dimension.
 * `Matrix.rank_le_of_mem_zeroLocus_vanishingIdeal` and
   `Matrix.rank_pow_le_of_mem_zeroLocus_vanishingIdeal`: a bound on the rank of a matrix, or of its
   `j`-th power, holding on a set of matrices holds on its Zariski closure.
+* `Matrix.uncurry_mem_zeroLocus_determinantalIdeal_iff`: the zero locus of the ideal of `t`-minors
+  of the generic matrix consists of the matrices of rank less than `card t`.
 * `Matrix.isClosed_setOfPred_rank_le` and `Matrix.isClosed_setOfPred_rank_pow_le`: the matrices of
   rank at most `r`, and the square matrices `Z` with `rank (Z ^ j) ≤ r`, form closed sets.
 * `Matrix.isOpen_setOfPred_mulVec_surjective`: full row rank is an open condition on matrices.
@@ -77,6 +83,38 @@ theorem rank_le_of_mem_zeroLocus_vanishingIdeal [Finite n] {m : Type*} [Finite m
   rintro - ⟨Z, hZ, rfl⟩
   exact (aeval_det_submatrix_mvPolynomialX (Z : Matrix m n K) a b).trans
     (rank_le_iff_forall_det_submatrix_eq_zero.1 (hS Z hZ) a b)
+
+omit [Fintype n] [DecidableEq n] in
+/-- **The determinantal variety.** A matrix lies in the zero locus of the determinantal ideal of
+`t`-minors of the generic matrix exactly when its rank is less than the cardinality of `t`. For
+`t = Fin (r + 1)` this is the set of matrices of rank at most `r`. -/
+theorem uncurry_mem_zeroLocus_determinantalIdeal_iff [Finite n] {m t : Type*} [Finite m]
+    [Fintype t] [DecidableEq t] {Y : Matrix m n K} :
+    Function.uncurry Y ∈ zeroLocus K (determinantalIdeal k m n t) ↔ Y.rank < Fintype.card t := by
+  -- Membership in the zero locus is the vanishing of every `t`-minor of `Y`.
+  have hmem : Function.uncurry Y ∈ zeroLocus K (determinantalIdeal k m n t) ↔
+      ∀ (row : t → m) (col : t → n), (Y.submatrix row col).det = 0 := by
+    -- `Function.uncurry Y` is by definition `ij ↦ Y ij.1 ij.2`, at which each generic minor
+    -- evaluates to the corresponding minor of `Y`.
+    have hminor (row : t → m) (col : t → n) :
+        aeval (Function.uncurry Y) (mvPolynomialMinor k row col) = (Y.submatrix row col).det :=
+      aeval_mvPolynomialMinor k Y row col
+    rw [determinantalIdeal_eq_span_determinantalMinors, zeroLocus_span]
+    refine ⟨fun h row col ↦ hminor row col ▸ h _ (mem_determinantalMinors.2 ⟨row, col, rfl⟩), ?_⟩
+    intro h p hp
+    obtain ⟨row, col, rfl⟩ := mem_determinantalMinors.1 hp
+    exact (hminor row col).trans (h row col)
+  rw [hmem]
+  refine ⟨fun h ↦ not_le.1 fun ht ↦ ?_, fun h row col ↦ by_contra fun hdet ↦ ?_⟩
+  · -- A nonzero minor of size `card t`, reindexed by `t`, is a nonzero `t`-minor.
+    obtain ⟨r, c, hrc⟩ := le_rank_iff_exists_det_submatrix_ne_zero.1 ht
+    let e := Fintype.equivFin t
+    refine hrc ?_
+    rw [← det_submatrix_equiv_self e, submatrix_submatrix]
+    exact h _ _
+  · -- A nonzero `t`-minor bounds the rank from below by `card t`.
+    have := Fintype.ofFinite n
+    exact h.not_ge ((rank_of_det_ne_zero hdet).symm.trans_le (rank_submatrix_le Y row col))
 
 /-- **Rank bounds are Zariski closed.** If `rank (Z ^ j) ≤ r` for every matrix `Z` of a set `S`,
 then `rank (Y ^ j) ≤ r` for every `Y` on which all polynomials vanishing on `S` vanish. -/

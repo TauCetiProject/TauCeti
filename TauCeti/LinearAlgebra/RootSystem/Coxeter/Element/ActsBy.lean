@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Basic
+public import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
 public import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
@@ -28,6 +29,10 @@ Weyl-group element has integer coefficients, and its roots are closed under Galo
 
 ## Main results
 
+* `RootPairing.Base.weylGroupToMatrix`: the integral matrix representation in simple-root
+  coordinates, with coefficients cast to any ring.
+* `RootPairing.Base.actsBy_weylGroupToMatrix`: the integer matrix of a Weyl-group element
+  describes its action on the simple roots.
 * `RootPairing.Base.actsBy_wordProd`: a word in the simple reflections acts by the product of the
   corresponding reflection matrices.
 * `RootPairing.Base.ActsBy.orderOf_eq`: if `w` acts by `W`, then `orderOf w = orderOf W`.
@@ -139,6 +144,47 @@ theorem ActsBy.unique [CharZero R] {b : P.Base} {w : P.weylGroup}
   have h0 : ∑ l, (V l j - W l j) • P.root l = 0 := by
     simp only [sub_smul, Finset.sum_sub_distrib, ← hV j, ← hW j, sub_self]
   exact sub_eq_zero.1 (Fintype.linearIndependent_iff.1 hli _ h0 k)
+
+omit [DecidableEq ι] [P.IsCrystallographic] in
+private theorem actsBy_rootCoefficients [CharZero R] (b : P.Base) (w : P.weylGroup) :
+    b.ActsBy w (fun i j ↦ b.rootCoefficients (P.weylGroupToPerm w j) i) := by
+  intro j
+  rw [P.weylGroup_apply_root, b.sum_rootCoefficients_smul_root]
+
+omit [P.IsCrystallographic] in
+/-- The Weyl group acts on the simple-root coordinates by integer matrices, cast to `S`. -/
+noncomputable def weylGroupToMatrix [CharZero R] (b : P.Base) (S : Type*) [Ring S] :
+    P.weylGroup →* Matrix b.support b.support S where
+  toFun w := (Int.castRingHom S).mapMatrix (fun i j ↦
+    b.rootCoefficients (P.weylGroupToPerm w j) i)
+  map_one' := by
+    simpa only [map_one] using congrArg (Int.castRingHom S).mapMatrix
+      ((actsBy_rootCoefficients b 1).unique (actsBy_one b))
+  map_mul' v w := by
+    exact (congrArg (Int.castRingHom S).mapMatrix
+      ((actsBy_rootCoefficients b (v * w)).unique
+        ((actsBy_rootCoefficients b v).mul (actsBy_rootCoefficients b w)))).trans
+      (map_mul (Int.castRingHom S).mapMatrix _ _)
+
+omit [P.IsCrystallographic] in
+/-- Each column is the simple-root coefficient vector of the corresponding transported root. -/
+@[simp]
+theorem weylGroupToMatrix_apply [CharZero R] (b : P.Base) (S : Type*) [Ring S]
+    (w : P.weylGroup) (i j : b.support) :
+    b.weylGroupToMatrix S w i j = (b.rootCoefficients (P.weylGroupToPerm w j) i : S) := by
+  have h := RingHom.mapMatrix_apply (Int.castRingHom S)
+    (fun p q : b.support ↦ b.rootCoefficients (P.weylGroupToPerm w q) p)
+  rw [weylGroupToMatrix, MonoidHom.coe_mk, OneHom.coe_mk]
+  exact (congrFun (congrFun h i) j).trans
+    (Matrix.map_apply.trans (congrFun Int.coe_castRingHom _))
+
+omit [P.IsCrystallographic] in
+/-- The integer matrix of a Weyl-group element gives its action on the simple roots. -/
+theorem actsBy_weylGroupToMatrix [CharZero R] (b : P.Base) (w : P.weylGroup) :
+    b.ActsBy w (b.weylGroupToMatrix ℤ w) := by
+  intro j
+  simpa only [weylGroupToMatrix_apply, ← Int.coe_castRingHom, Int.castRingHom_int,
+    RingHom.id_apply] using actsBy_rootCoefficients b w j
 
 /-- If `w` acts by the integer matrix `W`, then `w` and `W` have the same order. -/
 theorem ActsBy.orderOf_eq [CharZero R] [Finite ι] [IsDomain R] {b : P.Base}

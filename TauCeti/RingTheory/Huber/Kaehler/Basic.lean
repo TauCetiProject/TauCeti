@@ -277,7 +277,8 @@ theorem fromKaehler_fromIdeal (x : KaehlerDifferential.ideal A B) :
   rw [tensorProductTo_D]
   congr 1
   ext
-  simp [RingHom.mem_ker.mp x.property]
+  have hx : Algebra.TensorProduct.lmul' A (x : B ⊗[A] B) = 0 := RingHom.mem_ker.mp x.property
+  simp [hx]
 
 variable {A B}
 

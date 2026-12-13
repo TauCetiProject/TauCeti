@@ -81,8 +81,7 @@ theorem exists_norm_eq_mul_of_classNumber_lt_card_of_ncard_primesOver_eq_finrank
   have hideal (p : ℕ) (hp : p ∈ S) : ∃ I : (Ideal (𝓞 K))⁰, absNorm (I : Ideal (𝓞 K)) = p := by
     have hsplit' := hsplit p hp
     have hp₀ : p ≠ 0 := by
-      rintro rfl
-      simp [primesOver_bot, hK] at hsplit'
+      exact_mod_cast TauCeti.ne_zero_of_ncard_primesOver_eq_finrank (by omega) hsplit'
     obtain ⟨P, hPprime, hPover⟩ := Set.nonempty_of_ncard_ne_zero (by rw [hsplit', hK]; decide)
     have := hPprime
     have := hPover

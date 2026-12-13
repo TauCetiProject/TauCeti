@@ -27,7 +27,8 @@ transpose over any star semiring, and `Matrix.conjTranspose_mul_mul_mem_unitary`
 unitarity along a possibly rectangular matrix whose conjugate transpose is a two-sided inverse.
 `Matrix.conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg` gives the conjugate-transpose identity
 `Bᴴ * (1 + a • B) = -B` for a rescaled difference `B = v • (γ - 1)` when `γᴴ * γ = 1`,
-`a * v * v = v`, and `star v = v`.
+`a * v * v = v`, and `star v = v`; `Matrix.conjTranspose_mul_one_add_smul_eq_neg` descends it to a
+matrix `Y` over `O` with `ι Y = v • (γ - 1)` along an injective star-compatible `ι : O → R`.
 `Matrix.star_dvd_sub_one_apply_of_mem_unitary` turns a congruence of one row of a unitary
 matrix with the row of `1` modulo `p` into the same congruence of the column modulo `star p`.
 `Matrix.map_mem_unitary` says that a star-preserving ring homomorphism applied entrywise preserves
@@ -152,6 +153,21 @@ theorem conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg {R n : Type*} [CommRi
   simp only [conjTranspose_smul, conjTranspose_sub, conjTranspose_one, hv_star, smul_smul,
     mul_add, mul_one, sub_mul, mul_sub, one_mul, smul_mul_smul_comm, hγ, hvav]
   module
+
+/-- Descent of `Matrix.conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg` along an injective
+star-compatible `ι = algebraMap O R`: if `γᴴ * γ = 1`, `ι a * v * v = v`, `star v = v` and
+`ι Y = v • (γ - 1)` for a matrix `Y` over `O`, then `Yᴴ * (1 + a • Y) = -Y`. -/
+theorem conjTranspose_mul_one_add_smul_eq_neg {O R n : Type*} [CommRing O] [StarRing O]
+    [CommRing R] [StarRing R] [Algebra O R] [StarModule O R] [Fintype n] [DecidableEq n]
+    (h_inj : Function.Injective (algebraMap O R)) {a : O} {v : R}
+    (hav : algebraMap O R a * v * v = v) (hv_star : star v = v) {γ : Matrix n n R}
+    (hγ : γᴴ * γ = 1) {Y : Matrix n n O} (hY : Y.map (algebraMap O R) = v • (γ - 1)) :
+    Yᴴ * (1 + a • Y) = -Y := by
+  have h := conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg hav hv_star hγ
+  apply map_injective h_inj
+  rw [← hY, algebraMap_smul] at h
+  simpa [conjTranspose_map _ algebraMap_star_comm, Matrix.map_mul, Matrix.map_add,
+    Matrix.map_smul', Matrix.map_neg] using h
 
 /-- Applying a star-preserving ring homomorphism entrywise preserves unitary matrices. -/
 theorem map_mem_unitary {R S n : Type*} [Semiring R] [StarRing R] [Semiring S] [StarRing S]

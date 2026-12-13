@@ -374,27 +374,29 @@ theorem differenceShortRootWeylElement_mul_diagonal_mul_inv (hij : i ≠ j) (t :
     (differenceShortRoot_first_indices_ne hij) with hleft
   set right := TauCeti.transvectionWeylElement (A := R)
     (differenceShortRoot_second_indices_ne hij) with hright
-  have hsecond : right⁻¹ * diagGL (diagonalCoordinates t) * right =
-      diagGL (diagonalCoordinates t ∘
+  have hsecond : right⁻¹ * GeneralLinearGroup.diagonal (diagonalCoordinates t) * right =
+      GeneralLinearGroup.diagonal (diagonalCoordinates t ∘
         Equiv.swap (finSumFinEquiv (Sum.inr i)) (finSumFinEquiv (Sum.inr j))) := by
     simpa only [hright, TauCeti.transvectionWeylElement_inv] using
       TauCeti.transvectionWeylElement_mul_diagGL_mul_inv
         (differenceShortRoot_second_indices_ne hij).symm (diagonalCoordinates t)
-  have hfirst : ∀ u : Fin (m + m) → Rˣ, left * diagGL u * left⁻¹ =
-      diagGL (u ∘ Equiv.swap (finSumFinEquiv (Sum.inl i)) (finSumFinEquiv (Sum.inl j))) := by
+  have hfirst : ∀ u : Fin (m + m) → Rˣ, left * GeneralLinearGroup.diagonal u * left⁻¹ =
+      GeneralLinearGroup.diagonal (u ∘ Equiv.swap (finSumFinEquiv (Sum.inl i)) (finSumFinEquiv
+          (Sum.inl j))) := by
     intro u
     simpa only [hleft, TauCeti.transvectionWeylElement_inv] using
       TauCeti.transvectionWeylElement_mul_diagGL_mul_inv
         (differenceShortRoot_first_indices_ne hij) u
-  calc left * right⁻¹ * diagGL (diagonalCoordinates t) * (left * right⁻¹)⁻¹ =
-        left * (right⁻¹ * diagGL (diagonalCoordinates t) * right) * left⁻¹ := by group
-    _ = left * diagGL (diagonalCoordinates t ∘
+  calc left * right⁻¹ * GeneralLinearGroup.diagonal (diagonalCoordinates t) * (left * right⁻¹)⁻¹ =
+        left * (right⁻¹ * GeneralLinearGroup.diagonal (diagonalCoordinates t) * right) *
+            left⁻¹ := by group
+    _ = left * GeneralLinearGroup.diagonal (diagonalCoordinates t ∘
           Equiv.swap (finSumFinEquiv (Sum.inr i)) (finSumFinEquiv (Sum.inr j))) * left⁻¹ := by
       rw [hsecond]
-    _ = diagGL ((diagonalCoordinates t ∘
+    _ = GeneralLinearGroup.diagonal ((diagonalCoordinates t ∘
           Equiv.swap (finSumFinEquiv (Sum.inr i)) (finSumFinEquiv (Sum.inr j))) ∘
           Equiv.swap (finSumFinEquiv (Sum.inl i)) (finSumFinEquiv (Sum.inl j))) := hfirst _
-    _ = diagGL (diagonalCoordinates (t ∘ Equiv.swap i j)) := by
+    _ = GeneralLinearGroup.diagonal (diagonalCoordinates (t ∘ Equiv.swap i j)) := by
       rw [diagonalCoordinates_comp_swaps t]
 
 private theorem differenceShortRootWeylElement_conj_mem_diagonalTorus (hij : i ≠ j)

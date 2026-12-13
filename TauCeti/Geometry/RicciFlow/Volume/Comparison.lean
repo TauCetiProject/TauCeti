@@ -5,7 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Comparison
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
 import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Geometry.RicciFlow.Volume.Density
@@ -97,28 +97,10 @@ theorem riemannianVolume_le_exp_neg_integral_of_scalarCurvature_ge
       ENNReal.ofReal (Real.exp (-(∫ t in a..b, q t))) *
         TauCeti.riemannianVolume I (TauCeti.WithMetric (g a))
           (TauCeti.WithMetric.ofWithMetric ⁻¹' S) := by
-  have hSa := hS.preimage (TauCeti.WithMetric.measurableEmbedding_ofWithMetric (g a)).measurable
-  have hSb := hS.preimage (TauCeti.WithMetric.measurableEmbedding_ofWithMetric (g b)).measurable
-  rw [riemannianVolume_eq_map_withDensity_relativeVolumeDensity (g a) (g b),
-    Measure.map_apply (TauCeti.WithMetric.measurableEmbedding_toWithMetric_ofWithMetric
-      (g a) (g b)).measurable hSb]
-  -- The change-of-metric map is toWithMetric (g b) ∘ ofWithMetric and preserves the
-  -- underlying point, so its pullback of the fixed set is ofWithMetric ⁻¹' S.
-  -- This definitional conversion exposes that set before applying withDensity_apply.
-  change ((TauCeti.riemannianVolume I (TauCeti.WithMetric (g a))).withDensity
-    (fun x ↦ ENNReal.ofReal (relativeVolumeDensity (g a) (g b) x.ofWithMetric)))
-      (TauCeti.WithMetric.ofWithMetric ⁻¹' S) ≤ _
-  rw [withDensity_apply _ hSa]
-  calc
-    _ ≤ ∫⁻ _ in TauCeti.WithMetric.ofWithMetric ⁻¹' S,
-        ENNReal.ofReal (Real.exp (-(∫ t in a..b, q t)))
-          ∂TauCeti.riemannianVolume I (TauCeti.WithMetric (g a)) := by
-      apply setLIntegral_mono' hSa
-      intro x hx
-      exact ENNReal.ofReal_le_ofReal
-        (relativeVolumeDensity_le_exp_neg_integral_of_scalarCurvature_ge hab x.ofWithMetric
-          (fun t ht ↦ hg t ht _ hx) hq hqInt (fun t ht ↦ hscalar t ht _ hx))
-    _ = _ := setLIntegral_const _ _
+  exact (g a).riemannianVolume_preimage_ofWithMetric_le_mul_of_relativeVolumeDensity_le
+    (g b) hS _ fun x hx ↦ ENNReal.ofReal_le_ofReal
+      (relativeVolumeDensity_le_exp_neg_integral_of_scalarCurvature_ge hab x
+        (fun t ht ↦ hg t ht _ hx) hq hqInt (fun t ht ↦ hscalar t ht _ hx))
 
 /-- A constant scalar-curvature lower bound gives an exponential fixed-set
 volume-growth bound, with no sign restriction on the lower bound. -/

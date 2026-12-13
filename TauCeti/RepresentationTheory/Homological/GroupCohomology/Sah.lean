@@ -45,6 +45,8 @@ subgroup `L` vanishes has a representative vanishing on `L`, and if every elemen
   a ring with `r - 1` a unit, through `TauCeti.smul_comm_of_smul_eq` and
   `TauCeti.bijective_smul_sub_of_smul_eq`.
 * `groupCohomology.IsCocycle₁.isCoboundary₁_of_commute`: Sah's lemma, for `z` central in `G`.
+* `groupCohomology.subsingleton_H1_of_commute`: Sah's lemma for a representation `A`,
+  `H¹(G, A) = 0` when `z` is central and `A.ρ z - 1` is bijective.
 
 ## Provenance
 
@@ -109,5 +111,32 @@ theorem IsCocycle₁.isCoboundary₁_of_commute (hc : IsCocycle₁ c) {z : G}
   hc.isCoboundary₁_of_bijective
     (fun g => by rw [(hzG g).eq, inv_mul_cancel, map_one_of_isCocycle₁ hc])
     (fun g m => by rw [← mul_smul, (hzG g).eq, mul_smul]) hbij
+
+end groupCohomology
+
+namespace groupCohomology
+
+universe u
+
+/-- **Sah's lemma for a representation.** If `z` is central in `G` and `A.ρ z - 1` is bijective,
+then `H¹(G, A) = 0`. This is `IsCocycle₁.isCoboundary₁_of_commute` for the action of `G` on `A`
+through `A.ρ`. -/
+theorem subsingleton_H1_of_commute {k G : Type u} [CommRing k] [Group G] (A : Rep.{u} k G)
+    {z : G} (hzG : ∀ g, Commute z g) (hbij : Function.Bijective (A.ρ z - 1 : Module.End k A)) :
+    Subsingleton (H1 A) := by
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  induction x using H1_induction_on with | h f => ?_
+  rw [H1π_eq_zero_iff]
+  -- view `A` as a `G`-module through `A.ρ`, so that the cocycle form above applies
+  let : DistribMulAction G A := DistribMulAction.compHom A A.ρ
+  have smul_def (g : G) (m : A) : g • m = A.ρ g m := rfl
+  have hc : IsCocycle₁ (f : G → A) := fun g h ↦ by
+    simpa [smul_def] using (mem_cocycles₁_iff (f : G → A)).1 f.property g h
+  have hbij' : Function.Bijective fun m : A ↦ z • m - m := by
+    convert hbij using 1
+    ext m
+    simp [smul_def]
+  obtain ⟨m, hm⟩ := hc.isCoboundary₁_of_commute hzG hbij'
+  exact ⟨m, funext fun g ↦ by simpa [smul_def] using hm g⟩
 
 end groupCohomology

@@ -17,6 +17,9 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   logarithms within `log c`.
 * `Real.log_natCast_floor_le_log`: `log ⌊x⌋₊ ≤ log x` for `x ≥ 1`.
 * `Real.log_natCast_le_log_natCast`: `log` is monotone on the natural numbers, including at `0`.
+* `Real.log_one_add_mul_le` and `Real.log_one_add_mul_add_le`: `log (1 + a b)` and
+  `log (1 + a b' + c)` are bounded above by `log (1 + a) + log b` and
+  `log (1 + a) + log (b + c)`, for nonnegative `a`, `b'`, `c`, `b ≥ 1` and `b' + 1 ≤ b`.
 * `Real.mul_log_div`: `x log (x / y) = x log x - x log y` for `y ≠ 0`, including `x = 0`.
 * `NNReal.log_units_mul`: the logarithm of a product of units of `ℝ≥0` is the sum of the
   logarithms.
@@ -63,6 +66,18 @@ theorem mul_log_div (x : ℝ) {y : ℝ} (hy : y ≠ 0) : x * log (x / y) = x * l
   rcases eq_or_ne x 0 with rfl | hx
   · simp
   · rw [log_div hx hy, mul_sub]
+
+/-- `log (1 + a b) ≤ log (1 + a) + log b` for `a ≥ 0` and `b ≥ 1`. -/
+theorem log_one_add_mul_le {a b : ℝ} (ha : 0 ≤ a) (hb : 1 ≤ b) :
+    log (1 + a * b) ≤ log (1 + a) + log b := by
+  rw [← log_mul (by positivity) (by positivity)]
+  exact log_le_log (by positivity) (by nlinarith)
+
+/-- `log (1 + a b' + c) ≤ log (1 + a) + log (b + c)` for `a, b', c ≥ 0` and `b' + 1 ≤ b`. -/
+theorem log_one_add_mul_add_le {a b b' c : ℝ} (ha : 0 ≤ a) (hb' : 0 ≤ b') (hc : 0 ≤ c)
+    (hb : b' + 1 ≤ b) : log (1 + a * b' + c) ≤ log (1 + a) + log (b + c) := by
+  rw [← log_mul (by positivity) (by linarith)]
+  exact log_le_log (by positivity) (by nlinarith)
 
 /-- The logarithmic time `log (1 + r)` of a nonnegative `r` is nonnegative, so it survives the
 round trip through `ℝ≥0`. -/
