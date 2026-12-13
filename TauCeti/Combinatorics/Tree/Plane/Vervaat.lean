@@ -174,10 +174,22 @@ end List
 
 namespace TauCeti.PlaneTree
 
+private theorem vervaatIndex_bounds {w : List ℕ} {n : ℕ}
+    (hw : w ≠ []) (hlen : w.length = n) :
+    1 ≤ w.vervaatIndex ∧ w.vervaatIndex ≤ n :=
+  ⟨List.one_le_vervaatIndex w, hlen ▸ List.vervaatIndex_le_length hw⟩
+
+private theorem complement_shift {n v : ℕ} (hv : 1 ≤ v) (hvn : v ≤ n) :
+    v + (n - v) % n = n ∧ n - (n - v) % n = v := by
+  by_cases hend : v = n
+  · simp [hend]
+  · rw [Nat.mod_eq_of_lt (by omega : n - v < n)]
+    omega
+
 private theorem mark_eq_complement_vervaatIndex {n : ℕ} (t : PlaneTree Unit)
     (ht : t.size = n) (i : Fin n) :
     (i : ℕ) = (n - (t.degrees.rotate i).vervaatIndex) % n := by
-  let w := t.degrees.rotate (i : ℕ)
+  set w := t.degrees.rotate (i : ℕ)
   have hn : 0 < n := by rw [← ht]; exact t.size_pos
   have hlen : w.length = n := by simp [w, ht]
   have hsum : w.sum + 1 = w.length := by
@@ -201,10 +213,7 @@ private theorem mark_eq_complement_vervaatIndex {n : ℕ} (t : PlaneTree Unit)
     have hu := (List.isForestCode_one_rotate_iff hsum
       (i := (n - (i : ℕ)) % n) (by simpa only [hlen] using Nat.mod_lt (n - (i : ℕ)) hn)).1 hcode
     simpa only [hlen] using hu
-  have hvi := List.vervaatIndex_le_length hw
-  have hvi_one := List.one_le_vervaatIndex w
-  rw [hlen] at hvi
-  change (i : ℕ) = (n - w.vervaatIndex) % n
+  obtain ⟨hvi_one, hvi⟩ := vervaatIndex_bounds hw hlen
   by_cases hend : w.vervaatIndex = n
   · simp only [hend, Nat.sub_self, Nat.zero_mod]
     have hcomp : (n - (i : ℕ)) % n = 0 := by simpa only [hend, Nat.mod_self] using hshift
@@ -222,6 +231,23 @@ private theorem mark_eq_complement_vervaatIndex {n : ℕ} (t : PlaneTree Unit)
       rw [Nat.mod_eq_of_lt (by omega : n - w.vervaatIndex < n)]
       omega
 
+private theorem inverse_data_of_rotate_eq {n : ℕ} {t : PlaneTree Unit}
+    (ht : t.size = n) {i : Fin n} {w : List ℕ} (hrot : t.degrees.rotate i = w) :
+    (i : ℕ) = (n - w.vervaatIndex) % n ∧ t.degrees = w.rotate w.vervaatIndex := by
+  have hi := mark_eq_complement_vervaatIndex t ht i
+  rw [hrot] at hi
+  refine ⟨hi, ?_⟩
+  have hlen : w.length = n := by
+    rw [← hrot, List.length_rotate, t.length_degrees, ht]
+  have hw : w ≠ [] := by
+    intro hnil
+    rw [hnil] at hlen
+    simp only [List.length_nil] at hlen
+    omega
+  obtain ⟨hvi_one, hvi⟩ := vervaatIndex_bounds hw hlen
+  have hb := List.rotate_eq_iff.1 hrot
+  rwa [hlen, Nat.mod_eq_of_lt i.isLt, hi, (complement_shift hvi_one hvi).2] at hb
+
 /-- Rotation of depth-first degree words is injective on plane trees of a fixed size with a
 marked index, and its range is exactly the words of that length whose letters sum to one less
 than their length. At size zero the domain and codomain are both empty, by `Fin 0` and the
@@ -234,7 +260,7 @@ theorem injective_rotate_degrees (n : ℕ) :
         {w : List ℕ | w.length = n ∧ w.sum + 1 = n} := by
   constructor
   · rintro ⟨⟨s, hs⟩, i⟩ ⟨⟨t, ht⟩, j⟩ hrot
-    change s.degrees.rotate (i : ℕ) = t.degrees.rotate (j : ℕ) at hrot
+    dsimp only at hrot
     have hij : (i : ℕ) = (j : ℕ) := by
       rw [mark_eq_complement_vervaatIndex s hs i, mark_eq_complement_vervaatIndex t ht j, hrot]
     have hij' : i = j := Fin.ext hij
@@ -260,17 +286,11 @@ theorem injective_rotate_degrees (n : ℕ) :
       have hn : 0 < n := by omega
       let i : Fin n := ⟨(n - w.vervaatIndex) % n, Nat.mod_lt _ hn⟩
       refine ⟨⟨⟨t, hts⟩, i⟩, ?_⟩
-      change t.degrees.rotate ((n - w.vervaatIndex) % n) = w
+      dsimp only [Fin.val_mk]
       rw [ht, List.rotate_rotate]
       have hw : w ≠ [] := by rintro rfl; simp at hsum
-      have hvi := List.vervaatIndex_le_length hw
-      have hvi_one := List.one_le_vervaatIndex w
-      have hshift : w.vervaatIndex + (n - w.vervaatIndex) % n = n := by
-        by_cases hend : w.vervaatIndex = n
-        · simp [hend]
-        · rw [Nat.mod_eq_of_lt (by omega : n - w.vervaatIndex < n)]
-          omega
-      rw [hshift, ← hlen, List.rotate_length]
+      obtain ⟨hvi_one, hvi⟩ := vervaatIndex_bounds hw hlen
+      rw [(complement_shift hvi_one hvi).1, ← hlen, List.rotate_length]
 
 /-- The canonical equivalence between plane trees of size `n` with a marked index and degree
 words of length `n` satisfying `w.sum + 1 = n`. The forward map rotates the tree's degree word by
@@ -278,31 +298,24 @@ the mark. -/
 noncomputable def markedTreeEquivRotatedDegrees (n : ℕ) :
     {t : PlaneTree Unit // t.size = n} × Fin n ≃
       {w : List ℕ // w.length = n ∧ w.sum + 1 = n} :=
-  Equiv.ofBijective
-    (fun p ↦ ⟨p.1.val.degrees.rotate p.2, by
-      have hmem : p.1.val.degrees.rotate (p.2 : ℕ) ∈ Set.range
-          (fun q : {t : PlaneTree Unit // t.size = n} × Fin n ↦
-            q.1.val.degrees.rotate q.2) := ⟨p, rfl⟩
-      rw [(injective_rotate_degrees n).2] at hmem
-      exact hmem⟩)
-    (by
-      constructor
-      · intro p q hpq
-        exact (injective_rotate_degrees n).1 (congrArg Subtype.val hpq)
-      · intro w
-        have hmem : w.val ∈ Set.range (fun p : {t : PlaneTree Unit // t.size = n} × Fin n ↦
-            p.1.val.degrees.rotate p.2) := by
-          rw [(injective_rotate_degrees n).2]
-          exact w.property
-        obtain ⟨p, hp⟩ := hmem
-        exact ⟨p, Subtype.ext hp⟩)
+  (Equiv.ofInjective _ (injective_rotate_degrees n).1).trans
+    (Set.equivOfEq (injective_rotate_degrees n).2)
 
 /-- The forward map of `markedTreeEquivRotatedDegrees` is rotation by the mark. -/
 @[simp] theorem markedTreeEquivRotatedDegrees_apply (n : ℕ)
     (p : {t : PlaneTree Unit // t.size = n} × Fin n) :
     (markedTreeEquivRotatedDegrees n p : List ℕ) = p.1.val.degrees.rotate p.2 := by
-  rw [markedTreeEquivRotatedDegrees]
   rfl
+
+private theorem markedTreeEquivRotatedDegrees_symm_data {n : ℕ}
+    (w : {w : List ℕ // w.length = n ∧ w.sum + 1 = n}) :
+    ((((markedTreeEquivRotatedDegrees n).symm w).2 : Fin n) : ℕ) =
+        (n - w.val.vervaatIndex) % n ∧
+      ((markedTreeEquivRotatedDegrees n).symm w).1.val.degrees =
+        w.val.rotate w.val.vervaatIndex := by
+  apply inverse_data_of_rotate_eq ((markedTreeEquivRotatedDegrees n).symm w).1.property
+  rw [← markedTreeEquivRotatedDegrees_apply]
+  exact congrArg Subtype.val ((markedTreeEquivRotatedDegrees n).apply_symm_apply w)
 
 /-- The tree recovered by the inverse marked-tree equivalence has the degree word obtained by
 rotating the input at its Vervaat index. At the endpoint index this is rotation by the word's
@@ -310,48 +323,15 @@ length, hence the identity. -/
 @[simp] theorem markedTreeEquivRotatedDegrees_symm_apply_degrees {n : ℕ}
     (w : {w : List ℕ // w.length = n ∧ w.sum + 1 = n}) :
     ((markedTreeEquivRotatedDegrees n).symm w).1.val.degrees =
-      w.val.rotate w.val.vervaatIndex := by
-  let p := (markedTreeEquivRotatedDegrees n).symm w
-  have hforward : p.1.val.degrees.rotate p.2 = w.val := by
-    have h := congrArg Subtype.val ((markedTreeEquivRotatedDegrees n).apply_symm_apply w)
-    exact h
-  have hback : p.1.val.degrees =
-      w.val.rotate (n - ((n - w.val.vervaatIndex) % n)) := by
-    have hb := List.rotate_eq_iff.1 hforward
-    rw [w.property.1, Nat.mod_eq_of_lt p.2.isLt,
-      mark_eq_complement_vervaatIndex p.1.val p.1.property p.2, hforward] at hb
-    exact hb
-  have hn : 0 < n := by omega
-  have hw : w.val ≠ [] := by
-    intro hnil
-    have hlength := w.property.1
-    rw [hnil] at hlength
-    simp only [List.length_nil] at hlength
-    omega
-  have hvi := List.vervaatIndex_le_length hw
-  have hvi_one := List.one_le_vervaatIndex w.val
-  rw [w.property.1] at hvi
-  change p.1.val.degrees = w.val.rotate w.val.vervaatIndex
-  by_cases hend : w.val.vervaatIndex = n
-  · simpa [hend] using hback
-  · have hvilt : w.val.vervaatIndex < n := by omega
-    have hcompl : n - w.val.vervaatIndex < n := by omega
-    rw [Nat.mod_eq_of_lt hcompl] at hback
-    have harith : n - (n - w.val.vervaatIndex) = w.val.vervaatIndex := by omega
-    rwa [harith] at hback
+      w.val.rotate w.val.vervaatIndex :=
+  (markedTreeEquivRotatedDegrees_symm_data w).2
 
 /-- The mark recovered by the inverse marked-tree equivalence is the complementary cyclic shift
 `(n - w.vervaatIndex) % n`. The recovered mark is zero when the Vervaat index equals `n`. -/
 @[simp] theorem markedTreeEquivRotatedDegrees_symm_apply_mark {n : ℕ}
     (w : {w : List ℕ // w.length = n ∧ w.sum + 1 = n}) :
     ((((markedTreeEquivRotatedDegrees n).symm w).2 : Fin n) : ℕ) =
-      (n - w.val.vervaatIndex) % n := by
-  let p := (markedTreeEquivRotatedDegrees n).symm w
-  have hforward : p.1.val.degrees.rotate p.2 = w.val := by
-    have h := congrArg Subtype.val ((markedTreeEquivRotatedDegrees n).apply_symm_apply w)
-    exact h
-  have hmark := mark_eq_complement_vervaatIndex p.1.val p.1.property p.2
-  rw [hforward] at hmark
-  exact hmark
+      (n - w.val.vervaatIndex) % n :=
+  (markedTreeEquivRotatedDegrees_symm_data w).1
 
 end TauCeti.PlaneTree
