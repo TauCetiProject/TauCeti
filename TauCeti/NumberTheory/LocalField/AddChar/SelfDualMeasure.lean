@@ -478,6 +478,7 @@ theorem fourierCompactlySupported_compactlySupportedRep (hψ : Continuous ψ) (h
     Fourier.fourierIntegral_eq_vectorFourierIntegral] using h
 
 /-- **Fourier inversion on `S(K)`**: `𝓕 (𝓕 f) = f (-·)`, the translate of `f` by the unit `-1`. -/
+@[simp]
 theorem fourierCompactlySupported_fourierCompactlySupported (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (f : compactlySupported ℂ K E) :
     fourierCompactlySupported ψ hψ h1 (fourierCompactlySupported ψ hψ h1 f) =
