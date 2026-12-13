@@ -47,6 +47,8 @@ Minimal solutions, the converse direction and Pincherle's theorem are in
 * `TauCeti.eq_contsAux_of_recurrence` — any solution `f` of `f(n + 1) = bₙ f(n) + aₙ f(n - 1)`
   (`n ≥ 1`) satisfies `f(n) = Aₙ₋₁ f(0) + Bₙ₋₁ f(1)`.
 * `TauCeti.contFrac_contsAux_det` — `Aₘ₋₁ Bₘ - Bₘ₋₁ Aₘ = (-1)^m ∏_{j = 1}^m aⱼ`.
+* `TauCeti.contFrac_convs_eq_zero_of_partDen_eq_zero` — if all partial denominators vanish, every
+  convergent is `0`.
 * `TauCeti.contFrac_convs_stable_of_partNum_eq_zero` — if `a_N = 0` with `N ≥ 1`, the convergent
   of any index `n ≥ N - 1` with `Bₙ ≠ 0` equals the one of index `N - 1`.
 * `TauCeti.casoratian_of_recurrence`, `TauCeti.casoratian_contFrac_contsAux_b` — the Casoratian
@@ -187,6 +189,21 @@ theorem eq_contsAux_of_recurrence {a b f : ℕ → K} (hf : IsRecurrenceSolution
       hf.eq (Nat.succ_pos m), hm1, ih1, ih0]
     simp only [Nat.succ_eq_add_one, mul_add, add_mul, mul_assoc]
     abel
+
+/-- If all partial denominators `bₙ` (`n ≥ 1`) vanish, every convergent of `contFrac a b` is `0`:
+at each index one of the continuants `Aₙ`, `Bₙ` vanishes. -/
+theorem contFrac_convs_eq_zero_of_partDen_eq_zero {a b : ℕ → K}
+    (hb : ∀ ⦃n : ℕ⦄, 1 ≤ n → b n = 0) (n : ℕ) : (contFrac a b).convs n = 0 := by
+  have key (m : ℕ) : ((contFrac a b).contsAux m).a = 0 ∨ ((contFrac a b).contsAux m).b = 0 := by
+    induction m using Nat.twoStepInduction with
+    | zero => simp
+    | one => simp
+    | more m ih0 _ =>
+      rw [GenContFract.contsAux_recurrence (contFrac_s_get? a b m) rfl rfl,
+        hb (Nat.le_add_left 1 m), zero_mul, zero_add, zero_mul, zero_add]
+      rcases ih0 with h | h <;> simp [h]
+  rw [contFrac_convs_eq]
+  rcases key (n + 1) with h | h <;> simp [h]
 
 end DivisionRing
 

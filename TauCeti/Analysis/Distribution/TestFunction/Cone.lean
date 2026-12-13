@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.Homotopy
 public import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Distribution.TestFunction.Basic
+import TauCeti.Analysis.Distribution.TestFunction.TopDegree
 
 /-!
 # The cone over a current
@@ -80,6 +81,11 @@ topologies.
   Poincaré lemma on star-convex open sets.
 * `Distribution.mass_comp_coneCLM_le`, `Distribution.mass_cone_le`: `M(δ_p × T) ≤ r M(T) / (k + 1)`.
 
+Compactly supported positive-degree currents of degree at least the ambient dimension are
+recovered by coning their boundary. Consequently the boundary determines such a current, its
+support lies in the convex hull of the boundary support, and cones on closed positive-degree
+currents one degree lower are independent of the vertex.
+
 ## References
 
 * H. Federer, *Geometric Measure Theory*, §4.1.11 (the cone over a current, its boundary and its
@@ -121,11 +127,6 @@ private theorem hasFDerivAt_coneMap (p x : E) (t : ℝ) :
 private theorem fderiv_coneMap_apply (p x : E) (t : ℝ) (v : E) (s : ℝ) :
     fderiv ℝ (coneMap p) (x, t) (v, s) = t • v + s • (x - p) := by
   simp [(hasFDerivAt_coneMap p x t).fderiv]
-
-private theorem fderiv_coneMap_comp_inl (p x : E) (t : ℝ) :
-    (fderiv ℝ (coneMap p) (x, t)).comp (.inl ℝ E ℝ) = t • ContinuousLinearMap.id ℝ E := by
-  ext v
-  simp [fderiv_coneMap_apply]
 
 /-- The integrand of the cone operator. -/
 private theorem curryLeft_pullback_coneMap_apply (ω : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F)) (x : E)
@@ -622,6 +623,69 @@ theorem dsupport_cone_subset_ball {r : ℝ} {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ]
   dsupport_cone_subset_of_segment_subset fun _ hx ↦
     (convex_ball p r).segment_subset
       (Metric.mem_ball_self (Metric.pos_of_mem_ball (hT hx))) (hT hx)
+
+/-- Coning the boundary recovers a compactly supported positive-degree current whose degree is
+at least the ambient dimension, in any open set. The vertex can be chosen arbitrarily. -/
+theorem cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport
+    [FiniteDimensional ℝ E] [CompleteSpace F] [IsTopologicalAddGroup G]
+    (hdim : Module.finrank ℝ E ≤ k + 1) (p : E)
+    {Q : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G} (hQ : IsCompact (dsupport Q))
+    (hQΩ : dsupport Q ⊆ Ω) : cone p (Q ∘L extDerivCLM) = Q := by
+  have hc : cone p Q = 0 := by
+    ext ω : 1
+    have hω := ω.eq_zero_of_finrank_lt (by simpa using Nat.lt_succ_of_le hdim)
+    simp [hω]
+  simpa [hc] using cone_comp_extDerivCLM_add_cone_comp_extDerivCLM (p := p) Q hQ hQΩ
+
+/-- On any open set, the boundary determines a compactly supported positive-degree current
+whose degree is at least the ambient dimension. -/
+theorem eq_of_comp_extDerivCLM_eq_of_isCompact_dsupport
+    [FiniteDimensional ℝ E] [CompleteSpace F] [IsTopologicalAddGroup G]
+    (hdim : Module.finrank ℝ E ≤ k + 1)
+    {Q S : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G} (hQ : IsCompact (dsupport Q))
+    (hQΩ : dsupport Q ⊆ Ω) (hS : IsCompact (dsupport S)) (hSΩ : dsupport S ⊆ Ω)
+    (h : Q ∘L extDerivCLM = S ∘L extDerivCLM) : Q = S := by
+  rw [← cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport hdim (0 : E) hQ hQΩ, h,
+    cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport hdim 0 hS hSΩ]
+
+/-- Every vertex gives the same cone on a closed positive-degree current whose cone degree
+is at least the dimension of the ambient space, on any open set. -/
+theorem cone_eq_cone_of_comp_extDerivCLM_eq_zero
+    [FiniteDimensional ℝ E] [CompleteSpace F] [IsTopologicalAddGroup G]
+    (hdim : Module.finrank ℝ E ≤ k + 2) (p q : E)
+    {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G}
+    (hd : T ∘L extDerivCLM = 0) : cone p T = cone q T := by
+  by_cases hc : IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
+  · obtain ⟨S, hsub, hres, hclosed⟩ :=
+      exists_comp_monoCLM_eq_of_isCompact_dsupport T hc.1 hc.2
+    have hS : IsCompact (dsupport S) := hc.1.of_isClosed_subset isClosed_dsupport hsub
+    have hdS := hclosed hd
+    have heq : cone p S = cone q S :=
+      eq_of_comp_extDerivCLM_eq_of_isCompact_dsupport hdim
+        (isCompact_dsupport_cone p S) (subset_univ _) (isCompact_dsupport_cone q S) (subset_univ _)
+        (by rw [cone_comp_extDerivCLM_of_comp_extDerivCLM_eq_zero S hS (subset_univ _) hdS,
+          cone_comp_extDerivCLM_of_comp_extDerivCLM_eq_zero S hS (subset_univ _) hdS])
+    have := congrArg (fun Q ↦ Q ∘L (monoCLM ℝ : 𝓓(Ω, _) →L[ℝ] _)) heq
+    simpa only [cone_comp_monoCLM (hsub.trans hc.2), hres] using this
+  · simp [cone_of_not_isCompact_and_subset hc]
+
+/-- The support of a compactly supported positive-degree current whose degree is at least the
+ambient dimension lies in the convex hull of its boundary support. -/
+theorem dsupport_subset_convexHull_dsupport_comp_extDerivCLM
+    [FiniteDimensional ℝ E] [CompleteSpace F] [IsTopologicalAddGroup G]
+    (hdim : Module.finrank ℝ E ≤ k + 1)
+    {Q : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G} (hQ : IsCompact (dsupport Q))
+    (hQΩ : dsupport Q ⊆ Ω) :
+    dsupport Q ⊆ convexHull ℝ (dsupport (Q ∘L extDerivCLM)) := by
+  rcases (dsupport (Q ∘L extDerivCLM)).eq_empty_or_nonempty with h | ⟨p, hp⟩
+  · have hd := eq_zero_of_dsupport_subset_empty h.le
+    have hzero := (cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport hdim (0 : E) hQ hQΩ).symm
+    rw [hd, cone_zero] at hzero
+    simp [hzero]
+  · have hs : dsupport (cone p (Q ∘L extDerivCLM)) ⊆ convexHull ℝ (dsupport (Q ∘L extDerivCLM)) :=
+      dsupport_cone_subset_of_segment_subset fun _ hx ↦
+        (convex_convexHull ℝ _).segment_subset (subset_convexHull ℝ _ hp) (subset_convexHull ℝ _ hx)
+    rwa [cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport hdim p hQ hQΩ] at hs
 
 /-- Evaluating `cone p` on a point current `ω ↦ ℓ (ω x)` (`x ∈ Ω`) gives the radial integral
 `ℓ (poincareHomotopy p ω x)` along `[p, x]`. -/

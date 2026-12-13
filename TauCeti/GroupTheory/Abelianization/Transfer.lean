@@ -116,15 +116,8 @@ theorem transfer_top :
     transfer (⊤ : Subgroup G) =
       (Subgroup.topEquiv : (⊤ : Subgroup G) ≃* G).symm.abelianizationCongr.toMonoidHom := by
   refine hom_ext _ _ (MonoidHom.ext fun g ↦ ?_)
-  have : Subsingleton (G ⧸ (⊤ : Subgroup G)) := QuotientGroup.subsingleton_quotient_top
-  have hbij : Function.Bijective fun _ : Unit ↦ ((1 : G) : G ⧸ (⊤ : Subgroup G)) :=
-    ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun q ↦ ⟨(), Subsingleton.elim _ _⟩⟩
   rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, transfer_of,
-    Group.abelianizationCongr_of,
-    MonoidHom.transfer_eq_prod_of_bijective _ (fun _ : Unit ↦ (1 : G)) hbij g id
-      (fun _ ↦ Subsingleton.elim _ _)]
-  simp only [Finset.univ_unique, PUnit.default_eq_unit, inv_one, one_mul, mul_one,
-    Finset.prod_singleton]
+    Group.abelianizationCongr_of, MonoidHom.transfer_top]
   exact congrArg of ((Subgroup.topEquiv : (⊤ : Subgroup G) ≃* G).symm_apply_eq.mpr (by simp)).symm
 
 /-- **Transitivity of the abelianized transfer.** For `K ≤ H ≤ G` with `K` of finite index in `G`,
@@ -174,12 +167,9 @@ element of `Gᵃᵇ` to the `[G : H]`-th power. -/
 @[simp]
 theorem map_subtype_transfer (H : Subgroup G) [H.FiniteIndex] (x : Group.Abelianization G) :
     map H.subtype (transfer H x) = x ^ H.index := by
-  classical
   obtain ⟨g, rfl⟩ : ∃ g, of g = x := QuotientGroup.mk_surjective x
-  let := H.fintypeQuotientOfFiniteIndex
-  rw [transfer_eq_prod_quotient_orbitRel_zpowers_quot, map_prod]
-  simp only [map_of, Subgroup.coe_subtype, of_inv_mul_mul, map_pow, Finset.prod_pow_eq_pow_sum,
-    ← Subgroup.index_eq_sum_minimalPeriod H g]
+  rw [transfer_of, ← MonoidHom.comp_apply, ← MonoidHom.transfer_comp, map_comp_of,
+    MonoidHom.transfer_comp_subtype]
 
 /-! ### Transfer along an injective homomorphism -/
 

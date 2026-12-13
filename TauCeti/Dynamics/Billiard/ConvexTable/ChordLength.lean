@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.BilliardMap
 import Mathlib.Analysis.Calculus.TangentCone.Real
-import TauCeti.Analysis.Calculus.Deriv.NormSub
+import TauCeti.Analysis.Calculus.Deriv.Norm.Sub
 import TauCeti.Dynamics.Billiard.GeneratingFunction
 import TauCeti.Topology.Order.OrderClosed
 

@@ -209,6 +209,13 @@ theorem botSimplex_obj_botOrdinal_obj (p : plus ⟶ minus) :
     botSimplex.obj (botOrdinal.obj p) = p :=
   Functor.congr_obj botOrdinal_comp_botSimplex p
 
+/-- Path length is determined by the size of its bot ordinal interpretation. -/
+theorem length_eq_botOrdinal_obj (p : plus ⟶ minus) :
+    p.length = 2 * (botOrdinal.obj p).obj.len + 1 := by
+  have h := congrArg Quiver.Path.length (botSimplex_obj_botOrdinal_obj p)
+  rw [length_botSimplex_obj] at h
+  exact h.symm
+
 /-- Concrete bottom-preserving ordinal interpretation is an isomorphism of
 categories, so it is full and faithful as well as bijective on mixed paths. -/
 instance : botOrdinal.IsIso := by

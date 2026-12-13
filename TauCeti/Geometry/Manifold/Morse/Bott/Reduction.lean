@@ -97,6 +97,9 @@ corrections.
   both receives and emits trajectories.
 * `TauCeti.BottChainData.reductionHomotopyEquiv`: the homotopy equivalence of Bott chain complexes
   given by the reduction, for graded chains and contractions.
+* `TauCeti.BottChainData.reductionOfTransferEq`,
+  `TauCeti.BottChainData.reductionHomotopyEquivOfTransferEq`: the reduction and the homotopy
+  equivalence onto given Bott data, typically a finite model, equal to the transferred data.
 
 ## Main results
 
@@ -390,6 +393,37 @@ theorem reduction_homotopy :
         (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
           (B.diagonalContraction c).homotopy := by
   rw [reduction, LinearSpecialContraction.copy_homotopy, LinearSpecialContraction.perturb_homotopy]
+
+section TransferEq
+
+variable {B' : BottChainData R ι N} (h : B.transfer c = B')
+
+/-- **The reduction onto known Bott data.** If the transferred Bott data are some given Bott data
+`B'`, typically a finite model, the reduction `TauCeti.BottChainData.reduction` is a special
+contraction of the Bott differential of `B` onto that of `B'`, with the same inclusion, projection
+and homotopy. -/
+noncomputable def reductionOfTransferEq : LinearSpecialContraction B.differential B'.differential :=
+  (B.reduction c v hv).copy _ _ _ rfl (by rw [h]) rfl rfl rfl
+
+/-- The inclusion of the reduction onto known Bott data is that of the reduction. -/
+@[simp]
+theorem reductionOfTransferEq_incl :
+    (B.reductionOfTransferEq c v hv h).incl = (B.reduction c v hv).incl :=
+  LinearSpecialContraction.copy_incl ..
+
+/-- The projection of the reduction onto known Bott data is that of the reduction. -/
+@[simp]
+theorem reductionOfTransferEq_proj :
+    (B.reductionOfTransferEq c v hv h).proj = (B.reduction c v hv).proj :=
+  LinearSpecialContraction.copy_proj ..
+
+/-- The homotopy of the reduction onto known Bott data is that of the reduction. -/
+@[simp]
+theorem reductionOfTransferEq_homotopy :
+    (B.reductionOfTransferEq c v hv h).homotopy = (B.reduction c v hv).homotopy :=
+  LinearSpecialContraction.copy_homotopy ..
+
+end TransferEq
 
 /-- **Cascades lower the value**: the cascade map from `C` to `D` vanishes unless `v D < v C`. -/
 theorem cascade_eq_zero {C D : ι} (h : v C ≤ v D) : B.cascade c C D = 0 := by
@@ -738,5 +772,60 @@ theorem reductionHomotopyEquiv_homotopyHomInvId_hom_apply {i j : ℤ} (hij : i +
     zero_add, add_zero]
   exact B.chainComplexHomotopy_hom_apply B hboundary hpushforward hboundary hpushforward _ _ _ _
     _ hij x
+
+section TransferEq
+
+variable {B' : BottChainData R ι N} (h : B.transfer c = B')
+  (hboundary' : ∀ C j, ∀ y ∈ T C j, B'.boundary C y ∈ T C (j - 1))
+  (hpushforward' : ∀ C D j, ∀ y ∈ T C j,
+    B'.pushforward C D y ∈ T D (j + bottDegreeShift B'.rank C D))
+
+/-- **The reduction of the Bott chain complex onto known Bott data.** Under the hypotheses of
+`TauCeti.BottChainData.reductionHomotopyEquiv`, if the transferred Bott data are some given Bott
+data `B'`, typically a finite model, graded in the same way, the reduction is a homotopy
+equivalence from the Bott chain complex of `B` to that of `B'`. Its chain maps are the projection
+and inclusion of `TauCeti.BottChainData.reductionOfTransferEq`. -/
+noncomputable def reductionHomotopyEquivOfTransferEq :
+    HomotopyEquiv (B.chainComplex hboundary hpushforward)
+      (B'.chainComplex hboundary' hpushforward') :=
+  (B.reductionHomotopyEquiv c v hv hboundary hpushforward hincl hproj hhomotopy).trans <|
+    HomotopyEquiv.ofIso <|
+      (B.transfer c).chainComplexIsoOfLinearEquiv B' _ _ hboundary' hpushforward'
+        (LinearEquiv.refl R _) (fun k ↦ by subst h; exact Submodule.map_id _)
+        (fun x ↦ by rw [h, LinearEquiv.refl_apply, LinearEquiv.refl_apply])
+
+/-- The chain map from the Bott chain complex of `B` to that of `B'` is the projection of the
+reduction on chains. -/
+@[simp]
+theorem reductionHomotopyEquivOfTransferEq_hom_f_apply (k : ℤ) (x : B.totalDegree S k) :
+    (((B.reductionHomotopyEquivOfTransferEq c v hv hboundary hpushforward hincl hproj hhomotopy h
+        hboundary' hpushforward').hom.f k).hom x : B'.totalDegree T k).val =
+      (B.reductionOfTransferEq c v hv h).proj x.val := by
+  simp only [reductionHomotopyEquivOfTransferEq, HomotopyEquiv.trans_hom, HomotopyEquiv.ofIso,
+    HomologicalComplex.comp_f, ModuleCat.hom_comp]
+  rw [reductionOfTransferEq_proj,
+    ← B.reductionHomotopyEquiv_hom_f_apply c v hv hboundary hpushforward hincl hproj hhomotopy k x]
+  -- What remains is definitional, which `rw` cannot see through (the chains of the complexes
+  -- are only definitionally the total-degree submodules): the isomorphism is
+  -- `LinearEquiv.refl` on chains, which is the identity by definition.
+  exact (B.transfer c).chainComplexIsoOfLinearEquiv_hom_f_apply B' _ _ _ _ _ _ _ k _
+
+/-- The chain map from the Bott chain complex of `B'` to that of `B` is the inclusion of the
+reduction on chains. -/
+@[simp]
+theorem reductionHomotopyEquivOfTransferEq_inv_f_apply (k : ℤ) (y : B'.totalDegree T k) :
+    (((B.reductionHomotopyEquivOfTransferEq c v hv hboundary hpushforward hincl hproj hhomotopy h
+        hboundary' hpushforward').inv.f k).hom y : B.totalDegree S k).val =
+      (B.reductionOfTransferEq c v hv h).incl y.val := by
+  simp only [reductionHomotopyEquivOfTransferEq, HomotopyEquiv.trans_inv, HomotopyEquiv.ofIso,
+    HomologicalComplex.comp_f, ModuleCat.hom_comp]
+  rw [reductionOfTransferEq_incl]
+  -- As above, the inverse of the isomorphism is `(LinearEquiv.refl R _).symm` on chains, which is
+  -- the identity by definition.
+  exact (B.reductionHomotopyEquiv_inv_f_apply c v hv hboundary hpushforward hincl hproj hhomotopy k
+    _).trans (congrArg _ ((B.transfer c).chainComplexIsoOfLinearEquiv_inv_f_apply B' _ _ _ _ _ _ _
+      k _))
+
+end TransferEq
 
 end TauCeti.BottChainData

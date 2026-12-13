@@ -32,6 +32,10 @@ enters through the relations and through the specialization table
 * `TauCeti.RawPolylogSymbols.lift`: the linear map determined by values on the generators.
 * `TauCeti.RawPolylogSymbols.map`: the linear map induced by a monoid hom `F →* K`, for
   instance a field embedding, acting on both arguments of every generator.
+* `TauCeti.RawPolylogSymbols.single₀` and `TauCeti.RawPolylogSymbols.double₀`: the symbols of
+  elements of a group with zero, with the convention that a symbol with an argument `0` is the
+  zero vector. Functional equations are written with them, since their arguments are values of
+  rational functions such as cross-ratios.
 
 ## Main results
 
@@ -183,6 +187,72 @@ theorem map_comp (g : K →* L) (f : F →* K) : map (g.comp f) = (map g).comp (
 theorem map_map (g : K →* L) (f : F →* K) (s : RawPolylogSymbols F) :
     map g (map f s) = map (g.comp f) s := by
   rw [map_comp, LinearMap.comp_apply]
+
+section GroupWithZero
+
+variable {G H : Type*} [GroupWithZero G] [GroupWithZero H]
+
+open Classical in
+/-- The single symbol `{x}` of an element `x` of a group with zero, with the convention that the
+symbol `{0}` is the zero vector. -/
+def single₀ (x : G) : RawPolylogSymbols G :=
+  if hx : x = 0 then 0 else single (Units.mk0 x hx)
+
+open Classical in
+/-- The double symbol `{x, y}` of two elements of a group with zero, with the convention that a
+double symbol with an argument `0` is the zero vector. -/
+def double₀ (x y : G) : RawPolylogSymbols G :=
+  if hx : x = 0 then 0 else if hy : y = 0 then 0 else double (Units.mk0 x hx) (Units.mk0 y hy)
+
+@[simp]
+theorem single₀_zero : single₀ (0 : G) = 0 := by
+  simp [single₀]
+
+@[simp]
+theorem single₀_coe (x : Gˣ) : single₀ (x : G) = single x := by
+  simp [single₀]
+
+theorem single₀_of_ne_zero {x : G} (hx : x ≠ 0) : single₀ x = single (Units.mk0 x hx) := by
+  simp [single₀, hx]
+
+@[simp]
+theorem double₀_zero_left (y : G) : double₀ (0 : G) y = 0 := by
+  simp [double₀]
+
+@[simp]
+theorem double₀_zero_right (x : G) : double₀ x (0 : G) = 0 := by
+  simp [double₀]
+
+@[simp]
+theorem double₀_coe_coe (x y : Gˣ) : double₀ (x : G) (y : G) = double x y := by
+  simp [double₀]
+
+theorem double₀_of_ne_zero {x y : G} (hx : x ≠ 0) (hy : y ≠ 0) :
+    double₀ x y = double (Units.mk0 x hx) (Units.mk0 y hy) := by
+  simp [double₀, hx, hy]
+
+/-- A monoid hom between groups with zero that sends `0` to `0`, for instance a field embedding,
+maps the single symbol of `x` to the single symbol of its image. -/
+theorem map_single₀ {f : G →* H} (hf : f 0 = 0) (x : G) :
+    map f (single₀ x) = single₀ (f x) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp [hf]
+  · lift x to Gˣ using IsUnit.mk0 x hx
+    simp [← Units.coe_map]
+
+/-- A monoid hom between groups with zero that sends `0` to `0`, for instance a field embedding,
+maps the double symbol of `x` and `y` to the double symbol of their images. -/
+theorem map_double₀ {f : G →* H} (hf : f 0 = 0) (x y : G) :
+    map f (double₀ x y) = double₀ (f x) (f y) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp [hf]
+  rcases eq_or_ne y 0 with rfl | hy
+  · simp [hf]
+  lift x to Gˣ using IsUnit.mk0 x hx
+  lift y to Gˣ using IsUnit.mk0 y hy
+  simp [← Units.coe_map]
+
+end GroupWithZero
 
 end RawPolylogSymbols
 

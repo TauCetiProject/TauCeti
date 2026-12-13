@@ -17,8 +17,9 @@ public import TauCeti.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
 /-!
 # The indefinite unitary group `U(p, q)` over `ℝ` and `ℂ`
@@ -59,6 +60,8 @@ that use the topology or the order of `ℝ` and `ℂ`.
   preserves the squared Euclidean norm `∑ i, ‖v i‖ ^ 2`.
 * `Matrix.norm_det_eq_one_of_mem_unitaryGroupOf`: over `ℝ` or `ℂ` and for invertible `A`,
   `‖det g‖ = 1`.
+* `Matrix.det_eq_one_of_mem_unitaryGroupOf_of_posDef`: over `ℝ` or `ℂ` and for invertible `A`,
+  a positive definite `g` has `det g = 1`.
 * `Matrix.norm_val_inv_of_mem_unitaryGroupOf`: for unitary `A`, `‖g⁻¹‖ = ‖g‖` in the operator
   norm.
 * `Matrix.one_le_norm_val_of_mem_unitaryGroupOf`: for unitary `A`, `1 ≤ ‖g‖` in the operator norm.
@@ -91,6 +94,17 @@ any invertible Gram matrix over `ℝ` or `ℂ` and generalised to closed balls a
 `Matrix.unitaryGroupOf.norm_conj_fromBlocksInl_le` is adapted from
 `New.DiscreteSeries.norm_conj_inl_le` (file `src/New/Appendix/DiscreteSeries/PositionGroup.lean`,
 same project), generalised from `ℂ`, a `Unit` second block and `‖g - 1‖ ≤ 1`.
+`Matrix.det_eq_one_of_mem_unitaryGroupOf_of_posDef` is adapted from a step of
+`New.Fock.fockInner_detTwist_pos` (file `src/Lib/Weil/Fock/OscillatorPair.lean`) in
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6, Apache 2.0,
+descended from grh-lean), generalised from the signed forms over `ℂ`.
+`Matrix.exists_indefiniteUnitaryGroup_mulVec_eq_single_of_pos` adapts
+`New.Exchange.exists_unitary_mulVec_eq_single` from
+[lsernau/grh-lean, `NegativeIndices.lean` at `72fead1`][negative-indices]
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+[negative-indices]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/Exchange/NegativeIndices.lean
 -/
 
 public section
@@ -155,6 +169,18 @@ norm `1`: the determinant is a unitary scalar (`Matrix.det_mem_unitary_of_mem_un
 theorem norm_det_eq_one_of_mem_unitaryGroupOf {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
     (hA : IsUnit A) {g : GL n 𝕜} (hg : g ∈ unitaryGroupOf A) : ‖(g : Matrix n n 𝕜).det‖ = 1 :=
   CStarRing.norm_of_mem_unitary (det_mem_unitary_of_mem_unitaryGroupOf hA hg)
+
+open scoped ComplexOrder in
+/-- Over `ℝ` or `ℂ`, a positive definite element of `unitaryGroupOf A`, for invertible `A`, has
+determinant `1`: the determinant is positive and has norm `1`
+(`Matrix.norm_det_eq_one_of_mem_unitaryGroupOf`). -/
+theorem det_eq_one_of_mem_unitaryGroupOf_of_posDef {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
+    (hA : IsUnit A) {g : GL n 𝕜} (hg : g ∈ unitaryGroupOf A) (hg_pos : (g : Matrix n n 𝕜).PosDef) :
+    (g : Matrix n n 𝕜).det = 1 := by
+  obtain ⟨x, hx, hx_det⟩ := RCLike.nonneg_iff_exists_ofReal.1 hg_pos.det_pos.le
+  have h_norm := norm_det_eq_one_of_mem_unitaryGroupOf hA hg
+  rw [← hx_det, RCLike.norm_ofReal, abs_of_nonneg hx] at h_norm
+  rw [← hx_det, h_norm, RCLike.ofReal_one]
 
 section OperatorNorm
 
@@ -281,6 +307,24 @@ end LieAlgebra.Orthogonal
 namespace Matrix
 
 open LieAlgebra.Orthogonal
+
+open scoped ComplexOrder in
+/-- An indefinite unitary matrix carries a vector of positive square onto any specified
+positive coordinate line. -/
+theorem exists_indefiniteUnitaryGroup_mulVec_eq_single_of_pos {𝕜 p q : Type*} [RCLike 𝕜]
+    [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
+    (y : p ⊕ q → 𝕜) (i : p) (hy : 0 < star y ⬝ᵥ indefiniteDiagonal p q 𝕜 *ᵥ y) :
+    ∃ (u : TauCeti.Matrix.indefiniteUnitaryGroup p q 𝕜) (c : 𝕜), c ≠ 0 ∧
+      (u.val : Matrix (p ⊕ q) (p ⊕ q) 𝕜) *ᵥ y = Pi.single (Sum.inl i) c := by
+  let J := indefiniteDiagonal p q 𝕜
+  obtain ⟨c, hc, hc₂⟩ := RCLike.exists_ofReal_mul_self_eq_of_pos hy
+  have hxy : star (Pi.single (Sum.inl i) (c : 𝕜)) ⬝ᵥ
+      J *ᵥ Pi.single (Sum.inl i) (c : 𝕜) = star y ⬝ᵥ J *ᵥ y := by
+    rw [← hc₂, Pi.star_single, single_dotProduct]
+    simp [J, indefiniteDiagonal]
+  obtain ⟨u, hu⟩ := unitaryGroupOf.exists_mulVec_eq_of_eq_of_ne_zero
+    isHermitian_indefiniteDiagonal hxy (ne_of_gt hy)
+  exact ⟨u, c, RCLike.ofReal_ne_zero.mpr hc.ne', hu⟩
 
 /-- A nonpositive vector orthogonal to an independent nonpositive family of at least `#q`
 columns belongs to its column space. -/

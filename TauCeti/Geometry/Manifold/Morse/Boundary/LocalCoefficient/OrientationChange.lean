@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient
+public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Complex
 
 /-!
 # Changing the orientations of the Morse complex with local coefficients
@@ -17,18 +17,17 @@ coefficient system on `M`. The Morse boundary with coefficients in `L`
 depends on `𝔬`. This file shows that reversing the orientations at the critical points of a set `S`
 (`TauCeti.MorseOrientation.reverse`) conjugates the boundary by the involution of the chains which
 negates their values at the points of `S`
-(`TauCeti.IsAdaptedPseudoGradient.twistedMorseBoundary_reverse`), so that the two boundaries square
-to zero together
-(`twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff`, in the namespace
-`TauCeti.IsAdaptedPseudoGradient`)
-and the two Morse complexes with coefficients in `L` are isomorphic through this involution
-(`TauCeti.IsAdaptedPseudoGradient.twistedMorseComplexReverseIso`). Any two choices of orientations
-in the same Morse charts differ by such a reversal (`TauCeti.MorseOrientation.exists_reverse_eq`),
-so the Morse homology with coefficients in `L` does not depend on the orientations.
+(`TauCeti.IsAdaptedPseudoGradient.twistedMorseBoundary_reverse`), so that for a Morse–Smale
+pseudo-gradient the two Morse complexes with coefficients in `L` are isomorphic through this
+involution (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplexReverseIso`). Any two
+choices of orientations in the same Morse charts differ by such a reversal
+(`TauCeti.MorseOrientation.exists_reverse_eq`), so the Morse homology with coefficients in `L`
+does not depend on the orientations.
 
-This is the local-coefficient form of `TauCeti.IsAdaptedPseudoGradient.signedMorseComplexIso`, for
-orientation data with the same charts. It is the change of orientation trivializations of the
-critical fibres under which the second page of the index spectral sequence of a bundle is natural
+This is the local-coefficient form of
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplexIso`, for orientation data with the
+same charts. It is the change of orientation trivializations of the critical fibres under which the
+second page of the index spectral sequence of a bundle is natural
 (`TauCeti.Geometry.Manifold.Morse.Bott.Bundle.LocalCoefficient`).
 
 ## Main results
@@ -37,12 +36,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `twistedMorseBoundary_reverse`: reversing the orientations on `S` conjugates the twisted boundary
   by the negation of the values on `S`.
-* `twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff`: the boundary for
-  the reversed orientations squares to zero exactly when the boundary for `𝔬` does.
-* `twistedMorseComplexReverseIso`: the isomorphism of the Morse complexes with coefficients in `L`
-  for `𝔬` and for `𝔬.reverse S`, described on chains by
-  `twistedMorseComplexXEquiv_twistedMorseComplexReverseIso_hom_f` and
-  `twistedMorseComplexXEquiv_twistedMorseComplexReverseIso_inv_f`.
+* `IsMorseSmale.twistedMorseComplexReverseIso`: the isomorphism of the Morse complexes with
+  coefficients in `L` for `𝔬` and for `𝔬.reverse S`, described on chains by
+  `IsMorseSmale.twistedMorseComplexXEquiv_twistedMorseComplexReverseIso_hom_f` and
+  `IsMorseSmale.twistedMorseComplexXEquiv_twistedMorseComplexReverseIso_inv_f`.
 
 ## References
 
@@ -68,7 +65,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M] [T2Space M]
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {R : Type u} [Ring R]
-  (hX : IsAdaptedPseudoGradient f X) (𝔬 : MorseOrientation f X)
+
+section Boundary
+
+variable (hX : IsAdaptedPseudoGradient f X) (𝔬 : MorseOrientation f X)
   (L : LocalCoefficientSystem.{u, v, w} R (TopCat.of M)) (hf : IsMorse 𝓘(ℝ, E) f)
   (S : Set (criticalPoints 𝓘(ℝ, E) f)) [DecidablePred (· ∈ S)]
 
@@ -100,34 +100,7 @@ theorem twistedMorseBoundary_reverse_apply
   funext p
   by_cases hp : p ∈ S <;> simp [hp]
 
-/-- **The two twisted boundaries square to zero together.** The Morse boundary with coefficients
-in `L` for the orientations reversed on `S` squares to zero exactly when the boundary for `𝔬`
-does. -/
-theorem twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff :
-    hX.twistedMorseBoundary (𝔬.reverse S) L hf ∘ₗ hX.twistedMorseBoundary (𝔬.reverse S) L hf = 0 ↔
-      hX.twistedMorseBoundary 𝔬 L hf ∘ₗ hX.twistedMorseBoundary 𝔬 L hf = 0 := by
-  -- reversing twice restores the orientations, so one implication suffices
-  suffices h : ∀ 𝔬' : MorseOrientation f X,
-      hX.twistedMorseBoundary 𝔬' L hf ∘ₗ hX.twistedMorseBoundary 𝔬' L hf = 0 →
-        hX.twistedMorseBoundary (𝔬'.reverse S) L hf ∘ₗ
-          hX.twistedMorseBoundary (𝔬'.reverse S) L hf = 0 from
-    ⟨fun h' ↦ by simpa only [MorseOrientation.reverse_reverse] using h _ h', h 𝔬⟩
-  intro 𝔬' h
-  refine LinearMap.ext fun c ↦ funext fun q ↦ ?_
-  -- the square of the reversed boundary is the square of the boundary for `𝔬'`, conjugated by the
-  -- negation of the values on `S`
-  have h₁ : (fun q ↦ (if q ∈ S then -1 else 1 : ℤ) •
-      hX.twistedMorseBoundary (𝔬'.reverse S) L hf c q) =
-      hX.twistedMorseBoundary 𝔬' L hf (fun p ↦ (if p ∈ S then -1 else 1 : ℤ) • c p) := by
-    rw [twistedMorseBoundary_reverse_apply hX 𝔬' L hf S c]
-    funext q
-    by_cases hq : q ∈ S <;> simp [hq]
-  rw [LinearMap.comp_apply, twistedMorseBoundary_reverse_apply hX 𝔬' L hf S
-    (hX.twistedMorseBoundary (𝔬'.reverse S) L hf c), h₁,
-    ← LinearMap.comp_apply (hX.twistedMorseBoundary 𝔬' L hf), h]
-  simp
-
-variable {hf} (hsq : hX.twistedMorseBoundary 𝔬 L hf ∘ₗ hX.twistedMorseBoundary 𝔬 L hf = 0)
+variable {hf}
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- The negation of the values on `S` preserves each degree of the Morse-index grading. -/
@@ -141,36 +114,40 @@ private theorem map_reverse_twistedMorseGrading (n : ℤ) :
   refine forall_congr' fun p ↦ imp_congr_right fun _ ↦ ?_
   by_cases hp : p ∈ S <;> simp [hp, LinearEquiv.piCongrRight_symm]
 
+end Boundary
+
+namespace IsMorseSmale
+
+variable {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+  (𝔬 : MorseOrientation f X) (L : LocalCoefficientSystem.{u, v, w} R (TopCat.of M))
+  (S : Set (criticalPoints 𝓘(ℝ, E) f)) [DecidablePred (· ∈ S)]
+
 /-- The components of `twistedMorseComplexReverseIso`: the negation of the values on `S`, read on
 the terms of degree `n`. -/
 private noncomputable def reverseXIso (n : ℤ) :
-    (hX.twistedMorseComplex 𝔬 L hf hsq).X n ≅
-      (hX.twistedMorseComplex (𝔬.reverse S) L hf
-        ((twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬 L hf
-          S).2 hsq)).X n :=
-  (((twistedMorseComplexXEquiv hf hsq n).trans
+    (h.twistedMorseComplex hf 𝔬 L).X n ≅
+      (h.twistedMorseComplex hf (𝔬.reverse S) L).X n :=
+  (((h.twistedMorseComplexXEquiv hf 𝔬 L n).trans
       ((LinearEquiv.piCongrRight fun p ↦
         DistribMulAction.toLinearEquiv R _ (if p ∈ S then -1 else 1 : ℤˣ)).ofSubmodules _ _
         (map_reverse_twistedMorseGrading L S n))).trans
-    (twistedMorseComplexXEquiv hf _ n).symm).toModuleIso
+    (h.twistedMorseComplexXEquiv hf (𝔬.reverse S) L n).symm).toModuleIso
 
 private theorem twistedMorseComplexXEquiv_reverseXIso_hom (n : ℤ)
-    (c : (hX.twistedMorseComplex 𝔬 L hf hsq).X n) (p : criticalPoints 𝓘(ℝ, E) f) :
-    (twistedMorseComplexXEquiv hf _ n ((reverseXIso hX 𝔬 L S hsq n).hom.hom c) :
+    (c : (h.twistedMorseComplex hf 𝔬 L).X n) (p : criticalPoints 𝓘(ℝ, E) f) :
+    (h.twistedMorseComplexXEquiv hf (𝔬.reverse S) L n ((reverseXIso h hf 𝔬 L S n).hom.hom c) :
         (q : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (q : M))) p =
       (if p ∈ S then -1 else 1 : ℤ) •
-        (twistedMorseComplexXEquiv hf hsq n c :
+        (h.twistedMorseComplexXEquiv hf 𝔬 L n c :
           (q : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (q : M))) p := by
   by_cases hp : p ∈ S <;> simp [reverseXIso, LinearEquiv.toModuleIso, hp]
 
 private theorem twistedMorseComplexXEquiv_reverseXIso_inv (n : ℤ)
-    (c : (hX.twistedMorseComplex (𝔬.reverse S) L hf
-      ((twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬 L hf
-        S).2 hsq)).X n) (p : criticalPoints 𝓘(ℝ, E) f) :
-    (twistedMorseComplexXEquiv hf hsq n ((reverseXIso hX 𝔬 L S hsq n).inv.hom c) :
+    (c : (h.twistedMorseComplex hf (𝔬.reverse S) L).X n) (p : criticalPoints 𝓘(ℝ, E) f) :
+    (h.twistedMorseComplexXEquiv hf 𝔬 L n ((reverseXIso h hf 𝔬 L S n).inv.hom c) :
         (q : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (q : M))) p =
       (if p ∈ S then -1 else 1 : ℤ) •
-        (twistedMorseComplexXEquiv hf _ n c :
+        (h.twistedMorseComplexXEquiv hf (𝔬.reverse S) L n c :
           (q : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (q : M))) p := by
   by_cases hp : p ∈ S <;>
     simp [reverseXIso, LinearEquiv.toModuleIso, LinearEquiv.ofSubmodules_symm_apply,
@@ -182,48 +159,47 @@ with coefficients in `L` for `𝔬` to the one for the orientations reversed on 
 two orientations with the same Morse charts, since they differ by such a reversal
 (`TauCeti.MorseOrientation.exists_reverse_eq`). -/
 noncomputable def twistedMorseComplexReverseIso :
-    hX.twistedMorseComplex 𝔬 L hf hsq ≅
-      hX.twistedMorseComplex (𝔬.reverse S) L hf
-        ((twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬 L hf
-          S).2 hsq) :=
-  HomologicalComplex.Hom.isoOfComponents (reverseXIso hX 𝔬 L S hsq) fun n n' hn ↦ by
+    h.twistedMorseComplex hf 𝔬 L ≅
+      h.twistedMorseComplex hf (𝔬.reverse S) L :=
+  HomologicalComplex.Hom.isoOfComponents (reverseXIso h hf 𝔬 L S) fun n n' hn ↦ by
     ext c : 2
-    refine (twistedMorseComplexXEquiv hf _ n').injective (Subtype.ext (funext fun q ↦ ?_))
+    refine (h.twistedMorseComplexXEquiv hf (𝔬.reverse S) L n').injective
+      (Subtype.ext (funext fun q ↦ ?_))
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
     rw [twistedMorseComplexXEquiv_reverseXIso_hom,
-      twistedMorseComplexXEquiv_d_of_add_one_eq hf _ hn,
-      twistedMorseComplexXEquiv_d_of_add_one_eq hf hsq hn,
+      h.twistedMorseComplexXEquiv_d_of_add_one_eq hf hn,
+      h.twistedMorseComplexXEquiv_d_of_add_one_eq hf hn,
       ← congrFun (twistedMorseBoundary_reverse hX 𝔬 L hf S _) q]
     exact congrArg (hX.twistedMorseBoundary (𝔬.reverse S) L hf · q)
-      (funext (twistedMorseComplexXEquiv_reverseXIso_hom hX 𝔬 L S hsq n c))
+      (funext (twistedMorseComplexXEquiv_reverseXIso_hom h hf 𝔬 L S n c))
 
 /-- Under `twistedMorseComplexXEquiv`, the orientation-change isomorphism negates the values of a
 chain at the critical points of `S`. -/
 @[simp]
 theorem twistedMorseComplexXEquiv_twistedMorseComplexReverseIso_hom_f (n : ℤ)
-    (c : (hX.twistedMorseComplex 𝔬 L hf hsq).X n) (p : criticalPoints 𝓘(ℝ, E) f) :
-    (twistedMorseComplexXEquiv hf _ n
-        (((hX.twistedMorseComplexReverseIso 𝔬 L S hsq).hom.f n).hom c) :
+    (c : (h.twistedMorseComplex hf 𝔬 L).X n) (p : criticalPoints 𝓘(ℝ, E) f) :
+    (h.twistedMorseComplexXEquiv hf (𝔬.reverse S) L n
+        (((h.twistedMorseComplexReverseIso hf 𝔬 L S).hom.f n).hom c) :
           (q : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (q : M))) p =
       (if p ∈ S then -1 else 1 : ℤ) •
-        (twistedMorseComplexXEquiv hf hsq n c :
+        (h.twistedMorseComplexXEquiv hf 𝔬 L n c :
           (q : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (q : M))) p :=
-  twistedMorseComplexXEquiv_reverseXIso_hom hX 𝔬 L S hsq n c p
+  twistedMorseComplexXEquiv_reverseXIso_hom h hf 𝔬 L S n c p
 
 /-- Under `twistedMorseComplexXEquiv`, the inverse of the orientation-change isomorphism also
 negates the values of a chain at the critical points of `S`. -/
 @[simp]
 theorem twistedMorseComplexXEquiv_twistedMorseComplexReverseIso_inv_f (n : ℤ)
-    (c : (hX.twistedMorseComplex (𝔬.reverse S) L hf
-      ((twistedMorseBoundary_reverse_comp_twistedMorseBoundary_reverse_eq_zero_iff hX 𝔬 L hf
-        S).2 hsq)).X n) (p : criticalPoints 𝓘(ℝ, E) f) :
-    (twistedMorseComplexXEquiv hf hsq n
-        (((hX.twistedMorseComplexReverseIso 𝔬 L S hsq).inv.f n).hom c) :
+    (c : (h.twistedMorseComplex hf (𝔬.reverse S) L).X n) (p : criticalPoints 𝓘(ℝ, E) f) :
+    (h.twistedMorseComplexXEquiv hf 𝔬 L n
+        (((h.twistedMorseComplexReverseIso hf 𝔬 L S).inv.f n).hom c) :
           (q : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (q : M))) p =
       (if p ∈ S then -1 else 1 : ℤ) •
-        (twistedMorseComplexXEquiv hf _ n c :
+        (h.twistedMorseComplexXEquiv hf (𝔬.reverse S) L n c :
           (q : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (q : M))) p :=
-  twistedMorseComplexXEquiv_reverseXIso_inv hX 𝔬 L S hsq n c p
+  twistedMorseComplexXEquiv_reverseXIso_inv h hf 𝔬 L S n c p
+
+end IsMorseSmale
 
 end IsAdaptedPseudoGradient
 

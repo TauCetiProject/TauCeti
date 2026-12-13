@@ -37,6 +37,12 @@ factor through the Hurewicz map by a homomorphism `P : H₂(M; ℤ) → F`
 of classes gives `ε ∑ᵢ area(u ∘ ι_i ∘ e i) = ε area(v)`, and the sign cancels; likewise for two
 maps of the same class.
 
+Replacing `P` by `ε P` removes the sign: some homomorphism `P : H₂(M; ℤ) → F` takes the class
+`w_*[S²]` of every sphere `w` to the integral of `φ` over `w`
+(`TauCeti.exists_addMonoidHom_map_mapFundamentalClass_eq_sphereIntegral`), and every such `P` takes
+the class of `u` to the total area of `u`
+(`TauCeti.map_normalizationClass_eq_sum_sphereIntegral`).
+
 For a symplectic form and pseudoholomorphic components, these areas are the energies of the
 components, which is how the components of a genus-zero stable map in a given class are
 constrained; see
@@ -51,6 +57,10 @@ line class of complex projective space.
   sphere `v` has total area the area of `v`.
 * `TauCeti.sum_sphereIntegral_comp_eq_of_normalizationClass_eq`: the same, with the spheres of the
   components written `x ↦ u ⟨i, e i x⟩`.
+* `TauCeti.exists_addMonoidHom_map_mapFundamentalClass_eq_sphereIntegral`: a homomorphism on
+  `H₂(M; ℤ)` takes the class of every sphere to its area.
+* `TauCeti.map_normalizationClass_eq_sum_sphereIntegral`: such a homomorphism takes the class of a
+  genus-zero map to its total area.
 * `TauCeti.comp_sigmaMk_comp_toHomeomorph`: the sphere `u ∘ ι_i ∘ e i` is `x ↦ u ⟨i, e i x⟩`.
 * `TauCeti.contMDiff_comp_sigmaMk_comp`, `TauCeti.isPseudoholomorphic_comp_sigmaMk_comp`: that
   sphere is smooth, respectively pseudoholomorphic, when the component of `u` is.
@@ -218,5 +228,47 @@ theorem sum_sphereIntegral_comp_eq_of_normalizationClass_eq (hφ : IsSmoothForm 
       sphereIntegral φ (v OnePoint.infty) (map v rfl ⟦riemannSphereSquare⟧) := by
   simpa only [comp_sigmaMk_comp_toHomeomorph e u] using
     sum_sphereIntegral_eq_of_normalizationClass_eq hφ hdφ e h
+
+/-- **An area homomorphism on second homology.** For a closed `C¹` two-form `φ` on a compact
+boundaryless manifold `M`, some homomorphism `P : H₂(M; ℤ) → F` takes the class `w_*[S²]` of every
+map `w` of the Riemann sphere, formed with the complex orientation, to the integral of `φ` over the
+sphere `w`. Such a `P` is determined on the classes of genus-zero maps, by
+`TauCeti.map_normalizationClass_eq_sum_sphereIntegral`. -/
+theorem exists_addMonoidHom_map_mapFundamentalClass_eq_sphereIntegral (hφ : IsSmoothForm I 1 φ)
+    (hdφ : mextDeriv φ = 0) :
+    ∃ P : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+      (TopCat.of M) →+ F, ∀ w : C(OnePoint ℂ, M),
+      P ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).map uliftIntIso.hom).app
+          (TopCat.of M)).hom ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+            Complex.finrank_real_complex w)) =
+        sphereIntegral φ (w OnePoint.infty) (map w rfl ⟦riemannSphereSquare⟧) := by
+  obtain ⟨P, ε, hε, harea⟩ := exists_map_mapFundamentalClass_eq_smul hφ hdφ
+  -- `ε • P` has the sign `ε * ε = 1`.
+  refine ⟨ε • P, fun w ↦ ?_⟩
+  rw [AddMonoidHom.smul_apply, harea, smul_smul]
+  rcases hε with rfl | rfl <;> simp
+
+/-- **The area of the class of a genus-zero map is the sum of the areas of its components.** Let
+`u : Σ i, C i → M` be a continuous map from the normalization of a nodal curve whose components are
+Riemann spheres, through biholomorphisms `e i : ℂℙ¹ ≃ C i`. If a homomorphism `P` on `H₂(M; ℤ)`
+takes the class `w_*[S²]` of every sphere `w` to the integral of `φ` over `w`, then it takes the
+class of `u` to the sum of the integrals of `φ` over the spheres `x ↦ u ⟨i, e i x⟩`. -/
+theorem map_normalizationClass_eq_sum_sphereIntegral
+    {P : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+      (TopCat.of M) →+ F}
+    (harea : ∀ w : C(OnePoint ℂ, M),
+      P ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).map uliftIntIso.hom).app
+          (TopCat.of M)).hom ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+            Complex.finrank_real_complex w)) =
+        sphereIntegral φ (w OnePoint.infty) (map w rfl ⟦riemannSphereSquare⟧))
+    (e : ∀ i, OnePoint ℂ ≃ₘ^k⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ C i) (u : C((Σ i, C i), M)) :
+    P ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).map uliftIntIso.hom).app
+        (TopCat.of M)).hom (normalizationClass u)) =
+      ∑ i, sphereIntegral φ (u ⟨i, e i OnePoint.infty⟩)
+        (map ⟨fun x ↦ u ⟨i, e i x⟩, u.continuous.comp (continuous_sigmaMk.comp (e i).continuous)⟩
+          rfl ⟦riemannSphereSquare⟧) := by
+  simpa only [one_smul, comp_sigmaMk_comp_toHomeomorph e u] using
+    map_normalizationClass_eq_smul_sum (P := P) (ε := 1) (φ := φ)
+      (fun w ↦ (harea w).trans (one_smul ℤ _).symm) e u
 
 end TauCeti

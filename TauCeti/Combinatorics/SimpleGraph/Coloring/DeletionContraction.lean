@@ -1,0 +1,111 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.SimpleGraph.Coloring.ChromaticPolynomial.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Contract
+
+import Mathlib.Algebra.Polynomial.Roots
+
+/-!
+# Contraction and the deletion–contraction recurrence
+
+For an edge `uv` of a graph on a finite vertex type, the chromatic polynomial satisfies the
+deletion–contraction recurrence `P_G = P_{G - uv} - P_{G / uv}`: a proper colouring of `G - uv`
+either gives `u` and `v` different colours, and is then a proper colouring of `G`, or gives them
+the same colour, and is then a proper colouring of `G / uv`.
+
+## Main statements
+
+* `SimpleGraph.chromaticPolynomial_eq_sub`: deletion–contraction for the chromatic polynomial.
+
+## References
+
+* N. Biggs, *Algebraic Graph Theory*, 2nd ed., Cambridge Mathematical Library, Cambridge
+  University Press, 1993, Proposition 9.3, p. 65.
+
+The proof of the recurrence is adapted from `contract_adj_iff` and `chromaticPolynomial_eq_sub`
+of B. Braams, `lean-ASGT`, file
+`ASGT/GraphPolynomials/Chromatic.lean` (<https://github.com/bjbraams/lean-ASGT>).
+-/
+
+public section
+
+open Polynomial
+
+namespace SimpleGraph
+
+variable {V : Type*} {G : SimpleGraph V} {u v : V}
+
+/-- A proper colouring of `G - uv` that gives `u` and `v` the same colour is proper for the
+contraction `G / uv`. -/
+private theorem ne_of_contract_adj {α : Type*} (c : (G.deleteEdges {s(u, v)}).Coloring α)
+    (hc : c u = c v) {x y : {x // x ≠ v}} (h : (G.contract u v).Adj x y) :
+    c (x : V) ≠ c (y : V) := by
+  -- an edge of `G` without the end `v` is an edge of `G - uv`
+  have hD {a b : V} (hab : G.Adj a b) (ha : a ≠ v ∨ b ≠ u) (hb : b ≠ v ∨ a ≠ u) :
+      c a ≠ c b :=
+    c.valid <| deleteEdges_adj.2 ⟨hab, by
+      rw [Set.mem_singleton_iff, Sym2.eq_iff]
+      tauto⟩
+  obtain ⟨hne, hG | ⟨rfl, hG⟩ | ⟨rfl, hG⟩⟩ := contract_adj.1 h
+  · exact hD hG (Or.inl x.property) (Or.inl y.property)
+  · rw [hc]
+    exact hD hG (Or.inr fun e ↦ hne (Subtype.ext e.symm)) (Or.inl y.property)
+  · rw [hc]
+    exact (hD hG (Or.inr fun e ↦ hne (Subtype.ext e)) (Or.inl x.property)).symm
+
+/-- For an edge `uv`, the proper colourings of `G - uv` that give `u` and `v` different colours
+are the proper colourings of `G`. -/
+theorem natCard_coloring_deleteEdges_ne (huv : G.Adj u v) (α : Type*) :
+    Nat.card {c : (G.deleteEdges {s(u, v)}).Coloring α // c u ≠ c v} =
+      Nat.card (G.Coloring α) := by
+  refine Nat.card_congr
+    { toFun c := Coloring.mk c.val fun {x y} hxy ↦ ?_
+      invFun c := ⟨Coloring.mk c fun h ↦ c.valid (deleteEdges_adj.1 h).1, c.valid huv⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  by_cases h : s(x, y) = s(u, v)
+  · rcases Sym2.eq_iff.1 h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    exacts [c.property, c.property.symm]
+  · exact c.val.valid (deleteEdges_adj.2 ⟨hxy, h⟩)
+
+/-- For `u ≠ v`, the proper colourings of `G - uv` that give `u` and `v` the same colour
+correspond to the proper colourings of the contraction `G / uv`, by restriction. -/
+theorem natCard_coloring_deleteEdges_eq (huv : u ≠ v) (α : Type*) :
+    Nat.card {c : (G.deleteEdges {s(u, v)}).Coloring α // c u = c v} =
+      Nat.card ((G.contract u v).Coloring α) := by
+  -- `Coloring.mk` stores its function directly in a `RelHom`. Its coercion therefore reduces
+  -- definitionally, including through the nested constructors in the inverse laws below.
+  refine Nat.card_congr
+    { toFun c := Coloring.mk (fun x ↦ c.val x) fun h ↦ ne_of_contract_adj c.val c.property h
+      invFun c := ⟨Coloring.mk (fun x ↦ c (collapse huv x)) fun h ↦
+        c.valid (by simpa only [contractHom_apply] using (G.contractHom huv).map_adj h),
+        (congrArg c (collapse_of_ne huv huv)).trans (congrArg c (collapse_self huv)).symm⟩
+      left_inv c := Subtype.ext <| DFunLike.ext _ _ fun x ↦ ?_
+      right_inv c := DFunLike.ext _ _ fun x ↦ congrArg c (collapse_of_ne huv x.property) }
+  rcases eq_or_ne x v with rfl | hx
+  · exact (congrArg (fun w : {w // w ≠ x} ↦ c.val w.val) (collapse_self huv)).trans c.property
+  · exact congrArg (fun w : {w // w ≠ v} ↦ c.val w.val) (collapse_of_ne huv hx)
+
+variable (G) in
+/-- **Deletion–contraction** (Biggs, Proposition 9.3). For an edge `uv` of a graph on a finite
+vertex type, `P_G = P_{G - uv} - P_{G / uv}`. -/
+theorem chromaticPolynomial_eq_sub [Finite V] (huv : G.Adj u v) [Fintype G.edgeSet]
+    [Fintype (G.deleteEdges {s(u, v)}).edgeSet] [Fintype (G.contract u v).edgeSet] :
+    G.chromaticPolynomial =
+      (G.deleteEdges {s(u, v)}).chromaticPolynomial - (G.contract u v).chromaticPolynomial := by
+  refine eq_of_infinite_eval_eq _ _ <| Set.infinite_of_injective_forall_mem Nat.cast_injective
+    fun k ↦ ?_
+  have : Finite ((G.deleteEdges {s(u, v)}).Coloring (Fin k)) :=
+    Finite.of_injective _ DFunLike.coe_injective
+  rw [Set.mem_ofPred_eq, eval_sub, eval_chromaticPolynomial, eval_chromaticPolynomial,
+    eval_chromaticPolynomial, ← natCard_coloring_deleteEdges_ne huv,
+    ← natCard_coloring_deleteEdges_eq huv.ne, eq_sub_iff_add_eq, ← Nat.cast_add, Nat.cast_inj,
+    add_comm, ← Nat.card_sum]
+  exact Nat.card_congr (Equiv.sumCompl _)
+
+end SimpleGraph

@@ -217,7 +217,7 @@ private theorem tanThetaResidualWitness_scalar
       exact Uᗮ.smul_mem _ (Uᗮ.starProjection_apply_mem _)
     have hynorm : ‖LinearMap.leftSingularVector
         (Uᗮ.starProjection.toLinearMap ∘ₗ X.toLinearMap) i‖ = 1 :=
-      (LinearMap.orthonormal_leftSingularVector _).norm_eq_one ⟨i, hσzero⟩
+      LinearMap.norm_leftSingularVector _ hσzero
     have hvnorm : ‖LinearMap.rightSingularBasis
         (Uᗮ.starProjection.toLinearMap ∘ₗ X.toLinearMap) i‖ = 1 :=
       (LinearMap.rightSingularBasis _).orthonormal.norm_eq_one i

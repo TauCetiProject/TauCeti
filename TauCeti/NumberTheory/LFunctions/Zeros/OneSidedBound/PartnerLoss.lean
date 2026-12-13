@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ComplexMultiplication.NumbersAtPrime
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LocalPrimeSum
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Analysis.Normed.Group.InfiniteSum
@@ -27,6 +28,14 @@ public section
 namespace TauCeti.OneSidedBound
 
 open Filter TauCeti.ComplexMultiplication
+
+/-- The reciprocal coefficient of the local prime sum is the rate `γ_p`:
+`v(π_p) ∑_{e ∈ I_p} p ^ (-e) = γ_p`. -/
+theorem localPrimeSum_inv_eq_gammaPrime (d p : ℕ) [Fact d.Prime] :
+    localPrimeSum d p (fun n ↦ (n : ℝ)⁻¹) = gammaPrime d p := by
+  have h := hasSum_div_pow_positivePartnerExponents (d := d) (p := p) 1
+  simp only [one_div, one_mul] at h
+  simp only [localPrimeSum_def, Nat.cast_pow, h.tsum_eq, mul_div_cancel₀ _ piPrimeValuation_pos.ne']
 
 /-- Subtracting a local sum of positive parts from the uncut reciprocal contribution
 leaves the local sum of the minima. All three terms use the same exponent set and

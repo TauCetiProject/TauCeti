@@ -54,11 +54,8 @@ according to whether `s k` is `0` or `1`. -/
 lemma edgeInclusion_app_obj {n : ℕ} (s : (Δ[1] : SSet.{u}) _⦋n⦌) (k : Fin (n + 1)) :
     ((edgeInclusion.app _ s).obj k).as = ULift.up (decide (s k = 1)) := by
   rw [edgeInclusion, yonedaEquiv_symm_app]
-  -- Nerve reindexing is precomposition; no object-evaluation lemma is exposed for it.
-  have hobj : ((coherentIso.map (stdSimplex.objEquiv s).op hom.edge).obj k).as =
-      (hom.edge.obj (s k)).as := rfl
-  rw [hobj]
-  generalize hs : s k = a at *
+  refine (congrArg Codiscrete.as (nerve.map_obj (stdSimplex.objEquiv s) hom.edge k)).trans ?_
+  generalize s k = a
   fin_cases a <;> rfl
 
 instance : Mono edgeInclusion.{u} := by
@@ -91,15 +88,9 @@ lemma contraction_h_app_obj {n : ℕ}
     (p : coherentIso.{u} _⦋n⦌ × (Δ[1] : SSet.{u}) _⦋n⦌) (k : Fin (n + 1)) :
     dsimp% ((contraction.h.app _ p).obj k).as =
       if p.2 k = 0 then ULift.up false else (p.1.obj k).as := by
-  dsimp only [contraction, Homotopy.mk'_h]
-  -- The concrete-function wrapper of the cylinder component needs default transparency.
-  erw [NatTrans.nerveHomotopy_h_app]
-  -- Evaluate the uncurried functor on objects; the order-hom coercion and product
-  -- wrappers prevent rewriting this evaluation at implicit transparency.
-  change ((ComposableArrows.Mk₁.obj ((Functor.const WalkingIso).obj WalkingIso.zero)
-    (𝟭 WalkingIso) (p.2 k)).obj (p.1.obj k)).as = _
-  generalize hs : p.2 k = a
-  fin_cases a <;> rfl
+  simp only [contraction]
+  rw [Homotopy.mk'_h, NatTrans.nerveHomotopy_h_app_obj]
+  split_ifs <;> rfl
 
 /-- The contractions of the standard edge and coherent isomorphism agree on the edge. -/
 @[reassoc]
@@ -109,12 +100,8 @@ lemma edgeInclusion_contraction :
   ext ⟨⟨n⟩⟩ : 1
   apply ConcreteCategory.hom_ext
   rintro ⟨s, t⟩
-  -- Rewriting through Homotopy and the concrete-function wrappers needs default transparency.
-  erw [NatTrans.comp_app_apply, NatTrans.comp_app_apply, whiskerRight_app_apply]
-  apply Codiscrete.equivFun.injective
-  funext k
-  erw [Codiscrete.equivFun_apply, Codiscrete.equivFun_apply, contraction_h_app_obj,
-    edgeInclusion_app_obj, edgeInclusion_app_obj, stdSimplex.contraction_h_app_apply]
+  refine nerve.ext_of_isThin (funext fun k ↦ Codiscrete.ext ?_)
+  simp
   split_ifs <;> rfl
 
 /-- The standard edge is a left anodyne subcomplex of the coherent isomorphism. -/

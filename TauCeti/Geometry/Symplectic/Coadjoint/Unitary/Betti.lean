@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Geometry.Symplectic.Coadjoint.Unitary.EulerCharacteristic
 public import TauCeti.Geometry.Symplectic.Coadjoint.Unitary.GroupRootPlane
+public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.Data.Finset.Inversions
 import TauCeti.GroupTheory.Perm.Poincare
+import TauCeti.GroupTheory.Perm.Rearrangement
 
 /-!
 # Betti numbers of the coadjoint orbits of `U(n)`
@@ -36,6 +38,13 @@ the number of pairs `a < b` inverted by `θ`, that is, with `θ b < θ a`.
   polynomial is `Σ_{σ ∈ Sₙ} t^{2 ℓ(σ)}`. For `U(3)` it is `1 + 2 t² + 2 t⁴ + t⁶`.
 * The orbit of `s = E_i`, a rank-one diagonal projector, is `ℂPⁿ⁻¹`, with `b_j = 1` for even
   `j < 2 n` and `b_j = 0` otherwise.
+* In general the orbit `O_s` is a partial flag manifold, and its Poincaré polynomial is the
+  Gaussian multinomial coefficient in `t²`. Listing the distinct entries `a₁ < ⋯ < a_r` of `s`
+  with multiplicities `m_a` and cumulative counts `M_a = #{i | s i ≤ a}`,
+  `Σ_j b_j(O_s; k) tʲ = ∏_a [M_a m_a]_{t²}`, a product of Gaussian binomials.
+* If `s` takes only two values, with `m` entries equal to the smaller one, the orbit is the
+  Grassmannian of `m`-planes in `ℂⁿ`, and its Poincaré polynomial is the Gaussian binomial
+  `[n m]_{t²}`.
 
 The odd Betti numbers of every coadjoint orbit vanish
 (`Module.Dual.bettiNumber_quotient_stabilizer_coadjointRepresentation_eq_zero_of_odd`), and the
@@ -54,7 +63,9 @@ regular element `X = i diag(0, -1, …, -(n - 1))`, the roots with `α(p) α(X) 
 `p = i diag(θ)` are those of the pairs inverted by `θ`, so the Morse index of the height of `X` at
 `p` is `2 N(θ)`. For injective `s`, `N(s ∘ σ)` is a Coxeter length
 (`TauCeti.card_filter_lt_and_comp_lt_eq_permCoxeterSystem_length`), and the rearrangements of
-`E_i` are the `E_l`, inverting `n - 1 - l` pairs (`Finset.card_univ_inversions_single`).
+`E_i` are the `E_l`, inverting `n - 1 - l` pairs (`Finset.card_univ_inversions_single`). For
+general `s`, MacMahon's theorem `Σ_σ t^{N(s ∘ σ)} = (∏_a m_a!) ∏_a [M_a m_a]_t`
+(`TauCeti.sum_pow_card_inversions_comp`) evaluates the Poincaré polynomial.
 
 ## Main results
 
@@ -73,6 +84,10 @@ All declarations are in the namespace `TauCeti`.
   manifold of `U(3)` has Poincaré polynomial `1 + 2 t² + 2 t⁴ + t⁶`.
 * `bettiNumber_quotient_stabilizer_unitaryTorusDualInclusion_single_comp`: the Betti
   numbers of `ℂPⁿ⁻¹`.
+* `bettiNumber_quotient_stabilizer_unitaryTorusDualInclusion_comp_eq_coeff_prod`:
+  the Poincaré polynomial of every orbit is the product `∏_a [M_a m_a]_{t²}` of Gaussian binomials.
+* `bettiNumber_quotient_stabilizer_unitaryTorusDualInclusion_comp_eq_coeff_gaussianBinomial`:
+  the Poincaré polynomial of a Grassmannian orbit is the Gaussian binomial `[n m]_{t²}`.
 
 ## References
 
@@ -110,21 +125,14 @@ private theorem unitaryGroupRoot_regularPoint_pos (p : {p : Fin n × Fin n // p.
 
 /-- At `i diag(θ)`, the roots `e_j - e_k`, `j < k`, with the sign they have at the regular
 element are the pairs inverted by `θ`. -/
-private theorem card_filter_unitaryGroupRoot_mul_pos (θ : Fin n → ℝ) :
+private theorem card_filter_unitaryGroupRoot_mul_regularPoint_pos (θ : Fin n → ℝ) :
     #{p : {p : Fin n × Fin n // p.1 < p.2} |
         0 < unitaryGroupRoot p.val.1 p.val.2 (unitaryGroupTorusPoint θ) *
           unitaryGroupRoot p.val.1 p.val.2 (regularPoint n)} =
       #{p : Fin n × Fin n | p.1 < p.2 ∧ θ p.2 < θ p.1} := by
-  refine Finset.card_bij' (fun q _ ↦ q.val) (fun p hp ↦ ⟨p, (Finset.mem_filter.mp hp).2.1⟩)
-    (fun q hq ↦ ?_) (fun p hp ↦ ?_) (fun q _ ↦ rfl) (fun p _ ↦ rfl)
-  · rw [Finset.mem_filter] at hq ⊢
-    rw [mul_pos_iff_of_pos_right (unitaryGroupRoot_regularPoint_pos q),
-      unitaryGroupRoot_unitaryGroupTorusPoint, sub_pos] at hq
-    exact ⟨Finset.mem_univ _, q.property, hq.2⟩
-  · rw [Finset.mem_filter] at hp ⊢
-    rw [mul_pos_iff_of_pos_right (unitaryGroupRoot_regularPoint_pos ⟨p, hp.2.1⟩),
-      unitaryGroupRoot_unitaryGroupTorusPoint, sub_pos]
-    exact ⟨Finset.mem_univ _, hp.2.2⟩
+  rw [card_filter_unitaryGroupRoot_mul_pos]
+  refine congrArg Finset.card (Finset.filter_congr fun p _ ↦ and_congr_right fun hp ↦ ?_)
+  rw [mul_pos_iff_of_pos_right (by rw [neg_sub_neg, sub_pos]; exact_mod_cast hp), sub_pos]
 
 /-- **Betti numbers of a coadjoint orbit of `U(n)` count rearrangements.** The Betti number
 `b_{2j}(O_s; k)` of the coadjoint orbit of `U(n)` through `⟨diag(s), ·⟩`, over any division ring
@@ -146,19 +154,17 @@ theorem bettiNumber_quotient_stabilizer_unitaryTorusDualInclusion_comp_two_mul_e
     unitaryGroupTorusLieSubspace_eq_map_lieSubalgebraOfSubgroup (unitaryTorusLieSubalgebraPoint s)
     (fun p ↦ (unitaryGroupRoot_regularPoint_pos p).ne') j
   rw [unitaryGroupTraceForm_unitaryTorusLieSubalgebraPoint] at h
-  rw [h, ← Set.ncard_image_of_injective _ unitaryGroupTorusPoint_injective]
+  rw [h, range_weylOrbitPoint_unitaryTorusLieSubalgebraPoint,
+    ← Set.ncard_image_of_injective _ unitaryGroupTorusPoint_injective]
   congr 1
   ext p
   simp only [Set.mem_ofPred_eq, Set.mem_image, Set.mem_range]
   constructor
-  · rintro ⟨⟨w, rfl⟩, hp⟩
-    rw [weylOrbitPoint_eq_unitaryGroupTorusPoint, card_filter_unitaryGroupRoot_mul_pos] at hp
-    rw [weylOrbitPoint_eq_unitaryGroupTorusPoint]
-    exact ⟨_, ⟨⟨_, rfl⟩, hp⟩, rfl⟩
+  · rintro ⟨⟨σ, rfl⟩, hp⟩
+    rw [card_filter_unitaryGroupRoot_mul_regularPoint_pos] at hp
+    exact ⟨_, ⟨⟨σ, rfl⟩, hp⟩, rfl⟩
   · rintro ⟨θ, ⟨⟨σ, rfl⟩, hθ⟩, rfl⟩
-    obtain ⟨w, hw⟩ := unitaryTorusNormalizerQuotientMulEquivPerm.surjective σ⁻¹
-    refine ⟨⟨w, by rw [weylOrbitPoint_eq_unitaryGroupTorusPoint, hw, inv_inv]⟩, ?_⟩
-    rwa [card_filter_unitaryGroupRoot_mul_pos]
+    exact ⟨⟨σ, rfl⟩, by rwa [card_filter_unitaryGroupRoot_mul_regularPoint_pos]⟩
 
 /-- **The Poincaré polynomial of a coadjoint orbit of `U(n)`.** If the entries of `s ∈ ℝⁿ` take
 the distinct values `a` with multiplicities `m_a`, the Poincaré polynomial `Σ_j b_j(O_s; k) tʲ` of
@@ -194,7 +200,8 @@ theorem prod_smul_sum_monomial_bettiNumber_unitaryTorusDualInclusion_comp_eq_sum
     natCard_stabilizer_weylAdjointRepresentation_unitaryTorus] at h
   rw [h]
   exact Fintype.sum_equiv E _ _ fun w ↦ by
-    rw [weylOrbitPoint_eq_unitaryGroupTorusPoint, card_filter_unitaryGroupRoot_mul_pos]
+    rw [weylOrbitPoint_eq_unitaryGroupTorusPoint,
+      card_filter_unitaryGroupRoot_mul_regularPoint_pos]
     simp [E]
 
 /-- **Betti numbers of a coadjoint orbit of `U(n)` from the symmetric group.** If the entries of
@@ -322,6 +329,89 @@ theorem bettiNumber_quotient_stabilizer_unitaryTorusDualInclusion_single_comp
       exact Set.eq_empty_of_forall_notMem fun l (hl : n - 1 - (l : ℕ) = m) ↦ hm (by omega)
   · rw [ite_eq_right fun h ↦ (Nat.not_even_iff_odd.mpr hj) h.1]
     exact Module.Dual.bettiNumber_quotient_stabilizer_coadjointRepresentation_eq_zero_of_odd _ k hj
+
+/-- **The Poincaré polynomial of a coadjoint orbit of `U(n)` is a Gaussian multinomial
+coefficient.** If the entries of `s ∈ ℝⁿ` take the distinct values `a` with multiplicities
+`m_a = #{i | s i = a}`, and `M_a = #{i | s i ≤ a}` entries are at most `a`, then the Betti
+numbers of the coadjoint orbit of `U(n)` through `⟨diag(s), ·⟩`, a partial flag manifold, are the
+coefficients of the product of Gaussian binomials `∏_a [M_a m_a]_{t²}`, over any division ring. -/
+theorem bettiNumber_quotient_stabilizer_unitaryTorusDualInclusion_comp_eq_coeff_prod
+    (k : Type) [DivisionRing k] (s : Fin n → ℝ) (j : ℕ) :
+    bettiNumber k (unitary (Matrix (Fin n) (Fin n) ℂ) ⧸
+        (Lie.coadjointRepresentation ℝ (Unitary.model (Matrix (Fin n) (Fin n) ℂ))
+          (unitary (Matrix (Fin n) (Fin n) ℂ))).stabilizer
+          (unitaryTorusDualInclusion (Fin n) s ∘ₗ
+            (unitaryLieAlgebraEquiv (Fin n)).toLinearEquiv.toLinearMap)) j =
+      (∏ a ∈ Finset.univ.image s,
+        gaussianBinomial (X ^ 2 : ℕ[X]) #{i | s i ≤ a} #{i | s i = a}).coeff j := by
+  -- MacMahon's theorem at `t²` evaluates the Poincaré polynomial times `∏_a m_a!`.
+  have h := prod_smul_sum_monomial_bettiNumber_unitaryTorusDualInclusion_comp_eq_sum_X_pow k s
+  have hinv (σ : Equiv.Perm (Fin n)) : #{p : Fin n × Fin n | p.1 < p.2 ∧ s (σ p.2) < s (σ p.1)} =
+      #(Finset.univ.inversions (s ∘ σ)) := by
+    simp [Finset.inversions_univ]
+  simp only [Fintype.card_subtype, pow_mul, hinv] at h
+  rw [sum_pow_card_inversions_comp] at h
+  replace h := congrArg (fun p : ℕ[X] ↦ p.coeff j) (nsmul_right_injective
+    (Finset.prod_ne_zero_iff.2 fun a _ ↦ Nat.factorial_ne_zero _) h)
+  simp only [finsetSum_coeff, coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq',
+    Finset.mem_range] at h
+  rw [← h]
+  split_ifs with hj
+  · rfl
+  · -- Above the dimension of the orbit the Betti numbers vanish.
+    rw [not_lt, Nat.succ_le_iff] at hj
+    exact bettiNumber_eq_zero_of_finrank_lt _ 𝓘(ℝ, _) k hj
+
+/-- **The Poincaré polynomial of a Grassmannian is a Gaussian binomial.** If every entry of
+`s ∈ ℝⁿ` is `a` or `b`, the coadjoint orbit of `U(n)` through `⟨diag(s), ·⟩` is the Grassmannian
+of `m`-planes in `ℂⁿ`, for `m = #{i | s i = a}`, and its Betti numbers are the coefficients of the
+Gaussian binomial `[n m]_{t²}`, over any division ring. -/
+theorem bettiNumber_quotient_stabilizer_unitaryTorusDualInclusion_comp_eq_coeff_gaussianBinomial
+    (k : Type) [DivisionRing k] {s : Fin n → ℝ} {a b : ℝ} (hs : ∀ i, s i = a ∨ s i = b)
+    (j : ℕ) :
+    bettiNumber k (unitary (Matrix (Fin n) (Fin n) ℂ) ⧸
+        (Lie.coadjointRepresentation ℝ (Unitary.model (Matrix (Fin n) (Fin n) ℂ))
+          (unitary (Matrix (Fin n) (Fin n) ℂ))).stabilizer
+          (unitaryTorusDualInclusion (Fin n) s ∘ₗ
+            (unitaryLieAlgebraEquiv (Fin n)).toLinearEquiv.toLinearMap)) j =
+      (gaussianBinomial (X ^ 2 : ℕ[X]) n #{i | s i = a}).coeff j := by
+  -- For two distinct values, the entries not equal to one are equal to the other.
+  have hcard {a b : ℝ} (hab : a ≠ b) (hs : ∀ i, s i = a ∨ s i = b) :
+      #{i | s i = b} = n - #{i | s i = a} := by
+    have h := Finset.card_filter_add_card_filter_not (s := Finset.univ) fun i : Fin n ↦ s i = a
+    rw [Finset.card_univ, Fintype.card_fin] at h
+    have hne : #{i | ¬s i = a} = #{i | s i = b} := congrArg Finset.card
+      (Finset.filter_congr fun i _ ↦ ⟨(hs i).resolve_left, fun h ↦ h ▸ hab.symm⟩)
+    omega
+  have hm (a : ℝ) : #{i | s i = a} ≤ n := (Finset.card_le_univ _).trans_eq (Fintype.card_fin n)
+  -- It suffices to treat `a < b`: a constant `s` also takes the value `a + 1` nowhere, and for
+  -- `b < a` the Gaussian binomial is symmetric.
+  suffices key : ∀ {a b : ℝ}, a < b → (∀ i, s i = a ∨ s i = b) →
+      (∏ v ∈ Finset.univ.image s,
+        gaussianBinomial (X ^ 2 : ℕ[X]) #{i | s i ≤ v} #{i | s i = v}) =
+      gaussianBinomial (X ^ 2 : ℕ[X]) n #{i | s i = a} by
+    rw [bettiNumber_quotient_stabilizer_unitaryTorusDualInclusion_comp_eq_coeff_prod]
+    rcases lt_trichotomy a b with hab | rfl | hba
+    · rw [key hab hs]
+    · rw [key (lt_add_one a) fun i ↦ Or.inl ((hs i).elim id id)]
+    · rw [key hba fun i ↦ (hs i).symm, hcard hba.ne' hs, gaussianBinomial_symm _ (hm a)]
+  intro a b hab hs
+  -- The factor of a value that does not occur is `[M 0] = 1`, so the product may run over `{a, b}`.
+  rw [Finset.prod_subset (s₂ := {a, b}) (fun v hv ↦ by
+      obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hv
+      rcases hs i with h | h <;> simp [h])
+    fun v _ hv ↦ by
+      rw [Finset.mem_image, not_exists] at hv
+      rw [Finset.filter_false_of_mem fun i _ hi ↦ hv i ⟨Finset.mem_univ i, hi⟩, Finset.card_empty,
+        gaussianBinomial_zero_right],
+    Finset.prod_pair hab.ne]
+  -- At `a` the factor is `[m m] = 1`; at `b` it is `[n n-m] = [n m]`.
+  have hle : #{i | s i ≤ a} = #{i | s i = a} := congrArg Finset.card (Finset.filter_congr
+    fun i _ ↦ ⟨fun h ↦ (hs i).resolve_right fun h' ↦ (h' ▸ h).not_gt hab, le_of_eq⟩)
+  have hn : #{i | s i ≤ b} = n := by
+    rw [Finset.filter_true_of_mem fun i _ ↦ (hs i).elim (fun h ↦ h ▸ hab.le) le_of_eq,
+      Finset.card_univ, Fintype.card_fin]
+  rw [hle, gaussianBinomial_self, one_mul, hn, hcard hab.ne hs, gaussianBinomial_symm _ (hm a)]
 
 end Fin
 

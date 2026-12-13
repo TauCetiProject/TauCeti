@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.OfAssociative
 public import TauCeti.Algebra.Lie.Reductive.Basic
+public import TauCeti.Algebra.Lie.Submodule.LocallyFinite
 
 /-!
 # Modules over a reductive Lie algebra with a prescribed central weight
@@ -28,6 +29,11 @@ This is how highest weight theory reaches a reductive Lie algebra such as `gl n`
 and their irreducible quotients over the semisimple derived ideal, with the centre acting through a
 central weight, are the corresponding modules over `L`.
 
+Through the projection `TauCeti.derivedSeriesProj` onto `[L, L]` along the centre, a subalgebra
+`S` of `[L, L]` determines the subalgebra `z(L) ⊕ S` of `L`. The weight vectors and the locally
+finite vectors of `WithCentralWeight ζ M` for `z(L) ⊕ S` are those of `M` for `S`, since the
+centre acts by scalars.
+
 ## Main definitions
 
 * `TauCeti.centralWeightRepresentation ζ`: the action of `L` on an `[L, L]`-module in which the
@@ -40,6 +46,18 @@ central weight, are the corresponding modules over `L`.
   image the centre acts through `ζ`; such maps are determined on `TauCeti.WithCentralWeight.of`
   (`TauCeti.WithCentralWeight.hom_ext`). For a cyclic `M`, it suffices that the centre acts
   through `ζ` on the image of a generator (`TauCeti.lie_center_apply_eq_smul_of_lieSpan_eq_top`).
+
+## Main results
+
+* `TauCeti.WithCentralWeight.exists_finset_lieSpan_eq_top_iff`: `WithCentralWeight ζ M` is
+  finitely generated over `L` exactly when `M` is finitely generated over `[L, L]`.
+* `TauCeti.WithCentralWeight.of_mem_weightSpace` and
+  `TauCeti.WithCentralWeight.mem_weightSpace_of_of_mem_weightSpace`: the weight vectors of
+  `WithCentralWeight ζ M` for `z(L) ⊕ S` are the weight vectors of `M` for `S`, with the weight
+  extended by `ζ` on the centre; `TauCeti.WithCentralWeight.iSup_weightSpace_eq_top_iff`: one is
+  the sum of its weight spaces exactly when the other is.
+* `TauCeti.WithCentralWeight.locallyFiniteSubmodule_comap_derivedSeriesProj`: the vectors of
+  `WithCentralWeight ζ M` that are locally finite for `z(L) ⊕ T` are those of `M` for `T`.
 
 ## References
 
@@ -145,6 +163,12 @@ theorem lie_of (x : L) (m : M) :
     ⁅x, of ζ m⁆ = of ζ (centralWeightRepresentation M ζ x m) :=
   (rfl)
 
+/-- An element `x` of `L` acts on `WithCentralWeight ζ M` by `ζ` on its central component and
+through its projection `TauCeti.derivedSeriesProj K L x` onto the derived ideal. -/
+theorem lie_of_eq_derivedSeriesProj (x : L) (m : M) :
+    ⁅x, of ζ m⁆ = of ζ (ζ (centerDerivedEquiv K L x).1 • m + ⁅derivedSeriesProj K L x, m⁆) := by
+  rw [lie_of, centralWeightRepresentation_apply, derivedSeriesProj_apply]
+
 /-- The centre acts on `WithCentralWeight ζ M` through the central weight `ζ`. -/
 theorem lie_of_center (z : center K L) (m : M) : ⁅(z : L), of ζ m⁆ = ζ z • of ζ m := by
   rw [lie_of, centralWeightRepresentation_center, map_smul]
@@ -226,6 +250,20 @@ theorem lieSpan_of_eq_top_iff {m : M} :
       LieSubmodule.lieSpan K (derivedSeries K L 1) {m} = ⊤ := by
   rw [← Set.image_singleton, ← lieSubmoduleOrderIso_lieSpan, map_eq_top_iff]
 
+/-- **`WithCentralWeight ζ M` is finitely generated over `L` exactly when `M` is finitely generated
+over the derived ideal.** -/
+theorem exists_finset_lieSpan_eq_top_iff :
+    (∃ s : Finset (WithCentralWeight ζ M),
+        LieSubmodule.lieSpan K L (s : Set (WithCentralWeight ζ M)) = ⊤) ↔
+      ∃ s : Finset M, LieSubmodule.lieSpan K (derivedSeries K L 1) (s : Set M) = ⊤ := by
+  refine ⟨fun ⟨s, hs⟩ ↦ ⟨s.map (of ζ).symm.toEquiv.toEmbedding, ?_⟩,
+    fun ⟨s, hs⟩ ↦ ⟨s.map (of ζ).toEquiv.toEmbedding, ?_⟩⟩
+  · rw [← map_eq_top_iff (lieSubmoduleOrderIso ζ), lieSubmoduleOrderIso_lieSpan, ← hs,
+      Finset.coe_map, ← Set.image_comp]
+    simp
+  · rw [Finset.coe_map, Equiv.coe_toEmbedding, LinearEquiv.coe_toEquiv,
+      ← lieSubmoduleOrderIso_lieSpan, hs, map_top]
+
 /-- **`WithCentralWeight ζ M` is irreducible over `L` exactly when `M` is irreducible over the
 derived ideal.** -/
 theorem isIrreducible_iff :
@@ -236,6 +274,96 @@ theorem isIrreducible_iff :
 instance [LieModule.IsIrreducible K (derivedSeries K L 1) M] :
     LieModule.IsIrreducible K L (WithCentralWeight ζ M) :=
   (isIrreducible_iff ζ).mpr ‹_›
+
+/-! ### Weight vectors -/
+
+section Subalgebra
+
+variable {S T : LieSubalgebra K (derivedSeries K L 1)}
+
+/-- **Weight vectors of `M` are weight vectors of `WithCentralWeight ζ M`.** A weight vector of
+weight `ψ` for `S` is a weight vector for `z(L) ⊕ S`, of weight `ζ` on the centre and `ψ` on
+`S`. -/
+theorem of_mem_weightSpace {ψ : S → K} {m : M} (hm : m ∈ weightSpace M ψ) :
+    of ζ m ∈ weightSpace (WithCentralWeight ζ M)
+      fun x : S.comap (derivedSeriesProj K L) ↦
+        ζ (centerDerivedEquiv K L x).1 + ψ ⟨derivedSeriesProj K L x, x.property⟩ := by
+  rw [mem_weightSpace] at hm ⊢
+  intro x
+  have hx : ⁅derivedSeriesProj K L x, m⁆ = ψ ⟨derivedSeriesProj K L x, x.property⟩ • m :=
+    hm ⟨_, x.property⟩
+  rw [LieSubalgebra.coe_bracket_of_module, lie_of_eq_derivedSeriesProj, hx, add_smul, map_add,
+    map_smul, map_smul]
+
+/-- **Weight vectors of `WithCentralWeight ζ M` are weight vectors of `M`.** A weight vector of
+weight `χ` for `z(L) ⊕ S` is a weight vector for `S`, of the restriction of `χ` to `S`. -/
+theorem mem_weightSpace_of_of_mem_weightSpace {χ : S.comap (derivedSeriesProj K L) → K} {m : M}
+    (hm : of ζ m ∈ weightSpace (WithCentralWeight ζ M) χ) :
+    m ∈ weightSpace M fun s : S ↦ χ ⟨s, coe_mem_comap_derivedSeriesProj_iff.2 s.property⟩ := by
+  rw [mem_weightSpace] at hm ⊢
+  intro s
+  have hs : ⁅((s : derivedSeries K L 1) : L), of ζ m⁆ = _ :=
+    hm ⟨s, coe_mem_comap_derivedSeriesProj_iff.2 s.property⟩
+  rw [lie_of_derivedSeries, ← map_smul] at hs
+  rw [LieSubalgebra.coe_bracket_of_module]
+  exact (of ζ).injective hs
+
+/-- **`WithCentralWeight ζ M` is the sum of its weight spaces for `z(L) ⊕ S` exactly when `M` is
+the sum of its weight spaces for `S`.** -/
+theorem iSup_weightSpace_eq_top_iff :
+    ⨆ χ : S.comap (derivedSeriesProj K L) → K, weightSpace (WithCentralWeight ζ M) χ = ⊤ ↔
+      ⨆ ψ : S → K, weightSpace M ψ = ⊤ := by
+  refine ⟨fun h ↦ eq_top_iff.2 fun m _ ↦ ?_, fun h ↦ eq_top_iff.2 fun w _ ↦ ?_⟩
+  · rw [← (of ζ).symm_apply_apply m]
+    exact LieSubmodule.iSup_induction _
+      (motive := fun w ↦ (of ζ).symm w ∈ ⨆ ψ : S → K, weightSpace M ψ)
+      (h ▸ LieSubmodule.mem_top (of ζ m))
+      (fun χ w hw ↦ by
+        obtain ⟨m, rfl⟩ := (of ζ).surjective w
+        rw [LinearEquiv.symm_apply_apply]
+        exact LieSubmodule.mem_iSup_of_mem _ (mem_weightSpace_of_of_mem_weightSpace ζ hw))
+      (by simp) (fun _ _ h₁ h₂ ↦ by rw [map_add]; exact add_mem h₁ h₂)
+  · obtain ⟨m, rfl⟩ := (of ζ).surjective w
+    exact LieSubmodule.iSup_induction _
+      (motive := fun m ↦ of ζ m ∈ ⨆ χ : S.comap (derivedSeriesProj K L) → K,
+        weightSpace (WithCentralWeight ζ M) χ)
+      (h ▸ LieSubmodule.mem_top m)
+      (fun ψ m hm ↦ LieSubmodule.mem_iSup_of_mem _ (of_mem_weightSpace ζ hm))
+      (by simp) (fun _ _ h₁ h₂ ↦ by rw [map_add]; exact add_mem h₁ h₂)
+
+/-! ### Locally finite vectors -/
+
+/-- **A vector of `WithCentralWeight ζ M` is locally finite for `z(L) ⊕ T` exactly when it is
+locally finite in `M` for `T`**: the centre acts by scalars, so a subspace is stable under
+`z(L) ⊕ T` exactly when it is stable under `T`. -/
+theorem of_mem_locallyFiniteSubmodule_iff {m : M} :
+    of ζ m ∈ locallyFiniteSubmodule K (WithCentralWeight ζ M)
+        (T.comap (derivedSeriesProj K L) : Set L) ↔
+      m ∈ locallyFiniteSubmodule K M (T : Set (derivedSeries K L 1)) := by
+  simp only [mem_locallyFiniteSubmodule]
+  constructor
+  · rintro ⟨N, hfg, hst, hm⟩
+    refine ⟨N.comap (of ζ).toLinearMap, ?_, fun t ht u hu ↦ ?_, hm⟩
+    · exact Submodule.fg_of_fg_map_injective _ (of ζ).injective
+        (hfg.of_le (Submodule.map_comap_le _ _))
+    · have := hst t (coe_mem_comap_derivedSeriesProj_iff.2 ht) (of ζ u) hu
+      rwa [lie_of_derivedSeries] at this
+  · rintro ⟨N, hfg, hst, hm⟩
+    refine ⟨N.map (of ζ).toLinearMap, hfg.map _, fun x hx _ ⟨u, hu, hxu⟩ ↦ ?_, ⟨m, hm, rfl⟩⟩
+    subst hxu
+    rw [LinearEquiv.coe_toLinearMap, lie_of_eq_derivedSeriesProj]
+    exact ⟨_, N.add_mem (N.smul_mem _ hu) (hst _ hx u hu), rfl⟩
+
+/-- **The locally finite vectors of `WithCentralWeight ζ M` for `z(L) ⊕ T` are those of `M` for
+`T`.** -/
+theorem locallyFiniteSubmodule_comap_derivedSeriesProj :
+    locallyFiniteSubmodule K (WithCentralWeight ζ M) (T.comap (derivedSeriesProj K L) : Set L) =
+      lieSubmoduleOrderIso ζ (locallyFiniteSubmodule K M (T : Set (derivedSeries K L 1))) := by
+  ext w
+  obtain ⟨m, rfl⟩ := (of ζ).surjective w
+  rw [of_mem_lieSubmoduleOrderIso_iff, of_mem_locallyFiniteSubmodule_iff]
+
+end Subalgebra
 
 /-! ### Maps out of `WithCentralWeight ζ M` -/
 

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.QCalculus.RogersRamanujan
 import TauCeti.Combinatorics.Enumerative.Partition.Basic
+import TauCeti.RingTheory.QCalculus.FormalProduct
+import TauCeti.Combinatorics.Enumerative.Partition.RestrictedGenFun
 
 /-!
 # Partitions with gaps at least two
@@ -23,6 +25,12 @@ and `l = 1` shows that the coefficients of the two Rogers–Ramanujan series
 `∑ₖ X ^ (k²) / (X; X)_k` and `∑ₖ X ^ (k² + k) / (X; X)_k` count the partitions with gaps at least
 two, and those with gaps at least two and all parts at least `2`.
 
+With the formal Rogers–Ramanujan identities, which invert the products of `1 - Xᵏ` over `k`
+congruent to `±1` and to `±2` modulo `5`, this gives the counting form of both identities: for
+every `n`, including `0`, the gap-two partitions of `n` are as many as the partitions of `n` into
+parts congruent to `±1` modulo `5`, and the gap-two partitions of `n` with all parts at least `2`
+are as many as the partitions of `n` into parts congruent to `±2` modulo `5`.
+
 Removing the smallest part `l + 1`, or lowering every part by one, gives the two recursions
 behind the closed form `X ^ (k² + l k) / (X; X)_k`, which follows by induction on the number of
 parts.
@@ -30,6 +38,7 @@ parts.
 ## Main definitions
 
 * `Nat.Partition.IsGapTwo`: the parts, in increasing order, pairwise differ by at least `2`.
+* `Nat.Partition.IsPlusMinusOneMod5`: every part has remainder `1` or `4` modulo `5`.
 * `Nat.Partition.gapTwoGenFun R k l`: the series counting gap-two partitions with `k` parts, all
   larger than `l`.
 
@@ -42,6 +51,11 @@ parts.
 * `TauCeti.coeff_rogersRamanujanSeries_eq_card_isGapTwo` and
   `TauCeti.coeff_rogersRamanujanSeriesTwo_eq_card_isGapTwo`: the coefficients of the two
   Rogers–Ramanujan series count partitions with gaps at least two.
+* `Nat.Partition.isPlusMinusOneMod5_iff_mem_restricted`: agreement with Mathlib's
+  `Nat.Partition.restricted` for the residues `1` and `4` modulo `5`.
+* `Nat.Partition.card_isGapTwo_eq_card_isPlusMinusOneMod5` and
+  `Nat.Partition.card_isGapTwo_and_two_le_eq_card_mod_five_eq_two_or_three`: the counting
+  forms of the two Rogers–Ramanujan identities.
 
 ## References
 
@@ -93,6 +107,25 @@ theorem IsGapTwo.nodup {p : n.Partition} (h : p.IsGapTwo) : p.parts.Nodup := by
   rw [← p.parts.sort_eq (· ≤ ·), Multiset.coe_nodup]
   exact h.imp fun h ↦ by omega
 
+/-- A partition has **parts congruent to `±1` modulo five** if every part has remainder `1` or `4`
+modulo `5`. These are the partitions on the product side of the first Rogers–Ramanujan identity. -/
+def IsPlusMinusOneMod5 (p : n.Partition) : Prop :=
+  ∀ i ∈ p.parts, i % 5 = 1 ∨ i % 5 = 4
+
+instance : DecidablePred (IsPlusMinusOneMod5 (n := n)) :=
+  fun p ↦ inferInstanceAs (Decidable (∀ i ∈ p.parts, i % 5 = 1 ∨ i % 5 = 4))
+
+/-- Unfolds `Nat.Partition.IsPlusMinusOneMod5` to the remainders of the parts. -/
+theorem isPlusMinusOneMod5_def (p : n.Partition) :
+    p.IsPlusMinusOneMod5 ↔ ∀ i ∈ p.parts, i % 5 = 1 ∨ i % 5 = 4 :=
+  Iff.rfl
+
+/-- A partition has parts congruent to `±1` modulo five exactly when it lies in Mathlib's set of
+partitions restricted to the parts with remainder `1` or `4` modulo `5`. -/
+theorem isPlusMinusOneMod5_iff_mem_restricted (p : n.Partition) :
+    p.IsPlusMinusOneMod5 ↔ p ∈ restricted n (fun i ↦ i % 5 = 1 ∨ i % 5 = 4) := by
+  simp only [restricted, mem_filter, mem_univ, true_and, isPlusMinusOneMod5_def]
+
 /-- Adding `c` to every part preserves gaps at least two, read off the increasing list. -/
 private theorem pairwise_sort_map_add (s : Multiset ℕ) (c : ℕ) :
     ((s.map (· + c)).sort (· ≤ ·)).Pairwise (fun a b ↦ a + 2 ≤ b) ↔
@@ -127,51 +160,9 @@ private abbrev gapTwoSet (k l n : ℕ) : Finset n.Partition :=
 /-- Lowering every part by `c` identifies gap-two partitions of `n + c k` with `k` parts larger
 than `l + c` and gap-two partitions of `n` with `k` parts larger than `l`. -/
 private theorem card_gapTwoSet_add (k l c n : ℕ) :
-    #(gapTwoSet k (l + c) (n + c * k)) = #(gapTwoSet k l n) := by
-  have sum_map_add (s : Multiset ℕ) : (s.map (· + c)).sum = s.sum + c * Multiset.card s := by
-    rw [Multiset.sum_map_add, Multiset.map_id', Multiset.map_const', Multiset.sum_replicate,
-      smul_eq_mul, Nat.mul_comm]
-  -- On `gapTwoSet k (l + c) _` every part is at least `c`, so lowering by `c` is invertible.
-  have map_add_map_sub {p : (n + c * k).Partition} (hp : p ∈ gapTwoSet k (l + c) (n + c * k)) :
-      (p.parts.map (· - c)).map (· + c) = p.parts := by
-    rw [Multiset.map_map]
-    refine (Multiset.map_congr rfl fun j hj ↦ ?_).trans (Multiset.map_id' _)
-    have := (mem_filter.mp hp).2.2.2 j hj
-    simp only [Function.comp_apply]
-    omega
-  refine card_bij'
-    (fun p hp ↦ ⟨p.parts.map (· - c), fun hi ↦ ?pos, ?sum⟩)
-    (fun q hq ↦ ⟨q.parts.map (· + c), fun hi ↦ ?pos', ?sum'⟩) ?mem ?mem' ?inv ?inv'
-  case pos =>
-    obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.mp hi
-    have := (mem_filter.mp hp).2.2.2 j hj; omega
-  case pos' =>
-    obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.mp hi
-    have := q.parts_pos hj; omega
-  case sum' => rw [sum_map_add, q.parts_sum, (mem_filter.mp hq).2.2.1]
-  case sum =>
-    have h := congrArg Multiset.sum (map_add_map_sub hp)
-    rw [sum_map_add, Multiset.card_map, (mem_filter.mp hp).2.2.1, p.parts_sum] at h
-    omega
-  case mem =>
-    intro p hp
-    obtain ⟨-, hgap, hk, hl⟩ := mem_filter.mp hp
-    refine mem_filter.mpr ⟨mem_univ _, ?_, by simp [hk], fun i hi ↦ ?_⟩
-    · rwa [isGapTwo_def, ← map_add_map_sub hp, pairwise_sort_map_add] at hgap
-    · obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.mp hi
-      have := hl j hj; omega
-  case mem' =>
-    intro q hq
-    obtain ⟨-, hgap, hk, hl⟩ := mem_filter.mp hq
-    refine mem_filter.mpr ⟨mem_univ _, (pairwise_sort_map_add q.parts c).mpr hgap, by simp [hk],
-      fun i hi ↦ ?_⟩
-    obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.mp hi
-    have := hl j hj; omega
-  case inv => exact fun p hp ↦ Nat.Partition.ext (map_add_map_sub hp)
-  case inv' =>
-    intro q _
-    ext1
-    simp [Multiset.map_map]
+    #(gapTwoSet k (l + c) (n + c * k)) = #(gapTwoSet k l n) :=
+  card_filter_forall_add_lt_eq_card_filter_forall_lt k l c n
+    (fun s ↦ (s.sort (· ≤ ·)).Pairwise fun a b ↦ a + 2 ≤ b) (pairwise_sort_map_add · c)
 
 /-- Lowering every part by `c`: the series with parts larger than `l + c` is `X ^ (c k)` times
 the series with parts larger than `l`. -/
@@ -183,11 +174,8 @@ private theorem gapTwoGenFun_add (k l c : ℕ) :
   · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
     rw [Nat.add_sub_cancel, ← card_gapTwoSet_add k l c m]
   · rw [Finset.card_eq_zero.mpr (filter_eq_empty_iff.mpr ?_), Nat.cast_zero]
-    rintro p - ⟨-, hk, hl⟩
-    have := Multiset.card_nsmul_le_sum (s := p.parts) (a := c) fun i hi ↦ by
-      have := hl i hi; omega
-    rw [hk, p.parts_sum, smul_eq_mul] at this
-    exact h (by rw [Nat.mul_comm]; exact this)
+    rintro p - ⟨-, rfl, hl⟩
+    exact h ((Nat.mul_le_mul_right _ (by omega)).trans (p.add_one_mul_card_parts_le hl))
 
 /-- Removing the smallest part `l + 1` identifies gap-two partitions of `n + (l + 1)` with
 `k + 1` parts larger than `l`, one of them equal to `l + 1`, with gap-two partitions of `n` with
@@ -308,9 +296,7 @@ theorem gapTwoGenFun_mul_qPochhammer (k l : ℕ) :
 `k` parts, and all parts larger than `l` have generating series `X ^ (k² + l k) / (X; X)_k`. -/
 theorem gapTwoGenFun_eq_X_pow_mul_invOfUnit (k l : ℕ) :
     gapTwoGenFun R k l = X ^ (k ^ 2 + l * k) * (TauCeti.qPochhammer X X k).invOfUnit 1 := by
-  have hunit : TauCeti.qPochhammer (X : R⟦X⟧) X k * (TauCeti.qPochhammer X X k).invOfUnit 1 = 1 :=
-    mul_invOfUnit _ _ (by simp [TauCeti.qPochhammer_def])
-  rw [← gapTwoGenFun_mul_qPochhammer, mul_assoc, hunit, mul_one]
+  rw [← gapTwoGenFun_mul_qPochhammer, mul_assoc, TauCeti.qPochhammer_X_X_mul_invOfUnit, mul_one]
 
 end Ring
 
@@ -360,3 +346,37 @@ theorem coeff_rogersRamanujanSeriesTwo_eq_card_isGapTwo (n : ℕ) :
     one_mul]
 
 end TauCeti
+
+namespace Nat.Partition
+
+/-- If the coefficient of `Xⁿ` in the inverse of the residue product of the starts
+`s ⊆ (0, 5)` with stride `5` is the natural number `c`, then `c` counts the partitions of `n`
+into parts with remainder in `s` modulo `5`. -/
+private theorem eq_card_mod_five_mem {n c : ℕ} {s : Finset ℕ} (hs : s ⊆ Ioo 0 5) {F : ℤ⟦X⟧}
+    (hF : F = (TauCeti.formalQPochhammerResidueProduct ℤ s 5).invOfUnit 1) (hc : coeff n F = c) :
+    c = #{p : n.Partition | ∀ i ∈ p.parts, i % 5 ∈ s} := by
+  rw [hF, TauCeti.coeff_invOfUnit_formalQPochhammerResidueProduct hs, restricted] at hc
+  exact_mod_cast hc.symm
+
+/-- **The first Rogers–Ramanujan identity, counting form**: for every `n`, including `0`, the
+partitions of `n` with gaps at least two are as many as the partitions of `n` into parts
+congruent to `±1` modulo `5`. -/
+theorem card_isGapTwo_eq_card_isPlusMinusOneMod5 (n : ℕ) :
+    #{p : n.Partition | p.IsGapTwo} = #{p : n.Partition | p.IsPlusMinusOneMod5} := by
+  rw [eq_card_mod_five_mem (s := {1, 4}) (by decide)
+    (TauCeti.rogersRamanujanSeries_eq_invOfUnit_formalQPochhammerResidueProduct ℤ)
+    (TauCeti.coeff_rogersRamanujanSeries_eq_card_isGapTwo ℤ n)]
+  simp only [isPlusMinusOneMod5_def, mem_insert, mem_singleton]
+
+/-- **The second Rogers–Ramanujan identity, counting form**: for every `n`, including `0`, the
+partitions of `n` with gaps at least two and all parts at least `2` are as many as the
+partitions of `n` into parts congruent to `±2` modulo `5`. -/
+theorem card_isGapTwo_and_two_le_eq_card_mod_five_eq_two_or_three (n : ℕ) :
+    #{p : n.Partition | p.IsGapTwo ∧ ∀ i ∈ p.parts, 2 ≤ i} =
+      #{p : n.Partition | ∀ i ∈ p.parts, i % 5 = 2 ∨ i % 5 = 3} := by
+  rw [eq_card_mod_five_mem (s := {2, 3}) (by decide)
+    (TauCeti.rogersRamanujanSeriesTwo_eq_invOfUnit_formalQPochhammerResidueProduct ℤ)
+    (TauCeti.coeff_rogersRamanujanSeriesTwo_eq_card_isGapTwo ℤ n)]
+  simp only [mem_insert, mem_singleton]
+
+end Nat.Partition

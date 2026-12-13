@@ -69,6 +69,7 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
 
 * `Matrix.isSymm_vecMulVec_self`: the outer product `v vᵀ` of a vector with itself is symmetric.
 * `Matrix.IsSymm.mul_mul_transpose`: a congruence `P A Pᵀ` of a symmetric matrix is symmetric.
+* `Matrix.IsSymm.inv_transpose_mul_mul`: if `A` is symmetric, then so is `(Fᵀ A F)⁻¹`.
 * `Matrix.isSymm_mul_nonsing_inv_of_transpose_mul_eq`: `N M⁻¹` is symmetric when `Mᵀ N` is.
 * `Matrix.IsSymm.add_dotProduct_mulVec_add` and `Matrix.IsSymm.sub_dotProduct_mulVec_sub`: the
   polarization identities for a symmetric matrix.
@@ -87,8 +88,8 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
   symmetric `F`.
 * `Matrix.IsSymm.exists_eq_smul_add_transpose`: a symmetric matrix with entries divisible by `c`
   and diagonal entries divisible by `2 * c` is `c • (D + Dᵀ)`.
-* `Matrix.IsSymm.two_dvd_inv_apply_self`: the inverse of an invertible symmetric matrix with even
-  diagonal has even diagonal.
+* `Matrix.IsSymm.two_dvd_inv_apply_self`: the inverse of a symmetric matrix with even diagonal has
+  even diagonal.
 * `Matrix.IsSymm.two_dvd_trace_mul`: the trace of the product of two symmetric matrices, the second
   with even diagonal, is even.
 * `Matrix.IsSymm.exists_det_sub_smul_eq_mul_det`: perturbing a symmetric matrix with an inverse up
@@ -118,6 +119,12 @@ theorem isSymm_vecMulVec_self {n α : Type*} [CommMagma α] (v : n → α) :
 theorem IsSymm.mul_mul_transpose {m n R : Type*} [Fintype n] [NonUnitalCommSemiring R]
     {A : Matrix n n R} (hA : A.IsSymm) (P : Matrix m n R) : (P * A * Pᵀ).IsSymm := by
   rw [IsSymm, transpose_mul, transpose_mul, transpose_transpose, hA.eq, Matrix.mul_assoc]
+
+/-- If `A` is symmetric, then so is `(Fᵀ A F)⁻¹`. -/
+theorem IsSymm.inv_transpose_mul_mul {m n R : Type*} [Fintype n] [Fintype m] [DecidableEq m]
+    [CommRing R] {A : Matrix n n R} (hA : A.IsSymm) (F : Matrix n m R) :
+    ((Fᵀ * A * F)⁻¹).IsSymm := by
+  simpa only [transpose_transpose] using (hA.mul_mul_transpose Fᵀ).inv
 
 /-- If `Mᵀ N` is symmetric, then so is `N M⁻¹`. For a frame `M + i N` of a Lagrangian subspace
 of `ℂⁿ` with invertible `M`, this is the symmetric matrix whose graph is the Lagrangian. When `M`
@@ -281,10 +288,15 @@ theorem IsSymm.exists_eq_smul_add_transpose {n R : Type*} [CommRing R] {E : Matr
     rw [transpose_apply] at hsymm
     simp [not_lt_of_gt h, h.ne', h, ← hsymm, he]
 
-/-- The inverse of an invertible symmetric matrix with even diagonal has even diagonal. -/
+/-- The inverse of a symmetric matrix with even diagonal has even diagonal. When `det U` is not a
+unit, `U⁻¹ = 0` by Mathlib's convention and the claim is trivial. -/
 theorem IsSymm.two_dvd_inv_apply_self {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
-    {U : Matrix n n R} (hU : U.IsSymm) (hdet : IsUnit U.det) (hd : ∀ i, 2 ∣ U i i) (i : n) :
+    {U : Matrix n n R} (hU : U.IsSymm) (hd : ∀ i, 2 ∣ U i i) (i : n) :
     2 ∣ U⁻¹ i i := by
+  by_cases hdet : IsUnit U.det
+  swap
+  · rw [nonsing_inv_apply_not_isUnit U hdet]
+    exact dvd_zero 2
   obtain ⟨K, hK⟩ := hU.exists_eq_smul_add_transpose 1 (fun _ _ ↦ one_dvd _) (by simpa using hd)
   rw [one_smul] at hK
   have hinv : (U⁻¹)ᵀ = U⁻¹ := by rw [transpose_nonsing_inv, hU.eq]
@@ -443,7 +455,7 @@ def subTransposeEqEquiv (hQ : Qᵀ = -Q) (hQd : ∀ i, Q i i = 0) :
   right_inv g := by
     funext z
     induction z using Sym2.ind with
-    | h i j =>
+    | mk i j =>
       rcases le_total i j with h | h
       · simp [h]
       · simp [h, Sym2.eq_swap]

@@ -25,6 +25,12 @@ variable {ι : Type*} {β : ι → Type*} [∀ i, Zero (β i)]
 noncomputable def ofSupportFinite (f : ∀ i, β i) (hf : {i | f i ≠ 0}.Finite) : Π₀ i, β i :=
   ⟨f, Trunc.mk ⟨hf.toFinset.val, fun _ ↦ or_iff_not_imp_right.2 hf.mem_toFinset.2⟩⟩
 
+/-- As a dependent function, `DFinsupp.ofSupportFinite f hf` is `f`. -/
+@[simp]
+lemma ofSupportFinite_coe (f : ∀ i, β i) (hf : {i | f i ≠ 0}.Finite) :
+    ⇑(ofSupportFinite f hf) = f :=
+  (rfl)
+
 /-- Evaluating `DFinsupp.ofSupportFinite f hf` returns the original function `f`. -/
 @[simp]
 lemma ofSupportFinite_apply (f : ∀ i, β i) (hf : {i | f i ≠ 0}.Finite) (i : ι) :

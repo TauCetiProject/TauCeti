@@ -58,6 +58,8 @@ harmonic function vanishing on the nearby boundary can have its gradient outside
 * `TauCeti.PDE.norm_gradient_slitSolution`: `‖∇u(x)‖ = ‖x‖ ^ (-1/2) / 2` off the ray.
 * `TauCeti.PDE.holderWith_slitSolution`, `TauCeti.PDE.not_holderOnWith_slitSolution`: `u` is
   `1/2`-Hölder with constant `1`, and no larger exponent works near the tip within the slit disc.
+* `TauCeti.PDE.memLp_gradient_slitSolution`, `TauCeti.PDE.lt_four_of_memLp_gradient_slitSolution`:
+  `∇u` is `p`-integrable on bounded sets off the ray for `p < 4`, and on the slit disc only then.
 * `TauCeti.PDE.exists_w1p_value_ae_eq_slitSolution`: on a bounded open set off the ray, `u` lies
   in `W^{1,p}` for `p < 4`; `TauCeti.PDE.exists_w1p_value_ae_eq_slitSolution_iff`: on the slit
   disc, exactly then.
@@ -312,7 +314,7 @@ private theorem norm_gradient_slitSolution_rpow {x : WithLp 2 (ℝ × ℝ)}
 /-- The gradient of the slit-plane solution is `p`-integrable on a bounded set off the ray
 `[0, ∞) × {0}` when `p < 4`: its length `‖x‖ ^ (-1/2) / 2` is `p`-integrable near the origin of
 the plane exactly in this range. -/
-private theorem memLp_gradient_slitSolution {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p < 4)
+theorem memLp_gradient_slitSolution {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p < 4)
     {Ω : Set (WithLp 2 (ℝ × ℝ))} (hΩm : MeasurableSet Ω) (hb : Bornology.IsBounded Ω)
     (hΩ : Ω ⊆ {x | x.fst < 0 ∨ x.snd ≠ 0}) :
     MemLp (∇ slitSolution) p (volume.restrict Ω) := by
@@ -331,7 +333,7 @@ private theorem memLp_gradient_slitSolution {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp
 
 /-- If the gradient of the slit-plane solution is `p`-integrable on the slit disc, then `p < 4`:
 its length `‖x‖ ^ (-1/2) / 2` is not `4`-integrable near the tip. -/
-private theorem lt_four_of_memLp_gradient_slitSolution {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
+theorem lt_four_of_memLp_gradient_slitSolution {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
     (hmem : MemLp (∇ slitSolution) p (volume.restrict slitUnitDisc)) : p < 4 := by
   have hint : IntegrableOn (fun x => ‖∇ slitSolution x‖ ^ p.toReal) slitUnitDisc :=
     hmem.integrable_norm_rpow hp0 hp

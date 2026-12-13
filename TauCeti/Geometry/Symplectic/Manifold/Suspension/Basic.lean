@@ -513,9 +513,8 @@ theorem isClosed_wedge_timeForm_add_mpullback_snd_iff
   have hdsdt : (SmoothForm.wedge
       (SmoothForm.mpullback Prod.fst contMDiff_fst (AddCircle.timeForm 1))
       (SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm φ))).IsClosed :=
-    hclosed.1 (SmoothForm.wedge_mem_closedForms
-      (hclosed.2 ((AddCircle.isClosed_timeForm 1).mpullback _ _))
-      (hclosed.2 ((isClosed_timeForm φ).mpullback _ _)))
+    hclosed.1 (SmoothForm.wedge_mpullback_fst_snd_mem_closedForms (AddCircle.isClosed_timeForm 1)
+      (isClosed_timeForm φ))
   refine ⟨fun h ↦ ?_, fun h ↦ hdsdt.add (h.mpullback _ _)⟩
   -- Conversely, `τ` is the pullback of `(ds ∧ dt + τ) - ds ∧ dt` along the section `y ↦ (0, y)`.
   have h' := (h.sub hdsdt).mpullback (fun y ↦ ((0 : UnitAddCircle), y))

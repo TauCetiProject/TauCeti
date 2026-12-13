@@ -47,7 +47,8 @@ The construction works over any nontrivially normed field. Its differential only
   bracket, read as a continuous bilinear map `β`, is skew-symmetric and preserved by `Ad(g)`.
 * `TauCeti.Lie.adjointContinuousLinearMap_eq_id_of_mem_center`: the adjoint action of a central
   element is trivial; `TauCeti.Lie.adjointContinuousLinearMap_eq_id` is the case of a commutative
-  Lie group.
+  Lie group, and `TauCeti.Lie.adjointContinuousLinearMap_apply_of_isMulCommutative` its pointwise
+  form.
 * `MonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap`: a homomorphism intertwines the
   adjoint actions of its differential at the identity, `dφ (Ad_k ξ) = Ad_{φ k} (dφ ξ)`.
 * `MonoidHom.symm_adjointContinuousLinearMap_of_groupLieAlgebraMap_eq`: when that differential is
@@ -148,6 +149,11 @@ theorem adjointContinuousLinearMap_eq_id [IsMulCommutative G] (g : G) :
     adjointContinuousLinearMap (I := I) g = ContinuousLinearMap.id 𝕜 (GroupLieAlgebra I G) :=
   adjointContinuousLinearMap_eq_id_of_mem_center
     (Subgroup.mem_center_iff.mpr fun x ↦ mul_comm' x g)
+
+/-- The adjoint action of a commutative Lie group fixes every vector of its Lie algebra. -/
+theorem adjointContinuousLinearMap_apply_of_isMulCommutative [IsMulCommutative G] (g : G)
+    (X : GroupLieAlgebra I G) : adjointContinuousLinearMap (I := I) g X = X := by
+  simp
 
 @[simp]
 theorem adjointContinuousLinearMap_mul (g h : G) :

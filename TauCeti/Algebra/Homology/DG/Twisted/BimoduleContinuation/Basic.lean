@@ -48,6 +48,8 @@ Morse complexes at the two basepoints.
 
 * `TauCeti.bimoduleContinuationMap_mem_twistedTotalGrading`: the map preserves the total degree.
 * `TauCeti.bimoduleContinuationMap_twistedDifferential`: the map is a chain map.
+* `TauCeti.BimoduleContinuationCocycle.differential_ν_eq_zero_of_eq`: without entries strictly
+  increasing the index, the entries between generators of equal index are cycles.
 
 ## References
 
@@ -233,6 +235,25 @@ theorem ext {ν₁ ν₂ : BimoduleContinuationCocycle mP mQ N} (h : ∀ x y, ν
   obtain ⟨ν₂, _, _⟩ := ν₂
   obtain rfl : ν₁ = ν₂ := funext fun x ↦ funext fun y ↦ h x y
   rfl
+
+/-- **The entries of a continuation cocycle through `N` between generators of equal index are
+cycles**, when `ν` has no entries strictly increasing the index: in the continuation equation, an
+entry `mP x z` is nonzero only for `ind z < ind x`, where `ν z y` vanishes, and an entry `mQ z y`
+only for `indQ z > indQ y`, where `ν x z` vanishes. -/
+theorem differential_ν_eq_zero_of_eq (ν : BimoduleContinuationCocycle mP mQ N)
+    (hν : ∀ x y, ind x < indQ y → ν.ν x y = 0) {x : P} {y : Q} (hxy : ind x = indQ y) :
+    N.differential (ν.ν x y) = 0 := by
+  rw [ν.continuation]
+  have h₁ : ∑ z, mP.m x z • ν.ν z y = 0 := Finset.sum_eq_zero fun z _ ↦ by
+    rcases lt_or_ge (ind z) (ind x) with hz | hz
+    · rw [hν z y (hz.trans_eq hxy), smul_zero]
+    · rw [mP.one_sided x z hz, zero_smul]
+  have h₂ : ∑ z, (ind x - indQ z - 1).negOnePow • (op (mQ.m z y) • ν.ν x z) = 0 :=
+    Finset.sum_eq_zero fun z _ ↦ by
+      rcases le_or_gt (indQ z) (indQ y) with hz | hz
+      · rw [mQ.one_sided z y hz, op_zero, zero_smul, smul_zero]
+      · rw [hν x z (hxy.trans_lt hz), smul_zero, smul_zero]
+  rw [h₁, h₂, add_zero]
 
 variable (M : DGRightModuleCat.{uR, uA, max uM uN} hA)
 

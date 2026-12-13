@@ -45,6 +45,8 @@ transition matrix.
 * `TauCeti.Probability.hasDerivAt_propagator_left_apply`: the backward equation
   `∂ₛ P(s, t) = -Q(s) P(s, t)`, entry by entry, at every time; `hasDerivAt_propagator_left` is
   the same equation for the matrix-valued function.
+* `TauCeti.Probability.hasDerivWithinAt_propagator_left_apply`: the backward equation within
+  `[a, b]` for rates continuous only on `[a, b]`.
 * `TauCeti.Probability.eq_vecMul_propagator`: for rates continuous on `[a, b]`, a row vector
   solving `p' = p ᵥ* Q` within `[a, b]` is `p t = p a ᵥ* P(a, t)` on `[a, b]`;
   `TauCeti.Probability.eq_mul_propagator` is the same for matrix solutions of `M' = M Q`.
@@ -274,6 +276,20 @@ private theorem exists_continuous_eqOn {a b : ℝ} (hab : a ≤ b) (hQ : Continu
     ∃ Q' : ℝ → Matrix S S ℝ, Continuous Q' ∧ EqOn Q Q' (Icc a b) :=
   ⟨IccExtend hab ((Icc a b).domRestrict Q), hQ.domRestrict.Icc_extend', fun x hx ↦ by
     rw [IccExtend_of_mem hab _ hx, domRestrict_apply]⟩
+
+/-- **The backward equation on intervals.** For rates `Q` continuous on `[a, b]` and
+`s, t ∈ [a, b]`, `s ↦ P(s, t)` has derivative `-Q(s) P(s, t)` within `[a, b]` at `s`, entry by
+entry. At the endpoints the derivative is one-sided. -/
+theorem hasDerivWithinAt_propagator_left_apply {a b : ℝ} (hQ : ContinuousOn Q (Icc a b))
+    {s t : ℝ} (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) (i j : S) :
+    HasDerivWithinAt (fun s ↦ propagator Q s t i j) (-(Q s * propagator Q s t) i j)
+      (Icc a b) s := by
+  obtain ⟨Q', hQ', hQQ'⟩ := exists_continuous_eqOn (hs.1.trans hs.2) hQ
+  have heq (r : ℝ) (hr : r ∈ Icc a b) : propagator Q r t = propagator Q' r t :=
+    propagator_congr (hQQ'.mono (uIcc_subset_Icc hr ht))
+  rw [hQQ' hs, heq s hs]
+  exact (hasDerivAt_propagator_left_apply hQ' s t i j).hasDerivWithinAt.congr_of_mem
+    (fun r hr ↦ by rw [heq r hr]) hs
 
 /-- `eq_vecMul_propagator` for rates continuous on the whole line. -/
 private theorem eq_vecMul_propagator_of_continuous (hQ : Continuous Q) {a b : ℝ}

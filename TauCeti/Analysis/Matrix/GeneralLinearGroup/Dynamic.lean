@@ -20,6 +20,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.Topology.Instances.Matrix.Transpose
 
 /-!
 # Dynamic subgroups of a real matrix
@@ -36,6 +37,13 @@ They are subgroups for every `X`: products of bounded families are bounded, and 
 bounded family of constant determinant is bounded by the adjugate formula. The unipotent and Levi
 subgroups lie in the parabolic one and meet trivially, and the unipotent subgroup is normal in
 the parabolic one, since a bounded family times a family tending to `0` tends to `0`.
+
+For every `G` and `X`, the inverse transpose `θ g = (g⁻¹)ᵀ` maps the dynamic parabolic and
+unipotent subgroups of `X` in `G` onto those of `-Xᵀ` in `θ G`, and the dynamic Levi subgroup onto
+that of `Xᵀ`. Transposing the conjugates of `g⁻¹` under `X` gives the conjugates of `θ g` under
+`-Xᵀ`, and `g` has bounded or convergent conjugates exactly when `g⁻¹` does. When `G` is
+`θ`-stable and `X` symmetric, `θ` therefore exchanges the subgroups of `X` and of `-X` in `G`,
+and preserves the Levi subgroup.
 
 For symmetric `X` the file proves the Levi decomposition of the dynamic parabolic subgroup.
 In an orthonormal eigenbasis of `X` with eigenvalues `d`, entry `(i, j)` of the conjugate family
@@ -66,6 +74,12 @@ is not made here.
 * `Subgroup.dynamicLevi_inf_dynamicUnipotent`: the Levi and unipotent subgroups meet trivially.
 * `Subgroup.tendsto_dynamicLevi_mul_dynamicUnipotent`: the conjugates of `l * u`, with `l` Levi and
   `u` unipotent, tend to `l`.
+* `Subgroup.map_inverseTranspose_dynamicParabolic`,
+  `Subgroup.map_inverseTranspose_dynamicUnipotent`, `Subgroup.map_inverseTranspose_dynamicLevi`:
+  transport by `θ` to the subgroups of `-Xᵀ`, respectively `Xᵀ`, in `θ G`; the variants
+  `Subgroup.map_inverseTranspose_dynamicParabolic_of_isSymm`,
+  `Subgroup.map_inverseTranspose_dynamicUnipotent_of_isSymm` and
+  `Subgroup.map_inverseTranspose_dynamicLevi_of_isSymm` for `θ`-stable `G` and symmetric `X`.
 * `Subgroup.mem_dynamicParabolic_diagonal_iff`, `Subgroup.mem_dynamicUnipotent_diagonal_iff`,
   `Subgroup.mem_dynamicLevi_diagonal_iff`,
   `Subgroup.mem_dynamicParabolic_units_conj_diagonal_iff`,
@@ -125,6 +139,12 @@ private lemma continuous_flow (X A : Matrix m m ℝ) : Continuous (flow X A) := 
   open scoped Matrix.Norms.Operator in
   exact ((exp_continuous.comp (continuous_neg.smul continuous_const)).mul continuous_const).mul
     (exp_continuous.comp (continuous_id.smul continuous_const))
+
+/-- Transposing the conjugates of `A` under `X` gives the conjugates of `Aᵀ` under `-Xᵀ`. -/
+private lemma flow_neg_transpose (X A : Matrix m m ℝ) (t : ℝ) :
+    flow (-Xᵀ) Aᵀ t = (flow X A t)ᵀ := by
+  simp only [flow, transpose_mul, ← exp_transpose, transpose_smul, transpose_neg, smul_neg,
+    neg_smul, neg_neg, Matrix.mul_assoc]
 
 end Flow
 
@@ -188,6 +208,26 @@ private lemma tendsto_flow_inv {X : Matrix m m ℝ} {g : GL m ℝ}
     ← inv_one]
   exact hc.tendsto.comp hg
 
+private lemma bddFlow_inv_iff {X : Matrix m m ℝ} {g : GL m ℝ} :
+    BddFlow X ((g⁻¹ : GL m ℝ) : Matrix m m ℝ) ↔ BddFlow X g :=
+  ⟨fun h ↦ by simpa only [inv_inv] using bddFlow_inv h, bddFlow_inv⟩
+
+private lemma tendsto_flow_inv_iff {X : Matrix m m ℝ} {g : GL m ℝ} :
+    Tendsto (flow X ((g⁻¹ : GL m ℝ) : Matrix m m ℝ)) atTop (𝓝 1) ↔
+      Tendsto (flow X g) atTop (𝓝 1) :=
+  ⟨fun h ↦ by simpa only [inv_inv] using tendsto_flow_inv h, tendsto_flow_inv⟩
+
+private lemma bddFlow_neg_transpose_iff {X A : Matrix m m ℝ} :
+    BddFlow (-Xᵀ) Aᵀ ↔ BddFlow X A := by
+  simp only [BddFlow, flow_neg_transpose, transpose_apply]
+  exact ⟨fun ⟨C, hC⟩ ↦ ⟨C, fun t ht i j ↦ hC t ht j i⟩,
+    fun ⟨C, hC⟩ ↦ ⟨C, fun t ht i j ↦ hC t ht j i⟩⟩
+
+private lemma tendsto_flow_neg_transpose_iff {X A : Matrix m m ℝ} :
+    Tendsto (flow (-Xᵀ) Aᵀ) atTop (𝓝 1) ↔ Tendsto (flow X A) atTop (𝓝 1) := by
+  rw [(transposeHomeomorph m m ℝ).isEmbedding.tendsto_nhds_iff (f := flow X A)]
+  simp only [Function.comp_def, transposeHomeomorph_apply, transpose_one, ← flow_neg_transpose]
+
 end Bounds
 
 /-! ### The three subgroups -/
@@ -227,6 +267,8 @@ variable {G : Subgroup (GL m ℝ)} {X : Matrix m m ℝ} {g : GL m ℝ}
 
 -- The carriers are stated with the private `BddFlow` and `flow`; these two restatements are the
 -- only places that unfold them to the explicit conjugates `exp (-t • X) * g * exp (t • X)`.
+-- The private `mem_dynamicParabolic_iff_bddFlow` and `mem_dynamicUnipotent_iff_tendsto_flow`
+-- below restate membership in terms of `BddFlow` and `flow` themselves.
 @[simp]
 theorem mem_dynamicParabolic : g ∈ G.dynamicParabolic X ↔ g ∈ G ∧ ∃ C : ℝ, ∀ t : ℝ, 0 ≤ t →
     ∀ i j, |(exp ((-t) • X) * (g : Matrix m m ℝ) * exp (t • X)) i j| ≤ C :=
@@ -239,6 +281,14 @@ theorem mem_dynamicUnipotent : g ∈ G.dynamicUnipotent X ↔ g ∈ G ∧
 
 @[simp]
 theorem mem_dynamicLevi : g ∈ G.dynamicLevi X ↔ g ∈ G ∧ Commute (g : Matrix m m ℝ) X :=
+  Iff.rfl
+
+private lemma mem_dynamicParabolic_iff_bddFlow :
+    g ∈ G.dynamicParabolic X ↔ g ∈ G ∧ BddFlow X g :=
+  Iff.rfl
+
+private lemma mem_dynamicUnipotent_iff_tendsto_flow :
+    g ∈ G.dynamicUnipotent X ↔ g ∈ G ∧ Tendsto (flow X g) atTop (𝓝 1) :=
   Iff.rfl
 
 theorem dynamicParabolic_le (G : Subgroup (GL m ℝ)) (X : Matrix m m ℝ) :
@@ -321,6 +371,90 @@ theorem isClosed_dynamicLevi (hG : IsClosed (G : Set (GL m ℝ))) (X : Matrix m 
     IsClosed (G.dynamicLevi X : Set (GL m ℝ)) :=
   hG.inter (isClosed_eq (Units.continuous_val.mul continuous_const)
     (continuous_const.mul Units.continuous_val))
+
+/-! ### Transport by the inverse transpose -/
+
+section InverseTranspose
+
+open GeneralLinearGroup
+
+/-- `θ g = (g⁻¹)ᵀ` lies in the dynamic parabolic subgroup of `-Xᵀ` in `θ G` exactly when `g` lies
+in the dynamic parabolic subgroup of `X` in `G`. -/
+theorem inverseTranspose_mem_dynamicParabolic_iff :
+    inverseTranspose g ∈ (G.map inverseTranspose.toMonoidHom).dynamicParabolic (-Xᵀ) ↔
+      g ∈ G.dynamicParabolic X := by
+  simp only [mem_dynamicParabolic_iff_bddFlow, mem_map_equiv, inverseTranspose_symm,
+    inverseTranspose_inverseTranspose, coe_inverseTranspose, bddFlow_neg_transpose_iff,
+    bddFlow_inv_iff]
+
+/-- `θ g = (g⁻¹)ᵀ` lies in the dynamic unipotent subgroup of `-Xᵀ` in `θ G` exactly when `g` lies
+in the dynamic unipotent subgroup of `X` in `G`. -/
+theorem inverseTranspose_mem_dynamicUnipotent_iff :
+    inverseTranspose g ∈ (G.map inverseTranspose.toMonoidHom).dynamicUnipotent (-Xᵀ) ↔
+      g ∈ G.dynamicUnipotent X := by
+  simp only [mem_dynamicUnipotent_iff_tendsto_flow, mem_map_equiv, inverseTranspose_symm,
+    inverseTranspose_inverseTranspose, coe_inverseTranspose, tendsto_flow_neg_transpose_iff,
+    tendsto_flow_inv_iff]
+
+/-- `θ g = (g⁻¹)ᵀ` lies in the dynamic Levi subgroup of `Xᵀ` in `θ G` exactly when `g` lies in
+the dynamic Levi subgroup of `X` in `G`. -/
+theorem inverseTranspose_mem_dynamicLevi_iff :
+    inverseTranspose g ∈ (G.map inverseTranspose.toMonoidHom).dynamicLevi Xᵀ ↔
+      g ∈ G.dynamicLevi X := by
+  simp only [mem_dynamicLevi, mem_map_equiv, inverseTranspose_symm,
+    inverseTranspose_inverseTranspose, coe_inverseTranspose, commute_transpose_iff,
+    Commute.units_inv_left_iff]
+
+/-- **Transport of the dynamic parabolic subgroup.** The inverse transpose `θ g = (g⁻¹)ᵀ` maps the
+dynamic parabolic subgroup of `X` in `G` onto that of `-Xᵀ` in `θ G`. -/
+theorem map_inverseTranspose_dynamicParabolic (G : Subgroup (GL m ℝ)) (X : Matrix m m ℝ) :
+    (G.dynamicParabolic X).map inverseTranspose.toMonoidHom =
+      (G.map inverseTranspose.toMonoidHom).dynamicParabolic (-Xᵀ) := by
+  ext g
+  rw [mem_map_equiv, inverseTranspose_symm, ← inverseTranspose_mem_dynamicParabolic_iff,
+    inverseTranspose_inverseTranspose]
+
+/-- **Transport of the dynamic unipotent subgroup.** The inverse transpose `θ g = (g⁻¹)ᵀ` maps the
+dynamic unipotent subgroup of `X` in `G` onto that of `-Xᵀ` in `θ G`. -/
+theorem map_inverseTranspose_dynamicUnipotent (G : Subgroup (GL m ℝ)) (X : Matrix m m ℝ) :
+    (G.dynamicUnipotent X).map inverseTranspose.toMonoidHom =
+      (G.map inverseTranspose.toMonoidHom).dynamicUnipotent (-Xᵀ) := by
+  ext g
+  rw [mem_map_equiv, inverseTranspose_symm, ← inverseTranspose_mem_dynamicUnipotent_iff,
+    inverseTranspose_inverseTranspose]
+
+/-- **Transport of the dynamic Levi subgroup.** The inverse transpose `θ g = (g⁻¹)ᵀ` maps the
+dynamic Levi subgroup of `X` in `G` onto that of `Xᵀ` in `θ G`. -/
+theorem map_inverseTranspose_dynamicLevi (G : Subgroup (GL m ℝ)) (X : Matrix m m ℝ) :
+    (G.dynamicLevi X).map inverseTranspose.toMonoidHom =
+      (G.map inverseTranspose.toMonoidHom).dynamicLevi Xᵀ := by
+  ext g
+  rw [mem_map_equiv, inverseTranspose_symm, ← inverseTranspose_mem_dynamicLevi_iff,
+    inverseTranspose_inverseTranspose]
+
+/-- For `G` stable under `θ g = (g⁻¹)ᵀ` and symmetric `X`, the inverse transpose maps the dynamic
+parabolic subgroup of `X` onto that of `-X`. For `GL₂(ℝ)` and `X = diag(1, 0)` it carries the
+upper triangular group onto the lower triangular one. -/
+theorem map_inverseTranspose_dynamicParabolic_of_isSymm
+    (hG : ∀ g ∈ G, inverseTranspose g ∈ G) (hX : X.IsSymm) :
+    (G.dynamicParabolic X).map inverseTranspose.toMonoidHom = G.dynamicParabolic (-X) := by
+  rw [map_inverseTranspose_dynamicParabolic, map_inverseTranspose_eq_self hG, hX.eq]
+
+/-- For `G` stable under `θ g = (g⁻¹)ᵀ` and symmetric `X`, the inverse transpose maps the dynamic
+unipotent subgroup of `X` onto that of `-X`. -/
+theorem map_inverseTranspose_dynamicUnipotent_of_isSymm
+    (hG : ∀ g ∈ G, inverseTranspose g ∈ G) (hX : X.IsSymm) :
+    (G.dynamicUnipotent X).map inverseTranspose.toMonoidHom = G.dynamicUnipotent (-X) := by
+  rw [map_inverseTranspose_dynamicUnipotent, map_inverseTranspose_eq_self hG, hX.eq]
+
+/-- For `G` stable under `θ g = (g⁻¹)ᵀ` and symmetric `X`, the dynamic Levi subgroup of `X` is
+stable under the inverse transpose. -/
+theorem map_inverseTranspose_dynamicLevi_of_isSymm
+    (hG : ∀ g ∈ G, inverseTranspose g ∈ G) (hX : X.IsSymm) :
+    (G.dynamicLevi X).map inverseTranspose.toMonoidHom = G.dynamicLevi X := by
+  rw [map_inverseTranspose_dynamicLevi, map_inverseTranspose_eq_self hG, hX.eq]
+
+end InverseTranspose
 
 /-! ### Symmetric `X`: coordinates in an orthonormal eigenbasis -/
 

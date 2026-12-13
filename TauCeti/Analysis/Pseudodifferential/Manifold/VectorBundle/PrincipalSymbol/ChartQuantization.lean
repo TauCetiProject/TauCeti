@@ -233,9 +233,7 @@ theorem isSectionClassicalEllipticAt_sectionChartQuantization_iff {x : M} (hx : 
     (toDual_symm_comp_inverse_mvfderiv_ne_zero he₁ hx hξ))⟩
   -- The frequency `η` is dual to `ξ ∘ (de_x)⁻¹` for the covector `ξ = ⟪η, ·⟫ ∘ de_x`.
   have hη' := (key _).1 (h _ ((innerSL_comp_mvfderiv_eq_zero_iff he₁ hx).not.2 hη))
-  rwa [toDual_symm_comp_inverse_mvfderiv he₁ he₁ hx hx, OpenPartialHomeomorph.coe_trans,
-    adjoint_ringInverse_fderiv_comp_symm_eq_one (e.map_source hx),
-    one_apply_eq_self] at hη'
+  rwa [toDual_symm_innerSL_comp_mvfderiv_comp_inverse he₁ hx] at hη'
 
 /-- **Chart quantizations of elliptic symbols are elliptic** at the points of the chart source
 where the cutoffs `φ` and `ψ` do not vanish. -/

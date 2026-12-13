@@ -16,7 +16,10 @@ of the descending staircase gives the polynomial symmetrizer, with value one on 
 monomial. The quotient is symmetric and is linear over symmetric polynomials.
 
 This constructs the integral operator appearing in the longest-element formula for polynomial
-Demazure operators. It does not identify it with a product of simple Demazure operators.
+Demazure operators. Its identification with the divided difference of the longest permutation,
+that is with any reduced product of simple Demazure operators, is
+`TauCeti.demazurePerm_revPerm_apply` (and `TauCeti.restrictScalars_demazurePerm_revPerm`) in
+`TauCeti.RingTheory.MvPolynomial.Demazure.Symmetrizer`.
 
 The denominator is the alternant with exponents `n - 1, …, 0`; this chooses the sign convention
 of differences `X i - X j` for `i < j`.

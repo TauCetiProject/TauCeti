@@ -112,6 +112,12 @@ along a pair of pants in `Geometry/Symplectic/Floer/Cap/Loop.lean`.
 written differently.
 `Path.Homotopy.reflTransSymm_apply` evaluates Mathlib's homotopy from the constant path to
 `p.trans p.symm`, which has no `simps` lemmas of its own.
+`Path.symm_apply_continuous_family` and `Path.trans_apply_continuous_family` reverse and
+concatenate continuous families of paths between paths whose ends move with the member, such as
+paths of loops at moving base points. Such paths of paths do not lie in one fixed path space, so
+Mathlib's `Path.symm_continuous_family` and `Path.trans_continuous_family` do not apply to them
+directly; concatenation applies the latter to the paths in the underlying space traced at each
+fixed loop time.
 
 Every point of a path lies in the path component of its source (`Path.mem_pathComponent`). So the
 paths in a subspace `S` starting at a point whose path component lies in `S` are the paths of the
@@ -672,6 +678,40 @@ theorem homotopic_trans_symm_trans_trans_symm {α : A → Path x y} {ρ : A → 
      map_one_left a := Path.ext <| funext <| cancelHomotopyFun_one α ρ β a }⟩
 
 end Cancellation
+
+section Family
+
+variable {ι : Type*} [TopologicalSpace ι]
+
+/-- **Reversal of paths of paths in families.** For a continuous family of paths `d i` between
+paths with moving ends `x i` and `y i`, read as paths in `X`, the reversed paths form a continuous
+family. Mathlib's `Path.symm_continuous_family` asks for the continuity of `d` into one fixed path
+space, which `Path (x i) (y i)` is not when its ends move. -/
+theorem symm_apply_continuous_family {x y : ι → X} {a b : ∀ i, Path (x i) (y i)}
+    (d : ∀ i, Path (a i) (b i)) (hd : Continuous ↿fun v : ι × I => d v.1 v.2) :
+    Continuous ↿fun v : ι × I => (d v.1).symm v.2 :=
+  hd.comp (f := fun w : (ι × I) × I => ((w.1.1, σ w.1.2), w.2)) (by fun_prop)
+
+/-- **Concatenation of paths of paths in families.** For continuous families of paths `d i` from
+`a i` to `b i` and `e i` from `b i` to `c i`, between paths with moving ends `x i` and `y i` and
+read as paths in `X`, the concatenated paths form a continuous family. The path spaces
+`Path (x i) (y i)` move with `i`, so this applies Mathlib's `Path.trans_continuous_family` to the
+paths in `X` traced at each fixed loop time. -/
+theorem trans_apply_continuous_family {x y : ι → X} {a b c : ∀ i, Path (x i) (y i)}
+    (d : ∀ i, Path (a i) (b i)) (hd : Continuous ↿fun v : ι × I => d v.1 v.2)
+    (e : ∀ i, Path (b i) (c i)) (he : Continuous ↿fun v : ι × I => e v.1 v.2) :
+    Continuous ↿fun v : ι × I => (d v.1).trans (e v.1) v.2 := by
+  -- At the loop time `j.2`, the paths `d j.1` and `e j.1` trace paths in `X`.
+  have h := Path.trans_continuous_family
+    (fun j : ι × I ↦ (d j.1).map (f := fun p : Path (x j.1) (y j.1) ↦ p j.2) (by fun_prop))
+    (hd.comp (f := fun w : (ι × I) × I ↦ ((w.1.1, w.2), w.1.2)) (by fun_prop))
+    (fun j : ι × I ↦ (e j.1).map (f := fun p : Path (x j.1) (y j.1) ↦ p j.2) (by fun_prop))
+    (he.comp (f := fun w : (ι × I) × I ↦ ((w.1.1, w.2), w.1.2)) (by fun_prop))
+  refine (h.comp (f := fun w : (ι × I) × I ↦ ((w.1.1, w.2), w.1.2)) (by fun_prop)).congr
+    fun w ↦ ?_
+  simp only [Function.comp_apply, Function.HasUncurry.uncurry, ← Path.map_trans, Path.map_coe]
+
+end Family
 
 /-- If every parameter `s` has some `γ ⁻¹' U i` as a neighbourhood, then `γ` can be subdivided
 at finitely many monotone times, starting at `0` and ending at `1`, so that the subpath between

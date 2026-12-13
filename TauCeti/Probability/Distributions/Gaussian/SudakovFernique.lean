@@ -42,9 +42,8 @@ theorem Matrix.PosSemidef.sudakov_fernique [Nonempty ι] {S T : Matrix ι ι ℝ
   let m (x : EuclideanSpace ℝ ι) := Finset.univ.sup' Finset.univ_nonempty (fun i ↦ x i)
   let L (i : ι) := PiLp.proj (𝕜 := ℝ) (p := 2) (β := fun _ : ι ↦ ℝ) i
   have hL (A : Matrix ι ι ℝ) (i : ι) :
-      Integrable (fun x : EuclideanSpace ℝ ι ↦ x i) (multivariateGaussian 0 A) := by
-    simpa only [L, PiLp.proj_apply, id_eq] using
-      (L i).integrable_comp (μ := multivariateGaussian 0 A) IsGaussian.integrable_id
+      Integrable (fun x : EuclideanSpace ℝ ι ↦ x i) (multivariateGaussian 0 A) :=
+    IsGaussian.integrable_id.eval_piLp i
   have hm (A : Matrix ι ι ℝ) : Integrable m (multivariateGaussian 0 A) :=
     integrable_finset_sup' Finset.univ_nonempty fun i _ ↦ hL A i
   by_cases hS : S.PosSemidef

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.DirectSum.Finsupp
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.Prod
+public import Mathlib.LinearAlgebra.TensorProduct.Prod
 
 import Mathlib.LinearAlgebra.BilinearMap
 import Mathlib.Tactic.Abel
@@ -32,6 +34,9 @@ This file factors out {forward}`TauCeti.FullCartan`, {forward}`TauCeti.FullCarta
 ({forward}`TauCeti.FullCartan.bracketBilin_skew`, {forward}`TauCeti.FullCartan.bracketBilin_self`,
 {forward}`TauCeti.FullCartan.bracketBilin_jacobi`,
 {forward}`TauCeti.FullCartan.bracketBilin_leibniz`).
+It also provides the scalar-extension coordinates {forward}`TauCeti.FullCartan.baseChangeEquiv`
+of any {lean}`ℤ`-module identified with $`Y \times (\Phi \to_0 \mathbb{Z})`, which describe
+$`A \otimes_{\mathbb{Z}} L` for both Lie algebras $`L` above and every ring $`A`.
 
 ## References
 
@@ -224,6 +229,75 @@ theorem bracketBilin_leibniz (x y z : FullCartan Y Φ) :
     ← sub_eq_zero, ← bracketBilin_jacobi hswap hweight hjacobi x y z]; abel
 
 end Jacobi
+
+section BaseChange
+
+open scoped TensorProduct
+
+variable {M : Type*} [AddCommGroup M] (e : M ≃ₗ[ℤ] Y × (Φ →₀ ℤ)) (A : Type*) [Ring A]
+
+open Classical in
+/--
+*Scalar-extension coordinates* of a {lean}`ℤ`-module {lean}`M` with full-Cartan coordinates
+{lean}`e : M ≃ₗ[ℤ] Y × (Φ →₀ ℤ)`. The first factor is the scalar extension {lean}`A ⊗[ℤ] Y` of the
+whole Cartan group, with no chosen splitting, and the second records one coefficient in
+{lean}`A` for each root index.
+-/
+noncomputable def baseChangeEquiv : A ⊗[ℤ] M ≃ₗ[A] (A ⊗[ℤ] Y) × (Φ →₀ A) :=
+  LinearEquiv.baseChange ℤ A _ _ e ≪≫ₗ TensorProduct.prodRight ℤ A A Y (Φ →₀ ℤ) ≪≫ₗ
+    (LinearEquiv.refl A _).prodCongr (TensorProduct.finsuppScalarRight ℤ A A Φ)
+
+/-- The Cartan coordinate of a pure tensor. -/
+@[simp]
+theorem baseChangeEquiv_tmul_fst (r : A) (x : M) :
+    (baseChangeEquiv e A (r ⊗ₜ[ℤ] x)).1 = r ⊗ₜ[ℤ] (e x).1 := by
+  simp [baseChangeEquiv]
+
+/-- Each root coefficient of a pure tensor. -/
+@[simp]
+theorem baseChangeEquiv_tmul_snd_apply (r : A) (x : M) (a : Φ) :
+    (baseChangeEquiv e A (r ⊗ₜ[ℤ] x)).2 a = (e x).2 a • r := by
+  simp [baseChangeEquiv]
+
+/--
+The scalar extension of a Cartan embedding {lean}`f`, one with {lean}`∀ z, e (f z) = (z, 0)`,
+has the given Cartan coordinate and zero root coefficients.
+-/
+theorem baseChangeEquiv_baseChange_of_apply_eq {f : Y →ₗ[ℤ] M} (hf : ∀ y, e (f y) = (y, 0))
+    (y : A ⊗[ℤ] Y) : baseChangeEquiv e A (f.baseChange A y) = (y, 0) := by
+  induction y using TensorProduct.inductionOn with
+  | tmul r y => apply Prod.ext <;> simp [hf, Finsupp.ext_iff]
+  | add y z hy hz => simp [hy, hz]
+
+/--
+A scalar multiple {lean}`r ⊗ₜ[ℤ] x` of a root generator {lean}`x`, one with
+{lean}`e x = (0, Finsupp.single a 1)`, has the single root coefficient {lean}`r` at {lean}`a`.
+-/
+theorem baseChangeEquiv_tmul_of_apply_eq {x : M} {a : Φ} (hx : e x = (0, Finsupp.single a 1))
+    (r : A) : baseChangeEquiv e A (r ⊗ₜ[ℤ] x) = (0, Finsupp.single a r) := by
+  classical
+  apply Prod.ext
+  · simp [hx]
+  · ext b; by_cases h : a = b <;> simp [hx, h]
+
+/--
+Reconstruction from coordinates: given a Cartan embedding {lean}`f` and root generators
+{lean}`g` with the coordinates of {name}`baseChangeEquiv_baseChange_of_apply_eq` and
+{name}`baseChangeEquiv_tmul_of_apply_eq`, the element with Cartan coordinate {lean}`y` and root
+coefficients {lean}`c` is {lean}`f.baseChange A y + c.sum (fun a r ↦ r ⊗ₜ[ℤ] g a)`.
+-/
+theorem baseChangeEquiv_symm_apply {f : Y →ₗ[ℤ] M} {g : Φ → M} (hf : ∀ y, e (f y) = (y, 0))
+    (hg : ∀ a, e (g a) = (0, Finsupp.single a 1)) (y : A ⊗[ℤ] Y) (c : Φ →₀ A) :
+    (baseChangeEquiv e A).symm (y, c) = f.baseChange A y + c.sum (fun a r ↦ r ⊗ₜ[ℤ] g a) := by
+  apply (baseChangeEquiv e A).injective
+  simp only [LinearEquiv.apply_symm_apply, map_add, baseChangeEquiv_baseChange_of_apply_eq e A hf,
+    map_finsuppSum, baseChangeEquiv_tmul_of_apply_eq e A (hg _)]
+  apply Prod.ext
+  · simp [Finsupp.sum, Prod.fst_sum]
+  · simpa only [Finsupp.sum, Prod.snd_add, Prod.snd_sum, Prod.snd_zero, zero_add] using
+      (Finsupp.sum_single c).symm
+
+end BaseChange
 
 end FullCartan
 

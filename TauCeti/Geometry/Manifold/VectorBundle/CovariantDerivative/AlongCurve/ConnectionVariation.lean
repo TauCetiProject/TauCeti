@@ -21,8 +21,8 @@ corresponding acceleration derivatives.
 
 The Koszul formula computes twice the metric pairing of the derivative with a test vector,
 and the derivative vanishes wherever the first variation of the metric is parallel.
-The metric parameter path is `C²` at the evaluation time, and each connection is Levi-Civita
-for the corresponding metric.
+The metric parameter path is differentiable at the evaluation time. Near that time, each
+connection is Levi-Civita for the corresponding metric.
 
 ## References
 
@@ -55,8 +55,8 @@ of `alongCurveWithin γ V S u` evaluates the connection variation on `V u` and t
 velocity `curveVelocityWithin I γ S u`. The connection variation is the derivative at `t`
 of the difference tensors `D s - D t` at `γ u`. -/
 theorem hasDerivAt_alongCurveWithin_of_isLeviCivitaConnection {S : Set ℝ}
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hD : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (D s))
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    (hD : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (D s))
     (hS : UniqueDiffWithinAt ℝ S u)
     (hγ : MDifferentiableWithinAt 𝓘(ℝ) I γ S u) :
     HasDerivAt (F := E) (fun s ↦ (D s).alongCurveWithin γ V S u)
@@ -74,8 +74,8 @@ theorem hasDerivAt_alongCurveWithin_of_isLeviCivitaConnection {S : Set ℝ}
 the connection variation on the field and velocity. The variation differentiates the
 difference tensors `D s - D t` at the fixed point `γ u`. -/
 theorem hasDerivAt_alongCurve_of_isLeviCivitaConnection
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hD : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (D s))
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    (hD : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (D s))
     (hγ : MDifferentiableAt 𝓘(ℝ) I γ u) :
     HasDerivAt (F := E) (fun s ↦ (D s).alongCurve γ V u)
       (deriv (fun s ↦ (D s).difference (D t) (γ u)) t (V u) (curveVelocity I γ u)) t := by
@@ -87,8 +87,8 @@ theorem hasDerivAt_alongCurve_of_isLeviCivitaConnection
 evaluates the connection variation on the pair of within velocities. The variation
 is the derivative at `t` of the difference tensors `D s - D t` at `γ u`. -/
 theorem hasDerivAt_accelerationWithin_of_isLeviCivitaConnection {S : Set ℝ}
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hD : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (D s))
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    (hD : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (D s))
     (hS : UniqueDiffWithinAt ℝ S u)
     (hγ : MDifferentiableWithinAt 𝓘(ℝ) I γ S u) :
     HasDerivAt (F := E) (fun s ↦ (D s).accelerationWithin γ S u)
@@ -101,8 +101,8 @@ theorem hasDerivAt_accelerationWithin_of_isLeviCivitaConnection {S : Set ℝ}
 variation on the velocity pair. The variation is the derivative at `t` of the
 difference tensors `D s - D t` at `γ u`. -/
 theorem hasDerivAt_acceleration_of_isLeviCivitaConnection
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hD : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (D s))
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    (hD : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (D s))
     (hγ : MDifferentiableAt 𝓘(ℝ) I γ u) :
     HasDerivAt (F := E) (fun s ↦ (D s).acceleration γ u)
       (deriv (fun s ↦ (D s).difference (D t) (γ u)) t
@@ -115,8 +115,8 @@ theorem hasDerivAt_acceleration_of_isLeviCivitaConnection
 `w` is the Koszul expression `(∇_v h)(V u, w) + (∇_{V u} h)(v, w) - (∇_w h)(v, V u)`,
 where `v` is the within velocity and `h` is the first variation of the metric. -/
 theorem two_mul_apply_deriv_alongCurveWithin_eq_derivBilinearTensor {S : Set ℝ}
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hD : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (D s))
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    (hD : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (D s))
     (hS : UniqueDiffWithinAt ℝ S u)
     (hγ : MDifferentiableWithinAt 𝓘(ℝ) I γ S u)
     (w : TangentSpace I (γ u)) :
@@ -135,8 +135,8 @@ theorem two_mul_apply_deriv_alongCurveWithin_eq_derivBilinearTensor {S : Set ℝ
 /-- Twice the metric pairing of the covariant derivative variation along a fixed curve with
 `w` is the Koszul expression for the field and the curve velocity. -/
 theorem two_mul_apply_deriv_alongCurve_eq_derivBilinearTensor
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hD : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (D s))
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    (hD : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (D s))
     (hγ : MDifferentiableAt 𝓘(ℝ) I γ u)
     (w : TangentSpace I (γ u)) :
     2 * g (c t, γ u) (deriv (F := E) (fun s ↦ (D s).alongCurve γ V u) t) w =
@@ -153,8 +153,8 @@ theorem two_mul_apply_deriv_alongCurve_eq_derivBilinearTensor
 /-- Twice the metric pairing of the acceleration variation within `S` with `w` is
 `2 (∇_v h)(v, w) - (∇_w h)(v, v)`, where `v` is the within velocity. -/
 theorem two_mul_apply_deriv_accelerationWithin_eq_derivBilinearTensor {S : Set ℝ}
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hD : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (D s))
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    (hD : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (D s))
     (hS : UniqueDiffWithinAt ℝ S u)
     (hγ : MDifferentiableWithinAt 𝓘(ℝ) I γ S u)
     (w : TangentSpace I (γ u)) :
@@ -171,8 +171,8 @@ theorem two_mul_apply_deriv_accelerationWithin_eq_derivBilinearTensor {S : Set �
 `2 (∇_v h)(v, w) - (∇_w h)(v, v)`, with `v` the curve velocity and `h` the first
 variation of the metric. -/
 theorem two_mul_apply_deriv_acceleration_eq_derivBilinearTensor
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hD : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (D s))
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    (hD : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (D s))
     (hγ : MDifferentiableAt 𝓘(ℝ) I γ u)
     (w : TangentSpace I (γ u)) :
     2 * g (c t, γ u) (deriv (F := E) (fun s ↦ (D s).acceleration γ u) t) w =
@@ -187,8 +187,8 @@ theorem two_mul_apply_deriv_acceleration_eq_derivBilinearTensor
 /-- If the first variation of the metric is parallel at the evaluation point, the
 metric-parameter derivative of the covariant derivative of any fixed field within `S` is zero. -/
 theorem hasDerivAt_alongCurveWithin_zero_of_derivBilinearTensor_eq_zero {S : Set ℝ}
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hD : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (D s))
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    (hD : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (D s))
     (hS : UniqueDiffWithinAt ℝ S u)
     (hγ : MDifferentiableWithinAt 𝓘(ℝ) I γ S u)
     (hh : (D t).derivBilinearTensor (g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)) (γ u) = 0) :
@@ -204,8 +204,8 @@ theorem hasDerivAt_alongCurveWithin_zero_of_derivBilinearTensor_eq_zero {S : Set
 /-- A parallel first metric variation gives zero parameter derivative of the covariant
 derivative of any fixed field along a curve. -/
 theorem hasDerivAt_alongCurve_zero_of_derivBilinearTensor_eq_zero
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hD : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (D s))
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    (hD : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (D s))
     (hγ : MDifferentiableAt 𝓘(ℝ) I γ u)
     (hh : (D t).derivBilinearTensor (g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)) (γ u) = 0) :
     HasDerivAt (F := E) (fun s ↦ (D s).alongCurve γ V u) 0 t := by
@@ -216,8 +216,8 @@ theorem hasDerivAt_alongCurve_zero_of_derivBilinearTensor_eq_zero
 /-- A parallel first metric variation gives zero parameter derivative of the acceleration
 within `S` at the evaluation point. -/
 theorem hasDerivAt_accelerationWithin_zero_of_derivBilinearTensor_eq_zero {S : Set ℝ}
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hD : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (D s))
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    (hD : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (D s))
     (hS : UniqueDiffWithinAt ℝ S u)
     (hγ : MDifferentiableWithinAt 𝓘(ℝ) I γ S u)
     (hh : (D t).derivBilinearTensor (g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)) (γ u) = 0) :
@@ -229,8 +229,8 @@ theorem hasDerivAt_accelerationWithin_zero_of_derivBilinearTensor_eq_zero {S : S
 /-- A first variation of the metric that is parallel at a point contributes zero
 parameter derivative to the acceleration of a fixed curve through that point. -/
 theorem hasDerivAt_acceleration_zero_of_derivBilinearTensor_eq_zero
-    (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hD : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (D s))
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    (hD : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (D s))
     (hγ : MDifferentiableAt 𝓘(ℝ) I γ u)
     (hh : (D t).derivBilinearTensor (g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)) (γ u) = 0) :
     HasDerivAt (F := E) (fun s ↦ (D s).acceleration γ u) 0 t := by

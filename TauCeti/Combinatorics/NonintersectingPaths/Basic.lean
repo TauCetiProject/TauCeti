@@ -138,6 +138,17 @@ theorem disjointWeight_def [AddCommMonoid R] [CommMonoid R] [Fintype ι]
       ∑ᶠ P : {P : ∀ i, Path (a i) (b i) // IsVertexDisjoint P}, ∏ i, (P.val i).weight w := by
   rw [disjointWeight]
 
+/-- With finitely many families of paths, `disjointWeight` is the finite sum over the
+vertex-disjoint ones. -/
+theorem disjointWeight_eq_sum_filter [AddCommMonoid R] [CommMonoid R] [Fintype ι]
+    (w : ∀ {x y : V}, (x ⟶ y) → R) (a b : ι → V) [Fintype (∀ i, Path (a i) (b i))]
+    [DecidablePred (IsVertexDisjoint (a := a) (b := b))] :
+    disjointWeight w a b =
+      ∑ P : ∀ i, Path (a i) (b i) with IsVertexDisjoint P, ∏ i, (P i).weight w := by
+  rw [disjointWeight_def, finsum_eq_sum_of_fintype]
+  exact (Finset.sum_subtype _ (fun P ↦ by simp)
+    fun P : ∀ i, Path (a i) (b i) ↦ ∏ i, (P i).weight w).symm
+
 /-- With no indices, only the empty family contributes to `disjointWeight`, with weight one. -/
 @[simp] theorem disjointWeight_of_isEmpty [AddCommMonoid R] [CommMonoid R] [Fintype ι]
     [IsEmpty ι] (w : ∀ {x y : V}, (x ⟶ y) → R) (a b : ι → V) :

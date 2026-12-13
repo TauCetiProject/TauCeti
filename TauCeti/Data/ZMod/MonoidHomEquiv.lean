@@ -18,6 +18,11 @@ and a commutative monoid `G`, a homomorphism `(ℤ/Nℤ)² →* G` is determined
 `(1, 0)` and `(0, 1)`, both killed by `N`. The groups `ℤ/Nℤ` and `(ℤ/Nℤ)²` are written
 multiplicatively, as `Multiplicative (ZMod N)` and `Multiplicative (ZMod N × ZMod N)`.
 
+Additively, an element `x` of an additive group killed by `N` gives the homomorphism
+`ZMod.liftOfNsmulEqZero x hx : ZMod N →+ X` sending `1` to `x`. A homomorphism `f` out of
+`B × ZMod N` sends `(b, c)` to `f (b, 0) + c.val • f (0, 1)` (`AddMonoidHom.apply_prod_zmod`), and
+`f (0, 1)` is killed by `N` (`AddMonoidHom.nsmul_apply_zero_one`).
+
 Two injectivity criteria close the file. A homomorphism out of `(ℤ/3ℤ)²` is injective when four
 representatives of its nonzero elements up to sign avoid the kernel. In an additive commutative
 group, an element of order `2` and an element of order `4` whose double is a different element
@@ -26,6 +31,7 @@ of an elliptic curve is exhibited from a point of order `4` and an independent p
 
 ## Main definitions
 
+* `ZMod.liftOfNsmulEqZero`: the homomorphism `ZMod N →+ X` sending `1` to `x` when `N • x = 0`.
 * `TauCeti.zmodLift`: the homomorphism `Multiplicative (ZMod N) →* G` sending `ofAdd 1` to `g`
   when `g ^ N = 1` and `N = 0 → IsUnit g` (for arbitrary `N : ℕ` and any `[Monoid G]`).
 * `TauCeti.zmodMonoidHomEquiv G`: the homomorphisms `ℤ/Nℤ →* G` are the elements of `G` killed by
@@ -35,6 +41,11 @@ of an elliptic curve is exhibited from a point of order `4` and an independent p
 
 ## Main results
 
+* `AddMonoidHom.apply_prod_zmod`, `AddMonoidHom.nsmul_apply_zero_one`: a homomorphism out of
+  `B × ZMod N` is determined by its restriction to `B` and the image of `(0, 1)`, which is killed
+  by `N`.
+* `ZMod.liftOfNsmulEqZero_intCast`, `ZMod.liftOfNsmulEqZero_apply`: `liftOfNsmulEqZero x hx`
+  sends the class of an integer `m` to `m • x`, and `c` to `c.val • x`.
 * `Multiplicative.mem_zpowers_ofAdd_one`: the element `1` generates `ℤ/Nℤ`.
 * `Multiplicative.ofAdd_one_pow`, `Multiplicative.ofAdd_natCast`,
   `Multiplicative.ofAdd_intCast`: power and cast identities for `ofAdd`.
@@ -62,6 +73,54 @@ theorem AddMonoidHom.ext_zmod {A : Type*} [AddMonoid A] {f g : ZMod N →+ A}
   apply (AddMonoidHom.cancel_right (f := Int.castAddHom (ZMod N)) ZMod.intCast_surjective).mp
   apply AddMonoidHom.ext_int
   simpa only [AddMonoidHom.comp_apply, Int.coe_castAddHom, Int.cast_one] using h
+
+/-- A homomorphism out of `B × ZMod N` is determined by its restriction to `B` and the image of
+`(0, 1)`. -/
+theorem AddMonoidHom.apply_prod_zmod {B X : Type*} [AddMonoid B] [AddCommMonoid X] [NeZero N]
+    (f : B × ZMod N →+ X) (b : B) (c : ZMod N) :
+    f (b, c) = f.comp (AddMonoidHom.inl B (ZMod N)) b + c.val • f (0, 1) := by
+  rw [← map_nsmul, AddMonoidHom.comp_apply, ← map_add]
+  congr 1
+  ext <;> simp
+
+/-- A homomorphism out of `B × ZMod N` sends `(0, 1)` to an element killed by `N`. -/
+theorem AddMonoidHom.nsmul_apply_zero_one {B X : Type*} [AddMonoid B] [AddMonoid X]
+    (f : B × ZMod N →+ X) : N • f (0, 1) = 0 := by
+  rw [← map_nsmul]
+  simp [Prod.mk_zero_zero]
+
+namespace ZMod
+
+variable {X : Type*} [AddGroup X]
+
+/-- The homomorphism `ZMod N →+ X` sending `1` to an element `x` killed by `N`. -/
+def liftOfNsmulEqZero (x : X) (hx : N • x = 0) : ZMod N →+ X :=
+  lift N ⟨zmultiplesHom X x, by rw [zmultiplesHom_apply, natCast_zsmul, hx]⟩
+
+/-- `liftOfNsmulEqZero x hx` sends the class of an integer `m` to `m • x`. -/
+@[simp]
+theorem liftOfNsmulEqZero_intCast (x : X) (hx : N • x = 0) (m : ℤ) :
+    liftOfNsmulEqZero x hx m = m • x := by
+  rw [liftOfNsmulEqZero, lift_coe, zmultiplesHom_apply]
+
+/-- `liftOfNsmulEqZero x hx` sends `1` to `x`. -/
+@[simp]
+theorem liftOfNsmulEqZero_one (x : X) (hx : N • x = 0) : liftOfNsmulEqZero x hx 1 = x := by
+  simpa using liftOfNsmulEqZero_intCast x hx 1
+
+/-- For `N ≠ 0`, `liftOfNsmulEqZero x hx` sends `c` to `c.val • x`. -/
+theorem liftOfNsmulEqZero_apply [NeZero N] (x : X) (hx : N • x = 0) (c : ZMod N) :
+    liftOfNsmulEqZero x hx c = c.val • x := by
+  rw [← natCast_zsmul, ← liftOfNsmulEqZero_intCast x hx, Int.cast_natCast, natCast_zmod_val]
+
+/-- The values of `liftOfNsmulEqZero x hx` are multiples of `x`. -/
+theorem liftOfNsmulEqZero_mem_zmultiples (x : X) (hx : N • x = 0) (c : ZMod N) :
+    liftOfNsmulEqZero x hx c ∈ AddSubgroup.zmultiples x := by
+  obtain ⟨m, rfl⟩ := intCast_surjective c
+  rw [liftOfNsmulEqZero_intCast]
+  exact AddSubgroup.zsmul_mem_zmultiples x m
+
+end ZMod
 
 /-- The standard generator `1` of `ℤ/Nℤ`, written multiplicatively, generates the group. -/
 theorem Multiplicative.mem_zpowers_ofAdd_one (x : Multiplicative (ZMod N)) :

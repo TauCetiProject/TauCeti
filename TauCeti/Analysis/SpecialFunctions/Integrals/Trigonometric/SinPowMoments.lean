@@ -213,10 +213,11 @@ theorem integral_sin_pow_mul_exp_mul_I (ν : ℂ) (n : ℕ) :
       rw [integral_sin_pow_add_two_mul hg hg₁ m, ih]
       linear_combination -exp (π * ν / 2 * I) * sinPowMomentFactor_add_two ν m
   -- Both sides are continuous in `ν`, and the integers have dense complement.
-  have h := congrFun ((intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-    (by fun_prop) _ _).ext_on dense_integerComplement
+  have h := congrFun (eq_of_forall_ne_intCast
+    (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (by fun_prop) _ _)
     ((by fun_prop : Continuous fun ν : ℂ => exp (π * ν / 2 * I)).mul
-      (continuous_sinPowMomentFactor n)) fun ν hν => key ν hν n) ν
+      (continuous_sinPowMomentFactor n)) fun ν hν =>
+        key ν (fun ⟨k, hk⟩ => hν k hk.symm) n) ν
   simp only [Pi.mul_apply, sinPowMomentFactor] at h
   rw [h]
   ring

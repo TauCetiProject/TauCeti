@@ -57,9 +57,13 @@ with the injection here gives `H²(G_K, μₙ) ≃ ℤ/n`.
 * `TauCeti.explicitCoeff2_kummerShortExact_incl_injective` and
   `TauCeti.mem_range_explicitCoeff2_kummerShortExact_incl_iff`: injectivity and the image, on the
   explicit model.
+* `TauCeti.H2pi_kummerCoeff_eq_zero_iff`: a continuous `2`-cocycle into `μₙ` has zero class in
+  `H²(G_K, μₙ)` exactly when, read in `(Kˢ)ˣ`, it is a continuous `2`-coboundary.
 * `TauCeti.explicitCoeff2_kummerShortExact_restrict_incl_injective` and
   `TauCeti.mem_range_explicitCoeff2_kummerShortExact_restrict_incl_iff`: the corresponding
   statements for subgroups; injectivity requires the subgroup to be closed.
+* `TauCeti.H2pi_kummerCoeff_eq_zero_iff_of_isClosed`: the coboundary criterion for a closed
+  subgroup of `G_K`.
 * `TauCeti.explicitCor2_kummerCoeff_bijective_of_unitsCoeff_bijective`: bijectivity of
   corestriction on roots-of-unity coefficients, assuming bijectivity on units coefficients.
 * `TauCeti.h2KummerToUnits_injective`: `H²(G_K, μₙ) → H²(G_K, (Kˢ)ˣ)` is injective.
@@ -113,6 +117,22 @@ theorem explicitCoeff2_kummerShortExact_incl_injective :
   obtain ⟨y, rfl⟩ := hx'
   rw [Subsingleton.elim y 0, map_zero]
 
+include hn in
+variable {K} in
+/-- **A `2`-cocycle into `μₙ` bounds in `μₙ` exactly when it bounds in `(Kˢ)ˣ`.** For `n`
+invertible in `K`, a continuous `2`-cocycle `z : G_K × G_K → μₙ` has zero class in `H²(G_K, μₙ)`
+if and only if its composite with the inclusion `μₙ ⊆ (Kˢ)ˣ` is the coboundary of a continuous
+`1`-cochain `G_K → (Kˢ)ˣ`. -/
+theorem H2pi_kummerCoeff_eq_zero_iff (z : Z2 (AbsoluteGaloisGroup K) (KummerCoeff K n)) :
+    (z : H2 (AbsoluteGaloisGroup K) (KummerCoeff K n)) = 0 ↔
+      (fun q => kummerCoeffIncl K n ((z : _ × _ → KummerCoeff K n) q)) ∈
+        B2 (AbsoluteGaloisGroup K) (UnitsCoeff K) := by
+  rw [← (explicitCoeff2_kummerShortExact_incl_injective K hn).eq_iff, map_zero,
+    explicitCoeff2_mk, H2pi_eq_zero_iff]
+  -- the coefficient map acts on cocycles by postcomposition with the inclusion
+  refine Iff.of_eq (congrArg (· ∈ B2 _ _) (funext fun ⟨g, h⟩ => ?_))
+  simp [cochainsMap2_apply]
+
 /-- **The image of `H²(G_K, μₙ)` in `H²(G_K, (Kˢ)ˣ)` is the `n`-torsion**, on the explicit
 model. -/
 -- Not `@[simp]`: simplifying the explicit quotient's additive structure exceeds the simp
@@ -148,6 +168,23 @@ theorem explicitCoeff2_kummerShortExact_restrict_incl_injective
     exact hx
   obtain ⟨y, rfl⟩ := hx'
   rw [Subsingleton.elim y 0, map_zero]
+
+include hn in
+variable {K U} in
+/-- **A `2`-cocycle into `μₙ` bounds in `μₙ` exactly when it bounds in `(Kˢ)ˣ`**, for a closed
+subgroup `U` of `G_K`: for `n` invertible in `K`, a continuous `2`-cocycle `z : U × U → μₙ` has
+zero class in `H²(U, μₙ)` if and only if its composite with the inclusion `μₙ ⊆ (Kˢ)ˣ` is the
+coboundary of a continuous `1`-cochain `U → (Kˢ)ˣ`. -/
+theorem H2pi_kummerCoeff_eq_zero_iff_of_isClosed
+    (hU : IsClosed (U : Set (AbsoluteGaloisGroup K))) (z : Z2 U (KummerCoeff K n)) :
+    (z : H2 U (KummerCoeff K n)) = 0 ↔
+      (fun q => kummerCoeffIncl K n ((z : U × U → KummerCoeff K n) q)) ∈
+        B2 U (UnitsCoeff K) := by
+  rw [← (explicitCoeff2_kummerShortExact_restrict_incl_injective K hn U hU).eq_iff, map_zero,
+    explicitCoeff2_mk, H2pi_eq_zero_iff]
+  -- the coefficient map acts on cocycles by postcomposition with the inclusion
+  refine Iff.of_eq (congrArg (· ∈ B2 _ _) (funext fun ⟨g, h⟩ => ?_))
+  simp [cochainsMap2_apply]
 
 /-- The image of the Kummer coefficient inclusion on `H²` of any subgroup of `G_K` is precisely
 its `n`-torsion. Unlike injectivity, this image statement does not require closedness. -/

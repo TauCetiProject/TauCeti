@@ -9,6 +9,7 @@ public import TauCeti.Algebra.MvPolynomial.Monomial
 public import TauCeti.Algebra.MvPolynomial.Rename
 public import TauCeti.Data.Finsupp.Multiset
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # The monomial expansion of a Schur polynomial
@@ -112,25 +113,6 @@ open Finset MvPolynomial
 
 variable {σ : Type*} [Fintype σ] [DecidableEq σ] {n : ℕ}
 
-/-! ### Rearranging a family along a permutation -/
-
-omit [DecidableEq σ] in
-/-- **Two families on a finite type taking the same multiset of values differ by a permutation** of
-the index type: the multiset equality says the fibres are equinumerous, and matching them up is the
-permutation. -/
-private theorem exists_perm_comp_eq {β : Type*} {f g : σ → β}
-    (h : Multiset.map f univ.val = Multiset.map g univ.val) :
-    ∃ e : Equiv.Perm σ, g ∘ e = f := by
-  classical
-  have hcard : ∀ b : β, Fintype.card {x : σ // f x = b} = Fintype.card {x : σ // g x = b} := by
-    intro b
-    have hb := congrArg (Multiset.count b) h
-    rw [Multiset.count_map, Multiset.count_map] at hb
-    rw [Fintype.card_subtype, Fintype.card_subtype]
-    simpa only [Finset.card, Finset.filter_val, eq_comm (a := b)] using hb
-  exact ⟨Equiv.ofFiberEquiv fun b => Fintype.equivOfCardEq (hcard b),
-    funext fun x => Equiv.ofFiberEquiv_map _ x⟩
-
 /-! ### The partition of the exponents of a monomial -/
 
 /-- **The multiset of letters of a monomial** of total degree `n`, read as an element of
@@ -162,6 +144,21 @@ theorem weightPartition_parts (d : σ →₀ ℕ) (h : d.degree = n) :
   change d.toMultiset.dedup.map (fun a => Multiset.count a d.toMultiset) = _
   rw [hdedup]
   exact Multiset.map_congr rfl fun a _ => Finsupp.count_toMultiset d a
+
+omit [Fintype σ] in
+/-- **The partition of the exponents of a squarefree monomial** `∏_{i ∈ S} xᵢ` is `(1^#S)`. -/
+theorem weightPartition_sum_single_one (S : Finset σ)
+    (h : (∑ i ∈ S, Finsupp.single i 1 : σ →₀ ℕ).degree = n) :
+    weightPartition (∑ i ∈ S, Finsupp.single i 1) h = Nat.Partition.ones n := by
+  have hsupp : (∑ i ∈ S, Finsupp.single i 1 : σ →₀ ℕ).support = S := by
+    ext i
+    simp [Finsupp.single_apply]
+  have hn : #S = n := by simpa [map_sum] using h
+  refine Nat.Partition.ext ?_
+  rw [weightPartition_parts, Nat.Partition.ones_parts, hsupp, Multiset.eq_replicate]
+  refine ⟨by rw [Multiset.card_map, card_val, hn], fun b hb => ?_⟩
+  obtain ⟨i, hi, rfl⟩ := Multiset.mem_map.mp hb
+  simp [Finsupp.single_apply, mem_val.mp hi]
 
 /-- A monomial has one nonzero exponent per letter occurring in it, so the partition of its
 exponents has no more parts than the alphabet has letters. -/
@@ -261,7 +258,8 @@ permutation of the alphabet carries it to the exponent vector `TauCeti.partWeigh
 parts of its `TauCeti.weightPartition`. -/
 theorem exists_perm_mapDomain_eq_partWeight (d : σ →₀ ℕ) (h : d.degree = n) :
     ∃ e : Equiv.Perm σ, Finsupp.mapDomain e d = partWeight σ (weightPartition d h) := by
-  obtain ⟨e, he⟩ := exists_perm_comp_eq (f := ⇑d) (g := ⇑(partWeight σ (weightPartition d h)))
+  obtain ⟨e, he⟩ := Function.exists_perm_of_map_univ_eq (u := ⇑d)
+    (v := ⇑(partWeight σ (weightPartition d h)))
     (by rw [map_univ_val d, map_univ_val_partWeight _ (card_parts_weightPartition_le d h),
       weightPartition_parts, Multiset.card_map]; rfl)
   refine ⟨e, Finsupp.ext fun y => ?_⟩

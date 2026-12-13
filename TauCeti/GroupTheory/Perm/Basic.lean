@@ -42,7 +42,9 @@ transposition of the only two points of a type forming one cycle on each fibre o
 subsingleton, a permutation transported along an injection, the combination of two
 permutations transported along injections with disjoint ranges, a fiber-preserving permutation
 carrying one finite family to another with the same equality pattern
-(`TauCeti.exists_perm_apply_eq_of_eq_iff`), the fact that a permutation
+(`TauCeti.exists_perm_apply_eq_of_eq_iff`), a map whose image of the range of an embedding of a
+finite type contains that range permutes it
+(`Function.Embedding.exists_perm_of_range_subset_image`), the fact that a permutation
 is a single cycle on each of its own orbits, the transport of its cycles along an equivalence of
 types, the fact that a permutation agreeing on a set with a single cycle on it is itself a single
 cycle there (`Equiv.Perm.IsCycleOn.congr`), transport of cycle quotients along conjugating
@@ -381,17 +383,18 @@ theorem exists_comp_symm_sub_eq_iff_forall_sum_eq_zero [Fintype α] {ι M : Type
 support pointwise, without changing it outside the support. -/
 theorem IsCycle.exists_mul_zpow_inv_apply_eq_of_commute [Fintype α] [DecidableEq α]
     {g t : Perm α} (hgc : g.IsCycle) (htg : Commute t g) :
-    ∃ j : ℤ, (∀ z ∈ g.support, (t * (g ^ j)⁻¹) z = z) ∧
-      (∀ z ∉ g.support, (t * (g ^ j)⁻¹) z = t z) := by
+    ∃ j : ℤ, (∀ z ∈ g.supportFinset, (t * (g ^ j)⁻¹) z = z) ∧
+      (∀ z ∉ g.supportFinset, (t * (g ^ j)⁻¹) z = t z) := by
   obtain ⟨hts, j, hj⟩ := hgc.commute_iff.1 htg
   refine ⟨j, ?_, ?_⟩
   · intro z hz
-    have hw : (g ^ j)⁻¹ z ∈ g.support := by rwa [← _root_.zpow_neg, zpow_apply_mem_support]
+    have hw : (g ^ j)⁻¹ z ∈ g.supportFinset := by
+      rwa [← _root_.zpow_neg, zpow_apply_mem_supportFinset]
     rw [mul_apply, ← ofSubtype_subtypePerm_of_mem hts hw, ← hj, ← mul_apply,
       mul_inv_cancel, one_apply]
   · intro z hz
     rw [mul_apply, Perm.inv_eq_iff_eq.2 (zpow_apply_eq_self_of_apply_eq_self
-      (notMem_support.1 hz) j).symm]
+      (notMem_supportFinset_iff.1 hz) j).symm]
 
 /-- Transporting a permutation along an equivalence transports its cycles. -/
 @[simp]
@@ -668,9 +671,9 @@ variable {α : Type*} [Fintype α] [DecidableEq α]
 
 /-- A permutation moves all but one point exactly when it has a unique fixed point. -/
 theorem card_support_add_one_eq_card_iff_existsUnique_fixedPoint (σ : Equiv.Perm α) :
-    σ.support.card + 1 = Fintype.card α ↔ ∃! x : α, σ x = x := by
-  have hfixed : (∃! x : α, x ∈ σ.supportᶜ) ↔ ∃! x : α, σ x = x := by
-    simp only [Finset.mem_compl, Equiv.Perm.notMem_support]
+    σ.supportFinset.card + 1 = Fintype.card α ↔ ∃! x : α, σ x = x := by
+  have hfixed : (∃! x : α, x ∈ σ.supportFinsetᶜ) ↔ ∃! x : α, σ x = x := by
+    simp only [Finset.mem_compl, Equiv.Perm.notMem_supportFinset_iff]
   rw [← hfixed, ← Finset.card_eq_one_iff_existsUnique, Finset.card_compl]
   omega
 
@@ -897,6 +900,27 @@ theorem sum_sign_smul_comp_eq_sum_insertNth_removeNth {α M : Type*} [AddCommGro
   simp
 
 end TauCeti
+
+namespace Function.Embedding
+
+/-- If the image under `g` of the range of an embedding `p` of a finite type contains that range,
+then `g` permutes it: `g (p a) = p (π a)` for a permutation `π`. -/
+theorem exists_perm_of_range_subset_image {α ι : Type*} [Finite α] (p : α ↪ ι) (g : ι → ι)
+    (h : Set.range p ⊆ g '' Set.range p) :
+    ∃ π : Equiv.Perm α, ∀ a, g (p a) = p (π a) := by
+  have hτ (a : α) : ∃ b, g (p b) = p a := by
+    obtain ⟨_, ⟨b, rfl⟩, hb⟩ := h ⟨a, rfl⟩
+    exact ⟨b, hb⟩
+  choose τ hτ using hτ
+  have hinj : Function.Injective τ := fun a a' haa' ↦
+    p.injective (by rw [← hτ a, ← hτ a', haa'])
+  set e := Equiv.ofBijective τ (Finite.injective_iff_bijective.1 hinj)
+  refine ⟨e.symm, fun b ↦ ?_⟩
+  obtain ⟨a, rfl⟩ := e.surjective b
+  rw [Equiv.symm_apply_apply]
+  exact hτ a
+
+end Function.Embedding
 
 /-! ### Removing a transposition from an involution -/
 

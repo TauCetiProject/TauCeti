@@ -24,9 +24,9 @@ simply connected Chevalley group `G_sc(t)`:
   reflection of `s`;
 * every element of `N̂` is a word in the `W_{αᵢ}(1)` followed by a point of the torus;
 * a word in the `W_{αᵢ}(1)` that spells `1` in the Weyl group lies in the torus;
-* so, over a nontrivial ring, an element of `N̂` whose image in `G_sc(t)` lies in the torus lies in
-  the torus of `St`, and Steinberg's homomorphism `X_γ(u) ↦ x_γ(u)` maps `N̂` isomorphically onto
-  `N(A)`.
+* so, over a nontrivial ring, an element of `N̂` whose image in a Chevalley group lies in the torus
+  lies in the torus of `St`, and Steinberg's homomorphism `X_γ(u) ↦ x_γ(u)` maps `N̂`
+  isomorphically onto `N(A)` for `G_sc(t)`.
 
 The word statement is the strong-exchange shortening
 `TauCeti.DynkinType.list_prod_mem_of_simplyConnectedWeylWordProd_eq_one`, which also serves the
@@ -56,8 +56,10 @@ All declarations are in the namespace `TauCeti.DynkinType`.
 * `mem_steinbergWeylSubgroup_iff_exists_list_prod_mul_steinbergTorus`: the normal form of `N̂`.
 * `list_prod_mem_range_steinbergTorus_of_simplyConnectedWeylWordProd_eq_one`: a word spelling `1`
   lies in the torus.
-* `mem_range_steinbergTorus_of_steinbergLift_mem_range_torusPoints`: an element of `N̂` mapping
-  into the torus of `G_sc(t)` lies in the torus of `St`.
+* `ChevalleyDatum.steinbergLift_mem_weylSubgroup`: Steinberg's homomorphism maps `N̂` into the
+  Weyl subgroup of every Chevalley datum.
+* `ChevalleyDatum.mem_range_steinbergTorus_of_steinbergLift_mem_range_torusPoints`: an element of
+  `N̂` mapping into the torus of a Chevalley datum lies in the torus of `St`.
 * `injOn_steinbergLift_steinbergWeylSubgroup`: Steinberg's homomorphism is injective on `N̂`.
 
 ## References
@@ -341,29 +343,39 @@ theorem map_steinbergLift_steinbergWeylSubgroup :
     ← Set.range_comp, ← Set.range_comp]
   congr 2 <;> ext <;> simp
 
-end ChevalleyDatum
+variable (D : ChevalleyDatum t ht) {A}
 
-/-- **An element of `N̂` mapping into the torus of `G_sc(t)` lies in the torus of `St`**, over every
-nontrivial commutative ring. -/
+/-- **Steinberg's homomorphism maps `N̂` into the Weyl subgroup `N(A)`** of every Chevalley datum,
+over every commutative ring. -/
+theorem steinbergLift_mem_weylSubgroup {n : PresentedGroup (t.steinbergRelators ht A)}
+    (hn : n ∈ t.steinbergWeylSubgroup ht A) : D.steinbergLift A n ∈ D.weylSubgroup A := by
+  rw [steinbergWeylSubgroup_def] at hn
+  refine (Subgroup.closure_le ((D.weylSubgroup A).comap (D.steinbergLift A))).mpr ?_ hn
+  rintro _ (⟨s, rfl⟩ | ⟨i, rfl⟩)
+  · simpa using D.torusPoints_mem_weylSubgroup A _
+  · simp
+
+/-- **An element of `N̂` mapping into the torus of a Chevalley datum lies in the torus of `St`**,
+over every nontrivial commutative ring. -/
 theorem mem_range_steinbergTorus_of_steinbergLift_mem_range_torusPoints [Nontrivial A]
     {n : PresentedGroup (t.steinbergRelators ht A)} (hn : n ∈ t.steinbergWeylSubgroup ht A)
-    (h : (t.scChevalleyDatum ht).steinbergLift A n ∈
-      ((t.scChevalleyDatum ht).torusPoints A).range) :
+    (h : D.steinbergLift A n ∈ (D.torusPoints A).range) :
     n ∈ (t.steinbergTorus ht A).range := by
-  let D := t.scChevalleyDatum ht
   obtain ⟨l, s, rfl⟩ := mem_steinbergWeylSubgroup_iff_exists_list_prod_mul_steinbergTorus.mp hn
   let g : D.weylSubgroup A := (l.map (D.simpleWeylLift A)).prod *
-    ⟨D.torusPoints A s, D.torusPoints_mem_weylSubgroup A s⟩
+    ⟨D.torusPoints A (D.fullWeightTorusRestriction A s), D.torusPoints_mem_weylSubgroup A _⟩
   have hg : (g : D.points A) = D.steinbergLift A
       ((l.map fun i => t.steinbergWeylElement ht A (t.simpleIndex ht i) 1).prod *
         t.steinbergTorus ht A s) := by
-    simp [g, D, map_list_prod, Function.comp_def]
+    simp [g, map_list_prod, Function.comp_def]
   have hl : t.simplyConnectedWeylWordProd ht l = 1 := by
-    rw [← D.weylSubgroupQuotientMulEquiv_mk_list_prod_simpleWeylLift_mul_torusPoints A l s,
+    rw [← D.weylSubgroupQuotientMulEquiv_mk_list_prod_simpleWeylLift_mul_torusPoints A l _,
       (D.mk_eq_one_iff_mem_range_torusPoints A g).mpr (hg ▸ h), map_one]
   obtain ⟨r, hr⟩ := list_prod_mem_range_steinbergTorus_of_simplyConnectedWeylWordProd_eq_one
     (A := A) l hl
   exact ⟨r * s, by rw [map_mul, hr]⟩
+
+end ChevalleyDatum
 
 variable (A) in
 /-- **Steinberg's homomorphism is injective on `N̂` for `G_sc(t)`.** Two elements of the Weyl
@@ -374,8 +386,9 @@ theorem injOn_steinbergLift_steinbergWeylSubgroup [Nontrivial A] :
   intro x hx y hy hxy
   have h₁ : (t.scChevalleyDatum ht).steinbergLift A (x * y⁻¹) = 1 := by
     rw [map_mul, map_inv, hxy, mul_inv_cancel]
-  have hmem := mem_range_steinbergTorus_of_steinbergLift_mem_range_torusPoints
-    (mul_mem hx (inv_mem hy)) (h₁ ▸ one_mem _)
+  have hmem :=
+    (t.scChevalleyDatum ht).mem_range_steinbergTorus_of_steinbergLift_mem_range_torusPoints
+      (mul_mem hx (inv_mem hy)) (h₁ ▸ one_mem _)
   exact mul_inv_eq_one.mp (injOn_steinbergLift_range_steinbergTorus hmem (one_mem _)
     (by rw [h₁, map_one]))
 

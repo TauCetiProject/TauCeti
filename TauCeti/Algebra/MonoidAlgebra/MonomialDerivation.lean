@@ -1,0 +1,63 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Derivation.Lie
+public import TauCeti.Algebra.Lie.CharacterBracket
+public import TauCeti.Algebra.MonoidAlgebra.WeightDerivation
+
+/-!
+# Monomial logarithmic derivations
+
+Multiplying the weight derivation of an additive character by a monomial gives a homogeneous
+logarithmic derivation. The commutator is again a monomial derivation, of degree the sum of the
+input degrees. This is the bracket of logarithmic vector fields used by Mandel,
+*Scattering diagrams, theta functions, and refined tropical curve counts*, Example 2.1(i).
+
+Adapted from [Mei](https://github.com/yuma-mizuno-lean/Mei),
+`Mei/Algebra/MonoidAlgebra/Derivation.lean` at commit `b8e87a259d4a511370e5f8365cc9bc604614d979`
+(Apache 2.0). Original notice: Copyright (c) 2026 Mei contributors. All rights reserved.
+Authors: Codex.
+-/
+
+public section
+
+namespace TauCeti
+
+open AddMonoidAlgebra
+
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M]
+
+/-- The weight derivation associated to `m`, multiplied by the monomial of degree `n`. -/
+noncomputable def monomialDerivation (n : M) : (M →+ R) →ₗ[R] Derivation R R[M] R[M] where
+  toFun m := (single n 1 : R[M]) • weightDerivation m
+  map_add' m m' := by rw [weightDerivation_add, smul_add]
+  map_smul' c m := by
+    simpa only [weightDerivation_smul, RingHom.id_apply] using
+      (smul_comm (single n 1 : R[M]) c (weightDerivation m))
+
+/-- A monomial derivation sends a monomial to the shifted monomial times its weight. -/
+@[simp]
+theorem monomialDerivation_single (n : M) (m : M →+ R) (p : M) (r : R) :
+    monomialDerivation n m (single p r) = single (n + p) (m p * r) := by
+  simp [monomialDerivation, smul_eq_mul, single_mul_single]
+
+/-- The commutator weights are obtained by evaluating each character on the other degree. -/
+theorem lie_monomialDerivation {S : Type*} [CommRing S] (n n' : M) (m m' : M →+ S) :
+    ⁅monomialDerivation n m, monomialDerivation n' m'⁆ =
+      monomialDerivation (n + n') (bracketCharacter (AddMonoidHom.id M) n n' m m') := by
+  apply Derivation.coe_injective
+  refine congrArg (fun f : S[M] →ₗ[S] S[M] ↦ (f : S[M] → S[M])) (lhom_ext' ?_)
+  intro p
+  apply LinearMap.ext
+  intro r
+  -- Evaluate the commutator on a single monomial before simplifying its two terms.
+  simp only [LinearMap.comp_apply, lsingle_apply, Derivation.coeFn_coe,
+    Derivation.commutator_apply]
+  simp [add_assoc, add_left_comm n' n p, ← single_sub]
+  ring
+
+end TauCeti

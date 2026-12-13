@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.Topology.Order.Cadlag
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Stopping times and stopped paths
@@ -18,7 +19,9 @@ arguments and localizing sequences when augmenting a filtration. Finite suprema 
 the stopping-time property, as does gluing two stopping times along an event measurable in both
 stopping σ-algebras (`MeasureTheory.IsStoppingTime.piecewise`); in particular, restricting a
 stopping time to an event known at that time by setting it to `⊤` outside (`piecewise_top`) yields
-a stopping time. For a stopping time with values in `WithTop ℕ`, the events `{τ = t}` and
+a stopping time. When the filtration is trivial at a time `i`, a stopping time is at most `i`
+either everywhere or nowhere (`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
+For a stopping time with values in `WithTop ℕ`, the events `{τ = t}` and
 `{τ ≤ t}` at a natural time `t` are known at time `t`
 (`MeasureTheory.IsStoppingTime.measurableSet_le_natCast`), and under a probability measure
 `P(τ > t) = 1 - P(τ ≤ t)`.
@@ -27,7 +30,11 @@ Stopping preserves path continuity, right continuity at each time, and the càdl
 (`IsCadlag.stoppedProcess`), including when the stopping time is infinite. These pathwise facts
 require no measurability or stopping-time hypothesis and let local-martingale, stochastic-integral,
 and optional-ray arguments retain the continuity, right continuity, or càdlàg regularity of stopped
-stages.
+stages. On a time order with successors, the increment of the stopped process `u^τ` from `i` to
+`Order.succ i` is the increment of `u` on the event `{i < τ}`
+(`MeasureTheory.stoppedProcess_succ_sub_stoppedProcess`), and the increment of the started process
+`u - u^τ` is the increment of `u` on `{τ ≤ i}`
+(`MeasureTheory.sub_stoppedProcess_succ_sub_sub_stoppedProcess`).
 
 Simultaneous almost-surely diverging random times eventually leave every deterministic time
 below the stopping horizon (`MeasureTheory.ae_eventuallyEq_stoppedProcess`). Simultaneous
@@ -36,7 +43,10 @@ restricted by an indicator (`MeasureTheory.ae_nonneg_stoppedProcess_indicator`).
 membership up to the random time also passes to the stopped process, and, under a finite
 measure, almost-sure agreements with almost-everywhere strongly measurable stage variables along
 random times diverging to `⊤` converge in measure to the unstopped slice
-(`MeasureTheory.tendstoInMeasure_of_stoppedProcess_ae_eq`). Stopping also preserves
+(`MeasureTheory.tendstoInMeasure_of_stoppedProcess_ae_eq`). Under a finite measure, stopping a
+sequence that converges in measure at a null measurable random time `τ` with values in
+`WithTop ℕ` gives a sequence converging in measure to the limit where `τ = ⊤` and to the stopped
+value elsewhere (`MeasureTheory.TendstoInMeasure.stoppedProcess`). Stopping also preserves
 indistinguishability (`ProbabilityTheory.Indistinguishable.stoppedProcess`). Under a finite
 measure, truncating an almost-everywhere measurable `WithTop ℝ≥0`-valued time at a deterministic
 bound `T : ℝ≥0` yields an integrable finite approximation
@@ -120,6 +130,17 @@ theorem measureReal_setOf_lt_eq_one_sub {Ω : Type*} {mΩ : MeasurableSpace Ω}
   congr 1
   ext ω
   simp [not_le]
+
+/-- If the σ-algebra of a filtration at time `i` is trivial, a stopping time is either at most `i`
+at every outcome or at no outcome. -/
+theorem forall_le_or_forall_not_le_of_eq_bot {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) {i : ι}
+    (hi : ℱ i = ⊥) : (∀ ω, τ ω ≤ i) ∨ ∀ ω, ¬τ ω ≤ i := by
+  have h := hτ i
+  rw [hi, MeasurableSpace.measurableSet_bot_iff] at h
+  rcases h with h | h
+  · exact Or.inr (Set.eq_empty_iff_forall_notMem.1 h)
+  · exact Or.inl (Set.eq_univ_iff_forall.1 h)
 
 end IsStoppingTime
 
@@ -252,6 +273,32 @@ theorem stoppedProcess_bot {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
   ext ω
   exact stoppedProcess_eq_of_le (by simp)
 
+/-- The increment of a stopped process from `i` to `Order.succ i` is the increment of the process
+on the event `{i < τ}` that the process has not stopped by time `i`, and zero elsewhere. -/
+theorem stoppedProcess_succ_sub_stoppedProcess {ι Ω β : Type*} [LinearOrder ι] [SuccOrder ι]
+    [Nonempty ι] [AddGroup β] (u : ι → Ω → β) (τ : Ω → WithTop ι) (i : ι) :
+    stoppedProcess u τ (Order.succ i) - stoppedProcess u τ i =
+      {ω | (i : WithTop ι) < τ ω}.indicator (u (Order.succ i) - u i) := by
+  ext ω
+  cases hτ : τ ω with
+  | top => simp [stoppedProcess, hτ]
+  | coe k =>
+    rcases lt_or_ge i k with hik | hki
+    · simp [stoppedProcess, hτ, hik, hik.le, Order.succ_le_of_lt hik]
+    · simp [stoppedProcess, hτ, hki.not_gt, hki, hki.trans (Order.le_succ i)]
+
+/-- The increment of a started process `u - u^τ` from `i` to `Order.succ i` is the increment of the
+process on the event `{τ ≤ i}` that the process has stopped by time `i`, and zero elsewhere. -/
+theorem sub_stoppedProcess_succ_sub_sub_stoppedProcess {ι Ω β : Type*} [LinearOrder ι]
+    [SuccOrder ι] [Nonempty ι] [AddCommGroup β] (u : ι → Ω → β) (τ : Ω → WithTop ι) (i : ι) :
+    (u (Order.succ i) - stoppedProcess u τ (Order.succ i)) - (u i - stoppedProcess u τ i) =
+      {ω | τ ω ≤ (i : WithTop ι)}.indicator (u (Order.succ i) - u i) := by
+  have hc : {ω | τ ω ≤ (i : WithTop ι)} = {ω | (i : WithTop ι) < τ ω}ᶜ := by
+    ext ω
+    simp
+  rw [hc, Set.indicator_compl, ← stoppedProcess_succ_sub_stoppedProcess]
+  abel
+
 variable {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι] [Zero E] [Preorder E]
   {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ι → Ω → E} {s : Set Ω}
 
@@ -292,6 +339,43 @@ theorem tendstoInMeasure_of_stoppedProcess_ae_eq {ι Ω E : Type*} [LinearOrder 
   (tendstoInMeasure_of_tendsto_ae (fun k ↦ (hUm k).congr (hX_stop k).symm)
     ((ae_eventuallyEq_stoppedProcess X t hτ_top).mono fun _ hω ↦
       tendsto_const_nhds.congr' (hω.mono fun _ hk ↦ hk.symm))).congr_left hX_stop
+
+/-- **Stopping preserves convergence in measure.** On a finite measure space, let `u n` converge in
+measure to `v` and let `τ` be a null measurable random time valued in `WithTop ℕ`. Then the
+stopped process `u (min n τ)` converges in measure to the function equal to `v` where `τ = ⊤` and
+to the stopped value `u τ` where `τ` is finite. -/
+theorem TendstoInMeasure.stoppedProcess {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    [IsFiniteMeasure μ] [PseudoEMetricSpace E] {τ : Ω → WithTop ℕ} {u : ℕ → Ω → E} {v : Ω → E}
+    (h : TendstoInMeasure μ u atTop v) (hτ : NullMeasurable τ μ) :
+    TendstoInMeasure μ (stoppedProcess u τ) atTop
+      ({ω | τ ω = ⊤}.piecewise v (stoppedValue u τ)) := by
+  intro ε hε
+  -- Where `τ` is finite, the stopped process equals the stopped value from time `τ` on, so it can
+  -- differ from the limit only where `u n` is far from `v`, or where `n < τ < ⊤`.
+  set S : ℕ → Set Ω := fun n ↦ {ω | (n : WithTop ℕ) < τ ω ∧ τ ω ≠ ⊤}
+  have hS : Tendsto (fun n ↦ μ (S n)) atTop (𝓝 0) := by
+    have hmeas (n : ℕ) : NullMeasurableSet (S n) μ := by
+      have : S n = {ω | τ ω ≤ n}ᶜ ∩ {ω | τ ω = ⊤}ᶜ := by ext; simp [S, not_le]
+      rw [this]
+      exact (hτ measurableSet_Iic).compl.inter (hτ (measurableSet_singleton _)).compl
+    have hanti : Antitone S := fun i j hij ω hω ↦
+      ⟨lt_of_le_of_lt (WithTop.coe_le_coe.2 hij) hω.1, hω.2⟩
+    have hempty : ⋂ n, S n = ∅ := by
+      refine Set.eq_empty_of_forall_notMem fun ω hω ↦ ?_
+      obtain ⟨j, hj⟩ := WithTop.ne_top_iff_exists.1 (Set.mem_iInter.1 hω 0).2
+      exact (Set.mem_iInter.1 hω j).1.ne hj
+    simpa only [hempty, measure_empty, Function.comp_def] using tendsto_measure_iInter_atTop
+      hmeas hanti ⟨0, measure_ne_top μ _⟩
+  -- Off `S n`, the stopped process agrees with `u n` where `τ = ⊤` and with the limit elsewhere.
+  refine tendsto_measure_ge_of_eventually_le (rate := fun _ ↦ ε) (δ := fun _ ↦ ε)
+    (.of_forall fun _ ↦ le_rfl) hS (h ε hε) (.of_forall fun n ω hω ↦ ?_)
+  rcases hτω : τ ω with _ | j
+  · rw [stoppedProcess_eq_of_le (hτω ▸ le_top), Set.piecewise_eq_of_mem _ _ _ hτω]
+  · have hjn : j ≤ n := not_lt.1 fun hnj ↦
+      hω ⟨hτω ▸ WithTop.coe_lt_coe.2 hnj, hτω ▸ WithTop.coe_ne_top⟩
+    rw [stoppedProcess_eq_of_ge (hτω ▸ WithTop.coe_le_coe.2 hjn),
+      Set.piecewise_eq_of_notMem _ _ _ (by simp [hτω]), stoppedValue, edist_self]
+    exact zero_le
 
 open scoped NNReal
 

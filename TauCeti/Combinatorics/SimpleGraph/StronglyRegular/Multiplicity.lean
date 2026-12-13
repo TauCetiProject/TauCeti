@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Multiplicity
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Spectrum
 
+import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
@@ -16,8 +17,10 @@ import TauCeti.Combinatorics.SimpleGraph.Degree
 A noncomplete strongly regular graph with positive common-neighbour parameter `μ` has the
 three distinct adjacency eigenvalues `k > r > s`. The degree `k` has multiplicity one, and the
 dimension and trace identities give explicit formulas for the multiplicities of `r` and `s`.
-Their integrality restricts the possible strongly regular parameters. The second spectral
-moment gives the Frame quotient.
+Their integrality restricts the possible strongly regular parameters: for instance, every
+strongly regular graph with `ℓ = μ = 1` is complete. The second spectral moment gives the Frame
+quotient. Since the sorted adjacency spectrum is nonincreasing, the multiplicities determine it
+entry by entry (`SimpleGraph.IsSRGWith.adjEigenvalues_eq`).
 
 The dimension and trace identities are
 `IsSRGWith.adjEigenMultiplicity_srgEigenvalueR_add_adjEigenMultiplicity_srgEigenvalueS` and
@@ -137,5 +140,83 @@ theorem frame_quotient :
         linarith only [hsq]
       rw [hdim, htrace, hs]
     _ = _ := by ring
+
+/-- A strongly regular graph in which any two distinct vertices, adjacent or not, have exactly
+one common neighbour (`ℓ = μ = 1`) is complete. -/
+theorem eq_top_of_one_one (h : G.IsSRGWith n k 1 1) : G = ⊤ := by
+  -- Otherwise the restricted eigenvalues are `±√(k - 1)`, and the multiplicity formulas for
+  -- their multiplicities `a` and `b` give `(a - b)² (k - 1) = k²`.
+  by_contra htop
+  obtain ⟨v, w, hvw, hadj⟩ := ne_top_iff_exists_not_adj.1 htop
+  have hk : 1 ≤ k := h.le_of_ne_top htop
+  obtain ⟨-, hf, hg⟩ := h.adjEigenMultiplicity_spec one_pos htop
+  have hΔ : √(srgDiscriminant k 1 1) ^ 2 = 4 * ((k : ℝ) - 1) := by
+    rw [Real.sq_sqrt (srgDiscriminant_nonneg hk), srgDiscriminant_def]
+    push_cast
+    ring
+  set a := G.adjEigenMultiplicity (srgEigenvalueR k 1 1)
+  set b := G.adjEigenMultiplicity (srgEigenvalueS k 1 1)
+  have hfg : ((a : ℝ) - b) * √(srgDiscriminant k 1 1) = -2 * k := by
+    push_cast at hf hg
+    linear_combination (hf - hg) / 2
+  have hreal : ((a : ℝ) - b) ^ 2 * ((k : ℝ) - 1) = (k : ℝ) ^ 2 := by
+    linear_combination (((a : ℝ) - b) * √(srgDiscriminant k 1 1) - 2 * k) / 4 * hfg -
+      ((a : ℝ) - b) ^ 2 / 4 * hΔ
+  -- So `k - 1` divides `k² = (k - 1)(k + 1) + 1`, hence `k = 2`, and then the graph has three
+  -- vertices and every vertex is adjacent to the two others.
+  have hint : ((a : ℤ) - b) ^ 2 * ((k : ℤ) - 1) = (k : ℤ) ^ 2 := by exact_mod_cast hreal
+  have hk2 : k = 2 := by
+    have hunit : ((k : ℤ) - 1) * (((a : ℤ) - b) ^ 2 - k - 1) = 1 := by
+      linear_combination hint
+    have := Int.eq_one_of_mul_eq_one_right (by omega) hunit
+    omega
+  have hn : n = 3 := by
+    have := h.param_eq_cast (R := ℤ) (h.card ▸ Fintype.card_pos_iff.2 ⟨v⟩)
+    rw [hk2] at this
+    push_cast at this
+    omega
+  have hv : G.IsUniversal v := (G.degree_eq_card_sub_one v).1 (by rw [h.regular v, h.card, hn, hk2])
+  exact hadj (hv hvw)
+
+include h hμ htop in
+/-- **The sorted spectrum of a strongly regular graph.** For a noncomplete strongly regular graph
+with `0 < μ`, the sorted adjacency eigenvalues are the degree `k` at index `0`, then
+`r = srgEigenvalueR k ℓ μ` at the indices `1, …, f`, where `f` is the multiplicity of `r`, and
+`s = srgEigenvalueS k ℓ μ` at the remaining indices. -/
+theorem adjEigenvalues_eq [DecidableEq V] (i : Fin (Fintype.card V)) :
+    G.adjEigenvalues i =
+      if (i : ℕ) = 0 then (k : ℝ) else if (i : ℕ) ≤ G.adjEigenMultiplicity r then r else s := by
+  have hbot := h.ne_bot hμ htop
+  have hrk := h.srgEigenvalueR_lt hμ hbot
+  have hsr := h.srgEigenvalueS_lt_srgEigenvalueR htop hbot
+  have hmem (j : Fin (Fintype.card V)) :
+      G.adjEigenvalues j = k ∨ G.adjEigenvalues j = r ∨ G.adjEigenvalues j = s := by
+    simpa [h.spectrum_adjMatrix htop hbot] using G.adjEigenvalues_mem_spectrum j
+  -- Since the list is nonincreasing, `θ ≤ λᵢ` exactly when `i` is less than the number of
+  -- indices carrying an eigenvalue at least `θ`; count these for `θ = k` and `θ = r`.
+  have hk : #{j | (k : ℝ) ≤ G.adjEigenvalues j} = 1 := by
+    rw [← h.adjEigenMultiplicity_degree hμ htop, G.adjEigenMultiplicity_eq_card_filter]
+    refine congrArg Finset.card (filter_congr fun j _ ↦ ?_)
+    rcases hmem j with hj | hj | hj <;> grind
+  have hr : #{j | r ≤ G.adjEigenvalues j} = 1 + G.adjEigenMultiplicity r := by
+    rw [← h.adjEigenMultiplicity_degree hμ htop, G.adjEigenMultiplicity_eq_card_filter,
+      G.adjEigenMultiplicity_eq_card_filter, ← card_union_of_disjoint
+        (disjoint_filter.2 fun j _ hjk hjr ↦ hrk.ne (hjr.symm.trans hjk)), ← filter_or]
+    refine congrArg Finset.card (filter_congr fun j _ ↦ ?_)
+    rcases hmem j with hj | hj | hj <;> grind
+  have h0 := Tuple.lt_card_ge_iff_apply_ge_of_antitone (j := i) (a := (k : ℝ))
+    G.adjEigenvalues_antitone
+  have h1 := Tuple.lt_card_ge_iff_apply_ge_of_antitone (j := i) (a := r)
+    G.adjEigenvalues_antitone
+  rw [hk] at h0
+  rw [hr] at h1
+  split_ifs with hi0 hif
+  · have hle := h0.1 (by omega)
+    rcases hmem i with hj | hj | hj <;> rw [hj] at hle ⊢ <;> linarith
+  · have hle := h1.1 (by omega)
+    have hlt := not_le.1 (mt h0.2 (by omega))
+    rcases hmem i with hj | hj | hj <;> rw [hj] at hle hlt ⊢ <;> linarith
+  · have hlt := not_le.1 (mt h1.2 (by omega))
+    rcases hmem i with hj | hj | hj <;> rw [hj] at hlt ⊢ <;> linarith
 
 end SimpleGraph.IsSRGWith
