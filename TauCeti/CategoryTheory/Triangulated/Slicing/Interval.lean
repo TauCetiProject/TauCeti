@@ -145,10 +145,8 @@ instance [hI : OrdConnected I] : (s.interval I).IsTriangulatedClosed₂ where
       exact (s.interval I).prop_of_iso (asIso T.mor₁) h₁
     obtain ⟨a, b⟩ := s.phiMinus_mem_and_phiPlus_mem hA h₁
     obtain ⟨c, d⟩ := s.phiMinus_mem_and_phiPlus_mem hB h₃
-    have lo : min (s.phiMinus T.obj₁) (s.phiMinus T.obj₃) ∈ I := by
-      rcases min_choice (s.phiMinus T.obj₁) (s.phiMinus T.obj₃) with h | h <;> rw [h] <;> assumption
-    have hi : max (s.phiPlus T.obj₁) (s.phiPlus T.obj₃) ∈ I := by
-      rcases max_choice (s.phiPlus T.obj₁) (s.phiPlus T.obj₃) with h | h <;> rw [h] <;> assumption
+    have lo := min_rec' (· ∈ I) a c
+    have hi := max_rec' (· ∈ I) b d
     by_cases hE : IsZero T.obj₂
     · exact (s.interval I).prop_of_isZero hE
     refine s.interval_iff.mpr ⟨s.hnFiltration _, fun i ↦ hI.out lo hi ?_⟩
@@ -182,11 +180,13 @@ theorem phiPlus_le_and_le_phiMinus (T : Triangle C) (hT : T ∈ distTriang C)
   obtain ⟨hl, hu⟩ := s.phiMinus_mem_and_phiPlus_mem hE h₂
   constructor
   · have h := s.phiPlus_le_max _ (inv_rot_of_distTriang T hT) hA
-    simp [Triangle.invRotate, hB] at h
+    simp only [Triangle.invRotate, Triangle.mk_obj₁, s.phiPlus_shift hB, Int.cast_neg,
+      Int.cast_one, le_max_iff, ← sub_eq_add_neg, le_sub_iff_add_le] at h
     exact h.elim (fun h₁₃ ↦ le_of_add_le_add_right
       (h₁₃.trans (hI _ (s.phiMinus_mem_and_phiPlus_mem hB h₃).2 _ hu))) id
   · have h := s.min_le_phiMinus _ (rot_of_distTriang T hT) hB
-    simp [Triangle.rotate, hA] at h
+    simp only [Triangle.rotate, Triangle.mk_obj₃, s.phiMinus_shift hA, Int.cast_one,
+      min_le_iff] at h
     exact h.elim id fun h₁₃ ↦ (hI _ hl _ (s.phiMinus_mem_and_phiPlus_mem hA h₁).1).trans h₁₃
 
 /-- No nonzero morphism goes from a higher phase range to a strictly lower one. -/
@@ -231,5 +231,11 @@ theorem interval_eq_extensionProduct [IsTriangulated C] (I : Set ℝ) [OrdConnec
         exact monotone_extensionProduct_right U
           (extensionProduct_le_of_isTriangulatedClosed₂ le_rfl le_rfl) _ h
   exact (extensionProduct U L).prop_of_iso F.isoTop (step _)
+
+/-- Every object admits a truncation triangle with phases above `a` on the left
+and at most `a` on the right. -/
+theorem extensionProduct_interval_Ioi_Iic [IsTriangulated C] (a : ℝ) :
+    extensionProduct (s.interval (Ioi a)) (s.interval (Iic a)) = ⊤ := by
+  simpa only [s.interval_univ, univ_inter] using (s.interval_eq_extensionProduct univ a).symm
 
 end TauCeti.Slicing
