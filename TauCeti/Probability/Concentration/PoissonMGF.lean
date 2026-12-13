@@ -35,8 +35,8 @@ bounds in two cases:
 
 ## Main statements
 
-* `AEMeasurable.mgf_le_one_add_integral_mul_of_mem_Icc`: for `X` with values in `[0, 1]` under a
-  probability measure, `E exp (t X) ≤ 1 + (E X) (e^t - 1)` for every real `t`.
+* `ProbabilityTheory.mgf_le_one_add_integral_mul_of_mem_Icc`: for `X` with values in `[0, 1]`
+  under a probability measure, `E exp (t X) ≤ 1 + (E X) (e^t - 1)` for every real `t`.
 * `ProbabilityTheory.iIndepFun.mgf_sum_le_prod_of_mem_Icc`: the bound for independent sums.
 * `TauCeti.Probability.mgf_sum_le_prod_of_cylinder`: the bound under the Panconesi-Srinivasan
   condition.
@@ -63,10 +63,18 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
 /-- For a variable `X` with values in `[0, 1]` almost surely under a probability measure, the
 moment generating function is at most that of a Bernoulli variable with the same mean:
-`E exp (t X) ≤ 1 + (E X) (e^t - 1)` for every real `t`. -/
-theorem AEMeasurable.mgf_le_one_add_integral_mul_of_mem_Icc [IsProbabilityMeasure μ]
-    {X : Ω → ℝ} (hX : AEMeasurable X μ) (h01 : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc (0 : ℝ) 1) (t : ℝ) :
+`E exp (t X) ≤ 1 + (E X) (e^t - 1)` for every real `t`. No measurability is assumed: if `X` is
+not almost everywhere measurable, then both `E X` and `E exp (t X)` for `t ≠ 0` are `0`. -/
+theorem ProbabilityTheory.mgf_le_one_add_integral_mul_of_mem_Icc [IsProbabilityMeasure μ]
+    {X : Ω → ℝ} (h01 : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc (0 : ℝ) 1) (t : ℝ) :
     mgf X μ t ≤ 1 + (∫ ω, X ω ∂μ) * (exp t - 1) := by
+  by_cases hX : AEMeasurable X μ
+  swap
+  · rcases eq_or_ne t 0 with rfl | ht
+    · simp
+    rw [mgf_undef fun h ↦ hX (aemeasurable_of_aemeasurable_exp_mul ht h.aemeasurable),
+      integral_undef fun h ↦ hX h.aemeasurable]
+    simp
   have hint : Integrable X μ := .of_mem_Icc 0 1 hX h01
   have hint' : Integrable (fun ω ↦ 1 + X ω * (exp t - 1)) μ :=
     (integrable_const 1).add (hint.mul_const _)
@@ -145,7 +153,7 @@ theorem ProbabilityTheory.iIndepFun.mgf_sum_le_prod_of_mem_Icc {ι : Type*} {X :
     h_indep.integrable_exp_mul_fun_sum fun i hi ↦ integrable_exp_mul_of_mem_Icc (hX i hi) (h01 i hi)
   -- The bound for one factor, `E exp (t X i) ≤ 1 + p i (e^t - 1)`.
   have hone (t : ℝ) (i : ι) (hi : i ∈ s) :=
-    (hX i hi).mgf_le_one_add_integral_mul_of_mem_Icc (h01 i hi) t
+    mgf_le_one_add_integral_mul_of_mem_Icc (h01 i hi) t
   have hexp (t : ℝ) : mgf (fun ω ↦ ∑ i ∈ s, X i ω) μ t ≤
       exp ((∑ i ∈ s, ∫ ω, X i ω ∂μ) * (exp t - 1)) := by
     rw [Finset.sum_mul]
