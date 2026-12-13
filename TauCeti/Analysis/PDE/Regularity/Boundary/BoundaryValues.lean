@@ -179,12 +179,8 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   refine hglob'.mono (Real.toNNReal_le_toNNReal ?_)
   simp only [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, zero_add, Real.coe_toNNReal _ hM0,
     Real.coe_toNNReal _ hN0]
-  have key := mul_add_add_le_mul_one_add_mul_one_add 
-    (K := C * R ^ (-(α : ℝ))) (T := N₀ / lam)
-    (Cb := Cb) (Cd := Cd) (P := P) (Q := Q)
-    (mul_nonneg hC.le (Real.rpow_nonneg hR.le _)) (div_nonneg ENNReal.toReal_nonneg hlam.le)
-    hCb.le (by linarith) (by positivity) (by positivity)
-  refine (le_of_eq ?_).trans (key.trans_eq ?_) <;> (try simp only [N, M]) <;> ring
+  exact mul_add_add_le_mul_one_add_mul_one_add hC.le (Real.rpow_nonneg hR.le _)
+    ENNReal.toReal_nonneg hlam.le hCb.le (by linarith) (by positivity) (by positivity) rfl hN
 
 /-- The energy form against boundary values `g` whose value is `K₁`-Lipschitz on `Ω`: there is a
 field `D`, namely `a ∇g`, with `|D| ≤ Λ K₁` on `Ω` and `a(g, v) = ∫_Ω D · ∇v` for every
