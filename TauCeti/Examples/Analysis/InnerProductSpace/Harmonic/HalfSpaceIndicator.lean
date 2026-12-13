@@ -27,9 +27,10 @@ hyperplane. For a unit vector `ν` and a compactly supported `C²` function `φ`
 `∫ u Δφ = -∫_{⟪ν, x⟫ = 0} ∂_ν φ`, the boundary integral taken against `(n - 1)`-dimensional
 Hausdorff measure (`TauCeti.Examples.HalfSpaceIndicator.integral_laplacian_smul_indicator`); for
 `ν = e₁` this is `∫ u Δφ = -∫_{x₁ = 0} ∂₁φ`. It is Green's identity on the half-space,
-`TauCeti.setIntegral_setOf_inner_lt_laplacian`. Since `u` is not weakly harmonic, the boundary
-functional `φ ↦ ∫_{⟪ν, x⟫ = 0} ∂_ν φ` is nonzero on the test functions of every open set meeting
-the hyperplane (`TauCeti.Examples.HalfSpaceIndicator.exists_integral_fderiv_ne_zero`).
+`TauCeti.setIntegral_setOf_inner_lt_laplacian`. Since `u` is not weakly harmonic, for every
+`ν ≠ 0` the boundary functional `φ ↦ ∫_{⟪ν, x⟫ = 0} ∂_ν φ` is nonzero on the test functions of
+every open set meeting the hyperplane
+(`TauCeti.Examples.HalfSpaceIndicator.exists_integral_fderiv_ne_zero`).
 
 The non-harmonicity is proved through Weyl's lemma. If `u` were weakly harmonic on `Ω`,
 it would agree almost everywhere on `Ω` with a harmonic function `h`. A continuous function
@@ -146,23 +147,32 @@ theorem integral_laplacian_smul_indicator {ν : E} (hν : ‖ν‖ = 1) {φ : E 
     setIntegral_setOf_inner_lt_laplacian (by rwa [norm_neg]) 0 hφ hφc, hzero, ← integral_neg]
   simp
 
-/-- **The hyperplane functional is nonzero.** Let `ν` be a unit vector and let the open set `Ω`
-contain a point of the hyperplane `⟪ν, x⟫ = 0`. Then some test function `φ` on `Ω` has a nonzero
-integral of its normal derivative `∂_ν φ` over the hyperplane, against `(n - 1)`-dimensional
-Hausdorff measure. Otherwise the indicator of the half-space `⟪ν, x⟫ > 0` would be weakly harmonic
-on `Ω`, by `TauCeti.Examples.HalfSpaceIndicator.integral_laplacian_smul_indicator`. -/
-theorem exists_integral_fderiv_ne_zero {ν : E} (hν : ‖ν‖ = 1) {Ω : Opens E} {x₀ : E}
+/-- **The hyperplane functional is nonzero.** Let `ν ≠ 0` and let the open set `Ω` contain a point
+of the hyperplane `⟪ν, x⟫ = 0`. Then some test function `φ` on `Ω` has a nonzero integral of its
+derivative `∂_ν φ` along `ν` over the hyperplane, against `(n - 1)`-dimensional Hausdorff measure.
+Otherwise the indicator of the half-space `⟪ν, x⟫ > 0` would be weakly harmonic on `Ω`, by
+`TauCeti.Examples.HalfSpaceIndicator.integral_laplacian_smul_indicator` applied to the unit
+normal `‖ν‖⁻¹ • ν`. -/
+theorem exists_integral_fderiv_ne_zero {ν : E} (hν : ν ≠ 0) {Ω : Opens E} {x₀ : E}
     (hx₀ : x₀ ∈ Ω) (hνx₀ : ⟪ν, x₀⟫ = 0) :
     ∃ φ : 𝓓(Ω, ℝ), ∫ x in {x | ⟪ν, x⟫ = 0}, fderiv ℝ (φ : E → ℝ) x ν ∂μHE[finrank ℝ E - 1] ≠ 0 := by
   by_contra! h
-  have hν0 : ν ≠ 0 := by
-    rintro rfl
-    simp at hν
-  refine not_weaklyHarmonicOn_indicator volume hν0 hx₀ hνx₀
+  -- The unit normal `e = ‖ν‖⁻¹ • ν` defines the same half-space and hyperplane as `ν`.
+  set e : E := ‖ν‖⁻¹ • ν
+  have hc : 0 < ‖ν‖⁻¹ := by positivity
+  have he : ‖e‖ = 1 := by simp [e, norm_smul, hν]
+  have hpos : {x : E | 0 < ⟪e, x⟫} = {x | 0 < ⟪ν, x⟫} := by
+    ext x
+    simp [e, real_inner_smul_left, hc]
+  have hzero : {x : E | ⟪e, x⟫ = 0} = {x | ⟪ν, x⟫ = 0} := by
+    ext x
+    simp [e, real_inner_smul_left, hν]
+  refine not_weaklyHarmonicOn_indicator volume hν hx₀ hνx₀
     (weaklyHarmonicOn_iff.2 ⟨?_, fun φ ↦ ?_⟩)
   · exact ((locallyIntegrable_const 1).indicator (measurableSet_lt measurable_const
       (continuous_const.inner continuous_id).measurable)).locallyIntegrableOn _
-  · rw [integral_laplacian_smul_indicator hν (φ.contDiff.of_le (by simp)) φ.hasCompactSupport,
-      h φ, neg_zero]
+  · rw [← hpos, integral_laplacian_smul_indicator he (φ.contDiff.of_le (by simp))
+      φ.hasCompactSupport, hzero]
+    simp [e, integral_const_mul, h φ]
 
 end TauCeti.Examples.HalfSpaceIndicator
