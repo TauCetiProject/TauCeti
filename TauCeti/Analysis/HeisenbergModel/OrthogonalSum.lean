@@ -117,8 +117,9 @@ theorem OrthogonalSum.isSelfDualLattice (S : β.OrthogonalSum β₁ β₂ e e₁
     obtain ⟨q, hq⟩ := ψ.surjective 0
     have h : S.equiv (φ₁ q.1, φ₂ q.2) = S.equiv 0 := by rw [← hψ, hq, map_zero, map_zero]
     obtain ⟨h₁, h₂⟩ := Prod.mk_eq_zero.1 (S.equiv.injective h)
-    rwa [show q = 0 from Prod.ext (hφ₁.eq_zero_of_forall _ fun _ ↦ by simp [h₁])
-      (hφ₂.eq_zero_of_forall _ fun _ ↦ by simp [h₂])] at hq
+    have hq₀ : q = 0 := Prod.ext (hφ₁.eq_zero_of_forall _ fun _ ↦ by simp [h₁])
+      (hφ₂.eq_zero_of_forall _ fun _ ↦ by simp [h₂])
+    rwa [hq₀] at hq
   refine ⟨fun a b ↦ ?_, fun x hx ↦ ?_, fun γ hγ ↦ ?_, fun K hK ↦ ?_⟩
   · rw [← ψ.apply_symm_apply a, ← ψ.apply_symm_apply b, hψ, hψ, S.apply_equiv_equiv,
       hφ₁.apply_eq_one, hφ₂.apply_eq_one, one_mul]

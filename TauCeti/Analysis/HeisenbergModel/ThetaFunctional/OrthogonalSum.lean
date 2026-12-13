@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.HeisenbergModel.OrthogonalSum
 public import TauCeti.Analysis.HeisenbergModel.ThetaFunctional
 import TauCeti.Analysis.HeisenbergModel.Wiener
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # Theta functionals on orthogonal sums
@@ -78,22 +79,26 @@ variable {ℓ : ReproducingModel β μ e →L[ℂ] ℂ}
 theorem comp_flip_tmul (hℓ : IsLatticeInvariant φ ℓ)
     (h₁ : ∀ γ, S.equiv (φ₁ γ, 0) ∈ φ.range) (w : ReproducingModel β₂ μ₂ e₂) :
     IsLatticeInvariant φ₁ (ℓ ∘L (S.tmul (μ₁ := μ₁) μ).flip w) :=
-  isLatticeInvariant_iff.2 fun γ v ↦ by
-  obtain ⟨γ', hγ'⟩ := h₁ γ
-  have h := S.heisenbergRep_tmul (μ := μ) (μ₁ := μ₁) (μ₂ := μ₂) v w (S.equiv (φ₁ γ, 0))
-  rw [S.equiv.symm_apply_apply, HeisenbergDatum.Representation.zero_apply, ← hγ'] at h
-  simp [← h, hℓ.apply_heisenbergRep]
+  hℓ.transport (σ := RingHom.id ℂ)
+    (a := (S.equiv : W₁ × W₂ →+ W).comp (AddMonoidHom.inl W₁ W₂)) h₁
+    (fun x v ↦ by
+      have h := S.heisenbergRep_tmul (μ := μ) (μ₁ := μ₁) (μ₂ := μ₂) v w (S.equiv (x, 0))
+      rw [S.equiv.symm_apply_apply, HeisenbergDatum.Representation.zero_apply] at h
+      exact h.symm)
+    fun _ ↦ rfl
 
 /-- If `S.equiv (0 × Λ₂) ⊆ Λ`, then for a form `ℓ` invariant under `Λ` and a vector `v`, the form
 `w ↦ ℓ (v ⊗ w)` is invariant under `Λ₂`. -/
 theorem comp_tmul (hℓ : IsLatticeInvariant φ ℓ)
     (h₂ : ∀ γ, S.equiv (0, φ₂ γ) ∈ φ.range) (v : ReproducingModel β₁ μ₁ e₁) :
     IsLatticeInvariant φ₂ (ℓ ∘L S.tmul (μ₂ := μ₂) μ v) :=
-  isLatticeInvariant_iff.2 fun γ w ↦ by
-  obtain ⟨γ', hγ'⟩ := h₂ γ
-  have h := S.heisenbergRep_tmul (μ := μ) (μ₁ := μ₁) (μ₂ := μ₂) v w (S.equiv (0, φ₂ γ))
-  rw [S.equiv.symm_apply_apply, HeisenbergDatum.Representation.zero_apply, ← hγ'] at h
-  simp [← h, hℓ.apply_heisenbergRep]
+  hℓ.transport (σ := RingHom.id ℂ)
+    (a := (S.equiv : W₁ × W₂ →+ W).comp (AddMonoidHom.inr W₁ W₂)) h₂
+    (fun x w ↦ by
+      have h := S.heisenbergRep_tmul (μ := μ) (μ₁ := μ₁) (μ₂ := μ₂) v w (S.equiv (0, x))
+      rw [S.equiv.symm_apply_apply, HeisenbergDatum.Representation.zero_apply] at h
+      exact h.symm)
+    fun _ ↦ rfl
 
 variable [LocallyCompactSpace W₁] [T2Space W₁] [CompactSpace (W₁ ⧸ φ₁.range)]
   [OpensMeasurableSpace (W₁ ⧸ φ₁.range)] [MeasurableAdd (W₁ ⧸ φ₁.range)]
@@ -188,8 +193,7 @@ theorem exists_norm_eq_one_apply_tmul [LocallyCompactSpace W] [T2Space W]
       (by simpa using ⟨hv, hw⟩) ?_
     rw [map_mul, map_mul] at h
     linear_combination -h
-  rw [Complex.mul_conj'] at hcc
-  exact (pow_eq_one_iff_of_nonneg (norm_nonneg c) two_ne_zero).1 (by exact_mod_cast hcc)
+  exact TauCeti.RCLike.mul_conj_eq_one_iff.1 hcc
 
 end IsThetaFunctional
 

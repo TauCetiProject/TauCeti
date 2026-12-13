@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.RationalVectors
@@ -123,10 +122,9 @@ theorem exists_norm_eq_one_apply_boxProd_sum
     ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ f₁ f₂,
       θ (W.boxProd (s := Sum.elim s₁ s₂) (e := Equiv.refl _) rfl f₁ f₂) = c * θ₁ f₁ * θ₂ f₂ := by
   have hs : Sum.elim s₁ s₂ ∘ Equiv.refl (n₁ ⊕ n₂) = Sum.elim s₁ s₂ := rfl
-  convert hθ.exists_norm_eq_one_apply_tmul (W.splitOrthogonalSum hs)
+  simpa only [boxProd_eq W hs] using hθ.exists_norm_eq_one_apply_tmul (W.splitOrthogonalSum hs)
     (Equiv.sumArrowEquivProdArrow _ _ _).symm
     (fun p ↦ by rw [splitOrthogonalSum_equiv]; exact V₁.rationalVectors_sum V₂ p.1 p.2)
     (W.isSelfDualLattice_rationalVectors V₁) (W.isSelfDualLattice_rationalVectors V₂) hθ₁ hθ₂
-  exact boxProd_eq W hs
 
 end TauCeti.ReproducingModel.IsThetaFunctional
