@@ -210,6 +210,14 @@ theorem periodic_slash_comp_ofComplex (hf : ∀ γ ∈ Γ, f ∣[k] γ = f) (g :
         g * ModularGroup.T ^ Γ.strictLevel * g⁻¹ * g by group,
       SlashAction.slash_mul, hf _ (Γ.conj_T_pow_strictLevel_mem g)]
 
+/-- A function invariant under the weight-`k` slash action of `Γ` has period every multiple of
+the strict level of `Γ`. -/
+theorem periodic_comp_ofComplex_of_strictLevel_dvd (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
+    {m : ℕ} (hdvd : Γ.strictLevel ∣ m) : Function.Periodic (f ∘ ofComplex) m := by
+  obtain ⟨d, rfl⟩ := hdvd
+  rw [Nat.cast_mul, mul_comm]
+  simpa only [SlashAction.slash_one] using (periodic_slash_comp_ofComplex hf 1).nat_mul d
+
 namespace IsWeakForm
 
 /-- Slashing a weak form on `Γ` by `g ∈ SL₂(ℤ)` gives a weak form on the conjugate
@@ -257,6 +265,30 @@ theorem meromorphicAt_cuspFunction_level {N : ℕ} [NeZero N]
     _root_.MeromorphicAt (cuspFunction N f) 0 := by
   simpa only [SlashAction.slash_one, CongruenceSubgroup.strictLevel_Gamma] using
     hf.meromorphicAt_cuspFunction_slash 1
+
+/-- On a finite-index subgroup, the cusp function of a weak form at every nonzero multiple `m` of
+the strict level of `Γ` is meromorphic at `0`. -/
+theorem meromorphicAt_cuspFunction_of_strictLevel_dvd [Γ.FiniteIndex] (hf : IsWeakForm Γ k f)
+    {m : ℕ} (hm : m ≠ 0) (hdvd : Γ.strictLevel ∣ m) :
+    _root_.MeromorphicAt (cuspFunction m f) 0 := by
+  obtain ⟨d, rfl⟩ := hdvd
+  have hd : 0 < d := Nat.pos_of_ne_zero (right_ne_zero_of_mul hm)
+  have hcast : ((Γ.strictLevel * d : ℕ) : ℝ) = ((⟨d, hd⟩ : ℕ+) : ℕ) * Γ.strictLevel := by
+    push_cast
+    ring
+  rw [hcast]
+  exact TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul
+    (by exact_mod_cast Γ.strictLevel_pos)
+    (by simpa only [SlashAction.slash_one, Complex.ofReal_natCast] using
+      periodic_slash_comp_ofComplex hf.slash_eq 1)
+    (by simpa only [SlashAction.slash_one] using hf.meromorphicAt_cuspFunction_slash 1) ⟨d, hd⟩
+
+/-- In even weight, a weak form on `Γ` is a weak form on `±Γ`, since `-1` acts trivially. -/
+theorem adjoinNegOne (hf : IsWeakForm Γ k f) (hk : Even k) : IsWeakForm Γ.adjoinNegOne k f :=
+  hf.of_slash_eq fun γ hγ ↦ by
+    rcases Subgroup.mem_adjoinNegOne_iff.mp hγ with hγ | hγ
+    · exact hf.slash_eq γ hγ
+    · rw [← neg_neg γ, ModularForm.SL_slash_neg, hf.slash_eq _ hγ, hk.neg_one_zpow, one_smul]
 
 /-- On a finite-index subgroup, a translate `f ∣[k] g` of a weak form whose Laurent expansion at
 `∞` in `exp (2 π i τ / N)`, for `N` the strict level of `Γ`, has no negative powers of `q` tends

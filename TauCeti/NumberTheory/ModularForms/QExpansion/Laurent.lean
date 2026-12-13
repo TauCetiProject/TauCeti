@@ -625,6 +625,25 @@ theorem laurentQExpansion_eq_laurentQExpansion_iff (hh : 0 < h)
   rw [eq_cuspFunction τ hh.ne' hper, Pi.sub_apply, sub_eq_zero] at hτ
   exact hτ
 
+/-- **The Laurent `q`-expansion determines a holomorphic function.** Two holomorphic `h`-periodic
+functions on the upper half-plane whose cusp functions are meromorphic at `0` and which have the
+same Laurent `q`-expansion are equal. -/
+theorem eq_of_laurentQExpansion_eq (hh : 0 < h) (hfper : Periodic (f ∘ ofComplex) h)
+    (hgper : Periodic (g ∘ ofComplex) h) (hf : MeromorphicAt (cuspFunction h f) 0)
+    (hg : MeromorphicAt (cuspFunction h g) 0) (hfhol : MDiff f) (hghol : MDiff g)
+    (hfg : laurentQExpansion h f = laurentQExpansion h g) : f = g := by
+  obtain ⟨A, hA⟩ := (atImInfty_mem _).mp
+    ((laurentQExpansion_eq_laurentQExpansion_iff hh hfper hgper hf hg).mp hfg)
+  -- `f - g` vanishes on the open set `A < Im τ`, which is a neighbourhood of any of its points
+  have hev : ∀ᶠ τ in atImInfty, A < τ.im := tendsto_comap.eventually (eventually_gt_atTop A)
+  obtain ⟨τ₀, hτ₀⟩ := hev.exists
+  have hnhds : ∀ᶠ τ in 𝓝 τ₀, (f - g) τ = 0 := by
+    filter_upwards [(continuous_im.isOpen_preimage _ isOpen_Ioi).mem_nhds hτ₀] with τ hτ
+    rw [Pi.sub_apply, sub_eq_zero]
+    exact hA τ (le_of_lt hτ)
+  exact sub_eq_zero.mp <| eq_zero_of_frequently (hfhol.sub hghol) (τ := τ₀)
+    (eventually_nhdsWithin_of_eventually_nhds hnhds).frequently
+
 /-! ### Changing the period -/
 
 /-- **The Laurent `q`-expansion at period `d * h`.** For an `h`-periodic function whose cusp

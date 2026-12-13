@@ -40,7 +40,9 @@ Rational constants are the only constants because the field is generated over `�
   `X` sent to the expansion, and `TauCeti.ModularForm.mem_lambdaField_iff` describes its elements
   as rational functions with rational coefficients in the expansion.
 * `TauCeti.ModularForm.C_mem_lambdaField_iff`: the constant series in `lambdaField N` are the
-  rational constants.
+  rational constants, and `TauCeti.ModularForm.lambdaField_le_fieldRange`: every element of
+  `lambdaField N` has rational coefficients, since the expansion of `λ` is integral
+  (`TauCeti.ModularForm.coeff_laurentQExpansion_modularLambda_mem_range`).
 * `TauCeti.ModularForm.map_expand_lambdaField`: the substitution `t ↦ t ^ d` maps
   `lambdaField N` onto `lambdaField (d N)`, and `TauCeti.ModularForm.lambdaFieldExpandEquiv` is
   the resulting isomorphism.
@@ -171,6 +173,32 @@ theorem coe_ratFuncEquivLambdaField_X (N : ℕ+) :
     (ratFuncEquivLambdaField N RatFunc.X : LaurentSeries ℂ) =
       TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) fun τ : ℍ ↦ modularLambda τ := by
   rw [coe_ratFuncEquivLambdaField_apply, RatFunc.algEquivOfTranscendental_X]
+
+/-- The expansion of `λ` at period `2 N` has integral coefficients. -/
+theorem coeff_laurentQExpansion_modularLambda_mem_range (N : ℕ+) (n : ℤ) :
+    (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) fun τ : ℍ ↦ modularLambda τ).coeff n ∈
+      (Int.castRingHom ℂ).range := by
+  rw [laurentQExpansion_modularLambda, ← map_ofNat HahnSeries.C 16, HahnSeries.C_mul_eq_smul,
+    HahnSeries.coeff_smul, smul_eq_mul]
+  refine mul_mem ⟨16, by simp⟩ ?_
+  by_cases hd : (N : ℤ) ∣ n
+  · obtain ⟨j, rfl⟩ := hd
+    rw [LaurentSeries.coeff_expand_mul, PowerSeries.coeff_coe]
+    split_ifs
+    · exact zero_mem _
+    · exact ⟨PowerSeries.coeff j.natAbs modularLambdaCoordinate.toPowerSeries, by simp⟩
+  · rw [LaurentSeries.coeff_expand_of_not_dvd _ _ hd]
+    exact zero_mem _
+
+/-- **`ℚ(λ)` consists of rational Laurent series.** `lambdaField N` lies in the image of the
+Laurent series with rational coefficients. -/
+theorem lambdaField_le_fieldRange (N : ℕ+) :
+    lambdaField N ≤ (HahnSeries.mapRingHom (algebraMap ℚ ℂ) :
+      LaurentSeries ℚ →+* LaurentSeries ℂ).fieldRange := by
+  rw [lambdaField_le_iff, RingHom.mem_fieldRange, ← RingHom.mem_rangeS, HahnSeries.mem_map_rangeS]
+  intro n
+  obtain ⟨z, hz⟩ := coeff_laurentQExpansion_modularLambda_mem_range N n
+  exact ⟨z, by rw [← hz, eq_intCast, map_intCast]⟩
 
 /-- The elements of `lambdaField N` are the quotients `p(λ) / q(λ)` of polynomials with rational
 coefficients in the expansion of `λ` at period `2 N`, with `q ≠ 0`. -/
