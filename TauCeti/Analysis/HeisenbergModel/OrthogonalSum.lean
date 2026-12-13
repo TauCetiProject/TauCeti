@@ -54,8 +54,9 @@ vacuum, is their orthogonal sum along the identity.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.isSelfDualLattice`: if `Λ = S.equiv (Λ₁ × Λ₂)` with
   `Λ₁`, `Λ₂` self-dual lattices, then `Λ` is self-dual.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.restriction_apply`,
-  `TauCeti.HeisenbergDatum.OrthogonalSum.integrated_eq_tmul_restriction`: the restriction
-  to the second summand.
+  `TauCeti.HeisenbergDatum.OrthogonalSum.integrated_eq_tmul_restriction`,
+  `TauCeti.HeisenbergDatum.OrthogonalSum.restriction_tmul`: the restriction to the second
+  summand.
 
 ## Provenance
 
@@ -437,6 +438,14 @@ theorem integrated_eq_tmul_restriction (u : ReproducingModel β μ e) :
     ((heisenbergRep (β := β) (μ := μ) (e := e)).restrictLeft S).integrated μ₁ e₁ v u =
       S.tmul μ v (S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u) :=
   S.exists_restriction.choose_spec.2 v u
+
+/-- The restriction of a tensor product to the second summand is the second factor scaled by
+the value of the first factor at `0`: `r (v ⊗ w) = v 0 • w`. -/
+@[simp]
+theorem restriction_tmul : S.restriction (μ₁ := μ₁) (μ₂ := μ₂) (S.tmul μ v w) = v 0 • w := by
+  ext b
+  rw [restriction_apply, tmul_apply, S.equiv.symm_apply_apply,
+    ReproducingModel.smul_apply]
 
 variable [LocallyCompactSpace W] [LocallyCompactSpace W₁] [LocallyCompactSpace W₂]
 
