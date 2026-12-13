@@ -156,22 +156,14 @@ theorem relNorm_mk {K L : Type*} [Field K] [Algebra R K] [IsFractionRing R K] [F
     [Algebra S L] [IsFractionRing S L] (I : (FractionalIdeal S⁰ L)ˣ) :
     relNorm R (ClassGroup.mk L I) =
       ClassGroup.mk K (Units.map (FractionalIdeal.relNorm R K (B := S) (L := L) : _ →* _) I) := by
-  -- The principal multiple `(I.den) I = I.num` of `I` is integral, and so is the principal
-  -- multiple `(N(I.den)) N(I) = N(I.num)` of its relative norm.
+  -- The principal multiple `(N(I.den)) N(I) = N(I.num)` of the relative norm of `I` is integral.
   have hd : (I.val.den : S) ≠ 0 := nonZeroDivisors.coe_ne_zero _
-  have hn : I.val.num ∈ (Ideal S)⁰ := mem_nonZeroDivisors_of_ne_zero <| by
-    rw [Ne, Submodule.zero_eq_bot, ← FractionalIdeal.coeIdeal_eq_zero (K := L),
-      ← FractionalIdeal.den_mul_self_eq_num', mul_eq_zero, not_or,
-      FractionalIdeal.spanSingleton_eq_zero_iff, IsFractionRing.to_map_eq_zero_iff]
-    exact ⟨hd, I.ne_zero⟩
+  have hn : I.val.num ∈ (Ideal S)⁰ :=
+    mem_nonZeroDivisors_of_ne_zero (FractionalIdeal.num_eq_zero_iff.not.mpr I.ne_zero)
   have hNd : algebraMap R K (Algebra.intNorm R S I.val.den) ≠ 0 := by
-    rw [Ne, IsFractionRing.to_map_eq_zero_iff, ← Ideal.span_singleton_eq_bot,
-      ← Ideal.relNorm_singleton, Ideal.relNorm_eq_bot_iff, Ideal.span_singleton_eq_bot]
-    exact hd
-  have hL : toPrincipalIdeal S L (Units.mk0 _ (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
-      I.val.den.prop)) * I = FractionalIdeal.mk0 L ⟨_, hn⟩ :=
-    Units.ext <| by
-      simp [coe_toPrincipalIdeal, FractionalIdeal.den_mul_self_eq_num']
+    have := FractionalIdeal.coeIdeal_relNorm_span_singleton_ne_zero R K hd
+    rwa [Ideal.relNorm_singleton, FractionalIdeal.coeIdeal_span_singleton, Ne,
+      FractionalIdeal.spanSingleton_eq_zero_iff] at this
   have hK : toPrincipalIdeal R K (Units.mk0 _ hNd) *
       Units.map (FractionalIdeal.relNorm R K (B := S) (L := L) : _ →* _) I =
         FractionalIdeal.mk0 K (Ideal.relNorm0 R ⟨_, hn⟩) :=
@@ -182,8 +174,8 @@ theorem relNorm_mk {K L : Type*} [Field K] [Algebra R K] [IsFractionRing R K] [F
           (FractionalIdeal.den_mul_self_eq_num' S⁰ L I), Ideal.relNorm_singleton,
         FractionalIdeal.coeIdeal_span_singleton, mul_div_cancel₀]
       rwa [Ne, FractionalIdeal.spanSingleton_eq_zero_iff]
-  have hmk : ClassGroup.mk L I = ClassGroup.mk L (FractionalIdeal.mk0 L ⟨_, hn⟩) := by
-    rw [← hL, map_mul, ClassGroup.mk_toPrincipalIdeal, one_mul]
+  have hmk : ClassGroup.mk L I = ClassGroup.mk L (FractionalIdeal.mk0 L ⟨_, hn⟩) :=
+    (ClassGroup.mk_num I).symm.trans (congrArg _ (Units.ext rfl))
   rw [hmk, ClassGroup.mk_mk0, relNorm_mk0, ← ClassGroup.mk_mk0 K, ← hK, map_mul,
     ClassGroup.mk_toPrincipalIdeal, one_mul]
 

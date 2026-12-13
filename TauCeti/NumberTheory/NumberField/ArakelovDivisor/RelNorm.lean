@@ -130,7 +130,7 @@ place of `K` below them leaves the sum of the archimedean coefficients unchanged
 At the finite places this is the relative norm of a principal fractional ideal, and at an infinite
 place `v` of `K` it is the local norm formula `∏_{w ∣ v} |f|_w ^ mult(w) = |N_{L/K} f|_v ^ mult(v)`.
 -/
-theorem relNorm_principal (f : Additive Lˣ) :
+@[simp] theorem relNorm_principal (f : Additive Lˣ) :
     relNorm K (principal L f) =
       principal K (Additive.ofMul (Units.map (Algebra.norm K : L →* K) f.toMul)) := by
   classical

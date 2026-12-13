@@ -26,6 +26,11 @@ in towers, preserves the absolute norm, and sends the principal fractional ideal
 principal fractional ideal of the field norm `N_{L/K}(x)`. These are the finite-place half of the
 norm of hermitian line bundles along an extension of number fields.
 
+The construction follows Mathlib's `FractionalIdeal.absNorm` (in
+`Mathlib.RingTheory.FractionalIdeal.Norm`): the value on `I` is the norm of `I.num` divided by the
+norm of `I.den`, and independence of the presentation is the analogue of
+`FractionalIdeal.absNorm_div_norm_eq_absNorm_div_norm`.
+
 ## Main definitions
 
 * `FractionalIdeal.relNorm A K`: the relative norm `FractionalIdeal B⁰ L →*₀ FractionalIdeal A⁰ K`.
@@ -56,7 +61,7 @@ variable {B L : Type*} [CommRing B] [IsDedekindDomain B] [Field L] [Algebra B L]
   [IsFractionRing B L] [Algebra A B] [Module.Finite A B] [Module.IsTorsionFree A B]
 
 /-- The relative norm of a nonzero principal integral ideal is a nonzero fractional ideal. -/
-private theorem coeIdeal_relNorm_span_singleton_ne_zero {a : B} (ha : a ≠ 0) :
+theorem coeIdeal_relNorm_span_singleton_ne_zero {a : B} (ha : a ≠ 0) :
     (Ideal.relNorm A (Ideal.span {a}) : FractionalIdeal A⁰ K) ≠ 0 := by
   rw [Ne, coeIdeal_eq_zero, Ideal.relNorm_eq_bot_iff, Ideal.span_singleton_eq_bot]
   exact ha
