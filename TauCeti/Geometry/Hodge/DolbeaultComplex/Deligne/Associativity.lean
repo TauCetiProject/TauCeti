@@ -125,10 +125,7 @@ theorem deligneConeDiff_deligneConeMulAssocHomotopy_add {p q n m : ℤ} {x y : A
       deligneConeMul (n + m) (deligneConeMul n x y) z -
         deligneConeMul n x (deligneConeMul m y z) := by
   obtain ⟨-, -, hω⟩ := DolbeaultComplex.mem_deligneConePiece.1 hx
-  obtain ⟨hr', hf', -⟩ := DolbeaultComplex.mem_deligneConePiece.1 hy
-  have hρ : y.1 - y.2.1 ∈ DolbeaultComplex.totalPiece 𝒜 m :=
-    sub_mem (DolbeaultComplex.mem_twistPiece.1 hr').1
-      (DolbeaultComplex.hodgeFiltrationPiece_le_totalPiece q m hf')
+  have hρ := DolbeaultComplex.fst_sub_fst_snd_mem_totalPiece_of_mem_deligneConePiece hy
   have h₁ := X.d_mul_of_mem_totalPiece hρ z.2.2
   have h₂ := X.d_mul_of_mem_totalPiece hω ((y.1 - y.2.1) * z.2.2)
   rw [Int.negOnePow_sub, Int.negOnePow_one] at h₂
@@ -150,11 +147,8 @@ theorem deligneConeMulAssocHomotopy_mem [SetLike.GradedMul 𝒜] {p q r n m k : 
     (hz : z ∈ X.deligneConePiece r k) :
     deligneConeMulAssocHomotopy n m x y z ∈ X.deligneConePiece (p + q + r) (n + m + k - 1) := by
   obtain ⟨-, -, hω⟩ := DolbeaultComplex.mem_deligneConePiece.1 hx
-  obtain ⟨hr', hf', -⟩ := DolbeaultComplex.mem_deligneConePiece.1 hy
   obtain ⟨-, -, hω''⟩ := DolbeaultComplex.mem_deligneConePiece.1 hz
-  have hρ : y.1 - y.2.1 ∈ DolbeaultComplex.totalPiece 𝒜 m :=
-    sub_mem (DolbeaultComplex.mem_twistPiece.1 hr').1
-      (DolbeaultComplex.hodgeFiltrationPiece_le_totalPiece q m hf')
+  have hρ := DolbeaultComplex.fst_sub_fst_snd_mem_totalPiece_of_mem_deligneConePiece hy
   have h := DolbeaultComplex.mul_mem_totalPiece (DolbeaultComplex.mul_mem_totalPiece hω hρ) hω''
   rw [show n - 1 + m + (k - 1) = n + m + k - 1 - 1 by ring] at h
   rw [deligneConeMulAssocHomotopy_apply]
@@ -320,17 +314,13 @@ theorem deligneDiff_deligneMulAssocHomotopy_add {p q r n m k : ℤ} {x y z : A}
   -- Project the homotopy identity on the cones to the Deligne complex.
   have key := congrArg (X.coneToDeligneMap (p + q + r) (n + m + k))
     (coneAssocHomotopy_spec hx' hy' hz')
-  rw [DolbeaultComplex.deligneConeDiff_deligneToConeMap hx,
+  simp only [map_add, map_sub, map_zsmul_unit, DolbeaultComplex.deligneConeDiff_deligneToConeMap hx,
     DolbeaultComplex.deligneConeDiff_deligneToConeMap hy,
-    DolbeaultComplex.deligneConeDiff_deligneToConeMap hz, map_add, map_add, map_add,
-    map_zsmul_unit, map_zsmul_unit, map_sub,
-    ← sub_add_cancel (n + m + k) 1, DolbeaultComplex.coneToDeligneMap_deligneConeDiff
-      (coneAssocHomotopy_mem hx' hy' hz'), sub_add_cancel] at key
-  rw [deligneMulAssocHomotopy_eq, deligneMulAssocHomotopy_eq, deligneMulAssocHomotopy_eq,
-    deligneMulAssocHomotopy_eq, deligneMul_apply, deligneMul_apply, deligneMul_apply,
-    deligneMul_apply, show p + (q + r) = p + q + r by ring, show n + (m + k) = n + m + k by ring,
-    show n + 1 + m + k - 1 = n + m + k by ring, show n + (m + 1) + k - 1 = n + m + k by ring,
-    show n + m + (k + 1) - 1 = n + m + k by ring]
+    DolbeaultComplex.deligneConeDiff_deligneToConeMap hz] at key
+  -- Unfold the goal to the projections of `key`, with the degrees and twists in its normal form.
+  simp only [deligneMulAssocHomotopy_eq, deligneMul_apply,
+    ← DolbeaultComplex.coneToDeligneMap_deligneConeDiff (coneAssocHomotopy_mem hx' hy' hz'),
+    ← add_assoc (G := ℤ), add_right_comm _ (1 : ℤ), add_sub_cancel_right, sub_add_cancel]
   exact key
 
 end Deligne
@@ -351,14 +341,13 @@ theorem DolbeaultComplex.Hom.map_deligneMulAssocHomotopy {𝒜 : ℤ × ℤ → 
   rw [DolbeaultAlgebra.deligneMulAssocHomotopy_apply,
     DolbeaultAlgebra.deligneMulAssocHomotopy_apply, f.map_coneToDeligneMap,
     ← f.map_deligneToConeMap, ← f.map_deligneToConeMap, ← f.map_deligneToConeMap]
-  have hs : ∀ (c : ℝ) w, f (c • w) = c • f w := fun c w ↦ by
-    rw [← f.coe_toLinearMap, LinearMap.map_smul_of_tower]
   have h₁ := fun p w ↦ congrArg Prod.fst (f.map_deligneConeContraction p w)
   have h₂ := fun p w ↦ congrArg (Prod.fst ∘ Prod.snd) (f.map_deligneConeContraction p w)
   have h₃ := fun p w ↦ congrArg (Prod.snd ∘ Prod.snd) (f.map_deligneConeContraction p w)
   dsimp only [Function.comp_apply] at h₁ h₂ h₃
   congr 1
   simp only [deligneConeMulAssocHomotopy_apply, deligneConeMul_apply, map_add, map_sub,
-    map_zsmul_unit, map_zero, hs, hf, h₁, h₂, h₃, Prod.mk_add_mk, Prod.mk_sub_mk, Prod.smul_mk]
+    map_zero, LinearMapClass.map_smul_of_tower f, hf, h₁, h₂, h₃, Prod.mk_add_mk, Prod.mk_sub_mk,
+    Prod.smul_mk]
 
 end TauCeti.Hodge

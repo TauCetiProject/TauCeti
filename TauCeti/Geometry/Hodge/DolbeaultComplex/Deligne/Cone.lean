@@ -129,6 +129,13 @@ theorem mem_deligneConePiece_iff_iSup {p n : ℤ} {x : A × A × A} :
     mem_totalPiece]
 
 variable {X} in
+/-- For `(r, f, ω)` in the term `Kⁿ` of the Deligne cone, `r - f` lies in `Aⁿ`. -/
+theorem fst_sub_fst_snd_mem_totalPiece_of_mem_deligneConePiece {p n : ℤ} {x : A × A × A}
+    (hx : x ∈ X.deligneConePiece p n) : x.1 - x.2.1 ∈ totalPiece 𝒜 n :=
+  sub_mem (mem_twistPiece.1 (mem_deligneConePiece.1 hx).1).1
+    (hodgeFiltrationPiece_le_totalPiece p n (mem_deligneConePiece.1 hx).2.1)
+
+variable {X} in
 /-- Below the critical degree, a vector of the Deligne term `Dⁿ(A, p)` lies in `Aⁿ⁻¹`. -/
 theorem mem_totalPiece_of_mem_delignePiece_of_lt {p n : ℤ} (h : n < 2 * p) {x : A}
     (hx : x ∈ X.delignePiece p n) : x ∈ totalPiece 𝒜 (n - 1) :=
