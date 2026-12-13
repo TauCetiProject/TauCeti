@@ -69,7 +69,8 @@ whose atoms `(0, k δ]` grow instead of the dyadic intervals.
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
-  Springer, 2016, Section 3.3 (pp. 202–207) and Appendix A.1.
+  Springer, 2016, Section 3.3 (pp. 202–207), Section 3.5, 3.5.4–3.5.5 and 3.5.9
+  (pp. 223–226), and Appendix A.1.
 -/
 
 public section

@@ -47,7 +47,8 @@ the `Lᵖ` norm when `1 < p`, so this argument is specific to `L¹`.
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
-  Springer, 2016, Section 3.3 (pp. 202–207).
+  Springer, 2016, Section 3.3 (pp. 202–207) and Section 3.5, 3.5.4–3.5.5 and 3.5.9
+  (pp. 223–226).
 -/
 
 public section
