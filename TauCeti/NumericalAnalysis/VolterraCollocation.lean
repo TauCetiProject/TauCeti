@@ -83,13 +83,21 @@ theorem strictMono (ht : IsVolterraMesh T h t) : StrictMono t :=
 theorem sub_le (ht : IsVolterraMesh T h t) (i : Fin N) : t i.succ - t i.castSucc ≤ h :=
   (isVolterraMesh_iff.1 ht).2.2.2 i
 
+/-- The first node of a mesh of `[0, T]` is `0`. -/
+theorem apply_zero (ht : IsVolterraMesh T h t) : t 0 = 0 :=
+  (isVolterraMesh_iff.1 ht).2.1
+
+/-- The last node of a mesh of `[0, T]` is `T`. -/
+theorem apply_last (ht : IsVolterraMesh T h t) : t (Fin.last N) = T :=
+  (isVolterraMesh_iff.1 ht).2.2.1
+
 /-- The nodes of a mesh of `[0, T]` are nonnegative. -/
 theorem nonneg (ht : IsVolterraMesh T h t) (k : Fin (N + 1)) : 0 ≤ t k :=
-  (isVolterraMesh_iff.1 ht).2.1 ▸ ht.strictMono.monotone (Fin.zero_le k)
+  ht.apply_zero ▸ ht.strictMono.monotone (Fin.zero_le k)
 
 /-- The nodes of a mesh of `[0, T]` are at most `T`. -/
 theorem le (ht : IsVolterraMesh T h t) (k : Fin (N + 1)) : t k ≤ T :=
-  (isVolterraMesh_iff.1 ht).2.2.1 ▸ ht.strictMono.monotone (Fin.le_last k)
+  ht.apply_last ▸ ht.strictMono.monotone (Fin.le_last k)
 
 /-- The cells of a mesh have positive widths. -/
 theorem sub_pos (ht : IsVolterraMesh T h t) (i : Fin N) : 0 < t i.succ - t i.castSucc :=
@@ -97,8 +105,8 @@ theorem sub_pos (ht : IsVolterraMesh T h t) (i : Fin N) : 0 < t i.succ - t i.cas
 
 /-- A mesh with widths at most `h` has widths at most every `h' ≥ h`. -/
 theorem mono {h' : ℝ} (ht : IsVolterraMesh T h t) (hh : h ≤ h') : IsVolterraMesh T h' t :=
-  have h₀ := isVolterraMesh_iff.1 ht
-  isVolterraMesh_iff.2 ⟨h₀.1, h₀.2.1, h₀.2.2.1, fun i ↦ (h₀.2.2.2 i).trans hh⟩
+  isVolterraMesh_iff.2
+    ⟨ht.strictMono, ht.apply_zero, ht.apply_last, fun i ↦ (ht.sub_le i).trans hh⟩
 
 end IsVolterraMesh
 
