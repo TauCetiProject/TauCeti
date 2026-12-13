@@ -9,6 +9,7 @@ public import Mathlib.Basic.Sign.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
@@ -32,9 +33,8 @@ has `δ = 1` and `τ = 1`.
 
 ## Main results
 
-* `Matrix.trace_sign_trace_smul`, `Matrix.det_sign_smul_fin_two`: with `σ` the sign of
-  `trace A`, the matrix `σ A` has trace `|trace A|`, and for `trace A ≠ 0` and `A` of size `2`
-  determinant `det A`.
+* `Matrix.det_sign_smul_fin_two`: scaling a `2 × 2` matrix by the sign of a nonzero element,
+  such as its trace, keeps its determinant.
 * `Matrix.abs_det_one_sub_pow_fin_two`: if `|det A| = 1`, `trace A ≠ 0` and
   `1 + det A ≤ |trace A|`, then `|det (1 - A ^ n)| = σⁿ (tr (A ^ n) - 1 - (det A)ⁿ)` with `σ` the
   sign of `trace A`.
@@ -53,12 +53,6 @@ namespace Matrix
 section Ordered
 
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-
-/-- Scaling a square matrix `A` by the sign `σ` of its trace makes the trace nonnegative:
-`σ A` has trace `|trace A|`. -/
-theorem trace_sign_trace_smul {n : Type*} [Fintype n] (A : Matrix n n R) :
-    ((SignType.sign A.trace : R) • A).trace = |A.trace| := by
-  rw [trace_smul, smul_eq_mul, sign_mul_self]
 
 omit [IsStrictOrderedRing R] in
 /-- Scaling a `2 × 2` matrix by the sign of a nonzero element does not change its determinant. -/
