@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Combinatorics.SimpleGraph.Clique
-public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 public import TauCeti.Combinatorics.SimpleGraph.Paley.Basic
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.IndepNum
@@ -35,8 +35,6 @@ therefore a clique with `m` elements, and the bound `√q = m` is attained.
 
 ## Main results
 
-* `TauCeti.smallestEigenvalue_paleyGraph`: for `q ≡ 1 (mod 4)`, the smallest adjacency
-  eigenvalue of the Paley graph is `-(√q + 1)/2`.
 * `TauCeti.cliqueNum_paleyGraph_eq_indepNum`: for `q ≡ 1 (mod 4)`, `ω = α`.
 * `TauCeti.indepNum_le_sqrt_and_cliqueNum_le_sqrt`: for `q ≡ 1 (mod 4)`, `α ≤ √q` and `ω ≤ √q`.
 * `TauCeti.indepNum_eq_and_cliqueNum_eq_of_sq`: for `q ≡ 1 (mod 4)` and `q = m²`, `α = ω = m`.
@@ -59,15 +57,6 @@ namespace TauCeti
 variable {F : Type*} [Field F] [Finite F]
 
 attribute [local instance] Fintype.ofFinite
-
-/-- For a finite field with `q ≡ 1 (mod 4)` elements, the smallest adjacency eigenvalue of the
-Paley graph is `-(√q + 1)/2`. -/
-theorem smallestEigenvalue_paleyGraph [DecidableEq F] (hF : Nat.card F % 4 = 1) :
-    (paleyGraph F).smallestEigenvalue = -(√(Nat.card F) + 1) / 2 := by
-  have hq1 : 1 < Nat.card F := Finite.one_lt_card
-  have hcard : Fintype.card F = Nat.card F := Nat.card_eq_fintype_card.symm
-  rw [smallestEigenvalue_def, adjEigenvalues_paleyGraph hF, Fin.val_mk, hcard,
-    ite_eq_right (by omega), ite_eq_right (by omega)]
 
 /-- For a finite field with `q ≡ 1 (mod 4)` elements, the clique number of the Paley graph equals
 its independence number, since multiplication by a non-square is an isomorphism onto the
@@ -166,14 +155,14 @@ private theorem exists_isClique_paleyGraph_card_eq (hF : Nat.card F % 4 = 1) {m 
 independence number and the clique number of the Paley graph are both `m`: the subfield with `m`
 elements is a clique, and the square-root bound is attained. -/
 theorem indepNum_eq_and_cliqueNum_eq_of_sq (hF : Nat.card F % 4 = 1) {m : ℕ}
-    (hm : Nat.card F = m ^ 2) :
+    (hm : m ^ 2 = Nat.card F) :
     (paleyGraph F).indepNum = m ∧ (paleyGraph F).cliqueNum = m := by
   rw [← cliqueNum_paleyGraph_eq_indepNum hF, and_self]
   refine le_antisymm ?_ ?_
   · have h := (indepNum_le_sqrt_and_cliqueNum_le_sqrt hF).2
-    rw [hm, Nat.cast_pow, Real.sqrt_sq (Nat.cast_nonneg _)] at h
+    rw [← hm, Nat.cast_pow, Real.sqrt_sq (Nat.cast_nonneg _)] at h
     exact_mod_cast h
-  · obtain ⟨s, hs, hcard⟩ := exists_isClique_paleyGraph_card_eq hF hm
+  · obtain ⟨s, hs, hcard⟩ := exists_isClique_paleyGraph_card_eq hF hm.symm
     exact hcard ▸ hs.card_le_cliqueNum
 
 end TauCeti
