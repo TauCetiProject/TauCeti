@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordIsomorphism
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Twist
+import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 
 /-!
 # Taubes's projected curvature equation on the fibres of a `Spinᶜ` structure
@@ -20,7 +20,9 @@ on the line `E` of the label, write `G = i F_a`, so that `2 G = i (F_A - F_{A₀
 
 where `q` is the quadratic two-form of the positive spinors and `ψ` the normalized spinor. This is
 the equation of `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature` in the flat model.
-This file proves its projection onto the line `ℝ ω` on every fibre of a `Spinᶜ` structure.
+This file proves its projection onto the line `ℝ ω` on every fibre of a `Spinᶜ` structure, by
+specializing the projection of `G + ⋆G = c ω - q - η` for any two-form `q`
+(`TauCeti.SeibergWitten.inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub`) to `q = q_x(√r ψ)`.
 
 **Any `Spinᶜ` structure.** Let `ω` be a two-form of the fibre over `x` that is self-dual for the
 Hodge star of some orientation of the fibre and has `‖ω‖² = 2`. If `G` and `η` satisfy the
@@ -95,6 +97,16 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
 local instance finiteDimensionalProjectedCurvatureFiber : FiniteDimensional ℝ (E x) :=
   .of_fact_finrank_eq_succ 3
 
+/-- The `ω`-component of `q_x(√r ψ)` is `(r / 2) (‖P_x(ω) ψ‖² - ‖P_x(-ω) ψ‖²)`. -/
+private theorem inner_quadraticTwoForm_sqrt_smul (ω : ⋀[ℝ]^2 (E x)) {r : ℝ} (hr : 0 ≤ r)
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    ⟪ω, s.quadraticTwoForm o hQ b ρ hρ x (((√r : ℝ) : ℂ) • ψ)⟫_ℝ =
+      r / 2 * (‖s.cliffordProjection o hQ b ρ hρ x ω ψ‖ ^ 2 -
+        ‖s.cliffordProjection o hQ b ρ hρ x (-ω) ψ‖ ^ 2) := by
+  rw [real_inner_comm, quadraticTwoForm_smul, real_inner_smul_left, inner_quadraticTwoForm,
+    Complex.norm_real, Real.norm_eq_abs, sq_abs, Real.sq_sqrt hr]
+  ring
+
 variable {oE : Orientation ℝ (E x) (Fin 4)}
   {ω : ⋀[ℝ]^2 (E x)} (hω : oE.hodgeStar (Eq.symm (Fact.out : finrank ℝ (E x) = 4)) ω = ω)
   (hω₂ : ‖ω‖ ^ 2 = 2)
@@ -110,17 +122,9 @@ theorem inner_div_two_eq_of_add_hodgeStar_eq
       (r / 4) • ω - s.quadraticTwoForm o hQ b ρ hρ x (((√r : ℝ) : ℂ) • ψ) - η) :
     ⟪ω, G⟫_ℝ / 2 = r / 8 * (1 - ‖s.cliffordProjection o hQ b ρ hρ x ω ψ‖ ^ 2 +
       ‖s.cliffordProjection o hQ b ρ hρ x (-ω) ψ‖ ^ 2) - ⟪ω, η⟫_ℝ / 4 := by
-  have h := congrArg (⟪ω, ·⟫_ℝ) hG
-  simp only [inner_add_right, inner_sub_right, real_inner_smul_right,
-    oE.inner_hodgeStar_right_of_hodgeStar_eq_self even_two _ hω, real_inner_self_eq_norm_sq,
-    hω₂] at h
-  have hq : ⟪ω, s.quadraticTwoForm o hQ b ρ hρ x (((√r : ℝ) : ℂ) • ψ)⟫_ℝ =
-      r * ((‖s.cliffordProjection o hQ b ρ hρ x ω ψ‖ ^ 2 -
-        ‖s.cliffordProjection o hQ b ρ hρ x (-ω) ψ‖ ^ 2) / 2) := by
-    rw [real_inner_comm, quadraticTwoForm_smul, real_inner_smul_left, inner_quadraticTwoForm,
-      Complex.norm_real, Real.norm_eq_abs, sq_abs, Real.sq_sqrt hr]
-  rw [hq] at h
-  linear_combination h / 4
+  rw [SeibergWitten.inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub _ hω hω₂ hG,
+    inner_quadraticTwoForm_sqrt_smul s ω hr]
+  ring
 
 /-- **The projected curvature equation**: if `G + ⋆G = (r / 4) ω - q_x(√r ψ) - η` on a fibre where
 `ω` is self-dual with `‖ω‖² = 2`, the orthogonal projection of `2 G + η` onto `ℝ ω` is
@@ -132,11 +136,10 @@ theorem starProjection_two_smul_add_eq_of_add_hodgeStar_eq
     (ℝ ∙ ω).starProjection ((2 : ℝ) • G + η) =
       (r / 4 * (1 - ‖s.cliffordProjection o hQ b ρ hρ x ω ψ‖ ^ 2 +
         ‖s.cliffordProjection o hQ b ρ hρ x (-ω) ψ‖ ^ 2)) • ω := by
-  have h := inner_div_two_eq_of_add_hodgeStar_eq s hω hω₂ hr hG
-  rw [Submodule.starProjection_singleton, inner_add_right, real_inner_smul_right, hω₂]
+  rw [SeibergWitten.starProjection_two_smul_add_eq_of_add_hodgeStar_eq_smul_sub_sub _ hω hω₂ hG,
+    inner_quadraticTwoForm_sqrt_smul s ω hr]
   congr 1
-  simp only [RCLike.ofReal_real_eq_id, id_eq]
-  linear_combination 2 * h
+  ring
 
 /-- **The projected curvature equation, up to the forcing**: if
 `G + ⋆G = (r / 4) ω - q_x(√r ψ) - η` on a fibre where `ω` is self-dual with `‖ω‖² = 2`, the
@@ -146,12 +149,10 @@ theorem abs_inner_div_two_sub_le_of_add_hodgeStar_eq
       (r / 4) • ω - s.quadraticTwoForm o hQ b ρ hρ x (((√r : ℝ) : ℂ) • ψ) - η) :
     |⟪ω, G⟫_ℝ / 2 - r / 8 * (1 - ‖s.cliffordProjection o hQ b ρ hρ x ω ψ‖ ^ 2 +
       ‖s.cliffordProjection o hQ b ρ hρ x (-ω) ψ‖ ^ 2)| ≤ √2 * ‖η‖ / 4 := by
-  rw [inner_div_two_eq_of_add_hodgeStar_eq s hω hω₂ hr hG, sub_sub_cancel_left, abs_neg,
-    abs_div, abs_of_pos (four_pos : (0 : ℝ) < 4)]
-  have hn : ‖ω‖ = √2 := by rw [← hω₂, Real.sqrt_sq (norm_nonneg ω)]
-  have h := abs_real_inner_le_norm ω η
-  rw [hn] at h
-  linarith
+  convert SeibergWitten.abs_inner_div_two_sub_le_of_add_hodgeStar_eq_smul_sub_sub _ hω hω₂ hG
+    using 3
+  rw [inner_quadraticTwoForm_sqrt_smul s ω hr]
+  ring
 
 end TauCeti.SpinCStructure
 
@@ -213,22 +214,6 @@ local notation "⋆ₓ" =>
 /-- The canonical spinor at `x`, abbreviated in this file. -/
 local notation "u₀" => canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x
 
-include hJV hωV hJx in
-/-- **The Kähler two-vector is self-dual**: on every fibre, the Kähler two-vector `ω` of `J` is
-fixed by the Hodge star of the orientation induced by the canonical `Spinᶜ` structure. A frame of
-the canonical structure carries `ω` to the Kähler form of the model complex structure, which is
-self-dual, and it intertwines the two Hodge stars. -/
-theorem hodgeStar_kahlerForm : ⋆ₓ Jx.kahlerForm = Jx.kahlerForm := by
-  have : ∀ y, Fact (finrank ℝ (E y) = 4) := fun y ↦
-    ⟨hF ▸ ((trivializationAt F E y).continuousLinearEquivAt ℝ y
-      (mem_baseSet_trivializationAt F E y)).toLinearEquiv.finrank_eq⟩
-  obtain ⟨p⟩ : Nonempty ((unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) := inferInstance
-  set q := canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ p
-  have hmap := map_vectorFrame_canonicalSpinCStructureInl_kahlerForm hJ hJ₂ hJ₀ hF e h₀ h₂ b hJV p
-    hJx
-  refine exteriorPower.map_injective_field ((𝔰).vectorFrame b q).injective ?_
-  rw [SpinCStructure.map_vectorFrame_hodgeStar (o := o) (𝔰) q, hmap, hωV]
-
 variable (hrank : finrank ℂ (positiveHalfSpinors o ρ) = 2)
 
 include hJV hu hu₁ hωV hrank hJx in
@@ -244,9 +229,10 @@ theorem inner_kahlerForm_div_two_eq_of_add_hodgeStar_eq {r : ℝ} (hr : 0 ≤ r)
       ‖(𝔰).cliffordProjection o hQ b ρ hρ x (-Jx.kahlerForm) ψ‖ ^ 2) -
         ⟪Jx.kahlerForm, η⟫_ℝ / 4 := by
   rw [SpinCStructure.inner_div_two_eq_of_add_hodgeStar_eq (𝔰)
-      (hodgeStar_kahlerForm hJV hωV hJx) (norm_kahlerForm_sq_eq_two hF hJx) hr hG,
-    cliffordProjection_kahlerForm_apply hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hωV hrank hJx,
-    norm_smul, norm_canonicalSpinor, hu₁, mul_one]
+      (hodgeStar_kahlerForm hJ hJ₂ hJ₀ hF e h₀ h₂ o b hJV hωV hJx)
+      (norm_kahlerForm_sq_eq_two hF hJx) hr hG,
+    norm_cliffordProjection_kahlerForm_apply hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hωV hrank
+      hJx]
 
 include hJV hu hu₁ hωV hrank hJx in
 /-- **Taubes's projected curvature equation**: if `G + ⋆G = (r / 4) ω - q_x(√r ψ) - η` on the fibre
@@ -261,9 +247,10 @@ theorem starProjection_two_smul_add_eq_of_add_hodgeStar_eq {r : ℝ} (hr : 0 ≤
       (r / 4 * (1 - ‖⟪u₀, ψ⟫_ℂ‖ ^ 2 +
         ‖(𝔰).cliffordProjection o hQ b ρ hρ x (-Jx.kahlerForm) ψ‖ ^ 2)) • Jx.kahlerForm := by
   rw [SpinCStructure.starProjection_two_smul_add_eq_of_add_hodgeStar_eq (𝔰)
-      (hodgeStar_kahlerForm hJV hωV hJx) (norm_kahlerForm_sq_eq_two hF hJx) hr hG,
-    cliffordProjection_kahlerForm_apply hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hωV hrank hJx,
-    norm_smul, norm_canonicalSpinor, hu₁, mul_one]
+      (hodgeStar_kahlerForm hJ hJ₂ hJ₀ hF e h₀ h₂ o b hJV hωV hJx)
+      (norm_kahlerForm_sq_eq_two hF hJx) hr hG,
+    norm_cliffordProjection_kahlerForm_apply hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hωV hrank
+      hJx]
 
 section Twist
 
@@ -293,7 +280,8 @@ theorem inner_kahlerForm_div_two_eq_of_add_hodgeStar_eq_twist {r : ℝ} (hr : 0 
       ‖((𝔰).twist L).cliffordProjection o hQ b ρ hρ x (-Jx.kahlerForm) ψ‖ ^ 2) -
         ⟪Jx.kahlerForm, η⟫_ℝ / 4 := by
   rw [SpinCStructure.inner_div_two_eq_of_add_hodgeStar_eq ((𝔰).twist L)
-      (hodgeStar_kahlerForm hJV hωV hJx) (norm_kahlerForm_sq_eq_two hF hJx) hr hG,
+      (hodgeStar_kahlerForm hJ hJ₂ hJ₀ hF e h₀ h₂ o b hJV hωV hJx)
+      (norm_kahlerForm_sq_eq_two hF hJx) hr hG,
     norm_cliffordProjection_twist_kahlerForm_apply (G := GK) hJc hrank' hω hu₀ L hJV hu hu₁ hωV hJx]
 
 include hJV hu hu₁ hωV hJx in
@@ -311,7 +299,8 @@ theorem starProjection_two_smul_add_eq_of_add_hodgeStar_eq_twist {r : ℝ} (hr :
         ‖((𝔰).twist L).cliffordProjection o hQ b ρ hρ x (-Jx.kahlerForm) ψ‖ ^ 2)) •
           Jx.kahlerForm := by
   rw [SpinCStructure.starProjection_two_smul_add_eq_of_add_hodgeStar_eq ((𝔰).twist L)
-      (hodgeStar_kahlerForm hJV hωV hJx) (norm_kahlerForm_sq_eq_two hF hJx) hr hG,
+      (hodgeStar_kahlerForm hJ hJ₂ hJ₀ hF e h₀ h₂ o b hJV hωV hJx)
+      (norm_kahlerForm_sq_eq_two hF hJx) hr hG,
     norm_cliffordProjection_twist_kahlerForm_apply (G := GK) hJc hrank' hω hu₀ L hJV hu hu₁ hωV hJx]
 
 end Twist
