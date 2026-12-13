@@ -27,6 +27,9 @@ the middle term back and pushing it forward along the sequence.
 
 - `TauCeti.decompositionMapK0`: the decomposition ring homomorphism `G₀(K[G]) →+* G₀(k[G])`.
 - `TauCeti.decompositionMapK0_of_lattice`: its characterization by any stable lattice.
+- `TauCeti.decompositionMapK0_of_fdRep`: its value on the class of a representation.
+- `TauCeti.decompositionMapK0_residueField`: at the residue field it is
+  `TauCeti.decompositionMap`.
 
 ## Attribution
 
@@ -141,6 +144,22 @@ private lemma fdRepReductionK0_tensorObj
   rw [hXY_eq, hX_eq, hY_eq, ← map_mul, ExactK0.of_mul_of]
   exact congrArg (fdRepK0RingEquiv k G) (ExactK0.of_congr iso_k)
 
+/-- The ring homomorphism out of `G₀` of finite-dimensional representations induced
+by the reduction class `FDRep.reductionK0` at `k`: the unfactored core of
+`TauCeti.decompositionMapK0`, before transport along `TauCeti.fdRepK0RingEquiv`. -/
+private noncomputable def decompositionMapK0Lift
+    (hπ_surj : Surjective (algebraMap R k))
+    (hπ_ker : RingHom.ker (algebraMap R k) = IsLocalRing.maximalIdeal R) :
+    ExactK0 (ExactStructure.abelian (FDRep K G)) →+*
+      ExactK0 (finiteModulesExactStructure k[G]) :=
+  ExactK0.liftRingHom
+    { obj := FDRep.reductionK0 (k := k) (O := R) (K := K) (G := G)
+      map_conflation := fun {S} hS ↦
+        FDRep.reductionK0_X₂_eq_add_of_shortExact (O := R) (K := K) (G := G) (k := k)
+          hπ_surj hπ_ker ((ExactStructure.abelian_conflation S).mp hS) }
+    (fdRepReductionK0_tensorUnit (K := K) hπ_surj hπ_ker)
+    (fdRepReductionK0_tensorObj (K := K) hπ_surj hπ_ker)
+
 /-- **Brauer's modular decomposition ring homomorphism** `d : G₀(K[G]) →+* G₀(k[G])`
 attached to a modular system `(K, R, k)` where `R` is a discrete valuation ring with
 fraction field `K` and `k` is a residue field with surjective structure map `R → k` of
@@ -151,31 +170,26 @@ noncomputable def decompositionMapK0
     (hπ_ker : RingHom.ker (algebraMap R k) = IsLocalRing.maximalIdeal R) :
     ExactK0 (finiteModulesExactStructure K[G]) →+*
       ExactK0 (finiteModulesExactStructure k[G]) :=
-  (ExactK0.liftRingHom
-    { obj := FDRep.reductionK0 (k := k) (O := R) (K := K) (G := G)
-      map_conflation := fun {S} hS ↦
-        FDRep.reductionK0_X₂_eq_add_of_shortExact (O := R) (K := K) (G := G) (k := k)
-          hπ_surj hπ_ker ((ExactStructure.abelian_conflation S).mp hS) }
-    (fdRepReductionK0_tensorUnit (K := K) hπ_surj hπ_ker)
-    (fdRepReductionK0_tensorObj (K := K) hπ_surj hπ_ker)).comp
-    (fdRepK0RingEquiv K G).symm.toRingHom
+  (decompositionMapK0Lift hπ_surj hπ_ker).comp (fdRepK0RingEquiv K G).symm.toRingHom
 
-/-- The decomposition map is the ring homomorphism induced by the reduction class on
-finite-dimensional representations, transported along `TauCeti.fdRepK0RingEquiv`: on a
-class coming from `FDRep K G` it agrees with that induced homomorphism. -/
-private lemma decompositionMapK0_fdRepK0RingEquiv
+/-- **The decomposition map on the class of a representation, in simp normal form.**
+The decomposition map sends the class of a finite-dimensional representation `V` to
+the reduction class of `V`, with the class of `V` written as the class of its
+associated group-algebra module `Representation.asModule V.ρ`. -/
+@[simp]
+theorem decompositionMapK0_of_fdRep
     (hπ_surj : Surjective (algebraMap R k))
     (hπ_ker : RingHom.ker (algebraMap R k) = IsLocalRing.maximalIdeal R)
-    (x : ExactK0.{u} (ExactStructure.abelian (FDRep K G))) :
-    decompositionMapK0 hπ_surj hπ_ker (fdRepK0RingEquiv K G x) =
-      ExactK0.liftRingHom
-        { obj := FDRep.reductionK0 (k := k) (O := R) (K := K) (G := G)
-          map_conflation := fun {S} hS ↦
-            FDRep.reductionK0_X₂_eq_add_of_shortExact (O := R) (K := K) (G := G) (k := k)
-              hπ_surj hπ_ker ((ExactStructure.abelian_conflation S).mp hS) }
-        (fdRepReductionK0_tensorUnit (K := K) hπ_surj hπ_ker)
-        (fdRepReductionK0_tensorObj (K := K) hπ_surj hπ_ker) x := by
-  simp [decompositionMapK0]
+    (V : FDRep K G) :
+    decompositionMapK0 hπ_surj hπ_ker
+        (ExactK0.of (FGModuleCat.of K[G] (Representation.asModule V.ρ))) =
+      FDRep.reductionK0 (k := k) (O := R) V := by
+  have h : decompositionMapK0 hπ_surj hπ_ker (fdRepK0RingEquiv K G (ExactK0.of V)) =
+      FDRep.reductionK0 (k := k) (O := R) V := by
+    simp only [decompositionMapK0, decompositionMapK0Lift, RingHom.comp_apply,
+      RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.symm_apply_apply,
+      ExactK0.liftRingHom_of]
+  rwa [← fdRepK0RingEquiv_of]
 
 /-- **Defining characterization of `TauCeti.decompositionMapK0` via any `G`-stable
 `R`-lattice**: if `L` is a finitely generated torsion-free `R`-representation of `G` whose
@@ -190,11 +204,27 @@ theorem decompositionMapK0_of_lattice
     (e : (_root_.Representation.baseChange K ρL).Equiv ρ) :
     decompositionMapK0 hπ_surj hπ_ker (ExactK0.of (_root_.Representation.asModuleFG ρ)) =
       reductionK0 k ρL := by
-  rw [exactK0_of_asModuleFG_eq_fdRep,
-    decompositionMapK0_fdRepK0RingEquiv hπ_surj hπ_ker]
-  rw [ExactK0.liftRingHom_of]
+  rw [exactK0_of_asModuleFG_eq_fdRep, fdRepK0RingEquiv_of,
+    decompositionMapK0_of_fdRep]
   rw [← exactK0_of_asModuleFG_baseChange]
   exact FDRep.reductionK0_eq_of_equiv hπ_surj hπ_ker (FDRep.of ρ) ρL e
+
+/-- **At the residue field, `TauCeti.decompositionMapK0` is
+`TauCeti.decompositionMap`**: the additive homomorphism underlying the decomposition
+ring homomorphism at `k = IsLocalRing.ResidueField R` is the decomposition map, so
+the landed `decompositionMap` is the residue-field specialization of
+`decompositionMapK0`. Both sides send the class of a representation to its reduction
+class, by `TauCeti.decompositionMapK0_of_fdRep` and
+`TauCeti.decompositionMap_of_fdRep`. -/
+theorem decompositionMapK0_residueField [CharZero K] :
+    (decompositionMapK0 (R := R) (K := K) (G := G)
+      (k := IsLocalRing.ResidueField R)
+      IsLocalRing.residue_surjective IsLocalRing.ker_residue).toAddMonoidHom =
+      decompositionMap := by
+  apply hom_ext_fdRep
+  intro V
+  exact (decompositionMapK0_of_fdRep IsLocalRing.residue_surjective
+    IsLocalRing.ker_residue V).trans (decompositionMap_of_fdRep V).symm
 
 end FDRepReduction
 

@@ -179,65 +179,6 @@ theorem _root_.FDRep.reductionK0_eq_of_iso {V W : FDRep K G} (e : V ≅ W) :
     (Representation.stableLattice (O := O) (K := K) (G := G) V.ρ)
     (Representation.stableLattice (O := O) (K := K) (G := G) W.ρ) (FDRep.isoToEquiv e)
 
-omit [CharZero K] in
-/-- The reduction class of a biproduct is the sum of the reduction classes of the
-factors. -/
-theorem _root_.FDRep.reductionK0_biprod (X Y : FDRep K G) :
-    FDRep.reductionK0 (k := IsLocalRing.ResidueField O) (O := O) (K := K) (G := G) (X ⊞ Y) =
-      FDRep.reductionK0 (k := IsLocalRing.ResidueField O) (O := O) (K := K) (G := G) X +
-        FDRep.reductionK0 (k := IsLocalRing.ResidueField O) (O := O) (K := K) (G := G) Y := by
-  let := Module.restrictScalars O K X
-  let := IsScalarTower.restrictScalars O K X
-  let := Module.restrictScalars O K Y
-  let := IsScalarTower.restrictScalars O K Y
-  let := Module.restrictScalars O K ↥(X ⊞ Y)
-  let := IsScalarTower.restrictScalars O K ↥(X ⊞ Y)
-  rw [FDRep.reductionK0_eq_of_isFullLattice (X ⊞ Y)
-      (Representation.stableLattice (O := O) (K := K) (G := G) (X ⊞ Y).ρ),
-    FDRep.reductionK0_eq_of_isFullLattice X
-      (Representation.stableLattice (O := O) (K := K) (G := G) X.ρ),
-    FDRep.reductionK0_eq_of_isFullLattice Y
-      (Representation.stableLattice (O := O) (K := K) (G := G) Y.ρ)]
-  -- The three reduction classes are rewritten to stable lattices above; the
-  -- product lattice is transported along `Representation.restrictScalars_prod`,
-  -- and `reductionK0_prod_subrepresentation` concludes.
-  let M : Subrepresentation
-      (Representation.restrictScalars O (Representation.prod X.ρ Y.ρ)) :=
-    { toSubmodule := ((Representation.stableLattice (O := O) (K := K) (G := G)
-        X.ρ).prod (Representation.stableLattice (O := O) (K := K) (G := G)
-        Y.ρ)).toSubmodule
-      apply_mem_toSubmodule := fun g _ hv ↦ by
-        simpa [Representation.restrictScalars_apply] using
-          ((Representation.stableLattice (O := O) (K := K) (G := G) X.ρ).prod
-            (Representation.stableLattice (O := O) (K := K) (G := G)
-            Y.ρ)).apply_mem_toSubmodule g hv }
-  let : M.toSubmodule.IsFullLattice K :=
-    Subrepresentation.isFullLattice_prod
-      (Representation.stableLattice (O := O) (K := K) (G := G) X.ρ)
-      (Representation.stableLattice (O := O) (K := K) (G := G) Y.ρ)
-  let : Module.Finite O ↥M.toSubmodule := Submodule.IsLattice.finite K _
-  let : Module.Finite O
-      ↥(Representation.stableLattice (O := O) (K := K) (G := G) X.ρ).toSubmodule :=
-    Submodule.IsLattice.finite K _
-  let : Module.Finite O
-      ↥(Representation.stableLattice (O := O) (K := K) (G := G) Y.ρ).toSubmodule :=
-    Submodule.IsLattice.finite K _
-  have e0 : Representation.Equiv M.toRepresentation
-      ((Representation.stableLattice (O := O) (K := K) (G := G) X.ρ).prod
-        (Representation.stableLattice (O := O) (K := K) (G := G) Y.ρ)).toRepresentation :=
-    { toLinearEquiv := LinearEquiv.refl O ↥M.toSubmodule
-      isIntertwining' := fun g ↦ by
-        ext v <;> simp [Representation.restrictScalars_prod,
-          Subrepresentation.coe_toRepresentation_apply,
-          Representation.restrictScalars_apply] }
-  refine (reductionK0_eq_of_equiv_of_isFullLattice
-    (Representation.stableLattice (O := O) (K := K) (G := G) (X ⊞ Y).ρ) M
-    (FDRep.biprodEquivProd X Y)).trans ?_
-  refine (reductionK0_congr (IsLocalRing.ResidueField O) e0).trans ?_
-  exact reductionK0_prod_subrepresentation (IsLocalRing.ResidueField O)
-    (Representation.stableLattice (O := O) (K := K) (G := G) X.ρ)
-    (Representation.stableLattice (O := O) (K := K) (G := G) Y.ρ)
-
 /-! ### Additivity of the reduction class along short exact sequences
 
 The three lemmas in this section are the lattice-pullback apparatus for additivity of
@@ -245,37 +186,6 @@ The three lemmas in this section are the lattice-pullback apparatus for additivi
 `PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
 google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
 licensed under the Apache License 2.0. -/
-
-omit [CharZero K] [IsDomain O] [IsDiscreteValuationRing O] [Finite G] in
-/-- The reduced intertwining maps of an exact pair over `O`: base changing an injective
-intertwining map and a surjective intertwining map with exact pair and free target to
-`k` keeps injectivity, exactness and surjectivity, as maps of `k[G]`-modules. -/
-private theorem fdRepReductionK0_baseChange_exact_of_exact {V₁ V₂ V₃ : Type u}
-    [AddCommGroup V₁] [Module O V₁] [AddCommGroup V₂] [Module O V₂]
-    [AddCommGroup V₃] [Module O V₃] [Module.Free O V₃]
-    {ρ₁ : Representation O G V₁} {ρ₂ : Representation O G V₂} {ρ₃ : Representation O G V₃}
-    (φ : Representation.IntertwiningMap ρ₁ ρ₂) (ψ : Representation.IntertwiningMap ρ₂ ρ₃)
-    (hφ_inj : Function.Injective φ) (hφψ_ex : Function.Exact φ ψ)
-    (hψ_surj : Function.Surjective ψ) :
-    ∃ (φk : (Representation.baseChange k ρ₁).asModule →ₗ[k[G]]
-        (Representation.baseChange k ρ₂).asModule)
-      (ψk : (Representation.baseChange k ρ₂).asModule →ₗ[k[G]]
-        (Representation.baseChange k ρ₃).asModule),
-      Function.Injective φk ∧ Function.Exact φk ψk ∧ Function.Surjective ψk := by
-  let φk := Representation.IntertwiningMap.equivLinearMapAsModule _ _ (φ.baseChange k)
-  let ψk := Representation.IntertwiningMap.equivLinearMapAsModule _ _ (ψ.baseChange k)
-  have hφk_inj : Function.Injective φk := by
-    rw [Representation.IntertwiningMap.coe_equivLinearMapAsModule_baseChange]
-    exact LinearMap.lTensor_injective_of_exact_of_flat ψ.toLinearMap hψ_surj φ.toLinearMap
-      hφ_inj hφψ_ex k
-  have hψk_surj : Function.Surjective ψk := by
-    rw [Representation.IntertwiningMap.coe_equivLinearMapAsModule_baseChange]
-    exact LinearMap.lTensor_surjective k hψ_surj
-  have hφψk_ex : Function.Exact φk ψk := by
-    rw [Representation.IntertwiningMap.coe_equivLinearMapAsModule_baseChange,
-      Representation.IntertwiningMap.coe_equivLinearMapAsModule_baseChange]
-    exact lTensor_exact k hφψ_ex hψ_surj
-  exact ⟨φk, ψk, hφk_inj, hφψk_ex, hψk_surj⟩
 
 omit [CharZero K] in
 /-- Additivity of the reduction class at `k` along a short exact sequence, given lattices
@@ -318,8 +228,14 @@ private theorem fdRepReductionK0_shortExact_of_latticeMaps
   let L₂ := Representation.stableLattice (O := O) (K := K) (G := G) S.X₂.ρ
   have : Module.Finite O L₂.toSubmodule := Submodule.IsLattice.finite K _
   -- Since `L₃` is free over `O`, the reduced sequence of lattices is exact.
-  obtain ⟨φk, ψk, hφk_inj, hφψk_ex, hψk_surj⟩ :=
-    fdRepReductionK0_baseChange_exact_of_exact (k := k) φ ψ hφ_inj hφψ_ex hψ_surj
+  let φk := Representation.IntertwiningMap.equivLinearMapAsModule _ _ (φ.baseChange k)
+  let ψk := Representation.IntertwiningMap.equivLinearMapAsModule _ _ (ψ.baseChange k)
+  have hφk_inj : Function.Injective φk :=
+    Representation.IntertwiningMap.baseChange_injective_of_exact hφ_inj hφψ_ex hψ_surj k
+  have hψk_surj : Function.Surjective ψk :=
+    Representation.IntertwiningMap.baseChange_surjective hψ_surj k
+  have hφψk_ex : Function.Exact φk ψk :=
+    Representation.IntertwiningMap.baseChange_exact_of_exact hφψ_ex hψ_surj k
   let _ : Module.Finite k[G] (Representation.baseChange k L₁.toRepresentation).asModule :=
     Module.Finite.of_restrictScalars_finite k k[G] _
   let _ : Module.Finite k[G] (Representation.baseChange k L₂.toRepresentation).asModule :=
@@ -459,8 +375,6 @@ private theorem fdRepReductionK0_exists_latticeMaps {S : ShortComplex (FDRep K G
   have hfull₃ : L₃.toSubmodule.IsFullLattice K := by
     rw [Subrepresentation.toSubmodule_map, hgI_toLinearMap]
     exact Submodule.isFullLattice_map L₂.toSubmodule _ hg_surj
-  have : L₁.toSubmodule.IsFullLattice K := hfull₁
-  have : L₃.toSubmodule.IsFullLattice K := hfull₃
   have : Module.IsTorsionFree O S.X₁ := Module.IsTorsionFree.trans_faithfulSMul O K S.X₁
   have : Module.IsTorsionFree O S.X₃ := Module.IsTorsionFree.trans_faithfulSMul O K S.X₃
   have : Module.Finite O L₁.toSubmodule := Submodule.IsLattice.finite K L₁.toSubmodule
@@ -493,19 +407,12 @@ theorem _root_.FDRep.reductionK0_X₂_eq_add_of_shortExact
   let := IsScalarTower.restrictScalars O K S.X₃
   obtain ⟨L₁, L₃, φ, ψ, hfin₁, hfin₃, hfree₃, htf₁, htf₃, hφ_inj, hφψ_ex, hψ_surj,
     ⟨e₁⟩, ⟨e₃⟩⟩ := fdRepReductionK0_exists_latticeMaps (O := O) (K := K) (G := G) hS
-  have : Module.Finite O L₁.toSubmodule := hfin₁
-  have : Module.Finite O L₃.toSubmodule := hfin₃
-  have : Module.Free O L₃.toSubmodule := hfree₃
-  have : Module.IsTorsionFree O L₁.toSubmodule := htf₁
-  have : Module.IsTorsionFree O L₃.toSubmodule := htf₃
   exact fdRepReductionK0_shortExact_of_latticeMaps hπ_surj hπ_ker L₁ L₃ e₁ e₃ φ ψ
     hφ_inj hφψ_ex hψ_surj
 
 end ReductionClass
 
-section WithGroup
-
-variable {G : Type u} [Group G] [Finite G]
+variable {G : Type u} [Monoid G] [Finite G]
 
 /-! ### The decomposition map -/
 
@@ -581,7 +488,5 @@ theorem decompositionMap_of {V : Type u} [AddCommGroup V] [Module K V] [Module O
   exact reductionK0_eq_of_equiv_of_isFullLattice
     (Representation.stableLattice (O := O) (K := K) (G := G) (FDRep.ofShrink ρ).ρ) L
     (FDRep.ofShrinkEquiv ρ)
-
-end WithGroup
 
 end TauCeti
