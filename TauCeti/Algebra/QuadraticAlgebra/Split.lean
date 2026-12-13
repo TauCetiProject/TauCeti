@@ -118,9 +118,8 @@ theorem algEquivProdOfSq_symm_apply [Invertible (2 : R)] {a : R} (u : Rˣ)
 /-- In the unit-square splitting, the norm is the product of the two coordinates. -/
 theorem norm_eq_fst_mul_snd_algEquivProdOfSq [Invertible (2 : R)] {a : R} (u : Rˣ)
     (ha : a = (u : R) ^ 2) (z : QuadraticAlgebra R a 0) :
-    norm z = (algEquivProdOfSq u ha z).1 * (algEquivProdOfSq u ha z).2 := by
-  rw [algEquivProdOfSq_apply, norm_def]
-  linear_combination (-z.im * z.im) * ha
+    norm z = (algEquivProdOfSq u ha z).1 * (algEquivProdOfSq u ha z).2 :=
+  norm_eq_fst_mul_snd_algEquivProdOfRoots ..
 
 /-- In the unit-square splitting, the trace is the sum of the two coordinates. -/
 theorem trace_eq_fst_add_snd_algEquivProdOfSq [Invertible (2 : R)] {a : R} (u : Rˣ)

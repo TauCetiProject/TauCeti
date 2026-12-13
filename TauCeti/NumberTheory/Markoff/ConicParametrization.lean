@@ -247,6 +247,34 @@ noncomputable def markoffHurwitzConicEquivUnits (i : Fin 3) (hl : l ^ 2 - c * a 
       (x : Fin 3 → K) (i + 1) - l * (x : Fin 3 → K) (i + 2) := by
   simp [markoffHurwitzConicEquivUnits, splitByRoot_apply, sub_eq_add_neg]
 
+/-- The point attached to `t ∈ Kˣ` by the split parametrization has coordinate `a` at `i`. -/
+@[simp] theorem markoffHurwitzConicEquivUnits_symm_apply_self {i : Fin 3}
+    (hl : l ^ 2 - c * a * l + 1 = 0) (hs : (c * a) ^ 2 ≠ 4) (hk : a ^ 2 ≠ k) (t : Kˣ) :
+    ((markoffHurwitzConicEquivUnits i hl hs hk).symm t : Fin 3 → K) i = a := by
+  simp [markoffHurwitzConicEquivUnits]
+
+/-- The point attached to `t ∈ Kˣ` by the split parametrization has coordinate
+`(l (k - a²) / t - (c a - l) t) / (2 l - c a)` at `i + 1`. -/
+@[simp] theorem markoffHurwitzConicEquivUnits_symm_apply_add_one {i : Fin 3}
+    (hl : l ^ 2 - c * a * l + 1 = 0) (hs : (c * a) ^ 2 ≠ 4) (hk : a ^ 2 ≠ k) (t : Kˣ) :
+    ((markoffHurwitzConicEquivUnits i hl hs hk).symm t : Fin 3 → K) (i + 1) =
+      (l * ((k - a ^ 2) / t) - (c * a - l) * t) / (2 * l - c * a) := by
+  simp only [markoffHurwitzConicEquivUnits, Equiv.symm_trans_apply, Equiv.coe_fn_symm_mk,
+    markoffHurwitzConicEquivNorm_symm_apply_add_one, splitByRoot, algEquivProdOfRoots_symm_apply,
+    Units.val_inv_eq_inv_val, IsUnit.unit_spec]
+  ring
+
+/-- The point attached to `t ∈ Kˣ` by the split parametrization has coordinate
+`((k - a²) / t - t) / (2 l - c a)` at `i + 2`. -/
+@[simp] theorem markoffHurwitzConicEquivUnits_symm_apply_add_two {i : Fin 3}
+    (hl : l ^ 2 - c * a * l + 1 = 0) (hs : (c * a) ^ 2 ≠ 4) (hk : a ^ 2 ≠ k) (t : Kˣ) :
+    ((markoffHurwitzConicEquivUnits i hl hs hk).symm t : Fin 3 → K) (i + 2) =
+      ((k - a ^ 2) / t - t) / (2 * l - c * a) := by
+  simp only [markoffHurwitzConicEquivUnits, Equiv.symm_trans_apply, Equiv.coe_fn_symm_mk,
+    markoffHurwitzConicEquivNorm_symm_apply_add_two, splitByRoot, algEquivProdOfRoots_symm_apply,
+    Units.val_inv_eq_inv_val, IsUnit.unit_spec]
+  ring
+
 /-- **On a split conic section the rotation is multiplication by the eigenvalue.** Under
 `markoffHurwitzConicEquivUnits`, the rotation about `i` acts on `Kˣ` as multiplication by `l`. -/
 theorem markoffHurwitzConicEquivUnits_markoffHurwitzConicRotation {i : Fin 3}
@@ -258,6 +286,19 @@ theorem markoffHurwitzConicEquivUnits_markoffHurwitzConicRotation {i : Fin 3}
   simp only [coe_markoffHurwitzConicEquivUnits, markoffHurwitzConicRotation_apply_coe,
     markoffHurwitzRotation_apply_add_one, markoffHurwitzRotation_apply_add_two, hx]
   linear_combination (x : Fin 3 → K) (i + 2) * hl
+
+/-- The `n`-th power of the rotation acts on a split conic section as multiplication by
+`l ^ n`. -/
+theorem markoffHurwitzConicEquivUnits_markoffHurwitzConicRotation_pow {i : Fin 3}
+    (hl : l ^ 2 - c * a * l + 1 = 0) (hs : (c * a) ^ 2 ≠ 4) (hk : a ^ 2 ≠ k) (n : ℕ)
+    (x : markoffHurwitzConic c k i a) :
+    (markoffHurwitzConicEquivUnits i hl hs hk ((markoffHurwitzConicRotation c k i a ^ n) x) : K) =
+      l ^ n * markoffHurwitzConicEquivUnits i hl hs hk x := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ' (markoffHurwitzConicRotation c k i a), Equiv.Perm.mul_apply,
+      markoffHurwitzConicEquivUnits_markoffHurwitzConicRotation, ih, ← mul_assoc, ← pow_succ']
 
 /-- **Split conic sections have `q - 1` points.** If `X² - c a X + 1` has a root in `K` with
 `(c a)² ≠ 4`, and `a² ≠ k`, then the conic section `x i = a` at level `k` has as many points as
