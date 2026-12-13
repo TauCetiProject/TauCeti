@@ -47,8 +47,6 @@ subgroup is a proper subgroup of its isometry group: the hypothesis `8 < n` cann
 
 ## Main results
 
-* `TauCeti.WreathProduct.smul_eq_signedEquiv`: a signed permutation acts on coordinates as the
-  signed coordinate change `TauCeti.signedEquiv`.
 * `TauCeti.IntegralLattice.smul_mem_checkerboardCarrier_iff`: signed permutations preserve `Dₙ`.
 * `smul_checkerboardSpinor_sub_checkerboardSpinor_mem_checkerboardCarrier_iff`: a signed
   permutation fixes the spinor class exactly when it changes an even number of signs.
@@ -73,14 +71,6 @@ open DynkinType _root_.Matrix
 variable {n : ℕ}
 
 /-! ### Signed permutations of the coordinates -/
-
-/-- A signed permutation acts on the coordinates of `Rⁿ` as the signed coordinate change which
-relabels by its top permutation and carries its signs along it. -/
-theorem _root_.TauCeti.WreathProduct.smul_eq_signedEquiv {ι R : Type*} [CommRing R]
-    (w : WreathProduct ℤˣ ι) (x : ι → R) :
-    w • x = signedEquiv (w.left ∘ w.right) w.right x := by
-  funext k
-  simp [Units.smul_def, zsmul_eq_mul]
 
 /-- Permuting the coordinates preserves the checkerboard lattice. -/
 private theorem comp_perm_mem_checkerboardCarrier_iff (σ : Equiv.Perm (Fin n))
