@@ -131,8 +131,9 @@ theorem hasDerivAt_lsnrSignal (t : ℝ) :
     (hasDerivAt_sigmoid (2 * t)).comp t ((hasDerivAt_id t).const_mul 2)
   convert h.sqrt (sigmoid_pos _).ne' using 1
   · exact funext lsnrSignal_def
-  · rw [← sigmoid_neg, ← lsnrNoise_sq, ← lsnrSignal_def, ← lsnrSignal_sq]
-    field_simp [(lsnrSignal_pos t).ne']
+  · rw [lsnrNoise_sq, sigmoid_neg, lsnrSignal_def]
+    field_simp [(sqrt_pos.2 (sigmoid_pos (2 * t))).ne']
+    rw [sq_sqrt (sigmoid_nonneg _), mul_comm]
 
 /-- The noise level satisfies `σ' = -α² σ`. -/
 theorem hasDerivAt_lsnrNoise (t : ℝ) :

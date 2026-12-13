@@ -103,12 +103,11 @@ theorem ddimStep_eq_expEulerStep [CompleteSpace E] (ε : ℝ → E → E) (t h :
       field_simp [(lsnrSignal_pos r).ne']
     simp_rw [heq, intervalIntegral.integral_smul_const, intervalIntegral.integral_const_mul,
       integral_comp_neg fun r ↦ exp r, integral_exp, neg_mul]
-  rw [expEulerStep_def, hint, lsnrFamily_apply, ddimStep_def, ← lsnrSignal_mul_exp_neg t,
-    ← lsnrSignal_mul_exp_neg (t + h)]
-  match_scalars
-  · ring
-  · field_simp [(lsnrSignal_pos t).ne']
-    ring
+  rw [expEulerStep_def, hint, lsnrFamily_apply, ddimStep_eq_smul_sub_smul, sub_eq_add_neg,
+    ← neg_smul, add_sub_cancel_left, ← lsnrSignal_mul_exp_neg (t + h)]
+  congr 3
+  rw [exp_neg, exp_neg, exp_add]
+  field_simp [(exp_pos t).ne', (exp_pos h).ne']
 
 /-- The DDIM iterates on the mesh with first node `t₀` and steps `h`, started at `x₀`:
 `Y 0 = x₀` and `Y (n + 1) = ddimStep ε t_n t_(n+1) (Y n)`, where `t_n = meshNode t₀ h n`. -/
@@ -159,10 +158,10 @@ theorem norm_sub_ddimSeq_le [CompleteSpace E] {ε : ℝ → E → E} {x : ℝ �
   have hB (r : ℝ) (_ : r ∈ Icc a c) : |-lsnrNoise r| ≤ 1 := by
     rw [abs_neg, abs_of_pos (lsnrNoise_pos r)]
     exact lsnrNoise_le_one r
-  have h := hmild.norm_sub_oneStepSeq_expEulerIncrement_le isEvolutionFamily_lsnrFamily
+  have key := hmild.norm_sub_oneStepSeq_expEulerIncrement_le isEvolutionFamily_lsnrFamily
     hasGrowthBound_lsnrFamily zero_le_one (continuous_lsnrNoise.neg.intervalIntegrable a c) hB
     hε hg hh hN x₀ hn
   rw [ddimSeq_eq_oneStepSeq]
-  simpa only [one_mul, mul_one] using h
+  simpa only [one_mul, mul_one] using key
 
 end TauCeti.ExponentialIntegrators
