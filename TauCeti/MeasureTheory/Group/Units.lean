@@ -36,9 +36,6 @@ open sets of `Kˣ`, the topological conditions of a Haar measure.
 * `Units.isFiniteMeasureOnCompacts_comap_val_withDensity`,
   `Units.isOpenPosMeasure_comap_val_withDensity`: pulled-back densities continuous and positive
   away from `0`.
-* `MeasurableEquiv.piUnits`: for any family of monoids with measurable spaces, `MulEquiv.piUnits`
-  as a measurable equivalence `(Π i, M i)ˣ ≃ᵐ Π i, (M i)ˣ`, the units carrying Mathlib's
-  σ-algebra pulled back along `Units.val`.
 -/
 
 public section
@@ -135,34 +132,3 @@ theorem isOpenPosMeasure_comap_val_withDensity [ν.IsOpenPosMeasure] (hρm : Mea
 end NormedField
 
 end Units
-
-namespace MeasurableEquiv
-
-variable {ι : Type*} {M : ι → Type*} [∀ i, Monoid (M i)] [∀ i, MeasurableSpace (M i)]
-
-/-- For any family of monoids with measurable spaces, `MulEquiv.piUnits` as a measurable
-equivalence `(Π i, M i)ˣ ≃ᵐ Π i, (M i)ˣ`. Both directions are measurable because the units carry
-the σ-algebra pulled back along `Units.val`, and the values of either side are coordinates of the
-values of the other. -/
-def piUnits : (Π i, M i)ˣ ≃ᵐ Π i, (M i)ˣ where
-  toEquiv := MulEquiv.piUnits.toEquiv
-  measurable_toFun := by
-    refine Measurable.of_eval fun i ↦ measurable_comap_iff.2 ?_
-    simp only [Function.comp_def, MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe,
-      MulEquiv.val_piUnits_apply]
-    exact (measurable_pi_apply i).comp (comap_measurable Units.val)
-  measurable_invFun := by
-    refine measurable_comap_iff.2 <| Measurable.of_eval fun i ↦ ?_
-    simp only [Function.comp_def, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv_symm,
-      MulEquiv.val_piUnits_symm_apply]
-    exact (comap_measurable Units.val).comp (measurable_pi_apply i)
-
-@[simp]
-theorem coe_piUnits : ⇑(piUnits (M := M)) = MulEquiv.piUnits :=
-  (rfl)
-
-@[simp]
-theorem coe_piUnits_symm : ⇑(piUnits (M := M)).symm = MulEquiv.piUnits.symm :=
-  (rfl)
-
-end MeasurableEquiv

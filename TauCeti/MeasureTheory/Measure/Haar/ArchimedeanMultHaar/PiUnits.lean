@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Group.Units
+public import TauCeti.MeasureTheory.Group.Arithmetic
 public import TauCeti.MeasureTheory.Measure.Haar.ArchimedeanMultHaar
 
 /-!
