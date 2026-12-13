@@ -32,8 +32,8 @@ Thurston's question 23 asks to show that the volumes are not all rationally rela
 another (`TauCeti.ThurstonQuestion23`). This is open. By the remarks above, a positive answer
 gives two torsion-free cofinite Kleinian groups no conjugate of one of which is commensurable
 with the other (`TauCeti.ThurstonQuestion23.exists_forall_not_commensurable_conjAct_smul`).
-The converse fails: there are incommensurable hyperbolic three-manifolds of equal volume
-(Millichap).
+Incommensurability of two manifolds does not by itself make their volumes rationally unrelated:
+there are incommensurable hyperbolic three-manifolds of equal volume (Millichap).
 
 ## Main definitions
 
