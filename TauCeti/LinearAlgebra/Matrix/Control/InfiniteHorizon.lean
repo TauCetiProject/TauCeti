@@ -17,8 +17,7 @@ import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
-import TauCeti.LinearAlgebra.Matrix.Symmetric
-import TauCeti.Topology.Instances.Matrix
+import TauCeti.Topology.Algebra.Matrix.Symmetric
 
 /-!
 # The infinite-horizon linear-quadratic regulator
@@ -293,17 +292,12 @@ theorem _root_.Matrix.PosSemidef.exists_tendsto_riccatiMap_iterate_zero_iff
     exact (ENNReal.ofReal_le_iff_le_toReal hu).mp
       (hQ.ofReal_riccatiMap_iterate_zero_le_lqrCostInf hR x u j)
   choose c hc using hex
-  -- Polarization recovers the entry at (i, j) from three scalar limits.
-  let e (i : n) : n → ℝ := Pi.single i 1
-  refine ⟨Matrix.of fun i j => (c (e i + e j) - (c (e i) + c (e j))) / 2,
-    Matrix.tendsto_iff_tendsto_apply.mpr fun i j => ?_⟩
-  refine (((hc (e i + e j)).sub ((hc (e i)).add (hc (e j)))).div_const 2).congr'
-    (Eventually.of_forall fun k => ?_)
-  have hk : (V k).PosSemidef := PosSemidef.zero.riccatiMap_iterate hQ hR.posSemidef Aᵀ Bᵀ k
-  dsimp only
-  rw [hk.isHermitian.isSymm.add_dotProduct_mulVec_add, add_sub_cancel_left]
-  simp only [e, mulVec_single_one, single_dotProduct, one_mul, col_apply, V]
-  ring
+  let e (i : n) : n → ℝ := Pi.single i (⅟2)
+  have hv (k : ℕ) : (V k).IsSymm :=
+    (PosSemidef.zero.riccatiMap_iterate hQ hR.posSemidef Aᵀ Bᵀ k).isHermitian.isSymm
+  exact ⟨_, tendsto_of_isSymm_of_tendsto_dotProduct_mulVec_add_sub
+    (P := Matrix.of fun i j => c (e i + e j)) (Q := Matrix.of fun i j => c (e i - e j))
+    (Eventually.of_forall hv) (fun i j => hc _) (fun i j => hc _)⟩
 
 /-- **Convergence of value iteration under stabilizability.** It suffices to have one
 feedback gain for which the powers of the closed-loop state matrix tend to zero. -/
