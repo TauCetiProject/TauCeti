@@ -13,9 +13,10 @@ import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-import TauCeti.Analysis.Calculus.ContDiff.Cutoff
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Symplectic.Annulus.Segment.JetRemoval
 import TauCeti.Geometry.Symplectic.Annulus.Segment.Straightening
+import TauCeti.Geometry.Symplectic.Annulus.StripNormalization
 import TauCeti.Topology.Instances.Real.Strip
 
 /-!
@@ -84,43 +85,29 @@ namespace TauCeti
 
 /-! ### Maps of the strip fixing the collars and the segment -/
 
-/-- The maps through which the deformation runs: maps of the plane commuting with the deck
-translations, fixing the segment `{0} × [0, 1]` and the collars `y ≤ δ`, `y ≥ 1 - δ` of the strip
-pointwise, mapping the strip injectively into itself, with invertible differential at every point
-of the strip. -/
-private structure IsSegmentStripMap (δ : ℝ) (f : ℝ × ℝ → ℝ × ℝ) : Prop where
-  add_int : ∀ (p : ℝ × ℝ) (k : ℤ), f (p + ((k : ℝ), 0)) = f p + ((k : ℝ), 0)
+/-- The maps through which the deformation runs: maps of the kind `IsStripImmersion`, commuting
+with the deck translations, mapping the strip injectively into itself, with invertible
+differential at every point of the strip, which fix the segment `{0} × [0, 1]` and the collars
+`y ≤ δ`, `y ≥ 1 - δ` of the strip pointwise. -/
+private structure IsSegmentStripMap (δ : ℝ) (f : ℝ × ℝ → ℝ × ℝ) : Prop
+    extends IsStripImmersion f where
   mk_seg : ∀ y ∈ Icc (0 : ℝ) 1, f (0, y) = (0, y)
   collar : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, p.2 ≤ δ ∨ 1 - δ ≤ p.2 → f p = p
-  mapsTo : MapsTo f (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1)
-  injOn : InjOn f (univ ×ˢ Icc 0 1)
-  isInvertible : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ f p).IsInvertible
 
 private theorem IsSegmentStripMap.comp {δ : ℝ} {f g : ℝ × ℝ → ℝ × ℝ} (hf : IsSegmentStripMap δ f)
     (hg : IsSegmentStripMap δ g) (hfd : Differentiable ℝ f) (hgd : Differentiable ℝ g) :
     IsSegmentStripMap δ (f ∘ g) where
-  add_int p k := by simp only [comp_apply, hg.add_int, hf.add_int]
+  toIsStripImmersion := hf.toIsStripImmersion.comp hg.toIsStripImmersion hfd hgd
   mk_seg y hy := by simp only [comp_apply, hg.mk_seg y hy, hf.mk_seg y hy]
   collar p hp hp' := by simp only [comp_apply, hg.collar p hp hp', hf.collar p hp hp']
-  mapsTo := hf.mapsTo.comp hg.mapsTo
-  injOn := hf.injOn.comp hg.injOn hg.mapsTo
-  isInvertible p hp := by
-    rw [fderiv_comp p (hfd _) (hgd p)]
-    exact (hf.isInvertible _ (hg.mapsTo hp)).comp (hg.isInvertible p hp)
 
 /-- A continuous map with the properties of `IsSegmentStripMap` maps the strip onto itself. -/
 private theorem IsSegmentStripMap.bijOn {δ : ℝ} (hδ : 0 ≤ δ) {f : ℝ × ℝ → ℝ × ℝ}
     (hf : IsSegmentStripMap δ f) (hfc : Continuous f) :
     BijOn f (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1) :=
-  bijOn_univ_prod_Icc_of_add_int_of_injOn hfc hf.add_int
+  hf.toIsStripImmersion.bijOn hfc
     (fun x ↦ hf.collar _ ⟨mem_univ _, le_rfl, zero_le_one⟩ (Or.inl hδ))
     (fun x ↦ hf.collar _ ⟨mem_univ _, zero_le_one, le_rfl⟩ (Or.inr (by simpa using hδ)))
-    hf.mapsTo hf.injOn
-
-/-- A slice of a jointly `C^n` family of maps is `C^n`. -/
-private theorem contDiff_slice {n : WithTop ℕ∞} {F : ℝ → ℝ × ℝ → ℝ × ℝ}
-    (hF : ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ F q.1 q.2) (t : ℝ) : ContDiff ℝ n (F t) :=
-  hF.comp (contDiff_prodMk_right t)
 
 /-! ### Jet removal along the segment -/
 
@@ -152,21 +139,6 @@ private theorem exists_isSegmentStripMap_jetCorrection {n : ℕ∞} (hn : 1 ≤ 
 
 /-! ### Straightening near the segments -/
 
-/-- The cut-off profile of the segment straightening: a smooth bump on `ℝ`, equal to `1` on
-`[-1, 1]` and to `0` outside `(-2, 2)`. -/
-private def segmentProfile : ContDiffBump (0 : ℝ) :=
-  ⟨1, 2, one_pos, one_lt_two⟩
-
-private theorem segmentProfile_mem_Icc (u : ℝ) : segmentProfile u ∈ Icc (0 : ℝ) 1 :=
-  ⟨segmentProfile.nonneg, segmentProfile.le_one⟩
-
-private theorem segmentProfile_eq_one {u : ℝ} (hu : |u| ≤ 1) : segmentProfile u = 1 :=
-  segmentProfile.one_of_mem_closedBall (by
-    rwa [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs])
-
-private theorem segmentProfile_eq_zero {u : ℝ} (hu : 2 ≤ |u|) : segmentProfile u = 0 :=
-  segmentProfile.zero_of_le_dist (by rwa [dist_zero_right, Real.norm_eq_abs])
-
 /-- Straightening near the segments a map tangent to the identity along the segment
 `{0} × [0, 1]`, through maps of the kind `IsSegmentStripMap`, within distance `η` of the
 integers. -/
@@ -176,10 +148,10 @@ private theorem exists_pos_forall_isSegmentStripMap_stripSegmentStraightening {�
     {η : ℝ} (hη : 0 < η) :
     ∃ ε > 0, 2 * ε ≤ η ∧ 2 * ε < 1 / 2 ∧
       ∀ s ∈ Icc (0 : ℝ) 1,
-        IsSegmentStripMap δ (stripSegmentStraightening g segmentProfile ε s) := by
+        IsSegmentStripMap δ (stripSegmentStraightening g stripProfile ε s) := by
   obtain ⟨ε₀, hε₀, H⟩ := exists_pos_forall_injOn_stripSegmentStraightening hg hgs.add_int
-    hgs.mk_seg (fun y hy ↦ (hedge y hy).fderiv) hgs.mapsTo hgs.injOn segmentProfile.contDiff
-    segmentProfile.hasCompactSupport segmentProfile_mem_Icc
+    hgs.mk_seg (fun y hy ↦ (hedge y hy).fderiv) hgs.mapsTo hgs.injOn stripProfile.contDiff
+    stripProfile.hasCompactSupport stripProfile_mem_Icc
   have hε : 0 < min (min ε₀ (η / 2)) (1 / 8) := by positivity
   have hε₁ : min (min ε₀ (η / 2)) (1 / 8) ≤ min ε₀ (η / 2) := min_le_left _ _
   have hε₂ : min (min ε₀ (η / 2)) (1 / 8) ≤ 1 / 8 := min_le_right _ _
@@ -190,7 +162,7 @@ private theorem exists_pos_forall_isSegmentStripMap_stripSegmentStraightening {�
     { add_int := stripSegmentStraightening_add_int hgs.add_int
       mk_seg y hy := stripSegmentStraightening_of_apply_eq (hgs.mk_seg y hy)
       collar p hp hp' := stripSegmentStraightening_of_apply_eq (hgs.collar p hp hp')
-      mapsTo := mapsTo_stripSegmentStraightening hgs.mapsTo segmentProfile_mem_Icc hs
+      mapsTo := mapsTo_stripSegmentStraightening hgs.mapsTo stripProfile_mem_Icc hs
       injOn := hinj
       isInvertible p hp := hinv p hp (hgs.isInvertible p hp) }
 
@@ -230,9 +202,9 @@ the kind `IsSegmentStripMap`. -/
 private theorem isSegmentStripMap_stripSegmentStraightening_time {δ ε : ℝ}
     {G : ℝ → ℝ × ℝ → ℝ × ℝ} (hG : ∀ s ∈ Icc (0 : ℝ) 1, IsSegmentStripMap δ (G s))
     (hT : ∀ s ∈ Icc (0 : ℝ) 1,
-      IsSegmentStripMap δ (stripSegmentStraightening (G 1) segmentProfile ε s)) (t : ℝ) :
+      IsSegmentStripMap δ (stripSegmentStraightening (G 1) stripProfile ε s)) (t : ℝ) :
     IsSegmentStripMap δ
-      (stripSegmentStraightening (G (jetTime t)) segmentProfile ε (straighteningTime t)) := by
+      (stripSegmentStraightening (G (jetTime t)) stripProfile ε (straighteningTime t)) := by
   rcases eq_or_ne (straighteningTime t) 0 with h | h
   · rw [h, stripSegmentStraightening_zero]
     exact hG _ (jetTime_mem_Icc t)
@@ -273,41 +245,39 @@ theorem exists_isotopy_eq_self_near_strip_segments_of_eq_self_on_collars {n : �
   have hn0 : (n : WithTop ℕ∞) ≠ 0 := (zero_lt_one.trans_le hn1).ne'
   have hhd : Differentiable ℝ h := hh.differentiable (by simp)
   have hh' : ContDiff ℝ n h := hh.of_le le_self_add
-  have hhs : IsSegmentStripMap δ h := ⟨hper, hseg, hcollar, hmaps, hinj, hinv⟩
+  have hhs : IsSegmentStripMap δ h := ⟨⟨hper, hmaps, hinj, hinv⟩, hseg, hcollar⟩
   -- First remove the jet of `h` along the segment, then straighten `h ∘ K_1` near the segments.
   obtain ⟨K, hKc, hK0, hK, hjet⟩ := exists_isSegmentStripMap_jetCorrection hn hh hδ hhs hη
   have hG (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) : IsSegmentStripMap δ (h ∘ K s) :=
-    hhs.comp (hK s hs).1 hhd ((contDiff_slice hKc s).differentiable hn0)
+    hhs.comp (hK s hs).1 hhd ((hKc.uncurry_left s).differentiable hn0)
   have hGc : ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ (h ∘ K q.1) q.2 := hh'.comp hKc
   obtain ⟨ε, hε, hεη, hε8, hT⟩ := exists_pos_forall_isSegmentStripMap_stripSegmentStraightening
-    ((contDiff_slice (F := fun s ↦ h ∘ K s) hGc 1).of_le hn1) (hG 1 ⟨zero_le_one, le_rfl⟩) hjet hη
+    ((hGc.uncurry_left (f := fun s ↦ h ∘ K s) 1).of_le hn1) (hG 1 ⟨zero_le_one, le_rfl⟩) hjet hη
   have hHc : ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ stripSegmentStraightening (h ∘ K (jetTime q.1))
-      segmentProfile ε (straighteningTime q.1) q.2 :=
+      stripProfile ε (straighteningTime q.1) q.2 :=
     contDiff_stripSegmentStraightening (F := fun t ↦ h ∘ K (jetTime t))
       (hGc.comp ((contDiff_jetTime.comp contDiff_fst).prodMk contDiff_snd))
-      segmentProfile.contDiff contDiff_straighteningTime (fun _ ↦ segmentProfile_eq_zero) hε
+      stripProfile.contDiff contDiff_straighteningTime (fun _ ↦ stripProfile_eq_zero) hε
       (by linarith)
-  refine ⟨fun t ↦ stripSegmentStraightening (h ∘ K (jetTime t)) segmentProfile ε
+  refine ⟨fun t ↦ stripSegmentStraightening (h ∘ K (jetTime t)) stripProfile ε
     (straighteningTime t), ε, hε, hHc, ?_, fun t _ ↦ ?_, fun p _ hp ↦ ?_⟩
   · ext1 p
     simp [jetTime, straighteningTime, Real.smoothTransition.zero_of_nonpos, hK0]
   · have hs := isSegmentStripMap_stripSegmentStraightening_time hG hT t
-    have hcont := (contDiff_slice (F := fun t ↦ stripSegmentStraightening (h ∘ K (jetTime t))
-      segmentProfile ε (straighteningTime t)) hHc t).continuous
+    have hcont := (hHc.uncurry_left (f := fun t ↦ stripSegmentStraightening (h ∘ K (jetTime t))
+      stripProfile ε (straighteningTime t)) t).continuous
     have hbij := hs.bijOn hδ.le hcont
     refine ⟨hs.add_int, hs.mk_seg, hs.collar, hbij,
       bijOn_Icc_prod_Icc_of_add_int_of_bijOn hcont hs.add_int hs.mk_seg hbij, hs.isInvertible,
       fun p hp ↦ ?_⟩
     -- Far from the segments both stages leave `h` unchanged.
     beta_reduce
-    rw [stripSegmentStraightening_of_eq_zero (segmentProfile_eq_zero (by
-      rw [abs_div, abs_of_pos hε, le_div_iff₀ hε]; linarith)), comp_apply,
-      (hK _ (jetTime_mem_Icc t)).2 p hp]
+    rw [stripSegmentStraightening_of_eq_zero (stripProfile_div_eq_zero hε (by linarith)),
+      comp_apply, (hK _ (jetTime_mem_Icc t)).2 p hp]
   · -- At time `1` both stages are complete.
     have h₁ : jetTime 1 = 1 := Real.smoothTransition.one_of_one_le (by norm_num)
     have h₂ : straighteningTime 1 = 1 := Real.smoothTransition.one_of_one_le (by norm_num)
     simp only [h₁, h₂]
-    exact stripSegmentStraightening_one_of_eq_one (segmentProfile_eq_one (by
-      rwa [abs_div, abs_of_pos hε, div_le_one hε]))
+    exact stripSegmentStraightening_one_of_eq_one (stripProfile_div_eq_one hε hp)
 
 end TauCeti
