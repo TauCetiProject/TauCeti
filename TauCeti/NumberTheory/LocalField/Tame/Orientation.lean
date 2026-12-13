@@ -217,6 +217,25 @@ theorem orientation_def (s : ZMod f → Perm (Fin n)) (j : ZMod (niveau s)) :
 theorem orientation_neg_one (s : ZMod f → Perm (Fin n)) : orientation s (-1) = 1 := by
   simp [orientation_def]
 
+/-- The orientation at `f′ - 1 - m` is `s′_{or,-1-m} = s₁⁻¹ ⋯ s_m⁻¹ = (s_m ⋯ s₁)⁻¹`. -/
+@[simp]
+theorem orientation_neg_one_sub_natCast (s : ZMod f → Perm (Fin n)) (m : ℕ) :
+    orientation s (-1 - m) = (partialPerm s m)⁻¹ := by
+  simp [orientation_def]
+
+/-- One step of the orientation: `s′_{or,j} = s′_{or,j+1} s_{f′-1-j}⁻¹`, with `f′ - 1 - j`
+represented in `[0, f′)` and read modulo `f`. -/
+theorem orientation_eq_orientation_add_one_mul [NeZero f] (s : ZMod f → Perm (Fin n))
+    (j : ZMod (niveau s)) :
+    orientation s j = orientation s (j + 1) * (s ((-1 - j).val : ZMod f))⁻¹ := by
+  obtain ⟨m, rfl⟩ : ∃ m : ℕ, j = -1 - ((m + 1 : ℕ) : ZMod (niveau s)) :=
+    ⟨(-1 - j - 1).val, by push_cast [ZMod.natCast_zmod_val]; ring⟩
+  have h : -1 - ((m + 1 : ℕ) : ZMod (niveau s)) + 1 = -1 - (m : ZMod (niveau s)) := by
+    push_cast
+    ring
+  rw [h, orientation_neg_one_sub_natCast, orientation_neg_one_sub_natCast, sub_sub_cancel,
+    ZMod.val_natCast, natCast_mod_niveau, partialPerm_succ, mul_inv_rev]
+
 /-- `s′_{or,j+kf} = s_τ ^ k s′_{or,j}`. -/
 theorem orientation_add_mul_f (s : ZMod f → Perm (Fin n)) (j : ZMod (niveau s)) (k : ℕ) :
     orientation s (j + k * f) = typePerm s ^ k * orientation s j := by
