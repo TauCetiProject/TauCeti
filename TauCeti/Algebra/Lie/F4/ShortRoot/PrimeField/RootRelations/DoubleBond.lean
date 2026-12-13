@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.Root.Subgroup
 public import TauCeti.Algebra.Lie.F4.ShortRoot.RootRelations.DoubleBond
 import TauCeti.Algebra.CharP.Two
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Weyl.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.RingTheory.SimpleRing.Basic
 
@@ -296,44 +297,34 @@ theorem weightTorusPoints_conj_doubleBondUnipotentPoints (s : Fin 4 → Aˣ) (a 
       doubleBondUnipotentPoints A (((s 1 ^ 2 / (s 0 * s 2 ^ 2) : Aˣ) : A) * a)
         (((s 2 ^ 2 / (s 1 * s 3) : Aˣ) : A) * b) (((s 1 / (s 0 * s 3) : Aˣ) : A) * c)
         (((s 2 ^ 2 / (s 0 * s 3 ^ 2) : Aˣ) : A) * e) := by
-  -- The torus points that the simple reflections at the nodes `1` and `2` carry to `s`.
-  have h₁ : weylWordPoint [1] A *
-      weightTorusPoints A ![s 0, (s 1)⁻¹ * (s 0 * s 2 ^ 2), s 2, s 3] *
-        (weylWordPoint [1] A)⁻¹ = weightTorusPoints A s := by
-    have h := simpleWeylPoint_conj_weightTorusPoints 1 A
-      ![s 0, (s 1)⁻¹ * (s 0 * s 2 ^ 2), s 2, s 3]
-    simp only [DynkinType.geckSimpleReflectionTorusPoint_F4] at h
-    rw [weylWordPoint_cons, weylWordPoint_nil, mul_one, h]
-    congr 1; funext j
-    fin_cases j <;> apply Additive.ofMul.injective <;> simp [ofMul_mul, ofMul_inv, ofMul_pow]
-    abel
-  have h₂ : weylWordPoint [2] A *
-      weightTorusPoints A ![s 0, s 1, (s 2)⁻¹ * (s 1 * s 3), s 3] *
-        (weylWordPoint [2] A)⁻¹ = weightTorusPoints A s := by
-    have h := simpleWeylPoint_conj_weightTorusPoints 2 A
-      ![s 0, s 1, (s 2)⁻¹ * (s 1 * s 3), s 3]
-    simp only [DynkinType.geckSimpleReflectionTorusPoint_F4] at h
-    rw [weylWordPoint_cons, weylWordPoint_nil, mul_one, h]
-    congr 1; funext j
-    fin_cases j <;> apply Additive.ofMul.injective <;> simp [ofMul_mul, ofMul_inv]
-    abel
-  -- The values of the simple roots `α₂` and `α₁` at these two points.
-  have hc : (s 2 ^ 2 / ((s 1)⁻¹ * (s 0 * s 2 ^ 2) * s 3) : Aˣ) = s 1 / (s 0 * s 3) := by
+  -- The values at `s` of the roots `α₁ + α₂` and `α₁ + 2α₂`: they are the reflections of `α₂` at
+  -- the node `1` and of `α₁` at the node `2`.
+  have hc : torusCharacter s
+      ((DynkinType.F4.simplyConnectedRootDatum DynkinType.valid_F4).root
+        (DynkinType.F4.geckWeylRootIndex DynkinType.valid_F4 ([1] : List (Fin 4)) (2 : Fin 4))) =
+      s 1 / (s 0 * s 3) := by
+    refine (DynkinType.torusCharacter_root_geckWeylRootIndex_singleton_F4 1 2 s).trans
+      ((DynkinType.torusCharacter_root_simpleIndex_F4 2 _).trans ?_)
     apply Additive.ofMul.injective
     simp [ofMul_mul, ofMul_inv, ofMul_pow, ofMul_div]
     abel
-  have he : (s 1 ^ 2 / (s 0 * ((s 2)⁻¹ * (s 1 * s 3)) ^ 2) : Aˣ) = s 2 ^ 2 / (s 0 * s 3 ^ 2) := by
+  have he : torusCharacter s
+      ((DynkinType.F4.simplyConnectedRootDatum DynkinType.valid_F4).root
+        (DynkinType.F4.geckWeylRootIndex DynkinType.valid_F4 ([2] : List (Fin 4)) (1 : Fin 4))) =
+      s 2 ^ 2 / (s 0 * s 3 ^ 2) := by
+    refine (DynkinType.torusCharacter_root_geckWeylRootIndex_singleton_F4 2 1 s).trans
+      ((DynkinType.torusCharacter_root_simpleIndex_F4 1 _).trans ?_)
     apply Additive.ofMul.injective
     simp [ofMul_mul, ofMul_inv, ofMul_pow, ofMul_div]
     abel
   have hx₁ := weightTorusPoints_conj_rootSubgroupPoints_inl 1 A s (.ofAdd a)
   have hx₂ := weightTorusPoints_conj_rootSubgroupPoints_inl 2 A s (.ofAdd b)
-  have hy := weightTorusPoints_conj_weylRootSubgroupPoints_of_conj [1] 2 A h₁ (.ofAdd c)
-  have hz := weightTorusPoints_conj_weylRootSubgroupPoints_of_conj [2] 1 A h₂ (.ofAdd e)
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, toAdd_ofAdd]
-    at hx₁ hx₂ hy hz
-  rw [doubleBondUnipotentPoints_def, doubleBondUnipotentPoints_def, ← hc, ← he, ← hx₁, ← hx₂,
-    ← hy, ← hz]
+  have hy := (weightTorusPoints_conj_weylRootSubgroupPoints [1] 2 A s (.ofAdd c)).trans
+    (congrArg (fun χ : Aˣ ↦ weylRootSubgroupPoints [1] 2 A (.ofAdd ((χ : A) * c))) hc)
+  have hz := (weightTorusPoints_conj_weylRootSubgroupPoints [2] 1 A s (.ofAdd e)).trans
+    (congrArg (fun χ : Aˣ ↦ weylRootSubgroupPoints [2] 1 A (.ofAdd ((χ : A) * e))) he)
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, toAdd_ofAdd] at hx₁ hx₂
+  rw [doubleBondUnipotentPoints_def, doubleBondUnipotentPoints_def, ← hx₁, ← hx₂, ← hy, ← hz]
   group
 
 /-- **The unipotent subgroup of the double bond**: the elements of the carrier that are products

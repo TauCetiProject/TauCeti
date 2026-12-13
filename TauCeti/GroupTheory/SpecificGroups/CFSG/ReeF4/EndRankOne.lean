@@ -331,9 +331,11 @@ theorem fixedTorus_conj_fixedEndRankOne_upper_transvection
         (d.fixedTorus h)⁻¹ =
       d.fixedEndRankOne (transvection (by decide : (0 : Fin 2) ≠ 1) (↑(h.1 ^ 2 / h.2) * t)) := by
   apply Subtype.ext
-  rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, coe_fixedTorus,
-    coe_fixedEndRankOne_upper_transvection, coe_fixedEndRankOne_upper_transvection, ← conj_mul,
-    weightTorusPoints_conj_rootSubgroupPoints_inl, weightTorusPoints_conj_rootSubgroupPoints_inl]
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, coe_fixedTorus,
+    coe_fixedEndRankOne_upper_transvection]
+  -- Conjugation distributes over the two commuting root elements.
+  rw [← conj_mul, weightTorusPoints_conj_rootSubgroupPoints_inl,
+    weightTorusPoints_conj_rootSubgroupPoints_inl]
   simp [mul_pow, div_pow, ← pow_mul, mul_comm]
 
 /-- The torus element of parameters `(a, b)` of the Ree group `²F₄(q)` sends the lower
@@ -346,9 +348,11 @@ theorem fixedTorus_conj_fixedEndRankOne_lower_transvection
         (d.fixedTorus h)⁻¹ =
       d.fixedEndRankOne (transvection (by decide : (1 : Fin 2) ≠ 0) (↑(h.2 / h.1 ^ 2) * t)) := by
   apply Subtype.ext
-  rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, coe_fixedTorus,
-    coe_fixedEndRankOne_lower_transvection, coe_fixedEndRankOne_lower_transvection, ← conj_mul,
-    weightTorusPoints_conj_rootSubgroupPoints_inr, weightTorusPoints_conj_rootSubgroupPoints_inr]
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, coe_fixedTorus,
+    coe_fixedEndRankOne_lower_transvection]
+  -- Conjugation distributes over the two commuting root elements.
+  rw [← conj_mul, weightTorusPoints_conj_rootSubgroupPoints_inr,
+    weightTorusPoints_conj_rootSubgroupPoints_inr]
   simp [mul_pow, div_pow, ← pow_mul, mul_comm]
 
 /-- **The end-node Weyl representative of the Ree group is the image of the standard Weyl element

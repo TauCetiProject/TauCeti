@@ -367,8 +367,8 @@ theorem fixedTorus_conj_fixedMiddleUnipotent (h : d.val.fixedFieldˣ × d.val.fi
         (↑(h.2 / h.1 ^ (2 ^ d.toSuzukiReeIndex.halfExponent + 1)) * s) := by
   obtain ⟨hb, hc, hg⟩ := d.exists_eq_fixedMiddleUnipotent
     (g := d.fixedTorus h * d.fixedMiddleUnipotent t s * (d.fixedTorus h)⁻¹) (by
-      rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, coe_fixedTorus,
-        coe_fixedMiddleUnipotent, weightTorusPoints_conj_doubleBondUnipotentPoints])
+      simp only [Subgroup.coe_mul, Subgroup.coe_inv, coe_fixedTorus, coe_fixedMiddleUnipotent]
+      exact weightTorusPoints_conj_doubleBondUnipotentPoints _ _ _ _ _ _)
   rw [hg, fixedMiddleUnipotent_inj]
   -- The two parameters are the values of the roots `α₂` and `α₁ + α₂` at `(a, b, b^θ, a^θ)`.
   refine ⟨Subtype.ext ?_, Subtype.ext ?_⟩
@@ -379,6 +379,7 @@ theorem fixedTorus_conj_fixedMiddleUnipotent (h : d.val.fixedFieldˣ × d.val.fi
 root group at the orbit `{α₁, α₂}`: with `θ = 2^m` for the parameter `q = 2^(2m+1)`, and `λ` and
 `μ` the two factors by which the torus element scales the parameters, the commutator with
 `u(t, s)` is `u((λ + 1) t, (μ + 1) s + (λ + 1) t^(2θ + 1))`. -/
+@[simp]
 theorem commutatorElement_fixedTorus_fixedMiddleUnipotent
     (h : d.val.fixedFieldˣ × d.val.fixedFieldˣ) (t s : d.val.fixedField) :
     ⁅d.fixedTorus h, d.fixedMiddleUnipotent t s⁆ =
