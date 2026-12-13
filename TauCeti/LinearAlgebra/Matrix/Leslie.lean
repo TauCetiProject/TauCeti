@@ -125,14 +125,15 @@ section Charpoly
 
 variable [CommRing R]
 
-/-- The minor of `charmatrix (leslie (n + 1) f s)` without its first row and its last column is
-upper triangular with the diagonal entries `-C (s 0), ..., -C (s (n - 1))`. -/
+/-- The minor of `charmatrix (leslie (n + 1) f s)` without its first row and its last column has
+the determinant `(-1) ^ n * C (survivorship s n)`. -/
 private theorem det_submatrix_succ_castSucc_charmatrix_leslie (n : ℕ) (f s : ℕ → R) :
     ((leslie (n + 1) f s).charmatrix.submatrix Fin.succ Fin.castSucc).det =
       (-1) ^ n * C (survivorship s n) := by
   have hne (i j : Fin n) (h : (j : ℕ) ≤ i) : (Fin.succ i) ≠ Fin.castSucc j := by
     rw [Ne, Fin.ext_iff, Fin.val_succ, Fin.val_castSucc]
     omega
+  -- The minor is upper triangular with the diagonal entries `-C (s 0), ..., -C (s (n - 1))`.
   rw [det_of_isUpperTriangular]
   · have hdiag (i : Fin n) : (leslie (n + 1) f s).charmatrix (Fin.succ i) (Fin.castSucc i) =
         -C (s i) := by
