@@ -67,7 +67,7 @@ theorem eigencharacter_apply_eq_one_of_valuation_sub_lt_one (ρ : Representation
       ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype))
     (hU : ∀ t : m → Kˣ, Monotone (fun i ↦ Valued.v (t i : K)) →
-      ρ.uOperator _ hI (TauCeti.diagGL t) v = (TauCeti.shiftedTorusChar ν ξ t : R) • v)
+      ρ.uOperator _ hI (GeneralLinearGroup.diagonal t) v = (TauCeti.shiftedTorusChar ν ξ t : R) • v)
     {y : Kˣ} (hy : Valued.v ((y : K) - 1) < 1) (i : m) :
     ξ i y = 1 := by
   let A := (Valued.v (R := K)).valuationSubring
@@ -76,7 +76,7 @@ theorem eigencharacter_apply_eq_one_of_valuation_sub_lt_one (ρ : Representation
   have hyA : A.valuation ((y : K) - 1) < 1 :=
     (Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).lt_one_iff_lt_one.mp hy
   let t : m → Kˣ := Pi.mulSingle i y
-  have hmem : TauCeti.diagGL t ∈
+  have hmem : GeneralLinearGroup.diagonal t ∈
       (TauCeti.iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) :=
     (TauCeti.diagGL_mem_map_iwahoriOne_iff A).mpr fun j ↦ by
       rcases eq_or_ne j i with rfl | hj
@@ -114,7 +114,7 @@ theorem eigencharacter_apply_pow_card_sub_one_eq_one (ρ : Representation R (GL 
       ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype))
     (hU : ∀ t : m → Kˣ, Monotone (fun i ↦ Valued.v (t i : K)) →
-      ρ.uOperator _ hI (TauCeti.diagGL t) v = (TauCeti.shiftedTorusChar ν ξ t : R) • v)
+      ρ.uOperator _ hI (GeneralLinearGroup.diagonal t) v = (TauCeti.shiftedTorusChar ν ξ t : R) • v)
     {y : Kˣ} (hy : Valued.v (y : K) = 1) (i : m) :
     ξ i (y ^ (Nat.card (IsLocalRing.ResidueField (Valued.v (R := K)).valuationSubring) - 1)) =
       1 := by

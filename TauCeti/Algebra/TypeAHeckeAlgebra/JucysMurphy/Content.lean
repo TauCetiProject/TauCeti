@@ -295,6 +295,12 @@ theorem additiveContent_natCast_ne_zero_of_pos [LinearOrder R] [IsStrictOrderedR
   simpa only [additiveContent_zero] using
     (strictMono_additiveContent hQ (Int.natCast_pos.mpr hd)).ne'
 
+/-- Squares of positive parameters have nonzero additive contents at positive natural indices. -/
+theorem additiveContent_sq_ne_zero [LinearOrder R] [IsStrictOrderedRing R]
+    {q : R} (hq : 0 < q) {m : ℕ} :
+    ∀ d : ℕ, 0 < d → d ≤ m → additiveContent (q ^ 2) d ≠ 0 :=
+  fun _ hd _ => additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd
+
 /-- The positive-real additive content family is continuous through `Q = 1`. -/
 @[fun_prop]
 theorem continuousOn_additiveContent_pos (c : ℤ) :

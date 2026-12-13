@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Pi
 import Mathlib.Data.Matrix.Basis
 import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.Analysis.Matrix.ProjectionKZero
+import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
 import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Stability
 
 /-!
