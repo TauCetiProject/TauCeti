@@ -338,7 +338,7 @@ theorem CubeBound.burkholderEnvelope_smul_smul_of_norm_eq_one {p : ℝ} (hp : 0 
 
 /-- The Burkholder envelope is nonpositive on each phase diagonal. This permits
 transforming an arbitrary initial value as well as the martingale differences. -/
-theorem CubeBound.burkholderEnvelope_smul_le_zero {q : ℝ} (hq : 0 < q)
+theorem CubeBound.burkholderEnvelope_smul_nonpos {q : ℝ} (hq : 0 < q)
     (hC : CubeBound 𝕜 E (.ofReal q) C) (x : E) {c : 𝕜} (hc : ‖c‖ = 1) :
     burkholderEnvelope 𝕜 q C x (c • x) ≤ 0 := by
   have h := (hC.zigzagConcave_burkholderEnvelope hq).concaveOn (0 : E) 0 hc

@@ -70,7 +70,7 @@ theorem CubeBound.eLpNorm_scalarTransform_le_of_simple [IsFiniteMeasure μ]
     rw [SimpleFunc.coe_predictableTransform]
     congr 1
     funext k
-    cases k <;> rfl
+    cases k <;> funext _ <;> simp [a₀, a, SimpleFunc.coe_const]
   by_cases hp : p = 0
   · subst p
     have hψ := ((ψ n).stronglyMeasurable.mono (F.le n)).aestronglyMeasurable (μ := μ)
@@ -93,7 +93,7 @@ theorem CubeBound.eLpNorm_scalarTransform_le_of_simple [IsFiniteMeasure μ]
     (fun j _ _ ↦ .of_forall fun ω ↦ SimpleFunc.predictableTransform_succ_apply _ φ a j ω)
     (integral_nonpos_of_ae (.of_forall fun ω ↦
       by simpa [ψ, a₀, φ] using
-        hCp.burkholderEnvelope_smul_le_zero hp0 (f 0 ω) (hc 0 (Nat.zero_le n))))
+        hCp.burkholderEnvelope_smul_nonpos hp0 (f 0 ω) (hc 0 (Nat.zero_le n))))
   simpa only [Measure.restrict_univ, hcoe, φ, SimpleFunc.coe_mk] using hbound
 
 /-- A cube bound controls every deterministic phase transform of a martingale on a cover,
@@ -105,10 +105,8 @@ theorem CubeBound.eLpNorm_scalarTransform_le
     [SigmaFinite (μ.trim (F.le 0))] {n : ℕ} (hL : MemLp (f n) p μ)
     (c : ℕ → 𝕜) (hc : ∀ j ≤ n, ‖c j‖ = 1) :
     eLpNorm (scalarTransform (fun j _ ↦ c j) f n) p μ ≤ C * eLpNorm (f n) p μ := by
-  have hlevels (j : ℕ) (hj : j ≤ n) : MemLp (f j) p μ := by
-    have : SigmaFinite (μ.trim (F.le j)) :=
-      sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))
-    exact hf.memLp_of_le hj hp hL
+  have hlevels (j : ℕ) (hj : j ≤ n) : MemLp (f j) p μ :=
+    hf.memLp_of_le_of_sigmaFinite_zero hj hp hL
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
   obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_pos_mul_lt
     (a := (C : ℝ≥0∞) + (1 + 2 * n)) (by finiteness) (ENNReal.coe_pos.2 hε).ne'
@@ -192,21 +190,10 @@ theorem CubeBound.eLpNorm_scalarTransform_le_of_norm_le_one
     [SigmaFinite (μ.trim (F.le 0))] {n : ℕ} (hL : MemLp (f n) p μ)
     (c : ℕ → 𝕜) (hc : ∀ j ≤ n, ‖c j‖ ≤ 1) :
     eLpNorm (scalarTransform (fun j _ ↦ c j) f n) p μ ≤ C * eLpNorm (f n) p μ := by
-  have hmem (j : ℕ) (hj : j ≤ n) : MemLp (f j) p μ := by
-    have : SigmaFinite (μ.trim (F.le j)) :=
-      sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))
-    exact hf.memLp_of_le hj hp hL
-  have hd (j : ℕ) (hj : j ∈ Finset.range (n + 1)) : MemLp (jumpDiff f j) p μ := by
-    cases j with
-    | zero =>
-      have hz : jumpDiff f 0 = f 0 := funext (jumpDiff_zero f)
-      rw [hz]
-      exact hmem 0 (Nat.zero_le n)
-    | succ j =>
-      have hs : jumpDiff f (j + 1) = f (j + 1) - f j := funext (jumpDiff_succ f j)
-      rw [hs]
-      exact (hmem (j + 1) (by simpa using hj)).sub
-        (hmem j (by have := Finset.mem_range.mp hj; omega))
+  have hmem (j : ℕ) (hj : j ≤ n) : MemLp (f j) p μ :=
+    hf.memLp_of_le_of_sigmaFinite_zero hj hp hL
+  have hd (j : ℕ) (hj : j ∈ Finset.range (n + 1)) : MemLp (jumpDiff f j) p μ :=
+    memLp_jumpDiff hmem (by simpa using hj)
   have hsum (a : ℕ → 𝕜) : (∑ j ∈ Finset.range (n + 1), a j • jumpDiff f j) =
       scalarTransform (fun j _ ↦ a j) f n := by
     ext ω
