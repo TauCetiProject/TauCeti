@@ -33,9 +33,9 @@ and on the power `t ↦ t ^ (-1 / p)`, which lies in weak `Lᵖ` but not in `L�
   gauge exactly `p'` (`eLorentzNorm_hardyAverage_rpow_neg_inv`), and `p'` is the least constant
   in the weak bound for `hardyAverage` (`isLeast_eLorentzNorm_hardyAverage_le`).
 
-Hence the weak Marcinkiewicz constant `p' A ^ (1 / p) B ^ (1 / p')` cannot be lowered, for any
+Hence the factor `p'` in the weak Marcinkiewicz bound cannot be lowered at `A = B = 1`, for any
 `1 < p < ∞`. On `Lᵖ` the strong form gives `‖hardyAverage f‖_p ≤ p' ‖f‖_p`, which is Hardy's
-inequality with its best constant (`TauCeti.hardy_le`).
+inequality (`TauCeti.hardy_le`), with optimality proved in `TauCeti.hardy_sharp`.
 
 ## References
 
@@ -138,7 +138,7 @@ theorem hardyAverage_ae_le_eLpNormEssSup (g : ℝ → ℝ) :
           ENNReal.ofReal_one, mul_one]
 
 /-- **The weak Marcinkiewicz bound for the Hardy averaging operator.** For `1 < p < ∞` and
-`f ∈ L^{p, ∞}(0, ∞)`, `‖hardyAverage f‖_{p, ∞} ≤ p' ‖f‖_{p, ∞}` with `p' = p / (p - 1)`: the
+`g ∈ L^{p, ∞}(0, ∞)`, `‖hardyAverage g‖_{p, ∞} ≤ p' ‖g‖_{p, ∞}` with `p' = p / (p - 1)`: the
 constants of weak type `(1, 1)` and of `L^∞` are both `1`. -/
 theorem eLorentzNorm_hardyAverage_le (hp : 1 < p)
     (hf : MemLorentz g (ENNReal.ofReal p) ∞ (volume.restrict (Ioi 0))) :
@@ -183,16 +183,18 @@ theorem eLorentzNorm_hardyAverage_rpow_neg_inv (hp : 1 < p) :
       ENNReal.ofReal_mul (div_pos hp0 (sub_pos.2 hp)).le]
   have hmeas : AEStronglyMeasurable (fun t : ℝ => t ^ (-p⁻¹)) (volume.restrict (Ioi 0)) :=
     (measurable_id.pow_const _).aestronglyMeasurable
-  have h := eLorentzNorm_rpow_neg_inv_Ioi (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top
-  rw [ENNReal.toReal_inv, ENNReal.toReal_ofReal hp0.le] at h
+  have h : eLorentzNorm (fun t : ℝ => t ^ (-p⁻¹)) (ENNReal.ofReal p) ∞
+      (volume.restrict (Ioi 0)) = 1 := by
+    simpa only [ENNReal.toReal_inv, ENNReal.toReal_ofReal hp0.le] using
+      eLorentzNorm_rpow_neg_inv_Ioi (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top
   rw [eLorentzNorm_congr_ae hae, eLorentzNorm_const_mul_ennreal _ hmeas.eNorm.aestronglyMeasurable,
     eLorentzNorm_eNorm hmeas, h, mul_one]
 
 /-- **The weak Marcinkiewicz constant is attained.** For `1 < p < ∞`, `p' = p / (p - 1)` is the
 least constant `C` with `‖hardyAverage f‖_{p, ∞} ≤ C ‖f‖_{p, ∞}` for every `f ∈ L^{p, ∞}(0, ∞)`.
-Since `hardyAverage` has weak type `(1, 1)` and `L^∞` constants `1`, the constant
-`p' A ^ (1 / p) B ^ (1 / p')` of
-`TauCeti.eLorentzNorm_top_le_of_mul_meas_lt_le_of_le_eLpNormEssSup_of_memLorentz` cannot be lowered.
+Since `hardyAverage` has weak type `(1, 1)` and `L^∞` constants `1`, the factor `p'` of
+`TauCeti.eLorentzNorm_top_le_of_mul_meas_lt_le_of_le_eLpNormEssSup_of_memLorentz` cannot be lowered
+at `A = B = 1`.
 The extremal function `t ↦ t ^ (-1 / p)` is not in `Lᵖ`. -/
 theorem isLeast_eLorentzNorm_hardyAverage_le (hp : 1 < p) :
     IsLeast {C : ℝ≥0∞ | ∀ f : ℝ → ℝ,
@@ -202,12 +204,14 @@ theorem isLeast_eLorentzNorm_hardyAverage_le (hp : 1 < p) :
       (ENNReal.ofReal (p / (p - 1))) := by
   refine ⟨fun f hf => eLorentzNorm_hardyAverage_le hp hf, fun C hC => ?_⟩
   have hp0 : 0 < p := one_pos.trans hp
-  have h := eLorentzNorm_rpow_neg_inv_Ioi (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top
-  rw [ENNReal.toReal_inv, ENNReal.toReal_ofReal hp0.le] at h
-  have hf := memLorentz_rpow_neg_inv_smul_Ioi (E := ℝ)
-    (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top 1
-  rw [ENNReal.toReal_inv, ENNReal.toReal_ofReal hp0.le] at hf
-  simp only [smul_eq_mul, mul_one] at hf
+  have h : eLorentzNorm (fun t : ℝ => t ^ (-p⁻¹)) (ENNReal.ofReal p) ∞
+      (volume.restrict (Ioi 0)) = 1 := by
+    simpa only [ENNReal.toReal_inv, ENNReal.toReal_ofReal hp0.le] using
+      eLorentzNorm_rpow_neg_inv_Ioi (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top
+  have hf : MemLorentz (fun t : ℝ => t ^ (-p⁻¹)) (ENNReal.ofReal p) ∞
+      (volume.restrict (Ioi 0)) := by
+    rw [memLorentz_iff, h]
+    exact ENNReal.one_lt_top
   simpa only [eLorentzNorm_hardyAverage_rpow_neg_inv hp, h, mul_one] using hC _ hf
 
 end TauCeti.Examples.MarcinkiewiczHardy

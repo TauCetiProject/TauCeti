@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Superlevel
 public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.TruncationMoments
 import TauCeti.Analysis.MeanInequalities.TwoPowerSum
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Topology.Instances.ENNReal
@@ -56,8 +57,8 @@ is `c = e / B`, and the constant becomes `a(s, p) (B / e) ^ (p - s) d ^ (-s) A�
 every scale is admissible, and for finite `A₀` the constants tend to `0` as `c → ∞`, so the same
 formula holds. This gives optimized strong and weak bounds alike. For `s = 1` and
 `θ = 1 - 1 / p` the `p`-th root of the constant is `p' A₀ ^ (1 / p) B ^ (1 / p')`, so both norm
-bounds have this factor. The Hardy averaging operator attains it in the weak bound
-(`TauCeti.Examples.MarcinkiewiczHardy.isLeast_eLorentzNorm_hardyAverage_le`).
+bounds have this factor. At `A₀ = B = 1`, the Hardy averaging operator attains `p'` in the weak
+bound (`TauCeti.Examples.MarcinkiewiczHardy.isLeast_eLorentzNorm_hardyAverage_le`).
 
 Writing the weak-type constants between two finite exponents as `A₀ = Aₛ ^ s` and `A₁ = Aᵣ ^ r`
 and taking `d = 1 - θ`, `e = θ`, the factors `d ^ (-s)` and `e ^ (-r)` combine with `Aₛ` and
@@ -841,29 +842,27 @@ private theorem ofReal_gamma_mul_div_rpow_mul_eq {B : ℝ} (hp : 1 < p) (hB : 0 
   have hp1 : 0 < p - 1 := sub_pos.2 hp
   have hq : 0 < p / (p - 1) := div_pos hp0 hp1
   -- `Γ(2) Γ(p - 1) / Γ(p) = 1 / (p - 1)`, `B / (1 - 1 / p) = p' B` and `(1 / p) ^ (-1) = p`.
-  have hΓ : Real.Gamma (1 + 1) * Real.Gamma (p - 1) / Real.Gamma p = (p - 1)⁻¹ := by
-    have h := Real.Gamma_add_one hp1.ne'
-    rw [sub_add_cancel] at h
-    rw [one_add_one_eq_two, Real.Gamma_two, one_mul, h,
-      div_mul_cancel_right₀ (Real.Gamma_pos_of_pos hp1).ne']
+  have hΓ := gamma_one_add_one_mul_gamma_sub_one_div_gamma hp
   have he : B / (1 - p⁻¹) = p / (p - 1) * B := by
     field_simp
   have hpow : (p / (p - 1) * B ^ (1 - p⁻¹)) ^ p = (p / (p - 1)) ^ p * B ^ (p - 1) := by
     rw [Real.mul_rpow hq.le (Real.rpow_nonneg hB _), ← Real.rpow_mul hB, sub_mul, one_mul,
       inv_mul_cancel₀ hp0.ne']
-  rw [hΓ, he, Real.rpow_neg_one, inv_inv, mul_comm A₀, ← mul_assoc,
-    ← ENNReal.ofReal_mul (by positivity), hpow, Real.mul_rpow hq.le hB, Real.rpow_sub_one hq.ne' p]
-  congr 2
-  field_simp
-
-/-- From a bound on `p`-th powers with the constant `C ^ p A₀`, the bound with `C A₀ ^ (1 / p)`. -/
-private theorem le_ofReal_mul_rpow_inv_mul_of_rpow_le {X Y : ℝ≥0∞} {C : ℝ} (hp : 0 < p)
-    (hC : 0 ≤ C) (h : X ^ p ≤ ENNReal.ofReal (C ^ p) * A₀ * Y ^ p) :
-    X ≤ ENNReal.ofReal C * A₀ ^ p⁻¹ * Y := by
-  rw [← ENNReal.rpow_le_rpow_iff hp, ENNReal.mul_rpow_of_nonneg _ _ hp.le,
-    ENNReal.mul_rpow_of_nonneg _ _ hp.le, ENNReal.ofReal_rpow_of_nonneg hC hp.le,
-    ← ENNReal.rpow_mul, inv_mul_cancel₀ hp.ne', ENNReal.rpow_one]
-  exact h
+  have hconst :
+      Real.Gamma (1 + 1) * Real.Gamma (p - 1) / Real.Gamma p *
+          (B / (1 - p⁻¹)) ^ (p - 1) * (p⁻¹ ^ (-1 : ℝ)) =
+        (p / (p - 1) * B ^ (1 - p⁻¹)) ^ p := by
+    rw [hΓ, he, Real.rpow_neg_one, inv_inv, hpow, Real.mul_rpow hq.le hB,
+      Real.rpow_sub_one hq.ne' p]
+    field_simp
+  calc
+    _ = ENNReal.ofReal (Real.Gamma (1 + 1) * Real.Gamma (p - 1) / Real.Gamma p *
+        (B / (1 - p⁻¹)) ^ (p - 1) * (p⁻¹ ^ (-1 : ℝ))) * A₀ := by
+      simp only [ENNReal.ofReal_mul (by rw [hΓ, he]; positivity : 0 ≤
+        Real.Gamma (1 + 1) * Real.Gamma (p - 1) / Real.Gamma p *
+          (B / (1 - p⁻¹)) ^ (p - 1))]
+      ac_rfl
+    _ = _ := by rw [hconst]
 
 section WeakOneOne
 
@@ -898,12 +897,18 @@ theorem eLpNorm_le_of_mul_meas_lt_le_of_le_eLpNormEssSup_of_memLp
     hinfty hf one_pos hp hB (inv_pos.2 hp0)
     (sub_pos.2 (inv_lt_one_of_one_lt₀ hp)) (by rw [add_sub_cancel]) hA₀
   rw [ofReal_gamma_mul_div_rpow_mul_eq hp hB] at h
-  refine le_ofReal_mul_rpow_inv_mul_of_rpow_le hp0 (by positivity) ?_
   have hp' : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.2 hp0).ne'
-  rwa [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp' ENNReal.ofReal_ne_top hTf.aestronglyMeasurable,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp' ENNReal.ofReal_ne_top hf.aestronglyMeasurable,
-    ENNReal.toReal_ofReal hp0.le, one_div, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
-    inv_mul_cancel₀ hp0.ne', ENNReal.rpow_one, ENNReal.rpow_one]
+  have hnorm : eLpNorm (T f) (ENNReal.ofReal p) ν ^ p ≤
+      ENNReal.ofReal ((p / (p - 1) * B ^ (1 - p⁻¹)) ^ p) * A₀ *
+        eLpNorm f (ENNReal.ofReal p) μ ^ p := by
+    simpa only [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp' ENNReal.ofReal_ne_top
+        hTf.aestronglyMeasurable,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp' ENNReal.ofReal_ne_top hf.aestronglyMeasurable,
+      ENNReal.toReal_ofReal hp0.le, one_div, ENNReal.rpow_inv_rpow hp0.ne', eNorm_eq_self] using h
+  simpa only [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hp0.le),
+    ← ENNReal.ofReal_rpow_of_nonneg (by positivity : 0 ≤ p / (p - 1) * B ^ (1 - p⁻¹)) hp0.le,
+    ENNReal.rpow_rpow_inv hp0.ne'] using
+    ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow hp0 hnorm
 
 /-- **Marcinkiewicz interpolation between weak type `(1, 1)` and `L^∞`, weak form.** Under the
 hypotheses of `TauCeti.eLpNorm_le_of_mul_meas_lt_le_of_le_eLpNormEssSup_of_memLp`, for every
@@ -926,7 +931,10 @@ theorem eLorentzNorm_top_le_of_mul_meas_lt_le_of_le_eLpNormEssSup_of_memLorentz
     hinfty hf hTf one_pos hp hB (inv_pos.2 hp0)
     (sub_pos.2 (inv_lt_one_of_one_lt₀ hp)) (by rw [add_sub_cancel]) hA₀
   rw [ofReal_gamma_mul_div_rpow_mul_eq hp hB] at h
-  exact le_ofReal_mul_rpow_inv_mul_of_rpow_le hp0 (by positivity) h
+  simpa only [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hp0.le),
+    ← ENNReal.ofReal_rpow_of_nonneg (by positivity : 0 ≤ p / (p - 1) * B ^ (1 - p⁻¹)) hp0.le,
+    ENNReal.rpow_rpow_inv hp0.ne'] using
+    ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow hp0 h
 
 end WeakOneOne
 
