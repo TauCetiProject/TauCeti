@@ -20,9 +20,14 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 /-!
 # Integration of asymptotic relations
 
-Order relations and asymptotic equivalences at `+∞` may be integrated (NIST DLMF §2.1(ii)). For
-a decaying comparison function one integrates over the tail `(x, ∞)`; for a growing one, over
-`[a, x]`, and the fixed initial segment is negligible.
+Order relations and asymptotic equivalences at `+∞` with a power `x ^ ν` may be integrated (NIST
+DLMF §2.1(ii)). When the power is integrable on tails (`Re ν < -1`), a big-O or little-o relation
+passes to the tail integrals `∫ t in Ioi x`, and an equivalence `f ∼ x ^ ν` gives the equivalence
+of the tail integrals. When the primitive `∫ t in a..x` of the comparison function tends to `+∞`,
+a little-o relation passes to the primitives, and for `ν = -1` or `-1 < Re ν` an equivalence
+`f ∼ x ^ ν` gives the equivalence of the primitives, the fixed initial segment being negligible.
+These are the hypotheses of the results below; for a general comparison function, tail
+integrability alone does not preserve equivalence.
 
 ## Main results
 
@@ -31,7 +36,8 @@ a decaying comparison function one integrates over the tail `(x, ∞)`; for a gr
   (respectively `o(x ^ (r + 1))`). No regularity of `f` is needed; the content is in the case
   `r < -1`.
 * `Asymptotics.IsEquivalent.integral_Ioi_cpow` (DLMF 2.1.11): if `f(x) ∼ x ^ ν` with
-  `Re ν < -1`, then `∫ t in Ioi x, f t ∼ -x ^ (ν + 1) / (ν + 1)`.
+  `Re ν < -1` and `f` is a.e. strongly measurable on some tail `(a, ∞)`, then
+  `∫ t in Ioi x, f t ∼ -x ^ (ν + 1) / (ν + 1)`.
 * `Asymptotics.IsLittleO.intervalIntegral_of_tendsto_atTop`: a little-o relation passes to
   primitives when the primitive of the eventually nonnegative comparison function tends to
   `+∞`; `Asymptotics.IsLittleO.intervalIntegral_rpow` and
@@ -41,7 +47,7 @@ a decaying comparison function one integrates over the tail `(x, ∞)`; for a gr
   `f = O(x ^ ν)` is used),
   `Asymptotics.IsEquivalent.intervalIntegral_inv` (it is `∼ log x` if `ν = -1`) and
   `Asymptotics.IsEquivalent.intervalIntegral_cpow` (it is `∼ x ^ (ν + 1) / (ν + 1)` if
-  `-1 < Re ν`).
+  `-1 < Re ν`); these two assume that `f` is locally integrable on `[a, ∞)`.
 
 The statements of DLMF 2.1.11 and 2.1.12 and the proofs of the comparison of primitives are
 adapted from `DLMFMathlib/Analysis/Asymptotics/IntegralComparison.lean`,
@@ -114,13 +120,13 @@ theorem IsLittleO.integral_Ioi_rpow {f : ℝ → E} {r : ℝ} (h : f =o[atTop] f
         fun x ↦ Real.rpow_zero x)
 
 /-- **DLMF 2.1.11**: if `f(x) ∼ x ^ ν` at `+∞` with `Re ν < -1`, then
-`∫ t in Ioi x, f t ∼ -x ^ (ν + 1) / (ν + 1)`. For `f` continuous on `[a, ∞)` the measurability
-hypothesis holds. -/
+`∫ t in Ioi x, f t ∼ -x ^ (ν + 1) / (ν + 1)`, provided that `f` is a.e. strongly measurable on
+the tail `(a, ∞)` (for instance, continuous on `[a, ∞)`). -/
 theorem IsEquivalent.integral_Ioi_cpow {f : ℝ → ℂ} {ν : ℂ} {a : ℝ}
     (h : f ~[atTop] fun x : ℝ ↦ (x : ℂ) ^ ν)
     (hf : AEStronglyMeasurable f (volume.restrict (Ioi a))) (hν : ν.re < -1) :
     (fun x ↦ ∫ t in Ioi x, f t) ~[atTop] fun x : ℝ ↦ -(x : ℂ) ^ (ν + 1) / (ν + 1) := by
-  have hcpow := TauCeti.isBigO_ofReal_cpow_rpow (eventually_gt_atTop 0) ν
+  have hcpow := (TauCeti.isTheta_ofReal_cpow_rpow (eventually_gt_atTop 0) ν).isBigO
   have hfi := hasAntitoneBasis_atTop.tendsto_smallSets.eventually
     ((h.isBigO.trans hcpow).integrableAtFilter
       ⟨Ioi a, Ioi_mem_atTop a, hf⟩ (integrableAtFilter_rpow_atTop_iff.2 hν)).eventually
@@ -140,8 +146,8 @@ theorem IsEquivalent.integral_Ioi_cpow {f : ℝ → ℂ} {ν : ℂ} {a : ℝ}
 
 /-- **DLMF 2.1.12, convergent case**: if `f = O(x ^ ν)` at `+∞` with `Re ν < -1` (in particular
 if `f(x) ∼ x ^ ν`), then the primitive `∫ t in a..x, f t` tends to the constant
-`∫ t in Ioi a, f t`. No regularity of `f` is needed: if `f` is not integrable on some `[a, b]`,
-both sides are `0`. -/
+`∫ t in Ioi a, f t`. No regularity of `f` is needed: if `f` is not interval integrable on some
+`[a, b]`, then the primitive is `0` for all `x ≥ b` and the limit `∫ t in Ioi a, f t` is `0`. -/
 theorem IsBigO.tendsto_intervalIntegral_cpow {f : ℝ → E} {ν : ℂ} {a : ℝ}
     (h : f =O[atTop] fun x : ℝ ↦ (x : ℂ) ^ ν) (hν : ν.re < -1) :
     Tendsto (fun x ↦ ∫ t in a..x, f t) atTop (𝓝 (∫ t in Ioi a, f t)) := by
@@ -156,7 +162,7 @@ theorem IsBigO.tendsto_intervalIntegral_cpow {f : ℝ → E} {ν : ℂ} {a : ℝ
           fun t ht ↦ ⟨hk ht, hb ht⟩
     exact intervalIntegral_tendsto_integral_Ioi a
       ((hloc.integrableOn_of_isBigO_atTop
-        (h.trans (TauCeti.isBigO_ofReal_cpow_rpow (eventually_gt_atTop 0) ν))
+        (h.trans ((TauCeti.isTheta_ofReal_cpow_rpow (eventually_gt_atTop 0) ν).isBigO))
         (integrableAtFilter_rpow_atTop_iff.2 hν)).mono_set Ioi_subset_Ici_self) tendsto_id
   · obtain ⟨b, hab, hb⟩ := hf
     have hni : ¬IntegrableOn f (Ioi a) := fun hi ↦
@@ -178,8 +184,9 @@ private theorem isLittleO_intervalIntegral_of_not_intervalIntegrable {F : Type*}
 /-- **Integration of a little-o relation**: if `f = o(g)` at `+∞`, where `g` is real and
 eventually nonnegative and its primitive `∫ t in a..x, g t` tends to `+∞`, then
 `∫ t in a..x, f t = o(∫ t in a..x, g t)`. The fixed initial segment is negligible. No regularity
-is needed: `g` is interval integrable because its primitive is unbounded, and if `f` is not then
-its primitive vanishes eventually. -/
+is needed: if `g` failed to be interval integrable on some `[a, b]`, its primitive would be `0`
+for all `x ≥ b`, contradicting the limit `+∞`; and if `f` is not interval integrable on some
+`[a, b]`, its primitive is eventually `0`. -/
 theorem IsLittleO.intervalIntegral_of_tendsto_atTop {f : ℝ → E} {g : ℝ → ℝ} {a : ℝ}
     (h : f =o[atTop] g) (hg0 : ∀ᶠ t in atTop, 0 ≤ g t)
     (hG : Tendsto (fun x ↦ ∫ t in a..x, g t) atTop atTop) :
@@ -286,7 +293,8 @@ theorem IsEquivalent.intervalIntegral_cpow {f : ℝ → ℂ} {ν : ℂ} {a : ℝ
   have ho : (fun x ↦ ∫ t in a..x, (f t - (t : ℂ) ^ ν)) =o[atTop]
       fun x : ℝ ↦ (x : ℂ) ^ (ν + 1) / (ν + 1) :=
     (IsLittleO.intervalIntegral_rpow
-      (h.isLittleO.trans_isBigO (TauCeti.isBigO_ofReal_cpow_rpow (eventually_gt_atTop 0) ν))
+      (h.isLittleO.trans_isBigO
+        (TauCeti.isTheta_ofReal_cpow_rpow (eventually_gt_atTop 0) ν).isBigO)
       hν).trans_isBigO hO
   -- the constant of integration is negligible, since the leading term is unbounded
   have hc : (fun _ : ℝ ↦ (a : ℂ) ^ (ν + 1) / (ν + 1)) =o[atTop]

@@ -42,6 +42,9 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   `TauCeti.DiscreteSeries.isBlockRule_iff_of_floor`, and
   `TauCeti.DiscreteSeries.isBlockRule_iff_of_ceil`: symmetries, monotonicity in the gap,
   nonvanishing, and recentered and floor/ceiling characterizations.
+* `TauCeti.DiscreteSeries.IsMatchedPair`: the pairs of entries that a signed matching matches;
+  `.symm`, `.abs_lt`, and `.left_eq_of_isMatchedPair`, `.right_eq_of_isMatchedPair`: matched
+  partners are unique.
 
 ## References
 
@@ -53,6 +56,12 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   `New.IsBlockRule`, `New.isBlockRule_iff_isMatch`, `New.IsBlockRule.symm`, `.neg`, `.shift`,
   `New.isBlockRule_iff_of_offsets`, and `New.isBlockRule_iff_of_character`, at
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207>.
+* The matched pairs are adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
+  72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `grh/src/Lib/DiscreteSeries/Theta/FockDualPair.lean`, declarations
+  `New.FockDualPair.IsMatchedPair` and `New.FockDualPair.IsMatchedPair.swap`, and file
+  `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`, declarations
+  `New.IsMatch.col_eq_of_isMatchedPair` and `New.IsMatch.row_eq_of_isMatchedPair`.
 -/
 
 public section
@@ -295,6 +304,29 @@ structure IsBlockRule {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂]
     shiftedEntry γ' (card ι₂) l c = shiftedEntry γ (card ι₁) l' r →
     shiftedEntry γ' (card ι₂) l c < 0 → s c = -t r
 
+variable {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂] {gap : ℕ}
+  {s : ι₁ → ℤˣ} {t : ι₂ → ℤˣ} {γ γ' : ℤ} {l : ι₁ → ℤ} {l' : ι₂ → ℤ}
+
+/-- The entry `c` of `l` is **matched** with the entry `r` of `l'` when their shifted entries agree
+and, multiplied by the product `t r * s c` of their signs, exceed `|card ι₂ - card ι₁|`. These are
+the pairs of a signed matching `TauCeti.DiscreteSeries.IsMatching`. -/
+def IsMatchedPair (s : ι₁ → ℤˣ) (t : ι₂ → ℤˣ) (γ γ' : ℤ) (l : ι₁ → ℤ) (l' : ι₂ → ℤ) (c : ι₁)
+    (r : ι₂) : Prop :=
+  shiftedEntry γ (card ι₁) l' r = shiftedEntry γ' (card ι₂) l c ∧
+    |(card ι₂ : ℤ) - card ι₁| < (t r * s c : ℤˣ) * shiftedEntry γ (card ι₁) l' r
+
+/-- `TauCeti.DiscreteSeries.IsMatchedPair` unfolded. -/
+theorem isMatchedPair_iff {c : ι₁} {r : ι₂} :
+    IsMatchedPair s t γ γ' l l' c r ↔
+      shiftedEntry γ (card ι₁) l' r = shiftedEntry γ' (card ι₂) l c ∧
+        |(card ι₂ : ℤ) - card ι₁| < (t r * s c : ℤˣ) * shiftedEntry γ (card ι₁) l' r :=
+  Iff.rfl
+
+/-- Matched pairs are symmetric in the two spaces. -/
+theorem IsMatchedPair.symm {c : ι₁} {r : ι₂} (h : IsMatchedPair s t γ γ' l l' c r) :
+    IsMatchedPair t s γ' γ l' l r c :=
+  ⟨h.1.symm, by rw [abs_sub_comm, mul_comm (s c), ← h.1]; exact h.2⟩
+
 /-- The signed matching formulation of the block rule with separation `gap` between entries
 carrying different signs `s`/`t`. -/
 structure IsMatching {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂]
@@ -302,17 +334,12 @@ structure IsMatching {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂]
     extends IsValidParams gap s t l l' where
   /-- Each shifted entry of `l'` is matched or central. -/
   right_matched_or_central : ∀ r : ι₂,
-    (∃ c : ι₁, shiftedEntry γ (card ι₁) l' r = shiftedEntry γ' (card ι₂) l c ∧
-      |(card ι₂ : ℤ) - card ι₁| < (t r * s c : ℤˣ) * shiftedEntry γ (card ι₁) l' r) ∨
+    (∃ c : ι₁, IsMatchedPair s t γ γ' l l' c r) ∨
     |shiftedEntry γ (card ι₁) l' r| < (card ι₂ : ℤ) - card ι₁
   /-- Each shifted entry of `l` is matched or central. -/
   left_matched_or_central : ∀ c : ι₁,
-    (∃ r : ι₂, shiftedEntry γ (card ι₁) l' r = shiftedEntry γ' (card ι₂) l c ∧
-      |(card ι₂ : ℤ) - card ι₁| < (t r * s c : ℤˣ) * shiftedEntry γ (card ι₁) l' r) ∨
+    (∃ r : ι₂, IsMatchedPair s t γ γ' l l' c r) ∨
     |shiftedEntry γ' (card ι₂) l c| < (card ι₁ : ℤ) - card ι₂
-
-variable {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂] {gap : ℕ}
-  {s : ι₁ → ℤˣ} {t : ι₂ → ℤˣ} {γ γ' : ℤ} {l : ι₁ → ℤ} {l' : ι₂ → ℤ}
 
 /-- Parameter validity is symmetric in the two spaces. -/
 theorem IsValidParams.symm (h : IsValidParams gap s t l l') : IsValidParams gap t s l' l :=
@@ -327,15 +354,12 @@ theorem IsBlockRule.symm (h : IsBlockRule gap s t γ γ' l l') : IsBlockRule gap
 /-- Signed matching is symmetric in the two spaces. -/
 theorem IsMatching.symm (h : IsMatching gap s t γ γ' l l') : IsMatching gap t s γ' γ l' l :=
   ⟨h.toIsValidParams.symm,
-    fun c ↦ (h.left_matched_or_central c).imp_left fun ⟨r, heq, hlt⟩ ↦
-      ⟨r, heq.symm, by rwa [abs_sub_comm, mul_comm (s c), ← heq]⟩,
-    fun r ↦ (h.right_matched_or_central r).imp_left fun ⟨c, heq, hlt⟩ ↦
-      ⟨c, heq.symm, by rwa [abs_sub_comm, mul_comm (s c), ← heq]⟩⟩
+    fun c ↦ (h.left_matched_or_central c).imp_left fun ⟨r, hr⟩ ↦ ⟨r, hr.symm⟩,
+    fun r ↦ (h.right_matched_or_central r).imp_left fun ⟨c, hc⟩ ↦ ⟨c, hc.symm⟩⟩
 
 /-- When `card ι₁ ≤ card ι₂`, every index `c : ι₁` in a matching is paired with some `r : ι₂`. -/
 theorem IsMatching.exists_right_of_le (h : IsMatching gap s t γ γ' l l') (hle : card ι₁ ≤ card ι₂)
-    (c : ι₁) : ∃ r : ι₂, shiftedEntry γ (card ι₁) l' r = shiftedEntry γ' (card ι₂) l c ∧
-      |(card ι₂ : ℤ) - card ι₁| < (t r * s c : ℤˣ) * shiftedEntry γ (card ι₁) l' r :=
+    (c : ι₁) : ∃ r : ι₂, IsMatchedPair s t γ γ' l l' c r :=
   (h.left_matched_or_central c).resolve_right ((by omega : (card ι₁ : ℤ) - card ι₂ ≤ 0).trans
     (abs_nonneg _)).not_gt
 
@@ -351,11 +375,11 @@ private theorem isBlockRule_iff_isMatching_of_le (hle : card ι₁ ≤ card ι�
   · obtain ⟨hrows, hcols⟩ := right_matched_or_central_and_left_matched_of_image_eq_union hd.ge
       (shiftedEntry_injective h.right.injective) (hpar h.toIsValidParams)
       (by simpa [hd] using h.entries_of_le hle) h.sign_of_pos h.sign_of_neg
-    exact ⟨h.toIsValidParams, fun r ↦ by simpa [hdiff] using hrows r,
-      fun c ↦ Or.inl (by simpa [hdiff] using hcols c)⟩
+    exact ⟨h.toIsValidParams, fun r ↦ by simpa [hdiff, isMatchedPair_iff] using hrows r,
+      fun c ↦ Or.inl (by simpa [hdiff, isMatchedPair_iff] using hcols c)⟩
   · obtain ⟨hentries, hpos, hneg⟩ := image_eq_union_and_signs_of_right_matched_or_central hd.ge
       (shiftedEntry_injective h.right.injective) (fun r _ ↦ hpar h.toIsValidParams r)
-      (fun r ↦ by simpa [hdiff] using h.right_matched_or_central r)
+      (fun r ↦ by simpa [hdiff, isMatchedPair_iff] using h.right_matched_or_central r)
     exact ⟨h.toIsValidParams, fun _ ↦ by simpa [hd] using hentries, fun hge ↦ by
       have hzero : d = 0 := by omega
       simpa [hzero, Nat.sub_eq_zero_of_le hle] using hentries.symm, hpos, hneg⟩
@@ -396,7 +420,8 @@ theorem IsBlockRule.shift (h : IsBlockRule gap s t γ γ' l l') (u u' : ℤ) :
 /-- When `card ι₁ ≤ card ι₂` and the block rule holds, no shifted entry of `l` is zero. -/
 theorem IsBlockRule.shiftedEntry_ne_zero (h : IsBlockRule gap s t γ γ' l l')
     (hle : card ι₁ ≤ card ι₂) (c : ι₁) : shiftedEntry γ' (card ι₂) l c ≠ 0 := fun hzero ↦ by
-  obtain ⟨r, hr, hlt⟩ := (isBlockRule_iff_isMatching.1 h).exists_right_of_le hle c
+  obtain ⟨r, hr⟩ := (isBlockRule_iff_isMatching.1 h).exists_right_of_le hle c
+  obtain ⟨hr, hlt⟩ := isMatchedPair_iff.mp hr
   rw [hr, hzero, mul_zero] at hlt; exact (abs_nonneg _).not_gt hlt
 
 /-- Recentered characterization of the block rule for `card ι₁ ≤ card ι₂` at center `e` with
@@ -455,5 +480,33 @@ theorem isBlockRule_iff_of_ceil (e : ℤ) (hle : card ι₁ ≤ card ι₂) :
       (p' := -((card ι₂ % 2 : ℕ) : ℤ)) hle (by omega) (by omega)
 
 end
+
+/-! ### Matched pairs -/
+
+section Matched
+
+open Fintype Finset
+
+variable {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂]
+  {s : ι₁ → ℤˣ} {t : ι₂ → ℤˣ} {γ γ' : ℤ} {l : ι₁ → ℤ} {l' : ι₂ → ℤ}
+
+/-- A matched entry is not central: its shifted entry exceeds `|card ι₂ - card ι₁|` in absolute
+value. -/
+theorem IsMatchedPair.abs_lt {c : ι₁} {r : ι₂} (h : IsMatchedPair s t γ γ' l l' c r) :
+    |(card ι₂ : ℤ) - card ι₁| < |shiftedEntry γ (card ι₁) l' r| := by
+  refine h.2.trans_le ((le_abs_self _).trans_eq ?_)
+  rw [abs_mul, Int.abs_eq_natAbs, Int.units_natAbs, Nat.cast_one, one_mul]
+
+/-- If `l` is injective, an entry of `l'` is matched with at most one entry of `l`. -/
+theorem IsMatchedPair.left_eq_of_isMatchedPair (hl : l.Injective) {c d : ι₁} {r : ι₂}
+    (hc : IsMatchedPair s t γ γ' l l' c r) (hd : IsMatchedPair s t γ γ' l l' d r) : c = d :=
+  shiftedEntry_injective hl (hc.1.symm.trans hd.1)
+
+/-- If `l'` is injective, an entry of `l` is matched with at most one entry of `l'`. -/
+theorem IsMatchedPair.right_eq_of_isMatchedPair (hl' : l'.Injective) {c : ι₁} {r r' : ι₂}
+    (hr : IsMatchedPair s t γ γ' l l' c r) (hr' : IsMatchedPair s t γ γ' l l' c r') : r = r' :=
+  shiftedEntry_injective hl' (hr.1.trans hr'.1.symm)
+
+end Matched
 
 end TauCeti.DiscreteSeries

@@ -26,6 +26,8 @@ the coefficients are nonnegative, it is continuous, and it has right derivative
 
 ## Main results
 
+* `TauCeti.mul_rieszSum_div_eq_sum_max_of_floor_le`: the weighted Riesz sum as a sum of ramps up
+  to any cutoff `N ≥ ⌊a / w⌋₊`.
 * `TauCeti.mul_rieszSum_div_eq_sum_max`: the weighted Riesz sum as a sum of ramps in the weight.
 * `TauCeti.norm_rieszSum_sub_rieszSum_le`: Lipschitz bound in `y`.
 * `TauCeti.norm_mul_rieszSum_div_sub_mul_rieszSum_div_le`: Lipschitz bound in the weight.
@@ -48,6 +50,19 @@ open Finset
 
 namespace TauCeti
 
+/-- The weighted Riesz sum `w · S(a / w)`, `S = TauCeti.rieszSum c`, as a sum of ramps: for
+`0 < w` and every `N ≥ ⌊a / w⌋₊` it equals `∑_{1 ≤ n ≤ N} c(n) max (a / n - w) 0`. -/
+theorem mul_rieszSum_div_eq_sum_max_of_floor_le (c : ℕ → ℂ) {a w : ℝ} {N : ℕ} (hw : 0 < w)
+    (hN : ⌊a / w⌋₊ ≤ N) :
+    (w : ℂ) * rieszSum c (a / w) = ∑ n ∈ Icc 1 N, c n * ((max (a / n - w) 0 : ℝ) : ℂ) := by
+  rw [rieszSum_eq_sum_max_of_floor_le c hN, mul_sum]
+  refine sum_congr rfl fun n hn ↦ ?_
+  have hn : (n : ℝ) ≠ 0 := by
+    have := (mem_Icc.1 hn).1
+    positivity
+  have h : w * (a / w / n - 1) = a / n - w := by field_simp
+  rw [mul_left_comm, ← Complex.ofReal_mul, mul_max_of_nonneg _ _ hw.le, mul_zero, h]
+
 /-- The weighted Riesz sum `w' · S(a / w')`, `S = TauCeti.rieszSum c`, as a sum of ramps in the
 weight: for `0 < w ≤ w'` it equals `∑_{1 ≤ n ≤ a / w} c(n) max (a / n - w') 0`. -/
 theorem mul_rieszSum_div_eq_sum_max (c : ℕ → ℂ) {a w w' : ℝ} (hw : 0 < w) (hww' : w ≤ w') :
@@ -58,13 +73,7 @@ theorem mul_rieszSum_div_eq_sum_max (c : ℕ → ℂ) {a w w' : ℝ} (hw : 0 < w
     rcases le_total a 0 with ha | ha
     · simp [Nat.floor_of_nonpos (div_nonpos_of_nonpos_of_nonneg ha hw'.le)]
     · exact Nat.floor_le_floor (div_le_div_of_nonneg_left ha hw hww')
-  rw [rieszSum_eq_sum_max_of_floor_le c hN, mul_sum]
-  refine sum_congr rfl fun n hn ↦ ?_
-  have hn : (n : ℝ) ≠ 0 := by
-    have := (mem_Icc.1 hn).1
-    positivity
-  have h : w' * (a / w' / n - 1) = a / n - w' := by field_simp
-  rw [mul_left_comm, ← Complex.ofReal_mul, mul_max_of_nonneg _ _ hw'.le, mul_zero, h]
+  exact mul_rieszSum_div_eq_sum_max_of_floor_le c hw' hN
 
 /-- **Lipschitz bound for a Riesz sum.** For `z ≤ y`,
 `‖S(y) - S(z)‖ ≤ (∑_{1 ≤ n ≤ y} ‖c(n)‖ / n) (y - z)`, where `S = TauCeti.rieszSum c`. -/

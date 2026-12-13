@@ -86,13 +86,20 @@ variable {R σ : Type*}
 
 variable [CommRing R]
 
+/-- Modulo the squares of the variables, the class of every variable squares to zero. -/
+theorem quotient_mk_X_sq_span_range_X_sq_eq_zero (i : σ) :
+    Ideal.Quotient.mk (Ideal.span (Set.range fun j : σ ↦ (X j ^ 2 : MvPolynomial σ R)))
+      (X i) ^ 2 = 0 := by
+  rw [← map_pow]
+  exact Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span (Set.mem_range_self i))
+
 /-- Modulo the squares of the variables, the class of every variable is integral: its square is
 zero. -/
 theorem isIntegral_quotient_mk_X_span_range_X_sq (i : σ) :
     IsIntegral R (Ideal.Quotient.mk
       (Ideal.span (Set.range fun j : σ ↦ (X j ^ 2 : MvPolynomial σ R))) (X i)) := by
   refine IsIntegral.of_pow two_pos ?_
-  rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span (Set.mem_range_self i))]
+  rw [quotient_mk_X_sq_span_range_X_sq_eq_zero]
   exact isIntegral_zero
 
 /-- For infinitely many variables, the quotient of `MvPolynomial σ R` by the squares of the
@@ -105,8 +112,9 @@ theorem not_moduleFinite_quotient_span_range_X_sq [Nontrivial R] [Infinite σ] :
   -- Send `X i` to the square-zero element `(0, single i 1)` of `R ⊕ R^(σ)`; this kills `I`.
   obtain ⟨ψ, hψ⟩ : ∃ ψ : (MvPolynomial σ R ⧸ I) →ₐ[R] TrivSqZeroExt R (σ →₀ R),
       ∀ i, ψ (Ideal.Quotient.mk I (X i)) = TrivSqZeroExt.inr (Finsupp.single i 1) := by
-    have hI : I ≤ RingHom.ker (aeval fun i ↦ TrivSqZeroExt.inr (Finsupp.single i 1) :
-        MvPolynomial σ R →ₐ[R] TrivSqZeroExt R (σ →₀ R)) :=
+    have hI : I ≤ RingHom.ker (aeval (R := R) fun i : σ ↦
+        (TrivSqZeroExt.inr (Finsupp.single i 1) : TrivSqZeroExt R (σ →₀ R)) :
+        MvPolynomial σ R →+* TrivSqZeroExt R (σ →₀ R)) :=
       Ideal.span_le.2 <| Set.range_subset_iff.2 fun i ↦ by simp [sq]
     refine ⟨Ideal.Quotient.liftₐ I _ fun _ ha ↦ RingHom.mem_ker.1 (hI ha), fun i ↦ ?_⟩
     rw [← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp, aeval_X]

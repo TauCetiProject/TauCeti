@@ -114,10 +114,11 @@ variable {k : Type u} [CommRing k] {n d : ℕ}
 eigenvalue the product of the entries it lists, repetitions included.
 
 This is deliberately not a `simp` lemma: `Representation.tensorPower_apply` already rewrites the
-left-hand side to `PiTensorProduct.map (fun _ => stdRep k n (diagGL t))`, so it is not in `simp`
+left-hand side to `PiTensorProduct.map (fun _ => stdRep k n (GeneralLinearGroup.diagonal t))`, so it
+is not in `simp`
 normal form. -/
 theorem tensorPowerRep_diagGL_apply_basis (t : Fin n → kˣ) (f : Fin d → Fin n) :
-    tensorPowerRep k n d (diagGL t) (tensorPowerBasis k n d f) =
+    tensorPowerRep k n d (GeneralLinearGroup.diagonal t) (tensorPowerBasis k n d f) =
       (∏ j, (t (f j) : k)) • tensorPowerBasis k n d f := by
   rw [tensorPowerBasis_def]
   simp only [Basis.piTensorProduct_apply, Representation.tensorPower_apply,
@@ -155,7 +156,7 @@ theorem map_weightSpace_tensorPowerRep_permTensorActionAlgHom_le
     (weightSpace (tensorPowerRep k n d) l).map (permTensorActionAlgHom k n d a) ≤
       weightSpace (tensorPowerRep k n d) l :=
   map_weightSpace_le_of_commute l fun t =>
-    commute_permTensorActionAlgHom_tensorPowerRep k n d a (diagGL t)
+    commute_permTensorActionAlgHom_tensorPowerRep k n d a (GeneralLinearGroup.diagonal t)
 
 end CommRing
 
