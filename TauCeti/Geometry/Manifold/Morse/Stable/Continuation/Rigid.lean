@@ -483,21 +483,12 @@ theorem finite_Ioo_prod_unstableSet_inter_preimage_stableSet (hf₁ : IsMorse �
     (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ))
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r) :
     (Ioo 0 1 ×ˢ hX₀.flow.unstableSet p ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet r).Finite := by
-  -- The pairs form a copy of the parametrized space from `p` to `r` along the restriction of `Ψ`
-  -- to `[0, 1] × M`, a homotopy, on the empty family of levels, which is compact and discrete.
-  let Φ : C(I × M, M') := ⟨fun x ↦ Ψ x.1 x.2,
-    hΨ.continuous.comp (by fun_prop : Continuous fun x : I × M ↦ ((x.1 : ℝ), x.2))⟩
-  have hΨΦ : ∀ (t : I) (y : M), Ψ t y = Φ (t, y) := fun _ _ ↦ rfl
-  -- Read on no level at all, the parametrized space is compact without any hypothesis on levels.
-  have := h₀.compactSpace_morseParametrizedSpace Φ h₁ hf₀ hf₁ (c₀ := (Empty.elim : Empty → ℝ))
-    (c₁ := Empty.elim) (fun i ↦ i.elim) (fun i ↦ i.elim) p r
-  have := h.discreteTopology_morseParametrizedSpace hΨΦ h0 h1 h₀ h₁ hf₀ (hf₁ := hf₁)
-    (c₀ := (Empty.elim : Empty → ℝ)) (c₁ := Empty.elim) hΨ hind
-  have := finite_of_compact_of_discrete (X := hX₀.morseParametrizedSpace Φ hX₁ hf₁
-    (Empty.elim : Empty → ℝ) Empty.elim p r)
-  obtain ⟨Θ, -⟩ := exists_homeomorph_compl_morseParametrizedSpaceBoundary_uncurry (hX₀ := hX₀)
-    (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := (Empty.elim : Empty → ℝ)) (c₁ := Empty.elim) hΨΦ p r
-  exact Set.finite_coe_iff.1 (Finite.of_equiv _ Θ.toEquiv)
+  -- These pairs lie in the parametrized intersection of the family of pairs `Ψ`, which is finite.
+  have hd (z : ℝ × M) : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Ψ) z :=
+    hΨ.mdifferentiableAt one_ne_zero
+  exact ((h.isParametrizedMorseSmalePair h0 h1 fun z _ ↦ hd z).finite_parametrizedPairSlice h₀ h₁
+    hf₀ hf₁ hΨ.continuous (fun z _ ↦ hd z) hind).subset
+    fun _ hz ↦ mem_parametrizedPairSlice.2 ⟨Ioo_subset_Icc_self hz.1.1, hz.1.2, hz.2⟩
 
 /-- **The rigid parametrized spaces are finite.** For a Morse–Smale homotopy `Ψ` of class `C¹`
 whose ends are Morse–Smale maps, and Morse–Smale pseudo-gradients adapted to Morse functions, if

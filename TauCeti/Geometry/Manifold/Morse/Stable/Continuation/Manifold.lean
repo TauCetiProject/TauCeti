@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Space
 public import TauCeti.Geometry.Manifold.Morse.Stable.Pair
+public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic
 import TauCeti.Geometry.Manifold.LinearSlice
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Manifold
 import TauCeti.Geometry.Manifold.TangentCone.Preimage
@@ -108,6 +110,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   configurations of a continuation space along `φ` form a manifold of dimension `ind p - ind r`.
 * `IsParametrizedMorseSmaleMap`: the Morse–Smale condition for a homotopy, with
   `isParametrizedMorseSmaleMap_iff`.
+* `IsParametrizedMorseSmalePair.isParametrizedMorseSmaleMap` and
+  `IsParametrizedMorseSmaleMap.isParametrizedMorseSmalePair`: a Morse–Smale family of pairs is a
+  Morse–Smale homotopy, and conversely when the ends are Morse–Smale maps.
 * `IsParametrizedMorseSmaleMap.manifoldMorseIndex_le_add_one` and
   `IsParametrizedMorseSmaleMap.Ioo_prod_unstableSet_inter_preimage_stableSet_eq_empty`: the index
   rises by at most one.
@@ -387,9 +392,44 @@ theorem isParametrizedMorseSmaleMap_iff {hX₀ : IsAdaptedPseudoGradient f₀ X�
             Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Ψ z.1 z.2)) = ⊤ :=
   Iff.rfl
 
+/-- **A Morse–Smale family of pairs is a Morse–Smale homotopy.** The family is transverse at the
+parameters `0 ≤ λ ≤ 1`, the homotopy only at `0 < λ < 1`. -/
+theorem IsParametrizedMorseSmalePair.isParametrizedMorseSmaleMap
+    {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+    (h : IsParametrizedMorseSmalePair hX₀ hX₁ Ψ) : IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ :=
+  fun _ _ _ hz ↦ h.map_sup_span_mtangentConeAt_eq_top
+    (mem_parametrizedPairSlice.2 ⟨Ioo_subset_Icc_self hz.1.1, hz.1.2, hz.2⟩)
+
 namespace IsParametrizedMorseSmaleMap
 
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+
+/-- **A Morse–Smale homotopy with Morse–Smale ends is a Morse–Smale family of pairs.** If the ends
+`Ψ 0` and `Ψ 1` of a Morse–Smale homotopy are Morse–Smale maps and `(λ, y) ↦ Ψ λ y` is
+differentiable at the parameters `λ = 0` and `λ = 1`, then `Ψ` is transverse at all parameters
+`0 ≤ λ ≤ 1`: at the ends, the derivative of `(λ, y) ↦ Ψ λ y` on the vectors `(0, v)` is that of
+`Ψ λ`. -/
+theorem isParametrizedMorseSmalePair (h : IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ)
+    (h0 : IsMorseSmaleMap hX₀ hX₁ (Ψ 0)) (h1 : IsMorseSmaleMap hX₀ hX₁ (Ψ 1))
+    (hΨ : ∀ z : ℝ × M, z.1 = 0 ∨ z.1 = 1 →
+      MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Ψ) z) :
+    IsParametrizedMorseSmalePair hX₀ hX₁ Ψ := by
+  refine isParametrizedMorseSmalePair_iff.2 ?_
+  rintro a b ⟨l, y⟩ hz
+  obtain ⟨hl, hya, hyb⟩ := mem_parametrizedPairSlice.1 hz
+  by_cases hl' : l ∈ Ioo 0 1
+  · exact h ⟨⟨hl', hya⟩, hyb⟩
+  have he : l = 0 ∨ l = 1 := by
+    by_contra hne
+    exact hl' ⟨hl.1.lt_of_ne fun h ↦ hne (Or.inl h.symm), hl.2.lt_of_ne fun h ↦ hne (Or.inr h)⟩
+  have hm : IsMorseSmaleMap hX₀ hX₁ (Ψ l) := by
+    rcases he with rfl | rfl
+    exacts [h0, h1]
+  -- On the vectors `(0, v)` the derivative of `(λ, y) ↦ Ψ λ y` is that of `Ψ l`.
+  refine eq_top_iff.2 ((hm ⟨hya, hyb⟩).symm.le.trans (sup_le_sup_right ?_ _))
+  rintro _ ⟨v, hv, rfl⟩
+  exact ⟨(0, v), Submodule.mem_prod.2 ⟨Submodule.mem_top, hv⟩,
+    (hΨ (l, y) he).mfderiv_uncurry_apply_zero_mk v⟩
 
 /-- **The index rises by at most one along a Morse–Smale homotopy.** If some `(λ, y)` with
 `0 < λ < 1` and `y ∈ W^u_{X₀}(a)` has `Ψ λ y ∈ W^s_{X₁}(b)`, then the index of `b` for `f₁` is at
@@ -399,8 +439,7 @@ theorem manifoldMorseIndex_le_add_one (h : IsParametrizedMorseSmaleMap hX₀ hX�
     (hne : (Ioo 0 1 ×ˢ hX₀.flow.unstableSet a ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet b).Nonempty) :
     manifoldMorseIndex 𝓘(ℝ, E') f₁ b ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 := by
   obtain ⟨z, hz⟩ := hne
-  have := hX₀.finrank_prod_inf_comap_add_manifoldMorseIndex_of_map_sup_eq_top hf₀ hz.1.2 hz.2 (h hz)
-  omega
+  exact hX₀.manifoldMorseIndex_le_add_one_of_map_sup_eq_top hf₀ (F := uncurry Ψ) hz.1.2 hz.2 (h hz)
 
 /-- For a Morse–Smale homotopy `Ψ`, no `(λ, y)` with `0 < λ < 1` and `y ∈ W^u_{X₀}(a)` has
 `Ψ λ y ∈ W^s_{X₁}(b)` when the index of `b` for `f₁` exceeds that of `a` for `f₀` by more than
