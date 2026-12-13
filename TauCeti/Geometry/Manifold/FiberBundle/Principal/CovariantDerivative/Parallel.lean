@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy
-import TauCeti.Geometry.Manifold.ContMDiff.Curve
-import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
 /-!
 # Parallel sections of the adjoint bundle are determined by one value
@@ -40,15 +38,17 @@ the adjoint action of every holonomy based at `p`
 the namespace `TauCeti.PrincipalBundle`).
 
 **Evaluation.** Over a preconnected base every point `y` of `P` is a right translate `z · g` of the
-parallel transport `z` of a fixed point `x₀` along a smooth path, so a parallel section satisfies
-`ξ(y) = Ad(g⁻¹) ξ(x₀)`. A parallel section vanishing at `x₀` therefore vanishes
+parallel transport `z` of a fixed point `x₀` along a smooth path
+(`TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`), so a parallel
+section satisfies `ξ(y) = Ad(g⁻¹) ξ(x₀)`. A parallel section vanishing at `x₀` therefore vanishes
 (`IsConnectionForm.eq_zero_of_gaugeCovariantDeriv_eq_zero_of_apply_eq_zero`, in the same
 namespace), and evaluation at `x₀`, a linear map `H⁰_A(ad P) → 𝔤`
 (`TauCeti.PrincipalBundle.evalKerAdCovariantDeriv`), is injective
 (`TauCeti.PrincipalBundle.IsConnectionForm.evalKerAdCovariantDeriv_injective`). So `H⁰_A(ad P)` is
 finite-dimensional, of dimension at most `dim 𝔤`
 (`TauCeti.PrincipalBundle.IsConnectionForm.finrank_ker_adCovariantDeriv_le`). No flatness of `A`,
-no compactness of `G` or of the base, and no dimension hypothesis is used.
+no compactness of `G` or of the base, and no hypothesis on the dimension of the base is used; the
+Lie algebra `𝔤` is finite-dimensional.
 
 ## Main definitions
 
@@ -116,9 +116,12 @@ theorem gaugeCovariantDeriv_val_eq_mfderiv_of_mem_horizontalDistribution
     (hv : v ∈ horizontalDistribution A x) :
     (gaugeCovariantDeriv β A ξ).val x ![v] =
       mfderiv (IB.prod IG) 𝓘(ℝ, EG) (fun y ↦ ξ.val y 0) x v := by
-  rw [gaugeCovariantDeriv_val, mem_horizontalDistribution.mp hv,
-    ContinuousLinearMap.map_zero₂, add_zero, ← mextDerivₗ_apply (I := IB.prod IG) 0 ξ,
-    mextDerivₗ_zero_apply, mvfderiv_apply_eq_mfderiv_apply]
+  -- The bracket term vanishes as `A(v) = 0`.
+  rw [gaugeCovariantDeriv_val, mem_horizontalDistribution.mp hv, ContinuousLinearMap.map_zero₂,
+    add_zero]
+  -- On a zero-form, `dξ(v)` is the derivative of `ξ` along `v`.
+  rw [← mextDerivₗ_apply (I := IB.prod IG) 0 ξ, mextDerivₗ_zero_apply,
+    mvfderiv_apply_eq_mfderiv_apply]
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 /-- **A parallel section has zero derivative on horizontal vectors**: if `d_A ξ = 0`, then
@@ -127,10 +130,8 @@ theorem mfderiv_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero (hd : gaugeCovarian
     {x : ManifoldTotalSpace G P} {v : TangentSpace (IB.prod IG) x}
     (hv : v ∈ horizontalDistribution A x) :
     mfderiv (IB.prod IG) 𝓘(ℝ, EG) (fun y ↦ ξ.val y 0) x v = 0 := by
-  rw [← gaugeCovariantDeriv_val_eq_mfderiv_of_mem_horizontalDistribution hv, hd,
-    ZeroMemClass.coe_zero, Pi.zero_apply, zero_apply]
-  -- The zero of `EG` is the zero of its tangent spaces, `TangentSpace 𝓘(ℝ, EG) _ = EG`.
-  rfl
+  rw [← gaugeCovariantDeriv_val_eq_mfderiv_of_mem_horizontalDistribution hv, hd]
+  exact SmoothBundleForm.val_zero_apply x ![v]
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 /-- **A parallel section is constant along horizontal curves**: if `c : N → P` is a differentiable
@@ -143,13 +144,9 @@ theorem apply_eq_of_gaugeCovariantDeriv_eq_zero_of_isHorizontalMap
     {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] [IsManifold J 1 N] [PreconnectedSpace N]
     {c : N → ManifoldTotalSpace G P} (hc : MDifferentiable J (IB.prod IG) c)
     (hch : IsHorizontalMap J (horizontalDistribution A) c) (y y' : N) :
-    ξ.val (c y) 0 = ξ.val (c y') 0 := by
-  have hξd : MDifferentiable (IB.prod IG) 𝓘(ℝ, EG) fun y ↦ ξ.val y 0 :=
-    ξ.contMDiff_apply_zero.mdifferentiable (by simp)
-  refine (hξd.comp hc).apply_eq_of_mfderiv_eq_zero (fun z ↦ ?_) y y'
-  ext w
-  rw [mfderiv_comp z (hξd (c z)) (hc z), ContinuousLinearMap.comp_apply, zero_apply]
-  exact mfderiv_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero hd (hch.range_mfderiv_le z ⟨w, rfl⟩)
+    ξ.val (c y) 0 = ξ.val (c y') 0 :=
+  hch.apply_eq_of_mfderiv_apply_eq_zero hc (ξ.contMDiff_apply_zero.mdifferentiable (by simp))
+    (fun _ _ ↦ mfderiv_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero hd) y y'
 
 namespace IsConnectionForm
 
@@ -179,10 +176,8 @@ theorem gaugeCovariantDeriv_eq_zero_iff (hβ : ∀ a b : GroupLieAlgebra IG G, �
       (gaugeCovariantDeriv β A ξ).val x ![a + b] =
         (gaugeCovariantDeriv β A ξ).val x ![a] + (gaugeCovariantDeriv β A ξ).val x ![b] :=
     ((gaugeCovariantDeriv β A ξ).val x).toAlternatingMap.map_vecCons_add ![] a b
-  rw [hv, hadd, hver, add_zero, gaugeCovariantDeriv_val_eq_mfderiv_of_mem_horizontalDistribution hw,
-    h x w hw, ZeroMemClass.coe_zero, Pi.zero_apply, zero_apply]
-  -- The zero of the tangent space `TangentSpace 𝓘(ℝ, EG) _ = EG` is the zero of `EG`.
-  rfl
+  rw [hv, hadd, hver, add_zero, SmoothBundleForm.val_zero_apply]
+  exact (gaugeCovariantDeriv_val_eq_mfderiv_of_mem_horizontalDistribution hw).trans (h x w hw)
 
 end IsConnectionForm
 
@@ -197,10 +192,10 @@ at the horizontal lift through `p₀` of a `C²` path is its value at `p₀`. -/
 theorem apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero (hA : IsConnectionForm A)
     (hd : gaugeCovariantDeriv β A ξ = 0) {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ}
     {p₀ : ManifoldTotalSpace G P} (hp₀ : proj G P p₀ = γ s) (t : ℝ) :
-    ξ.val (horizontalLift A γ s p₀ t) 0 = ξ.val p₀ 0 := by
-  have h := apply_eq_of_gaugeCovariantDeriv_eq_zero_of_isHorizontalMap hd
-    (hA.mdifferentiable_horizontalLift hγ hp₀) (hA.isHorizontalMap_horizontalLift hγ hp₀) t s
-  rwa [hA.horizontalLift_self hγ hp₀] at h
+    ξ.val (horizontalLift A γ s p₀ t) 0 = ξ.val p₀ 0 :=
+  hA.apply_horizontalLift_of_mfderiv_apply_eq_zero (IM := 𝓘(ℝ, EG))
+    (f := fun y ↦ ξ.val y 0) (ξ.contMDiff_apply_zero.mdifferentiable (by simp))
+    (fun _ _ ↦ mfderiv_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero hd) hγ hp₀ t
 
 /-- **The value of a parallel section is fixed by the holonomy**: for a parallel section `ξ` of
 the adjoint bundle, a `C²` loop `γ` with `γ t = γ s` and a point `p` over `γ s`,
@@ -227,10 +222,7 @@ theorem eq_zero_of_gaugeCovariantDeriv_eq_zero_of_apply_eq_zero [PreconnectedSpa
   refine Subtype.ext (funext fun y ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
   rw [Subsingleton.elim v 0]
   -- Transport `x₀` along a smooth path to the fibre of `y`, and compare in that fibre.
-  obtain ⟨γ, hγ, hγ₀, hγ₁⟩ := exists_contMDiff_curve (I := IB) (n := 2) (proj G P x₀) (proj G P y)
-  have hp₀ : proj G P x₀ = γ 0 := (hγ₀ 0 le_rfl).symm
-  obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq (x := horizontalLift A γ 0 x₀ 1) (y := y)
-    (by rw [hA.proj_horizontalLift hγ hp₀, hγ₁ 1 le_rfl])
+  obtain ⟨γ, hγ, hp₀, g, hg⟩ := hA.exists_op_smul_horizontalLift_eq x₀ y
   rw [← hg, hξ.apply_op_smul_zero, hA.apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero hd hγ hp₀,
     h]
   exact map_zero _
@@ -255,14 +247,6 @@ omit [CompleteSpace EG] [BoundarylessManifold IG G]
 
 variable [FiniteDimensional ℝ EG] [IG.Boundaryless]
   (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-
-omit [T2Space G] in
-/-- A section of the adjoint bundle lies in `H⁰_A(ad P) = ker (d_A : Ω⁰(B; ad P) → Ω¹(B; ad P))`
-exactly when `d_A ξ = 0` as a form on the total space. -/
-theorem mem_ker_adCovariantDeriv_iff (hA : IsConnectionForm A) {ξ : adTensorialForms G P IB IG 0} :
-    ξ ∈ LinearMap.ker (adCovariantDeriv hβ hA) ↔ gaugeCovariantDeriv β A ξ = 0 := by
-  rw [LinearMap.mem_ker, ← coe_adCovariantDeriv hβ hA]
-  exact ZeroMemClass.coe_eq_zero.symm
 
 omit [T2Space G] in
 /-- **Evaluation of the parallel sections of the adjoint bundle at a point** `x₀` of the total
