@@ -50,20 +50,22 @@ treated here.
 * **`θ = π`.** The function `[t, p, w] ↦ Re w` does not increase along such a field, since it does
   not increase along `X₁`, and it is minimal at `w = -1`. So a trajectory coming from a point
   `[t, p, -1]` keeps `w = -1`: the unstable set of `[t, p, -1]` lies in `θ = π`
-  (`TauCeti.exists_mk_eq_of_mem_unstableSet`). In particular the unstable manifold of the critical
-  circle `C = (N, π)` of the points `[t, u, -1]` lies in `θ = π`.
+  (`TauCeti.exists_mk_neg_one_eq_of_mem_unstableSet_sphereCircleTorusHeight`). In particular the
+  unstable manifold of the critical circle `C = (N, π)` of the points `[t, u, -1]` lies in `θ = π`.
 * **The metric.** If `g₂` is a metric on `S²` whose negative gradient of `⟪·, u⟫` is adapted, and
   `g₁` one on `S¹` whose negative gradient of `ε Re w` is adapted to `Re w`, then for a metric on
   `X` for which the quotient map is a local isometry from `dt² + g₂ + g₁`, the negative gradient of
   `f` is the image of `(0, -grad ⟪·, u⟫, -grad (ε Re w))`
-  (`TauCeti.SmoothMappingTorus.mfderiv_uncurry_mk_mgradient`), so it is adapted to `f` and its
-  unstable sets of points at `θ = π` stay at `θ = π`
-  (`TauCeti.isBottAdaptedPseudoGradient_neg_mgradient_sphereCircleTorusHeight`).
+  (`TauCeti.SmoothMappingTorus.mfderiv_uncurry_mk_mgradient`), so it is adapted to `f`
+  (`TauCeti.isBottAdaptedPseudoGradient_neg_mgradient_sphereCircleTorusHeight`) and its unstable
+  sets of points at `θ = π` stay at `θ = π`
+  (`TauCeti.exists_mk_neg_one_eq_of_mem_unstableSet_neg_mgradient_sphereCircleTorusHeight`).
 * **Existence.** Such metrics exist
-  (`TauCeti.exists_contMDiffRiemannianMetric_isBottAdaptedPseudoGradient_neg_mgradient`). Take for
-  `g₂` a metric invariant under the linear isometries fixing `u`, among them the rotations about
-  the axis `ℝ u` and the reflection `ρ`, and Euclidean in Morse charts of `⟪·, u⟫` near the poles
-  (`TauCeti.exists_invariant_contMDiffRiemannianMetric_isAdaptedPseudoGradient_neg_mgradient`),
+  (`TauCeti.exists_contMDiffRiemannianMetric_isBottAdaptedPseudoGradient_sphereCircleTorusHeight`).
+  Take for `g₂` a metric invariant under the linear isometries fixing `u`, among them the rotations
+  about the axis `ℝ u` and the reflection `ρ`, and Euclidean in Morse charts of `⟪·, u⟫` near the
+  poles
+  (`TauCeti.exists_invariant_contMDiffRiemannianMetric_isAdaptedPseudoGradient_sphereHeight`),
   and for `g₁` the multiple `ε g₀` of such a metric `g₀` on `S¹` for `Re w`, invariant under
   conjugation. The negative gradient of `ε Re w` for `ε g₀` is that of `Re w` for `g₀`, which is
   adapted. Then `τ` is an isometry of `g₂ + ε g₀`, so `dt² + g₂ + ε g₀` descends to `X`
@@ -79,13 +81,14 @@ cover `ℝ × S² × S¹` (`TauCeti.chartedSpaceProd`).
 
 * `TauCeti.isBottAdaptedPseudoGradient_sphereCircleTorusHeight`: a field on `X` related to
   `(0, X₂, X₁)` is adapted to `f` in the Morse–Bott sense.
-* `TauCeti.exists_mk_eq_of_mem_unstableSet`: for such a field, the unstable set of a point
-  `[t, p, -1]` lies in `θ = π`.
-* `TauCeti.isBottAdaptedPseudoGradient_neg_mgradient_sphereCircleTorusHeight`: the negative
-  gradient of `f` for `dt² + g₂ + g₁` has both properties.
-* `TauCeti.exists_contMDiffRiemannianMetric_isBottAdaptedPseudoGradient_neg_mgradient`: such a
-  metric exists, with `g₂` and `g₁` invariant under `ρ` and conjugation and standard near the
-  critical points.
+* `TauCeti.exists_mk_neg_one_eq_of_mem_unstableSet_sphereCircleTorusHeight`: for such a field,
+  the unstable set of a point `[t, p, -1]` lies in `θ = π`.
+* `TauCeti.isBottAdaptedPseudoGradient_neg_mgradient_sphereCircleTorusHeight`,
+  `TauCeti.exists_mk_neg_one_eq_of_mem_unstableSet_neg_mgradient_sphereCircleTorusHeight`: the
+  negative gradient of `f` for `dt² + g₂ + g₁` has both properties.
+* `TauCeti.exists_contMDiffRiemannianMetric_isBottAdaptedPseudoGradient_sphereCircleTorusHeight`:
+  such a metric exists, descended from `dt² + g₂ + ε g₀` with `g₂` and `g₀` invariant under the
+  linear isometries fixing `u` and `1` and with adapted negative gradients of the heights.
 
 ## References
 
@@ -143,15 +146,6 @@ local instance instIsManifoldSphereCircleTorus (v : E) :
 
 /-! ### Descended pseudo-gradients -/
 
-omit [Fact (finrank ℝ E = 2 + 1)] in
-/-- The function `(p, w) ↦ ⟪p, u⟫ + ε Re w` is the separated sum of the height of `S²` and `ε`
-times the height of `S¹`. -/
-private theorem sphereCircleHeight_eq_add (u : sphere (0 : E) 1) (ε : ℝ) :
-    sphereCircleHeight u ε =
-      sphereHeight u ∘ Prod.fst + (ε • sphereHeight (1 : sphere (0 : ℂ) 1)) ∘ Prod.snd := by
-  funext x
-  simp [sphereCircleHeight_apply, sphereHeight_apply, Complex.inner]
-
 variable {X₂ : (p : sphere (0 : E) 1) → TangentSpace (𝓡 2) p}
   {X₁ : (w : sphere (0 : ℂ) 1) → TangentSpace (𝓡 1) w}
   {X : (z : SmoothMappingTorus (sphereCircleReflection v)) → TangentSpace 𝓜 z}
@@ -192,13 +186,6 @@ theorem isBottAdaptedPseudoGradient_sphereCircleTorusHeight (huv : ⟪v, (u : E)
 
 /-! ### The circle coordinate along the trajectories -/
 
-/-- The height `Re w` of the circle factor is invariant under `τ`, which conjugates `w`. -/
-private theorem sphereHeight_one_snd_sphereCircleReflection
-    (x : sphere (0 : E) 1 × sphere (0 : ℂ) 1) :
-    (sphereHeight (1 : sphere (0 : ℂ) 1) ∘ Prod.snd) (sphereCircleReflection v x) =
-      (sphereHeight (1 : sphere (0 : ℂ) 1) ∘ Prod.snd) x := by
-  simp [sphereHeight_apply, Complex.inner, coe_sphereCircleReflection_apply_snd]
-
 /-- **The circle height does not increase along a descended field.** If `X` is related to
 `(0, X₂, X₁)` for a pseudo-gradient `X₁` on `S¹` adapted to `Re w`, the function `[t, p, w] ↦ Re w`
 does not increase along `X`. -/
@@ -228,7 +215,8 @@ which is related to `(0, X₂, X₁)` for a pseudo-gradient `X₁` on `S¹` adap
 of the unstable set of a point `[t, p, -1]` is of the form `[t', p', -1]`: along the trajectories
 `Re w` does not increase, and it is minimal at `w = -1`. In particular the unstable manifold of the
 critical circle `C = (N, π)` of the points `[t, u, -1]` lies in `θ = π`. -/
-theorem exists_mk_eq_of_mem_unstableSet (huv : ⟪v, (u : E)⟫ = 0)
+theorem exists_mk_neg_one_eq_of_mem_unstableSet_sphereCircleTorusHeight
+    (huv : ⟪v, (u : E)⟫ = 0)
     (h₁ : IsBottAdaptedPseudoGradient (sphereHeight (1 : sphere (0 : ℂ) 1)) X₁)
     (hX : ∀ z, mfderiv 𝓜 𝓜 (uncurry (SmoothMappingTorus.mk (sphereCircleReflection v))) z
       (prodVectorField 0 (prodVectorField X₂ X₁) z) =
@@ -313,8 +301,7 @@ on `S¹` whose negative gradient of `ε Re w` is adapted to `Re w`, both in the 
 for metrics which are Euclidean in Morse coordinates of `⟪·, u⟫` and of `ε Re w` near their critical
 points. For a metric on the mapping torus of `τ` for which the quotient map `ℝ × S² × S¹ → X` is a
 local isometry from `dt² + g₂ + g₁`, the negative gradient of `f [t, p, w] = ⟪p, u⟫ + ε Re w` is
-adapted to `f` in the Morse–Bott sense, and the unstable set of every point `[t, p, -1]` for its
-flow lies in `θ = π`. -/
+adapted to `f` in the Morse–Bott sense. -/
 theorem isBottAdaptedPseudoGradient_neg_mgradient_sphereCircleTorusHeight
     (huv : ⟪v, (u : E)⟫ = 0) (hε : 0 < ε)
     (g₂ : RiemannianMetric (fun p : sphere (0 : E) 1 ↦ TangentSpace (𝓡 2) p))
@@ -328,14 +315,35 @@ theorem isBottAdaptedPseudoGradient_neg_mgradient_sphereCircleTorusHeight
     (hY : letI : RiemannianBundle (fun p : sphere (0 : E) 1 ↦ TangentSpace (𝓡 2) p) := ⟨g₂⟩
       letI : RiemannianBundle (fun w : sphere (0 : ℂ) 1 ↦ TangentSpace (𝓡 1) w) := ⟨g₁⟩
       IsLocalRiemannianIsometry 𝓜 𝓜 (uncurry (SmoothMappingTorus.mk (sphereCircleReflection v)))) :
-    ∃ hX : IsBottAdaptedPseudoGradient (sphereCircleTorusHeight huv ε)
-        (-mgradient 𝓜 (sphereCircleTorusHeight huv ε)),
-      ∀ (t : ℝ) (p : sphere (0 : E) 1) (z : SmoothMappingTorus (sphereCircleReflection v)),
-        z ∈ hX.flow.unstableSet (SmoothMappingTorus.mk _ t (p, -1)) →
-          ∃ (t' : ℝ) (p' : sphere (0 : E) 1), SmoothMappingTorus.mk _ t' (p', -1) = z := by
-  have hrel := mfderiv_uncurry_mk_prodVectorField_neg_mgradient huv g₂ g₁ hY (ε := ε)
-  have hX := isBottAdaptedPseudoGradient_sphereCircleTorusHeight huv hε h₂ h₁ hrel
-  exact ⟨hX, fun t p z hz ↦ exists_mk_eq_of_mem_unstableSet huv h₁ hrel hX hz⟩
+    IsBottAdaptedPseudoGradient (sphereCircleTorusHeight huv ε)
+      (-mgradient 𝓜 (sphereCircleTorusHeight huv ε)) :=
+  isBottAdaptedPseudoGradient_sphereCircleTorusHeight huv hε h₂ h₁
+    (mfderiv_uncurry_mk_prodVectorField_neg_mgradient huv g₂ g₁ hY)
+
+/-- **The unstable manifold of a point with `θ = π` for `dt² + g₂ + g₁` stays at `θ = π`.** Let `g₁`
+be a metric on `S¹` whose negative gradient of `ε Re w` is adapted to `Re w` in the Morse–Bott
+sense. For a metric on the mapping torus of `τ` for which the quotient map `ℝ × S² × S¹ → X` is a
+local isometry from `dt² + g₂ + g₁`, and whose negative gradient of
+`f [t, p, w] = ⟪p, u⟫ + ε Re w` is adapted to `f`, every point of the unstable set of a point
+`[t, p, -1]` for its flow is of the form `[t', p', -1]`. -/
+theorem exists_mk_neg_one_eq_of_mem_unstableSet_neg_mgradient_sphereCircleTorusHeight
+    (huv : ⟪v, (u : E)⟫ = 0)
+    (g₂ : RiemannianMetric (fun p : sphere (0 : E) 1 ↦ TangentSpace (𝓡 2) p))
+    (g₁ : RiemannianMetric (fun w : sphere (0 : ℂ) 1 ↦ TangentSpace (𝓡 1) w))
+    [RiemannianBundle (fun z : SmoothMappingTorus (sphereCircleReflection v) ↦ TangentSpace 𝓜 z)]
+    (h₁ : letI : RiemannianBundle (fun w : sphere (0 : ℂ) 1 ↦ TangentSpace (𝓡 1) w) := ⟨g₁⟩
+      IsBottAdaptedPseudoGradient (sphereHeight (1 : sphere (0 : ℂ) 1))
+        (-mgradient (𝓡 1) (ε • sphereHeight (1 : sphere (0 : ℂ) 1))))
+    (hY : letI : RiemannianBundle (fun p : sphere (0 : E) 1 ↦ TangentSpace (𝓡 2) p) := ⟨g₂⟩
+      letI : RiemannianBundle (fun w : sphere (0 : ℂ) 1 ↦ TangentSpace (𝓡 1) w) := ⟨g₁⟩
+      IsLocalRiemannianIsometry 𝓜 𝓜 (uncurry (SmoothMappingTorus.mk (sphereCircleReflection v))))
+    (hX : IsBottAdaptedPseudoGradient (sphereCircleTorusHeight huv ε)
+      (-mgradient 𝓜 (sphereCircleTorusHeight huv ε)))
+    {t : ℝ} {p : sphere (0 : E) 1} {z : SmoothMappingTorus (sphereCircleReflection v)}
+    (hz : z ∈ hX.flow.unstableSet (SmoothMappingTorus.mk _ t (p, -1))) :
+    ∃ (t' : ℝ) (p' : sphere (0 : E) 1), SmoothMappingTorus.mk _ t' (p', -1) = z :=
+  exists_mk_neg_one_eq_of_mem_unstableSet_sphereCircleTorusHeight huv h₁
+    (mfderiv_uncurry_mk_prodVectorField_neg_mgradient huv g₂ g₁ hY) hX hz
 
 /-! ### Existence of the metric -/
 
@@ -390,32 +398,57 @@ private theorem exists_contMDiffRiemannianMetric_isLocalRiemannianIsometry_uncur
   rw [← hΦ]
   exact ⟨_, SmoothMappingTorus.isLocalRiemannianIsometry_uncurry_mk (Φ₂.prodCongr Φ₁)⟩
 
-/-- **A metric `dt² + g₂ + ε g₀` with adapted negative gradient.** For `ε > 0` there is a smooth
-metric on the mapping torus of `τ` for which the negative gradient of
-`f [t, p, w] = ⟪p, u⟫ + ε Re w` is adapted to `f` in the Morse–Bott sense and the unstable set of
-every point `[t, p, -1]` for its flow lies in `θ = π`. It is the metric `dt² + g₂ + ε g₀` descended
-from the cover `ℝ × S² × S¹`, where `g₂` is a metric on `S²` invariant under the linear isometries
-fixing `u`, among them the rotations about the axis `ℝ u` and the reflection `ρ`, whose negative
-gradient of `⟪·, u⟫` is adapted, and `g₀` is such a metric on `S¹` for `Re w`, invariant under
-conjugation
-(`TauCeti.exists_invariant_contMDiffRiemannianMetric_isAdaptedPseudoGradient_neg_mgradient`). The
-negative gradient of `ε Re w` for `ε g₀` is that of `Re w` for `g₀`. -/
-theorem exists_contMDiffRiemannianMetric_isBottAdaptedPseudoGradient_neg_mgradient
+/-- **A metric `dt² + g₂ + ε g₀` with adapted negative gradient.** For `ε > 0` there are
+* a smooth metric `g₂` on `S²` invariant under the linear isometries fixing `u`, among them the
+  rotations about the axis `ℝ u` and the reflection `ρ`, whose negative gradient of `⟪·, u⟫` is an
+  adapted pseudo-gradient, as for a metric Euclidean in Morse charts near the poles;
+* a smooth metric `g₀` on `S¹` invariant under the linear isometries fixing `1`, among them
+  conjugation, whose negative gradient of `Re w` is an adapted pseudo-gradient (both as in
+  `TauCeti.exists_invariant_contMDiffRiemannianMetric_isAdaptedPseudoGradient_sphereHeight`);
+* a smooth metric `g` on the mapping torus of `τ` for which the quotient map `ℝ × S² × S¹ → X` is
+  a local isometry from `dt² + g₂ + ε g₀`, that is, the descended product metric,
+
+such that the negative gradient of `f [t, p, w] = ⟪p, u⟫ + ε Re w` for `g` is adapted to `f` in
+the Morse–Bott sense and the unstable set of every point `[t, p, -1]` for its flow lies in
+`θ = π`. The negative gradient of `ε Re w` for `ε g₀` is that of `Re w` for `g₀`. -/
+theorem exists_contMDiffRiemannianMetric_isBottAdaptedPseudoGradient_sphereCircleTorusHeight
     (huv : ⟪v, (u : E)⟫ = 0) (hε : 0 < ε) :
-    ∃ g : ContMDiffRiemannianMetric 𝓜 ∞ (ℝ × (E₂ × E₁))
-        (fun z : SmoothMappingTorus (sphereCircleReflection v) ↦ TangentSpace 𝓜 z),
+    ∃ (g₂ : ContMDiffRiemannianMetric (𝓡 2) ∞ E₂
+        (fun p : sphere (0 : E) 1 ↦ TangentSpace (𝓡 2) p))
+      (g₀ : ContMDiffRiemannianMetric (𝓡 1) ∞ E₁
+        (fun w : sphere (0 : ℂ) 1 ↦ TangentSpace (𝓡 1) w))
+      (g : ContMDiffRiemannianMetric 𝓜 ∞ (ℝ × (E₂ × E₁))
+        (fun z : SmoothMappingTorus (sphereCircleReflection v) ↦ TangentSpace 𝓜 z)),
+      (∀ σ : E ≃ₗᵢ[ℝ] E, σ u = u → ∀ x (a b : TangentSpace (𝓡 2) x),
+        g₂.inner (σ.unitSphereEquiv x) (mfderiv (𝓡 2) (𝓡 2) σ.unitSphereEquiv x a)
+          (mfderiv (𝓡 2) (𝓡 2) σ.unitSphereEquiv x b) = g₂.inner x a b) ∧
+      (∀ σ : ℂ ≃ₗᵢ[ℝ] ℂ, σ 1 = 1 → ∀ x (a b : TangentSpace (𝓡 1) x),
+        g₀.inner (σ.unitSphereEquiv x) (mfderiv (𝓡 1) (𝓡 1) σ.unitSphereEquiv x a)
+          (mfderiv (𝓡 1) (𝓡 1) σ.unitSphereEquiv x b) = g₀.inner x a b) ∧
+      (letI : RiemannianBundle (fun p : sphere (0 : E) 1 ↦ TangentSpace (𝓡 2) p) :=
+        ⟨g₂.toRiemannianMetric⟩
+      IsAdaptedPseudoGradient (sphereHeight u) fun p ↦ -mgradient (𝓡 2) (sphereHeight u) p) ∧
+      (letI : RiemannianBundle (fun w : sphere (0 : ℂ) 1 ↦ TangentSpace (𝓡 1) w) :=
+        ⟨g₀.toRiemannianMetric⟩
+      IsAdaptedPseudoGradient (sphereHeight (1 : sphere (0 : ℂ) 1))
+        fun w ↦ -mgradient (𝓡 1) (sphereHeight (1 : sphere (0 : ℂ) 1)) w) ∧
+      letI : RiemannianBundle (fun p : sphere (0 : E) 1 ↦ TangentSpace (𝓡 2) p) :=
+        ⟨g₂.toRiemannianMetric⟩
+      letI : RiemannianBundle (fun w : sphere (0 : ℂ) 1 ↦ TangentSpace (𝓡 1) w) :=
+        ⟨(g₀.rescale (fun _ ↦ ε) contMDiff_const fun _ ↦ hε).toRiemannianMetric⟩
       letI : RiemannianBundle
           (fun z : SmoothMappingTorus (sphereCircleReflection v) ↦ TangentSpace 𝓜 z) :=
         ⟨g.toRiemannianMetric⟩
+      IsLocalRiemannianIsometry 𝓜 𝓜 (uncurry (SmoothMappingTorus.mk (sphereCircleReflection v))) ∧
       ∃ hX : IsBottAdaptedPseudoGradient (sphereCircleTorusHeight huv ε)
           (-mgradient 𝓜 (sphereCircleTorusHeight huv ε)),
         ∀ (t : ℝ) (p : sphere (0 : E) 1) (z : SmoothMappingTorus (sphereCircleReflection v)),
           z ∈ hX.flow.unstableSet (SmoothMappingTorus.mk _ t (p, -1)) →
             ∃ (t' : ℝ) (p' : sphere (0 : E) 1), SmoothMappingTorus.mk _ t' (p', -1) = z := by
   obtain ⟨g₂, hiso₂, h₂⟩ :=
-    exists_invariant_contMDiffRiemannianMetric_isAdaptedPseudoGradient_neg_mgradient (n := 2) u
+    exists_invariant_contMDiffRiemannianMetric_isAdaptedPseudoGradient_sphereHeight (n := 2) u
   obtain ⟨g₀, hiso₀, h₀⟩ :=
-    exists_invariant_contMDiffRiemannianMetric_isAdaptedPseudoGradient_neg_mgradient (n := 1)
+    exists_invariant_contMDiffRiemannianMetric_isAdaptedPseudoGradient_sphereHeight (n := 1)
       (1 : sphere (0 : ℂ) 1)
   set g₁ := g₀.rescale (fun _ ↦ ε) contMDiff_const fun _ ↦ hε
   -- The gradient of `ε Re w` for `ε g₀` is the gradient of `Re w` for `g₀`.
@@ -441,11 +474,14 @@ theorem exists_contMDiffRiemannianMetric_isBottAdaptedPseudoGradient_neg_mgradie
     (hiso₂ _ (reflection_orthogonal_singleton_eq_self_iff.2 huv)) g₁ fun x a b ↦ by
       rw [ContMDiffRiemannianMetric.rescale_inner, ContMDiffRiemannianMetric.rescale_inner,
         hiso₀ _ (by simp) x a b]
-  refine ⟨g, ?_⟩
+  refine ⟨g₂, g₀, g, hiso₂, hiso₀, h₂, h₀, hg, ?_⟩
   let : RiemannianBundle
       (fun z : SmoothMappingTorus (sphereCircleReflection v) ↦ TangentSpace 𝓜 z) :=
     ⟨g.toRiemannianMetric⟩
-  exact isBottAdaptedPseudoGradient_neg_mgradient_sphereCircleTorusHeight huv hε
+  have hX := isBottAdaptedPseudoGradient_neg_mgradient_sphereCircleTorusHeight huv hε
     g₂.toRiemannianMetric g₁.toRiemannianMetric h₂.isBottAdaptedPseudoGradient h₁ hg
+  exact ⟨hX, fun t p z hz ↦
+    exists_mk_neg_one_eq_of_mem_unstableSet_neg_mgradient_sphereCircleTorusHeight huv
+      g₂.toRiemannianMetric g₁.toRiemannianMetric h₁ hg hX hz⟩
 
 end TauCeti

@@ -38,12 +38,12 @@ reflection of `S²`, the Morse–Bott regularity of the function `[t, p, w] ↦ 
 `TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereCircle.Basic` asks for a product metric
 invariant under `ρ` and `conj` and standard in the Morse coordinates of both factors; the metric
 here is such a metric on the factor `S²`, and, for `n = 1`, on the factor `S¹` up to a constant
-(`TauCeti.exists_contMDiffRiemannianMetric_isBottAdaptedPseudoGradient_neg_mgradient`). Averaging
-an arbitrary adapted metric over the symmetries does not work: the averaged metric is Euclidean in
-no Morse chart unless the symmetries act linearly in the charts. They do in the explicit charts of
-`TauCeti.Geometry.Manifold.Morse.Sphere.MorseChart` (`TauCeti.sphereHeightChart`), in which the
-linear isometries fixing `u` act by linear isometries of `ℝⁿ`
-(`TauCeti.inner_mfderiv_sphereHeightChart_unitSphereEquiv`).
+(`TauCeti.exists_contMDiffRiemannianMetric_isBottAdaptedPseudoGradient_sphereCircleTorusHeight`).
+Averaging an arbitrary adapted metric over the symmetries does not work: the averaged metric is
+Euclidean in no Morse chart unless the symmetries act linearly in the charts. They do in the
+explicit charts of `TauCeti.Geometry.Manifold.Morse.Sphere.MorseChart`
+(`TauCeti.sphereHeightChart`), in which the linear isometries fixing `u` act by linear isometries
+of `ℝⁿ` (`TauCeti.inner_mfderiv_sphereHeightChart_unitSphereEquiv`).
 
 **Construction.** Take a smooth metric `g₁` equal to the Euclidean metric of the Morse chart
 `TauCeti.sphereHeightMorseChartSelf u` on the cap `h ≥ 1/2` and to that of
@@ -66,7 +66,7 @@ projective moment function in `TauCeti.Geometry.Manifold.Morse.PseudoGradient.Pr
   the Morse charts `TauCeti.sphereHeightMorseChartSelf u` and `TauCeti.sphereHeightMorseChartNeg u`.
 * `TauCeti.isAdaptedPseudoGradient_neg_mgradient_sphereHeight`: for every metric with this
   behaviour near the poles, the negative gradient of `h` is an adapted pseudo-gradient.
-* `TauCeti.exists_invariant_contMDiffRiemannianMetric_isAdaptedPseudoGradient_neg_mgradient`: an
+* `TauCeti.exists_invariant_contMDiffRiemannianMetric_isAdaptedPseudoGradient_sphereHeight`: an
   invariant metric whose negative gradient of `h` is an adapted pseudo-gradient.
 * `TauCeti.exists_isAdaptedPseudoGradient_sphereHeight_mfderiv_unitSphereEquiv`: an adapted
   pseudo-gradient of `h` commuting with every linear isometry fixing `u`.
@@ -320,7 +320,7 @@ theorem isAdaptedPseudoGradient_neg_mgradient_sphereHeight (u : sphere (0 : E) 1
 Riemannian metric on the unit sphere which is invariant under every linear isometry `σ` of `E`
 fixing `u` and whose negative gradient of the height `⟪·, u⟫` is an adapted pseudo-gradient: the
 metric of `TauCeti.exists_invariant_contMDiffRiemannianMetric_sphereHeight`. -/
-theorem exists_invariant_contMDiffRiemannianMetric_isAdaptedPseudoGradient_neg_mgradient
+theorem exists_invariant_contMDiffRiemannianMetric_isAdaptedPseudoGradient_sphereHeight
     (u : sphere (0 : E) 1) :
     ∃ g : ContMDiffRiemannianMetric (𝓡 n) ∞ (EuclideanSpace ℝ (Fin n))
         (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x),
@@ -350,7 +350,7 @@ theorem exists_isAdaptedPseudoGradient_sphereHeight_mfderiv_unitSphereEquiv
         ∀ σ : E ≃ₗᵢ[ℝ] E, σ u = u → ∀ x,
           mfderiv (𝓡 n) (𝓡 n) σ.unitSphereEquiv x (X x) = X (σ.unitSphereEquiv x) := by
   obtain ⟨g, hiso, hX⟩ :=
-    exists_invariant_contMDiffRiemannianMetric_isAdaptedPseudoGradient_neg_mgradient (n := n) u
+    exists_invariant_contMDiffRiemannianMetric_isAdaptedPseudoGradient_sphereHeight (n := n) u
   let : RiemannianBundle (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x) :=
     ⟨g.toRiemannianMetric⟩
   have hf : ContMDiff (𝓡 n) 𝓘(ℝ) ∞ (sphereHeight u : sphere (0 : E) 1 → ℝ) :=

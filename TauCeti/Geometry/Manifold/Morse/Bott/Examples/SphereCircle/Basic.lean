@@ -116,6 +116,13 @@ theorem sphereCircleHeight_apply (u : sphere (0 : E) 1) (ε : ℝ)
     sphereCircleHeight u ε x = ⟪(x.1 : E), (u : E)⟫_ℝ + ε * (x.2 : ℂ).re := by
   simp [sphereCircleHeight, sphereHeight_apply, Complex.inner]
 
+/-- The function `(p, w) ↦ ⟪p, u⟫ + ε Re w` is the separated sum of the height of `S²` and `ε`
+times the height of `S¹`. -/
+theorem sphereCircleHeight_eq_add (u : sphere (0 : E) 1) (ε : ℝ) :
+    sphereCircleHeight u ε =
+      sphereHeight u ∘ Prod.fst + (ε • sphereHeight (1 : sphere (0 : ℂ) 1)) ∘ Prod.snd :=
+  funext fun x ↦ by simp [sphereHeight_apply, Complex.inner]
+
 variable {v : E} {u : sphere (0 : E) 1}
 
 variable [Fact (finrank ℝ E = 2 + 1)]
@@ -130,6 +137,12 @@ theorem sphereCircleHeight_sphereCircleReflection (huv : ⟪v, (u : E)⟫_ℝ = 
   congr 1
   conv_lhs => rw [← reflection_orthogonal_singleton_eq_self_iff.2 huv]
   rw [LinearIsometryEquiv.inner_map_map]
+
+/-- The height `Re w` of the circle factor is invariant under `τ`, which conjugates `w`. -/
+theorem sphereHeight_one_snd_sphereCircleReflection (x : sphere (0 : E) 1 × sphere (0 : ℂ) 1) :
+    (sphereHeight (1 : sphere (0 : ℂ) 1) ∘ Prod.snd) (sphereCircleReflection v x) =
+      (sphereHeight (1 : sphere (0 : ℂ) 1) ∘ Prod.snd) x := by
+  simp [sphereHeight_apply, Complex.inner, coe_sphereCircleReflection_apply_snd]
 
 /-- A space of dimension `2 + 1` is finite-dimensional, so its unit sphere is compact. -/
 local instance instFiniteDimensionalOfFinrankEqThree : FiniteDimensional ℝ E :=
