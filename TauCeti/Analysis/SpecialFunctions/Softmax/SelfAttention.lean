@@ -53,6 +53,8 @@ Theorem 3.1).
 * `TauCeti.selfAttentionProbs_of_eq_zero`: the weights of a zero query row are uniform.
 * `TauCeti.fderiv_attentionMean_apply`, `TauCeti.fderiv_selfAttention_apply`: the derivative of
   the weighted mean and of self-attention, in covariance form.
+* `TauCeti.not_lipschitzWith_selfAttention`: with at least two tokens, `A ≠ 0` and `B ≠ 0`,
+  self-attention is not `K`-Lipschitz for the sup norm, whatever `K`.
 
 ## References
 
@@ -352,5 +354,27 @@ theorem fderiv_selfAttention_apply (A : Matrix d d ℝ) (B : Matrix d e ℝ) (X 
     vecMulRowsCLM_apply, ← fderiv_attentionMean_apply]
 
 end Deriv
+
+/-! ### Self-attention is not Lipschitz -/
+
+/-- **Dot-product self-attention is not Lipschitz.** With at least two tokens, if `A ≠ 0` and
+`B ≠ 0`, then self-attention `X ↦ selfAttention A B X` is not `K`-Lipschitz for the sup norm,
+whatever `K`. -/
+theorem not_lipschitzWith_selfAttention [Fintype e] (hn : 2 ≤ Fintype.card n)
+    {A : Matrix d d ℝ} {B : Matrix d e ℝ} (hA : A ≠ 0) (hB : B ≠ 0) (K : NNReal) :
+    ¬ LipschitzWith K (selfAttention (n := n) A B) := by
+  classical
+  -- Self-attention is dot-product attention with `W_Q = √(card d) A`, `W_K = 1` and `W_V = B`.
+  have hd : Nonempty d := ⟨(Function.ne_iff.1 hA).choose⟩
+  have hs : √(Fintype.card d : ℝ) ≠ 0 := Real.sqrt_ne_zero'.2 (by exact_mod_cast Fintype.card_pos)
+  have hQK : (√(Fintype.card d : ℝ) • A) * (1 : Matrix d d ℝ)ᵀ ≠ 0 := by
+    rwa [transpose_one, mul_one, smul_ne_zero_iff_right hs]
+  have h : (fun X : n → d → ℝ ↦ attention (fun i ↦ X i ᵥ* (√(Fintype.card d : ℝ) • A))
+      (fun i ↦ X i ᵥ* (1 : Matrix d d ℝ)) fun i ↦ X i ᵥ* B) = selfAttention A B := by
+    funext X
+    rw [attention_vecMul_eq_selfAttention, transpose_one, mul_one, smul_smul,
+      inv_mul_cancel₀ hs, one_smul]
+  rw [← h]
+  exact not_lipschitzWith_attention_vecMul hn hQK hB K
 
 end TauCeti

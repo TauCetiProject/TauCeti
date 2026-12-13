@@ -185,6 +185,16 @@ theorem finiteAdelicUnitaryGroup.proj_eq_map (w : HeightOneSpectrum (𝓞 E))
     simp only [finiteAdelicUnitaryGroup.proj_apply, GeneralLinearGroup.map_apply,
       RingHom.coe_coe, FiniteAdeleRing.proj_apply]
 
+/-- At each finite place, the component of a scalar matrix is the scalar of the local idele. -/
+theorem finiteAdelicUnitaryGroup.proj_eq_scalar {g : finiteAdelicUnitaryGroup E ι}
+    {z : (𝔸ᶠ[E])ˣ} (hg : (g : GL ι 𝔸ᶠ[E]) = GeneralLinearGroup.scalar ι z)
+    (v : HeightOneSpectrum (𝓞 E)) :
+    finiteAdelicUnitaryGroup.proj E ι v g =
+      GeneralLinearGroup.scalar ι (FiniteAdeleRing.unitsProj E v z) := by
+  rw [finiteAdelicUnitaryGroup.proj_eq_map, hg, GeneralLinearGroup.map_scalar]
+  apply congrArg (GeneralLinearGroup.scalar ι) ∘ Units.ext
+  simp [FiniteAdeleRing.proj_apply]
+
 /-- **The adjoint of an adelic matrix at a conjugate place.** For `x ∈ GL_n(𝔸_f)` and a finite
 place `w`, the component at `conj w` of the inverse of the adjoint `x* = (conj x)ᵀ` is the inverse
 transpose of the image of `x_w` under the isomorphism `σ : E_w ≃ E_{conj w}` extending the
