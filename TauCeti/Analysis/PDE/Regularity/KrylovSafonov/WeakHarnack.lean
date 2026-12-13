@@ -552,11 +552,20 @@ private theorem toReal_volume_ball_chainRadius_rpow {p R : ℝ} (hR : 0 < R)
     (volume (ball z (chainRadius ι R))).toReal ^ (-1 / p) =
       (volume (ball (0 : EuclideanSpace ℝ ι) (chainRadius ι 1))).toReal ^ (-1 / p) *
         R ^ (-(Fintype.card ι : ℝ) / p) := by
-  rw [show chainRadius ι R = R * chainRadius ι 1 by simp only [chainRadius]; ring,
-    Measure.addHaar_ball_mul_of_pos _ _ hR, finrank_euclideanSpace, ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal (by positivity), Real.mul_rpow (by positivity) ENNReal.toReal_nonneg,
-    ← Real.rpow_natCast_mul hR.le]
-  ring_nf
+  -- Volume scaling: `|B(z, R ρ₁)| = R^n |B(0, ρ₁)|`.
+  have hvol : (volume (ball z (chainRadius ι R))).toReal =
+      R ^ (Fintype.card ι) * (volume (ball (0 : EuclideanSpace ℝ ι) (chainRadius ι 1))).toReal := by
+    rw [show chainRadius ι R = R * chainRadius ι 1 by simp only [chainRadius]; ring,
+      Measure.addHaar_ball_mul_of_pos _ _ hR, finrank_euclideanSpace, ENNReal.toReal_mul,
+      ENNReal.toReal_ofReal (by positivity)]
+  rw [hvol, Real.mul_rpow (by positivity) ENNReal.toReal_nonneg, ← Real.rpow_natCast_mul hR.le,
+    show (Fintype.card ι : ℝ) * (-1 / p) = -(Fintype.card ι : ℝ) / p by ring]
+  ring
+
+/-- The normalising factors `R^(-a/p)` and `R^(a/p)` cancel for `R > 0`. -/
+private theorem rpow_neg_div_mul_rpow_div {R : ℝ} (hR : 0 < R) (a p : ℝ) :
+    R ^ (-a / p) * R ^ (a / p) = 1 := by
+  rw [neg_div, Real.rpow_neg hR.le, inv_mul_cancel₀ (Real.rpow_pos_of_pos hR _).ne']
 
 /-- The constant of one link of the Harnack chain on `B(c, R)`, depending only on `n`, `p` and
 the constant `K` of the bound on the small balls. -/
@@ -615,8 +624,7 @@ private theorem le_mul_add_of_forall_eLpNorm_ball_le [Nonempty ι] {p K R T : �
     linarith [dist_triangle w z' z, dist_comm z z']
   have huw : 0 ≤ ū w := hnonneg w (hsub hw)
   have hHz := ENNReal.toReal_le_of_le_ofReal (by positivity) (H z hz w hwz)
-  have hRn : R ^ (-n / p) * R ^ (n / p) = 1 := by
-    rw [← Real.rpow_add hR, neg_div, neg_add_cancel, Real.rpow_zero]
+  have hRn : R ^ (-n / p) * R ^ (n / p) = 1 := rpow_neg_div_mul_rpow_div hR n p
   have hX : 0 ≤ R ^ (-n / p) * G' := by positivity
   have hD : 0 ≤ D := by positivity
   calc R ^ (-n / p) * (eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball z ρ))).toReal
@@ -674,7 +682,7 @@ private theorem eLpNorm_ball_le_of_forall_eLpNorm_ball_le [Nonempty ι] {p K R T
   have huy : 0 ≤ ū y := hnonneg y (closedBall_subset_ball (by linarith) hy)
   have hC₁ : 1 ≤ linkConst ι p K := one_le_linkConst hK
   have hRn : R ^ (n / p) * R ^ (-n / p) = 1 := by
-    rw [← Real.rpow_add hR, neg_div, add_neg_cancel, Real.rpow_zero]
+    rw [mul_comm, rpow_neg_div_mul_rpow_div hR]
   have hzy : dist z y ≤ (32 : ℕ) * (R / 16) := by
     push_cast
     linarith [dist_triangle_right z y c, mem_closedBall.1 hz, mem_closedBall.1 hy]
@@ -734,10 +742,13 @@ private theorem exists_eLpNorm_ball_le_of_forall_eLpNorm_ball_le [Nonempty ι] {
   rw [← ENNReal.ofReal_natCast, ENNReal.ofReal_rpow_of_nonneg (Nat.cast_nonneg _) (by positivity),
     ← ENNReal.ofReal_mul (by positivity)]
   refine ENNReal.ofReal_le_ofReal ?_
-  rw [show ∀ a b d : ℝ, ((J.card : ℝ) + 1) ^ (1 / p) * a * b * d =
-    ((J.card : ℝ) + 1) ^ (1 / p) * (b * (a * d)) from fun a b d ↦ by ring]
-  refine mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (by positivity) (by linarith)
-    (by positivity)) (by positivity)
+  calc (J.card : ℝ) ^ (1 / p) *
+        (R ^ ((Fintype.card ι : ℝ) / p) * (linkConst ι p K ^ 32 * (K + 32) * (ū y + T)))
+      ≤ ((J.card : ℝ) + 1) ^ (1 / p) *
+        (R ^ ((Fintype.card ι : ℝ) / p) * (linkConst ι p K ^ 32 * (K + 32) * (ū y + T))) := by
+        gcongr
+        linarith
+    _ = _ := by ring
 
 /-- **The weak Harnack inequality on concentric balls, for strong supersolutions**
 (Gilbarg–Trudinger, Theorem 9.22). Let `κ > 0`. There are `p > 0` and `C > 0`, depending only on
