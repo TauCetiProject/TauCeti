@@ -60,6 +60,8 @@ Heisenberg law `N_u N_v = exp (2πi E_B (v, b u)) N_{u + v}` and the integrality
 
 ## Main results
 
+* `TauCeti.PolarizedPeriodMap.exists_perm_add_liftPoint_sub_liftPoint_mem`: translations by `Λ_S`
+  permute the points over `S` modulo `Λ_0`, for every subgroup `S`.
 * `TauCeti.PolarizedPeriodMap.bicharacter_apply_neg`: `c_{a_s} (-t) = c_{a_t} (s)`.
 * `TauCeti.PolarizedPeriodMap.bicharacter_congr`, `TauCeti.PolarizedPeriodMap.bicharacter_zero`,
   `TauCeti.PolarizedPeriodMap.bicharacter_add`: `c_u` depends on `u` modulo `Λ_0`, `c_0 = 1` and
@@ -67,6 +69,7 @@ Heisenberg law `N_u N_v = exp (2πi E_B (v, b u)) N_{u + v}` and the integrality
 * `TauCeti.PolarizedPeriodMap.bicharacter_apply_pow_natCard_eq_one`,
   `TauCeti.PolarizedPeriodMap.circleExp_pi_mul_riemannForm_pow_eq_one`: the factors of the theta
   law are roots of unity.
+* `TauCeti.PolarizedPeriodMap.thetaCoord_smul`: `θ_t` is linear in `ϑ`.
 * `TauCeti.PolarizedPeriodMap.thetaCoord_eq_normalizedTranslate`: `θ_t = N_{Q y} ϑ` for every
   representative `y` of `t`; `TauCeti.PolarizedPeriodMap.thetaCoord_zero`: `θ_0 = ϑ`.
 * `TauCeti.PolarizedPeriodMap.thetaCoord_mem_thetaSpace`,
@@ -94,6 +97,11 @@ Heisenberg law `N_u N_v = exp (2πi E_B (v, b u)) N_{u + v}` and the integrality
   `New.ThetaTori.PeriodMap.exists_thetaCoord_sign_smul`. Here the theta
   coordinates are attached to any theta function `ϑ` for `Λ_0` rather than to a chosen generator
   of the line for `Λ_Λ`, and the roots of unity are stated by their orders.
+* `TauCeti.PolarizedPeriodMap.exists_perm_add_liftPoint_sub_liftPoint_mem` is adapted from the
+  proof of `New.ThetaTori.ThetaTorus.riemann_relation` in
+  `src/Lib/Shimura/ThetaNormality/RiemannRelation.lean` of the folder `grh` of
+  https://github.com/lsernau/grh-lean at commit `72fead1` (Apache 2.0, Copyright 2026
+  Anthropic, PBC).
 -/
 
 public section
@@ -157,6 +165,20 @@ theorem liftPoint_neg_add_mem_periodLattice (t : n → AdeleQuotient (𝓞 E) E)
   have h := x.liftPoint_add_sub_mem_periodLattice (-t) t
   rw [neg_add_cancel] at h
   simpa using sub_mem (x.liftPoint_mem_latticeOver.mpr (zero_mem _)) h
+
+/-- **Translations permute the points over `S` modulo `Λ_0`.** For a subgroup `S` and `u ∈ Λ_S`
+there is a permutation `e` of `S` with `u + a_s - a_{e s} ∈ Λ_0` for every `s ∈ S`. -/
+theorem exists_perm_add_liftPoint_sub_liftPoint_mem
+    {S : AddSubgroup (n → AdeleQuotient (𝓞 E) E)} {u : V} (hu : u ∈ x.latticeOver S) :
+    ∃ e : Equiv.Perm S, ∀ s : S, u + x.liftPoint s - x.liftPoint (e s) ∈ x.periodLattice := by
+  obtain ⟨y, hy, rfl⟩ := mem_latticeOver.mp hu
+  refine ⟨Equiv.addLeft ⟨_, hy⟩, fun s ↦ ?_⟩
+  -- `Q y - a_t ∈ Λ_0` for `t = [y]_g`, and `a_{t + s} - (a_t + a_s) ∈ Λ_0`
+  have h := sub_mem (x.periodPoint_sub_liftPoint_mem_periodLattice (y := y) rfl)
+    (x.liftPoint_add_sub_mem_periodLattice (g.torsionClass y) s)
+  convert h using 1
+  simp only [Equiv.coe_addLeft, AddSubgroup.coe_add]
+  abel
 
 /-! ### The character `c_u` of `T` -/
 
@@ -268,6 +290,12 @@ theorem thetaCoord_def (ϑ : V → ℂ) (t : D.dualTorsion) :
         (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta)) (x.liftPoint t) ϑ :=
   -- the definition of `thetaCoord`
   (rfl)
+
+/-- The theta coordinates are linear in `ϑ`: `θ_t (c ϑ) = c θ_t (ϑ)`. -/
+@[simp]
+theorem thetaCoord_smul (c : ℂ) (ϑ : V → ℂ) (t : D.dualTorsion) :
+    x.thetaCoord (c • ϑ) t = c • x.thetaCoord ϑ t := by
+  simp only [thetaCoord_def, map_smul]
 
 variable {x} {ϑ : V → ℂ}
 

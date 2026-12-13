@@ -10,8 +10,10 @@ public import TauCeti.Analysis.Sobolev.GraphStep.Basic
 public import TauCeti.Data.ENNReal.Inv
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.AddHaar
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddHaar
 
 /-!
 # The embedding `H¹(E, F) → L⁴(E, F)` in dimensions two to four
@@ -41,7 +43,8 @@ dimension three.
 ## Main declarations
 
 * `TauCeti.HasWeakFDerivOn.eLpNorm_four_le`, `TauCeti.HasWeakFDerivOn.memLp_four`: the inequality
-  and the resulting membership in `L⁴`, with the constant `TauCeti.ladyzhenskayaConst`.
+  and the resulting membership in `L⁴`, with the constant `TauCeti.ladyzhenskayaConst`; the
+  membership holds for every additive Haar measure.
 * `TauCeti.WeakDerivStep.toLpFourL`: the embedding `H¹(E, F) → L⁴(E, F)`, an instance of
   `TauCeti.WeakDerivStep.toLpOfInterpolationL`.
 * `TauCeti.WeakDerivStep.eLpNorm_toLpFourL_comp_le`, `TauCeti.WeakDerivStep.memLp_toLpFourL_comp`:
@@ -102,15 +105,21 @@ theorem HasWeakFDerivOn.eLpNorm_four_le (hd : finrank ℝ E ∈ Icc 2 4) {u : E 
     exact hu.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow h3 hθ (q := 4)
       (by rw [NNReal.coe_ofNat]; field_simp; norm_num) hu2 hU
 
-/-- In dimension `d ∈ {2, 3, 4}`, a field in `L²` with a weak derivative in `L²` lies in `L⁴`. -/
-theorem HasWeakFDerivOn.memLp_four (hd : finrank ℝ E ∈ Icc 2 4) {u : E → F}
-    {U : E → E →L[ℝ] F} (hu : HasWeakFDerivOn volume ⊤ u U) (hu2 : MemLp u 2) (hU : MemLp U 2) :
-    MemLp u 4 := by
+/-- In dimension `d ∈ {2, 3, 4}`, a field in `L²` with a weak derivative in `L²` lies in `L⁴`, for
+every additive Haar measure `μ`: the three conditions are unchanged when `μ` is rescaled to the
+volume. -/
+theorem HasWeakFDerivOn.memLp_four (hd : finrank ℝ E ∈ Icc 2 4) {μ : Measure E}
+    [μ.IsAddHaarMeasure] {u : E → F} {U : E → E →L[ℝ] F} (hu : HasWeakFDerivOn μ ⊤ u U)
+    (hu2 : MemLp u 2 μ) (hU : MemLp U 2 μ) : MemLp u 4 μ := by
+  have hu2' := hu2.of_isAddHaarMeasure volume
+  have hU' := hU.of_isAddHaarMeasure volume
   have hθ := div_four_mem_Icc hd.2
-  refine memLp_iff.2 ((hu.eLpNorm_four_le hd hu2 hU).trans_lt (ENNReal.mul_lt_top
-    (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_) ?_))
-  · exact ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.2) hu2.eLpNorm_ne_top
-  · exact ENNReal.rpow_lt_top_of_nonneg hθ.1 hU.eLpNorm_ne_top
+  have h4 : MemLp u 4 volume := memLp_iff.2
+    (((hu.of_isAddHaarMeasure volume).eLpNorm_four_le hd hu2' hU').trans_lt (ENNReal.mul_lt_top
+      (ENNReal.mul_lt_top ENNReal.coe_lt_top
+        (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.2) hu2'.eLpNorm_ne_top))
+      (ENNReal.rpow_lt_top_of_nonneg hθ.1 hU'.eLpNorm_ne_top)))
+  exact h4.of_isAddHaarMeasure μ
 
 namespace WeakDerivStep
 

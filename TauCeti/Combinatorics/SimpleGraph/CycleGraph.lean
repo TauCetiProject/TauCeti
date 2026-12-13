@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Trails
+public import TauCeti.Combinatorics.SimpleGraph.Transitive
 public import TauCeti.Data.Fin.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Degree
@@ -36,9 +37,12 @@ vertices. On at least three vertices, the canonical walk around the cycle graph 
 * `TauCeti.cycleGraph_adj_iff_val`: adjacency in terms of the values of the vertices in `ℕ`.
 * `TauCeti.cycleGraphAddRightIso`, `TauCeti.cycleGraphSubLeftIso`: the rotations `v ↦ v + k` and
   the reflections `v ↦ k - v` are automorphisms of the cycle graph.
+* `TauCeti.isVertexTransitive_cycleGraph`: every cycle graph is vertex-transitive.
 * `TauCeti.cliqueFree_three_cycleGraph`: a cycle graph on at least four vertices has no triangle.
 * `TauCeti.indepSetFree_three_cycleGraph_five`: the pentagon has no independent set of three
   vertices.
+* `TauCeti.cliqueNum_cycleGraph`: the clique number is the number of vertices for a cycle
+  graph on at most three vertices, and two for a longer cycle graph.
 * `SimpleGraph.cycleGraph.isEulerian_cycle` shows that the canonical walk around
   `cycleGraph (n + 3)` traverses every edge exactly once.
 * `SimpleGraph.Embedding.adj_cycleGraph_iff`: adjacency between the vertices of an induced cycle
@@ -126,6 +130,17 @@ theorem indepSetFree_three_cycleGraph_five : (cycleGraph 5).IndepSetFree 3 := by
   rw [← cliqueFree_compl]
   exact cliqueFree_three_iff.2 (by decide)
 
+/-- The clique number of a cycle graph of length `n` is `n` for `n ≤ 3` and two otherwise. -/
+theorem cliqueNum_cycleGraph (n : ℕ) :
+    (cycleGraph n).cliqueNum = if n ≤ 3 then n else 2 := by
+  by_cases hn : n ≤ 3
+  · rw [ite_eq_left hn, cycleGraph_eq_top_iff.2 hn, cliqueNum_top, Nat.card_fin]
+  · have : NeZero n := ⟨by omega⟩
+    have hlo := (cycleGraph_adj_add_one (by omega : 3 ≤ n) (0 : Fin n)).two_le_cliqueNum
+    have hhi := (cliqueFree_three_cycleGraph (m := n) (by omega)).cliqueNum_lt
+    rw [ite_eq_right hn]
+    omega
+
 /-! ## Rotations and reflections of a cycle graph -/
 
 /-- **Rotation is an automorphism of a cycle graph**: the map `v ↦ v + k` moves every vertex `k`
@@ -143,6 +158,13 @@ theorem cycleGraphAddRightIso_apply (k v : Fin m) : cycleGraphAddRightIso k v = 
 theorem cycleGraphAddRightIso_symm (k : Fin m) :
     (cycleGraphAddRightIso k).symm = cycleGraphAddRightIso (-k) :=
   RelIso.ext fun v ↦ (cycleGraphAddRightIso k).symm_apply_eq.mpr (by simp)
+
+/-- Every cycle graph is vertex-transitive via rotations. -/
+theorem isVertexTransitive_cycleGraph (n : ℕ) : (cycleGraph n).IsVertexTransitive := by
+  refine isVertexTransitive_iff.2 fun u v ↦ ?_
+  have := u.neZero
+  refine ⟨cycleGraphAddRightIso (v - u), ?_⟩
+  rw [cycleGraphAddRightIso_apply, add_comm u, sub_add_cancel]
 
 /-- **Reflection is an automorphism of a cycle graph**: the map `v ↦ k - v` reverses the
 orientation of the cycle. -/

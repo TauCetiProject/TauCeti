@@ -124,6 +124,19 @@ theorem valuation_conjPlace (w : HeightOneSpectrum (𝓞 E)) (x : E) :
     w.conjPlace.valuation E (complexConj E x) = w.valuation E x :=
   RingEquiv.valuation_equivOfRingEquiv _ w x
 
+/-- Conjugation carries integer valuations to the conjugate place: `v_{conj w}(conj x) = v_w(x)`. -/
+@[simp]
+theorem intValuation_conjPlace (w : HeightOneSpectrum (𝓞 E)) (x : 𝓞 E) :
+    w.conjPlace.intValuation (ringOfIntegersComplexConj E x) = w.intValuation x := by
+  simpa only [← coe_ringOfIntegersComplexConj, valuation_of_algebraMap] using
+    valuation_conjPlace w (x : E)
+
+/-- Conjugation preserves integer valuations of natural numbers: `v_{conj w}(M) = v_w(M)`. -/
+@[simp]
+theorem intValuation_conjPlace_natCast (w : HeightOneSpectrum (𝓞 E)) (M : ℕ) :
+    w.conjPlace.intValuation (M : 𝓞 E) = w.intValuation (M : 𝓞 E) := by
+  simpa using intValuation_conjPlace w (M : 𝓞 E)
+
 /-- **The conjugate place is characterised by its valuation**: `w'` is the conjugate of `w`
 exactly when `|conj x|_{w'} = |x|_w` for all `x ∈ E`. -/
 theorem eq_conjPlace_iff {w w' : HeightOneSpectrum (𝓞 E)} :
@@ -135,6 +148,12 @@ theorem eq_conjPlace_iff {w w' : HeightOneSpectrum (𝓞 E)} :
 theorem conjPlace_conjPlace (w : HeightOneSpectrum (𝓞 E)) : w.conjPlace.conjPlace = w :=
   (eq_conjPlace_iff.2 fun x ↦ by
     rw [← valuation_conjPlace w (complexConj E x), complexConj_apply_apply]).symm
+
+/-- The conjugate of a split finite place is also split. -/
+theorem conjPlace_conjPlace_ne {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) :
+    w.conjPlace.conjPlace ≠ w.conjPlace := by
+  rw [conjPlace_conjPlace]
+  exact hw.symm
 
 /-- The pair `{w, w.conjPlace}` is stable under `conjPlace`. -/
 @[simp]

@@ -14,6 +14,14 @@ A natural number assembled by folding a bitwise operation over a list, as a mask
 is, can be read bit by bit: `Nat.testBit_foldl_or` says that a bit of the inclusive-or of an
 initial value and the terms `f i`, for `i` in a list, is set exactly when it is set in the initial
 value or in one of the terms.
+
+`Nat.setBits?` accumulates the mask of the bits named by a list of natural numbers and fails when
+a bit is named twice, so that evaluating it tests in one pass whether the list has a repeated
+entry (`Nat.setBits?_eq_some_iff`, `Nat.testBit_of_setBits?_eq_some`).
+
+A single bit can be tested by a shift and a mask applied without notation, which costs the kernel
+fewer reduction steps than `Nat.testBit`; `Nat.land_one_shiftRight` and
+`Nat.beq_land_one_shiftRight_zero` turn that spelling back into `Nat.testBit`.
 -/
 
 public section
@@ -30,5 +38,64 @@ theorem testBit_foldl_or (f : α → ℕ) (l : List α) (a p : ℕ) :
   induction l generalizing a with
   | nil => simp
   | cons x l ih => rw [List.foldl_cons, ih, testBit_or, List.any_cons, Bool.or_assoc]
+
+/-! ### Setting the bits named by a list -/
+
+/-- **The mask `m` with the bits named by the list `l` set**, or `none` if one of them is set
+already, in `m` or by an earlier entry of `l`. Evaluating `Nat.setBits? 0 l` tests in one pass
+whether `l` has a repeated entry. -/
+@[expose]
+def setBits? : ℕ → List ℕ → Option ℕ
+  | m, [] => some m
+  | m, p :: l => if m.testBit p then none else setBits? (m ||| 1 <<< p) l
+
+@[simp]
+theorem setBits?_nil (m : ℕ) : m.setBits? [] = some m := by
+  rw [setBits?]
+
+@[simp]
+theorem setBits?_cons (m p : ℕ) (l : List ℕ) :
+    m.setBits? (p :: l) = if m.testBit p then none else (m ||| 1 <<< p).setBits? l := by
+  rw [setBits?]
+
+/-- `Nat.setBits?` succeeds exactly when the list has no repeated entry and names no bit of the
+initial mask, and its value is then the inclusive-or of the initial mask and the named bits. -/
+theorem setBits?_eq_some_iff {m m' : ℕ} {l : List ℕ} :
+    m.setBits? l = some m' ↔ l.Nodup ∧ (∀ p ∈ l, m.testBit p = false) ∧
+      m' = l.foldl (fun acc p ↦ acc ||| 1 <<< p) m := by
+  induction l generalizing m with
+  | nil => simpa using eq_comm
+  | cons q l ih =>
+    have hbit (p : ℕ) : (m ||| 1 <<< q).testBit p = false ↔ m.testBit p = false ∧ q ≠ p := by
+      simp [testBit_or, one_shiftLeft, testBit_two_pow]
+    rw [setBits?_cons]
+    by_cases hq : m.testBit q
+    · simp [hq]
+    · simp only [hq, Bool.false_eq_true, ↓reduceIte, ih, hbit, List.nodup_cons, List.mem_cons,
+        List.foldl_cons, forall_eq_or_imp]
+      grind
+
+/-- If `Nat.setBits?` succeeds, a bit of its value is set exactly when it is set in the initial
+mask or named by the list. -/
+theorem testBit_of_setBits?_eq_some {m m' : ℕ} {l : List ℕ} (h : m.setBits? l = some m')
+    (p : ℕ) : m'.testBit p = (m.testBit p || decide (p ∈ l)) := by
+  rw [(setBits?_eq_some_iff.mp h).2.2, testBit_foldl_or]
+  simp [one_shiftLeft, testBit_two_pow, List.any_eq]
+
+/-! ### Bit tests evaluated by the kernel -/
+
+/-- Bit `p` of `m`, read by a shift and a mask applied without notation, is `m.testBit p` as a
+natural number. The kernel evaluates the left-hand side in fewer reduction steps than
+`Nat.testBit`, which makes it the form to use in terms the kernel evaluates. -/
+theorem land_one_shiftRight (m p : ℕ) :
+    Nat.land 1 (Nat.shiftRight m p) = (m.testBit p).toNat := by
+  rw [Nat.land_eq, Nat.shiftRight_eq', toNat_testBit, one_and_eq_mod_two, shiftRight_eq_div_pow]
+
+/-- Bit `p` of `m`, read by a shift and a mask applied without notation, is zero exactly when
+`m.testBit p` is false. -/
+theorem beq_land_one_shiftRight_zero (m p : ℕ) :
+    Nat.beq (Nat.land 1 (Nat.shiftRight m p)) 0 = !m.testBit p := by
+  rw [land_one_shiftRight]
+  cases m.testBit p <;> rfl
 
 end Nat

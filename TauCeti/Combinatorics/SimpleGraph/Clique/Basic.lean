@@ -56,6 +56,8 @@ These are used to count the principal minors of an adjacency matrix.
   number.
 * `SimpleGraph.IsIndepSet.encard_le_indepNum`: on a finite vertex type, the extended cardinality
   of an independent set is at most the independence number.
+* `SimpleGraph.IsIndepSet.card_add_one_le_indepNum`: an independent finset of vertices, together
+  with a vertex outside it and adjacent to none of its vertices, bounds the independence number.
 * `SimpleGraph.isIndepSet_iff_disjoint_edgeFinset_sym2`: a finset of vertices is independent
   exactly when no edge has both ends in it.
 * `SimpleGraph.exists_adj_of_not_isIndepSet`: a set of vertices that is not independent contains
@@ -149,6 +151,12 @@ theorem Copy.cliqueNum_le [Finite W] (f : Copy G G') : G.cliqueNum ≤ G'.clique
   have hs' := hs.map_copy f
   exact hs'.card_eq ▸ hs'.isClique.card_le_cliqueNum
 
+/-- An edge in a graph on a finite vertex type gives a clique number of at least two. -/
+theorem Adj.two_le_cliqueNum [Finite V] {u v : V} (h : G.Adj u v) : 2 ≤ G.cliqueNum := by
+  have hbot := ne_bot_iff_exists_adj.2 ⟨u, v, h⟩
+  obtain ⟨f⟩ := (not_cliqueFree_iff_top_isContained 2).1 (cliqueFree_two.not.2 hbot)
+  simpa only [completeGraph_eq_top, cliqueNum_top, Nat.card_fin] using f.cliqueNum_le
+
 /-- Isomorphic graphs have the same independence number: an isomorphism of graphs is also one of
 their complements, whose clique numbers are the independence numbers. -/
 theorem indepNum_congr (ψ : G ≃g G') : G.indepNum = G'.indepNum := by
@@ -168,6 +176,17 @@ theorem IsIndepSet.encard_le_indepNum [Finite V] {s : Set V} (hs : G.IsIndepSet 
     simpa only [hfin.coe_toFinset] using hs
   rw [hfin.encard_eq_coe_toFinset_card, ENat.natCast_le_natCast]
   exact hi.card_le_indepNum
+
+/-- If a vertex `v` outside an independent finset `t` is adjacent to none of its vertices, then
+`#t + 1 ≤ G.indepNum`. -/
+theorem IsIndepSet.card_add_one_le_indepNum [Finite V] {t : Finset V} {v : V} (ht : G.IsIndepSet t)
+    (hv : v ∉ t) (hvt : ∀ w ∈ t, ¬G.Adj v w) : #t + 1 ≤ G.indepNum := by
+  classical
+  have hind : G.IsIndepSet (insert v t : Finset V) := by
+    rw [Finset.coe_insert, isIndepSet_iff, Set.pairwise_insert]
+    exact ⟨ht, fun w hw _ ↦ ⟨hvt w hw, fun h ↦ hvt w hw h.symm⟩⟩
+  rw [← Finset.card_insert_of_notMem hv]
+  exact hind.card_le_indepNum
 
 /-- A set of vertices that is not independent contains two adjacent vertices. -/
 theorem exists_adj_of_not_isIndepSet {s : Set V} (h : ¬G.IsIndepSet s) :

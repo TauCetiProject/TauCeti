@@ -201,14 +201,12 @@ theorem _root_.ProperSMul.exists_isOpen_forall_exists_smul_mem_stabilizer_smul_l
     ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule))
       (I' := 𝓘(ℝ, V)) ∞
   -- The slice theorem for the linear slice `V ⊆ T_x M`.
-  have hF : finrank ℝ (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule =
-      finrank ℝ ((InfinitesimalAction.fundamental I G I' M).isotropy x) :=
-    Lie.finrank_lieSubalgebraOfSubgroup_stabilizer (I' := I') BoundarylessManifold.isInteriorPoint x
   let _ := BalancedProduct.rightTranslationChartedSpace K V I 𝓘(ℝ, V)
     (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule
   obtain ⟨ι, W, Φ, hι, hι0, -, hW, h0W, -, hΦ, hsource, -, -, -⟩ :=
     BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq (I := I)
-      (K := K) (p := x) rfl hF V.subtypeL Subtype.val_injective
+      (K := K) (F := (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) (p := x) rfl
+      V.subtypeL Subtype.val_injective
       ((Submodule.range_subtype V).symm ▸ hVc) fun k z ↦ hρVk k z
   obtain ⟨U, hU, hxU, hUG, hstab⟩ := exists_isOpen_forall_exists_smul_mem_stabilizer_le_of_tube ι
     hι.continuous hW Φ.toOpenPartialHomeomorph hΦ hsource h0W (hι0.symm ▸ hN)

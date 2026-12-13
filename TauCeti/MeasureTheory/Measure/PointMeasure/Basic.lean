@@ -58,6 +58,9 @@ finite measures are additive.
   a point measure in a window with compact closure consists of the points of positive mass there.
 * `TauCeti.PointMeasure.measurable_iff_count`: a family of point measures, with the measurable
   structure inherited from measure evaluation, is measurable exactly when its counts are.
+* `TauCeti.MarkedPointMeasure.measurable_iff`: a family of marked point measures, with the
+  measurable structure inherited from measure evaluation, is measurable exactly when its
+  underlying measures are.
 
 ## References
 
@@ -679,6 +682,23 @@ theorem ground_add (ξ η : MarkedPointMeasure S E) : (ξ + η).ground = ξ.grou
 @[simp]
 theorem ground_nsmul (n : ℕ) (ξ : MarkedPointMeasure S E) : (n • ξ).ground = n • ξ.ground :=
   PointMeasure.ext (by simp)
+
+/-! ### Measurable structure -/
+
+/-- Marked point measures inherit their measurable structure from measure evaluation. -/
+instance : MeasurableSpace (MarkedPointMeasure S E) :=
+  MeasurableSpace.comap toMeasure inferInstance
+
+/-- Measurability of a family of marked point measures is tested on its underlying measures. -/
+theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {N : Ω → MarkedPointMeasure S E} :
+    Measurable N ↔ Measurable fun ω ↦ (N ω : Measure (S × E)) :=
+  measurable_comap_iff
+
+/-- Forgetting the marked point measure structure is measurable. -/
+@[fun_prop]
+theorem measurable_toMeasure :
+    Measurable (fun ξ : MarkedPointMeasure S E ↦ (ξ : Measure (S × E))) :=
+  comap_measurable _
 
 end MarkedPointMeasure
 

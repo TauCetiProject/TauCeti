@@ -91,6 +91,13 @@ theorem forcesMem_iff_dense : σ.ForcesMem τ p ↔ ∀ r ≤ p, ∃ q ≤ r, σ
   obtain ⟨s, hsq, j, hj, heq⟩ := forcesMem_iff.mp hmem q le_rfl
   exact ⟨s, hsq.trans hqr, j, hj, heq⟩
 
+/-- Below a condition not forcing `σ ∈ τ` lies a condition below which no condition forces it. -/
+theorem exists_le_forall_not_forcesMem_of_not_forcesMem (h : ¬σ.ForcesMem τ p) :
+    ∃ r ≤ p, ∀ q ≤ r, ¬σ.ForcesMem τ q := by
+  rw [forcesMem_iff_dense] at h
+  push Not at h
+  exact h
+
 /-- Every condition forces a name to equal itself. -/
 @[simp]
 theorem forcesEq_self (σ : PName.{u, w} P) (p : P) : σ.ForcesEq σ p := by

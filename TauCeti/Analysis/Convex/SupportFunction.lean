@@ -61,7 +61,9 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
   closed-ball estimate `Set.abs_realSupportFunction_sub_le_of_subset_closedBall`, so it is
   continuous for bounded sets (`Set.continuous_realSupportFunction`). It transforms under
   linear isometries by `Set.realSupportFunction_image_linearIsometryEquiv`, and the support
-  function of a closed ball is `Set.realSupportFunction_closedBall`.
+  function of a closed ball is `Set.realSupportFunction_closedBall`. The support function of a
+  pair of points and of a segment is the larger of the two endpoint values
+  (`Set.realSupportFunction_pair`, `Set.realSupportFunction_segment`).
 
 ## References
 
@@ -494,6 +496,18 @@ theorem realSupportFunction_closedBall (c u : E) {r : ℝ} (hr : 0 ≤ r) :
       have h := le_realSupportFunction hx hb
       have hr' : r / ‖u‖ * ‖u‖ ^ 2 = r * ‖u‖ := by field_simp
       rwa [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hr'] at h
+
+/-- The real support function of a pair of points is the larger of their inner products with the
+direction. -/
+@[simp] theorem realSupportFunction_pair (x y u : E) :
+    realSupportFunction {x, y} u = max ⟪x, u⟫ ⟪y, u⟫ := by
+  rw [realSupportFunction_eq_sSup, image_pair, csSup_pair]
+
+/-- The real support function of the segment `[x, y]` is the larger of the inner products of its
+endpoints with the direction. -/
+@[simp] theorem realSupportFunction_segment (x y u : E) :
+    realSupportFunction (segment ℝ x y) u = max ⟪x, u⟫ ⟪y, u⟫ := by
+  rw [← convexHull_pair, realSupportFunction_convexHull, realSupportFunction_pair]
 
 end Set
 

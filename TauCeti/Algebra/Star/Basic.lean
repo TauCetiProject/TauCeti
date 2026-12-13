@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.Center
 public import Mathlib.Algebra.Star.Module
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring.RingNF
 
 /-!
@@ -62,8 +63,9 @@ skew-adjoint part `skewAdjointPart R x` of a skew-adjoint element `x` is `x` its
 * `TauCeti.mul_smul_comm_of_starModule`: in a star module with a multiplicative star and a scalar
   tower, scalars commute with left multiplication, so no `SMulCommClass` assumption is needed
   there.
-* `TauCeti.inv_add_star_inv_add_mul_eq_zero_of_add_star_add_eq_zero`: in a field with
-  involution, `b + star b + c = 0` implies `b⁻¹ + star b⁻¹ + b⁻¹ star b⁻¹ c = 0`, also at `b = 0`.
+* `TauCeti.ringInverse_add_star_ringInverse_add_mul_eq_zero_of_add_star_add_eq_zero`: in a
+  commutative ring with involution, `b + star b + c = 0` implies
+  `b⁻¹ + star b⁻¹ + b⁻¹ star b⁻¹ c = 0` for `b⁻¹ = Ring.inverse b`, also when `b` is not a unit.
 * `TauCeti.star_eq_div_of_star_mul_self_eq`: in a division ring with involution,
   `star z * z = a` implies `star z = a / z`, also at `z = 0`.
 * `skewAdjoint.coe_skewAdjointPart_apply`: the skew-adjoint part of a skew-adjoint element is the
@@ -268,18 +270,21 @@ theorem neg_two_div_add_star_add_mul_eq_zero {K : Type*} [Field K] [StarRing K]
       _ = (4 * (d⁻¹ * d) - 4) * d⁻¹ := by ring
       _ = 0 := by rw [inv_mul_cancel₀ h]; ring
 
-/-- **Inverting a solution of `b + star b + c = 0`.** In a field with involution, if
-`b + star b + c = 0`, then `b⁻¹ + star b⁻¹ + b⁻¹ * star b⁻¹ * c = 0`; this also holds at `b = 0`,
-where `b⁻¹ = 0`. For `c = ⟨v, v⟩` the value of a Hermitian form, it says that `b⁻¹` is an
-admissible parameter for a unitary transvection along `v`. -/
-theorem inv_add_star_inv_add_mul_eq_zero_of_add_star_add_eq_zero {K : Type*} [Field K]
-    [StarRing K] {b c : K} (h : b + star b + c = 0) :
-    b⁻¹ + star b⁻¹ + b⁻¹ * star b⁻¹ * c = 0 := by
-  rw [star_inv₀]
-  rcases eq_or_ne b 0 with rfl | h0
-  · simp
-  have h0' : star b ≠ 0 := star_ne_zero.mpr h0
-  rw [inv_add_inv h0 h0', div_eq_inv_mul, mul_inv, ← mul_add, h, mul_zero]
+/-- **Inverting a solution of `b + star b + c = 0`.** In a commutative ring with involution, if
+`b + star b + c = 0`, then `b⁻¹ + star b⁻¹ + b⁻¹ * star b⁻¹ * c = 0` for the inverse
+`b⁻¹ = Ring.inverse b`; this also holds when `b` is not a unit, where `Ring.inverse b = 0`. For
+`c = ⟨v, v⟩` the value of a Hermitian form, it says that `b⁻¹` is an admissible parameter for a
+unitary transvection along `v`. -/
+theorem ringInverse_add_star_ringInverse_add_mul_eq_zero_of_add_star_add_eq_zero {R : Type*}
+    [CommRing R] [StarRing R] {b c : R} (h : b + star b + c = 0) :
+    Ring.inverse b + star (Ring.inverse b) + Ring.inverse b * star (Ring.inverse b) * c = 0 := by
+  by_cases hb : IsUnit b
+  · obtain ⟨u, rfl⟩ := hb
+    rw [Ring.inverse_unit, ← Units.coe_star_inv]
+    rw [← Units.coe_star] at h
+    linear_combination (↑u⁻¹ * ↑(star u)⁻¹ : R) * h - (↑(star u)⁻¹ : R) * u.inv_mul -
+      (↑u⁻¹ : R) * (star u).inv_mul
+  · simp [Ring.inverse_non_unit b hb]
 
 /-- In a division ring with involution, if `star z * z = a`, then `star z = a / z`; this also holds
 at `z = 0`, where `a / z = 0`. -/

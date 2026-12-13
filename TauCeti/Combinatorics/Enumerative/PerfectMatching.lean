@@ -119,6 +119,12 @@ theorem IsPerfectMatching.apply_ne {f : Equiv.Perm α} (hf : IsPerfectMatching f
     f a ≠ a :=
   hf.2 a
 
+/-- If `b` is not the partner of `a` in a perfect matching, then the partner of `b` is not
+`a`. -/
+theorem IsPerfectMatching.apply_ne_of_ne_apply {f : Equiv.Perm α} (hf : IsPerfectMatching f)
+    {a b : α} (h : b ≠ f a) : f b ≠ a :=
+  fun hb => h (by rw [← hb, hf.apply_apply])
+
 instance instDecidableIsPerfectMatching [DecidableEq α] [Fintype α] (f : Equiv.Perm α) :
     Decidable (IsPerfectMatching f) :=
   inferInstanceAs (Decidable ((∀ a, f (f a) = a) ∧ ∀ a, f a ≠ a))
@@ -171,6 +177,11 @@ theorem apply_apply (D : PerfectMatching α) (x : α) : D.val (D.val x) = x := D
 /-- A perfect matching moves every point. -/
 @[simp]
 theorem apply_ne (D : PerfectMatching α) (x : α) : D.val x ≠ x := D.prop.2 x
+
+/-- If `b` is not the other end of the arc at `a`, then the other end of the arc at `b` is not
+`a`. -/
+theorem apply_ne_of_ne_apply (D : PerfectMatching α) (h : b ≠ D.val a) : D.val b ≠ a :=
+  D.prop.apply_ne_of_ne_apply h
 
 /-- The two ends of an arc determine each other. -/
 theorem apply_eq_of_apply_eq (D : PerfectMatching α) {x y : α} (h : D.val x = y) :
@@ -538,9 +549,16 @@ omit hba in
 theorem reconnect_val_of_ne {x : α} (hxa : x ≠ a) (hxb : x ≠ b) (hxa' : x ≠ D.val a)
     (hxb' : x ≠ D.val b) : (D.reconnect a b).val x = D.val x := by
   have h₁ : D.val x ≠ D.val a := fun h => hxa (D.val.injective h)
-  have h₂ : D.val x ≠ b := fun h => hxb' (by rw [← h, D.apply_apply])
+  have h₂ : D.val x ≠ b := D.apply_ne_of_ne_apply hxb'
   rw [reconnect_val, Equiv.permCongr_apply, Equiv.symm_swap, Equiv.swap_apply_of_ne_of_ne hxa' hxb,
     Equiv.swap_apply_of_ne_of_ne h₁ h₂]
+
+omit hba in
+/-- Reconnecting `a` with the other end `D.val b` of the arc at `b` joins `b` to the other end
+`D.val a` of the arc at `a`. -/
+@[simp]
+theorem reconnect_val_val_of_ne (h : b ≠ D.val a) : (D.reconnect a (D.val b)).val b = D.val a := by
+  simpa only [D.apply_apply] using D.reconnect_val_val_right (D.apply_ne_of_ne_apply h)
 
 omit hba in
 /-- Reconnecting keeps an arc joining `x` to `y` when neither of its ends is `a` or `b`. -/

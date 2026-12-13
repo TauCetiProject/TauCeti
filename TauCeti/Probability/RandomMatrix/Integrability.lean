@@ -5,13 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import TauCeti.Analysis.Matrix.Exponential.Order
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.LinearAlgebra.Matrix.Trace.Pow
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
-# Integrability of traces of random matrix powers
+# Integrability of random matrix powers and exponentials
 
 The trace of the `k`-th power of a square matrix is a finite sum, over the closed walks of length
 `k`, of the products of the `k` entries read along the walk (`Matrix.trace_pow_eq_sum_prod`). For
@@ -24,6 +29,9 @@ centering is needed.
 
 * `TauCeti.memLp_trace_pow`: with entries in `L^(p * k)`, `(A ^ k).trace` lies in `Lᵖ`; the
   measure is assumed finite when `k = 0`.
+* `MeasureTheory.AEStronglyMeasurable.integrable_exp_smul_of_spectrum_le`: integrability of
+  `exp (θ X)` for a random Hermitian matrix with eigenvalues bounded above and `0 ≤ θ`,
+  under a finite measure.
 -/
 
 public section
@@ -53,3 +61,29 @@ theorem memLp_trace_pow {A : Ω → Matrix ι ι 𝕜} {p : ℝ≥0∞} {k : ℕ
     exact hA _ _
 
 end TauCeti
+
+open scoped MatrixOrder Matrix.Norms.L2Operator
+
+namespace MeasureTheory.AEStronglyMeasurable
+
+variable {Ω n : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Fintype n] [DecidableEq n]
+  {𝕜 : Type*} [RCLike 𝕜] {X : Ω → Matrix n n 𝕜}
+
+/-- A random Hermitian matrix `X` with eigenvalues at most `b` almost surely has an integrable
+exponential `exp (θ X)` for every `0 ≤ θ`, under a finite measure: `‖exp (θ X)‖ ≤ e^{θ b}`. -/
+theorem integrable_exp_smul_of_spectrum_le [IsFiniteMeasure μ] (hXm : AEStronglyMeasurable X μ)
+    (hX : ∀ᵐ ω ∂μ, (X ω).IsHermitian) {b θ : ℝ}
+    (hXb : ∀ᵐ ω ∂μ, ∀ x ∈ spectrum ℝ (X ω), x ≤ b) (hθ : 0 ≤ θ) :
+    Integrable (fun ω ↦ NormedSpace.exp (θ • X ω)) μ := by
+  let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
+  let +nondep : NormedAlgebra ℚ (Matrix n n 𝕜) := .restrictScalars ℚ ℝ _
+  refine (integrable_const (Real.exp (θ * b))).mono'
+    ((NormedSpace.exp_continuous.comp (continuous_const_smul θ)).comp_aestronglyMeasurable hXm) ?_
+  filter_upwards [hX, hXb] with ω hω hωb
+  have hsa : IsSelfAdjoint (θ • X ω) := (IsSelfAdjoint.all θ).smul hω.isSelfAdjoint
+  refine (Matrix.isHermitian_iff_isSelfAdjoint.2 hsa).norm_exp_le
+    ((le_algebraMap_iff_spectrum_le hsa).1 ?_)
+  rw [Algebra.algebraMap_eq_smul_one, mul_smul, ← Algebra.algebraMap_eq_smul_one]
+  exact smul_le_smul_of_nonneg_left (le_algebraMap_of_spectrum_le hωb hω.isSelfAdjoint) hθ
+
+end MeasureTheory.AEStronglyMeasurable

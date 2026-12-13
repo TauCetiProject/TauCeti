@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Basic
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
+import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
+import TauCeti.CategoryTheory.Triangulated.HomExact
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -21,7 +23,7 @@ every factor has it (`TauCeti.HNFiltration.prop_of_forall_factor`).
 For a filtration with respect to the slices of a slicing `s`, the orthogonals of a slice are such
 properties. They give the vanishing and nonvanishing of maps between the steps, the factors and the
 slices, which identify the extreme phases `TauCeti.Slicing.phiPlus` and
-`TauCeti.Slicing.phiMinus` with the first and last phases of any filtration.
+`TauCeti.Slicing.phiMinus` with the first and last phases of any filtration with a factor.
 
 ## Main results
 
@@ -34,6 +36,9 @@ slices, which identify the extreme phases `TauCeti.Slicing.phiPlus` and
   distinguished triangle `Eᵢ → Eᵢ₊₁ → Aᵢ → Eᵢ⟦1⟧` on a map of a filtration, precomposition with
   `Eᵢ₊₁ → Aᵢ` is injective on maps to objects of `P ψ` when `ψ < φⱼ + 1` for every `j < i`, and
   postcomposition with `Eᵢ → Eᵢ₊₁` is injective on maps from objects of `P φ` with `φᵢ - 1 < φ`.
+  They are the cases of `CategoryTheory.Pretriangulated.Triangle.mor₂_comp_injective` and
+  `CategoryTheory.Pretriangulated.Triangle.comp_mor₁_injective` in which the phases give the
+  vanishing of maps.
 * `TauCeti.Slicing.mor₂_ne_zero_of_distTriang`: the map `Eᵢ₊₁ → Aᵢ` of such a triangle is
   nonzero.
 * `TauCeti.Slicing.exists_hom_from_factor_zero_to_obj_ne_zero`,
@@ -120,32 +125,24 @@ theorem mor₂_comp_injective (F : HNFiltration s.P E) (i : Fin F.n)
     (hT : Triangle.mk (F.mor i) g k ∈ distTriang C) {ψ : ℝ}
     (hψ : ∀ j : Fin F.n, j < i → ψ < F.phase j + 1) {B : C} (hB : s.P ψ B) :
     Function.Injective fun f : F.factor i ⟶ B ↦ g ≫ f := by
-  -- the function is the additive map `Preadditive.leftComp B g`, by definition of `leftComp`
-  refine (injective_iff_map_eq_zero (Preadditive.leftComp B g)).2 fun f hf ↦ ?_
-  obtain ⟨v, hv⟩ := Triangle.yoneda_exact₃ _ hT f hf
   -- `Eᵢ` has the factors `Aⱼ` with `j < i`, of phases `φⱼ > ψ - 1`, so it has no nonzero map to
-  -- `B⟦-1⟧ ∈ P (ψ - 1)`; shifting by `-1`, `Eᵢ⟦1⟧` has no nonzero map to `B`
+  -- `B⟦-1⟧ ∈ P (ψ - 1)`; hence `Eᵢ⟦1⟧` has no nonzero map to `B`
   have hE := s.leftOrthogonal_obj_of_lt_phase F i.castSucc (φ := ψ + ((-1 : ℤ) : ℝ))
     fun j hj ↦ by have := hψ j (Fin.castSucc_lt_castSucc_iff.1 hj); push_cast; linarith
-  have hv0 : v = 0 := by
-    rw [← (shiftFunctor C (-1 : ℤ)).map_eq_zero_iff]
-    exact (s.P _).leftOrthogonal.prop_of_iso (shiftShiftNeg _ (1 : ℤ)).symm hE _
-      ((s.shift_int_iff _ _ _).2 hB)
-  rw [hv, hv0, comp_zero]
+  exact Triangle.mor₂_comp_injective _ hT <|
+    (forall_shift_hom_eq_zero_iff (F.obj i.castSucc) B (add_neg_cancel (1 : ℤ))).2
+      fun f ↦ hE f ((s.shift_int_iff _ _ _).2 hB)
 
 /-- For a step `Eᵢ → Eᵢ₊₁` of a Harder–Narasimhan filtration for the slices of `s`,
 postcomposition with it is injective on maps from an object of `P φ` with `φᵢ - 1 < φ`. -/
 theorem comp_mor_injective (F : HNFiltration s.P E) (i : Fin F.n) {φ : ℝ}
     (hφ : F.phase i - 1 < φ) {A : C} (hA : s.P φ A) :
     Function.Injective fun f : A ⟶ F.obj i.castSucc ↦ f ≫ F.mor i := by
-  -- the function is the additive map `Preadditive.rightComp A (F.mor i)`, by definition of
-  -- `rightComp`
-  refine (injective_iff_map_eq_zero (Preadditive.rightComp A (F.mor i))).2 fun f hf ↦ ?_
   obtain ⟨g, k, hT⟩ := F.exists_distTriang i
-  -- `Aᵢ⟦-1⟧ → Eᵢ → Eᵢ₊₁` is exact, and `A` has no nonzero map to `Aᵢ⟦-1⟧ ∈ P (φᵢ - 1)`
-  obtain ⟨u, hu⟩ := Triangle.coyoneda_exact₂ _ (inv_rot_of_distTriang _ hT) f hf
-  rw [hu, s.hom_eq_zero (φ₂ := F.phase i + ((-1 : ℤ) : ℝ)) (by simpa [sub_eq_add_neg] using hφ) hA
-    ((s.shift_int_iff _ _ _).2 (F.mem_factor i)) u, zero_comp]
+  -- `A` has no nonzero map to `Aᵢ⟦-1⟧ ∈ P (φᵢ - 1)`
+  exact Triangle.comp_mor₁_injective _ hT fun u ↦
+    s.hom_eq_zero (φ₂ := F.phase i + ((-1 : ℤ) : ℝ)) (by simpa [sub_eq_add_neg] using hφ) hA
+      ((s.shift_int_iff _ _ _).2 (F.mem_factor i)) u
 
 /-- In every distinguished triangle `Eᵢ → Eᵢ₊₁ → Aᵢ → Eᵢ⟦1⟧` on the map `Eᵢ → Eᵢ₊₁` of a
 Harder–Narasimhan filtration for the slices of `s`, the map `Eᵢ₊₁ → Aᵢ` is nonzero. -/

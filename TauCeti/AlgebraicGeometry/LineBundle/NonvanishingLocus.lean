@@ -114,6 +114,8 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
   nonvanishing locus as `s₀`;
 * `InvertibleSheaf.range_nonvanishingLocus_eq_range_basicOpen_of_mk_eq_one`:
   the nonvanishing loci of sections of a line bundle of trivial class are the basic open sets;
+* `InvertibleSheaf.pullback_ι_mk_eq_one_iff`: the restriction of a line bundle to an open `V` is
+  trivial exactly when some section over `V` vanishes nowhere on `V`;
 * `InvertibleSheaf.nonvanishingLocus_eq_bot_or_eq_top_of_isField_of_mk_eq_one`:
   when `Γ(X, ⊤)` is a field, a global section of a line bundle of trivial class vanishes
   everywhere or nowhere;
@@ -874,6 +876,32 @@ theorem mk_eq_one_iff_exists_nonvanishingLocus_eq_top (L : InvertibleSheaf X) :
     exact htop
   · rintro ⟨s, hs⟩
     exact mk_eq_one_of_top_le_nonvanishingLocus s hs.ge
+
+/-- **The restriction of a line bundle to an open is trivial exactly when the line bundle has a
+section over that open vanishing nowhere on it.** -/
+theorem pullback_ι_mk_eq_one_iff (L : InvertibleSheaf X) (V : X.Opens) :
+    LineBundleClass.pullback V.ι (LineBundleClass.mk L) = 1 ↔
+      ∃ t : Γ(L.obj, V), V ≤ L.obj.nonvanishingLocus t := by
+  let i := eqToIso (InvertibleSheaf.pullback_obj_obj V.ι L)
+  have hι (t : Γ(L.obj, V)) : ((Scheme.Modules.pullback V.ι).obj L.obj).nonvanishingLocus
+      (V.ι.pullbackSectionsLE L.obj V ⊤ (by simp) t) = V.ι ⁻¹ᵁ L.obj.nonvanishingLocus t := by
+    rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, top_inf_eq]
+  rw [LineBundleClass.pullback_mk, mk_eq_one_iff_exists_nonvanishingLocus_eq_top]
+  constructor
+  · rintro ⟨s, hs⟩
+    obtain ⟨t, ht⟩ :=
+      (Scheme.Modules.bijective_pullbackSectionsLE_ι L.obj V ⊤ rfl).surjective (i.hom.app ⊤ s)
+    refine ⟨t, fun x hx ↦ ?_⟩
+    have hx' : (⟨x, hx⟩ : V.toScheme) ∈ V.ι ⁻¹ᵁ L.obj.nonvanishingLocus t := by
+      rw [← hι, ht, Scheme.Modules.nonvanishingLocus_hom_app, hs]
+      exact TopologicalSpace.Opens.mem_top _
+    simpa only [Scheme.Opens.ι_apply] using (V.ι.mem_preimage (x := ⟨x, hx⟩)).mp hx'
+  · rintro ⟨t, ht⟩
+    refine ⟨i.inv.app ⊤ (V.ι.pullbackSectionsLE L.obj V ⊤ (by simp) t), ?_⟩
+    rw [← Iso.symm_hom, Scheme.Modules.nonvanishingLocus_hom_app, hι, eq_top_iff]
+    rintro ⟨x, hx⟩ -
+    refine (V.ι.mem_preimage (x := ⟨x, hx⟩)).mpr ?_
+    simpa only [Scheme.Opens.ι_apply] using ht hx
 
 /-- When the global functions on `X` form a field, for instance on an integral scheme universally
 closed over a field, a global section of a line bundle of trivial class vanishes either everywhere

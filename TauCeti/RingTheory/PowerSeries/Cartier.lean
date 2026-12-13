@@ -19,7 +19,9 @@ The Cartier operator of modulus `q` and index `r` selects coefficients at the in
 multiplication by an expanded series, and the expanded Cartier components reconstruct the
 original series. The Cartier components of a product are sums of products of components whose
 residues add up to the given residue, shifted by `X` when the residues carry; for modulus `2`
-this is the product formula for even and odd parts. Rescaling the variable by `a` rescales each
+this is the product formula for even and odd parts. A Cartier component of a product vanishes
+when no two exponents with nonzero coefficients add up to an index it selects
+(`cartier_mul_eq_zero_of_forall`). Rescaling the variable by `a` rescales each
 Cartier component, so the odd part of `F(-X) F(X)` vanishes. Over a finite field, expansion by its
 cardinality is the Frobenius power, so these identities give the usual Cartier identities used
 in residue averaging. Since the `j`-th iterate of that expansion is the `q ^ j`-th power map
@@ -195,6 +197,18 @@ theorem cartier_two_one_mul (F G : PowerSeries R) :
     cartier R 2 1 (F * G) =
       cartier R 2 0 F * cartier R 2 1 G + cartier R 2 1 F * cartier R 2 0 G := by
   simp [cartier_mul 2 1 one_lt_two, Finset.sum_range_succ]
+
+/-- The Cartier operator extracting the exponents `q n + r` kills `F G` when no pair of exponents
+`i + j = q n + r` carries nonzero coefficients of both `F` and `G`. -/
+theorem cartier_mul_eq_zero_of_forall {q r : ℕ} {F G : PowerSeries R}
+    (h : ∀ i j n, i + j = q * n + r → coeff i F ≠ 0 → coeff j G ≠ 0 → False) :
+    cartier R q r (F * G) = 0 := by
+  ext n
+  rw [coeff_cartier, coeff_mul, map_zero]
+  refine Finset.sum_eq_zero fun ⟨i, j⟩ hij ↦ ?_
+  rw [Finset.mem_antidiagonal] at hij
+  by_contra hne
+  exact h i j n hij (left_ne_zero_of_mul hne) (right_ne_zero_of_mul hne)
 
 end Semiring
 

@@ -22,6 +22,12 @@ sum of the strictly positive weight spaces, and that of its dynamic Levi subgrou
 zero adjoint weight space. The coefficient of infinitesimal conjugation extracts the
 corresponding weight component.
 
+Consequently the dynamic parabolic has the full Lie algebra exactly when the cocharacter has no
+negative adjoint weights (`BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff`), and
+the dynamic Levi subgroup has the full Lie algebra exactly when the cocharacter has no nontrivial
+adjoint weights (`BialgHom.lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff`). The opposite
+cocharacter has the opposite adjoint weights (`BialgHom.adjointWeightSpace_oppositeCocharacter`).
+
 These statements use the existing adjoint comodule and its internal weight decomposition.
 They assume finite projectivity of the augmentation cotangent module, but impose no field,
 characteristic, reducedness or smoothness assumption. Over a characteristic-zero domain `R`,
@@ -276,6 +282,51 @@ theorem lieSubalgebra_leviDefiningHopfIdeal_toSubmodule
     refine ⟨fun a n hn ↦ h a n hn.ne, fun a n hn ↦ ?_⟩
     rw [hopp]
     exact h a (-n) (neg_pos.mpr hn).ne'
+
+/-- **The dynamic parabolic has the full Lie algebra exactly when the cocharacter has no negative
+adjoint weights.** -/
+theorem lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff (l : H →ₐc[R] LaurentPolynomial R) :
+    (parabolicDefiningHopfIdeal l).lieSubalgebra (B := R) = ⊤ ↔
+      ∀ n : ℤ, n < 0 → Derivation.adjointWeightSpace
+        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l)
+        (Multiplicative.ofAdd n) = ⊥ := by
+  set π := (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l
+  -- Index the nonnegative weight spaces by the characters of `𝔾ₘ` instead of the integers.
+  have hsup : (⨆ n : ℤ, ⨆ (_ : 0 ≤ n), Derivation.adjointWeightSpace π
+      (Multiplicative.ofAdd n)) =
+      ⨆ (α : Multiplicative ℤ) (_ : 0 ≤ α.toAdd), Derivation.adjointWeightSpace π α :=
+    le_antisymm (iSup₂_le fun n hn ↦ le_iSup₂_of_le (Multiplicative.ofAdd n) hn le_rfl)
+      (iSup₂_le fun α hα ↦ le_iSup₂_of_le α.toAdd hα le_rfl)
+  rw [← LieSubalgebra.toSubmodule_inj, lieSubalgebra_parabolicDefiningHopfIdeal_toSubmodule,
+    LieSubalgebra.top_toSubmodule, Submodule.map_eq_top_iff, hsup,
+    Derivation.iSup_adjointWeightSpace_eq_top_iff]
+  exact ⟨fun h n hn ↦ h (Multiplicative.ofAdd n) (not_le.mpr hn),
+    fun h α hα ↦ h α.toAdd (not_le.mp hα)⟩
+
+/-- **The dynamic Levi subgroup has the full Lie algebra exactly when the cocharacter has no
+nontrivial adjoint weights**, that is, when it acts trivially on the Lie algebra. -/
+theorem lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff (l : H →ₐc[R] LaurentPolynomial R) :
+    (leviDefiningHopfIdeal l).lieSubalgebra (B := R) = ⊤ ↔
+      Derivation.nontrivialAdjointWeights
+        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l) = ∅ := by
+  rw [← LieSubalgebra.toSubmodule_inj, lieSubalgebra_leviDefiningHopfIdeal_toSubmodule,
+    LieSubalgebra.top_toSubmodule, Submodule.map_eq_top_iff, ofAdd_zero,
+    Derivation.nontrivialAdjointWeights_eq_empty_iff]
+
+/-- **The opposite cocharacter has the opposite adjoint weights.** -/
+@[simp]
+theorem adjointWeightSpace_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R) (n : ℤ) :
+    Derivation.adjointWeightSpace
+        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp
+          l.oppositeCocharacter) (Multiplicative.ofAdd n) =
+      Derivation.adjointWeightSpace
+        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l)
+        (Multiplicative.ofAdd (-n)) := by
+  rw [oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg, ← BialgHom.comp_assoc,
+    AddMonoidAlgebra.toMultiplicativeBialgEquiv_comp_domCongrBialgEquiv, BialgHom.comp_assoc,
+    ← Derivation.adjointWeightSpace_domCongr (AddEquiv.toMultiplicative (AddEquiv.neg ℤ)) _
+      (Multiplicative.ofAdd (-n))]
+  simp only [AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd, AddEquiv.neg_apply, neg_neg]
 
 /-- Over a characteristic-zero domain `R`, the `m`-adjoint weight space of a cocharacter
 `l : H →ₐc[R] R[T;T⁻¹]` coincides with the `(m : R)`-eigenspace of `ad` of its unit tangent

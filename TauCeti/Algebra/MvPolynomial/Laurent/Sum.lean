@@ -66,6 +66,18 @@ theorem sumAlgEquiv_single (m : K ⊕ J →₀ ℤ) (r : R) :
         (single (Finsupp.sumFinsuppAddEquivProdFinsupp m).2 r) := by
   simp [sumAlgEquiv]
 
+/-- A monomial whose exponent vanishes on every left variable regroups to a constant. -/
+theorem sumAlgEquiv_single_of_forall_inl_eq_zero {m : K ⊕ J →₀ ℤ}
+    (hm : ∀ k, m (Sum.inl k) = 0) (r : R) :
+    sumAlgEquiv R K J (single m r) =
+      algebraMap (LaurentRing R J) (LaurentRing (LaurentRing R J) K)
+        (single (Finsupp.sumFinsuppAddEquivProdFinsupp m).2 r) := by
+  have h : (Finsupp.sumFinsuppAddEquivProdFinsupp m).1 = 0 := by
+    ext k
+    rw [Finsupp.fst_sumFinsuppAddEquivProdFinsupp, hm, Finsupp.zero_apply]
+  rw [sumAlgEquiv_single, h, AddMonoidAlgebra.coe_algebraMap, Function.comp_apply,
+    Algebra.algebraMap_self, RingHom.id_apply]
+
 /-- The variables from the left summand remain variables after regrouping. -/
 @[simp]
 theorem sumAlgEquiv_X_inl (i : K) :
@@ -177,6 +189,28 @@ theorem coe_partiallyLaurentSumAlgEquiv_symm {S : Set J}
   rw [AlgEquiv.apply_symm_apply, ← mapAlgHom_partiallyLaurentSumAlgEquiv,
     AlgEquiv.apply_symm_apply]
 
+/-- Inverse regrouping sends an outer Laurent variable to the corresponding left variable. -/
+@[simp high]
+theorem partiallyLaurentSumAlgEquiv_symm_X {S : Set J} (i : K) :
+    ((partiallyLaurentSumAlgEquiv R K S).symm (X i) : LaurentRing R (K ⊕ J)) =
+      X (Sum.inl i) := by
+  rw [coe_partiallyLaurentSumAlgEquiv_symm]
+  apply (sumAlgEquiv R K J).symm_apply_eq.mpr
+  rw [sumAlgEquiv_X_inl]
+  simp only [X_def, mapAlgHom_single, map_one]
+
+/-- Inverse regrouping sends a coefficient variable to the corresponding right variable. -/
+@[simp↓]
+theorem partiallyLaurentSumAlgEquiv_symm_algebraMap_X {S : Set J} (j : J) :
+    ((partiallyLaurentSumAlgEquiv R K S).symm
+      (algebraMap (partiallyLaurent R S) _ ⟨X j, X_mem_partiallyLaurent j⟩) :
+        LaurentRing R (K ⊕ J)) = X (Sum.inr j) := by
+  rw [coe_partiallyLaurentSumAlgEquiv_symm]
+  apply (sumAlgEquiv R K J).symm_apply_eq.mpr
+  rw [sumAlgEquiv_X_inr]
+  exact RingHom.congr_fun (mapRingHom_comp_algebraMap
+    (M := K →₀ ℤ) (partiallyLaurent R S).val.toRingHom) ⟨X j, X_mem_partiallyLaurent j⟩
+
 /-- The coefficient of a regrouped partial Laurent polynomial is read at the corresponding
 exponent of the original polynomial. -/
 @[simp]
@@ -188,6 +222,40 @@ theorem coeff_coeff_partiallyLaurentSumAlgEquiv {S : Set J}
   have h := congrArg (fun q : LaurentRing (LaurentRing R J) K ↦ (q.coeff a).coeff b)
     (mapAlgHom_partiallyLaurentSumAlgEquiv p)
   simpa only [coeff_mapAlgHom, Subalgebra.val_apply, coeff_coeff_sumAlgEquiv] using h
+
+/-- Restricting the inverted left variables commutes with regrouping the variables. -/
+theorem mem_partiallyLaurent_partiallyLaurentSumAlgEquiv_symm_iff {S : Set K} {T : Set J}
+    {p : LaurentRing (partiallyLaurent R T) K} :
+    ((partiallyLaurentSumAlgEquiv R K T).symm p : LaurentRing R (K ⊕ J)) ∈
+        partiallyLaurent R (Sum.inl '' S ∪ Sum.inr '' T) ↔
+      p ∈ partiallyLaurent (partiallyLaurent R T) S := by
+  classical
+  let q := (partiallyLaurentSumAlgEquiv R K T).symm p
+  have hcoeff (a : K →₀ ℤ) (b : J →₀ ℤ) :
+      (q : LaurentRing R (K ⊕ J)).coeff (Finsupp.sumFinsuppAddEquivProdFinsupp.symm (a, b)) =
+        (p.coeff a : LaurentRing R J).coeff b := by
+    simpa only [q, AlgEquiv.apply_symm_apply] using
+      (coeff_coeff_partiallyLaurentSumAlgEquiv q a b).symm
+  simp only [mem_partiallyLaurent_iff, Finsupp.mem_support_iff]
+  constructor
+  · intro h a ha i hi
+    have ha0 : (p.coeff a : LaurentRing R J).coeff ≠ 0 :=
+      fun hc ↦ ha (Subtype.ext (AddMonoidAlgebra.coeff_injective hc))
+    obtain ⟨b, hb⟩ := Finsupp.support_nonempty_iff.mpr ha0
+    have hn := h _ (by rw [hcoeff]; exact Finsupp.mem_support_iff.mp hb) (Sum.inl i) (by simpa)
+    simpa using hn
+  · intro h m hm j hj
+    obtain ⟨⟨a, b⟩, rfl⟩ := Finsupp.sumFinsuppAddEquivProdFinsupp.symm.surjective m
+    rw [hcoeff] at hm
+    cases j with
+    | inl i =>
+      have ha : p.coeff a ≠ 0 := by
+        intro he
+        exact hm (by simp [he])
+      simpa using h a ha i (by simpa using hj)
+    | inr i =>
+      simpa using (mem_partiallyLaurent_iff.mp (p.coeff a).property)
+        b (Finsupp.mem_support_iff.mpr hm) i (by simpa using hj)
 
 /-- Enlarging the set of inverted right variables acts on the regrouped Laurent ring by
 inclusion on its coefficients. -/
@@ -240,6 +308,33 @@ theorem mapAlgHom_polynomialLaurentSumAlgEquiv
   rw [polynomialLaurentSumAlgEquiv_apply, ← AlgHom.comp_apply, ← mapRangeAlgHom_comp, h,
     mapAlgHom_partiallyLaurentSumAlgEquiv]
   simp only [Subalgebra.equivOfEq_apply]
+
+/-- Evaluating the left variables at units commutes with reading polynomial coefficients as
+Laurent polynomials. -/
+@[simp]
+theorem toLaurent_aeval (x : K → (MvPolynomial J R)ˣ) (q : LaurentRing (MvPolynomial J R) K) :
+    MvPolynomial.toLaurent (aeval x q) =
+      aeval (fun k ↦ Units.map
+          ((MvPolynomial.toLaurent : MvPolynomial J R →ₐ[R] LaurentRing R J) :
+            MvPolynomial J R →* LaurentRing R J) (x k))
+        (mapAlgHom (K →₀ ℤ) MvPolynomial.toLaurent q) := by
+  induction q using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single a p => simp [mapAlgHom_single, aeval_single, Finsupp.prod, ← map_zpow]
+
+/-- Evaluating the regrouped left variables at units `x` evaluates a Laurent polynomial in
+`K ⊕ J` at `x` on `K` and at the variables on `J`. -/
+@[simp]
+theorem aeval_sumAlgEquiv (x : K → (LaurentRing R J)ˣ) (p : LaurentRing R (K ⊕ J)) :
+    aeval x (sumAlgEquiv R K J p) = aeval (Sum.elim x unitX) p := by
+  have h : ((aeval (R := LaurentRing R J) x).restrictScalars R).comp (sumAlgEquiv R K J).toAlgHom =
+      aeval (Sum.elim x unitX) := by
+    apply algHom_ext
+    rintro (i | j)
+    · simp
+    · simp [sumAlgEquiv_X_inr]
+  exact AlgHom.congr_fun h p
 
 /-- The coefficient at a nonnegative right exponent is the corresponding coefficient of
 the original polynomial, with the right exponent read in integers. -/

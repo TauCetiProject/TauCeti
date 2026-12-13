@@ -111,6 +111,8 @@ supporting sets.
   finite exponent countably additive on pairwise disjoint sets whose union has finite measure.
 * `TauCeti.eq_sum_indicatorConstLp_fiber`: an `Lᵖ` class represented by `φ ∘ G`, for a simple
   function `G`, as a sum of indicator classes of the fibres of `G`.
+* `TauCeti.eq_zero_of_sum_indicatorConstLp_eq_zero`: if a sum of indicator classes of pairwise
+  disjoint sets vanishes in `Lᵖ`, then so does its constant on every set of positive measure.
 * `TauCeti.indicatorConstLp_iUnion_mem`: for `p < ∞`, a closed additive subgroup of `Lᵖ` containing
   the indicator classes of a countable pairwise disjoint family of sets contains that of their
   union.
@@ -530,6 +532,46 @@ theorem eq_sum_indicatorConstLp_fiber {F : Type*} {G : SimpleFunc α F} {φ : F 
   · refine (hS a h).trans (Finset.sum_eq_zero fun w _ ↦ ?_).symm
     have hw : a ∉ G ⁻¹' {w.val} := fun ha ↦ h ((Set.mem_singleton_iff.1 ha) ▸ w.property)
     simp [hw]
+
+/-- **The fibre decomposition of a simple `Lᵖ` class.** For `0 < p < ∞`, if an `Lᵖ` class `g` is
+almost everywhere a simple function `f`, then the fibres `f ⁻¹' {y}` over the nonzero values `y`
+of `f` have finite measure and are pairwise disjoint, and `g` is the sum of their indicator
+classes with constants `y`. -/
+theorem exists_eq_sum_indicatorConstLp_fiber [DecidableEq E] (hp₀ : p ≠ 0) (hp : p ≠ ∞)
+    {f : SimpleFunc α E} {g : Lp E p μ} (hfg : g =ᵐ[μ] f) :
+    ∃ hμ : ∀ y : (f.range.erase 0 : Finset E), μ (f ⁻¹' {y.val}) ≠ ∞,
+      Pairwise (Function.onFun Disjoint fun y : (f.range.erase 0 : Finset E) ↦ f ⁻¹' {y.val}) ∧
+        g = ∑ y, indicatorConstLp p (f.measurableSet_fiber y.val) (hμ y) y.val := by
+  have hμ (y : (f.range.erase 0 : Finset E)) : μ (f ⁻¹' {y.val}) ≠ ∞ :=
+    (SimpleFunc.measure_preimage_lt_top_of_memLp hp₀ hp f ((Lp.memLp g).ae_eq hfg) y.val
+      (Finset.ne_of_mem_erase y.property)).ne
+  exact ⟨hμ, (pairwise_disjoint_fiber (⇑f)).comp_of_injective Subtype.val_injective,
+    eq_sum_indicatorConstLp_fiber (φ := id)
+      (fun a ↦ Finset.eq_of_mem_of_notMem_erase (f.mem_range_self a)) hμ hfg⟩
+
+/-- If the simple function `∑ i, 𝟙_{s i} x i` vanishes in `Lᵖ`, for pairwise disjoint measurable
+sets `s i` of finite measure, then so does its value `x i` on every set of positive measure. -/
+theorem eq_zero_of_sum_indicatorConstLp_eq_zero {hs : ∀ i, MeasurableSet (s i)}
+    {hμs : ∀ i, μ (s i) ≠ ∞} (hd : Pairwise (Function.onFun Disjoint s)) {x : ι → E}
+    (h : ∑ i, indicatorConstLp p (hs i) (hμs i) (x i) = 0) {i : ι} (hi : μ (s i) ≠ 0) :
+    x i = 0 := by
+  classical
+  have hsum : ∀ᵐ a ∂μ, ∑ j, (s j).indicator (fun _ => x j) a = 0 := by
+    filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
+        (fun j => indicatorConstLp p (hs j) (hμs j) (x j)),
+      ae_all_iff.2 fun j => indicatorConstLp_coeFn (hs := hs j) (hμs := hμs j) (c := x j),
+      (by rw [h]; exact Lp.coeFn_zero E p μ :
+        ⇑(∑ j, indicatorConstLp p (hs j) (hμs j) (x j)) =ᵐ[μ] 0)] with a ha hind h0
+    rw [ha, Pi.zero_apply] at h0
+    rw [← h0]
+    exact Finset.sum_congr rfl fun j _ => (hind j).symm
+  have hx : ∀ᵐ _ ∂μ.restrict (s i), x i = 0 := by
+    filter_upwards [ae_restrict_of_ae hsum, ae_restrict_mem (hs i)] with a ha hai
+    rwa [Finset.sum_eq_single i (fun j _ hj => Set.indicator_of_notMem
+        (fun haj => (hd hj).ne_of_mem haj hai rfl) _) (by simp),
+      Set.indicator_of_mem hai] at ha
+  have : (ae (μ.restrict (s i))).NeBot := ae_neBot.2 (by rwa [Ne, Measure.restrict_eq_zero])
+  exact hx.exists.choose_spec
 
 end Disjoint
 

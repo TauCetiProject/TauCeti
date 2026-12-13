@@ -18,6 +18,7 @@ import TauCeti.Analysis.Sobolev.GraphStep.Density
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
@@ -50,7 +51,8 @@ classical statement carries the constant `2`, which the inequality above improve
   `W^{1,2}(E)` embeds in `L⁴(E)`.
 * `TauCeti.HasWeakFDerivOn.eLpNorm_four_sq_le_four_mul_of_finrank_eq_two`: the inequality
   `‖V‖₄² ≤ 4 ‖V‖₂ ‖W‖₂` for fields of operators `V` with weak derivative `W`, with pointwise
-  operator norms, from the inequality for the two columns of `V` in an orthonormal basis.
+  operator norms, from the inequality for the two columns of `V` in an orthonormal basis, and
+  the resulting embedding `TauCeti.HasWeakFDerivOn.memLp_four_of_finrank_eq_two` into `L⁴`.
 
 ## Proof
 
@@ -263,16 +265,10 @@ private theorem eLpNorm_apply_four_sq_le (hE : finrank ℝ E = 2) {V : E → E �
   have hLW (x : E) : ‖L.comp (W x)‖ ≤ ‖W x‖ :=
     (L.opNorm_comp_le (W x)).trans (mul_le_of_le_one_left (norm_nonneg _) hL)
   have h2 : MemLp (fun x ↦ L (V x)) 2 volume := L.comp_memLp' hV2
-  have hWm : AEStronglyMeasurable (fun x ↦ L.comp (W x)) volume :=
-    (continuous_const.clm_comp continuous_id).comp_aestronglyMeasurable hW2.aestronglyMeasurable
-  -- `ContinuousLinearMap.comp_memLp'` does not apply on the doubly nested operator space: its two
-  -- topologies do not unify because `nhds` is not exposed, so the bound is proved by hand.
-  have hW' : MemLp (fun x ↦ L.comp (W x)) 2 volume :=
-    hW2.of_le_mul (g := W) (f := fun x ↦ L.comp (W x)) (c := 1) hWm
-      (ae_of_all _ fun x ↦ (hLW x).trans_eq (one_mul _).symm)
+  have hW' : MemLp (fun x ↦ L.comp (W x)) 2 volume := hW2.const_clm_comp L
   have h := (hV.clm_comp L).eLpNorm_four_sq_le_of_finrank_eq_two hE h2 hW'
   refine h.trans (mul_le_mul' (eLpNorm_mono h2.aestronglyMeasurable fun x ↦ ?_)
-    (eLpNorm_mono (f := fun x ↦ L.comp (W x)) (g := W) hWm hLW))
+    (eLpNorm_mono (f := fun x ↦ L.comp (W x)) (g := W) hW'.aestronglyMeasurable hLW))
   simpa [L] using hle (V x)
 
 /-- **Ladyzhenskaya's inequality for fields of operators.** Let `E` have dimension two, and let
@@ -312,6 +308,16 @@ theorem HasWeakFDerivOn.eLpNorm_four_sq_le_four_mul_of_finrank_eq_two (hE : finr
           eLpNorm (fun x ↦ V x (b 1)) 4 volume ^ 2) := hsq
     _ ≤ 2 * (P + P) := by gcongr <;> exact hcol _
     _ = 4 * P := by ring
+
+/-- In dimension two, a field `V ∈ L²` of operators `E →L[ℝ] F` into an inner product space with
+a weak derivative `W ∈ L²` lies in `L⁴`, by Ladyzhenskaya's inequality
+`‖V‖₄² ≤ 4 ‖V‖₂ ‖W‖₂`. -/
+theorem HasWeakFDerivOn.memLp_four_of_finrank_eq_two (hE : finrank ℝ E = 2)
+    {V : E → E →L[ℝ] F} {W : E → E →L[ℝ] E →L[ℝ] F} (hV : HasWeakFDerivOn volume ⊤ V W)
+    (hV2 : MemLp V 2) (hW2 : MemLp W 2) : MemLp V 4 := by
+  have h := (hV.eLpNorm_four_sq_le_four_mul_of_finrank_eq_two hE hV2 hW2).trans_lt
+    (ENNReal.mul_lt_top (by simp) (ENNReal.mul_lt_top hV2.eLpNorm_lt_top hW2.eLpNorm_lt_top))
+  exact memLp_iff.2 ((ENNReal.pow_lt_top_iff.1 h).resolve_right two_ne_zero)
 
 end OperatorField
 

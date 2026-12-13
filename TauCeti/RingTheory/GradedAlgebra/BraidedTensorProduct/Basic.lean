@@ -53,6 +53,8 @@ reduces associativity and unitality to those of `A`, `B`, and `χ`.
 * `TauCeti.BraidedTensorProduct.lift` and `TauCeti.BraidedTensorProduct.liftEquiv`: the universal
   property characterizing `R`-algebra maps out of `BraidedTensorProduct R 𝒜 ℬ χ` as pairs `(f, g)`
   satisfying `g b * f a = χ j i • (f a * g b)` for `a ∈ 𝒜 i` and `b ∈ ℬ j`.
+* `TauCeti.BraidedTensorProduct.rightRescaleChar`: the character `j ↦ χ j i` of right degrees,
+  which rescales the first right factor past a left factor of degree `i`.
 * `TauCeti.BraidedTensorProduct.map`: functoriality for `GradedAlgHom`s.
 * `TauCeti.BraidedTensorProduct.trivialAlgEquiv`: the `R`-algebra equivalence with the ordinary
   tensor product `A ⊗[R] B` when `χ = 1`.
@@ -488,21 +490,30 @@ theorem tmul_mul_tmul_of_mem {j₁ : G₂} {i₂ : G₁} (a₁ : A) {b₁ : B} (
   rw [tmul_mul_tmul_of_mem_left 𝒜 ℬ χ a₁ hb₁ a₂ b₂, GradedAlgebra.rescale_of_mem 𝒜 (χ j₁) ha₂,
     mul_smul_comm, smul_tmul]
 
+omit [DecidableEq G₁] [DecidableEq G₂] in
+/-- The character `j ↦ χ j i` of right degrees obtained by evaluating the bicharacter `χ` at a
+left degree `i`. It rescales the first right factor when the second left factor has degree `i`
+(`tmul_mul_tmul_of_mem_right`). -/
+def rightRescaleChar (i : G₁) : AddChar G₂ R :=
+  ((MonoidHom.eval (.ofAdd i)).comp AddChar.toMonoidHomMulEquiv.toMonoidHom).compAddChar χ
+
+omit [DecidableEq G₁] [DecidableEq G₂] in
+@[simp]
+theorem rightRescaleChar_apply (i : G₁) (j : G₂) : rightRescaleChar χ i j = χ j i := (rfl)
+
 /-- Product of two pure tensors in `BraidedTensorProduct R 𝒜 ℬ χ` when the second left factor
 `a₂ ∈ 𝒜 i₂` is homogeneous: the first right factor `b₁` is rescaled by `j₁ ↦ χ j₁ i₂`. -/
 theorem tmul_mul_tmul_of_mem_right {i₂ : G₁} (a₁ : A) (b₁ : B) {a₂ : A} (ha₂ : a₂ ∈ 𝒜 i₂)
     (b₂ : B) :
     tmul 𝒜 ℬ χ a₁ b₁ * tmul 𝒜 ℬ χ a₂ b₂ =
       tmul 𝒜 ℬ χ (a₁ * a₂)
-        (GradedAlgebra.rescale ℬ
-          (((MonoidHom.eval (.ofAdd i₂)).comp
-            AddChar.toMonoidHomMulEquiv.toMonoidHom).compAddChar χ) b₁ * b₂) := by
+        (GradedAlgebra.rescale ℬ (rightRescaleChar χ i₂) b₁ * b₂) := by
   induction b₁ using DirectSum.Decomposition.inductionOn ℬ with
   | zero => simp
   | add x y hx hy => simp [tmul_add, add_mul, hx, hy]
   | @homogeneous j₁ x =>
     rw [tmul_mul_tmul_of_mem 𝒜 ℬ χ a₁ x.property ha₂ b₂, GradedAlgebra.rescale_coe]
-    simp [AddChar.toMonoidHomMulEquiv]
+    simp
 
 /-- Subtype-coercion form of `tmul_mul_tmul_of_mem`, matching
 `GradedTensorProduct.tmul_coe_mul_coe_tmul`. -/
@@ -521,10 +532,8 @@ theorem tmul_mul_tmul_of_mem_zero_left (a₁ : A) {b₁ : B} (hb₁ : b₁ ∈ �
 homogeneity assumption on the remaining factors. -/
 theorem tmul_mul_tmul_of_mem_zero_right (a₁ : A) (b₁ : B) {a₂ : A} (ha₂ : a₂ ∈ 𝒜 0) (b₂ : B) :
     tmul 𝒜 ℬ χ a₁ b₁ * tmul 𝒜 ℬ χ a₂ b₂ = tmul 𝒜 ℬ χ (a₁ * a₂) (b₁ * b₂) := by
-  have hχ :
-      (((MonoidHom.eval (.ofAdd (0 : G₁))).comp
-        AddChar.toMonoidHomMulEquiv.toMonoidHom).compAddChar χ) = 1 := by
-    ext j; simp [AddChar.toMonoidHomMulEquiv]
+  have hχ : rightRescaleChar χ (0 : G₁) = 1 := by
+    ext j; simp
   rw [tmul_mul_tmul_of_mem_right 𝒜 ℬ χ a₁ b₁ ha₂ b₂, hχ]
   simp
 

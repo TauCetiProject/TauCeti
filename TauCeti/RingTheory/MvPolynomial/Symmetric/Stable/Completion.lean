@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.Completion
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GeneratingSeries
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.JacobiTrudi
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MvPowerSeries
 
@@ -50,6 +51,14 @@ The series `Ω = Σₙ hₙ` and `Σₙ eₙ` are exchanged by `ω`. The relatio
 In `d` variables, `Σₙ cⁿ eₙ` becomes `∏ᵢ (1 + c xᵢ)`: thus `Σₙ eₙ` becomes `∏ᵢ (1 + xᵢ)`, and `Ω`
 becomes the inverse of `∏ᵢ (1 - xᵢ)`.
 
+As power series over `Λ_R`, `Ω` and `Σₙ eₙ` are the generating series `H(t) = Σₙ hₙ tⁿ` and
+`E(t) = Σₙ eₙ tⁿ`. Over a `ℚ`-algebra, an element `g` of `Λ̂_R` without component of degree `0` has
+an exponential `exp g = Σₖ gᵏ / k!` in `Λ̂_R` (`TauCeti.gradedCompletion.exp`, defined for any
+graded completion), computed degree by degree: its component of degree `n` is
+`Σ_(k ≤ n) (gᵏ)ₙ / k!`. It commutes with the change of coefficients and with `ω`. The relations
+`H(t) = exp (Σ_(k ≥ 1) pₖ tᵏ / k)` and `E(t) = exp (Σ_(k ≥ 1) (-1)^(k - 1) pₖ tᵏ / k)` then
+read `Ω = exp (Σ_(k ≥ 1) pₖ / k)` and `Σₙ eₙ = exp (Σ_(k ≥ 1) (-1)^(k - 1) pₖ / k)` in `Λ̂_R`.
+
 ## Main definitions
 
 * `TauCeti.CompletedSymmetricFunction R`: the completion `Λ̂_R`, the formal sums of symmetric
@@ -87,12 +96,21 @@ becomes the inverse of `∏ᵢ (1 - xᵢ)`.
 * `TauCeti.CompletedSymmetricFunction.specialization_esymmSum`,
   `TauCeti.CompletedSymmetricFunction.specialization_hsymmSum_mul_prod_one_sub_X`: in `d`
   variables, `Σₙ eₙ` is `∏ᵢ (1 + xᵢ)` and `Ω` is the inverse of `∏ᵢ (1 - xᵢ)`.
+* `TauCeti.CompletedSymmetricFunction.coe_hsymmSum`,
+  `TauCeti.CompletedSymmetricFunction.coe_esymmSum`: as power series over `Λ_R`, `Ω` and `Σₙ eₙ`
+  are `H(t)` and `E(t)`.
+* `TauCeti.CompletedSymmetricFunction.map_exp`, `TauCeti.CompletedSymmetricFunction.omega_exp`:
+  the change of coefficients and `ω` commute with the exponential.
+* `TauCeti.CompletedSymmetricFunction.hsymmSum_eq_exp`: `Ω = exp (Σ_(k ≥ 1) pₖ / k)` over a
+  `ℚ`-algebra, and `TauCeti.CompletedSymmetricFunction.esymmSum_eq_exp`:
+  `Σₙ eₙ = exp (Σ_(k ≥ 1) (-1)^(k - 1) pₖ / k)`.
 
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Section 2: the graded ring `Λ` and its generating functions, infinite sums of homogeneous
-  symmetric functions.
+  symmetric functions, and the logarithmic derivatives (2.10) and (2.10') of `H(t)` and `E(t)`,
+  which integrate to `Ω = exp (Σ_(k ≥ 1) pₖ / k)` and its image under `ω`.
 * D. Grinberg and V. Reiner, *Hopf algebras in combinatorics*, arXiv:1409.8356, Section 2.1: `Λ`
   as the symmetric power series of bounded degree, inside the ring of all symmetric power series.
 -/
@@ -174,6 +192,22 @@ theorem coeff_esymmSum (n : ℕ) :
     PowerSeries.coeff n (esymmSum R : PowerSeries (SymmetricFunction R)) =
       of _ n (stableEsymm R n) :=
   coeff_mk _ n
+
+variable (R) in
+/-- **`Ω` is the generating series `H(t) = Σₙ hₙ tⁿ`**: as a power series over `Λ_R`, the formal sum
+`Σₙ hₙ` is `TauCeti.SymmetricFunction.hsymmSeries R`. -/
+theorem coe_hsymmSum :
+    (hsymmSum R : PowerSeries (SymmetricFunction R)) = SymmetricFunction.hsymmSeries R :=
+  PowerSeries.ext fun n => by
+    rw [coeff_hsymmSum, SymmetricFunction.coeff_hsymmSeries]
+
+variable (R) in
+/-- **`Σₙ eₙ` is the generating series `E(t) = Σₙ eₙ tⁿ`**: as a power series over `Λ_R`, the
+formal sum `Σₙ eₙ` is `TauCeti.SymmetricFunction.esymmSeries R`. -/
+theorem coe_esymmSum :
+    (esymmSum R : PowerSeries (SymmetricFunction R)) = SymmetricFunction.esymmSeries R :=
+  PowerSeries.ext fun n => by
+    rw [coeff_esymmSum, SymmetricFunction.coeff_esymmSeries]
 
 /-! ### The power series of an element of the completion -/
 
@@ -648,6 +682,67 @@ theorem isUnit_iff_isUnit_coeff_zero {f : CompletedSymmetricFunction R} :
     exact hc.map _
   · simpa only [h, MvPowerSeries.constantCoeff_C] using
       (hu.map (SymmetricFunction.toMvPowerSeries R)).map MvPowerSeries.constantCoeff
+
+/-! ### The exponential -/
+
+/-- As a power series over `Λ_R`, the formal sum `Σ_(k ≥ 1) cₖ pₖ` is
+`Σ_(k ≥ 1) cₖ pₖ tᵏ`, the form in which the exponential relations for `H(t)` and `E(t)` are
+stated. -/
+private theorem coe_mk_smul_stablePsum (c : ℕ → R) :
+    (mk (fun k => if hk : k = 0 then 0 else c k • stablePsum R hk) :
+        PowerSeries (SymmetricFunction R)) =
+      PowerSeries.mk fun k => if hk : k = 0 then 0 else c k • of _ k (stablePsum R hk) :=
+  PowerSeries.ext fun k => by
+    rw [coeff_mk, PowerSeries.coeff_mk]
+    split_ifs <;> simp [DirectSum.of_smul]
+
+/-- Change of coefficients keeps an element substitutable. -/
+theorem hasSubst_map {S : Type*} [CommRing S] (f : R →+* S) {g : CompletedSymmetricFunction R}
+    (hg : PowerSeries.HasSubst (g : PowerSeries (SymmetricFunction R))) :
+    PowerSeries.HasSubst (map f g : PowerSeries (SymmetricFunction S)) :=
+  GradedRingHom.hasSubst_mapGradedCompletion _ hg
+
+/-- The involution `ω` keeps an element substitutable. -/
+theorem hasSubst_omega {g : CompletedSymmetricFunction R}
+    (hg : PowerSeries.HasSubst (g : PowerSeries (SymmetricFunction R))) :
+    PowerSeries.HasSubst (omega R g : PowerSeries (SymmetricFunction R)) :=
+  GradedRingHom.hasSubst_mapGradedCompletion _ hg
+
+variable [Algebra ℚ R]
+
+/-- **Change of coefficients commutes with the exponential.** -/
+@[simp]
+theorem map_exp {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S)
+    (g : CompletedSymmetricFunction R)
+    (hg : PowerSeries.HasSubst (g : PowerSeries (SymmetricFunction R))) :
+    map f (gradedCompletion.exp g hg) = gradedCompletion.exp (map f g) (hasSubst_map f hg) :=
+  GradedRingHom.mapGradedCompletion_exp _ g hg
+
+/-- **The involution `ω` commutes with the exponential.** -/
+@[simp]
+theorem omega_exp (g : CompletedSymmetricFunction R)
+    (hg : PowerSeries.HasSubst (g : PowerSeries (SymmetricFunction R))) :
+    omega R (gradedCompletion.exp g hg) = gradedCompletion.exp (omega R g) (hasSubst_omega hg) :=
+  GradedRingHom.mapGradedCompletion_exp _ g hg
+
+/-- **`Ω = exp (Σ_(k ≥ 1) pₖ / k)`** in the completion over a `ℚ`-algebra. -/
+theorem hsymmSum_eq_exp :
+    hsymmSum R = gradedCompletion.exp (mk fun k => if hk : k = 0 then 0 else
+      algebraMap ℚ R (k : ℚ)⁻¹ • stablePsum R hk) (.of_constantCoeff_zero' (by
+        rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]; simp)) :=
+  Subtype.ext <| by
+    rw [coe_hsymmSum, gradedCompletion.coe_exp, coe_mk_smul_stablePsum,
+      SymmetricFunction.hsymmSeries_eq_subst_exp]
+
+/-- **`ω Ω = Σₙ eₙ = exp (Σ_(k ≥ 1) (-1)^(k - 1) pₖ / k)`** in the completion over a
+`ℚ`-algebra. -/
+theorem esymmSum_eq_exp :
+    esymmSum R = gradedCompletion.exp (mk fun k => if hk : k = 0 then 0 else
+      algebraMap ℚ R ((-1) ^ (k + 1) / k) • stablePsum R hk) (.of_constantCoeff_zero' (by
+        rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]; simp)) :=
+  Subtype.ext <| by
+    rw [coe_esymmSum, gradedCompletion.coe_exp, coe_mk_smul_stablePsum,
+      SymmetricFunction.esymmSeries_eq_subst_exp]
 
 end CompletedSymmetricFunction
 
