@@ -378,20 +378,36 @@ theorem isClosed_normOneIdeles : IsClosed (normOneIdeles K L : Set (IdeleGroup (
 instance instLocallyCompactSpaceNormOneIdeles : LocallyCompactSpace (normOneIdeles K L) :=
   (isClosed_normOneIdeles K L).isClosedEmbedding_subtypeVal.locallyCompactSpace
 
-/-- The relative norm-one ideles, as the kernel of the idele norm map: the identity on underlying
-ideles. -/
+/-- The relative norm-one ideles are the kernel of the idele norm map. -/
+theorem normOneIdeles_eq_ker :
+    normOneIdeles K L = (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker :=
+  Subgroup.ext fun _ ↦ mem_normOneIdeles_iff.trans MonoidHom.mem_ker.symm
+
+/-- The relative norm-one ideles are isomorphic, as topological groups, to the kernel of the idele
+norm map (`normOneIdeles_eq_ker`): the identity on underlying ideles. -/
 def normOneIdelesToKer :
-    normOneIdeles K L →ₜ* (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker where
+    normOneIdeles K L ≃ₜ* (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker where
   toFun x := ⟨x.val, x.prop⟩
-  map_one' := rfl
+  invFun x := ⟨x.val, x.prop⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
   map_mul' _ _ := rfl
   continuous_toFun := continuous_induced_rng.mpr continuous_subtypeVal
+  continuous_invFun := continuous_induced_rng.mpr continuous_subtypeVal
 
-variable {K L} in
+variable {K L}
+
 /-- `normOneIdelesToKer` does not change the underlying idele. -/
 @[simp]
 theorem coe_normOneIdelesToKer_apply (x : normOneIdeles K L) :
     (normOneIdelesToKer K L x : IdeleGroup (𝓞 L) L) = x :=
+  (rfl)
+
+/-- The inverse of `normOneIdelesToKer` does not change the underlying idele. -/
+@[simp]
+theorem coe_normOneIdelesToKer_symm_apply
+    (x : (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker) :
+    ((normOneIdelesToKer K L).symm x : IdeleGroup (𝓞 L) L) = x :=
   (rfl)
 
 end TauCeti.GlobalNumberFields
