@@ -168,6 +168,7 @@ theorem deriv_bitangential_eq (V W : Matrix n r 𝕜) (E A : Matrix n n 𝕜)
     (fun _ => B) (fun _ => C) id (p := s)
     (fun i j => (differentiableAt_id.mul_const (E i j)).sub_const (A i j))
     (fun i j => differentiableAt_const (B i j)) continuousAt_const hK hKr b l hV hW
-  exact congrArg (fun D : 𝕜 →L[𝕜] 𝕜 => D 1) h
+  simp only [id_eq] at h
+  rw [← fderiv_apply_one_eq_deriv, ← fderiv_apply_one_eq_deriv, h]
 
 end Matrix

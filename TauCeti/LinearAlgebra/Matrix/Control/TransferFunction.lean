@@ -153,8 +153,10 @@ theorem vecMul_transferFunction_eq_of_mem_range (V W : Matrix n r R) (E A : Matr
     _ = l ᵥ* reducedTransfer V W E A B C s := by
       simp only [reducedTransfer_def, transferFunction_def, vecMul_vecMul, Matrix.mul_assoc]
 
-/-- The bitangential output error is the dual error paired with the residual of *any*
-trial state. The two inverse identities are only needed at the evaluation point. -/
+/-- Suppose the full and reduced pencils are invertible at `s`. For any directions `b` and `l`
+and trial coordinates `v`, the output error `lᵀ (H(s) − Hᵣ(s)) b` is the dot product of the
+residual `B b − (s E − A) V v` with the dual error row `lᵀ (H_I(s) − Hᵣ_I(s))`, where
+`H_I` and `Hᵣ_I` are the full and reduced transfer functions with `B` replaced by `I`. -/
 theorem transferFunction_sub_reducedTransfer_eq_dotProduct
     [Fintype m] [Fintype q] (V W : Matrix n r R) (E A : Matrix n n R)
     (B : Matrix n m R) (C : Matrix q n R)
