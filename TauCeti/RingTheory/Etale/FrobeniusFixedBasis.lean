@@ -541,9 +541,8 @@ theorem finite (ha : a ≠ 0) (hA : IsUnit A.det) :
     (algebraMap_surjective p a ha)
 
 /-- In characteristic `p`, with `q = p ^ a`, `a ≠ 0` and `A` invertible, the algebra of fixed bases
-has a point with values in every algebraically closed field `K` over `R`: over `K` the free
-Frobenius module with matrix `A` has a basis of fixed vectors, by Lang's theorem for `GL_ι(K)`
-(`Matrix.exists_isUnit_mul_map_iterateFrobenius_eq`). -/
+has a point with values in every algebraically closed field `K` over `R`, that is, an invertible
+matrix over `K` whose columns are fixed vectors of the free Frobenius module with matrix `A`. -/
 theorem nonempty_algHom_of_isAlgClosed (ha : a ≠ 0) (hA : IsUnit A.det) (K : Type*) [Field K]
     [IsAlgClosed K] [Algebra R K] :
     Nonempty (A.FrobeniusFixedBasisAlgebra (p ^ a) →ₐ[R] K) := by
@@ -559,12 +558,9 @@ theorem nonempty_algHom_of_isAlgClosed (ha : a ≠ 0) (hA : IsUnit A.det) (K : T
   exact ⟨lift Y (by rw [frobeniusMul_def, hmap, hAY]) ((isUnit_iff_isUnit_det Y).1 hY)⟩
 
 /-- In characteristic `p`, with `q = p ^ a`, `a ≠ 0` and `A` invertible, the algebra of fixed bases
-is faithfully flat over `R`: it is flat, being étale, and each prime `P` of `R` is the contraction
-of the kernel of a point with values in an algebraic closure of the residue field at `P`
-(`Matrix.FrobeniusFixedBasisAlgebra.nonempty_algHom_of_isAlgClosed`). With
-`Matrix.FrobeniusFixedBasisAlgebra.etale` and `Matrix.FrobeniusFixedBasisAlgebra.finite`, it is a
-faithfully flat finite étale `R`-algebra over which the free Frobenius module with matrix `A`
-acquires a basis of fixed vectors, the columns of
+is faithfully flat over `R`. With `Matrix.FrobeniusFixedBasisAlgebra.etale` and
+`Matrix.FrobeniusFixedBasisAlgebra.finite`, it is a faithfully flat finite étale `R`-algebra over
+which the free Frobenius module with matrix `A` acquires a basis of fixed vectors, the columns of
 `Matrix.FrobeniusFixedBasisAlgebra.universalMatrix`. -/
 theorem faithfullyFlat (ha : a ≠ 0) (hA : IsUnit A.det) :
     Module.FaithfullyFlat R (A.FrobeniusFixedBasisAlgebra (p ^ a)) := by
