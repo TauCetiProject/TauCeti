@@ -11,7 +11,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 
 /-!
-# Interval integrability of the derivative of a `C¹` function
+# Integrability and integral bounds for derivatives of `C¹` and monotone functions
 
 The derivative of a function that is `C¹` on `[[a, b]]` is interval-integrable on `a..b`. The
 within-interval derivative is continuous on the compact interval, and it agrees with `deriv`

@@ -12,7 +12,7 @@ import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 import TauCeti.Topology.MetricSpace.Arclength.Basic
 
 /-!
-# Total variation and the metric speed of absolutely continuous curves
+# Total variation, metric speed, and Tonelli's characterization of absolute continuity
 
 The total variation of an absolutely continuous metric-valued curve equals the integral of its
 metric derivative. For curves in finite-dimensional real normed spaces this identifies total
