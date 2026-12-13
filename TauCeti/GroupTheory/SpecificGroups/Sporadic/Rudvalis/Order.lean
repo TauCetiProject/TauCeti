@@ -35,8 +35,8 @@ bits. Three facts about the rows, each checked by kernel evaluation, give the bo
   that these sets do not tell apart from it, and such points form a cell of
   `4060, 1755, 1024, 20` points for `i = 0, 1, 2, 3`, which contains the `i`-th basic orbit.
 * *Base.* For the stabilizer of all four base points, twenty points are alone in their cells, so
-  it fixes them and preserves their rows; and no two points lie in the same of these twenty
-  rows, so it fixes every point.
+  it fixes them and preserves their rows; and no two points lie in exactly the same of these
+  twenty rows (the rows tell all the points apart), so it fixes every point.
 
 By the order formula `Subgroup.prod_ncard_orbit_stabilizerChain_eq_card` the model has at most
 `4060 * 1755 * 1024 * 20 = 145926144000` elements.
