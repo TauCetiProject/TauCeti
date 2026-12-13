@@ -172,6 +172,31 @@ theorem conj_mem_unitriangularSubgroup {u d : GL n R} (hd : d ∈ blockTriangula
         simp only [Units.val_mul, Matrix.mul_apply, Finset.sum_mul, h_term]
     _ = (1 : Matrix n n R) i j := by simp
 
+/-- **Recursion downward in the level.** If `N - 1` strictly raises the level `lev`, then for any
+`q : S → R` some matrix `Z` over `R` agrees with `1` on and below the diagonal blocks, and above
+them each entry is `q` of the same entry of `(N - 1) * Z.map f`. -/
+theorem exists_matrix_apply_eq_ite_of_sub_one_apply_eq_zero {S : Type*} [CommRing S]
+    (f : R →+* S) (q : S → R) {N : Matrix n n S} (hN : ∀ i l, ¬lev i < lev l → (N - 1) i l = 0) :
+    ∃ Z : Matrix n n R, ∀ i k,
+      Z i k = if lev k ≤ lev i then (1 : Matrix n n R) i k else q (((N - 1) * Z.map f) i k) := by
+  -- Row `i` only involves the rows `l` with `lev i < lev l`; this is well founded as `n` is finite.
+  have wf : WellFounded fun l i : n ↦ lev i < lev l := by
+    let := Preorder.lift lev
+    exact wellFounded_gt
+  let step (k i : n) (Z : ∀ l, lev i < lev l → R) : R :=
+    if lev k ≤ lev i then (1 : Matrix n n R) i k
+    else q (∑ l, (N - 1) i l * if h : lev i < lev l then f (Z l h) else 0)
+  refine ⟨Matrix.of fun i k ↦ wf.fix (step k) i, fun i k ↦ ?_⟩
+  have h_sum : (∑ l, (N - 1) i l * if _ : lev i < lev l then f (wf.fix (step k) l) else 0) =
+      ((N - 1) * (Matrix.of fun i k ↦ wf.fix (step k) i).map f) i k := by
+    refine Finset.sum_congr rfl fun l _ ↦ ?_
+    beta_reduce
+    by_cases h : lev i < lev l
+    · rw [dite_eq_left h, Matrix.map_apply, Matrix.of_apply]
+    · rw [dite_eq_right h, hN i l h, zero_mul, zero_mul]
+  rw [← h_sum]
+  exact wf.fix_eq (step k) i
+
 /-- **Unitriangular reduction.** Let `N - 1` strictly raise the level `lev` (its entry `(i, l)`
 vanishes unless `lev i < lev l`), and let `q a` shift every `a : S` into `A`, in the sense that
 `f (q a) + a ∈ A`. Then some block upper unitriangular matrix `r` over `R` makes every entry of
@@ -181,27 +206,9 @@ theorem exists_mem_unitriangularSubgroup_mul_map_apply_mem {S : Type*} [CommRing
     (hN : ∀ i l, ¬lev i < lev l → (N - 1) i l = 0) :
     ∃ r ∈ unitriangularSubgroup lev R, ∀ i k,
       (N * (r : Matrix n n R).map f) i k ∈ insert 0 (insert 1 A) := by
-  -- Define `Z` row by row, rows of higher level first: on and below the diagonal blocks `Z` is
-  -- `1`, and above them each entry is `q` of the entry of `(N - 1) * Z`, which only involves rows
-  -- of higher level.
-  have wf : WellFounded fun l i : n ↦ lev i < lev l := by
-    let := Preorder.lift lev
-    exact wellFounded_gt
-  let step (k i : n) (Z : ∀ l, lev i < lev l → R) : R :=
-    if lev k ≤ lev i then (1 : Matrix n n R) i k
-    else q (∑ l, (N - 1) i l * if h : lev i < lev l then f (Z l h) else 0)
-  set Z : Matrix n n R := fun i k ↦ wf.fix (step k) i
-  have hZ (i k : n) : Z i k =
-      if lev k ≤ lev i then (1 : Matrix n n R) i k else q (((N - 1) * Z.map f) i k) := by
-    have h_sum : (∑ l, (N - 1) i l * if _ : lev i < lev l then f (Z l k) else 0) =
-        ((N - 1) * Z.map f) i k := by
-      refine Finset.sum_congr rfl fun l _ ↦ ?_
-      beta_reduce
-      by_cases h : lev i < lev l
-      · rw [dite_eq_left h, Matrix.map_apply]
-      · rw [dite_eq_right h, hN i l h, zero_mul, zero_mul]
-    rw [← h_sum]
-    exact wf.fix_eq (step k) i
+  -- On and below the diagonal blocks `Z` is `1`; above them `N * Z = Z + (N - 1) * Z` has entries
+  -- `f (q a) + a ∈ A`.
+  obtain ⟨Z, hZ⟩ := exists_matrix_apply_eq_ite_of_sub_one_apply_eq_zero f q hN
   have hZ_le {i k : n} (h : lev k ≤ lev i) : Z i k = (1 : Matrix n n R) i k :=
     (hZ i k).trans (ite_eq_left h)
   have hZ_tri : Z.BlockUnitriangular lev := blockUnitriangular_iff_forall_le.2 fun _ _ ↦ hZ_le
