@@ -14,6 +14,7 @@ import Mathlib.Topology.Algebra.Group.Subgroup
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # A fundamental annulus for the quotient by powers of a contracting unit
@@ -43,8 +44,9 @@ is the room needed to move a triple of points of the Tate curve into general pos
 The powers of a unit of norm different from one form a discrete subgroup of the units:
 the open annulus between the norms of the unit and its inverse singles out the identity.
 
-In a proper normed division ring, such as `ℝ`, `ℂ` or `ℚ_[p]`, the powers of a unit `u` form a
-relatively compact subgroup of the units exactly when `‖u‖ = 1`
+In a proper normed division ring, such as `ℝ`, `ℂ` or `ℚ_[p]`, the units in a closed annulus
+`a ≤ ‖x‖ ≤ b` with `0 < a` form a compact set (`isCompact_setOf_le_norm_val_le`), and the powers
+of a unit `u` form a relatively compact subgroup of the units exactly when `‖u‖ = 1`
 (`isCompact_closure_zpowers_iff_norm_eq_one`). Both positive and negative powers matter: the
 positive powers of `p` are bounded in `ℚ_[p]`, while its negative powers are not.
 -/
@@ -172,6 +174,18 @@ theorem unitsQuotientZPowersEquivAnnulus_apply_mk (q : Kˣ) (hq : ‖(q : K)‖ 
     unitsQuotientZPowersEquivAnnulus q hq (u : Kˣ ⧸ Subgroup.zpowers q) = ⟨u, hu⟩ :=
   (unitsQuotientZPowersEquivAnnulus q hq).apply_symm_apply ⟨u, hu⟩
 
+/-- In a proper normed division ring, the units in a closed annulus `a ≤ ‖x‖ ≤ b` with `0 < a`
+form a compact set: the annulus is compact in `K` and avoids `0`. -/
+theorem isCompact_setOf_le_norm_val_le [ProperSpace K] {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    IsCompact {x : Kˣ | a ≤ ‖(x : K)‖ ∧ ‖(x : K)‖ ≤ b} := by
+  have h : ((↑) : Kˣ → K) '' {x | a ≤ ‖(x : K)‖ ∧ ‖(x : K)‖ ≤ b} = {w | a ≤ ‖w‖ ∧ ‖w‖ ≤ b} := by
+    ext w
+    refine ⟨?_, fun hw ↦ ⟨Units.mk0 w (norm_pos_iff.1 (ha.trans_le hw.1)), hw, rfl⟩⟩
+    rintro ⟨x, hx, rfl⟩
+    exact hx
+  rw [Units.isEmbedding_val₀.isCompact_iff, h]
+  simpa only [sub_zero] using isCompact_setOf_le_norm_sub_le (0 : K) a b
+
 /-- In a proper normed division ring the powers of a unit `u` form a relatively compact subgroup
 of the units exactly when `‖u‖ = 1`. -/
 theorem isCompact_closure_zpowers_iff_norm_eq_one [ProperSpace K] (u : Kˣ) :
@@ -191,15 +205,10 @@ theorem isCompact_closure_zpowers_iff_norm_eq_one [ProperSpace K] (u : Kˣ) :
     · obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt C hgt
       exact (hb n).not_gt (by simpa using hn)
   · intro hu
-    -- The units of norm one form a compact set: their values form the unit sphere of `K`.
+    -- The units of norm one form a compact set, the annulus `1 ≤ ‖x‖ ≤ 1`.
     have hS : IsCompact {x : Kˣ | ‖(x : K)‖ = 1} := by
-      rw [Units.isEmbedding_val₀.isCompact_iff]
-      convert isCompact_sphere (0 : K) 1 using 1
-      ext x
-      refine ⟨?_, fun hx ↦ ⟨Units.mk0 x (norm_ne_zero_iff.mp ?_), by simpa using hx, rfl⟩⟩
-      · rintro ⟨y, hy, rfl⟩
-        simpa using hy
-      · simp_all
+      simpa only [← Set.mem_Icc, Set.Icc_self, Set.mem_singleton_iff] using
+        isCompact_setOf_le_norm_val_le (K := K) one_pos 1
     refine hS.closure_of_subset ?_
     rintro _ ⟨n, rfl⟩
     simp [Units.val_zpow_eq_zpow_val, norm_zpow, hu]
