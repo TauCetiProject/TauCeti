@@ -124,7 +124,7 @@ theorem ternary_coeffsFinThree (Q : QuadraticForm R (Fin 3 → R)) :
 @[simp]
 theorem coeffsFinThree_ternary (c : Fin 6 → R) : coeffsFinThree (ternary c) = c := by
   ext k
-  fin_cases k <;> simp [polar] <;> ring
+  fin_cases k <;> simp [polar, add_assoc]
 
 /-- A quadratic form on `R³` has one coefficient vector: the six monomials
 `x², y², z², xy, xz, yz` are linearly independent as functions on `R³`. -/
