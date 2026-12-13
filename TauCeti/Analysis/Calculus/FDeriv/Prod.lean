@@ -270,6 +270,18 @@ theorem fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right {f : E × F →
   simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.inl_apply,
     ContinuousLinearMap.inr_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
 
+/-- A differentiable function on a product has zero derivative at a point if both coordinate
+slices through that point are constant. -/
+theorem _root_.DifferentiableAt.hasFDerivAt_zero_of_const_slices {f : E × F → G} {c : G}
+    (hf : DifferentiableAt 𝕜 f (a, b)) (h₁ : ∀ x, f (x, b) = c) (h₂ : ∀ y, f (a, y) = c) :
+    HasFDerivAt f (0 : E × F →L[𝕜] G) (a, b) := by
+  have h : fderiv 𝕜 f (a, b) = 0 := by
+    apply ContinuousLinearMap.ext
+    intro w
+    rw [fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hf]
+    simp [h₁, h₂]
+  exact h ▸ hf.hasFDerivAt
+
 /-- The derivative of `(s, y) ↦ f s y`, for a family `f` with a scalar parameter, sends `(τ, ξ)`
 to `τ • ∂ₛ f + D(f s) ξ`: the parameter slice contributes through its derivative `deriv`. -/
 theorem fderiv_uncurry_apply {f : 𝕜 → F → G} {p : 𝕜 × F}

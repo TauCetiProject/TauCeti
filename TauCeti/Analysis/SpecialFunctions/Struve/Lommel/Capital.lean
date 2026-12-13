@@ -280,32 +280,6 @@ private theorem lommelNumerator_eq_zero {a b z : ℂ} (hz : z ≠ 0)
   · rw [lommelNumerator_comm]
     exact lommelNumerator_neg_natCast n a hz
 
-/-- A function of `(a, b)` differentiable at `(a₀, b₀)` and vanishing on the lines `a = a₀` and
-`b = b₀` has zero derivative along `μ ↦ (½(μ − ν + 1), ½(μ + ν + 1))` where this passes through
-`(a₀, b₀)`: its gradient vanishes there. -/
-private theorem deriv_comp_path_eq_zero {g : ℂ × ℂ → ℂ} {a₀ b₀ : ℂ}
-    (hg : DifferentiableAt ℂ g (a₀, b₀)) (ha : ∀ b, g (a₀, b) = 0) (hb : ∀ a, g (a, b₀) = 0)
-    {ν μ₀ : ℂ} (hA : (μ₀ - ν + 1) / 2 = a₀) (hB : (μ₀ + ν + 1) / 2 = b₀) :
-    deriv (fun μ => g ((μ - ν + 1) / 2, (μ + ν + 1) / 2)) μ₀ = 0 := by
-  have hg' := hg.hasFDerivAt
-  have h₁ : fderiv ℂ g (a₀, b₀) (1, 0) = 0 := by
-    have h := hg'.comp_hasDerivAt a₀ ((hasDerivAt_id' a₀).prodMk (hasDerivAt_const a₀ b₀))
-    rw [show g ∘ (fun a => (a, b₀)) = fun _ => 0 from funext hb] at h
-    exact h.unique (hasDerivAt_const _ _)
-  have h₂ : fderiv ℂ g (a₀, b₀) (0, 1) = 0 := by
-    have h := hg'.comp_hasDerivAt b₀ ((hasDerivAt_const b₀ a₀).prodMk (hasDerivAt_id' b₀))
-    rw [show g ∘ (fun b => (a₀, b)) = fun _ => 0 from funext ha] at h
-    exact h.unique (hasDerivAt_const _ _)
-  have hpath : HasDerivAt (fun μ => ((μ - ν + 1) / 2, (μ + ν + 1) / 2))
-      ((1 / 2 : ℂ) • ((1 : ℂ), (0 : ℂ)) + (1 / 2 : ℂ) • ((0 : ℂ), (1 : ℂ))) μ₀ := by
-    convert ((((hasDerivAt_id' μ₀).sub_const ν).add_const 1).div_const 2).prodMk
-      ((((hasDerivAt_id' μ₀).add_const ν).add_const 1).div_const 2) using 1
-    simp
-  subst hA hB
-  have h := hg'.comp_hasDerivAt μ₀ hpath
-  rw [map_add, map_smul, map_smul, h₁, h₂, smul_zero, add_zero] at h
-  exact h.deriv
-
 open scoped Classical in
 /-- Near `μ₀`, the numerator along `a = ½(μ − ν + 1)`, `b = ½(μ + ν + 1)` is `(μ − μ₀)^m D(μ, z)`
 with `D` jointly analytic, where `m` counts the parameters `a`, `b` that are poles of `Γ` at
@@ -344,11 +318,13 @@ private theorem exists_lommelNumerator_eq_pow_mul (ν μ₀ : ℂ) : ∃ D : ℂ
     -- `D₁ (μ₀, z)` is the `μ`-derivative at `μ₀` of the numerator, whose gradient vanishes there.
     have h₁ : D₁ (μ₀, z) = 0 := by
       simp only [D₁, F, dslope_same]
-      exact deriv_comp_path_eq_zero (g := fun q : ℂ × ℂ => lommelNumerator q.1 q.2 z)
-        (differentiableAt_lommelNumerator hz _)
-        (fun b => lommelNumerator_eq_zero (slitPlane_ne_zero hz) (Or.inl ⟨n, rfl⟩))
-        (fun a => lommelNumerator_eq_zero (slitPlane_ne_zero hz) (Or.inr ⟨k, rfl⟩))
-        (hA n hn) (hB k hk)
+      have h := (differentiableAt_lommelNumerator hz
+        ((μ₀ - ν + 1) / 2, (μ₀ + ν + 1) / 2)).hasFDerivAt_zero_of_const_slices
+          (fun _ => lommelNumerator_eq_zero (slitPlane_ne_zero hz) (Or.inr ⟨k, hB k hk⟩))
+          (fun _ => lommelNumerator_eq_zero (slitPlane_ne_zero hz) (Or.inl ⟨n, hA n hn⟩))
+      exact (h.comp_hasDerivAt μ₀
+        (((((hasDerivAt_id' μ₀).sub_const ν).add_const 1).div_const 2).prodMk
+          ((((hasDerivAt_id' μ₀).add_const ν).add_const 1).div_const 2))).deriv
     have hD₁z : D₁ (μ, z) = dslope (fun w => F (w, z)) μ₀ μ := rfl
     rw [← hFz μ z, hsl F z μ (hF₀ (Or.inl ⟨n, hn⟩) z hz), ← hD₁z, hsl D₁ z μ h₁]
     ring
