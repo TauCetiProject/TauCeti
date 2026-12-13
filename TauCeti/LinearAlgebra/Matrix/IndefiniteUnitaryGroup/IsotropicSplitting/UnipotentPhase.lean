@@ -32,27 +32,31 @@ open Matrix
 
 namespace TauCeti.IsotropicSplitting
 
+private theorem star_trace_mul_hermitian {R p : Type*} [NonUnitalNonAssocCommSemiring R]
+    [StarRing R] [Fintype p] {B : Matrix p p R} (hB : B.IsHermitian)
+    (z : Matrix p p R) :
+    star (z * B).trace = (zᴴ * B).trace := by
+  rw [← trace_conjTranspose, conjTranspose_mul, hB.eq, trace_mul_comm]
+
+private theorem map_eq_of_add_star_eq (S : Type*) [Semiring S] [Invertible (2 : S)]
+    {A : Type*} [AddCommGroup A] [StarAddMonoid A] [Module S A]
+    {M : Type*} [Monoid M] (ψ : AddChar A M)
+    (hψ : ∀ a, ψ (star a) = ψ a) {a b : A} (hab : a + star a = b + star b) :
+    ψ a = ψ b := by
+  have hskew : a - b ∈ skewAdjoint A := by
+    rw [skewAdjoint.mem_iff, star_sub]
+    calc
+      star a - star b = (a + star a) - (b + star b) - (a - b) := by abel
+      _ = -(a - b) := by rw [hab, sub_self, zero_sub]
+  calc
+    ψ a = ψ (a - b + b) := by rw [sub_add_cancel]
+    _ = ψ b := by rw [AddChar.map_add_eq_mul, ψ.map_eq_one_of_mem_skewAdjoint S hψ hskew, one_mul]
+
 variable {R : Type*} [CommRing R] [StarRing R]
   {m n n₀ p : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀]
   [Fintype p] [DecidableEq p] {A : Matrix n n R} {A₀ : Matrix n₀ n₀ R}
   (D : IsotropicSplitting A A₀ p) [Invertible (2 : R)]
   {j : Rˣ} (hj : star (j : R) = -j)
-
-omit [DecidableEq p] [Invertible (2 : R)] in
-private theorem star_trace_mul_hermitian {B : Matrix p p R} (hB : B.IsHermitian)
-    (z : Matrix p p R) :
-    star (z * B).trace = (zᴴ * B).trace := by
-  rw [← trace_conjTranspose, conjTranspose_mul, hB.eq, trace_mul_comm]
-
-private theorem map_eq_of_add_star_eq {M : Type*} [Monoid M] (ψ : AddChar R M)
-    (hψ : ∀ a, ψ (star a) = ψ a) {a b : R} (hab : a + star a = b + star b) :
-    ψ a = ψ b := by
-  have hskew : a - b ∈ skewAdjoint R := by
-    rw [skewAdjoint.mem_iff, star_sub]
-    linear_combination hab
-  calc
-    ψ a = ψ (a - b + b) := by rw [sub_add_cancel]
-    _ = ψ b := by rw [AddChar.map_add_eq_mul, ψ.map_eq_one_of_mem_skewAdjoint R hψ hskew, one_mul]
 
 /-- The three restrictions of a lifted matrix index after translation by a unipotent element.
 The core component is the Heisenberg translation of the lower-dimensional slice. -/
@@ -86,7 +90,7 @@ theorem map_trace_unipotent_slice [Fintype m] {M : Type*} [Monoid M] (ψ : AddCh
   simp only [conjTranspose_smul, conjTranspose_add, conjTranspose_conjTranspose, hC.eq,
     star_invOf, star_ofNat, hj', Matrix.smul_mul, Matrix.add_mul, trace_neg, trace_smul,
     trace_add, smul_eq_mul]
-  apply map_eq_of_add_star_eq ψ hψ
+  apply map_eq_of_add_star_eq R ψ hψ
   simp only [star_mul, star_add, star_neg, star_invOf, star_ofNat, hj, hj',
     star_trace_mul_hermitian hG, conjTranspose_conjTranspose, hC.eq]
   grind [invOf_two_add_invOf_two (R := R), j.mul_inv]
