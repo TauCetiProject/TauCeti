@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subdivision
 
 /-!
@@ -13,21 +14,22 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Subdivision
 For a simplex, collapse the subcube of nonempty subsets containing a given vertex
 by forgetting all coordinates strictly below that vertex. We construct the quotient
 on chains of subsets, show that it is cosimplicial and factor the last-vertex map.
+We write `Qⁿ` for the quotient of the subdivided standard `n`-simplex, following Lurie.
 
 ## References
 
 * J. Lurie, *Higher Topos Theory*, §2.2.2.
 -/
 
-@[expose] public section
+public section
 
 universe u
 
-open CategoryTheory Simplicial PartialOrder Opposite SimplexCategory
+open CategoryTheory Simplicial PartialOrder Opposite MonoidalCategory
 
-open TauCeti.SimplexCategory
+namespace TauCeti.SimplexCategory
 
-namespace SimplexCategory
+open _root_.SimplexCategory
 
 noncomputable section
 
@@ -44,7 +46,13 @@ def Rel (x y : (sd.{u}.obj n).obj d) : Prop :=
 
 variable {x y z : (sd.{u}.obj n).obj d}
 
-/-- The first face is nonempty and contained in every face of the chain. -/
+/-- A common vertex and agreement above it characterize the collapse relation. -/
+lemma rel_iff (x y : (sd.{u}.obj n).obj d) :
+    Rel x y ↔ ∃ i : ULift.{u} (Fin (n.len + 1)), ∀ k : Fin (d.unop.len + 1),
+      i ∈ (x.obj k).finset ∧ i ∈ (y.obj k).finset ∧
+        ∀ j, i < j → (j ∈ (x.obj k).finset ↔ j ∈ (y.obj k).finset) := Iff.rfl
+
+/-- Every chain is related to itself. -/
 theorem Rel.refl (x : (sd.{u}.obj n).obj d) : Rel x x := by
   obtain ⟨i, hi⟩ := (x.obj 0).nonempty
   refine ⟨i, fun k ↦ ?_⟩
@@ -56,7 +64,7 @@ theorem Rel.symm (h : Rel x y) : Rel y x := by
   obtain ⟨i, hi⟩ := h
   exact ⟨i, fun k ↦ ⟨(hi k).2.1, (hi k).1, fun j hj ↦ ((hi k).2.2 j hj).symm⟩⟩
 
-/-- In a composite of two collapses the larger common vertex witnesses the collapse. -/
+/-- The collapse relation is transitive. -/
 theorem Rel.trans (h : Rel x y) (h' : Rel y z) : Rel x z := by
   obtain ⟨i, hi⟩ := h
   obtain ⟨j, hj⟩ := h'
@@ -85,14 +93,13 @@ theorem Rel.map (h : Rel x y) (f : n ⟶ m) :
   refine ⟨(NonemptyFiniteChains.mem_map_iff (x.obj k) g _).2 ⟨i, hx, rfl⟩,
     (NonemptyFiniteChains.mem_map_iff (y.obj k) g _).2 ⟨i, hy, rfl⟩, ?_⟩
   intro j hj
-  change j ∈ ((x.obj k).map g).finset ↔ j ∈ ((y.obj k).map g).finset
-  erw [NonemptyFiniteChains.mem_map_iff, NonemptyFiniteChains.mem_map_iff]
-  exact ⟨by
-    rintro ⟨l, hl, rfl⟩
-    exact ⟨l, (he l (lt_of_not_ge fun h ↦ hj.not_ge (g.monotone h))).mp hl, rfl⟩,
-    by
-    rintro ⟨l, hl, rfl⟩
-    exact ⟨l, (he l (lt_of_not_ge fun h ↦ hj.not_ge (g.monotone h))).mpr hl, rfl⟩⟩
+  have agree (l) (hl : g l = j) : l ∈ (x.obj k).finset ↔ l ∈ (y.obj k).finset := by
+    refine he l (lt_of_not_ge fun h ↦ hj.not_ge ?_)
+    exact hl ▸ g.monotone h
+  refine (NonemptyFiniteChains.mem_map_iff (x.obj k) g j).trans
+    (Iff.trans ?_ (NonemptyFiniteChains.mem_map_iff (y.obj k) g j).symm)
+  exact exists_congr fun l ↦
+    ⟨fun ⟨hl, e⟩ ↦ ⟨(agree l e).mp hl, e⟩, fun ⟨hl, e⟩ ↦ ⟨(agree l e).mpr hl, e⟩⟩
 
 /-- The quotient relation in each bidegree. -/
 def setoid (n : SimplexCategory) (d : SimplexCategoryᵒᵖ) : Setoid ((sd.{u}.obj n).obj d) :=
@@ -117,15 +124,20 @@ def proj (n : SimplexCategory) : sd.{u}.obj n ⟶ obj n where
   app d := TypeCat.ofHom (Quotient.mk (setoid n d))
   naturality _ _ _ := rfl
 
+/-- Simplices of the quotient are classes of chains under coordinate collapse. -/
+def objEquiv (n : SimplexCategory) (d : SimplexCategoryᵒᵖ) :
+    (obj.{u} n).obj d ≃ Quotient (setoid n d) :=
+  Equiv.refl _
+
+/-- The projection takes a chain to its quotient class. -/
+@[simp]
+lemma proj_app_apply (x : (sd.{u}.obj n).obj d) :
+    objEquiv n d ((proj n).app d x) = Quotient.mk (setoid n d) x := (rfl)
+
 instance (n : SimplexCategory) : Epi (proj.{u} n) := by
   have h (d : SimplexCategoryᵒᵖ) : Epi ((proj.{u} n).app d) :=
     (CategoryTheory.epi_iff_surjective _).2 (fun x ↦ Quotient.mk_surjective x)
   exact NatTrans.epi_of_epi_app _
-
-/-- Identify exactly the chains in each fiber of the projection. -/
-theorem proj_eq_iff (x y : (sd.{u}.obj n).obj d) :
-    (proj n).app d x = (proj n).app d y ↔ Rel x y :=
-  Quotient.eq
 
 /-- A monotone map of indexing simplices acts on each chain by taking images. -/
 def map (f : n ⟶ m) : obj.{u} n ⟶ obj m where
@@ -138,11 +150,17 @@ def map (f : n ⟶ m) : obj.{u} n ⟶ obj m where
         (ConcreteCategory.congr_hom ((sd.map f).naturality g) s)
 
 @[reassoc (attr := simp)]
-lemma proj_map (f : n ⟶ m) : proj.{u} n ≫ map f = sd.map f ≫ proj m := rfl
+lemma proj_map (f : n ⟶ m) : proj.{u} n ≫ map f = sd.map f ≫ proj m := (rfl)
+
+/-- The induced map takes a chain's class to the class of its image. -/
+@[simp]
+lemma map_app_proj_app (f : n ⟶ m) (x : (sd.{u}.obj n).obj d) :
+    (map f).app d ((proj n).app d x) = (proj m).app d ((sd.map f).app d x) := (rfl)
 
 end straighteningSimplex
 
 /-- The cosimplicial simplicial set of coordinate collapses used in straightening. -/
+@[expose]
 def straighteningSimplex : SimplexCategory ⥤ SSet.{u} where
   obj := straighteningSimplex.obj
   map := straighteningSimplex.map
@@ -153,12 +171,31 @@ def straighteningSimplex : SimplexCategory ⥤ SSet.{u} where
     rw [← cancel_epi (straighteningSimplex.proj _)]
     simp
 
+/-- The object of the cosimplicial quotient in degree `n`. -/
+@[simp]
+lemma straighteningSimplex_obj (n : SimplexCategory) :
+    (straighteningSimplex.{u}).obj n = straighteningSimplex.obj n := (rfl)
+
+/-- The action of the cosimplicial quotient on simplex operators. -/
+@[simp]
+lemma straighteningSimplex_map {n m : SimplexCategory} (f : n ⟶ m) :
+    (straighteningSimplex.{u}).map f = straighteningSimplex.map f := (rfl)
+
 namespace straighteningSimplex
+
+variable {n : SimplexCategory} {d : SimplexCategoryᵒᵖ}
 
 /-- The projections assemble into a cosimplicial map out of subdivision. -/
 def projection : sd.{u} ⟶ straighteningSimplex where
   app n := proj n
   naturality _ _ _ := rfl
+
+/-- The component of the cosimplicial projection is the quotient projection. -/
+@[simp]
+lemma projection_app (n : SimplexCategory) : projection.{u}.app n = proj n := (rfl)
+
+instance (n : SimplexCategory) : Epi (projection.{u}.app n) :=
+  inferInstanceAs (Epi (proj n))
 
 /-- A map on the subdivision constant on the collapsed coordinates factors through
 the projection, simplicially in the chain variable. -/
@@ -174,24 +211,61 @@ def desc {X : SSet.{u}} (p : sd.obj n ⟶ X)
 @[reassoc (attr := simp)]
 lemma proj_desc {X : SSet.{u}} (p : sd.obj n ⟶ X)
     (h : ∀ ⦃d⦄ (x y : (sd.obj n).obj d), Rel x y → p.app d x = p.app d y) :
-    proj n ≫ desc p h = p := rfl
+    proj n ≫ desc p h = p := (rfl)
+
+/-- The factorization on a representative of a quotient simplex. -/
+@[simp]
+lemma desc_app_proj_app {X : SSet.{u}} (p : sd.obj n ⟶ X)
+    (h : ∀ ⦃d⦄ (x y : (sd.obj n).obj d), Rel x y → p.app d x = p.app d y)
+    (x : (sd.obj n).obj d) : (desc p h).app d ((proj n).app d x) = p.app d x := (rfl)
+
+/-- A family parametrized by `K` descends through the quotient if each parameter gives
+the same value on related chains. -/
+def descProd {K X : SSet.{u}} (p : sd.obj n ⊗ K ⟶ X)
+    (h : ∀ ⦃d⦄ (x y : (sd.obj n).obj d), Rel x y → ∀ t : K.obj d,
+      p.app d (x, t) = p.app d (y, t)) :
+    (straighteningSimplex).obj n ⊗ K ⟶ X where
+  app d := TypeCat.ofHom fun z ↦
+    Quotient.lift (fun x ↦ p.app d (x, z.2)) (fun x y hxy ↦ h x y hxy z.2) z.1
+  naturality d e f := by
+    ext z
+    obtain ⟨x, t⟩ := z
+    induction x using Quotient.inductionOn with
+    | _ s => exact ConcreteCategory.congr_hom (p.naturality f) ((s, t) : (sd.obj n ⊗ K).obj d)
+
+/-- Precomposing a descended family by the projection recovers the original family. -/
+@[reassoc (attr := simp)]
+lemma projection_app_descProd {K X : SSet.{u}} (p : sd.obj n ⊗ K ⟶ X)
+    (h : ∀ ⦃d⦄ (x y : (sd.obj n).obj d), Rel x y → ∀ t : K.obj d,
+      p.app d (x, t) = p.app d (y, t)) :
+    projection.app n ▷ K ≫ descProd p h = p := by
+  ext d z
+  rfl
+
+/-- Identify exactly the chains in each fiber of the projection. -/
+theorem proj_eq_iff (x y : (sd.{u}.obj n).obj d) :
+    (projection.app n).app d x = (projection.app n).app d y ↔ Rel x y :=
+  Quotient.eq
 
 private theorem max_le_of_rel {x y : (sd.{u}.obj n).obj d} (h : Rel x y)
     (k : Fin (d.unop.len + 1)) :
     lastVertexOrderHom n (x.obj k) ≤ lastVertexOrderHom n (y.obj k) := by
   obtain ⟨i, hi⟩ := h
   obtain ⟨_, hy, he⟩ := hi k
-  erw [lastVertexOrderHom_apply, lastVertexOrderHom_apply]
-  let : LinearOrder (toPartOrd.{u}.obj n) :=
-    inferInstanceAs (LinearOrder (ULift.{u} (Fin (n.len + 1))))
-  refine Finset.max'_le (x.obj k).finset (x.obj k).nonempty
-    ((y.obj k).finset.max' (y.obj k).nonempty) fun j hj ↦ ?_
+  refine (lastVertexOrderHom_le_iff n (x.obj k) _).2 fun j hj ↦ ?_
+  have hmax := (lastVertexOrderHom_le_iff n (y.obj k) _).1 le_rfl
   rcases le_or_gt j i with hji | hij
-  · exact hji.trans (Finset.le_max' (y.obj k).finset _ hy)
-  · exact Finset.le_max' (y.obj k).finset _ ((he j hij).mp hj)
+  · exact hji.trans (hmax _ hy)
+  · exact hmax _ ((he j hij).mp hj)
+
+/-- Related chains have identical pointwise maxima. -/
+lemma Rel.lastVertexOrderHom_eq {x y : (sd.{u}.obj n).obj d} (h : Rel x y)
+    (k : Fin (d.unop.len + 1)) :
+    lastVertexOrderHom n (x.obj k) = lastVertexOrderHom n (y.obj k) :=
+  le_antisymm (max_le_of_rel h k) (max_le_of_rel h.symm k)
 
 /-- Collapsing coordinates below a common vertex never changes any last vertex. -/
-theorem Rel.lastVertex_eq {x y : (sd.{u}.obj n).obj d} (h : Rel x y) :
+theorem Rel.sdLastVertex_app_eq {x y : (sd.{u}.obj n).obj d} (h : Rel x y) :
     (sdLastVertex.app n).app d x = (sdLastVertex.app n).app d y := by
   induction n using SimplexCategory.rec with | _ n
   induction d using Opposite.rec with | _ d
@@ -199,22 +273,27 @@ theorem Rel.lastVertex_eq {x y : (sd.{u}.obj n).obj d} (h : Rel x y) :
   apply SSet.stdSimplex.ext
   intro i
   rw [sdLastVertex_app_apply, sdLastVertex_app_apply]
-  exact congrArg ULift.down (le_antisymm (max_le_of_rel h i) (max_le_of_rel h.symm i))
+  exact congrArg ULift.down (h.lastVertexOrderHom_eq i)
 
 /-- The largest-element comparison from the quotient to the ordinary simplex. -/
 def lastVertex : straighteningSimplex.{u} ⟶ SSet.stdSimplex where
-  app n := desc (sdLastVertex.app n) fun _ _ _ h ↦ h.lastVertex_eq
+  app n := desc (sdLastVertex.app n) fun _ _ _ h ↦ h.sdLastVertex_app_eq
   naturality n m f := by
-    erw [← cancel_epi (proj n)]
-    change proj n ≫ map f ≫ _ = _
-    erw [proj_map_assoc, proj_desc, ← Category.assoc, proj_desc, sdLastVertex.naturality]
+    -- Test the two factorizations on representatives in the subdivided simplex.
+    erw [← cancel_epi (proj n), straighteningSimplex_map, proj_map_assoc, proj_desc,
+      ← Category.assoc, proj_desc, sdLastVertex.naturality]
+
+/-- On representatives the quotient comparison is the original last-vertex map. -/
+@[reassoc (attr := simp)]
+lemma proj_lastVertex (n : SimplexCategory) :
+    proj.{u} n ≫ lastVertex.app n = sdLastVertex.app n := (rfl)
 
 /-- The subdivision comparison factors through the quotient. -/
 @[reassoc (attr := simp)]
-lemma projection_lastVertex : projection.{u} ≫ lastVertex = sdLastVertex := rfl
+lemma projection_lastVertex : projection.{u} ≫ lastVertex = sdLastVertex := (rfl)
 
 end straighteningSimplex
 
 end
 
-end SimplexCategory
+end TauCeti.SimplexCategory

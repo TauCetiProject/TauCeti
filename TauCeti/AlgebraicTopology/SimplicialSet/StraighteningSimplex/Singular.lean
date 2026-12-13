@@ -12,19 +12,26 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.StraighteningSimplex.Homot
 /-!
 # The singular functor of the straightening simplices
 
-The cosimplicial quotient gives a realization–singular adjunction. The comparison
-to the standard simplex acts by precomposition and is compatible with cartesian
-products, as needed for the tensor strength of unstraightening.
+The cosimplicial quotient gives a realization–singular adjunction. The singular
+functor is monoidal for the cartesian product. Its tensor map pairs maps out of
+the same quotient and its unit is the unique map to the terminal simplicial set.
+The comparison acts by precomposition. Its monoidality follows from
+`NatTrans.IsMonoidal.of_cartesianMonoidalCategory`.
+
+## References
+
+* J. Lurie, *Higher Topos Theory*, §2.2.2, the realization and singular functors
+  of the cosimplicial object `Q` preceding Proposition 2.2.2.7.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Simplicial PartialOrder Opposite SimplexCategory SSet MonoidalCategory
   CartesianMonoidalCategory
 
 universe u
 
-namespace SimplexCategory.straighteningSimplex
+namespace TauCeti.SimplexCategory.straighteningSimplex
 
 noncomputable section
 
@@ -45,13 +52,15 @@ instance : realization.{u}.IsLeftAdjoint := adjunction.isLeftAdjoint
 
 instance : singular.{u}.IsRightAdjoint := adjunction.isRightAdjoint
 
+/-- As a right adjoint the singular functor preserves finite products and hence is
+monoidal for the cartesian product. -/
 instance : singular.{u}.Monoidal := Functor.Monoidal.ofChosenFiniteProducts singular
 
 variable {X Y : SSet.{u}} {m n : ℕ}
 
 /-- The simplices of the singular construction are maps out of the quotients. -/
 def simplexEquiv :
-    (singular.obj X) _⦋n⦌ ≃ (straighteningSimplex.obj ⦋n⦌ ⟶ X) :=
+    (singular.obj X) _⦋n⦌ ≃ ((straighteningSimplex).obj ⦋n⦌ ⟶ X) :=
   Equiv.ulift
 
 /-- Precomposition with the largest-element comparison in each cosimplicial degree. -/
@@ -62,6 +71,8 @@ def comparison : 𝟭 SSet.{u} ⟶ singular where
         intro d e f
         ext x
         apply ULift.ext
+        -- In restricted Yoneda the simplex operator precomposes the representing map.
+        -- Remove its universe lift before using naturality of the last-vertex map.
         change lastVertex.app e.unop ≫ yonedaEquiv.symm (X.map f x) =
           (straighteningSimplex).map f.unop ≫ lastVertex.app d.unop ≫ yonedaEquiv.symm x
         erw [← Category.assoc, lastVertex.naturality, Category.assoc,
@@ -69,6 +80,7 @@ def comparison : 𝟭 SSet.{u} ⟶ singular where
   naturality {X Y} f := by
     ext d x
     apply ULift.ext
+    -- On morphisms of targets restricted Yoneda acts by postcomposition.
     change lastVertex.app d.unop ≫ yonedaEquiv.symm (f.app d x) =
       (lastVertex.app d.unop ≫ yonedaEquiv.symm x) ≫ f
     rw [← yonedaEquiv_symm_comp, Category.assoc]
@@ -77,18 +89,26 @@ def comparison : 𝟭 SSet.{u} ⟶ singular where
 lemma simplexEquiv_comparison (x : X _⦋n⦌) :
     dsimp% simplexEquiv ((comparison.app X).app _ x) =
       lastVertex.app ⦋n⦌ ≫ yonedaEquiv.symm x :=
-  rfl
+  (rfl)
 
 @[simp]
 lemma simplexEquiv_map (f : ⦋m⦌ ⟶ ⦋n⦌) (x : (singular.obj X) _⦋n⦌) :
     simplexEquiv ((singular.obj X).map f.op x) =
       (straighteningSimplex).map f ≫ simplexEquiv x :=
-  rfl
+  (rfl)
 
 @[simp]
 lemma simplexEquiv_map_app (f : X ⟶ Y) (x : (singular.obj X) _⦋n⦌) :
     simplexEquiv ((singular.map f).app _ x) = simplexEquiv x ≫ f :=
-  rfl
+  (rfl)
+
+/-- On each simplex the monoidal unit of the singular functor is the unique map
+from the quotient to the terminal simplicial set. -/
+@[simp]
+lemma simplexEquiv_ε (x : (𝟙_ SSet.{u}) _⦋n⦌) :
+    dsimp% simplexEquiv ((Functor.LaxMonoidal.ε singular).app (op ⦋n⦌) x) =
+      toUnit _ :=
+  toUnit_unique _ _
 
 /-- On simplices, the tensor comparison pairs the two maps from the same quotient. -/
 @[simp]
@@ -103,6 +123,22 @@ lemma simplexEquiv_μ (x : (singular.obj X) _⦋n⦌) (y : (singular.obj Y) _⦋
     have h := congrArg (fun f ↦ f.app (op ⦋n⦌) (x, y)) (Functor.Monoidal.μ_snd singular X Y)
     exact congrArg (simplexEquiv (X := Y) (n := n)) h
 
+/-- The comparison on a pair of simplices is represented by the pairing of the
+two maps obtained by precomposition with the largest-element comparison. -/
+lemma simplexEquiv_comparison_prod (x : X _⦋n⦌) (y : Y _⦋n⦌) :
+    dsimp% simplexEquiv ((comparison.app (X ⊗ Y)).app (op ⦋n⦌) (x, y)) =
+      lift (lastVertex.app ⦋n⦌ ≫ yonedaEquiv.symm x) (lastVertex.app ⦋n⦌ ≫ yonedaEquiv.symm y) := by
+  have h : comparison.app (X ⊗ Y) =
+      (comparison.app X ⊗ₘ comparison.app Y) ≫ Functor.LaxMonoidal.μ singular X Y :=
+    (Category.id_comp _).symm.trans (NatTrans.IsMonoidal.tensor (τ := comparison) X Y)
+  rw [h]
+  exact simplexEquiv_μ ((comparison.app X).app _ x) ((comparison.app Y).app _ y)
+
+/-- The comparison on the tensor unit agrees with the unit of the singular functor. -/
+lemma comparison_unit :
+    comparison.{u}.app (𝟙_ SSet.{u}) = Functor.LaxMonoidal.ε singular :=
+  (Category.id_comp _).symm.trans (NatTrans.IsMonoidal.unit (τ := comparison))
+
 /-- The comparison embeds every simplicial set into its singular construction. -/
 instance mono_comparison (X : SSet.{u}) : Mono (comparison.app X) := by
   rw [NatTrans.mono_iff_mono_app]
@@ -113,10 +149,9 @@ instance mono_comparison (X : SSet.{u}) : Mono (comparison.app X) := by
   intro x y he
   have h := congrArg (fun a ↦ sectionMap ⦋d⦌ ≫ simplexEquiv a) he
   dsimp only at h
-  erw [simplexEquiv_comparison, simplexEquiv_comparison, ← Category.assoc, ← Category.assoc,
-    sectionMap_lastVertex, Category.id_comp, Category.id_comp] at h
+  simp only [simplexEquiv_comparison, sectionMap_lastVertex_assoc] at h
   exact yonedaEquiv.symm.injective h
 
 end
 
-end SimplexCategory.straighteningSimplex
+end TauCeti.SimplexCategory.straighteningSimplex
