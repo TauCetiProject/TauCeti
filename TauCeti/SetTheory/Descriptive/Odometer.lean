@@ -54,7 +54,6 @@ theorem odometerRel_def {x y : ℕ → Bool} :
   Iff.rfl
 
 /-- Every canonical odometer pair `(1ⁿ 0 z, 0ⁿ 1 z)` satisfies `TauCeti.odometerRel`. -/
-@[simp]
 theorem odometerRel_prependWord (n : ℕ) (z : ℕ → Bool) :
     odometerRel (prependWord (List.replicate n true ++ [false]) z)
       (prependWord (List.replicate n false ++ [true]) z) :=
