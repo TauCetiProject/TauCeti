@@ -126,7 +126,7 @@ lemma evalCons_cons (p : Path a b) (g : b ⟶ c) (f : c ⟶ d) :
     evalCons (p.cons g) f = Iso.refl _ := (rfl)
 
 /-- `Quiver.Path.evalCons` is compatible with equalities of paths. -/
-private lemma evalCons_hom_congr {P P' : Path a b} (h : P = P') (f : b ⟶ c) :
+lemma evalCons_hom_congr {P P' : Path a b} (h : P = P') (f : b ⟶ c) :
     (evalCons P f).hom = eqToHom (congrArg (fun P => (P.cons f).eval) h) ≫ (evalCons P' f).hom ≫
       eqToHom (congrArg eval h.symm) ▷ f := by
   subst h; simp
