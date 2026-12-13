@@ -99,9 +99,9 @@ theorem spectrum_closedFormOperator [CompleteSpace V] :
 
 /-- The represented operator has a bounded resolvent at `z` exactly when no basis eigenvalue
 equals `z`. -/
-theorem mem_resolventSet_iff [CompleteSpace V] {z : 𝕜} :
+theorem mem_continuousResolventSet_iff [CompleteSpace V] {z : 𝕜} :
     z ∈ (ContinuousLinearMap.closedFormOperator P.inclusion P.injective P.denseRange
-      P.form).resolventSet ↔ ∀ i, z ≠ (lam i : 𝕜) := by
+      P.form).continuousResolventSet ↔ ∀ i, z ≠ (lam i : 𝕜) := by
   apply not_iff_not.mp
   rw [← LinearPMap.mem_spectrum_iff, spectrum_closedFormOperator hb heq]
   simp [eq_comm]

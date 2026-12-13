@@ -118,6 +118,7 @@ star-convex about every negative real, hence connected.
   `TauCeti.forall_natCast_add_mem_slitPlane_iff`,
   `TauCeti.ofReal_add_mem_slitPlane_of_mem_union`, `TauCeti.ofReal_add_ofReal_div_mem_slitPlane`
 * `TauCeti.ofReal_mem_slitPlane_union_zero`, `TauCeti.mem_slitPlane_union_zero_iff`
+* `TauCeti.mem_slitPlane_of_re_nonneg_of_ne_zero`
 * `TauCeti.ne_neg_natCast_of_mem_slitPlane`, `TauCeti.natCast_add_ne_zero_of_mem_slitPlane`
 * `TauCeti.exists_pos_forall_mem_ball_mul_one_add_le_norm_add`,
   `TauCeti.exists_pos_forall_mem_mul_one_add_le_norm_add_of_isCompact`
@@ -403,6 +404,11 @@ theorem mem_slitPlane_union_zero_iff {z : ℂ} :
   rw [← Complex.not_lt_zero_iff, Set.mem_union, Complex.mem_slitPlane_iff_not_le_zero,
     Set.mem_singleton_iff, lt_iff_le_and_ne]
   tauto
+
+/-- Every nonzero point in the closed right half-plane lies in the slit plane. -/
+theorem mem_slitPlane_of_re_nonneg_of_ne_zero {z : ℂ} (hz : 0 ≤ z.re) (hz₀ : z ≠ 0) :
+    z ∈ slitPlane :=
+  (mem_slitPlane_union_zero_iff.mpr (Or.inl hz)).resolve_right (mt Set.mem_singleton_iff.mp hz₀)
 
 /-- A point of the slit plane is never a nonpositive integer. -/
 theorem ne_neg_natCast_of_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) (n : ℕ) :
