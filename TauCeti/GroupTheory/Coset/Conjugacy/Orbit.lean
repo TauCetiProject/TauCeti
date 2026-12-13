@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import TauCeti.GroupTheory.Coset.Basic
+public import TauCeti.GroupTheory.Subgroup.Centralizer
 
 /-!
 # The conjugacy orbit map on right cosets
@@ -26,19 +26,6 @@ open QuotientGroup
 namespace Subgroup
 
 variable {G : Type*} [Group G] (H : Subgroup G) {γ : G}
-
-/-- Conjugating a subgroup centralizing `γ` gives a subgroup centralizing the conjugate of `γ`. -/
-theorem map_conj_le_centralizer {H : Subgroup G} (hH : H ≤ centralizer {γ}) (y : G) :
-    H.map (MulAut.conj y).toMonoidHom ≤ centralizer {y * γ * y⁻¹} := by
-  refine (map_mono hH).trans ?_
-  simpa using map_centralizer_le_centralizer_image {γ} (MulAut.conj y).toMonoidHom
-
-/-- Left translation by a member of a subgroup centralizing `γ` preserves `x⁻¹ γ x`. -/
-theorem conj_smul_eq_of_le_centralizer {H : Subgroup G} (hH : H ≤ centralizer {γ})
-    (h : H) (x : G) : (h • x)⁻¹ * γ * (h • x) = x⁻¹ * γ * x := by
-  calc
-    _ = x⁻¹ * ((h : G)⁻¹ * γ * h) * x := by simp [Subgroup.smul_def, mul_assoc]
-    _ = _ := by rw [(mem_centralizer_singleton_iff.mp (hH h.property)).inv_mul_cancel]
 
 /-- The conjugacy orbit map `H x ↦ x⁻¹ γ x` on right cosets of a centralizing subgroup. -/
 def conjugacyOrbitMap (hH : H ≤ centralizer {γ}) : Quotient (rightRel H) → G :=
@@ -64,13 +51,6 @@ theorem range_conjugacyOrbitMap (hH : H ≤ centralizer {γ}) :
   · intro hz
     obtain ⟨x, rfl⟩ := isConj_iff.mp hz
     exact ⟨Quotient.mk _ x⁻¹, by simp⟩
-
-/-- The product `x * y` centralizes `γ` exactly when conjugation by `x⁻¹` and `y` agree on `γ`. -/
-theorem mul_mem_centralizer_singleton_iff {x y : G} :
-    x * y ∈ centralizer {γ} ↔ x⁻¹ * γ * x = y * γ * y⁻¹ := by
-  rw [mem_centralizer_singleton_iff, commute_iff_eq, eq_mul_inv_iff_mul_eq]
-  simp only [mul_assoc, inv_mul_eq_iff_eq_mul]
-  exact eq_comm
 
 /-- Each fibre over a conjugate has the relative index of `H` in the full centralizer.
 As usual for `Nat.card` and `relIndex`, an infinite index is recorded as zero. -/

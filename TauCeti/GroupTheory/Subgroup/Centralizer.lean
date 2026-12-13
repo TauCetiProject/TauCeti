@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 
@@ -236,5 +237,27 @@ theorem centralizer_pointwise_smul (e : MulAut G) (s : Set G) :
     centralizer (e • s) = e • centralizer s := by
   rw [← Set.image_smul]
   exact (e.map_centralizer s).symm
+
+variable {γ : G}
+
+/-- Conjugating a subgroup centralizing `γ` gives a subgroup centralizing the conjugate of `γ`. -/
+theorem map_conj_le_centralizer {H : Subgroup G} (hH : H ≤ centralizer {γ}) (y : G) :
+    H.map (MulAut.conj y).toMonoidHom ≤ centralizer {y * γ * y⁻¹} := by
+  refine (map_mono hH).trans ?_
+  simpa using map_centralizer_le_centralizer_image {γ} (MulAut.conj y).toMonoidHom
+
+/-- Left translation by a member of a subgroup centralizing `γ` preserves `x⁻¹ γ x`. -/
+theorem conj_smul_eq_of_le_centralizer {H : Subgroup G} (hH : H ≤ centralizer {γ})
+    (h : H) (x : G) : (h • x)⁻¹ * γ * (h • x) = x⁻¹ * γ * x := by
+  calc
+    _ = x⁻¹ * ((h : G)⁻¹ * γ * h) * x := by simp [Subgroup.smul_def, mul_assoc]
+    _ = _ := by rw [(mem_centralizer_singleton_iff.mp (hH h.property)).inv_mul_cancel]
+
+/-- The product `x * y` centralizes `γ` exactly when conjugation by `x⁻¹` and `y` agree on `γ`. -/
+theorem mul_mem_centralizer_singleton_iff {x y : G} :
+    x * y ∈ centralizer {γ} ↔ x⁻¹ * γ * x = y * γ * y⁻¹ := by
+  rw [mem_centralizer_singleton_iff, commute_iff_eq, eq_mul_inv_iff_mul_eq]
+  simp only [mul_assoc, inv_mul_eq_iff_eq_mul]
+  exact eq_comm
 
 end Subgroup

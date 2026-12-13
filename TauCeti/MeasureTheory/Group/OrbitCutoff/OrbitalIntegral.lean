@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coset.Conjugacy.Orbit
+public import TauCeti.MeasureTheory.Group.Coset.Conjugacy
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Scaling
 public import TauCeti.MeasureTheory.Group.Conjugation
@@ -22,9 +22,12 @@ one may take `H` to be the points of the connected algebraic centralizer, even i
 full centralizer contains further components.
 
 The quotient measure here is the projection of `ν.cutoffMeasure μ` to the right cosets.
-The cutoff unfolding formula `MeasureTheory.measurePreserving_cutoffMeasure` fixes its
-normalization. Closed subgroups admit such cutoffs in second countable locally compact
-Hausdorff groups by `MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed`.
+Suppose inversion on `H` and the action of `H` on `G` are measurable, both measures are
+s-finite, `ν` is inversion invariant and `μ` is `H`-invariant. Given an orbit cutoff for `ν`,
+`MeasureTheory.measurePreserving_cutoffMeasure` fixes the normalization by unfolding
+`ν.cutoffMeasure μ × ν` to `μ` along `(x, h) ↦ h • x`. For right Haar measure on a closed
+subgroup of a second countable locally compact Hausdorff group, such a cutoff exists by
+`MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed`.
 
 With bi-invariant ambient Haar and unimodular centralizer Haar, the resulting orbital
 measure is invariant under conjugation. Scaling the centralizer Haar measure by a
@@ -42,28 +45,6 @@ public section
 open QuotientGroup MeasureTheory
 open scoped ENNReal
 
-namespace Subgroup
-
-variable {G : Type*} [Group G] {H : Subgroup G} {γ : G}
-
-/-- The orbit map on right cosets is continuous for the quotient topology. -/
-@[fun_prop]
-theorem continuous_conjugacyOrbitMap [TopologicalSpace G] [ContinuousMul G] [ContinuousInv G]
-    (hH : H ≤ centralizer {γ}) : Continuous (H.conjugacyOrbitMap hH) := by
-  apply isQuotientMap_quotient_mk'.continuous_iff.mpr
-  simp only [Function.comp_def, Quotient.mk', conjugacyOrbitMap_mk]
-  fun_prop
-
-/-- The orbit map on right cosets is measurable for the quotient measurable space. -/
-@[fun_prop]
-theorem measurable_conjugacyOrbitMap [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G]
-    (hH : H ≤ centralizer {γ}) : Measurable (H.conjugacyOrbitMap hH) := by
-  apply _root_.measurable_from_quotient.mpr
-  simp only [Function.comp_def, Quotient.mk'', conjugacyOrbitMap_mk]
-  fun_prop
-
-end Subgroup
-
 namespace MeasureTheory.Measure
 
 open _root_.Subgroup (conj_smul_eq_of_le_centralizer)
@@ -71,9 +52,10 @@ open _root_.Subgroup (conj_smul_eq_of_le_centralizer)
 variable {G : Type*} [Group G] {H : Subgroup G} {γ : G} [MeasurableSpace G]
 
 /-- The orbital measure for `γ` obtained from the quotient by `H`, with `μ` the ambient
-measure and `ν` the subgroup measure. When `ν` admits an orbit cutoff, its normalization
-is given by unfolding with respect to `ν`. In general the definition uses the chosen weight
-`ν.orbitCutoff`. -/
+measure and `ν` the subgroup measure. The definition uses the chosen weight `ν.orbitCutoff`.
+Unfolding gives the normalization when `ν` admits an orbit cutoff, inversion on `H` and
+the action of `H` on `G` are measurable, both measures are s-finite, `ν` is inversion
+invariant and `μ` is `H`-invariant. -/
 noncomputable def orbitalMeasure (μ : Measure G) (ν : Measure H)
     (hH : H ≤ Subgroup.centralizer {γ}) : Measure G :=
   ((ν.cutoffMeasure μ).map (Quotient.mk (rightRel H))).map (H.conjugacyOrbitMap hH)
@@ -89,6 +71,12 @@ instance instSFiniteOrbitalMeasure (μ : Measure G) [SFinite μ] (ν : Measure H
     (hH : H ≤ Subgroup.centralizer {γ}) : SFinite (μ.orbitalMeasure ν hH) := by
   rw [orbitalMeasure_def]
   infer_instance
+
+/-- The zero ambient measure gives the zero orbital measure. -/
+@[simp]
+theorem orbitalMeasure_zero (ν : Measure H) (hH : H ≤ Subgroup.centralizer {γ}) :
+    (0 : Measure G).orbitalMeasure ν hH = 0 := by
+  simp [orbitalMeasure_def]
 
 /-- For a central element with the whole group as centralizer, matching the ambient measure
 to the subgroup measure gives the unit point mass. In particular its orbital integral is
@@ -173,7 +161,11 @@ theorem orbitalMeasure_conj [μ.IsMulLeftInvariant] (y : G) :
       (Subgroup.map_conj_le_centralizer hH y) =
       μ.orbitalMeasure ν hH := by
   let e := (MulAut.conj y).subgroupMap H
-  have he : Measurable e := (measurable_subtypeVal.const_mul y |>.mul_const y⁻¹).subtype_mk
+  have he : Measurable e := by
+    have hcoe : Measurable fun h : H ↦ (e h : G) := by
+      simp only [e, MulEquiv.coe_subgroupMap_apply, MulAut.conj_apply]
+      fun_prop
+    exact hcoe.subtype_mk
   have htrans (h : H) (x : G) : y * (h • x) = e h • (y * x) := by
     simp [e, Subgroup.smul_def, MulAut.conj_apply, mul_assoc]
   have hβ := ν.isOrbitCutoff_orbitCutoff (X := G)
@@ -194,8 +186,7 @@ theorem support_orbitalMeasure [TopologicalSpace G] [IsTopologicalGroup G] [T2Sp
     [μ.IsOpenPosMeasure] [SMulInvariantMeasure H G μ] (ν : Measure H) [IsClosed (H : Set G)]
     [ν.IsHaarMeasure] [ν.IsMulRightInvariant] (hH : H ≤ Subgroup.centralizer {γ}) :
     (μ.orbitalMeasure ν hH).support = closure (conjugatesOf γ) := by
-  have : SigmaCompactSpace H := isSigmaCompact_iff_sigmaCompactSpace.mp
-    (isSigmaCompact_univ.of_isClosed_subset ‹IsClosed (H : Set G)› (Set.subset_univ _))
+  have : SigmaCompactSpace H := ‹IsClosed (H : Set G)›.sigmaCompactSpace
   have := MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed (G := G) ν
   have := isInvInvariant_of_isMulRightInvariant ν
   let F (x : G) := x⁻¹ * γ * x
