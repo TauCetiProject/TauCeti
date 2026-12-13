@@ -624,28 +624,6 @@ theorem isIso_SpecMap_morphismRestrict_basicOpen_iff {R S : CommRingCat.{u}}
   ((MorphismProperty.isomorphisms Scheme).arrow_mk_iso_iff
     (SpecMapRestrictBasicOpenIso f r)).trans isIso_SpecMap_iff
 
-/-- If `W ⊆ Spec C` is covered by the pullbacks of basic opens of `Spec A` over which
-`Spec C → Spec A` is an isomorphism, then `W → Spec A` is an open immersion. -/
-theorem isOpenImmersion_ι_comp_SpecMap_of_le_iSup_basicOpen {A C : CommRingCat.{u}}
-    (φ : A ⟶ C) {ι : Type*} (a : ι → A) (W : (Spec C).Opens)
-    (hW : W ≤ ⨆ k, PrimeSpectrum.basicOpen (φ (a k)))
-    (h : ∀ k, IsIso (Spec.map φ ∣_ PrimeSpectrum.basicOpen (a k))) :
-    IsOpenImmersion (W.ι ≫ Spec.map φ) := by
-  apply IsZariskiLocalAtTarget.of_range_subset_iSup
-    (P := @IsOpenImmersion) (fun k ↦ (PrimeSpectrum.basicOpen (a k) : (Spec A).Opens))
-  · rintro _ ⟨x, rfl⟩
-    obtain ⟨k, hk⟩ := TopologicalSpace.Opens.mem_iSup.mp (hW x.property)
-    apply le_iSup (fun k ↦ (PrimeSpectrum.basicOpen (a k) : (Spec A).Opens)) k
-    have hk' : x.val ∈ Spec.map φ ⁻¹ᵁ PrimeSpectrum.basicOpen (a k) :=
-      (congrArg (fun U : (Spec C).Opens ↦ x.val ∈ U)
-        (SpecMap_preimage_basicOpen φ (a k))).mpr hk
-    simpa only [Scheme.Hom.comp_apply, W.ι_apply x] using! (Spec.map φ).mem_preimage.mp hk'
-  · intro k
-    have := h k
-    have : IsOpenImmersion ((W.ι ∣_ (Spec.map φ ⁻¹ᵁ _)) ≫
-        (Spec.map φ ∣_ PrimeSpectrum.basicOpen (a k))) := inferInstance
-    exact morphismRestrict_comp W.ι (Spec.map φ) _ ▸ this
-
 /-- **`Spec` of an intermediate ring of a localization.** Let `S` be a localization of `R` away
 from `a`, and let `B` be an `R`-algebra whose map to `S` is injective, for instance an
 `R`-subalgebra of `S`. Then `Spec B ⟶ Spec R` restricts to an isomorphism over the basic open

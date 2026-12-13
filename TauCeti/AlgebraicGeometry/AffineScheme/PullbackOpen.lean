@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.RingTheory.Localization.Pullback
 
 /-!
@@ -79,9 +80,11 @@ theorem isOpenImmersion_ι_comp_SpecMap (h : IsPullback i j f g)
     IsOpenImmersion (W.ι ≫ Spec.map j) := by
   choose a haB haC using fun k ↦
     Types.exists_of_isPullback (h.map (forget CommRingCat)) (b k) (c k) (hbc k)
-  apply isOpenImmersion_ι_comp_SpecMap_of_le_iSup_basicOpen j a W
-  · exact hW.trans (iSup_mono fun k ↦
-      (congrArg (fun r : C ↦ (PrimeSpectrum.basicOpen r : (Spec C).Opens)) (haC k)).symm.le)
+  apply (Spec.map j).isOpenImmersion_ι_comp_of_le_iSup (fun k ↦ PrimeSpectrum.basicOpen (a k)) W
+  · refine hW.trans (iSup_mono fun k ↦ ?_)
+    have haC' : j (a k) = c k := haC k
+    rw [SpecMap_preimage_basicOpen, haC']
+    exact le_rfl
   · intro k
     have hfk : IsIso (Spec.map f ∣_
         (PrimeSpectrum.basicOpen (i (a k)) : (Spec B).Opens)) :=

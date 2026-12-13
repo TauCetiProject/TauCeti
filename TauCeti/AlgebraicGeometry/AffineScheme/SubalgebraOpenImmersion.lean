@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.RingTheory.Localization.Away.FiniteType
 
 /-!
@@ -88,13 +89,9 @@ theorem exists_finset_isOpenImmersion_ι_comp_SpecMap_val (W : (Spec (.of R)).Op
       ⟨hW, W.isOpen⟩
   let t := ht.toFinset
   have hmem (x : Spec (.of R)) : x ∈ W ↔ ∃ f ∈ t, x ∈ PrimeSpectrum.basicOpen f := by
-    refine (congrArg (fun U : Set (Spec (.of R)) ↦ x ∈ U) hWt).to_iff.trans
-      (Set.mem_iUnion₂.trans ?_)
-    constructor
-    · rintro ⟨f, hf, hxf⟩
-      exact ⟨f, ht.mem_toFinset.mpr hf, hxf⟩
-    · rintro ⟨f, hf, hxf⟩
-      exact ⟨f, ht.mem_toFinset.mp hf, hxf⟩
+    rw [← SetLike.mem_coe, hWt]
+    exact Set.mem_iUnion₂.trans (exists_congr fun f ↦
+      exists_prop.trans (and_congr ht.mem_toFinset.symm SetLike.mem_coe))
   have hle (f : t) : PrimeSpectrum.basicOpen (f : R) ≤ W := fun x hx ↦
     (hmem x).mpr ⟨f, f.property, hx⟩
   have := fun f : t ↦ finiteType_localizationAway_of_basicOpen_le (k := k) W (hle f)
@@ -106,15 +103,16 @@ theorem exists_finset_isOpenImmersion_ι_comp_SpecMap_val (W : (Spec (.of R)).Op
   -- The image of `x ∈ Spec R` lies in `D(f) ⊆ Spec A` iff `x ∈ D(f) ⊆ Spec R`.
   have hj (f : t) (x : Spec (.of R)) :
       Spec.map j x ∈ PrimeSpectrum.basicOpen (⟨f, htA f⟩ : A) ↔
-        x ∈ PrimeSpectrum.basicOpen (f : R) := by
-    exact (Spec.map j).mem_preimage.symm.trans
-      (congrArg (fun U : (Spec (.of R)).Opens ↦ x ∈ U)
-        (SpecMap_preimage_basicOpen j (⟨f, htA f⟩ : A))).to_iff
+        x ∈ PrimeSpectrum.basicOpen (f : R) :=
+    (Spec.map j).mem_preimage.symm.trans
+      (SetLike.ext_iff.mp (SpecMap_preimage_basicOpen j (⟨f, htA f⟩ : A)) x)
   have hopen : IsOpenImmersion (W.ι ≫ Spec.map j) := by
-    apply isOpenImmersion_ι_comp_SpecMap_of_le_iSup_basicOpen j (fun f : t ↦ ⟨f, htA f⟩) W
+    apply (Spec.map j).isOpenImmersion_ι_comp_of_le_iSup
+      (fun f : t ↦ PrimeSpectrum.basicOpen (⟨f, htA f⟩ : A)) W
     · intro x hx
       obtain ⟨f, hf, hxf⟩ := (hmem x).mp hx
-      exact TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨f, hf⟩, hxf⟩
+      exact TopologicalSpace.Opens.mem_iSup.mpr
+        ⟨⟨f, hf⟩, (Spec.map j).mem_preimage.mpr ((hj ⟨f, hf⟩ x).mpr hxf)⟩
     intro f
     have hsA : (s f : Set R) ⊆ A := fun a ha ↦
       hA (Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨f, Finset.mem_univ _, ha⟩))
