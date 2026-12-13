@@ -33,8 +33,10 @@ records the kind of resolving alterations allowed.
 * `W = ⊤` gives universal `P`-resolvability in the proper sense of Temkin, since a `P`-alteration
   is already proper.
 * Intersecting either with the separable alterations
-  (`AlgebraicGeometry.Scheme.Hom.IsSeparableAlteration`) gives universal separable
-  `P`-resolvability.
+  (`AlgebraicGeometry.Scheme.separableAlterations`) gives universal separable `P`-resolvability:
+  `W = @TauCeti.AlgebraicGeometry.IsProjective ⊓ AlgebraicGeometry.Scheme.separableAlterations`
+  in the projective sense, and `W = AlgebraicGeometry.Scheme.separableAlterations` in the proper
+  sense.
 
 For `P = ∅` every resolving alteration has generic degree one, and the scheme is called
 *universally resolvable*. The notion is monotone in `W` and in `P`
@@ -156,15 +158,15 @@ theorem isUniversallyPResolvable_of_discreteTopology [DiscreteTopology X]
   have : DiscreteTopology Y.nilradical.subscheme :=
     Y.nilradical.subschemeι.isEmbedding.discreteTopology
   exact ⟨_, Y.nilradical.subschemeι, hW _, Hom.isPAlteration_of_isThickening _ P,
-    .of_isLocallyArtinian, by simp⟩
+    inferInstance, by simp⟩
 
 /-- A scheme with discrete underlying space, such as the spectrum of a field, is universally
 resolvable in the strongest sense: by projective separable alterations of generic degree one. -/
 theorem isUniversallyPResolvable_projective_separable_of_discreteTopology [DiscreteTopology X] :
     X.IsUniversallyPResolvable
-      ((@IsProjective.{u} : MorphismProperty Scheme.{u}) ⊓ fun _ _ f ↦ f.IsSeparableAlteration) ∅ :=
+      ((@IsProjective.{u} : MorphismProperty Scheme.{u}) ⊓ separableAlterations) ∅ :=
   isUniversallyPResolvable_of_discreteTopology (fun _ _ f _ ↦
-    ⟨inferInstance, Hom.isSeparableAlteration_of_isPAlteration_empty
-      (Hom.isPAlteration_of_isThickening f ∅)⟩) ∅
+    ⟨inferInstance, (separableAlterations_iff f).mpr <|
+      Hom.isSeparableAlteration_of_isPAlteration_empty (Hom.isPAlteration_of_isThickening f ∅)⟩) ∅
 
 end AlgebraicGeometry.Scheme

@@ -228,7 +228,7 @@ theorem IsRegular.of_isNormalScheme_of_topologicalKrullDim_le_one [IsLocallyNoet
 
 /-- A reduced locally Artinian scheme is regular: its local rings are reduced of dimension zero,
 hence fields. For instance, the reduction of a scheme finite over a field is regular. -/
-theorem IsRegular.of_isLocallyArtinian [IsLocallyArtinian X] [IsReduced X] : IsRegular X := by
+instance IsRegular.of_isLocallyArtinian [IsLocallyArtinian X] [IsReduced X] : IsRegular X := by
   refine ⟨fun x ↦ ?_⟩
   -- Points of the discrete space `X` have no proper generizations, so their local rings have
   -- dimension zero.
