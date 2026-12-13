@@ -26,9 +26,6 @@ it `∞`, and the divergence of the product is `∞` together with one of the su
 
 ## Main results
 
-* `TauCeti.renyiDiv_eq_add_of_hellingerIntegral_eq_mul`: the divergence of a pair whose Hellinger
-  integral is the product of those of two pairs of probability measures is the sum of their
-  divergences.
 * `TauCeti.renyiDiv_prod`: additivity over binary products.
 * `TauCeti.renyiDiv_pi`: additivity over finite products, for dependent products.
 
@@ -75,7 +72,7 @@ private lemma renyiDiv_eq_top_of_hellingerIntegral_eq_mul {P Q : Measure X} {P�
 /-- If the Hellinger integral of order `α` of a pair `P`, `Q` is the product of the Hellinger
 integrals of two pairs of probability measures, then the Rényi divergence of `P` from `Q` is the
 sum of their Rényi divergences, for every real `α`. -/
-theorem renyiDiv_eq_add_of_hellingerIntegral_eq_mul {P Q : Measure X} {P₁ Q₁ : Measure Y}
+private lemma renyiDiv_eq_add_of_hellingerIntegral_eq_mul {P Q : Measure X} {P₁ Q₁ : Measure Y}
     {P₂ Q₂ : Measure Z} [IsProbabilityMeasure P₁] [IsProbabilityMeasure Q₁]
     [IsProbabilityMeasure P₂] [IsProbabilityMeasure Q₂] {α : ℝ}
     (h : hellingerIntegral α P Q = hellingerIntegral α P₁ Q₁ * hellingerIntegral α P₂ Q₂) :
@@ -102,8 +99,7 @@ theorem renyiDiv_eq_add_of_hellingerIntegral_eq_mul {P Q : Measure X} {P₁ Q₁
       (Real.log_nonneg (by simpa using ENNReal.toReal_mono hH h1)) (by linarith)
   have ha := hle _ (one_le_hellingerIntegral_of_nonpos (P := P₁) (Q := Q₁) hα.le) hatop
   have hb := hle _ (one_le_hellingerIntegral_of_nonpos (P := P₂) (Q := Q₂) hα.le) hbtop
-  rw [ENNReal.ofReal_of_nonpos ha, ENNReal.ofReal_of_nonpos hb,
-    ENNReal.ofReal_of_nonpos (add_nonpos ha hb), add_zero]
+  simp [ENNReal.ofReal_of_nonpos, ha, hb, add_nonpos ha hb]
 
 /-- **Additivity of the Rényi divergence over binary products** of probability measures, for
 every real order `α` (cf. van Erven and Harremoës, Theorem 28). -/
@@ -132,8 +128,8 @@ theorem renyiDiv_pi {ι : Type u} [Fintype ι] {X : ι → Type v} [∀ i, Measu
   | empty =>
     intro W _ R S h
     rw [Finset.prod_empty] at h
-    rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top (by simp [h]) (by simp [h]), h,
-      Finset.sum_empty, ENNReal.toReal_one, Real.log_one, zero_div, ENNReal.ofReal_zero]
+    rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top (by simp [h]) (by simp [h])]
+    simp [h]
   | insert a s ha ih =>
     intro W _ R S h
     have hs : hellingerIntegral α (Measure.pi fun i : s ↦ P i) (Measure.pi fun i : s ↦ Q i) =
