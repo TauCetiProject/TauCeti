@@ -207,8 +207,11 @@ private theorem pow_a_mul_b_apply_val (k : ℕ) (x : Fin 31671) :
   induction k with
   | zero => rfl
   | succ k ih =>
-    rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply]
-    exact congrArg mulImage ih
+    rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, a_apply, b_apply, Fin.val_ofNat,
+      Fin.val_ofNat, ih]
+    -- The recursor's successor rule turns the right side into `mulImage` of the iterate, and
+    -- `mulImage` unfolds to the left side, with `Nat.mod` in place of `%`.
+    rfl
 
 /- The powers of `a * b` are evaluated on the numbers of the points: on a permutation the kernel
 takes, and keeps, several times as many reduction steps for each image. -/
@@ -220,15 +223,16 @@ private theorem iterate_mulImage (q : Fin 153) (r : Fin 207) :
 
 /-- The twenty-eighth power of the product of the two generators is the identity. -/
 theorem a_mul_b_pow_twenty_eight : (a * b) ^ 28 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 153) (n := 207) _ fun q r ↦
-    Fin.ext <| (pow_a_mul_b_apply_val 28 _).trans (iterate_mulImage q r)
+  Equiv.Perm.eq_one_of_rows (m := 153) (n := 207) _ fun q r ↦ Fin.ext <| by
+    rw [pow_a_mul_b_apply_val, finProdFinEquiv_apply_val]
+    exact iterate_mulImage q r
 
 /-- The product of the two generators has order twenty-eight. -/
 theorem orderOf_a_mul_b : orderOf (a * b) = 28 := by
   refine orderOf_eq_of_pow_and_pow_div_prime a_mul_b_pow_twenty_eight fun p hp hdiv ↦ ?_
+  rw [show (28 : ℕ) = 2 ^ 2 * 7 by norm_num, hp.dvd_mul] at hdiv
   have h : p = 2 ∨ p = 7 :=
-    (hp.dvd_mul (m := 2 ^ 2) (n := 7)).mp hdiv |>.imp
-      (fun h ↦ (Nat.prime_dvd_prime_iff_eq hp (by decide)).mp (hp.dvd_of_dvd_pow h))
+    hdiv.imp (fun h ↦ (Nat.prime_dvd_prime_iff_eq hp (by decide)).mp (hp.dvd_of_dvd_pow h))
       (Nat.prime_dvd_prime_iff_eq hp (by decide)).mp
   rcases h with rfl | rfl <;> exact DFunLike.ne_iff.mpr ⟨0, by decide +kernel⟩
 
