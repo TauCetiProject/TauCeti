@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.FDRep.Continuous.LinearCharacter
 public import TauCeti.RepresentationTheory.RepresentationRing.Continuous.Restriction
 public import TauCeti.RepresentationTheory.RepresentationRing.Finrank
 
@@ -30,8 +31,6 @@ facts about it that concern the trivial group.
 
 * `TauCeti.contRepRingFinrankEquiv`: for a subsingleton monoid, the ring isomorphism
   `R(G) ≃+* ℤ` given by the virtual dimension.
-* `TauCeti.ContFDRep.ofLinearCharacter`: the line of a continuous linear character, as a continuous
-  representation.
 
 ## Main statements
 
@@ -88,25 +87,6 @@ theorem contRepRingFinrankEquiv_contRepRingRes [Subsingleton H] (φ : H →ₜ* 
     contRepRingFinrankEquiv k H (contRepRingRes k φ x) =
       repRingFinrank k G (contRepRingToRepRing k G x) := by
   simp [contRepRingToRepRing_contRepRingRes]
-
-omit [ContinuousAdd k] in
-/-- The one-dimensional representation `FDRep.ofLinearCharacter χ` of a continuous linear character
-`χ`, as a continuous representation: its only matrix coefficients are multiples of `g ↦ χ g`. -/
-noncomputable def ContFDRep.ofLinearCharacter (χ : G →* kˣ) (hχc : Continuous fun g => (χ g : k)) :
-    ContFDRep k G :=
-  ⟨FDRep.ofLinearCharacter χ, by
-    rw [FDRep.ofLinearCharacter_def]
-    refine FDRep.isContinuous_iff.mpr fun f v => ?_
-    simp only [FDRep.of_ρ', Representation.ofLinearCharacter_apply, ← smul_eq_mul, map_smul]
-    exact hχc.smul continuous_const⟩
-
-omit [ContinuousAdd k] in
-/-- The underlying representation of `TauCeti.ContFDRep.ofLinearCharacter χ hχc` is
-`FDRep.ofLinearCharacter χ`. -/
-@[simp]
-theorem ContFDRep.ofLinearCharacter_obj (χ : G →* kˣ) (hχc : Continuous fun g => (χ g : k)) :
-    (ContFDRep.ofLinearCharacter χ hχc).obj = FDRep.ofLinearCharacter χ :=
-  (rfl)
 
 /-- Forgetting continuity sends the class of the continuous linear character `χ` to the class of
 `FDRep.ofLinearCharacter χ`. -/
