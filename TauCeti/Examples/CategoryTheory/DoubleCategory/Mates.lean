@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Coherence
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.TriplePasting
 public import TauCeti.Examples.CategoryTheory.Bicategory.Free
 

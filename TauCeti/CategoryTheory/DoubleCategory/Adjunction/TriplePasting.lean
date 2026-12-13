@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Coherence
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Mate
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Square
 
 /-!
@@ -205,8 +205,7 @@ theorem mates_map_hComp_hComp_cast_assoc {a b c d x y z w : B}
         ((leftAdjointDoubleCategory B).hComp α β) γ).cast
           (Path.comp_assoc p q r) (Path.comp_assoc p' q' r') rfl rfl) =
         (leftAdjointDoubleCategory B).hComp α ((leftAdjointDoubleCategory B).hComp β γ) :=
-    eq_of_heq ((DoubleCategoryStruct.Cell.cast_heq ..).trans
-      ((heq_of_eq ha).trans (DoubleCategoryStruct.Cell.cast_heq ..)))
+    (DoubleCategoryStruct.Cell.cast_eq_iff ..).2 ha
   rw [hc]
   exact mates_map_hComp_hComp_right α β γ
 
@@ -413,12 +412,76 @@ theorem mates_map_vComp_vComp_cast_assoc {a b c d x y z w : B}
           (@Path.comp_assoc B (adjunctionQuiver B) _ _ _ _ l m n)
           (@Path.comp_assoc B (adjunctionQuiver B) _ _ _ _ l' m' n')) =
         (leftAdjointDoubleCategory B).vComp α ((leftAdjointDoubleCategory B).vComp β γ) :=
-    eq_of_heq ((DoubleCategoryStruct.Cell.cast_heq ..).trans
-      ((heq_of_eq ha).trans (DoubleCategoryStruct.Cell.cast_heq ..)))
+    (DoubleCategoryStruct.Cell.cast_eq_iff ..).2 ha
   rw [hc]
   exact mates_map_vComp_vComp_right α β γ
 
 /-! ### Weak associativity of represented squares under mates -/
+
+end rightAdjointDoubleCategory
+
+namespace leftAdjointDoubleCategory
+
+variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
+
+/-- Represented triple horizontal pasting in `leftAdjointDoubleCategory B` evaluates to
+right-associated represented pasting conjugated by the ambient bicategory associators. -/
+theorem cellEquiv_representation_hComp_assoc {a b c d x y z w : B}
+    {p : a ⟶ b} {q : b ⟶ c} {r : c ⟶ d}
+    {p' : x ⟶ y} {q' : y ⟶ z} {r' : z ⟶ w}
+    {l : Adj.Hom a x} {m : Adj.Hom b y} {n : Adj.Hom c z} {t : Adj.Hom d w}
+    (α : (leftAdjointDoubleCategory B).Square p p' l m)
+    (β : (leftAdjointDoubleCategory B).Square q q' m n)
+    (γ : (leftAdjointDoubleCategory B).Square r r' n t) :
+    cellEquiv ((p ≫ q) ≫ r).toPath ((p' ≫ q') ≫ r').toPath
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l)
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ t)
+        ((representation B).hComp ((representation B).hComp α β) γ) =
+      (α_ p q r).hom ▷ t.l ≫
+        cellEquiv (p ≫ q ≫ r).toPath (p' ≫ q' ≫ r').toPath
+          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l)
+          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ t)
+          ((representation B).hComp α ((representation B).hComp β γ)) ≫
+        l.l ◁ (α_ p' q' r').inv := by
+  erw [cellEquiv_representation_hComp, cellEquiv_representation_hComp,
+    cellEquiv_representation_hComp, cellEquiv_representation_hComp]
+  exact leftAdjointSquare.vcomp_assoc _ _ _
+
+/-- Represented triple vertical pasting in `leftAdjointDoubleCategory B` evaluates to
+right-associated represented pasting conjugated by the ambient bicategory associators on the
+left adjoints. -/
+theorem cellEquiv_representation_vComp_assoc {a b c d x y z w : B}
+    {p : a ⟶ b} {q : c ⟶ d} {r : x ⟶ y} {t : z ⟶ w}
+    {l : Adj.Hom a c} {m : Adj.Hom c x} {n : Adj.Hom x z}
+    {l' : Adj.Hom b d} {m' : Adj.Hom d y} {n' : Adj.Hom y w}
+    (α : (leftAdjointDoubleCategory B).Square p q l l')
+    (β : (leftAdjointDoubleCategory B).Square q r m m')
+    (γ : (leftAdjointDoubleCategory B).Square r t n n') :
+    cellEquiv p.toPath t.toPath
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _
+          (Adj.Hom.mk ((l.adj.comp m.adj).comp n.adj)))
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _
+          (Adj.Hom.mk ((l'.adj.comp m'.adj).comp n'.adj)))
+        ((representation B).vComp ((representation B).vComp α β) γ) =
+      p ◁ (α_ l'.l m'.l n'.l).hom ≫
+        cellEquiv p.toPath t.toPath
+          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _
+            (Adj.Hom.mk (l.adj.comp (m.adj.comp n.adj))))
+          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _
+            (Adj.Hom.mk (l'.adj.comp (m'.adj.comp n'.adj))))
+          ((representation B).vComp α ((representation B).vComp β γ)) ≫
+        (α_ l.l m.l n.l).inv ▷ t := by
+  erw [cellEquiv_representation_vComp ((representation B).vComp α β) γ,
+    cellEquiv_representation_vComp α β,
+    cellEquiv_representation_vComp α ((representation B).vComp β γ),
+    cellEquiv_representation_vComp β γ]
+  exact leftAdjointSquare.hcomp_assoc _ _ _
+
+end leftAdjointDoubleCategory
+
+namespace rightAdjointDoubleCategory
+
+variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
 
 /-- Represented triple horizontal pasting in `rightAdjointDoubleCategory B` is weakly associative
 up to the ambient bicategory associators. -/
@@ -466,22 +529,7 @@ theorem mates_map_representation_hComp_assoc {a b c d x y z w : B}
         (representation B).hComp ((matesDoubleIso B).hom.map α)
           ((representation B).hComp ((matesDoubleIso B).hom.map β) ((matesDoubleIso B).hom.map γ)) ≫
         (α_ p' q' r').inv ▷ t.r := by
-  have h₁ := (mates_preservesHorizontalRepresentation B).mapSquare_hComp
-    (S₁ := leftAdjointDoubleCategory.representation B) (S₂ := representation B)
-    ((leftAdjointDoubleCategory.representation B).hComp α β) γ
-  have h₂ := (mates_preservesHorizontalRepresentation B).mapSquare_hComp
-    (S₁ := leftAdjointDoubleCategory.representation B) (S₂ := representation B) α β
-  simp only [ImplicitDoubleFunctor.mapSquare_def, matesFunctor] at h₁ h₂
-  repeat' erw [DoubleCategoryStruct.Cell.cast_rfl] at h₁ h₂
-  -- `h₁` and `h₂` use `matesFunctor` rather than `(matesDoubleIso B).hom` at `implicit` level.
-  change (matesDoubleIso B).hom.map
-      ((leftAdjointDoubleCategory.representation B).hComp
-        ((leftAdjointDoubleCategory.representation B).hComp α β) γ) =
-    (representation B).hComp ((matesDoubleIso B).hom.map
-      ((leftAdjointDoubleCategory.representation B).hComp α β)) ((matesDoubleIso B).hom.map γ) at h₁
-  change (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.representation B).hComp α β) =
-    (representation B).hComp ((matesDoubleIso B).hom.map α) ((matesDoubleIso B).hom.map β) at h₂
-  erw [h₁, h₂]
+  erw [mates_map_representation_hComp, mates_map_representation_hComp]
   exact representation_hComp_assoc _ _ _
 
 /-- Taking mates sends left-associated represented triple vertical pasting to right-associated
@@ -501,24 +549,7 @@ theorem mates_map_representation_vComp_assoc {a b c d x y z w : B}
         (representation B).vComp ((matesDoubleIso B).hom.map α)
           ((representation B).vComp ((matesDoubleIso B).hom.map β) ((matesDoubleIso B).hom.map γ)) ≫
         t ◁ (α_ n'.r m'.r l'.r).hom := by
-  have h₁ := ImplicitDoubleFunctor.PreservesHorizontalRepresentation.mapSquare_vComp
-    (S₁ := leftAdjointDoubleCategory.representation B) (S₂ := representation B)
-    (mates_preservesVerticalRepresentation B)
-    ((leftAdjointDoubleCategory.representation B).vComp α β) γ
-  have h₂ := ImplicitDoubleFunctor.PreservesHorizontalRepresentation.mapSquare_vComp
-    (S₁ := leftAdjointDoubleCategory.representation B) (S₂ := representation B)
-    (mates_preservesVerticalRepresentation B) α β
-  simp only [ImplicitDoubleFunctor.mapSquare_def, matesFunctor] at h₁ h₂
-  repeat' erw [DoubleCategoryStruct.Cell.cast_rfl] at h₁ h₂
-  -- `h₁` and `h₂` use `matesFunctor` rather than `(matesDoubleIso B).hom` at `implicit` level.
-  change (matesDoubleIso B).hom.map
-      ((leftAdjointDoubleCategory.representation B).vComp
-        ((leftAdjointDoubleCategory.representation B).vComp α β) γ) =
-    (representation B).vComp ((matesDoubleIso B).hom.map
-      ((leftAdjointDoubleCategory.representation B).vComp α β)) ((matesDoubleIso B).hom.map γ) at h₁
-  change (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.representation B).vComp α β) =
-    (representation B).vComp ((matesDoubleIso B).hom.map α) ((matesDoubleIso B).hom.map β) at h₂
-  erw [h₁, h₂]
+  erw [mates_map_representation_vComp, mates_map_representation_vComp]
   exact representation_vComp_assoc _ _ _
 
 end rightAdjointDoubleCategory

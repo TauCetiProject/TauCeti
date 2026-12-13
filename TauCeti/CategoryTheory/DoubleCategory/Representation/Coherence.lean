@@ -17,8 +17,8 @@ unit laws up to the derived unitors and associators of `R.horizontal.GeneratorBi
 commutes with the two parenthesized triple concatenation comparisons `repCompIso`.
 
 These non-strict coherence identities specialize to the strict associativity and unit laws when
-the generator bicategories are strict, and supply the represented associativity laws used by the
-general mates isomorphism.
+the generator bicategories are strict, and apply in particular to represented mates double
+categories.
 
 ## References
 
@@ -202,34 +202,6 @@ end Naturality
 
 section WeakLaws
 
-private theorem changeTop_hCompIso_cancel {a b c d e : O}
-    {p p' : @Quiver.Path O H a b} {q q' : @Quiver.Path O H b c}
-    {r : @Quiver.Path O H d e} {l : @Quiver.Path O V a d} {m : @Quiver.Path O V c e}
-    {ep : (⟨p⟩ : D.HorizontalGlobular a b) ≅ ⟨p'⟩}
-    {ep' : (⟨p'⟩ : D.HorizontalGlobular a b) ≅ ⟨p⟩}
-    {eq : (⟨q⟩ : D.HorizontalGlobular b c) ≅ ⟨q'⟩}
-    {eq' : (⟨q'⟩ : D.HorizontalGlobular b c) ≅ ⟨q⟩}
-    (hp : ep ≪≫ ep' = Iso.refl _) (hq : eq ≪≫ eq' = Iso.refl _)
-    (α : D.Cell (@Quiver.Path.comp O H a b c p q) r l m) :
-    D.changeTop (D.hCompIso ep' eq') (D.changeTop (D.hCompIso ep eq) α) = α := by
-  rw [← D.changeTop_trans, ← D.hCompIso_trans, hp, hq, D.hCompIso_refl_left,
-    Functor.mapIso_refl]
-  erw [D.changeTop_refl]
-
-private theorem changeBottom_hCompIso_cancel {a b c d e : O}
-    {p : @Quiver.Path O H a b} {q q' : @Quiver.Path O H c d}
-    {r r' : @Quiver.Path O H d e} {l : @Quiver.Path O V a c} {m : @Quiver.Path O V b e}
-    {eq : (⟨q⟩ : D.HorizontalGlobular c d) ≅ ⟨q'⟩}
-    {eq' : (⟨q'⟩ : D.HorizontalGlobular c d) ≅ ⟨q⟩}
-    {er : (⟨r⟩ : D.HorizontalGlobular d e) ≅ ⟨r'⟩}
-    {er' : (⟨r'⟩ : D.HorizontalGlobular d e) ≅ ⟨r⟩}
-    (hq : eq ≪≫ eq' = Iso.refl _) (hr : er ≪≫ er' = Iso.refl _)
-    (α : D.Cell p (@Quiver.Path.comp O H c d e q r) l m) :
-    D.changeBottom (D.hCompIso eq' er') (D.changeBottom (D.hCompIso eq er) α) = α := by
-  rw [← D.changeBottom_trans, ← D.hCompIso_trans, hq, hr, D.hCompIso_refl_left,
-    Functor.mapIso_refl]
-  erw [D.changeBottom_refl]
-
 /-- Horizontal represented square pasting satisfies associativity up to the derived
 associator of `R.horizontal.GeneratorBicategory`, without assuming strictness. -/
 theorem changeBottom_changeTop_associator_hComp {a b c d x y z w : O}
@@ -250,18 +222,18 @@ theorem changeBottom_changeTop_associator_hComp {a b c d x y z w : O}
     hComp_def, hComp_def, hComp_def, hComp_def,
     D.hComp_changeBottom_left, D.hComp_changeTop_left,
     D.hComp_changeBottom_right, D.hComp_changeTop_right]
-  repeat' erw [D.changeBottom_changeTop]
-  repeat' erw [D.changeTop_trans]
-  repeat' erw [D.changeBottom_trans]
-  erw [D.changeTop_changeTop_symm, D.changeBottom_changeBottom_symm]
-  erw [changeTop_hCompIso_cancel (D := D) (Iso.self_symm_id _) (Iso.refl_trans _),
-    changeBottom_hCompIso_cancel (D := D) (Iso.self_symm_id _) (Iso.refl_trans _)]
-  erw [D.changeTop_eqToIso, D.changeBottom_eqToIso, D.hComp_assoc]
+  dsimp only [CategoryStruct.comp, HorizontalRepresentation.inductionData]
+  simp only [D.changeBottom_changeTop, D.changeTop_trans, D.changeBottom_trans,
+    D.changeTop_symm_changeTop, D.changeBottom_symm_changeBottom]
+  simp only [D.hCompIso_refl_right, D.hCompIso_refl_left, Functor.mapIso_symm]
+  erw [D.changeTop_symm_changeTop, D.changeBottom_symm_changeBottom,
+    D.changeTop_eqToIso, D.changeBottom_eqToIso, D.hComp_assoc]
   repeat' erw [D.changeBottom_cast]
   repeat' erw [D.changeTop_cast]
 
 /-- The represented horizontal identity square is a left unit up to the derived left unitor
 of `R.horizontal.GeneratorBicategory`, without assuming strictness. -/
+@[simp]
 theorem changeBottom_changeTop_leftUnitor_hId_hComp {a b c d : O}
     {p : @Quiver.Hom O H a b} {q : @Quiver.Hom O H c d}
     {l : @Quiver.Hom O V a c} {r : @Quiver.Hom O V b d} (α : D.Square p q l r) :
@@ -274,17 +246,17 @@ theorem changeBottom_changeTop_leftUnitor_hId_hComp {a b c d : O}
   erw [R.horizontal.singletonFunctor_mapIso_leftUnitor p,
     R.horizontal.singletonFunctor_mapIso_leftUnitor q,
     hComp_def, hId_def, D.hComp_changeBottom_left, D.hComp_changeTop_left]
-  repeat' erw [D.changeBottom_changeTop]
-  repeat' erw [D.changeTop_trans]
-  repeat' erw [D.changeBottom_trans]
-  erw [D.changeTop_changeTop_symm, D.changeBottom_changeBottom_symm]
-  erw [changeTop_hCompIso_cancel (D := D) (Iso.self_symm_id _) (Iso.refl_trans _),
-    changeBottom_hCompIso_cancel (D := D) (Iso.self_symm_id _) (Iso.refl_trans _)]
-  erw [D.changeTop_eqToIso, D.changeBottom_eqToIso, D.hId_hComp, Cell.cast_cast]
+  dsimp only [CategoryStruct.comp, CategoryStruct.id, HorizontalRepresentation.inductionData]
+  simp only [D.changeBottom_changeTop, D.changeTop_trans, D.changeBottom_trans,
+    D.changeTop_symm_changeTop, D.changeBottom_symm_changeBottom]
+  simp only [D.hCompIso_refl_right, Functor.mapIso_symm]
+  erw [D.changeTop_symm_changeTop, D.changeBottom_symm_changeBottom,
+    D.changeTop_eqToIso, D.changeBottom_eqToIso, D.hId_hComp, Cell.cast_cast]
   rfl
 
 /-- The represented horizontal identity square is a right unit up to the derived right unitor
 of `R.horizontal.GeneratorBicategory`, without assuming strictness. -/
+@[simp]
 theorem changeBottom_changeTop_rightUnitor_hComp_hId {a b c d : O}
     {p : @Quiver.Hom O H a b} {q : @Quiver.Hom O H c d}
     {l : @Quiver.Hom O V a c} {r : @Quiver.Hom O V b d} (α : D.Square p q l r) :
@@ -297,13 +269,12 @@ theorem changeBottom_changeTop_rightUnitor_hComp_hId {a b c d : O}
   erw [R.horizontal.singletonFunctor_mapIso_rightUnitor p,
     R.horizontal.singletonFunctor_mapIso_rightUnitor q,
     hComp_def, hId_def, D.hComp_changeBottom_right, D.hComp_changeTop_right]
-  repeat' erw [D.changeBottom_changeTop]
-  repeat' erw [D.changeTop_trans]
-  repeat' erw [D.changeBottom_trans]
-  erw [D.changeTop_changeTop_symm, D.changeBottom_changeBottom_symm]
-  erw [changeTop_hCompIso_cancel (D := D) (Iso.refl_trans _) (Iso.self_symm_id _),
-    changeBottom_hCompIso_cancel (D := D) (Iso.refl_trans _) (Iso.self_symm_id _)]
-  erw [D.changeTop_eqToIso, D.changeBottom_eqToIso, D.hComp_hId, Cell.cast_cast]
+  dsimp only [CategoryStruct.comp, CategoryStruct.id, HorizontalRepresentation.inductionData]
+  simp only [D.changeBottom_changeTop, D.changeTop_trans, D.changeBottom_trans,
+    D.changeTop_symm_changeTop, D.changeBottom_symm_changeBottom]
+  simp only [D.hCompIso_refl_left, Functor.mapIso_symm]
+  erw [D.changeTop_symm_changeTop, D.changeBottom_symm_changeBottom,
+    D.changeTop_eqToIso, D.changeBottom_eqToIso, D.hComp_hId, Cell.cast_cast]
   rfl
 
 /-- Vertical represented square pasting satisfies associativity up to the derived
@@ -329,6 +300,7 @@ theorem changeRight_changeLeft_associator_vComp {a b c d x y z w : O}
 
 /-- The represented vertical identity square is a left unit up to the derived left unitor
 of `R.vertical.GeneratorBicategory`, without assuming strictness. -/
+@[simp]
 theorem changeRight_changeLeft_leftUnitor_vId_vComp {a b c d : O}
     {p : @Quiver.Hom O H a b} {q : @Quiver.Hom O H c d}
     {l : @Quiver.Hom O V a c} {r : @Quiver.Hom O V b d} (α : D.Square p q l r) :
@@ -346,6 +318,7 @@ theorem changeRight_changeLeft_leftUnitor_vId_vComp {a b c d : O}
 
 /-- The represented vertical identity square is a right unit up to the derived right unitor
 of `R.vertical.GeneratorBicategory`, without assuming strictness. -/
+@[simp]
 theorem changeRight_changeLeft_rightUnitor_vComp_vId {a b c d : O}
     {p : @Quiver.Hom O H a b} {q : @Quiver.Hom O H c d}
     {l : @Quiver.Hom O V a c} {r : @Quiver.Hom O V b d} (α : D.Square p q l r) :
