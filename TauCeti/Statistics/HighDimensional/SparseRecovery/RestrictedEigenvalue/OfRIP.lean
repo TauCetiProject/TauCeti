@@ -76,15 +76,23 @@ private theorem sqrt_six_div_four_le : √6 / 4 ≤ 1 / √2 := by
   rw [le_div_iff₀ h2]
   linarith
 
-/-- The last step of the block argument: if `δ = w + ∑ₖ uₖ` with `‖w‖ / √2 ≤ ‖A w‖`,
-`‖A uₖ‖ ≤ (√6 / 2) ‖uₖ‖` and `∑ₖ ‖uₖ‖ ≤ ‖w‖ / 2`, then `(2/3)(1/√2 - √6/4) ‖δ‖ ≤ ‖A δ‖`, by the
-triangle inequality. -/
+/-- The last step of the block argument: if `δ = w + ∑ₖ uₖ` with `√(1 - 1/2) ‖w‖ ≤ ‖A w‖`,
+`‖A uₖ‖ ≤ √(1 + 1/2) ‖uₖ‖` and `∑ₖ ‖uₖ‖ ≤ ‖w‖ / 2`, then `(2/3)(1/√2 - √6/4) ‖δ‖ ≤ ‖A δ‖`, by
+the triangle inequality, as `√(1 - 1/2) = 1/√2` and `√(1 + 1/2) = 2 (√6/4)`. -/
 private theorem mul_norm_le_of_decomp {A : Matrix m ι ℝ} {δ w : EuclideanSpace ℝ ι}
     {u : ℕ → EuclideanSpace ℝ ι} {N : ℕ} (hdec : δ = w + ∑ k ∈ range N, u k)
-    (hw : ‖w‖ * (1 / √2) ≤ ‖toEuclideanLin A w‖)
-    (hu : ∀ k, ‖toEuclideanLin A (u k)‖ ≤ 2 * (√6 / 4) * ‖u k‖)
+    (hw : √(1 - 1 / 2) * ‖w‖ ≤ ‖toEuclideanLin A w‖)
+    (hu : ∀ k, ‖toEuclideanLin A (u k)‖ ≤ √(1 + 1 / 2) * ‖u k‖)
     (htail : ∑ k ∈ range N, ‖u k‖ ≤ ‖w‖ / 2) :
     2 / 3 * (1 / √2 - √6 / 4) * ‖δ‖ ≤ ‖toEuclideanLin A δ‖ := by
+  have h₁ : √(1 - 1 / 2 : ℝ) = 1 / √2 := by
+    rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, Real.sqrt_div zero_le_one, Real.sqrt_one]
+  have h₂ : √(1 + 1 / 2 : ℝ) = 2 * (√6 / 4) := by
+    rw [show (1 : ℝ) + 1 / 2 = 6 / 2 ^ 2 by norm_num, Real.sqrt_div (by norm_num),
+      Real.sqrt_sq (by norm_num)]
+    ring
+  rw [h₁] at hw
+  simp only [h₂] at hu
   have hAw : ‖toEuclideanLin A w‖ ≤
       ‖toEuclideanLin A δ‖ + ∑ k ∈ range N, ‖toEuclideanLin A (u k)‖ := by
     have h : toEuclideanLin A w = toEuclideanLin A δ - ∑ k ∈ range N, toEuclideanLin A (u k) := by
@@ -145,19 +153,12 @@ theorem mul_norm_le_norm_toEuclideanLin {A : Matrix m ι ℝ} {S : Finset ι}
       _ ≤ 3 * (√(#S : ℝ) * ‖w‖) := by gcongr
       _ = ‖w‖ / 2 * (6 * √(#S : ℝ)) := by ring
   -- The restricted isometry bounds on `w` and on each `uₖ`.
-  have hw : ‖w‖ * (1 / √2) ≤ ‖toEuclideanLin A w‖ := by
-    have hsp : hammingNorm (WithLp.ofLp w) ≤ 37 * #S :=
-      (δ.hammingNorm_toLp_indicator_le _).trans ((card_union_le _ _).trans (by
-        have := hcard 0; omega))
-    refine (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg _) two_ne_zero).1 ?_
-    rw [mul_pow, div_pow, Real.sq_sqrt (by norm_num)]
-    linarith [hA.le_norm_sq hsp]
-  have hu (k : ℕ) : ‖toEuclideanLin A (u k)‖ ≤ 2 * (√6 / 4) * ‖u k‖ := by
-    have hsp : hammingNorm (WithLp.ofLp (u k)) ≤ 37 * #S :=
+  have hw : √(1 - 1 / 2) * ‖w‖ ≤ ‖toEuclideanLin A w‖ :=
+    hA.sqrt_one_sub_mul_norm_le <| (δ.hammingNorm_toLp_indicator_le _).trans
+      ((card_union_le _ _).trans (by have := hcard 0; omega))
+  have hu (k : ℕ) : ‖toEuclideanLin A (u k)‖ ≤ √(1 + 1 / 2) * ‖u k‖ :=
+    hA.norm_le_sqrt_one_add_mul <|
       (v.hammingNorm_toLp_indicator_le _).trans ((hcard (k + 1)).trans (by omega))
-    refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
-    rw [mul_pow, mul_pow, div_pow, Real.sq_sqrt (by norm_num)]
-    linarith [hA.norm_sq_le hsp]
   exact mul_norm_le_of_decomp hdec hw hu htail
 
 end HasRIP
