@@ -69,7 +69,7 @@ variable [Fintype ι] [DecidableEq ι]
 omit [Fintype m] in
 /-- The image of the `j`-th standard basis vector under `X` is the `j`-th column of `X`. -/
 @[simp]
-theorem toEuclideanLin_single_one (X : Matrix m ι ℝ) (j : ι) :
+theorem toEuclideanLin_single_one [RCLike 𝕜] (X : Matrix m ι 𝕜) (j : ι) :
     toEuclideanLin X (EuclideanSpace.single j 1) = X.designCol j := by
   ext i
   simp [mulVec_single]

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
 public import TauCeti.Analysis.Matrix.DesignCol
 
 /-!
@@ -38,7 +37,7 @@ and the run from `y = A x` reaches `x` after at most `|S|` steps.
 
 * `Matrix.IsOMPRun.inner_designCol_sub_eq_zero`: after each step, the residual is orthogonal to
   the selected columns.
-* `Matrix.exists_le_eq_of_isOMPRun`: under the injectivity and correlation conditions on a set
+* `Finset.exists_le_eq_of_isOMPRun`: under the injectivity and correlation conditions on a set
   `S` supporting `x`, every run of `|S|` steps from `y = A x` passes through `x`.
 
 ## References
@@ -55,9 +54,9 @@ noncomputable section
 open Finset
 open scoped RealInnerProductSpace
 
-namespace Matrix
-
 variable {m ι : Type*} [Fintype m] [Fintype ι] [DecidableEq ι]
+
+namespace Matrix
 
 /-- `(S, x)` is a run of `n` steps of orthogonal matching pursuit for the measurements `y`:
 `S 0 = ∅`, `x 0 = 0`, and step `k + 1` adds an index `j` maximizing `|⟪a_j, y - A x_k⟫|` (any
@@ -153,7 +152,13 @@ theorem inner_designCol_sub_eq_zero (hrun : IsOMPRun A y n S x) {k : ℕ} (hk : 
 
 end IsOMPRun
 
-/-- The inductive step of `Matrix.exists_le_eq_of_isOMPRun`: after `k ≤ |S|` steps, either the
+end Matrix
+
+open Matrix
+
+namespace Finset
+
+/-- The inductive step of `Finset.exists_le_eq_of_isOMPRun`: after `k ≤ |S|` steps, either the
 run has already passed through `x`, or its support is a `k`-element subset of `S`. -/
 private theorem exists_le_eq_or_of_isOMPRun {A : Matrix m ι ℝ} (S : Finset ι)
     (hinj : ∀ z : EuclideanSpace ℝ ι, (∀ l ∉ S, z l = 0) → toEuclideanLin A z = 0 → z = 0)
@@ -216,4 +221,4 @@ theorem exists_le_eq_of_isOMPRun {A : Matrix m ι ℝ} (S : Finset ι)
   rw [map_sub]
   exact hrun.inner_designCol_sub_eq_zero le_rfl (by rwa [hT])
 
-end Matrix
+end Finset
