@@ -161,23 +161,12 @@ every integer `n`, to `a φ ^ n = a X ^ n v ^ n`. -/
 theorem substAlgEquiv_single_of_eq_X_mul (φ : FormalCoordinate R) {v : R⟦X⟧ˣ}
     (hv : φ.toPowerSeries = X * (v : R⟦X⟧)) (n : ℤ) (a : R) :
     substAlgEquiv φ (single n a) = single n a * ((↑(v ^ n) : R⟦X⟧) : R⸨X⸩) := by
-  have hnat (m : ℕ) :
-      substAlgEquiv φ (single (m : ℤ) 1) = single (m : ℤ) 1 * ((↑(v ^ m) : R⟦X⟧) : R⸨X⸩) := by
-    have hX (m : ℕ) : (single (m : ℤ) 1 : R⸨X⸩) = single 1 1 ^ m := by simp [single_pow]
-    rw [hX, map_pow, substAlgEquiv_single_one, hv]
-    simp [mul_pow]
+  let w := Units.map (ofPowerSeries ℤ R).toMonoidHom v
+  have hx : substAlgEquiv φ (single 1 1) = single 1 1 * (w : R⸨X⸩) := by
+    simp [w, substAlgEquiv_single_one, hv]
   have hone : substAlgEquiv φ (single n 1) = single n 1 * ((↑(v ^ n) : R⟦X⟧) : R⸨X⸩) := by
-    obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg n
-    · simpa using hnat m
-    -- `σ_φ (X ^ (-m))` and `X ^ (-m) v ^ (-m)` are both inverse to `σ_φ (X ^ m)`
-    have h₁ : substAlgEquiv φ (single (-(m : ℤ)) 1) * substAlgEquiv φ (single (m : ℤ) 1) = 1 := by
-      rw [← map_mul, single_mul_single, neg_add_cancel, one_mul, single_zero_one, map_one]
-    have h₂ : single (-(m : ℤ)) 1 * ((↑(v ^ (-(m : ℤ))) : R⟦X⟧) : R⸨X⸩) *
-        substAlgEquiv φ (single (m : ℤ) 1) = 1 := by
-      have hv : v ^ (-(m : ℤ)) * v ^ m = 1 := by group
-      rw [hnat, mul_mul_mul_comm, single_mul_single, ← PowerSeries.coe_mul, ← Units.val_mul, hv]
-      simp
-    exact (IsUnit.of_mul_eq_one_right _ h₁).mul_left_injective (h₁.trans h₂.symm)
+    simpa [w, ← map_zpow] using
+      map_single_of_subst_X_pow_mul (substAlgEquiv φ : R⸨X⸩ →* R⸨X⸩) 1 w hx n
   have hC : (single n a : R⸨X⸩) = single 0 a * single n 1 := by
     rw [single_mul_single, zero_add, mul_one]
   rw [hC, map_mul, substAlgEquiv_single_zero, hone, mul_assoc]

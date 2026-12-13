@@ -108,6 +108,19 @@ section DivisionRing
 
 variable [DivisionRing 𝕜] {E : Type*} [AddCommGroup E] [Module 𝕜 E]
 
+/-- Adjoining one vector to a subspace raises its dimension by at most one, without a finiteness
+assumption on the ambient space. For an infinite-dimensional `K` the left side is the junk
+value `0`. -/
+theorem finrank_sup_span_singleton_le (K : Submodule 𝕜 E) (v : E) :
+    finrank 𝕜 ↥(K ⊔ 𝕜 ∙ v) ≤ finrank 𝕜 K + 1 := by
+  by_cases hK : FiniteDimensional 𝕜 K
+  · refine (finrank_add_le_finrank_add_finrank _ _).trans (Nat.add_le_add_left ?_ _)
+    simpa using finrank_span_le_card ({v} : Set E)
+  · have : ¬FiniteDimensional 𝕜 ↥(K ⊔ 𝕜 ∙ v) := fun h ↦
+      hK (Submodule.finiteDimensional_of_le (le_sup_left : K ≤ K ⊔ 𝕜 ∙ v))
+    rw [Module.finrank_of_not_finite this]
+    exact Nat.zero_le _
+
 /-- Intersecting with a fixed subspace gives a supermodular dimension function. -/
 theorem finrank_inf_add_finrank_inf_le (U V H : Submodule 𝕜 E) [FiniteDimensional 𝕜 H] :
     finrank 𝕜 ↥(U ⊓ H) + finrank 𝕜 ↥(V ⊓ H) ≤

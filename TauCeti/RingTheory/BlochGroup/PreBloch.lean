@@ -13,6 +13,7 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Ring.Int.Units
 import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -38,10 +39,19 @@ Every element of a ring has a symbol `preBlochSymbol x : preBloch A`, the class 
 vector `[x]` when `x` is a unit and zero otherwise. The symbol vanishes off the exceptional units
 (`preBlochSymbol_eq_zero_of_notMem_exceptionalUnits`), satisfies the five-term relation
 (`preBlochSymbol_fiveTerm`), and the symbols of the exceptional units generate `P(A)`
-(`closure_preBlochSymbol_image_exceptionalUnits`). A function on `A` with these two properties
-factors uniquely through `P(A)` (`preBloch.lift`, `preBloch.hom_ext`). Comparing the five-term
-relations at an admissible pair `(x, y)` and at its reflection `(1 - y, 1 - x)` gives
-`[x] + [1 - x] = [y] + [1 - y]` (`preBlochSymbol_add_preBlochSymbol_one_sub`).
+(`closure_preBlochSymbol_image_exceptionalUnits`, `eq_top_of_forall_preBlochSymbol_mem`). A
+function on `A` with these two properties factors uniquely through `P(A)` (`preBloch.lift`,
+`preBloch.hom_ext`). Comparing the five-term relations at an admissible pair `(x, y)` and at its
+reflection `(1 - y, 1 - x)` gives `[x] + [1 - x] = [y] + [1 - y]`
+(`preBlochSymbol_add_preBlochSymbol_one_sub`).
+
+Over a field, the last three arguments of the five-term relation are the solutions of equations
+without inverses (`fiveTerm_arguments_eq_of_mul_eq`), and `preBlochSymbol_fiveTerm_of_mul_eq`
+states the relation in these terms. A function on a field induces a homomorphism out of `P(F)`
+as soon as it vanishes at `0` and `1` and satisfies the five-term relation with the inverses
+given by any formula, such as `x ↦ x ^ (q - 2)` over a field with `q` elements
+(`preBloch.exists_addMonoidHom_apply_preBlochSymbol_eq`). Over `ZMod p` the hypotheses of both
+can be checked by `decide`.
 
 A ring homomorphism maps exceptional units and admissible pairs to exceptional units and
 admissible pairs, but it need not map a non-exceptional unit to a non-exceptional one: `-1` is a
@@ -240,6 +250,26 @@ theorem isFiveTermAdmissible_iff_ne {x y : K} :
       isUnit_iff_ne_zero.2 (sub_ne_zero.2 hxy)⟩
 
 end DivisionRing
+
+section Field
+
+variable {F : Type*} [Field F]
+
+/-- Over a field, the last three arguments `y/x`, `(1 - x⁻¹)/(1 - y⁻¹)` and `(1 - x)/(1 - y)` of
+the five-term relation at `(x, y)`, for `y ∉ {0, 1}`, are the solutions `a`, `b`, `c` of three
+equations without inverses. -/
+theorem fiveTerm_arguments_eq_of_mul_eq {x y a b c : F} (hy0 : y ≠ 0) (hy1 : y ≠ 1)
+    (ha : a * x = y) (hb : b * (x * (y - 1)) = (x - 1) * y) (hc : c * (1 - y) = 1 - x) :
+    y * x⁻¹ʳ = a ∧ (1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ = b ∧ (1 - x) * (1 - y)⁻¹ʳ = c := by
+  have hx0 : x ≠ 0 := by rintro rfl; exact hy0 (by rw [← ha, mul_zero])
+  have hy : y - 1 ≠ 0 := sub_ne_zero.2 hy1
+  have hy' : 1 - y ≠ 0 := sub_ne_zero.2 hy1.symm
+  simp only [Ring.inverse_eq_inv]
+  refine ⟨by rw [← ha, mul_inv_cancel_right₀ hx0], ?_, by rw [← hc, mul_inv_cancel_right₀ hy']⟩
+  field_simp
+  linear_combination -hb
+
+end Field
 
 section Monoid
 
@@ -509,6 +539,33 @@ theorem preBlochSymbol_zero : preBlochSymbol (0 : A) = 0 := by
   · rw [Subsingleton.elim (0 : A) 1, preBlochSymbol_one]
   · exact preBlochSymbol_eq_zero_of_notMem_exceptionalUnits (by simp)
 
+/-- The five-term relation over a field, with its last three arguments given by equations
+without inverses (`fiveTerm_arguments_eq_of_mul_eq`), so that over `ZMod p` all hypotheses can
+be checked by `decide`. In the degenerate cases `x = 1` and `x = y` it holds because
+`[0] = [1] = 0`. -/
+theorem preBlochSymbol_fiveTerm_of_mul_eq {F : Type*} [Field F] (x y a b c : F)
+    (h : y ≠ 0 ∧ y ≠ 1 ∧ a * x = y ∧ b * (x * (y - 1)) = (x - 1) * y ∧ c * (1 - y) = 1 - x) :
+    preBlochSymbol x - preBlochSymbol y + preBlochSymbol a - preBlochSymbol b +
+      preBlochSymbol c = 0 := by
+  obtain ⟨hy0, hy1, ha, hb, hc⟩ := h
+  have hx0 : x ≠ 0 := by rintro rfl; exact hy0 (by rw [← ha, mul_zero])
+  have hy : y - 1 ≠ 0 := sub_ne_zero.2 hy1
+  rcases eq_or_ne x 1 with rfl | hx1
+  · -- Here `a = y` and `b = c = 0`.
+    obtain rfl : a = y := by simpa using ha
+    obtain rfl : b = 0 := by simpa [hy] using hb
+    obtain rfl : c = 0 := by simpa [sub_ne_zero.2 hy1.symm] using hc
+    simp
+  rcases eq_or_ne x y with rfl | hxy
+  · -- Here `a = b = c = 1`.
+    obtain rfl : a = 1 := mul_right_cancel₀ hx0 (by rw [ha, one_mul])
+    obtain rfl : b = 1 := mul_right_cancel₀ (mul_ne_zero hx0 hy) (by rw [hb, one_mul, mul_comm])
+    obtain rfl : c = 1 := mul_right_cancel₀ (sub_ne_zero.2 hx1.symm) (by rw [hc, one_mul])
+    simp
+  obtain ⟨ea, eb, ec⟩ := fiveTerm_arguments_eq_of_mul_eq hy0 hy1 ha hb hc
+  rw [← ea, ← eb, ← ec]
+  exact preBlochSymbol_fiveTerm (isFiveTermAdmissible_iff_ne.2 ⟨hx0, hx1, hy0, hy1, hxy⟩)
+
 /-- The symbols of the exceptional units generate the pre-Bloch group. -/
 theorem closure_preBlochSymbol_image_exceptionalUnits :
     AddSubgroup.closure (preBlochSymbol '' exceptionalUnits A) = ⊤ := by
@@ -524,6 +581,14 @@ theorem closure_preBlochSymbol_image_exceptionalUnits :
       exact zero_mem _
   | neg u hu => simpa using neg_mem hu
   | add z w hz hw => simpa using add_mem hz hw
+
+/-- A subgroup of the pre-Bloch group that contains the symbols of all exceptional units is the
+whole group. -/
+theorem eq_top_of_forall_preBlochSymbol_mem {H : AddSubgroup (preBloch A)}
+    (h : ∀ x ∈ exceptionalUnits A, preBlochSymbol x ∈ H) : H = ⊤ := by
+  rw [eq_top_iff, ← closure_preBlochSymbol_image_exceptionalUnits, AddSubgroup.closure_le]
+  rintro _ ⟨x, hx, rfl⟩
+  exact h x hx
 
 namespace preBloch
 
@@ -563,6 +628,28 @@ theorem lift_preBlochSymbol (f : A → G) (hf : ∀ x, x ∉ exceptionalUnits A 
   rw [← mk_preBlochRawSymbol]
   exact (QuotientAddGroup.lift_mk _ _ _).trans
     (lift_preBlochRawSymbol (fun x hx => hf x fun h => hx h.1) x)
+
+/-- Over a field, a function `f` vanishing at `0` and `1` induces a homomorphism out of the
+pre-Bloch group with `[x] ↦ f x` as soon as it satisfies the five-term relation at all pairs of
+distinct elements of `F ∖ {0, 1}`, with the inverses computed by a function `i` that inverts every
+nonzero element, such as `x ↦ x ^ (q - 2)` over a field with `q` elements. Over `ZMod p` all
+hypotheses can then be checked by `decide`. -/
+theorem exists_addMonoidHom_apply_preBlochSymbol_eq {F : Type*} [Field F] (f : F → G)
+    (i : F → F) (hi : ∀ x, x ≠ 0 → x * i x = 1) (h0 : f 0 = 0) (h1 : f 1 = 0)
+    (h : ∀ x y, x ≠ 0 → x ≠ 1 → y ≠ 0 → y ≠ 1 → x ≠ y →
+      f x - f y + f (y * i x) - f ((1 - i x) * i (1 - i y)) + f ((1 - x) * i (1 - y)) = 0) :
+    ∃ φ : preBloch F →+ G, ∀ x, φ (preBlochSymbol x) = f x := by
+  have hinv {z : F} (hz : z ≠ 0) : z⁻¹ʳ = i z := by
+    rw [Ring.inverse_eq_inv, eq_comm]
+    exact eq_inv_of_mul_eq_one_right (hi z hz)
+  refine ⟨lift f (fun x hx ↦ ?_) (fun x y hxy ↦ ?_), lift_preBlochSymbol _ _ _⟩
+  · rw [mem_exceptionalUnits_iff_ne, not_and_or, not_ne_iff, not_ne_iff] at hx
+    rcases hx with rfl | rfl
+    exacts [h0, h1]
+  · obtain ⟨hx0, hx1, hy0, hy1, hne⟩ := isFiveTermAdmissible_iff_ne.1 hxy
+    have hiy : 1 - i y ≠ 0 := sub_ne_zero.2 fun h ↦ hy1 (by simpa [← h] using hi y hy0)
+    rw [hinv hx0, hinv hy0, hinv hiy, hinv (sub_ne_zero.2 hy1.symm)]
+    exact h x y hx0 hx1 hy0 hy1 hne
 
 /-- The homomorphism `P(A) → P(B)` induced by a ring homomorphism `f : A →+* B`: it sends the symbol
 `[x]` of an exceptional unit to `[f x]`. It is not induced by the map of free abelian groups on the
@@ -869,12 +956,6 @@ example : Subsingleton (preBloch ℤ) := by
   rcases Int.isUnit_iff.1 hx with rfl | rfl
   · simp at hx1
   · exact absurd (Int.isUnit_iff.1 hx1) (by decide)
-
-/-- The pre-Bloch group of `𝔽₂` is trivial: its only unit is `1`, which is not exceptional. -/
-example : Subsingleton (preBloch (ZMod 2)) := by
-  refine subsingleton_preBloch (Set.eq_empty_of_forall_notMem fun x => ?_)
-  have : ∀ x : ZMod 2, ¬(x ≠ 0 ∧ x ≠ 1) := by decide
-  simpa only [mem_exceptionalUnits_iff_ne] using this x
 
 /-- The pre-Bloch group of `𝔽₃` is infinite cyclic, generated by `[-1]`: the only exceptional unit
 is `-1`, and there is no admissible pair. -/

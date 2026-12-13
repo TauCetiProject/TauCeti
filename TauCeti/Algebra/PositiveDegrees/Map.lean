@@ -73,6 +73,11 @@ theorem map_add (T : PositiveDegreeMap d e) (a b : N) :
 theorem map_monoid_le (T : PositiveDegreeMap d e) : d.monoid.map T.toAddMonoidHom ≤ e.monoid :=
   AddSubmonoid.map_le_iff_le_comap.mpr fun _ => T.map_mem
 
+/-- The additive map of a positive degree map sends the source positive monoid into the target
+positive monoid. -/
+theorem mapsTo (T : PositiveDegreeMap d e) : Set.MapsTo T.toAddMonoidHom d.monoid e.monoid :=
+  fun _ => T.map_mem
+
 /-- A positive degree map is determined by its additive map and its cutoff modulus. -/
 @[ext]
 theorem ext {T U : PositiveDegreeMap d e} (h : ∀ n, T n = U n)
