@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
+public import TauCeti.Analysis.Complex.ExpSeries
 import TauCeti.Analysis.Complex.Laurent.Periodic
 import TauCeti.Analysis.Complex.Periodic
 import TauCeti.Analysis.Fourier.FourierCoeffOn
@@ -19,6 +20,9 @@ expansion of periodic cusp functions on `ℂ \ {0}`
 (`TauCeti.hasLaurentSeriesOnAnnulus_cuspFunction`), every entire function `s : ℂ → ℂ` satisfying
 `s (z + 1) = exp (2πiα) * s z` expands into a twisted Fourier series with coefficients
 `twistedFourierCoeff α s m = fourierCoeffOn zero_lt_one (fun t => exp (-2πiαt) * s t) m`.
+More generally, an entire `s` with `s (z + T) = exp (μT) * s z` for a period `T > 0` and a complex
+exponent `μ` is the sum of `∑ c_n e^{(μ + 2πin/T)z}`, where `c_n` are the Fourier coefficients on
+`[0, T]` of `t ↦ exp (-μt) * s t`.
 
 ## Main definitions
 
@@ -36,6 +40,9 @@ expansion of periodic cusp functions on `ℂ \ {0}`
 * `TauCeti.summable_norm_twistedFourierCoeff_mul_exp` and
   `TauCeti.summable_norm_twistedFourierCoeff`: exponential coefficient decay and absolute
   summability.
+* `TauCeti.hasSum_fourierCoeffOn_mul_cexp` and `TauCeti.superGeometricDecay_fourierCoeffOn`:
+  Fourier expansion of entire functions with `s (z + T) = exp (μT) * s z`, and super-geometric
+  decay of its coefficients.
 * `TauCeti.tendsto_twistedFourierCoeff_zero`: Riemann–Lebesgue decay of `twistedFourierCoeff`.
 * `TauCeti.eq_zero_of_twistedFourierCoeff_eq_zero`: an entire function with all twisted Fourier
   coefficients zero vanishes identically.
@@ -197,6 +204,50 @@ theorem summable_norm_twistedFourierCoeff {α : ℝ} {s : ℂ → ℂ} (hs : Dif
     (h1 : ∀ z, s (z + 1) = cexp (2 * π * I * α) * s z) :
     Summable (fun m : ℤ => ‖twistedFourierCoeff α s m‖) := by
   simpa using summable_norm_twistedFourierCoeff_mul_exp hs h1 0
+
+/-- If `s (z + T) = exp (μT) * s z`, then `z ↦ exp (-μz) * s z` is `T`-periodic. -/
+private lemma periodic_cexp_neg_mul_mul {T : ℝ} {μ : ℂ} {s : ℂ → ℂ}
+    (hper : ∀ z, s (z + T) = cexp (μ * T) * s z) :
+    Function.Periodic (fun z ↦ cexp (-(μ * z)) * s z) T := by
+  intro z
+  simp only [hper, ← mul_assoc, ← Complex.exp_add]
+  congr 2
+  ring
+
+private lemma hasLaurentSeriesOnAnnulus_cuspFunction_cexp_neg_mul_mul {T : ℝ} (hT : 0 < T)
+    {μ : ℂ} {s : ℂ → ℂ} (hs : Differentiable ℂ s) (hper : ∀ z, s (z + T) = cexp (μ * T) * s z) :
+    HasLaurentSeriesOnAnnulus (Function.Periodic.cuspFunction T fun z ↦ cexp (-(μ * z)) * s z)
+      (AddCircle.fourierCoeffOn hT fun t : ℝ ↦ cexp (-(μ * t)) * s t) 0 0 ⊤ :=
+  hasLaurentSeriesOnAnnulus_cuspFunction hT (by fun_prop) (periodic_cexp_neg_mul_mul hper)
+
+/-- **Fourier expansion of a quasi-periodic entire function.** If `s` is entire and
+`s (z + T) = exp (μT) * s z` with `T > 0` and `μ : ℂ`, then `s z = ∑ c_n e^{(μ + 2πin/T)z}` for
+every `z ∈ ℂ`, where the `c_n` are the Fourier coefficients on `[0, T]` of `t ↦ exp (-μt) * s t`. -/
+theorem hasSum_fourierCoeffOn_mul_cexp {T : ℝ} (hT : 0 < T) {μ : ℂ} {s : ℂ → ℂ}
+    (hs : Differentiable ℂ s) (hper : ∀ z, s (z + T) = cexp (μ * T) * s z) (z : ℂ) :
+    HasSum (fun n : ℤ ↦ AddCircle.fourierCoeffOn hT (fun t : ℝ ↦ cexp (-(μ * t)) * s t) n *
+      cexp ((μ + n * (2 * π * I / T)) * z)) (s z) := by
+  have hL := hasLaurentSeriesOnAnnulus_cuspFunction_cexp_neg_mul_mul hT hs hper
+  have hq : Function.Periodic.qParam T z ∈ eball 0 ⊤ \ closedBall 0 0 := by
+    refine ⟨by simp, fun hmem => ?_⟩
+    exact Function.Periodic.qParam_ne_zero z (by simpa using hmem)
+  have hsum := (hL.hasSum hq).mul_left (cexp (μ * z))
+  simp only [Function.Periodic.eq_cuspFunction hT.ne' (periodic_cexp_neg_mul_mul hper)] at hsum
+  rw [← mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, one_mul] at hsum
+  refine hsum.congr_fun fun n ↦ ?_
+  rw [sub_zero, smul_eq_mul, Periodic.qParam_zpow, ← mul_assoc, ← Complex.exp_add, mul_comm]
+  congr 2
+  ring
+
+/-- **Decay of Fourier coefficients of a quasi-periodic entire function.** If `s` is entire and
+`s (z + T) = exp (μT) * s z` with `T > 0`, the Fourier coefficients on `[0, T]` of
+`t ↦ exp (-μt) * s t` decay faster than every geometric sequence. -/
+theorem superGeometricDecay_fourierCoeffOn {T : ℝ} (hT : 0 < T) {μ : ℂ} {s : ℂ → ℂ}
+    (hs : Differentiable ℂ s) (hper : ∀ z, s (z + T) = cexp (μ * T) * s z) :
+    SuperGeometricDecay (AddCircle.fourierCoeffOn hT fun t : ℝ ↦ cexp (-(μ * t)) * s t) :=
+  .of_summable_norm_mul_zpow fun _ hρ ↦
+    (hasLaurentSeriesOnAnnulus_cuspFunction_cexp_neg_mul_mul hT hs hper).summable_norm_mul_zpow hρ
+      ENNReal.ofReal_lt_top
 
 /-- The twisted Fourier coefficients of any function `s : ℂ → ℂ` tend to `0` along the cofinite
 filter on `ℤ` (by the Riemann–Lebesgue lemma). -/
