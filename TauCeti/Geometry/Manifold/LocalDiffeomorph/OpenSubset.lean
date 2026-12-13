@@ -60,6 +60,8 @@ on any open subset of the domain, a diffeomorphism onto an open subset of the ta
   subset, viewed in the ambient manifolds. On the first open subset it has the
   values (`PartialDiffeomorph.liftOpens_comp_subtypeVal`) and the differentials
   (`PartialDiffeomorph.mfderiv_liftOpens_apply_coe`) of the original one.
+* `PartialDiffeomorph.mfderiv_trans_liftOpens_eq`: precomposing a partial diffeomorphism with a
+  lifted correction that fixes a point to first order preserves the differential there.
 * `Diffeomorph.ofTop`: an open subset equal to `⊤` is diffeomorphic to the ambient manifold.
 * `Diffeomorph.nestedOpen`: for nested open subsets `U ≤ D`, the preimage of `U` in `D` is
   diffeomorphic to `U`. It compares structures on a restriction to `D` followed by a restriction
@@ -371,6 +373,26 @@ theorem mfderiv_liftOpens_apply_coe (x : U) (v : TangentSpace I (x : M)) :
     mfderiv I J (Ψ.liftOpens ⟨x⟩) x v = mfderiv I J Ψ x v :=
   (TauCeti.Manifold.mfderiv_apply_of_subtype_val_comp_eq
     (Ψ.liftOpens_comp_subtypeVal ⟨x⟩).symm v).symm
+
+/-- If `Φ` fixes `x` with identity differential and `Ψ` is differentiable at `↑x`, then precomposing
+`Ψ` with the ambient lift of `Φ` preserves its differential at `↑x`. The open set `U` need not be
+the source of `Ψ`, and `x` need not belong to the source of `Φ`. -/
+theorem mfderiv_trans_liftOpens_eq (Ψ : PartialDiffeomorph I J M N n)
+    (Φ : PartialDiffeomorph I I U U n) {x : U} (hΨ : MDifferentiableAt I J Ψ (x : M))
+    (hfix : Φ x = x) (hd : mfderiv I I Φ x = ContinuousLinearMap.id 𝕜 (TangentSpace I x)) :
+    mfderiv I J ((Φ.liftOpens ⟨x⟩).trans Ψ) x = mfderiv I J Ψ x := by
+  have hΛ : Φ.liftOpens ⟨x⟩ x = x :=
+    (Φ.liftOpens_apply_coe x).trans (congrArg Subtype.val hfix)
+  have hdΛ (v : TangentSpace I (x : M)) : mfderiv I I (Φ.liftOpens ⟨x⟩) x v = v := by
+    -- The tangent spaces of `U` and `M` are both definitionally `E`.
+    rw [mfderiv_liftOpens_apply_coe, hd]
+    rfl
+  -- The identity differential gives differentiability even outside the source of `Φ`.
+  have hdiff : MDifferentiableAt I I (Φ.liftOpens ⟨x⟩) (x : M) :=
+    mdifferentiableAt_of_mfderiv_injective (fun v w h ↦ (hdΛ v).symm.trans (h.trans (hdΛ w)))
+  ext v
+  rw [coe_trans, mfderiv_comp_apply_of_eq _ hΨ hdiff hΛ, hdΛ]
+  rfl
 
 /-- On `V`, the inverse of the lift of `Ψ` is the inverse of `Ψ`. -/
 @[simp]

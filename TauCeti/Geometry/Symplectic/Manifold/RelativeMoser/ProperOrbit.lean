@@ -185,31 +185,6 @@ private theorem trans_liftOpens_spec {θ : SmoothTwoForm J Y} {σ₂ : SmoothTwo
       SmoothForm.coe_mpullback_subtype_val_apply]
   rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply, ← mpullback_apply_pair, h]
 
-omit [FiniteDimensional ℝ EY] [J.Boundaryless] [IsManifold J ∞ Y] [T2Space Y]
-  [IsManifold I₂ ∞ M₂] in
-/-- **Reading a partial diffeomorphism of the source of `Ψ` in `Y`, to first order.** If a partial
-diffeomorphism `Φ'` of the open submanifold `Ψ.source` of `Y` fixes a point `x` with
-identity differential, then `Ψ ∘ Φ'`, read in `Y`, has the differential of `Ψ` at `x`. -/
-private theorem mfderiv_trans_liftOpens_eq (Ψ : PartialDiffeomorph J I₂ Y M₂ ∞)
-    (Φ' : PartialDiffeomorph J J (⟨Ψ.source, Ψ.open_source⟩ : Opens Y)
-      (⟨Ψ.source, Ψ.open_source⟩ : Opens Y) ∞)
-    {x : (⟨Ψ.source, Ψ.open_source⟩ : Opens Y)} (hfix : Φ' x = x)
-    (hd : mfderiv J J Φ' x = ContinuousLinearMap.id ℝ (TangentSpace J (x : Y))) :
-    mfderiv J I₂ ((Φ'.liftOpens ⟨x⟩).trans Ψ) x = mfderiv J I₂ Ψ x := by
-  have hΛ : Φ'.liftOpens ⟨x⟩ x = x :=
-    (Φ'.liftOpens_apply_coe x).trans (congrArg Subtype.val hfix)
-  have hdΛ (v : TangentSpace J (x : Y)) : mfderiv J J (Φ'.liftOpens ⟨x⟩) x v = v := by
-    -- The tangent spaces of the open subset and of `Y` are definitionally `EY`.
-    rw [PartialDiffeomorph.mfderiv_liftOpens_apply_coe, hd]
-    rfl
-  -- The identity differential gives differentiability even outside the source of `Φ'`.
-  have hdiff : MDifferentiableAt J J (Φ'.liftOpens ⟨x⟩) (x : Y) :=
-    mdifferentiableAt_of_mfderiv_injective (fun v w h ↦ (hdΛ v).symm.trans (h.trans (hdΛ w)))
-  ext v
-  rw [PartialDiffeomorph.coe_trans,
-    mfderiv_comp_apply_of_eq _ (Ψ.mdifferentiableAt (by simp) x.property) hdiff hΛ, hdΛ]
-  rfl
-
 include I in
 /-- **Moser's argument along an orbit with an equivariant fibre-scaling homotopy.** Let a Lie group
 `G`, not necessarily compact, act smoothly on manifolds `Y` and `M₂`, preserving closed two-forms
@@ -355,8 +330,8 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
   · -- `Φ'` fixes the orbit of `y₀` to first order, where `β` has zero first jet.
     obtain ⟨-, -, hfix⟩ := hΦ'K ⟨gS g x₀, hxg g⟩ (hβxg g)
     rw [← hgS g x₀]
-    exact mfderiv_trans_liftOpens_eq Ψ Φ' hfix
-      (hΦ'1 ⟨gS g x₀, hxg g⟩ (hβxg g) (hβjetg g))
+    exact Ψ.mfderiv_trans_liftOpens_eq Φ' (Ψ.mdifferentiableAt (by simp) (gS g x₀).property)
+      hfix (hΦ'1 ⟨gS g x₀, hxg g⟩ (hβxg g) (hβjetg g))
   · -- `Φ'` commutes with the action, since the data are invariant.
     obtain ⟨x, hx, rfl⟩ := (hsrcΦ y).1 hy
     have hcomm (z : W') (t : Icc (0 : ℝ) 1) :
