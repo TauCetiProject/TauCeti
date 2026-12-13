@@ -11,6 +11,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.BigOperators.Finset.Pairing
+import TauCeti.Algebra.Order.Floor.Abs
 
 /-!
 # Hereditary and linear discrepancy of a real matrix
@@ -376,20 +377,6 @@ private theorem exists_forall_abs_sum_mul_sub_div_two_pow_le [Finite ι] [Fintyp
         exacts [hx i, hx' i]
       _ = 2 * A.hereditaryDiscrepancy := by ring
 
-/-- For `w ∈ [-1, 1]`, the integer `⌊w * 2 ^ q⌋` lies in `[-2 ^ q, 2 ^ q]`, and
-`⌊w * 2 ^ q⌋ / 2 ^ q` is within `1 / 2 ^ q` of `w`. -/
-private theorem abs_floor_mul_two_pow_le {w : ℝ} (hw : w ∈ Set.Icc (-1 : ℝ) 1) (q : ℕ) :
-    |⌊w * 2 ^ q⌋| ≤ 2 ^ q ∧ |(⌊w * 2 ^ q⌋ : ℝ) / 2 ^ q - w| ≤ 1 / 2 ^ q := by
-  have hb : (0 : ℝ) < 1 / 2 ^ q := by positivity
-  have h1 := Int.sub_floor_div_mul_nonneg w hb
-  have h2 := Int.sub_floor_div_mul_lt w hb
-  rw [div_div_eq_mul_div, div_one, mul_one_div] at h1 h2
-  have hP : (0 : ℝ) < 2 ^ q := by positivity
-  have hlow := Int.floor_mono (show ((-2 ^ q : ℤ) : ℝ) ≤ w * 2 ^ q by push_cast; nlinarith [hw.1])
-  have hup := Int.floor_mono (show w * 2 ^ q ≤ ((2 ^ q : ℤ) : ℝ) by push_cast; nlinarith [hw.2])
-  rw [Int.floor_intCast] at hlow hup
-  exact ⟨abs_le.2 ⟨hlow, hup⟩, abs_le.2 ⟨by linarith, by linarith⟩⟩
-
 /-- For a matrix with finitely many rows and columns, every weight vector `w ∈ [-1, 1]^V` can be
 rounded to a colouring `x` with every row of `A (x - w)` within
 `2 * hereditaryDiscrepancy A + ε`, for every `ε > 0`. -/
@@ -401,7 +388,7 @@ private theorem exists_forall_abs_sum_mul_sub_le_two_mul_hereditaryDiscrepancy_a
   cases nonempty_fintype ι
   obtain ⟨q, hq⟩ := pow_unbounded_of_one_lt ((∑ i, ∑ j, |A i j|) / ε) (one_lt_two (α := ℝ))
   have hP : (0 : ℝ) < 2 ^ q := by positivity
-  have hfl (j : V) := abs_floor_mul_two_pow_le (hw j) q
+  have hfl (j : V) := Int.abs_floor_mul_two_pow_le (hw j) q
   obtain ⟨x, hx⟩ := A.exists_forall_abs_sum_mul_sub_div_two_pow_le q _ fun j ↦ (hfl j).1
   refine ⟨x, fun i ↦ ?_⟩
   have hterm (j : V) : |A i j * ((⌊w j * 2 ^ q⌋ : ℝ) / 2 ^ q - w j)| ≤ |A i j| / 2 ^ q := by
@@ -422,32 +409,6 @@ private theorem exists_forall_abs_sum_mul_sub_le_two_mul_hereditaryDiscrepancy_a
   calc _ ≤ _ := abs_add_le _ _
     _ ≤ 2 * A.hereditaryDiscrepancy + ε := add_le_add (hx i)
         (((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ hterm j)).trans hrow)
-
-/-- If some column of `A` is unbounded in absolute value, then for every `w : V → ℝ` some
-colouring `x` has unbounded row errors `|∑ k, A i k * (x k - w k)|`. -/
-private theorem exists_not_bddAbove_abs_sum_mul_sub [Fintype V] (A : Matrix ι V ℝ) (w : V → ℝ)
-    {j : V} (hj : ¬BddAbove (Set.range fun i ↦ |A i j|)) :
-    ∃ x : V → ℤˣ, ¬BddAbove (Set.range fun i ↦ |∑ k, A i k * (((x k : ℤ) : ℝ) - w k)|) := by
-  classical
-  by_contra! h
-  obtain ⟨B₁, hB₁⟩ := h 1
-  obtain ⟨B₂, hB₂⟩ := h (Function.update (1 : V → ℤˣ) j (-1))
-  refine hj ⟨(B₁ + B₂) / 2, Set.forall_mem_range.2 fun i ↦ ?_⟩
-  -- two colourings that differ only at `j` have row sums that differ by `2 * A i j`
-  have hdiff : ∑ k, A i k * ((((1 : V → ℤˣ) k : ℤ) : ℝ) - w k) -
-      ∑ k, A i k * ((((Function.update (1 : V → ℤˣ) j (-1) k : ℤˣ) : ℤ) : ℝ) - w k) =
-        2 * A i j := by
-    rw [← Finset.sum_sub_distrib, Finset.sum_eq_single j]
-    · simp only [Function.update_self, Pi.one_apply, Units.val_one, Units.val_neg]
-      push_cast
-      ring
-    · intro k _ hk
-      simp [Function.update_of_ne hk]
-    · simp
-  have h₁ := hB₁ ⟨i, rfl⟩
-  have h₂ := hB₂ ⟨i, rfl⟩
-  rw [abs_le] at h₁ h₂ ⊢
-  constructor <;> linarith
 
 /-- For a matrix with finitely many columns and for every weight vector `w ∈ [-1, 1]^V`, the
 least supremum of the row errors `|∑ j, A i j * (x j - w j)|` over colourings `x` is at most

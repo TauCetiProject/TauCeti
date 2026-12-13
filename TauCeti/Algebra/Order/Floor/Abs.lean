@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Floor.Ring
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
 
 /-!
 # Floors and absolute values
@@ -21,6 +23,8 @@ estimate known at integer orders is interpolated to the real order `a`.
 * `Int.natAbs_floor_add_one_le_natCeil_abs`: `|⌊a⌋ + 1| ≤ ⌈|a|⌉₊` when `Int.fract a ≠ 0`.
 * `Int.abs_floor_sub_floor_sub_lt`: `|(⌊b⌋ - ⌊a⌋) - (b - a)| < 1`, for any `a` and `b`.
 * `Int.abs_floor_sub_floor_le_one`: `|⌊b⌋ - ⌊a⌋| ≤ 1` when `|b - a| ≤ 1`.
+* `Int.abs_floor_mul_two_pow_le`: for `w ∈ [-1, 1]`, `|⌊w * 2 ^ q⌋| ≤ 2 ^ q` and
+  `⌊w * 2 ^ q⌋ / 2 ^ q` is within `1 / 2 ^ q` of `w`.
 -/
 
 public section
@@ -71,5 +75,21 @@ theorem abs_floor_sub_floor_le_one {a b : R} (h : |b - a| ≤ 1) : |⌊b⌋ - �
     rw [← floor_add_one]
     exact floor_mono (sub_le_iff_le_add'.1 h₁)
   exact abs_le.2 ⟨by omega, by omega⟩
+
+/-- In an ordered field with a floor, for `w ∈ [-1, 1]` the integer `⌊w * 2 ^ q⌋` lies in
+`[-2 ^ q, 2 ^ q]`, and `⌊w * 2 ^ q⌋ / 2 ^ q` is within `1 / 2 ^ q` of `w`. -/
+theorem abs_floor_mul_two_pow_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    [FloorRing K] {w : K} (hw : w ∈ Set.Icc (-1 : K) 1) (q : ℕ) :
+    |⌊w * 2 ^ q⌋| ≤ 2 ^ q ∧ |(⌊w * 2 ^ q⌋ : K) / 2 ^ q - w| ≤ 1 / 2 ^ q := by
+  have hP : (0 : K) < 2 ^ q := by positivity
+  have hb : (0 : K) < 1 / 2 ^ q := by positivity
+  have h1 := sub_floor_div_mul_nonneg w hb
+  have h2 := sub_floor_div_mul_lt w hb
+  rw [div_div_eq_mul_div, div_one, mul_one_div] at h1 h2
+  have hlow : -(2 : K) ^ q ≤ w * 2 ^ q := by nlinarith [hw.1]
+  have hup : w * 2 ^ q ≤ (2 : K) ^ q := by nlinarith [hw.2]
+  have hflow : -2 ^ q ≤ ⌊w * 2 ^ q⌋ := le_floor.2 (by exact_mod_cast hlow)
+  have hfup : ⌊w * 2 ^ q⌋ ≤ 2 ^ q := by exact_mod_cast (floor_le (w * 2 ^ q)).trans hup
+  exact ⟨abs_le.2 ⟨hflow, hfup⟩, abs_le.2 ⟨by linarith, by linarith⟩⟩
 
 end Int

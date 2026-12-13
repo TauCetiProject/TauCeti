@@ -11,6 +11,7 @@ public import Mathlib.Data.Fintype.Order
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.Order.ConditionallyCompleteLattice.Finset
+import Mathlib.Tactic.Linarith
 
 /-!
 # The discrepancy of a real matrix
@@ -43,6 +44,8 @@ row sum is `0`, so the discrepancy of a matrix without rows (or without columns)
 * `Matrix.discrepancy_of_isEmpty_left`, `Matrix.discrepancy_of_isEmpty_right`: a matrix with no
   rows or no columns has discrepancy `0`.
 * `Matrix.discrepancy_of_unique`: a `1 × 1` matrix `[a]` has discrepancy `|a|`.
+* `Matrix.exists_not_bddAbove_abs_sum_mul_sub`: if some column of `A` is unbounded, then for
+  every `w` some colouring `x` has unbounded row errors `|∑ k, A i k * (x k - w k)|`.
 
 ## References
 
@@ -158,5 +161,31 @@ theorem discrepancy_of_unique [Unique ι] [Unique V] (A : Matrix ι V ℝ) :
     simp [abs_mul, abs_unit_intCast]
   obtain ⟨x, hx⟩ := A.exists_eq_discrepancy
   rw [← hx, h]
+
+/-- If some column of `A` is unbounded in absolute value, then for every `w : V → ℝ` some
+colouring `x` has unbounded row errors `|∑ k, A i k * (x k - w k)|`. -/
+theorem exists_not_bddAbove_abs_sum_mul_sub (A : Matrix ι V ℝ) (w : V → ℝ)
+    {j : V} (hj : ¬BddAbove (Set.range fun i ↦ |A i j|)) :
+    ∃ x : V → ℤˣ, ¬BddAbove (Set.range fun i ↦ |∑ k, A i k * (((x k : ℤ) : ℝ) - w k)|) := by
+  classical
+  by_contra! h
+  obtain ⟨B₁, hB₁⟩ := h 1
+  obtain ⟨B₂, hB₂⟩ := h (Function.update (1 : V → ℤˣ) j (-1))
+  refine hj ⟨(B₁ + B₂) / 2, Set.forall_mem_range.2 fun i ↦ ?_⟩
+  -- two colourings that differ only at `j` have row sums that differ by `2 * A i j`
+  have hdiff : ∑ k, A i k * ((((1 : V → ℤˣ) k : ℤ) : ℝ) - w k) -
+      ∑ k, A i k * ((((Function.update (1 : V → ℤˣ) j (-1) k : ℤˣ) : ℤ) : ℝ) - w k) =
+        2 * A i j := by
+    rw [← Finset.sum_sub_distrib, Finset.sum_eq_single j]
+    · simp only [Function.update_self, Pi.one_apply, Units.val_one, Units.val_neg]
+      push_cast
+      ring
+    · intro k _ hk
+      simp [Function.update_of_ne hk]
+    · simp
+  have h₁ := hB₁ ⟨i, rfl⟩
+  have h₂ := hB₂ ⟨i, rfl⟩
+  rw [abs_le] at h₁ h₂ ⊢
+  constructor <;> linarith
 
 end Matrix
