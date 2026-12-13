@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Cohomology.Localization
-public import TauCeti.AlgebraicGeometry.Cohomology.Support
+public import TauCeti.AlgebraicGeometry.Cohomology.Support.BasicOpen
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 public import TauCeti.Topology.Sheaves.LocalCohomology.Basic
 public import Mathlib.RingTheory.Regular.Category
@@ -35,7 +34,9 @@ follows from the long exact sequence of supports, because the restriction maps
 and `W ∩ D(f) ⊆ W ∖ Z`. In the coefficient sequence of `0 → M~ → M~ → (M/a₁M)~ → 0`, whose first
 map is multiplication by `a₁` (`TauCeti.AlgebraicGeometry.tilde_map_smul_id`), the vanishing
 of `H^{q-1}_Z(W, (M/a₁M)~)` for the shorter sequence `a₂, …, a_d` makes multiplication by `a₁`
-injective on `H^q_Z(W, M~)`, which is `a₁`-power torsion, hence zero.
+injective on `H^q_Z(W, M~)`
+(`CategoryTheory.ShortComplex.ShortExact.cohomologyWithSupportMap_f_injective`), which is
+`a₁`-power torsion, hence zero.
 
 For arbitrary `W` and `Z`, put `S = V(a₁, …, a_d) ⊇ Z`. The first step, applied on the basic
 opens of `Spec R`, shows that the local cohomology sheaves `𝓗_S^q(M~)` vanish for `q < d`. Then
@@ -46,10 +47,6 @@ into `H^q_S(W, M~)` for `q < d`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.exists_pow_smul_eq_zero_cohomologyWithSupport`: on a scheme,
-  cohomology with supports in `Z ⊆ V(f)` of a quasi-coherent sheaf is `f`-power torsion.
-* `TauCeti.AlgebraicGeometry.tilde_map_smul_id`: on `M~`, multiplication by `r` on `M` induces
-  multiplication by the global function `r`.
 * `RingTheory.Sequence.IsWeaklyRegular.subsingleton_cohomologyWithSupport_tilde`:
   `H^q_Z(W, M~) = 0` for `q < d` when a weakly `M`-regular sequence of length `d` vanishes on `Z`.
 * `CategoryTheory.ShortComplex.ShortExact.subsingleton_cohomologyWithSupport_tilde`: the
@@ -71,111 +68,11 @@ open CategoryTheory Limits TopologicalSpace Opposite
 
 universe u
 
-namespace AlgebraicGeometry.Scheme.Modules
-
-open TauCeti TauCeti.AlgebraicGeometry.Scheme.Modules
-
-variable {X : Scheme.{u}} (M : X.Modules)
-
-/-- **Cohomology with supports is torsion.** Let `M` be a quasi-coherent sheaf on a scheme `X`,
-`Z` a closed subset, and `W` a quasi-compact quasi-separated open with `W ∖ Z` quasi-compact. If
-the global function `f` vanishes on `Z`, that is `D(f) ⊆ X ∖ Z`, then every class in
-`H^q_Z(W, M)` is killed by a power of `f`. -/
-theorem exists_pow_smul_eq_zero_cohomologyWithSupport [M.IsQuasicoherent] {Z : Closeds X}
-    {W : X.Opens} (hW : IsCompact (W : Set X)) (hW' : IsQuasiSeparated (W : Set X))
-    (hWZ : IsCompact ((W ⊓ Z.compl : X.Opens) : Set X)) {f : Γ(X, ⊤)}
-    (hf : X.basicOpen f ≤ Z.compl) {q : ℕ} (x : M.cohomologyWithSupport Z W q) :
-    ∃ n : ℕ, f ^ n • x = 0 := by
-  have hWf : W ⊓ X.basicOpen f ≤ W ⊓ Z.compl := inf_le_inf_left _ hf
-  -- the image of `x` in `H^q(W, M)` vanishes on `W ⊓ D(f) ⊆ W ∖ Z`, so a power of `f` kills it
-  have hy : cohomologyOnResLinear M q (inf_le_left : W ⊓ X.basicOpen f ≤ W)
-      (M.cohomologyWithSupportToCohomologyOn Z W q x) = 0 := by
-    rw [cohomologyOnResLinear_apply, ← cohomologyOnRes_comp_apply M q hWf inf_le_left,
-      ← cohomologyOnResLinear_apply M q (inf_le_left : W ⊓ Z.compl ≤ W),
-      (exact_cohomologyWithSupportToCohomologyOn_cohomologyOnResLinear M Z W q).apply_apply_eq_zero,
-      map_zero]
-  have := isLocalizedModule_cohomologyOnResLinear_inf_basicOpen M f hW hW'
-    (inf_le_left : W ⊓ X.basicOpen f ≤ W) rfl q
-  obtain ⟨⟨c, hc⟩, hk⟩ := (IsLocalizedModule.eq_zero_iff (.powers f)
-    (cohomologyOnResLinear M q (inf_le_left : W ⊓ X.basicOpen f ≤ W))).1 hy
-  obtain ⟨k, rfl⟩ := Submonoid.mem_powers_iff _ _ |>.1 hc
-  rw [_root_.Submonoid.smul_def, ← _root_.map_smul] at hk
-  rcases q with _ | q₀
-  · exact ⟨k, M.cohomologyWithSupportToCohomologyOn_zero_injective Z W
-      (hk.trans (map_zero _).symm)⟩
-  -- in positive degree, `f ^ k • x` is the boundary of a class `z` on `W ∖ Z`
-  obtain ⟨z, hz⟩ := (exact_cohomologyWithSupportδ_cohomologyWithSupportToCohomologyOn M Z W
-    (add_comm 1 q₀) _).1 hk
-  -- on `W ⊓ D(f)`, the class `z` agrees up to a power of `f` with the restriction of a class `w`
-  -- on `W`, and both restriction maps to `W ⊓ D(f)` are localizations at the powers of `f`
-  have hloc := isLocalizedModule_cohomologyOnResLinear_inf_basicOpen M f hW hW'
-    (inf_le_left : W ⊓ X.basicOpen f ≤ W) rfl q₀
-  have hloc' := isLocalizedModule_cohomologyOnResLinear_inf_basicOpen M f hWZ
-    (hW'.of_subset inf_le_left) hWf (by rw [inf_assoc, inf_eq_right.2 hf]) q₀
-  obtain ⟨⟨w, ⟨c, hc⟩⟩, hw⟩ := IsLocalizedModule.surj (.powers f)
-    (cohomologyOnResLinear M q₀ (inf_le_left : W ⊓ X.basicOpen f ≤ W))
-    (cohomologyOnResLinear M q₀ hWf z)
-  obtain ⟨m, rfl⟩ := Submonoid.mem_powers_iff _ _ |>.1 hc
-  rw [_root_.Submonoid.smul_def, ← _root_.map_smul, cohomologyOnResLinear_apply,
-    cohomologyOnResLinear_apply, ← cohomologyOnRes_comp_apply M q₀ hWf inf_le_left,
-    ← cohomologyOnResLinear_apply M q₀ hWf, ← cohomologyOnResLinear_apply M q₀ hWf] at hw
-  obtain ⟨⟨c', hc'⟩, hl⟩ := IsLocalizedModule.exists_of_eq (S := .powers f) hw
-  obtain ⟨l, rfl⟩ := Submonoid.mem_powers_iff _ _ |>.1 hc'
-  simp only [_root_.Submonoid.smul_def] at hl
-  refine ⟨l + m + k, ?_⟩
-  rw [pow_add, pow_add, mul_smul, mul_smul, ← hz, ← _root_.map_smul, ← _root_.map_smul, hl,
-    _root_.map_smul,
-    ← cohomologyOnResLinear_apply M q₀ (inf_le_left : W ⊓ Z.compl ≤ W),
-    (exact_cohomologyOnResLinear_cohomologyWithSupportδ M Z W
-      (add_comm 1 q₀)).apply_apply_eq_zero, smul_zero]
-
-section coefficients
-
-variable {T : ShortComplex X.Modules} (hT : T.ShortExact) (Z : Closeds X) (W : X.Opens)
-include hT
-
-/-- In the coefficient sequence of `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0`, if `H^q_Z(W, M₃) = 0` then
-`H^{q+1}_Z(W, M₁) ⟶ H^{q+1}_Z(W, M₂)` has trivial kernel. -/
-private lemma eq_zero_of_comp_mk₀_f_eq_zero {q : ℕ}
-    [Subsingleton (T.X₃.cohomologyWithSupport Z W q)] (x : T.X₁.cohomologyWithSupport Z W (q + 1))
-    (hx : x.comp (Abelian.Ext.mk₀ ((toSheaf X).map T.f)) (add_zero _) = 0) : x = 0 := by
-  obtain ⟨y, rfl⟩ := Abelian.Ext.covariant_sequence_exact₁ _ (shortExact_map_toSheaf hT) x hx rfl
-  rw [Subsingleton.elim (α := T.X₃.cohomologyWithSupport Z W q) y 0, Abelian.Ext.zero_comp]
-
-/-- In the coefficient sequence of `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0`, `H^q_Z(W, M₃)` vanishes when
-`H^q_Z(W, M₂)` and `H^{q+1}_Z(W, M₁)` do. -/
-private lemma subsingleton_cohomologyWithSupport_X₃ {q : ℕ}
-    [Subsingleton (T.X₂.cohomologyWithSupport Z W q)]
-    [Subsingleton (T.X₁.cohomologyWithSupport Z W (q + 1))] :
-    Subsingleton (T.X₃.cohomologyWithSupport Z W q) := by
-  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-  obtain ⟨y, rfl⟩ := Abelian.Ext.covariant_sequence_exact₃ _ (shortExact_map_toSheaf hT) x rfl
-    (Subsingleton.elim (α := T.X₁.cohomologyWithSupport Z W (q + 1)) _ _)
-  rw [Subsingleton.elim (α := T.X₂.cohomologyWithSupport Z W q) y 0, Abelian.Ext.zero_comp]
-
-end coefficients
-
-end AlgebraicGeometry.Scheme.Modules
-
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry Scheme.Modules RingTheory.Sequence
 
 variable {R : CommRingCat.{u}}
-
-/-- On `M~`, the morphism induced by multiplication by `r` on `M` is multiplication by the global
-function `r`. -/
-theorem tilde_map_smul_id (M : ModuleCat.{u} R) (r : R) :
-    tilde.map (r • 𝟙 M) = (tilde M).globalSectionsSmul ((Scheme.ΓSpecIso R).inv r) := by
-  refine tilde_hom_ext fun m ↦ ?_
-  refine (tilde_map_val_app_toOpen (r • 𝟙 M) ⊤ m).trans ?_
-  simp only [ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply, LinearMap.id_coe, id_eq,
-    _root_.map_smul]
-  refine Eq.trans ?_ (globalSectionsSmul_app_top_apply (tilde M) _ _).symm
-  rw [Scheme.ΓSpecIso_inv]
-  -- the sections of `M~` over `⊤` carry Mathlib's scalar tower `R → Γ(Spec R, ⊤) → Γ(M~, ⊤)`;
-  -- naming the section type `Γ(tilde M, ⊤)` lets instance search find it
-  exact (algebraMap_smul (M := Γ(tilde M, ⊤)) Γ(Spec R, ⊤) r _).symm
 
 /-- The inductive step and its base case, for opens `W` with `W` and `W ∖ Z` quasi-compact. -/
 private theorem subsingleton_cohomologyWithSupport_tilde_of_isCompact {rs : List R}
@@ -196,17 +93,18 @@ private theorem subsingleton_cohomologyWithSupport_tilde_of_isCompact {rs : List
     -- multiplication by `r` is injective on `H^q_Z(W, M~)`
     have hker (x : (tilde M).cohomologyWithSupport Z W q)
         (hx : (Scheme.ΓSpecIso R).inv r • x = 0) : x = 0 := by
-      rw [cohomologyWithSupport_smul_def, ← hf] at hx
+      rw [← cohomologyWithSupportMap_globalSectionsSmul] at hx
       rcases q with _ | q
-      · exact Abelian.Ext.postcomp_mk₀_injective_of_mono (hf := (shortExact_map_toSheaf hT).mono_f)
-          _ _ (hx.trans (map_zero _).symm)
+      · rw [cohomologyWithSupportMap_apply, ← hf] at hx
+        exact Abelian.Ext.postcomp_mk₀_injective_of_mono
+          (hf := (shortExact_map_toSheaf hT).mono_f) _ _ (hx.trans (map_zero _).symm)
       · have : Subsingleton
             (((M.smulShortComplex r).map (tilde.functor R)).X₃.cohomologyWithSupport Z W q) :=
           ih hrs (fun r' hr' ↦ hZ r' (List.mem_cons_of_mem r hr')) (by simpa using hq)
-        exact eq_zero_of_comp_mk₀_f_eq_zero hT Z W x hx
+        rw [← hf] at hx
+        exact hT.cohomologyWithSupportMap_f_injective Z W (hx.trans (map_zero _).symm)
     have hreg : IsSMulRegular ((tilde M).cohomologyWithSupport Z W q)
-        ((Scheme.ΓSpecIso R).inv r) := fun x y hxy ↦
-      sub_eq_zero.1 (hker _ (by rw [smul_sub]; exact sub_eq_zero.2 hxy))
+        ((Scheme.ΓSpecIso R).inv r) := .of_right_eq_zero_of_smul hker
     -- and every class is killed by a power of `r`, since `r` vanishes on `Z`
     refine subsingleton_of_forall_eq 0 fun x ↦ ?_
     obtain ⟨n, hn⟩ := (tilde M).exists_pow_smul_eq_zero_cohomologyWithSupport hW
@@ -221,7 +119,9 @@ private lemma basicOpen_le_compl_zeroLocusClosed {rs : List R} {r : R} (hr : r �
     (Spec R).basicOpen ((Scheme.ΓSpecIso R).inv r) ≤ (zeroLocusClosed rs).compl := by
   rw [basicOpen_eq_of_affine]
   intro x hx hxZ
-  exact hx (hxZ hr)
+  -- the points of `Spec R` are the primes of `R`, and `zeroLocusClosed rs` is `V(rs)` as a set
+  exact (PrimeSpectrum.mem_basicOpen r x).1 hx
+    ((PrimeSpectrum.mem_zeroLocus x {r | r ∈ rs}).1 hxZ hr)
 
 /-- In `Spec R`, the complement of `V(a₁, …, a_d)` meets every quasi-compact open in a
 quasi-compact open. -/
@@ -275,6 +175,6 @@ theorem _root_.CategoryTheory.ShortComplex.ShortExact.subsingleton_cohomologyWit
     h₂.subsingleton_cohomologyWithSupport_tilde hZ W (by omega)
   have : Subsingleton ((S.map (tilde.functor R)).X₁.cohomologyWithSupport Z W (q + 1)) :=
     h₁.subsingleton_cohomologyWithSupport_tilde hZ W hq
-  subsingleton_cohomologyWithSupport_X₃ (hS.map_of_exact (tilde.functor R)) Z W
+  (hS.map_of_exact (tilde.functor R)).subsingleton_cohomologyWithSupport_X₃ Z W
 
 end TauCeti.AlgebraicGeometry
