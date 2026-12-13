@@ -285,6 +285,16 @@ theorem degreeOf_pderiv_le (i : σ) (p : MvPolynomial σ R) :
   simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same] at h
   omega
 
+/-- Partial differentiation along `Xⱼ` does not increase the degree in `Xᵢ`. -/
+theorem degreeOf_pderiv_le' (i j : σ) (p : MvPolynomial σ R) :
+    (pderiv j p).degreeOf i ≤ p.degreeOf i := by
+  classical
+  refine degreeOf_le_iff.2 fun m hm ↦ ?_
+  rw [mem_support_iff, coeff_pderiv] at hm
+  have h := monomial_le_degreeOf i (mem_support_iff.2 (left_ne_zero_of_mul hm))
+  simp only [Finsupp.coe_add, Pi.add_apply] at h
+  omega
+
 /-- The `k`-th iterated partial derivative along `Xᵢ` lowers the degree in `Xᵢ` by at least
 `k`. -/
 theorem degreeOf_iterate_pderiv_le (i : σ) (k : ℕ) (p : MvPolynomial σ R) :

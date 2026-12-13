@@ -430,6 +430,44 @@ theorem optionEquivLeft_elim_aeval {σ A : Type*} [CommSemiring A] [Algebra R A]
   | add p q hp hq => simp only [map_add, Polynomial.map_add, Polynomial.eval_add, hp, hq]
   | mul_X p i hp => cases i <;> simp [optionEquivLeft_X_none, optionEquivLeft_X_some, hp]
 
+/-- Singling out `none` with `optionEquivLeft` and specializing the coefficients at `z`
+equals evaluating `f` in `Polynomial R` with `none ↦ X` and `some t ↦ C (z t)`. -/
+theorem map_eval_optionEquivLeft {σ : Type*} (z : σ → R) (f : MvPolynomial (Option σ) R) :
+    (optionEquivLeft R σ f).map (eval z) =
+      aeval (fun o : Option σ ↦ o.elim Polynomial.X (fun t ↦ Polynomial.C (z t))) f := by
+  rw [← eval_optionEquivRight]
+  have h : (eval (Polynomial.C ∘ z)).comp (optionEquivRight R σ).toRingHom =
+      (aeval (fun o : Option σ ↦ o.elim Polynomial.X (fun t ↦ Polynomial.C (z t)))).toRingHom := by
+    apply MvPolynomial.ringHom_ext
+    · intro r; simp
+    · rintro (_ | t) <;> simp
+  exact RingHom.congr_fun h f
+
+/-- Singling out `none` with `optionEquivLeft` commutes coefficientwise with partial
+differentiation in `some t`. -/
+theorem coeff_optionEquivLeft_pderiv_some {σ : Type*} (t : σ)
+    (f : MvPolynomial (Option σ) R) (k : ℕ) :
+    (optionEquivLeft R σ (pderiv (some t) f)).coeff k =
+      pderiv t ((optionEquivLeft R σ f).coeff k) := by
+  classical
+  induction f using MvPolynomial.induction_on' with
+  | monomial m r =>
+    simp only [pderiv_monomial, optionEquivLeft_monomial, Polynomial.coeff_monomial,
+      Finsupp.single_apply]
+    have hnone : (m - Finsupp.single (some t) (1 : ℕ)) none = m none := by
+      simp [Finsupp.tsub_apply]
+    rw [hnone]
+    by_cases h : m none = k
+    · subst h
+      simp only [↓reduceIte, pderiv_monomial]
+      have hsome : (m - Finsupp.single (some t) (1 : ℕ)).some = m.some - Finsupp.single t 1 := by
+        ext s
+        simp [Finsupp.tsub_apply, Finsupp.single_apply]
+      simp [hsome, Finsupp.some_apply]
+    · simp [h]
+  | add p q ihp ihq =>
+    simp [map_add, ihp, ihq]
+
 section Last
 
 open Finsupp
