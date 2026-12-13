@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.LocallyInduced.Adjunction
-public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
+public import TauCeti.CategoryTheory.Bicategory.Adj.Functor
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
 
 /-!
@@ -76,6 +76,15 @@ theorem singletonAdjunctionEquiv_counit_hom
 theorem singletonAdjunctionEquiv_symm_apply (adj : f ⊣ g) :
     R.singletonAdjunctionEquiv.symm adj = R.singletonPseudofunctor.mapAdjunction adj :=
   R.inductionData.adjunctionEquiv_apply adj
+
+/-- The singleton pseudofunctor on specified adjunction arrows is inverse transfer,
+including the adjoint-arrow wrappers. -/
+theorem singletonPseudofunctor_mapAdj_map {a b : Adj R.GeneratorBicategory} (A : a ⟶ b) :
+    R.singletonPseudofunctor.mapAdj.map A =
+      Adj.Hom.mk (R.singletonAdjunctionEquiv.symm A.adj) := by
+  rw [singletonAdjunctionEquiv_symm_apply]
+  -- By definition, `mapAdj.map A` is `Adj.Hom.mk (mapAdjunction A.adj)`.
+  rfl
 
 /-- The unit on singleton paths reverses the changes made by the forward transfer. -/
 theorem singletonAdjunctionEquiv_symm_unit (adj : f ⊣ g) :

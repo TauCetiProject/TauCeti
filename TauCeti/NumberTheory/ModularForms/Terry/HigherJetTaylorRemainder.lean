@@ -84,7 +84,7 @@ theorem hasSum_descFactorial_geometric_tail (N j : ℕ) {t : ℝ} (hN : j ≤ N)
     · have hz : n.descFactorial (j - ℓ) = 0 :=
         Nat.descFactorial_eq_zero_iff_lt.mpr (Nat.lt_of_not_ge hn)
       simp [hz]
-  · refine Finset.sum_congr rfl fun ℓ hℓ ↦ ?_
+  · refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
     push_cast
     ring
 
@@ -117,10 +117,10 @@ theorem iteratedDeriv_taylorPolynomial (H : ℂ → ℂ) (N j : ℕ) (q : ℂ) :
       ∑ n ∈ Finset.range N,
         (n.descFactorial j : ℂ) * (iteratedDeriv n H 0 / n.factorial) * q ^ (n - j) := by
   rw [iteratedDeriv_fun_sum]
-  · refine Finset.sum_congr rfl fun n hn ↦ ?_
+  · refine Finset.sum_congr rfl fun n _ ↦ ?_
     simp only [iteratedDeriv_const_mul_field, iteratedDeriv_pow]
     ring
-  · intro n hn
+  · intro n _
     fun_prop
 
 /-- The Taylor-jet error is exactly the tail of the differentiated Taylor series. -/
@@ -142,7 +142,8 @@ theorem hasSum_iteratedDeriv_taylorRemainder {H : ℂ → ℂ} {ρ : ℝ}
     · funext n
       rw [Nat.add_sub_cancel]
       have hfac : (n + j).factorial = n.factorial * (n + j).descFactorial j := by
-        simpa [Nat.add_sub_cancel] using (Nat.factorial_mul_descFactorial (Nat.le_add_left j n)).symm
+        simpa [Nat.add_sub_cancel] using
+          (Nat.factorial_mul_descFactorial (Nat.le_add_left j n)).symm
       rw [hfac]
       push_cast
       field_simp
@@ -200,10 +201,6 @@ theorem summable_norm_iteratedDeriv_taylorRemainder {H : ℂ → ℂ} {ρ M r : 
   have hρ : 0 < ρ := hr0.trans_lt hrρ
   have ht0 : 0 ≤ r / ρ := div_nonneg hr0 hρ.le
   have ht1 : r / ρ < 1 := (div_lt_one hρ).mpr hrρ
-  have hM0 : 0 ≤ M := by
-    have hsphere : (ρ : ℂ) ∈ Metric.sphere (0 : ℂ) ρ := by
-      rw [Metric.mem_sphere, dist_zero_right, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hρ]
-    exact (norm_nonneg (H ρ)).trans (hM ρ hsphere)
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦
     norm_taylorJetTerm_le hH hM hr0 hrρ hq j N hN n) ?_
   exact ((hasSum_descFactorial_geometric_tail N j hN ht0 ht1).mul_left
@@ -229,10 +226,6 @@ theorem norm_iteratedDeriv_sub_taylorPolynomial_le {H : ℂ → ℂ} {ρ M r : �
   have hqball : q ∈ Metric.ball (0 : ℂ) ρ := by
     rw [Metric.mem_ball, dist_zero_right]
     exact hq.trans_lt hrρ
-  have hM0 : 0 ≤ M := by
-    have hsphere : (ρ : ℂ) ∈ Metric.sphere (0 : ℂ) ρ := by
-      rw [Metric.mem_sphere, dist_zero_right, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hρ]
-    exact (norm_nonneg (H ρ)).trans (hM ρ hsphere)
   have htail := hasSum_iteratedDeriv_taylorRemainder hH hqball j N
   have hmajor := (hasSum_descFactorial_geometric_tail N j hN ht0 ht1).mul_left
     (M / ρ ^ j)

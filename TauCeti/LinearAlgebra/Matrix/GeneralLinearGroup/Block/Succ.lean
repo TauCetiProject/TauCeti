@@ -80,7 +80,8 @@ theorem glBlockSucc_injective : Function.Injective (glBlockSucc k n) := by
 entries `t` to the one whose entries are `t` followed by `1`. -/
 @[simp]
 theorem glBlockSucc_diagGL (t : Fin n → kˣ) :
-    glBlockSucc k n (diagGL t) = diagGL (Fin.snoc t 1) := by
+    glBlockSucc k n (GeneralLinearGroup.diagonal t) = GeneralLinearGroup.diagonal
+        (Fin.snoc t 1) := by
   refine Units.ext ?_
   ext i j
   rw [coe_glBlockSucc]
@@ -88,10 +89,10 @@ theorem glBlockSucc_diagGL (t : Fin n → kˣ) :
   | last =>
     induction j using Fin.lastCases with
     | last => simp
-    | cast j => simp [diagGL_apply, (Fin.castSucc_lt_last j).ne']
+    | cast j => simp [GeneralLinearGroup.coe_diagonal_apply_apply, (Fin.castSucc_lt_last j).ne']
   | cast i =>
     induction j using Fin.lastCases with
-    | last => simp [diagGL_apply, (Fin.castSucc_lt_last i).ne]
+    | last => simp [GeneralLinearGroup.coe_diagonal_apply_apply, (Fin.castSucc_lt_last i).ne]
     | cast j => simp [Matrix.diagonal_apply, Fin.castSucc_inj]
 
 end Semiring

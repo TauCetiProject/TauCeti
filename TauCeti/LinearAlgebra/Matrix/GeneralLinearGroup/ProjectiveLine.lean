@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 -- `TauCeti.GL2WeylElement` occurs in the statement of the inverse of the identification with
 -- `OnePoint`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
--- `TauCeti.diagGL` occurs in the statements below.
+-- `Matrix.GeneralLinearGroup.diagonal` occurs in the statements below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `TauCeti.jordanGL` occurs in the statements below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ScalarUnipotent
@@ -276,7 +276,8 @@ theorem natCard_fixedCosets_of_mem_of_diagonal_eq_of_upperRight_ne_zero {g : GL 
 axes. -/
 @[simp]
 theorem natCard_fixedCosets_diagGL {a b : Fˣ} (hab : a ≠ b) :
-    Nat.card {c : GL (Fin 2) F ⧸ GL2Borel F // diagGL ![a, b] • c = c} = 2 :=
+    Nat.card {c : GL (Fin 2) F ⧸ GL2Borel F // Matrix.GeneralLinearGroup.diagonal ![a,
+        b] • c = c} = 2 :=
   natCard_fixedCosets_of_mem_of_diagonal_ne (mem_iff.2 (by simp))
     (by simpa using fun h => hab (Units.ext h))
 

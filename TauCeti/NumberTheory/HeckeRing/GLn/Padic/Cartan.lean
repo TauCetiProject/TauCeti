@@ -47,9 +47,9 @@ variable (n p : ℕ) [Fact p.Prime]
 
 /-- `diag(p^{e₁}, …, p^{eₙ})` has entries in `ℤ_p`. -/
 theorem diagGL_padicPrimeUnit_pow_mem_padicIntEntries (e : Fin n → ℕ) :
-    (diagGL fun i ↦ padicPrimeUnit p ^ e i) ∈ padicIntEntries (Fin n) p := by
+    (GeneralLinearGroup.diagonal fun i ↦ padicPrimeUnit p ^ e i) ∈ padicIntEntries (Fin n) p := by
   refine mem_padicIntEntries_iff_norm_le_one.mpr fun i j ↦ ?_
-  rw [diagGL_coe, diagonal_apply]
+  rw [GeneralLinearGroup.coe_diagonal_apply, diagonal_apply]
   split_ifs
   · rw [Units.val_pow_eq_pow_val, coe_padicPrimeUnit, norm_pow, Padic.norm_p]
     exact pow_le_one₀ (by positivity)
@@ -62,14 +62,16 @@ variable {n p}
 in `ℤ_p` lies in `GL_n(ℤ_p) diag(p^{e₁}, …, p^{eₙ}) GL_n(ℤ_p)` for a monotone `e : Fin n → ℕ`. -/
 theorem exists_monotone_mem_doubleCoset_diagGL_pow {δ : GL (Fin n) ℚ_[p]}
     (hδ : δ ∈ padicIntEntries (Fin n) p) :
-    ∃ e : Fin n → ℕ, Monotone e ∧ δ ∈ doubleCoset (diagGL fun i ↦ padicPrimeUnit p ^ e i)
+    ∃ e : Fin n → ℕ, Monotone e ∧ δ ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦
+        padicPrimeUnit p ^ e i)
       (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p) := by
   obtain ⟨a, ha, hδ'⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow
     (PadicInt.irreducible_p (p := p)) (π := padicPrimeUnit p)
     (by rw [coe_padicPrimeUnit, map_natCast]) δ
   rw [← integralGL, ← glPadicInt_eq_integralGL] at hδ'
   obtain ⟨k₁, hk₁, k₂, hk₂, rfl⟩ := mem_doubleCoset.mp hδ'
-  have hd : (diagGL fun i ↦ padicPrimeUnit p ^ a i) ∈ padicIntEntries (Fin n) p := by
+  have hd : (GeneralLinearGroup.diagonal fun i ↦ padicPrimeUnit p ^ a i) ∈ padicIntEntries (Fin n)
+      p := by
     have := (padicIntEntries (Fin n) p).mul_mem
       ((padicIntEntries (Fin n) p).mul_mem
         (glPadicInt_le_padicIntEntries (Subgroup.inv_mem _ hk₁)) hδ)
@@ -78,13 +80,14 @@ theorem exists_monotone_mem_doubleCoset_diagGL_pow {δ : GL (Fin n) ℚ_[p]}
     group
   have hnonneg (i : Fin n) : 0 ≤ a i := by
     have h := mem_padicIntEntries_iff_norm_le_one.mp hd i i
-    rw [diagGL_coe, diagonal_apply_eq, Units.val_zpow_eq_zpow_val, coe_padicPrimeUnit,
+    rw [GeneralLinearGroup.coe_diagonal_apply, diagonal_apply_eq, Units.val_zpow_eq_zpow_val,
+        coe_padicPrimeUnit,
       Padic.norm_p_zpow] at h
     exact neg_nonpos.mp ((zpow_le_one_iff_right₀ (Nat.one_lt_cast.mpr
       (Fact.out : p.Prime).one_lt)).mp h)
   refine ⟨fun i ↦ (a i).toNat, fun i j hij ↦ Int.toNat_le_toNat (ha hij), ?_⟩
-  have hdiag : (diagGL fun i ↦ padicPrimeUnit p ^ (a i).toNat) =
-      diagGL fun i ↦ padicPrimeUnit p ^ a i := by
+  have hdiag : (GeneralLinearGroup.diagonal fun i ↦ padicPrimeUnit p ^ (a i).toNat) =
+      GeneralLinearGroup.diagonal fun i ↦ padicPrimeUnit p ^ a i := by
     congr 1
     funext i
     rw [← zpow_natCast, Int.toNat_of_nonneg (hnonneg i)]
@@ -97,7 +100,7 @@ variable (n p) in
 theorem exists_monotone_eq_mk_diagGL (D : HeckeCoset (padicIntEntries (Fin n) p)
     (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)) :
     ∃ e : Fin n → ℕ, Monotone e ∧ D = HeckeCoset.mk _ _
-      ⟨diagGL fun i ↦ padicPrimeUnit p ^ e i,
+      ⟨GeneralLinearGroup.diagonal fun i ↦ padicPrimeUnit p ^ e i,
         diagGL_padicPrimeUnit_pow_mem_padicIntEntries n p e⟩ := by
   induction D using HeckeCoset.induction with
   | h δ =>
