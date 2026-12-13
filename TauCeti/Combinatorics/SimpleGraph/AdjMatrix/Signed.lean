@@ -27,6 +27,9 @@ adjacency matrices over all signings gives the matching polynomial
 Switching a signing at a vertex `v` negates the signs of the edges at `v` and keeps the others;
 switching twice at the same vertex gives back the signing.
 
+`SimpleGraph.switchSigning` is adapted from B. Braams, `lean-ASGT`
+(https://github.com/bjbraams/lean-ASGT), `ASGT/ExpanderGraphs/Lifts.lean`.
+
 ## Main definitions
 
 * `SimpleGraph.signedAdjMatrix G s`: the signed adjacency matrix of a signing `s` of `G`.
