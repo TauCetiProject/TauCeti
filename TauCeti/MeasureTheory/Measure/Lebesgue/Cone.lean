@@ -67,12 +67,17 @@ private theorem div_mem_Icc_of_mem_uIoc {p₁ a x : ℝ} (ha : a ≠ p₁) (hx :
     exact ⟨div_nonneg (by linarith [hx.1]) (by linarith),
       (div_le_one (by linarith)).2 (by linarith [hx.2])⟩
 
-/-- The integral `∫ x in Ι p₁ a, |x - p₁|ᵐ / |a - p₁|ᵐ = |a - p₁| / (m + 1)` of the scale
-factor of the slices of a cone. -/
-private theorem integral_uIoc_abs_sub_pow_div (p₁ a : ℝ) (ha : a ≠ p₁) (m : ℕ) :
-    ∫ x in Ι p₁ a, |x - p₁| ^ m / |a - p₁| ^ m = |a - p₁| / (m + 1) := by
+/-- The integral `∫⁻ x in Ι p₁ a, |x - p₁|ᵐ / |a - p₁|ᵐ = |a - p₁| / (m + 1)` of the scale
+factor of the slices of a cone: the integrand is continuous and nonnegative, so the lower
+integral is the Bochner integral, computed by `integral_pow_abs_sub_uIoc`. -/
+private theorem lintegral_uIoc_abs_sub_pow_div (p₁ a : ℝ) (ha : a ≠ p₁) (m : ℕ) :
+    ∫⁻ x in Ι p₁ a, ENNReal.ofReal (|x - p₁| ^ m / |a - p₁| ^ m) =
+      ENNReal.ofReal (|a - p₁| / (m + 1)) := by
   have : |a - p₁| ≠ 0 := abs_ne_zero.2 (sub_ne_zero.2 ha)
-  rw [integral_div, integral_pow_abs_sub_uIoc]
+  rw [← ofReal_integral_eq_lintegral_ofReal ((by fun_prop : Continuous fun x : ℝ ↦
+      |x - p₁| ^ m / |a - p₁| ^ m).integrableOn_uIoc) (ae_of_all _ fun x ↦ by positivity),
+    integral_div, integral_pow_abs_sub_uIoc]
+  congr 1
   field_simp
   ring
 
@@ -178,12 +183,10 @@ theorem volume_prod_convexJoin_singleton_singleton_prod (p : ℝ × E) (a : ℝ)
   have hCD' : (volume.prod μ) (convexJoin ℝ {p} ({a} ×ˢ S)) = (volume.prod μ) (coneCore p a S) :=
     le_antisymm ((measure_mono hCD).trans <| (measure_union_le _ _).trans <| by
       rw [hnull, add_zero]) (measure_mono hDC)
+  -- Integrate the measures of the slices over the interval between `p.1` and `a`.
   rw [hCD', Measure.prod_apply (measurableSet_coneCore p a hS),
     lintegral_congr_ae (ae_measure_preimage_mk_coneCore μ ha S),
     lintegral_indicator measurableSet_uIoc, lintegral_mul_const _ (by fun_prop),
-    ← ofReal_integral_eq_lintegral_ofReal ((by fun_prop : Continuous fun x : ℝ ↦
-      |x - p.1| ^ finrank ℝ E / |a - p.1| ^ finrank ℝ E).integrableOn_uIoc)
-      (ae_of_all _ fun x ↦ by positivity),
-    integral_uIoc_abs_sub_pow_div _ _ ha]
+    lintegral_uIoc_abs_sub_pow_div _ _ ha]
 
 end MeasureTheory.Measure

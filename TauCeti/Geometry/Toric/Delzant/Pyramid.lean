@@ -348,14 +348,23 @@ theorem dualMeasure_convexJoin_facetFace_eq_mul_volume {n : ℕ} (hi : IsIntegra
     rw [← image_singleton]
     simp_rw [convexJoin, image_iUnion₂, biUnion_image, ← LinearMap.coe_toAffineMap,
       image_segment]
-  rw [← preimage_image_eq (convexJoin ℝ {x₀} F) E.injective,
-    hi.dualMeasure_preimage_dualBasis_equivFun,
-    ← preimage_image_eq (E '' convexJoin ℝ {x₀} F) e.injective,
-    (volume_preserving_piFinSuccAbove (fun _ ↦ ℝ) 0).measure_preimage_equiv, image_image,
-    heE, hLP, hLF, Measure.volume_eq_prod,
-    Measure.volume_prod_convexJoin_singleton_singleton_prod _ _ _
-      (measurableSet_image_facetFace hi b hb), hL, finrank_fin_fun,
-    abs_sub_comm]
+  calc hi.dualMeasure (convexJoin ℝ {x₀} F)
+      -- The lattice-normalized measure is Lebesgue measure in the dual-basis coordinates `E`.
+      _ = volume (E '' convexJoin ℝ {x₀} F) := by
+        rw [← hi.dualMeasure_preimage_dualBasis_equivFun b, preimage_image_eq _ E.injective]
+      -- Splitting off the first coordinate `⟨·, u j⟩` preserves Lebesgue measure.
+      _ = volume (L '' convexJoin ℝ {x₀} F) := by
+        rw [← preimage_image_eq (E '' convexJoin ℝ {x₀} F) e.injective,
+          (volume_preserving_piFinSuccAbove (fun _ ↦ ℝ) 0).measure_preimage_equiv, image_image,
+          heE]
+      -- In these coordinates the pyramid is the cone with apex `L x₀` over `{c j} × G(F j)`.
+      _ = (volume.prod volume) (convexJoin ℝ {L x₀} ({c j} ×ˢ (G '' F))) := by
+        rw [hLP, hLF, Measure.volume_eq_prod]
+      _ = ENNReal.ofReal (|c j - (L x₀).1| / (finrank ℝ (Fin n → ℝ) + 1)) * volume (G '' F) :=
+        Measure.volume_prod_convexJoin_singleton_singleton_prod _ _ _
+          (measurableSet_image_facetFace hi b hb)
+      _ = ENNReal.ofReal (|x₀ (i (u j)) - c j| / (n + 1)) * volume (G '' F) := by
+        rw [hL, finrank_fin_fun, abs_sub_comm]
 
 namespace IsDelzant
 
