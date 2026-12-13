@@ -39,21 +39,22 @@ are the columns of `c`, and `s ⊴ u` when, for every `k`, the shape filled by t
 in `u` dominates the row distribution of those labels in `s`.
 
 * If `⟨x_st, y_cd⟩ ≠ 0`, then `s ⊴ c′` and `t ⊴ d′`
-  (`TauCeti.rowCount_le_of_sum_coeff_signedMurphyElement_ne_zero`). Here no row of `s` meets a row
-  of `c`, that is a column of `c′`, in two labels, and the dominance lemma applies to the initial
-  segments of the labels.
-* `⟨x_{c′d′}, y_cd⟩ = 1` (`TauCeti.sum_coeff_signedMurphyElement_filter_colIndex_eq_one`). The
-  only permutation carrying each row and each column of `d` onto the same row and column of `c` is
-  the relabelling from `d` to `c`, and its sign cancels the global sign of `y_cd`.
+  (`Nat.Partition.rowCount_le_of_sum_coeff_signedMurphyElement_ne_zero`). Here no row of `s`
+  meets a row of `c`, that is a column of `c′`, in two labels, and the dominance lemma applies to
+  the initial segments of the labels.
+* `⟨x_{c′d′}, y_cd⟩ = 1` (`Nat.Partition.sum_coeff_signedMurphyElement_filter_colIndex_eq_one`).
+  The only permutation carrying each row and each column of `d` onto the same row and column of
+  `c` is the relabelling from `d` to `c`, and its sign cancels the global sign of `y_cd`.
 
 ## Main results
 
-* `TauCeti.injective_of_sum_coeff_signedMurphyElement_ne_zero`: a nonzero pairing forces the
-  letters of `I` to separate the labels in each row of `d`, and those of `J` the labels in each
-  row of `c`.
-* `TauCeti.rowCount_le_of_sum_coeff_signedMurphyElement_ne_zero`: the dominance half of Murphy's
-  pairing lemma.
-* `TauCeti.sum_coeff_signedMurphyElement_filter_colIndex_eq_one`: the diagonal value of the pairing.
+* `Nat.Partition.injective_of_sum_coeff_signedMurphyElement_ne_zero`: a nonzero pairing forces
+  the letters of `I` to separate the labels in each row of `d`, and those of `J` the labels in
+  each row of `c`.
+* `Nat.Partition.rowCount_le_of_sum_coeff_signedMurphyElement_ne_zero`: the dominance half of
+  Murphy's pairing lemma.
+* `Nat.Partition.sum_coeff_signedMurphyElement_filter_colIndex_eq_one`: the diagonal value of the
+  pairing.
 
 ## References
 
@@ -67,8 +68,9 @@ in `u` dominates the row distribution of those labels in `s`.
 
 public section
 
-namespace TauCeti
+namespace Nat.Partition
 
+open TauCeti
 open Equiv Finset StandardYoungTableau YoungTableau
 
 variable {R : Type*} [CommRing R] {n : ℕ} {β : Type*} [DecidableEq β]
@@ -181,4 +183,4 @@ theorem sum_coeff_signedMurphyElement_filter_colIndex_eq_one (μ : n.Partition)
   rw [hτ₀, Perm.sign_mul, Perm.sign_inv]
   simp [row, mul_mul_mul_comm, Int.units_coe_mul_self]
 
-end TauCeti
+end Nat.Partition
