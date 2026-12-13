@@ -111,8 +111,10 @@ theorem hasDerivWithinAt_correctedTrajectory {f U : ℝ → E → E} {F : E → 
   have hp : HasDerivWithinAt (fun t ↦ (t / ε, z t)) (ε⁻¹, F (z t)) s t := by
     simpa only [one_div, id_eq] using
       HasDerivWithinAt.prodMk ((hasDerivWithinAt_id (s := s) (x := t)).div_const ε) hz
-  have hU := (hasStrictFDerivAt_uncurry_of_hasDerivAt_of_hasFDerivAt
-    (hf.sub (hF.comp continuous_snd)) hDU hUt hUx (t / ε, z t)).hasFDerivAt
+  have hU := (hasStrictFDerivAt_uncurry_of_hasDerivAt_of_hasFDerivAt (p := (t / ε, z t))
+    (g := fun τ x ↦ f τ x - F x) (.of_forall fun q ↦ hUt q.1 q.2)
+    (.of_forall fun q ↦ hUx q.1 q.2) (hf.sub (hF.comp continuous_snd)).continuousAt
+    hDU.continuousAt).hasFDerivAt
     |>.comp_hasDerivWithinAt t hp
   convert hz.add (hU.const_smul ε) using 1
   · -- `↿U (τ, x)` is `U τ x` by the definition of the `HasUncurry` instance on functions.

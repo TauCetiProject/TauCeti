@@ -11,9 +11,9 @@ public import Mathlib.Analysis.Calculus.FDeriv.Partial
 # Joint differentiability from a scalar partial derivative
 
 Let `U : 𝕜 → E → G` be a map of a scalar variable `τ` (for instance time) and a state `x`. If
-`U` has a derivative `g τ x` in `τ` and a Fréchet derivative `DU τ x` in `x`, and both are jointly
-continuous, then `↿U` is strictly differentiable at every point, with derivative
-`(toSpanSingleton 𝕜 (g τ x)).coprod (DU τ x)`. This is Mathlib's
+`U` has a derivative `g τ x` in `τ` and a Fréchet derivative `DU τ x` in `x` near a point `p`,
+and both are jointly continuous at `p`, then `↿U` is strictly differentiable at `p`, with
+derivative `(toSpanSingleton 𝕜 (g p.1 p.2)).coprod (DU p.1 p.2)`. This is Mathlib's
 `hasStrictFDerivAt_uncurry_coprod` with the scalar partial derivative given as a vector, whose
 continuity as a map into `𝕜 →L[𝕜] G` is discharged here.
 
@@ -25,33 +25,35 @@ continuity as a map into `𝕜 →L[𝕜] G` is discharged here.
 
 public section
 
+open Filter Topology
+
 namespace TauCeti
 
 variable {𝕜 E G : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
   {U g : 𝕜 → E → G} {DU : 𝕜 → E → E →L[𝕜] G}
 
-/-- A map `U τ x` with jointly continuous derivative `g τ x` in the scalar variable `τ` and
-jointly continuous Fréchet derivative `DU τ x` in `x` is strictly differentiable as a function of
-`(τ, x)`, with derivative `(toSpanSingleton 𝕜 (g τ x)).coprod (DU τ x)`. -/
-theorem hasStrictFDerivAt_uncurry_of_hasDerivAt_of_hasFDerivAt (hg : Continuous ↿g)
-    (hDU : Continuous ↿DU) (hUt : ∀ τ x, HasDerivAt (U · x) (g τ x) τ)
-    (hUx : ∀ τ x, HasFDerivAt (U τ) (DU τ x) x) (p : 𝕜 × E) :
+/-- If a map `U τ x` has derivative `g τ x` in the scalar variable `τ` and Fréchet derivative
+`DU τ x` in `x` near `p`, and `g` and `DU` are jointly continuous at `p`, then it is strictly
+differentiable at `p` as a function of `(τ, x)`, with derivative
+`(toSpanSingleton 𝕜 (g p.1 p.2)).coprod (DU p.1 p.2)`. -/
+theorem hasStrictFDerivAt_uncurry_of_hasDerivAt_of_hasFDerivAt {p : 𝕜 × E}
+    (hUt : ∀ᶠ q in 𝓝 p, HasDerivAt (U · q.2) (g q.1 q.2) q.1)
+    (hUx : ∀ᶠ q in 𝓝 p, HasFDerivAt (U q.1) (DU q.1 q.2) q.2) (hg : ContinuousAt ↿g p)
+    (hDU : ContinuousAt ↿DU p) :
     HasStrictFDerivAt ↿U
-      ((ContinuousLinearMap.toSpanSingleton 𝕜 (g p.1 p.2)).coprod (DU p.1 p.2)) p := by
-  have hc : Continuous fun q : 𝕜 × E ↦ ContinuousLinearMap.toSpanSingleton 𝕜 (g q.1 q.2) :=
-    (ContinuousLinearMap.toSpanSingletonLIE 𝕜 G).continuous.comp hg
-  exact hasStrictFDerivAt_uncurry_coprod (u := p)
-    (f₁ := fun τ x ↦ ContinuousLinearMap.toSpanSingleton 𝕜 (g τ x))
-    (.of_forall fun q ↦ (hUt q.1 q.2).hasFDerivAt) (.of_forall fun q ↦ hUx q.1 q.2)
-    hc.continuousAt hDU.continuousAt
+      ((ContinuousLinearMap.toSpanSingleton 𝕜 (g p.1 p.2)).coprod (DU p.1 p.2)) p :=
+  hasStrictFDerivAt_uncurry_coprod (f₁ := fun τ x ↦ ContinuousLinearMap.toSpanSingleton 𝕜 (g τ x))
+    (hUt.mono fun _ h ↦ h.hasFDerivAt) hUx
+    ((ContinuousLinearMap.toSpanSingletonLIE 𝕜 G).continuous.continuousAt.comp hg) hDU
 
 /-- A map `U τ x` with jointly continuous derivative in the scalar variable `τ` and jointly
 continuous Fréchet derivative in `x` is jointly continuous in `(τ, x)`. -/
 theorem continuous_uncurry_of_hasDerivAt_of_hasFDerivAt (hg : Continuous ↿g)
     (hDU : Continuous ↿DU) (hUt : ∀ τ x, HasDerivAt (U · x) (g τ x) τ)
     (hUx : ∀ τ x, HasFDerivAt (U τ) (DU τ x) x) : Continuous ↿U :=
-  continuous_iff_continuousAt.2 fun p ↦
-    (hasStrictFDerivAt_uncurry_of_hasDerivAt_of_hasFDerivAt hg hDU hUt hUx p).continuousAt
+  continuous_iff_continuousAt.2 fun _ ↦
+    (hasStrictFDerivAt_uncurry_of_hasDerivAt_of_hasFDerivAt (.of_forall fun q ↦ hUt q.1 q.2)
+      (.of_forall fun q ↦ hUx q.1 q.2) hg.continuousAt hDU.continuousAt).continuousAt
 
 end TauCeti
