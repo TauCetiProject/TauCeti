@@ -187,6 +187,10 @@ theorem dataVacuum_eq (s : n → ℤˣ) :
       (μ := W.vacuumMeasure n) (e := W.adelicVacuum n) :=
   (rfl)
 
+/-- The **vacuum vector of the space of data is nonzero**: it takes the value `1` at `0`. -/
+theorem dataVacuum_ne_zero (s : n → ℤˣ) : W.dataVacuum s ≠ 0 :=
+  ReproducingModel.vacuum_ne_zero
+
 /-- The **Heisenberg representation** of the adelic Heisenberg datum on the space of data:
 `y ↦ ϱ(y)`. -/
 def dataHeisenbergRep (s : n → ℤˣ) :
@@ -269,6 +273,14 @@ finite vector. -/
 theorem finHeisenbergOp_apply (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
     W.finHeisenbergOp s z f = (W.semichar z : ℂ) • W.dataHeisenbergRep s (W.finVec z) f := by
   simp [finHeisenbergOp]
+
+/-- The Heisenberg operator of a finite vector is the inverse semicharacter times the finite
+Heisenberg operator: `ϱ(finVec z) f = semi(z)⁻¹ · ϱ_f(z) f`. -/
+theorem dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp (s : n → ℤˣ) (z : n → 𝔸ᶠ[E])
+    (f : W.spaceOfData s) :
+    W.dataHeisenbergRep s (W.finVec z) f =
+      (((W.semichar z)⁻¹ : Circle) : ℂ) • W.finHeisenbergOp s z f := by
+  rw [finHeisenbergOp_apply, ← Circle.smul_def, ← Circle.smul_def, inv_smul_smul]
 
 /-- A finite Heisenberg operator preserves norms: `‖ϱ_f(z) f‖ = ‖f‖`. -/
 theorem norm_finHeisenbergOp_apply (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
@@ -458,9 +470,9 @@ theorem dataHeisenbergRep_coordEquiv (s : n → ℤˣ) (y : InfinitePlace E × n
     W.dataHeisenbergRep s (W.coordEquiv (y, z)) f =
       (((W.semichar z)⁻¹ : Circle) : ℂ) • W.dataHeisenbergRep s (W.realVec y)
         (W.finHeisenbergOp s z f) := by
-  simp only [finHeisenbergOp_apply, map_smul, smul_smul, ← Circle.coe_mul, inv_mul_cancel,
-    Circle.coe_one, one_smul, HeisenbergDatum.Representation.apply_apply,
-    adelicHeisenbergDatum_realVec_finVec, realVec_add_finVec]
+  rw [← map_smul, ← dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp,
+    HeisenbergDatum.Representation.apply_apply, adelicHeisenbergDatum_realVec_finVec,
+    realVec_add_finVec, one_smul]
 
 /-! ### Real insertion -/
 

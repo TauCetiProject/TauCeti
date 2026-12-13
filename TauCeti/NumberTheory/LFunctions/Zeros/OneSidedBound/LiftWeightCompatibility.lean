@@ -24,6 +24,8 @@ every tame family trivial on the `q₁`-torsion of the residue fields is compati
 
 ## Main definitions
 
+* `AdmissibleData.liftWeight`: the lift-weight parameter `κ_j = w₀ + j Δ` of the `j`-th lift; the
+  character of the `j`-th lift has weight `-κ_j`.
 * `AdmissibleData.chiZero` (`χ₀`) and `AdmissibleData.chiM` (`χ_M`): fixed characters of weight
   `-w₀` with trivial tame part, and of weight `0` with tame part `ω`, with their specifications
   `hasWeightTamePart_chiZero`, `hasWeightTamePart_chiM`, `chiZero_apply_eq_one` and
@@ -47,9 +49,12 @@ The compatibility calculation is that of `New.Data.exists_char_hasWeight` and
 `New.Data.prod_phi_zeta_pow_pow_liftWeight_zero_eq_one` in
 [lsernau/grh-lean, `New/Derivatives/Field/ChosenPlaces.lean`][short-proof]. The unit
 compatibility condition for algebraic Hecke characters is classical (Weil, *On a certain type
-of characters of the idèle-class group of an algebraic number-field*, 1956).
+of characters of the idèle-class group of an algebraic number-field*, 1956). The lift weight
+`liftWeight` follows `New.Data.liftWeight` and `New.Data.shiftedWeight` in
+[`New/Reduction/Data/AdmissibleData.lean`][lift-weight] of grh-lean.
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Derivatives/Field/ChosenPlaces.lean
+[lift-weight]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Reduction/Data/AdmissibleData.lean
 -/
 
 public noncomputable section
@@ -83,6 +88,22 @@ theorem initialLiftWeight_def (v : (ZMod (P.q₁ s))ˣ) :
 @[simp] theorem initialLiftWeight_of_notMem {v : (ZMod (P.q₁ s))ˣ} (h : v ∉ D.bPlaces) :
     D.initialLiftWeight v = x * D.b / D.x₁ + ((3 : ℕ) ^ D.e') ^ 8 := by
   simp [D.initialLiftWeight_def, h]
+
+/-- The lift-weight parameter `κ_j = κ + (j + 1/2) Δ = w₀ + j Δ` of the `j`-th lift at a place
+label (the character of the `j`-th lift has weight `-κ_j`), where `w₀ = κ + Δ / 2` is the
+initial lift weight and `Δ / 2 = (3 ^ D.e') ^ 8` the half-gap. -/
+def liftWeight (j : ℕ) (v : (ZMod (P.q₁ s))ˣ) : ℕ :=
+  D.initialLiftWeight v + 2 * j * ((3 : ℕ) ^ D.e') ^ 8
+
+/-- The defining formula of `AdmissibleData.liftWeight`. -/
+theorem liftWeight_def (j : ℕ) (v : (ZMod (P.q₁ s))ˣ) :
+    D.liftWeight j v = D.initialLiftWeight v + 2 * j * ((3 : ℕ) ^ D.e') ^ 8 :=
+  (rfl)
+
+/-- At step `0` the lift weight is the initial lift weight `w₀`. -/
+@[simp] theorem liftWeight_zero (v : (ZMod (P.q₁ s))ˣ) :
+    D.liftWeight 0 v = D.initialLiftWeight v := by
+  simp [liftWeight_def]
 
 /-- Every initial weight is congruent to the common half-gap modulo the cyclotomic order. -/
 theorem initialLiftWeight_modEq (v : (ZMod (P.q₁ s))ˣ) :

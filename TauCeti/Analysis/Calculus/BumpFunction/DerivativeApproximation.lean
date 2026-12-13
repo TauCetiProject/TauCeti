@@ -74,19 +74,11 @@ theorem ContDiff.exists_contDiff_hasCompactSupport_tendstoUniformly_iteratedFDer
   let : MeasurableSpace E := borel E
   let : BorelSpace E := ⟨rfl⟩
   let μ : Measure E := Measure.addHaar
-  obtain ⟨δ, hδ, hδU⟩ := hfc.isCompact.exists_cthickening_subset_open hU hfU
+  obtain ⟨δ, hδ, K, hK, hKU, -, hgK⟩ :=
+    hfc.exists_shrinking_normed_convolution_tsupport_subset (μ := μ) hU hfU
   let ρ : ℕ → ContDiffBump (0 : E) := ContDiffBump.shrinking hδ
-  let K := closedBall (0 : E) δ + tsupport f
-  have hKU : K ⊆ U := by
-    simpa only [K, hfc.isCompact.closedBall_add hδ.le, zero_vadd] using hδU
-  refine ⟨fun n ↦ (ρ n).normed μ ⋆[lsmul ℝ ℝ, μ] f, K,
-    (isCompact_closedBall _ _).add hfc.isCompact, hKU, ?_, ?_⟩
-  · intro n
-    refine ⟨(ρ n).hasCompactSupport_normed.contDiff_convolution_left _
-      (ρ n).contDiff_normed hf.continuous.locallyIntegrable, ?_⟩
-    have hρδ : (ρ n).rOut ≤ δ := ContDiffBump.rOut_shrinking_le hδ n
-    exact (ρ n).tsupport_normed_convolution_subset.trans
-      (add_subset_add (closedBall_subset_closedBall hρδ) Subset.rfl)
+  refine ⟨fun n ↦ (ρ n).normed μ ⋆[lsmul ℝ ℝ, μ] f, K, hK, hKU, fun n ↦ ?_, ?_⟩
+  · exact ⟨(ρ n).contDiff_normed_convolution hf.continuous.locallyIntegrable, hgK n⟩
   · intro k hk
     exact hfc.tendstoUniformly_iteratedFDeriv_normed_convolution hf
       (ContDiffBump.tendsto_rOut_shrinking hδ) hk

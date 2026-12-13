@@ -190,7 +190,7 @@ theorem exists_forall_commonPrefixLength_lt {u v : FreeGroup α} (huv : ¬Commut
     exact huv (Commute.inv_left_iff.1 (commute_of_take_toWord_pow_eq (by rw [norm_inv_eq]) h))
   -- The reduced word of `uᵐ` has at least `m` letters.
   have hu : u ≠ 1 := by rintro rfl; exact huv (Commute.one_left v)
-  have hum := (length_take_toWord_pow hu le_rfl).ge.trans (List.length_take_le' m (u ^ m).toWord)
+  have hum : m ≤ (u ^ m).toWord.length := le_norm_pow hu m
   exact lt_max_of_lt_left (by nlinarith)
 
 end FreeGroup

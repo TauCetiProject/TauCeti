@@ -308,7 +308,7 @@ theorem exists_contDiff_hasCompactSupport_tendsto_eLpNorm_fderiv
       ∀ n, eLpNorm (fderiv ℝ (g n)) 1 μ ≤ eLpNorm (fderiv ℝ u) 1 μ + ε n := by
   obtain ⟨g, hg, hval, hlim⟩ := exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub
     (μ := μ) ENNReal.one_ne_top hu le_rfl (memLp_one_iff_integrable.2 hi)
-    (memLp_iff.2 htop.lt_top)
+    ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 htop.lt_top)
   refine ⟨g, _, fun n => (hg n).1, fun n => (hg n).2, hval, hlim, fun n => ?_⟩
   rw [add_comm]
   simpa using eLpNorm_add_le (μ := μ)

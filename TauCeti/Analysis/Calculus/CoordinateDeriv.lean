@@ -1206,7 +1206,7 @@ theorem coordinateDeriv_singleton_clm_comp {𝕜 : Type*} [NontriviallyNormedFie
     (hf : ContDiff ℝ 1 f) (hg : ContDiff ℝ 1 g) (j : Fin n) (x : CoordinateSpace n) :
     coordinateDeriv [j] (fun y => (f y).comp (g y)) x =
       (coordinateDeriv [j] f x).comp (g x) + (f x).comp (coordinateDeriv [j] g x) := by
-  have h := ((ContinuousLinearMap.compL 𝕜 E₁ E₂ E₃).bilinearRestrictScalars ℝ)
+  have h := ((ContinuousLinearMap.compL 𝕜 E₁ E₂ E₃).bilinearRestrictScalars ℝ ℝ)
     |>.coordinateDeriv_of_bilinear (α := [j]) hf hg x
   simpa [List.revzip, add_comm] using h
 

@@ -56,7 +56,7 @@ variable {k : Type u} [CommRing k] {n : ℕ} [Module k W]
 vector `w`: `f (ρ(t⁻¹) w) = χ_l(t) f(w)`. -/
 theorem apply_inv_of_mem_weightSpace_dual {ρ : Representation k (GL (Fin n) k) W}
     {l : Fin n → ℤ} {f : Dual k W} (hf : f ∈ weightSpace ρ.dual l) (t : Fin n → kˣ) (w : W) :
-    f (ρ (diagGL t)⁻¹ w) = ((weightChar k l t : kˣ) : k) * f w := by
+    f (ρ (GeneralLinearGroup.diagonal t)⁻¹ w) = ((weightChar k l t : kˣ) : k) * f w := by
   have h := congrArg (fun g : Dual k W ↦ g w) (apply_of_mem_weightSpace hf t)
   simpa [Representation.dual_apply, Module.Dual.transpose_apply] using h
 
@@ -77,7 +77,8 @@ theorem apply_eq_zero_of_mem_weightSpace_dual
   by_contra hfw
   have hl : weightChar k l = weightChar k (-l') := MonoidHom.ext fun t ↦ Units.ext <| by
     have h := apply_inv_of_mem_weightSpace_dual hf t w
-    rw [← map_inv diagGL, apply_of_mem_weightSpace hw, map_smul, smul_eq_mul] at h
+    rw [← map_inv GeneralLinearGroup.diagonal, apply_of_mem_weightSpace hw, map_smul,
+        smul_eq_mul] at h
     rw [weightChar_neg, MonoidHom.inv_apply, ← map_inv]
     exact (mul_right_cancel₀ hfw h).symm
   exact hll' (by rw [hchar hl, neg_add_cancel])
@@ -128,11 +129,13 @@ theorem extendWeightSpaceDual_mem (l : Fin n → ℤ) (φ : Dual k (weightSpace 
     LinearMap.smul_apply, smul_eq_mul]
   obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp
     ((isCompl_weightSpace_iSup_ne hchar hρ (-l)).sup_eq_top ▸ Submodule.mem_top (x := w))
-  have ha' : ρ (diagGL t)⁻¹ a = ((weightChar k l t : kˣ) : k) • a := by
-    rw [← map_inv diagGL, apply_of_mem_weightSpace ha, weightChar_neg, MonoidHom.inv_apply,
+  have ha' : ρ (GeneralLinearGroup.diagonal t)⁻¹ a = ((weightChar k l t : kˣ) : k) • a := by
+    rw [← map_inv GeneralLinearGroup.diagonal, apply_of_mem_weightSpace ha, weightChar_neg,
+        MonoidHom.inv_apply,
       map_inv, inv_inv]
-  have hb' : ρ (diagGL t)⁻¹ b ∈ ⨆ (l' : Fin n → ℤ) (_ : l' ≠ -l), weightSpace ρ l' := by
-    rw [← map_inv diagGL]
+  have hb' : ρ (GeneralLinearGroup.diagonal t)⁻¹ b ∈ ⨆ (l' : Fin n → ℤ) (_ : l' ≠ -l),
+      weightSpace ρ l' := by
+    rw [← map_inv GeneralLinearGroup.diagonal]
     exact iSup_weightSpace_ne_le_comap (-l) t⁻¹ hb
   simp [ha', extendWeightSpaceDual_apply_of_mem_iSup hchar hρ l φ hb,
     extendWeightSpaceDual_apply_of_mem_iSup hchar hρ l φ hb',
