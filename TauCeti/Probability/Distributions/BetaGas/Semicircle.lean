@@ -69,20 +69,6 @@ open scoped NNReal
 
 namespace TauCeti.Probability
 
-/-- The confinement term of the quadratic potential `x ^ 2 / 2` is bounded below. -/
-private theorem exists_le_logarithmicConfinement_sq_div_two :
-    ∃ b : ℝ, ∀ x, b ≤ logarithmicConfinement (fun x : ℝ ↦ x ^ 2 / 2) x := by
-  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement
-    (by fun_prop : Continuous fun x : ℝ ↦ x ^ 2 / 2).lowerSemicontinuous
-    tendsto_logarithmicConfinement_sq_div_two
-  exact ⟨b, fun x ↦ hb (mem_range_self x)⟩
-
-/-- The energy kernel of the quadratic potential `x ^ 2 / 2` is bounded below. -/
-private theorem exists_le_logarithmicEnergyKernel_sq_div_two :
-    ∃ a : ℝ, ∀ z, (a : EReal) ≤ logarithmicEnergyKernel (fun x : ℝ ↦ x ^ 2 / 2) z := by
-  obtain ⟨b, hb⟩ := exists_le_logarithmicConfinement_sq_div_two
-  exact ⟨_, coe_two_mul_le_logarithmicEnergyKernel hb⟩
-
 /-- **The logarithmic energy of the semicircle law.** For the quadratic potential `x ^ 2 / 2`
 the weighted logarithmic energy of the standard semicircle law is `3 / 4`. -/
 theorem logarithmicEnergy_semicircleReal_zero_one :
