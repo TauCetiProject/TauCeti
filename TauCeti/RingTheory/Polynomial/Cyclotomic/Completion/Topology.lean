@@ -277,10 +277,7 @@ theorem approxPoly_zero (x : CycloCompletion R S) : approxPoly x 0 = 0 := by
 /-- The polynomial approximants of `0` are `0`. -/
 @[simp]
 theorem approxPoly_zero_left (N : ℕ) : approxPoly (0 : CycloCompletion R S) N = 0 := by
-  have hm := cycloIndex.monic (cycloChainIndex R S N)
-  rw [coe_cycloChainIndex] at hm
-  rw [← approxPoly_modByMonic, modByMonic_eq_zero_iff_dvd hm, ← coe_cycloChainIndex,
-    ← AdjoinRoot.mk_eq_zero, mk_approxPoly, map_zero]
+  simp [approxPoly]
 
 /-- Whenever `f ∈ cycloIndex R S` divides `cycloChain R S N`, the polynomial approximant
 `approxPoly x N` has the same `f`-projection as `x`. -/

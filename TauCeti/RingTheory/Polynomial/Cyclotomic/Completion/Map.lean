@@ -264,6 +264,7 @@ theorem proj_map (φ : R →+* R') {S : Set ℕ} {f : cycloIndex R S} {f' : cycl
 /-- Coefficient change commutes with the polynomial approximants along the cofinal chain: the
 approximant of `map φ S x` modulo `cycloChain R' S N` is the image under `Polynomial.map φ` of the
 approximant of `x` modulo `cycloChain R S N`. -/
+@[simp]
 theorem map_approxPoly (φ : R →+* R') {S : Set ℕ} (x : CycloCompletion R S) (N : ℕ) :
     (approxPoly x N).map φ = approxPoly (map φ S x) N := by
   have hc : ((cycloChainIndex R' S N : cycloIndex R' S) : R'[X]) ∣
@@ -522,9 +523,8 @@ theorem ker_map {φ : R →+* R'} (hφ : (RingHom.ker φ).FG) (S : Set ℕ) :
     exact hm.mul_right_eq_zero_iff.1 h.symm
   choose d hd0 hd using hd
   have hmem (N : ℕ) : d N ∈ Ideal.span (Set.range fun i ↦ C (g i)) := by
-    rw [Set.range_comp' C g, ← Ideal.map_span, hg, Ideal.mem_map_C_iff]
-    intro n
-    rw [RingHom.mem_ker, ← coeff_map, hd0, coeff_zero]
+    rw [Set.range_comp' C g, ← Ideal.map_span, hg, ← Polynomial.ker_mapRingHom, RingHom.mem_ker]
+    exact hd0 N
   choose b hb using fun N ↦ Ideal.mem_span_range_iff_exists_fun.1 (hmem N)
   -- So `x = ∑ i, g i * y i`, where `y i` sums the coefficients `b N i` of `g i` in the `d N`.
   have hy (i : Fin k) : ∃ y : CycloCompletion R S, ∀ N, proj (cycloChainIndex R S N) y =
