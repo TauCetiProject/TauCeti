@@ -17,7 +17,8 @@ corner algebra at `i`; they are equalities in the KLR algebra between elements o
 principal left ideal `R e i`.
 
 On unequal colours at strands `r` and `r + 1`, a crossing followed by a resolution
-intertwiner, times `e i`, is the parameter polynomial in the two adjacent dots times `e i`.
+intertwiner, times `e i`, is the parameter polynomial in the two adjacent dots times `e i`
+(`TauCeti.KLR.QuiverHeckeAlgebra.psi_mul_resolutionIntertwiner_mul_e_of_ne`).
 On equal colours it is `e i` plus the equal-colour reflection. On equal colours, after left
 multiplication by `p(yᵣ)`, subtracting the term `p(yᵣ) * e i` leaves the reflection times
 `p(yᵣ₊₁)`.
@@ -42,6 +43,16 @@ open Polynomial BraidGroup
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {n : ℕ}
+
+/-- On unequal colours, the crossing–intertwiner contraction cut by the sequence idempotent
+`e i` is the parameter polynomial `Q_(iᵣ,iᵣ₊₁)(yᵣ, yᵣ₊₁)` times `e i`. -/
+theorem psi_mul_resolutionIntertwiner_mul_e_of_ne (r : Fin (n - 1)) (i : Fin n → I)
+    (h : i (strand r) ≠ i (strandSucc r)) :
+    psi (P := P) r * resolutionIntertwiner P r * e i =
+      orderedProdEval ![y (strand r), y (strandSucc r)]
+        (P.Q (i (strand r)) (i (strandSucc r))) * e i := by
+  rw [mul_assoc, resolutionIntertwiner_mul_e, ite_eq_right h, ← mul_assoc, psi_mul_self_mul_e]
+  simp only [mk_eq_strand, mk_eq_strandSucc]
 
 /-- On equal colours, the crossing–intertwiner contraction cut by the sequence idempotent
 `e i` is `e i` plus the equal-colour reflection. -/
