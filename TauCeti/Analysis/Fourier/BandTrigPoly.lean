@@ -12,8 +12,8 @@ public import Mathlib.Data.Int.Interval
 # Trigonometric polynomials on a frequency band
 
 The band `band N` consists of the `2N` integers `-N ≤ k < N`. The trigonometric polynomial
-`bandTrigPoly N d x` is `∑_{k ∈ band N} d k e^{ikx}`. These definitions are shared by
-trigonometric interpolation and the window method for nonequispaced Fourier sums.
+`bandTrigPoly N d x` is `∑_{k ∈ band N} d k e^{ikx}`. These definitions are used by
+the window method for nonequispaced Fourier sums.
 -/
 
 public section

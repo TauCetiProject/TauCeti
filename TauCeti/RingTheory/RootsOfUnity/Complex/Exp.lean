@@ -9,10 +9,11 @@ public import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
-# Powers and compatibility of the complex roots of unity `exp(2πi / m)`
+# Powers, compatibility and orthogonality of the complex roots of unity `exp(2πi / m)`
 
 Mathlib's `Complex.isPrimitiveRoot_exp` says that `exp(2πi / m)` is a primitive `m`-th root of
-unity. This file records its `e`-th power `exp(2πi * (e / d))`, compatibility along divisibility
+unity. This file records the orthogonality sum `∑_{b < q} exp(2πi bn / q) = q · 1_{q ∣ n}`,
+the `e`-th power `exp(2πi * (e / d))`, compatibility along divisibility
 (`exp(2πi / m) ^ (m / n) = exp(2πi / n)` for `n ∣ m` with `m ≠ 0`), and injectivity on natural
 numbers strictly less than `h`.
 

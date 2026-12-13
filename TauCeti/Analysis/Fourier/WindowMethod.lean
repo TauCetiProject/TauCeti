@@ -23,10 +23,11 @@ Expanding `w` in its Fourier series, the sum over the grid keeps exactly the fre
 `|f(x) - s(x)| ≤ ∑ₖ |aₖ| ∑_{r ≠ 0} |c_{k + rn'}(w)| / |cₖ(w)|`. No oversampling is needed for
 this bound.
 
+The band `TauCeti.band` and its trigonometric polynomials `TauCeti.bandTrigPoly` are defined in
+`TauCeti.Analysis.Fourier.BandTrigPoly`.
+
 ## Main definitions
 
-* `TauCeti.band N`: the band `-N ≤ k < N` of `2N` frequencies.
-* `TauCeti.bandTrigPoly N d`: the trigonometric polynomial `∑_{k ∈ band N} d k e^{ikx}`.
 * `TauCeti.nfftCoeffs n n' w fh l`: the grid coefficient `gₗ` of the window method.
 * `TauCeti.nfftApprox n n' w fh`: the approximation `s(x) = ∑_{l < n'} gₗ w(x - 2πl/n')`.
 
