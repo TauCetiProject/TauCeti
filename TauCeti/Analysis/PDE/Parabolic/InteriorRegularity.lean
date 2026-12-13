@@ -348,15 +348,17 @@ theorem exists_memLp_lowerOrder_eq_restrictL_ball_of_isSymm_of_lipschitz [Decida
     (max (max (Lam / lam) (r * beta / lam)) (max (r * K / lam) (r ^ 2 * gamma / lam)))
   have hI : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), t ∈ Icc t₀ t₁ :=
     (ae_restrict_mem measurableSet_Ioo).mono fun _ ht => Ioo_subset_Icc_self ht
-  have hb' := ae_memLp_top_and_ae_norm_le_of_subset Omega.isOpen.measurableSet
-    (hΩ.trans hball) Metric.isOpen_thickening.measurableSet hb hb_bound
-  have hc' := ae_memLp_top_and_ae_norm_le_of_subset Omega.isOpen.measurableSet
-    (hΩ.trans hball) Metric.isOpen_thickening.measurableSet hc hc_bound
+  have hb' := hb_bound.mono fun _ =>
+    ae_restrict_of_forall_mem (μ := mu) Omega.isOpen.measurableSet
+  have hc' := hc_bound.mono fun _ =>
+    ae_restrict_of_forall_mem (μ := mu) Omega.isOpen.measurableSet
   obtain ⟨U, hUL, hU, -⟩ := hH2 mu (V := ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩) hr
     (hΩ.trans hball) (hI.mono fun t ht => (hell t ht).mono_set (hΩ.trans hball))
     (hI.mono fun t ht => (hK t ht).mono hΩ)
-    (hb'.mono fun _ h => h.1) (hc'.mono fun _ h => h.1) (hb'.mono fun _ h => h.2)
-    (hc'.mono fun t h => h.2.mono fun x hx => (Real.norm_eq_abs (c t x)).symm.trans_le hx)
+    (ae_memLp_top_of_ae_bound hb hb') (ae_memLp_top_of_ae_bound hc hc')
+    (hb'.mono fun _ h => ae_restrict_of_ae_restrict_of_subset (hΩ.trans hball) h)
+    (hc'.mono fun t h => (ae_restrict_of_ae_restrict_of_subset (hΩ.trans hball) h).mono
+      fun x hx => (Real.norm_eq_abs (c t x)).symm.trans_le hx)
     ((div_le_iff₀ hlam).1 ((le_max_left _ _).trans (le_max_left _ _)))
     ((div_le_iff₀ hlam).1 ((le_max_right _ _).trans (le_max_left _ _)))
     ((div_le_iff₀ hlam).1 ((le_max_left _ _).trans (le_max_right _ _)))
@@ -548,13 +550,15 @@ theorem exists_memLp_lowerOrder_eq_restrictL_and_integral_norm_sq_le_of_isSymm_o
   have hu2 := integral_norm_sq_le_of_ae_add_energyFormH1_eq ht hlam (hI.mono fun t ht => ha t ht)
     (hI.mono fun t ht => hell t ht) hb hc hb_bound hc_bound hF h hu hu' heq hw hae h₀
   -- The interior estimate for `L(t) u(t) = F(t) - d(t)` at almost every time.
-  have hb' := ae_memLp_top_and_ae_norm_le_of_subset Omega.isOpen.measurableSet hΩ
-    Metric.isOpen_thickening.measurableSet hb hb_bound
-  have hc' := ae_memLp_top_and_ae_norm_le_of_subset Omega.isOpen.measurableSet hΩ
-    Metric.isOpen_thickening.measurableSet hc hc_bound
+  have hb' := hb_bound.mono fun _ =>
+    ae_restrict_of_forall_mem (μ := mu) Omega.isOpen.measurableSet
+  have hc' := hc_bound.mono fun _ =>
+    ae_restrict_of_forall_mem (μ := mu) Omega.isOpen.measurableSet
   obtain ⟨U, hUL, hU, -⟩ := hH2 mu hδ hΩ (hI.mono fun t ht => (hell t ht).mono_set hΩ) hK
-    (hb'.mono fun _ h => h.1) (hc'.mono fun _ h => h.1) (hb'.mono fun _ h => h.2)
-    (hc'.mono fun t h => h.2.mono fun x hx => (Real.norm_eq_abs (c t x)).symm.trans_le hx)
+    (ae_memLp_top_of_ae_bound hb hb') (ae_memLp_top_of_ae_bound hc hc')
+    (hb'.mono fun _ h => ae_restrict_of_ae_restrict_of_subset hΩ h)
+    (hc'.mono fun t h => (ae_restrict_of_ae_restrict_of_subset hΩ h).mono
+      fun x hx => (Real.norm_eq_abs (c t x)).symm.trans_le hx)
     hMΛ hMβ hMK hMγ (hF.sub hd) ((w1p0Submodule mu Omega 2).toSubmodule.subtypeL.comp_memLp' hu)
     (by filter_upwards [heq, hu'd] with t ht hdt v using hdt v ▸ ht v)
   refine ⟨U, hUL, hU.mono fun t ht => ht.1, ?_⟩
