@@ -323,34 +323,28 @@ theorem finsum_mem_preimage_left_singleton_eq_finsum_of_fullyFaithful {C : Type*
     {R : Type*} [AddCommMonoid R] {φ : C → R} (hφ : ∀ y ∉ Set.range F.obj, φ y = 0) (x : X) :
     ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {F.obj (objEquiv G X x)}, φ a.right =
       ∑ᶠ g : G, φ (F.obj (objEquiv G X (g • x))) := by
+  -- `F` on arrows; it is injective, since `F` is faithful and injective on objects.
+  let Ftot (a : Quiver.Total (ActionCategory G X)) : Quiver.Total C := ⟨_, _, F.map a.hom⟩
+  have hFtot : Function.Injective Ftot := by
+    rintro ⟨a, b, q⟩ ⟨a', b', q'⟩ h
+    obtain ⟨ha, hb, hq⟩ := Quiver.Total.mk.inj h
+    obtain rfl := hF ha
+    obtain rfl := hF hb
+    exact congrArg (Quiver.Total.mk a b) (F.map_injective (eq_of_heq hq))
   -- The image under `F` of the arrow labelled `g` out of `x`.
-  let ψ (g : G) : Quiver.Total C :=
-    ⟨_, _, F.map (Functor.Elements.homMk g rfl : objEquiv G X x ⟶ objEquiv G X (g • x))⟩
-  -- Arrows out of `x` with the same label have the same target, so their images agree.
-  have hlabel : ∀ (b b' : ActionCategory G X) (q : objEquiv G X x ⟶ b)
-      (q' : objEquiv G X x ⟶ b'), (q.hom : G) = q'.hom →
-      (⟨_, _, F.map q⟩ : Quiver.Total C) = ⟨_, _, F.map q'⟩ := by
-    intro b b' q q' h
-    obtain rfl : b = b' := back_injective ((hom_smul q).symm.trans (h ▸ hom_smul q'))
-    rw [Functor.Elements.hom_ext h]
+  let ψ (g : G) : Quiver.Total C := Ftot ((totalEquiv G X).symm (g, x))
   have hbij : Set.BijOn ψ Set.univ (Quiver.Total.left ⁻¹' {F.obj (objEquiv G X x)} ∩
       Quiver.Total.right ⁻¹' Set.range F.obj) := by
-    refine ⟨fun g _ ↦ ⟨rfl, _, rfl⟩, fun g _ g' _ h ↦ ?_, ?_⟩
-    · -- Equal images have equal targets, and `F` is faithful.
-      have hinj : ∀ (b b' : ActionCategory G X) (q : objEquiv G X x ⟶ b)
-          (q' : objEquiv G X x ⟶ b'), b = b' → HEq (F.map q) (F.map q') →
-          (q.hom : G) = q'.hom := by
-        rintro b _ q q' rfl h
-        rw [F.map_injective (eq_of_heq h)]
-      obtain ⟨-, hr, hh⟩ := Quiver.Total.mk.inj h
-      exact hinj _ _ _ _ (hF hr) hh
-    · -- An arrow between images is the image of its preimage under `F`.
-      rintro ⟨l, r, u⟩ ⟨hl, b, rfl⟩
-      obtain rfl : l = F.obj (objEquiv G X x) := hl
-      exact ⟨(F.preimage u).hom, trivial, (hlabel (objEquiv G X ((F.preimage u).hom • x)) b
-        (Functor.Elements.homMk _ rfl) (F.preimage u) rfl).trans (by simp)⟩
+    refine ⟨fun g _ ↦ ⟨rfl, _, rfl⟩,
+      (hFtot.comp ((totalEquiv G X).symm.injective.comp (Prod.mk_left_injective x))).injOn, ?_⟩
+    -- An arrow between images is the image of its preimage under `F`.
+    rintro ⟨l, r, u⟩ ⟨hl, b, rfl⟩
+    obtain rfl : l = F.obj (objEquiv G X x) := hl
+    exact ⟨_, trivial, (congrArg Ftot
+      ((totalEquiv G X).symm_apply_apply ⟨_, b, F.preimage u⟩)).trans (by simp [Ftot])⟩
   rw [← finsum_mem_univ (fun g : G ↦ φ (F.obj (objEquiv G X (g • x)))),
-    finsum_mem_eq_of_bijOn ψ hbij (g := fun a ↦ φ a.right) fun _ _ ↦ rfl]
+    finsum_mem_eq_of_bijOn ψ hbij (f := fun g : G ↦ φ (F.obj (objEquiv G X (g • x))))
+      (g := fun a ↦ φ a.right) fun _ _ ↦ rfl]
   -- Arrows landing outside the image of `F` do not contribute.
   refine finsum_mem_inter_support_eq _ _ _ ?_
   ext a
