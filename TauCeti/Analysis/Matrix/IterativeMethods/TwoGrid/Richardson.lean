@@ -163,10 +163,8 @@ theorem energyOpNorm_twoGridMatrix_le_richardson {ℓ : ℕ} {C_A : ℝ} (hG : H
     (hM ν₁ 0).trans ((norm_mul_le _ _).trans ?_)⟩
   · rw [l2_opNorm_conjTranspose]
     refine (mul_le_mul (hX' ν₂) (hX' ν₁) (norm_nonneg _) (Real.sqrt_nonneg _)).trans_eq ?_
-    rw [← Real.sqrt_mul (mul_nonneg hC (richardsonEta_pos _).le),
-      show C_A * richardsonEta (2 * ν₂) * (C_A * richardsonEta (2 * ν₁)) =
-        C_A ^ 2 * (richardsonEta (2 * ν₁) * richardsonEta (2 * ν₂)) by ring,
-      Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hC]
+    rw [Real.sqrt_mul hC, Real.sqrt_mul hC, Real.sqrt_mul (richardsonEta_pos _).le,
+      mul_mul_mul_comm, Real.mul_self_sqrt hC, mul_comm (√(richardsonEta (2 * ν₂)))]
   · rw [l2_opNorm_conjTranspose, pow_zero, Matrix.mul_one]
     refine (mul_le_of_le_one_left (norm_nonneg _) ?_).trans (hX' ν₁)
     exact norm_sqrt_inv_sub_coarse_mul_sqrt_le_one H hG
