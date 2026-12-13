@@ -23,8 +23,9 @@ all parameters. Graded restriction along `mαᵢ` cuts by `e(β, mαᵢ) = ι(e(
 
 The graded divided-power functor `Eᵢ^(m)` sends a graded `R^Λ(β + mαᵢ)`-module `M` to the graded
 `R^Λ(β)`-module `e(β, i^(m))M`, shifted by `dᵢm(1 - ⟨hᵢ, Λ - β⟩) + dᵢm(m-1)/2`. The first summand
-is `m` times the shift of `Eᵢ` at `β`; the second is the normalization of the divided-power
-projective `P(i^(m))`, with the opposite sign, because `Hom(P⟨s⟩, M) = Hom(P, M)⟨-s⟩`.
+is `m` times the shift of `Eᵢ` at `β`; the second, `dᵢ·choose(m, 2)`, is half of the extra shift
+`dᵢm(m-1)` of the `m`-fold composite below, and it centres the shifts of the decomposition so that
+they are the exponents of `[m]ᵢ!`.
 
 The shift of the `m`-fold composite of `Eᵢ`, applied at `β + (m - 1)αᵢ`, …, `β`, is
 `∑ₜ dᵢ(1 - ⟨hᵢ, Λ - β⟩ + 2t) = dᵢm(1 - ⟨hᵢ, Λ - β⟩) + dᵢm(m-1)`. With this shift, graded restriction
@@ -204,6 +205,24 @@ theorem dividedPowerConcatIdempotent_smul_gradedDividedPowerRestrictionInclusion
   (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m).smul_eq_self_of_mem_smul_top
     y.property
 
+/-- Construct an element of `Eᵢ^(m)M` from a vector of `M` fixed by `e(β, i^(m))`. -/
+def gradedDividedPowerRestrictionMk (x : M)
+    (hx : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ)
+        (β + Finsupp.single i m)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m))
+      (dividedPowerConcatIdempotent P Λ β i m) • x = x) :
+    (gradedDividedPowerRestriction P Λ β i m).obj M :=
+  ⟨x, (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m).mem_smul_top_iff_smul_eq_self.2
+    hx⟩
+
+/-- Including a constructed element of `Eᵢ^(m)M` recovers the original vector. -/
+@[simp]
+theorem gradedDividedPowerRestrictionInclusion_gradedDividedPowerRestrictionMk (x : M) (hx) :
+    gradedDividedPowerRestrictionInclusion P Λ β i m M
+      (gradedDividedPowerRestrictionMk P Λ β i m M x hx) = x :=
+  (rfl)
+
 /-- The vectors of `M` fixed by `e(β, i^(m))` are exactly those in `Eᵢ^(m)M`. -/
 @[simp]
 theorem exists_gradedDividedPowerRestrictionInclusion_eq_iff (x : M) :
@@ -212,12 +231,11 @@ theorem exists_gradedDividedPowerRestrictionInclusion_eq_iff (x : M) :
         (P := P) (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ)
           (β + Finsupp.single i m)).compressAlgHom k
         (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m))
-        (dividedPowerConcatIdempotent P Λ β i m) • x = x := by
-  refine ⟨fun ⟨y, hy⟩ ↦ hy ▸
+        (dividedPowerConcatIdempotent P Λ β i m) • x = x :=
+  ⟨fun ⟨y, hy⟩ ↦ hy ▸
     dividedPowerConcatIdempotent_smul_gradedDividedPowerRestrictionInclusion P Λ β i m M y,
-    fun hx ↦ ⟨⟨x, ?_⟩, rfl⟩⟩
-  exact (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m).mem_smul_top_iff_smul_eq_self.2
-    hx
+    fun hx ↦ ⟨gradedDividedPowerRestrictionMk P Λ β i m M x hx,
+      gradedDividedPowerRestrictionInclusion_gradedDividedPowerRestrictionMk P Λ β i m M x hx⟩⟩
 
 /-- The degree-`p` piece of `Eᵢ^(m)M` is the divided-power piece of `M` in the shifted degree. -/
 @[simp]
@@ -353,22 +371,11 @@ include ht htg hgt in
 /-- The components `x ↦ tₐ x` of the decomposition `e(β, mαᵢ)M ≅ (e(β, i^(m))M)^ι`. -/
 private def restrictionPiFun (x : (gradedRestriction P Λ β (Finsupp.single i m)).obj M) (a : ι) :
     (gradedDividedPowerRestriction P Λ β i m).obj M :=
-  ⟨(isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom
+  gradedDividedPowerRestrictionMk P Λ β i m M
+    ((isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom
       k (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m)) (t a) •
-        gradedRestrictionInclusion P Λ β _ M x,
-    (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m).mem_smul_top_iff_smul_eq_self.2 <| by
-      -- `R^Λ` acts on the block module through the compression; state the identity there.
-      have h : (isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom
-          k (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m))
-          (dividedPowerConcatIdempotent P Λ β i m) •
-          (isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom
-            k (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m)) (t a) •
-            gradedRestrictionInclusion P Λ β _ M x =
-          (isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom
-            k (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m)) (t a) •
-            gradedRestrictionInclusion P Λ β _ M x := by
-        rw [smul_smul, ← map_mul, mul_eq_self_of_mul_eq_ite htg hgt ht a]
-      exact h⟩
+        gradedRestrictionInclusion P Λ β _ M x) <| by
+    rw [smul_smul, ← map_mul, mul_eq_self_of_mul_eq_ite htg hgt ht a]
 
 omit hcomm in
 private theorem gradedDividedPowerRestrictionInclusion_restrictionPiFun
@@ -383,8 +390,9 @@ include hg ht htg hgt hcomm in
 /-- The decomposition `e(β, mαᵢ)M ≅ (e(β, i^(m))M)^ι`, `x ↦ (tₐ x)ₐ` with inverse
 `(yₐ)ₐ ↦ ∑ₐ gₐ yₐ`, given by a splitting of `e(β, mαᵢ)` as in
 `exists_concat_mul_eq_ite_and_sum_mul_eq_concatIdempotent`. This is
-`TauCeti.smulTopPiLinearEquiv` written through the inclusions of the two restricted modules; it is
-linear over `R^Λ(β)` because each `tₐ` intertwines the two actions. -/
+`TauCeti.smulTopPiLinearEquiv` written through the inclusions of the two restricted modules: the
+carrier of `gradedRestriction` is not exposed outside its module, so that equivalence cannot be
+applied to it directly. It is linear over `R^Λ(β)` because each `tₐ` intertwines the two actions. -/
 private def restrictionLinearEquivPi :
     (gradedRestriction P Λ β (Finsupp.single i m)).obj M ≃ₗ[
       (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner]
