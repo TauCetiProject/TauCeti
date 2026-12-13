@@ -31,10 +31,11 @@ bases (their compatibility with the Frobenius is checked on system matrices, thr
 `TauCeti.FrobeniusModuleCat.systemMatrix_tensorUnit`), form
 `CategoryTheory.Monoidal.InducingFunctorData`, from which `CategoryTheory.Monoidal.induced` builds
 the monoidal category, and the symmetry is obtained from the factor swap by
-`CategoryTheory.BraidedCategory.ofFaithful`. The resulting unit, associator, unitors and braiding
-are the reindexing isomorphisms of `TauCeti.ConstantDifferenceSystem.reindexIso`
-(`TauCeti.ConstantDifferenceSystem.associator_eq_reindexIso`,
-`TauCeti.ConstantDifferenceSystem.braiding_eq_swapIso`, and their `_hom_val` forms).
+`CategoryTheory.BraidedCategory.ofFaithful`. The tensor unit is the constant system `⟨1, 1⟩`.
+The associator and unitors are reindexing isomorphisms given by `associator_eq_reindexIso`,
+`leftUnitor_eq_reindexIso`, and `rightUnitor_eq_reindexIso`. The braiding is the factor swap
+by `braiding_eq_swapIso`. Their Laurent coefficients are given by `associator_hom_val`,
+`leftUnitor_hom_val`, `rightUnitor_hom_val`, and `swapIso_hom_val`, respectively.
 
 ## Main declarations
 
@@ -789,11 +790,10 @@ instance (q : ℂˣ) : SymmetricCategory (ConstantDifferenceSystem q) :=
 
 /-- For `‖q‖ < 1`, the quasi-inverse of `equivalence hq` is strong monoidal. -/
 @[instance_reducible]
-def inverseMonoidal {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) : (equivalence hq).inverse.Monoidal := by
-  letI : (equivalence hq).functor.Monoidal := by
-    rw [equivalence_functor]
-    infer_instance
-  exact (equivalence hq).inverseMonoidal
+def inverseMonoidal {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) : (equivalence hq).inverse.Monoidal :=
+  letI : (equivalence hq).functor.Monoidal :=
+    Functor.Monoidal.transport (eqToIso (equivalence_functor hq).symm)
+  (equivalence hq).inverseMonoidal
 
 end Monoidal
 

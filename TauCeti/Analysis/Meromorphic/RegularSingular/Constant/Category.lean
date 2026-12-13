@@ -119,6 +119,7 @@ theorem matrixOfLaurentCoeffs_id (A : ConstantDifferenceSystem q) :
     matrixOfLaurentCoeffs (𝟙 A : A ⟶ A).val = 1 := by
   simp [matrixOfLaurentCoeffs_single, Matrix.map_one _ (map_zero _) (map_one _)]
 
+/-- The Laurent sum of a composite is the product of the Laurent sums in reverse order. -/
 theorem matrixOfLaurentCoeffs_comp {A B C : ConstantDifferenceSystem q}
     (f : A ⟶ B) (g : B ⟶ C) :
     matrixOfLaurentCoeffs (f ≫ g).val =
