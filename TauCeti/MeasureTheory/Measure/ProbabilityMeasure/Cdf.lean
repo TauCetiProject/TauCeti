@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.Cdf
+
 import Mathlib.Topology.Algebra.Module.Cardinality
 
 /-!
@@ -30,6 +31,8 @@ to pointwise convergence of cumulative distribution functions at every real poin
 
 * `MeasureTheory.ProbabilityMeasure.tendsto_cdf_of_tendsto_of_continuousAt` — weak convergence
   implies convergence of `cdf` at every continuity point of the limiting `cdf`.
+* `MeasureTheory.ProbabilityMeasure.exists_dense_tendsto_cdf_of_tendsto` — weak convergence
+  gives `cdf` convergence on an explicit dense set.
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_cdf_of_dense` — pointwise `cdf` convergence
   on a dense set implies weak convergence along any countably generated filter.
 * `MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_continuousAt_tendsto_cdf` — **Helly–Bray
@@ -73,6 +76,16 @@ theorem tendsto_cdf_of_tendsto_of_continuousAt (h : Tendsto μs l (𝓝 μ)) {x 
   have hmeas := tendsto_measure_of_null_frontier_of_tendsto' h hnull
   simpa only [cdf_eq_real, Measure.real, Function.comp_def] using
     (ENNReal.tendsto_toReal (measure_ne_top (μ : Measure ℝ) (Iic x))).comp hmeas
+
+/-- Weak convergence of real laws gives pointwise convergence of their cumulative distribution
+functions on a dense set, namely the continuity points of the limiting function. -/
+theorem exists_dense_tendsto_cdf_of_tendsto (h : Tendsto μs l (𝓝 μ)) :
+    ∃ D : Set ℝ, Dense D ∧ ∀ x ∈ D,
+      Tendsto (fun i ↦ cdf (μs i : Measure ℝ) x) l (𝓝 (cdf (μ : Measure ℝ) x)) := by
+  refine ⟨{x | ¬ContinuousAt (cdf (μ : Measure ℝ)) x}ᶜ,
+    (monotone_cdf (μ : Measure ℝ)).countable_not_continuousAt.dense_compl ℝ,
+    fun x hx ↦ ?_⟩
+  exact tendsto_cdf_of_tendsto_of_continuousAt h (not_not.1 hx)
 
 /-- Pointwise convergence of cumulative distribution functions on a dense subset of `ℝ` implies
 weak convergence of probability measures along any countably generated filter. -/

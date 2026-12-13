@@ -8,15 +8,16 @@ module
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.SkorokhodCoupling
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Skorokhod.Coupling
 import TauCeti.MeasureTheory.Measure.UnitIntervalMap.Convergent
 
 /-!
 # Skorokhod's representation theorem
 
-Weakly convergent probability measures on a Polish space are the laws of measurable functions on
-the unit interval that converge almost everywhere. The proof first obtains a convergent joint law
-using `ProbabilityMeasure.exists_jointLaw_tendsto_ae_of_tendsto`, then transports it to the unit
+Weakly convergent probability measures on a metrizable second-countable standard Borel space are
+the laws of measurable functions on the unit interval that converge almost everywhere. The proof
+first obtains a convergent joint law using
+`ProbabilityMeasure.exists_jointLaw_tendsto_ae_of_tendsto`, then transports it to the unit
 interval using `Measure.exists_unitInterval_realization_of_tendsto_ae`. The marginal equalities
 for the transported coordinates follow by composing their laws with the two coordinate projections.
 
@@ -33,11 +34,13 @@ open scoped Topology
 
 namespace MeasureTheory.ProbabilityMeasure
 
-/-- **Skorokhod's representation theorem.** On a Polish space, weakly convergent probability
-measures are the laws of random elements on `[0, 1]` with Lebesgue measure that converge almost
-surely. -/
-theorem exists_tendsto_ae_of_tendsto {S : Type*} [TopologicalSpace S] [PolishSpace S]
-    [MeasurableSpace S] [BorelSpace S] {P : ℕ → ProbabilityMeasure S} {Q : ProbabilityMeasure S}
+/-- **Skorokhod's representation theorem.** On a metrizable second-countable standard Borel
+space, weakly convergent probability measures are the laws of random elements on `[0, 1]` with
+Lebesgue measure that converge almost surely. -/
+theorem exists_tendsto_ae_of_tendsto {S : Type*} [TopologicalSpace S]
+    [TopologicalSpace.MetrizableSpace S] [SecondCountableTopology S]
+    [MeasurableSpace S] [BorelSpace S] [StandardBorelSpace S]
+    {P : ℕ → ProbabilityMeasure S} {Q : ProbabilityMeasure S}
     (h : Tendsto P atTop (𝓝 Q)) :
     ∃ (Y : ℕ → unitInterval → S) (Y₀ : unitInterval → S), (∀ n, Measurable (Y n)) ∧
       Measurable Y₀ ∧ (∀ n, (volume : Measure unitInterval).map (Y n) = P n) ∧

@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 
-import Mathlib.Topology.Instances.CantorSet
 import Mathlib.Topology.Algebra.Module.Cardinality
+import Mathlib.Topology.Instances.CantorSet
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.Probability.Quantile
+import TauCeti.Topology.Frontier.Membership
 
 /-!
 # Joint-law Skorokhod coupling
@@ -40,23 +41,6 @@ open ProbabilityTheory
 open scoped Topology
 
 namespace MeasureTheory.ProbabilityMeasure
-
-open scoped Classical in
-private theorem continuousAt_membership {S : Type*} [TopologicalSpace S]
-    (A : Set S) {x : S} (hx : x ∉ frontier A) :
-    ContinuousAt (fun y => if y ∈ A then true else false) x := by
-  classical
-  by_cases hxA : x ∈ A
-  · have hi : x ∈ interior A := (mem_interior_iff_notMem_frontier hxA).mpr hx
-    apply (continuousAt_const : ContinuousAt (fun _ : S => true) x).congr
-    filter_upwards [mem_interior_iff_mem_nhds.mp hi] with y hy
-    simp [hy]
-  · have hi : x ∈ interior Aᶜ :=
-      (mem_interior_iff_notMem_frontier hxA).mpr (by simpa using hx)
-    apply (continuousAt_const : ContinuousAt (fun _ : S => false) x).congr
-    filter_upwards [mem_interior_iff_mem_nhds.mp hi] with y hy
-    have hyA : y ∉ A := hy
-    simp [hyA]
 
 private theorem tendsto_of_tendsto_code {S : Type*} [PseudoMetricSpace S]
     (d : ℕ → S) (hd : DenseRange d) (r : ℕ → ℝ)
@@ -146,68 +130,8 @@ private theorem exists_ae_continuous_real_encoding {S : Type*} [MetricSpace S]
     filter_upwards [hgood] with x hx
     have hCx : ContinuousAt C x :=
       continuousAt_pi.mpr fun m => continuousAt_pi.mpr fun k =>
-        continuousAt_membership (Metric.ball (d k) (r m)) (hx m k)
+        Set.continuousAt_ite_mem_of_notMem_frontier (Metric.ball (d k) (r m)) (hx m k)
     exact he.continuous.continuousAt.comp hCx
-
-private theorem exists_dense_cdf_tendsto {R : ℕ → ProbabilityMeasure ℝ}
-    {R₀ : ProbabilityMeasure ℝ} (hlim : Tendsto R atTop (𝓝 R₀)) :
-    ∃ D : Set ℝ, Dense D ∧ ∀ x ∈ D,
-      Tendsto (fun n => cdf (R n : Measure ℝ) x) atTop (𝓝 (cdf (R₀ : Measure ℝ) x)) := by
-  refine ⟨{x | ¬ContinuousAt (cdf (R₀ : Measure ℝ)) x}ᶜ,
-    (monotone_cdf (R₀ : Measure ℝ)).countable_not_continuousAt.dense_compl ℝ,
-    fun x hx => ?_⟩
-  exact ProbabilityMeasure.tendsto_cdf_of_tendsto_of_continuousAt hlim (not_not.1 hx)
-
-/-- Pointwise CDF convergence on a dense set gives quantile convergence at interior continuity
-points of the limiting quantile. -/
-private theorem tendsto_quantile_of_continuousWithinAt
-    (μ : ℕ → Measure ℝ) (ν : Measure ℝ) {D : Set ℝ} (hD : Dense D)
-    (hcdf : ∀ x ∈ D, Tendsto (fun n => cdf (μ n) x) atTop (𝓝 (cdf ν x)))
-    {u : ℝ} (hu : u ∈ Ioo (0 : ℝ) 1)
-    (hcont : ContinuousWithinAt ν.quantile (Ioo 0 1) u) :
-    Tendsto (fun n => (μ n).quantile u) atTop (𝓝 (ν.quantile u)) := by
-  apply tendsto_order.2
-  constructor
-  · intro x hx
-    obtain ⟨z, hzD, hxz, hzq⟩ := hD.exists_between hx
-    have hF : cdf ν z < u := by
-      by_contra h
-      exact (not_le_of_gt hzq) ((Measure.quantile_le_iff ν hu.1 hu.2).2 (le_of_not_gt h))
-    filter_upwards [(hcdf z hzD).eventually (gt_mem_nhds hF)] with n hn
-    apply hxz.trans
-    exact lt_of_not_ge fun h => (not_le_of_gt hn) ((Measure.quantile_le_iff (μ n) hu.1 hu.2).1 h)
-  · intro y hy
-    obtain ⟨z, hzD, hqz, hzy⟩ := hD.exists_between hy
-    have ht : Tendsto ν.quantile (𝓝[>] u) (𝓝 (ν.quantile u)) :=
-      (hcont.continuousAt (isOpen_Ioo.mem_nhds hu)).tendsto.mono_left nhdsWithin_le_nhds
-    have hbelow := ht.eventually (gt_mem_nhds hqz)
-    have hone : ∀ᶠ v : ℝ in 𝓝[>] u, v < 1 :=
-      (eventually_lt_nhds hu.2).filter_mono nhdsWithin_le_nhds
-    obtain ⟨v, ⟨hqv, hv1⟩, huv⟩ := ((hbelow.and hone).and self_mem_nhdsWithin).exists
-    have hF : u < cdf ν z :=
-      huv.trans_le ((Measure.quantile_le_iff ν (hu.1.trans huv) hv1).1 hqv.le)
-    filter_upwards [(hcdf z hzD).eventually (lt_mem_nhds hF)] with n hn
-    exact ((Measure.quantile_le_iff (μ n) hu.1 hu.2).2 hn.le).trans_lt hzy
-
-private theorem ae_tendsto_quantile
-    (μ : ℕ → Measure ℝ) (ν : Measure ℝ) {D : Set ℝ} (hD : Dense D)
-    (hcdf : ∀ x ∈ D, Tendsto (fun n => cdf (μ n) x) atTop (𝓝 (cdf ν x))) :
-    ∀ᵐ u ∂(volume.restrict (Ioo (0 : ℝ) 1)),
-      Tendsto (fun n => (μ n).quantile u) atTop (𝓝 (ν.quantile u)) := by
-  filter_upwards [ae_restrict_mem measurableSet_Ioo,
-    (Measure.monotoneOn_quantile ν).countable_not_continuousWithinAt.ae_notMem
-      (volume.restrict (Ioo (0 : ℝ) 1))] with u hu hg
-  apply tendsto_quantile_of_continuousWithinAt μ ν hD hcdf hu
-  by_contra hc
-  exact hg ⟨hu, hc⟩
-
-private theorem map_invFun_of_map_eq {S : Type*} [MeasurableSpace S] [Nonempty S]
-    {g : S → ℝ} (hg : MeasurableEmbedding g) (μ : Measure ℝ) (ν : Measure S)
-    {Z : ℝ → ℝ} (hZ : AEMeasurable Z μ) (hZlaw : μ.map Z = ν.map g) :
-    μ.map (hg.invFun ∘ Z) = ν := by
-  rw [← AEMeasurable.map_map_of_aemeasurable hg.measurable_invFun.aemeasurable hZ, hZlaw]
-  rw [Measure.map_map hg.measurable_invFun hg.measurable,
-    hg.leftInverse_invFun.id, Measure.map_id]
 
 private theorem ae_tendsto_invFun_quantile {S : Type*} [TopologicalSpace S]
     [MeasurableSpace S] [Nonempty S]
@@ -229,7 +153,8 @@ private theorem ae_tendsto_invFun_quantile {S : Type*} [TopologicalSpace S]
     exact ae_map_mem_range hg.measurableSet_range hg.measurable.aemeasurable
   have hq : ∀ᵐ u ∂μ, Tendsto (fun n => ((P n).map g : Measure ℝ).quantile u) atTop
       (𝓝 ((Q.map g : Measure ℝ).quantile u)) :=
-    ae_tendsto_quantile (fun n => ((P n).map g : Measure ℝ)) (Q.map g : Measure ℝ) hD hcdf
+    Measure.ae_tendsto_quantile_of_tendsto_cdf
+      (fun n => ((P n).map g : Measure ℝ)) (Q.map g : Measure ℝ) hD hcdf
   have hUr : ∀ᵐ u ∂μ, ∀ n, ((P n).map g : Measure ℝ).quantile u ∈ Set.range g :=
     ae_all_iff.mpr fun n => hrange (P n) (Measure.measurable_quantile _).aemeasurable
       (Measure.map_quantile_volume_Ioo _)
@@ -263,7 +188,7 @@ theorem exists_jointLaw_tendsto_ae_of_tendsto
   obtain ⟨g, hg, hcont, hreflect⟩ := exists_ae_continuous_real_encoding (Q : Measure S)
   have hlim : Tendsto (fun n => (P n).map g) atTop (𝓝 (Q.map g)) :=
     tendsto_map_of_ae_continuousAt h (fun _ => hg.measurable.aemeasurable) hcont
-  obtain ⟨D, hD, hcdf⟩ := exists_dense_cdf_tendsto hlim
+  obtain ⟨D, hD, hcdf⟩ := exists_dense_tendsto_cdf_of_tendsto hlim
   let μ : Measure ℝ := volume.restrict (Ioo 0 1)
   have : IsProbabilityMeasure μ := ⟨by simp [μ]⟩
   let U : ℕ → ℝ → ℝ := fun n => ((P n).map g : Measure ℝ).quantile
@@ -283,20 +208,22 @@ theorem exists_jointLaw_tendsto_ae_of_tendsto
   have hconv : ∀ᵐ u ∂μ, Tendsto (fun n => hg.invFun (U n u)) atTop
       (𝓝 (hg.invFun (V u))) := by
     simpa only [U, V, μ] using ae_tendsto_invFun_quantile g hg hreflect P Q hD hcdf
+  have hγ : (γ : Measure (S × (ℕ → S))) = μ.map Φ := by
+    simp only [γ, ProbabilityMeasure.coe_mk]
   refine ⟨γ, ?_, ?_, ?_⟩
-  · change (μ.map Φ).map Prod.fst = (Q : Measure S)
-    rw [Measure.map_map measurable_fst hΦ]
-    exact map_invFun_of_map_eq hg μ Q (Measure.measurable_quantile _).aemeasurable hVlaw
+  · rw [hγ, Measure.map_map measurable_fst hΦ]
+    exact MeasurableEmbedding.map_invFun_of_map_eq hg μ Q
+      (Measure.measurable_quantile _).aemeasurable hVlaw
   · intro n
-    change (μ.map Φ).map (fun p => p.2 n) = (P n : Measure S)
     have hn : Measurable (fun p : S × (ℕ → S) => p.2 n) :=
       (measurable_pi_apply n).comp measurable_snd
-    rw [Measure.map_map hn hΦ]
-    exact map_invFun_of_map_eq hg μ (P n) (Measure.measurable_quantile _).aemeasurable (hUlaw n)
+    rw [hγ, Measure.map_map hn hΦ]
+    exact MeasurableEmbedding.map_invFun_of_map_eq hg μ (P n)
+      (Measure.measurable_quantile _).aemeasurable (hUlaw n)
   · have hmeas : MeasurableSet {p : S × (ℕ → S) | Tendsto p.2 atTop (𝓝 p.1)} :=
       measurableSet_tendsto_fun
         (fun n => (measurable_pi_apply n).comp measurable_snd) measurable_fst
-    change ∀ᵐ p ∂(μ.map Φ), Tendsto p.2 atTop (𝓝 p.1)
+    rw [hγ]
     exact (ae_map_iff hΦ.aemeasurable hmeas).mpr hconv
 
 end MeasureTheory.ProbabilityMeasure

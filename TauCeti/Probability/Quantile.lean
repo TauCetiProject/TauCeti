@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.MeasureTheory.Function.Monotone
 public import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
 public import TauCeti.Probability.Cdf
@@ -65,6 +64,10 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   that the cumulative distribution function reaches;
 * `MeasureTheory.Measure.cdf_le_iff_quantile_le` — reversed pointwise comparison of two cdfs is
   equivalent to pointwise comparison of their interior quantiles;
+* `MeasureTheory.Measure.tendsto_quantile_of_continuousWithinAt` and
+  `MeasureTheory.Measure.ae_tendsto_quantile_of_tendsto_cdf` — deduce quantile convergence along
+  an arbitrary filter from pointwise cdf convergence on a dense set, either at a continuity point
+  of the limiting quantile or at almost every interior level;
 * `MeasureTheory.Measure.cdf_quantile` and `MeasureTheory.Measure.quantile_cdf` — the exact
   inverse laws, when the cumulative distribution function is continuous, respectively strictly
   increasing where its values lie strictly between `0` and `1`; together they give
@@ -362,6 +365,51 @@ theorem monotoneOn_quantile_of_nonempty (μ : Measure ℝ) :
 inverse. -/
 theorem monotoneOn_quantile (μ : Measure ℝ) : MonotoneOn μ.quantile (Ioo 0 1) :=
   (monotoneOn_quantile_of_nonempty μ).mono fun _ ht ↦ ⟨ht.1, nonempty_setOf_le_cdf μ ht.2⟩
+
+/-- Pointwise CDF convergence on a dense set gives quantile convergence along an arbitrary filter
+at an interior continuity point of the limiting quantile. -/
+theorem tendsto_quantile_of_continuousWithinAt {ι : Type*} {l : Filter ι}
+    (μ : ι → Measure ℝ) (ν : Measure ℝ) {D : Set ℝ} (hD : Dense D)
+    (hcdf : ∀ x ∈ D, Tendsto (fun i ↦ cdf (μ i) x) l (𝓝 (cdf ν x)))
+    {u : ℝ} (hu : u ∈ Ioo (0 : ℝ) 1)
+    (hcont : ContinuousWithinAt ν.quantile (Ioo 0 1) u) :
+    Tendsto (fun i ↦ (μ i).quantile u) l (𝓝 (ν.quantile u)) := by
+  apply tendsto_order.2
+  constructor
+  · intro x hx
+    obtain ⟨z, hzD, hxz, hzq⟩ := hD.exists_between hx
+    have hF : cdf ν z < u := by
+      by_contra h
+      exact (not_le_of_gt hzq) ((Measure.quantile_le_iff ν hu.1 hu.2).2 (le_of_not_gt h))
+    filter_upwards [(hcdf z hzD).eventually (gt_mem_nhds hF)] with i hi
+    apply hxz.trans
+    exact lt_of_not_ge fun h ↦ (not_le_of_gt hi) ((Measure.quantile_le_iff (μ i) hu.1 hu.2).1 h)
+  · intro y hy
+    obtain ⟨z, hzD, hqz, hzy⟩ := hD.exists_between hy
+    have ht : Tendsto ν.quantile (𝓝[>] u) (𝓝 (ν.quantile u)) :=
+      (hcont.continuousAt (isOpen_Ioo.mem_nhds hu)).tendsto.mono_left nhdsWithin_le_nhds
+    have hbelow := ht.eventually (gt_mem_nhds hqz)
+    have hone : ∀ᶠ v : ℝ in 𝓝[>] u, v < 1 :=
+      (eventually_lt_nhds hu.2).filter_mono nhdsWithin_le_nhds
+    obtain ⟨v, ⟨hqv, hv1⟩, huv⟩ := ((hbelow.and hone).and self_mem_nhdsWithin).exists
+    have hF : u < cdf ν z :=
+      huv.trans_le ((Measure.quantile_le_iff ν (hu.1.trans huv) hv1).1 hqv.le)
+    filter_upwards [(hcdf z hzD).eventually (lt_mem_nhds hF)] with i hi
+    exact ((Measure.quantile_le_iff (μ i) hu.1 hu.2).2 hi.le).trans_lt hzy
+
+/-- Pointwise CDF convergence on a dense set gives almost-everywhere quantile convergence along
+an arbitrary filter at the levels in the open unit interval. -/
+theorem ae_tendsto_quantile_of_tendsto_cdf {ι : Type*} {l : Filter ι}
+    (μ : ι → Measure ℝ) (ν : Measure ℝ) {D : Set ℝ} (hD : Dense D)
+    (hcdf : ∀ x ∈ D, Tendsto (fun i ↦ cdf (μ i) x) l (𝓝 (cdf ν x))) :
+    ∀ᵐ u ∂(volume.restrict (Ioo (0 : ℝ) 1)),
+      Tendsto (fun i ↦ (μ i).quantile u) l (𝓝 (ν.quantile u)) := by
+  filter_upwards [ae_restrict_mem measurableSet_Ioo,
+    (Measure.monotoneOn_quantile ν).countable_not_continuousWithinAt.ae_notMem
+      (volume.restrict (Ioo (0 : ℝ) 1))] with u hu hg
+  apply tendsto_quantile_of_continuousWithinAt μ ν hD hcdf hu
+  by_contra hc
+  exact hg ⟨hu, hc⟩
 
 /-- The mass strictly to the left of the quantile does not exceed the level: every point below
 the quantile has cumulative mass below the level. For `0 < t < 1`, together with
