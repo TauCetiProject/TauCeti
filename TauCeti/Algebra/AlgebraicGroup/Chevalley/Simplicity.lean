@@ -44,11 +44,6 @@ The excluded cases are not simple: `SL₂(𝔽₂)` and `SL₂(𝔽₃)` are sol
 `Sp₄(𝔽₂)`, isomorphic to the symmetric group on six letters, and `G₂(𝔽₂)` have a subgroup of
 index two.
 
-## Main definitions
-
-* `ChevalleyDatum.derivedCentralQuotientEquiv`: when `E(A)` is perfect, the derived central
-  quotient of `G(A)` is `E(A) / Z(E(A))`.
-
 ## Main results
 
 * `ChevalleyDatum.normalClosure_positivePoints_subgroupOf`: the normal closure of `U(A)` in `G(A)`
@@ -126,28 +121,6 @@ theorem normalClosure_positivePoints_subgroupOf :
     rw [map_mul, map_mul, map_inv]
     exact h
 
-/-! ### The derived central quotient -/
-
-/-- **The derived central quotient of `D.extendedElementarySubgroup A` is the elementary subgroup
-modulo its centre**, when the elementary subgroup is perfect: the equivalence induced by
-`D.commutatorExtendedElementarySubgroupEquiv A`, which reads an element of the derived subgroup as
-an elementary element. -/
-noncomputable def derivedCentralQuotientEquiv [Group.IsPerfect (D.elementarySubgroup A)] :
-    DerivedCentralQuotient (D.extendedElementarySubgroup A) ≃*
-      D.elementarySubgroup A ⧸ Subgroup.center (D.elementarySubgroup A) :=
-  QuotientGroup.congr _ _ (D.commutatorExtendedElementarySubgroupEquiv A)
-    (Subgroup.map_center_eq _)
-
-/-- The equivalence `D.derivedCentralQuotientEquiv A` sends the class of an element of the derived
-subgroup to the class of the same element, read in the elementary subgroup. -/
-@[simp]
-theorem derivedCentralQuotientEquiv_mk [Group.IsPerfect (D.elementarySubgroup A)]
-    (g : commutator (D.extendedElementarySubgroup A)) :
-    D.derivedCentralQuotientEquiv A (g : DerivedCentralQuotient (D.extendedElementarySubgroup A)) =
-      (D.commutatorExtendedElementarySubgroupEquiv A g :
-        D.elementarySubgroup A ⧸ Subgroup.center (D.elementarySubgroup A)) :=
-  (rfl)
-
 end CommRing
 
 section Field
@@ -223,11 +196,12 @@ theorem isSimpleGroup_derivedCentralQuotient [Group.IsPerfect (D.elementarySubgr
 
 /-- **The elementary Chevalley group modulo its centre is simple**, over a field `K` over which
 it is perfect: it is the derived central quotient of `D.extendedElementarySubgroup K`, by
-`D.derivedCentralQuotientEquiv K`. -/
+`TauCeti.DerivedCentralQuotient.equivOfCommutatorEq`. -/
 theorem isSimpleGroup_elementarySubgroup_quotient_center
     [Group.IsPerfect (D.elementarySubgroup K)] :
     IsSimpleGroup (D.elementarySubgroup K ⧸ Subgroup.center (D.elementarySubgroup K)) :=
-  (D.derivedCentralQuotientEquiv K).isSimpleGroup_congr.mp
+  (DerivedCentralQuotient.equivOfCommutatorEq
+    (D.commutator_extendedElementarySubgroup_self K)).isSimpleGroup_congr.mp
     (D.isSimpleGroup_derivedCentralQuotient K)
 
 end Field
