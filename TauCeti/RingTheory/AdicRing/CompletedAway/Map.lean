@@ -102,17 +102,9 @@ include hφ in
 /-- A continuous homomorphism `φ` carries the inclusion `D(g) ⊆ D(f)` of basic open sets of
 `Spf A` to the inclusion `D(φ g) ⊆ D(φ f)` of basic open sets of `Spf B`. -/
 theorem map_mem_radical (h : g ∈ (Ideal.span {f} ⊔ IsAdicRing.ideal A).radical) :
-    φ g ∈ (Ideal.span {φ f} ⊔ IsAdicRing.ideal B).radical := by
-  have hI := (IsAdicRing.ideal_spec A).2.1.map_le_radical_of_continuous
-    (IsAdicRing.ideal_spec B).2.1 hφ
-  refine (?_ : ((Ideal.span {f} ⊔ IsAdicRing.ideal A).map φ).radical ≤ _)
-    (Ideal.map_radical_le φ (Ideal.mem_map_of_mem φ h))
-  rw [Ideal.map_sup, Ideal.map_span, Set.image_singleton]
-  calc (Ideal.span {φ f} ⊔ (IsAdicRing.ideal A).map φ).radical
-      ≤ (Ideal.span {φ f} ⊔ (IsAdicRing.ideal B).radical).radical :=
-        Ideal.radical_mono (sup_le_sup_left hI _)
-    _ = (Ideal.span {φ f} ⊔ IsAdicRing.ideal B).radical := by
-      rw [Ideal.radical_sup, Ideal.radical_idem, ← Ideal.radical_sup]
+    φ g ∈ (Ideal.span {φ f} ⊔ IsAdicRing.ideal B).radical :=
+  mem_radical_of_isUnit_algebraMap <| by
+    simpa using (isUnit_algebraMap_of_mem_radical h).map (map φ hφ g)
 
 /-- The maps of completed localisations induced by `φ` commute with the restriction maps. -/
 theorem map_restrict (h : g ∈ (Ideal.span {f} ⊔ IsAdicRing.ideal A).radical)
