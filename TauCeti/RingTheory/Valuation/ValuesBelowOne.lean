@@ -69,7 +69,7 @@ theorem encard_range_inter_Ico_le_iff :
     by_contra! hlt
     -- `v a` and the `n` values `v t ^ i`, `1 ≤ i ≤ n`, are `n + 1` values in `[v a, 1)`.
     have hpow : ∀ i ∈ Set.Icc 1 n, v a < v t ^ i ∧ v t ^ i < 1 := fun i hi ↦
-      ⟨hlt.trans_le (pow_le_pow_right_of_le_one' ht.le hi.2),
+      ⟨hlt.trans_le (pow_le_pow_right_of_le_one ht.le hi.2),
         pow_lt_one₀ zero_le ht (Nat.one_le_iff_ne_zero.1 hi.1)⟩
     have hinj : Set.InjOn (v t ^ ·) (Set.Icc 1 n) := by
       intro i hi j _ hij
