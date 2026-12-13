@@ -19,7 +19,7 @@ Let `G` be a simple graph on a finite type `V`. A configuration `x : V → Bool`
 `SimpleGraph.isingGibbs G β` at inverse temperature `β` is the Gibbs law `TauCeti.gibbs` of the
 Ising energy `TauCeti.ising (-(1 / 2) • G.adjMatrix ℝ) 0`. The energy sums over ordered pairs,
 so the factor `1 / 2` makes it count each edge once: it is
-`-(1 / 2) * ∑ v, spin x v * G.neighborSum x v` (`SimpleGraph.ising_neg_half_adjMatrix`), where
+`-(1 / 2) * ∑ v, spin x v * G.neighborSum x v` (`SimpleGraph.ising_neg_half_smul_adjMatrix`), where
 `G.neighborSum x v` is the sum of the spins of the neighbours of `v`.
 
 ## Main definitions
@@ -122,7 +122,7 @@ theorem abs_neighborSum_le_maxDegree (x : V → Bool) (v : V) :
 
 /-- The Ising energy of the graph is minus half the sum over the vertices of the spin times the
 sum of the spins of the neighbours: it counts each edge once. -/
-theorem ising_neg_half_adjMatrix (x : V → Bool) :
+theorem ising_neg_half_smul_adjMatrix (x : V → Bool) :
     ising (-(1 / 2 : ℝ) • G.adjMatrix ℝ) 0 x = -(1 / 2) * ∑ v, spin x v * G.neighborSum x v := by
   simp only [ising_def, neighborSum_eq_adjMatrix_mulVec, Matrix.mulVec, dotProduct,
     Matrix.smul_apply, smul_eq_mul, Pi.zero_apply, zero_mul, sum_const_zero, add_zero, mul_sum]
@@ -137,7 +137,7 @@ theorem isingGibbs_singleton [DecidableEq V] [MeasurableSpace (V → Bool)]
       ∑ y, exp (β * (∑ v, spin y v * G.neighborSum y v) / 2)) := by
   have h (y : V → Bool) : -(β * ising (-(1 / 2 : ℝ) • G.adjMatrix ℝ) 0 y) =
       β * (∑ v, spin y v * G.neighborSum y v) / 2 := by
-    rw [ising_neg_half_adjMatrix]
+    rw [ising_neg_half_smul_adjMatrix]
     ring
   simp only [isingGibbs_def, gibbs_singleton, h]
 
@@ -166,7 +166,7 @@ theorem ising_update_true_sub_ising_update_false [DecidableEq V] (x : V → Bool
       Pi.single_eq_of_ne (G.ne_of_adj ((G.mem_neighborFinset v w).1 hw)).symm 1
   have hU (y : V → Bool) : ising (-(1 / 2 : ℝ) • G.adjMatrix ℝ) 0 y =
       -(1 / 2) * (spin y ⬝ᵥ (G.adjMatrix ℝ *ᵥ spin y)) := by
-    rw [ising_neg_half_adjMatrix, dotProduct]
+    rw [ising_neg_half_smul_adjMatrix, dotProduct]
     simp only [neighborSum_eq_adjMatrix_mulVec]
   rw [hU, hU, ht, Matrix.mulVec_sub, Matrix.mulVec_smul, dotProduct_sub, sub_dotProduct,
     sub_dotProduct, dotProduct_smul, smul_dotProduct, smul_dotProduct, dotProduct_smul, hfe, hef,
