@@ -267,9 +267,9 @@ private theorem exists_contDiffOn_sectionSymbolAdjoint_frameMatrix
   -- Composition of complex-linear operators is real-bilinear, hence smooth.
   have hmid : ContDiffOn ℝ ∞ (fun q ↦ (KE (e.symm q.1)).inverse ∘L
       ContinuousLinearMap.adjoint ((LE.arrowCongr LF) (A q)) ∘L KF (e.symm q.1)) O := by
-    simpa using (((ContinuousLinearMap.compL ℂ _ _ _).bilinearRestrictScalars ℝ).contDiff
+    simpa using (((ContinuousLinearMap.compL ℂ _ _ _).bilinearRestrictScalars ℝ ℝ).contDiff
       |>.comp_contDiffOn ((hK hKE fun x hx ↦ (hUb hx).1).clm_inverse hKEinv)).clm_apply
-      ((((ContinuousLinearMap.compL ℂ _ _ _).bilinearRestrictScalars ℝ).contDiff
+      ((((ContinuousLinearMap.compL ℂ _ _ _).bilinearRestrictScalars ℝ ℝ).contDiff
         |>.comp_contDiffOn hB).clm_apply (hK hKF fun x hx ↦ (hUb hx).2))
   refine ⟨U, hφ1, fun q ↦ (LF.arrowCongr LE).symm ((KE (e.symm q.1)).inverse ∘L
       ContinuousLinearMap.adjoint ((LE.arrowCongr LF) (A q)) ∘L KF (e.symm q.1)),
