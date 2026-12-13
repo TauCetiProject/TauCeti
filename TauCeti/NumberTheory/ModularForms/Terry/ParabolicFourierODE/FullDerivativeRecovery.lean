@@ -48,7 +48,9 @@ theorem IsRealAnalytic.verticalField_isRealAnalytic {F : ℍ → ι → ℂ}
   have hambient : AnalyticOnNhd ℝ
       (fun z : ℂ ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) z I)
       UpperHalfPlane.upperHalfPlaneSet :=
-    (ContinuousLinearMap.apply ℝ (ι → ℂ) I).comp_analyticOnNhd hF.fderiv
+    (ContinuousLinearMap.apply ℝ (ι → ℂ) I).comp_analyticOnNhd
+      (isRealAnalytic_iff.mp hF).fderiv
+  rw [isRealAnalytic_iff]
   intro z hz
   apply (hambient z hz).congr
   filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz] with u hu
@@ -60,6 +62,7 @@ theorem IsRealAnalytic.verticalField_isRealAnalytic {F : ℍ → ι → ℂ}
 theorem IsParabolicCovariant.verticalField {F : ℍ → ι → ℂ} {w : ℝ}
     {A : Matrix ι ι ℂ} (hF : IsRealAnalytic F) (hcov : IsParabolicCovariant w A F) :
     IsParabolicCovariant w A (verticalField F) := by
+  rw [isParabolicCovariant_iff] at hcov ⊢
   intro x y hy
   rw [verticalField_ofComplex (x + w) hy, verticalField_ofComplex x hy]
   have heq : (fun t : ℝ ↦ monodromy A *ᵥ

@@ -44,7 +44,7 @@ theorem IsRealAnalytic.gaugeVerticalDerivative_contDiffAt {F : ℍ → ι → �
   have hz : z ∈ UpperHalfPlane.upperHalfPlaneSet := by
     simpa [z, UpperHalfPlane.upperHalfPlaneSet] using hp
   have hFz : ContDiffAt ℝ ∞ (F ∘ UpperHalfPlane.ofComplex) z :=
-    hF.contDiffOn_of_completeSpace.contDiffAt
+    (isRealAnalytic_iff.mp hF).contDiffOn_of_completeSpace.contDiffAt
       (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz)
   have hmap : ContDiffAt ℝ ∞ (fun q : ℝ × ℝ ↦ (q.2 : ℂ) + (q.1 : ℂ) * I) p :=
     ((Complex.ofRealCLM.contDiff.comp contDiff_snd).add
@@ -186,7 +186,7 @@ theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalDerivative {F : ℍ
   have hvIntegral : (∫ x in (0 : ℝ)..w, v x) =
       c • (B *ᵥ ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x) := by
     rw [hvEq, intervalIntegral.integral_smul,
-      intervalIntegral_const_mulVec B hgI]
+      Matrix.intervalIntegral_const_mulVec B hgI]
   have hzero := hF.integral_gaugeHorizontalDerivative_eq_zero hw hcov n hy
   change (∫ x in (0 : ℝ)..w, v x + r x) = 0 at hzero
   rw [intervalIntegral.integral_add hv hr, hvIntegral] at hzero
@@ -289,11 +289,11 @@ theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalSecondDerivative
   have haIntegral : (∫ x in (0 : ℝ)..w, a x) =
       c ^ 2 • (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x) := by
     rw [haEq, intervalIntegral.integral_smul,
-      intervalIntegral_const_mulVec (B ^ 2) hgI]
+      Matrix.intervalIntegral_const_mulVec (B ^ 2) hgI]
   have hqIntegral : (∫ x in (0 : ℝ)..w, q x) =
       -(c ^ 2 • (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x)) := by
     rw [hqEq, intervalIntegral.integral_smul,
-      intervalIntegral_const_mulVec B hdI, hdIntegral]
+      Matrix.intervalIntegral_const_mulVec B hdI, hdIntegral]
     rw [Matrix.mulVec_smul, Matrix.mulVec_mulVec, ← pow_two]
     dsimp [c]
     module
@@ -415,6 +415,7 @@ theorem IsRealAnalytic.integral_coordinate_eq {F : ℍ → ι → ℂ}
   have hzero : (∫ x in (0 : ℝ)..w, H2 x + V2 x + α • V1 x - β • H1 x) = 0 := by
     rw [intervalIntegral.integral_congr fun x _hx ↦ hcoord x,
       intervalIntegral.integral_zero]
+  -- Reassociate the pointwise expression as function-space operations so the integral API applies.
   change (∫ x in (0 : ℝ)..w, ((H2 + V2 + α • V1) - β • H1) x) = 0 at hzero
   have hzero' :
       ((∫ x in (0 : ℝ)..w, H2 x) + (∫ x in (0 : ℝ)..w, V2 x) +
@@ -454,10 +455,12 @@ theorem IsRealAnalytic.integral_coordinate_eq {F : ℍ → ι → ℂ}
       _ = 0 := hzero
   rw [hF.integral_gaugeKernel_mulVec_horizontalSecondDerivative hw hcov n hy,
     hF.integral_gaugeKernel_mulVec_horizontalDerivative hw hcov n hy] at hzero'
+  -- Unfold the local names in the public target before normalizing its matrix coefficients.
   change _ = _
   dsimp [B, α, β] at hzero' ⊢
   push_cast at hzero' ⊢
   ext i
+  -- Reduce the vector identity componentwise; the following simp set makes every coercion explicit.
   change _ = _ at hzero' ⊢
   simp only [Matrix.sub_mulVec, Matrix.smul_mulVec, Pi.sub_apply, Pi.add_apply,
     Pi.smul_apply, smul_eq_mul] at hzero' ⊢

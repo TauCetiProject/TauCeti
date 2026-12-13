@@ -220,30 +220,8 @@ is the normal estimate obtained from two horizontal integrations by parts. -/
 theorem IsRealAnalytic.summable_norm_modeCoeff_apply {F : ℍ → ι → ℂ}
     (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w) {A : Matrix ι ι ℂ}
     (hcov : IsParabolicCovariant w A F) {y : ℝ} (hy : 0 < y) (i : ι) :
-    Summable (fun n : ℤ ↦ ‖modeCoeff w (modeMatrix w A n) F y i‖) := by
-  let p : ℝ → ℂ := fun x ↦ gaugeIntegrand (modeMatrix w A 0) F y x i
-  have hp : Function.Periodic p w := fun x ↦ by
-    exact congrFun (hcov.gaugeIntegrand_add_width hw.ne' 0 x y hy) i
-  have : Fact (0 < w) := ⟨hw⟩
-  have hsmooth : ContDiff ℝ ∞ p :=
-    contDiff_pi.1 (hF.gaugeIntegrand_contDiff (modeMatrix w A 0) hy) i
-  have hlift : ContDiff ℝ 2 (fun x : ℝ ↦ hp.lift x) := by
-    simpa only [Function.Periodic.lift_coe] using hsmooth.of_le (by simp)
-  obtain ⟨C, hC⟩ := TauCeti.exists_abs_pow_mul_norm_fourierCoeff_le hlift
-  have hnorm : Summable (fun n : ℤ ↦ ‖AddCircle.fourierCoeff hp.lift n‖) := by
-    refine ((Real.summable_one_div_int_pow.mpr one_lt_two).mul_left C).of_norm_bounded_eventually ?_
-    filter_upwards [Filter.eventually_cofinite_ne 0] with n hn
-    have hn2 : 0 < (n : ℝ) ^ 2 := by positivity
-    have hnC := hC n
-    rw [pow_abs, abs_of_pos hn2] at hnC
-    simpa only [Real.norm_eq_abs, abs_norm, mul_one_div] using
-      (show ‖AddCircle.fourierCoeff hp.lift n‖ ≤ C / (n : ℝ) ^ 2 by
-        rwa [le_div_iff₀ hn2, mul_comm])
-  refine hnorm.congr fun n ↦ ?_
-  congr 1
-  rw [fourierCoeff_eq_fourierCoeffOn 0]
-  simpa only [zero_add, Function.Periodic.lift_coe, p] using
-    (hF.modeCoeff_apply_eq_fourierCoeffOn hw A hy n i).symm
+    Summable (fun n : ℤ ↦ ‖modeCoeff w (modeMatrix w A n) F y i‖) :=
+  (hF.summable_modeCoeff_apply hw hcov hy i).norm
 
 /-- On one closed width interval, the scalar Fourier series of the common zero-mode gauge
 recovers each coordinate pointwise. -/

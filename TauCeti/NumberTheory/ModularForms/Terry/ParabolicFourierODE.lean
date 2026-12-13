@@ -27,15 +27,29 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The exact matrix differential operator forced by the native weight-Laplacian sign convention.
 It is intentionally defined on all real `y`; the mode equation is asserted only for `y > 0`. -/
-@[expose] public def modeOperator (k : ℝ) (B : Matrix ι ι ℂ) (v : ℝ → ι → ℂ) (y : ℝ) : ι → ℂ :=
+public def modeOperator (k : ℝ) (B : Matrix ι ι ℂ) (v : ℝ → ι → ℂ) (y : ℝ) : ι → ℂ :=
   deriv (deriv v) y +
     ((k / y : ℝ) : ℂ) • deriv v y +
       ((2 * (Real.pi : ℂ) * k / y) • B - (4 * (Real.pi : ℂ) ^ 2) • (B ^ 2)) *ᵥ v y
 
 /-- A coefficient function solves the parabolic matrix mode equation when the exact operator
 vanishes at every positive height. -/
-@[expose] public def IsModeSolution (k : ℝ) (B : Matrix ι ι ℂ) (v : ℝ → ι → ℂ) : Prop :=
+public def IsModeSolution (k : ℝ) (B : Matrix ι ι ℂ) (v : ℝ → ι → ℂ) : Prop :=
   ∀ y, 0 < y → modeOperator k B v y = 0
+
+/-- Defining formula for the parabolic matrix mode operator. -/
+theorem modeOperator_apply (k : ℝ) (B : Matrix ι ι ℂ) (v : ℝ → ι → ℂ) (y : ℝ) :
+    modeOperator k B v y =
+      deriv (deriv v) y +
+        ((k / y : ℝ) : ℂ) • deriv v y +
+          ((2 * (Real.pi : ℂ) * k / y) • B -
+            (4 * (Real.pi : ℂ) ^ 2) • (B ^ 2)) *ᵥ v y :=
+  modeOperator.eq_1 k B v y
+
+/-- Characterization of solutions to the parabolic matrix mode equation. -/
+theorem isModeSolution_iff {k : ℝ} {B : Matrix ι ι ℂ} {v : ℝ → ι → ℂ} :
+    IsModeSolution k B v ↔ ∀ y, 0 < y → modeOperator k B v y = 0 :=
+  Iff.rfl
 
 /-- Every coefficient extracted from an actual real-analytic, weight-harmonic parabolically
 covariant function solves the exact matrix mode equation. -/
@@ -45,7 +59,7 @@ theorem IsRealAnalytic.modeCoeff_isModeSolution {F : ℍ → ι → ℂ}
     (n : ℤ) : IsModeSolution k (modeMatrix w A n)
       (modeCoeff w (modeMatrix w A n) F) := by
   intro y hy
-  rw [modeOperator, hF.second_deriv_modeCoeff w (modeMatrix w A n) hy,
+  rw [modeOperator_apply, hF.second_deriv_modeCoeff w (modeMatrix w A n) hy,
     hF.deriv_modeCoeff w (modeMatrix w A n) hy]
   let B := modeMatrix w A n
   let M : Matrix ι ι ℂ :=

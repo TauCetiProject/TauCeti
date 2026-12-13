@@ -9,15 +9,15 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Basic
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.Analysis.Matrix.Normed
-public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+public import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
+public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Matrix
 import Mathlib.Analysis.PSeries
 public import Mathlib.MeasureTheory.SpecificCodomains.Pi
 public import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Matrix.Exponential.ContDiff
 import TauCeti.Analysis.Matrix.ContDiff
-import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
@@ -46,12 +46,25 @@ variable {ι : Type*} [Fintype ι]
 
 /-- Real analyticity of a vector-valued function on the upper half-plane, expressed in the
 native ambient-complex coordinates used by the weight Laplacian. -/
-@[expose] public def IsRealAnalytic (F : ℍ → ι → ℂ) : Prop :=
+public def IsRealAnalytic (F : ℍ → ι → ℂ) : Prop :=
   AnalyticOnNhd ℝ (F ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet
 
+/-- Characterization of real analyticity in the ambient-complex coordinates. -/
+theorem isRealAnalytic_iff {F : ℍ → ι → ℂ} :
+    IsRealAnalytic F ↔
+      AnalyticOnNhd ℝ (F ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet :=
+  Iff.rfl
+
 /-- The actual componentwise native weight-Laplacian equation. -/
-@[expose] public def IsWeightHarmonic (k : ℝ) (F : ℍ → ι → ℂ) : Prop :=
+public def IsWeightHarmonic (k : ℝ) (F : ℍ → ι → ℂ) : Prop :=
   ∀ i z, UpperHalfPlane.weightLaplacian k (fun τ ↦ F τ i) z = 0
+
+omit [Fintype ι] in
+/-- Characterization of the componentwise native weight-Laplacian equation. -/
+theorem isWeightHarmonic_iff {k : ℝ} {F : ℍ → ι → ℂ} :
+    IsWeightHarmonic k F ↔
+      ∀ i z, UpperHalfPlane.weightLaplacian k (fun τ ↦ F τ i) z = 0 :=
+  Iff.rfl
 
 /-- Sampling a real-analytic upper-half-plane function at `x + i y` is jointly smooth in
 `(y, x)` on the positive-height half-plane. -/
@@ -63,7 +76,7 @@ theorem IsRealAnalytic.contDiffOn_sample {F : ℍ → ι → ℂ} (hF : IsRealAn
       (Ioi 0 ×ˢ (Set.univ : Set ℝ)) := by
     exact ((Complex.ofRealCLM.contDiff.comp contDiff_snd).add
       ((Complex.ofRealCLM.contDiff.comp contDiff_fst).mul contDiff_const)).contDiffOn
-  apply hF.contDiffOn_of_completeSpace.comp hmap
+  apply (isRealAnalytic_iff.mp hF).contDiffOn_of_completeSpace.comp hmap
   intro p hp
   simpa [UpperHalfPlane.upperHalfPlaneSet] using hp.1
 
@@ -101,7 +114,7 @@ theorem IsRealAnalytic.hasDerivAt_horizontalDerivative {F : ℍ → ι → ℂ}
   have hz : z ∈ UpperHalfPlane.upperHalfPlaneSet := by
     simpa [z, UpperHalfPlane.upperHalfPlaneSet] using hy
   have hcont : ContDiffAt ℝ ∞ (F ∘ UpperHalfPlane.ofComplex) z :=
-    hF.contDiffOn_of_completeSpace.contDiffAt
+    (isRealAnalytic_iff.mp hF).contDiffOn_of_completeSpace.contDiffAt
       (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz)
   have hout : HasFDerivAt
       (fun u : ℂ ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) u 1)
@@ -147,7 +160,7 @@ theorem IsRealAnalytic.hasDerivAt_verticalDerivative {F : ℍ → ι → ℂ}
   have hz : z ∈ UpperHalfPlane.upperHalfPlaneSet := by
     simpa [z, UpperHalfPlane.upperHalfPlaneSet] using hy
   have hcont : ContDiffAt ℝ ∞ (F ∘ UpperHalfPlane.ofComplex) z :=
-    hF.contDiffOn_of_completeSpace.contDiffAt
+    (isRealAnalytic_iff.mp hF).contDiffOn_of_completeSpace.contDiffAt
       (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz)
   have hout : HasFDerivAt
       (fun u : ℂ ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) u I)
@@ -171,7 +184,7 @@ theorem IsWeightHarmonic.coordinate_eq {F : ℍ → ι → ℂ} (hF : IsRealAnal
   have hz : z ∈ UpperHalfPlane.upperHalfPlaneSet := by
     simpa [UpperHalfPlane.upperHalfPlaneSet] using him
   have hcont : ContDiffAt ℝ 2 (F ∘ UpperHalfPlane.ofComplex) z :=
-    (hF.contDiffOn_of_completeSpace.contDiffAt
+    ((isRealAnalytic_iff.mp hF).contDiffOn_of_completeSpace.contDiffAt
       (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz)).of_le
         (show (2 : ℕ∞ω) ≤ ∞ by simp)
   have hΔvec : Δ (F ∘ UpperHalfPlane.ofComplex) z =
@@ -226,64 +239,24 @@ theorem IsWeightHarmonic.coordinate_eq {F : ℍ → ι → ℂ} (hF : IsRealAnal
 
 variable [DecidableEq ι]
 
-omit [DecidableEq ι] in
-/-- A fixed complex matrix can be moved through an interval integral of vectors. -/
-theorem intervalIntegral_const_mulVec (M : Matrix ι ι ℂ) {u : ℝ → ι → ℂ}
-    {a b : ℝ} (hu : IntervalIntegrable u MeasureTheory.volume a b) :
-    (∫ x in a..b, M *ᵥ u x) = M *ᵥ ∫ x in a..b, u x := by
-  let L : (ι → ℂ) →L[ℂ] (ι → ℂ) := LinearMap.toContinuousLinearMap M.mulVecLin
-  simpa only [L, LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply] using
-    L.intervalIntegral_comp_comm hu
-
 /-- The prescribed parabolic monodromy `exp (2 π i A)`. -/
 @[expose] public def monodromy (A : Matrix ι ι ℂ) : Matrix ι ι ℂ :=
   NormedSpace.exp ((2 * (Real.pi : ℂ) * I) • A)
 
-/-- An integral scalar turn has trivial matrix exponential. -/
-theorem exp_int_two_pi_I_smul_one (n : ℤ) :
-    NormedSpace.exp
-        (((n : ℂ) * (2 * (Real.pi : ℂ) * I)) • (1 : Matrix ι ι ℂ)) = 1 := by
-  have hdiag : ((n : ℂ) * (2 * (Real.pi : ℂ) * I)) • (1 : Matrix ι ι ℂ) =
-      Matrix.diagonal (fun _ : ι ↦ (n : ℂ) * (2 * (Real.pi : ℂ) * I)) := by
-    ext i j
-    by_cases hij : i = j
-    · subst j
-      simp
-    · simp [hij]
-  rw [hdiag, Matrix.exp_diagonal]
-  ext i j
-  by_cases hij : i = j
-  · subst j
-    simp only [Matrix.diagonal_apply_eq, Pi.coe_exp, Matrix.one_apply]
-    rw [← Complex.exp_eq_exp_ℂ, Complex.exp_int_mul_two_pi_mul_I]
-    simp
-  · simp [hij]
-
-/-- Exponentiating a scalar matrix gives the scalar exponential times the identity. -/
-theorem exp_smul_one (c : ℂ) :
-    NormedSpace.exp (c • (1 : Matrix ι ι ℂ)) = (Complex.exp c) • 1 := by
-  have hdiag : c • (1 : Matrix ι ι ℂ) = Matrix.diagonal (fun _ : ι ↦ c) := by
-    ext i j
-    by_cases hij : i = j
-    · subst j
-      simp
-    · simp [hij]
-  rw [hdiag, Matrix.exp_diagonal]
-  ext i j
-  by_cases hij : i = j
-  · subst j
-    simp only [Matrix.diagonal_apply_eq, Pi.coe_exp, Matrix.smul_apply, Matrix.one_apply,
-      smul_eq_mul]
-    rw [← Complex.exp_eq_exp_ℂ]
-    simp
-  · simp [hij]
-
 /-- Covariance under translation by the positive cusp width.  This is stated directly for the
 actual upper-half-plane function, without introducing a second modular-form carrier. -/
-@[expose] public def IsParabolicCovariant (w : ℝ) (A : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) : Prop :=
+public def IsParabolicCovariant (w : ℝ) (A : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) : Prop :=
   ∀ x y : ℝ, 0 < y →
     F (UpperHalfPlane.ofComplex (((x + w : ℝ) : ℂ) + (y : ℂ) * I)) =
       monodromy A *ᵥ F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I))
+
+/-- Characterization of covariance under translation by the cusp width. -/
+theorem isParabolicCovariant_iff {w : ℝ} {A : Matrix ι ι ℂ} {F : ℍ → ι → ℂ} :
+    IsParabolicCovariant w A F ↔
+      ∀ x y : ℝ, 0 < y →
+        F (UpperHalfPlane.ofComplex (((x + w : ℝ) : ℂ) + (y : ℂ) * I)) =
+          monodromy A *ᵥ F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I)) :=
+  Iff.rfl
 
 /-- The shifted frequency matrix `Bₙ = (n I + A) / w`. -/
 @[expose] public def modeMatrix (w : ℝ) (A : Matrix ι ι ℂ) (n : ℤ) : Matrix ι ι ℂ :=
@@ -328,7 +301,7 @@ theorem gaugeKernel_modeMatrix_eq (w : ℝ) (A : Matrix ι ι ℂ) (n : ℤ) (x 
     ((Commute.one_left (modeMatrix w A 0)).smul_left s).smul_right d
   rw [gaugeKernel, show (-2 * (Real.pi : ℂ) * I * (x : ℂ)) • modeMatrix w A n =
       d • modeMatrix w A n by rfl, hsplit, Matrix.exp_add_of_commute _ _ hcomm,
-    exp_smul_one, Matrix.smul_mul, Matrix.one_mul]
+    Matrix.exp_smul_one, Matrix.smul_mul, Matrix.one_mul]
   congr 2
   dsimp [s, d]
   rw [div_eq_mul_inv]
@@ -356,7 +329,7 @@ theorem modeKernel_modeMatrix_eq (w : ℝ) (A : Matrix ι ι ℂ) (n : ℤ) (x :
     ((Commute.one_left (modeMatrix w A 0)).smul_left s).smul_right d
   rw [modeKernel, show (2 * (Real.pi : ℂ) * I * (x : ℂ)) • modeMatrix w A n =
       d • modeMatrix w A n by rfl, hsplit, Matrix.exp_add_of_commute _ _ hcomm,
-    exp_smul_one, Matrix.smul_mul, Matrix.one_mul]
+    Matrix.exp_smul_one, Matrix.smul_mul, Matrix.one_mul]
   congr 2
   dsimp [s, d]
   rw [div_eq_mul_inv]
@@ -398,7 +371,7 @@ theorem gaugeKernel_add_width_mul_monodromy {w : ℝ} (hw : w ≠ 0)
   rw [gaugeKernel, monodromy, hsplit, Matrix.exp_add_of_commute _ _ hxx,
     Matrix.mul_assoc, ← Matrix.exp_add_of_commute _ _ hwA, hcancel]
   dsimp [c]
-  rw [exp_int_two_pi_I_smul_one (-n), Matrix.mul_one]
+  rw [Matrix.exp_int_two_pi_I_smul_one (-n), Matrix.mul_one]
   dsimp [B, gaugeKernel]
   congr 2
   ring
