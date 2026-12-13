@@ -81,7 +81,8 @@ theorem MemLp.integral_prod_left [IsFiniteMeasure ν] (hp : 1 ≤ p)
     rcases eq_or_ne p ∞ with rfl | hp_top
     · simp
     · exact sub_nonneg.2 (inv_le_one_of_one_le₀ (by simpa using ENNReal.toReal_mono hp_top hp))
-  exact memLp_iff.mpr <| (eLpNorm_integral_prod_left_le' hp f).trans_lt <|
+  exact (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr <|
+    (eLpNorm_integral_prod_left_le' hp f).trans_lt <|
     ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg hexp (measure_ne_top ν Set.univ))
       hf.eLpNorm_lt_top
 
