@@ -22,8 +22,8 @@ positive, with rescaling a convergent sequence `(n : ℝ)⁻¹ • u n` along Eu
 `n / m`, with the bound `c / (1 - q)` on the limsup of a sequence with eventual
 `aᵢ₊₁ ≤ q aᵢ + c` and `0 ≤ q < 1`, provided some real `L` satisfies `L ≤ aᵢ` for arbitrarily
 large `i`, with series dominated by a geometric sequence `b / x ^ e`, with the decay of the
-inverse powers `((n + 1) ^ k)⁻¹` in an Archimedean ordered semifield, and with the stability of a
-limit under the correction `d / (n + 1)`.
+inverse powers `((n + 1) ^ k)⁻¹` in an Archimedean ordered semifield, with the stability of a
+limit under the correction `d / (n + 1)`, and with the limit of `C / n` from above for `0 < C`.
 
 ## Main results
 
@@ -57,6 +57,8 @@ limit under the correction `d / (n + 1)`.
 * `TauCeti.tendsto_inv_natCast_add_one_pow_atTop_nhds_zero`: for `k ≠ 0`, `((n + 1) ^ k)⁻¹ → 0`
   in an Archimedean linearly ordered semifield with the order topology.
 * `Filter.Tendsto.add_div_natCast_add_one`: if `r n → t`, then `r n + d / (n + 1) → t`.
+* `TauCeti.tendsto_const_div_atTop_nhdsGT_zero_nat`: `C / n → 0+` for `0 < C`. This refines
+  `tendsto_const_div_atTop_nhds_zero_nat`, which gives the limit in `𝓝 0`.
 
 The limsup bound follows `limsup_le_div_one_sub_of_le_mul_add` in B. Braams, `lean-NASC`,
 <https://github.com/bjbraams/lean-NASC>, file `NASC/DirectMethods/QR.lean`.
@@ -279,5 +281,16 @@ theorem _root_.Filter.Tendsto.add_div_natCast_add_one {𝕜 : Type*} [DivisionSe
     Tendsto (fun n : ℕ ↦ r n + d / ((n + 1 : ℕ) : 𝕜)) atTop (nhds t) := by
   simpa only [add_zero, Function.comp_def] using
     hr.add ((tendsto_const_div_atTop_nhds_zero_nat d).comp (tendsto_add_atTop_nat 1))
+
+open Topology in
+/-- For `0 < C`, `C / n` tends to `0` from above as the natural number `n` tends to infinity.
+
+The topology of `𝕜` must make the multiplication and the scalar action of `ℚ≥0` continuous. -/
+theorem tendsto_const_div_atTop_nhdsGT_zero_nat {𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [ContinuousSMul ℚ≥0 𝕜] [ContinuousMul 𝕜]
+    {C : 𝕜} (hC : 0 < C) :
+    Tendsto (fun n : ℕ ↦ C / n) atTop (𝓝[>] 0) :=
+  tendsto_nhdsWithin_iff.2 ⟨tendsto_const_div_atTop_nhds_zero_nat C,
+    (eventually_gt_atTop 0).mono fun _ hn ↦ div_pos hC (Nat.cast_pos.2 hn)⟩
 
 end TauCeti

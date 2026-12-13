@@ -9,7 +9,8 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Analysis.SpecificLimits.DivNatCast
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecificLimits.Basic
 
 /-!
 # The risk-neutral probability of the refined Cox-Ross-Rubinstein tree
@@ -207,8 +208,9 @@ private lemma tendsto_crrExpansion (hσ : σ ≠ 0) :
       (𝓝 (2 * σ)) := by
     simpa [div_eq_inv_mul] using hD.tendsto_slope_zero
   have hlim := hnum.div hD' (mul_ne_zero two_ne_zero hσ)
-  rw [show (12 * r ^ 2 - 4 * r * σ ^ 2 + σ ^ 4) / 24 / (2 * σ) =
-    (12 * r ^ 2 - 4 * r * σ ^ 2 + σ ^ 4) / (48 * σ) by ring] at hlim
+  have hc₃ : (12 * r ^ 2 - 4 * r * σ ^ 2 + σ ^ 4) / 24 / (2 * σ) =
+      (12 * r ^ 2 - 4 * r * σ ^ 2 + σ ^ 4) / (48 * σ) := by ring
+  rw [hc₃] at hlim
   refine hlim.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with h (hh : h ≠ 0)
   have hx : σ * h ≠ -(σ * h) := fun H => mul_ne_zero hσ hh (by linarith)
@@ -227,11 +229,8 @@ theorem tendsto_crrRiskNeutralProb_one (hσ : σ ≠ 0) :
     Tendsto (fun t : ℝ => (crrRiskNeutralProb r σ t 1 - 1 / 2 -
         (r - σ ^ 2 / 2) / (2 * σ) * Real.sqrt t) / (t * Real.sqrt t))
       (𝓝[>] 0) (𝓝 ((12 * r ^ 2 - 4 * r * σ ^ 2 + σ ^ 4) / (48 * σ))) := by
-  have hs : Tendsto Real.sqrt (𝓝[>] 0) (𝓝[≠] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · exact (Real.continuous_sqrt.tendsto' 0 0 Real.sqrt_zero).mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-      exact (Real.sqrt_pos.2 ht).ne'
+  have hs : Tendsto Real.sqrt (𝓝[>] 0) (𝓝[≠] 0) :=
+    Real.tendsto_sqrt_nhdsGT_zero.mono_right (nhdsGT_le_nhdsNE 0)
   refine ((tendsto_crrExpansion hσ).comp hs).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
   have h2 : Real.sqrt t ^ 2 = t := Real.sq_sqrt ht.le
@@ -274,7 +273,7 @@ theorem tendsto_crrRiskNeutralProb (hσ : σ ≠ 0) (hT : 0 < T) :
 theorem tendsto_crrRiskNeutralProb_half (hσ : σ ≠ 0) (hT : 0 < T) :
     Tendsto (fun N : ℕ => crrRiskNeutralProb r σ T N) atTop (𝓝 (1 / 2)) := by
   have hs : Tendsto Real.sqrt (𝓝[>] 0) (𝓝 0) :=
-    (Real.continuous_sqrt.tendsto' 0 0 Real.sqrt_zero).mono_left nhdsWithin_le_nhds
+    Real.tendsto_sqrt_nhdsGT_zero.mono_right nhdsWithin_le_nhds
   have h := ((tendsto_crrRiskNeutralProb_one_sub_half_div_sqrt (r := r) hσ).mul hs).const_add
     (1 / 2)
   rw [mul_zero, add_zero] at h
@@ -299,7 +298,8 @@ theorem tendsto_mul_two_mul_crrRiskNeutralProb_sub_one (hσ : σ ≠ 0) (hT : 0 
   · simp
   have h := ((tendsto_crrRiskNeutralProb_one_sub_half_div_sqrt (r := r) hσ).comp
     (tendsto_const_div_atTop_nhdsGT_zero_nat hT)).const_mul (2 * σ * T)
-  rw [show 2 * σ * T * ((r - σ ^ 2 / 2) / (2 * σ)) = (r - σ ^ 2 / 2) * T by field_simp] at h
+  have hc₁ : 2 * σ * T * ((r - σ ^ 2 / 2) / (2 * σ)) = (r - σ ^ 2 / 2) * T := by field_simp
+  rw [hc₁] at h
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with N hN
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
@@ -307,8 +307,8 @@ theorem tendsto_mul_two_mul_crrRiskNeutralProb_sub_one (hσ : σ ≠ 0) (hT : 0 
   have hNt : (N : ℝ) * Real.sqrt (T / N) = T / Real.sqrt (T / N) := by
     rw [eq_div_iff hpos.ne', mul_assoc, Real.mul_self_sqrt (div_pos hT hN').le]
     field_simp
-  rw [Function.comp_apply, ← crrRiskNeutralProb_eq_div_one,
-    show (N : ℝ) * (σ * Real.sqrt (T / N)) = σ * (N * Real.sqrt (T / N)) by ring, hNt]
+  have hσN : (N : ℝ) * (σ * Real.sqrt (T / N)) = σ * (N * Real.sqrt (T / N)) := by ring
+  rw [Function.comp_apply, ← crrRiskNeutralProb_eq_div_one, hσN, hNt]
   field_simp
 
 /-- `N x_N² · 4 q_N (1 - q_N) → σ² T` as `N → ∞`, with `x_N = σ √(T / N)` and `q_N` the
@@ -323,7 +323,8 @@ theorem tendsto_mul_sq_mul_four_mul_crrRiskNeutralProb_mul_one_sub (hT : 0 ≤ T
   · simp
   have hq := tendsto_crrRiskNeutralProb_half (r := r) hσ hT
   have h := ((hq.const_mul 4).mul (hq.const_sub 1)).const_mul (σ ^ 2 * T)
-  rw [show σ ^ 2 * T * (4 * (1 / 2) * (1 - 1 / 2)) = σ ^ 2 * T by ring] at h
+  have hlim : σ ^ 2 * T * (4 * (1 / 2) * (1 - 1 / 2)) = σ ^ 2 * T := by ring
+  rw [hlim] at h
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with N hN
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
