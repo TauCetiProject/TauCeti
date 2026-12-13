@@ -217,17 +217,21 @@ end BitPrefix
 
 section FairBits
 
-/-- Under independent fair bits, each atom of the first `n` bits has mass `2⁻¹ ^ n`. -/
-theorem measure_bitPrefix_preimage_singleton (hind : iIndepFun r μ)
-    (hfair : ∀ i b, μ (r i ⁻¹' {b}) = 2⁻¹) (n : ℕ) (e : Fin n → Bool) :
-    μ (bitPrefix r n ⁻¹' {e}) = 2⁻¹ ^ n := by
-  have hpre : bitPrefix r n ⁻¹' {e} =
-      ⋂ i ∈ (Finset.univ : Finset (Fin n)), (fun i : Fin n ↦ r i) i ⁻¹' {e i} := by
+/-- Finite independence and fairness through a horizon give uniform laws for all shorter
+prefixes. Bits after the horizon are unrestricted. -/
+theorem measure_bitPrefix_preimage_singleton {N : ℕ}
+    (hind : iIndepFun (fun i : Fin N ↦ r i) μ)
+    (hfair : ∀ i < N, ∀ b, μ (r i ⁻¹' {b}) = 2⁻¹)
+    {j : ℕ} (hj : j ≤ N) (e : Fin j → Bool) :
+    μ (bitPrefix r j ⁻¹' {e}) = 2⁻¹ ^ j := by
+  have hpre : bitPrefix r j ⁻¹' {e} =
+      ⋂ i ∈ (Finset.univ : Finset (Fin j)), r i ⁻¹' {e i} := by
     ext ω
     simp [funext_iff]
-  rw [hpre, (hind.precomp Fin.val_injective).measure_inter_preimage_eq_mul _
-    fun _ _ ↦ measurableSet_singleton _]
-  simp [hfair]
+  have hindj : iIndepFun (fun i : Fin j ↦ r i) μ := by
+    simpa only [Fin.val_castLE] using hind.precomp (Fin.castLE_injective hj)
+  rw [hpre, hindj.measure_inter_preimage_eq_mul _ fun _ _ ↦ measurableSet_singleton _]
+  simp [hfair, fun i : Fin j ↦ lt_of_lt_of_le i.isLt hj]
 
 /-- The first `n` bits are uniformly distributed on the sign cube as soon as each of their atoms
 has mass `2⁻¹ ^ n`. -/
@@ -244,7 +248,8 @@ theorem map_bitPrefix_eq_uniformOn (hr : ∀ i, Measurable (r i)) (hind : iIndep
     (hfair : ∀ i b, μ (r i ⁻¹' {b}) = 2⁻¹) (n : ℕ) :
     μ.map (bitPrefix r n) = uniformOn Set.univ :=
   map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton hr
-    (measure_bitPrefix_preimage_singleton hind hfair n)
+    (measure_bitPrefix_preimage_singleton (hind.precomp Fin.val_injective)
+      (fun i _ ↦ hfair i) (N := n) le_rfl)
 
 /-- Under independent fair bits, a function of the first `n` bits integrates over the atom with
 prefix `e` to `2⁻¹ ^ n` times its value at `e`. -/
@@ -255,7 +260,8 @@ theorem setIntegral_bitPrefix_preimage_singleton_comp [CompleteSpace E]
   rw [setIntegral_congr_fun
     (measurable_bitPrefix (n := n) (fun i ↦ hr i) (measurableSet_singleton e))
     fun ω (hω : bitPrefix r n ω = e) ↦ by rw [hω], setIntegral_const, measureReal_def,
-    measure_bitPrefix_preimage_singleton hind hfair]
+    measure_bitPrefix_preimage_singleton (hind.precomp Fin.val_injective)
+      (fun i _ ↦ hfair i) (N := n) le_rfl]
   simp
 
 /-- **Conditioning on the first `n` bits.** Under independent fair bits, the conditional

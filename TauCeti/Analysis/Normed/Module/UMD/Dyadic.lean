@@ -55,7 +55,8 @@ private theorem CubeBound.eLpNorm_scalarTransform_le_of_probability_binaryModel
     rw [uniformOn_univ] at h
     simpa only [Set.preimage, Set.mem_singleton_iff] using h.trans (by simp)
   obtain ⟨x, v, hnorm⟩ := hg.exists_eLpNorm_transform_eq_eLpNorm_paleyWalshProcess (𝕂 := 𝕜) hr
-    (fun j _ ↦ measure_bitPrefix_preimage_singleton hind hfair j)
+    (fun j _ ↦ measure_bitPrefix_preimage_singleton (hind.precomp Fin.val_injective)
+      (fun i _ ↦ hfair i) (N := j) le_rfl)
   let a (i : ℕ) : 𝕜 := if i ≤ N then c i else 1
   have ha (i : ℕ) : ‖a i‖ = 1 := by
     simp only [a]
