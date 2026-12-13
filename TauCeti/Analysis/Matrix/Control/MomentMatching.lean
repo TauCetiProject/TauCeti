@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Topology.Instances.Matrix
-public import TauCeti.LinearAlgebra.Matrix.Control.TransferFunction
-public import TauCeti.LinearAlgebra.Matrix.Krylov
+public import TauCeti.LinearAlgebra.Matrix.Control.MomentMatching
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Tactic.Module
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Topology.Algebra.Module.Matrix
 import TauCeti.Topology.Instances.Matrix
@@ -18,18 +18,19 @@ import TauCeti.Topology.Instances.Matrix
 /-!
 # Matching transfer-function moments by Krylov projection
 
-Write `G = (s • E - A)⁻¹` and `v = G *ᵥ (B *ᵥ b)`. The frequency derivatives of the response
-to `b` are the images under `C` of the Krylov vectors `(G * E) ^ j *ᵥ v`, scaled by
-`(-1)^j j!`. Each differentiation of the inverse inserts another factor of `G * E`.
+Suppose the pencil is invertible at `s`. Write `G = (s • E - A)⁻¹` and `v = G *ᵥ (B *ᵥ b)`.
+The frequency derivatives of the response to `b` are the images under `C` of the Krylov
+vectors `(G * E) ^ j *ᵥ v`, scaled by `(-1)^j j!`.
+Each differentiation of the inverse inserts another factor of `G * E`.
 
-If the trial space contains the first `k` Krylov vectors, each vector is the lift by `V`
-of its reduced counterpart. Indeed, each solve has the same pencil, so right tangential
-interpolation applies successively with a different right-hand side. Thus the first
-`k` moments match without any interpolation condition on the test space.
+If the reduced pencil is also invertible at `s` and the trial space contains the first `k`
+Krylov vectors, `Matrix.krylovMoment_eq_of_le_range` identifies each with the lift by `V`
+of its reduced counterpart. Thus the first `k` moments match without any interpolation
+condition on the test space.
 
 ## Main results
 
-* `Matrix.krylovMoment_eq_of_le_range`: lifting the reduced Krylov vectors.
+* `Matrix.hasDerivAt_pencilMoment`: the derivative of a resolvent moment.
 * `Matrix.iteratedDeriv_transferFunction_mulVec`: the derivative formula.
 * `Matrix.iteratedDeriv_transfer_eq_of_krylov_le`: moment matching by projection.
 
@@ -45,40 +46,8 @@ open Filter Topology
 
 namespace Matrix
 
-variable {n r m q : Type*} [Fintype n] [DecidableEq n] [Fintype r] [DecidableEq r] [Fintype m]
-
-/-- A projection whose trial space contains the first `k` Krylov vectors reproduces
-them as lifts of the reduced Krylov vectors. This statement is purely algebraic. -/
-theorem krylovMoment_eq_of_le_range {R : Type*} [CommRing R]
-    (V W : Matrix n r R) (E A : Matrix n n R) {s : R} (hK : IsUnit (s • E - A).det)
-    (hKr : IsUnit (s • (Wᵀ * E * V) - Wᵀ * A * V).det) (u : n → R) {k : ℕ}
-    (hV : krylov ((s • E - A)⁻¹ * E) ((s • E - A)⁻¹ *ᵥ u) k ≤ LinearMap.range V.mulVecLin)
-    {j : ℕ} (hj : j < k) :
-    let G := (s • E - A)⁻¹
-    let Gr := (s • (Wᵀ * E * V) - Wᵀ * A * V)⁻¹
-    (G * E) ^ j *ᵥ (G *ᵥ u) =
-      V *ᵥ ((Gr * (Wᵀ * E * V)) ^ j *ᵥ (Gr *ᵥ (Wᵀ *ᵥ u))) := by
-  intro G Gr
-  have lift (w : n → R) (hw : G *ᵥ w ∈ LinearMap.range V.mulVecLin) :
-      G *ᵥ w = V *ᵥ (Gr *ᵥ (Wᵀ *ᵥ w)) := by
-    have hh := transferFunction_mulVec_eq_of_mem_range V W E A (1 : Matrix n n R)
-      (1 : Matrix n n R) hK hKr w
-      (by simpa only [one_mulVec] using hw)
-    simpa only [transferFunction_def, reducedTransfer_def, Matrix.one_mul, Matrix.mul_one,
-      ← mulVec_mulVec] using hh
-  induction j with
-  | zero =>
-    rw [pow_zero, one_mulVec, pow_zero, one_mulVec]
-    exact lift u (hV (self_mem_krylov hj))
-  | succ j ih =>
-    have hs : (G * E) ^ (j + 1) *ᵥ (G *ᵥ u) ∈ LinearMap.range V.mulVecLin :=
-      hV (pow_mulVec_mem_krylov hj)
-    rw [pow_succ', ← mulVec_mulVec, ← mulVec_mulVec] at hs
-    rw [pow_succ', ← mulVec_mulVec, ← mulVec_mulVec, lift _ hs, ih (Nat.lt_of_succ_lt hj),
-      pow_succ']
-    simp only [← mulVec_mulVec]
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Fintype q]
+variable {n r m q : Type*} [Fintype n] [DecidableEq n] [Fintype r] [DecidableEq r]
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Fintype m] [Fintype q]
 
 open scoped Matrix.Norms.Operator in
 /-- Differentiating the resolvent moment inserts one more factor of the resolvent times
@@ -95,8 +64,9 @@ theorem hasDerivAt_pencilMoment (E A : Matrix n n 𝕜) {s : 𝕜}
   | succ j ih =>
     have hh := (hi.mul_const E).fun_mul ih
     simp only [pow_succ' _ j, Matrix.mul_assoc, neg_mul, mul_neg, Matrix.mul_smul] at hh
-    rw [add_nsmul _ (j + 1) 1, one_smul, neg_add, add_comm (-((j + 1) • _))]
-    simpa only [pow_succ', Matrix.mul_assoc] using! hh
+    have count (X : Matrix n n 𝕜) : -X + -((j + 1) • X) = -((j + 2) • X) := by
+      rw [← neg_add, add_comm, ← succ_nsmul]
+    simpa only [pow_succ', Matrix.mul_assoc, count] using! hh
 
 open scoped Matrix.Norms.Operator in
 /-- The order-`j` frequency derivative of a transfer function applied to an input
@@ -111,8 +81,12 @@ theorem iteratedDeriv_transferFunction_mulVec (E A : Matrix n n 𝕜) (B : Matri
   let L : Matrix n n 𝕜 →L[𝕜] (n → 𝕜) :=
     ⟨(mulVecBilin 𝕜 𝕜).flip (B *ᵥ b), continuous_id.matrix_mulVec continuous_const⟩
   let T := C.mulVecCLM.comp L
-  have ht (X : Matrix n n 𝕜) : T X = C *ᵥ (X *ᵥ (B *ᵥ b)) :=
-    mulVecCLM_apply C (X *ᵥ (B *ᵥ b))
+  have ht (X : Matrix n n 𝕜) : T X = C *ᵥ (X *ᵥ (B *ᵥ b)) := by
+    have hL : L X = X *ᵥ (B *ᵥ b) := by
+      -- Forgetting continuity leaves the flipped bilinear map in the definition of L.
+      change (mulVecBilin 𝕜 𝕜).flip (B *ᵥ b) X = _
+      rw [LinearMap.flip_apply, mulVecBilin_apply]
+    simp only [T, ContinuousLinearMap.comp_apply, mulVecCLM_apply, hL]
   induction j generalizing s with
   | zero => simp [transferFunction_def, ← mulVec_mulVec]
   | succ j ih =>
@@ -127,13 +101,9 @@ theorem iteratedDeriv_transferFunction_mulVec (E A : Matrix n n 𝕜) (B : Matri
       T.hasFDerivAt.comp_hasDerivAt s (hasDerivAt_pencilMoment E A hK j)
     rw [iteratedDeriv_succ, he.deriv_eq]
     refine (hd.const_smul ((-1 : 𝕜) ^ j * j.factorial)).deriv.trans ?_
-    rw [map_neg, map_nsmul, ht, ← mulVec_mulVec, ← Nat.cast_smul_eq_nsmul 𝕜,
-      smul_neg, smul_smul, ← neg_smul]
-    dsimp only [G]
-    congr 1
-    rw [Nat.factorial_succ, pow_succ]
-    push_cast
-    ring
+    rw [map_neg, map_nsmul]
+    simp only [ht, ← mulVec_mulVec, G, Nat.factorial_succ, Nat.cast_mul, pow_succ]
+    module
 
 /-- **Moment matching.** If the trial space contains the first `k` Krylov vectors of the
 full pencil at `s`, the transfer functions in direction `b` have equal derivatives at `s`
