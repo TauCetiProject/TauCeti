@@ -248,7 +248,7 @@ theorem exists_refinement_isRoot (B : Neighbourhood R Ω)
       (p.map f.hom.left.hom.toRingHom).IsRoot c ∧ C.point c = a := by
   -- Adjoin a root and invert the derivative via the 1-variable Jacobian-open algebra.
   let _ : Algebra B.obj.left Ω := B.point.toRingHom.toAlgebra
-  have : IsScalarTower R B.obj.left Ω := .of_algebraMap_eq fun r ↦ (B.point.commutes r).symm
+  have : IsScalarTower R B.obj.left Ω := IsScalarTower.of_algHom B.point
   let q : Unit → MvPolynomial Unit B.obj.left := fun _ ↦ Polynomial.aeval (MvPolynomial.X ()) p
   have heval (r : Polynomial B.obj.left) :
       MvPolynomial.aeval (R := B.obj.left) (fun _ : Unit ↦ a)
@@ -276,8 +276,8 @@ theorem exists_refinement_isRoot (B : Neighbourhood R Ω)
   let f : B ⟶ mk' A (pt.restrictScalars R) :=
     homMk' (IsScalarTower.toAlgHom R B.obj.left A) hcomm
   have hf : f.hom.left.hom.toRingHom = algebraMap B.obj.left A := by
-    rw [congrArg AlgHom.toRingHom (homMk'_hom_left_hom _ hcomm)]
-    exact RingHom.ext (IsScalarTower.toAlgHom_apply R B.obj.left A)
+    rw [congrArg AlgHom.toRingHom (homMk'_hom_left_hom _ hcomm), AlgHom.toRingHom_eq_coe,
+      IsScalarTower.coe_toAlgHom]
   have hrootA : (p.map (algebraMap B.obj.left A)).IsRoot
       (TauCeti.JacobianOpenAlgebra.ofMvPolynomial q (MvPolynomial.X ())) := by
     rw [Polynomial.IsRoot.def, Polynomial.eval_map_algebraMap, Polynomial.aeval_algHom_apply]
