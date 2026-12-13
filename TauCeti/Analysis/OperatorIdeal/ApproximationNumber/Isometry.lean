@@ -6,6 +6,7 @@ Authors: Jon Crall, GPT-6
 module
 
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Equivalence
+import TauCeti.LinearAlgebra.Dimension.LinearMap
 
 /-!
 # Approximation numbers under isometric changes of coordinates
@@ -56,32 +57,6 @@ private theorem nnNorm_semilinearIsometryEquiv_sandwich_le (S : X →L[𝕜] Y) 
   refine opNNNorm_le_bound _ _ fun x ↦ ?_
   simpa [← NNReal.coe_le_coe] using S.le_opNorm (a x)
 
-/-- Sandwiching an operator of rank at most `n` by semilinear isometric equivalences gives an
-operator of rank at most `n`: its range is the image of the range of the operator under the
-semilinear bijection `b`. -/
-private theorem rank_semilinearIsometryEquiv_sandwich_le (R : X →L[𝕜] Y) (a : X' ≃ₛₗᵢ[σ] X)
-    (b : Y ≃ₛₗᵢ[σ'] Y') {n : ℕ} (hR : (R : X →ₗ[𝕜] Y).rank ≤ n) :
-    ((b.toLinearIsometry.toContinuousLinearMap.comp
-        (R.comp a.toLinearIsometry.toContinuousLinearMap) : X' →L[𝕜] Y') :
-          X' →ₗ[𝕜] Y').rank ≤ n := by
-  set RL : X' →ₗ[𝕜] Y' := ((b.toLinearIsometry.toContinuousLinearMap.comp
-    (R.comp a.toLinearIsometry.toContinuousLinearMap) : X' →L[𝕜] Y') : X' →ₗ[𝕜] Y')
-  have hmem (y : LinearMap.range RL) : b.symm y ∈ LinearMap.range (R : X →ₗ[𝕜] Y) := by
-    obtain ⟨x, hx⟩ := y.property
-    exact ⟨a x, by simp [RL, ← hx]⟩
-  let j : LinearMap.range RL →+ LinearMap.range (R : X →ₗ[𝕜] Y) :=
-    { toFun := fun y ↦ ⟨b.symm y, hmem y⟩
-      map_zero' := by simp
-      map_add' := fun y z ↦ by ext; simp }
-  have hj := lift_rank_le_of_injective_injectiveₛ σ' j σ'.injective (fun y z h ↦ ?_)
-    fun r y ↦ ?_
-  · rw [← Cardinal.lift_le.{uY}, Cardinal.lift_natCast]
-    exact hj.trans (by simpa using Cardinal.lift_le.{uY'}.2 hR)
-  · exact Subtype.ext (b.symm.injective (congrArg Subtype.val h))
-  · ext
-    simp only [j, AddMonoidHom.coe_mk, ZeroHom.coe_mk, Submodule.coe_smul, map_smulₛₗ,
-      RingHomInvPair.comp_apply_eq₂]
-
 /-- Sandwiching an operator by semilinear isometric equivalences does not increase its
 approximation numbers. -/
 private theorem singularValue_semilinearIsometryEquiv_sandwich_le (S : X →L[𝕜] Y)
@@ -91,8 +66,13 @@ private theorem singularValue_semilinearIsometryEquiv_sandwich_le (S : X →L[�
       S.singularValue n := by
   refine (S.isGLB_singularValue n).2 ?_
   rintro _ ⟨R, hR, rfl⟩
-  refine (singularValue_le_nnnorm_sub _ (rank_semilinearIsometryEquiv_sandwich_le R a b hR)).trans
-    ?_
+  have hRn : ((b.toLinearIsometry.toContinuousLinearMap.comp
+      (R.comp a.toLinearIsometry.toContinuousLinearMap) : X' →L[𝕜] Y') : X' →ₗ[𝕜] Y').rank ≤ n := by
+    rw [← Cardinal.lift_le.{uY}, Cardinal.lift_natCast]
+    refine (LinearMap.lift_rank_semilinearEquiv_comp_comp a.toLinearEquiv b.toLinearEquiv
+      (R : X →ₗ[𝕜] Y)).le.trans ?_
+    simpa using Cardinal.lift_le.{uY'}.2 hR
+  refine (singularValue_le_nnnorm_sub _ hRn).trans ?_
   have : b.toLinearIsometry.toContinuousLinearMap.comp
         (S.comp a.toLinearIsometry.toContinuousLinearMap) -
       b.toLinearIsometry.toContinuousLinearMap.comp

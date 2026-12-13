@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Norm
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Transpose.Schatten
+import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Multiplication
 
 /-!
 # Schur multipliers and the transpose
@@ -50,15 +51,6 @@ namespace TauCeti
 
 variable {α β 𝕜 : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
   {μ : Measure α} {ν : Measure β}
-
-/-- **The kernel form of the transpose**: the transpose of `M · K` is `Mᵗ · Kᵗ`. -/
-@[simp]
-theorem swapKernel_multiplicationOperator [SFinite μ] [SFinite ν] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (M : Lp 𝕜 ∞ (μ.prod ν)) (K : Lp 𝕜 p (μ.prod ν)) :
-    swapKernel (multiplicationOperator M K) =
-      multiplicationOperator (swapKernel M) (swapKernel K) := by
-  rw [swapKernel_eq_compMeasurePreserving, swapKernel_eq_compMeasurePreserving,
-    swapKernel_eq_compMeasurePreserving, compMeasurePreserving_multiplicationOperator_apply]
 
 variable [SigmaFinite μ] [SigmaFinite ν]
 

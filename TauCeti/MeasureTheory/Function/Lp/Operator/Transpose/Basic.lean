@@ -20,7 +20,8 @@ Let `J` be complex conjugation `f ↦ conj f` on `L²(μ)`, the conjugate-linear
 
 ## Main declarations
 
-* `ContinuousLinearMap.l2Transpose`: the transpose `Aᵀ = J A† J`.
+* `ContinuousLinearMap.l2Transpose`: the transpose `Aᵀ = J A† J`, written as a composition with
+  the conjugate-linear isometry `J = starₗᵢ` in `ContinuousLinearMap.l2Transpose_eq_comp_starₗᵢ`.
 * `ContinuousLinearMap.inner_star_l2Transpose`, `ContinuousLinearMap.integral_l2Transpose_mul`:
   the bilinear pairing identity `∫ (Aᵀ f) g dν = ∫ f (A g) dμ`, and
   `ContinuousLinearMap.l2Transpose_eq_iff` characterizing `Aᵀ` by it.
@@ -71,6 +72,15 @@ def l2Transpose (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) : Lp 𝕜 2 μ →L[�
 theorem l2Transpose_apply (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) (f : Lp 𝕜 2 μ) :
     l2Transpose A f = star (ContinuousLinearMap.adjoint A (star f)) :=
   (rfl)
+
+/-- The transpose is the adjoint sandwiched between the conjugate-linear isometries
+`J = starₗᵢ`. -/
+theorem l2Transpose_eq_comp_starₗᵢ (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) :
+    l2Transpose A =
+      (starₗᵢ 𝕜 : Lp 𝕜 2 ν ≃ₗᵢ⋆[𝕜] Lp 𝕜 2 ν).toLinearIsometry.toContinuousLinearMap.comp
+        ((ContinuousLinearMap.adjoint A).comp
+          (starₗᵢ 𝕜 : Lp 𝕜 2 μ ≃ₗᵢ⋆[𝕜] Lp 𝕜 2 μ).toLinearIsometry.toContinuousLinearMap) :=
+  ContinuousLinearMap.ext fun f ↦ by simp [l2Transpose_apply]
 
 /-- **The bilinear pairing identity**, in inner-product form:
 `⟪J (Aᵀ f), g⟫ = ⟪J f, A g⟫`. -/

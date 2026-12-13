@@ -54,15 +54,6 @@ variable (p : ℝ≥0∞) [Fact (1 ≤ p)] {α β 𝕜 : Type*} [RCLike 𝕜] {m
 
 namespace ContinuousLinearMap
 
-/-- The transpose is the adjoint sandwiched between the conjugate-linear isometries
-`J = starₗᵢ`. -/
-private theorem l2Transpose_eq_comp_starₗᵢ (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) :
-    l2Transpose A =
-      (starₗᵢ 𝕜 : Lp 𝕜 2 ν ≃ₗᵢ⋆[𝕜] Lp 𝕜 2 ν).toLinearIsometry.toContinuousLinearMap.comp
-        ((ContinuousLinearMap.adjoint A).comp
-          (starₗᵢ 𝕜 : Lp 𝕜 2 μ ≃ₗᵢ⋆[𝕜] Lp 𝕜 2 μ).toLinearIsometry.toContinuousLinearMap) :=
-  ContinuousLinearMap.ext fun f ↦ by simp [l2Transpose_apply]
-
 /-- **The transpose preserves approximation numbers**: `aₙ(Aᵀ) = aₙ(A)`. -/
 @[simp]
 theorem singularValue_l2Transpose (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) (n : ℕ) :
