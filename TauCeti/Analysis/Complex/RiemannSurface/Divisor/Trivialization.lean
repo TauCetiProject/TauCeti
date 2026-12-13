@@ -85,23 +85,17 @@ private theorem multiplySection_eventuallyEq {D E : WeilDivisor X} {U : Opens X}
       (tendsto_subtype_val_nhdsNE x)] with y hy
   simpa [multiplySection, Subtype.val_injective.extend_apply] using hy
 
-private theorem section_ext_nhdsNE {D : WeilDivisor X} {U : Opens X}
-    {f g : divisorSections D U} (h : ∀ x : U, f.val =ᶠ[𝓝[≠] x] g.val) : f = g := by
-  apply Subtype.ext
-  apply eq_of_eventuallyEq_codiscrete f.property g.property
-  exact eventually_codiscrete_iff_forall_eventually_nhdsNE.2 h
-
 private def multiplySectionLinearMap {D E : WeilDivisor X} {U : Opens X} (h : X → ℂ)
     (hh : ∀ x ∈ U, MeromorphicAt h x)
     (ho : ∀ x ∈ U, ((D x - E x : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt h x) :
     divisorSections D U →ₗ[ℂ] divisorSections E U where
   toFun := multiplySection h hh ho
-  map_add' f g := section_ext_nhdsNE fun x ↦ by
+  map_add' f g := divisorSections_ext_nhdsNE fun x ↦ by
     filter_upwards [multiplySection_eventuallyEq h hh ho (f + g) x,
       multiplySection_eventuallyEq h hh ho f x,
       multiplySection_eventuallyEq h hh ho g x] with y hfg hf hg
     simp_all [mul_add]
-  map_smul' c f := section_ext_nhdsNE fun x ↦ by
+  map_smul' c f := divisorSections_ext_nhdsNE fun x ↦ by
     filter_upwards [multiplySection_eventuallyEq h hh ho (c • f) x,
       multiplySection_eventuallyEq h hh ho f x] with y hcf hf
     simp_all [mul_left_comm]
@@ -156,7 +150,7 @@ private theorem multiplyHom_naturality {D E : WeilDivisor X} {V W : Opens X}
   apply (divisorSheafSectionsEquiv E W).injective
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
   rw [multiplyHom_apply]
-  apply section_ext_nhdsNE
+  apply divisorSections_ext_nhdsNE
   intro x
   -- Both composites are sections over the smaller open. Their punctured germs are
   -- multiplication by the same function; normalization determines the remaining values.
@@ -181,7 +175,7 @@ private theorem multiplyHom_comp_multiplyHom {D E : WeilDivisor X} {U : Opens X}
   ext f
   apply (divisorSheafSectionsEquiv D U).injective
   rw [ConcreteCategory.comp_apply, ModuleCat.id_apply, multiplyHom_apply, multiplyHom_apply]
-  apply section_ext_nhdsNE
+  apply divisorSections_ext_nhdsNE
   intro x
   filter_upwards [multiplySection_eventuallyEq k hk hok _ x,
     multiplySection_eventuallyEq h hh ho _ x,
@@ -282,7 +276,7 @@ private theorem divisorPresheaf_hom_ext_nhdsNE {D E : WeilDivisor X}
   apply LinearMap.ext
   intro f
   apply (divisorSheafSectionsEquiv E U.unop).injective
-  exact section_ext_nhdsNE (h U.unop f)
+  exact divisorSections_ext_nhdsNE (h U.unop f)
 
 /-- Two morphisms of divisor sheaves are equal if, for every section, their values agree on a
 punctured neighbourhood of each point. -/

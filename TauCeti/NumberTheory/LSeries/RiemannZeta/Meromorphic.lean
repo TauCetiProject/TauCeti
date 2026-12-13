@@ -45,6 +45,7 @@ other zero lies in the open critical strip `0 < Re s < 1`.
   real part.
 * `TauCeti.re_mem_Ioo_of_riemannZeta_eq_zero`: every nontrivial zero of `riemannZeta` lies in
   the open critical strip `0 < Re s < 1`.
+* `TauCeti.riemannZeta_ne_zero_of_re_eq_zero`: the imaginary axis is zero-free.
 * `TauCeti.one_le_toNat_analyticOrderAt_riemannZeta`: at a zero of `riemannZeta` the analytic
   order is a positive natural number.
 
@@ -140,6 +141,12 @@ theorem re_mem_Ioo_of_riemannZeta_eq_zero {s : ℂ} (hs : riemannZeta s = 0)
     (htriv : ¬∃ n : ℕ, s = -2 * (n + 1)) : s.re ∈ Set.Ioo 0 1 :=
   ⟨lt_of_not_ge fun hle ↦ htriv ((riemannZeta_eq_zero_iff_of_re_nonpos hle).1 hs),
     re_lt_one_of_riemannZeta_eq_zero hs⟩
+
+/-- The Riemann zeta function has no zeros on the imaginary axis. -/
+theorem riemannZeta_ne_zero_of_re_eq_zero {s : ℂ} (hs : s.re = 0) : riemannZeta s ≠ 0 := by
+  intro h
+  obtain ⟨n, hn⟩ := (riemannZeta_eq_zero_iff_of_re_nonpos hs.le).mp h
+  exact (re_neg_two_mul_nat_add_one_lt_zero n).ne ((congrArg re hn).symm.trans hs)
 
 /-- At a zero of `riemannZeta`, the analytic order is finite and positive, so its `toNat` is at
 least `1`. It is finite because `riemannZeta` is meromorphic on the connected set `ℂ` and has

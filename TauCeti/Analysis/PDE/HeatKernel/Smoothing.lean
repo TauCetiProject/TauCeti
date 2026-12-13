@@ -125,7 +125,8 @@ theorem heatKernel_convolution_heatKernel_convolution [CompleteSpace F] {s t : �
     (integrable_heatKernel ht).aestronglyMeasurable hf.aestronglyMeasurable
     ((integrable_heatKernel hs).ae_convolution_exists _ (integrable_heatKernel ht))
     (htn.ae_convolution_exists_of_memLp _ hf.norm hp)
-    (ConvolutionExists.of_memLp_memLp _ (memLp_heatKernel hs (q := ENNReal.conjExponent p)).norm
+    (ConvolutionExists.of_memLp_memLp _ (memLp_heatKernel hs (q := ENNReal.conjExponent p)
+      (by simp [ENNReal.conjExponent])).norm
       (htn.memLp_convolution _ hf.norm hp) x)).symm
 
 /-- **Ultracontractivity of the heat semigroup.** At every positive time its `Lᵖ` output
@@ -199,7 +200,8 @@ private theorem ae_norm_heatSemigroup_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp :
     ∀ᵐ x ∂volume, ‖heatSemigroup hp t f x‖ ≤
       (eLpNorm (heatSemigroup hp t f : E → F) ∞ volume).toReal := by
   have hg : MemLp (heatSemigroup hp t f : E → F) ∞ volume :=
-    (eLpNorm_heatSemigroup_top_le hp ht f).trans_lt (by finiteness)
+    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
+      ((eLpNorm_heatSemigroup_top_le hp ht f).trans_lt (by finiteness))
   simpa only [toReal_eLpNorm] using ae_le_lpNorm_exponent_top hg
 
 /-- **Instantaneous smoothness for `Lᵖ` data.** At every positive time the heat semigroup

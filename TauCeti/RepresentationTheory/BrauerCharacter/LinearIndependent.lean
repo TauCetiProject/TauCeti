@@ -64,11 +64,13 @@ roots of unity of `k` whose image under `τ` vanishes in `L` already vanishes in
 inclusion. -/
 theorem ker_lift_rootsOfUnity_le [CharZero L] (τ : rootsOfUnity m k ≃* rootsOfUnity m L) :
     RingHom.ker (MonoidAlgebra.lift ℤ L (rootsOfUnity m k)
-        ((Units.coeHom L).comp ((rootsOfUnity m L).subtype.comp τ.toMonoidHom))) ≤
+        ((Units.coeHom L).comp ((rootsOfUnity m L).subtype.comp τ.toMonoidHom)) :
+          MonoidAlgebra ℤ (rootsOfUnity m k) →+* L) ≤
       RingHom.ker (MonoidAlgebra.lift ℤ k (rootsOfUnity m k)
-        ((Units.coeHom k).comp (rootsOfUnity m k).subtype)) := by
+        ((Units.coeHom k).comp (rootsOfUnity m k).subtype) :
+          MonoidAlgebra ℤ (rootsOfUnity m k) →+* k) := by
   intro x hx
-  rw [RingHom.mem_ker] at hx ⊢
+  rw [RingHom.mem_ker, RingHom.coe_coe] at hx ⊢
   -- A generator `ζ` of the cyclic group of `m`-th roots of unity of `k`; it and `τ ζ` are
   -- primitive roots of unity of the same order `n`.
   obtain ⟨ζ, hζ⟩ := IsCyclic.exists_generator (α := rootsOfUnity m k)
