@@ -256,6 +256,10 @@ theorem hasSlopePoleBound_iff_blockUnitriangular_meromorphicOn_analyticOnNhd_le_
       fun _ _ hij _ hz₀ ↦ h.le_meromorphicOrderAt hq hij hz₀⟩,
     fun ⟨h1, h2, h3, h4⟩ ↦ hasSlopePoleBound_of_meromorphicOn hq h1 h2 h3 h4⟩
 
+private theorem zpow_mul_pow_toNat_sub {θ : ℂ} (hθ : θ ≠ 0) {a b : ℤ} (hab : a ≤ b) :
+    θ ^ a * θ ^ (b - a).toNat = θ ^ b := by
+  rw [← zpow_natCast, ← zpow_add₀ hθ, Int.toNat_of_nonneg (sub_nonneg.mpr hab), add_sub_cancel]
+
 private theorem HasSlopePoleBound.exists_blockUnitriangular_differentiableOn [Fintype m]
     {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {F : ℂ → Matrix m m ℂ} (hF : HasSlopePoleBound q μ c F) :
     ∃ H : ℂ → Matrix m m ℂ,
@@ -281,9 +285,7 @@ private theorem HasSlopePoleBound.exists_blockUnitriangular_differentiableOn [Fi
     · have hXe' := hXe i j hij hz
       dsimp only at hXe'
       simp only [hij, ↓reduceDIte]
-      rw [← hXe', ← mul_assoc, ← zpow_natCast, ← zpow_add₀ hθ, mul_comm]
-      congr 2
-      omega
+      rw [← hXe', ← mul_assoc, zpow_mul_pow_toNat_sub hθ hij.le, mul_comm]
     · simp only [hij.not_gt, ↓reduceDIte]
       rw [blockUnitriangular_iff_forall_le.mp (hF.1 z hz) i j hij]
       by_cases heq : i = j
@@ -306,9 +308,7 @@ private theorem hasSlopePoleBound_of_diagonal_mul_eq [Fintype m]
     simpa [Matrix.diagonal_mul, Matrix.mul_diagonal] using
       congrArg (fun M : Matrix m m ℂ ↦ M i j) (hHeq z hz)
   refine mul_left_cancel₀ (zpow_ne_zero (μ i) hθ) ?_
-  rw [hij_eq, ← mul_assoc, ← zpow_natCast, ← zpow_add₀ hθ, mul_comm]
-  congr 2
-  omega
+  rw [hij_eq, ← mul_assoc, zpow_mul_pow_toNat_sub hθ hij.le, mul_comm]
 
 /-- Product of two pole-bounded block upper-unitriangular matrices satisfies the same pole bound. -/
 theorem HasSlopePoleBound.mul [Fintype m]

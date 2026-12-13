@@ -406,8 +406,9 @@ theorem meromorphicOrderAt_multTheta_div_pow {q c z : ℂ} (hq : ‖q‖ < 1) (h
     (hz : z ≠ 0) (n : ℕ) :
     meromorphicOrderAt (fun w : ℂ ↦ multTheta q (w / c) ^ n) z =
       if ∃ k : ℤ, z / c = -(q ^ k) then (n : ℤ) else 0 := by
-  rw [show (fun w : ℂ ↦ multTheta q (w / c) ^ n) = (fun w : ℂ ↦ multTheta q (w / c)) ^ n from rfl,
-    meromorphicOrderAt_pow (analyticAt_multTheta_div hq hc hz).meromorphicAt,
+  have hpow : (fun w : ℂ ↦ multTheta q (w / c) ^ n) = (fun w : ℂ ↦ multTheta q (w / c)) ^ n :=
+    funext fun _ ↦ (Pi.pow_apply ..).symm
+  rw [hpow, meromorphicOrderAt_pow (analyticAt_multTheta_div hq hc hz).meromorphicAt,
     meromorphicOrderAt_multTheta_div hq hc hz]
   split_ifs <;> simp
 

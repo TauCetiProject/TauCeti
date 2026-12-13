@@ -67,9 +67,10 @@ theorem bijective_neg_sylvesterMap_smul_iff [IsAlgClosed K] (c : Kˣ)
     (A : Matrix m m K) (B : Matrix n n K) :
     Function.Bijective (-sylvesterMap A ((c : K) • B)) ↔
       ∀ α ∈ spectrum K A, ∀ β ∈ spectrum K B, (c : K) * β ≠ α := by
-  rw [show ⇑(-sylvesterMap A ((c : K) • B)) =
-      ⇑(Equiv.neg _) ∘ ⇑(sylvesterMap A ((c : K) • B)) from rfl,
-    (Equiv.neg _).bijective.of_comp_iff', bijective_sylvesterMap_iff, ← Units.smul_def,
+  have hneg : ⇑(-sylvesterMap A ((c : K) • B)) =
+      ⇑(Equiv.neg _) ∘ ⇑(sylvesterMap A ((c : K) • B)) :=
+    funext fun X ↦ by simp only [Function.comp_apply, LinearMap.neg_apply, Equiv.neg_apply]
+  rw [hneg, (Equiv.neg _).bijective.of_comp_iff', bijective_sylvesterMap_iff, ← Units.smul_def,
     spectrum.unit_smul_eq_smul, Set.disjoint_left]
   constructor
   · intro h α hα β hβ heq
