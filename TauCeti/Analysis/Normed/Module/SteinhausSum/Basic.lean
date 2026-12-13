@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Measure.Haar.Unique
@@ -202,19 +203,11 @@ theorem steinhausMoment_add_le {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x y : Fin n �
       ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • (x + y) j) = f + g := by
     ext ω
     simp only [Pi.add_apply, f, g, smul_add, Finset.sum_add_distrib]
-  have hle : eLpNorm (f + g) (ENNReal.ofReal p) volume ≤
-      eLpNorm f (ENNReal.ofReal p) volume + eLpNorm g (ENNReal.ofReal p) volume :=
-    eLpNorm_add_le hp1
-  unfold steinhausMoment
-  rw [hfun]
-  calc
-    (eLpNorm (f + g) (ENNReal.ofReal p) volume).toReal
-      ≤ (eLpNorm f (ENNReal.ofReal p) volume + eLpNorm g (ENNReal.ofReal p) volume).toReal :=
-        ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨eLpNorm_steinhausSum_ne_top x,
-          eLpNorm_steinhausSum_ne_top y⟩) hle
-    _ = (eLpNorm f (ENNReal.ofReal p) volume).toReal +
-          (eLpNorm g (ENNReal.ofReal p) volume).toReal :=
-        ENNReal.toReal_add (eLpNorm_steinhausSum_ne_top x) (eLpNorm_steinhausSum_ne_top y)
+  have hf : MemLp f (ENNReal.ofReal p) volume :=
+    MemLp.of_bound (continuous_steinhausSum x).aestronglyMeasurable (∑ j, ‖x j‖)
+      (ae_of_all _ (norm_steinhausSum_le x))
+  simp only [steinhausMoment_def, hfun, toReal_eLpNorm]
+  exact lpNorm_add_le hf hp1
 
 /-- Negating a family leaves its Steinhaus moment unchanged. -/
 @[simp]
@@ -298,8 +291,8 @@ theorem steinhausMoment_update_smul_le {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x : F
   have hupd : Function.update x j (c • x j) =
       fun i => Function.update (fun _ => (1 : ℂ)) j c i • x i := by
     ext i
-    simp only [Function.update_apply]
-    split_ifs with h <;> simp [h]
+    simpa [one_smul] using
+      (Function.apply_update (fun i (a : ℂ) => a • x i) (fun _ => (1 : ℂ)) j c i).symm
   rw [hupd]
   refine steinhausMoment_smul_le hp _ (fun i => ?_) x
   simp only [Function.update_apply]
@@ -312,9 +305,8 @@ theorem norm_le_steinhausMoment {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x : Fin n �
     ‖x i‖ ≤ steinhausMoment p x := by
   have hsingle : Pi.single i (x i) =
       fun j => (Pi.single i (1 : ℂ) : Fin n → ℂ) j • x j := by
-    ext j
-    simp only [Pi.single_apply]
-    split_ifs with h <;> simp [h]
+    simpa [one_smul] using
+      Pi.single_op (fun j (c : ℂ) => c • x j) (fun j => zero_smul ℂ (x j)) i (1 : ℂ)
   calc ‖x i‖
       = steinhausMoment p (Pi.single i (x i)) :=
         (steinhausMoment_single (lt_of_lt_of_le zero_lt_one hp) i (x i)).symm
@@ -325,6 +317,7 @@ theorem norm_le_steinhausMoment {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x : Fin n �
         split_ifs <;> simp
 
 /-- For `0 < p`, the Steinhaus `p`-th moment vanishes if and only if the family is zero. -/
+@[simp]
 theorem steinhausMoment_eq_zero_iff {p : ℝ} (hp : 0 < p) {n : ℕ} {x : Fin n → E} :
     steinhausMoment p x = 0 ↔ x = 0 := by
   refine ⟨fun h => ?_, fun h => by rw [h, steinhausMoment_zero]⟩
@@ -342,18 +335,16 @@ theorem steinhausMoment_eq_zero_iff {p : ℝ} (hp : 0 < p) {n : ℕ} {x : Fin n 
   ext i
   have h0 := hall 0
   simp only [Pi.zero_apply] at h0
-  have h1 := hall (Function.update 0 i ((2⁻¹ : ℝ) : AddCircle (1 : ℝ)))
-  have hzero : AddCircle.fourier (1 : ℤ) (0 : AddCircle (1 : ℝ)) = 1 := by
-    rw [AddCircle.fourier_one, AddCircle.toCircle_zero, Circle.coe_one]
-  have hhalf : AddCircle.fourier (1 : ℤ) ((2⁻¹ : ℝ) : AddCircle (1 : ℝ)) = -1 := by
-    rw [AddCircle.fourier_coe_apply]
-    have : 2 * Real.pi * Complex.I * (1 : ℤ) * (2⁻¹ : ℝ) / (1 : ℝ) =
-        Real.pi * Complex.I := by
-      push_cast; ring
-    rw [this, Complex.exp_pi_mul_I]
+  set t : AddCircle (1 : ℝ) := (AddCircle.homeomorphCircle one_ne_zero).symm (-1)
+  have h1 := hall (Function.update 0 i t)
+  have hzero : AddCircle.fourier (1 : ℤ) (0 : AddCircle (1 : ℝ)) = 1 :=
+    AddCircle.fourier_eval_zero (1 : ℤ)
+  have hhalf : AddCircle.fourier (1 : ℤ) t = -1 := by
+    rw [AddCircle.fourier_one, ← AddCircle.homeomorphCircle_apply one_ne_zero]
+    simp [t]
   have hdiff : ∑ j, (AddCircle.fourier (1 : ℤ) (0 : AddCircle (1 : ℝ)) -
-      AddCircle.fourier (1 : ℤ) (Function.update (0 : Fin n → AddCircle (1 : ℝ)) i
-        ((2⁻¹ : ℝ) : AddCircle (1 : ℝ)) j)) • x j = 0 := by
+      AddCircle.fourier (1 : ℤ) (Function.update (0 : Fin n → AddCircle (1 : ℝ)) i t j)) •
+      x j = 0 := by
     simp only [sub_smul, Finset.sum_sub_distrib]
     rw [h0, h1, sub_self]
   rw [Fintype.sum_eq_single i (fun j hj => by simp [Function.update_of_ne hj])] at hdiff
@@ -383,10 +374,8 @@ theorem RadBound.norm_le {p : ℝ} (hp : 0 < p) {S : Set (X →L[ℂ] Y)} {C : �
     (h : RadBound p S C) {T : X →L[ℂ] Y} (hT : T ∈ S) : ‖T‖ ≤ C := by
   refine ContinuousLinearMap.opNorm_le_bound T C.coe_nonneg fun x => ?_
   have h1 := h 1 (fun _ => T) (Pi.single 0 x) (fun _ => hT)
-  have hsingle : (fun j : Fin 1 => T ((Pi.single 0 x : Fin 1 → X) j)) = Pi.single 0 (T x) := by
-    ext j
-    fin_cases j
-    simp
+  have hsingle : (fun j : Fin 1 => T ((Pi.single 0 x : Fin 1 → X) j)) = Pi.single 0 (T x) :=
+    (Pi.single_op (fun _ : Fin 1 => T) (fun _ => T.map_zero) 0 x).symm
   rw [hsingle, steinhausMoment_single hp, steinhausMoment_single hp] at h1
   exact h1
 
@@ -476,9 +465,8 @@ private lemma absConvex_sublevel_update {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (y : 
         (fun i => a • Function.update y j z₁ i) +
         (fun i => b • Function.update y j z₂ i) := by
       ext i
-      by_cases hi : i = j
-      · subst hi; simp
-      · simp only [Pi.add_apply, Function.update_of_ne hi, ← add_smul, hab, one_smul]
+      simpa [← add_smul, hab, one_smul] using
+        (Function.apply_update₂ (fun _ (u v : Y) => a • u + b • v) y y j z₁ z₂ i).symm
     rw [hdecomp]
     calc
       steinhausMoment p ((fun i => a • Function.update y j z₁ i) +
