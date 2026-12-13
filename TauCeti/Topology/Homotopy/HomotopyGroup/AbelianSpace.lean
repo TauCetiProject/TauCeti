@@ -17,8 +17,8 @@ fundamental group `π₁(X, x)` acts trivially on every positive-dimensional hom
 (`TauCeti.pi1MulEquivFundamentalGroup_smul`), so the fundamental group of an abelian space is
 commutative (`TauCeti.IsAbelianSpace.commute`). Commutativity of `π₁` alone does not make a space
 abelian, because `π₁` may still act nontrivially on a higher homotopy group; a space is abelian
-exactly when its fundamental groups are commutative and act trivially on the homotopy groups of
-dimension at least two (`TauCeti.isAbelianSpace_iff_isMulCommutative`).
+exactly when it is path-connected and its fundamental groups are commutative and act trivially on
+the homotopy groups of dimension at least two (`TauCeti.isAbelianSpace_iff_isMulCommutative`).
 
 Base-point change along a path from `x` to `y` carries the action of a loop class at `x` to the
 action of its conjugate at `y` (`TauCeti.homotopyGroupEquivOfPath_smul`). So in a path-connected
@@ -44,8 +44,9 @@ Simply connected spaces are abelian (`TauCeti.IsAbelianSpace.of_simplyConnectedS
   check one base point.
 * `TauCeti.isAbelianSpace_iff_forall_homotopic`: abelian means `n`-simple for every `n ≥ 1`.
 * `TauCeti.IsAbelianSpace.commute`, `TauCeti.isAbelianSpace_iff_isMulCommutative`: the
-  fundamental group of an abelian space is commutative, and an abelian space is one with
-  commutative fundamental group acting trivially in dimensions at least two.
+  fundamental group of an abelian space is commutative, and an abelian space is a
+  path-connected space whose fundamental groups are commutative and act trivially in dimensions
+  at least two.
 * `TauCeti.IsAbelianSpace.of_simplyConnectedSpace`: simply connected spaces are abelian.
 
 ## References

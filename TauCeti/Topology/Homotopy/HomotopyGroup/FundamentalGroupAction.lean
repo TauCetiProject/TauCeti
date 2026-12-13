@@ -56,6 +56,8 @@ monodromy action `IsCoveringMap.fundamentalGroupMulAction` a left action.
   representation**.
 * `TauCeti.map_fundamentalGroup_smul`: a based continuous map is equivariant for the actions on
   source and target, along the homomorphism it induces on fundamental groups.
+* `TauCeti.mapOfEq_smul_map_eq_self`: for a map out of a product, loop classes through the first
+  factor act trivially on homotopy classes through the second.
 * `TauCeti.homotopyGroupEquivOfPath_smul`: change of base point along a path is equivariant for
   the isomorphism of fundamental groups induced by the path; hence triviality of the action
   passes along paths (`TauCeti.smul_eq_self_of_joined`).
@@ -312,6 +314,34 @@ theorem map_fundamentalGroup_smul (F : C(X, Y)) (γ : FundamentalGroup X x)
   rw [fundamentalGroup_smul_def, fundamentalGroup_smul_def,
     map_homotopyGroupTransportQuotient]
   rfl
+
+/-- **Loops through one factor act trivially on spheres through the other.** Let
+`F : X × Y → Z` be continuous, with restrictions `f = F(·, y)` and `g = F(x, ·)`, and let
+`f x = z`, so that also `g y = F (x, y) = z`. Then the image under `f` of a loop class at `x` acts
+trivially on the image under `g` of any homotopy class at `y`: for a loop `γ` and a generalized
+loop `l`, the map `(t, s) ↦ F (γ t, l s)` is a homotopy of `g ∘ l` to itself along the loop
+`f ∘ γ`. -/
+theorem mapOfEq_smul_map_eq_self {Z : Type*} [TopologicalSpace Z] (F : C(X × Y, Z))
+    {f : C(X, Z)} {g : C(Y, Z)} {x : X} {y : Y} {z : Z} (hf : ∀ x', F (x', y) = f x')
+    (hg : ∀ y', F (x, y') = g y') (hfx : f x = z) (γ : FundamentalGroup X x)
+    (a : HomotopyGroup N Y y) :
+    FundamentalGroup.mapOfEq f hfx γ •
+        _root_.HomotopyGroup.map g ((hg y).symm.trans ((hf x).trans hfx)) a =
+      _root_.HomotopyGroup.map g ((hg y).symm.trans ((hf x).trans hfx)) a := by
+  subst hfx
+  obtain ⟨γ⟩ := γ
+  obtain ⟨p, rfl⟩ := Path.Homotopic.Quotient.mk_surjective γ
+  induction a using Quotient.inductionOn with | _ l =>
+  rw [FundamentalGroup.mapOfEq_apply, ← Path.Homotopic.Quotient.mk_map,
+    Path.Homotopic.Quotient.cast_rfl_rfl, fundamentalGroup_smul_mk, _root_.HomotopyGroup.map_mk,
+    homotopyGroupTransport_mk]
+  exact (Quotient.sound (GenLoop.HomotopyAlong.homotopic_transport
+    { toFun q := F (p q.1, l q.2)
+      continuous_toFun := by fun_prop
+      map_zero_left s := by simp [hg]
+      map_one_left s := by simp [hg]
+      map_boundary t s hs :=
+        (congrArg (fun w ↦ F (p t, w)) (_root_.GenLoop.boundary l s hs)).trans (hf (p t)) })).symm
 
 /-- **Change of base point is equivariant.** Transport of homotopy classes along a path `p` from
 `x` to `x'` carries the action of a loop class `γ` at `x` to the action at `x'` of its image under
