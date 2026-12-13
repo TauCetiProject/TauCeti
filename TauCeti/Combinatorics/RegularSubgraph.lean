@@ -83,10 +83,8 @@ private noncomputable def vertexPoly (p k : ℕ) (v : V) : MvPolynomial E (ZMod 
   ∏ j ∈ range k, (1 - (({e | v ∈ ends e} : Finset E).val.map X).esymm (p ^ j) ^ (p - 1))
 
 /-- The polynomial `vertexPoly ends p k v` has total degree at most `p ^ k - 1`. -/
-private theorem totalDegree_vertexPoly_le {p : ℕ} (hp : p.Prime) (k : ℕ) (v : V) :
+private theorem totalDegree_vertexPoly_le (p k : ℕ) (v : V) :
     (vertexPoly ends p k v).totalDegree ≤ p ^ k - 1 := by
-  have hgeom := geom_sum_mul_add (p - 1) k
-  rw [Nat.sub_add_cancel hp.one_le] at hgeom
   refine (totalDegree_finsetProd _ _).trans ?_
   have hj (j : ℕ) : (1 - (({e | v ∈ ends e} : Finset E).val.map
       (X : E → MvPolynomial E (ZMod p))).esymm (p ^ j) ^ (p - 1)).totalDegree ≤ p ^ j * (p - 1) :=
@@ -94,6 +92,10 @@ private theorem totalDegree_vertexPoly_le {p : ℕ} (hp : p.Prime) (k : ℕ) (v 
       rw [mul_comm]
       exact Nat.mul_le_mul_right _ (totalDegree_esymm_map_X_le _ _)
   refine (Finset.sum_le_sum fun j _ => hj j).trans ?_
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · simp
+  have hgeom := geom_sum_mul_add (p - 1) k
+  rw [Nat.sub_add_cancel (Nat.one_le_of_lt hp)] at hgeom
   rw [← Finset.sum_mul]
   omega
 
@@ -123,11 +125,16 @@ private theorem eval_vertexPoly {p : ℕ} [Fact p.Prime] (k : ℕ) {x : E → ZM
     (Choose.choose_pow_mul_modEq_choose_div_nat (subDegree ends {e | x e = 1} v) j 1)
 
 /-- The polynomial `vertexPoly ends p k v` takes the value `1` at the point `0`. -/
-private theorem eval_vertexPoly_zero {p : ℕ} [Fact p.Prime] (k : ℕ) (v : V) :
+private theorem eval_vertexPoly_zero {p : ℕ} (hp : p ≠ 0) (k : ℕ) (v : V) :
     eval 0 (vertexPoly ends p k v) = 1 := by
-  rw [eval_vertexPoly ends k (x := 0) (fun _ => Or.inl rfl)]
-  have hp : p - 1 ≠ 0 := Nat.sub_ne_zero_of_lt (Fact.out : p.Prime).one_lt
-  simp [hp]
+  rcases eq_or_ne p 1 with rfl | hp1
+  · exact Subsingleton.elim _ _
+  rw [vertexPoly, map_prod]
+  refine prod_eq_one fun j _ => ?_
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_one.mpr (Nat.pow_pos (n := j) (Nat.pos_of_ne_zero hp))
+  rw [map_sub, map_one, map_pow, ← Multiset.esymm_map, Multiset.map_map, Function.comp_def]
+  simp only [eval_X, Pi.zero_apply, Multiset.map_const', hm, Multiset.esymm_replicate_zero]
+  rw [zero_pow (by omega), sub_zero]
 
 variable [Fintype V]
 
@@ -148,7 +155,7 @@ private theorem exists_eval_vertexPoly_ne_zero {p k : ℕ} (hp : p.Prime)
   have hDdeg : D.totalDegree < t.degree := by
     rw [htdeg]
     refine lt_of_le_of_lt ((totalDegree_finsetProd _ _).trans ?_) (by rwa [mul_comm] at hedges)
-    refine (Finset.sum_le_sum fun v _ => totalDegree_vertexPoly_le ends hp k v).trans_eq ?_
+    refine (Finset.sum_le_sum fun v _ => totalDegree_vertexPoly_le ends p k v).trans_eq ?_
     rw [Finset.sum_const, Finset.card_univ, smul_eq_mul]
   have hcoeff : P.coeff t ≠ 0 := by
     have hDt : D.coeff t = 0 :=
@@ -170,7 +177,8 @@ private theorem exists_eval_vertexPoly_ne_zero {p k : ℕ} (hp : p.Prime)
   obtain ⟨e₀, he₀⟩ : ∃ e, x e = 1 := by
     by_contra! h0
     have hx0 : x = 0 := funext fun e => (hx e).resolve_right (h0 e)
-    have hD0 : eval 0 D = 1 := by simp only [hD, map_prod, eval_vertexPoly_zero, prod_const_one]
+    have hD0 : eval 0 D = 1 := by
+      simp only [hD, map_prod, eval_vertexPoly_zero ends hp.ne_zero, prod_const_one]
     have hX0 : eval 0 (∏ e, (X e - C 1) : MvPolynomial E (ZMod p)) = c := by simp [hc]
     apply hPx
     rw [hx0, hP, map_sub, map_mul, eval_C, hD0, hX0, hc, ← mul_pow]
