@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
 public import TauCeti.Algebra.Lie.Current.Derivation
 public import TauCeti.Algebra.Lie.Hom
 
@@ -99,25 +100,6 @@ local notation "C" => currentAlgebra R L
 local notation "Z" => TrivialLieModule R C R
 
 variable [LieRing L] [LieAlgebra R L]
-
-section Pairing
-
-variable (Φ : LinearMap.BilinForm R L)
-
-/-- The residue pairing `Res(f dg) Φ(x, y)` is the residue product pairing of `f ⊗ x` with the
-derivative `g' ⊗ y`. -/
-theorem residuePairing_eq_residueProductPairing (u v : C) :
-    residuePairing R L Φ u v = residueProductPairing R L Φ u (vectorFieldDerivation R L 1 v) := by
-  induction u using TensorProduct.inductionOn with
-  | add u₁ u₂ hu₁ hu₂ => simp only [map_add, LinearMap.add_apply, hu₁, hu₂]
-  | tmul f x =>
-    induction v using TensorProduct.inductionOn with
-    | add v₁ v₂ hv₁ hv₂ => simp only [map_add, hv₁, hv₂]
-    | tmul g y =>
-      rw [vectorFieldDerivation_tmul, one_mul, residuePairing_tmul, residueProductPairing_tmul,
-        LaurentSeries.residuePairing_eq_residueProductPairing]
-
-end Pairing
 
 /-! ### Maurer–Cartan pairs -/
 
@@ -308,7 +290,9 @@ the constant current `1 ⊗ y` by `-Φ(z, y) K`. For the level `κ = -Φ` this i
 theorem maurerCartanLiftEquiv_ofProd_one_tmul_of_mem_center {z : L}
     (hz : z ∈ LieAlgebra.center R L) (y : L) :
     maurerCartanLiftEquiv hΦ hΦs
-        ((isMaurerCartanPair_one_iff Φ).2 (tmul_mem_center (HahnSeries.single (-1) 1) hz))
+        ((isMaurerCartanPair_one_iff Φ).2 ((LieModule.mem_maxTrivSubmodule _ _ _ _).2
+          ((LieModule.mem_maxTrivSubmodule _ _ _ _).1 (LieModule.baseChange_maxTrivSubmodule_le
+            R R⸨X⸩ L L (Submodule.tmul_mem_baseChange_of_mem (HahnSeries.single (-1) 1) hz)))))
         (ofProd cΦ (1 ⊗ₜ y, 0)) =
       ofProd cΦ (1 ⊗ₜ y, 0) - Φ z y • centralElement cΦ := by
   rw [maurerCartanLiftEquiv_ofProd_zero, one_apply_eq_self, residueProductPairing_tmul,
