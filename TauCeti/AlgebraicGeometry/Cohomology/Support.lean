@@ -50,7 +50,9 @@ is an exact sequence of `Γ(X, 𝒪_X)`-modules (Stacks, Tag 0G6Y), with the coh
   the linear maps of the long exact sequence of supports, whose exactness is
   `Scheme.Modules.exact_cohomologyWithSupportToCohomologyOn_cohomologyOnResLinear`,
   `Scheme.Modules.exact_cohomologyOnResLinear_cohomologyWithSupportδ` and
-  `Scheme.Modules.exact_cohomologyWithSupportδ_cohomologyWithSupportToCohomologyOn`.
+  `Scheme.Modules.exact_cohomologyWithSupportδ_cohomologyWithSupportToCohomologyOn`; in degree
+  zero the sequence starts with the injection
+  `Scheme.Modules.cohomologyWithSupportToCohomologyOn_zero_injective`.
 * `Scheme.Modules.cohomologyWithSupportSuccLinearEquiv`: when `H^{q+1}(W, M) = 0`, the connecting
   map is surjective (`Scheme.Modules.cohomologyWithSupportδ_surjective`) and identifies
   `H^{q+1}_Z(W, M)` with the quotient of `H^q(W ∖ Z, M)` by the restrictions from `H^q(W, M)`.
@@ -299,6 +301,15 @@ theorem exact_cohomologyWithSupportδ_cohomologyWithSupportToCohomologyOn
     Function.Exact (M.cohomologyWithSupportδ Z W h)
       (M.cohomologyWithSupportToCohomologyOn Z W q₁) :=
   Sheaf.relativeH'.exact_δ_toH' _ _ h
+
+/-- The long exact sequence of supports starts with an injection: in degree zero, forgetting the
+support `H⁰_Z(W, M) → H⁰(W, M)` is injective. -/
+theorem cohomologyWithSupportToCohomologyOn_zero_injective :
+    Function.Injective (M.cohomologyWithSupportToCohomologyOn Z W 0) := by
+  intro a b hab
+  have h := congrArg (Sheaf.H'AddEquivExt ((toSheaf X).obj M) 0 W) hab
+  simp only [cohomologyWithSupportToCohomologyOn_apply, Sheaf.relativeH'.H'AddEquivExt_toH'] at h
+  exact Abelian.Ext.precomp_mk₀_injective_of_epi _ _ h
 
 /-- The connecting map `H^q(W ∖ Z, M) → H^{q+1}_Z(W, M)` of the long exact sequence of supports is
 surjective when `H^{q+1}(W, M)` vanishes. -/
