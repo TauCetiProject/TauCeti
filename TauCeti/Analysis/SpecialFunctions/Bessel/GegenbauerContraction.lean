@@ -8,10 +8,11 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Basic
 public import TauCeti.RingTheory.Polynomial.Jacobi.Gegenbauer
 import Mathlib.Analysis.Normed.Group.Tannery
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.SpecialFunctions.Bessel.J
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Limits
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -133,7 +134,9 @@ private theorem tendsto_contractionTerm (p : ℂ) (r : ℝ) (k : ℕ) :
     Tendsto (fun l ↦ contractionTerm p r l k) atTop
       (𝓝 ((-1) ^ k / (Complex.Gamma (2 * p) * k ! * (ascPochhammer ℂ k).eval (p + 1 / 2)) *
         ((r / 2 : ℝ) : ℂ) ^ (2 * k))) := by
-  have hsin := Real.tendsto_natCast_mul_sin_div_two r
+  have hsin : Tendsto (fun l : ℕ ↦ (l : ℝ) * Real.sin (r / l / 2)) atTop (𝓝 (r / 2)) := by
+    simpa [nsmul_eq_mul, smul_eq_mul, div_right_comm r 2] using
+      (Real.hasDerivAt_sin 0).tendsto_nsmul_sub_add_div (r / 2)
   have h := (((TauCeti.tendsto_ascPochhammer_eval_add_natCast_div_pow (-((k : ℂ) - 1)) k).mul
     (TauCeti.tendsto_ascPochhammer_eval_add_natCast_div_pow (2 * p) k)).mul
       (((Complex.continuous_ofReal.tendsto _).comp hsin).pow (2 * k))).const_mul

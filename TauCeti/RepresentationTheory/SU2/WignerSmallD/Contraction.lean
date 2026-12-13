@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Jacobi
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.SpecialFunctions.Bessel.J
 import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Limits
@@ -76,7 +78,9 @@ private theorem tendsto_contractionTerm {k e : ℕ → ℕ}
         Real.cos (x / l / 2) ^ (k l + e l - n - 2 * t) * Real.sin (x / l / 2) ^ (n + 2 * t))
       atTop (𝓝 ((-1) ^ t * (x / 2) ^ (2 * t + n) / (t ! * (t + n)!))) := by
   have hinv : Tendsto (fun l : ℕ ↦ ((l : ℝ))⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_nhds_zero_nat
-  have hsin := Real.tendsto_natCast_mul_sin_div_two x
+  have hsin : Tendsto (fun l : ℕ ↦ (l : ℝ) * Real.sin (x / l / 2)) atTop (𝓝 (x / 2)) := by
+    simpa [nsmul_eq_mul, smul_eq_mul, div_right_comm x 2] using
+      (Real.hasDerivAt_sin 0).tendsto_nsmul_sub_add_div (x / 2)
   have hcos : Tendsto (fun l : ℕ ↦ Real.cos (x / l / 2) ^ (k l + e l - n - 2 * t)) atTop
       (𝓝 1) := by
     simpa only [div_right_comm x 2] using
