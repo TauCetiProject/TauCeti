@@ -40,8 +40,6 @@ interval has an element strictly between `s` and `t`.
 
 public section
 
-open Finset
-
 namespace IncidenceAlgebra
 
 variable {𝕜 L : Type*} [AddCommGroup 𝕜] [One 𝕜]
@@ -67,7 +65,7 @@ theorem le_of_mu_ne_zero_of_forall_covBy_le {s u t : L} (h : mu 𝕜 s t ≠ 0) 
   have hord : (Set.range (OrderEmbedding.subtype (· ∈ Set.Icc s t))).OrdConnected := by
     simpa only [OrderEmbedding.coe_subtype, Subtype.range_coe_subtype, Set.ofPred_mem_eq] using
       Set.ordConnected_Icc
-  have hle : ∀ a ∈ A, ((id a : Set.Icc s t) : L) ≤ u := fun a ha =>
+  have hle : ∀ a ∈ A, (a : L) ≤ u := fun a ha =>
     hu a ((Set.OrdConnected.apply_covBy_apply_iff _ hord).2 (bot_covBy_iff.2 (hA a ha)))
       a.property.2
   have hsup : ((A.sup id : Set.Icc s t) : L) ≤ u :=
