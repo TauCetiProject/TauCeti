@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Monoidal.FunctorCategory
 public import TauCeti.Algebra.Homology.CapProduct
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Basic
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Pullback
 public import TauCeti.AlgebraicTopology.CosimplicialObject.Cap
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
 
@@ -37,6 +38,11 @@ the two transports cancel. So the cap product satisfies the boundary formula
 (`TauCeti.LocalCoefficientSystem.cap`), `R`-linear in the cohomology class and natural in both
 local systems (`TauCeti.LocalCoefficientSystem.cap_coefficient_naturality`).
 
+It is natural in the space through the projection formula: for a map `f : X ⟶ Y`,
+`f_* x ⌢ α = f_* (x ⌢ f^* α)` for `x ∈ Hₙ(X; f^* K)` and `α ∈ Hᵖ(Y; L)`, after the identification
+`f^* L ⊗ f^* K ≅ f^* (L ⊗ K)` (`TauCeti.LocalCoefficientSystem.twistedHomologyMap_comp_cap`), and
+already on chains (`TauCeti.LocalCoefficientSystem.twistedChainComplexMap_f_capChain`).
+
 Unlike `TauCeti.LocalCoefficientSystem.twistedCap`, whose cochains are homomorphisms out of twisted
 chains into one fixed module and therefore carry coefficients in the dual system, these cochains
 take values in `L` itself, with no dualizability hypothesis on its fibres. Capping the cohomology
@@ -53,6 +59,9 @@ system `o` of a manifold gives `Hᵖ(X; L) ⟶ H_q(X; L ⊗ o)`, the form of twi
 * `TauCeti.LocalCoefficientSystem.cap`: the cap product on (co)homology, with
   `TauCeti.LocalCoefficientSystem.cap_homologyπ` computing it on classes and
   `TauCeti.LocalCoefficientSystem.cap_coefficient_naturality` its naturality in the coefficients.
+* `TauCeti.LocalCoefficientSystem.twistedChainComplexMap_f_capChain`,
+  `TauCeti.LocalCoefficientSystem.twistedHomologyMap_comp_cap`: the projection formula for a map
+  of spaces, on chains and on (co)homology.
 
 ## References
 
@@ -288,5 +297,55 @@ lemma cap_coefficient_naturality (η : L ⟶ L') (θ : K ⟶ K') (p q n : ℕ) (
     (twistedChainComplexCoefficientMap_f_capChain η θ) p q n h α
 
 end Naturality
+
+section Space
+
+variable {Y : TopCat.{v}} (f : X ⟶ Y) (L K : LocalCoefficientSystem.{max v w, v, max v w} R Y)
+
+/-- **Naturality of the cap product of chains in the space**: for a map `f : X ⟶ Y`, pushing a
+chain `x` of `X` forward and capping it with a cochain `c` of `Y` is pushing forward
+`x ⌢ f^* c`, after the identification `f^* L ⊗ f^* K ≅ f^* (L ⊗ K)`. -/
+lemma twistedChainComplexMap_f_capChain (p q n : ℕ) (h : p + q = n) (c : (cochainComplex L).X p) :
+    (twistedChainComplexMap f K).f n ≫ (capProduct L K).capChain p q n h c =
+      (capProduct ((pullback f.hom).obj L) ((pullback f.hom).obj K)).capChain p q n h
+          ((cochainComplexPullback f L).f p c) ≫
+        (twistedChainComplexCoefficientMap (pullbackTensorIso f.hom L K).inv).f q ≫
+          (twistedChainComplexMap f (L ⊗ K)).f q := by
+  refine twistedChainComplex_hom_ext _ fun σ ↦ ?_
+  ext b
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
+  rw [twistedChainComplexMap_f_ι_apply,
+    capChain_ιTwistedChainComplex_apply L K p q n h c ((TopCat.toSSet.map f).app _ σ) b,
+    capChain_ιTwistedChainComplex_apply, twistedChainComplexCoefficientMap_f_ι_apply,
+    twistedChainComplexMap_f_ι_apply, NatTrans.naturality_apply (pullbackTensorIso f.hom L K).inv,
+    pullbackTensorIso_inv_app, cochainComplexPullback_eval, pullback_obj_map, pullback_obj_map,
+    Functor.map_inv (FundamentalGroupoid.map f.hom)]
+  simp only [map_vertexTransport]
+  -- The faces of the image of `σ` are the images of its faces
+  -- (`NatTrans.naturality_apply (TopCat.toSSet.map f)`), and the tensor comparison is the identity
+  -- on fibres. Neither can be rewritten: the fibres holding the coefficients depend on these faces,
+  -- and agree only up to unfolding, so both are closed definitionally.
+  rfl
+
+/-- **The projection formula**: for a map `f : X ⟶ Y`, `x ∈ Hₙ(X; f^* K)` and
+`α ∈ Hᵖ(Y; L)`, `f_* x ⌢ α = f_* (x ⌢ f^* α)`, after the identification
+`f^* L ⊗ f^* K ≅ f^* (L ⊗ K)`. -/
+@[reassoc]
+lemma twistedHomologyMap_comp_cap (p q n : ℕ) (h : p + q = n) (α : L.cohomology p) :
+    twistedHomologyMap f K n ≫ cap L K p q n h α =
+      cap ((pullback f.hom).obj L) ((pullback f.hom).obj K) p q n h (cohomologyPullback f L p α) ≫
+        twistedHomologyCoefficientMap (pullbackTensorIso f.hom L K).inv q ≫
+          twistedHomologyMap f (L ⊗ K) q := by
+  have := (capProduct L K).cap_homologyMap_comp_homologyMap
+    (capProduct ((pullback f.hom).obj L) ((pullback f.hom).obj K)) (cochainComplexPullback f L)
+    (twistedChainComplexMap f K)
+    (twistedChainComplexCoefficientMap (pullbackTensorIso f.hom L K).inv ≫
+      twistedChainComplexMap f (L ⊗ K))
+    (fun p q n h c ↦ by
+      rw [HomologicalComplex.comp_f, twistedChainComplexMap_f_capChain]) p q n h α
+  rw [HomologicalComplex.homologyMap_comp] at this
+  rw [cap_eq_capProduct_cap, cap_eq_capProduct_cap, cohomologyPullback_eq, ← this]
+
+end Space
 
 end TauCeti.LocalCoefficientSystem
