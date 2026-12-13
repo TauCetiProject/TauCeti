@@ -32,16 +32,13 @@ Poisson reference law for `γ ≤ 1`. This file treats the other cases.
 
 ## Main results
 
-* `TauCeti.Probability.straussDensity_le_of_card_le`,
-  `TauCeti.Probability.le_straussDensity_of_card_le`: the bounds on configurations of at most `n`
-  points.
 * `MeasureTheory.Measure.expNeg_mul_le_lintegral_straussDensity_poissonConfigLaw`: the lower
   bound by the configurations of `n` points in a set of diameter at most `R`.
 * `MeasureTheory.Measure.strauss_lintegral_eq_top`: non-integrability for `γ > 1`.
 * `MeasureTheory.Measure.lintegral_straussDensity_toConfig_lt_top`,
   `MeasureTheory.Measure.lintegral_straussDensity_toConfig_pos`,
-  `MeasureTheory.Measure.lintegral_straussDensity_zero_toConfig_pos_iff`, and their conjunction
-  `MeasureTheory.Measure.strauss_fixed_number`: a fixed number of points.
+  `MeasureTheory.Measure.lintegral_straussDensity_zero_right_toConfig_pos_iff`,
+  and their conjunction `MeasureTheory.Measure.strauss_fixed_number`: a fixed number of points.
 
 ## References
 
@@ -62,40 +59,6 @@ public section
 
 open Filter Topology Finset MeasureTheory
 open scoped NNReal ENNReal
-
-namespace TauCeti
-
-namespace Probability
-
-variable {S : Type*} [Dist S]
-
-/-- On a configuration of at most `n` points the Strauss function is at most
-`max(1, β)ⁿ max(1, γ)^{n.choose 2}`. -/
-theorem straussDensity_le_of_card_le (β γ : ℝ≥0) (R : ℝ) {x : Finset S} {n : ℕ}
-    (hx : #x ≤ n) : straussDensity β γ R x ≤ max 1 β ^ n * max 1 γ ^ n.choose 2 := by
-  rw [straussDensity_def]
-  exact mul_le_mul'
-    ((pow_le_pow_left₀ zero_le (le_max_right 1 β) _).trans
-      (pow_le_pow_right₀ (le_max_left 1 β) hx))
-    ((pow_le_pow_left₀ zero_le (le_max_right 1 γ) _).trans
-      (pow_le_pow_right₀ (le_max_left 1 γ)
-        ((closePairs_le_choose R x).trans (Nat.choose_le_choose 2 hx))))
-
-/-- On a configuration of at most `n` points the Strauss function is at least
-`min(1, β)ⁿ min(1, γ)^{n.choose 2}`. -/
-theorem le_straussDensity_of_card_le (β γ : ℝ≥0) (R : ℝ) {x : Finset S} {n : ℕ}
-    (hx : #x ≤ n) : min 1 β ^ n * min 1 γ ^ n.choose 2 ≤ straussDensity β γ R x := by
-  rw [straussDensity_def]
-  exact mul_le_mul'
-    ((pow_le_pow_of_le_one zero_le (min_le_left 1 β) hx).trans
-      (pow_le_pow_left₀ zero_le (min_le_right 1 β) _))
-    ((pow_le_pow_of_le_one zero_le (min_le_left 1 γ)
-      ((closePairs_le_choose R x).trans (Nat.choose_le_choose 2 hx))).trans
-        (pow_le_pow_left₀ zero_le (min_le_right 1 γ) _))
-
-end Probability
-
-end TauCeti
 
 namespace MeasureTheory.Measure
 
@@ -134,7 +97,7 @@ theorem lintegral_straussDensity_toConfig_pos [Dist S] [MeasurableSpace S] (μ :
 `μ` is σ-finite and `μ` giving no mass to points of the window, the Strauss function of the
 configuration of an `n`-tuple has positive integral against `(μ|W)ⁿ` exactly when the tuples
 whose entries are pairwise more than `R` apart have positive measure. -/
-theorem lintegral_straussDensity_zero_toConfig_pos_iff [MetricSpace S]
+theorem lintegral_straussDensity_zero_right_toConfig_pos_iff [MetricSpace S]
     [TopologicalSpace.SeparableSpace S] [MeasurableSpace S] [OpensMeasurableSpace S]
     (μ : Measure S) {W : Set S} [SigmaFinite (μ.restrict W)] [NullSingletonClass (μ.restrict W)]
     {β : ℝ≥0} (R : ℝ) (hβ : β ≠ 0) (n : ℕ) :
@@ -186,7 +149,7 @@ theorem strauss_fixed_number [MetricSpace S] [TopologicalSpace.SeparableSpace S]
     fun hγ hW0 => lintegral_straussDensity_toConfig_pos μ hW0.ne' R hβ.ne' hγ.ne' n,
     fun hγ => ?_⟩
   subst hγ
-  exact lintegral_straussDensity_zero_toConfig_pos_iff μ R hβ.ne' n
+  exact lintegral_straussDensity_zero_right_toConfig_pos_iff μ R hβ.ne' n
 
 /-- **Configurations in a set of diameter at most `R`.** If the points of a measurable set `B`
 are pairwise within distance `R`, the configurations of `n` points of `B` have `n.choose 2`
