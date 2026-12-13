@@ -912,13 +912,12 @@ theorem exists_norm_quantizeSobolev_ofSpatial_comp_le {ι : Type*} {τ : ι → 
         ‖quantizeSobolev _ hc s‖ ≤ C := by
   set L : Compacts (CoordinateSpace n) := ⟨tsupport ψ, hψc⟩
   set Ψ := ofSpatial (n := n) (fun x ↦ ψ x • ContinuousLinearMap.id ℂ W) (hψ.smul contDiff_const)
-  obtain ⟨t, C, hC0, hop⟩ :=
-    exists_norm_quantizeSobolev_le_sum_seminorm (V := V) (W := W) (m := 0 + m) L s
-  choose D hD using fun α : List (Fin n) ↦ exists_seminorm_comp_le L (b := fun _ : ι ↦ Ψ)
-    (a := τ) (fun _ _ ↦ ⟨_, fun _ ↦ le_rfl⟩) (hτ L) α []
-  refine ⟨C * ∑ α ∈ t, D α, fun i hc ↦ (hop _ hc fun x hx ξ ↦ ?_).trans
-    (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun α _ ↦ hD α i) hC0)⟩
-  simp [Ψ, image_eq_zero_of_notMem_tsupport hx]
+  obtain ⟨C, hC⟩ := exists_forall_norm_quantizeSobolev_le (fun i ↦ Ψ.comp (τ i)) (K := L)
+    (fun i x hx ξ ↦ by simp [Ψ, image_eq_zero_of_notMem_tsupport hx]) (fun α ↦
+      let ⟨D, hD⟩ := exists_seminorm_comp_le L (b := fun _ : ι ↦ Ψ) (a := τ)
+        (fun _ _ ↦ ⟨_, fun _ ↦ le_rfl⟩) (hτ L) α []
+      ⟨D, by rintro _ ⟨i, rfl⟩; exact hD i⟩) s
+  exact ⟨C, fun i _ ↦ hC i⟩
 
 /-- The operator `Op(a)` does not depend on the proof that `a` has compact spatial support, and
 equal symbols give equal operators. -/

@@ -449,7 +449,7 @@ def remainderTermSum (σ : (j k : ℕ) → WeakParameterSymbol n R V V d (d - ((
 omit [CompleteSpace V] in
 /-- The remainder of the truncated parametrices is the sum of the `σⱼₖ` with `j < N`, `k < K` and
 `j + k ≥ min N K`, included into frequency order `d - min N K`. -/
-theorem remainderTermSum_eq
+theorem remainderTermSum_def
     (σ : (j k : ℕ) → WeakParameterSymbol n R V V d (d - ((j + k : ℕ) : ℝ))) (N K : ℕ) :
     remainderTermSum σ N K = ∑ j ∈ range N, ∑ l ∈ range (K - (min N K - j)),
       inclusion (sub_le_sub_left (Nat.cast_le.2 (by omega)) d) le_rfl (σ j (min N K - j + l)) :=

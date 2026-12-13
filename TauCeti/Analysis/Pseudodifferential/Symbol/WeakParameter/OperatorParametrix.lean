@@ -281,6 +281,34 @@ private theorem smul_coefficient_sharpTerm_cutoffParametrix (B : WeakParameterSy
       (.of_forall fun _ _ ↦ rfl) k x ξ,
     Symbol.coefficient_sharpTerm_of_eq_smul_of_eventuallyEq hΨA hQB k x ξ]
 
+omit [CompleteSpace V] in
+/-- If the first `K` composition terms of a symbol `a` with `B(r)` add up to `1 + r S` at
+`(x, ξ)`, then so do those with the cut-off `ψ₁ B(r)`, after multiplication by `ψ`. -/
+private theorem smul_sum_coefficient_sharpTerm_cutoffParametrix_eq
+    (B : WeakParameterSymbol n R V V d 0) {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ)
+    (hψψ₁ : ∀ᶠ x in 𝓝ˢ (tsupport ψ), ψ₁ x = 1) {r : ℂ} (hr : r ∈ R) {μ : ℝ}
+    {a : Symbol n V V μ} {K : ℕ} {x ξ : CoordinateSpace n} {S : V →L[ℂ] V}
+    (h : ∑ k ∈ range K, (a.sharpTerm (B.toSymbol hr) k).coefficient (x, ξ) =
+      ContinuousLinearMap.id ℂ V + r • S) :
+    (ψ x : ℂ) • ∑ k ∈ range K,
+        (a.sharpTerm ((cutoffParametrix hψ₁ B).toSymbol hr) k).coefficient (x, ξ) =
+      (ψ x : ℂ) • (ContinuousLinearMap.id ℂ V + r • S) := by
+  rw [Finset.smul_sum]
+  simp_rw [smul_coefficient_sharpTerm_cutoffParametrix hψ₁ B hψ hψψ₁ hr a _ x ξ]
+  rw [← Finset.smul_sum, h]
+
+omit [CompleteSpace V] in
+/-- A Schwartz function `w` equal to `Op(ψ₁ B(r)) u` is the Schwartz function built from the
+compactly supported smooth function `Op(ψ₁ B(r)) u`. -/
+private theorem eq_toSchwartzMap_quantizeSchwartzValue_cutoffParametrix
+    (B : WeakParameterSymbol n R V V d 0) (hψ₁c : HasCompactSupport ψ₁) {r : ℂ} (hr : r ∈ R)
+    {u w : 𝓢(CoordinateSpace n, V)}
+    (hw : ⇑w = quantizeSchwartzValue ((cutoffParametrix hψ₁ B).toSymbol hr).coefficient u) :
+    w = ((hasCompactSpatialSupport_cutoffParametrix hψ₁ B hψ₁c
+      hr).hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
+        (Symbol.contDiff_quantizeSchwartzValue _ u) :=
+  SchwartzMap.ext fun y ↦ by rw [hw, HasCompactSupport.toSchwartzMap_toFun]
+
 /-- **A right parametrix of `1 - r p` as an operator identity.** Let `B` be a weakly
 parameter-dependent symbol of frequency order `0` whose first `K ≥ 1` composition terms with
 `1 - r p` add up to the identity plus `r σ(r)`, for a weakly parameter-dependent symbol `σ` of
@@ -333,15 +361,12 @@ theorem exists_smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq
   · intro r μ a ha u w hw x
     -- The symbol identity `ψ (a # (ψ₁ B(r))) = ψ (1 + r τ(r))` at `x`.
     have hsharp (ξ : CoordinateSpace n) := smul_coefficient_sharp_toSymbol_eq r.property (hQ r) ha
-      hK (t := ψ x) (q := (x, ξ)) (S := σ.coefficient (x, ξ) r) (by
-        rw [Finset.smul_sum]
-        simp_rw [smul_coefficient_sharpTerm_cutoffParametrix hψ₁ B hψ hψψ₁ r.property a _ x ξ]
-        rw [← Finset.smul_sum, hσ r.property ha (x, ξ)])
+      hK (t := ψ x) (q := (x, ξ)) (S := σ.coefficient (x, ξ) r)
+        (smul_sum_coefficient_sharpTerm_cutoffParametrix_eq hψ₁ B hψ hψψ₁ r.property
+          (hσ r.property ha (x, ξ)))
     -- `w` is `Op(ψ₁ B(r)) u`, so the operator identity follows from the symbol identity.
-    have hw' : w = ((hQ r).hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
-        (Symbol.contDiff_quantizeSchwartzValue _ u) :=
-      SchwartzMap.ext fun y ↦ by rw [hw, HasCompactSupport.toSchwartzMap_toFun]; rfl
-    rw [hw', Symbol.smul_quantizeSchwartzValue_sharp_eq_add (hQ r) ((r : ℂ) •
+    rw [eq_toSchwartzMap_quantizeSchwartzValue_cutoffParametrix hψ₁ B hψ₁c r.property hw,
+      Symbol.smul_quantizeSchwartzValue_sharp_eq_add (hQ r) ((r : ℂ) •
         (σ.toSymbol r.property - Symbol.inclusion hord (p.sharpRemainder _ (hQ r) K))) hψ u x
         fun ξ ↦ (hsharp ξ).trans (by simp),
       Symbol.comp_smul, Symbol.coefficient_smul, quantizeSchwartzValue_smul_left]
@@ -447,16 +472,13 @@ theorem exists_smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq_unscaled
     -- The symbol identity `ψ (a # (ψ₁ B(r))) = ψ (1 + τ(r))` at `x`.
     have hsharp (ξ : CoordinateSpace n) := smul_coefficient_sharp_toSymbol_eq_add_sub hQd
       r.property (hQ r) (hQdc r) ha hK (t := ψ x) (q := (x, ξ))
-      (S := σ.coefficient (x, ξ) r) (by
-        rw [Finset.smul_sum]
-        simp_rw [smul_coefficient_sharpTerm_cutoffParametrix hψ₁ B hψ hψψ₁ r.property a _ x ξ]
-        rw [← Finset.smul_sum, hσ r.property ha (x, ξ)])
+      (S := σ.coefficient (x, ξ) r)
+        (smul_sum_coefficient_sharpTerm_cutoffParametrix_eq hψ₁ B hψ hψψ₁ r.property
+          (hσ r.property ha (x, ξ)))
     -- `w` is `Op(ψ₁ B(r)) u`, so the operator identity follows from the symbol identity.
-    have hw' : w = ((hQ r).hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
-        (Symbol.contDiff_quantizeSchwartzValue _ u) :=
-      SchwartzMap.ext fun y ↦ by rw [hw, HasCompactSupport.toSchwartzMap_toFun]; rfl
-    rw [hw', Symbol.smul_quantizeSchwartzValue_sharp_eq_add (hQ r) _ hψ u x fun ξ ↦
-      (hsharp ξ).trans ?_]
+    rw [eq_toSchwartzMap_quantizeSchwartzValue_cutoffParametrix hψ₁ B hψ₁c r.property hw,
+      Symbol.smul_quantizeSchwartzValue_sharp_eq_add (hQ r) _ hψ u x fun ξ ↦
+        (hsharp ξ).trans ?_]
     rw [← hρ]
     simp
 
