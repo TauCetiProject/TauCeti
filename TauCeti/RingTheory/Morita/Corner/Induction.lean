@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import TauCeti.RingTheory.Morita.Corner.Exact
+public import TauCeti.Algebra.Module.Projective.Semilinear
 
 /-!
 # Induction along a ring homomorphism into a corner ring
@@ -53,9 +54,8 @@ non-unital homomorphisms. For `e = 1` it recovers extension of scalars
 ## Main results
 
 * `IsIdempotentElem.Induction.finite` and `IsIdempotentElem.Induction.projective`: induction
-  preserves finitely generated modules, and projective modules when the rings and modules lie
-  in one universe. Projectivity holds because
-  restriction is exact, so its left adjoint preserves projective objects.
+  preserves finitely generated modules and projective modules. Projectivity follows by lifting
+  maps through surjections on corners and applying the universal property of induction.
 
 ## References
 
@@ -566,14 +566,31 @@ instance finite [Module.Finite A N] : Module.Finite B (he.Induction φ N) := by
     | smul a x _ hx => rw [one_tmul_smul]; exact Submodule.smul_mem _ _ hx
   | add x y hx hy => exact add_mem hx hy
 
-/-- Induction preserves projectivity when `A`, `B` and `N` lie in one universe.
-Restriction `M ↦ eM` along `φ` preserves surjections, so its
-left adjoint, induction, preserves projective modules. -/
-instance projective {A B N : Type u₁} [Ring A] [Ring B] {e : B} {he : IsIdempotentElem e}
-    {φ : A →+* he.Corner} [AddCommGroup N] [Module A N] [Module.Projective A N] :
-    Module.Projective B (he.Induction φ N) := by
-  have hP : Projective (ModuleCat.of A N) := (IsProjective.iff_projective N).1 ‹_›
-  exact (IsProjective.iff_projective _).2 ((adjunction.{u₁, u₁, u₁} he φ).map_projective _ hP)
+/-- Induction preserves projectivity: lift the unit map through the surjection on corners,
+then extend the lift by the universal property of induction. -/
+instance projective [Module.Projective A N] : Module.Projective B (he.Induction φ N) := by
+  apply Module.Projective.of_lifting_property''
+  intro f hf
+  let F : ↥(e • (⊤ : Submodule ℤ (he.Induction φ N →₀ B))) →ₗ[he.Corner]
+      ↥(e • (⊤ : Submodule ℤ (he.Induction φ N))) :=
+    { toFun := TauCeti.smulTopMap ℤ e f
+      map_add' := _root_.map_add _
+      map_smul' := fun _ _ ↦ Subtype.ext (by simp) }
+  have hF_apply (x) : (F x).val = f x.val :=
+    TauCeti.coe_smulTopMap_apply e f x
+  have hF : Function.Surjective F := by
+    intro y
+    obtain ⟨x, hx⟩ := hf y.val
+    refine ⟨TauCeti.smulTopRetraction e x, Subtype.ext ?_⟩
+    rw [hF_apply, TauCeti.coe_smulTopRetraction_apply]
+    rw [map_smul, hx, he.smul_eq_self_of_mem_smul_top y.property]
+  obtain ⟨g, hg⟩ := Module.projective_lifting_property_semilinear F hF (includeRight he φ N)
+  refine ⟨lift g, hom_ext fun n ↦ ?_⟩
+  -- Evaluate the composite and identity linear maps at the generating tensor.
+  change f (lift g (tmul he φ 1 n)) = tmul he φ 1 n
+  rw [lift_tmul, one_smul]
+  simpa only [LinearMap.comp_apply, hF_apply, coe_includeRight_apply] using
+    congrArg Subtype.val (LinearMap.congr_fun hg n)
 
 end FiniteProjective
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.LinearMap.Range
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Ideal
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Induction
 
@@ -82,7 +83,9 @@ attribute [local instance] Induction.baseModule Induction.baseModule_isScalarTow
 /-! ### Induction on finite graded projectives -/
 
 /-- **Graded induction on finite graded projectives**: `Be ⊗_A P` is finitely generated and
-projective over `B` when `P` is over `A`. -/
+projective over `B` when `P` is over `A`. Exposed so its morphism computation rules can
+identify the induced objects with the underlying tensor modules. -/
+@[expose]
 def gradedFiniteProjectiveModulesInduction :
     (gradedFiniteProjectiveModules 𝒜).FullSubcategory ⥤
       (gradedFiniteProjectiveModules ℬ).FullSubcategory :=
@@ -102,6 +105,23 @@ theorem gradedFiniteProjectiveModulesInduction_obj_obj
     ((he.gradedFiniteProjectiveModulesInduction he₀ φ hφ).obj X).obj =
       he.gradedInductionObj he₀ φ hφ X.obj :=
   (rfl)
+
+/-- The underlying map of restricted induction is the graded induction map.
+This is not a simp lemma, so pure-tensor simplification can use the next lemma. -/
+theorem gradedFiniteProjectiveModulesInduction_map_hom
+    {X Y : (gradedFiniteProjectiveModules 𝒜).FullSubcategory} (g : X ⟶ Y) :
+    ((he.gradedFiniteProjectiveModulesInduction he₀ φ hφ).map g).hom =
+      (he.gradedInductionFunctor he₀ φ hφ).map g.hom := rfl
+
+/-- Restricted induction sends `b ⊗ x` to `b ⊗ g x`. -/
+@[simp]
+theorem gradedFiniteProjectiveModulesInduction_map_hom_tmul
+    {X Y : (gradedFiniteProjectiveModules 𝒜).FullSubcategory} (g : X ⟶ Y)
+    (b : B) (x : X.obj) :
+    ((he.gradedFiniteProjectiveModulesInduction he₀ φ hφ).map g).hom.hom
+        (Induction.tmul he (RingHomClass.toRingHom φ) b x) =
+      Induction.tmul he (RingHomClass.toRingHom φ) b (g.hom.hom x) :=
+  he.gradedInductionFunctor_map_hom_tmul he₀ φ hφ g.hom b x
 
 instance : (he.gradedFiniteProjectiveModulesInduction he₀ φ hφ).Additive := by
   dsimp only [gradedFiniteProjectiveModulesInduction]
@@ -221,8 +241,7 @@ theorem gradedFiniteProjectiveModulesK0Extend_surjective_of_span
         LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure ℬ)
           (gradedIdempotentProjective (a.property.2.map f) (f.map_mem a.property.1))) = ⊤) :
     Function.Surjective f.gradedFiniteProjectiveModulesK0Extend := by
-  rw [← LinearMap.range_eq_top, eq_top_iff, ← hspan, Submodule.span_le]
-  rintro _ ⟨a, rfl⟩
+  refine LinearMap.surjective_of_span_range_eq_top _ hspan fun a ↦ ?_
   exact ⟨_, f.gradedFiniteProjectiveModulesK0Extend_gradedIdempotentProjective
     a.property.2 a.property.1⟩
 

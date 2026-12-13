@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Proj
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Induction
 public import TauCeti.RepresentationTheory.KLR.Content.GradedFinite
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.IdempotentLift
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Restrict
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Finite
 
 /-!

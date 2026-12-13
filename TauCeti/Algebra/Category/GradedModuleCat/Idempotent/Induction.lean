@@ -303,26 +303,16 @@ theorem mem_gradedInductionObj_shiftObj_piece_iff (N : GradedModuleCat.{v} 𝒜)
     (z : he.gradedInductionObj he₀ φ hφ (N.shiftObj n)) :
     z ∈ (he.gradedInductionObj he₀ φ hφ (N.shiftObj n)).grading.piece p ↔
       z ∈ (he.gradedInductionObj he₀ φ hφ N).grading.piece (p - n) := by
-  constructor
-  · intro hz
-    have h := he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ (N.shiftObj n)
-      (he.gradedInductionObj he₀ φ hφ N).grading.piece LinearMap.id (-n)
-      fun {p q b m} hb hm ↦ by
-        rw [mem_shiftObj_piece_iff] at hm
-        have hbm := he.tmul_mem_gradedInductionObj_piece he₀ φ hφ N hb hm
-        rw [LinearMap.id_apply, ← sub_eq_add_neg]
-        rwa [← add_sub_assoc] at hbm
-    simpa [sub_eq_add_neg] using h.map_mem hz
-  · intro hz
-    have h := he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ N
-      (he.gradedInductionObj he₀ φ hφ (N.shiftObj n)).grading.piece LinearMap.id n
-      fun {p q b m} hb hm ↦ by
-        have hm' : m ∈ (N.shiftObj n).grading.piece (q + n) := by
-          rwa [mem_shiftObj_piece_iff, add_sub_cancel_right]
-        have hbm := he.tmul_mem_gradedInductionObj_piece he₀ φ hφ (N.shiftObj n) hb hm'
-        rw [LinearMap.id_apply]
-        rwa [← add_assoc] at hbm
-    simpa using h.map_mem hz
+  have h := he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ (N.shiftObj n)
+    (he.gradedInductionObj he₀ φ hφ N).grading.piece LinearMap.id (-n)
+    fun {p q b m} hb hm ↦ by
+      rw [mem_shiftObj_piece_iff] at hm
+      have hbm := he.tmul_mem_gradedInductionObj_piece he₀ φ hφ N hb hm
+      rw [LinearMap.id_apply, ← sub_eq_add_neg]
+      rwa [← add_sub_assoc] at hbm
+  exact ⟨fun hz ↦ by simpa [sub_eq_add_neg] using h.map_mem hz,
+    fun hz ↦ h.mem_of_injective Function.injective_id
+      (by simpa [sub_eq_add_neg] using hz)⟩
 
 /-- Graded induction commutes with the grading shift `N ↦ N{n}`: both composites send `N` to
 `Be ⊗_A N` with its grading shifted by `n`, so the components are identities. -/
@@ -514,16 +504,7 @@ def gradedInductionSpanSingletonIso :
         exact (congrArg (· ∈ ℬ (p + q)) (Induction.coe_spanSingletonEquiv_tmul
           (φ := RingHomClass.toRingHom φ) hf b x)).mpr
           (SetLike.mul_mem_graded hb ((he.mem_grading_iff ℬ _ _).1 (hφ hx)))
-    refine ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
-    · have hz' := hfwd.map_mem hz
-      rwa [add_zero] at hz'
-    rw [← (Induction.spanSingletonEquiv he (RingHomClass.toRingHom φ) hf).symm_apply_apply z,
-      Induction.spanSingletonEquiv_symm_apply]
-    rw [mem_ofIdeal_piece_iff] at hz
-    have h := he.tmul_mem_gradedInductionObj_piece he₀ φ hφ
-      (ofIdeal 𝒜 (Ideal.span {f}) (Ideal.isHomogeneous_span_singleton 𝒜 ⟨0, hf₀⟩)) hz
-      ((mem_ofIdeal_piece_iff _).2 (by rwa [coe_spanSingletonGenerator]))
-    rwa [add_zero] at h
+    exact (hfwd.linearEquiv_mem_piece_iff p z).symm
 
 /-- The isomorphism `IsIdempotentElem.gradedInductionSpanSingletonIso` sends `be ⊗ x` to
 `be φ(x)`. -/
@@ -532,6 +513,14 @@ theorem coe_gradedInductionSpanSingletonIso_hom_tmul (b : B) (x : (Ideal.span {f
     ((he.gradedInductionSpanSingletonIso he₀ φ hφ hf hf₀).hom.hom
         (Induction.tmul he (RingHomClass.toRingHom φ) b x) : B) = b * (φ x.val).val :=
   Induction.coe_spanSingletonEquiv_tmul hf b x
+
+/-- The inverse principal-ideal isomorphism sends `y` to `y ⊗ f`. -/
+@[simp]
+theorem gradedInductionSpanSingletonIso_inv_apply
+    (y : (Ideal.span {(φ f).val} : Ideal B)) :
+    (he.gradedInductionSpanSingletonIso he₀ φ hφ hf hf₀).inv.hom y =
+      Induction.tmul he (RingHomClass.toRingHom φ) y.val (TauCeti.spanSingletonGenerator f) :=
+  Induction.spanSingletonEquiv_symm_apply hf y
 
 end SpanSingleton
 
