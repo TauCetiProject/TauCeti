@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
@@ -154,12 +153,11 @@ theorem hasDerivAt_fourierStieltjes {g : ℝ → ℝ} (hg : Integrable g)
     refine (hxg.ofReal (𝕜 := ℂ)).congr (ae_of_all _ fun x ↦ ?_)
     simp
   have h := (Real.hasDerivAt_fourier hG hxG (-t / (2 * π))).scomp t
-    ((hasDerivAt_id t).neg.div_const (2 * π))
+    ((hasDerivAt_id' t).neg.div_const (2 * π))
   have hfun : fourierStieltjes g = (𝓕 fun x ↦ (g x : ℂ)) ∘ fun t ↦ -t / (2 * π) :=
     funext fun t ↦ fourierStieltjes_eq_fourier g t
   rw [hfun]
   convert h using 1
-  · rfl
   rw [fourierStieltjes_eq_fourier, Real.fourier_real_eq_integral_exp_smul,
     Real.fourier_real_eq_integral_exp_smul, ← integral_const_mul, ← integral_smul]
   congr 1 with x
@@ -180,24 +178,18 @@ theorem norm_fourierStieltjes_sub_le {g : ℝ → ℝ} (hg : Integrable g)
   simpa [Real.norm_eq_abs] using h
 
 /-- **The transform of a derivative.** If `g` is differentiable and `g` and `g'` are integrable,
-the Fourier–Stieltjes transform of `g'` is `-(i t)` times that of `g`: integration by parts, with
-the boundary terms vanishing because `g` is integrable. -/
+the Fourier–Stieltjes transform of `g'` is `-(i t)` times that of `g`. This is Mathlib's
+`Real.fourier_deriv` transported through `fourierStieltjes_eq_fourier`. -/
 theorem fourierStieltjes_deriv {g : ℝ → ℝ} (hg : Integrable g) (hd : Differentiable ℝ g)
     (hg' : Integrable (deriv g)) (t : ℝ) :
     fourierStieltjes (deriv g) t = -(t * I) * fourierStieltjes g t := by
-  have hu (x : ℝ) : HasDerivAt (fun x : ℝ ↦ cexp (t * x * I)) (cexp (t * x * I) * (t * I)) x := by
-    have h : HasDerivAt (fun x : ℝ ↦ (t : ℂ) * x * I) (t * I) x := by
-      simpa using ((hasDerivAt_id x).ofReal_comp.const_mul (t : ℂ)).mul_const I
-    exact h.cexp
-  have hv (x : ℝ) : HasDerivAt (fun x ↦ (g x : ℂ)) ((deriv g x : ℝ) : ℂ) x :=
-    (hd x).hasDerivAt.ofReal_comp
-  have h := integral_mul_deriv_eq_deriv_mul_of_integrable (fun x _ ↦ hu x) (fun x _ ↦ hv x)
-    (integrable_cexp_mul_mul_I_mul hg' t)
-    (((integrable_cexp_mul_mul_I_mul hg t).const_mul (t * I)).congr
-      (ae_of_all _ fun x ↦ by simp only [Pi.mul_apply]; ring))
-    (integrable_cexp_mul_mul_I_mul hg t)
-  rw [fourierStieltjes_def, h, fourierStieltjes_def, ← integral_const_mul, ← integral_neg]
-  congr 1 with x
-  ring
+  have hd' : deriv (fun x ↦ (g x : ℂ)) = fun x ↦ ((deriv g x : ℝ) : ℂ) :=
+    funext fun x ↦ ((hd x).hasDerivAt.ofReal_comp).deriv
+  have h := congrFun (Real.fourier_deriv hg.ofReal
+    (fun x ↦ ((hd x).hasDerivAt.ofReal_comp).differentiableAt) (hd' ▸ hg'.ofReal)) (-t / (2 * π))
+  rw [hd'] at h
+  rw [fourierStieltjes_eq_fourier, h, fourierStieltjes_eq_fourier, smul_eq_mul]
+  push_cast
+  field_simp
 
 end TauCeti

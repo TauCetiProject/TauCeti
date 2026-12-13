@@ -32,6 +32,7 @@ standardized sums, where `q` is a polynomial in the cumulants.
 * `TauCeti.fourierStieltjes_gaussianPDFReal`: the transform of a normal density is the
   characteristic function `exp (i μ t - v t²/2)` of the normal law.
 * `TauCeti.hasDerivAt_hermite_mul_gaussianPDFReal`: `(Heₖ φ)' = -Heₖ₊₁ φ`.
+* `TauCeti.integrable_hermite_mul_gaussianPDFReal`: each `Heₖ φ` is integrable.
 * `TauCeti.fourierStieltjes_hermite_mul_gaussianPDFReal`: the transform of `Heₖ φ` is
   `(i t)ᵏ exp (-t²/2)`.
 * `TauCeti.fourierStieltjes_sum_hermite_mul_gaussianPDFReal` and
@@ -71,7 +72,8 @@ theorem hasDerivAt_hermite_mul_gaussianPDFReal (k : ℕ) (x : ℝ) :
   simp only [hermite_succ, map_sub, map_mul, aeval_X, NNReal.coe_one, sub_zero, div_one]
   ring
 
-private theorem integrable_hermite_mul_gaussianPDFReal (k : ℕ) :
+/-- The signed density `Heₖ φ`, for the standard normal density `φ`, is integrable. -/
+theorem integrable_hermite_mul_gaussianPDFReal (k : ℕ) :
     Integrable fun x ↦ aeval x (hermite k) * gaussianPDFReal 0 1 x := by
   simpa only [aeval_def, eval₂_eq_eval_map] using
     integrable_eval_mul_gaussianPDFReal 0 1 ((hermite k).map (algebraMap ℤ ℝ))
