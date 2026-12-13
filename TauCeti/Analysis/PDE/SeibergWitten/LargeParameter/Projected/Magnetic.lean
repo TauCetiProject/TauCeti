@@ -28,7 +28,9 @@ derives it (`TauCeti.SeibergWitten.norm_magneticLaplacian_sub_smul_le_canonical`
 equation of the canonical component of the projected system for the vector equation
 `∇*∇χ + (r / 4) (|χ|² - 1) χ + (r / 2) β + ρ = 0`
 (`TauCeti.SeibergWitten.norm_roughLaplacian_projected_sub_smul_le_canonical`), in which `∇ᴾ` is
-the connection `∇''` projected onto `ℂ u₀`. The projection onto `ℂ u₀` is
+the projected connection of `∇''` for the splitting `ℂ u₀ ⊕ (ℂ u₀)^⊥`, with `P` the projection onto
+`ℂ u₀` below: it preserves both summands, acting as `P ∘ ∇''` on `ℂ u₀` and as `(1 - P) ∘ ∇''` on
+the complement, so `|∇ᴾβ|` is the norm of `(1 - P) ∇''β`. The projection onto `ℂ u₀` is
 `P s = ⟪u₀, s⟫ u₀ + ⟪J u₀, s⟫ J u₀`, a self-adjoint idempotent fixing `α u₀ = f u₀ + g J u₀` for
 `α = f + i g`, and on that line the projected rough Laplacian of `∇''` is the magnetic Laplacian of
 the coefficients
