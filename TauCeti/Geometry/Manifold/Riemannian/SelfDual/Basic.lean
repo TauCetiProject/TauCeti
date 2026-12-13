@@ -99,6 +99,10 @@ The integrated energy identities and their applications to closed and exact form
 * `TauCeti.SmoothForm.isProj_selfDualPart`, `TauCeti.SmoothForm.isProj_antiSelfDualPart`: for even
   `k`, on smooth forms they are the projections onto the smooth `Ω⁺` and `Ω⁻`, which are the smooth
   forms lying in the rough `Ω⁺` and `Ω⁻` (`TauCeti.SmoothForm.coe_mem_selfDualForms_iff`).
+* `TauCeti.SmoothForm.selfDualPart_eq_self_of_mem_selfDualForms`,
+  `TauCeti.SmoothForm.antiSelfDualPart_eq_zero_of_mem_selfDualForms` and their anti-self-dual
+  counterparts: in every middle degree, a smooth self-dual form is its own self-dual part and has
+  no anti-self-dual part.
 * `TauCeti.SmoothForm.selfDualPart_wedge_zero_right`,
   `TauCeti.SmoothForm.alternatingFormEquiv_symm_selfDualPart`,
   `TauCeti.SmoothForm.hodgeStar_alternatingFormEquiv_symm_of_mem_selfDualForms`: right
@@ -1121,6 +1125,28 @@ theorem ker_antiSelfDualPart :
   ext α
   rw [LinearMap.mem_ker, ← coe_mem_selfDualForms_iff, ← RoughForm.ker_antiSelfDualPart,
     LinearMap.mem_ker, ← coe_antiSelfDualPart, ZeroMemClass.coe_eq_zero]
+
+/-- The anti-self-dual part of a smooth self-dual form vanishes. -/
+theorem antiSelfDualPart_eq_zero_of_mem_selfDualForms {α : SmoothForm I M ℝ k}
+    (hα : α ∈ selfDualForms o) : antiSelfDualPart o α = 0 := by
+  rwa [← LinearMap.mem_ker, ker_antiSelfDualPart]
+
+/-- The self-dual part of a smooth anti-self-dual form vanishes. -/
+theorem selfDualPart_eq_zero_of_mem_antiSelfDualForms {α : SmoothForm I M ℝ k}
+    (hα : α ∈ antiSelfDualForms o) : selfDualPart o α = 0 := by
+  rwa [← LinearMap.mem_ker, ker_selfDualPart]
+
+/-- A smooth self-dual form is its own self-dual part. -/
+theorem selfDualPart_eq_self_of_mem_selfDualForms {α : SmoothForm I M ℝ k}
+    (hα : α ∈ selfDualForms o) : selfDualPart o α = α := by
+  simpa [antiSelfDualPart_eq_zero_of_mem_selfDualForms o hα] using
+    selfDualPart_add_antiSelfDualPart o α
+
+/-- A smooth anti-self-dual form is its own anti-self-dual part. -/
+theorem antiSelfDualPart_eq_self_of_mem_antiSelfDualForms {α : SmoothForm I M ℝ k}
+    (hα : α ∈ antiSelfDualForms o) : antiSelfDualPart o α = α := by
+  simpa [selfDualPart_eq_zero_of_mem_antiSelfDualForms o hα] using
+    selfDualPart_add_antiSelfDualPart o α
 
 /-- `SmoothForm.selfDualPart` commutes with right multiplication by a smooth zero-form. -/
 theorem selfDualPart_wedge_zero_right (φ : SmoothForm I M ℝ k) (f : SmoothForm I M ℝ 0) :

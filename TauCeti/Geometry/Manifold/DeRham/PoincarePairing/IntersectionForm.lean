@@ -26,9 +26,14 @@ Seiberg–Witten deformation complex and the chamber structure of the Seiberg–
   (`TauCeti.deRhamCohomology.intersectionForm_mk`).
 * Through the comparison map `H^k_c(M) → H^k_dR(M)`, which is bijective on a compact manifold, it
   is the Poincaré pairing (`TauCeti.deRhamCohomology.intersectionForm_toDeRhamCohomology`).
-* For even `k` it is symmetric, since forms of even degree commute
-  (`TauCeti.deRhamCohomology.isSymm_intersectionForm`), and nondegenerate by Poincaré duality
+* It is graded symmetric, `Q(y, x) = (-1)^(k k) Q(x, y)`
+  (`TauCeti.deRhamCohomology.intersectionForm_swap`), and in particular symmetric for even `k`
+  (`TauCeti.deRhamCohomology.isSymm_intersectionForm`).
+* It is nondegenerate in every middle degree, by Poincaré duality
   (`TauCeti.deRhamCohomology.intersectionForm_nondegenerate`).
+
+For `k = 1` on a closed oriented surface it is the reduced Atiyah–Bott form
+`TauCeti.deRhamCohomology.atiyahBottForm`.
 
 ## References
 
@@ -81,8 +86,19 @@ theorem intersectionForm_toDeRhamCohomology (x : deRhamCohomology I M k)
   rw [compactlySupportedDeRhamCohomology.toDeRhamCohomology_mk, intersectionForm_mk,
     poincarePairing_mk]
 
-/-- **The intersection form is symmetric in even middle degree**, since forms of even degree
-commute under the wedge product. -/
+/-- **The intersection form is graded symmetric**: `Q(y, x) = (-1)^(k k) Q(x, y)`. -/
+theorem intersectionForm_swap (x y : deRhamCohomology I M k) :
+    intersectionForm o y x = (-1 : ℝ) ^ (k * k) * intersectionForm o x y := by
+  obtain ⟨φ, rfl⟩ := mk_surjective I k x
+  obtain ⟨ψ, rfl⟩ := mk_surjective I k y
+  have h : SmoothForm.wedge ψ.val φ.val = (-1 : ℝ) ^ (k * k) • SmoothForm.wedge φ.val ψ.val :=
+    Subtype.ext (funext fun p ↦ ContinuousAlternatingMap.ext fun v ↦ by
+      rw [SmoothForm.wedge_comm, Fin.cast_refl, Function.comp_id, Submodule.coe_smul,
+        Pi.smul_apply, _root_.smul_apply])
+  rw [intersectionForm_mk, intersectionForm_mk, ← SmoothForm.coe_wedge, ← SmoothForm.coe_wedge, h,
+    Submodule.coe_smul, integralTopForm_smul]
+
+/-- **The intersection form is symmetric in even middle degree.** -/
 theorem isSymm_intersectionForm (hk : Even k) : (intersectionForm o).IsSymm := by
   refine LinearMap.BilinForm.isSymm_def.2 fun x y ↦ ?_
   obtain ⟨φ, rfl⟩ := mk_surjective I k x
@@ -90,13 +106,14 @@ theorem isSymm_intersectionForm (hk : Even k) : (intersectionForm o).IsSymm := b
   rw [intersectionForm_mk, intersectionForm_mk, ← SmoothForm.coe_wedge, ← SmoothForm.coe_wedge,
     SmoothForm.wedge_comm_of_even hk]
 
-/-- **The intersection form is nondegenerate in even middle degree.** It is the Poincaré pairing
-(`TauCeti.deRhamCohomology.intersectionForm_toDeRhamCohomology`), which is a perfect pairing
-(`TauCeti.bijective_poincarePairing`), and it is symmetric. -/
-theorem intersectionForm_nondegenerate (hk : Even k) :
-    (intersectionForm o).Nondegenerate := by
-  refine (isSymm_intersectionForm o hk).isRefl.nondegenerate_iff_separatingLeft.mpr fun x hx ↦ ?_
-  refine (bijective_poincarePairing (k := k) (l := k) o).1 (LinearMap.ext fun y ↦ ?_)
-  rw [← intersectionForm_toDeRhamCohomology, hx, map_zero, LinearMap.zero_apply]
+/-- **The intersection form is nondegenerate** (Poincaré duality), in every middle degree. -/
+theorem intersectionForm_nondegenerate : (intersectionForm o).Nondegenerate := by
+  -- Separating on the left is injectivity of the Poincaré pairing; the graded symmetry
+  -- `TauCeti.deRhamCohomology.intersectionForm_swap` transfers it to the right.
+  have hleft : (intersectionForm o).SeparatingLeft := fun x hx ↦
+    (bijective_poincarePairing (k := k) (l := k) o).1 (LinearMap.ext fun y ↦ by
+      rw [← intersectionForm_toDeRhamCohomology, hx, map_zero, LinearMap.zero_apply])
+  refine ⟨hleft, fun y hy ↦ hleft y fun x ↦ ?_⟩
+  rw [intersectionForm_swap, hy, mul_zero]
 
 end TauCeti.deRhamCohomology

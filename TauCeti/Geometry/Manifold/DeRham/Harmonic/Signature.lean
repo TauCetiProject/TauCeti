@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DeRham.Harmonic.SelfDual
 public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.IntersectionForm
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
+import TauCeti.LinearAlgebra.QuadraticForm.LightCone
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
 /-!
@@ -128,11 +129,9 @@ theorem intersectionForm_mk_self_of_mem_selfDualForms {φ : closedForms I M k}
     intersectionForm o (mk I k φ) (mk I k φ) =
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
         (φ.val.val x) (φ.val.val x) • riemannianVolumeForm o x) := by
-  have h0 : SmoothForm.antiSelfDualPart o φ.val = 0 := by
-    rwa [← LinearMap.mem_ker, SmoothForm.ker_antiSelfDualPart]
-  have h1 : SmoothForm.selfDualPart o φ.val = φ.val := by
-    simpa [h0] using SmoothForm.selfDualPart_add_antiSelfDualPart o φ.val
-  rw [intersectionForm_mk_self, h0, h1, SmoothForm.integralTopForm_inner_zero_left, sub_zero]
+  rw [intersectionForm_mk_self, SmoothForm.antiSelfDualPart_eq_zero_of_mem_selfDualForms o hφ,
+    SmoothForm.selfDualPart_eq_self_of_mem_selfDualForms o hφ,
+    SmoothForm.integralTopForm_inner_zero_left, sub_zero]
 
 /-- On the class of a closed anti-self-dual form `φ`, the intersection form is
 `-∫_M |φ|² vol`. -/
@@ -141,11 +140,9 @@ theorem intersectionForm_mk_self_of_mem_antiSelfDualForms {φ : closedForms I M 
     intersectionForm o (mk I k φ) (mk I k φ) =
       -integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
         (φ.val.val x) (φ.val.val x) • riemannianVolumeForm o x) := by
-  have h0 : SmoothForm.selfDualPart o φ.val = 0 := by
-    rwa [← LinearMap.mem_ker, SmoothForm.ker_selfDualPart]
-  have h1 : SmoothForm.antiSelfDualPart o φ.val = φ.val := by
-    simpa [h0] using SmoothForm.selfDualPart_add_antiSelfDualPart o φ.val
-  rw [intersectionForm_mk_self, h0, h1, SmoothForm.integralTopForm_inner_zero_left, zero_sub]
+  rw [intersectionForm_mk_self, SmoothForm.selfDualPart_eq_zero_of_mem_antiSelfDualForms o hφ,
+    SmoothForm.antiSelfDualPart_eq_self_of_mem_antiSelfDualForms o hφ,
+    SmoothForm.integralTopForm_inner_zero_left, zero_sub]
 
 end Classes
 
@@ -153,68 +150,66 @@ section Definite
 
 variable (o : Manifold.Orientation I M (Fin ((k + 1) + (k + 1))))
 
-omit [BoundarylessManifold I M] [T2Space M] in
-/-- On a compact manifold, a nonzero smooth form has positive `L²` energy `∫_M |φ|² vol`. -/
-private theorem integralTopForm_inner_self_pos {φ : SmoothForm I M ℝ (k + 1)} (hφ : φ ≠ 0) :
-    0 < integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) (k + 1)
-      (φ.val x) (φ.val x) • riemannianVolumeForm o x) := by
+/-- The intersection form is positive on every nonzero class of `H⁺`: `0 < Q(x, x)`. -/
+theorem intersectionForm_self_pos_of_mem_selfDualClasses {x : deRhamCohomology I M (k + 1)}
+    (hx : x ∈ selfDualClasses o) (hx0 : x ≠ 0) : 0 < intersectionForm o x x := by
+  obtain ⟨φ, hφ, rfl⟩ := mem_selfDualClasses.1 hx
   have : NeZero ((k + 1) + (k + 1)) := ⟨by omega⟩
-  refine (RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o _).lt_of_ne
-    (Ne.symm ?_)
-  rwa [ne_eq, SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_eq_zero_iff o rfl
-    (by simp [compactlySupportedForms_eq_top])]
+  rw [intersectionForm_mk_self_of_mem_selfDualForms o hφ]
+  exact SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_pos o rfl
+    (by simp [compactlySupportedForms_eq_top])
+    fun h ↦ hx0 (by simp [show φ = 0 from Subtype.ext h])
+
+/-- The intersection form is negative on every nonzero class of `H⁻`: `Q(x, x) < 0`. -/
+theorem intersectionForm_self_neg_of_mem_antiSelfDualClasses {x : deRhamCohomology I M (k + 1)}
+    (hx : x ∈ antiSelfDualClasses o) (hx0 : x ≠ 0) : intersectionForm o x x < 0 := by
+  obtain ⟨φ, hφ, rfl⟩ := mem_antiSelfDualClasses.1 hx
+  have : NeZero ((k + 1) + (k + 1)) := ⟨by omega⟩
+  rw [intersectionForm_mk_self_of_mem_antiSelfDualForms o hφ, neg_neg_iff_pos]
+  exact SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_pos o rfl
+    (by simp [compactlySupportedForms_eq_top])
+    fun h ↦ hx0 (by simp [show φ = 0 from Subtype.ext h])
 
 /-- **The intersection form is positive definite on `H⁺`**, the classes of closed self-dual
-forms: `Q([φ], [φ]) = ∫_M |φ|² vol > 0` unless `φ = 0`. -/
+forms. -/
 theorem posDef_restrict_selfDualClasses :
     ((intersectionForm o).toQuadraticMap.restrict (selfDualClasses o)).PosDef := by
   rintro ⟨x, hx⟩ hx0
-  obtain ⟨φ, hφ, rfl⟩ := mem_selfDualClasses.1 hx
-  rw [QuadraticMap.restrict_apply, LinearMap.BilinMap.toQuadraticMap_apply,
-    intersectionForm_mk_self_of_mem_selfDualForms o hφ]
-  exact integralTopForm_inner_self_pos o fun h ↦ hx0 (by simp [show φ = 0 from Subtype.ext h])
+  rw [QuadraticMap.restrict_apply, LinearMap.BilinMap.toQuadraticMap_apply]
+  exact intersectionForm_self_pos_of_mem_selfDualClasses o hx (by simpa using hx0)
 
 /-- **The intersection form is negative definite on `H⁻`**, the classes of closed anti-self-dual
-forms: `Q([φ], [φ]) = -∫_M |φ|² vol < 0` unless `φ = 0`. -/
+forms. -/
 theorem posDef_restrict_neg_antiSelfDualClasses :
     ((-(intersectionForm o).toQuadraticMap).restrict (antiSelfDualClasses o)).PosDef := by
   rintro ⟨x, hx⟩ hx0
-  obtain ⟨φ, hφ, rfl⟩ := mem_antiSelfDualClasses.1 hx
-  rw [QuadraticMap.restrict_apply, neg_apply, LinearMap.BilinMap.toQuadraticMap_apply,
-    intersectionForm_mk_self_of_mem_antiSelfDualForms o hφ, neg_neg]
-  exact integralTopForm_inner_self_pos o fun h ↦ hx0 (by simp [show φ = 0 from Subtype.ext h])
+  rw [QuadraticMap.restrict_apply, neg_apply, LinearMap.BilinMap.toQuadraticMap_apply, neg_pos]
+  exact intersectionForm_self_neg_of_mem_antiSelfDualClasses o hx (by simpa using hx0)
 
-/-- **`H⁺` and `H⁻` meet only in zero**: the intersection form is positive definite on the
-first and negative definite on the second. -/
+/-- **`H⁺` and `H⁻` meet only in zero**, in every middle degree. -/
 theorem disjoint_selfDualClasses_antiSelfDualClasses :
-    Disjoint (selfDualClasses o) (antiSelfDualClasses o) := by
-  refine Submodule.disjoint_def.2 fun x hx hx' ↦ by_contra fun hx0 ↦ ?_
-  have h₁ := posDef_restrict_selfDualClasses o ⟨x, hx⟩ (by simpa using hx0)
-  have h₂ := posDef_restrict_neg_antiSelfDualClasses o ⟨x, hx'⟩ (by simpa using hx0)
-  simp only [QuadraticMap.restrict_apply, neg_apply] at h₁ h₂
-  linarith
+    Disjoint (selfDualClasses o) (antiSelfDualClasses o) :=
+  Submodule.disjoint_def.2 fun x hx hx' ↦ by_contra fun hx0 : x ≠ 0 ↦
+    lt_asymm (intersectionForm_self_pos_of_mem_selfDualClasses o hx hx0)
+      (intersectionForm_self_neg_of_mem_antiSelfDualClasses o hx' hx0)
 
-/-- **`H⁺` and `H⁻` are orthogonal for the intersection form**, in even middle degree. The class
-of the sum of a closed self-dual form `φ` and a closed anti-self-dual form `ψ` has
-`Q = ∫_M |φ|² vol - ∫_M |ψ|² vol = Q([φ], [φ]) + Q([ψ], [ψ])`, so the cross terms cancel, and
-they are equal since `Q` is symmetric. -/
+/-- **`H⁺` and `H⁻` are orthogonal for the intersection form** in even middle degree:
+`Q(x, y) = 0` for `x ∈ H⁺` and `y ∈ H⁻`. -/
 theorem intersectionForm_eq_zero_of_mem_selfDualClasses_of_mem_antiSelfDualClasses
     (hk : Even (k + 1)) {x y : deRhamCohomology I M (k + 1)} (hx : x ∈ selfDualClasses o)
     (hy : y ∈ antiSelfDualClasses o) :
     intersectionForm o x y = 0 := by
   obtain ⟨φ, hφ, rfl⟩ := mem_selfDualClasses.1 hx
   obtain ⟨ψ, hψ, rfl⟩ := mem_antiSelfDualClasses.1 hy
-  have hφ0 : SmoothForm.antiSelfDualPart o φ.val = 0 := by
-    rwa [← LinearMap.mem_ker, SmoothForm.ker_antiSelfDualPart]
-  have hψ0 : SmoothForm.selfDualPart o ψ.val = 0 := by
-    rwa [← LinearMap.mem_ker, SmoothForm.ker_selfDualPart]
-  have hφ1 : SmoothForm.selfDualPart o φ.val = φ.val := by
-    simpa [hφ0] using SmoothForm.selfDualPart_add_antiSelfDualPart o φ.val
-  have hψ1 : SmoothForm.antiSelfDualPart o ψ.val = ψ.val := by
-    simpa [hψ0] using SmoothForm.selfDualPart_add_antiSelfDualPart o ψ.val
-  -- The energy identity for `φ + ψ`, whose self-dual part is `φ` and anti-self-dual part `ψ`.
+  -- The energy identity for `φ + ψ`, whose self-dual part is `φ` and anti-self-dual part `ψ`,
+  -- gives `Q([φ + ψ], [φ + ψ]) = Q([φ], [φ]) + Q([ψ], [ψ])`, so the cross terms cancel; they are
+  -- equal since `Q` is symmetric.
   have hsum := intersectionForm_mk_self o (φ + ψ)
-  simp only [Submodule.coe_add, map_add, hφ0, hψ0, hφ1, hψ1, add_zero, zero_add,
+  simp only [Submodule.coe_add, map_add,
+    SmoothForm.antiSelfDualPart_eq_zero_of_mem_selfDualForms o hφ,
+    SmoothForm.selfDualPart_eq_zero_of_mem_antiSelfDualForms o hψ,
+    SmoothForm.selfDualPart_eq_self_of_mem_selfDualForms o hφ,
+    SmoothForm.antiSelfDualPart_eq_self_of_mem_antiSelfDualForms o hψ, add_zero, zero_add,
     LinearMap.add_apply] at hsum
   have hφφ := intersectionForm_mk_self_of_mem_selfDualForms o hφ
   have hψψ := intersectionForm_mk_self_of_mem_antiSelfDualForms o hψ
@@ -235,13 +230,15 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [T2Space M] [CompactSpace M] {k : ℕ}
   (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin ((k + 1) + (k + 1))))
 
-/-- **`H^p_dR(M) = H⁺ ⊕ H⁻` in even middle degree `p`.** The harmonic representative `h` of a
-class is the sum of `h⁺ = (h + ⋆h) / 2` and `h⁻ = (h - ⋆h) / 2`, which are harmonic, since the
-Hodge star preserves harmonic forms, hence closed. -/
+/-- **`H^p_dR(M) = H⁺ ⊕ H⁻` in even middle degree `p`**: the classes of closed self-dual forms and
+those of closed anti-self-dual forms are complementary subspaces. -/
 theorem isCompl_selfDualClasses_antiSelfDualClasses (hk : Even (k + 1)) :
     IsCompl (selfDualClasses o) (antiSelfDualClasses o) := by
   refine ⟨disjoint_selfDualClasses_antiSelfDualClasses o, codisjoint_iff.2 ?_⟩
   refine eq_top_iff.2 fun x _ ↦ ?_
+  -- The harmonic representative `h` of `x` is the sum of `h⁺ = (h + ⋆h) / 2` and
+  -- `h⁻ = (h - ⋆h) / 2`, which are harmonic since the Hodge star preserves harmonic forms, hence
+  -- closed.
   obtain ⟨h, rfl⟩ := (harmonicFormsEquivDeRhamCohomology o rfl).surjective x
   have hstar := hodgeStar_mem_harmonicForms o rfl rfl h.property
   have hp : SmoothForm.selfDualPart o h.val ∈ harmonicForms o rfl := by
@@ -265,34 +262,38 @@ theorem isCompl_selfDualClasses_antiSelfDualClasses (hk : Even (k + 1)) :
     (mem_selfDualClasses.2 ⟨φ, SmoothForm.selfDualPart_mem_selfDualForms o hk _, rfl⟩)
     (mem_antiSelfDualClasses.2 ⟨ψ, SmoothForm.antiSelfDualPart_mem_antiSelfDualForms o hk _, rfl⟩)
 
-/-- The classes of closed self-dual forms are the images of the self-dual harmonic forms: a closed
-self-dual form is harmonic, and a harmonic form is determined by its class. -/
+/-- `H⁺` has the same dimension as the space of self-dual harmonic forms. -/
 theorem finrank_selfDualClasses :
     finrank ℝ (selfDualClasses o) =
       finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.selfDualForms o).subtype) := by
+  -- The de Rham class map on the self-dual harmonic forms is injective, with image `H⁺`: a closed
+  -- self-dual form is harmonic.
   let g : (harmonicForms o rfl).comap (SmoothForm.selfDualForms o).subtype →ₗ[ℝ]
       harmonicForms o rfl :=
     LinearMap.codRestrict _ ((SmoothForm.selfDualForms o).subtype ∘ₗ Submodule.subtype _)
       fun γ ↦ γ.property
   let f := harmonicForms.toDeRhamCohomology o rfl ∘ₗ g
-  have hf : Function.Injective f :=
-    (harmonicForms.toDeRhamCohomology_injective o rfl).comp fun γ γ' h ↦
-      Subtype.ext (Subtype.ext (congrArg Subtype.val h :))
+  -- `g γ` is `γ` as a harmonic form (`LinearMap.codRestrict_apply`), so `f γ` is its class.
+  have hf_apply (γ) : f γ = mk 𝓘(ℝ, CoordinateSpace n) (k + 1)
+      ⟨γ.val.val, harmonicForms_le_closedForms o rfl γ.property⟩ :=
+    harmonicForms.toDeRhamCohomology_apply o rfl (g γ)
+  have hg : Function.Injective g := (LinearMap.injective_codRestrict_iff _).2 <|
+    (Submodule.injective_subtype _).comp (Submodule.injective_subtype _)
+  have hf : Function.Injective f := (harmonicForms.toDeRhamCohomology_injective o rfl).comp hg
   have hrange : LinearMap.range f = selfDualClasses o := by
     ext x
     refine ⟨?_, fun hx ↦ ?_⟩
     · rintro ⟨γ, rfl⟩
       exact mem_selfDualClasses.2 ⟨⟨_, harmonicForms_le_closedForms o rfl γ.property⟩,
-        γ.val.property, by simp [f, g]; rfl⟩
+        γ.val.property, (hf_apply γ).symm⟩
     · obtain ⟨φ, hφ, rfl⟩ := mem_selfDualClasses.1 hx
       have hφh : φ.val ∈ harmonicForms o rfl :=
         (mem_harmonicForms_iff_mextDeriv_eq_zero_of_mem_selfDualForms o hφ).2
           ((mem_closedForms_iff_mextDerivₗ_eq_zero _ _).1 φ.property)
-      exact ⟨⟨⟨φ.val, hφ⟩, hφh⟩, by simp [f, g]; rfl⟩
+      exact ⟨⟨⟨φ.val, hφ⟩, hφh⟩, hf_apply _⟩
   rw [← hrange, LinearMap.finrank_range_of_inj hf]
 
-/-- The classes of closed anti-self-dual forms are the images of the anti-self-dual harmonic
-forms. -/
+/-- `H⁻` has the same dimension as the space of anti-self-dual harmonic forms. -/
 theorem finrank_antiSelfDualClasses :
     finrank ℝ (antiSelfDualClasses o) =
       finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.antiSelfDualForms o).subtype) := by
@@ -317,9 +318,8 @@ theorem sigPos_intersectionForm (hk : Even (k + 1)) :
     fun x hx ↦ ?_
   obtain rfl | hx0 := eq_or_ne x 0
   · simp
-  have h := posDef_restrict_neg_antiSelfDualClasses o ⟨x, hx⟩ (by simpa using hx0)
-  simp only [QuadraticMap.restrict_apply, neg_apply] at h
-  exact (neg_pos.1 h).le
+  rw [LinearMap.BilinMap.toQuadraticMap_apply]
+  exact (intersectionForm_self_neg_of_mem_antiSelfDualClasses o hx hx0).le
 
 /-- **`b₂⁻` is the negative index of inertia of the intersection form.** In even middle degree,
 the negative index of the intersection form on `H^p_dR(M)` is the dimension of the
@@ -334,37 +334,29 @@ theorem sigNeg_intersectionForm (hk : Even (k + 1)) :
     (posDef_restrict_neg_antiSelfDualClasses o) fun x hx ↦ ?_
   obtain rfl | hx0 := eq_or_ne x 0
   · simp
-  exact (posDef_restrict_selfDualClasses o ⟨x, hx⟩ (by simpa using hx0)).le
+  rw [LinearMap.BilinMap.toQuadraticMap_apply]
+  exact (intersectionForm_self_pos_of_mem_selfDualClasses o hx hx0).le
 
-/-- **A nonzero class of nonnegative square has nonzero self-dual part.** In even middle degree,
-a class `c` that is `Q`-orthogonal to `H⁺` and has `Q(c, c) ≥ 0` is zero. Orthogonality to `H⁺`
-is the vanishing of the self-dual harmonic part `c⁺` of `c`, so a nonzero class `c` with
-`Q(c, c) ≥ 0` has `c⁺ ≠ 0` for every metric. -/
+/-- **A class `Q`-orthogonal to `H⁺` with `Q(c, c) ≥ 0` is zero**, in even middle degree.
+Informally, `Q`-orthogonality to `H⁺` says that the self-dual harmonic part of `c` vanishes, so a
+nonzero class of nonnegative square has nonzero self-dual harmonic part for every metric. -/
 theorem eq_zero_of_forall_intersectionForm_eq_zero_of_nonneg (hk : Even (k + 1))
     {c : deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M (k + 1)}
     (hc : ∀ a ∈ selfDualClasses o, intersectionForm o c a = 0)
     (hcc : 0 ≤ intersectionForm o c c) : c = 0 := by
-  obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.1
-    ((isCompl_selfDualClasses_antiSelfDualClasses o hk).sup_eq_top ▸ Submodule.mem_top (x := c))
-  have hxy := intersectionForm_eq_zero_of_mem_selfDualClasses_of_mem_antiSelfDualClasses o hk hx hy
-  have hyx : intersectionForm o y x = 0 := by
-    rw [(isSymm_intersectionForm o hk).eq, hxy]
-  -- `Q(c, x) = Q(x, x)` vanishes, so `x = 0`.
-  have hx0 : x = 0 := by
-    by_contra hx0
-    have h := posDef_restrict_selfDualClasses o ⟨x, hx⟩ (by simpa using hx0)
-    have h' := hc x hx
-    simp only [QuadraticMap.restrict_apply, LinearMap.BilinMap.toQuadraticMap_apply] at h
-    simp only [LinearMap.map_add₂, hyx, add_zero] at h'
-    linarith
-  subst hx0
-  -- Then `Q(c, c) = Q(y, y) ≥ 0`, so `y = 0`.
-  by_contra hy0
-  have h := posDef_restrict_neg_antiSelfDualClasses o ⟨y, hy⟩ (by simpa using hy0)
-  simp only [QuadraticMap.restrict_apply, neg_apply,
-    LinearMap.BilinMap.toQuadraticMap_apply] at h
-  simp only [zero_add] at hcc hy0
-  linarith
+  have := finiteDimensional_deRhamCohomology o (k := k + 1) (l := k + 1) rfl
+  let _ : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
+  have hsymm := isSymm_intersectionForm o hk
+  -- `H⁺` is a maximal positive-definite subspace for the nondegenerate form `Q`.
+  refine QuadraticForm.eq_zero_of_mem_orthogonal_of_nonneg
+    ((LinearMap.BilinForm.nondegenerate_toQuadraticMap_iff hsymm).2
+      (intersectionForm_nondegenerate o))
+    (posDef_restrict_selfDualClasses o)
+    ((sigPos_intersectionForm o hk).trans (finrank_selfDualClasses o).symm).le
+    (LinearMap.BilinForm.mem_orthogonal_iff.2 fun a ha ↦ ?_)
+    (by rwa [LinearMap.BilinMap.toQuadraticMap_apply])
+  rw [QuadraticMap.polarBilin_apply_apply, LinearMap.BilinMap.polar_toQuadraticMap,
+    hsymm.eq a c, hc a ha, add_zero]
 
 end Harmonic
 
