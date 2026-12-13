@@ -457,7 +457,7 @@ theorem exists_le_and_le_ringKrullDim_quotient {I : Ideal R} {n : ℕ}
   refine ⟨l.head.val, (mem_zeroLocus _ _).1 l.head.property, ?_⟩
   rw [← coheight_eq_ringKrullDim_quotient]
   exact WithBot.coe_le_coe.2 (Order.length_le_coheight_head.trans
-    (Order.coheight_le_coheight_apply_of_strictMono _ (Subtype.strictMono_coe _) _))
+    (Order.coheight_le_coheight_apply_of_strictMono _ (Subtype.val_strictMono _) _))
 
 open Topology TauCeti in
 /-- In a noetherian ring `R`, the local Krull dimension of `Spec R` at a point `p` is at most the

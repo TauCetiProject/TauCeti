@@ -25,8 +25,10 @@ if `A_j → A` in `L^∞` with `A ∈ L^∞` and `B_j → B` in `Lᵖ` with `B �
 This holds for every exponent `p`, including `p = ∞`.
 
 A finite sum `x ↦ ∑ j, Ψ j ∘ H j x` of compositions of fields `H j ∈ Lᵖ` with fixed operators
-`Ψ j` lies in `Lᵖ` (`TauCeti.memLp_sum_clm_comp`). Likewise the values `x ↦ V x a a'` of a field
-`V ∈ Lᵖ` of bilinear maps at fixed vectors lie in `Lᵖ` (`MeasureTheory.MemLp.apply_apply`), and so
+`Ψ j` lies in `Lᵖ` (`TauCeti.memLp_sum_clm_comp`), and so does a single composition
+`x ↦ L ∘ V x` (`MeasureTheory.MemLp.const_clm_comp`). Likewise the values `x ↦ V x a` and
+`x ↦ V x a a'` of a field `V ∈ Lᵖ` of bilinear maps at fixed vectors lie in `Lᵖ`
+(`MeasureTheory.MemLp.apply`, `MeasureTheory.MemLp.apply_apply`), and so
 does its trace `x ↦ ∑ᵢ V x (bᵢ) (bᵢ)` along a finite family of vectors
 (`MeasureTheory.MemLp.sum_apply_apply`), which is the Laplacian when `V` is a Hessian.
 -/
@@ -93,6 +95,16 @@ theorem tendsto_eLpNorm_clm_comp_sub_clm_comp {A : ι → X → F →L[𝕜] G} 
   have h₂ := eLpNorm_clm_comp_le_eLpNorm_top_mul_eLpNorm hAj' (B := B₀) (p := p)
   exact mul_le_mul_of_nonneg_left (add_le_add h₁ h₂) zero_le
 
+/-- The composition `x ↦ L ∘ V x` of a field `V ∈ Lᵖ` of operators with a fixed operator `L` lies
+in `Lᵖ`. -/
+theorem _root_.MeasureTheory.MemLp.const_clm_comp {V : X → E →L[𝕜] F} (hV : MemLp V p ν)
+    (L : F →L[𝕜] G) : MemLp (fun x ↦ L.comp (V x)) p ν :=
+  -- `ContinuousLinearMap.comp_memLp'` with `ContinuousLinearMap.compL` does not apply when `E` or
+  -- `F` is itself an operator space: the two topologies on the doubly nested operator space do not
+  -- unify because `nhds` is not exposed, so the bound is proved by hand.
+  hV.of_le_mul (c := ‖L‖) ((continuous_id.const_clm_comp L).comp_aestronglyMeasurable
+    hV.aestronglyMeasurable) (ae_of_all _ fun x ↦ L.opNorm_comp_le (V x))
+
 /-- A finite sum `x ↦ ∑ j, Ψ j ∘ H j x` of compositions of fields `H j ∈ Lᵖ` with fixed operators
 `Ψ j` lies in `Lᵖ`. -/
 theorem memLp_sum_clm_comp {κ : Type*} [Fintype κ] {Ψ : κ → F →L[𝕜] G} {H : κ → X → E →L[𝕜] F}
@@ -109,6 +121,15 @@ theorem memLp_sum_clm_comp {κ : Type*} [Fintype κ] {Ψ : κ → F →L[𝕜] G
   rw [Real.norm_eq_abs]
   exact (norm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ ↦
     (Ψ j).opNorm_comp_le (H j x)).trans (le_abs_self _))
+
+/-- The values `x ↦ V x a` of a field `V ∈ Lᵖ` of bilinear maps at a fixed vector `a` lie in
+`Lᵖ`. When `V` is the Hessian of a field `u`, these are the derivatives of `∇u` along `a`. -/
+theorem _root_.MeasureTheory.MemLp.apply {V : X → E →L[𝕜] F →L[𝕜] G} (hV : MemLp V p ν) (a : E) :
+    MemLp (fun x ↦ V x a) p ν :=
+  hV.of_le_mul (g := V) (f := fun x ↦ V x a) (c := ‖a‖)
+    ((ContinuousLinearMap.apply 𝕜 (F →L[𝕜] G) a).continuous.comp_aestronglyMeasurable
+      hV.aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ ((V x).le_opNorm a).trans_eq (mul_comm _ _))
 
 /-- The values `x ↦ V x a a'` of a field `V ∈ Lᵖ` of bilinear maps at fixed vectors `a, a'` lie
 in `Lᵖ`. -/

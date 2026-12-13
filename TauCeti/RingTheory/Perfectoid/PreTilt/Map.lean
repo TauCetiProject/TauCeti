@@ -11,7 +11,8 @@ public import TauCeti.RingTheory.Teichmuller
 public import TauCeti.RingTheory.WittVector.MapEquiv
 public import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
-import Mathlib.NumberTheory.Basic
+import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.RingTheory.Ideal.Span
 import TauCeti.RingTheory.AdicCompletion.Pi
 
 /-!
@@ -211,10 +212,12 @@ theorem theta_natural (f : A →+* B) (w : WittVector p (PreTilt A p)) :
 For `p`-adically complete `A` and `B` and `e : A ≃+* B`, the isomorphism `W(A♭) ≃+* W(B♭)` induced
 by `e` carries `ker θ_A` onto `ker θ_B`, by naturality of `θ`. -/
 theorem map_mapEquiv_ker_fontaineTheta (e : A ≃+* B) :
-    (RingHom.ker (fontaineTheta A p)).map (mapEquiv (PreTilt.mapEquiv p e)) =
+    (RingHom.ker (fontaineTheta A p)).map
+      (mapEquiv (p := p) (PreTilt.mapEquiv p e) : WittVector p (PreTilt A p) →+* _) =
       RingHom.ker (fontaineTheta B p) := by
   ext w
-  simp [← comap_symm, RingHom.mem_ker]
+  rw [← Ideal.comap_symm]
+  simp [RingHom.mem_ker]
 
 end WittVector
 
