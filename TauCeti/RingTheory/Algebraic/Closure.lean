@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Algebraic.Integral
+public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 /-!
@@ -45,6 +46,12 @@ theorem algebraicClosure.coe_dvd_iff [NoZeroDivisors A] {x y : algebraicClosure 
   have hxz : IsAlgebraic R ((x : A) * z) := hz ▸ y.property
   exact ⟨⟨z, IsAlgebraic.of_mul (mem_nonZeroDivisors_of_ne_zero hx) x.property hxz⟩,
     Subtype.ext hz⟩
+
+/-- The algebraic elements of a valuation domain form a valuation domain. -/
+instance valuationRing_algebraicClosure [IsDomain A] [ValuationRing A] :
+    ValuationRing (algebraicClosure R A) := by
+  refine ValuationRing.iff_dvd_total.mpr ⟨fun x y ↦ ?_⟩
+  simpa only [algebraicClosure.coe_dvd_iff] using ValuationRing.dvd_total (x : A) (y : A)
 
 /-- The subalgebra of algebraic elements of a domain is integrally closed in it. -/
 instance isIntegrallyClosedIn_algebraicClosure [NoZeroDivisors A] :

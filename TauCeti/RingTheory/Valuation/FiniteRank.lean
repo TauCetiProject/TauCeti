@@ -29,6 +29,13 @@ with no uniform bound required.
 The diagram and cocone are `TauCeti.CommRingCat.subalgebraDiagram` and
 `TauCeti.CommRingCat.subalgebraCocone` applied to `TauCeti.finiteRankApproximation V`.
 
+## Implementation notes
+
+Evaluating the order homomorphism `finiteRankApproximation V` at `s` gives the subalgebra
+`Subalgebra.algebraicClosure (adjoin ℤ (s : Set V)) V` with scalars restricted to `ℤ`.
+Since `restrictScalars` leaves the underlying ring and its inclusion into `V` definitionally
+unchanged, the instances below apply results about this algebraic closure directly.
+
 ## References
 
 * B. Bhatt and A. Mathew, *The arc-topology*, Lemmas 2.21–2.22.
@@ -39,14 +46,6 @@ The diagram and cocone are `TauCeti.CommRingCat.subalgebraDiagram` and
 public section
 
 open Algebra
-
-/-- The algebraic elements of a valuation domain form a valuation domain. -/
-instance Subalgebra.valuationRing_algebraicClosure {R V : Type*} [CommRing R] [IsDomain R]
-    [CommRing V] [IsDomain V] [ValuationRing V] [Algebra R V] :
-    ValuationRing (Subalgebra.algebraicClosure R V) := by
-  refine ValuationRing.iff_dvd_total.mpr ⟨fun x y ↦ ?_⟩
-  simpa only [Subalgebra.algebraicClosure.coe_dvd_iff] using
-    ValuationRing.dvd_total (x : V) (y : V)
 
 namespace TauCeti
 
@@ -76,7 +75,8 @@ theorem mem_iff {s : Finset V} {x : V} :
   rw [apply, Subalgebra.mem_restrictScalars, Subalgebra.mem_algebraicClosure]
 
 /-- Each stage contains all elements of its indexing set. -/
-theorem subset {s : Finset V} : (s : Set V) ⊆ finiteRankApproximation V s :=
+theorem _root_.TauCeti.subset_finiteRankApproximation {s : Finset V} :
+    (s : Set V) ⊆ finiteRankApproximation V s :=
   fun x hx ↦ mem_iff.mpr (isAlgebraic_algebraMap (⟨x, subset_adjoin hx⟩ : adjoin ℤ (s : Set V)))
 
 /-- The stages exhaust the domain. -/
@@ -84,7 +84,7 @@ theorem subset {s : Finset V} : (s : Set V) ⊆ finiteRankApproximation V s :=
 theorem iSup_eq_top (V : Type*) [CommRing V] [IsDomain V] :
     ⨆ s, finiteRankApproximation V s = ⊤ := by
   refine top_unique fun x _ ↦ (le_iSup (finiteRankApproximation V) {x}) ?_
-  exact subset (Finset.mem_singleton_self x)
+  exact subset_finiteRankApproximation (Finset.mem_singleton_self x)
 
 /-- A stage indexed by `n` elements has dimension at most `1 + n`, allowing for mixed
 characteristic. The stage itself need not be finitely generated. -/
@@ -97,7 +97,8 @@ instance krullDimLE (s : Finset V) :
   refine (ringKrullDim_le_of_isAlgebraic R (Subalgebra.algebraicClosure R V)).trans
     ((ringKrullDim_adjoin_le ℤ (s : Set V)).trans ?_)
   have h : ringKrullDim ℤ ≤ (1 : ℕ) := Ring.krullDimLE_iff.mp inferInstance
-  simpa using add_le_add_left h (s.card : WithBot ℕ∞)
+  rw [Set.encard_coe_eq_coe_finsetCard, WithBot.coe_natCast, Nat.cast_add]
+  exact add_le_add_left h _
 
 /-- All stages have finite Krull dimension. -/
 instance finiteRingKrullDim (s : Finset V) : FiniteRingKrullDim (finiteRankApproximation V s) := by

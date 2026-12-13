@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Adjoin.FG
 public import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
 public import Mathlib.RingTheory.Multiplicity
 
@@ -29,6 +30,9 @@ all maximal when `R ⧸ q` has dimension at most one.
 
 ## Main results
 
+* `TauCeti.ringKrullDim_le_of_forall_fg` extends a uniform dimension bound from finitely generated
+  subalgebras to the whole algebra. It uses the finite chain argument of
+  `TauCeti.ringKrullDim_le_toENat_trdeg`.
 * `FiniteRingKrullDim.of_ringKrullDim_eq_natCast`: a semiring of Krull dimension `n : ℕ` has
   finite Krull dimension.
 * `RingHom.injective_iff_ringKrullDim_le_of_surjective`: a surjection from a domain of finite
@@ -40,6 +44,28 @@ all maximal when `R ⧸ q` has dimension at most one.
 -/
 
 public section
+
+open Algebra in
+/-- A common dimension bound on all finitely generated subalgebras bounds the dimension of
+the ambient algebra. -/
+theorem TauCeti.ringKrullDim_le_of_forall_fg (R : Type*) {A : Type*} [CommSemiring R]
+    [CommSemiring A] [Algebra R A]
+    {d : WithBot ℕ∞} (h : ∀ B : Subalgebra R A, B.FG → ringKrullDim B ≤ d) :
+    ringKrullDim A ≤ d := by
+  refine iSup_le fun l ↦ ?_
+  -- Contract to a subalgebra containing a witness to each strict inclusion.
+  choose x hx hx' using fun i ↦ exists_mem_notMem_of_lt
+    ((PrimeSpectrum.asIdeal_lt_asIdeal _ _).mpr (l.step i))
+  let B := adjoin R (Set.range x)
+  let c : LTSeries (PrimeSpectrum B) :=
+    { length := l.length
+      toFun i := ⟨(l i).asIdeal.comap B.val, inferInstance⟩
+      step i := by
+        refine (PrimeSpectrum.asIdeal_lt_asIdeal _ _).mp
+          (lt_iff_le_and_exists_mem_notMem.mpr ⟨Ideal.comap_mono (l.step i).le, ?_⟩)
+        exact ⟨⟨x i, subset_adjoin (Set.mem_range_self i)⟩, hx i, hx' i⟩ }
+  exact (Order.LTSeries.length_le_krullDim c).trans
+    (h B (Subalgebra.fg_def.mpr ⟨_, Set.finite_range x, rfl⟩))
 
 /-- A semiring whose Krull dimension is a natural number `n` has finite Krull dimension. -/
 theorem FiniteRingKrullDim.of_ringKrullDim_eq_natCast {R : Type*} [CommSemiring R] {n : ℕ}
