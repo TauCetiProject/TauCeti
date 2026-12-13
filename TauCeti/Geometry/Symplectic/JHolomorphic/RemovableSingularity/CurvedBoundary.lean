@@ -13,7 +13,7 @@ import TauCeti.Analysis.Calculus.FDeriv.PullbackEnd
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Geometry.Symplectic.CompatibleMetric
-import TauCeti.Geometry.Symplectic.StandardL2
+import TauCeti.Geometry.Symplectic.Standard.L2
 
 /-!
 # Removal of a boundary puncture at a curved totally real boundary, in one chart

@@ -13,7 +13,7 @@ import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.SmallHamiltonian
 import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
 import TauCeti.Geometry.Symplectic.Hamiltonian.Transport
-import TauCeti.Geometry.Symplectic.StandardL2
+import TauCeti.Geometry.Symplectic.Standard.L2
 
 /-!
 # Floer strips of a small Hamiltonian on the zero section are gradient lines
