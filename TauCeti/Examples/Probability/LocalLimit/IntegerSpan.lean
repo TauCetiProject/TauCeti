@@ -56,19 +56,22 @@ example : (uniformOn ({0, 2, 3} : Set ℤ)).HasMaximalSpan 0 1 :=
 on `1 + 2ℤ`. -/
 example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → ℤ}
     (h : IsSimpleRandomWalk P ξ) :
-    (P.map fun ω ↦ (((hittingAfter (partialSum ξ) {1} 0 ω).untopD 0 : ℕ) : ℤ)).HasMaximalSpan
-      1 2 := by
-  have hτ : AEMeasurable (fun ω ↦ (((hittingAfter (partialSum ξ) {1} 0 ω).untopD 0 : ℕ) : ℤ)) P :=
+    (P.map fun ω ↦
+      (((Function.hittingAfter (partialSum ξ · ω) {1} 0).untopD 0 : ℕ) : ℤ)).HasMaximalSpan
+        1 2 := by
+  have hτ : AEMeasurable
+      (fun ω ↦ (((Function.hittingAfter (partialSum ξ · ω) {1} 0).untopD 0 : ℕ) : ℤ)) P :=
     (Measurable.of_discrete (f := fun x : WithTop ℕ ↦ ((x.untopD 0 : ℕ) : ℤ))).comp_aemeasurable
       (h.aemeasurable_hittingAfter {1} 0)
   have hpt (k : ℕ) (hk : k ≠ 0) :
-      (P.map fun ω ↦ (((hittingAfter (partialSum ξ) {1} 0 ω).untopD 0 : ℕ) : ℤ)) {(k : ℤ)} =
-        P {ω | hittingAfter (partialSum ξ) {1} 0 ω = k} := by
+      (P.map fun ω ↦ (((Function.hittingAfter (partialSum ξ · ω) {1} 0).untopD 0 : ℕ) : ℤ))
+        {(k : ℤ)} =
+        P {ω | Function.hittingAfter (partialSum ξ · ω) {1} 0 = k} := by
     rw [Measure.map_apply_of_aemeasurable hτ (measurableSet_singleton _)]
     congr 1
     ext ω
     simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq]
-    cases hittingAfter (partialSum ξ) {1} 0 ω with
+    cases Function.hittingAfter (partialSum ξ · ω) {1} 0 with
     | top => simpa [eq_comm] using hk
     | coe n =>
       rw [WithTop.untopD_coe]

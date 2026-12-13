@@ -152,19 +152,20 @@ theorem hittingBtwn_succ_of_notMem {n : ℕ} (h : u m ω ∉ s) :
 /-- In discrete time, the first entrance time into `s` after time `m` equals `j` exactly when the
 process lies in `s` at a time `j ≥ m` and outside `s` at every time in `[m, j)`. -/
 theorem hittingAfter_eq_iff {j : ℕ} :
-    hittingAfter u s m ω = j ↔ m ≤ j ∧ u j ω ∈ s ∧ ∀ i ∈ Set.Ico m j, u i ω ∉ s := by
+    Function.hittingAfter (u · ω) s m = j ↔
+      m ≤ j ∧ u j ω ∈ s ∧ ∀ i ∈ Set.Ico m j, u i ω ∉ s := by
   rw [← WithTop.coe_natCast, Nat.cast_id]
   constructor
   · intro h
-    have hmem := hittingAfter_mem_set_of_ne_top (h ▸ WithTop.coe_ne_top :
-      hittingAfter u s m ω ≠ ⊤)
+    have hmem := Function.hittingAfter_mem_of_ne_top (h ▸ WithTop.coe_ne_top :
+      Function.hittingAfter (u · ω) s m ≠ ⊤)
     rw [h] at hmem
-    refine ⟨by simpa [h] using le_hittingAfter (u := u) (s := s) (n := m) ω, hmem,
+    refine ⟨by simpa [h] using Function.start_le_hittingAfter (u · ω) s m, hmem,
       fun i hi ↦ ?_⟩
-    exact notMem_of_lt_hittingAfter (by rw [h]; exact_mod_cast hi.2) hi.1
+    exact Function.notMem_of_lt_hittingAfter (f := (u · ω)) hi.1 (by rw [h]; exact_mod_cast hi.2)
   · rintro ⟨hm, hj, hbefore⟩
-    refine le_antisymm (hittingAfter_le_of_mem hm hj) (not_lt.1 fun hlt ↦ ?_)
-    obtain ⟨i, hi, his⟩ := hittingAfter_lt_iff.1 hlt
+    refine le_antisymm (Function.hittingAfter_le_of_mem hm hj) (not_lt.1 fun hlt ↦ ?_)
+    obtain ⟨i, hi, his⟩ := Function.hittingAfter_lt_iff.1 hlt
     exact hbefore i hi his
 
 end DiscreteTime
