@@ -112,6 +112,18 @@ theorem mem_regularSubring_zero_iff_mem_integers {f : RatFunc K} :
   rw [mem_regularSubring_iff_mem_integers,
     (Place.adicOfIrreducible_eq_adicOfIrreducible_iff _ irreducible_X).mpr (by simp)]
 
+/-- A power of `X` clears the pole at zero of any rational function. -/
+theorem _root_.RatFunc.exists_X_pow_mul_mem_regularSubring (f : RatFunc K) :
+    ∃ n : ℕ, RatFunc.X ^ n * f ∈ regularSubring (0 : K) := by
+  let P := Place.adicOfIrreducible (Polynomial.irreducible_X (R := K))
+  refine ⟨(-P.ord f).toNat, ?_⟩
+  rw [mem_regularSubring_zero_iff_mem_integers, P.mem_integers_iff_ord_nonneg]
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp
+  rw [P.ord_mul (pow_ne_zero _ RatFunc.X_ne_zero) hf, P.ord_pow,
+    Place.ord_adicOfIrreducible_X_self, mul_one]
+  omega
+
 /-- **Membership by reduced denominator.** A rational function is regular at `t` exactly when its
 reduced denominator does not vanish at `t`. The test uses Mathlib's reduced denominator, so common
 factors cancel first: `(T² - 1) / (T - 1) = T + 1` is regular at `1`. -/
@@ -230,6 +242,11 @@ theorem algebraMap_regularEval (t : K) (f : regularSubring t) :
 /-- `Rₜ` is a local ring, being the valuation ring of the place `T = t`. -/
 instance (t : K) : IsLocalRing (regularSubring t) :=
   inferInstanceAs (IsLocalRing (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers)
+
+/-- `K(T)` is the fraction field of the valuation ring of functions regular at `t`. -/
+instance (t : K) : IsFractionRing (regularSubring t) (RatFunc K) :=
+  inferInstanceAs
+    (IsFractionRing (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers (RatFunc K))
 
 /-- The maximal ideal of the local ring `Rₜ` is the kernel of evaluation at `t`. -/
 theorem maximalIdeal_regularSubring (t : K) :

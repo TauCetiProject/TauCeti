@@ -89,7 +89,7 @@ theorem eLpNorm_sqrt_smul_eq_eLpNorm_withDensity (hwm : AEMeasurable w μ) {g : 
 private theorem memLp_sqrt_smul (hwpos : ∀ᵐ x ∂μ, 0 < w x) (hwm : AEMeasurable w μ)
     (f : Lp E 2 (μ.withDensity fun x => ENNReal.ofReal (w x))) :
     MemLp (fun x => √(w x) • (f : α → E) x) 2 μ := by
-  rw [memLp_iff, eLpNorm_sqrt_smul_eq_eLpNorm_withDensity μ w hwm
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_sqrt_smul_eq_eLpNorm_withDensity μ w hwm
     ((Lp.aestronglyMeasurable f).mono_ac (absolutelyContinuous_withDensity_ofReal hwm hwpos))]
   exact Lp.eLpNorm_lt_top f
 
@@ -98,7 +98,7 @@ private theorem memLp_inv_sqrt_smul (hwpos : ∀ᵐ x ∂μ, 0 < w x) (hwm : AEM
     (g : Lp E 2 μ) :
     MemLp (fun x => (√(w x))⁻¹ • (g : α → E) x) 2
       (μ.withDensity fun x => ENNReal.ofReal (w x)) := by
-  rw [memLp_iff, ← eLpNorm_sqrt_smul_eq_eLpNorm_withDensity μ w hwm
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, ← eLpNorm_sqrt_smul_eq_eLpNorm_withDensity μ w hwm
     (g := fun x => (√(w x))⁻¹ • (g : α → E) x)
     (hwm.sqrt.inv.aestronglyMeasurable.smul (Lp.aestronglyMeasurable g))]
   refine (eLpNorm_congr_ae ?_).trans_lt (Lp.eLpNorm_lt_top g)

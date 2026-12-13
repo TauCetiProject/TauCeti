@@ -140,7 +140,8 @@ theorem mdifferentiableWithinAt_tensorProduct_bundle (f : M → TotalSpace PF₁
             (f x).proj (f x).snd)
         s x₀ := by
   simpa only [tensorProduct_trivializationAt_apply] using
-    mdifferentiableWithinAt_totalSpace IB (IM := IM) (F := PF₁F₂) (E := TE₁E₂) f (s := s) (x₀ := x₀)
+    mdifferentiableWithinAt_totalSpace_iff IB (IM := IM) (F := PF₁F₂) (E := TE₁E₂) f (s := s)
+      (x₀ := x₀)
 
 /-- A map into the total space of `E₁ ⊗ E₂` is differentiable at `x₀` if and only if its base
 projection and its coordinate expression `TensorProduct.inCoordinates` are differentiable at
