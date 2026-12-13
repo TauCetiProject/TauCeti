@@ -394,6 +394,21 @@ theorem exists_le_le_iff_agree : (∃ r, r ≤ p ∧ r ≤ q) ↔ p.Agree q := b
     Option.some.inj ((le_def.1 hrp hp).symm.trans (le_def.1 hrq hq)),
     fun h => ⟨p.union q, union_le_left p q, union_le_right_of_agree h⟩⟩
 
+section Union
+
+variable [DecidableEq ι]
+
+/-- The union of a condition with a weaker condition is the stronger condition itself. -/
+theorem union_eq_left_of_le (h : p ≤ q) : p.union q = p :=
+  le_antisymm (union_le_left p q) (le_union le_rfl h)
+
+/-- The union of a condition with a stronger condition is the stronger condition itself. -/
+theorem union_eq_right_of_le (h : q ≤ p) : p.union q = q :=
+  le_antisymm (union_le_right_of_agree (exists_le_le_iff_agree.1 ⟨q, h, le_rfl⟩))
+    (le_union h le_rfl)
+
+end Union
+
 /-! ### Domains -/
 
 /-- **Prescribed domains.** A finite set of coordinates is the domain of some condition exactly

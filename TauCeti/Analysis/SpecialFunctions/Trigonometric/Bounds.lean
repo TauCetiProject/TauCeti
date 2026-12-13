@@ -54,7 +54,8 @@ This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.si
 (`Complex.norm_cot_le_two_div_abs_sin_re`). For `n : ℕ`, `‖sin (n z)‖ ≤ e^{n |Im z|}`
 (`Complex.norm_sin_natCast_mul_le`). The squared norm of the complex cosine is
 `Real.cos z.re ^ 2 + Real.sinh z.im ^ 2` (`Complex.sq_norm_cos`), so
-`|Real.sinh z.im| ≤ ‖Complex.cos z‖` (`Complex.abs_sinh_im_le_norm_cos`), and
+`|Real.sinh z.im| ≤ ‖Complex.cos z‖` (`Complex.abs_sinh_im_le_norm_cos`) and
+`|Real.sinh z.im| ≤ ‖Complex.sin z‖` (`Complex.abs_sinh_im_le_norm_sin`), and
 `‖Complex.cos z‖ ^ 2 + ‖Complex.sin z‖ ^ 2 = Real.cosh (2 * z.im)`
 (`Complex.sq_norm_cos_add_sq_norm_sin`).
 -/
@@ -401,6 +402,12 @@ theorem sq_norm_cos_add_sq_norm_sin (z : ℂ) :
 theorem abs_sinh_im_le_norm_cos (z : ℂ) : |Real.sinh z.im| ≤ ‖cos z‖ := by
   rw [← abs_norm, ← sq_le_sq, sq_norm_cos]
   exact le_add_of_nonneg_left (sq_nonneg _)
+
+/-- The norm of the complex sine is at least `|Real.sinh z.im|`. -/
+theorem abs_sinh_im_le_norm_sin (z : ℂ) : |Real.sinh z.im| ≤ ‖sin z‖ := by
+  have h := abs_sinh_im_le_norm_cos (π / 2 - z)
+  rw [cos_pi_div_two_sub] at h
+  simpa using h
 
 /-- On a vertical line with `Real.sin z.re ≠ 0`, the norm of cotangent is bounded independently
 of the imaginary part. -/
