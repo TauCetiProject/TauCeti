@@ -910,8 +910,9 @@ private theorem stdSymplecticForm_fderiv_comp_symm
   -- `d chart ∘ d chart⁻¹` is the identity.
   have hid (u : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :
       mvfderiv I' chart (chart.symm z) (mfderiv 𝓘(ℝ, _) I' chart.symm z u) = u :=
-    (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans
-      (chart.mfderiv_apply_mfderiv_symm_apply (by simp) hz u)
+    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).trans
+        (chart.mfderiv_apply_mfderiv_symm_apply (by simp) hz u)
   rw [hd, hd, ← hform _ hΦz, hΦσ, hform _ hy, hid, hid]
 
 omit [FiniteDimensional ℝ E'] [ContMDiffSMul I I' ∞ G M] in
