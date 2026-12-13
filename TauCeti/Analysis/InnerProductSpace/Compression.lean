@@ -102,6 +102,11 @@ theorem inner_compression_apply (x y : F) :
     ⟪x, A.compression X y⟫_𝕜 = ⟪X x, A (X y)⟫_𝕜 :=
   adjoint_inner_right X x (A (X y))
 
+/-- The left-oriented matrix coefficients of a compression. -/
+theorem compression_apply_inner (x y : F) :
+    ⟪A.compression X x, y⟫_𝕜 = ⟪A (X x), X y⟫_𝕜 := by
+  rw [← inner_conj_symm, A.inner_compression_apply X, inner_conj_symm]
+
 @[simp]
 theorem compression_id : A.compression (ContinuousLinearMap.id 𝕜 E) = A := by
   ext x

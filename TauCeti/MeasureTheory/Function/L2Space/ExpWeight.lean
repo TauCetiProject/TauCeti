@@ -94,7 +94,8 @@ theorem ofReal_abs_inner_le_eLpNorm_exp_mul_smul_mul (c : ℝ) (e f : Lp F 2 μ)
     exact le_top
   calc ENNReal.ofReal |⟪e, f⟫| ≤ ENNReal.ofReal (Ne.toReal * Nf.toReal) :=
         ENNReal.ofReal_le_ofReal (abs_inner_le_of_memLp_exp_mul_smul
-          (memLp_iff.2 he'.lt_top) (memLp_iff.2 hf'.lt_top))
+          ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 he'.lt_top)
+          ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 hf'.lt_top))
     _ = Ne * Nf := by
       rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal he',
         ENNReal.ofReal_toReal hf']
