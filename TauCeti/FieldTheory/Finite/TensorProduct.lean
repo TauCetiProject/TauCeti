@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.RingTheory.TensorProduct.Finite
-import TauCeti.Data.Nat.GCD
+import TauCeti.Data.Nat.ModEq
 import TauCeti.FieldTheory.Finite.Minpoly.BaseChange
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 import TauCeti.RingTheory.Adjoin.Polynomial.Basic

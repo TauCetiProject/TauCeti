@@ -9,9 +9,6 @@ public import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 public import Mathlib.Data.Nat.GCD.Basic
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
-import Mathlib.Data.Fintype.EquivFin
-import Mathlib.Data.Fintype.Prod
-import Mathlib.Data.Nat.ModEq
 
 /-!
 # Coprimality, divisibility and nonzero least common multiples
@@ -45,10 +42,6 @@ If the products of two finite families of naturals are coprime and one entry of 
 zero, the second family is constantly `1`: a zero entry makes the first product `0`, and `0` is
 coprime only to `1`.
 
-For `0 < l`, the map `(i, j) ↦ (m * j + i) mod l` is a bijection from pairs with
-`i < gcd (m, l)` and `j < l / gcd (m, l)` to the residues modulo `l`: two such values agree modulo
-`gcd (m, l)` only if the `i` agree, and then `m * j ≡ m * j' [MOD l]` forces `j = j'`.
-
 ## Main results
 
 * `Nat.coprime_add_self_add_right`: shifting an inner summand by `m` preserves coprimality with `m`.
@@ -65,8 +58,6 @@ For `0 < l`, the map `(i, j) ↦ (m * j + i) mod l` is a bijection from pairs wi
 * `Nat.dvd_mul_left_iff_div_gcd_dvd`: for `m ≠ 0`, `m ∣ n * k ↔ m / m.gcd n ∣ k`.
 * `Nat.mul_div_gcd_eq_lcm`: `m * (n / m.gcd n) = m.lcm n`.
 * `Nat.gcd_sq_eq_gcd_mul_gcd_div`: `m.gcd (a ^ 2) = g * g.gcd (m / g)` for `g = a.gcd m`.
-* `Nat.bijective_mul_add_mod`: `(i, j) ↦ (m * j + i) % l` is a bijection from
-  `Fin (gcd m l) × Fin (l / gcd m l)` to `Fin l`.
 * `Nat.exists_eq_mul_dvd_pow_coprime`: every nonzero `n` is `a * c` with `a ∣ p ^ n` and `c` prime
   to `p`.
 * `Nat.gcd_pow_mul_pow_mul`: the gcd splits at a base `p` coprime to the complementary factors.
@@ -251,24 +242,5 @@ theorem div_gcd_eq_two_iff {m c : ℕ} (hc : c < m) : m / m.gcd c = 2 ↔ 2 * c 
       omega
   · rintro rfl
     rw [Nat.gcd_mul_left_left, Nat.mul_div_cancel _ (by omega)]
-
-/-- For `0 < l`, the pairs `(i, j)` with `i < gcd(m, l)` and `j < l / gcd(m, l)` are in bijection
-with the residues modulo `l` through `(i, j) ↦ (m * j + i) mod l`. -/
-theorem bijective_mul_add_mod {m l : ℕ} (hl : 0 < l) :
-    Function.Bijective fun p : Fin (m.gcd l) × Fin (l / m.gcd l) ↦
-      (⟨(m * p.2.val + p.1.val) % l, Nat.mod_lt _ hl⟩ : Fin l) := by
-  refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨?_, ?_⟩
-  · rintro ⟨i, j⟩ ⟨i', j'⟩ h
-    have h : m * j + i ≡ m * j' + i' [MOD l] := congrArg Fin.val h
-    have hd : m * j + i ≡ m * j' + i' [MOD m.gcd l] := h.of_dvd (Nat.gcd_dvd_right m l)
-    have hm (n : ℕ) : m * n ≡ 0 [MOD m.gcd l] :=
-      Nat.modEq_zero_iff_dvd.mpr (dvd_mul_of_dvd_left (Nat.gcd_dvd_left m l) n)
-    have hi : (i : ℕ) = i' :=
-      Nat.ModEq.eq_of_lt_of_lt (((hm j).trans (hm j').symm).add_left_cancel hd) i.isLt i'.isLt
-    rw [hi] at h
-    have hj := (Nat.ModEq.add_right_cancel' _ h).cancel_left_div_gcd hl
-    rw [Nat.gcd_comm] at hj
-    exact Prod.ext (Fin.ext hi) (Fin.ext (Nat.ModEq.eq_of_lt_of_lt hj j.isLt j'.isLt))
-  · simp [Nat.mul_div_cancel' (Nat.gcd_dvd_right m l)]
 
 end Nat
