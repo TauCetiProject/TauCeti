@@ -15,7 +15,7 @@ import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.Baire.LocallyCompactRegular
-import TauCeti.Algebra.Algebra.Subalgebra.Matrix
+import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
