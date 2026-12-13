@@ -183,9 +183,7 @@ theorem exists_isCuspidalType [IsDedekindDomain R] {𝔭 : Ideal R} [𝔭.IsPrim
       refine Polynomial.Monic.irreducible_of_irreducible_map (IsLocalRing.residue (R ⧸ 𝔭)) _
         (charpoly_monic b₀) ?_
       rwa [← charpoly_map]
-    · rwa [MonoidHom.coe_toAdditiveRight, Function.comp_apply, Function.comp_apply, ne_eq,
-        ofMul_eq_zero, ← Units.val_eq_one, MonoidHom.coe_toHomUnits,
-        AddChar.toMonoidHom_apply, toAdd_ofAdd]
+    · simpa [u, ← Units.val_eq_one] using hψ
   · rw [MonoidHom.comp_apply, GeneralLinearGroup.congruenceTraceHom_eq_one_of_mem_ker_sq 𝔭 b u k hk,
       map_one]
 
