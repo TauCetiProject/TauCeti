@@ -559,7 +559,7 @@ private lemma block_contrib_nonneg_and_eq {P : MvPolynomial σ ℝ} (hP : ∀ m,
     have hxj := eq_div_sum_of_sum_mul_log_div_sub_log_eq_zero blk (fun k _ ↦ hw_nn k) hW
       (fun k _ ↦ hx.1 k) (hx.2 j₀) (fun k _ hwk ↦ hw_pos_x k hwk) (hT_eq ▸ h0) j₀ hj₀
     have hWj := hW_eq j₀ hj₀
-    show growthTransform P b x j₀ = x j₀
+    dsimp only [T]
     rw [growthTransform_eq_div_of_blockTotal_ne_zero (hWj ▸ hW.ne'), hWj]
     exact hxj.symm
   · have hW0 : blockTotal P b x j₀ = 0 :=
