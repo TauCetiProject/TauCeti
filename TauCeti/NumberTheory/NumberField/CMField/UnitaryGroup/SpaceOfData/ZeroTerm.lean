@@ -246,8 +246,9 @@ theorem exists_kMean_dataWeilRep_boxProd_eq_mul {n₁ : Type*} [Fintype n₁] [D
     have := h_prod (V₀.rationalVectors γ) w v
     rw [D.kMean_dataHeisenbergRep_coreVec_rationalVectors W μ hθ] at this
     simpa only [ContinuousLinearMap.comp_apply, dataHeisenbergRep_eq] using this.symm
-  obtain ⟨v₀, hv₀ : θ₀ v₀ = 1⟩ := (LinearMap.surjective_iff_ne_zero (f := θ₀.toLinearMap)).mpr
+  obtain ⟨v₀, hv₀⟩ := (LinearMap.surjective_iff_ne_zero (f := θ₀.toLinearMap)).mpr
     (fun h ↦ hθ₀.ne_zero (ContinuousLinearMap.coe_injective h)) 1
+  rw [ContinuousLinearMap.coe_coe] at hv₀
   refine ⟨ℓ ∘L ω g ∘L (W.boxProd hs).flip v₀, fun w v ↦ ?_⟩
   have h := hθ₀.eq_smul (W.isSelfDualLattice_rationalVectors V₀) (h_inv w)
   have h₁ := DFunLike.congr_fun h v
