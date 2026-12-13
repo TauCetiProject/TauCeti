@@ -21,8 +21,9 @@ Domination of the initial norm and of every jump norm through a finite horizon i
 the terminal Lᵖ comparison with coefficient `max p (Real.conjExponent p) - 1`.
 The two martingales may take values in different Hilbert spaces, and their ranges need
 not be finite. Only the terminal value of the dominating martingale must belong to Lᵖ.
-The measure trimmed to the initial conditioning level must be sigma-finite. The version
-for martingales on a cover also allows levels outside L¹ on infinite measure spaces.
+No sigma-finiteness assumption is needed for ordinary martingales. The version for
+martingales on a cover assumes a sigma-finite initial conditioning level and also allows
+levels outside L¹ on infinite measure spaces.
 
 The expected radial Burkholder function decreases at each step. Its affine supporting
 vectors are localized on increasing past-measurable sets where they are bounded;
@@ -37,6 +38,11 @@ The pointwise input is `TauCeti.burkholderU_add_le`; the bounded pairings cancel
   §4.5, pp. 344–353.
 * D. L. Burkholder, *Sharp inequalities for martingales and stochastic integrals*,
   Astérisque 157–158 (1988), pp. 75–94.
+* The Tau Ceti contributors, [Earlier simple-martingale formalization][earlier], source of
+  the integrated affine support argument, adapted here to ordinary paths and finite-horizon
+  hypotheses.
+
+[earlier]: https://github.com/TauCetiProject/TauCeti/pull/58935
 -/
 
 public section
@@ -141,36 +147,58 @@ end Increment
 
 variable {F : Filtration ℕ m} {f : ℕ → Ω → H} {g : ℕ → Ω → K}
 
+/-- Along Hilbert-valued martingales with subordinate jumps through `n`, the expected
+radial Burkholder function at `n` is at most its initial expectation. Both terminal
+values belong to Lᵖ with p > 1; the conditioning measures need not be sigma-finite. -/
+theorem integral_burkholderU_le_initial_of_subordinate_increments
+    (hf : Martingale f F μ) (hg : Martingale g F μ) {p : ℝ} (hp : 1 < p) {n : ℕ}
+    (hfn : MemLp (f n) (.ofReal p) μ) (hgn : MemLp (g n) (.ofReal p) μ)
+    (hsub : ∀ j < n, ∀ᵐ ω ∂μ, ‖g (j + 1) ω - g j ω‖ ≤ ‖f (j + 1) ω - f j ω‖) :
+    ∫ ω, burkholderU p ‖f n ω‖ ‖g n ω‖ ∂μ ≤
+      ∫ ω, burkholderU p ‖f 0 ω‖ ‖g 0 ω‖ ∂μ := by
+  have hp₁ : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.mpr hp.le
+  have hanti : AntitoneOn (fun j ↦ ∫ ω, burkholderU p ‖f j ω‖ ‖g j ω‖ ∂μ) (Iic n) :=
+    antitoneOn_of_succ_le ordConnected_Iic fun j _ _ hj ↦ by
+      have hjn : j + 1 ≤ n := hj
+      exact hf.integral_burkholderU_le_of_subordinate_increment hg hp j.le_succ
+        (hf.memLp_of_le hjn hp₁ hfn) (hg.memLp_of_le hjn hp₁ hgn) (hsub j (by omega))
+  exact hanti (by simp) (by simp) (Nat.zero_le n)
+
 /-- For Hilbert-valued martingales, initial norm domination and subordinate jumps give
 the terminal Lᵖ estimate with coefficient `max p (Real.conjExponent p) - 1` for p > 1.
-Only the dominating terminal value is required to lie in Lᵖ. The initial conditioning
-measure is sigma-finite; the ambient measure may be infinite. -/
+Only the dominating terminal value is required to lie in Lᵖ. The ambient measure may
+be infinite, and the conditioning measures need not be sigma-finite. -/
 theorem eLpNorm_le_of_differential_subordination
     (hf : Martingale f F μ) (hg : Martingale g F μ)
-    [SigmaFinite (μ.trim (F.le 0))] {p : ℝ} (hp : 1 < p) {n : ℕ}
+    {p : ℝ} (hp : 1 < p) {n : ℕ}
     (hL : MemLp (f n) (.ofReal p) μ)
     (h₀ : ∀ᵐ ω ∂μ, ‖g 0 ω‖ ≤ ‖f 0 ω‖)
     (hsub : ∀ j < n, ∀ᵐ ω ∂μ, ‖g (j + 1) ω - g j ω‖ ≤ ‖f (j + 1) ω - f j ω‖) :
     eLpNorm (g n) (.ofReal p) μ ≤
       .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm (f n) (.ofReal p) μ := by
-  let : SigmaFiniteFiltration μ F := ⟨fun j ↦
-    sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))⟩
-  have hm := hf.martingaleOnCover.memLp_of_differential_subordination hg.martingaleOnCover
-    (ENNReal.one_le_ofReal.mpr hp.le) hL h₀ hsub
-  have hanti : AntitoneOn (fun j ↦ ∫ ω, burkholderU p ‖f j ω‖ ‖g j ω‖ ∂μ) (Iic n) :=
-    antitoneOn_of_succ_le ordConnected_Iic fun j _ _ hj ↦ by
-      have hjn : j + 1 ≤ n := hj
-      exact hf.integral_burkholderU_le_of_subordinate_increment hg hp j.le_succ
-        (hm (j + 1) hjn).1 (hm (j + 1) hjn).2
+  have hp₁ : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.mpr hp.le
+  have hfm (j : ℕ) (hj : j ≤ n) := hf.memLp_of_le hj hp₁ hL
+  have hgm (j : ℕ) (hj : j ≤ n) : MemLp (g j) (.ofReal p) μ := by
+    induction j with
+    | zero =>
+      exact (hfm 0 (Nat.zero_le n)).of_le
+        ((hg.stronglyAdapted 0).mono (F.le 0)).aestronglyMeasurable h₀
+    | succ j ih =>
+      have hjn : j ≤ n := by omega
+      have hd := ((hfm (j + 1) hj).sub (hfm j hjn)).of_le
+        ((hg.integrable (j + 1)).sub (hg.integrable j)).aestronglyMeasurable
         (hsub j (by omega))
-  have hnonpos := (hanti (by simp) (by simp) (Nat.zero_le n)).trans
+      simpa only [add_sub_cancel] using (ih hjn).add hd
+  have hgn := hgm n le_rfl
+  have hnonpos := (hf.integral_burkholderU_le_initial_of_subordinate_increments
+    hg hp hL hgn hsub).trans
     (integral_nonpos_of_ae (h₀.mono fun ω hω ↦
       burkholderU_nonpos hp (norm_nonneg _) (norm_nonneg _) hω))
   let C : ℝ≥0 := .mk (max p (Real.conjExponent p) - 1)
     (sub_nonneg.mpr (le_max_of_le_left hp.le))
   have hnorm := hL.eLpNorm_le_mul_of_ae_le_majorant_of_integral_nonpos
     (hg.integrable n).aestronglyMeasurable ENNReal.ofReal_ne_top (C := C)
-    (hL.integrable_burkholderU hp.le (hm n le_rfl).2)
+    (hL.integrable_burkholderU hp.le hgn)
     (.of_forall fun ω ↦ by
       simpa only [ENNReal.toReal_ofReal (by linarith : 0 ≤ p), C, NNReal.coe_mk] using
         rpow_sub_mul_rpow_le_burkholderU hp (norm_nonneg (f n ω)) (norm_nonneg (g n ω)))

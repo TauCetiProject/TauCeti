@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Probability.Martingale.SquareFunction.Basic
 public import TauCeti.Probability.Martingale.TypeCotype.OnCover
-import TauCeti.Probability.Martingale.Subordination.Simple
+import TauCeti.Probability.Martingale.Subordination.Hilbert
+import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 
 /-!
 # Hilbert-valued martingale square-function inequalities
@@ -67,12 +68,14 @@ private theorem hilbert_square_function_finite {S : Type*} [Finite S] [Measurabl
         ‖f (j + 1) ω - f j ω‖ := norm_hilbertSquareFunctionLift_succ_sub f hj ω
   constructor
   · rw [← hnorm]
-    exact hf.eLpNorm_le_of_finite_range_differential_subordination hg hp
-      (fun _ _ ↦ Set.finite_range _) (fun _ _ ↦ Set.finite_range _)
+    exact hf.eLpNorm_le_of_differential_subordination hg hp
+      ((((hf.stronglyAdapted n).mono (F.le n)).memLp_iff_eq_top_or_integrable
+        (Set.finite_range _)).2 (Or.inr (hf.integrable n)))
       (.of_forall fun ω ↦ (hzero ω).le) (fun j hj ↦ .of_forall fun ω ↦ (hjump j hj ω).le)
   · rw [← hnorm]
-    exact hg.eLpNorm_le_of_finite_range_differential_subordination hf hp
-      (fun _ _ ↦ Set.finite_range _) (fun _ _ ↦ Set.finite_range _)
+    exact hg.eLpNorm_le_of_differential_subordination hf hp
+      ((((hg.stronglyAdapted n).mono (F.le n)).memLp_iff_eq_top_or_integrable
+        (Set.finite_range _)).2 (Or.inr (hg.integrable n)))
       (.of_forall fun ω ↦ (hzero ω).ge) (fun j hj ↦ .of_forall fun ω ↦ (hjump j hj ω).ge)
 
 /-- A real Hilbert space has martingale type `2` at every outer exponent `p > 1`,
