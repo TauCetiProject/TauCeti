@@ -68,7 +68,7 @@ theorem cubeBound_iff : CubeBound 𝕜 E p C ↔
 
 /-- A deterministic phase bound controls every transform by finite integer-unit signs,
 over any normed scalar field. -/
-theorem CubeBound.units_test (h : CubeBound 𝕜 E p C) (n : ℕ)
+theorem CubeBound.eLpNorm_sum_units_smul_le (h : CubeBound 𝕜 E p C) (n : ℕ)
     (v : (k : ℕ) → (Fin k → Bool) → E) (ε : Fin n → ℤˣ) :
     eLpNorm (fun ω ↦ ∑ i, ε i • paleyWalshIncrement (finiteWordBits n) v i ω)
         p (uniformOn Set.univ) ≤
@@ -85,13 +85,13 @@ theorem CubeBound.units_test (h : CubeBound 𝕜 E p C) (n : ℕ)
     ← Units.smul_def, ha, hplain] using htest
 
 /-- The real-phase cube test is exactly the finite real-sign test on its coordinate bits. -/
-theorem cubeBound_iff_units_tests [NormedSpace ℝ E] : CubeBound ℝ E p C ↔
+theorem cubeBound_iff_forall_eLpNorm_sum_units_smul_le [NormedSpace ℝ E] : CubeBound ℝ E p C ↔
     ∀ (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → E) (ε : Fin n → ℤˣ),
       eLpNorm (fun ω ↦ ∑ i, ε i • paleyWalshIncrement (finiteWordBits n) v i ω)
           p (uniformOn Set.univ) ≤
         C * eLpNorm (fun ω ↦ ∑ i : Fin n,
           paleyWalshIncrement (finiteWordBits n) v i ω) p (uniformOn Set.univ) := by
-  refine ⟨CubeBound.units_test, ?_⟩
+  refine ⟨CubeBound.eLpNorm_sum_units_smul_le, ?_⟩
   intro h n v c hc
   have hex (k : ℕ) : ∃ ε : ℤˣ, ((ε : ℤ) : ℝ) = c k := by
     have hk := hc k

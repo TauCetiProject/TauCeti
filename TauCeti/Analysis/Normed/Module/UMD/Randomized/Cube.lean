@@ -197,7 +197,7 @@ theorem CubeBound.cubeRandomBound (h : CubeBound 𝕜 E p C) (upper : Bool) :
     simp [eLpNorm_exponent_zero (.of_discrete : AEStronglyMeasurable _ _)]
   intro n v
   have htest := paleyWalsh_randomized_bounds_of_sign_bound (finiteWordBits n) n p
-    (uniformOn Set.univ) hp (h.units_test n) v
+    (uniformOn Set.univ) hp (h.eLpNorm_sum_units_smul_le n) v
   cases upper <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> tauto
 
 /-- Each optimal dyadic randomized constant is bounded by the deterministic phase
@@ -217,7 +217,7 @@ deterministic real-sign transform. -/
 theorem CubeRandomBound.cubeBound {A B : ℝ≥0}
     (hupper : CubeRandomBound E true p A) (hlower : CubeRandomBound E false p B) :
     CubeBound ℝ E p (B * A) := by
-  rw [cubeBound_iff_units_tests]
+  rw [cubeBound_iff_forall_eLpNorm_sum_units_smul_le]
   intro n v ε
   simpa only [ENNReal.coe_mul] using
     paleyWalsh_sign_bound_of_randomized_bounds (finiteWordBits n) n p (uniformOn Set.univ)
