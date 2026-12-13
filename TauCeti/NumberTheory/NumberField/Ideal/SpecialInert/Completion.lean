@@ -36,8 +36,14 @@ For a CM field `F` over its maximal real subfield `K = F⁺`, so `[F : K] = 2`, 
 All completion statements use the canonical algebra structures of the `AdicCompletionExtension`
 scope, and the rational place below `v` is any height-one prime `u` of `ℤ` under `v`.
 
+The two facts that only need `v` to stay prime in `F` are stated for such inert `v` first.
+
 ## Main results
 
+* `IsDedekindDomain.HeightOneSpectrum.asIdeal_eq_map_of_isPrime_map`: if `v` stays prime in a
+  Dedekind extension `S`, every place of `S` above `v` is `v S`.
+* `IsDedekindDomain.HeightOneSpectrum.natCard_residueField_adicCompletion_of_isPrime_map`: if `v`
+  stays prime in `F`, the residue field of `F_w` has `N(v) ^ [F : K]` elements.
 * `Ideal.IsSpecialInert.asIdeal_eq_map`: every place of `F` above a special inert `v` is
   `v 𝓞 F`.
 * `Ideal.IsSpecialInert.finrank_adicCompletion`,
@@ -64,6 +70,38 @@ public section
 open IsDedekindDomain NumberField Module
 open scoped AdicCompletionExtension ValuativeRel
 
+/-! ### Inert primes -/
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+/-- **The place above an inert prime.** If a height-one prime `v` of `R` stays prime in the
+Dedekind extension `S`, every height-one prime `w` of `S` above `v` is `v S`: the extended ideal
+is a nonzero prime, hence maximal, and lies in `w`. -/
+theorem asIdeal_eq_map_of_isPrime_map {R S : Type*} [CommRing R] [CommRing S]
+    [IsDedekindDomain S] [Algebra R S] [FaithfulSMul R S]
+    (v : HeightOneSpectrum R) [(v.asIdeal.map (algebraMap R S)).IsPrime]
+    (w : HeightOneSpectrum S) [w.asIdeal.LiesOver v.asIdeal] :
+    w.asIdeal = v.asIdeal.map (algebraMap R S) := by
+  have hne : v.asIdeal.map (algebraMap R S) ≠ ⊥ :=
+    (Ideal.map_eq_bot_iff_of_injective (FaithfulSMul.algebraMap_injective R S)).not.2 v.ne_bot
+  exact ((Ideal.IsPrime.isMaximal inferInstance hne).eq_of_le w.isPrime.ne_top
+    (Ideal.map_le_iff_le_comap.2 (Ideal.LiesOver.over (P := w.asIdeal)).le)).symm
+
+/-- **The residue field above an inert prime.** For an extension `F / K` of number fields and a
+finite place `v` of `K` that stays prime in `F`, the residue field of `F_w` at the place `w`
+above `v` has `N(v) ^ [F : K]` elements. -/
+theorem natCard_residueField_adicCompletion_of_isPrime_map {K F : Type*} [Field K]
+    [NumberField K] [Field F] [NumberField F] [Algebra K F] (v : HeightOneSpectrum (𝓞 K))
+    [(v.asIdeal.map (algebraMap (𝓞 K) (𝓞 F))).IsPrime]
+    (w : HeightOneSpectrum (𝓞 F)) [w.asIdeal.LiesOver v.asIdeal] :
+    Nat.card 𝓀[w.adicCompletion F] = Ideal.absNorm v.asIdeal ^ finrank K F := by
+  rw [w.natCard_residueField_adicCompletion_eq_absNorm (K := F),
+    v.asIdeal_eq_map_of_isPrime_map w, Ideal.absNorm_algebraMap_ringOfIntegers]
+
+end IsDedekindDomain.HeightOneSpectrum
+
+/-! ### Special inert primes -/
+
 namespace Ideal.IsSpecialInert
 
 variable {K F : Type*} [Field K] [NumberField K] [Field F] [NumberField F] [Algebra K F]
@@ -72,13 +110,10 @@ variable {K F : Type*} [Field K] [NumberField K] [Field F] [NumberField F] [Alge
 include h
 
 /-- **The place above a special inert prime.** Every place `w` of `F` above a special inert
-prime `v` is `v 𝓞 F`: the extended ideal is a nonzero prime, hence maximal, and lies in `w`. -/
+prime `v` is `v 𝓞 F`; see `IsDedekindDomain.HeightOneSpectrum.asIdeal_eq_map_of_isPrime_map`. -/
 theorem asIdeal_eq_map : w.asIdeal = v.asIdeal.map (algebraMap (𝓞 K) (𝓞 F)) := by
   have := h.isPrime_map
-  have hne : v.asIdeal.map (algebraMap (𝓞 K) (𝓞 F)) ≠ ⊥ :=
-    (map_eq_bot_iff_of_injective (FaithfulSMul.algebraMap_injective (𝓞 K) (𝓞 F))).not.2 v.ne_bot
-  exact ((IsPrime.isMaximal inferInstance hne).eq_of_le w.isPrime.ne_top
-    (map_le_iff_le_comap.2 (LiesOver.over (P := w.asIdeal)).le)).symm
+  exact v.asIdeal_eq_map_of_isPrime_map w
 
 /-- **The local degree at a special inert prime.** For `v` special inert in `F` and `w` the place
 above it, `[F_w : K_v] = [F : K]`. -/
@@ -101,8 +136,8 @@ theorem isUnramified_adicCompletion :
 rational prime `p = N(v)`, the residue field of `F_w` has `p ^ [F : K]` elements. -/
 theorem natCard_residueField_adicCompletion :
     Nat.card 𝓀[w.adicCompletion F] = absNorm v.asIdeal ^ finrank K F := by
-  rw [w.natCard_residueField_adicCompletion_eq_absNorm (K := F), h.asIdeal_eq_map w,
-    absNorm_algebraMap_ringOfIntegers]
+  have := h.isPrime_map
+  exact v.natCard_residueField_adicCompletion_of_isPrime_map w
 
 /-! ### Comparison with `ℚ_p` -/
 
