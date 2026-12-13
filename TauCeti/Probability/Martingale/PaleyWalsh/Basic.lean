@@ -41,6 +41,7 @@ Conversely every such process is a martingale for the binary filtration.
   each level of `F` agrees with the corresponding level of the binary filtration up to null sets.
 * `TauCeti.paleyWalshIncrement r v n`: the signed term `± v n (bitPrefix r n ω)`, with sign `+`
   exactly when `r n ω` is `true`.
+* `TauCeti.paleyWalshCube x v n e`: the terminal value of a length-`n` path on the sign cube.
 * `TauCeti.paleyWalshProcess r x v`: the process with initial value `x` and differences
   `paleyWalshIncrement r v n`.
 
@@ -64,8 +65,8 @@ Conversely every such process is a martingale for the binary filtration.
   Paley–Walsh filtration is a Paley–Walsh martingale, up to null sets.
 * `TauCeti.martingale_paleyWalshProcess`: conversely, every Paley–Walsh process is a martingale
   for the binary filtration.
-* `TauCeti.paleyWalshProcess_eq_comp_bitPrefix`: at time `j` a Paley–Walsh process is a
-  function of the first `j.toNat` bits, so it is adapted to the binary filtration.
+* `TauCeti.paleyWalshProcess_eq_comp_bitPrefix`: at time `j` a Paley–Walsh process equals
+  `paleyWalshCube x v j.toNat ∘ bitPrefix r j.toNat`, so it is adapted to the binary filtration.
 * `TauCeti.eLpNorm_paleyWalshProcess_eq_of_identDistrib_bitPrefix`: the terminal Lᵖ seminorm
   is independent of the realization of the bits whenever the relevant finite prefixes have
   identical laws.
@@ -74,6 +75,9 @@ Conversely every such process is a martingale for the binary filtration.
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I: Martingales
   and Littlewood–Paley Theory*, Springer, 2016, Chapter 3, 3.1.8–3.1.10, pp. 168–170.
+* The Tau Ceti contributors, [Finite Paley–Walsh cube formalization]
+  (https://github.com/TauCetiProject/TauCeti/pull/58452), source of the cube evaluation and
+  finite-bound construction.
 -/
 
 public section
@@ -95,6 +99,29 @@ def bitPrefix (r : ℕ → Ω → Bool) (n : ℕ) (ω : Ω) : Fin n → Bool := 
 @[simp]
 theorem bitPrefix_apply (r : ℕ → Ω → Bool) (n : ℕ) (ω : Ω) (i : Fin n) :
     bitPrefix r n ω i = r i ω := (rfl)
+
+/-- Read the bits of a finite word, extending it by false bits. -/
+def finiteWordBits (n k : ℕ) (w : Fin n → Bool) : Bool :=
+  if h : k < n then w ⟨k, h⟩ else false
+
+/-- A finite word's bit within its length. -/
+@[simp]
+theorem finiteWordBits_apply {n k : ℕ} (h : k < n) (w : Fin n → Bool) :
+    finiteWordBits n k w = w ⟨k, h⟩ := by
+  simp [finiteWordBits, h]
+
+/-- Bits after the end of the word are false. -/
+@[simp]
+theorem finiteWordBits_of_le {n k : ℕ} (h : n ≤ k) (w : Fin n → Bool) :
+    finiteWordBits n k w = false := by
+  simp [finiteWordBits, Nat.not_lt.mpr h]
+
+/-- The first `n` bits recover the sampled word. -/
+@[simp]
+theorem bitPrefix_finiteWordBits (n : ℕ) (w : Fin n → Bool) :
+    bitPrefix (finiteWordBits n) n w = w := by
+  ext i
+  simp [bitPrefix_apply, i.isLt]
 
 /-- The atom of a word `e` of length `n`: the points whose bits `r i`, `i < n`, are `e i`. -/
 theorem bitPrefix_preimage_singleton (r : ℕ → Ω → Bool) (n : ℕ) (e : Fin n → Bool) :
@@ -438,6 +465,15 @@ theorem paleyWalshIncrement_apply {E : Type*} [Neg E] (r : ℕ → Ω → Bool)
     paleyWalshIncrement r v k ω =
       if r k ω then v k (bitPrefix r k ω) else -v k (bitPrefix r k ω) := (rfl)
 
+/-- Scaling each amplitude scales the corresponding Paley–Walsh increment. -/
+theorem paleyWalshIncrement_smul {𝕜 F : Type*} [AddGroup F] [DistribSMul 𝕜 F]
+    (r : ℕ → Ω → Bool) (v : (n : ℕ) → (Fin n → Bool) → F)
+    (c : ℕ → 𝕜) (k : ℕ) (ω : Ω) :
+    paleyWalshIncrement r (fun n e ↦ c n • v n e) k ω =
+      c k • paleyWalshIncrement r v k ω := by
+  simp only [paleyWalshIncrement_apply]
+  split <;> simp [smul_neg]
+
 /-- At time `j` the Paley–Walsh process is its initial value plus the sum of its increments
 before `j.toNat`. -/
 theorem paleyWalshProcess_apply {E : Type*} [AddCommMonoid E] [Neg E]
@@ -460,6 +496,18 @@ theorem paleyWalshProcess_zero_smul_eq_sum {𝕂 F : Type*} [AddCommGroup F]
   apply Finset.sum_congr rfl
   intro i _
   split <;> simp
+
+/-- Linear maps commute with a Paley–Walsh process, acting on its initial value and
+amplitudes. -/
+@[simp]
+theorem _root_.LinearMap.map_paleyWalshProcess {𝕜 A B : Type*} [Semiring 𝕜]
+    [AddCommGroup A] [AddCommGroup B] [Module 𝕜 A] [Module 𝕜 B]
+    (T : A →ₗ[𝕜] B) (r : ℕ → Ω → Bool) (x : A)
+    (v : (n : ℕ) → (Fin n → Bool) → A) (j : ℤ) (ω : Ω) :
+    T (paleyWalshProcess r x v j ω) =
+      paleyWalshProcess r (T x) (fun k e ↦ T (v k e)) j ω := by
+  simp only [paleyWalshProcess_apply, paleyWalshIncrement_apply,
+    map_add, map_sum, apply_ite, map_neg]
 
 /-- At nonpositive times the Paley–Walsh process is its initial value. -/
 @[simp]
@@ -502,16 +550,65 @@ theorem integrable_paleyWalshIncrement [IsFiniteMeasure μ] (hr : ∀ i, Measura
   rw [paleyWalshIncrement_eq_comp_bitPrefix]
   exact Integrable.comp_measurable Integrable.of_finite (measurable_bitPrefix (fun i ↦ hr i))
 
+/-- The terminal value of a length-`n` Paley–Walsh path on its finite sign cube.
+The amplitude of difference `k` depends only on the preceding `k` coordinates. -/
+def paleyWalshCube {E : Type*} [AddCommMonoid E] [Neg E] (x : E)
+    (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) (e : Fin n → Bool) : E :=
+  x + ∑ k : Fin n, if e k then v k (fun i ↦ e (Fin.castLE k.isLt.le i))
+    else -v k (fun i ↦ e (Fin.castLE k.isLt.le i))
+
+/-- Evaluation of the finite cube path as a sum of signed predictable amplitudes. -/
+theorem paleyWalshCube_apply {E : Type*} [AddCommMonoid E] [Neg E] (x : E)
+    (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) (e : Fin n → Bool) :
+    paleyWalshCube x v n e =
+      x + ∑ k : Fin n, if e k then v k (fun i ↦ e (Fin.castLE k.isLt.le i))
+        else -v k (fun i ↦ e (Fin.castLE k.isLt.le i)) := (rfl)
+
+/-- A path of length zero consists of its initial value. -/
+@[simp]
+theorem paleyWalshCube_zero {E : Type*} [AddCommMonoid E] [Neg E] (x : E)
+    (v : (k : ℕ) → (Fin k → Bool) → E) (e : Fin 0 → Bool) :
+    paleyWalshCube x v 0 e = x := by
+  simp [paleyWalshCube_apply]
+
+/-- A cube path with vanishing amplitudes is constant at its initial value. -/
+@[simp]
+theorem paleyWalshCube_zero_amplitudes {E : Type*} [AddCommGroup E]
+    (x : E) (n : ℕ) (e : Fin n → Bool) :
+    paleyWalshCube x (fun _ _ ↦ 0) n e = x := by
+  simp [paleyWalshCube_apply]
+
+/-- Additive maps commute with finite Paley–Walsh evaluation. -/
+@[simp]
+theorem map_paleyWalshCube {E G F : Type*} [AddCommGroup E] [AddCommGroup G]
+    [FunLike F E G] [AddMonoidHomClass F E G] (f : F) (x : E)
+    (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) (e : Fin n → Bool) :
+    f (paleyWalshCube x v n e) = paleyWalshCube (f x) (fun k a ↦ f (v k a)) n e := by
+  simp only [paleyWalshCube_apply, map_add, map_sum]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro k _
+  split <;> simp_all
+
+/-- Extending a cube path by one bit adds the signed last amplitude to its prefix value. -/
+theorem paleyWalshCube_succ {E : Type*} [AddCommMonoid E] [Neg E] (x : E)
+    (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) (e : Fin (n + 1) → Bool) :
+    paleyWalshCube x v (n + 1) e = paleyWalshCube x v n (Fin.init e) +
+      if e (Fin.last n) then v n (Fin.init e) else -v n (Fin.init e) := by
+  simp only [paleyWalshCube_apply, Fin.sum_univ_castSucc, add_assoc]
+  -- Fin.init is precomposition with castSucc. Composing castLE with castSucc gives the
+  -- same Fin value as the direct castLE, including the last term by Fin structure eta.
+  rfl
+
 /-- At time `j` the Paley–Walsh process is a function of the first `j.toNat` bits: the initial
 value `x` plus, for each `k < j`, the signed term `± v k` of the first `k` of those bits. -/
 theorem paleyWalshProcess_eq_comp_bitPrefix {E : Type*} [AddCommMonoid E] [Neg E]
     (r : ℕ → Ω → Bool) (x : E)
     (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) :
-    paleyWalshProcess r x v j = (fun e : Fin j.toNat → Bool ↦ x + ∑ k : Fin j.toNat,
-      if e k then v k (fun i ↦ e (Fin.castLE k.isLt.le i))
-        else -v k (fun i ↦ e (Fin.castLE k.isLt.le i))) ∘ bitPrefix r j.toNat := by
+    paleyWalshProcess r x v j = paleyWalshCube x v j.toNat ∘ bitPrefix r j.toNat := by
   ext ω
-  rw [paleyWalshProcess_apply, Function.comp_apply, ← Fin.sum_univ_eq_sum_range]
+  rw [paleyWalshProcess_apply, Function.comp_apply, paleyWalshCube_apply,
+    ← Fin.sum_univ_eq_sum_range]
   refine congrArg (x + ·) (Finset.sum_congr rfl fun k _ ↦ ?_)
   -- The first `k` of the first `j.toNat` bits are the first `k` bits.
   have hk : (fun i : Fin k ↦ r (Fin.castLE k.isLt.le i) ω) = bitPrefix r k ω :=

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Combination
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralAfter
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
 
 
@@ -31,7 +32,11 @@ every `x_j` onto the places outside `S` is `0`
 (`TauCeti.WeilData.ChainTranslation.IsSupportedOn`), stated with the projection
 `IsDedekindDomain.FiniteAdeleRing.projectPlaces`.
 In the application, `a` is the image in `𝔸_f` of a fixed integer of `E`, and `S` is the set of
-places dividing a level `q`.
+places dividing a level `q`. The translates `v_j(x)` are the vectors fed into the glued tensor of a
+chain, and admissibility and support select the translations used in that construction. For a
+scalar `a` coming from `𝓞 E`, admissibility in each position is the `δ`-integrality
+`IsDedekindDomain.FiniteAdeleRing.integralAfter` used by the standard data
+(`TauCeti.WeilData.ChainTranslation.isAdmissible_algebraMap_iff`).
 
 ## Main definitions
 
@@ -46,6 +51,8 @@ places dividing a level `q`.
   `TauCeti.WeilData.ChainTranslation.isSupportedOn_iff`: the two conditions, unfolded, and
   `TauCeti.WeilData.ChainTranslation.isAdmissible_iff_forall`,
   `TauCeti.WeilData.ChainTranslation.isSupportedOn_iff_forall`: their coordinate forms.
+* `TauCeti.WeilData.ChainTranslation.isAdmissible_algebraMap_iff`: for a scalar from `𝓞 E`,
+  admissibility is membership of every `x_j` in `integralAfter`.
 * `TauCeti.WeilData.ChainTranslation.IsAdmissible.mono`,
   `TauCeti.WeilData.ChainTranslation.IsSupportedOn.mono`: both conditions pass to larger sets of
   places.
@@ -94,6 +101,8 @@ def IsSupportedOn (S : Set (HeightOneSpectrum (𝓞 E))) (x : ChainTranslation E
 
 variable {a : 𝔸ᶠ[E]} {S S' : Set (HeightOneSpectrum (𝓞 E))} {x : ChainTranslation E X}
 
+/-- Support on `S` is the vanishing of every `x_j` after projecting onto the places outside
+`S`. -/
 theorem isSupportedOn_iff : IsSupportedOn S x ↔ ∀ j, projectPlaces Sᶜ (x j) = 0 :=
   Iff.rfl
 
@@ -135,6 +144,8 @@ def IsAdmissible (a : 𝔸ᶠ[E]) (S : Set (HeightOneSpectrum (𝓞 E))) (x : Ch
     Prop :=
   ∀ j, a • x j ∈ integralBox (R := 𝓞 E) (K := E) Sᶜ
 
+/-- Admissibility is membership of every scaled matrix `a • x_j` in the integral box over the
+places outside `S`. -/
 theorem isAdmissible_iff :
     IsAdmissible a S x ↔ ∀ j, a • x j ∈ integralBox (R := 𝓞 E) (K := E) Sᶜ :=
   Iff.rfl
@@ -144,6 +155,14 @@ outside `S`. -/
 theorem isAdmissible_iff_forall :
     IsAdmissible a S x ↔ ∀ j k, ∀ v ∉ S, (a * x j k) v ∈ v.adicCompletionIntegers E :=
   forall_congr' fun _ ↦ mem_integralBox_iff_forall_mem _ _
+
+/-- For a scalar `δ` of `𝓞 E`, admissibility for `δ` and `S` is membership of every `x_j` in
+`integralAfter`, the vectors `δ`-integral outside `S` used by the standard data. -/
+theorem isAdmissible_algebraMap_iff {δ : 𝓞 E} :
+    IsAdmissible (algebraMap (𝓞 E) 𝔸ᶠ[E] δ) S x ↔
+      ∀ j, x j ∈ integralAfter (𝓞 E) E (X (j + 1) × X j) δ S := by
+  simp only [isAdmissible_iff_forall, mem_integralAfter, mem_sIntegralAdeles]
+  exact Iff.rfl
 
 /-- Admissibility passes to a larger set of places. -/
 theorem IsAdmissible.mono (hx : IsAdmissible a S x) (hS : S ⊆ S') : IsAdmissible a S' x :=
@@ -165,7 +184,8 @@ theorem isAdmissible_zero : IsAdmissible a S (0 : ChainTranslation E X) :=
 theorem isAdmissible_univ : IsAdmissible a Set.univ x :=
   isSupportedOn_univ.isAdmissible a
 
-/-- Admissibility for the empty set of places asks every translate `a • x j` to be integral. -/
+/-- Admissibility for the empty set of places asks every scaled translation matrix `a • x j` to
+be integral at all finite places. -/
 @[simp]
 theorem isAdmissible_empty_iff :
     IsAdmissible a ∅ x ↔ ∀ j, a • x j ∈ piIntegralAdeles (𝓞 E) E (X (j + 1) × X j) := by

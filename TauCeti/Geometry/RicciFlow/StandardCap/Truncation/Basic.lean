@@ -86,7 +86,8 @@ theorem mfderiv_truncationMap_apply (R : ℝ) (x : closedBall (0 : V) 1)
     (v : TangentSpace (𝓡∂ (n + 1)) x) :
     mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, V) (truncationMap R) x v =
       R • subtypeValClosedBallTangentEquiv (n := n + 1) x v := by
-  rw [← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_truncationMap,
+  rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply, mvfderiv_truncationMap,
     smul_apply, ContinuousLinearEquiv.coe_coe]
 
 /-- The scaled inclusion has injective differential at every point of the closed ball. -/
