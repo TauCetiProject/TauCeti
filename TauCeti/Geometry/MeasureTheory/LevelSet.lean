@@ -77,9 +77,8 @@ theorem exists_isOrthogonalLipschitzGraph_setOf_eq_inter_ball [CompleteSpace E]
   have hΛ : fderiv ℝ u x₀ = L := hu.hasFDerivAt.fderiv
   have hproj : ‖(ℝ ∙ ∇ u x₀)ᗮᗮ.starProjection (x - y)‖ = ‖L (x - y)‖ / ‖L‖ := by
     simp only [Submodule.orthogonal_orthogonal]
-    rw [Submodule.starProjection_singleton, norm_smul, norm_div, RCLike.norm_ofReal,
-      inner_gradient_left, norm_gradient_eq_norm_fderiv, hΛ, abs_of_pos (pow_pos hL' 2)]
-    field_simp
+    rw [Submodule.norm_starProjection_singleton, inner_gradient_left,
+      norm_gradient_eq_norm_fderiv, hΛ]
   rw [hproj, div_le_iff₀ hL', dist_eq_norm]
   calc ‖L (x - y)‖ ≤ θ * ‖L‖ * ‖x - y‖ := hchord
     _ = θ * ‖x - y‖ * ‖L‖ := by ring
