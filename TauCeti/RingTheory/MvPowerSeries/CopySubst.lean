@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
+public import Mathlib.RingTheory.PowerSeries.Exp
 import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 public import TauCeti.Order.Filter.TendstoCofinite
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
@@ -17,6 +18,7 @@ import Mathlib.Data.Nat.Choose.Multinomial
 import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.Data.Finsupp.Prod
 import TauCeti.RingTheory.MvPowerSeries.Rename
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.Data.Finsupp.Weight
 
 /-!
@@ -57,6 +59,10 @@ by `r ^ γ.degree`.
 * `MvPowerSeries.copySubst a`: the algebra map `F ↦ F (∑ k, a k • z_k)`, with
   `MvPowerSeries.copySubst_def` and `MvPowerSeries.copySubst_apply` rewriting it to Mathlib's
   `substAlgHom` and `subst`.
+* `MvPowerSeries.constantCoeff_copySubst`: substitution of copies preserves the constant term.
+* `MvPowerSeries.copySubst_exp`: substitution of copies commutes with exponentiation.
+* `MvPowerSeries.rescale_copySubst_copies` and `MvPowerSeries.copySubst_source_rescale`: scaling
+  the copies individually or the source variables uniformly changes the corresponding weights.
 * `MvPowerSeries.pderiv_copySubst`: the chain rule, for any set of variables.
 * `MvPowerSeries.killCompl_copySubst`: setting all copies but one to zero gives `F (a_k z)`.
 * `MvPowerSeries.rescale_copySubst`, `MvPowerSeries.map_copySubst`,
@@ -153,6 +159,20 @@ theorem copySubst_X (a : K → R) (x : σ) :
     copySubst a (X x : MvPowerSeries σ R) = ∑ k : K, a k • X (x, k) := by
   rw [copySubst_apply, subst_X (hasSubst_sum_smul_X a)]
 
+/-- The linear forms defining a substitution of copies have zero constant term, so the
+substitution preserves the constant coefficient, even for an empty family of copies. -/
+@[simp]
+theorem constantCoeff_copySubst (a : K → R) (F : MvPowerSeries σ R) :
+    constantCoeff (copySubst a F) = constantCoeff F := by
+  rw [copySubst_apply]
+  exact constantCoeff_subst_of_constantCoeff_zero (hasSubst_sum_smul_X a) (fun _ ↦ by simp) F
+
+/-- Substituting copies commutes with the exponential of any substitutable series. -/
+theorem copySubst_exp [Algebra ℚ R] (a : K → R) {F : MvPowerSeries σ R}
+    (hF : PowerSeries.HasSubst F) :
+    copySubst a ((PowerSeries.exp R).subst F) = (PowerSeries.exp R).subst (copySubst a F) := by
+  rw [copySubst_apply, copySubst_apply, subst_powerSeriesSubst (hasSubst_sum_smul_X a) hF]
+
 /-- The chain rule `pderiv_copySubst` for finitely many variables. -/
 private theorem pderiv_copySubst_of_finite [Finite σ] (a : K → R) (F : MvPowerSeries σ R) (x : σ)
     (k : K) : pderiv (x, k) (copySubst a F) = a k • copySubst a (pderiv x F) := by
@@ -204,6 +224,23 @@ theorem rescale_copySubst (a : K → R) (r : R) (F : MvPowerSeries σ R) :
       smul_comm r]
   · symm
     rw [Pi.smul_apply', ← coe_substAlgHom ha, map_smul, substAlgHom_X, smul_sum]
+
+/-- Scaling each copy by its own factor multiplies its weight by that factor. -/
+theorem rescale_copySubst_copies (a r : K → R) (F : MvPowerSeries σ R) :
+    rescale (fun x : σ × K ↦ r x.2) (copySubst a F) = copySubst (fun k ↦ a k * r k) F := by
+  rw [rescale_eq_subst, copySubst_apply, copySubst_apply,
+    subst_comp_subst_apply (hasSubst_sum_smul_X a) (HasSubst.smul_X _)]
+  congr 1
+  funext x
+  simp only [← coe_substAlgHom (HasSubst.smul_X _), map_sum, map_smul, substAlgHom_X,
+    Pi.smul_apply', smul_smul]
+
+/-- Scaling all source variables by `r` before substituting copies multiplies every weight
+by `r`. -/
+theorem copySubst_source_rescale (a : K → R) (r : R) (F : MvPowerSeries σ R) :
+    copySubst a (rescale (fun _ : σ ↦ r) F) = copySubst (fun k ↦ a k * r) F := by
+  rw [← rescale_copySubst]
+  exact rescale_copySubst_copies a (fun _ ↦ r) F
 
 /-- Renaming the variables along a map with finite fibers commutes with the substitution of
 copies: `(rename e G) (∑ a_k z_k)` is `G (∑ a_k z_k)` with the copy `(t, k)` renamed to

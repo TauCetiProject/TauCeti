@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.MvPowerSeries.Restricted
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.Substitution
@@ -121,6 +122,15 @@ theorem constantCoeff_rescale [CommSemiring R] (a : σ → R) (f : MvPowerSeries
     constantCoeff (rescale a f) = constantCoeff f := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_rescale, Finsupp.prod_zero_index, one_mul,
     coeff_zero_eq_constantCoeff_apply]
+
+/-- Differentiating a rescaled series in the variable `i` contributes the factor `a i`. -/
+theorem pderiv_rescale [CommSemiring R] (a : σ → R) (i : σ) (f : MvPowerSeries σ R) :
+    pderiv i (rescale a f) = a i • rescale a (pderiv i f) := by
+  ext t
+  simp only [coeff_smul, coeff_rescale, coeff_pderiv, Finsupp.prod_add_index'
+    (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _),
+    Finsupp.prod_single_index (h := fun j n ↦ a j ^ n) (pow_zero _), pow_one]
+  ac_rfl
 
 /-- Rescaling the variables fixes constant power series. -/
 @[simp]

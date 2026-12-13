@@ -185,14 +185,6 @@ theorem norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one (U H : MvP
   field_simp [hc', hf] at he ⊢
   linear_combination he
 
-private theorem smul_rescale_pderiv {A : Type*} [CommSemiring A] (r : σ → A) (i : σ)
-    (H : MvPowerSeries σ A) : r i • rescale r (pderiv i H) = pderiv i (rescale r H) := by
-  ext t
-  simp only [coeff_smul, coeff_rescale, coeff_pderiv, Finsupp.prod_add_index'
-    (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _),
-    Finsupp.prod_single_index (h := fun j n ↦ r j ^ n) (pow_zero _), pow_one]
-  ac_rfl
-
 private theorem zero_on_support_of_rescale_eq_zero {K : Type*} [CommSemiring K] [IsDomain K]
     (U H : MvPowerSeries σ K) (α β : σ →₀ ℕ) (r : σ → K)
     (hr : ∀ i ∈ α.support, r i ≠ 0) (hrH : rescale r H = 0)
@@ -203,7 +195,7 @@ private theorem zero_on_support_of_rescale_eq_zero {K : Type*} [CommSemiring K] 
   by_contra ha
   have hri := hr i (Finsupp.mem_support_iff.mpr ha)
   have hd : rescale r (pderiv i H) = 0 := by
-    have h' := smul_rescale_pderiv r i H
+    have h' := (pderiv_rescale r i H).symm
     rw [hrH, map_zero] at h'
     ext t
     have hc := congrArg (coeff t) h'
@@ -268,7 +260,7 @@ theorem norm_coeff_mul_subst_exp_of_norm_coeff_mul_prod_pderiv_eq_one_of_rescale
     apply Finset.prod_congr rfl
     intro i hi
     have hqi : q i = 1 := Set.indicator_of_mem (fun h ↦ h (Or.inr hi)) _
-    simpa only [map_pow, hqi, one_smul] using congrArg (· ^ β i) (smul_rescale_pderiv q i H)
+    simp only [map_pow, pderiv_rescale, hqi, one_smul]
   have hl : ‖coeff α (rescale q U * β.prod fun i n ↦ pderiv i (rescale q H) ^ n)‖ = 1 := by
     rw [← hd, ← map_mul, hp, ite_eq_left hαs, hlead]
   have h₀ : constantCoeff H = 0 := by

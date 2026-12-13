@@ -34,38 +34,7 @@ public section
 open MvPowerSeries Finset Function
 namespace TauCeti.IsCouplingFamily
 
-variable {X K : Type*} [CommRing K]
-
-private theorem copySubst_source_rescale (d : K) (F : MvPowerSeries X K) :
-    copySubst ![1, (0 : K)] (rescale (fun _ : X ↦ d) F) = copySubst ![d, 0] F := by
-  rw [copySubst_apply, subst_rescale _ _ (hasSubst_sum_smul_X _), copySubst_apply]
-  congr 1
-  funext x
-  simp [Fin.sum_univ_two, Pi.smul_apply']
-
-private theorem rescale_copySubst_copies (a r : Fin 2 → K) (F : MvPowerSeries X K) :
-    rescale (fun x : X × Fin 2 ↦ r x.2) (copySubst a F) = copySubst (fun k ↦ a k * r k) F := by
-  rw [rescale_eq_subst, copySubst_apply, copySubst_apply,
-    subst_comp_subst_apply (hasSubst_sum_smul_X a) (HasSubst.smul_X _)]
-  congr 1
-  funext x
-  simp only [← coe_substAlgHom (HasSubst.smul_X _), map_sum, map_smul, substAlgHom_X,
-    Pi.smul_apply', smul_smul]
-
-private theorem constantCoeff_copySubst (a : Fin 2 → K) (F : MvPowerSeries X K) :
-    constantCoeff (copySubst a F) = constantCoeff F := by
-  rw [← constantCoeff_killCompl (Embedding.sectL X (0 : Fin 2)), killCompl_copySubst,
-    constantCoeff_rescale]
-
-variable [Algebra ℚ K]
-
-private theorem copySubst_exp (a : Fin 2 → K) (c : K) {Z : MvPowerSeries X K}
-    (hZ : constantCoeff Z = 0) :
-    copySubst a ((PowerSeries.exp K).subst (c • Z)) =
-      (PowerSeries.exp K).subst (c • copySubst a Z) := by
-  have hs : PowerSeries.HasSubst (c • Z) := .of_constantCoeff_zero (by simp [hZ])
-  rw [copySubst_apply, subst_powerSeriesSubst (hasSubst_sum_smul_X a) hs, ← copySubst_apply,
-    map_smul]
+variable {X K : Type*} [CommRing K] [Algebra ℚ K]
 
 private theorem prod_copySubst_couplingSubst_factor {I : Type*} [Fintype I] [DecidableEq I]
     (F U W Winv Z : MvPowerSeries X K) (c : K) (δ : I → K) (i₀ : I)
@@ -85,7 +54,10 @@ private theorem prod_copySubst_couplingSubst_factor {I : Type*} [Fintype I] [Dec
       rw [couplingSubst_def, ite_eq_right (ne_of_mem_erase hi)])
   have hB : copySubst ![1, 0] U = copySubst ![d, 0] F * B := by
     rw [← hU, map_prod, ← mul_prod_erase _ _ (mem_univ i₀)]
-    simp only [copySubst_source_rescale, B, d]
+    have hsource (r : K) : (fun k ↦ ![1, (0 : K)] k * r) = ![r, 0] := by
+      funext k
+      fin_cases k <;> simp
+    simp only [copySubst_source_rescale, hsource, B, d]
   let Z₀ := copySubst ![d, 0] Z
   let Z₁ := copySubst ![d, 1] Z
   have hz₀ : PowerSeries.HasSubst (c • Z₀) := .of_constantCoeff_zero (by
@@ -98,7 +70,8 @@ private theorem prod_copySubst_couplingSubst_factor {I : Type*} [Fintype I] [Dec
   have hunit := congrArg (copySubst ![d, 0]) hWI
   rw [map_mul, map_one] at hunit
   rw [hG, hB, hF]
-  simp only [map_mul, copySubst_exp _ _ hZ]
+  have hs : PowerSeries.HasSubst (c • Z) := .of_constantCoeff_zero (by simp [hZ])
+  simp only [map_mul, copySubst_exp _ hs, map_smul]
   rw [← hE]
   linear_combination -B * (PowerSeries.exp K).subst (c • Z₀) *
     copySubst ![d, 1] W * (PowerSeries.exp K).subst (c • (Z₁ - Z₀)) * hunit
