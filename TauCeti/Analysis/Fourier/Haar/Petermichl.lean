@@ -164,6 +164,28 @@ theorem petermichlCorrelation_eq_zero_of_one_le {t : ℝ} (ht : 1 ≤ t) :
   rw [petermichlCorrelation_eq_min]
   grind
 
+/-- The norm of the Petermichl correlation is bounded by `3/4`. -/
+theorem norm_petermichlCorrelation_le (t : ℝ) : ‖petermichlCorrelation t‖ ≤ 3 / 4 := by
+  have hpos (s : ℝ) (hs : 0 ≤ s) : ‖petermichlCorrelation s‖ ≤ 3 / 4 := by
+    rcases le_or_gt s (1 / 4) with h | h
+    · rw [petermichlCorrelation_of_mem_Icc_zero_quarter ⟨hs, h⟩, Real.norm_eq_abs]
+      exact abs_le.mpr ⟨by linarith, by linarith⟩
+    rcases le_or_gt s (1 / 2) with h' | h'
+    · rw [petermichlCorrelation_of_mem_Icc_quarter_half ⟨h.le, h'⟩, Real.norm_eq_abs]
+      exact abs_le.mpr ⟨by linarith, by linarith⟩
+    rcases le_or_gt s (3 / 4) with h'' | h''
+    · rw [petermichlCorrelation_of_mem_Icc_half_three_quarters ⟨h'.le, h''⟩,
+        Real.norm_eq_abs]
+      exact abs_le.mpr ⟨by linarith, by linarith⟩
+    rcases le_or_gt s 1 with h₁ | h₁
+    · rw [petermichlCorrelation_of_mem_Icc_three_quarters_one ⟨h''.le, h₁⟩,
+        Real.norm_eq_abs]
+      exact abs_le.mpr ⟨by linarith, by linarith⟩
+    norm_num [petermichlCorrelation_eq_zero_of_one_le h₁.le]
+  rcases le_or_gt 0 t with ht | ht
+  · exact hpos t ht
+  · simpa using hpos (-t) (by linarith)
+
 /-- The correlation is supported in the closed interval `[-1, 1]`. -/
 theorem support_petermichlCorrelation_subset :
     Function.support petermichlCorrelation ⊆ Icc (-1) 1 := by
