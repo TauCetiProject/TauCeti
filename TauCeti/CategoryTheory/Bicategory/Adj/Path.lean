@@ -319,20 +319,20 @@ theorem evalAdjunctionComp_lIso
   dsimp only [evalAdjunctionComp, Adj.lIso, Iso.trans_hom, eqToIso.hom, Adj.comp_τl]
   rw [Adj.eqToHom_τl]
   let mp := @Prefunctor.mapPath B (adjunctionQuiver B) (Adj B) inferInstance adjunctionInclusion
-  have hF := (Adj.forget₁Strict (B := B)).map₂_evalComp_hom (mp p) (mp q)
-  have hp : (Adj.forget₁Strict (B := B)).toPrefunctor.mapPath (mp p) = p.leftAdjoints :=
-    (@Prefunctor.mapPath_comp_apply B (adjunctionQuiver B) (Adj B) inferInstance
-      adjunctionInclusion B inferInstance (Adj.forget₁Strict (B := B)).toPrefunctor _ _ p).symm
-  have hq : (Adj.forget₁Strict (B := B)).toPrefunctor.mapPath (mp q) = q.leftAdjoints :=
-    (@Prefunctor.mapPath_comp_apply B (adjunctionQuiver B) (Adj B) inferInstance
-      adjunctionInclusion B inferInstance (Adj.forget₁Strict (B := B)).toPrefunctor _ _ q).symm
-  have hF' : HEq ((evalComp (mp p) (mp q)).hom.τl)
-      (evalComp p.leftAdjoints q.leftAdjoints).hom := by
-    have h1 := (conj_eqToHom_iff_heq' ..).mp hF
-    rw [hp, hq] at h1
-    exact h1
+  have hmap : ∀ {x y : B} (r : @Path B (adjunctionQuiver B) x y),
+      (Adj.forget₁Strict (B := B)).toPrefunctor.mapPath (mp r) = r.leftAdjoints := by
+    intro x y r
+    induction r with
+    | nil => rfl
+    | cons r f ih =>
+      simp only [mp, Prefunctor.mapPath_cons, leftAdjoints_cons]
+      rw [ih]
+      exact congrArg r.leftAdjoints.cons (Adj.forget₁Strict_map f)
+  have h1 := (conj_eqToHom_iff_heq' ..).mp
+    ((Adj.forget₁Strict (B := B)).map₂_evalComp_hom (mp p) (mp q))
+  rw [Adj.forget₁Strict_map₂, hmap p, hmap q] at h1
   apply (conj_eqToHom_iff_heq' _ _ _ _).2
-  exact (eqToHom_comp_heq _ _).trans hF'
+  exact (eqToHom_comp_heq _ _).trans h1
 
 section Mates
 

@@ -107,47 +107,6 @@ theorem pathCellEquiv_apply (p : Path a b) (q : Path c d)
       StrictDoubleCategory.quintet.cellEquiv (B := Paths B) p q l.leftAdjoints r.leftAdjoints
         ((leftAdjointDoubleProjection B).map α) := (rfl)
 
-/-- Split the composite path boundaries of a path-bicategory 2-cell and identify its evaluated
-vertical boundaries along equalities `l.eval = L` and `r.eval = R`. -/
-def cellTransportEquiv (p : Path a b) (q : Path c d) {l : Path a c} {r : Path b d}
-    {L : a ⟶ c} {R : b ⟶ d} (hl : l.eval = L) (hr : r.eval = R) :
-    ((p.comp r).eval ⟶ (l.comp q).eval) ≃ (p.eval ≫ R ⟶ L ≫ q.eval) :=
-  Iso.homCongr
-    (Path.evalComp p r ≪≫ eqToIso (congrArg (fun x ↦ p.eval ≫ x) hr))
-    (Path.evalComp l q ≪≫ eqToIso (congrArg (fun x ↦ x ≫ q.eval) hl))
-
-/-- Explicit formula for `cellTransportEquiv` in terms of path-concatenation comparisons and
-vertical boundary transports. -/
-theorem cellTransportEquiv_apply (p : Path a b) (q : Path c d) {l : Path a c} {r : Path b d}
-    {L : a ⟶ c} {R : b ⟶ d} (hl : l.eval = L) (hr : r.eval = R)
-    (α : (p.comp r).eval ⟶ (l.comp q).eval) :
-    cellTransportEquiv p q hl hr α =
-      eqToHom (congrArg (fun x ↦ p.eval ≫ x) hr).symm ≫
-        (Path.evalComp p r).inv ≫ α ≫ (Path.evalComp l q).hom ≫
-        eqToHom (congrArg (fun x ↦ x ≫ q.eval) hl) := by
-  simp [cellTransportEquiv, Iso.homCongr]
-
-/-- Explicit formula for the inverse of `cellTransportEquiv`, using the opposite
-path-concatenation comparisons and vertical boundary transports. -/
-theorem cellTransportEquiv_symm_apply (p : Path a b) (q : Path c d) {l : Path a c} {r : Path b d}
-    {L : a ⟶ c} {R : b ⟶ d} (hl : l.eval = L) (hr : r.eval = R)
-    (α : p.eval ≫ R ⟶ L ≫ q.eval) :
-    (cellTransportEquiv p q hl hr).symm α =
-      (Path.evalComp p r).hom ≫
-        eqToHom (congrArg (fun x ↦ p.eval ≫ x) hr) ≫ α ≫
-        eqToHom (congrArg (fun x ↦ x ≫ q.eval) hl).symm ≫
-        (Path.evalComp l q).inv := by
-  simp [cellTransportEquiv, Iso.homCongr]
-
-/-- With reflexive vertical boundary identifications, `cellTransportEquiv` conjugates by the
-path-concatenation comparisons alone. -/
-@[simp]
-theorem cellTransportEquiv_rfl {p : Path a b} {q : Path c d} {l : Path a c} {r : Path b d}
-    (α : (p.comp r).eval ⟶ (l.comp q).eval) :
-    cellTransportEquiv p q (rfl : l.eval = l.eval) (rfl : r.eval = r.eval) α =
-      (Path.evalComp p r).inv ≫ α ≫ (Path.evalComp l q).hom := by
-  simp [cellTransportEquiv_apply]
-
 /-- Splitting the composite paths identifies squares with left-adjoint 2-cells in the
 original bicategory. Both source and target use the full evaluated vertical adjunctions. -/
 def cellEquiv (p : Path a b) (q : Path c d)
@@ -155,14 +114,14 @@ def cellEquiv (p : Path a b) (q : Path c d)
     (leftAdjointDoubleCategory B).Cell p q l r ≃
       (p.eval ≫ r.evalAdjunction.l ⟶ l.evalAdjunction.l ≫ q.eval) :=
   (pathCellEquiv p q l r).trans
-    (cellTransportEquiv p q l.leftAdjoints_eval r.leftAdjoints_eval)
+    (Path.evalCompHomCongr p q l.leftAdjoints_eval r.leftAdjoints_eval)
 
-/-- `cellEquiv` acts by applying `cellTransportEquiv` to the underlying path square. -/
-theorem cellEquiv_eq_cellTransportEquiv (p : Path a b) (q : Path c d)
+/-- `cellEquiv` acts by applying `Path.evalCompHomCongr` to the underlying path square. -/
+theorem cellEquiv_eq_evalCompHomCongr (p : Path a b) (q : Path c d)
     (l : @Path B (adjunctionQuiver B) a c) (r : @Path B (adjunctionQuiver B) b d)
     (α : (leftAdjointDoubleCategory B).Cell p q l r) :
     cellEquiv p q l r α =
-      cellTransportEquiv p q l.leftAdjoints_eval r.leftAdjoints_eval
+      Path.evalCompHomCongr p q l.leftAdjoints_eval r.leftAdjoints_eval
         (pathCellEquiv p q l r α) := by
   simp [cellEquiv]
 
@@ -188,7 +147,7 @@ theorem cellEquiv_apply (p : Path a b) (q : Path c d)
         (Path.evalComp p r.leftAdjoints).inv ≫ pathCellEquiv p q l r α ≫
         (Path.evalComp l.leftAdjoints q).hom ≫
         eqToHom (congrArg (fun x ↦ x ≫ q.eval) l.leftAdjoints_eval) :=
-  cellTransportEquiv_apply p q l.leftAdjoints_eval r.leftAdjoints_eval (pathCellEquiv p q l r α)
+  Path.evalCompHomCongr_apply p q l.leftAdjoints_eval r.leftAdjoints_eval (pathCellEquiv p q l r α)
 
 /-- Constructing a path square from a left-adjoint 2-cell uses the opposite comparisons. -/
 theorem pathCellEquiv_cellEquiv_symm (p : Path a b) (q : Path c d)
@@ -200,7 +159,7 @@ theorem pathCellEquiv_cellEquiv_symm (p : Path a b) (q : Path c d)
         eqToHom (congrArg (fun x ↦ x ≫ q.eval) l.leftAdjoints_eval).symm ≫
         (Path.evalComp l.leftAdjoints q).inv := by
   simp only [cellEquiv, Equiv.symm_trans_apply, Equiv.apply_symm_apply]
-  exact cellTransportEquiv_symm_apply p q l.leftAdjoints_eval r.leftAdjoints_eval α
+  exact Path.evalCompHomCongr_symm_apply p q l.leftAdjoints_eval r.leftAdjoints_eval α
 
 /-- On singleton boundaries the square map is the original 2-cell, without coherence factors. -/
 @[simp]
@@ -211,11 +170,11 @@ theorem cellEquiv_singletons (p : a ⟶ b) (q : c ⟶ d) (l : Adj.Hom a c) (r : 
     (cellEquiv p.toPath q.toPath _ _ : _ ≃ (p ≫ r.l ⟶ l.l ≫ q)) α =
       pathCellEquiv p.toPath q.toPath _ _ α := by
   -- Singleton paths and adjunctions evaluate definitionally to their generators; normalize
-  -- the `leftAdjoints` endpoints via `cellTransportEquiv_rfl` before cancelling comparisons.
+  -- the `leftAdjoints` endpoints via `Path.evalCompHomCongr_rfl` before cancelling comparisons.
   let α' : p ≫ r.l ⟶ l.l ≫ q := pathCellEquiv p.toPath q.toPath _ _ α
-  refine (cellEquiv_eq_cellTransportEquiv _ _ _ _ _).trans
-    ((cellTransportEquiv_rfl (p := p.toPath) (q := q.toPath) (l := l.l.toPath) (r := r.l.toPath)
-      α').trans ?_)
+  refine (cellEquiv_eq_evalCompHomCongr _ _ _ _ _).trans
+    ((Path.evalCompHomCongr_rfl (p := p.toPath) (q := q.toPath) (l := l.l.toPath)
+      (r := r.l.toPath) α').trans ?_)
   simp only [Path.evalComp_toPath_toPath, Iso.refl_hom, Iso.refl_inv]
   exact (Category.id_comp (α' ≫ 𝟙 _)).trans (Category.comp_id α')
 
@@ -343,15 +302,15 @@ theorem cellEquiv_hComp {a b c d e f : B} {p : Path a b} {q : Path b c}
         (p.comp m.leftAdjoints) (l.leftAdjoints.comp r))
       (β' : @Quiver.Hom ((⟨b⟩ : Paths B) ⟶ ⟨f⟩) _
         (q.comp n.leftAdjoints) (m.leftAdjoints.comp t)) :
-      cellTransportEquiv (p.comp q) (r.comp t) hl hn
+      Path.evalCompHomCongr (p.comp q) (r.comp t) hl hn
         ((Paths.evaluation B).map₂ (leftAdjointSquare.vcomp (B := Paths B) α' β')) =
       (Path.evalComp p q).hom ▷ N ≫
         leftAdjointSquare.vcomp
-          (cellTransportEquiv p r hl hm α')
-          (cellTransportEquiv q t hm hn β') ≫
+          (Path.evalCompHomCongr p r hl hm α')
+          (Path.evalCompHomCongr q t hm hn β') ≫
         L ◁ (Path.evalComp r t).inv := by
     subst hl hm hn
-    rw [cellTransportEquiv_rfl, cellTransportEquiv_rfl, cellTransportEquiv_rfl,
+    rw [Path.evalCompHomCongr_rfl, Path.evalCompHomCongr_rfl, Path.evalCompHomCongr_rfl,
       (Paths.evaluation B).map₂_leftAdjointSquare_vcomp α' β']
     dsimp only [Paths.evaluation]
     simp only [Paths.comp_def, Category.assoc, Iso.inv_hom_id_assoc,
@@ -363,8 +322,8 @@ theorem cellEquiv_hComp {a b c d e f : B} {p : Path a b} {q : Path b c}
     simp only [leftAdjointSquare.vcomp, Paths.evaluation_map₂,
       CategoryTheory.Bicategory.Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv,
       Paths.comp₂_def, Paths.eqToHom_def, Paths.whiskerLeft_def, Paths.whiskerRight_def]
-  rw [cellEquiv_eq_cellTransportEquiv, cellEquiv_eq_cellTransportEquiv,
-    cellEquiv_eq_cellTransportEquiv, hmap]
+  rw [cellEquiv_eq_evalCompHomCongr, cellEquiv_eq_evalCompHomCongr,
+    cellEquiv_eq_evalCompHomCongr, hmap]
   exact haux _ _ _ l.leftAdjoints_eval m.leftAdjoints_eval n.leftAdjoints_eval _ _
 
 end leftAdjointDoubleCategory

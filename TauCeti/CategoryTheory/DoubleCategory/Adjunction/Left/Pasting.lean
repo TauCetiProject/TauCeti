@@ -57,19 +57,19 @@ theorem cellEquiv_vComp {a b c d e f : B} {p : Path a b} {q : Path c d}
         (p.comp m.leftAdjoints) (l.leftAdjoints.comp q))
       (β' : @Quiver.Hom ((⟨c⟩ : Paths B) ⟶ ⟨f⟩) _
         (q.comp t.leftAdjoints) (n.leftAdjoints.comp r)) :
-      cellTransportEquiv p r hLNE hMTE
+      Path.evalCompHomCongr p r hLNE hMTE
           (eqToHom (congrArg (fun x ↦ (p.comp x).eval) hmt.symm) ≫
             (Paths.evaluation B).map₂ (leftAdjointSquare.hcomp (B := Paths B) α' β') ≫
             eqToHom (congrArg (fun x ↦ (x.comp r).eval) hln)) =
         p.eval ◁ (eqToHom (hMTE.symm.trans (congrArg Path.eval hmt.symm)) ≫
             (Path.evalComp m.leftAdjoints t.leftAdjoints).hom ≫ eqToHom (congrArg₂ (· ≫ ·) hm ht)) ≫
           leftAdjointSquare.hcomp
-            (cellTransportEquiv p q hl hm α') (cellTransportEquiv q r hn ht β') ≫
+            (Path.evalCompHomCongr p q hl hm α') (Path.evalCompHomCongr q r hn ht β') ≫
           (eqToHom (congrArg₂ (· ≫ ·) hl.symm hn.symm) ≫
             (Path.evalComp l.leftAdjoints n.leftAdjoints).inv ≫
             eqToHom ((congrArg Path.eval hln).trans hLNE)) ▷ r.eval := by
     subst hln hmt hl hm hn ht hLNE hMTE
-    rw [cellTransportEquiv_rfl, cellTransportEquiv_rfl, cellTransportEquiv_rfl,
+    rw [Path.evalCompHomCongr_rfl, Path.evalCompHomCongr_rfl, Path.evalCompHomCongr_rfl,
       eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id,
       (Paths.evaluation B).map₂_leftAdjointSquare_hcomp α' β']
     dsimp only [Paths.evaluation]
@@ -86,8 +86,8 @@ theorem cellEquiv_vComp {a b c d e f : B} {p : Path a b} {q : Path c d}
     simp only [leftAdjointSquare.hcomp, Paths.evaluation_map₂, Paths.comp₂_def, Paths.eqToHom_def,
       Paths.whiskerLeft_def, Paths.whiskerRight_def, Category.assoc,
       CategoryTheory.Bicategory.Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv]
-  rw [cellEquiv_eq_cellTransportEquiv, cellEquiv_eq_cellTransportEquiv,
-    cellEquiv_eq_cellTransportEquiv, hmap, Path.evalAdjunctionComp_lIso,
+  rw [cellEquiv_eq_evalCompHomCongr, cellEquiv_eq_evalCompHomCongr,
+    cellEquiv_eq_evalCompHomCongr, hmap, Path.evalAdjunctionComp_lIso,
     Path.evalAdjunctionComp_lIso]
   simp only [Adj.comp_l, Iso.trans_hom, Iso.trans_inv, eqToIso.hom, eqToIso.inv, Category.assoc]
   exact haux (l.leftAdjoints_comp n).symm (m.leftAdjoints_comp t).symm
