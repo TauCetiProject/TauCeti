@@ -59,7 +59,8 @@ on any open subset of the domain, a diffeomorphism onto an open subset of the ta
 * `PartialDiffeomorph.liftOpens`: a partial diffeomorphism from a nonempty open subset to an open
   subset, viewed in the ambient manifolds. On the first open subset it has the
   values (`PartialDiffeomorph.liftOpens_comp_subtypeVal`) and the differentials
-  (`PartialDiffeomorph.mfderiv_liftOpens_apply_coe`) of the original one.
+  (`PartialDiffeomorph.mfderiv_liftOpens_apply_coe`) of the original one. Inversion commutes with
+  lifting (`PartialDiffeomorph.liftOpens_symm`), so the same formulas apply to the inverse.
 * `PartialDiffeomorph.mfderiv_trans_liftOpens_eq`: precomposing a partial diffeomorphism with a
   lifted correction that fixes a point to first order preserves the differential there.
 * `Diffeomorph.ofTop`: an open subset equal to `⊤` is diffeomorphic to the ambient manifold.
@@ -394,14 +395,20 @@ theorem mfderiv_trans_liftOpens_eq (Ψ : PartialDiffeomorph I J M N n)
   rw [coe_trans, mfderiv_comp_apply_of_eq _ hΨ hdiff hΛ, hdΛ]
   rfl
 
+/-- The inverse of the ambient lift is the ambient lift of the inverse. -/
+@[simp]
+theorem liftOpens_symm : (Ψ.liftOpens hU).symm = Ψ.symm.liftOpens (hU.map Ψ) := by
+  apply toPartialEquiv_injective
+  simp only [liftOpens, symm_toPartialEquiv, trans_toPartialEquiv,
+    OpenPartialHomeomorph.trans_toPartialEquiv,
+    toOpenPartialHomeomorph_toPartialHomeomorph_toPartialEquiv,
+    PartialEquiv.trans_symm_eq_symm_trans_symm, PartialEquiv.symm_symm, PartialEquiv.trans_assoc]
+
 /-- On `V`, the inverse of the lift of `Ψ` is the inverse of `Ψ`. -/
 @[simp]
 theorem liftOpens_symm_apply_coe (y : V) :
-    (Ψ.liftOpens ⟨Ψ.symm y⟩).toPartialEquiv.symm y = Ψ.toPartialEquiv.symm y :=
-  -- By definition, the inverse of the lift is the inverse of the inclusion of `V`, followed by
-  -- the inverse of `Ψ` and the inclusion of `U`.
-  congrArg Subtype.val
-    (congrArg Ψ.toPartialEquiv.symm (subtypeVal_symm_apply_coe (I := J) (n := n) V ⟨y⟩ y))
+    (Ψ.liftOpens ⟨Ψ.symm y⟩).toPartialEquiv.symm y = Ψ.toPartialEquiv.symm y := by
+  rw [← symm_toPartialEquiv, liftOpens_symm, liftOpens_apply_coe, symm_toPartialEquiv]
 
 @[simp]
 theorem liftOpens_source : (Ψ.liftOpens hU).source = Subtype.val '' Ψ.source := by
@@ -411,10 +418,8 @@ theorem liftOpens_source : (Ψ.liftOpens hU).source = Subtype.val '' Ψ.source :
 
 @[simp]
 theorem liftOpens_target : (Ψ.liftOpens hU).target = Subtype.val '' Ψ.target := by
-  simp only [liftOpens, trans_target, symm_toPartialEquiv, PartialEquiv.symm_target,
-    subtypeVal_source, preimage_univ, inter_univ]
-  exact ((subtypeVal J n V (hU.map Ψ)).toPartialEquiv.image_eq_target_inter_inv_preimage
-    (subset_univ Ψ.target)).symm
+  rw [← PartialEquiv.symm_source, ← symm_toPartialEquiv, liftOpens_symm, liftOpens_source,
+    symm_toPartialEquiv, PartialEquiv.symm_source]
 
 end LiftOpens
 
