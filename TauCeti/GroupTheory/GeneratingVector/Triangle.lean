@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GeneratingVector.SurfaceKernel
-public import TauCeti.GroupTheory.TriangleGroup.Basic
+public import TauCeti.GroupTheory.TriangleGroup.PermutationRepresentation
 public import TauCeti.Combinatorics.PermutationTriple.GeometryType
 
 /-!
@@ -67,14 +67,25 @@ public section
 
 namespace TauCeti
 
-/-- The ordered product of a family indexed by the branch points of a signature with three branch
-points is the product of its three values. -/
-private theorem prod_ofFn_of_r_eq_three {G : Type*} [Monoid G] {σ : Signature} (hr : σ.r = 3)
-    (f : Fin σ.r → G) :
-    (List.ofFn f).prod =
-      f (Fin.cast hr.symm 0) * f (Fin.cast hr.symm 1) * f (Fin.cast hr.symm 2) := by
-  rw [List.ofFn_congr hr]
+open scoped commutatorElement in
+/-- For a signature of quotient genus `0` with three branch points, the left-hand side
+`⁅a₁, b₁⁆ ⋯ ⁅a_h, b_h⁆ · c₁ ⋯ c_r` of the product relation is `c₁ * c₂ * c₃`. -/
+private theorem rel_prod_of_h_eq_zero_of_r_eq_three {G : Type*} [Group G] {σ : Signature}
+    (hh : σ.h = 0) (hr : σ.r = 3) (a b : Fin σ.h → G) (c : Fin σ.r → G) :
+    (List.ofFn fun i ↦ ⁅a i, b i⁆).prod * (List.ofFn c).prod =
+      c (Fin.cast hr.symm 0) * c (Fin.cast hr.symm 1) * c (Fin.cast hr.symm 2) := by
+  rw [List.ofFn_eq_nil_iff.mpr hh, List.prod_nil, one_mul, List.ofFn_congr hr]
   simp [List.ofFn_succ, mul_assoc]
+
+/-- A property of the branch points of a signature with three branch points holds at every branch
+point once it holds at the three branch points `Fin.cast _ 0`, `Fin.cast _ 1`, `Fin.cast _ 2`. -/
+private theorem forall_of_r_eq_three {σ : Signature} (hr : σ.r = 3) {P : Fin σ.r → Prop}
+    (h₀ : P (Fin.cast hr.symm 0)) (h₁ : P (Fin.cast hr.symm 1)) (h₂ : P (Fin.cast hr.symm 2)) :
+    ∀ j, P j := by
+  intro j
+  obtain ⟨j, rfl⟩ := (finCongr hr.symm).surjective j
+  fin_cases j
+  exacts [h₀, h₁, h₂]
 
 /-- The range of a family indexed by the branch points of a signature with three branch points is
 the set of its three values. -/
@@ -107,22 +118,19 @@ def triangleEquiv (hh : σ.h = 0) (hp : σ.periods = [a, b, c]) :
         b := fun i ↦ (Fin.cast hh i).elim0
         c := fun j ↦ ![z c b a, y c b a, x c b a] (Fin.cast hr j)
         surface_relation := by
-          rw [List.ofFn_eq_nil_iff.mpr hh, List.prod_nil, one_mul, prod_ofFn_of_r_eq_three hr]
+          rw [rel_prod_of_h_eq_zero_of_r_eq_three hh hr]
           simp
-        c_pow := fun j ↦ by
-          obtain ⟨j, rfl⟩ := (finCongr hr.symm).surjective j
-          rw [finCongr_apply, σ.m_cast_eq_of_periods_eq hp]
-          fin_cases j <;> simp })
+        c_pow := by
+          refine forall_of_r_eq_three hr ?_ ?_ ?_ <;> simp [σ.m_cast_eq_of_periods_eq hp] })
     (lift (C (Fin.cast hr.symm 2)) (C (Fin.cast hr.symm 1)) (C (Fin.cast hr.symm 0))
       (by simpa [σ.m_cast_eq_of_periods_eq hp] using C_pow (σ := σ) (Fin.cast hr.symm 2))
       (by simpa [σ.m_cast_eq_of_periods_eq hp] using C_pow (σ := σ) (Fin.cast hr.symm 1))
       (by simpa [σ.m_cast_eq_of_periods_eq hp] using C_pow (σ := σ) (Fin.cast hr.symm 0))
       (by
         have h := surface_relation (σ := σ)
-        rwa [List.ofFn_eq_nil_iff.mpr hh, List.prod_nil, one_mul, prod_ofFn_of_r_eq_three hr] at h))
-    (hom_ext (fun i ↦ (Fin.cast hh i).elim0) (fun i ↦ (Fin.cast hh i).elim0) fun j ↦ by
-      obtain ⟨j, rfl⟩ := (finCongr hr.symm).surjective j
-      fin_cases j <;> simp)
+        rwa [rel_prod_of_h_eq_zero_of_r_eq_three hh hr] at h))
+    (hom_ext (fun i ↦ (Fin.cast hh i).elim0) (fun i ↦ (Fin.cast hh i).elim0)
+      (forall_of_r_eq_three hr (by simp) (by simp) (by simp)))
     (by ext <;> simp)
 
 variable (hh : σ.h = 0) (hp : σ.periods = [a, b, c])
@@ -176,7 +184,7 @@ def triangleEquiv (hh : σ.h = 0) (hp : σ.periods = [a, b, c]) :
       by simp [v.orderOf_c, σ.m_cast_eq_of_periods_eq hp],
       by
         have h := v.rel
-        rwa [List.ofFn_eq_nil_iff.mpr hh, List.prod_nil, one_mul, prod_ofFn_of_r_eq_three hr] at h,
+        rwa [rel_prod_of_h_eq_zero_of_r_eq_three hh hr] at h,
       by
         have h := v.closure_eq_top
         simpa only [hempty, Set.empty_union, range_of_r_eq_three hr] using h⟩
@@ -185,20 +193,17 @@ def triangleEquiv (hh : σ.h = 0) (hp : σ.periods = [a, b, c]) :
         b := fun i ↦ (Fin.cast hh i).elim0
         c := fun j ↦ ![t.val.1, t.val.2.1, t.val.2.2] (Fin.cast hr j)
         rel := by
-          rw [List.ofFn_eq_nil_iff.mpr hh, List.prod_nil, one_mul, prod_ofFn_of_r_eq_three hr]
+          rw [rel_prod_of_h_eq_zero_of_r_eq_three hh hr]
           simpa using t.property.2.2.2.1
-        orderOf_c := fun j ↦ by
-          obtain ⟨j, rfl⟩ := (finCongr hr.symm).surjective j
-          rw [finCongr_apply, σ.m_cast_eq_of_periods_eq hp]
+        orderOf_c := by
           obtain ⟨h₁, h₂, h₃, -⟩ := t.property
-          fin_cases j <;> simpa
+          refine forall_of_r_eq_three hr ?_ ?_ ?_ <;> simpa [σ.m_cast_eq_of_periods_eq hp]
         closure_eq_top := by
           simp only [hempty, Set.empty_union, range_of_r_eq_three hr]
           simpa using t.property.2.2.2.2 }
     left_inv v := GenVector.ext (funext fun i ↦ (Fin.cast hh i).elim0)
-      (funext fun i ↦ (Fin.cast hh i).elim0) <| funext fun j ↦ by
-        obtain ⟨j, rfl⟩ := (finCongr hr.symm).surjective j
-        fin_cases j <;> simp
+      (funext fun i ↦ (Fin.cast hh i).elim0) <|
+        funext (forall_of_r_eq_three hr (by simp) (by simp) (by simp))
     right_inv t := by
       ext <;> simp }
 
@@ -235,64 +240,69 @@ theorem homEquiv_surfaceKernelHomEquiv_comp_triangleEquiv_symm (v : GenVector G 
 
 /-! ### Permutation triples -/
 
-open Equiv
+open Equiv TriangleGroup
 
 variable {n : ℕ} (ρ : G →* Perm (Fin n))
 
 /-- The permutation triple `(σ0, σ1, σinf) = (c₃, c₂, c₁)` of a generating vector `(c₁, c₂, c₃)`
-of signature `(0; a, b, c)`, under a permutation representation `ρ` of `G`. For a permutation
+of signature `(0; a, b, c)`, under a permutation representation `ρ` of `G`: the triple of the
+representation of `TriangleGroup c b a` obtained by composing `ρ` with the surface-kernel
+epimorphism of the vector through `TauCeti.SignatureGroup.triangleEquiv`. For a permutation
 group `G ≤ S_n`, take `ρ = G.subtype`. -/
-def toPermutationTriple (v : GenVector G σ) : PermutationTriple n where
-  σ0 := ρ (triangleEquiv hh hp v).val.2.2
-  σ1 := ρ (triangleEquiv hh hp v).val.2.1
-  σinf := ρ (triangleEquiv hh hp v).val.1
-  product_eq_one := by
-    rw [← map_mul, ← map_mul, (triangleEquiv hh hp v).property.2.2.2.1, map_one]
+def toPermutationTriple (v : GenVector G σ) : PermutationTriple n :=
+  (permutationTripleEquiv (ρ.comp ((surfaceKernelHomEquiv v).val.comp
+    (SignatureGroup.triangleEquiv hh hp).symm.toMonoidHom))).val
 
 variable (v : GenVector G σ)
+
+/-- Composing a permutation representation with the surface-kernel epimorphism of a generating
+vector, read through `TauCeti.SignatureGroup.triangleEquiv`, does not change its range. -/
+private theorem range_comp_surfaceKernelHomEquiv_comp_triangleEquiv_symm :
+    (ρ.comp ((surfaceKernelHomEquiv v).val.comp
+      (SignatureGroup.triangleEquiv hh hp).symm.toMonoidHom)).range = ρ.range := by
+  have hs : Function.Surjective ((surfaceKernelHomEquiv v).val.comp
+      (SignatureGroup.triangleEquiv hh hp).symm.toMonoidHom) :=
+    (surfaceKernelHomEquiv v).surjective.comp (SignatureGroup.triangleEquiv hh hp).symm.surjective
+  rw [MonoidHom.range_comp, MonoidHom.range_eq_top.mpr hs, ← MonoidHom.range_eq_map]
 
 /-- The first component `σ0` of the permutation triple is the image of the third branch entry. -/
 @[simp]
 theorem toPermutationTriple_σ0 :
     (v.toPermutationTriple hh hp ρ).σ0 =
-      ρ (v.c (Fin.cast (σ.r_eq_three_of_periods_eq hp).symm 2)) :=
-  (rfl)
+      ρ (v.c (Fin.cast (σ.r_eq_three_of_periods_eq hp).symm 2)) := by
+  simp [toPermutationTriple]
 
 /-- The second component `σ1` of the permutation triple is the image of the second branch
 entry. -/
 @[simp]
 theorem toPermutationTriple_σ1 :
     (v.toPermutationTriple hh hp ρ).σ1 =
-      ρ (v.c (Fin.cast (σ.r_eq_three_of_periods_eq hp).symm 1)) :=
-  (rfl)
+      ρ (v.c (Fin.cast (σ.r_eq_three_of_periods_eq hp).symm 1)) := by
+  simp [toPermutationTriple]
 
 /-- The third component `σinf` of the permutation triple is the image of the first branch
 entry. -/
 @[simp]
 theorem toPermutationTriple_σinf :
     (v.toPermutationTriple hh hp ρ).σinf =
-      ρ (v.c (Fin.cast (σ.r_eq_three_of_periods_eq hp).symm 0)) :=
-  (rfl)
+      ρ (v.c (Fin.cast (σ.r_eq_three_of_periods_eq hp).symm 0)) := by
+  simp [toPermutationTriple]
 
 /-- The monodromy group of the permutation triple of a generating vector is the image of the
 permutation representation, since the branch entries generate `G`. -/
 @[simp]
 theorem monodromyGroup_toPermutationTriple :
     (v.toPermutationTriple hh hp ρ).monodromyGroup = ρ.range := by
-  rw [← PermutationTriple.closure_triple_eq_monodromyGroup, MonoidHom.range_eq_map,
-    ← (triangleEquiv hh hp v).property.2.2.2.2, MonoidHom.map_closure]
-  congr 1
-  ext g
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.image_insert_eq, Set.image_singleton,
-    toPermutationTriple_σ0, toPermutationTriple_σ1, toPermutationTriple_σinf, triangleEquiv_apply]
-  tauto
+  rw [toPermutationTriple, monodromyGroup_permutationTripleEquiv,
+    range_comp_surfaceKernelHomEquiv_comp_triangleEquiv_symm]
 
 /-- The permutation triple of a generating vector is connected exactly when there is at least one
 sheet and the image of the permutation representation acts transitively on the sheets. -/
 theorem isConnected_toPermutationTriple_iff :
     (v.toPermutationTriple hh hp ρ).IsConnected ↔
       n ≠ 0 ∧ MulAction.IsPretransitive ρ.range (Fin n) := by
-  rw [PermutationTriple.isConnected_iff, monodromyGroup_toPermutationTriple]
+  rw [toPermutationTriple, isConnected_permutationTripleEquiv_iff,
+    range_comp_surfaceKernelHomEquiv_comp_triangleEquiv_symm]
 
 /-- Under a faithful permutation representation, the order triple of the permutation triple of a
 generating vector of signature `(0; a, b, c)` is the reversed period triple `(c, b, a)`: the
@@ -319,15 +329,10 @@ def toGenVector (t : PermutationTriple n) (hh : σ.h = 0) (hp : σ.periods = [a,
         ⟨t.σ0, t.σ0_mem_monodromyGroup⟩), by
       simp only [Prod.ext_iff, orderTriple_σ0, orderTriple_σ1, orderTriple_σinf] at ht
       obtain ⟨h₀, h₁, h₂⟩ := ht
-      refine ⟨by rw [Subgroup.orderOf_mk, h₂], by rw [Subgroup.orderOf_mk, h₁],
-        by rw [Subgroup.orderOf_mk, h₀], Subtype.ext t.product_eq_one, ?_⟩
-      rw [← (Subgroup.map_injective t.monodromyGroup.subtype_injective).eq_iff,
-        MonoidHom.map_closure, ← MonoidHom.range_eq_map, Subgroup.range_subtype]
-      refine Eq.trans (congrArg Subgroup.closure ?_) t.closure_triple_eq_monodromyGroup
-      ext g
-      simp only [Set.image_insert_eq, Set.image_singleton, Set.mem_insert_iff,
-        Set.mem_singleton_iff, Subgroup.coe_subtype]
-      tauto⟩
+      exact ⟨by rw [Subgroup.orderOf_mk, h₂], by rw [Subgroup.orderOf_mk, h₁],
+        by rw [Subgroup.orderOf_mk, h₀], Subtype.ext t.product_eq_one,
+        top_le_iff.mp <| (closure_pair_mk_eq_top t).ge.trans <|
+          Subgroup.closure_mono <| by simp [Set.insert_subset_iff]⟩⟩
 
 variable (t : PermutationTriple n) (hh : σ.h = 0) (hp : σ.periods = [a, b, c])
   (ht : t.orderTriple = (c, b, a))
@@ -337,15 +342,18 @@ variable (t : PermutationTriple n) (hh : σ.h = 0) (hp : σ.periods = [a, b, c])
 theorem coe_toGenVector_c (j : Fin σ.r) :
     ((t.toGenVector hh hp ht).c j : Perm (Fin n)) =
       ![t.σinf, t.σ1, t.σ0] (Fin.cast (σ.r_eq_three_of_periods_eq hp) j) := by
-  obtain ⟨j, rfl⟩ := (finCongr (σ.r_eq_three_of_periods_eq hp).symm).surjective j
-  fin_cases j <;> simp [toGenVector]
+  revert j
+  refine forall_of_r_eq_three (σ.r_eq_three_of_periods_eq hp) ?_ ?_ ?_ <;> simp [toGenVector]
 
 /-- The permutation triple of the generating vector of a permutation triple, under the inclusion
 of its monodromy group, is the triple itself. -/
 @[simp]
 theorem toPermutationTriple_toGenVector :
     (t.toGenVector hh hp ht).toPermutationTriple hh hp t.monodromyGroup.subtype = t := by
-  ext1 <;> simp
+  simp only [Prod.ext_iff, orderTriple_σ0, orderTriple_σ1, orderTriple_σinf] at ht
+  convert TriangleGroup.permutationTripleEquiv_toPerm t (ht.1 ▸ pow_orderOf_eq_one t.σ0)
+    (ht.2.1 ▸ pow_orderOf_eq_one t.σ1) (ht.2.2 ▸ pow_orderOf_eq_one t.σinf) using 2
+  ext <;> simp
 
 end PermutationTriple
 
