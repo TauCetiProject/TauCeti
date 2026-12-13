@@ -130,8 +130,8 @@ theorem evalAdjunction_toPath_comp_toPath (f : Adj.Hom a b) (g : Adj.Hom b c) :
       (@Quiver.Hom.toPath B (adjunctionQuiver B) b c g)).evalAdjunction =
       (f : (⟨a⟩ : Adj B) ⟶ ⟨b⟩) ≫ g := (rfl)
 
-/-- The left adjoint of a binary vertical composite is `F₁ ≫ F₂`, while its right adjoint is
-`G₂ ≫ G₁`, in that order. -/
+/-- Evaluating the binary path `[f, g]` of specified adjunctions gives left adjoint
+`f.l ≫ g.l` and right adjoint `g.r ≫ f.r`, in that order. -/
 example (f : Adj.Hom a b) (g : Adj.Hom b c) :
     (@comp B (adjunctionQuiver B) _ _ _
         (@Quiver.Hom.toPath B (adjunctionQuiver B) a b f)
