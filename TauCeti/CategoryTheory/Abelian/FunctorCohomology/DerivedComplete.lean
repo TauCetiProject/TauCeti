@@ -306,7 +306,9 @@ theorem isDerivedComplete_extWithAction {I : Ideal S}
   -- Remark (not part of the result): the product-over-`ℕ` argument (cohomology commutes
   -- with the product of the telescope coefficients, `Ext.addEquivProduct`) is
   -- `TauCeti.Abelian.ExtWithAction.isDerivedComplete_of_isIso`. It avoids the size
-  -- hypotheses, but needs enough injectives in `C ⥤ AddCommGrpCat` instead.
+  -- hypotheses, but needs enough injectives in `C ⥤ AddCommGrpCat` instead (products there are
+  -- exact), and the telescope endomorphism of `∏_ℕ Φ` must still be shown to be an isomorphism
+  -- for `moduleScalarAction Φ`.
   have key : ∀ n : ℕ, ∀ N : C ⥤ AddCommGrpCat.{w},
       IsDerivedComplete I (ExtWithAction (moduleScalarAction Φ) N n) := by
     intro n

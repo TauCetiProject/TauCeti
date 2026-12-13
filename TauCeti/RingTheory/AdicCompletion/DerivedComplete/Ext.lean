@@ -26,7 +26,12 @@ is derived `I`-complete (`TauCeti.Abelian.ExtWithAction.isDerivedComplete_of_isI
 This is the product argument for the derived completeness of cohomology. For functor cohomology,
 `CategoryTheory.Functor.isDerivedComplete_extWithAction` proves derived completeness by dimension
 shifting along projective presentations instead, under hypotheses on the size of the source
-category; the argument here needs enough injectives in place of these hypotheses.
+category. The argument here replaces these hypotheses by three others: `C` has enough injectives,
+countable products in `C` are exact, and for every `f ∈ I` the telescope endomorphism of `∏_ℕ F`
+is an isomorphism. Products in functor categories to abelian groups are exact, but enough
+injectives in such a functor category is not currently available, and the telescope isomorphism
+must still be established for the coefficient functor, so this file does not reprove that
+result.
 
 ## Main results
 

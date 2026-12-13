@@ -26,10 +26,15 @@ degree `n + 1` gives it for the family `Yᵢ` in degree `n + 2`.
 Unlike `Ext` from a coproduct (`CategoryTheory.Abelian.Ext.coproductAddEquiv`), which holds in
 every abelian category with enough injectives, this statement assumes that products of shape
 `J` are exact: exactness is what makes the product of the copresentations short exact.
-Categories of functors to abelian groups satisfy it, so the cohomology of a functor with
-coefficients in a product of functors is the product of the cohomology groups. This is what makes
-the telescope map `(xⱼ) ↦ (xⱼ - a • xⱼ₊₁)` on coefficients induce the telescope map on
-cohomology, and so carries derived completeness from coefficients to `Ext`.
+Products in categories of functors to abelian groups are exact, so wherever such a functor
+category also has enough injectives, the cohomology of a functor with coefficients in a product of
+functors is the product of the cohomology groups. Neither Mathlib nor Tau Ceti currently provides
+enough injectives for such a functor category, so this file does not deliver that consequence by
+itself. For a product of countably many copies of a coefficient object, the equivalence turns the
+endomorphism of the product with components `πⱼ - πⱼ₊₁ ≫ a` into the telescope map
+`(xⱼ) ↦ (xⱼ - a • xⱼ₊₁)` on `Ext`; this is how
+`TauCeti.Abelian.ExtWithAction.isDerivedComplete_of_isIso` carries derived completeness from
+coefficients to `Ext`.
 
 ## Main declarations
 
