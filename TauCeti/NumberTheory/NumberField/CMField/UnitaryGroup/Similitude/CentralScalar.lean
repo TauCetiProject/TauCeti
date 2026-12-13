@@ -46,6 +46,8 @@ split place `w`.
 * `TauCeti.conjScalar_mem_unitarySimilitudes`, `TauCeti.centralScalar_mem_unitarySimilitudes`:
   `conj(y)·1 ∈ GU` and `c_w ∈ GU`.
 * `TauCeti.commute_centralScalar`: `c_w` is central.
+* `TauCeti.map_proj_centralScalar_self`: `c_w` is trivial at `w` when the place of `K₀` below `w`
+  is split.
 * `TauCeti.star_finiteAdeleExtension_normUnitsOfAdicCompletion_mem_integralAdeles`: the entries
   of `c_w` are integral when `π` is.
 * `TauCeti.valued_star_finiteAdeleExtension_normUnitsOfAdicCompletion_conjPlace_le`: for integral
@@ -158,6 +160,29 @@ theorem coe_centralScalar (w : HeightOneSpectrum (𝓞 E)) (π : (w.adicCompleti
 theorem commute_centralScalar (w : HeightOneSpectrum (𝓞 E)) (π : (w.adicCompletion E)ˣ)
     (g : GL n 𝔸ᶠ[E]) : Commute (centralScalar E K₀ n w π) g :=
   commute_conjScalar _ g
+
+/-- **`c_w` is trivial at `w`** when the place `u` of `K₀` below `w` is split: the component of
+`c_w` at `w` is the conjugate of the component of `N_{E/K₀}(x_w)` at `conj w`, which lies over
+`conj u ≠ u`, where `N_{E/K₀}(x_w)` is `1`. -/
+theorem map_proj_centralScalar_self [IsCMField K₀] {w : HeightOneSpectrum (𝓞 E)}
+    (hu : (w.under (𝓞 K₀)).conjPlace ≠ w.under (𝓞 K₀)) (π : (w.adicCompletion E)ˣ) :
+    Matrix.GeneralLinearGroup.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)
+      (centralScalar E K₀ n w π) = 1 := by
+  have hw (x : E) : w.valuation E ((complexConj E).toRingEquiv x) =
+      w.conjPlace.valuation E x :=
+    HeightOneSpectrum.valuation_complexConj w x
+  -- the place of `K₀` below `conj w` is `conj u`
+  have hu' : w.conjPlace.under (𝓞 K₀) ≠ w.under (𝓞 K₀) := by
+    rwa [(HeightOneSpectrum.under_eq_iff_liesOver (v := (w.under (𝓞 K₀)).conjPlace)).2
+      inferInstance]
+  have h₁ : (star (finiteAdeleExtension (𝓞 K₀) K₀ (𝓞 E) E
+      (normUnitsOfAdicCompletion K₀ w π))) w = 1 := by
+    rw [star_apply_eq_adicCompletionCongr hw, finiteAdeleExtension_apply,
+      normUnitsOfAdicCompletion_apply_of_ne hu', map_one, map_one]
+  refine Units.ext ?_
+  rw [Matrix.GeneralLinearGroup.val_map_apply, coe_centralScalar, Units.val_one,
+    Matrix.scalar_apply, Matrix.diagonal_map (map_zero _), ← Matrix.diagonal_one]
+  simp only [RingHom.coe_coe, FiniteAdeleRing.proj_apply, h₁]
 
 /-- **`c_w` is a unitary similitude** for an imaginary quadratic field `K₀ ⊆ E`. -/
 theorem centralScalar_mem_unitarySimilitudes [IsCMField K₀]

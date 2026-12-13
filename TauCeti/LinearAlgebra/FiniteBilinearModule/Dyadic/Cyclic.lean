@@ -89,7 +89,6 @@ theorem dyadicCyclic_quadratic_intCast (j : ℤ) :
 
 /-- The pairing of `q_θ^{(2)}(2^k)` on the reductions of integers `i` and `j` is
 `θij / 2^k`. -/
-@[simp]
 theorem dyadicCyclic_pairing_intCast (i j : ℤ) :
     (dyadicCyclic k θ).toFiniteBilinearModule.pairing (i : ZMod (2 ^ k)) (j : ZMod (2 ^ k)) =
       ((θ * i * j / 2 ^ k : ℚ) : AddCircle (1 : ℚ)) := by
@@ -99,6 +98,19 @@ theorem dyadicCyclic_pairing_intCast (i j : ℤ) :
   push_cast
   field_simp
   ring
+
+/-- The cyclic dyadic pairing is multiplication by the coefficient, read in `ℚ/ℤ`
+through the canonical embedding of `ℤ/2^k`. -/
+@[simp]
+theorem dyadicCyclic_pairing (x y : ZMod (2 ^ k)) :
+    (dyadicCyclic k θ).toFiniteBilinearModule.pairing x y =
+      ZMod.toRatAddCircle (2 ^ k) ((θ : ZMod (2 ^ k)) * x * y) := by
+  obtain ⟨i, rfl⟩ := ZMod.intCast_surjective x
+  obtain ⟨j, rfl⟩ := ZMod.intCast_surjective y
+  rw [dyadicCyclic_pairing_intCast]
+  simp only [← Int.cast_mul]
+  rw [ZMod.toRatAddCircle_intCast]
+  simp only [Int.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
 
 /-- `q_θ^{(2)}(2^k)` has `2^k` elements. Its carrier is `ℤ/2^k` by definition. -/
 @[simp]
@@ -182,21 +194,14 @@ noncomputable def dyadicCyclicBilinearIsometryOfModEq {k : ℕ} [NeZero k] {θ �
       (dyadicCyclic k η).toFiniteBilinearModule :=
     { toAddMonoidHom := AddMonoidHom.id (ZMod (2 ^ k))
       map_pairing' := fun x y ↦ by
-        -- Evaluate the identity homomorphism on the concrete cyclic carrier.
-        change (dyadicCyclic k η).toFiniteBilinearModule.pairing x y =
+        -- Both dyadic carriers unfold to `ZMod (2 ^ k)`. The identity hom is typed on
+        -- these distinct carriers, so `simp only [AddMonoidHom.id_apply]` cannot typecheck
+        -- at implicit transparency. `change` evaluates it; `erw` unfolds the carriers.
+        change (dyadicCyclic k η).toFiniteBilinearModule.pairing
+            (x : ZMod (2 ^ k)) (y : ZMod (2 ^ k)) =
           (dyadicCyclic k θ).toFiniteBilinearModule.pairing x y
-        obtain ⟨a, rfl⟩ := ZMod.intCast_surjective (n := 2 ^ k) x
-        obtain ⟨b, rfl⟩ := ZMod.intCast_surjective (n := 2 ^ k) y
-        rw [dyadicCyclic_pairing_intCast, dyadicCyclic_pairing_intCast]
-        have hvalue (s : ℤ) :
-            ((s * a * b / 2 ^ k : ℚ) : AddCircle (1 : ℚ)) =
-              ZMod.toRatAddCircle (2 ^ k) ((s * a * b : ℤ) : ZMod (2 ^ k)) := by
-          rw [ZMod.toRatAddCircle_intCast]
-          simp only [Int.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
-        rw [hvalue η, hvalue θ]
-        congr 1
-        push_cast
-        rw [(ZMod.intCast_eq_intCast_iff η θ (2 ^ k)).mpr h.symm] }
+        erw [dyadicCyclic_pairing k η, dyadicCyclic_pairing k θ,
+          (ZMod.intCast_eq_intCast_iff η θ (2 ^ k)).mpr h.symm] }
   exact g.toIsometry (by exact Function.bijective_id)
 
 /-- The coefficient-congruence bilinear isometry acts as the identity on the cyclic group. -/
