@@ -12,6 +12,7 @@ import TauCeti.Geometry.Contact.Reeb
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.CoordChange
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -53,7 +54,7 @@ symmetric for `dα_s` (`dα_s(L v, w) = dα_s(L w, v)`), and kills the tangent v
 since `i(Q)` is isotropic and fixed by the isotopy. In tangent coordinates `L` is a smooth function
 of `(u, q)`: the normal maps are differentials of the jointly smooth isotopy
 (`ContMDiffAt.mfderiv`), their time derivatives are smooth by the regularity of parameter
-derivatives (`TauCeti.Manifold.contMDiffAt_deriv_of_contMDiffAt_uncurry`), the Reeb projection is
+derivatives (`TauCeti.Manifold.contMDiffAt_deriv_fst_of_contMDiffAt`), the Reeb projection is
 smooth along `i`, and inversion is smooth. So `L` is realized along `i(Q)` by a contactomorphism
 germ `θ` of `α_s` fixing `i(Q)`
 (`TauCeti.SmoothForm.IsContactForm.exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_eq`), with
@@ -91,40 +92,14 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace Q] [ChartedSpace H' Q]
   {i : SmoothEmbedding J I ∞ Q M}
 
-/-! ### The normal path corrected to fix the Reeb vector -/
-
 /-! ### Algebra of conjugation -/
-
-/-- Conjugating by mutually inverse elements commutes with `Ring.inverse`. -/
-private theorem ringInverse_mul_mul {R : Type*} [MonoidWithZero R] {C D X : R} (hCD : C * D = 1)
-    (hDC : D * C = 1) : Ring.inverse (C * X * D) = C * Ring.inverse X * D := by
-  by_cases hX : IsUnit X
-  · obtain ⟨u, rfl⟩ := hX
-    let v : Rˣ := ⟨C * u * D, C * ↑u⁻¹ * D, by
-      rw [show C * ↑u * D * (C * ↑u⁻¹ * D) = C * ↑u * (D * C) * ↑u⁻¹ * D by simp only [mul_assoc],
-        hDC, mul_one, mul_assoc C, Units.mul_inv, mul_one, hCD], by
-      rw [show C * ↑u⁻¹ * D * (C * ↑u * D) = C * ↑u⁻¹ * (D * C) * ↑u * D by simp only [mul_assoc],
-        hDC, mul_one, mul_assoc C, Units.inv_mul, mul_one, hCD]⟩
-    rw [show C * ↑u * D = ↑v from rfl, Ring.inverse_unit, Ring.inverse_unit]
-    rfl
-  · rw [Ring.inverse_non_unit X hX, mul_zero, zero_mul]
-    refine Ring.inverse_non_unit _ fun h ↦ hX ?_
-    -- `X = D (C X D) C` is then a product of units.
-    have hC : IsUnit C := (⟨C, D, hCD, hDC⟩ : Rˣ).isUnit
-    have hD : IsUnit D := (⟨D, C, hDC, hCD⟩ : Rˣ).isUnit
-    have : X = D * (C * X * D) * C := by
-      rw [show D * (C * X * D) * C = (D * C) * X * (D * C) by simp only [mul_assoc], hDC, one_mul,
-        mul_one]
-    rw [this]
-    exact (hD.mul h).mul hC
 
 /-- The conjugate of a corrected map. -/
 private theorem mul_add_one_sub_mul {R : Type*} [Ring R] {C D G P : R} (hCD : C * D = 1)
     (hDC : D * C = 1) :
     C * (G * P + (1 - P)) * D = (C * G * D) * (C * P * D) + (1 - C * P * D) := by
-  rw [show (C * G * D) * (C * P * D) = C * G * (D * C) * P * D by simp only [mul_assoc], hDC,
-    mul_one, mul_add, add_mul, mul_sub, sub_mul, mul_one, hCD]
-  simp only [mul_assoc]
+  have h (X : R) : D * (C * X) = X := by rw [← mul_assoc, hDC, one_mul]
+  simp only [mul_add, add_mul, mul_sub, sub_mul, mul_one, mul_assoc, h, hCD]
 
 /-- The conjugate of the generator of the corrected path. -/
 private theorem mul_neg_ringInverse_mul_mul {R : Type*} [Ring R] {C D G G' P : R}
@@ -132,12 +107,14 @@ private theorem mul_neg_ringInverse_mul_mul {R : Type*} [Ring R] {C D G G' P : R
     C * (-Ring.inverse (G * P + (1 - P)) * (G' * P)) * D =
       -Ring.inverse ((C * G * D) * (C * P * D) + (1 - C * P * D)) *
         ((C * G' * D) * (C * P * D)) := by
-  rw [← mul_add_one_sub_mul hCD hDC, ringInverse_mul_mul hCD hDC]
-  rw [show -(C * Ring.inverse (G * P + (1 - P)) * D) * (C * G' * D * (C * P * D)) =
-      -(C * Ring.inverse (G * P + (1 - P)) * (D * C) * G' * (D * C) * P * D) by
-    simp only [mul_assoc, neg_mul]]
-  rw [hDC, mul_one, mul_one]
-  simp only [mul_assoc, neg_mul, mul_neg]
+  have hC : IsUnit C := isUnit_iff_exists.2 ⟨D, hCD, hDC⟩
+  have hD : IsUnit D := isUnit_iff_exists.2 ⟨C, hDC, hCD⟩
+  have hC' : Ring.inverse C = D := by simpa [hCD] using Ring.inverse_mul_cancel_left C D hC
+  have hD' : Ring.inverse D = C := by simpa [hDC] using Ring.inverse_mul_cancel_left D C hD
+  have h (X : R) : D * (C * X) = X := by rw [← mul_assoc, hDC, one_mul]
+  rw [← mul_add_one_sub_mul hCD hDC, Ring.inverse_mul (Or.inr hD), Ring.inverse_mul (Or.inl hC),
+    hC', hD']
+  simp only [mul_assoc, neg_mul, mul_neg, h]
 
 /-! ### The data along the submanifold, in the model space -/
 
@@ -195,6 +172,8 @@ private theorem leviAt_apply (s : ℝ) (q : Q) (a b : TangentSpace I (i q)) :
     leviAt α i s q a b =
       mextDeriv (mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) α).val (i q)
         ![a, b] := by
+  -- Unfolding `leviAt` with `rw` would type the flat map on the model space `E`; `change` keeps
+  -- it on `T_{i q} M`, the type `SmoothTwoForm.flat_apply` is stated on.
   change SmoothTwoForm.flat
     (mextDerivₗ I 1 (mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) α)) (i q) a b = _
   rw [SmoothTwoForm.flat_apply, SmoothBundleForm.eval₂_apply, mextDerivₗ_apply]
@@ -549,50 +528,12 @@ private theorem alongCoord_eq_mul {p₀ p : ℝ × Q} (hp : i p.2 ∈ (chartAt H
       tangentCoordChange I (i p₀.2) (i p.2) (i p.2) :=
   inTangentCoordinates_eq _ _ X hp hp
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- The two changes of coordinates between the charts at `z₀` and `z` are mutually inverse at
-`z`. -/
-private theorem tangentCoordChange_mul_tangentCoordChange {z₀ z : M}
-    (hz : z ∈ (chartAt H z₀).source) :
-    tangentCoordChange I z z₀ z * tangentCoordChange I z₀ z z = 1 ∧
-      tangentCoordChange I z₀ z z * tangentCoordChange I z z₀ z = 1 := by
-  have hz' : z ∈ (extChartAt I z₀).source := by rwa [extChartAt_source]
-  have hzz : z ∈ (extChartAt I z).source := mem_extChartAt_source z
-  refine ⟨ContinuousLinearMap.ext fun v ↦ ?_, ContinuousLinearMap.ext fun v ↦ ?_⟩
-  · exact (tangentCoordChange_comp ⟨⟨hz', hzz⟩, hz'⟩).trans (tangentCoordChange_self hz')
-  · exact (tangentCoordChange_comp ⟨⟨hzz, hz'⟩, hzz⟩).trans (tangentCoordChange_self hzz)
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M] in
 /-- Near `p₀`, the points `i p.2` lie in the chart at `i p₀.2`. -/
 private theorem eventually_mem_chartAt_source (p₀ : ℝ × Q) :
     ∀ᶠ p in 𝓝 p₀, i p.2 ∈ (chartAt H (i p₀.2)).source :=
   (i.contMDiff.continuous.comp continuous_snd).continuousAt.preimage_mem_nhds
     ((chartAt H (i p₀.2)).open_source.mem_nhds (mem_chart_source H _))
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- Reading a linear map between tangent spaces in coordinates only depends on its base points. -/
-private theorem inCoordinates_tangentSpace_congr {x₀ x y₀ y : M} (hy : y = x) (hy₀ : y₀ = x₀)
-    (ϕ : TangentSpace I x →L[ℝ] TangentSpace I y) :
-    ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I) x₀ x y₀ y ϕ =
-      ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I) x₀ x x₀ x ϕ := by
-  subst hy hy₀
-  rfl
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M] in
-/-- The partial time derivative of a smooth family of operators is smooth. -/
-private theorem contMDiffAt_deriv_fst {F : ℝ × Q → E →L[ℝ] E} {p₀ : ℝ × Q}
-    (hF : ContMDiffAt (𝓘(ℝ, ℝ).prod J) 𝓘(ℝ, E →L[ℝ] E) ∞ F p₀) :
-    ContMDiffAt (𝓘(ℝ, ℝ).prod J) 𝓘(ℝ, E →L[ℝ] E) ∞ (fun p ↦ deriv (fun u ↦ F (u, p.2)) p.1)
-      p₀ := by
-  -- Shift the time, so that the derivative is taken at the fixed time `0`.
-  have hf : ContMDiffAt (𝓘(ℝ, ℝ).prod (𝓘(ℝ, ℝ).prod J)) 𝓘(ℝ, E →L[ℝ] E) ∞
-      (Function.uncurry fun (r : ℝ) (p : ℝ × Q) ↦ F (p.1 + r, p.2)) (0, p₀) :=
-    hF.comp_of_eq ((contMDiffAt_snd.fst.add contMDiffAt_fst).prodMk contMDiffAt_snd.snd)
-      (by simp)
-  refine (TauCeti.Manifold.contMDiffAt_deriv_of_contMDiffAt_uncurry hf
-    (by simp)).congr_of_eventuallyEq (Eventually.of_forall fun p ↦ ?_)
-  simp only
-  rw [deriv_comp_const_add (f := fun u ↦ F (u, p.2)), add_zero]
 
 end Coordinates
 
@@ -643,7 +584,7 @@ private theorem contMDiffAt_alongCoord_grayNormalMap (s : ℝ) (p₀ : ℝ × Q)
     (fun p : ℝ × Q ↦ timeDependentFlowOf α.grayVectorField s p.1) (fun p ↦ i p.2) hf
     ((i.contMDiff p₀.2).comp p₀ contMDiffAt_snd) (by simp)
   refine h.congr_of_eventuallyEq (Eventually.of_forall fun p ↦ ?_)
-  exact (inCoordinates_tangentSpace_congr
+  exact (TauCeti.Manifold.inCoordinates_tangentSpace_congr
     (timeDependentFlowOf_grayVectorField_apply_eq_self hc hx p.2 s p.1)
     (timeDependentFlowOf_grayVectorField_apply_eq_self hc hx p₀.2 s p₀.1) _).symm
 
@@ -667,17 +608,18 @@ private theorem contMDiffAt_alongCoord_correctionGenerator (s : ℝ) (p₀ : ℝ
       (alongCoord i (fun p ↦ correctionGenerator α i s p.1 p.2) p₀) p₀ := by
   have hG := contMDiffAt_alongCoord_grayNormalMap hc hx s p₀
   have hP := contMDiffAt_alongCoord_reebProjAlong (i := i) hc s p₀
-  have hG' := contMDiffAt_deriv_fst hG
+  have hG' := TauCeti.Manifold.contMDiffAt_deriv_fst_of_contMDiffAt (m := ∞) hG (by simp)
   -- The corrected normal map in coordinates is invertible at `p₀`.
-  obtain ⟨hCD, hDC⟩ := tangentCoordChange_mul_tangentCoordChange (I := I)
-    (mem_chart_source H (i p₀.2))
+  -- At `p₀` both changes of coordinates are from the chart at `i p₀.2` to itself.
+  have hCD := tangentCoordChange_mul_tangentCoordChange (I := I)
+    (mem_extChartAt_source (i p₀.2)) (mem_extChartAt_source (i p₀.2))
   have hunit : IsUnit (alongCoord i (fun p ↦ grayNormalMap α i s p.1 p.2) p₀ p₀ *
       alongCoord i (fun p ↦ reebProjAlong α i s p.2) p₀ p₀ +
         (1 - alongCoord i (fun p ↦ reebProjAlong α i s p.2) p₀ p₀)) := by
     rw [alongCoord_eq_mul (mem_chart_source H (i p₀.2)),
-      alongCoord_eq_mul (mem_chart_source H (i p₀.2)), ← mul_add_one_sub_mul hCD hDC]
-    exact (((⟨_, _, hCD, hDC⟩ : (E →L[ℝ] E)ˣ).isUnit.mul
-      (isUnit_correctedNormalMap hc hx s p₀.1 p₀.2)).mul (⟨_, _, hDC, hCD⟩ : (E →L[ℝ] E)ˣ).isUnit)
+      alongCoord_eq_mul (mem_chart_source H (i p₀.2)), ← mul_add_one_sub_mul hCD hCD]
+    exact (((⟨_, _, hCD, hCD⟩ : (E →L[ℝ] E)ˣ).isUnit.mul
+      (isUnit_correctedNormalMap hc hx s p₀.1 p₀.2)).mul (⟨_, _, hCD, hCD⟩ : (E →L[ℝ] E)ˣ).isUnit)
   have hB : ContMDiffAt (𝓘(ℝ, ℝ).prod J) 𝓘(ℝ, E →L[ℝ] E) ∞
       (fun p ↦ (alongCoord i (fun p ↦ grayNormalMap α i s p.1 p.2) p₀ p).comp
           (alongCoord i (fun p ↦ reebProjAlong α i s p.2) p₀ p) +
@@ -686,7 +628,9 @@ private theorem contMDiffAt_alongCoord_correctionGenerator (s : ℝ) (p₀ : ℝ
   have hinv := ((contDiffAt_ringInverse (𝕜 := ℝ) (n := ∞) hunit.unit).contMDiffAt).comp p₀ hB
   refine ((hinv.neg).clm_comp (hG'.clm_comp hP)).congr_of_eventuallyEq ?_
   filter_upwards [eventually_mem_chartAt_source (i := i) p₀] with p hp
-  obtain ⟨hCD, hDC⟩ := tangentCoordChange_mul_tangentCoordChange (I := I) hp
+  have hp' : i p.2 ∈ (extChartAt I (i p₀.2)).source := by rwa [extChartAt_source]
+  have hCD := tangentCoordChange_mul_tangentCoordChange hp' (mem_extChartAt_source (i p.2))
+  have hDC := tangentCoordChange_mul_tangentCoordChange (mem_extChartAt_source (i p.2)) hp'
   simp only [Function.comp_apply]
   rw [← alongCoord_grayNormalMapDeriv hc hx s hp, alongCoord_eq_mul hp, alongCoord_eq_mul hp,
     alongCoord_eq_mul hp, alongCoord_eq_mul hp]
@@ -695,18 +639,6 @@ private theorem contMDiffAt_alongCoord_correctionGenerator (s : ℝ) (p₀ : ℝ
 end Smooth
 
 /-! ### Gray's isotopy corrected along an isotropic submanifold -/
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M] in
-/-- Pulling back along a composite, where each factor rescales a form at the relevant point. -/
-private theorem mpullback_comp_apply_eq_smul {f g : M → M} {σ₁ σ₂ σ₃ : RoughForm I M ℝ 1} {x : M}
-    {a b : ℝ} (hf : MDifferentiableAt I I f x) (hg : MDifferentiableAt I I g (f x))
-    (hgx : TauCeti.mpullback I I g σ₁ (f x) = a • σ₂ (f x))
-    (hfx : TauCeti.mpullback I I f σ₂ x = b • σ₃ x) :
-    TauCeti.mpullback I I (g ∘ f) σ₁ x = (a * b) • σ₃ x := by
-  rw [TauCeti.mpullback_comp_on (s := {x}) (fun _ h ↦ h ▸ hf) (fun _ h ↦ h ▸ hg) σ₁ x rfl]
-  ext v
-  rw [TauCeti.mpullback_apply, hgx, smul_apply, ← TauCeti.mpullback_apply, hfx, smul_apply,
-    smul_apply, mul_smul]
 
 section Main
 
@@ -765,7 +697,7 @@ private theorem trans_grayPartialDiffeomorph (s t : ℝ) (θ : PartialDiffeomorp
       grayPartialDiffeomorph_apply_eq_self hc (hK q) s t]
   · rw [PartialDiffeomorph.trans_source] at hx'
     obtain ⟨c, hc0, hcx⟩ := hθ x hx'.1
-    have h := mpullback_comp_apply_eq_smul (θ.mdifferentiableAt (by simp) hx'.1)
+    have h := TauCeti.mpullback_comp_apply_eq_smul (θ.mdifferentiableAt (by simp) hx'.1)
       (Φ.mdifferentiableAt (by simp) hx'.2) (mpullback_grayPartialDiffeomorph_apply hc hx'.2) hcx
     rw [← PartialDiffeomorph.coe_trans] at h
     exact ⟨_, mul_pos (Real.exp_pos _) hc0, h⟩
@@ -780,7 +712,7 @@ private theorem trans_grayPartialDiffeomorph (s t : ℝ) (θ : PartialDiffeomorp
         (1 : ℝ) • (mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) α).val (i q) := by
       rw [one_smul]
       exact hθK q
-    have h := mpullback_comp_apply_eq_smul (θ.mdifferentiableAt (by simp) (hθs ⟨q, rfl⟩))
+    have h := TauCeti.mpullback_comp_apply_eq_smul (θ.mdifferentiableAt (by simp) (hθs ⟨q, rfl⟩))
       (Φ.mdifferentiableAt (by simp) (by rw [hθfix q]; exact hΦs q)) hΦK hθK'
     rw [PartialDiffeomorph.coe_trans, h, one_mul, one_smul]
 
