@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.MeanValue
-public import TauCeti.Topology.MetricSpace.Antilipschitz
+public import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Slope
 

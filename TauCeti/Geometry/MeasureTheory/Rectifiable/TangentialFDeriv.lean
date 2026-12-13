@@ -13,7 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Geometry.Euclidean.Volume.Density
 import TauCeti.LinearAlgebra.Dimension.Submodule
-import TauCeti.Topology.MetricSpace.Antilipschitz
+import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 /-!
 # Tangential differentiation and the tangential Jacobian on rectifiable sets
