@@ -42,7 +42,7 @@ subgradients of `f` and `g`.
 
 ## Main results
 
-* `TauCeti.subdifferential_topDualPairing_add_of_intrinsicInterior`: the sum rule for the
+* `TauCeti.subdifferential_topDualPairing_flip_add_of_intrinsicInterior`: the sum rule for the
   evaluation pairing.
 * `TauCeti.subdifferential_add_of_intrinsicInterior`: the sum rule for the inner product.
 
@@ -214,7 +214,7 @@ private lemma mem_add_subdifferential_of_intrinsicInterior {f g : E → EReal}
 `f g : E → EReal` have convex real epigraphs on a finite-dimensional real normed space. If the
 relative interiors of their effective domains meet, then at every `x` the subdifferential of
 `f + g` is the sum of the subdifferentials of `f` and `g`. -/
-theorem subdifferential_topDualPairing_add_of_intrinsicInterior {f g : E → EReal}
+theorem subdifferential_topDualPairing_flip_add_of_intrinsicInterior {f g : E → EReal}
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hg : Convex ℝ {p : E × ℝ | g p.1 ≤ p.2})
     (hri : (intrinsicInterior ℝ {x | f x ≠ ⊤} ∩ intrinsicInterior ℝ {x | g x ≠ ⊤}).Nonempty)
     (x : E) :
@@ -250,7 +250,7 @@ theorem subdifferential_add_of_intrinsicInterior {f g : E → EReal}
     (x : E) :
     subdifferential (innerₗ E) (f + g) x =
       subdifferential (innerₗ E) f x + subdifferential (innerₗ E) g x := by
-  have h := subdifferential_topDualPairing_add_of_intrinsicInterior hf hg hri x
+  have h := subdifferential_topDualPairing_flip_add_of_intrinsicInterior hf hg hri x
   rw [subdifferential_topDualPairing_flip_eq_image_toDual,
     subdifferential_topDualPairing_flip_eq_image_toDual,
     subdifferential_topDualPairing_flip_eq_image_toDual, ← image_add] at h
