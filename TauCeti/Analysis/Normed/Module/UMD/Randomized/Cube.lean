@@ -280,3 +280,39 @@ theorem beta_ne_top_iff_betaCubeRandom_ne_top :
 end Real
 
 end TauCeti.UMD
+
+namespace LinearIsometry
+
+open TauCeti.UMD
+
+variable {𝕜 E G : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- An isometrically embedded space has no larger optimal dyadic randomized constant than
+its ambient space, in either direction of the randomized comparison. -/
+theorem betaCubeRandom_le (T : E →ₗᵢ[𝕜] G) (upper : Bool) (p : ℝ≥0∞) :
+    betaCubeRandom E upper p ≤ betaCubeRandom G upper p :=
+  le_betaCubeRandom_iff.mpr fun _ h ↦ (h.of_linearIsometry T).betaCubeRandom_le
+
+end LinearIsometry
+
+namespace LinearIsometryEquiv
+
+open TauCeti.UMD
+
+variable {𝕜 E G : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- Isometric equivalences preserve every admissible dyadic randomized bound. -/
+theorem cubeRandomBound_iff (T : E ≃ₗᵢ[𝕜] G) {upper : Bool} {p : ℝ≥0∞} {C : ℝ≥0} :
+    CubeRandomBound E upper p C ↔ CubeRandomBound G upper p C :=
+  ⟨fun h ↦ h.of_linearIsometry T.symm.toLinearIsometry,
+    fun h ↦ h.of_linearIsometry T.toLinearIsometry⟩
+
+/-- Isometric equivalences preserve either optimal dyadic randomized constant. -/
+theorem betaCubeRandom_eq (T : E ≃ₗᵢ[𝕜] G) (upper : Bool) (p : ℝ≥0∞) :
+    betaCubeRandom E upper p = betaCubeRandom G upper p :=
+  le_antisymm (T.toLinearIsometry.betaCubeRandom_le upper p)
+    (T.symm.toLinearIsometry.betaCubeRandom_le upper p)
+
+end LinearIsometryEquiv

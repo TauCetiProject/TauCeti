@@ -58,7 +58,7 @@ theorem CubeRandomBound.sqrt_le_of_sup {n : ℕ} {p : ℝ≥0∞} {C : ℝ≥0}
     Function.comp_def, bitPrefix_finiteWordBits, hplain] at hd
   have hR : ENNReal.ofReal (Real.sqrt (n / 2)) ≤ (C : ℝ≥0∞) * 2 :=
     (sqrt_le_rademacherELpNorm_paleyWalshSupAmplitudes n (uniformOn Set.univ) hp).trans
-      (ht.trans (by gcongr))
+      (ht.trans (mul_le_mul_right hd _))
   have hreal : Real.sqrt (n / 2) ≤ (C : ℝ) * 2 := by
     exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp (by simpa using hR)
   linarith
@@ -71,8 +71,6 @@ theorem sqrt_log_le_betaCubeRandom_sup (ι : Type*) [Fintype ι] {p : ℝ≥0∞
   classical
   rcases isEmpty_or_nonempty ι with hι | hι
   · simp
-  apply le_betaCubeRandom_iff.mpr
-  intro C hC
   let n := Nat.log 2 (Fintype.card ι)
   have hcard : Fintype.card (Fin n → Bool) ≤ Fintype.card ι := by
     simpa only [Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] using
@@ -82,7 +80,9 @@ theorem sqrt_log_le_betaCubeRandom_sup (ι : Type*) [Fintype ι] {p : ℝ≥0∞
     (PiLp.equivₗᵢ (𝕜 := ℝ) (fun _ : ι ↦ ℝ)).toLinearIsometry.comp
       ((LinearIsometry.piLpExtendByZero ∞ ℝ ℝ e).comp
         (PiLp.equivₗᵢ (𝕜 := ℝ) (fun _ : Fin n → Bool ↦ ℝ)).symm.toLinearIsometry)
-  exact (ENNReal.ofReal_le_coe).mpr ((hC.of_linearIsometry T).sqrt_le_of_sup hp)
+  refine (le_betaCubeRandom_iff.mpr ?_).trans (T.betaCubeRandom_le true p)
+  intro C hC
+  exact ENNReal.ofReal_le_coe.mpr (hC.sqrt_le_of_sup hp)
 
 /-- There is no finite common upper dyadic randomized constant for the finite real
 supremum-norm spaces, at any fixed exponent at least one. -/
