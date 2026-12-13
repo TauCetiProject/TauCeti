@@ -294,6 +294,13 @@ theorem edges_toWalk_subset_edgeSet_add (e : G.Ear H) {f : β}
   rw [edgeSet_add, edgeSet_toGraph]
   exact Or.inr hf
 
+/-- Every edge of the path of an open ear belongs to the graph obtained by adjoining the ear. -/
+theorem mem_edgeSet_add_of_mem_edges_open {s t : α} (hHG : H ≤ G) {p : G.Walk s t}
+    (hp : p.IsPath) (hs : s ∈ V(H)) (ht : t ∈ V(H)) (hst : s ≠ t)
+    (hinter : ∀ z ∈ p.support, z ≠ s → z ≠ t → z ∉ V(H)) (hedges : ∀ e ∈ p.edges, e ∉ E(H))
+    {f : β} (hf : f ∈ p.edges) : f ∈ E((Ear.open hHG p hp hs ht hst hinter hedges).add) :=
+  edges_toWalk_subset_edgeSet_add _ (by rw [toWalk_open]; exact hf)
+
 /-- The interiors of an open ear and an oppositely directed path in its base are disjoint. -/
 theorem open_support_tail_disjoint {s t : α} (hHG : H ≤ G) {p : G.Walk s t}
     (hp : p.IsPath) (hinter : ∀ z ∈ p.support, z ≠ s → z ≠ t → z ∉ V(H))
@@ -303,12 +310,8 @@ theorem open_support_tail_disjoint {s t : α} (hHG : H ≤ G) {p : G.Walk s t}
   intro z hzp hzq
   have hzq' : z ∈ q.support.tail := by
     simpa only [Walk.support_mapLe_eq_support] using hzq
-  have hpNodup := hp.support_nodup
-  rw [← p.cons_tail_support] at hpNodup
-  have hqNodup := hq.support_nodup
-  rw [← q.cons_tail_support] at hqNodup
-  have hzs : z ≠ s := fun hzs ↦ (List.nodup_cons.mp hpNodup).1 (hzs ▸ hzp)
-  have hzt : z ≠ t := fun hzt ↦ (List.nodup_cons.mp hqNodup).1 (hzt ▸ hzq')
+  have hzs : z ≠ s := fun hzs ↦ hp.start_notMem_support_tail (hzs ▸ hzp)
+  have hzt : z ≠ t := fun hzt ↦ hq.start_notMem_support_tail (hzt ▸ hzq')
   have hpos : 0 < q.length := by
     cases q with
     | nil => simp at hzq'
@@ -413,9 +416,7 @@ theorem exists_isCycle_add_of_mem_edgeSet_toGraph (ear : G.Ear H) (hH : H.Connec
         (Ear.open hHG p hp hs ht hst hinter hedges).add_le fun f hf ↦ by
           rw [Walk.edges_append] at hf
           rcases List.mem_append.mp hf with hfp | hfq
-          · exact edges_toWalk_subset_edgeSet_add
-              (Ear.open hHG p hp hs ht hst hinter hedges)
-              (by rw [Ear.toWalk_open]; exact hfp)
+          · exact mem_edgeSet_add_of_mem_edges_open hHG hp hs ht hst hinter hedges hfp
           · rw [edgeSet_add]
             exact Or.inl (q.edges_subset_edgeSet (by
               simpa only [qG, Walk.edges_mapLe_eq_edges] using hfq))
