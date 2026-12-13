@@ -167,7 +167,7 @@ example {a b c d : B} (p : a ⟶ b) (q : c ⟶ d) (l : Adj.Hom a c) (r : Adj.Hom
 example {a b : B} (l : @Quiver.Path B (adjunctionQuiver B) a b) :
     (representedMatesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).hId l) =
       (ρ_ l.evalAdjunction.r).hom ≫ (λ_ l.evalAdjunction.r).inv := by
-  rw [representedMatesDoubleIso_hom_map, rightAdjointDoubleCategory.mates_map_hId,
+  rw [representedMatesDoubleIso_hom_map, Quiver.Path.mates_map_hId,
     rightAdjointDoubleCategory.hId]
 
 -- On an empty vertical path, the horizontal identity cell maps to
@@ -176,7 +176,7 @@ example (a : B) :
     (representedMatesDoubleIso B).hom.map
         ((leftAdjointDoubleCategory B).hId (@Quiver.Path.nil B (adjunctionQuiver B) a)) =
       (ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv := by
-  rw [representedMatesDoubleIso_hom_map, rightAdjointDoubleCategory.mates_map_hId,
+  rw [representedMatesDoubleIso_hom_map, Quiver.Path.mates_map_hId,
     rightAdjointDoubleCategory.hId]
   -- `(@Quiver.Path.nil B (adjunctionQuiver B) a).evalAdjunction.r` is definitionally `𝟙 a`.
   rfl
@@ -186,7 +186,7 @@ example (a : B) :
 example {a b : B} (p : Quiver.Path a b) :
     (representedMatesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).vId p) =
       (λ_ p.eval).hom ≫ (ρ_ p.eval).inv := by
-  rw [representedMatesDoubleIso_hom_map, rightAdjointDoubleCategory.mates_map_vId,
+  rw [representedMatesDoubleIso_hom_map, Quiver.Path.mates_map_vId,
     rightAdjointDoubleCategory.vId]
 
 -- On an empty horizontal path, the vertical identity cell maps to
@@ -195,7 +195,7 @@ example (a : B) :
     (representedMatesDoubleIso B).hom.map
         ((leftAdjointDoubleCategory B).vId (@Quiver.Path.nil B _ a)) =
       (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv := by
-  rw [representedMatesDoubleIso_hom_map, rightAdjointDoubleCategory.mates_map_vId,
+  rw [representedMatesDoubleIso_hom_map, Quiver.Path.mates_map_vId,
     rightAdjointDoubleCategory.vId]
   -- `(@Quiver.Path.nil B _ a).eval` is definitionally `𝟙 a`.
   rfl
