@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.DualGraph
 public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.MapGroupoid
 public import TauCeti.AlgebraicTopology.Singular.SurfaceGenus
-public import TauCeti.Geometry.Symplectic.Manifold.AreaHom
+public import TauCeti.Geometry.Symplectic.Manifold.PrestableMap.Effective
 public import TauCeti.Geometry.Symplectic.Manifold.PrestableMap.Finite
 public import TauCeti.RingTheory.NovikovSeries.Basic
 
@@ -36,7 +36,8 @@ If `σ` tames `J`, then:
 * **Positivity of area.** A nonconstant `J`-holomorphic map from a compact connected Riemann
   surface has positive area (`TauCeti.areaHom_mapFundamentalClass_pos`). Hence the class of a
   prestable map has nonnegative area, and positive area exactly when the map is nonconstant on
-  some component (`TauCeti.areaHom_normalizationClass_pos_iff`); in particular a prestable map of
+  some component (`TauCeti.areaHom_normalizationClass_pos_iff`, in
+  `TauCeti.Geometry.Symplectic.Manifold.PrestableMap.Effective`); in particular a prestable map of
   area zero is constant on every component and has class `0`. So every effective class other
   than `0` has positive area (`TauCeti.areaHom_pos_iff_of_mem_effectiveClasses`,
   `TauCeti.areaHom_pos_of_mem_effectiveClasses`).
@@ -60,8 +61,6 @@ If `σ` tames `J`, then:
 
 ## Main results
 
-* `TauCeti.areaHom_normalizationClass_pos_iff`: a prestable map has positive area exactly when it
-  is nonconstant on some component.
 * `TauCeti.areaHom_pos_iff_of_mem_effectiveClasses` and
   `TauCeti.areaHom_pos_of_mem_effectiveClasses`: nonzero effective classes have positive area.
 * `TauCeti.eq_zero_of_mem_effectiveClasses_of_zsmul_eq_zero`: torsion classes are not effective,
@@ -150,68 +149,9 @@ theorem normalizationClass_mem_effectiveClasses {ι Flag : Type} [Fintype ι] [D
     normalizationClass ⟨u, hu.continuous⟩ ∈ effectiveClasses J g n :=
   Set.mem_insert_of_mem _ ⟨ι, Flag, _, _, _, _, C, _, _, _, _, _, _, d, _, m, u, hu, hg, hfin, rfl⟩
 
-/-! ### Areas of prestable maps -/
-
 variable [FiniteDimensional ℝ E] [T2Space X] [SigmaCompactSpace X]
 
 variable {σ : closedForms I X 2}
-
-section Prestable
-
-variable {ι Flag : Type} {C : ι → Type} [∀ i, TopologicalSpace (C i)]
-  [∀ i, T2Space (C i)] [∀ i, ChartedSpace ℂ (C i)] [∀ i, IsManifold 𝓘(ℂ) ∞ (C i)]
-  [∀ i, CompactSpace (C i)] [∀ i, ConnectedSpace (C i)] {d : FlagPairData ι Flag C}
-  {u : (Σ i, C i) → X}
-
-/-- Every component of a prestable map has nonnegative area. -/
-private theorem areaHom_mapFundamentalClass_comp_sigmaMk_nonneg
-    (hσ : SmoothTwoForm.Tames σ.val J) (hu : IsPrestableMap J d u) (i : ι) :
-    0 ≤ areaHom σ ((complexHomologicalOrientation (C i)).mapFundamentalClass
-      Complex.finrank_real_complex
-        ((⟨u, hu.continuous⟩ : C((Σ i, C i), X)).comp ⟨Sigma.mk i, continuous_sigmaMk⟩)) := by
-  by_cases hnc : ∃ z z', u ⟨i, z⟩ ≠ u ⟨i, z'⟩
-  · exact (areaHom_mapFundamentalClass_pos hσ (hu.contMDiff i) (hu.isPseudoholomorphic i) hnc).le
-  push Not at hnc
-  rw [mapFundamentalClass_comp_sigmaMk_eq_zero _ fun z ↦ hnc z (Classical.arbitrary _), map_zero]
-
-/-- **Prestable maps have nonnegative area.** If `σ` tames `J`, the class of a prestable map from a
-nodal curve with finitely many compact connected components has nonnegative area. -/
-theorem areaHom_normalizationClass_nonneg [Finite ι] (hσ : SmoothTwoForm.Tames σ.val J)
-    (hu : IsPrestableMap J d u) :
-    0 ≤ areaHom σ (normalizationClass ⟨u, hu.continuous⟩) := by
-  have := Fintype.ofFinite ι
-  rw [normalizationClass_eq_sum, map_sum]
-  exact Finset.sum_nonneg fun i _ ↦ areaHom_mapFundamentalClass_comp_sigmaMk_nonneg hσ hu i
-
-/-- **A prestable map has positive area exactly when it is nonconstant on some component.** If
-`σ` tames `J`, the class of a prestable map `u` from a nodal curve with finitely many compact
-connected components has positive area exactly when `u` is nonconstant on some component. -/
-theorem areaHom_normalizationClass_pos_iff [Finite ι] (hσ : SmoothTwoForm.Tames σ.val J)
-    (hu : IsPrestableMap J d u) :
-    0 < areaHom σ (normalizationClass ⟨u, hu.continuous⟩) ↔
-      ∃ i, ∃ z z' : C i, u ⟨i, z⟩ ≠ u ⟨i, z'⟩ := by
-  have := Fintype.ofFinite ι
-  rw [normalizationClass_eq_sum, map_sum]
-  refine ⟨fun hpos ↦ ?_, fun ⟨i, hnc⟩ ↦ Finset.sum_pos'
-    (fun j _ ↦ areaHom_mapFundamentalClass_comp_sigmaMk_nonneg hσ hu j) ⟨i, Finset.mem_univ i,
-      areaHom_mapFundamentalClass_pos hσ (hu.contMDiff i) (hu.isPseudoholomorphic i) hnc⟩⟩
-  by_contra! hconst
-  refine hpos.ne' (Finset.sum_eq_zero fun i _ ↦ ?_)
-  rw [mapFundamentalClass_comp_sigmaMk_eq_zero _ fun z ↦ hconst i z (Classical.arbitrary _),
-    map_zero]
-
-/-- **A prestable map of nonzero class has positive area.** If `σ` tames `J` and the class of a
-prestable map from a nodal curve with finitely many compact connected components is not `0`, then
-its area is positive. -/
-theorem areaHom_normalizationClass_pos [Finite ι] (hσ : SmoothTwoForm.Tames σ.val J)
-    (hu : IsPrestableMap J d u) (h : normalizationClass ⟨u, hu.continuous⟩ ≠ 0) :
-    0 < areaHom σ (normalizationClass ⟨u, hu.continuous⟩) := by
-  refine (areaHom_normalizationClass_pos_iff hσ hu).2 ?_
-  by_contra! hconst
-  exact h (normalizationClass_eq_zero_of_forall_exists_eq _ fun i ↦
-    ⟨u ⟨i, Classical.arbitrary _⟩, fun z ↦ hconst i z _⟩)
-
-end Prestable
 
 /-! ### Areas of effective classes -/
 
@@ -220,7 +160,7 @@ theorem areaHom_nonneg_of_mem_effectiveClasses (hσ : SmoothTwoForm.Tames σ.val
     (hA : A ∈ effectiveClasses J g n) : 0 ≤ areaHom σ A := by
   obtain rfl | ⟨ι, Flag, _, _, _, _, C, _, _, _, _, _, _, d, _, m, u, hu, -, -, rfl⟩ := hA
   · rw [map_zero]
-  · exact areaHom_normalizationClass_nonneg hσ hu
+  · exact areaHom_normalizationClass_nonneg hu.contMDiff hu.isPseudoholomorphic hσ
 
 /-- **Nonzero effective classes have positive area.** If the closed two-form `σ` tames `J`, an
 effective class of type `(g, n)` has positive area exactly when it is not `0`. -/
@@ -229,7 +169,7 @@ theorem areaHom_pos_iff_of_mem_effectiveClasses (hσ : SmoothTwoForm.Tames σ.va
   refine ⟨fun hpos h0 ↦ by rw [h0, map_zero] at hpos; exact lt_irrefl _ hpos, fun h0 ↦ ?_⟩
   obtain rfl | ⟨ι, Flag, _, _, _, _, C, _, _, _, _, _, _, d, _, m, u, hu, -, -, rfl⟩ := hA
   · exact absurd rfl h0
-  · exact areaHom_normalizationClass_pos hσ hu h0
+  · exact areaHom_normalizationClass_pos hu.contMDiff hu.isPseudoholomorphic hσ h0
 
 /-- **Nonzero effective classes have positive area**, as an implication: if the closed two-form `σ`
 tames `J`, every nonzero effective class of type `(g, n)` has positive area. -/
@@ -271,7 +211,8 @@ theorem finite_setOf_exists_mem_effectiveClasses_areaHom_le
   · exact Set.mem_insert _ _
   refine Set.mem_insert_of_mem _ (hF p hu ?_)
   -- The period is minus the area, which is nonnegative and at most `c`.
-  have hnn := areaHom_normalizationClass_nonneg (hσ p) hu
+  have hnn := areaHom_normalizationClass_nonneg (u := ⟨u, hu.continuous⟩) hu.contMDiff
+    hu.isPseudoholomorphic (hσ p)
   rw [areaHom_apply] at hnn hc
   rw [abs_le]
   constructor <;> linarith
