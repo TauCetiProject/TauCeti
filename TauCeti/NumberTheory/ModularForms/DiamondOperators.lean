@@ -9,13 +9,14 @@ public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
+public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.NumberTheory.ModularForms.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Units
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 public import TauCeti.NumberTheory.ModularForms.SlashActionRat
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
