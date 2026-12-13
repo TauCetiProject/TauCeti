@@ -24,10 +24,10 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 # Integrals of test functions against measures
 
 Let `Ω` be an open set of a real normed space `E`. A test function `φ ∈ 𝓓^{n}(Ω, F)` restricts to
-a compactly supported continuous function on the subspace `Ω`, with exact support
-`((↑) : Ω → E) ⁻¹' tsupport φ`. For a test function `φ ∈ 𝓓^{n}(Ω, F)` supported in a set `K` of
-finite `ν`-measure on `Ω`, its integral is bounded by the sup norm:
-`‖∫ φ dν‖ ≤ ν(K) ‖φ‖_∞`.
+a compactly supported continuous function on the subspace `Ω`, with topological support
+`((↑) : Ω → E) ⁻¹' tsupport φ`. Let `ν` be a measure on `Ω`. If `K ⊆ E` contains the ordinary
+support of `φ` and its preimage `K' = ((↑) : Ω → E) ⁻¹' K` has finite measure, then
+`‖∫ φ dν‖ ≤ ν(K') ‖φ‖_∞`.
 
 This is the estimate showing that integration against a measure finite on compact sets is a
 distribution of order zero. A test function pairs integrably with any locally integrable
@@ -59,8 +59,7 @@ In particular a test function on any normed space is determined by these integra
   restriction is `((↑) : Ω → E) ⁻¹' tsupport φ`.
 * `TestFunction.coe_extendZero_toCompactlySupportedContinuousMap`: extending this restriction by
   zero (`CompactlySupportedContinuousMap.extendZero`) recovers the test function.
-* `TestFunction.norm_integral_le_measureReal_mul_norm`: `‖∫ φ dν‖ ≤ ν(K) ‖φ‖_∞` for a test
-  function `φ` whose support lies in a set `K` of finite `ν`-measure on `Ω`.
+* `TestFunction.norm_integral_le_measureReal_mul_norm`: the sup-norm estimate above.
 * `TestFunction.integrable_subtype`: a test function on `Ω` is integrable against every measure
   on `Ω` that is finite on compact sets.
 * `TestFunction.integrable_bilin_subtype`: `x ↦ B (φ x) (g x)` is integrable for `g` locally
@@ -69,7 +68,7 @@ In particular a test function on any normed space is determined by these integra
 * `TestFunction.integralAgainstBilinCLM_congr_ae`: Mathlib's pairing
   `TestFunction.integralAgainstBilinCLM B μ g` only depends on `g` almost everywhere on `Ω`.
 * `TestFunction.integrable_smul_of_continuousOn`: `x ↦ φ x • f x` is integrable for `f` continuous
-  on a set containing the support of `φ`.
+  on a set containing the topological support of `φ`.
 * `TestFunction.integrable_inner_subtype`: the pairing `⟪φ x, v x⟫_𝕜` of a test vector field with
   a locally integrable field is integrable.
 * `TestFunction.enorm_integral_inner_le_withDensity`: the pairing of a test field supported in `U`
@@ -309,10 +308,9 @@ theorem exists_nonneg_integral_eq_one {U : Set E} (hU : IsOpen U) (hne : U.Nonem
   obtain ⟨x, hx⟩ := hne
   obtain ⟨f, hfs, hfc, hfd, hf01, hfx⟩ :=
     exists_contDiff_tsupport_subset (n := n) (hU.mem_nhds hx)
-  have hfi : Integrable f μ := hfd.continuous.integrable_of_hasCompactSupport hfc
   have hf0 : ∀ y, 0 ≤ f y := fun y ↦ (hf01 (mem_range_self y)).1
   have hpos : 0 < ∫ y, f y ∂μ :=
-    MeasureTheory.integral_pos_of_integrable_nonneg_ne_zero (x := x) hfd.continuous hfi hf0
+    hfd.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (x := x) hfc hf0
       (by rw [hfx]; exact one_ne_zero)
   let φ : 𝓓^{n}(Ω, ℝ) := ⟨f, hfd, hfc, hfs.trans hUΩ⟩
   refine ⟨(∫ y, f y ∂μ)⁻¹ • φ, ?_, ?_, ?_⟩
@@ -364,8 +362,7 @@ theorem integral_lineDeriv_eq_zero (φ : 𝓓^{n}(Ω, F)) (hn : 1 ≤ n) (w : E)
   rcases φ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ φ.continuous with h | hE
   · simp [h, lineDeriv]
   have hc : ContDiff ℝ 1 φ := φ.contDiff.of_le (by exact_mod_cast hn)
-  rw [show (fun x ↦ lineDeriv ℝ φ x w) = (fun x ↦ fderiv ℝ φ x w) from
-    funext fun x ↦ (hc.differentiable one_ne_zero x).lineDeriv_eq_fderiv]
+  simp_rw [(hc.differentiable one_ne_zero _).lineDeriv_eq_fderiv]
   have hd : Continuous (fun x ↦ fderiv ℝ φ x w) :=
     (hc.continuous_fderiv one_ne_zero).clm_apply continuous_const
   -- A nonzero integral gives a nonempty open superlevel set of finite measure.
@@ -425,10 +422,9 @@ theorem ext_of_forall_integral_smul_eq {φ ψ : 𝓓^{n}(Ω, F)}
     (h : ∀ g : E → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ Ω →
       ∫ x, g x • φ x ∂μ = ∫ x, g x • ψ x ∂μ) :
     φ = ψ := by
-  by_cases hE : FiniteDimensional ℝ E; swap
-  · exact DFunLike.coe_injective <|
-      ((φ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ φ.continuous).resolve_right hE).trans
-        ((ψ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ ψ.continuous).resolve_right hE).symm
+  rcases (φ.hasCompactSupport.sub ψ.hasCompactSupport).eq_zero_or_finiteDimensional ℝ
+    (φ.continuous.sub ψ.continuous) with hzero | hE
+  · exact DFunLike.coe_injective (sub_eq_zero.mp hzero)
   have hint (χ : 𝓓^{n}(Ω, F)) {g : E → ℝ} (hg : Continuous g) :
       Integrable (fun x ↦ g x • χ x) μ :=
     (hg.smul χ.continuous).integrable_of_hasCompactSupport χ.hasCompactSupport.smul_left
