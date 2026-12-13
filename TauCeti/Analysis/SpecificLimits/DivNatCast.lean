@@ -10,7 +10,8 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 /-!
 # The limit of `C / n` from above
 
-For a positive constant `C` in a linearly ordered semifield, `C / n` tends to `0` from above as
+For a positive constant `C` in a linearly ordered semifield with a topology for which the
+multiplication and the scalar action of `ℚ≥0` are continuous, `C / n` tends to `0` from above as
 the natural number `n` tends to infinity. This refines `tendsto_const_div_atTop_nhds_zero_nat`,
 which gives the limit in `𝓝 0`.
 
@@ -25,7 +26,9 @@ open Filter Topology
 
 namespace TauCeti
 
-/-- For `0 < C`, `C / n` tends to `0` from above as the natural number `n` tends to infinity. -/
+/-- For `0 < C`, `C / n` tends to `0` from above as the natural number `n` tends to infinity.
+
+The topology of `𝕜` must make the multiplication and the scalar action of `ℚ≥0` continuous. -/
 theorem tendsto_const_div_atTop_nhdsGT_zero_nat {𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
     [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [ContinuousSMul ℚ≥0 𝕜] [ContinuousMul 𝕜]
     {C : 𝕜} (hC : 0 < C) :

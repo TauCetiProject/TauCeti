@@ -18,7 +18,8 @@ Fix an interest rate `r`, a volatility `σ`, a horizon `T` and a number `N` of p
 Cox-Ross-Rubinstein tree with `N` periods over `[0, T]` has the gross moves
 `u = exp (σ √(T / N))` and `d = 1 / u` of the stock and the bank factor `exp (r T / N)` per
 period. Its discounted returns are `a = d / exp (r T / N) - 1` and `b = u / exp (r T / N) - 1`,
-and the risk-neutral up-probability is `q = -a / (b - a)`.
+and the risk-neutral weight `q = -a / (b - a)` is an algebraic weight. When `b ≠ a` and
+`0 ≤ q ≤ 1`, `q` is an up-probability.
 
 This file proves the expansion of `q` in powers of `h = √(T / N)`:
 `q = 1/2 + c₁ h + c₃ h³ + o(h³)` with `c₁ = (r - σ² / 2) / (2 σ)` and
@@ -31,7 +32,8 @@ under the product measure with up-probability `q`; this file does not define tha
 
 * `TauCeti.Finance.crrDownReturn r σ T N`: the discounted return `a` of a down move.
 * `TauCeti.Finance.crrUpReturn r σ T N`: the discounted return `b` of an up move.
-* `TauCeti.Finance.crrRiskNeutralProb r σ T N`: the risk-neutral up-probability `-a / (b - a)`.
+* `TauCeti.Finance.crrRiskNeutralProb r σ T N`: the risk-neutral weight `q = -a / (b - a)`, an
+  up-probability when `b ≠ a` and `0 ≤ q ≤ 1`.
 
 ## Main statements
 
@@ -72,9 +74,12 @@ Cox-Ross-Rubinstein tree with `N` periods over `[0, T]`. -/
 noncomputable def crrUpReturn (r σ T : ℝ) (N : ℕ) : ℝ :=
   Real.exp (σ * Real.sqrt (T / N) - r * T / N) - 1
 
-/-- The risk-neutral up-probability `-a / (b - a)` of the Cox-Ross-Rubinstein tree with `N`
+/-- The risk-neutral weight `q = -a / (b - a)` of the Cox-Ross-Rubinstein tree with `N`
 periods over `[0, T]`, with `a` and `b` the discounted returns of a down move and of an up
-move. When `b = a` (for example for `σ = 0`), the value is `0`. -/
+move. When `b = a` (for example for `σ = 0`), the value is `0`.
+
+The weight `q` is an algebraic weight. It is an up-probability only when `b ≠ a` and
+`0 ≤ q ≤ 1`. -/
 noncomputable def crrRiskNeutralProb (r σ T : ℝ) (N : ℕ) : ℝ :=
   -crrDownReturn r σ T N / (crrUpReturn r σ T N - crrDownReturn r σ T N)
 
@@ -114,7 +119,7 @@ theorem crrDownReturn_lt_crrUpReturn_iff :
   rw [crrDownReturn_def, crrUpReturn_def, sub_lt_sub_iff_right, Real.exp_lt_exp]
   constructor <;> intro h <;> linarith
 
-/-- The risk-neutral probability is `(B - d) / (u - d)` with `u = exp x`, `d = exp (-x)`,
+/-- The risk-neutral weight is `(B - d) / (u - d)` with `u = exp x`, `d = exp (-x)`,
 `x = σ √(T / N)` and the bank factor `B = exp (r T / N)`. -/
 theorem crrRiskNeutralProb_eq (r σ T : ℝ) (N : ℕ) :
     crrRiskNeutralProb r σ T N =
@@ -136,8 +141,9 @@ theorem crrRiskNeutralProb_eq (r σ T : ℝ) (N : ℕ) :
     rw [hd, hu]; ring
   rw [hnum, hden, mul_div_mul_left _ _ (Real.exp_pos _).ne']
 
-/-- The mean of the discounted gross return `1 + b` or `1 + a` under the risk-neutral
-probability is `1`. -/
+/-- For `b ≠ a`, the weighted sum `q (1 + b) + (1 - q) (1 + a)` of the discounted gross returns
+with the risk-neutral weight `q` is `1`. When also `0 ≤ q ≤ 1`, this sum is the mean of the
+discounted gross return under the up-probability `q`. -/
 theorem crrRiskNeutralProb_mul_one_add_add_one_sub_mul
     (h : crrUpReturn r σ T N ≠ crrDownReturn r σ T N) :
     crrRiskNeutralProb r σ T N * (1 + crrUpReturn r σ T N) +
@@ -147,7 +153,7 @@ theorem crrRiskNeutralProb_mul_one_add_add_one_sub_mul
   field_simp
   ring
 
-/-- The risk-neutral probability of the tree with `N` periods over `[0, T]` is that of the tree
+/-- The risk-neutral weight of the tree with `N` periods over `[0, T]` is that of the tree
 with one period over `[0, T / N]`. -/
 theorem crrRiskNeutralProb_eq_div_one (r σ T : ℝ) (N : ℕ) :
     crrRiskNeutralProb r σ T N = crrRiskNeutralProb r σ (T / N) 1 := by
