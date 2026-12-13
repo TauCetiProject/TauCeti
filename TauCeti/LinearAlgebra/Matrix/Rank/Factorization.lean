@@ -104,9 +104,7 @@ private theorem exists_unit_of_full_rank_factorization {n : Type*} [Fintype n] [
   have hL : L.rank = Fintype.card n :=
     le_antisymm L.rank_le_card_height (hM ▸ h ▸ rank_mul_le_left L R)
   have hker : Module.finrank 𝕜 (LinearMap.ker L.mulVecLin) = k := by
-    have := LinearMap.finrank_range_add_finrank_ker L.mulVecLin
-    rw [finrank_range_mulVecLin, hL, Module.finrank_fintype_fun_eq_card,
-      ← Fintype.card_congr e, Fintype.card_sum, Fintype.card_fin] at this
+    rw [finrank_ker_mulVecLin, hL, ← Fintype.card_congr e, Fintype.card_sum, Fintype.card_fin]
     omega
   let b := Module.finBasisOfFinrankEq 𝕜 _ hker
   let N : Matrix ι (Fin k) 𝕜 := of fun i t ↦ (b t : ι → 𝕜) i

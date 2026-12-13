@@ -115,12 +115,8 @@ private theorem exists_mulVec_ne_of_rank_lt {M : Matrix (Fin n) (Fin n) K}
   classical
   obtain ⟨L, R, hLR⟩ := (rank_le_iff_exists_eq_mul M M.rank).1 le_rfl
   -- `R` has fewer rows than columns, so it has a nonzero kernel vector `x`.
-  obtain ⟨x, hRx, hx⟩ : ∃ x, R *ᵥ x = 0 ∧ x ≠ 0 := by
-    have hR : ¬Function.Injective R.mulVecLin := fun hinj ↦ by
-      have := ((rank_eq_card_iff_mulVec_injective R).2 hinj).symm.trans_le R.rank_le_height
-      rw [Fintype.card_fin] at this
-      exact absurd hM (not_lt.2 ((min_le_right p n).trans this))
-    simpa [injective_iff_map_eq_zero] using hR
+  obtain ⟨x, hx, hRx⟩ := (rank_lt_card_iff_exists_mulVec_eq_zero R).1 <| by
+    simpa using R.rank_le_height.trans_lt (hM.trans_le (min_le_right p n))
   obtain ⟨j, hj⟩ := Function.ne_iff.1 hx
   -- Pad the factorization by `p - r` zero columns of the decoder and arbitrary encoder rows.
   let e : Fin M.rank ⊕ Fin (p - M.rank) ≃ Fin p :=
