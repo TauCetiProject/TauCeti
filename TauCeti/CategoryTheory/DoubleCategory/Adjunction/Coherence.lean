@@ -164,28 +164,6 @@ theorem horizontalEvaluation_rebracketHorizontalIso {a b : FreeBicategory B} {f 
   Iso.ext ((fullyFaithfulHorizontalEvaluation B ((Prefunctor.id B).obj a)
     ((Prefunctor.id B).obj b)).map_preimage _)
 
-private theorem horizontalEvaluation_rebracketHorizontalIso_hom {a b : FreeBicategory B}
-    {f f' : a ⟶ b}
-    (hf : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil f') :
-    ((horizontalEvaluation B ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj b)).map
-        (rebracketHorizontalIso hf).hom :
-      (FreeBicategory.liftHom (Prefunctor.id B) f).toPath.eval ⟶
-        (FreeBicategory.liftHom (Prefunctor.id B) f').toPath.eval) =
-      (Prefunctor.rebracketIso (Prefunctor.id B) hf).hom :=
-  (Functor.mapIso_hom _ _).symm.trans
-    (congrArg Iso.hom (horizontalEvaluation_rebracketHorizontalIso hf))
-
-private theorem horizontalEvaluation_rebracketHorizontalIso_inv {a b : FreeBicategory B}
-    {f f' : a ⟶ b}
-    (hf : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil f') :
-    ((horizontalEvaluation B ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj b)).map
-        (rebracketHorizontalIso hf).inv :
-      (FreeBicategory.liftHom (Prefunctor.id B) f').toPath.eval ⟶
-        (FreeBicategory.liftHom (Prefunctor.id B) f).toPath.eval) =
-      (Prefunctor.rebracketIso (Prefunctor.id B) hf).inv :=
-  (Functor.mapIso_inv _ _).symm.trans
-    (congrArg Iso.inv (horizontalEvaluation_rebracketHorizontalIso hf))
-
 /-- Rebracketing a formal composite to itself gives the identity globular isomorphism. -/
 @[simp]
 theorem rebracketHorizontalIso_refl {a b : FreeBicategory B} (f : a ⟶ b) :
@@ -372,7 +350,7 @@ theorem cellEquiv_changeTop_rebracketHorizontalIso {a b : FreeBicategory B} {c d
         cellEquiv (FreeBicategory.liftHom (Prefunctor.id B) f).toPath q l r α :=
   (cellEquiv_changeTop _ _).trans
     (congrArg (fun σ ↦ σ ▷ r.evalAdjunction.l ≫ _)
-      (horizontalEvaluation_rebracketHorizontalIso_inv hf))
+      (congrArg Iso.inv (horizontalEvaluation_rebracketHorizontalIso hf)))
 
 /-- Evaluating a change of bottom path along `rebracketHorizontalIso` postcomposes by the
 forward canonical comparison whiskered on the left by the evaluated left adjoint. -/
@@ -389,7 +367,7 @@ theorem cellEquiv_changeBottom_rebracketHorizontalIso {a b : B} {c d : FreeBicat
         l.evalAdjunction.l ◁ (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom :=
   (cellEquiv_changeBottom _ _).trans
     (congrArg (fun σ ↦ _ ≫ l.evalAdjunction.l ◁ σ)
-      (horizontalEvaluation_rebracketHorizontalIso_hom hg))
+      (congrArg Iso.hom (horizontalEvaluation_rebracketHorizontalIso hg)))
 
 end leftAdjointDoubleCategory
 
@@ -581,28 +559,6 @@ theorem horizontalEvaluation_rebracketHorizontalIso
     Functor.mapIso_hom, horizontalEvaluation_mates_map]
   exact congrArg Iso.hom (leftAdjointDoubleCategory.horizontalEvaluation_rebracketHorizontalIso hf)
 
-private theorem horizontalEvaluation_rebracketHorizontalIso_hom {a b : FreeBicategory B}
-    {f f' : a ⟶ b}
-    (hf : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil f') :
-    ((horizontalEvaluation B ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj b)).map
-        (rebracketHorizontalIso hf).hom :
-      (FreeBicategory.liftHom (Prefunctor.id B) f).toPath.eval ⟶
-        (FreeBicategory.liftHom (Prefunctor.id B) f').toPath.eval) =
-      (Prefunctor.rebracketIso (Prefunctor.id B) hf).hom :=
-  (Functor.mapIso_hom _ _).symm.trans
-    (congrArg Iso.hom (horizontalEvaluation_rebracketHorizontalIso hf))
-
-private theorem horizontalEvaluation_rebracketHorizontalIso_inv {a b : FreeBicategory B}
-    {f f' : a ⟶ b}
-    (hf : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil f') :
-    ((horizontalEvaluation B ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj b)).map
-        (rebracketHorizontalIso hf).inv :
-      (FreeBicategory.liftHom (Prefunctor.id B) f').toPath.eval ⟶
-        (FreeBicategory.liftHom (Prefunctor.id B) f).toPath.eval) =
-      (Prefunctor.rebracketIso (Prefunctor.id B) hf).inv :=
-  (Functor.mapIso_inv _ _).symm.trans
-    (congrArg Iso.inv (horizontalEvaluation_rebracketHorizontalIso hf))
-
 /-- Rebracketing a formal composite to itself gives the identity globular isomorphism in
 `R(B)`. -/
 @[simp]
@@ -768,7 +724,7 @@ theorem changeTop_rebracketHorizontalIso {a b : FreeBicategory B} {c d : B}
       l.evalAdjunction.r ◁ (Prefunctor.rebracketIso (Prefunctor.id B) hf).inv ≫ β :=
   (changeTop_eq _ _).trans
     (congrArg (fun σ ↦ l.evalAdjunction.r ◁ σ ≫ β)
-      (horizontalEvaluation_rebracketHorizontalIso_inv hf))
+      (congrArg Iso.inv (horizontalEvaluation_rebracketHorizontalIso hf)))
 
 /-- Changing the bottom path of a right-adjoint square along `rebracketHorizontalIso`
 postcomposes by the forward canonical comparison whiskered on the right by the evaluated
@@ -784,7 +740,7 @@ theorem changeBottom_rebracketHorizontalIso {a b : B} {c d : FreeBicategory B}
       β ≫ (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom ▷ r.evalAdjunction.r :=
   (changeBottom_eq _ _).trans
     (congrArg (fun σ ↦ β ≫ σ ▷ r.evalAdjunction.r)
-      (horizontalEvaluation_rebracketHorizontalIso_hom hg))
+      (congrArg Iso.hom (horizontalEvaluation_rebracketHorizontalIso hg)))
 
 /-- Taking the inverse mate after changing the top path of a right-adjoint square along
 `rebracketHorizontalIso` precomposes by the inverse canonical comparison. -/
@@ -806,7 +762,7 @@ theorem cellEquiv_mates_inv_map_changeTop_rebracketHorizontalIso
           ((matesDoubleIso B).inv.map β) :=
   (cellEquiv_mates_inv_map_changeTop _ _).trans
     (congrArg (fun σ ↦ σ ▷ r.evalAdjunction.l ≫ _)
-      (horizontalEvaluation_rebracketHorizontalIso_inv hf))
+      (congrArg Iso.inv (horizontalEvaluation_rebracketHorizontalIso hf)))
 
 /-- Taking the inverse mate after changing the bottom path of a right-adjoint square along
 `rebracketHorizontalIso` postcomposes by the forward canonical comparison. -/
@@ -827,7 +783,7 @@ theorem cellEquiv_mates_inv_map_changeBottom_rebracketHorizontalIso
         l.evalAdjunction.l ◁ (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom :=
   (cellEquiv_mates_inv_map_changeBottom _ _).trans
     (congrArg (fun σ ↦ _ ≫ l.evalAdjunction.l ◁ σ)
-      (horizontalEvaluation_rebracketHorizontalIso_hom hg))
+      (congrArg Iso.hom (horizontalEvaluation_rebracketHorizontalIso hg)))
 
 /-- Simultaneously rebracketing both horizontal boundaries of a right-adjoint square commutes
 with taking the inverse mate, in an arbitrary bicategory without strictness. -/
