@@ -195,6 +195,11 @@ section Conservation
 
 variable {p q : ℕ}
 
+private theorem norm_stencil_le {E : Type*} [SeminormedAddCommGroup E] (v : ℤ → E) (j : ℤ) :
+    ‖fun i : Fin (p + q + 1) ↦ v (j - p + i)‖ ≤ ∑ i : Fin (p + q + 1), ‖v (j - p + i)‖ := by
+  simpa only [PiLp.norm_toLp, PiLp.toLp_apply] using
+    PiLp.norm_le_sum_norm (WithLp.toLp ⊤ (fun i : Fin (p + q + 1) ↦ v (j - p + i)))
+
 -- Keep the analytic estimate and its limiting flux together, so both public conservation
 -- results use the same stencil convergence and injectivity argument.
 private theorem numericalFlux_summable_sub_and_tendsto
@@ -210,7 +215,7 @@ private theorem numericalFlux_summable_sub_and_tendsto
     hv.comp_injective fun _ _ h ↦ by simpa using h
   have hs' : Summable fun j ↦ s (j - 1) := hs.comp_injective (sub_left_injective (b := (1 : ℤ)))
   have hnorm (j : ℤ) : ‖fun i : Fin (p + q + 1) ↦ v (j - p + i)‖ ≤ s j :=
-    (PiLp.norm_toLp _).symm.le.trans (PiLp.norm_le_sum_norm _)
+    norm_stencil_le v j
   have hW : Tendsto (fun j : ℤ ↦ fun i : Fin (p + q + 1) ↦ v (j - p + i))
       cofinite (𝓝 0) :=
     tendsto_pi_nhds.2 fun _ ↦
@@ -290,7 +295,7 @@ theorem hasSum_conservativeUpdate_sub {F : (Fin (p + q + 1) → ℝ) → ℝ} {�
     have h := hF.norm_sub_le (x := fun i ↦ v (j - p + i)) (y := fun i ↦ w (j - p + i))
       (fun i _ ↦ hv _) (fun i _ ↦ hw _)
     refine h.trans (mul_le_mul_of_nonneg_left ?_ K.coe_nonneg)
-    exact (PiLp.norm_toLp _).symm.le.trans (PiLp.norm_le_sum_norm _)
+    exact norm_stencil_le (p := p) (q := q) (v - w) j
   have hlim := hg.tendsto_cofinite_zero
   rw [Int.cofinite_eq, tendsto_sup] at hlim
   have hd := (hg.sub (hg.comp_injective (sub_left_injective (b := (1 : ℤ))))).hasSum_int_sub_sub_one
@@ -304,9 +309,10 @@ theorem hasSum_conservativeUpdate_sub {F : (Fin (p + q + 1) → ℝ) → ℝ} {�
 
 /-- If the flux is continuous at the constant state `B`, the conservative update preserves the
 limit `B` along any translation-invariant filter on `ℤ`, in particular at `±∞`. -/
-theorem tendsto_conservativeUpdate {F : (Fin (p + q + 1) → ℝ) → ℝ} {μ : ℝ} {l : Filter ℤ}
-    (hl : ∀ c : ℤ, Tendsto (· + c) l l) {B : ℝ} (hF : ContinuousAt F fun _ ↦ B)
-    {v : ℤ → ℝ} (hv : Tendsto v l (𝓝 B)) : Tendsto (conservativeUpdate p q F μ v) l (𝓝 B) := by
+theorem tendsto_conservativeUpdate {R : Type*} [NonUnitalNonAssocRing R] [TopologicalSpace R]
+    [IsTopologicalRing R] {F : (Fin (p + q + 1) → R) → R} {μ : R} {l : Filter ℤ}
+    (hl : ∀ c : ℤ, Tendsto (· + c) l l) {B : R} (hF : ContinuousAt F fun _ ↦ B)
+    {v : ℤ → R} (hv : Tendsto v l (𝓝 B)) : Tendsto (conservativeUpdate p q F μ v) l (𝓝 B) := by
   have hst (c : ℤ) : Tendsto (fun j ↦ fun i : Fin (p + q + 1) ↦ v (j + c - p + i)) l
       (𝓝 fun _ ↦ B) :=
     tendsto_pi_nhds.2 fun i ↦ ((hv.comp (hl (c - p + i))).congr fun j ↦ by

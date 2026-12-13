@@ -91,18 +91,21 @@ end Properties
 
 section CrandallTartar
 
-variable {p q : ℕ} {F : (Fin (p + q + 1) → ℝ) → ℝ} {μ : ℝ}
+variable {p q : ℕ}
 
 /-- A conservative update monotone on the data with values in `[m, M]` maps such data to such
 data, since constants are fixed points. -/
-theorem conservativeUpdate_mem_Icc_of_monotoneOn {m M : ℝ}
+theorem conservativeUpdate_mem_Icc_of_monotoneOn {R : Type*} [NonUnitalNonAssocRing R] [Preorder R]
+    {F : (Fin (p + q + 1) → R) → R} {μ m M : R}
     (hmono : MonotoneOn (conservativeUpdate p q F μ) (univ.pi fun _ ↦ Icc m M))
-    {v : ℤ → ℝ} (hv : ∀ j, v j ∈ Icc m M) (j : ℤ) : conservativeUpdate p q F μ v j ∈ Icc m M := by
+    {v : ℤ → R} (hv : ∀ j, v j ∈ Icc m M) (j : ℤ) : conservativeUpdate p q F μ v j ∈ Icc m M := by
   have hm : m ≤ M := (hv 0).1.trans (hv 0).2
   have hpi : v ∈ univ.pi fun _ ↦ Icc m M := fun j _ ↦ hv j
   constructor
   · simpa using hmono (fun _ _ ↦ ⟨le_rfl, hm⟩) hpi (fun i ↦ (hv i).1) j
   · simpa using hmono hpi (fun _ _ ↦ ⟨hm, le_rfl⟩) (fun i ↦ (hv i).2) j
+
+variable {F : (Fin (p + q + 1) → ℝ) → ℝ} {μ : ℝ}
 
 /-- **Crandall–Tartar.** A conservative update monotone on data with values in `[m, M]` is an
 `ℓ¹` contraction there if the flux is locally Lipschitz on the corresponding stencil box. -/
