@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.LDL
+public import TauCeti.LinearAlgebra.Matrix.LU
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -25,11 +26,15 @@ Together these give the Cholesky factorization over `ℝ` or `ℂ`: writing `S =
 * `LDL.diagEntries_pos` — the diagonal entries of `D` are positive.
 * `LDL.lowerInv_apply_diag` and `LDL.lower_apply_diag` — the lower factor of the LDL
   decomposition and its inverse are unitriangular.
+* `LDL.isUpperTriangular_conjTranspose_lower` — the conjugate transpose of the lower factor is
+  upper triangular.
 * `Matrix.PosDef.exists_isUpperTriangular_conjTranspose_mul_mul_eq_one` — a positive-definite
   matrix `S` is normalized to `1` by an upper triangular change of basis: `Pᴴ * S * P = 1`.
 
 * `Matrix.PosDef.exists_isUpperTriangular_conjTranspose_mul_self_eq` — a positive-definite matrix
   is `Bᴴ B` for an upper triangular `B` with positive diagonal (Cholesky factorization).
+* `Matrix.PosDef.isLU_ldl` — the LDL decomposition `S = L D Lᴴ` is the LU factorization
+  `S = L (D Lᴴ)`.
 -/
 
 public section
@@ -70,6 +75,12 @@ theorem _root_.LDL.lower_apply_diag (i : n) : LDL.lower hS i i = 1 := by
     (LDL.lowerInv_apply_diag hS i)
   simpa [LDL.lower, ← Matrix.transpose_nonsing_inv] using hinv
 
+/-- The conjugate transpose of the lower factor in Mathlib's LDL decomposition is upper
+triangular. -/
+theorem _root_.LDL.isUpperTriangular_conjTranspose_lower : (LDL.lower hS)ᴴ.IsUpperTriangular :=
+  fun i j hji ↦ by
+    rw [Matrix.conjTranspose_apply, LDL.isLowerTriangular_lower hS hji, star_zero]
+
 include hS in
 open Matrix in
 /-- **Cholesky factorization**: a positive-definite matrix over `ℝ` or `ℂ` is `Bᴴ B` for an upper
@@ -91,8 +102,7 @@ theorem _root_.Matrix.PosDef.exists_isUpperTriangular_conjTranspose_mul_self_eq 
     funext i
     rw [Pi.star_apply, ht_def, RCLike.star_def, RCLike.conj_ofReal, ← RCLike.ofReal_mul,
       Real.mul_self_sqrt (RCLike.pos_iff.1 (hd i)).1.le, hre]
-  have hLH : (LDL.lower hS)ᴴ.IsUpperTriangular := fun i j hji => by
-    rw [conjTranspose_apply, LDL.isLowerTriangular_lower hS hji, star_zero]
+  have hLH := LDL.isUpperTriangular_conjTranspose_lower hS
   refine ⟨diagonal t * (LDL.lower hS)ᴴ, (blockTriangular_diagonal _).mul hLH, fun i => ?_, ?_⟩
   · rw [mul_apply_diag_of_isUpperTriangular (blockTriangular_diagonal _) hLH, diagonal_apply_eq,
       conjTranspose_apply, LDL.lower_apply_diag, star_one, mul_one]
@@ -101,6 +111,19 @@ theorem _root_.Matrix.PosDef.exists_isUpperTriangular_conjTranspose_mul_self_eq 
         = LDL.lower hS * ((diagonal t)ᴴ * diagonal t) * (LDL.lower hS)ᴴ := by
           simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
       _ = S := by rw [htt, LDL.lower_conj_diag]
+
+open Matrix in
+/-- **The LDL decomposition is an LU factorization.** For positive-definite `S`, Mathlib's LDL
+decomposition `S = L D Lᴴ` gives the LU factorization `S = L (D Lᴴ)`: `L` is unit lower
+triangular and `D Lᴴ` is upper triangular. -/
+theorem _root_.Matrix.PosDef.isLU_ldl :
+    IsLU S (LDL.lower hS) (LDL.diag hS * (LDL.lower hS)ᴴ) where
+  isLowerTriangular := LDL.isLowerTriangular_lower hS
+  left_apply_self := LDL.lower_apply_diag hS
+  isUpperTriangular := by
+    rw [LDL.diag]
+    exact (blockTriangular_diagonal _).mul (LDL.isUpperTriangular_conjTranspose_lower hS)
+  mul_eq := by rw [← Matrix.mul_assoc, LDL.lower_conj_diag]
 
 end TauCeti
 
