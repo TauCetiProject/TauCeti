@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Gluing.Transverse
 public import TauCeti.Geometry.Manifold.Morse.Stable.Pair
+import Mathlib.Geometry.Manifold.Metrizable
 
 /-!
 # Gluing the broken configurations of a Morse–Smale pair
@@ -34,6 +35,16 @@ pair, so the gluing of `X₀` into a transverse set applies
 At the target, reversing both fields turns the configuration into one breaking at the source for
 the Morse–Smale pair `(-X₁, -X₀)` (`IsMorseSmalePair.neg`).
 
+Gluing one break at a time, the same holds for configurations broken any number of times at both
+ends, with no condition on the Morse indices
+(`IsMorseSmalePair.exists_mem_unstableSet_inter_stableSet_forall_flow_mem`): a chain of
+trajectories of `X₀` from `p` to `a`, a point `y` of `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` and a chain of
+trajectories of `X₁` from `b` to `r` are approximated by points of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`
+near `y` whose orbits under both flows pass near the components of the chains. The breaks at the
+target are glued first, the last one first, and then those at the source to the result; a point
+close enough to an already glued one passes near the same components at the same times, since the
+flows at fixed times are continuous.
+
 When `ind p = ind r + 1`, the intersection is one-dimensional and these configurations are the
 two kinds of ends that pair up in the proof that a continuation map is a chain map
 (`IsMorseSmalePair.closure_unstableSet_inter_stableSet_subset`). Each of them, including those
@@ -57,6 +68,12 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair`:
   `mem_closure_unstableSet_inter_stableSet_of_target`: a configuration breaking at the target is
   a limit of points of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, whose `X₁`-orbits pass near the trajectory of
   `X₁`.
+* `exists_mem_unstableSet_inter_stableSet_forall_flow_mem_of_source`,
+  `exists_mem_unstableSet_inter_stableSet_forall_flow_mem_of_target`: the same for a chain of
+  breaks at the source, respectively at the target.
+* `exists_mem_unstableSet_inter_stableSet_forall_flow_mem`, `exists_seq_tendsto_broken`: a
+  configuration broken any number of times at the source and at the target is a limit of points
+  of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` whose orbits pass near all its components.
 * `exists_homeomorph_Ico_of_source`, `exists_homeomorph_Ico_of_target`: for `ind p = ind r + 1`,
   a configuration breaking at the source or at the target, possibly at the critical point where it
   breaks (`y = a`, respectively `y = b`), is an endpoint of the compactified one-dimensional
@@ -232,6 +249,151 @@ theorem exists_homeomorph_Ico_of_target (h : IsMorseSmalePair hX₀ hX₁) (h₁
         omega)
     (hX₁.unstableSet_inter_stableSet_eq_neg hX₁ hf₁ hf₁ b r ▸ ha₂)
     (hX₀.unstableSet_inter_stableSet_eq_neg hX₁ hf₀ hf₁ p b ▸ hy)
+
+/-! ### Gluing chains of breaks -/
+
+section Chain
+
+open Filter
+
+/-- Points close enough to `w` lie in `U` and are carried into every `N j` by the flow at the
+time `s j`. -/
+private theorem inter_iInter_flow_preimage_mem_nhds {α ι : Type*} [TopologicalSpace α] [Finite ι]
+    (φ : Flow ℝ α) {s : ι → ℝ} {U : Set α} {N : ι → Set α} {w : α} (hU : U ∈ 𝓝 w)
+    (hN : ∀ j, N j ∈ 𝓝 (φ (s j) w)) : U ∩ ⋂ j, φ (s j) ⁻¹' N j ∈ 𝓝 w :=
+  inter_mem hU <| iInter_mem.2 fun j ↦
+    (φ.continuous_toFun (s j)).continuousAt.preimage_mem_nhds (hN j)
+
+/-- **Gluing a chain at the source.** Let `(X₀, X₁)` be a Morse–Smale pair with `X₀` Morse–Smale,
+`x 0, …, x k` a chain of critical points of `f₀`, consecutive ones distinct, with a point `z j` of a
+trajectory of `X₀` from `x j` to `x (j + 1)` for each `j`, and `y` a point of
+`W^u_{X₀}(x k) ∩ W^s_{X₁}(r)`, possibly `x k` itself. For all neighbourhoods `N j` of the points
+`z j` and `U` of `y`, some point of `W^u_{X₀}(x 0) ∩ W^s_{X₁}(r)` lies in `U` and its `X₀`-orbit
+passes through every `N j`. -/
+theorem exists_mem_unstableSet_inter_stableSet_forall_flow_mem_of_source
+    (h : IsMorseSmalePair hX₀ hX₁) (h₀ : hX₀.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) {k : ℕ}
+    {x : Fin (k + 1) → M} {z : Fin k → M} (hxne : ∀ j : Fin k, x j.castSucc ≠ x j.succ)
+    (hz : ∀ j : Fin k, z j ∈ hX₀.flow.unstableSet (x j.castSucc) ∩ hX₀.flow.stableSet (x j.succ))
+    (hy : y ∈ hX₀.flow.unstableSet (x (Fin.last k)) ∩ hX₁.flow.stableSet r)
+    {N : Fin k → Set M} (hN : ∀ j, N j ∈ 𝓝 (z j)) {U : Set M} (hU : U ∈ 𝓝 y) :
+    ∃ w ∈ hX₀.flow.unstableSet (x 0) ∩ hX₁.flow.stableSet r, w ∈ U ∧
+      ∃ s : Fin k → ℝ, ∀ j, hX₀.flow (s j) w ∈ N j := by
+  induction k generalizing y U with
+  | zero => exact ⟨y, hy, mem_of_mem_nhds hU, Fin.elim0, fun j ↦ j.elim0⟩
+  | succ k ih =>
+    -- Glue the tail `z 1, …, z (k + 1)`, from `x 1`, to `y`, through the interiors of the
+    -- neighbourhoods.
+    obtain ⟨w', hw', hw'U, s', hs'⟩ := ih (x := fun j ↦ x j.succ) (z := fun j ↦ z j.succ)
+      (N := fun j ↦ interior (N j.succ)) (fun j ↦ by simpa using hxne j.succ)
+      (fun j ↦ by simpa using hz j.succ) (by simpa using hy)
+      (fun j ↦ interior_mem_nhds.2 (hN j.succ)) (interior_mem_nhds.2 hU)
+    -- Points close enough to `w'` lie in `U` and pass through the same neighbourhoods at the same
+    -- times.
+    have hO := inter_iInter_flow_preimage_mem_nhds hX₀.flow (s := s') (N := fun j ↦ N j.succ)
+      (mem_interior_iff_mem_nhds.1 hw'U) fun j ↦ mem_interior_iff_mem_nhds.1 (hs' j)
+    -- Glue the first component `z 0` to `w'` at `x 1`.
+    obtain ⟨w, hw, hwO, σ, hσ⟩ :=
+      h.exists_mem_unstableSet_inter_stableSet_flow_mem_of_source h₀ hf₀ (hxne 0) (hz 0) hw'
+        (hN 0) hO
+    refine ⟨w, by simpa using hw, hwO.1, Fin.cases σ s', fun j ↦ ?_⟩
+    induction j using Fin.cases with
+    | zero => simpa using hσ
+    | succ j => simpa using mem_iInter.1 hwO.2 j
+
+/-- **Gluing a chain at the target.** Let `(X₀, X₁)` be a Morse–Smale pair with `X₁` Morse–Smale,
+and `x 0, …, x l` a chain of critical points of `f₁`, consecutive ones distinct, indexed from its
+end: for each `j` a point `z j` lies on a trajectory of `X₁` from `x (j + 1)` to `x j`. Let `y` be
+a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(x l)`, possibly `x l` itself. For all neighbourhoods `N j` of
+the points `z j` and `U` of `y`, some point of `W^u_{X₀}(p) ∩ W^s_{X₁}(x 0)` lies in `U` and its
+`X₁`-orbit passes through every `N j`. The chain is indexed from `x 0` as the chain of a broken
+half-trajectory of `-X₁` leaving `x 0`. -/
+theorem exists_mem_unstableSet_inter_stableSet_forall_flow_mem_of_target
+    (h : IsMorseSmalePair hX₀ hX₁) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) {l : ℕ} {x : Fin (l + 1) → M} {z : Fin l → M}
+    (hxne : ∀ j : Fin l, x j.succ ≠ x j.castSucc)
+    (hz : ∀ j : Fin l, z j ∈ hX₁.flow.unstableSet (x j.succ) ∩ hX₁.flow.stableSet (x j.castSucc))
+    (hy : y ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet (x (Fin.last l)))
+    {N : Fin l → Set M} (hN : ∀ j, N j ∈ 𝓝 (z j)) {U : Set M} (hU : U ∈ 𝓝 y) :
+    ∃ w ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet (x 0), w ∈ U ∧
+      ∃ s : Fin l → ℝ, ∀ j, hX₁.flow (s j) w ∈ N j := by
+  -- Reversing both fields, the chain breaks at the source for the pair `(-X₁, -X₀)`.
+  obtain ⟨w, hw, hwU, s, hs⟩ :=
+    (h.neg hf₀ hf₁).exists_mem_unstableSet_inter_stableSet_forall_flow_mem_of_source
+      (h₁.neg hf₁) hf₁.neg (fun j ↦ (hxne j).symm)
+      (fun j ↦ hX₁.unstableSet_inter_stableSet_eq_neg hX₁ hf₁ hf₁ _ _ ▸ hz j)
+      (hX₀.unstableSet_inter_stableSet_eq_neg hX₁ hf₀ hf₁ p _ ▸ hy) hN hU
+  rw [← hX₀.unstableSet_inter_stableSet_eq_neg hX₁ hf₀ hf₁] at hw
+  refine ⟨w, hw, hwU, fun j ↦ -s j, fun j ↦ ?_⟩
+  simpa only [hX₁.neg_flow hf₁, Flow.reverse_apply] using hs j
+
+/-- **Configurations broken at the source and at the target are limits.** Let `(X₀, X₁)` be a
+Morse–Smale pair of Morse–Smale pseudo-gradients adapted to Morse functions. Let `x 0, …, x k` be
+a chain of critical points of `f₀` joined by trajectories of `X₀` through points `z j`, from `x j`
+to `x (j + 1)`, and `x' 0, …, x' l` a chain of critical points of `f₁` joined by trajectories of
+`X₁` through points `z' j`, from `x' (j + 1)` to `x' j`, consecutive points of each chain distinct,
+and let `y` be a point of `W^u_{X₀}(x k) ∩ W^s_{X₁}(x' l)`. For all neighbourhoods `N j` of the
+`z j`, `N' j` of the `z' j` and `U` of `y`, some point of `W^u_{X₀}(x 0) ∩ W^s_{X₁}(x' 0)` lies in
+`U`, its `X₀`-orbit passes through every `N j` and its `X₁`-orbit through every `N' j`. There is no
+condition on the Morse indices. -/
+theorem exists_mem_unstableSet_inter_stableSet_forall_flow_mem (h : IsMorseSmalePair hX₀ hX₁)
+    (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) {k l : ℕ} {x : Fin (k + 1) → M} {z : Fin k → M}
+    (hxne : ∀ j : Fin k, x j.castSucc ≠ x j.succ)
+    (hz : ∀ j : Fin k, z j ∈ hX₀.flow.unstableSet (x j.castSucc) ∩ hX₀.flow.stableSet (x j.succ))
+    {x' : Fin (l + 1) → M} {z' : Fin l → M} (hxne' : ∀ j : Fin l, x' j.succ ≠ x' j.castSucc)
+    (hz' : ∀ j : Fin l,
+      z' j ∈ hX₁.flow.unstableSet (x' j.succ) ∩ hX₁.flow.stableSet (x' j.castSucc))
+    (hy : y ∈ hX₀.flow.unstableSet (x (Fin.last k)) ∩ hX₁.flow.stableSet (x' (Fin.last l)))
+    {N : Fin k → Set M} (hN : ∀ j, N j ∈ 𝓝 (z j)) {N' : Fin l → Set M}
+    (hN' : ∀ j, N' j ∈ 𝓝 (z' j)) {U : Set M} (hU : U ∈ 𝓝 y) :
+    ∃ w ∈ hX₀.flow.unstableSet (x 0) ∩ hX₁.flow.stableSet (x' 0), w ∈ U ∧
+      (∃ s : Fin k → ℝ, ∀ j, hX₀.flow (s j) w ∈ N j) ∧
+        ∃ s' : Fin l → ℝ, ∀ j, hX₁.flow (s' j) w ∈ N' j := by
+  -- Glue the chain at the target first, through the interiors of the neighbourhoods.
+  obtain ⟨w', hw', hw'U, s', hs'⟩ :=
+    h.exists_mem_unstableSet_inter_stableSet_forall_flow_mem_of_target h₁ hf₀ hf₁ hxne' hz' hy
+      (fun j ↦ interior_mem_nhds.2 (hN' j)) (interior_mem_nhds.2 hU)
+  -- Points close enough to `w'` lie in `U` and their `X₁`-orbits pass through the same
+  -- neighbourhoods at the same times.
+  have hO := inter_iInter_flow_preimage_mem_nhds hX₁.flow (s := s') (N := N')
+    (mem_interior_iff_mem_nhds.1 hw'U) fun j ↦ mem_interior_iff_mem_nhds.1 (hs' j)
+  -- Then glue the chain at the source to `w'`.
+  obtain ⟨w, hw, hwO, s, hs⟩ :=
+    h.exists_mem_unstableSet_inter_stableSet_forall_flow_mem_of_source h₀ hf₀ hxne hz hw' hN hO
+  exact ⟨w, hw, hwO.1, ⟨s, hs⟩, s', mem_iInter.1 hwO.2⟩
+
+/-- **Configurations broken at the source and at the target are limits of sequences.** Under the
+hypotheses of `IsMorseSmalePair.exists_mem_unstableSet_inter_stableSet_forall_flow_mem`, there are
+points `w n` of `W^u_{X₀}(x 0) ∩ W^s_{X₁}(x' 0)` tending to `y`, and times `s j n` and `s' j n`,
+such that `flow_{X₀} (s j n) (w n)` tends to `z j` and `flow_{X₁} (s' j n) (w n)` tends to `z' j`
+for each `j`. -/
+theorem exists_seq_tendsto_broken (h : IsMorseSmalePair hX₀ hX₁) (h₀ : hX₀.IsMorseSmale)
+    (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) {k l : ℕ}
+    {x : Fin (k + 1) → M} {z : Fin k → M} (hxne : ∀ j : Fin k, x j.castSucc ≠ x j.succ)
+    (hz : ∀ j : Fin k, z j ∈ hX₀.flow.unstableSet (x j.castSucc) ∩ hX₀.flow.stableSet (x j.succ))
+    {x' : Fin (l + 1) → M} {z' : Fin l → M} (hxne' : ∀ j : Fin l, x' j.succ ≠ x' j.castSucc)
+    (hz' : ∀ j : Fin l,
+      z' j ∈ hX₁.flow.unstableSet (x' j.succ) ∩ hX₁.flow.stableSet (x' j.castSucc))
+    (hy : y ∈ hX₀.flow.unstableSet (x (Fin.last k)) ∩ hX₁.flow.stableSet (x' (Fin.last l))) :
+    ∃ (w : ℕ → M) (s : Fin k → ℕ → ℝ) (s' : Fin l → ℕ → ℝ),
+      (∀ n, w n ∈ hX₀.flow.unstableSet (x 0) ∩ hX₁.flow.stableSet (x' 0)) ∧
+      Tendsto w atTop (𝓝 y) ∧
+      (∀ j, Tendsto (fun n ↦ hX₀.flow (s j n) (w n)) atTop (𝓝 (z j))) ∧
+      ∀ j, Tendsto (fun n ↦ hX₁.flow (s' j n) (w n)) atTop (𝓝 (z' j)) := by
+  have := Manifold.metrizableSpace 𝓘(ℝ, E) M
+  choose B hB using fun j ↦ (𝓝 (z j)).exists_antitone_basis
+  choose B' hB' using fun j ↦ (𝓝 (z' j)).exists_antitone_basis
+  obtain ⟨C, hC⟩ := (𝓝 y).exists_antitone_basis
+  choose w hw hwC hss using fun n ↦
+    h.exists_mem_unstableSet_inter_stableSet_forall_flow_mem h₀ h₁ hf₀ hf₁ hxne hz hxne' hz' hy
+      (N := fun j ↦ B j n) (fun j ↦ (hB j).mem n) (N' := fun j ↦ B' j n) (fun j ↦ (hB' j).mem n)
+      (hC.mem n)
+  choose s hs using fun n ↦ (hss n).1
+  choose s' hs' using fun n ↦ (hss n).2
+  exact ⟨w, fun j n ↦ s n j, fun j n ↦ s' n j, hw, hC.tendsto hwC,
+    fun j ↦ (hB j).tendsto fun n ↦ hs n j, fun j ↦ (hB' j).tendsto fun n ↦ hs' n j⟩
+
+end Chain
 
 end IsMorseSmalePair
 

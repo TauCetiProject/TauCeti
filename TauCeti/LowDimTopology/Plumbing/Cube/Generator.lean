@@ -178,6 +178,18 @@ theorem upperFace_directions (C : PlumbingCube V) (v : V) (hv : v ∈ C.directio
     (C.upperFace v hv).directions = C.directions.erase v :=
   by simp [upperFace]
 
+/-- A direction other than `v` is a direction of the lower face in direction `v`. -/
+theorem mem_lowerFace_directions {C : PlumbingCube V} {v u : V} (hv : v ∈ C.directions)
+    (hu : u ∈ C.directions) (hvu : v ≠ u) : u ∈ (C.lowerFace v hv).directions := by
+  rw [lowerFace_directions]
+  exact Finset.mem_erase_of_ne_of_mem hvu.symm hu
+
+/-- A direction other than `v` is a direction of the upper face in direction `v`. -/
+theorem mem_upperFace_directions {C : PlumbingCube V} {v u : V} (hv : v ∈ C.directions)
+    (hu : u ∈ C.directions) (hvu : v ≠ u) : u ∈ (C.upperFace v hv).directions := by
+  rw [upperFace_directions]
+  exact Finset.mem_erase_of_ne_of_mem hvu.symm hu
+
 variable [DecidableEq (V → ℤ)]
 
 /-- The vertices of a bundled plumbing cube. -/
@@ -450,9 +462,9 @@ omit [DecidableEq (V → ℤ)] in
 `C.base` with directions `(C.directions.erase v).erase w`. -/
 theorem lowerFace_lowerFace_comm (hv : v ∈ C.directions) (hw : w ∈ C.directions) (hne : v ≠ w) :
     (C.lowerFace v hv).lowerFace w
-        (by rw [lowerFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne.symm hw) =
+        (mem_lowerFace_directions hv hw hne) =
       (C.lowerFace w hw).lowerFace v
-        (by rw [lowerFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne hv) := by
+        (mem_lowerFace_directions hw hv hne.symm) := by
   apply PlumbingCube.ext
   · simp
   · simp only [lowerFace_directions]
@@ -464,9 +476,9 @@ omit [DecidableEq (V → ℤ)] in
 commute. -/
 theorem upperFace_upperFace_comm (hv : v ∈ C.directions) (hw : w ∈ C.directions) (hne : v ≠ w) :
     (C.upperFace v hv).upperFace w
-        (by rw [upperFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne.symm hw) =
+        (mem_upperFace_directions hv hw hne) =
       (C.upperFace w hw).upperFace v
-        (by rw [upperFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne hv) := by
+        (mem_upperFace_directions hw hv hne.symm) := by
   apply PlumbingCube.ext
   · simp only [upperFace_base]
     exact add_right_comm _ _ _
@@ -479,9 +491,9 @@ the upper face in direction `w` then the lower face in direction `v`: both are t
 based at `C.base + E_w`. -/
 theorem lowerFace_upperFace_comm (hv : v ∈ C.directions) (hw : w ∈ C.directions) (hne : v ≠ w) :
     (C.lowerFace v hv).upperFace w
-        (by rw [lowerFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne.symm hw) =
+        (mem_lowerFace_directions hv hw hne) =
       (C.upperFace w hw).lowerFace v
-        (by rw [upperFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne hv) := by
+        (mem_upperFace_directions hw hv hne.symm) := by
   apply PlumbingCube.ext
   · simp
   · simp only [upperFace_directions, lowerFace_directions]
@@ -493,9 +505,9 @@ the lower face in direction `w` then the upper face in direction `v`: both are t
 based at `C.base + E_v`. -/
 theorem upperFace_lowerFace_comm (hv : v ∈ C.directions) (hw : w ∈ C.directions) (hne : v ≠ w) :
     (C.upperFace v hv).lowerFace w
-        (by rw [upperFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne.symm hw) =
+        (mem_upperFace_directions hv hw hne) =
       (C.lowerFace w hw).upperFace v
-        (by rw [lowerFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne hv) := by
+        (mem_lowerFace_directions hw hv hne.symm) := by
   apply PlumbingCube.ext
   · simp
   · simp only [upperFace_directions, lowerFace_directions]

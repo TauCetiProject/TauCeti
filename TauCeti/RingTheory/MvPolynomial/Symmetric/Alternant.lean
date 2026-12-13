@@ -78,6 +78,8 @@ sign appears: that is the dual Pieri rule.
   the exponents `#{b | f b = f a ∧ l b < l a}`, the Vandermonde product within the fibers.
 * `TauCeti.aeval_pow_alternant`: at the geometric progression `1, q, …, q ^ (n - 1)` the
   alternant `a_α` is the Vandermonde product `∏_{i < j < n} (q ^ α_j - q ^ α_i)`.
+* `TauCeti.sum_sign_smul_prod_pow_eq_prod_det` and `TauCeti.sum_sign_smul_prod_pow_card_lt_eq_prod`:
+  the same identities evaluated at a point `x : σ → R`.
 * `MvPolynomial.rename_vandermonde` and `MvPolynomial.vandermonde_ne_zero`: the Vandermonde
   product is antisymmetric, and nonzero over a nontrivial ring.
 * `TauCeti.prodVandermonde`: the product of the Vandermonde polynomials of the label fibres.
@@ -371,6 +373,29 @@ theorem sum_sign_smul_prod_X_pow_card_lt_eq_prod {ι β : Type*} [DecidableEq ι
     fun i ↦ ∏ b ∈ ({b | f b = f i ∧ l b < l i} : Finset σ), (X i - X b)]
   refine Finset.prod_congr rfl fun a _ ↦ ?_
   simp only [← h_map, Finset.prod_map, Function.Embedding.coe_subtype]
+
+/-- **The fiber factorization at a point.** For any `x : σ → R`, the signed sum over the
+permutations preserving the fibers of `f` of `∏ a, x (w a) ^ e a` is the product over the fibers
+of `f` of the determinants `det (x i ^ e j)` of the fibers. -/
+theorem sum_sign_smul_prod_pow_eq_prod_det {ι : Type*} [DecidableEq ι] (f : σ → ι) (e : σ → ℕ)
+    (x : σ → R) :
+    ∑ w ∈ ({w | ∀ a, f (w a) = f a} : Finset (Perm σ)), Perm.sign w • ∏ a, x (w a) ^ e a =
+      ∏ k ∈ univ.image f, (Matrix.of fun i j : {a // f a = k} ↦ x i ^ e j).det := by
+  simpa only [map_sum, Units.smul_def, map_zsmul, map_prod, map_pow, eval_X, eval_rename,
+    eval_alternant, Function.comp_apply] using
+    congrArg (eval x) (sum_sign_smul_prod_X_pow_eq_prod_rename_alternant (R := R) f e)
+
+/-- **The denominator formula within the fibers at a point.** For `l` injective on each fiber of
+`f` and `x : σ → R`, the signed sum over the permutations preserving the fibers of
+`∏ a, x (w a) ^ #{b | f b = f a ∧ l b < l a}` is `∏ (x a - x b)` over the pairs in a common fiber
+with `l b < l a`. -/
+theorem sum_sign_smul_prod_pow_card_lt_eq_prod {ι β : Type*} [DecidableEq ι] [LinearOrder β]
+    (f : σ → ι) {l : σ → β} (hl : ∀ a b, f a = f b → l a = l b → a = b) (x : σ → R) :
+    ∑ w ∈ ({w | ∀ a, f (w a) = f a} : Finset (Perm σ)),
+        Perm.sign w • ∏ a, x (w a) ^ #{b | f b = f a ∧ l b < l a} =
+      ∏ a, ∏ b ∈ ({b | f b = f a ∧ l b < l a} : Finset σ), (x a - x b) := by
+  simpa only [map_sum, Units.smul_def, map_zsmul, map_prod, map_pow, map_sub, eval_X] using
+    congrArg (eval x) (sum_sign_smul_prod_X_pow_card_lt_eq_prod (R := R) f hl)
 
 /-- Reversing the staircase exponents multiplies the ascending alternant by the reversal's sign. -/
 theorem alternant_rev_fin_val_eq_sign_smul (n : ℕ) :

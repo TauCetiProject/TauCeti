@@ -28,6 +28,9 @@ over double cosets.
 * `TauCeti.DiscreteRep.piTensorProduct`: the tensor product of a finite family of discrete
   representations.
 * `TauCeti.DiscreteRep.piTensorProductFunctor`: the same construction as a functor on families.
+* `TauCeti.DiscreteRep.piTensorProductReindex`: reindexing the factors along an equivalence, as an
+  intertwining map. The two index types may live in different universes, as when a family indexed
+  by double cosets is enumerated by a finite type.
 -/
 
 public section
@@ -121,5 +124,24 @@ theorem piTensorProductFunctor_map_toLinearMap {A B : ι → DiscreteRep.{u, v, 
     ((piTensorProductFunctor R G ι).map f).toLinearMap =
       PiTensorProduct.map fun i ↦ (f i).toLinearMap :=
   Representation.IntertwiningMap.piTensorProduct_toLinearMap f
+
+/-- Reindexing the tensor factors along an equivalence `e : ι ≃ κ` intertwines the tensor product
+of a family of discrete representations with that of the reindexed family. It is stated as an
+intertwining map, not as a morphism of `DiscreteRep`, because the index types may live in different
+universes. -/
+noncomputable def piTensorProductReindex {κ : Type*} [Finite κ] (A : ι → DiscreteRep.{u, v, w} R G)
+    (e : ι ≃ κ) :
+    (piTensorProduct A).ρ.IntertwiningMap (piTensorProduct fun k ↦ A (e.symm k)).ρ where
+  toLinearMap := (PiTensorProduct.reindex R (fun i ↦ (A i).V) e).toLinearMap
+  isIntertwining' g := LinearMap.ext fun z ↦
+    (congrArg (PiTensorProduct.reindex R _ e) (piTensorProduct_ρ_apply A g z)).trans <|
+      (PiTensorProduct.map_reindex _ e z).symm.trans (piTensorProduct_ρ_apply _ g _).symm
+
+/-- The reindexing intertwining map is `PiTensorProduct.reindex`. -/
+@[simp] theorem piTensorProductReindex_toLinearMap {κ : Type*} [Finite κ]
+    (A : ι → DiscreteRep.{u, v, w} R G) (e : ι ≃ κ) :
+    (piTensorProductReindex A e).toLinearMap =
+      (PiTensorProduct.reindex R (fun i ↦ (A i).V) e).toLinearMap :=
+  (rfl)
 
 end TauCeti.DiscreteRep

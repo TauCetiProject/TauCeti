@@ -33,7 +33,8 @@ in terms of the monodromy matrix
 * `TauCeti.det_hillMonodromy`, `TauCeti.charpoly_hillMonodromy`: `det M = 1`, so the
   characteristic polynomial of `M` is `μ² - Δ μ + 1`, and its eigenvalues are the roots of
   `ρ² - Δ ρ + 1` (`TauCeti.mem_spectrum_hillMonodromy_iff`); `TauCeti.trace_hillMonodromy_sq`:
-  the trace of `M²` is `Δ² - 2`; `TauCeti.differentiable_hillDiscriminant`: `Δ` is entire.
+  the trace of `M²` is `Δ² - 2`; `TauCeti.differentiable_hillDiscriminant`: `Δ` is entire, and
+  `TauCeti.hillDiscriminant_ofReal_im`: it is real for real `λ`.
 * `TauCeti.IsHillSolution.hillMonodromy_mulVec`: `M` maps the Cauchy data of a solution at `0` to
   its Cauchy data at `π`.
 * `TauCeti.exists_hillSolution_forall_add_pi_eq_mul_iff`: a nontrivial solution with
@@ -169,6 +170,12 @@ theorem trace_hillMonodromy_sq (hQ : Continuous Q) (lam : ℂ) :
 theorem differentiable_hillDiscriminant (hQ : Continuous Q) :
     Differentiable ℂ (hillDiscriminant Q) :=
   (differentiable_hillWI hQ π).add (differentiable_deriv_hillWII hQ π)
+
+/-- For continuous `Q` and real `λ`, the discriminant `Δ(λ)` is real. -/
+@[simp]
+theorem hillDiscriminant_ofReal_im (hQ : Continuous Q) (lam : ℝ) :
+    (hillDiscriminant Q lam).im = 0 := by
+  simp [hillDiscriminant, hQ]
 
 end Monodromy
 

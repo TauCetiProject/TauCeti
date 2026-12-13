@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.LinearAlgebra.Complex.Conjugation
 
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # The Weil operator of a pure Hodge structure
@@ -190,22 +191,17 @@ theorem weilOperator_comp_weilOperator_of_even (hs : HodgeStructureOn W ω n) (h
     hs.weilOperator ∘ₗ hs.weilOperator = LinearMap.id := by
   rw [hs.weilOperator_comp_weilOperator, hn.neg_one_zpow, one_smul]
 
-/-- Doubling a power of `-1` gives one. -/
-private theorem negOne_zpow_mul_self (k : ℤ) : ((-1 : ℂ) ^ k) * ((-1 : ℂ) ^ k) = 1 := by
-  rw [← zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0), ← two_mul, zpow_mul]
-  norm_num
-
 /-- The Weil operator is inverted by `(-1)^n` times itself, on the right. -/
 theorem weilOperator_comp_smul_weilOperator (hs : HodgeStructureOn W ω n) :
     hs.weilOperator ∘ₗ (((-1 : ℂ) ^ n) • hs.weilOperator) = LinearMap.id := by
   rw [LinearMap.comp_smul, hs.weilOperator_comp_weilOperator, smul_smul,
-    negOne_zpow_mul_self, one_smul]
+    TauCeti.neg_one_zpow_mul_neg_one_zpow, one_smul]
 
 /-- The Weil operator is inverted by `(-1)^n` times itself, on the left. -/
 theorem smul_weilOperator_comp_weilOperator (hs : HodgeStructureOn W ω n) :
     (((-1 : ℂ) ^ n) • hs.weilOperator) ∘ₗ hs.weilOperator = LinearMap.id := by
   rw [LinearMap.smul_comp, hs.weilOperator_comp_weilOperator, smul_smul,
-    negOne_zpow_mul_self, one_smul]
+    TauCeti.neg_one_zpow_mul_neg_one_zpow, one_smul]
 
 /-- The Weil operator, bundled as a complex-linear automorphism of the ambient space. -/
 noncomputable def weilOperatorEquiv (hs : HodgeStructureOn W ω n) : W ≃ₗ[ℂ] W :=

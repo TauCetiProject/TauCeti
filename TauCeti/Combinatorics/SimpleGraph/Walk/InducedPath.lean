@@ -1,0 +1,270 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.SimpleGraph.Paths
+public import TauCeti.Combinatorics.SimpleGraph.Walk.Chord
+
+/-!
+# Induced paths and holes
+
+An *induced path* (`SimpleGraph.Walk.IsInducedPath`) is a path whose vertices are adjacent in the
+graph only when they are consecutive on the path, that is, a chordless path. A *hole*
+(`SimpleGraph.Walk.IsHole`) is a chordless cycle of length at least four. The statements use the
+interior `SimpleGraph.Walk.interior` of a walk, the set of its vertices other than its two ends.
+
+The main result is the closing-up lemma: two internally disjoint induced paths between the same
+two distinct nonadjacent vertices, with no edge between the two interiors, form a hole.
+Its special case with a path of length two says that a vertex outside an induced path of length at
+least two, adjacent to both ends and to no interior vertex, closes the path up into a hole. These
+are the tools by which parity arguments in perfect graph theory produce odd holes. Existence of
+induced paths is `SimpleGraph.Reachable.exists_isPath_isChordless`, and, inside a set of vertices,
+`SimpleGraph.Walk.exists_isPath_isChordless_of_forall_mem_support`.
+
+## Main definitions
+
+* `SimpleGraph.Walk.IsInducedPath p`: `p` is a chordless path.
+* `SimpleGraph.Walk.IsHole c`: `c` is a chordless cycle of length at least four.
+
+## Main results
+
+* `SimpleGraph.Walk.IsInducedPath.of_isSubwalk`, `SimpleGraph.Walk.IsInducedPath.reverse`,
+  `SimpleGraph.Walk.isInducedPath_map_iff`, `SimpleGraph.Walk.isInducedPath_induce_iff`: segments
+  and reverses of induced paths are induced paths, and induced paths are preserved and reflected
+  by graph embeddings, in particular by passing to and from induced subgraphs.
+* `SimpleGraph.Walk.IsInducedPath.concat`: extending an induced path by an edge to a new vertex
+  with no other neighbour on the path gives an induced path.
+* `SimpleGraph.Walk.IsInducedPath.isHole_append_reverse`: the closing-up lemma.
+* `SimpleGraph.Walk.IsInducedPath.isHole_concat_concat`: a vertex adjacent to both ends of an
+  induced path of length at least two and to no interior vertex closes it up into a hole.
+* `SimpleGraph.Walk.IsHole.reverse`, `SimpleGraph.Walk.isHole_map_iff`,
+  `SimpleGraph.Walk.isHole_induce_iff`: holes are preserved by reversal and are preserved and
+  reflected by graph embeddings and by passing to and from induced subgraphs.
+* `SimpleGraph.Walk.IsHole.cycleGraph_isIndContained`: a hole of length `n` is an induced copy of
+  `cycleGraph n`.
+
+## References
+
+* M. Chudnovsky, N. Robertson, P. Seymour and R. Thomas, *The strong perfect graph theorem*,
+  Annals of Mathematics 164 (2006), 51–229.
+-/
+
+public section
+
+namespace SimpleGraph
+
+variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {u v w x : V}
+
+namespace Walk
+
+/-! ### Induced paths -/
+
+/-- A walk is an *induced path* if it is a path and it is chordless: two of its vertices are
+adjacent only when they are consecutive on it. -/
+structure IsInducedPath (p : G.Walk u v) : Prop where
+  /-- An induced path is a path. -/
+  isPath : p.IsPath
+  /-- An induced path is chordless. -/
+  isChordless : p.IsChordless
+
+theorem isInducedPath_iff {p : G.Walk u v} : p.IsInducedPath ↔ p.IsPath ∧ p.IsChordless :=
+  ⟨fun h ↦ ⟨h.isPath, h.isChordless⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+
+/-- A walk is an induced path exactly when it is a path whose subgraph is induced. -/
+theorem isInducedPath_iff_isInduced {p : G.Walk u v} :
+    p.IsInducedPath ↔ p.IsPath ∧ p.toSubgraph.IsInduced := by
+  rw [isInducedPath_iff, isInduced_toSubgraph]
+
+@[simp]
+theorem IsInducedPath.nil : (nil : G.Walk u u).IsInducedPath :=
+  ⟨.nil, by simp [isChordless_iff_forall_mem_edges]⟩
+
+theorem _root_.SimpleGraph.Adj.isInducedPath_toWalk (h : G.Adj u v) : h.toWalk.IsInducedPath :=
+  ⟨h.isPath_toWalk, h.isChordless_toWalk⟩
+
+theorem IsInducedPath.reverse {p : G.Walk u v} (hp : p.IsInducedPath) :
+    p.reverse.IsInducedPath :=
+  ⟨hp.isPath.reverse, hp.isChordless.reverse⟩
+
+@[simp]
+theorem isInducedPath_reverse_iff {p : G.Walk u v} :
+    p.reverse.IsInducedPath ↔ p.IsInducedPath :=
+  ⟨fun h ↦ by simpa using h.reverse, IsInducedPath.reverse⟩
+
+/-- A contiguous subwalk of an induced path is an induced path. -/
+theorem IsInducedPath.of_isSubwalk {u' v' : V} {p : G.Walk u v} {q : G.Walk u' v'}
+    (hq : q.IsInducedPath) (h : p.IsSubwalk q) : p.IsInducedPath :=
+  ⟨isPath_of_isSubwalk h hq.isPath, hq.isChordless.of_isSubwalk hq.isPath h⟩
+
+theorem IsInducedPath.takeUntil [DecidableEq V] {p : G.Walk u v} (hp : p.IsInducedPath)
+    (h : w ∈ p.support) : (p.takeUntil w h).IsInducedPath :=
+  hp.of_isSubwalk (p.isSubwalk_takeUntil h)
+
+theorem IsInducedPath.dropUntil [DecidableEq V] {p : G.Walk u v} (hp : p.IsInducedPath)
+    (h : w ∈ p.support) : (p.dropUntil w h).IsInducedPath :=
+  hp.of_isSubwalk (p.isSubwalk_dropUntil h)
+
+theorem IsInducedPath.take {p : G.Walk u v} (hp : p.IsInducedPath) (n : ℕ) :
+    (p.take n).IsInducedPath :=
+  hp.of_isSubwalk (p.isSubwalk_take n)
+
+theorem IsInducedPath.drop {p : G.Walk u v} (hp : p.IsInducedPath) (n : ℕ) :
+    (p.drop n).IsInducedPath :=
+  hp.of_isSubwalk (p.isSubwalk_drop n)
+
+/-- An embedding carries induced paths to induced paths. -/
+theorem IsInducedPath.map (f : G ↪g H) {p : G.Walk u v} (hp : p.IsInducedPath) :
+    (p.map f.toHom).IsInducedPath :=
+  ⟨hp.isPath.map f.injective, hp.isChordless.map f⟩
+
+@[simp]
+theorem isInducedPath_map_iff (f : G ↪g H) {p : G.Walk u v} :
+    (p.map f.toHom).IsInducedPath ↔ p.IsInducedPath :=
+  ⟨fun h ↦ ⟨(isPath_map_iff_of_injective f.injective).1 h.isPath,
+    isChordless_map_iff.1 h.isChordless⟩, IsInducedPath.map f⟩
+
+/-- A walk with all its vertices in `s` is an induced path exactly when its lift to the induced
+subgraph `G[s]` is one. -/
+@[simp]
+theorem isInducedPath_induce_iff {s : Set V} {p : G.Walk u v} (hs : ∀ y ∈ p.support, y ∈ s) :
+    (p.induce s hs).IsInducedPath ↔ p.IsInducedPath := by
+  simpa using (isInducedPath_map_iff (Embedding.induce s) (p := p.induce s hs)).symm
+
+/-- The ends of an induced path are adjacent exactly when the path is a single edge. -/
+theorem IsInducedPath.adj_iff_length_eq_one {p : G.Walk u v} (hp : p.IsInducedPath) :
+    G.Adj u v ↔ p.length = 1 :=
+  ⟨fun h ↦ hp.isPath.length_eq_one_of_mem_edges
+    (hp.isChordless.mem_edges p.start_mem_support p.end_mem_support h), adj_of_length_eq_one⟩
+
+/-- **Extension of induced paths.** Appending to an induced path from `u` to `v` an edge from `v`
+to a new vertex `w` with no other neighbour on the path gives an induced path. -/
+theorem IsInducedPath.concat {p : G.Walk u v} (hp : p.IsInducedPath) (h : G.Adj v w)
+    (hw : w ∉ p.support) (hn : ∀ y ∈ p.support, y ≠ v → ¬G.Adj y w) :
+    (p.concat h).IsInducedPath := by
+  refine ⟨hp.isPath.concat hw h, ?_⟩
+  rw [concat_eq_append]
+  refine hp.isChordless.append_of_forall_mem_support (A := {y | y ∈ p.support ∧ y ≠ v})
+    (B := {w}) h.isChordless_toWalk (fun y hy z hz ↦ hz ▸ hn y hy.1 hy.2) (fun y hy ↦ ?_)
+    (fun y hy ↦ ?_)
+  · exact (eq_or_ne y v).imp (fun hyv ↦ by simp [hyv]) fun hyv ↦ ⟨hy, hyv⟩
+  · simp only [support_cons, support_nil, List.mem_cons, List.not_mem_nil, or_false] at hy
+    rcases hy with rfl | rfl
+    · exact .inl p.end_mem_support
+    · exact .inr rfl
+
+/-! ### Holes -/
+
+/-- A closed walk is a *hole* if it is a chordless cycle of length at least four. A hole of the
+complement `Gᶜ` is an *antihole* of `G`. -/
+structure IsHole (c : G.Walk u u) : Prop where
+  /-- A hole is a cycle. -/
+  isCycle : c.IsCycle
+  /-- A hole is chordless. -/
+  isChordless : c.IsChordless
+  /-- A hole has length at least four. -/
+  four_le_length : 4 ≤ c.length
+
+theorem isHole_iff {c : G.Walk u u} :
+    c.IsHole ↔ c.IsCycle ∧ c.IsChordless ∧ 4 ≤ c.length :=
+  ⟨fun h ↦ ⟨h.isCycle, h.isChordless, h.four_le_length⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2⟩⟩
+
+/-- A closed walk is a hole exactly when it is a cycle of length at least four whose subgraph is
+induced. -/
+theorem isHole_iff_isInduced {c : G.Walk u u} :
+    c.IsHole ↔ c.IsCycle ∧ c.toSubgraph.IsInduced ∧ 4 ≤ c.length := by
+  rw [isHole_iff, isInduced_toSubgraph]
+
+theorem IsHole.reverse {c : G.Walk u u} (hc : c.IsHole) : c.reverse.IsHole :=
+  ⟨hc.isCycle.reverse, hc.isChordless.reverse, by simpa using hc.four_le_length⟩
+
+@[simp]
+theorem isHole_reverse_iff {c : G.Walk u u} : c.reverse.IsHole ↔ c.IsHole :=
+  ⟨fun h ↦ by simpa using h.reverse, IsHole.reverse⟩
+
+/-- An embedding carries holes to holes. -/
+theorem IsHole.map (f : G ↪g H) {c : G.Walk u u} (hc : c.IsHole) : (c.map f.toHom).IsHole :=
+  ⟨hc.isCycle.map f.injective, hc.isChordless.map f, by simpa using hc.four_le_length⟩
+
+@[simp]
+theorem isHole_map_iff (f : G ↪g H) {c : G.Walk u u} : (c.map f.toHom).IsHole ↔ c.IsHole :=
+  ⟨fun h ↦ ⟨(isCycle_map_iff_of_injective f.injective).1 h.isCycle,
+    isChordless_map_iff.1 h.isChordless, by simpa using h.four_le_length⟩, IsHole.map f⟩
+
+/-- A closed walk with all its vertices in `s` is a hole exactly when its lift to the induced
+subgraph `G[s]` is one. -/
+@[simp]
+theorem isHole_induce_iff {s : Set V} {c : G.Walk u u} (hs : ∀ y ∈ c.support, y ∈ s) :
+    (c.induce s hs).IsHole ↔ c.IsHole := by
+  simpa using (isHole_map_iff (Embedding.induce s) (c := c.induce s hs)).symm
+
+/-- A hole of length `n` spans an induced copy of `cycleGraph n`. -/
+theorem IsHole.cycleGraph_isIndContained {c : G.Walk u u} (hc : c.IsHole) :
+    cycleGraph c.length ⊴ G :=
+  hc.isChordless.cycleGraph_isIndContained hc.isCycle
+
+/-- **Closing up two induced paths.** Let `p` and `q` be internally disjoint induced paths between
+two distinct nonadjacent vertices `u` and `v`, with no edge between the interior of `p` and the
+interior of `q`. Then `p` followed by the reverse of `q` is a hole, of length
+`p.length + q.length`. -/
+theorem IsInducedPath.isHole_append_reverse {p q : G.Walk u v} (hp : p.IsInducedPath)
+    (hq : q.IsInducedPath) (huv : u ≠ v) (hadj : ¬G.Adj u v)
+    (hd : p.InternallyDisjoint q) (hpq : ∀ y ∈ p.interior, ∀ z ∈ q.interior, ¬G.Adj y z) :
+    (p.append q.reverse).IsHole := by
+  -- both paths have length at least two, since their ends are distinct and nonadjacent
+  have two_le {r : G.Walk u v} (hr : r.IsInducedPath) : 2 ≤ r.length := by
+    have h0 : r.length ≠ 0 := fun h ↦ huv (r.eq_of_length_eq_zero h)
+    have h1 : r.length ≠ 1 := fun h ↦ hadj (hr.adj_iff_length_eq_one.2 h)
+    lia
+  have hp2 := two_le hp
+  have hq2 := two_le hq
+  -- `p ≠ q`, since `p` has an interior vertex, which `q` does not share
+  have hne : p ≠ q := by
+    rintro rfl
+    obtain ⟨y, hy, hyu, hyv⟩ := p.exists_mem_support_ne_ne huv hadj
+    exact (internallyDisjoint_def.1 hd y hy hy).elim hyu hyv
+  refine ⟨hd.isCycle_append_reverse hp.isPath hq.isPath hne, ?_, by simp; lia⟩
+  · refine hp.isChordless.append_of_forall_mem_support (A := p.interior) (B := q.interior)
+      hq.isChordless.reverse hpq (fun y hy ↦ ?_) (fun y hy ↦ ?_)
+    · obtain rfl | rfl | h := mem_support_iff_eq_or_mem_interior.1 hy
+      exacts [.inl (by simp), .inl (by simp), .inr h]
+    · obtain rfl | rfl | h := mem_support_iff_eq_or_mem_interior.1 hy
+      exacts [.inl (by simp), .inl (by simp), .inr (by simpa using h)]
+
+/-- **Closing up through a vertex.** A vertex `x` outside an induced path `p` of length at least
+two, adjacent to both ends of `p` and to no interior vertex of `p`, closes `p` up into a hole of
+length `p.length + 2`. -/
+theorem IsInducedPath.isHole_concat_concat {p : G.Walk u v} (hp : p.IsInducedPath)
+    (hl : 2 ≤ p.length) (hx : x ∉ p.support) (hux : G.Adj u x) (hvx : G.Adj v x)
+    (hn : ∀ y ∈ p.interior, ¬G.Adj y x) : ((p.concat hvx).concat hux.symm).IsHole := by
+  have huv : u ≠ v := by
+    rintro rfl
+    have := length_eq_zero_iff.2 (isPath_iff_nil.1 hp.isPath)
+    lia
+  have hadj : ¬G.Adj u v := fun h ↦ by have := hp.adj_iff_length_eq_one.1 h; lia
+  -- the path `u x v` is induced, and its interior is `{x}`
+  have hxu : x ≠ u := fun h ↦ hx (h ▸ p.start_mem_support)
+  have hxv : x ≠ v := fun h ↦ hx (h ▸ p.end_mem_support)
+  have hq : (hux.toWalk.concat hvx.symm).IsInducedPath := by
+    refine hux.isInducedPath_toWalk.concat hvx.symm (by simp [huv.symm, hxv.symm]) ?_
+    simp only [Adj.support_toWalk, List.mem_cons, List.not_mem_nil, or_false]
+    rintro y (rfl | rfl) hy
+    exacts [hadj, absurd rfl hy]
+  have hqi (z : V) (hz : z ∈ (hux.toWalk.concat hvx.symm).interior) : z = x := by
+    simp only [mem_interior, support_concat, Adj.support_toWalk, List.cons_append,
+      List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hz
+    obtain ⟨rfl | rfl | rfl, hzu, hzv⟩ := hz
+    exacts [absurd rfl hzu, rfl, absurd rfl hzv]
+  convert hp.isHole_append_reverse hq huv hadj ?_ ?_ using 1
+  · rw [concat_eq_append, concat_eq_append, ← append_assoc]
+    simp
+  · exact internallyDisjoint_iff_disjoint_interior.2 <|
+      Set.disjoint_left.2 fun y hyp hyq ↦ hx (hqi y hyq ▸ (mem_interior.1 hyp).1)
+  · intro y hy z hz
+    exact hqi z hz ▸ hn y hy
+
+end Walk
+
+end SimpleGraph

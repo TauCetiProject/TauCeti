@@ -38,6 +38,8 @@ Bessel potential `x ↦ (1 + ‖c • x‖ ^ 2) ^ r`, together with its multiple
 logarithm `x ↦ log (1 + ‖x‖ ^ 2)` of the squared Japanese bracket, which enters the complex powers
 of the Japanese bracket. So does the exponential `y ↦ exp(i ⟪y, ξ⟫)` of an angular frequency
 `ξ`, which therefore defines a tempered distribution.
+On the real line, so do the functions `x ↦ 1 / (x ± iε)` for `ε ≠ 0`, products of the
+coordinate `x ∓ iε` with `(x² + ε²)⁻¹`.
 
 The derivative `Df` of a function `f` of temperate growth has temperate growth, since the iterated
 derivatives of `Df` are those of `f` shifted by one order. So does each directional derivative
@@ -85,6 +87,8 @@ have temperate growth.
   `0 ≤ a` and `0 < c`.
 * `Function.hasTemperateGrowth_log_one_add_norm_sq`: `x ↦ log (1 + ‖x‖ ^ 2)` has temperate growth.
 * `Function.hasTemperateGrowth_norm_sub_pow`: `y ↦ ‖x - y‖ ^ (2N)` has temperate growth.
+* `Function.hasTemperateGrowth_inv_add_mul_I`, `Function.hasTemperateGrowth_inv_sub_mul_I`:
+  `x ↦ 1 / (x ± iε)` on the real line has temperate growth for `ε ≠ 0`.
 * `Function.HasTemperateGrowth.fderiv`: `Df` has temperate growth.
 * `Function.HasTemperateGrowth.fderiv_apply`: `x ↦ Df(x) v` has temperate growth.
 * `Function.HasTemperateGrowth.continuousLinearMap_comp`: `L ∘ f` has temperate growth for a
@@ -462,6 +466,25 @@ theorem hasTemperateGrowth_log_one_add_norm_sq :
 theorem hasTemperateGrowth_exp_inner_mul_I (ξ : H) :
     (fun y : H ↦ Complex.exp (inner ℝ y ξ * Complex.I)).HasTemperateGrowth :=
   Complex.hasTemperateGrowth_exp_mul_I.comp (by fun_prop)
+
+/-- For `ε ≠ 0`, the function `1 / (x + iε)` on the real line has temperate growth. -/
+theorem hasTemperateGrowth_inv_add_mul_I {ε : ℝ} (hε : ε ≠ 0) :
+    (fun x : ℝ ↦ ((x : ℂ) + ε * Complex.I)⁻¹).HasTemperateGrowth := by
+  have h := (_root_.Complex.hasTemperateGrowth_ofReal.sub (.const (ε * Complex.I))).mul
+    (_root_.Complex.hasTemperateGrowth_ofReal.comp
+      (TauCeti.hasTemperateGrowth_mul_norm_sq_add_rpow (H := ℝ) zero_le_one (pow_pos
+        (abs_pos.2 hε) 2) (-1)))
+  convert h using 1
+  ext x
+  simp only [Pi.mul_apply, Pi.sub_apply, Function.comp_apply, one_mul, Real.norm_eq_abs, sq_abs,
+    Real.rpow_neg_one]
+  rw [Complex.inv_def, Complex.normSq_add_mul_I]
+  simp [sub_eq_add_neg]
+
+/-- For `ε ≠ 0`, the function `1 / (x - iε)` on the real line has temperate growth. -/
+theorem hasTemperateGrowth_inv_sub_mul_I {ε : ℝ} (hε : ε ≠ 0) :
+    (fun x : ℝ ↦ ((x : ℂ) - ε * Complex.I)⁻¹).HasTemperateGrowth := by
+  simpa [sub_eq_add_neg] using hasTemperateGrowth_inv_add_mul_I (neg_ne_zero.2 hε)
 
 /-- An even power `y ↦ ‖x - y‖ ^ (2N)` of the distance to a point has temperate growth. -/
 theorem hasTemperateGrowth_norm_sub_pow (x : H) (N : ℕ) :

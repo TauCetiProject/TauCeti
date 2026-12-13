@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Finsupp.Defs
 public import TauCeti.NumberTheory.HeckeRing.Associativity
+public import TauCeti.NumberTheory.HeckeRing.Degree
 public import TauCeti.NumberTheory.HeckeRing.Multiplicity.Equiv
 
 import Mathlib.Tactic.Group
@@ -29,6 +30,8 @@ every left coset of `H' ∩ g H' g⁻¹` in `H'` meets `H`. Then `HeckeCoset.map
   `HeckeCoset Δ H H ≃ HeckeCoset Δ' H' H'`.
 * `HeckeCosetModule.mapSubgroupLinearEquiv`: the `R`-linear equivalence `𝕋 Δ H R ≃ₗ[R] 𝕋 Δ' H' R`.
 * `HeckeCosetModule.mapSubgroupRingEquiv`: the ring isomorphism `𝕋 Δ H R ≃+* 𝕋 Δ' H' R`.
+* `HeckeCoset.degree_map_of_inf`, `HeckeCosetModule.deg_mapSubgroupRingEquiv`: the bijection
+  and the ring isomorphism preserve degrees.
 
 ## References
 
@@ -91,6 +94,16 @@ noncomputable def mapEquivOfInf : HeckeCoset Δ H H ≃ HeckeCoset Δ' H' H' :=
 theorem mapEquivOfInf_apply (D : HeckeCoset Δ H H) :
     mapEquivOfInf hHP hΔ hΔP hsurj hstab D = D.map hΔ (hHP ▸ inf_le_left) (hHP ▸ inf_le_left) :=
   (rfl)
+
+include hΔP hstab in
+/-- Under `H = H' ⊓ P`, `Δ ≤ P` and the stabilizer condition `hstab`, `HeckeCoset.map` preserves
+degrees: the decomposition quotients correspond by `decompQuotientEquivOfInf`. -/
+theorem degree_map_of_inf (D : HeckeCoset Δ H H) :
+    (D.map hΔ (hHP ▸ inf_le_left) (hHP ▸ inf_le_left)).degree = D.degree := by
+  induction D using HeckeCoset.induction with
+  | h g =>
+    rw [map_mk, degree_mk, degree_mk]
+    exact Nat.card_congr (decompQuotientEquivOfInf hHP (hΔP g.property) (hstab g)).symm
 
 end HeckeCoset
 
@@ -190,6 +203,18 @@ theorem mapSubgroupRingEquiv_symm_single_map (D : HeckeCoset Δ H H) (b : R) :
         (single R (D.map hΔ (hHP ▸ inf_le_left) (hHP ▸ inf_le_left)) b) =
       single R D b :=
   (mapSubgroupRingEquiv R hHP hΔ hΔP hsurj hstab).injective (by simp)
+
+/-- **`mapSubgroupRingEquiv` preserves the degree homomorphism.** -/
+@[simp]
+theorem deg_mapSubgroupRingEquiv (f : 𝕋 Δ H R) :
+    LeftCosetModule.deg Δ' H' R (mapSubgroupRingEquiv R hHP hΔ hΔP hsurj hstab f) =
+      LeftCosetModule.deg Δ H R f := by
+  induction f using HeckeCosetModule.induction_linear with
+  | h0 => simp only [map_zero]
+  | hadd _ _ ih₁ ih₂ => simp only [map_add, ih₁, ih₂]
+  | hsingle D a =>
+    rw [mapSubgroupRingEquiv_single, LeftCosetModule.deg_single, LeftCosetModule.deg_single,
+      HeckeCoset.degree_map_of_inf hHP hΔ hΔP hstab]
 
 end RingEquiv
 

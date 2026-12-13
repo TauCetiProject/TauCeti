@@ -24,17 +24,19 @@ import TauCeti.Geometry.Manifold.Topology
 
 Let `f` be a Morse–Bott function on a compact boundaryless manifold `M`, exhibited by a family
 `i j : S j → M` of critical submanifolds (`TauCeti.IsMorseBottFamily`), and let `g j` be smooth
-fibre metrics on their normal bundles. The negative normal spaces of `S j` relative to `g j` form
-a real vector bundle `ν⁻ j` of rank `r j`, the index of the piece, with orientation local system
-`o(ν⁻ j)` (`TauCeti.VectorBundleOrientationCover.signLocalSystem`). Let `K` be any field. Write
-`bₙ = dim Hₙ(M; K)` and
+fibre metrics on their normal bundles. The negative normal spaces of `S j` relative to `g j` form a
+real vector bundle `ν⁻ j` of rank `r j`, the index of the piece, with orientation local system
+`o(ν⁻ j)` (`TauCeti.VectorBundleOrientationCover.signLocalSystem`). Let `K` be a commutative
+noetherian ring with the rank-nullity property (`HasRankNullity`), such as a field or `ℤ`. Write
+`bₙ = rank Hₙ(M; K)` and
 
-`cₙ = ∑ⱼ dim H_{n - r j}(S j; o(ν⁻ j) ⊗ K)`,
+`cₙ = ∑ⱼ rank H_{n - r j}(S j; o(ν⁻ j) ⊗ K)`,
 
-the sum running over the pieces of index `r j ≤ n`. This file proves the **Morse–Bott
-inequalities** for `b` and `c`: the weak inequalities `bₙ ≤ cₙ`, the strong inequalities
-`bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ cₙ - cₙ₋₁ + ⋯ ± c₀`, Euler's equality in degrees at least `dim M`, the
-polynomial identity `∑ₙ cₙ tⁿ = ∑ₙ bₙ tⁿ + (1 + t) Q(t)` with `Q` having natural number
+the sum running over the pieces of index `r j ≤ n`. Over a field these ranks are dimensions; over
+`ℤ` they are the ranks of finitely generated abelian groups, which do not see torsion. This file
+proves the **Morse–Bott inequalities** for `b` and `c`: the weak inequalities `bₙ ≤ cₙ`, the strong
+inequalities `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ cₙ - cₙ₋₁ + ⋯ ± c₀`, Euler's equality in degrees at least
+`dim M`, the polynomial identity `∑ₙ cₙ tⁿ = ∑ₙ bₙ tⁿ + (1 + t) Q(t)` with `Q` having natural number
 coefficients, and the lacunary principle: if no two consecutive `cₙ` are both nonzero, then
 `bₙ = cₙ` for every `n`. No orientation of the negative normal bundles is assumed: the contribution
 of a piece is its homology twisted by the orientation of its negative normal bundle, which is its
@@ -42,17 +44,17 @@ ordinary homology when that bundle is orientable. For instance, on the real proj
 function `[x : y : z] ↦ (x² + y²) / (x² + y² + z²)` has a minimum at `[0 : 0 : 1]` and a critical
 circle of index `1` on which it is maximal, whose negative normal bundle is a Möbius line. Over `ℚ`
 the circle contributes nothing, as its homology with coefficients in the orientation system of the
-Möbius line vanishes, so `c = (1, 0, 0)` is the sequence of Betti numbers of the plane over `ℚ`;
-its untwisted homology would contribute `t + t²`. Over a field of characteristic two, such as
-`𝔽₂`, the twist disappears: the twisted Betti numbers are the ordinary ones
-(`TauCeti.IsMorseBottFamily.twistedBettiNumber_eq_bettiNumber_of_two_eq_zero`), and the
-inequalities are those of `TauCeti.Geometry.Manifold.Morse.Bott.Inequalities`.
+Möbius line vanishes, so `c = (1, 0, 0)` is the sequence of Betti numbers of the plane over `ℚ`; its
+untwisted homology would contribute `t + t²`. Over a field of characteristic two, such as `𝔽₂`, the
+twist disappears: the twisted Betti numbers are the ordinary ones
+(`TauCeti.IsMorseBottFamily.twistedBettiNumber_eq_bettiNumber_of_two_eq_zero`), and the inequalities
+are those of `TauCeti.Geometry.Manifold.Morse.Bott.Inequalities`.
 
-Over any field, the homology of a band with one critical value `c` is the direct sum, over the
-pieces on the level `c`, of their homologies twisted by the orientation local systems of their
-negative normal bundles and shifted by their indices
+Over any commutative ring, the homology of a band with one critical value `c` is the direct sum,
+over the pieces on the level `c`, of their homologies twisted by the orientation local systems of
+their negative normal bundles and shifted by their indices
 (`TauCeti.IsMorseBottFamily.nonempty_singularHomology_sublevelPair_iso_sigma_twistedHomology`), so
-its dimension is the sum of their twisted Betti numbers
+over `K` its rank is the sum of their twisted Betti numbers
 (`TauCeti.IsMorseBottFamily.finrank_singularHomology_sublevelPair_eq_sum_twistedBettiNumber`).
 The inequalities for the compact manifold `M` are those of the compact band below for regular values
 `a < f < b` outside the range of `f` (`TauCeti.exists_isRegularValue_forall_mem_Ioo`): the band is
@@ -60,16 +62,16 @@ all of `M`, its sublevel pair `(M, ∅)` has the homology of `M`, and it contain
 
 The same inequalities hold for a compact band of a Morse–Bott function on a manifold `M` that need
 not be compact, with a family of pieces that may be infinite. Let `a ≤ b` be regular values of `f`
-with compact band `f⁻¹[a, b]`, write `bₙ = dim Hₙ({f ≤ b}, {f ≤ a}; K)`, which is finite, and let
-`cₙ` be the sum of `dim H_{n - r j}(S j; o(ν⁻ j) ⊗ K)` over the finitely many pieces with values in
+with compact band `f⁻¹[a, b]`, write `bₙ = rank Hₙ({f ≤ b}, {f ≤ a}; K)`, which is finite, and let
+`cₙ` be the sum of `rank H_{n - r j}(S j; o(ν⁻ j) ⊗ K)` over the finitely many pieces with values in
 `(a, b]` and `r j ≤ n`, written as a `finsum`. Then the weak and strong inequalities, Euler's
 equality in degrees at least `dim M`, the polynomial identity and the lacunary principle hold for
 `b` and `c`. The proof is an induction over the finitely many critical values in the band
-(`TauCeti.band_induction_of_finite_image_criticalPoints`). Across a critical band the dimension of
+(`TauCeti.band_induction_of_finite_image_criticalPoints`). Across a critical band the rank of
 the homology is the count
 (`finrank_singularHomology_sublevelPair_eq_finsum_twistedBettiNumber_of_isCriticalBand`), across a
 band without critical points both vanish, and along a triple of levels the alternating sums of
-homology are subadditive while the counts are additive
+ranks of homology are subadditive while the counts are additive
 (`TauCeti.finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_add`).
 This is Milnor's induction over the critical values of a band (Morse Theory, §5), in the form
 Bott uses for Morse–Bott functions. Above the dimension of `M` the counts vanish: a piece of index
@@ -109,7 +111,7 @@ the Thom isomorphisms with twisted and with constant coefficients,
 compact band between regular values on a manifold that need not be compact, the same reduction
 gives the band inequalities with untwisted counts `cₙ = ∑ b_{n - r j}(S j; K)`, over the pieces with
 values in `(a, b]` and `r j ≤ n`, when the negative normal bundles have Thom classes over `K` (the
-`_of_isThomClass` versions) and, over every field, when they are oriented (the `_of_orientation`
+`_of_isThomClass` versions) and, over every such `K`, when they are oriented (the `_of_orientation`
 versions). For a
 Morse function every piece is a point, so `cₙ` is the number of critical points of index `n`
 (`sum_twistedBettiNumber_eq_criticalCount`) and the inequalities are the Morse inequalities.
@@ -128,7 +130,7 @@ systems (in the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubman
 (`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientIso`), whence
 `twistedBettiNumber_congr_metric`.
 So the counts `cₙ` do not depend on the metrics.
-The manifolds, the pieces, the model space `E` of `M` and the coefficient field lie in one
+The manifolds, the pieces, the model space `E` of `M` and the coefficient ring lie in one
 universe. The band computation reads `ν⁻ j` through frames relabelled by `ULift (Fin (r j))`, whose
 model fibre lies in that universe, and the relabelling changes neither the orientation local system
 nor its homology
@@ -138,13 +140,13 @@ nor its homology
 
 In the namespace `TauCeti.IsMorseBottFamily`:
 
-* `twistedBettiNumber`: the twisted Betti numbers `dim Hₖ(S j; o(ν⁻ j) ⊗ K)` of the pieces.
+* `twistedBettiNumber`: the twisted Betti numbers `rank Hₖ(S j; o(ν⁻ j) ⊗ K)` of the pieces.
 * `twistedBettiNumber_congr_metric`: the twisted Betti numbers do not depend on the fibre metrics.
 * `twistedBettiNumber_eq_zero_of_finrank_lt`: the twisted Betti numbers of a piece vanish above
   its dimension.
 * `finrank_singularHomology_sublevelPair_eq_finsum_twistedBettiNumber_of_isCriticalBand`: on a
-  manifold that need not be compact, the dimension of the homology of a critical band.
-* `finrank_singularHomology_sublevelPair_eq_sum_twistedBettiNumber`: the dimension of the
+  manifold that need not be compact, the rank of the homology of a critical band.
+* `finrank_singularHomology_sublevelPair_eq_sum_twistedBettiNumber`: the rank of the
   homology of a band with a single critical value.
 * `bettiNumber_le_sum_twistedBettiNumber`,
   `sum_range_neg_one_pow_mul_bettiNumber_le_sum_twistedBettiNumber`,
@@ -152,15 +154,15 @@ In the namespace `TauCeti.IsMorseBottFamily`:
   `exists_sum_range_monomial_sum_twistedBettiNumber_eq_add_mul`: the weak and strong
   Morse–Bott inequalities, Euler's equality and the Morse–Bott polynomial identity with
   coefficients twisted by the orientation local systems of the negative normal bundles, over every
-  field.
+  commutative noetherian ring with the rank-nullity property, such as a field or `ℤ`.
 * `twistedBettiNumber_eq_bettiNumber_of_isThomClass`,
   `twistedBettiNumber_eq_bettiNumber_of_orientation`,
   `twistedBettiNumber_eq_bettiNumber_of_simplyConnectedSpace` and
   `twistedBettiNumber_eq_bettiNumber_of_two_eq_zero`: the twisted Betti numbers of a piece are its
   ordinary Betti numbers when its negative normal bundle has a Thom class, when that bundle is
   oriented, when the piece is simply connected, and in characteristic two.
-* `twistedBettiNumber_zero`: away from characteristic two, the zeroth twisted Betti number of a
-  piece detects the orientability of its negative normal bundle.
+* `twistedBettiNumber_zero`: over a field not of characteristic two, the zeroth twisted Betti
+  number of a piece detects the orientability of its negative normal bundle.
 * `sum_twistedBettiNumber_eq_morseBottCount_of_orientation` and
   `sum_twistedBettiNumber_eq_criticalCount`: with oriented negative normal bundles the twisted
   counts are the Morse–Bott counts, and for a Morse function they are the critical counts.
@@ -187,12 +189,13 @@ In the namespace `TauCeti.IsMorseBottFamily`:
   need not be compact, the homology of a critical band and, for a compact band between regular
   values, the weak and strong Morse–Bott inequalities, Euler's equality and the polynomial identity
   with untwisted coefficients, when the negative normal bundles have Thom classes over `K`.
-* the same with `_of_orientation` in place of `_of_isThomClass`: the same over every field, such as
-  `ℚ`, when the negative normal bundles are oriented.
+* the same with `_of_orientation` in place of `_of_isThomClass`: the same over every such `K`,
+  such as `ℚ` or `ℤ`, when the negative normal bundles are oriented.
 * `finrank_singularHomology_sublevelPair_eq_finsum_of_orientation_of_even` and
   `finrank_singularHomology_sublevelPair_eq_zero_of_odd_of_orientation_of_even`: perfection of a
-  compact band over every field, and vanishing of its odd relative Betti numbers, when the negative
-  normal bundles are oriented and the pieces have even index and vanishing odd Betti numbers.
+  compact band over every such `K`, and vanishing of its odd relative Betti numbers, when the
+  negative normal bundles are oriented and the pieces have even index and vanishing odd Betti
+  numbers.
 
 ## References
 
@@ -244,9 +247,13 @@ variable {E M : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
       fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
     ∀ j, HasLocalSubbundleFrames (P j) (Fin (r j))
       ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric))
-  (K : Type u) [Field K]
+  (K : Type u)
 
 include hV
+
+section CommRing
+
+variable [CommRing K]
 
 omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [Fintype ι]
   [∀ j, (J j).Boundaryless] in
@@ -254,7 +261,7 @@ omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [Fintype ι]
 `i j : S j → M` exhibit `f` as a Morse–Bott function, let `g j` be smooth fibre metrics on the
 normal bundles of the pieces, and let the negative normal spaces relative to `g j` have local frames
 of size `r j`, so that they form the negative normal bundle `ν⁻ j` of rank `r j`. This is
-`dim Hₖ(S j; o(ν⁻ j) ⊗ K)`, the dimension of the homology of `S j` with coefficients in the
+`rank Hₖ(S j; o(ν⁻ j) ⊗ K)`, the rank of the homology of `S j` with coefficients in the
 orientation local system `o(ν⁻ j)` of `ν⁻ j`. -/
 def twistedBettiNumber (j : ι) (k : ℕ) : ℕ :=
   letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
@@ -278,7 +285,7 @@ def twistedBettiNumber (j : ι) (k : ℕ) : ℕ :=
 
 omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [Fintype ι]
   [∀ j, (J j).Boundaryless] in
-/-- The twisted Betti number `dim Hₖ(S j; o(ν⁻ j) ⊗ K)` is the dimension of the twisted homology
+/-- The twisted Betti number `rank Hₖ(S j; o(ν⁻ j) ⊗ K)` is the rank of the twisted homology
 of `S j` with coefficients in the orientation local system of `ν⁻ j`. -/
 theorem twistedBettiNumber_def (j : ι) (k : ℕ) :
     h.twistedBettiNumber hn hdim g hV K j k =
@@ -308,7 +315,7 @@ omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [Fintype ι]
   [∀ j, (J j).Boundaryless] in
 /-- **The twisted Betti numbers do not depend on the fibre metrics.** For two families `g` and
 `g'` of smooth fibre metrics on the normal bundles of the pieces, each making the negative normal
-spaces a vector bundle of rank `r j`, the twisted Betti numbers `dim Hₖ(S j; o(ν⁻ j) ⊗ K)`
+spaces a vector bundle of rank `r j`, the twisted Betti numbers `rank Hₖ(S j; o(ν⁻ j) ⊗ K)`
 computed from `g` and from `g'` agree. The negative normal bundles of `g` and `g'` are different
 subbundles, but they are isomorphic, so their orientation local systems are isomorphic. -/
 theorem twistedBettiNumber_congr_metric
@@ -342,7 +349,7 @@ omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [Fintype ι]
   [∀ j, (J j).Boundaryless] in
 /-- **The twisted Betti numbers in characteristic two.** If `2 = 0` in `K`, as for `K = 𝔽₂`, the
 orientation local system of every bundle is constant, so
-`dim Hₖ(S j; o(ν⁻ j) ⊗ K) = bₖ(S j; K)` for every piece, oriented or not. -/
+`rank Hₖ(S j; o(ν⁻ j) ⊗ K) = bₖ(S j; K)` for every piece, oriented or not. -/
 theorem twistedBettiNumber_eq_bettiNumber_of_two_eq_zero (h2 : (2 : K) = 0) (j : ι) (k : ℕ) :
     h.twistedBettiNumber hn hdim g hV K j k = bettiNumber K (S j) k := by
   let _ : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
@@ -358,8 +365,8 @@ theorem twistedBettiNumber_eq_bettiNumber_of_two_eq_zero (h2 : (2 : K) = 0) (j :
 
 omit [SecondCountableTopology M] [CompactSpace M] [Fintype ι] in
 /-- **The twisted Betti numbers of a piece vanish above its dimension.** For a piece `S j` modelled
-on `E' j`, compact or not, `dim Hₖ(S j; o(ν⁻ j) ⊗ K) = 0` for every `k > dim S j`. -/
-theorem twistedBettiNumber_eq_zero_of_finrank_lt (j : ι) {k : ℕ}
+on `E' j`, compact or not, `rank Hₖ(S j; o(ν⁻ j) ⊗ K) = 0` for every `k > dim S j`. -/
+theorem twistedBettiNumber_eq_zero_of_finrank_lt [Nontrivial K] (j : ι) {k : ℕ}
     (hk : finrank ℝ (E' j) < k) : h.twistedBettiNumber hn hdim g hV K j k = 0 := by
   let _ : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
     fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
@@ -385,8 +392,10 @@ include h in
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [CompactSpace M]
   [Fintype ι] [∀ j, FiniteDimensional ℝ (E' j)] hV in
 /-- A piece whose image lies in a compact set is compact, so it has finite CW type and its homology
-with coefficients in a local system of finite-dimensional vector spaces is finite-dimensional. -/
-private theorem finite_twistedHomology_of_range_subset {C : Set M} (hC : IsCompact C) {j : ι}
+with coefficients in a local system of finitely generated modules over a noetherian ring is
+finitely generated. -/
+private theorem finite_twistedHomology_of_range_subset [IsNoetherianRing K] {C : Set M}
+    (hC : IsCompact C) {j : ι}
     (hj : range (i j) ⊆ C) (L : LocalCoefficientSystem.{u, u, u} K (TopCat.of (S j)))
     [∀ x, Module.Finite K (L.obj x)] (k : ℕ) : Module.Finite K (L.twistedHomology k) := by
   have : CompactSpace (S j) := h.compactSpace_of_range_subset hC hj
@@ -396,10 +405,10 @@ private theorem finite_twistedHomology_of_range_subset {C : Set M} (hC : IsCompa
 
 omit [CompactSpace M] [Fintype ι] in
 /-- Across a critical band, on a manifold that need not be compact, the homology is
-finite-dimensional and its dimension is the sum of the twisted Betti numbers of the pieces in the
+finitely generated and its rank is the sum of the twisted Betti numbers of the pieces in the
 band, shifted by their indices. Both facts come from one identification with a finite coproduct. -/
-private theorem finite_and_finrank_singularHomology_sublevelPair_of_isCriticalBand {s t : ℝ}
-    (hst : IsCriticalBand I f s t) (n : ℕ) :
+private theorem finite_and_finrank_singularHomology_sublevelPair_of_isCriticalBand
+    [IsNoetherianRing K] [HasRankNullity.{u} K] {s t : ℝ} (hst : IsCriticalBand I f s t) (n : ℕ) :
     Module.Finite K ((sublevelPair f hst.lt.le).singularHomology (ModuleCat.of K K) n :
         ModuleCat K) ∧
       finrank K ((sublevelPair f hst.lt.le).singularHomology (ModuleCat.of K K) n :
@@ -438,7 +447,7 @@ private theorem finite_and_finrank_singularHomology_sublevelPair_of_isCriticalBa
     twistedHomology (signLocalSystem (ULift (Fin (r j)) → ℝ) (V j) K
       ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
       (n - Fintype.card (ULift (Fin (r j))))
-  -- Each summand is finite-dimensional: it is the twisted homology of a compact piece.
+  -- Each summand is finitely generated: it is the twisted homology of a compact piece.
   have (j : {j // p j}) : Module.Finite K (W j) :=
     h.finite_twistedHomology_of_range_subset K hst.isCompact
       (range_subset_iff.2 fun x ↦ Ioc_subset_Icc_self (j.property.1 x)) _ _
@@ -456,17 +465,18 @@ private theorem finite_and_finrank_singularHomology_sublevelPair_of_isCriticalBa
       fun v ↦ subbundleTotalSpaceModelHomeomorph_apply _ _ _ _ v), hcard, twistedBettiNumber_def]
 
 omit [CompactSpace M] [Fintype ι] in
-/-- **The homology of a critical band of a Morse–Bott function, with twisted coefficients.** Let
-the family `i j : S j → M` exhibit `f` as a Morse–Bott function on a boundaryless manifold, not
+/-- **The homology of a critical band of a Morse–Bott function, with twisted coefficients.** Let the
+family `i j : S j → M` exhibit `f` as a Morse–Bott function on a boundaryless manifold, not
 necessarily compact, let `g j` be smooth fibre metrics on the normal bundles of the pieces, and let
 the negative normal spaces relative to `g j` have local frames of size `r j`, so that they form the
-negative normal bundle `ν⁻ j` of rank `r j`. Let `K` be any field and `f⁻¹[s, t]` a critical band
-of `f` (`TauCeti.IsCriticalBand`). Then
-`dim Hₙ({f ≤ t}, {f ≤ s}; K) = ∑ dim H_{n - r j}(S j; o(ν⁻ j) ⊗ K)`, the sum running over the
-finitely many pieces with values in `(s, t]` and `r j ≤ n`, where `o(ν⁻ j)` is the orientation
-local system of `ν⁻ j`. -/
+negative normal bundle `ν⁻ j` of rank `r j`. Let `K` be a commutative noetherian ring with the
+rank-nullity property (`HasRankNullity`), such as a field or `ℤ`, and `f⁻¹[s, t]` a critical band of
+`f` (`TauCeti.IsCriticalBand`). Then
+`rank Hₙ({f ≤ t}, {f ≤ s}; K) = ∑ rank H_{n - r j}(S j; o(ν⁻ j) ⊗ K)`, the sum running over the
+finitely many pieces with values in `(s, t]` and `r j ≤ n`, where `o(ν⁻ j)` is the orientation local
+system of `ν⁻ j`. -/
 theorem finrank_singularHomology_sublevelPair_eq_finsum_twistedBettiNumber_of_isCriticalBand
-    {s t : ℝ} (hst : IsCriticalBand I f s t) (n : ℕ) :
+    [IsNoetherianRing K] [HasRankNullity.{u} K] {s t : ℝ} (hst : IsCriticalBand I f s t) (n : ℕ) :
     finrank K ((sublevelPair f hst.lt.le).singularHomology (ModuleCat.of K K) n :
         ModuleCat K) =
       ∑ᶠ j ∈ {j | (∀ x, f (i j x) ∈ Ioc s t) ∧ r j ≤ n},
@@ -474,18 +484,19 @@ theorem finrank_singularHomology_sublevelPair_eq_finsum_twistedBettiNumber_of_is
   (finite_and_finrank_singularHomology_sublevelPair_of_isCriticalBand hn h hdim g hV K hst n).2
 
 open scoped Classical in
-/-- **The homology of a critical band of a Morse–Bott function, with twisted coefficients.** Let
-the family `i j : S j → M` exhibit `f` as a Morse–Bott function on a compact boundaryless manifold,
-let `g j` be smooth fibre metrics on the normal bundles of the pieces, and let the negative normal
+/-- **The homology of a critical band of a Morse–Bott function, with twisted coefficients.** Let the
+family `i j : S j → M` exhibit `f` as a Morse–Bott function on a compact boundaryless manifold, let
+`g j` be smooth fibre metrics on the normal bundles of the pieces, and let the negative normal
 spaces relative to `g j` have local frames of size `r j`, so that they form the negative normal
-bundle `ν⁻ j` of rank `r j`. Let `K` be any field, and let `a < c < b` be such that `c` is the
-only critical value of `f` in `[a, b]`. Then
-`dim Hₙ({f ≤ b}, {f ≤ a}; K) = ∑ dim H_{n - r j}(S j; o(ν⁻ j) ⊗ K)`, the sum running over the
+bundle `ν⁻ j` of rank `r j`. Let `K` be a commutative noetherian ring with the rank-nullity property
+(`HasRankNullity`), such as a field or `ℤ`, and let `a < c < b` be such that `c` is the only
+critical value of `f` in `[a, b]`. Then
+`rank Hₙ({f ≤ b}, {f ≤ a}; K) = ∑ rank H_{n - r j}(S j; o(ν⁻ j) ⊗ K)`, the sum running over the
 pieces on the level `f = c` with `r j ≤ n`, where `o(ν⁻ j)` is the orientation local system of
 `ν⁻ j`. If `c` is not a critical value, the sum is empty. -/
-theorem finrank_singularHomology_sublevelPair_eq_sum_twistedBettiNumber {a b c : ℝ}
-    (hac : a < c) (hcb : c < b) (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc a b → f x = c)
-    (n : ℕ) :
+theorem finrank_singularHomology_sublevelPair_eq_sum_twistedBettiNumber [IsNoetherianRing K]
+    [HasRankNullity.{u} K] {a b c : ℝ} (hac : a < c) (hcb : c < b)
+    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc a b → f x = c) (n : ℕ) :
     finrank K ((sublevelPair f (hac.trans hcb).le).singularHomology (ModuleCat.of K K) n :
         ModuleCat K) =
       ∑ j with (∀ s, f (i j s) = c) ∧ r j ≤ n, h.twistedBettiNumber hn hdim g hV K j (n - r j) := by
@@ -505,7 +516,7 @@ omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [Fintype ι]
   [∀ j, (J j).Boundaryless] in
 /-- **The twisted Betti numbers of a piece with an oriented negative normal bundle.** If the
 negative normal bundle `ν⁻ j` of the piece `S j` is oriented, then
-`dim Hₖ(S j; o(ν⁻ j) ⊗ K) = bₖ(S j; K)`: the orientation trivializes the orientation local
+`rank Hₖ(S j; o(ν⁻ j) ⊗ K) = bₖ(S j; K)`: the orientation trivializes the orientation local
 system. -/
 theorem twistedBettiNumber_eq_bettiNumber_of_orientation (j : ι)
     (o : (h.isNondegenerateCriticalSubmanifold j).NegativeNormalBundleOrientation hn h.contMDiff
@@ -529,7 +540,7 @@ omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [Fintype ι]
   [∀ j, (J j).Boundaryless] in
 /-- **The twisted Betti numbers of a piece whose negative normal bundle has a Thom class.** If the
 negative normal bundle `ν⁻ j` of the piece `S j` has a Thom class with coefficients in `K`, then
-`dim Hₖ(S j; o(ν⁻ j) ⊗ K) = bₖ(S j; K)`
+`rank Hₖ(S j; o(ν⁻ j) ⊗ K) = bₖ(S j; K)`
 (`TauCeti.VectorBundleOrientationCover.finrank_twistedHomology_signLocalSystem_of_isThomClass`). -/
 theorem twistedBettiNumber_eq_bettiNumber_of_isThomClass (j : ι)
     (hu : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
@@ -560,7 +571,7 @@ omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [Fintype ι]
   [∀ j, (J j).Boundaryless] in
 /-- **The twisted Betti numbers of a simply connected piece.** Over a simply connected piece
 `S j`, for instance a point, the negative normal bundle is orientable, so
-`dim Hₖ(S j; o(ν⁻ j) ⊗ K) = bₖ(S j; K)`. -/
+`rank Hₖ(S j; o(ν⁻ j) ⊗ K) = bₖ(S j; K)`. -/
 theorem twistedBettiNumber_eq_bettiNumber_of_simplyConnectedSpace (j : ι)
     [SimplyConnectedSpace (S j)] (k : ℕ) :
     h.twistedBettiNumber hn hdim g hV K j k = bettiNumber K (S j) k :=
@@ -568,11 +579,58 @@ theorem twistedBettiNumber_eq_bettiNumber_of_simplyConnectedSpace (j : ι)
     ((h.isNondegenerateCriticalSubmanifold j).nonempty_negativeNormalBundleOrientation hn
       h.contMDiff (hdim j) (g j) _).some k
 
+omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [∀ j, (J j).Boundaryless] in
+/-- **The twisted count of oriented negative normal bundles is the Morse–Bott count.** If the
+negative normal bundle of every piece is oriented, then the coefficient
+`∑ rank H_{n - r j}(S j; o(ν⁻ j) ⊗ K)` of `tⁿ` in the twisted Morse–Bott polynomial, the sum running
+over the pieces with `r j ≤ n`, is the Morse–Bott count `∑ b_{n - r j}(S j; K)`
+(`TauCeti.IsMorseBottFamily.morseBottCount`), the index of each piece being the rank `r j` of its
+negative normal bundle. -/
+theorem sum_twistedBettiNumber_eq_morseBottCount_of_orientation
+    (o : ∀ j, (h.isNondegenerateCriticalSubmanifold j).NegativeNormalBundleOrientation hn
+      h.contMDiff (hdim j) (g j)
+      ((h.isNondegenerateCriticalSubmanifold j).manifoldMorseIndex_eq_of_hasLocalSubbundleFrames hn
+        _ (hV j)))
+    (n : ℕ) :
+    (∑ p with r p ≤ n, h.twistedBettiNumber hn hdim g hV K p (n - r p) : ℕ∞) =
+      h.morseBottCount K n := by
+  have hr (p : ι) : h.index p = r p :=
+    (h.index_def p).trans <|
+      (h.isNondegenerateCriticalSubmanifold p).manifoldMorseIndex_eq_of_hasLocalSubbundleFrames hn _
+        (hV p) _
+  simp only [h.morseBottCount_eq_sum, hr, Nat.cast_sum,
+    h.twistedBettiNumber_eq_bettiNumber_of_orientation hn hdim g hV K _ (o _)]
+
+omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [∀ j, (J j).Boundaryless] in
+/-- **The twisted count of a Morse function is its critical count.** If the Morse–Bott function
+`f` is a Morse function, every piece is a point, whose negative normal bundle is orientable, so the
+coefficient `∑ rank H_{n - r j}(S j; o(ν⁻ j) ⊗ K)` of `tⁿ` in the twisted Morse–Bott polynomial is
+the number of critical points of `f` of index `n`: the twisted Morse–Bott inequalities specialize to
+the Morse inequalities. -/
+theorem sum_twistedBettiNumber_eq_criticalCount [StrongRankCondition K] (hf : IsMorse I f)
+    (n : ℕ) :
+    (∑ p with r p ≤ n, h.twistedBettiNumber hn hdim g hV K p (n - r p) : ℕ∞) =
+      criticalCount I f n := by
+  have (p : ι) : SimplyConnectedSpace (S p) := by
+    have := h.subsingleton_of_isMorse hf p
+    have := h.nonempty p
+    infer_instance
+  rw [← h.morseBottCount_eq_criticalCount K hf n]
+  exact h.sum_twistedBettiNumber_eq_morseBottCount_of_orientation hn hdim g hV K
+    (fun p ↦ ((h.isNondegenerateCriticalSubmanifold p).nonempty_negativeNormalBundleOrientation hn
+      h.contMDiff (hdim p) (g p) _).some) n
+
+end CommRing
+
+section Field
+
+variable [Field K]
+
 open scoped Classical in
 omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [Fintype ι]
   [∀ j, (J j).Boundaryless] in
 /-- **The twist in degree zero.** If `2 ≠ 0` in `K`, the zeroth twisted Betti number
-`dim H₀(S j; o(ν⁻ j) ⊗ K)` of a piece is `1` when its negative normal bundle `ν⁻ j` is orientable
+`rank H₀(S j; o(ν⁻ j) ⊗ K)` of a piece is `1` when its negative normal bundle `ν⁻ j` is orientable
 and `0` when it is not, whereas its ordinary zeroth Betti number is `1`, the piece being connected.
 So over `ℚ` a piece of index `r j` whose negative normal bundle is not orientable, such as a
 critical circle with a Möbius negative line, contributes nothing in degree `r j`. -/
@@ -596,45 +654,7 @@ theorem twistedBettiNumber_zero (h2 : (2 : K) ≠ 0) (j : ι) :
   rw [twistedBettiNumber_def]
   exact VectorBundleOrientationCover.finrank_twistedHomology_zero_signLocalSystem _ h2
 
-omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [∀ j, (J j).Boundaryless] in
-/-- **The twisted count of oriented negative normal bundles is the Morse–Bott count.** If the
-negative normal bundle of every piece is oriented, then the coefficient
-`∑ dim H_{n - r j}(S j; o(ν⁻ j) ⊗ K)` of `tⁿ` in the twisted Morse–Bott polynomial, the sum running
-over the pieces with `r j ≤ n`, is the Morse–Bott count `∑ b_{n - r j}(S j; K)`
-(`TauCeti.IsMorseBottFamily.morseBottCount`), the index of each piece being the rank `r j` of its
-negative normal bundle. -/
-theorem sum_twistedBettiNumber_eq_morseBottCount_of_orientation
-    (o : ∀ j, (h.isNondegenerateCriticalSubmanifold j).NegativeNormalBundleOrientation hn
-      h.contMDiff (hdim j) (g j)
-      ((h.isNondegenerateCriticalSubmanifold j).manifoldMorseIndex_eq_of_hasLocalSubbundleFrames hn
-        _ (hV j)))
-    (n : ℕ) :
-    (∑ p with r p ≤ n, h.twistedBettiNumber hn hdim g hV K p (n - r p) : ℕ∞) =
-      h.morseBottCount K n := by
-  have hr (p : ι) : h.index p = r p :=
-    (h.index_def p).trans <|
-      (h.isNondegenerateCriticalSubmanifold p).manifoldMorseIndex_eq_of_hasLocalSubbundleFrames hn _
-        (hV p) _
-  simp only [h.morseBottCount_eq_sum, hr, Nat.cast_sum,
-    h.twistedBettiNumber_eq_bettiNumber_of_orientation hn hdim g hV K _ (o _)]
-
-omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [∀ j, (J j).Boundaryless] in
-/-- **The twisted count of a Morse function is its critical count.** If the Morse–Bott function
-`f` is a Morse function, every piece is a point, whose negative normal bundle is orientable, so the
-coefficient `∑ dim H_{n - r j}(S j; o(ν⁻ j) ⊗ K)` of `tⁿ` in the twisted Morse–Bott polynomial is
-the number of critical points of `f` of index `n`: the twisted Morse–Bott inequalities specialize to
-the Morse inequalities. -/
-theorem sum_twistedBettiNumber_eq_criticalCount (hf : IsMorse I f) (n : ℕ) :
-    (∑ p with r p ≤ n, h.twistedBettiNumber hn hdim g hV K p (n - r p) : ℕ∞) =
-      criticalCount I f n := by
-  have (p : ι) : SimplyConnectedSpace (S p) := by
-    have := h.subsingleton_of_isMorse hf p
-    have := h.nonempty p
-    infer_instance
-  rw [← h.morseBottCount_eq_criticalCount K hf n]
-  exact h.sum_twistedBettiNumber_eq_morseBottCount_of_orientation hn hdim g hV K
-    (fun p ↦ ((h.isNondegenerateCriticalSubmanifold p).nonempty_negativeNormalBundleOrientation hn
-      h.contMDiff (hdim p) (g p) _).some) n
+end Field
 
 end TauCeti.IsMorseBottFamily
 
@@ -680,7 +700,7 @@ homology group `H_{n - |κ j|}(S j; o(ν⁻ j) ⊗ K)` of a piece with values in
 most `n` lies in `Q`, then so does `Hₙ({f ≤ b}, {f ≤ a}; K)`. No orientation of the bundles `ν⁻ j`
 is assumed.
 
-This is the counterpart over any ring of the weak inequality for a compact band over a field
+This is the counterpart for Serre classes of the weak inequality between ranks for a compact band
 (`TauCeti.IsMorseBottFamily.finrank_singularHomology_sublevelPair_le_finsum_twistedBettiNumber`).
 -/
 theorem prop_singularHomology_sublevelPair_of_forall_prop_twistedHomology
@@ -771,10 +791,10 @@ class of `K`-modules, for instance the zero modules. If every twisted homology g
 `H_{n - |κ j|}(S j; o(ν⁻ j) ⊗ K)` of a piece of index at most `n` lies in `Q`, then so does
 `Hₙ(M; K)`. No orientation of the bundles `ν⁻ j` is assumed.
 
-This is the counterpart over any ring of the weak inequality `bₙ ≤ cₙ` over a field
+This is the counterpart for Serre classes of the weak inequality `bₙ ≤ cₙ` between ranks
 (`TauCeti.IsMorseBottFamily.bettiNumber_le_sum_twistedBettiNumber`). Over `ℤ` the twisted groups
 can be nonzero torsion groups, such as `H₀(S¹; o(ν⁻)) ≅ ℤ/2` for a critical circle with Möbius
-negative normal line, which the twisted Betti numbers over `ℚ` do not see. -/
+negative normal line, which the twisted Betti numbers, being ranks, do not see. -/
 theorem prop_singularHomology_of_forall_prop_twistedHomology [CompactSpace M]
     (Q : ObjectProperty (ModuleCat.{u} K)) [Q.IsSerreClass] (n : ℕ)
     (hQ : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
@@ -841,11 +861,12 @@ variable {E M : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
       fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
     ∀ j, HasLocalSubbundleFrames (P j) (Fin (r j))
       ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric))
-  (K : Type u) [Field K]
+  (K : Type u) [CommRing K] [IsNoetherianRing K] [HasRankNullity.{u} K]
 
 include hV
 
-omit [T2Space M] [SecondCountableTopology M] [∀ j, (J j).Boundaryless] in
+omit [T2Space M] [SecondCountableTopology M] [∀ j, (J j).Boundaryless] [IsNoetherianRing K]
+  [HasRankNullity.{u} K] in
 /-- The twisted count of a band is additive along `a ≤ m ≤ b`: a piece takes a single value, so a
 piece with values in `(a, b]` has all its values in `(a, m]` or all of them in `(m, b]`. -/
 private theorem finsum_twistedBettiNumber_add {a m b : ℝ} (ham : a ≤ m) (hmb : m ≤ b)
@@ -878,7 +899,7 @@ private theorem finsum_twistedBettiNumber_add {a m b : ℝ} (ham : a ≤ m) (hmb
     obtain ⟨x₀⟩ := h.nonempty j
     exact (h₁.1 x₀).2.not_gt (h₂.1 x₀).1
 
-omit [SecondCountableTopology M] in
+omit [SecondCountableTopology M] [IsNoetherianRing K] in
 /-- Above the dimension of `M` the twisted count of a band vanishes: a piece of index `r j` and
 dimension `d` has `r j + d ≤ dim M`, and its twisted homology vanishes above `d`. -/
 private theorem finsum_twistedBettiNumber_eq_zero {a b : ℝ} {n : ℕ} (hdimn : finrank ℝ E < n) :
@@ -899,7 +920,7 @@ private theorem finsum_twistedBettiNumber_eq_zero {a b : ℝ} {n : ℕ} (hdimn :
 /-- Finiteness and the strong twisted Morse–Bott inequalities for a compact band between regular
 values, by induction over its critical values: across a band without critical points both sides
 vanish, across a critical band they agree, and along a triple of levels the alternating sums of
-homology are subadditive while the counts are additive. -/
+ranks are subadditive while the counts are additive. -/
 private theorem finite_and_sum_range_le {a b : ℝ} (hab : a ≤ b)
     (hcompact : IsCompact (f ⁻¹' Icc a b)) (ha : IsRegularValue I 𝓘(ℝ) f a)
     (hb : IsRegularValue I 𝓘(ℝ) f b) (n : ℕ) :
@@ -936,7 +957,7 @@ private theorem finite_and_sum_range_le {a b : ℝ} (hab : a ≤ b)
     refine ⟨ModuleCat.finite_of_isZero (hzero n), ?_⟩
     simp only [hc, ModuleCat.finrank_eq_zero_of_isZero (hzero _), Nat.cast_zero, mul_zero,
       Finset.sum_const_zero, le_refl]
-  · -- Across a critical band the dimensions are the counts.
+  · -- Across a critical band the ranks are the counts.
     intro s t hst n
     refine ⟨(finite_and_finrank_singularHomology_sublevelPair_of_isCriticalBand hn h hdim g hV K
       hst n).1, le_of_eq (Finset.sum_congr rfl fun k _ ↦ ?_)⟩
@@ -954,23 +975,25 @@ variable {a b : ℝ} (hab : a ≤ b) (hcompact : IsCompact (f ⁻¹' Icc a b))
   (ha : IsRegularValue I 𝓘(ℝ) f a) (hb : IsRegularValue I 𝓘(ℝ) f b)
 include hcompact ha hb
 
-/-- **The homology of a compact band of a Morse–Bott function is finite-dimensional.** Let the
+/-- **The homology of a compact band of a Morse–Bott function is finitely generated.** Let the
 family `i j : S j → M` exhibit `f` as a Morse–Bott function on a boundaryless manifold `M`, not
 necessarily compact, let `g j` be smooth fibre metrics on the normal bundles of the pieces, and let
-the negative normal spaces relative to `g j` have local frames of size `r j`. Let `K` be any field,
-and let `a ≤ b` be regular values of `f` with compact band `f⁻¹[a, b]`. Then
-`Hₙ({f ≤ b}, {f ≤ a}; K)` is finite-dimensional for every `n`. -/
+the negative normal spaces relative to `g j` have local frames of size `r j`. Let `K` be a
+commutative noetherian ring with the rank-nullity property (`HasRankNullity`), such as a field or
+`ℤ`, and let `a ≤ b` be regular values of `f` with compact band `f⁻¹[a, b]`. Then
+`Hₙ({f ≤ b}, {f ≤ a}; K)` is finitely generated for every `n`. -/
 theorem finite_singularHomology_sublevelPair (n : ℕ) :
     Module.Finite K ((sublevelPair f hab).singularHomology (ModuleCat.of K K) n : ModuleCat K) :=
   (h.finite_and_sum_range_le hn hdim g hV K hab hcompact ha hb n).1
 
 /-- **The strong twisted Morse–Bott inequalities for a compact band.** Let the family
-`i j : S j → M` exhibit `f` as a Morse–Bott function on a boundaryless manifold `M`, not
-necessarily compact, let `g j` be smooth fibre metrics on the normal bundles of the pieces, and let
-the negative normal spaces relative to `g j` have local frames of size `r j`, so that they form the
-negative normal bundle `ν⁻ j` of rank `r j`. Let `K` be any field, and let `a ≤ b` be regular values
-of `f` with compact band `f⁻¹[a, b]`. Write `bₖ = dim Hₖ({f ≤ b}, {f ≤ a}; K)` and
-`cₖ = ∑ dim H_{k - r j}(S j; o(ν⁻ j) ⊗ K)`, the sum running over the finitely many pieces with
+`i j : S j → M` exhibit `f` as a Morse–Bott function on a boundaryless manifold `M`, not necessarily
+compact, let `g j` be smooth fibre metrics on the normal bundles of the pieces, and let the negative
+normal spaces relative to `g j` have local frames of size `r j`, so that they form the negative
+normal bundle `ν⁻ j` of rank `r j`. Let `K` be a commutative noetherian ring with the rank-nullity
+property (`HasRankNullity`), such as a field or `ℤ`, and let `a ≤ b` be regular values of `f` with
+compact band `f⁻¹[a, b]`. Write `bₖ = rank Hₖ({f ≤ b}, {f ≤ a}; K)` and
+`cₖ = ∑ rank H_{k - r j}(S j; o(ν⁻ j) ⊗ K)`, the sum running over the finitely many pieces with
 values in `(a, b]` and `r j ≤ k`, where `o(ν⁻ j)` is the orientation local system of `ν⁻ j`. Then
 `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ cₙ - cₙ₋₁ + ⋯ ± c₀`. -/
 theorem sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsum_twistedBettiNumber
@@ -984,7 +1007,7 @@ theorem sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsu
 
 /-- **The weak twisted Morse–Bott inequalities for a compact band.** Under the hypotheses of
 `sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsum_twistedBettiNumber`,
-`dim Hₙ({f ≤ b}, {f ≤ a}; K) ≤ ∑ dim H_{n - r j}(S j; o(ν⁻ j) ⊗ K)`, the sum running over the
+`rank Hₙ({f ≤ b}, {f ≤ a}; K) ≤ ∑ rank H_{n - r j}(S j; o(ν⁻ j) ⊗ K)`, the sum running over the
 pieces with values in `(a, b]` and `r j ≤ n`. -/
 theorem finrank_singularHomology_sublevelPair_le_finsum_twistedBettiNumber (n : ℕ) :
     finrank K ((sublevelPair f hab).singularHomology (ModuleCat.of K K) n : ModuleCat K) ≤
@@ -998,7 +1021,7 @@ theorem finrank_singularHomology_sublevelPair_le_finsum_twistedBettiNumber (n : 
 Under the hypotheses of
 `sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsum_twistedBettiNumber`,
 for every `n` at least the dimension of `M`, `∑ₖ₌₀ⁿ (-1)ᵏ bₖ = ∑ₖ₌₀ⁿ (-1)ᵏ cₖ`, where
-`bₖ = dim Hₖ({f ≤ b}, {f ≤ a}; K)` and `cₖ = ∑ dim H_{k - r j}(S j; o(ν⁻ j) ⊗ K)` over the pieces
+`bₖ = rank Hₖ({f ≤ b}, {f ≤ a}; K)` and `cₖ = ∑ rank H_{k - r j}(S j; o(ν⁻ j) ⊗ K)` over the pieces
 with values in `(a, b]` and `r j ≤ k`. -/
 theorem sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_eq_finsum_twistedBettiNumber
     {n : ℕ} (hdimn : finrank ℝ E ≤ n) :
@@ -1015,8 +1038,8 @@ theorem sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_eq_finsu
 /-- **The twisted Morse–Bott polynomial identity for a compact band.** Under the hypotheses of
 `sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsum_twistedBettiNumber`,
 for every `n` at least the dimension of `M`, `∑ₖ₌₀ⁿ cₖ tᵏ = ∑ₖ₌₀ⁿ bₖ tᵏ + (1 + t) Q(t)` for a
-polynomial `Q` with natural number coefficients, where `bₖ = dim Hₖ({f ≤ b}, {f ≤ a}; K)` and
-`cₖ = ∑ dim H_{k - r j}(S j; o(ν⁻ j) ⊗ K)` over the pieces with values in `(a, b]` and
+polynomial `Q` with natural number coefficients, where `bₖ = rank Hₖ({f ≤ b}, {f ≤ a}; K)` and
+`cₖ = ∑ rank H_{k - r j}(S j; o(ν⁻ j) ⊗ K)` over the pieces with values in `(a, b]` and
 `r j ≤ k`. -/
 theorem exists_sum_range_monomial_finsum_twistedBettiNumber_eq_sublevelPair_add_mul {n : ℕ}
     (hdimn : finrank ℝ E ≤ n) :
@@ -1036,9 +1059,9 @@ theorem exists_sum_range_monomial_finsum_twistedBettiNumber_eq_sublevelPair_add_
 /-- **The lacunary principle for a compact band of a Morse–Bott function, with twisted
 coefficients.** Under the hypotheses of
 `sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsum_twistedBettiNumber`,
-write `cₖ = ∑ dim H_{k - r j}(S j; o(ν⁻ j) ⊗ K)` over the pieces with values in `(a, b]` and
+write `cₖ = ∑ rank H_{k - r j}(S j; o(ν⁻ j) ⊗ K)` over the pieces with values in `(a, b]` and
 `r j ≤ k`. If of any two consecutive counts `cₖ` and `cₖ₊₁` one vanishes, then
-`dim Hₙ({f ≤ b}, {f ≤ a}; K) = cₙ` for every `n`. -/
+`rank Hₙ({f ≤ b}, {f ≤ a}; K) = cₙ` for every `n`. -/
 theorem
     finrank_singularHomology_sublevelPair_eq_finsum_twistedBettiNumber_of_forall_eq_zero_or_eq_zero
     (hlac : ∀ k, ∑ᶠ j ∈ {j | (∀ x, f (i j x) ∈ Ioc a b) ∧ r j ≤ k},
@@ -1059,7 +1082,8 @@ end
 variable [CompactSpace M] [Fintype ι]
 
 open scoped Classical in
-omit [T2Space M] [SecondCountableTopology M] [∀ j, (J j).Boundaryless] in
+omit [T2Space M] [SecondCountableTopology M] [∀ j, (J j).Boundaryless] [IsNoetherianRing K]
+  [HasRankNullity.{u} K] in
 /-- On a compact manifold take regular values `a < f < b` outside the range of `f`. The band
 `f⁻¹[a, b]` is all of `M`, so its sublevel pair has the homology of `M`, and every piece has values
 in `(a, b]`, so the twisted count of the band is that of `M`. -/
@@ -1087,8 +1111,8 @@ private theorem exists_bettiNumber_eq_finrank_sublevelPair :
 exhibit `f` as a Morse–Bott function on a compact boundaryless manifold, let `g j` be smooth fibre
 metrics on the normal bundles of the pieces, and let the negative normal spaces relative to `g j`
 have local frames of size `r j`, so that they form the negative normal bundle `ν⁻ j` of rank `r j`.
-Let `K` be any field, such as `ℚ`. Then
-`bₙ(M; K) ≤ ∑ dim H_{n - r j}(S j; o(ν⁻ j) ⊗ K)`, the sum running over the pieces with `r j ≤ n`,
+Let `K` be a commutative noetherian ring with the rank-nullity property, such as `ℚ` or `ℤ`. Then
+`bₙ(M; K) ≤ ∑ rank H_{n - r j}(S j; o(ν⁻ j) ⊗ K)`, the sum running over the pieces with `r j ≤ n`,
 where `o(ν⁻ j)` is the orientation local system of `ν⁻ j`. -/
 theorem bettiNumber_le_sum_twistedBettiNumber (n : ℕ) :
     bettiNumber K M n ≤ ∑ p with r p ≤ n, h.twistedBettiNumber hn hdim g hV K p (n - r p) := by
@@ -1100,7 +1124,7 @@ theorem bettiNumber_le_sum_twistedBettiNumber (n : ℕ) :
 
 /-- **The strong Morse–Bott inequalities with twisted coefficients.** Under the hypotheses of
 `TauCeti.IsMorseBottFamily.bettiNumber_le_sum_twistedBettiNumber`, write `bₖ = bₖ(M; K)` and
-`cₖ = ∑ dim H_{k - r j}(S j; o(ν⁻ j) ⊗ K)` over the pieces with `r j ≤ k`, the coefficient of `tᵏ`
+`cₖ = ∑ rank H_{k - r j}(S j; o(ν⁻ j) ⊗ K)` over the pieces with `r j ≤ k`, the coefficient of `tᵏ`
 in the twisted Morse–Bott polynomial `∑ⱼ t^{r j} P_{S j; o(ν⁻ j)}(t)`. Then
 `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ cₙ - cₙ₋₁ + ⋯ ± c₀`. -/
 theorem sum_range_neg_one_pow_mul_bettiNumber_le_sum_twistedBettiNumber (n : ℕ) :
@@ -1116,7 +1140,7 @@ theorem sum_range_neg_one_pow_mul_bettiNumber_le_sum_twistedBettiNumber (n : ℕ
 /-- **Euler's equality for a Morse–Bott function with twisted coefficients.** Under the hypotheses
 of `TauCeti.IsMorseBottFamily.bettiNumber_le_sum_twistedBettiNumber`, for every `n` at least the
 dimension of `M`, `∑ₖ₌₀ⁿ (-1)ᵏ bₖ = ∑ₖ₌₀ⁿ (-1)ᵏ cₖ`, where
-`cₖ = ∑ dim H_{k - r j}(S j; o(ν⁻ j) ⊗ K)` over the pieces with `r j ≤ k`. -/
+`cₖ = ∑ rank H_{k - r j}(S j; o(ν⁻ j) ⊗ K)` over the pieces with `r j ≤ k`. -/
 theorem sum_range_neg_one_pow_mul_bettiNumber_eq_sum_twistedBettiNumber {n : ℕ}
     (hdimn : finrank ℝ E ≤ n) :
     ∑ k ∈ Finset.range (n + 1), (-1 : ℤ) ^ k * bettiNumber K M k =
@@ -1131,7 +1155,7 @@ theorem sum_range_neg_one_pow_mul_bettiNumber_eq_sum_twistedBettiNumber {n : ℕ
 /-- **The Morse–Bott polynomial identity with twisted coefficients.** Under the hypotheses of
 `TauCeti.IsMorseBottFamily.bettiNumber_le_sum_twistedBettiNumber`, for every `n` at least the
 dimension of `M`, `∑ₖ₌₀ⁿ cₖ tᵏ = ∑ₖ₌₀ⁿ bₖ tᵏ + (1 + t) Q(t)` for a polynomial `Q` with natural
-number coefficients, where `cₖ = ∑ dim H_{k - r j}(S j; o(ν⁻ j) ⊗ K)` over the pieces with
+number coefficients, where `cₖ = ∑ rank H_{k - r j}(S j; o(ν⁻ j) ⊗ K)` over the pieces with
 `r j ≤ k`: the twisted Morse–Bott polynomial `∑ⱼ t^{r j} P_{S j; o(ν⁻ j)}(t)` exceeds the Poincaré
 polynomial of `M` by `(1 + t) Q(t)`. -/
 theorem exists_sum_range_monomial_sum_twistedBettiNumber_eq_add_mul {n : ℕ}
@@ -1147,7 +1171,7 @@ theorem exists_sum_range_monomial_sum_twistedBettiNumber_eq_add_mul {n : ℕ}
 
 /-- **The lacunary principle for a Morse–Bott function with twisted coefficients.** Under the
 hypotheses of `TauCeti.IsMorseBottFamily.bettiNumber_le_sum_twistedBettiNumber`, write
-`cₖ = ∑ dim H_{k - r j}(S j; o(ν⁻ j) ⊗ K)` over the pieces with `r j ≤ k`. If of any two
+`cₖ = ∑ rank H_{k - r j}(S j; o(ν⁻ j) ⊗ K)` over the pieces with `r j ≤ k`. If of any two
 consecutive counts `cₖ` and `cₖ₊₁` one vanishes, then `bₙ(M; K) = cₙ` for every `n`: the
 Morse–Bott function is perfect over `K`. -/
 theorem bettiNumber_eq_sum_twistedBettiNumber_of_forall_eq_zero_or_eq_zero
@@ -1173,13 +1197,14 @@ variable {E M : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [∀ j, (J j).Boundaryless] [∀ j, TopologicalSpace (S j)] [∀ j, ChartedSpace (H' j) (S j)]
   [∀ j, IsManifold (J j) ∞ (S j)] [∀ j, NormedAddCommGroup (P j)] [∀ j, NormedSpace ℝ (P j)]
   [∀ j, FiniteDimensional ℝ (P j)] {f : M → ℝ} {i : ∀ j, SmoothEmbedding (J j) I ∞ (S j) M}
-  (hn : (∞ : ℕ∞ω) ≠ 0) (h : IsMorseBottFamily i f) (K : Type u) [Field K] {r : ι → ℕ}
+  (hn : (∞ : ℕ∞ω) ≠ 0) (h : IsMorseBottFamily i f) (K : Type u) [CommRing K]
+  [IsNoetherianRing K] [HasRankNullity.{u} K] {r : ι → ℕ}
   {a b : ℝ} (hab : a ≤ b) (hcompact : IsCompact (f ⁻¹' Icc a b))
   (ha : IsRegularValue I 𝓘(ℝ) f a) (hb : IsRegularValue I 𝓘(ℝ) f b)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M]
   [SecondCountableTopology M] [∀ j, FiniteDimensional ℝ (E' j)] [∀ j, (J j).Boundaryless]
-  [∀ j, IsManifold (J j) ∞ (S j)] in
+  [∀ j, IsManifold (J j) ∞ (S j)] [IsNoetherianRing K] [HasRankNullity.{u} K] in
 /-- If every piece has even index `r j` and vanishing odd Betti numbers over `K`, the count
 `cₖ = ∑ b_{k - r j}(S j; K)` of a band, over its pieces of index at most `k`, vanishes for odd
 `k`. -/
@@ -1207,7 +1232,8 @@ variable (hdim : ∀ j, finrank ℝ (P j) = finrank ℝ E - finrank ℝ (E' j))
 
 include hK
 
-omit [T2Space M] [SecondCountableTopology M] [∀ j, (J j).Boundaryless] in
+omit [T2Space M] [SecondCountableTopology M] [∀ j, (J j).Boundaryless] [IsNoetherianRing K]
+  [HasRankNullity.{u} K] in
 /-- When the negative normal bundles have Thom classes with coefficients in `K`, relative to the
 fibre metrics given by `hK`, the twisted Betti numbers of the pieces are their Betti numbers. -/
 private theorem exists_twistedBettiNumber_eq_bettiNumber :
@@ -1227,11 +1253,12 @@ private theorem exists_twistedBettiNumber_eq_bettiNumber :
 
 /-- **The homology of a critical band of a Morse–Bott function whose negative normal bundles have
 Thom classes.** Let the family `i j : S j → M` exhibit `f` as a Morse–Bott function on a
-boundaryless manifold `M`, not necessarily compact, and let `K` be a field. Suppose that for each
-piece `S j` the negative normal bundle, relative to some smooth fibre metric, has rank `r j` and a
-Thom class with coefficients in `K`. Let `f⁻¹[s, t]` be a critical band of `f`
-(`TauCeti.IsCriticalBand`). Then `dim Hₙ({f ≤ t}, {f ≤ s}; K) = ∑ b_{n - r j}(S j; K)`, the sum
-running over the finitely many pieces with values in `(s, t]` and `r j ≤ n`. -/
+boundaryless manifold `M`, not necessarily compact, and let `K` be a commutative noetherian ring
+with the rank-nullity property, such as a field or `ℤ`. Suppose that for each piece `S j` the
+negative normal bundle, relative to some smooth fibre metric, has rank `r j` and a Thom class with
+coefficients in `K`. Let `f⁻¹[s, t]` be a critical band of `f` (`TauCeti.IsCriticalBand`). Then
+`rank Hₙ({f ≤ t}, {f ≤ s}; K) = ∑ b_{n - r j}(S j; K)`, the sum running over the finitely many
+pieces with values in `(s, t]` and `r j ≤ n`. -/
 theorem finrank_singularHomology_sublevelPair_eq_finsum_of_isThomClass_of_isCriticalBand
     {s t : ℝ} (hst : IsCriticalBand I f s t) (n : ℕ) :
     finrank K ((sublevelPair f hst.lt.le).singularHomology (ModuleCat.of K K) n :
@@ -1246,10 +1273,11 @@ include hcompact ha hb
 
 /-- **The strong Morse–Bott inequalities for a compact band, with negative normal bundles having
 Thom classes.** Let the family `i j : S j → M` exhibit `f` as a Morse–Bott function on a
-boundaryless manifold `M`, not necessarily compact, and let `K` be a field. Suppose that for each
-piece `S j` the negative normal bundle, relative to some smooth fibre metric, has rank `r j` and a
-Thom class with coefficients in `K`, as it does when it is oriented. Let `a ≤ b` be regular values
-of `f` with compact band `f⁻¹[a, b]`. Write `bₖ = dim Hₖ({f ≤ b}, {f ≤ a}; K)` and
+boundaryless manifold `M`, not necessarily compact, and let `K` be a commutative noetherian ring
+with the rank-nullity property, such as a field or `ℤ`. Suppose that for each piece `S j` the
+negative normal bundle, relative to some smooth fibre metric, has rank `r j` and a Thom class with
+coefficients in `K`, as it does when it is oriented. Let `a ≤ b` be regular values of `f` with
+compact band `f⁻¹[a, b]`. Write `bₖ = rank Hₖ({f ≤ b}, {f ≤ a}; K)` and
 `cₖ = ∑ b_{k - r j}(S j; K)`, the sum running over the finitely many pieces with values in `(a, b]`
 and `r j ≤ k`. Then `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ cₙ - cₙ₋₁ + ⋯ ± c₀`. -/
 theorem sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsum_of_isThomClass
@@ -1267,7 +1295,7 @@ theorem sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsu
 /-- **The weak Morse–Bott inequalities for a compact band, with negative normal bundles having Thom
 classes.** Under the hypotheses of
 `sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsum_of_isThomClass`,
-`dim Hₙ({f ≤ b}, {f ≤ a}; K) ≤ ∑ b_{n - r j}(S j; K)`, the sum running over the pieces with values
+`rank Hₙ({f ≤ b}, {f ≤ a}; K) ≤ ∑ b_{n - r j}(S j; K)`, the sum running over the pieces with values
 in `(a, b]` and `r j ≤ n`. -/
 theorem finrank_singularHomology_sublevelPair_le_finsum_of_isThomClass (n : ℕ) :
     finrank K ((sublevelPair f hab).singularHomology (ModuleCat.of K K) n : ModuleCat K) ≤
@@ -1280,7 +1308,7 @@ theorem finrank_singularHomology_sublevelPair_le_finsum_of_isThomClass (n : ℕ)
 have Thom classes.** Under the hypotheses of
 `sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsum_of_isThomClass`, for
 every `n` at least the dimension of `M`, `∑ₖ₌₀ⁿ (-1)ᵏ bₖ = ∑ₖ₌₀ⁿ (-1)ᵏ cₖ`, where
-`bₖ = dim Hₖ({f ≤ b}, {f ≤ a}; K)` and `cₖ = ∑ b_{k - r j}(S j; K)` over the pieces with values in
+`bₖ = rank Hₖ({f ≤ b}, {f ≤ a}; K)` and `cₖ = ∑ b_{k - r j}(S j; K)` over the pieces with values in
 `(a, b]` and `r j ≤ k`. -/
 theorem sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_eq_finsum_of_isThomClass
     {n : ℕ} (hdimn : finrank ℝ E ≤ n) :
@@ -1298,7 +1326,7 @@ theorem sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_eq_finsu
 Thom classes.** Under the hypotheses of
 `sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsum_of_isThomClass`, for
 every `n` at least the dimension of `M`, `∑ₖ₌₀ⁿ cₖ tᵏ = ∑ₖ₌₀ⁿ bₖ tᵏ + (1 + t) Q(t)` for a
-polynomial `Q` with natural number coefficients, where `bₖ = dim Hₖ({f ≤ b}, {f ≤ a}; K)` and
+polynomial `Q` with natural number coefficients, where `bₖ = rank Hₖ({f ≤ b}, {f ≤ a}; K)` and
 `cₖ = ∑ b_{k - r j}(S j; K)` over the pieces with values in `(a, b]` and `r j ≤ k`. -/
 theorem exists_sum_range_monomial_finsum_eq_sublevelPair_add_mul_of_isThomClass {n : ℕ}
     (hdimn : finrank ℝ E ≤ n) :
@@ -1335,9 +1363,10 @@ include o
 bundles.** Let the family `i j : S j → M` exhibit `f` as a Morse–Bott function on a boundaryless
 manifold `M`, not necessarily compact, the piece `S j` having index `r j`, let `g j` be smooth fibre
 metrics on the normal bundles of the pieces, and suppose that the negative normal bundle of every
-piece relative to `g j` is oriented. Let `K` be any field, such as `ℚ`, and `f⁻¹[s, t]` a critical
-band of `f` (`TauCeti.IsCriticalBand`). Then `dim Hₙ({f ≤ t}, {f ≤ s}; K) = ∑ b_{n - r j}(S j; K)`,
-the sum running over the finitely many pieces with values in `(s, t]` and `r j ≤ n`. -/
+piece relative to `g j` is oriented. Let `K` be a commutative noetherian ring with the rank-nullity
+property, such as `ℚ` or `ℤ`, and `f⁻¹[s, t]` a critical band of `f` (`TauCeti.IsCriticalBand`).
+Then `rank Hₙ({f ≤ t}, {f ≤ s}; K) = ∑ b_{n - r j}(S j; K)`, the sum running over the finitely many
+pieces with values in `(s, t]` and `r j ≤ n`. -/
 theorem finrank_singularHomology_sublevelPair_eq_finsum_of_orientation_of_isCriticalBand
     {s t : ℝ} (hst : IsCriticalBand I f s t) (n : ℕ) :
     finrank K ((sublevelPair f hst.lt.le).singularHomology (ModuleCat.of K K) n :
@@ -1348,14 +1377,15 @@ theorem finrank_singularHomology_sublevelPair_eq_finsum_of_orientation_of_isCrit
 
 include hcompact ha hb
 
-/-- **The strong Morse–Bott inequalities for a compact band with oriented negative normal
-bundles.** Let the family `i j : S j → M` exhibit `f` as a Morse–Bott function on a boundaryless
-manifold `M`, not necessarily compact, the piece `S j` having index `r j`, let `g j` be smooth fibre
-metrics on the normal bundles of the pieces, and suppose that the negative normal bundle of every
-piece relative to `g j` is oriented. Let `K` be any field, such as `ℚ`, and let `a ≤ b` be regular
-values of `f` with compact band `f⁻¹[a, b]`. Write `bₖ = dim Hₖ({f ≤ b}, {f ≤ a}; K)` and
-`cₖ = ∑ b_{k - r j}(S j; K)`, the sum running over the finitely many pieces with values in `(a, b]`
-and `r j ≤ k`. Then `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ cₙ - cₙ₋₁ + ⋯ ± c₀`. -/
+/-- **The strong Morse–Bott inequalities for a compact band with oriented negative normal bundles.**
+Let the family `i j : S j → M` exhibit `f` as a Morse–Bott function on a boundaryless manifold `M`,
+not necessarily compact, the piece `S j` having index `r j`, let `g j` be smooth fibre metrics on
+the normal bundles of the pieces, and suppose that the negative normal bundle of every piece
+relative to `g j` is oriented. Let `K` be a commutative noetherian ring with the rank-nullity
+property, such as `ℚ` or `ℤ`, and let `a ≤ b` be regular values of `f` with compact band
+`f⁻¹[a, b]`. Write `bₖ = rank Hₖ({f ≤ b}, {f ≤ a}; K)` and `cₖ = ∑ b_{k - r j}(S j; K)`, the sum
+running over the finitely many pieces with values in `(a, b]` and `r j ≤ k`. Then
+`bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ cₙ - cₙ₋₁ + ⋯ ± c₀`. -/
 theorem sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsum_of_orientation
     (n : ℕ) :
     ∑ k ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - k) *
@@ -1369,7 +1399,7 @@ theorem sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsu
 /-- **The weak Morse–Bott inequalities for a compact band with oriented negative normal bundles.**
 Under the hypotheses of
 `sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsum_of_orientation`,
-`dim Hₙ({f ≤ b}, {f ≤ a}; K) ≤ ∑ b_{n - r j}(S j; K)`, the sum running over the pieces with values
+`rank Hₙ({f ≤ b}, {f ≤ a}; K) ≤ ∑ b_{n - r j}(S j; K)`, the sum running over the pieces with values
 in `(a, b]` and `r j ≤ n`. -/
 theorem finrank_singularHomology_sublevelPair_le_finsum_of_orientation (n : ℕ) :
     finrank K ((sublevelPair f hab).singularHomology (ModuleCat.of K K) n : ModuleCat K) ≤
@@ -1381,7 +1411,7 @@ theorem finrank_singularHomology_sublevelPair_le_finsum_of_orientation (n : ℕ)
 bundles.** Under the hypotheses of
 `sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsum_of_orientation`, for
 every `n` at least the dimension of `M`, `∑ₖ₌₀ⁿ (-1)ᵏ bₖ = ∑ₖ₌₀ⁿ (-1)ᵏ cₖ`, where
-`bₖ = dim Hₖ({f ≤ b}, {f ≤ a}; K)` and `cₖ = ∑ b_{k - r j}(S j; K)` over the pieces with values in
+`bₖ = rank Hₖ({f ≤ b}, {f ≤ a}; K)` and `cₖ = ∑ b_{k - r j}(S j; K)` over the pieces with values in
 `(a, b]` and `r j ≤ k`. -/
 theorem sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_eq_finsum_of_orientation
     {n : ℕ} (hdimn : finrank ℝ E ≤ n) :
@@ -1397,7 +1427,7 @@ theorem sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_eq_finsu
 bundles.** Under the hypotheses of
 `sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_finsum_of_orientation`, for
 every `n` at least the dimension of `M`, `∑ₖ₌₀ⁿ cₖ tᵏ = ∑ₖ₌₀ⁿ bₖ tᵏ + (1 + t) Q(t)` for a
-polynomial `Q` with natural number coefficients, where `bₖ = dim Hₖ({f ≤ b}, {f ≤ a}; K)` and
+polynomial `Q` with natural number coefficients, where `bₖ = rank Hₖ({f ≤ b}, {f ≤ a}; K)` and
 `cₖ = ∑ b_{k - r j}(S j; K)` over the pieces with values in `(a, b]` and `r j ≤ k`. -/
 theorem exists_sum_range_monomial_finsum_eq_sublevelPair_add_mul_of_orientation {n : ℕ}
     (hdimn : finrank ℝ E ≤ n) :
@@ -1420,10 +1450,11 @@ include heven hodd
 perfect on a compact band.** Let the family `i j : S j → M` exhibit `f` as a Morse–Bott function on
 a boundaryless manifold `M`, not necessarily compact, the piece `S j` having even index `r j`, let
 `g j` be smooth fibre metrics on the normal bundles of the pieces, and suppose that the negative
-normal bundle of every piece relative to `g j` is oriented. Let `K` be any field, such as `ℚ`, and
-let `a ≤ b` be regular values of `f` with compact band `f⁻¹[a, b]`. If the odd Betti numbers of
-every piece over `K` vanish, then `dim Hₙ({f ≤ b}, {f ≤ a}; K) = ∑ b_{n - r j}(S j; K)`, the sum
-running over the pieces with values in `(a, b]` and `r j ≤ n`. -/
+normal bundle of every piece relative to `g j` is oriented. Let `K` be a commutative noetherian ring
+with the rank-nullity property, such as `ℚ` or `ℤ`, and let `a ≤ b` be regular values of `f` with
+compact band `f⁻¹[a, b]`. If the odd Betti numbers of every piece over `K` vanish, then
+`rank Hₙ({f ≤ b}, {f ≤ a}; K) = ∑ b_{n - r j}(S j; K)`, the sum running over the pieces with values
+in `(a, b]` and `r j ≤ n`. -/
 theorem finrank_singularHomology_sublevelPair_eq_finsum_of_orientation_of_even (n : ℕ) :
     finrank K ((sublevelPair f hab).singularHomology (ModuleCat.of K K) n : ModuleCat K) =
       ∑ᶠ j ∈ {j | (∀ x, f (i j x) ∈ Ioc a b) ∧ r j ≤ n}, bettiNumber K (S j) (n - r j) := by
@@ -1437,7 +1468,7 @@ theorem finrank_singularHomology_sublevelPair_eq_finsum_of_orientation_of_even (
 /-- **Odd relative Betti numbers of a compact band vanish for oriented negative normal bundles and
 pieces of even index.** Under the hypotheses of
 `finrank_singularHomology_sublevelPair_eq_finsum_of_orientation_of_even`,
-`dim Hₙ({f ≤ b}, {f ≤ a}; K) = 0` for every odd `n`. -/
+`rank Hₙ({f ≤ b}, {f ≤ a}; K) = 0` for every odd `n`. -/
 theorem finrank_singularHomology_sublevelPair_eq_zero_of_odd_of_orientation_of_even {n : ℕ}
     (hn' : Odd n) :
     finrank K ((sublevelPair f hab).singularHomology (ModuleCat.of K K) n : ModuleCat K) = 0 := by

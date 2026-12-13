@@ -215,25 +215,10 @@ theorem smooth_indicator_setOf_inner_le {σ : ℝ} {u : E} (hu : ‖u‖ = 1) (b
     (x : E) :
     smooth σ ({y : E | ⟪y, u⟫ ≤ b}.indicator 1) x =
       cdf (gaussianReal 0 1) ((b - ⟪x, u⟫) / |σ|) := by
-  have hσ' : 0 < |σ| := abs_pos.2 hσ
-  -- The noisy input `x + σ • z` lies in the half-space exactly when `z` lies in the half-space
-  -- with unit normal `(|σ|⁻¹ * σ) • u` and threshold `(b - ⟪x, u⟫) / |σ|`.
-  have hset : (fun z => x + σ • z) ⁻¹' {y : E | ⟪y, u⟫ ≤ b} =
-      {z : E | ⟪z, (|σ|⁻¹ * σ) • u⟫ ≤ (b - ⟪x, u⟫) / |σ|} := by
-    ext z
-    simp only [mem_preimage, mem_ofPred_eq, inner_add_left, real_inner_smul_left,
-      real_inner_smul_right]
-    -- Put the scaled inner product over `|σ|`, so both sides share the positive denominator.
-    have hdiv : |σ|⁻¹ * σ * ⟪z, u⟫ = σ * ⟪z, u⟫ / |σ| := by ring
-    rw [hdiv, div_le_div_iff_of_pos_right hσ']
-    constructor <;> intro h <;> linarith
-  have hnorm : ‖(|σ|⁻¹ * σ) • u‖ = 1 := by
-    rw [norm_smul, hu, mul_one, Real.norm_eq_abs, abs_mul, abs_inv, abs_abs,
-      inv_mul_cancel₀ hσ'.ne']
   rw [smooth_def]
-  simp_rw [← indicator_comp_right (fun z => x + σ • z), hset]
-  rw [Pi.one_comp, integral_indicator_one (measurableSet_le (by fun_prop) measurable_const),
-    measureReal_stdGaussian_setOf_inner_le hnorm]
+  simp_rw [← indicator_comp_right (fun z => x + σ • z), preimage_ofPred_eq]
+  rw [Pi.one_comp, integral_indicator_one (measurableSet_le (by fun_prop) measurable_const)]
+  exact measureReal_stdGaussian_setOf_inner_add_smul_le hu b hσ x
 
 /-- At noise scale `σ ≠ 0`, the smoothing of the indicator of the closed half-space
 `{y | ⟪y, u⟫ ≤ b}` with unit normal `u` takes values in `(0, 1)`. -/

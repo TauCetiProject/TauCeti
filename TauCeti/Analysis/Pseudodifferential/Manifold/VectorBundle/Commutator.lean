@@ -197,6 +197,20 @@ theorem smulCommutator_mem_sectionClassicalPseudodifferentialOperators
     exact smulCommutator_mem_classicalPseudodifferentialOperators
       ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 t ψ hψ v t' χ hχ ℓ) g
 
+/-- **Double commutators with multiplication operators lose two orders.** If `P` is a classical
+pseudodifferential operator of order `m` between bundles and `gᵢ` are finitely many complex-valued
+smooth functions on the base, the sum of the double commutators `∑ᵢ [[P, gᵢ], gᵢ]` has order
+`m - 2`. -/
+theorem sum_smulCommutator_smulCommutator_mem_sectionClassicalPseudodifferentialOperators
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {ι : Type*} (s : Finset ι)
+    (g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ∑ i ∈ s, smulCommutator ℂ (g i) (smulCommutator ℂ (g i) P) ∈
+      sectionClassicalPseudodifferentialOperators (m - 2) :=
+  Submodule.sum_mem _ fun i _ ↦ by
+    simpa [sub_sub, one_add_one_eq_two] using
+      smulCommutator_mem_sectionClassicalPseudodifferentialOperators
+        (smulCommutator_mem_sectionClassicalPseudodifferentialOperators hP (g i)) (g i)
+
 /-- **Square partitions reproduce an operator modulo order `m - 2`.** If `P` is a classical
 pseudodifferential operator of order `m` between bundles and the complex-valued smooth functions
 `gᵢ` satisfy `∑ᵢ gᵢ² = 1`, then `s ↦ ∑ᵢ gᵢ P (gᵢ s)` differs from `P` by an operator of order
@@ -207,18 +221,13 @@ theorem sum_smul_comp_smul_sub_mem_sectionClassicalPseudodifferentialOperators
     ∑ i ∈ s, g i • (P ∘ₗ (g i • LinearMap.id)) - P ∈
       sectionClassicalPseudodifferentialOperators (m - 2) := by
   -- The difference is `-½ ∑ᵢ [[P, gᵢ], gᵢ]`, and each double commutator has order `m - 2`.
-  have hmem : ∑ i ∈ s, smulCommutator ℂ (g i) (smulCommutator ℂ (g i) P) ∈
-      sectionClassicalPseudodifferentialOperators (m - 2) :=
-    Submodule.sum_mem _ fun i _ ↦ by
-      simpa [sub_sub, one_add_one_eq_two] using
-        smulCommutator_mem_sectionClassicalPseudodifferentialOperators
-          (smulCommutator_mem_sectionClassicalPseudodifferentialOperators hP (g i)) (g i)
   -- Multiplication by `gᵢ` on sections is `Algebra.lsmul ℂ ℂ _ gᵢ`.
   have hcomp : ∑ i ∈ s, g i • (P ∘ₗ (g i • LinearMap.id)) =
       ∑ i ∈ s, g i • P ∘ₗ Algebra.lsmul ℂ ℂ _ (g i) := by
     simp only [Algebra.lsmul_eq_smul_one, Module.End.one_eq_id]
   rw [hcomp, ← neg_mem_iff, neg_sub, sub_sum_smul_comp_lsmul_eq hg]
-  exact Submodule.smul_mem _ _ hmem
+  exact Submodule.smul_mem _ _
+    (sum_smulCommutator_smulCommutator_mem_sectionClassicalPseudodifferentialOperators hP s g)
 
 /-! ### Iterated commutators with a function -/
 

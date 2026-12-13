@@ -48,6 +48,7 @@ The definition is confined to mixed characteristic by requiring an algebra struc
   valuation of a uniformizer.
 * `TauCeti.absoluteRamificationIndex_padic`: the absolute ramification index of `ℚ_[p]` is one.
 * `TauCeti.residuePrime_mem_maximalIdeal`: the residue prime lies in the maximal ideal of `𝒪[K]`.
+* `TauCeti.valuation_residuePrime_lt_one`: the residue prime has valuation less than one.
 * `TauCeti.charP_residueField`: the residue field has characteristic `p`.
 * `TauCeti.absoluteRamificationIndex_tower`: the absolute index is multiplicative in a tower.
 
@@ -151,6 +152,12 @@ theorem absoluteRamificationIndex_lt_sub_one_mul_succ :
     absoluteRamificationIndex K p < (p - 1) * (absoluteRamificationIndex K p + 1) :=
   absoluteRamificationIndex_lt_sub_one_mul_of_lt (Nat.lt_succ_self _)
 
+variable {K p} in
+/-- A unit filtration depth satisfying the exponential convergence bound is at least one. -/
+theorem one_le_of_absoluteRamificationIndex_lt_sub_one_mul {i : ℕ}
+    (h : absoluteRamificationIndex K p < (p - 1) * i) : 1 ≤ i :=
+  Nat.pos_of_mul_pos_left ((Nat.zero_le _).trans_lt h)
+
 /-- In a finite extension `K/ℚ_[p]`, the normalized valuation of a nonzero natural number is the
 absolute ramification index times its `p`-adic valuation. -/
 theorem natCastValuation_eq_absoluteRamificationIndex_mul_padicValNat
@@ -216,6 +223,13 @@ theorem residuePrime_mem_maximalIdeal : (p : 𝒪[K]) ∈ 𝓂[K] := by
   rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, ← natCastValuation_eq_zero_iff K p
     (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)]
   exact h.ne'
+
+/-- The residue prime `p` has valuation less than one in a finite extension of `ℚ_[p]`. -/
+theorem valuation_residuePrime_lt_one : valuation K (p : K) < 1 := by
+  have h := residuePrime_mem_maximalIdeal K p
+  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
+    Valuation.Integer.not_isUnit_iff_valuation_lt_one] at h
+  simpa using h
 
 /-- The residue field of a finite compatible extension of `ℚ_[p]` has characteristic `p`: the
 normalized valuation of `p`, the absolute ramification index, is positive. -/

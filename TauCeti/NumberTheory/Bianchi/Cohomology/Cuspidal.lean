@@ -34,7 +34,8 @@ commutative group is invariant under conjugation, it suffices to test one cusp i
 And a character into a torsion-free group vanishes on a group once it vanishes on a subgroup of
 finite index, so each `Γ_c` may be replaced by any finite-index subgroup. For instance, for
 `Γ ≤ GL₂(𝓞_K)` with `K` imaginary quadratic, whose unit group is finite, the translation subgroup of
-each `Γ_c` has finite index (this is not proved here).
+each `Γ_c` has finite index (`TauCeti.Gamma0Component.relIndex_map_toGL_lineStab_ne_zero`, applied
+in `TauCeti.Bianchi.mem_cuspidalH1_iff_lineStab`).
 
 ## Main definitions
 

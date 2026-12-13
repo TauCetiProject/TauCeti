@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Data.Nat.Factorial.BigOperators
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -72,6 +73,8 @@ factorial.
 * `TauCeti.qPochhammer_inv`, `TauCeti.qPochhammer_inv_self`: for units `x` and `q`,
   `(x⁻¹; q⁻¹)_n = (-1) ^ n x⁻ⁿ q^{-n(n-1)/2} (x; q)_n`, and in particular
   `(q⁻¹; q⁻¹)_n = (-1) ^ n q^{-n(n+1)/2} (q; q)_n`.
+* `TauCeti.prod_div_pow_sub_one_eq`: in a field, with `t = x⁻¹`,
+  `∏_{j = 1}^{d} x / (x ^ j - 1) = t^{d(d-1)/2} / (t; t)_d`.
 * `TauCeti.qPochhammerInt_natCast`: on natural indices `(a; q)_j` is the finite product.
 * `TauCeti.qPochhammerInt_neg_natCast_mul_qPochhammer`: `(a; q)_{-n} (a q⁻ⁿ; q)_n = 1`.
 * `TauCeti.qPochhammerInt_add`: concatenation `(a; q)_{i + j} = (a; q)_i (a q ^ i; q)_j` for all
@@ -351,6 +354,30 @@ theorem isUnit_qPochhammer_self_iff (q : R) (n : ℕ) :
 
 end CommRing
 
+section Field
+
+variable {K : Type*} [Field K]
+
+/-- With `t = x⁻¹`, `x / (x ^ (j + 1) - 1) = tʲ / (1 - t tʲ)`; when `x ^ (j + 1) = 1` both sides
+are `0`. -/
+theorem div_pow_succ_sub_one_eq {x : K} (hx : x ≠ 0) (j : ℕ) :
+    x / (x ^ (j + 1) - 1) = x⁻¹ ^ j / (1 - x⁻¹ * x⁻¹ ^ j) := by
+  rw [← pow_succ']
+  simp only [inv_pow]
+  rcases eq_or_ne (x ^ (j + 1)) 1 with h | h
+  · simp [h]
+  · have h1 : x ^ (j + 1) - 1 ≠ 0 := sub_ne_zero.mpr h
+    field_simp
+    ring
+
+/-- With `t = x⁻¹`, `∏_{j = 1}^{d} x / (x ^ j - 1) = t^{d(d-1)/2} / (t; t)_d`. -/
+theorem prod_div_pow_sub_one_eq {x : K} (hx : x ≠ 0) (d : ℕ) :
+    ∏ j ∈ range d, x / (x ^ (j + 1) - 1) = x⁻¹ ^ d.choose 2 / qPochhammer x⁻¹ x⁻¹ d := by
+  rw [prod_congr rfl fun j _ ↦ div_pow_succ_sub_one_eq hx j, prod_div_distrib, prod_pow_eq_pow_sum,
+    sum_range_id, Nat.choose_two_right, qPochhammer_def]
+
+end Field
+
 /-! ### Integer-indexed q-Pochhammer products
 
 For a unit `q`, the finite product extends to negative indices by
@@ -598,6 +625,12 @@ theorem _root_.Polynomial.map_qFactorial {R S : Type*} [CommSemiring R] [CommSem
 theorem _root_.Polynomial.eval_qFactorial {R : Type*} [CommSemiring R] (a : R) (q : R[X])
     (n : ℕ) : (qFactorial q n).eval a = qFactorial (q.eval a) n :=
   TauCeti.map_qFactorial (evalRingHom a) q n
+
+/-- Over a nontrivial commutative semiring the q-factorial `[n]_X!` of the variable is a nonzero
+polynomial: its value at `0` is `1`. -/
+theorem qFactorial_X_ne_zero {R : Type*} [CommSemiring R] [Nontrivial R] (n : ℕ) :
+    qFactorial (X : R[X]) n ≠ 0 := fun h ↦ by
+  simpa using congrArg (eval 0) h
 
 /-- Coefficient change commutes with the finite q-Pochhammer product. -/
 @[simp]

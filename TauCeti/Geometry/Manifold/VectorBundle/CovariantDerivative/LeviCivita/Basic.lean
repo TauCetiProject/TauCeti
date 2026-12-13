@@ -54,6 +54,9 @@ the vanishing of the endomorphism-valued one-form `CovariantDerivative.differenc
   Koszul expression is tensorial in its last argument and in its first.
 * `TauCeti.Manifold.koszul_add_second` and `TauCeti.Manifold.koszul_smul_second`: additivity and
   the Leibniz rule in the middle argument, the slot which the connection differentiates.
+* `TauCeti.Manifold.two_apply_eq_koszulBilinear_of_apply_sub_apply_eq_mlieBracket`: the Koszul
+  formula at a single point, for an operator that is torsion free and obeys the product rule of `b`
+  there.
 * `TauCeti.Manifold.two_apply_eq_koszulBilinear_of_isTorsionFree` and
   `TauCeti.Manifold.isTorsionFree_of_two_apply_eq_koszulBilinear`: the Koszul formula for a
   symmetric pairing `b` and a torsion-free connection obeying the product rule of `b`, and the
@@ -197,6 +200,28 @@ theorem metricProductRule_of_two_apply_eq_koszulBilinear
   rw [hb x (Y x) (cov Z x (X x))]
   linarith
 
+/-- **The Koszul formula at a point** for a symmetric pointwise bilinear pairing `b` and an
+operator `D` sending vector fields to endomorphisms of `T_x M`: if `D` is torsion free at `x`,
+`D_U V - D_V U = [U, V]`, and obeys the product rule `U b(V, W) = b(D_U V, W) + b(V, D_U W)` at
+`x`, for vector fields differentiable at `x`, then `2 b(D_X Y, Z)` is the Koszul expression of `b`
+at `x`. Nothing is asked of `D` away from `x`, so `D` may be a formula for a covariant derivative
+valid near `x` only, such as one read in a fixed chart. -/
+theorem two_apply_eq_koszulBilinear_of_apply_sub_apply_eq_mlieBracket [IsManifold I 1 M]
+    {D : (Π y : M, TangentSpace I y) → TangentSpace I x →L[ℝ] TangentSpace I x}
+    (ht : ∀ ⦃U V : Π y : M, TangentSpace I y⦄, MDiffAt (T% U) x → MDiffAt (T% V) x →
+      D V (U x) - D U (V x) = mlieBracket I U V x)
+    (hb : ∀ x v w, b x v w = b x w v)
+    (h : ∀ ⦃U V W : Π x : M, TangentSpace I x⦄,
+      MDiffAt (T% U) x → MDiffAt (T% V) x → MDiffAt (T% W) x →
+      mvfderiv I (fun y ↦ b y (V y) (W y)) x (U x) =
+        b x (D V (U x)) (W x) + b x (V x) (D W (U x)))
+    (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
+    2 * b x (D Y (X x)) (Z x) = koszulBilinear I b X Y Z x := by
+  rw [koszulBilinear_apply, h hX hY hZ, h hY hZ hX, h hZ hX hY, ← ht hX hY, ← ht hX hZ,
+    ← ht hY hZ, hb x (Y x) (D Z (X x)), hb x (Z x) (D X (Y x)), hb x (X x) (D Y (Z x))]
+  simp only [map_sub, sub_apply]
+  ring
+
 /-- **The Koszul formula** for a symmetric pointwise bilinear pairing `b`: if a torsion-free
 covariant derivative `∇` obeys the product rule `X b(Y, Z) = b(∇_X Y, Z) + b(Y, ∇_X Z)` at `x`,
 then `2 b(∇_X Y, Z)` is the Koszul expression of `b` at `x`. Torsion-freeness is the Lie-bracket
@@ -209,14 +234,9 @@ theorem two_apply_eq_koszulBilinear_of_isTorsionFree [IsManifold I 1 M]
       mvfderiv I (fun y ↦ b y (V y) (W y)) x (U x) =
         b x (cov V x (U x)) (W x) + b x (V x) (cov W x (U x)))
     (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
-    2 * b x (cov Y x (X x)) (Z x) = koszulBilinear I b X Y Z x := by
-  have ht {U V : Π x : M, TangentSpace I x} (hU : MDiffAt (T% U) x) (hV : MDiffAt (T% V) x) :=
-    (cov.isTorsionFree_iff).mp ht hU hV
-  rw [koszulBilinear_apply, h hX hY hZ, h hY hZ hX, h hZ hX hY, ← ht hX hY, ← ht hX hZ,
-    ← ht hY hZ, hb x (Y x) (cov Z x (X x)), hb x (Z x) (cov X x (Y x)),
-    hb x (X x) (cov Y x (Z x))]
-  simp only [map_sub, sub_apply]
-  ring
+    2 * b x (cov Y x (X x)) (Z x) = koszulBilinear I b X Y Z x :=
+  two_apply_eq_koszulBilinear_of_apply_sub_apply_eq_mlieBracket (D := fun V ↦ cov V x)
+    (fun _ _ hU hV ↦ (cov.isTorsionFree_iff).mp ht hU hV) hb h hX hY hZ
 
 /-- The Koszul identity for a symmetric pointwise bilinear pairing that is nondegenerate along
 differentiable vector fields implies that the connection is torsion free, in the Lie-bracket sense

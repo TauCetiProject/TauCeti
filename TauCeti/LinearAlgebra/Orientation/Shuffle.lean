@@ -20,9 +20,9 @@ listed in two natural orders:
   before all second members.
 
 The two orders differ by the shuffle placing the first block at the even positions and the second
-block at the odd positions (`TauCeti.finSumFinEquivInterleave`). Its inversions are the pairs
+block at the odd positions (`TauCeti.finSumFinInterleaveEquiv`). Its inversions are the pairs
 `(B (i, 1), B (j, 0))` with `i < j`, so there are `n.choose 2 = n (n - 1) / 2` of them
-(`TauCeti.sign_finSumFinEquivInterleave`), and the two orientations differ by `(-1) ^ n.choose 2`
+(`TauCeti.sign_finSumFinInterleaveEquiv`), and the two orientations differ by `(-1) ^ n.choose 2`
 (`Module.Basis.orientation_eq_neg_one_pow_choose_two_smul_orientation_reindex`).
 
 For a complex vector space and a real basis `(v₁, …, vₙ)` of a maximal totally real subspace, the
@@ -59,7 +59,8 @@ theorem orientation_eq_neg_one_pow_choose_two_smul_orientation_reindex
     c.orientation = (-1 : Rˣ) ^ n.choose 2 •
       (B.reindex (finProdFinEquiv.trans (finCongr (Nat.mul_two n)))).orientation := by
   set σ : Equiv.Perm (Fin (n + n)) :=
-    finSumFinEquiv.symm.trans (TauCeti.finSumFinEquivInterleave n)
+    finSumFinEquiv.symm.trans
+      ((TauCeti.finSumFinInterleaveEquiv n).trans (finCongr (Nat.two_mul n)))
   -- `c` is the interleaved basis read along the shuffle `σ`.
   have hc : c = (B.reindex (finProdFinEquiv.trans (finCongr (Nat.mul_two n)))).reindex σ.symm := by
     refine Basis.eq_of_apply_eq fun j ↦ Fin.addCases (fun i ↦ ?_) (fun i ↦ ?_) j
@@ -76,7 +77,7 @@ theorem orientation_eq_neg_one_pow_choose_two_smul_orientation_reindex
       ext
       simp [Nat.mul_comm, Nat.add_comm]
   rw [hc, Basis.orientation_reindex, Orientation.reindex_perm, Equiv.Perm.sign_symm,
-    TauCeti.sign_finSumFinEquivInterleave]
+    TauCeti.sign_finSumFinInterleaveEquiv]
   simp
 
 end Module.Basis

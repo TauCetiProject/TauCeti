@@ -44,6 +44,10 @@ cohomological operations along `L/K` are indexed by.
   `Field.absoluteGaloisGroup K`, using the comparison with the separable-closure model.
 * `TauCeti.separableClosureAlgEquiv K L σ`: the inverse identification, as a `K`-algebra
   isomorphism `Kˢ ≃ₐ[K] Lˢ`.
+* `IntermediateField.separableClosureAlgEquiv F` and
+  `IntermediateField.fixingSubgroupEquivAbsoluteGaloisGroup F`: for an intermediate field `F` of
+  `Kˢ / K`, the identification `Fˢ ≃ₐ[F] Kˢ` and the isomorphism of topological groups
+  `F.fixingSubgroup ≃ₜ* G_F` along the inclusion of `F`.
 
 ## Main results
 
@@ -301,5 +305,75 @@ theorem _root_.IntermediateField.absoluteGaloisGroupEquivFixingSubgroup_symm_app
         ((TauCeti.absoluteGaloisGroupEquivFixingSubgroup K M (inclusion hM)).symm a) := rfl
   rw [h, ContinuousMulEquiv.apply_symm_apply,
     TauCeti.absoluteGaloisGroupEquivFixingSubgroup_symm_apply, ha]
+
+/-! ### Intermediate fields of the separable closure -/
+
+section IntermediateField
+
+variable (F : IntermediateField K (SeparableClosure K))
+
+/-- The `F`-algebra structure of `Fˢ` for an intermediate field `F` of `Kˢ / K`. This shortcut
+is the instance found by the default search, which first explores the algebra structures that
+`F` inherits from `Kˢ` and its algebraic closure and runs out of its time budget before reaching
+it. -/
+instance _root_.IntermediateField.instAlgebraSeparableClosure :
+    Algebra F (SeparableClosure F) :=
+  IntermediateField.algebra' _
+
+/-- **The separable closure of an intermediate field `F` of `Kˢ / K` is `Kˢ`**, as an
+`F`-algebra isomorphism `Fˢ ≃ₐ[F] Kˢ`: the identification `TauCeti.separableClosureRingEquiv`
+along the inclusion of `F`, which is `F`-linear for the `F`-algebra structure of `Kˢ` as an
+intermediate field. -/
+def _root_.IntermediateField.separableClosureAlgEquiv :
+    SeparableClosure F ≃ₐ[F] SeparableClosure K :=
+  AlgEquiv.ofCommutes (e := separableClosureRingEquiv K F F.val)
+    (separableClosureRingEquiv_algebraMap K F F.val)
+
+/-- `IntermediateField.separableClosureAlgEquiv F` is `TauCeti.separableClosureRingEquiv` along
+the inclusion of `F`. -/
+@[simp]
+theorem _root_.IntermediateField.separableClosureAlgEquiv_apply (x : SeparableClosure F) :
+    F.separableClosureAlgEquiv x = separableClosureRingEquiv K F F.val x :=
+  (rfl)
+
+/-- The inverse of `IntermediateField.separableClosureAlgEquiv F` is the inverse of
+`TauCeti.separableClosureRingEquiv` along the inclusion of `F`. -/
+@[simp]
+theorem _root_.IntermediateField.separableClosureAlgEquiv_symm_apply (y : SeparableClosure K) :
+    F.separableClosureAlgEquiv.symm y = (separableClosureRingEquiv K F F.val).symm y :=
+  (rfl)
+
+/-- **The fixing subgroup of an intermediate field `F` of `Kˢ / K` is the absolute Galois group of
+`F`**, as topological groups: `TauCeti.absoluteGaloisGroupEquivFixingSubgroup` along the inclusion
+of `F`, whose image `F.val.fieldRange` is `F`, inverted. It conjugates by
+`IntermediateField.separableClosureAlgEquiv F`. -/
+def _root_.IntermediateField.fixingSubgroupEquivAbsoluteGaloisGroup :
+    F.fixingSubgroup ≃ₜ* AbsoluteGaloisGroup F :=
+  let e := absoluteGaloisGroupEquivFixingSubgroup K F F.val
+  have h : F.val.fieldRange.fixingSubgroup = F.fixingSubgroup := by rw [fieldRange_val]
+  { toMulEquiv := (e.toMulEquiv.trans (MulEquiv.subgroupCongr h)).symm
+    continuous_toFun := e.symm.continuous.comp (continuous_subtypeVal.subtype_mk _)
+    continuous_invFun := e.continuous.subtypeVal.subtype_mk _ }
+
+/-- `IntermediateField.fixingSubgroupEquivAbsoluteGaloisGroup F` conjugates by the identification
+`IntermediateField.separableClosureAlgEquiv F` of separable closures. -/
+@[simp]
+theorem _root_.IntermediateField.fixingSubgroupEquivAbsoluteGaloisGroup_apply
+    (h : F.fixingSubgroup) (x : SeparableClosure F) :
+    F.fixingSubgroupEquivAbsoluteGaloisGroup h x =
+      F.separableClosureAlgEquiv.symm
+        ((h : AbsoluteGaloisGroup K) (F.separableClosureAlgEquiv x)) :=
+  absoluteGaloisGroupEquivFixingSubgroup_symm_apply K F F.val ⟨h.val, by simp⟩ x
+
+/-- The inverse of `IntermediateField.fixingSubgroupEquivAbsoluteGaloisGroup F` conjugates back by
+the identification `IntermediateField.separableClosureAlgEquiv F` of separable closures. -/
+@[simp]
+theorem _root_.IntermediateField.fixingSubgroupEquivAbsoluteGaloisGroup_symm_apply
+    (g : AbsoluteGaloisGroup F) (y : SeparableClosure K) :
+    (F.fixingSubgroupEquivAbsoluteGaloisGroup.symm g : AbsoluteGaloisGroup K) y =
+      F.separableClosureAlgEquiv (g (F.separableClosureAlgEquiv.symm y)) :=
+  absoluteGaloisGroupEquivFixingSubgroup_apply K F F.val g y
+
+end IntermediateField
 
 end TauCeti

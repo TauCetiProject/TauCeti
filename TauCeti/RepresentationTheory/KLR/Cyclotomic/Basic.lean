@@ -30,11 +30,15 @@ idempotent (`CyclotomicQuiverHeckeAlgebra.lift`). If `Λ(i₁) = 0` the idempote
 vanishes in the quotient. For the zero weight the quotient on a positive number of strands
 is zero.
 
+On `n + 1` strands, `TauCeti.KLR.QuiverHeckeAlgebra.cyclotomicFactor` is the sum
+`a^Λ(y₁) = ∑ᵢ y₁ ^ Λ(i₁) e(i)` of the generators of the cyclotomic ideal. It commutes with the
+idempotents, the dots and the crossings away from the first strand.
+
 ## References
 
 * S.-J. Kang and M. Kashiwara, *Categorification of highest weight modules via
   Khovanov–Lauda–Rouquier algebras*, §4, for the cyclotomic quotient.
-* The quotient construction follows `TauCeti.Algebra.NilHecke.Cyclotomic`.
+* The quotient construction follows `TauCeti.Algebra.NilHecke.Cyclotomic.Basic`.
 -/
 
 public section
@@ -108,6 +112,72 @@ theorem e_mem_cyclotomicIdeal {Λ : I → ℕ} (r : Fin n) (hr : (r : ℕ) = 0) 
 theorem cyclotomicIdeal_zero (hn : 0 < n) : cyclotomicIdeal P n 0 = ⊤ := by
   rw [← TwoSidedIdeal.one_mem_iff, ← sum_e (P := P)]
   exact sum_mem fun i _ => e_mem_cyclotomicIdeal ⟨0, hn⟩ rfl rfl
+
+end QuiverHeckeAlgebra
+
+/-! ### The cyclotomic factor -/
+
+namespace QuiverHeckeAlgebra
+
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+  {A : SymmetrizableDatum I} {P : Parameters A k} {Λ : I → ℕ} {n : ℕ}
+
+variable (P Λ n) in
+/-- The cyclotomic factor `a^Λ(y₁) = ∑ᵢ y₁ ^ Λ(i₁) e(i)` on `n + 1` strands, the sum of the
+generators of the cyclotomic ideal. -/
+def cyclotomicFactor : QuiverHeckeAlgebra P (n + 1) :=
+  ∑ i : Fin (n + 1) → I, y 0 ^ Λ (i 0) * e i
+
+variable (P Λ n) in
+/-- Unfolds the cyclotomic factor to its defining sum. -/
+theorem cyclotomicFactor_def :
+    cyclotomicFactor P Λ n = ∑ i : Fin (n + 1) → I, y 0 ^ Λ (i 0) * e i := (rfl)
+
+/-- The cyclotomic factor cut down by a sequence idempotent is a cyclotomic generator. -/
+@[simp]
+theorem cyclotomicFactor_mul_e (i : Fin (n + 1) → I) :
+    cyclotomicFactor P Λ n * e i = y 0 ^ Λ (i 0) * e i := by
+  rw [cyclotomicFactor, Finset.sum_mul, Finset.sum_eq_single i]
+  · simp [mul_assoc, e_mul_e]
+  · intro j _ hj
+    simp [mul_assoc, e_mul_e, hj]
+  · simp
+
+variable (P Λ n) in
+/-- The cyclotomic factor lies in the cyclotomic ideal. -/
+theorem cyclotomicFactor_mem_cyclotomicIdeal :
+    cyclotomicFactor P Λ n ∈ cyclotomicIdeal P (n + 1) Λ :=
+  sum_mem fun i _ ↦ y_pow_mul_e_mem_cyclotomicIdeal Λ 0 rfl i
+
+/-- The cyclotomic factor commutes with every sequence idempotent. -/
+theorem commute_cyclotomicFactor_e (i : Fin (n + 1) → I) :
+    Commute (cyclotomicFactor P Λ n) (e i) :=
+  Commute.sum_left _ _ _ fun j _ ↦
+    ((commute_y_e 0 i).pow_left _).mul_left (commute_e j i)
+
+/-- The cyclotomic factor commutes with every dot. -/
+theorem commute_cyclotomicFactor_y (r : Fin (n + 1)) :
+    Commute (cyclotomicFactor P Λ n) (y r) :=
+  Commute.sum_left _ _ _ fun j _ ↦
+    ((commute_y 0 r).pow_left _).mul_left (commute_y_e r j).symm
+
+/-- The cyclotomic factor commutes with every crossing away from the first strand. -/
+theorem commute_cyclotomicFactor_psi (r : Fin (n + 1 - 1)) (hr : 0 < (r : ℕ)) :
+    Commute (cyclotomicFactor P Λ n) (psi r) := by
+  have hs : ∀ i : Fin (n + 1) → I,
+      (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) 0 = i 0 := fun i ↦ by
+    simp only [Function.comp_apply]
+    exact congrArg i (Equiv.swap_apply_of_ne_of_ne (by simp [Fin.ext_iff]; omega)
+      (by simp [Fin.ext_iff]))
+  let σ : (Fin (n + 1) → I) ≃ (Fin (n + 1) → I) :=
+    (Equiv.swap (⟨r, by omega⟩ : Fin (n + 1)) ⟨r + 1, by omega⟩).arrowCongr (Equiv.refl I)
+  rw [commute_iff_eq, cyclotomicFactor, Finset.sum_mul, Finset.mul_sum]
+  refine Fintype.sum_equiv σ _ _ fun i ↦ ?_
+  have hσ : σ i = i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩ := by
+    funext t
+    simp [σ, Equiv.arrowCongr_apply, Equiv.symm_swap]
+  rw [hσ, hs, mul_assoc, e_mul_psi, ← mul_assoc, ← mul_assoc,
+    ((commute_psi_y r 0 (by simp; omega) (by simp)).pow_right _).eq]
 
 end QuiverHeckeAlgebra
 
@@ -247,6 +317,39 @@ theorem lift_unique (f : QuiverHeckeAlgebra P n →ₐ[k] B)
   hom_ext (hg.trans (lift_comp_mkAlgHom f h).symm)
 
 end UniversalProperty
+
+section RingLift
+
+variable {B : Type*} [Semiring B]
+
+/-- A ring homomorphism killing the cyclotomic ideal descends to the cyclotomic quotient.
+Unlike `lift`, this does not require a coefficient algebra structure on the target. -/
+def liftRingHom (f : QuiverHeckeAlgebra P n →+* B)
+    (hf : ∀ z ∈ cyclotomicIdeal P n Λ, f z = 0) :
+    CyclotomicQuiverHeckeAlgebra P n Λ →+* B :=
+  (cyclotomicIdeal P n Λ).ringCon.lift f fun x y hxy => by
+    rw [RingCon.ker_apply]
+    calc
+      f x = f (x - y + y) := congrArg f (sub_add_cancel x y).symm
+      _ = f (x - y) + f y := map_add f _ _
+      _ = f y := by rw [hf _ (((cyclotomicIdeal P n Λ).rel_iff x y).mp hxy), zero_add]
+
+@[simp]
+theorem liftRingHom_mkAlgHom (f : QuiverHeckeAlgebra P n →+* B)
+    (hf : ∀ z ∈ cyclotomicIdeal P n Λ, f z = 0) (z : QuiverHeckeAlgebra P n) :
+    liftRingHom f hf (mkAlgHom z) = f z := (rfl)
+
+/-- A ring map from the cyclotomic quotient is determined by its composite with the
+quotient projection. -/
+theorem liftRingHom_unique (f : QuiverHeckeAlgebra P n →+* B)
+    (hf : ∀ z ∈ cyclotomicIdeal P n Λ, f z = 0)
+    (g : CyclotomicQuiverHeckeAlgebra P n Λ →+* B)
+    (hg : g.comp mkAlgHom.toRingHom = f) : g = liftRingHom f hf := by
+  ext z
+  obtain ⟨z, rfl⟩ := mkAlgHom_surjective z
+  exact (RingHom.congr_fun hg z).trans (liftRingHom_mkAlgHom f hf z).symm
+
+end RingLift
 
 /-- Two ring homomorphisms out of a cyclotomic quotient agree when they agree on scalars and on
 the images of sequence idempotents, dots and crossings. -/

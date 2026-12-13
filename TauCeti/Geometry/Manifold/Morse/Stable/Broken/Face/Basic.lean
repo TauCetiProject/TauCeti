@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic
+import TauCeti.Data.Set.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Stratum
+import TauCeti.Topology.Maps.IsEmbedding
 import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -95,8 +97,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `eq_of_morseBrokenTrajectorySpaceComp_eq`: the first break is unique.
 * `isEmbedding_morseBrokenTrajectorySpaceConcat`, `isEmbedding_morseBrokenTrajectorySpaceComp`:
   concatenation is an embedding.
-* `range_morseBrokenTrajectorySpaceComp_compl_prod_compl`: the concatenations of pairs of
-  unbroken trajectories.
 * `image_morseBrokenTrajectorySpaceComp_compl_prod_compl`: the interior of a face.
 * `morseBrokenTrajectorySpaceFaceInterior`, `mem_morseBrokenTrajectorySpaceFaceInterior`: the
   once-broken trajectories, the union of the interiors of the faces.
@@ -253,23 +253,6 @@ theorem isEmbedding_morseBrokenTrajectorySpaceComp (x z y : criticalPoints 𝓘(
   funext w
   exact Subtype.ext (by simp)
 
-/-- The concatenations at `z` of pairs of unbroken trajectories, as the image of the product of the
-interiors. -/
-theorem range_morseBrokenTrajectorySpaceComp_compl_prod_compl
-    (x z y : criticalPoints 𝓘(ℝ, E) f) :
-    (range fun r : ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×
-        ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ ↦
-      hX.morseBrokenTrajectorySpaceComp hc x z y (r.1, r.2)) =
-    hX.morseBrokenTrajectorySpaceComp hc x z y ''
-      ((hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×ˢ
-        (hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ) := by
-  ext w
-  constructor
-  · rintro ⟨r, rfl⟩
-    exact ⟨(r.1, r.2), ⟨r.1.property, r.2.property⟩, rfl⟩
-  · rintro ⟨p, ⟨h₁, h₂⟩, rfl⟩
-    exact ⟨(⟨p.1, h₁⟩, ⟨p.2, h₂⟩), rfl⟩
-
 /-- **The once-broken trajectories** of `∂L(x, y)`, the union over the critical points `z` of the
 interiors of the faces: the points of the boundary that are the concatenation at some `z` of an
 unbroken trajectory from `x` to `z` and an unbroken trajectory from `z` to `y`. -/
@@ -383,19 +366,14 @@ theorem isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl [Countab
         hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense x z y
           _⟩ : hX.morseBrokenTrajectorySpaceBoundary c x y) := by
   have := hf.finite_criticalPoints.to_subtype
-  refine ⟨((hX.isEmbedding_morseBrokenTrajectorySpaceComp hc x z y).comp
-    (IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal)).codRestrict _ _, ?_⟩
   -- The range is the part of the boundary outside the closed faces of the other critical points.
-  convert (isClosed_iUnion_of_finite fun z' ↦ isClosed_iUnion_of_finite fun (_ : z' ≠ z) ↦
-    h.isClosed_range_morseBrokenTrajectorySpaceComp hc hf x z' y).isOpen_compl.preimage
-      continuous_subtypeVal using 1
-  ext w
-  have hw := congrArg (w.val ∈ ·)
-    (hX.image_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hdense x z y)
-  simp only [mem_sdiff, w.property, true_and, eq_iff_iff] at hw
-  rw [mem_preimage, mem_compl_iff, ← hw,
-    ← hX.range_morseBrokenTrajectorySpaceComp_compl_prod_compl hc]
-  exact ⟨fun ⟨r, hr⟩ ↦ ⟨r, congrArg Subtype.val hr⟩, fun ⟨r, hr⟩ ↦ ⟨r, Subtype.ext hr⟩⟩
+  exact IsEmbedding.isOpenEmbedding_codRestrict_of_range_eq_sdiff
+    ((hX.isEmbedding_morseBrokenTrajectorySpaceComp hc x z y).comp
+      (IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal)) _
+      (isClosed_iUnion_of_finite fun z' ↦ isClosed_iUnion_of_finite fun (_ : z' ≠ z) ↦
+        h.isClosed_range_morseBrokenTrajectorySpaceComp hc hf x z' y)
+      ((range_restrict_prod _ _ _).trans
+        (hX.image_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hdense x z y))
 
 include h hf hc in
 /-- **In index difference at most two, a broken trajectory breaks once.** When

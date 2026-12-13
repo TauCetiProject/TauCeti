@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
+import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -266,9 +267,9 @@ theorem memLp_fourierRestrictionMeasure_iff {E : Type*} [NormedAddCommGroup E] {
           ∞ := by
   refine ⟨fun hF => ⟨hF.aestronglyMeasurable, ?_⟩, fun ⟨hF, hlt⟩ => ?_⟩
   · rw [← eLpNorm_fourierRestrictionMeasure_sq hh hw b hF.aestronglyMeasurable]
-    exact ENNReal.pow_lt_top hF
+    exact ENNReal.pow_lt_top hF.eLpNorm_lt_top
   · rw [← eLpNorm_fourierRestrictionMeasure_sq hh hw b hF, ENNReal.pow_lt_top_iff] at hlt
-    exact hlt.resolve_right two_ne_zero
+    exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (hlt.resolve_right two_ne_zero)
 
 /-! ### Monotonicity in the weight and in `b` -/
 
@@ -367,6 +368,14 @@ theorem norm_sq_eq {E : Type*} [NormedAddCommGroup E] {m : Measure Ξ} {h w : Ξ
       ∂(volume.prod m)).toReal := by
   rw [Lp.norm_def, ← ENNReal.toReal_pow,
     eLpNorm_fourierRestrictionMeasure_sq hh hw b (Lp.aestronglyMeasurable F)]
+
+/-- An element of `X^{w,b}_h` is a.e.-strongly measurable for the unweighted measure
+`volume.prod m`, not only for the Fourier restriction measure: its representative is strongly
+measurable. -/
+theorem aestronglyMeasurable_volume_prod {E : Type*} [NormedAddCommGroup E] {m : Measure Ξ}
+    {h w : Ξ → ℝ} {b : ℝ} (F : FourierRestrictionSpace E m h w b) :
+    AEStronglyMeasurable F (volume.prod m) :=
+  (Lp.stronglyMeasurable F).aestronglyMeasurable
 
 variable (𝕜 : Type*) {E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E]
   [IsBoundedSMul 𝕜 E] {m : Measure Ξ} [SFinite m] {h₁ h₂ w : Ξ → ℝ} {b : ℝ}
@@ -516,9 +525,7 @@ theorem eLpNorm_fourierRestrictionMeasure_comp_sub_le {E : Type*} [NormedAddComm
   have hTe : MeasurableEmbedding fun p : ℝ × Ξ => (p.1 + τ₀, p.2) :=
     (MeasurableEquiv.prodCongr (MeasurableEquiv.addRight τ₀) (MeasurableEquiv.refl Ξ))
       |>.measurableEmbedding
-  have hFτ : AEStronglyMeasurable (fun p : ℝ × Ξ => F (p.1 - τ₀, p.2)) (volume.prod m) := by
-    have hS := measurePreserving_add_comp_prod volume m (g := fun _ : Ξ => -τ₀) measurable_const
-    simpa [Function.comp_def, sub_eq_add_neg] using hF.comp_measurePreserving hS
+  have hFτ := hF.comp_sub_fst τ₀
   have hac := fourierRestrictionMeasure_absolutelyContinuous m h w b
   rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow, ofReal_two_rpow_mul_rpow_sq,
     eLpNorm_fourierRestrictionMeasure_sq hh hw b (hFτ.mono_ac hac),

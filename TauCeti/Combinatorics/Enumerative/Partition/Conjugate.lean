@@ -17,7 +17,9 @@ transposing its Young diagram, and proves that conjugation is an involution
 (`Nat.Partition.conjugate_conjugate`).  This file records the parts and the Young diagram of the
 conjugate, and proves that conjugation reverses the dominance order. The parts of the conjugate
 are the column lengths of the original partition, so conjugation exchanges the number of parts with
-the largest part (`Nat.Partition.card_conjugate_parts`, `Nat.Partition.sup_conjugate_parts`), and
+the largest part (`Nat.Partition.card_conjugate_parts`, `Nat.Partition.sup_conjugate_parts`); in
+particular as many partitions of `n` have `j` parts as have largest part `j`
+(`Nat.Partition.card_filter_card_parts_eq_card_filter_sup_eq`), and
 `Nat.Partition.sum_map_conjugate_parts` turns a sum over them into a sum over columns, where
 column `k` counts the parts larger than `k`. Dually, row `i` of the Young diagram of `μ` has one
 cell for each part of the conjugate larger than `i`
@@ -225,6 +227,18 @@ theorem sup_conjugate_parts {n : ℕ} (μ : n.Partition) :
     μ.conjugate.parts.sup = Multiset.card μ.parts := by
   rw [← YoungDiagram.rowLen_zero_ofPartition, YoungDiagram.ofPartition_conjugate,
     YoungDiagram.rowLen_transpose, YoungDiagram.colLen_zero_ofPartition]
+
+open Finset in
+/-- **Conjugation exchanges the number of parts with the largest part**: as many partitions of `n`
+have exactly `j` parts as have largest part `j`. -/
+theorem card_filter_card_parts_eq_card_filter_sup_eq (n j : ℕ) :
+    #{ν : n.Partition | Multiset.card ν.parts = j} = #{ν : n.Partition | ν.parts.sup = j} := by
+  refine card_nbij' conjugate conjugate (fun ν hν ↦ ?_) (fun ν hν ↦ ?_)
+    (fun ν _ ↦ conjugate_conjugate ν) (fun ν _ ↦ conjugate_conjugate ν)
+  · simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hν ⊢
+    rw [sup_conjugate_parts, hν]
+  · simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hν ⊢
+    rw [card_conjugate_parts, hν]
 
 /-- **The parts of the conjugate partition are the column lengths.** A sum over the parts of the
 conjugate of `μ` is the sum over columns `k`, where column `k` has one cell for each part of `μ`

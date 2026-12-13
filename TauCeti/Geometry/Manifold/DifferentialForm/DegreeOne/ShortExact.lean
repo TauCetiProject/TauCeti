@@ -44,7 +44,9 @@ the torus bundle `T*B/Λ`.
   local one-forms satisfying `P'` form a morphism of short exact sequences
   (`TauCeti.formModSequenceMap`). For the one-forms closed at each point and `P' = ⊤`, it maps
   Duistermaat's sequence to `0 → Λ → Ω¹ → Ω¹/Λ → 0`, so the connecting maps of the two sequences
-  are compatible.
+  are compatible. When every local one-form satisfying `P'` with values in `Λ` satisfies `P`
+  locally, the map between the two sheaves `Λ` is an isomorphism
+  (`TauCeti.isIso_formModSequenceMap_τ₁`).
 
 ## Main definitions
 
@@ -58,6 +60,8 @@ the torus bundle `T*B/Λ`.
 
 * `TauCeti.epi_formModSheafMap`: the reduction `P/Λ ⟶ P/Λ'` is an epimorphism of sheaves.
 * `TauCeti.formModSequence_shortExact`: the sequence is short exact.
+* `TauCeti.isIso_formModSequenceMap_τ₁`: the sheaves `Λ` of the sequences for `P ≤ P'` agree
+  when `P'` adds no local one-forms with values in `Λ`.
 
 ## References
 
@@ -307,6 +311,85 @@ theorem formModSequenceMap_τ₂ (hP : ∀ b, P b ≤ P' b) :
 theorem formModSequenceMap_τ₃ (hP : ∀ b, P b ≤ P' b) :
     (formModSequenceMap J Λ hP).τ₃ = formModSheafInclusion J Λ hP :=
   (rfl)
+
+/-- **The morphism of the sheaves `Λ` keeps the local one-forms**: a section of the sheaf `Λ` of
+the sequence for `P` and its image in the sheaf `Λ` of the sequence for `P'` have the same class at
+every point. -/
+theorem val_formModSequence_f_app_formModSequenceMap_τ₁_app (hP : ∀ b, P b ≤ P' b)
+    {V : Opens (TopCat.of B)} (σ : (formModSequence J P Λ).X₁.obj.obj (op V)) (y : (V : Set B)) :
+    formModPresheaf.val ((formModSequence J P' Λ).f.hom.app (op V)
+        ((formModSequenceMap J Λ hP).τ₁.hom.app (op V) σ)) y =
+      formModPresheaf.val ((formModSequence J P Λ).f.hom.app (op V) σ) y := by
+  -- the two sides of the commutation `comm₁₂` are evaluated on `σ` by definition
+  have e : (formModSequence J P' Λ).f.hom.app (op V)
+        ((formModSequenceMap J Λ hP).τ₁.hom.app (op V) σ) =
+      (formModPresheafInclusion J (fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))) hP).app
+        (op V) ((formModSequence J P Λ).f.hom.app (op V) σ) :=
+    congr($((formModSequenceMap J Λ hP).comm₁₂).hom.app (op V) σ)
+  rw [e]
+  exact formModPresheafInclusion_app_apply hP _ y
+
+/-- A section of the sheaf `Λ` of the sequence for `P'` is a family of classes of local one-forms
+satisfying `P`, when every local one-form satisfying `P'` with values in `Λ` satisfies `P`
+locally. -/
+private theorem val_formModSequence_f_app_mem_formModSections
+    (h : ∀ (γ : SmoothForm J B ℝ 1) (b : B), (∀ᶠ y in 𝓝 b, γ ∈ P' y) →
+      (∀ᶠ y in 𝓝 b, SmoothForm.degreeOneEquiv γ y ∈ Λ y) → ∀ᶠ y in 𝓝 b, γ ∈ P y)
+    {V : Opens (TopCat.of B)} (σ' : (formModSequence J P' Λ).X₁.obj.obj (op V)) :
+    formModPresheaf.val ((formModSequence J P' Λ).f.hom.app (op V) σ') ∈
+      formModSections J P ⊥ (V : Set B) := by
+  refine mem_formModSections_iff.2 fun b ↦ ?_
+  obtain ⟨γ, hγP, hγ⟩ := formModPresheaf.exists_eventually_sectionRep_eq
+    ((formModSequence J P' Λ).f.hom.app (op V) σ') b.property
+  have hΛγ : ∀ᶠ z in 𝓝 (b : B), SmoothForm.degreeOneEquiv γ z ∈ Λ z := by
+    filter_upwards [hγ, V.isOpen.mem_nhds b.property] with z hz hzV
+    exact hz ▸ sectionRep_formModSequence_f_app_mem J P' Λ σ' hzV
+  refine ⟨γ, h γ b hγP hΛγ, ?_⟩
+  rw [nhds_subtype, eventually_comap]
+  filter_upwards [hγ] with z hz z' hz'
+  subst hz'
+  exact (formModPresheaf.sectionRep_eq_iff z'.property).1 hz
+
+/-- **When the weaker condition adds no local one-forms with values in `Λ`, the sheaves `Λ`
+agree.** If every local one-form satisfying `P'` near a point with values in `Λ` near that point
+satisfies `P` near it, the first component of `TauCeti.formModSequenceMap`, the morphism of the
+sheaves `Λ` induced by the inclusion `P/0 ⟶ P'/0`, is an isomorphism. For a closed lattice family
+`Λ`, a local one-form with values in `Λ` is closed, so the sequences `0 → Λ → Z¹ → Z¹/Λ → 0` and
+`0 → Λ → Ω¹ → Ω¹/Λ → 0` have the same sheaf `Λ`. -/
+theorem isIso_formModSequenceMap_τ₁ (hP : ∀ b, P b ≤ P' b)
+    (h : ∀ (γ : SmoothForm J B ℝ 1) (b : B), (∀ᶠ y in 𝓝 b, γ ∈ P' y) →
+      (∀ᶠ y in 𝓝 b, SmoothForm.degreeOneEquiv γ y ∈ Λ y) → ∀ᶠ y in 𝓝 b, γ ∈ P y) :
+    IsIso (formModSequenceMap J Λ hP).τ₁ := by
+  -- On sections, the sheaves `Λ` embed into the local one-forms.
+  have hf (Q : (b : B) → AddSubgroup (SmoothForm J B ℝ 1)) (V : Opens (TopCat.of B)) :
+      Function.Injective ((formModSequence J Q Λ).f.hom.app (op V)) := by
+    have : Mono (formModSequence J Q Λ).f.hom := (sheafToPresheaf _ _).map_mono _
+    exact (ModuleCat.mono_iff_injective _).1 ((NatTrans.mono_iff_mono_app _).1 this (op V))
+  have : IsIso ((sheafToPresheaf _ _).map (formModSequenceMap J Λ hP).τ₁) := by
+    rw [ObjectProperty.ι_map]
+    refine (NatTrans.isIso_iff_isIso_app _).2 fun V ↦ ?_
+    obtain ⟨V⟩ := V
+    rw [ConcreteCategory.isIso_iff_bijective]
+    refine ⟨fun σ₁ σ₂ hσ ↦ hf _ V (formModPresheaf.ext fun y ↦ ?_), fun σ' ↦ ?_⟩
+    · rw [← val_formModSequence_f_app_formModSequenceMap_τ₁_app J Λ hP σ₁ y,
+        ← val_formModSequence_f_app_formModSequenceMap_τ₁_app J Λ hP σ₂ y]
+      exact congrArg (fun σ ↦ formModPresheaf.val ((formModSequence J P' Λ).f.hom.app (op V) σ)
+        y) hσ
+    -- A local one-form `τ'` satisfying `P'` with values in `Λ` is a local one-form `τ` satisfying
+    -- `P`, with the same classes.
+    set τ' := (formModSequence J P' Λ).f.hom.app (op V) σ'
+    have hmem := val_formModSequence_f_app_mem_formModSections J Λ h σ'
+    set τ := formModPresheaf.mk (V := V) _ hmem
+    have hτ (y : B) (hy : y ∈ V) :
+        formModPresheaf.sectionRep τ y = formModPresheaf.sectionRep τ' y :=
+      (formModPresheaf.sectionRep_eq_iff hy).2
+        ((formModPresheaf.val_mk _ _ _).trans ((formModPresheaf.sectionRep_eq_iff hy).1 rfl))
+    obtain ⟨σ, hσ⟩ := (mem_range_formModSequence_f_app_iff J P Λ τ).2
+      fun y hy ↦ hτ y hy ▸ sectionRep_formModSequence_f_app_mem J P' Λ σ' hy
+    refine ⟨σ, hf _ V (formModPresheaf.ext fun y ↦ ?_)⟩
+    rw [val_formModSequence_f_app_formModSequenceMap_τ₁_app, hσ]
+    exact formModPresheaf.val_mk _ _ _
+  exact isIso_of_reflects_iso _ (sheafToPresheaf _ _)
 
 end Sequence
 

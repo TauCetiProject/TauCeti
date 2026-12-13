@@ -48,6 +48,16 @@ representative map takes a point of the torus, so it and its lemmas live in Math
 * `UnitAddTorus.measurableEmbedding_toEuclideanSpaceIoc`,
   `UnitAddTorus.measurePreserving_toEuclideanSpaceIoc`: the representative map is a measurable
   embedding carrying the measure of the torus onto the unit cube.
+* `UnitAddTorus.measurable_smul_toEuclideanSpaceIoc_sub`: so its centred and scaled versions are
+  measurable.
+* `UnitAddTorus.map_volume_smul_toEuclideanSpaceIoc_sub`: centred and scaled by `R > 0`, the
+  representative map carries the volume of the torus to `R⁻ᵈ` times Lebesgue measure on the cube
+  `[-R/2, R/2]ᵈ`.
+* `TauCeti.UnitAddTorus.mFourierCoeff_comp_smul_toEuclideanSpaceIoc_sub`: read through these
+  scaled centred representatives, a function on `ℝᵈ` has as Fourier coefficients `R⁻ᵈ` times a
+  phase times the samples at `R⁻¹ n` of the Fourier transform of its cut-off to that cube.
+* `TauCeti.UnitAddTorus.eLpNorm_comp_smul_toEuclideanSpaceIoc_sub`: read through the same
+  representatives, a function on `ℝᵈ` has `Lᵖ` norm `R^(-d/p)` times its `Lᵖ` norm on that cube.
 * `TauCeti.UnitAddTorus.setLIntegral_cube_comp_proj_add`,
   `TauCeti.UnitAddTorus.setLIntegral_box_comp_proj_le`: a periodic function integrates over every
   translate of the unit cube to its integral over the torus, and over the box `(-1, 2]ᵈ` to at
@@ -173,6 +183,15 @@ theorem _root_.UnitAddTorus.measurableEmbedding_toEuclideanSpaceIoc [Countable d
   (MeasurableEquiv.toLp 2 (d → ℝ)).measurableEmbedding.comp
     measurableEmbedding_coe_measurableEquivPiIoc
 
+/-- The representative map, centred and scaled to `t ↦ R • (toEuclideanSpaceIoc t - (1/2, …, 1/2))`,
+is measurable. -/
+theorem _root_.UnitAddTorus.measurable_smul_toEuclideanSpaceIoc_sub [Finite d] (R : ℝ) :
+    Measurable fun t : UnitAddTorus d ↦
+      R • (toEuclideanSpaceIoc t - WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ)) := by
+  have := Fintype.ofFinite d
+  exact (measurable_const_smul R).comp
+    (measurableEmbedding_toEuclideanSpaceIoc.measurable.sub_const _)
+
 -- The torus carries the product of the Haar probability measures on its circle factors, the
 -- measure on which Mathlib's `mFourierBasis` is defined.
 attribute [local instance 2000] instMeasureSpaceUnitAddCircle in
@@ -190,6 +209,105 @@ theorem _root_.UnitAddTorus.measurePreserving_toEuclideanSpaceIoc [Fintype d] :
     simp only [mem_ofPred_eq, mem_preimage, mem_univ_pi]
   rw [hpre] at h
   exact h.comp measurePreserving_coe_measurableEquivPiIoc
+
+/-- **The torus as a cube of side `R`.** For `R > 0`, the representative map, centred and scaled
+to `t ↦ R • (toEuclideanSpaceIoc t - (1/2, …, 1/2))`, carries the volume of the torus to `R⁻ᵈ`
+times Lebesgue measure on the cube `[-R/2, R/2]ᵈ`. -/
+theorem _root_.UnitAddTorus.map_volume_smul_toEuclideanSpaceIoc_sub [Fintype d] {R : ℝ}
+    (hR : 0 < R) :
+    (volume : Measure (UnitAddTorus d)).map
+        (fun t ↦ R • (toEuclideanSpaceIoc t - WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ))) =
+      ENNReal.ofReal ((R ^ Fintype.card d)⁻¹) •
+        volume.restrict {y : EuclideanSpace ℝ d | ∀ i, y i ∈ Icc (-(R / 2)) (R / 2)} := by
+  set c : EuclideanSpace ℝ d := WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ)
+  set ψ : EuclideanSpace ℝ d → EuclideanSpace ℝ d := fun y ↦ R • (y - c)
+  have hψ : Measurable ψ := (measurable_const_smul R).comp (measurable_sub_const c)
+  have hpre : ψ ⁻¹' {y : EuclideanSpace ℝ d | ∀ i, y i ∈ Icc (-(R / 2)) (R / 2)} =
+      {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Icc (0 : ℝ) 1} := by
+    ext y
+    simp only [ψ, c, mem_preimage, mem_ofPred_eq, mem_Icc, PiLp.smul_apply, PiLp.sub_apply,
+      smul_eq_mul]
+    refine forall_congr' fun i ↦ ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ ⟨?_, ?_⟩⟩ <;> nlinarith [h.1, h.2]
+  have hrep : (volume : Measure (UnitAddTorus d)).map toEuclideanSpaceIoc =
+      volume.restrict {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Icc (0 : ℝ) 1} := by
+    rw [volume_eq_pi_haarAddCircle]
+    exact (measurePreserving_toEuclideanSpaceIoc (d := d)).map_eq
+  have hmap : (volume : Measure (EuclideanSpace ℝ d)).map ψ =
+      ENNReal.ofReal ((R ^ Fintype.card d)⁻¹) • volume := by
+    have h₁ : (volume : Measure (EuclideanSpace ℝ d)).map ψ =
+        ((volume : Measure (EuclideanSpace ℝ d)).map (· - c)).map (R • ·) :=
+      (Measure.map_map (measurable_const_smul R) (measurable_sub_const c)).symm
+    rw [h₁, map_sub_right_eq_self, Measure.map_addHaar_smul _ hR.ne', finrank_euclideanSpace,
+      abs_of_pos (by positivity)]
+  have hcomp : (fun t ↦ R • (toEuclideanSpaceIoc t - c)) = ψ ∘ toEuclideanSpaceIoc := rfl
+  rw [hcomp, ← Measure.map_map hψ measurableEmbedding_toEuclideanSpaceIoc.measurable, hrep, ← hpre,
+    ← Measure.restrict_map hψ (PiLp.measurableSet_setOf_forall_mem fun _ ↦ measurableSet_Icc),
+    hmap, Measure.restrict_smul]
+
+/-- **Fourier coefficients on the torus as a cube of side `R`.** For `R > 0`, read a function `f` on
+`ℝᵈ` on the torus through the centred representatives scaled by `R`. Its `n`-th Fourier coefficient
+is `R⁻ᵈ` times the phase `𝐞 (-⟪(1/2, …, 1/2), n⟫)` times the Fourier transform of `f` cut off to
+the cube `[-R/2, R/2]ᵈ`, sampled at the point `R⁻¹ n` of the dilated lattice. -/
+theorem mFourierCoeff_comp_smul_toEuclideanSpaceIoc_sub [Fintype d] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {f : EuclideanSpace ℝ d → E}
+    (hf : AEStronglyMeasurable f volume) {R : ℝ} (hR : 0 < R) (n : d → ℤ) :
+    mFourierCoeff (fun t ↦ f (R • (toEuclideanSpaceIoc t - WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ)))) n =
+      (R ^ Fintype.card d)⁻¹ •
+        (𝐞 (-⟪WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ), latticePoint n⟫) : ℂ) •
+          𝓕 ({y : EuclideanSpace ℝ d | ∀ i, y i ∈ Icc (-(R / 2)) (R / 2)}.indicator f)
+            (R⁻¹ • latticePoint n) := by
+  set c : EuclideanSpace ℝ d := WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ)
+  set ρ : UnitAddTorus d → EuclideanSpace ℝ d := fun t ↦ R • (toEuclideanSpaceIoc t - c)
+  set ξ : EuclideanSpace ℝ d := R⁻¹ • latticePoint n
+  set u : ℂ := ((𝐞 (-⟪c, latticePoint n⟫) : Circle) : ℂ)
+  set F : EuclideanSpace ℝ d → E := fun y ↦ u • (𝐞 (-⟪y, ξ⟫) • f y)
+  -- On the torus, `e₋ₙ (t) = 𝐞 (-⟪c, n⟫) 𝐞 (-⟪y, ξ⟫)` at the scaled representative `y` of `t`.
+  have hpt (t : UnitAddTorus d) : mFourier (-n) t • f (ρ t) = F (ρ t) := by
+    have hrep : toEuclideanSpaceIoc t = R⁻¹ • ρ t + c := by
+      rw [inv_smul_smul₀ hR.ne', sub_add_cancel]
+    have hm : mFourier (-n) t = 𝐞 ⟪R⁻¹ • ρ t + c, latticePoint (-n)⟫ := by
+      rw [← hrep, ← mFourier_proj, proj_toEuclideanSpaceIoc]
+    -- The phase splits as `-⟪c, n⟫ - ⟪y, ξ⟫`, by linearity of the inner product.
+    have harg : ⟪R⁻¹ • ρ t + c, latticePoint (-n)⟫ = -⟪c, latticePoint n⟫ + -⟪ρ t, ξ⟫ := by
+      simp only [ξ, latticePoint_neg, inner_neg_right, inner_add_left, real_inner_smul_left,
+        real_inner_smul_right]
+      ring
+    rw [hm, harg, AddChar.map_add_eq_mul, Circle.coe_mul]
+    simp only [F, u, Circle.smul_def, smul_smul]
+  have hρ : AEMeasurable ρ (volume : Measure (UnitAddTorus d)) :=
+    (measurable_smul_toEuclideanSpaceIoc_sub R).aemeasurable
+  have hF : AEStronglyMeasurable F ((volume : Measure (UnitAddTorus d)).map ρ) := by
+    rw [map_volume_smul_toEuclideanSpaceIoc_sub hR]
+    exact ((((Real.continuous_fourierChar.comp (by fun_prop)).aestronglyMeasurable).smul
+      hf).const_smul u).restrict.smul_measure _
+  rw [mFourierCoeff_eq_integral_volume, integral_congr_ae (ae_of_all _ hpt),
+    ← integral_map hρ hF, map_volume_smul_toEuclideanSpaceIoc_sub hR, integral_smul_measure,
+    integral_smul, ← integral_indicator
+      (PiLp.measurableSet_setOf_forall_mem fun _ ↦ measurableSet_Icc), Real.fourier_eq]
+  simp_rw [indicator_smul_apply]
+  rw [ENNReal.toReal_ofReal (by positivity)]
+
+/-- **`Lᵖ` norms on the torus as a cube of side `R`.** For `R > 0`, read a function `f` on `ℝᵈ` on
+the torus through the centred representatives scaled by `R`. Its `Lᵖ` norm is `R^(-d/p)` times the
+`Lᵖ` norm of `f` on the cube `[-R/2, R/2]ᵈ`. -/
+theorem eLpNorm_comp_smul_toEuclideanSpaceIoc_sub [Fintype d] {E : Type*} [NormedAddCommGroup E]
+    {f : EuclideanSpace ℝ d → E} (hf : AEStronglyMeasurable f volume) {R : ℝ} (hR : 0 < R)
+    (p : ℝ≥0∞) :
+    eLpNorm (fun t ↦ f (R • (toEuclideanSpaceIoc t - WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ)))) p
+        volume =
+      ENNReal.ofReal ((R ^ Fintype.card d)⁻¹) ^ (1 / p).toReal *
+        eLpNorm f p
+          (volume.restrict {y : EuclideanSpace ℝ d | ∀ i, y i ∈ Icc (-(R / 2)) (R / 2)}) := by
+  have hmap := map_volume_smul_toEuclideanSpaceIoc_sub (d := d) hR
+  have hf' : AEStronglyMeasurable f ((volume : Measure (UnitAddTorus d)).map
+      fun t ↦ R • (toEuclideanSpaceIoc t - WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ))) := by
+    rw [hmap]
+    exact hf.restrict.smul_measure _
+  have h :=
+    eLpNorm_map_measure (p := p) hf' (measurable_smul_toEuclideanSpaceIoc_sub R).aemeasurable
+  rw [hmap, eLpNorm_smul_measure_of_ne_zero (ENNReal.ofReal_pos.2 (by positivity)).ne',
+    smul_eq_mul, Function.comp_def] at h
+  exact h.symm
 
 /-! ### Integrals of periodic functions over the unit cube -/
 

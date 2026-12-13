@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Analysis.Calculus.Deriv.CompMul
 public import TauCeti.Analysis.Calculus.FDeriv.Comp
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
@@ -39,7 +40,8 @@ against `k_ε` into the average of `z ↦ g (ε • z)` against `k`. When `g` is
 at `0`, these averages converge to `(∫ k) • g 0` as `ε → 0⁺` by dominated convergence, with no sign,
 normalization or support condition on the real or complex kernel `k`. Applied to the translates of
 an `Lᵖ` function, this gives the approximate-identity property of dilated kernels in
-`TauCeti.MeasureTheory.Function.Lp.Convolution`. For an essentially bounded kernel supported in
+`TauCeti.MeasureTheory.Function.Lp.Convolution.Basic`. For an essentially bounded kernel
+supported in
 `ball 0 R`, continuity of `g` can be replaced by a Lebesgue point condition at `0` with a
 prescribed value `v`: the averages differ from `(∫ k) • v` by at most `K μ(ball 0 R)` times the
 mean oscillation `⨍_{ball 0 (ε R)} ‖g - v‖`. This gives the convergence of approximate identities
@@ -58,8 +60,11 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
   `|r ^ n|`.
 * `MeasureTheory.Measure.lintegral_comp_homothety`: the same law for the homothety of ratio `r`
   about any centre.
-* `MeasureTheory.Measure.setLIntegral_comp_add_smul`: the same law for the affine map
-  `y ↦ c + r • y`, on the preimage of any set.
+* `MeasureTheory.Measure.integral_comp_homothety`: the Bochner counterpart, for every ratio `r`.
+* `MeasureTheory.Measure.integral_pow_finrank_smul_comp_add_smul_sub`: for `t > 0`, the
+  substitution `w = x + t • (y - x)`, of Jacobian `t ^ n`, preserves the Bochner integral.
+* `MeasureTheory.Measure.setLIntegral_comp_add_smul`: the `lintegral_comp_smul` law for the
+  affine map `y ↦ c + r • y`, on the preimage of any set.
 * `MeasureTheory.Measure.setLIntegral_comp_sub_smul`: the same law for `y ↦ x - r • y`, on any
   set, and `MeasureTheory.Measure.setLIntegral_ball_comp_sub_smul`: over a ball `B(0, R)` it gives
   `μ (B(0, R))` times the average over `B(x, r R)`, for `r > 0`.
@@ -124,6 +129,30 @@ theorem lintegral_comp_homothety (g : E → ℝ≥0∞) (x : E) {r : ℝ} (hr : 
   simp only [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add]
   rw [lintegral_sub_right_eq_self (fun z => g (r • z + x)) x,
     lintegral_comp_smul μ (fun z => g (z + x)) hr, lintegral_add_right_eq_self]
+
+/-- **Homothety scaling of the Bochner integral.** Precomposing with the homothety of ratio `r`
+about any centre `x` rescales a Bochner integral against an additive Haar measure by
+`|(r ^ n)⁻¹|`, where `n` is the dimension of the ambient space. As for
+`MeasureTheory.Measure.integral_comp_smul`, `g` need not be integrable and `r` may be `0`. -/
+theorem integral_comp_homothety {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (g : E → F) (x : E) (r : ℝ) :
+    ∫ y, g (AffineMap.homothety x r y) ∂μ = |(r ^ finrank ℝ E)⁻¹| • ∫ y, g y ∂μ := by
+  simp only [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add]
+  rw [integral_sub_right_eq_self (fun z => g (r • z + x)) x,
+    integral_comp_smul μ (fun z => g (z + x)) r, integral_add_right_eq_self]
+
+/-- **Change of variables along segments from a centre.** For `t > 0`, the substitution
+`w = x + t • (y - x)`, of Jacobian `t ^ n` where `n` is the dimension of the ambient space,
+preserves the Bochner integral against an additive Haar measure:
+`∫ y, t ^ n • g (x + t • (y - x)) ∂μ = ∫ w, g w ∂μ`. -/
+theorem integral_pow_finrank_smul_comp_add_smul_sub {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (g : E → F) (x : E) {t : ℝ} (ht : 0 < t) :
+    ∫ y, t ^ finrank ℝ E • g (x + t • (y - x)) ∂μ = ∫ w, g w ∂μ := by
+  have h y : x + t • (y - x) = AffineMap.homothety x t y := by
+    rw [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm]
+  simp_rw [h]
+  rw [integral_smul, integral_comp_homothety, smul_smul, abs_of_pos (by positivity),
+    mul_inv_cancel₀ (by positivity), one_smul]
 
 /-- **Affine scaling of a set lower Lebesgue integral.** Precomposing with `y ↦ c + r • y`,
 `r ≠ 0`, and integrating over the preimage of a set `s` gives `|(r ^ n)⁻¹|` times the integral over

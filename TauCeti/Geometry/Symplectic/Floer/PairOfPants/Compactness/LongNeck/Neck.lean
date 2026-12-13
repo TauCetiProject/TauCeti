@@ -35,13 +35,15 @@ are cylindrical
 
 * **The necks are Floer bands.** Read a solution `u` at a height `ρ` along the neck,
   `w(z) = u(φ'_q(z + (ρ, 0)))`. Then `w` solves the Floer equation of `H'_q(t) dt` and `J_q(±t)`
-  on the band `2 - ρ ≤ s ≤ R + 1 - ρ`, and its energy over the rectangle
-  `[2 - ρ, R + 1 - ρ] × [0, 1)` is at most the bound `A + 2 (B₀ + B₁ + B_∞)` of the energy identity
-  of the family, for solutions of symplectic area at most `A` and `|H_q| ≤ B_q`
-  (`isComplexLinearMap_and_integrableOn_and_setIntegral_le_cappedComparison_neck`
-  in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). The energy of `w` over the band is
-  that of the PSS plane piece over the corresponding translated band, which is at most its energy
-  over the whole half-strip `[-1 - R, ∞) × [0, 1)`, the energy density being nonnegative there.
+  on the band `2 - ρ ≤ s ≤ R + 1 - ρ` (in the namespace `TauCeti.SmoothTwoForm.Compatible`,
+  `isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_cappedComparison_neck`), and its
+  energy over the rectangle `[2 - ρ, R + 1 - ρ] × [0, 1)` is at most the bound
+  `A + 2 (B₀ + B₁ + B_∞)` of the energy identity of the family, for solutions of symplectic area at
+  most `A` and `|H_q| ≤ B_q`
+  (`isComplexLinearMap_and_integrableOn_and_setIntegral_le_cappedComparison_neck` in the namespace
+  `TauCeti.SmoothTwoForm.IsNondegenerate`). The energy of `w` over the band is that of the PSS plane
+  piece over the corresponding translated band, which is at most its energy over the whole
+  half-strip `[-1 - R, ∞) × [0, 1)`, the energy density being nonnegative there.
 * **The necks break off Floer cylinders.** For solutions `uₖ` with `2 ≤ Rₖ`, read at heights
   `ρₖ → ∞` with `Rₖ - ρₖ → ∞`, the bands exhaust the cylinder. The theorem on long necks
   (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
@@ -54,8 +56,10 @@ are cylindrical
   in the same namespace).
 
 The limit may be stationary, when no energy is caught at the chosen heights. Matching `x₋` and
-`x₊` with the end orbits of the pair-of-pants limit and of the PSS plane limit, choosing the heights
-so that no energy is lost between the levels, and the bubbles at the points of `Z` are not treated
+`x₊` with the end orbits of the pair-of-pants limit and of the PSS plane limit, and consecutive
+levels with each other, is in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Matching`. Choosing the heights
+so that no energy is lost between the levels, and the bubbles at the points of `Z`, are not treated
 here.
 
 ## References
@@ -75,7 +79,7 @@ open Bundle Complex Filter Function MeasureTheory Metric Set Topology
 open TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 open scoped Manifold
 
-namespace TauCeti.SmoothTwoForm.IsNondegenerate
+namespace TauCeti.SmoothTwoForm
 
 open Floer
 
@@ -85,6 +89,61 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {J₀ : SmoothAlmostComplexStructure I M} {J : Puncture → ℝ → SmoothAlmostComplexStructure I M}
   {e : M → F}
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- **The necks of the comparison family solve the cylindrical Floer equation.** Let `J₀` be
+`ω`-compatible, let `J_q(t)` be `ω`-tame end structures, of period one for the end `q`, and let
+`H_q` be period-one `C¹` Hamiltonians. Let `u` be a differentiable map of the plane chart
+`ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M` solving the Floer equation of the comparison family
+for a parameter `R ≥ 2`. Read it on the end `q` at a height `ρ` of its positive end chart,
+`w(z) = u(φ'_q(z + (ρ, 0)))`. Then on the band `2 - ρ ≤ s ≤ R + 1 - ρ`, the neck, `w` solves the
+Floer equation `∂ₛw + J_q(±t)(w) (∂ₜw - X_{H'_q(t)}(w)) = 0` of the end Hamiltonian
+`H'_q = positiveEndHamiltonian H q`: there the PSS plane data of the end are cylindrical. -/
+theorem
+    Compatible.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_cappedComparison_neck
+    (h₀ : ω.Compatible J₀) {hJ : ∀ q t, ω.Tames (J q t)} {q : Puncture} (hJp : Periodic (J q) 1)
+    (hH : ∀ r, Periodic (H r) 1)
+    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r))) {R ρ : ℝ} (hR : 2 ≤ R)
+    {u : ℝ × ℝ → M} (hu : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I u)
+    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      ((h₀.cappedComparisonAlmostComplex J hJ R
+        (equivRealProdCLM.symm z)).almostComplexStructureAt (u z))
+      (ω.perturbedMFDeriv
+        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x Complex.I)
+        u z).toLinearMap)
+    (z : ℝ × ℝ) (hz : z.1 ∈ Icc (2 - ρ) (R + 1 - ρ)) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      ((J q (q.endSign * z.2)).almostComplexStructureAt (u (positiveEndChart q (z + (ρ, 0)))))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ positiveEndHamiltonian H q z.2)
+        (fun z ↦ u (positiveEndChart q (z + (ρ, 0)))) z).toLinearMap := by
+  -- The point `z + (ρ, 0)` is the translate by `(R + 3, 0)` of the point `y = z + d`,
+  -- `d = (ρ - (R + 3), 0)`, of the PSS plane piece of the end `q`, on the part `s ≤ -2` of its end.
+  set d : ℝ × ℝ := (ρ - (R + 3), 0)
+  have hd (w : ℝ × ℝ) : w + d + (R + 3, 0) = w + (ρ, 0) := by
+    simp only [d, add_assoc, Prod.mk_add_mk, sub_add_cancel, add_zero]
+  have hy₁ : -2 ≤ (z + d).1 + (R - 1) := by
+    simp only [d, Prod.fst_add]; linarith [hz.1]
+  have hy₂ : (z + d).1 ≤ -2 := by
+    simp only [d, Prod.fst_add]; linarith [hz.2]
+  have hy₃ : (z + d).2 = z.2 := by simp only [d, Prod.snd_add, add_zero]
+  -- There the plane piece `y ↦ u(φ'_q(y + (R + 3, 0)))` solves the plane equation, whose data are
+  -- the cylindrical data.
+  have hplane := ω.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_cappedComparison
+    h₀ hJp hH hHs hR hy₁ (u := u) (hu _) (hfl _)
+  obtain ⟨hKs, hKt, hJy⟩ := h₀.negativePlane_data_eq_cylindrical_of_le_neg_two (fun _ ↦ hJ q _)
+    (periodic_comp_endSign_mul (q := q) hJp) (periodic_positiveEndHamiltonian (hH q)) hy₂
+  rw [hJy, ω.perturbedMFDeriv_congr_perturbation (Ks' := fun _ _ ↦ 0)
+    (Kt' := fun w ↦ positiveEndHamiltonian H q w.2) _ hKs hKt, hy₃] at hplane
+  -- Translating by `d` gives the equation of `w` at `z`.
+  have h := ω.isComplexLinearMap_perturbedMFDeriv_comp_add_right (Ks := fun _ _ ↦ 0)
+    (Kt := fun w ↦ positiveEndHamiltonian H q w.2)
+    (u := fun w ↦ u (positiveEndChart q (w + (R + 3, 0)))) (z := z) (c := d) rfl (by simp [d])
+    hplane
+  rwa [hd z, show (fun w ↦ u (positiveEndChart q (w + d + (R + 3, 0)))) =
+    fun w ↦ u (positiveEndChart q (w + (ρ, 0))) from funext fun w ↦ by rw [hd]] at h
+
+namespace IsNondegenerate
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The end of a negative PSS plane solution is a Floer band.** Let `ω` be a nondegenerate
@@ -219,10 +278,8 @@ theorem isComplexLinearMap_and_integrableOn_and_setIntegral_le_cappedComparison_
   have hlo : -1 - R - (ρ - (R + 3)) = 2 - ρ := by ring
   have hhi : -2 - (ρ - (R + 3)) = R + 1 - ρ := by ring
   rw [hlo, hhi, hw] at h
-  refine ⟨fun z hz' ↦ ?_, h.2⟩
-  -- The structure is evaluated at the translated point, so rewrite it pointwise.
-  have h1 := h.1 z hz'
-  rwa [hz z] at h1
+  exact ⟨h₀.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_cappedComparison_neck hJp
+    hH hHs hR (hu.mdifferentiable one_ne_zero) hfl, h.2⟩
 
 /-- **Floer cylinders break off along the necks of the comparison family in a closed manifold.**
 Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `J₀` be `ω`-compatible, let
@@ -340,4 +397,6 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_cap
     (fun k s t ↦ by simp only [Prod.mk_add_mk, add_zero, positiveEndChart_add_one])
     (fun k ↦ (hband k).1) (fun k ↦ (hband k).2.1) (fun k ↦ (hband k).2.2)
 
-end TauCeti.SmoothTwoForm.IsNondegenerate
+end IsNondegenerate
+
+end TauCeti.SmoothTwoForm

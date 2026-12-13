@@ -48,6 +48,8 @@ domain of rank at most one every arc-cover is a v-cover.
 
 * `RingHom.FaithfullyFlat.of_injective_of_isLocalHom`: an injective local homomorphism from a
   valuation domain to a local domain is faithfully flat.
+* `RingHom.FaithfullyFlat.kerLift_of_isLocalHom`: a local homomorphism from a valuation domain
+  to a local domain is faithfully flat modulo its kernel.
 * `RingHom.exists_krullDimLE_one_injective_isLocalHom_comp`: an injective local homomorphism from
   a domain of Krull dimension at most one to a local ring is followed by a homomorphism to a
   valuation domain of rank at most one whose composite with it is again injective and local.
@@ -76,6 +78,21 @@ theorem FaithfullyFlat.of_injective_of_isLocalHom {V W : Type*} [CommRing V] [Is
   algebraize [e]
   have : Module.Flat V W := Module.Flat.of_algebraMap_injective_of_isBezout he
   exact Module.FaithfullyFlat.of_flat_of_isLocalHom
+
+/-- A local homomorphism `f` from a valuation domain to a local domain is faithfully flat
+modulo its kernel: `f.kerLift : V ⧸ ker f →+* W` is faithfully flat. -/
+theorem FaithfullyFlat.kerLift_of_isLocalHom {V W : Type*} [CommRing V] [IsDomain V]
+    [ValuationRing V] [CommRing W] [IsDomain W] [IsLocalRing W] (f : V →+* W) [IsLocalHom f] :
+    f.kerLift.FaithfullyFlat := by
+  -- `V ⧸ ker f` is a valuation domain and `f.kerLift` is injective and local.
+  have := ker_isPrime f
+  have : ValuationRing (V ⧸ ker f) :=
+    Ideal.Quotient.mk_surjective.valuationRing (Ideal.Quotient.mk (ker f))
+  have : IsLocalHom f.kerLift := ⟨fun x hx ↦ by
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+    rw [kerLift_mk] at hx
+    exact (isUnit_of_map_unit f x hx).map _⟩
+  exact of_injective_of_isLocalHom f.kerLift_injective
 
 /-- The case of `RingHom.exists_krullDimLE_one_injective_isLocalHom_comp` in which `V` is a
 field: the residue field of `W` is a valuation domain of rank zero. -/
@@ -121,7 +138,7 @@ private theorem exists_krullDimLE_one_injective_isLocalHom_comp_of_ne_zero {V : 
         ← Ideal.map_quotient_self q]
       exact Ideal.map_mono hle
     have hmax : P.comap e₁ = maximalIdeal V :=
-      eq_maximalIdeal ((Ideal.comap_isPrime e₁ P).isMaximal_of_ne_bot hne)
+      eq_maximalIdeal ((Ideal.comap_isPrime P e₁).isMaximal_of_ne_bot hne)
     rw [hP.radical_le_iff, Ideal.span_singleton_le_iff_mem, ← Ideal.mem_comap, hmax]
     exact ht
   have htr : e₁ t ∈ r := Ideal.le_radical (Ideal.mem_span_singleton_self _)
@@ -130,12 +147,12 @@ private theorem exists_krullDimLE_one_injective_isLocalHom_comp_of_ne_zero {V : 
     exact fun h => ht (h.of_map e₁)
   have : r.IsPrime := Ideal.IsRadical.isPrime_of_ne_top (Ideal.radical_isRadical _) hr_top
   have hr : r.comap e₁ = maximalIdeal V := eq_maximalIdeal <|
-    (Ideal.comap_isPrime e₁ r).isMaximal_of_ne_bot fun h =>
+    (Ideal.comap_isPrime r e₁).isMaximal_of_ne_bot fun h =>
       ht0 (by rw [← Ideal.mem_bot, ← h]; exact htr)
   -- The primes of `(W ⧸ q)_r` are `0` and its maximal ideal.
   let W' := Localization.AtPrime r
   have : Ring.KrullDimLE 1 W' := Ring.KrullDimLE.mk₁' fun I hI0 hI => by
-    have hJ : (I.comap (algebraMap (W ⧸ q) W')).IsPrime := Ideal.comap_isPrime _ I
+    have hJ : (I.comap (algebraMap (W ⧸ q) W')).IsPrime := Ideal.comap_isPrime I _
     have hJr : I.comap (algebraMap (W ⧸ q) W') ≤ r := Set.disjoint_compl_left_iff_subset.mp
       ((IsLocalization.isPrime_iff_isPrime_disjoint r.primeCompl W' I).mp hI).2
     have hJ0 : I.comap (algebraMap (W ⧸ q) W') ≠ ⊥ := fun h => hI0 <| by

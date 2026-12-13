@@ -54,6 +54,8 @@ nonzero by `DirichletCharacter.generalizedBernoulli_ne_zero`. Its size is bounde
 * `TauCeti.sum_mul_bernoulliGroupEntry`, `TauCeti.sum_units_mul_primorialBernoulli`: the
   eigenvalues of the Bernoulli group matrix.
 * `TauCeti.bernoulliGroupDet_ne_zero`: the Bernoulli group determinant is nonzero for `k ≥ 2`.
+* `TauCeti.two_mul_sum_primorialBernoulli_dvd_bernoulliGroupDet`: in every commutative ring, it is
+  divisible by the eigenvalue `2 ∑ᵤ χ(u) Pₖ₊₁ Mᵏ Bₖ(⟨u⟩ / M)` of each `χ` with `χ(-1) = (-1)ᵏ`.
 * `TauCeti.exists_mem_adjoin_bernoulliGroupDet_eq`: it is divisible by `Pₖ₊₁ M Bₖ,ψ` in `ℤ[ψ]`
   for every character `ψ` of parity `(-1)ᵏ`.
 * `TauCeti.bernoulliGroupDet_eq_prod`: it is the product of the eigenvalues `2 Pₖ₊₁ M Bₖ,χ` (for
@@ -205,6 +207,15 @@ theorem intCast_bernoulliGroupDet (M : ℕ) [NeZero M] (k : ℕ) (S : Type*) [Co
   refine congrArg Matrix.det (Matrix.ext fun s t ↦ ?_)
   simp [RingHom.mapMatrix_apply]
 
+/-- **The Bernoulli eigenvalues of one parity divide the Bernoulli group determinant.** In every
+commutative ring `R`, for a homomorphism `χ : (ZMod M)ˣ →* R` with `χ(-1) = (-1)ᵏ`,
+`2 ∑ᵤ χ(u) Pₖ₊₁ Mᵏ Bₖ(⟨u⟩ / M)` divides `TauCeti.bernoulliGroupDet M k`. -/
+theorem two_mul_sum_primorialBernoulli_dvd_bernoulliGroupDet {M : ℕ} [NeZero M] {R : Type*}
+    [CommRing R] {k : ℕ} (χ : (ZMod M)ˣ →* R) (hχ : χ (-1) = (-1) ^ k) :
+    2 * ∑ u, χ u * (primorialBernoulli M k u : R) ∣ (bernoulliGroupDet M k : R) := by
+  have h := Matrix.sum_mul_dvd_det_of_div (fun u ↦ (bernoulliGroupEntry M k u : R)) χ
+  rwa [sum_mul_bernoulliGroupEntry, hχ, sub_add_cancel, ← intCast_bernoulliGroupDet] at h
+
 /-- **The Bernoulli group determinant is nonzero** for `k ≥ 2`: over `ℂ`, the eigenvalue of a
 character of parity `(-1)ᵏ` is `2 Pₖ₊₁ M Bₖ,χ ≠ 0`, and that of a character of the other parity
 is `-2 (-1)ᵏ`. -/
@@ -239,16 +250,14 @@ theorem exists_mem_adjoin_bernoulliGroupDet_eq {M : ℕ} [NeZero M] {k : ℕ} (h
   set S := Algebra.adjoin ℤ (Set.range ψ)
   let χ : (ZMod M)ˣ →* S := ((ψ : ZMod M →* R).comp (Units.coeHom (ZMod M))).codRestrict
     S.toSubmonoid fun u ↦ Algebra.subset_adjoin ⟨u, rfl⟩
-  obtain ⟨y, hy⟩ := Matrix.sum_mul_dvd_det_of_div (fun u ↦ (bernoulliGroupEntry M k u : S)) χ
+  have hχ : χ (-1) = (-1) ^ k := Subtype.ext (by simpa [χ] using hψ)
+  obtain ⟨y, hy⟩ := two_mul_sum_primorialBernoulli_dvd_bernoulliGroupDet χ hχ
   refine ⟨2 * (y : R), S.mul_mem (S.natCast_mem 2) y.property, ?_⟩
   -- the eigenvalue of `ψ` is `2 Pₖ₊₁ M Bₖ,ψ`
-  have h := congrArg S.val ((intCast_bernoulliGroupDet M k S).trans hy)
-  rw [map_intCast, map_mul, sum_mul_bernoulliGroupEntry χ k] at h
-  simp only [map_sum, map_mul, map_sub, map_add, map_pow, map_neg, map_one, map_ofNat,
-    map_intCast, Subalgebra.coe_val, χ, MonoidHom.codRestrict_apply,
-    MulChar.coe_comp_coeHom_apply, Units.val_neg, Units.val_one] at h
-  rw [sum_units_mul_primorialBernoulli hk ψ, hψ] at h
-  rw [h]
+  have h := congrArg S.val hy
+  simp only [map_intCast, map_mul, map_sum, map_ofNat, Subalgebra.coe_val, χ,
+    MonoidHom.codRestrict_apply, MulChar.coe_comp_coeHom_apply] at h
+  rw [h, sum_units_mul_primorialBernoulli hk ψ]
   ring
 
 /-- **The eigenvalue factorization of the Bernoulli group determinant.** For `k ≥ 2` and a domain

@@ -41,6 +41,7 @@ frame.
   `x_i ↦ x_i + Σ_a star (ω_{ia}) e_a` and `e*_b ↦ e*_b - Σ_i ω_{ib} x_i - Σ_a μ_{ab} e_a`.
 * `TauCeti.besselEichlerParams R ϱ κ`: the pairs `(ω, μ)` with `μ + μᴴ = ωᴴ ω`.
 * `TauCeti.besselEichlerU0 N h`: the Eichler matrix of such a pair, as an element of `U⁰`.
+* `Matrix.besselDualCols a c`: the `ϱ`-tuple `e* + e a + x c`, as the matrix of its columns.
 * `TauCeti.besselU0EquivEichlerParams`: for `T = diag(1_κ, -N)` with `N` not a zero divisor,
   the bijection `u ↦ (ω(u), μ(u))` from `U⁰` onto `TauCeti.besselEichlerParams R ϱ κ`.
 
@@ -52,6 +53,8 @@ frame.
 * `TauCeti.besselOmega_inv`, `TauCeti.besselMu_inv`: the coordinates of `u⁻¹`.
 * `Matrix.besselEichler_mul`: `E(ω, μ) E(ω', μ') = E(ω + ω', μ + μ' + ωᴴ ω')`; in particular the
   Eichler matrices are invertible.
+* `Matrix.besselEichler_mul_besselDualCols`: `E(ω, μ)` sends the tuple `e* + e a + x c`
+  (`Matrix.besselDualCols a c`) to `e* + e (a + ωᴴ c - μ) + x (c - ω)`.
 * `TauCeti.star_besselEichler_mul_splitGram_mul_besselEichler`: for `μ + μᴴ = ωᴴ ω` the Eichler
   matrix is an isometry of the split form of `diag(1_κ, -N)`, for every `N`; it is block
   unitriangular for the levels and fixes the frame, so it lies in `U⁰`.
@@ -260,6 +263,24 @@ open TauCeti
 
 variable {R : Type*} {ϱ : ℕ} {κ : Type*} [DecidableEq κ]
 
+section DualCols
+
+omit [DecidableEq κ]
+
+variable [Zero R] [One R]
+
+/-- The `ϱ`-tuple `e* + e a + x c` on the basis of the split form, as the matrix of its columns: its
+column `b` is `e*_b + Σ_a a_{ab} e_a + Σ_i c_{ib} x_i`. -/
+def besselDualCols (a : Matrix (Fin ϱ) (Fin ϱ) R) (c : Matrix κ (Fin ϱ) R) :
+    Matrix (BesselIndex ϱ κ) (Fin ϱ) R :=
+  fromRows a (fromRows (fromRows c 0) 1)
+
+theorem besselDualCols_def (a : Matrix (Fin ϱ) (Fin ϱ) R) (c : Matrix κ (Fin ϱ) R) :
+    besselDualCols a c = fromRows a (fromRows (fromRows c 0) 1) :=
+  (rfl)
+
+end DualCols
+
 section Ring
 
 variable [Ring R] [StarAddMonoid R]
@@ -330,6 +351,15 @@ theorem besselEichler_neg_mul_besselEichler (ω : Matrix κ (Fin ϱ) R)
     (μ : Matrix (Fin ϱ) (Fin ϱ) R) : besselEichler (-ω) (ωᴴ * ω - μ) * besselEichler ω μ = 1 := by
   rw [besselEichler_mul, neg_add_cancel, conjTranspose_neg, Matrix.neg_mul, sub_add_cancel,
     add_neg_cancel, besselEichler_zero_zero]
+
+/-- **The Eichler matrix of `(ω, μ)` acts on the tuples `e* + e a + x c`** by
+`(a, c) ↦ (a + ωᴴ c - μ, c - ω)`. -/
+theorem besselEichler_mul_besselDualCols (ω c : Matrix κ (Fin ϱ) R)
+    (μ a : Matrix (Fin ϱ) (Fin ϱ) R) :
+    besselEichler ω μ * besselDualCols a c = besselDualCols (a + ωᴴ * c - μ) (c - ω) := by
+  ext (i | (i | ⟨⟩) | i) b <;>
+    simp [besselEichler_def, besselDualCols_def, Matrix.mul_apply, Fintype.sum_sum_type,
+      Matrix.one_apply] <;> abel
 
 end Ring
 

@@ -181,6 +181,11 @@ theorem loopPow_comp_g_topOrdinal_obj (p : minus ⟶ plus) :
   dsimp only
   omega
 
+/-- Every path from minus to plus starts with `g` followed by positive loops. -/
+theorem eq_g_comp_fg_loopPow (p : minus ⟶ plus) :
+    p = g ≫ (f ≫ g).loopPow (topOrdinal.obj p).obj.len := by
+  rw [← gf_loopPow_comp_g, loopPow_comp_g_topOrdinal_obj]
+
 /-- Mixed negative-to-positive paths correspond bijectively to nonempty ordinals. -/
 theorem topOrdinal_obj_bijective : Function.Bijective topOrdinal.obj :=
   Function.bijective_iff_has_inverse.mpr
@@ -255,27 +260,32 @@ private theorem topOrdinal_map_heq_of_botOrdinal
   obtain rfl := eq_of_heq h
   exact heq_of_eq (topOrdinal_map α)
 
-private theorem topOrdinal_obj_unit_whiskered_src (a b : ℕ) :
+/-- The source ordinal of a doubly whiskered unit. -/
+theorem topOrdinal_obj_unit_whiskered_src (a b : ℕ) :
     topOrdinal.obj ((((g ≫ f).loopPow a ≫ g) ≫ 𝟙 plus) ≫ (f ≫ g).loopPow b) =
       TopPreserving.mk (a + b) := by
-  rw [Strict.comp_id, gf_loopPow_comp_g_comp_fg_loopPow, topOrdinal_obj_loopPow_comp_g]
+  simp only [Strict.comp_id, gf_loopPow_comp_g_comp_fg_loopPow, topOrdinal_obj_loopPow_comp_g]
 
-private theorem topOrdinal_obj_unit_whiskered_tgt (a b : ℕ) :
+/-- The target ordinal of a doubly whiskered unit. -/
+theorem topOrdinal_obj_unit_whiskered_tgt (a b : ℕ) :
     topOrdinal.obj ((((g ≫ f).loopPow a ≫ g) ≫ (f ≫ g)) ≫ (f ≫ g).loopPow b) =
       TopPreserving.mk (a + b + 1) := by
-  rw [gf_loopPow_comp_g_comp_fg, gf_loopPow_comp_g_comp_fg_loopPow, topOrdinal_obj_loopPow_comp_g]
+  simp only [gf_loopPow_comp_g_comp_fg, gf_loopPow_comp_g_comp_fg_loopPow,
+    topOrdinal_obj_loopPow_comp_g]
   congr 1; omega
 
-private theorem topOrdinal_obj_counit_whiskered_src (a b : ℕ) :
+/-- The source ordinal of a doubly whiskered counit. -/
+theorem topOrdinal_obj_counit_whiskered_src (a b : ℕ) :
     topOrdinal.obj (((g ≫ f).loopPow a ≫ (g ≫ f)) ≫ ((g ≫ f).loopPow b ≫ g)) =
       TopPreserving.mk (a + b + 1) := by
-  rw [loopPow_comp_self, gf_loopPow_comp_gf_loopPow_comp_g, topOrdinal_obj_loopPow_comp_g]
+  simp only [loopPow_comp_self, gf_loopPow_comp_gf_loopPow_comp_g, topOrdinal_obj_loopPow_comp_g]
   congr 1; omega
 
-private theorem topOrdinal_obj_counit_whiskered_tgt (a b : ℕ) :
+/-- The target ordinal of a doubly whiskered counit. -/
+theorem topOrdinal_obj_counit_whiskered_tgt (a b : ℕ) :
     topOrdinal.obj (((g ≫ f).loopPow a ≫ 𝟙 minus) ≫ ((g ≫ f).loopPow b ≫ g)) =
       TopPreserving.mk (a + b) := by
-  rw [Strict.comp_id, gf_loopPow_comp_gf_loopPow_comp_g, topOrdinal_obj_loopPow_comp_g]
+  simp only [Strict.comp_id, gf_loopPow_comp_gf_loopPow_comp_g, topOrdinal_obj_loopPow_comp_g]
 
 /-- Any doubly whiskered generating unit into `minus ⟶ plus` acts under `topOrdinal`
 as the corresponding top-preserving coface map. -/

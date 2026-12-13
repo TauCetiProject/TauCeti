@@ -9,6 +9,7 @@ public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Data.ZMod.QuotientRing
 public import Mathlib.RingTheory.Ideal.Operations
+public import TauCeti.NumberTheory.QuadraticOrder.CyclicQuotient
 public import TauCeti.NumberTheory.QuadraticOrder.Reduction
 import Mathlib.Tactic.LinearCombination
 
@@ -45,7 +46,9 @@ For a monogenic order inside a number field, Mathlib's Kummer–Dedekind theorem
 (`KummerDedekind.normalizedFactorsMapEquivNormalizedFactorsMinPolyMk`) describes the primes of
 the ring of integers above a prime not dividing the conductor, and
 `TauCeti.NumberField.IntegralPrimitiveElement.not_dvd_index_iff` decides when that hypothesis
-holds. The statements here need neither a Dedekind domain nor an ambient field.
+holds. The statements here need neither a Dedekind domain nor an ambient field. The facts about
+`(p, ω - r)` that hold for every modulus, such as its membership criterion and its residue ring
+`ℤ/p`, are in `TauCeti.NumberTheory.QuadraticOrder.CyclicQuotient`.
 
 ## References
 
@@ -58,94 +61,6 @@ public section
 namespace QuadraticAlgebra
 
 variable {a b : ℤ} {p : ℕ} {r : ℤ}
-
-/-- An integer root `r` of `X² - b X - a` modulo `p`, as a root in `ℤ/p` of the defining relation
-of `QuadraticAlgebra ℤ a b`. -/
-private theorem intCast_mul_self_of_dvd (hr : (p : ℤ) ∣ r ^ 2 - b * r - a) :
-    (r : ZMod p) * r = a • (1 : ZMod p) + b • (r : ZMod p) := by
-  have h := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mpr hr
-  push_cast at h
-  rw [zsmul_eq_mul, zsmul_eq_mul, mul_one]
-  linear_combination h
-
-/-- The evaluation `ℤ[ω] → ℤ/p`, `ω ↦ r`, at a root `r` of `X² - b X - a` modulo `p`. -/
-private noncomputable def evalRoot (hr : (p : ℤ) ∣ r ^ 2 - b * r - a) :
-    QuadraticAlgebra ℤ a b →+* ZMod p :=
-  (lift ⟨(r : ZMod p), intCast_mul_self_of_dvd hr⟩ : QuadraticAlgebra ℤ a b →ₐ[ℤ] ZMod p)
-
-private theorem evalRoot_apply (hr : (p : ℤ) ∣ r ^ 2 - b * r - a) (x : QuadraticAlgebra ℤ a b) :
-    evalRoot hr x = ((x.re + x.im * r : ℤ) : ZMod p) := by
-  simp [evalRoot, zsmul_eq_mul]
-
-private theorem evalRoot_surjective (hr : (p : ℤ) ∣ r ^ 2 - b * r - a) :
-    Function.Surjective (evalRoot hr) := by
-  intro z
-  obtain ⟨n, rfl⟩ := ZMod.intCast_surjective z
-  exact ⟨n, by simp⟩
-
-private theorem ker_evalRoot (hr : (p : ℤ) ∣ r ^ 2 - b * r - a) :
-    RingHom.ker (evalRoot hr) =
-      Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} := by
-  apply le_antisymm
-  · intro x hx
-    rw [RingHom.mem_ker, evalRoot_apply, ZMod.intCast_zmod_eq_zero_iff_dvd] at hx
-    obtain ⟨k, hk⟩ := hx
-    refine Ideal.mem_span_pair.mpr ⟨k, x.im, ?_⟩
-    ext
-    · simp only [re_add, re_mul, re_natCast, im_natCast, re_intCast, im_intCast, re_sub, im_sub,
-        re_omega, im_omega]
-      linear_combination -hk
-    · simp
-  · rw [Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
-    refine ⟨?_, ?_⟩ <;> simp [RingHom.mem_ker, evalRoot_apply]
-
-/-- **Membership in `(p, ω - r)`.** For a root `r` of `X² - b X - a` modulo `p`, an element
-`x` of `ℤ[ω]` lies in `(p, ω - r)` exactly when `p ∣ x.re + x.im r`, that is, when `x` vanishes
-under `ω ↦ r` modulo `p`. -/
-@[simp]
-theorem mem_span_natCast_omega_sub_iff (hr : (p : ℤ) ∣ r ^ 2 - b * r - a)
-    {x : QuadraticAlgebra ℤ a b} :
-    x ∈ Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} ↔
-      (p : ℤ) ∣ x.re + x.im * r := by
-  rw [← ker_evalRoot hr, RingHom.mem_ker, evalRoot_apply,
-    ZMod.intCast_zmod_eq_zero_iff_dvd]
-
-/-- **The norm of `(p, ω - r)` is `p`.** For a root `r` of `X² - b X - a` modulo `p`, the
-residue ring of `(p, ω - r)` is `ℤ/p`, so its `Nat.card` is `p`. For `p ≠ 0` this says that it
-has exactly `p` elements; for `p = 0` the residue ring is `ℤ`, which is infinite. -/
-@[simp]
-theorem card_quotient_span_natCast_omega_sub (hr : (p : ℤ) ∣ r ^ 2 - b * r - a) :
-    Nat.card (QuadraticAlgebra ℤ a b ⧸
-      Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)}) = p := by
-  rw [← ker_evalRoot hr, Nat.card_congr
-    (RingHom.quotientKerEquivOfSurjective (evalRoot_surjective hr)).toEquiv, Nat.card_zmod]
-
-/-- **Two roots give the same ideal iff they agree modulo `p`.** For a root `r` of
-`X² - b X - a` modulo `p`, the ideals `(p, ω - s)` and `(p, ω - r)` coincide exactly when
-`s ≡ r (mod p)`. When `p` is prime these ideals are the primes above `p`
-(`isMaximal_span_natCast_omega_sub`). -/
-theorem span_natCast_omega_sub_eq_iff (hr : (p : ℤ) ∣ r ^ 2 - b * r - a) {s : ℤ} :
-    Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - (s : QuadraticAlgebra ℤ a b)} =
-        Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} ↔
-      (p : ℤ) ∣ r - s := by
-  constructor
-  · intro h
-    have hs : ω - (s : QuadraticAlgebra ℤ a b) ∈
-        Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} :=
-      h ▸ Ideal.subset_span (by simp)
-    rw [mem_span_natCast_omega_sub_iff hr] at hs
-    convert hs using 1
-    simp only [re_sub, re_omega, re_intCast, im_sub, im_omega, im_intCast, sub_zero, Int.cast_id]
-    ring
-  · rintro ⟨k, hk⟩
-    have key : ω - (s : QuadraticAlgebra ℤ a b) =
-        (k : QuadraticAlgebra ℤ a b) * (p : QuadraticAlgebra ℤ a b) +
-          (ω - (r : QuadraticAlgebra ℤ a b)) := by
-      have : ((r - s : ℤ) : QuadraticAlgebra ℤ a b) = ((p * k : ℤ) : QuadraticAlgebra ℤ a b) := by
-        rw [hk]
-      push_cast at this
-      linear_combination this
-    rw [key, Ideal.span_pair_mul_left_add]
 
 /-- The second root: `(ω - r) (ω - (b - r)) = -(r² - b r - a)` in `ℤ[ω]`, written as `-p m` when
 `r² - b r - a = p m`. -/
@@ -174,8 +89,8 @@ variable [Fact p.Prime]
 `(p, ω - r)` of `ℤ[ω]` is maximal. -/
 theorem isMaximal_span_natCast_omega_sub (hr : (p : ℤ) ∣ r ^ 2 - b * r - a) :
     (Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)}).IsMaximal := by
-  rw [← ker_evalRoot hr]
-  exact RingHom.ker_isMaximal_of_surjective _ (evalRoot_surjective hr)
+  rw [← ker_lift_eq_span (intCast_mul_self_eq_iff_dvd.mpr hr) rfl]
+  exact RingHom.ker_isMaximal_of_surjective _ (ZMod.ringHom_surjective _)
 
 omit [Fact p.Prime] in
 /-- The product of the two ideals `(p, ω - r)` and `(p, ω - (b - r))` is contained in `(p)`: the

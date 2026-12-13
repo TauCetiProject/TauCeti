@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Weight.Solvability
 import TauCeti.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Matrix.QuadraticBounds
 
 /-!
 # Exponential weights with a linear exponent, and the excluded quadratic exponent
@@ -22,8 +21,8 @@ coefficients `aⁱʲ` and the lower-order coefficients
 * `b_wⁱ = bⁱ + ∑ⱼ (aⁱʲ + aʲⁱ) ∂ⱼℓ`,
 * `c_w = c + ∑ᵢⱼ aⁱʲ (∂ᵢ∂ⱼℓ + ∂ᵢℓ ∂ⱼℓ) + ∑ᵢ bⁱ ∂ᵢℓ`.
 
-This file treats a linear and a quadratic exponent: the first is admissible and reduces to the
-unweighted theory, the second is not.
+This file treats a linear exponent, which is admissible and reduces to the unweighted theory. A
+quadratic exponent is not admissible; that is proved in `Weight/UnboundedGradient.lean`.
 
 **A linear exponent.** For `ℓ(x) = ⟪ν, x⟫` the first derivatives are the constants `νⱼ` and the
 second derivatives vanish, so the weight `exp ⟪ν, x⟫`, which grows exponentially in the direction
@@ -45,17 +44,18 @@ problem and the terminal-value problem each have exactly one solution in the wei
 
 **A quadratic exponent is excluded.** For `ℓ(x) = ‖x‖²`, so `w = exp ‖x‖²`, the first derivatives
 `∂ᵢℓ = 2 xᵢ` are unbounded, so no bounded Hölder fields represent them
-(`TauCeti.ParabolicC2HolderSpace.not_exists_fderiv_norm_sq_eq`) and the weighted theory does not
-apply. This is not an artefact of the hypotheses: the conjugated potential would be
+(`TauCeti.ParabolicC2HolderSpace.not_exists_fderiv_norm_sq_eq`, in `Weight/UnboundedGradient.lean`)
+and the weighted theory does not apply. This is not an artefact of the hypotheses: the conjugated
+potential would be
 
 `c_w = c + 2 ∑ᵢ aⁱⁱ + 4 ⟪x, a x⟫ + 2 ⟪b, x⟫ ≥ 4 λ ‖x‖² - 2 ‖b‖ ‖x‖ - ‖c‖`,
 
-which is unbounded above for uniformly elliptic `a` and bounded `b`, `c`
-(`TauCeti.ParabolicC2HolderSpace.not_bddAbove_range_add_sum_mul_fderiv_norm_sq`). So `P_w` has no
-zeroth-order coefficient in `C_b^{α,α/2}`, and the estimates of the weighted theory, whose
-constants depend on a bound for it, do not transport. Nor does the conclusion: on the line, the
-heat equation with the datum `exp x²` itself has no solution `u` with `u / exp x²` bounded on any
-time interval (`TauCeti.PDE.not_exists_forall_abs_le_mul_exp`).
+which is unbounded above at each time at which `a` is uniformly elliptic, for bounded `b`, `c`
+(`TauCeti.ParabolicC2HolderSpace.not_bddAbove_range_add_sum_sum_mul_add_sum_mul_norm_sq`). So
+`P_w` has no zeroth-order coefficient in `C_b^{α,α/2}`, and the estimates of the weighted theory,
+whose constants depend on a bound for it, do not transport. Nor does the conclusion: on the line,
+the heat equation with the datum `exp x²` itself has no solution `u` with `u / exp x²` bounded on
+any time interval (`TauCeti.PDE.not_exists_forall_abs_le_mul_exp`).
 
 ## References
 
@@ -177,103 +177,5 @@ theorem existsUnique_exp_inner_mul_backward (hα₀ : 0 < α) (hα₁ : α < 1) 
     (fderiv_fderiv_inner_apply_single_eq_zero ν) f g
 
 end Linear
-
-/-! ### The quadratic exponent is excluded -/
-
-section Quadratic
-
-variable [DecidableEq ι]
-
-/-- The conjugated zeroth-order coefficient for the quadratic exponent `ℓ(x) = ‖x‖²` at the
-point `x = s eᵢ₀`:
-`C + ∑ᵢⱼ Aⁱʲ (∂ᵢ∂ⱼℓ + ∂ᵢℓ ∂ⱼℓ) + ∑ᵢ Bⁱ ∂ᵢℓ = C + 2 ∑ᵢ Aⁱⁱ + 4 s² Aⁱ⁰ⁱ⁰ + 2 s Bⁱ⁰`. -/
-private theorem add_sum_mul_fderiv_norm_sq_single (A : ι → ι → ℝ) (B : ι → ℝ) (C : ℝ) (i₀ : ι)
-    (s : ℝ) :
-    C + ∑ i, ∑ j, A i j *
-        (fderiv ℝ (fderiv ℝ fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) (EuclideanSpace.single i₀ s)
-            (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
-          fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) (EuclideanSpace.single i₀ s)
-              (EuclideanSpace.single i 1) *
-            fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) (EuclideanSpace.single i₀ s)
-              (EuclideanSpace.single j 1)) +
-      ∑ i, B i * fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) (EuclideanSpace.single i₀ s)
-        (EuclideanSpace.single i 1) =
-      C + 2 * ∑ i, A i i + 4 * s ^ 2 * A i₀ i₀ + 2 * s * B i₀ := by
-  simp [fderiv_norm_sq_apply, TauCeti.fderiv_fderiv_norm_sq_apply,
-    EuclideanSpace.inner_single_right, PiLp.single_apply, mul_add, mul_ite,
-    Finset.sum_add_distrib, ← Finset.sum_mul]
-  ring
-
-variable [Nonempty ι]
-
-/-- **The quadratic exponent has unbounded derivatives.** No bounded `α`-Hölder fields represent
-the partial derivatives `2 xᵢ` of `x ↦ ‖x‖²`, so the weight `exp ‖x‖²` is not admissible in the
-weighted theory (`TauCeti.ParabolicC2HolderSpace.existsUnique_exp_mul`). -/
-theorem not_exists_fderiv_norm_sq_eq :
-    ¬∃ dℓ : ι → HolderSpace α (EuclideanSpace ℝ ι) ℝ, ∀ i x,
-      fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) x (EuclideanSpace.single i 1) = dℓ i x := by
-  rintro ⟨dℓ, h⟩
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  have hle := HolderSpace.abs_apply_le_norm (dℓ i) (EuclideanSpace.single i (‖dℓ i‖ + 1))
-  rw [← h, fderiv_norm_sq_apply] at hle
-  -- `∂ᵢ‖x‖² = 2 xᵢ` at `x = (‖dℓ i‖ + 1) eᵢ`, which exceeds the bound `‖dℓ i‖`
-  simp only [_root_.smul_apply, innerSL_apply_apply,
-    EuclideanSpace.inner_single_right, PiLp.single_eq_same, conj_trivial, one_mul,
-    nsmul_eq_mul, Nat.cast_ofNat, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2 * (‖dℓ i‖ + 1))]
-    at hle
-  linarith [norm_nonneg (dℓ i)]
-
-/-- **The quadratic exponent would give an unbounded potential.** For `ℓ(x) = ‖x‖²`, uniformly
-elliptic `a` and bounded `b`, `c`, the conjugated zeroth-order coefficient
-`c + ∑ᵢⱼ aⁱʲ (∂ᵢ∂ⱼℓ + ∂ᵢℓ ∂ⱼℓ) + ∑ᵢ bⁱ ∂ᵢℓ = c + 2 ∑ᵢ aⁱⁱ + 4 ⟪x, a x⟫ + 2 ⟪b, x⟫` of the operator
-conjugated by `exp ‖x‖²` is unbounded above on every nonempty slab: it grows like `4 λ ‖x‖²`. -/
-theorem not_bddAbove_range_add_sum_mul_fderiv_norm_sq {t₀ t₁ : ℝ} (ht : t₀ ≤ t₁)
-    {a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ}
-    (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
-    (c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
-    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
-      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
-    ¬BddAbove (range fun p : slab (E := EuclideanSpace ℝ ι) t₀ t₁ ↦
-      c p + ∑ i, ∑ j, a i j p *
-          (fderiv ℝ (fderiv ℝ fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) (p : ParabolicSpaceTime _).space
-              (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
-            fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) (p : ParabolicSpaceTime _).space
-                (EuclideanSpace.single i 1) *
-              fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) (p : ParabolicSpaceTime _).space
-                (EuclideanSpace.single j 1)) +
-        ∑ i, b i p * fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2)
-          (p : ParabolicSpaceTime _).space (EuclideanSpace.single i 1)) := by
-  rintro ⟨M, hM⟩
-  obtain ⟨lam, hlam, ha⟩ := ha
-  obtain ⟨i₀⟩ := ‹Nonempty ι›
-  set B := ‖b i₀‖
-  set s : ℝ := max 1 ((|M| + ‖c‖ + 2 * B + 1) / (4 * lam))
-  have hs1 : 1 ≤ s := le_max_left _ _
-  have hs : |M| + ‖c‖ + 2 * B + 1 ≤ 4 * lam * s := by
-    rw [← div_le_iff₀' (by positivity)]
-    exact le_max_right _ _
-  obtain ⟨p, hp⟩ : ∃ p : slab (E := EuclideanSpace ℝ ι) t₀ t₁,
-      (p : ParabolicSpaceTime _).space = EuclideanSpace.single i₀ s :=
-    ⟨slabMk _ ⟨t₀, left_mem_Icc.2 ht⟩, space_slabMk _ _⟩
-  -- At `x = s eᵢ₀` the coefficient is `c + 2 ∑ᵢ aⁱⁱ + 4 s² aⁱ⁰ⁱ⁰ + 2 s bⁱ⁰`.
-  have hval := hM (mem_range_self p)
-  rw [hp, add_sum_mul_fderiv_norm_sq_single (fun i j ↦ a i j p) (fun i ↦ b i p)] at hval
-  -- The diagonal entries of `a` are at least `λ`.
-  have hle (i : ι) : lam ≤ a i i p := by
-    simpa [Matrix.toQuadraticForm'_single] using ha p (EuclideanSpace.single i 1)
-  have hdiag : 0 ≤ ∑ i, a i i p := Finset.sum_nonneg fun i _ ↦ hlam.le.trans (hle i)
-  have ha₀ : lam * s ^ 2 ≤ a i₀ i₀ p * s ^ 2 :=
-    mul_le_mul_of_nonneg_right (hle i₀) (by positivity)
-  have hb : -B * (2 * s) ≤ b i₀ p * (2 * s) :=
-    mul_le_mul_of_nonneg_right (neg_le_of_abs_le (HolderSpace.abs_apply_le_norm _ _))
-      (by positivity)
-  have hc : -‖c‖ ≤ c p := neg_le_of_abs_le (HolderSpace.abs_apply_le_norm _ _)
-  -- `4 λ s² ≥ s (|M| + ‖c‖ + 2 B + 1) ≥ |M| + ‖c‖ + 1 + 2 B s`, since `s ≥ 1`.
-  have h₁ : s * (|M| + ‖c‖ + 2 * B + 1) ≤ s * (4 * lam * s) :=
-    mul_le_mul_of_nonneg_left hs (by positivity)
-  have h₂ : |M| + ‖c‖ + 1 ≤ s * (|M| + ‖c‖ + 1) := le_mul_of_one_le_left (by positivity) hs1
-  linarith [le_abs_self M]
-
-end Quadratic
 
 end TauCeti.ParabolicC2HolderSpace

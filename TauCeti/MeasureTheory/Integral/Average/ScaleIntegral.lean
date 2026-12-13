@@ -20,6 +20,8 @@ finite-dimensional normed space, normalization by the measure of the ball gives
 `∫ t^(-a) (⨍⁻ x in B(0,t), u x) dt/t =
   (dim E + a)⁻¹ μ(B(0,1))⁻¹ ∫ u x / ‖x‖^(dim E + a) dμ(x)`.
 
+The lower average over a ball is a measurable function of the radius
+(`TauCeti.measurable_setLAverage_ball`), so these averages can be integrated over scales.
 Jensen's inequality then bounds the scale integral of the `p`-th power of a ball average by
 the distance-weighted integral of `u^p`. Applied to translation increments, this controls the
 average modulus of continuity by the Gagliardo–Slobodeckij energy.
@@ -70,6 +72,15 @@ theorem lintegral_rpow_mul_setLIntegral_ball {X : Type*} [MetricSpace X] [Measur
     Measure.restrict_congr_set (Ioi_ae_eq_Ici (μ := multHaar)),
     lintegral_Ici_multHaar_rpow_neg ha hxc, ENNReal.ofReal_mul (by positivity)]
   ring
+
+/-- The lower average of any function over the ball `B(c, t)` is a measurable function of the
+radius `t`: the integral over the ball and the measure of the ball are both monotone in `t`. -/
+theorem measurable_setLAverage_ball {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
+    (μ : Measure X) (u : X → ℝ≥0∞) (c : X) :
+    Measurable fun t : ℝ ↦ ⨍⁻ x in ball c t, u x ∂μ := by
+  simp only [setLAverage_eq]
+  exact (Monotone.measurable fun _ _ hab ↦ lintegral_mono_set (ball_subset_ball hab)).div
+    (Monotone.measurable fun _ _ hab ↦ measure_mono (ball_subset_ball hab))
 
 section Haar
 

@@ -1,0 +1,41 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Algebra.Group.Quotient
+public import TauCeti.GroupTheory.Coset.Basic
+
+/-!
+# Continuous periodic functions read on representatives
+
+A continuous function `g` on a topological group `G` that is invariant under right multiplication
+by a subgroup `s` gives a continuous function `q ↦ g q.out` on `G ⧸ s`, where `q.out` is the chosen
+representative of `q`: it agrees with `g` on the cosets (`QuotientGroup.apply_out_mk`), and `G ⧸ s`
+carries the quotient topology.
+
+## Main results
+
+* `QuotientGroup.continuous_apply_out`, `QuotientAddGroup.continuous_apply_out`: continuity of
+  `q ↦ g q.out`.
+-/
+
+public section
+
+namespace QuotientGroup
+
+variable {G α : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace α] {s : Subgroup G}
+
+/-- A continuous function invariant under right multiplication by `s` is continuous on
+representatives of `G ⧸ s`. -/
+@[to_additive /-- A continuous `s`-periodic function is continuous on representatives of
+`G ⧸ s`. -/]
+theorem continuous_apply_out {g : G → α} (hg_cont : Continuous g)
+    (hg : ∀ a, ∀ v ∈ s, g (a * v) = g a) :
+    Continuous fun q : G ⧸ s ↦ g (Quotient.out q) :=
+  (isQuotientMap_mk s).continuous_iff.2 <| by
+    simpa only [Function.comp_def, apply_out_mk hg] using hg_cont
+
+end QuotientGroup

@@ -109,6 +109,8 @@ by a Gram matrix.
   isometry classes of lattices with those of their `c`-scaled duals.
 * `LinearMap.BilinForm.exists_toMatrix_eq_sub_transpose_of_isAlt`: an alternating form has a Gram
   matrix of the form `Z - Zᵀ`.
+* `LinearMap.BilinForm.toMatrix_eq_toMatrix₂`: the Gram matrix of a bilinear form is its matrix
+  as a bilinear map, with the same basis in both arguments.
 * `LinearMap.BilinForm.det_toMatrix_comp`, `LinearMap.BilinForm.det_toMatrix_eq_det_sq_mul_det`:
   the Gram determinant under a linear map and under a change of basis.
 * `LinearMap.BilinForm.toMatrix_reindex`, `LinearMap.BilinForm.det_toMatrix_reindex`: reindexing
@@ -588,6 +590,13 @@ end Alternating
 section GramDeterminant
 
 open LinearMap (BilinForm)
+
+/-- The Gram matrix `BilinForm.toMatrix b B` of a bilinear form is its matrix
+`LinearMap.toMatrix₂ b b B` as a bilinear map, with the basis `b` in both arguments. -/
+theorem toMatrix_eq_toMatrix₂ {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [Fintype ι] [DecidableEq ι] (b : Basis ι R M) (B : BilinForm R M) :
+    BilinForm.toMatrix b B = LinearMap.toMatrix₂ b b B :=
+  rfl
 
 /-- Reindexing a basis reindexes the Gram matrix along the same equivalence. -/
 theorem toMatrix_reindex {R M ι κ : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]

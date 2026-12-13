@@ -41,7 +41,9 @@ among them) are vertex- and arc-transitive.
   `KG(α, k)` into `KG(β, k)`.
 * `Equiv.kneserGraphIso`: a bijection `e : α ≃ β` induces an isomorphism of `KG(α, k)` with
   `KG(β, k)`; it sends the identity and composites of bijections to the identity and composites
-  of isomorphisms (`Equiv.kneserGraphIso_refl`, `Equiv.kneserGraphIso_trans`).
+  of isomorphisms (`Equiv.kneserGraphIso_refl`, `Equiv.kneserGraphIso_trans`), and products of
+  permutations to products of automorphisms (`Equiv.kneserGraphIso_one`,
+  `Equiv.kneserGraphIso_mul`).
 
 ## Main results
 
@@ -68,7 +70,9 @@ among them) are vertex- and arc-transitive.
 
 The count of the edges of the Petersen graph by the handshake lemma follows B. Braams,
 `lean-ASGT` (<https://github.com/bjbraams/lean-ASGT>), file `ASGT/GraphSpectra/Families.lean`
-(`petersenGraph_card`), adapted with AI assistance.
+(`petersenGraph_card`), adapted with AI assistance. The lemmas `Equiv.kneserGraphIso_one` and
+`Equiv.kneserGraphIso_mul` are adapted from the same repository, file
+`ASGT/GraphSymmetryAndCayleyGraphs/Automorphisms.lean`.
 -/
 
 public section
@@ -337,6 +341,17 @@ theorem kneserGraphIso_symm (e : α ≃ β) (k : ℕ) :
     (e.kneserGraphIso k).symm = e.symm.kneserGraphIso k := by
   ext A : 1
   simp [RelIso.symm_apply_eq, Subtype.ext_iff, Finset.map_map]
+
+/-- The identity permutation of `α` induces the identity automorphism of `KG(α, k)`. -/
+@[simp]
+theorem kneserGraphIso_one (k : ℕ) : (1 : Perm α).kneserGraphIso k = 1 :=
+  kneserGraphIso_refl k
+
+/-- A product of permutations of `α` induces the product of the automorphisms of `KG(α, k)`. -/
+@[simp]
+theorem kneserGraphIso_mul (σ τ : Perm α) (k : ℕ) :
+    (σ * τ).kneserGraphIso k = σ.kneserGraphIso k * τ.kneserGraphIso k :=
+  kneserGraphIso_trans τ σ k
 
 end Equiv
 
