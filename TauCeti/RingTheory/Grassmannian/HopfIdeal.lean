@@ -399,8 +399,9 @@ theorem hopfIdealLocus_grassmannianCongr (e : H ≃ₐc[R] H') (N : G(k, A ⊗[R
     simp only [φ, BialgEquiv.trans_apply, Bialgebra.TensorProduct.lid_tmul, one_smul,
       CoalgHom.coe_toLinearMap, CoalgEquiv.coe_toCoalgHom, BialgEquiv.coe_toCoalgEquiv]
   have he : hf.cancelBaseChange A A = e.toLinearEquiv.baseChange R A H H' := by
-    -- `LinearEquiv.baseChange` is tensor congruence with the identity on the left.
-    exact IsBaseChange.cancelBaseChange_ofEquiv e.symm.toLinearEquiv A A
+    rw [IsBaseChange.cancelBaseChange_ofEquiv e.symm.toLinearEquiv,
+      BialgEquiv.symm_toCoalgEquiv, CoalgEquiv.symm_toLinearEquiv, LinearEquiv.symm_symm,
+      LinearEquiv.baseChange]
   simpa only [IsBaseChange.grassmannianEquiv_apply, he] using
     hf.hopfIdealLocus_grassmannianEquiv φ hφ N
 

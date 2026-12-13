@@ -80,6 +80,10 @@ The image of a base change map spans its target over the extended scalars, and f
 * `IsBaseChange.cancelBaseChange`: for a base change `f : M → M'` along `R → R'`, a semiring `B`
   over `R` and `R'`, and a `B`-module `P`, the `B`-linear isomorphism `P ⊗[R'] M' ≃ₗ[B] P ⊗[R] M`
   sending `p ⊗ f m` to `p ⊗ m`.
+* `IsBaseChange.cancelBaseChange_tensorProduct_isBaseChange`: cancelling the canonical map
+  `m ↦ 1 ⊗ m` gives Mathlib's `TensorProduct.AlgebraTensorModule.cancelBaseChange`.
+* `IsBaseChange.cancelBaseChange_ofEquiv`: cancelling a linear equivalence over unchanged
+  scalars tensors its inverse with the identity on `P`.
 * `IsBaseChange.cancelBaseChange_trans_cancelBaseChange`: cancelling two successive base changes
   is cancelling the composite base change.
 * `IsBaseChange.tensorProduct_induction`: induction on `P ⊗[R'] M'` over the tensors `p ⊗ f m` for
@@ -323,7 +327,7 @@ variable {R R' M M' : Type*} [CommSemiring R] [CommSemiring R'] [Algebra R R'] [
 `B`-module `P`, the `B`-linear isomorphism `P ⊗[R'] M' ≃ₗ[B] P ⊗[R] M` sending `p ⊗ f m` to
 `p ⊗ m` (`IsBaseChange.cancelBaseChange_tmul`). For `M' = R' ⊗[R] M` with `f m = 1 ⊗ₜ m` it is
 Mathlib's `TensorProduct.AlgebraTensorModule.cancelBaseChange`
-(`IsBaseChange.cancelBaseChange_isBaseChange`). For an additive group `P`, its
+(`IsBaseChange.cancelBaseChange_tensorProduct_isBaseChange`). For an additive group `P`, its
 restriction to `R'`-linearity is Mathlib's `IsBaseChange.tensorEquiv`
 (`IsBaseChange.restrictScalars_cancelBaseChange`). -/
 noncomputable def cancelBaseChange : P ⊗[R'] M' ≃ₗ[B] P ⊗[R] M :=
@@ -353,7 +357,7 @@ private theorem cancelBaseChange_eq_of_symm_tmul (e : P ⊗[R'] M' ≃ₗ[B] P �
 variable (P) in
 /-- Cancelling the canonical map `m ↦ 1 ⊗ₜ m` recovers Mathlib's cancellation equivalence. -/
 @[simp]
-theorem cancelBaseChange_isBaseChange :
+theorem cancelBaseChange_tensorProduct_isBaseChange :
     (TensorProduct.isBaseChange R M R').cancelBaseChange B P =
       TensorProduct.AlgebraTensorModule.cancelBaseChange R R' B P M := by
   apply cancelBaseChange_eq_of_symm_tmul
