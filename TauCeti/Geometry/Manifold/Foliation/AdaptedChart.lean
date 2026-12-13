@@ -48,9 +48,9 @@ horizontal subspace, so after it `φ` is still a foliation chart.
 ## Main results
 
 * `TauCeti.Foliation.IsFoliationChart.isLocalDiffeomorphAt_snd_comp`: the transverse coordinate of
-  a foliation chart is a local diffeomorphism of a transversal, whose source is modelled on a
-  complete space, at every interior point of the transversal that it maps into the domain of the
-  chart.
+  a foliation chart with values in `P × Q`, `Q` complete, is a local diffeomorphism of a
+  transversal, whose source is modelled on a complete space, at every interior point of the
+  transversal that it maps into the domain of the chart.
 * `TauCeti.Foliation.IsAdaptedChart.mem_range_iff`: a point of the domain of an adapted chart lies
   on the transversal exactly when its horizontal coordinate vanishes.
 * `TauCeti.Foliation.IsAdaptedChart.preimage_plaque`: the plaque of an adapted chart at a
@@ -176,7 +176,8 @@ end IsAdaptedChart
 
 /-- **The transverse coordinate of a foliation chart is a local diffeomorphism on a transversal.**
 If `ι` is a `C^m` transversal of `F`, `1 ≤ m`, whose source is modelled on a complete space, and
-`ι z` lies in the domain of a `C^m` foliation chart `φ`, with `z` an interior point, then
+`ι z` lies in the domain of a `C^m` foliation chart `φ` with values in `P × Q`, `Q` complete,
+with `z` an interior point, then
 `w ↦ (φ (ι w)).2` is a `C^m` local diffeomorphism at `z`. -/
 theorem IsFoliationChart.isLocalDiffeomorphAt_snd_comp [CompleteSpace G] [CompleteSpace Q]
     [IsManifold J m N]
@@ -289,8 +290,7 @@ variable [CompleteSpace Q] [CompleteSpace G] [IsManifold J m N]
 whose source is modelled on a complete space, and `φ` a `C^m` foliation chart of `F` with values
 in `P × Q`, `Q` complete, whose domain contains `ι z` for an interior point `z`. Then `ι z` lies
 in a foliation chart `φ'` adapted to `ι` whose domain lies inside that of `φ` and whose target is a
-ball centred at `(0, σ z)`. The proof builds `φ'` as a shear of `φ`, restricted to a neighbourhood
-of `ι z`. -/
+ball centred at `(0, σ z)`. -/
 theorem IsFoliationChart.exists_isAdaptedChart {F : Foliation I n M k}
     {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} {ι : N → M}
     (hφ : F.IsFoliationChart φ) (hι : F.IsTransversal J m ι) (hm : 1 ≤ m) {z : N}
