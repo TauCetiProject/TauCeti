@@ -32,6 +32,14 @@ martingale limits vanish:
   space is purely infinite for the tail, a martingale with a level of nonzero integral has no
   `L¹` limit as time tends to `-∞`, so `1 < p` is needed in the preceding statement. This needs
   no σ-finiteness of the levels.
+* `TauCeti.MartingaleOnCover.integral_eq_zero_of_forall_le_ae_eq`: in the same situation, a
+  martingale on a cover that is almost everywhere constant up to some time, a finite test of
+  martingale transforms, has integral zero at every time. Its levels therefore lie at `L¹`
+  distance at least `‖∫ u‖` from each `u`
+  (`TauCeti.MartingaleOnCover.eNorm_integral_le_eLpNorm_sub`), and their `L¹` closure consists of
+  functions of integral zero
+  (`TauCeti.closure_setOf_ae_eq_subset_setOf_integral_eq_zero`). So these finite tests are not
+  dense in `L¹` as soon as some integrable function has nonzero integral.
 
 The mechanism is general. If the running maximum up to a time `n` of an adapted process
 `u ≥ 0` exceeds each height `t > 0` only on a set of finite measure, then the event that `u`
@@ -348,6 +356,54 @@ theorem not_tendsto_eLpNorm_sub_atBot_of_integral_ne_zero (hf : MartingaleOnCove
   simp only [Pi.zero_apply, integral_zero] at h
   exact hn0 (tendsto_nhds_unique (tendsto_const_nhds.congr' (hint.mono fun _ h ↦ h.symm)) h)
 
+/-- **Finite tests have integral zero on a purely infinite tail.** If every tail event has measure
+`0` or `∞`, a martingale on a cover that is almost everywhere constant up to some time `a` has
+integral zero at every time. (A level that is not integrable has integral zero by convention.) -/
+theorem integral_eq_zero_of_forall_le_ae_eq (hf : MartingaleOnCover f ℱ μ)
+    (hS : ∀ A, MeasurableSet[⨅ j, ℱ j] A → μ A = 0 ∨ μ A = ∞) {a : ι}
+    (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (n : ι) :
+    ∫ ω, f n ω ∂μ = 0 := by
+  by_contra hn0
+  refine hf.not_tendsto_eLpNorm_sub_atBot_of_integral_ne_zero hS hn0 (f a) <|
+    tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_le_atBot a] with j hj
+  rw [eLpNorm_congr_ae ((ha j hj).sub EventuallyEq.rfl), sub_self, eLpNorm_zero]
+
+/-- **Finite tests stay away from functions of nonzero integral in `L¹`.** If every tail event has
+measure `0` or `∞` and a martingale on a cover is almost everywhere constant up to some time, then
+each of its levels `f n` lies at `L¹` distance at least `‖∫ u‖` from every function `u`. -/
+theorem eNorm_integral_le_eLpNorm_sub (hf : MartingaleOnCover f ℱ μ)
+    (hS : ∀ A, MeasurableSet[⨅ j, ℱ j] A → μ A = 0 ∨ μ A = ∞) {a : ι}
+    (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (n : ι) (u : Ω → E) :
+    ‖∫ ω, u ω ∂μ‖ₑ ≤ eLpNorm (u - f n) 1 μ := by
+  by_cases hu : Integrable u μ
+  · by_cases hfn : Integrable (f n) μ
+    · -- Both are integrable and `∫ f n = 0`, so `∫ u = ∫ (u - f n)`.
+      have h : ∫ ω, u ω ∂μ = ∫ ω, (u - f n) ω ∂μ := by
+        rw [Pi.sub_def, integral_sub hu hfn, hf.integral_eq_zero_of_forall_le_ae_eq hS ha n,
+          sub_zero]
+      rw [h]
+      exact (eNorm_integral_le_lintegral_eNorm _).trans lintegral_eNorm_le_eLpNorm_one
+    · -- Otherwise `u - f n` is not integrable, so its `L¹` norm is infinite.
+      have hdiff : ¬Integrable (u - f n) μ := fun h ↦ hfn (by simpa using hu.sub h)
+      rw [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_pos zero_lt_one, not_lt,
+        top_le_iff] at hdiff
+      rw [hdiff]
+      exact le_top
+  · simp [integral_undef hu]
+
 end MartingaleOnCover
+
+/-- **Finite tests are not dense in `L¹` on a purely infinite tail.** If every tail event has
+measure `0` or `∞`, every element of the `L¹` closure of the levels of martingales on a cover that
+are almost everywhere constant up to some time has integral zero. -/
+theorem closure_setOf_ae_eq_subset_setOf_integral_eq_zero
+    (hS : ∀ A, MeasurableSet[⨅ j, ℱ j] A → μ A = 0 ∨ μ A = ∞) :
+    closure {u : Lp E 1 μ | ∃ (f : ι → Ω → E) (a n : ι), MartingaleOnCover f ℱ μ ∧
+        (∀ j ≤ a, f j =ᵐ[μ] f a) ∧ u =ᵐ[μ] f n} ⊆
+      {u : Lp E 1 μ | ∫ ω, u ω ∂μ = 0} := by
+  refine closure_minimal ?_ (isClosed_eq continuous_integral continuous_const)
+  rintro u ⟨f, a, n, hf, ha, hu⟩
+  rw [Set.mem_ofPred_eq, integral_congr_ae hu, hf.integral_eq_zero_of_forall_le_ae_eq hS ha n]
 
 end TauCeti
