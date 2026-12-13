@@ -24,8 +24,9 @@ The resulting chart formula characterizes the oriented integral of such forms; o
 finite-dimensional normed space with a constant orientation it is the Haar integral of the
 coefficient in a positively oriented basis. On `ℝ` with its standard orientation
 `TauCeti.Manifold.Orientation.real` it is the Lebesgue integral of the value on `1`
-(`TauCeti.integralTopForm_real_eq_integral`). On a compact manifold the integral is additive, and
-integration of smooth top forms is a linear functional (`TauCeti.SmoothForm.integralTopFormₗ`).
+(`TauCeti.integralTopForm_real_eq_integral`). On compactly supported forms the integral is
+additive and respects subtraction, and on a compact manifold integration of smooth top forms is a
+linear functional (`TauCeti.SmoothForm.integralTopFormₗ`).
 -/
 
 public section
@@ -148,6 +149,25 @@ theorem integralTopForm_add_of_compactSpace [CompactSpace M] (o : Manifold.Orien
     {ψ : RoughForm I M ℝ k} (hφ : IsSmoothForm I 0 φ) (hψ : IsSmoothForm I 0 ψ) :
     integralTopForm o (φ + ψ) = integralTopForm o φ + integralTopForm o ψ :=
   integralTopForm_add o hφ hψ (isClosed_tsupport _).isCompact (isClosed_tsupport _).isCompact
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The oriented integral respects subtraction of compactly supported C0 top forms. -/
+theorem integralTopForm_sub (o : Manifold.Orientation I M (Fin k))
+    {ψ : RoughForm I M ℝ k} (hφ : IsSmoothForm I 0 φ) (hψ : IsSmoothForm I 0 ψ)
+    (hcφ : IsCompact (_root_.tsupport (α := E [⋀^Fin _]→L[ℝ] ℝ) φ)) (hcψ : IsCompact
+    (_root_.tsupport (α := E [⋀^Fin _]→L[ℝ] ℝ) ψ)) :
+    integralTopForm o (φ - ψ) = integralTopForm o φ - integralTopForm o ψ := by
+  let b := Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm)
+  exact integralTopForm_sub_of_integrable o
+    (hφ.integrableTopForm hcφ b) (hψ.integrableTopForm hcψ b)
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- On a compact manifold, the oriented integral respects subtraction of C0 top forms. -/
+theorem integralTopForm_sub_of_compactSpace [CompactSpace M]
+    (o : Manifold.Orientation I M (Fin k)) {ψ : RoughForm I M ℝ k} (hφ : IsSmoothForm I 0 φ)
+    (hψ : IsSmoothForm I 0 ψ) :
+    integralTopForm o (φ - ψ) = integralTopForm o φ - integralTopForm o ψ :=
+  integralTopForm_sub o hφ hψ (isClosed_tsupport _).isCompact (isClosed_tsupport _).isCompact
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- On a compact manifold, integration of smooth top forms over an orientation, as a linear

@@ -286,24 +286,9 @@ theorem isSmoothForm_energyForm [FiniteDimensional ℝ E'] {m n : WithTop ℕ∞
     ((heval (hdu (hjV (v 0))) (hJdu (hV (v 1)))).sub (heval (hdu (hjV (v 1))) (hJdu (hV (v 0)))))
 
 /-- The pullback `u^* form` along a `C¹` map is continuous. -/
-private theorem isSmoothForm_mpullback (hu : ContMDiff I' I 1 u) :
+theorem isSmoothForm_mpullback (hu : ContMDiff I' I 1 u) :
     IsSmoothForm I' 0 (mpullback I' I u form.val) :=
   ((SmoothForm.isSmoothForm form).of_le (by simp)).mpullback (by simpa using hu)
-
-/-- The difference of the energy form and `u^* form`, evaluated pointwise. -/
-private theorem energyForm_add_neg_mpullback_apply (c : C) (v : Fin 2 → TangentSpace I' c) :
-    (form.energyForm J j u + -mpullback I' I u form.val) c v =
-      form.energyForm J j u c v - mpullback I' I u form.val c v := by
-  rw [Pi.add_apply, Pi.neg_apply, _root_.add_apply,
-    _root_.neg_apply, ← sub_eq_add_neg]
-
-/-- For a compatible pair, the difference of the energy form and `u^* form` is nonnegative on every
-frame `(e, j e)`. -/
-private theorem Compatible.energyForm_add_neg_mpullback_apply_frame_nonneg
-    (hcompat : form.Compatible J) (c : C) (e : TangentSpace I' c) :
-    0 ≤ (form.energyForm J j u + -mpullback I' I u form.val) c ![e, j c e] := by
-  rw [energyForm_add_neg_mpullback_apply, sub_nonneg]
-  exact hcompat.mpullback_apply_frame_le_energyForm_apply_frame c e
 
 /-! ### The energy of a map from an oriented surface -/
 
@@ -344,16 +329,6 @@ section Compact
 
 variable [CompactSpace C]
 
-/-- The energy minus the symplectic area of a `C¹` map is the integral of the difference of the
-two forms. -/
-private theorem energy_sub_integralTopForm_mpullback (hu : ContMDiff I' I 1 u) :
-    form.energy J j o u - integralTopForm o (mpullback I' I u form.val) =
-      integralTopForm o (form.energyForm J j u + -mpullback I' I u form.val) := by
-  rw [energy, integralTopForm_add_of_compactSpace o (isSmoothForm_energyForm hu le_rfl)
-      (isSmoothForm_mpullback hu).neg,
-    ← neg_one_smul ℝ (mpullback I' I u form.val), integralTopForm_smul]
-  ring
-
 /-- **The Wirtinger inequality for maps from a closed surface.** For a compatible pair, the
 symplectic area `∫_C u^* form` of a `C¹` map from a compact surface, oriented so that the frames
 `(e, j e)` are positive, is at most its energy. -/
@@ -361,10 +336,10 @@ theorem Compatible.integralTopForm_mpullback_le_energy (hcompat : form.Compatibl
     (ho : ∀ c (b : Basis (Fin 2) ℝ (TangentSpace I' c)), b 1 = j c (b 0) →
       b.orientation = o.orientationAt c)
     (hu : ContMDiff I' I 1 u) :
-    integralTopForm o (mpullback I' I u form.val) ≤ form.energy J j o u := by
-  rw [← sub_nonneg, energy_sub_integralTopForm_mpullback hu]
-  exact integralTopForm_nonneg o fun c b hb ↦ j.apply_basis_nonneg_of_forall_nonneg (ho c)
-    (hcompat.energyForm_add_neg_mpullback_apply_frame_nonneg c) b hb
+    integralTopForm o (mpullback I' I u form.val) ≤ form.energy J j o u :=
+  j.integralTopForm_le_of_forall_le ho (isSmoothForm_mpullback hu)
+    (isSmoothForm_energyForm hu le_rfl) (isClosed_tsupport _).isCompact
+    (isClosed_tsupport _).isCompact hcompat.mpullback_apply_frame_le_energyForm_apply_frame
 
 /-- **The equality case of the Wirtinger inequality.** For a compatible pair, a `C¹` map from a
 compact surface, oriented so that the frames `(e, j e)` are positive, has energy equal to its
@@ -377,19 +352,11 @@ theorem Compatible.energy_eq_integralTopForm_mpullback_iff (hcompat : form.Compa
       ∀ c, IsPseudoholomorphicAt j J u c := by
   refine ⟨fun h c ↦ isPseudoholomorphicAt_iff_mfderiv.2
     ⟨(hu c).mdifferentiableAt one_ne_zero, fun e ↦ ?_⟩, energy_eq_integralTopForm_mpullback⟩
-  by_contra hne
-  -- Away from the Cauchy–Riemann equation the energy form exceeds `u^* form` on some frame, so
-  -- the energy exceeds the area.
-  have hpos : 0 < (form.energyForm J j u + -mpullback I' I u form.val) c ![e, j c e] := by
-    refine (hcompat.energyForm_add_neg_mpullback_apply_frame_nonneg c e).lt_of_ne fun h0 ↦
-      hne ((hcompat.energyForm_apply_frame_eq_mpullback_apply_frame_iff c e).1 ?_)
-    rw [energyForm_add_neg_mpullback_apply] at h0
-    linarith
-  have := j.integralTopForm_pos_of_forall_nonneg ho
-    ((isSmoothForm_energyForm hu le_rfl).add (isSmoothForm_mpullback hu).neg)
-    (isClosed_tsupport _).isCompact hcompat.energyForm_add_neg_mpullback_apply_frame_nonneg hpos
-  rw [← energy_sub_integralTopForm_mpullback hu, h, sub_self] at this
-  exact this.false
+  -- Equal integrals force the energy form and `u^* form` to agree on every frame.
+  rw [energy_def, eq_comm, j.integralTopForm_eq_iff_of_forall_le ho (isSmoothForm_mpullback hu)
+    (isSmoothForm_energyForm hu le_rfl) (isClosed_tsupport _).isCompact
+    (isClosed_tsupport _).isCompact hcompat.mpullback_apply_frame_le_energyForm_apply_frame] at h
+  exact (hcompat.energyForm_apply_frame_eq_mpullback_apply_frame_iff c e).1 (h c e).symm
 
 /-- **Zero energy.** Under tameness, a `C¹` map from a compact surface, oriented so that the frames
 `(e, j e)` are positive, has zero energy exactly when its differential vanishes everywhere. -/
