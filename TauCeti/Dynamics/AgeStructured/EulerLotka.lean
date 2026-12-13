@@ -31,6 +31,9 @@ net reproductive number `R₀ = ∑' s, k s`.
 * `TauCeti.continuousOn_tsum_mul_inv_pow`: `F` is continuous on `Set.Ici z`.
 * `TauCeti.tendsto_tsum_mul_inv_pow_atTop`: `F y → k 0` as `y → ∞`.
 * `TauCeti.strictAntiOn_tsum_mul_inv_pow`: `F` is strictly decreasing on `Set.Ici z`.
+* `TauCeti.eulerLotka_root_unique`: the Euler-Lotka equation has at most one positive root.
+* `TauCeti.exists_eulerLotka_root_ge`: convergence at `z > 0` to a value at least one gives a
+  root `ρ ≥ z`.
 * `TauCeti.existsUnique_eulerLotka_root`: if `k s ≥ 0`, `k 0 = 0` and the series converges at
   some `z > 0` to a value at least one, then the Euler-Lotka equation has exactly one positive
   root.
@@ -41,7 +44,8 @@ net reproductive number `R₀ = ∑' s, k s`.
 ## References
 
 * B. Boldin, O. Diekmann, J. A. J. Metz, *Population growth in discrete time: a renewal
-  equation oriented survey*, J. Difference Equ. Appl. (2023); arXiv:2306.09193v2, §2.1.
+  equation oriented survey*, J. Difference Equ. Appl. (2023); arXiv:2306.09193v2: §2.1
+  ((2.1)-(2.8), Theorem 2.1, pp. 4-6).
 -/
 
 public section
