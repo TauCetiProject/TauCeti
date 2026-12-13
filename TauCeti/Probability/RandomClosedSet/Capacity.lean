@@ -23,11 +23,11 @@ are `S_0(C_0) = 1 − T(C_0)` and
 
 * `TauCeti.RandomClosedSet.succDiff_eq`: for a probability measure and compact `C_0, …, C_k`,
   `S_k(C_0; C_1, …, C_k) = P(Z ∩ C_0 = ∅, Z ∩ C_i ≠ ∅ for i = 1, …, k)`, in any topological space.
-* `TauCeti.RandomClosedSet.capacity_properties`: in a Hausdorff space, `0 ≤ T ≤ 1`, `T(∅) = 0`,
-  `T` is upper semicontinuous along decreasing sequences of compact sets, and `T` is completely
-  alternating: `S_k ≥ 0` on compact sets.
-* `TauCeti.RandomClosedSet.map_eq_of_capacity_eq`: two random closed sets whose capacity
-  functionals agree on compact sets have the same law.
+* `TauCeti.RandomClosedSet.capacity_properties`: in a Hausdorff space, under a probability
+  measure, `0 ≤ T ≤ 1`, `T(∅) = 0`, `T` is upper semicontinuous along decreasing sequences of
+  compact sets, and `T` is completely alternating: `S_k ≥ 0` on compact sets.
+* `TauCeti.RandomClosedSet.map_eq_of_capacity_eq`: two random closed sets under probability
+  measures whose capacity functionals agree on compact sets have the same law.
 
 ## References
 
