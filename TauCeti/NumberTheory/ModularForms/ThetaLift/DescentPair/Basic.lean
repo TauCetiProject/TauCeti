@@ -37,7 +37,7 @@ Attached to it are the level `K_O` (`TauCeti.ThetaLift.DescentPair.levelGroup`),
 `TauCeti.ThetaLift.descentLevel` for the image of `r` in the basis of `V`, with its character
 `k ↦ ∏_{w ∈ Q} ψ_w⁻¹(det k_{w,00})` (`TauCeti.ThetaLift.DescentPair.levelChar`); the weight
 `(c_O, e_O)` with `c_O(τ, i) = k⁺(τ, i) + k⁻(τ, n - i)` and `e_O(τ) = -∑_{1 ≤ i < n} k⁻(τ, i)`;
-the representation `z ↦ ρ_{c_O,e_O}(z̄)` of `U(n)^Φ` of this weight
+the representation `z ↦ ρ_{c_O,e_O}(conj z)` of `U(n)^Φ` of this weight
 (`TauCeti.ThetaLift.DescentPair.weightRep`, an instance of `TauCeti.ThetaLift.columnWeightRep`);
 the forms on `V` of this weight, of level `K_O` with this character
 (`TauCeti.ThetaLift.DescentPair.formsV`); the
@@ -110,9 +110,10 @@ theorem columnEmbeddingWeight_apply_coe (n : ℕ) (κ : InfinitePlace E → ℕ 
     (columnEmbeddingWeight n κ e τ).val p = columnHighestWeight n (κ τ) (e τ) p := by
   rw [columnEmbeddingWeight, EmbeddingWeight.ofAntitone_apply_coe]
 
-/-- The representation `ρ(z) = ρ_{κ,e}(z̄)` of `U(n)^Φ` of weight `(κ, e)`: at each infinite place
-`τ`, the component of `z` read through the embedding `Φ_τ` of the CM type, conjugated entrywise,
-acts on the rational Weyl module of highest weight `columnEmbeddingWeight n κ e τ`. -/
+/-- The representation `ρ(z) = ρ_{κ,e}(conj z)` of `U(n)^Φ` of weight `(κ, e)`: at each
+infinite place `τ`, the component of `z` read through the embedding `Φ_τ` of the CM type,
+conjugated entrywise, acts on the rational Weyl module of highest weight
+`columnEmbeddingWeight n κ e τ`. -/
 def columnWeightRep (Φ : CMType E) (n : ℕ) (κ : InfinitePlace E → ℕ → ℕ)
     (e : InfinitePlace E → ℤ) :
     Representation ℂ (infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ))
@@ -228,7 +229,7 @@ def columnWeight (τ : InfinitePlace E) (i : ℕ) : ℕ := O.colsPlus τ i + O.c
 on `V`. -/
 def detWeight (τ : InfinitePlace E) : ℤ := -∑ i ∈ Finset.Ico 1 n, (O.colsMinus τ i : ℤ)
 
-/-- The representation `z ↦ ρ_{c_O,e_O}(z̄)` of `U(n)^Φ` of weight `(c_O, e_O)`. -/
+/-- The representation `z ↦ ρ_{c_O,e_O}(conj z)` of `U(n)^Φ` of weight `(c_O, e_O)`. -/
 abbrev weightRep :
     Representation ℂ (infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ))
       (columnEmbeddingWeight n O.columnWeight O.detWeight).CoefficientSpace :=
