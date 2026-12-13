@@ -173,21 +173,16 @@ theorem smul_mem_definedOver_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} {
     refine (smul_mem_diamondIntegral_iff_of_one_mem_span
       (mem_definedOver_iff_mem_diamondIntegral.mp hf) h₁).trans ?_
     rw [Subfield.mem_toSubring, IntermediateField.mem_toSubfield]
-  let a : K := ⟨(qExpansion 1 f).coeff n, mem_definedOver_iff.mp hf n⟩
-  have ha : IsUnit a := isUnit_iff_ne_zero.mpr fun he ↦ hn (congrArg Subtype.val he)
-  let ι := (K.val : K →ₐ[ℚ] ℂ).toRingHom.codRestrict K.toSubfield.toSubring fun b ↦ by
+  let a : K.toSubfield.toSubring := ⟨(qExpansion 1 f).coeff n, by
     rw [Subfield.mem_toSubring, IntermediateField.mem_toSubfield]
-    exact b.property
+    exact mem_definedOver_iff.mp hf n⟩
+  -- The subfield and its underlying subring have the same multiplicative monoid.
+  have ha : IsUnit a := IsUnit.mk0 (G₀ := K.toSubfield) a fun he ↦ hn (congrArg Subtype.val he)
   have hgen := Submodule.subset_span (R := K.toSubfield.toSubring)
     (s := Set.range fun p : (ZMod N)ˣ × ℕ ↦ (qExpansion 1 (diamondOpCusp k p.1 f)).coeff p.2)
     (Set.mem_range_self (1, n))
-  rw [← Submodule.one_le, ← Submodule.span_singleton_algebraMap_of_isUnit (ha.map ι),
-    Submodule.span_singleton_le_iff_mem]
-  -- The restricted inclusion sends the bundled coefficient back to its value in ℂ.
-  have hι : algebraMap K.toSubfield.toSubring ℂ (ι a) = (qExpansion 1 f).coeff n := by
-    rw [Algebra.algebraMap_ofSubsemiring_apply, RingHom.codRestrict_apply]
-    rfl
-  rw [hι]
+  rw [← Submodule.one_le, ← Submodule.span_singleton_algebraMap_of_isUnit ha,
+    Submodule.span_singleton_le_iff_mem, Algebra.algebraMap_ofSubsemiring_apply]
   simpa using hgen
 
 /-- **Descent of coordinates.** In a basis `b` of `S_k(Γ₁(N))` made of forms defined over `K`, a

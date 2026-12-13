@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Diamond
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Recurrence
 public import TauCeti.NumberTheory.ModularForms.Integral.Basic
 public import TauCeti.NumberTheory.ModularForms.Integral.BoundedDenominators
-import TauCeti.Algebra.Algebra.Subalgebra.Subring
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GaloisConjugate
 import TauCeti.NumberTheory.ModularForms.QExpansion.Scalar
 import TauCeti.RepresentationTheory.GaloisDescent.Coordinatewise
