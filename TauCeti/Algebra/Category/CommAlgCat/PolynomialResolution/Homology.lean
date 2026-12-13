@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Projective
+public import Mathlib.CategoryTheory.Preadditive.Projective.Resolution
+public import Mathlib.RingTheory.MvPolynomial.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.PolynomialResolution.Augmented
 public import TauCeti.AlgebraicTopology.SimplicialObject.ExtraDegeneracy
 
@@ -17,7 +20,8 @@ map complex `C(P•) ⟶ B[0]` is a quasi-isomorphism
 (`CommAlgCat.quasiIso_polynomialAugmentedResolution_ε`). No flatness or finiteness of `B` is
 needed. The proof applies `SimplicialObject.Augmented.ExtraDegeneracy.quasiIso_ε_of_forget` to the
 extra degeneracy `CommAlgCat.polynomialResolutionExtraDegeneracy`, which sends an element to the
-polynomial variable it indexes and is only a map of sets.
+polynomial variable it indexes and is only a map of sets. The polynomial terms are free over
+`R`, so the alternating face map complex gives a projective resolution of the underlying module.
 
 ## References
 
@@ -46,5 +50,32 @@ theorem quasiIso_polynomialAugmentedResolution_ε {R : Type u} [CommRing R]
   -- The underlying set of the underlying module of a commutative algebra is its underlying set by
   -- definition, so the extra degeneracy on the underlying sets of `P• → B` applies.
   ExtraDegeneracy.quasiIso_ε_of_forget (polynomialResolutionExtraDegeneracy R B)
+
+/-- The alternating face map complex of the polynomial resolution, with its evaluation
+augmentation, is a projective resolution of the underlying module. The body is exposed
+to retain the types of its terms and its augmentation. -/
+@[expose] noncomputable def polynomialModuleResolution {R : Type u} [CommRing R]
+    (B : CommAlgCat.{max u v} R) :
+    ProjectiveResolution
+      ((forget₂ (CommAlgCat.{max u v} R) (AlgCat.{max u v} R) ⋙
+        forget₂ _ (ModuleCat.{max u v} R)).obj B) := by
+  let U := forget₂ (CommAlgCat.{max u v} R) (AlgCat.{max u v} R) ⋙
+    forget₂ _ (ModuleCat.{max u v} R)
+  let P := ((whiskering _ _).obj U).obj ((polynomialAugmentedResolution R).obj B)
+  exact
+    { complex := (alternatingFaceMapComplex _).obj P.left
+      π := AlternatingFaceMapComplex.ε.app P
+      projective n := ModuleCat.projective_of_free
+        (MvPolynomial.basisMonomials (((polynomialComonad R).resolutionStage n).obj B) R)
+      quasiIso := quasiIso_polynomialAugmentedResolution_ε B }
+
+/-- The projective resolution uses the alternating face map complex of the underlying
+module of the simplicial polynomial algebra. -/
+theorem polynomialModuleResolution_complex {R : Type u} [CommRing R]
+    (B : CommAlgCat.{max u v} R) :
+    B.polynomialModuleResolution.complex = (alternatingFaceMapComplex _).obj
+      (((whiskering _ _).obj (forget₂ _ (AlgCat.{max u v} R) ⋙
+        forget₂ _ (ModuleCat.{max u v} R))).obj ((polynomialAugmentedResolution R).obj B)).left :=
+  (rfl)
 
 end CommAlgCat
