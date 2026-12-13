@@ -35,8 +35,8 @@ lengths divisible by `d`.
   `ZMod (A.period i)`, and every other one is a translate of it.
 * `Matrix.dvd_period_iff_exists_forall_eq_add_one`: for an irreducible matrix, a cyclic labelling
   by `ZMod m` exists if and only if `m ∣ A.period i`.
-* `Matrix.pow_apply_eq_zero_of_ne`: for a nonnegative matrix and a cyclic labelling `c` by
-  `ZMod d`, `(A ^ d) j k = 0` whenever `c j ≠ c k`.
+* `Matrix.pow_apply_eq_zero_of_forall_eq_add_one_of_ne`: for a nonnegative matrix and a cyclic
+  labelling `c` by `ZMod d`, `(A ^ d) j k = 0` whenever `c j ≠ c k`.
 * `Matrix.eventually_pos_pow_period_mul_apply`: for an irreducible matrix, two indices with the
   same label are joined by walks of every large length divisible by the period.
 * `Matrix.pow_period_block`: for an irreducible matrix of period `d` and a cyclic labelling by
@@ -89,8 +89,9 @@ theorem dvd_period_of_forall_eq_add_one (hA : ∀ i j, 0 ≤ A i j) {m : ℕ} {c
 
 /-- For an entrywise nonnegative matrix and a labelling `c` by `ZMod d` that increases by one
 along every positive entry, the power `A ^ d` vanishes between indices with different labels. -/
-theorem pow_apply_eq_zero_of_ne (hA : ∀ i j, 0 ≤ A i j) {d : ℕ} {c : n → ZMod d}
-    (hc : ∀ j k, 0 < A j k → c k = c j + 1) {j k : n} (h : c j ≠ c k) : (A ^ d) j k = 0 := by
+theorem pow_apply_eq_zero_of_forall_eq_add_one_of_ne (hA : ∀ i j, 0 ≤ A i j) {d : ℕ}
+    {c : n → ZMod d} (hc : ∀ j k, 0 < A j k → c k = c j + 1) {j k : n} (h : c j ≠ c k) :
+    (A ^ d) j k = 0 := by
   by_contra hne
   rw [eq_add_of_pow_apply_pos hA hc ((pow_apply_nonneg hA d j k).lt_of_ne' hne),
     ZMod.natCast_self, add_zero] at h
@@ -165,7 +166,7 @@ theorem pow_period_block (hA : A.IsIrreducible) (i : n) (c : n → ZMod (A.perio
       ∀ a : ZMod (A.period i),
         ((A ^ A.period i).submatrix (Subtype.val : {j // c j = a} → n)
           Subtype.val).IsPrimitive := by
-  refine ⟨fun j k ↦ pow_apply_eq_zero_of_ne hA.nonneg hc, fun a ↦
+  refine ⟨fun j k ↦ pow_apply_eq_zero_of_forall_eq_add_one_of_ne hA.nonneg hc, fun a ↦
     ⟨fun j k ↦ pow_apply_nonneg hA.nonneg _ _ _, ?_⟩⟩
   have hev : ∀ᶠ m in atTop, ∀ j k : {j // c j = a}, 0 < (A ^ (A.period i * m)) j k :=
     eventually_all.mpr fun j ↦ eventually_all.mpr fun k ↦
@@ -174,7 +175,8 @@ theorem pow_period_block (hA : A.IsIrreducible) (i : n) (c : n → ZMod (A.perio
   refine ⟨m, hm0, fun j k ↦ ?_⟩
   -- No positive entry of `A ^ d` leaves the class `a`.
   rw [← submatrix_val_pow_of_forall (M := A ^ A.period i) (p := (c · = a)) (fun j k hj hk ↦
-    pow_apply_eq_zero_of_ne hA.nonneg hc fun h ↦ hk (h.symm.trans hj)), ← pow_mul]
+    pow_apply_eq_zero_of_forall_eq_add_one_of_ne hA.nonneg hc fun h ↦ hk (h.symm.trans hj)),
+    ← pow_mul]
   exact hm j k
 
 end Irreducible
