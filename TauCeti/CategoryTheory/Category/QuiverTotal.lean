@@ -284,8 +284,9 @@ theorem inv_comp_inv_comp (a b : Quiver.Total C) (h : a.right = b.right)
   obtain ⟨y, z', g⟩ := b
   dsimp only at h
   subst h
-  unfold comp
-  simp
+  revert h'
+  rw [mk_comp_mk]
+  simp [comp_def]
 
 /-- Following `a` by the inverse of the composite of the inverse of `k` with `a` gives back `k`. -/
 theorem comp_inv_inv_comp (k a : Quiver.Total C) (h : k.left = a.left)
@@ -297,9 +298,9 @@ theorem comp_inv_inv_comp (k a : Quiver.Total C) (h : k.left = a.left)
   obtain ⟨x', z, g⟩ := a
   dsimp only at h
   subst h
-  unfold comp at h' ⊢
-  dsimp only at h'
-  simp
+  revert h'
+  rw [mk_comp_mk]
+  simp [comp_def]
 
 end IsGroupoid
 

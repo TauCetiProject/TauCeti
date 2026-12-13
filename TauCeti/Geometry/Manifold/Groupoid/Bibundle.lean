@@ -290,8 +290,10 @@ theorem isPrincipalLieGroupoidAction_totalRight :
     -- The division map is the second arrow of the inverse of the left-shear diffeomorphism.
     let := composablePairsChartedSpace I J C
     let := (isSubmersion_source (I := I) (J := J) (C := C)).fiberPairsChartedSpace (by simp)
-    simpa [Function.comp_def] using (isSmoothEmbedding_coe_composablePairs I J C).contMDiff.snd.comp
-      (shearLeftDiffeomorph I J C).symm.contMDiff
+    simpa only [Function.comp_def, shearLeftDiffeomorph_symm_apply,
+      GroupoidAction.isPrincipal_totalRight_div] using
+      (isSmoothEmbedding_coe_composablePairs I J C).contMDiff.snd.comp
+        (shearLeftDiffeomorph I J C).symm.contMDiff
 
 end IsLieGroupoid
 
