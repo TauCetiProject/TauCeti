@@ -37,10 +37,10 @@ is finite and `z` is an involution.
 * The four-group statement needs only that the two involutions normalize `N`
   (`Subgroup.eq_bot_of_disjoint_centralizer_of_mem_normalizer`).
 * More generally, let `E` be a subgroup of exponent two normalizing a nontrivial finite subgroup
-  `N`. Then a subgroup `F` of `E` with `F.relIndex E ∣ 2` centralizes a nontrivial element of `N`
-  (`Subgroup.exists_le_and_not_disjoint_centralizer_and_relIndex_dvd_two`): otherwise some
-  four-group in `E` would act on a nontrivial subgroup of `N` with all three involutions
-  fixed-point-free.
+  `N`. Then some subgroup `F` of `E`, equal to `E` or of index two in it, centralizes a nontrivial
+  element of `N` (`Subgroup.exists_le_and_not_disjoint_centralizer_and_relIndex_dvd_two`):
+  otherwise some four-group in `E` would act on a nontrivial subgroup of `N` with all three
+  involutions fixed-point-free.
 
 The third statement is the step of the proof that the Monster is simple which shows that a
 nontrivial normal subgroup meets the centralizer of a `2B` involution: there the three involutions
@@ -61,8 +61,8 @@ an involutive automorphism without nontrivial fixed points, and it is not invers
   involution.
 * `Subgroup.eq_bot_of_disjoint_centralizer_of_mem_normalizer`: the four-group statement for a
   finite subgroup normalized by the two involutions.
-* `Subgroup.exists_le_and_not_disjoint_centralizer_and_relIndex_dvd_two`: a subgroup of index at
-  most two of a group of exponent two centralizes a nontrivial element of a nontrivial finite
+* `Subgroup.exists_le_and_not_disjoint_centralizer_and_relIndex_dvd_two`: some subgroup of index
+  at most two of a group of exponent two centralizes a nontrivial element of a nontrivial finite
   subgroup that the group normalizes.
 
 ## References
