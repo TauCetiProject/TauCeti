@@ -28,6 +28,8 @@ compound Poisson laws.
   most one probability `n`-th root, for every `n ≥ 1`.
 * `TauCeti.IsInfinitelyDivisible.tendsto_mul_charFun_root_sub_one`: for the roots `ν n` of `μ`,
   `n (φ_{ν n}(t) - 1) → distLog (charFun μ) t`.
+* `TauCeti.IsInfinitelyDivisible.tendstoLocallyUniformly_mul_charFun_root_sub_one`: the same
+  convergence holds locally uniformly in `t`.
 * `TauCeti.IsInfinitelyDivisible.tendsto_exp_charFun_root`: for the roots `ν n` of `μ`,
   `exp (n (φ_{ν n}(t) - 1)) → φ_μ(t)`.
 * `TauCeti.IsInfinitelyDivisible.tendsto_compoundPoissonMeasure_root`: an infinitely divisible
@@ -88,6 +90,45 @@ theorem IsInfinitelyDivisible.tendsto_mul_charFun_root_sub_one {μ : Measure ℝ
   refine hlim.congr' ((eventually_gt_atTop 0).mono fun n hn ↦ ?_)
   simp only [Function.comp_apply, zero_add, inv_inv, smul_eq_mul, hμ.charFun_root hn (hν n hn),
     hz, div_eq_mul_inv]
+
+/-- If the probability law `ν n` on `ℝ` is an `n`-th root of `μ` for every `n ≥ 1`, then
+`n (φ_{ν n} - 1)` tends to the distinguished logarithm of `φ_μ` locally uniformly. -/
+theorem IsInfinitelyDivisible.tendstoLocallyUniformly_mul_charFun_root_sub_one {μ : Measure ℝ}
+    {ν : ℕ → Measure ℝ} [∀ n, IsProbabilityMeasure (ν n)]
+    (hν : ∀ n, 0 < n → iidSumLaw (ν n) n = μ) :
+    TendstoLocallyUniformly (fun (n : ℕ) (t : ℝ) ↦ n * (charFun (ν n) t - 1))
+      (distLog (charFun μ)) atTop := by
+  have hμ := isInfinitelyDivisible_of_forall_iidSumLaw_eq hν
+  have := hμ.isProbabilityMeasure
+  set ψ := distLog (charFun μ)
+  have hψ : Continuous ψ :=
+    continuous_distLog continuous_charFun_of_opensMeasurableSpace (by simp) hμ.charFun_ne_zero
+  rw [tendstoLocallyUniformly_iff_forall_isCompact]
+  intro K hK
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hψ.continuousOn
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  -- With `w = ψ / n`, the error is `n ‖e^w - 1 - w‖ ≤ n ‖w‖² ≤ M² / n` once `‖w‖ ≤ 1`.
+  filter_upwards [eventually_gt_atTop ⌈max M 0⌉₊, eventually_gt_atTop ⌈max M 0 ^ 2 / ε⌉₊]
+    with n hn1 hn2 x hx
+  have hN : (0 : ℝ) < n := by exact_mod_cast (Nat.zero_le _).trans_lt hn1
+  rw [hμ.charFun_root (by exact_mod_cast hN) (hν n (by exact_mod_cast hN)), dist_eq_norm,
+    show ψ x - n * (cexp (ψ x / n) - 1) = -(n * (cexp (ψ x / n) - 1 - ψ x / n)) by
+      field_simp [(by exact_mod_cast hN.ne' : (n : ℂ) ≠ 0)]; ring,
+    norm_neg, norm_mul, Complex.norm_natCast]
+  have hψx : ‖ψ x‖ ≤ max M 0 := (hM x hx).trans (le_max_left _ _)
+  have hw : ‖ψ x / n‖ ≤ 1 := by
+    rw [norm_div, Complex.norm_natCast, div_le_one hN]
+    exact hψx.trans (Nat.lt_of_ceil_lt hn1).le
+  calc (n : ℝ) * ‖cexp (ψ x / n) - 1 - ψ x / n‖ ≤ n * ‖ψ x / n‖ ^ 2 :=
+        mul_le_mul_of_nonneg_left (norm_exp_sub_one_sub_id_le hw) hN.le
+    _ = ‖ψ x‖ ^ 2 / n := by
+        rw [norm_div, Complex.norm_natCast]
+        field_simp
+    _ ≤ max M 0 ^ 2 / n := by gcongr
+    _ < ε := by
+        rw [div_lt_iff₀ hN, mul_comm]
+        exact (div_lt_iff₀ hε).1 (Nat.lt_of_ceil_lt hn2)
 
 /-- **Compound Poisson approximation.** If the probability law `ν n` on `ℝ` is an `n`-th root of
 `μ` for every `n ≥ 1`, so that `μ` is infinitely divisible, then `exp (n (φ_{ν n}(t) - 1))`

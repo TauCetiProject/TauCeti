@@ -22,7 +22,8 @@ by truncation to `[-n, n]` as `n → ∞` (`Real.eventually_max_neg_min_eq`).
 
 The closed-interval cutoff `Real.truncOne` is `x` on `[-1, 1]` and `0` outside. Its branch
 simp lemmas, absolute-value bounds, measurability and continuity away from `|x| = 1` support
-truncated moments and Lévy–Khintchine triplets.
+truncated moments and Lévy–Khintchine triplets. It differs from the continuous truncation
+`max (-1) (min x 1)` by at most `min 1 (x ^ 2)` (`Real.abs_max_neg_min_sub_truncOne_le`).
 
 ## References
 
@@ -102,5 +103,17 @@ theorem continuousAt_truncOne {x : ℝ} (hx : |x| ≠ 1) : ContinuousAt truncOne
   rw [frontier_Icc (by norm_num : (-1 : ℝ) ≤ 1)]
   simp only [mem_insert_iff, mem_singleton_iff, not_or]
   constructor <;> rintro rfl <;> norm_num at hx
+
+/-- The continuous truncation `max (-1) (min x 1)` agrees with `truncOne` on `[-1, 1]` and has
+modulus `1` outside, so the two differ by at most `min 1 (x ^ 2)`. -/
+theorem abs_max_neg_min_sub_truncOne_le (x : ℝ) :
+    |max (-1) (min x 1) - truncOne x| ≤ min 1 (x ^ 2) := by
+  rcases le_or_gt |x| 1 with hx | hx
+  · rw [truncOne_of_abs_le_one hx, min_eq_left (abs_le.1 hx).2, max_eq_right (abs_le.1 hx).1,
+      sub_self, abs_zero]
+    positivity
+  · have h1 : min 1 (x ^ 2) = 1 := min_eq_left (by nlinarith [sq_abs x, abs_nonneg x])
+    rw [truncOne_of_one_lt_abs hx, sub_zero, h1]
+    exact abs_le.2 ⟨le_max_left _ _, max_le (by norm_num) (min_le_right _ _)⟩
 
 end Real

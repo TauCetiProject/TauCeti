@@ -22,8 +22,10 @@ function `sin`. Away from the origin its derivative is `cos x / x - sin x / x²`
 `sinc` is nonnegative on `[-π, π]`, complementing Mathlib's `Real.sinc_pos` on `(-π, π)`, is at
 least `2 / π` on `[-π / 2, π / 2]` by Jordan's inequality (`Real.two_div_pi_le_sinc`), and its
 square has the integrable majorant `2 / (1 + x²)` (`Real.sinc_sq_le_two_div_one_add_sq`). Near
-zero it is quadratically close to one, `|sinc x - 1| ≤ x² / 6`, and it factors the remainder of
-the cosine, `1 - cos x = (x² / 2) sinc (x / 2)²`. Consequently `sinc x` is at least `23 / 24`
+zero it is quadratically close to one, `|sinc x - 1| ≤ x² / 6`, with `(1 - sinc x) / x² → 1 / 6`
+(`Real.tendsto_one_sub_sinc_div_sq`), and it factors the remainder of the cosine,
+`1 - cos x = (x² / 2) sinc (x / 2)²`. Conversely `1 - sinc x` is at least `min 1 (x²) / 14`
+(`Real.min_one_sq_le_mul_one_sub_sinc`). Consequently `sinc x` is at least `23 / 24`
 while `|x| ≤ 1 / 2` (`TauCeti.le_sinc_of_abs_le_half`). At the half-integers,
 `|sinc (π (1 / 2 + m))| = (2 / π) |2 m + 1|⁻¹` (`Real.abs_sinc_pi_mul_one_half_add_intCast`), so
 `sinc (π (1 / 2 + m)) ^ 2 = (2 / π) ^ 2 / (2 m + 1) ^ 2`
@@ -172,6 +174,54 @@ theorem abs_sinc_sub_one_le (x : ℝ) : |sinc x - 1| ≤ x ^ 2 / 6 := by
   rw [sinc_of_ne_zero hx, div_sub_one hx, abs_div, div_le_iff₀ hx', abs_sub_comm]
   calc |x - sin x| ≤ |x| ^ 3 / 6 := abs_sub_sin_le x
     _ = x ^ 2 / 6 * |x| := by rw [← sq_abs x]; ring
+
+/-- `1 - sinc x` is bounded below by a multiple of `min 1 (x ^ 2)`: it is quadratic at the
+origin and bounded away from zero off the interval `(-1, 1)`. -/
+theorem min_one_sq_le_mul_one_sub_sinc (x : ℝ) : min 1 (x ^ 2) ≤ 14 * (1 - sinc x) := by
+  -- Reduce to `y = |x|`, using that `sinc` and `min 1 (x ^ 2)` are even.
+  have hy : sinc x = sinc |x| ∧ x ^ 2 = |x| ^ 2 := by
+    rcases abs_cases x with ⟨h, -⟩ | ⟨h, -⟩ <;> simp [h, sinc_neg]
+  rw [hy.1, hy.2]
+  rcases (abs_nonneg x).eq_or_lt with h0 | hpos
+  · simp [← h0]
+  set y := |x|
+  rw [sinc_of_ne_zero hpos.ne', ← mul_le_mul_iff_of_pos_right hpos,
+    show 14 * (1 - sin y / y) * y = 14 * (y - sin y) by field_simp]
+  have hsin1 : sin 1 ≤ 1 - 1 / 6 + 1 / 100 := by
+    have := (abs_le.1 (sin_bound (x := 1) (by norm_num))).2
+    norm_num at this ⊢
+    linarith
+  rcases le_total y 1 with hy1 | hy1
+  · -- Near the origin, `y - sin y ≥ y ^ 3 / 6 - y ^ 5 / 100`.
+    have hb := (abs_le.1 (sin_bound (x := y) (by rwa [abs_of_pos hpos]))).2
+    rw [abs_of_pos hpos] at hb
+    have hy2 : y ^ 2 ≤ 1 := by nlinarith
+    rw [min_eq_right hy2]
+    nlinarith [pow_pos hpos 3, mul_le_mul_of_nonneg_left hy2 (pow_pos hpos 3).le]
+  · -- Off `(-1, 1)`, `y - sin y ≥ 1 - sin 1` and `y - sin y ≥ y - 1`.
+    have hlip := (abs_le.1 (abs_sin_sub_sin_le y 1)).2
+    rw [abs_of_nonneg (by linarith)] at hlip
+    rw [min_eq_left (by nlinarith), one_mul]
+    linarith [sin_le_one y]
+
+/-- Near the origin, `1 - sinc x` is asymptotic to `x ^ 2 / 6`. -/
+theorem tendsto_one_sub_sinc_div_sq :
+    Filter.Tendsto (fun x ↦ (1 - sinc x) / x ^ 2) (nhdsWithin 0 {0}ᶜ) (nhds (1 / 6)) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero' (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _) ?_
+    ((((continuous_pow 2).div_const 100).tendsto' 0 0 (by simp)).mono_left nhdsWithin_le_nhds)
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Metric.closedBall_mem_nhds 0 one_pos)]
+    with x (hx : x ≠ 0) hx1
+  rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs] at hx1
+  have hx0 : 0 < |x| := abs_pos.2 hx
+  have hb := sin_bound hx1
+  rw [sinc_of_ne_zero hx, Real.norm_eq_abs,
+    show 1 - sin x / x = (x - sin x) / x by field_simp [hx],
+    show (x - sin x) / x / x ^ 2 - 1 / 6 = -(sin x - (x - x ^ 3 / 6)) / x ^ 3 by
+      field_simp [hx]; ring,
+    abs_div, abs_neg, abs_pow, div_le_iff₀ (pow_pos hx0 3)]
+  calc |sin x - (x - x ^ 3 / 6)| ≤ |x| ^ 5 / 100 := hb
+    _ = x ^ 2 / 100 * |x| ^ 3 := by rw [← sq_abs x]; ring
 
 /-- `1 - cos x = (x² / 2) sinc (x / 2)²` for every real `x`. -/
 theorem one_sub_cos_eq_sq_div_two_mul_sinc_sq (x : ℝ) :
