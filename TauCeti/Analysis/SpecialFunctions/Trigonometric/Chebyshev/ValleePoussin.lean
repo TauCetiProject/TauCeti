@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Polynomial.BestApproximation
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series
 import Mathlib.Algebra.BigOperators.Expect
 import Mathlib.Algebra.Polynomial.Eval.SMul
-import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.FejerSum
 
 /-!
@@ -24,6 +23,7 @@ Conversely, an error at even one point gives a lower bound for best polynomial a
 ## Main results
 
 * `TauCeti.norm_sum_chebyshevProj_le`: the Fejér averages are contractive on `[-1, 1]`.
+* `TauCeti.valleePoussinMean_eq_sum`: the Chebyshev expansion with linearly tapered weights.
 * `TauCeti.valleePoussinMean_eval_of_degree_le`: reproduction of polynomials of degree at most `n`.
 * `TauCeti.norm_valleePoussinMean_le`: the uniform bound with constant `3`.
 * `TauCeti.abs_sub_valleePoussinMean_le`: near-best approximation with constant `4`.
@@ -31,8 +31,8 @@ Conversely, an error at even one point gives a lower bound for best polynomial a
 ## References
 
 * T. J. Rivlin, *Chebyshev Polynomials*, 2nd ed., Wiley, 1990, §3.4, Exercises 3.4.5–3.4.7,
-  pp. 169–170. For positivity we use `Complex.sq_norm_sum_range_pow_of_norm_eq_one` at the
-  difference and the sum of the two angles.
+  pp. 169–170. For positivity we use `Real.fejer_cos_sum_nonneg` at the difference and the
+  sum of the two angles.
 -/
 
 public section
@@ -64,11 +64,6 @@ private theorem chebyshevFejerKernel_nonneg (n : ℕ) (t s : ℝ) :
   cases n with
   | zero => simp [chebyshevFejerKernel]
   | succ n =>
-    have h (u : ℝ) : 0 ≤ (n : ℝ) + 1 + 2 * ∑ j ∈ Icc 1 n,
-        ((n : ℝ) + 1 - j) * cos (j * u) := by
-      simp_rw [← Complex.re_exp_ofReal_mul_I_pow, ← Complex.sq_norm_sum_range_pow_of_norm_eq_one
-        (Complex.norm_exp_ofReal_mul_I u)]
-      positivity
     have heq : π * chebyshevFejerKernel (n + 1) t s =
         (n : ℝ) + 1 + ((∑ j ∈ Icc 1 n, ((n : ℝ) + 1 - j) * cos (j * (t - s))) +
           ∑ j ∈ Icc 1 n, ((n : ℝ) + 1 - j) * cos (j * (t + s))) := by
@@ -80,7 +75,9 @@ private theorem chebyshevFejerKernel_nonneg (n : ℕ) (t s : ℝ) :
         ← Real.two_mul_cos_mul_cos]
       push_cast
       field_simp
-    exact (mul_nonneg_iff_of_pos_left pi_pos).mp (by rw [heq]; linarith [h (t - s), h (t + s)])
+    apply (mul_nonneg_iff_of_pos_left pi_pos).mp
+    rw [heq]
+    linarith [fejer_cos_sum_nonneg n (t - s), fejer_cos_sum_nonneg n (t + s)]
 
 private theorem sum_chebyshevProj_cos_eq_integral (hf : IntervalIntegrable
     (fun s ↦ f (cos s)) volume 0 π) (n : ℕ) (t : ℝ) :
@@ -132,6 +129,31 @@ def valleePoussinMean (f : ℝ → E) (n : ℕ) (x : ℝ) : E :=
 theorem valleePoussinMean_def (f : ℝ → E) (n : ℕ) (x : ℝ) :
     valleePoussinMean f n x = (n : ℝ)⁻¹ • ∑ k ∈ Ico n (2 * n), chebyshevProj f k x :=
   (rfl)
+
+/-- The mean keeps the Chebyshev coefficients through degree `n` and tapers the remaining
+weights linearly to zero at degree `2n`. For `n = 0` the sum is empty. -/
+theorem valleePoussinMean_eq_sum (f : ℝ → E) (n : ℕ) (x : ℝ) :
+    valleePoussinMean f n x = ∑ j ∈ range (2 * n),
+      (if j ≤ n then 1 else (2 * (n : ℝ) - j) / n) •
+        ((Chebyshev.T ℝ j).eval x • chebyshevCoeff f j) := by
+  have h : n ≤ 2 * n := by omega
+  rw [valleePoussinMean_def, sum_Ico_eq_sub _ h]
+  simp_rw [sum_chebyshevProj_eq_sum, ← sum_range_add_sum_Ico _ h]
+  push_cast
+  rw [add_sub_right_comm, ← sum_sub_distrib, smul_add, smul_sum, smul_sum]
+  congr 1
+  · refine sum_congr rfl fun j hj ↦ ?_
+    have hjn := mem_range.mp hj
+    have hn : 0 < n := by omega
+    rw [ite_eq_left hjn.le, ← sub_smul, smul_smul, sub_sub_sub_cancel_right]
+    simp [two_mul, hn.ne']
+  · refine sum_congr rfl fun j hj ↦ ?_
+    obtain ⟨hlo, hhi⟩ := mem_Ico.mp hj
+    rw [smul_smul]
+    rcases hlo.eq_or_lt with rfl | hjn
+    · have hn : 0 < n := by omega
+      simp [two_mul, hn.ne']
+    · rw [ite_eq_right hjn.not_ge, div_eq_inv_mul]
 
 /-- The empty mean is zero. -/
 @[simp]
@@ -243,9 +265,7 @@ theorem abs_sub_valleePoussinMean_le {f : ℝ → ℝ} (hf : ContinuousOn f (Set
   have herr (y : ℝ) (hy : y ∈ Set.Icc (-1) 1) :
       ‖(f - g) y‖ ≤ bestApproxError (-1) 1 n F := by
     rw [← hbest]
-    simpa only [F, g, Pi.sub_apply, sub_apply, ContinuousMap.coe_mk,
-      Set.domRestrict_apply, toContinuousMapOn_apply, toContinuousMap_apply] using
-        (F - p.toContinuousMapOn _).norm_coe_le_norm ⟨y, hy⟩
+    simpa [F, g] using (F - p.toContinuousMapOn _).norm_coe_le_norm ⟨y, hy⟩
   have hf' : IntervalIntegrable (fun s ↦ f (cos s)) volume 0 π :=
     (hf.comp_continuous continuous_cos cos_mem_Icc).intervalIntegrable _ _
   have hg : IntervalIntegrable (fun s ↦ g (cos s)) volume 0 π := by
