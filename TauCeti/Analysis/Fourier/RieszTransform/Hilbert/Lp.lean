@@ -58,12 +58,6 @@ theorem comp_self_eq_neg_id_of_hilbert
   let b : ℝ → X := fun ξ ↦ TauCeti.rieszSymbol (1 : ℝ) ξ • (a : ℝ → X) ξ
   have hb : Integrable b := (integrable a).smul_of_top_right
     (TauCeti.memLp_rieszSymbol (1 : ℝ) volume)
-  have hTa : (T (toLp a) : ℝ → X) =ᵐ[volume] 𝓕⁻ b := by
-    rw [toLp_def]
-    exact hT a (integrable a) (memLp a)
-  have hbp : MemLp (𝓕⁻ b) p := (Lp.memLp (T (TauCeti.fourierInvLpDomain.toLp a))).ae_eq hTa
-  have hclass : T (TauCeti.fourierInvLpDomain.toLp a) = hbp.toLp (𝓕⁻ b) :=
-    Lp.ext (hTa.trans hbp.coeFn_toLp.symm)
   have hsymbol : (fun ξ ↦ TauCeti.rieszSymbol (1 : ℝ) ξ • b ξ) =ᵐ[volume]
       -(a : ℝ → X) := by
     filter_upwards [Measure.ae_ne (volume : Measure ℝ) 0] with ξ hξ
@@ -73,8 +67,11 @@ theorem comp_self_eq_neg_id_of_hilbert
   apply Lp.ext
   have hTT : (T (T (TauCeti.fourierInvLpDomain.toLp a)) : ℝ → X) =ᵐ[volume]
       𝓕⁻ (fun ξ ↦ TauCeti.rieszSymbol (1 : ℝ) ξ • b ξ) := by
-    rw [hclass]
-    exact hT b hb hbp
+    rw [toLp_def]
+    exact T.comp_apply_of_fourier T (m := fun ξ ↦
+      TauCeti.rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X)
+      (n := fun ξ ↦ TauCeti.rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X)
+      hT hT a (integrable a) (memLp a) hb
   have hneg : (-TauCeti.fourierInvLpDomain.toLp a : Lp X p volume) =ᵐ[volume]
       -(𝓕⁻ (a : ℝ → X)) :=
     (Lp.coeFn_neg _).trans ((toLp_ae a).mono fun x hx ↦ congrArg Neg.neg hx)
