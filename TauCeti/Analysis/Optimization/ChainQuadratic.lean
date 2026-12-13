@@ -144,6 +144,12 @@ theorem chainMinimizer_def (n k : ℕ) : chainMinimizer n k =
       EuclideanSpace ℝ (Fin n)) :=
   (rfl)
 
+/-- The coordinates of the chain minimizer, for every index `i : Fin n`. -/
+@[simp]
+theorem chainMinimizer_apply (n k : ℕ) (i : Fin n) :
+    chainMinimizer n k i = if (i : ℕ) < k then 1 - ((i : ℝ) + 1) / (k + 1) else 0 := by
+  rw [chainMinimizer_def, PiLp.toLp_apply]
+
 /-- The coordinate of `x` at `i : Fin n` is `x i`. -/
 @[simp]
 theorem chainCoord_coe (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) : chainCoord x i = x i := by
@@ -186,7 +192,7 @@ theorem norm_sq_eq_sum_chainCoord (x : EuclideanSpace ℝ (Fin n)) :
 theorem chainCoord_chainMinimizer {k : ℕ} (hkn : k ≤ n) (i : ℕ) :
     chainCoord (chainMinimizer n k) i = if i < k then 1 - ((i : ℝ) + 1) / (k + 1) else 0 := by
   by_cases hi : i < n
-  · rw [chainCoord_def, dite_eq_left hi, chainMinimizer_def, PiLp.toLp_apply]
+  · rw [chainCoord_def, dite_eq_left hi, chainMinimizer_apply]
   · rw [chainCoord_of_le _ (not_lt.1 hi), ite_eq_right (by omega)]
 
 /-- At `k = 0` the chain quadratic is the one for `k = 1`, since `0 - 1 = 0` in `ℕ`. -/
@@ -490,7 +496,7 @@ theorem norm_chainMinimizer_sq_le (n k : ℕ) : ‖chainMinimizer n k‖ ^ 2 ≤
   have hnorm : ‖chainMinimizer n k‖ ^ 2 = ∑ i ∈ range n, g i := by
     rw [norm_sq_eq_sum_chainCoord]
     exact sum_congr rfl fun i hi ↦ by
-      rw [chainCoord_def, dite_eq_left (mem_range.1 hi), chainMinimizer_def, PiLp.toLp_apply]
+      rw [chainCoord_def, dite_eq_left (mem_range.1 hi), chainMinimizer_apply]
   calc ‖chainMinimizer n k‖ ^ 2 ≤ ∑ i ∈ range (k + n), g i := by
         rw [hnorm]
         exact sum_le_sum_of_subset_of_nonneg (range_subset_range.2 (by omega)) fun i _ _ ↦ hg i
