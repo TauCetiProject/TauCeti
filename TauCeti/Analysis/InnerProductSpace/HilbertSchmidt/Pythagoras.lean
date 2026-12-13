@@ -161,26 +161,24 @@ theorem sq_hilbertSchmidtNorm_commutator_starProjection (T : E →L[𝕜] E) (K 
       hilbertSchmidtEnergy_comp_coisometry _ _ (fun x ↦ by
         simp [Submodule.adjoint_orthogonalProjectionOnto]) b d]
     exact hilbertSchmidtEnergy_ne_top _ d
-  have hPP : K.starProjection * K.starProjection = K.starProjection :=
-    K.isIdempotentElem_starProjection.eq
   have hsa : star K.starProjection = K.starProjection := (isSelfAdjoint_starProjection K).star_eq
-  -- Split the source along `K ⊕ Kᗮ`: the two pieces are `-(Q T P)` and `(Q T† P)†`.
-  have hP : (K.starProjection * T - T * K.starProjection) * K.starProjection =
-      -(Kᗮ.starProjection * T * K.starProjection) := by
-    rw [Submodule.starProjection_orthogonal']
-    simp only [sub_mul, one_mul, mul_assoc, hPP, neg_sub]
-  have hQ : (K.starProjection * T - T * K.starProjection) * Kᗮ.starProjection =
-      adjoint (Kᗮ.starProjection * adjoint T * K.starProjection) := by
-    rw [← star_eq_adjoint, ← star_eq_adjoint, star_mul, star_mul, star_star, hsa,
-      Submodule.starProjection_orthogonal', star_sub, star_one, hsa]
-    simp only [mul_sub, sub_mul, mul_one, mul_assoc, hPP]
-    abel
-  have hsum := hilbertSchmidtEnergy_comp_starProjection_add_orthogonal
-    (K.starProjection * T - T * K.starProjection) b K
-  rw [← mul_def, ← mul_def, hP, hQ, hilbertSchmidtEnergy_neg,
-    hilbertSchmidtEnergy_adjoint _ b b] at hsum
-  rw [sq_hilbertSchmidtNorm _ b, sq_hilbertSchmidtNorm _ b, sq_hilbertSchmidtNorm _ b, ← hsum,
-    ENNReal.toReal_add (hfin _) (hfin _)]
+  -- `P T = (T† P)†` and `T P` have finite energy, hence so does the commutator.
+  have hPT : (K.starProjection * T).hilbertSchmidtEnergy b ≠ ∞ := by
+    rw [← hilbertSchmidtEnergy_adjoint _ b b, ← star_eq_adjoint, star_mul, hsa]
+    exact hfin _
+  have hC := rpow_hilbertSchmidtEnergy_add_le (K.starProjection * T) (-(T * K.starProjection)) b
+  rw [← sub_eq_add_neg, hilbertSchmidtEnergy_neg] at hC
+  replace hC := ne_top_of_le_ne_top (ENNReal.add_ne_top.2
+    ⟨ENNReal.rpow_ne_top_of_nonneg (by norm_num) hPT,
+      ENNReal.rpow_ne_top_of_nonneg (by norm_num) (hfin T)⟩) hC
+  -- The block `P T Q` is the adjoint of `Q T† P`.
+  have hblock : (K.starProjection * T * Kᗮ.starProjection).hilbertSchmidtNorm =
+      (Kᗮ.starProjection * adjoint T * K.starProjection).hilbertSchmidtNorm := by
+    rw [← hilbertSchmidtNorm_adjoint, ← star_eq_adjoint, ← star_eq_adjoint]
+    simp [mul_assoc, hsa, (isSelfAdjoint_starProjection Kᗮ).star_eq]
+  rw [sq_hilbertSchmidtNorm_commutator_eq_add T isStarProjection_starProjection b
+    (by simpa [ENNReal.rpow_eq_top_iff] using hC), ← Submodule.starProjection_orthogonal', hblock,
+    add_comm]
 
 /-- **Energy removed by a product with a projection.** For an orthogonal projection `p`, any
 operator `q` on the target and an operator `T` of finite energy,

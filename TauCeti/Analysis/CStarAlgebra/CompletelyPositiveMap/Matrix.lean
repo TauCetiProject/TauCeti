@@ -275,11 +275,7 @@ theorem compression_map_one [DecidableEq n] {e : n → H} (he : Orthonormal ℂ 
 theorem norm_compression_apply_le {e : n → H} (he : Orthonormal ℂ e) (T : H →L[ℂ] H) :
     ‖compression e T‖ ≤ ‖T‖ := by
   classical
-  refine (CompletelyPositiveMapClass.norm_map_one_le_one_iff (compression e)).1 ?_ T
-  rw [compression_map_one he]
-  rcases subsingleton_or_nontrivial (CStarMatrix n n ℂ) with h | h
-  · simp [Subsingleton.elim (1 : CStarMatrix n n ℂ) 0]
-  · rw [CStarRing.norm_one]
+  exact CompletelyPositiveMapClass.norm_map_le_of_map_one (compression e) (compression_map_one he) T
 
 /-- The normalized trace of the compression `(⟪e i, T e j⟫)ᵢⱼ` is `n⁻¹ Σᵢ ⟪e i, T e i⟫`. For an
 orthonormal basis of the range of a finite-rank projection `P` this is `Tr(TP) / Tr(P)`. -/

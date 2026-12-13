@@ -87,9 +87,8 @@ theorem compression_star_mul_sub_star_mul_apply (i j : n) :
   -- `⟪Q x, Q y⟫ = ⟪x, Q y⟫ = ⟪x, y⟫ - ⟪x, P y⟫`.
   have hQ (x y : H) : ⟪Kᗮ.starProjection x, Kᗮ.starProjection y⟫_ℂ =
       ⟪x, y⟫_ℂ - ⟪x, K.starProjection y⟫_ℂ := by
-    rw [Submodule.inner_starProjection_left_eq_right, ← mul_apply_eq_comp,
-      Kᗮ.isIdempotentElem_starProjection.eq, Submodule.starProjection_orthogonal', sub_apply,
-      one_apply_eq_self, inner_sub_right]
+    rw [Submodule.inner_starProjection_left_eq_right, Submodule.starProjection_orthogonal']
+    simp [inner_sub_right]
   simp only [CStarMatrix.sub_apply, CStarMatrix.mul_apply, CStarMatrix.star_apply,
     compression_apply, hsum, hQ, mul_apply_eq_comp, star_eq_adjoint,
     ContinuousLinearMap.adjoint_inner_right]
@@ -100,11 +99,9 @@ theorem twoNormDefect_compression :
     (compression (fun i ↦ (b i : H))).twoNormDefect T =
       (Module.finrank ℂ K : ℝ)⁻¹ * ∑ i, ‖Kᗮ.starProjection (T (b i))‖ ^ 2 := by
   rw [twoNormDefect_def, CStarMatrix.normalizedTrace_eq_sum,
-    Module.finrank_eq_card_basis b.toBasis, ← Complex.ofReal_natCast, ← Complex.ofReal_inv,
-    Complex.re_ofReal_mul, Complex.re_sum]
-  simp only [compression_star_mul_sub_star_mul_apply]
-  congr 1
-  exact Finset.sum_congr rfl fun i _ ↦ inner_self_eq_norm_sq (𝕜 := ℂ) _
+    Module.finrank_eq_card_basis b.toBasis]
+  simp only [compression_star_mul_sub_star_mul_apply, inner_self_eq_norm_sq_to_K]
+  simp [← Complex.ofReal_pow]
 
 /-- **The 2-norm defect of a compression in Hilbert–Schmidt form.** For the compression `φ` by an
 orthonormal basis of `K`, with `P` the projection onto `K` and `Q` the projection onto `Kᗮ`,
@@ -118,6 +115,22 @@ theorem twoNormDefect_compression_eq_sq_hilbertSchmidtNorm :
     sq_hilbertSchmidtNorm_eq_sum _ b, div_eq_inv_mul]
   simp
 
+omit [CompleteSpace H] in
+/-- Restricting an operator to `K` has the norm of its composition with the projection onto `K`:
+`‖X ∘ ι_K‖ = ‖X P‖`. -/
+private theorem opNorm_comp_subtypeL {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    (X : H →L[ℂ] F) (K : Submodule ℂ H) [K.HasOrthogonalProjection] :
+    ‖X ∘L K.subtypeL‖ = ‖X ∘L K.starProjection‖ := by
+  have hP : K.starProjection ∘L K.subtypeL = K.subtypeL := by
+    rw [Submodule.starProjection, comp_assoc, Submodule.orthogonalProjectionOnto_comp_subtypeL,
+      ContinuousLinearMap.comp_id]
+  refine le_antisymm ?_ ?_
+  · rw [← hP, ← comp_assoc]
+    exact (opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) K.norm_subtypeL_le)
+  · rw [Submodule.starProjection, ← comp_assoc]
+    exact (opNorm_comp_le _ _).trans
+      (mul_le_of_le_one_right (norm_nonneg _) K.orthogonalProjectionOnto_norm_le)
+
 /-- **The norm defect of a compression.** For the compression `φ` by an orthonormal basis of `K`,
 with `P` the projection onto `K` and `Q` the projection onto `Kᗮ`, `d_∞(φ, T) = ‖Q T P‖²`. -/
 theorem normDefect_compression :
@@ -126,13 +139,10 @@ theorem normDefect_compression :
   classical
   -- The isometry `V : ℂⁿ → H`, `x ↦ Σ xᵢ eᵢ`, and `W = Q T V`, whose columns are the `Q T eᵢ`.
   obtain ⟨V, hV⟩ : ∃ V : EuclideanSpace ℂ n →L[ℂ] H,
-      V = K.subtypeL ∘L (b.repr.symm.toContinuousLinearEquiv : EuclideanSpace ℂ n →L[ℂ] K) :=
+      V = K.subtypeL ∘L (b.repr.symm : EuclideanSpace ℂ n →L[ℂ] K) :=
     ⟨_, rfl⟩
   have hVsingle (j : n) : V (EuclideanSpace.single j 1) = b j := by
     simp [hV, b.repr_symm_single]
-  have hVnorm (x : EuclideanSpace ℂ n) : ‖V x‖ = ‖x‖ := by
-    rw [hV]
-    exact b.repr.symm.norm_map x
   obtain ⟨W, hW⟩ : ∃ W : EuclideanSpace ℂ n →L[ℂ] H, W = (Kᗮ.starProjection * T) ∘L V :=
     ⟨_, rfl⟩
   -- The defect matrix is the matrix of `W⋆W`.
@@ -143,29 +153,11 @@ theorem normDefect_compression :
     have h := CStarMatrix.inner_single_toEuclideanCLM_single
       (CStarMatrix.toEuclideanCLM.symm (adjoint W ∘L W)) i j
     rw [StarAlgEquiv.apply_symm_apply, ContinuousLinearMap.comp_apply, adjoint_inner_right] at h
-    rw [← h, compression_star_mul_sub_star_mul_apply, hW, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.comp_apply, hVsingle, hVsingle, mul_apply_eq_comp, mul_apply_eq_comp]
-  -- `‖W‖ = ‖Q T P‖`, as `Q T P = W V⋆` and `V⋆V = 1`.
+    rw [← h, compression_star_mul_sub_star_mul_apply]
+    simp only [hW, ContinuousLinearMap.comp_apply, hVsingle, mul_apply_eq_comp]
+  -- `‖W‖ = ‖Q T P‖`, as `V` is an isometry onto `K`.
   have hWnorm : ‖W‖ = ‖Kᗮ.starProjection * T * K.starProjection‖ := by
-    refine le_antisymm (opNorm_le_bound _ (norm_nonneg _) fun x ↦ ?_)
-      (opNorm_le_bound _ (norm_nonneg _) fun x ↦ ?_)
-    · have hP : K.starProjection (V x) = V x :=
-        K.starProjection_eq_self_iff.mpr (by simp [hV])
-      calc ‖W x‖ = ‖(Kᗮ.starProjection * T * K.starProjection) (V x)‖ := by
-            rw [mul_apply_eq_comp, hP, hW, ContinuousLinearMap.comp_apply]
-        _ ≤ ‖Kᗮ.starProjection * T * K.starProjection‖ * ‖V x‖ := le_opNorm _ _
-        _ = _ := by rw [hVnorm]
-    · have hP : K.starProjection x = V (b.repr (K.orthogonalProjectionOnto x)) := by
-        rw [hV, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-          LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.symm_apply_apply,
-          Submodule.subtypeL_apply, Submodule.starProjection_apply]
-      calc ‖(Kᗮ.starProjection * T * K.starProjection) x‖
-          = ‖W (b.repr (K.orthogonalProjectionOnto x))‖ := by
-            rw [mul_apply_eq_comp, hP, hW, ContinuousLinearMap.comp_apply]
-        _ ≤ ‖W‖ * ‖b.repr (K.orthogonalProjectionOnto x)‖ := le_opNorm _ _
-        _ ≤ ‖W‖ * ‖x‖ := by
-          gcongr
-          simpa using K.norm_orthogonalProjectionOnto_apply_le x
+    rw [hW, hV, ← comp_assoc, opNorm_comp_linearIsometryEquiv, opNorm_comp_subtypeL, ← mul_def]
   rw [normDefect_def, hdefect, ← CStarMatrix.norm_toEuclideanCLM, StarAlgEquiv.apply_symm_apply,
     norm_adjoint_comp_self, hWnorm, sq]
 
