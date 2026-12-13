@@ -459,6 +459,50 @@ theorem mapUnitIso_inv_naturality (F : OplaxDoubleFunctor D E) [F.IsNormal] {a c
         (Category.id_comp _) (Category.id_comp _) :=
   GlobularIso.inv_naturality (F.mapUnitIso a) (F.mapUnitIso c) _ _ (by simp)
 
+/-- Left-unit coherence for a normal oplax double functor, moving `leftUnitorInv` and
+`(F.mapUnitIso a).inv` to the left-hand side. -/
+theorem leftUnitorInv_comp_whiskerRight_mapUnitIso_inv
+    (F : OplaxDoubleFunctor D E) [F.IsNormal] {a b : D} (m : Loose a b) :
+    Globular.comp (leftUnitorInv (F.mapLoose m))
+        (Globular.whiskerRight (F.mapUnitIso a).inv (F.mapLoose m)) =
+      Globular.comp (F.mapGlobular (leftUnitorInv m)) (F.mapComp (looseId a) m) := by
+  have h1 := congrArg (Globular.comp · (leftUnitorInv (F.mapLoose m))) (F.mapUnit_left m)
+  rw [Globular.comp_assoc, Globular.comp_assoc, ← leftUnitorIso_hom, ← leftUnitorIso_inv,
+    Globular.comp_def (leftUnitorIso (F.mapLoose m)).hom, CellIso.hom_inv_id, ← Globular.id_def,
+    Globular.comp_id] at h1
+  have h2 := congrArg (Globular.comp (F.mapGlobular (leftUnitorInv m))) h1.symm
+  rw [← Globular.comp_assoc, ← F.mapGlobular_comp, ← leftUnitorIso_inv m, ← leftUnitorIso_hom m,
+    Globular.comp_def (leftUnitorIso m).inv, CellIso.inv_hom_id, ← Globular.id_def,
+    F.mapGlobular_id, Globular.id_comp] at h2
+  have h3 := congrArg (Globular.comp · (Globular.whiskerRight (F.mapUnitIso a).inv (F.mapLoose m)))
+    h2
+  rw [Globular.comp_assoc, Globular.comp_assoc, ← Globular.comp_whiskerRight,
+    ← F.mapUnitIso_hom a, Globular.comp_def (F.mapUnitIso a).hom, CellIso.hom_inv_id,
+    ← Globular.id_def, Globular.id_whiskerRight, Globular.comp_id] at h3
+  simpa only [leftUnitorIso_inv] using h3
+
+/-- Right-unit coherence for a normal oplax double functor, moving `rightUnitorInv` and
+`(F.mapUnitIso b).inv` to the left-hand side. -/
+theorem rightUnitorInv_comp_whiskerLeft_mapUnitIso_inv
+    (F : OplaxDoubleFunctor D E) [F.IsNormal] {a b : D} (m : Loose a b) :
+    Globular.comp (rightUnitorInv (F.mapLoose m))
+        (Globular.whiskerLeft (F.mapLoose m) (F.mapUnitIso b).inv) =
+      Globular.comp (F.mapGlobular (rightUnitorInv m)) (F.mapComp m (looseId b)) := by
+  have h1 := congrArg (Globular.comp · (rightUnitorInv (F.mapLoose m))) (F.mapUnit_right m)
+  rw [Globular.comp_assoc, Globular.comp_assoc, ← rightUnitorIso_hom, ← rightUnitorIso_inv,
+    Globular.comp_def (rightUnitorIso (F.mapLoose m)).hom, CellIso.hom_inv_id, ← Globular.id_def,
+    Globular.comp_id] at h1
+  have h2 := congrArg (Globular.comp (F.mapGlobular (rightUnitorInv m))) h1.symm
+  rw [← Globular.comp_assoc, ← F.mapGlobular_comp, ← rightUnitorIso_inv m,
+    ← rightUnitorIso_hom m, Globular.comp_def (rightUnitorIso m).inv, CellIso.inv_hom_id,
+    ← Globular.id_def, F.mapGlobular_id, Globular.id_comp] at h2
+  have h3 := congrArg (Globular.comp · (Globular.whiskerLeft (F.mapLoose m) (F.mapUnitIso b).inv))
+    h2
+  rw [Globular.comp_assoc, Globular.comp_assoc, ← Globular.whiskerLeft_comp,
+    ← F.mapUnitIso_hom b, Globular.comp_def (F.mapUnitIso b).hom, CellIso.hom_inv_id,
+    ← Globular.id_def, Globular.whiskerLeft_id, Globular.comp_id] at h3
+  simpa only [rightUnitorIso_inv] using h3
+
 /-! ### Comparison natural transformations on loose-arrow categories -/
 
 /- In the comparison proofs below, the tight-frame goals from LooseArrow.Hom.ext' need dsimp only

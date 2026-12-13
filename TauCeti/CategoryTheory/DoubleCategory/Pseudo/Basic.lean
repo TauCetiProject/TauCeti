@@ -797,6 +797,49 @@ theorem vcomp_assoc_right_globular_left {a b c d e f : D}
         (Category.id_comp _) (Category.id_comp _) :=
   vcomp_assoc α β γ hl hr _ _ hl' hr' (Category.id_comp _) (Category.id_comp _)
 
+/-- Reassociate a four-fold tight composite from right-nested to left-nested, up to heterogeneous
+equality. -/
+theorem vcomp_right4_heq_left4
+    {a₀ b₀ a₁ b₁ a₂ b₂ a₃ b₃ a₄ b₄ : D}
+    {m₀ : Loose a₀ b₀} {m₁ : Loose a₁ b₁} {m₂ : Loose a₂ b₂} {m₃ : Loose a₃ b₃} {m₄ : Loose a₄ b₄}
+    {f₁ : a₀ ⟶ a₁} {g₁ : b₀ ⟶ b₁} {f₂ : a₁ ⟶ a₂} {g₂ : b₁ ⟶ b₂}
+    {f₃ : a₂ ⟶ a₃} {g₃ : b₂ ⟶ b₃} {f₄ : a₃ ⟶ a₄} {g₄ : b₃ ⟶ b₄}
+    {f₃₄ : a₂ ⟶ a₄} {g₃₄ : b₂ ⟶ b₄} {f₂₃₄ : a₁ ⟶ a₄} {g₂₃₄ : b₁ ⟶ b₄}
+    {f₁₂₃₄ f₁₂₃₄' : a₀ ⟶ a₄} {g₁₂₃₄ g₁₂₃₄' : b₀ ⟶ b₄}
+    {f₁₂ : a₀ ⟶ a₂} {g₁₂ : b₀ ⟶ b₂} {f₁₂₃ : a₀ ⟶ a₃} {g₁₂₃ : b₀ ⟶ b₃}
+    (c₁ : Cell m₀ m₁ f₁ g₁) (c₂ : Cell m₁ m₂ f₂ g₂) (c₃ : Cell m₂ m₃ f₃ g₃)
+    (c₄ : Cell m₃ m₄ f₄ g₄)
+    (hf₃₄ : f₃ ≫ f₄ = f₃₄) (hg₃₄ : g₃ ≫ g₄ = g₃₄)
+    (hf₂₃₄ : f₂ ≫ f₃₄ = f₂₃₄) (hg₂₃₄ : g₂ ≫ g₃₄ = g₂₃₄)
+    (hf₁₂₃₄ : f₁ ≫ f₂₃₄ = f₁₂₃₄) (hg₁₂₃₄ : g₁ ≫ g₂₃₄ = g₁₂₃₄)
+    (hf₁₂ : f₁ ≫ f₂ = f₁₂) (hg₁₂ : g₁ ≫ g₂ = g₁₂)
+    (hf₁₂₃ : f₁₂ ≫ f₃ = f₁₂₃) (hg₁₂₃ : g₁₂ ≫ g₃ = g₁₂₃)
+    (hf₁₂₃₄' : f₁₂₃ ≫ f₄ = f₁₂₃₄') (hg₁₂₃₄' : g₁₂₃ ≫ g₄ = g₁₂₃₄') :
+    vcomp c₁ (vcomp c₂ (vcomp c₃ c₄ hf₃₄ hg₃₄) hf₂₃₄ hg₂₃₄) hf₁₂₃₄ hg₁₂₃₄ ≍
+      vcomp (vcomp (vcomp c₁ c₂ hf₁₂ hg₁₂) c₃ hf₁₂₃ hg₁₂₃) c₄ hf₁₂₃₄' hg₁₂₃₄' := by
+  subst hf₃₄ hg₃₄ hf₂₃₄ hg₂₃₄ hf₁₂ hg₁₂ hf₁₂₃ hg₁₂₃
+  have hL :
+      vcomp c₁ (vcomp c₂ (vcomp c₃ c₄ rfl rfl) rfl rfl) hf₁₂₃₄ hg₁₂₃₄ ≍
+        vcomp c₁ (vcomp c₂ (vcomp c₃ c₄ rfl rfl) rfl rfl) rfl rfl :=
+    vcomp_heq_vcomp _ _ hf₁₂₃₄ hg₁₂₃₄ rfl rfl
+  have h1 :
+      vcomp (vcomp c₁ c₂ rfl rfl) (vcomp c₃ c₄ rfl rfl) rfl rfl ≍
+        vcomp c₁ (vcomp c₂ (vcomp c₃ c₄ rfl rfl) rfl rfl) rfl rfl :=
+    (vcomp_heq_vcomp _ _ rfl rfl (Category.assoc _ _ _) (Category.assoc _ _ _)).trans
+      (heq_of_eq (vcomp_assoc c₁ c₂ (vcomp c₃ c₄ rfl rfl)
+        rfl rfl rfl rfl (Category.assoc _ _ _) (Category.assoc _ _ _) rfl rfl))
+  have h2 :
+      vcomp (vcomp (vcomp c₁ c₂ rfl rfl) c₃ rfl rfl) c₄ rfl rfl ≍
+        vcomp (vcomp c₁ c₂ rfl rfl) (vcomp c₃ c₄ rfl rfl) rfl rfl :=
+    (vcomp_heq_vcomp _ _ rfl rfl (Category.assoc _ _ _) (Category.assoc _ _ _)).trans
+      (heq_of_eq (vcomp_assoc (vcomp c₁ c₂ rfl rfl) c₃ c₄
+        rfl rfl rfl rfl (Category.assoc _ _ _) (Category.assoc _ _ _) rfl rfl))
+  have hR :
+      vcomp (vcomp (vcomp c₁ c₂ rfl rfl) c₃ rfl rfl) c₄ rfl rfl ≍
+        vcomp (vcomp (vcomp c₁ c₂ rfl rfl) c₃ rfl rfl) c₄ hf₁₂₃₄' hg₁₂₃₄' :=
+    vcomp_heq_vcomp _ _ rfl rfl hf₁₂₃₄' hg₁₂₃₄'
+  exact hL.trans (h1.symm.trans (h2.symm.trans hR))
+
 end Reassociate
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
@@ -992,6 +1035,114 @@ theorem hcomp_vcomp_right {a b c a' b' d' c' : D}
     (Category.comp_id f) (Category.comp_id g) hh
   rw [PseudoDoubleCategory.vcomp_id] at hi
   exact hi
+
+/-- Horizontal composition of `vcomp α u` on the left with `vcomp v β` on the right, for globular
+`α` and `β`, factors by whiskering `α` before `hcomp u v` and `β` after it. -/
+theorem hcomp_vcomp_globular_left_right
+    {a b c a' b' c' : D} {m₀ m₁ : Loose a b} {n : Loose b c} {p : Loose a' b'}
+    {m₂ m₃ : Loose b' c'} {f₁ f₁' : a ⟶ a'} {f₂ : b ⟶ b'} {f₃ f₃' : c ⟶ c'}
+    (α : Globular m₀ m₁) (u : Cell m₁ p f₁ f₂) (v : Cell n m₂ f₂ f₃) (β : Globular m₂ m₃)
+    (hf₁ : 𝟙 a ≫ f₁ = f₁') (hf₃ : f₃ ≫ 𝟙 c' = f₃') :
+    hcomp (vcomp α u hf₁ (Category.id_comp f₂)) (vcomp v β (Category.comp_id f₂) hf₃) =
+      vcomp
+        (vcomp (Globular.whiskerRight α n) (hcomp u v) hf₁ (Category.id_comp f₃))
+        (Globular.whiskerLeft p β) (Category.comp_id f₁') hf₃ := by
+  have ih1 :
+      vcomp (hcomp α (cellId n)) (hcomp u v) hf₁ (Category.id_comp f₃) =
+        hcomp (vcomp α u hf₁ (Category.id_comp f₂))
+          (vcomp (cellId n) v (Category.id_comp f₂) (Category.id_comp f₃)) :=
+    (interchange _ _ _ _ _ _ _).symm
+  have ih2 :
+      vcomp
+        (hcomp (vcomp α u hf₁ (Category.id_comp f₂))
+          (vcomp (cellId n) v (Category.id_comp f₂) (Category.id_comp f₃)))
+        (hcomp (cellId p) β) (Category.comp_id f₁') hf₃ =
+      hcomp
+        (vcomp (vcomp α u hf₁ (Category.id_comp f₂)) (cellId p)
+          (Category.comp_id f₁') (Category.comp_id f₂))
+        (vcomp (vcomp (cellId n) v (Category.id_comp f₂) (Category.id_comp f₃)) β
+          (Category.comp_id f₂) hf₃) :=
+    (interchange _ _ _ _ _ _ _).symm
+  symm
+  rw [Globular.whiskerRight_def, Globular.whiskerLeft_def, ih1, ih2, id_vcomp, vcomp_id]
+
+/-- Horizontal composition of `vcomp v β` on the left with `vcomp α u` on the right, for globular
+`α` and `β`, factors by whiskering `α` before `hcomp v u` and `β` after it. -/
+theorem hcomp_vcomp_globular_right_left
+    {a b c a' b' c' : D} {n : Loose a b} {m₀ m₁ : Loose b c} {m₂ m₃ : Loose a' b'}
+    {p : Loose b' c'} {f₁ f₁' : a ⟶ a'} {f₂ : b ⟶ b'} {f₃ f₃' : c ⟶ c'}
+    (v : Cell n m₂ f₁ f₂) (β : Globular m₂ m₃) (α : Globular m₀ m₁) (u : Cell m₁ p f₂ f₃)
+    (hf₁ : f₁ ≫ 𝟙 a' = f₁') (hf₃ : 𝟙 c ≫ f₃ = f₃') :
+    hcomp (vcomp v β hf₁ (Category.comp_id f₂)) (vcomp α u (Category.id_comp f₂) hf₃) =
+      vcomp
+        (vcomp (Globular.whiskerLeft n α) (hcomp v u) (Category.id_comp f₁) hf₃)
+        (Globular.whiskerRight β p) hf₁ (Category.comp_id f₃') := by
+  have ih1 :
+      vcomp (hcomp (cellId n) α) (hcomp v u) (Category.id_comp f₁) hf₃ =
+        hcomp (vcomp (cellId n) v (Category.id_comp f₁) (Category.id_comp f₂))
+          (vcomp α u (Category.id_comp f₂) hf₃) :=
+    (interchange _ _ _ _ _ _ _).symm
+  have ih2 :
+      vcomp
+        (hcomp (vcomp (cellId n) v (Category.id_comp f₁) (Category.id_comp f₂))
+          (vcomp α u (Category.id_comp f₂) hf₃))
+        (hcomp β (cellId p)) hf₁ (Category.comp_id f₃') =
+      hcomp
+        (vcomp (vcomp (cellId n) v (Category.id_comp f₁) (Category.id_comp f₂)) β
+          hf₁ (Category.comp_id f₂))
+        (vcomp (vcomp α u (Category.id_comp f₂) hf₃) (cellId p)
+          (Category.comp_id f₂) (Category.comp_id f₃')) :=
+    (interchange _ _ _ _ _ _ _).symm
+  symm
+  rw [Globular.whiskerLeft_def, Globular.whiskerRight_def, ih1, ih2, id_vcomp, vcomp_id]
+
+/-- An equality of globular composites yields the corresponding equality of `vcomp` composites with
+arbitrary identity-composite frame proofs. -/
+theorem vcomp_eq_of_globular {a b : D} {m n₁ n₂ p : Loose a b}
+    (α₁ : Globular m n₁) (β₁ : Globular n₁ p) (α₂ : Globular m n₂) (β₂ : Globular n₂ p)
+    (h : Globular.comp α₁ β₁ = Globular.comp α₂ β₂)
+    {f : a ⟶ a} {g : b ⟶ b} (hf : 𝟙 a ≫ 𝟙 a = f) (hg : 𝟙 b ≫ 𝟙 b = g) :
+    vcomp α₁ β₁ hf hg = vcomp α₂ β₂ hf hg := by
+  obtain rfl : f = 𝟙 a := hf.symm.trans (Category.id_comp _)
+  obtain rfl : g = 𝟙 b := hg.symm.trans (Category.id_comp _)
+  simpa only [Globular.comp_def] using h
+
+/-- A right-nested triple globular composite with arbitrary identity-composite frame proofs equals
+the target globular cell cast along the composite frame equalities. -/
+theorem vcomp_globular_left_eq {a b : D} {m n p q : Loose a b}
+    (α : Globular m n) (β : Globular n p) (γ : Globular p q) (δ : Globular m q)
+    (h : Globular.comp α (Globular.comp β γ) = δ)
+    {f₁₂ f : a ⟶ a} {g₁₂ g : b ⟶ b}
+    (hf₁ : 𝟙 a ≫ 𝟙 a = f₁₂) (hg₁ : 𝟙 b ≫ 𝟙 b = g₁₂)
+    (hf₂ : 𝟙 a ≫ f₁₂ = f) (hg₂ : 𝟙 b ≫ g₁₂ = g) :
+    vcomp α (vcomp β γ hf₁ hg₁) hf₂ hg₂ =
+      δ.cast (by rw [← hf₂, ← hf₁, Category.id_comp, Category.id_comp])
+        (by rw [← hg₂, ← hg₁, Category.id_comp, Category.id_comp]) := by
+  obtain rfl : f₁₂ = 𝟙 a := hf₁.symm.trans (Category.id_comp _)
+  obtain rfl : g₁₂ = 𝟙 b := hg₁.symm.trans (Category.id_comp _)
+  obtain rfl : f = 𝟙 a := hf₂.symm.trans (Category.id_comp _)
+  obtain rfl : g = 𝟙 b := hg₂.symm.trans (Category.id_comp _)
+  simp only [Cell.cast_rfl]
+  simpa only [Globular.comp_def] using h
+
+/-- A left-nested triple globular composite with arbitrary identity-composite frame proofs equals
+the target globular cell cast along the composite frame equalities. -/
+theorem vcomp_globular_right_eq {a b : D} {m n p q : Loose a b}
+    (α : Globular m n) (β : Globular n p) (γ : Globular p q) (δ : Globular m q)
+    (h : Globular.comp α (Globular.comp β γ) = δ)
+    {f₁₂ f : a ⟶ a} {g₁₂ g : b ⟶ b}
+    (hf₁ : 𝟙 a ≫ 𝟙 a = f₁₂) (hg₁ : 𝟙 b ≫ 𝟙 b = g₁₂)
+    (hf₂ : f₁₂ ≫ 𝟙 a = f) (hg₂ : g₁₂ ≫ 𝟙 b = g) :
+    vcomp (vcomp α β hf₁ hg₁) γ hf₂ hg₂ =
+      δ.cast (by rw [← hf₂, ← hf₁, Category.id_comp, Category.id_comp])
+        (by rw [← hg₂, ← hg₁, Category.id_comp, Category.id_comp]) := by
+  obtain rfl : f₁₂ = 𝟙 a := hf₁.symm.trans (Category.id_comp _)
+  obtain rfl : g₁₂ = 𝟙 b := hg₁.symm.trans (Category.id_comp _)
+  obtain rfl : f = 𝟙 a := hf₂.symm.trans (Category.id_comp _)
+  obtain rfl : g = 𝟙 b := hg₂.symm.trans (Category.id_comp _)
+  simp only [Cell.cast_rfl]
+  rw [vcomp_assoc α β γ _ _ (f₂₃ := 𝟙 a) (g₂₃ := 𝟙 b)]
+  simpa only [Globular.comp_def] using h
 
 end PseudoDoubleCategory
 

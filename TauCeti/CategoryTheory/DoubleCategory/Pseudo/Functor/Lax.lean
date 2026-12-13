@@ -150,11 +150,12 @@ theorem mapComp_naturality_globular_right (F : LaxDoubleFunctor D E) {a b c : D}
   simpa only [Globular.whiskerLeft_def, PrelaxDoubleFunctor.mapGlobular_cellId] using
     F.mapComp_naturality_globular (cellId m) β
 
-private theorem toLaxFunctor_map₂_leftUnitor (F : LaxDoubleFunctor D E) {a b : D}
+/-- Left unit coherence for a lax double functor, solved for `F.mapGlobular (leftUnitorInv m)`. -/
+theorem mapGlobular_leftUnitorInv (F : LaxDoubleFunctor D E) {a b : D}
     (m : Loose a b) :
     F.mapGlobular (leftUnitorInv m) =
       Globular.comp (leftUnitorInv (F.mapLoose m))
-        (Globular.comp ((F.mapUnit a).whiskerRight (F.mapLoose m))
+        (Globular.comp (Globular.whiskerRight (F.mapUnit a) (F.mapLoose m))
           (F.mapComp (looseId a) m)) := by
   rw [Globular.comp_def, ← leftUnitorIso_inv (F.mapLoose m), eq_comm,
     CellIso.inv_vcomp_eq_iff]
@@ -163,7 +164,9 @@ private theorem toLaxFunctor_map₂_leftUnitor (F : LaxDoubleFunctor D E) {a b :
   simpa only [PrelaxDoubleFunctor.mapGlobularIso_hom, leftUnitorIso_hom,
     ← Globular.comp_def, Globular.comp_assoc] using F.mapUnit_left m
 
-private theorem toLaxFunctor_map₂_rightUnitor (F : LaxDoubleFunctor D E) {a b : D}
+/-- Right unit coherence for a lax double functor, solved for
+`F.mapGlobular (rightUnitorInv m)`. -/
+theorem mapGlobular_rightUnitorInv (F : LaxDoubleFunctor D E) {a b : D}
     (m : Loose a b) :
     F.mapGlobular (rightUnitorInv m) =
       Globular.comp (rightUnitorInv (F.mapLoose m))
@@ -195,13 +198,13 @@ private theorem toLaxFunctor_map₂_rightUnitor (F : LaxDoubleFunctor D E) {a b 
   map₂_leftUnitor {a b} m := by
     -- Compute the designated LooseBicat and PrelaxFunctor operations in the dependent
     -- comparison-cell types; id_def/comp_def cannot rewrite that type with a well-typed motive.
-    convert toLaxFunctor_map₂_leftUnitor F m using 1 <;>
+    convert mapGlobular_leftUnitorInv F m using 1 <;>
       (simp [LooseBicat.leftUnitor_inv, LooseBicat.comp₂_def,
         -LooseBicat.hom_id_def, -LooseBicat.hom_comp_def]; rfl)
   map₂_rightUnitor {a b} m := by
     -- Compute the designated LooseBicat and PrelaxFunctor operations in the dependent
     -- comparison-cell types; id_def/comp_def cannot rewrite that type with a well-typed motive.
-    convert toLaxFunctor_map₂_rightUnitor F m using 1 <;>
+    convert mapGlobular_rightUnitorInv F m using 1 <;>
       (simp [LooseBicat.rightUnitor_inv, LooseBicat.comp₂_def,
         -LooseBicat.hom_id_def, -LooseBicat.hom_comp_def]; rfl)
 
@@ -472,6 +475,34 @@ theorem mapUnitIso_inv_naturality (F : LaxDoubleFunctor D E) [F.IsNormal] {a c :
       vcomp (F.mapUnitIso a).inv (unitCell (F.map f))
         (Category.id_comp _) (Category.id_comp _) :=
   GlobularIso.inv_naturality (F.mapUnitIso a) (F.mapUnitIso c) _ _ (by simp)
+
+/-- Right-unit coherence for a normal lax double functor, canceling the unit comparison on the
+left via `(F.mapUnitIso b).inv`. -/
+theorem whiskerLeft_mapUnitIso_inv_comp_rightUnitor
+    (F : LaxDoubleFunctor D E) [F.IsNormal] {a b : D} (m : Loose a b) :
+    Globular.comp (Globular.whiskerLeft (F.mapLoose m) (F.mapUnitIso b).inv)
+        (rightUnitor (F.mapLoose m)) =
+      Globular.comp (F.mapComp m (looseId b)) (F.mapGlobular (rightUnitor m)) := by
+  have h := congrArg (Globular.comp (Globular.whiskerLeft (F.mapLoose m) (F.mapUnitIso b).inv))
+    (F.mapUnit_right m)
+  rw [← Globular.comp_assoc, ← Globular.whiskerLeft_comp, ← F.mapUnitIso_hom b,
+    Globular.comp_def (F.mapUnitIso b).inv, CellIso.inv_hom_id, ← Globular.id_def,
+    Globular.whiskerLeft_id, Globular.id_comp] at h
+  exact h.symm
+
+/-- Left-unit coherence for a normal lax double functor, canceling the unit comparison on the
+left via `(F.mapUnitIso a).inv`. -/
+theorem whiskerRight_mapUnitIso_inv_comp_leftUnitor
+    (F : LaxDoubleFunctor D E) [F.IsNormal] {a b : D} (m : Loose a b) :
+    Globular.comp (Globular.whiskerRight (F.mapUnitIso a).inv (F.mapLoose m))
+        (leftUnitor (F.mapLoose m)) =
+      Globular.comp (F.mapComp (looseId a) m) (F.mapGlobular (leftUnitor m)) := by
+  have h := congrArg (Globular.comp (Globular.whiskerRight (F.mapUnitIso a).inv (F.mapLoose m)))
+    (F.mapUnit_left m)
+  rw [← Globular.comp_assoc, ← Globular.comp_whiskerRight, ← F.mapUnitIso_hom a,
+    Globular.comp_def (F.mapUnitIso a).inv, CellIso.inv_hom_id, ← Globular.id_def,
+    Globular.id_whiskerRight, Globular.id_comp] at h
+  exact h.symm
 
 /-! ### Comparison natural transformations on loose-arrow categories -/
 

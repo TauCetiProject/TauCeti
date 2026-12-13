@@ -140,6 +140,12 @@ theorem toLax_mapComp (F : PseudoDoubleFunctor D E) {a b c : D} (m : Loose a b) 
 instance isNormal_toLax (F : PseudoDoubleFunctor D E) : F.toLax.IsNormal where
   isIsoCell_mapUnit a := inferInstanceAs (IsIsoCell (F.mapUnit a).hom)
 
+/-- The unit-comparison globular isomorphism of `F.toLax` is `F.mapUnit`. -/
+@[simp]
+theorem toLax_mapUnitIso (F : PseudoDoubleFunctor D E) (a : D) :
+    F.toLax.mapUnitIso a = F.mapUnit a :=
+  CellIso.ext_hom (by rw [LaxDoubleFunctor.mapUnitIso_hom, toLax_mapUnit])
+
 instance isIsoCell_toLax_mapComp (F : PseudoDoubleFunctor D E)
     {a b c : D} (m : Loose a b) (n : Loose b c) : IsIsoCell (F.toLax.mapComp m n) :=
   inferInstanceAs (IsIsoCell (F.mapComp m n).hom)
@@ -282,6 +288,12 @@ theorem toPseudofunctor_toOplax (F : PseudoDoubleFunctor D E) :
 
 instance isNormal_toOplax (F : PseudoDoubleFunctor D E) : F.toOplax.IsNormal where
   isIsoCell_mapUnit a := by simpa [toOplax] using (F.mapUnit a).symm.isIsoCell
+
+/-- The unit-comparison globular isomorphism of `F.toOplax` is `(F.mapUnit a).symm`. -/
+@[simp]
+theorem toOplax_mapUnitIso (F : PseudoDoubleFunctor D E) (a : D) :
+    F.toOplax.mapUnitIso a = (F.mapUnit a).symm :=
+  CellIso.ext_hom (by rw [OplaxDoubleFunctor.mapUnitIso_hom, toOplax_mapUnit, CellIso.symm_hom])
 
 instance isIsoCell_toOplax_mapComp (F : PseudoDoubleFunctor D E)
     {a b c : D} (m : Loose a b) (n : Loose b c) : IsIsoCell (F.toOplax.mapComp m n) :=
