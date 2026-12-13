@@ -50,6 +50,9 @@ polynomials for `-∂`.
 * `TauCeti.OreExtension.opRingEquiv_op_C`, `TauCeti.OreExtension.opRingEquiv_op_X`: the
   isomorphism fixes the coefficients and the variable.
 * `TauCeti.OreExtension.opRingEquiv_op_monomial`: it sends `op (a Xⁿ)` to `Xⁿ * C a`.
+* `TauCeti.OreExtension.opRingEquiv_op`, `TauCeti.OreExtension.rightCoeffLinearEquiv_opRingEquiv`:
+  more generally it sends `op (∑ aᵢ Xⁱ)` to `∑ Xⁱ * C aᵢ`, so the right coefficients of the image
+  of `op p` are the coefficients of `p`.
 * `TauCeti.OreExtension.natDegree_opRingEquiv`, `TauCeti.OreExtension.leadingCoeff_opRingEquiv`:
   it preserves the degree and twists the leading coefficient by the iterate of `σ'`.
 
@@ -74,7 +77,7 @@ as a ring homomorphism to the opposite ring. Only the identities `σ' ∘ σ = i
 are needed to make the Ore relation hold in the opposite ring. -/
 private def opRingHom (hσ' : ∀ a, σ' (σ a) = a) (hδ : ∀ a, δ' (σ a) = -δ a) :
     OreExtension σ δ →+* (OreExtension σ' δ')ᵐᵒᵖ :=
-  lift (CRingHom.toOpposite fun a b ↦ by simpa only [CRingHom_eq_C] using commute_C a b)
+  lift (CRingHom.toOpposite fun a b ↦ (Commute.all a b).map CRingHom)
     (op X) fun a ↦ by
     apply unop_injective
     simp [X_mul_C, hσ', hδ, add_assoc]
@@ -124,8 +127,17 @@ def opRingEquiv (hσ : ∀ a, σ (σ' a) = a) (hσ' : ∀ a, σ' (σ a) = a)
 
 variable (hσ : ∀ a, σ (σ' a) = a) (hσ' : ∀ a, σ' (σ a) = a) (hδ : ∀ a, δ' (σ a) = -δ a)
 
-private theorem opRingEquiv_apply (x : (OreExtension σ δ)ᵐᵒᵖ) :
-    opRingEquiv hσ hσ' hδ x = unop (opRingHom hσ' hδ (unop x)) := (rfl)
+/-- **The isomorphism with the opposite ring turns left coefficients into right coefficients**:
+it sends `op (∑ aᵢ Xⁱ)` to `∑ Xⁱ * C aᵢ`. -/
+theorem opRingEquiv_op (p : OreExtension σ δ) :
+    opRingEquiv hσ hσ' hδ (op p) = ofRightCoeff p.toFinsupp :=
+  unop_opRingHom hσ' hδ p
+
+/-- The right coefficients of the image of `op p` are the coefficients of `p`. -/
+@[simp]
+theorem rightCoeffLinearEquiv_opRingEquiv (hb : Function.Bijective σ') (p : OreExtension σ δ) :
+    rightCoeffLinearEquiv hb (opRingEquiv hσ hσ' hδ (op p)) = p.toFinsupp := by
+  rw [opRingEquiv_op, rightCoeffLinearEquiv_ofRightCoeff]
 
 /-- The isomorphism with the opposite ring fixes the coefficients. -/
 @[simp]
@@ -163,16 +175,15 @@ theorem opRingEquiv_symm_monomial (n : ℕ) (a : R) :
 @[simp]
 theorem natDegree_opRingEquiv (p : OreExtension σ δ) :
     (opRingEquiv hσ hσ' hδ (op p)).natDegree = p.natDegree := by
-  rw [opRingEquiv_apply, unop_op, unop_opRingHom, natDegree_ofRightCoeff
-    (Function.LeftInverse.injective hσ), natDegree_def]
+  rw [opRingEquiv_op, natDegree_ofRightCoeff (Function.LeftInverse.injective hσ),
+    natDegree_def]
 
 /-- **The isomorphism with the opposite ring twists the leading coefficient** by the iterate of
 `σ'` indexed by the degree. -/
 @[simp]
 theorem leadingCoeff_opRingEquiv (p : OreExtension σ δ) :
     (opRingEquiv hσ hσ' hδ (op p)).leadingCoeff = (σ' : R → R)^[p.natDegree] p.leadingCoeff := by
-  rw [opRingEquiv_apply, unop_op, unop_opRingHom,
-    leadingCoeff_ofRightCoeff (Function.LeftInverse.injective hσ), natDegree_def, leadingCoeff_def,
-    coeff_def, natDegree_def]
+  rw [opRingEquiv_op, leadingCoeff_ofRightCoeff (Function.LeftInverse.injective hσ),
+    natDegree_def, leadingCoeff_def, coeff_def, natDegree_def]
 
 end TauCeti.OreExtension

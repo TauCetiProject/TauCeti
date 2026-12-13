@@ -82,6 +82,8 @@ left module over the twisted polynomials for `-∂`.
 * `TauCeti.TwistedPolynomial.natDegree_opRingEquiv`,
   `TauCeti.TwistedPolynomial.leadingCoeff_opRingEquiv`: the isomorphism of `R{T}ᵐᵒᵖ` with the
   twisted polynomials for `-∂` preserves degrees and leading coefficients.
+* `TauCeti.TwistedPolynomial.opRingEquiv_op`: the isomorphism of `R{T}ᵐᵒᵖ` with the twisted
+  polynomials for `-∂` turns the left coefficients of `P` into right coefficients.
 
 ## References
 
@@ -179,6 +181,19 @@ theorem opRingEquiv_op_monomial (n : ℕ) (a : R) :
 theorem opRingEquiv_symm_monomial (n : ℕ) (a : R) :
     opRingEquiv.symm (monomial n a) = op (X ^ n * C a : TwistedPolynomial R) :=
   OreExtension.opRingEquiv_symm_monomial _ _ _ n a
+
+/-- The isomorphism with the opposite ring sends `op (∑ aᵢ Tⁱ)` to `∑ Tⁱ * aᵢ`: the left
+coefficients of `P` become right coefficients. -/
+theorem opRingEquiv_op (P : TwistedPolynomial R) :
+    opRingEquiv (op P) = ofRightCoeff P.toFinsupp :=
+  OreExtension.opRingEquiv_op _ _ _ P
+
+/-- The right coefficients of the image of `op P` are the coefficients of `P`. -/
+@[simp]
+theorem rightCoeffLinearEquiv_opRingEquiv (hb : Function.Bijective (AlgHom.id ℤ R))
+    (P : TwistedPolynomial R) :
+    rightCoeffLinearEquiv hb (opRingEquiv (op P)) = P.toFinsupp :=
+  OreExtension.rightCoeffLinearEquiv_opRingEquiv _ _ _ hb P
 
 /-- The isomorphism with the opposite ring preserves the degree of a twisted polynomial. -/
 @[simp]

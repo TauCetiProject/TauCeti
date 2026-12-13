@@ -822,16 +822,6 @@ theorem coeff_sub (p q : OreExtension τ ε) (n : ℕ) :
 
 end Ring
 
-section CommSemiring
-
-variable {S : Type*} [CommSemiring S] [Algebra k S] {τ : S →ₐ[k] S} {ε : SigmaDerivation τ}
-
-/-- Over a commutative semiring the coefficients of an Ore extension commute with each other. -/
-theorem commute_C (a b : S) : Commute (C (σ := τ) (δ := ε) a) (C b) := by
-  rw [Commute, SemiconjBy, ← C_mul, ← C_mul, mul_comm]
-
-end CommSemiring
-
 end OreExtension
 
 end TauCeti
