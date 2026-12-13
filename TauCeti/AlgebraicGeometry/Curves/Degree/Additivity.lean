@@ -110,8 +110,9 @@ theorem eulerDegree_eq_finsum_intersectionNumber [IsReduced X] (hX : topological
     exact finite_inter_of_mem_irreducibleComponents hX (hs.mem_toFinset.mp hZ)
       (hs.mem_toFinset.mp hW) fun h ↦ hZW (SetLike.coe_injective h)
   · -- Each component is proper over `k`, so line bundles on it have finite cohomology.
-    have : IsProper ((vanishingIdeal Z).subscheme ↘ Spec (.of k)) :=
-      inferInstanceAs (IsProper ((vanishingIdeal Z).subschemeι ≫ X ↘ Spec (.of k)))
+    have : IsProper ((vanishingIdeal Z).subscheme ↘ Spec (.of k)) := by
+      rw [over_eq_subschemeι_comp]
+      infer_instance
     exact Scheme.Modules.finite_cohomology_of_isProper k _ i
 
 end LineBundleClass
