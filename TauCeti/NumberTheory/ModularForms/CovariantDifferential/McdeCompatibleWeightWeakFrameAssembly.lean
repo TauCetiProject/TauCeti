@@ -1,3 +1,9 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+
 module
 
 public import TauCeti.NumberTheory.ModularForms.WeakForm
@@ -169,7 +175,8 @@ lemma weakFrameScalar_ne_zero (a b m : ℕ) : weakFrameScalar a b m ≠ 0 := by
   change (⇑ModularForm.E₄ ^ a *
     (⇑ModularForm.E₆ ^ b * ModularForm.discriminant⁻¹ ^ m) = 0) at h''
   rw [UpperHalfPlane.mul_eq_zero_iff (hmd4.pow a)
-    ((hmd6.pow b).mul (hmdΔ.pow m)), UpperHalfPlane.mul_eq_zero_iff (hmd6.pow b) (hmdΔ.pow m)] at h''
+    ((hmd6.pow b).mul (hmdΔ.pow m))] at h''
+  rw [UpperHalfPlane.mul_eq_zero_iff (hmd6.pow b) (hmdΔ.pow m)] at h''
   rcases h'' with h' | h' | h'
   · exact pow_ne_zero a h4 h'
   · exact pow_ne_zero b h6 h'
@@ -312,7 +319,7 @@ theorem emptyFrame_det (J : Fin 0 → ℍ → Fin 0 → ℂ) (τ : ℍ) : (jetMa
 theorem rankOne_E4_frame (τ : ℍ) :
     weakFrameScalar 2 0 1 τ * ModularForm.E₄ τ =
       ModularForm.E₄ τ ^ 3 / ModularForm.discriminant τ := by
-  simp [weakFrameScalar, pow_succ]
+  simp only [weakFrameScalar, pow_zero, mul_one, pow_succ]
   rw [div_eq_mul_inv]
   ring
 

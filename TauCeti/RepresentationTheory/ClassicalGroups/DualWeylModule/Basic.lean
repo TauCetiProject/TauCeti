@@ -17,6 +17,7 @@ public import TauCeti.Combinatorics.Young.ColumnStrictFilling
 public import TauCeti.Combinatorics.Young.Sum
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
 import TauCeti.Algebra.MvPolynomial.AevalConstX
+import TauCeti.Algebra.Polynomial.Map.Basic
 import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
@@ -323,10 +324,9 @@ theorem map_mem_dualWeylModule_iff {φ : R →+* S} (hφ : Function.Injective φ
     map φ f ∈ dualWeylModule S N d ↔ f ∈ dualWeylModule R N d := by
   refine ⟨fun hf => ?_, map_mem_dualWeylModule φ⟩
   rw [mem_dualWeylModule] at hf ⊢
-  refine ⟨fun m hm => hf.1 m (by rwa [support_map_of_injective f hφ]), fun s t hst => ?_⟩
-  have h := hf.2 s t hst
-  rw [columnOperation_map, ← Polynomial.map_C] at h
-  exact Polynomial.map_injective _ (map_injective φ hφ) h
+  exact ⟨fun m hm => hf.1 m (by rwa [support_map_of_injective f hφ]), fun s t hst =>
+    (Polynomial.map_eq_C_iff_of_injective (map_injective φ hφ)).1 <|
+      (columnOperation_map φ s t f).symm.trans (hf.2 s t hst)⟩
 
 /-- Over any commutative ring `R`, the dual Weyl module is saturated in
 `MvPolynomial (Fin N × Fin n) R`, so its quotient is torsion-free over `R`. -/
@@ -346,6 +346,25 @@ theorem isTorsionFree_quotient_dualWeylModule (R : Type*) [CommRing R]
       · have hpm := congr_arg (fun q ↦ (q.coeff p).coeff m) h
         simp [Polynomial.coeff_C_of_ne_zero hp, smul_eq_C_mul, coeff_C_mul] at hpm
         simpa [Polynomial.coeff_C_of_ne_zero hp] using hk.left (hpm.trans (mul_zero k).symm)
+
+section BaseChange
+
+/-- **Change of coefficients on the dual Weyl module**: the `R`-linear map from the dual Weyl
+module over `R` to the one over the `R`-algebra `S` that applies `algebraMap R S` to the
+coefficients (`TauCeti.DualWeylModule.map_mem_dualWeylModule`). -/
+noncomputable def baseChangeMap (R S : Type*) [CommSemiring R] [CommSemiring S]
+    [Algebra R S] (N : ℕ) {n : ℕ} (d : Fin n → ℕ) :
+    dualWeylModule R N d →ₗ[R] dualWeylModule S N d :=
+  (MvPolynomial.mapAlgHom (Algebra.ofId R S)).toLinearMap.restrict
+    (q := (dualWeylModule S N d).restrictScalars R) fun _ hf =>
+      map_mem_dualWeylModule _ hf
+
+@[simp]
+theorem coe_baseChangeMap_apply [Algebra R S] (f : dualWeylModule R N d) :
+    (baseChangeMap R S N d f : MvPolynomial (Fin N × Fin n) S) = map (algebraMap R S) f :=
+  (rfl)
+
+end BaseChange
 
 end Map
 

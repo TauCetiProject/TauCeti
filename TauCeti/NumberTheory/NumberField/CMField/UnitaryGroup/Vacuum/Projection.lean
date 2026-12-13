@@ -51,8 +51,12 @@ indicator of the vectors `x` whose finite coordinate `α⁻¹ x_f` is integral a
 * `TauCeti.WeilData.innerSL_dataVacuum_smul_dataVacuum`: `⟨vac, f⟩ · vac = pr_∞ (P^{all} f)`,
   for the real projection `pr_∞` and the set `all` of all finite places.
 * `TauCeti.WeilData.projOn_mem_finitePart`: the finite part `𝒮_f(V)` is stable under `P^S`.
-* `TauCeti.WeilData.projOn_dataHeisenbergRep_finVec`: `P^S` commutes with `ϱ(finVec v)` for `v`
-  zero above `S ∪ conj S`.
+* `TauCeti.WeilData.projOn_dataHeisenbergRep_finVec`,
+  `TauCeti.WeilData.projOn_finHeisenbergOp_of_projectPlaces_eq_zero`: `P^S` commutes with
+  `ϱ(finVec v)` and with `ϱ_f(v)` for `v` zero above `S ∪ conj S`.
+* `TauCeti.WeilData.projOn_congr`: `P^S` depends only on `S ∪ conj S`.
+* `TauCeti.WeilData.projOn_realIntegrated`, `TauCeti.WeilData.projReal_projOn`: `P^S` commutes
+  with the real insertion `v ⊗ ·` and with the real projection `pr_∞`.
 * `TauCeti.WeilData.map_eq_zero_of_map_realIntegrated_polyVector_eq_zero`: a bounded linear map
   vanishing on the vectors `v_P ⊗ ϱ_f(y) vac`, for polynomial vectors `v_P` and `y` zero above
   `S ∪ conj S`, vanishes on the image of `P^S`.
@@ -63,7 +67,7 @@ The projections and their laws are ported from `New.Space.projOn` in
 `src/Lib/Weil/Construction/AdelicRepresentation.lean` and from `New.Space.dataInner_projOn`,
 `New.Space.projOn_val`, `New.Space.projOn_projOn`, `New.Space.projOn_union`,
 `New.Space.dataInner_vacElem_smul_vacElem`, `New.Space.map_eq_zero_of_map_integrated_eq_zero`,
-`New.Space.projOn_mem_finitePart` and their neighbours
+`New.Space.projOn_mem_finitePart`, `New.Space.projOn_integrated` and their neighbours
 in `src/Lib/Weil/Construction/VacuumProjections.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). There the elements of the space of data are
@@ -213,6 +217,14 @@ theorem projOn_dataHeisenbergRep_finVec {v : n → 𝔸ᶠ[E]}
     finHeisenbergOp_finHeisenbergOp_eq_smul_swap, star_dotProduct_projectPlaces, hv]
   simp
 
+/-- The vacuum projection `P^S` commutes with the finite Heisenberg operator of a vector `y` that
+vanishes at every place of `S ∪ conj S`. -/
+theorem projOn_finHeisenbergOp_of_projectPlaces_eq_zero {y : n → 𝔸ᶠ[E]}
+    (hy : projectPlaces (S ∪ conjPlace ⁻¹' S) y = 0) (f : W.spaceOfData s) :
+    W.projOn s S (W.finHeisenbergOp s y f) = W.finHeisenbergOp s y (W.projOn s S f) := by
+  rw [finHeisenbergOp_apply, finHeisenbergOp_apply, map_smul,
+    W.projOn_dataHeisenbergRep_finVec hy]
+
 omit [DecidableEq n] in
 open scoped Classical in
 /-- **The mean of a character of `Ôⁿ`**: the mean over `Ôⁿ` of `x ↦ ψ₀(z* e_{S ∪ conj S} x)` is `1`
@@ -320,6 +332,27 @@ theorem projOn_empty : W.projOn s ∅ = 1 :=
   ContinuousLinearMap.ext fun f ↦ ReproducingModel.ext fun x ↦ by
     classical
     simp [projOn_apply_apply]
+
+/-- The vacuum projection depends only on `S ∪ conj S`. -/
+theorem projOn_congr {S' : Set (HeightOneSpectrum (𝓞 E))}
+    (h : S ∪ conjPlace ⁻¹' S = S' ∪ conjPlace ⁻¹' S') : W.projOn s S = W.projOn s S' :=
+  ContinuousLinearMap.ext fun f ↦ by rw [projOn_apply, projOn_apply, h]
+
+/-- The vacuum projection commutes with the real insertion: `P^S (v ⊗ f) = v ⊗ P^S f`. -/
+theorem projOn_realIntegrated [DecidableEq (InfinitePlace E)]
+    (v : ReproducingModel (Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) s))
+      (Fock.measure (InfinitePlace E × n)) (Fock.gaussian (InfinitePlace E × n)))
+    (f : W.spaceOfData s) :
+    W.projOn s S (W.realIntegrated s v f) = W.realIntegrated s v (W.projOn s S f) := by
+  rw [W.map_projOn (W.realIntegrated s v), projOn_apply]
+  exact setIntegral_congr_fun (isOpen_piIntegralAdeles _ _ _).measurableSet fun y _ ↦
+    (W.realIntegrated_finHeisenbergOp s v _ f).symm
+
+/-- The vacuum projection commutes with the real projection: `pr_∞ (P^S f) = P^S (pr_∞ f)`. -/
+theorem projReal_projOn (f : W.spaceOfData s) :
+    W.projReal s (W.projOn s S f) = W.projOn s S (W.projReal s f) := by
+  classical
+  rw [projReal_apply, projReal_apply, projOn_realIntegrated]
 
 /-! ### The finite part -/
 
