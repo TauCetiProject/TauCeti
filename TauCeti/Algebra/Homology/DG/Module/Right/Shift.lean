@@ -466,7 +466,7 @@ theorem rightShiftFunctorIsoShiftFunctor_inv_app (n : ℤ) (M : DGRightModuleCat
     (rightShiftFunctorIsoShiftFunctor n).inv.app M = (M.rightShiftIsoShift n).inv :=
   (rfl)
 
-/-! ### The identity is not a comparison -/
+/-! ### When the identity is a comparison -/
 
 /-- The identity of the underlying module, from `M ⊗ R[n]` to `M[n]`, as a right-linear
 equivalence, when every element acts on `M` as its Koszul twist does. -/
@@ -482,7 +482,15 @@ private noncomputable def rightShiftLinearEquivShiftOfSmul (M : DGRightModuleCat
   left_inv x := (rfl)
   right_inv y := (rfl)
 
-/-- **The Koszul sign of `M ⊗ R[n] ≅ M[n]` cannot be dropped**: the identity of the underlying
+/-- Read in `M`, the identity equivalence `M ⊗ R[n] ≃ M[n]` is the identity. -/
+private theorem shiftEquiv_rightShiftLinearEquivShiftOfSmul (M : DGRightModuleCat.{uR, uA, uM} h)
+    (n : ℤ)
+    (hs : ∀ (a : A) (x : M), op (InternalGrading.koszulTwistAlgEquiv 𝒜 n a) • x = op a • x)
+    (x : M.rightShift n) :
+    M.shiftEquiv n (M.rightShiftLinearEquivShiftOfSmul n hs x) = M.rightShiftEquiv n x :=
+  LinearEquiv.apply_symm_apply _ _
+
+/-- **When the Koszul sign of `M ⊗ R[n] ≅ M[n]` can be dropped**: the identity of the underlying
 module of `M` is a morphism of DG right modules from `M ⊗ R[n]` to `M[n]` exactly when
 `(-1)^n dM = dM` and every `a ∈ A` acts on `M` as its Koszul twist does, a homogeneous `a ∈ Aᵉ`
 acting as `(-1)^(n e) a`. For odd `n` this asks that `2 dM` vanish and that the elements of odd
@@ -504,12 +512,12 @@ theorem exists_hom_shiftEquiv_eq_rightShiftEquiv_iff (M : DGRightModuleCat.{uR, 
         LinearEquiv.apply_symm_apply] at hs
   · rintro ⟨hd, hs⟩
     refine ⟨(isoMk (M.rightShiftLinearEquivShiftOfSmul n hs) (fun q x ↦ ?_) (fun x ↦ ?_)).hom,
-      fun x ↦ by rw [isoMk_hom_apply]; rfl⟩
-    · rw [← rightShiftEquiv_mem_grading_iff, ← shiftEquiv_mem_grading_iff]
-      rfl
+      fun x ↦ by rw [isoMk_hom_apply, shiftEquiv_rightShiftLinearEquivShiftOfSmul]⟩
+    · rw [← rightShiftEquiv_mem_grading_iff, ← shiftEquiv_mem_grading_iff,
+        shiftEquiv_rightShiftLinearEquivShiftOfSmul]
     · refine (M.shiftEquiv n).injective ?_
-      rw [shiftEquiv_differential]
-      exact hd _
+      rw [shiftEquiv_differential, shiftEquiv_rightShiftLinearEquivShiftOfSmul,
+        shiftEquiv_rightShiftLinearEquivShiftOfSmul, rightShiftEquiv_differential, hd]
 
 /-- **For odd `n` the identity is a comparison only up to two-torsion**: the identity of the
 underlying module of `M` is a morphism of DG right modules from `M ⊗ R[n]` to `M[n]` exactly when

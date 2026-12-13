@@ -28,9 +28,9 @@ it with the shift `(𝓕 ⊗ L)[n]`, whose differential is `(-1)^n d`
 `p` the comparison is multiplication by `(-1)^(n p)`
 (`TauCeti.RankOneLocalSystem.shiftEquiv_shiftedTensorIsoShift_hom_app_of_mem`), natural in `𝓕`.
 
-The Koszul factor cannot be dropped. The identity `α ⊗ ℓ ↦ α ⊗ ℓ` is a morphism of DG local systems
-`𝓕 ⊗ L[n] ⟶ (𝓕 ⊗ L)[n]` exactly when `(-1)^n d = d` on `𝓕` and every cube `σ` of dimension `k`
-acts on `𝓕` as `(-1)^(n k) σ` does
+For odd `n` the Koszul factor cannot be dropped in general. The identity `α ⊗ ℓ ↦ α ⊗ ℓ` is a
+morphism of DG local systems `𝓕 ⊗ L[n] ⟶ (𝓕 ⊗ L)[n]` exactly when `(-1)^n d = d` on `𝓕` and
+every cube `σ` of dimension `k` acts on `𝓕` as `(-1)^(n k) σ` does
 (`TauCeti.RankOneLocalSystem.exists_hom_eq_shiftedTensorEquiv_iff`). For odd `n`, over a ground
 ring with `2 ≠ 0`, this fails already for the regular DG local system `C_*(Ω_b B; R)`
 (`TauCeti.RankOneLocalSystem.not_exists_hom_eq_shiftedTensorEquiv_regular`): the `1`-chain of the
@@ -195,7 +195,7 @@ theorem shiftedTensorEquiv_shiftedTensorIsoShift_inv_app_of_mem (n : ℤ)
     DGRightModuleCat.rightShiftEquiv_rightShiftIsoShift_inv_apply_of_mem _ _ hx', map_zsmul_unit,
     neg_mul_neg]
 
-/-- **The Koszul factor of `𝓕 ⊗ L[n] ≅ (𝓕 ⊗ L)[n]` cannot be dropped**: the identity
+/-- **When the Koszul factor of `𝓕 ⊗ L[n] ≅ (𝓕 ⊗ L)[n]` can be dropped**: the identity
 `α ⊗ ℓ ↦ α ⊗ ℓ` is a morphism of DG local systems from `𝓕 ⊗ L[n]` to `(𝓕 ⊗ L)[n]` exactly when
 `(-1)^n d = d` on `𝓕` and every cube `σ` of dimension `k` acts on `𝓕` as `(-1)^(n k) σ` does. For
 odd `n` the first condition says that `2 d = 0` on `𝓕`. -/
@@ -247,6 +247,23 @@ theorem exists_hom_eq_shiftedTensorEquiv_iff (n : ℤ) (𝓕 : DGLocalSystem.{uM
       intro x
       rw [map_add, MulOpposite.op_add, add_smul, ha, ha', MulOpposite.op_add, add_smul]
 
+/-- The `1`-cube of the constant loops of durations `t ∈ [0, 1]`. -/
+private def constLoopCube : SingularCube (MooreLoopSpace B b) 1 :=
+  ⟨fun t ↦ MooreLoopSpace.constOfLength b (unitInterval.toNNReal (t 0)), by fun_prop⟩
+
+private theorem constLoopCube_apply (t : Fin 1 → unitInterval) :
+    constLoopCube (b := b) t = MooreLoopSpace.constOfLength b (unitInterval.toNNReal (t 0)) :=
+  (rfl)
+
+/-- The boundary of the constant-loop `1`-cube is `[const₀] - [const₁]`, where `const₀` is the
+unit loop, written as a formal combination of points. -/
+private theorem zeroEquiv_boundary_ofCube_constLoopCube :
+    NormalizedCubicalChain.zeroEquiv (MooreLoopSpace B b) R
+        (NormalizedCubicalChain.boundary (MooreLoopSpace B b) R 0
+          (NormalizedCubicalChain.ofCube (MooreLoopSpace B b) R (constLoopCube (b := b)))) =
+      Finsupp.single 1 1 - Finsupp.single (MooreLoopSpace.constOfLength b 1) 1 := by
+  simp [NormalizedCubicalChain.boundary_ofCube, SingularCube.face_eq_point, constLoopCube_apply]
+
 /-- **On the loop chains the identity is not a comparison.** For odd `n`, over a ground ring in
 which `2 ≠ 0`, the identity `α ⊗ ℓ ↦ α ⊗ ℓ` is not a morphism of DG local systems from
 `𝓕 ⊗ L[n]` to `(𝓕 ⊗ L)[n]` for the regular DG local system `𝓕 = C_*(Ω_b B; R)`: the `1`-chain
@@ -261,9 +278,7 @@ theorem not_exists_hom_eq_shiftedTensorEquiv_regular {n : ℤ} (hn : Odd n) (h2 
           ((L.tensor.obj _).shiftEquiv (-n) (f x)) = L.shiftedTensorEquiv n _ x := by
   intro hf
   have hd := ((L.exists_hom_eq_shiftedTensorEquiv_iff n _).1 hf).1
-  -- The `1`-cube of the constant loops of durations `t ∈ [0, 1]`.
-  let c : SingularCube (MooreLoopSpace B b) 1 :=
-    ⟨fun t ↦ MooreLoopSpace.constOfLength b ⟨t 0, unitInterval.nonneg _⟩, by fun_prop⟩
+  let c : SingularCube (MooreLoopSpace B b) 1 := constLoopCube
   let w := NormalizedCubicalChain.boundary (MooreLoopSpace B b) R 0
     (NormalizedCubicalChain.ofCube (MooreLoopSpace B b) R c)
   have hw : -w = w := by
@@ -275,20 +290,15 @@ theorem not_exists_hom_eq_shiftedTensorEquiv_regular {n : ℤ} (hn : Odd n) (h2 
       simpa only [cubicalChainDifferential_lof_succ] using h
     rw [← map_neg] at h'
     exact DirectSum.of_injective (β := fun k ↦ NormalizedCubicalChain (MooreLoopSpace B b) R k) 0 h'
+  -- The unit loop has length `0`, so it is not the constant loop of length `1`.
   have h1 : MooreLoopSpace.constOfLength b 1 ≠ 1 := fun h ↦ by
     simpa using congrArg MooreLoopSpace.length h
-  have hc0 : c (fun _ ↦ 0) = MooreLoopSpace.constOfLength b 0 :=
-    congrArg (MooreLoopSpace.constOfLength b) (NNReal.eq (rfl))
-  have hc1 : c (fun _ ↦ 1) = MooreLoopSpace.constOfLength b 1 :=
-    congrArg (MooreLoopSpace.constOfLength b) (NNReal.eq (rfl))
+  -- At the constant loop of length `1`, `w` has coefficient `-1`.
   have hz := congrArg (fun y ↦ NormalizedCubicalChain.zeroEquiv (MooreLoopSpace B b) R y
     (MooreLoopSpace.constOfLength b 1)) hw
-  simp only [w, NormalizedCubicalChain.boundary_ofCube, SingularCube.face_eq_point, hc0, hc1] at hz
-  simp only [Nat.reduceAdd, Finset.univ_unique, Fin.default_eq_zero, Fin.val_eq_zero, pow_zero,
-    MooreLoopSpace.constOfLength_zero, one_smul, Finset.sum_sub_distrib, Finset.sum_const,
-    Finset.card_singleton, neg_sub, map_sub, NormalizedCubicalChain.zeroEquiv_ofCube_point,
-    Finsupp.coe_sub, Pi.sub_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne' h1.symm,
-    sub_zero, zero_sub] at hz
+  simp only [map_neg, w, c, zeroEquiv_boundary_ofCube_constLoopCube, Finsupp.coe_neg,
+    Pi.neg_apply, Finsupp.coe_sub, Pi.sub_apply, Finsupp.single_eq_same,
+    Finsupp.single_eq_of_ne' h1.symm, zero_sub, neg_neg] at hz
   exact h2 (by linear_combination hz)
 
 end TauCeti.RankOneLocalSystem
