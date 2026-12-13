@@ -30,6 +30,8 @@ Grothendieck groups.
 
 ## Main results
 
+* `TauCeti.HopfModuleCat.shortExact_of_ladder`: a short complex identified with a short exact
+  pair of `k`-linear maps by `k`-linear equivalences is short exact.
 * `TauCeti.HopfModuleCat.shortExact_map_tensorLeft`,
   `TauCeti.HopfModuleCat.shortExact_map_tensorRight`: tensoring with a fixed module preserves
   short exact sequences.
@@ -56,7 +58,7 @@ variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H]
 
 /-- A short complex of modules is short exact when it is identified, by `k`-linear equivalences
 commuting with its maps, with a short exact pair of `k`-linear maps. -/
-private theorem shortExact_of_ladder (S : ShortComplex (HopfModuleCat k H))
+theorem shortExact_of_ladder (S : ShortComplex (HopfModuleCat k H))
     {Y₁ Y₂ Y₃ : Type*} [AddCommGroup Y₁] [Module k Y₁] [AddCommGroup Y₂] [Module k Y₂]
     [AddCommGroup Y₃] [Module k Y₃] {f : Y₁ →ₗ[k] Y₂} {g : Y₂ →ₗ[k] Y₃}
     (e₁ : S.X₁ ≃ₗ[k] Y₁) (e₂ : S.X₂ ≃ₗ[k] Y₂) (e₃ : S.X₃ ≃ₗ[k] Y₃)

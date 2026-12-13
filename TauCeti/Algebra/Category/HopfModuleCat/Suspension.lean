@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.HopfModuleCat.Exact
 public import TauCeti.Algebra.Category.HopfModuleCat.Frobenius
 public import TauCeti.Algebra.Category.HopfModuleCat.Projective
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
+public import TauCeti.Algebra.HopfAlgebra.Module.Integral
 public import TauCeti.CategoryTheory.Exact.Stable.Loop
 public import TauCeti.CategoryTheory.Exact.Stable.ProjectivePresentation
 public import TauCeti.CategoryTheory.Exact.Stable.Suspension
@@ -30,7 +31,8 @@ The argument is general. Tensoring `M` on the left with a short exact sequence
 projective, hence injective. So this is an injective presentation of `M`, natural in `M`, and the
 stable suspension is tensoring with `Q`
 (`TauCeti.HopfModuleCat.stableSuspensionIsoTensorRight`). For a nonzero left integral `Λ`, the
-map `c ↦ c • Λ` from the unit to the regular module is `H`-linear and injective, and its cokernel
+map `c ↦ c • Λ` from the unit to the regular module (`TauCeti.BialgebraModule.integralMap`) is
+`H`-linear and injective, and its cokernel
 is `H ⧸ ∫` because the left integrals are the line `k ∙ Λ` (Larson–Sweedler,
 `TauCeti.finrank_leftIntegral`). The regular module is projective, so this is such a sequence.
 
@@ -38,14 +40,12 @@ The quotient `H ⧸ ∫` does not depend on `Λ`; only the comparison isomorphis
 
 Dually, tensoring `M` with a short exact sequence `K ⟶ P ⟶ 𝟙` with `P` projective gives a
 projective presentation `M ⊗ K ⟶ M ⊗ P ⟶ M`, so the loop functor is tensoring with `K`
-(`TauCeti.HopfModuleCat.stableLoopIsoTensorRight`). The counit `H ⟶ 𝟙` is split by the unit, and
-its kernel is the augmentation ideal.
+(`TauCeti.HopfModuleCat.stableLoopIsoTensorRight`). The counit `H ⟶ 𝟙`
+(`TauCeti.BialgebraModule.counitMap`) is split by the unit, and its kernel is the augmentation
+ideal.
 
 ## Main declarations
 
-* `TauCeti.BialgebraModule.integralMap` and `TauCeti.BialgebraModule.counitMap`: the `H`-linear
-  maps `c ↦ c • Λ` from the trivial module to `H`, for a left integral `Λ`, and `ε` from `H` to
-  the trivial module.
 * `TauCeti.HopfModuleCat.tensorInjectivePresentation`: the injective presentation
   `M ⟶ M ⊗ P ⟶ M ⊗ Q` obtained by tensoring a short exact sequence `𝟙 ⟶ P ⟶ Q`.
 * `TauCeti.HopfModuleCat.stableSuspensionIsoTensorRight`: the stable suspension is naturally
@@ -77,44 +77,6 @@ public noncomputable section
 open CategoryTheory MonoidalCategory
 
 universe u v
-
-namespace TauCeti.BialgebraModule
-
-variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H]
-
-/-- Multiplication of a scalar by a left integral `Λ`, as an `H`-linear map from the trivial
-module to the regular module `H`. -/
-def integralMap {Λ : H} (hΛ : Λ ∈ leftIntegral k H) : Trivial k H →ₗ[H] H where
-  toFun c := trivialEquiv k H c • Λ
-  map_add' _ _ := by rw [map_add, add_smul]
-  map_smul' h c := by
-    rw [trivialEquiv_smul, RingHom.id_apply, smul_eq_mul, mul_smul_comm,
-      mem_leftIntegral_iff.mp hΛ h, smul_smul, mul_comm]
-
-@[simp]
-theorem integralMap_apply {Λ : H} (hΛ : Λ ∈ leftIntegral k H) (c : Trivial k H) :
-    integralMap hΛ c = trivialEquiv k H c • Λ := (rfl)
-
-/-- The values of `integralMap` are left integrals. -/
-theorem integralMap_mem_leftIntegral {Λ : H} (hΛ : Λ ∈ leftIntegral k H) (c : Trivial k H) :
-    integralMap hΛ c ∈ leftIntegral k H :=
-  (leftIntegral k H).smul_mem _ hΛ
-
-variable (k H) in
-/-- The counit, as an `H`-linear map from the regular module `H` to the trivial module. -/
-def counitMap : H →ₗ[H] Trivial k H where
-  toFun h := (trivialEquiv k H).symm (Coalgebra.counit h)
-  map_add' _ _ := by rw [map_add, map_add]
-  map_smul' h x := (trivialEquiv k H).injective <| by
-    rw [trivialEquiv_smul, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply,
-      smul_eq_mul, RingHom.id_apply, Bialgebra.counit_mul]
-
-@[simp]
-theorem trivialEquiv_counitMap (h : H) :
-    trivialEquiv k H (counitMap k H h) = Coalgebra.counit (R := k) h :=
-  (trivialEquiv k H).apply_symm_apply _
-
-end TauCeti.BialgebraModule
 
 namespace TauCeti.HopfModuleCat
 
@@ -363,28 +325,42 @@ theorem integralShortComplex_X₂ {Λ : H} (hΛ : Λ ∈ leftIntegral k H) :
 theorem integralShortComplex_X₃ {Λ : H} (hΛ : Λ ∈ leftIntegral k H) :
     (integralShortComplex hΛ).X₃ = integralQuotient k H := (rfl)
 
+/-- The first map of `𝟙 ⟶ H ⟶ H ⧸ ∫` sends a scalar `c` to `c • Λ`. -/
+@[simp]
+theorem integralShortComplex_f_hom_apply {Λ : H} (hΛ : Λ ∈ leftIntegral k H) (c : Trivial k H) :
+    (integralShortComplex hΛ).f.hom c =
+      (FiniteHopfModuleCat.ofShrinkEquiv k H H).symm (integralMap hΛ c) := (rfl)
+
+/-- The second map of `𝟙 ⟶ H ⟶ H ⧸ ∫` is the quotient map. -/
+@[simp]
+theorem integralShortComplex_g_hom_apply {Λ : H} (hΛ : Λ ∈ leftIntegral k H) (x : regular k H) :
+    (integralShortComplex hΛ).g.hom x =
+      (FiniteHopfModuleCat.ofShrinkEquiv k H _).symm
+        (Submodule.Quotient.mk (p := leftIntegralIdeal k H)
+          (FiniteHopfModuleCat.ofShrinkEquiv k H H x)) := (rfl)
+
+instance projective_integralShortComplex_X₂ {Λ : H} (hΛ : Λ ∈ leftIntegral k H) :
+    Projective (integralShortComplex hΛ).X₂ :=
+  projective_regular
+
 /-- For a nonzero left integral `Λ`, the sequence `𝟙 ⟶ H ⟶ H ⧸ ∫` is short exact: the left
 integrals are the line spanned by `Λ` (Larson–Sweedler). -/
 theorem integralShortComplex_shortExact {Λ : H} (hΛ : Λ ∈ leftIntegral k H) (hΛ0 : Λ ≠ 0) :
     (integralShortComplex hΛ).ShortExact := by
   have hspan := eq_span_singleton_of_mem_of_finrank_eq_one
     (finrank_leftIntegral k H) hΛ hΛ0
-  have hexact : Function.Exact (integralMap hΛ) (leftIntegralIdeal k H).mkQ := fun x ↦ by
-    rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_leftIntegralIdeal, hspan,
-      Submodule.mem_span_singleton]
-    exact ⟨fun ⟨c, hc⟩ ↦ ⟨(trivialEquiv k H).symm c, by simpa using hc⟩,
-      fun ⟨c, hc⟩ ↦ ⟨trivialEquiv k H c, by simpa using hc⟩⟩
-  have hFG : Function.Exact
-      ((FiniteHopfModuleCat.ofShrinkEquiv k H H).symm.toLinearMap ∘ₗ integralMap hΛ)
-      ((FiniteHopfModuleCat.ofShrinkEquiv k H _).symm.toLinearMap ∘ₗ
-        (leftIntegralIdeal k H).mkQ ∘ₗ (FiniteHopfModuleCat.ofShrinkEquiv k H H).toLinearMap) :=
-    LinearEquiv.postcomp_exact_iff_exact.2 ((LinearEquiv.conj_symm_exact_iff_exact _ _ _).2 hexact)
-  refine ModuleCat.shortComplex_shortExact (R := H) _ hFG ?_ ?_
-  · exact (FiniteHopfModuleCat.ofShrinkEquiv k H H).symm.injective.comp
-      ((smul_left_injective k hΛ0).comp (trivialEquiv k H).injective)
-  · exact (FiniteHopfModuleCat.ofShrinkEquiv k H _).symm.surjective.comp
-      ((leftIntegralIdeal k H).mkQ_surjective.comp
-        (FiniteHopfModuleCat.ofShrinkEquiv k H H).surjective)
+  refine shortExact_of_ladder _ (LinearEquiv.refl k (Trivial k H))
+    ((FiniteHopfModuleCat.ofShrinkEquiv k H H).restrictScalars k)
+    ((FiniteHopfModuleCat.ofShrinkEquiv k H _).restrictScalars k)
+    (f := (integralMap hΛ).restrictScalars k) (g := (leftIntegralIdeal k H).mkQ.restrictScalars k)
+    (LinearMap.ext fun c ↦ ((FiniteHopfModuleCat.ofShrinkEquiv k H H).apply_symm_apply _).symm)
+    (LinearMap.ext fun x ↦ ((FiniteHopfModuleCat.ofShrinkEquiv k H _).apply_symm_apply _).symm)
+    (fun a b h ↦ (trivialEquiv k H).injective <| smul_left_injective k hΛ0 <| by simpa using h)
+    (leftIntegralIdeal k H).mkQ_surjective fun x ↦ ?_
+  rw [LinearMap.restrictScalars_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
+    mem_leftIntegralIdeal, hspan, Submodule.mem_span_singleton]
+  exact ⟨fun ⟨c, hc⟩ ↦ ⟨(trivialEquiv k H).symm c, by simpa using hc⟩,
+    fun ⟨c, hc⟩ ↦ ⟨trivialEquiv k H c, by simpa using hc⟩⟩
 
 /-- **Khovanov's model of the suspension.** For a finite-dimensional Hopf algebra and a nonzero
 left integral `Λ`, the suspension of the stable module category is naturally isomorphic to
@@ -394,9 +370,22 @@ def stableSuspensionIsoTensorIntegralQuotient {Λ : H} (hΛ : Λ ∈ leftIntegra
         (abelian_isFrobenius k H).stableSuspension ≅
       tensorRight (integralQuotient k H) ⋙
         (ExactStructure.abelian (HopfModuleCat k H)).projectiveStableFunctor :=
-  have : Projective (integralShortComplex hΛ).X₂ := projective_regular
   stableSuspensionIsoTensorRight (integralShortComplex hΛ)
     (integralShortComplex_shortExact hΛ hΛ0) (Iso.refl _)
+
+/-- On an object represented by a module `M`, the component of
+`stableSuspensionIsoTensorIntegralQuotient` compares the chosen suspension presentation of `M`
+with the presentation `M ⟶ M ⊗ H ⟶ M ⊗ (H ⧸ ∫)`. -/
+@[simp]
+theorem stableSuspensionIsoTensorIntegralQuotient_hom_app {Λ : H} (hΛ : Λ ∈ leftIntegral k H)
+    (hΛ0 : Λ ≠ 0) (M : HopfModuleCat k H) :
+    (stableSuspensionIsoTensorIntegralQuotient hΛ hΛ0).hom.app M =
+      eqToHom ((abelian_isFrobenius k H).stableSuspension_obj_projectiveStableFunctor_obj M) ≫
+        (ExactStructure.abelian (HopfModuleCat k H)).projectiveStableFunctor.map
+          (((abelian_isFrobenius k H).suspensionPresentation M).cokernelMap
+            (tensorInjectivePresentation (integralShortComplex hΛ)
+              (integralShortComplex_shortExact hΛ hΛ0) (Iso.refl _) M) (𝟙 M)) :=
+  stableSuspensionIsoTensorRight_hom_app _ _ _ M
 
 variable (k H) in
 /-- The augmentation ideal `ker ε` of `H`, a finite-dimensional module with carrier in the
@@ -431,27 +420,40 @@ theorem augmentationShortComplex_X₂ : (augmentationShortComplex k H).X₂ = re
 theorem augmentationShortComplex_X₃ :
     (augmentationShortComplex k H).X₃ = 𝟙_ (HopfModuleCat k H) := (rfl)
 
+/-- The first map of `ker ε ⟶ H ⟶ 𝟙` is the inclusion of the augmentation ideal. -/
+@[simp]
+theorem augmentationShortComplex_f_hom_apply (x : augmentation k H) :
+    (augmentationShortComplex k H).f.hom x =
+      (FiniteHopfModuleCat.ofShrinkEquiv k H H).symm
+        (FiniteHopfModuleCat.ofShrinkEquiv k H (HopfIdeal.augmentation k H).toIdeal x : H) :=
+  (rfl)
+
+/-- The second map of `ker ε ⟶ H ⟶ 𝟙` is the counit. -/
+@[simp]
+theorem augmentationShortComplex_g_hom_apply (x : regular k H) :
+    (augmentationShortComplex k H).g.hom x =
+      counitMap k H (FiniteHopfModuleCat.ofShrinkEquiv k H H x) := (rfl)
+
+instance projective_augmentationShortComplex_X₂ :
+    Projective (augmentationShortComplex k H).X₂ :=
+  projective_regular
+
 variable (k H) in
 /-- The sequence `ker ε ⟶ H ⟶ 𝟙` is short exact: the counit is split by the unit. -/
 theorem augmentationShortComplex_shortExact : (augmentationShortComplex k H).ShortExact := by
-  have hexact : Function.Exact (HopfIdeal.augmentation k H).toIdeal.subtype
-      (counitMap k H) := fun x ↦ by
-    rw [← (trivialEquiv k H).map_eq_zero_iff, trivialEquiv_counitMap]
-    refine ⟨fun h ↦ ⟨⟨x, HopfIdeal.mem_toIdeal.2 ((HopfIdeal.mem_augmentation k H).2 h)⟩, rfl⟩, ?_⟩
-    rintro ⟨y, rfl⟩
-    exact (HopfIdeal.mem_augmentation k H).1 (HopfIdeal.mem_toIdeal.1 y.property)
-  have hFG : Function.Exact
-      ((FiniteHopfModuleCat.ofShrinkEquiv k H H).symm.toLinearMap ∘ₗ
-        (HopfIdeal.augmentation k H).toIdeal.subtype ∘ₗ
-          (FiniteHopfModuleCat.ofShrinkEquiv k H _).toLinearMap)
-      (counitMap k H ∘ₗ (FiniteHopfModuleCat.ofShrinkEquiv k H H).toLinearMap) :=
-    LinearEquiv.precomp_exact_iff_exact.2 ((LinearEquiv.conj_symm_exact_iff_exact _ _ _).2 hexact)
-  refine ModuleCat.shortComplex_shortExact (R := H) _ hFG ?_ ?_
-  · exact (FiniteHopfModuleCat.ofShrinkEquiv k H H).symm.injective.comp
-      (Subtype.val_injective.comp (FiniteHopfModuleCat.ofShrinkEquiv k H _).injective)
-  · have hc : Function.Surjective (counitMap k H) := fun c ↦
-      ⟨algebraMap k H (trivialEquiv k H c), (trivialEquiv k H).injective (by simp)⟩
-    exact hc.comp (FiniteHopfModuleCat.ofShrinkEquiv k H H).surjective
+  refine shortExact_of_ladder _ ((FiniteHopfModuleCat.ofShrinkEquiv k H _).restrictScalars k)
+    ((FiniteHopfModuleCat.ofShrinkEquiv k H H).restrictScalars k) (LinearEquiv.refl k (Trivial k H))
+    (f := (HopfIdeal.augmentation k H).toIdeal.subtype.restrictScalars k)
+    (g := (counitMap k H).restrictScalars k)
+    (LinearMap.ext fun x ↦ ((FiniteHopfModuleCat.ofShrinkEquiv k H H).apply_symm_apply _).symm)
+    (LinearMap.ext fun _ ↦ rfl) Subtype.val_injective
+    (fun c ↦ ⟨algebraMap k H (trivialEquiv k H c), (trivialEquiv k H).injective (by simp)⟩)
+    fun x ↦ ?_
+  rw [LinearMap.restrictScalars_apply, ← (trivialEquiv k H).map_eq_zero_iff,
+    trivialEquiv_counitMap]
+  refine ⟨fun h ↦ ⟨⟨x, HopfIdeal.mem_toIdeal.2 ((HopfIdeal.mem_augmentation k H).2 h)⟩, rfl⟩, ?_⟩
+  rintro ⟨y, rfl⟩
+  exact (HopfIdeal.mem_augmentation k H).1 (HopfIdeal.mem_toIdeal.1 y.property)
 
 /-- **The inverse suspension as a tensor product.** For a finite-dimensional Hopf algebra, the
 loop functor of the stable module category, the inverse of its suspension, is naturally
@@ -461,9 +463,18 @@ def stableLoopIsoTensorAugmentation :
         (abelian_isFrobenius k H).enoughProjectives.stableLoop ≅
       tensorRight (augmentation k H) ⋙
         (ExactStructure.abelian (HopfModuleCat k H)).projectiveStableFunctor :=
-  have : Projective (augmentationShortComplex k H).X₂ := projective_regular
   stableLoopIsoTensorRight (augmentationShortComplex k H)
     (augmentationShortComplex_shortExact k H) (Iso.refl _)
+
+/-- The component of `stableLoopIsoTensorAugmentation` at a module `M` is the comparison of the
+stable loop object of `M` with the kernel term of the presentation `M ⊗ ker ε ⟶ M ⊗ H ⟶ M`. -/
+@[simp]
+theorem stableLoopIsoTensorAugmentation_hom_app (M : HopfModuleCat k H) :
+    (stableLoopIsoTensorAugmentation (k := k) (H := H)).hom.app M =
+      ((abelian_isFrobenius k H).enoughProjectives.stableLoopObjIso
+        (tensorProjectivePresentation (augmentationShortComplex k H)
+          (augmentationShortComplex_shortExact k H) (Iso.refl _) M)).hom :=
+  stableLoopIsoTensorRight_hom_app _ _ _ M
 
 end Integral
 
