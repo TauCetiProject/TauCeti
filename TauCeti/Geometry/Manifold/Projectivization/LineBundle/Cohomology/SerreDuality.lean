@@ -56,15 +56,17 @@ def twistSumSerreDualityEquiv :
   exact (LinearEquiv.piCongrRight fun i ↦ serreDualityEquiv (atInfinity (k i))).trans
     ((LinearMap.lsum ℂ _ ℂ).trans (splitCoordinates k).dualMap)
 
-open Classical in
 /-- On a class included from one summand by the Mittag-Leffler connecting map, the pairing
 reads precisely the residue pairing with the differential of that summand. -/
-theorem twistSumSerreDualityEquiv_mittagLefflerConnecting (ω) (i : ι)
+theorem twistSumSerreDualityEquiv_mittagLefflerConnecting [de : DecidableEq ι] (ω) (i : ι)
     (μ : PrincipalParts (k i • WeilDivisor.ofPoint (∞ : OnePoint ℂ))) :
     twistSumSerreDualityEquiv k ω ((twistSumCechBicone 1 k 1).ι i
       (TopCat.Hom.cechCohomologyPullback projectiveLineToSphere 1 (twistCoreDivisorHom (k i))
         (mittagLefflerConnecting _ μ))) =
       PrincipalParts.residuePairing _ μ (ω i) := by
+  have hd : de = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
+  subst de
+  classical
   let D := atInfinity (k i)
   let ξ := mittagLefflerConnecting D μ
   let ξ' := (sphereLineIso (k i)).hom ξ
