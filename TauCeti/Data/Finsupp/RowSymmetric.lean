@@ -92,6 +92,9 @@ private lemma exists_mapDomain_fst_lt_mapDomain_snd (h : ∀ i j, a (i, i + j) =
   have hlt {p : ℤ × ℤ} (hp : p ∈ a.support) (hpd : p.1 ≠ p.2) : p.1 < m :=
     fst_lt_of_forall_max_le h (fun _ ↦ hle) hp hpd
   -- The margins at `i`, as sums over the row and the column of the support through `i`.
+  -- `mapDomain_apply_eq_sum` evaluates a push-forward at an image point `f (i, i)`; the point
+  -- `(i, i)` is a preimage of `i` under both projections, and `Prod.fst (i, i)` and
+  -- `Prod.snd (i, i)` reduce to `i` by definition, so its statement is the one below.
   have hr (i : ℤ) : a.mapDomain Prod.fst i = ∑ p ∈ a.support with p.1 = i, a p :=
     mapDomain_apply_eq_sum Prod.fst a (a := (i, i))
   have hc (i : ℤ) : a.mapDomain Prod.snd i = ∑ p ∈ a.support with p.2 = i, a p :=
