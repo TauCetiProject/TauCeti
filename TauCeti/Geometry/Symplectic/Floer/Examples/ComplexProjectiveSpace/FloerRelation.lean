@@ -177,16 +177,15 @@ private theorem kernelProduct_basis_one_pow_succ_apply_basis_zero (hn : n ≠ 0)
     kernelProduct_basis_basis q hq p bV bW e Ω hL hcL hdeg hpt rM hFM Mc hnM hMc]
   congr 1
   funext d
-  rw [Pi.single_apply, h1]
+  rw [Pi.single_apply, h1,
+    show (⟨n, by omega⟩ : Fin (n + 1)) = Fin.last n from Fin.ext (Fin.val_last n).symm,
+    Fin.val_last]
   have hd := d.isLt
-  split_ifs with h₁ h₀ h₂ h₀ h₀
-  · simp only at h₁; omega
-  · simp only at h₁; omega
-  · rw [h₀, coefficientComparison_single,
-      Fin.eq_last_of_not_lt (i := ⟨n, by omega⟩) (Nat.lt_irrefl n)]
-  · exact absurd (Fin.ext (by simp only [Fin.val_zero] at h₂ ⊢; omega)) h₀
-  · simp only [h₀, Fin.val_zero] at h₂; omega
-  · exact map_zero _
+  rcases eq_or_ne d 0 with rfl | hd0
+  · simp [coefficientComparison_single, Nat.add_comm 1 n]
+  · have := Fin.val_ne_zero_iff.2 hd0
+    simp only [hd0, ↓reduceIte]
+    split_ifs <;> first | omega | simp
 
 variable {DM hδM} in
 include hDM in
