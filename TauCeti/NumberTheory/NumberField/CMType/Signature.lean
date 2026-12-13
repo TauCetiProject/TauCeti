@@ -20,8 +20,10 @@ counts each pair once, independently of the choice of representatives.
 For signatures of constant rank, this dimension is the total pairing with `2ρ`
 of the Hodge cocharacter. The same value is attained by the Frobenius average
 of the dominant inverse cocharacter when Frobenius permutes the factors.
-Among families dominated by that average, equality characterizes the average
-itself. This is the numerical dimension comparison used in the ordinary stratum
+For any family `ν` having the same totals as that average and prefix sums
+bounded above by those of the average, the total pairing is at most the
+signature dimension, with equality precisely when `ν` equals the average.
+This is the numerical dimension comparison used in the ordinary stratum
 argument of Caraiani and Scholze, *On the generic part of the cohomology of
 compact unitary Shimura varieties*, §§5.5 and 6.3.
 
@@ -42,20 +44,24 @@ variable {E : Type*} [CommRing E] [Finite (E →+* ℂ)] (Φ : CMType E) (p : (E
 noncomputable def signatureDim : ℕ :=
   ∑ τ ∈ (Set.toFinite (Φ : Set (E →+* ℂ))).toFinset, p τ * p (star τ)
 
-theorem signatureDim_def :
+/-- Compute the dimension as a `finsum` over the embeddings of the type. -/
+theorem signatureDim_eq_finsum :
     Φ.signatureDim p = ∑ᶠ τ ∈ (Φ : Set (E →+* ℂ)), p τ * p (star τ) := by
   rw [signatureDim, finsum_mem_eq_finite_toFinset_sum _ (Set.toFinite _)]
+
+/-- Conjugating the CM type does not change the signature dimension. -/
+@[simp]
+theorem signatureDim_star : (star Φ).signatureDim p = Φ.signatureDim p := by
+  rw [signatureDim_eq_finsum, coe_star_eq_image, finsum_mem_image star_injective.injOn,
+    signatureDim_eq_finsum]
+  exact finsum_mem_congr rfl fun τ _ ↦ by rw [star_star, mul_comm]
 
 /-- Summing over all embeddings counts each local dimension twice. -/
 theorem two_mul_signatureDim :
     2 * Φ.signatureDim p = ∑ᶠ τ, p τ * p (star τ) := by
-  have hc : (star Φ).signatureDim p = Φ.signatureDim p := by
-    rw [signatureDim_def, coe_star_eq_image, finsum_mem_image star_injective.injOn,
-      signatureDim_def]
-    exact finsum_mem_congr rfl fun τ _ ↦ by rw [star_star, mul_comm]
   rw [two_mul]
-  nth_rw 2 [← hc]
-  rw [signatureDim_def, signatureDim_def, coe_star,
+  nth_rw 2 [← Φ.signatureDim_star p]
+  rw [signatureDim_eq_finsum, signatureDim_eq_finsum, coe_star,
     ← finsum_mem_union disjoint_compl_right (Set.toFinite _) (Set.toFinite _),
     Set.union_compl_self, finsum_mem_univ]
 
@@ -78,13 +84,9 @@ the entire dimension, even when computed with a different CM type. -/
 theorem signatureDim_eq_of_single (Ψ : CMType E) {τ : E →+* ℂ} (hτ : τ ∈ Ψ)
     (h : ∀ υ ∈ Ψ, υ ≠ τ → p υ = 0 ∨ p (star υ) = 0) :
     Φ.signatureDim p = p τ * p (star τ) := by
-  rw [Φ.signatureDim_eq p Ψ, signatureDim_def, finsum_mem_def, finsum_eq_single _ τ,
-    Set.indicator_of_mem hτ]
-  intro υ hne
-  by_cases hυ : υ ∈ Ψ
-  · rw [Set.indicator_of_mem hυ, mul_eq_zero]
-    exact h υ hυ hne
-  · exact Set.indicator_of_notMem hυ _
+  rw [Φ.signatureDim_eq p Ψ, signatureDim]
+  exact Finset.sum_eq_single_of_mem τ ((Set.Finite.mem_toFinset _).mpr hτ)
+    fun υ hυ hne ↦ mul_eq_zero.mpr (h υ ((Set.Finite.mem_toFinset _).mp hυ) hne)
 
 /-- Every rank-one signature is definite. -/
 theorem signatureDim_eq_zero_of_rank_one (hrank : ∀ τ, p τ + p (star τ) = 1) :
@@ -97,14 +99,14 @@ variable [Fintype Φ] {n : ℕ} (hrank : ∀ τ, p τ + p (star τ) = n)
 
 /-- Compute the dimension as a finite sum indexed by the embeddings of the type. -/
 theorem signatureDim_eq_sum : Φ.signatureDim p = ∑ τ : Φ, p τ * p (star τ.val) := by
-  rw [signatureDim_def, ← finsum_eq_sum_of_fintype]
+  rw [signatureDim_eq_finsum, ← finsum_eq_sum_of_fintype]
   exact (finsum_set_coe_eq_finsum_mem (s := (Φ : Set (E →+* ℂ)))
     (f := fun τ ↦ p τ * p (star τ))).symm
 
 include hrank in
 /-- The Hodge vector at `τ` has `p τ` leading ones and the remaining entries zero. -/
-theorem sum_twoRhoPairing_hodge :
-    ∑ τ : Φ, twoRhoPairing (fun i : Fin n ↦ if i.val < p τ then (1 : ℤ) else 0) =
+theorem sum_twoRhoPairing_hodge {M : Type*} [AddCommGroupWithOne M] :
+    ∑ τ : Φ, twoRhoPairing (fun i : Fin n ↦ if i.val < p τ then (1 : M) else 0) =
       Φ.signatureDim p := by
   rw [signatureDim_eq_sum, Nat.cast_sum]
   refine Finset.sum_congr rfl fun τ _ ↦ ?_
@@ -119,14 +121,17 @@ theorem sum_twoRhoPairing_expect_dominantInv :
     ∑ τ : Φ, twoRhoPairing (fun i : Fin n ↦
       𝔼 g, if i.val < p (star (σ g τ).val) then (0 : ℚ) else -1) = Φ.signatureDim p := by
   rw [sum_twoRhoPairing_expect_perm σ
-    (fun τ i ↦ if i.val < p (star τ.val) then (0 : ℚ) else -1),
-    signatureDim_eq_sum, Nat.cast_sum]
-  refine Finset.sum_congr rfl fun τ _ ↦ ?_
-  have he (i : Fin n) : (if i.val < p (star τ.val) then (0 : ℚ) else -1) =
-      (if i.val < p (star τ.val) then 1 else 0) + (-1) := by split <;> simp
-  simp_rw [he]
-  rw [twoRhoPairing_add_const, twoRhoPairing_ite_lt, ← hrank τ.val,
-    Nat.add_sub_cancel, mul_comm, nsmul_one]
+    (fun τ i ↦ if i.val < p (star τ.val) then (0 : ℚ) else -1)]
+  have he (τ : Φ) (i : Fin n) : (if i.val < p (star τ.val) then (0 : ℚ) else -1) =
+      (if i.val < (p ∘ star) τ.val then (1 : ℚ) else 0) + (-1) := by
+    simp only [Function.comp_apply]
+    split <;> simp
+  simp_rw [he, twoRhoPairing_add_const]
+  rw [Φ.sum_twoRhoPairing_hodge (p ∘ star) (fun τ ↦ by simpa [add_comm] using hrank τ)]
+  congr 1
+  rw [signatureDim, signatureDim]
+  exact Finset.sum_congr rfl fun τ _ ↦ by
+    rw [Function.comp_apply, Function.comp_apply, star_star, mul_comm]
 
 include hrank in
 /-- The averaged Hodge bound gives the signature dimension as an upper bound
