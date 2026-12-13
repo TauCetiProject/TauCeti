@@ -7,10 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Topology.Instances.EReal.Lemmas
-public import Mathlib.Topology.Semicontinuity.Basic
-import Mathlib.MeasureTheory.Function.LocallyIntegrable
+public import TauCeti.Topology.Semicontinuity.Basic
 import Mathlib.Topology.TietzeExtension
 import TauCeti.MeasureTheory.Function.Lp.BallAverage
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Ball means by continuous minorants
@@ -81,10 +81,7 @@ theorem _root_.ContinuousOn.ballMean_coe_eq_setAverage {f : E → ℝ}
     (hf : ContinuousOn f (closedBall x r)) :
     ballMean (fun y ↦ (f y : EReal)) x r μ = ((⨍ y in ball x r, f y ∂μ : ℝ) : EReal) := by
   refine le_antisymm (ballMean_le fun φ hφ ↦ EReal.coe_le_coe_iff.2 ?_) ?_
-  · exact average_mono_ae
-      ((φ.continuous.continuousOn.integrableOn_compact (isCompact_closedBall x r)).mono_set
-        ball_subset_closedBall)
-      ((hf.integrableOn_compact (isCompact_closedBall x r)).mono_set ball_subset_closedBall)
+  · exact average_mono_ae φ.continuous.continuousOn.integrableOn_ball hf.integrableOn_ball
       ((ae_restrict_mem measurableSet_ball).mono fun y hy ↦
         EReal.coe_le_coe_iff.1 (hφ y (ball_subset_closedBall hy)))
   · obtain ⟨φ, heq⟩ := ContinuousMap.exists_restrict_eq isClosed_closedBall
@@ -108,9 +105,7 @@ theorem lt_ballMean_iff :
   have hε : 0 < ε := sub_pos.2 (EReal.coe_lt_coe_iff.1 hb)
   refine ⟨⟨fun y ↦ φ y - ε, φ.continuous.sub continuous_const⟩,
     fun y hy ↦ (EReal.coe_lt_coe (sub_lt_self _ hε)).trans_le (hle y hy), ?_⟩
-  have hint : IntegrableOn φ (ball x r) μ :=
-    (φ.continuous.continuousOn.integrableOn_compact (isCompact_closedBall x r)).mono_set
-      ball_subset_closedBall
+  have hint : IntegrableOn φ (ball x r) μ := φ.continuous.continuousOn.integrableOn_ball
   by_cases h₀ : μ (ball x r) = 0
   · simpa only [Measure.restrict_eq_zero.2 h₀, average_zero_measure] using hlt
   rw [ContinuousMap.coe_mk, setAverage_fun_sub hint (integrableOn_const measure_ball_lt_top.ne),
@@ -127,15 +122,9 @@ theorem ballMean_iSup_of_directed {ι : Type*} [Nonempty ι] {F : ι → E → E
     ballMean_mono fun y _ ↦ le_iSup (fun j ↦ F j y) i)
   obtain ⟨φ, hφ, hlt⟩ := lt_ballMean_iff.1 h
   let U (i : ι) := {y : closedBall x r | (φ y : EReal) < F i y}
-  have hopen (i : ι) : IsOpen (U i) := by
-    refine isOpen_iff_mem_nhds.2 fun y hy ↦ ?_
-    have hlt' : (φ y : EReal) < F i y := hy
-    obtain ⟨b, hb, hb'⟩ := exists_between hlt'
-    have hcont := (continuous_coe_real_ereal.comp (φ.continuous.comp
-      (continuous_subtypeVal (p := (· ∈ closedBall x r))))).continuousAt (x := y)
-    filter_upwards [hcont.eventually (gt_mem_nhds hb),
-      lowerSemicontinuous_restrict_iff.2 (hc i) y b hb'] with z hz hz'
-    exact lt_trans hz hz'
+  have hopen (i : ι) : IsOpen (U i) :=
+    (continuous_coe_real_ereal.comp (φ.continuous.comp continuous_subtypeVal))
+      |>.upperSemicontinuous.isOpen_lt (lowerSemicontinuous_restrict_iff.2 (hc i))
   have hdir : Directed (· ⊆ ·) U := by
     intro i j
     obtain ⟨k, hik, hjk⟩ := hd i j
@@ -163,14 +152,10 @@ theorem _root_.LowerSemicontinuous.ballMean (hs : LowerSemicontinuous s) (r : �
   obtain ⟨φ, hφ, hlt⟩ := lt_ballMean_iff.1 ha
   have hnear : ∀ᶠ z in 𝓝 x, ∀ y ∈ closedBall x r, (φ y : EReal) < s (y + (z - x)) := by
     refine (isCompact_closedBall x r).eventually_forall_of_forall_eventually fun y hy ↦ ?_
-    obtain ⟨b, hb, hb'⟩ := exists_between (hφ y hy)
-    have ht : Tendsto (fun p : E × E ↦ p.2 + (p.1 - x)) (𝓝 (x, y)) (𝓝 y) := by
-      have h : Continuous (fun p : E × E ↦ p.2 + (p.1 - x)) := by fun_prop
-      simpa using h.tendsto (x, y)
-    filter_upwards [(continuous_snd.tendsto (x, y)).eventually
-      ((continuous_coe_real_ereal.comp φ.continuous).continuousAt.eventually (gt_mem_nhds hb)),
-      ht.eventually (hs y b hb')] with p hp hp'
-    exact lt_trans hp hp'
+    have ht : Continuous (fun p : E × E ↦ p.2 + (p.1 - x)) := by fun_prop
+    have hopen := (continuous_coe_real_ereal.comp (φ.continuous.comp continuous_snd))
+      |>.upperSemicontinuous.isOpen_lt (hs.comp ht)
+    exact hopen.mem_nhds (by simpa using hφ y hy)
   filter_upwards [hnear] with z hz
   let ψ : C(E, ℝ) := ⟨fun y ↦ φ (y + (x - z)), φ.continuous.comp
     (continuous_id.add continuous_const)⟩
