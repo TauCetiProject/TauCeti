@@ -45,6 +45,9 @@ so `ρ ∣ ρ * m + p`.
 * `Matrix.period_criticalPattern_eq_of_reflTransGen`: two nodes joined by a walk of critical arcs
   have the same period in the critical pattern.
 * `Matrix.criticalCyclicity_pos`: the critical cyclicity is positive.
+* `Matrix.criticalCyclicity_mpOne` gives critical cyclicity one for the max-plus identity.
+* `Matrix.period_mpPattern_dvd_criticalCyclicity` shows that the period of an irreducible
+  finite-entry pattern divides the critical cyclicity.
 * `Matrix.eventually_mpPow_period_mul_apply_self_eq_zero`: if the maximum cycle mean is `0`, the
   diagonal entry of `mpPow A (ρ * m)` at a critical node of period `ρ` is `0` for all large `m`.
 * `Matrix.criticalCyclicity_dvd`: every eventual period of the max-plus powers is a multiple of
@@ -57,7 +60,7 @@ so `ρ ∣ ρ * m + p`.
   Theorem 3.112, p. 151.
 * J. van der Woude and G. J. Olsder, On a proof of the general version of the spectral theorem in
   max-plus algebra, *Proceedings of the 44th IEEE Conference on Decision and Control*, 2005,
-  §IV.B, p. 7805.
+  §IV.B, p. 7805, Lemma 4.2, p. 7806, and Proposition 7.1, p. 7808.
 -/
 
 public section
@@ -286,16 +289,15 @@ theorem pow_criticalPattern_apply_pos_iff_exists_mpPow_add_mpPow_nonneg
       rw [mpPow_succ, mpMul_apply, WithBot.finset_sup_add,
         Finset.le_sup_iff (by simp : (⊥ : WithBot R) < 0)] at hl
       obtain ⟨u, -, hu⟩ := hl
+      rw [add_assoc (A.mpPow k i u) (A u j) (A.mpPow l j i)] at hu
       rw [pow_succ]
       refine mul_apply_pos_of_pos (pow_apply_nonneg hnn k) hnn (j := u)
         (ih (l := 1 + l) ?_) (criticalPattern_apply_pos_iff.mpr
           (isCriticalArc_of_apply_add_mpPow_nonneg h0.2 (l := l + k) ?_))
-      · rw [add_assoc] at hu
-        refine hu.trans (add_le_add le_rfl ?_)
+      · refine hu.trans (add_le_add le_rfl ?_)
         simpa only [mpPow_one] using A.mpPow_apply_add_mpPow_apply_le 1 l u j i
-      · rw [add_comm, ← add_assoc] at hu
-        rw [add_comm]
-        exact hu.trans (add_le_add (A.mpPow_apply_add_mpPow_apply_le l k j i u) le_rfl)
+      · rw [add_rotate' (A.mpPow k i u) (A u j) (A.mpPow l j i)] at hu
+        exact hu.trans (add_le_add le_rfl (A.mpPow_apply_add_mpPow_apply_le l k j i u))
 
 /-- If the maximum cycle mean is `0` and `i` is a critical node of period `ρ` in the critical
 pattern, the diagonal entry of `mpPow A (ρ * m)` at `i` is `0` for all large `m`: closed walks of

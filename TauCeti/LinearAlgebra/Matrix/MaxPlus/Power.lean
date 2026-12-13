@@ -17,8 +17,8 @@ preserve the critical nodes. By `Matrix.criticalCyclicity_mpPow_dvd_iff`, the cr
 of `mpPow A k` divides `p` if and only if that of `A` divides `k * p`. In particular raising
 `A` to its critical cyclicity gives critical cyclicity one.
 
-For an irreducible pattern of finite entries, its period divides the critical cyclicity.
-Thus the power giving critical cyclicity one also preserves each cyclic class of the pattern.
+For an irreducible finite-entry pattern, `Matrix.period_mpPattern_dvd_criticalCyclicity` in
+`TauCeti.LinearAlgebra.Matrix.MaxPlus.Cyclicity` shows that its period divides this exponent.
 
 For a matrix with maximum cycle mean zero, a positive-length walk of critical arcs can be completed
 to a closed walk of weight zero. Conversely, each segment of such a closed walk consists of
