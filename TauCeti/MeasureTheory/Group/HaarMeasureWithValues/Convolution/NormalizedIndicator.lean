@@ -88,7 +88,7 @@ theorem normalizedIndicator_eq_smul [T2Space G] {μ : HaarMeasureWithValues A G}
         compactOpenIndicator_mem_compactlySupported _ 1⟩ := by
   ext x
   simp only [normalizedIndicator_apply, toCompactlySupported_smul, Submodule.coe_smul,
-    LocallyConstant.coe_smul, Pi.smul_apply, coe_compactOpenIndicator,
+    FunLike.coe_smul, Pi.smul_apply, coe_compactOpenIndicator,
     OpenSubgroup.coe_toCompactOpens]
   exact (Set.smul_indicator_one_apply (U : Set G) (↑h.unit⁻¹ : A) x).symm
 
