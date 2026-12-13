@@ -15,8 +15,9 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.WithDensity
 # Characteristic functions of absolutely continuous measures
 
 A measure `P` on a finite-dimensional real inner product space that is absolutely continuous with
-respect to Lebesgue measure has a characteristic function that tends to `0` at infinity: this is
-the Riemann-Lebesgue lemma, applied to the Radon-Nikodym density of `P`. With
+respect to Lebesgue measure has a characteristic function that tends to `0` at infinity. For a
+finite `P` this is the Riemann-Lebesgue lemma, applied to the Radon-Nikodym density of `P`. For an
+infinite `P`, `charFun P` is identically `0` by the convention of the Bochner integral. With
 `MeasureTheory.Measure.exists_lt_one_forall_norm_charFun_le_of_tendsto_cocompact`, an absolutely
 continuous probability law on `ℝ` then satisfies Cramér's condition.
 
@@ -35,7 +36,10 @@ namespace MeasureTheory.Measure
 
 /-- **The Riemann-Lebesgue lemma for absolutely continuous measures.** The characteristic function
 of a measure that is absolutely continuous with respect to Lebesgue measure tends to `0` at
-infinity. -/
+infinity. For a finite measure this is the Riemann-Lebesgue lemma, applied to its density.
+
+For an infinite measure the characteristic function is identically `0` by the convention of the
+Bochner integral. -/
 theorem AbsolutelyContinuous.tendsto_charFun_cocompact {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
     {P : Measure V} (h : P ≪ volume) :

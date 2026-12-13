@@ -46,7 +46,7 @@ is how the local probabilities `√n · P(Sₙ = k)` are shown to tend to `0` un
 * `TauCeti.Probability.integrable_of_tendsto_pow_comp_div_sqrt`: the pointwise limit `g` of
   `χ(u / √n)ⁿ` is integrable under the Gaussian bound near `0`.
 * `TauCeti.Probability.tendsto_integral_norm_pow_sub`: `∫ ‖χ(u / √n)ⁿ - g(u)‖ du → 0` on the whole
-  line, given in addition a bound `‖χ‖ ≤ η < 1` on `δ ≤ |v|`.
+  line, given in addition a bound `‖χ‖ ≤ η < 1` on `δ ≤ |v|` and an integrable power `‖χ‖^ν`.
 * `TauCeti.Probability.integral_norm_pow_le_sqrt_add_pow_sub_mul`: the bound of
   `TauCeti.Probability.integral_norm_pow_le_sqrt_add` on the whole line,
   `∫ ‖χ‖ⁿ ≤ √(2π / (n M)) + 2 δ ηⁿ + η^(n - ν) ∫ ‖χ‖^ν`.
@@ -308,23 +308,12 @@ theorem integrable_of_tendsto_pow_comp_div_sqrt (hχ : Measurable χ)
   rwa [Set.indicator_of_mem (abs_le.1 hn)] at h
 
 /-- The case `δ > 0` and `g` integrable of `tendsto_integral_norm_pow_sub`. -/
-private theorem tendsto_integral_norm_pow_sub_of_pos (hχ : Measurable χ) (hg : Integrable g)
+private theorem tendsto_integral_norm_pow_sub_of_pos {ν : ℕ} (hχ : Measurable χ)
+    (hν : Integrable fun v ↦ ‖χ v‖ ^ ν) (hg : Integrable g)
     (hlim : ∀ u, Tendsto (fun n : ℕ ↦ χ (u / √n) ^ n) atTop (𝓝 (g u))) (hδ : 0 < δ)
     (hc : 0 < c) (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) (hη : η < 1)
     (hfar : ∀ v, δ ≤ |v| → ‖χ v‖ ≤ η) :
     Tendsto (fun n : ℕ ↦ ∫ u, ‖χ (u / √n) ^ n - g u‖) atTop (𝓝 0) := by
-  by_cases hν : ∃ ν : ℕ, Integrable fun v ↦ ‖χ v‖ ^ ν
-  swap
-  · -- No power of `‖χ‖` is integrable, so for `n ≠ 0` no integrand is integrable.
-    refine tendsto_const_nhds.congr' ((eventually_ne_atTop 0).mono fun n hn ↦
-      (integral_undef fun h ↦ hν ⟨n, ?_⟩).symm)
-    have hsn : √(n : ℝ) ≠ 0 := (Real.sqrt_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hn))).ne'
-    refine (integrable_comp_div_iff (fun v ↦ ‖χ v‖ ^ n) hsn).1 ((h.add hg.norm).mono'
-      ((hχ.comp (measurable_id.div_const _)).norm.pow_const n).aestronglyMeasurable
-      (.of_forall fun u ↦ ?_))
-    rw [Real.norm_of_nonneg (by positivity), Pi.add_apply, ← norm_pow]
-    linarith [norm_sub_norm_le (χ (u / √n) ^ n) (g u)]
-  obtain ⟨ν, hν⟩ := hν
   wlog hη₀ : 0 < η generalizing η
   · exact this (η := max η (1 / 2)) (max_lt hη (by norm_num))
       (fun v hv ↦ (hfar v hv).trans (le_max_left _ _)) (by positivity)
@@ -363,15 +352,16 @@ private theorem tendsto_integral_norm_pow_sub_of_pos (hχ : Measurable χ) (hg :
 
 /-- **Dominated convergence on the whole line.** Let `χ` be measurable with
 `χ(u / √n)ⁿ → g(u)` pointwise, `‖χ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`, where `c > 0`, and
-`‖χ(v)‖ ≤ η < 1` for `δ ≤ |v|`. Then `∫ ‖χ(u / √n)ⁿ - g(u)‖ du → 0`. The integrals are `0` by
-convention when no power of `‖χ‖` is integrable. -/
-theorem tendsto_integral_norm_pow_sub (hχ : Measurable χ)
+`‖χ(v)‖ ≤ η < 1` for `δ ≤ |v|`, and let `‖χ‖^ν` be integrable for some `ν`. Then
+`∫ ‖χ(u / √n)ⁿ - g(u)‖ du → 0`. -/
+theorem tendsto_integral_norm_pow_sub {ν : ℕ} (hχ : Measurable χ)
+    (hν : Integrable fun v ↦ ‖χ v‖ ^ ν)
     (hlim : ∀ u, Tendsto (fun n : ℕ ↦ χ (u / √n) ^ n) atTop (𝓝 (g u))) (hc : 0 < c)
     (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) (hη : η < 1)
     (hfar : ∀ v, δ ≤ |v| → ‖χ v‖ ≤ η) :
     Tendsto (fun n : ℕ ↦ ∫ u, ‖χ (u / √n) ^ n - g u‖) atTop (𝓝 0) := by
   rcases lt_or_ge 0 δ with hδ | hδ
-  · exact tendsto_integral_norm_pow_sub_of_pos hχ
+  · exact tendsto_integral_norm_pow_sub_of_pos hχ hν
       (integrable_of_tendsto_pow_comp_div_sqrt hχ hlim hδ hc hsmall) hlim hδ hc hsmall hη hfar
   -- For `δ ≤ 0`, `‖χ‖ ≤ m := max η (1 / 2)` everywhere, which gives the Gaussian bound on
   -- `|v| ≤ 1` with `c' = -log m`.
@@ -385,7 +375,7 @@ theorem tendsto_integral_norm_pow_sub (hχ : Measurable χ)
     have hv2 : v ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one v).2 hv
     refine (hle v).trans ((Real.exp_log hm).symm.le.trans (Real.exp_le_exp.2 ?_))
     nlinarith [Real.log_neg hm hm1]
-  exact tendsto_integral_norm_pow_sub_of_pos hχ
+  exact tendsto_integral_norm_pow_sub_of_pos hχ hν
     (integrable_of_tendsto_pow_comp_div_sqrt hχ hlim one_pos hc' hsmall') hlim one_pos hc'
     hsmall' hm1 fun v _ ↦ hle v
 

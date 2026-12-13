@@ -43,9 +43,11 @@ characteristic function `χ(t / √ν)^ν` satisfies Cramér's condition, and so
 
 With a finite second moment, `σ² > 0`, since a law with `‖χ‖ < 1` away from `0` is not a point
 mass. The distance between the density of `Zₙ` and the normal density is at most
-`(2π)⁻¹ ∫ ‖χ(u / √n)ⁿ - exp (-σ² u² / 2)‖ du`. On the window `|u| ≤ δ √n` dominated convergence
-applies, and outside it the integrand is at most `η^(n - ν) ‖χ(u / √n)‖^ν` plus the Gaussian
-term, whose integral is `√n η^(n - ν) ∫ ‖χ‖^ν → 0`.
+`(2π)⁻¹ ∫ ‖χ(u / √n)ⁿ - exp (-σ² u² / 2)‖ du`. This integrand is at most
+`‖1_{|u| ≤ δ√n} χ(u / √n)ⁿ - exp (-σ² u² / 2)‖ + η^(n - ν) ‖χ(u / √n)‖^ν`. Dominated convergence
+applies to the first term, which also contains the Gaussian tail outside the window. The second
+term is the majorant of the characteristic function outside the window, and its integral over the
+whole line is `√n η^(n - ν) ∫ ‖χ‖^ν → 0`.
 
 With an infinite second moment the density of `Zₙ` is at most `(2π)⁻¹ √n ∫ ‖χ‖ⁿ`. Near `0`,
 `‖χ(v)‖² ≤ 1 - M v²` for every `M`, which bounds the part of the integral over
@@ -271,7 +273,7 @@ private theorem localLimit_density_of_memLp (X : ℕ → Ω → ℝ)
   obtain ⟨δ, hδ, hsmall⟩ := exists_norm_charFun_mul_le_exp hZ hZ0 hZ1 √V
   obtain ⟨η, -, hη, hfar⟩ := exists_forall_norm_charFun_sub_le hindep hident hν m hδ
   rw [← hχdef] at hfar
-  have hcore := tendsto_integral_norm_pow_sub hχc.measurable hlim
+  have hcore := tendsto_integral_norm_pow_sub hχc.measurable hνχ hlim
     (div_pos (pow_pos (Real.sqrt_pos.2 hV) 2) four_pos)
     (fun v hv ↦ by rw [hχZ]; exact hsmall v hv) hη hfar
   filter_upwards [(hcore.const_mul (2 * π)⁻¹).eventually (ge_mem_nhds (by simpa using hε)),
