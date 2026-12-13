@@ -419,18 +419,11 @@ private theorem clutchingNumber_mul_two_pi_eq {x : X} (p : Ω^ (Fin 2) X x)
   set Γ := clutchingFunction p φ (trivializationAt F E x)
   have hΓ : ContinuousOn Γ (Cube.boundary (Fin 2)) :=
     continuousOn_clutchingFunction_boundary p hφ _ hx
-  obtain ⟨θB, hθB, hB, hsB⟩ := exists_sweptAngle_eq_sub (w := fun t ↦ Γ ![t, 0])
-    (hΓ.comp_continuous (by fun_prop) fun t ↦ ⟨1, Or.inl rfl⟩)
-  obtain ⟨θR, hθR, hR, hsR⟩ := exists_sweptAngle_eq_sub (w := fun t ↦ Γ ![1, t])
-    (hΓ.comp_continuous (by fun_prop) fun t ↦ ⟨0, Or.inr rfl⟩)
   have hcT : Continuous fun t ↦ Γ ![t, 1] :=
     hΓ.comp_continuous (by fun_prop) fun t ↦ ⟨1, Or.inr rfl⟩
-  obtain ⟨θT, hθT, hT, hsT⟩ := exists_sweptAngle_eq_sub hcT
-  obtain ⟨θL, hθL, hL, hsL⟩ := exists_sweptAngle_eq_sub (w := fun t ↦ Γ ![0, t])
-    (hΓ.comp_continuous (by fun_prop) fun t ↦ ⟨0, Or.inl rfl⟩)
   rw [clutchingNumber_eq_squareBoundaryDegree p _ hx hφ,
-    squareBoundaryDegree_mul_two_pi_eq hΓ hθB hθR hθT hθL hB hR hT hL,
-    sweptAngle_comp_symm (w := fun t ↦ Γ ![t, 1]) hcT, hsB, hsR, hsT, hsL]
+    squareBoundaryDegree_mul_two_pi_eq_sweptAngle hΓ,
+    sweptAngle_comp_symm (w := fun t ↦ Γ ![t, 1]) hcT]
   ring
 
 /-- **Boundary edges of the square.** Let `c` be an edge of the square lying in its boundary,
