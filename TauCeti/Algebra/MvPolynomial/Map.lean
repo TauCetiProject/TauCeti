@@ -58,11 +58,14 @@ theorem exists_eq_sum_monomial_one_of_mem_range_map {p : MvPolynomial σ R}
 are nonnegative.** -/
 theorem mem_range_map_natCast_iff {p : MvPolynomial σ ℤ} :
     p ∈ Set.range (map (Nat.castRingHom ℤ)) ↔ ∀ m, 0 ≤ p.coeff m := by
-  refine ⟨?_, fun hp => ⟨AddMonoidAlgebra.ofCoeff (p.coeff.mapRange Int.toNat rfl), ?_⟩⟩
-  · rintro ⟨q, rfl⟩ m
-    rw [coeff_map]
-    exact Int.natCast_nonneg _
-  · ext m
-    simp [coeff_map, hp m]
+  rw [mem_range_map_iff_coeffs_subset]
+  refine ⟨fun hp m => ?_, fun hp c hc => ?_⟩
+  · by_cases hm : p.coeff m = 0
+    · rw [hm]
+    · obtain ⟨n, hn⟩ := hp (coeff_mem_coeffs m hm)
+      rw [← hn]
+      exact Int.natCast_nonneg n
+  · obtain ⟨m, -, rfl⟩ := mem_coeffs_iff.mp hc
+    exact ⟨(p.coeff m).toNat, Int.toNat_of_nonneg (hp m)⟩
 
 end MvPolynomial
