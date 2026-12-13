@@ -12,7 +12,8 @@ public import Mathlib.LinearAlgebra.Coevaluation
 
 For a finite projective module `M` over a commutative semiring `R`, the identity endomorphism
 determines a canonical element `TensorProduct.coevaluationTensor R M` of `M ⊗ M*`. In a finite
-basis it is `∑ i, b i ⊗ b^i`. Over a field it is Mathlib's `coevaluation K V` applied to `1`.
+basis it is `∑ i, b i ⊗ b^i`. Over a field, `coevaluation_apply_one_eq_coevaluationTensor`
+identifies Mathlib's `coevaluation K V 1` with this basis-independent tensor.
 
 For a linear map `f : M → N` between such modules, applying `f` on the vector factor at `M`
 equals applying its transpose on the dual factor at `N` (`LinearMap.rTensor_coevaluationTensor`).
@@ -66,6 +67,13 @@ theorem LinearMap.rTensor_coevaluationTensor {N : Type*} [AddCommMonoid N] [Modu
 
 end FiniteProjective
 
+/-- Mathlib's coevaluation sends `1` to the tensor corresponding to the identity on `V`. -/
+theorem coevaluation_apply_one_eq_coevaluationTensor (K V : Type*) [Field K] [AddCommGroup V]
+    [Module K V] [FiniteDimensional K V] :
+    coevaluation K V 1 = coevaluationTensor K V :=
+  (coevaluation_apply_one K V).trans
+    (coevaluationTensor_eq_sum (Module.Basis.ofVectorSpace K V)).symm
+
 variable {K : Type*} [Field K] {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
   {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
 
@@ -76,6 +84,5 @@ theorem LinearMap.rTensor_comp_coevaluation (f : V →ₗ[K] W) :
     f.rTensor (Module.Dual K V) ∘ₗ coevaluation K V =
       f.dualMap.lTensor W ∘ₗ coevaluation K W := by
   apply LinearMap.ext_ring
-  simpa only [LinearMap.comp_apply, coevaluation_apply_one,
-    coevaluationTensor_eq_sum (Module.Basis.ofVectorSpace K V),
-    coevaluationTensor_eq_sum (Module.Basis.ofVectorSpace K W)] using f.rTensor_coevaluationTensor
+  simp only [LinearMap.comp_apply, coevaluation_apply_one_eq_coevaluationTensor]
+  exact f.rTensor_coevaluationTensor
