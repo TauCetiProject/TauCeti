@@ -32,10 +32,10 @@ This file computes `Tor` of cyclic modules in two examples, from the formula
   ring `A`, and `J` the ideal of matrices supported at the entry `(0, 1)`, generated both as a right
   and as a left ideal by the matrix unit `e = E₀₁`. For a field `A = k` this is the Jacobson radical
   of `T₂(k)`. Since `J² = 0`, `Tor₁^T(T ⧸ J, T ⧸ J) ≃+ J ⧸ J² = J ≃+ A`
-  (`TauCeti.UpperTriangular.nonempty_balancedTorOneEquiv`). As a left module, `J ≅ T E₀₀` is
+  (`TauCeti.UpperTriangularTwo.nonempty_balancedTorOneEquiv`). As a left module, `J ≅ T E₀₀` is
   projective, so the left module `T ⧸ J` has projective dimension at most one
-  (`TauCeti.UpperTriangular.hasProjectiveDimensionLT_quotient`), and `Tor_{n+2}^T(N, T ⧸ J)`
-  vanishes for every right module `N` (`TauCeti.UpperTriangular.isZero_balancedTor_add_two`).
+  (`TauCeti.UpperTriangularTwo.hasProjectiveDimensionLT_quotient`), and `Tor_{n+2}^T(N, T ⧸ J)`
+  vanishes for every right module `N` (`TauCeti.UpperTriangularTwo.isZero_balancedTor_add_two`).
 
 ## References
 
@@ -104,7 +104,7 @@ end Int
 
 /-! ### Upper triangular `2 × 2` matrices -/
 
-namespace UpperTriangular
+namespace UpperTriangularTwo
 
 variable {R : Type*} [CommRing R] {A : Type u} [Ring A] [Algebra R A]
 
@@ -132,8 +132,8 @@ theorem nonempty_balancedTorOneEquiv {e : T} (he : (e : M₂) = single 0 1 1) :
   obtain ⟨φ⟩ := nonempty_balancedTorOneQuotientEquiv T (Submodule.span Tᵐᵒᵖ {e}) (Ideal.span {e})
   set I := Submodule.span Tᵐᵒᵖ {e}
   set K := Ideal.span {e}
-  have hI := mem_span_mulOpposite_iff he
-  have hK := mem_span_iff he
+  have hI := mem_span_singleton_mulOpposite_iff he
+  have hK := mem_span_singleton_iff he
   -- The products `a * b` with `a ∈ I` and `b ∈ K` vanish, so the subgroup they generate is zero.
   have hbot : (AddSubgroup.closure (Set.image2 (· * ·) (I : Set T) (K : Set T))).addSubgroupOf
       (I.toAddSubgroup ⊓ K.toAddSubgroup) = ⊥ := by
@@ -144,7 +144,7 @@ theorem nonempty_balancedTorOneEquiv {e : T} (he : (e : M₂) = single 0 1 1) :
     have hb := (hK b).mp hb
     rw [SetLike.mem_coe, AddSubgroup.mem_bot]
     refine ext ?_ ?_ ?_ <;>
-      simp [Matrix.mul_apply, ha.1, ha.2, hb.1, hb.2, apply_one_zero a, apply_one_zero b]
+      simp [Matrix.mul_apply, ha.1, ha.2, hb.1, hb.2]
   -- The intersection `I ⊓ K` consists of the multiples of `E₀₁`, read off at the entry `(0, 1)`.
   let ψ : ↥(I.toAddSubgroup ⊓ K.toAddSubgroup) ≃+ A :=
     { toFun x := ((x : T) : M₂) 0 1
@@ -158,7 +158,7 @@ theorem nonempty_balancedTorOneEquiv {e : T} (he : (e : M₂) = single 0 1 1) :
   exact ⟨φ.trans ((QuotientAddGroup.quotientAddEquivOfEq hbot).trans
     (QuotientAddGroup.quotientBot.trans ψ))⟩
 
-end UpperTriangular
+end UpperTriangularTwo
 
 /-- Over a field `k`, `Tor₁^{T₂(k)}(T₂(k) ⧸ J, T₂(k) ⧸ J) ≃+ k` for the radical `J = k E₀₁` of the
 algebra `T₂(k)` of upper triangular `2 × 2` matrices. -/
@@ -167,6 +167,6 @@ example (k : Type u) [Field k] :
     let e : T₂ := ⟨single 0 1 1, blockTriangular_single (by decide) 1⟩
     Nonempty ((((BalancedTor ℤ T₂ 1).obj (ModuleCat.of T₂ᵐᵒᵖ (T₂ ⧸ Submodule.span T₂ᵐᵒᵖ {e}))).obj
       (ModuleCat.of T₂ (T₂ ⧸ Ideal.span {e}))) ≃+ k) :=
-  UpperTriangular.nonempty_balancedTorOneEquiv rfl
+  UpperTriangularTwo.nonempty_balancedTorOneEquiv rfl
 
 end TauCeti
