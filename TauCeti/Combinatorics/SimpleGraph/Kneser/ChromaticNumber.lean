@@ -109,10 +109,9 @@ theorem colorable_kneserGraph (hk : 2 * k ≤ Fintype.card α + 1) :
       card_union_of_disjoint hST', S.property, T.property, Nat.card_Ico] at hcard
     omega
 
-/-- For `k ≥ 1`, no colouring of the Kneser graph `KG(α, k)` uses fewer than `|α| + 2 - 2k`
-colours. This is the lower bound in Lovász's theorem, deduced from Dol'nikov's theorem: if
-`KG(α, k)` is `r`-colourable, then removing some `r` points leaves a 2-colouring of the other
-points with no monochromatic `k`-subset, so each colour class there has fewer than `k` points. -/
+/-- For `k ≥ 1`, if the Kneser graph `KG(α, k)` is `r`-colourable then `|α| + 2 ≤ r + 2k`, so no
+colouring of `KG(α, k)` uses fewer than `|α| + 2 - 2k` colours. This is the lower bound in
+Lovász's theorem. -/
 theorem card_add_two_le_of_colorable_kneserGraph (hk : 0 < k) {r : ℕ}
     (hr : (kneserGraph α k).Colorable r) : Fintype.card α + 2 ≤ r + 2 * k := by
   classical
