@@ -21,6 +21,7 @@ import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Polynomial.LinearFactorProducts
 import TauCeti.Algebra.Polynomial.HasseDeriv
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Marsden's identity and the de Boor–Fix dual functionals
@@ -202,23 +203,6 @@ private theorem eq_zero_of_sum_C_mul_prod_Icc_eq_zero {t : ℕ → ℝ} (ht : Mo
     · exact Finset.prod_congr rfl fun m _ => by rw [show l - k + r + (k - r + m + 1) = l + 1 + m
         by omega]
 
-/-- A point of `(t i, t (i + k + 1))` that is not a knot lies in an open knot interval
-`(t l, t (l + 1))` with `i ≤ l ≤ i + k`. -/
-private theorem exists_mem_Ioo_of_forall_ne {t : ℕ → ℝ} (ht : Monotone t) {k i : ℕ} {ξ : ℝ}
-    (hξ : ξ ∈ Ioo (t i) (t (i + k + 1))) (hξt : ∀ m, t m ≠ ξ) :
-    ∃ l, i ≤ l ∧ l ≤ i + k ∧ ξ ∈ Ioo (t l) (t (l + 1)) := by
-  classical
-  have hex : ∃ m, ξ < t m := ⟨_, hξ.2⟩
-  have hi : i < Nat.find hex := by
-    by_contra h
-    exact (Nat.find_spec hex).not_ge ((ht (not_lt.1 h)).trans hξ.1.le)
-  refine ⟨Nat.find hex - 1, by omega, ?_, ?_, ?_⟩
-  · have := Nat.find_min' hex hξ.2
-    omega
-  · exact lt_of_le_of_ne (not_lt.1 (Nat.find_min hex (by omega))) (hξt _)
-  · rw [Nat.sub_add_cancel (by omega)]
-    exact Nat.find_spec hex
-
 /-- **Marsden's identity for the polynomial pieces**: on a knot interval `[t l, t (l + 1))` with
 `t l < t (l + 1)` and `k ≤ l`, the polynomial `(y - X) ^ k` is the combination of the pieces
 `bSplinePoly t k j l`, `j ≤ l`, with the coefficients `ψ_{j,k}(y)`. -/
@@ -304,7 +288,7 @@ point `ξ ∈ (t i, t (i + k + 1))` that is not a knot, `λᵢ N_{j,k} = δᵢ�
 theorem deBoorFix_bSpline {t : ℕ → ℝ} (ht : Monotone t) (k i j : ℕ) {ξ : ℝ}
     (hξ : ξ ∈ Ioo (t i) (t (i + k + 1))) (hξt : ∀ m, t m ≠ ξ) :
     deBoorFix t k i ξ (bSpline t k j) = if i = j then 1 else 0 := by
-  obtain ⟨l, hil, hli, hl⟩ := exists_mem_Ioo_of_forall_ne ht hξ hξt
+  obtain ⟨l, hil, hli, hl⟩ := ht.exists_mem_Ioo_of_forall_ne hξ hξt
   -- Extend the knots by `k` knots to the left, so that the knot interval has index at least `k`.
   set t' : ℕ → ℝ := fun m => if m < k then t 0 - 1 else t (m - k) with ht'_def
   have ht' : Monotone t' := by
