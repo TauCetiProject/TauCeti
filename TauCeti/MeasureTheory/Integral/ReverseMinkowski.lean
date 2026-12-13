@@ -40,7 +40,8 @@ Non-measurable functions are reduced to measurable minorants with the same integ
 ## References
 
 * G. H. Hardy, J. E. Littlewood and G. Pólya, *Inequalities*, 2nd ed., Cambridge University
-  Press, 1952, Theorem 198, (6.13.2), p. 146, and Theorem 24, (2.11.2), p. 30.
+  Press, 1952, Theorem 198, (6.13.2), p. 146 (reverse Minkowski for integrals), and Theorem 24,
+  (2.11.2), p. 30 (reverse Minkowski for sums).
 -/
 
 public section
@@ -67,9 +68,9 @@ private lemma rpow_eq_mul_rpow_sub_one_rpow_mul {x s : ℝ≥0∞} (hxs : x ≤ 
     ← ENNReal.rpow_mul, mul_assoc, ← ENNReal.rpow_add _ _ hs0 hs,
     show (p - 1) * p + p * (1 - p) = 0 by ring, ENNReal.rpow_zero, mul_one]
 
-/-- **The reverse Hölder inequality** (Hardy–Littlewood–Pólya, Theorem 24): for `f ≤ s < ∞`
-a.e., `s` a.e.-measurable and `0 ≤ p ≤ 1`,
-`∫⁻ f ^ p ≤ (∫⁻ f s ^ (p - 1)) ^ p (∫⁻ s ^ p) ^ (1 - p)`. No measurability of `f` is needed. -/
+/-- **The reverse Hölder inequality**: for `f ≤ s < ∞` a.e., `s` a.e.-measurable and
+`0 ≤ p ≤ 1`, `∫⁻ f ^ p ≤ (∫⁻ f s ^ (p - 1)) ^ p (∫⁻ s ^ p) ^ (1 - p)`. No measurability of `f`
+is needed. -/
 theorem lintegral_rpow_le_lintegral_mul_rpow_sub_one {f s : α → ℝ≥0∞}
     (hs : AEMeasurable s μ) (hfs : ∀ᵐ a ∂μ, f a ≤ s a) (hs_top : ∀ᵐ a ∂μ, s a ≠ ⊤)
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
