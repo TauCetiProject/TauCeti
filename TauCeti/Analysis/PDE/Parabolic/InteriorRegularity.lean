@@ -355,7 +355,7 @@ theorem exists_memLp_lowerOrder_eq_restrictL_ball_of_isSymm_of_lipschitz [Decida
   obtain ⟨U, hUL, hU, -⟩ := hH2 mu (V := ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩) hr
     (hΩ.trans hball) (hI.mono fun t ht => (hell t ht).mono_set (hΩ.trans hball))
     (hI.mono fun t ht => (hK t ht).mono hΩ)
-    (ae_memLp_top_of_ae_bound hb hb') (ae_memLp_top_of_ae_bound hc hc')
+    (hb.ae_memLp_top_of_ae_bound hb') (hc.ae_memLp_top_of_ae_bound hc')
     (hb'.mono fun _ h => ae_restrict_of_ae_restrict_of_subset (hΩ.trans hball) h)
     (hc'.mono fun t h => (ae_restrict_of_ae_restrict_of_subset (hΩ.trans hball) h).mono
       fun x hx => (Real.norm_eq_abs (c t x)).symm.trans_le hx)
@@ -555,7 +555,7 @@ theorem exists_memLp_lowerOrder_eq_restrictL_and_integral_norm_sq_le_of_isSymm_o
   have hc' := hc_bound.mono fun _ =>
     ae_restrict_of_forall_mem (μ := mu) Omega.isOpen.measurableSet
   obtain ⟨U, hUL, hU, -⟩ := hH2 mu hδ hΩ (hI.mono fun t ht => (hell t ht).mono_set hΩ) hK
-    (ae_memLp_top_of_ae_bound hb hb') (ae_memLp_top_of_ae_bound hc hc')
+    (hb.ae_memLp_top_of_ae_bound hb') (hc.ae_memLp_top_of_ae_bound hc')
     (hb'.mono fun _ h => ae_restrict_of_ae_restrict_of_subset hΩ h)
     (hc'.mono fun t h => (ae_restrict_of_ae_restrict_of_subset hΩ h).mono
       fun x hx => (Real.norm_eq_abs (c t x)).symm.trans_le hx)
