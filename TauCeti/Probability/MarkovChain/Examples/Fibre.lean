@@ -52,7 +52,7 @@ def fiberStep (A : Matrix κ ι ℤ) {b : κ → ℤ} (x : A.vectorPartitions b)
   exact if h : ∃ y : A.vectorPartitions b, ∀ j, (y.val j : ℤ) = x.val j + v j then
     h.choose else x
 
-/-- A feasible displacement takes the chain to the specified point. -/
+/-- A feasible displacement proposes the specified point. -/
 theorem fiberStep_eq_of_add (h : ∀ j, (y.val j : ℤ) = x.val j + v j) :
     A.fiberStep x v = y := by
   have hex : ∃ z : A.vectorPartitions b, ∀ j, (z.val j : ℤ) = x.val j + v j := ⟨y, h⟩
