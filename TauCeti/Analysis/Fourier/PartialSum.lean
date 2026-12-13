@@ -69,6 +69,11 @@ def fourierSumCLM (p : ℝ≥0∞) [Fact (1 ≤ p)] (s : Finset ℤ) :
     Lp E p (haarAddCircle (T := T)) →L[ℂ] Lp E p (haarAddCircle (T := T)) :=
   (fourierProjectionFamily p).partialSum s
 
+/-- A finite Fourier projection is the partial sum of its Fourier projection family. -/
+theorem fourierSumCLM_def (s : Finset ℤ) :
+    fourierSumCLM (T := T) (E := E) p s =
+      (fourierProjectionFamily p).partialSum s := (rfl)
+
 /-- A finite Fourier projection is the sum of the modes with their Fourier coefficients. -/
 theorem fourierSumCLM_apply (s : Finset ℤ) (f : Lp E p (haarAddCircle (T := T))) :
     fourierSumCLM p s f = ∑ n ∈ s, fourierModeLp p n (AddCircle.fourierCoeff f n) := by
@@ -118,6 +123,13 @@ theorem fourierSumCLM_comp (s t : Finset ℤ) :
     (fourierSumCLM (T := T) (E := E) p s).comp (fourierSumCLM p t) =
       fourierSumCLM p (s ∩ t) := by
   exact (fourierProjectionFamily p).partialSum_comp s t
+
+/-- Nested finite Fourier projections retain the intersection of their frequency sets. -/
+@[simp]
+theorem fourierSumCLM_fourierSumCLM (s t : Finset ℤ)
+    (f : Lp E p (haarAddCircle (T := T))) :
+    fourierSumCLM p s (fourierSumCLM p t f) = fourierSumCLM p (s ∩ t) f := by
+  rw [← ContinuousLinearMap.comp_apply, fourierSumCLM_comp]
 
 /-- The range of a finite Fourier projection consists exactly of the polynomials on its set. -/
 theorem mem_range_fourierSumCLM_iff (s : Finset ℤ)

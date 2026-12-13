@@ -917,14 +917,8 @@ def fourierModeLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (n : ℤ) :
 theorem fourierModeLp_apply (n : ℤ) (x : E) :
     fourierModeLp (T := T) p n x =
       (ContinuousLinearMap.toSpanSingleton ℂ x).compLp (AddCircle.fourierLp p n) := by
-  have h : (ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] E →L[ℂ] E).flip x =
-      ContinuousLinearMap.toSpanSingleton ℂ x := by
-    apply ContinuousLinearMap.ext
-    intro c
-    simp only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply,
-      ContinuousLinearMap.toSpanSingleton_apply]
   rw [fourierModeLp, ContinuousLinearMap.flip_apply,
-    ContinuousLinearMap.compLpL₂_apply_apply, h]
+    ContinuousLinearMap.compLpL₂_apply_apply, ContinuousLinearMap.lsmul_flip_apply]
 
 /-- The representative of a vector-valued Fourier mode. -/
 theorem coeFn_fourierModeLp (n : ℤ) (x : E) :
@@ -976,13 +970,11 @@ theorem span_fourierModeLp_eq_iSup_range :
     Submodule.span ℂ {f : Lp E p (haarAddCircle (T := T)) |
       ∃ (n : ℤ) (x : E), fourierModeLp p n x = f} =
       ⨆ n, LinearMap.range (fourierModeLp (T := T) (E := E) p n).toLinearMap := by
-  apply le_antisymm
-  · refine Submodule.span_le.mpr ?_
-    rintro f ⟨n, x, rfl⟩
-    exact Submodule.mem_iSup_of_mem n ⟨x, rfl⟩
-  · refine iSup_le fun n ↦ ?_
-    rintro f ⟨x, rfl⟩
-    exact Submodule.subset_span ⟨n, x, rfl⟩
+  rw [Submodule.iSup_eq_span]
+  congr 1
+  ext f
+  simp only [Set.mem_ofPred_eq, Set.mem_iUnion, SetLike.mem_coe, LinearMap.mem_range,
+    ContinuousLinearMap.coe_coe]
 
 /-- A vector-valued Fourier polynomial is a finite sum with one amplitude per frequency. -/
 theorem _root_.MeasureTheory.Lp.mem_span_fourierModeLp_iff (f : Lp E p (haarAddCircle (T := T))) :
