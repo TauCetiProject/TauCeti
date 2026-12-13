@@ -66,12 +66,12 @@ theorem isIdempotentElem (hp : IsCompleteSystem p) (i : ι) : IsIdempotentElem (
 /-- Reindexing along an equivalence preserves and reflects completeness. -/
 @[simp]
 theorem comp_equiv_iff (e : κ ≃ ι) : IsCompleteSystem (p ∘ e) ↔ IsCompleteSystem p := by
+  have hn := e.forall_congr_right (q := fun i ↦ p i ≠ 0)
+  have ho := e.bijective.pairwise_comp_iff (r := fun i j ↦ p i * p j = 0)
   constructor
-  · intro hp
-    exact ⟨fun i ↦ by simpa using hp.nonzero (e.symm i),
-      fun i j h ↦ by simpa using hp.orthogonal (e.symm.injective.ne h),
+  · exact fun hp ↦ ⟨hn.mp hp.nonzero, ho.mp hp.orthogonal,
       (Equiv.sum_comp e p).symm.trans hp.sum_eq_one⟩
-  · exact fun hp ↦ ⟨fun i ↦ hp.nonzero (e i), fun _ _ h ↦ hp.orthogonal (e.injective.ne h),
+  · exact fun hp ↦ ⟨hn.mpr hp.nonzero, ho.mpr hp.orthogonal,
       (Equiv.sum_comp e p).trans hp.sum_eq_one⟩
 
 section Map
