@@ -198,7 +198,8 @@ private theorem add_hDisp_inv (hf : f ∈ horizontalRectangleDiff a b c d n) (z 
   · obtain ⟨p, rfl⟩ : ∃ p, toPlane p = z := ⟨projRect z, toPlane_projRect hz⟩
     have hfp : ((toPlane p).1 + hDisp f (toPlane p), (toPlane p).2) = toPlane (f p) := by
       rw [hDisp_toPlane]
-      exact Prod.ext (by simp only [toPlane]; ring) (by simp only [toPlane, hf.2 p])
+      exact Prod.ext (by simp only [toPlane]; ring)
+        (by simp only [toPlane, Diffeomorph.mem_sndPreservingSubgroup_iff.mp hf.2 p])
     rw [hfp, hDisp_toPlane, hDisp_toPlane, Diffeomorph.inv_apply, Diffeomorph.symm_apply_apply]
     simp only [toPlane]
     ring
@@ -354,7 +355,8 @@ def straightenRectangle (hn : n ≠ 0) (f : horizontalRectangleDiff a b c d n) (
     horizontalRectangleDiff a b c d n :=
   ⟨(exists_diffeomorph_convexComb hn f.property t).choose, by
     have h := (exists_diffeomorph_convexComb hn f.property t).choose_spec
-    refine Subgroup.mem_inf.mpr ⟨Diffeomorph.mem_nhdsFixingSubgroup_iff.mpr ?_, fun p ↦ by rw [h]⟩
+    refine Subgroup.mem_inf.mpr ⟨Diffeomorph.mem_nhdsFixingSubgroup_iff.mpr ?_,
+      Diffeomorph.mem_sndPreservingSubgroup_iff.mpr fun p ↦ by rw [h]⟩
     filter_upwards [Diffeomorph.mem_nhdsFixingSubgroup_iff.mp f.property.1] with p hp
     rw [h, hp, Icc.convexComb_eq]⟩
 
@@ -374,7 +376,7 @@ theorem straightenRectangle_zero (hn : n ≠ 0) (f : horizontalRectangleDiff a b
     straightenRectangle hn f 0 = f :=
   Subtype.ext (Diffeomorph.ext fun p ↦ by
     rw [straightenRectangle_apply, Icc.convexComb_zero]
-    exact Prod.ext rfl (f.property.2 p).symm)
+    exact Prod.ext rfl (Diffeomorph.mem_sndPreservingSubgroup_iff.mp f.property.2 p).symm)
 
 /-- At time `1` the straight-line contraction is the identity. -/
 @[simp]
@@ -440,7 +442,8 @@ theorem continuous_straightenRectangle (hn : n ≠ 0) :
       Icc a b × Icc c d; 𝓡∂ 1, Icc c d⟯))))).congr fun q ↦ ContMDiffMap.ext fun p ↦ ?_
   simp only [Function.comp_apply, ContMDiffMap.prodMk_apply, ContMDiffMap.comp_apply,
     ContMDiffMap.fst_apply, ContMDiffMap.snd_apply, Diffeomorph.coe_toContMDiffMap]
-  exact Prod.ext rfl ((straightenRectangle hn q.1 q.2).property.2 p).symm
+  exact Prod.ext rfl (Diffeomorph.mem_sndPreservingSubgroup_iff.mp
+    (straightenRectangle hn q.1 q.2).property.2 p).symm
 
 variable (a b c d) in
 /-- **The straight-line contraction as a homotopy.** It joins the identity map of the group of

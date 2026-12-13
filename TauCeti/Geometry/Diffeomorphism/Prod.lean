@@ -21,7 +21,7 @@ those mapping every slice `M × {y}` to itself, form a subgroup of the self-diff
   second coordinate.
 -/
 
-@[expose] public section
+public section
 
 open scoped Manifold ContDiff
 
