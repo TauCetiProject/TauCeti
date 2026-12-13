@@ -53,7 +53,7 @@ theorem norm_normalizedProjectedTranslate_le_of_seesaw (ι : PrimePadicIso)
   have hau : ∀ g ∈ a.coeff.support, ‖ι.iso.toRingHom (a.coeff g)‖ ≤ 1 := by
     intro g _
     simpa only [a, MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul,
-      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom] using
+      RingEquiv.toRingHom_eq_coe, RingHom.coe_coe] using
       PrimePadicIso.mem_integers.mp
         (ι.mem_integers_of_isIntegral (he.isIntegral_card_mul_coeff hc' g))
   have horbit (g : G) : ‖f (ρ g v)‖ ≤ B := by

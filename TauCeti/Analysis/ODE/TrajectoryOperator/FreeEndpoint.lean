@@ -189,23 +189,23 @@ theorem norm_endTail_le {A₀ : D →L[ℝ] H} {v : D} (hv : A₀ v = 0) {s b : 
         (add_le_add_iff_left _).2 (mul_le_mul_of_nonneg_right htail (norm_nonneg v))
     _ = _ := by ring
 
-/-- The bound of `TauCeti.norm_endTail_le` lies in every `Lᵖ`. -/
+/-- The bound of `TauCeti.norm_endTail_le` lies in every `Lᵖ` with `p ≠ 0`. -/
 theorem memLp_endTail_bound (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
-    (hχ' : HasCompactSupport (deriv χ)) {C ε : ℝ} (hε : 0 < ε) (p : ℝ≥0∞) :
+    (hχ' : HasCompactSupport (deriv χ)) {C ε : ℝ} (hε : 0 < ε) (p : ℝ≥0∞) (hp : p ≠ 0) :
     MemLp (fun s ↦ Real.exp (w s) * |deriv χ s| * ‖ι‖ + C * Real.exp (-(ε * |s|))) p :=
   (((hw.rexp.mul (hχ.continuous_deriv le_rfl).abs).mul continuous_const)
     |>.memLp_of_hasCompactSupport (hχ'.comp_left abs_zero).mul_left.mul_right).add
-    ((memLp_exp_neg_mul_abs hε p).const_mul C)
+    ((memLp_exp_neg_mul_abs hε p hp).const_mul C)
 
 /-- **The weighted-tail condition.** Let `A₀` be the limit of `A` at an end and `v ∈ ker A₀`. If
 the cutoff `χ` has compactly supported derivative and `exp w * |χ| * ‖A - A₀‖` is bounded by a
 two-sided exponential, then the end tail of `v` lies in `Lᵖ`. -/
-theorem memLp_endTail {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
+theorem memLp_endTail {p : ℝ≥0∞} (hp : p ≠ 0) (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
     (hχ' : HasCompactSupport (deriv χ)) (hA : Continuous A) {A₀ : D →L[ℝ] H} {v : D}
     (hv : A₀ v = 0) {C ε : ℝ} (hε : 0 < ε)
     (htail : ∀ s, Real.exp (w s) * |χ s| * ‖A s - A₀‖ ≤ C * Real.exp (-(ε * |s|))) :
     MemLp (endTail w χ ι A v) p :=
-  ((memLp_endTail_bound (C := |C|) hw hχ hχ' hε p).mul_const ‖v‖).of_le
+  ((memLp_endTail_bound (C := |C|) hw hχ hχ' hε p hp).mul_const ‖v‖).of_le
     (continuous_endTail hw hχ hA v).aestronglyMeasurable (.of_forall fun s ↦
       (norm_endTail_le hv ((htail s).trans (by gcongr; exact le_abs_self C))).trans
         (Real.le_norm_self _))
@@ -244,8 +244,13 @@ along a constant trajectory at a critical manifold, and the asymptotic operator 
 Floer strip are the cases of interest. -/
 theorem memLp_endTail_const {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff ℝ 1 χ)
     (hχ' : HasCompactSupport (deriv χ)) {B : D →L[ℝ] H} {v : D} (hv : B v = 0) :
-    MemLp (endTail w χ ι (fun _ ↦ B) v) p :=
-  memLp_endTail (A₀ := B) (C := 0) hw hχ hχ' continuous_const hv one_pos fun s ↦ by simp
+    MemLp (endTail w χ ι (fun _ ↦ B) v) p := by
+  have hsupport : HasCompactSupport (endTail w χ ι (fun _ ↦ B) v) := by
+    convert (hχ'.smul_right (f' := fun _ ↦ ι v)).smul_left
+      (f := fun s ↦ Real.exp (w s)) using 1
+    ext s
+    simp [endTail, hv]
+  exact (continuous_endTail hw hχ continuous_const v).memLp_of_hasCompactSupport hsupport
 
 end EndTail
 

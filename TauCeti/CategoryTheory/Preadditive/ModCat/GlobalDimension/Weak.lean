@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Dimension
 public import TauCeti.CategoryTheory.Preadditive.ModCat.VonNeumannRegular
 
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Colimits
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Swap
 
