@@ -20,15 +20,13 @@ integral `∫ t ^ k e^{-t} dt`, the form in which the real Euler integrals
 
 ## Main results
 
-* `TauCeti.integral_ofReal_exp_neg_mul_pow`:
+* `MeasureTheory.Measure.integral_ofReal_exp_neg_mul_pow`:
   `∫ (e^{-t} : ℂ) (t : ℂ) ^ k dμ = ((∫ t ^ k e^{-t} dμ : ℝ) : ℂ)`.
 -/
 
 public section
 
-open MeasureTheory
-
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 /-- The complex form of an Euler integral is the cast of the real one: for every measure `μ` on
 `ℝ`, `∫ (e^{-t} : ℂ) (t : ℂ) ^ k dμ = ((∫ t ^ k e^{-t} dμ : ℝ) : ℂ)`. -/
@@ -37,4 +35,4 @@ theorem integral_ofReal_exp_neg_mul_pow (μ : Measure ℝ) (k : ℕ) :
   rw [← integral_complex_ofReal]
   exact integral_congr_ae (.of_forall fun t ↦ by push_cast; ring)
 
-end TauCeti
+end MeasureTheory.Measure

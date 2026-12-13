@@ -200,7 +200,7 @@ theorem integral_ginibreFunction_mul_conj (j k : ℕ) :
   · subst hjk
     have h := integral_pow_mul_exp_neg_mul_Ioi j one_pos
     simp only [one_mul, one_pow, div_one] at h
-    rw [integral_ofReal_exp_neg_mul_pow, h, inv_sqrt_pi_mul_factorial_mul_self]
+    rw [Measure.integral_ofReal_exp_neg_mul_pow, h, inv_sqrt_pi_mul_factorial_mul_self]
     exact_mod_cast inv_mul_cancel₀ (by positivity : Real.pi * j ! ≠ 0)
   · rw [mul_zero]
 
@@ -556,7 +556,7 @@ private theorem setIntegral_closedBall_norm_ginibreFunction_sq_eq_integral (k : 
     rw [ofReal_pow, ← mul_conj', ginibreFunction_mul_conj_self]
   have hI : ∫ t in Set.Ioo (0 : ℝ) (r ^ 2), (Real.exp (-t) : ℂ) * (t : ℂ) ^ k =
       ((∫ t in (0)..r ^ 2, t ^ k * Real.exp (-t) : ℝ) : ℂ) := by
-    rw [integral_ofReal_exp_neg_mul_pow, intervalIntegral.integral_of_le (sq_nonneg r),
+    rw [Measure.integral_ofReal_exp_neg_mul_pow, intervalIntegral.integral_of_le (sq_nonneg r),
       integral_Ioc_eq_integral_Ioo]
   apply ofReal_injective
   rw [← integral_complex_ofReal, setIntegral_congr_set (volume.addHaar_closedBall_ae_eq_ball 0 r)]

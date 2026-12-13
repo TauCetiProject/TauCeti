@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.Permanent.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.PDF
 import TauCeti.MeasureTheory.Integral.Bochner.Star
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Data.Finset.Sum
 import TauCeti.Algebra.BigOperators.Fin
 
@@ -347,11 +348,6 @@ theorem integral_pow_mul_conj_pow_properComplexGaussianScalar (n r : ℕ) :
       (Matrix.PosSemidef.one : (1 : Matrix Unit Unit ℂ).PosSemidef) n r h
       (fun _ ↦ ()) (fun _ ↦ ())
 
-/-- The density `π⁻¹ e^{-|z|²}` of the standard proper complex Gaussian, read through `toReal`. -/
-private theorem toReal_ofReal_exp_neg_norm_sq_div_pi (z : ℂ) :
-    (ENNReal.ofReal (Real.exp (-‖z‖ ^ 2) / Real.pi)).toReal = Real.exp (-‖z‖ ^ 2) / Real.pi :=
-  ENNReal.toReal_ofReal (by positivity)
-
 /-- The Gaussian-weighted monomial `e^{-|z|²} z ^ j conj z ^ k` is `π` times the standard proper
 complex Gaussian density times `z ^ j conj z ^ k`. -/
 private theorem exp_neg_norm_sq_mul_pow_mul_conj_pow (j k : ℕ) (z : ℂ) :
@@ -367,9 +363,9 @@ measure on `ℂ`, including unequal degrees and zero powers. -/
 theorem integrable_exp_neg_norm_sq_mul_pow_mul_conj_pow (j k : ℕ) :
     Integrable fun z : ℂ ↦ (Real.exp (-‖z‖ ^ 2) : ℂ) * (z ^ j * conj z ^ k) := by
   have h := integrable_pow_mul_conj_pow_properComplexGaussianScalar j k
-  rw [properComplexGaussianScalar_eq_withDensity, integrable_withDensity_iff_integrable_smul'
-    (by fun_prop) (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)] at h
-  simp_rw [toReal_ofReal_exp_neg_norm_sq_div_pi] at h
+  rw [properComplexGaussianScalar_eq_withDensity,
+    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff (by fun_prop)
+      (.of_forall fun _ ↦ by positivity)] at h
   simp_rw [exp_neg_norm_sq_mul_pow_mul_conj_pow]
   exact h.const_mul _
 
