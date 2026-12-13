@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Complex.Periodic
 public import Mathlib.RingTheory.PowerSeries.Expand
 
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
@@ -96,6 +97,18 @@ lemma qExpansion_nat_mul {g : ℍ → ℂ} {m : ℕ} (hh : h ≠ 0) (hm : 0 < m)
   rw [_root_.UpperHalfPlane.qExpansion_coeff, (cuspFunction_nat_mul_eventuallyEq
       hh hm hg_per hg.continuousAt).iteratedDeriv_eq, PowerSeries.coeff_expand,
     _root_.UpperHalfPlane.qExpansion_coeff, ← div_eq_inv_mul, ← div_eq_inv_mul, ← hn]
+
+open CongruenceSubgroup Matrix.SpecialLinearGroup in
+/-- For a cusp form on `Γ₁(N)`, the `q`-expansion at period `N` is the expansion at period `1`
+in the variable `q ^ N`. -/
+theorem _root_.CuspForm.qExpansion_natCast_eq_expand {N : ℕ} {k : ℤ} [NeZero N]
+    (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
+    qExpansion N f = PowerSeries.expand N (NeZero.ne N) (qExpansion 1 f) := by
+  have hper := TauCeti.one_mem_strictPeriods_Gamma1_map N
+  have h := TauCeti.qExpansion_nat_mul one_ne_zero (NeZero.pos N)
+    (SlashInvariantFormClass.periodic_comp_ofComplex f hper)
+    (ModularFormClass.analyticAt_cuspFunction_zero f one_pos hper)
+  rwa [mul_one] at h
 
 /-- The order of the `q`-expansion at period `m * h` is `m` times the order at period `h`. -/
 lemma qExpansion_nat_mul_order {g : ℍ → ℂ} {m : ℕ} (hh : 0 < h) (hm : 0 < m)
