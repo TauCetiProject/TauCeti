@@ -38,12 +38,12 @@ namespace TauCeti.CStarAction
 
 open Circle (coordinate coordinate_mul_star star_coordinate_mul)
 
-open PositiveContinuousLinearMap in
 /-- Evaluation states are not invariant under the rotation action, although they are `0`-KMS
 states by `isKMSState_zero_ofClass_evalStarAlgHom`. -/
 theorem exists_ofClass_evalStarAlgHom_rotation_ne (x : Circle) :
-    ∃ t f, ofClass (ContinuousMap.evalStarAlgHom ℂ ℂ x) (rotation t f) ≠
-      ofClass (ContinuousMap.evalStarAlgHom ℂ ℂ x) f := by
+    ∃ t f,
+      PositiveContinuousLinearMap.ofClass (ContinuousMap.evalStarAlgHom ℂ ℂ x) (rotation t f) ≠
+        PositiveContinuousLinearMap.ofClass (ContinuousMap.evalStarAlgHom ℂ ℂ x) f := by
   refine ⟨.ofAdd Real.pi, coordinate, fun h => ?_⟩
   simp [CharZero.neg_eq_self_iff] at h
 

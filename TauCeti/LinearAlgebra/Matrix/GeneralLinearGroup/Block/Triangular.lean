@@ -37,6 +37,8 @@ standard subgroups of `GL n R` cut out by entry conditions.
 
 ## Main results
 
+* `TauCeti.comap_generalLinearGroupMap_unitriangularSubgroup`: along an injective ring
+  homomorphism, a matrix is block upper unitriangular exactly when its image is.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
 * `TauCeti.conj_mem_unitriangularSubgroup`: block upper triangular matrices normalize the block
@@ -137,6 +139,18 @@ theorem unitriangularSubgroup_le_blockTriangularGroup :
     unitriangularSubgroup lev R ≤ blockTriangularGroup R lev :=
   fun _ h ↦ mem_blockTriangularGroup_iff.2 h.blockTriangular
 
+/-- Along an injective ring homomorphism `f`, an invertible matrix is block upper unitriangular
+exactly when its image under `f` is: the preimage of the block upper unitriangular subgroup is the
+block upper unitriangular subgroup. -/
+theorem comap_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing S] {f : R →+* S}
+    (hf : Function.Injective f) :
+    (unitriangularSubgroup lev S).comap (GeneralLinearGroup.map f) =
+      unitriangularSubgroup lev R := by
+  ext g
+  simp only [Subgroup.mem_comap, mem_unitriangularSubgroup, blockUnitriangular_iff,
+    GeneralLinearGroup.map_apply, BlockTriangular, Matrix.map_apply,
+    ← Matrix.map_one f (map_zero f) (map_one f), map_eq_zero_iff f hf, hf.eq_iff]
+
 variable {lev}
 
 /-- If `d` is block upper triangular and `u` is block upper unitriangular for `lev`, then
@@ -177,6 +191,13 @@ def leviSubgroup (R : Type*) [CommRing R] : Subgroup (GL n R) :=
 
 @[simp] theorem mem_leviSubgroup {g : GL n R} :
     g ∈ leviSubgroup τ R ↔ ∀ i j : n, τ i ≠ τ j → (g : Matrix n n R) i j = 0 := .rfl
+
+variable {τ} in
+/-- The Levi subgroup is closed under transposition. -/
+theorem transpose_mem_leviSubgroup {g : GL n R} (hg : g ∈ leviSubgroup τ R) :
+    (Matrix.GeneralLinearGroup.transposeMulEquiv n g).unop ∈ leviSubgroup τ R :=
+  (mem_leviSubgroup τ).mpr fun i j hij ↦ by
+    simpa using (mem_leviSubgroup τ).mp hg j i (Ne.symm hij)
 
 /-- The preimage modulo an ideal `I` of the block lower triangular subgroup for a labelling `τ`:
 the invertible matrices whose entry `(i, j)` lies in `I` whenever `τ i < τ j`. For the ring of
@@ -242,7 +263,7 @@ theorem blockTriangularGroup_inf_leviSubgroup_le {β γ : Type*} [LinearOrder β
 
 /-- Every invertible diagonal matrix lies in `leviSubgroup τ R`. -/
 theorem diagGL_mem_leviSubgroup (t : n → Rˣ) :
-    diagGL t ∈ leviSubgroup τ R :=
+    GeneralLinearGroup.diagonal t ∈ leviSubgroup τ R :=
   (mem_leviSubgroup τ).mpr fun _ _ hij ↦ by simp [ne_of_apply_ne τ hij]
 
 /-- For a constant labelling, the Levi subgroup is all of `GL n R`. -/

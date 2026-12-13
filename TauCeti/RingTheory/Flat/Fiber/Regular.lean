@@ -107,13 +107,14 @@ theorem isSMulRegular_localization_of_isSMulRegular_fiber [IsNoetherianRing A]
       Flat A (Localization.AtPrime r ⧸
         Ideal.span {algebraMap B (Localization.AtPrime r) b}) := by
   -- The prime `Q` of the fibre ring over `r`.
-  obtain ⟨Q, _, rfl⟩ : ∃ Q : Ideal (p.Fiber B), Q.IsPrime ∧ Q.comap includeRight = r := by
+  obtain ⟨Q, _, rfl⟩ : ∃ Q : Ideal (p.Fiber B), Q.IsPrime ∧
+      Q.comap ((includeRight : B →ₐ[A] p.Fiber B) : B →+* p.Fiber B) = r := by
     let e := PrimeSpectrum.preimageEquivFiber A B ⟨p, ‹_›⟩
     refine ⟨(e ⟨⟨r, ‹_›⟩, PrimeSpectrum.ext hr⟩).asIdeal, inferInstance, ?_⟩
     have := congrArg Subtype.val (e.symm_apply_apply ⟨⟨r, ‹_›⟩, PrimeSpectrum.ext hr⟩)
     rwa [PrimeSpectrum.preimageEquivFiber_symm_apply_coe, PrimeSpectrum.ext_iff,
       PrimeSpectrum.comap_asIdeal] at this
-  set r := Q.comap (includeRight : B →ₐ[A] p.Fiber B)
+  set r := Q.comap ((includeRight : B →ₐ[A] p.Fiber B) : B →+* p.Fiber B)
   let Ap := Localization.AtPrime p
   let Br := Localization.AtPrime r
   let := Localization.AtPrime.algebraOfLiesOver p r
@@ -161,11 +162,12 @@ theorem isSMulRegular_one_tmul_of_forall_isSMulRegular_fiber [IsNoetherianRing A
   obtain ⟨q, hq, hxq⟩ := Ideal.exists_le_maximal (Submodule.span (R ⊗[A] B) {x}).annihilator
     (by rwa [Ne, Submodule.annihilator_eq_top_iff, Submodule.span_singleton_eq_bot])
   -- The primes of `B` and `R` under `q` lie over the same prime of `A`.
-  let r := q.comap (includeRight : B →ₐ[A] R ⊗[A] B)
+  let r := q.comap ((includeRight : B →ₐ[A] R ⊗[A] B) : B →+* R ⊗[A] B)
   let p := q.comap (algebraMap R (R ⊗[A] B))
   have hr : r.comap (algebraMap A B) = p.comap (algebraMap A R) := by
     ext a
-    simp only [r, p, Ideal.mem_comap, AlgHom.commutes, ← IsScalarTower.algebraMap_apply]
+    simp only [r, p, Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes,
+      ← IsScalarTower.algebraMap_apply]
   obtain ⟨hreg, _⟩ := isSMulRegular_localization_of_isSMulRegular_fiber _
     (isSMulRegular_fiber_comap (A := A) (B := B) p (h p)) r hr
   let Br := Localization.AtPrime r
