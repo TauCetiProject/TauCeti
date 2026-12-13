@@ -39,10 +39,10 @@ For `g = 1` this decides real-rootedness: all roots of `f` in `R[i]` are real ex
 
 * `Polynomial.sigPos_sub_sigNeg_hermiteMatrix`: the signature of `Her(f, g)` is `TaQ(g, f)`.
 * `Polynomial.sigPos_sigNeg_hermiteMatrix`: **Hermite's theorem, inertia.**
-* `Polynomial.nonneg_hermiteMatrix_one_iff`: `Her(f, 1)` is positive semidefinite exactly when
-  all roots of `f` in `R[i]` are real.
-* `Polynomial.posDef_hermiteMatrix_one_iff`: `Her(f, 1)` is positive definite exactly when `f`
-  has `deg f` distinct real roots.
+* `Polynomial.forall_nonneg_toQuadraticForm'_hermiteMatrix_one_iff`: `Her(f, 1)` is positive
+  semidefinite exactly when all roots of `f` in `R[i]` are real.
+* `Polynomial.posDef_toQuadraticForm'_hermiteMatrix_one_iff`: `Her(f, 1)` is positive definite
+  exactly when `f` has `deg f` distinct real roots.
 
 ## Implementation notes
 
@@ -153,7 +153,7 @@ theorem sigPos_sigNeg_hermiteMatrix (f g : R[X]) :
 /-- **Real-rootedness** (Bochnak–Coste–Roy, Corollary 6.2.7, p. 109). Over a real closed field
 `R`, Hermite's matrix `Her(f, 1)` is positive semidefinite exactly when all roots of `f` in
 `R[i]` are real. -/
-theorem nonneg_hermiteMatrix_one_iff (f : R[X]) :
+theorem forall_nonneg_toQuadraticForm'_hermiteMatrix_one_iff (f : R[X]) :
     (∀ x, 0 ≤ (hermiteMatrix f 1).toQuadraticForm' x) ↔
       ∀ β ∈ (f.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots, β.im = 0 := by
   have hneg : (f.roots.toFinset.filter fun a ↦ (1 : R[X]).eval a < 0) = ∅ :=
@@ -173,7 +173,7 @@ theorem nonneg_hermiteMatrix_one_iff (f : R[X]) :
 /-- **Distinct real roots** (Bochnak–Coste–Roy, Remark 6.2.9, p. 110). Over a real closed field,
 Hermite's matrix `Her(f, 1)` is positive definite exactly when `f` has `deg f` distinct roots in
 `R`. For `f = 0` and for constants both sides hold: the matrix is empty and there is no root. -/
-theorem posDef_hermiteMatrix_one_iff (f : R[X]) :
+theorem posDef_toQuadraticForm'_hermiteMatrix_one_iff (f : R[X]) :
     (hermiteMatrix f 1).toQuadraticForm'.PosDef ↔ f.roots.toFinset.card = f.natDegree := by
   obtain ⟨hpos, hneg⟩ := sigPos_sigNeg_hermiteMatrix f 1
   have hdim := QuadraticForm.sigPos_add_sigNeg_add_radical
