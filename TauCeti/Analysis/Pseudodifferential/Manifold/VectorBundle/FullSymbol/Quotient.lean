@@ -64,8 +64,9 @@ sum of the weighted adjoint expansion of `aᵢ` for these weights,
 * `sub_sectionPatchedQuantization_mem_of_isFormalAdjoint`,
   in the namespace `TauCeti`: if `P : Γ(E) → Γ(F)` has the full symbols `aᵢ` and
   `Q : Γ(F) → Γ(E)` is a formal adjoint of `P` of order `m`, then `Q - Q(c)` has order `-∞`;
-* `TauCeti.sectionPatchedQuantizationQuotientEquiv_symm_mk_of_isFormalAdjoint`: in
-  `Ψ^m(F, E) / Ψ^{-∞}(F, E)`, the class of `Q` corresponds to the class of the family `c`;
+* `TauCeti.sectionPatchedQuantizationQuotientEquiv_symm_mk`, applied to the full symbols
+  `TauCeti.HasSectionChartFullSymbol.of_isFormalAdjoint` of `Q`: in `Ψ^m(F, E) / Ψ^{-∞}(F, E)`,
+  the class of `Q` corresponds to the class of the family `c`;
 * `exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint_and_sub_mem` and
   `mem_compatibleSectionChartSymbols_of_forall_isAsymptoticSum_weightedAdjointTerm`, in the
   namespace `TauCeti`: on a σ-compact manifold of positive dimension, for every compatible family
@@ -502,6 +503,20 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {a : ι → ClassicalSymbol n V W m} {c : ι → ClassicalSymbol n W V m}
 include hφ hψ hμ hEI hFI hρ hρ0 hμe hgρ hkρ
 
+omit hφ hψ in
+/-- A formal adjoint `Q` of an operator with the full symbols `aᵢ` has the full symbols `cᵢ` in
+every chart and frames, by the one-chart lemma
+`TauCeti.HasSectionChartFullSymbol.of_isFormalAdjoint`. -/
+private theorem forall_hasSectionChartFullSymbol_of_isFormalAdjoint
+    (ha : ∀ i, HasSectionChartFullSymbol P (he i) (t i) (hE i) (t' i) (hF i) (a i))
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ)
+    (hc : ∀ i, Symbol.IsAsymptoticSum (m := fun j : ℕ ↦ m - j)
+      (Symbol.inclusion (by simp) (c i).toSymbol)
+      (Symbol.weightedAdjointTerm (a i).toSymbol (hg i) (hgi i) (hk i))) (i : ι) :
+    HasSectionChartFullSymbol Q (he i) (t' i) (hF i) (t i) (hE i) (c i) :=
+  HasSectionChartFullSymbol.of_isFormalAdjoint hμ hEI hFI hPQ (hρ i) (hρ0 i) (hμe i) (hg i)
+    (hgi i) (hk i) (hgρ i) (hkρ i) (ha i) (hc i)
+
 /-- **Formal adjoints between bundles are the patched quantizations of the weighted adjoint
 symbols.** Let the fibres of `E` and `F` carry smooth real inner products invariant under
 multiplication by `i`, let `μ` be a measure on `M`, finite on compact sets, with a smooth positive
@@ -522,40 +537,32 @@ theorem sub_sectionPatchedQuantization_mem_of_isFormalAdjoint
       (Symbol.weightedAdjointTerm (a i).toSymbol (hg i) (hgi i) (hk i))) :
     Q - sectionPatchedQuantization he t' t hF hE φ ψ c hS ∈
       sectionSmoothingPseudodifferentialOperators := by
-  have hQc (i : ι) : HasSectionChartFullSymbol Q (he i) (t' i) (hF i) (t i) (hE i) (c i) :=
-    HasSectionChartFullSymbol.of_isFormalAdjoint hμ hEI hFI hPQ (hρ i) (hρ0 i) (hμe i) (hg i)
-      (hgi i) (hk i) (hgρ i) (hkρ i) (ha i) (hc i)
+  have hQc := forall_hasSectionChartFullSymbol_of_isFormalAdjoint he t t' hE hF hμ hEI hFI hρ hρ0
+    hμe hg hgi hk hgρ hkρ ha hPQ hc
   exact (forall_hasSectionChartFullSymbol_iff_sub_sectionPatchedQuantization_mem he t' t hF hE hS hφ
     hψ hQ (mem_compatibleSectionChartSymbols_of_forall_hasSectionChartFullSymbol he t' t hF hE
       hQc)).1 hQc
 
-/-- **The adjoint on operators between bundles modulo order `-∞` is the chartwise weighted
-adjoint.** Under the hypotheses of `TauCeti.sectionPatchedQuantizationQuotientEquiv` for operators
-`Γ(F) → Γ(E)`, let the metrics, `μ` and the weights `gᵢ`, `kᵢ` be as in
-`sub_sectionPatchedQuantization_mem_of_isFormalAdjoint`.
-If `P : Γ(E) → Γ(F)` has the full symbols `aᵢ` in the charts `eᵢ` and frames `tᵢ`, `t'ᵢ`, and `Q`
-is a formal adjoint of `P` for `μ` of order `m`, then the class of `Q` modulo order `-∞`
-corresponds to the class of every family `cᵢ ∼ ∑ⱼ weightedAdjointTerm aᵢ j` of asymptotic sums of
-the weighted adjoint expansions. -/
-theorem sectionPatchedQuantizationQuotientEquiv_symm_mk_of_isFormalAdjoint
-    (hfull : ∀ i, ∀ Q ∈ sectionClassicalPseudodifferentialOperators m,
-      ∃ b : ClassicalSymbol n W V m,
-        HasSectionChartFullSymbol Q (he i) (t' i) (hF i) (t i) (hE i) b)
-    (ha : ∀ i, HasSectionChartFullSymbol P (he i) (t i) (hE i) (t' i) (hF i) (a i))
-    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ)
+/-- On a σ-compact manifold of positive dimension, the patched quantization `Q(a)` of a compatible
+family between bundles has a formal adjoint `Q` of order `m` with the full symbols `cᵢ` in every
+chart and frames. -/
+private theorem exists_isFormalAdjoint_forall_hasSectionChartFullSymbol
+    [SigmaCompactSpace M] [NeZero n] (ha : a ∈ compatibleSectionChartSymbols he t t' hE hF m)
     (hc : ∀ i, Symbol.IsAsymptoticSum (m := fun j : ℕ ↦ m - j)
       (Symbol.inclusion (by simp) (c i).toSymbol)
       (Symbol.weightedAdjointTerm (a i).toSymbol (hg i) (hgi i) (hk i))) :
-    (sectionPatchedQuantizationQuotientEquiv he t' t hF hE hS hφ hψ hfull).symm
-        ⟨Submodule.Quotient.mk Q, Submodule.mem_map_of_mem hQ⟩ =
-      Submodule.Quotient.mk ⟨c,
-        mem_compatibleSectionChartSymbols_of_forall_hasSectionChartFullSymbol he t' t hF hE
-          fun i ↦ HasSectionChartFullSymbol.of_isFormalAdjoint hμ hEI hFI hPQ (hρ i) (hρ0 i)
-            (hμe i) (hg i) (hgi i) (hk i) (hgρ i) (hkρ i) (ha i) (hc i)⟩ :=
-  sectionPatchedQuantizationQuotientEquiv_symm_mk he t' t hF hE hS hφ hψ hfull hQ fun i ↦
-    HasSectionChartFullSymbol.of_isFormalAdjoint hμ hEI hFI hPQ (hρ i) (hρ0 i) (hμe i) (hg i)
-      (hgi i) (hk i) (hgρ i) (hkρ i) (ha i) (hc i)
+    ∃ Q ∈ sectionClassicalPseudodifferentialOperators m,
+      ((sectionPatchedQuantization he t t' hE hF φ ψ a hS).restrictScalars ℝ).IsFormalAdjoint
+        (Q.restrictScalars ℝ) μ ∧
+      ∀ i, HasSectionChartFullSymbol Q (he i) (t' i) (hF i) (t i) (hE i) (c i) := by
+  obtain ⟨Q, hQ, hPQ⟩ := exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint hμ
+    hEI hFI
+      (sectionPatchedQuantization_mem_sectionClassicalPseudodifferentialOperators he t t' hE hF φ ψ
+        a hS)
+  exact ⟨Q, hQ, hPQ, forall_hasSectionChartFullSymbol_of_isFormalAdjoint he t t' hE hF hμ hEI hFI
+    hρ hρ0 hμe hg hgi hk hgρ hkρ
+    (fun i ↦ hasSectionChartFullSymbol_sectionPatchedQuantization he t t' hE hF φ ψ a hS hφ hψ
+      (he i) (hE i) (hF i) fun j ↦ ha j i) hPQ hc⟩
 
 /-- **Patched quantizations between bundles have formal adjoints modulo order `-∞` given by the
 weighted adjoint symbols.** On a σ-compact manifold modelled on `ℝⁿ` with `n ≠ 0`, let the
@@ -575,15 +582,11 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint_a
         (Q.restrictScalars ℝ) μ ∧
       Q - sectionPatchedQuantization he t' t hF hE φ ψ c hS ∈
         sectionSmoothingPseudodifferentialOperators := by
-  obtain ⟨Q, hQ, hPQ⟩ := exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint hμ
-    hEI hFI
-      (sectionPatchedQuantization_mem_sectionClassicalPseudodifferentialOperators he t t' hE hF φ ψ
-        a hS)
-  exact ⟨Q, hQ, hPQ,
-    sub_sectionPatchedQuantization_mem_of_isFormalAdjoint
-      he t t' hE hF hS hφ hψ hμ hEI hFI hρ hρ0 hμe hg hgi hk hgρ hkρ
-      (fun i ↦ hasSectionChartFullSymbol_sectionPatchedQuantization he t t' hE hF φ ψ a hS hφ hψ
-        (he i) (hE i) (hF i) fun j ↦ ha j i) hQ hPQ hc⟩
+  obtain ⟨Q, hQ, hPQ, hQc⟩ := exists_isFormalAdjoint_forall_hasSectionChartFullSymbol he t t' hE hF
+    hS hφ hψ hμ hEI hFI hρ hρ0 hμe hg hgi hk hgρ hkρ ha hc
+  exact ⟨Q, hQ, hPQ, (forall_hasSectionChartFullSymbol_iff_sub_sectionPatchedQuantization_mem he t'
+    t hF hE hS hφ hψ hQ (mem_compatibleSectionChartSymbols_of_forall_hasSectionChartFullSymbol he t'
+      t hF hE hQc)).1 hQc⟩
 
 include hS in
 /-- **The chartwise weighted adjoint of a compatible family between bundles is compatible.** On a
@@ -600,15 +603,9 @@ theorem mem_compatibleSectionChartSymbols_of_forall_isAsymptoticSum_weightedAdjo
       (Symbol.inclusion (by simp) (c i).toSymbol)
       (Symbol.weightedAdjointTerm (a i).toSymbol (hg i) (hgi i) (hk i))) :
     c ∈ compatibleSectionChartSymbols he t' t hF hE m := by
-  obtain ⟨Q, -, hPQ⟩ := exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint hμ
-    hEI hFI
-      (sectionPatchedQuantization_mem_sectionClassicalPseudodifferentialOperators he t t' hE hF φ ψ
-        a hS)
-  exact mem_compatibleSectionChartSymbols_of_forall_hasSectionChartFullSymbol he t' t hF hE
-    fun i ↦ HasSectionChartFullSymbol.of_isFormalAdjoint hμ hEI hFI hPQ (hρ i) (hρ0 i) (hμe i)
-      (hg i) (hgi i) (hk i) (hgρ i) (hkρ i)
-      (hasSectionChartFullSymbol_sectionPatchedQuantization he t t' hE hF φ ψ a hS hφ hψ (he i)
-        (hE i) (hF i) fun j ↦ ha j i) (hc i)
+  obtain ⟨Q, -, -, hQc⟩ := exists_isFormalAdjoint_forall_hasSectionChartFullSymbol he t t' hE hF
+    hS hφ hψ hμ hEI hFI hρ hρ0 hμe hg hgi hk hgρ hkρ ha hc
+  exact mem_compatibleSectionChartSymbols_of_forall_hasSectionChartFullSymbol he t' t hF hE hQc
 
 end FormalAdjoint
 

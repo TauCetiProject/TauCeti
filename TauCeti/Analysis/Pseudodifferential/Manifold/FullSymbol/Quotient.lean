@@ -55,8 +55,9 @@ sum of the weighted adjoint expansion of `aᵢ` for the weight `gᵢ`,
 * `sub_patchedQuantization_mem_smoothingPseudodifferentialOperators_of_forall_integral_inner_eq`,
   in the namespace `TauCeti`: if the operator `P` has the full symbols `aᵢ` and `Q` is a formal
   adjoint of `P` for `μ` of order `m`, then `Q - Q(c)` has order `-∞`;
-* `TauCeti.patchedQuantizationQuotientEquiv_symm_mk_of_forall_integral_inner_eq`: in
-  `Ψ^m / Ψ^{-∞}`, the class of `Q` corresponds to the class of the family `c`;
+* `TauCeti.patchedQuantizationQuotientEquiv_symm_mk`, applied to the full symbols
+  `TauCeti.HasChartFullSymbol.of_forall_integral_inner_eq` of `Q`: in `Ψ^m / Ψ^{-∞}`, the class
+  of `Q` corresponds to the class of the family `c`;
 * `exists_mem_classicalPseudodifferentialOperators_forall_integral_inner_eq_and_sub_mem`
   and `mem_compatibleChartSymbols_of_forall_isAsymptoticSum_weightedAdjointTerm`, in the
   namespace `TauCeti`: on a σ-compact manifold of positive dimension, for every compatible
@@ -364,6 +365,20 @@ variable [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
   {a c : ι → ClassicalSymbol n ℂ ℂ m}
 include hμ hρ0 hμe hgρ
 
+omit hφ hψ in
+/-- A formal adjoint `Q` of an operator with the full symbols `aᵢ` has the full symbols `cᵢ` in
+every chart, by the one-chart lemma `TauCeti.HasChartFullSymbol.of_forall_integral_inner_eq`. -/
+private theorem forall_hasChartFullSymbol_of_forall_integral_inner_eq
+    (ha : ∀ i, HasChartFullSymbol P (he i) (a i))
+    (hPQ : ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport u →
+      HasCompactSupport v → ∫ x, inner ℂ (P u x) (v x) ∂μ = ∫ x, inner ℂ (u x) (Q v x) ∂μ)
+    (hc : ∀ i, Symbol.IsAsymptoticSum (m := fun j : ℕ ↦ m - j)
+      (Symbol.inclusion (by simp) (c i).toSymbol)
+      (Symbol.weightedAdjointTerm (a i).toSymbol (hg i) (hgi i) (hg i))) (i : ι) :
+    HasChartFullSymbol Q (he i) (c i) :=
+  HasChartFullSymbol.of_forall_integral_inner_eq hμ (hρ0 i) (hμe i) (hg i) (hgi i) (hgρ i) hPQ
+    (ha i) (hc i)
+
 /-- **Formal adjoints are the patched quantizations of the weighted adjoint symbols.** Let `μ` be
 a measure on `M` with a smooth positive density, reading in each chart `eᵢ` as `ρᵢ(y) dy`, and let
 `gᵢ` be smooth functions on `ℝⁿ` with invertible values which are multiplication by `ρᵢ` on the
@@ -381,34 +396,31 @@ theorem sub_patchedQuantization_mem_smoothingPseudodifferentialOperators_of_fora
       (Symbol.inclusion (by simp) (c i).toSymbol)
       (Symbol.weightedAdjointTerm (a i).toSymbol (hg i) (hgi i) (hg i))) :
     Q - patchedQuantization he φ ψ c hS ∈ smoothingPseudodifferentialOperators := by
-  have hQc (i : ι) : HasChartFullSymbol Q (he i) (c i) :=
-    HasChartFullSymbol.of_forall_integral_inner_eq hμ (hρ0 i) (hμe i) (hg i) (hgi i) (hgρ i) hPQ
-      (ha i) (hc i)
+  have hQc :=
+    forall_hasChartFullSymbol_of_forall_integral_inner_eq he hμ hρ0 hμe hg hgi hgρ ha hPQ hc
   exact
     (forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators
       he hS hφ hψ hQ (mem_compatibleChartSymbols_of_forall_hasChartFullSymbol he hQc)).1 hQc
 
-/-- **The adjoint on operators modulo order `-∞` is the chartwise weighted adjoint.** Under the
-hypotheses of `TauCeti.patchedQuantizationQuotientEquiv`, let `μ` and the weights `gᵢ` be as in
-`sub_patchedQuantization_mem_smoothingPseudodifferentialOperators_of_forall_integral_inner_eq`.
-If `P` has the full symbols `aᵢ` in the charts `eᵢ` and `Q` is a formal adjoint of `P` for `μ` of
-order `m`, then the class of `Q` modulo order `-∞` corresponds to the class of every family
-`cᵢ ∼ ∑ⱼ weightedAdjointTerm aᵢ j` of asymptotic sums of the weighted adjoint expansions. -/
-theorem patchedQuantizationQuotientEquiv_symm_mk_of_forall_integral_inner_eq
-    (ha : ∀ i, HasChartFullSymbol P (he i) (a i)) (hQ : Q ∈ classicalPseudodifferentialOperators m)
-    (hPQ : ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport u →
-      HasCompactSupport v → ∫ x, inner ℂ (P u x) (v x) ∂μ = ∫ x, inner ℂ (u x) (Q v x) ∂μ)
+/-- On a σ-compact manifold of positive dimension, the patched quantization `Q(a)` of a compatible
+family has a formal adjoint `Q` of order `m` with the full symbols `cᵢ` in every chart. -/
+private theorem exists_formalAdjoint_forall_hasChartFullSymbol
+    [SigmaCompactSpace M] [NeZero n] [IsFiniteMeasureOnCompacts μ]
+    (ha : a ∈ compatibleChartSymbols he m)
     (hc : ∀ i, Symbol.IsAsymptoticSum (m := fun j : ℕ ↦ m - j)
       (Symbol.inclusion (by simp) (c i).toSymbol)
       (Symbol.weightedAdjointTerm (a i).toSymbol (hg i) (hgi i) (hg i))) :
-    (patchedQuantizationQuotientEquiv he hS hφ hψ hfull).symm
-        ⟨Submodule.Quotient.mk Q, Submodule.mem_map_of_mem hQ⟩ =
-      Submodule.Quotient.mk ⟨c, mem_compatibleChartSymbols_of_forall_hasChartFullSymbol he
-        fun i ↦ HasChartFullSymbol.of_forall_integral_inner_eq hμ (hρ0 i) (hμe i) (hg i) (hgi i)
-          (hgρ i) hPQ (ha i) (hc i)⟩ :=
-  patchedQuantizationQuotientEquiv_symm_mk he hS hφ hψ hfull hQ fun i ↦
-    HasChartFullSymbol.of_forall_integral_inner_eq hμ (hρ0 i) (hμe i) (hg i) (hgi i) (hgρ i) hPQ
-      (ha i) (hc i)
+    ∃ Q ∈ classicalPseudodifferentialOperators m,
+      (∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport u →
+        HasCompactSupport v → ∫ x, inner ℂ (patchedQuantization he φ ψ a hS u x) (v x) ∂μ =
+          ∫ x, inner ℂ (u x) (Q v x) ∂μ) ∧
+      ∀ i, HasChartFullSymbol Q (he i) (c i) := by
+  obtain ⟨Q, hQ, hPQ, -⟩ :=
+    exists_mem_classicalPseudodifferentialOperators_forall_hasCompactSupport_integral_inner_eq hμ
+      (patchedQuantization_mem_classicalPseudodifferentialOperators he φ ψ a hS)
+  exact ⟨Q, hQ, hPQ, forall_hasChartFullSymbol_of_forall_integral_inner_eq he hμ hρ0 hμe hg hgi hgρ
+    (fun i ↦ hasChartFullSymbol_patchedQuantization he φ ψ a hS hφ hψ (he i) fun j ↦ ha j i) hPQ
+    hc⟩
 
 /-- **Patched quantizations have formal adjoints modulo order `-∞` given by the weighted adjoint
 symbols.** On a σ-compact manifold modelled on `ℝⁿ` with `n ≠ 0`, let `μ` be finite on compact
@@ -429,14 +441,11 @@ theorem exists_mem_classicalPseudodifferentialOperators_forall_integral_inner_eq
         HasCompactSupport v → ∫ x, inner ℂ (patchedQuantization he φ ψ a hS u x) (v x) ∂μ =
           ∫ x, inner ℂ (u x) (Q v x) ∂μ) ∧
       Q - patchedQuantization he φ ψ c hS ∈ smoothingPseudodifferentialOperators := by
-  obtain ⟨Q, hQ, hPQ, -⟩ :=
-    exists_mem_classicalPseudodifferentialOperators_forall_hasCompactSupport_integral_inner_eq hμ
-      (patchedQuantization_mem_classicalPseudodifferentialOperators he φ ψ a hS)
+  obtain ⟨Q, hQ, hPQ, hQc⟩ :=
+    exists_formalAdjoint_forall_hasChartFullSymbol he hS hφ hψ hμ hρ0 hμe hg hgi hgρ ha hc
   exact ⟨Q, hQ, hPQ,
-    sub_patchedQuantization_mem_smoothingPseudodifferentialOperators_of_forall_integral_inner_eq he
-      hS hφ hψ hμ hρ0 hμe hg hgi hgρ
-      (fun i ↦ hasChartFullSymbol_patchedQuantization he φ ψ a hS hφ hψ (he i) fun j ↦ ha j i) hQ
-      hPQ hc⟩
+    (forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators
+      he hS hφ hψ hQ (mem_compatibleChartSymbols_of_forall_hasChartFullSymbol he hQc)).1 hQc⟩
 
 include hS in
 /-- **The chartwise weighted adjoint of a compatible family is compatible.** On a σ-compact
@@ -452,12 +461,9 @@ theorem mem_compatibleChartSymbols_of_forall_isAsymptoticSum_weightedAdjointTerm
       (Symbol.inclusion (by simp) (c i).toSymbol)
       (Symbol.weightedAdjointTerm (a i).toSymbol (hg i) (hgi i) (hg i))) :
     c ∈ compatibleChartSymbols he m := by
-  obtain ⟨Q, -, hPQ, -⟩ :=
-    exists_mem_classicalPseudodifferentialOperators_forall_hasCompactSupport_integral_inner_eq hμ
-      (patchedQuantization_mem_classicalPseudodifferentialOperators he φ ψ a hS)
-  exact mem_compatibleChartSymbols_of_forall_hasChartFullSymbol he fun i ↦
-    HasChartFullSymbol.of_forall_integral_inner_eq hμ (hρ0 i) (hμe i) (hg i) (hgi i) (hgρ i) hPQ
-      (hasChartFullSymbol_patchedQuantization he φ ψ a hS hφ hψ (he i) fun j ↦ ha j i) (hc i)
+  obtain ⟨Q, -, -, hQc⟩ :=
+    exists_formalAdjoint_forall_hasChartFullSymbol he hS hφ hψ hμ hρ0 hμe hg hgi hgρ ha hc
+  exact mem_compatibleChartSymbols_of_forall_hasChartFullSymbol he hQc
 
 end FormalAdjoint
 
