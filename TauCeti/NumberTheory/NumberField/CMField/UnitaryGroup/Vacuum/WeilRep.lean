@@ -72,7 +72,20 @@ open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOn
 open NumberField MeasureTheory Matrix Filter Topology
 open scoped NumberField NumberField.AdeleRing ComplexConjugate
 
-namespace TauCeti.WeilData
+namespace TauCeti
+
+/-- `x` lies in the preimage of the integral vectors `Ôⁿ` under the matrix of `g ∈ G_f` if and
+only if `g • x ∈ Ôⁿ`. -/
+theorem finiteAdelicUnitaryGroup.mem_comap_piIntegralAdeles_iff {E : Type*} [Field E]
+    [NumberField E] [IsCMField E] {n : Type*} [Fintype n] [DecidableEq n]
+    (g : finiteAdelicUnitaryGroup E n) (x : n → 𝔸ᶠ[E]) :
+    x ∈ (piIntegralAdeles (𝓞 E) E n).comap
+        ((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom ↔
+      g • x ∈ piIntegralAdeles (𝓞 E) E n := by
+  rw [AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply,
+    Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec]
+
+namespace WeilData
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ}
@@ -106,18 +119,17 @@ theorem dataWeilRep_projOn {S : Set (HeightOneSpectrum (𝓞 E))} {g : adelicUni
   -- `k` preserves `Ôⁿ` and the measure
   have hpre : (k • · : (n → 𝔸ᶠ[E]) → n → 𝔸ᶠ[E]) ⁻¹' (Ôⁿ : Set (n → 𝔸ᶠ[E])) = Ôⁿ := by
     ext y
-    rw [Set.mem_preimage, SetLike.mem_coe, SetLike.mem_coe, Subgroup.smul_def, Units.smul_def,
-      Matrix.smul_eq_mulVec, ← Matrix.mulVecLin_apply, ← LinearMap.toAddMonoidHom_coe,
-      ← AddSubgroup.mem_comap, comap_piIntegralAdeles_eq_of_mem_range_integralGL
+    rw [Set.mem_preimage, SetLike.mem_coe, SetLike.mem_coe,
+      ← finiteAdelicUnitaryGroup.mem_comap_piIntegralAdeles_iff,
+      comap_piIntegralAdeles_eq_of_mem_range_integralGL
         (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hk)]
   have hmp := finiteAdelicUnitaryGroup.measurePreserving_smul k (finiteVectorMeasure (𝓞 E) E n)
   rw [W.map_projOn (W.dataWeilRep s h₄ h₇ g), projOn_apply, ← hTdef]
   simp_rw [dataWeilRep_finHeisenbergOp, hmove]
   -- `y ↦ k y` is a homeomorphism, with inverse `y ↦ k⁻¹ y`
-  let : ContinuousConstSMul (finiteAdelicUnitaryGroup E n) (n → 𝔸ᶠ[E]) :=
-    ⟨finiteAdelicUnitaryGroup.continuous_const_smul⟩
   conv_lhs => rw [← hpre]
-  exact hmp.setIntegral_preimage_emb (Homeomorph.smul (α := n → 𝔸ᶠ[E]) k).measurableEmbedding
+  exact hmp.setIntegral_preimage_emb
+    (Homeomorph.smul (α := n → 𝔸ᶠ[E]) (k : GL n 𝔸ᶠ[E])).measurableEmbedding
     (fun y ↦ W.finHeisenbergOp s (projectPlaces T y) (W.dataWeilRep s h₄ h₇ g f)) _
 
 /-- If `g ∈ G_f` is `1` outside `S ∪ conj S`, then `P^S ω_V(g) vac = (conj Δ_f(g))⁻¹ · vac`. -/
@@ -242,8 +254,8 @@ theorem dataWeilRep_ofFinite_dataVacuum_eq_finsum (g : finiteAdelicUnitaryGroup 
   generalize hK : (Ôⁿ.comap ((g : GL n 𝔸ᶠ[E]) :
     Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).addSubgroupOf Ôⁿ = K at r hr
   have hmemK (x : Ôⁿ) : x ∈ K ↔ g • (x : n → 𝔸ᶠ[E]) ∈ Ôⁿ := by
-    rw [← hK, AddSubgroup.mem_addSubgroupOf, AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe,
-      Matrix.mulVecLin_apply, Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec]
+    rw [← hK, AddSubgroup.mem_addSubgroupOf,
+      finiteAdelicUnitaryGroup.mem_comap_piIntegralAdeles_iff]
   have hidx : K.index = finiteAdelicUnitaryGroup.relIndexLattice g := by
     rw [← hK, finiteAdelicUnitaryGroup.relIndexLattice_def, AddSubgroup.relIndex]
   let : Fintype (Ôⁿ ⧸ K) := AddSubgroup.fintypeOfIndexNeZero <| by
@@ -265,7 +277,7 @@ theorem dataWeilRep_ofFinite_dataVacuum_eq_finsum (g : finiteAdelicUnitaryGroup 
   have hopen : IsOpen (K : Set Ôⁿ) := by
     rw [show (K : Set Ôⁿ) = (fun x : Ôⁿ ↦ g • (x : n → 𝔸ᶠ[E])) ⁻¹' Ôⁿ from Set.ext hmemK]
     exact (isOpen_piIntegralAdeles _ _ _).preimage
-      ((finiteAdelicUnitaryGroup.continuous_const_smul g).comp continuous_subtypeVal)
+      ((continuous_const_smul (g : GL n 𝔸ᶠ[E])).comp continuous_subtypeVal)
   have hπ : IsLocallyConstant (QuotientAddGroup.mk' K) :=
     (QuotientAddGroup.mk' K).isLocallyConstant_of_isOpen_ker (by rwa [QuotientAddGroup.ker_mk'])
   have hrep (x : Ôⁿ) : W.finHeisenbergOp s (g • (x : n → 𝔸ᶠ[E])) (W.dataVacuum s) =

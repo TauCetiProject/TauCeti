@@ -33,8 +33,6 @@ The action is adapted from the instance `DistribMulAction (New.G E s) (n → �
   `G(s)` acts on `E_∞^ι` and `𝔸_f^ι` through its components, hence on `𝔸^ι` componentwise, and
   the action is continuous componentwise (`instContinuousSMulInfinite`,
   `instContinuousSMulFinite`).
-* `TauCeti.finiteAdelicUnitaryGroup.continuous_const_smul`: each `g ∈ G_f` acts continuously on
-  `𝔸_f^ι`.
 * `TauCeti.infiniteHeisenbergDatum_unitary_smul_smul`,
   `TauCeti.finiteHeisenbergDatum_unitary_smul_smul`: the infinite and finite data are invariant
   under `G_∞(s)` and `G_f`.
@@ -72,13 +70,6 @@ theorem finiteHeisenbergDatum_unitary_smul_smul (t : 𝔸ᶠ[E]) (ht : t ∈ ske
   simp only [Subgroup.smul_def, finiteHeisenbergDatum_apply, Units.smul_def,
     Matrix.smul_eq_mulVec, star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup
       (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 g.property)]
-
-/-- Every element `g` of the finite adelic unitary group `G_f` acts continuously on `𝔸_f^ι`,
-by the matrix `g`. -/
-protected theorem finiteAdelicUnitaryGroup.continuous_const_smul
-    (g : finiteAdelicUnitaryGroup E ι) : Continuous (g • · : (ι → 𝔸ᶠ[E]) → ι → 𝔸ᶠ[E]) := by
-  simp only [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec]
-  fun_prop
 
 namespace adelicUnitaryGroup
 
