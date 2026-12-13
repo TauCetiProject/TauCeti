@@ -70,6 +70,7 @@ theorem grassmannMatrix_def (x : Fin m → Matrix n n C) :
   (rfl)
 
 /-- The entries of the Grassmann matrix: the `(a, b)` entry of `∑ᵢ xᵢ εᵢ` is `∑ᵢ (xᵢ)_{a b} εᵢ`. -/
+@[simp]
 theorem grassmannMatrix_apply (x : Fin m → Matrix n n C) (a b : n) :
     grassmannMatrix x a b =
       ∑ i, algebraMap C (ExteriorAlgebra C (Fin m → C)) (x i a b) *
@@ -84,19 +85,18 @@ private theorem grassmannMatrix_pow_eq_sum_words (x : Fin m → Matrix n n C) (k
         (List.ofFn fun j => x (w j)).prod.map (algebraMap C (ExteriorAlgebra C (Fin m → C))) *
           Matrix.scalar n
             (ExteriorAlgebra.ιMulti C k fun j => (Pi.single (w j) 1 : Fin m → C)) := by
-  set E := ExteriorAlgebra C (Fin m → C)
   -- A scalar matrix commutes with every matrix whose entries come from `C`.
-  have hcomm (M : Matrix n n C) (e : E) :
-      Commute (Matrix.scalar n e) (M.map (algebraMap C E)) := by
+  have hcomm (M : Matrix n n C) (e : ExteriorAlgebra C (Fin m → C)) :
+      Commute (Matrix.scalar n e) (M.map (algebraMap C (ExteriorAlgebra C (Fin m → C)))) := by
     ext a b
     simp [Matrix.scalar_apply, Matrix.diagonal_mul, Matrix.mul_diagonal, Algebra.commutes]
   rw [grassmannMatrix_def, sum_pow_eq_sum_prod_ofFn]
   refine Finset.sum_congr rfl fun w _ => ?_
+  -- Pull the product of the `x`'s apart from the product of the `ε`'s.
   rw [List.ofFn_eq_map, List.prod_map_mul_of_pairwise_commute
-      (List.pairwise_of_forall fun _ _ => hcomm _ _), ← List.ofFn_eq_map, ← List.ofFn_eq_map,
-    ExteriorAlgebra.ιMulti_apply, ← (algebraMap C E).mapMatrix_apply, map_list_prod,
-    map_list_prod, List.map_ofFn, List.map_ofFn]
-  simp only [Function.comp_def, RingHom.mapMatrix_apply]
+    (List.pairwise_of_forall fun _ _ => hcomm _ _)]
+  simp [ExteriorAlgebra.ιMulti_apply, ← RingHom.mapMatrix_apply, map_list_prod, List.ofFn_eq_map,
+    List.map_map, Function.comp_def]
 
 /-- **The powers of the Grassmann matrix.** The `k`-th power of `G = ∑ᵢ xᵢ εᵢ` is
 `∑_s S_k(x ∘ s.orderEmbOfFin _) ε_s`, the sum over the `k`-element subsets `s` of `Fin m`, where
@@ -152,17 +152,24 @@ theorem grassmannMatrix_pow_self (x : Fin m → Matrix n n C) :
   · intro s hs
     exact absurd (Subtype.ext (Finset.eq_univ_of_card _ (by simp [s.prop]))) hs
 
+/-- The trace of `M.map f * scalar e` is `f (trace M) * e`. -/
+private theorem trace_map_mul_scalar {E : Type*} [Ring E] (f : C →+* E) (M : Matrix n n C)
+    (e : E) : Matrix.trace (M.map f * Matrix.scalar n e) = f (Matrix.trace M) * e := by
+  -- Multiplying on the right by a scalar matrix multiplies every entry by `e`.
+  have h : M.map f * Matrix.scalar n e =
+      M.map ((AddMonoidHom.mulRight e).comp f.toAddMonoidHom) := by
+    ext
+    simp [Matrix.scalar_apply, Matrix.mul_diagonal]
+  rw [h]
+  exact (AddMonoidHom.map_trace ((AddMonoidHom.mulRight e).comp f.toAddMonoidHom) M).symm
+
 /-- **The even powers of the Grassmann matrix are traceless.** For `k ≥ 1` the trace of
 `G^{2k}` vanishes, in every characteristic. -/
 theorem trace_grassmannMatrix_pow_two_mul_eq_zero (x : Fin m → Matrix n n C) {k : ℕ}
     (hk : 0 < k) : Matrix.trace (grassmannMatrix x ^ (2 * k)) = 0 := by
   rw [grassmannMatrix_pow, Matrix.trace_sum]
   refine Finset.sum_eq_zero fun s _ => ?_
-  -- The trace of `M.map (algebraMap C E) * scalar e` is `algebraMap C E (trace M) * e`, and
   -- `trace M = 0` for `M = S_{2k}(x ∘ s.orderEmbOfFin _)`.
-  have h := trace_lift_standardPolynomial_eq_zero hk (x ∘ s.val.orderEmbOfFin s.prop)
-  simp only [Matrix.trace, Matrix.diag, Matrix.scalar_apply, Matrix.mul_diagonal, Matrix.map_apply,
-    ← Finset.sum_mul, ← map_sum] at h ⊢
-  rw [h, map_zero, zero_mul]
+  rw [trace_map_mul_scalar, trace_lift_standardPolynomial_eq_zero hk, map_zero, zero_mul]
 
 end TauCeti
