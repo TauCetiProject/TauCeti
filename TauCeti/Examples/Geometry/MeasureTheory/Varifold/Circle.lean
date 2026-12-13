@@ -9,6 +9,9 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Measure
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import TauCeti.MeasureTheory.Function.AreaFormula.Circle
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.InnerProductSpace.Calculus
 

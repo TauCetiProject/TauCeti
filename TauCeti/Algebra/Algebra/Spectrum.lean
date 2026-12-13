@@ -70,14 +70,15 @@ can only shrink spectra relative to `Φ`. -/
 theorem spectrum_apply_subset_of_ker_le {G C : Type*} [Ring C] [Algebra R C] [FunLike G A C]
     [AlgHomClass G R A C] (Φ : F)
     (hUnits : ∀ a : A, IsUnit (Φ a) → ∃ b : A, IsUnit b ∧ Φ b = Φ a)
-    (χ : G) (hχ : RingHom.ker Φ ≤ RingHom.ker χ) (a : A) :
+    (χ : G) (hχ : RingHom.ker (Φ : A →+* B) ≤ RingHom.ker (χ : A →+* C)) (a : A) :
     spectrum R (χ a) ⊆ spectrum R (Φ a) := by
   intro r hr
   rw [spectrum.mem_iff] at hr ⊢
   intro h
   obtain ⟨b, hb, hbΦ⟩ := hUnits (algebraMap R A r - a) (by simpa [AlgHomClass.commutes] using h)
-  have hk : b - (algebraMap R A r - a) ∈ RingHom.ker χ := hχ (by simp [RingHom.mem_ker, hbΦ])
-  rw [RingHom.mem_ker, map_sub, sub_eq_zero] at hk
+  have hk : b - (algebraMap R A r - a) ∈ RingHom.ker (χ : A →+* C) :=
+    hχ (by simp [RingHom.mem_ker, hbΦ])
+  rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, sub_eq_zero] at hk
   exact hr (by simpa [hk, AlgHomClass.commutes] using hb.map χ)
 
 /-- A scalar-valued homomorphism killing the kernel takes its value in the image spectrum
@@ -86,7 +87,7 @@ theorem apply_mem_spectrum_of_ker_le {R A B F G : Type*} [CommRing R] [Nontrivia
     [Algebra R A] [Ring B] [Algebra R B] [FunLike F A B] [AlgHomClass F R A B] [FunLike G A R]
     [AlgHomClass G R A R] (Φ : F)
     (hUnits : ∀ a : A, IsUnit (Φ a) → ∃ b : A, IsUnit b ∧ Φ b = Φ a)
-    (χ : G) (hχ : RingHom.ker Φ ≤ RingHom.ker χ) (a : A) :
+    (χ : G) (hχ : RingHom.ker (Φ : A →+* B) ≤ RingHom.ker (χ : A →+* R)) (a : A) :
     χ a ∈ spectrum R (Φ a) :=
   spectrum_apply_subset_of_ker_le Φ hUnits χ hχ a (by simp [spectrum.mem_iff])
 

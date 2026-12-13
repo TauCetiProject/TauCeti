@@ -521,7 +521,7 @@ theorem exists_eLpNorm_halfWavePropagator_fourierMultiplierCLM_le {ψ : E → �
       Lp.fourierMultiplierCLM F (σ.toLp ∞) f := by
     rw [halfWavePropagator_def]
     refine phasePropagator_fourierMultiplierCLM_apply_of_ae_eq _ t ?_ f
-    filter_upwards [hm, σ.coeFn_toLp ∞] with ξ h₁ h₂
+    filter_upwards [hm, σ.coeFn_toLp ENNReal.top_ne_zero] with ξ h₁ h₂
     rw [h₂, h₁, hσ]
   rw [hop]
   refine σ.eLpNorm_fourierMultiplierCLM_toLp_top_le (fun z ↦ ?_) hf
@@ -562,7 +562,8 @@ theorem exists_eLpNorm_halfWavePropagator_comp_fourierMultiplierCLM_apply_adjoin
     have hpos : ENNReal.ofReal ((C + 1) * ((2 : ℝ) ^ j) ^ Module.finrank ℝ E *
         (1 + 2 ^ j * |s - t|) ^ (-((Module.finrank ℝ E : ℝ) - 1) / 2)) ≠ 0 :=
       (ENNReal.ofReal_pos.2 (by positivity)).ne'
-    rw [top_unique (not_lt.1 (memLp_iff.not.1 hg)), ENNReal.mul_top hpos]
+    rw [top_unique (not_lt.1 ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).not.1 hg)),
+      ENNReal.mul_top hpos]
     exact le_top
 
 end TauCeti
