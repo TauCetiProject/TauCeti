@@ -143,7 +143,7 @@ theorem codingMin_le_codingMin_add_norm_sub (g h : C(I, ℝ)) (s t : I) :
     codingMin g s t ≤ codingMin h s t + ‖g - h‖ := by
   obtain ⟨r, hr, hhr⟩ := exists_mem_uIcc_eq_codingMin h s t
   have hgh := (g - h).apply_le_norm r
-  rw [ContinuousMap.sub_apply] at hgh
+  rw [sub_apply] at hgh
   linarith [codingMin_le g hr]
 
 /-- `d_g(s, t)` is `4`-Lipschitz in `g` for the uniform norm. -/
@@ -155,7 +155,7 @@ theorem abs_codingDist_sub_codingDist_le (g h : C(I, ℝ)) (s t : I) :
   have ht' := (h - g).apply_le_norm t
   have h₁ := codingMin_le_codingMin_add_norm_sub g h s t
   have h₂ := codingMin_le_codingMin_add_norm_sub h g s t
-  rw [ContinuousMap.sub_apply] at hs hs' ht ht'
+  rw [sub_apply] at hs hs' ht ht'
   rw [norm_sub_rev] at hs' ht' h₂
   rw [abs_le, codingDist_def, codingDist_def]
   constructor <;> linarith
@@ -245,8 +245,8 @@ theorem continuous_proj (g : C(I, ℝ)) : Continuous (proj g) := by
     (CompactSpace.uniformContinuous_of_continuous g.continuous) (ε / 3) (by positivity)
   refine ⟨δ, hδ, fun {s t} hst ↦ ?_⟩
   have hdist {r r' : I} (hr : r ∈ uIcc s t) (hr' : r' ∈ uIcc s t) : dist r r' ≤ dist s t :=
-    Real.dist_le_of_mem_uIcc ((Subtype.mono_coe _).mapsTo_uIcc hr)
-      ((Subtype.mono_coe _).mapsTo_uIcc hr')
+    Real.dist_le_of_mem_uIcc ((Subtype.val_monotone _).mapsTo_uIcc hr)
+      ((Subtype.val_monotone _).mapsTo_uIcc hr')
   have hle {r r' : I} (hr : r ∈ uIcc s t) (hr' : r' ∈ uIcc s t) : g r ≤ g r' + ε / 3 := by
     linarith [Real.sub_le_dist (g r) (g r'), hg ((hdist hr hr').trans_lt hst)]
   rw [dist_proj]
