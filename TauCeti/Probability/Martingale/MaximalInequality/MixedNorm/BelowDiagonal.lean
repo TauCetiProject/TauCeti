@@ -62,7 +62,8 @@ pairing `TauCeti.MeasureTheory.exists_sum_eq_lintegral_sum_condLExp_mul_eq`, bui
 `TauCeti.exists_mul_eLpNorm_sum_lt_eLpNorm_sum_condLExp`, applied in each coordinate. The test
 functions are `φₖ = N ^ (p - 1) wₖ` for the weights `wₖ` that norm `(Nₖ)ₖ` in `ℓ^q`
 (`ENNReal.sum_mul_rpow_sub_one_mul_inv_eq`), so `∑ₖ φₖ Nₖ = N ^ p` and the `ℓ^{q'}` norm of
-`(φₖ)ₖ` is at most `N ^ (p - 1)`, with `q' = q / (q - 1)` and `p' = p / (p - 1)`. Hölder's
+`(φₖ)ₖ` is at most `N ^ (p - 1)`, with `q' = q / (q - 1)` and `p' = p / (p - 1)`
+(`ENNReal.sum_rpow_mul_mul_eq`, `ENNReal.sum_rpow_mul_rpow_le`). Hölder's
 inequality and the dual inequality at `q' ≤ p'` then bound `∫ N ^ p` by `p' ‖G‖ₚ ‖N‖ₚ ^ (p - 1)`,
 and the finite factor `‖N‖ₚ ^ (p - 1)` cancels. Monotone convergence passes to countable families
 and an unbounded past.
@@ -182,51 +183,6 @@ private theorem lintegral_sum_mul_sum_condLExp_le {t : Finset κ} {s : Finset ι
               lintegral_congr fun ω ↦ by rw [← ENNReal.rpow_mul, one_div_mul_eq_div]
           _ ≤ _ := hdual
 
-omit [LinearOrder ι] in
-/-- The test vector `φₖ = X ^ (p - 1) wₖ`, built from the weights `wₖ` that norm a finite family
-`x` in `ℓ^q` (`ENNReal.sum_mul_rpow_sub_one_mul_inv_eq`), pairs with `x` to `X ^ p`, where
-`X = (∑ₖ xₖ ^ q) ^ (1 / q)` is finite. -/
-private theorem sum_rpow_mul_mul_eq (t : Finset κ) (x : κ → ℝ≥0∞) {p q : ℝ} (hp : 1 ≤ p)
-    (hq : 1 < q) (hx : ∑ k ∈ t, x k ^ q ≠ ∞) :
-    ∑ k ∈ t, ((∑ j ∈ t, x j ^ q) ^ q⁻¹) ^ (p - 1) *
-        (x k ^ (q - 1) * ((∑ j ∈ t, x j ^ q) ^ (1 / (q / (q - 1))))⁻¹) * x k =
-      ((∑ j ∈ t, x j ^ q) ^ q⁻¹) ^ p := by
-  have hqq' : q.HolderConjugate (q / (q - 1)) :=
-    (Real.holderConjugate_iff_eq_conjExponent hq).2 rfl
-  have h := ENNReal.sum_mul_rpow_sub_one_mul_inv_eq (s := t) (f := x) hqq' hx
-  rw [one_div q] at h
-  set X := (∑ j ∈ t, x j ^ q) ^ q⁻¹
-  have hXp := ENNReal.rpow_add_of_nonneg (x := X) 1 (p - 1) zero_le_one (by linarith)
-  rw [add_sub_cancel, ENNReal.rpow_one] at hXp
-  rw [hXp, mul_comm, ← h, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun k _ ↦ by ring
-
-omit [LinearOrder ι] in
-/-- The test vector `φₖ = X ^ (p - 1) wₖ` of `sum_rpow_mul_mul_eq` has `ℓ^{q'}` norm at most
-`X ^ (p - 1)`, for the conjugate exponents `q' = q / (q - 1)` and `p' = p / (p - 1)`:
-`(∑ₖ φₖ ^ q') ^ (p' / q') ≤ X ^ p`. -/
-private theorem sum_rpow_mul_rpow_le (t : Finset κ) (x : κ → ℝ≥0∞) {p q : ℝ} (hp : 1 < p)
-    (hq : 1 < q) :
-    (∑ k ∈ t, (((∑ j ∈ t, x j ^ q) ^ q⁻¹) ^ (p - 1) *
-        (x k ^ (q - 1) * ((∑ j ∈ t, x j ^ q) ^ (1 / (q / (q - 1))))⁻¹)) ^ (q / (q - 1))) ^
-        (p / (p - 1) / (q / (q - 1))) ≤ ((∑ j ∈ t, x j ^ q) ^ q⁻¹) ^ p := by
-  have hpp' : p.HolderConjugate (p / (p - 1)) :=
-    (Real.holderConjugate_iff_eq_conjExponent hp).2 rfl
-  have hqq' : q.HolderConjugate (q / (q - 1)) :=
-    (Real.holderConjugate_iff_eq_conjExponent hq).2 rfl
-  set X := (∑ j ∈ t, x j ^ q) ^ q⁻¹
-  rw [Finset.sum_congr rfl fun k _ ↦ ENNReal.mul_rpow_of_nonneg (X ^ (p - 1)) _
-    hqq'.symm.nonneg, ← Finset.mul_sum]
-  calc ((X ^ (p - 1)) ^ (q / (q - 1)) * ∑ k ∈ t,
-        (x k ^ (q - 1) * ((∑ j ∈ t, x j ^ q) ^ (1 / (q / (q - 1))))⁻¹) ^ (q / (q - 1))) ^
-          (p / (p - 1) / (q / (q - 1)))
-      ≤ ((X ^ (p - 1)) ^ (q / (q - 1)) * 1) ^ (p / (p - 1) / (q / (q - 1))) := by
-        gcongr
-        exact ENNReal.sum_rpow_sub_one_mul_inv_rpow_le_one hqq'
-    _ = X ^ p := by
-        rw [mul_one, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
-          mul_div_cancel₀ _ hqq'.symm.ne_zero, hpp'.sub_one_mul_conj]
-
 /-- The duality step of Doob's inequality in `Lᵖ(ℓ^q)` below the diagonal: where
 `N = (∑ₖ (⨆ᵢ E[g k | ℱ i]) ^ q) ^ (1 / q)` is finite almost everywhere,
 `∫ N ^ p ≤ p' ‖G‖ₚ (∫ N ^ p) ^ (1 - 1 / p)` with `G = (∑ₖ g k ^ q) ^ (1 / q)`. -/
@@ -257,7 +213,7 @@ private theorem lintegral_rpow_sum_iSup_condLExp_rpow_le_mul {t : Finset κ} {s 
   calc I ≤ ∫⁻ ω, ∑ k ∈ t, N ω ^ (p - 1) *
         (Nk k ω ^ (q - 1) * ((∑ j ∈ t, Nk j ω ^ q) ^ (1 / q'))⁻¹) * Nk k ω ∂μ :=
         lintegral_mono_ae (hfin.mono fun ω hω ↦
-          (sum_rpow_mul_mul_eq t (Nk · ω) hp.le hq hω).ge)
+          (ENNReal.sum_rpow_mul_mul_eq t (Nk · ω) hp.le hq hω).ge)
     _ = ∫⁻ ω, ∑ k ∈ t, g k ω * ∑ i ∈ s, μ⁻[a k i | ℱ i] ω ∂μ := heq
     _ ≤ J ^ (1 / p) * (ENNReal.ofReal p' ^ p' *
           ∫⁻ ω, (∑ k ∈ t, (∑ i ∈ s, a k i ω) ^ q') ^ (p' / q') ∂μ) ^ (1 / p') :=
@@ -266,7 +222,7 @@ private theorem lintegral_rpow_sum_iSup_condLExp_rpow_le_mul {t : Finset κ} {s 
         gcongr
         refine lintegral_mono fun ω ↦ ?_
         rw [Finset.sum_congr rfl fun k hk ↦ by rw [congrFun (hsum k hk) ω]]
-        exact sum_rpow_mul_rpow_le t (Nk · ω) hp hq
+        exact ENNReal.sum_rpow_mul_rpow_le t (Nk · ω) hp hq
     _ = _ := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
           mul_one_div_cancel hpp'.symm.ne_zero, ENNReal.rpow_one, one_div, one_div,
