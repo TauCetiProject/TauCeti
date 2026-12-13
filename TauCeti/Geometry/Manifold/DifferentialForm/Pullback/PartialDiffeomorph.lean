@@ -123,15 +123,15 @@ theorem mpullback_symm_trans_trans_apply (φ : PartialDiffeomorph K I X M ∞)
 
 /-- **Pulling back along a composite with a conformal factor.** If a partial diffeomorphism `Ψ`
 pulls `α'` back to `c • β` at `φ x`, then `φ.trans Ψ` pulls `α'` back at `x` to `c` times the
-pullback of `β` along `φ`, for every point `x` of its source. -/
-theorem mpullback_trans_apply_eq_smul (φ : PartialDiffeomorph K I X M ∞)
-    (Ψ : PartialDiffeomorph I I' M M' ∞) {x : X} (hx : x ∈ (φ.trans Ψ).source)
+pullback of `β` along `φ`, for every point `x` of its source. The partial diffeomorphisms need only
+be `Cⁿ` for some `n ≠ 0`. -/
+theorem mpullback_trans_apply_eq_smul {n : WithTop ℕ∞} (φ : PartialDiffeomorph K I X M n)
+    (Ψ : PartialDiffeomorph I I' M M' n) (hn : n ≠ 0) {x : X} (hx : x ∈ (φ.trans Ψ).source)
     {α' : RoughForm I' M' F k} {β : RoughForm I M F k} {c : ℝ}
     (h : mpullback I I' Ψ α' (φ x) = c • β (φ x)) :
     mpullback K I' (φ.trans Ψ) α' x = c • mpullback K I φ β x := by
   rw [trans_source] at hx
-  rw [coe_trans, mpullback_comp_at (φ.mdifferentiableAt (by simp) hx.1)
-    (Ψ.mdifferentiableAt (by simp) hx.2)]
+  rw [coe_trans, mpullback_comp_at (φ.mdifferentiableAt hn hx.1) (Ψ.mdifferentiableAt hn hx.2)]
   ext v
   simp [mpullback_apply, h]
 

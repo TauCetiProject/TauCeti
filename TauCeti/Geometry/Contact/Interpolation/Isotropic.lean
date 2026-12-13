@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Contact.Interpolation
 public import TauCeti.Geometry.Contact.Hamiltonian.PrescribedLinearization
+import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
 import TauCeti.Geometry.Contact.Flat
 import TauCeti.Geometry.Contact.Pullback
 import TauCeti.Geometry.Contact.Gray.Stationary
@@ -114,26 +115,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] [TopologicalSpace Q]
   [ChartedSpace H' Q] [IsManifold J ∞ Q]
   {α₀ α₁ : SmoothForm I M ℝ 1}
-
-omit [FiniteDimensional ℝ E] in
-/-- Let `G' = K G` for a family `G` of operators on `E`, and let `P` be a projection with
-`P (G τ (P w)) = G τ (P w)`. Then `A u = G (1 - u) ∘ P + (1 - P)` solves `A' = (-K (1 - u) ∘ P) A`.
--/
-private theorem hasDerivAt_comp_add_one_sub {G K : ℝ → E →L[ℝ] E} {P : E →L[ℝ] E}
-    (hG : ∀ τ, HasDerivAt G ((K τ).comp (G τ)) τ) (hPP : ∀ w, P (P w) = P w)
-    (hGP : ∀ τ w, P (G τ (P w)) = G τ (P w)) (u : ℝ) :
-    HasDerivAt (fun u ↦ (G (1 - u)).comp P + (1 - P))
-      (((-K (1 - u)).comp P).comp ((G (1 - u)).comp P + (1 - P))) u := by
-  have h₁ : HasDerivAt (fun u ↦ G (1 - u)) (-(K (1 - u)).comp (G (1 - u))) u := by
-    have h := (hG (1 - u)).scomp u ((hasDerivAt_id u).const_sub 1)
-    rw [neg_one_smul] at h
-    exact h
-  refine ((h₁.clm_comp (hasDerivAt_const u P)).add_const (1 - P)).congr_deriv ?_
-  ext w
-  -- Evaluate both operators at `w`; `simp` does not unfold the applications of these composites.
-  change -(K (1 - u) (G (1 - u) (P w))) + G (1 - u) 0 =
-    -(K (1 - u) (P (G (1 - u) (P w) + (w - P w))))
-  rw [map_zero, add_zero, map_add, map_sub, hGP, hPP, sub_self, add_zero]
 
 /-! ### The correcting flow of Gray's isotopy -/
 
@@ -395,11 +376,12 @@ private theorem exists_trans_grayPartialDiffeomorph (i : SmoothEmbedding J I ∞
           e • (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val (Γ x) :=
       ⟨_, Real.exp_pos _, mpullback_grayPartialDiffeomorph_apply hc
         ((PartialDiffeomorph.trans_source Γ Θ ▸ hx).2)⟩
-    exact ⟨e * g, mul_pos he hg, by rw [Γ.mpullback_trans_apply_eq_smul Θ hx hΘx, hΓx, smul_smul]⟩
+    exact ⟨e * g, mul_pos he hg, by
+      rw [Γ.mpullback_trans_apply_eq_smul Θ (by simp) hx hΘx, hΓx, smul_smul]⟩
   · have hΘq := mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq_smul hc
       (hx q) 0 1
     rw [← hΘ, ← hΓfix q] at hΘq
-    rw [Γ.mpullback_trans_apply_eq_smul Θ (hsrc q) hΘq, hΓi]
+    rw [Γ.mpullback_trans_apply_eq_smul Θ (by simp) (hsrc q) hΘq, hΓi]
   · -- At `i q`, the differential of `Γ.trans Θ` is `dφ_{0,1} ∘ dφ_{1,0} = dφ_{1,1} = 1` on
     -- `ker α₀`.
     rw [PartialDiffeomorph.mfderiv_trans Γ Θ (by simp) (hsrc q)]

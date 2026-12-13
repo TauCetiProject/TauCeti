@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Shift
 
 /-!
 # Linear images of curves
@@ -15,7 +16,9 @@ A curve whose derivative on a closed interval is killed by a continuous linear m
 image under that map on that interval. The derivative of the image of a curve under a continuous
 linear equivalence is the image of its derivative, with no differentiability hypothesis. The
 `HasDerivAt` chain rule for a continuous linear map applied to a curve holds in seminormed spaces.
-Bordering a curve of operators by fixed maps differentiates through the curve.
+Bordering a curve of operators by fixed maps differentiates through the curve. Running a solution
+`G` of the operator ODE `G' = K G` backwards in time and extending it off the range of a projection
+`P` by `1 - P` gives a solution of another operator ODE.
 
 ## Main results
 
@@ -29,6 +32,8 @@ Bordering a curve of operators by fixed maps differentiates through the curve.
   continuous linear map into a Hausdorff space.
 * `HasDerivAt.clm_prod_coprod_const`: the derivative of the bordered operators
   `(e, w) ↦ (T(t) e + σ w, q (e, w))` of a curve of operators `T`, for fixed `σ` and `q`.
+* `TauCeti.hasDerivAt_comp_add_one_sub`: if `G' = K G` and the projection `P` preserves the values
+  of `G` on its range, then `A u = G (1 - u) ∘ P + (1 - P)` solves `A' = (-K (1 - u) ∘ P) A`.
 -/
 
 public section
@@ -106,3 +111,21 @@ theorem HasDerivAt.clm_prod_coprod_const {𝕜 G H V W : Type*} [NontriviallyNor
     ext x <;> simp [hΦ, D]
   rw [hC, ← hΦ]
   exact (Φ.hasFDerivAt.comp_hasDerivAt t₀ hT).add_const D
+
+/-- Let `G' = K G` for a family `G` of operators on `E`, and let `P` be a projection with
+`P (G τ (P w)) = G τ (P w)`. Then `A u = G (1 - u) ∘ P + (1 - P)` solves `A' = (-K (1 - u) ∘ P) A`.
+-/
+theorem TauCeti.hasDerivAt_comp_add_one_sub {𝕜 V : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] {G K : 𝕜 → V →L[𝕜] V} {P : V →L[𝕜] V}
+    (hG : ∀ τ, HasDerivAt G ((K τ).comp (G τ)) τ) (hPP : ∀ w, P (P w) = P w)
+    (hGP : ∀ τ w, P (G τ (P w)) = G τ (P w)) (u : 𝕜) :
+    HasDerivAt (fun u ↦ (G (1 - u)).comp P + (1 - P))
+      (((-K (1 - u)).comp P).comp ((G (1 - u)).comp P + (1 - P))) u := by
+  have h₁ : HasDerivAt (fun u ↦ G (1 - u)) (-(K (1 - u)).comp (G (1 - u))) u :=
+    (hG (1 - u)).comp_const_sub 1 u
+  refine ((h₁.clm_comp (hasDerivAt_const u P)).add_const (1 - P)).congr_deriv ?_
+  ext w
+  -- Evaluate both operators at `w`; `simp` does not unfold the applications of these composites.
+  change -(K (1 - u) (G (1 - u) (P w))) + G (1 - u) 0 =
+    -(K (1 - u) (P (G (1 - u) (P w) + (w - P w))))
+  rw [map_zero, add_zero, map_add, map_sub, hGP, hPP, sub_self, add_zero]
