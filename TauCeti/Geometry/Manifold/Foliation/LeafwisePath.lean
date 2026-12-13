@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiff.Curve
 public import TauCeti.Geometry.Manifold.Foliation.Leaf
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
 # Leafwise paths of a foliation
@@ -101,18 +102,6 @@ theorem IsLeafwisePath.mapsTo_leaf (hγ : F.IsLeafwisePath γ) :
     MapsTo γ (Icc 0 1) (F.leaf (γ 0)) :=
   fun _ ht ↦ mem_leaf.2 (hγ.sameLeaf (left_mem_Icc.2 zero_le_one) ht)
 
-/-- Leafwise paths depend only on their values on `[0, 1]`. -/
-theorem IsLeafwisePath.congr (hγ : F.IsLeafwisePath γ) {γ' : ℝ → M}
-    (hγγ' : EqOn γ' γ (Icc 0 1)) : F.IsLeafwisePath γ' := by
-  refine .of_contMDiffOn (hγ.contMDiffOn.congr hγγ') fun t ht ↦ ?_
-  have hv : curveVelocityWithin I γ' (Icc 0 1) t = curveVelocityWithin I γ (Icc 0 1) t := by
-    rw [curveVelocityWithin_apply, curveVelocityWithin_apply,
-      mfderivWithin_congr hγγ' (hγγ' ht)]
-    -- Both velocities live in the tangent space at `γ' t = γ t`.
-    rfl
-  rw [hv, hγγ' ht]
-  exact hγ.curveVelocityWithin_mem ht
-
 /-- **Being a leafwise path is a local property on `[0, 1]`.** A curve which agrees near every
 parameter of `[0, 1]`, within `[0, 1]`, with some leafwise path is a leafwise path. -/
 theorem isLeafwisePath_of_forall_eventuallyEq {c : ℝ → M}
@@ -130,6 +119,11 @@ theorem isLeafwisePath_of_forall_eventuallyEq {c : ℝ → M}
     rw [hv, hct]
     exact hγ.curveVelocityWithin_mem ht
   exact .of_contMDiffOn (fun t ht ↦ (key t ht).1) fun t ht ↦ (key t ht).2
+
+/-- Leafwise paths depend only on their values on `[0, 1]`. -/
+theorem IsLeafwisePath.congr (hγ : F.IsLeafwisePath γ) {γ' : ℝ → M}
+    (hγγ' : EqOn γ' γ (Icc 0 1)) : F.IsLeafwisePath γ' :=
+  isLeafwisePath_of_forall_eventuallyEq fun _ _ ↦ ⟨γ, hγ, eventuallyEq_nhdsWithin_of_eqOn hγγ'⟩
 
 variable (F) in
 /-- A constant path is leafwise. -/
@@ -152,20 +146,9 @@ theorem IsLeafwisePath.comp (hγ : F.IsLeafwisePath γ) {φ : ℝ → ℝ}
 
 /-- The reverse `t ↦ γ (1 - t)` of a leafwise path is leafwise. -/
 theorem IsLeafwisePath.reverse (hγ : F.IsLeafwisePath γ) :
-    F.IsLeafwisePath fun t ↦ γ (1 - t) := by
-  have hmaps : MapsTo (fun t : ℝ ↦ 1 - t) (Icc 0 1) (Icc 0 1) := fun t ht ↦
-    ⟨sub_nonneg.2 ht.2, sub_le_self _ ht.1⟩
-  refine .of_contMDiffOn
-    (hγ.contMDiffOn.comp (contDiff_const.sub contDiff_id).contMDiff.contMDiffOn hmaps)
-    fun t ht ↦ ?_
-  have hderiv : HasDerivWithinAt (fun t : ℝ ↦ 1 - t) (-1) (Icc 0 1) t :=
-    ((hasDerivAt_id t).const_sub 1).hasDerivWithinAt
-  have hv := curveVelocityWithin_comp (γ := γ) hderiv hmaps
-    (hγ.contMDiffOn.mdifferentiableOn one_ne_zero _ (hmaps ht))
-    (uniqueDiffOn_Icc zero_lt_one t ht)
-  rw [Function.comp_def] at hv
-  rw [hv]
-  exact Submodule.smul_mem _ _ (hγ.curveVelocityWithin_mem (hmaps ht))
+    F.IsLeafwisePath fun t ↦ γ (1 - t) :=
+  hγ.comp (φ := fun t ↦ 1 - t) (contDiff_const.sub contDiff_id).contDiffOn
+    fun _ ht ↦ ⟨sub_nonneg.2 ht.2, sub_le_self _ ht.1⟩
 
 /-- The reverse `t ↦ γ (1 - t)` of a curve is a leafwise path exactly when the curve is. -/
 @[simp]
@@ -181,7 +164,7 @@ theorem IsLeafwisePath.curveConcatIcc {γ₁ γ₂ : ℝ → M} (h₁ : F.IsLeaf
   -- Near every parameter, the concatenation is a reparametrization of `γ₁` or of `γ₂` by a
   -- smooth map of `ℝ` into `[0, 1]`.
   have hmaps (a : ℝ → ℝ) : MapsTo (fun s ↦ Real.smoothTransition (a s)) (Icc 0 1) (Icc 0 1) :=
-    fun _ _ ↦ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
+    fun _ _ ↦ Real.smoothTransition.mem_Icc _
   refine isLeafwisePath_of_forall_eventuallyEq fun t _ ↦ ?_
   rcases lt_or_ge t (2 / 3) with ht | ht
   · exact ⟨γ₁ ∘ fun s ↦ Real.smoothTransition (3 * s),

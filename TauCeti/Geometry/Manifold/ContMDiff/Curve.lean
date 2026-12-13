@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Analysis.Calculus.ContDiff.IntervalExtension
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.ExtChartAt
 
 /-!
@@ -156,12 +157,10 @@ theorem curveConcatIcc_one : curveConcatIcc γ₁ γ₂ 1 = γ₂ 1 := by
 /-- The concatenation of two curves only depends on their values on `[0, 1]`. -/
 theorem curveConcatIcc_congr {γ₁' γ₂' : ℝ → X} (h₁ : EqOn γ₁ γ₁' (Icc 0 1))
     (h₂ : EqOn γ₂ γ₂' (Icc 0 1)) : curveConcatIcc γ₁ γ₂ = curveConcatIcc γ₁' γ₂' := by
-  have hmem (s : ℝ) : Real.smoothTransition s ∈ Icc (0 : ℝ) 1 :=
-    ⟨Real.smoothTransition.nonneg s, Real.smoothTransition.le_one s⟩
   ext t
   rcases le_or_gt t 2⁻¹ with ht | ht
-  · rw [curveConcatIcc_of_le ht, curveConcatIcc_of_le ht, h₁ (hmem _)]
-  · rw [curveConcatIcc_of_lt ht, curveConcatIcc_of_lt ht, h₂ (hmem _)]
+  · rw [curveConcatIcc_of_le ht, curveConcatIcc_of_le ht, h₁ (Real.smoothTransition.mem_Icc _)]
+  · rw [curveConcatIcc_of_lt ht, curveConcatIcc_of_lt ht, h₂ (Real.smoothTransition.mem_Icc _)]
 
 /-- If `γ₁` ends where `γ₂` starts, their concatenation agrees before time `2/3` with `γ₁`
 reparametrized by `t ↦ Real.smoothTransition (3 * t)`. -/
@@ -188,8 +187,7 @@ theorem _root_.ContinuousOn.curveConcatIcc [TopologicalSpace X] {Z : Type*} [Top
     (hg : ContinuousOn (Function.uncurry g) (U ×ˢ Icc 0 1)) (hfg : ∀ z ∈ U, f z 1 = g z 0) :
     ContinuousOn (fun p : Z × ℝ ↦ TauCeti.curveConcatIcc (f p.1) (g p.1) p.2) (U ×ˢ univ) := by
   have hmaps (a : ℝ → ℝ) : MapsTo (fun p : Z × ℝ ↦ (p.1, Real.smoothTransition (a p.2)))
-      (U ×ˢ univ) (U ×ˢ Icc 0 1) := fun p hp ↦
-    ⟨hp.1, Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
+      (U ×ˢ univ) (U ×ˢ Icc 0 1) := fun p hp ↦ ⟨hp.1, Real.smoothTransition.mem_Icc _⟩
   have hcont {a : ℝ → ℝ} (ha : Continuous a) :
       Continuous fun p : Z × ℝ ↦ (p.1, Real.smoothTransition (a p.2)) :=
     continuous_fst.prodMk (Real.smoothTransition.continuous.comp (ha.comp continuous_snd))
@@ -245,9 +243,8 @@ theorem _root_.ContMDiffOn.curveConcatIcc {n : ℕ∞} {γ₁ γ₂ : ℝ → M}
     (h : γ₁ 1 = γ₂ 0) : ContMDiff 𝓘(ℝ, ℝ) I n (TauCeti.curveConcatIcc γ₁ γ₂) := by
   have hρ : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) n Real.smoothTransition :=
     Real.smoothTransition.contDiff.contMDiff
-  have hmem (s : ℝ) : Real.smoothTransition s ∈ Icc (0 : ℝ) 1 :=
-    ⟨Real.smoothTransition.nonneg s, Real.smoothTransition.le_one s⟩
-  exact ContMDiff.curveConcat (y := γ₁ 1) (hγ₁.comp_contMDiff hρ hmem) (hγ₂.comp_contMDiff hρ hmem)
+  exact ContMDiff.curveConcat (y := γ₁ 1) (hγ₁.comp_contMDiff hρ Real.smoothTransition.mem_Icc)
+    (hγ₂.comp_contMDiff hρ Real.smoothTransition.mem_Icc)
     (fun _ ht ↦ by rw [Function.comp_apply, Real.smoothTransition.one_of_one_le ht])
     (fun _ ht ↦ by rw [Function.comp_apply, Real.smoothTransition.zero_of_nonpos ht, h])
 
