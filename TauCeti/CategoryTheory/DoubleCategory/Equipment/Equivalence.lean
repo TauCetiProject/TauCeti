@@ -19,8 +19,10 @@ property along equivalences of pseudo double categories:
 1. **Transport along retracts and equivalences**: if `D` is a tight retract of an equipment `E`
    through a normal lax double functor `G : LaxDoubleFunctor E D`, and every tight isomorphism in
    `D` has a companion (equivalently `(srcTgt D).IsIsofibration`), then `D` is an equipment
-   (`TauCeti.IsEquipment.of_retract_normalLax`, `TauCeti.IsEquipment.of_equivalence`,
-   `TauCeti.IsEquipment.of_equivalence_of_isIsofibration`).
+   (`TauCeti.IsEquipment.of_retract_normalLax`,
+   `CategoryTheory.Bicategory.Equivalence.isEquipment`,
+   `CategoryTheory.Bicategory.Equivalence.isEquipment_of_isIsofibration`, and
+   `CategoryTheory.Bicategory.Equivalence.isEquipment_iff`).
 2. **Fiberwise equivalence criterion for equipments**: a pseudo double functor `F : D ⟶ E`
    between equipments is part of an equivalence in `DblCat` (equivalently in `EquipCat`) iff its
    tight functor `F.toFunctor` is an equivalence and every hom-category functor
@@ -89,46 +91,56 @@ theorem IsEquipment.of_retract_normalLax
     let ⟨C⟩ := hiso e.symm; ⟨C.toConjointInv e.symm⟩
   exact IsEquipment.of_hasCompanions_hasConjoints
 
+end Transport
+
+end TauCeti
+
+namespace CategoryTheory.Bicategory.Equivalence
+
+open TauCeti
+
 /-- Transport `HasCompanions` backwards along an equivalence in `DblCat` when every tight
 isomorphism in the source has a companion. -/
-theorem HasCompanions.of_equivalence {D E : DblCat.{u, v, w, x}} (e : Bicategory.Equivalence D E)
+theorem hasCompanions {D E : DblCat.{u, v, w, x}} (e : Bicategory.Equivalence D E)
     [HasCompanions E] (hiso : ∀ {a b : D} (i : a ≅ b), Nonempty (Companion i.hom)) :
     HasCompanions D :=
   HasCompanions.of_retract_normalLax e.hom.toFunctor e.inv.toLax e.toTight.unitIso hiso
 
 /-- Transport `HasConjoints` backwards along an equivalence in `DblCat` when every tight
 isomorphism in the source has a conjoint. -/
-theorem HasConjoints.of_equivalence {D E : DblCat.{u, v, w, x}} (e : Bicategory.Equivalence D E)
+theorem hasConjoints {D E : DblCat.{u, v, w, x}} (e : Bicategory.Equivalence D E)
     [HasConjoints E] (hiso : ∀ {a b : D} (i : a ≅ b), Nonempty (Conjoint i.hom)) :
     HasConjoints D :=
   HasConjoints.of_retract_normalLax e.hom.toFunctor e.inv.toLax e.toTight.unitIso hiso
 
 /-- Transport `IsEquipment` backwards along an equivalence in `DblCat` when every tight
 isomorphism in the source has a companion (Shulman [Sh, §7]). -/
-theorem IsEquipment.of_equivalence {D E : DblCat.{u, v, w, x}} (e : Bicategory.Equivalence D E)
+theorem isEquipment {D E : DblCat.{u, v, w, x}} (e : Bicategory.Equivalence D E)
     [IsEquipment E] (hiso : ∀ {a b : D} (i : a ≅ b), Nonempty (Companion i.hom)) :
     IsEquipment D :=
   IsEquipment.of_retract_normalLax e.hom.toFunctor e.inv.toLax e.toTight.unitIso hiso
 
 /-- Transport `IsEquipment` backwards along an equivalence in `DblCat` when `srcTgt D` is an
 isofibration. -/
-theorem IsEquipment.of_equivalence_of_isIsofibration {D E : DblCat.{u, v, w, x}}
+theorem isEquipment_of_isIsofibration {D E : DblCat.{u, v, w, x}}
     (e : Bicategory.Equivalence D E) [IsEquipment E]
     [(PseudoDoubleCategory.srcTgt.{u, v, w, x} D).IsIsofibration] : IsEquipment D :=
-  IsEquipment.of_equivalence e
-    ((isIsofibration_srcTgt_iff_nonempty_companion_iso D).mp inferInstance)
+  e.isEquipment ((isIsofibration_srcTgt_iff_nonempty_companion_iso D).mp inferInstance)
 
 /-- Across an equivalence in `DblCat` between pseudo double categories whose `srcTgt` functors are
 isofibrations, one is an equipment iff the other is. -/
-theorem isEquipment_iff_of_equivalence {D E : DblCat.{u, v, w, x}}
+theorem isEquipment_iff {D E : DblCat.{u, v, w, x}}
     (e : Bicategory.Equivalence D E)
     [(PseudoDoubleCategory.srcTgt.{u, v, w, x} D).IsIsofibration]
     [(PseudoDoubleCategory.srcTgt.{u, v, w, x} E).IsIsofibration] :
     IsEquipment D ↔ IsEquipment E :=
-  ⟨fun _ => IsEquipment.of_equivalence_of_isIsofibration e.symm,
-    fun _ => IsEquipment.of_equivalence_of_isIsofibration e⟩
+  ⟨fun _ => e.symm.isEquipment_of_isIsofibration, fun _ => e.isEquipment_of_isIsofibration⟩
 
-end Transport
+end CategoryTheory.Bicategory.Equivalence
+
+namespace TauCeti
+
+open CategoryTheory PseudoDoubleCategoryStruct PseudoDoubleCategory
 
 /-! ### Shulman's equivalence criterion -/
 

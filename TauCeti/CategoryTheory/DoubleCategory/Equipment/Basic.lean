@@ -39,11 +39,12 @@ and conjoints, and passing to the tight opposite `Dᵒᵖ` dualizes condition (1
   `TauCeti.Companion.ofExtension`, and `TauCeti.Conjoint.ofExtension`: extraction of companions
   and conjoints from restrictions and extensions of loose identities.
 * `TauCeti.IsEquipment`: the equipment typeclass (`HasCompanions D` and `HasConjoints D`).
-* `TauCeti.isEquipment_iff_isFibered_srcTgt`, `TauCeti.isEquipment_iff_isFibered_srcTgt_op`,
-  `TauCeti.isFibered_srcTgt_iff_isFibered_srcTgt_op`,
-  `TauCeti.isIsofibration_srcTgt_iff_nonempty_companion_iso`, and
-  `TauCeti.isIsofibration_srcTgt_iff_nonempty_conjoint_iso`: Shulman's fibration and
-  isofibration characterizations of equipments.
+* `TauCeti.isEquipment_iff_isFibered_srcTgt`, `TauCeti.isEquipment_iff_isFibered_srcTgt_op`, and
+  `TauCeti.isFibered_srcTgt_iff_isFibered_srcTgt_op`: Shulman's fibration characterizations of
+  equipments.
+* `TauCeti.isIsofibration_srcTgt_iff_nonempty_companion_iso` and
+  `TauCeti.isIsofibration_srcTgt_iff_nonempty_conjoint_iso`: characterization of when `srcTgt D`
+  is an isofibration in terms of companions or conjoints of tight isomorphisms.
 * `TauCeti.IsEquipment.restrict`, `TauCeti.IsEquipment.extend`, and the canonical globular
   isomorphisms comparing chosen companions and conjoints with restrictions and extensions of loose
   identities.

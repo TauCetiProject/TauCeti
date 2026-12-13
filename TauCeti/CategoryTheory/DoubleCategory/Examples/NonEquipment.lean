@@ -347,8 +347,7 @@ theorem isEquivalence_fromTerminal_toFunctor : fromTerminal.toFunctor.IsEquivale
     ((Functor.const ExtraLoose).obj (⟨()⟩ : Discrete PUnit.{1}))
     (NatIso.ofComponents (fun _ => eqToIso (Subsingleton.elim _ _))
       (fun _ => Subsingleton.elim _ _))
-    (NatIso.ofComponents (fun _ => Codiscrete.iso _ _)
-      (fun _ => Subsingleton.elim _ _))).isEquivalence_functor
+    Codiscrete.natIso).isEquivalence_functor
 
 private theorem loose_left_val (m : Loose left left) : m.val = false := by
   by_contra h
@@ -361,10 +360,7 @@ theorem isEquivalence_fromTerminal_mapHomFunctor (a b : Discrete PUnit.{1}) :
     (fromTerminal.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence := by
   let F := fromTerminal.toPrelaxDoubleFunctor.mapHomFunctor a b
   let G : LooseHom (fromTerminal.obj a) (fromTerminal.obj b) ⥤ LooseHom a b :=
-    { obj _ := PUnit.unit
-      map _ := PUnit.unit
-      map_id _ := rfl
-      map_comp _ _ := rfl }
+    (Functor.const _).obj (PUnit.unit : LooseHom a b)
   let η : 𝟭 (LooseHom a b) ≅ F ⋙ G :=
     NatIso.ofComponents (fun _ =>
       { hom := PUnit.unit

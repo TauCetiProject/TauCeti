@@ -33,7 +33,7 @@ categories in the strict `2`-category `DblCat` [Sh, Theorem 7.8]:
 * `TauCeti.DblCat.CompatibleEquivalences.toFiberCompatibleEquivalence` and
   `TauCeti.DblCat.CompatibleEquivalences.ofFiberCompatibleEquivalence`: conversion between
   `CompatibleEquivalences F` and `Functor.CompatibleEquivalence` between `srcTgt D` and
-  `srcTgt E`, together with `TauCeti.DblCat.isEquivalence_mapHomFunctor_of_equivalence` and
+  `srcTgt E`, together with `CategoryTheory.Bicategory.Equivalence.isEquivalence_mapHomFunctor` and
   `TauCeti.DblCat.exists_equivalence_hom_eq_iff_of_isPreFibered` (the fiberwise equivalence
   criterion for prefibered pseudo double categories with isofibration `srcTgt`).
 
@@ -728,6 +728,28 @@ theorem toEquivalence_toCompatibleEquivalences (e : Bicategory.Equivalence D E) 
           (heq_of_eq e.toLooseArrow_counitIso_hom)))
   exact Bicategory.Equivalence.ext C.toEquivalence_hom hinv hunit hcounit
 
+/-- If `e : Bicategory.Equivalence D E` has source whose `srcTgt D` is an isofibration (for
+instance, when `D` is an equipment), then `e.hom` induces equivalences on all globular
+hom-categories `LooseHom a b` (Shulman [Sh, Proposition 7.7]). -/
+theorem isEquivalence_mapHomFunctor (e : Bicategory.Equivalence D E)
+    [(PseudoDoubleCategory.srcTgt.{u, v, w, x} D).IsIsofibration] (a b : D) :
+    (e.hom.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence := by
+  have hF : e.toCompatibleEquivalences.toFiberCompatibleEquivalence.equiv.functor =
+      e.hom.toPrelaxDoubleFunctor.mapLooseArrow := by
+    rw [DblCat.CompatibleEquivalences.toFiberCompatibleEquivalence_equiv,
+      e.toCompatibleEquivalences_looseArrow, e.toLooseArrow_functor]
+  have hf : (e.toCompatibleEquivalences.tight.prod e.toCompatibleEquivalences.tight).functor =
+      e.hom.toFunctor.prod e.hom.toFunctor := by
+    rw [e.toCompatibleEquivalences_tight, CategoryTheory.Equivalence.prod_functor,
+      e.toTight_functor]
+  have hsq := CategoryTheory.Functor.Fiber.isEquivalence_mapSquare_of_eq
+    (w₁ := e.toCompatibleEquivalences.toFiberCompatibleEquivalence.functor_comp)
+    (w₂ := e.hom.toPrelaxDoubleFunctor.mapLooseArrow_comp_srcTgt)
+    hF hf (a, b)
+    (e.toCompatibleEquivalences.toFiberCompatibleEquivalence.isEquivalence_mapSquare (a, b))
+  exact (PrelaxDoubleFunctor.isEquivalence_mapSquare_iff_isEquivalence_mapHomFunctor
+    e.hom.toPrelaxDoubleFunctor a b).mp hsq
+
 end CategoryTheory.Bicategory.Equivalence
 
 namespace TauCeti.DblCat
@@ -781,28 +803,6 @@ theorem exists_equivalence_hom_eq_iff_nonempty_compatibleEquivalences (F : D ⟶
     (∃ e : Bicategory.Equivalence D E, e.hom = F) ↔ Nonempty (CompatibleEquivalences F) :=
   ⟨fun ⟨e, he⟩ => ⟨he ▸ e.toCompatibleEquivalences⟩,
     fun ⟨C⟩ => ⟨C.toEquivalence, C.toEquivalence_hom⟩⟩
-
-/-- If `e : Bicategory.Equivalence D E` has source whose `srcTgt D` is an isofibration (for
-instance, when `D` is an equipment), then `e.hom` induces equivalences on all globular
-hom-categories `LooseHom a b` (Shulman [Sh, Proposition 7.7]). -/
-theorem isEquivalence_mapHomFunctor_of_equivalence (e : Bicategory.Equivalence D E)
-    [(PseudoDoubleCategory.srcTgt.{u, v, w, x} D).IsIsofibration] (a b : D) :
-    (e.hom.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence := by
-  have hF : e.toCompatibleEquivalences.toFiberCompatibleEquivalence.equiv.functor =
-      e.hom.toPrelaxDoubleFunctor.mapLooseArrow := by
-    rw [CompatibleEquivalences.toFiberCompatibleEquivalence_equiv,
-      e.toCompatibleEquivalences_looseArrow, e.toLooseArrow_functor]
-  have hf : (e.toCompatibleEquivalences.tight.prod e.toCompatibleEquivalences.tight).functor =
-      e.hom.toFunctor.prod e.hom.toFunctor := by
-    rw [e.toCompatibleEquivalences_tight, CategoryTheory.Equivalence.prod_functor,
-      e.toTight_functor]
-  have hsq := CategoryTheory.Functor.Fiber.isEquivalence_mapSquare_of_eq
-    (w₁ := e.toCompatibleEquivalences.toFiberCompatibleEquivalence.functor_comp)
-    (w₂ := e.hom.toPrelaxDoubleFunctor.mapLooseArrow_comp_srcTgt)
-    hF hf (a, b)
-    (e.toCompatibleEquivalences.toFiberCompatibleEquivalence.isEquivalence_mapSquare (a, b))
-  exact (PrelaxDoubleFunctor.isEquivalence_mapSquare_iff_isEquivalence_mapHomFunctor
-    e.hom.toPrelaxDoubleFunctor a b).mp hsq
 
 /-- General fibered equivalence criterion in `DblCat`: when `srcTgt D` is prefibered and both
 `srcTgt D` and `srcTgt E` are isofibrations, a pseudo double functor `F : D ⟶ E` is the forward
