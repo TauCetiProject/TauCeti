@@ -48,8 +48,7 @@ private theorem zetaZeroMult_mul_re_one_sub_div_sub_one_pow_eq (n : ℕ) (ρ : �
 zeros of the completed Riemann zeta function. -/
 theorem summable_zetaZeroMult_mul_re_one_sub_div_sub_one_pow (n : ℕ) :
     Summable fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) * (1 - (ρ / (ρ - 1)) ^ n).re :=
-  summable_mul_re_one_sub_div_sub_one_pow
-    summable_zetaZeroMult_mul_one_add_abs_re_div_one_add_norm_sq n
+  summable_zetaZeroMult_mul_one_add_abs_re_div_one_add_norm_sq.mul_re_one_sub_div_sub_one_pow n
 
 /-- The multiplicity-weighted real parts of `1 - (1 - 1 / ρ) ^ n` sum absolutely over the zeros of
 the completed Riemann zeta function. -/

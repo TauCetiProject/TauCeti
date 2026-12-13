@@ -115,7 +115,7 @@ private theorem abs_re_one_sub_dilation_pow_le {r : ℝ} (hr : 1 ≤ r) {z : ℂ
 
 include hs in
 /-- The Bombieri–Lagarias real-part sums converge absolutely for every natural exponent. -/
-theorem summable_mul_re_one_sub_div_sub_one_pow (n : ℕ) :
+theorem _root_.Summable.mul_re_one_sub_div_sub_one_pow (n : ℕ) :
     Summable fun z : ℂ ↦ (m z : ℝ) * (1 - (z / (z - 1)) ^ n).re := by
   refine ((summable_errorWeight hs).mul_left ((n : ℝ) ^ 2 * 2 ^ n)).of_norm_bounded_eventually ?_
   filter_upwards [(finite_support_inter_ball hs 1).eventually_cofinite_notMem] with z hz
@@ -137,13 +137,13 @@ private theorem tsum_le_of_dilation_gap (s : Finset ℂ) {r M : ℝ} (hr : 1 ≤
     (∑' z, (m z : ℝ) * (1 - (z / (z - 1)) ^ n).re) ≤
       (∑ z ∈ s, (m z : ℝ)) * (1 - M ^ n / 2) +
       (n : ℝ) ^ 2 * r ^ n * ∑' z : {z // z ∉ s}, (m z : ℝ) * errorWeight z := by
-  rw [← (summable_mul_re_one_sub_div_sub_one_pow hs n).sum_add_tsum_subtype_compl s, Finset.sum_mul,
+  rw [← (hs.mul_re_one_sub_div_sub_one_pow n).sum_add_tsum_subtype_compl s, Finset.sum_mul,
     ← tsum_mul_left]
   refine add_le_add (Finset.sum_le_sum fun z hz ↦ ?_) ?_
   · simp only [sub_re, one_re]
     gcongr
     exact hphase z hz
-  · refine ((summable_mul_re_one_sub_div_sub_one_pow hs n).subtype _).tsum_le_tsum (fun z ↦ ?_)
+  · refine ((hs.mul_re_one_sub_div_sub_one_pow n).subtype _).tsum_le_tsum (fun z ↦ ?_)
       (((summable_errorWeight hs).subtype _).mul_left _)
     by_cases hm : m z = 0
     · simp [hm]
@@ -169,7 +169,7 @@ private theorem frequently_tsum_neg_of_maximal_dilation (s : Finset ℂ) {r M : 
       (div_nonneg (zero_le_one.trans hr.le) hM₀.le) ((div_lt_one hM₀).mpr hrM)
     simpa using (hi.const_mul A).add (ht.mul_const C)
   have hsmall := hlim.eventually_lt_const (half_pos hmass)
-  have hrec := Complex.frequently_mul_norm_pow_le_re_pow (fun z : s ↦ z / (z - 1))
+  have hrec := frequently_mul_norm_pow_le_re_pow (fun z : s ↦ z / (z - 1))
     (c := 1 / 2) (by norm_num)
   refine (hrec.and_eventually hsmall).mono fun n ⟨hn, htail⟩ ↦ ?_
   have hphase (z : ℂ) (hz : z ∈ s) : M ^ n / 2 ≤ ((z / (z - 1)) ^ n).re := by
@@ -192,7 +192,7 @@ theorem bombieriLagarias (m : ℂ → ℕ) (h₁ : m 1 = 0)
       ((∀ z, m z ≠ 0 → z.re ≤ 1 / 2) ↔
         ∀ n : ℕ, 0 ≤ ∑' z, (m z : ℝ) * (1 - (z / (z - 1)) ^ n).re) := by
   classical
-  refine ⟨summable_mul_re_one_sub_div_sub_one_pow hs, ?_, ?_⟩
+  refine ⟨hs.mul_re_one_sub_div_sub_one_pow, ?_, ?_⟩
   · intro h n
     refine tsum_nonneg fun z ↦ ?_
     rcases eq_or_ne (m z) 0 with hm | hm
