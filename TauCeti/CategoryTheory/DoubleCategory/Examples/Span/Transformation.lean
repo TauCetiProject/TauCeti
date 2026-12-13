@@ -281,20 +281,6 @@ private theorem prelax_eqToHom_comp_comp_eqToHom_of_hom
     (fun m ↦ cell_heq_of_hom_eq rfl rfl ?_ ?_ (hloose m).symm) <;>
     exact InducedCategory.hom_ext (eq_of_heq (happ _)).symm
 
-private theorem pseudo_eq_eqToHom_comp_comp_eqToHom_of_oplax
-    {F₁ F₂ G₁ G₂ : PseudoDoubleFunctor (SpanDbl C) (SpanDbl E)}
-    {F₁' F₂' G₁' G₂' : OplaxDoubleFunctor (SpanDbl C) (SpanDbl E)}
-    (hF : F₁ = F₂) (hG : G₂ = G₁) (hF' : F₁' = F₂') (hG' : G₂' = G₁')
-    {σ : F₁ ⟶ G₁} {τ : F₂ ⟶ G₂} {σ' : F₁' ⟶ G₁'} {τ' : F₂' ⟶ G₂'}
-    (hσ : HEq σ.toPrelaxTightTrans σ'.toPrelaxTightTrans)
-    (hτ : HEq τ.toPrelaxTightTrans τ'.toPrelaxTightTrans)
-    (h : σ' = eqToHom hF' ≫ τ' ≫ eqToHom hG') :
-    σ = eqToHom hF ≫ τ ≫ eqToHom hG := by
-  subst hF hG hF' hG'
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at h ⊢
-  subst h
-  exact LaxTightTrans.ext_toPrelax (eq_of_heq (hσ.trans hτ.symm))
-
 /-- Left whiskering of natural transformations corresponds to left whiskering of oplax span tight
 transformations up to the strict composition equality `mapOplax_comp`. -/
 @[simp]
@@ -349,17 +335,17 @@ theorem mapPseudoNatTrans_whiskerLeft (F : C ⥤ D) {G H : D ⥤ E} (α : G ⟶ 
       eqToHom (mapPseudo_comp F G) ≫
         PseudoDoubleFunctor.whiskerLeft (mapPseudo F) (mapPseudoNatTrans α) ≫
         eqToHom (mapPseudo_comp F H).symm := by
-  refine pseudo_eq_eqToHom_comp_comp_eqToHom_of_oplax
-    (mapPseudo_comp F G) (mapPseudo_comp F H).symm
-    (mapOplax_comp F G) (mapOplax_comp F H).symm
-    (heq_of_eq (mapPseudoNatTrans_toPrelaxTightTrans _)) ?_
-    (mapNatTrans_whiskerLeft F α)
-  rw [PseudoDoubleFunctor.whiskerLeft_toPrelaxTightTrans,
-    OplaxTightTrans.whiskerLeft_toPrelaxTightTrans, mapPseudoNatTrans_toPrelaxTightTrans]
-  exact congr_arg_heq
-    (fun K : PrelaxDoubleFunctor (SpanDbl C) (SpanDbl D) ↦
-      PrelaxTightTrans.whiskerLeft K (mapNatTrans α).toPrelaxTightTrans)
-    (by simp)
+  apply LaxTightTrans.ext_toPrelax
+  have h := congrArg (fun τ ↦ τ.toPrelaxTightTrans) (mapNatTrans_whiskerLeft F α)
+  simp only [OplaxTightTrans.comp_toPrelaxTightTrans,
+    OplaxTightTrans.eqToHom_toPrelaxTightTrans,
+    OplaxTightTrans.whiskerLeft_toPrelaxTightTrans] at h
+  simp only [PseudoDoubleFunctor.comp_toPrelaxTightTrans,
+    PseudoDoubleFunctor.eqToHom_toPrelaxTightTrans,
+    PseudoDoubleFunctor.whiskerLeft_toPrelaxTightTrans,
+    mapPseudoNatTrans_toPrelaxTightTrans]
+  -- Both `mapPseudo` and `mapOplax` have underlying prelax double functor `mapPrelax`.
+  exact h
 
 /-- Right whiskering of natural transformations between pullback-preserving functors corresponds
 to right whiskering of pseudo span tight transformations. -/
@@ -371,17 +357,17 @@ theorem mapPseudoNatTrans_whiskerRight {F G : C ⥤ D} (α : F ⟶ G) (H : D ⥤
       eqToHom (mapPseudo_comp F H) ≫
         PseudoDoubleFunctor.whiskerRight (mapPseudoNatTrans α) (mapPseudo H) ≫
         eqToHom (mapPseudo_comp G H).symm := by
-  refine pseudo_eq_eqToHom_comp_comp_eqToHom_of_oplax
-    (mapPseudo_comp F H) (mapPseudo_comp G H).symm
-    (mapOplax_comp F H) (mapOplax_comp G H).symm
-    (heq_of_eq (mapPseudoNatTrans_toPrelaxTightTrans _)) ?_
-    (mapNatTrans_whiskerRight α H)
-  rw [PseudoDoubleFunctor.whiskerRight_toPrelaxTightTrans,
-    OplaxTightTrans.whiskerRight_toPrelaxTightTrans, mapPseudoNatTrans_toPrelaxTightTrans]
-  exact congr_arg_heq
-    (fun K : PrelaxDoubleFunctor (SpanDbl D) (SpanDbl E) ↦
-      PrelaxTightTrans.whiskerRight (mapNatTrans α).toPrelaxTightTrans K)
-    (by simp)
+  apply LaxTightTrans.ext_toPrelax
+  have h := congrArg (fun τ ↦ τ.toPrelaxTightTrans) (mapNatTrans_whiskerRight α H)
+  simp only [OplaxTightTrans.comp_toPrelaxTightTrans,
+    OplaxTightTrans.eqToHom_toPrelaxTightTrans,
+    OplaxTightTrans.whiskerRight_toPrelaxTightTrans] at h
+  simp only [PseudoDoubleFunctor.comp_toPrelaxTightTrans,
+    PseudoDoubleFunctor.eqToHom_toPrelaxTightTrans,
+    PseudoDoubleFunctor.whiskerRight_toPrelaxTightTrans,
+    mapPseudoNatTrans_toPrelaxTightTrans]
+  -- Both `mapPseudo` and `mapOplax` have underlying prelax double functor `mapPrelax`.
+  exact h
 
 end Whiskering
 
