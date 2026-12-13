@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Quintet.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Comap
 public import Mathlib.CategoryTheory.SingleObj
+public import Mathlib.CategoryTheory.IsoCat
 public import Mathlib.Algebra.Ring.Nat
 public import Mathlib.Tactic.NormNum
 
@@ -132,43 +133,29 @@ noncomputable def swapCat : Cat.{0, 0} ≃ Cat.{0, 0} :=
   letI := Classical.decEq Cat.{0, 0}
   Equiv.swap natCategory emptyCat
 
-private theorem swapCat_functor_comp_inverse :
-    (Equivalence.induced swapCat).functor ⋙ (Equivalence.induced swapCat).inverse =
-      𝟭 (InducedCategory Cat.{0, 0} swapCat) := by
-  refine CategoryTheory.Functor.ext (fun X ↦ by simp [Equivalence.induced]) (fun X Y f ↦ ?_)
-  apply InducedCategory.hom_ext
-  rw [InducedCategory.comp_hom, InducedCategory.comp_hom,
-    InducedCategory.eqToHom_hom, InducedCategory.eqToHom_hom]
-  simp [Equivalence.induced]
-
-private theorem swapCat_inverse_comp_functor :
-    (Equivalence.induced swapCat).inverse ⋙ (Equivalence.induced swapCat).functor =
-      𝟭 Cat.{0, 0} := by
-  refine CategoryTheory.Functor.ext (fun X ↦ by simp [Equivalence.induced]) (fun X Y f ↦ ?_)
-  simp [Equivalence.induced]
-
 /-- The quintet double category pulled back along the non-identity bijection `swapCat`. -/
 noncomputable abbrev swapQuintet :
     StrictDoubleCategory (InducedCategory Cat.{0, 0} swapCat)
       (inferInstance : Category (InducedCategory Cat.{0, 0} swapCat))
       (inferInstance : Category (InducedCategory Cat.{0, 0} swapCat)) :=
-  (quintet Cat.{0, 0}).comap (Equivalence.induced swapCat).functor
-    (fun f ↦ (Equivalence.induced swapCat).functor.map f)
-    (Equivalence.induced swapCat).functor.map_id
-    (Equivalence.induced swapCat).functor.map_comp
+  (quintet Cat.{0, 0}).comap (InducedCategory.isoCat swapCat).functor
+    (fun f ↦ (InducedCategory.isoCat swapCat).functor.map f)
+    (InducedCategory.isoCat swapCat).functor.map_id
+    (InducedCategory.isoCat swapCat).functor.map_comp
 
 /-- The canonical strict double isomorphism from `swapQuintet` to `quintet Cat.{0, 0}`, acting
 nontrivially on objects (`natCategory ↦ emptyCat`). -/
 noncomputable def swapIso : StrictDoubleIso swapQuintet (quintet Cat.{0, 0}) :=
-  (quintet Cat.{0, 0}).comapIso (Equivalence.induced swapCat).functor
-    (fun f ↦ (Equivalence.induced swapCat).functor.map f)
-    (Equivalence.induced swapCat).functor.map_id
-    (Equivalence.induced swapCat).functor.map_comp
-    (Equivalence.induced swapCat).inverse
-    swapCat_functor_comp_inverse swapCat_inverse_comp_functor
-    (fun f ↦ (Equivalence.induced swapCat).inverse.map f)
-    (Functor.cast_map_eq_of_eq swapCat_functor_comp_inverse)
-    (Functor.cast_map_eq_of_eq swapCat_inverse_comp_functor)
+  (quintet Cat.{0, 0}).comapIso (InducedCategory.isoCat swapCat).functor
+    (fun f ↦ (InducedCategory.isoCat swapCat).functor.map f)
+    (InducedCategory.isoCat swapCat).functor.map_id
+    (InducedCategory.isoCat swapCat).functor.map_comp
+    (InducedCategory.isoCat swapCat).inverse
+    (InducedCategory.isoCat swapCat).unit_eq.symm
+    (InducedCategory.isoCat swapCat).counit_eq
+    (fun f ↦ (InducedCategory.isoCat swapCat).inverse.map f)
+    (Functor.cast_map_eq_of_eq (InducedCategory.isoCat swapCat).unit_eq.symm)
+    (Functor.cast_map_eq_of_eq (InducedCategory.isoCat swapCat).counit_eq)
 
 /-- `swapIso` moves `natCategory` to `emptyCat`, so it is not the identity on objects. -/
 theorem swapIso_hom_obj_natCategory :
@@ -176,22 +163,23 @@ theorem swapIso_hom_obj_natCategory :
   -- Supply `comapIso_hom` explicitly because `StrictBicategory.category Cat` and `Cat.category`
   -- are definitionally equal rather than syntactically equal.
   have hhom : swapIso.hom = (quintet Cat.{0, 0}).comapProjection
-      (Equivalence.induced swapCat).functor
-      (fun f ↦ (Equivalence.induced swapCat).functor.map f)
-      (Equivalence.induced swapCat).functor.map_id
-      (Equivalence.induced swapCat).functor.map_comp :=
+      (InducedCategory.isoCat swapCat).functor
+      (fun f ↦ (InducedCategory.isoCat swapCat).functor.map f)
+      (InducedCategory.isoCat swapCat).functor.map_id
+      (InducedCategory.isoCat swapCat).functor.map_comp :=
     (quintet Cat.{0, 0}).comapIso_hom
-      (Equivalence.induced swapCat).functor
-      (fun f ↦ (Equivalence.induced swapCat).functor.map f)
-      (Equivalence.induced swapCat).functor.map_id
-      (Equivalence.induced swapCat).functor.map_comp
-      (Equivalence.induced swapCat).inverse
-      swapCat_functor_comp_inverse swapCat_inverse_comp_functor
-      (fun f ↦ (Equivalence.induced swapCat).inverse.map f)
-      (Functor.cast_map_eq_of_eq swapCat_functor_comp_inverse)
-      (Functor.cast_map_eq_of_eq swapCat_inverse_comp_functor)
+      (InducedCategory.isoCat swapCat).functor
+      (fun f ↦ (InducedCategory.isoCat swapCat).functor.map f)
+      (InducedCategory.isoCat swapCat).functor.map_id
+      (InducedCategory.isoCat swapCat).functor.map_comp
+      (InducedCategory.isoCat swapCat).inverse
+      (InducedCategory.isoCat swapCat).unit_eq.symm
+      (InducedCategory.isoCat swapCat).counit_eq
+      (fun f ↦ (InducedCategory.isoCat swapCat).inverse.map f)
+      (Functor.cast_map_eq_of_eq (InducedCategory.isoCat swapCat).unit_eq.symm)
+      (Functor.cast_map_eq_of_eq (InducedCategory.isoCat swapCat).counit_eq)
   rw [hhom, comapProjection_obj]
-  simp [Equivalence.induced, swapCat]
+  simp [swapCat]
 
 /-- `swapIso` acts nontrivially on `natCategory`. -/
 theorem swapIso_hom_obj_ne :
