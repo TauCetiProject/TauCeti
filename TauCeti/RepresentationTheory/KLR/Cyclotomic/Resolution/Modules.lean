@@ -231,6 +231,35 @@ theorem unop_reverseOpEquiv_mem_blockCyclotomicRelations {x : QuiverHeckeAlgebra
     rw [MulOpposite.smul_eq_mul_unop, map_mul, unop_mul]
     exact Submodule.smul_mem _ _ hx
 
+/-- Left multiplication by the block algebra preserves the right partial relations. -/
+theorem blockMap_mul_mem_blockCyclotomicRightRelations {x : QuiverHeckeAlgebra P m}
+    (hx : x ∈ blockCyclotomicRightRelations P Λ a n m h) (z : QuiverHeckeAlgebra P n) :
+    blockMap P a n m h z * x ∈ blockCyclotomicRightRelations P Λ a n m h := by
+  have hl := mul_blockMap_mem_blockCyclotomicRelations P Λ a n m h
+    (unop_reverseOpEquiv_mem_blockCyclotomicRelations hx) (unop (reverseOpEquiv P n z))
+  simpa using unop_reverseOpEquiv_mem_blockCyclotomicRightRelations hl
+
+/-- Left multiplication by a dot preserves the right partial relations. -/
+theorem y_mul_mem_blockCyclotomicRightRelations {x : QuiverHeckeAlgebra P m}
+    (hx : x ∈ blockCyclotomicRightRelations P Λ a n m h) (s : Fin m) :
+    y s * x ∈ blockCyclotomicRightRelations P Λ a n m h := by
+  have hl := mul_y_mem_blockCyclotomicRelations P Λ a n m h
+    (unop_reverseOpEquiv_mem_blockCyclotomicRelations hx) s
+  simpa using unop_reverseOpEquiv_mem_blockCyclotomicRightRelations hl
+
+/-- Left multiplication by a polynomial in the dots preserves the right partial relations. -/
+theorem orderedProdEval_y_mul_mem_blockCyclotomicRightRelations {x : QuiverHeckeAlgebra P m}
+    (hx : x ∈ blockCyclotomicRightRelations P Λ a n m h) (p : MvPolynomial (Fin m) k) :
+    orderedProdEval y p * x ∈ blockCyclotomicRightRelations P Λ a n m h := by
+  have hl := mul_orderedProdEval_y_mem_blockCyclotomicRelations P Λ a n m h
+    (unop_reverseOpEquiv_mem_blockCyclotomicRelations hx) p
+  have hp : reverseOpEquiv P m (orderedProdEval y p) = op (orderedProdEval y p) := by
+    rw [← AlgEquiv.toAlgHom_apply, AlgHom.map_orderedProdEval]
+    simp only [Function.comp_def, AlgEquiv.toAlgHom_apply, reverseOpEquiv_y]
+    exact orderedProdEval_op_of_pairwise_commute (fun _ _ _ ↦ commute_y _ _) p
+  simpa only [map_mul, unop_mul, hp, unop_op, reverseOpEquiv_unop_reverseOpEquiv] using
+    unop_reverseOpEquiv_mem_blockCyclotomicRightRelations hl
+
 /-- Left multiplication by a disjoint block preserves the right partial relations. -/
 theorem disjoint_blockMap_mul_mem_blockCyclotomicRightRelations {x : QuiverHeckeAlgebra P m}
     (hx : x ∈ blockCyclotomicRightRelations P Λ a n m h)

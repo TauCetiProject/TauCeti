@@ -458,12 +458,6 @@ private theorem mul_sub_mul_mem_of_generators {l : ℕ}
     rw [map_mul, map_mul, hsplit]
     exact add_mem (Submodule.smul_mem _ _ hb) (hg _ ha b)
 
-/-- The cyclotomic factor commutes with the placement of every sequence idempotent. -/
-theorem commute_cyclotomicFactor_blockMap_e {a l : ℕ} (h : a + l ≤ n + 1)
-    (i : Fin l → I) : Commute (cyclotomicFactor P Λ n) (blockMap P a l (n + 1) h (e i)) := by
-  rw [blockMap_e]
-  exact Commute.sum_right _ _ _ fun j _ ↦ commute_cyclotomicFactor_e j
-
 variable (P Λ n) in
 /-- **The crossing word intertwines the two block placements.** Modulo the relations imposed
 on the initial block, right multiplication by `a^Λ(y₁) ψ₁ ⋯ ψₙ` turns the placement of `Rₙ` on
