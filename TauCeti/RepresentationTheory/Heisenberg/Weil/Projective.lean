@@ -101,13 +101,6 @@ theorem exists_isProjectiveRep_schroedinger (hψ : ψ ≠ 1) :
         A g (B.schroedinger ψ K p f) = B.schroedinger ψ K
           ⟨p.left, ofAdd ((g : (X × Y) ≃ₗ[k] (X × Y)) p.right.toAdd)⟩ (A g f) := by
   let ω : BilinForm k (X × Y) := B.polarizedForm - B.polarizedForm.flip
-  have hsep : ω.SeparatingLeft := by
-    intro v hv
-    have hx : v.1 = 0 := (inferInstance : B.IsPerfPair).separatingLeft _ fun y ↦ by
-      simpa [ω] using hv (0, y)
-    have hy : v.2 = 0 := (inferInstance : B.IsPerfPair).separatingRight _ fun x ↦ by
-      simpa [ω] using hv (x, 0)
-    exact Prod.ext hx hy
   have := IsPerfPair.finite_right B
   -- Present the Schrödinger model, stated for `⅟2 • ω`, as a model of `H(V)`, built on `2⁻¹ • ω`.
   let eH := ω.heisenbergEquivHalfForm
@@ -115,7 +108,8 @@ theorem exists_isProjectiveRep_schroedinger (hψ : ψ ≠ 1) :
   have : Representation.IsIrreducible ((B.schroedinger ψ K).comp eH.toMonoidHom) :=
     (eH.isIrreducible_comp_equiv_iff _).mpr inferInstance
   obtain ⟨A, α, hA, hcov⟩ := BilinForm.IsAlt.exists_isProjectiveRep_heisenberg
-    (isAlt_polarizedForm_sub_flip B) (isUnit_of_invertible (2 : k)).ne_zero hsep hψ
+    (isAlt_polarizedForm_sub_flip B) (isUnit_of_invertible (2 : k)).ne_zero
+    (separatingLeft_polarizedForm_sub_flip (inferInstance : B.IsPerfPair).nondegenerate) hψ
     ((B.schroedinger ψ K).comp eH.toMonoidHom) fun t f ↦ by
       have he : eH (FactorSet.inl _ (ofAdd t)) = FactorSet.inl _ (ofAdd t) := by ext <;> simp [eH]
       rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, he]
