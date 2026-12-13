@@ -53,13 +53,14 @@ structures `ε : R → H`, the quotient `gr⁰ = R / F¹` by the first step of t
 `ker ε` is `H`, since `F¹ = ker ε`. -/
 noncomputable def quotientGammaFiltrationOneEquiv (hε : Function.Surjective ε) :
     R ⧸ Λ.gammaFiltration (RingHom.ker ε) 1 ≃+* H :=
-  (Ideal.quotEquivOfEq (Λ.gammaFiltration_one ε.isLambdaIdeal_ker)).trans
-    (RingHom.quotientKerEquivOfSurjective (f := (ε : R →+* H)) hε)
+  (Ideal.quotEquivOfEq ((Λ.gammaFiltration_one ε.isLambdaIdeal_ker).trans
+    (RingHom.ker_coe_toRingHom ε).symm)).trans
+    (RingHom.quotientKerEquivOfSurjective (f := (ε : R →+* H)) (by simpa using hε))
 
 @[simp]
 theorem quotientGammaFiltrationOneEquiv_mk (hε : Function.Surjective ε) (x : R) :
-    ε.quotientGammaFiltrationOneEquiv hε (Ideal.Quotient.mk _ x) = ε x :=
-  (rfl)
+    ε.quotientGammaFiltrationOneEquiv hε (Ideal.Quotient.mk _ x) = ε x := by
+  simp [quotientGammaFiltrationOneEquiv]
 
 /-- A section `σ` of `ε`, for instance a λ-section, gives the inverse of
 `TauCeti.PreLambdaHom.quotientGammaFiltrationOneEquiv`: `h ↦ σ h mod F¹`. -/
