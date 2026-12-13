@@ -217,7 +217,7 @@ theorem coe_algebraicCharacter_apply_of_coe_eq_algebraMap (k : (K →ₐ[F] E) �
   · simp
   · refine Finset.prod_zpow_eq_zpow_sum_of_isUnit _ ?_ _
     rw [← σ.commutes, ← hu]
-    exact (Units.map (σ : K →* E) u).isUnit
+    exact u.isUnit.map σ
 
 end Semifield
 

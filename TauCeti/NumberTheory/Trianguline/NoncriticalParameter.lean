@@ -262,8 +262,10 @@ theorem isNumericallyNoncriticalTriangulineParameter_unramifiedCharacter_pair_if
     · exact isSmoothCharacter_unramifiedCharacter ℚ_[p] a
     · exact isSmoothCharacter_one
   rw [h, isNumericallyNoncriticalTriangulineParameter_mul_algebraicCharacter_iff (by simp) hχ]
-  have hp : Units.mk0 (p : ℚ_[p]) (NeZero.ne _) = padicPrimeUnit p :=
-    (padicPrimeUnit_eq_mk0 p).symm
+  -- The unramified character `μ_a` sends the prime `p` to `a`.
+  have hμ : unramifiedCharacter ℚ_[p] a (Units.mk0 (p : ℚ_[p]) (NeZero.ne _)) = a := by
+    rw [← padicPrimeUnit_eq_mk0,
+      unramifiedCharacter_apply_of_isUniformizer _ (isUniformizer_padicPrimeUnit p)]
   have hIio : Finset.Iio (0 : Fin 2) = ∅ := by decide
   refine and_congr ?_ ?_
   · refine ⟨fun h ↦ by simpa using h default (Fin.zero_lt_one), fun h _ ↦ ?_⟩
@@ -271,12 +273,10 @@ theorem isNumericallyNoncriticalTriangulineParameter_unramifiedCharacter_pair_if
     fin_cases i
     simpa using h
   · refine ⟨fun h ↦ ?_, fun h τ i j hij ↦ ?_⟩
-    · simpa [hp, hIio,
-        unramifiedCharacter_apply_of_isUniformizer _ (isUniformizer_padicPrimeUnit p)]
+    · simpa [hμ, hIio]
         using h default (i := 0) (j := 1) (Fin.covBy_iff.2 (Order.covBy_add_one 0))
     · fin_cases i <;> fin_cases j <;> simp at hij
-      simpa [hp, hIio,
-        unramifiedCharacter_apply_of_isUniformizer _ (isUniformizer_padicPrimeUnit p)] using h
+      simpa [hμ, hIio] using h
 
 /-- Over `ℚ_p`, the pair `(μ_{p²}, x ^ (-3))`, of Newton–Thorne weights `(0, 3)` and prefix slope
 `2`, is numerically noncritical: `2 < 3 - 0`. -/
