@@ -58,16 +58,27 @@ open CoxeterMatrix.HeckeAlgebra LaurentPolynomial
 
 variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 
+/-- The coefficient `a(u, w)` of `T_u` in `T_(w⁻¹)⁻¹`, over `ℤ[v, v⁻¹]` with the normalized
+parameter `v - v⁻¹`. -/
+private noncomputable def invCoeff (u w : W) : ℤ[T;T⁻¹] :=
+  (basisTw (T 1 - T (-1)) cs).repr (Ring.inverse (Tw (T 1 - T (-1)) cs w⁻¹)) u
+
 /-- The rescaled coefficient `(-1) ^ (ℓ(u) + ℓ(w)) v ^ (ℓ(w) - ℓ(u)) a(u, w)` of `T_u` in
-`T_(w⁻¹)⁻¹`, over `ℤ[v, v⁻¹]` with the normalized parameter `v - v⁻¹`. -/
+`T_(w⁻¹)⁻¹`. -/
 private noncomputable def rCoeff (u w : W) : ℤ[T;T⁻¹] :=
-  (-1) ^ (cs.length u + cs.length w) * T ((cs.length w : ℤ) - cs.length u) *
-    (basisTw (T 1 - T (-1)) cs).repr (Ring.inverse (Tw (T 1 - T (-1)) cs w⁻¹)) u
+  (-1) ^ (cs.length u + cs.length w) * T ((cs.length w : ℤ) - cs.length u) * invCoeff cs u w
 
 variable {cs}
 
+open scoped Classical in
+private theorem invCoeff_of_isRightDescent {w : W} {i : B} (hw : cs.IsRightDescent w i)
+    (u : W) :
+    invCoeff cs u w = invCoeff cs (u * cs.simple i) (w * cs.simple i) -
+      if cs.IsRightDescent u i then 0 else (T 1 - T (-1)) * invCoeff cs u (w * cs.simple i) :=
+  basisTw_repr_inverse_Tw_inv_of_isRightDescent hw u
+
 private theorem rCoeff_one [DecidableEq W] (u : W) : rCoeff cs u 1 = if u = 1 then 1 else 0 := by
-  rw [rCoeff, inv_one, Tw_one, Ring.inverse_one, ← Tw_one _ cs, ← coe_basisTw,
+  rw [rCoeff, invCoeff, inv_one, Tw_one, Ring.inverse_one, ← Tw_one _ cs, ← coe_basisTw,
     Module.Basis.repr_self]
   by_cases h : u = 1
   · subst h; simp
@@ -78,7 +89,7 @@ private theorem rCoeff_descent {u w : W} {i : B} (hw : cs.IsRightDescent w i)
     rCoeff cs u w = rCoeff cs (u * cs.simple i) (w * cs.simple i) := by
   have hwl := cs.isRightDescent_iff.mp hw
   have hul := cs.isRightDescent_iff.mp hu
-  simp only [rCoeff, basisTw_repr_inverse_Tw_inv_of_isRightDescent hw, hu, ↓reduceIte, sub_zero]
+  simp only [rCoeff, invCoeff_of_isRightDescent hw, hu, ↓reduceIte, sub_zero]
   rw [← hwl, ← hul]
   congr 2
   · ring
@@ -90,14 +101,12 @@ private theorem rCoeff_ascent {u w : W} {i : B} (hw : cs.IsRightDescent w i)
       (T 2 - 1) * rCoeff cs u (w * cs.simple i) := by
   have hwl := cs.isRightDescent_iff.mp hw
   have hul := cs.not_isRightDescent_iff.mp hu
-  simp only [rCoeff, basisTw_repr_inverse_Tw_inv_of_isRightDescent hw, hu, ↓reduceIte]
+  simp only [rCoeff, invCoeff_of_isRightDescent hw, hu, ↓reduceIte]
   rw [← hwl, hul]
   generalize cs.length u = m
   generalize cs.length (w * cs.simple i) = n
-  generalize (basisTw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs).repr (Ring.inverse (Tw (T 1 - T (-1)) cs
-    (w * cs.simple i)⁻¹)) (u * cs.simple i) = a
-  generalize (basisTw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs).repr (Ring.inverse (Tw (T 1 - T (-1)) cs
-    (w * cs.simple i)⁻¹)) u = b
+  generalize invCoeff cs (u * cs.simple i) (w * cs.simple i) = a
+  generalize invCoeff cs u (w * cs.simple i) = b
   have e₁ : ((n + 1 : ℕ) : ℤ) - m = ((n : ℤ) - m) + 1 := by push_cast; ring
   have e₂ : (n : ℤ) - ((m + 1 : ℕ) : ℤ) = ((n : ℤ) - m) + -1 := by push_cast; ring
   have hinv : (T 1 * T (-1) : ℤ[T;T⁻¹]) = 1 := by rw [← T_add]; simp
@@ -137,6 +146,12 @@ private theorem toLaurent_expand_rPolynomial (u w : W) :
     toLaurent (expand ℤ 2 (rPolynomial cs u w)) = rCoeff cs u w :=
   (exists_toLaurent_expand_eq_rCoeff u w).choose_spec
 
+/-- An R-polynomial is determined by its rescaled coefficient, since `q ↦ v ^ 2` is injective. -/
+private theorem rPolynomial_eq_iff {u w : W} {p : ℤ[X]} :
+    rPolynomial cs u w = p ↔ rCoeff cs u w = toLaurent (expand ℤ 2 p) := by
+  rw [← toLaurent_expand_rPolynomial]
+  exact (toLaurent_injective.comp (expand_injective two_pos)).eq_iff.symm
+
 variable (cs)
 
 /-- **The R-polynomials in the Hecke algebra.** Over `ℤ[v, v⁻¹]`, with quadratic relation
@@ -147,14 +162,14 @@ theorem basisTw_repr_inverse_Tw_inv (u w : W) :
       (-1) ^ (cs.length u + cs.length w) * T ((cs.length u : ℤ) - cs.length w) *
         toLaurent (expand ℤ 2 (rPolynomial cs u w)) := by
   rw [toLaurent_expand_rPolynomial, rCoeff]
+  change invCoeff cs u w = _
   -- The two signs multiply to an even power of `-1`, and the two powers of `v` cancel.
   generalize cs.length u + cs.length w = k
   have hsign : (-1 : ℤ[T;T⁻¹]) ^ (k + k) = 1 := Even.neg_one_pow ⟨k, rfl⟩
   have hT : T ((cs.length u : ℤ) - cs.length w) * T ((cs.length w : ℤ) - cs.length u) =
       (1 : ℤ[T;T⁻¹]) := by
     rw [← T_add]; simp
-  generalize (basisTw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs).repr
-    (Ring.inverse (Tw (T 1 - T (-1)) cs w⁻¹)) u = a
+  generalize invCoeff cs u w = a
   linear_combination (-a * (-1 : ℤ[T;T⁻¹]) ^ (k + k)) * hT - a * hsign
 
 /-- **Existence of the R-polynomials**: `TauCeti.rPolynomial` satisfies the defining support,
@@ -163,16 +178,15 @@ theorem rConditions_rPolynomial : RConditions cs (rPolynomial cs) := by
   classical
   have hdesc : ∀ u w i, cs.IsRightDescent w i → cs.IsRightDescent u i →
       rPolynomial cs u w = rPolynomial cs (u * cs.simple i) (w * cs.simple i) :=
-    fun u w i hw hu ↦ toLaurent_injective.comp (expand_injective two_pos) <| by
-      simp only [Function.comp_apply, toLaurent_expand_rPolynomial, rCoeff_descent hw hu]
+    fun u w i hw hu ↦ rPolynomial_eq_iff.mpr <| by
+      rw [rCoeff_descent hw hu, toLaurent_expand_rPolynomial]
   have hasc : ∀ u w i, cs.IsRightDescent w i → ¬cs.IsRightDescent u i →
       rPolynomial cs u w = X * rPolynomial cs (u * cs.simple i) (w * cs.simple i) +
         (X - 1) * rPolynomial cs u (w * cs.simple i) :=
-    fun u w i hw hu ↦ toLaurent_injective.comp (expand_injective two_pos) <| by
+    fun u w i hw hu ↦ rPolynomial_eq_iff.mpr <| by
       simp [toLaurent_expand_rPolynomial, rCoeff_ascent hw hu]
   have hone : ∀ u, rPolynomial cs u 1 = if u = 1 then 1 else 0 := fun u ↦
-    toLaurent_injective.comp (expand_injective two_pos) <| by
-      simp only [Function.comp_apply, toLaurent_expand_rPolynomial, rCoeff_one]; split_ifs <;> simp
+    rPolynomial_eq_iff.mpr <| by rw [rCoeff_one]; split_ifs <;> simp
   refine ⟨fun u w huw ↦ ?_, fun w ↦ ?_, hdesc, hasc⟩
   · induction w using cs.induction_on_rightDescent generalizing u with
     | one =>
