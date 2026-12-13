@@ -11,7 +11,6 @@ public import Mathlib.Data.Fintype.Card
 public import Mathlib.InformationTheory.Coding.PrefixFree
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.InformationTheory.Coding.Kraft
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import TauCeti.Data.List.PrefixCount
 import TauCeti.Logic.Function.Update
@@ -39,7 +38,7 @@ lengths `ℓ : ι → ℕ` with `∑ i, (1 / D) ^ ℓ i ≤ 1` are the lengths o
 * `TauCeti.IsPrefixCode.comp`: a prefix code composed with an injective map of indices is a
   prefix code.
 * `TauCeti.IsPrefixCode.sum_one_div_card_pow_length_le_one`: Kraft's inequality for a prefix code
-  on a finite index type over a nonempty finite alphabet.
+  on a finite index type over a finite alphabet.
 * `TauCeti.exists_length_eq_forall_not_prefix_of_sum_lt_one`: over a nonempty finite alphabet, if
   the words of length at most `m` in a finite set have Kraft sum less than `1`, then some word of
   length `m` has no prefix in the set.
@@ -110,19 +109,31 @@ theorem IsPrefixCode.comp {κ : Type*} {c : ι → List α} (hc : IsPrefixCode c
     (hf : Function.Injective f) : IsPrefixCode (c ∘ f) :=
   isPrefixCode_iff.2 fun _ _ hij ↦ hf (isPrefixCode_iff.1 hc _ _ hij)
 
-variable [Fintype α] [Nonempty α]
-
 /-- **Kraft's inequality** for a prefix code `c : ι → List α` on a finite index type. Let `D` be
-the number of letters of the nonempty finite alphabet `α`. Then
-`∑ i, (1 / D) ^ (c i).length ≤ 1`. -/
-theorem IsPrefixCode.sum_one_div_card_pow_length_le_one [Fintype ι] {c : ι → List α}
-    (hc : IsPrefixCode c) : ∑ i, (1 / (Fintype.card α : ℝ)) ^ (c i).length ≤ 1 := by
+the number of letters of the finite alphabet `α`. Then `∑ i, (1 / D) ^ (c i).length ≤ 1`. -/
+theorem IsPrefixCode.sum_one_div_card_pow_length_le_one [Fintype α] [Fintype ι]
+    {c : ι → List α} (hc : IsPrefixCode c) :
+    ∑ i, (1 / (Fintype.card α : ℝ)) ^ (c i).length ≤ 1 := by
   classical
-  rw [← sum_image (f := fun w : List α ↦ (1 / (Fintype.card α : ℝ)) ^ w.length)
-    hc.injective.injOn]
-  refine IsPrefixFree.finsetSum_one_div_card_pow_length_le_one ?_
-  rw [coe_image, coe_univ, Set.image_univ]
-  exact hc.isPrefixFree
+  cases isEmpty_or_nonempty α with
+  | inl _ =>
+    -- Over an empty alphabet each word is `[]`, so the injective `c` has at most one index.
+    have hnil (w : List α) : w = [] := match w with
+      | [] => rfl
+      | a :: _ => isEmptyElim a
+    have : Subsingleton ι := ⟨fun i j ↦ hc.injective (by rw [hnil (c i), hnil (c j)])⟩
+    rcases isEmpty_or_nonempty ι with _ | ⟨⟨i⟩⟩
+    · simp
+    rw [Fintype.sum_subsingleton _ i]
+    exact pow_le_one₀ (by positivity) (by simp)
+  | inr _ =>
+    rw [← sum_image (f := fun w : List α ↦ (1 / (Fintype.card α : ℝ)) ^ w.length)
+      hc.injective.injOn]
+    refine IsPrefixFree.finsetSum_one_div_card_pow_length_le_one ?_
+    rw [coe_image, coe_univ, Set.image_univ]
+    exact hc.isPrefixFree
+
+variable [Fintype α] [Nonempty α]
 
 /-- Let `D` be the number of letters of the nonempty finite alphabet `α`. If the words of length
 at most `m` of a finite set `S` satisfy `∑ u ∈ S with u.length ≤ m, (1 / D) ^ u.length < 1`, then
@@ -173,7 +184,7 @@ private theorem exists_length_eq_pairwise_not_prefix (ℓ : ι → ℕ) (s : Fin
     have has' : a ∉ (s : Set ι) := mem_coe.not.2 has
     have hc : Set.EqOn (Function.update c a w) c s := (Set.eqOn_update_of_notMem has' w).symm
     refine ⟨Function.update c a w, (forall_mem_insert _ _ _).2
-      ⟨by rwa [Function.update_self], fun i hi ↦ by rw [hc hi, hlen i hi]⟩, ?_⟩
+      ⟨by rwa [Function.update_self], fun i hi ↦ by rw [hc (mem_coe.2 hi), hlen i hi]⟩, ?_⟩
     rw [coe_insert, Set.pairwise_insert_of_notMem has']
     refine ⟨fun i hi j hj hij ↦ ?_, fun j hj ↦ ?_⟩
     · dsimp only
