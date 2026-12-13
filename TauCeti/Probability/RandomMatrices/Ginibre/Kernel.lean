@@ -11,10 +11,12 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.Probability.Distributions.Gamma.Cdf
 import Mathlib.Analysis.Complex.Isometry
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
+import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.Exp.OfReal
 import TauCeti.MeasureTheory.Integral.PolarCoord
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Probability.Determinantal.PolynomialEnsemble
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
 
 /-!
@@ -370,45 +372,16 @@ theorem det_ginibreFunction (z : Fin n → ℂ) :
     det (Matrix.of fun k j : Fin n ↦ ginibreFunction k (z j)) =
       (((∏ k : Fin n, (√(Real.pi * (k : ℕ) !))⁻¹) * ∏ j, Real.exp (-‖z j‖ ^ 2 / 2) : ℝ) : ℂ) *
         ∏ i : Fin n, ∏ j ∈ Ioi i, (z j - z i) := by
-  have hM : (Matrix.of fun k j : Fin n ↦ ginibreFunction k (z j)) =
-      Matrix.of fun (k j : Fin n) ↦ (((√(Real.pi * (k : ℕ) !))⁻¹ : ℝ) : ℂ) *
-        (Matrix.of fun (k j : Fin n) ↦ ((Real.exp (-‖z j‖ ^ 2 / 2) : ℝ) : ℂ) *
-          (vandermonde z)ᵀ k j) k j := by
-    ext k j
-    simp only [of_apply, ginibreFunction_def, transpose_apply, vandermonde_apply]
-    ring
-  rw [hM, det_mul_column, det_mul_row, det_transpose, det_vandermonde]
+  -- `φₖ` is the polynomial `(π k!) ^ (-1 / 2) X ^ k` times the weight `e^{-|z|² / 2}`.
+  have h := det_eval_mul_eq_prod_coeff_mul_prod_mul_det_vandermonde
+    (fun k : Fin n ↦ Polynomial.C (((√(Real.pi * (k : ℕ) !))⁻¹ : ℝ) : ℂ) * Polynomial.X ^ (k : ℕ))
+    (fun k ↦ (Polynomial.natDegree_C_mul_le _ _).trans (Polynomial.natDegree_X_pow_le _))
+    (fun w ↦ ((Real.exp (-‖w‖ ^ 2 / 2) : ℝ) : ℂ)) z
+  simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X_pow, Polynomial.coeff_C_mul,
+    Polynomial.coeff_X_pow_self, mul_one, mul_assoc, det_vandermonde] at h
+  simp only [ginibreFunction_def, h]
   push_cast
   ring
-
-/-- The squared modulus of the evaluation determinant of the Ginibre functions. -/
-private theorem norm_det_ginibreFunction_sq (z : Fin n → ℂ) :
-    ‖det (Matrix.of fun k j : Fin n ↦ ginibreFunction k (z j))‖ ^ 2 =
-      (Real.pi ^ n * ∏ k ∈ range n, (k ! : ℝ))⁻¹ * Real.exp (-∑ j, ‖z j‖ ^ 2) *
-        ∏ i : Fin n, ∏ j ∈ Ioi i, ‖z j - z i‖ ^ 2 := by
-  have hc : (∏ k : Fin n, (√(Real.pi * (k : ℕ) !))⁻¹) ^ 2 =
-      (Real.pi ^ n * ∏ k ∈ range n, (k ! : ℝ))⁻¹ := by
-    rw [← prod_pow, ← Fin.prod_univ_eq_prod_range (fun k ↦ (k ! : ℝ)) n, ← Fin.prod_const n Real.pi,
-      ← prod_mul_distrib, ← prod_inv_distrib]
-    refine prod_congr rfl fun k _ ↦ ?_
-    rw [sq, inv_sqrt_pi_mul_factorial_mul_self]
-  have he : (∏ j, Real.exp (-‖z j‖ ^ 2 / 2)) ^ 2 = Real.exp (-∑ j, ‖z j‖ ^ 2) := by
-    rw [← prod_pow, ← sum_neg_distrib, Real.exp_sum]
-    refine prod_congr rfl fun j _ ↦ ?_
-    rw [sq, Real.exp_half_mul_exp_half]
-  rw [det_ginibreFunction, norm_mul, norm_real, Real.norm_of_nonneg (by positivity), mul_pow,
-    mul_pow, hc, he]
-  simp only [norm_prod, ← prod_pow]
-
-/-- The full-size complex Ginibre kernel determinant is the weighted squared Vandermonde product:
-`det [K(zᵢ, zⱼ)] = (π ^ n ∏_{k<n} k!)⁻¹ e^{-∑ⱼ |zⱼ|²} ∏_{i<j} |zⱼ - zᵢ|²`. -/
-theorem det_ginibreKernel (z : Fin n → ℂ) :
-    det (Matrix.of fun i j ↦ ginibreKernel n (z i) (z j)) =
-      (((Real.pi ^ n * ∏ k ∈ range n, (k ! : ℝ))⁻¹ * Real.exp (-∑ j, ‖z j‖ ^ 2) *
-        ∏ i : Fin n, ∏ j ∈ Ioi i, ‖z j - z i‖ ^ 2 : ℝ) : ℂ) := by
-  simp_rw [ginibreKernel_def]
-  -- `det_finiteRankKernel` casts through `RCLike.ofReal`, which is `Complex.ofReal` on `ℂ`.
-  rw [det_finiteRankKernel, norm_det_ginibreFunction_sq, RCLike.ofReal_eq_complex_ofReal]
 
 /-- **The complex Ginibre eigenvalue density is determinantal**: the determinantal density of the
 Ginibre functions `φₖ`, `k < n`, is
@@ -420,9 +393,39 @@ theorem determinantalDensity_ginibreFunction (z : Fin n → ℂ) :
     determinantalDensity (fun k : Fin n ↦ ginibreFunction k) z =
       (Real.pi ^ n * ∏ k ∈ range (n + 1), (k ! : ℝ))⁻¹ * Real.exp (-∑ j, ‖z j‖ ^ 2) *
         ∏ i : Fin n, ∏ j ∈ Ioi i, ‖z j - z i‖ ^ 2 := by
-  rw [determinantalDensity_def, norm_det_ginibreFunction_sq, Fintype.card_fin, prod_range_succ]
-  simp only [mul_inv, div_eq_mul_inv]
+  -- `φₖ` is the monomial `X ^ k` times the weight `e^{-|z|² / 2}`, divided by `√(π k!)`.
+  have hf (k : Fin n) (w : ℂ) : ginibreFunction k w = (Polynomial.X ^ (k : ℕ)).eval w *
+      ((Real.exp (-‖w‖ ^ 2 / 2) : ℝ) : ℂ) / ((√(Real.pi * (k : ℕ) !) : ℝ) : ℂ) := by
+    rw [ginibreFunction_def, Polynomial.eval_X_pow, ofReal_inv]
+    ring
+  have hg (w : ℂ) : ‖((Real.exp (-‖w‖ ^ 2 / 2) : ℝ) : ℂ)‖ ^ 2 = Real.exp (-‖w‖ ^ 2) := by
+    rw [norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, sq, Real.exp_half_mul_exp_half]
+  have ha (k : Fin n) : ‖((√(Real.pi * (k : ℕ) !) : ℝ) : ℂ)‖ ^ 2 /
+      ‖(Polynomial.X ^ (k : ℕ) : Polynomial ℂ).coeff k‖ ^ 2 = Real.pi * (k : ℕ) ! := by
+    rw [Polynomial.coeff_X_pow_self, norm_one, one_pow, div_one, norm_real,
+      Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt (by positivity)]
+  rw [determinantalDensity_of_eq_eval_mul_div (fun k ↦ Polynomial.natDegree_X_pow_le _) hf,
+    det_vandermonde]
+  simp only [hg, ha, norm_prod, ← prod_pow, prod_mul_distrib, Fin.prod_const,
+    Fin.prod_univ_eq_prod_range (fun k ↦ (k ! : ℝ)) n, ← Real.exp_sum, ← sum_neg_distrib,
+    prod_range_succ]
+  rw [div_eq_mul_inv]
   ring
+
+/-- The full-size complex Ginibre kernel determinant is the weighted squared Vandermonde product:
+`det [K(zᵢ, zⱼ)] = (π ^ n ∏_{k<n} k!)⁻¹ e^{-∑ⱼ |zⱼ|²} ∏_{i<j} |zⱼ - zᵢ|²`. -/
+theorem det_ginibreKernel (z : Fin n → ℂ) :
+    det (Matrix.of fun i j ↦ ginibreKernel n (z i) (z j)) =
+      (((Real.pi ^ n * ∏ k ∈ range n, (k ! : ℝ))⁻¹ * Real.exp (-∑ j, ‖z j‖ ^ 2) *
+        ∏ i : Fin n, ∏ j ∈ Ioi i, ‖z j - z i‖ ^ 2 : ℝ) : ℂ) := by
+  simp_rw [ginibreKernel_def]
+  -- `det_finiteRankKernel_eq_factorial_mul_determinantalDensity` casts through `RCLike.ofReal`,
+  -- which is `Complex.ofReal` on `ℂ`.
+  rw [det_finiteRankKernel_eq_factorial_mul_determinantalDensity, RCLike.ofReal_eq_complex_ofReal,
+    determinantalDensity_ginibreFunction, Fintype.card_fin, prod_range_succ]
+  have hn : (n ! : ℝ) ≠ 0 := by positivity
+  congr 1
+  field_simp
 
 /-- **The normalization of the complex Ginibre eigenvalue density**:
 `∫_{ℂ ^ n} e^{-∑ⱼ |zⱼ|²} ∏_{i<j} |zⱼ - zᵢ|² dz = π ^ n ∏_{k=1}^{n} k!`, written with the product
@@ -430,13 +433,10 @@ over `k ≤ n`. -/
 theorem integral_exp_neg_sum_norm_sq_mul_prod_norm_sub_sq (n : ℕ) :
     ∫ z : Fin n → ℂ, Real.exp (-∑ j, ‖z j‖ ^ 2) * ∏ i : Fin n, ∏ j ∈ Ioi i, ‖z j - z i‖ ^ 2 =
       Real.pi ^ n * ∏ k ∈ range (n + 1), (k ! : ℝ) := by
-  have h := integral_norm_det_sq (fun k : Fin n ↦ memLp_two_ginibreFunction k)
+  have h := integral_determinantalDensity (fun k : Fin n ↦ memLp_two_ginibreFunction k)
     integral_ginibreFunction_mul_star
-  simp_rw [norm_det_ginibreFunction_sq, mul_assoc, integral_const_mul, Fintype.card_fin] at h
-  have hA : Real.pi ^ n * ∏ k ∈ range n, (k ! : ℝ) ≠ 0 := by positivity
-  rw [inv_mul_eq_iff_eq_mul₀ hA] at h
-  rw [← volume_pi] at h
-  rw [h, prod_range_succ, mul_assoc]
+  simp_rw [← volume_pi, determinantalDensity_ginibreFunction, mul_assoc, integral_const_mul] at h
+  exact ((inv_mul_eq_one₀ (by positivity)).1 h).symm
 
 /-- The determinantal ensemble of the Ginibre functions is Lebesgue measure on `ℂ ^ n` with density
 `(π ^ n ∏_{k=1}^{n} k!)⁻¹ e^{-∑ⱼ |zⱼ|²} ∏_{i<j} |zⱼ - zᵢ|²`, the law of the eigenvalues of a
