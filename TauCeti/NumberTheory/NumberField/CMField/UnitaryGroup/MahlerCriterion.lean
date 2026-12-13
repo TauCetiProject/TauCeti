@@ -83,7 +83,8 @@ private theorem map_conjTranspose_mul_mul {R : Type*} [CommRing R] [StarRing R] 
 compact sets of matrices over `E_∞` and over `𝔸_f`, and `H` a subgroup of `GL_n(E)`. There is a
 compact set `K ⊆ G(s)` with the following property: if `Y ∈ H` and the frame `x g` of the moved
 space `V · g` has `(x_∞ g_∞)⁻¹ Y ∈ C₁` and `(x_f g_f)⁻¹ Y ∈ C₂`, then `x⁻¹ γ x g ∈ K` for some
-rational isometry `γ ∈ H` of `J`. -/
+rational isometry `γ ∈ H` of `J`. Namely `γ = Y' Y⁻¹`, where `Y' ∈ H` is a fixed choice with the
+Gram matrix `Y* J Y`, of which there are finitely many. -/
 theorem exists_isCompact_forall_exists_rationalEmbedding_mul_mem (V : FramedHermitianSpace E s)
     {C₁ : Set (Matrix ι ι (InfiniteAdeleRing E))} {C₂ : Set (Matrix ι ι 𝔸ᶠ[E])}
     (hC₁ : IsCompact C₁) (hC₂ : IsCompact C₂) (H : Subgroup (GL ι E)) :
