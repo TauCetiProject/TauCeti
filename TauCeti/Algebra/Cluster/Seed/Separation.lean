@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Cluster.Laurent.Specialization
 public import TauCeti.Algebra.Cluster.Seed.Positive
 public import TauCeti.Algebra.Cluster.YSeed.Separation
+public import TauCeti.Algebra.MvPolynomial.Laurent.Sum
 public import TauCeti.RingTheory.Localization.TotalQuotient
 
 /-!
@@ -224,67 +225,7 @@ theorem IsGenerating.posZeroEmbedding_exchangeElement_positive
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [posZeroEmbedding_toScalar hs]
 
-end Invariance
-
-section Totality
-
-private theorem isRegular_exchangeNumerator_ofCoefficientSemifield
-    {P I K : Type*} [CoefficientSemifield P] [Finite I] {row : K ↪ I}
-    {d : ExchangeData (WithZero P) row}
-    (hd : d.IsNormalized
-      (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits))
-    (k : K) :
-    IsRegular (d.exchangeNumerator
-      (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits) k) := by
-  let := Fintype.ofFinite I
-  classical
-  let s₀ := Seed.ofTotalQuotient d hd
-  have hs₀ : s₀.IsGenerating := Seed.isGenerating_ofTotalQuotient d hd
-  have hunit : IsUnit (s₀.exchangeElement k) := by
-    have hdNat : s₀.state.IsNormalized
-        (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℕ P).toHomUnits) := by
-      rw [Seed.ofTotalQuotient_state]
-      exact ExchangeData.isNormalized_iff.mpr fun j ↦ by
-        simpa [CoefficientSystem.ofCoefficientSemifield] using hd.apply j
-    have hpos := IsGenerating.posZeroEmbedding_exchangeElement_positive
-      (F := TotalQuotient (LaurentRing (MonoidAlgebra ℤ P) I)) hs₀ hdNat k
-    rw [← hpos]
-    exact ((positive s₀.state hdNat).isUnit_exchangeElement_of_subsingleton_addUnits k).map
-      hs₀.posZeroEmbedding
-  simpa only [s₀, Seed.ofTotalQuotient_state] using
-    (hs₀.isUnit_exchangeElement_iff (B := TotalQuotient (LaurentRing (MonoidAlgebra ℤ P) I)) k).mp
-      hunit
-
-variable {P I K F : Type*} [CoefficientSemifield P] [Fintype I] [DecidableEq I] {row : K ↪ I}
-  [Semiring F] [Algebra (MonoidAlgebra ℤ P) F]
-
-/-- Every exchange element of a generating normalized seed over `ℤ[P]` is a unit of `F`. -/
-theorem IsGenerating.isUnit_exchangeElement_ofCoefficientSemifield
-    {s : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
-    (hs : s.IsGenerating) (k : K) : IsUnit (s.exchangeElement k) :=
-  (hs.isUnit_exchangeElement_iff k).mpr
-    (isRegular_exchangeNumerator_ofCoefficientSemifield s.isNormalized k)
-
-/-- Generating normalized seeds over `ℤ[P]` form a total class. -/
-theorem isTotal_isGenerating_ofCoefficientSemifield [DecidableEq K] :
-    IsTotal {s : Seed (CoefficientSystem.ofCoefficientSemifield
-      (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F | s.IsGenerating} where
-  isUnit_exchangeElement {_} hs k := IsGenerating.isUnit_exchangeElement_ofCoefficientSemifield hs k
-  mem_of_isMutation {_ _ _} hs h := IsMutation.isGenerating h hs
-
-/-- Every finite mutation word starting at a generating normalized seed over `ℤ[P]` defines a
-reachable seed. -/
-theorem IsGenerating.exists_isMutationWord_ofCoefficientSemifield [DecidableEq K]
-    {s : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
-    (hs : s.IsGenerating) (w : List K) : ∃ t, s.IsMutationWord w t :=
-  ⟨_, isTotal_isGenerating_ofCoefficientSemifield.isMutationWord_mutationWord ⟨s, hs⟩ w⟩
-
-end Totality
-
-section Invariance
-
-variable {P I K F : Type*} [CoefficientSemifield P] [Fintype I] [DecidableEq I] {row : K ↪ I}
-  [CommRing F] [Algebra (MonoidAlgebra ℤ P) F] [DecidableEq K]
+variable [DecidableEq K]
 
 omit [Fintype I] in
 private theorem mutation_cNat_eq_cInt (d : ExchangeData (WithZero P) row) (k : K) :

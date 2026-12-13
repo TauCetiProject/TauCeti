@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.Seed.Laurent.Classical
 public import TauCeti.Algebra.Cluster.Seed.Normalized
+public import TauCeti.Algebra.Cluster.Seed.Specialization.Classical
 
 /-!
 # Coefficient transport of coordinates of normalized binomial seeds

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Cluster.Seed.UniversalCoefficients.LaurentCoord
 
+import TauCeti.Algebra.Cluster.Seed.Laurent.Word
+
 /-!
 # Specialization of universal Laurent coordinates
 

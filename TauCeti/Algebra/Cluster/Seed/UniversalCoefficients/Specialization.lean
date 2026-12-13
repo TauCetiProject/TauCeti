@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Cluster.Seed.Laurent.Classical
 
 import TauCeti.Algebra.Cluster.Seed.BaseChange
+import TauCeti.Algebra.Cluster.Seed.Specialization.Classical
 
 /-!
 # Universal specialization of classical polynomial cluster algebras
@@ -75,6 +76,31 @@ private noncomputable def specializeClusterAlgebraAmbient
       rw [RingHom.toFun_eq_coe, Seed.specializeClusterAlgebraAmbient_algebraMap,
         Algebra.compHom_algebraMap_apply, RingHom.algebraMap_toAlgebra] }
 
+/-- The ambient value of a codomain restriction of `specializeClusterAlgebraAmbient` to a
+`C`-subalgebra of `B`. Both cluster-algebra-valued specializations are such restrictions. -/
+private theorem val_codRestrict_specializeClusterAlgebraAmbient
+    (s : Seed (CoefficientSystem.trivial C) row 1 B) (r : K → ℕ)
+    (hdeg : ∀ k, (s.state.polynomial k).degree = r k)
+    (S : Set {i : I // i ∉ Set.range row}) (A : Subalgebra C B) :
+    letI := specializationAlgebra s.state.polynomial hdeg
+    letI := Algebra.restrictScalars (UniversalCoefficientRing r) C B
+    haveI : IsScalarTower (UniversalCoefficientRing r) C B :=
+      IsScalarTower.of_compHom (UniversalCoefficientRing r) C B
+    ∀ (hA : ∀ x, specializeClusterAlgebraAmbient s r hdeg S x ∈
+        A.restrictScalars (UniversalCoefficientRing r))
+      (x : (seedOf s.state r hdeg).clusterAlgebra S),
+      ((specializeClusterAlgebraAmbient s r hdeg S).codRestrict _ hA x : B) =
+        Seed.specializeClusterAlgebraAmbient (specialize s.state.polynomial hdeg)
+          (seedOf s.state r hdeg) s S
+          ((seedOf s.state r hdeg).clusterAlgebra_le_chartAlgebra_of_commRing S) x := by
+  let := specializationAlgebra s.state.polynomial hdeg
+  let : Algebra (UniversalCoefficientRing r) B :=
+    Algebra.restrictScalars (UniversalCoefficientRing r) C B
+  have : IsScalarTower (UniversalCoefficientRing r) C B :=
+    IsScalarTower.of_compHom (UniversalCoefficientRing r) C B
+  intro hA x
+  exact AlgHom.coe_codRestrict (specializeClusterAlgebraAmbient s r hdeg S) _ hA x
+
 /-- The universal polynomial cluster algebra specializes into the initial chart of a classical
 scalar-coefficient seed with the same matrix and degrees over a commutative ring. -/
 noncomputable def specializeClusterAlgebraToChart
@@ -106,13 +132,8 @@ theorem val_specializeClusterAlgebraToChart
       s.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) (specialize s.state.polynomial hdeg)
         ((seedOf s.state r hdeg).laurentChartExpansion S
           ⟨x.val, (seedOf s.state r hdeg).clusterAlgebra_le_chartAlgebra_of_commRing S
-            x.property⟩)) := by
-  let := specializationAlgebra s.state.polynomial hdeg
-  let : Algebra (UniversalCoefficientRing r) B :=
-    Algebra.restrictScalars (UniversalCoefficientRing r) C B
-  have : IsScalarTower (UniversalCoefficientRing r) C B :=
-    IsScalarTower.of_compHom (UniversalCoefficientRing r) C B
-  exact (AlgHom.coe_codRestrict (specializeClusterAlgebraAmbient s r hdeg S) _ _ x).trans
+            x.property⟩)) :=
+  (val_codRestrict_specializeClusterAlgebraAmbient s r hdeg S (s.chartAlgebra S) _ x).trans
     (Seed.specializeClusterAlgebraAmbient_apply _ _ _ _ _ x)
 
 /-- Taking the Laurent chart expansion of a specialized element equals applying the coefficientwise
@@ -127,14 +148,9 @@ theorem laurentChartExpansion_specializeClusterAlgebraToChart
       AddMonoidAlgebra.mapRingHom (I →₀ ℤ) (specialize s.state.polynomial hdeg)
         ((seedOf s.state r hdeg).laurentChartExpansion S
           ⟨x.val, (seedOf s.state r hdeg).clusterAlgebra_le_chartAlgebra_of_commRing S
-            x.property⟩) := by
-  let := specializationAlgebra s.state.polynomial hdeg
-  let : Algebra (UniversalCoefficientRing r) B :=
-    Algebra.restrictScalars (UniversalCoefficientRing r) C B
-  have : IsScalarTower (UniversalCoefficientRing r) C B :=
-    IsScalarTower.of_compHom (UniversalCoefficientRing r) C B
-  refine (congrArg (s.laurentChartExpansion S) (Subtype.ext
-      (AlgHom.coe_codRestrict (specializeClusterAlgebraAmbient s r hdeg S) _ _ x))).trans
+            x.property⟩) :=
+  (congrArg (s.laurentChartExpansion S) (Subtype.ext
+    (val_codRestrict_specializeClusterAlgebraAmbient s r hdeg S (s.chartAlgebra S) _ x))).trans
     (Seed.laurentChartExpansion_specializeClusterAlgebraAmbient _ _ _ _ _ x)
 
 /-- `specializeClusterAlgebraToChart` specializes scalars along `specialize`. -/
@@ -184,12 +200,7 @@ theorem specializeClusterAlgebraToChart_inv_frozen
       ⟨(((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B),
         s.inv_frozen_mem_chartAlgebra S j hj⟩ := by
   apply Subtype.ext
-  let := specializationAlgebra s.state.polynomial hdeg
-  let : Algebra (UniversalCoefficientRing r) B :=
-    Algebra.restrictScalars (UniversalCoefficientRing r) C B
-  have : IsScalarTower (UniversalCoefficientRing r) C B :=
-    IsScalarTower.of_compHom (UniversalCoefficientRing r) C B
-  exact (AlgHom.coe_codRestrict (specializeClusterAlgebraAmbient s r hdeg S) _ _ _).trans
+  exact (val_codRestrict_specializeClusterAlgebraAmbient s r hdeg S (s.chartAlgebra S) _ _).trans
     (Seed.specializeClusterAlgebraAmbient_inv_frozen _ _ _ _ _ hj)
 
 /-- For a classical scalar-coefficient seed admitting all finite mutation words, coefficient
@@ -219,7 +230,8 @@ noncomputable def specializeClusterAlgebra
         Subalgebra.mem_toSubsemiring] using
         (s.clusterAlgebra S).algebraMap_mem (specialize s.state.polynomial hdeg a)
     · simp only [f, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-      exact (AlgHom.coe_codRestrict (specializeClusterAlgebraAmbient s r hdeg S) _ _ _).symm.trans
+      exact (val_codRestrict_specializeClusterAlgebraAmbient s r hdeg S (s.chartAlgebra S) _
+        _).symm.trans
         (congrArg Subtype.val (specializeClusterAlgebraToChart_coordinate s r hdeg S hw ht i))
 
 /-- Evaluating `specializeClusterAlgebra` in `B` agrees with `specializeClusterAlgebraToChart`. -/
@@ -231,14 +243,9 @@ theorem val_specializeClusterAlgebra
     (S : Set {i : I // i ∉ Set.range row})
     (x : (seedOf s.state r hdeg).clusterAlgebra S) :
     ((specializeClusterAlgebra s r hdeg hwords S x : s.clusterAlgebra S) : B) =
-      ((specializeClusterAlgebraToChart s r hdeg S x : s.chartAlgebra S) : B) := by
-  let := specializationAlgebra s.state.polynomial hdeg
-  let : Algebra (UniversalCoefficientRing r) B :=
-    Algebra.restrictScalars (UniversalCoefficientRing r) C B
-  have : IsScalarTower (UniversalCoefficientRing r) C B :=
-    IsScalarTower.of_compHom (UniversalCoefficientRing r) C B
-  exact (AlgHom.coe_codRestrict (specializeClusterAlgebraAmbient s r hdeg S) _ _ x).trans
-    (AlgHom.coe_codRestrict (specializeClusterAlgebraAmbient s r hdeg S) _ _ x).symm
+      ((specializeClusterAlgebraToChart s r hdeg S x : s.chartAlgebra S) : B) :=
+  (val_codRestrict_specializeClusterAlgebraAmbient s r hdeg S (s.clusterAlgebra S) _ x).trans
+    (val_codRestrict_specializeClusterAlgebraAmbient s r hdeg S (s.chartAlgebra S) _ x).symm
 
 /-- `specializeClusterAlgebra` sends scalars through `specialize`. -/
 theorem specializeClusterAlgebra_algebraMap

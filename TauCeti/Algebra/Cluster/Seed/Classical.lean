@@ -808,8 +808,7 @@ theorem normalizedLaurent_def (B : ExchangeMatrix (Function.Embedding.refl K)) (
 theorem normalizedLaurent_nil (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P)
     (j : K) :
     B.normalizedLaurent y [] j = LaurentRing.X j := by
-  rw [normalizedLaurent_def, B.principalFPolynomial_nil, map_one, inv_one, map_one, one_smul,
-    B.principalLaurent_nil, LaurentRing.specializeCoeff_X_inl]
+  simp [normalizedLaurent_def, ← MonoidAlgebra.one_def]
 
 /-- Appending a mutation leaves every nonpivot formal Laurent representative unchanged. -/
 @[simp]
