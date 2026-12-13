@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.StdBasis
+import TauCeti.LinearAlgebra.Basis.RangeSpan
 
 /-!
 # The integer span of the standard basis
@@ -32,22 +33,7 @@ coordinates: it is the range of the coordinatewise cast `ι → ℤ` to `ι → 
 theorem coe_span_int_basisFun :
     (Submodule.span ℤ (Set.range (Pi.basisFun R ι)) : Set (ι → R)) =
       Set.range ((Int.castAddHom R).compLeft ι) := by
-  classical
-  have := Fintype.ofFinite ι
-  refine Set.Subset.antisymm ?_ ?_
-  · -- The range of the cast is a `ℤ`-submodule that contains each standard basis vector.
-    have hle : Submodule.span ℤ (Set.range (Pi.basisFun R ι)) ≤
-        ((Int.castAddHom R).compLeft ι).range.toIntSubmodule := by
-      rw [Submodule.span_le, AddSubgroup.coe_toIntSubmodule, AddMonoidHom.coe_range]
-      rintro _ ⟨i, rfl⟩
-      exact ⟨Pi.single i 1, by ext j; simp [Pi.single_apply]⟩
-    simpa only [AddSubgroup.coe_toIntSubmodule, AddMonoidHom.coe_range] using
-      SetLike.coe_subset_coe.2 hle
-  · rintro _ ⟨z, rfl⟩
-    rw [SetLike.mem_coe, ← (Pi.basisFun R ι).sum_repr ((Int.castAddHom R).compLeft ι z)]
-    refine Submodule.sum_mem _ fun i _ => ?_
-    rw [Pi.basisFun_repr, AddMonoidHom.compLeft_apply, Function.comp_apply, Int.coe_castAddHom,
-      Int.cast_smul_eq_zsmul]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self i))
+  ext x
+  simp [(Pi.basisFun R ι).mem_span_range_iff_forall_repr_mem, Classical.skolem, funext_iff]
 
 end Pi
