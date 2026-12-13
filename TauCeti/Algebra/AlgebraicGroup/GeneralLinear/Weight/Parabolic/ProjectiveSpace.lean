@@ -88,13 +88,11 @@ theorem fppfHomogeneousQuotientProjection_comp_standardWeightComplZeroIsoProject
       Comodule.toProjectiveOrbitPoints (H := coordinateHopfAlgebra k (n + 2))
         (Pi.single 0 1 : Fin (n + 2) → k) (IsUnit.isUnimodular_pi (i := 0) isUnit_one) := by
   let _ : IsReduced (coordinateHopfAlgebra k (n + 2)) := isReduced_of_smooth k _
-  simp only [standardWeightComplZeroIsoProjectiveOrbitPoints, Iso.trans_hom,
-    ObjectProperty.FullSubcategory.comp_hom]
-  rw [← Category.assoc,
-    CommHopfAlgCat.fppfHomogeneousQuotientProjection_comp_eqToIso_hom _
+  rw [standardWeightComplZeroIsoProjectiveOrbitPoints,
+    CommHopfAlgCat.fppfHomogeneousQuotientProjection_comp_eqToIso_trans_hom _
       (stabilizerHopfIdeal_span_single_eq_weightParabolicDefiningHopfIdeal_standardWeight_compl_zero
-        k).symm]
-  simp
+        k).symm,
+    Comodule.fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoLineOrbitPoints_hom]
 
 variable (k n) in
 /-- The quotient projection of schemes `GL_(n+2) ⟶ ℙ^(n+1)` attached to the representing

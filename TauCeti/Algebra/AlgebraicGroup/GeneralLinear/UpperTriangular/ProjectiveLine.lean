@@ -98,12 +98,10 @@ theorem fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoProject
         (fppfHomogeneousQuotientIsoProjectiveOrbitPoints k).hom.hom =
       Comodule.toProjectiveOrbitPoints (H := GeneralLinear.coordinateHopfAlgebra k 2)
         (Pi.single 0 1 : Fin 2 → k) (IsUnit.isUnimodular_pi (i := 0) isUnit_one) := by
-  simp only [fppfHomogeneousQuotientIsoProjectiveOrbitPoints, Iso.trans_hom,
-    ObjectProperty.FullSubcategory.comp_hom]
-  rw [← Category.assoc,
-    CommHopfAlgCat.fppfHomogeneousQuotientProjection_comp_eqToIso_hom _
-      (definingHopfIdeal_two_eq k)]
-  simp
+  rw [fppfHomogeneousQuotientIsoProjectiveOrbitPoints,
+    CommHopfAlgCat.fppfHomogeneousQuotientProjection_comp_eqToIso_trans_hom _
+      (definingHopfIdeal_two_eq k),
+    fppfHomogeneousQuotientProjection_comp_standardWeightComplZeroIsoProjectiveOrbitPoints_hom]
 
 variable (k) in
 /-- The quotient projection of schemes `GL₂ ⟶ ℙ¹` attached to the representing isomorphism of

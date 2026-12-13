@@ -202,14 +202,16 @@ abbrev fppfHomogeneousQuotientProjection :
       (fppfHomogeneousQuotient H I).obj :=
   cosetSheaf.π (CommAlgCat.fppfTopology R) (quotientPointsGroupPresheafHom H I)
 
-/-- Transporting the subgroup ideal transports its homogeneous quotient projection.
-This is an explicit rewrite: Mathlib already simplifies equality transport by naturality. -/
+/-- Transporting the subgroup ideal before a quotient isomorphism preserves its composite
+with the homogeneous quotient projection. -/
 @[reassoc]
-theorem fppfHomogeneousQuotientProjection_comp_eqToIso_hom
-    {I J : HopfIdeal R H} (h : I = J) :
+theorem fppfHomogeneousQuotientProjection_comp_eqToIso_trans_hom
+    {I J : HopfIdeal R H} (h : I = J)
+    {F : Sheaf (CommAlgCat.fppfTopology R) (Type (u + 1))}
+    (e : fppfHomogeneousQuotient H J ≅ F) :
     fppfHomogeneousQuotientProjection H I ≫
-        (eqToIso (congrArg (fppfHomogeneousQuotient H) h)).hom.hom =
-      fppfHomogeneousQuotientProjection H J := by
+        (eqToIso (congrArg (fppfHomogeneousQuotient H) h) ≪≫ e).hom.hom =
+      fppfHomogeneousQuotientProjection H J ≫ e.hom.hom := by
   subst J
   simp
 

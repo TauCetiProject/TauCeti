@@ -142,9 +142,8 @@ theorem fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoProject
       Comodule.toProjectiveOrbitPoints (H := SpecialLinear.coordinateHopfAlgebra k 2)
         (Pi.single 0 1 : Fin 2 → k) (MultiplicativeGroup.isUnimodular_single k 0) := by
   let _ : IsReduced (SpecialLinear.coordinateHopfAlgebra k 2) := isReduced_of_smooth k _
-  simp only [fppfHomogeneousQuotientIsoProjectiveOrbitPoints, Iso.trans_hom]
-  rw [ObjectProperty.FullSubcategory.comp_hom, ← Category.assoc,
-    CommHopfAlgCat.fppfHomogeneousQuotientProjection_comp_eqToIso_hom _
+  rw [fppfHomogeneousQuotientIsoProjectiveOrbitPoints,
+    CommHopfAlgCat.fppfHomogeneousQuotientProjection_comp_eqToIso_trans_hom _
       (stabilizerHopfIdeal_span_single_eq_definingHopfIdeal k).symm,
     Comodule.fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoLineOrbitPoints_hom]
 
