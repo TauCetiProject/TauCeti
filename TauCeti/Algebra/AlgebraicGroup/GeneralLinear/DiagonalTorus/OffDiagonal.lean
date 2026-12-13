@@ -95,7 +95,7 @@ instance isTorsionFree_quotient_diagonalTorusDefiningIdeal :
     Module.IsTorsionFree R
       (coordinateHopfAlgebra R N ⧸ (diagonalTorusDefiningIdeal R N).toIdeal) := by
   let f := (diagonalTorusCoordinateMap (R := R) (N := N)).hom.toAlgHom
-  have hJ : (diagonalTorusDefiningIdeal R N).toIdeal = RingHom.ker f := by
+  have hJ : (diagonalTorusDefiningIdeal R N).toIdeal = RingHom.ker (RingHomClass.toRingHom f) := by
     rw [diagonalTorusDefiningIdeal_eq_ker, HopfIdeal.kerOfSurjective_toIdeal]
   rw [hJ]
   exact Function.Injective.moduleIsTorsionFree (Ideal.kerLiftAlg f)

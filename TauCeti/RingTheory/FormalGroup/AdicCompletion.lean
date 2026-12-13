@@ -231,21 +231,18 @@ theorem map_comp (F : FormalGroupAdicSystem I) (f : R →+* S) (hf : I ≤ J.com
 /-- Taking inverse limits commutes with coefficient extension to adic completions. -/
 theorem limit_map (F : FormalGroupAdicSystem I) (f : R →+* S) (hf : I ≤ J.comap f) :
     (F.map f hf).limit =
-      F.limit.map (AdicCompletion.mapₐ f.toIntAlgHom
-        (by simpa only [Ideal.comap, RingHom.toIntAlgHom_coe] using hf)).toRingHom := by
+      F.limit.map (AdicCompletion.mapₐ f.toIntAlgHom hf).toRingHom := by
   apply FormalGroup.ext_adicCompletion
   intro n
   simp only [AlgHom.toRingHom_eq_coe]
   rw [map_limit, formalGroup_map, FormalGroup.map_comp]
   have h : (AdicCompletion.evalₐ J n).toRingHom.comp
-      (AdicCompletion.mapₐ f.toIntAlgHom
-        (by simpa only [Ideal.comap, RingHom.toIntAlgHom_coe] using hf)).toRingHom =
+      (AdicCompletion.mapₐ f.toIntAlgHom hf).toRingHom =
       (Ideal.quotientMap (J ^ n) f
         ((Ideal.pow_right_mono hf n).trans (Ideal.le_comap_pow _ n))).comp
         (AdicCompletion.evalₐ I n).toRingHom := by
     ext x
-    exact AdicCompletion.evalₐ_mapₐ f.toIntAlgHom
-      (by simpa only [Ideal.comap, RingHom.toIntAlgHom_coe] using hf) n x
+    exact AdicCompletion.evalₐ_mapₐ f.toIntAlgHom hf n x
   simp only [AlgHom.toRingHom_eq_coe] at h
   rw [h, ← FormalGroup.map_comp, map_limit]
 

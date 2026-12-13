@@ -115,7 +115,8 @@ theorem lift_mk {α : Sort*} (f : ∀ (v : ι → A), Ideal.span (Set.range v) =
 @[simp]
 theorem map_mk {B : CommAlgCat.{w} R} (f : A ⟶ B) (v : ι → A) (hv : Ideal.span (Set.range v) = ⊤) :
     (projSpace.{w} R ι).map f (mk v hv) =
-      mk (f.hom ∘ v) (by rw [Set.range_comp, ← Ideal.map_span, hv, Ideal.map_top]) := by
+      mk (f.hom ∘ v) (by
+        rw [Set.range_comp, ← RingHom.coe_coe f.hom, ← Ideal.map_span, hv, Ideal.map_top]) := by
   rfl
 
 /-- Two points `[v]` and `[w]` agree if and only if `u • v = w` for some unit `u : Aˣ`. -/

@@ -56,6 +56,12 @@ instance countable_relations_of_countable_sigma [Countable (Σ n, L.Relations n)
     Countable (L.Relations n) :=
   (sigma_mk_injective (i := n)).countable
 
+/-- The sum of two languages with countably many relation symbols has countably many relation
+symbols. -/
+instance countable_relations_sum {L' : Language} [Countable (Σ n, L.Relations n)]
+    [Countable (Σ n, L'.Relations n)] : Countable (Σ n, (L.sum L').Relations n) :=
+  (Equiv.sigmaSumDistrib (fun n => L.Relations n) (fun n => L'.Relations n)).injective.countable
+
 /-- A language with countably many symbols has countably many relation symbols in total. -/
 instance Countable.countable_relations [Countable L.Symbols] : Countable (Σ n, L.Relations n) :=
   Function.Injective.countable

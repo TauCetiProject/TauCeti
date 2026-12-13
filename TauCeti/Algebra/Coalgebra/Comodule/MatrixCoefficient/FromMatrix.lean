@@ -59,6 +59,13 @@ theorem matrixCoact_apply_basisFun (j : ι) :
       ∑ i, (Pi.basisFun R ι) i ⊗ₜ[R] Y i j := by
   rw [matrixCoact, Basis.constr_basis]
 
+/-- The candidate coaction of a matrix takes a standard basis vector to the corresponding
+column. -/
+@[simp]
+theorem matrixCoact_apply_single [DecidableEq ι] (j : ι) :
+    matrixCoact R Y (Pi.single j 1) = ∑ i, (Pi.single i 1 : ι → R) ⊗ₜ[R] Y i j := by
+  simpa using matrixCoact_apply_basisFun R Y j
+
 end CandidateCoaction
 
 section Coaction
