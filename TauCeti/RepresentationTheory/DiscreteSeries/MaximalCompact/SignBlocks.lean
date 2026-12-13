@@ -20,9 +20,9 @@ commute with `diag ε`, that is, the block diagonal matrices with unitary blocks
 identifies `K_ε` with `U(p) × U(q)`, as topological groups and as probability spaces:
 
 * `TauCeti.Fock.signBlocksEquiv ε`: the isomorphism of topological groups
-  `K_1 × K_1 ≃ₜ* K_ε`, `(u, v) ↦ signBlocks ε u v`, where the two factors are the groups
-  `TauCeti.Fock.maxCompact 1` of the index types `{i // ε i = 1}` and `{i // ¬ε i = 1}`, equal to
-  their unitary groups (`TauCeti.Fock.maxCompact_one`).
+  `K_1 × K_1 ≃ₜ* K_ε`, `(u, v) ↦ blockDiagonalCompl (ε · = 1) u v`, where the two factors are the
+  groups `TauCeti.Fock.maxCompact 1` of the index types `{i // ε i = 1}` and `{i // ¬ε i = 1}`,
+  equal to their unitary groups (`TauCeti.Fock.maxCompact_one`).
 * `TauCeti.Fock.measurePreserving_signBlocksEquiv`: it carries the product of the Haar probability
   measures to the Haar probability measure of `K_ε`.
 * `TauCeti.Fock.integral_maxCompact_eq_integral_integral`: Fubini's theorem on `K_ε`, the
@@ -55,37 +55,41 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
 
 /-- A block diagonal invertible matrix lies in `K_ε` exactly when both of its blocks are
 unitary. -/
-theorem signBlocksGL_mem_maxCompact_iff {g : GL {i // ε i = 1} ℂ × GL {i // ¬ε i = 1} ℂ} :
-    signBlocksGL ε ℂ g ∈ maxCompact ε ↔
+theorem blockDiagonalComplGL_mem_maxCompact_iff
+    {g : GL {i // ε i = 1} ℂ × GL {i // ¬ε i = 1} ℂ} :
+    blockDiagonalComplGL (ε · = 1) ℂ g ∈ maxCompact ε ↔
       g.1 ∈ maxCompact (1 : {i // ε i = 1} → ℤˣ) ∧ g.2 ∈ maxCompact (1 : {i // ¬ε i = 1} → ℤˣ) := by
-  rw [mem_maxCompact_iff, signBlocksGL_mem_unitaryGroup_iff,
-    mem_unitarySubgroup_GL_iff_mem_unitaryGroup, coe_signBlocksGL, signBlocks_mem_unitary_iff,
-    and_self, mem_maxCompact_one_iff, mem_maxCompact_one_iff]
+  simp [maxCompact_one]
 
 variable (ε) in
 /-- The block diagonal homomorphism `K_1 × K_1 → K_ε` for the sign blocks of `ε`. -/
 private def signBlocksHom :
     maxCompact (1 : {i // ε i = 1} → ℤˣ) × maxCompact (1 : {i // ¬ε i = 1} → ℤˣ) →*
       maxCompact ε :=
-  ((signBlocksGL ε ℂ).comp ((maxCompact 1).subtype.prodMap (maxCompact 1).subtype)).codRestrict _
-    fun g ↦ signBlocksGL_mem_maxCompact_iff.2 ⟨g.1.property, g.2.property⟩
+  ((blockDiagonalComplGL (ε · = 1) ℂ).comp
+      ((maxCompact 1).subtype.prodMap (maxCompact 1).subtype)).codRestrict _
+    fun g ↦ blockDiagonalComplGL_mem_maxCompact_iff.2 ⟨g.1.property, g.2.property⟩
+
+@[simp]
+private theorem coe_signBlocksHom
+    (g : maxCompact (1 : {i // ε i = 1} → ℤˣ) × maxCompact (1 : {i // ¬ε i = 1} → ℤˣ)) :
+    (signBlocksHom ε g : GL ι ℂ) =
+      blockDiagonalComplGL (ε · = 1) ℂ ((g.1 : GL _ ℂ), (g.2 : GL _ ℂ)) :=
+  (rfl)
 
 private theorem signBlocksHom_bijective : Function.Bijective (signBlocksHom ε) := by
   refine ⟨(MonoidHom.injective_codRestrict _ _ _).2 ?_, fun k ↦ ?_⟩
-  · exact signBlocksGL_injective.comp
+  · exact blockDiagonalComplGL_injective.comp
       ((maxCompact 1).subtype_injective.prodMap (maxCompact 1).subtype_injective)
   · have hk := (mem_maxCompact_iff_mem_blockDiagonalSubalgebra ε
       ((mem_maxCompact_iff ε).1 k.property).1).1 k.property
-    obtain ⟨g, hg⟩ := exists_signBlocksGL_eq hk
-    obtain ⟨h₁, h₂⟩ := signBlocksGL_mem_maxCompact_iff.1 (hg ▸ k.property)
+    obtain ⟨g, hg⟩ := exists_blockDiagonalComplGL_eq hk
+    obtain ⟨h₁, h₂⟩ := blockDiagonalComplGL_mem_maxCompact_iff.1 (hg ▸ k.property)
     exact ⟨(⟨g.1, h₁⟩, ⟨g.2, h₂⟩), Subtype.ext hg⟩
 
 private theorem continuous_signBlocksHom : Continuous (signBlocksHom ε) := by
   have hval : Continuous fun g ↦ ((signBlocksHom ε g : GL ι ℂ) : Matrix ι ι ℂ) := by
-    change Continuous fun g : maxCompact (1 : {i // ε i = 1} → ℤˣ) ×
-        maxCompact (1 : {i // ¬ε i = 1} → ℤˣ) ↦
-      ((signBlocksGL ε ℂ ((g.1 : GL _ ℂ), (g.2 : GL _ ℂ)) : GL ι ℂ) : Matrix ι ι ℂ)
-    simp_rw [coe_signBlocksGL]
+    simp only [coe_signBlocksHom, coe_blockDiagonalComplGL]
     fun_prop
   exact continuous_induced_rng.2
     (((maxCompact ε).subtype.comp (signBlocksHom ε)).continuous_iff_continuous_val.2 hval)
@@ -104,20 +108,23 @@ noncomputable def signBlocksEquiv :
     (continuous_signBlocksHom.homeoOfEquivCompactToT2
       (f := Equiv.ofBijective _ signBlocksHom_bijective)).symm.continuous
 
-/-- The invertible matrix `signBlocksEquiv ε (u, v)` is `signBlocksGL ε ℂ (u, v)`; its matrix is
-the block diagonal matrix with blocks `u` and `v` (`TauCeti.coe_signBlocksGL`). -/
+/-- The invertible matrix `signBlocksEquiv ε (u, v)` is `blockDiagonalComplGL (ε · = 1) ℂ (u, v)`;
+its matrix is the block diagonal matrix with blocks `u` and `v`
+(`TauCeti.coe_blockDiagonalComplGL`). -/
 @[simp]
 theorem coe_signBlocksEquiv
     (g : maxCompact (1 : {i // ε i = 1} → ℤˣ) × maxCompact (1 : {i // ¬ε i = 1} → ℤˣ)) :
-    (signBlocksEquiv ε g : GL ι ℂ) = signBlocksGL ε ℂ ((g.1 : GL _ ℂ), (g.2 : GL _ ℂ)) :=
-  (rfl)
+    (signBlocksEquiv ε g : GL ι ℂ) =
+      blockDiagonalComplGL (ε · = 1) ℂ ((g.1 : GL _ ℂ), (g.2 : GL _ ℂ)) :=
+  coe_signBlocksHom g
 
 /-- The blocks of `(signBlocksEquiv ε).symm k` are the diagonal blocks of `k`. -/
 @[simp]
 theorem coe_signBlocksEquiv_symm_fst (k : maxCompact ε) :
     ((((signBlocksEquiv ε).symm k).1 : GL {i // ε i = 1} ℂ) : Matrix _ _ ℂ) =
       ((k : GL ι ℂ) : Matrix ι ι ℂ).toBlock (ε · = 1) (ε · = 1) := by
-  conv_rhs => rw [← (signBlocksEquiv ε).apply_symm_apply k, coe_signBlocksEquiv, coe_signBlocksGL]
+  conv_rhs => rw [← (signBlocksEquiv ε).apply_symm_apply k, coe_signBlocksEquiv,
+    coe_blockDiagonalComplGL]
   simp
 
 /-- The blocks of `(signBlocksEquiv ε).symm k` are the diagonal blocks of `k`. -/
@@ -125,7 +132,8 @@ theorem coe_signBlocksEquiv_symm_fst (k : maxCompact ε) :
 theorem coe_signBlocksEquiv_symm_snd (k : maxCompact ε) :
     ((((signBlocksEquiv ε).symm k).2 : GL {i // ¬ε i = 1} ℂ) : Matrix _ _ ℂ) =
       ((k : GL ι ℂ) : Matrix ι ι ℂ).toBlock (¬ε · = 1) (¬ε · = 1) := by
-  conv_rhs => rw [← (signBlocksEquiv ε).apply_symm_apply k, coe_signBlocksEquiv, coe_signBlocksGL]
+  conv_rhs => rw [← (signBlocksEquiv ε).apply_symm_apply k, coe_signBlocksEquiv,
+    coe_blockDiagonalComplGL]
   simp
 
 /-- The isomorphism `K_1 × K_1 ≃ₜ* K_ε` carries the product of the Haar probability measures of
