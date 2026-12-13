@@ -223,6 +223,13 @@ theorem isCancelSMul_isotropy (y : Y) (hfree : ∀ x, f x = y → stabilizer G x
   exact (Subgroup.eq_bot_iff_forall _).1
     (hfree z ((ActionCategory.objEquiv G Y).injective z.property)) _ (mem_stabilizer_iff.2 hgz)
 
+/-- An arrow `y ⟶ y'` of `G ⋉ Y` moves the points of the fibre `f⁻¹(y)` by its label. -/
+theorem coe_fiberMap_actionCategory {y y' : Y}
+    (φ : ActionCategory.objEquiv G Y y ⟶ ActionCategory.objEquiv G Y y')
+    (x : {z : X // ActionCategory.objEquiv G Y (f z) = ActionCategory.objEquiv G Y y}) :
+    (fiberMap (p := fun z ↦ ActionCategory.objEquiv G Y (f z)) φ x : X) = φ.hom • (x : X) :=
+  (coe_fiberMap φ x).trans (act_actionCategory f _ _ _)
+
 /-- **Isotropy orbits are `G`-orbits.** Two points of the fibre `f⁻¹(y)` of an equivariant map
 have the same class in the orbit space of the isotropy group of `G ⋉ Y` at `y` exactly when some
 element of `G` carries the first to the second: by equivariance such an element fixes `y`, so it
@@ -232,26 +239,24 @@ theorem isotropyQuotient_mk_eq_mk_iff_exists_smul_eq {y : Y}
     (Quotient.mk'' x : IsotropyQuotient (ActionCategory G Y)
         (fun z ↦ ActionCategory.objEquiv G Y (f z)) (ActionCategory.objEquiv G Y y)) =
       Quotient.mk'' x' ↔ ∃ g : G, g • (x : X) = x' := by
-  rw [Quotient.eq'', MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
+  rw [isotropyQuotient_mk_eq_mk_iff]
   constructor
-  · rintro ⟨k, hk⟩
-    -- The arrow `k` carries `x'` to `x`, so the inverse of its label carries `x` to `x'`.
-    refine ⟨k.arrow.hom.hom⁻¹, inv_smul_eq_iff.2 ?_⟩
-    rw [← coe_smul_actionCategory f k x', hk]
+  · rintro ⟨φ, hφ⟩
+    exact ⟨φ.hom, (coe_fiberMap_actionCategory f φ x).symm.trans (congrArg Subtype.val hφ)⟩
   · rintro ⟨g, hg⟩
     obtain ⟨k, hk⟩ := exists_isotropy_label_eq f
-      ((ActionCategory.objEquiv G Y).injective x'.property)
-      ((ActionCategory.objEquiv G Y).injective x.property) (g := g⁻¹)
-      (by rw [← hg, inv_smul_smul])
-    exact ⟨k, Subtype.ext ((coe_smul_actionCategory f k x').trans
-      (by rw [hk, ← hg, inv_smul_smul]))⟩
+      ((ActionCategory.objEquiv G Y).injective x.property)
+      ((ActionCategory.objEquiv G Y).injective x'.property) hg
+    induction k using Isotropy.induction_on with
+    | hom φ => exact ⟨φ, Subtype.ext ((coe_fiberMap_actionCategory f φ x).trans (hk ▸ hg))⟩
 
-/-- An arrow `y ⟶ y'` of `G ⋉ Y` moves the points of the fibre `f⁻¹(y)` by its label. -/
-theorem coe_fiberMap_actionCategory {y y' : Y}
-    (φ : ActionCategory.objEquiv G Y y ⟶ ActionCategory.objEquiv G Y y')
-    (x : {z : X // ActionCategory.objEquiv G Y (f z) = ActionCategory.objEquiv G Y y}) :
-    (fiberMap (p := fun z ↦ ActionCategory.objEquiv G Y (f z)) φ x : X) = φ.hom • (x : X) :=
-  (coe_fiberMap φ x).trans (act_actionCategory f _ _ _)
+/-- The `G`-orbit of a point is invariant under the action of `G ⋉ Y`. -/
+private theorem mk_act_actionCategory (a : Quiver.Total (ActionCategory G Y)) (x : X)
+    (h : a.left = ActionCategory.objEquiv G Y (f x)) :
+    (Quotient.mk'' (act (p := fun z ↦ ActionCategory.objEquiv G Y (f z)) a x h) :
+      orbitRel.Quotient G X) = Quotient.mk'' x := by
+  rw [act_actionCategory]
+  exact Quotient.sound' (orbitRel_apply.2 (mem_orbit _ _))
 
 variable [IsPretransitive G Y]
 
@@ -267,9 +272,7 @@ noncomputable def isotropyQuotientEquivOrbitRelQuotient (y : Y) :
         (ActionCategory.objEquiv G Y y) ≃ orbitRel.Quotient G X :=
   Equiv.ofBijective
     (isotropyQuotientLift (fun x ↦ (Quotient.mk'' (x : X) : orbitRel.Quotient G X))
-      fun φ x ↦ by
-        rw [coe_fiberMap_actionCategory]
-        exact Quotient.sound' (orbitRel_apply.2 (mem_orbit _ _)))
+      fun φ x ↦ (congrArg _ (coe_fiberMap φ x)).trans (mk_act_actionCategory f _ _ _))
     ⟨by
       intro q q' hqq'
       obtain ⟨x, rfl⟩ := Quotient.mk''_surjective q
@@ -308,10 +311,7 @@ theorem isotropyQuotientEquivOrbitRelQuotient_isotropyQuotientEquiv {y y' : Y}
     (q : IsotropyQuotient (ActionCategory G Y) (fun z ↦ ActionCategory.objEquiv G Y (f z))
       (ActionCategory.objEquiv G Y y)) :
     isotropyQuotientEquivOrbitRelQuotient f y' (isotropyQuotientEquiv φ q) =
-      isotropyQuotientEquivOrbitRelQuotient f y q := by
-  obtain ⟨x, rfl⟩ := Quotient.mk''_surjective q
-  rw [isotropyQuotientEquiv_mk, isotropyQuotientEquivOrbitRelQuotient_mk,
-    isotropyQuotientEquivOrbitRelQuotient_mk, coe_fiberMap_actionCategory]
-  exact Quotient.sound' (orbitRel_apply.2 (mem_orbit _ _))
+      isotropyQuotientEquivOrbitRelQuotient f y q :=
+  isotropyQuotientLift_isotropyQuotientEquiv _ (mk_act_actionCategory f) φ q
 
 end TauCeti.GroupoidAction

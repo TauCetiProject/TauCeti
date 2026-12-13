@@ -150,6 +150,18 @@ theorem anchor_fst_eq_objOf (p : OrbitFiberProduct μ c b)
     (((components_eq_orbitMap_iff_apply_eq b).1 p.property).trans
       ((congrArg _ (h.snd_eq_of_objEquiv_eq b p hp)).trans hc))
 
+/-- Conversely, a point `x` of the level `μ⁻¹(c')`, the fibre of the anchor of `T*G` over `c'`,
+gives the point `(x, o)` of `W_O` for every `o` with `ι_O(o) = c'`. -/
+theorem components_eq_orbitMap_of_anchor_eq_objOf
+    {o : G ⧸ (coadjointRepresentation ℝ I G).stabilizer c}
+    {c' : Module.Dual ℝ (GroupLieAlgebra I G)}
+    (hc : (coadjointRepresentation ℝ I G).orbitMap c o = c') {x : M}
+    (hx : ActionCategory.objEquiv G (CoadjointModule I G)
+        (CotangentGroupoid.momentHom μ h.apply_smul x) = CotangentGroupoid.objOf I G c') :
+    (fun i ↦ μ x (b i)) = fun i ↦ (coadjointRepresentation ℝ I G).orbitMap c o (b i) :=
+  (components_eq_orbitMap_iff_apply_eq b (p := (x, o))).2
+    (((CotangentGroupoid.anchor_eq_objOf_iff h.apply_smul).1 hx).trans hc.symm)
+
 /-- **The orbit functor matches the anchors.** An arrow `a` of `G ⋉ O` with source `o` is sent
 by the orbit functor `ι_O : G ⋉ O ⥤ T*G` to an arrow with source `ι_O(o) = μ(x)`, for every point
 `(x, o)` of `W_O` over `o`. -/
@@ -160,14 +172,11 @@ theorem left_mapTotal_orbitFunctor
     ((CotangentGroupoid.orbitFunctor c).toPrefunctor.mapTotal a).left =
       ActionCategory.objEquiv G (CoadjointModule I G)
         (CotangentGroupoid.momentHom μ h.apply_smul p.val.1) := by
-  have hι : CotangentGroupoid.orbitHom c p.val.2 =
-      CotangentGroupoid.momentHom μ h.apply_smul p.val.1 := by
-    obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective p.val.2
-    rw [CotangentGroupoid.momentHom_apply, (components_eq_orbitMap_iff_apply_eq b).1 p.property,
-      ← hg, CotangentGroupoid.orbitHom_mk, Representation.orbitMap_mk]
-  rw [Prefunctor.mapTotal_left, hp, Functor.toPrefunctor_obj,
-    CotangentGroupoid.orbitFunctor_eq_map, ActionCategory.map_obj, orbitFiberProductSnd_apply,
-    hι]
+  -- The orbit map at `o` is `μ(x)`, by the defining equation of `W_O`.
+  have hι := (components_eq_orbitMap_iff_apply_eq b).1 p.property
+  obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective p.val.2
+  rw [Prefunctor.mapTotal_left, hp]
+  simp [CotangentGroupoid.orbitFunctor_eq_map, hι, ← hg]
 
 /-- **The action of `G ⋉ O` on `W_O` is the restriction of the action of `T*G` on `M`.** For an
 arrow `a` of `G ⋉ O` with source `o` and a point `(x, o)` of `W_O`, the first component of
@@ -243,8 +252,8 @@ def orbitFiberProductIsotropyQuotientEquiv
     by
       intro q
       obtain ⟨x, rfl⟩ := Quotient.mk''_surjective q
-      refine ⟨Quotient.mk'' ⟨⟨(x.val, o), (components_eq_orbitMap_iff_apply_eq b).2
-        (((CotangentGroupoid.anchor_eq_objOf_iff h.apply_smul).1 x.property).trans hc.symm)⟩,
+      refine ⟨Quotient.mk''
+        ⟨⟨(x.val, o), h.components_eq_orbitMap_of_anchor_eq_objOf b hc x.property⟩,
           congrArg (ActionCategory.objEquiv G _) (h.orbitFiberProductSnd_apply b _)⟩, ?_⟩
       rw [GroupoidAction.isotropyQuotientLift_mk]⟩
 
@@ -266,6 +275,7 @@ theorem orbitFiberProductIsotropyQuotientEquiv_mk
 /-- The inverse of
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitFiberProductIsotropyQuotientEquiv` sends the
 isotropy orbit of `x ∈ μ⁻¹(c')` to the isotropy orbit of `(x, o)`. -/
+@[simp]
 theorem orbitFiberProductIsotropyQuotientEquiv_symm_mk
     (o : G ⧸ (coadjointRepresentation ℝ I G).stabilizer c)
     {c' : Module.Dual ℝ (GroupLieAlgebra I G)}
@@ -274,8 +284,8 @@ theorem orbitFiberProductIsotropyQuotientEquiv_symm_mk
       (CotangentGroupoid.momentHom μ h.apply_smul x) = CotangentGroupoid.objOf I G c'}) :
     letI := h.orbitFiberProductMulAction c b
     (h.orbitFiberProductIsotropyQuotientEquiv b o hc).symm (Quotient.mk'' x) =
-      Quotient.mk'' ⟨⟨(x.val, o), (components_eq_orbitMap_iff_apply_eq b).2
-        (((CotangentGroupoid.anchor_eq_objOf_iff h.apply_smul).1 x.property).trans hc.symm)⟩,
+      Quotient.mk''
+        ⟨⟨(x.val, o), h.components_eq_orbitMap_of_anchor_eq_objOf b hc x.property⟩,
           congrArg (ActionCategory.objEquiv G _) (h.orbitFiberProductSnd_apply b _)⟩ := by
   let _ := h.orbitFiberProductMulAction c b
   rw [Equiv.symm_apply_eq, orbitFiberProductIsotropyQuotientEquiv_mk]
@@ -315,14 +325,31 @@ theorem orbitFiberProductQuotientEquivIsotropyQuotient_mk
       (CotangentGroupoid.momentHom μ h.apply_smul x) = CotangentGroupoid.objOf I G c'}) :
     letI := h.orbitFiberProductMulAction c b
     h.orbitFiberProductQuotientEquivIsotropyQuotient b o hc
-        (Quotient.mk'' ⟨(x.val, o), (components_eq_orbitMap_iff_apply_eq b).2
-          (((CotangentGroupoid.anchor_eq_objOf_iff h.apply_smul).1 x.property).trans hc.symm)⟩) =
+        (Quotient.mk''
+          ⟨(x.val, o), h.components_eq_orbitMap_of_anchor_eq_objOf b hc x.property⟩) =
       Quotient.mk'' x := by
   let _ := h.orbitFiberProductMulAction c b
   refine (congrArg (h.orbitFiberProductIsotropyQuotientEquiv b o hc)
     (GroupoidAction.isotropyQuotientEquivOrbitRelQuotient_symm_mk (y := o)
       (h.orbitFiberProductSnd c b) _ (h.orbitFiberProductSnd_apply b ⟨(x.val, o), _⟩))).trans ?_
   rw [orbitFiberProductIsotropyQuotientEquiv_mk]
+
+/-- The inverse of
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitFiberProductQuotientEquivIsotropyQuotient`
+sends the isotropy orbit of `x ∈ μ⁻¹(c')` to the `G`-orbit of `(x, o)`. -/
+@[simp]
+theorem orbitFiberProductQuotientEquivIsotropyQuotient_symm_mk
+    (o : G ⧸ (coadjointRepresentation ℝ I G).stabilizer c)
+    {c' : Module.Dual ℝ (GroupLieAlgebra I G)}
+    (hc : (coadjointRepresentation ℝ I G).orbitMap c o = c')
+    (x : {x : M // ActionCategory.objEquiv G (CoadjointModule I G)
+      (CotangentGroupoid.momentHom μ h.apply_smul x) = CotangentGroupoid.objOf I G c'}) :
+    letI := h.orbitFiberProductMulAction c b
+    (h.orbitFiberProductQuotientEquivIsotropyQuotient b o hc).symm (Quotient.mk'' x) =
+      Quotient.mk''
+        ⟨(x.val, o), h.components_eq_orbitMap_of_anchor_eq_objOf b hc x.property⟩ := by
+  let _ := h.orbitFiberProductMulAction c b
+  rw [Equiv.symm_apply_eq, orbitFiberProductQuotientEquivIsotropyQuotient_mk]
 
 end SmoothTwoForm.IsEquivariantMomentMap
 

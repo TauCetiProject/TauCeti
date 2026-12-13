@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Groupoid.OrbitFiberProduct
+public import TauCeti.Geometry.Symplectic.Groupoid.Orbit.FiberProduct
 public import TauCeti.Geometry.Symplectic.Groupoid.Reduction
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduct.Quotient
 
