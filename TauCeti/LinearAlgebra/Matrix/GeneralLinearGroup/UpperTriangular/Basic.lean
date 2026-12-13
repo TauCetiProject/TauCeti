@@ -159,7 +159,8 @@ theorem blockTriangularGroup_eq_upperTriangularGroup_of_strictMono {α : Type*} 
   exact fun _ _ h ↦ hg (hb h)
 
 /-- Cutting between all consecutive indices gives the ordinary upper-triangular subgroup. -/
-@[simp]
+-- Rewrite the subgroup before `Fin.card_filter_castSucc_lt` simplifies its ranking.
+@[simp↓]
 theorem blockTriangularGroup_fullCuts (n : ℕ) :
     blockTriangularGroup R
         (fun i : Fin (n + 1) ↦ ((Finset.univ : Finset (Fin n)).filter (·.castSucc < i)).card) =
