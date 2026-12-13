@@ -12,6 +12,7 @@ import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.SimplyConnected
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
@@ -908,11 +909,9 @@ private theorem stdSymplecticForm_fderiv_comp_symm
       ((mvfderiv_comp_apply z (hcd.comp _ hΦd) hsd u).trans (mvfderiv_comp_apply _ hcd hΦd _))
   -- `d chart ∘ d chart⁻¹` is the identity.
   have hid (u : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :
-      mvfderiv I' chart (chart.symm z) (mfderiv 𝓘(ℝ, _) I' chart.symm z u) = u := by
-    have heq : chart ∘ chart.symm =ᶠ[𝓝 z] id :=
-      eventually_of_mem (chart.open_target.mem_nhds hz) fun z' hz' ↦ chart.right_inv hz'
-    rw [← mvfderiv_comp_apply z (chart.mdifferentiableAt (by simp) hy) hsd u, heq.mvfderiv_eq]
-    exact (mvfderiv_eq_fderiv_apply _ z u).trans (by rw [fderiv_id]; rfl)
+      mvfderiv I' chart (chart.symm z) (mfderiv 𝓘(ℝ, _) I' chart.symm z u) = u :=
+    (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans
+      (chart.mfderiv_apply_mfderiv_symm_apply (by simp) hz u)
   rw [hd, hd, ← hform _ hΦz, hΦσ, hform _ hy, hid, hid]
 
 omit [FiniteDimensional ℝ E'] [ContMDiffSMul I I' ∞ G M] in
@@ -1041,13 +1040,15 @@ theorem exists_hasFDerivAt_eventually_eq_momentTwist_of_mem_fixedPoints
   have h0t : (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈ chart.target :=
     hcp ▸ chart.map_source hpc
   have h0 : chart.symm 0 = p := hcp ▸ chart.left_inv hpc
+  -- The weights `α` span `𝔤*`: `ξ ↦ (α_k(ξ))_k` maps `𝔤` onto `ℝⁿ`.
+  have hα := (bijective_pi_of_mfderiv_eq hgen hpc hdim).2
   obtain ⟨U, hU, hU0, hUN⟩ := exists_isOpen_preimage_weightMomentMap_subset (𝔱 := E)
-    (bijective_pi_of_mfderiv_eq hgen hpc hdim).2 (inter_mem (chart.open_target.mem_nhds h0t)
+    hα (inter_mem (chart.open_target.mem_nhds h0t)
       ((chart.symm.contMDiffOn.contMDiffAt (chart.open_target.mem_nhds h0t)).continuousAt
         |>.preimage_mem_nhds (h0 ▸ hgood)))
   obtain ⟨V, k, F, hV, h0V, hk, hF, hkF, hΦk⟩ :=
-    exists_hasFDerivAt_eq_smul_of_weightChart (E := E) (bijective_pi_of_mfderiv_eq hgen hpc hdim).2
-      hrot hμc' hform hU hU0 (fun z hz ↦ (hUN hz).1) fun y hy hyU ↦ by
+    exists_hasFDerivAt_eq_smul_of_weightChart (E := E) hα hrot hμc' hform hU hU0
+      (fun z hz ↦ (hUN hz).1) fun y hy hyU ↦ by
         simpa only [Set.mem_preimage, Set.mem_ofPred_eq, PartialDiffeomorph.symm_toPartialEquiv,
           chart.left_inv hy] using (hUN hyU).2
   -- Translate from `μ_α = μ - c₀` back to `μ`.

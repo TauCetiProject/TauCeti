@@ -12,7 +12,6 @@ import TauCeti.Analysis.Calculus.ContDiff.Even.Smooth
 import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Calculus.Hadamard.Basic
 import TauCeti.Topology.Algebra.Module.AddSMul
-import TauCeti.Analysis.Normed.Group.Prod
 
 /-!
 # Moment twists of the weight model
@@ -533,25 +532,6 @@ section MomentCoordinates
 variable {𝔱 : Type*} [NormedAddCommGroup 𝔱] [NormedSpace ℝ 𝔱] {α : ι → StrongDual ℝ 𝔱}
   {U : Set (StrongDual ℝ 𝔱)}
   {Φ : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
-
-/-- For linearly independent weights, in the form that `ξ ↦ (α_i(ξ))_i` maps `𝔱` onto `ℝ^ι`, the
-preimages under the moment map of the neighbourhoods of `0 ∈ 𝔱*` form a basis of neighbourhoods
-of `0 ∈ ℂ^ι`: every neighbourhood of `0` contains `μ⁻¹ U` for an open set `U ∋ 0`. -/
-theorem exists_isOpen_preimage_weightMomentMap_subset
-    (hα : Function.Surjective (LinearMap.pi fun j ↦ (α j : 𝔱 →ₗ[ℝ] ℝ)))
-    {N : Set (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)} (hN : N ∈ 𝓝 0) :
-    ∃ U : Set (StrongDual ℝ 𝔱), IsOpen U ∧ 0 ∈ U ∧ weightMomentMap α ⁻¹' U ⊆ N := by
-  -- For `ξ₁` with every weight `1`, `μ^{ξ₁} = -½ (‖q‖² + ‖p‖²)`, so a half-space does it.
-  obtain ⟨ξ₁, hξ₁⟩ := hα fun _ ↦ (1 : ℝ)
-  have hwξ₁ (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-      weightMomentMap α z ξ₁ = -(1 / 2) * (‖z.1‖ ^ 2 + ‖z.2‖ ^ 2) := by
-    have h1 (k : ι) : α k ξ₁ = 1 := by simpa using congrFun hξ₁ k
-    simp [h1, EuclideanSpace.real_norm_sq_eq, Finset.sum_add_distrib]
-  obtain ⟨ε, hε, hball⟩ := exists_setOf_norm_fst_sq_add_norm_snd_sq_lt_subset hN
-  refine ⟨{c | -(ε ^ 2 / 2) < c ξ₁},
-    isOpen_lt continuous_const (ContinuousLinearMap.apply ℝ ℝ ξ₁).continuous,
-    show -(ε ^ 2 / 2) < 0 by simp [hε], fun z (hz : -(ε ^ 2 / 2) < weightMomentMap α z ξ₁) ↦
-      hball (show ‖z.1‖ ^ 2 + ‖z.2‖ ^ 2 < ε ^ 2 by rw [hwξ₁] at hz; linarith)⟩
 
 /-- **Automorphisms of the weight model are rotations by gradients, in moment-map coordinates.**
 Let the weights `α_i ∈ 𝔱*` be linearly independent, in the form that `ξ ↦ (α_i(ξ))_i` maps `𝔱`
