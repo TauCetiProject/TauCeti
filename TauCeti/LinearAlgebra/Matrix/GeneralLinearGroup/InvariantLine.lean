@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Submodule.Invariant
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
@@ -51,6 +52,8 @@ quaternion matrices `i` and `j`.
 * `MonoidHom.hasInvariantLine_one`: the trivial representation has an invariant line.
 * `MonoidHom.not_hasInvariantLine_of_mul_eq_neg_mul`: anticommuting values exclude an invariant
   line away from characteristic `2`.
+* `MonoidHom.hasInvariantLine_of_forall_apply_one_one_eq`: over an algebraically closed field, a
+  representation by `2 × 2` matrices with equal diagonal entries has an invariant line.
 
 ## References
 
@@ -236,5 +239,45 @@ theorem hasInvariantLine_conj_iff (P : GL n K) :
   rwa [hρ] at h'
 
 end Conj
+
+section FinTwo
+
+variable {G : Type*} [Monoid G] {K : Type*} [Field K] [IsAlgClosed K]
+
+/-- **Equal diagonal entries give an invariant line.** Over an algebraically closed field, if
+every `ρ g` is a `2 × 2` matrix with equal diagonal entries, then `ρ` has an invariant line. -/
+theorem hasInvariantLine_of_forall_apply_one_one_eq {ρ : G →* GL (Fin 2) K}
+    (hρ : ∀ g, (ρ g : Matrix (Fin 2) (Fin 2) K) 1 1 = (ρ g) 0 0) :
+    ρ.HasInvariantLine := by
+  by_cases hb : ∀ g, (ρ g : Matrix (Fin 2) (Fin 2) K) 0 1 = 0
+  · -- The second basis vector is a common eigenvector.
+    refine hasInvariantLine_iff_exists_mulVec_eq_smul.2
+      ⟨Pi.single 1 1, by simp, fun g ↦ ⟨(ρ g : Matrix (Fin 2) (Fin 2) K) 1 1, ?_⟩⟩
+    ext i
+    fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two, hb g]
+  -- Otherwise the diagonal entries of products force every `ρ g` to be `a + b N` for one fixed
+  -- matrix `N = !![0, 1; r, 0]`, and an eigenvector `(1, s)` of `N`, with `s² = r`, is a common
+  -- eigenvector.
+  obtain ⟨g₀, hg₀⟩ := not_forall.1 hb
+  obtain ⟨s, hs⟩ := IsAlgClosed.isSquare
+    ((ρ g₀ : Matrix (Fin 2) (Fin 2) K) 1 0 / (ρ g₀ : Matrix (Fin 2) (Fin 2) K) 0 1)
+  refine hasInvariantLine_iff_exists_mulVec_eq_smul.2 ⟨![1, s], by simp, fun g ↦ ?_⟩
+  -- The equal diagonal entries of `ρ (g * g₀)` relate the off-diagonal entries of `ρ g`.
+  have hprod := hρ (g * g₀)
+  rw [map_mul, Units.val_mul] at hprod
+  simp only [Matrix.mul_apply, Fin.sum_univ_two, hρ g, hρ g₀] at hprod
+  have hc : (ρ g : Matrix (Fin 2) (Fin 2) K) 1 0 =
+      (ρ g : Matrix (Fin 2) (Fin 2) K) 0 1 * (s * s) := by
+    rw [← hs, mul_div_assoc', eq_div_iff hg₀]
+    linear_combination hprod
+  refine ⟨(ρ g : Matrix (Fin 2) (Fin 2) K) 0 0 + (ρ g : Matrix (Fin 2) (Fin 2) K) 0 1 * s, ?_⟩
+  ext i
+  fin_cases i
+  · simp [mulVec, dotProduct, Fin.sum_univ_two]
+  · simp only [mulVec, dotProduct, Fin.sum_univ_two, Fin.mk_one, Matrix.cons_val_one,
+      Matrix.cons_val_zero, Pi.smul_apply, smul_eq_mul, hρ g, hc]
+    ring
+
+end FinTwo
 
 end MonoidHom

@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InvariantLine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.ProjectiveImage
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.GroupTheory.SpecificGroups.KleinFour
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroTrace
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
@@ -184,20 +185,6 @@ theorem not_hasInvariantLine_of_mulEquiv (h2 : (2 : K) ≠ 0)
   have := e.isKleinFour_congr.mpr inferInstance
   not_hasInvariantLine_of_isKleinFour h2
 
-/-- If two invertible matrices have the same class in `PGL(2, K)`, an eigenvector of the first is
-an eigenvector of the second. -/
-private theorem exists_mulVec_eq_smul_of_mk_eq_mk {A B : GL (Fin 2) K}
-    (h : ProjGenLinGroup.mk A = ProjGenLinGroup.mk B) {c : K} {w : Fin 2 → K}
-    (hw : (A : Matrix (Fin 2) (Fin 2) K) *ᵥ w = c • w) :
-    ∃ d : K, (B : Matrix (Fin 2) (Fin 2) K) *ᵥ w = d • w := by
-  obtain ⟨u, rfl⟩ := ProjGenLinGroup.mk_eq_mk_iff.1 h
-  refine ⟨u * c, ?_⟩
-  have hu : Matrix.scalar (Fin 2) (u : K) *ᵥ w = (u : K) • w := by
-    ext i
-    simp [Matrix.scalar_apply, mulVec_diagonal]
-  rw [Units.val_mul, GeneralLinearGroup.coe_scalar, ← mulVec_mulVec, hu, mulVec_smul, hw,
-    smul_smul]
-
 /-- A representation with no invariant line has two distinct nontrivial classes in `PGL(2, K)`:
 a representation by scalars fixes every line, and if every class is `1` or the class of `ρ g₁`, an
 eigenvector of `ρ g₁` spans an invariant line. -/
@@ -212,9 +199,10 @@ private theorem exists_mk_ne_one_of_not_hasInvariantLine [IsAlgClosed K]
       False := by
     refine hρ (hasInvariantLine_iff_exists_mulVec_eq_smul.2 ⟨w, hw, fun g ↦ ?_⟩)
     rcases hall g with h | h
-    · exact exists_mulVec_eq_smul_of_mk_eq_mk (A := 1) (c := 1) (by rw [h, map_one])
+    · exact ProjGenLinGroup.exists_mulVec_eq_smul_of_mk_eq_mk (A := 1) (c := 1)
+        (by rw [h, map_one])
         (by rw [Units.val_one, one_mulVec, one_smul])
-    · exact exists_mulVec_eq_smul_of_mk_eq_mk h.symm hA
+    · exact ProjGenLinGroup.exists_mulVec_eq_smul_of_mk_eq_mk h.symm hA
   obtain ⟨g₁, hg₁⟩ : ∃ g, ProjGenLinGroup.mk (ρ g) ≠ 1 := by
     by_contra! h
     exact hline (w := Pi.single 0 1) (by simp) 1 (c := 1)
@@ -293,11 +281,11 @@ theorem isKleinFour_projectiveImage_of_forall_mk_sq_eq_one [IsAlgClosed K] (h2 :
   have hfin : (ρ.projectiveImage : Set PGL(2, K)).Finite := (Set.toFinite _).subset hsub
   have : Finite ρ.projectiveImage := hfin.to_subtype
   set a' : ρ.projectiveImage := ⟨a, ρ.mk_mem_projectiveImage g₁⟩
-  have ha' : a' ≠ 1 := fun h ↦ hg₁ (congrArg Subtype.val h)
+  have ha' : a' ≠ 1 := fun h ↦ hg₁ ((Subgroup.mk_eq_one _).1 h)
   have horder (y : ρ.projectiveImage) (hy : y ≠ 1) : orderOf y = 2 := by
     obtain ⟨x, hx⟩ := y
     obtain ⟨g, rfl⟩ := ρ.mem_projectiveImage.1 hx
-    exact orderOf_eq_prime (Subtype.ext (hsq g)) hy
+    exact orderOf_eq_prime (by rw [SubmonoidClass.mk_pow, Subgroup.mk_eq_one, hsq g]) hy
   have : Nontrivial ρ.projectiveImage := ⟨⟨a', 1, ha'⟩⟩
   refine ⟨?_, (Monoid.exponent_eq_prime_iff Nat.prime_two).2 horder⟩
   -- The projective image has between three and four elements, and even order.
