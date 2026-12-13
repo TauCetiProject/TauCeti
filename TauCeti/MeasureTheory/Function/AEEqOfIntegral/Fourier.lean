@@ -9,9 +9,9 @@ public import TauCeti.MeasureTheory.Measure.CharacteristicFunction.WithDensity
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 
 /-!
-# Densities with vanishing Fourier integrals against a sigma-finite measure
+# Densities with vanishing Fourier integrals
 
-Let `F` be a sigma-finite measure on a complete second-countable real inner product space `E`
+Let `F` be a measure on a complete second-countable real inner product space `E`
 and `g` an `F`-integrable complex function. If `∫ g(ω) exp(i⟪ω, t⟫) dF(ω) = 0` for every `t`,
 then `g = 0`
 `F`-almost everywhere
@@ -52,10 +52,10 @@ theorem mul_exp_inner_mul_I {F : Measure E} {g : E → ℂ} (hg : Integrable g F
 
 variable [CompleteSpace E] [SecondCountableTopology E]
 
-/-- A real integrable function whose Fourier integrals against a sigma-finite measure `F` all
-vanish is zero `F`-almost everywhere. -/
+/-- A real integrable function whose Fourier integrals against a measure `F` all vanish is zero
+`F`-almost everywhere. -/
 theorem ae_eq_zero_of_forall_integral_ofReal_mul_exp_inner_mul_I {F : Measure E}
-    [SigmaFinite F] {g : E → ℝ} (hg : Integrable g F)
+    {g : E → ℝ} (hg : Integrable g F)
     (h : ∀ t : E, ∫ ω, (g ω : ℂ) * exp ((⟪ω, t⟫ : ℂ) * I) ∂F = 0) :
     g =ᵐ[F] 0 := by
   set p : E → ℝ := fun ω ↦ max (g ω) 0
@@ -81,15 +81,15 @@ theorem ae_eq_zero_of_forall_integral_ofReal_mul_exp_inner_mul_I {F : Measure E}
       rfl)
   -- Equal measures with densities have almost everywhere equal densities.
   have hrn : (fun ω ↦ ENNReal.ofReal (p ω)) =ᵐ[F] fun ω ↦ ENNReal.ofReal (n ω) :=
-    (withDensity_eq_iff_of_sigmaFinite hp.aemeasurable.ennreal_ofReal
-      hn.aemeasurable.ennreal_ofReal).mp heq
+    (withDensity_eq_iff hp.aemeasurable.ennreal_ofReal hn.aemeasurable.ennreal_ofReal
+      hp.lintegral_lt_top.ne).mp heq
   filter_upwards [hrn] with ω hω
   rw [← hpn, Pi.zero_apply, sub_eq_zero]
   exact (ENNReal.ofReal_eq_ofReal_iff (le_max_right _ _) (le_max_right _ _)).mp hω
 
-/-- A complex integrable function whose Fourier integrals against a sigma-finite measure `F` all
-vanish is zero `F`-almost everywhere. -/
-theorem ae_eq_zero_of_forall_integral_mul_exp_inner_mul_I {F : Measure E} [SigmaFinite F]
+/-- A complex integrable function whose Fourier integrals against a measure `F` all vanish is
+zero `F`-almost everywhere. -/
+theorem ae_eq_zero_of_forall_integral_mul_exp_inner_mul_I {F : Measure E}
     {g : E → ℂ} (hg : Integrable g F)
     (h : ∀ t : E, ∫ ω, g ω * exp ((⟪ω, t⟫ : ℂ) * I) ∂F = 0) :
     g =ᵐ[F] 0 := by
