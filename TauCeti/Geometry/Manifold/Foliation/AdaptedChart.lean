@@ -21,8 +21,9 @@ whose plaques are the slices `φ⁻¹(A × {v})`. The chart is *adapted* to `ι`
 crosses its domain exactly along the transverse slice `φ⁻¹(0 × B)`: a point `y` of the domain lies
 on `ι` exactly when `(φ y).1 = 0`, and the transverse coordinate `w ↦ (φ (ι w)).2` is a partial
 diffeomorphism `σ` from `ι⁻¹(U)` onto the transverse coordinates `v` with `(0, v)` in the target of
-`φ`. Each plaque of an adapted chart then meets the transversal in exactly one point,
-`ι (σ.symm v)`, which depends smoothly on the plaque.
+`φ`. Each plaque `φ⁻¹(A × {v})` with `(0, v)` in the target of `φ` then meets the transversal in
+exactly one point, `ι (σ.symm v)`, which depends smoothly on `v`. When the target of `φ` is a ball
+centred on `{0} × Q`, as for the charts constructed here, this holds for every plaque.
 
 This is how a transversal is read in flat coordinates. When a leafwise path is slid along the
 plaques of a chain of foliation charts, its endpoint on a transversal `ι₁` is the point where the
@@ -46,20 +47,17 @@ horizontal subspace, so after it `φ` is still a foliation chart.
 
 ## Main results
 
-* `TauCeti.Foliation.IsFoliationChart.mem_distribution_iff`: a tangent vector at a point of the
-  domain of a foliation chart is tangent to the foliation exactly when the chart sends it to a
-  horizontal vector.
 * `TauCeti.Foliation.IsFoliationChart.isLocalDiffeomorphAt_snd_comp`: the transverse coordinate of
   a foliation chart is a local diffeomorphism of a transversal, whose source is modelled on a
   complete space, at every interior point of the transversal that it maps into the domain of the
   chart.
 * `TauCeti.Foliation.IsAdaptedChart.mem_range_iff`: a point of the domain of an adapted chart lies
   on the transversal exactly when its horizontal coordinate vanishes.
-* `TauCeti.Foliation.IsAdaptedChart.preimage_plaque`: every plaque of an adapted chart meets the
-  transversal in exactly one point.
+* `TauCeti.Foliation.IsAdaptedChart.preimage_plaque`: the plaque of an adapted chart at a
+  transverse coordinate `v` in the target of `σ` meets the transversal in exactly one point.
 * `TauCeti.Foliation.IsFoliationChart.exists_isAdaptedChart`: a foliation chart about a point of a
-  transversal shrinks and shears to a chart adapted to the transversal, whose target is a ball
-  centred on `{0} × Q`.
+  transversal contains, about that point, a chart adapted to the transversal, whose target is a
+  ball centred on `{0} × Q`.
 * `TauCeti.Foliation.IsTransversal.exists_isAdaptedChart`: on a manifold modelled on a
   finite-dimensional space without boundary, every interior point of a transversal whose source is
   modelled on a complete space lies in a foliation chart adapted to it.
@@ -95,8 +93,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 coordinate `σ : N → Q`: the domain of `σ` is the part `ι⁻¹(U)` of `N` that `ι` carries into the
 domain `U` of `φ`, there `φ (ι w) = (0, σ w)`, and every point `(0, v)` of the target of `φ` comes
 from a point of `ι`. So `ι` crosses `U` exactly along the slice `φ⁻¹(0 × Q)`
-(`TauCeti.Foliation.IsAdaptedChart.mem_range_iff`) and meets each plaque `φ⁻¹(A × {v})` once, at
-`ι (σ.symm v)` (`TauCeti.Foliation.IsAdaptedChart.preimage_plaque`). -/
+(`TauCeti.Foliation.IsAdaptedChart.mem_range_iff`) and meets each plaque `φ⁻¹(A × {v})` with
+`v` in the target of `σ` once, at `ι (σ.symm v)`
+(`TauCeti.Foliation.IsAdaptedChart.preimage_plaque`). -/
 structure IsAdaptedChart (F : Foliation I n M k) (ι : N → M)
     (φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m)
     (σ : PartialDiffeomorph J 𝓘(ℝ, Q) N Q m) : Prop extends F.IsFoliationChart φ where
@@ -174,20 +173,6 @@ theorem preimage_plaque (h : F.IsAdaptedChart ι φ σ) {v : Q} (hv : v ∈ σ.t
 end IsAdaptedChart
 
 /-! ### Existence of adapted charts -/
-
-/-- At a point of the domain of a foliation chart, a tangent vector is tangent to the foliation
-exactly when the differential of the chart sends it to a horizontal vector. -/
-theorem IsFoliationChart.mem_distribution_iff {F : Foliation I n M k}
-    {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} (hφ : F.IsFoliationChart φ) (hm : m ≠ 0)
-    {y : M} (hy : y ∈ φ.source) {u : E} :
-    u ∈ F.distribution y ↔ (mfderiv I 𝓘(ℝ, P × Q) φ y u : P × Q).2 = 0 := by
-  have hmem : (mfderiv I 𝓘(ℝ, P × Q) φ y u : P × Q) ∈ LinearMap.ker (LinearMap.snd ℝ P Q) ↔
-      u ∈ F.distribution y := by
-    rw [← hφ.map_mfderiv_distribution y hy]
-    -- The image of a submodule under a linear map has the image set as its carrier.
-    exact (φ.isInvertible_mfderiv hm hy).injective.mem_set_image
-  have hker (x : P × Q) : x ∈ LinearMap.ker (LinearMap.snd ℝ P Q) ↔ x.2 = 0 := LinearMap.mem_ker
-  exact hmem.symm.trans (hker _)
 
 /-- **The transverse coordinate of a foliation chart is a local diffeomorphism on a transversal.**
 If `ι` is a `C^m` transversal of `F`, `1 ≤ m`, whose source is modelled on a complete space, and
@@ -302,9 +287,10 @@ variable [CompleteSpace Q] [CompleteSpace G] [IsManifold J m N]
 
 /-- **Foliation charts adapt to transversals.** Let `ι` be a `C^m` transversal of `F`, `1 ≤ m`,
 whose source is modelled on a complete space, and `φ` a `C^m` foliation chart of `F` with values
-in `P × Q`, `Q` complete, whose domain contains `ι z` for an interior point `z`. Then a
-shear of `φ`, restricted to a neighbourhood of `ι z`, is a foliation chart adapted to `ι`, with
-target a ball centred at `(0, σ z)`. -/
+in `P × Q`, `Q` complete, whose domain contains `ι z` for an interior point `z`. Then `ι z` lies
+in a foliation chart `φ'` adapted to `ι` whose domain lies inside that of `φ` and whose target is a
+ball centred at `(0, σ z)`. The proof builds `φ'` as a shear of `φ`, restricted to a neighbourhood
+of `ι z`. -/
 theorem IsFoliationChart.exists_isAdaptedChart {F : Foliation I n M k}
     {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} {ι : N → M}
     (hφ : F.IsFoliationChart φ) (hι : F.IsTransversal J m ι) (hm : 1 ≤ m) {z : N}

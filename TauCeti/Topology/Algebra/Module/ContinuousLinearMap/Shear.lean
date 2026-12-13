@@ -82,9 +82,7 @@ theorem map_shearEquiv_ker_snd :
         ((f.shearEquiv : M₁ × M₂ →L[R] M₁ × M₂) : M₁ × M₂ →ₗ[R] M₁ × M₂) =
       LinearMap.ker (LinearMap.snd R M₁ M₂) := by
   ext ⟨a, b⟩
-  simp only [Submodule.mem_map, LinearMap.mem_ker, LinearMap.snd_apply, coe_coe,
-    ContinuousLinearEquiv.coe_coe, shearEquiv_apply, Prod.mk.injEq, Prod.exists]
-  exact ⟨fun ⟨_, _, hb, _, hb'⟩ ↦ hb' ▸ hb, fun hb ↦ ⟨a, 0, rfl, by simp, hb.symm⟩⟩
+  simp
 
 /-- The shear along `0` is the identity. -/
 @[simp]
