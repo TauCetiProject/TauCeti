@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Generation
 public import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Weyl
+import TauCeti.GroupTheory.Commutator.Subgroup
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Rational
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 
@@ -21,9 +22,9 @@ subgroup. Hence every element of the extended group is a product of an elementar
 and an actual torus point. The elementary subgroup is normal in the extended group, and
 both constructions respect a change of coefficient ring; a surjective ring homomorphism maps the
 elementary subgroup onto the elementary subgroup. When the elementary subgroup is perfect
-it is the derived subgroup of the extended group (`commutator_extendedElementarySubgroup`,
-with the equivalence `commutatorExtendedElementarySubgroupEquiv`), because the quotient by it is a
-quotient of the commutative torus. Homomorphisms out of the elementary
+it is the derived subgroup of the extended group (`commutator_extendedElementarySubgroup`, and
+`commutator_extendedElementarySubgroup_self` among the subgroups of the points), because the
+quotient by it is a quotient of the commutative torus. Homomorphisms out of the elementary
 subgroup are determined by their values on the positive and negative simple root subgroups, and
 those matching the simple roots of a second datum take values in its elementary subgroup. Every
 torus point whose parameter extends to the full weight lattice is elementary, in particular every
@@ -392,31 +393,14 @@ theorem commutator_extendedElementarySubgroup [Group.IsPerfect (D.elementarySubg
     rw [Subgroup.map_subgroupOf_eq_of_le hE, Subgroup.map_subtype_commutator]
     exact Subgroup.commutator_eq_self.ge.trans (Subgroup.commutator_mono hE hE)
 
-/-- **The derived subgroup of `D.extendedElementarySubgroup A` as the elementary subgroup**, when
-the elementary subgroup is perfect: the multiplicative equivalence that reads an element of the
-derived subgroup as the same point of the Chevalley datum. -/
-noncomputable def commutatorExtendedElementarySubgroupEquiv
-    [Group.IsPerfect (D.elementarySubgroup A)] :
-    commutator (D.extendedElementarySubgroup A) ≃* D.elementarySubgroup A :=
-  (MulEquiv.subgroupCongr (D.commutator_extendedElementarySubgroup A)).trans
-    (Subgroup.subgroupOfEquivOfLe (D.elementarySubgroup_le_extendedElementarySubgroup A))
-
-/-- The equivalence `D.commutatorExtendedElementarySubgroupEquiv A` does not change the
-underlying point. -/
-@[simp]
-theorem commutatorExtendedElementarySubgroupEquiv_apply_coe
-    [Group.IsPerfect (D.elementarySubgroup A)] (g : commutator (D.extendedElementarySubgroup A)) :
-    (D.commutatorExtendedElementarySubgroupEquiv A g : D.points A) = g :=
-  (rfl)
-
-/-- The inverse of `D.commutatorExtendedElementarySubgroupEquiv A` does not change the
-underlying point. -/
-@[simp]
-theorem commutatorExtendedElementarySubgroupEquiv_symm_apply_coe_coe
-    [Group.IsPerfect (D.elementarySubgroup A)] (g : D.elementarySubgroup A) :
-    (((D.commutatorExtendedElementarySubgroupEquiv A).symm g : D.extendedElementarySubgroup A) :
-      D.points A) = g :=
-  (rfl)
+/-- **The elementary subgroup is the commutator subgroup `⁅G, G⁆` of
+`G = D.extendedElementarySubgroup A`**, as soon as the elementary subgroup is perfect. This is
+`D.commutator_extendedElementarySubgroup A` read among the subgroups of `D.points A`, the form
+taken by `TauCeti.Subgroup.commutatorEquivOfEq`. -/
+theorem commutator_extendedElementarySubgroup_self [Group.IsPerfect (D.elementarySubgroup A)] :
+    ⁅D.extendedElementarySubgroup A, D.extendedElementarySubgroup A⁆ = D.elementarySubgroup A := by
+  rw [← Subgroup.map_subtype_commutator, D.commutator_extendedElementarySubgroup A,
+    Subgroup.map_subgroupOf_eq_of_le (D.elementarySubgroup_le_extendedElementarySubgroup A)]
 
 /-- **The derived subgroup of `D.extendedElementarySubgroup A` is perfect**, as soon as the
 elementary subgroup is perfect: it is a copy of the elementary subgroup. -/
@@ -424,7 +408,9 @@ instance isPerfect_commutator_extendedElementarySubgroup
     [Group.IsPerfect (D.elementarySubgroup A)] :
     Group.IsPerfect (commutator (D.extendedElementarySubgroup A)) :=
   Group.IsPerfect.ofSurjective
-    (f := (D.commutatorExtendedElementarySubgroupEquiv A).symm.toMonoidHom) (MulEquiv.surjective _)
+    (f := (Subgroup.commutatorEquivOfEq
+      (D.commutator_extendedElementarySubgroup_self A)).symm.toMonoidHom)
+    (MulEquiv.surjective _)
 
 /-! ### Determination by simple root subgroups -/
 

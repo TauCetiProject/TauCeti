@@ -66,7 +66,7 @@ theorem proj_conjPlace_ofSplitPlace_apply_mul_mem {ϖ : w.adicCompletionIntegers
   set f : w.adicCompletionIntegers E →+* w.conjPlace.adicCompletion E := σ.comp (algebraMap _ _)
   have hfv (y : w.adicCompletionIntegers E) :
       Valued.v (f y) = Valued.v (algebraMap _ (w.adicCompletion E) y) := by
-    simp only [f, σ, RingHom.comp_apply, RingEquiv.coe_toRingHom, valued_adicCompletionCongr]
+    simp only [f, σ, RingHom.comp_apply, RingHom.coe_coe, valued_adicCompletionCongr]
   rw [proj_conjPlace_ofSplitPlace, GeneralLinearGroup.coe_inverseTranspose, transpose_apply,
     mem_adicCompletionIntegers, map_mul]
   set g := GeneralLinearGroup.map σ γ
@@ -89,6 +89,6 @@ theorem proj_conjPlace_ofSplitPlace_apply_mul_mem {ϖ : w.adicCompletionIntegers
     have ha : GeneralLinearGroup.map f a = g :=
       Units.ext (by rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mk'', hg])
     rw [← ha, ← map_inv, GeneralLinearGroup.val_map_apply, map_apply, hfv]
-    exact mul_le_one' ((a⁻¹ : GL ι (w.adicCompletionIntegers E)) k i).property hx
+    exact mul_le_one ((a⁻¹ : GL ι (w.adicCompletionIntegers E)) k i).property hx
 
 end TauCeti.finiteAdelicUnitaryGroup

@@ -97,7 +97,7 @@ theorem jacobson_tensorProduct_eq_ker_map_quotient_of_isSemisimpleRing
     [IsSemisimpleRing (L ⊗[k] (A ⧸ Ring.jacobson A))] :
     Ring.jacobson (L ⊗[k] A) =
       RingHom.ker (Algebra.TensorProduct.map (AlgHom.id k L)
-        (Ideal.Quotient.mkₐ k (Ring.jacobson A))) := by
+        (Ideal.Quotient.mkₐ k (Ring.jacobson A)) : L ⊗[k] A →+* L ⊗[k] (A ⧸ Ring.jacobson A)) := by
   set φ := Algebra.TensorProduct.map (AlgHom.id k L) (Ideal.Quotient.mkₐ k (Ring.jacobson A))
   refine le_antisymm (Ring.jacobson_le_of_eq_bot ?_) fun x hx ↦ ?_
   · have hφ : Function.Surjective φ :=
@@ -106,7 +106,9 @@ theorem jacobson_tensorProduct_eq_ker_map_quotient_of_isSemisimpleRing
     have := (Ideal.quotientKerAlgEquivOfSurjective hφ).symm.toRingEquiv.isSemisimpleRing
     exact IsSemisimpleRing.jacobson_eq_bot _
   · refine Ring.mem_jacobson_of_forall_isNilpotent_mul fun y ↦ ?_
-    have hyx : y * x ∈ (RingHom.ker φ).restrictScalars k := Ideal.mul_mem_left _ y hx
+    have hyx : y * x ∈
+        (RingHom.ker (φ : L ⊗[k] A →+* L ⊗[k] (A ⧸ Ring.jacobson A))).restrictScalars k :=
+      Ideal.mul_mem_left _ y hx
     rw [Ideal.ker_tensorProduct_map_id_quotient,
       Ideal.restrictScalars_rightTensorIdeal_eq_baseChange] at hyx
     exact Ideal.isNilpotent_of_mem_baseChange L IsSemiprimaryRing.isNilpotent hyx
@@ -135,7 +137,7 @@ a finite-dimensional algebra `A` over a perfect field `k` and a field extension 
 theorem jacobson_tensorProduct_eq_ker_map_quotient :
     Ring.jacobson (L ⊗[k] A) =
       RingHom.ker (Algebra.TensorProduct.map (AlgHom.id k L)
-        (Ideal.Quotient.mkₐ k (Ring.jacobson A))) := by
+        (Ideal.Quotient.mkₐ k (Ring.jacobson A)) : L ⊗[k] A →+* L ⊗[k] (A ⧸ Ring.jacobson A)) := by
   have : IsArtinianRing A := IsArtinianRing.of_finite k A
   have : IsSemisimpleRing (L ⊗[k] (A ⧸ Ring.jacobson A)) :=
     isSemisimpleRing_tensorProduct_of_perfectField L _
@@ -167,7 +169,8 @@ Jacobson radical of `L ⊗[k] A`: the `L`-linear form of
 `Algebra.TensorProduct.map_id_left_restrictScalars_apply`. -/
 private theorem ker_tensorProduct_map_id_quotient_eq_jacobson :
     RingHom.ker (Algebra.TensorProduct.map (AlgHom.id L L)
-      (Ideal.Quotient.mkₐ k (Ring.jacobson A))) = Ring.jacobson (L ⊗[k] A) := by
+      (Ideal.Quotient.mkₐ k (Ring.jacobson A)) : L ⊗[k] A →+* L ⊗[k] (A ⧸ Ring.jacobson A)) =
+      Ring.jacobson (L ⊗[k] A) := by
   rw [jacobson_tensorProduct_eq_ker_map_quotient]
   ext x
   simp [Algebra.TensorProduct.map_id_left_restrictScalars_apply]

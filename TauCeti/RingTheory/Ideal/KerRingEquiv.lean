@@ -23,6 +23,6 @@ exactly when the kernel of `g` is the image of `I` under `e`. -/
 theorem RingHom.ker_comp_ringEquiv_eq_iff {R S T : Type*} [Semiring R] [Semiring S] [Semiring T]
     (g : S →+* T) (e : R ≃+* S) (I : Ideal R) :
     RingHom.ker (g.comp (e : R →+* S)) = I ↔ RingHom.ker g = I.map e := by
-  rw [← RingHom.comap_ker, Ideal.comap_coe]
+  rw [← RingHom.comap_ker]
   exact ⟨fun h ↦ by rw [← h, Ideal.map_comap_of_surjective _ e.surjective],
     fun h ↦ by rw [h, Ideal.comap_map_of_bijective _ e.bijective]⟩
