@@ -112,6 +112,7 @@ private theorem derivative_monic_jacobiMeasure_eq (hα : -1 < α) (hβ : -1 < β
 /-- **The derivative relation for the monic Jacobi polynomials.** For `-1 < α` and `-1 < β`,
 `(pₙ₊₁^{α,β})' = (n + 1) pₙ^{α+1,β+1}`, where `pₙ^{α,β} = monic (jacobiMeasure α β) n`
 (Shen–Tang–Wang, (3.98)–(3.100)). -/
+@[simp]
 theorem derivative_monic_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) (n : ℕ) :
     derivative (monic (jacobiMeasure α β) (n + 1)) =
       C ((n : ℝ) + 1) * monic (jacobiMeasure (α + 1) (β + 1)) n := by
