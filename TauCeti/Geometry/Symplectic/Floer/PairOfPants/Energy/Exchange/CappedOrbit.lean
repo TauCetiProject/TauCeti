@@ -219,13 +219,10 @@ theorem IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation_eq_asym
   have hv := contMDiffOn_comp_exchangeMap hc hu
   have hs := isOpen_thricePuncturedSphereReal.measurableSet
   have himage := image_exchangeMap_thricePuncturedSphereReal hc
-  rw [← himage] at hE hA
+  rw [← himage] at hE
   have hEv := integrableOn_of_integrableOn_image_exchangeMap hc hs hE
     fun w hw ↦ ω.floerEnergyDensity_comp_exchangeMap hK hp hc hu hw
-  have hAv := integrableOn_of_integrableOn_image_exchangeMap hc hs hA
-    fun w hw ↦ ω.eval₂_mfderiv_comp_stdComplexLine
-      ((contDiff_exchangeMap c).differentiable two_ne_zero w)
-      (mdifferentiableAt_exchangeMap hc hu hw)
+  have hAv := ω.integrableOn_area_comp_exchangeMap hc hu hA
   -- The input caps end at the loops of `u ∘ Φ_c`, which are those of `u` near the inputs.
   have h₀v (t : ℝ) : D₀ (1, t) = (u ∘ exchangeMap c) (endChart zero (0, t)) := by
     rw [comp_apply, endChart_mk, exchangeMap_cylindricalEndLift c (by decide) le_rfl,

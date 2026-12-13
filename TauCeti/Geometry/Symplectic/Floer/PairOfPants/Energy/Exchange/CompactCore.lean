@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CompactCore
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.CompactCore
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.CapClass
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 
@@ -36,8 +36,9 @@ datum to `K_c`, is the identity near `U`.
   (`TauCeti.Floer.perturbationPullback_exchangeMap_exchangePerturbation_add`): near the disc
   `|w| < 3` the map `Φ_c` is the identity, and off it `Φ_c` sends no point into `D`, since it
   fixes the points of `D` and is injective.
-* **The curvature.** Since `K_c` vanishes near `D`, the curvature of `K_c + δ` is that of `K_c`
-  plus that of `δ`, and its integral along any map is at most `B₀ + B₁ + B_∞` plus that of `δ`
+* **The curvature**, in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.CompactCore`.
+  Since `K_c` vanishes near `D`, the curvature of `K_c + δ` is that of `K_c` plus that of `δ`, and
+  its integral along any map is at most `B₀ + B₁ + B_∞` plus that of `δ`
   when `|H_q| ≤ B_q`
   (`TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_exchangePerturbation_add_le`). For a
   compact family `δ_p` on a compact manifold this is at most `B₀ + B₁ + B_∞ + C` for one constant
@@ -134,85 +135,6 @@ theorem perturbationPullback_exchangeMap_exchangePerturbation_add (hc₀ : 0 ≤
 
 end Floer
 
-namespace SmoothTwoForm
-
-open Floer
-
-variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
-  {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {B : Puncture → ℝ} {c : ℝ}
-
-/-- **The curvature of a core-perturbed member of the input-exchange family.** Let `δ` be a
-perturbation supported in a closed set `D`, contained in an open set `U` of the disc `|w| < 3` on
-which the signed longitudinal coordinate of every end is at most `1`, and let `0 ≤ c ≤ 1`. Then
-along every map `u` into a manifold, the integral of `|R_{K_c + δ}(u)|` is at most
-`B₀ + B₁ + B_∞` plus the integral of `|R_δ(u)|`, where `|H_q| ≤ B_q`. -/
-theorem lintegral_enorm_hamiltonianCurvature_exchangePerturbation_add_le (ω : SmoothTwoForm I M)
-    (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
-    (hB : ∀ q t x, |H q t x| ≤ B q) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {δs δt : ℝ × ℝ → M → ℝ}
-    {D U : Set (ℝ × ℝ)} (hD : IsClosed D) (hU : IsOpen U) (hDU : D ⊆ U)
-    (hcore : ∀ z ∈ U, ∀ q : Puncture, (positiveEndCoord q z).1 ≤ 1)
-    (hU3 : ∀ z ∈ U, ‖Complex.equivRealProdCLM.symm z‖ < 3)
-    (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0) (u : ℝ × ℝ → M) :
-    ∫⁻ z, ‖ω.hamiltonianCurvature
-        (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
-        (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I +
-          δt z x) z (u z)‖ₑ ≤
-      ENNReal.ofReal (∑ q, B q) + ∫⁻ z, ‖ω.hamiltonianCurvature δs δt z (u z)‖ₑ := by
-  have hB₀ (q : Puncture) : 0 ≤ B q := (abs_nonneg _).trans (hB q 0 (u 0))
-  -- Every member vanishes on `U`, so the curvature of the sum splits.
-  have hzero (v : ℂ) (z : ℝ × ℝ) (hz : z ∈ U) :
-      (fun x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x v) = 0 := by
-    funext x
-    simp [exchangePerturbation_of_norm_le hc₀ hc₁ (hU3 z hz).le,
-      pairOfPantsPerturbation_eq_zero_of_forall_le
-        (fun q ↦ (fst_positiveEndCoord q z).symm.trans_le (hcore z hz q)) x]
-  rw [ω.lintegral_enorm_hamiltonianCurvature_add_of_eq_zero_on hD hU hDU
-    (hzero 1) (hzero Complex.I) hs ht u,
-    ENNReal.ofReal_sum_of_nonneg fun q _ ↦ hB₀ q]
-  exact add_le_add_left
-    (lintegral_enorm_hamiltonianCurvature_exchangePerturbation_le ω hH hHs hB hc₀ hc₁ u) _
-
-variable [FiniteDimensional ℝ E]
-  {E' G' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace G']
-  {J : ModelWithCorners ℝ E' G'} [TopologicalSpace N] [ChartedSpace G' N] [IsManifold J 1 N]
-
-/-- **The curvature allowance of the core-perturbed input-exchange family, uniformly.** Let
-`δ_p` be a jointly `C¹` family of perturbations, for parameters `p` in a compact set `A`,
-vanishing off a common compact set `D`, contained in an open set `U` of the disc `|w| < 3` on which
-the signed longitudinal coordinate of every end is at most `1`. Then there is a constant `C ≥ 0`
-such that, along every map sending `D` into the compact target window `Q`, the integrated
-curvature of `K_c + δ_p` is at most `B₀ + B₁ + B_∞ + C` for every `p ∈ A` and every `c ∈ [0, 1]`,
-where `|H_q| ≤ B_q`. -/
-theorem IsNondegenerate.exists_lintegral_enorm_hamiltonianCurvature_exchangePerturbation_add_le
-    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
-    (hB : ∀ q t x, |H q t x| ≤ B q) {δs δt : N → ℝ × ℝ → M → ℝ}
-    (hδs : ContMDiff ((J.prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
-      (fun q : (N × (ℝ × ℝ)) × M ↦ δs q.1.1 q.1.2 q.2))
-    (hδt : ContMDiff ((J.prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
-      (fun q : (N × (ℝ × ℝ)) × M ↦ δt q.1.1 q.1.2 q.2))
-    {A : Set N} {D U : Set (ℝ × ℝ)} {Q : Set M}
-    (hA : IsCompact A) (hD : IsCompact D) (hQ : IsCompact Q) (hU : IsOpen U) (hDU : D ⊆ U)
-    (hcore : ∀ z ∈ U, ∀ q : Puncture, (positiveEndCoord q z).1 ≤ 1)
-    (hU3 : ∀ z ∈ U, ‖Complex.equivRealProdCLM.symm z‖ < 3)
-    (hs : ∀ p ∈ A, ∀ z ∉ D, δs p z = 0) (ht : ∀ p ∈ A, ∀ z ∉ D, δt p z = 0) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ p ∈ A, ∀ c ∈ Icc (0 : ℝ) 1, ∀ u : ℝ × ℝ → M, (∀ z ∈ D, u z ∈ Q) →
-      ∫⁻ z, ‖ω.hamiltonianCurvature
-        (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1 + δs p z x)
-        (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I +
-          δt p z x) z (u z)‖ₑ ≤ ENNReal.ofReal ((∑ q, B q) + C) := by
-  obtain ⟨C, hC, hbound⟩ :=
-    hω.exists_lintegral_enorm_hamiltonianCurvature_le_of_isCompact hδs hδt hA hD hQ hs ht
-  refine ⟨C, hC, fun p hp c hc u hu ↦ ?_⟩
-  rw [ENNReal.ofReal_add (Finset.sum_nonneg fun q _ ↦ (abs_nonneg _).trans (hB q 0 (u 0))) hC]
-  exact (ω.lintegral_enorm_hamiltonianCurvature_exchangePerturbation_add_le hH hHs hB hc.1 hc.2
-    hD.isClosed hU hDU hcore hU3 (hs p hp) (ht p hp) u).trans
-      (add_le_add le_rfl (hbound p hp u hu))
-
-end SmoothTwoForm
-
 namespace SmoothTwoForm.IsNondegenerate
 
 open Floer
@@ -290,29 +212,6 @@ private theorem exists_exchangePerturbation_add_data (hH : ∀ q, Periodic (H q)
   rw [h]
   simp only [Complex.equivRealProdCLM_symm_apply_re, Complex.equivRealProdCLM_symm_apply_im]
   ring
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- The symplectic area density of `u ∘ Φ_c` is integrable over `S` when that of `u` is, by the
-change of variables along `Φ_c`. -/
-private theorem integrableOn_area_comp_exchangeMap (hc : |c| ≤ 1)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
-    (hA : IntegrableOn (fun z ↦ ω.val (u z)
-      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
-      thricePuncturedSphereReal) :
-    IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω ((u ∘ exchangeMap c) z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ exchangeMap c) z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ exchangeMap c) z stdComplexLineImag) : ℝ))
-      thricePuncturedSphereReal := by
-  have hA' : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
-      (exchangeMap c '' thricePuncturedSphereReal) := by
-    simpa only [eval₂_mfderiv_stdComplexLine ω, image_exchangeMap_thricePuncturedSphereReal hc]
-      using hA
-  exact integrableOn_of_integrableOn_image_exchangeMap hc
-    isOpen_thricePuncturedSphereReal.measurableSet hA' fun w hw ↦
-      ω.eval₂_mfderiv_comp_stdComplexLine ((contDiff_exchangeMap c).differentiable two_ne_zero w)
-        (mdifferentiableAt_exchangeMap hc hu hw)
 
 /-- **The energy identity of the core-perturbed input-exchange family at cap classes.** Let `ω`
 be a closed nondegenerate two-form on a compact manifold `M`, and `a` a homomorphism on
@@ -430,7 +329,8 @@ theorem integral_floerEnergyDensity_exchangePerturbation_add_eq_action_add_actio
   rw [← himage] at hE
   have hEv := integrableOn_of_integrableOn_image_exchangeMap hc hS hE
     fun w hw ↦ ω.floerEnergyDensity_comp_exchangeMap hK hpull hc hu₁ hw
-  have hAv := integrableOn_area_comp_exchangeMap hc hu₁ hA
+  have hAv := ω.integrableOn_area_comp_exchangeMap hc hu₁
+    (by simpa only [eval₂_mfderiv_stdComplexLine ω] using hA)
   simp only [eval₂_mfderiv_stdComplexLine ω] at hAv
   have hRv := hω.integrableOn_hamiltonianCurvature_pairOfPantsPerturbation_add hH hHs hδs hδt hD
     hU hDU hcore hs ht hv.continuousOn
@@ -462,9 +362,7 @@ on which the signed longitudinal coordinate of every end is at most `1`, and let
 solution `u` of `(du - X_{K_c + δ})^{0,1} = 0` on `S` for almost complex structures tamed by `ω`,
 with integrable symplectic area density and whose loops converge along the input ends and the
 output end recentred at `c`, jointly in the height and the angle, has integrable energy density.
-The energy density of `u ∘ Φ_c` for the pair-of-pants datum plus `δ` is `det dΦ_c ≥ 0` times that
-of `u`, so it is nonnegative and, with converging Hamiltonian terms along the ends, integrable;
-the change of variables along `Φ_c` carries this back to `u`. -/
+-/
 theorem integrableOn_floerEnergyDensity_exchangePerturbation_add_of_isComplexLinearMap
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (hc₀ : 0 ≤ c)
@@ -510,7 +408,8 @@ theorem integrableOn_floerEnergyDensity_exchangePerturbation_add_of_isComplexLin
     rw [hcomp w hw]
     exact mul_nonneg (det_fderiv_exchangeMap_nonneg hc w)
       (floerEnergyDensity_nonneg hω (hJ _ hw') (hfloer _ hw'))
-  have hAv := integrableOn_area_comp_exchangeMap hc hu hA
+  have hAv := ω.integrableOn_area_comp_exchangeMap hc hu
+    (by simpa only [eval₂_mfderiv_stdComplexLine ω] using hA)
   have hRv := hω.integrableOn_hamiltonianCurvature_pairOfPantsPerturbation_add hH hHs hδs hδt hD
     hU hDU hcore hs ht hv.continuousOn
   rw [← hK₀s, ← hK₀t] at hRv

@@ -382,11 +382,8 @@ private theorem IsNondegenerate.integrableOn_and_integral_floerEnergyDensity_of_
   have himage := image_exchangeMap_thricePuncturedSphereReal hc
   have hEc (w : ℝ × ℝ) (hw : w ∈ thricePuncturedSphereReal) :=
     ω.floerEnergyDensity_comp_exchangeMap hK hp hc hu hw
-  rw [← himage] at hE hA ⊢
-  have hAv := integrableOn_of_integrableOn_image_exchangeMap hc hs hA
-    fun w hw ↦ ω.eval₂_mfderiv_comp_stdComplexLine
-      ((contDiff_exchangeMap c).differentiable two_ne_zero w)
-      (mdifferentiableAt_exchangeMap hc hu hw)
+  rw [← himage] at hE ⊢
+  have hAv := ω.integrableOn_area_comp_exchangeMap hc hu hA
   rw [integrableOn_image_exchangeMap_iff hc hs hEc,
     ω.integral_floerEnergyDensity_image_exchangeMap hK hp hc hu hs subset_rfl,
     integral_area_image_exchangeMap ω hc hu hs subset_rfl,
