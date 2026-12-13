@@ -18,7 +18,8 @@ records the universal property of `L` and its consequences for the tower of Kumm
 `K(ᵈ√a) ⊆ K(ᵐ√a)` with `d ∣ m`.
 
 * **Universal property.** For every root `w` of `X ^ d - a` in a `K`-algebra `M` there is a unique
-  `K`-algebra map `L → M` sending `z` to `w` (`TauCeti.kummerLift`, `TauCeti.eq_kummerLift_iff`).
+  `K`-algebra map `L → M` sending `z` to `w` (`TauCeti.kummerLift`, `TauCeti.eq_kummerLift_iff`,
+  in `TauCeti.FieldTheory.Kummer.Dihedral`).
 * **Quotients.** Let `M = K(y)` have degree `m` with `y ^ m = a` and let `d ∣ m`. The map
   `L → M` with `z ↦ y ^ (m / d)` (`TauCeti.kummerQuotient`) is the map of function fields induced
   by the quotient `(P, Y) ↦ (P, Y ^ (m / d))` from the cyclic cover `Y ^ m = f` of a curve onto
@@ -44,35 +45,6 @@ public section
 open Polynomial IntermediateField Module
 
 namespace TauCeti
-
-section Lift
-
-variable {K L M : Type*} [Field K] [Field L] [Algebra K L] [CommRing M] [Algebra K M]
-  {d : ℕ} [NeZero d] {a : K} {z : L}
-  (hz : z ^ d = algebraMap K L a) (hgen : K⟮z⟯ = ⊤) (hd : finrank K L = d)
-  (w : M) (hw : w ^ d = algebraMap K M a)
-
-/-- **The universal property of a Kummer extension.** If `z` generates `L` over `K` with
-`z ^ d = a` and `[L : K] = d ≠ 0`, then every root `w` of `X ^ d - a` in a `K`-algebra `M` is the
-image of `z` under a `K`-algebra map `L → M`. This is `AdjoinRoot.liftAlgHom`, transported along
-`TauCeti.adjoinRootXPowSubCEquivOfFinrankEq`. -/
-noncomputable def kummerLift : L →ₐ[K] M :=
-  (AdjoinRoot.liftAlgHom (X ^ d - C a) (Algebra.ofId K M) w (by
-      simp [eval₂_sub, hw])).comp
-    (adjoinRootXPowSubCEquivOfFinrankEq hz hgen hd).symm.toAlgHom
-
-/-- The lift sends the generator to the prescribed root. -/
-@[simp]
-theorem kummerLift_apply_gen : kummerLift hz hgen hd w hw z = w := by
-  simp [kummerLift]
-
-/-- A `K`-algebra map out of a Kummer extension is the lift with root `w` exactly when it sends
-the generator to `w`. -/
-theorem eq_kummerLift_iff (φ : L →ₐ[K] M) : φ = kummerLift hz hgen hd w hw ↔ φ z = w :=
-  ⟨fun h ↦ h ▸ kummerLift_apply_gen hz hgen hd w hw, fun h ↦
-    IntermediateField.algHom_ext_of_adjoin_eq_top hgen (by simp [h])⟩
-
-end Lift
 
 section Quotient
 
@@ -107,13 +79,7 @@ theorem kummerQuotient_comp_kummerQuotient {E : Type*} [Field E] [Algebra K E] {
     (kummerQuotient hz hgen hd hy hdm).comp (kummerQuotient hx hgenx he hz hed) =
       kummerQuotient hx hgenx he hy (hed.trans hdm) := by
   rw [eq_kummerQuotient_iff, AlgHom.comp_apply, kummerQuotient_apply_gen, map_pow,
-    kummerQuotient_apply_gen, ← pow_mul]
-  obtain ⟨k, rfl⟩ := hed
-  obtain ⟨l, rfl⟩ := hdm
-  have he0 : 0 < e := Nat.pos_of_ne_zero (NeZero.ne e)
-  have hk0 : 0 < k := Nat.pos_of_ne_zero (right_ne_zero_of_mul (NeZero.ne (e * k)))
-  rw [Nat.mul_div_cancel_left _ (Nat.mul_pos he0 hk0), Nat.mul_div_cancel_left _ he0, mul_assoc,
-    Nat.mul_div_cancel_left _ he0, mul_comm l k]
+    kummerQuotient_apply_gen, ← pow_mul, Nat.div_mul_div hdm hed]
 
 end Quotient
 
@@ -178,9 +144,7 @@ theorem fieldRange_kummerQuotient_eq_fixedField {ζ : rootsOfUnity m K}
   -- The image and the fixed field both have index `m / d`.
   refine eq_of_le_of_finrank_eq'
     ((le_fixedField_iff_le_fixingSubgroup _ _).2 ((Subgroup.zpowers_le).2 hfix)) ?_
-  rw [finrank_fixedField_eq_card, Nat.card_zpowers,
-    orderOf_injective _ (kummerRotation_injective hy hgen' hm),
-    ← Subgroup.orderOf_coe, ← orderOf_units, ← hζ.eq_orderOf,
+  rw [finrank_fixedField_eq_card, Nat.card_zpowers, orderOf_kummerRotation, ← hζ.eq_orderOf,
     finrank_fieldRange_kummerQuotient hz hgen hd hy hdm hm]
 
 end QuotientField
