@@ -22,11 +22,12 @@ finite places (`TauCeti.WeilData.projOn`), `pr_∞` for the real projection, `�
 finite part, `Δ_f` for the finite multiplier, `Ôⁿ` for the integral vectors and `K₀` for the
 integral subgroup of the finite unitary group `G_f`. An element `g ∈ G_f` acts as `(1, g) ∈ G(s)`.
 
-`ω_V(g)` moves the finite Heisenberg operators: `ω_V(g) ϱ_f(z) = ϱ_f(g_f z) ω_V(g)`. If `g_w` is
-integral at every place `w ∈ S`, then `g_f` permutes the integral vectors above `S ∪ conj S`
-averaged by `P^S`, so `ω_V(g)` commutes with `P^S`. If `g ∈ G_f` is `1` outside `S ∪ conj S`,
-it acts on the image of `P^S` through the vacuum, by the scalar `(conj Δ_f(g))⁻¹ = Δ_f(g⁻¹)⁻¹`,
-and trivially if moreover `g ∈ K₀`.
+`ω_V(g)` moves the finite Heisenberg operators: `ω_V(g) ϱ_f(z) = ϱ_f(g_f z) ω_V(g)`
+(`TauCeti.WeilData.dataWeilRep_finHeisenbergOp`). If `g_w` is integral at every place `w ∈ S`,
+then `g_f` permutes the integral vectors above `S ∪ conj S` averaged by `P^S`, so `ω_V(g)` commutes
+with `P^S`. If `g ∈ G_f` is `1` outside `S ∪ conj S`, then on the image of `P^S` the compression
+`P^S ω_V(g)` is computed through the vacuum: it is the scalar `(conj Δ_f(g))⁻¹ = Δ_f(g⁻¹)⁻¹`. If
+moreover `g ∈ K₀`, then `ω_V(g)` itself acts trivially on the image of `P^S`.
 
 Averaging over `y ∈ Ôⁿ` gives `ω_V(g) vac = Δ_f(g) · ∫_{Ôⁿ} ϱ_f(g y) vac`, and the integrand only
 depends on the class of `y` modulo `Ôⁿ ∩ g⁻¹Ôⁿ`, so
@@ -37,7 +38,6 @@ multiple of `ω_V(g) vac`.
 
 ## Main results
 
-* `TauCeti.WeilData.dataWeilRep_finHeisenbergOp`: `ω_V(g) ϱ_f(z) = ϱ_f(g_f z) ω_V(g)`.
 * `TauCeti.WeilData.dataWeilRep_projOn`: `ω_V(g) P^S = P^S ω_V(g)` if `g_w ∈ GL_n(𝒪_w)` for
   every `w ∈ S`.
 * `TauCeti.WeilData.projOn_dataWeilRep_ofFinite`: if `g ∈ G_f` is `1` outside `S ∪ conj S` and
@@ -79,71 +79,11 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
 
 local notation3 "Ôⁿ" => piIntegralAdeles (𝓞 E) E n
 
-/-! ### The vacuum projections and the real insertion -/
-
-/-- The vacuum projection depends only on `S ∪ conj S`. -/
-theorem projOn_congr {S S' : Set (HeightOneSpectrum (𝓞 E))}
-    (h : S ∪ conjPlace ⁻¹' S = S' ∪ conjPlace ⁻¹' S') : W.projOn s S = W.projOn s S' :=
-  ContinuousLinearMap.ext fun f ↦ by rw [projOn_apply, projOn_apply, h]
-
-/-- The vacuum projection commutes with the real insertion: `P^S (v ⊗ f) = v ⊗ P^S f`. -/
-theorem projOn_realIntegrated [DecidableEq (InfinitePlace E)] (S : Set (HeightOneSpectrum (𝓞 E)))
-    (v : ReproducingModel (Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) s))
-      (Fock.measure (InfinitePlace E × n)) (Fock.gaussian (InfinitePlace E × n)))
-    (f : W.spaceOfData s) :
-    W.projOn s S (W.realIntegrated s v f) = W.realIntegrated s v (W.projOn s S f) := by
-  rw [W.map_projOn (W.realIntegrated s v), projOn_apply]
-  exact setIntegral_congr_fun (isOpen_piIntegralAdeles _ _ _).measurableSet fun y _ ↦
-    (W.realIntegrated_finHeisenbergOp s v _ f).symm
-
-/-- The vacuum projection commutes with the real projection: `pr_∞ (P^S f) = P^S (pr_∞ f)`. -/
-theorem projReal_projOn (S : Set (HeightOneSpectrum (𝓞 E))) (f : W.spaceOfData s) :
-    W.projReal s (W.projOn s S f) = W.projOn s S (W.projReal s f) := by
-  classical
-  rw [projReal_apply, projReal_apply, projOn_realIntegrated]
-
-/-- The vacuum projection `P^S` commutes with the finite Heisenberg operator of a vector `y` that
-vanishes at every place of `S ∪ conj S`. -/
-theorem projOn_finHeisenbergOp_of_projectPlaces_eq_zero {S : Set (HeightOneSpectrum (𝓞 E))}
-    {y : n → 𝔸ᶠ[E]} (hy : projectPlaces (S ∪ conjPlace ⁻¹' S) y = 0) (f : W.spaceOfData s) :
-    W.projOn s S (W.finHeisenbergOp s y f) = W.finHeisenbergOp s y (W.projOn s S f) := by
-  rw [finHeisenbergOp_apply, finHeisenbergOp_apply, map_smul,
-    W.projOn_dataHeisenbergRep_finVec hy]
-
 /-! ### `ω_V` and the vacuum projections -/
-
-/-- Every element of `G_f` is supported on all finite places. -/
-theorem _root_.TauCeti.finiteAdelicUnitaryGroup.mem_supportedOn_univ
-    (g : finiteAdelicUnitaryGroup E n) : g ∈ finiteAdelicUnitaryGroup.supportedOn E n Set.univ :=
-  finiteAdelicUnitaryGroup.mem_supportedOn_iff.2 fun w hw ↦ (hw (Set.mem_univ w)).elim
 
 variable {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
 
 include h₄ h₇
-
-/-- **`ω_V` moves the finite Heisenberg operators**: `ω_V(g) ϱ_f(z) f = ϱ_f(g_f z) ω_V(g) f`. -/
-theorem dataWeilRep_finHeisenbergOp (g : adelicUnitaryGroup E s) (z : n → 𝔸ᶠ[E])
-    (f : W.spaceOfData s) :
-    W.dataWeilRep s h₄ h₇ g (W.finHeisenbergOp s z f) =
-      W.finHeisenbergOp s (adelicUnitaryGroup.finitePart E s g • z)
-        (W.dataWeilRep s h₄ h₇ g f) := by
-  classical
-  have h : g • W.finVec z = W.finVec (adelicUnitaryGroup.finitePart E s g • z) := by
-    rw [finVec_eq_coordEquiv, finVec_eq_coordEquiv, smul_coordEquiv, smul_zero]
-  rw [finHeisenbergOp_apply, finHeisenbergOp_apply, map_smul, dataWeilRep_dataHeisenbergRep, h,
-    semichar_unitary_smul]
-
-/-- An element of `G_f` acts on the real insertion through the second factor:
-`ω_V(g) (v ⊗ f) = v ⊗ ω_V(g) f` for `g ∈ G_f`. -/
-theorem dataWeilRep_ofFinite_realIntegrated [DecidableEq (InfinitePlace E)]
-    (g : finiteAdelicUnitaryGroup E n)
-    (v : ReproducingModel (Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) s))
-      (Fock.measure (InfinitePlace E × n)) (Fock.gaussian (InfinitePlace E × n)))
-    (f : W.spaceOfData s) :
-    W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g) (W.realIntegrated s v f) =
-      W.realIntegrated s v (W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g) f) := by
-  rw [dataWeilRep_realIntegrated, adelicUnitaryGroup.infinitePart_ofFinite,
-    adelicUnitaryGroup.finitePart_ofFinite, map_one, map_one, one_apply_eq_self]
 
 /-- **`ω_V` commutes with the vacuum projections at integral places**: if `g_w ∈ GL_n(𝒪_w)` for
 every `w ∈ S`, then `ω_V(g) P^S = P^S ω_V(g)`. -/
@@ -165,8 +105,7 @@ theorem dataWeilRep_projOn {S : Set (HeightOneSpectrum (𝓞 E))} {g : adelicUni
   have hmove (y : n → 𝔸ᶠ[E]) :
       adelicUnitaryGroup.finitePart E s g • projectPlaces T y = projectPlaces T (k • y) := by
     simp only [projectPlaces_eq_smul, Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec, k,
-      finiteAdelicUnitaryGroup.val_cut, add_mulVec, smul_mulVec, mulVec_smul, one_mulVec, smul_add,
-      smul_smul, he.eq, mul_sub, mul_one, sub_self, zero_smul, add_zero]
+      finiteAdelicUnitaryGroup.coe_cut, ← mulVec_smul, he.val_cutGL_mulVec_smul]
   -- `k` preserves `Ôⁿ` and the measure
   have hpre : (k • · : (n → 𝔸ᶠ[E]) → n → 𝔸ᶠ[E]) ⁻¹' (Ôⁿ : Set (n → 𝔸ᶠ[E])) = Ôⁿ :=
     Set.ext fun y ↦ SetLike.ext_iff.1 (comap_piIntegralAdeles_eq_of_mem_range_integralGL
@@ -175,11 +114,10 @@ theorem dataWeilRep_projOn {S : Set (HeightOneSpectrum (𝓞 E))} {g : adelicUni
   rw [W.map_projOn (W.dataWeilRep s h₄ h₇ g), projOn_apply, ← hTdef]
   simp_rw [dataWeilRep_finHeisenbergOp, hmove]
   -- `y ↦ k y` is a homeomorphism, with inverse `y ↦ k⁻¹ y`
-  have hcont (h : finiteAdelicUnitaryGroup E n) : Continuous (h • · : (n → 𝔸ᶠ[E]) → n → 𝔸ᶠ[E]) := by
-    simpa only [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec] using
-      continuous_const.matrix_mulVec continuous_id'
   let e : (n → 𝔸ᶠ[E]) ≃ₜ (n → 𝔸ᶠ[E]) :=
-    { toEquiv := MulAction.toPerm k, continuous_toFun := hcont k, continuous_invFun := hcont k⁻¹ }
+    { toEquiv := MulAction.toPerm k
+      continuous_toFun := finiteAdelicUnitaryGroup.continuous_const_smul k
+      continuous_invFun := finiteAdelicUnitaryGroup.continuous_const_smul k⁻¹ }
   conv_lhs => rw [← hpre]
   exact hmp.setIntegral_preimage_emb e.measurableEmbedding
     (fun y ↦ W.finHeisenbergOp s (projectPlaces T y) (W.dataWeilRep s h₄ h₇ g f)) _
@@ -236,15 +174,11 @@ theorem projOn_dataWeilRep_ofFinite {S : Set (HeightOneSpectrum (𝓞 E))}
       c • ContinuousLinearMap.id ℂ _) fun P y hy ↦ ?_)
   -- `g` is `1` above the places where `y` is not zero
   have hgy : g • y = y := by
-    have hcut := finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn hg
-    have he := isIdempotentElem_indicatorOne (K := E) T
-    rw [projectPlaces_eq_smul] at hy
-    calc g • y = ((he.cutGL (g : GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *ᵥ y := by
-          rw [hcut, Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec]
-      _ = y := by
-          rw [IsIdempotentElem.val_cutGL, add_mulVec, smul_mulVec, ← mulVec_smul, hy,
-            mulVec_zero, zero_add, smul_mulVec, one_mulVec, sub_smul, one_smul,
-            hy, sub_zero]
+    have hy' : (1 - indicatorOne (K := E) T) • y = y := by
+      rw [sub_smul, one_smul, ← projectPlaces_eq_smul, hy, sub_zero]
+    rw [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec,
+      ← finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn hg, ← hy',
+      (isIdempotentElem_indicatorOne (K := E) T).val_cutGL_mulVec_one_sub_smul]
   rw [_root_.sub_apply, ContinuousLinearMap.comp_apply, smul_apply, ContinuousLinearMap.id_apply,
     sub_eq_zero,
     dataWeilRep_ofFinite_realIntegrated, dataWeilRep_finHeisenbergOp,
@@ -273,12 +207,6 @@ theorem dataWeilRep_ofFinite_eq_self {S : Set (HeightOneSpectrum (𝓞 E))}
 
 /-! ### The moved vacuum -/
 
-/-- `ω_V(g) ω_V(g⁻¹) f = f`. -/
-@[simp]
-theorem dataWeilRep_dataWeilRep_inv (g : adelicUnitaryGroup E s) (f : W.spaceOfData s) :
-    W.dataWeilRep s h₄ h₇ g (W.dataWeilRep s h₄ h₇ g⁻¹ f) = f := by
-  rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
-
 /-- **The moved vacuum as a mean**: `ω_V(g) vac = Δ_f(g) · ∫_{Ôⁿ} ϱ_f(g y) vac dλ(y)` for
 `g ∈ G_f`. -/
 theorem dataWeilRep_ofFinite_dataVacuum_eq_integral (g : finiteAdelicUnitaryGroup E n) :
@@ -288,7 +216,7 @@ theorem dataWeilRep_ofFinite_dataVacuum_eq_integral (g : finiteAdelicUnitaryGrou
           ∂finiteVectorMeasure (𝓞 E) E n := by
   -- `vac = Δ_f(g) · P^{all} ω_V(g⁻¹) vac`
   have h := W.projOn_dataWeilRep_ofFinite_dataVacuum (s := s) h₄ h₇
-    (by rw [Set.univ_union]; exact finiteAdelicUnitaryGroup.mem_supportedOn_univ g⁻¹)
+    (S := Set.univ) (g := g⁻¹) (by simp)
   rw [Subgroup.coe_inv, finMultiplier_coe_inv, Complex.conj_conj] at h
   have hvac : W.dataVacuum s = W.finMultiplier (g : GL n 𝔸ᶠ[E]) •
       W.projOn s Set.univ (W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g⁻¹)
@@ -336,15 +264,12 @@ theorem dataWeilRep_ofFinite_dataVacuum_eq_finsum (g : finiteAdelicUnitaryGroup 
       map_inv, dataWeilRep_dataWeilRep_inv, W.finHeisenbergOp_dataVacuum s hgy] at h
     exact h.symm
   -- the quotient map is locally constant, as `Ôⁿ ∩ g⁻¹Ôⁿ` is open
-  have hπ : IsLocallyConstant (QuotientAddGroup.mk' K) := by
-    refine (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ ?_
-    have hopen : IsOpen {x' : Ôⁿ | -x + x' ∈ K} := by
-      simp only [hmemK]
-      exact (isOpen_piIntegralAdeles _ _ _).preimage
-        (continuous_const.matrix_mulVec (continuous_subtypeVal.comp
-          (continuous_const.add continuous_id)))
-    filter_upwards [hopen.mem_nhds (by simp)] with x' hx'
-    exact (QuotientAddGroup.eq.2 hx').symm
+  have hopen : IsOpen (K : Set Ôⁿ) := by
+    rw [show (K : Set Ôⁿ) = (fun x : Ôⁿ ↦ g • (x : n → 𝔸ᶠ[E])) ⁻¹' Ôⁿ from Set.ext hmemK]
+    exact (isOpen_piIntegralAdeles _ _ _).preimage
+      ((finiteAdelicUnitaryGroup.continuous_const_smul g).comp continuous_subtypeVal)
+  have hπ : IsLocallyConstant (QuotientAddGroup.mk' K) :=
+    (QuotientAddGroup.mk' K).isLocallyConstant_of_isOpen_ker (by rwa [QuotientAddGroup.ker_mk'])
   have hrep (x : Ôⁿ) : W.finHeisenbergOp s (g • (x : n → 𝔸ᶠ[E])) (W.dataVacuum s) =
       W.finHeisenbergOp s (g • (r (QuotientAddGroup.mk' K x) : n → 𝔸ᶠ[E])) (W.dataVacuum s) := by
     have hq : -x + r (QuotientAddGroup.mk' K x) ∈ K := QuotientAddGroup.eq.1 (hr _).symm
@@ -409,7 +334,7 @@ theorem eventually_dataWeilRep_ofFinite_eq_self {f : W.spaceOfData s} (hf : f �
       (isOpen_integralAdelicUnitaryGroup E n).mem_nhds (one_mem _)] with k hkz hk
     rw [dataWeilRep_finHeisenbergOp, adelicUnitaryGroup.finitePart_ofFinite,
       W.dataWeilRep_ofFinite_eq_self h₄ h₇
-        (by rw [Set.univ_union]; exact finiteAdelicUnitaryGroup.mem_supportedOn_univ k) hk
+        (S := Set.univ) (g := k) (by simp) hk
         W.projOn_dataVacuum]
     simpa using hkz
   | zero => exact Eventually.of_forall fun _ ↦ map_zero _
