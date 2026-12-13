@@ -41,14 +41,13 @@ namespace TauCeti.PositiveDegrees
 
 variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
   [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
+  [CommRing R] [SMul ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i}
   (s : KSSpace h) (d : PositiveDegrees N) (ℒ : N → Submodule R L)
   [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ] {k : ℕ}
 
-local notation "ℒℚ" => (fun n => Submodule.restrictScalars ℚ (ℒ n))
-local notation "G" => BCHGroup (d.truncatedLie ℒℚ k)
+local notation "G" => BCHGroup (d.truncatedLie ℒ k)
 local notation "C" => PositiveDegrees.arrangementComplex d h k
 local notation "Walls" => FinitePolyhedralComplex.walls C
 local notation "W" => (fun P : Walls => (P : Set V))
@@ -115,14 +114,14 @@ private theorem crossingLetter_reconstructFinite_eq_of_signs (g : G)
   rw [FinitePolyhedralComplex.crossingLetter_def, map_sub]
   by_cases hvpos : 0 < ν y.val - ν x.val
   · have hr := d.signFactorizationEquiv_neg_mul_inv_eq_middle
-      (θ := s.evaluation θ) (φ := s.evaluation y.val) (ψ := s.evaluation x.val) ℒℚ g
+      (θ := s.evaluation θ) (φ := s.evaluation y.val) (ψ := s.evaluation x.val) ℒ g
       (fun n hn => by simpa only [hysign, sign_pos hvpos, pos_eq_one] using hy n hn)
       (fun n hn => by simpa only [hxsign, sign_pos hvpos, neg_eq_neg_one] using hx n hn)
     rw [ite_eq_left hvpos, map_inv, FreeGroup.lift_apply_of, d.reconstructFinite_label s ℒ g P hθ]
     simpa [KSSpace.signFactor_def] using congrArg Inv.inv hr.symm
   · have hvneg : ν y.val - ν x.val < 0 := lt_of_le_of_ne (le_of_not_gt hvpos) hv
     have hr := d.signFactorizationEquiv_neg_mul_inv_eq_middle
-      (θ := s.evaluation θ) (φ := s.evaluation x.val) (ψ := s.evaluation y.val) ℒℚ g
+      (θ := s.evaluation θ) (φ := s.evaluation x.val) (ψ := s.evaluation y.val) ℒ g
       (fun n hn => by simpa only [hxsign, sign_neg hvneg, neg_neg, pos_eq_one] using hx n hn)
       (fun n hn => by simpa only [hysign, sign_neg hvneg, neg_eq_neg_one] using hy n hn)
     rw [ite_eq_right hvpos, FreeGroup.lift_apply_of, d.reconstructFinite_label s ℒ g P hθ]
@@ -162,12 +161,12 @@ theorem pathProduct_reconstructFinite (g : G) {x y : WallComplement W}
 /-- The transition sends the reconstructed path product at order `l` to the product
 at order `k` between the same points, even when the arrangements and paths differ. -/
 theorem truncationMap_pathProduct_reconstructFinite {l : ℕ} (hkl : k ≤ l)
-    (g : BCHGroup (d.truncatedLie ℒℚ l))
+    (g : BCHGroup (d.truncatedLie ℒ l))
     {x y : WallComplement (fun P : (d.arrangementComplex h l).walls => (P : Set V))}
     {x' y' : WallComplement W} (hx : x'.val = x.val) (hy : y'.val = y.val)
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y') :
-    BCHGroup.truncationMap d ℒℚ hkl ((d.reconstructFinite s ℒ g).pathProduct p) =
-      (d.reconstructFinite s ℒ (BCHGroup.truncationMap d ℒℚ hkl g)).pathProduct q := by
+    BCHGroup.truncationMap d ℒ hkl ((d.reconstructFinite s ℒ g).pathProduct p) =
+      (d.reconstructFinite s ℒ (BCHGroup.truncationMap d ℒ hkl g)).pathProduct q := by
   simp only [pathProduct_reconstructFinite, map_mul, map_inv, KSSpace.truncationMap_signFactor,
     hx, hy]
 

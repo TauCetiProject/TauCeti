@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Degree.Basic
+import TauCeti.Algebra.Ring.QPochhammer.Order
 import TauCeti.Analysis.Real.Inequalities
 import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.FieldTheory.Finite.Polynomial
@@ -108,24 +109,24 @@ theorem one_sub_div_div_pow_le_toClassFunction_labelChar_one_re_sq_div_natCard_G
   set q : ℝ := (Nat.card k : ℝ)
   have hq : 1 < q := Nat.one_lt_cast.mpr Finite.one_lt_card
   have hq0 : (0 : ℝ) < q := zero_lt_one.trans hq
-  have hN_pos : 0 < ∏ i ∈ range r, (q ^ (i + 1) - 1) :=
-    Real.prod_range_pow_succ_sub_one_pos hq r
-  have hGL : (Nat.card (GL n k) : ℝ) = q ^ r.choose 2 * ∏ i ∈ range r, (q ^ (i + 1) - 1) :=
-    natCast_natCard_GL k
+  have hqinv₀ : 0 ≤ q⁻¹ := inv_nonneg.mpr hq0.le
+  have hqinv₁ : q⁻¹ ≤ 1 := (inv_lt_one_of_one_lt₀ hq).le
+  have hdensity : 1 - r / q ≤ qPochhammer q⁻¹ q⁻¹ r := by
+    have hsum : ∑ i ∈ range r, q⁻¹ * q⁻¹ ^ i ≤ r / q := calc
+      _ ≤ ∑ _ ∈ range r, q⁻¹ := sum_le_sum fun i _ ↦
+        mul_le_of_le_one_right hqinv₀ (pow_le_one₀ hqinv₀ hqinv₁)
+      _ = r / q := by simp [div_eq_mul_inv, nsmul_eq_mul]
+    exact sub_le_comm.mp ((one_sub_qPochhammer_le_sum hqinv₀ hqinv₁ hqinv₀ hqinv₁ r).trans hsum)
   have hlow : (1 - (r : ℝ) / q) / q ^ r ≤
       ((∏ i ∈ range r, (q ^ (i + 1) - 1)) / q ^ r) ^ 2 / (Nat.card (GL n k) : ℝ) := by
-    set N := ∏ i ∈ range r, (q ^ (i + 1) - 1)
-    rw [hGL, div_pow, div_div, div_le_div_iff₀ (pow_pos hq0 r) (by positivity)]
-    have hmul := mul_le_mul_of_nonneg_right
-      (Real.sub_mul_pow_mul_pow_choose_le_mul_prod_pow_sub_one hq.le r)
-      (mul_nonneg (pow_nonneg hq0.le r) hN_pos.le)
-    have h1 : (1 - (r : ℝ) / q) * ((q ^ r) ^ 2 * (q ^ r.choose 2 * N)) =
-        (q - (r : ℝ)) * q ^ r * q ^ r.choose 2 * (q ^ r * N) / q := by field_simp [hq0.ne']
-    have h2 : N ^ 2 * q ^ r = (q * N) * (q ^ r * N) / q := by field_simp [hq0.ne']
-    rw [h1, h2]
-    exact div_le_div_of_nonneg_right hmul hq0.le
-  exact hlow.trans (div_le_div_of_nonneg_right (pow_le_pow_left₀ (by positivity)
-    (div_pow_le_toClassFunction_labelChar_one_re T hc hsplits hn) 2) (Nat.cast_nonneg _))
+    rw [div_pow, div_right_comm, sq_prod_range_pow_sub_one_div_natCard_GL ℝ k]
+    calc
+      _ ≤ qPochhammer q⁻¹ q⁻¹ r / q ^ r := div_le_div_of_nonneg_right hdensity (pow_nonneg hq0.le r)
+      _ = _ := by rw [pow_two, ← div_div, mul_div_cancel_left₀ _ (pow_ne_zero _ hq0.ne')]
+  have hnum := (Real.prod_range_pow_succ_sub_one_pos hq r).le
+  exact hlow.trans (div_le_div_of_nonneg_right
+    (pow_le_pow_left₀ (div_nonneg hnum (pow_nonneg hq0.le r))
+      (div_pow_le_toClassFunction_labelChar_one_re T hc hsplits hn) 2) (Nat.cast_nonneg _))
 
 end Degree
 

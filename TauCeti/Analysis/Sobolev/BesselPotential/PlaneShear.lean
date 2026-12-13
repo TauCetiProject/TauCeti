@@ -69,7 +69,7 @@ private theorem half_integral_sub_le_integral_norm_lineDerivOp_compPlaneShearCLM
   have hφ := measurePreserving_planeShear hg.1.continuous.measurable
   have hemb := measurableEmbedding_planeShear hg.1.continuous.measurable
   have hint (w : 𝓢(EuclideanSpace ℝ (Fin 2), F)) : Integrable (fun q ↦ ‖w q‖ ^ 2) :=
-    (w.memLp 2).integrable_norm_pow two_ne_zero
+    (w.memLp 2 two_ne_zero).integrable_norm_pow two_ne_zero
   -- Transport `∫ ‖(∂ₓ u) ∘ φ‖²` and the weighted integral back along `φ`.
   have ha : ∫ p, ‖∂_{e₀} u (planeShear g p)‖ ^ 2 = ∫ q, ‖∂_{e₀} u q‖ ^ 2 :=
     hφ.integral_comp hemb fun q ↦ ‖∂_{e₀} u q‖ ^ 2

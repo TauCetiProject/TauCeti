@@ -120,8 +120,6 @@ theorem killCompl_pPartitionEnumerator {τ : Type*} [Fintype τ] [Preorder τ] (
     (γ : P → L) :
     killCompl e.injective (pPartitionEnumerator σ R γ) = pPartitionEnumerator τ R γ := by
   classical
-  have hX (j : τ) : killCompl e.injective (X (e j) : MvPolynomial σ R) = X j := by
-    rw [← rename_X, killCompl_rename_app]
   simp only [pPartitionEnumerator_def, map_sum, map_prod]
   -- The partitions with values in the range of `e` are those of the form `e ∘ g`, for a partition
   -- `g` with values in `τ`; every other monomial contains a variable outside the range of `e`.
@@ -130,7 +128,7 @@ theorem killCompl_pPartitionEnumerator {τ : Type*} [Fintype τ] [Preorder τ] (
       = ∑ f ∈ (Finset.univ.filter (IsPPartition γ)).image (e ∘ ·),
           ∏ s, killCompl e.injective (X (f s) : MvPolynomial σ R) := by
         rw [Finset.sum_image fun g _ g' _ h => e.injective.comp_left h]
-        simp only [comp_apply, hX]
+        simp only [comp_apply, killCompl_X]
     _ = _ := by
         refine Finset.sum_subset (fun f hf => ?_) fun f hf hnot => ?_
         · obtain ⟨g, hg, rfl⟩ := Finset.mem_image.mp hf

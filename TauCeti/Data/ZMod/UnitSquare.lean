@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.ZMod.Two
 import TauCeti.Data.ZMod.BinaryQuadraticForm
+import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
@@ -35,6 +36,18 @@ public section
 namespace ZMod
 
 variable {k : ℕ}
+
+/-- The canonical integer representative of a unit modulo a positive power of two
+has square congruent to one modulo eight. -/
+theorem unit_val_sq_modEq_eight {k : ℕ} [NeZero k] (u : (ZMod (2 ^ k))ˣ) :
+    (u.val.val : ℤ) ^ 2 ≡ 1 [ZMOD 8] := by
+  have hodd : Odd (u.val.val : ℤ) := by
+    have hc := ZMod.val_coe_unit_coprime u
+    have ho := Nat.coprime_two_right.mp
+      ((Nat.coprime_pow_right_iff (NeZero.pos k) _ _).mp hc)
+    exact_mod_cast ho
+  apply Int.modEq_iff_dvd.mpr
+  simpa only [neg_sub] using dvd_neg.mpr (Int.eight_dvd_sq_sub_one_of_odd hodd)
 
 /-- If sixteen divides the modulus, every residue that becomes one modulo half the
 modulus is a square. The modulus may be zero, in which case the hypothesis forces `x = 1`. -/

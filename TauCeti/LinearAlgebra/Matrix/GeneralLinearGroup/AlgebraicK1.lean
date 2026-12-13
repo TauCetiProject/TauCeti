@@ -276,8 +276,9 @@ theorem mkOfFintype_eq_mul_of_coe_eq_fromBlocks_zero₁₂ {g : GL (ι ⊕ κ) A
 /-- The class of the diagonal matrix with one diagonal entry `a` and all others `1` is the class
 of the unit `a`. -/
 private theorem mkOfFintype_diagGL_mulSingle (i : ι) (a : Aˣ) :
-    mkOfFintype A ι (diagGL (Pi.mulSingle i a)) = ofUnits A a := by
-  have hblock : (Equiv.sumCompl (· = i)).symm.reindexGL A (diagGL (Pi.mulSingle i a)) =
+    mkOfFintype A ι (GeneralLinearGroup.diagonal (Pi.mulSingle i a)) = ofUnits A a := by
+  have hblock : (Equiv.sumCompl (· = i)).symm.reindexGL A (GeneralLinearGroup.diagonal
+      (Pi.mulSingle i a)) =
       fromBlocksGL (GeneralLinearGroup.scalar {j // j = i} a, 1) := by
     refine Units.ext ?_
     ext (⟨j, rfl⟩ | ⟨j, hj⟩) (⟨l, hl⟩ | ⟨l, hl⟩) <;>
@@ -294,9 +295,9 @@ private theorem mkOfFintype_diagGL_mulSingle (i : ι) (a : Aˣ) :
 classes of the units `t i`. -/
 @[simp]
 theorem mkOfFintype_diagGL (t : ι → Aˣ) :
-    mkOfFintype A ι (diagGL t) = ∏ i, ofUnits A (t i) := by
+    mkOfFintype A ι (GeneralLinearGroup.diagonal t) = ∏ i, ofUnits A (t i) := by
   -- both sides are homomorphisms in `t`, which agree on the families `Pi.mulSingle i a`
-  have h : (mkOfFintype A ι).comp diagGL =
+  have h : (mkOfFintype A ι).comp GeneralLinearGroup.diagonal =
       ∏ i, (ofUnits A).comp (Pi.evalMonoidHom (fun _ ↦ Aˣ) i) :=
     MonoidHom.pi_ext fun i a ↦ by
       simp [mkOfFintype_diagGL_mulSingle, MonoidHom.finsetProd_apply, Pi.mulSingle_apply,

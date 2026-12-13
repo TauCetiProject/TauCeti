@@ -177,7 +177,8 @@ theorem exists_field_forall_energyFormH1_restrictL_eq
     push_cast
     ring
   refine ⟨H, fun {p} hp => hc ▸ hHle hp, fun φ => ?_⟩
-  have hH1 : MemLp H 1 (volume.restrict B) := (hHle le_rfl).trans_lt
+  have hH1 : MemLp H 1 (volume.restrict B) := (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 <|
+    (hHle le_rfl).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (memLp_one_iff_integrable.2
       (hf.integrable one_le_two)).eLpNorm_lt_top)
   -- The weak equation on the ball, tested against `φ`.
@@ -620,7 +621,8 @@ theorem exists_memLp_gradient_ball_of_scalar_forcing_of_vmoModulus_le {p : ℝ�
   obtain ⟨H, hHle, hHeq⟩ := exists_field_forall_energyFormH1_restrictL_eq hR hΩ ha
     (hG.mono_exponent hp.le) (hf.mono_exponent hp.le) hu
   have hH : MemLp H p (volume.restrict (ball x₀ (2 * R))) :=
-    memLp_iff.2 ((hHle (one_le_two.trans hp.le)).trans_lt
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
+      ((hHle (one_le_two.trans hp.le)).trans_lt
       (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top))
   have h := (hreg ham hell hη (Ω := ballOpens x₀ (2 * R)) (x₀ := x₀) (R := 2 * R)
     (by positivity) (by linarith) subset_rfl (W1p.restrictL hΩ u) (fun x => G x + H x) hHeq
@@ -672,8 +674,8 @@ theorem exists_memLp_gradient_and_memLp_value_of_vmoModulus_le {p : ℝ≥0∞} 
   have hu' := forall_energyFormH1_zero_zero_eq_of_shift hcoeff hf hu
   -- The value lies in `Lᵖ` by the zero-order bound.
   have hup : MemLp (W1p.value u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) p volume := by
-    refine memLp_iff.2 (ENNReal.lt_top_of_mul_ne_top_right ?_
-      (ENNReal.ofReal_pos.2 (Real.sqrt_pos.2 hκ)).ne')
+    refine (memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
+      (ENNReal.lt_top_of_mul_ne_top_right ?_ (ENNReal.ofReal_pos.2 (Real.sqrt_pos.2 hκ)).ne')
     exact ((sqrt_mul_eLpNorm_value_le_of_shift hp.le hp_top ham hell hcoeff hκ hG hf hu').trans_lt
       (ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfp.eLpNorm_lt_top,
         ENNReal.mul_lt_top ENNReal.ofReal_lt_top hGp.eLpNorm_lt_top⟩)).ne
@@ -706,10 +708,11 @@ theorem exists_memLp_gradient_and_memLp_value_of_vmoModulus_le {p : ℝ≥0∞} 
   have hglob := eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add (one_le_two.trans hp.le) hp_top
     (W1p.memLp_gradient u).aestronglyMeasurable hG.aestronglyMeasurable hk.aestronglyMeasurable
     (by norm_num : (1 : ℝ) ≤ 4) (half_pos hR) (Eventually.of_forall hlocal)
-  exact memLp_iff.2 (hglob.trans_lt (ENNReal.mul_lt_top
-    (ENNReal.mul_lt_top (by norm_num) (ENNReal.pow_lt_top ENNReal.ofReal_lt_top))
-    (ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top hGp.eLpNorm_lt_top,
-      ENNReal.mul_lt_top ENNReal.ofReal_lt_top hk.eLpNorm_lt_top⟩)))
+  exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
+    (hglob.trans_lt (ENNReal.mul_lt_top
+      (ENNReal.mul_lt_top (by norm_num) (ENNReal.pow_lt_top ENNReal.ofReal_lt_top))
+      (ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top hGp.eLpNorm_lt_top,
+        ENNReal.mul_lt_top ENNReal.ofReal_lt_top hk.eLpNorm_lt_top⟩)))
 
 /-- **The range `2 < p < ∞`.** The regularity theorem gives `∇u ∈ Lᵖ`, after which the a priori
 estimate applies. -/
@@ -942,9 +945,11 @@ theorem exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoMo
     -- The right side is finite, so both norms on the left are.
     have hfin := hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top (ENNReal.add_lt_top.2
       ⟨hGp.eLpNorm_lt_top, ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfp.eLpNorm_lt_top⟩))
-    exact ⟨memLp_iff.2 (le_self_add.trans_lt hfin), memLp_iff.2
-      (ENNReal.lt_top_of_mul_ne_top_right (le_add_self.trans_lt hfin).ne
-        (ENNReal.ofReal_pos.2 (Real.sqrt_pos.2 hκ0)).ne'), hle⟩
+    have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
+    exact ⟨(memLp_iff_eLpNorm_of_ne_zero hp0).2 (le_self_add.trans_lt hfin),
+      (memLp_iff_eLpNorm_of_ne_zero hp0).2
+        (ENNReal.lt_top_of_mul_ne_top_right (le_add_self.trans_lt hfin).ne
+          (ENNReal.ofReal_pos.2 (Real.sqrt_pos.2 hκ0)).ne'), hle⟩
   · refine ⟨(2 / min lam 1).toNNReal, 1, one_pos,
       fun {a r₀ κ} hr₀ hκ ham hell _ u G f hG hf _ _ hu => ⟨W1p.memLp_gradient u,
         W1p.memLp_value u, hell.eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le ham
