@@ -244,7 +244,7 @@ private def coeffSymbol :
   toFun f := totalSymbol _ one_mem_crossingFiltrationInt_one 0 (polynomialFamilyMap P n f)
   map_one' := by rw [map_one, totalSymbol_zero_one]
   map_mul' f g := by
-    rw [map_mul, totalSymbol_mul _ (polynomialFamilyMap_mem_crossingFiltrationInt f)
+    rw [map_mul, totalSymbol_mul_totalSymbol _ (polynomialFamilyMap_mem_crossingFiltrationInt f)
       (polynomialFamilyMap_mem_crossingFiltrationInt g), add_zero]
   map_zero' := by rw [map_zero, totalSymbol_zero]
   map_add' f g := by
@@ -281,12 +281,10 @@ private theorem crossingSymbol_eq {ω : List (Fin (n - 1))}
   have hℓ : (permCoxeterSystem n).length w = ω.length := hω.eq
   have hlen : (reducedWord w).length = ω.length := by rw [length_reducedWord, hℓ]
   rw [crossingSymbol, hℓ]
-  refine totalSymbol_eq_of_sub_mem _ ?_ ?_
-  · have h := psi_prod_mem_crossingFiltrationInt (P := P) (reducedWord w)
-    rwa [hlen] at h
-  · have h := psi_prod_sub_psi_prod_mem_crossingFiltrationInt (P := P)
-      (isReduced_reducedWord w) hω (wordProd_reducedWord w)
-    rwa [hlen] at h
+  refine totalSymbol_eq_of_sub_mem _ ?_
+  have h := psi_prod_sub_psi_prod_mem_crossingFiltrationInt (P := P)
+    (isReduced_reducedWord w) hω (wordProd_reducedWord w)
+  rwa [hlen] at h
 
 private theorem crossingSymbol_one : crossingSymbol P n 1 = 1 := by
   simpa using crossingSymbol_eq (P := P) (ω := []) (by simp [CoxeterSystem.IsReduced])
@@ -303,7 +301,7 @@ private theorem crossingSymbol_mul (u v : Equiv.Perm (Fin n)) :
     simp [ω, length_reducedWord]
   have hsym : crossingSymbol P n u * crossingSymbol P n v =
       totalSymbol _ one_mem_crossingFiltrationInt_one ω.length (ω.map (psi (P := P))).prod := by
-    rw [crossingSymbol, crossingSymbol, totalSymbol_mul _ (psi_prod_reducedWord_mem u)
+    rw [crossingSymbol, crossingSymbol, totalSymbol_mul_totalSymbol _ (psi_prod_reducedWord_mem u)
       (psi_prod_reducedWord_mem v), ← hlen]
     simp only [ω, List.map_append, List.prod_append]
   rw [hsym]
@@ -324,11 +322,10 @@ private theorem crossingSymbol_mul_coeffSymbol (w : Equiv.Perm (Fin n))
       coeffSymbol P n (sequencePolynomialAction k I n w f) * crossingSymbol P n w := by
   have hψ := psi_prod_reducedWord_mem (P := P) w
   rw [crossingSymbol, coeffSymbol_apply, coeffSymbol_apply,
-    totalSymbol_mul _ hψ (polynomialFamilyMap_mem_crossingFiltrationInt f),
-    totalSymbol_mul _ (polynomialFamilyMap_mem_crossingFiltrationInt _) hψ, add_zero, zero_add]
-  have hmem := SetLike.mul_mem_graded hψ (polynomialFamilyMap_mem_crossingFiltrationInt f)
-  rw [add_zero] at hmem
-  refine totalSymbol_eq_of_sub_mem _ hmem ?_
+    totalSymbol_mul_totalSymbol _ hψ (polynomialFamilyMap_mem_crossingFiltrationInt f),
+    totalSymbol_mul_totalSymbol _ (polynomialFamilyMap_mem_crossingFiltrationInt _) hψ, add_zero,
+    zero_add]
+  refine totalSymbol_eq_of_sub_mem _ ?_
   have h := psi_prod_mul_polynomialFamilyMap_sub_mem_crossingFiltrationInt (P := P)
     (reducedWord w) f
   rwa [wordProd_reducedWord, length_reducedWord] at h
@@ -342,6 +339,24 @@ def toCrossingAssociatedGraded :
   (permCoxeterSystem n).skewNilCoxeterLift (sequencePolynomialAction k I n) (coeffSymbol P n)
     (crossingSymbol P n) crossingSymbol_one crossingSymbol_mul crossingSymbol_mul_coeffSymbol
 
+/-- The comparison map sends the coefficient `f` to the degree zero symbol of `∑ᵢ fᵢ(y) e(i)`. -/
+theorem toCrossingAssociatedGraded_skewNilCoxeterCoeff
+    (f : (Fin n → I) → MvPolynomial (Fin n) k) :
+    toCrossingAssociatedGraded P n
+        ((permCoxeterSystem n).skewNilCoxeterCoeff (sequencePolynomialAction k I n) f) =
+      totalSymbol _ one_mem_crossingFiltrationInt_one 0 (polynomialFamilyMap P n f) :=
+  CoxeterSystem.skewNilCoxeterLift_skewNilCoxeterCoeff _ _ _ _ _ _ _ f
+
+/-- The comparison map sends `T_w` to the symbol of `ψ_ω` in degree `ℓ(w)`, for any reduced word
+`ω` of `w`. -/
+theorem toCrossingAssociatedGraded_skewNilCoxeterT {ω : List (Fin (n - 1))}
+    (hω : (permCoxeterSystem n).IsReduced ω) :
+    toCrossingAssociatedGraded P n ((permCoxeterSystem n).skewNilCoxeterT
+        (sequencePolynomialAction k I n) ((permCoxeterSystem n).wordProd ω)) =
+      totalSymbol _ one_mem_crossingFiltrationInt_one ω.length (ω.map (psi (P := P))).prod := by
+  rw [toCrossingAssociatedGraded, CoxeterSystem.skewNilCoxeterLift_skewNilCoxeterT,
+    crossingSymbol_eq hω]
+
 /-- The comparison map sends `f e(i) T_w` to the symbol of `f(y) e(i) ψ_ω` in degree `ℓ(w)`, for
 any reduced word `ω` of `w`. -/
 theorem toCrossingAssociatedGraded_polynomialNilCoxeterTerm (i : Fin n → I)
@@ -353,7 +368,7 @@ theorem toCrossingAssociatedGraded_polynomialNilCoxeterTerm (i : Fin n → I)
         (orderedProdEval y p * e i * (ω.map (psi (P := P))).prod) := by
   rw [polynomialNilCoxeterTerm_apply, toCrossingAssociatedGraded,
     CoxeterSystem.skewNilCoxeterLift_smul_skewNilCoxeterT, crossingSymbol_eq hω, coeffSymbol_apply,
-    totalSymbol_mul _ (polynomialFamilyMap_mem_crossingFiltrationInt _)
+    totalSymbol_mul_totalSymbol _ (polynomialFamilyMap_mem_crossingFiltrationInt _)
       (psi_prod_mem_crossingFiltrationInt ω), zero_add, polynomialFamilyMap_single]
 
 /-- The comparison map sends `f e(i) T_w` to the degree `ℓ(w)` piece of the associated graded
@@ -397,7 +412,7 @@ private theorem totalSymbol_psi_prod_mul_mem_range {m : ℕ} (w : Equiv.Perm (Fi
       exact SetLike.GradedMonoid.monotone_of_one_mem_one _ one_mem_crossingFiltrationInt_one
         (by omega) hmem
   · rw [mul_assoc, hx, ← heq, ← add_zero ((permCoxeterSystem n).length w : ℤ),
-      ← totalSymbol_mul _ (psi_prod_reducedWord_mem w)
+      ← totalSymbol_mul_totalSymbol _ (psi_prod_reducedWord_mem w)
         (polynomialFamilyMap_mem_crossingFiltrationInt _)]
     exact mul_mem (crossingSymbol_mem_range w) (coeffSymbol_mem_range _)
 
@@ -418,22 +433,21 @@ theorem toCrossingAssociatedGraded_surjective :
     rw [hb, totalSymbol_zero]
     exact zero_mem _
   lift p to ℕ using hp
-  rw [crossingFiltrationInt_natCast, crossingFiltration_eq_span (P := P) reducedWord
-    isReduced_reducedWord wordProd_reducedWord] at hb
+  have hspan := crossingFiltration_eq_span (P := P) (n := n) reducedWord
+    isReduced_reducedWord wordProd_reducedWord p
+  rw [crossingFiltrationInt_natCast, hspan] at hb
   induction hb using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨w, hw, a, i, rfl⟩ := hx
     exact totalSymbol_psi_prod_mul_mem_range w hw _ i
   | zero => simp
   | add x z hx hz hxr hzr =>
-    rw [← crossingFiltration_eq_span (P := P) reducedWord isReduced_reducedWord
-      wordProd_reducedWord] at hx hz
+    rw [← hspan] at hx hz
     rw [totalSymbol_add _ (mem_crossingFiltrationInt_of_mem le_rfl hx)
       (mem_crossingFiltrationInt_of_mem le_rfl hz)]
     exact add_mem hxr hzr
   | smul c x hx hxr =>
-    rw [← crossingFiltration_eq_span (P := P) reducedWord isReduced_reducedWord
-      wordProd_reducedWord] at hx
+    rw [← hspan] at hx
     rw [totalSymbol_smul _ (mem_crossingFiltrationInt_of_mem le_rfl hx)]
     exact Subalgebra.smul_mem _ hxr c
 

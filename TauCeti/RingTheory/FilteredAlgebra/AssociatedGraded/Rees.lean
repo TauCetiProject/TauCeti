@@ -200,29 +200,53 @@ theorem totalSymbol_eq_zero_of_mem {p : ℤ} {b : B} (h : b ∈ F (p - 1)) :
 theorem totalSymbol_zero (p : ℤ) : totalSymbol F h1 p (0 : B) = 0 :=
   totalSymbol_eq_zero_of_mem h1 (zero_mem _)
 
-/-- Two elements of `F p` that agree modulo `F (p - 1)` have the same total symbol. -/
-theorem totalSymbol_eq_of_sub_mem {p : ℤ} {a b : B} (ha : a ∈ F p) (h : a - b ∈ F (p - 1)) :
+/-- Two elements that agree modulo `F (p - 1)` have the same total symbol in degree `p`. -/
+theorem totalSymbol_eq_of_sub_mem {p : ℤ} {a b : B} (h : a - b ∈ F (p - 1)) :
     totalSymbol F h1 p a = totalSymbol F h1 p b := by
-  have hle := SetLike.GradedMonoid.monotone_of_one_mem_one F h1 (sub_le_self p zero_le_one)
-  have hb : b ∈ F p := by simpa using sub_mem ha (hle h)
-  rw [totalSymbol_of_mem h1 ha, totalSymbol_of_mem h1 hb, symbol_eq_symbol_iff]
-  exact h
+  have hab : a - b ∈ F p :=
+    SetLike.GradedMonoid.monotone_of_one_mem_one F h1 (sub_le_self p zero_le_one) h
+  by_cases ha : a ∈ F p
+  · have hb : b ∈ F p := by simpa using sub_mem ha hab
+    rw [totalSymbol_of_mem h1 ha, totalSymbol_of_mem h1 hb, symbol_eq_symbol_iff]
+    exact h
+  · have hb : b ∉ F p := fun hb ↦ ha (by simpa using add_mem hab hb)
+    rw [totalSymbol_of_notMem h1 ha, totalSymbol_of_notMem h1 hb]
 
 /-- Total symbols are additive on `F p`. -/
 theorem totalSymbol_add {p : ℤ} {a b : B} (ha : a ∈ F p) (hb : b ∈ F p) :
     totalSymbol F h1 p (a + b) = totalSymbol F h1 p a + totalSymbol F h1 p b := by
   rw [totalSymbol_of_mem h1 ha, totalSymbol_of_mem h1 hb, totalSymbol_of_mem h1 (add_mem ha hb),
     ← map_add]
-  rfl
+  exact congrArg _ (Subtype.ext (by simp))
+
+/-- Total symbols are compatible with subtraction on `F p`. -/
+theorem totalSymbol_sub {p : ℤ} {a b : B} (ha : a ∈ F p) (hb : b ∈ F p) :
+    totalSymbol F h1 p (a - b) = totalSymbol F h1 p a - totalSymbol F h1 p b := by
+  rw [totalSymbol_of_mem h1 ha, totalSymbol_of_mem h1 hb, totalSymbol_of_mem h1 (sub_mem ha hb),
+    ← map_sub]
+  exact congrArg _ (Subtype.ext (by simp))
+
+/-- Total symbols are additive over finite sums of elements of `F p`. -/
+theorem totalSymbol_sum {p : ℤ} {ι : Type*} (s : Finset ι) {a : ι → B}
+    (ha : ∀ i ∈ s, a i ∈ F p) :
+    totalSymbol F h1 p (∑ i ∈ s, a i) = ∑ i ∈ s, totalSymbol F h1 p (a i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert j s hj ih =>
+    rw [Finset.sum_insert hj, Finset.sum_insert hj,
+      totalSymbol_add h1 (ha j (Finset.mem_insert_self j s))
+        (sum_mem fun i hi ↦ ha i (Finset.mem_insert_of_mem hi)),
+      ih fun i hi ↦ ha i (Finset.mem_insert_of_mem hi)]
 
 /-- Total symbols are compatible with scalar multiplication. -/
 theorem totalSymbol_smul {p : ℤ} {b : B} (hb : b ∈ F p) (c : R) :
     totalSymbol F h1 p (c • b) = c • totalSymbol F h1 p b := by
   rw [totalSymbol_of_mem h1 hb, totalSymbol_of_mem h1 (Submodule.smul_mem _ c hb), ← map_smul]
-  rfl
+  exact congrArg _ (Subtype.ext (by simp))
 
 /-- Total symbols multiply by multiplying representatives and adding degrees. -/
-theorem totalSymbol_mul {p q : ℤ} {a b : B} (ha : a ∈ F p) (hb : b ∈ F q) :
+theorem totalSymbol_mul_totalSymbol {p q : ℤ} {a b : B} (ha : a ∈ F p) (hb : b ∈ F q) :
     totalSymbol F h1 p a * totalSymbol F h1 q b = totalSymbol F h1 (p + q) (a * b) := by
   rw [totalSymbol_of_mem h1 ha, totalSymbol_of_mem h1 hb,
     totalSymbol_of_mem h1 (SetLike.mul_mem_graded ha hb), symbol_mul_symbol]
