@@ -20,6 +20,9 @@ kernel by summing their outer products. The kernel is Hermitian, its evaluation 
 factor through the evaluation matrix of the family (so its kernel determinants at more points
 than there are functions vanish) and are positive semidefinite over a star ordered ring, and its
 sections inherit any `Lᵖ` bound of the family in a normed star ring.
+For real or complex functions the diagonal is nonnegative, Cauchy–Schwarz bounds the kernel by
+the diagonal, `‖K x y‖² ≤ K x x K y y`, and the two-point kernel determinant is the difference
+`K x x K y y - ‖K x y‖²`.
 
 For an orthonormal family of real or complex functions, integration against this kernel is a
 projection: it fixes the generating functions and reproduces the kernel itself. Its integrated
@@ -129,6 +132,33 @@ theorem im_finiteRankKernel_self (φ : ι → E → 𝕜) (x : E) :
     RCLike.im (finiteRankKernel φ x x) = 0 := by
   simp [finiteRankKernel, RCLike.mul_conj]
 
+/-- The real diagonal of a Gram kernel is nonnegative. -/
+theorem re_finiteRankKernel_self_nonneg (φ : ι → E → 𝕜) (x : E) :
+    0 ≤ RCLike.re (finiteRankKernel φ x x) := by
+  rw [re_finiteRankKernel_self]
+  positivity
+
+open scoped ComplexOrder in
+/-- **Cauchy–Schwarz for a Gram kernel**: `‖K x y‖² ≤ K x x K y y`. -/
+theorem norm_finiteRankKernel_sq_le (φ : ι → E → 𝕜) (x y : E) :
+    ‖finiteRankKernel φ x y‖ ^ 2 ≤
+      RCLike.re (finiteRankKernel φ x x) * RCLike.re (finiteRankKernel φ y y) := by
+  simpa only [Matrix.of_apply, RCLike.normSq_eq_def'] using
+    (posSemidef_finiteRankKernel φ fun z : E ↦ z).normSq_le x y
+
+open scoped ComplexOrder in
+/-- **The two-point kernel determinant** of a Gram kernel:
+`det [K (yᵢ, yⱼ)]_{i, j < 2} = K y₀ y₀ K y₁ y₁ - ‖K y₀ y₁‖²`. -/
+theorem re_det_submatrix_finiteRankKernel_fin_two (φ : ι → E → 𝕜) (y : Fin 2 → E) :
+    RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix y y).det =
+      RCLike.re (finiteRankKernel φ (y 0) (y 0)) * RCLike.re (finiteRankKernel φ (y 1) (y 1)) -
+        ‖finiteRankKernel φ (y 0) (y 1)‖ ^ 2 := by
+  -- The submatrix of the kernel at `y` is its evaluation matrix at `y`, which is Hermitian.
+  have hK : ((Matrix.of (finiteRankKernel φ)).submatrix y y).IsHermitian :=
+    (posSemidef_finiteRankKernel φ y).isHermitian
+  rw [hK.det_fin_two, RCLike.ofReal_re]
+  simp only [Matrix.submatrix_apply, Matrix.of_apply]
+
 /-- A full-size kernel determinant is the squared norm of the evaluation determinant.
 This identifies the joint density expressed using the functions with the density expressed
 using their kernel. -/
@@ -232,7 +262,7 @@ theorem lintegral_ofReal_re_finiteRankKernel_self
   have hi : Integrable (fun x ↦ finiteRankKernel φ x x) μ :=
     integrable_finsetSum _ fun i _ ↦ .of_integral_ne_zero (by rw [hnorm i]; exact one_ne_zero)
   rw [← ofReal_integral_eq_lintegral_ofReal hi.re
-      (ae_of_all _ fun x ↦ by simp only [re_finiteRankKernel_self]; positivity),
+      (ae_of_all _ fun x ↦ re_finiteRankKernel_self_nonneg φ x),
     integral_re hi, integral_finiteRankKernel_self hnorm]
   simp
 

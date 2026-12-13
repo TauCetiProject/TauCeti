@@ -209,15 +209,18 @@ private theorem exists_linearEquiv_symplecticSlice_of_weightChart (hσ : σ.IsNo
     intro y hy
     obtain ⟨ξ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ _).1 hy
     rw [InfinitesimalAction.fundamental_apply, IsNondegenerate.symplecticFormAt_apply, hform,
-      mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply, hDj]
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply, hDj]
     refine stdSymplecticForm_eq_zero_of_mem_coordSubmodule (s := (s : Set (Fin n))ᶜ)
       (mem_coordSubmodule.2 fun k hk ↦ horbit ξ k (by simpa using hk)) ?_
     rw [compl_compl]
     exact mem_coordSubmodule.2 fun k hk ↦ extendFinsetCoord_apply_of_notMem s z hk
   -- On `ℂ^s`, `σ_x` is the standard symplectic form.
   have hjω (z w) : hσ.symplecticFormAt x (j z) (j w) = stdSymplecticForm z w := by
-    rw [IsNondegenerate.symplecticFormAt_apply, hform, mvfderiv_apply_eq_mfderiv_apply,
-      mvfderiv_apply_eq_mfderiv_apply, hDj, hDj, stdSymplecticForm_extendFinsetCoord]
+    rw [IsNondegenerate.symplecticFormAt_apply, hform,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      hDj, hDj, stdSymplecticForm_extendFinsetCoord]
   have hd' : finrank ℝ (EuclideanSpace ℝ s × EuclideanSpace ℝ s) =
       finrank ℝ (hσ.SymplecticSlice (InfinitesimalAction.fundamental I G I' M) x) := by
     rw [finrank_prod, finrank_euclideanSpace, Fintype.card_coe, ← hd]
