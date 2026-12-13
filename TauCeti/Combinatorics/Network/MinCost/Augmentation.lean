@@ -77,8 +77,7 @@ private theorem exists_isPotential_eq_add_of_mem_arrows {f : ExcessFlow lo hi b}
     obtain ⟨W', hW', hle⟩ := hcons.exists_isPath_walkWeight_le W
     rw [← PositiveHom.walkWeight_mapPath_incl]
     refine (hshort _ ?_ fun a ha ↦ PositiveHom.pos_of_mem_arrows_mapPath_incl W' ha).trans ?_
-    · rw [ArrowWalk.isPath_def, ArrowWalk.vertices_mapPath_of_obj_eq_id _ rfl]
-      exact (ArrowWalk.isPath_def _).1 hW'
+    · exact PositiveHom.isPath_mapPath_incl_iff.2 hW'
     · rw [PositiveHom.walkWeight_mapPath_incl]
       exact hle
   obtain ⟨p, hp, hpP⟩ := (isGreatest_isPotential_sub hcons hP').1
