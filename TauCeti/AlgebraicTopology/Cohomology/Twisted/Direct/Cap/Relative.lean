@@ -170,20 +170,6 @@ end Subspace
 
 section Cap
 
-/-- The cap product of a simplex of `X` lying in `A` with a cochain of `X` vanishes in the
-relative chains of `(X, A)`: its back face lies in `A`. -/
-private lemma ιTwistedChainComplex_capChain_twistedChainComplexπ_f (p q n : ℕ) (h : p + q = n)
-    (c : L.cochainComplex.X p) (σ : (TopCat.toSSet.obj P.fst) _⦋n⦌)
-    (hσ : Set.range (TopCat.simplexMap σ) ⊆ Set.range P.map) :
-    ιTwistedChainComplex K n σ ≫ (LocalCoefficientSystem.capProduct L K).capChain p q n h c ≫
-      (P.twistedChainComplexπ (L ⊗ K)).f q = 0 := by
-  ext b
-  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-    capChain_ιTwistedChainComplex_apply, ← LinearMap.comp_apply, ← ModuleCat.hom_comp,
-    P.ιTwistedChainComplex_twistedChainComplexπ_f_of_range_subset _ _
-      ((TopCat.range_simplexMap_map_subset _ _).trans hσ)]
-  simp
-
 /-- **Capping preserves the chains of the subspace**: the cap product of a chain of `A` with a
 cochain of `X` vanishes in the relative chains of `(X, A)`, since the back face of a simplex of
 `A` lies in `A`. -/
@@ -193,11 +179,9 @@ lemma twistedChainComplexMap_f_capChain_twistedChainComplexπ_f (p q n : ℕ) (h
     (twistedChainComplexMap P.map K).f n ≫
         (LocalCoefficientSystem.capProduct L K).capChain p q n h c ≫
           (P.twistedChainComplexπ (L ⊗ K)).f q = 0 := by
-  refine LocalCoefficientSystem.twistedChainComplex_hom_ext _ fun σ ↦ ?_
-  rw [ιTwistedChainComplex_twistedChainComplexMap_f_assoc, comp_zero]
-  refine ιTwistedChainComplex_capChain_twistedChainComplexπ_f P L K p q n h c _ ?_
-  rw [TopCat.simplexMap_app, ContinuousMap.coe_comp]
-  exact Set.range_comp_subset_range _ _
+  rw [reassoc_of% twistedChainComplexMap_f_capChain, ← HomologicalComplex.comp_f,
+    P.twistedChainComplexMap_comp_twistedChainComplexπ]
+  simp
 
 /-- The cap product with `c` of a relative chain: the map of relative chains through which the
 cap product with `c`, followed by the quotient to relative chains, factors. -/
@@ -340,24 +324,6 @@ end Cap
 
 section DirectCap
 
-/-- The cap product of the image of a simplex of `A` with a cochain vanishing on `A` is zero: the
-cochain vanishes on its front face, the image of the front face of the simplex of `A`. -/
-private lemma ιTwistedChainComplex_capChain_directCochainComplexι_f (p q n : ℕ) (h : p + q = n)
-    (c : (P.directCochainComplex L).X p) (σ : (TopCat.toSSet.obj P.snd) _⦋n⦌) :
-    ιTwistedChainComplex K n ((TopCat.toSSet.map P.map).app _ σ) ≫
-      (LocalCoefficientSystem.capProduct L K).capChain p q n h
-        ((P.directCochainComplexι L).f p c) = 0 := by
-  ext b
-  have hc : ∀ τ, τ = (TopCat.toSSet.map P.map).app _
-      ((TopCat.toSSet.obj P.snd).map (SimplexCategory.subinterval 0 p (by omega)).op σ) →
-      cochainComplexEval L p τ ((P.directCochainComplexι L).f p c) = 0 := by
-    rintro _ rfl
-    exact (P.exists_directCochainComplexι_f_apply_eq_iff L p _).1 ⟨c, rfl⟩ _
-  rw [ModuleCat.hom_comp, LinearMap.comp_apply, capChain_ιTwistedChainComplex_apply,
-    hc _ (NatTrans.naturality_apply (TopCat.toSSet.map P.map) _ σ).symm, map_zero,
-    TensorProduct.zero_tmul, map_zero, map_zero]
-  simp
-
 /-- **A relative cochain caps the chains of the subspace to zero**: the cap product of a chain of
 `A` with a cochain vanishing on `A` is zero, since the front face of a simplex of `A` lies in
 `A`. -/
@@ -367,9 +333,9 @@ lemma twistedChainComplexMap_f_capChain_directCochainComplexι_f (p q n : ℕ) (
     (twistedChainComplexMap P.map K).f n ≫
         (LocalCoefficientSystem.capProduct L K).capChain p q n h
           ((P.directCochainComplexι L).f p c) = 0 := by
-  refine LocalCoefficientSystem.twistedChainComplex_hom_ext _ fun σ ↦ ?_
-  rw [ιTwistedChainComplex_twistedChainComplexMap_f_assoc, comp_zero]
-  exact ιTwistedChainComplex_capChain_directCochainComplexι_f P L K p q n h c σ
+  rw [twistedChainComplexMap_f_capChain, ← ModuleCat.comp_apply, ← HomologicalComplex.comp_f,
+    P.directCochainComplexι_comp_cochainComplexPullback]
+  simp
 
 /-- The cap product with a relative cochain `c` of a relative chain: the map of relative chains
 through which the cap product with `c` factors. -/
