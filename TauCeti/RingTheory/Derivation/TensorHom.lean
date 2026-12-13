@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Contraction
+public import TauCeti.LinearAlgebra.Exact
 public import TauCeti.RingTheory.Derivation.CyclicVector
 
 /-!
@@ -26,7 +27,7 @@ likewise for `E`. This file builds the linear-algebra constructions on different
   (`TauCeti.IsDifferentialModuleMap.homMap_eq_zero_iff`): `H⁰(Hom(V, W))` is the group of
   morphisms of differential modules.
 * The dual `Module.Dual R V` is the internal Hom into `(R, f ↦ f′)`, with
-  `(D λ) v = (λ v)′ - λ (D v)` (`TauCeti.IsDifferentialModuleMap.dualMap`).
+  `(D λ) v = (λ v)′ - λ (D v)` (`TauCeti.IsDifferentialModuleMap.dualDifferential`).
 * For a differential algebra `B` over `R`, the base change `B ⊗[R] V` carries
   `b ⊗ v ↦ b′ ⊗ v + b ⊗ D v` (`TauCeti.IsDifferentialModuleMap.baseChangeMap`), a differential
   module over `B`. This is the tensor product with `(B, b ↦ b′)`, a differential module over `R`
@@ -44,23 +45,26 @@ for which the inclusion of `W` and the projection to `V` commute with the differ
 extension of `(V, D)` by `(W, E)`, which for `φ = 0` is the direct sum. Every such structure on
 `W × V` has this form for a unique `φ` (`TauCeti.IsDifferentialModuleMap.exists_eq_extensionMap`,
 `TauCeti.IsDifferentialModuleMap.extensionMap_injective`). Two of them, for `φ` and `ψ`, are
-equivalent as extensions, by an `R`-linear map inducing the identity on `W` and on `V`, exactly
-when `φ - ψ` lies in the image of the differential of `Hom(V, W)`
-(`TauCeti.IsDifferentialModuleMap.exists_equiv_extensionMap_iff`). An extension of differential
-modules whose underlying sequence of `R`-modules splits, as it does whenever `V` is projective,
-is carried to such a structure on `W × V` by a splitting. So these extensions are classified by
-`H¹(Hom(V, W))`, the cokernel of the differential of the internal Hom, and for `V` finite
-projective by `H¹(V^∨ ⊗ W)`
-(`TauCeti.IsDifferentialModuleMap.exists_equiv_extensionMap_iff_mem_range_tensorMap`): this is the
-identification `Ext¹(V, W) = H¹(V^∨ ⊗ W)`. For instance, the unipotent module `R²` with
-`D e₁ = 0` and `D e₂ = a e₁` is a split extension of `(R, f ↦ f′)` by itself exactly when `a` is a
-derivative (`TauCeti.IsDifferentialModuleMap.exists_equiv_extensionMap_mulLeft_iff`).
+equivalent as extensions, by an `R`-linear automorphism of `W × V` that commutes with the
+differentials and induces the identity on `W` and on `V`, exactly when `φ - ψ` lies in the image of
+the differential of `Hom(V, W)` (`TauCeti.IsDifferentialModuleMap.exists_equiv_extensionMap_iff`).
+For `V` finite projective this is detected in `V^∨ ⊗ W`: `φ - ψ`, read there, lies in the image of
+its differential
+(`TauCeti.IsDifferentialModuleMap.exists_equiv_extensionMap_iff_mem_range_tensorMap`). When `V` is
+projective, every extension `0 → W → M → V → 0` of differential modules is identified with one of
+these structures on `W × V` by an `R`-linear splitting compatible with the inclusion and the
+projection (`TauCeti.IsDifferentialModuleMap.exists_linearEquiv_extensionMap`). Informally, these
+results identify `Ext¹(V, W)` with `H¹(Hom(V, W))`, the cokernel of the differential of the
+internal Hom, and for `V` finite projective with `H¹(V^∨ ⊗ W)`; this file defines neither `Ext¹`
+nor `H¹` as objects. For instance, the unipotent module `R²` with `D e₁ = 0` and `D e₂ = a e₁` is
+a split extension of `(R, f ↦ f′)` by itself exactly when `a` is a derivative
+(`TauCeti.IsDifferentialModuleMap.exists_equiv_extensionMap_mulLeft_iff`).
 
 ## Main definitions
 
 * `TauCeti.IsDifferentialModuleMap.tensorMap`: the differential of `V ⊗[R] W`.
 * `TauCeti.IsDifferentialModuleMap.homMap`: the differential of `V →ₗ[R] W`.
-* `TauCeti.IsDifferentialModuleMap.dualMap`: the differential of `Module.Dual R V`.
+* `TauCeti.IsDifferentialModuleMap.dualDifferential`: the differential of `Module.Dual R V`.
 * `TauCeti.IsDifferentialModuleMap.baseChangeMap`: the differential of `B ⊗[R] V`.
 * `TauCeti.IsDifferentialModuleMap.extensionMap`: the extension of `(V, D)` by `(W, E)` with
   class `φ`.
@@ -73,13 +77,16 @@ derivative (`TauCeti.IsDifferentialModuleMap.exists_equiv_extensionMap_mulLeft_i
 * `TauCeti.IsDifferentialModuleMap.homMap_eq_zero_iff`: the horizontal elements of the internal
   Hom are the morphisms of differential modules.
 * `TauCeti.IsDifferentialModuleMap.dualTensorHom_tensorMap`,
-  `TauCeti.IsDifferentialModuleMap.dualMap_eval`: `V^∨ ⊗ W → Hom(V, W)` and `V → V^∨∨`
+  `TauCeti.IsDifferentialModuleMap.dualDifferential_eval`: `V^∨ ⊗ W → Hom(V, W)` and `V → V^∨∨`
   commute with the differentials.
+* `TauCeti.IsDifferentialModuleMap.exists_linearEquiv_extensionMap`: for `V` projective, every
+  extension of `V` by `W` is isomorphic to an extension structure on `W × V`.
 * `TauCeti.IsDifferentialModuleMap.exists_eq_extensionMap`,
   `TauCeti.IsDifferentialModuleMap.exists_equiv_extensionMap_iff`,
-  `TauCeti.IsDifferentialModuleMap.exists_equiv_extensionMap_iff_mem_range_tensorMap`: split
-  extensions of `V` by `W` are classified by `H¹(Hom(V, W))`, and by `H¹(V^∨ ⊗ W)` when `V` is
-  finite projective.
+  `TauCeti.IsDifferentialModuleMap.exists_equiv_extensionMap_iff_mem_range_tensorMap`: extension
+  structures on `W × V` have a class `φ : V →ₗ[R] W`, and two are equivalent exactly when their
+  classes differ by an element of the image of the differential of `Hom(V, W)`, or of `V^∨ ⊗ W`
+  when `V` is finite projective.
 * `TauCeti.IsDifferentialModuleMap.exists_equiv_extensionMap_mulLeft_iff`: the unipotent
   extension with class `a` splits exactly when `a` is a derivative.
 
@@ -217,15 +224,16 @@ theorem homMap_eq_zero_iff {φ : V →ₗ[R] W} : hD.homMap hE φ = 0 ↔ ∀ v,
   simp [LinearMap.ext_iff, sub_eq_zero]
 
 /-- The differential `λ ↦ (v ↦ (λ v)′ - λ (D v))` of the dual of a differential module. -/
-def dualMap : Dual R V →+ Dual R V :=
+def dualDifferential : Dual R V →+ Dual R V :=
   hD.homMap isDifferentialModuleMap_deriv
 
 @[simp]
-theorem dualMap_apply (l : Dual R V) (v : V) : hD.dualMap l v = (l v)′ - l (D v) :=
+theorem dualDifferential_apply (l : Dual R V) (v : V) :
+    hD.dualDifferential l v = (l v)′ - l (D v) :=
   (rfl)
 
 /-- The dual of a differential module is a differential module. -/
-protected theorem dual : IsDifferentialModuleMap R hD.dualMap :=
+protected theorem dual : IsDifferentialModuleMap R hD.dualDifferential :=
   hD.hom isDifferentialModuleMap_deriv
 
 /-- The contraction `V^∨ ⊗ V → R` commutes with the differentials: `(λ v)′ = (D λ) v + λ (D v)`. -/
@@ -248,7 +256,8 @@ theorem dualTensorHom_tensorMap (x : Dual R V ⊗[R] W) :
 
 /-- The evaluation map `V → V^∨∨` commutes with the differentials. It is an isomorphism when `V`
 is finite projective (`Module.evalEquiv`). -/
-theorem dualMap_eval (v : V) : hD.dual.dualMap (Dual.eval R V v) = Dual.eval R V (D v) := by
+theorem dualDifferential_eval (v : V) :
+    hD.dual.dualDifferential (Dual.eval R V v) = Dual.eval R V (D v) := by
   ext l
   simp
 
@@ -338,13 +347,41 @@ theorem exists_eq_extensionMap {G : W × V →+ W × V} (hG : IsDifferentialModu
       simp
     · simp [hsnd]
 
-/-- **Extensions are classified by `H¹(Hom(V, W))`.** The extensions of `V` by `W` with classes
-`φ` and `ψ` are equivalent, by an `R`-linear map of `W × V` that commutes with the differentials
-and induces the identity on `W` and on `V`, exactly when `φ - ψ` lies in the image of the
-differential of `Hom(V, W)`. -/
+/-- **Every extension with projective quotient lives on `W × V`.** Let `(M, G)` be a differential
+module and `0 → W → M → V → 0` an exact sequence of `R`-modules whose maps `i` and `p` commute
+with the differentials. If `V` is projective, an `R`-linear splitting identifies `M` with `W × V`,
+compatibly with `i` and `p`, carrying `G` to `TauCeti.IsDifferentialModuleMap.extensionMap D E φ`
+for some class `φ`. -/
+theorem exists_linearEquiv_extensionMap [Module.Projective R V] {M : Type*} [AddCommGroup M]
+    [Module R M] {G : M →+ M} (hG : IsDifferentialModuleMap R G) {i : W →ₗ[R] M}
+    {p : M →ₗ[R] V} (hi : Function.Injective i) (hp : Function.Surjective p)
+    (hip : Function.Exact i p) (hGi : ∀ w, G (i w) = i (E w)) (hGp : ∀ m, p (G m) = D (p m)) :
+    ∃ (φ : V →ₗ[R] W) (e : (W × V) ≃ₗ[R] M), (∀ w, e (w, 0) = i w) ∧ (∀ x, p (e x) = x.2) ∧
+      ∀ x, e (extensionMap D E φ x) = G (e x) := by
+  obtain ⟨e, hie, hpe⟩ := hip.exists_linearEquiv_prod_of_projective hi hp
+  have hi' (w : W) : e.symm (w, 0) = i w := by rw [hie]; rfl
+  have hp' (m : M) : (e m).2 = p m := by rw [hpe]; rfl
+  -- Transport `G` to `W × V` along `e`.
+  let G' : W × V →+ W × V :=
+    e.toLinearMap.toAddMonoidHom.comp (G.comp e.symm.toLinearMap.toAddMonoidHom)
+  have hG'_apply (x : W × V) : G' x = e (G (e.symm x)) := rfl
+  have hG' : IsDifferentialModuleMap R G' :=
+    ⟨fun f x ↦ by
+      simp only [hG'_apply, map_smul, hG.leibniz, map_add, LinearEquiv.apply_symm_apply]⟩
+  obtain ⟨φ, hφ⟩ := exists_eq_extensionMap hG'
+    (fun w ↦ by rw [hG'_apply, hi', hGi, ← hi', LinearEquiv.apply_symm_apply])
+    (fun x ↦ by rw [hG'_apply, hp', hGp, ← hp', LinearEquiv.apply_symm_apply])
+  refine ⟨φ, e.symm, hi', fun x ↦ ?_, fun x ↦ ?_⟩
+  · rw [← hp', LinearEquiv.apply_symm_apply]
+  · rw [← hφ, hG'_apply, LinearEquiv.symm_apply_apply]
+
+/-- **Equivalent extensions on `W × V` differ by a coboundary of `Hom(V, W)`.** The extensions of
+`V` by `W` on `W × V` with classes `φ` and `ψ` are equivalent, by an `R`-linear automorphism of
+`W × V` that commutes with the differentials and induces the identity on `W` and on `V`, exactly
+when `φ - ψ` lies in the image of the differential of `Hom(V, W)`. -/
 theorem exists_equiv_extensionMap_iff (hD : IsDifferentialModuleMap R D)
     (hE : IsDifferentialModuleMap R E) (φ ψ : V →ₗ[R] W) :
-    (∃ T : W × V →ₗ[R] W × V, (∀ w, T (w, 0) = (w, 0)) ∧ (∀ x, (T x).2 = x.2) ∧
+    (∃ T : (W × V) ≃ₗ[R] (W × V), (∀ w, T (w, 0) = (w, 0)) ∧ (∀ x, (T x).2 = x.2) ∧
         ∀ x, extensionMap D E ψ (T x) = T (extensionMap D E φ x)) ↔
       φ - ψ ∈ Set.range (hD.homMap hE) := by
   constructor
@@ -353,32 +390,37 @@ theorem exists_equiv_extensionMap_iff (hD : IsDifferentialModuleMap R D)
     have hT' (w : W) (v : V) : T (w, v) = (w + (T (0, v)).1, v) := by
       rw [show ((w, v) : W × V) = (w, 0) + (0, v) by simp, map_add, hinl]
       ext <;> simp [hsnd]
-    refine ⟨(LinearMap.fst R W V).comp (T.comp (LinearMap.inr R W V)), ?_⟩
+    refine ⟨(LinearMap.fst R W V).comp (T.toLinearMap.comp (LinearMap.inr R W V)), ?_⟩
     ext v
     have h := congr_arg Prod.fst (hT (0, v))
     simp only [extensionMap_apply, map_zero, zero_add, hsnd, hT' (φ v) (D v)] at h
     simp only [homMap_apply, LinearMap.coe_comp, Function.comp_apply, LinearMap.coe_inr,
-      LinearMap.coe_fst, LinearMap.sub_apply, sub_eq_sub_iff_add_eq_add]
+      LinearMap.coe_fst, LinearEquiv.coe_toLinearMap, LinearMap.sub_apply,
+      sub_eq_sub_iff_add_eq_add]
     exact h
   · rintro ⟨χ, hχ⟩
-    refine ⟨LinearMap.id + LinearMap.inl R W V ∘ₗ χ ∘ₗ LinearMap.snd R W V, by simp, by simp,
-      fun x ↦ ?_⟩
+    -- The shear `(w, v) ↦ (w + χ v, v)`, with inverse `(w, v) ↦ (w - χ v, v)`.
+    let S : W × V →ₗ[R] W × V := LinearMap.inl R W V ∘ₗ χ ∘ₗ LinearMap.snd R W V
+    have hS (x : W × V) : S x = (χ x.2, 0) := rfl
+    refine ⟨LinearEquiv.ofLinearMap (LinearMap.id + S) (LinearMap.id - S) (by ext <;> simp [hS])
+      (by ext <;> simp [hS]), by simp [hS], by simp [hS], fun x ↦ ?_⟩
     have := LinearMap.congr_fun hχ x.2
     simp only [homMap_apply, LinearMap.sub_apply, sub_eq_sub_iff_add_eq_add] at this
     ext
-    · simp only [extensionMap_apply, LinearMap.add_apply, LinearMap.id_coe, id_eq,
-        LinearMap.coe_comp, Function.comp_apply, LinearMap.coe_snd, LinearMap.coe_inl,
-        Prod.fst_add, map_add, map_zero, add_zero]
+    · simp only [LinearEquiv.coe_ofLinearMap, extensionMap_apply, LinearMap.add_apply,
+        LinearMap.id_coe, id_eq, hS, Prod.fst_add, map_add, map_zero, add_zero]
       rw [add_assoc, add_comm (ψ x.2), this, add_assoc]
-    · simp
+    · simp [hS]
 
-/-- **`Ext¹(V, W) = H¹(V^∨ ⊗ W)`.** For `V` finite projective, the extensions of `V` by `W` with
-classes `φ` and `ψ` are equivalent exactly when `φ - ψ`, read in `V^∨ ⊗ W` through
-`dualTensorHomEquiv`, lies in the image of the differential of `V^∨ ⊗ W`. -/
+/-- **Equivalence of extensions on `W × V` is detected in `V^∨ ⊗ W`.** For `V` finite projective,
+the extensions of `V` by `W` on `W × V` with classes `φ` and `ψ` are equivalent exactly when
+`φ - ψ`, read in `V^∨ ⊗ W` through `dualTensorHomEquiv`, lies in the image of the differential of
+`V^∨ ⊗ W`. Together with `TauCeti.IsDifferentialModuleMap.exists_linearEquiv_extensionMap`, this
+is the informal identification `Ext¹(V, W) = H¹(V^∨ ⊗ W)`. -/
 theorem exists_equiv_extensionMap_iff_mem_range_tensorMap [Module.Finite R V]
     [Module.Projective R V] (hD : IsDifferentialModuleMap R D) (hE : IsDifferentialModuleMap R E)
     (φ ψ : V →ₗ[R] W) :
-    (∃ T : W × V →ₗ[R] W × V, (∀ w, T (w, 0) = (w, 0)) ∧ (∀ x, (T x).2 = x.2) ∧
+    (∃ T : (W × V) ≃ₗ[R] (W × V), (∀ w, T (w, 0) = (w, 0)) ∧ (∀ x, (T x).2 = x.2) ∧
         ∀ x, extensionMap D E ψ (T x) = T (extensionMap D E φ x)) ↔
       (dualTensorHomEquiv R V W).symm (φ - ψ) ∈ Set.range (hD.dual.tensorMap hE) := by
   have key (y : Dual R V ⊗[R] W) : dualTensorHomEquiv R V W y = dualTensorHom R V W y := by
@@ -406,7 +448,7 @@ theorem homMap_deriv_mulLeft (c : R) :
 basis `e₁ = (1, 0)`, `e₂ = (0, 1)`, splits, that is, is equivalent to the extension with class
 `0`, exactly when `a` is a derivative. -/
 theorem exists_equiv_extensionMap_mulLeft_iff (a : R) :
-    (∃ T : R × R →ₗ[R] R × R, (∀ f, T (f, 0) = (f, 0)) ∧ (∀ x, (T x).2 = x.2) ∧
+    (∃ T : (R × R) ≃ₗ[R] (R × R), (∀ f, T (f, 0) = (f, 0)) ∧ (∀ x, (T x).2 = x.2) ∧
         ∀ x, extensionMap (R := R) (Differential.deriv : Derivation ℤ R R)
             (Differential.deriv : Derivation ℤ R R) 0 (T x) =
           T (extensionMap (Differential.deriv : Derivation ℤ R R)
