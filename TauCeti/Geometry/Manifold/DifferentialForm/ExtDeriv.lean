@@ -425,7 +425,8 @@ theorem RoughForm.inChartAt_mextDeriv_ofFunction [IsManifold I 1 M] {f : M → F
   rw [hfd]
   ext v
   simp only [inChartAt_apply, mextDeriv_ofFunction,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_apply_eq_mfderiv_apply]
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   -- `simp` cannot rewrite the right side: its derivative is typed between tangent spaces, whose
   -- instances agree with those of `E →L[ℝ] F` only after unfolding `TangentSpace`. Up to that
   -- unfolding, both sides are `mfderiv f (mfderivWithin φ⁻¹ (v 0))` by the definitions of
@@ -437,7 +438,8 @@ manifold derivative of the function applied to that vector. -/
 theorem mextDeriv_ofFunction_apply (f : M → F) (x : M) (v : TangentSpace I x) :
     mextDeriv (RoughForm.ofFunction I f) x ![v] = mfderiv I 𝓘(ℝ, F) f x v := by
   rw [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
-    mvfderiv_apply_eq_mfderiv_apply, Matrix.cons_val_zero]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, Matrix.cons_val_zero]
+  exact NormedSpace.fromTangentSpace_apply _ _
 
 /-- The differential `dt` of the coordinate of `ℝ` sends a tangent vector to itself. -/
 theorem mextDeriv_ofFunction_id_apply (z : ℝ) (v : Fin 1 → TangentSpace 𝓘(ℝ) z) :
@@ -457,7 +459,8 @@ theorem mextDeriv_ofFunction_comp_of_hasDerivAt {f : M → ℝ} {g : ℝ → ℝ
   have hcomp := mvfderiv_comp_apply_of_differentiableAt hg.differentiableAt hf (v 0)
   simp only [Function.comp_def] at hcomp
   simp only [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
-    smul_apply, mvfderiv_apply_eq_mfderiv_apply, hcomp,
+    smul_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, hcomp,
     hg.hasFDerivAt.fderiv]
   -- The derivative of a real function acts on a real number by multiplication.
   exact (ContinuousLinearMap.toSpanSingleton_apply _ _ _).trans (mul_comm _ _)
