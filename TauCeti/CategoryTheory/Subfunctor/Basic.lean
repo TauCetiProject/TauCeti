@@ -52,6 +52,18 @@ lemma mem_whiskerLeft_obj_iff {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U : S
     {A : C'} (x : F.obj (φ.obj A)) : x ∈ (U.whiskerLeft φ).obj A ↔ x ∈ U.obj (φ.obj A) :=
   Iff.rfl
 
+/-- Restricting a supremum of subfunctors is the supremum of the restrictions. -/
+lemma whiskerLeft_iSup {C' : Type*} [Category* C'] (φ : C' ⥤ C) {ι : Sort*}
+    (U : ι → Subfunctor F) : (⨆ i, U i).whiskerLeft φ = ⨆ i, (U i).whiskerLeft φ := by
+  ext A : 2
+  simp only [whiskerLeft_obj, iSup_obj]
+
+/-- An element lies in the restriction of `⨆ i, U i` iff it lies in some `U i`. -/
+lemma mem_whiskerLeft_iSup_obj_iff {C' : Type*} [Category* C'] (φ : C' ⥤ C) {ι : Sort*}
+    (U : ι → Subfunctor F) {A : C'} (x : F.obj (φ.obj A)) :
+    x ∈ ((⨆ i, U i).whiskerLeft φ).obj A ↔ ∃ i, x ∈ (U i).obj (φ.obj A) := by
+  rw [mem_whiskerLeft_obj_iff, iSup_obj, Set.mem_iUnion]
+
 /-- Restricting `U.toFunctor` along `φ` is naturally isomorphic to `(U.whiskerLeft φ).toFunctor`.
 Use this to transport between the two functors in modules where they are not definitionally
 equal. -/
