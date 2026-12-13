@@ -39,16 +39,15 @@ open scoped ENNReal Convolution Topology
 
 namespace TauCeti
 
-variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [RCLike 𝕜] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
-  [IsScalarTower ℝ 𝕜 F] {μ : Measure E} [μ.IsAddHaarMeasure]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} [μ.IsAddHaarMeasure]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-omit [IsScalarTower ℝ 𝕜 F] in
 /-- Moving the translations in an integrable weighted average continuously in scale gives
 a continuous `Lᵖ` curve, including at scale zero. -/
-theorem continuous_integral_smul_translateLp_smul (hp : p ≠ ∞) {k : E → 𝕜}
+theorem continuous_integral_smul_translateLp_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedSpace 𝕜 F] (hp : p ≠ ∞) {k : E → 𝕜}
     (hk : Integrable k μ) (f : Lp F p μ) :
     Continuous (fun r : ℝ ↦ ∫ y, k y • μ.translateLp p (-(r • y)) f ∂μ) := by
   have hτ (r : ℝ) : Continuous (fun y : E ↦ μ.translateLp p (-(r • y)) f) :=
@@ -61,6 +60,8 @@ theorem continuous_integral_smul_translateLp_smul (hp : p ≠ ∞) {k : E → �
   · have hmove : Continuous (fun r : ℝ ↦ -(r • y)) := by fun_prop
     exact (continuous_const : Continuous (fun _ : ℝ ↦ k y)).smul
       ((Measure.continuous_translateLp hp f).comp hmove)
+
+variable {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 F] [IsScalarTower ℝ 𝕜 F]
 
 /-- Convolution with the mass-preserving dilates of an integrable real or complex kernel
 is strongly continuous on positive scales, for finite `p`. -/
