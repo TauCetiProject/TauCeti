@@ -14,7 +14,6 @@ import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Topology.Algebra.Support.Extend
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.Instances.Matrix.LocallyConstant
-import TauCeti.Topology.LocallyConstant.Basic
 
 /-!
 # Local constancy and compact support of standard data
