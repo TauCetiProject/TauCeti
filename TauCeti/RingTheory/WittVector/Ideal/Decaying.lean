@@ -134,7 +134,8 @@ def decayingIdeal (𝔞 : Ideal R) : Ideal (𝕎 R) where
     refine ⟨mem_ideal_iff.1 (Ideal.mul_mem_left _ c (mem_ideal_iff.2 hx.1)), fun m ↦ ?_⟩
     simp only [smul_eq_mul, mul_coeff, peval]
     -- Only the coordinates of `x` carry weight; those of `c` have weight zero.
-    refine eventually_aeval_mem_pow (isWeightedHomogeneous_wittMul_right p) (fun _ ↦ le_rfl)
+    refine eventually_aeval_mem_pow (isWeightedHomogeneous_wittMul p 0 1)
+      (fun _ ↦ by rw [zero_add, one_mul])
       (ℓ := Prod.snd) (fun ⟨i, j⟩ ↦ ?_) (fun ⟨i, j⟩ hij ↦ ?_) (fun m ↦ ?_) m
     · fin_cases i <;> simp
     · fin_cases i
@@ -206,11 +207,9 @@ theorem frobenius_mem_decayingIdeal (hx : x ∈ decayingIdeal p 𝔞) :
 /-- A ring map carrying `𝔞` into `𝔟` carries `W^(𝔞)` into `W^(𝔟)`. -/
 theorem map_mem_decayingIdeal (f : R →+* S) {𝔟 : Ideal S} (h : 𝔞 ≤ 𝔟.comap f)
     (hx : x ∈ decayingIdeal p 𝔞) : map f x ∈ decayingIdeal p 𝔟 := by
-  have hpow (m : ℕ) : 𝔞 ^ m ≤ (𝔟 ^ m).comap f := by
-    rw [← Ideal.map_le_iff_le_comap, Ideal.map_pow]
-    exact Ideal.pow_right_mono (Ideal.map_le_iff_le_comap.2 h) m
   replace hx := mem_decayingIdeal_iff.1 hx
-  exact mem_decayingIdeal_iff.2 ⟨fun n ↦ h (hx.1 n), fun m ↦ (hx.2 m).mono fun n hn ↦ hpow m hn⟩
+  exact mem_decayingIdeal_iff.2 ⟨fun n ↦ h (hx.1 n), fun m ↦ (hx.2 m).mono fun n hn ↦
+    (Ideal.pow_right_mono h m).trans (Ideal.le_comap_pow f m) hn⟩
 
 /-- For a nilpotent ideal `𝔞`, `W^(𝔞)` consists of the Witt vectors with coordinates in `𝔞` of
 which only finitely many are nonzero. -/
@@ -230,11 +229,8 @@ theorem mem_decayingIdeal_iff_forall_map_mk :
   refine ⟨fun hx _ ↦ map_mem_decayingIdeal _ Ideal.le_comap_map hx, fun h ↦ ?_⟩
   refine mem_decayingIdeal_iff.2 ⟨fun n ↦ ?_, fun m ↦ ?_⟩
   · have hn := (mem_decayingIdeal_iff.1 (h 1)).1 n
-    rwa [map_coeff, ← Ideal.mem_comap,
-      Ideal.comap_map_of_surjective' _ Ideal.Quotient.mk_surjective, Ideal.mk_ker, pow_one,
-      sup_idem] at hn
+    rwa [map_coeff, pow_one, Ideal.mem_quotient_iff_mem le_rfl] at hn
   · refine ((mem_decayingIdeal_iff.1 (h m)).2 m).mono fun n hn ↦ ?_
-    rwa [map_coeff, ← Ideal.map_pow, ← Ideal.mem_comap,
-      Ideal.comap_map_of_surjective' _ Ideal.Quotient.mk_surjective, Ideal.mk_ker, sup_idem] at hn
+    rwa [map_coeff, ← Ideal.map_pow, Ideal.mem_quotient_iff_mem le_rfl] at hn
 
 end WittVector

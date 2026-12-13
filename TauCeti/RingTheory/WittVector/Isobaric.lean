@@ -32,9 +32,9 @@ how Zink's ideal of Witt vectors with coordinates tending to zero is shown to be
 * `WittVector.isWeightedHomogeneous_wittStructureRat`,
   `WittVector.isWeightedHomogeneous_wittStructureInt`: the Witt structure polynomials of a weighted
   homogeneous polynomial are weighted homogeneous.
-* `WittVector.isWeightedHomogeneous_wittAdd`, `WittVector.isWeightedHomogeneous_wittMul_left`,
-  `WittVector.isWeightedHomogeneous_wittMul_right`: the addition and multiplication polynomials are
-  isobaric, the latter in each factor separately.
+* `WittVector.isWeightedHomogeneous_wittAdd`, `WittVector.isWeightedHomogeneous_wittMul`: the
+  addition and multiplication polynomials are isobaric, the latter for any weights on the two
+  factors, so in particular in each factor separately.
 * `WittVector.isWeightedHomogeneous_frobeniusPoly`: the Frobenius polynomials are isobaric of
   weight `p ^ (n + 1)`.
 
@@ -81,11 +81,16 @@ homogeneous of weight `d * p ^ n` when `X_{(i, j)}` has weight `c i * p ^ j`. -/
 theorem isWeightedHomogeneous_wittStructureRat {idx : Type*} {c : idx → ℕ} {d : ℕ}
     {Φ : MvPolynomial idx ℚ} (hΦ : Φ.IsWeightedHomogeneous c d) (n : ℕ) :
     (wittStructureRat p Φ n).IsWeightedHomogeneous (fun v ↦ c v.1 * p ^ v.2) (d * p ^ n) := by
-  refine ((isWeightedHomogeneous_xInTermsOfW p ℚ n).comp_weight
-    (AddMonoidHom.mulLeft d)).aeval fun k ↦ ?_
-  refine (hΦ.comp_weight (AddMonoidHom.mulRight (p ^ k))).aeval fun i ↦ ?_
-  exact ((isWeightedHomogeneous_wittPolynomial p ℚ k).comp_weight
-    (AddMonoidHom.mulLeft (c i))).rename _ fun _ ↦ rfl
+  have hX := (isWeightedHomogeneous_xInTermsOfW p ℚ n).comp_weight (AddMonoidHom.mulLeft d)
+  simp only [AddMonoidHom.coe_mulLeft, Function.comp_def] at hX
+  rw [wittStructureRat]
+  refine hX.aeval fun k ↦ ?_
+  have hΦk := hΦ.comp_weight (AddMonoidHom.mulRight (p ^ k))
+  simp only [AddMonoidHom.coe_mulRight, Function.comp_def] at hΦk
+  refine hΦk.aeval fun i ↦ ?_
+  have hW := (isWeightedHomogeneous_wittPolynomial p ℚ k).comp_weight (AddMonoidHom.mulLeft (c i))
+  simp only [AddMonoidHom.coe_mulLeft, Function.comp_def] at hW
+  exact hW.rename _ fun _ ↦ by simp
 
 /-- **The Witt structure polynomials are isobaric.** If `Φ` is weighted homogeneous of weight `d`
 for the weights `c`, the integral Witt structure polynomial `wittStructureInt p Φ n` is weighted
@@ -105,31 +110,25 @@ theorem isWeightedHomogeneous_wittAdd (n : ℕ) :
   simpa [wittAdd] using isWeightedHomogeneous_wittStructureInt p hΦ n
 
 /-- The polynomial giving the `n`-th coordinate of a product `x * y` of Witt vectors is isobaric of
-weight `p ^ n` in the coordinates of `x`: the `j`-th coordinate of `x` has weight `p ^ j` and the
-coordinates of `y` have weight zero. -/
-theorem isWeightedHomogeneous_wittMul_left (n : ℕ) :
-    (wittMul p n).IsWeightedHomogeneous (fun v ↦ ![1, 0] v.1 * p ^ v.2) (p ^ n) := by
-  have hΦ : (X 0 * X 1 : MvPolynomial (Fin 2) ℤ).IsWeightedHomogeneous ![1, 0] 1 :=
+weight `(a + b) * p ^ n` when the `j`-th coordinates of `x` and `y` have weights `a * p ^ j` and
+`b * p ^ j`. Taking `(a, b) = (1, 0)` or `(0, 1)` gives isobaricity of weight `p ^ n` in the
+coordinates of `x` or of `y` alone. -/
+theorem isWeightedHomogeneous_wittMul (a b n : ℕ) :
+    (wittMul p n).IsWeightedHomogeneous (fun v ↦ ![a, b] v.1 * p ^ v.2) ((a + b) * p ^ n) := by
+  have hΦ : (X 0 * X 1 : MvPolynomial (Fin 2) ℤ).IsWeightedHomogeneous ![a, b] (a + b) :=
     (isWeightedHomogeneous_X ℤ _ 0).mul (isWeightedHomogeneous_X ℤ _ 1)
-  simpa [wittMul] using isWeightedHomogeneous_wittStructureInt p hΦ n
-
-/-- The polynomial giving the `n`-th coordinate of a product `x * y` of Witt vectors is isobaric of
-weight `p ^ n` in the coordinates of `y`: the `j`-th coordinate of `y` has weight `p ^ j` and the
-coordinates of `x` have weight zero. -/
-theorem isWeightedHomogeneous_wittMul_right (n : ℕ) :
-    (wittMul p n).IsWeightedHomogeneous (fun v ↦ ![0, 1] v.1 * p ^ v.2) (p ^ n) := by
-  have hΦ : (X 0 * X 1 : MvPolynomial (Fin 2) ℤ).IsWeightedHomogeneous ![0, 1] 1 :=
-    (isWeightedHomogeneous_X ℤ _ 0).mul (isWeightedHomogeneous_X ℤ _ 1)
-  simpa [wittMul] using isWeightedHomogeneous_wittStructureInt p hΦ n
+  rw [wittMul]
+  exact isWeightedHomogeneous_wittStructureInt p hΦ n
 
 /-- The polynomial giving the `n`-th coordinate of the Frobenius of a Witt vector is isobaric of
 weight `p ^ (n + 1)` when the `j`-th coordinate has weight `p ^ j`. -/
 theorem isWeightedHomogeneous_frobeniusPoly (n : ℕ) :
     (frobeniusPoly p n).IsWeightedHomogeneous (p ^ ·) (p ^ (n + 1)) := by
+  have hX := (isWeightedHomogeneous_xInTermsOfW p ℚ n).comp_weight (AddMonoidHom.mulLeft p)
+  simp only [AddMonoidHom.coe_mulLeft, Function.comp_def, ← pow_succ'] at hX
   rw [← isWeightedHomogeneous_map_iff (Int.castRingHom ℚ).injective_int, map_frobeniusPoly,
-    frobeniusPolyRat, pow_succ']
-  refine ((isWeightedHomogeneous_xInTermsOfW p ℚ n).comp_weight
-    (AddMonoidHom.mulLeft p)).aeval fun k ↦ ?_
-  simpa [pow_succ'] using isWeightedHomogeneous_wittPolynomial p ℚ (k + 1)
+    frobeniusPolyRat]
+  refine hX.aeval fun k ↦ ?_
+  simpa only [Function.comp_apply] using isWeightedHomogeneous_wittPolynomial p ℚ (k + 1)
 
 end WittVector
