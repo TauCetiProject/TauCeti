@@ -76,8 +76,8 @@ variable (J : Ideal R) (M : Type*) [AddCommGroup M] [Module R M]
 def quotientLinearMapEquivTorsionBySet :
     ((R ⧸ J) →ₗ[R] M) ≃ₗ[R] torsionBySet R M J where
   toFun f := ⟨f 1, (mem_torsionBySet_iff _ _).mpr fun j => by
-    change (j : R) • f (Submodule.Quotient.mk 1) = 0
-    rw [← f.apply_quotient_mk_eq_smul_apply_one, (Submodule.Quotient.mk_eq_zero J).mpr j.prop,
+    rw [← map_one (Ideal.Quotient.mk J), ← Ideal.Quotient.mk_eq_mk,
+      ← f.apply_quotient_mk_eq_smul_apply_one, (Submodule.Quotient.mk_eq_zero J).mpr j.prop,
       map_zero]⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
