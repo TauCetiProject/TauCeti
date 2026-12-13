@@ -64,7 +64,8 @@ variable {k K : Type*} [Field k] [CommRing K] [Algebra k K]
 `(nᵖ - n) a(n) = 0`. -/
 theorem isPRecursive_of_charP (p : ℕ) [Fact p.Prime] [CharP k p] (a : ℕ → K) :
     IsPRecursive k a := by
-  refine ⟨0, fun _ ↦ X ^ p - X, X_pow_sub_X_ne_zero (Fact.out : p.Prime).one_lt, fun n ↦ ?_⟩
+  refine isPRecursive_iff.2
+    ⟨0, fun _ ↦ X ^ p - X, X_pow_sub_X_ne_zero (Fact.out : p.Prime).one_lt, fun n ↦ ?_⟩
   have h : (n : k) ^ p = n := by
     have h := congrArg (ZMod.castHom (dvd_refl p) k) (ZMod.pow_card (n : ZMod p))
     rwa [map_pow, map_natCast] at h
@@ -74,11 +75,11 @@ theorem isPRecursive_of_charP (p : ℕ) [Fact p.Prime] [CharP k p] (a : ℕ → 
 P-recursive: multiply the recurrence by `∏_{j < N} (X - j)`, which vanishes at every `n < N`. -/
 theorem IsPRecursive.congr_eventuallyEq {a b : ℕ → K} (ha : IsPRecursive k a)
     (hab : a =ᶠ[Filter.atTop] b) : IsPRecursive k b := by
-  obtain ⟨r, q, hq, h⟩ := ha
+  obtain ⟨r, q, hq, h⟩ := isPRecursive_iff.1 ha
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 hab
   set P : k[X] := ∏ j ∈ range N, (X - C (j : k))
   have hP : P ≠ 0 := prod_ne_zero_iff.2 fun j _ ↦ X_sub_C_ne_zero _
-  refine ⟨r, fun i ↦ P * q i, mul_ne_zero hP hq, fun n ↦ ?_⟩
+  refine isPRecursive_iff.2 ⟨r, fun i ↦ P * q i, mul_ne_zero hP hq, fun n ↦ ?_⟩
   simp only [eval_mul, mul_smul]
   rcases lt_or_ge n N with hn | hn
   · have h0 : P.eval (n : k) = 0 := by
@@ -156,7 +157,7 @@ private theorem exists_finset_of_isPRecursive {a : ℕ → K} (ha : IsPRecursive
     ∃ s : Finset (ℕ → K), ∀ m, ∃ ρ : k[X], ρ ≠ 0 ∧
       ρ • (fun n ↦ a (n + m)) ∈ Submodule.span k[X] (s : Set (ℕ → K)) := by
   classical
-  obtain ⟨r, q, hq, h⟩ := ha
+  obtain ⟨r, q, hq, h⟩ := isPRecursive_iff.1 ha
   set σ : ℕ → ℕ → K := fun m n ↦ a (n + m)
   have hσ (m : ℕ) : (fun n ↦ σ m (n + 1)) = σ (m + 1) :=
     funext fun n ↦ congrArg a (by omega)
@@ -211,7 +212,7 @@ private theorem isPRecursive_of_exists_finset {a : ℕ → K} (s : Finset (ℕ �
     IsPRecursive k a := by
   obtain ⟨r, q, hq, h⟩ := not_linearIndependent_iff_exists_last_ne_zero.1
     (not_linearIndependent_of_forall_exists_smul_mem_span s hs)
-  exact ⟨r, q, hq, fun n ↦ by simpa [seq_smul_apply] using congrFun h n⟩
+  exact isPRecursive_iff.2 ⟨r, q, hq, fun n ↦ by simpa [seq_smul_apply] using congrFun h n⟩
 
 /-- **Termwise products**: the termwise product of two P-recursive sequences is
 P-recursive. -/

@@ -578,7 +578,7 @@ private theorem exists_recurrence_of_isDFinite (hf : IsDFinite k f) :
 variable (k) in
 /-- A sequence `a : ℕ → K` is P-recursive over `k` if `∑ i ≤ r, qᵢ(n) a(n + i) = 0` for every `n`,
 with `qᵢ ∈ k[X]` and `q_r ≠ 0`, the polynomials evaluated at `(n : k)`. -/
-@[expose] def _root_.TauCeti.IsPRecursive (a : ℕ → K) : Prop :=
+def _root_.TauCeti.IsPRecursive (a : ℕ → K) : Prop :=
   ∃ (r : ℕ) (q : Fin (r + 1) → k[X]), q (Fin.last r) ≠ 0 ∧
     ∀ n : ℕ, ∑ i, (q i).eval (n : k) • a (n + i) = 0
 
