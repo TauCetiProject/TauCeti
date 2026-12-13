@@ -47,15 +47,20 @@ theorem weight_def {α : Type*} (w : ℕ → ℝ≥0∞) (t : PlaneTree α) :
 private theorem prod_map_forest_degrees {α : Type*} (w : ℕ → ℝ≥0∞)
     (ts : PlaneForest α) :
     ((PlaneForest.degrees ts).map w).prod = (ts.map (weight w)).prod := by
-  rw [PlaneForest.degrees_eq_flatMap, List.map_flatMap, List.flatMap_def, List.prod_flatten,
-    List.map_map]
-  simp only [Function.comp_def, ← weight_def]
+  induction ts with
+  | nil => simp
+  | cons t ts ih => simp [weight_def, List.map_append, List.prod_append, ih]
 
 /-- At a node, the product weight is the root's weight times the product of its children's
 weights. -/
 @[simp] theorem weight_node {α : Type*} (w : ℕ → ℝ≥0∞) (a : α) (ts : List (PlaneTree α)) :
     (node a ts).weight w = w ts.length * (ts.map (weight w)).prod := by
   rw [weight_def, degrees_node, List.map_cons, List.prod_cons, prod_map_forest_degrees]
+
+/-- A leaf has weight given by the weight of degree zero, independently of its label. -/
+@[simp] theorem weight_leaf {α : Type*} (w : ℕ → ℝ≥0∞) (a : α) :
+    (leaf a).weight w = w 0 := by
+  simp [leaf_def]
 
 /-- The partition function `Z_n(w) = ∑_{|t| = n} w(t)` on plane trees with `n` vertices. -/
 noncomputable def partitionFunction (w : ℕ → ℝ≥0∞) (n : ℕ) : ℝ≥0∞ :=
@@ -70,27 +75,6 @@ theorem partitionFunction_def (w : ℕ → ℝ≥0∞) (n : ℕ) :
   let : IsEmpty {t : PlaneTree Unit // t.size = 0} :=
     ⟨fun t => Nat.ne_of_gt t.val.size_pos t.property⟩
   simp [partitionFunction_def]
-
-/-- The constrained degree tuples are equivalent to the constrained degree lists produced by the
-marked-tree Vervaat equivalence. -/
-private noncomputable def finDegreeWordsEquivRotatedDegrees (n : ℕ) :
-    {x : Fin n → ℕ // (∑ i, x i) + 1 = n} ≃
-      {x : List ℕ // x.length = n ∧ x.sum + 1 = n} :=
-  ((Equiv.vectorEquivFin ℕ n).symm.subtypeEquiv
-    (p := fun x => (∑ i, x i) + 1 = n)
-    (q := fun x : List.Vector ℕ n => x.val.sum + 1 = n) (fun x => by
-      -- The inverse vector equivalence is `List.Vector.ofFn` by definition.
-      change ((∑ i, x i) + 1 = n) ↔ (List.Vector.ofFn x).toList.sum + 1 = n
-      rw [List.Vector.toList_ofFn, List.sum_ofFn])).trans
-    (Equiv.subtypeSubtypeEquivSubtypeInter (fun x : List ℕ => x.length = n)
-      (fun x => x.sum + 1 = n))
-
-private theorem finDegreeWordsEquivRotatedDegrees_apply {n : ℕ}
-    (x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}) :
-    (finDegreeWordsEquivRotatedDegrees n x : List ℕ) = List.ofFn x.val := by
-  -- The composite equivalence sends `x` to its vector and then to the vector's underlying list.
-  change (List.Vector.ofFn x.val).toList = List.ofFn x.val
-  exact List.Vector.toList_ofFn x.val
 
 /-- `(n : ℝ≥0∞) * partitionFunction w n` equals
 `∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, ∏ i, w (x.val i)`.
@@ -113,10 +97,30 @@ theorem mul_partitionFunction_eq_tsum_prod (w : ℕ → ℝ≥0∞) (n : ℕ) :
         (Equiv.tsum_eq (markedTreeEquivRotatedDegrees n)
           (fun x : {x : List ℕ // x.length = n ∧ x.sum + 1 = n} => (x.val.map w).prod))
     _ = ∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, ∏ i, w (x.val i) := by
+      have hlist (x : Fin n → ℕ) :
+          ((Equiv.vectorEquivFin ℕ n).symm x).val = List.ofFn x := by
+        have hvec : (Equiv.vectorEquivFin ℕ n).symm x = List.Vector.ofFn x := rfl
+        rw [hvec]
+        exact List.Vector.toList_ofFn x
+      let toVector := (Equiv.vectorEquivFin ℕ n).symm.subtypeEquiv
+        (p := fun x => (∑ i, x i) + 1 = n) (q := fun x => x.val.sum + 1 = n)
+        (fun x => by rw [hlist, List.sum_ofFn])
+      let toList := Equiv.subtypeSubtypeEquivSubtypeInter
+        (fun x : List ℕ => x.length = n) (fun x => x.sum + 1 = n)
+      have apply_toList (x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}) :
+          ((toVector.trans toList) x).val = List.ofFn x.val := by
+        calc
+          _ = (toList (toVector x)).val :=
+            congrArg Subtype.val (Equiv.trans_apply toVector toList x)
+          _ = (toVector x).val.val :=
+            Equiv.subtypeSubtypeEquivSubtypeInter_apply_coe
+              (fun l : List ℕ => l.length = n) (fun l => l.sum + 1 = n) (toVector x)
+          _ = List.ofFn x.val := by
+            have hv : (toVector x).val = (Equiv.vectorEquivFin ℕ n).symm x.val := rfl
+            rw [hv, hlist]
       symm
-      simpa only [finDegreeWordsEquivRotatedDegrees_apply, List.map_ofFn,
-        List.prod_ofFn, Function.comp_apply] using
-        (Equiv.tsum_eq (finDegreeWordsEquivRotatedDegrees n)
-          (fun x : {x : List ℕ // x.length = n ∧ x.sum + 1 = n} => (x.val.map w).prod))
+      simpa only [apply_toList, List.map_ofFn, List.prod_ofFn,
+        Function.comp_apply] using
+        (Equiv.tsum_eq (toVector.trans toList) (fun x => (x.val.map w).prod))
 
 end TauCeti.PlaneTree
