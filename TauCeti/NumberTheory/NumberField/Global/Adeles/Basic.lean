@@ -481,11 +481,17 @@ adele with component `a` at every infinite place. -/
 noncomputable def infiniteAdeleOfReal : ℝ →+* InfiniteAdeleRing E :=
   RingHom.pi fun w ↦ InfinitePlace.Completion.ofReal w
 
-/-- The component of a real infinite adele at `w`, read in `ℂ` through `w`, is the real number. -/
+/-- The component of a real infinite adele at `w` is the image of the real number in `E_w`. -/
 @[simp]
+theorem infiniteAdeleOfReal_apply (a : ℝ) (w : InfinitePlace E) :
+    infiniteAdeleOfReal E a w = InfinitePlace.Completion.ofReal w a :=
+  -- `RingHom.pi` evaluates componentwise.
+  (rfl)
+
+/-- The component of a real infinite adele at `w`, read in `ℂ` through `w`, is the real number. -/
 theorem extensionEmbedding_infiniteAdeleOfReal (a : ℝ) (w : InfinitePlace E) :
     InfinitePlace.Completion.extensionEmbedding w (infiniteAdeleOfReal E a w) = a := by
-  rw [infiniteAdeleOfReal, RingHom.pi_apply, InfinitePlace.Completion.extensionEmbedding_ofReal]
+  rw [infiniteAdeleOfReal_apply, InfinitePlace.Completion.extensionEmbedding_ofReal]
 
 /-- The infinite adele `1/√2` is the real infinite adele of `1/√2`. -/
 theorem invSqrtTwo_eq_infiniteAdeleOfReal : invSqrtTwo E = infiniteAdeleOfReal E (√2)⁻¹ :=

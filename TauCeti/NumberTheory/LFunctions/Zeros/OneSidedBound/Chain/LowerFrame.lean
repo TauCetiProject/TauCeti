@@ -45,11 +45,6 @@ local notation "m" => (2 ^ D.e : ℕ)
 local notation "E" => P.hostField (22 * D.e)
 local notation "Y" j => Fin (D.lowerChainDefiniteRank j) ⊕ Fin (D.lowerChainStringLength j)
 
-/-- The host is integral over `ℚ`, which the star structure of its infinite adeles needs. -/
-local instance (n : ℕ) : Algebra.IsIntegral ℚ (P.hostField n) := by
-  let : FiniteDimensional ℚ (P.hostField n) := (P.instNumberFieldHostField n).to_finiteDimensional
-  exact Algebra.IsIntegral.of_finite ℚ _
-
 /-- **Archimedean frames of the lower space.** For every sign vector `ε` on the coordinates of
 the lower space at stage `j` with exactly `⌊(m - j) / 2⌋` entries `-1`, some invertible matrix
 `y` over the infinite adeles of the host satisfies `y* J y = diag(ε)`, with `J` the Gram matrix
