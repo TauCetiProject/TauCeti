@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finsupp.Basic
+public import Mathlib.Data.Finsupp.Order
 public import Mathlib.Data.Int.Cast.Basic
 
 /-!
@@ -60,5 +60,24 @@ theorem mapDomain_equivFunOnFinite_symm {ι α M : Type*} [Fintype ι] [AddCommM
     (equivFunOnFinite.symm a).mapDomain f = ∑ i, single (f i) (a i) := by
   rw [equivFunOnFinite_symm_eq_sum, mapDomain_finsetSum]
   simp only [mapDomain_single]
+
+/-- Adding the `j`-coordinate to the distinct `i`-coordinate makes the latter at least as large
+as the former. -/
+theorem apply_le_add_single_apply {σ : Type*} (d : σ →₀ ℕ) {i j : σ} (hij : i ≠ j) :
+    (d + single i (d j)) j ≤ (d + single i (d j)) i := by
+  simp [hij.symm]
+
+/-- Subtracting the `j`-coordinate from the `i`-coordinate inverts adding it to that coordinate. -/
+theorem add_single_apply_tsub_single_apply {σ : Type*} (d : σ →₀ ℕ) {i j : σ} (hij : i ≠ j) :
+    d + single i (d j) - single i ((d + single i (d j)) j) = d := by
+  rw [add_apply, single_eq_of_ne hij.symm, add_zero, add_tsub_cancel_right]
+
+/-- Adding the `j`-coordinate back to the `i`-coordinate after subtracting it recovers the original
+exponents, provided the subtraction was exact and the coordinates are distinct. -/
+theorem eq_tsub_single_apply_add_single_apply {σ : Type*} {i j : σ} (hij : i ≠ j) {d : σ →₀ ℕ}
+    (hji : d j ≤ d i) :
+    d = (d - single i (d j)) + single i ((d - single i (d j)) j) := by
+  rw [tsub_apply, single_eq_of_ne hij.symm, tsub_zero,
+    tsub_add_cancel_of_le (single_le_iff.mpr hji)]
 
 end Finsupp

@@ -11,7 +11,9 @@ public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.RingTheory.MvPowerSeries.Equiv
 -- Proof-only: coefficients of a difference of substitutions.
+import TauCeti.RingTheory.MvPowerSeries.Rename
 import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.Data.Finsupp.MapDomain
 
 import Mathlib.Tactic.LinearCombination
 
@@ -286,19 +288,17 @@ theorem weightedOrder_smul [Semiring R] (f : MvPowerSeries σ R) {m : ℕ} (hm :
 private theorem weightedOrder_rename_le [CommSemiring R] (e : σ ≃ τ) (w : τ → ℕ)
     (f : MvPowerSeries σ R) : f.weightedOrder (w ∘ e) ≤ (renameEquiv R e f).weightedOrder w := by
   refine le_weightedOrder w fun d hd ↦ ?_
-  let x := d.embDomain e.symm.toEmbedding
-  have hx : x.embDomain e.toEmbedding = d := by
-    ext t
-    conv_lhs => rw [← e.apply_symm_apply t]
-    rw [← Equiv.coe_toEmbedding e, Finsupp.embDomain_apply_self,
-      ← Equiv.coe_toEmbedding e.symm, Finsupp.embDomain_apply_self]
+  let x := d.equivMapDomain e.symm
+  have hx : x.equivMapDomain e = d := by
+    simp [x, ← Finsupp.equivMapDomain_trans]
   have hcoeff : coeff d (renameEquiv R e f) = coeff x f := by
-    simpa [hx, renameEquiv_apply] using coeff_embDomain_rename e.toEmbedding f x
+    simpa [hx, renameEquiv_apply] using coeff_equivMapDomain_rename e f x
   rw [hcoeff]
-  exact coeff_eq_zero_of_lt_weightedOrder (w ∘ e) (by
-    simpa [x, Finsupp.weight_apply, Finsupp.sum_embDomain] using hd)
+  apply coeff_eq_zero_of_lt_weightedOrder (w ∘ e)
+  rwa [← hx, Finsupp.equivMapDomain_eq_mapDomain, Finsupp.weight_mapDomain] at hd
 
 /-- Variable renaming pulls back `weightedOrder` along precomposition of weights. -/
+@[simp↓] -- Apply before simp unfolds the action of `renameEquiv` to `rename`.
 theorem weightedOrder_renameEquiv [CommSemiring R] (e : σ ≃ τ) (w : τ → ℕ)
     (f : MvPowerSeries σ R) : (renameEquiv R e f).weightedOrder w = f.weightedOrder (w ∘ e) :=
   le_antisymm (by simpa [Function.comp_assoc] using

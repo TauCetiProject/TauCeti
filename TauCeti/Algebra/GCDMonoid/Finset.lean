@@ -9,6 +9,8 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.GCDMonoid.Finset
 public import Mathlib.Algebra.GCDMonoid.Nat
 public import Mathlib.Data.Int.Cast.Basic
+public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.Data.Fintype.Fin
 -- Proof-only: Bézout's identity for `Finset.gcd` over the Euclidean domain `ℤ`.
 import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.GroupTheory.OrderOfElement
@@ -89,5 +91,35 @@ theorem gcd_update_sub {ι : Type*} [DecidableEq ι] (s : Finset ι) (f : ι →
       rw [Function.update_self]
       exact Nat.dvd_sub (Finset.gcd_dvd hk) (Finset.gcd_dvd hi)
     · simpa [hkj] using Finset.gcd_dvd hk (f := f)
+
+/-- On a finite type, the gcd of a natural-valued function is zero exactly when it is zero
+at every index. -/
+@[simp]
+theorem gcd_univ_eq_zero_iff {ι : Type*} [Fintype ι] {f : ι → ℕ} :
+    univ.gcd f = 0 ↔ f = 0 := by
+  simp only [gcd_eq_zero_iff, mem_univ, true_implies, funext_iff, Pi.zero_apply]
+
+/-- A primitive family of natural numbers with sum greater than one has two distinct positive
+entries. -/
+theorem exists_two_pos_of_gcd_eq_one_of_one_lt_sum {σ : Type*} [Fintype σ]
+    {w : σ → ℕ} (hgcd : Finset.univ.gcd w = 1) (hsum : 1 < ∑ k : σ, w k) :
+    ∃ i j : σ, i ≠ j ∧ 0 < w i ∧ 0 < w j := by
+  classical
+  obtain ⟨i₀, -, hi₀⟩ := Finset.exists_ne_zero_of_sum_ne_zero (s := Finset.univ) (f := w)
+    (by simpa using (by omega : ∑ k : σ, w k ≠ 0))
+  by_contra h; push Not at h
+  have huniq : ∀ k, k ≠ i₀ → w k = 0 := fun k hk ↦
+    Nat.eq_zero_of_le_zero (h i₀ k hk.symm (Nat.pos_of_ne_zero hi₀))
+  have hsum_eq : ∑ k : σ, w k = w i₀ := by
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀),
+      Finset.sum_eq_zero fun k hk ↦ huniq k (Finset.mem_erase.mp hk).1, add_zero]
+  have hgcd_eq : Finset.univ.gcd w = w i₀ :=
+    Nat.dvd_antisymm (Finset.gcd_dvd (Finset.mem_univ i₀))
+      (Finset.dvd_gcd fun k _ ↦ if hk : k = i₀ then hk ▸ dvd_rfl else by rw [huniq k hk]; simp)
+  omega
+
+/-- The gcd of a two-entry family of natural numbers is their ordinary gcd. -/
+theorem gcd_fin_two (a b : ℕ) : Finset.univ.gcd (![a, b] : Fin 2 → ℕ) = Nat.gcd a b := by
+  rw [Fin.univ_succ]; simp [Finset.gcd_insert, gcd_eq_nat_gcd]
 
 end Finset
