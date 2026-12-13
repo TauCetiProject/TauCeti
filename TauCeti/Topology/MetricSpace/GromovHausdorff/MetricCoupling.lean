@@ -25,7 +25,7 @@ Proposition 6.
 
 * `TauCeti.isMetricCoupling_iInf_of_distortion_le`: the explicit infimum coupling for any relation
   of bounded distortion.
-* `TauCeti.iInf_edist_add_add_edist_eq_of_mem`: the exact cross distance at a related pair.
+* `ENNReal.iInf_edist_add_add_edist_eq_of_mem`: the exact cross distance at a related pair.
 * `TauCeti.exists_isMetricCoupling_and_hausdorffEDist_le_of_isCorrespondence`: the explicit infimum
   coupling, its cross bound on the correspondence, and its Hausdorff bound.
 * `TauCeti.isCorrespondence_and_distortion_le_two_mul_of_hausdorffEDist_lt`: the strict sublevel
@@ -49,9 +49,7 @@ open scoped ENNReal
 
 universe u v
 
-namespace TauCeti
-
-variable {X : Type u} {Y : Type v} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+namespace ENNReal
 
 /-- At a related pair, the raw infimum cross distance is exactly `η`. -/
 theorem iInf_edist_add_add_edist_eq_of_mem {A : Type*} {B : Type*}
@@ -60,6 +58,12 @@ theorem iInf_edist_add_add_edist_eq_of_mem {A : Type*} {B : Type*}
     (⨅ (q : A × B) (_ : q ∈ C), edist x q.1 + η + edist q.2 y) = η := by
   refine le_antisymm (iInf_le_of_le (x, y) (iInf_le_of_le hp (by simp))) ?_
   exact le_iInf fun _ ↦ le_iInf fun _ ↦ le_add_right (le_add_left le_rfl)
+
+end ENNReal
+
+namespace TauCeti
+
+variable {X : Type u} {Y : Type v} [PseudoMetricSpace X] [PseudoMetricSpace Y]
 
 /-- The coupling associated with a correspondence, written as an infimum over its subtype. -/
 private noncomputable def correspondenceCross (C : Set (X × Y)) (η : ℝ≥0∞) (x : X) (y : Y) :
@@ -76,7 +80,7 @@ private theorem correspondenceCross_def (C : Set (X × Y)) (η : ℝ≥0∞) :
 private theorem edist_edist_le_two_mul_of_distortion_le {C : Set (X × Y)} {η : ℝ≥0∞}
     (hη : distortion C ≤ 2 * η) (p q : C) :
     edist (edist p.val.1 q.val.1) (edist p.val.2 q.val.2) ≤ 2 * η := by
-  rw [edist_edist_edist_eq_edist_dist, edist_dist]
+  rw [edist_edist_edist_eq_edist_dist, edist_dist, Real.dist_eq]
   exact distortion_le_iff.1 hη p.val p.property q.val q.property
 
 /-- Moving the left point changes the correspondence coupling by at most the distance moved. -/
@@ -190,7 +194,7 @@ theorem exists_isMetricCoupling_and_hausdorffEDist_le_of_isCorrespondence
   have hcross : ∀ p ∈ C,
       (⨅ (q : X × Y) (_ : q ∈ C), edist p.1 q.1 + η + edist q.2 p.2) ≤ η := by
     intro p hp
-    exact (iInf_edist_add_add_edist_eq_of_mem η hp).le
+    exact (η.iInf_edist_add_add_edist_eq_of_mem hp).le
   refine ⟨hf, hcross, ?_⟩
   rw [hf.hausdorffEDist_range_inl_inr]
   refine max_le (iSup_le fun x ↦ ?_) (iSup_le fun y ↦ ?_)
