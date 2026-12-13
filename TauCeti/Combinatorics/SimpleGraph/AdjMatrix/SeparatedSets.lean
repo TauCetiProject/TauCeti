@@ -10,6 +10,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Adjacency eigenvalues from separated induced subgraphs
@@ -54,7 +55,8 @@ private theorem exists_separated_compression
   choose x hunit hx using fun j : ι ↦
     (G.induce (s j)).exists_unit_mulVec_eq_adjEigenvalues_smul ⟨0, Fintype.card_pos⟩
   let S : Matrix V ι ℝ := of fun v j ↦ Function.extend Subtype.val (x j) 0 v
-  have hcol (j : ι) : S.col j = Function.extend Subtype.val (x j) 0 := rfl
+  have hcol (j : ι) : S.col j = Function.extend Subtype.val (x j) 0 := by
+    simp only [col_apply', S, of_apply]
   refine ⟨S, ?_, ?_⟩
   · ext j k
     simp only [Matrix.mul_apply, conjTranspose_apply, star_trivial, S, of_apply]
@@ -73,7 +75,8 @@ private theorem exists_separated_compression
     -- Restricting the rows after multiplication is multiplication by the rectangular submatrix.
     have hrestrict : ((G.adjMatrix ℝ).submatrix id (Subtype.val : s k → V) *ᵥ x k) ∘
         (Subtype.val : s j → V) =
-        ((G.adjMatrix ℝ).submatrix Subtype.val Subtype.val *ᵥ x k) := rfl
+        ((G.adjMatrix ℝ).submatrix Subtype.val Subtype.val *ᵥ x k) :=
+      funext fun v ↦ (submatrix_mulVec_apply _ _ _ _ v).symm
     rw [hrestrict]
     by_cases hjk : j = k
     · subst k
