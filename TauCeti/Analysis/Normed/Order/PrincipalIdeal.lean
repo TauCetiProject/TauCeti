@@ -69,7 +69,7 @@ theorem mem_principalOrderIdealSubmodule_iff_mem_closure {v : E} :
   rfl
 
 /-- The submodule membership criterion in terms of domination by a real multiple. -/
-@[simp] theorem mem_principalOrderIdealSubmodule {v : E} :
+theorem mem_principalOrderIdealSubmodule {v : E} :
     v ∈ principalOrderIdealSubmodule u ↔ ∃ α : ℝ, |v| ≤ α • u :=
   (mem_principalOrderIdealSubmodule_iff_mem_closure u).trans
     (mem_orderIdeal_closure_singleton_iff u)
