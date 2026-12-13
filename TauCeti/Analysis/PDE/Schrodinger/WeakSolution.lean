@@ -82,8 +82,9 @@ then gives `u t = S(t) u(0) = 0`.
 * `TauCeti.eqOn_zero_of_forall_inner_toLp_eq_I_mul_setIntegral_inner_toLp_laplacian`: on a bounded
   interval `[0, T]`, a continuous weak solution of the free equation with zero initial value,
   tested against Schwartz functions only, vanishes.
-* `TauCeti.eqOn_of_forall_inner_toLp_eq`: two continuous curves on `[0, T]` with the same weak
-  formulation against Schwartz functions coincide.
+* `TauCeti.eqOn_of_forall_inner_toLp_sub_I_mul_setIntegral_inner_toLp_laplacian_eq`:
+  two continuous curves on `[0, T]` with the same weak formulation against Schwartz functions
+  coincide.
 
 ## References
 
@@ -333,7 +334,8 @@ every `t ∈ [0, T]`,
 
 Then `u = v` on `[0, T]`. This is the form of uniqueness used for solutions whose weak formulation
 has a prescribed right-hand side, as for a free evolution, with or without forcing. -/
-theorem eqOn_of_forall_inner_toLp_eq {T : ℝ} {u v : ℝ → Lp F 2 (volume : Measure E)}
+theorem eqOn_of_forall_inner_toLp_sub_I_mul_setIntegral_inner_toLp_laplacian_eq
+    {T : ℝ} {u v : ℝ → Lp F 2 (volume : Measure E)}
     (hu : ContinuousOn u (Icc 0 T)) (hv : ContinuousOn v (Icc 0 T))
     (h : ∀ φ : 𝓢(E, F), ∀ t ∈ Icc 0 T,
       ⟪φ.toLp 2, u t⟫_ℂ - I * ∫ s in Ioc 0 t, ⟪(Δ φ).toLp 2, u s⟫_ℂ =

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Schrodinger.Basic
-public import TauCeti.Analysis.PDE.Wave.Semilinear.EnergySolution
+public import TauCeti.Analysis.PDE.Semilinear.PowerNonlinearity.Basic
 import TauCeti.Analysis.PDE.Schrodinger.MixedNorm
 import TauCeti.Analysis.PDE.Schrodinger.WeakSolution
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
@@ -33,7 +33,8 @@ forward in time are curves `u` in `L²(E, ℂ)` on a time interval `[0, T)`
 
   `⟪φ, u(t)⟫ = ⟪φ, u(0)⟫ + i (∫₀ᵗ ⟪Δφ, u(s)⟫ ds - ∫₀ᵗ ∫ ⟪φ(x), g(u(s, x))⟫ dx ds)`,
 
-  where `g(z) = μ|z|^α z` is the power nonlinearity, `TauCeti.NLW.powerNonlinearity μ (α + 1)`.
+  where `g(z) = μ|z|^α z` is the power nonlinearity
+  `TauCeti.Semilinear.powerNonlinearity μ (α + 1)`.
 
 For smooth `u` the last identity differentiates to `∂ₜu = iΔu - ig(u)`, which is the equation;
 with `-i` in place of `i` it would be the conjugate equation `i∂ₜu - Δu = -g(u)`.
@@ -225,7 +226,7 @@ interval `[0, T)`:
   finite;
 * for every Schwartz function `φ` and `t ∈ [0, T)`,
   `⟪φ, u(t)⟫ = ⟪φ, u(0)⟫ + i (∫₀ᵗ ⟪Δφ, u(s)⟫ ds - ∫₀ᵗ ∫ ⟪φ(x), g(u(s, x))⟫ dx ds)`,
-  where `g(z) = μ|z|^α z` is `TauCeti.NLW.powerNonlinearity μ (α + 1)`.
+  where `g(z) = μ|z|^α z` is `TauCeti.Semilinear.powerNonlinearity μ (α + 1)`.
 
 The condition constrains `u` on `[0, T)` only (`TauCeti.IsNLSSolution.congr`), and it holds for
 every `u` when `T ≤ 0` (`TauCeti.isNLSSolution_of_nonpos`). The two integrals of the nonlinear term
@@ -239,7 +240,7 @@ structure IsNLSSolution (μ α T : ℝ) (u : ℝ → Lp ℂ 2 (volume : Measure 
   inner_toLp_eq : ∀ φ : 𝓢(E, ℂ), ∀ t ∈ Ico 0 T,
     ⟪φ.toLp 2, u t⟫_ℂ = ⟪φ.toLp 2, u 0⟫_ℂ + Complex.I *
       ((∫ s in Ioc 0 t, ⟪(Δ φ).toLp 2, u s⟫_ℂ) -
-        ∫ s in Ioc 0 t, ∫ x, ⟪φ x, NLW.powerNonlinearity μ (α + 1) ((u s : E → ℂ) x)⟫_ℂ)
+        ∫ s in Ioc 0 t, ∫ x, ⟪φ x, Semilinear.powerNonlinearity μ (α + 1) ((u s : E → ℂ) x)⟫_ℂ)
 
 variable {μ α T : ℝ} {u v : ℝ → Lp ℂ 2 (volume : Measure E)}
 
@@ -260,8 +261,10 @@ theorem IsNLSSolution.congr (hu : IsNLSSolution μ α T u) (huv : EqOn u v (Ico 
   · have hs (s : ℝ) (hs : s ∈ Ioc 0 t) : v s = u s := (huv ⟨hs.1.le, hs.2.trans_lt ht.2⟩).symm
     have h₁ : ∫ s in Ioc 0 t, ⟪(Δ φ).toLp 2, v s⟫_ℂ = ∫ s in Ioc 0 t, ⟪(Δ φ).toLp 2, u s⟫_ℂ :=
       setIntegral_congr_fun measurableSet_Ioc fun s hs' ↦ by simp only [hs s hs']
-    have h₂ : ∫ s in Ioc 0 t, ∫ x, ⟪φ x, NLW.powerNonlinearity μ (α + 1) ((v s : E → ℂ) x)⟫_ℂ =
-        ∫ s in Ioc 0 t, ∫ x, ⟪φ x, NLW.powerNonlinearity μ (α + 1) ((u s : E → ℂ) x)⟫_ℂ :=
+    have h₂ : ∫ s in Ioc 0 t,
+          ∫ x, ⟪φ x, Semilinear.powerNonlinearity μ (α + 1) ((v s : E → ℂ) x)⟫_ℂ =
+        ∫ s in Ioc 0 t,
+          ∫ x, ⟪φ x, Semilinear.powerNonlinearity μ (α + 1) ((u s : E → ℂ) x)⟫_ℂ :=
       setIntegral_congr_fun measurableSet_Ioc fun s hs' ↦ by simp only [hs s hs']
     rw [h₁, h₂, ← huv ht, ← huv ⟨le_rfl, ht.1.trans_lt ht.2⟩]
     exact hu.inner_toLp_eq φ t ht
@@ -281,11 +284,11 @@ theorem isNLSSolution_zero (μ α T : ℝ) :
   refine ⟨continuousOn_const, fun T' _ ↦ ?_, fun φ t _ ↦ ?_⟩
   · exact (eLpNorm_eLpNorm_eq_zero_of_ae_eq_zero (.of_forall fun _ ↦ rfl)).trans_lt
       ENNReal.zero_lt_top
-  · have hg : ∫ x, ⟪φ x, NLW.powerNonlinearity μ (α + 1)
+  · have hg : ∫ x, ⟪φ x, Semilinear.powerNonlinearity μ (α + 1)
         (((0 : Lp ℂ 2 (volume : Measure E)) : E → ℂ) x)⟫_ℂ = 0 := by
       refine integral_eq_zero_of_ae ?_
       filter_upwards [Lp.coeFn_zero ℂ 2 (volume : Measure E)] with x hx
-      rw [hx, Pi.zero_apply, NLW.powerNonlinearity_zero, inner_zero_right]
+      rw [hx, Pi.zero_apply, Semilinear.powerNonlinearity_zero, inner_zero_right]
     simp only [Pi.zero_apply, hg, inner_zero_right, integral_zero, sub_zero, mul_zero, add_zero]
 
 /-- **Free evolutions are solutions of the free equation.** For `(d - 2)α ≤ 4`, the free evolution
@@ -299,7 +302,7 @@ theorem isNLSSolution_schrodingerPropagator (hαd : ((finrank ℝ E : ℝ) - 2) 
   · obtain ⟨C, hC⟩ := NLS.exists_eLpNorm_eLpNorm_schrodingerPropagator_strichartzExponent_le hαd
     exact ((eLpNorm_mono_measure _ Measure.restrict_le_self).trans (hC f)).trans_lt
       (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top)
-  · simp only [NLW.powerNonlinearity_zero_left, inner_zero_right, integral_zero, sub_zero,
+  · simp only [Semilinear.powerNonlinearity_zero_left, inner_zero_right, integral_zero, sub_zero,
       phasePropagator_zero]
     exact inner_toLp_schrodingerPropagator f φ ht.1
 
@@ -309,11 +312,12 @@ theorem IsNLSSolution.eqOn_schrodingerPropagator (hu : IsNLSSolution 0 α T u) :
     EqOn u (fun t ↦ schrodingerPropagator ℂ t (u 0)) (Ico 0 T) := by
   intro t₀ ht₀
   have hsub : Icc 0 t₀ ⊆ Ico 0 T := fun t ht ↦ ⟨ht.1, ht.2.trans_lt ht₀.2⟩
-  refine eqOn_of_forall_inner_toLp_eq (hu.continuousOn.mono hsub)
+  refine eqOn_of_forall_inner_toLp_sub_I_mul_setIntegral_inner_toLp_laplacian_eq
+    (hu.continuousOn.mono hsub)
     (continuous_phasePropagator_apply laplacianSymbol (u 0)).continuousOn
     (fun φ t ht ↦ ?_) ⟨ht₀.1, le_rfl⟩
   rw [hu.inner_toLp_eq φ t (hsub ht), inner_toLp_schrodingerPropagator (u 0) φ ht.1]
-  simp only [NLW.powerNonlinearity_zero_left, inner_zero_right, integral_zero, sub_zero]
+  simp only [Semilinear.powerNonlinearity_zero_left, inner_zero_right, integral_zero, sub_zero]
   ring
 
 /-- **The solutions of the free equation are the free evolutions.** For `(d - 2)α ≤ 4`, a curve

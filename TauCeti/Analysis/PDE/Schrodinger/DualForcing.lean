@@ -702,7 +702,8 @@ theorem eqOn_schrodingerPropagator_sub_smul_schrodingerRetardedL_of_forall_inner
     Complex.I • schrodingerRetardedL p₁ r₁' I Φ t
   have hu : Continuous u := (continuous_phasePropagator_apply laplacianSymbol f).sub
     ((schrodingerRetardedL p₁ r₁' I Φ).continuous.const_smul Complex.I)
-  exact eqOn_of_forall_inner_toLp_eq hv hu.continuousOn fun φ t ht ↦ by
+  exact eqOn_of_forall_inner_toLp_sub_I_mul_setIntegral_inner_toLp_laplacian_eq
+    hv hu.continuousOn fun φ t ht ↦ by
     rw [h φ t ht, inner_toLp_schrodingerPropagator_sub_smul_schrodingerRetardedL hE hq₁ hn₁ hqr₁
       hI hI0 f Φ φ ht.1]
     simp only [u]
