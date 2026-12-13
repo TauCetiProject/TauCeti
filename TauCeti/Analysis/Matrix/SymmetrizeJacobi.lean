@@ -28,7 +28,8 @@ and at `(k + 1, k)`. In particular it is symmetric.
   `sign(a_k) √(c_{k+1} / a_k)`.
 * `TauCeti.jacobiSymmetrizer_ne_zero`: the scaling `d_k` is nonzero.
 * `TauCeti.diagonal_inv_mul_jacobiMatrix_mul_diagonal`: the conjugation formula.
-* `TauCeti.isSymm_diagonal_inv_mul_jacobiMatrix_mul_diagonal`: the conjugate is symmetric.
+* `TauCeti.isSymm_jacobiMatrix_sqrt_mul`: the Jacobi matrix of the conjugation formula is
+  symmetric.
 
 ## References
 
@@ -113,13 +114,10 @@ theorem diagonal_inv_mul_jacobiMatrix_mul_diagonal (b : ℕ → ℝ) {n : ℕ}
   · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁, jacobiMatrix_apply_eq_zero _ _ _ h₁, mul_zero,
       zero_mul]
 
-/-- If `a_k c_{k+1} > 0` for `k + 1 < n`, then the conjugate `D⁻¹ J_n D` of the Jacobi matrix
-`J_n = jacobiMatrix a b c n` by `D = diag(jacobiSymmetrizer a c)` is symmetric. -/
-theorem isSymm_diagonal_inv_mul_jacobiMatrix_mul_diagonal (b : ℕ → ℝ) {n : ℕ}
-    (h : ∀ k, k + 1 < n → 0 < a k * c (k + 1)) :
-    (diagonal (fun i : Fin n ↦ (jacobiSymmetrizer a c i)⁻¹) * jacobiMatrix a b c n *
-        diagonal (fun i : Fin n ↦ jacobiSymmetrizer a c i)).IsSymm := by
-  rw [diagonal_inv_mul_jacobiMatrix_mul_diagonal b h, isSymm_jacobiMatrix_iff]
-  exact fun k hk _ ↦ by simp only [Nat.sub_add_cancel hk]
+/-- The Jacobi matrix with the diagonal `b` and with the entries `√(a_k c_{k+1})` at `(k, k + 1)`
+and at `(k + 1, k)` is symmetric. -/
+theorem isSymm_jacobiMatrix_sqrt_mul (a b c : ℕ → ℝ) (n : ℕ) :
+    (jacobiMatrix (fun k ↦ √(a k * c (k + 1))) b (fun k ↦ √(a (k - 1) * c k)) n).IsSymm :=
+  (isSymm_jacobiMatrix_iff _ _ _).2 fun k hk _ ↦ by simp only [Nat.sub_add_cancel hk]
 
 end TauCeti
