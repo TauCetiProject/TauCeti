@@ -172,7 +172,8 @@ theorem IsIntGraded.comp [CharP R 2] (hg : g.IsIntGraded 𝒜 ℳ' ℳ'') (hf : 
   -- Split the degrees into those of the first `k` inputs and those of the last `n - k`.
   have hs : ∑ i, e i = ∑ i : Fin k, e ⟨i, by omega⟩ + ∑ i : Fin (n - k), e ⟨k + i, by omega⟩ := by
     rw [← Fin.sum_congr' e (Nat.add_sub_cancel' hk), Fin.sum_univ_add]
-    rfl
+    refine congrArg₂ (· + ·) ?_ ?_ <;>
+      exact Finset.sum_congr rfl fun i _ ↦ congrArg e (Fin.ext (by simp))
   convert h using 2
   rw [hs]
   push_cast [Nat.cast_sub hk]
