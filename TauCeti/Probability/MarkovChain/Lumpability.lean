@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 public import TauCeti.LinearAlgebra.Charpoly.Quotient
-public import TauCeti.Probability.Kernel.Composition.Power
-public import TauCeti.Probability.Kernel.Invariance
 public import TauCeti.Probability.Kernel.Matrix.Transition
 public import TauCeti.Probability.Kernel.Reachability
 public import TauCeti.Probability.MarkovChain.MarkovProperty
@@ -32,14 +29,23 @@ that, for every initial probability measure `ν`, the image path `n ↦ f (X n)`
 
 ## Main results
 
-* `ProbabilityTheory.Kernel.IsLumping.map_markovChainLaw`: a lumping intertwines the path laws for
+* `ProbabilityTheory.Kernel.isLumping_def` and `ProbabilityTheory.Kernel.isStronglyLumpable_def`:
+  characterizations of `IsLumping` and `IsStronglyLumpable` by their defining conditions.
+* `ProbabilityTheory.Kernel.IsLumping.map_markovChainLaw`: on a countable target space with
+  measurable singletons, a Markov lumping along a measurable map `f` intertwines the path laws for
   every initial measure.
-* `ProbabilityTheory.Kernel.isStronglyLumpable_iff`: the Kemeny–Snell criterion characterizing
-  strong lumpability by constancy of block transition probabilities on each fibre of `f`.
+* `ProbabilityTheory.Kernel.isStronglyLumpable_iff`: on a countable target space with measurable
+  singletons, the Kemeny–Snell criterion characterizing strong lumpability along a measurable map
+  `f` by constancy of block transition probabilities on each fibre of `f`.
+* `ProbabilityTheory.Kernel.IsReversible.map_of_map_apply` and
+  `ProbabilityTheory.Kernel.IsIrreducible.map_of_map_apply`: on arbitrary measurable spaces, a
+  measurable map `f` intertwining rows preserves reversibility and (when `f` is surjective)
+  counting-measure irreducibility.
 * `ProbabilityTheory.Kernel.IsLumping.invariant_map`,
   `ProbabilityTheory.Kernel.IsLumping.isReversible_map`,
-  `ProbabilityTheory.Kernel.IsLumping.isIrreducible`: a lumping preserves invariance,
-  reversibility, and (when `f` is surjective) irreducibility.
+  `ProbabilityTheory.Kernel.IsLumping.isIrreducible`: on a countable target space with measurable
+  singletons, a lumping along a measurable map `f` preserves invariance, reversibility, and (when
+  `f` is surjective) counting-measure irreducibility.
 * `ProbabilityTheory.Kernel.IsLumping.charpoly_dvd`: for a finite kernel lumped along a surjective
   map between finite spaces, the characteristic polynomial of the lumped transition matrix divides
   that of the original transition matrix.
@@ -68,6 +74,10 @@ probability `κ x (f ⁻¹' {t})` of stepping into the block `f ⁻¹' {t}` equa
 def IsLumping (κ : Kernel S S) (f : S → T) (κ' : Kernel T T) : Prop :=
   ∀ x t, κ x (f ⁻¹' {t}) = κ' (f x) {t}
 
+/-- Characterization of `IsLumping` by its defining block-transition identity. -/
+theorem isLumping_def {κ : Kernel S S} {f : S → T} {κ' : Kernel T T} :
+    κ.IsLumping f κ' ↔ ∀ x t, κ x (f ⁻¹' {t}) = κ' (f x) {t} := (Iff.rfl)
+
 /-- Strong lumpability in the sense of Kemeny and Snell: there exists a single Markov kernel `κ'`
 on `T` such that for every initial probability measure `ν`, the image path `n ↦ f (X n)` of the
 chain of `κ` started from `ν` is the chain of `κ'` started from `ν.map f`. -/
@@ -75,8 +85,14 @@ def IsStronglyLumpable (κ : Kernel S S) [IsMarkovKernel κ] (f : S → T) : Pro
   ∃ (κ' : Kernel T T) (_ : IsMarkovKernel κ'), ∀ ν : Measure S, IsProbabilityMeasure ν →
     (markovChainLaw ν κ).map (fun ω n ↦ f (ω n)) = markovChainLaw (ν.map f) κ'
 
-/-- On a countable target space with measurable singletons, `IsLumping` is equivalent to the
-row-intertwining identity `(κ x).map f = κ' (f x)` for all `x`. -/
+/-- Characterization of `IsStronglyLumpable` by its defining path-law identity. -/
+theorem isStronglyLumpable_def {κ : Kernel S S} [IsMarkovKernel κ] {f : S → T} :
+    κ.IsStronglyLumpable f ↔
+      ∃ (κ' : Kernel T T) (_ : IsMarkovKernel κ'), ∀ ν : Measure S, IsProbabilityMeasure ν →
+        (markovChainLaw ν κ).map (fun ω n ↦ f (ω n)) = markovChainLaw (ν.map f) κ' := (Iff.rfl)
+
+/-- On a countable target space with measurable singletons, a lumping along a measurable map `f`
+satisfies the row-intertwining identity `(κ x).map f = κ' (f x)` for every `x`. -/
 theorem IsLumping.map_apply [Countable T] [MeasurableSingletonClass T]
     {κ : Kernel S S} {f : S → T} {κ' : Kernel T T}
     (h : κ.IsLumping f κ') (hf : Measurable f) (x : S) :
@@ -84,9 +100,9 @@ theorem IsLumping.map_apply [Countable T] [MeasurableSingletonClass T]
   Measure.ext_iff_singleton.2 fun t ↦ by
     rw [Measure.map_apply hf (measurableSet_singleton t), h x t]
 
-/-- **The lumped path law.** If `κ'` is a Markov lumping of `κ` along a measurable map `f`, then
-for every initial measure `ν` on `S`, the image path of the chain of `κ` started from `ν` is the
-chain of `κ'` started from `ν.map f`. -/
+/-- **The lumped path law.** On a countable target space with measurable singletons, if `κ'` is a
+Markov lumping of `κ` along a measurable map `f`, then for every initial measure `ν` on `S`, the
+image path of the chain of `κ` started from `ν` is the chain of `κ'` started from `ν.map f`. -/
 theorem IsLumping.map_markovChainLaw [Countable T] [MeasurableSingletonClass T]
     {κ : Kernel S S} [IsMarkovKernel κ] {f : S → T} {κ' : Kernel T T} [IsMarkovKernel κ']
     (h : κ.IsLumping f κ') (hf : Measurable f) (ν : Measure S) :
@@ -121,17 +137,15 @@ theorem isStronglyLumpable_iff [Countable T] [MeasurableSingletonClass T]
   · intro hblock
     let κ' : Kernel T T := Kernel.ofFunOfCountable fun t ↦
       if h : ∃ x, f x = t then (κ h.choose).map f else Measure.dirac t
+    have hκ'_apply (t : T) :
+        κ' t = if h : ∃ x, f x = t then (κ h.choose).map f else Measure.dirac t := by
+      simp [κ', Kernel.ofFunOfCountable]
     have : IsMarkovKernel κ' := ⟨fun t ↦ by
-      change IsProbabilityMeasure
-        (if h : ∃ x, f x = t then (κ h.choose).map f else Measure.dirac t)
-      split_ifs with ht
-      · exact ⟨by rw [Measure.map_apply hf .univ, Set.preimage_univ, measure_univ]⟩
-      · infer_instance⟩
+      rw [hκ'_apply]
+      split_ifs <;> infer_instance⟩
     have hlump : κ.IsLumping f κ' := fun x t ↦ by
       have hex : ∃ y, f y = f x := ⟨x, rfl⟩
-      change κ x (f ⁻¹' {t}) =
-        (if h : ∃ y, f y = f x then (κ h.choose).map f else Measure.dirac (f x)) {t}
-      rw [dite_eq_left hex, Measure.map_apply hf (measurableSet_singleton t)]
+      rw [hκ'_apply, dite_eq_left hex, Measure.map_apply hf (measurableSet_singleton t)]
       exact hblock x hex.choose hex.choose_spec.symm t
     exact ⟨κ', inferInstance, fun ν _ ↦ hlump.map_markovChainLaw hf ν⟩
 
@@ -140,42 +154,61 @@ end Basic
 section Inheritance
 
 variable {S T : Type*} [MeasurableSpace S] [MeasurableSpace T]
-  [Countable T] [MeasurableSingletonClass T]
 
-/-- A lumping sends every `κ`-invariant measure to a `κ'`-invariant measure. -/
-theorem IsLumping.invariant_map {κ : Kernel S S} {f : S → T} {κ' : Kernel T T}
-    (h : κ.IsLumping f κ') (hf : Measurable f) {π : Measure S} (hπ : κ.Invariant π) :
-    κ'.Invariant (π.map f) :=
-  hπ.map_of_map_apply hf (h.map_apply hf)
-
-/-- A lumping sends every measure with respect to which `κ` is reversible to one with respect to
-which `κ'` is reversible. -/
-theorem IsLumping.isReversible_map {κ : Kernel S S} {f : S → T} {κ' : Kernel T T}
-    (h : κ.IsLumping f κ') (hf : Measurable f) {π : Measure S} (hrev : κ.IsReversible π) :
+/-- Pushing a reversible measure forward along a measurable map `f` intertwining the rows
+`(κ x).map f = κ' (f x)` produces a measure with respect to which `κ'` is reversible. -/
+theorem IsReversible.map_of_map_apply {κ : Kernel S S} {κ' : Kernel T T} {π : Measure S}
+    (hrev : κ.IsReversible π) {f : S → T} (hf : Measurable f)
+    (h : ∀ x, (κ x).map f = κ' (f x)) :
     κ'.IsReversible (π.map f) := by
   intro A B hA hB
   rw [setLIntegral_map hA (κ'.measurable_coe hB) hf,
     setLIntegral_map hB (κ'.measurable_coe hA) hf]
   have hrow (C : Set T) (hC : MeasurableSet C) (x : S) : κ' (f x) C = κ x (f ⁻¹' C) := by
-    rw [← h.map_apply hf x, Measure.map_apply hf hC]
+    rw [← h x, Measure.map_apply hf hC]
   simp_rw [hrow B hB, hrow A hA]
   exact hrev (hf hA) (hf hB)
 
-/-- A lumping along a surjective measurable map preserves irreducibility with respect to the
-counting measure. -/
+/-- Pushing forward along a measurable surjection `f` intertwining the rows
+`(κ x).map f = κ' (f x)` preserves irreducibility with respect to the counting measure. -/
+theorem IsIrreducible.map_of_map_apply {κ : Kernel S S} {κ' : Kernel T T}
+    (hirr : κ.IsIrreducible Measure.count) {f : S → T} (hf : Measurable f)
+    (h : ∀ x, (κ x).map f = κ' (f x)) (hsurj : Function.Surjective f) :
+    κ'.IsIrreducible Measure.count := ⟨fun A hA hApos a ↦ by
+  obtain ⟨x, rfl⟩ := hsurj a
+  obtain ⟨b, hb⟩ := MeasureTheory.nonempty_of_measure_ne_zero hApos.ne'
+  obtain ⟨y, rfl⟩ := hsurj b
+  have hpre : 0 < Measure.count (f ⁻¹' A) := by
+    rw [Measure.count_apply (hf hA), pos_iff_ne_zero]
+    simp [Set.Nonempty.ne_empty (⟨y, hb⟩ : (f ⁻¹' A).Nonempty)]
+  obtain ⟨n, hn⟩ := hirr.irreducible (hf hA) hpre x
+  refine ⟨n, ?_⟩
+  rwa [← map_pow_apply_of_map_apply hf h n x, Measure.map_apply hf hA]⟩
+
+variable [Countable T] [MeasurableSingletonClass T]
+
+/-- On a countable target space with measurable singletons, a lumping along a measurable map `f`
+sends every `κ`-invariant measure to a `κ'`-invariant measure. -/
+theorem IsLumping.invariant_map {κ : Kernel S S} {f : S → T} {κ' : Kernel T T}
+    (h : κ.IsLumping f κ') (hf : Measurable f) {π : Measure S} (hπ : κ.Invariant π) :
+    κ'.Invariant (π.map f) :=
+  hπ.map_of_map_apply hf (h.map_apply hf)
+
+/-- On a countable target space with measurable singletons, a lumping along a measurable map `f`
+sends every measure with respect to which `κ` is reversible to one with respect to which `κ'` is
+reversible. -/
+theorem IsLumping.isReversible_map {κ : Kernel S S} {f : S → T} {κ' : Kernel T T}
+    (h : κ.IsLumping f κ') (hf : Measurable f) {π : Measure S} (hrev : κ.IsReversible π) :
+    κ'.IsReversible (π.map f) :=
+  hrev.map_of_map_apply hf (h.map_apply hf)
+
+/-- On a countable target space with measurable singletons, a lumping along a surjective measurable
+map `f` preserves irreducibility with respect to the counting measure. -/
 theorem IsLumping.isIrreducible {κ : Kernel S S} {f : S → T} {κ' : Kernel T T}
     (h : κ.IsLumping f κ') (hf : Measurable f)
     (hirr : κ.IsIrreducible Measure.count) (hsurj : Function.Surjective f) :
-    κ'.IsIrreducible Measure.count := by
-  rw [isIrreducible_count_iff_forall_reaches] at hirr ⊢
-  intro a b
-  obtain ⟨x, rfl⟩ := hsurj a
-  obtain ⟨y, rfl⟩ := hsurj b
-  obtain ⟨n, hn⟩ := (reaches_def x y).1 (hirr x y)
-  refine (reaches_def (f x) (f y)).2 ⟨n, ?_⟩
-  rw [← map_pow_apply_of_map_apply hf (h.map_apply hf) n x,
-    Measure.map_apply hf (measurableSet_singleton (f y))]
-  exact lt_of_lt_of_le hn (measure_mono (Set.singleton_subset_iff.2 rfl))
+    κ'.IsIrreducible Measure.count :=
+  hirr.map_of_map_apply hf (h.map_apply hf) hsurj
 
 end Inheritance
 
@@ -194,14 +227,10 @@ theorem IsLumping.transitionMatrix_mul_indicator {κ : Kernel S S} [IsFiniteKern
   simp only [Matrix.mul_apply, Matrix.of_apply, mul_ite, mul_one, mul_zero, ite_mul, one_mul,
     zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, ← Finset.sum_filter,
     transitionMatrix_apply]
-  have hdisj : Set.PairwiseDisjoint (↑(Finset.univ.filter fun y : S ↦ f y = t) : Set S)
-      (fun y : S ↦ ({y} : Set S)) := fun a _ b _ hab ↦ Set.disjoint_singleton.2 hab
-  have hbiUnion :
-      (⋃ y ∈ Finset.univ.filter fun y : S ↦ f y = t, ({y} : Set S)) = f ⁻¹' {t} := by
+  have hfib : (↑(Finset.univ.filter fun y : S ↦ f y = t) : Set S) = f ⁻¹' {t} := by
     ext y
     simp
-  rw [← measureReal_biUnion_finset hdisj (fun y _ ↦ measurableSet_singleton y), hbiUnion,
-    measureReal_def, measureReal_def, h x t]
+  rw [sum_measureReal_singleton, hfib, measureReal_def, measureReal_def, h x t]
 
 /-- **The spectrum of a lumped chain.** If a finite kernel `κ` on a finite state space lumps along
 a surjective map `f : S → T`, then the characteristic polynomial of the lumped transition matrix
@@ -212,12 +241,11 @@ theorem IsLumping.charpoly_dvd [DecidableEq S] {κ : Kernel S S} [IsFiniteKernel
   let U : Matrix S T ℝ := Matrix.of fun x t ↦ if f x = t then 1 else 0
   have hU_mulVec (v : T → ℝ) (x : S) : U.mulVec v x = v (f x) := by
     simp [U, Matrix.mulVec, dotProduct]
-  have hU_inj : Function.Injective U.mulVecLin := by
-    intro v w hvw
-    funext t
-    obtain ⟨x, rfl⟩ := hsurj t
-    have hx := congrFun hvw x
-    simpa only [Matrix.mulVecLin_apply, hU_mulVec] using hx
+  have hU_eq : U.mulVecLin = LinearMap.funLeft ℝ ℝ f := by
+    ext v x
+    simp [hU_mulVec]
+  have hU_inj : Function.Injective U.mulVecLin :=
+    hU_eq ▸ LinearMap.funLeft_injective_of_surjective ℝ ℝ f hsurj
   have hcomp : U.mulVecLin.comp κ'.transitionMatrix.mulVecLin =
       κ.transitionMatrix.mulVecLin.comp U.mulVecLin := by
     rw [← Matrix.mulVecLin_mul, ← Matrix.mulVecLin_mul, h.transitionMatrix_mul_indicator]
