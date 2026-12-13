@@ -22,7 +22,7 @@ namespace TauCeti
 /-- Weight normalization is measurable on the whole space of real weight vectors. -/
 @[fun_prop]
 theorem measurable_normalizeWeights {ι : Type*} [Fintype ι] :
-    Measurable (normalizeWeights (ι := ι)) := by
+    Measurable (normalizeWeights (R := ℝ) (ι := ι)) := by
   refine Measurable.of_eval fun i ↦ ?_
   simp only [normalizeWeights_apply]
   exact (measurable_pi_apply i).div

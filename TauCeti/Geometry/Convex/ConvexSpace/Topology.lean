@@ -51,6 +51,22 @@ continuous on nonzero nonnegative weight vectors (`Convexity.StdSimplex.continuo
 
 public section
 
+open scoped Topology
+
+namespace TauCeti
+
+/-- Weight normalization is continuous at vectors with nonzero total. -/
+@[fun_prop]
+theorem continuousAt_normalizeWeights {R ι : Type*} [Semifield R] [TopologicalSpace R]
+    [IsTopologicalSemiring R] [ContinuousInv₀ R] [Fintype ι] {x : ι → R} (hx : ∑ i, x i ≠ 0) :
+    ContinuousAt normalizeWeights x := by
+  refine continuousAt_pi.mpr fun i ↦ ?_
+  simp only [normalizeWeights_apply]
+  exact (continuous_apply i).continuousAt.div
+    (continuous_finsetSum _ fun j _ ↦ continuous_apply j).continuousAt hx
+
+end TauCeti
+
 namespace Convexity.StdSimplex
 
 /-- The weights of a point of a standard simplex have series sum `1`. -/
@@ -168,18 +184,22 @@ instance pseudoMetrizableSpace [Finite M] [TopologicalSpace.PseudoMetrizableSpac
 
 section Normalize
 
-/-- Normalization of finite nonnegative weight vectors with nonzero sum is continuous. -/
-theorem continuous_normalize {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
-    [TopologicalSpace R] [IsTopologicalRing R] [ContinuousInv₀ R] {ι : Type*} [Fintype ι] :
-    Continuous (fun x : {w : ι → R // (∀ i, 0 ≤ w i) ∧ ∑ i, w i ≠ 0} ↦
-      normalize x.val x.property.1 x.property.2) := by
-  rw [(isEmbedding_toFun_comp_weights R ι).continuous_iff]
+/-- Normalization of finite nonnegative weight vectors with nonzero sum is continuous for the
+topology induced by the weight coordinates. -/
+theorem continuous_normalize {R : Type*} [Semifield R] [LinearOrder R] [IsStrictOrderedRing R]
+    [TopologicalSpace R] [IsTopologicalSemiring R] [ContinuousInv₀ R] {ι : Type*} [Fintype ι] :
+    Continuous[inferInstance, TopologicalSpace.induced
+        (fun w : StdSimplex R ι ↦ (w.weights : ι → R)) inferInstance]
+      (fun x : {w : ι → R // (∀ i, 0 ≤ w i) ∧ ∑ i, w i ≠ 0} ↦
+        normalize x.val x.property.1 x.property.2) := by
+  rw [continuous_induced_rng]
   refine continuous_pi fun i ↦ ?_
-  have hcont_sum : Continuous fun x : {w : ι → R // (∀ i, 0 ≤ w i) ∧ ∑ i, w i ≠ 0} ↦
-      ∑ j, x.val j :=
-    continuous_finsetSum _ fun j _ ↦ (continuous_apply j).comp continuous_subtypeVal
-  simp only [Function.comp_def, weights_normalize]
-  exact ((continuous_apply i).comp continuous_subtypeVal).div hcont_sum fun x ↦ x.property.2
+  apply continuous_iff_continuousAt.mpr
+  intro x
+  have h := (TauCeti.continuousAt_normalizeWeights x.property.2).comp
+    continuous_subtypeVal.continuousAt
+  simpa only [Function.comp_def, weights_normalize, TauCeti.normalizeWeights_apply] using
+    (continuous_apply i).continuousAt.comp h
 
 end Normalize
 

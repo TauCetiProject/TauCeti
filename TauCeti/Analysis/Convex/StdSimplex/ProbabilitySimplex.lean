@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 public import TauCeti.Analysis.Convex.StdSimplex.Faces
+public import TauCeti.Geometry.Convex.ConvexSpace.Topology
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Geometry.Convex.ConvexSpace.Barycenter
 import Mathlib.Topology.Algebra.Ring.Real
@@ -64,43 +65,6 @@ theorem mem_simplex_iff [Fintype ι] {p : ι → ℝ} :
 theorem const_inv_card_mem_simplex [Fintype ι] [Nonempty ι] :
     (fun _ : ι ↦ (Fintype.card ι : ℝ)⁻¹) ∈ simplex ι :=
   ⟨StdSimplex.barycenter, funext StdSimplex.weights_barycenter_apply⟩
-
-/-- Divide each weight by the total, returning zero weights when the total is zero. -/
-noncomputable def normalizeWeights [Fintype ι] (x : ι → ℝ) : ι → ℝ :=
-  fun i ↦ x i / ∑ j, x j
-
-/-- Each normalized weight is the original weight divided by the total. -/
-@[simp]
-theorem normalizeWeights_apply [Fintype ι] (x : ι → ℝ) (i : ι) :
-    normalizeWeights x i = x i / ∑ j, x j := by
-  rfl
-
-/-- Normalizing weights with zero total gives the zero vector. -/
-theorem normalizeWeights_eq_zero_of_sum_eq_zero [Fintype ι] {x : ι → ℝ}
-    (hx : ∑ i, x i = 0) : normalizeWeights x = 0 := by
-  funext i
-  simp only [normalizeWeights_apply, hx, div_zero, Pi.zero_apply]
-
-/-- Multiplying all weights by the same nonzero real scalar preserves normalized weights. -/
-@[simp]
-theorem normalizeWeights_const_mul [Fintype ι] {c : ℝ} (hc : c ≠ 0) (x : ι → ℝ) :
-    normalizeWeights (fun i ↦ c * x i) = normalizeWeights x := by
-  funext i
-  simp only [normalizeWeights_apply, ← Finset.mul_sum, mul_div_mul_left _ _ hc]
-
-/-- Weight normalization is continuous at vectors with nonzero total. -/
-@[fun_prop]
-theorem continuousAt_normalizeWeights [Fintype ι] {x : ι → ℝ} (hx : ∑ i, x i ≠ 0) :
-    ContinuousAt normalizeWeights x := by
-  refine continuousAt_pi.mpr fun i ↦ ?_
-  simp only [normalizeWeights_apply]
-  exact (continuous_apply i).continuousAt.div
-    (continuous_finsetSum _ fun j _ ↦ continuous_apply j).continuousAt hx
-
-/-- Weights with nonzero total sum to one after normalization. -/
-theorem sum_normalizeWeights [Fintype ι] {x : ι → ℝ} (hsum : ∑ i, x i ≠ 0) :
-    ∑ i, normalizeWeights x i = 1 := by
-  simp only [normalizeWeights_apply, ← Finset.sum_div, div_self hsum]
 
 /-- Normalizing positive weights gives positive weights. -/
 theorem normalizeWeights_pos [Fintype ι] {x : ι → ℝ} (hx : ∀ i, 0 < x i) (i : ι) :

@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
+public import Mathlib.Algebra.Order.IsBotOne
 public import Mathlib.CategoryTheory.Limits.Types.End
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.CompactOpen
 public import TauCeti.AlgebraicTopology.BranchComplex.Basic
+import Mathlib.CategoryTheory.Functor.Currying
 import Mathlib.Data.Finset.Sort
 import Mathlib.Topology.Constructions
+import TauCeti.Logic.Function.Extend
 
 /-!
 # Coends and weighted realizations of branch complexes
@@ -50,40 +53,22 @@ open CategoryTheory Opposite TopologicalSpace Topology
 
 namespace TauCeti.BranchComplex
 
-/-- The category of finite sets `Fin n` and injections `Fin m ↪ Fin n`. -/
-@[ext]
-structure FinInj : Type where
-  /-- Cardinality of the finite set `Fin len`. -/
-  len : ℕ
-
-instance : CategoryTheory.SmallCategory FinInj where
-  Hom m n := Fin m.len ↪ Fin n.len
-  id m := Function.Embedding.refl (Fin m.len)
-  comp f g := f.trans g
-  id_comp _ := by ext; rfl
-  comp_id _ := by ext; rfl
-  assoc _ _ _ := by ext; rfl
-
-/-- The coend bifunctor `(m, n) ↦ B.cell m × W.obj n` on `FinInjᵒᵖ × FinInj`. -/
-@[expose] def coendBifunctor (B : BranchComplex.{u}) (W : FinInj ⥤ Type v) :
-    FinInjᵒᵖ ⥤ FinInj ⥤ Type (max u v) where
-  obj m :=
-    { obj := fun n ↦ B.cell m.unop.len × W.obj n
-      map := fun f ↦ TypeCat.ofHom fun p ↦ (p.1, W.map f p.2)
-      map_id := fun _ ↦ TypeCat.Hom.ext (TypeCat.Fun.ext (funext fun _ ↦ by dsimp; simp; rfl))
-      map_comp := fun _ _ ↦
-        TypeCat.Hom.ext (TypeCat.Fun.ext (funext fun _ ↦ by dsimp; simp; rfl)) }
-  map f :=
-    { app := fun _ ↦ TypeCat.ofHom fun p ↦ (B.map f.unop p.1, p.2)
-      naturality := fun _ _ _ ↦ TypeCat.Hom.ext (TypeCat.Fun.ext (funext fun _ ↦ rfl)) }
-  map_id _ := NatTrans.ext (funext fun _ ↦
-    TypeCat.Hom.ext (TypeCat.Fun.ext (funext fun p ↦ Prod.ext (B.map_id p.1) rfl)))
-  map_comp _ _ := NatTrans.ext (funext fun _ ↦
-    TypeCat.Hom.ext (TypeCat.Fun.ext (funext fun p ↦ Prod.ext (B.map_comp _ _ p.1) rfl)))
+private def coendBifunctor (B : BranchComplex.{u}) (W : FinInj ⥤ Type v) :
+    FinInjᵒᵖ ⥤ FinInj ⥤ Type (max u v) :=
+  CategoryTheory.Functor.curryObj
+    { obj := fun p ↦ B.obj p.1 × W.obj p.2
+      map := fun f ↦ TypeCat.ofHom (Prod.map (B.map f.1) (W.map f.2))
+      map_id := fun x ↦ TypeCat.homEquiv.injective (funext fun p ↦ by
+        change (B.map (𝟙 x.1) p.1, W.map (𝟙 x.2) p.2) = p
+        simp)
+      map_comp := fun f g ↦ TypeCat.homEquiv.injective (funext fun p ↦ by
+        change (B.map (f.1 ≫ g.1) p.1, W.map (f.2 ≫ g.2) p.2) =
+          (B.map g.1 (B.map f.1 p.1), W.map g.2 (W.map f.2 p.2))
+        simp) }
 
 /-- The coend `∫^n B.cell n × W.obj ⟨n⟩` of a branch complex `B` with coefficients in a covariant
 functor `W : FinInj ⥤ Type v`. -/
-@[expose] def Coend (B : BranchComplex.{u}) (W : FinInj ⥤ Type v) : Type (max u v) :=
+def Coend (B : BranchComplex.{u}) (W : FinInj ⥤ Type v) : Type (max u v) :=
   CategoryTheory.Limits.Types.coend (B.coendBifunctor W)
 
 namespace Coend
@@ -91,16 +76,20 @@ namespace Coend
 variable (B : BranchComplex.{u}) (W : FinInj ⥤ Type v)
 
 /-- The canonical inclusion `B.cell n × W.obj ⟨n⟩ → Coend B W`. -/
-@[expose] def ι (n : ℕ) (c : B.cell n) (w : W.obj ⟨n⟩) : Coend B W :=
+def ι (n : ℕ) (c : B.cell n) (w : W.obj ⟨n⟩) : Coend B W :=
   CategoryTheory.Limits.Types.coend.ι (B.coendBifunctor W) ⟨n⟩ (c, w)
 
 /-- Identifying a restricted cell and its coefficient along an injection `Fin m ↪ Fin n`. -/
 @[simp]
 theorem ι_map {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : W.obj ⟨m⟩) :
-    ι B W m (B.map f c) w = ι B W n c (W.map (X := ⟨m⟩) (Y := ⟨n⟩) f w) := by
+    ι B W m (B.restrict f c) w = ι B W n c (W.map (X := ⟨m⟩) (Y := ⟨n⟩) f w) := by
   have h := CategoryTheory.Limits.Types.coend.condition (F := B.coendBifunctor W)
     (j := ⟨m⟩) (j' := ⟨n⟩) f
-  exact congr($h (c, w))
+  have h' := types_congr_hom h (c, w)
+  -- Currying inserts an identity in the coefficient and cell factors, respectively.
+  change ι B W m (B.restrict f c) (W.map (𝟙 (⟨m⟩ : FinInj)) w) =
+    ι B W n (B.map (𝟙 (op (⟨n⟩ : FinInj))) c) (W.map (X := ⟨m⟩) (Y := ⟨n⟩) f w) at h'
+  simpa only [CategoryTheory.Functor.map_id, types_id_apply] using h'
 
 /-- Every element of `Coend B W` is in the image of some `ι B W n c w`. -/
 theorem ι_jointly_surjective (p : Coend B W) : ∃ n c w, ι B W n c w = p := by
@@ -108,19 +97,23 @@ theorem ι_jointly_surjective (p : Coend B W) : ∃ n c w, ι B W n c w = p := b
   | mk x => exact ⟨x.1.len, x.2.1, x.2.2, rfl⟩
 
 /-- Universal property of `Coend B W` on sets. -/
-@[expose] def lift {Z : Sort*} (g : ∀ n, B.cell n → W.obj ⟨n⟩ → Z)
+def lift {Z : Sort*} (g : ∀ n, B.cell n → W.obj ⟨n⟩ → Z)
     (hg : ∀ ⦃m n : ℕ⦄ (f : Fin m ↪ Fin n) (c : B.cell n) (w : W.obj ⟨m⟩),
-      g m (B.map f c) w = g n c (W.map (X := ⟨m⟩) (Y := ⟨n⟩) f w)) :
+      g m (B.restrict f c) w = g n c (W.map (X := ⟨m⟩) (Y := ⟨n⟩) f w)) :
     Coend B W → Z :=
   Quot.lift (fun x ↦ g x.1.len x.2.1 x.2.2) fun _ _ h ↦ by
     cases h with
-    | mk f x => exact hg f x.1 x.2
+    | @mk a b f x =>
+      -- Each coend leg keeps one factor via the identity of the corresponding functor.
+      change g a.len (B.restrict f x.1) (W.map (𝟙 a) x.2) =
+        g b.len (B.map (𝟙 (op b)) x.1) (W.map f x.2)
+      simpa only [CategoryTheory.Functor.map_id, types_id_apply] using hg f x.1 x.2
 
 /-- Evaluating `Coend.lift` on a generator `ι B W n c w`. -/
 @[simp]
 theorem lift_ι {Z : Sort*} (g : ∀ n, B.cell n → W.obj ⟨n⟩ → Z)
     (hg : ∀ ⦃m n : ℕ⦄ (f : Fin m ↪ Fin n) (c : B.cell n) (w : W.obj ⟨m⟩),
-      g m (B.map f c) w = g n c (W.map (X := ⟨m⟩) (Y := ⟨n⟩) f w))
+      g m (B.restrict f c) w = g n c (W.map (X := ⟨m⟩) (Y := ⟨n⟩) f w))
     (n : ℕ) (c : B.cell n) (w : W.obj ⟨n⟩) :
     lift B W g hg (ι B W n c w) = g n c w := by
   rfl
@@ -136,7 +129,7 @@ theorem hom_ext {Z : Sort*} {f g : Coend B W → Z}
 variable {B W}
 
 /-- Pushforward of `Coend` along a morphism of branch complexes. -/
-@[expose] def map {B₁ : BranchComplex.{u₁}} {B₂ : BranchComplex.{u₂}} (φ : Hom B₁ B₂) :
+def map {B₁ : BranchComplex.{u₁}} {B₂ : BranchComplex.{u₂}} (φ : Hom B₁ B₂) :
     Coend B₁ W → Coend B₂ W :=
   lift B₁ W (fun n c w ↦ ι B₂ W n (φ.toFun c) w) fun _ _ f c w ↦ by simp
 
@@ -151,7 +144,7 @@ theorem map_ι {B₁ : BranchComplex.{u₁}} {B₂ : BranchComplex.{u₂}} (φ :
 @[simp]
 theorem map_id (B : BranchComplex.{u₁}) (W : FinInj ⥤ Type v) :
     map (W := W) (Hom.id B) = id :=
-  hom_ext B W fun _ _ _ ↦ rfl
+  hom_ext B W fun _ _ _ ↦ by simp
 
 /-- `Coend.map` respects composition of morphisms. -/
 @[simp]
@@ -159,10 +152,10 @@ theorem map_comp {B₁ : BranchComplex.{u₁}} {B₂ : BranchComplex.{u₂}} {B�
     (ψ : Hom B₂ B₃) (φ : Hom B₁ B₂) (p : Coend B₁ W) :
     map (W := W) (ψ.comp φ) p = map (W := W) ψ (map (W := W) φ p) := by
   obtain ⟨n, c, w, rfl⟩ := ι_jointly_surjective B₁ W p
-  rfl
+  simp
 
 /-- Map of coends induced by a natural family of coefficient maps `W₁ → W₂`. -/
-@[expose] def mapCoeff (B : BranchComplex.{u}) {W₁ : FinInj ⥤ Type v} {W₂ : FinInj ⥤ Type w}
+def mapCoeff (B : BranchComplex.{u}) {W₁ : FinInj ⥤ Type v} {W₂ : FinInj ⥤ Type w}
     (η : ∀ n, W₁.obj ⟨n⟩ → W₂.obj ⟨n⟩)
     (hη : ∀ ⦃m n : ℕ⦄ (f : Fin m ↪ Fin n) (x : W₁.obj ⟨m⟩),
       η n (W₁.map (X := ⟨m⟩) (Y := ⟨n⟩) f x) = W₂.map (X := ⟨m⟩) (Y := ⟨n⟩) f (η m x)) :
@@ -230,10 +223,10 @@ theorem continuous_ι [∀ m : FinInj, TopologicalSpace (W.obj m)] (n : ℕ) (c 
   (continuous_iff B W).mp continuous_id n c
 
 /-- Universal property of `Coend B W` for continuous maps. -/
-@[expose] def desc [∀ m : FinInj, TopologicalSpace (W.obj m)] {Z : Type*} [TopologicalSpace Z]
+def desc [∀ m : FinInj, TopologicalSpace (W.obj m)] {Z : Type*} [TopologicalSpace Z]
     (g : ∀ n (_ : B.cell n), C(W.obj ⟨n⟩, Z))
     (hg : ∀ ⦃m n : ℕ⦄ (f : Fin m ↪ Fin n) (c : B.cell n) (w : W.obj ⟨m⟩),
-      g m (B.map f c) w = g n c (W.map (X := ⟨m⟩) (Y := ⟨n⟩) f w)) :
+      g m (B.restrict f c) w = g n c (W.map (X := ⟨m⟩) (Y := ⟨n⟩) f w)) :
     C(Coend B W, Z) where
   toFun := lift B W (fun n c w ↦ g n c w) hg
   continuous_toFun := (continuous_iff B W).mpr fun n c ↦ (g n c).continuous
@@ -243,7 +236,7 @@ theorem continuous_ι [∀ m : FinInj, TopologicalSpace (W.obj m)] (n : ℕ) (c 
 theorem desc_ι [∀ m : FinInj, TopologicalSpace (W.obj m)] {Z : Type*} [TopologicalSpace Z]
     (g : ∀ n (_ : B.cell n), C(W.obj ⟨n⟩, Z))
     (hg : ∀ ⦃m n : ℕ⦄ (f : Fin m ↪ Fin n) (c : B.cell n) (w : W.obj ⟨m⟩),
-      g m (B.map f c) w = g n c (W.map (X := ⟨m⟩) (Y := ⟨n⟩) f w))
+      g m (B.restrict f c) w = g n c (W.map (X := ⟨m⟩) (Y := ⟨n⟩) f w))
     (n : ℕ) (c : B.cell n) (w : W.obj ⟨n⟩) :
     desc B W g hg (ι B W n c w) = g n c w := by
   rfl
@@ -300,11 +293,11 @@ noncomputable abbrev ι (n : ℕ) (c : B.cell n) (w : Fin n → M) : WeightedQuo
   Coend.ι B (weightFunctor M) n c w
 
 /-- The `0`-cell point in `WeightedQuot B M` attached to `c : B.cell 0`. -/
-@[expose] noncomputable def vertex (c : B.cell 0) : WeightedQuot B M := ι B M 0 c Fin.elim0
+noncomputable def vertex (c : B.cell 0) : WeightedQuot B M := ι B M 0 c Fin.elim0
 
 /-- Identifying a restricted cell and its zero-extended weight along `Fin m ↪ Fin n`. -/
 theorem ι_map {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : Fin m → M) :
-    ι B M m (B.map f c) w = ι B M n c (Function.extend f w 0) :=
+    ι B M m (B.restrict f c) w = ι B M n c (Function.extend f w 0) :=
   Coend.ι_map B (weightFunctor M) f c w
 
 /-- Every point of `WeightedQuot B M` lies in the image of some `ι B M n c w`. -/
@@ -314,9 +307,9 @@ theorem ι_jointly_surjective (p : WeightedQuot B M) : ∃ n c w, ι B M n c w =
 private def supportSetoid :
     Setoid (Σ (n : ℕ) (_ : B.cell n), {w : Fin n → M // ∀ i, w i ≠ 0}) where
   r x y := ∃ e : Fin x.1 ≃ Fin y.1,
-    B.map e.toEmbedding y.2.1 = x.2.1 ∧ y.2.2.val ∘ e = x.2.2.val
+    B.restrict e.toEmbedding y.2.1 = x.2.1 ∧ y.2.2.val ∘ e = x.2.2.val
   iseqv :=
-    ⟨fun x ↦ ⟨Equiv.refl _, B.map_id _, rfl⟩,
+    ⟨fun x ↦ ⟨Equiv.refl _, B.restrict_id _, rfl⟩,
      by
       rintro x y ⟨e, hc, hw⟩
       refine ⟨e.symm, hc ▸ map_equiv_symm_map_equiv e y.2.1, ?_⟩
@@ -325,7 +318,7 @@ private def supportSetoid :
       rintro x y z ⟨e₁, hc₁, hw₁⟩ ⟨e₂, hc₂, hw₂⟩
       refine ⟨e₁.trans e₂, ?_, ?_⟩
       · have ht : (e₁.trans e₂).toEmbedding = e₁.toEmbedding.trans e₂.toEmbedding := by ext i; rfl
-        rw [ht, B.map_comp, hc₂, hc₁]
+        rw [ht, B.restrict_comp, hc₂, hc₁]
       · ext i; simp [← hw₁, ← hw₂]⟩
 
 private noncomputable def supportFinset {n : ℕ} (w : Fin n → M) : Finset (Fin n) := by
@@ -348,18 +341,19 @@ private noncomputable def supportEquiv {n : ℕ} (w : Fin n → M) :
 private theorem supportEmb_apply_supportEquiv_symm {n : ℕ} (w : Fin n → M)
     (x : supportFinset M w) :
     supportEmb M w ((supportEquiv M w).symm x) = x.val := by
+  -- The order embedding is the order isomorphism followed by subtype inclusion.
   change ((supportFinset M w).orderIsoOfFin rfl
     ((supportFinset M w).orderIsoOfFin rfl |>.symm x)).val = _
   simp
 
 private noncomputable def supportReduce (x : Σ (n : ℕ) (_ : B.cell n), (Fin n → M)) :
     Quot (supportSetoid B M) :=
-  Quot.mk _ ⟨(supportFinset M x.2.2).card, B.map (supportEmb M x.2.2) x.2.1,
+  Quot.mk _ ⟨(supportFinset M x.2.2).card, B.restrict (supportEmb M x.2.2) x.2.1,
     ⟨x.2.2 ∘ supportEmb M x.2.2, fun i ↦
       (mem_supportFinset M x.2.2 _).mp ((supportFinset M x.2.2).orderEmbOfFin_mem rfl i)⟩⟩
 
 private theorem supportReduce_rel {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : Fin m → M) :
-    supportReduce B M ⟨m, B.map f c, w⟩ = supportReduce B M ⟨n, c, Function.extend f w 0⟩ := by
+    supportReduce B M ⟨m, B.restrict f c, w⟩ = supportReduce B M ⟨n, c, Function.extend f w 0⟩ := by
   classical
   have hS₂ : supportFinset M (Function.extend f w 0) = (supportFinset M w).image f := by
     ext j; simp only [mem_supportFinset, Finset.mem_image]
@@ -379,11 +373,13 @@ private theorem supportReduce_rel {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell 
     have hφ : ∀ x : supportFinset M w, (φ x).val = f x.val := fun _ ↦ rfl
     exact (supportEmb_apply_supportEquiv_symm M _ (φ (supportEquiv M w k))).trans
       ((hφ _).trans (congrArg f (Finset.coe_orderIsoOfFin_apply _ _ k)))
-  refine Quot.sound ⟨σ, by dsimp only [supportReduce]; rw [← B.map_comp, hσ, B.map_comp], ?_⟩
-  ext k
-  have hk : supportEmb M (Function.extend f w 0) (σ k) = f (supportEmb M w k) :=
-    congrFun (congrArg DFunLike.coe hσ) k
-  simp [Function.comp_apply, hk, f.injective.extend_apply]
+  refine Quot.sound ⟨σ, ?_, ?_⟩
+  · dsimp only [supportReduce]
+    rw [← B.restrict_comp, hσ, B.restrict_comp]
+  · ext k
+    have hk : supportEmb M (Function.extend f w 0) (σ k) = f (supportEmb M w k) :=
+      congrFun (congrArg DFunLike.coe hσ) k
+    simp [Function.comp_apply, hk, f.injective.extend_apply]
 
 private noncomputable def toSupportQuot : WeightedQuot B M → Quot (supportSetoid B M) :=
   Coend.lift B (weightFunctor M) (fun n c w ↦ supportReduce B M ⟨n, c, w⟩)
@@ -394,7 +390,7 @@ theorem exists_ne_zero_rep (p : WeightedQuot B M) :
     ∃ n c w, (∀ i, w i ≠ 0) ∧ ι B M n c w = p := by
   obtain ⟨n, c, w, rfl⟩ := ι_jointly_surjective B M p
   let S := supportFinset M w; let e := supportEmb M w
-  refine ⟨S.card, B.map e c, w ∘ e,
+  refine ⟨S.card, B.restrict e c, w ∘ e,
     fun i ↦ (mem_supportFinset M w _).mp (S.orderEmbOfFin_mem rfl i), ?_⟩
   rw [ι_map]; congr 1; ext j
   by_cases hj : ∃ i, e i = j
@@ -415,17 +411,38 @@ private theorem toSupportQuot_ι_of_ne_zero {n : ℕ} (c : B.cell n) {w : Fin n 
 
 /-- **Normal form theorem for `WeightedQuot`.** Two strictly nonzero representatives define the
 same point iff they are related by a coordinate bijection intertwining cells and weights. -/
-@[simp]
 theorem ι_eq_iff_of_ne_zero {n₁ n₂ : ℕ} {c₁ : B.cell n₁} {c₂ : B.cell n₂}
     {w₁ : Fin n₁ → M} {w₂ : Fin n₂ → M} (hw₁ : ∀ i, w₁ i ≠ 0) (hw₂ : ∀ j, w₂ j ≠ 0) :
     ι B M n₁ c₁ w₁ = ι B M n₂ c₂ w₂ ↔
-      ∃ e : Fin n₁ ≃ Fin n₂, B.map e.toEmbedding c₂ = c₁ ∧ w₂ ∘ e = w₁ := by
+      ∃ e : Fin n₁ ≃ Fin n₂, B.restrict e.toEmbedding c₂ = c₁ ∧ w₂ ∘ e = w₁ := by
   constructor
   · intro h
     have hq := congrArg (toSupportQuot B M) h
     rw [toSupportQuot_ι_of_ne_zero B M c₁ hw₁, toSupportQuot_ι_of_ne_zero B M c₂ hw₂] at hq
     exact Quotient.exact (s := supportSetoid B M) hq
   · rintro ⟨e, rfl, rfl⟩; rw [ι_map]; congr 1; ext j; simp
+
+section Positive
+
+variable [PartialOrder M]
+
+/-- Every point has a representative whose weights are all strictly positive. -/
+theorem exists_pos_rep [IsBotZeroClass M] (p : WeightedQuot B M) :
+    ∃ n c w, (∀ i, 0 < w i) ∧ ι B M n c w = p := by
+  simpa only [pos_iff_ne_zero] using exists_ne_zero_rep B M p
+
+/-- Two strictly positive representatives agree iff a coordinate bijection preserves the cell and
+weights. -/
+theorem ι_eq_iff_of_pos {n₁ n₂ : ℕ} {c₁ : B.cell n₁} {c₂ : B.cell n₂}
+    {w₁ : Fin n₁ → M} {w₂ : Fin n₂ → M} (hw₁ : ∀ i, 0 < w₁ i) (hw₂ : ∀ j, 0 < w₂ j) :
+    ι B M n₁ c₁ w₁ = ι B M n₂ c₂ w₂ ↔
+      ∃ e : Fin n₁ ≃ Fin n₂, B.restrict e.toEmbedding c₂ = c₁ ∧ w₂ ∘ e = w₁ :=
+  ι_eq_iff_of_ne_zero B M (fun i ↦ (hw₁ i).ne') (fun j ↦ (hw₂ j).ne')
+
+end Positive
+
+/-- A vertex is the chart representative at rank zero. -/
+theorem vertex_def (c : B.cell 0) : vertex B M c = ι B M 0 c Fin.elim0 := (rfl)
 
 /-- Distinct `0`-cells determine distinct vertices in `WeightedQuot B M`. -/
 theorem vertex_injective : Function.Injective (vertex B M) := by
@@ -452,7 +469,7 @@ theorem map_vertex {B₁ : BranchComplex.{u₁}} {B₂ : BranchComplex.{u₂}} (
 /-- An `n`-cell with all weights zero represents the vertex of its restricted `0`-cell. -/
 @[simp]
 theorem ι_zero (n : ℕ) (c : B.cell n) :
-    ι B M n c 0 = vertex B M (B.map Function.Embedding.ofIsEmpty c) := by
+    ι B M n c 0 = vertex B M (B.restrict Function.Embedding.ofIsEmpty c) := by
   symm
   rw [vertex, ι_map]
   congr 1
@@ -460,12 +477,10 @@ theorem ι_zero (n : ℕ) (c : B.cell n) :
   exact Function.extend_apply' _ _ _ (by simp)
 
 /-- Change of coefficient type along a zero-preserving map `ψ : M₁ → M₂`. -/
-@[expose] noncomputable def mapCoeff (B : BranchComplex.{u}) {M₁ : Type v} {M₂ : Type w}
+noncomputable def mapCoeff (B : BranchComplex.{u}) {M₁ : Type v} {M₂ : Type w}
     [Zero M₁] [Zero M₂] (ψ : M₁ → M₂) (h0 : ψ 0 = 0) : WeightedQuot B M₁ → WeightedQuot B M₂ :=
   Coend.mapCoeff B (fun _ (w : Fin _ → M₁) ↦ ψ ∘ w) fun _ _ f (w : Fin _ → M₁) ↦ by
-    funext j
-    simpa [weightFunctor, Function.comp_def, h0, Pi.zero_def] using
-      Function.apply_extend ψ (⇑f) (0 : Fin _ → M₁) j
+    exact Function.comp_extend_zero ψ h0 f w
 
 /-- Evaluating `WeightedQuot.mapCoeff` on a generator. -/
 @[simp]
@@ -479,10 +494,7 @@ theorem mapCoeff_ι (B : BranchComplex.{u}) {M₁ : Type v} {M₂ : Type w} [Zer
 theorem mapCoeff_vertex (B : BranchComplex.{u}) {M₁ : Type v} {M₂ : Type w} [Zero M₁] [Zero M₂]
     (ψ : M₁ → M₂) (h0 : ψ 0 = 0) (c : B.cell 0) :
     mapCoeff B ψ h0 (vertex B M₁ c) = vertex B M₂ c := by
-  change ι B M₂ 0 c (ψ ∘ Fin.elim0) = ι B M₂ 0 c Fin.elim0
-  congr 1
-  ext i
-  exact Fin.elim0 i
+  rw [vertex_def, vertex_def, mapCoeff_ι, Subsingleton.elim (ψ ∘ Fin.elim0) Fin.elim0]
 
 /-- An injective zero-preserving map on coefficients induces an injective map on `WeightedQuot`. -/
 theorem mapCoeff_injective (B : BranchComplex.{u}) {M₁ : Type v} {M₂ : Type w} [Zero M₁] [Zero M₂]
@@ -534,7 +546,7 @@ theorem map_smul {B₁ : BranchComplex.{u₁}} {B₂ : BranchComplex.{u₂}} [SM
 
 /-- Scaling a representative by `0` collapses it to the vertex of its restricted `0`-cell. -/
 theorem zero_smul_ι [Zero R] [SMulWithZero R M] (n : ℕ) (c : B.cell n) (w : Fin n → M) :
-    (0 : R) • ι B M n c w = vertex B M (B.map Function.Embedding.ofIsEmpty c) := by
+    (0 : R) • ι B M n c w = vertex B M (B.restrict Function.Embedding.ofIsEmpty c) := by
   rw [smul_ι]
   have h : (fun i ↦ (0 : R) • w i) = 0 := funext fun i ↦ zero_smul R (w i)
   rw [h, ι_zero]
