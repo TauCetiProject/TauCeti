@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Coordinate
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Group schemes base changed from `Spec ℤ`
@@ -25,7 +26,9 @@ coordinate base change.
 * `TauCeti.GroupScheme.isCommMonObj_ofSpecZ`: the base change of a commutative group scheme over
   `Spec ℤ` is commutative.
 * `TauCeti.GroupScheme.ofSpecZBaseChangeIso`: base change from `Spec ℤ` to `S` followed by base
-  change along `S' ⟶ S` is base change from `Spec ℤ` to `S'`, naturally in the group scheme.
+  change along `S' ⟶ S` is base change from `Spec ℤ` to `S'`, naturally in the group scheme; its
+  inverse commutes with the projections to the group scheme over `Spec ℤ`
+  (`ofSpecZBaseChangeIso_inv_app_left_fst_fst`).
 * `TauCeti.GroupScheme.ofSpecZSpecIso`: over an affine base `Spec R`, the base change of `Spec H`
   is `Spec A` for any identification `R ⊗[ℤ] H ≅ A` of Hopf algebras, and
   `ofSpecZSpecIso_hom_naturality` makes it natural in the pair `(H, A)`.
@@ -65,6 +68,25 @@ noncomputable abbrev ofSpecZBaseChangeIso {S S' : Scheme.{u}} (f : S' ⟶ S) :
     (Over.pullback (specULiftZIsTerminal.from S)).mapGrp ⋙ (Over.pullback f).mapGrp ≅
       (Over.pullback (specULiftZIsTerminal.from S')).mapGrp :=
   Over.mapGrpPullbackCompOfEq f (specULiftZIsTerminal.hom_ext _ _)
+
+/-- The inverse of the comparison `ofSpecZBaseChangeIso`, followed by the first projections of the
+two pullbacks, is the first projection of the base change from `Spec ℤ` to `S'`: the comparison is
+the identity on the factor `X` of `X ×_{Spec ℤ} S'` and `(X ×_{Spec ℤ} S) ×_S S'`. -/
+@[reassoc]
+theorem ofSpecZBaseChangeIso_inv_app_left_fst_fst {S S' : Scheme.{u}} (f : S' ⟶ S)
+    (X : Grp (Over (Spec (CommRingCat.of (ULift.{u} ℤ))))) :
+    ((ofSpecZBaseChangeIso f).inv.app X).hom.hom.left ≫
+        pullback.fst (pullback.snd X.X.hom (specULiftZIsTerminal.from S)) f ≫
+          pullback.fst X.X.hom (specULiftZIsTerminal.from S) =
+      pullback.fst X.X.hom (specULiftZIsTerminal.from S') := by
+  -- The underlying morphism over `S'` is a component of `Over.pullbackCompIsoOfEq`.
+  have h : ((ofSpecZBaseChangeIso f).inv.app X).hom.hom =
+      (Over.pullbackCompIsoOfEq (specULiftZIsTerminal.hom_ext (f ≫ specULiftZIsTerminal.from S)
+        (specULiftZIsTerminal.from S'))).inv.app X.X := by
+    rw [Over.pullbackCompIsoOfEq_inv_app]
+    exact Over.mapGrpPullbackCompOfEq_inv_app_hom_hom _ _ _
+  exact (congrArg (fun φ ↦ φ.left ≫ _) h).trans
+    (Over.pullbackCompIsoOfEq_inv_app_left_fst_fst _ _)
 
 section Spec
 

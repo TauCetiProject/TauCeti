@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.OfSpecZ
 public import TauCeti.AlgebraicGeometry.GroupScheme.Surjective.Basic
 public import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
-import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.RingTheory.Noetherian.ULift
 
 /-!
@@ -239,15 +238,8 @@ theorem isPullback_diagonalizableBaseChangeMap :
 @[reassoc (attr := simp)]
 theorem diagonalizableBaseChangeMap_diagonalizableFst :
     diagonalizableBaseChangeMap M f ≫ diagonalizableFst S M = diagonalizableFst S' M := by
-  -- `diagonalizableToPullback` is a component of `Over.pullbackCompIsoOfEq`
-  have h : (diagonalizableBaseChangeIso M f).inv.hom.hom =
-      (Over.pullbackCompIsoOfEq (specULiftZIsTerminal.hom_ext (f ≫ specULiftZIsTerminal.from S)
-        (specULiftZIsTerminal.from S'))).inv.app _ := by
-    rw [Over.pullbackCompIsoOfEq_inv_app]
-    exact Over.mapGrpPullbackCompOfEq_inv_app_hom_hom _ _ _
-  have h' : diagonalizableToPullback M f = _ := congrArg (fun φ ↦ φ.left) h
-  rw [← diagonalizableToPullback_fst, Category.assoc, h']
-  exact Over.pullbackCompIsoOfEq_inv_app_left_fst_fst _ _
+  rw [← diagonalizableToPullback_fst, Category.assoc]
+  exact ofSpecZBaseChangeIso_inv_app_left_fst_fst f _
 
 /-- The morphism `D_{S'}(M) ⟶ D_S(M)` carries the multiplication of `D_{S'}(M)` to that of
 `D_S(M)`. -/

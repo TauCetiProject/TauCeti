@@ -22,8 +22,8 @@ no structure exists for another `g`.
 
 A matrix `M ∈ GL_{2g}(ℤ/Nℤ)` changes the basis by precomposition, `α ↦ α ∘ M`, so that the
 `i`-th basis point becomes `∑_j M_{j i} α(e_j)`. This is a right action, recorded as an action
-of the opposite group. Level structures pull back along any base change `T ⟶ S`, compatibly with
-the change of basis.
+of the opposite group. Level structures are transported along isomorphisms of abelian schemes and
+pull back along any base change `T ⟶ S`, compatibly with the change of basis.
 
 ## Main declarations
 
@@ -32,8 +32,11 @@ the change of basis.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.FullLevel`: full level-`N` structures on `A`.
 * `FullLevel.changeBasis`: precomposition by a matrix, a right action of `GL_{2g}(ℤ/Nℤ)`.
 * `FullLevel.pointHom` and `FullLevel.torsionBasis`: the `S`-points of `A` given by `α`, and the
-  basis points `α(e_i)`, which are `N`-torsion (`torsionBasis_zpow`) and transform under a change
-  of basis by the columns of the matrix (`torsionBasis_changeBasis`).
+  basis points `α(e_i)`, which are killed by `N` (`torsionBasis_pow`) and transform under a
+  change of basis by the columns of the matrix (`torsionBasis_changeBasis`).
+* `FullLevel.transport`: the level structure `e ∘ α` on `B` given by an isomorphism `e : A ≅ B` of
+  abelian schemes, whose basis points are the images under `e` of those of `α`
+  (`torsionBasis_transport`).
 * `FullLevel.baseChange`: the pullback of a level structure along `T ⟶ S`, which commutes with
   `changeBasis` (`baseChange_changeBasis`) and whose basis points are the pullbacks of those of
   `α` (`pointHom_baseChange`, `torsionBasis_baseChange`).
@@ -110,6 +113,13 @@ theorem levelGroup_eq_prod {N r : ℕ} [NeZero N] (w : Fin r → ZMod N) :
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [← Pi.single_smul, nsmul_one, ZMod.natCast_zmod_val]
 
+/-- Every element of `(ℤ/Nℤ)^r` is killed by `N`. -/
+theorem levelGroup_pow_eq_one {N r : ℕ} (v : LevelGroup.{u} N r) : v ^ N = 1 := by
+  ext1
+  apply Multiplicative.toAdd.injective
+  funext j
+  simp
+
 variable {S T : Scheme.{u}} (A : AbelianScheme S) [IsCommMonObj A.toOver] (N g : ℕ) [NeZero N]
 
 /-- A full level-`N` structure on the commutative abelian scheme `A / S`: an isomorphism of group
@@ -143,6 +153,7 @@ theorem changeBasis_one (α : FullLevel A N g) : α.changeBasis 1 = α := by
   rw [changeBasis_iso, map_one, MulAut.one_def, constantIso_refl, Iso.refl_trans]
 
 /-- Changing basis by `M` and then by `M'` is changing basis by `M * M'`. -/
+@[simp]
 theorem changeBasis_changeBasis (α : FullLevel A N g) (M M' : GL (Fin (2 * g)) (ZMod N)) :
     (α.changeBasis M).changeBasis M' = α.changeBasis (M * M') := by
   ext1
@@ -181,25 +192,23 @@ theorem pointHom_apply (α : FullLevel A N g) (v : LevelGroup.{u} N (2 * g)) :
 theorem pointHom_changeBasis (α : FullLevel A N g) (M : GL (Fin (2 * g)) (ZMod N))
     (v : LevelGroup.{u} N (2 * g)) :
     (α.changeBasis M).pointHom v = α.pointHom (levelGroupAut N (2 * g) M v) := by
-  rw [pointHom_apply, pointHom_apply, changeBasis_iso, Iso.trans_hom, Grp.comp', Mon.comp_hom',
-    Category.assoc, ← Category.assoc (constantSection S _ v), constantIso_hom,
-    constantSection_comp_constantMap]
-  -- `levelGroupAut N (2 * g) M` and its underlying monoid homomorphism agree by unfolding.
-  rfl
+  simp only [pointHom_apply, changeBasis_iso, Iso.trans_hom, Grp.comp', Mon.comp_hom',
+    Category.assoc, constantIso_hom, constantSection_comp_constantMap_assoc,
+    MulEquiv.coe_toMonoidHom]
 
 /-- The `i`-th basis point `α(e_i)` of `A[N]`, as an `S`-point of `A`. -/
 noncomputable def torsionBasis (α : FullLevel A N g) (i : Fin (2 * g)) : 𝟙_ (Over S) ⟶ A.toOver :=
   α.pointHom ⟨Multiplicative.ofAdd (Pi.single i 1)⟩
 
+/-- The basis points of a level-`N` structure are killed by `N`. -/
+@[simp]
+theorem torsionBasis_pow (α : FullLevel A N g) (i : Fin (2 * g)) : α.torsionBasis i ^ N = 1 := by
+  rw [torsionBasis, ← map_pow, levelGroup_pow_eq_one, map_one]
+
 /-- The basis points of a level-`N` structure are `N`-torsion. -/
 theorem torsionBasis_zpow (α : FullLevel A N g) (i : Fin (2 * g)) :
     α.torsionBasis i ^ (N : ℤ) = 1 := by
-  rw [torsionBasis, ← map_zpow]
-  convert map_one α.pointHom
-  ext1
-  apply Multiplicative.toAdd.injective
-  funext j
-  simp
+  rw [zpow_natCast, torsionBasis_pow]
 
 /-- The point given by a vector `w` is the combination `∏ i, α(e_i) ^ w_i` of the basis points. -/
 theorem pointHom_ofAdd (α : FullLevel A N g) (w : Fin (2 * g) → ZMod N) :
@@ -217,6 +226,73 @@ theorem torsionBasis_changeBasis (α : FullLevel A N g) (M : GL (Fin (2 * g)) (Z
   congr 1
   ext1
   simp only [levelGroupAut_apply_down, toAdd_ofAdd, Matrix.mulVec_single_one, Matrix.col_apply']
+
+/-! ### Transport along isomorphisms of abelian schemes -/
+
+section Transport
+
+variable {B C : AbelianScheme S} [IsCommMonObj B.toOver] [IsCommMonObj C.toOver]
+
+/-- Two level structures agree when their composites with the inclusion `A[N] ⟶ A` agree. -/
+private theorem ext_of_hom_comp_torsionι {α β : FullLevel A N g}
+    (h : α.iso.hom.hom.hom ≫ torsionι (CommGrp.mk A.toOver) N =
+      β.iso.hom.hom.hom ≫ torsionι (CommGrp.mk A.toOver) N) : α = β := by
+  ext1
+  ext1
+  ext1
+  exact (cancel_mono _).1 h
+
+/-- The transport of a level structure along an isomorphism `e : A ≅ B` of abelian schemes: the
+level structure `e ∘ α` on `B`, whose basis points are the images under `e` of those of `α`
+(`torsionBasis_transport`). -/
+noncomputable def transport (α : FullLevel A N g) (e : A ≅ B) : FullLevel B N g :=
+  ⟨α.iso ≪≫ torsionMapIso (CommGrp.mkIso (G := CommGrp.mk A.toOver) (H := CommGrp.mk B.toOver)
+    (toOverFunctor.mapIso e) (one_hom e.hom) (mul_hom e.hom)) N⟩
+
+/-- The isomorphism of `α.transport e` is that of `α` followed by the isomorphism induced by `e`
+on the `N`-torsion. -/
+@[reassoc]
+theorem transport_iso_hom_hom_hom_torsionι (α : FullLevel A N g) (e : A ≅ B) :
+    (α.transport e).iso.hom.hom.hom ≫ torsionι (CommGrp.mk B.toOver) N =
+      α.iso.hom.hom.hom ≫ torsionι (CommGrp.mk A.toOver) N ≫ toOverHom e.hom := by
+  rw [transport, Iso.trans_hom, Grp.comp', Mon.comp_hom', Category.assoc,
+    torsionMapIso_hom_hom_hom, torsionMap_ι]
+  -- The carrier of `CommGrp.mk A.toOver` is `toOverFunctor.obj A` only up to unfolding, so `rw`
+  -- cannot rewrite with `CommGrp.mkIso_hom_hom_hom_hom`; apply it by unification instead.
+  exact _ ≫= _ ≫= CommGrp.mkIso_hom_hom_hom_hom _ _ _
+
+/-- The points of `α.transport e` are the images under `e` of those of `α`. -/
+@[simp]
+theorem pointHom_transport (α : FullLevel A N g) (e : A ≅ B) (v : LevelGroup.{u} N (2 * g)) :
+    (α.transport e).pointHom v = α.pointHom v ≫ toOverHom e.hom := by
+  rw [pointHom_apply, pointHom_apply, transport_iso_hom_hom_hom_torsionι, Category.assoc,
+    Category.assoc]
+
+/-- The basis points of `α.transport e` are the images under `e` of those of `α`. -/
+@[simp]
+theorem torsionBasis_transport (α : FullLevel A N g) (e : A ≅ B) (i : Fin (2 * g)) :
+    (α.transport e).torsionBasis i = α.torsionBasis i ≫ toOverHom e.hom :=
+  pointHom_transport α e _
+
+/-- Transport along the identity does nothing. -/
+@[simp]
+theorem transport_refl (α : FullLevel A N g) : α.transport (Iso.refl A) = α :=
+  ext_of_hom_comp_torsionι <| by
+    rw [transport_iso_hom_hom_hom_torsionι, Iso.refl_hom, toOverHom_id, Category.comp_id]
+
+/-- Transport along a composite isomorphism is the composite of the transports. -/
+theorem transport_trans (α : FullLevel A N g) (e : A ≅ B) (e' : B ≅ C) :
+    α.transport (e ≪≫ e') = (α.transport e).transport e' :=
+  ext_of_hom_comp_torsionι <| by
+    rw [transport_iso_hom_hom_hom_torsionι, transport_iso_hom_hom_hom_torsionι,
+      transport_iso_hom_hom_hom_torsionι_assoc, Iso.trans_hom, toOverHom_comp]
+
+/-- Transport commutes with change of basis. -/
+theorem transport_changeBasis (α : FullLevel A N g) (e : A ≅ B) (M : GL (Fin (2 * g)) (ZMod N)) :
+    (α.changeBasis M).transport e = (α.transport e).changeBasis M :=
+  ext_of_hom_comp_torsionι (by simp [transport_iso_hom_hom_hom_torsionι])
+
+end Transport
 
 /-! ### Base change -/
 
@@ -248,6 +324,7 @@ theorem baseChange_changeBasis (α : FullLevel A N g) (f : T ⟶ S)
 /-- The points of `α.baseChange f` are the pullbacks of those of `α`: under the identification
 `baseChangeSectionMulEquiv` of sections of `A.baseChange f` with points of `A` over `f`, the point
 of `α.baseChange f` given by `v` is that of `α` restricted along `f`. -/
+@[simp]
 theorem pointHom_baseChange (α : FullLevel A N g) (f : T ⟶ S) (v : LevelGroup.{u} N (2 * g)) :
     baseChangeSectionMulEquiv f (Grp.mk A.toOver) ((α.baseChange f).pointHom v) =
       toUnit (Over.mk f) ≫ α.pointHom v := by
@@ -264,6 +341,7 @@ theorem pointHom_baseChange (α : FullLevel A N g) (f : T ⟶ S) (v : LevelGroup
 
 /-- The basis points of `α.baseChange f` are the pullbacks along `f` of the basis points of `α`,
 through the identification `baseChangeSectionMulEquiv`. -/
+@[simp]
 theorem torsionBasis_baseChange (α : FullLevel A N g) (f : T ⟶ S) (i : Fin (2 * g)) :
     baseChangeSectionMulEquiv f (Grp.mk A.toOver) ((α.baseChange f).torsionBasis i) =
       toUnit (Over.mk f) ≫ α.torsionBasis i :=
