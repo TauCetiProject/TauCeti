@@ -52,7 +52,8 @@ open set.
 * `TauCeti.exists_hasFDerivAt_symm_trans`: such a transition map, for `n ≠ 0`, has an invertible
   derivative at each point of its source, which is strict over `ℝ` or `ℂ`
   (`TauCeti.exists_hasStrictFDerivAt_symm_trans`), so the determinant of its derivative is nonzero
-  (`TauCeti.det_fderiv_symm_trans_ne_zero`).
+  (`TauCeti.det_fderiv_symm_trans_ne_zero`), and the inverse of its derivative is `C^m` for
+  `m + 1 ≤ n` (`TauCeti.contDiffAt_ringInverse_fderiv_symm_trans`).
 * `TauCeti.exists_hasFDerivAt_symm_trans_of_mem_atlas`: the same when the first chart is in the
   atlas, which avoids needing `IsManifold` to know that it lies in the maximal atlas; it rests on
   `TauCeti.contDiffAt_of_mem_contDiffGroupoid`.
@@ -355,6 +356,23 @@ theorem exists_hasFDerivAt_symm_trans (hn : n ≠ 0)
     ((contDiffAt_symm_trans_of_mem_maximalAtlas hq hq' hz).differentiableAt hn)
     ((contDiffAt_symm_trans_symm_of_mem_maximalAtlas hq hq'
       ((q.symm.trans q').map_source hz)).differentiableAt hn)
+
+/-- The inverse of the derivative of the transition map `q.symm.trans q'` between two charts of
+the `C^n` maximal atlas is `C^m` at each point of its source, for `m + 1 ≤ n`. -/
+theorem contDiffAt_ringInverse_fderiv_symm_trans [CompleteSpace E] {m : WithTop ℕ∞}
+    (hmn : m + 1 ≤ n) (hq : q ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M)
+    (hq' : q' ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M) {z : E} (hz : z ∈ (q.symm.trans q').source) :
+    ContDiffAt 𝕜 m (fun w ↦ Ring.inverse (fderiv 𝕜 (q.symm.trans q') w)) z := by
+  have hn : n ≠ 0 := by
+    rintro rfl
+    simp at hmn
+  obtain ⟨A, hA⟩ := exists_hasFDerivAt_symm_trans hn hq hq' hz
+  -- `A` is a unit of the ring `E →L[𝕜] E`: its image under `unitsEquiv.symm` coerces back to `A`
+  -- by definition.
+  have h1 : ContDiffAt 𝕜 m Ring.inverse (A : E →L[𝕜] E) :=
+    contDiffAt_ringInverse 𝕜 ((ContinuousLinearEquiv.unitsEquiv 𝕜 E).symm A)
+  rw [← hA.fderiv] at h1
+  exact h1.comp z ((contDiffAt_symm_trans_of_mem_maximalAtlas hq hq' hz).fderiv_right hmn)
 
 /-- The derivative of the transition map `q.symm.trans q'` between two charts of the `C^n` maximal
 atlas, `n ≠ 0`, has nonzero determinant at each point of its source. -/
