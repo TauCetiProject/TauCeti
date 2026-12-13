@@ -34,54 +34,6 @@ namespace TauCeti.GaussianComplexification
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (p ≠ ∞)]
   {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
-instance : StarAddMonoid (GaussianComplexification p X) where
-  star z := equiv.symm (Complexification.conj X (equiv z))
-  star_involutive z := by simp
-  star_add z w := by simp
-
-instance : StarModule ℂ (GaussianComplexification p X) where
-  star_smul c z := by
-    simp only [star, map_smulₛₗ, starRingEnd_apply]
-    rfl
-
-instance : NormedStarGroup (GaussianComplexification p X) where
-  norm_star_le z := by simp [star, norm_def]
-
-omit [Fact (1 ≤ p)] [Fact (p ≠ ∞)] in
-/-- The algebraic identification intertwines the two conjugations. -/
-@[simp] theorem equiv_star (z : GaussianComplexification p X) :
-    equiv (star z) = Complexification.conj X (equiv z) := by simp [star]
-
-/-- The real inclusion is fixed by conjugation. -/
-@[simp] theorem star_ofRealLI (x : X) :
-    star (ofRealLI x : GaussianComplexification p X) = ofRealLI x := by
-  apply equiv.injective
-  simp [star]
-
-/-- A vector is real precisely when conjugation fixes it. -/
-@[simp] theorem isSelfAdjoint_iff_imCLM_eq_zero (z : GaussianComplexification p X) :
-    IsSelfAdjoint z ↔ imCLM z = 0 := by
-  constructor
-  · intro h
-    have hi : -imCLM z = imCLM z := by
-      simpa only [imCLM_apply, equiv_star, Complexification.conj_im] using
-        congrArg imCLM h.star_eq
-    have htwo : (2 : ℝ) • imCLM z = 0 := by
-      rw [two_smul]
-      exact (congrArg (· + imCLM z) hi.symm).trans (neg_add_cancel _)
-    exact (smul_eq_zero.mp htwo).resolve_left two_ne_zero
-  · intro h
-    simp only [imCLM_apply] at h
-    apply ext <;> simp [h]
-
-/-- A self-adjoint Gaussian vector is the inclusion of its real coordinate. -/
-theorem ofRealLI_reCLM_of_isSelfAdjoint {z : GaussianComplexification p X}
-    (hz : IsSelfAdjoint z) : ofRealLI (reCLM z) = z := by
-  apply ext
-  · simp only [reCLM_apply, equiv_ofRealLI, Complexification.ofReal_re]
-  · simpa only [imCLM_apply, equiv_ofRealLI, Complexification.ofReal_im] using
-      ((isSelfAdjoint_iff_imCLM_eq_zero z).mp hz).symm
-
 variable {S : Type*} [MeasurableSpace S] {μ : Measure S}
 
 /-- Pointwise real inclusion gives a self-adjoint Bochner class. -/
@@ -117,7 +69,7 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (p ≠ ∞)]
 
 /-- An operator on Gaussian-valued Bochner spaces has the same norm as any real operator
 with which it intertwines the real inclusions. -/
-theorem norm_eq_of_gaussianReal [SFinite μ] [SFinite ν]
+theorem norm_eq_of_compLp_ofRealLI_comm [SFinite μ] [SFinite ν]
     (T : Lp (GaussianComplexification p X) p μ →L[ℂ]
       Lp (GaussianComplexification p Y) p ν)
     (A : Lp X p μ →L[ℝ] Lp Y p ν)
@@ -158,7 +110,7 @@ theorem existsUnique_real_restriction_of_map_star [SFinite μ] [SFinite ν]
       T ((gaussianReal (p := p)).compLpₗᵢ p μ f) := by
     apply GaussianComplexification.compLp_ofRealLI_reCLM_of_isSelfAdjoint
     exact (hT _).symm.trans (congrArg T (GaussianComplexification.star_compLp_ofRealLI f))
-  refine ⟨A, ⟨hA, (T.norm_eq_of_gaussianReal A (fun f ↦ (hA f).symm)).symm⟩, ?_⟩
+  refine ⟨A, ⟨hA, (T.norm_eq_of_compLp_ofRealLI_comm A (fun f ↦ (hA f).symm)).symm⟩, ?_⟩
   intro B hB
   apply ContinuousLinearMap.ext
   intro f

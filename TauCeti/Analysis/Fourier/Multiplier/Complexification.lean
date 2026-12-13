@@ -17,10 +17,10 @@ Banach space restricts to a unique real operator, with exactly the same operator
 The realization is specified on the full inverse Fourier image of integrable frequency data;
 no smoothness, reflexivity or separability assumption is needed.
 
-`FourierMultiplierBound.exists_real_extension` constructs the complex realization and its real
-restriction from a core estimate. The real restriction is characterized on every real `Lᵖ`
-input by the isometric inclusion into the Gaussian complexification. Thus quantitative
-multiplier estimates pass to real targets without changing constants.
+`FourierMultiplierBound.exists_extension_and_real_restriction` constructs the complex
+realization and its real restriction from a core estimate. The real restriction is characterized
+on every real `Lᵖ` input by the isometric inclusion into the Gaussian complexification. Thus
+quantitative multiplier estimates pass to real targets without changing constants.
 
 ## References
 
@@ -69,7 +69,7 @@ namespace TauCeti
 /-- A multiplier core estimate for a conjugate-symmetric scalar symbol gives bounded complex
 and real realizations with identical operator norms. The complex realization acts on the full
 inverse Fourier core, and its restriction determines the real realization on every input. -/
-theorem FourierMultiplierBound.exists_real_extension {C : ℝ≥0}
+theorem FourierMultiplierBound.exists_extension_and_real_restriction {C : ℝ≥0}
     (h : FourierMultiplierBound p
       (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ (GaussianComplexification p X)) C)
     (hm : ∀ᵐ ξ ∂volume, m (-ξ) = star (m ξ)) :
