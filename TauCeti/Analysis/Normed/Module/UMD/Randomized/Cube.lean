@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
 public import TauCeti.Probability.Martingale.PaleyWalsh.Randomized
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Optimal randomized bounds on finite sign cubes
@@ -183,6 +184,29 @@ one at every nonzero exponent. -/
 theorem one_le_betaCubeRandom [NontrivialTopology E] (hp : p ≠ 0) (upper : Bool) :
     1 ≤ betaCubeRandom E upper p :=
   le_betaCubeRandom_iff.mpr fun _ h ↦ by exact_mod_cast h.one_le hp
+
+/-- A linear isometric embedding pulls either dyadic randomized bound back to its source. -/
+theorem CubeRandomBound.of_linearIsometry {𝕜 F G : Type*} [NormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+    (h : CubeRandomBound G upper p C) (T : F →ₗᵢ[𝕜] G) :
+    CubeRandomBound F upper p C := by
+  intro n v
+  have hmap (i : Fin n) :
+      paleyWalshIncrement (finiteWordBits n) (fun k a ↦ T (v k a)) i =
+        (fun ω ↦ T (paleyWalshIncrement (finiteWordBits n) v i ω)) := by
+    funext ω
+    simp only [paleyWalshIncrement_apply]
+    split <;> simp
+  have hsum : (fun ω ↦ ∑ i : Fin n,
+      T (paleyWalshIncrement (finiteWordBits n) v i ω)) =
+      (fun ω ↦ T (∑ i : Fin n, paleyWalshIncrement (finiteWordBits n) v i ω)) := by
+    funext ω
+    simp only [map_sum]
+  have ht := h n (fun k a ↦ T (v k a))
+  dsimp only at ht ⊢
+  simp_rw [hmap] at ht
+  rw [T.rademacherELpNorm_comp, hsum, T.eLpNorm_comp] at ht
+  exact ht
 
 section Scalar
 
