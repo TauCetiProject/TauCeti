@@ -8,11 +8,11 @@ module
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 
 /-!
-# Comparing finite measures on a generating algebra
+# Measure domination on a generating algebra
 
-A uniform domination bound on cylinder events extends to the whole product σ-algebra.
-The general principle is that one can approximate each measurable set simultaneously for
-both measures, using the sum of the measures to control the error.
+If a finite measure dominates another measure on a generating set algebra, it dominates
+it on the entire σ-algebra. The proof approximates each measurable set by a set in the
+algebra, using the sum of the two measures to control both approximation errors.
 -/
 
 open scoped ENNReal symmDiff
