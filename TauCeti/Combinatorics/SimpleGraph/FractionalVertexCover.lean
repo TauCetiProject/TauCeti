@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.VertexCover
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.Analysis.Convex.KreinMilman
+import Mathlib.Topology.Instances.Matrix
 
 /-!
 # Fractional vertex covers: half-integrality and persistency
@@ -277,11 +278,10 @@ theorem exists_half_integral_minimizer [Finite V] {w : V → ℝ} (hw : ∀ v, 0
     ∃ x ∈ G.fractionalVertexCovers, (∀ v, x v = 0 ∨ x v = 1 / 2 ∨ x v = 1) ∧
       ∀ y ∈ G.fractionalVertexCovers, ∑ᶠ v, w v * x v ≤ ∑ᶠ v, w v * y v := by
   have := Fintype.ofFinite V
-  simp only [finsum_eq_sum_of_fintype]
-  -- The weight is the continuous linear function `y ↦ w ⬝ᵥ y`.
+  -- Write the weight as the continuous linear function `y ↦ w ⬝ᵥ y`.
+  simp only [finsum_eq_sum_of_fintype, ← dotProduct.eq_1]
   set W : (V → ℝ) → ℝ := (w ⬝ᵥ ·)
-  have hWc : Continuous W :=
-    continuous_finsetSum _ fun v _ ↦ continuous_const.mul (continuous_apply v)
+  have hWc : Continuous W := continuous_const.dotProduct continuous_id
   have hWadd (y z : V → ℝ) (s : ℝ) : W (y + s • z) = W y + s * W z := by
     simp only [W, dotProduct_add, dotProduct_smul, smul_eq_mul]
   -- Minimize over the compact set `K` of fractional vertex covers with values at most `1`.
@@ -314,8 +314,7 @@ theorem exists_half_integral_minimizer [Finite V] {w : V → ℝ} (hw : ∀ v, 0
   have hyK : y ⊓ 1 ∈ K :=
     ⟨inf_one_mem_fractionalVertexCovers hy, fun v ↦ le_min (hy.1 v) zero_le_one,
       fun _ ↦ min_le_right _ _⟩
-  have hle : W (y ⊓ 1) ≤ W y :=
-    Finset.sum_le_sum fun v _ ↦ mul_le_mul_of_nonneg_left (min_le_left _ _) (hw v)
+  have hle : W (y ⊓ 1) ≤ W y := dotProduct_le_dotProduct_of_nonneg_left inf_le_left hw
   exact hzW.trans ((hmin hyK).trans hle)
 
 /-! ### Persistency -/
@@ -372,7 +371,7 @@ weigh at most as much as the vertices of value below `1/2` in `D`: otherwise mov
 towards the indicator function of `D` on these vertices would lower its weight. -/
 private theorem dotProduct_indicator_le_of_forall_le [Fintype V] {w : V → ℝ} {D : Set V}
     (hD : G.IsVertexCover D) (hx : x ∈ G.fractionalVertexCovers)
-    (hopt : ∀ y ∈ G.fractionalVertexCovers, ∑ v, w v * x v ≤ ∑ v, w v * y v) :
+    (hopt : ∀ y ∈ G.fractionalVertexCovers, w ⬝ᵥ x ≤ w ⬝ᵥ y) :
     w ⬝ᵥ ({v | 1 / 2 < x v} \ D).indicator 1 ≤ w ⬝ᵥ ({v | x v < 1 / 2} ∩ D).indicator 1 := by
   by_contra hlt
   rw [not_le] at hlt
@@ -426,7 +425,7 @@ theorem exists_isVertexCover_between [Finite V] (w : V → ℝ)
     rw [finsum_mem_def, finsum_eq_sum_of_fintype, dotProduct]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
     by_cases hv : v ∈ S <;> simp [hv]
-  simp only [hS, finsum_eq_sum_of_fintype] at hopt ⊢
+  simp only [hS, finsum_eq_sum_of_fintype, ← dotProduct.eq_1] at hopt ⊢
   -- Start from a vertex cover `D` of least weight.
   obtain ⟨D, hD, hDmin⟩ := Set.exists_min_image {D : Set V | G.IsVertexCover D}
     (fun D ↦ w ⬝ᵥ D.indicator 1) (Set.toFinite _) ⟨univ, isVertexCover_univ⟩
