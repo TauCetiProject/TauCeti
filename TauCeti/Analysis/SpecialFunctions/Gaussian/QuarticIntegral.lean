@@ -76,30 +76,11 @@ theorem quarticCoefficient_def (n : ℕ) (j : ℂ) :
       ∫ t : ℝ, (t : ℂ) ^ (4 * n) * cexp (-(t : ℂ) ^ 2 / 2 + j * t) :=
   (rfl)
 
-/-- The real part of the Gaussian exponent with a complex linear term. -/
-private theorem re_neg_sq_div_two_add_mul (j : ℂ) (t : ℝ) :
-    (-(t : ℂ) ^ 2 / 2 + j * t).re = -t ^ 2 / 2 + j.re * t := by
-  rw [show (t : ℂ) ^ 2 = ((t ^ 2 : ℝ) : ℂ) by push_cast; rfl]
-  simp only [add_re, neg_re, div_ofNat_re, re_mul_ofReal, ofReal_re]
-
 /-- The real part of the quartic exponent. -/
 private theorem re_quartic_exponent (j g : ℂ) (t : ℝ) :
     (-(t : ℂ) ^ 2 / 2 - g * (t : ℂ) ^ 4 / 24 + j * t).re =
       -t ^ 2 / 2 - g.re * t ^ 4 / 24 + j.re * t := by
-  rw [show (t : ℂ) ^ 2 = ((t ^ 2 : ℝ) : ℂ) by push_cast; rfl,
-    show (t : ℂ) ^ 4 = ((t ^ 4 : ℝ) : ℂ) by push_cast; rfl]
-  simp only [add_re, sub_re, neg_re, div_ofNat_re, mul_re, ofReal_re, ofReal_im, mul_zero,
-    sub_zero]
-
-/-- The Gaussian `exp(-φ² / 2 + j φ)` with a complex linear term, times a monomial, is integrable;
-this is `TauCeti.integrable_pow_mul_cexp_neg_sq_div_two_sub_I_mul` at the frequency `I * j`. -/
-private theorem integrable_pow_mul_cexp_neg_sq_div_two_add_mul (k : ℕ) (j : ℂ) :
-    Integrable fun t : ℝ ↦ (t : ℂ) ^ k * cexp (-(t : ℂ) ^ 2 / 2 + j * t) := by
-  refine (integrable_pow_mul_cexp_neg_sq_div_two_sub_I_mul k (I * j)).congr
-    (ae_of_all _ fun t ↦ ?_)
-  simp only
-  congr 2
-  linear_combination (-(j * t)) * I_sq
+  simp only [← ofReal_pow, add_re, sub_re, neg_re, div_ofNat_re, re_mul_ofReal, ofReal_re]
 
 /-- The quartic integrand is integrable for every source `j` when `0 ≤ re g`. -/
 theorem integrable_cexp_quartic {g : ℂ} (hg : 0 ≤ g.re) (j : ℂ) :
@@ -154,6 +135,7 @@ theorem quarticIntegral_zero_right (j : ℂ) :
     ring_nf
   rw [quarticIntegral_def, hint, h]
   have hπ : (Real.pi : ℂ) / -(-1 / 2) = ((2 * Real.pi : ℝ) : ℂ) := by push_cast; ring
+  -- write the exponent `1 / 2` as a real cast, so that `ofReal_cpow` turns the power into `√(2π)`
   rw [hπ, show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by push_cast; rfl,
     ← ofReal_cpow (by positivity), ← Real.sqrt_eq_rpow]
   congr 2
@@ -167,9 +149,14 @@ private theorem quarticCoefficient_mul_pow (n : ℕ) (j g : ℂ) :
   rw [quarticCoefficient_def, mul_comm, ← mul_assoc, ← integral_const_mul]
   congr 1
   ext t
+  -- `ring` does not expand an `n`-th power, so split `(-(g φ⁴ / 24))ⁿ` into factors first
   rw [pow_mul, show -(g * (t : ℂ) ^ 4 / 24) = -1 / 24 * g * (t : ℂ) ^ 4 by ring, mul_pow, mul_pow,
     div_pow]
   ring
+
+/-- The norm of the real power `φ^(4N)`, viewed in `ℂ`, is `φ^(4N)`, the exponent being even. -/
+private theorem norm_ofReal_pow_four_mul (t : ℝ) (N : ℕ) : ‖(t : ℂ) ^ (4 * N)‖ = t ^ (4 * N) := by
+  simp [pow_mul, Even.pow_abs ⟨2, rfl⟩]
 
 /-- The pointwise remainder bound behind `TauCeti.norm_quarticIntegral_sub_sum_le`: for
 `0 ≤ re g` the Taylor remainder of `exp(-g φ⁴ / 24)` after `N` terms, times `exp(-φ² / 2 + j φ)`,
@@ -180,13 +167,10 @@ private theorem norm_exp_sub_sum_mul_cexp_le {g : ℂ} (hg : 0 ≤ g.re) (j : �
         cexp (-(t : ℂ) ^ 2 / 2 + j * t)‖ ≤
       ‖g‖ ^ N / (24 ^ N * (N ! : ℝ)) * (t ^ (4 * N) * Real.exp (-t ^ 2 / 2 + j.re * t)) := by
   have hre : (-(g * (t : ℂ) ^ 4 / 24)).re ≤ 0 := by
-    rw [show (t : ℂ) ^ 4 = ((t ^ 4 : ℝ) : ℂ) by push_cast; rfl, neg_re, div_ofNat_re,
-      re_mul_ofReal, neg_nonpos]
+    simp only [← ofReal_pow, neg_re, div_ofNat_re, re_mul_ofReal, neg_nonpos]
     positivity
   have hx : ‖-(g * (t : ℂ) ^ 4 / 24)‖ ^ N = ‖g‖ ^ N * t ^ (4 * N) / 24 ^ N := by
-    rw [norm_neg, norm_div, norm_mul, norm_pow, norm_real, Real.norm_eq_abs, Complex.norm_ofNat,
-      pow_abs, abs_of_nonneg (by positivity : (0 : ℝ) ≤ t ^ 4), div_pow, mul_pow, ← pow_mul,
-      mul_comm 4 N]
+    simp [norm_pow, pow_mul, ← mul_pow, div_pow, Even.pow_abs ⟨2, rfl⟩]
   rw [norm_mul]
   calc _ ≤ ‖-(g * (t : ℂ) ^ 4 / 24)‖ ^ N / (N ! : ℝ) * ‖cexp (-(t : ℂ) ^ 2 / 2 + j * t)‖ :=
         mul_le_mul_of_nonneg_right (Complex.norm_exp_sub_sum_range_le_of_re_nonpos _ N hre)
@@ -210,6 +194,7 @@ theorem norm_quarticIntegral_sub_sum_le (j g : ℂ) (hg : 0 ≤ g.re) (N : ℕ) 
   have hterm (n : ℕ) : Integrable fun t : ℝ ↦ (-x t) ^ n / (n ! : ℂ) * E t := by
     refine ((hE (4 * n)).const_mul ((-g / 24) ^ n / (n ! : ℂ))).congr (ae_of_all _ fun t ↦ ?_)
     simp only [x]
+    -- as in `quarticCoefficient_mul_pow`, split the `n`-th power into factors before `ring`
     rw [pow_mul, show -(g * (t : ℂ) ^ 4 / 24) = -g / 24 * (t : ℂ) ^ 4 by ring, mul_pow]
     ring
   -- the difference is the integral of the Taylor remainder of `exp(-x)` against `E`
@@ -227,12 +212,16 @@ theorem norm_quarticIntegral_sub_sum_le (j g : ℂ) (hg : 0 ≤ g.re) (N : ℕ) 
       ring_nf
   have hint : Integrable fun t : ℝ ↦ t ^ (4 * N) * Real.exp (-t ^ 2 / 2 + j.re * t) := by
     refine (hE (4 * N)).norm.congr (ae_of_all _ fun t ↦ ?_)
-    simp only [E]
-    rw [norm_mul, norm_pow, norm_real, Real.norm_eq_abs, norm_exp, re_neg_sq_div_two_add_mul,
-      pow_mul, pow_abs, abs_of_nonneg (by positivity : (0 : ℝ) ≤ t ^ 4), ← pow_mul]
+    simp only [E, norm_mul, norm_ofReal_pow_four_mul, norm_exp, re_neg_sq_div_two_add_mul]
   rw [hdiff, ← integral_const_mul]
   exact norm_integral_le_of_norm_le (hint.const_mul _)
     (ae_of_all _ (norm_exp_sub_sum_mul_cexp_le hg j N))
+
+/-- The `4n`-th moment of the standard Gaussian weight is `√(2π) (4n - 1)‼`. -/
+private theorem integral_pow_four_mul_mul_exp_neg_sq_div_two (n : ℕ) :
+    ∫ t : ℝ, t ^ (4 * n) * Real.exp (-t ^ 2 / 2) =
+      Real.sqrt (2 * Real.pi) * ((4 * n - 1)‼ : ℝ) := by
+  simpa [← mul_assoc] using integral_pow_two_mul_mul_exp_neg_sq_div_two (2 * n)
 
 /-- At zero source the perturbative coefficients are
 `aₙ(0) = (-1)ⁿ √(2π) (4n - 1)‼ / (24ⁿ n!)`, the Gaussian moment `∫ φ⁴ⁿ exp(-φ² / 2) dφ` being
@@ -241,8 +230,6 @@ theorem norm_quarticIntegral_sub_sum_le (j g : ℂ) (hg : 0 ≤ g.re) (N : ℕ) 
 theorem quarticCoefficient_zero_right (n : ℕ) :
     quarticCoefficient n 0 =
       (-1) ^ n * Real.sqrt (2 * Real.pi) * ((4 * n - 1)‼ : ℂ) / (24 ^ n * (n ! : ℂ)) := by
-  have hmom := integral_pow_two_mul_mul_exp_neg_sq_div_two (2 * n)
-  rw [← mul_assoc, show 2 * 2 * n = 4 * n by ring] at hmom
   have hint : (∫ t : ℝ, (t : ℂ) ^ (4 * n) * cexp (-(t : ℂ) ^ 2 / 2 + 0 * t)) =
       ((∫ t : ℝ, t ^ (4 * n) * Real.exp (-t ^ 2 / 2) : ℝ) : ℂ) := by
     rw [← integral_complex_ofReal]
@@ -250,7 +237,7 @@ theorem quarticCoefficient_zero_right (n : ℕ) :
     ext t
     push_cast
     ring_nf
-  rw [quarticCoefficient_def, hint, hmom]
+  rw [quarticCoefficient_def, hint, integral_pow_four_mul_mul_exp_neg_sq_div_two]
   push_cast
   ring
 
@@ -260,9 +247,7 @@ theorem norm_quarticIntegral_zero_sub_sum_le {g : ℂ} (hg : 0 ≤ g.re) (N : �
     ‖quarticIntegral 0 g - ∑ n ∈ range N, quarticCoefficient n 0 * g ^ n‖ ≤
       Real.sqrt (2 * Real.pi) * ((4 * N - 1)‼ : ℝ) / (24 ^ N * (N ! : ℝ)) * ‖g‖ ^ N := by
   have h := norm_quarticIntegral_sub_sum_le 0 g hg N
-  have hmom := integral_pow_two_mul_mul_exp_neg_sq_div_two (2 * N)
-  rw [← mul_assoc, show 2 * 2 * N = 4 * N by ring] at hmom
-  simp only [zero_re, zero_mul, add_zero, hmom] at h
+  simp only [zero_re, zero_mul, add_zero, integral_pow_four_mul_mul_exp_neg_sq_div_two] at h
   refine h.trans_eq ?_
   ring
 
@@ -273,6 +258,7 @@ private theorem doubleFactorial_div_succ (n : ℕ) :
       ((4 * n - 1)‼ : ℝ) / (24 ^ n * (n ! : ℝ)) *
         ((4 * n + 1) * (4 * n + 3) / (24 * (n + 1))) := by
   have h : (4 * (n + 1) - 1)‼ = (4 * n + 3) * ((4 * n + 1) * (4 * n - 1)‼) := by
+    -- `Nat.doubleFactorial_add_two` needs the argument in the form `_ + 2`
     rw [show 4 * (n + 1) - 1 = 4 * n + 1 + 2 by omega, Nat.doubleFactorial_add_two,
       Nat.doubleFactorial_add_one]
   rw [h, Nat.factorial_succ]
@@ -289,10 +275,9 @@ theorem not_summable_quarticCoefficient_zero_mul_pow {g : ℂ} (hg : g ≠ 0) :
     ¬Summable fun n ↦ quarticCoefficient n 0 * g ^ n := by
   have hnorm (n : ℕ) : ‖quarticCoefficient n 0 * g ^ n‖ =
       Real.sqrt (2 * Real.pi) * (((4 * n - 1)‼ : ℝ) / (24 ^ n * (n ! : ℝ))) * ‖g‖ ^ n := by
-    rw [quarticCoefficient_zero_right, norm_mul, norm_div, norm_mul, norm_mul, norm_pow,
-      norm_neg, norm_one, one_pow, one_mul, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
-      norm_mul, norm_pow, Complex.norm_ofNat, Complex.norm_natCast, Complex.norm_natCast,
-      norm_pow]
+    simp only [quarticCoefficient_zero_right, norm_mul, norm_div, norm_pow, norm_neg, norm_one,
+      one_pow, one_mul, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), Complex.norm_ofNat,
+      Complex.norm_natCast]
     ring
   have hg0 : 0 < ‖g‖ := norm_pos_iff.mpr hg
   refine not_summable_of_ratio_norm_eventually_ge (r := 2) one_lt_two
