@@ -9,7 +9,6 @@ public import TauCeti.Probability.Malliavin.Chaos
 public import TauCeti.Probability.Malliavin.Exponential
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
-import TauCeti.RingTheory.Polynomial.Hermite.GeneratingFunction
 
 /-!
 # The Wiener–Itô chaos decomposition
@@ -28,11 +27,8 @@ orthogonality of the chaoses.
 
 ## Main results
 
-* `TauCeti.hasSum_wickPower_div_factorial`: `∑ₙ :W(h)ⁿ: / n! = exp (W h - ‖h‖² / 2)` pointwise,
-  for `‖h‖ ≠ 0`.
-* `TauCeti.IsIsonormal.ae_hasSum_wickPower_div_factorial`: the same identity almost surely, for
-  every `h`.
-* `TauCeti.IsIsonormal.hasSum_toL2_wickPower_div_factorial`: the same series converges in `L²(P)`.
+* `TauCeti.IsIsonormal.hasSum_toL2_wickPower_div_factorial`: the series `∑ₙ :W(h)ⁿ: / n!`
+  converges in `L²(P)` to `exp (W h - ‖h‖² / 2)`.
 * `TauCeti.IsIsonormal.closure_iSup_wienerChaos`: **the Wiener–Itô decomposition**, the chaoses
   span a dense subspace of `gaussianL2 W P`.
 * `TauCeti.IsIsonormal.hasSum_chaosProj`: every `F ∈ gaussianL2 W P` is the sum of its chaos
@@ -55,35 +51,9 @@ namespace TauCeti
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-section Norm
-
-variable {H : Type*} [Norm H]
-
-/-- **The generating function of the Wick powers.** At an index of nonzero norm,
-`∑ₙ :W(h)ⁿ: / n! = exp (W h - ‖h‖² / 2)` at every point. -/
-theorem hasSum_wickPower_div_factorial (W : H → Ω → ℝ) {h : H} (hh : ‖h‖ ≠ 0) (ω : Ω) :
-    HasSum (fun n ↦ wickPower W n h ω / n !) (Real.exp (W h ω - ‖h‖ ^ 2 / 2)) := by
-  have hx : W h ω / ‖h‖ * ‖h‖ = W h ω := div_mul_cancel₀ _ hh
-  convert Polynomial.hasSum_hermite_generating_function_real (W h ω / ‖h‖) ‖h‖ using 2 with n
-  · rw [wickPower_eq_mul_hermite, mul_comm]
-  · rw [hx]
-
-end Norm
-
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
 
 namespace IsIsonormal
-
-/-- For an isonormal process, `∑ₙ :W(h)ⁿ: / n! = exp (W h - ‖h‖² / 2)` almost surely, for every
-`h`; at `h = 0` this uses `W 0 = 0` almost surely. -/
-theorem ae_hasSum_wickPower_div_factorial (hW : IsIsonormal W P) (h : H) :
-    ∀ᵐ ω ∂P, HasSum (fun n ↦ wickPower W n h ω / n !) (Real.exp (W h ω - ‖h‖ ^ 2 / 2)) := by
-  rcases eq_or_ne h 0 with rfl | hh
-  · filter_upwards [hW.ae_eq_zero] with ω hω
-    simp only [wickPower_of_norm_eq_zero W _ norm_zero, hω, Pi.zero_apply, norm_zero]
-    rw [show Real.exp (0 - 0 ^ 2 / 2) = 0 ^ 0 / ((0 ! : ℕ) : ℝ) by simp]
-    exact hasSum_single 0 fun n hn ↦ by simp [hn]
-  · exact .of_forall (hasSum_wickPower_div_factorial W (norm_ne_zero_iff.2 hh))
 
 /-- **The exponential as a chaos series.** For an isonormal process, the series
 `∑ₙ :W(h)ⁿ: / n!` converges in `L²(P)` to the class of `exp (W h - ‖h‖² / 2)`. Its terms lie in
