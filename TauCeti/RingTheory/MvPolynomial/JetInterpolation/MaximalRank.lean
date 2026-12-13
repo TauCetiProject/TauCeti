@@ -48,9 +48,10 @@ given rank attains it over every field of characteristic zero.
 * `TauCeti.exists_injective_firstJetMap_injective_of_card_le`: distinct points with injective
   first-jet map give such points in every larger number.
 * `TauCeti.exists_injective_rank_firstJetMatrix_eq_min`,
-  `TauCeti.exists_injective_rank_firstJetMatrix_eq_min_of_critical`: maximal rank for every
-  number of distinct points follows from a well-poised configuration and an injective one whose
-  sizes differ by at most one, in particular from maximal rank at the two critical counts.
+  `TauCeti.exists_injective_rank_firstJetMatrix_eq_min_of_critical`: when `σ → k` is infinite,
+  maximal rank for every number of distinct points follows from a well-poised configuration and an
+  injective one whose sizes differ by at most one, in particular from maximal rank at the two
+  critical counts.
 
 ## References
 
@@ -130,9 +131,10 @@ theorem rank_firstJetMatrix_eq_min_iff [Fintype ι] [Fintype σ] :
   generalize Fintype.card ι * (Fintype.card σ + 1) = M at hle ⊢
   omega
 
-/-- **Maximal rank for every number of points.** Over a field, suppose there are well-poised
-points `P₀` and points `P₁` with injective first-jet map in degree `d`, and that `P₁` has at most
-one point more than `P₀`. Then for every number `card ι` of points there are distinct points of
+/-- **Maximal rank for every number of points.** Over a field `k` such that `σ → k` is infinite
+(e.g. an infinite field with `σ` nonempty), suppose there are well-poised points `P₀` and points
+`P₁` with injective first-jet map in degree `d`, and that `P₁` has at most one point more than
+`P₀`. Then for every number `card ι` of points there are distinct points of
 maximal rank `min ((d + card σ).choose (card σ)) (card ι * (card σ + 1))`: a subfamily of `P₀` if
 `card ι ≤ card ι₀`, and an enlargement of the set of points of `P₁` otherwise. -/
 theorem exists_injective_rank_firstJetMatrix_eq_min [Infinite (σ → k)] [Fintype σ]
@@ -149,11 +151,12 @@ theorem exists_injective_rank_firstJetMatrix_eq_min [Infinite (σ → k)] [Finty
       exists_injective_firstJetMap_injective_of_card_le (κ := ι) hinj (by omega)
     exact ⟨P, hP, rank_firstJetMatrix_eq_min_iff.2 (.inr hPinj)⟩
 
-/-- **The critical counts suffice.** Over a field, write `r = card σ` and
-`N = (d + r).choose r`. If for both critical counts `q`, namely `⌊N / (r + 1)⌋` and
-`⌈N / (r + 1)⌉`, which are the `q` with `N < (q + 1) (r + 1)` and `q (r + 1) < N + (r + 1)`,
-there are `q` points whose first-jet matrix in degree `d` has maximal rank `min N (q (r + 1))`,
-then for every number `card ι` of points there are distinct such points. -/
+/-- **The critical counts suffice.** Over a field `k` such that `σ → k` is infinite (e.g. an
+infinite field with `σ` nonempty), write `r = card σ` and `N = (d + r).choose r`. If for both
+critical counts `q`, namely `⌊N / (r + 1)⌋` and `⌈N / (r + 1)⌉`, which are the `q` with
+`N < (q + 1) (r + 1)` and `q (r + 1) < N + (r + 1)`, there are `q` points whose first-jet matrix
+in degree `d` has maximal rank `min N (q (r + 1))`, then for every number `card ι` of points there
+are distinct such points. -/
 theorem exists_injective_rank_firstJetMatrix_eq_min_of_critical [Infinite (σ → k)] [Fintype σ]
     (h : ∀ q : ℕ, (d + Fintype.card σ).choose (Fintype.card σ) < (q + 1) * (Fintype.card σ + 1) →
       q * (Fintype.card σ + 1) <
