@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Operator
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.BoundedMeanOscillation
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -114,12 +115,6 @@ private theorem compl_ball_subset {x c : V} {ρ : ℝ} (hx : x ∈ ball c (ρ / 
   simp only [mem_compl_iff, mem_ball, not_lt] at hy
   rw [mem_ofPred]
   linarith
-
-/-- `T (f₁ - f₂) = T f₁ - T f₂` almost everywhere, as functions. -/
-private theorem coeFn_apply_sub (T : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V))
-    (f₁ f₂ : Lp F 2 (volume : Measure V)) : ⇑(T (f₁ - f₂)) =ᵐ[volume] ⇑(T f₁) - ⇑(T f₂) := by
-  rw [map_sub]
-  exact Lp.coeFn_sub _ _
 
 omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 /-- Neither `x` nor `x'` lies in the region `dist y x' > 2 dist x x'` of Hörmander's condition. -/
@@ -234,7 +229,7 @@ private theorem exists_ae_sub_eq (h : HasStandardKernel T K C δ) (hf : MemLp f 
   have hvan : ∀ᵐ y, y ∈ ball p ρ ∩ ball p' ρ' → (f₁ - f₂) y = 0 := by
     filter_upwards [hd] with y hy hyU
     rw [hy, indicator_of_mem hyU.1, indicator_of_mem hyU.2, sub_self]
-  filter_upwards [h.ae_apply_eq_integral_of_isOpen (f₁ - f₂) hU hvan, coeFn_apply_sub T f₁ f₂]
+  filter_upwards [h.ae_apply_eq_integral_of_isOpen (f₁ - f₂) hU hvan, Lp.coeFn_map_sub T f₁ f₂]
     with x hx hTx hxp hxp'
   have hxU : x ∈ ball p ρ ∩ ball p' ρ' :=
     ⟨ball_subset_ball (by linarith [mem_ball.1 hxp, dist_nonneg (x := x) (y := p)]) hxp,
@@ -261,9 +256,9 @@ private theorem exists_ae_sub_eq (h : HasStandardKernel T K C δ) (hf : MemLp f 
         · simp [hyB, hyB']
         · simp [hyB, hyB', sub_smul]
         · -- Off `B(p, ρ)` and on `B(p', ρ')`, both sides are `-K p y • f y`.
-          simp only [hyB, hyB', not_false_eq_true, not_true_eq_false, mem_compl_iff,
-            indicator_of_mem, indicator_of_notMem, zero_sub, sub_zero, smul_neg, sub_smul]
-          abel
+          simp only [indicator_of_notMem hyB, indicator_of_mem hyB',
+            indicator_of_mem (mem_compl hyB), indicator_of_notMem (notMem_compl_iff.2 hyB')]
+          module
         · simp [hyB, hyB', sub_smul]
 
 /-- **Calderón–Zygmund operators extend to essentially bounded functions.** If `T` has a standard
@@ -343,7 +338,7 @@ theorem isApplyModConst_apply (h : HasStandardKernel T K C δ) (f : Lp F 2 (volu
     exact (h.integrable_smul_of_isOpen isOpen_ball hvan hz).congr (hsmul z)
   rw [ae_restrict_iff' measurableSet_ball]
   filter_upwards [h.ae_apply_eq_integral_of_isOpen (f - f₁) isOpen_ball hvan,
-    coeFn_apply_sub T f f₁] with x hx hTx hxB
+    Lp.coeFn_map_sub T f f₁] with x hx hTx hxB
   have hρ : 0 < ρ := by linarith [mem_ball.1 hxB, dist_nonneg (x := x) (y := c)]
   have hxρ : x ∈ ball c ρ := ball_subset_ball (by linarith) hxB
   calc T f x = T f₁ x + T (f - f₁) x := by
@@ -573,7 +568,8 @@ theorem bmoSeminorm_le (h : HasStandardKernel T K C δ) (f : Lp F 2 (volume : Me
   · exact (h.isApplyModConst_apply f).bmoSeminorm_le h hf.lt_top
   -- For `f ∉ L^∞` the bound is `∞`, unless `T = 0`, when `T f = 0`.
   rcases eq_or_ne ‖T‖ₑ 0 with hT | hT
-  · rw [(nnNorm_eq_zero (a := T)).1 (ENNReal.coe_eq_zero.1 hT), zero_apply,
+  · rw [eNorm_eq_nnNorm, ENNReal.coe_eq_zero] at hT
+    rw [(nnNorm_eq_zero (a := T)).1 hT, zero_apply,
       bmoSeminorm_congr_ae (Lp.coeFn_zero ..), bmoSeminorm_zero]
     exact zero_le
   · rw [hf, ENNReal.mul_top (by simp [hT])]
