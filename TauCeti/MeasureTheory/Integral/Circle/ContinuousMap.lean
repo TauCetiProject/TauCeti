@@ -83,7 +83,8 @@ theorem norm_circleIntegralCLM_le (c : ℂ) (R : ℝ) :
   positivity
 
 /-- For a nontrivial complete codomain, the operator norm of circle integration equals the
-circumference `2 * π * |R|`. -/
+circumference `2 * π * |R|`. For `R ≠ 0`, the boundary function `z ↦ (z - c)⁻¹ • v` with
+`‖v‖ = |R|` has norm one and attains the bound. -/
 theorem norm_circleIntegralCLM [CompleteSpace E] [Nontrivial E] (c : ℂ) (R : ℝ) :
     ‖circleIntegralCLM (E := E) c R‖ = 2 * π * |R| := by
   refine le_antisymm (norm_circleIntegralCLM_le c R) ?_
@@ -145,7 +146,13 @@ theorem map_circleIntegralCLM (L : E →L[ℂ] F) (c : ℂ) (R : ℝ) (f : C(sph
 /-- Circle integration commutes with postcomposition by a continuous complex linear map. -/
 theorem comp_circleIntegralCLM (L : E →L[ℂ] F) (c : ℂ) (R : ℝ) :
     L.comp (circleIntegralCLM c R) =
-      (circleIntegralCLM c R).comp (L.compLeftContinuous ℂ (sphere c |R|)) :=
-  ContinuousLinearMap.ext (L.map_circleIntegralCLM c R)
+      (circleIntegralCLM c R).comp (L.compLeftContinuous ℂ (sphere c |R|)) := by
+  ext f : 1
+  have hcomp := (compLeftContinuous_apply ℂ _ L f).trans
+    (AddMonoidHom.compLeftContinuous_apply _ L.toLinearMap.toAddMonoidHom L.continuous f)
+  rw [comp_apply, comp_apply, map_circleIntegralCLM, hcomp]
+  apply congrArg (circleIntegralCLM c R)
+  ext z
+  simp
 
 end ContinuousLinearMap
