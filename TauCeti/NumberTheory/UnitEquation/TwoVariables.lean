@@ -58,6 +58,7 @@ private theorem prod_twoVariableForms {a b : K} {u : Fin 2 → Kˣ}
     {j : Fin 2} (hj : v (u j : K) = ⨆ i, v (u i : K)) :
     ∏ i, v (twoVariableForms a b j i (fun k ↦ (u k : K))) =
       v ((u 0 * u 1 : Kˣ) : K) / (⨆ i, v (u i : K)) := by
+  -- Express evaluation as composition so `Function.comp_update` applies inside the product.
   change (∏ i, ((fun l : Dual K (Fin 2 → K) ↦ v (l (fun k ↦ (u k : K)))) ∘
     twoVariableForms a b j) i) = _
   rw [twoVariableForms, Function.comp_update, prod_update_of_mem (mem_univ j)]
@@ -138,8 +139,7 @@ private theorem exists_finset_submodule_of_unitEquation
       simpa only [FinitePlace.coe_apply] using
         hmax (mem_union_right _ (mem_image_of_mem _ (mem_image_of_mem _ hv))))
   have hInt (i : Fin 2) : (u i : K) ∈ (S : Set (HeightOneSpectrum (𝓞 K))).integer K :=
-    Set.val_unitEquivUnitsInteger_apply_coe _ K ⟨u i, hu i⟩ ▸
-    (Set.unitEquivUnitsInteger _ _ ⟨u i, hu i⟩).val.property
+    fun v hv ↦ (hu i v hv).le
   have hApprox := approxProd_le_of_affineProd_le S id
     (fun v ↦ twoVariableForms (a : K) (b : K) (extend j v)) hInt (ε := 1)
     (by rw [hAffine, Real.rpow_neg_one])
