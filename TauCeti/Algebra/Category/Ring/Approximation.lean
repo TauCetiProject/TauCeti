@@ -64,6 +64,7 @@ private theorem map_le_ker (i : Stage R S) {s : Finset S} (h : (i.gens : Set S) 
   refine Ideal.map_le_iff_le_comap.mpr fun p hp ↦ ?_
   simp only [Ideal.mem_comap, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
     aeval_rename]
+  rw [Set.val_comp_inclusion]
   exact RingHom.mem_ker.mp (i.vanishes hp)
 
 private instance : IsDirectedOrder (Stage R S) where
@@ -123,8 +124,7 @@ private noncomputable def cocone (R S : Type u) [CommRing R] [CommRing S] [Algeb
     refine RingHom.ext fun p ↦ ?_
     simp only [diagram, CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply,
       AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, transition_mk, eval_mk, aeval_rename]
-    -- Inclusion of the finite sets preserves the value of each generator in `S`.
-    rfl
+    exact congrArg (fun g : i.gens → S ↦ aeval g p) (Set.val_comp_inclusion (Exists.choose f.le))
 
 private theorem exists_transition_eq (i : Stage R S) (x y : MvPolynomial i.gens R ⧸ i.rel)
     (h : i.eval x = i.eval y) :

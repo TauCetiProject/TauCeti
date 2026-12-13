@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import TauCeti.RingTheory.RingHom.VCover
-import Mathlib.AlgebraicGeometry.Limits
 import TauCeti.Algebra.Category.Ring.Approximation
 
 /-!
