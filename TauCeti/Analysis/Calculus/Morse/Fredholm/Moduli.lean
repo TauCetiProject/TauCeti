@@ -8,10 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Morse.Basic
 public import TauCeti.Analysis.Calculus.Morse.FlowExistence
 public import TauCeti.Analysis.Sobolev.GraphStep.ZeroAtInfty
-import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.MeasureTheory.Integral.Asymptotics
 import TauCeti.Analysis.Calculus.Morse.Energy
-import TauCeti.Analysis.Calculus.Morse.Linearization
 import TauCeti.Analysis.ODE.TrajectoryOperator.Kernel
 
 /-!
@@ -28,22 +25,19 @@ Let `f` be a function on a real Hilbert space `E` and `γ` a negative gradient t
   representative `TauCeti.WeakDerivStep.toZeroAtInfty`. When `E` is proper and `∇f` is locally
   Lipschitz, this set is the zero set of the trajectory section
   `TauCeti.WeakDerivStep.boundedTrajectorySection` of `-∇f` around `γ`
-  (`TauCeti.WeakDerivStep.boundedTrajectorySection_eq_zero_iff`), whose linearization is the
-  Fredholm operator `ξ ↦ ξ' + Hess f(γ) ξ`; this file uses neither hypothesis.
+  (`TauCeti.WeakDerivStep.boundedTrajectorySection_eq_zero_iff`). For `C²` functions `f` the
+  linearization of this section at `ξ = 0` is the operator `ξ ↦ ξ' + Hess f(γ) ξ`, which Schwarz
+  shows is Fredholm when `E` is finite-dimensional. This file uses none of these hypotheses.
 
 This file identifies the two sets, through the evaluation `ξ ↦ γ 0 + ξ 0` of the trajectory
 `γ + ξ` at time `0`.
 
 **Connecting trajectories differ by a `W^{1,2}` path.** If `δ` is another negative gradient
 trajectory from `p` to `q`, then `δ - γ` is the continuous representative of a unique element of
-`W^{1,2}(ℝ, E)` (`IsIntegralCurve.existsUnique_toZeroAtInfty_eq_sub`). Near the nondegenerate
-critical point `q` the distance to `q` is bounded by a multiple of the norm of the gradient
-(`TauCeti.IsNondegenerateCriticalPoint.exists_mul_norm_sub_le_norm_gradient`), so for large times
-`‖δ t - γ t‖²` is bounded by a multiple of `‖∇f(δ t)‖² + ‖∇f(γ t)‖²`, and similarly near `p`.
-These energy densities are integrable, since the energy `f p - f q` of a trajectory is finite, so
-`δ - γ` lies in `L²` (`IsIntegralCurve.memLp_two_sub`). For the same reason its derivative
-`∇f(γ) - ∇f(δ)` lies in `L²` (`IsIntegralCurve.memLp_two_gradient`, from `Morse.Energy`). No
-Lipschitz bound on the gradient is used.
+`W^{1,2}(ℝ, E)` (`IsIntegralCurve.existsUnique_toZeroAtInfty_eq_sub`). Since the energy
+`f p - f q` of a trajectory is finite, `δ - γ` lies in `L²` (`IsIntegralCurve.memLp_two_sub`) and
+so does its derivative `∇f(γ) - ∇f(δ)` (`IsIntegralCurve.memLp_two_gradient`); both estimates
+are in `Morse.Energy`. No Lipschitz bound on the gradient is used.
 
 **Evaluation is a bijection.** When the gradient is globally Lipschitz, so that the negative
 gradient flow `φ` exists, the evaluation at time `0` maps the set of `ξ ∈ W^{1,2}(ℝ, E)` for which
@@ -57,10 +51,8 @@ is `γ + ξ` for some `ξ ∈ W^{1,2}(ℝ, E)`. The evaluation is the restrictio
 
 ## Main results
 
-* `IsIntegralCurve.memLp_two_sub`: two negative gradient trajectories from `p` to `q` differ by a
-  square integrable path.
-* `IsIntegralCurve.existsUnique_toZeroAtInfty_eq_sub`: they differ by a unique element of
-  `W^{1,2}(ℝ, E)`.
+* `IsIntegralCurve.existsUnique_toZeroAtInfty_eq_sub`: two negative gradient trajectories from
+  `p` to `q` differ by a unique element of `W^{1,2}(ℝ, E)`.
 * `IsIntegralCurve.toZeroAtInfty_eq_negativeGradientFlow_sub`: if `γ + ξ` is a negative gradient
   trajectory, then `ξ` is the orbit of `γ 0 + ξ 0` minus `γ`.
 * `IsIntegralCurve.bijOn_add_toZeroAtInfty_zero`: the evaluation at time `0` is a bijection from
@@ -87,62 +79,6 @@ namespace IsIntegralCurve
 
 open TauCeti TauCeti.WeakDerivStep
 
-omit [CompleteSpace E] in
-/-- Along a curve tending to a nondegenerate critical point `r`, the values of `f` tend to
-`f r`. -/
-private theorem tendsto_comp_of_isNondegenerateCriticalPoint {l : Filter ℝ} {r : E}
-    (hr : IsNondegenerateCriticalPoint f r) (hγ : Tendsto γ l (𝓝 r)) :
-    Tendsto (f ∘ γ) l (𝓝 (f r)) :=
-  hr.contDiffAt.continuousAt.tendsto.comp hγ
-
-/-- Along two curves tending to a nondegenerate critical point, their distance is eventually
-bounded by a multiple of the sum of the norms of the gradient along them. -/
-private theorem exists_pos_eventually_mul_norm_sub_le {l : Filter ℝ}
-    (hp : IsNondegenerateCriticalPoint f p) (hδ : Tendsto δ l (𝓝 p)) (hγ : Tendsto γ l (𝓝 p)) :
-    ∃ c > 0, ∀ᶠ t in l, c * ‖δ t - γ t‖ ≤ ‖∇ f (δ t)‖ + ‖∇ f (γ t)‖ := by
-  obtain ⟨c, hc, h⟩ := hp.exists_mul_norm_sub_le_norm_gradient
-  refine ⟨c, hc, ?_⟩
-  filter_upwards [hδ.eventually h, hγ.eventually h] with t hδt hγt
-  have htri : ‖δ t - γ t‖ ≤ ‖δ t - p‖ + ‖γ t - p‖ := by
-    simpa [norm_sub_rev p] using norm_sub_le_norm_sub_add_norm_sub (δ t) p (γ t)
-  nlinarith
-
-/-- **Two trajectories between nondegenerate critical points differ by a square integrable
-path.** Let `δ` and `γ` be negative gradient trajectories of a function differentiable along
-both, from a nondegenerate critical point `p` at `-∞` to a nondegenerate critical point `q` at
-`+∞`. Then `δ - γ` lies in `L²(ℝ, E)`. The gradient need not be Lipschitz. -/
-theorem memLp_two_sub (hδ : IsIntegralCurve δ fun _ x ↦ -∇ f x)
-    (hγ : IsIntegralCurve γ fun _ x ↦ -∇ f x) (hδf : ∀ t, DifferentiableAt ℝ f (δ t))
-    (hγf : ∀ t, DifferentiableAt ℝ f (γ t))
-    (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
-    (hδp : Tendsto δ atBot (𝓝 p)) (hδq : Tendsto δ atTop (𝓝 q))
-    (hγp : Tendsto γ atBot (𝓝 p)) (hγq : Tendsto γ atTop (𝓝 q)) :
-    MemLp (δ - γ) 2 := by
-  have henergy {η : ℝ → E} (h : IsIntegralCurve η fun _ x ↦ -∇ f x)
-      (hηf : ∀ t, DifferentiableAt ℝ f (η t)) (hp' : Tendsto η atBot (𝓝 p))
-      (hq' : Tendsto η atTop (𝓝 q)) : Integrable fun t ↦ ‖∇ f (η t)‖ ^ 2 :=
-    h.integrable_norm_gradient_sq hηf (tendsto_comp_of_isNondegenerateCriticalPoint hp hp')
-      (tendsto_comp_of_isNondegenerateCriticalPoint hq hq')
-  have hg : Integrable fun t ↦ ‖∇ f (δ t)‖ ^ 2 + ‖∇ f (γ t)‖ ^ 2 :=
-    (henergy hδ hδf hδp hδq).add (henergy hγ hγf hγp hγq)
-  -- Near each end the squared distance is dominated by the energy densities.
-  have hO {l : Filter ℝ} {r : E} (hr : IsNondegenerateCriticalPoint f r)
-      (hδr : Tendsto δ l (𝓝 r)) (hγr : Tendsto γ l (𝓝 r)) :
-      (fun t ↦ ‖(δ - γ) t‖ ^ 2) =O[l] fun t ↦ ‖∇ f (δ t)‖ ^ 2 + ‖∇ f (γ t)‖ ^ 2 := by
-    obtain ⟨c, hc, h⟩ := exists_pos_eventually_mul_norm_sub_le hr hδr hγr
-    refine Asymptotics.IsBigO.of_bound (2 / c ^ 2) ?_
-    filter_upwards [h] with t ht
-    rw [Real.norm_of_nonneg (sq_nonneg _), Real.norm_of_nonneg (by positivity), Pi.sub_apply,
-      div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-    nlinarith [mul_self_le_mul_self (by positivity) ht,
-      sq_nonneg (‖∇ f (δ t)‖ - ‖∇ f (γ t)‖)]
-  have hcont : Continuous (δ - γ) := hδ.continuous.sub hγ.continuous
-  rw [memLp_two_iff_integrable_sq_norm hcont.aestronglyMeasurable]
-  have hloc : LocallyIntegrable (fun t ↦ ‖(δ - γ) t‖ ^ 2) volume :=
-    (hcont.norm.pow 2).locallyIntegrable
-  exact hloc.integrable_of_isBigO_atBot_atTop (hO hp hδp hγp) (hg.integrableAtFilter _)
-    (hO hq hδq hγq) (hg.integrableAtFilter _)
-
 /-- **Two trajectories between nondegenerate critical points differ by a `W^{1,2}` path.** Let
 `δ` and `γ` be negative gradient trajectories of a function differentiable along both, from a
 nondegenerate critical point `p` at `-∞` to a nondegenerate critical point `q` at `+∞`. Then
@@ -161,8 +97,8 @@ theorem existsUnique_toZeroAtInfty_eq_sub (hδ : IsIntegralCurve δ fun _ x ↦ 
   have hgrad {η : ℝ → E} (h : IsIntegralCurve η fun _ x ↦ -∇ f x)
       (hηf : ∀ t, DifferentiableAt ℝ f (η t)) (hp' : Tendsto η atBot (𝓝 p))
       (hq' : Tendsto η atTop (𝓝 q)) : MemLp (fun t ↦ ∇ f (η t)) 2 :=
-    h.memLp_two_gradient hηf (tendsto_comp_of_isNondegenerateCriticalPoint hp hp')
-      (tendsto_comp_of_isNondegenerateCriticalPoint hq hq')
+    h.memLp_two_gradient hηf (hp.contDiffAt.continuousAt.tendsto.comp hp')
+      (hq.contDiffAt.continuousAt.tendsto.comp hq')
   -- `δ - γ` solves `v' = g` with `g = -∇f(δ) + ∇f(γ)`, which is the trajectory equation for
   -- the zero coefficient.
   obtain ⟨ξ, -, hξ⟩ := exists_trajectoryOperator_ae_eq_of_hasDerivAt (p := 2)
