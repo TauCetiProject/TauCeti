@@ -17,6 +17,7 @@ import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
+import TauCeti.MeasureTheory.Integral.Bochner.Star
 
 /-!
 # Linear change of variables for the Fourier transform
@@ -72,8 +73,9 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
   Fourier transform by `c`.
 * `TauCeti.fourier_smul_const`: the Fourier transform of `f · • v` is `𝓕 f · • v`, and
   `TauCeti.fourier_sum_smul_const` its form for finite sums of integrable functions.
-* `Real.conj_fourier_apply`, `Real.conj_fourierInv_apply`: conjugating the Fourier transform of
-  `v` gives the Fourier transform of `ξ ↦ conj (v (-ξ))`.
+* `Real.conj_fourier_apply`: conjugating the Fourier transform of a scalar function reflects
+  and conjugates its input. `Real.star_fourierInv_apply` gives the inverse-transform identity
+  for values in any complex normed space with a continuous conjugate-linear involution.
 * `Real.fourier_star_apply`: the Fourier transform of `star v` at `x` is the conjugate of that of
   `v` at `-x`.
 * `TauCeti.exp_inner_mul_I_eq_fourierChar`: the exponential `exp(i ⟪y, ξ⟫)` is the Fourier
@@ -335,6 +337,25 @@ theorem eLpNorm_fourierInv_comp_sub_const (f : E → F) (a : E) (p : ℝ≥0∞)
     simp [Real.fourierInv_eq_zero_of_not_integrable hf,
       Real.fourierInv_eq_zero_of_not_integrable hfa]
 
+/-- Translating and dilating frequency data by `ξ ↦ R⁻¹ • (ξ - a)`, for `R > 0`,
+multiplies the `Lʳ` norm of its inverse Fourier transform by `R ^ (n - n / r)`, where `n` is
+the dimension. -/
+theorem eLpNorm_fourierInv_comp_inv_smul_sub (g : E → F) (a : E)
+    {R : ℝ} (hR : 0 < R) (r : ℝ≥0∞) :
+    eLpNorm (𝓕⁻ fun ξ ↦ g (R⁻¹ • (ξ - a))) r volume =
+      ENNReal.ofReal (R ^ ((finrank ℝ E : ℝ) - finrank ℝ E / r.toReal)) *
+        eLpNorm (𝓕⁻ g) r volume := by
+  rw [funext (fourierInv_comp_sub_const (fun ξ ↦ g (R⁻¹ • ξ)) a)]
+  have hc : Continuous (𝓕⁻ fun ξ ↦ g (R⁻¹ • ξ)) := by
+    by_cases hg : Integrable (fun ξ ↦ g (R⁻¹ • ξ))
+    · exact hg.continuous_fourierInv
+    · rw [Real.fourierInv_eq_zero_of_not_integrable hg]
+      exact continuous_const
+  have hchar : Continuous (fun z : E ↦ 𝐞 ⟪a, z⟫) := by fun_prop
+  exact (eLpNorm_congr_norm_ae (hchar.smul hc).aestronglyMeasurable
+    hc.aestronglyMeasurable (ae_of_all _ fun z ↦ Circle.norm_smul _ _)).trans
+    (eLpNorm_fourierInv_comp_inv_smul g hR r)
+
 /-- Translating a function does not change the `L¹` norm of its inverse Fourier transform:
 `∫ ‖𝓕⁻ (f (· - a))‖ = ∫ ‖𝓕⁻ f‖`. -/
 theorem integral_norm_fourierInv_comp_sub_const (f : E → F) (a : E) :
@@ -378,6 +399,16 @@ theorem fourier_sum_smul_const [CompleteSpace F] {ι : Type*} (s : Finset ι) {f
 
 /-! ### Complex conjugation -/
 
+/-- A continuous conjugate-linear involution on the values conjugates and reflects the
+frequency datum in the inverse Fourier integral. No integrability assumption is needed. -/
+theorem _root_.Real.star_fourierInv_apply [StarAddMonoid F] [ContinuousStar F]
+    [StarModule ℂ F] (v : E → F) (x : E) :
+    star (𝓕⁻ v x) = 𝓕⁻ (fun ξ ↦ star (v (-ξ))) x := by
+  rw [Real.fourierInv_eq, Real.fourierInv_eq, ← integral_star, ← integral_neg_eq_self]
+  congr 1
+  ext ξ
+  simp [Circle.smul_def, star_smul]
+
 open ComplexConjugate in
 /-- **The Fourier transform of a conjugate.** Conjugating the Fourier integral of `v` gives the
 Fourier integral of `ξ ↦ conj (v (-ξ))`. -/
@@ -387,13 +418,6 @@ theorem _root_.Real.conj_fourier_apply (v : E → ℂ) (x : E) :
   congr 1
   ext ξ
   simp [← Complex.exp_conj, inner_neg_left, map_ofNat]
-
-open ComplexConjugate in
-/-- **The inverse Fourier transform of a conjugate.** Conjugating the inverse Fourier integral
-of `v` gives the inverse Fourier integral of `ξ ↦ conj (v (-ξ))`. -/
-theorem _root_.Real.conj_fourierInv_apply (v : E → ℂ) (x : E) :
-    conj (𝓕⁻ v x) = 𝓕⁻ (fun ξ ↦ conj (v (-ξ))) x := by
-  rw [Real.fourierInv_eq_fourier_neg, Real.fourierInv_eq_fourier_neg, Real.conj_fourier_apply]
 
 open ComplexConjugate in
 /-- **The Fourier transform of a conjugate.** The Fourier integral of the conjugate `star v` at

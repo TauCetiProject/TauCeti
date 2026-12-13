@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-public import TauCeti.MeasureTheory.Measure.Haar.ArchimedeanMultHaar
+public import TauCeti.MeasureTheory.Measure.Haar.ArchimedeanMultHaar.PiUnits
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.MeasureTheory.Integral.Gamma
 import Mathlib.MeasureTheory.Integral.Pi
@@ -49,6 +49,13 @@ gamma integral is positive, and it is real-analytic in `x`.
   `TauCeti.integrable_complexUnitsGammaWeight_mul_rpow_of_le` and
   `TauCeti.analyticOnNhd_ofReal_complexUnitsGammaIntegral_of_le`: the same for `x > -k`, where
   `k ≤ m_τ` for every `τ`; the analyticity statement is the complex-valued one.
+* `TauCeti.integral_complexUnitsGammaWeight_piUnits_mul_rpow` and
+  `TauCeti.integrable_complexUnitsGammaWeight_piUnits_mul_rpow`: on the units of `Φ → ℂ`
+  (through `MulEquiv.piUnits`), the gamma integral against any left-invariant measure `μ` finite
+  on compacts is `Measure.haarScalarFactor μ (unitsPiMultHaar Φ)` times
+  `complexUnitsGammaIntegral m x` (for `μ = unitsPiMultHaar Φ` the factor is `1`, by
+  `Measure.haarScalarFactor_self`), and the integrand is integrable when `0 < m_τ + x` for every
+  `τ`.
 
 ## Provenance
 
@@ -62,7 +69,9 @@ they are stated on the units of `InfinitePlace E → ℂ` for a CM field `E`, wi
 that group, and proved by a domination bound and a general Mellin-analyticity lemma; the closed form
 is only a remark there. Here they are stated for any finite `Φ` with the product of the Haar
 measures of `ℂˣ`, and all of them are derived from the closed form
-`complexUnitsGammaIntegral_eq_prod`, which is new.
+`complexUnitsGammaIntegral_eq_prod`, which is new. The statements on the units of `Φ → ℂ` are in
+the form of `New.Exchange.gammaIntegral` there, an integral against a Haar measure of that group;
+their comparison with the product measure is new.
 -/
 
 public section
@@ -205,5 +214,40 @@ theorem integrable_complexUnitsGammaWeight_mul_rpow_of_le (hk : ∀ τ, k ≤ m 
 theorem analyticOnNhd_ofReal_complexUnitsGammaIntegral_of_le (hk : ∀ τ, k ≤ m τ) :
     AnalyticOnNhd ℝ (fun x ↦ (complexUnitsGammaIntegral m x : ℂ)) (Ioi (-(k : ℝ))) :=
   analyticOnNhd_ofReal_complexUnitsGammaIntegral.mono fun _ hx ↦ pos_add_of_le hk hx
+
+section PiUnits
+
+/-! ### The gamma integral on `(Φ → ℂ)ˣ` -/
+
+variable (Φ) (m : Φ → ℕ)
+
+/-- **The gamma integral on `(Φ → ℂ)ˣ`.** For a left-invariant measure `μ` on `(Φ → ℂ)ˣ` that is
+finite on compacts, the integral of the gamma integrand, read through `MulEquiv.piUnits`, is
+`complexUnitsGammaIntegral m x` times `Measure.haarScalarFactor μ (unitsPiMultHaar Φ)`, which
+depends only on `μ` (and is positive when `μ` is a Haar measure). -/
+theorem integral_complexUnitsGammaWeight_piUnits_mul_rpow (μ : Measure (Φ → ℂ)ˣ)
+    [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] (x : ℝ) :
+    ∫ a : (Φ → ℂ)ˣ, complexUnitsGammaWeight m (MulEquiv.piUnits a) *
+      (∏ τ, ‖(MulEquiv.piUnits a τ : ℂ)‖ ^ 2) ^ x ∂μ =
+        Measure.haarScalarFactor μ (unitsPiMultHaar Φ) * complexUnitsGammaIntegral m x := by
+  conv_lhs => rw [Measure.isMulLeftInvariant_eq_smul μ (unitsPiMultHaar Φ)]
+  rw [integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul, complexUnitsGammaIntegral_def,
+    ← (measurePreserving_piUnits Φ).integral_comp'
+      (fun b ↦ complexUnitsGammaWeight m b * (∏ τ, ‖(b τ : ℂ)‖ ^ 2) ^ x),
+    MeasurableEquiv.coe_piUnits]
+
+/-- The gamma integrand on `(Φ → ℂ)ˣ` is integrable against every left-invariant measure that is
+finite on compacts, when `0 < m_τ + x` for every `τ`. -/
+theorem integrable_complexUnitsGammaWeight_piUnits_mul_rpow (μ : Measure (Φ → ℂ)ˣ)
+    [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] {x : ℝ} (hx : ∀ τ, 0 < (m τ : ℝ) + x) :
+    Integrable (fun a : (Φ → ℂ)ˣ ↦ complexUnitsGammaWeight m (MulEquiv.piUnits a) *
+      (∏ τ, ‖(MulEquiv.piUnits a τ : ℂ)‖ ^ 2) ^ x) μ := by
+  rw [Measure.isMulLeftInvariant_eq_smul μ (unitsPiMultHaar Φ)]
+  refine Integrable.smul_measure_nnreal ?_
+  rw [← MeasurableEquiv.coe_piUnits]
+  exact (measurePreserving_piUnits Φ).integrable_comp_of_integrable
+    (integrable_complexUnitsGammaWeight_mul_rpow hx)
+
+end PiUnits
 
 end TauCeti
