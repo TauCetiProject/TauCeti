@@ -80,11 +80,26 @@ theorem polynomialProjectiveBasis_apply (i : Unit) :
           (SetLike.one_mem_graded (Polynomial.degreeGrade k))) :=
   connectedProjectiveBasis_apply _ _ i
 
+/-- The coordinate of `TauCeti.polynomialProjectiveBasis` is the graded Hom-dimension functional
+of the residue field `k = k[x]/(x)`. -/
+theorem polynomialProjectiveBasis_repr
+    [Module.Finite k (gradedPositiveMulQuotient (Polynomial.degreeGrade k)
+      (SetLike.one_mem_graded (Polynomial.degreeGrade k)))]
+    (x : LaurentK0.{u} (gradedFiniteProjectiveModulesExactStructure (Polynomial.degreeGrade k)))
+    (i : Unit) :
+    (polynomialProjectiveBasis k).repr x i =
+      gradedHomShiftCoordinate (gradedPositiveMulQuotient (Polynomial.degreeGrade k)
+        (SetLike.one_mem_graded (Polynomial.degreeGrade k))) x :=
+  connectedProjectiveBasis_repr _ _ x i
+
 variable (m : ℕ)
 
-/-- **The Betti Poincaré series of `k[x]/(x^m)` is `1 + q^m t`**, read off its resolution
-`0 ⟶ A{m} ⟶ A ⟶ k[x]/(x^m) ⟶ 0` in the basis `[A]`. For `m = 2` this is the series `1 + q² t`,
-whose term `q² t` lies off the diagonal. -/
+/-- **The Betti Poincaré series of the resolution `0 ⟶ A{m} ⟶ A ⟶ k[x]/(x^m) ⟶ 0` is
+`1 + q^m t`**, read off in the basis `[A]`. For `m > 0` the resolution is minimal, so this is the
+series of the module `k[x]/(x^m)` itself
+(`TauCeti.GradedProjectiveResolution.IsMinimal.bettiPoincarePowerSeries_gradedTruncatedPolynomial`);
+for `m = 2` it is `1 + q² t`, whose term `q² t` lies off the diagonal. At `m = 0` the module is
+zero and the resolution is not minimal. -/
 theorem bettiPoincarePowerSeries_gradedTruncatedPolynomialResolution (i : Unit) :
     (gradedTruncatedPolynomialResolution k m).bettiPoincarePowerSeries
         (polynomialProjectiveBasis k) i =

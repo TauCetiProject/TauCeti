@@ -29,6 +29,7 @@ of `A`, which enter later when the graded Cartan map is read in idempotent coord
   an idempotent is a finite graded projective.
 * `TauCeti.GradedModuleCat.regularIsoGradedIdempotentProjectiveOne`: the regular graded module
   is the idempotent projective `A · 1`.
+* `TauCeti.laurentK0_projective_of_regular`: the regular module and `A · 1` have the same class.
 
 ## References
 
@@ -90,5 +91,21 @@ theorem GradedModuleCat.regularIsoGradedIdempotentProjectiveOne_inv_apply
     (x : (gradedIdempotentProjective IsIdempotentElem.one (SetLike.one_mem_graded 𝒜)).obj) :
     (GradedModuleCat.regularIsoGradedIdempotentProjectiveOne (𝒜 := 𝒜)).inv.hom x = (x : A) := by
   simp [GradedModuleCat.regularIsoGradedIdempotentProjectiveOne]
+
+/-- The regular graded module is a finite graded projective. -/
+theorem gradedFiniteProjectiveModules_regular :
+    gradedFiniteProjectiveModules 𝒜 (GradedModuleCat.regular (𝒜 := 𝒜)) :=
+  gradedFiniteProjectiveModules_iff.2
+    ⟨inferInstanceAs (Module.Finite A A), inferInstanceAs (Module.Projective A A)⟩
+
+/-- **`[A] = [A · 1]`**: the regular module and the idempotent projective `A · 1` have the same
+class in `K₀^gr(proj A)`. -/
+theorem laurentK0_projective_of_regular :
+    LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
+        ⟨GradedModuleCat.regular (𝒜 := 𝒜), gradedFiniteProjectiveModules_regular⟩ =
+      LaurentK0.of.{uA} _ (gradedIdempotentProjective IsIdempotentElem.one
+        (SetLike.one_mem_graded 𝒜)) :=
+  LaurentK0.of_congr.{uA} _
+    (CategoryTheory.ObjectProperty.isoMk _ GradedModuleCat.regularIsoGradedIdempotentProjectiveOne)
 
 end TauCeti
