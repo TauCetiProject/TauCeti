@@ -1050,30 +1050,26 @@ lemma transportEquivalence_counitIso {p q : Γ} (g : p ≅ q) :
 @[simp]
 lemma transportEquivalence_unitIso_hom_app {p q : Γ} (g : p ≅ q) (X : fiber actions p) :
     (L.transportEquivalence g).unitIso.hom.app X =
-      (L.transportId p).inv.app X ≫ (L.transportComp g.hom g.inv (𝟙 p)).inv.app X := by
-  rw [transportEquivalence_unitIso]
-  rfl
+      (L.transportId p).inv.app X ≫ (L.transportComp g.hom g.inv (𝟙 p)).inv.app X :=
+  congrArg (fun e ↦ e.hom.app X) (L.transportEquivalence_unitIso g)
 
 @[simp]
 lemma transportEquivalence_unitIso_inv_app {p q : Γ} (g : p ≅ q) (X : fiber actions p) :
     (L.transportEquivalence g).unitIso.inv.app X =
-      (L.transportComp g.hom g.inv (𝟙 p)).hom.app X ≫ (L.transportId p).hom.app X := by
-  rw [transportEquivalence_unitIso]
-  rfl
+      (L.transportComp g.hom g.inv (𝟙 p)).hom.app X ≫ (L.transportId p).hom.app X :=
+  congrArg (fun e ↦ e.inv.app X) (L.transportEquivalence_unitIso g)
 
 @[simp]
 lemma transportEquivalence_counitIso_hom_app {p q : Γ} (g : p ≅ q) (X : fiber actions q) :
     (L.transportEquivalence g).counitIso.hom.app X =
-      (L.transportComp g.inv g.hom (𝟙 q)).hom.app X ≫ (L.transportId q).hom.app X := by
-  rw [transportEquivalence_counitIso]
-  rfl
+      (L.transportComp g.inv g.hom (𝟙 q)).hom.app X ≫ (L.transportId q).hom.app X :=
+  congrArg (fun e ↦ e.hom.app X) (L.transportEquivalence_counitIso g)
 
 @[simp]
 lemma transportEquivalence_counitIso_inv_app {p q : Γ} (g : p ≅ q) (X : fiber actions q) :
     (L.transportEquivalence g).counitIso.inv.app X =
-      (L.transportId q).inv.app X ≫ (L.transportComp g.inv g.hom (𝟙 q)).inv.app X := by
-  rw [transportEquivalence_counitIso]
-  rfl
+      (L.transportId q).inv.app X ≫ (L.transportComp g.inv g.hom (𝟙 q)).inv.app X :=
+  congrArg (fun e ↦ e.inv.app X) (L.transportEquivalence_counitIso g)
 
 /-- The transport functor along an isomorphism of `Γ` is an equivalence. In particular, when
 `Γ` is a groupoid every transport functor is an equivalence. -/

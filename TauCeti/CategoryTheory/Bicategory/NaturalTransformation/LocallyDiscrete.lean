@@ -538,6 +538,14 @@ lemma restrictFiberPullbackInv_app {D : Type*} [Category* D]
     (restrictFiberPullbackInv F ψ l).app a = 𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩) :=
   rfl
 
+-- Transport the naturality cell of an identity comparison. For the two directions
+-- of fiber restriction, just one of the endpoints changes at a time.
+private lemma cast_unitor_comparison {X Y : B} {u v w : X ⟶ Y} (hv : u = v) (hw : u = w) :
+    cast (by subst hv hw; rfl) (ρ_ u ≪≫ (λ_ u).symm) =
+      ρ_ v ≪≫ eqToIso (hv.symm.trans hw) ≪≫ (λ_ w).symm := by
+  subst hv hw
+  simp
+
 /-- The naturality isomorphisms of `restrictFiberPullback` are induced by
 `restrictFiber_comp_prod_map` and the unitors. -/
 @[simp]
@@ -545,16 +553,10 @@ lemma restrictFiberPullback_naturality {D : Type*} [Category* D]
     (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ)
     {a b : LocallyDiscrete D} (f : a ⟶ b) :
     (restrictFiberPullback F ψ l).naturality f =
-      ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l f) ≪≫ (λ_ _).symm := by
-  apply eq_of_heq
-  refine (heq_of_eq (pullbackCompOfEqInv_naturality (Prod.sectR l D) (ψ.prod (𝟭 D))
-    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F f)).trans ?_
-  refine (cast_heq _ _).trans ?_
-  have key {X Y : B} {u v : X ⟶ Y} (e : u = v) :
-      HEq (ρ_ u ≪≫ (λ_ u).symm) (ρ_ u ≪≫ eqToIso e ≪≫ (λ_ v).symm) := by
-    subst e
-    simp
-  exact key (restrictFiber_comp_prod_map F ψ l f)
+      ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l f) ≪≫ (λ_ _).symm :=
+  (pullbackCompOfEqInv_naturality (Prod.sectR l D) (ψ.prod (𝟭 D))
+    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F f).trans
+      (cast_unitor_comparison rfl (restrictFiber_comp_prod_map F ψ l f))
 
 /-- The naturality isomorphisms of `restrictFiberPullbackInv` are induced by
 `(restrictFiber_comp_prod_map).symm` and the unitors. -/
@@ -563,16 +565,10 @@ lemma restrictFiberPullbackInv_naturality {D : Type*} [Category* D]
     (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ)
     {a b : LocallyDiscrete D} (f : a ⟶ b) :
     (restrictFiberPullbackInv F ψ l).naturality f =
-      ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l f).symm ≪≫ (λ_ _).symm := by
-  apply eq_of_heq
-  refine (heq_of_eq (pullbackCompOfEqHom_naturality (Prod.sectR l D) (ψ.prod (𝟭 D))
-    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F f)).trans ?_
-  refine (cast_heq _ _).trans ?_
-  have key {X Y : B} {u v : X ⟶ Y} (e : u = v) :
-      HEq (ρ_ u ≪≫ (λ_ u).symm) (ρ_ v ≪≫ eqToIso e.symm ≪≫ (λ_ u).symm) := by
-    subst e
-    simp
-  exact key (restrictFiber_comp_prod_map F ψ l f)
+      ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l f).symm ≪≫ (λ_ _).symm :=
+  (pullbackCompOfEqHom_naturality (Prod.sectR l D) (ψ.prod (𝟭 D))
+    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F f).trans
+      (cast_unitor_comparison (restrictFiber_comp_prod_map F ψ l f) rfl)
 
 @[simp]
 lemma restrictFiberPullbackEquiv_hom {D : Type*} [Category* D]
@@ -586,37 +582,41 @@ lemma restrictFiberPullbackEquiv_inv {D : Type*} [Category* D]
     (restrictFiberPullbackEquiv F ψ l).inv = restrictFiberPullbackInv F ψ l :=
   rfl
 
+-- The two functors in `Prod.sectR_comp_prod_id_eq ψ l` agree definitionally on
+-- objects. Both send `a.as` to `(ψ.obj l, a.as)`. Hence the comparison components
+-- are identities, and the casts in the four unitor formulas have identical source
+-- and target types. The equivalence here is reversed, interchanging unit and counit.
 @[simp]
 lemma restrictFiberPullbackEquiv_unit_hom_as_app {D : Type*} [Category* D]
     (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) (a : LocallyDiscrete D) :
     (restrictFiberPullbackEquiv F ψ l).unit.hom.as.app a =
       (λ_ (𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩))).inv :=
-  pullbackCompOfEqEquiv_counit_inv_as_app (Prod.sectR l D) (ψ.prod (𝟭 D))
-    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F a
+  (pullbackCompOfEqEquiv_counit_inv_as_app (Prod.sectR l D) (ψ.prod (𝟭 D))
+    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F a).trans (cast_eq _ _)
 
 @[simp]
 lemma restrictFiberPullbackEquiv_unit_inv_as_app {D : Type*} [Category* D]
     (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) (a : LocallyDiscrete D) :
     (restrictFiberPullbackEquiv F ψ l).unit.inv.as.app a =
       (λ_ (𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩))).hom :=
-  pullbackCompOfEqEquiv_counit_hom_as_app (Prod.sectR l D) (ψ.prod (𝟭 D))
-    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F a
+  (pullbackCompOfEqEquiv_counit_hom_as_app (Prod.sectR l D) (ψ.prod (𝟭 D))
+    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F a).trans (cast_eq _ _)
 
 @[simp]
 lemma restrictFiberPullbackEquiv_counit_hom_as_app {D : Type*} [Category* D]
     (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) (a : LocallyDiscrete D) :
     (restrictFiberPullbackEquiv F ψ l).counit.hom.as.app a =
       (λ_ (𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩))).hom :=
-  pullbackCompOfEqEquiv_unit_inv_as_app (Prod.sectR l D) (ψ.prod (𝟭 D))
-    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F a
+  (pullbackCompOfEqEquiv_unit_inv_as_app (Prod.sectR l D) (ψ.prod (𝟭 D))
+    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F a).trans (cast_eq _ _)
 
 @[simp]
 lemma restrictFiberPullbackEquiv_counit_inv_as_app {D : Type*} [Category* D]
     (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) (a : LocallyDiscrete D) :
     (restrictFiberPullbackEquiv F ψ l).counit.inv.as.app a =
       (λ_ (𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩))).inv :=
-  pullbackCompOfEqEquiv_unit_hom_as_app (Prod.sectR l D) (ψ.prod (𝟭 D))
-    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F a
+  (pullbackCompOfEqEquiv_unit_hom_as_app (Prod.sectR l D) (ψ.prod (𝟭 D))
+    (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F a).trans (cast_eq _ _)
 
 end CategoryTheory.Pseudofunctor
 
