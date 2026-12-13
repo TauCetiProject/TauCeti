@@ -381,10 +381,17 @@ theorem evalNormalizeIso_comp_of {a : FreeBicategory Q} {b c : Q}
         whiskerRightIso (evalNormalizeIso F f) (F.map g) := by
   have h := evalNormalizeIso_comp F f (Hom.of g)
   rw [h, evalNormalizeIso_of]
+  -- `normalizeAux Path.nil (Hom.of g)` is `g.toPath` and `mapPath_normalizeAux_nil_comp`
+  -- is `rfl` on `f ≫ Hom.of g`, so the leading `eqToIso` is definitionally `Iso.refl _`
+  -- and the `evalComp` factor is `Path.evalComp _ (F.map g).toPath`.
+  refine (Iso.refl_trans _).trans ?_
+  have hcomp : Path.evalComp (F.mapPath (normalizeAux Path.nil f))
+      (F.mapPath (normalizeAux Path.nil (Hom.of g))) =
+      Path.evalCons (F.mapPath (normalizeAux Path.nil f)) (F.map g) :=
+    Path.evalComp_toPath (F.mapPath (normalizeAux Path.nil f)) (F.map g)
+  rw [hcomp]
   ext
-  change 𝟙 _ ≫ (Path.evalComp (F.mapPath (normalizeAux Path.nil f)) (F.map g).toPath).hom ≫
-      (evalNormalizeIso F f).hom ▷ F.map g ≫ liftHom F f ◁ 𝟙 (F.map g) = _
-  simp [Path.evalComp_toPath]
+  simp
 
 /-- A binary composite of generating arrows needs no bracketing comparison. -/
 @[simp]
@@ -401,10 +408,11 @@ theorem evalNormalizeIso_of_comp_of_comp_of_left {a b c d : Q}
     evalNormalizeIso F ((Hom.of f ≫ Hom.of g) ≫ Hom.of h) =
       Iso.refl ((F.map f ≫ F.map g) ≫ F.map h) := by
   rw [evalNormalizeIso_comp_of F (Hom.of f ≫ Hom.of g) h, evalNormalizeIso_of_comp_of]
-  ext
-  change (Path.evalCons ((Path.nil.cons (F.map f)).cons (F.map g)) (F.map h)).hom ≫
-      𝟙 (F.map f ≫ F.map g) ▷ F.map h = _
-  simp
+  -- `F.mapPath (normalizeAux Path.nil (Hom.of f ≫ Hom.of g))` is definitionally
+  -- `(Path.nil.cons (F.map f)).cons (F.map g)`, matching `Path.evalCons_cons`.
+  refine (congrArg (· ≪≫ _)
+    (Path.evalCons_cons (Path.nil.cons (F.map f)) (F.map g) (F.map h))).trans ?_
+  exact (Iso.refl_trans _).trans (Iso.ext (id_whiskerRight (F.map f ≫ F.map g) (F.map h)))
 
 /-- For a right-associated triple composite of generating arrows, `evalNormalizeIso` is the
 associator. -/
@@ -412,16 +420,11 @@ associator. -/
 theorem evalNormalizeIso_of_comp_of_comp_of_right {a b c d : Q}
     (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     evalNormalizeIso F (Hom.of f ≫ (Hom.of g ≫ Hom.of h)) = α_ (F.map f) (F.map g) (F.map h) := by
-  have hc := evalNormalizeIso_comp F (Hom.of f) (Hom.of g ≫ Hom.of h)
-  rw [hc, evalNormalizeIso_of, evalNormalizeIso_of_comp_of]
-  ext
-  change 𝟙 _ ≫ (Path.evalComp (Path.nil.cons (F.map f))
-      ((F.map g).toPath.cons (F.map h))).hom ≫
-      𝟙 (F.map f) ▷ (F.map g ≫ F.map h) ≫ F.map f ◁ 𝟙 (F.map g ≫ F.map h) = _
-  rw [Path.evalComp_cons_toPath_cons]
-  change 𝟙 _ ≫ (α_ (F.map f) (F.map g) (F.map h)).hom ≫
-      𝟙 (F.map f) ▷ (F.map g ≫ F.map h) ≫ F.map f ◁ 𝟙 (F.map g ≫ F.map h) = _
-  simp
+  have ha := rebracketIso_assoc F (Hom.of f) (Hom.of g) (Hom.of h)
+  dsimp only [rebracketIso] at ha
+  rw [evalNormalizeIso_of_comp_of_comp_of_left] at ha
+  -- `(Iso.refl _).symm` and `eqToIso rfl` are both definitionally `Iso.refl _`.
+  exact (Iso.refl_trans _).symm.trans ((Iso.refl_trans _).symm.trans ha)
 
 /-- Conjugating left path whiskering by `evalNormalizeIso` yields left whiskering on
 `FreeBicategory.liftHom`. -/
