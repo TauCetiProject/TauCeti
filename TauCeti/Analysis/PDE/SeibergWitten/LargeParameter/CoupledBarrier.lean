@@ -123,11 +123,7 @@ include hQ hρ in
 private theorem neg_mul_re_inner_cliffordRestriction_le (hr : 0 ≤ r)
     (β : positiveHalfSpinors o ρ) (η : ⋀[ℝ]^2 V) (χ : positiveHalfSpinors o ρ) :
     -(r * (⟪β, cliffordRestriction o ρ η χ⟫_ℂ).re) ≤ r ^ 2 / 2 * ‖β‖ ^ 2 + ‖η‖ ^ 2 * ‖χ‖ ^ 2 := by
-  have hC : ‖cliffordRestriction o ρ η χ‖ ≤ √2 * ‖η‖ * ‖χ‖ :=
-    norm_cliffordRestriction_apply_le o hQ hρ η χ
-  have hre : -(⟪β, cliffordRestriction o ρ η χ⟫_ℂ).re ≤ ‖β‖ * (√2 * ‖η‖ * ‖χ‖) :=
-    (neg_le_abs _).trans ((abs_re_le_norm _).trans ((norm_inner_le_norm _ _).trans
-      (mul_le_mul_of_nonneg_left hC (norm_nonneg _))))
+  have hre := neg_le_of_abs_le (abs_re_inner_cliffordRestriction_apply_le o hQ hρ η χ β)
   have hsq : (√2 * ‖η‖ * ‖χ‖) ^ 2 = 2 * (‖η‖ ^ 2 * ‖χ‖ ^ 2) := by
     rw [mul_pow, mul_pow, Real.sq_sqrt zero_le_two]
     ring
