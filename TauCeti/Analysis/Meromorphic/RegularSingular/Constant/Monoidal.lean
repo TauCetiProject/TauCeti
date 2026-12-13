@@ -789,9 +789,11 @@ instance (q : ℂˣ) : SymmetricCategory (ConstantDifferenceSystem q) :=
 
 /-- For `‖q‖ < 1`, the quasi-inverse of `equivalence hq` is strong monoidal. -/
 @[instance_reducible]
-def inverseMonoidal {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) : (equivalence hq).inverse.Monoidal :=
-  letI : (equivalence hq).functor.Monoidal := inferInstanceAs ((toRegularSingular q).Monoidal)
-  (equivalence hq).inverseMonoidal
+def inverseMonoidal {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) : (equivalence hq).inverse.Monoidal := by
+  letI : (equivalence hq).functor.Monoidal := by
+    rw [equivalence_functor]
+    infer_instance
+  exact (equivalence hq).inverseMonoidal
 
 end Monoidal
 

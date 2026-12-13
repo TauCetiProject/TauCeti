@@ -372,10 +372,14 @@ theorem isEquivalence_toRegularSingular {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) :
 
 /-- The equivalence between constant `q`-difference systems and regular singular `q`-difference
 modules when `‖q‖ < 1`. -/
-@[expose] def equivalence {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) :
+def equivalence {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) :
     ConstantDifferenceSystem q ≌ (isRegularSingular q).FullSubcategory :=
   letI := isEquivalence_toRegularSingular hq
   (toRegularSingular q).asEquivalence
+
+/-- The forward functor of the equivalence realizes constant `q`-difference systems. -/
+@[simp] theorem equivalence_functor {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) :
+    (equivalence hq).functor = toRegularSingular q := (rfl)
 
 /-- The abelian category structure on `ConstantDifferenceSystem q` transferred from regular
 singular `q`-difference modules when `‖q‖ < 1`. -/
