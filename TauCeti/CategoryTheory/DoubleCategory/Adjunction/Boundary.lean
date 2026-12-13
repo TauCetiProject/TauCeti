@@ -430,6 +430,7 @@ theorem changeTop_eq
       l.evalAdjunction.r ◁
         (rightAdjointDoubleCategory.horizontalEvaluation B a b).map e.inv ≫ β := by
   rw [changeTop_eq_prependTop, prependTop_eq, horizontalEvaluation_map, horizontalCellEquiv_apply]
+  -- The globular hom-equivalence wraps the same square; its cell projection computes.
   rfl
 
 /-- Changing the bottom path of a right-adjoint square evaluates the forward comparison and
@@ -443,6 +444,7 @@ theorem changeBottom_eq
         (rightAdjointDoubleCategory.horizontalEvaluation B c d).map e.hom ▷ r.evalAdjunction.r := by
   rw [changeBottom_eq_appendBottom, appendBottom_eq, horizontalEvaluation_map,
     horizontalCellEquiv_apply]
+  -- The globular hom-equivalence wraps the same square; its cell projection computes.
   rfl
 
 /-- Changing the left adjunction path of a right-adjoint square precomposes by the right
@@ -567,6 +569,7 @@ theorem cellEquiv_mates_inv_map_changeTop
         cellEquiv p q l r ((matesDoubleIso B).inv.map β) := by
   rw [changeTop_eq_prependTop, cellEquiv_mates_inv_map_prependTop, horizontalEvaluation_map,
     horizontalCellEquiv_apply]
+  -- The globular hom-equivalence wraps the same square; its cell projection computes.
   rfl
 
 /-- The inverse mates functor commutes with changing the bottom path: the forward horizontal
@@ -580,6 +583,7 @@ theorem cellEquiv_mates_inv_map_changeBottom
         l.evalAdjunction.l ◁ (rightAdjointDoubleCategory.horizontalEvaluation B c d).map e.hom := by
   rw [changeBottom_eq_appendBottom, cellEquiv_mates_inv_map_appendBottom, horizontalEvaluation_map,
     horizontalCellEquiv_apply]
+  -- The globular hom-equivalence wraps the same square; its cell projection computes.
   rfl
 
 /-- Changing the left adjunction path and taking the inverse mate acts by the reversed left
