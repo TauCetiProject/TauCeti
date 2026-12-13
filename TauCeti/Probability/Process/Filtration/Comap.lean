@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Filtration
+import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.MeasureTheory.MeasurableSpace.Comap
 
 /-!
@@ -87,19 +88,8 @@ theorem comap_of_measurePreserving {Ω β ι : Type*} [Preorder ι]
     {m : MeasurableSpace Ω} {mβ : MeasurableSpace β} {μ : Measure Ω} {ν : Measure β}
     {ℱ : Filtration ι mβ} (hℱ : SigmaFiniteFiltration ν ℱ) {f : Ω → β}
     (hf : MeasurePreserving f μ ν) : SigmaFiniteFiltration μ (ℱ.comap hf.measurable) := by
-  let : SigmaFiniteFiltration ν ℱ := hℱ
   refine ⟨fun j ↦ ?_⟩
-  refine ⟨⟨{
-    set := fun k ↦ f ⁻¹' spanningSets (ν.trim (ℱ.le j)) k
-    set_mem := fun _ ↦ Set.mem_univ _
-    finite := fun k ↦ ?_
-    spanning := by simp [← Set.preimage_iUnion] }⟩⟩
-  have hset : MeasurableSet[(ℱ.comap hf.measurable) j]
-      (f ⁻¹' spanningSets (ν.trim (ℱ.le j)) k) := by
-    rw [Filtration.comap_apply]
-    exact ⟨_, measurableSet_spanningSets _ _, rfl⟩
-  rw [trim_measurableSet_eq _ hset,
-    hf.measure_preimage (ℱ.le j _ (measurableSet_spanningSets _ _)).nullMeasurableSet]
-  exact measure_spanningSets_trim_lt_top (ℱ.le j) ν k
+  exact @MeasurePreserving.sigmaFinite Ω β ((ℱ j).comap f) (ℱ j) _ _ f
+    (hf.trim_comap (ℱ.le j)) (hℱ.SigmaFinite j)
 
 end MeasureTheory.SigmaFiniteFiltration

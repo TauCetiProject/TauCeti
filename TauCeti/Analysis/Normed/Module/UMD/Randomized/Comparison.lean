@@ -56,7 +56,7 @@ theorem RandomBound.cubeRandomBound {upper : Bool} {p : ℝ≥0∞} {C : ℝ≥0
   have hd := lpDifferences_paleyWalshIncrement_finiteWordBits n v p
   have hd' : LpDifferences μ (F.comap (f := e) Measurable.of_discrete) p
       (fun i ω ↦ d i (e ω)) :=
-    hd.comap_of_measurePreserving he ⟨e.injective, .of_discrete, fun _ _ ↦ .of_discrete⟩
+    hd.comap_of_measurePreserving he
   have hnorm (a : Fin n → ℤˣ) :
       eLpNorm (fun ω ↦ ∑ i, a i • d i (e ω)) p μ =
         eLpNorm (fun ω ↦ ∑ i, a i • d i ω) p ν :=

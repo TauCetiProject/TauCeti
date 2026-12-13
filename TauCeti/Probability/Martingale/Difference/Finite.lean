@@ -18,7 +18,7 @@ sequence in a Banach space over a σ-finite filtration. Local integrability and 
 are tested on finite-measure events at the preceding level, so the differences need not be
 globally integrable.
 Continuous real linear maps between Banach spaces preserve these conditions, as do
-measure-preserving measurable embeddings when the filtration is pulled back.
+measure-preserving maps when the filtration is pulled back.
 
 ## References
 
@@ -76,11 +76,11 @@ theorem LpDifferences.map [CompleteSpace G] (hd : LpDifferences μ F p d)
   refine ⟨T.integrable_comp hint, ?_⟩
   rw [T.integral_comp_comm hint, hzero, map_zero]
 
-/-- Pulling back a finite Lᵖ difference sequence along a measure-preserving measurable
-embedding preserves adaptedness, Lᵖ membership and local centering for the pullback filtration. -/
+/-- Pulling back a finite Lᵖ difference sequence along a measure-preserving map preserves
+adaptedness, Lᵖ membership and local centering for the pullback filtration. -/
 theorem LpDifferences.comap_of_measurePreserving {Ω' : Type*} [MeasurableSpace Ω']
     {μ' : Measure Ω'} {f : Ω' → Ω} (hd : LpDifferences μ F p d)
-    (hf : MeasurePreserving f μ' μ) (hemb : MeasurableEmbedding f) :
+    (hf : MeasurePreserving f μ' μ) :
     LpDifferences μ' (F.comap hf.measurable) p (fun i ↦ d i ∘ f) := by
   let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
   let : SigmaFiniteFiltration μ' (F.comap hf.measurable) :=
@@ -95,9 +95,13 @@ theorem LpDifferences.comap_of_measurePreserving {Ω' : Type*} [MeasurableSpace 
   · intro A hA hμA
     rw [Filtration.comap_apply] at hA
     obtain ⟨B, hB, rfl⟩ := hA
-    rw [hf.measure_preimage_emb hemb] at hμA
+    have hB' : MeasurableSet B := F.le i.val B hB
+    rw [hf.measure_preimage hB'.nullMeasurableSet] at hμA
     obtain ⟨hint, hzero⟩ := (hd i).2.2 B hB hμA
-    exact ⟨(hf.integrableOn_comp_preimage hemb).mpr hint,
-      (hf.setIntegral_preimage_emb hemb (d i) B).trans hzero⟩
+    refine ⟨(hf.restrict_preimage hB').integrable_comp_of_integrable hint, ?_⟩
+    have hmap := setIntegral_map hB'
+      (hf.map_eq.symm ▸ (hd i).2.1.aestronglyMeasurable) hf.aemeasurable
+    rw [hf.map_eq] at hmap
+    exact hmap.symm.trans hzero
 
 end TauCeti
