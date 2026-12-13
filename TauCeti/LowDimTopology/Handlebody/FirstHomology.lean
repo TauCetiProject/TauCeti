@@ -235,9 +235,10 @@ private theorem bijective_handlebodyFirstHomology :
   obtain ⟨b⟩ := nonempty_basis_handlebodyFirstHomology (g := g)
   have : Module.Finite ℤ (((singularChains ℤ).obj (TopCat.of (handlebody g))).homology 1) :=
     .of_basis b
-  refine ⟨Function.Injective.of_comp (f := b.equivFun.symm) ?_, hsurj⟩
-  exact OrzechProperty.injective_of_surjective_endomorphism (b.equivFun.symm.toLinearMap ∘ₗ W)
-    (b.equivFun.symm.surjective.comp hsurj)
+  have : Module.Free ℤ (((singularChains ℤ).obj (TopCat.of (handlebody g))).homology 1) :=
+    .of_basis b
+  exact OrzechProperty.bijective_of_surjective_of_finrank_le W hsurj
+    (by simp [Module.finrank_eq_card_basis b])
 
 variable (g) in
 /-- **The first homology of a handlebody.** The first integral homology group of the standard
