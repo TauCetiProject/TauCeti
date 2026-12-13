@@ -285,7 +285,7 @@ theorem stronglyAdmissible_withBasepoints (σ : GridState n)
       (neg_mem hP) fun r => neg_nonneg.mpr (hpos r)))
   exact ⟨r, by exact_mod_cast hr⟩
 
-/-- **Finitely many positive domains of each Maslov index.** With Euler characteristic `1` for
+/-- **Finitely many nonnegative domains of each Maslov index.** With Euler characteristic `1` for
 every square, the Heegaard diagram of a grid diagram has only finitely many nonnegative domains
 from `x` to `y` of Maslov index `m`, whatever their multiplicities at the markings. -/
 theorem finite_setOf_isDomainBetween_nonneg_maslovIndex_eq (x y : G.heegaardRegionSystem.Generator)
