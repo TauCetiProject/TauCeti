@@ -186,8 +186,8 @@ theorem IsCubicSpline.eqOn_derivWithin (hx : StrictMono x) (hs : IsCubicSpline x
     {p : ℝ[X]} (hp : ∀ y ∈ Icc (x i.castSucc) (x i.succ), s y = p.eval y) :
     EqOn (derivWithin s (Icc (x 0) (x (Fin.last n)))) (fun y => p.derivative.eval y)
       (Icc (x i.castSucc) (x i.succ)) := fun y hy =>
-  derivWithin_eq_eval_derivative_of_eqOn_Icc (hx i.castSucc_lt_succ)
-    (hx.monotone.Icc_castSucc_succ_subset i) hy
+  derivWithin_eq_eval_derivative_of_eqOn (hx.monotone.Icc_castSucc_succ_subset i)
+    (uniqueDiffOn_Icc (hx i.castSucc_lt_succ) y hy) hy
     ((hs.1.differentiableOn (by norm_num)) y (hx.monotone.Icc_castSucc_succ_subset i hy)) hp
 
 /-- On a piece, the second derivative of a cubic spline within `[x 0, x n]` is the second
@@ -205,7 +205,7 @@ theorem IsCubicSpline.eqOn_iteratedDerivWithin_two (hx : StrictMono x) (hs : IsC
     (hs.1.derivWithin (uniqueDiffOn_Icc hab) (m := 1) (by norm_num)).differentiableOn
       (by norm_num)
   rw [iteratedDerivWithin_succ', iteratedDerivWithin_one]
-  exact derivWithin_eq_eval_derivative_of_eqOn_Icc (hx i.castSucc_lt_succ) hsub hy (hd y (hsub hy))
-    (hs.eqOn_derivWithin hx i hp)
+  exact derivWithin_eq_eval_derivative_of_eqOn hsub (uniqueDiffOn_Icc (hx i.castSucc_lt_succ) y hy)
+    hy (hd y (hsub hy)) (hs.eqOn_derivWithin hx i hp)
 
 end TauCeti

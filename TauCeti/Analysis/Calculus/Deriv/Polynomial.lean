@@ -11,7 +11,6 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.RingTheory.Polynomial.Wronskian
 -- Proof-only: the quotient rule.
 import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Algebra.Polynomial.Eval.SMul
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
@@ -34,8 +33,9 @@ partial-fraction expansion of a rational function with a pole of order `m` at `a
 
 * `Polynomial.iteratedDeriv`: the iterated derivative of a polynomial function.
 * `Polynomial.iteratedDerivWithin`: the same within a set with unique derivatives.
-* `TauCeti.derivWithin_eq_eval_derivative_of_eqOn_Icc`: a function agreeing with a polynomial on a
-  nondegenerate subinterval has the polynomial derivative there, including at the endpoints.
+* `TauCeti.derivWithin_eq_eval_derivative_of_eqOn`: a function agreeing with a polynomial on a
+  set with unique derivatives has the polynomial derivative there, including at the endpoints of
+  an interval.
 * `Polynomial.hasDerivAt_eval_div_eval`: the quotient rule `(P / Q)' = W(Q, P) / Q²`.
 * `Polynomial.differentiableOn_eval_div_eval`: a polynomial quotient `p / q` is differentiable on
   any set where `q` does not vanish.
@@ -157,14 +157,15 @@ namespace TauCeti
 
 open Polynomial Set
 
-/-- If `g` is differentiable within `t` at `y` and agrees with a polynomial `P` on a
-nondegenerate interval `[c, d] ⊆ t` containing `y`, then its derivative within `t` at `y`
-is `P' y`. -/
-theorem derivWithin_eq_eval_derivative_of_eqOn_Icc {c d y : ℝ} {t : Set ℝ} {g : ℝ → ℝ}
-    {P : ℝ[X]} (hcd : c < d) (hsub : Icc c d ⊆ t) (hy : y ∈ Icc c d)
-    (hg : DifferentiableWithinAt ℝ g t y) (hgP : EqOn g (fun z => P.eval z) (Icc c d)) :
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+
+/-- If `g` is differentiable within `t` at `y` and agrees with a polynomial `P` on a set `u ⊆ t`
+containing `y` at which `u` has unique derivatives, then its derivative within `t` at `y` is
+`P' y`. -/
+theorem derivWithin_eq_eval_derivative_of_eqOn {u t : Set 𝕜} {y : 𝕜} {g : 𝕜 → 𝕜} {P : 𝕜[X]}
+    (hsub : u ⊆ t) (hu : UniqueDiffWithinAt 𝕜 u y) (hy : y ∈ u)
+    (hg : DifferentiableWithinAt 𝕜 g t y) (hgP : EqOn g (fun z => P.eval z) u) :
     derivWithin g t y = P.derivative.eval y := by
-  have hu := uniqueDiffOn_Icc hcd y hy
   rw [← derivWithin_subset hsub hu hg, derivWithin_congr hgP (hgP hy),
     P.differentiableAt.derivWithin hu, Polynomial.deriv]
 
