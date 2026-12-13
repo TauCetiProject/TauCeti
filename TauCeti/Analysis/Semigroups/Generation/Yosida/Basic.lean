@@ -193,7 +193,7 @@ needs them at a growth constant `M` larger than one. An m-dissipative operator i
 whenever `lambda` is a resolvent point with `‖R(lambda, A)‖ ≤ M / lambda`. This is the
 quantitative core of the strong convergence `lambda R(lambda, A) -> I`. -/
 theorem norm_smul_resolvent_apply_sub_self_le {A : X →ₗ.[ℝ] X} {lambda M : ℝ}
-    (hlambda : lambda ∈ LinearPMap.resolventSet A)
+    (hlambda : lambda ∈ LinearPMap.continuousResolventSet A)
     (hbound : ‖LinearPMap.resolvent A lambda‖ ≤ M / lambda) (x : A.domain) :
     ‖lambda • LinearPMap.resolvent A lambda (x : X) - (x : X)‖ ≤ M * ‖A x‖ / lambda := by
   have hresolvent :
@@ -227,7 +227,7 @@ scaled resolvents converge strongly to the identity on the whole Banach space:
 The uniform bound `‖lambda R(lambda, A)‖ ≤ M` extends the domain estimate to all vectors by
 density. -/
 theorem tendsto_smul_resolvent_apply_atTop {A : X →ₗ.[ℝ] X} {M : ℝ}
-    (hres : ∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.resolventSet A)
+    (hres : ∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.continuousResolventSet A)
     (hbound : ∀ lambda : ℝ, 0 < lambda → ‖LinearPMap.resolvent A lambda‖ ≤ M / lambda)
     (hdense : Dense (A.domain : Set X)) (x : X) :
     Filter.Tendsto (fun lambda : ℝ => lambda • LinearPMap.resolvent A lambda x)
@@ -246,7 +246,7 @@ theorem tendsto_smul_resolvent_apply_atTop {A : X →ₗ.[ℝ] X} {M : ℝ}
 approximations converge strongly to the original operator on its domain: `A_lambda x -> A x` for
 every `x ∈ D(A)`. -/
 theorem tendsto_yosidaApproximation_apply_atTop {A : X →ₗ.[ℝ] X} {M : ℝ}
-    (hres : ∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.resolventSet A)
+    (hres : ∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.continuousResolventSet A)
     (hbound : ∀ lambda : ℝ, 0 < lambda → ‖LinearPMap.resolvent A lambda‖ ≤ M / lambda)
     (hdense : Dense (A.domain : Set X)) (x : A.domain) :
     Filter.Tendsto (fun lambda : ℝ => yosidaApproximation A lambda (x : X))
@@ -273,7 +273,7 @@ The resolvent bound has constant `K`, while the independent exponential bound ha
 The comparison estimate reduces the result to the convergence `A_lambda x -> A x` proved above,
 at the cost of the factor `M ^ 2` from the two exponential factors of the Duhamel formula. -/
 theorem exp_yosidaApproximation_uniformCauchySeqOn_compact_of_mem {A : X →ₗ.[ℝ] X} {K M : ℝ}
-    (hres : ∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.resolventSet A)
+    (hres : ∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.continuousResolventSet A)
     (hbound : ∀ lambda : ℝ, 0 < lambda → ‖LinearPMap.resolvent A lambda‖ ≤ K / lambda)
     (hexp : ∀ lambda : ℝ, 0 < lambda → ∀ s : ℝ, 0 ≤ s →
       ‖exp (s • yosidaApproximation A lambda)‖ ≤ M)
@@ -307,7 +307,7 @@ case is `TauCeti.Semigroups.exp_yosidaApproximation_uniformCauchySeqOn_compact_o
 bound `‖exp (s A_lambda)‖ ≤ M` extends it to the whole space by density of `D(A)`, independently
 of the resolvent-bound constant `K`. -/
 theorem exp_yosidaApproximation_uniformCauchySeqOn_compact {A : X →ₗ.[ℝ] X} {K M : ℝ}
-    (hres : ∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.resolventSet A)
+    (hres : ∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.continuousResolventSet A)
     (hbound : ∀ lambda : ℝ, 0 < lambda → ‖LinearPMap.resolvent A lambda‖ ≤ K / lambda)
     (hexp : ∀ lambda : ℝ, 0 < lambda → ∀ s : ℝ, 0 ≤ s →
       ‖exp (s • yosidaApproximation A lambda)‖ ≤ M)
@@ -340,7 +340,7 @@ theorem tendsto_smul_resolvent_apply_atTop (hA : IsMDissipative A)
     Filter.Tendsto (fun lambda : ℝ => lambda • LinearPMap.resolvent A lambda x)
       Filter.atTop (nhds x) :=
   _root_.TauCeti.Semigroups.tendsto_smul_resolvent_apply_atTop (M := 1)
-    (fun _ h => hA.mem_resolventSet h)
+    (fun _ h => hA.mem_continuousResolventSet h)
     (fun _ h => by simpa [one_div] using hA.norm_resolvent_le h) hdense x
 
 /-- For a densely defined m-dissipative operator, the Yosida approximations converge strongly to
@@ -350,7 +350,7 @@ theorem tendsto_yosidaApproximation_apply_atTop (hA : IsMDissipative A)
     Filter.Tendsto (fun lambda : ℝ => yosidaApproximation A lambda (x : X))
       Filter.atTop (nhds (A x)) :=
   _root_.TauCeti.Semigroups.tendsto_yosidaApproximation_apply_atTop (M := 1)
-    (fun _ h => hA.mem_resolventSet h)
+    (fun _ h => hA.mem_continuousResolventSet h)
     (fun _ h => by simpa [one_div] using hA.norm_resolvent_le h) hdense x
 
 /-- For a densely defined m-dissipative operator, the bounded Yosida semigroups are Cauchy
@@ -362,7 +362,7 @@ theorem exp_yosidaApproximation_uniformCauchySeqOn_compact (hA : IsMDissipative 
       (fun lambda t : ℝ => exp (t • yosidaApproximation A lambda) x)
       Filter.atTop (Set.Icc 0 T) :=
   _root_.TauCeti.Semigroups.exp_yosidaApproximation_uniformCauchySeqOn_compact (K := 1) (M := 1)
-    (fun _ h => hA.mem_resolventSet h)
+    (fun _ h => hA.mem_continuousResolventSet h)
     (fun _ h => by simpa [one_div] using hA.norm_resolvent_le h)
     (fun _ h _ hs => norm_exp_smul_yosidaApproximation_le_one
       (hA.mul_norm_resolvent_le_one h) h hs)

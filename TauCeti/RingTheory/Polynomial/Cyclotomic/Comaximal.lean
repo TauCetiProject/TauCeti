@@ -39,6 +39,8 @@ times a nontrivial power of `p`, and one otherwise.
 
 So `Φ_m` and `Φ_n` are coprime in `R[X]` exactly when the adjacency index is a unit of `R`
 (`TauCeti.isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex`), for orders that are not both zero.
+As the adjacency index of distinct orders divides their product, this is the case for distinct
+orders that are units of `R` (`TauCeti.isCoprime_cyclotomic_of_ne_of_isUnit_of_isUnit`).
 These ideal computations are what relate adjacency of orders to the comparison of the
 cyclotomic completions `R[q]^{m, n}` and `R[q]^{n}`.
 
@@ -71,6 +73,8 @@ while `{1}` and `{6}` are the two classes of `{1, 6}`.
   when the adjacency index is a unit.
 * `TauCeti.isCoprime_cyclotomic_of_factorization_ne`: orders with different multiplicities at a
   prime that is a unit of `R` have coprime cyclotomic polynomials.
+* `TauCeti.isCoprime_cyclotomic_of_ne_of_isUnit_of_isUnit`: distinct orders that are units of `R`
+  have coprime cyclotomic polynomials.
 * `TauCeti.pairwise_isCoprime_cyclotomic_fin_two`: two sets of orders with coprime cyclotomic
   polynomials across them, as a family of two parts with coprime cyclotomic polynomials across
   parts.
@@ -304,6 +308,15 @@ theorem isCoprime_cyclotomic_of_factorization_ne {m n p : ℕ} (hp : IsUnit (p :
   · rw [h1, Nat.cast_one]
     exact isUnit_one
   · rwa [← eq_cycloAdjIndex_of_factorization_ne h1 h]
+
+/-- Distinct orders that are units of `R` have coprime cyclotomic polynomials: their adjacency
+index divides their product, which is a unit. -/
+theorem isCoprime_cyclotomic_of_ne_of_isUnit_of_isUnit {m n : ℕ} (hmn : m ≠ n)
+    (hm : IsUnit (m : R)) (hn : IsUnit (n : R)) : IsCoprime (cyclotomic m R) (cyclotomic n R) := by
+  rw [isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex (hmn.ne_or_ne 0)]
+  refine isUnit_of_dvd_unit (Nat.cast_dvd_cast (cycloAdjIndex_dvd_mul hmn)) ?_
+  rw [Nat.cast_mul]
+  exact hm.mul hn
 
 /-- If every cyclotomic polynomial of an order in `S` is coprime to every one of an order in `T`,
 then the two parts `![S, T]` have coprime cyclotomic polynomials across parts. -/
