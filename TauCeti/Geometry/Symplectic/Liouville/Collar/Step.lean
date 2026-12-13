@@ -43,7 +43,8 @@ outside it
 (`TauCeti.SmoothTwoForm.IsNondegenerate.lt_neg_pathIntegral_sub_integral_stepHamiltonian_iff`,
 `TauCeti.SmoothTwoForm.IsNondegenerate.neg_pathIntegral_sub_integral_stepHamiltonian_lt_iff`). This
 separation of the generators by action lets the action filtration of the Floer complex of the step
-Hamiltonian split off the generators in `V`, as the Viterbo transfer map requires.
+Hamiltonian split off the generators in the inner region `(V \ U) ∪ {x ∈ U | ρ x ≤ c₀}`, which
+approximates `V` when `c₀` is close to `1`, as the Viterbo transfer map requires.
 
 ## Main definitions
 
