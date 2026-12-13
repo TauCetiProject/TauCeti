@@ -831,7 +831,7 @@ theorem exists_pos_eventually_abs_hamiltonianAction_sub_le_exp_of_forall_norm_le
       (fun r hr ↦ hfle r (hs.trans hr.1)) hint heq
   -- By the finite energy, `A` is bounded above beyond `s₀`, so the excess vanishes.
   have hle (s : ℝ) (hs : s₀ ≤ s) : A s ≤ a₀ :=
-    le_of_forall_two_mul_sub_le_sub hKpos (hmono.mono fun r hr ↦ hs₀a.trans_le hr)
+    le_of_forall_two_mul_sub_le_sub hKpos.le
       (fun b hb ↦ hamiltonianAction_le_add_toReal_of_integral_eq hH1 hu hside hJ hfloer hE hs₀a hb)
       (fun r hr ↦ (hdbl r hr).1) hs
   -- The deficit halves over every step of length `K`, so it decays exponentially.
