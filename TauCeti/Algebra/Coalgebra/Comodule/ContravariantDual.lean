@@ -65,7 +65,7 @@ between them are Hopf algebra morphisms; the statements themselves are algebraic
   of contravariant duals, so contravariant duality reverses arrows.
 * `TauCeti.Comodule.contravariantDualEval`: when `θ ∘ S` is an involution, evaluation is a
   bijective comodule morphism from `M` to its double contravariant dual, and
-  `TauCeti.Comodule.contravariantDualEval_comp` is its naturality.
+  `TauCeti.Comodule.contravariantDualEval_naturality` is its naturality.
 * `TauCeti.Comodule.baseChangeEvaluation_contravariantDual_endOfPoint`: for a bialgebra
   endomorphism `θ`, the action of a point `g` on the contravariant dual is adjoint to the action
   of the inverse of the point `g ∘ θ`, which in the group setting is the image of `g` under `τ`.
@@ -217,8 +217,10 @@ underlying linear map. -/
 theorem Hom.contravariantDualMap_toLinearMap (f : Hom R H M N) (θ : H →ₗc[R] H) :
     letI : Comodule R H (Module.Dual R M) := contravariantDual M θ
     letI : Comodule R H (Module.Dual R N) := contravariantDual N θ
-    (f.contravariantDualMap θ).toLinearMap = f.toLinearMap.dualMap :=
-  Hom.dualMap_toLinearMap f
+    (f.contravariantDualMap θ).toLinearMap = f.toLinearMap.dualMap := by
+  let _ : Comodule R H (Module.Dual R M) := dual R H M
+  let _ : Comodule R H (Module.Dual R N) := dual R H N
+  exact (corestrictHom_toLinearMap θ f.dualMap).trans (Hom.dualMap_toLinearMap f)
 
 /-- The transpose between contravariant duals precomposes functionals with the morphism. -/
 @[simp]
@@ -226,16 +228,18 @@ theorem Hom.contravariantDualMap_apply (f : Hom R H M N) (θ : H →ₗc[R] H)
     (ψ : Module.Dual R N) :
     letI : Comodule R H (Module.Dual R M) := contravariantDual M θ
     letI : Comodule R H (Module.Dual R N) := contravariantDual N θ
-    f.contravariantDualMap θ ψ = ψ ∘ₗ f.toLinearMap :=
-  Hom.dualMap_apply f ψ
+    f.contravariantDualMap θ ψ = ψ ∘ₗ f.toLinearMap := by
+  let _ : Comodule R H (Module.Dual R M) := dual R H M
+  let _ : Comodule R H (Module.Dual R N) := dual R H N
+  exact (corestrictHom_apply θ f.dualMap ψ).trans (Hom.dualMap_apply f ψ)
 
 variable (M) in
 /-- The transpose of the identity is the identity of the contravariant dual. -/
 theorem Hom.contravariantDualMap_id (θ : H →ₗc[R] H) :
     letI : Comodule R H (Module.Dual R M) := contravariantDual M θ
     (Hom.id R H M).contravariantDualMap θ = Hom.id R H (Module.Dual R M) := by
-  let _ : Comodule R H (Module.Dual R M) := contravariantDual M θ
-  exact Hom.ext fun ψ ↦ Hom.contravariantDualMap_apply (Hom.id R H M) θ ψ
+  let _ : Comodule R H (Module.Dual R M) := dual R H M
+  exact (congrArg (corestrictHom θ) (Hom.dualMap_id R H M)).trans (corestrictHom_id θ)
 
 /-- Transposition between contravariant duals reverses composition. -/
 theorem Hom.contravariantDualMap_comp {P : Type*} [AddCommMonoid P] [Module R P]
@@ -246,13 +250,11 @@ theorem Hom.contravariantDualMap_comp {P : Type*} [AddCommMonoid P] [Module R P]
     letI : Comodule R H (Module.Dual R P) := contravariantDual P θ
     (g.comp f).contravariantDualMap θ =
       (f.contravariantDualMap θ).comp (g.contravariantDualMap θ) := by
-  let _ : Comodule R H (Module.Dual R M) := contravariantDual M θ
-  let _ : Comodule R H (Module.Dual R N) := contravariantDual N θ
-  let _ : Comodule R H (Module.Dual R P) := contravariantDual P θ
-  refine Hom.ext fun ψ ↦ ?_
-  rw [Hom.comp_apply, Hom.contravariantDualMap_apply, Hom.contravariantDualMap_apply,
-    Hom.contravariantDualMap_apply]
-  rfl
+  let _ : Comodule R H (Module.Dual R M) := dual R H M
+  let _ : Comodule R H (Module.Dual R N) := dual R H N
+  let _ : Comodule R H (Module.Dual R P) := dual R H P
+  exact (congrArg (corestrictHom θ) (Hom.dualMap_comp g f)).trans
+    (corestrictHom_comp θ g.dualMap f.dualMap)
 
 end Hom
 
@@ -303,7 +305,7 @@ theorem contravariantDualEval_bijective :
 
 /-- **Biduality for the contravariant dual is natural**: the double transpose of a comodule
 morphism commutes with the evaluation morphisms. -/
-theorem contravariantDualEval_comp {N : Type x} [AddCommMonoid N] [Module R N]
+theorem contravariantDualEval_naturality {N : Type x} [AddCommMonoid N] [Module R N]
     [Comodule R H N] [Module.Finite R N] [Module.Projective R N] (f : Hom R H M N) :
     letI : Comodule R H (Module.Dual R M) := contravariantDual M θ
     letI : Comodule R H (Module.Dual R N) := contravariantDual N θ

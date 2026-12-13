@@ -218,8 +218,8 @@ def Hom.dualMap (f : Hom R H M N) : Hom R H (Module.Dual R N) (Module.Dual R M) 
     rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.lcomp_apply,
       dualTensorHom_dualCoact_apply, LinearMap.rTensor_def] at h
     rw [LinearMap.comp_apply, LinearMap.comp_apply, dual_coact, dual_coact, h,
-      dualTensorHom_dualCoact_apply, Hom.coe_toLinearMap, matrixCoefficient_map]
-    rfl
+      dualTensorHom_dualCoact_apply, Hom.coe_toLinearMap, matrixCoefficient_map,
+      LinearMap.dualMap_apply']
 
 /-- The linear map underlying the transpose of a comodule morphism is the transpose of its
 underlying linear map. -/
