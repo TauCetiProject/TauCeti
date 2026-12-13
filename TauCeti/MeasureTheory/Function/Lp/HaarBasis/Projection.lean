@@ -63,7 +63,7 @@ theorem haarProjection_of_pos {n : ℕ} (hn : 0 < n) : haarProjection 𝕜 E p n
 /-- The Haar projection is represented by the Haar function times its vector coefficient. -/
 theorem haarProjection_ae_eq (n : ℕ) (f : Lp E p (volume : Measure I)) :
     haarProjection 𝕜 E p n f =ᵐ[volume] fun x ↦ haarFun n x • haarCoeff f n := by
-  have hf := (Lp.memLp f).integrable (show 1 ≤ p from Fact.out)
+  have hf := (Lp.memLp f).integrable Fact.out
   have hs (N : ℕ) (hN : 0 < N) :
       TauCeti.MeasureTheory.condExpLp 𝕜 (dyadicFiltration N) p volume f =ᵐ[volume]
         fun x ↦ ∑ k ∈ Finset.range N, haarFun k x • haarCoeff f k :=
@@ -87,9 +87,10 @@ theorem haarCoeff_haarProjection (n m : ℕ) (f : Lp E p (volume : Measure I)) :
   exact haarCoeff_haarFun_smul n m _
 
 /-- Distinct Haar projections annihilate one another; each is idempotent. -/
+@[simp]
 theorem haarProjection_haarProjection (n m : ℕ) (f : Lp E p (volume : Measure I)) :
     haarProjection 𝕜 E p n (haarProjection 𝕜 E p m f) =
-      if n = m then haarProjection 𝕜 E p m f else 0 := by
+      if n = m then haarProjection 𝕜 E p n f else 0 := by
   apply Lp.ext
   filter_upwards [haarProjection_ae_eq (𝕜 := 𝕜) n (haarProjection 𝕜 E p m f),
     haarProjection_ae_eq (𝕜 := 𝕜) m f, Lp.coeFn_zero E p volume] with x hx hy hz
@@ -194,7 +195,7 @@ theorem topologicalClosure_iSup_range_haarProjection_pos (hp : p ≠ ∞) :
   apply le_antisymm
   · apply Submodule.topologicalClosure_minimal _ _ (haarProjection 𝕜 E p 0).isClosed_ker
     refine iSup_le fun n f hf ↦ ?_
-    obtain ⟨g, rfl⟩ := hf
+    obtain ⟨g, rfl⟩ := LinearMap.mem_range.mp hf
     simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
     simpa only [ite_eq_right (Nat.ne_of_lt n.pos)] using
       haarProjection_haarProjection (𝕜 := 𝕜) 0 n g
@@ -213,6 +214,6 @@ theorem topologicalClosure_iSup_range_haarProjection_pos (hp : p ≠ ∞) :
     · rw [hn, hzero]
       exact Submodule.zero_mem _
     · exact Submodule.mem_iSup_of_mem (⟨n, Nat.pos_of_ne_zero hn⟩ : ℕ+)
-        ⟨f, rfl⟩
+        (LinearMap.mem_range_self (haarProjection 𝕜 E p n).toLinearMap f)
 
 end TauCeti.unitInterval
