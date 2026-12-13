@@ -88,6 +88,7 @@ instance (π : Measure E) [IsProbabilityMeasure π] (κ : ℕ → Kernel E E)
 
 /-- The state of the model path at time `t ≤ T` has the law of the reversed chain after `T - t`
 steps. -/
+@[simp]
 theorem modelPath_map_pathEval (π : Measure E) (κ : ℕ → Kernel E E) [∀ t, IsMarkovKernel (κ t)]
     {T t : ℕ} (ht : t ≤ T) :
     (modelPath π κ T).map (pathEval t ht) = chainMarginal π (fun n ↦ κ (T - n)) (T - t) := by
@@ -98,7 +99,6 @@ theorem modelPath_map_pathEval (π : Measure E) (κ : ℕ → Kernel E E) [∀ t
   exact pathEval_reverseIndex ht x
 
 /-- The model path starts at time `T` from the prior `π`. -/
-@[simp]
 theorem modelPath_map_pathEval_self (π : Measure E) (κ : ℕ → Kernel E E)
     [∀ t, IsMarkovKernel (κ t)] (T : ℕ) :
     (modelPath π κ T).map (pathEval T le_rfl) = π := by
@@ -111,7 +111,8 @@ variable {ι : Type*} [Fintype ι]
 /-- The kernels `rev t` reverse the forward chain through time `T`: for `1 ≤ t ≤ T`, the joint law
 of the states at times `t` and `t - 1` under `forwardPath μ₀ β T` is `forwardMarginal μ₀ β t ⊗ₘ
 rev t`, so that `rev t` is a conditional law of the state at time `t - 1` given the state at time
-`t`. For a noise schedule with levels in `[0, 1]` such kernels exist (`exists_isReverseKernel`). -/
+`t`. For a finite initial law and a noise schedule with levels in `[0, 1]` such kernels exist
+(`exists_isReverseKernel`). -/
 def IsReverseKernel (μ₀ : Measure (EuclideanSpace ℝ ι)) (β : ℕ → ℝ) (T : ℕ)
     (rev : ℕ → Kernel (EuclideanSpace ℝ ι) (EuclideanSpace ℝ ι)) : Prop :=
   ∀ t (_ : 1 ≤ t) (ht : t ≤ T),
