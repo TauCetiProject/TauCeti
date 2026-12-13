@@ -264,6 +264,19 @@ lemma boundaryEnds_def (e : G.BoundaryEdge) :
     G.boundaryEnds e = s(G.boundaryEndpoint e 0, G.boundaryEndpoint e 1) :=
   (rfl)
 
+variable {G} in
+/-- A component lies on an interior node exactly when it carries one of its branches. -/
+@[simp]
+lemma mem_ends_iff {v : G.Vertex} {e : G.Edge} : v ∈ G.ends e ↔ ∃ i, G.endpoint e i = v := by
+  simp [ends, Sym2.mem_iff, Fin.exists_fin_two, eq_comm]
+
+variable {G} in
+/-- A component lies on a boundary node exactly when it carries one of its branches. -/
+@[simp]
+lemma mem_boundaryEnds_iff {v : G.Vertex} {e : G.BoundaryEdge} :
+    v ∈ G.boundaryEnds e ↔ ∃ i, G.boundaryEndpoint e i = v := by
+  simp [boundaryEnds, Sym2.mem_iff, Fin.exists_fin_two, eq_comm]
+
 /-- The interior valence of a vertex is the sum over the interior nodes of the number of their
 branches on it. -/
 lemma valence_eq_sum (v : G.Vertex) :

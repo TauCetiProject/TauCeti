@@ -29,7 +29,9 @@ collapsed circles, and the genus and number of boundary circles of every compone
 `χ`, `#ι` and `#κ` alone (`TauCeti.BorderedDualGraph.IsStable.card_vertex_le` and the companion
 bounds next to it), so finitely many carriers suffice. It does not choose an ordering of the
 branches of the nodes invariant under automorphisms: the resulting isomorphisms are the
-unordered-branch `TauCeti.BorderedDualGraph.Iso`.
+unordered-branch `TauCeti.BorderedDualGraph.Iso`. The argument follows the closed-curve
+`TauCeti.DualGraph.exists_finset_stable_representatives`, extended to boundary nodes, collapsed
+circles and boundary special points.
 
 ## Main results
 

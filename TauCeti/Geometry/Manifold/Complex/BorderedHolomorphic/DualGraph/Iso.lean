@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.DualGraph.Iso
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.DualGraph
-import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Data.Sym.Sym2
 
 /-!
 # Isomorphisms of dual graphs of bordered domains
@@ -23,7 +23,8 @@ preserves the genus and the number of boundary circles of every component, and p
 components carrying every interior and boundary special point. Both branch flags of each node are
 retained by the data; an isomorphism may exchange them. The labels of the special points, which
 record for instance the original and auxiliary marks and the signs of the ends, are preserved
-individually.
+individually. The definition and its basic API extend the closed-curve `TauCeti.DualGraph.Iso` to
+boundary nodes, collapsed circles and boundary special points.
 
 These are the automorphism arrows between combinatorial types of bordered domains: isomorphic
 domains have isomorphic dual graphs. All the numerical invariants are preserved, the valences, the
@@ -67,15 +68,6 @@ open Finset
 universe u u' u'' v w
 
 variable {ι : Type v} {κ : Type w}
-
-/-- The number of entries of a pair equal to a point only depends on the unordered pair: an
-equivalence carrying the unordered pair `{a 0, a 1}` to `{b 0, b 1}` carries the entries of `a`
-equal to `x` to the entries of `b` equal to its image. -/
-private lemma card_filter_eq_of_mk_eq {α β : Type*} [DecidableEq α] [DecidableEq β] (φ : α ≃ β)
-    {a : Fin 2 → α} {b : Fin 2 → β} (h : s(b 0, b 1) = s(φ (a 0), φ (a 1))) (x : α) :
-    #{i | b i = φ x} = #{i | a i = x} := by
-  rcases Sym2.eq_iff.mp h with ⟨h₀, h₁⟩ | ⟨h₀, h₁⟩ <;>
-    simp [card_filter, Fin.sum_univ_two, h₀, h₁, add_comm, -sum_boole]
 
 /-- An **isomorphism** of dual graphs of bordered domains: bijections of the components, of the
 interior nodes, of the boundary nodes and of the collapsed circles, carrying the unordered pair of
@@ -252,12 +244,26 @@ theorem mk_boundaryEndpoint_boundaryEdgeEquiv (e : G.BoundaryEdge) :
       s(f.vertexEquiv (G.boundaryEndpoint e 0), f.vertexEquiv (G.boundaryEndpoint e 1)) := by
   simpa only [boundaryEnds_def, Sym2.map_mk] using f.boundaryEnds_boundaryEdgeEquiv e
 
+/-- A component carries a branch of an interior node exactly when its image carries a branch of
+the image of the node. -/
+theorem mem_ends_edgeEquiv {x : G.Vertex} {e : G.Edge} :
+    f.vertexEquiv x ∈ H.ends (f.edgeEquiv e) ↔ x ∈ G.ends e := by
+  rw [ends_edgeEquiv, Sym2.mem_map]
+  simp
+
+/-- A component carries a branch of a boundary node exactly when its image carries a branch of the
+image of the node. -/
+theorem mem_boundaryEnds_boundaryEdgeEquiv {x : G.Vertex} {e : G.BoundaryEdge} :
+    f.vertexEquiv x ∈ H.boundaryEnds (f.boundaryEdgeEquiv e) ↔ x ∈ G.boundaryEnds e := by
+  rw [boundaryEnds_boundaryEdgeEquiv, Sym2.mem_map]
+  simp
+
 /-- Isomorphisms preserve the interior valences. -/
 @[simp]
 theorem valence_vertexEquiv (x : G.Vertex) : H.valence (f.vertexEquiv x) = G.valence x := by
   rw [valence_eq_sum, valence_eq_sum, ← f.edgeEquiv.sum_comp]
   exact sum_congr rfl fun e _ ↦
-    card_filter_eq_of_mk_eq f.vertexEquiv (f.mk_endpoint_edgeEquiv e) x
+    Sym2.card_filter_eq_of_mk_eq f.vertexEquiv.injective (f.mk_endpoint_edgeEquiv e) x
 
 /-- Isomorphisms preserve the boundary valences. -/
 @[simp]
@@ -265,7 +271,8 @@ theorem boundaryValence_vertexEquiv (x : G.Vertex) :
     H.boundaryValence (f.vertexEquiv x) = G.boundaryValence x := by
   rw [boundaryValence_eq_sum, boundaryValence_eq_sum, ← f.boundaryEdgeEquiv.sum_comp]
   exact sum_congr rfl fun e _ ↦
-    card_filter_eq_of_mk_eq f.vertexEquiv (f.mk_boundaryEndpoint_boundaryEdgeEquiv e) x
+    Sym2.card_filter_eq_of_mk_eq f.vertexEquiv.injective
+      (f.mk_boundaryEndpoint_boundaryEdgeEquiv e) x
 
 /-- Isomorphisms preserve the numbers of collapsed circles on the components. -/
 @[simp]
