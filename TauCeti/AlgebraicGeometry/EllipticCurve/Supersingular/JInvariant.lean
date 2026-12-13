@@ -142,7 +142,7 @@ theorem supersingularJInvariants_eq_image_legendreHassePolynomial {p : ℕ} [Fac
     rw [← isSupersingular_variableChange_iff C, hC,
       isSupersingular_legendre_iff_eval_legendreHassePolynomial_eq_zero _ hp] at hss
     refine ⟨-B, hss, ?_⟩
-    have hj : (C • W).j = (legendre (-B)).j := by congr 1
+    have hj : (C • W).j = (legendre (-B)).j := by simp only [hC]
     beta_reduce
     rw [← legendre_j, ← hj, variableChange_j]
   · rintro ⟨l, hl, rfl⟩

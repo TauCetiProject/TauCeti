@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.FreyCurve.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Formula.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.DivisionPolynomialSeparable
 import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Equation
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.SeparableDegree
@@ -334,26 +335,17 @@ theorem exists_variableChange_smul_baseChange_eq_freyCurve_one {K : Type u} [Fie
     ∃ (L : Type u) (_ : Field L) (_ : Algebra K L) (_ : FiniteDimensional K L)
       (_ : Algebra.IsSeparable K L) (C : VariableChange L) (B : L),
       C • W.baseChange L = freyCurve 1 B := by
+  have : NeZero (2 : K) := ⟨h2⟩
   set P := W.twoTorsionPolynomial
-  have hPa : P.a = 4 := by simp only [P, twoTorsionPolynomial]
-  have ha : P.a ≠ 0 := by
-    rw [hPa, show (4 : K) = 2 * 2 by norm_num]
-    exact mul_ne_zero h2 h2
+  have hPa : P.a = 4 := W.twoTorsionPolynomial_a
+  have ha : P.a ≠ 0 := W.twoTorsionPolynomial_a_ne_zero
   -- the roots of the `2`-division polynomial, in its splitting field `L₁`
   let L₁ := SplittingField P.toPoly
   have hsplit : (P.toPoly.map (algebraMap K L₁)).Splits := SplittingField.splits P.toPoly
   obtain ⟨e₁, e₂, e₃, h3⟩ := (Cubic.splits_iff_roots_eq_three ha).mp hsplit
-  have hdisc : P.discr ≠ 0 := by
-    rw [twoTorsionPolynomial_discr]
-    exact mul_ne_zero (by rw [show (16 : K) = 2 ^ 4 by norm_num]; exact pow_ne_zero 4 h2)
-      W.isUnit_Δ.ne_zero
-  obtain ⟨h12, -, -⟩ := (Cubic.discr_ne_zero_iff_roots_ne ha h3).mp hdisc
-  have hsep₁ : P.toPoly.Separable := by
-    have hnd := (Cubic.discr_ne_zero_iff_roots_nodup ha hsplit).mp hdisc
-    rw [Cubic.roots, Cubic.map_toPoly, nodup_roots_iff_of_splits
-      ((Polynomial.map_ne_zero_iff (algebraMap K L₁).injective).mpr
-        (Cubic.ne_zero_of_a_ne_zero ha)) hsplit] at hnd
-    exact (separable_map _).mp hnd
+  obtain ⟨h12, -, -⟩ := (Cubic.discr_ne_zero_iff_roots_ne ha h3).mp
+    (W.twoTorsionPolynomial_discr_ne_zero_of_isElliptic h2.isUnit)
+  have hsep₁ : P.toPoly.Separable := W.Ψ₂Sq_eq ▸ W.separable_Ψ₂Sq (by exact_mod_cast h2)
   have : IsGalois K L₁ := IsGalois.of_separable_splitting_field hsep₁
   -- a square root of `e₂ - e₁`, in the splitting field `L` of `X² - (e₂ - e₁)` over `L₁`
   have h2₁ : ((2 : ℕ) : L₁) ≠ 0 := by
@@ -394,30 +386,17 @@ closed field in which `2 ≠ 0`, every elliptic curve is a change of variables a
 theorem exists_variableChange_smul_eq_freyCurve_one_of_isSepClosed [IsSepClosed F]
     (W : WeierstrassCurve F) [W.IsElliptic] (h2 : (2 : F) ≠ 0) :
     ∃ (C : VariableChange F) (B : F), C • W = freyCurve 1 B := by
+  have : NeZero (2 : F) := ⟨h2⟩
   set P := W.twoTorsionPolynomial
-  have hPa : P.a = 4 := by simp only [P, twoTorsionPolynomial]
-  have ha : P.a ≠ 0 := by
-    rw [hPa, show (4 : F) = 2 * 2 by norm_num]
-    exact mul_ne_zero h2 h2
-  have hdisc : P.discr ≠ 0 := by
-    rw [twoTorsionPolynomial_discr]
-    exact mul_ne_zero (by rw [show (16 : F) = 2 ^ 4 by norm_num]; exact pow_ne_zero 4 h2)
-      W.isUnit_Δ.ne_zero
-  -- the `2`-division polynomial is separable: its roots in a splitting field are distinct
-  have hsep : P.toPoly.Separable := by
-    let L := SplittingField P.toPoly
-    have hsplit : (P.toPoly.map (algebraMap F L)).Splits := SplittingField.splits P.toPoly
-    have hnd := (Cubic.discr_ne_zero_iff_roots_nodup ha hsplit).mp hdisc
-    rw [Cubic.roots, Cubic.map_toPoly, nodup_roots_iff_of_splits
-      ((Polynomial.map_ne_zero_iff (algebraMap F L).injective).mpr
-        (Cubic.ne_zero_of_a_ne_zero ha)) hsplit] at hnd
-    exact (separable_map _).mp hnd
-  -- so it has three distinct roots in `F`
+  have ha : P.a ≠ 0 := W.twoTorsionPolynomial_a_ne_zero
+  -- the `2`-division polynomial is separable, so it has three distinct roots in `F`
+  have hsep : P.toPoly.Separable := W.Ψ₂Sq_eq ▸ W.separable_Ψ₂Sq (by exact_mod_cast h2)
   obtain ⟨e₁, e₂, e₃, h3⟩ := (Cubic.splits_iff_roots_eq_three (φ := RingHom.id F) ha).mp
     (by rw [Polynomial.map_id]; exact IsSepClosed.splits_of_separable _ hsep)
-  obtain ⟨h12, -, -⟩ := (Cubic.discr_ne_zero_iff_roots_ne ha h3).mp hdisc
+  obtain ⟨h12, -, -⟩ := (Cubic.discr_ne_zero_iff_roots_ne ha h3).mp
+    (W.twoTorsionPolynomial_discr_ne_zero_of_isElliptic h2.isUnit)
   have hfac := Cubic.eq_prod_three_roots ha h3
-  rw [Cubic.map_toPoly, Polynomial.map_id, RingHom.id_apply, hPa] at hfac
+  rw [Cubic.map_toPoly, Polynomial.map_id, RingHom.id_apply, twoTorsionPolynomial_a] at hfac
   have : NeZero ((2 : ℕ) : F) := ⟨by rwa [Nat.cast_ofNat]⟩
   obtain ⟨u, hu⟩ := IsSepClosed.exists_pow_nat_eq (e₂ - e₁) 2
   obtain ⟨C, hC⟩ := exists_variableChange_smul_eq_freyCurve_one h2 hfac (Ne.symm h12) hu
