@@ -395,12 +395,13 @@ private theorem sectionChartSobolevToLpSection_sectionChartSobolevQuantization_t
     (hθt : ∀ i, (e i).symm '' tsupport (θ i) ⊆ ((t i).complexification).baseSet)
     (hφt : ∀ i, (e i).symm '' tsupport (φ i) ⊆ ((t i).complexification).baseSet)
     (hρφ : ∀ i, ∀ y ∈ tsupport (φ i), ρ i ((e i).symm y) = 1)
-    (hρθ : ∀ i, ∀ y ∈ tsupport (θ i), ρ i ((e i).symm y) = 1) {k : ℝ} (hk : 0 ≤ k - k)
+    (hρθ : ∀ i, ∀ y ∈ tsupport (θ i), ρ i ((e i).symm y) = 1) {k : ℝ}
     (d : γ → ClassicalSymbol n (ι → ℂ) (ι → ℂ) k) :
     withComplexifiedMetric F V n g in
     ∀ (hd : ∀ i, ((d i).toSymbol.map Φ).HasCompactSpatialSupport)
       (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯),
-    sectionChartSobolevToLpSection μ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hμ hφ₀ hρ₀φ₀ hk
+    sectionChartSobolevToLpSection μ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hμ hφ₀ hρ₀φ₀
+        (sub_self k).ge
         (sectionChartSobolevQuantization he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification he₀ φ₀ t₀ ρ₀ hρ₀
           b.complexification he θ φ (fun i ↦ (t i).complexification) ρ
           (Trivialization.subset_baseSet_complexification t hρ)
@@ -421,7 +422,7 @@ private theorem sectionChartSobolevToLpSection_sectionChartSobolevQuantization_t
     (fun i ↦ by rw [ClassicalSymbol.toSymbol_map]; exact hd i) k u
   simp only [ClassicalSymbol.toSymbol_map] at key
   have key2 := congrArg (sectionChartSobolevToLpSection μ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hμ
-    hφ₀ hρ₀φ₀ hk) key
+    hφ₀ hρ₀φ₀ (sub_self k).ge) key
   rw [sectionChartSobolevToLpSection_toSectionChartSobolevSpace] at key2
   rw [LinearMap.sum_apply]
   exact key2
