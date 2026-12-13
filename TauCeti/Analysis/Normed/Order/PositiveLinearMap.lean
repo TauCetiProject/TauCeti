@@ -156,11 +156,12 @@ theorem monotone_of_tendsto_apply {ι E : Type*} {l : Filter ι} [l.NeBot] [Preo
 
 /-- The pointwise limit of an antitone family on the positive cone bounds it from below there. -/
 theorem le_apply_of_tendsto_apply {ι E : Type*} [Preorder ι] [IsDirectedOrder ι]
-    [Nonempty ι] [Preorder E] [Zero E] {f : ι → E → ℝ} {g : E → ℝ}
+    [Preorder E] [Zero E] {f : ι → E → ℝ} {g : E → ℝ}
     (hanti : ∀ x, 0 ≤ x → Antitone (fun i => f i x))
     (h : ∀ x, Tendsto (fun i => f i x) atTop (𝓝 (g x))) (i : ι) (x : E) (hx : 0 ≤ x) :
-    g x ≤ f i x :=
-  (hanti x hx).le_of_tendsto (h x) i
+    g x ≤ f i x := by
+  let _ : Nonempty ι := ⟨i⟩
+  exact (hanti x hx).le_of_tendsto (h x) i
 
 /-- A monotone functional attains any strict lower bound on its norm at a positive unit-ball
 vector. -/
