@@ -272,9 +272,9 @@ include hc in
 theorem exists_eq_finiteRationalEmbedding_mul_rep_mul (g : finiteAdelicUnitaryGroup E ι) :
     ∃ (γ : unitaryGroupOf V.gram) (η : J),
       V.finiteRationalEmbedding γ * c (DoubleCoset.mk V.finiteRationalPoints J g) * η = g := by
-  obtain ⟨h, hh, k, hk, hg⟩ := DoubleCoset.eq.mp (hc (DoubleCoset.mk V.finiteRationalPoints J g))
+  obtain ⟨⟨⟨h, hh⟩, k⟩, hg⟩ := V.finiteRationalPoints.exists_eq_mul_doubleCosetRep_mul hc g
   obtain ⟨γ, rfl⟩ := (V.finiteRationalPoints_def ▸ hh : h ∈ V.finiteRationalEmbedding.range)
-  exact ⟨γ, ⟨k, hk⟩, hg.symm⟩
+  exact ⟨γ, k, hg.symm⟩
 
 /-- A chosen **rational part** `γ` of a point `g = γ_f · c(y) · η`, where `y` is the class of `g`,
 `c(y)` its representative and `η ∈ J`. The factorisation is not unique, so only
