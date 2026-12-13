@@ -64,8 +64,8 @@ These are the first levels of the broken limit along the two ends. That consecut
 `Z` are not treated here. The reductions of the two ends to Floer half-cylinders,
 `floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_Ici_one` and
 `floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_comp_neg_Ici_zero`, also give the
-whole chain of levels along each end, with heights chosen so that no energy is lost between them
-(`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.BrokenLimit`).
+whole chain of levels along each end, with heights at which the energy concentrates, separated by
+windows of small energy (`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.BrokenLimit`).
 
 ## References
 
