@@ -72,6 +72,22 @@ def DensePairWords (J : Set (List Bool × List Bool)) : Prop :=
   (∀ s ∈ J, s.1.length = s.2.length) ∧
     ∀ r : List Bool × List Bool, ∃ s ∈ J, r.1 <+: s.1 ∧ r.2 <+: s.2
 
+/-- Defining characterization of `TauCeti.DensePairWords`. -/
+theorem densePairWords_iff {J : Set (List Bool × List Bool)} :
+    DensePairWords J ↔ (∀ s ∈ J, s.1.length = s.2.length) ∧
+      ∀ r : List Bool × List Bool, ∃ s ∈ J, r.1 <+: s.1 ∧ r.2 <+: s.2 :=
+  Iff.rfl
+
+/-- Every pair in a `DensePairWords` set has equal lengths. -/
+theorem DensePairWords.length_eq {J : Set (List Bool × List Bool)} (h : DensePairWords J)
+    {s : List Bool × List Bool} (hs : s ∈ J) : s.1.length = s.2.length :=
+  h.1 s hs
+
+/-- Every pair of words extends coordinatewise to a member of a `DensePairWords` set. -/
+theorem DensePairWords.exists_prefix {J : Set (List Bool × List Bool)} (h : DensePairWords J)
+    (r : List Bool × List Bool) : ∃ s ∈ J, r.1 <+: s.1 ∧ r.2 <+: s.2 :=
+  h.2 r
+
 /-- Miller's even/odd choice: `I` has exactly one word of each even length and no other, `J` has
 exactly one pair of each odd length and no other, and both are dense. -/
 structure IsEvenOdd (I : Set (List Bool)) (J : Set (List Bool × List Bool)) : Prop where
@@ -147,22 +163,23 @@ theorem measurableSet_orientedHJ (J : Set (List Bool × List Bool)) :
     MeasurableSet (orientedHJ J) := by
   simpa only [compl_compl] using (isGδ_compl_orientedHJ J).measurableSet.compl
 
+/-- When every pair in `J` has equal lengths, every edge `(a, b) ∈ orientedHJ J` is witnessed by
+some `s ∈ J` with `a s.1.length = false` and `b s.1.length = true`. -/
+theorem exists_apply_length_of_mem_orientedHJ (hlen : ∀ s ∈ J, s.1.length = s.2.length)
+    (h : (a, b) ∈ orientedHJ J) :
+    ∃ s ∈ J, a s.1.length = false ∧ b s.1.length = true := by
+  obtain ⟨s, hs, x, rfl, rfl⟩ := mem_orientedHJ_iff.1 h
+  refine ⟨s, hs, ?_, ?_⟩
+  · rw [prependWord_apply_of_lt (by simp)]; simp
+  · rw [hlen s hs, prependWord_apply_of_lt (by simp)]; simp
+
 /-- When every pair in `J` has equal lengths, the two endpoints of any edge in `orientedHJ J`
 differ at coordinate `s.1.length`, hence are distinct. -/
 theorem ne_of_mem_orientedHJ (hlen : ∀ s ∈ J, s.1.length = s.2.length)
     (h : (a, b) ∈ orientedHJ J) : a ≠ b := by
-  obtain ⟨s, hs, x, rfl, rfl⟩ := mem_orientedHJ_iff.1 h
-  have hlen_s : s.1.length = s.2.length := hlen s hs
+  obtain ⟨s, _, ha, hb⟩ := exists_apply_length_of_mem_orientedHJ hlen h
   intro heq
-  have hcoord := congrFun heq s.1.length
-  have h1 : prependWord (s.1 ++ [false]) x s.1.length = false := by
-    rw [prependWord_apply_of_lt (by simp)]
-    simp
-  have h2 : prependWord (s.2 ++ [true]) x s.1.length = true := by
-    rw [hlen_s, prependWord_apply_of_lt (by simp)]
-    simp
-  rw [h1, h2] at hcoord
-  exact Bool.false_ne_true hcoord
+  exact Bool.false_ne_true (ha.symm.trans ((congrFun heq s.1.length).trans hb))
 
 /-- When every pair in `J` has equal lengths, every edge of `orientedHJ J` lies in `E₀`. -/
 theorem eZero_of_mem_orientedHJ (hlen : ∀ s ∈ J, s.1.length = s.2.length)
@@ -204,16 +221,8 @@ theorem disjoint_orientedGS_orientedHJ_of_parity {I : Set (List Bool)}
   rw [Set.disjoint_left]
   rintro ⟨a, b⟩ hGS hHJ
   obtain ⟨w, hw, x, ha1, hb1⟩ := mem_orientedGS_iff.1 hGS
-  obtain ⟨s, hs, y, ha2, hb2⟩ := mem_orientedHJ_iff.1 hHJ
-  have hlen_s : s.1.length = s.2.length := hlen s hs
-  have hne : a s.1.length ≠ b s.1.length := by
-    rw [ha2, hb2]
-    have h1 : prependWord (s.1 ++ [false]) y s.1.length = false := by
-      rw [prependWord_apply_of_lt (by simp)]; simp
-    have h2 : prependWord (s.2 ++ [true]) y s.1.length = true := by
-      rw [hlen_s, prependWord_apply_of_lt (by simp)]; simp
-    rw [h1, h2]
-    exact Bool.false_ne_true
+  obtain ⟨s, hs, ha2, hb2⟩ := exists_apply_length_of_mem_orientedHJ hlen hHJ
+  have hne : a s.1.length ≠ b s.1.length := by rw [ha2, hb2]; exact Bool.false_ne_true
   have hne_len : s.1.length ≠ w.length := by
     intro heq
     obtain ⟨m, hm⟩ := heven w hw
@@ -232,7 +241,7 @@ theorem disjoint_orientedGS_orientedHJ_of_parity {I : Set (List Bool)}
 disjoint. -/
 theorem disjoint_orientedGS_orientedHJ {I : Set (List Bool)} {J : Set (List Bool × List Bool)}
     (h : IsEvenOdd I J) : Disjoint (orientedGS I) (orientedHJ J) :=
-  disjoint_orientedGS_orientedHJ_of_parity h.dense_J.1 h.even_I h.odd_J
+  disjoint_orientedGS_orientedHJ_of_parity (fun _ hs => h.dense_J.length_eq hs) h.even_I h.odd_J
 
 end OrientedHJ
 
@@ -279,8 +288,16 @@ private lemma denseWords_range_evenCanonicalWord :
   exact ⟨evenCanonicalWord n, ⟨n, rfl⟩,
     (prefix_canonicalWord_pair r 0).trans (List.prefix_append _ _)⟩
 
+private lemma oddCanonicalPair_pair (r : List Bool × List Bool) (m : ℕ)
+    (hle : max r.1.length r.2.length ≤ 2 * Nat.pair (Encodable.encode r) m + 1) :
+    oddCanonicalPair (Nat.pair (Encodable.encode r) m) =
+      (r.1 ++ List.replicate (2 * Nat.pair (Encodable.encode r) m + 1 - r.1.length) false,
+       r.2 ++ List.replicate (2 * Nat.pair (Encodable.encode r) m + 1 - r.2.length) false) := by
+  simp [oddCanonicalPair, Nat.unpair_pair, Encodable.encodek, hle]
+
 private lemma densePairWords_range_oddCanonicalPair :
     DensePairWords (range oddCanonicalPair) := by
+  rw [densePairWords_iff]
   refine ⟨?_, ?_⟩
   · rintro _ ⟨n, rfl⟩
     rw [oddCanonicalPair_length_fst, oddCanonicalPair_length_snd]
@@ -290,8 +307,9 @@ private lemma densePairWords_range_oddCanonicalPair :
     have hle : max r.1.length r.2.length ≤ 2 * n + 1 := by
       have h1 : m ≤ n := Nat.right_le_pair _ _
       omega
-    refine ⟨oddCanonicalPair n, ⟨n, rfl⟩, ?_, ?_⟩ <;>
-      simp [oddCanonicalPair, n, Nat.unpair_pair, Encodable.encodek, hle]
+    refine ⟨oddCanonicalPair n, ⟨n, rfl⟩, ?_, ?_⟩
+    · rw [oddCanonicalPair_pair r m hle]; exact List.prefix_append _ _
+    · rw [oddCanonicalPair_pair r m hle]; exact List.prefix_append _ _
 
 /-- Miller's even/odd choice of words and pairs of words exists. -/
 theorem exists_isEvenOdd : ∃ I J, IsEvenOdd I J := by
