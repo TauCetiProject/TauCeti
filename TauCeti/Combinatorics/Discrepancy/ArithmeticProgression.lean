@@ -10,8 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Data.Nat.Sqrt
-import TauCeti.Analysis.Polynomial.CircleAverageCoeff
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.JordanCosineSum
+import TauCeti.Analysis.Complex.Polynomial.Fourier
+import TauCeti.Data.Fin.Extend
 
 /-!
 # The arithmetic progressions in an interval
@@ -24,10 +24,12 @@ of a triple is a single point or empty. For `n = 0` the index type is empty.
 Roth's theorem gives a lower bound of order `n ^ (1 / 4)` for the discrepancy of this family; this
 file proves it with the constant `1 / 8`. Fix a
 colouring `χ`, let `F = ∑ x < n, χ x X ^ x`, and for `L = ⌊√n⌋ / 2 + 1` and `1 ≤ d ≤ 4 L - 1` let
-`G_d = ∑ k < L, X ^ (k d)`. The coefficient of `X ^ m` in `F * G_d` is the imbalance of `χ` on a
-set of the family. Parseval's identity on the unit circle and Dirichlet's approximation theorem
+`G_d = ∑ k < L, X ^ (k d)`. The coefficient of `X ^ m` in `F * G_d` is the signed colouring sum
+of `χ` over a set of the family, and its absolute value is the imbalance of `χ` on that set.
+Parseval's identity on the unit circle and Dirichlet's approximation theorem
 give `L ^ 2 n / 4 ≤ ∑_d ∑_m (coefficient of X ^ m in F * G_d) ^ 2`, and the number of nonzero
-terms is at most `2 n (4 L - 1)`, so some set has imbalance at least `n ^ (1 / 4) / 8`.
+terms is at most `2 n (4 L - 1)`, so for `0 < n` some set has imbalance at least
+`n ^ (1 / 4) / 8`. For `n = 0` the family is empty and has discrepancy `0`.
 
 ## Main definitions
 
@@ -36,8 +38,10 @@ terms is at most `2 n (4 L - 1)`, so some set has imbalance at least `n ^ (1 / 4
 ## Main statements
 
 * `TauCeti.mem_arithProg`: membership in a set of the family.
-* `TauCeti.arithProg_singleton`, `TauCeti.arithProg_length_zero`: a triple of length `1` gives a
+* `TauCeti.arithProg_length_one`, `TauCeti.arithProg_length_zero`: a triple of length `1` gives a
   single point, and a triple of length `0` gives the empty set.
+* `TauCeti.arithProg_diff_zero`: a triple of difference `0` gives the empty set for length `0`
+  and a single point otherwise.
 * `TauCeti.sum_arithProg_eq_sum_range`: for a positive difference, the sum over the progression
   of `(a, d, ℓ)` is a sum over `k < ℓ`.
 * `TauCeti.one_le_setSystemDisc_arithProg`: for `0 < n` the discrepancy of the family is at
@@ -80,7 +84,7 @@ theorem mem_arithProg {n : ℕ} {p : Fin n × Fin n × Fin (n + 1)} {x : Fin n} 
 
 /-- The arithmetic progression of length `1` with start `a` is the single point `a`. -/
 @[simp]
-theorem arithProg_singleton {n : ℕ} (a d : Fin n) : arithProg n (a, d, 1) = {a} := by
+theorem arithProg_length_one {n : ℕ} (a d : Fin n) : arithProg n (a, d, 1) = {a} := by
   have h1 : 1 < n + 1 := Nat.succ_lt_succ a.pos
   ext x
   simp [Fin.ext_iff, Nat.mod_eq_of_lt h1]
@@ -91,21 +95,29 @@ theorem arithProg_length_zero {n : ℕ} (a d : Fin n) : arithProg n (a, d, 0) = 
   ext x
   simp
 
+/-- The arithmetic progression of difference `0` with start `a` is empty for length `0` and the
+single point `a` for every positive length. -/
+@[simp]
+theorem arithProg_diff_zero {n : ℕ} [NeZero n] (a : Fin n) (ℓ : Fin (n + 1)) :
+    arithProg n (a, 0, ℓ) = if ℓ = 0 then ∅ else {a} := by
+  split_ifs with h
+  · rw [h, arithProg_length_zero]
+  have hℓ : (ℓ : ℕ) ≠ 0 := fun h' ↦ h (Fin.ext h')
+  ext x
+  simp only [mem_arithProg, Fin.val_zero, mul_zero, add_zero, mem_singleton, Fin.ext_iff]
+  exact ⟨fun ⟨_, _, hx⟩ ↦ hx, fun hx ↦ ⟨0, Nat.pos_of_ne_zero hℓ, hx⟩⟩
+
 /-- For `0 < n`, the discrepancy of the arithmetic progressions in `{0, ..., n - 1}` is at least
 `1`: every colouring has imbalance `1` on a single point. -/
 theorem one_le_setSystemDisc_arithProg {n : ℕ} (hn : 0 < n) :
     1 ≤ setSystemDisc (arithProg n) := by
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   refine (le_setSystemDisc_iff _).2 fun x ↦ ⟨(⟨0, hn⟩, ⟨0, hn⟩, 1), ?_⟩
-  rw [arithProg_singleton, sum_singleton, abs_unit_intCast]
+  rw [arithProg_length_one, sum_singleton, abs_unit_intCast]
 
 open Polynomial
 
 variable {M : Type*} [AddCommMonoid M]
-
-private theorem extend_val_of_le {n : ℕ} (f : Fin n → M) {y : ℕ} (h : n ≤ y) :
-    Function.extend Fin.val f 0 y = 0 :=
-  Function.extend_apply' _ _ _ fun ⟨a, ha⟩ ↦ by have := a.isLt; rw [ha] at this; omega
 
 /-- For a positive difference, the sum of `f` over the progression of `(a, d, ℓ)` is the sum of
 the extension of `f` by `0` to `ℕ` over the points `a + k * d` with `k < ℓ`. -/
@@ -113,9 +125,8 @@ theorem sum_arithProg_eq_sum_range {n : ℕ} (f : Fin n → M)
     (p : Fin n × Fin n × Fin (n + 1)) (hd : 0 < (p.2.1 : ℕ)) :
     ∑ v ∈ arithProg n p, f v =
       ∑ k ∈ range p.2.2, Function.extend Fin.val f 0 (p.1 + k * p.2.1) := by
-  rw [← sum_filter_add_sum_filter_not (range p.2.2) (fun k ↦ (p.1 : ℕ) + k * p.2.1 < n),
-    sum_eq_zero (s := (range p.2.2).filter fun k ↦ ¬(p.1 : ℕ) + k * p.2.1 < n)
-      (fun k hk ↦ extend_val_of_le f (not_lt.1 (mem_filter.1 hk).2)), add_zero]
+  rw [← sum_filter_of_ne (p := fun k ↦ (p.1 : ℕ) + k * p.2.1 < n) fun k _ hk ↦
+    not_le.1 fun h ↦ hk (Fin.extend_val_apply_of_le f 0 h)]
   symm
   refine sum_bij (fun k hk ↦ ⟨p.1 + k * p.2.1, (mem_filter.1 hk).2⟩) (fun k hk ↦ ?_)
     (fun k₁ _ k₂ _ h ↦ ?_) (fun x hx ↦ ?_) (fun k hk ↦
@@ -125,50 +136,73 @@ theorem sum_arithProg_eq_sum_range {n : ℕ} (f : Fin n → M)
   · obtain ⟨k, hk, hx⟩ := mem_arithProg.1 hx
     exact ⟨k, mem_filter.2 ⟨mem_range.2 hk, by rw [← hx]; exact x.isLt⟩, Fin.ext hx.symm⟩
 
-/-- The sum `∑ k < L, f (m - k * d)` of the extension of `f` by `0`, over the terms with
-`k * d ≤ m`, is the sum of `f` over a set of `arithProg n`. -/
-private theorem exists_sum_arithProg_eq {n : ℕ} (f : Fin n → M) (L : Fin (n + 1)) (d : Fin n)
-    (hd : 0 < (d : ℕ)) (m : ℕ) :
+/-- For `0 < n` and a positive step `d`, the sum of the extension of `f` by `0` over the points
+`a + k * d` with `k < ℓ` is the sum of `f` over a set of `arithProg n`. -/
+private theorem exists_sum_arithProg_eq_sum_range {n : ℕ} (hn : 0 < n) (f : Fin n → M) {d : ℕ}
+    (hd : 0 < d) (a ℓ : ℕ) :
+    ∃ p, ∑ v ∈ arithProg n p, f v = ∑ k ∈ range ℓ, Function.extend Fin.val f 0 (a + k * d) := by
+  have hzero : ∀ k, n ≤ a + k * d → Function.extend Fin.val f 0 (a + k * d) = 0 :=
+    fun k h ↦ Fin.extend_val_apply_of_le f 0 h
+  by_cases ha : n ≤ a
+  · refine ⟨(⟨0, hn⟩, ⟨0, hn⟩, 0), ?_⟩
+    rw [arithProg_length_zero, sum_empty]
+    exact (sum_eq_zero fun k _ ↦ hzero k (ha.trans (Nat.le_add_right a _))).symm
+  have ha' : a < n := not_le.1 ha
+  by_cases hdn : d < n
+  · refine ⟨(⟨a, ha'⟩, ⟨d, hdn⟩, ⟨min ℓ n, by omega⟩), ?_⟩
+    rw [sum_arithProg_eq_sum_range f _ hd]
+    dsimp only
+    refine sum_subset (fun k hk ↦ mem_range.2 ((mem_range.1 hk).trans_le (min_le_left _ _)))
+      fun k hk hk' ↦ hzero k ?_
+    have hnk : n ≤ k := by
+      have := mem_range.1 hk
+      have := mem_range.not.1 hk'
+      omega
+    exact (hnk.trans (Nat.le_mul_of_pos_right k hd)).trans (Nat.le_add_left _ _)
+  rcases ℓ with _ | ℓ
+  · exact ⟨(⟨0, hn⟩, ⟨0, hn⟩, 0), by simp⟩
+  refine ⟨(⟨a, ha'⟩, ⟨0, hn⟩, 1), ?_⟩
+  have hnd : n ≤ d := not_lt.1 hdn
+  rw [arithProg_length_one, sum_singleton, sum_range_succ', zero_mul, add_zero,
+    sum_eq_zero fun k _ ↦ hzero (k + 1) ?_, zero_add]
+  · exact (Fin.val_injective.extend_apply f 0 ⟨a, ha'⟩).symm
+  · exact (hnd.trans (Nat.le_mul_of_pos_left d k.succ_pos)).trans (Nat.le_add_left _ _)
+
+/-- For `0 < n` and `0 < d`, the sum `∑ k < L, f (m - k * d)` of the extension of `f` by `0`,
+over the terms with `k * d ≤ m`, is the sum of `f` over a set of `arithProg n`. -/
+private theorem exists_sum_arithProg_eq {n : ℕ} (hn : 0 < n) (f : Fin n → M) (L : ℕ) {d : ℕ}
+    (hd : 0 < d) (m : ℕ) :
     ∃ p, ∑ v ∈ arithProg n p, f v = ∑ k ∈ range L,
-      if k * (d : ℕ) ≤ m then Function.extend Fin.val f 0 (m - k * d) else 0 := by
-  obtain ⟨L, hLn⟩ := L
-  obtain ⟨d, hdn⟩ := d
-  dsimp only at hd ⊢
+      if k * d ≤ m then Function.extend Fin.val f 0 (m - k * d) else 0 := by
   rcases Nat.eq_zero_or_pos L with rfl | hL
-  · exact ⟨(⟨0, by omega⟩, ⟨d, hdn⟩, 0), by simp⟩
-  obtain ⟨q, hq⟩ : ∃ q, q = m / d := ⟨_, rfl⟩
-  have hqm : q * d ≤ m := by rw [hq]; exact Nat.div_mul_le_self m d
-  have hmq : m < d * (q + 1) := by rw [hq]; exact Nat.lt_mul_div_succ m hd
-  set k₁ := min (L - 1) q with hk₁
-  have hk₁d : k₁ * d ≤ m := (Nat.mul_le_mul_right d (min_le_right _ _)).trans hqm
-  have hle : ∀ k ≤ k₁, k * d ≤ k₁ * d := fun k hk ↦ Nat.mul_le_mul_right d hk
-  have hzero : ∀ k ∈ Ico (k₁ + 1) L, ¬k * d ≤ m := fun k hk h ↦ by
-    have hk := mem_Ico.1 hk
-    have hqk := Nat.mul_le_mul_right d (show q + 1 ≤ k by omega)
-    rw [Nat.mul_comm] at hmq
-    exact lt_irrefl m (hmq.trans_le (hqk.trans h))
+  · exact ⟨(⟨0, hn⟩, ⟨0, hn⟩, 0), by simp⟩
+  set k₁ := min (L - 1) (m / d)
+  have hk₁d : k₁ * d ≤ m :=
+    (Nat.mul_le_mul_right d (min_le_right _ _)).trans (Nat.div_mul_le_self m d)
+  have hk₁L : k₁ + 1 ≤ L := by omega
+  have hmq : m < (m / d + 1) * d := by
+    rw [Nat.mul_comm]
+    exact Nat.lt_mul_div_succ m hd
+  have hzero : ∀ k ∈ range L, k ∉ range (k₁ + 1) → ¬k * d ≤ m := fun k hk hk' h ↦ by
+    have hqk : m / d + 1 ≤ k := by
+      have := mem_range.1 hk
+      have := mem_range.not.1 hk'
+      omega
+    exact lt_irrefl m (hmq.trans_le ((Nat.mul_le_mul_right d hqk).trans h))
   have hsplit : (∑ k ∈ range L, if k * d ≤ m then Function.extend Fin.val f 0 (m - k * d) else 0) =
       ∑ k ∈ range (k₁ + 1), Function.extend Fin.val f 0 (m - k * d) := by
-    rw [← sum_range_add_sum_Ico _ (show k₁ + 1 ≤ L by omega),
-      sum_eq_zero (s := Ico (k₁ + 1) L) fun k hk ↦ by simp [hzero k hk], add_zero]
-    refine sum_congr rfl fun k hk ↦ ?_
-    have hkm := (hle k (by have := mem_range.1 hk; omega)).trans hk₁d
-    simp [hkm]
-  rw [hsplit]
-  by_cases ha : m - k₁ * d < n
-  · refine ⟨(⟨m - k₁ * d, ha⟩, ⟨d, hdn⟩, ⟨k₁ + 1, by omega⟩), ?_⟩
-    rw [sum_arithProg_eq_sum_range f _ hd,
-      ← sum_range_reflect (fun k ↦ Function.extend Fin.val f 0 (m - k * d))]
-    refine sum_congr rfl fun j hj ↦ congrArg (Function.extend Fin.val f 0) ?_
-    dsimp only
-    have hj := mem_range.1 hj
-    have hjd := hle j (by omega)
-    rw [show k₁ + 1 - 1 - j = k₁ - j by omega, Nat.sub_mul]
-    omega
-  · refine ⟨(⟨0, by omega⟩, ⟨d, hdn⟩, 0), ?_⟩
-    rw [arithProg_length_zero, sum_empty]
-    exact (sum_eq_zero fun k hk ↦ extend_val_of_le f
-      (by have := hle k (by have := mem_range.1 hk; omega); omega)).symm
+    refine (sum_subset (fun k hk ↦ mem_range.2 ((mem_range.1 hk).trans_le hk₁L))
+      fun k hk hk' ↦ ite_eq_right (hzero k hk hk')).symm.trans
+      (sum_congr rfl fun k hk ↦ ite_eq_left ?_)
+    have hk : k ≤ k₁ := Nat.lt_succ_iff.1 (mem_range.1 hk)
+    exact (Nat.mul_le_mul_right d hk).trans hk₁d
+  rw [hsplit, ← sum_range_reflect (fun k ↦ Function.extend Fin.val f 0 (m - k * d))]
+  obtain ⟨p, hp⟩ := exists_sum_arithProg_eq_sum_range hn f hd (m - k₁ * d) (k₁ + 1)
+  refine ⟨p, hp.trans (sum_congr rfl fun j hj ↦ congrArg (Function.extend Fin.val f 0) ?_)⟩
+  have hj : j ≤ k₁ := Nat.lt_succ_iff.1 (mem_range.1 hj)
+  have hjd : j * d ≤ k₁ * d := Nat.mul_le_mul_right d hj
+  rw [Nat.add_sub_cancel, Nat.sub_mul]
+  omega
 
 /-- The number of pairs `(d, m)` with `1 ≤ d ≤ 4 L - 1` and `m < n + (L - 1) d` is at most
 `2 n (4 L - 1)` when `2 L (L - 1) ≤ n`. -/
@@ -177,7 +211,8 @@ private theorem sum_range_add_mul_succ_le {n L : ℕ} (h : 2 * L * (L - 1) ≤ n
   rcases Nat.eq_zero_or_pos L with rfl | hL
   · simp
   obtain ⟨K, rfl⟩ : ∃ K, L = K + 1 := ⟨L - 1, by omega⟩
-  rw [show 4 * (K + 1) - 1 = 4 * K + 3 by omega, Nat.add_sub_cancel] at *
+  have h4K : 4 * (K + 1) - 1 = 4 * K + 3 := by omega
+  rw [h4K, Nat.add_sub_cancel] at *
   have g : (∑ i ∈ range (4 * K + 3), (i + 1)) * 2 = (4 * K + 4) * (4 * K + 3) := by
     have := sum_range_id_mul_two (4 * K + 3 + 1)
     rw [sum_range_succ'] at this
@@ -185,46 +220,20 @@ private theorem sum_range_add_mul_succ_le {n L : ℕ} (h : 2 * L * (L - 1) ≤ n
   rw [sum_add_distrib, sum_const, card_range, smul_eq_mul, ← mul_sum]
   nlinarith
 
-/-- For every `L`, `L ^ 2 / 4` times the average of `‖p.eval z‖ ^ 2` over the unit circle is at
-most the sum over `1 ≤ d ≤ 4 L - 1` of the averages of `‖(p * ∑ k < L, X ^ (k * d)).eval z‖ ^ 2`.
-At every point of the circle one of the factors `∑ k < L, z ^ (k * d)` has norm at least
-`L / 2`. -/
-private theorem sq_div_four_mul_circleAverage_le_sum_circleAverage (p : ℂ[X]) (L : ℕ) :
-    (L : ℝ) ^ 2 / 4 * Real.circleAverage (fun z ↦ ‖p.eval z‖ ^ 2) 0 1 ≤
-      ∑ i ∈ range (4 * L - 1), Real.circleAverage
-        (fun z ↦ ‖(p * ∑ k ∈ range L, X ^ (k * (i + 1))).eval z‖ ^ 2) 0 1 := by
-  rcases Nat.eq_zero_or_pos L with rfl | hL
-  · simp
-  set G : ℕ → ℂ[X] := fun d ↦ ∑ k ∈ range L, X ^ (k * d) with hG
-  have hint : ∀ g : ℂ → ℝ, Continuous g → CircleIntegrable g 0 1 :=
-    fun g hg ↦ hg.continuousOn.circleIntegrable'
-  rw [← Real.circleAverage_fun_sum (f := fun i z ↦ ‖(p * G (i + 1)).eval z‖ ^ 2)
-    fun i _ ↦ hint _ ((p * G (i + 1)).continuous.norm.pow 2), ← smul_eq_mul,
-    ← Real.circleAverage_fun_smul]
-  refine Real.circleAverage_mono (hint _ (by have := p.continuous; fun_prop))
-    (hint _ (continuous_finsetSum _ fun i _ ↦ ((p * G (i + 1)).continuous.norm.pow 2)))
-    fun z hz ↦ ?_
-  have hz' : ‖z‖ = 1 := by simpa using hz
-  obtain ⟨d, hd0, hd4, hdz⟩ := Complex.exists_div_two_le_norm_sum_range_pow_mul hz' hL
-  have hGd : (L : ℝ) ^ 2 / 4 ≤ ‖(G d).eval z‖ ^ 2 := by
-    simp only [hG, eval_finsetSum, eval_pow, eval_X]
-    calc (L : ℝ) ^ 2 / 4 = (L / 2) ^ 2 := by ring
-      _ ≤ _ := pow_le_pow_left₀ (by positivity) hdz 2
-  calc ((L : ℝ) ^ 2 / 4) • ‖p.eval z‖ ^ 2 ≤ ‖(p * G (d - 1 + 1)).eval z‖ ^ 2 := by
-        rw [Nat.sub_add_cancel hd0, eval_mul, norm_mul, mul_pow, smul_eq_mul, mul_comm]
-        gcongr
-    _ ≤ _ := single_le_sum (f := fun i ↦ ‖(p * G (i + 1)).eval z‖ ^ 2)
-        (fun i _ ↦ by positivity) (mem_range.2 (by omega))
-
-/-- The Fourier step of Roth's theorem: if `|f| = 1` on `{0, ..., n - 1}`, every set of
-`arithProg n` has imbalance at most `c`, and `4 L ≤ n`, then
-`L ^ 2 / 4 * n ≤ c ^ 2 * ∑_{1 ≤ d ≤ 4 L - 1} (n + (L - 1) d)`. -/
-private theorem sq_div_four_mul_le {n L : ℕ} (f : Fin n → ℝ) (hf : ∀ v, |f v| = 1) {c : ℝ}
-    (hc : ∀ p, |∑ v ∈ arithProg n p, f v| ≤ c) (h4L : 4 * L ≤ n) :
-    (L : ℝ) ^ 2 / 4 * n ≤
+/-- The Fourier step of Roth's theorem: if every set of `arithProg n` has imbalance at most `c`
+under the real weights `f`, then
+`L ^ 2 / 4 * ∑ v, f v ^ 2 ≤ c ^ 2 * ∑_{1 ≤ d ≤ 4 L - 1} (n + (L - 1) d)`. -/
+private theorem sq_div_four_mul_le {n L : ℕ} (f : Fin n → ℝ) {c : ℝ}
+    (hc : ∀ p, |∑ v ∈ arithProg n p, f v| ≤ c) :
+    (L : ℝ) ^ 2 / 4 * ∑ v, f v ^ 2 ≤
       c ^ 2 * ∑ i ∈ range (4 * L - 1), ((n + (L - 1) * (i + 1) : ℕ) : ℝ) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp only [univ_eq_empty, sum_empty, mul_zero]
+    positivity
   set F : ℂ[X] := ∑ y ∈ range n, C ((Function.extend Fin.val f 0 y : ℝ) : ℂ) * X ^ y with hF
   set G : ℕ → ℂ[X] := fun d ↦ ∑ k ∈ range L, X ^ (k * d) with hG
+  have hnorm : ∀ r : ℝ, ‖(r : ℂ)‖ ^ 2 = r ^ 2 := fun r ↦ by
+    simp only [Complex.norm_real, Real.norm_eq_abs, sq_abs]
   have hFc : ∀ y, F.coeff y = Function.extend Fin.val f 0 y := by
     intro y
     rw [hF, finsetSum_coeff]
@@ -232,7 +241,8 @@ private theorem sq_div_four_mul_le {n L : ℕ} (f : Fin n → ℝ) (hf : ∀ v, 
     rw [sum_ite_eq]
     split_ifs with h
     · rfl
-    · rw [extend_val_of_le f (not_lt.1 (mem_range.not.1 h)), Complex.ofReal_zero]
+    · rw [Fin.extend_val_apply_of_le f 0 (not_lt.1 (mem_range.not.1 h)), Pi.zero_apply,
+        Complex.ofReal_zero]
   have hPc : ∀ d m, (F * G d).coeff m =
       ((∑ k ∈ range L,
         if k * d ≤ m then Function.extend Fin.val f 0 (m - k * d) else 0 : ℝ) : ℂ) := by
@@ -246,51 +256,40 @@ private theorem sq_div_four_mul_le {n L : ℕ} (f : Fin n → ℝ) (hf : ∀ v, 
     rw [hPc, sum_eq_zero fun k hk ↦ ?_, Complex.ofReal_zero]
     split_ifs with hkm
     · have : k * d ≤ (L - 1) * d := Nat.mul_le_mul_right d (by have := mem_range.1 hk; omega)
-      exact extend_val_of_le f (by omega)
+      exact Fin.extend_val_apply_of_le f 0 (by omega)
     · rfl
   have hupper : ∀ i ∈ range (4 * L - 1), Real.circleAverage
       (fun z ↦ ‖(F * G (i + 1)).eval z‖ ^ 2) 0 1 ≤ c ^ 2 * ((n + (L - 1) * (i + 1) : ℕ) : ℝ) := by
-    intro i hi
-    have hi := mem_range.1 hi
+    intro i _
     rw [← sum_range_sq_norm_coeff_eq_circleAverage _ (hvanish (i + 1))]
     calc _ ≤ ∑ m ∈ range (n + (L - 1) * (i + 1)), c ^ 2 := sum_le_sum fun m _ ↦ by
-          obtain ⟨p, hp⟩ := exists_sum_arithProg_eq f ⟨L, by omega⟩ ⟨i + 1, by omega⟩
-            i.succ_pos m
-          rw [hPc, Complex.norm_real, Real.norm_eq_abs, ← hp]
+          obtain ⟨p, hp⟩ := exists_sum_arithProg_eq hn f L i.succ_pos m
+          rw [hPc, hnorm, ← hp, ← sq_abs]
           exact pow_le_pow_left₀ (abs_nonneg _) (hc p) 2
       _ = _ := by rw [sum_const, card_range, nsmul_eq_mul, mul_comm]
-  have hF2 : Real.circleAverage (fun z ↦ ‖F.eval z‖ ^ 2) 0 1 = n := by
-    rw [← sum_range_sq_norm_coeff_eq_circleAverage F (N := n)
-      fun i hi ↦ by rw [hFc, extend_val_of_le f hi, Complex.ofReal_zero]]
-    calc ∑ y ∈ range n, ‖F.coeff y‖ ^ 2 = ∑ _y ∈ range n, (1 : ℝ) :=
-          sum_congr rfl fun y hy ↦ by
-            have hy' := Fin.val_injective.extend_apply f 0 ⟨y, mem_range.1 hy⟩
-            rw [Fin.val_mk] at hy'
-            rw [hFc, Complex.norm_real, Real.norm_eq_abs, hy', hf, one_pow]
-      _ = n := by simp
+  have hF2 : Real.circleAverage (fun z ↦ ‖F.eval z‖ ^ 2) 0 1 = ∑ v, f v ^ 2 := by
+    rw [← sum_range_sq_norm_coeff_eq_circleAverage F (N := n) fun i hi ↦ by
+      rw [hFc, Fin.extend_val_apply_of_le f 0 hi, Pi.zero_apply, Complex.ofReal_zero],
+      ← Fin.sum_univ_eq_sum_range (fun y ↦ ‖F.coeff y‖ ^ 2) n]
+    refine sum_congr rfl fun v _ ↦ ?_
+    rw [hFc, hnorm, Fin.val_injective.extend_apply]
   have hlower := sq_div_four_mul_circleAverage_le_sum_circleAverage F L
   rw [hF2] at hlower
   refine hlower.trans ((sum_le_sum hupper).trans_eq ?_)
   rw [mul_sum]
 
-/-- For `4096 ≤ n`, the length `L = ⌊√n⌋ / 2 + 1` satisfies `4 L ≤ n`, `2 L (L - 1) ≤ n` and
-`n < 4 L ^ 2`. -/
-private theorem exists_four_mul_le_of_le {n : ℕ} (hn : 4096 ≤ n) :
-    ∃ L, 4 * L ≤ n ∧ 2 * L * (L - 1) ≤ n ∧ n < 4 * L * L := by
+/-- The length `L = ⌊√n⌋ / 2 + 1` satisfies `2 L (L - 1) ≤ n` and `n < 4 L ^ 2`. -/
+private theorem exists_two_mul_mul_pred_le (n : ℕ) :
+    ∃ L, 2 * L * (L - 1) ≤ n ∧ n < 4 * L * L := by
   set s := Nat.sqrt n
   have hs2 : s * s ≤ n := Nat.sqrt_le n
   have hs3 : n < (s + 1) * (s + 1) := Nat.lt_succ_sqrt n
-  have hs64 : 64 ≤ s := by
-    by_contra h
-    have : (s + 1) * (s + 1) ≤ 64 * 64 := Nat.mul_le_mul (by omega) (by omega)
-    omega
   have h2s : 2 * (s / 2) ≤ s := by omega
-  refine ⟨s / 2 + 1, ?_, ?_, ?_⟩
-  · have : 2 * s + 4 ≤ s * s := by nlinarith
-    omega
+  refine ⟨s / 2 + 1, ?_, ?_⟩
   · rw [Nat.add_sub_cancel]
-    nlinarith [Nat.mul_le_mul h2s h2s]
-  · have h := Nat.mul_self_le_mul_self (show s + 1 ≤ 2 * (s / 2 + 1) by omega)
+    nlinarith [Nat.mul_le_mul h2s h2s, Nat.le_mul_self (s / 2)]
+  · have hs1 : s + 1 ≤ 2 * (s / 2 + 1) := by omega
+    have h := Nat.mul_self_le_mul_self hs1
     nlinarith
 
 /-- Roth's lower bound: for every `n`, the discrepancy of the arithmetic progressions in
@@ -311,15 +310,19 @@ theorem rpow_div_eight_le_setSystemDisc_arithProg (n : ℕ) :
       rw [hc4, one_pow, div_le_one (by norm_num)]
       exact_mod_cast hsmall.le
     exact le_of_pow_le_pow_left₀ (by norm_num) (by norm_num) this
-  obtain ⟨L, h4L, hLL, hnL⟩ := exists_four_mul_le_of_le (not_lt.1 hsmall)
+  obtain ⟨L, hLL, hnL⟩ := exists_two_mul_mul_pred_le n
   have hL1 : 1 ≤ L := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hnL
   have : Nonempty (Fin n × Fin n × Fin (n + 1)) := ⟨(⟨0, hn⟩, ⟨0, hn⟩, 0)⟩
   rw [le_setSystemDisc_iff]
   intro x
   by_contra hx
   simp only [not_exists, not_le] at hx
-  have hcore := sq_div_four_mul_le (fun v ↦ ((x v : ℤ) : ℝ)) (fun v ↦ abs_unit_intCast (x v))
-    (fun p ↦ (hx p).le) h4L
+  have hx2 : ∑ v, ((x v : ℤ) : ℝ) ^ 2 = n := by
+    calc ∑ v, ((x v : ℤ) : ℝ) ^ 2 = ∑ _v : Fin n, (1 : ℝ) :=
+          sum_congr rfl fun v _ ↦ by rw [← sq_abs, abs_unit_intCast, one_pow]
+      _ = n := by simp
+  have hcore := sq_div_four_mul_le (L := L) (fun v ↦ ((x v : ℤ) : ℝ)) fun p ↦ (hx p).le
+  rw [hx2] at hcore
   have hcount : (∑ i ∈ range (4 * L - 1), ((n + (L - 1) * (i + 1) : ℕ) : ℝ)) ≤
       2 * n * (4 * L - 1) := by
     have := (Nat.cast_le (α := ℝ)).2 (sum_range_add_mul_succ_le hLL)
