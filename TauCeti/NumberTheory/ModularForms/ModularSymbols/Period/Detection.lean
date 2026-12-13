@@ -39,7 +39,8 @@ the functionals `(0, c)`, gives `g = 0`. No hypothesis on torsion in `Γ` is nee
 * `CuspForm.eq_zero_of_mixedEichlerIntegrand_slash_eq`: if the mixed integrand of `(f, g)` is
   invariant in weight two under `Γ`, then `f = 0`.
 * `CuspForm.mixedEichlerIntegrand_slash_of_mem`: the mixed integrand is invariant under `γ ∈ Γ`
-  when the periods of `(f, conj g)` at `γ` are the coboundary of `(a, b)`.
+  when the periods of `f` and `g` at `γ`, those of `f` conjugated through the real structure of the
+  binary forms, are the coboundary of `(a, b)`.
 * `CuspForm.eq_zero_of_periodMap_add_conj_eq`: **Petersson detection of period cocycles.**
 
 ## References
