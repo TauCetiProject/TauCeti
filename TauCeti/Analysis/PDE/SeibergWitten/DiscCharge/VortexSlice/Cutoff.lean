@@ -9,7 +9,8 @@ public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.NewtonVariance
 public import TauCeti.Analysis.PDE.Vortex.CutoffCurrent
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Multiset
+import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.Analysis.Complex.Polynomial.ProdSub
 import TauCeti.Analysis.PDE.Vortex.ModulusBound
 import TauCeti.RingTheory.Polynomial.PrescribedPowerSums
 
@@ -37,7 +38,7 @@ of the curvature current `i F_a`; the slices of `Θ` differ from those by the ex
   (`TauCeti.SeibergWitten.negSliceMeasure_vortexCutoffSliceDensity`).
 * **Support.** A point where `Θ ≠ 0` has `|α|² ≤ c`, hence lies within a distance `ρ`, depending
   only on `m` and the threshold `c`, of a zero
-  (`TauCeti.Vortex.one_sub_lt_normSq_of_forall_le_norm_sub`).
+  (`TauCeti.Vortex.exists_mem_norm_sub_lt_of_cutoffCurrent_ne_zero`).
   So once `ε |a| ≤ R₀` for the zeros and `R₀ + ε ρ ≤ R`, the dilated slice lies in `B_R`.
 * **Moments.** Its moments are then the power sums of `ε D`, by the moments of the cutoff current
   of a vortex (`TauCeti.Vortex.integral_cutoffCurrent_connectionForm_smul_eval_eq`) and a change of
@@ -47,9 +48,10 @@ of the curvature current `i F_a`; the slices of `Θ` differ from those by the ex
   (`exists_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_vortexCutoffSliceDensity_le`).
   Collisions and every separation scale of the zeros are included.
 
-Consequently the compact moment lemma applies to every slice of mass `m` and small negative mass
-that is close in `L¹` to a dilated cutoff-current slice of a vortex at a small scale `ε`
-(`exists_forall_abs_setIntegral_mul_sub_sum_roots_le_of_vortexCutoffSliceDensity`).
+Consequently the compact moment lemma
+`exists_forall_abs_setIntegral_mul_sub_sum_roots_le_of_integral_abs_sub_vortexCutoffSliceDensity_le`
+holds for every slice of mass `m` and small negative mass that is close in `L¹` to a dilated
+cutoff-current slice of a vortex at a small scale `ε`.
 
 ## Main definitions
 
@@ -99,7 +101,8 @@ theorem vortexCutoffSliceDensity_smul (hε : ε ≠ 0) (w : ℂ) :
     ((hasFDerivAt_id (ε • w)).const_smul ε⁻¹).fderiv
   rw [vortexCutoffSliceDensity_def, sliceDensity_def, hfd, inv_smul_smul₀ hε,
     ContinuousAlternatingMap.compContinuousLinearMap_apply]
-  have h : ⇑(ε⁻¹ • ContinuousLinearMap.id ℝ ℂ) ∘ ![1, I] = fun i ↦ ε⁻¹ • ![1, I] i := rfl
+  have h : ⇑(ε⁻¹ • ContinuousLinearMap.id ℝ ℂ) ∘ ![1, I] = fun i ↦ ε⁻¹ • ![1, I] i :=
+    funext fun i ↦ by simp
   rw [h, ContinuousAlternatingMap.map_smul_univ]
   simp [Finset.prod_const, div_eq_inv_mul]
 
@@ -181,34 +184,19 @@ private theorem integral_posSliceMeasure_vortexCutoffSliceDensity {E : Type*}
     integral_congr_ae (.of_forall hpos), integral_smul,
     setIntegral_vortexCutoffSliceDensity_smul_eq hε hsupp]
 
-/-- A point where the cutoff current is nonzero has `|α|² ≤ c < 1`, so it lies within distance
-`√(m (16 m + 1) / (1 - c))` of a zero; the bound depends only on `m` and `c`. -/
-private theorem exists_mem_norm_sub_lt_of_cutoffCurrent_ne_zero (hx : ContDiff ℝ ∞ x)
-    (hsol : ∀ z, equation x z = 0) {m : ℕ}
-    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
-    {D : Multiset ℂ} (hD : IsZeroMultiplicity (sectionValue x) (D.count ·))
-    (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ} (hc : c < 1) (hχ₁ : EqOn χ 1 (Ioi c)) {w : ℂ}
-    (hw : cutoffCurrent χ (connectionForm x) (sectionValue x) w ![1, I] ≠ 0) :
-    ∃ a ∈ D, ‖w - a‖ < √(m * (16 * m + 1) / (1 - c)) := by
-  have hs : 4 * (x w 2 ^ 2 + x w 3 ^ 2) ≤ c := le_of_not_gt fun h ↦ hw <| by
-    simp [cutoffCurrent_connectionForm_eq_zero_of_lt (hx.of_le (by simp)) hχ₀ hχ₁ h]
-  by_contra! h
-  have := one_sub_lt_normSq_of_forall_le_norm_sub hx hsol hframe hD (C := 16 * m + 1)
-    (by linarith) (sub_pos.2 hc) h
-  linarith
-
-/-- For `ε (R₀ + ρ)`-small dilations, the dilated cutoff-current slice of a vortex whose dilated
-zeros lie in `B_{R₀}` lies in `B_R`. -/
+/-- With `ρ = √(m (16 m + 1) / (1 - c))`, for dilations `0 ≤ ε ≤ (R - R₀) / (ρ + 1)` the
+dilated cutoff-current slice of a vortex whose dilated zeros lie in `B_{R₀}` lies in `B_R`. -/
 private theorem smul_mem_closedBall_of_cutoffCurrent_ne_zero (hx : ContDiff ℝ ∞ x)
     (hsol : ∀ z, equation x z = 0) {m : ℕ}
     (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
     {D : Multiset ℂ} (hD : IsZeroMultiplicity (sectionValue x) (D.count ·))
     (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ} (hc : c < 1) (hχ₁ : EqOn χ 1 (Ioi c)) {R₀ : ℝ} (hε : 0 ≤ ε)
-    (hRD : ∀ a ∈ D, ε * ‖a‖ ≤ R₀) (hR : R₀ + ε * √(m * (16 * m + 1) / (1 - c)) ≤ R) {w : ℂ}
-    (hw : cutoffCurrent χ (connectionForm x) (sectionValue x) w ![1, I] ≠ 0) :
+    (hRD : ∀ a ∈ D, ε * ‖a‖ ≤ R₀) (hεR : ε ≤ (R - R₀) / (√(m * (16 * m + 1) / (1 - c)) + 1))
+    {w : ℂ} (hw : cutoffCurrent χ (connectionForm x) (sectionValue x) w ![1, I] ≠ 0) :
     ε • w ∈ closedBall (0 : ℂ) R := by
-  obtain ⟨a, ha, hwa⟩ :=
-    exists_mem_norm_sub_lt_of_cutoffCurrent_ne_zero hx hsol hframe hD hχ₀ hc hχ₁ hw
+  obtain ⟨a, ha, hwa⟩ := exists_mem_norm_sub_lt_of_cutoffCurrent_ne_zero hx hsol hframe hD hχ₀ hc
+    hχ₁ fun h ↦ hw (by rw [h, FunLike.coe_zero, Pi.zero_apply])
+  have hR := (le_div_iff₀ (by positivity)).1 hεR
   rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg hε]
   have h := norm_le_norm_add_norm_sub' w a
   nlinarith [hRD a ha, mul_le_mul_of_nonneg_left hwa.le hε]
@@ -261,49 +249,46 @@ theorem exists_moment_vortexCutoffSliceDensity_eq (m : ℕ) {R₀ c : ℝ} (hR :
   set ρ := √(m * (16 * m + 1) / (1 - c))
   refine ⟨(R - R₀) / (ρ + 1), div_pos (sub_pos.2 hR) (by positivity),
     fun χ hχ hχ₀ hχ₁ x D hx hsol hframe hD ε hε hεR hRD k ↦ ?_⟩
-  have hsmall : R₀ + ε * ρ ≤ R := by
-    have := (le_div_iff₀ (by positivity)).1 hεR
-    nlinarith
   exact moment_vortexCutoffSliceDensity_eq hx hsol hframe hD hχ hχ₀ hc hχ₁ hε
     (fun w hw ↦ smul_mem_closedBall_of_cutoffCurrent_ne_zero hx hsol hframe hD hχ₀ hc hχ₁ hε.le
-      hRD hsmall hw) k
+      hRD hεR hw) k
 
-/-- On the support of the dilated slice the polynomial of the dilated zeros is `O(ε)`: if `w` lies
-within `ρ` of a zero `a₀`, `0 ≤ ε ≤ 1` and `ε |a| ≤ R₀` for every zero, then
-`|∏_{a ∈ D} (ε w - ε a)| ≤ ε ρ (ρ + 2 R₀ + 1) ^ |D|`. -/
-private theorem norm_eval_prod_le {D : Multiset ℂ} {a₀ w : ℂ} {ρ R₀ : ℝ} (ha₀ : a₀ ∈ D)
-    (hwa : ‖w - a₀‖ < ρ) (hε₀ : 0 ≤ ε) (hε₁ : ε ≤ 1) (hRD : ∀ a ∈ D, ε * ‖a‖ ≤ R₀) :
+/-- On the support of the cutoff current the polynomial of the dilated zeros is `O(ε)` at the
+dilated point: with `ρ = √(m (16 m + 1) / (1 - c))`, if `0 ≤ ε ≤ 1` and `ε |a| ≤ R₀` for every zero,
+then `|∏_{a ∈ D} (ε w - ε a)| ≤ ε ρ (ρ + 2 R₀ + 1) ^ m`. -/
+private theorem norm_eval_prod_le_of_cutoffCurrent_ne_zero (hx : ContDiff ℝ ∞ x)
+    (hsol : ∀ z, equation x z = 0) {m : ℕ}
+    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
+    {D : Multiset ℂ} (hD : IsZeroMultiplicity (sectionValue x) (D.count ·))
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ} (hc : c < 1) (hχ₁ : EqOn χ 1 (Ioi c)) {R₀ : ℝ} (hε₀ : 0 ≤ ε)
+    (hε₁ : ε ≤ 1) (hRD : ∀ a ∈ D, ε * ‖a‖ ≤ R₀) {w : ℂ}
+    (hw : cutoffCurrent χ (connectionForm x) (sectionValue x) w ≠ 0) :
     ‖(((D.map ((ε : ℂ) * ·)).map fun t ↦ X - C t).prod).eval (ε • w)‖ ≤
-      ε * ρ * (ρ + 2 * R₀ + 1) ^ Multiset.card D := by
+      ε * √(m * (16 * m + 1) / (1 - c)) *
+        (√(m * (16 * m + 1) / (1 - c)) + 2 * R₀ + 1) ^ m := by
+  set ρ := √(m * (16 * m + 1) / (1 - c))
+  obtain ⟨a₀, ha₀, hwa⟩ :=
+    exists_mem_norm_sub_lt_of_cutoffCurrent_ne_zero hx hsol hframe hD hχ₀ hc hχ₁ hw
   have hρ : 0 ≤ ρ := (norm_nonneg _).trans hwa.le
-  have hR₀ : 0 ≤ R₀ := (mul_nonneg hε₀ (norm_nonneg _)).trans (hRD a₀ ha₀)
-  have hK : 1 ≤ ρ + 2 * R₀ + 1 := by linarith
-  have hnorm (a : ℂ) : ‖(ε : ℂ) * w - ε * a‖ = ε * ‖w - a‖ := by
-    rw [← mul_sub, norm_mul, Complex.norm_real, Real.norm_of_nonneg hε₀]
-  simp only [eval_multiset_prod, Multiset.map_map, Function.comp_def, eval_sub, eval_X, eval_C,
-    Complex.real_smul]
-  rw [← Multiset.cons_erase ha₀, Multiset.map_cons, Multiset.prod_cons, norm_mul, hnorm,
-    Multiset.norm_prod, Multiset.map_map]
-  -- Every other factor is at most `ρ + 2 R₀ + 1`.
-  have hrest : ((D.erase a₀).map (norm ∘ fun a ↦ (ε : ℂ) * w - ε * a)).prod ≤
-      (ρ + 2 * R₀ + 1) ^ Multiset.card (D.erase a₀) := by
-    refine (Multiset.prod_map_le_pow_mul_prod_map (q := fun _ ↦ 1) (c := ρ + 2 * R₀ + 1)
-      (fun _ _ ↦ norm_nonneg _)
-      fun a ha ↦ ?_).trans_eq (by simp)
-    have ha := hRD a (Multiset.mem_of_mem_erase ha)
-    have h := norm_sub_le_norm_sub_add_norm_sub w a₀ a
-    have h' : ‖a₀ - a‖ ≤ ‖a₀‖ + ‖a‖ := norm_sub_le a₀ a
-    simp only [hnorm, mul_one]
-    nlinarith [hRD a₀ ha₀, mul_le_mul_of_nonneg_left h hε₀, mul_le_mul_of_nonneg_left h' hε₀,
-      mul_le_mul_of_nonneg_left hwa.le hε₀, mul_le_of_le_one_left hρ hε₁]
-  calc ε * ‖w - a₀‖ * ((D.erase a₀).map (norm ∘ fun a ↦ (ε : ℂ) * w - ε * a)).prod
-      ≤ ε * ρ * (ρ + 2 * R₀ + 1) ^ Multiset.card (D.erase a₀) :=
-        mul_le_mul (mul_le_mul_of_nonneg_left hwa.le hε₀) hrest
-          (Multiset.prod_nonneg fun _ h ↦ by
-            obtain ⟨_, _, rfl⟩ := Multiset.mem_map.1 h
-            exact norm_nonneg _) (by positivity)
-    _ ≤ ε * ρ * (ρ + 2 * R₀ + 1) ^ Multiset.card (a₀ ::ₘ D.erase a₀) :=
-        mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hK (by simp)) (by positivity)
+  have hK : 1 ≤ ρ + 2 * R₀ + 1 := by linarith [(by positivity : 0 ≤ ε * ‖a₀‖).trans (hRD a₀ ha₀)]
+  have hnorm (a : ℂ) : ‖ε • w - ε * a‖ = ε * ‖w - a‖ := by
+    rw [Complex.real_smul, ← mul_sub, norm_mul, Complex.norm_real, Real.norm_of_nonneg hε₀]
+  -- One factor is `ε (w - a₀)`, and every factor is at most `ρ + 2 R₀ + 1`.
+  have h := norm_prod_sub_le_norm_sub_mul_pow (Multiset.mem_map_of_mem ((ε : ℂ) * ·) ha₀)
+    (w := ε • w) (B := ρ + 2 * R₀ + 1) fun t ht ↦ by
+      obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.1 ht
+      have h := norm_sub_le_norm_sub_add_norm_sub w a₀ a
+      have h' : ‖a₀ - a‖ ≤ ‖a₀‖ + ‖a‖ := norm_sub_le a₀ a
+      rw [hnorm]
+      nlinarith [hRD a ha, hRD a₀ ha₀, mul_le_mul_of_nonneg_left h hε₀,
+        mul_le_mul_of_nonneg_left h' hε₀, mul_le_mul_of_nonneg_left hwa.le hε₀,
+        mul_le_of_le_one_left hρ hε₁]
+  rw [eval_multiset_prod_X_sub_C, ← hD.card_eq_of_tendsto_mul_inv_pow hframe,
+    ← Multiset.card_map ((ε : ℂ) * ·) D]
+  refine h.trans (mul_le_mul ?_ (pow_le_pow_right₀ hK (Nat.sub_le _ _)) (by positivity)
+    (by positivity))
+  rw [hnorm]
+  exact mul_le_mul_of_nonneg_left hwa.le hε₀
 
 /-- **The Newton variance of a dilated cutoff-current slice.** For every degree `m`, radii
 `R₀ < R` and threshold `c < 1` there are `ε₀ > 0` and `C ≥ 0` with the following property. Let `x`
@@ -331,9 +316,6 @@ theorem exists_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_vortexCuto
     m * (ρ * K ^ m) ^ 2, by positivity,
     fun χ hχ hχ₀ hχm hχ₁ x D hx hsol hframe hD ε hε hεε₀ hRD ↦ ?_⟩
   have hε₁ : ε ≤ 1 := hεε₀.trans (min_le_left _ _)
-  have hsmall : R₀ + ε * ρ ≤ R := by
-    have := (le_div_iff₀ (by positivity)).1 (hεε₀.trans (min_le_right _ _))
-    nlinarith
   have hx₂ : ContDiff ℝ 2 x := hx.of_le (by simp)
   have hlim := tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe
   have hm : Multiset.card D = m := hD.card_eq_of_tendsto_mul_inv_pow hframe
@@ -342,7 +324,8 @@ theorem exists_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_vortexCuto
     cutoffCurrent_connectionForm_apply_one_I_nonneg hx₂ hsol hlim (hχ.differentiable one_ne_zero)
       hχ₀ hχm hχ₁ w
   have hsupp (w : ℂ) (hw : Θ w ≠ 0) : ε • w ∈ closedBall (0 : ℂ) R :=
-    smul_mem_closedBall_of_cutoffCurrent_ne_zero hx hsol hframe hD hχ₀ hc hχ₁ hε.le hRD hsmall hw
+    smul_mem_closedBall_of_cutoffCurrent_ne_zero hx hsol hframe hD hχ₀ hc hχ₁ hε.le hRD
+      (hεε₀.trans (min_le_right _ _)) hw
   -- The moments are the power sums of `ε D`, so the Newton polynomial is `∏_{a ∈ D} (W - ε a)`.
   have hmom := moment_vortexCutoffSliceDensity_eq hx hsol hframe hD hχ hχ₀ hc hχ₁ hε hsupp
   set P := ((D.map ((ε : ℂ) * ·)).map fun t ↦ X - C t).prod
@@ -353,13 +336,11 @@ theorem exists_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_vortexCuto
   rw [hnewton]
   -- On the support of the slice, `|P (ε w)| ≤ ε ρ K ^ m`.
   have hbound (w : ℂ) : Θ w * ‖P.eval (ε • w)‖ ^ 2 ≤ Θ w * (ε * ρ * K ^ m) ^ 2 := by
-    by_cases hw : Θ w = 0
-    · simp [hw]
-    obtain ⟨a, ha, hwa⟩ :=
-      exists_mem_norm_sub_lt_of_cutoffCurrent_ne_zero hx hsol hframe hD hχ₀ hc hχ₁ hw
-    have h := norm_eval_prod_le ha hwa hε.le hε₁ hRD
-    rw [hm] at h
-    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) h 2) (hΘ₀ w)
+    by_cases hw : cutoffCurrent χ (connectionForm x) (sectionValue x) w = 0
+    · simp [Θ, hw]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _)
+      (norm_eval_prod_le_of_cutoffCurrent_ne_zero hx hsol hframe hD hχ₀ hc hχ₁ hε.le hε₁ hRD hw) 2)
+      (hΘ₀ w)
   rw [integral_posSliceMeasure_vortexCutoffSliceDensity hx₂ hsol hlim hχ hχ₀ hχm hχ₁ hε hsupp]
   calc (2 * π)⁻¹ • ∫ w, Θ w • ‖P.eval (ε • w)‖ ^ 2
       ≤ (2 * π)⁻¹ • ∫ w, Θ w * (ε * ρ * K ^ m) ^ 2 :=
@@ -383,7 +364,8 @@ mass at most `δ`, within `δ` in `L¹` (normalized by `2π`) of the dilated cut
 density of `x`. Then for every `1`-Lipschitz `φ : ℂ → ℝ` bounded by `1`, the integral of `φ`
 against the normalized slice of `f` is within `η` of the sum of `φ` over the roots of the Newton
 polynomial of its moments. The thresholds depend only on `m`, `R₀`, `R`, `c` and `η`. -/
-theorem exists_forall_abs_setIntegral_mul_sub_sum_roots_le_of_vortexCutoffSliceDensity
+theorem
+exists_forall_abs_setIntegral_mul_sub_sum_roots_le_of_integral_abs_sub_vortexCutoffSliceDensity_le
     (m : ℕ) {R₀ c : ℝ} (hR₀ : 0 ≤ R₀) (hR : R₀ < R) (hc : c < 1) {η : ℝ} (hη : 0 < η) :
     ∃ ε₀ > 0, ∃ δ > 0, ∀ (χ : ℝ → ℝ), ContDiff ℝ 1 χ → χ =ᶠ[𝓝 0] 0 → Monotone χ →
       EqOn χ 1 (Ioi c) → ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →

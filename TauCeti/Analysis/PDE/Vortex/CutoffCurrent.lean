@@ -13,9 +13,11 @@ import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
+import TauCeti.Analysis.PDE.Vortex.ModulusBound
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 
 /-!
@@ -43,7 +45,9 @@ compact support whose harmonic moments are those of the counting measure of the 
   (`TauCeti.Vortex.cutoffCurrent_connectionForm_eq_zero_of_lt`), a neighbourhood of infinity
   when `|α| → 1` there (`TauCeti.Vortex.hasCompactSupport_cutoffCurrent_connectionForm`); in
   particular `Θ(1, i)` is integrable
-  (`TauCeti.Vortex.integrable_cutoffCurrent_connectionForm_apply_one_I`).
+  (`TauCeti.Vortex.integrable_cutoffCurrent_connectionForm_apply_one_I`). For a vortex with the
+  degree-`m` end framing, the support lies within a distance depending only on `m` and `c` of the
+  zeros (`TauCeti.Vortex.exists_mem_norm_sub_lt_of_cutoffCurrent_ne_zero`).
 * **Moments.** For a smooth harmonic weight `g`, `∫ g Θ(1, i) = 2π ∑_{a ∈ D} g(a)`, where `D` is
   the zero divisor (`TauCeti.Vortex.integral_mul_cutoffCurrent_connectionForm_eq`). Against a
   cutoff `ψ` equal to `1` on a disc outside which `s > c`, Green's identity moves the term
@@ -139,11 +143,6 @@ theorem covariantDBar_connectionForm_eq_zero (hp : DifferentiableAt ℝ (fun w �
     covariantDerivative_eq_mul_of_equation_eq_zero hp hq h₁ h₂ (I * v)]
   simp only [zero_apply]
   linear_combination (v * covariantDerivative x z 1 / 2) * I_sq
-
-/-- `|α|²` in the real field coordinates. -/
-private theorem normSq_sectionValue (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
-    normSq (sectionValue x z) = 4 * (x z 2 ^ 2 + x z 3 ^ 2) := by
-  rw [normSq_eq_norm_sq, sq_norm_sectionValue]
 
 variable {χ : ℝ → ℝ}
 
@@ -242,14 +241,6 @@ theorem cutoffCurrent_connectionForm_apply_one_I_eq_add_laplacian (hx : ContDiff
 
 /-! ### Compact support and the moments of the cutoff current -/
 
-/-- A cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has a nonnegative threshold `c`. -/
-private theorem nonneg_of_eqOn_one (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ} (hχ₁ : EqOn χ 1 (Ioi c)) :
-    0 ≤ c := by
-  by_contra! h
-  have h₁ := hχ₁ (show (0 : ℝ) ∈ Ioi c from h)
-  rw [hχ₀.self_of_nhds] at h₁
-  simp at h₁
-
 /-- The cutoff current vanishes where `|α|² > c`, if `χ = 1` on `(c, ∞)`. -/
 theorem cutoffCurrent_connectionForm_eq_zero_of_lt (hx : ContDiff ℝ 2 x) (hχ₀ : χ =ᶠ[𝓝 0] 0)
     {c : ℝ} (hχ₁ : EqOn χ 1 (Ioi c)) (hz : c < 4 * (x z 2 ^ 2 + x z 3 ^ 2)) :
@@ -259,7 +250,25 @@ theorem cutoffCurrent_connectionForm_eq_zero_of_lt (hx : ContDiff ℝ 2 x) (hχ�
   refine SeibergWitten.cutoffCurrent_eq_zero (contDiff_sectionValue (hc 2) (hc 3)).contDiffAt
     (fun h ↦ ?_) (eventuallyEq_of_mem (Ioi_mem_nhds hz) hχ₁)
   rw [h, map_zero] at hz
-  exact (nonneg_of_eqOn_one hχ₀ hχ₁).not_gt hz
+  exact (nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁).not_gt hz
+
+/-- **The support of the cutoff current lies near the zeros.** Let `x` be a smooth plane vortex
+with the degree-`m` end framing and zero divisor `D`, and let `χ` vanish near `0` and equal `1` on
+`(c, ∞)` with `c < 1`. A point where the cutoff current is nonzero has `|α|² ≤ c`, so it lies within
+distance `√(m (16 m + 1) / (1 - c))` of a zero; the bound depends only on `m` and `c`. -/
+theorem exists_mem_norm_sub_lt_of_cutoffCurrent_ne_zero (hx : ContDiff ℝ ∞ x)
+    (hsol : ∀ z, equation x z = 0) {m : ℕ}
+    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
+    {D : Multiset ℂ} (hD : IsZeroMultiplicity (sectionValue x) (D.count ·))
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ} (hc : c < 1) (hχ₁ : EqOn χ 1 (Ioi c))
+    (hz : SeibergWitten.cutoffCurrent χ (connectionForm x) (sectionValue x) z ≠ 0) :
+    ∃ a ∈ D, ‖z - a‖ < √(m * (16 * m + 1) / (1 - c)) := by
+  have hs : 4 * (x z 2 ^ 2 + x z 3 ^ 2) ≤ c := le_of_not_gt fun h ↦
+    hz (cutoffCurrent_connectionForm_eq_zero_of_lt (hx.of_le (by simp)) hχ₀ hχ₁ h)
+  by_contra! h
+  have := one_sub_lt_normSq_of_forall_le_norm_sub hx hsol hframe hD (C := 16 * m + 1)
+    (by linarith) (sub_pos.2 hc) h
+  linarith
 
 /-- Outside a disc, `|α|² > c` for every `c < 1`, when `|α| → 1` at infinity. -/
 private theorem exists_pos_forall_lt_of_tendsto
@@ -350,7 +359,7 @@ theorem integral_mul_cutoffCurrent_connectionForm_eq (hx : ContDiff ℝ 2 x)
     (hg : ContDiff ℝ ∞ g) (hΔ : Δ g = 0) :
     ∫ z, g z * SeibergWitten.cutoffCurrent χ (connectionForm x) (sectionValue x) z ![1, I] =
       2 * π * (D.map g).sum := by
-  have hc₀ := nonneg_of_eqOn_one hχ₀ hχ₁
+  have hc₀ := nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁
   have hci (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := (contDiff_piLp 2).1 hx i
   -- Outside the disc of radius `ρ`, `|α|² > c` and the cutoff current vanishes.
   obtain ⟨ρ, hρ₀, hρ⟩ := exists_pos_forall_lt_of_tendsto hlim hc

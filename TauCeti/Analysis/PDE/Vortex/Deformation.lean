@@ -262,6 +262,11 @@ theorem sq_norm_sectionValue (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) 
   simp only [mul_re, mul_im, add_re, add_im, ofReal_re, ofReal_im, I_re, I_im, re_ofNat, im_ofNat]
   ring
 
+/-- The squared modulus `|α|² = 4 (p² + q²)` of the section, as `Complex.normSq`. -/
+theorem normSq_sectionValue (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
+    normSq (sectionValue x z) = 4 * (x z 2 ^ 2 + x z 3 ^ 2) := by
+  rw [normSq_eq_norm_sq, sq_norm_sectionValue]
+
 /-- A lower bound `c² < 4 (p² + q²)` on the squared modulus of the section in the real field
 coordinates bounds its modulus: `c < |α|`. -/
 theorem lt_norm_sectionValue_of_sq_lt {x : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ} {c : ℝ}
