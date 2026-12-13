@@ -36,11 +36,12 @@ The distributional identity `-Δ Gₙ = δ₀` is proved from the derivative for
 ## Main declarations
 
 * `TauCeti.newtonianKernel`: the normalized kernel in dimension `n = 1` or `n ≥ 3`.
+* `TauCeti.continuous_newtonianKernel_of_le_two`: for `n ≤ 2` the kernel is continuous.
 * `TauCeti.hasFDerivAt_newtonianKernel`: its derivative away from the origin.
 * `TauCeti.newtonianKernel_nonneg`, `TauCeti.inv_mul_measureReal_ball_pos`: the signs of the
   kernel and of its normalizing coefficient for `n ≥ 3`.
-* `TauCeti.monotoneOn_norm_smul_sub`, `TauCeti.newtonianKernel_smul_sub_le`: along a ray, the
-  distance to a point of smaller norm increases and the kernel decreases.
+* `TauCeti.newtonianKernel_smul_sub_le`: along a ray, the kernel with a pole of smaller norm
+  decreases.
 * `TauCeti.norm_fderiv_newtonianKernel`: the `‖x‖ ^ (1 - n)` operator norm of that derivative.
 * `TauCeti.laplacian_newtonianKernel`: the pointwise equation `Δ Gₙ = 0` away from the origin.
 * `TauCeti.not_harmonicAt_zero_of_eventuallyEq_newtonianKernel`: the pole is not removable; no
@@ -86,6 +87,14 @@ theorem newtonianKernel_def (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
 theorem measurable_newtonianKernel (n : ℕ) : Measurable (newtonianKernel n) := by
   rw [funext (newtonianKernel_def n)]
   fun_prop
+
+/-- For `n ≤ 2` the exponent `2 - n` is nonnegative, so the Newtonian kernel is continuous. -/
+theorem continuous_newtonianKernel_of_le_two {n : ℕ} (hn : n ≤ 2) :
+    Continuous (newtonianKernel n) := by
+  have hn2 : (n : ℝ) ≤ 2 := by exact_mod_cast hn
+  have hexp : (0 : ℝ) ≤ 2 - n := by linarith
+  exact (continuous_const.mul (continuous_norm.rpow_const fun _ ↦ Or.inr hexp)).congr
+    fun y ↦ (newtonianKernel_def n y).symm
 
 /-- The totalized Newtonian kernel takes the value zero at its pole. -/
 @[simp]
@@ -212,24 +221,6 @@ theorem newtonianKernel_nonneg (n : ℕ) (hn : 3 ≤ n) (y : EuclideanSpace ℝ 
   rcases eq_or_ne y 0 with rfl | hy
   · simp
   · exact (newtonianKernel_pos n hn hy).le
-
-/-- Along the ray `t ↦ t • a`, the distance `‖t • a - b‖` to a point `b` with `‖b‖ ≤ ‖a‖`
-increases for `t ≥ 1`. -/
-theorem monotoneOn_norm_smul_sub {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace ℝ F]
-    {a b : F} (hab : ‖b‖ ≤ ‖a‖) :
-    MonotoneOn (fun t : ℝ ↦ ‖t • a - b‖) (Set.Ici 1) := by
-  have hab' : ⟪a, b⟫ ≤ ‖a‖ ^ 2 :=
-    (real_inner_le_norm a b).trans (by nlinarith [norm_nonneg a, norm_nonneg b])
-  have hout : 0 ≤ ⟪a - b, a⟫ := by
-    rw [inner_sub_left, real_inner_self_eq_norm_sq, real_inner_comm]
-    linarith
-  have hray : ∀ t : ℝ, t • a - b = (a - b) + (t - 1) • a := fun t ↦ by
-    rw [sub_smul, one_smul]
-    abel
-  intro u hu v hv huv
-  simp only [hray]
-  exact monotoneOn_norm_add_smul_of_inner_nonneg hout (sub_nonneg.2 hu) (sub_nonneg.2 hv)
-    (by linarith)
 
 /-- Along the ray `u ↦ u • a`, `u ≥ 1`, the kernel with a pole `b` of norm at most `‖a‖`
 decreases: `‖u • a - b‖` increases with `u`. The displacement `u • a - b` at the smaller

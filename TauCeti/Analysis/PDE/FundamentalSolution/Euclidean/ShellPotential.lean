@@ -55,6 +55,8 @@ the limit of the values at `t x` as `t` decreases to `1`.
 * `TauCeti.toSphere_real_univ_mul_inv_measureReal_ball_mul`,
   `TauCeti.toSphere_real_univ_mul_newtonianKernel`: the total surface measure `σ(S) = n ωₙ`
   cancels the factor `n ωₙ` of the kernel, `σ(S) Gₙ(y) = ‖y‖^(2 - n) / (n - 2)`.
+* `TauCeti.integral_toSphere_newtonianKernel_smul`: the sphere integral
+  `∫_S Gₙ(s θ) dσ(θ) = s^(2 - n) / (n - 2)` about the pole.
 * `TauCeti.integral_newtonianKernel_sub_smul_sphere`: Newton's shell theorem in closed form.
 * `TauCeti.integrable_toSphere_newtonianKernel_sub_smul`: the shell kernel is integrable on the
   sphere.
@@ -74,14 +76,6 @@ namespace TauCeti
 open InnerProductSpace MeasureTheory Metric Set Filter Topology
 
 variable {n : ℕ}
-
-/-- For `n ≤ 2` the exponent `2 - n` is nonnegative, so the Newtonian kernel is continuous. -/
-private theorem continuous_newtonianKernel_of_le_two (hn : n ≤ 2) :
-    Continuous (newtonianKernel n) := by
-  have hn2 : (n : ℝ) ≤ 2 := by exact_mod_cast hn
-  have hexp : (0 : ℝ) ≤ 2 - n := by linarith
-  exact (continuous_const.mul (continuous_norm.rpow_const fun _ ↦ Or.inr hexp)).congr
-    fun y ↦ (newtonianKernel_def n y).symm
 
 section Shell
 
@@ -307,6 +301,22 @@ theorem toSphere_real_univ_mul_newtonianKernel (y : EuclideanSpace ℝ (Fin n)) 
   · simp [Subsingleton.elim y 0]
   rw [newtonianKernel_def, toSphere_real_univ_mul_inv_measureReal_ball_mul hn]
 
+/-- The integral of the Newtonian kernel over the sphere of radius `s ≥ 0` about its pole, with
+the surface measure of the unit sphere: `∫_S Gₙ(s θ) dσ(θ) = s^(2 - n) / (n - 2)`, the
+constant value of the potential of the shell inside it. -/
+theorem integral_toSphere_newtonianKernel_smul (hn : n ≠ 0) {s : ℝ} (hs : 0 ≤ s) :
+    ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
+        newtonianKernel n (s • (θ : EuclideanSpace ℝ (Fin n))) ∂volume.toSphere =
+      s ^ (2 - (n : ℝ)) / ((n : ℝ) - 2) := by
+  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
+  obtain ⟨e, he⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin n)) hs
+  have hconst : ∀ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
+      newtonianKernel n (s • (θ : EuclideanSpace ℝ (Fin n))) = newtonianKernel n e := fun θ ↦
+    newtonianKernel_eq_of_norm_eq n <| by rw [norm_smul_of_mem_sphere hs, he]
+  simp_rw [hconst, integral_const, smul_eq_mul]
+  rw [toSphere_real_univ_mul_newtonianKernel, he]
+
 /-- **Newton's shell theorem.** For `n > 0` and `R ≥ 0`, the integral of `Gₙ(x - R θ)` over the
 unit sphere with its surface measure is `max(‖x‖, R)^(2 - n) / (n - 2)`: outside the shell the
 potential is that of the total mass at the centre, and inside the shell it is constant. For
@@ -319,15 +329,8 @@ theorem integral_newtonianKernel_sub_smul_sphere (hn : 0 < n) (x : EuclideanSpac
   rcases le_or_gt R ‖x‖ with hRx | hxR
   · rw [integral_toSphere_newtonianKernel_sub_smul_of_le_norm hR hRx,
       toSphere_real_univ_mul_newtonianKernel, max_eq_left hRx]
-  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
-  obtain ⟨e, he⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin n)) hR
-  have hconst : ∀ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      newtonianKernel n (R • (θ : EuclideanSpace ℝ (Fin n))) = newtonianKernel n e := fun θ ↦
-    newtonianKernel_eq_of_norm_eq n <| by rw [norm_smul_of_mem_sphere hR, he]
-  rw [integral_toSphere_newtonianKernel_sub_smul_of_norm_lt hxR]
-  simp_rw [hconst, integral_const, smul_eq_mul]
-  rw [toSphere_real_univ_mul_newtonianKernel, he, max_eq_right hxR.le]
+  rw [integral_toSphere_newtonianKernel_sub_smul_of_norm_lt hxR,
+    integral_toSphere_newtonianKernel_smul (by omega) hR, max_eq_right hxR.le]
 
 /-- For `R ≥ 0` the kernel `θ ↦ Gₙ(x - R θ)` of the shell of radius `R` is integrable on the
 unit sphere with its surface measure. -/

@@ -164,17 +164,11 @@ at its centre. -/
 private theorem pow_mul_integral_toSphere_newtonianKernel_smul (hn : n ≠ 0) {s : ℝ} (hs : 0 < s) :
     s ^ (n - 1) * ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
         newtonianKernel n (s • (θ : _)) ∂volume.toSphere = s / ((n : ℝ) - 2) := by
-  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
-  obtain ⟨e, he⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin n)) hs.le
-  have hconst : ∀ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      newtonianKernel n (s • (θ : EuclideanSpace ℝ (Fin n))) = newtonianKernel n e := fun θ ↦
-    newtonianKernel_eq_of_norm_eq n <| by rw [norm_smul_of_mem_sphere hs.le, he]
   have hexp : ((n - 1 : ℕ) : ℝ) + (2 - n) = 1 := by
     rw [Nat.cast_sub (Nat.one_le_iff_ne_zero.2 hn)]
     ring
-  simp_rw [hconst, integral_const, smul_eq_mul, toSphere_real_univ_mul_newtonianKernel, he]
-  rw [← mul_div_assoc, ← Real.rpow_natCast, ← Real.rpow_add hs, hexp, Real.rpow_one]
+  rw [integral_toSphere_newtonianKernel_smul hn hs.le, ← mul_div_assoc, ← Real.rpow_natCast,
+    ← Real.rpow_add hs, hexp, Real.rpow_one]
 
 /-- **The Newtonian potential of a ball, inside the ball.** For `n ≠ 2` and a point `x` of the
 closed ball `‖x - c‖ ≤ R`, the Newtonian potential of the ball `B(c, R)` is

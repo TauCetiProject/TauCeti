@@ -78,6 +78,17 @@ private theorem integral_toSphere_newtonianKernel_sub_smul_mul (hn : 0 < n)
     ← toSphere_real_univ_mul_inv_measureReal_ball_mul (n := n) (by omega)]
   ring
 
+/-- For `x ≠ 0` the weight `max(‖x‖, ‖y‖)^p` of the truncated kernel is positive. -/
+private theorem max_norm_rpow_pos {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) (p : ℝ)
+    (y : EuclideanSpace ℝ (Fin n)) : 0 < max ‖x‖ ‖y‖ ^ p :=
+  Real.rpow_pos_of_pos ((norm_pos_iff.2 hx).trans_le (le_max_left _ _)) p
+
+/-- For `x ≠ 0` the weight `y ↦ max(‖x‖, ‖y‖)^p` of the truncated kernel is continuous. -/
+private theorem continuous_max_norm_rpow {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) (p : ℝ) :
+    Continuous fun y : EuclideanSpace ℝ (Fin n) ↦ max ‖x‖ ‖y‖ ^ p :=
+  (continuous_const.max continuous_norm).rpow_const fun _ ↦
+    Or.inl ((norm_pos_iff.2 hx).trans_le (le_max_left _ _)).ne'
+
 /-- For `x ≠ 0` the truncated kernel `(n (n - 2) ωₙ)⁻¹ max(‖x‖, ‖y‖)^(2 - n)` is bounded by
 `(n (n - 2) ωₙ)⁻¹ ‖x‖^(2 - n)`, so its product with an integrable radial density is integrable. -/
 theorem integrable_max_rpow_mul_radial (hn : 3 ≤ n) {g : ℝ → ℝ}
@@ -90,14 +101,11 @@ theorem integrable_max_rpow_mul_radial (hn : 3 ≤ n) {g : ℝ → ℝ}
   have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
   have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast hn
   have hexp : 2 - (n : ℝ) ≤ 0 := by linarith
-  have hcont : Continuous fun y : EuclideanSpace ℝ (Fin n) ↦ max ‖x‖ ‖y‖ ^ (2 - (n : ℝ)) :=
-    (continuous_const.max continuous_norm).rpow_const fun y ↦
-      Or.inl (hx'.trans_le (le_max_left _ _)).ne'
   refine hg.bdd_mul (c := ((n : ℝ) * ((n : ℝ) - 2) *
     volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ * ‖x‖ ^ (2 - (n : ℝ)))
-    (continuous_const.mul hcont).aestronglyMeasurable (ae_of_all _ fun y ↦ ?_)
-  rw [norm_mul, Real.norm_of_nonneg hc,
-    Real.norm_of_nonneg (Real.rpow_nonneg (hx'.le.trans (le_max_left _ _)) _)]
+    (continuous_const.mul (continuous_max_norm_rpow hx _)).aestronglyMeasurable
+    (ae_of_all _ fun y ↦ ?_)
+  rw [norm_mul, Real.norm_of_nonneg hc, Real.norm_of_nonneg (max_norm_rpow_pos hx _ y).le]
   exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hx' (le_max_left _ _) hexp) hc
 
 /-- For `x ≠ 0`, if the truncated integrand `y ↦ (n (n - 2) ωₙ)⁻¹ max(‖x‖, ‖y‖)^(2 - n) g ‖y‖` is
@@ -110,16 +118,14 @@ theorem integrable_newtonianKernel_sub_mul_radial (hn : 3 ≤ n) {g : ℝ → �
         max ‖x‖ ‖y‖ ^ (2 - (n : ℝ)) * g ‖y‖) :
     Integrable fun y : EuclideanSpace ℝ (Fin n) ↦ newtonianKernel n (x - y) * g ‖y‖ := by
   have hc := inv_mul_measureReal_ball_pos n hn
-  have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
   have hw : ∀ y : EuclideanSpace ℝ (Fin n),
       ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ *
         max ‖x‖ ‖y‖ ^ (2 - (n : ℝ)) ≠ 0 := fun y ↦
-    (mul_pos hc (Real.rpow_pos_of_pos (hx'.trans_le (le_max_left _ _)) _)).ne'
+    (mul_pos hc (max_norm_rpow_pos hx _ y)).ne'
   have hwc : Continuous fun y : EuclideanSpace ℝ (Fin n) ↦
       (((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ *
         max ‖x‖ ‖y‖ ^ (2 - (n : ℝ)))⁻¹ :=
-    (continuous_const.mul ((continuous_const.max continuous_norm).rpow_const fun y ↦
-      Or.inl (hx'.trans_le (le_max_left _ _)).ne')).inv₀ hw
+    (continuous_const.mul (continuous_max_norm_rpow hx _)).inv₀ hw
   have hHP := (integrable_iff_integrable_prod_toSphere _).1 hH
   rw [integrable_iff_integrable_prod_toSphere]
   refine (integrable_prod_iff' ?_).2 ⟨ae_of_all _ fun r ↦ ?_,
