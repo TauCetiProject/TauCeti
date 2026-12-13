@@ -43,18 +43,6 @@ open Matrix
 
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
 
-/-- The Richardson iteration matrix of a Hermitian matrix is Hermitian. -/
-private theorem conjTranspose_one_sub_inv_norm_smul {A : Matrix n n 𝕜}
-    (hA : A.IsHermitian) : (1 - (‖A‖⁻¹ : ℝ) • A)ᴴ = 1 - (‖A‖⁻¹ : ℝ) • A := by
-  simp only [conjTranspose_sub, conjTranspose_one, conjTranspose_smul, star_trivial, hA.eq]
-
-/-- The square root commutes with the Richardson iteration matrix. -/
-private theorem commute_sqrt_one_sub_inv_norm_smul {A : Matrix n n 𝕜} (hA : A.PosSemidef) :
-    Commute (CFC.sqrt A) (1 - (‖A‖⁻¹ : ℝ) • A) := by
-  conv_rhs => rw [← CFC.sqrt_mul_sqrt_self A hA.nonneg]
-  exact (Commute.one_right _).sub_right
-    (((Commute.refl _).mul_right (Commute.refl _)).smul_right _)
-
 /-- The smoothing factor of Richardson's iteration: for positive semidefinite `A` and `Q`,
 `‖Q^{1/2} A^{1/2} (I − ‖A‖⁻¹ A)^ν‖² ≤ ‖Q‖ η₀(2ν) ‖A‖`. -/
 private theorem norm_sqrt_mul_sqrt_mul_pow_sq_le {A Q : Matrix n n 𝕜} (hA : A.PosSemidef)
@@ -69,8 +57,8 @@ private theorem norm_sqrt_mul_sqrt_mul_pow_sq_le {A Q : Matrix n n 𝕜} (hA : A
     simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg A).star_eq
   have hRh : Rᴴ = R := by
     simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg Q).star_eq
-  have hSh : Sᴴ = S := conjTranspose_one_sub_inv_norm_smul hA.isHermitian
-  have hLS : Commute L (S ^ ν) := (commute_sqrt_one_sub_inv_norm_smul hA).pow_right ν
+  have hSh : Sᴴ = S := hA.isHermitian.conjTranspose_one_sub_inv_norm_smul
+  have hLS : Commute L (S ^ ν) := (commute_sqrt_one_sub_inv_norm_smul A).pow_right ν
   -- `X Xᴴ = R (A S^{2ν}) R` for `X = R L S^ν`.
   have hXX : (R * L * S ^ ν) * (R * L * S ^ ν)ᴴ = R * (A * S ^ (2 * ν)) * R := by
     rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_pow, hSh, hLh, hRh, two_mul, pow_add,
@@ -157,8 +145,8 @@ theorem energyOpNorm_twoGridMatrix_le_richardson {ℓ : ℕ} {C_A : ℝ} (hG : H
   have hconj := sqrt_mul_mul_inv_sqrt_eq hLL hpd.isUnit_det_sqrt hRR
     (by simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg A).star_eq)
     (by simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg Q).star_eq)
-    (conjTranspose_one_sub_inv_norm_smul hpd.isHermitian)
-    (commute_sqrt_one_sub_inv_norm_smul hpd.posSemidef)
+    hpd.isHermitian.conjTranspose_one_sub_inv_norm_smul
+    (commute_sqrt_one_sub_inv_norm_smul A)
   have hM (ν₁ ν₂ : ℕ) : energyOpNorm A (H.twoGridMatrix ν₁ ν₂ ℓ) ≤
       ‖(CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν₂)ᴴ *
         (CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν₁)‖ := by
