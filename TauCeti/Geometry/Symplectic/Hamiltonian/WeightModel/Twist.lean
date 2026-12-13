@@ -195,6 +195,8 @@ end Twist
 
 section Coordinates
 
+omit [Fintype ι]
+
 /-- The complex coordinate `z_i = q_i + i p_i` of a point of `ℂ^ι`, as a real linear map. -/
 private def coordC (i : ι) : (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] ℂ :=
   ((EuclideanSpace.proj (𝕜 := ℂ) i).restrictScalars ℝ).comp
@@ -215,13 +217,13 @@ private theorem coordC_eq_zero_iff (i : ι) (x : EuclideanSpace ℝ ι × Euclid
   rw [← norm_eq_zero, ← pow_eq_zero_iff two_ne_zero, norm_coordC_sq, mul_eq_zero]
   simp
 
+end Coordinates
+
 private theorem coordC_weightRotation (i : ι) (θ : ι → ℝ)
     (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
     coordC i (weightRotation θ x) = Complex.exp (θ i * Complex.I) * coordC i x := by
   rw [coordC_apply, coordC_apply, complexEuclideanEquivRealProd_symm_weightRotation_apply,
     Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
-
-end Coordinates
 
 /-! ### Smooth invariant functions on the weight model -/
 

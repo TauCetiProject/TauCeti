@@ -76,7 +76,7 @@ theorem complexEuclideanRealLinearIsometryEquiv_apply {n : ℕ}
         (Fin.cast (Nat.mul_comm 2 n) k).modNat := by
   have hk : complexRealIndexEquiv n
       ((Fin.cast (Nat.mul_comm 2 n) k).divNat, (Fin.cast (Nat.mul_comm 2 n) k).modNat) = k :=
-    Fin.ext (by simp [Fin.divNat, Fin.modNat]; omega)
+    Fin.ext (by simp [Fin.divNat, Fin.modNat, Nat.div_add_mod])
   conv_lhs => rw [← hk]
   rw [complexEuclideanRealLinearIsometryEquiv_apply_complexRealIndexEquiv]
   simp
@@ -114,15 +114,9 @@ theorem complexEuclideanRealLinearIsometryEquiv_symm_apply {n : ℕ}
     (complexEuclideanRealLinearIsometryEquiv n).symm v j =
       (v (complexRealIndexEquiv n (j, 0)) : ℂ) +
         v (complexRealIndexEquiv n (j, 1)) * Complex.I := by
-  apply Complex.ext
-  · have h := congrArg (fun w ↦ w (complexRealIndexEquiv n (j, 0)))
-      ((complexEuclideanRealLinearIsometryEquiv n).apply_symm_apply v)
-    rw [complexEuclideanRealLinearIsometryEquiv_apply_re] at h
-    simpa using h
-  · have h := congrArg (fun w ↦ w (complexRealIndexEquiv n (j, 1)))
-      ((complexEuclideanRealLinearIsometryEquiv n).apply_symm_apply v)
-    rw [complexEuclideanRealLinearIsometryEquiv_apply_im] at h
-    simpa using h
+  obtain ⟨z, rfl⟩ := (complexEuclideanRealLinearIsometryEquiv n).surjective v
+  rw [LinearIsometryEquiv.symm_apply_apply, complexEuclideanRealLinearIsometryEquiv_apply_re,
+    complexEuclideanRealLinearIsometryEquiv_apply_im, Complex.re_add_im]
 
 /-- Under `complexEuclideanRealLinearIsometryEquiv n`, the real basis `(e₀, I • e₀, e₁, I • e₁, …)`
 underlying the standard complex basis of `EuclideanSpace ℂ (Fin n)` maps to the standard real basis
