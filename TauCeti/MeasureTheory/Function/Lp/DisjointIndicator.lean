@@ -118,11 +118,11 @@ noncomputable def disjointIndicatorₗᵢ [Fact (1 ≤ q)] [CompleteSpace E] (hq
   toFun f := ∑' i, indicatorConstLp q (hs i) (hμs i)
     (algebraMap ℝ 𝕜 (μ.real (s i) ^ q.toReal⁻¹)⁻¹ • f i : E)
   map_add' f g := by
-    simp only [lp.coeFn_add, Pi.add_apply, smul_add, ← indicatorConstLp_add]
+    simp only [FunLike.coe_add, Pi.add_apply, smul_add, ← indicatorConstLp_add]
     exact (summable_indicatorConstLp_normalized (𝕜 := 𝕜) hq hs hμs hμs₀ hd f).tsum_add
       (summable_indicatorConstLp_normalized (𝕜 := 𝕜) hq hs hμs hμs₀ hd g)
   map_smul' a f := by
-    simp only [lp.coeFn_smul, Pi.smul_apply, smul_comm _ a, indicatorConstLp_smul (a := a),
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_comm _ a, indicatorConstLp_smul (a := a),
       RingHom.id_apply]
     exact (summable_indicatorConstLp_normalized (𝕜 := 𝕜) hq hs hμs hμs₀ hd f).tsum_const_smul a
   norm_map' f := by

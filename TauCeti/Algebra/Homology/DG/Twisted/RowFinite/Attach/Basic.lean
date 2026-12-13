@@ -288,7 +288,7 @@ theorem exact_linearCombination_attachInclusion_attachProjection :
   intro v
   rw [coe_linearCombination_attachInclusion, mem_range_mapDomain_iff _ Sum.inl_injective,
     Finsupp.ext_iff]
-  simp only [linearCombination_attachProjection_apply, coe_zero, Pi.zero_apply]
+  simp only [linearCombination_attachProjection_apply, FunLike.coe_zero, Pi.zero_apply]
   refine ⟨?_, fun h q ↦ h _ (by simp)⟩
   rintro h (x | q) hs
   · exact absurd ⟨x, rfl⟩ hs

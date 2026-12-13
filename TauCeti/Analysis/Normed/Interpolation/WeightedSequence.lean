@@ -643,10 +643,10 @@ private def toWeightedLp (hs : s₀ ≠ s₁) (hθ : θ ∈ Ioo 0 1) :
       (weightedLp 𝕜 A q₀ q₁ s₀ s₁).sumSpaceEmbed (toSumₗ u) j,
     (mem_kMethod_weightedLp_iff hs hθ Fact.out).1 (toSumₗ_mem u)⟩
   map_add' u v := lp.ext <| funext fun j ↦ by
-    rw [lp.coeFn_add, Pi.add_apply]
+    rw [FunLike.coe_add, Pi.add_apply]
     simp [smul_add]
   map_smul' c u := lp.ext <| funext fun j ↦ by
-    rw [lp.coeFn_smul, Pi.smul_apply]
+    rw [FunLike.coe_smul, Pi.smul_apply]
     simp [smul_comm c]
 
 private theorem toWeightedLp_apply (hs : s₀ ≠ s₁) (hθ : θ ∈ Ioo 0 1)

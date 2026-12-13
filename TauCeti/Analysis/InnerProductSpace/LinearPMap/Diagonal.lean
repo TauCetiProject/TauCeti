@@ -157,7 +157,7 @@ def diagonalPMap : E →ₗ.[𝕜] E where
         rw [← _root_.map_add]
         congr 1
         ext i
-        simp only [lp.coeFn_add, Pi.add_apply, Submodule.coe_add, inner_add_right, mul_add]
+        simp only [FunLike.coe_add, Pi.add_apply, Submodule.coe_add, inner_add_right, mul_add]
       map_smul' a x := by
         rw [RingHom.id_apply, ← _root_.map_smul]
         congr 1
