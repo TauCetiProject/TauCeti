@@ -82,7 +82,7 @@ theorem isOpenImmersion_ι_comp_SpecMap (h : IsPullback i j f g)
     Types.exists_of_isPullback (h.map (forget CommRingCat)) (b k) (c k) (hbc k)
   apply (Spec.map j).isOpenImmersion_ι_comp_of_le_iSup (fun k ↦ PrimeSpectrum.basicOpen (a k)) W
   · refine hW.trans (iSup_mono fun k ↦ ?_)
-    have haC' : j (a k) = c k := haC k
+    have haC' : j (a k) = c k := by simpa using haC k
     rw [SpecMap_preimage_basicOpen, haC']
     exact le_rfl
   · intro k
@@ -90,6 +90,7 @@ theorem isOpenImmersion_ι_comp_SpecMap (h : IsPullback i j f g)
         (PrimeSpectrum.basicOpen (i (a k)) : (Spec B).Opens)) :=
       (congrArg (fun r : B ↦ IsIso (Spec.map f ∣_
         (PrimeSpectrum.basicOpen r : (Spec B).Opens))) (haB k)).mpr (hf k)
-    exact h.isIso_SpecMap_morphismRestrict_basicOpen (a k) hfk
+    have := h.isIso_SpecMap_morphismRestrict_basicOpen (a k) hfk
+    infer_instance
 
 end CategoryTheory.IsPullback

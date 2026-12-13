@@ -116,8 +116,9 @@ theorem exists_finset_isOpenImmersion_ι_comp_SpecMap_val (W : (Spec (.of R)).Op
     intro f
     have hsA : (s f : Set R) ⊆ A := fun a ha ↦
       hA (Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨f, Finset.mem_univ _, ha⟩))
-    exact (isIso_SpecMap_morphismRestrict_basicOpen_iff j ⟨f, htA f⟩).mpr
+    have := (isIso_SpecMap_morphismRestrict_basicOpen_iff j ⟨f, htA f⟩).mpr
       (hs f A (htA f) hsA)
+    infer_instance
   refine ⟨hopen, Set.Subset.antisymm (fun x hx ↦ ?_) fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
   -- If `x` has the same image as `y ∈ D(f) ⊆ W`, then `x ∈ D(f)` as well.
   obtain ⟨y, hy⟩ := hx
