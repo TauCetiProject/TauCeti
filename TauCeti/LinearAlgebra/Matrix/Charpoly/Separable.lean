@@ -43,8 +43,8 @@ are distinct (`Matrix.injective_of_separable_of_mul_eq_mul_diagonal`).
   unit diagonal entries.
 * `Matrix.injective_of_separable_of_mul_eq_mul_diagonal`: a diagonalization of a matrix with
   separable characteristic polynomial has distinct diagonal entries.
-* `Matrix.ne_scalar_of_separable_charpoly`: a matrix of size at least two with separable
-  characteristic polynomial is not scalar.
+* `Matrix.ne_scalar_of_separable_charpoly`: over a nontrivial commutative ring, a matrix of size
+  at least two with separable characteristic polynomial is not scalar.
 -/
 
 public section
@@ -140,8 +140,8 @@ theorem injective_of_separable_of_mul_eq_mul_diagonal {R : Type*} [CommRing R] [
   rw [charpoly_eq_prod_of_mul_eq_mul_diagonal hP] at hsep
   exact fun i j hij ↦ hsep.inj_of_prod_X_sub_C (Finset.mem_univ i) (Finset.mem_univ j) hij
 
-/-- A matrix of size at least two with separable characteristic polynomial is not scalar: the
-characteristic polynomial of a scalar matrix `c` is `(X - C c) ^ card ι`. -/
+/-- A square matrix of size at least two over a nontrivial commutative ring with separable
+characteristic polynomial is not a scalar matrix. -/
 theorem ne_scalar_of_separable_charpoly {R : Type*} [CommRing R] [Nontrivial R] [Nontrivial ι]
     {M : Matrix ι ι R} (hsep : M.charpoly.Separable) (c : R) : M ≠ scalar ι c := by
   rintro rfl

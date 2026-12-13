@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 public import TauCeti.RingTheory.Invariant.Profinite.Frobenius
+import Mathlib.Algebra.Algebra.ZMod
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
@@ -62,8 +64,8 @@ of `O`.
   a prime above a given prime of `𝓞 F` with finite residue ring and a Frobenius at that prime.
 * `TauCeti.GaloisRep.topologicalClosure_zpowers_sup_inertiaGroup_eq_decompositionGroup`:
   `D_Q = cl⟨σ⟩ ⊔ I_Q` for a Frobenius `σ` at `Q`.
-* `TauCeti.GaloisRep.exists_mem_frobeniusSet_singleton`: over a perfect field, the Frobenius set of
-  a place with finite residue ring is nonempty.
+* `TauCeti.GaloisRep.exists_mem_frobeniusSet_singleton`: the Frobenius set of a place with finite
+  residue ring is nonempty (such a field has characteristic zero, hence is perfect).
 * `TauCeti.GaloisRep.conj_mem_frobeniusSet`: the Frobenius set is stable under conjugation.
 * `TauCeti.GaloisRep.isAlgClosure_quotient`: `O ⧸ Q` is an algebraic closure of `𝓞 F ⧸ P`.
 * `TauCeti.GaloisRep.isGalois_quotient`: `O ⧸ Q` is Galois over a perfect `𝓞 F ⧸ P`.
@@ -177,11 +179,34 @@ theorem mem_frobeniusSet :
       Q.IsMaximal ∧ Q.under (𝓞 F) = v.asIdeal ∧ IsArithFrobAtIntegralPrime σ Q :=
   Iff.rfl
 
-/-- **A Frobenius lift exists above every place with finite residue ring.** Over a perfect field,
-if the residue ring of a finite place `v` is finite, some `σ ∈ G_F` is an arithmetic Frobenius at
-some maximal ideal of `O` above `v`, that is, `frobeniusSet {v}` is nonempty. -/
-theorem exists_mem_frobeniusSet_singleton [PerfectField F] (v : HeightOneSpectrum (𝓞 F))
+/-- A field with a height-one prime in its ring of integers has characteristic zero: in positive
+characteristic every integral element is algebraic over the prime field, so `𝓞 F` is a field. -/
+private theorem charZero_of_heightOneSpectrum (v : HeightOneSpectrum (𝓞 F)) : CharZero F := by
+  by_contra hF
+  obtain ⟨p, hp⟩ : ∃ p, CharP F p := CharP.exists F
+  have hp0 : p ≠ 0 := by
+    rintro rfl
+    exact hF (CharP.charP_to_charZero F)
+  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero F p).resolve_right hp0⟩
+  let _ : Algebra (ZMod p) F := ZMod.algebra F p
+  have hfield : IsField (𝓞 F) := by
+    refine ⟨⟨0, 1, zero_ne_one⟩, mul_comm, fun {x} hx ↦ ?_⟩
+    have hxF : (x : F) ≠ 0 := fun h ↦ hx (Subtype.ext h)
+    have hint : IsIntegral (ZMod p) (x : F) := (x.property : IsIntegral ℤ (x : F)).tower_top
+    have halg : IsAlgebraic (ZMod p) (x : F) := hint.isAlgebraic
+    have hinv : IsIntegral (ZMod p) (x : F)⁻¹ := halg.inv.isIntegral
+    exact ⟨⟨(x : F)⁻¹, isIntegral_trans (R := ℤ) (A := ZMod p) _ hinv⟩,
+      Subtype.ext (mul_inv_cancel₀ hxF)⟩
+  obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot v.ne_bot
+  obtain ⟨b, hb⟩ := hfield.mul_inv_cancel ha0
+  exact v.isPrime.ne_top ((Ideal.eq_top_iff_one _).2 (hb ▸ v.asIdeal.mul_mem_right b ha))
+
+/-- **A Frobenius lift exists above every place with finite residue ring.** If the residue ring of
+a finite place `v` is finite, some `σ ∈ G_F` is an arithmetic Frobenius at some maximal ideal of
+`O` above `v`, that is, `frobeniusSet {v}` is nonempty. -/
+theorem exists_mem_frobeniusSet_singleton (v : HeightOneSpectrum (𝓞 F))
     [Finite (𝓞 F ⧸ v.asIdeal)] : ∃ σ, σ ∈ frobeniusSet {v} := by
+  have := charZero_of_heightOneSpectrum v
   have := v.isPrime
   have : v.asIdeal.IsMaximal :=
     Ideal.Quotient.maximal_of_isField _ (Finite.isField_of_domain (𝓞 F ⧸ v.asIdeal))
@@ -191,7 +216,7 @@ theorem exists_mem_frobeniusSet_singleton [PerfectField F] (v : HeightOneSpectru
   have := hQ.isPrime
   have : Finite (𝓞 F ⧸ Q.under (𝓞 F)) := hQv ▸ ‹Finite (𝓞 F ⧸ v.asIdeal)›
   obtain ⟨σ, hσ⟩ := exists_isArithFrobAtIntegralPrime Q
-  exact ⟨σ, v, Set.mem_singleton v, Q, hQ, hQv, hσ⟩
+  exact ⟨σ, mem_frobeniusSet.2 ⟨v, Set.mem_singleton v, Q, hQ, hQv, hσ⟩⟩
 
 /-- A larger set of places has a larger Frobenius set. -/
 theorem frobeniusSet_mono (h : Pl ⊆ Pl') : frobeniusSet Pl ⊆ frobeniusSet Pl' :=
