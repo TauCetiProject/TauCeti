@@ -17,12 +17,12 @@ import TauCeti.NumberTheory.SelbergSieve.Legendre
 
 Brun's sieve replaces the Möbius function in Legendre's identity `S = ∑_{d ∣ P} μ(d) A_d` by
 truncations `λ⁺` and `λ⁻` with `∑_{d ∣ P} λ⁻(d) A_d ≤ S ≤ ∑_{d ∣ P} λ⁺(d) A_d`, which are
-supported on the divisors `d < y` when every prime factor of `P` is below `y`. The truncation
-is read off the prime factors `p₁ > p₂ > ⋯ > p_r` of `d`, listed in decreasing order: for
-parameters `y` and `β`, the `m`-th condition is `p_m < (y / (p₁ ⋯ p_m)) ^ (1 / β)`, that is
-`p_m ^ β * (p₁ ⋯ p_m) < y`. For a parity `ε`, the divisor `d` is kept when the conditions with
-index `m ≡ ε (mod 2)` hold, and `λ_ε(d) = μ(d)` on kept divisors of `P`, `0` elsewhere;
-`λ⁺ = λ₁` and `λ⁻ = λ₀`.
+supported on the divisors `d < y` when `1 < y`, `1 ≤ β` and every prime factor of `P` is below
+`y`. The truncation is read off the prime factors `p₁ > p₂ > ⋯ > p_r` of `d`, listed in
+decreasing order: for parameters `y` and `β`, the `m`-th condition is
+`p_m < (y / (p₁ ⋯ p_m)) ^ (1 / β)`, that is (for `0 ≤ y` and `0 < β`) `p_m ^ β * (p₁ ⋯ p_m) < y`.
+For a parity `ε`, the divisor `d` is kept when the conditions with index `m ≡ ε (mod 2)` hold, and
+`λ_ε(d) = μ(d)` on kept divisors of `P`, `0` elsewhere; `λ⁺ = λ₁` and `λ⁻ = λ₀`.
 
 The prime `p_m` is the prime `p` of `d` with exactly `m` primes of `d` at least `p`, and
 `p₁ ⋯ p_m` is the product of those primes. So the conditions only involve the finite set of
@@ -38,7 +38,7 @@ prime factors, which is how `TauCeti.IsBrunAdmissible` states them.
 * `TauCeti.isBrunAdmissible_insert`: adding a new smallest prime adds exactly one condition, so
   `isBrunAdmissible_empty` and this lemma characterize the predicate.
 * `TauCeti.isBrunAdmissible_iff_lt_rpow`: the conditions in the form
-  `p_m < (y / (p₁ ⋯ p_m)) ^ (1 / β)`.
+  `p_m < (y / (p₁ ⋯ p_m)) ^ (1 / β)`, for `0 ≤ y`, `0 < β` and positive elements.
 * `TauCeti.brunCoeff_one`, `TauCeti.abs_brunCoeff_le_one`, `TauCeti.brunCoeff_eq_moebius_iff`:
   the coefficients are `1` at `1`, bounded by one, and equal to `μ` exactly on kept divisors.
 * `TauCeti.lt_of_brunCoeff_ne_zero`: for `1 < y`, `1 ≤ β` and every prime of `P` below `y`, the
@@ -80,10 +80,16 @@ def IsBrunAdmissible (y β : ℝ) (ε : ZMod 2) (S : Finset ℕ) : Prop :=
   ∀ p ∈ S, ((#{q ∈ S | p ≤ q} : ℕ) : ZMod 2) = ε →
     (p : ℝ) ^ β * ∏ q ∈ S with p ≤ q, (q : ℝ) < y
 
+/-- Unfolding Brun's prefix conditions. -/
+theorem isBrunAdmissible_iff {y β : ℝ} {ε : ZMod 2} {S : Finset ℕ} :
+    IsBrunAdmissible y β ε S ↔ ∀ p ∈ S, ((#{q ∈ S | p ≤ q} : ℕ) : ZMod 2) = ε →
+      (p : ℝ) ^ β * ∏ q ∈ S with p ≤ q, (q : ℝ) < y :=
+  Iff.rfl
+
 /-- The empty set of primes imposes no condition. -/
 @[simp]
 theorem isBrunAdmissible_empty (y β : ℝ) (ε : ZMod 2) : IsBrunAdmissible y β ε ∅ := by
-  simp [IsBrunAdmissible]
+  simp [isBrunAdmissible_iff]
 
 /-- Adding a new smallest element `q` to `S` keeps the conditions of `S` and adds one condition,
 at position `#S + 1`: it reads `q ^ β * (q * ∏ S) < y`. -/
@@ -118,6 +124,12 @@ theorem isBrunAdmissible_iff_lt_rpow {y β : ℝ} {ε : ZMod 2} {S : Finset ℕ}
   rw [one_div, Real.lt_rpow_inv_iff_of_pos (Nat.cast_nonneg p) (div_nonneg hy hprod.le) hβ,
     lt_div_iff₀ hprod]
 
+/-- A nonempty finite set is its smallest element inserted into the set of larger elements. -/
+private theorem exists_insert_eq_of_nonempty {α : Type*} [LinearOrder α] {S : Finset α}
+    (hne : S.Nonempty) : ∃ q S', q ∉ S' ∧ (∀ p ∈ S', q < p) ∧ insert q S' = S :=
+  ⟨_, _, fun h ↦ (min'_lt_of_mem_erase_min' S hne h).false,
+    fun _ hp ↦ min'_lt_of_mem_erase_min' S hne hp, insert_erase (min'_mem S hne)⟩
+
 /-- If the prefix conditions hold, `1 < y`, `1 ≤ β` and every element of `S` is below `y`, then
 the product of `S` is below `y`. -/
 theorem IsBrunAdmissible.prod_lt {y β : ℝ} {ε : ZMod 2} {S : Finset ℕ}
@@ -126,9 +138,7 @@ theorem IsBrunAdmissible.prod_lt {y β : ℝ} {ε : ZMod 2} {S : Finset ℕ}
   rcases S.eq_empty_or_nonempty with rfl | hne
   · simpa using hy
   -- Split off the smallest element `q` of `S`, with `S = insert q S'`.
-  obtain ⟨q, S', hqS', rfl⟩ : ∃ q S', (∀ p ∈ S', q < p) ∧ insert q S' = S :=
-    ⟨_, _, fun p hp ↦ min'_lt_of_mem_erase_min' S hne hp, insert_erase (min'_mem S hne)⟩
-  have hqnot : q ∉ S' := fun h ↦ (hqS' q h).false
+  obtain ⟨q, S', hqnot, hqS', rfl⟩ := exists_insert_eq_of_nonempty hne
   rw [prod_insert hqnot]
   rcases Nat.eq_zero_or_pos q with rfl | hq0
   · simpa using zero_lt_one.trans hy
@@ -141,9 +151,7 @@ theorem IsBrunAdmissible.prod_lt {y β : ℝ} {ε : ZMod 2} {S : Finset ℕ}
   -- Otherwise `S'` is nonempty, and the condition at its smallest element `q'` is active.
   rcases S'.eq_empty_or_nonempty with rfl | hne'
   · simpa using hS q (mem_insert_self q ∅)
-  obtain ⟨q', S'', hqS'', rfl⟩ : ∃ q' S'', (∀ p ∈ S'', q' < p) ∧ insert q' S'' = S' :=
-    ⟨_, _, fun p hp ↦ min'_lt_of_mem_erase_min' S' hne' hp, insert_erase (min'_mem S' hne')⟩
-  have hq'not : q' ∉ S'' := fun h ↦ (hqS'' q' h).false
+  obtain ⟨q', S'', hq'not, hqS'', rfl⟩ := exists_insert_eq_of_nonempty hne'
   have hflip : ∀ a e : ZMod 2, ¬a + 1 + 1 = e → a + 1 = e := by decide
   have hpar' : ((#S'' + 1 : ℕ) : ZMod 2) = ε := by
     rw [card_insert_of_notMem hq'not] at hpar
@@ -240,6 +248,15 @@ theorem lt_of_brunCoeff_ne_zero (hy : 1 < y) (hβ : 1 ≤ β)
   rw [← Nat.prod_primeFactors_of_squarefree hsq, Nat.cast_prod]
   exact hd.2.prod_lt hy hβ fun p hp ↦ hP p (hsub hp)
 
+/-- For a prime `q` not dividing `m`, the divisors of `q m` are the divisors `d` of `m` together
+with the `q d`. -/
+private theorem sum_divisors_prime_mul {M : Type*} [AddCommMonoid M] {q m : ℕ} (hq : q.Prime)
+    (hqm : ¬q ∣ m) (f : ℕ → M) :
+    ∑ d ∈ (q * m).divisors, f d = ∑ d ∈ m.divisors, (f d + f (q * d)) := by
+  rw [((Nat.Prime.coprime_iff_not_dvd hq).2 hqm).divisors_mul, sum_map]
+  simp [sum_attach (f := fun p : ℕ × ℕ ↦ f (p.1 * p.2)), sum_product, hq.divisors,
+    sum_pair hq.one_lt.ne, sum_add_distrib]
+
 open scoped Classical in
 /-- Pairing `d` with `q d`, for a prime `q` below every prime factor of `d`: the two coefficients
 cancel unless `d` satisfies the prefix conditions and `q d` does not, and then their sum is
@@ -304,12 +321,9 @@ private theorem exists_sum_divisors_brunCoeff_eq {r : ℕ} (hP : Squarefree P) (
     rw [isBrunAdmissible_insert (hlt d hdm)] at hnadm
     by_contra hpar
     exact hnadm ⟨hadm, fun h ↦ absurd h hpar⟩
-  rw [hm, Nat.divisors_mul, Finset.mul_def,
-    sum_image ((Nat.Prime.coprime_iff_not_dvd hq).2 hqm).mul_injOn_divisors, sum_product,
-    hq.divisors, sum_pair hq.one_lt.ne, ← sum_add_distrib, sum_filter]
+  rw [hm, sum_divisors_prime_mul hq hqm, sum_filter]
   refine sum_congr rfl fun d hd ↦ ?_
   have hd := Nat.dvd_of_mem_divisors hd
-  rw [one_mul]
   exact brunCoeff_add_brunCoeff_prime_mul hq (hlt d hd)
     (Nat.mem_divisors.2 ⟨(hd.trans hmr).trans hr, hP.ne_zero⟩)
     (Nat.mem_divisors.2 ⟨(hm ▸ Nat.mul_dvd_mul_left q hd).trans hr, hP.ne_zero⟩)
@@ -388,11 +402,9 @@ theorem errSum_brunCoeff_le_sum_abs_rem (s : BoundingSieve) {y β : ℝ} (ε : Z
     (hβ : 1 ≤ β) (hP : ∀ p ∈ s.prodPrimes.primeFactors, (p : ℝ) < y) :
     s.errSum (brunCoeff s.prodPrimes y β ε) ≤
       ∑ d ∈ s.prodPrimes.divisors.filter (fun d : ℕ ↦ (d : ℝ) < y), |s.rem d| := by
-  rw [errSum, ← sum_filter_add_sum_filter_not _ fun d : ℕ ↦ (d : ℝ) < y]
-  rw [sum_eq_zero (s := s.prodPrimes.divisors.filter fun d : ℕ ↦ ¬(d : ℝ) < y) fun d hd ↦ by
-    rw [not_imp_comm.1 (lt_of_brunCoeff_ne_zero hy hβ hP) (mem_filter.1 hd).2, abs_zero,
-      zero_mul], add_zero]
-  exact sum_le_sum fun d _ ↦ mul_le_of_le_one_left (abs_nonneg _) abs_brunCoeff_le_one
+  simpa only [one_mul] using s.errSum_le_mul_sum_abs_rem (C := 1)
+    (fun _ _ hd ↦ not_imp_comm.1 (lt_of_brunCoeff_ne_zero hy hβ hP) hd)
+    fun _ _ _ ↦ abs_brunCoeff_le_one
 
 /-- **Brun's lower bound with remainders below `y`.** If `1 < y`, `1 ≤ β` and every prime factor
 of `P` is below `y`, then `X · mainSum(λ⁻) - ∑_{d ∣ P, d < y} |R_d| ≤ S`. -/
