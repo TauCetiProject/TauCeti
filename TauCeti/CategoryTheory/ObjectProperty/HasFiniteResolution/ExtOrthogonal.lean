@@ -66,7 +66,7 @@ theorem positiveExtRightOrthogonal_hasFiniteCoresolution :
     (P.op.hasFiniteResolution.unop).positiveExtRightOrthogonal.{w} =
       P.positiveExtRightOrthogonal.{w} := by
   apply le_antisymm
-  · exact antitone_positiveExtRightOrthogonal
+  · exact positiveExtRightOrthogonal_antitone
       (unop_monotone (hasFiniteResolution.le (P := P.op)))
   · apply (gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal _
       (OrderDual.toDual P.positiveExtRightOrthogonal.{w})).2
@@ -80,7 +80,7 @@ left Ext orthogonal of `P`. -/
 theorem positiveExtLeftOrthogonal_hasFiniteResolution :
     P.hasFiniteResolution.positiveExtLeftOrthogonal.{w} = P.positiveExtLeftOrthogonal.{w} := by
   apply le_antisymm
-  · exact antitone_positiveExtLeftOrthogonal hasFiniteResolution.le
+  · exact positiveExtLeftOrthogonal_antitone hasFiniteResolution.le
   · apply (gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal P.positiveExtLeftOrthogonal.{w}
       (OrderDual.toDual P.hasFiniteResolution)).1
     exact (hasFiniteResolution.monotone P.le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal)

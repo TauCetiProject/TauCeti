@@ -215,12 +215,12 @@ theorem gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal :
       extLeftOrthogonal_iff.1 (positiveExtLeftOrthogonal_iff.1 (h X hX) n) hY e
 
 /-- Enlarging an object property shrinks its positive right Ext orthogonal. -/
-theorem antitone_positiveExtRightOrthogonal :
+theorem positiveExtRightOrthogonal_antitone :
     Antitone (positiveExtRightOrthogonal.{w} (C := C)) :=
   gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.monotone_l
 
 /-- Enlarging an object property shrinks its positive left Ext orthogonal. -/
-theorem antitone_positiveExtLeftOrthogonal :
+theorem positiveExtLeftOrthogonal_antitone :
     Antitone (positiveExtLeftOrthogonal.{w} (C := C)) :=
   gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.dual.monotone_l
 
