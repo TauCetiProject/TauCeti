@@ -43,6 +43,8 @@ continuous when `G` is first countable.
   `TauCeti.ReproducingModel.conj_mul_weilRep_vacuum_apply_zero`,
   `TauCeti.ReproducingModel.norm_weilRep_le`, `TauCeti.ReproducingModel.continuous_weilRep`:
   the properties of the Weil representation.
+* `TauCeti.ReproducingModel.hom_ext_weilRep`: bounded maps out of the model are determined by
+  their values on the vectors `ω(g) ϱ(y) e` for one `g`.
 
 ## Provenance
 
@@ -353,6 +355,20 @@ theorem continuous_weilRep [FirstCountableTopology G] :
     (continuous_prod_of_continuous_lipschitzWith' (fun p ↦ L p.1 p.2) _ (fun g ↦ h_lip g) h_cont)
   refine h.congr fun p ↦ ?_
   simp [L, weilRep_apply_eq, weilOp_apply_eq]
+
+/-- Two bounded maps out of the model that agree on the moved translates `ω(g) ϱ(y) e` of the
+vacuum vector, for one `g`, are equal: `ω(g)` is invertible, and the maps composed with it agree
+on the translates `ϱ(y) e`. -/
+theorem hom_ext_weilRep {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+    {L L' : ReproducingModel β μ e →L[ℂ] X}
+    (h : ∀ y, L (weilRep e Δ hc g (heisenbergRep y vacuum)) =
+      L' (weilRep e Δ hc g (heisenbergRep y vacuum))) :
+    L = L' := by
+  have h_comp : L ∘L weilRep e Δ hc g = L' ∘L weilRep e Δ hc g := hom_ext h
+  have h_inv : weilRep e Δ hc g ∘L weilRep e Δ hc g⁻¹ = 1 := by
+    rw [← ContinuousLinearMap.mul_def, ← map_mul, mul_inv_cancel, map_one]
+  rw [← L.comp_id, ← L'.comp_id, ← ContinuousLinearMap.one_def, ← h_inv,
+    ← ContinuousLinearMap.comp_assoc, ← ContinuousLinearMap.comp_assoc, h_comp]
 
 end WeilRep
 

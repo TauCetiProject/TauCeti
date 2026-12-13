@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.WeilOperators
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction.Cocycle
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteRestriction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 
 /-!
@@ -47,6 +48,12 @@ place by place.
 * `TauCeti.WeilData.dataWeilRep_realIntegrated`,
   `TauCeti.WeilData.dataWeilRep_realIntegrated_piTensor`: `ω_V(g)(v ⊗ f) = ω(g_∞) v ⊗ ω_V(g_f) f`,
   and its form on external products of Fock vectors over the infinite places.
+
+## References
+
+* S. S. Kudla, *Splitting metaplectic covers of dual reductive pairs*, Israel J. Math. 87 (1994).
+* M. Harris, S. S. Kudla and W. J. Sweet, *Theta dichotomy for unitary groups*, J. Amer. Math. Soc.
+  9 (1996).
 
 ## Attribution
 
@@ -158,15 +165,9 @@ theorem ext_of_dataWeilRep {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X
     {L L' : W.spaceOfData s →L[ℂ] X} (g : adelicUnitaryGroup E s)
     (h : ∀ y, L (W.dataWeilRep s h₄ h₇ g (W.dataHeisenbergRep s y (W.dataVacuum s))) =
       L' (W.dataWeilRep s h₄ h₇ g (W.dataHeisenbergRep s y (W.dataVacuum s)))) :
-    L = L' := by
-  have h_comp : L ∘L W.dataWeilRep s h₄ h₇ g = L' ∘L W.dataWeilRep s h₄ h₇ g := by
-    refine hom_ext fun y ↦ ?_
-    simpa only [ContinuousLinearMap.comp_apply, dataHeisenbergRep_eq, dataVacuum_eq] using h y
-  -- `ω_V(g)` is invertible with inverse `ω_V(g⁻¹)`.
-  have h_inv : W.dataWeilRep s h₄ h₇ g ∘L W.dataWeilRep s h₄ h₇ g⁻¹ = 1 := by
-    rw [← ContinuousLinearMap.mul_def, ← map_mul, mul_inv_cancel, map_one]
-  rw [← L.comp_id, ← L'.comp_id, ← ContinuousLinearMap.one_def, ← h_inv,
-    ← ContinuousLinearMap.comp_assoc, ← ContinuousLinearMap.comp_assoc, h_comp]
+    L = L' :=
+  hom_ext_weilRep _ g _ <| by
+    simpa only [dataWeilRep_eq, dataHeisenbergRep_eq, dataVacuum_eq] using h
 
 /-! ### The tensor factorisation -/
 
@@ -209,12 +210,7 @@ theorem dataWeilRep_realIntegrated (g : adelicUnitaryGroup E s)
         (W.finiteVacuum ι)) :
       W.realIntegrated s u (S.tmul (W.vacuumMeasure ι) a b) =
         a 0 • S.tmul (W.vacuumMeasure ι) u b := by
-    rw [realIntegrated_eq_restrictLeft_integrated,
-      S.integrated_eq_tmul_restriction (μ₂ := finiteVectorMeasure (𝓞 E) E ι), ← map_smul]
-    congr 1
-    ext c
-    rw [S.restriction_apply, HeisenbergDatum.OrthogonalSum.tmul_apply, S.equiv.symm_apply_apply,
-      ReproducingModel.smul_apply]
+    rw [realIntegrated_eq_tmul, finiteRestriction_tmul, map_smul]
   -- Both sides are bounded in `f`; compare them on translates of the vacuum, which are pure
   -- tensors of translates of the two vacua.
   suffices h_comp : W.dataWeilRep s h₄ h₇ g ∘L W.realIntegrated s v =
