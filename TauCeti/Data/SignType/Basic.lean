@@ -45,6 +45,7 @@ distributive negation.
   `1` exactly when `x` is positive.
 * `SignType.isUnit_of_mem_range_cast`: a nonzero element of the range of `SignType.cast`, that is
   `1` or `-1`, is a unit.
+* `SignType.sign_eq_self`: a sign is its own sign.
 * `SignType.coe_eq_neg_one_or_eq_zero_or_eq_one`: the image of a sign is `-1`, `0` or `1`.
 * `SignType.eq_and_eq_of_coe_add_mul_eq`: `a + m b = a' + m b'` in `ℤ` with `m ≥ 2` and nonzero
   signs `b`, `b'` forces `b = b'` and `a = a'`.
@@ -147,6 +148,11 @@ theorem isUnit_of_mem_range_cast {R : Type*} [MonoidWithZero R] [HasDistribNeg R
   · exact absurd rfl h0
   · simp
   · simp
+
+/-- A sign, viewed in the linearly ordered type `SignType`, is its own sign. -/
+@[simp]
+theorem sign_eq_self (s : SignType) : sign s = s := by
+  cases s <;> rfl
 
 /-- The image of a sign in a type with zero, one and negation is `-1`, `0` or `1`. -/
 theorem coe_eq_neg_one_or_eq_zero_or_eq_one {R : Type*} [Zero R] [One R] [Neg R] (s : SignType) :

@@ -8,9 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.FractionalIdeal
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
-import Mathlib.Algebra.Field.Shrink
-import Mathlib.Algebra.Ring.Shrink
-import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
@@ -215,21 +212,6 @@ private theorem sign_eq_of_unitEmbedding_mul_ideleNormMap_eq {ε : InfinitePlace
   · exact sign_pos (lt_of_le_of_ne (not_lt.mp fun hn ↦ by simpa [h] using hT.mp (hneg.mp hn))
       hr0.symm)
 
-variable (L) in
-/-- A statement about `L` follows from its proof for some CM field in `Type` isomorphic to `L`.
-Such a field exists, namely the copy `Shrink L` of `L`; it is used to transport results that rely
-on the norm index theorem, which is available for fields in `Type`. -/
-private theorem of_ringEquiv_of_type {P : Prop}
-    (h : ∀ (L' : Type) [Field L'] [NumberField L'] [IsCMField L'], (L' ≃+* L) → P) : P := by
-  have : Small.{0} L := Module.Finite.small.{0} ℚ L
-  let e : Shrink.{0} L ≃+* L := Shrink.ringEquiv L
-  have : NumberField (Shrink.{0} L) := .of_ringEquiv L (Shrink.{0} L) e.symm
-  have : IsTotallyComplex (Shrink.{0} L) := ⟨fun w ↦ (isComplex_equivOfRingEquiv_iff e w).mp
-    (IsTotallyComplex.isComplex _)⟩
-  let : Algebra (Shrink.{0} L) L := e.toRingHom.toAlgebra
-  have : IsCMField (Shrink.{0} L) := of_algebra _ L
-  exact h _ e
-
 omit [NumberField L] [IsCMField L] in
 /-- Signs transported along a ring isomorphism `e : L' ≃+* L`: if `a ∈ L'ˣ` is real of sign
 `ε (equivOfRingEquiv e (mk φ))` under every complex embedding `φ` of `L'`, then `e a` is real of
@@ -308,7 +290,7 @@ theorem exists_sign_eq_and_algebraMap_mul_mul_star_eq_one (ε : InfinitePlace L 
       ∃ z : (FiniteAdeleRing (𝓞 L) L)ˣ,
         algebraMap L (FiniteAdeleRing (𝓞 L) L) a * z * star (z : FiniteAdeleRing (𝓞 L) L) = 1 := by
   -- Transport the statement from a copy of `L` in `Type`.
-  refine of_ringEquiv_of_type L fun L' _ _ _ e ↦ ?_
+  refine induction_on_type L fun L' _ _ _ e ↦ ?_
   obtain ⟨a, ha, z, hz⟩ := exists_sign_eq_and_algebraMap_mul_mul_star_eq_one_zero
     (ε ∘ equivOfRingEquiv e) (((equivOfRingEquiv e).prod_comp ε).trans hε)
   let f := finiteAdeleEquiv L' L e
@@ -553,7 +535,7 @@ private theorem exists_sign_eq_and_mul_mul_star_mem_integralUnits {x : 𝓞 L}
       ∃ z : (FiniteAdeleRing (𝓞 L) L)ˣ, FiniteAdeleRing.unitEmbedding (𝓞 L) L a * z * star z ∈
         FiniteAdeleRing.integralUnits (𝓞 L) L := by
   -- Transport the statement from a copy of `L` in `Type`.
-  refine of_ringEquiv_of_type L fun L' _ _ _ e ↦ ?_
+  refine induction_on_type L fun L' _ _ _ e ↦ ?_
   let : Algebra L' L := e.toRingHom.toAlgebra
   let x₀ : 𝓞 L' := RingOfIntegers.mapRingEquiv e.symm x
   have hx₀ : complexConj L' (x₀ : L') = -x₀ := e.injective (by

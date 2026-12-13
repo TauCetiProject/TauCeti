@@ -14,10 +14,11 @@ import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.RamificationInertia.ConjugateFactors
 
 /-!
-# Residue fields of the auxiliary level factor
+# The auxiliary level factor and its residue fields
 
 The conjugate of the stored quadratic norm witness selects the places used for the auxiliary
-residue characters. Its ideal in the cyclotomic host has multiplicity one at each selected
+residue characters. Its squared absolute value at each complex embedding is the product of the
+two auxiliary primes. Its ideal in the cyclotomic host has multiplicity one at each selected
 prime. Reduction modulo this factor is simultaneous reduction to the prime fields of the
 selected places, with characteristics given by the two auxiliary primes.
 
@@ -36,6 +37,22 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 variable {P : Parameters} {C : ℝ≥0} {x : ℕ} (D : AdmissibleData P C x)
 
 local notation "E" => P.hostField (22 * D.e)
+
+/-- In the host field, the auxiliary factor is the image of the conjugate of the witness. -/
+@[simp] theorem coe_auxiliaryLevelFactor : (D.auxiliaryLevelFactor : E) =
+    algebraMap P.baseField E (complexConj P.baseField (D.πM : P.baseField)) := by
+  rw [← coe_ringOfIntegersComplexConj]
+  simp only [D.auxiliaryLevelFactor_def, RingOfIntegers.coe_eq_algebraMap,
+    ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
+    ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E]
+
+/-- The squared absolute value of the auxiliary factor at any complex embedding of the host
+is the product of the two auxiliary primes. -/
+theorem norm_auxiliaryLevelFactor_sq (σ : E →+* ℂ) :
+    ‖σ (D.auxiliaryLevelFactor : E)‖ ^ 2 = (D.p₀ : ℝ) * D.p₁ := by
+  rw [D.coe_auxiliaryLevelFactor, ← RingHom.comp_apply, complexEmbedding_complexConj,
+    Complex.norm_conj]
+  exact D.norm_embedding_πM_sq (σ.comp (algebraMap P.baseField E))
 
 /-- The two auxiliary factors multiply to the rational principal level. -/
 theorem auxiliaryLevelFactor_mul :
