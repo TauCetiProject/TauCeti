@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
+public import Mathlib.Data.Nat.Choose.Basic
+import TauCeti.Data.Nat.Pow
 
 /-!
 # Named partitions
@@ -37,6 +39,14 @@ Lowering every part by `c` thus identifies the partitions of `n + c k` into `k` 
 `l + c` with the partitions of `n` into `k` parts larger than `l`, also when a shift-invariant
 condition is imposed on the parts
 (`Nat.Partition.card_filter_forall_add_lt_eq_card_filter_forall_lt`).
+
+For `k ≠ 1`, the sum of the `k`-th powers of the parts equals `n` exactly for `(1ⁿ)`
+(`Nat.Partition.sum_pow_parts_eq_self_iff`). Away from this partition, the sum is at least
+`n + 2ᵏ - 2` for `k > 0` (`Nat.Partition.add_two_pow_le_sum_pow_parts_add_two`). For `k ≠ 1`,
+the equation `∑ᵢ μᵢᵏ + 2 = n + 2ᵏ` characterizes `(2, 1ⁿ⁻²)`, even at `k = 0` when the sum
+counts parts (`Nat.Partition.sum_pow_parts_add_two_eq_iff`). At `k = 2`, the excess over `n`
+counts ordered pairs of distinct cells in the same row
+(`Nat.Partition.sum_sq_parts_eq_add_two_mul_sum_choose_two`).
 
 Counting parts with multiplicity, `Nat.Partition.sum_mul_count_parts` says that `d` times the
 multiplicity of `d`, summed over `d ∈ [1, n]`, is `n`, and for a partition whose parts satisfy a
@@ -201,6 +211,110 @@ theorem eq_ones_iff {n : ℕ} (p : n.Partition) :
 theorem le_sum_pow_parts {n k : ℕ} (μ : n.Partition) (hk : k ≠ 0) :
     n ≤ (μ.parts.map (· ^ k)).sum :=
   μ.parts_sum.ge.trans <| Multiset.sum_le_sum_map _ fun x _ => Nat.le_self_pow hk x
+
+section PowerSums
+
+variable {n : ℕ} (μ : n.Partition)
+
+/-- The sum of the squares of the parts of a partition of `n` equals `n` plus twice the sum of
+`x.choose 2` over its parts `x`. -/
+theorem sum_sq_parts_eq_add_two_mul_sum_choose_two :
+    (μ.parts.map (· ^ 2)).sum = n + 2 * (μ.parts.map (·.choose 2)).sum := by
+  have hsq (x : ℕ) : x ^ 2 = x + 2 * x.choose 2 := by
+    rw [Nat.two_mul_choose_two, Nat.mul_sub, mul_one, ← sq, Nat.add_sub_of_le
+      (Nat.le_self_pow two_ne_zero x)]
+  calc
+    (μ.parts.map (· ^ 2)).sum = (μ.parts.map fun x => x + 2 * x.choose 2).sum := by
+      rw [Multiset.map_congr rfl fun x _ => hsq x]
+    _ = n + 2 * (μ.parts.map (·.choose 2)).sum := by
+      rw [Multiset.sum_map_add, Multiset.map_id', parts_sum, Multiset.sum_map_mul_left]
+
+/-- For every exponent `k ≠ 1`, the sum of the `k`-th powers of the parts of a partition of `n`
+equals `n` if and only if it is the finest partition `(1ⁿ)`. -/
+theorem sum_pow_parts_eq_self_iff {k : ℕ} (hk : k ≠ 1) :
+    (μ.parts.map (· ^ k)).sum = n ↔ μ = TauCeti.Nat.Partition.ones n := by
+  refine ⟨fun h => (eq_ones_iff μ).mpr fun x hx => ?_, fun h => by
+    simp [h, TauCeti.Nat.Partition.ones_parts]⟩
+  by_contra hx1
+  have hx2 : 1 < x := by have := μ.parts_pos hx; omega
+  rcases eq_or_ne k 0 with rfl | hk0
+  · have hlt := Multiset.sum_lt_sum (s := μ.parts) (f := (· ^ 0)) (g := id)
+      (fun y hy => μ.parts_pos hy) ⟨x, hx, by simpa using hx2⟩
+    simp [parts_sum] at h hlt
+    omega
+  · have hxpow : x < x ^ k := by simpa using Nat.pow_lt_pow_right hx2 (by omega : 1 < k)
+    have hlt := Multiset.sum_lt_sum (s := μ.parts) (f := id) (g := (· ^ k))
+      (fun y _ => Nat.le_self_pow hk0 y) ⟨x, hx, hxpow⟩
+    simp [parts_sum] at h hlt
+    omega
+
+private theorem exists_cons_of_ne_ones (h : μ ≠ TauCeti.Nat.Partition.ones n) :
+    ∃ (x : ℕ) (s : Multiset ℕ), 2 ≤ x ∧ μ.parts = x ::ₘ s := by
+  rw [Ne, eq_ones_iff] at h
+  push Not at h
+  obtain ⟨x, hx, hne⟩ := h
+  obtain ⟨s, hs⟩ := Multiset.exists_cons_of_mem hx
+  exact ⟨x, s, by have := μ.parts_pos hx; omega, hs⟩
+
+/-- Away from the finest partition `(1ⁿ)`, for every positive exponent `k`, the sum of the `k`-th
+powers of the parts of a partition of `n` satisfies `n + 2 ^ k ≤ ∑ᵢ μᵢᵏ + 2`. -/
+theorem add_two_pow_le_sum_pow_parts_add_two {k : ℕ} (hk : k ≠ 0)
+    (h : μ ≠ TauCeti.Nat.Partition.ones n) :
+    n + 2 ^ k ≤ (μ.parts.map (· ^ k)).sum + 2 := by
+  obtain ⟨x, s, hx, hs⟩ := exists_cons_of_ne_ones μ h
+  have hsum : x + s.sum = n := by simpa [hs] using μ.parts_sum
+  have hle : s.sum ≤ (s.map (· ^ k)).sum :=
+    Multiset.sum_le_sum_map _ fun y _ => Nat.le_self_pow hk y
+  have hxpow : 2 ^ k + x ≤ x ^ k + 2 := by
+    rcases hx.eq_or_lt with rfl | hx
+    · exact le_rfl
+    rcases eq_or_ne k 1 with rfl | hk1
+    · simp [add_comm]
+    exact (Nat.pow_add_lt_pow_add hx hx.le (by omega : 1 < k)).le
+  simp only [hs, Multiset.map_cons, Multiset.sum_cons]
+  omega
+
+/-- For every exponent `k ≠ 1`, the sum of the `k`-th powers of the parts of a partition of `n`
+satisfies `∑ᵢ μᵢᵏ + 2 = n + 2 ^ k` if and only if its parts are `(2, 1ⁿ⁻²)`. Both sides are false
+for `n < 2`. -/
+theorem sum_pow_parts_add_two_eq_iff {k : ℕ} (hk : k ≠ 1) :
+    (μ.parts.map (· ^ k)).sum + 2 = n + 2 ^ k ↔
+      μ.parts = 2 ::ₘ Multiset.replicate (n - 2) 1 := by
+  constructor
+  · intro h
+    have hne : μ ≠ TauCeti.Nat.Partition.ones n := by
+      intro hones
+      rw [(sum_pow_parts_eq_self_iff μ hk).mpr hones, Nat.add_left_cancel_iff] at h
+      exact hk (Nat.pow_right_injective (le_refl 2) (by simpa using h.symm))
+    obtain ⟨x, s, hx2, hs⟩ := exists_cons_of_ne_ones μ hne
+    let ν : s.sum.Partition := ⟨s, fun hy => μ.parts_pos (by simp [hs, hy]), rfl⟩
+    have hsum : x + s.sum = n := by simpa [hs] using μ.parts_sum
+    have hmap : x ^ k + (s.map (· ^ k)).sum + 2 = n + 2 ^ k := by simpa [hs] using h
+    have hx_eq : x = 2 := by
+      rcases eq_or_ne k 0 with rfl | hk0
+      · have hcard : s.card ≤ s.sum := ν.card_parts_le
+        simp only [pow_zero, Multiset.map_const', Multiset.sum_replicate, smul_eq_mul,
+          mul_one] at hmap
+        omega
+      · by_contra hxne
+        have hle : s.sum ≤ (s.map (· ^ k)).sum := ν.le_sum_pow_parts hk0
+        have := Nat.pow_add_lt_pow_add (hx2.lt_of_ne (Ne.symm hxne)) hx2 (by omega : 1 < k)
+        omega
+    have hspow : (s.map (· ^ k)).sum = s.sum := by subst hx_eq; omega
+    have hν : ν = TauCeti.Nat.Partition.ones s.sum := (sum_pow_parts_eq_self_iff ν hk).mp hspow
+    have hsparts : s = Multiset.replicate s.sum 1 := by
+      simpa [ν, TauCeti.Nat.Partition.ones_parts] using congrArg Partition.parts hν
+    have hssum : s.sum = n - 2 := by omega
+    rw [hs, hx_eq, hsparts, hssum]
+  · intro h
+    have hn : 2 ≤ n := by
+      have := congrArg Multiset.sum h
+      simp [parts_sum] at this
+      omega
+    simp [h]
+    omega
+
+end PowerSums
 
 /-- The decreasingly sorted parts of a partition of `n` sum to `n`. -/
 @[simp]
