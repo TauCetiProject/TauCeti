@@ -51,8 +51,6 @@ the two groups.
 
 ## Main results
 
-* `TauCeti.projectiveMomentFunction_homeomorphProjectivization_le_of_mem_skeletonLT`: the skeleton
-  `skeletonLT k` of `ℂℙⁿ` lies in the sublevel `{f ≤ c}` when every `j` with `2j < k` has `j ≤ c`.
 * `TauCeti.projectiveMomentSkeletonPairMap`: the skeletal pair `(X^{2m}, X^{2m-1})` maps into the
   sublevel pair `({f ≤ m + ε}, {f ≤ m - ε})` for `0 ≤ ε ≤ 1`.
 * `TauCeti.isIso_singularHomologyMap_projectiveMomentSkeletonPairMap`: for `0 < ε < 1/2` this map
@@ -79,23 +77,6 @@ namespace TauCeti
 attribute [local instance] ComplexProjectiveSpace.cwComplex Abelian.hasFiniteBiproducts
 
 variable {n : ℕ}
-
-/-- **The skeleta of `ℂℙⁿ` lie in sublevels of the moment function.** If every `j` with `2j < k`
-satisfies `j ≤ c`, the moment function `f` with the standard weights is at most `c` on the image in
-`ℙ ℂ (Fin (n + 1) → ℂ)` of the skeleton `skeletonLT k` of the standard CW structure: that image is
-the set of lines spanned by the coordinate vectors `eⱼ` with `2j < k`. -/
-theorem projectiveMomentFunction_homeomorphProjectivization_le_of_mem_skeletonLT {k : ℕ} {c : ℝ}
-    (hc : ∀ j : ℕ, 2 * j < k → (j : ℝ) ≤ c) {x : ComplexProjectiveSpace n}
-    (hx : x ∈ (skeletonLT (univ : Set (ComplexProjectiveSpace n)) (k : ℕ∞) :
-      Set (ComplexProjectiveSpace n))) :
-    projectiveMomentFunction ℂ (fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))
-      (ComplexProjectiveSpace.homeomorphProjectivization n x) ≤ c := by
-  have hx' := mem_image_of_mem (ComplexProjectiveSpace.homeomorphProjectivization n) hx
-  rw [ComplexProjectiveSpace.image_homeomorphProjectivization_skeletonLT_cwComplex,
-    SetLike.mem_coe, Submodule.mem_projectivization_iff_submodule_le] at hx'
-  refine projectiveMomentFunction_le_of_mem_projectivization ?_
-  rw [Submodule.mem_projectivization_iff_submodule_le]
-  exact hx'.trans (Submodule.span_mono (image_mono fun j hj ↦ hc j hj))
 
 /-- **The skeletal pair of `ℂℙⁿ` in the sublevel pair.** For `0 ≤ ε ≤ 1`, the homeomorphism
 `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization` as a map of pairs from the skeletal pair
@@ -128,8 +109,9 @@ theorem coe_projectiveMomentSkeletonPairMap_fst_apply (m : Fin (n + 1)) {ε : �
     (hε₁ : ε ≤ 1)
     (x : skeletonLT (univ : Set (ComplexProjectiveSpace n)) ((2 * m + 1 : ℕ) : ℕ∞)) :
     (TopPair.Hom.fst (projectiveMomentSkeletonPairMap m hε hε₁) x).val =
-      ComplexProjectiveSpace.homeomorphProjectivization n x :=
-  by rw [projectiveMomentSkeletonPairMap, TopPair.ofInclusionMap_fst_apply]; rfl
+      ComplexProjectiveSpace.homeomorphProjectivization n x := by
+  simp only [projectiveMomentSkeletonPairMap, TopPair.ofInclusionMap_fst_apply,
+    ContinuousMap.coe_mk]
 
 /-! ### The standard cell factors through the skeletal pair -/
 
@@ -161,12 +143,17 @@ private def cellDiskHomeomorph (m : Fin (n + 1)) :
         (ComplexProjectiveSpace n)) (2 * m) ↦ closedBall (0 : Fin (2 * m) → ℝ) 1)
       continuous_invFun := continuous_sigma fun _ ↦ continuous_id }
 
+/-- The apply lemma of `cellDiskHomeomorph`: its disc coordinate is the radial rescaling of the
+real coordinates of the point of `ℂᵐ`. It holds by definition, as for
+`TauCeti.coe_diskHomeomorphClosedBall_apply`. `simp` with `Homeomorph.trans_apply` cannot prove it:
+`TopCat.disk` is the universe lift `ULift (closedBall 0 1)` only after unfolding the semireducible
+`TopCat.disk`, so the composite is not type correct at reducible transparency and the pattern of
+`Homeomorph.trans_apply` does not match. The later proofs use this lemma instead of unfolding. -/
 private theorem coe_cellDiskHomeomorph_snd (m : Fin (n + 1)) (w : TopCat.disk.{0} (2 * m)) :
     ((cellDiskHomeomorph m w).2 : Fin (2 * m) → ℝ) =
       (complexEuclideanRealCoords rfl).unitBallHomeomorph
-        ((complexEuclideanRealLinearIsometryEquiv m).symm w.down) := by
-  unfold cellDiskHomeomorph
-  rfl
+        ((complexEuclideanRealLinearIsometryEquiv m).symm w.down) :=
+  (rfl)
 
 /-- The homeomorphism `cellDiskHomeomorph` carries the boundary sphere onto the boundary spheres. -/
 private theorem mem_range_diskBoundaryInclusion_iff_cellDiskHomeomorph (m : Fin (n + 1))
@@ -191,8 +178,11 @@ private theorem cellDiskPairIso_hom_fst_apply (m : Fin (n + 1)) (w : TopCat.disk
     TopPair.Hom.fst (cellDiskPairIso m).hom w = cellDiskHomeomorph m w := by
   simp only [cellDiskPairIso, Iso.trans_hom, TopPair.Hom.fst_comp, TopCat.comp_app,
     TopPair.isoOfSubsetRange_hom_fst_apply, TopPair.ofSubsetIso_hom]
+  -- `erw` is required because `TopPair.ofSubsetIso_hom` exposes `fun x ↦ (h x).1`, which
+  -- unifies with `TopPair.ofSubsetMap_fst_apply`'s `Set.MapsTo (TopCat.ofHom _)` argument
+  -- only after unfolding semireducible `ConcreteCategory.hom (TopCat.ofHom _)`.
   erw [TopPair.ofSubsetMap_fst_apply]
-  rfl
+  rw [TopCat.ofHom_apply, Homeomorph.coe_toContinuousMap]
 
 /-- The characteristic map `TauCeti.projectiveMomentCellPairMap` of the standard `2m`-cell is the
 characteristic map of the unique `2m`-cell of the CW structure, read on the disc through
@@ -233,8 +223,9 @@ theorem isIso_singularHomologyMap_projectiveMomentSkeletonPairMap (m : Fin (n + 
     rw [projectiveMomentCellPairMap_eq_comp, TopPair.singularHomologyMap_comp,
       TopPair.singularHomologyMap_comp] at hP
     have : IsIso ((diskBoundaryPair.{0} (2 * m)).singularHomologyMap (cellDiskPairIso m).hom R
-        (2 * m)) :=
-      inferInstanceAs (IsIso (TopPair.singularHomologyMapIso R (cellDiskPairIso m) (2 * m)).hom)
+        (2 * m)) := by
+      rw [← TopPair.singularHomologyMapIso_hom]
+      infer_instance
     rwa [isIso_comp_left_iff, isIso_comp_left_iff] at hP
   · refine (isZero_singularHomology_skeletonPair_of_ne _ R hk).isIso ?_ _
     have hball : closedBall 0 √(2 * ε) ⊆ (projectiveMomentCellChart m).target :=
