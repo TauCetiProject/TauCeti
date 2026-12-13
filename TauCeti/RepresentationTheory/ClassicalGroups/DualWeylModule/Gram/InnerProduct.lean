@@ -44,15 +44,15 @@ definitions that are not exposed.
 * `TauCeti.DualWeylModule.WeylCoord.inner_eq_map_rat`: the same with `G` the rational Gram matrix
   mapped to `ℂ`.
 * `TauCeti.DualWeylModule.WeylCoord.toCoords_schurAction`: `schurAction e u` in coordinates.
-* `TauCeti.DualWeylModule.WeylCoord.inner_mem_of_mem`: if the conjugated coordinates of `x` and
-  the coordinates of `y` lie in a subring `S ⊆ ℂ`, then so does `⟪x, y⟫`.
 
 ## Provenance
 
 The Hermitian Gram form and its positivity follow `New.gramForm` in
-`src/Lib/GLn/SchurModule/SchurOrthogonality.lean` and `New.weylGramOver_posDef` in
-`src/Lib/GLn/SchurModule/WeylKernel.lean` of [grh-lean](https://github.com/lsernau/grh-lean)
-(Apache 2.0, Copyright 2026 Anthropic PBC) at revision `72fead1`, here made the inner product of a
+`src/Lib/GLn/SchurModule/SchurOrthogonality.lean`, `New.weylGramOver_posDef` in
+`src/Lib/GLn/SchurModule/WeylKernel.lean`, and `New.LevelPlaces.LevelForm.valueMetric` and
+`New.LevelPlaces.LevelForm.posDef_valueMetric` in `src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean`
+of [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic,
+PBC) at revision `72fead102f663d5c7a407964a13dc0cf9d977207`, here made the inner product of a
 coordinate structure.
 -/
 
@@ -155,15 +155,6 @@ theorem inner_eq_map_rat (x y : WeylCoord N μ) :
 theorem norm_sq_eq (x : WeylCoord N μ) :
     ‖x‖ ^ 2 = (star (toCoords N μ x) ⬝ᵥ (prodGramMatrix ℂ N μ *ᵥ toCoords N μ x)).re := by
   rw [← inner_eq, ← RCLike.re_to_complex, inner_self_eq_norm_sq]
-
-/-- If the conjugated coordinates of `x` and the coordinates of `y` lie in a subring `S ⊆ ℂ`, then
-so does `⟪x, y⟫`. -/
-theorem inner_mem_of_mem (S : Subring ℂ) {x y : WeylCoord N μ}
-    (hx : ∀ T, star (toCoords N μ x T) ∈ S) (hy : ∀ T, toCoords N μ y T ∈ S) :
-    ⟪x, y⟫_ℂ ∈ S := by
-  rw [inner_eq]
-  exact S.sum_mem fun T _ ↦ S.mul_mem (hx T) <|
-    S.sum_mem fun U _ ↦ S.mul_mem (prodGramMatrix_apply_mem S μ T U) (hy U)
 
 variable [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
 
