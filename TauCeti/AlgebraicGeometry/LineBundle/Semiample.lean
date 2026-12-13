@@ -232,8 +232,8 @@ include H in
 /-- **Semiampleness is tested after faithfully flat base change.** Let `X` be a quasi-compact
 quasi-separated scheme over `R`, let `R → S` be faithfully flat and let `g : Y = X ×_R S ⟶ X` be
 the base change. A class `a` on `X` is semiample exactly when its pullback to `Y` is. In
-particular, for a scheme `X` over a field `k` and any field extension `K / k`, a line bundle `L`
-on `X` is semiample exactly when its base change `L_K` to `X_K` is. -/
+particular, for a quasi-compact quasi-separated scheme `X` over a field `k` and any field extension
+`K / k`, a line bundle `L` on `X` is semiample exactly when its base change `L_K` to `X_K` is. -/
 theorem isSemiample_pullback_iff_of_isPullback [Module.FaithfullyFlat R S]
     {a : LineBundleClass X} :
     (LineBundleClass.pullback g a).IsSemiample ↔ a.IsSemiample := by
