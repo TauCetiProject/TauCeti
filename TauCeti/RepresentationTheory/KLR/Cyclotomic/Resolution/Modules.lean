@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Concatenation.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Symmetries.Basic
 
 /-!
 # Partial cyclotomic quotients on a block of strands
@@ -17,7 +18,8 @@ multiplication on the right by a crossing through the boundary need not preserve
 
 `blockCyclotomicRelations` is the left span of the image of the smaller cyclotomic ideal, and
 `blockCyclotomicRightRelations` is its right span.
-`BlockCyclotomicModule` is its quotient. The universal property describes maps from this
+`BlockCyclotomicModule` is the quotient by the left ideal `blockCyclotomicRelations`.
+The universal property describes maps from this
 module by the relations they kill. Right multiplication by the block algebra descends and
 kills its cyclotomic ideal. Right multiplication by disjoint blocks also descends.
 
@@ -157,6 +159,15 @@ theorem blockMap_mem_blockCyclotomicRightRelations {z : QuiverHeckeAlgebra P n}
     blockMap P a n m h z ∈ blockCyclotomicRightRelations P Λ a n m h :=
   Submodule.subset_span ⟨z, hz, rfl⟩
 
+/-- Testing containment of the right partial relations only requires the smaller cyclotomic
+ideal. -/
+theorem blockCyclotomicRightRelations_le_iff
+    (N : Submodule (QuiverHeckeAlgebra P m)ᵐᵒᵖ (QuiverHeckeAlgebra P m)) :
+    blockCyclotomicRightRelations P Λ a n m h ≤ N ↔
+      ∀ z ∈ cyclotomicIdeal P n Λ, blockMap P a n m h z ∈ N := by
+  rw [blockCyclotomicRightRelations, Submodule.span_le]
+  exact Set.forall_mem_image
+
 /-- Right multiplication preserves the right partial relations. -/
 theorem mul_mem_blockCyclotomicRightRelations {x : QuiverHeckeAlgebra P m}
     (hx : x ∈ blockCyclotomicRightRelations P Λ a n m h) (b : QuiverHeckeAlgebra P m) :
@@ -175,6 +186,63 @@ theorem mkAlgHom_eq_zero_of_mem_blockCyclotomicRightRelations {n m : ℕ} (h : 0
   | zero => simp
   | add x y _ _ hx hy => simp [hx, hy]
   | smul r x _ hx => simp [MulOpposite.smul_eq_mul_unop, hx]
+
+section Reflection
+
+variable {P Λ a n m h}
+
+open MulOpposite
+
+/-- Horizontal reflection carries the left partial relations to the right ones. -/
+theorem unop_reverseOpEquiv_mem_blockCyclotomicRightRelations {x : QuiverHeckeAlgebra P m}
+    (hx : x ∈ blockCyclotomicRelations P Λ a n m h) :
+    unop (reverseOpEquiv P m x) ∈ blockCyclotomicRightRelations P Λ a n m h := by
+  rw [blockCyclotomicRelations_def] at hx
+  induction hx using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨z, hz, rfl⟩ := hx
+    rw [unop_reverseOpEquiv_blockMap]
+    exact blockMap_mem_blockCyclotomicRightRelations P Λ a n m h
+      (unop_reverseOpEquiv_mem_cyclotomicIdeal hz)
+  | zero => simp
+  | add x y _ _ hx hy =>
+    rw [map_add, unop_add]
+    exact add_mem hx hy
+  | smul r x _ hx =>
+    rw [smul_eq_mul, map_mul, unop_mul]
+    exact mul_mem_blockCyclotomicRightRelations P Λ a n m h hx _
+
+/-- Horizontal reflection carries the right partial relations to the left ones. -/
+theorem unop_reverseOpEquiv_mem_blockCyclotomicRelations {x : QuiverHeckeAlgebra P m}
+    (hx : x ∈ blockCyclotomicRightRelations P Λ a n m h) :
+    unop (reverseOpEquiv P m x) ∈ blockCyclotomicRelations P Λ a n m h := by
+  rw [blockCyclotomicRightRelations_def] at hx
+  induction hx using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨z, hz, rfl⟩ := hx
+    rw [unop_reverseOpEquiv_blockMap]
+    exact blockMap_mem_blockCyclotomicRelations P Λ a n m h
+      (unop_reverseOpEquiv_mem_cyclotomicIdeal hz)
+  | zero => simp
+  | add x y _ _ hx hy =>
+    rw [map_add, unop_add]
+    exact add_mem hx hy
+  | smul r x _ hx =>
+    rw [MulOpposite.smul_eq_mul_unop, map_mul, unop_mul]
+    exact Submodule.smul_mem _ _ hx
+
+/-- Left multiplication by a disjoint block preserves the right partial relations. -/
+theorem disjoint_blockMap_mul_mem_blockCyclotomicRightRelations {x : QuiverHeckeAlgebra P m}
+    (hx : x ∈ blockCyclotomicRightRelations P Λ a n m h)
+    {b l : ℕ} (h' : b + l ≤ m) (hab : a + n ≤ b ∨ b + l ≤ a)
+    (z : QuiverHeckeAlgebra P l) :
+    blockMap P b l m h' z * x ∈ blockCyclotomicRightRelations P Λ a n m h := by
+  have hl := mul_disjoint_blockMap_mem_blockCyclotomicRelations P Λ a n m h
+    (unop_reverseOpEquiv_mem_blockCyclotomicRelations hx) h' hab
+    (unop (reverseOpEquiv P l z))
+  simpa using unop_reverseOpEquiv_mem_blockCyclotomicRightRelations hl
+
+end Reflection
 
 end TauCeti.KLR.QuiverHeckeAlgebra
 

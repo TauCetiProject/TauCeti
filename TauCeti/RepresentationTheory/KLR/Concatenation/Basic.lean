@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Presentation
+public import TauCeti.RepresentationTheory.KLR.OneStrand
 public import TauCeti.RepresentationTheory.KLR.Symmetries.Basic
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
@@ -455,6 +455,23 @@ theorem unop_reverseOpEquiv_mem_range_concat {n m : ℕ} {c : QuiverHeckeAlgebra
   | add x x' hx hx' =>
     rw [map_add, map_add, MulOpposite.unop_add]
     exact add_mem hx hx'
+
+/-- Placements on the last strand commute with the image of `Rₙ ⊗ R₁`, since `R₁` is
+commutative. -/
+theorem commute_blockMap_last_of_mem_range_concat {n : ℕ} (b : QuiverHeckeAlgebra P 1)
+    {c : QuiverHeckeAlgebra P (n + 1)} (hc : c ∈ (concat P n 1).range) :
+    Commute (blockMap P n 1 (n + 1) (by omega) b) c := by
+  obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).mp hc
+  clear hc
+  induction x using TensorProduct.inductionOn with
+  | tmul z w =>
+    rw [concat_tmul]
+    refine Commute.mul_right (commute_blockMap _ _ (by omega) z b).symm ?_
+    rw [commute_iff_eq, ← map_mul, ← map_mul, (commute_oneStrand b w).eq]
+  | add x x' hx hx' =>
+    rw [map_add]
+    exact hx.add_right hx'
+
 
 end Concat
 
