@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Basic
+import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
 import Mathlib.Order.Filter.AtTopBot.Interval
 
 /-!
@@ -264,9 +265,7 @@ theorem exists_bound_fourierPartialSumCLM_iff_tendsto (hp : p ≠ ∞) :
   · rintro ⟨C, hC⟩ f
     exact tendsto_fourierPartialSumCLM_of_bound hp hC f
   · intro h
-    apply banach_steinhaus
-    intro f
-    obtain ⟨C, hC⟩ := (Metric.isBounded_range_of_tendsto _ (h f)).exists_norm_le
-    exact ⟨C, fun N ↦ hC _ (Set.mem_range_self N)⟩
+    exact ContinuousLinearMap.exists_norm_le_of_tendsto_pointwise
+      (T₀ := ContinuousLinearMap.id ℂ _) h
 
 end TauCeti
