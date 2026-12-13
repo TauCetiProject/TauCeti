@@ -177,21 +177,7 @@ private theorem smul_mem_intInductionGrading (N : GradedModuleCat.{v} 𝒜) {p q
     ((InternalGrading.ofDecomposition ℬ).restrictScalars ℤ).piece).smul_mem
       (by simpa using hb) hz
 
-omit [Algebra k A] [GradedAlgebra 𝒜] [GradedAlgebra ℬ] in
-variable (k) in
-/-- The `k`-module structure of the induced module `Be ⊗_A N`, through the left action of `B`.
-It is not an instance: for `k = ℤ` it would compete with the additive group structure. -/
-abbrev Induction.baseModule (f : A →+* he.Corner) (N : Type*) [AddCommGroup N] [Module A N] :
-    Module k (he.Induction f N) :=
-  Module.compHom _ (algebraMap k B)
-
 attribute [local instance] Induction.baseModule
-
-omit [Algebra k A] [GradedAlgebra 𝒜] [GradedAlgebra ℬ] in
-/-- `k` acts on `Be ⊗_A N` through `B`. -/
-theorem Induction.baseModule_isScalarTower (f : A →+* he.Corner) (N : Type*) [AddCommGroup N]
-    [Module A N] : IsScalarTower k B (he.Induction f N) :=
-  IsScalarTower.of_compHom k B _
 
 attribute [local instance] Induction.baseModule_isScalarTower
 
@@ -263,6 +249,8 @@ attribute [local instance] Induction.baseModule Induction.baseModule_isScalarTow
 /-- **Graded induction** `N ↦ Be ⊗_A N` along a degree-preserving homomorphism `φ : A → eBe` into
 the corner of an idempotent `e` of degree zero, as a functor from graded `A`-modules to graded
 `B`-modules. -/
+-- Exposed, like `IsIdempotentElem.Induction.functor`, so that elements of
+-- `(gradedInductionFunctor he he₀ φ hφ).obj N` can be written as tensors in `Be ⊗_A N`.
 @[expose]
 def gradedInductionFunctor : GradedModuleCat.{v} 𝒜 ⥤ GradedModuleCat.{max uB v} ℬ where
   obj := he.gradedInductionObj he₀ φ hφ
@@ -321,38 +309,41 @@ variable {N : GradedModuleCat.{max uB v} 𝒜} {M : GradedModuleCat.{max uB v} �
 `f` out of the graded induced module. -/
 private def adjunctionHomEquivToFun (f : he.gradedInductionObj he₀ φ hφ N ⟶ M) :
     N ⟶ (he.gradedCornerFunctor he₀ ⋙ GradedModuleCat.restrictScalars φ hφ).obj M :=
-  ofHom
-    { toFun n := ⟨f.hom (Induction.tmul he (RingHomClass.toRingHom φ) 1 n),
-        he.mem_smul_top_iff_smul_eq_self.2
-          (he.smul_eq_self_of_mem_smul_top (Induction.apply_tmul_one_mem_smul_top f.hom n))⟩
-      map_add' n n' := Subtype.ext
-        ((congrArg f.hom (Induction.tmul_add 1 n n')).trans (map_add f.hom _ _))
-      -- `a` acts on the restriction through the corner element `φ a`.
-      map_smul' a n := Subtype.ext
-        ((congrArg f.hom (Induction.one_tmul_smul a n)).trans (map_smul f.hom _ _)) }
+  -- `a` acts on the restriction through the corner element `φ a`, so the `φ`-semilinear map
+  -- `n ↦ f(e ⊗ n)` of ungraded Frobenius reciprocity is `A`-linear into it.
+  let g := (he.gradedCornerObjLinearEquiv he₀ M).symm.toLinearMap ∘ₛₗ
+    Induction.liftEquiv.symm f.hom
+  ofHom { toFun := g, map_add' := g.map_add, map_smul' := g.map_smulₛₗ }
     (LinearMap.isHomogeneous_def.2 fun p n hn ↦ (he.mem_gradedCornerObj_piece_iff he₀ M).2 <| by
       have h := map_mem f (he.tmul_mem_gradedInductionObj_piece he₀ φ hφ N
         (SetLike.one_mem_graded ℬ) hn)
       rw [zero_add] at h
       rw [add_zero]
-      exact h)
+      convert h using 1
+      exact (he.coe_gradedCornerObjLinearEquiv_symm_apply he₀ M _).trans
+        (Induction.coe_liftEquiv_symm_apply f.hom n))
 
 private theorem coe_adjunctionHomEquivToFun_apply (f : he.gradedInductionObj he₀ φ hφ N ⟶ M)
     (n : N) :
     Subtype.val ((adjunctionHomEquivToFun he he₀ φ hφ f).hom n) =
       f.hom (Induction.tmul he (RingHomClass.toRingHom φ) 1 n) :=
-  rfl
+  (he.coe_gradedCornerObjLinearEquiv_symm_apply he₀ M _).trans
+    (Induction.coe_liftEquiv_symm_apply f.hom n)
 
 /-- The `φ`-semilinear map into the ungraded corner `e • M` underlying a map into the graded
 restriction. -/
 private def adjunctionSemilinear
     (g : N ⟶ (he.gradedCornerFunctor he₀ ⋙ GradedModuleCat.restrictScalars φ hφ).obj M) :
-    N →ₛₗ[RingHomClass.toRingHom φ] ↥(e • (⊤ : Submodule ℤ M)) where
-  toFun n := ⟨Subtype.val (g.hom n), he.mem_smul_top_iff_smul_eq_self.2
-    (he.smul_eq_self_of_mem_smul_top (g.hom n).property)⟩
-  map_add' n n' := Subtype.ext (congrArg Subtype.val (map_add g.hom n n'))
-  -- `a` acts on the restriction through the corner element `φ a`.
-  map_smul' a n := Subtype.ext (congrArg Subtype.val (map_smul g.hom a n))
+    N →ₛₗ[RingHomClass.toRingHom φ] ↥(e • (⊤ : Submodule ℤ M)) :=
+  (he.gradedCornerObjLinearEquiv he₀ M).toLinearMap ∘ₛₗ
+    -- `a` acts on the restriction through the corner element `φ a`.
+    { toFun := g.hom, map_add' := g.hom.map_add, map_smul' := g.hom.map_smul }
+
+omit [GradedAlgebra 𝒜] [GradedAlgebra ℬ] in
+private theorem coe_adjunctionSemilinear_apply
+    (g : N ⟶ (he.gradedCornerFunctor he₀ ⋙ GradedModuleCat.restrictScalars φ hφ).obj M) (n : N) :
+    (adjunctionSemilinear he he₀ φ hφ g n : M) = Subtype.val (g.hom n) :=
+  he.coe_gradedCornerObjLinearEquiv_apply he₀ M _
 
 /-- The degree-zero map `be ⊗ n ↦ be • g n` out of the graded induced module, for a degree-zero
 map `g` into the graded restriction. -/
@@ -363,7 +354,7 @@ private def adjunctionHomEquivInvFun
     (he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ N _ _ 0 fun {p q b n} hb hn ↦ by
       have hg : Subtype.val (g.hom n) ∈ M.grading.piece q :=
         (he.mem_gradedCornerObj_piece_iff he₀ M).1 (map_mem g hn)
-      rw [Induction.lift_tmul, add_zero]
+      rw [Induction.lift_tmul, add_zero, coe_adjunctionSemilinear_apply]
       exact SetLike.GradedSMul.smul_mem hb hg)
 
 private theorem adjunctionHomEquivInvFun_apply_tmul
@@ -371,7 +362,8 @@ private theorem adjunctionHomEquivInvFun_apply_tmul
     (n : N) :
     (adjunctionHomEquivInvFun he he₀ φ hφ g).hom
         (Induction.tmul he (RingHomClass.toRingHom φ) b n) = b • Subtype.val (g.hom n) :=
-  Induction.lift_tmul (adjunctionSemilinear he he₀ φ hφ g) b n
+  (Induction.lift_tmul (adjunctionSemilinear he he₀ φ hφ g) b n).trans
+    (congrArg (b • ·) (coe_adjunctionSemilinear_apply he he₀ φ hφ g n))
 
 /-- Graded Frobenius reciprocity on morphisms. -/
 private def adjunctionHomEquiv (N : GradedModuleCat.{max uB v} 𝒜)
@@ -401,7 +393,10 @@ def gradedInductionAdjunction :
         rw [gradedInductionFunctor_map_hom_tmul, adjunctionHomEquivInvFun_apply_tmul,
           adjunctionHomEquivInvFun_apply_tmul]
         rfl)
-      homEquiv_naturality_right _ _ := hom_ext (LinearMap.ext fun _ ↦ Subtype.ext rfl) }
+      homEquiv_naturality_right f h := hom_ext (LinearMap.ext fun n ↦ Subtype.ext <|
+        (coe_adjunctionHomEquivToFun_apply he he₀ φ hφ (f ≫ h) n).trans <|
+          (congrArg h.hom (coe_adjunctionHomEquivToFun_apply he he₀ φ hφ f n).symm).trans
+            (he.coe_gradedCornerFunctor_map_hom_apply he₀ h _).symm) }
 
 /-- Graded induction is a left adjoint, so it preserves all colimits; in particular it is right
 exact. -/
