@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Margin
 
--- Proof-only: the convexity of a closed half-space and the convex hull of a difference of sets.
+-- Proof-only: the convex hull of a difference of sets.
 import Mathlib.Analysis.Convex.Combination
-import TauCeti.Analysis.InnerProductSpace.HalfSpace
 
 /-!
 # The maximum affine margin is half the distance between the hulls
@@ -25,15 +24,15 @@ Write `P` and `N` for the convex hulls of the points labelled `1` and `-1`, and
 labels `±1` with both labels present, the largest affine margin of a pair `(w, b)` with `‖w‖ ≤ 1`
 is `δ / 2` (`TauCeti.isGreatest_affineMargin`).
 
-The upper bound (`TauCeti.affineMargin_le_infDist_div_two`) holds for arbitrary real labels: the
-half-spaces `{z | m ≤ ⟪w, z⟫ + b}` and `{z | m ≤ -(⟪w, z⟫ + b)}`, `m` the affine margin, are
-convex and contain the points labelled `1` and `-1`, hence `P` and `N`, so `2 * m ≤ ⟪w, p - q⟫`
-for `p ∈ P` and `q ∈ N`. The attainment applies the maximum homogeneous margin
-`TauCeti.isGreatest_margin` to the finite family of differences `x i - x j`, `i` labelled `1` and
-`j` labelled `-1`, whose convex hull is `P - N` (`convexHull_sub`): a direction `w` of margin `δ`
-on the differences, with the offset `b` chosen so that `-b` is the least score `⟪w, x i⟫` of a
-point labelled `1` minus `δ / 2`, has affine margin `δ / 2`. When `δ > 0` this places the decision
-boundary halfway between the two classes.
+Both directions go through the finite family of differences `x i - x j`, `i` labelled `1` and `j`
+labelled `-1`, whose convex hull is `P - N` (`convexHull_sub`). The upper bound
+(`TauCeti.affineMargin_le_infDist_div_two`) holds for arbitrary real labels: twice the affine
+margin of `(w, b)` is at most the homogeneous margin `TauCeti.margin` of `w` on the differences, so
+`TauCeti.margin_le_inner_of_mem_convexHull` and `TauCeti.margin_le_infDist` bound it. The
+attainment applies the maximum homogeneous margin `TauCeti.isGreatest_margin` to the differences:
+a direction `w` of margin `δ` on the differences, with the offset `b` chosen so that `-b` is the
+least score `⟪w, x i⟫` of a point labelled `1` minus `δ / 2`, has affine margin `δ / 2`. When
+`δ > 0` this places the decision boundary halfway between the two classes.
 
 Both labels are needed for the attainment and the bound: with the label `1` only, the pairs
 `(0, b)` have affine margin `b`, which is unbounded. Labels `±1` are needed for the attainment: a
@@ -146,6 +145,36 @@ theorem affineMargin_smul_of_nonneg (x : ι → E) (y : ι → ℝ) (w : E) (b :
   exact (apply_inf'_eq_inf'_comp univ_nonempty (fun t => c * t) fun _ _ =>
     (monotone_mul_left_of_nonneg hc).map_min).symm
 
+omit [Fintype ι] [Nonempty ι] in
+/-- The convex hull of the differences `x i - x j`, `i` labelled `1` and `j` labelled `-1`, is the
+difference of the convex hulls of the points labelled `1` and `-1`. -/
+private theorem convexHull_range_sub_eq (x : ι → E) (y : ι → ℝ) :
+    convexHull ℝ (range fun k : {i // y i = 1} × {j // y j = -1} => x k.1 - x k.2) =
+      convexHull ℝ (x '' {i | y i = 1}) - convexHull ℝ (x '' {i | y i = -1}) := by
+  have hrange : (range fun k : {i // y i = 1} × {j // y j = -1} => x k.1 - x k.2) =
+      x '' {i | y i = 1} - x '' {i | y i = -1} := by
+    ext z
+    constructor
+    · rintro ⟨⟨⟨i, hi⟩, ⟨j, hj⟩⟩, rfl⟩
+      exact Set.sub_mem_sub (mem_image_of_mem x hi) (mem_image_of_mem x hj)
+    · rintro ⟨_, ⟨i, hi, rfl⟩, _, ⟨j, hj, rfl⟩, rfl⟩
+      exact ⟨(⟨i, hi⟩, ⟨j, hj⟩), rfl⟩
+  rw [hrange, convexHull_sub]
+
+/-- Twice the affine margin of `(w, b)` is at most the margin of `w` on the differences
+`x i - x j`, `i` labelled `1` and `j` labelled `-1`. -/
+private theorem two_mul_affineMargin_le_margin_sub (x : ι → E) (y : ι → ℝ) (w : E) (b : ℝ)
+    [Nonempty ({i // y i = 1} × {j // y j = -1})] :
+    2 * affineMargin x y w b ≤
+      margin (fun k : {i // y i = 1} × {j // y j = -1} => x k.1 - x k.2) w := by
+  refine le_margin_iff.2 fun ⟨⟨i, hi⟩, ⟨j, hj⟩⟩ => ?_
+  have h₁ := affineMargin_le x y w b i
+  have h₂ := affineMargin_le x y w b j
+  rw [hi, one_mul] at h₁
+  rw [hj, neg_one_mul] at h₂
+  rw [inner_sub_right]
+  linarith
+
 /-- Twice the affine margin of `(w, b)` is at most `⟪w, p - q⟫` for every point `p` of the convex
 hull of the points labelled `1` and every point `q` of the convex hull of the points labelled
 `-1`. The labels are arbitrary real numbers. -/
@@ -153,26 +182,12 @@ theorem two_mul_affineMargin_le_inner_sub (x : ι → E) (y : ι → ℝ) (w : E
     (hp : p ∈ convexHull ℝ (x '' {i | y i = 1}))
     (hq : q ∈ convexHull ℝ (x '' {i | y i = -1})) :
     2 * affineMargin x y w b ≤ ⟪w, p - q⟫ := by
-  set m := affineMargin x y w b
-  have hP : m - b ≤ ⟪p, w⟫ := by
-    refine convexHull_min (t := {z | m - b ≤ ⟪z, w⟫}) ?_ (convex_setOf_le_inner w (m - b)) hp
-    rintro _ ⟨i, hi, rfl⟩
-    have h := affineMargin_le x y w b i
-    rw [(hi : y i = 1), one_mul] at h
-    have := real_inner_comm w (x i)
-    exact (by linarith : m - b ≤ ⟪x i, w⟫)
-  have hN : m + b ≤ ⟪q, -w⟫ := by
-    refine convexHull_min (t := {z | m + b ≤ ⟪z, -w⟫}) ?_ (convex_setOf_le_inner (-w) (m + b)) hq
-    rintro _ ⟨j, hj, rfl⟩
-    have h := affineMargin_le x y w b j
-    rw [(hj : y j = -1), neg_one_mul] at h
-    have := real_inner_comm w (x j)
-    exact (by rw [inner_neg_right]; linarith : m + b ≤ ⟪x j, -w⟫)
-  rw [inner_neg_right] at hN
-  have := real_inner_comm w p
-  have := real_inner_comm w q
-  rw [inner_sub_right]
-  linarith
+  obtain ⟨-, i, hi, -⟩ := convexHull_nonempty_iff.1 ⟨p, hp⟩
+  obtain ⟨-, j, hj, -⟩ := convexHull_nonempty_iff.1 ⟨q, hq⟩
+  have : Nonempty ({i // y i = 1} × {j // y j = -1}) := ⟨(⟨i, hi⟩, ⟨j, hj⟩)⟩
+  exact (two_mul_affineMargin_le_margin_sub x y w b).trans <|
+    margin_le_inner_of_mem_convexHull _ w <|
+      (convexHull_range_sub_eq x y).symm ▸ Set.sub_mem_sub hp hq
 
 /-- **Upper bound on the affine margin.** If both labels `1` and `-1` occur, a pair `(w, b)` with
 `‖w‖ ≤ 1` has affine margin at most half the distance between the convex hulls of the points
@@ -183,14 +198,9 @@ theorem affineMargin_le_infDist_div_two (x : ι → E) (y : ι → ℝ) (hpos : 
       infDist 0 (convexHull ℝ (x '' {i | y i = 1}) - convexHull ℝ (x '' {i | y i = -1})) / 2 := by
   obtain ⟨i, hi⟩ := hpos
   obtain ⟨j, hj⟩ := hneg
-  have hne : (convexHull ℝ (x '' {i | y i = 1}) - convexHull ℝ (x '' {i | y i = -1})).Nonempty :=
-    ((Set.image_nonempty.2 ⟨i, hi⟩).convexHull).sub (Set.image_nonempty.2 ⟨j, hj⟩).convexHull
-  rw [le_div_iff₀ two_pos, mul_comm]
-  refine (le_infDist hne).2 ?_
-  rintro _ ⟨p, hp, q, hq, rfl⟩
-  rw [dist_zero_left]
-  exact (two_mul_affineMargin_le_inner_sub x y w b hp hq).trans <|
-    (real_inner_le_norm w (p - q)).trans (mul_le_of_le_one_left (norm_nonneg _) hw)
+  have : Nonempty ({i // y i = 1} × {j // y j = -1}) := ⟨(⟨i, hi⟩, ⟨j, hj⟩)⟩
+  rw [le_div_iff₀ two_pos, mul_comm, ← convexHull_range_sub_eq x y]
+  exact (two_mul_affineMargin_le_margin_sub x y w b).trans (margin_le_infDist _ hw)
 
 /-- For labels `±1`, if `r ≤ ⟪w, x i - x j⟫` whenever `i` is labelled `1` and `j` is labelled
 `-1`, and some point is labelled `1`, then some offset `b` gives `(w, b)` affine margin at least
@@ -235,16 +245,7 @@ theorem isGreatest_affineMargin (x : ι → E) (y : ι → ℝ) (hy : ∀ i, y i
     obtain ⟨j, hj⟩ := hneg
     have : Nonempty ({i // y i = 1} × {j // y j = -1}) := ⟨(⟨i, hi⟩, ⟨j, hj⟩)⟩
     set d : {i // y i = 1} × {j // y j = -1} → E := fun k => x k.1 - x k.2
-    have hhull : convexHull ℝ (range d) =
-        convexHull ℝ (x '' {i | y i = 1}) - convexHull ℝ (x '' {i | y i = -1}) := by
-      have hrange : range d = x '' {i | y i = 1} - x '' {i | y i = -1} := by
-        ext z
-        constructor
-        · rintro ⟨⟨⟨i, hi⟩, ⟨j, hj⟩⟩, rfl⟩
-          exact Set.sub_mem_sub (mem_image_of_mem x hi) (mem_image_of_mem x hj)
-        · rintro ⟨_, ⟨i, hi, rfl⟩, _, ⟨j, hj, rfl⟩, rfl⟩
-          exact ⟨(⟨i, hi⟩, ⟨j, hj⟩), rfl⟩
-      rw [hrange, convexHull_sub]
+    have hhull := convexHull_range_sub_eq x y
     obtain ⟨w, hw, hmargin⟩ := (isGreatest_margin d).1.1
     rw [hhull] at hmargin
     have hw : ‖w‖ ≤ 1 := mem_closedBall_zero_iff.1 hw
