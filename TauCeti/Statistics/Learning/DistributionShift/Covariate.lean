@@ -138,34 +138,6 @@ theorem hDeltaHDivergence_le_two (H : Set (X → Bool)) (PS PT : Measure (X × B
 
 /-! ### The domain-adaptation bound -/
 
-/-- The triangle inequality for disagreement regions: for every finite measure on labelled pairs
-and Bool-valued functions `a`, `b`, `c`, the mass of `{a ≠ c}` is at most the mass of `{a ≠ b}`
-plus the mass of `{b ≠ c}`. -/
-private theorem measureReal_ne_le_add (P : Measure (X × Bool)) [IsFiniteMeasure P]
-    (a b c : X × Bool → Bool) :
-    P.real {z | a z ≠ c z} ≤ P.real {z | a z ≠ b z} + P.real {z | b z ≠ c z} := by
-  refine (measureReal_mono fun z hz ↦ ?_).trans (measureReal_union_le _ _)
-  by_cases hb : a z = b z
-  · exact Or.inr (by simpa [hb] using hz)
-  · exact Or.inl hb
-
-/-- The error mass of `h` is at most the error mass of `g` plus the mass of the disagreement
-region `{h ≠ g}`, for every finite measure. -/
-private theorem classificationError_le_add_disagree (P : Measure (X × Bool)) [IsFiniteMeasure P]
-    (h g : X → Bool) :
-    classificationError P h ≤ classificationError P g + P.real {z | h z.1 ≠ g z.1} := by
-  rw [classificationError_def, classificationError_def, add_comm]
-  exact measureReal_ne_le_add P (fun z ↦ h z.1) (fun z ↦ g z.1) Prod.snd
-
-/-- The mass of the disagreement region `{h ≠ g}` is at most the sum of the error masses of `h`
-and `g`, for every finite measure. -/
-private theorem measureReal_disagree_le (P : Measure (X × Bool)) [IsFiniteMeasure P]
-    (h g : X → Bool) :
-    P.real {z | h z.1 ≠ g z.1} ≤ classificationError P g + classificationError P h := by
-  have hg : {z : X × Bool | z.2 ≠ g z.1} = {z | g z.1 ≠ z.2} := Set.ext fun _ ↦ ne_comm
-  rw [classificationError_def, classificationError_def, add_comm, ← hg]
-  exact measureReal_ne_le_add P (fun z ↦ h z.1) Prod.snd (fun z ↦ g z.1)
-
 /-- **The domain-adaptation bound** (Ben-David et al., Theorem 2). For finite measures `PS` and
 `PT` on labelled pairs and a classifier `h` in a class `H`, the target error of `h` is at most its
 source error, plus half the `HΔH`-divergence, plus the best joint error
@@ -179,9 +151,9 @@ theorem classificationError_target_le (PS PT : Measure (X × Bool)) [IsFiniteMea
       1 / 2 * hDeltaHDivergence H PS PT ≤
       ⨅ g : H, (classificationError PS g + classificationError PT g) by linarith
   refine le_ciInf fun g ↦ ?_
-  have h1 := classificationError_le_add_disagree PT h g
+  have h1 := classificationError_le_add_measureReal_ne PT h g
   have h2 := two_mul_abs_measureReal_sub_le_hDeltaHDivergence PS PT hh g.property
-  have h3 := measureReal_disagree_le PS h g
+  have h3 := measureReal_ne_le_classificationError_add PS h g
   have h4 := le_abs_self (PT.real {z | h z.1 ≠ (g : X → Bool) z.1} -
     PS.real {z | h z.1 ≠ (g : X → Bool) z.1})
   rw [abs_sub_comm] at h4
@@ -230,7 +202,7 @@ theorem importanceWeighted_risk_spec {Y : Type*} [MeasurableSpace Y] (PS : Measu
   have hR1 : ∫ u, g u ∂PS ≤ 1 := hw1 ▸ integral_mono_ae hgint hwint hgw
   have hunb : ∫ z, empiricalMean g z ∂Q = ∫ u, g u ∂PS := integral_empiricalMean PS hgint
   refine ⟨hunb, ?_, ?_⟩
-  · -- The mean squared error is `Var(g) / n ≤ E[g²] / n ≤ B E[g] / n ≤ B / n`.
+  · -- The mean squared error is `Var(g) / n ≤ (B - E[g]) E[g] / n ≤ B E[g] / n ≤ B / n`.
     have hL2 : MemLp g 2 PS := MemLp.of_bound hgm B (by
       filter_upwards [hgIcc] with u hu; rw [Real.norm_eq_abs, abs_of_nonneg hu.1]; exact hu.2)
     have hvar := variance_finiteMean_pi (ι := Fin n) hL2
@@ -241,14 +213,12 @@ theorem importanceWeighted_risk_spec {Y : Type*} [MeasurableSpace Y] (PS : Measu
       (integrable_empiricalMean PS hgint).aemeasurable, hunb] at hvar
     rw [hvar, inv_mul_eq_div]
     gcongr
-    have hsq : g ^ 2 ≤ᵐ[PS] fun u ↦ B * g u := by
-      filter_upwards [hgIcc] with u hu
-      simp only [Pi.pow_apply]
-      nlinarith [hu.1, hu.2]
-    calc variance g PS ≤ PS[g ^ 2] := variance_le_expectation_sq hgm
-      _ ≤ ∫ u, B * g u ∂PS := integral_mono_ae (f := g ^ 2) hL2.integrable_sq
-          (hgint.const_mul B) hsq
-      _ = B * ∫ u, g u ∂PS := integral_const_mul B g
+    have hR0 : 0 ≤ ∫ u, g u ∂PS := integral_nonneg_of_ae hg0
+    calc variance g PS ≤ (B - ∫ u, g u ∂PS) * (∫ u, g u ∂PS - 0) :=
+          variance_le_sub_mul_sub hgIcc hgm.aemeasurable
+      _ ≤ B * ∫ u, g u ∂PS := by
+          rw [sub_zero]
+          exact mul_le_mul_of_nonneg_right (sub_le_self _ hR0) hR0
       _ ≤ B := mul_le_of_le_one_right (by linarith) hR1
   · intro δ hδ
     simpa only [mul_one] using measureReal_lt_abs_empiricalMean_sub_le PS hgm hgIcc hR1 hδ

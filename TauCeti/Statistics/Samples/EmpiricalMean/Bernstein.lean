@@ -82,17 +82,14 @@ theorem hasSubgammaMGF_sub_integral_div [IsProbabilityMeasure P] (hgm : AEStrong
   have hμb : μg ≤ b := (integral_mono_ae hgint (integrable_const b) (hg.mono fun _ hu ↦ hu.2)).trans
     (by simp)
   have hbs : ((b / s).toNNReal : ℝ) = b / s := Real.coe_toNNReal _ (div_nonneg hb hs.le)
-  -- The second moment: `∫ (g - ∫ g)² = Var g ≤ ∫ g² ≤ b ∫ g ≤ b m`.
+  -- The second moment: `∫ (g - ∫ g)² = Var g ≤ (b - ∫ g) ∫ g ≤ b ∫ g ≤ b m`.
   have hvar : ∫ u, ((g u - μg) / s) ^ 2 ∂P ≤ (b * m / s ^ 2).toNNReal := by
     have h : ∫ u, (g u - μg) ^ 2 ∂P ≤ b * m := by
       rw [← variance_eq_integral hgm.aemeasurable]
-      calc variance g P ≤ P[g ^ 2] := variance_le_expectation_sq hgm
-        _ ≤ ∫ u, b * g u ∂P := integral_mono_ae (f := g ^ 2) hL2.integrable_sq
-            (hgint.const_mul b) (by
-            filter_upwards [hg] with u hu
-            simp only [Pi.pow_apply]
-            nlinarith [hu.1, hu.2])
-        _ = b * μg := integral_const_mul b g
+      calc variance g P ≤ (b - μg) * (μg - 0) := variance_le_sub_mul_sub hg hgm.aemeasurable
+        _ ≤ b * μg := by
+          rw [sub_zero]
+          exact mul_le_mul_of_nonneg_right (sub_le_self _ hμ0) hμ0
         _ ≤ b * m := mul_le_mul_of_nonneg_left hm hb
     simp only [div_pow, integral_div]
     exact (div_le_div_of_nonneg_right h (sq_nonneg s)).trans (Real.le_coe_toNNReal _)
