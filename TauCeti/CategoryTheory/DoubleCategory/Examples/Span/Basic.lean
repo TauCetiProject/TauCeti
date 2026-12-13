@@ -229,6 +229,16 @@ theorem cell_ext {a b c d : SpanDbl C} {m : Loose a b} {n : Loose c d} {f : a �
     {α β : Cell m n f g} (h : FramedHom.hom α = FramedHom.hom β) : α = β :=
   FramedHom.ext h
 
+/-- Two span cells with equal loose and tight boundaries are heterogeneously equal if their
+underlying apex morphisms are heterogeneously equal. -/
+theorem cell_heq_of_hom_eq {a b c d : SpanDbl C} {m₁ m₂ : Loose a b} {n₁ n₂ : Loose c d}
+    {f₁ f₂ : a ⟶ c} {g₁ g₂ : b ⟶ d}
+    (hm : m₁ = m₂) (hn : n₁ = n₂) (hf : f₁ = f₂) (hg : g₁ = g₂)
+    {α : Cell m₁ n₁ f₁ g₁} {β : Cell m₂ n₂ f₂ g₂}
+    (h : HEq (FramedHom.hom α) (FramedHom.hom β)) : HEq α β := by
+  subst hm hn hf hg
+  exact heq_of_eq (cell_ext (eq_of_heq h))
+
 @[simp]
 theorem cell_cast_hom {a b c d : SpanDbl C} {m : Loose a b} {n : Loose c d}
     {f f' : a ⟶ c} {g g' : b ⟶ d} (α : Cell m n f g) (hf : f = f') (hg : g = g') :

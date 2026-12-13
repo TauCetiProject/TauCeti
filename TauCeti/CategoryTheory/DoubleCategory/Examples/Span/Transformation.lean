@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.DoubleCategory.Examples.Span.Composition
 public import TauCeti.CategoryTheory.DoubleCategory.Examples.Span.Functor
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.TightTrans.Pseudo
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
@@ -24,6 +25,10 @@ as a fully faithful action on pseudo span double functors. In either case, natur
 identity-apex cell from a unit span to an arbitrary span forces every loose component to be its
 tight component at the apex.
 
+`mapNatTrans_whiskerLeft`, `mapNatTrans_whiskerRight`, `mapPseudoNatTrans_whiskerLeft`, and
+`mapPseudoNatTrans_whiskerRight` record compatibility with left and right whiskering up to the
+strict composition equalities.
+
 ## References
 
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of
@@ -32,7 +37,7 @@ tight component at the apex.
 
 public section
 
-universe u₁ v₁ u₂ v₂
+universe u₁ v₁ u₂ v₂ u₃ v₃
 
 namespace TauCeti.SpanDbl
 
@@ -250,5 +255,114 @@ instance : (mapPseudoFunctor (C := C) (D := D)).Full :=
 
 instance : (mapPseudoFunctor (C := C) (D := D)).Faithful :=
   fullyFaithfulMapPseudoFunctor.faithful
+
+section Whiskering
+
+variable {E : Type u₃} [Category.{v₃} E] [HasPullbacks E]
+
+/-- Left whiskering of natural transformations corresponds to left whiskering of oplax span tight
+transformations up to the strict composition equality `mapOplax_comp`. -/
+@[simp]
+theorem mapNatTrans_whiskerLeft (F : C ⥤ D) {G H : D ⥤ E} (α : G ⟶ H) :
+    mapNatTrans (Functor.whiskerLeft F α) =
+      eqToHom (mapOplax_comp F G) ≫
+        OplaxTightTrans.whiskerLeft (mapOplax F) (mapNatTrans α) ≫
+        eqToHom (mapOplax_comp F H).symm := by
+  apply OplaxTightTrans.ext_toPrelax
+  simp only [OplaxTightTrans.comp_toPrelaxTightTrans,
+    OplaxTightTrans.eqToHom_toPrelaxTightTrans,
+    OplaxTightTrans.whiskerLeft_toPrelaxTightTrans]
+  have happ (a : SpanDbl C) :
+      (PrelaxTightTrans.whiskerLeft (mapOplax F).toPrelaxDoubleFunctor
+          (mapNatTrans α).toPrelaxTightTrans).app a =
+        (mapNatTrans (Functor.whiskerLeft F α)).toPrelaxTightTrans.app a := by
+    apply InducedCategory.hom_ext
+    dsimp only [mapOplax, mapPrelax, PrelaxTightTrans.whiskerLeft, PrelaxDoubleFunctor.comp]
+    simp only [mapNatTrans_app_hom, Functor.whiskerLeft_app]
+  refine (PrelaxTightTrans.eqToHom_comp_comp_eqToHom
+    (congrArg OplaxDoubleFunctor.toPrelaxDoubleFunctor (mapOplax_comp F G))
+    (congrArg OplaxDoubleFunctor.toPrelaxDoubleFunctor (mapOplax_comp F H).symm)
+    (fun a ↦ heq_of_eq (happ a)) ?_).symm
+  intro a b m
+  refine cell_heq_of_hom_eq rfl rfl (happ a) (happ b) (heq_of_eq ?_)
+  dsimp only [mapOplax, mapPrelax, PrelaxTightTrans.whiskerLeft, PrelaxDoubleFunctor.comp]
+  simp only [mapNatTrans_appLoose_hom, Functor.whiskerLeft_app]
+  rfl
+
+/-- Right whiskering of natural transformations corresponds to right whiskering of oplax span tight
+transformations up to the strict composition equality `mapOplax_comp`. -/
+@[simp]
+theorem mapNatTrans_whiskerRight {F G : C ⥤ D} (α : F ⟶ G) (H : D ⥤ E) :
+    mapNatTrans (Functor.whiskerRight α H) =
+      eqToHom (mapOplax_comp F H) ≫
+        OplaxTightTrans.whiskerRight (mapNatTrans α) (mapOplax H) ≫
+        eqToHom (mapOplax_comp G H).symm := by
+  apply OplaxTightTrans.ext_toPrelax
+  simp only [OplaxTightTrans.comp_toPrelaxTightTrans,
+    OplaxTightTrans.eqToHom_toPrelaxTightTrans,
+    OplaxTightTrans.whiskerRight_toPrelaxTightTrans]
+  have happ (a : SpanDbl C) :
+      (PrelaxTightTrans.whiskerRight (mapNatTrans α).toPrelaxTightTrans
+          (mapOplax H).toPrelaxDoubleFunctor).app a =
+        (mapNatTrans (Functor.whiskerRight α H)).toPrelaxTightTrans.app a := by
+    apply InducedCategory.hom_ext
+    dsimp only [mapOplax, mapPrelax, PrelaxTightTrans.whiskerRight, PrelaxDoubleFunctor.comp]
+    simp only [mapNatTrans_app_hom, Functor.whiskerRight_app]
+    rfl
+  refine (PrelaxTightTrans.eqToHom_comp_comp_eqToHom
+    (congrArg OplaxDoubleFunctor.toPrelaxDoubleFunctor (mapOplax_comp F H))
+    (congrArg OplaxDoubleFunctor.toPrelaxDoubleFunctor (mapOplax_comp G H).symm)
+    (fun a ↦ heq_of_eq (happ a)) ?_).symm
+  intro a b m
+  refine cell_heq_of_hom_eq rfl rfl (happ a) (happ b) (heq_of_eq ?_)
+  dsimp only [mapOplax, mapPrelax, PrelaxTightTrans.whiskerRight, PrelaxDoubleFunctor.comp]
+  simp only [FramedHom.map_hom, mapNatTrans_appLoose_hom, Functor.whiskerRight_app]
+  rfl
+
+/-- Left whiskering of natural transformations between pullback-preserving functors corresponds
+to left whiskering of pseudo span tight transformations. -/
+@[simp]
+theorem mapPseudoNatTrans_whiskerLeft (F : C ⥤ D) {G H : D ⥤ E} (α : G ⟶ H)
+    [PreservesLimitsOfShape WalkingCospan F] [PreservesLimitsOfShape WalkingCospan G]
+    [PreservesLimitsOfShape WalkingCospan H] :
+    mapPseudoNatTrans (Functor.whiskerLeft F α) =
+      eqToHom (mapPseudo_comp F G) ≫
+        PseudoDoubleFunctor.whiskerLeft (mapPseudo F) (mapPseudoNatTrans α) ≫
+        eqToHom (mapPseudo_comp F H).symm := by
+  apply LaxTightTrans.ext_toPrelax
+  have h := congrArg OplaxTightTrans.toPrelaxTightTrans (mapNatTrans_whiskerLeft F α)
+  simp only [OplaxTightTrans.comp_toPrelaxTightTrans, OplaxTightTrans.eqToHom_toPrelaxTightTrans,
+    OplaxTightTrans.whiskerLeft_toPrelaxTightTrans] at h
+  simp only [PseudoDoubleFunctor.comp_toPrelaxTightTrans,
+    PseudoDoubleFunctor.eqToHom_toPrelaxTightTrans,
+    PseudoDoubleFunctor.whiskerLeft_toPrelaxTightTrans,
+    mapPseudoNatTrans_toPrelaxTightTrans]
+  refine h.trans (eq_of_heq ?_)
+  exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).trans
+    ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm
+
+/-- Right whiskering of natural transformations between pullback-preserving functors corresponds
+to right whiskering of pseudo span tight transformations. -/
+@[simp]
+theorem mapPseudoNatTrans_whiskerRight {F G : C ⥤ D} (α : F ⟶ G) (H : D ⥤ E)
+    [PreservesLimitsOfShape WalkingCospan F] [PreservesLimitsOfShape WalkingCospan G]
+    [PreservesLimitsOfShape WalkingCospan H] :
+    mapPseudoNatTrans (Functor.whiskerRight α H) =
+      eqToHom (mapPseudo_comp F H) ≫
+        PseudoDoubleFunctor.whiskerRight (mapPseudoNatTrans α) (mapPseudo H) ≫
+        eqToHom (mapPseudo_comp G H).symm := by
+  apply LaxTightTrans.ext_toPrelax
+  have h := congrArg OplaxTightTrans.toPrelaxTightTrans (mapNatTrans_whiskerRight α H)
+  simp only [OplaxTightTrans.comp_toPrelaxTightTrans, OplaxTightTrans.eqToHom_toPrelaxTightTrans,
+    OplaxTightTrans.whiskerRight_toPrelaxTightTrans] at h
+  simp only [PseudoDoubleFunctor.comp_toPrelaxTightTrans,
+    PseudoDoubleFunctor.eqToHom_toPrelaxTightTrans,
+    PseudoDoubleFunctor.whiskerRight_toPrelaxTightTrans,
+    mapPseudoNatTrans_toPrelaxTightTrans]
+  refine h.trans (eq_of_heq ?_)
+  exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).trans
+    ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm
+
+end Whiskering
 
 end TauCeti.SpanDbl

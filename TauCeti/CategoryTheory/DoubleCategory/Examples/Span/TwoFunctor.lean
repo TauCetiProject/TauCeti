@@ -41,176 +41,13 @@ pullbacks. When `L` also preserves pullbacks, this descends to an adjunction
 
 public section
 
-universe u v u₁ v₁ u₂ v₂ u₃ v₃
+universe u v u₁ v₁ u₂ v₂
 
 namespace TauCeti.SpanDbl
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Span
 open PseudoDoubleCategoryStruct PseudoDoubleCategory
 open scoped PseudoDoubleCategoryStruct
-
-section Whiskering
-
-variable {C : Type u₁} [Category.{v₁} C] [HasPullbacks C]
-  {D : Type u₂} [Category.{v₂} D] [HasPullbacks D]
-  {E : Type u₃} [Category.{v₃} E] [HasPullbacks E]
-
-private theorem cell_heq_of_hom_eq {A : Type*} [Category A] [HasPullbacks A]
-    {a b c d : SpanDbl A} {m₁ m₂ : Loose a b} {n₁ n₂ : Loose c d}
-    {f₁ f₂ : a ⟶ c} {g₁ g₂ : b ⟶ d}
-    (hm : m₁ = m₂) (hn : n₁ = n₂) (hf : f₁ = f₂) (hg : g₁ = g₂)
-    {α : Cell m₁ n₁ f₁ g₁} {β : Cell m₂ n₂ f₂ g₂}
-    (h : HEq (FramedHom.hom α) (FramedHom.hom β)) : HEq α β := by
-  subst hm hn hf hg
-  exact heq_of_eq (cell_ext (eq_of_heq h))
-
-/-- Left whiskering of natural transformations corresponds to left whiskering of oplax span tight
-transformations up to the strict composition equality `mapOplax_comp`. -/
-@[simp]
-theorem mapNatTrans_whiskerLeft (F : C ⥤ D) {G H : D ⥤ E} (α : G ⟶ H) :
-    mapNatTrans (Functor.whiskerLeft F α) =
-      eqToHom (mapOplax_comp F G) ≫
-        OplaxTightTrans.whiskerLeft (mapOplax F) (mapNatTrans α) ≫
-        eqToHom (mapOplax_comp F H).symm := by
-  apply OplaxTightTrans.ext_toPrelax
-  simp only [OplaxTightTrans.comp_toPrelaxTightTrans,
-    OplaxTightTrans.eqToHom_toPrelaxTightTrans,
-    OplaxTightTrans.whiskerLeft_toPrelaxTightTrans]
-  have happ (a : SpanDbl C) :
-      (PrelaxTightTrans.whiskerLeft (mapOplax F).toPrelaxDoubleFunctor
-          (mapNatTrans α).toPrelaxTightTrans).app a =
-        (mapNatTrans (Functor.whiskerLeft F α)).toPrelaxTightTrans.app a := by
-    apply InducedCategory.hom_ext
-    dsimp only [mapOplax, mapPrelax, PrelaxTightTrans.whiskerLeft, PrelaxDoubleFunctor.comp]
-    simp only [mapNatTrans_app_hom, Functor.whiskerLeft_app]
-  refine (PrelaxTightTrans.eqToHom_comp_comp_eqToHom
-    (congrArg OplaxDoubleFunctor.toPrelaxDoubleFunctor (mapOplax_comp F G))
-    (congrArg OplaxDoubleFunctor.toPrelaxDoubleFunctor (mapOplax_comp F H).symm)
-    (fun a ↦ heq_of_eq (happ a)) ?_).symm
-  intro a b m
-  refine cell_heq_of_hom_eq rfl rfl (happ a) (happ b) (heq_of_eq ?_)
-  dsimp only [mapOplax, mapPrelax, PrelaxTightTrans.whiskerLeft, PrelaxDoubleFunctor.comp]
-  simp only [mapNatTrans_appLoose_hom, Functor.whiskerLeft_app]
-  rfl
-
-/-- Right whiskering of natural transformations corresponds to right whiskering of oplax span tight
-transformations up to the strict composition equality `mapOplax_comp`. -/
-@[simp]
-theorem mapNatTrans_whiskerRight {F G : C ⥤ D} (α : F ⟶ G) (H : D ⥤ E) :
-    mapNatTrans (Functor.whiskerRight α H) =
-      eqToHom (mapOplax_comp F H) ≫
-        OplaxTightTrans.whiskerRight (mapNatTrans α) (mapOplax H) ≫
-        eqToHom (mapOplax_comp G H).symm := by
-  apply OplaxTightTrans.ext_toPrelax
-  simp only [OplaxTightTrans.comp_toPrelaxTightTrans,
-    OplaxTightTrans.eqToHom_toPrelaxTightTrans,
-    OplaxTightTrans.whiskerRight_toPrelaxTightTrans]
-  have happ (a : SpanDbl C) :
-      (PrelaxTightTrans.whiskerRight (mapNatTrans α).toPrelaxTightTrans
-          (mapOplax H).toPrelaxDoubleFunctor).app a =
-        (mapNatTrans (Functor.whiskerRight α H)).toPrelaxTightTrans.app a := by
-    apply InducedCategory.hom_ext
-    dsimp only [mapOplax, mapPrelax, PrelaxTightTrans.whiskerRight, PrelaxDoubleFunctor.comp]
-    simp only [mapNatTrans_app_hom, Functor.whiskerRight_app]
-    rfl
-  refine (PrelaxTightTrans.eqToHom_comp_comp_eqToHom
-    (congrArg OplaxDoubleFunctor.toPrelaxDoubleFunctor (mapOplax_comp F H))
-    (congrArg OplaxDoubleFunctor.toPrelaxDoubleFunctor (mapOplax_comp G H).symm)
-    (fun a ↦ heq_of_eq (happ a)) ?_).symm
-  intro a b m
-  refine cell_heq_of_hom_eq rfl rfl (happ a) (happ b) (heq_of_eq ?_)
-  dsimp only [mapOplax, mapPrelax, PrelaxTightTrans.whiskerRight, PrelaxDoubleFunctor.comp]
-  simp only [FramedHom.map_hom, mapNatTrans_appLoose_hom, Functor.whiskerRight_app]
-  rfl
-
-/-- Left whiskering of natural transformations between pullback-preserving functors corresponds
-to left whiskering of pseudo span tight transformations. -/
-@[simp]
-theorem mapPseudoNatTrans_whiskerLeft (F : C ⥤ D) {G H : D ⥤ E} (α : G ⟶ H)
-    [PreservesLimitsOfShape WalkingCospan F] [PreservesLimitsOfShape WalkingCospan G]
-    [PreservesLimitsOfShape WalkingCospan H] :
-    mapPseudoNatTrans (Functor.whiskerLeft F α) =
-      eqToHom (mapPseudo_comp F G) ≫
-        PseudoDoubleFunctor.whiskerLeft (mapPseudo F) (mapPseudoNatTrans α) ≫
-        eqToHom (mapPseudo_comp F H).symm := by
-  apply LaxTightTrans.ext_toPrelax
-  simp only [PseudoDoubleFunctor.comp_toPrelaxTightTrans,
-    PseudoDoubleFunctor.eqToHom_toPrelaxTightTrans,
-    PseudoDoubleFunctor.whiskerLeft_toPrelaxTightTrans,
-    mapPseudoNatTrans_toPrelaxTightTrans]
-  have happ (a : SpanDbl C) :
-      (PrelaxTightTrans.whiskerLeft (mapPseudo F).toPrelaxDoubleFunctor
-          (mapNatTrans α).toPrelaxTightTrans).app a =
-        (mapNatTrans (Functor.whiskerLeft F α)).toPrelaxTightTrans.app a := by
-    apply InducedCategory.hom_ext
-    dsimp only [PrelaxTightTrans.whiskerLeft, PrelaxDoubleFunctor.comp,
-      mapPseudo_toPrelaxDoubleFunctor]
-    simp only [mapNatTrans_app_hom, Functor.whiskerLeft_app]
-    rfl
-  refine (PrelaxTightTrans.eqToHom_comp_comp_eqToHom
-    (congrArg PseudoDoubleFunctor.toPrelaxDoubleFunctor (mapPseudo_comp F G))
-    (congrArg PseudoDoubleFunctor.toPrelaxDoubleFunctor (mapPseudo_comp F H).symm)
-    (fun a ↦ heq_of_eq (happ a)) ?_).symm
-  intro a b m
-  refine cell_heq_of_hom_eq rfl rfl (happ a) (happ b) (heq_of_eq ?_)
-  dsimp only [PrelaxTightTrans.whiskerLeft, PrelaxDoubleFunctor.comp,
-    mapPseudo_toPrelaxDoubleFunctor]
-  simp only [mapNatTrans_appLoose_hom, Functor.whiskerLeft_app]
-  rfl
-
-/-- Right whiskering of natural transformations between pullback-preserving functors corresponds
-to right whiskering of pseudo span tight transformations. -/
-@[simp]
-theorem mapPseudoNatTrans_whiskerRight {F G : C ⥤ D} (α : F ⟶ G) (H : D ⥤ E)
-    [PreservesLimitsOfShape WalkingCospan F] [PreservesLimitsOfShape WalkingCospan G]
-    [PreservesLimitsOfShape WalkingCospan H] :
-    mapPseudoNatTrans (Functor.whiskerRight α H) =
-      eqToHom (mapPseudo_comp F H) ≫
-        PseudoDoubleFunctor.whiskerRight (mapPseudoNatTrans α) (mapPseudo H) ≫
-        eqToHom (mapPseudo_comp G H).symm := by
-  apply LaxTightTrans.ext_toPrelax
-  simp only [PseudoDoubleFunctor.comp_toPrelaxTightTrans,
-    PseudoDoubleFunctor.eqToHom_toPrelaxTightTrans,
-    PseudoDoubleFunctor.whiskerRight_toPrelaxTightTrans,
-    mapPseudoNatTrans_toPrelaxTightTrans]
-  have hmap {x y : SpanDbl D} (f : x ⟶ y) :
-      ((mapPseudo H).toFunctor.map f).hom = H.map f.hom := eq_of_heq <| by
-    have key : ∀ K : PrelaxDoubleFunctor (SpanDbl D) (SpanDbl E),
-        K = mapPrelax H → HEq (K.toFunctor.map f).hom (H.map f.hom) := by
-      rintro _ rfl
-      exact heq_of_eq (mapPrelax_map_hom H f)
-    exact key _ (mapPseudo_toPrelaxDoubleFunctor H)
-  have hcell {a' b' c' d' : SpanDbl D} {m₁ : Loose a' b'} {m₂ : Loose c' d'}
-      {f : a' ⟶ c'} {g : b' ⟶ d'} (β : Cell m₁ m₂ f g) :
-      FramedHom.hom ((mapPseudo H).mapCell β) = H.map (FramedHom.hom β) := eq_of_heq <| by
-    have key : ∀ K : PrelaxDoubleFunctor (SpanDbl D) (SpanDbl E),
-        K = mapPrelax H → HEq (FramedHom.hom (K.mapCell β)) (H.map (FramedHom.hom β)) := by
-      rintro _ rfl
-      exact heq_of_eq (mapPrelax_mapCell_hom H β)
-    exact key _ (mapPseudo_toPrelaxDoubleFunctor H)
-  have happ (a : SpanDbl C) :
-      (PrelaxTightTrans.whiskerRight (mapNatTrans α).toPrelaxTightTrans
-          (mapPseudo H).toPrelaxDoubleFunctor).app a =
-        (mapNatTrans (Functor.whiskerRight α H)).toPrelaxTightTrans.app a := by
-    apply InducedCategory.hom_ext
-    dsimp only [PrelaxTightTrans.whiskerRight]
-    rw [Functor.whiskerRight_app]
-    change ((mapPseudo H).toFunctor.map ((mapNatTrans α).app a)).hom = _
-    rw [hmap]
-    simp only [mapNatTrans_app_hom, Functor.whiskerRight_app]
-    rfl
-  refine (PrelaxTightTrans.eqToHom_comp_comp_eqToHom
-    (congrArg PseudoDoubleFunctor.toPrelaxDoubleFunctor (mapPseudo_comp F H))
-    (congrArg PseudoDoubleFunctor.toPrelaxDoubleFunctor (mapPseudo_comp G H).symm)
-    (fun a ↦ heq_of_eq (happ a)) ?_).symm
-  intro a b m
-  refine cell_heq_of_hom_eq rfl rfl (happ a) (happ b) (heq_of_eq ?_)
-  dsimp only [PrelaxTightTrans.whiskerRight, PrelaxDoubleFunctor.comp]
-  rw [hcell]
-  simp only [mapNatTrans_appLoose_hom, Functor.whiskerRight_app]
-  rfl
-
-end Whiskering
 
 section TwoFunctor
 
@@ -339,193 +176,197 @@ section OplaxLax
 variable {C : Type u₁} [Category.{v₁} C] [HasPullbacks C]
   {D : Type u₂} [Category.{v₂} D] [HasPullbacks D]
 
-private noncomputable def mapPrelaxAdj₀ {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) :
-    (mapPrelax L).toFunctor ⊣ (mapPrelax R).toFunctor where
-  unit :=
-    { app a := InducedCategory.homMk (adj.unit.app a.of)
-      naturality {_ _} f := InducedCategory.hom_ext <| by
-        erw [InducedCategory.comp_hom, InducedCategory.comp_hom]
-        exact adj.unit.naturality f.hom }
-  counit :=
-    { app b := InducedCategory.homMk (adj.counit.app b.of)
-      naturality {_ _} f := InducedCategory.hom_ext <| by
-        erw [InducedCategory.comp_hom, InducedCategory.comp_hom]
-        exact adj.counit.naturality f.hom }
-  left_triangle_components a := InducedCategory.hom_ext <| by
-    erw [InducedCategory.comp_hom, InducedCategory.id_hom, mapPrelax_map_hom]
-    exact adj.left_triangle_components a.of
-  right_triangle_components b := InducedCategory.hom_ext <| by
-    erw [InducedCategory.comp_hom, InducedCategory.id_hom, mapPrelax_map_hom]
-    exact adj.right_triangle_components b.of
+private theorem prelax_eqToHom_app_hom
+    {A : Type*} [Category A] [HasPullbacks A] {B : Type*} [Category B] [HasPullbacks B]
+    {F G : PrelaxDoubleFunctor (SpanDbl A) (SpanDbl B)} (h : F = G) (a : SpanDbl A) :
+    ((eqToHom h).app a).hom = eqToHom (congrArg (fun K ↦ (K.obj a).of) h) := by
+  subst h; rfl
 
-private noncomputable def mapPrelaxAdj₁UnitApp {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
-    (X : LooseArrow (SpanDbl C)) :
-    (𝟭 (LooseArrow (SpanDbl C))).obj X ⟶
-      ((mapPrelax L).mapLooseArrow ⋙ (mapPrelax R).mapLooseArrow).obj X :=
-  ⟨InducedCategory.homMk (adj.unit.app X.src.of), InducedCategory.homMk (adj.unit.app X.tgt.of),
-    { hom := adj.unit.app X.loose.apex
-      hom_l := (adj.unit.naturality X.loose.l).symm
-      hom_r := (adj.unit.naturality X.loose.r).symm }⟩
+private theorem prelax_eqToHom_appLoose_hom
+    {A : Type*} [Category A] [HasPullbacks A] {B : Type*} [Category B] [HasPullbacks B]
+    {F G : PrelaxDoubleFunctor (SpanDbl A) (SpanDbl B)} (h : F = G)
+    {a b : SpanDbl A} (m : Loose a b) :
+    FramedHom.hom ((eqToHom h).appLoose m) =
+      eqToHom (congrArg (fun K ↦ (K.mapLoose m).apex) h) := by
+  subst h; rfl
 
-private theorem mapPrelaxAdj₁_unit_naturality {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
-    {X Y : LooseArrow (SpanDbl C)} (φ : X ⟶ Y) :
-    φ ≫ mapPrelaxAdj₁UnitApp adj Y =
-      mapPrelaxAdj₁UnitApp adj X ≫
-        ((mapPrelax L).mapLooseArrow ⋙ (mapPrelax R).mapLooseArrow).map φ :=
-  LooseArrow.Hom.ext
-    (InducedCategory.hom_ext <| by
-      erw [InducedCategory.comp_hom, InducedCategory.comp_hom]
-      exact adj.unit.naturality φ.left.hom)
-    (InducedCategory.hom_ext <| by
-      erw [InducedCategory.comp_hom, InducedCategory.comp_hom]
-      exact adj.unit.naturality φ.right.hom)
-    (cell_ext <| by
-      erw [cell_cast_hom, LooseArrow.comp_cell, LooseArrow.comp_cell, vcomp_hom, vcomp_hom,
-        PrelaxDoubleFunctor.mapLooseArrow_map, PrelaxDoubleFunctor.mapLooseArrow_map]
-      exact adj.unit.naturality φ.cell.hom)
+private noncomputable def mapPrelaxUnit {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) :
+    PrelaxDoubleFunctor.id (SpanDbl C) ⟶ (mapPrelax L).comp (mapPrelax R) :=
+  eqToHom (mapPrelax_id (C := C)).symm ≫ (mapNatTrans adj.unit).toPrelaxTightTrans ≫
+    eqToHom (mapPrelax_comp L R)
 
-private noncomputable def mapPrelaxAdj₁CounitApp {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
-    (Y : LooseArrow (SpanDbl D)) :
-    ((mapPrelax R).mapLooseArrow ⋙ (mapPrelax L).mapLooseArrow).obj Y ⟶
-      (𝟭 (LooseArrow (SpanDbl D))).obj Y :=
-  ⟨InducedCategory.homMk (adj.counit.app Y.src.of),
-    InducedCategory.homMk (adj.counit.app Y.tgt.of),
-    { hom := adj.counit.app Y.loose.apex
-      hom_l := (adj.counit.naturality Y.loose.l).symm
-      hom_r := (adj.counit.naturality Y.loose.r).symm }⟩
+private noncomputable def mapPrelaxCounit {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) :
+    (mapPrelax R).comp (mapPrelax L) ⟶ PrelaxDoubleFunctor.id (SpanDbl D) :=
+  eqToHom (mapPrelax_comp R L).symm ≫ (mapNatTrans adj.counit).toPrelaxTightTrans ≫
+    eqToHom (mapPrelax_id (C := D))
 
-private theorem mapPrelaxAdj₁_counit_naturality {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
-    {X Y : LooseArrow (SpanDbl D)} (ψ : X ⟶ Y) :
-    ((mapPrelax R).mapLooseArrow ⋙ (mapPrelax L).mapLooseArrow).map ψ ≫
-        mapPrelaxAdj₁CounitApp adj Y =
-      mapPrelaxAdj₁CounitApp adj X ≫ ψ :=
-  LooseArrow.Hom.ext
-    (InducedCategory.hom_ext <| by
-      erw [InducedCategory.comp_hom, InducedCategory.comp_hom]
-      exact adj.counit.naturality ψ.left.hom)
-    (InducedCategory.hom_ext <| by
-      erw [InducedCategory.comp_hom, InducedCategory.comp_hom]
-      exact adj.counit.naturality ψ.right.hom)
-    (cell_ext <| by
-      erw [cell_cast_hom, LooseArrow.comp_cell, LooseArrow.comp_cell, vcomp_hom, vcomp_hom,
-        PrelaxDoubleFunctor.mapLooseArrow_map, PrelaxDoubleFunctor.mapLooseArrow_map]
-      exact adj.counit.naturality ψ.cell.hom)
+private theorem mapPrelaxUnit_app_hom {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) (a : SpanDbl C) :
+    ((mapPrelaxUnit adj).app a).hom = adj.unit.app a.of :=
+  eq_of_heq <|
+    (heq_of_eq (InducedCategory.comp_hom _ _)).trans <|
+    (heq_of_eq (congrArg₂ (· ≫ ·) (prelax_eqToHom_app_hom _ a)
+      (InducedCategory.comp_hom _ _))).trans <|
+    (eqToHom_comp_heq _ _).trans <|
+    (heq_of_eq (congrArg₂ (· ≫ ·) (mapNatTrans_app_hom adj.unit a)
+      (prelax_eqToHom_app_hom _ a))).trans <|
+    (comp_eqToHom_heq _ _)
 
-private noncomputable def mapPrelaxAdj₁ {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) :
-    (mapPrelax L).mapLooseArrow ⊣ (mapPrelax R).mapLooseArrow where
-  unit :=
-    { app := mapPrelaxAdj₁UnitApp adj
-      naturality {_ _} φ := mapPrelaxAdj₁_unit_naturality adj φ }
-  counit :=
-    { app := mapPrelaxAdj₁CounitApp adj
-      naturality {_ _} ψ := mapPrelaxAdj₁_counit_naturality adj ψ }
-  left_triangle_components X := LooseArrow.Hom.ext
-    (InducedCategory.hom_ext <| by
-      erw [InducedCategory.comp_hom, InducedCategory.id_hom, mapPrelax_map_hom]
-      exact adj.left_triangle_components X.src.of)
-    (InducedCategory.hom_ext <| by
-      erw [InducedCategory.comp_hom, InducedCategory.id_hom, mapPrelax_map_hom]
-      exact adj.left_triangle_components X.tgt.of)
-    (cell_ext <| by
-      erw [cell_cast_hom, LooseArrow.comp_cell, vcomp_hom, PrelaxDoubleFunctor.mapLooseArrow_map]
-      exact adj.left_triangle_components X.loose.apex)
-  right_triangle_components Y := LooseArrow.Hom.ext
-    (InducedCategory.hom_ext <| by
-      erw [InducedCategory.comp_hom, InducedCategory.id_hom, mapPrelax_map_hom]
-      exact adj.right_triangle_components Y.src.of)
-    (InducedCategory.hom_ext <| by
-      erw [InducedCategory.comp_hom, InducedCategory.id_hom, mapPrelax_map_hom]
-      exact adj.right_triangle_components Y.tgt.of)
-    (cell_ext <| by
-      erw [cell_cast_hom, LooseArrow.comp_cell, vcomp_hom, PrelaxDoubleFunctor.mapLooseArrow_map]
-      exact adj.right_triangle_components Y.loose.apex)
+private theorem mapPrelaxUnit_appLoose_hom {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
+    {a b : SpanDbl C} (m : Loose a b) :
+    FramedHom.hom ((mapPrelaxUnit adj).appLoose m) = adj.unit.app m.apex :=
+  eq_of_heq <|
+    (heq_of_eq (vcomp_hom _ _ _ _)).trans <|
+    (heq_of_eq (congrArg₂ (· ≫ ·) (prelax_eqToHom_appLoose_hom _ m) (vcomp_hom _ _ _ _))).trans <|
+    (eqToHom_comp_heq _ _).trans <|
+    (heq_of_eq (congrArg₂ (· ≫ ·) (mapNatTrans_appLoose_hom adj.unit m)
+      (prelax_eqToHom_appLoose_hom _ m))).trans <|
+    (comp_eqToHom_heq _ _)
+
+private theorem mapPrelaxCounit_app_hom {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) (b : SpanDbl D) :
+    ((mapPrelaxCounit adj).app b).hom = adj.counit.app b.of :=
+  eq_of_heq <|
+    (heq_of_eq (InducedCategory.comp_hom _ _)).trans <|
+    (heq_of_eq (congrArg₂ (· ≫ ·) (prelax_eqToHom_app_hom _ b)
+      (InducedCategory.comp_hom _ _))).trans <|
+    (eqToHom_comp_heq _ _).trans <|
+    (heq_of_eq (congrArg₂ (· ≫ ·) (mapNatTrans_app_hom adj.counit b)
+      (prelax_eqToHom_app_hom _ b))).trans <|
+    (comp_eqToHom_heq _ _)
+
+private theorem mapPrelaxCounit_appLoose_hom {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
+    {c d : SpanDbl D} (n : Loose c d) :
+    FramedHom.hom ((mapPrelaxCounit adj).appLoose n) = adj.counit.app n.apex :=
+  eq_of_heq <|
+    (heq_of_eq (vcomp_hom _ _ _ _)).trans <|
+    (heq_of_eq (congrArg₂ (· ≫ ·) (prelax_eqToHom_appLoose_hom _ n) (vcomp_hom _ _ _ _))).trans <|
+    (eqToHom_comp_heq _ _).trans <|
+    (heq_of_eq (congrArg₂ (· ≫ ·) (mapNatTrans_appLoose_hom adj.counit n)
+      (prelax_eqToHom_appLoose_hom _ n))).trans <|
+    (comp_eqToHom_heq _ _)
+
+private theorem mapPrelax_left_triangle₀ {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
+    (a : SpanDbl C) :
+    (mapPrelax L).map ((mapPrelaxUnit adj).app a) ≫
+      (mapPrelaxCounit adj).app ((mapPrelax L).obj a) = 𝟙 ((mapPrelax L).obj a) :=
+  InducedCategory.hom_ext <|
+    (InducedCategory.comp_hom _ _).trans <|
+    (congrArg₂ (· ≫ ·)
+      ((mapPrelax_map_hom L _).trans (congrArg L.map (mapPrelaxUnit_app_hom adj a)))
+      (mapPrelaxCounit_app_hom adj _)).trans <|
+    (adj.left_triangle_components a.of).trans (InducedCategory.id_hom _).symm
+
+private theorem mapPrelax_right_triangle₀ {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
+    (b : SpanDbl D) :
+    (mapPrelaxUnit adj).app ((mapPrelax R).obj b) ≫
+      (mapPrelax R).map ((mapPrelaxCounit adj).app b) = 𝟙 ((mapPrelax R).obj b) :=
+  InducedCategory.hom_ext <|
+    (InducedCategory.comp_hom _ _).trans <|
+    (congrArg₂ (· ≫ ·)
+      (mapPrelaxUnit_app_hom adj _)
+      ((mapPrelax_map_hom R _).trans (congrArg R.map (mapPrelaxCounit_app_hom adj b)))).trans <|
+    (adj.right_triangle_components b.of).trans (InducedCategory.id_hom _).symm
+
+private theorem mapPrelax_left_triangle₁ {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
+    {a b : SpanDbl C} (m : Loose a b) :
+    vcomp ((mapPrelax L).mapCell ((mapPrelaxUnit adj).appLoose m))
+      ((mapPrelaxCounit adj).appLoose ((mapPrelax L).mapLoose m))
+      (mapPrelax_left_triangle₀ adj a) (mapPrelax_left_triangle₀ adj b) =
+      cellId ((mapPrelax L).mapLoose m) :=
+  cell_ext <|
+    (vcomp_hom _ _ _ _).trans <|
+    (congrArg₂ (· ≫ ·)
+      ((mapPrelax_mapCell_hom L _).trans (congrArg L.map (mapPrelaxUnit_appLoose_hom adj m)))
+      (mapPrelaxCounit_appLoose_hom adj _)).trans <|
+    (adj.left_triangle_components m.apex).trans (cellId_hom ((mapPrelax L).mapLoose m)).symm
+
+private theorem mapPrelax_right_triangle₁ {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
+    {c d : SpanDbl D} (n : Loose c d) :
+    vcomp ((mapPrelaxUnit adj).appLoose ((mapPrelax R).mapLoose n))
+      ((mapPrelax R).mapCell ((mapPrelaxCounit adj).appLoose n))
+      (mapPrelax_right_triangle₀ adj c) (mapPrelax_right_triangle₀ adj d) =
+      cellId ((mapPrelax R).mapLoose n) :=
+  cell_ext <|
+    (vcomp_hom _ _ _ _).trans <|
+    (congrArg₂ (· ≫ ·)
+      (mapPrelaxUnit_appLoose_hom adj _)
+      ((mapPrelax_mapCell_hom R _).trans
+        (congrArg R.map (mapPrelaxCounit_appLoose_hom adj n)))).trans <|
+    (adj.right_triangle_components n.apex).trans (cellId_hom ((mapPrelax R).mapLoose n)).symm
 
 /-- An ordinary adjunction `L ⊣ R` induces a prelax adjunction between `mapPrelax L` and
 `mapPrelax R`. -/
 noncomputable def mapPrelaxAdjunction {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) :
-    PrelaxAdjunction (mapPrelax L) (mapPrelax R) where
-  adj₀ := mapPrelaxAdj₀ adj
-  adj₁ := mapPrelaxAdj₁ adj
-  adj₁_unit_app_left _ := rfl
-  adj₁_unit_app_right _ := rfl
-  adj₁_counit_app_left _ := rfl
-  adj₁_counit_app_right _ := rfl
+    PrelaxAdjunction (mapPrelax L) (mapPrelax R) :=
+  PrelaxAdjunction.ofPrelaxTightTrans (mapPrelax L) (mapPrelax R)
+    (mapPrelaxUnit adj) (mapPrelaxCounit adj)
+    (mapPrelax_left_triangle₀ adj) (mapPrelax_right_triangle₀ adj)
+    (mapPrelax_left_triangle₁ adj) (mapPrelax_right_triangle₁ adj)
 
 @[simp]
 theorem mapPrelaxAdjunction_adj₀_unit_app_hom {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
     (a : SpanDbl C) :
-    ((mapPrelaxAdjunction adj).adj₀.unit.app a).hom = adj.unit.app a.of :=
-  (rfl)
+    ((mapPrelaxAdjunction adj).adj₀.unit.app a).hom = adj.unit.app a.of := by
+  dsimp only [mapPrelaxAdjunction]
+  rw [PrelaxAdjunction.ofPrelaxTightTrans_adj₀_unit (mapPrelax L) (mapPrelax R)
+    (mapPrelaxUnit adj) (mapPrelaxCounit adj) (mapPrelax_left_triangle₀ adj)
+    (mapPrelax_right_triangle₀ adj) (mapPrelax_left_triangle₁ adj)
+    (mapPrelax_right_triangle₁ adj)]
+  exact mapPrelaxUnit_app_hom adj a
 
 @[simp]
 theorem mapPrelaxAdjunction_adj₀_counit_app_hom {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
     (b : SpanDbl D) :
-    ((mapPrelaxAdjunction adj).adj₀.counit.app b).hom = adj.counit.app b.of :=
-  (rfl)
+    ((mapPrelaxAdjunction adj).adj₀.counit.app b).hom = adj.counit.app b.of := by
+  dsimp only [mapPrelaxAdjunction]
+  rw [PrelaxAdjunction.ofPrelaxTightTrans_adj₀_counit (mapPrelax L) (mapPrelax R)
+    (mapPrelaxUnit adj) (mapPrelaxCounit adj) (mapPrelax_left_triangle₀ adj)
+    (mapPrelax_right_triangle₀ adj) (mapPrelax_left_triangle₁ adj)
+    (mapPrelax_right_triangle₁ adj)]
+  exact mapPrelaxCounit_app_hom adj b
 
 @[simp]
 theorem mapPrelaxAdjunction_adj₁_unit_app_cell_hom {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
     (X : LooseArrow (SpanDbl C)) :
     FramedHom.hom ((mapPrelaxAdjunction adj).adj₁.unit.app X).cell =
-      adj.unit.app X.loose.apex :=
-  (rfl)
+      adj.unit.app X.loose.apex := by
+  dsimp only [mapPrelaxAdjunction]
+  rw [PrelaxAdjunction.ofPrelaxTightTrans_adj₁_unit (mapPrelax L) (mapPrelax R)
+    (mapPrelaxUnit adj) (mapPrelaxCounit adj) (mapPrelax_left_triangle₀ adj)
+    (mapPrelax_right_triangle₀ adj) (mapPrelax_left_triangle₁ adj)
+    (mapPrelax_right_triangle₁ adj), PrelaxTightTrans.toLooseArrowNatTrans_app]
+  exact mapPrelaxUnit_appLoose_hom adj X.loose
 
 @[simp]
 theorem mapPrelaxAdjunction_adj₁_counit_app_cell_hom {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
     (Y : LooseArrow (SpanDbl D)) :
     FramedHom.hom ((mapPrelaxAdjunction adj).adj₁.counit.app Y).cell =
-      adj.counit.app Y.loose.apex :=
-  (rfl)
+      adj.counit.app Y.loose.apex := by
+  dsimp only [mapPrelaxAdjunction]
+  rw [PrelaxAdjunction.ofPrelaxTightTrans_adj₁_counit (mapPrelax L) (mapPrelax R)
+    (mapPrelaxUnit adj) (mapPrelaxCounit adj) (mapPrelax_left_triangle₀ adj)
+    (mapPrelax_right_triangle₀ adj) (mapPrelax_left_triangle₁ adj)
+    (mapPrelax_right_triangle₁ adj), PrelaxTightTrans.toLooseArrowNatTrans_app]
+  exact mapPrelaxCounit_appLoose_hom adj Y.loose
 
 @[simp]
 theorem mapPrelaxAdjunction_unit {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) :
     (mapPrelaxAdjunction adj).unit =
       eqToHom (mapPrelax_id (C := C)).symm ≫ (mapNatTrans adj.unit).toPrelaxTightTrans ≫
-        eqToHom (mapPrelax_comp L R) := by
-  have happ (a : SpanDbl C) :
-      (mapNatTrans adj.unit).app a = (mapPrelaxAdjunction adj).unit.app a :=
-    InducedCategory.hom_ext <| by
-      rw [mapNatTrans_app_hom]
-      exact (mapPrelaxAdjunction_adj₀_unit_app_hom adj a).symm
-  have hm₁ {a b : SpanDbl C} (m : Loose a b) :
-      (mapPrelax (𝟭 C)).mapLoose m = (PrelaxDoubleFunctor.id (SpanDbl C)).mapLoose m := by
-    cases m; rfl
-  have hm₂ {a b : SpanDbl C} (m : Loose a b) :
-      (mapPrelax (L ⋙ R)).mapLoose m = ((mapPrelax L).comp (mapPrelax R)).mapLoose m := by
-    cases m; rfl
-  refine (PrelaxTightTrans.eqToHom_comp_comp_eqToHom
-    (mapPrelax_id (C := C)).symm (mapPrelax_comp L R)
-    (fun a ↦ heq_of_eq (happ a))
-    fun {a b} m ↦ cell_heq_of_hom_eq (hm₁ m) (hm₂ m) (happ a) (happ b) <|
-      (heq_of_eq (mapNatTrans_appLoose_hom adj.unit m)).trans
-        (heq_of_eq ((congrArg FramedHom.hom (PrelaxAdjunction.unit_appLoose _ m)).trans
-          ((cell_cast_hom _ _ _).trans
-            (mapPrelaxAdjunction_adj₁_unit_app_cell_hom adj ⟨a, b, m⟩)))).symm).symm
+        eqToHom (mapPrelax_comp L R) :=
+  PrelaxAdjunction.ofPrelaxTightTrans_unit (mapPrelax L) (mapPrelax R)
+    (mapPrelaxUnit adj) (mapPrelaxCounit adj) (mapPrelax_left_triangle₀ adj)
+    (mapPrelax_right_triangle₀ adj) (mapPrelax_left_triangle₁ adj)
+    (mapPrelax_right_triangle₁ adj)
 
 @[simp]
 theorem mapPrelaxAdjunction_counit {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) :
     (mapPrelaxAdjunction adj).counit =
       eqToHom (mapPrelax_comp R L).symm ≫ (mapNatTrans adj.counit).toPrelaxTightTrans ≫
-        eqToHom (mapPrelax_id (C := D)) := by
-  have happ (b : SpanDbl D) :
-      (mapNatTrans adj.counit).app b = (mapPrelaxAdjunction adj).counit.app b :=
-    InducedCategory.hom_ext <| by
-      rw [mapNatTrans_app_hom]
-      exact (mapPrelaxAdjunction_adj₀_counit_app_hom adj b).symm
-  have hn₁ {c d : SpanDbl D} (n : Loose c d) :
-      (mapPrelax (R ⋙ L)).mapLoose n = ((mapPrelax R).comp (mapPrelax L)).mapLoose n := by
-    cases n; rfl
-  have hn₂ {c d : SpanDbl D} (n : Loose c d) :
-      (mapPrelax (𝟭 D)).mapLoose n = (PrelaxDoubleFunctor.id (SpanDbl D)).mapLoose n := by
-    cases n; rfl
-  refine (PrelaxTightTrans.eqToHom_comp_comp_eqToHom
-    (mapPrelax_comp R L).symm (mapPrelax_id (C := D))
-    (fun b ↦ heq_of_eq (happ b))
-    fun {c d} n ↦ cell_heq_of_hom_eq (hn₁ n) (hn₂ n) (happ c) (happ d) <|
-      (heq_of_eq (mapNatTrans_appLoose_hom adj.counit n)).trans
-        (heq_of_eq ((congrArg FramedHom.hom (PrelaxAdjunction.counit_appLoose _ n)).trans
-          ((cell_cast_hom _ _ _).trans
-            (mapPrelaxAdjunction_adj₁_counit_app_cell_hom adj ⟨c, d, n⟩)))).symm).symm
+        eqToHom (mapPrelax_id (C := D)) :=
+  PrelaxAdjunction.ofPrelaxTightTrans_counit (mapPrelax L) (mapPrelax R)
+    (mapPrelaxUnit adj) (mapPrelaxCounit adj) (mapPrelax_left_triangle₀ adj)
+    (mapPrelax_right_triangle₀ adj) (mapPrelax_left_triangle₁ adj)
+    (mapPrelax_right_triangle₁ adj)
 
 private theorem mate_mapComp_left_aux {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
     [PreservesLimitsOfShape WalkingCospan R]
@@ -621,6 +462,28 @@ private theorem mate_mapComp_right_aux {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ 
     adj.left_triangle_components, Category.comp_id]
   rfl
 
+private theorem mateEquiv_symm_app_cell_hom {A B : Type*} [Category A] [Category B]
+    {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
+    {L₁ : A ⥤ B} {R₁ : B ⥤ A} (adj₁ : L₁ ⊣ R₁)
+    {G : A ⥤ LooseArrow (SpanDbl C)} {H : B ⥤ LooseArrow (SpanDbl D)}
+    (β : TwoSquare R₁ H G (mapPrelax R).mapLooseArrow) (x : A) :
+    (((mateEquiv adj₁ (mapPrelaxAdjunction adj).adj₁).symm β).app x).cell.hom =
+      L.map ((G.map (adj₁.unit.app x)).cell.hom ≫ (β.app (L₁.obj x)).cell.hom) ≫
+        adj.counit.app (H.obj (L₁.obj x)).loose.apex := by
+  have h :
+      ((mateEquiv adj₁ (mapPrelaxAdjunction adj).adj₁).symm β).app x =
+        (mapPrelax L).mapLooseArrow.map (G.map (adj₁.unit.app x)) ≫
+          (mapPrelax L).mapLooseArrow.map (β.app (L₁.obj x)) ≫
+          (mapPrelaxAdjunction adj).adj₁.counit.app (H.obj (L₁.obj x)) := by
+    simp only [mateEquiv_symm_apply, NatTrans.comp_app, Functor.whiskerLeft_app,
+      Functor.whiskerRight_app, Functor.leftUnitor_inv_app, Functor.rightUnitor_hom_app,
+      Functor.associator_hom_app, Functor.associator_inv_app, Functor.id_obj, Functor.comp_obj,
+      Functor.comp_map, CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id]
+  rw [h, LooseArrow.comp_cell, LooseArrow.comp_cell, vcomp_hom, vcomp_hom,
+    PrelaxDoubleFunctor.mapLooseArrow_map, PrelaxDoubleFunctor.mapLooseArrow_map]
+  simp only [mapPrelax_mapCell_hom, mapPrelaxAdjunction_adj₁_counit_app_cell_hom, L.map_comp]
+  exact (Category.assoc _ _ _).symm
+
 private theorem mateEquiv_mapUnitNatTrans_aux {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) :
     let : PreservesLimitsOfShape WalkingCospan R :=
       adj.rightAdjoint_preservesLimits.preservesLimitsOfShape
@@ -647,33 +510,16 @@ private theorem mateEquiv_mapUnitNatTrans_aux {L : C ⥤ D} {R : D ⥤ C} (adj :
       (mapPrelaxAdjunction adj) a).symm
   refine LooseArrow.Hom.ext' hleft hright
     (cell_heq_of_hom_eq rfl rfl hleft hright (heq_of_eq ?_))
-  have hu :
-      ((mapPrelax L).mapCell (unitCell ((mapPrelaxAdjunction adj).adj₀.unit.app a))).hom =
-        L.map (adj.unit.app a.of) :=
-    (mapPrelax_mapCell_hom L _).trans
-      (congrArg L.map ((unitCell_hom _).trans (mapPrelaxAdjunction_adj₀_unit_app_hom adj a)))
-  have hm :
-      ((mapPrelax L).mapLooseArrow.map (((mapPrelax L).toFunctor.whiskerLeft
-        (mapPseudo R).toLax.mapUnitNatTrans).app a)).cell.hom = 𝟙 _ := by
-    erw [PrelaxDoubleFunctor.mapLooseArrow_map, Functor.whiskerLeft_app,
-      LaxDoubleFunctor.mapUnitNatTrans_app, PseudoDoubleFunctor.toLax_mapUnit]
-    dsimp only
-    erw [mapPrelax_mapCell_hom, mapPseudo_mapUnit_hom_hom]
-    exact L.map_id _
+  have hmate := mateEquiv_symm_app_cell_hom adj (mapPrelaxAdjunction adj).adj₀
+    (G := unit (SpanDbl C)) (H := unit (SpanDbl D)) (mapPseudo R).toLax.mapUnitNatTrans a
+  rw [PseudoDoubleCategory.unit_map, unitCell_hom, mapPrelaxAdjunction_adj₀_unit_app_hom,
+    LaxDoubleFunctor.mapUnitNatTrans_app, PseudoDoubleFunctor.toLax_mapUnit,
+    mapPseudo_mapUnit_hom_hom] at hmate
   rw [OplaxDoubleFunctor.mapUnitNatTrans_app, mapOplax_mapUnit_hom]
-  refine Eq.symm ?_
-  conv_lhs =>
-    erw [mateEquiv_symm_apply]
-    simp +instances only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app,
-      Functor.leftUnitor_inv_app, Functor.rightUnitor_hom_app, Functor.associator_hom_app,
-      Functor.associator_inv_app, LooseArrow.comp_cell, vcomp_hom]
-    erw [Functor.comp_map, PseudoDoubleCategory.unit_map,
-      PrelaxDoubleFunctor.mapLooseArrow_map]
-    dsimp only
-    erw [hu, hm, mapPrelaxAdjunction_adj₁_counit_app_cell_hom]
-    repeat (first | erw [LooseArrow.id_cell] | erw [mapPrelax_mapCell_hom] |
-      erw [cellId_hom] | erw [L.map_id] | erw [Category.id_comp] | erw [Category.comp_id])
-  exact adj.left_triangle_components a.of
+  exact (hmate.trans
+    ((congrArg (fun k ↦ L.map k ≫ adj.counit.app (L.obj a.of))
+        (Category.comp_id (adj.unit.app a.of))).trans
+      (adj.left_triangle_components a.of))).symm
 
 private theorem mateEquiv_mapCompNatTrans_cell_hom {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
     [PreservesLimitsOfShape WalkingCospan R] (X : LooseArrow.ComposablePair (SpanDbl C)) :
@@ -686,23 +532,12 @@ private theorem mateEquiv_mapCompNatTrans_cell_hom {L : C ⥤ D} {R : D ⥤ C} (
           ((mapOplax L).mapLoose X.sndLoose)).hom) ≫
         adj.counit.app
           (((mapPrelax L).mapComposablePair ⋙ hcompFunctor (SpanDbl D)).obj X).loose.apex := by
-  conv_lhs =>
-    erw [mateEquiv_symm_apply]
-    simp +instances only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app,
-      Functor.leftUnitor_inv_app, Functor.rightUnitor_hom_app, Functor.associator_hom_app,
-      Functor.associator_inv_app, LooseArrow.comp_cell, vcomp_hom]
-    erw [Functor.comp_map, hcompFunctor_map, PrelaxAdjunction.adjPair_unit_app,
-      PrelaxDoubleFunctor.mapLooseArrow_map]
-    dsimp only
-    erw [Functor.whiskerLeft_app, LaxDoubleFunctor.mapCompNatTrans_app,
-      PrelaxDoubleFunctor.mapLooseArrow_map]
-    dsimp only
-    erw [PseudoDoubleFunctor.toLax_mapComp, mapPrelaxAdjunction_adj₁_counit_app_cell_hom]
-    repeat (first | erw [LooseArrow.id_cell] | erw [mapPrelax_mapCell_hom] |
-      erw [cellId_hom] | erw [L.map_id] | erw [Category.id_comp] | erw [Category.comp_id])
-    dsimp only
-    erw [← Category.assoc, ← L.map_comp]
-  rfl
+  have hmate := mateEquiv_symm_app_cell_hom adj (mapPrelaxAdjunction adj).adjPair
+    (G := hcompFunctor (SpanDbl C)) (H := hcompFunctor (SpanDbl D))
+    (mapPseudo R).toLax.mapCompNatTrans X
+  rw [hcompFunctor_map, PrelaxAdjunction.adjPair_unit_app,
+    LaxDoubleFunctor.mapCompNatTrans_app, PseudoDoubleFunctor.toLax_mapComp] at hmate
+  exact hmate
 
 private theorem mateEquiv_mapCompNatTrans_aux {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) :
     let : PreservesLimitsOfShape WalkingCospan R :=
@@ -881,6 +716,20 @@ theorem toOplaxLax_mapPseudoAdjunction_heq {L : C ⥤ D} {R : D ⥤ C} (adj : L 
   · rw [Bicategory.Adjunction.toOplaxLax_adj₁, toLooseArrow_mapPseudoAdjunction,
       mapOplaxLaxAdjunction_toPrelaxAdjunction]
 
+private theorem tightTransToOplax_mapPseudoNatTrans_heq {A B : Type u} [Category.{v} A]
+    [Category.{v} B] [HasPullbacks A] [HasPullbacks B] {F G : A ⥤ B}
+    [PreservesLimitsOfShape WalkingCospan F] [PreservesLimitsOfShape WalkingCospan G]
+    (α : F ⟶ G) :
+    HEq (PseudoDoubleFunctor.tightTransToOplax (mapPseudoNatTrans α)) (mapNatTrans α) := by
+  have hHeq : ∀ {F₁ F₂ G₁ G₂ : OplaxDoubleFunctor (SpanDbl A) (SpanDbl B)}
+      (_ : F₁ = F₂) (_ : G₁ = G₂) {τ : OplaxTightTrans F₁ G₁} {σ : OplaxTightTrans F₂ G₂},
+      HEq τ.toPrelaxTightTrans σ.toPrelaxTightTrans → HEq τ σ := by
+    rintro _ _ _ _ rfl rfl τ σ h
+    exact heq_of_eq (OplaxTightTrans.ext_toPrelax (eq_of_heq h))
+  exact hHeq (mapPseudo_toOplax F) (mapPseudo_toOplax G)
+    (heq_of_eq ((PseudoDoubleFunctor.tightTransToOplax_toPrelaxTightTrans _).trans
+      (mapPseudoNatTrans_toPrelaxTightTrans α)))
+
 /-- Viewing `mapPseudoAdjunction adj` in `DblCatOplax` via `DblCat.toOplax` agrees
 heterogeneously with `mapOplaxAdjunction adj`. -/
 theorem toOplax_mapAdjunction_mapPseudoAdjunction_heq {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
@@ -891,49 +740,39 @@ theorem toOplax_mapAdjunction_mapPseudoAdjunction_heq {L : C ⥤ D} {R : D ⥤ C
     adj.rightAdjoint_preservesLimits.preservesLimitsOfShape
   have hL : (mapPseudo L).toOplax = mapOplax L := mapPseudo_toOplax L
   have hR : (mapPseudo R).toOplax = mapOplax R := mapPseudo_toOplax R
-  have htoComp : ∀ {D' E' : DblCatOplax.{u, v, max u v, v}} {F G H : D' ⟶ E'}
-      (τ : F ⟶ G) (σ : G ⟶ H),
-      (@CategoryStruct.comp (D' ⟶ E') (Bicategory.homCategory D' E').toCategoryStruct F G H
-        τ σ).toPrelaxTightTrans =
-        @CategoryStruct.comp (PrelaxDoubleFunctor D' E') _ _ _ _
-          τ.toPrelaxTightTrans σ.toPrelaxTightTrans :=
-    fun τ σ ↦ OplaxTightTrans.comp_toPrelaxTightTrans τ σ
-  have htoEq : ∀ {D' E' : DblCatOplax.{u, v, max u v, v}} {F G : D' ⟶ E'} (h : F = G),
-      (@eqToHom (D' ⟶ E') (Bicategory.homCategory D' E').toCategoryStruct
-        F G h).toPrelaxTightTrans =
-        eqToHom (congrArg OplaxDoubleFunctor.toPrelaxDoubleFunctor h) := by
-    rintro D' E' F _ rfl; exact OplaxTightTrans.eqToHom_toPrelaxTightTrans rfl
-  have hHeq : ∀ {D' : DblCatOplax.{u, v, max u v, v}} {F₁ F₂ G₁ G₂ : D' ⟶ D'}
-      (hF : F₁ = F₂) (hG : G₁ = G₂) {τ : F₁ ⟶ G₁} {σ : F₂ ⟶ G₂},
-      eqToHom (congrArg OplaxDoubleFunctor.toPrelaxDoubleFunctor hF.symm) ≫
-        τ.toPrelaxTightTrans ≫
-        eqToHom (congrArg OplaxDoubleFunctor.toPrelaxDoubleFunctor hG) =
-      σ.toPrelaxTightTrans → HEq τ σ := by
-    rintro D' _ _ _ _ rfl rfl τ σ h
-    simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at h
-    exact heq_of_eq (OplaxTightTrans.ext_toPrelax h)
+  have hToOplax : ∀ {D' E' : DblCat.{u, v, max u v, v}} {F₁ F₂ G₁ G₂ : D' ⟶ E'}
+      (_ : F₁ = F₂) (_ : G₁ = G₂) {τ : F₁ ⟶ G₁} {σ : F₂ ⟶ G₂},
+      HEq τ σ → HEq (PseudoDoubleFunctor.tightTransToOplax τ)
+        (PseudoDoubleFunctor.tightTransToOplax σ) := by
+    rintro D' E' _ _ _ _ rfl rfl τ σ h; cases eq_of_heq h; exact HEq.rfl
   refine (Bicategory.Adjunction.heq_iff_unit_counit rfl rfl (heq_of_eq hL) (heq_of_eq hR) _ _).2 ?_
   constructor
-  all_goals
-    first
-    | refine hHeq rfl (congrArg₂ OplaxDoubleFunctor.comp hL hR) ?_
-      rw [StrictPseudofunctor.mapAdjunction_unit', mapOplaxAdjunction_unit,
-        DblCat.toOplax_map₂, mapPseudoAdjunction_unit]
-    | refine hHeq (congrArg₂ OplaxDoubleFunctor.comp hR hL) rfl ?_
-      rw [StrictPseudofunctor.mapAdjunction_counit', mapOplaxAdjunction_counit,
-        DblCat.toOplax_map₂, mapPseudoAdjunction_counit]
-    erw [htoComp, htoComp, htoEq, htoEq,
-      PseudoDoubleFunctor.tightTransToOplax_toPrelaxTightTrans,
-      PseudoDoubleFunctor.comp_toPrelaxTightTrans, PseudoDoubleFunctor.comp_toPrelaxTightTrans,
-      PseudoDoubleFunctor.eqToHom_toPrelaxTightTrans,
-      PseudoDoubleFunctor.eqToHom_toPrelaxTightTrans,
-      mapPseudoNatTrans_toPrelaxTightTrans,
-      OplaxTightTrans.comp_toPrelaxTightTrans, OplaxTightTrans.comp_toPrelaxTightTrans,
-      OplaxTightTrans.eqToHom_toPrelaxTightTrans, OplaxTightTrans.eqToHom_toPrelaxTightTrans]
-    repeat erw [Category.assoc]
-    repeat erw [eqToHom_trans]
-    repeat (conv_lhs => erw [← Category.assoc, eqToHom_trans])
-    rfl
+  · have h1 : HEq (DblCat.toOplax.mapAdjunction (mapPseudoAdjunction adj)).unit
+        (PseudoDoubleFunctor.tightTransToOplax (mapPseudoAdjunction adj).unit) := by
+      rw [StrictPseudofunctor.mapAdjunction_unit', DblCat.toOplax_map₂]
+      exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+    have h2 : HEq (mapPseudoAdjunction adj).unit (mapPseudoNatTrans adj.unit) := by
+      rw [mapPseudoAdjunction_unit]
+      exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+    have h4 : HEq (mapNatTrans adj.unit) (mapOplaxAdjunction adj).unit := by
+      rw [mapOplaxAdjunction_unit]
+      exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm
+    exact h1.trans <|
+      (hToOplax (mapPseudo_id (C := C)).symm (mapPseudo_comp L R).symm h2).trans <|
+      (tightTransToOplax_mapPseudoNatTrans_heq adj.unit).trans h4
+  · have h1 : HEq (DblCat.toOplax.mapAdjunction (mapPseudoAdjunction adj)).counit
+        (PseudoDoubleFunctor.tightTransToOplax (mapPseudoAdjunction adj).counit) := by
+      rw [StrictPseudofunctor.mapAdjunction_counit', DblCat.toOplax_map₂]
+      exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+    have h2 : HEq (mapPseudoAdjunction adj).counit (mapPseudoNatTrans adj.counit) := by
+      rw [mapPseudoAdjunction_counit]
+      exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+    have h4 : HEq (mapNatTrans adj.counit) (mapOplaxAdjunction adj).counit := by
+      rw [mapOplaxAdjunction_counit]
+      exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm
+    exact h1.trans <|
+      (hToOplax (mapPseudo_comp R L).symm (mapPseudo_id (C := D)).symm h2).trans <|
+      (tightTransToOplax_mapPseudoNatTrans_heq adj.counit).trans h4
 
 end PseudoAdjunction
 
