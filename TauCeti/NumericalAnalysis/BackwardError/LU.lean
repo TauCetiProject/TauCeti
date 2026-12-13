@@ -14,7 +14,8 @@ import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 
 Computed LU factors `L̂`, `Û` of an `m × n` matrix `A`, `n ≤ m`, by Doolittle's formulas with the
 inner sums in any order, satisfy `|L̂ Û - A| ≤ γₙ |L̂| |Û|` entrywise. All variants of Gaussian
-elimination perform the same operations up to the order of the inner sums, so this covers them.
+elimination without pivoting perform the same operations up to the order of the inner sums, so
+this covers them; with pivoting it applies to the row-permuted matrix.
 Each entry of `L̂ Û - A` is the error of one computed residual (`IsComputedResidual`) or residual
 quotient (`IsComputedResidualQuotient`).
 

@@ -42,6 +42,10 @@ backward error of the sum.
   `y (1 + θ₀) = c - ∑ aᵢ bᵢ (1 + θᵢ)` with all `|θ| ≤ γ_k`.
 * `TauCeti.IsComputedResidualQuotient.exists_eq`: for `(k + 1) u < 1` and `d ≠ 0`,
   `d y (1 + θ₀) = c - ∑ aᵢ bᵢ (1 + θᵢ)` with all `|θ| ≤ γ_(k+1)`.
+* `TauCeti.abs_sum_add_sub_le`: from `y (1 + θ₀) = c - ∑ aᵢ bᵢ (1 + θᵢ)` with all `|θ| ≤ g`,
+  the residual bound `|∑ aᵢ bᵢ + y - c| ≤ g (∑ |aᵢ| |bᵢ| + |y|)`.
+* `TauCeti.abs_sum_mul_sub_le`: the same bound when `y` is the last product `aₖ bₖ` of a sum
+  whose products vanish beyond `k`, `|∑ aᵢ bᵢ - c| ≤ g ∑ |aᵢ| |bᵢ|`.
 
 ## References
 
@@ -161,7 +165,7 @@ theorem IsComputedResidualQuotient.exists_eq {rnd : ℝ → ℝ} {u c d y : ℝ}
 
 /-- If `y (1 + θ₀) = c - ∑ aₚ bₚ (1 + θₚ)` with all `|θ| ≤ g`, then
 `|∑ aₚ bₚ + y - c| ≤ g (∑ |aₚ| |bₚ| + |y|)`. -/
-theorem abs_sum_add_sub_le {k : ℕ} {a b θ : Fin k → ℝ} {c y θ₀ g : ℝ}
+theorem abs_sum_add_sub_le {ι : Type*} [Fintype ι] {a b θ : ι → ℝ} {c y θ₀ g : ℝ}
     (hθ₀ : |θ₀| ≤ g) (hθ : ∀ p, |θ p| ≤ g)
     (heq : y * (1 + θ₀) = c - ∑ p, a p * b p * (1 + θ p)) :
     |∑ p, a p * b p + y - c| ≤ g * (∑ p, |a p| * |b p| + |y|) := by
