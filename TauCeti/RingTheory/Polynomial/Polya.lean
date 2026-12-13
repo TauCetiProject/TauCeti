@@ -8,12 +8,11 @@ module
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.Polynomial.GaussLemma
-import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Data.Nat.Choose.Cast
-import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
+import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Nat.Choose.Sum
 import TauCeti.Data.Nat.Factorial.BigOperators
 import TauCeti.RingTheory.Polynomial.Primitive
 
@@ -98,26 +97,15 @@ theorem sum_inv_prod_natAbs_sub_le {K : Type*} [Field K] [LinearOrder K] [IsStri
     {s : Finset ℤ} {k : ℕ} (hs : #s = k + 1) :
     ∑ i ∈ s, ((∏ j ∈ s.erase i, (i - j).natAbs : ℕ) : K)⁻¹ ≤ 2 ^ k / k.factorial := by
   classical
-  -- the rank `r i` of `i ∈ s` is the number of points of `s` below `i`; it is a bijection from
-  -- `s` onto `{0, …, k}`, and bounds the weight of `i` by `1 / (r! (k - r)!)`
-  set r : ℤ → ℕ := fun i ↦ #(s.filter (· < i))
-  have hr_lt (i : ℤ) (hi : i ∈ s) : r i < k + 1 :=
-    hs ▸ card_lt_card (filter_ssubset.2 ⟨i, hi, lt_irrefl i⟩)
-  have hr_strict {i i' : ℤ} (hi : i ∈ s) (h : i < i') : r i < r i' := by
-    refine card_lt_card ((ssubset_iff_of_subset fun j hj ↦ ?_).2 ⟨i, ?_, ?_⟩)
-    · exact mem_filter.2 ⟨(mem_filter.1 hj).1, (mem_filter.1 hj).2.trans h⟩
-    · exact mem_filter.2 ⟨hi, h⟩
-    · exact fun hi' ↦ lt_irrefl i (mem_filter.1 hi').2
-  have hinj : Set.InjOn r s := by
-    intro i hi i' hi' h
-    rcases lt_trichotomy i i' with hlt | heq | hgt
-    · exact absurd h (hr_strict hi hlt).ne
-    · exact heq
-    · exact absurd h (hr_strict hi' hgt).ne'
+  -- the rank `r i` of `i ∈ s` is the number of points of `s` below `i`, its position in the
+  -- decreasing order of `OrderDual.toDual`; it is a bijection from `s` onto `{0, …, k}`, and
+  -- bounds the weight of `i` by `1 / (r! (k - r)!)`
+  set r : ℤ → ℕ := fun i ↦ #{c ∈ s | OrderDual.toDual i < OrderDual.toDual c}
+  have hinj : Set.InjOn r s := injOn_card_filter_apply_lt OrderDual.toDual.injective.injOn
   have himage : s.image r = range (k + 1) := by
     refine eq_of_subset_of_card_le (fun a ha ↦ ?_) ?_
     · obtain ⟨i, hi, rfl⟩ := mem_image.1 ha
-      exact mem_range.2 (hr_lt i hi)
+      exact mem_range.2 (hs ▸ card_filter_apply_lt_lt_card hi)
     · rw [card_image_of_injOn hinj, hs, card_range]
   calc ∑ i ∈ s, ((∏ j ∈ s.erase i, (i - j).natAbs : ℕ) : K)⁻¹
       ≤ ∑ i ∈ s, (((r i).factorial * (k - r i).factorial : ℕ) : K)⁻¹ :=
@@ -125,14 +113,9 @@ theorem sum_inv_prod_natAbs_sub_le {K : Type*} [Field K] [LinearOrder K] [IsStri
           (by exact_mod_cast factorial_mul_factorial_le_prod_natAbs_sub hs hi)
     _ = ∑ a ∈ range (k + 1), ((a.factorial * (k - a).factorial : ℕ) : K)⁻¹ := by
         rw [← himage, sum_image hinj]
-    _ = ∑ a ∈ range (k + 1), (k.choose a : K) / k.factorial := by
-        refine sum_congr rfl fun a ha ↦ ?_
-        rw [Nat.cast_choose K (Nat.lt_succ_iff.1 (mem_range.1 ha))]
-        push_cast
-        field_simp
     _ = 2 ^ k / k.factorial := by
-        rw [← Finset.sum_div]
-        exact_mod_cast congrArg (fun n : ℕ ↦ (n : K) / k.factorial) (Nat.sum_range_choose k)
+        simpa only [Nat.cast_mul, one_div] using
+          Nat.sum_range_one_div_factorial_mul_factorial (K := K) k
 
 /-- **Pólya's lemma** (Prasolov, Lemma in the proof of Theorem 2.2.8, p. 58): a nonzero integer
 polynomial of degree `k` takes, at some point of any set of `k + 1` integers, a value of absolute
@@ -214,17 +197,18 @@ theorem irreducible_of_abs_eval_lt {f : ℤ[X]} (hn : 0 < f.natDegree) {s : Fins
   -- the factor `c` of larger degree `k ≥ ⌈n/2⌉` contradicts Pólya's lemma at the points of `s`
   obtain ⟨c, hcf, hc0, hk, hkn⟩ : ∃ c : ℤ[X], c ∣ f ∧ c ≠ 0 ∧
       (f.natDegree + 1) / 2 ≤ c.natDegree ∧ c.natDegree < f.natDegree := by
-    have hdvd : f.primPart ∣ f := ⟨C f.content, by rw [mul_comm]; exact eq_C_content_mul_primPart f⟩
     rcases le_total b.natDegree a.natDegree with hle | hle
-    · exact ⟨a, (Dvd.intro b hab.symm).trans hdvd, left_ne_zero_of_mul hab0, by omega, by omega⟩
-    · exact ⟨b, (Dvd.intro_left a hab.symm).trans hdvd, right_ne_zero_of_mul hab0, by omega,
-        by omega⟩
+    · exact ⟨a, (Dvd.intro b hab.symm).trans (primPart_dvd f), left_ne_zero_of_mul hab0,
+        by omega, by omega⟩
+    · exact ⟨b, (Dvd.intro_left a hab.symm).trans (primPart_dvd f), right_ne_zero_of_mul hab0,
+        by omega, by omega⟩
   obtain ⟨d, hd, hle⟩ := exists_factorial_div_two_pow_le_abs_eval_of_dvd hcf hc0 (hs ▸ hkn) hs0
   -- `m!/2ᵐ ≤ k!/2ᵏ` for `1 ≤ m ≤ k`, since `m! 2^(k - m) ≤ m! (m + 1)^(k - m) ≤ k!`
   set m := (f.natDegree + 1) / 2
   have hmono : (m.factorial : ℚ) / 2 ^ m ≤ c.natDegree.factorial / 2 ^ c.natDegree := by
+    have htwo : 2 ≤ m + 1 := by omega
     have hfac : m.factorial * 2 ^ (c.natDegree - m) ≤ c.natDegree.factorial := by
-      refine le_trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (show 2 ≤ m + 1 by omega) _)) ?_
+      refine le_trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left htwo _)) ?_
       simpa [Nat.add_sub_cancel' hk] using Nat.factorial_mul_pow_le_factorial (m := m)
         (n := c.natDegree - m)
     rw [div_le_div_iff₀ (by positivity) (by positivity), ← Nat.add_sub_cancel' hk, pow_add]
