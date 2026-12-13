@@ -25,7 +25,7 @@ group `Γ = H(ℤ) × ℤ` (`TauCeti.KodairaThurston.DeckGroup`) by
 left multiplication on the first three coordinates and translation on the last. The action is
 free and properly discontinuous, and each element acts by an affine map, whose linear part is the
 shear `(x, y, z, t) ↦ (x, y, z + a y, t)` (`TauCeti.KodairaThurston.Cover.shear`). So
-`TauCeti.instIsManifoldQuotient` makes the orbit space `TauCeti.KodairaThurston` an analytic
+`MulAction.instIsManifoldQuotient` makes the orbit space `TauCeti.KodairaThurston` an analytic
 manifold modelled on `ℝ⁴`, and the projection `TauCeti.KodairaThurston.mk` is an analytic local
 diffeomorphism. The orbit space is Hausdorff, second countable and compact: every orbit meets the
 half-open unit cube (`TauCeti.KodairaThurston.Cover.exists_smul_mem_Ico`).

@@ -593,7 +593,7 @@ theorem ofFinsupp_single [AddMonoid R] (h : H) (r : R) :
     ofFinsupp (N := N) (Finsupp.single h r) = single h r := by
   classical
   ext g
-  rw [coeff_ofFinsupp, coeff_single, Finsupp.single_eq_pi_single]
+  rw [coeff_ofFinsupp, coeff_single, Finsupp.coe_single]
 
 end Single
 

@@ -41,7 +41,8 @@ results go up only.
 ## Main definitions
 
 * `TauCeti.scaleGL d`: the diagonal element `!![d, 0; 0, 1]` of `GL(2, ℝ)`, a value of
-  `TauCeti.diagGL` (from `TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale`).
+  `Matrix.GeneralLinearGroup.diagonal` (from
+  `TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale`).
 * `TauCeti.conjScale`: the entry rearrangement `(a, b; d c, e) ↦ (a, d b; c, e)` on an integral
   matrix whose lower-left entry is `d * c`, realizing conjugation by `diag(d, 1)` when `d ≠ 0`
   (from `Degeneracy.ConjScale`).

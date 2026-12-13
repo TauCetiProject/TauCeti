@@ -15,7 +15,10 @@ the first nonzero sign of a second list decide whether concatenation creates one
 extra variation at the junction (`List.signVariations_append`). Consequences are
 invariance under reversal and splitting the count at any nonzero entry. Finally,
 scaling every entry by a nonzero element of an ordered ring, or a list of signs by a nonzero
-sign, preserves the count.
+sign, preserves the count, and a list of nonnegative entries has no variation.
+
+The number of sign variations is even exactly when `firstSign` and `lastSign` agree
+(`List.even_signVariations_iff_firstSign_eq_lastSign`).
 
 These are the append and scaling laws for variations of sign sequences used in
 the Sturm and Descartes counting arguments; see Basu–Pollack–Roy, *Algorithms
@@ -86,6 +89,32 @@ theorem signVariations_eq_zero_of_forall_eq_zero {l : List R} (h : ∀ x ∈ l, 
     signVariations l = 0 := by
   rw [← signVariations_filter_ne_zero, filter_eq_nil_iff.2 (by simpa), signVariations_nil]
 
+/-- A list whose entries are all nonnegative does not lead with a negative sign. -/
+theorem firstSign_ne_neg_one_of_forall_nonneg {l : List R} (h : ∀ x ∈ l, 0 ≤ x) :
+    firstSign l ≠ -1 := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rcases eq_or_ne a 0 with rfl | ha
+    · simpa using ih fun x hx ↦ h x (mem_cons_of_mem 0 hx)
+    · rw [firstSign_cons_of_ne_zero l ha, ne_eq, sign_eq_neg_one_iff, not_lt]
+      exact h a mem_cons_self
+
+/-- A list whose entries are all nonnegative has no sign variations. -/
+theorem signVariations_eq_zero_of_forall_nonneg {l : List R} (h : ∀ x ∈ l, 0 ≤ x) :
+    signVariations l = 0 := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    have hl : ∀ x ∈ l, 0 ≤ x := fun x hx ↦ h x (mem_cons_of_mem a hx)
+    rw [signVariations_cons, ih hl, add_zero, ite_eq_right_iff]
+    intro hst
+    -- A nonnegative head has sign `0` or `1`; neither multiplies `firstSign l ≠ -1` into `-1`.
+    rcases (h a mem_cons_self).eq_or_lt with rfl | ha
+    · simp at hst
+    · rw [sign_pos ha, one_mul] at hst
+      exact absurd hst (firstSign_ne_neg_one_of_forall_nonneg hl)
+
 /-- The sign of the last nonzero entry of a list, or `0` if every entry is zero. -/
 def lastSign (l : List R) : SignType :=
   firstSign l.reverse
@@ -153,12 +182,45 @@ theorem signVariations_reverse (l : List R) :
     simp [signVariations_append, signVariations_cons, ih, mul_comm]
     omega
 
+/-- A list has an even number of sign variations exactly when its first and last nonzero entries
+have the same sign. A list without nonzero entries has no variations, and both signs are `0`. -/
+theorem even_signVariations_iff_firstSign_eq_lastSign (l : List R) :
+    Even l.signVariations ↔ l.firstSign = l.lastSign := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [signVariations_cons, lastSign_cons]
+    rcases eq_or_ne a 0 with rfl | ha
+    · by_cases hl : lastSign l = 0 <;> simp [hl, ih]
+    rw [firstSign_cons_of_ne_zero _ ha]
+    by_cases hl : lastSign l = 0
+    · have h0 : firstSign l = 0 := lastSign_eq_zero_iff_firstSign_eq_zero.mp hl
+      simp [hl, h0, signVariations_eq_zero_of_forall_eq_zero (firstSign_eq_zero_iff.mp h0)]
+    have h0 : firstSign l ≠ 0 := lastSign_eq_zero_iff_firstSign_eq_zero.not.mp hl
+    simp only [hl, ↓reduceIte]
+    rw [Nat.even_add, ih]
+    -- Only the three nonzero signs `sign a`, `firstSign l` and `lastSign l` matter.
+    have hs : SignType.sign a ≠ 0 := sign_ne_zero.mpr ha
+    generalize SignType.sign a = s at hs ⊢
+    generalize firstSign l = t at h0 ⊢
+    generalize lastSign l = u at hl ⊢
+    cases s <;> cases t <;> cases u <;> simp_all
+
 /-- The sign variations of a list split at any nonzero entry. -/
 theorem signVariations_append_cons_of_ne_zero (l₁ l₂ : List R) {a : R} (ha : a ≠ 0) :
     signVariations (l₁ ++ a :: l₂) =
       signVariations (l₁ ++ [a]) + signVariations (a :: l₂) := by
   rw [signVariations_append, signVariations_append, firstSign_cons_of_ne_zero _ ha,
     firstSign_singleton, signVariations_singleton, add_zero]
+
+/-- A run of zero entries at the end of a list does not change its sign variations. -/
+@[simp]
+theorem signVariations_append_replicate_zero (l : List R) (n : ℕ) :
+    signVariations (l ++ replicate n 0) = signVariations l := by
+  have h : ∀ x ∈ replicate n (0 : R), x = 0 := fun _ hx ↦ eq_of_mem_replicate hx
+  rw [signVariations_append, signVariations_eq_zero_of_forall_eq_zero h,
+    firstSign_eq_zero_iff.mpr h]
+  simp
 
 end List
 

@@ -71,7 +71,7 @@ private theorem forall_mem_iff_coe_mem_orderIdeal_iff (hD : D % 4 = 0 ∨ D % 4 
         Ideal.span {(N : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D),
           ω - (r : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)} := by
   rw [(QuadraticOrder.equivToSubalgebra D hD).surjective.forall, Ideal.ext_iff]
-  simp only [Ideal.mem_comap, mem_span_natCast_omega_sub_iff hr,
+  simp only [Ideal.mem_comap, RingHom.coe_coe, mem_span_natCast_omega_sub_iff hr,
     coe_equivToSubalgebra_mem_orderIdeal_iff hD f hf, ha, hrf]
 
 /-- **The ideals of cyclic quotient are the form ideals with leading coefficient `N`.** An ideal
@@ -88,9 +88,12 @@ theorem nonempty_quotient_ringEquiv_zmod_iff_exists_orderIdeal (hD : D % 4 = 0 �
   rw [QuadraticAlgebra.discr_def] at h4
   let eI : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D ⧸ I.comap e ≃+*
       QuadraticOrder.toSubalgebra D hD ⧸ I :=
-    Ideal.quotientEquiv _ I e.toRingEquiv (Ideal.map_comap_of_surjective _ e.surjective I).symm
+    Ideal.quotientEquiv _ I e.toRingEquiv (by
+      rw [AlgEquiv.toRingEquiv_toRingHom]
+      exact (Ideal.map_comap_of_surjective _ e.surjective I).symm)
   have hI : Nonempty (QuadraticOrder.toSubalgebra D hD ⧸ I ≃+* ZMod N) ↔
-      Nonempty (QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D ⧸ I.comap e ≃+* ZMod N) :=
+      Nonempty (QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D ⧸
+        I.comap (e : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D →+* _) ≃+* ZMod N) :=
     ⟨fun ⟨φ⟩ ↦ ⟨eI.trans φ⟩, fun ⟨φ⟩ ↦ ⟨eI.symm.trans φ⟩⟩
   rw [hI, QuadraticAlgebra.nonempty_quotient_ringEquiv_zmod_iff]
   constructor

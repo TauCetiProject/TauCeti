@@ -36,6 +36,8 @@ into `I • ⊤` (`Submodule.map_mem_smul_top`).
 
 ## Main results
 
+* `LinearMap.subtype_comp_submoduleMap`: the map to the image commutes with the inclusions
+  of the submodule and its image.
 * `LinearMap.submoduleComapOrderIsoOfSurjective`: submodule correspondence along a surjection.
 * `Submodule.comap_sup_eq_of_le_range`, `Submodule.comap_sup_of_surjective`: inverse image
   preserves binary suprema when one submodule lies in the range, in particular along a surjection.
@@ -173,6 +175,15 @@ theorem inf_restrictScalars_eq_map_comap {R S M : Type*} [Semiring R] [Semiring 
 end Submodule
 
 namespace LinearMap
+
+/-- For a semilinear map over a surjective scalar homomorphism, restricting to a submodule
+and then including its image in the target agrees with precomposing by the submodule inclusion. -/
+theorem subtype_comp_submoduleMap {R S M N : Type*} [Semiring R] [Semiring S]
+    [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module S N]
+    {σ : R →+* S} [RingHomSurjective σ] (f : M →ₛₗ[σ] N) (p : Submodule R M) :
+    (p.map f).subtype.comp (f.submoduleMap p) = f.comp p.subtype := by
+  ext x
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.submoduleMap_coe_apply]
 
 section Correspondence
 

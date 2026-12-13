@@ -30,6 +30,7 @@ relations up to `B`. Reversing the order gives the same for increasing families 
 * `TauCeti.hasNoSmallRelations_iff`, `TauCeti.HasNoSmallRelations.eq`: the characterization of
   the predicate by vectors `α, β` and its use to conclude `α = β`.
 * `TauCeti.HasNoSmallRelations.mono`: the predicate passes to smaller bounds.
+* `TauCeti.HasNoSmallRelations.injective`: up to a positive bound, the family is injective.
 * `TauCeti.hasNoSmallRelations_comp_iff`: it is invariant under composition with an injective
   additive homomorphism; `TauCeti.hasNoSmallRelations_neg_iff` is the case of negation.
 * `TauCeti.hasNoSmallRelations_add_const_iff`: it is invariant under translation.
@@ -50,6 +51,8 @@ lexicographic comparison follows `New.hasNoSmallRelations_of_lacunary` of
 `TauCeti.hasNoSmallRelations_neg_sum_Ioo` is the gap-condition core of
 `New.hasNoSmallRelations_of_rapid_decrease` of `Lib/GaloisRep/WeightCongruence` there, which
 specializes it to the multiplicities `(n + 1) ^ (4 * (n - h))`.
+`TauCeti.HasNoSmallRelations.injective` is `New.HasNoSmallRelations.injective` of
+`Lib/GaloisRep/KillingPolynomials` there, for any positive bound.
 -/
 
 public section
@@ -83,6 +86,13 @@ theorem HasNoSmallRelations.eq [AddCommMonoid M] {B : ℕ} {e : ι → M}
 theorem HasNoSmallRelations.mono [AddCommMonoid M] {B B' : ℕ} {e : ι → M}
     (he : HasNoSmallRelations B e) (h : B' ≤ B) : HasNoSmallRelations B' e :=
   hasNoSmallRelations_iff.2 fun _ _ hdeg hB ↦ he.eq hdeg (hB.trans h)
+
+/-- A family with no small relations up to a positive bound is injective: compare the vectors
+`single i 1` and `single j 1` of degree `1`. -/
+theorem HasNoSmallRelations.injective [AddCommMonoid M] {B : ℕ} {e : ι → M}
+    (he : HasNoSmallRelations B e) (hB : 1 ≤ B) : Function.Injective e := fun i j h ↦
+  Finsupp.single_left_injective one_ne_zero <| he.eq (by simp) (by simpa using hB)
+    (by simpa [Finsupp.weight_single] using h)
 
 /-- Having no small relations is invariant under composition with an injective additive
 homomorphism. -/
