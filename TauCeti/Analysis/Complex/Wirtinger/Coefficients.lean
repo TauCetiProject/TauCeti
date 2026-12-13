@@ -28,8 +28,9 @@ Every real-linear map of the plane is `z ↦ a z + b conj z`
   the coefficients are the values at `1` of the complex-linear and complex-antilinear parts of `L`.
 * `LinearMap.complexCoeff_wirtingerPartsCLM`, `LinearMap.conjCoeff_wirtingerPartsCLM`: the
   coefficients of `z ↦ a z + b conj z` are `a` and `b`, by `TauCeti.wirtingerPartsCLM_inj`.
-* `LinearMap.mul_mul_wirtingerPartsCLM_one`, `LinearMap.complexCoeff_mul_mul_wirtingerPartsCLM_one`:
-  `z ↦ a (z + μ conj z)` is `z ↦ a z + a μ conj z`, so its complex coefficient is `a`.
+* `LinearMap.mul_mul_wirtingerPartsCLM_one`, `LinearMap.complexCoeff_mul_mul_wirtingerPartsCLM_one`,
+  `LinearMap.conjCoeff_mul_mul_wirtingerPartsCLM_one`: `z ↦ a (z + μ conj z)` is
+  `z ↦ a z + a μ conj z`, so its coefficients are `a` and `a μ`.
 -/
 
 public section
@@ -117,5 +118,11 @@ theorem mul_mul_wirtingerPartsCLM_one (a μ : ℂ) :
 theorem complexCoeff_mul_mul_wirtingerPartsCLM_one (a μ : ℂ) :
     (mul ℝ ℂ a * wirtingerPartsCLM 1 μ).complexCoeff = a := by
   rw [mul_mul_wirtingerPartsCLM_one, complexCoeff_wirtingerPartsCLM]
+
+/-- The conjugate coefficient of `z ↦ a (z + μ conj z)` is `a μ`. -/
+@[simp]
+theorem conjCoeff_mul_mul_wirtingerPartsCLM_one (a μ : ℂ) :
+    (mul ℝ ℂ a * wirtingerPartsCLM 1 μ).conjCoeff = a * μ := by
+  rw [mul_mul_wirtingerPartsCLM_one, conjCoeff_wirtingerPartsCLM]
 
 end LinearMap

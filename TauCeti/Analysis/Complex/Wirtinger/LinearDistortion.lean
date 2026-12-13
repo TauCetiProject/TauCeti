@@ -468,8 +468,8 @@ theorem coe_beltramiCoeff_mul_mul_wirtingerPartsCLM_one {a μ : ℂ}
     (h : 0 < (mul ℝ ℂ a * wirtingerPartsCLM 1 μ).det) :
     ((mul ℝ ℂ a * wirtingerPartsCLM 1 μ).beltramiCoeff h : ℂ) = μ := by
   have ha : a ≠ 0 := by simpa using complexCoeff_ne_zero h
-  rw [beltramiCoeff_def, mul_mul_wirtingerPartsCLM_one]
-  simp [ha]
+  rw [beltramiCoeff_def, conjCoeff_mul_mul_wirtingerPartsCLM_one,
+    complexCoeff_mul_mul_wirtingerPartsCLM_one, mul_div_cancel_left₀ μ ha]
 
 /-- The Beltrami coefficient of `z ↦ a (z + μ conj z)` is `μ`, as a point of the disc. -/
 @[simp]

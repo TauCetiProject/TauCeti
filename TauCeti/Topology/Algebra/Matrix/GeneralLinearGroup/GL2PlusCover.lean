@@ -42,6 +42,8 @@ universal covering group `TauCeti.UniversalCover (1 : GL⁺(2, ℝ))`.
 
 * `TauCeti.GL2PlusCover.continuous_proj`, `TauCeti.GL2PlusCover.continuous_ofComplex`: the
   projection and the embedding of `ℂ` are continuous.
+* `TauCeti.GL2PlusCover.continuous_of_continuous_proj_phaseMap`: a map into `GL2PlusCover` is
+  continuous when its projection and its phase map, as a function of the point and the phase, are.
 * `TauCeti.GL2PlusCover.instIsTopologicalGroup`: `GL2PlusCover` is a topological group.
 * `TauCeti.GL2PlusCover.isCoveringMap_projHom`: the projection is a covering map.
 * `TauCeti.GL2PlusCover.instContractibleSpace`, `TauCeti.GL2PlusCover.instSimplyConnectedSpace`:
@@ -187,6 +189,17 @@ theorem continuous_phaseMap_apply : Continuous fun p : GL2PlusCover × ℝ ↦ p
     fun_prop
   simpa only [toProd_def, ContinuousMap.coe_mk] using h
 
+/-- A map into the cover is continuous when its projection is, and its phase map depends
+continuously on the point and the phase together; `continuous_proj` and
+`continuous_phaseMap_apply` give the converse. -/
+theorem continuous_of_continuous_proj_phaseMap {X : Type*} [TopologicalSpace X]
+    {F : X → GL2PlusCover} (h₁ : Continuous fun x ↦ (F x).proj)
+    (h₂ : Continuous fun p : X × ℝ ↦ (F p.1).phaseMap p.2) : Continuous F := by
+  refine isEmbedding_toProd.continuous_iff.2 ?_
+  simp only [Function.comp_def, toProd_def]
+  refine h₁.prodMk (ContinuousMap.continuous_of_continuous_uncurry _ ?_)
+  simpa only [Function.uncurry_def, ContinuousMap.coe_mk] using h₂
+
 /-- The projection as a continuous homomorphism. -/
 def projContinuousHom : GL2PlusCover →ₜ* Matrix.GLPos (Fin 2) ℝ where
   toMonoidHom := projHom
@@ -216,16 +229,12 @@ def coordHomeomorph : ℂ × Metric.ball (0 : ℂ) 1 ≃ₜ GL2PlusCover where
   toEquiv := coordEquiv
   continuous_toFun := by
     rw [Equiv.toFun_as_coe, funext coordEquiv_apply]
-    refine isEmbedding_toProd.continuous_iff.2 ?_
-    simp only [Function.comp_def, toProd_def]
-    refine Continuous.prodMk ?_ ?_
+    refine continuous_of_continuous_proj_phaseMap ?_ ?_
     · simp_rw [proj_ofComplex_mul_beltrami]
       exact Matrix.GLPos.coeffHomeomorph.symm.continuous.comp
         ((Continuous.subtype_mk (by fun_prop) _).prodMk continuous_snd)
-    · refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
-      simp only [Function.uncurry_def, ContinuousMap.coe_mk, phaseMap_mul,
-        CircleDeg1Lift.mul_apply, ofComplex_phaseMap, CircleDeg1Lift.translate_apply,
-        beltrami_phaseMap]
+    · simp only [phaseMap_mul, CircleDeg1Lift.mul_apply, ofComplex_phaseMap,
+        CircleDeg1Lift.translate_apply, beltrami_phaseMap]
       fun_prop
   continuous_invFun := by
     rw [Equiv.invFun_as_coe, funext coordEquiv_symm_apply, funext coords_def]
@@ -306,11 +315,11 @@ theorem isCoveringMap_projHom : IsCoveringMap projHom := by
 
 private theorem continuous_mul_gl2PlusCover :
     Continuous fun p : GL2PlusCover × GL2PlusCover ↦ p.1 * p.2 := by
-  refine isEmbedding_toProd.continuous_iff.2 ?_
-  simp only [Function.comp_def, toProd_def, proj_mul]
-  refine Continuous.prodMk (by fun_prop) (ContinuousMap.continuous_of_continuous_uncurry _ ?_)
-  simp only [Function.uncurry_def, ContinuousMap.coe_mk, phaseMap_mul, CircleDeg1Lift.mul_apply]
-  fun_prop
+  refine continuous_of_continuous_proj_phaseMap ?_ ?_
+  · simp only [proj_mul]
+    fun_prop
+  · simp only [phaseMap_mul, CircleDeg1Lift.mul_apply]
+    fun_prop
 
 instance : ContinuousMul GL2PlusCover :=
   ⟨continuous_mul_gl2PlusCover⟩
