@@ -23,10 +23,10 @@ special fibre: `rM ≅ i_* i^* M`, by `AlgebraicGeometry.Scheme.Modules.smulImag
 these two hypotheses.
 
 Over an Artinian local ring, every element of the last nonzero power of `𝔪` is annihilated by `𝔪`,
-so every nonzero such element is a valid `r`. For a line bundle `L` on `X`, the obstruction to
-lifting a trivialization of `L/rL` to `L` lies in `H¹(X, rL)`, which is therefore the first
-cohomology of `L` restricted to the special fibre. This is the cohomological input of the
-infinitesimal step of the theorem of the cube.
+so every nonzero such element is a valid `r`. For a line bundle `L` on `X` with `X` flat over `R`
+(so that `L` is flat over `R`), the obstruction to lifting a trivialization of `L/rL` to `L` lies
+in `H¹(X, rL)`, which is therefore the first cohomology of `L` restricted to the special fibre.
+This is the cohomological input of the infinitesimal step of the theorem of the cube.
 
 ## Main results
 

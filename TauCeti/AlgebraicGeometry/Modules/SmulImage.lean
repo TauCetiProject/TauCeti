@@ -63,6 +63,7 @@ variable {X : Scheme.{u}} (M : X.Modules) (f : Γ(X, ⊤))
 
 /-- On sections, `M ⟶ fM ⟶ M` is multiplication by the restriction of `f`. Here `fM` is the
 abelian image of multiplication by `f`, the kernel of the projection `M ⟶ M/fM`. -/
+@[simp]
 lemma image_ι_app_factorThruImage_globalSectionsSmul_app (U : X.Opens) (s : Γ(M, U)) :
     (Abelian.image.ι (M.globalSectionsSmul f)).app U
         ((Abelian.factorThruImage (M.globalSectionsSmul f)).app U s) =
