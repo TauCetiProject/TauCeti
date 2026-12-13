@@ -69,28 +69,33 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   {Q : Π y : N, Submodule 𝕜 (TangentSpace J y)} {s : Π x : M, B x} {f : C(N, M)} {k : ℕ}
 
 /-- **Pullback of a polarized section.** Let `P` be a smooth distribution on `M` and let `f` be a
-differentiable map carrying the distribution `Q` of `N` into `P`. The pullback of a differentiable
-section polarized along `P` is polarized along `Q` for the pulled-back connection. -/
+differentiable map carrying the distribution `Q` of `N` into `P`. The pullback of a section
+polarized along `P` and differentiable at the points of the image of `f` is polarized along `Q` for
+the pulled-back connection. -/
 theorem IsPolarizedSection.pullback (hP : IsContMDiffDistribution I ∞ k P)
-    (hs : cov.IsPolarizedSection P s) (hs' : MDiff (T% s)) (hf : MDifferentiable J I f)
+    (hs : cov.IsPolarizedSection P s)
+    (hs' : ∀ y, MDifferentiableAt I (I.prod 𝓘(𝕜, F₀)) (T% s) (f y))
+    (hf : ∀ y, MDifferentiableAt J I f y)
     (hfQ : ∀ y, ∀ v ∈ Q y, mfderiv J I f y v ∈ P (f y)) :
     (cov.pullback (J := J) f).IsPolarizedSection Q (fun y ↦ s (f y)) :=
   isPolarizedSection_of_forall_mem fun y v hv ↦ by
-    rw [pullback_apply_comp cov f (hf y) (hs' (f y))]
+    rw [pullback_apply_comp cov f (hf y) (hs' y)]
     exact hs.apply_eq_zero_of_mem hP (hfQ y v hv)
 
 omit [IsManifold J 1 N] in
 /-- **A polarized section is parallel along integral maps.** If a differentiable map `f` carries
 every tangent vector into the smooth distribution `P`, as the parametrization of a leaf of `P`
-does, then the pullback of a differentiable section polarized along `P` is parallel for the
-pulled-back connection. -/
+does, then the pullback of a section polarized along `P` and differentiable at the points of the
+image of `f` is parallel for the pulled-back connection. -/
 theorem IsPolarizedSection.pullback_eq_zero (hP : IsContMDiffDistribution I ∞ k P)
-    (hs : cov.IsPolarizedSection P s) (hs' : MDiff (T% s)) (hf : MDifferentiable J I f)
+    (hs : cov.IsPolarizedSection P s)
+    (hs' : ∀ y, MDifferentiableAt I (I.prod 𝓘(𝕜, F₀)) (T% s) (f y))
+    (hf : ∀ y, MDifferentiableAt J I f y)
     (hfP : ∀ y v, mfderiv J I f y v ∈ P (f y)) :
     cov.pullback (J := J) f (fun y ↦ s (f y)) = 0 := by
   funext y
   ext v
-  rw [pullback_apply_comp cov f (hf y) (hs' (f y))]
+  rw [pullback_apply_comp cov f (hf y) (hs' y)]
   exact hs.apply_eq_zero_of_mem hP (hfP y v)
 
 end CovariantDerivative
