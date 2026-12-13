@@ -23,7 +23,8 @@ acting by `ι x ↦ A x`, is closed, and when `K = H`, which scalars are its res
   (`ContinuousLinearMap.isClosed_domainOperator_of_norm_le`), and if `H` and `K` are complete as
   well, only then (`ContinuousLinearMap.isClosed_domainOperator_iff`).
 * **Resolvent.** For complete `D` and `H`, `c` is a resolvent point exactly when
-  `c • ι - A : D → H` is invertible (`ContinuousLinearMap.mem_resolventSet_domainOperator_iff`).
+  `c • ι - A : D → H` is invertible
+  (`ContinuousLinearMap.mem_continuousResolventSet_domainOperator_iff`).
 
 ## References
 
@@ -46,12 +47,12 @@ variable {𝕜 D H K : Type*} [NontriviallyNormedField 𝕜]
 
 /-- For complete `D` and `H`, a scalar `c` is a resolvent point of
 `LinearMap.domainOperator ι A hι` exactly when `c • ι - A : D → H` is invertible. -/
-theorem mem_resolventSet_domainOperator_iff [CompleteSpace D] [CompleteSpace H]
+theorem mem_continuousResolventSet_domainOperator_iff [CompleteSpace D] [CompleteSpace H]
     {ι A : D →L[𝕜] H} {hι : Injective ι} {c : 𝕜} :
-    c ∈ (ι.toLinearMap.domainOperator A.toLinearMap hι).resolventSet ↔
+    c ∈ (ι.toLinearMap.domainOperator A.toLinearMap hι).continuousResolventSet ↔
       (c • ι - A).IsInvertible :=
-  ⟨fun h ↦ isInvertible_iff_bijective.2 (bijective_smul_sub_of_mem_resolventSet h),
-    mem_resolventSet_domainOperator⟩
+  ⟨fun h ↦ isInvertible_iff_bijective.2 (bijective_smul_sub_of_mem_continuousResolventSet h),
+    mem_continuousResolventSet_domainOperator⟩
 
 /-- If `D` is complete and its norm is bounded by the graph norm, `‖x‖ ≤ C (‖ι x‖ + ‖A x‖)`, then
 `LinearMap.domainOperator ι A hι` is closed. -/

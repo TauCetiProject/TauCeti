@@ -237,7 +237,8 @@ private theorem nonempty_equiv_monomialGroupRep_of_ker_le
   -- The Clifford action `φ` on `W` factors through the Fock action, as `ψ : End S → End W`.
   have hc := spinAction_surjective P
   let ψ : Module.End F S →ₐ[F] Module.End F W :=
-    (Ideal.Quotient.liftₐ (RingHom.ker (spinAction Q P)) φ fun x hx ↦ hker x hx).comp
+    (Ideal.Quotient.liftₐ (RingHom.ker (spinAction Q P : CliffordAlgebra Q →+* Module.End F S)) φ
+      fun x hx ↦ hker x hx).comp
       (Ideal.quotientKerAlgEquivOfSurjective hc).symm.toAlgHom
   have hψ (x : CliffordAlgebra Q) : ψ (spinAction Q P x) = φ x := by
     rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,

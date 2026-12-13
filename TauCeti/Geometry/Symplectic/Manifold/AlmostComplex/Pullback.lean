@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Data.ENat.Monoid
 public import TauCeti.Geometry.Diffeomorphism.Group
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Geometry.Manifold.Diffeomorph.Endomorphism
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
@@ -65,6 +66,10 @@ family of almost complex structures on a mapping torus has to reach after one tu
 * `TauCeti.SmoothAlmostComplexStructure.pullback_mul`,
   `TauCeti.SmoothAlmostComplexStructure.pullback_one`: pullback is a right action of the group of
   self-diffeomorphisms.
+* `TauCeti.SmoothAlmostComplexStructure.eq_pullback_iff_isPseudoholomorphic`: `h^* J` is the
+  only structure for which `h` is pseudoholomorphic into `J`.
+* `TauCeti.SmoothAlmostComplexStructure.isPseudoholomorphic_comp_iff`: `h ∘ u` is
+  `J`-holomorphic exactly when `u` is `h^* J`-holomorphic.
 * `TauCeti.SmoothAlmostComplexStructure.pullback_zpow_pullback_of_semiconj`: a diffeomorphism
   conjugating `φ` to `ψ` intertwines the pullbacks along their powers.
 * `TauCeti.SmoothTwoForm.Invariant.mpullback`, `TauCeti.SmoothTwoForm.Tames.mpullback`,
@@ -73,6 +78,8 @@ family of almost complex structures on a mapping torus has to reach after one tu
 * `TauCeti.SmoothTwoForm.Tames.pullback`, `TauCeti.SmoothTwoForm.Invariant.pullback`,
   `TauCeti.SmoothTwoForm.Compatible.pullback`: tameness, invariance and compatibility pass to
   the pullbacks of the form and of the structure.
+* `TauCeti.SmoothTwoForm.tames_pullback_symm_iff`: a diffeomorphism preserving `Ω` maps the
+  structures tamed by `Ω` onto themselves.
 
 ## References
 
@@ -163,15 +170,11 @@ private theorem contMDiff_pullbackEndomorphism_family
     ContMDiff (IQ.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
       (fun q : Q × M ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2
-        (pullbackEndomorphism h (J q.1) q.2)) := by
-  rw [TauCeti.contMDiff_hom_bundle_prod_iff]
-  have hJ' := (TauCeti.contMDiff_hom_bundle_prod_iff _).1 hJ
-  have ht := h.contMDiff.contMDiff_tangentMap (m := (n : ℕ∞ω)) (by exact_mod_cast hnr)
-  have hti := h.symm.contMDiff.contMDiff_tangentMap (m := (n : ℕ∞ω))
-    (by exact_mod_cast hnr)
-  refine (hti.comp (hJ'.comp (contMDiff_fst.prodMk
-    (ht.comp contMDiff_snd)))).congr fun p ↦ ?_
-  exact (h.tangentMap_symm_mk (ENat.coe_ne_zero_of_add_one_le hnr) p.2.proj _).symm
+        (pullbackEndomorphism h (J q.1) q.2)) := fun q ↦
+  h.contMDiffAt_of_mfderiv_apply_eq (m := (n : ℕ∞ω)) (by exact_mod_cast hnr) (g := id)
+    (A := fun q ↦ pullbackEndomorphism h (J q)) (B := fun q ↦ (J q).toEndomorphism)
+    (p := q.1) (x := q.2) (.of_forall fun _ _ ↦ (h.isInvertible_mfderiv
+      (ENat.coe_ne_zero_of_add_one_le hnr)).self_apply_inverse _) contMDiffAt_id (hJ _)
 
 /-- The pullback `h^* J`, with `(h^* J)_x = (dh_x)⁻¹ ∘ J_(h x) ∘ dh_x`, of a `Cⁿ`
 structure along a `Cʳ` diffeomorphism with `n + 1 ≤ r`. -/
@@ -452,6 +455,28 @@ theorem pullback_pullback_symm (K : SmoothAlmostComplexStructure I M) :
     pullback h (pullback h.symm K) = K := by
   rw [← pullback_trans, Diffeomorph.self_trans_symm, pullback_refl]
 
+/-- The pullback `h^* J` is the only almost complex structure on `M` for which the diffeomorphism
+`h` is pseudoholomorphic into `J`. -/
+theorem eq_pullback_iff_isPseudoholomorphic {K : SmoothAlmostComplexStructure I M} :
+    K = pullback h J ↔ IsPseudoholomorphic K J h := by
+  rw [eq_pullback_iff, isPseudoholomorphic_iff]
+  exact forall_congr' fun x ↦ (isPseudoholomorphicAt_iff_mfderiv.trans
+    (and_iff_right ((h.mdifferentiable (by simp)) x))).symm
+
+/-- **Composing with a diffeomorphism.** A map `u` into `M` composed with a diffeomorphism
+`h : M → N` is pseudoholomorphic into `J` exactly when `u` is pseudoholomorphic into the pullback
+`h^* J`. -/
+theorem isPseudoholomorphic_comp_iff {EC HC C : Type*} [NormedAddCommGroup EC]
+    [NormedSpace ℝ EC] [TopologicalSpace HC] {IC : ModelWithCorners ℝ EC HC} [TopologicalSpace C]
+    [ChartedSpace HC C] [IsManifold IC ∞ C] {j : SmoothAlmostComplexStructure IC C} {u : C → M} :
+    IsPseudoholomorphic j J (h ∘ u) ↔ IsPseudoholomorphic j (pullback h J) u := by
+  refine ⟨fun hu ↦ ?_, (isPseudoholomorphic_pullback h J).comp⟩
+  -- The inverse of `h` is pseudoholomorphic from `J` back to `h^* J`.
+  have hinv := isPseudoholomorphic_pullback h.symm (pullback h J)
+  rw [pullback_symm_pullback] at hinv
+  have hu' : ⇑h.symm ∘ (⇑h ∘ u) = u := funext fun x ↦ h.symm_apply_apply (u x)
+  simpa only [hu'] using hinv.comp hu
+
 /-- If `h` conjugates the self-diffeomorphism `φ` of `M` to the self-diffeomorphism `ψ` of `N`,
 then pulling back along `h` intertwines pulling back along the powers `φ ^ k` and `ψ ^ k`:
 `(φ ^ k)^* (h^* K) = h^* ((ψ ^ k)^* K)`. -/
@@ -496,6 +521,19 @@ theorem Invariant.pullback (hJ : σ.Invariant J) (h : M ≃ₘ⟮I, I'⟯ N) :
 theorem Compatible.pullback (hJ : σ.Compatible J) (h : M ≃ₘ⟮I, I'⟯ N) :
     SmoothTwoForm.Compatible (SmoothForm.mpullback h h.contMDiff σ) (J.pullback h) :=
   ⟨hJ.invariant.pullback h, hJ.tames.pullback h⟩
+
+/-- **Symplectomorphisms act on tame structures.** A self-diffeomorphism `φ` of `M` preserving
+`Ω` pushes the almost complex structures tamed by `Ω` forward to structures tamed by `Ω`, and
+back: `Ω` tames `φ_* K = (φ⁻¹)^* K` exactly when it tames `K`. -/
+theorem tames_pullback_symm_iff {Ω : SmoothTwoForm I M} {φ : M ≃ₘ⟮I, I⟯ M}
+    (hφ : φ ∈ SmoothForm.diffeomorphStabilizer Ω) {K : SmoothAlmostComplexStructure I M} :
+    Ω.Tames (K.pullback φ.symm) ↔ Ω.Tames K := by
+  have hφ' : φ⁻¹ ∈ SmoothForm.diffeomorphStabilizer Ω := inv_mem hφ
+  rw [Diffeomorph.inv_def, SmoothForm.mem_diffeomorphStabilizer] at hφ'
+  rw [SmoothForm.mem_diffeomorphStabilizer] at hφ
+  refine ⟨fun hK ↦ ?_, fun hK ↦ hφ' ▸ hK.pullback φ.symm⟩
+  -- Pulling back along `φ` undoes the pushforward.
+  simpa only [hφ, SmoothAlmostComplexStructure.pullback_pullback_symm] using hK.pullback φ
 
 end SmoothTwoForm
 

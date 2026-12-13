@@ -178,8 +178,7 @@ theorem intervalRepresentativeL_intervalLiftL (hab : a < b) (z : ℝ × ℝ) (t 
     smul_apply, sub_apply, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
     map_add, map_smul, map_sub]
   rw [intervalRepresentativeL_const]
-  simp only [ContinuousMap.add_apply, ContinuousMap.smul_apply, ContinuousMap.sub_apply,
-    ContinuousMap.const_apply, smul_eq_mul]
+  simp only [ContinuousMap.const_apply, smul_eq_mul]
   rw [intervalRepresentativeL_intervalCoord]
   ring
 

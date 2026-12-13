@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
 
 /-!
 # Rational points in the slice over a field
@@ -32,6 +33,15 @@ theorem CategoryTheory.Over.Hom.point_comp_apply {A B : Over (Spec (.of k))}
     (a ≫ f).left pt = f.left (a.left pt) := by
   rw [Over.comp_left]
   exact a.left.comp_apply f.left pt
+
+/-- Left translation by a rational point evaluated at another is right translation by the
+second point evaluated at the first. -/
+theorem CategoryTheory.Over.Hom.leftTranslation_apply_point {G : Over (Spec (.of k))}
+    [GrpObj G] (a b : 𝟙_ (Over (Spec (.of k))) ⟶ G) :
+    (TauCeti.leftTranslation a).hom.left (b.left pt) =
+      (GrpObj.mulRight b).hom.left (a.left pt) := by
+  rw [← Over.Hom.point_comp_apply, TauCeti.comp_leftTranslation_hom_eq_comp_mulRight,
+    Over.Hom.point_comp_apply]
 
 /-- Evaluate the section that fixes the left factor at a rational point. -/
 theorem CategoryTheory.Over.Hom.point_lift_const_left_apply {A B : Over (Spec (.of k))}

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.Analysis.Normed.Group.Defs
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.PowerSeries.Order
@@ -41,6 +41,7 @@ A series `q` with constant term `1` that satisfies the functional equation `q(ω
 * `PowerSeries.constantCoeff_evalNegHom`: negating the variable keeps the constant coefficient.
 * `PowerSeries.rescale_smul`, `PowerSeries.evalNegHom_smul`: rescaling and negating the variable
   commute with scalar multiplication.
+* `PowerSeries.rescale_subst_eq_subst_rescale`: if `T(a X) = c • V`, then `F(T(a X)) = F(c X)(V)`.
 * `PowerSeries.exists_rescale_eq_C_mul`: `f(c X) = a c · g(X)` with `g(X) = X + ⋯` when `f` has no
   constant term and its linear coefficient `a` divides `c`.
 * `PowerSeries.coeff_multiset_prod_rescale_C_mul_rescale`: replacing `Q(t)` by `a Q(b t)`
@@ -116,6 +117,22 @@ theorem evalNegHom_smul {R S : Type*} [Semiring R] [CommRing S] [Module R S]
     [SMulCommClass R S S] (r : R) (f : S⟦X⟧) :
     evalNegHom (r • f) = r • evalNegHom f :=
   rescale_smul (-1) r f
+
+/-- If `T(a X) = c • V` for a substitutable series `V`, then rescaling the composite `F(T)`
+by `a` gives the composite of `F(c X)` with `V`. The coefficients of `F` may lie in a base ring. -/
+theorem rescale_subst_eq_subst_rescale {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (F : R⟦X⟧) {T V : S⟦X⟧} {a : S} {c : R} (hV : HasSubst V) (h : rescale a T = c • V) :
+    rescale a (F.subst T) = (rescale c F).subst V := by
+  have hT : HasSubst T := by
+    have hs : HasSubst (c • V) := hV.smul' c
+    simpa only [← h, HasSubst, ← constantCoeff_eq, constantCoeff_rescale] using hs
+  calc
+    rescale a (F.subst T) = F.subst (rescale a T) := by
+      simp only [rescale_eq_subst, subst_comp_subst_apply hT (HasSubst.smul_X' a)]
+    _ = F.subst (c • V) := congrArg (subst · F) h
+    _ = (rescale c F).subst V := by
+      simp only [rescale_eq_subst, subst_comp_subst_apply (HasSubst.smul_X' c) hV,
+        subst_smul hV, subst_X hV]
 
 /-- A series without constant term, rescaled by a multiple `c` of its linear coefficient `a`, is
 `a c` times a series of the form `X + ⋯`: `f(c X) = a c · g(X)`. -/
