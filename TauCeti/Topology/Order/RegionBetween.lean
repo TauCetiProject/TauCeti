@@ -89,6 +89,14 @@ theorem closedRegionBetween_const (s : Set α) (y₁ y₂ : ℝ) :
   ext ⟨x, t⟩
   simp
 
+/-- The open region between two constant functions over a set `s` is the prism
+`s ×ˢ Ioo y₁ y₂`. -/
+@[simp]
+theorem regionBetween_const (s : Set α) (y₁ y₂ : ℝ) :
+    regionBetween (Function.const α y₁) (Function.const α y₂) s = s ×ˢ Ioo y₁ y₂ := by
+  ext ⟨x, t⟩
+  simp [regionBetween]
+
 /-- The region between two functions only depends on their values on the base set. -/
 theorem regionBetween_congr {f f' g g' : α → ℝ} {s : Set α} (hf : EqOn f f' s)
     (hg : EqOn g g' s) : regionBetween f g s = regionBetween f' g' s := by
@@ -440,16 +448,14 @@ theorem isPreconnected_regionBetween {X : Type*} [TopologicalSpace X] {s : Set X
   -- The band is the image of the band `s × (0, 1)` between the constants `0` and `1` under
   -- fibrewise affine interpolation.
   have hbij := bijOn_regionBetweenMap_regionBetween (g := id) (g' := id)
-    (φ := fun _ ↦ (0 : ℝ)) (φ' := fun _ ↦ 1) (ψ := φ) (ψ' := φ') (s := s) (t := s)
-    ⟨fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩ (mapsTo_id s) (mapsTo_id s) (fun _ _ ↦ zero_lt_one) h
+    (φ := Function.const X (0 : ℝ)) (φ' := Function.const X 1) (ψ := φ) (ψ' := φ') (s := s)
+    (t := s) ⟨fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩ (mapsTo_id s) (mapsTo_id s)
+    (fun _ _ ↦ zero_lt_one) h
   have hcont := continuousOn_regionBetweenMap (g := id) continuousOn_id continuousOn_const
     continuousOn_const hφ hφ' (mapsTo_id s) fun _ _ h ↦ absurd h zero_ne_one
-  have hprod : regionBetween (fun _ ↦ (0 : ℝ)) (fun _ ↦ 1) s = s ×ˢ Ioo 0 1 := by
-    ext ⟨x, t⟩
-    simp [regionBetween]
   rw [← hbij.image_eq]
   refine IsPreconnected.image ?_ _ (hcont.mono (regionBetween_subset_closedRegionBetween _ _ _))
-  rw [hprod]
+  rw [regionBetween_const]
   exact hs.prod isPreconnected_Ioo
 
 /-- **The open band over a connected base is connected**, when its endpoints are continuous and

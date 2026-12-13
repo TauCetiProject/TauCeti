@@ -8,7 +8,7 @@ module
 public import TauCeti.Topology.Order.RegionBetween
 
 /-!
-# Homeomorphisms of closed bands
+# Homeomorphisms of bands
 
 Affine interpolation lifts a homeomorphism of bases to a homeomorphism of closed bands
 when their collapse loci match. No compactness or strict endpoint separation is required.
@@ -19,6 +19,12 @@ actual base.
 The underlying map is `TauCeti.regionBetweenMap`. Its continuity at collapsed fibres and
 its inverse, identity and composition laws are supplied by the closed-band calculus.
 Here we bundle the result as `Homeomorph.closedRegionBetween` and prove its functorial laws.
+
+The same interpolation trivializes an open band: if `φ < φ'` on `s`, with both continuous on `s`,
+the relative height `(t - φ x) / (φ' x - φ x)` identifies `regionBetween φ φ' s` with the prism
+`s ×ˢ Ioo 0 1` (`TauCeti.regionBetweenHomeomorph`). No openness of `s` is needed. This is how the
+open regions bounded by two graphs, such as the complementary regions of curves drawn as graphs
+on a surface, are recognized as discs or annuli.
 
 ## References
 
@@ -115,3 +121,52 @@ theorem closedRegionBetween_trans (f : Y ≃ₜ Z) (u v : Z → ℝ)
   exact regionBetweenMap_comp e f a b c d u v p (hcollapse' _).mp
 
 end Homeomorph
+
+namespace TauCeti
+
+variable {X : Type*} [TopologicalSpace X] {s : Set X} {φ φ' : X → ℝ}
+
+/-- **An open band is a prism.** If `φ < φ'` on `s` and both are continuous on `s`, the open band
+`regionBetween φ φ' s` is homeomorphic to `s ×ˢ Ioo 0 1` by the relative height
+`(t - φ x) / (φ' x - φ x)` in each fibre. The inverse interpolates affinely,
+`t ↦ φ x + t (φ' x - φ x)` (`TauCeti.coe_regionBetweenHomeomorph_apply`,
+`TauCeti.coe_regionBetweenHomeomorph_symm_apply`). -/
+noncomputable def regionBetweenHomeomorph (hφ : ContinuousOn φ s) (hφ' : ContinuousOn φ' s)
+    (h : ∀ x ∈ s, φ x < φ' x) : regionBetween φ φ' s ≃ₜ s ×ˢ Ioo (0 : ℝ) 1 where
+  toFun p := ⟨regionBetweenMap id φ φ' (Function.const X 0) (Function.const X 1) p,
+    regionBetween_const s (0 : ℝ) 1 ▸
+      mapsTo_regionBetweenMap_regionBetween (mapsTo_id s) (fun _ _ ↦ zero_lt_one) p.property⟩
+  invFun q := ⟨regionBetweenMap id (Function.const X 0) (Function.const X 1) φ φ' q,
+    mapsTo_regionBetweenMap_regionBetween (mapsTo_id s) h
+      ((regionBetween_const s (0 : ℝ) 1).symm ▸ q.property)⟩
+  left_inv p := Subtype.ext <| regionBetweenMap_regionBetweenMap rfl
+    (fun h₀ ↦ absurd h₀ zero_ne_one) (Ioo_subset_Icc_self p.property.2)
+  right_inv q := Subtype.ext <| regionBetweenMap_regionBetweenMap rfl
+    (fun h₀ ↦ absurd h₀ (h _ q.property.1).ne) (Ioo_subset_Icc_self q.property.2)
+  continuous_toFun := ((continuousOn_regionBetweenMap continuousOn_id hφ hφ' continuousOn_const
+    continuousOn_const (mapsTo_id s) fun x hx h₀ ↦ absurd h₀ (h x hx).ne).mono
+      (regionBetween_subset_closedRegionBetween φ φ' s)).domRestrict.codRestrict _
+  continuous_invFun := ((continuousOn_regionBetweenMap continuousOn_id continuousOn_const
+    continuousOn_const hφ hφ' (mapsTo_id s) fun _ _ h₀ ↦ absurd h₀ zero_ne_one).mono
+      (fun _ hq ↦ regionBetween_subset_closedRegionBetween _ _ s
+        ((regionBetween_const s (0 : ℝ) 1).symm ▸ hq))).domRestrict.codRestrict _
+
+/-- The band homeomorphism keeps the base point and records the relative height in the fibre. -/
+@[simp]
+theorem coe_regionBetweenHomeomorph_apply (hφ : ContinuousOn φ s) (hφ' : ContinuousOn φ' s)
+    (h : ∀ x ∈ s, φ x < φ' x) (p : regionBetween φ φ' s) :
+    (regionBetweenHomeomorph hφ hφ' h p : X × ℝ) =
+      ((p : X × ℝ).1,
+        ((p : X × ℝ).2 - φ (p : X × ℝ).1) / (φ' (p : X × ℝ).1 - φ (p : X × ℝ).1)) := by
+  ext <;> simp [regionBetweenHomeomorph]
+
+/-- The inverse of the band homeomorphism interpolates affinely between the endpoints. -/
+@[simp]
+theorem coe_regionBetweenHomeomorph_symm_apply (hφ : ContinuousOn φ s)
+    (hφ' : ContinuousOn φ' s) (h : ∀ x ∈ s, φ x < φ' x) (q : s ×ˢ Ioo (0 : ℝ) 1) :
+    ((regionBetweenHomeomorph hφ hφ' h).symm q : X × ℝ) =
+      ((q : X × ℝ).1,
+        φ (q : X × ℝ).1 + (q : X × ℝ).2 * (φ' (q : X × ℝ).1 - φ (q : X × ℝ).1)) := by
+  ext <;> simp [regionBetweenHomeomorph]
+
+end TauCeti
