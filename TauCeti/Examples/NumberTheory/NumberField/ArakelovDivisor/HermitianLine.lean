@@ -38,10 +38,6 @@ noncomputable abbrev two : ℚˣ := Units.mk0 2 two_ne_zero
 /-- The principal divisor `(2)` of `ℚ`. -/
 noncomputable abbrev D₂ : ArakelovDivisor ℚ := principal ℚ (Additive.ofMul two)
 
-/-- The infinite place of `ℚ` takes the value `2` at `2`. -/
-theorem infinitePlace_two (v : InfinitePlace ℚ) : v (2 : ℚ) = 2 := by
-  simp
-
 /-- **`O((2))` has the norm `2 |·|`.** -/
 theorem placeNorm_D₂ (v : InfinitePlace ℚ)
     (x : ((D₂.finitePart⁻¹ : (FractionalIdeal (𝓞 ℚ)⁰ ℚ)ˣ) : FractionalIdeal (𝓞 ℚ)⁰ ℚ)) :
@@ -64,7 +60,7 @@ theorem two_mem : (2 : ℚ) ∈ ((D₂.finitePart⁻¹ : (FractionalIdeal (𝓞 
 (`TauCeti.ArakelovDivisor.placeNorm_hermitianMetric_principal_inv`). -/
 theorem placeNorm_D₂_two (v : InfinitePlace ℚ) :
     D₂.hermitianMetric.placeNorm v ⟨2, two_mem⟩ = 4 := by
-  rw [placeNorm_D₂, infinitePlace_two]
+  rw [placeNorm_D₂, InfinitePlace.map_ofNat]
   norm_num
 
 /-- `O((2))` is isometric to the trivial line `O(0)`. -/
