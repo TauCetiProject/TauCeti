@@ -38,7 +38,9 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 
 ## Main statements
 
-* `TauCeti.codingDist_triangle`: the triangle inequality for `d_g`.
+* `TauCeti.codingDist_nonneg`, `TauCeti.codingDist_triangle`: `d_g ≥ 0` and the triangle
+  inequality for `d_g`.
+* `TauCeti.CodedTree.proj_eq_proj_iff`: `p_g s = p_g t` exactly when `d_g(s, t) = 0`.
 * `TauCeti.CodedTree.continuous_proj`: `p_g` is continuous; so `T_g` is compact.
 * `TauCeti.CodedTree.dist_proj`: `dist (p_g s) (p_g t) = d_g(s, t)`.
 * `TauCeti.CodedTree.isOpenPosMeasure_mass`: the mass measure charges every nonempty open set, so
@@ -129,6 +131,12 @@ theorem codingDist_triangle (g : C(I, ℝ)) (s t u : I) :
   simp only [codingDist_def]
   linarith
 
+/-- `d_g` is nonnegative. -/
+theorem codingDist_nonneg (g : C(I, ℝ)) (s t : I) : 0 ≤ codingDist g s t := by
+  rw [codingDist_def]
+  linarith [codingMin_le g (left_mem_uIcc : s ∈ uIcc s t),
+    codingMin_le g (right_mem_uIcc : t ∈ uIcc s t)]
+
 /-- If neither `g s` nor `g t` exceeds a value of `g` between `s` and `t` by more than `ε`, then
 `d_g(s, t) ≤ 2 ε`. -/
 theorem codingDist_le_of_forall_le_add (g : C(I, ℝ)) {s t : I} {ε : ℝ}
@@ -215,6 +223,10 @@ theorem dist_proj (g : C(I, ℝ)) (s t : I) : dist (proj g s) (proj g t) = codin
 /-- Every point of `T_g` is the image of a point of `[0, 1]`. -/
 theorem surjective_proj (g : C(I, ℝ)) : Function.Surjective (proj g) :=
   SeparationQuotient.surjective_mk.comp (CodingPseudo.equiv g).surjective
+
+/-- Two points of `[0, 1]` have the same image in `T_g` exactly when `d_g(s, t) = 0`. -/
+theorem proj_eq_proj_iff (g : C(I, ℝ)) (s t : I) : proj g s = proj g t ↔ codingDist g s t = 0 :=
+  dist_eq_zero.symm.trans (by rw [dist_proj])
 
 /-- The descent of a function `f` on `[0, 1]` to `T_g`, when `f s = f t` whenever
 `d_g(s, t) = 0`. -/
