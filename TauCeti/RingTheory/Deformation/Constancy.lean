@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Deformation.FirstOrder
 public import TauCeti.RingTheory.PowerSeries.Jet
 import TauCeti.RingTheory.Polynomial.Truncated.Derivative
-import TauCeti.RingTheory.PowerSeries.Matrix.Basic
+import TauCeti.RingTheory.PowerSeries.Matrix.Jet
 
 /-!
 # The constancy criterion for power-series deformations
@@ -64,24 +64,6 @@ universe u
 
 variable {K G n : Type u} [CommRing K] [Group G] [Fintype n] [DecidableEq n]
 
-/-- The invertible matrix of power series with the given matrix of constant coefficients `1`. -/
-private noncomputable def glOfMapConstantCoeff (M : Matrix n n K⟦X⟧)
-    (hM : M.map constantCoeff = 1) : GL n K⟦X⟧ :=
-  (isUnit_matrix_iff_isUnit_map_constantCoeff.2 (hM ▸ isUnit_one)).unit
-
-private theorem coe_glOfMapConstantCoeff (M : Matrix n n K⟦X⟧) (hM : M.map constantCoeff = 1) :
-    (glOfMapConstantCoeff M hM : Matrix n n K⟦X⟧) = M :=
-  IsUnit.unit_spec _
-
-/-- An invertible matrix of power series that is the identity modulo `t^{k+1}` is the identity
-modulo `t`. -/
-private theorem map_constantCoeff_eq_one_of_map_jet_eq_one {k : ℕ} {U : GL n K⟦X⟧}
-    (hU : GeneralLinearGroup.map (jet K (k + 1)).toRingHom U = 1) :
-    GeneralLinearGroup.map (constantCoeff (R := K)) U = 1 := by
-  ext i j
-  have := congrArg (jetConstantCoeff K k) ((GeneralLinearGroup.ext_iff _ _).1 hU i j)
-  simpa [Matrix.one_apply, apply_ite] using this
-
 /-- **The first-order analysis.** Let `ρ` agree with `ρ₀` on `N` modulo `t^{k+1}`. The
 truncated derivative of `ρ` modulo `t^{k+2}` is a first-order deformation of `γ = ρ mod t^{k+1}`
 with constant determinant, so by Landesman–Litt's Lemma 3.1.2 its restriction to `N` is the
@@ -111,36 +93,37 @@ private theorem exists_jet_derivative_eq (N : Subgroup G) [N.Normal] (ρ₀ : G 
   -- `σ = d_{k+1} ∘ ρ` is a first-order deformation of `γ` with constant determinant.
   let Φ : K⟦X⟧ →+* DualNumber (AdjoinRoot (Polynomial.X ^ (k + 1) : K[X])) :=
     ((truncatedDerivative K k).comp (jet K (k + 1 + 1))).toRingHom
-  have hΦ (f : K⟦X⟧) : Φ f = inl (jet K (k + 1) f) + inr (jet K (k + 1) (d⁄dX f)) :=
-    truncatedDerivative_jet k f
   let σ : DualNumberLift γ := ⟨(GeneralLinearGroup.map Φ).comp ρ, by
     ext g i j
-    simp [γ, hΦ]⟩
+    simp [γ, Φ]⟩
   have hσ : σ.HasConstDet := (DualNumberLift.hasConstDet_iff σ).2 fun g ↦ by
     simp only [σ, γ, MonoidHom.comp_apply, GeneralLinearGroup.val_map_apply]
     rw [← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, ← RingHom.map_det, ← RingHom.map_det,
-      hdet, hΦ, derivative_C, map_zero, inr_zero, add_zero]
-    rfl
+      hdet]
+    simp only [Φ, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.coe_comp, Function.comp_apply,
+      truncatedDerivative_jet, derivative_C, map_zero, inr_zero, add_zero]
   obtain ⟨Y, -, hY⟩ :=
     DualNumberLift.exists_trace_eq_zero_restrict_eq_smul_const N (hN k γ hγ₀ hk) hσ
   refine ⟨Y, fun g hg i j ↦ ?_⟩
   -- Compare the `ε`-parts of `σ(g)` and of `(1 + εY) γ(g) (1 + εY)⁻¹`.
   have hc := congrFun (congrArg DualNumberLift.cocycleFun hY) ⟨g, hg⟩
-  rw [DualNumberLift.cocycleFun_firstOrderMatrix_smul, DualNumberLift.cocycleFun_const,
-    zero_sub, Pi.neg_apply, d₀₁_hom_apply, Rep.of_ρ, adRepresentation_apply,
-    DualNumberLift.cocycleFun_restrict] at hc
+  simp only [DualNumberLift.cocycleFun_firstOrderMatrix_smul, DualNumberLift.cocycleFun_const,
+    zero_sub, Pi.neg_apply, DualNumberLift.cocycleFun_restrict] at hc
+  -- `d₀₁_hom_apply` is the `simps` lemma of `d₀₁`; it applies to `hc` only by `rw`.
+  rw [d₀₁_hom_apply] at hc
+  simp only [adRepresentation_apply, Function.comp_apply, Subgroup.coe_subtype,
+    MonoidHom.comp_apply] at hc
   have h := congrArg (fun M : GL n (DualNumber (AdjoinRoot (Polynomial.X ^ (k + 1) : K[X]))) ↦
       ((M : Matrix n n (DualNumber (AdjoinRoot (Polynomial.X ^ (k + 1) : K[X])))) i j).snd)
     (DualNumberLift.toHom_eq_firstOrderMatrix σ g)
-  simp only [Function.comp_apply, Subgroup.coe_subtype, MonoidHom.comp_apply] at hc
   simp only [coe_firstOrderMatrix, snd_dualNumberMatrix_apply, hc, neg_sub, sub_mul, mul_assoc,
     Units.inv_mul, mul_one] at h
   have hγg : (γ g : Matrix n n (AdjoinRoot (Polynomial.X ^ (k + 1) : K[X]))) =
       (ρ₀ g : Matrix n n K).map (algebraMap K _) := by
     rw [← GeneralLinearGroup.val_map_apply, ← hk g hg]
-    rfl
+    simp only [γ, MonoidHom.comp_apply]
   rw [← hγg, ← h]
-  simp [σ, hΦ]
+  simp [σ, Φ]
 
 /-- **Comparing coefficients of `t^k`.** If the `(k + 1)`-jet of `ρ′` is the commutator of a
 matrix `Y` over `B_k` with `ρ₀`, then `(k + 1)` times the coefficient matrix `W` of `t^{k+1}` in
@@ -189,7 +172,7 @@ private theorem exists_conj_map_jet_eq (N : Subgroup G) (ρ₀ : G →* GL n K)
   have hU : ((1 : Matrix n n K⟦X⟧) + (X ^ (k + 1) : K⟦X⟧) • Z.map C).map constantCoeff = 1 := by
     ext i j
     by_cases h : i = j <;> simp [Matrix.one_apply, h]
-  refine ⟨glOfMapConstantCoeff _ hU, ?_, fun g hg ↦ ?_⟩
+  refine ⟨glOfMapConstantCoeff _ (hU ▸ isUnit_one), ?_, fun g hg ↦ ?_⟩
   · ext i j
     by_cases h : i = j <;> simp [coe_glOfMapConstantCoeff, h, jet_X_pow_eq_zero_of_le le_rfl]
   -- Modulo `t^{k+2}`, with `a = t^{k+1}`: `U = 1 + a Z`, `ρ = ρ₀ + a W` and `a² = 0`.
@@ -197,7 +180,7 @@ private theorem exists_conj_map_jet_eq (N : Subgroup G) (ρ₀ : G →* GL n K)
   have ha2 : a * a = 0 := by
     rw [ha, ← map_mul, ← pow_add]
     exact jet_X_pow_eq_zero_of_le (by omega)
-  have hUa : (glOfMapConstantCoeff _ hU : Matrix n n K⟦X⟧).map (jet K (k + 1 + 1)) =
+  have hUa : (glOfMapConstantCoeff _ (hU ▸ isUnit_one) : Matrix n n K⟦X⟧).map (jet K (k + 1 + 1)) =
       1 + a • Z.map (algebraMap K _) := by
     ext i j
     by_cases h : i = j <;> simp [coe_glOfMapConstantCoeff, h, jet_C, a]
@@ -259,44 +242,6 @@ private theorem exists_step [Algebra ℚ K] (N : Subgroup G) [N.Normal] (ρ₀ :
   rw [this, neg_mul, mul_neg, Matrix.smul_mul, Matrix.mul_smul]
   abel
 
-/-- **The `t`-adic limit of the partial products.** A sequence of invertible matrices of power
-series, the first congruent to the identity modulo `t` and each congruent to the next modulo
-`t^{k+1}`, converges: some invertible matrix congruent to the identity modulo `t` is congruent to
-the `k`-th term modulo `t^{k+1}` for every `k`. -/
-private theorem exists_forall_map_jet_eq (P : ℕ → GL n K⟦X⟧)
-    (hP0 : GeneralLinearGroup.map (constantCoeff (R := K)) (P 0) = 1)
-    (hP : ∀ k, GeneralLinearGroup.map (jet K (k + 1)).toRingHom (P (k + 1)) =
-      GeneralLinearGroup.map (jet K (k + 1)).toRingHom (P k)) :
-    ∃ L : GL n K⟦X⟧, GeneralLinearGroup.map (constantCoeff (R := K)) L = 1 ∧
-      ∀ k, GeneralLinearGroup.map (jet K (k + 1)).toRingHom L =
-        GeneralLinearGroup.map (jet K (k + 1)).toRingHom (P k) := by
-  have hcompat (i j : n) (k : ℕ) : AdjoinRoot.algHomOfDvd K (Polynomial.X ^ (k + 1) : K[X])
-      (Polynomial.X ^ k) (pow_dvd_pow Polynomial.X k.le_succ)
-        (jet K (k + 1) ((P (k + 1) : Matrix n n K⟦X⟧) i j)) =
-      jet K k ((P k : Matrix n n K⟦X⟧) i j) := by
-    have h := (GeneralLinearGroup.ext_iff _ _).1 (hP k) i j
-    simp only [GeneralLinearGroup.map_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      jet_eq_jet_iff] at h
-    rw [algHomOfDvd_jet k.le_succ, jet_eq_jet_iff]
-    exact fun d hd ↦ h d (by omega)
-  choose L hL using fun i j ↦ exists_forall_jet_eq (R := K)
-    (fun k ↦ jet K k ((P k : Matrix n n K⟦X⟧) i j)) (hcompat i j)
-  have hLP (k : ℕ) (i j : n) :
-      jet K (k + 1) (L i j) = jet K (k + 1) ((P k : Matrix n n K⟦X⟧) i j) := by
-    rw [hL]
-    simpa using (GeneralLinearGroup.ext_iff _ _).1 (hP k) i j
-  have hL1 : (Matrix.of L).map constantCoeff = 1 := by
-    ext i j
-    have h := congrArg (jetConstantCoeff K 0) (hLP 0 i j)
-    have h1 := (GeneralLinearGroup.ext_iff _ _).1 hP0 i j
-    simp only [jetConstantCoeff_jet, GeneralLinearGroup.map_apply] at h h1
-    simpa [h] using h1
-  refine ⟨glOfMapConstantCoeff _ hL1, ?_, fun k ↦ ?_⟩
-  · ext i j
-    simpa [coe_glOfMapConstantCoeff] using congrFun (congrFun hL1 i) j
-  · ext i j
-    simpa [coe_glOfMapConstantCoeff] using hLP k i j
-
 /-- **The constancy criterion** (Landesman–Litt, Proposition 3.2.1). Let `K` be a commutative
 `ℚ`-algebra, `N` a normal subgroup of `G`, and `ρ : G →* GL_r(K⟦t⟧)` a representation with
 constant determinant reducing to `ρ₀` modulo `t`. Suppose that for every `k` and every deformation
@@ -346,15 +291,13 @@ theorem exists_conj_eq_map_C_of_forall_invariants_eq_bot [Algebra ℚ K] (N : Su
       refine ⟨by rw [hP0, map_one], fun g _ ↦ ?_⟩
       rw [hP0, inv_one, mul_one, one_mul, ← h₀]
       ext i j
-      simp only [GeneralLinearGroup.map_apply, MonoidHom.comp_apply, AlgHom.toRingHom_eq_coe,
-        RingHom.coe_coe, AdjoinRoot.algebraMap_eq, ← jet_C, jet_eq_jet_iff]
-      intro d hd
-      obtain rfl : d = 0 := by omega
-      simp [coeff_zero_eq_constantCoeff]
+      simpa [jet_C] using (RingHom.congr_fun jet_one_comp_C_constantCoeff
+        ((ρ g : Matrix n n K⟦X⟧) i j)).symm
     | succ k ih => exact hPsucc k ▸ (hU k (P k) ih).2
-  obtain ⟨L, hL1, hL⟩ := exists_forall_map_jet_eq P (hP 0).1 fun k ↦ by
+  obtain ⟨L, hL⟩ := exists_forall_map_jet_eq P fun k ↦ by
     rw [hPsucc, map_mul, (hU k (P k) (hP k)).1, one_mul]
-  refine ⟨L, hL1, fun g hg ↦ ?_⟩
+  refine ⟨L, map_constantCoeff_eq_one_of_map_jet_eq_one (k := 0) ?_, fun g hg ↦ ?_⟩
+  · rw [hL, hP0, map_one]
   -- Both sides have the same `(k + 1)`-jet for every `k`.
   refine GeneralLinearGroup.ext fun i j ↦ PowerSeries.ext fun k ↦ jet_eq_jet_iff.1 ?_ k
     k.lt_succ_self

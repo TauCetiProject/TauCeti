@@ -38,7 +38,8 @@ no `d₀`: `f ↦ f + ε f′` is not well defined on `B₀ = K[t]/(t)`
 ## Main results
 
 * `TauCeti.truncatedDerivative_mk`: `d(f) = f + ε f′` on classes of polynomials.
-* `TauCeti.truncatedDerivative_jet`: `d(f) = f + ε f′` on jets of power series.
+* `TauCeti.truncatedDerivative_jet`: `d(f) = f + ε f′` on jets of power series, with its
+  components `TauCeti.fst_truncatedDerivative_jet` and `TauCeti.snd_truncatedDerivative_jet`.
 * `TauCeti.fstHom_comp_truncatedDerivative`: the first component of `d` is the reduction
   `B_{m+1} → B_m`.
 * `TauCeti.truncatedDerivative_injective`: over a ring without additive torsion, `d_n` is injective
@@ -171,5 +172,19 @@ theorem truncatedDerivative_jet (m : ℕ) (f : PowerSeries K) :
   congr 2
   refine (PowerSeries.jet_eq_mk_iff.2 fun d hd ↦ ?_).symm
   simp [PowerSeries.coeff_trunc, hd.trans (m + 1).lt_succ_self]
+
+/-- The first component of `d` on the `(m + 2)`-jet of `f` is the `(m + 1)`-jet of `f`. -/
+@[simp]
+theorem fst_truncatedDerivative_jet (m : ℕ) (f : PowerSeries K) :
+    (truncatedDerivative K m (PowerSeries.jet K (m + 1 + 1) f)).fst =
+      PowerSeries.jet K (m + 1) f := by
+  simp [truncatedDerivative_jet]
+
+/-- The `ε`-component of `d` on the `(m + 2)`-jet of `f` is the `(m + 1)`-jet of `f′`. -/
+@[simp]
+theorem snd_truncatedDerivative_jet (m : ℕ) (f : PowerSeries K) :
+    (truncatedDerivative K m (PowerSeries.jet K (m + 1 + 1) f)).snd =
+      PowerSeries.jet K (m + 1) (PowerSeries.derivative (R := K) f) := by
+  simp [truncatedDerivative_jet]
 
 end TauCeti
