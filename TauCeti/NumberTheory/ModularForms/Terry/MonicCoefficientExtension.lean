@@ -34,10 +34,12 @@ namespace MonicCoefficientExtension
 
 /-- A holomorphic local factor witnessing `h = W * q` near `z`. -/
 structure LocalDivisorExtension (D : Set ℂ) (W h : ℂ → ℂ) (z : ℂ) where
+  /-- An open neighborhood of `z`, contained in `D`, on which the local factor is defined. -/
   carrier : Set ℂ
   isOpen_carrier : IsOpen carrier
   mem_carrier : z ∈ carrier
   carrier_subset : carrier ⊆ D
+  /-- The holomorphic local factor `q` satisfying `W * q = h` on `carrier`. -/
   quotient : ℂ → ℂ
   analyticOnNhd_quotient : AnalyticOnNhd ℂ quotient carrier
   mul_eq : ∀ x ∈ carrier, W x * quotient x = h x
