@@ -133,6 +133,24 @@ theorem intervalDiagramRestrictionMap_app_app (K : (Compacts X)ᵒᵖ) (x : (Non
       HomologicalComplex.restrictionMap ((f.app x).app K) (embeddingUpIntLE N) :=
   (rfl)
 
+variable (D) in
+/-- Reading the identity of `D` in chain degrees gives the identity. -/
+@[simp]
+theorem intervalDiagramRestrictionMap_id :
+    intervalDiagramRestrictionMap N (𝟙 D) = 𝟙 (intervalDiagramRestriction D N) :=
+  NatTrans.ext <| funext fun _ ↦ NatTrans.ext <| funext fun _ ↦
+    HomologicalComplex.restrictionMap_id _ _
+
+/-- Reading a composite of maps of interval diagrams in chain degrees is the composite of the
+maps read in chain degrees. -/
+@[reassoc, simp]
+theorem intervalDiagramRestrictionMap_comp
+    {D'' : IntervalDiagram S (KPresheaf (CochainComplex C ℤ) X)} (g : D' ⟶ D'') :
+    intervalDiagramRestrictionMap N (f ≫ g) =
+      intervalDiagramRestrictionMap N f ≫ intervalDiagramRestrictionMap N g := by
+  rw [intervalDiagramRestrictionMap, Functor.whiskerRight_comp, Functor.map_comp]
+  rfl
+
 variable (D) [HasZeroObject C] [HasFiniteCoproducts C] [HasCoproducts.{w'} C]
 
 -- The body is exposed so that the values and restrictions are definitionally the extended totals
@@ -178,6 +196,23 @@ theorem intervalDiagramTotalMap_app (K : (Compacts X)ᵒᵖ) :
         (IntervalDiagram.totalMap ((intervalDiagramRestrictionMap N f).app K))
         (embeddingUpIntLE N) :=
   (rfl)
+
+variable (D) in
+/-- The map of flag totals induced by the identity of `D` is the identity. -/
+@[simp]
+theorem intervalDiagramTotalMap_id :
+    intervalDiagramTotalMap N (𝟙 D) = 𝟙 (intervalDiagramTotal D N) := by
+  rw [intervalDiagramTotalMap, intervalDiagramRestrictionMap_id, Functor.whiskerRight_id']
+  rfl
+
+/-- The map of flag totals induced by a composite is the composite of the induced maps. -/
+@[reassoc, simp]
+theorem intervalDiagramTotalMap_comp
+    {D'' : IntervalDiagram S (KPresheaf (CochainComplex C ℤ) X)} (g : D' ⟶ D'') :
+    intervalDiagramTotalMap N (f ≫ g) =
+      intervalDiagramTotalMap N f ≫ intervalDiagramTotalMap N g := by
+  rw [intervalDiagramTotalMap, intervalDiagramRestrictionMap_comp, Functor.whiskerRight_comp]
+  rfl
 
 /-- The map of flag totals is an isomorphism on a compact set `K` when every component of `f` at
 `K` is. -/
@@ -317,9 +352,17 @@ theorem isHomotopyKSheaf_intervalDiagramTotal [Finite S]
   let π := Functor.whiskerLeft (D.obj (op I)) ((embeddingUpIntLE N).πStupidTruncNatTrans C)
   have (K : (Compacts X)ᵒᵖ) : IsIso (π.app K) :=
     have := hN (op I) K
+    -- the component of `π` at `K` is the stupid truncation map of `D[I](K)`
     inferInstanceAs (IsIso (((D.obj (op I)).obj K).πStupidTrunc (embeddingUpIntLE N)))
-  have hπ : IsIso π := NatIso.isIso_of_isIso_app π
-  -- Restricting the values to chain degrees and extending back is the stupid truncation.
-  exact (hD (op I)).of_iso ((Functor.rightUnitor _).symm ≪≫ @asIso _ _ _ _ π hπ)
+  have : IsIso π := NatIso.isIso_of_isIso_app π
+  -- The values on `I` of the diagram in chain degrees are those of `D`, restricted
+  -- (`flip_comp_evaluation`), and restricting and extending back is by definition the stupid
+  -- truncation (`HomologicalComplex.stupidTrunc`).
+  have h : D.obj (op I) ⋙ (embeddingUpIntLE N).stupidTruncFunctor C =
+      (intervalDiagramRestriction D N ⋙ (evaluation _ _).obj (op I)) ⋙
+        (embeddingUpIntLE N).extendFunctor C := by
+    rw [intervalDiagramRestriction, flip_comp_evaluation]
+    rfl
+  exact (hD (op I)).of_iso ((Functor.rightUnitor _).symm ≪≫ asIso π ≪≫ eqToIso h)
 
 end TopCat.KPresheaf
