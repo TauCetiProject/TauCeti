@@ -123,14 +123,12 @@ theorem lintegral_orbitalMeasure {f : G → ℝ≥0∞} (hf : AEMeasurable f (μ
   rw [orbitalMeasure_eq_map] at hf ⊢
   exact lintegral_map' hf (by fun_prop)
 
-/-- Integration against the orbital measure is integration of the test function
-on the conjugacy orbit over `H ∖ G`. -/
+/-- A Bochner orbital integral can be computed on representatives with the cutoff measure. -/
 theorem integral_orbitalMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : G → E}
     (hf : AEStronglyMeasurable f (μ.orbitalMeasure ν hH)) :
-    ∫ z, f z ∂μ.orbitalMeasure ν hH =
-      ∫ q, f (H.conjugacyOrbitMap hH q) ∂(ν.cutoffMeasure μ).map (Quotient.mk (rightRel H)) := by
-  rw [orbitalMeasure_def] at hf ⊢
-  exact integral_map (Subgroup.measurable_conjugacyOrbitMap hH).aemeasurable hf
+    ∫ z, f z ∂μ.orbitalMeasure ν hH = ∫ x, f (x⁻¹ * γ * x) ∂ν.cutoffMeasure μ := by
+  rw [orbitalMeasure_eq_map] at hf ⊢
+  exact integral_map (by fun_prop) hf
 
 /-- Orbital measure is additive in the ambient measure. -/
 @[simp]
