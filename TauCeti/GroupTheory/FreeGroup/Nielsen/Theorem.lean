@@ -28,6 +28,8 @@ transports of the elementary Nielsen automorphisms along `b.repr`.
 ## Main results
 
 * `TauCeti.FreeGroup.elementaryNielsenSubgroup_eq_top`: Nielsen's theorem.
+* `TauCeti.FreeGroup.monoidHom_ext_elementaryNielsen`: a homomorphism out of `Aut(F(α))` is
+  determined by its values on the elementary Nielsen automorphisms.
 * `TauCeti.FreeGroup.closure_nielsenGenerators_eq_top`: the four-generator form.
 * `TauCeti.FreeGroup.closure_invertAut_fin_one_eq_top`: the rank-one case.
 * `FreeGroupBasis.closure_elementaryNielsen_eq_top`: Nielsen's theorem for a free group with a
@@ -100,6 +102,19 @@ theorem elementaryNielsenSubgroup_eq_top [Finite α] : elementaryNielsenSubgroup
       simpa [ht'a, MulAut.mul_apply] using hσ a
   rw [show γ = γ * δ * permAut σ * (permAut σ)⁻¹ * δ⁻¹ by group]
   exact mul_mem (mul_mem hθ (inv_mem (permAut_mem_elementaryNielsenSubgroup σ))) (inv_mem hδ)
+
+/-- Two homomorphisms out of the automorphism group of a free group of finite rank that agree on
+the permutations of the basis, the inversions of single basis elements and the transvections
+`x_a ↦ x_a x_b` are equal. -/
+theorem monoidHom_ext_elementaryNielsen [Finite α] {M : Type*} [Monoid M]
+    {f g : MulAut (FreeGroup α) →* M} (hperm : ∀ σ, f (permAut σ) = g (permAut σ))
+    (hinv : ∀ a, f (invertAut a) = g (invertAut a))
+    (hmul : ∀ (a b : α) (hab : a ≠ b), f (nielsenMul a b hab 1) = g (nielsenMul a b hab 1)) :
+    f = g := by
+  refine MonoidHom.eq_of_eqOn_top fun γ _ ↦ ?_
+  have hle : elementaryNielsenSubgroup α ≤ MonoidHom.eqLocus f g :=
+    elementaryNielsenSubgroup_le_iff.2 ⟨hperm, hinv, hmul⟩
+  exact hle ((elementaryNielsenSubgroup_eq_top (α := α)).symm ▸ Subgroup.mem_top γ)
 
 /-- **Nielsen's theorem, four-generator form**: the cyclic shift `xᵢ ↦ xᵢ₊₁`, the transposition
 of `x₀` and `x₁`, the inversion of `x₀` and the transvection `x₀ ↦ x₀ x₁` generate the

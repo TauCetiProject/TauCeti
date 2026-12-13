@@ -222,6 +222,15 @@ theorem doubleCosetClassSum_add [Finite (DoubleCoset.Quotient (Γ : Set G) K)] (
   simp only [doubleCosetClassSum_def, Pi.add_apply, smul_add]
   exact finsum_add_distrib (Set.toFinite _) (Set.toFinite _)
 
+/-- Class sums over finitely many classes commute with finite sums. -/
+theorem doubleCosetClassSum_finsetSum [Finite (DoubleCoset.Quotient (Γ : Set G) K)] {α : Type*}
+    (s : Finset α) (f : α → G → W) :
+    doubleCosetClassSum Γ K (∑ a ∈ s, f a) = ∑ a ∈ s, doubleCosetClassSum Γ K (f a) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [doubleCosetClassSum_def]
+  | insert a s ha ih => rw [Finset.sum_insert ha, doubleCosetClassSum_add, ih, Finset.sum_insert ha]
+
 /-- Additive maps of the values commute with class sums over finitely many classes. -/
 theorem map_doubleCosetClassSum [Finite (DoubleCoset.Quotient (Γ : Set G) K)] (φ : W →+ W')
     (f : G → W) : φ (doubleCosetClassSum Γ K f) = doubleCosetClassSum Γ K (φ ∘ f) := by
@@ -620,6 +629,45 @@ theorem classIntegral_pos_of_finite [PartialOrder W] [IsOrderedAddMonoid W]
       (fun g k hk ↦ mem_rightTranslationStabilizer.1 (Subgroup.mem_inf.1 hk).1 g) h_nonneg h_pos
       hfin)
 
+omit [Module ℚ W] in
+/-- A finite sum of left `Γ`-invariant functions is left `Γ`-invariant. -/
+theorem finsetSum_apply_mul_left {α : Type*} {s : Finset α} {f : α → G → W}
+    (hl : ∀ a ∈ s, ∀ γ ∈ Γ, ∀ g, f a (γ * g) = f a g) :
+    ∀ γ ∈ Γ, ∀ g, (∑ a ∈ s, f a) (γ * g) = (∑ a ∈ s, f a) g := fun γ hγ g ↦ by
+  simp only [Finset.sum_apply]
+  exact Finset.sum_congr rfl fun a ha ↦ hl a ha γ hγ g
+
+omit [Module ℚ W] in
+/-- A subgroup fixing each of finitely many functions on the right fixes their sum. -/
+theorem le_rightTranslationStabilizer_finsetSum {α : Type*} {s : Finset α} {f : α → G → W}
+    {J : Subgroup G} (hJ : ∀ a ∈ s, J ≤ rightTranslationStabilizer (f a)) :
+    J ≤ rightTranslationStabilizer (∑ a ∈ s, f a) := fun _ hk ↦
+  mem_rightTranslationStabilizer.2 fun g ↦ by
+    simp only [Finset.sum_apply]
+    exact Finset.sum_congr rfl fun a ha ↦ mem_rightTranslationStabilizer.1 (hJ a ha hk) g
+
+/-- **The class integral commutes with finite sums.** Let `Γ \ G / K` be finite and let each `f a`,
+`a ∈ s`, be left invariant under `Γ` and fixed by right translation by a subgroup of finite index
+in `K`. The subgroups fixing the individual `f a` may differ. -/
+theorem classIntegral_finsetSum [Finite (DoubleCoset.Quotient (Γ : Set G) K)] {α : Type*}
+    (s : Finset α) {f : α → G → W} (hl : ∀ a ∈ s, ∀ γ ∈ Γ, ∀ g, f a (γ * g) = f a g)
+    (hf : ∀ a ∈ s, (rightTranslationStabilizer (f a)).IsFiniteRelIndex K) :
+    classIntegral Γ K (∑ a ∈ s, f a) = ∑ a ∈ s, classIntegral Γ K (f a) := by
+  -- Evaluate every class integral at the common level `J = (⋂_{a ∈ s} Stab (f a)) ∩ K`.
+  set J := (⨅ a : s, rightTranslationStabilizer (f a)) ⊓ K
+  have hJK : J ≤ K := inf_le_right
+  have hJf (a : α) (ha : a ∈ s) : J ≤ rightTranslationStabilizer (f a) :=
+    inf_le_left.trans (iInf_le (fun b : s ↦ rightTranslationStabilizer (f b)) ⟨a, ha⟩)
+  have : J.IsFiniteRelIndex K := ⟨by
+    rw [Subgroup.inf_relIndex_right]
+    exact Subgroup.relIndex_iInf_ne_zero fun a ↦ (hf a a.property).relIndex_ne_zero⟩
+  have := finite_doubleCoset_of_le (Γ := Γ) hJK
+  rw [classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum (finsetSum_apply_mul_left hl) hJK
+      (le_rightTranslationStabilizer_finsetSum hJf),
+    doubleCosetClassSum_finsetSum, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun a ha ↦
+    (classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum (hl a ha) hJK (hJf a ha)).symm
+
 variable [TopologicalSpace G] [SeparatelyContinuousMul G]
 
 /-- **The class integral is additive** on left `Γ`-invariant functions with open stabilisers, for
@@ -629,24 +677,12 @@ theorem classIntegral_add (hK : HasFiniteType Γ K) {f f' : G → W}
     (hf : IsOpen (rightTranslationStabilizer f : Set G))
     (hf' : IsOpen (rightTranslationStabilizer f' : Set G)) :
     classIntegral Γ K (f + f') = classIntegral Γ K f + classIntegral Γ K f' := by
-  -- Compute all three at the open level `J = Stab f ∩ Stab f' ∩ K`.
-  set J := rightTranslationStabilizer f ⊓ rightTranslationStabilizer f' ⊓ K
-  have hJK : J ≤ K := inf_le_right
-  have hJf : J ≤ rightTranslationStabilizer f := inf_le_left.trans inf_le_left
-  have hJf' : J ≤ rightTranslationStabilizer f' := inf_le_left.trans inf_le_right
-  have : J.IsFiniteRelIndex K :=
-    Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact ((hf.inter hf').inter hK.isOpen)
-      hK.isCompact
   have := hK.finite_doubleCoset
-  have := finite_doubleCoset_of_le (Γ := Γ) hJK
-  rw [classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum
-      (fun γ hγ g ↦ by simp [hl γ hγ, hl' γ hγ]) hJK
-      (fun k hk ↦ mem_rightTranslationStabilizer.2 fun g ↦ by
-        simp [mem_rightTranslationStabilizer.1 (hJf hk) g,
-          mem_rightTranslationStabilizer.1 (hJf' hk) g]),
-    classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum hl hJK hJf,
-    classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum hl' hJK hJf', doubleCosetClassSum_add,
-    smul_add]
+  have h := classIntegral_finsetSum (Γ := Γ) (K := K) Finset.univ (f := ![f, f'])
+    (Fin.forall_fin_two.2 ⟨fun _ ↦ hl, fun _ ↦ hl'⟩)
+    (Fin.forall_fin_two.2 ⟨fun _ ↦ Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact hf hK.isCompact,
+      fun _ ↦ Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact hf' hK.isCompact⟩)
+  simpa [Fin.sum_univ_two] using h
 
 /-- **Additive maps commute with the class integral**, for `(Γ, K)` of finite type and `f` with open
 stabiliser. -/

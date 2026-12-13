@@ -346,9 +346,6 @@ lemma π_singularCochainFiltrationGradedIso_hom (p a b : ℤ) (ha : a = p - 1) (
           ComplexShape.embeddingUpNat := by
   simp only [singularCochainFiltrationGradedIso, Iso.trans_hom,
     Subobject.π_cokernelOfLEIsoOfEq_hom_assoc, π_singularCochainFiltrationCokernelIso_hom]
-  -- The composite of `TauCeti.π_singularCochainFiltrationCokernelIso_hom` ends in the cochains of
-  -- a pair of the triple, which is the pair `(X b, X a)` of the statement only after unfolding.
-  rfl
 
 /-- The object at `(p, q)` on the first page is the cohomology in degree `p + q` of the reindexed
 relative singular cochains of `(X b, X a)`, for `a = p - 1` and `b = p`. -/

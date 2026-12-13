@@ -97,6 +97,16 @@ namespace IsExtensionClosed
 
 variable {E : ExactStructure C} {P : ObjectProperty C}
 
+/-- The inverse image of an extension-closed property under a conflation-exact functor is
+extension closed. -/
+theorem inverseImage {D : Type u'} [Category.{v'} D] [Preadditive D]
+    [HasZeroObject D] [HasBinaryBiproducts D] {E' : ExactStructure D}
+    {Q : ObjectProperty D} (hQ : E'.IsExtensionClosed Q) {F : C ⥤ D} [F.Additive]
+    (hF : E.IsConflationExact E' F) : E.IsExtensionClosed (Q.inverseImage F) where
+  prop_X₂ hS h₁ h₃ := by
+    rw [ObjectProperty.prop_inverseImage_iff] at h₁ h₃ ⊢
+    exact hQ.prop_X₂ (hF.map_conflation hS) h₁ h₃
+
 /-- An extension-closed property is closed under binary biproducts, because the biproduct short
 complex is a conflation of every exact structure. -/
 theorem prop_biprod (hP : E.IsExtensionClosed P) {X Y : C} (hX : P X) (hY : P Y) : P (X ⊞ Y) :=

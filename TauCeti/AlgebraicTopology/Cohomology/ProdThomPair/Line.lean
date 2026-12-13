@@ -127,7 +127,6 @@ def prodThomPairPuncturedLineClass (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin 1)) 
 
 /-- The class `TauCeti.prodThomPairPuncturedLineClass` has the value `1` on the positive side and
 `0` on the negative side. -/
-@[simp]
 theorem singularCohomologyZeroEval_prodThomPairPuncturedLineClass
     (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin 1)) (p : (prodThomPair B F).snd) :
     singularCohomologyZeroEval p (prodThomPairPuncturedLineClass k B e) =
@@ -144,7 +143,6 @@ def prodThomPairPuncturedLineSection (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin 1)
   prodThomPairPuncturedSection B (e.symm (EuclideanSpace.single 0 t)) (by simpa using ht)
 
 /-- The section `TauCeti.prodThomPairPuncturedLineSection` sends `b` to `(b, e⁻¹ t)`. -/
-@[simp]
 theorem coe_prodThomPairPuncturedLineSection_apply (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin 1))
     (t : ℝ) (ht : t ≠ 0) (b : B) :
     (prodThomPairPuncturedLineSection e t ht b).val = (b, e.symm (EuclideanSpace.single 0 t)) :=
@@ -337,7 +335,6 @@ def prodThomPairPuncturedLineSingularCohomologyEquiv (e : F ≃L[ℝ] EuclideanS
 
 /-- The decomposition `TauCeti.prodThomPairPuncturedLineSingularCohomologyEquiv` sends `(b, c)` to
 `π^* b + σ ⌣ π^* c`. -/
-@[simp]
 theorem prodThomPairPuncturedLineSingularCohomologyEquiv_apply
     (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin 1)) (m : ℕ)
     (bc : (TopCat.of B).singularCohomology (𝟙_ (ModuleCat.{w} k)) k M m ×
@@ -462,7 +459,6 @@ section Naturality
 variable {B' : Type w} [TopologicalSpace B'] (g : C(B, B'))
 
 /-- The class `σ` of `TauCeti.prodThomPairPuncturedLineClass` is natural in the base. -/
-@[simp]
 theorem singularCohomologyMap_snd_prodThomPairMap_prodThomPairPuncturedLineClass
     (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin 1)) :
     TopCat.singularCohomologyMap (TopPair.Hom.snd (prodThomPairMap F g)) 0
