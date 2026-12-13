@@ -249,9 +249,7 @@ theorem exists_sub_algebraMap_mem_positivePart (hneg : ∀ p < 0, 𝒜 p = ⊥)
     (h₀ : 𝒜 0 ≤ R ∙ (1 : A)) (a : A) : ∃ c : R, a - algebraMap R A c ∈ positivePart 𝒜 := by
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (h₀ (DirectSum.decompose 𝒜 a 0).property)
   refine ⟨c, mem_positivePart_iff.2 fun p hp => ?_⟩
-  have hc1 : algebraMap R A c ∈ 𝒜 0 := by
-    rw [Algebra.algebraMap_eq_smul_one]
-    exact Submodule.smul_mem _ c (SetLike.one_mem_graded 𝒜)
+  have hc1 := SetLike.algebraMap_mem_graded 𝒜 c
   rw [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub]
   rcases hp.lt_or_eq with hp | rfl
   · rw [DirectSum.decompose_of_mem_ne 𝒜 hc1 hp.ne', sub_zero]
