@@ -39,8 +39,8 @@ the order hierarchy:
   `Finpartition.extend`, `Finpartition.bind`, and complementary or union-of-parts cuts
   (`Finpartition.parts_restrict_of_forall_le_or_disjoint`,
   `Finpartition.parts_restrict_of_disjoint_sup`), the two-piece cut `Finpartition.splitPartition`
-  of an element along another, and the common refinement of finitely many elements relative to any
-  ambient element (`Finpartition.exists_forall_le_or_disjoint`).
+  with its refinement criterion `Finpartition.le_splitPartition_iff`, and the common refinement of
+  finitely many cuts relative to any ambient element (`Finpartition.exists_forall_le_or_disjoint`).
 * **Set partitions:** the partition `Finpartition.ofFibers` into fibres of a map to a finite type,
   the associated `Finpartition.indexedPartition`, covering and uniqueness of parts
   (`Finpartition.sUnion_parts`, `Finpartition.existsUnique_mem_set`), and refinement relations
@@ -103,7 +103,7 @@ theorem card_parts_eq_one_iff [Decidable (a = ⊥)] (ha : a ≠ ⊥) : P.parts.c
 
 /-- Two parts of a finite partition with a common non-bottom lower bound are equal. -/
 theorem eq_of_le_of_le_of_ne_bot {b c x : α} (hb : b ∈ P.parts) (hc : c ∈ P.parts)
-    (hx : x ≠ ⊥) (hxb : x ≤ b) (hxc : x ≤ c) : b = c :=
+    (hxb : x ≤ b) (hxc : x ≤ c) (hx : x ≠ ⊥) : b = c :=
   P.disjoint.elim' hb hc (ne_bot_of_le_ne_bot hx (le_inf hxb hxc))
 
 /-- Under refinement, a part of the finer partition either lies below a given part of the coarser
@@ -137,7 +137,7 @@ theorem refinementParent_eq_iff (h : Q ≤ P) {B : Q.parts} {A : P.parts} :
     refinementParent h B = A ↔ B.val ≤ A.val := by
   refine ⟨fun hA => hA ▸ le_refinementParent h B, fun hBA => ?_⟩
   exact Subtype.ext (eq_of_le_of_le_of_ne_bot (refinementParent h B).property A.property
-    (Q.ne_bot B.property) (le_refinementParent h B) hBA)
+    (le_refinementParent h B) hBA (Q.ne_bot B.property))
 
 /-- A double sum over the fine parts can be grouped by the coarse parents of both parts. -/
 theorem sum_sum_eq_sum_sum_fiber [DecidableEq P.parts] {M : Type*} [AddCommMonoid M] (h : Q ≤ P)
@@ -163,7 +163,6 @@ theorem sup_filter_le_eq_of_le {P Q : Finpartition a} {b : α} [DecidablePred (�
   -- Extends the erased-parts disjointness argument of Mathlib's `Finpartition.exists_le_of_le`:
   -- using `Q ≤ P` and `Q.sup_parts`, modularity turns that disjointness into a supremum equality.
   classical
-  refine le_antisymm (Finset.sup_le fun _ hc => (Finset.mem_filter.1 hc).2) ?_
   have hT : {c ∈ Q.parts | ¬c ≤ b}.sup id ≤ (P.parts.erase b).sup id := by
     refine Finset.sup_le fun c hc => ?_
     obtain ⟨hcQ, hcb⟩ := Finset.mem_filter.1 hc
@@ -174,12 +173,8 @@ theorem sup_filter_le_eq_of_le {P Q : Finpartition a} {b : α} [DecidablePred (�
   have hle : b ≤ {c ∈ Q.parts | c ≤ b}.sup id ⊔ {c ∈ Q.parts | ¬c ≤ b}.sup id := by
     rw [← Finset.sup_union, Finset.filter_union_filter_not_eq, Q.sup_parts]
     exact P.le hb
-  exact le_of_eq <| calc
-    b = ({c ∈ Q.parts | c ≤ b}.sup id ⊔ {c ∈ Q.parts | ¬c ≤ b}.sup id) ⊓ b :=
-          (inf_eq_right.2 hle).symm
-    _ = {c ∈ Q.parts | c ≤ b}.sup id ⊔ ({c ∈ Q.parts | ¬c ≤ b}.sup id ⊓ b) :=
-          sup_inf_assoc_of_le _ (Finset.sup_le fun _ hc => (Finset.mem_filter.1 hc).2)
-    _ = {c ∈ Q.parts | c ≤ b}.sup id := by rw [hdisj.symm.eq_bot, sup_bot_eq]
+  exact eq_of_le_of_inf_le_of_le_sup (Finset.sup_le fun _ hc => (Finset.mem_filter.1 hc).2)
+    (hdisj.eq_bot.trans_le bot_le) hle
 
 /-- In a modular lattice, a coarse part is the supremum of the fine parts whose coarse parent it
 is. -/
@@ -318,7 +313,7 @@ theorem restrict_bind {P : Finpartition a} {Q : ∀ i ∈ P.parts, Finpartition 
     le_or_disjoint_of_le (bind_le P Q) hd hb, mem_filter, mem_bind]
   refine ⟨?_, fun hx => ⟨⟨b, hb, hx⟩, (Q b hb).le hx⟩⟩
   rintro ⟨⟨d, hd, hxd⟩, hxb⟩
-  obtain rfl := eq_of_le_of_le_of_ne_bot hd hb ((Q d hd).ne_bot hxd) ((Q d hd).le hxd) hxb
+  obtain rfl := eq_of_le_of_le_of_ne_bot hd hb ((Q d hd).le hxd) hxb ((Q d hd).ne_bot hxd)
   exact hxd
 
 /-- Juxtaposing the restrictions of a refinement `Q ≤ P` to the parts of `P` recovers `Q`. -/
@@ -390,6 +385,19 @@ theorem mem_parts_splitPartition_of_ne_bot [DecidableEq α] {a b : α} (hba : b 
     b ∈ (splitPartition a b).parts := by
   simp [parts_splitPartition, inf_eq_right.2 hba, hb]
 
+/-- A partition refines the cut along `b` exactly when each part lies below `b` or is disjoint
+from it. This holds even when one side of the cut is bottom. -/
+theorem le_splitPartition_iff [DecidableEq α] {a b : α} {P : Finpartition a} :
+    P ≤ splitPartition a b ↔ ∀ p ∈ P.parts, p ≤ b ∨ Disjoint p b := by
+  rw [le_def, parts_splitPartition]
+  refine forall₂_congr fun p hp => ?_
+  -- Erasing bottom cannot remove a candidate containing the non-bottom part `p`.
+  calc
+    _ ↔ ∃ q ∈ ({a ⊓ b, a \ b} : Finset α), p ≤ q :=
+      ⟨fun ⟨q, hq, hpq⟩ => ⟨q, (mem_erase.1 hq).2, hpq⟩,
+       fun ⟨q, hq, hpq⟩ => ⟨q, mem_erase.2 ⟨ne_bot_of_le_ne_bot (P.ne_bot hp) hpq, hq⟩, hpq⟩⟩
+    _ ↔ _ := by simp [le_inf_iff, le_sdiff, P.le hp]
+
 /-- **Common refinement of a finite family.** In a generalized Boolean algebra, any element `a` has
 a finite partition each of whose parts lies below `K i` or is disjoint from it, for every `i ∈ s`.
 In particular, taking `a = s.sup K`, each `K i` is by `Finpartition.sup_filter_le_eq` the supremum
@@ -400,13 +408,7 @@ theorem exists_forall_le_or_disjoint {ι : Type*} (a : α) (s : Finset ι) (K : 
   classical
   -- Cut `a` along each `K i`, then take the common refinement of all these cuts.
   let Q : ι → Finpartition a := fun i => splitPartition a (K i)
-  refine ⟨s.inf Q, fun i hi p hp => ?_⟩
-  obtain ⟨q, hq, hpq⟩ := le_def.1 (Finset.inf_le (f := Q) hi) p hp
-  simp only [Q, parts_splitPartition, Finset.mem_erase, Finset.mem_insert,
-    Finset.mem_singleton] at hq
-  rcases hq.2 with rfl | rfl
-  · exact .inl (hpq.trans inf_le_right)
-  · exact .inr (disjoint_sdiff_self_left.mono_left hpq)
+  exact ⟨s.inf Q, fun i hi => le_splitPartition_iff.1 (Finset.inf_le (f := Q) hi)⟩
 
 end GeneralizedBooleanAlgebra
 
@@ -1030,7 +1032,7 @@ theorem part_splitPartition_of_mem {z : α} (hzs : z ∈ s) (hzC : z ∈ C) :
   exact mem_erase.2 ⟨ne_empty_of_mem hz, mem_insert_self _ _⟩
 
 /-- For `C ⊆ s`, the part of `splitPartition s C` through a point of `C` is `C`. -/
-theorem part_splitPartition_of_mem_of_subset (hCs : C ⊆ s) {z : α} (hz : z ∈ C) :
+theorem part_splitPartition_of_subset_of_mem (hCs : C ⊆ s) {z : α} (hz : z ∈ C) :
     (splitPartition s C).part z = C := by
   rw [part_splitPartition_of_mem (hCs hz) hz, inter_eq_right.2 hCs]
 
