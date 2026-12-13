@@ -205,12 +205,12 @@ real bilinear map is complex linear in its first factor. -/
 theorem bilinOfFinrankLtL_bilinearRestrictScalars_smul_left (hp : 1 < p)
     (hkp : (finrank ℝ E : ℝ) < k * p) (B : F →L[ℂ] G →L[ℂ] K) (c : ℂ) (u : H^{k, p}(E, F))
     (v : H^{k, p}(E, G)) :
-    bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ) (c • u) v =
-      c • bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ) u v := by
+    bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ ℝ) (c • u) v =
+      c • bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ ℝ) u v := by
   refine ((eq_bilinOfFinrankLtL_iff hp hkp _).2 ?_).symm
   filter_upwards [Lp.coeFn_smul c (inclusionLp (Nat.cast_nonneg k)
-      (bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ) u v)),
-    coeFn_inclusionLp_bilinOfFinrankLtL hp hkp (B.bilinearRestrictScalars ℝ) u v,
+      (bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ ℝ) u v)),
+    coeFn_inclusionLp_bilinOfFinrankLtL hp hkp (B.bilinearRestrictScalars ℝ ℝ) u v,
     Lp.coeFn_smul c (inclusionLp (Nat.cast_nonneg k) u)] with x h₁ h₂ h₃
   simp [h₁, h₂, h₃]
 
@@ -219,12 +219,12 @@ real bilinear map is complex linear in its second factor. -/
 theorem bilinOfFinrankLtL_bilinearRestrictScalars_smul_right (hp : 1 < p)
     (hkp : (finrank ℝ E : ℝ) < k * p) (B : F →L[ℂ] G →L[ℂ] K) (c : ℂ) (u : H^{k, p}(E, F))
     (v : H^{k, p}(E, G)) :
-    bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ) u (c • v) =
-      c • bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ) u v := by
+    bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ ℝ) u (c • v) =
+      c • bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ ℝ) u v := by
   refine ((eq_bilinOfFinrankLtL_iff hp hkp _).2 ?_).symm
   filter_upwards [Lp.coeFn_smul c (inclusionLp (Nat.cast_nonneg k)
-      (bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ) u v)),
-    coeFn_inclusionLp_bilinOfFinrankLtL hp hkp (B.bilinearRestrictScalars ℝ) u v,
+      (bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ ℝ) u v)),
+    coeFn_inclusionLp_bilinOfFinrankLtL hp hkp (B.bilinearRestrictScalars ℝ ℝ) u v,
     Lp.coeFn_smul c (inclusionLp (Nat.cast_nonneg k) v)] with x h₁ h₂ h₃
   simp [h₁, h₂, h₃]
 

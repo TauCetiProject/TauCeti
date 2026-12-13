@@ -291,7 +291,7 @@ theorem IsKnot.gaussCode_visit_lt_visit_iff (i j : Fin (2 * G.crossings.card)) :
   rw [IsKnot.gaussCode, BasedOrientedGaussCode.ofPerfectMatching_visit_lt_visit_iff,
     BasedOrientedGaussCode.orderIsoFinOfCardEq_ofPerfectMatching_partner,
     BasedOrientedGaussCode.orderIsoFinOfCardEq_ofPerfectMatching_partner,
-    ← (Subtype.mono_coe _).map_min, ← (Subtype.mono_coe _).map_min, Subtype.coe_lt_coe]
+    ← (Subtype.val_monotone _).map_min, ← (Subtype.val_monotone _).map_min, Subtype.coe_lt_coe]
 
 /-- **The sign of a crossing label is the sign of its crossing.** -/
 theorem IsKnot.gaussCode_sign_visit (i : Fin (2 * G.crossings.card)) :

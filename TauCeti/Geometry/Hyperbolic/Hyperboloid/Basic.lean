@@ -104,13 +104,8 @@ theorem _root_.Prod.mem_futureCone_iff_isTimelike_and_minkowskiForm_neg
     [InnerProductSpace ℝ E] (v : ℝ × E) :
     v ∈ futureCone E ↔
       (minkowskiForm E).IsTimelike v ∧ minkowskiForm E v (1, 0) < 0 := by
-  simp only [v.isTimelike_minkowskiForm_iff, minkowskiForm_apply, mul_one, inner_zero_right,
-    add_zero, neg_neg_iff_pos]
-  refine ⟨fun h ↦ ?_, fun ⟨hsq, ht⟩ ↦ ?_⟩
-  · have hsq : ‖v.2‖ ^ 2 < v.1 ^ 2 := by
-      simpa only [minkowskiNormSq_def, sub_pos] using minkowskiNormSq_pos h
-    exact ⟨hsq, (norm_nonneg _).trans_lt (mem_futureCone.mp h)⟩
-  · exact mem_futureCone.mpr ((sq_lt_sq₀ (norm_nonneg _) ht.le).mp hsq)
+  rw [mem_futureCone, ← v.isTimelike_minkowskiForm_and_fst_pos_iff]
+  simp
 
 variable (E) in
 /-- The upper sheet `{(t, x) | t > 0, t² - ‖x‖² = 1}` of the unit hyperboloid in `ℝ × E`: for an

@@ -121,6 +121,24 @@ theorem tensorObj_as (X Y : TLCat R δ) : (X ⊗ Y).as = X.as + Y.as := rfl
 @[simp]
 theorem tensorUnit_as : (𝟙_ (TLCat R δ)).as = 0 := rfl
 
+/-- The tensor product of `of m` and `of n` is `of (m + n)`, by definition. It is not `@[simp]`.
+Together with `TLCat.tensorUnit_eq` it normalizes the objects typing a composite of morphisms
+between `of` objects, so that the structural isomorphisms, rewritten by `TLCat.associator_hom` and
+its relatives, are `eqToHom` of reflexivity: one call
+`simp only [TLCat.associator_hom, …, TLCat.tensorObj_of, TLCat.tensorUnit_eq, Nat.add_zero,
+eqToHom_refl, Category.id_comp, Category.comp_id]` removes them. -/
+theorem tensorObj_of (m n : ℕ) : (of m ⊗ of n : TLCat R δ) = of (m + n) := rfl
+
+/-- The monoidal unit is `of 0`, by definition. It is not `@[simp]`; see `TLCat.tensorObj_of`. -/
+theorem tensorUnit_eq : 𝟙_ (TLCat R δ) = of 0 := rfl
+
+/-- Whiskering on the left by `of (m + n)` is whiskering by `of m ⊗ of n`. The two objects are
+equal by definition (`TLCat.tensorObj_of`); rewriting with this lemma exposes the tensor product,
+so that `tensor_whiskerLeft` splits the `m + n` strands. -/
+theorem whiskerLeft_of_add (m n : ℕ) (f : X ⟶ Y) :
+    of (m + n) ◁ f = (of m ⊗ of n) ◁ f :=
+  (rfl)
+
 /-- The coefficients of a tensor product of morphisms are given by `tensorCoeff`. -/
 theorem coeff_tensorHom (f : X ⟶ Y) (g : X' ⟶ Y') :
     (f ⊗ₘ g).coeff = tensorCoeff f.coeff g.coeff := (rfl)

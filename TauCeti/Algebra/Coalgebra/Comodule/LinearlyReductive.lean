@@ -8,7 +8,7 @@ module
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.Order.Bounds.OrderIso
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Module
-public import TauCeti.Algebra.Coalgebra.Comodule.Fixed
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Lattice

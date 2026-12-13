@@ -46,10 +46,14 @@ is the principal power, because both factors have positive real part.
 * `Complex.hasSum_legP_mul_inv_pow_succ_of_abs_le_one`,
   `Complex.hasSum_legP_mul_inv_pow_succ_of_one_le`: the real forms for `-1 ≤ x ≤ 1`, `|h| > 1`,
   and for `x ≥ 1`, `|h| > x + (x² - 1)^{1/2}`.
+* `Real.hasSum_legP_mul_pow_of_abs_le_one`: the generating function in real arithmetic for
+  `-1 ≤ x ≤ 1` and `|h| < 1`.
 
 In the theorem names, `legP` stands for `Pₙ(z)`, that is, for the evaluation
 `((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)` displayed in the statements;
-it is not a separate definition.
+it is not a separate definition. In the `Real` namespace, `legP` stands for the real evaluation
+`((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2)`, which `Complex.ofReal_legP`
+in `TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre` relates to the complex one.
 
 ## Attribution
 
@@ -341,3 +345,18 @@ theorem hasSum_legP_mul_inv_pow_succ_of_one_le {x : ℝ} (hx : 1 ≤ x) {h : ℂ
     linarith [Real.sqrt_nonneg (x ^ 2 - 1)]
 
 end Complex
+
+namespace Real
+
+/-- The generating function (DLMF 14.7.19) in real arithmetic: for `-1 ≤ x ≤ 1` and `|h| < 1`,
+`∑ₙ Pₙ(x) hⁿ = (1 - 2xh + h²)^{-1/2}`. -/
+theorem hasSum_legP_mul_pow_of_abs_le_one {x : ℝ} (hx₀ : -1 ≤ x) (hx₁ : x ≤ 1) {h : ℝ}
+    (hh : |h| < 1) :
+    HasSum (fun n : ℕ ↦ ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) * h ^ n)
+      ((1 - 2 * x * h + h ^ 2) ^ (-1 / 2 : ℝ)) := by
+  have hpos : 0 ≤ 1 - 2 * x * h + h ^ 2 := by nlinarith [sq_nonneg (h - x)]
+  rw [← Complex.hasSum_ofReal, Complex.ofReal_cpow hpos]
+  push_cast
+  exact Complex.hasSum_legP_mul_pow_of_abs_le_one hx₀ hx₁ (by rwa [Complex.norm_real])
+
+end Real

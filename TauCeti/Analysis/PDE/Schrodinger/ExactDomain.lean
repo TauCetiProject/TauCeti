@@ -90,7 +90,7 @@ private theorem integrableOn_integral_inner (ψ : 𝓢(E, ℂ)) {T : ℝ}
     IntegrableOn (fun s ↦ ∫ x, ⟪ψ x, (Φ s : E → ℂ) x⟫_ℂ) (Ioc 0 t)
       (volume.restrict (Ioc 0 T)) := by
   have : r₁.HolderConjugate r₁' := (inferInstance : r₁'.HolderConjugate r₁).symm
-  set L := (ψ.memLp r₁).innerLpCLM ℂ (q' := r₁')
+  set L := (ψ.memLp r₁ this.ne_zero).innerLpCLM ℂ (q' := r₁')
   have hfin : IsFiniteMeasure (volume.restrict (Ioc (0 : ℝ) T)) :=
     isFiniteMeasure_restrict.2 measure_Ioc_lt_top.ne
   refine (((Lp.memLp (L.compLpL p₁ (volume.restrict (Ioc 0 T)) Φ)).integrable

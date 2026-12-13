@@ -392,6 +392,18 @@ theorem toContinuous_injective : Function.Injective (toContinuous (K := K)) := b
   · simpa [hφ] using (key (.mk φ)).1
   · simpa [hφ] using (key (.mk φ)).2
 
+/-- An automorphism `σ` of `ℂ` carries the embedding character of `n` to that of
+`τ ↦ n (σ⁻¹ ∘ τ)`. -/
+@[simp]
+theorem unitsMap_comp_embeddingCharacter [NumberField K] (n : AlgebraicInfinityType K)
+    (σ : ℂ ≃+* ℂ) :
+    (Units.map (σ : ℂ →* ℂ)).comp n.embeddingCharacter =
+      embeddingCharacter fun τ ↦ n ((σ.symm : ℂ →+* ℂ).comp τ) := by
+  have hσ : (σ : ℂ →* ℂ) = ((σ.toRatAlgEquiv : ℂ ≃ₐ[ℚ] ℂ) : ℂ →* ℂ) := by ext; simp
+  rw [embeddingCharacter, embeddingCharacter, hσ, unitsMap_comp_algebraicCharacter]
+  refine congrArg _ (funext fun τ ↦ congrArg n (RingHom.ext fun x ↦ ?_))
+  simp
+
 end AlgebraicInfinityType
 
 namespace FiniteOrderInfinityType
