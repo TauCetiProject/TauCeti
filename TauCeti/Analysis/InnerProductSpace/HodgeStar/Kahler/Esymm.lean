@@ -114,20 +114,10 @@ theorem wedge_wedgePow_wedgePow_ofComplexModule {n k l : ℕ} (hn : finrank ℂ 
     (by simp [finrank_real_of_complex, hn])
   have hB : (B : Fin (2 * n) → E) = (ofComplexModule E).complexRealFrame u :=
     coe_basisOfLinearIndependentOfCardEqFinrank' _ _ _
-  have hcast : 2 * k + 2 * l = 2 * n := by omega
-  rw [apply_eq_det_mul _ (B.reindex (finCongr hcast.symm)),
-    apply_eq_det_mul _ B v, Basis.det_reindex, Basis.coe_reindex, hB,
-    wedgePow_kahlerForm_apply_complexRealFrame hJ huR hJu]
-  have hval := wedge_wedgePow_wedgePow_apply_complexRealFrame hα hn hkl
+  apply apply_comp_fin_cast_eq_mul_of_apply_basis (by omega) _ _ B
+  rw [hB, wedgePow_kahlerForm_apply_complexRealFrame hJ huR hJu,
+    wedge_wedgePow_wedgePow_apply_complexRealFrame hα hn hkl]
   have hf : (n.factorial : ℝ) ≠ 0 := by positivity
-  have hv : v ∘ Fin.cast (by omega) ∘ finCongr hcast.symm = v := by
-    funext r
-    simp only [Function.comp_apply, finCongr_apply, Fin.cast_cast, Fin.cast_eq_self]
-  have hfr : (ofComplexModule E).complexRealFrame u ∘ (finCongr hcast.symm).symm =
-      (ofComplexModule E).complexRealFrame u ∘ Fin.cast (by omega) := by
-    funext r
-    simp only [Function.comp_apply, finCongr_symm, finCongr_apply]
-  rw [Function.comp_assoc, hv, hfr, hval]
   field_simp
 
 end TauCeti.AlmostComplexStructure

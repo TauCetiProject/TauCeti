@@ -408,6 +408,16 @@ private theorem forcesEq_sumElim {v v' : α → N} {xs xs' : Fin n → N}
   | inl a => exact hv a
   | inr i => exact hxs i
 
+/-- Componentwise forced equality of two assignments of bound variables is preserved by extending
+both with names forced to be equal. -/
+theorem forcesEq_snoc {xs xs' : Fin n → N} {σ σ' : N}
+    (hxs : ∀ i, (xs i).val.ForcesEq (xs' i).val p) (hσ : σ.val.ForcesEq σ'.val p)
+    (i : Fin (n + 1)) :
+    (Fin.snoc (α := fun _ ↦ N) xs σ i).val.ForcesEq (Fin.snoc (α := fun _ ↦ N) xs' σ' i).val p := by
+  induction i using Fin.lastCases with
+  | last => simpa only [Fin.snoc_last] using hσ
+  | cast i => simpa only [Fin.snoc_castSucc] using hxs i
+
 /-- **Equality substitution.** If `p` forces the names assigned to each variable by two
 assignments to be equal, then `p` forces a formula under the second assignment whenever it forces
 it under the first. -/
@@ -432,9 +442,7 @@ theorem Forces.of_forall_forcesEq {φ : Language.set.BoundedFormula α n} {v' : 
     exact ihφ hφ (fun a ↦ forcesEq_comm.mp ((hv a).mono hq))
       fun i ↦ forcesEq_comm.mp ((hxs i).mono hq)
   | all _ ih =>
-    refine (forces_all _).mpr fun τ ↦ ih ((forces_all _).mp h τ) hv fun i ↦ ?_
-    induction i using Fin.lastCases with
-    | last => simp only [Fin.snoc_last, forcesEq_self]
-    | cast i => simp only [Fin.snoc_castSucc, hxs]
+    exact (forces_all _).mpr fun τ ↦
+      ih ((forces_all _).mp h τ) hv (forcesEq_snoc hxs (forcesEq_self _ _))
 
 end TauCeti.Forcing.PName
