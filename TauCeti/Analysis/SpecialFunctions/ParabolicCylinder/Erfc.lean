@@ -69,6 +69,7 @@ theorem parabolicCylinderU_natCast_add_one_half_ofReal (n : ℕ) (x : ℝ) :
       ((√(π / 2) * (Real.exp (y ^ 2 / 2) * TauCeti.Real.erfc (y / √2)) : ℝ) : ℂ) := by
     rw [parabolicCylinderU_one_half_ofReal]
     push_cast
+    -- Split `e^{y²/2}` into the two factors `e^{y²/4}` that appear on the left, so `ring` closes.
     rw [show (y : ℂ) ^ 2 / 2 = y ^ 2 / 4 + y ^ 2 / 4 by ring, exp_add]
     ring
   have hdiff : Differentiable ℂ fun w => exp (w ^ 2 / 4) * parabolicCylinderU (1 / 2) w := by
@@ -77,10 +78,10 @@ theorem parabolicCylinderU_natCast_add_one_half_ofReal (n : ℕ) (x : ℝ) :
   have h := hdiff.differentiableOn.iteratedDeriv_ofReal isOpen_univ isOpen_univ
     (Set.mapsTo_univ _ _) (fun y _ => hres y) n (Set.mem_univ x)
   rw [iteratedDeriv_exp_mul_parabolicCylinderU, iteratedDeriv_const_mul_field,
-    show (1 / 2 : ℂ) + 1 / 2 = 1 by norm_num, ascPochhammer_eval_one, add_comm] at h
+    add_halves (1 : ℂ), ascPochhammer_eval_one, add_comm] at h
   -- Divide `h` by `(−1)ⁿ n! e^{x²/4}`.
   have hx : exp (-(x : ℂ) ^ 2 / 4) * exp ((x : ℂ) ^ 2 / 4) = 1 := by
-    rw [← exp_add, show -(x : ℂ) ^ 2 / 4 + (x : ℂ) ^ 2 / 4 = 0 by ring, exp_zero]
+    rw [← exp_add, neg_div, neg_add_cancel, exp_zero]
   have hs : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, pow_mul']; simp
   have hn : (n ! : ℂ)⁻¹ * n ! = 1 := inv_mul_cancel₀ (Nat.cast_ne_zero.mpr n.factorial_ne_zero)
   calc parabolicCylinderU (n + 1 / 2) x
