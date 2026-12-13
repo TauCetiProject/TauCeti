@@ -31,11 +31,12 @@ some `g₀` in the unitary group of the core form `A₀`. The finite component i
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.exists_mem_maxCompact_mul_mul_k_eq_k_mul`: the Iwasawa
-  decomposition at the infinite places, `g κ k = k b` with `κ ∈ K_∞(s)` and `b` block triangular.
-* `TauCeti.IsotropicSplitting.exists_mem_maxCompact_mul_eq_unipotent_mul_levi`: for a unit `j`
-  with `star j = -j`, the same with `g κ = n(c, z) m(b, g₀)`, where `b` is block triangular for
-  `wt` and `g₀` lies in the unitary group of `A₀`.
+* `IsotropicSplitting.exists_mem_infiniteAdelicUnitaryGroup_maxCompact_mul_mul_k_eq_k_mul`:
+  the Iwasawa decomposition at the infinite places, `g κ k = k b` with `κ ∈ K_∞(s)` and `b` block
+  triangular.
+* `IsotropicSplitting.exists_mem_infiniteAdelicUnitaryGroup_maxCompact_mul_eq_unipotent_mul_levi`:
+  for a unit `j` with `star j = -j`, the same with `g κ = n(c, z) m(b, g₀)`, where `b` is block
+  triangular for `wt` and `g₀` lies in the unitary group of `A₀`.
 
 ## Method
 
@@ -78,7 +79,7 @@ variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMFiel
 `diag s` over `E_∞` with isotropic frame `k`. For every ranking `wt` of the frame by a preorder
 and every `g ∈ G_∞(s)` there is `κ ∈ K_∞(s)` such that `g κ k = k b` for some `b ∈ GL_p(E_∞)`
 block upper triangular for `wt`. -/
-theorem exists_mem_maxCompact_mul_mul_k_eq_k_mul
+theorem exists_mem_infiniteAdelicUnitaryGroup_maxCompact_mul_mul_k_eq_k_mul
     (S : IsotropicSplitting (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) A₀ p)
     (wt : p → α) (g : infiniteAdelicUnitaryGroup E s) :
     ∃ κ ∈ infiniteAdelicUnitaryGroup.maxCompact E s,
@@ -100,11 +101,11 @@ theorem exists_mem_maxCompact_mul_mul_k_eq_k_mul
   exact ⟨κ, hκ, b, fun _ _ hij ↦ mem_blockTriangularGroup_iff.mp hb (hr _ _ hij), h⟩
 
 /-- **The Iwasawa decomposition at the infinite places, with the Levi decomposition.** Under the
-hypotheses of `exists_mem_maxCompact_mul_mul_k_eq_k_mul`, for a unit `j` of `E_∞` with
-`star j = -j`, every `g ∈ G_∞(s)` has a right translate `g κ`, `κ ∈ K_∞(s)`, that is the product
-`n(c, z) m(b, g₀)` of a unipotent element and the Levi element of some `b ∈ GL_p(E_∞)` block upper
-triangular for `wt` and some `g₀` in the unitary group of the core. -/
-theorem exists_mem_maxCompact_mul_eq_unipotent_mul_levi
+hypotheses of `exists_mem_infiniteAdelicUnitaryGroup_maxCompact_mul_mul_k_eq_k_mul`, for a unit
+`j` of `E_∞` with `star j = -j`, every `g ∈ G_∞(s)` has a right translate `g κ`, `κ ∈ K_∞(s)`,
+that is the product `n(c, z) m(b, g₀)` of a unipotent element and the Levi element of some
+`b ∈ GL_p(E_∞)` block upper triangular for `wt` and some `g₀` in the unitary group of the core. -/
+theorem exists_mem_infiniteAdelicUnitaryGroup_maxCompact_mul_eq_unipotent_mul_levi
     (S : IsotropicSplitting (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) A₀ p)
     {j : (InfiniteAdeleRing E)ˣ} (hj : star (j : InfiniteAdeleRing E) = -j) (wt : p → α)
     (g : infiniteAdelicUnitaryGroup E s) :
@@ -113,7 +114,8 @@ theorem exists_mem_maxCompact_mul_eq_unipotent_mul_levi
         ∃ (c : Matrix n₀ p (InfiniteAdeleRing E)) (z : Matrix p p (InfiniteAdeleRing E))
           (g₀ : unitaryGroupOf A₀),
           g * κ = S.unipotent hj c z * S.levi (b, g₀) := by
-  obtain ⟨κ, hκ, b, hb, h⟩ := S.exists_mem_maxCompact_mul_mul_k_eq_k_mul wt g
+  obtain ⟨κ, hκ, b, hb, h⟩ :=
+    S.exists_mem_infiniteAdelicUnitaryGroup_maxCompact_mul_mul_k_eq_k_mul wt g
   obtain ⟨c, z, ⟨b', g₀⟩, hx, hb', -⟩ := S.exists_eq_unipotent_mul_levi hj (g * κ) h
   obtain rfl : b' = b := Units.ext hb'
   exact ⟨κ, hκ, b', hb, c, z, g₀, hx⟩
