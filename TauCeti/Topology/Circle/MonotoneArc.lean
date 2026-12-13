@@ -13,10 +13,11 @@ import Mathlib.Analysis.Convex.PathConnected
 # Arcs of the circle along which the real part is monotone
 
 Every point `z` of the unit circle is joined to `-1` by an arc on which the real part is at most
-`Re z` (`Circle.joinedIn_neg_one`), and to `1` by an arc on which the real part is at least `Re z`
-(`Circle.joinedIn_one`). Writing `z = exp (i θ)` with `θ = arg z ∈ (-π, π]`, the arcs turn the angle
-`|θ|` monotonically to `π`, respectively to `0`, on the side of `θ`; the real part is `cos` of that
-angle, which is antitone on `[0, π]`.
+`Re z` (`Circle.joinedIn_setOf_re_le_neg_one`), and to `1` by an arc on which the real part is at
+least `Re z` (`Circle.joinedIn_setOf_le_re_one`). Writing `z = exp (i θ)` with
+`θ = arg z ∈ (-π, π]`, the arcs turn the angle `|θ|` monotonically to `π`, respectively to `0`, on
+the side of `θ`; the real part is `cos` of that angle (`Circle.re_eq_cos_abs_arg`), which is
+antitone on `[0, π]`.
 
 These arcs move a point of the circle while controlling a quantity that is monotone in its real
 part, such as the trace `Re z · trace √(A Aᵀ)` of a symplectic `2 × 2` matrix with polar coordinate
@@ -34,10 +35,12 @@ private theorem exists_sign_mul_abs_arg (z : Circle) :
   · exact ⟨-1, Or.inr rfl, by rw [abs_of_neg h]; ring⟩
   · exact ⟨1, Or.inl rfl, by rw [abs_of_nonneg h, one_mul]⟩
 
-private theorem re_exp (t : ℝ) : ((Circle.exp t : Circle) : ℂ).re = Real.cos t := by
+/-- The real part of `exp (i t)` is `cos t`. -/
+theorem re_exp (t : ℝ) : ((Circle.exp t : Circle) : ℂ).re = Real.cos t := by
   rw [Circle.coe_exp, Complex.exp_ofReal_mul_I_re]
 
-private theorem re_eq_cos_abs_arg (z : Circle) : (z : ℂ).re = Real.cos |(z : ℂ).arg| := by
+/-- The real part of a point `z` of the circle is the cosine of `|arg z|`. -/
+theorem re_eq_cos_abs_arg (z : Circle) : (z : ℂ).re = Real.cos |(z : ℂ).arg| := by
   rw [Real.cos_abs, ← re_exp, Circle.exp_arg]
 
 /-- The arc `t ↦ exp (i ε t)`, for `t` between `|arg z|` and `b`, joins `z` to `exp (i ε b)` when
@@ -60,7 +63,7 @@ private theorem re_exp_sign_mul {ε : ℝ} (hε : ε = 1 ∨ ε = -1) (t : ℝ) 
 
 /-- **A point of the circle is joined to `-1` along an arc on which the real part decreases**: the
 arc stays in `{w | Re w ≤ Re z}`. -/
-theorem joinedIn_neg_one (z : Circle) :
+theorem joinedIn_setOf_re_le_neg_one (z : Circle) :
     JoinedIn {w : Circle | (w : ℂ).re ≤ (z : ℂ).re} z (-1) := by
   obtain ⟨ε, hε, hεz⟩ := exists_sign_mul_abs_arg z
   have ha := Complex.abs_arg_le_pi (z : ℂ)
@@ -75,7 +78,7 @@ theorem joinedIn_neg_one (z : Circle) :
 
 /-- **A point of the circle is joined to `1` along an arc on which the real part increases**: the
 arc stays in `{w | Re z ≤ Re w}`. -/
-theorem joinedIn_one (z : Circle) :
+theorem joinedIn_setOf_le_re_one (z : Circle) :
     JoinedIn {w : Circle | (z : ℂ).re ≤ (w : ℂ).re} z 1 := by
   obtain ⟨ε, hε, hεz⟩ := exists_sign_mul_abs_arg z
   have h := joinedIn_exp_sign_mul z hεz 0

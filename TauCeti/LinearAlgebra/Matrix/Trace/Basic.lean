@@ -20,13 +20,15 @@ Fix a matrix `S`. This file expands the quadratic map `M ↦ trace (M * S * M * 
 that polarization recovers the symmetric bilinear map `(M, N) ↦ trace (M * S * N * S)` from it.
 It also computes the trace of `2 P - 1`, which vanishes for a trace-one `2 × 2` matrix `P` such as
 the orthogonal projector onto a line of `ℂ²`, records that reindexing rows and columns along
-one equivalence preserves the trace, and relates double sums of `2 × 2` minor terms to products
-of traces and traces of products. Two square matrices intertwined by a matrix whose determinant is
-a non-zero-divisor have the same trace; over a domain this applies to every intertwiner of nonzero
-determinant, such as the inclusion matrix of a full-rank sublattice. The trace of a product of two
-skew-Hermitian matrices is fixed by `star` (in particular, it is real over `ℂ`). If `Y` maps the
-columns of `v` into the span of the columns of `w` with matrix `N`, and `Z` is a left inverse of
-`w`, then `trace (v.submatrix id t * Z * Y)` is the sum of the entries `N a (t a)`.
+one equivalence preserves the trace, writes the trace of a matrix indexed by a sum of two
+singletons as the sum of its two diagonal entries, and relates double sums of `2 × 2` minor terms
+to products of traces and traces of products. Two square matrices intertwined by a matrix whose
+determinant is a non-zero-divisor have the same trace; over a domain this applies to every
+intertwiner of nonzero determinant, such as the inclusion matrix of a full-rank sublattice. The
+trace of a product of two skew-Hermitian matrices is fixed by `star` (in particular, it is real
+over `ℂ`). If `Y` maps the columns of `v` into the span of the columns of `w` with matrix `N`, and
+`Z` is a left inverse of `w`, then `trace (v.submatrix id t * Z * Y)` is the sum of the entries
+`N a (t a)`.
 
 ## Main results
 
@@ -35,6 +37,8 @@ columns of `v` into the span of the columns of `w` with matrix `N`, and `Z` is a
 * `Matrix.trace_two_mul_sub_one`: `trace (2 P - 1) = 2 trace P - n` for an `n × n` matrix `P`.
 * `Matrix.trace_reindex_self`: reindexing rows and columns along one equivalence preserves the
   trace.
+* `Matrix.trace_sum_unique`: the trace of a matrix indexed by `m ⊕ n` with `m`, `n` singletons
+  is the sum of its two diagonal entries.
 * `Matrix.sum_symmMinor_eq_two_mul_trace_sub`: double-sum identity for symmetrized `2 × 2` minors.
 * `Matrix.trace_eq_of_mul_eq_mul`: if `A * P = P * B` and `det P` is a non-zero-divisor, then
   `trace A = trace B`.
@@ -82,6 +86,13 @@ trace. -/
 theorem trace_reindex_self {R : Type*} [AddCommMonoid R] (e : m ≃ n) (A : Matrix m m R) :
     (reindex e e A).trace = A.trace := by
   simpa [trace] using e.symm.sum_comp (fun i ↦ A i i)
+
+/-- The trace of a matrix indexed by `m ⊕ n`, for singleton types `m` and `n`, is the sum of its
+two diagonal entries. -/
+theorem trace_sum_unique {R : Type*} [AddCommMonoid R] [Unique m] [Unique n]
+    (A : Matrix (m ⊕ n) (m ⊕ n) R) :
+    A.trace = A (Sum.inl default) (Sum.inl default) + A (Sum.inr default) (Sum.inr default) := by
+  simp [trace, Fintype.sum_sum_type]
 
 /-- The double sum of symmetrized `2 × 2` minor terms equals
 `2 * (A.trace * C.trace - (A * C).trace)`. -/

@@ -29,7 +29,8 @@ matrices `A` and `B`, the index is an integer with `(-1) ^ CZ(Ψ) = sign (det (1
 `e^{πi CZ(Ψ)} = (-1)ⁿ sign det (1 - B)` (`TauCeti.GLSymplectic.exp_conleyZehnderIndex_of_one`) and
 `e^{πi CZ(Ψ)} = sign (det (1 - A) det (1 - B))` (`TauCeti.GLSymplectic.exp_conleyZehnderIndex`).
 
-For `n = 1`, the matrices with `det (1 - B) < 0` are the positive hyperbolic ones: their orbits have
+For `n = 1`, `det (1 - B) = 2 - trace B` (`TauCeti.GLSymplectic.det_one_sub_eq_two_sub_trace`), so
+the matrices with `det (1 - B) < 0` are the positive hyperbolic ones: their orbits have
 even index, and the elliptic and negative hyperbolic ones have odd index
 (`TauCeti.GLSymplectic.two_lt_trace_iff_even_conleyZehnderIndex_fin_one`). The sign of `det (1 - B)`
 is also the sign by which a fixed point of a map with linearization `B` counts in the Lefschetz
@@ -313,6 +314,18 @@ theorem sign_det_one_add_eq_negOnePow {B : GLSymplectic n ℝ} (γ₁ : Path 1 B
             k₁ + k₂ + 2 * ((Fintype.card n : ℤ) - k₁ - k₂) by ring,
           Int.negOnePow_add, Int.negOnePow_two_mul, mul_one]
 
+/-- For a real symplectic `2 × 2` matrix `A`, read in the coordinates `ι ⊕ ι` for a one-element type
+`ι`, `det (1 - A) = 2 - trace A`. -/
+theorem det_one_sub_eq_two_sub_trace {ι : Type*} [Fintype ι] [DecidableEq ι] [Unique ι]
+    (A : GLSymplectic ι ℝ) :
+    (1 - ((A : GL (ι ⊕ ι) ℝ) : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ)).det =
+      2 - ((A : GL (ι ⊕ ι) ℝ) : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ).trace := by
+  let e : ι ⊕ ι ≃ Fin 2 :=
+    ((Equiv.ofUnique ι (Fin 1)).sumCongr (Equiv.ofUnique ι (Fin 1))).trans finSumFinEquiv
+  rw [← det_one_sub_reindex e, det_one_sub_eq_two_sub_trace_of_det_eq_one
+    (by rw [det_reindex_self, SymplecticGroup.det_eq_one
+      (mem_iff_mem_symplecticGroup.1 A.property)]), trace_reindex_self]
+
 /-- **Positive hyperbolic matrices have even index.** A real symplectic `2 × 2` matrix `B`, read in
 the coordinates `Fin 1 ⊕ Fin 1`, without the eigenvalue `1` is positive hyperbolic, `2 < trace B`,
 exactly when the Conley–Zehnder index `k` of a path from the identity to `B` is even. -/
@@ -322,13 +335,7 @@ theorem two_lt_trace_iff_even_conleyZehnderIndex_fin_one {B : GLSymplectic (Fin 
     {k : ℤ} (hk : conleyZehnderIndex γ = k) :
     2 < ((B : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ).trace ↔
       Even k := by
-  set M := ((B : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)
-  have hdet : M.det = 1 := SymplecticGroup.det_eq_one (mem_iff_mem_symplecticGroup.1 B.property)
-  have h₁ : (1 - M).det = 2 - M.trace := by
-    have h := det_one_sub_reindex finSumFinEquiv M
-    rw [det_one_sub_eq_two_sub_trace_of_det_eq_one
-      (by rw [det_reindex_self, hdet]), trace_reindex_self] at h
-    exact h.symm
+  have h₁ := det_one_sub_eq_two_sub_trace B
   have hs := sign_det_one_sub_eq_negOnePow γ hB hk
   rw [Fintype.card_fin, Nat.cast_one] at hs
   rw [← sub_neg, ← h₁, ← sign_eq_neg_one_iff, SignType.eq_neg_one_iff_odd_of_coe_eq_negOnePow hs]
