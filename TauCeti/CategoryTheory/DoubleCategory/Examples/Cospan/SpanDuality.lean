@@ -168,6 +168,13 @@ theorem ofSpanOpPrelax_mapGlobular_toSpanOpPrelax_mapGlobular
   apply cell_ext
   simp
 
+private theorem toSpanOpPrelax_mapGlobular_eq_mapCell {a b : CospanDbl C} {m n : Loose a b}
+    (α : Globular m n) :
+    toSpanOpPrelax.mapGlobular α = toSpanOpPrelax.mapCell α := by
+  apply TightOp.cell_ext
+  apply SpanDbl.cell_ext
+  simp
+
 /-- The cospan-to-span and span-to-cospan constructions are strictly inverse on all
 tight and loose arrows and framed cells. -/
 @[simp]
@@ -217,18 +224,11 @@ noncomputable def looseHomIsoSpanOp (a b : CospanDbl C) :
   functor := toSpanOpPrelax.mapHomFunctor a b
   inverse := ofSpanOpPrelax.mapHomFunctor (toSpanOpPrelax.obj a) (toSpanOpPrelax.obj b)
   unit_eq := Functor.hext (fun _ => rfl) (fun _ _ _ => heq_of_eq (by
-    apply cell_ext
-    erw [Functor.comp_map, PrelaxDoubleFunctor.mapHomFunctor_map,
-      PrelaxDoubleFunctor.mapHomFunctor_map, ofSpanOpPrelax_mapGlobular_hom,
-      toSpanOpPrelax_mapGlobular_unop_hom]
-    rfl))
+    dsimp only [Functor.comp_map, PrelaxDoubleFunctor.mapHomFunctor, Functor.id_map]
+    exact (ofSpanOpPrelax_mapGlobular_toSpanOpPrelax_mapGlobular _).symm))
   counit_eq := Functor.hext (fun _ => rfl) (fun _ _ _ => heq_of_eq (by
-    apply TightOp.cell_ext
-    apply SpanDbl.cell_ext
-    erw [Functor.comp_map, PrelaxDoubleFunctor.mapHomFunctor_map,
-      PrelaxDoubleFunctor.mapHomFunctor_map, toSpanOpPrelax_mapGlobular_unop_hom,
-      ofSpanOpPrelax_mapGlobular_hom]
-    rfl))
+    dsimp only [Functor.comp_map, PrelaxDoubleFunctor.mapHomFunctor, Functor.id_map]
+    exact toSpanOpPrelax_mapGlobular_ofSpanOpPrelax_mapGlobular _))
 
 @[simp]
 theorem looseHomIsoSpanOp_functor (a b : CospanDbl C) :
@@ -244,90 +244,29 @@ theorem looseHomIsoSpanOp_inverse (a b : CospanDbl C) :
 private noncomputable def toSpanOpCompHom {a b c : CospanDbl C} (m : Loose a b) (n : Loose b c) :
     Globular (toSpanOpPrelax.mapLoose m ⊙ toSpanOpPrelax.mapLoose n)
       (toSpanOpPrelax.mapLoose (m ⊙ n)) :=
-  TightOp.Cell.op
-    { hom := SpanBicat.compLiftApex
-        (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op b.obj⟩) (Z := ⟨op c.obj⟩)
-        (S₁ := m.toSpanOp) (S₂ := n.toSpanOp)
-        (pushout.inl m.right n.left).op (pushout.inr m.right n.left).op
-        (by
-          refine Quiver.Hom.unop_inj ?_
-          simp only [Cospan.toSpanOp, unop_comp, Quiver.Hom.unop_op]
-          exact pushout.condition)
-      hom_l := by
-        dsimp [toSpanOpPrelax, looseComp]
-        simp only [SpanBicat.comp_l, ← Category.assoc, SpanBicat.compLiftApex_πₗ]
-        simp only [Cospan.toSpanOp, ← op_comp, Cospan.comp_left]
-        erw [Category.comp_id]
-      hom_r := by
-        dsimp [toSpanOpPrelax, looseComp]
-        simp only [SpanBicat.comp_r, ← Category.assoc, SpanBicat.compLiftApex_πᵣ]
-        simp only [Cospan.toSpanOp, ← op_comp, Cospan.comp_right]
-        erw [Category.comp_id] }
+  TightOp.Cell.op <| (FramedHom.globularEquiv _ _).symm <|
+    SpanBicat.compLift
+      (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op b.obj⟩) (Z := ⟨op c.obj⟩)
+      (S₁ := m.toSpanOp) (S₂ := n.toSpanOp) (S := (m ⊙ n).toSpanOp)
+      (pushout.inl m.right n.left).op (pushout.inr m.right n.left).op
+      (by simp only [Cospan.toSpanOp_l, looseComp_left, op_comp])
+      (by rw [Cospan.toSpanOp_r, Cospan.toSpanOp_l, ← op_comp, ← op_comp, pushout.condition])
+      (by simp only [Cospan.toSpanOp_r, looseComp_right, op_comp])
 
-private noncomputable def toSpanOpCompInv {a b c : CospanDbl C} (m : Loose a b) (n : Loose b c) :
-    Globular (toSpanOpPrelax.mapLoose (m ⊙ n))
-      (toSpanOpPrelax.mapLoose m ⊙ toSpanOpPrelax.mapLoose n) :=
-  TightOp.Cell.op
-    { hom := (pushout.desc
-        (SpanBicat.πₗ (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op b.obj⟩)
-          (Z := ⟨op c.obj⟩) m.toSpanOp n.toSpanOp).unop
-        (SpanBicat.πᵣ (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op b.obj⟩)
-          (Z := ⟨op c.obj⟩) m.toSpanOp n.toSpanOp).unop
-        (by
-          have h := congrArg Quiver.Hom.unop
-            (SpanBicat.comp_comm (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤))
-              (Y := ⟨op b.obj⟩) (Z := ⟨op c.obj⟩) m.toSpanOp n.toSpanOp)
-          simpa [Cospan.toSpanOp] using h)).op
-      hom_l := by
-        refine Quiver.Hom.unop_inj ?_
-        dsimp [toSpanOpPrelax, looseComp]
-        simp only [unop_comp, Quiver.Hom.unop_op, Category.assoc, pushout.inl_desc,
-          Cospan.toSpanOp, Cospan.comp_left, SpanBicat.comp_l]
-        erw [Category.id_comp]
-      hom_r := by
-        refine Quiver.Hom.unop_inj ?_
-        dsimp [toSpanOpPrelax, looseComp]
-        simp only [unop_comp, Quiver.Hom.unop_op, Category.assoc, pushout.inr_desc,
-          Cospan.toSpanOp, Cospan.comp_right, SpanBicat.comp_r]
-        erw [Category.id_comp] }
+private instance isIsoCell_toSpanOpCompHom {a b c : CospanDbl C}
+    (m : Loose a b) (n : Loose b c) : IsIsoCell (toSpanOpCompHom m n) := by
+  rw [TightOp.isIsoCell_iff, SpanDbl.isIsoCell_iff_isIso_hom]
+  dsimp only [toSpanOpCompHom, SpanBicat.compLift]
+  rw [FramedHom.globularEquiv_symm_apply_hom,
+    SpanBicat.isIso_compLiftApex_iff_isPullback, Cospan.toSpanOp_r, Cospan.toSpanOp_l]
+  exact (IsPushout.of_hasPushout m.right n.left).flip.op
 
 /-- Canonical globular isomorphism comparing the pullback composite of opposite spans with the
 opposite of the pushout composite of cospans. -/
 noncomputable def toSpanOpCompIso {a b c : CospanDbl C} (m : Loose a b) (n : Loose b c) :
     GlobularIso (toSpanOpPrelax.mapLoose m ⊙ toSpanOpPrelax.mapLoose n)
-      (toSpanOpPrelax.mapLoose (m ⊙ n)) where
-  hom := toSpanOpCompHom m n
-  inv := toSpanOpCompInv m n
-  hom_inv_id := by
-    apply TightOp.cell_ext
-    apply SpanDbl.cell_ext
-    apply SpanBicat.comp_hom_ext_apex
-      (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op b.obj⟩) (Z := ⟨op c.obj⟩)
-    · dsimp only [toSpanOpPrelax, looseComp, toSpanOpCompHom, toSpanOpCompInv]
-      simp only [TightOp.unop_vcomp, SpanDbl.vcomp_hom, TightOp.unop_cellId, SpanDbl.cellId_hom,
-        Category.assoc, Category.id_comp]
-      rw [SpanBicat.compLiftApex_πₗ _ _ _, ← op_comp, pushout.inl_desc, Quiver.Hom.op_unop]
-    · dsimp only [toSpanOpPrelax, looseComp, toSpanOpCompHom, toSpanOpCompInv]
-      simp only [TightOp.unop_vcomp, SpanDbl.vcomp_hom, TightOp.unop_cellId, SpanDbl.cellId_hom,
-        Category.assoc, Category.id_comp]
-      rw [SpanBicat.compLiftApex_πᵣ _ _ _, ← op_comp, pushout.inr_desc, Quiver.Hom.op_unop]
-  inv_hom_id := by
-    apply TightOp.cell_ext
-    apply SpanDbl.cell_ext
-    refine Quiver.Hom.unop_inj ?_
-    apply pushout.hom_ext
-    · dsimp only [toSpanOpPrelax, looseComp, toSpanOpCompHom, toSpanOpCompInv]
-      simp only [TightOp.unop_vcomp, SpanDbl.vcomp_hom, TightOp.unop_cellId, SpanDbl.cellId_hom,
-        unop_comp, unop_id]
-      rw [← Category.assoc, Quiver.Hom.unop_op, pushout.inl_desc, ← unop_comp,
-        SpanBicat.compLiftApex_πₗ _ _ _, Quiver.Hom.unop_op]
-      exact (Category.comp_id _).symm
-    · dsimp only [toSpanOpPrelax, looseComp, toSpanOpCompHom, toSpanOpCompInv]
-      simp only [TightOp.unop_vcomp, SpanDbl.vcomp_hom, TightOp.unop_cellId, SpanDbl.cellId_hom,
-        unop_comp, unop_id]
-      rw [← Category.assoc, Quiver.Hom.unop_op, pushout.inr_desc, ← unop_comp,
-        SpanBicat.compLiftApex_πᵣ _ _ _, Quiver.Hom.unop_op]
-      exact (Category.comp_id _).symm
+      (toSpanOpPrelax.mapLoose (m ⊙ n)) :=
+  IsIsoCell.toGlobularIso (toSpanOpCompHom m n)
 
 @[reassoc (attr := simp)]
 theorem toSpanOpCompIso_hom_unop_hom_πₗ {a b c : CospanDbl C}
@@ -336,8 +275,9 @@ theorem toSpanOpCompIso_hom_unop_hom_πₗ {a b c : CospanDbl C}
         SpanBicat.πₗ (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op b.obj⟩)
           (Z := ⟨op c.obj⟩) m.toSpanOp n.toSpanOp =
       (pushout.inl m.right n.left).op := by
-  dsimp only [toSpanOpCompIso, toSpanOpCompHom]
-  exact SpanBicat.compLiftApex_πₗ _ _ _
+  rw [toSpanOpCompIso, IsIsoCell.toGlobularIso_hom]
+  dsimp only [toSpanOpCompHom, SpanBicat.compLift]
+  rw [FramedHom.globularEquiv_symm_apply_hom, SpanBicat.compLiftApex_πₗ _ _ _]
 
 @[reassoc (attr := simp)]
 theorem toSpanOpCompIso_hom_unop_hom_πᵣ {a b c : CospanDbl C}
@@ -346,24 +286,35 @@ theorem toSpanOpCompIso_hom_unop_hom_πᵣ {a b c : CospanDbl C}
         SpanBicat.πᵣ (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op b.obj⟩)
           (Z := ⟨op c.obj⟩) m.toSpanOp n.toSpanOp =
       (pushout.inr m.right n.left).op := by
-  dsimp only [toSpanOpCompIso, toSpanOpCompHom]
-  exact SpanBicat.compLiftApex_πᵣ _ _ _
+  rw [toSpanOpCompIso, IsIsoCell.toGlobularIso_hom]
+  dsimp only [toSpanOpCompHom, SpanBicat.compLift]
+  rw [FramedHom.globularEquiv_symm_apply_hom, SpanBicat.compLiftApex_πᵣ _ _ _]
+
+private theorem toSpanOpCompIso_inv_hom_unop_hom {a b c : CospanDbl C}
+    (m : Loose a b) (n : Loose b c) :
+    (toSpanOpCompIso m n).inv.unop.hom ≫ (toSpanOpCompIso m n).hom.unop.hom =
+      𝟙 (toSpanOpPrelax.mapLoose m ⊙ toSpanOpPrelax.mapLoose n).unop.apex := by
+  have h := congrArg (fun α => FramedHom.hom α.unop) (toSpanOpCompIso m n).hom_inv_id
+  simpa only [TightOp.unop_vcomp, SpanDbl.vcomp_hom, TightOp.unop_cellId, SpanDbl.cellId_hom]
+    using h
 
 @[reassoc (attr := simp)]
 theorem toSpanOpCompIso_inv_unop_hom_inl_op {a b c : CospanDbl C}
     (m : Loose a b) (n : Loose b c) :
     (toSpanOpCompIso m n).inv.unop.hom ≫ (pushout.inl m.right n.left).op =
       SpanBicat.πₗ (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op b.obj⟩)
-        (Z := ⟨op c.obj⟩) m.toSpanOp n.toSpanOp :=
-  Quiver.Hom.unop_inj (by dsimp only [toSpanOpCompIso, toSpanOpCompInv]; simp)
+        (Z := ⟨op c.obj⟩) m.toSpanOp n.toSpanOp := by
+  rw [← toSpanOpCompIso_hom_unop_hom_πₗ, ← Category.assoc, toSpanOpCompIso_inv_hom_unop_hom,
+    Category.id_comp]
 
 @[reassoc (attr := simp)]
 theorem toSpanOpCompIso_inv_unop_hom_inr_op {a b c : CospanDbl C}
     (m : Loose a b) (n : Loose b c) :
     (toSpanOpCompIso m n).inv.unop.hom ≫ (pushout.inr m.right n.left).op =
       SpanBicat.πᵣ (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op b.obj⟩)
-        (Z := ⟨op c.obj⟩) m.toSpanOp n.toSpanOp :=
-  Quiver.Hom.unop_inj (by dsimp only [toSpanOpCompIso, toSpanOpCompInv]; simp)
+        (Z := ⟨op c.obj⟩) m.toSpanOp n.toSpanOp := by
+  rw [← toSpanOpCompIso_hom_unop_hom_πᵣ, ← Category.assoc, toSpanOpCompIso_inv_hom_unop_hom,
+    Category.id_comp]
 
 @[reassoc (attr := simp)]
 theorem inl_toSpanOpCompIso_inv_unop_hom_unop {a b c : CospanDbl C}
@@ -371,8 +322,8 @@ theorem inl_toSpanOpCompIso_inv_unop_hom_unop {a b c : CospanDbl C}
     pushout.inl m.right n.left ≫ (toSpanOpCompIso m n).inv.unop.hom.unop =
       (SpanBicat.πₗ (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op b.obj⟩)
         (Z := ⟨op c.obj⟩) m.toSpanOp n.toSpanOp).unop := by
-  dsimp only [toSpanOpCompIso, toSpanOpCompInv]
-  simp
+  have h := congrArg Quiver.Hom.unop (toSpanOpCompIso_inv_unop_hom_inl_op m n)
+  simpa only [unop_comp, Quiver.Hom.unop_op] using h
 
 @[reassoc (attr := simp)]
 theorem inr_toSpanOpCompIso_inv_unop_hom_unop {a b c : CospanDbl C}
@@ -380,8 +331,62 @@ theorem inr_toSpanOpCompIso_inv_unop_hom_unop {a b c : CospanDbl C}
     pushout.inr m.right n.left ≫ (toSpanOpCompIso m n).inv.unop.hom.unop =
       (SpanBicat.πᵣ (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op b.obj⟩)
         (Z := ⟨op c.obj⟩) m.toSpanOp n.toSpanOp).unop := by
-  dsimp only [toSpanOpCompIso, toSpanOpCompInv]
-  simp
+  have h := congrArg Quiver.Hom.unop (toSpanOpCompIso_inv_unop_hom_inr_op m n)
+  simpa only [unop_comp, Quiver.Hom.unop_op] using h
+
+private theorem hcomp_hom_op_inl_op {a b c a' b' c' : CospanDbl C}
+    {m : Loose a b} {m' : Loose b c} {n : Loose a' b'} {n' : Loose b' c'}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
+    (α : PseudoDoubleCategoryStruct.Cell m n f g)
+    (β : PseudoDoubleCategoryStruct.Cell m' n' g h) :
+    (hcomp α β).hom.op ≫ (pushout.inl m.right m'.left).op =
+      (pushout.inl n.right n'.left).op ≫ α.hom.op :=
+  Quiver.Hom.unop_inj (by simp [hcomp_hom])
+
+private theorem hcomp_hom_op_inr_op {a b c a' b' c' : CospanDbl C}
+    {m : Loose a b} {m' : Loose b c} {n : Loose a' b'} {n' : Loose b' c'}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
+    (α : PseudoDoubleCategoryStruct.Cell m n f g)
+    (β : PseudoDoubleCategoryStruct.Cell m' n' g h) :
+    (hcomp α β).hom.op ≫ (pushout.inr m.right m'.left).op =
+      (pushout.inr n.right n'.left).op ≫ β.hom.op :=
+  Quiver.Hom.unop_inj (by simp [hcomp_hom])
+
+private theorem associator_hom_op_inl_inl {a b c d : CospanDbl C}
+    (m : Loose a b) (n : Loose b c) (p : Loose c d) :
+    (associator m n p).hom.op ≫ (pushout.inl (m.comp n).right p.left).op ≫
+        (pushout.inl m.right n.left).op =
+      (pushout.inl m.right (n.comp p).left).op :=
+  Quiver.Hom.unop_inj (by simp [looseComp])
+
+private theorem associator_hom_op_inl_inr {a b c d : CospanDbl C}
+    (m : Loose a b) (n : Loose b c) (p : Loose c d) :
+    (associator m n p).hom.op ≫ (pushout.inl (m.comp n).right p.left).op ≫
+        (pushout.inr m.right n.left).op =
+      (pushout.inr m.right (n.comp p).left).op ≫ (pushout.inl n.right p.left).op :=
+  Quiver.Hom.unop_inj (by simp [looseComp])
+
+private theorem associator_hom_op_inr {a b c d : CospanDbl C}
+    (m : Loose a b) (n : Loose b c) (p : Loose c d) :
+    (associator m n p).hom.op ≫ (pushout.inr (m.comp n).right p.left).op =
+      (pushout.inr m.right (n.comp p).left).op ≫ (pushout.inr n.right p.left).op :=
+  Quiver.Hom.unop_inj (by simp [looseComp])
+
+private theorem leftUnitor_hom_op_inl {a b : CospanDbl C} (m : Loose a b) :
+    (leftUnitor m).hom.op ≫ (pushout.inl (looseId a).right m.left).op = m.toSpanOp.l :=
+  Quiver.Hom.unop_inj (by simp)
+
+private theorem leftUnitor_hom_op_inr {a b : CospanDbl C} (m : Loose a b) :
+    (leftUnitor m).hom.op ≫ (pushout.inr (looseId a).right m.left).op = 𝟙 m.toSpanOp.apex :=
+  Quiver.Hom.unop_inj (by dsimp only [Cospan.toSpanOp]; simp)
+
+private theorem rightUnitor_hom_op_inl {a b : CospanDbl C} (m : Loose a b) :
+    (rightUnitor m).hom.op ≫ (pushout.inl m.right (looseId b).left).op = 𝟙 m.toSpanOp.apex :=
+  Quiver.Hom.unop_inj (by dsimp only [Cospan.toSpanOp]; simp)
+
+private theorem rightUnitor_hom_op_inr {a b : CospanDbl C} (m : Loose a b) :
+    (rightUnitor m).hom.op ≫ (pushout.inr m.right (looseId b).left).op = m.toSpanOp.r :=
+  Quiver.Hom.unop_inj (by simp)
 
 /-- The normal pseudo double functor from `CospanDbl C` to `(SpanDbl Cᵒᵖ)ᵒᵖ`. -/
 -- Exposed so `obj` and `mapLoose` compute in dependent `mapUnit` and `mapComp` lemma types.
@@ -399,16 +404,16 @@ noncomputable def toSpanOp : PseudoDoubleFunctor (CospanDbl C) (SpanDbl Cᵒᵖ)
     apply SpanDbl.cell_ext
     apply SpanBicat.comp_hom_ext_apex
       (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op b.obj⟩) (Z := ⟨op c.obj⟩)
-    · dsimp only [toSpanOpPrelax, looseComp]
-      simp only [TightOp.unop_vcomp, SpanDbl.vcomp_hom, TightOp.unop_hcomp,
-        Category.assoc, SpanDbl.hcomp_hom_πₗ, toSpanOpCompIso_hom_unop_hom_πₗ]
-      refine Quiver.Hom.unop_inj ?_
-      simp [hcomp_hom]
-    · dsimp only [toSpanOpPrelax, looseComp]
-      simp only [TightOp.unop_vcomp, SpanDbl.vcomp_hom, TightOp.unop_hcomp,
-        Category.assoc, SpanDbl.hcomp_hom_πᵣ, toSpanOpCompIso_hom_unop_hom_πᵣ]
-      refine Quiver.Hom.unop_inj ?_
-      simp [hcomp_hom]
+    · simp only [TightOp.unop_vcomp, SpanDbl.vcomp_hom, TightOp.unop_hcomp,
+        toSpanOpPrelax_mapCell]
+      dsimp only [toSpanOpPrelax]
+      simp only [Category.assoc, SpanDbl.hcomp_hom_πₗ, toSpanOpCompIso_hom_unop_hom_πₗ_assoc,
+        toSpanOpCompIso_hom_unop_hom_πₗ, hcomp_hom_op_inl_op]
+    · simp only [TightOp.unop_vcomp, SpanDbl.vcomp_hom, TightOp.unop_hcomp,
+        toSpanOpPrelax_mapCell]
+      dsimp only [toSpanOpPrelax]
+      simp only [Category.assoc, SpanDbl.hcomp_hom_πᵣ, toSpanOpCompIso_hom_unop_hom_πᵣ_assoc,
+        toSpanOpCompIso_hom_unop_hom_πᵣ, hcomp_hom_op_inr_op]
   mapComp_assoc {a b c d} m n p := by
     apply TightOp.cell_ext
     apply SpanDbl.cell_ext
@@ -420,79 +425,79 @@ noncomputable def toSpanOp : PseudoDoubleFunctor (CospanDbl C) (SpanDbl Cᵒᵖ)
           TightOp.unop_globular_whiskerLeft, TightOp.unop_associator, SpanDbl.globular_comp_hom,
           SpanDbl.associatorInv_hom, toSpanOpPrelax_mapGlobular_unop_hom]
         dsimp only [toSpanOpPrelax, looseComp]
-        simp only [Category.assoc, SpanDbl.globular_whiskerRight_hom_πₗ,
-          toSpanOpCompIso_hom_unop_hom_πₗ, SpanBicat.associator_inv_hom_πₗ_πₗ,
-          SpanDbl.globular_whiskerLeft_hom_πₗ]
-        refine Quiver.Hom.unop_inj ?_
-        simp [associator_hom, looseComp]
+        simp only [Category.assoc, SpanDbl.globular_whiskerRight_hom_πₗ_assoc,
+          toSpanOpCompIso_hom_unop_hom_πₗ_assoc, toSpanOpCompIso_hom_unop_hom_πₗ,
+          SpanBicat.associator_inv_hom_πₗ_πₗ, SpanDbl.globular_whiskerLeft_hom_πₗ,
+          associator_hom_op_inl_inl]
       · simp only [TightOp.unop_globular_comp, TightOp.unop_globular_whiskerRight,
           TightOp.unop_globular_whiskerLeft, TightOp.unop_associator, SpanDbl.globular_comp_hom,
           SpanDbl.associatorInv_hom, toSpanOpPrelax_mapGlobular_unop_hom]
         dsimp only [toSpanOpPrelax, looseComp]
-        simp only [Category.assoc, SpanDbl.globular_whiskerRight_hom_πₗ,
-          toSpanOpCompIso_hom_unop_hom_πᵣ, SpanBicat.associator_inv_hom_πₗ_πᵣ]
-        refine Quiver.Hom.unop_inj ?_
-        simp [associator_hom, looseComp]
+        simp only [Category.assoc, SpanDbl.globular_whiskerRight_hom_πₗ_assoc,
+          toSpanOpCompIso_hom_unop_hom_πₗ_assoc, toSpanOpCompIso_hom_unop_hom_πᵣ_assoc,
+          toSpanOpCompIso_hom_unop_hom_πᵣ, toSpanOpCompIso_hom_unop_hom_πₗ,
+          SpanBicat.associator_inv_hom_πₗ_πᵣ, SpanDbl.globular_whiskerLeft_hom_πᵣ_assoc,
+          associator_hom_op_inl_inr]
     · simp only [TightOp.unop_globular_comp, TightOp.unop_globular_whiskerRight,
         TightOp.unop_globular_whiskerLeft, TightOp.unop_associator, SpanDbl.globular_comp_hom,
         SpanDbl.associatorInv_hom, toSpanOpPrelax_mapGlobular_unop_hom]
       dsimp only [toSpanOpPrelax, looseComp]
       simp only [Category.assoc, SpanDbl.globular_whiskerRight_hom_πᵣ,
-        toSpanOpCompIso_hom_unop_hom_πᵣ, SpanBicat.associator_inv_hom_πᵣ]
-      refine Quiver.Hom.unop_inj ?_
-      simp [associator_hom, looseComp]
+        toSpanOpCompIso_hom_unop_hom_πᵣ_assoc, toSpanOpCompIso_hom_unop_hom_πᵣ,
+        SpanBicat.associator_inv_hom_πᵣ, SpanDbl.globular_whiskerLeft_hom_πᵣ_assoc,
+        associator_hom_op_inr]
   mapUnit_left {a b} m := by
+    rw [CellIso.refl_hom, ← Globular.id_def, Globular.id_whiskerRight, Globular.id_comp]
     apply TightOp.cell_ext
     apply SpanDbl.cell_ext
     apply SpanBicat.comp_hom_ext_apex
       (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op a.obj⟩) (Z := ⟨op b.obj⟩)
-    · simp only [TightOp.unop_globular_comp, TightOp.unop_globular_whiskerRight,
-        TightOp.unop_leftUnitor, SpanDbl.globular_comp_hom, SpanDbl.leftUnitorInv_hom,
-        toSpanOpPrelax_mapGlobular_unop_hom]
-      dsimp only [toSpanOpPrelax, looseComp, looseId]
-      simp only [Category.assoc, SpanDbl.globular_whiskerRight_hom_πₗ, CellIso.refl_hom,
-        TightOp.unop_cellId, SpanDbl.cellId_hom]
-      erw [Category.comp_id, toSpanOpCompIso_hom_unop_hom_πₗ, SpanBicat.leftUnitor_inv_hom_πₗ
-        (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op b.obj⟩) m.toSpanOp]
-      refine Quiver.Hom.unop_inj ?_
-      simp [Cospan.toSpanOp, looseId]
-    · simp only [TightOp.unop_globular_comp, TightOp.unop_globular_whiskerRight,
-        TightOp.unop_leftUnitor, SpanDbl.globular_comp_hom, SpanDbl.leftUnitorInv_hom,
-        toSpanOpPrelax_mapGlobular_unop_hom]
-      dsimp only [toSpanOpPrelax, looseComp, looseId]
-      simp only [Category.assoc, SpanDbl.globular_whiskerRight_hom_πᵣ,
-        toSpanOpCompIso_hom_unop_hom_πᵣ]
-      erw [SpanBicat.leftUnitor_inv_hom_πᵣ (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤))
-        (Y := ⟨op b.obj⟩) m.toSpanOp]
-      refine Quiver.Hom.unop_inj ?_
-      simp [looseId]
-      rfl
+    · simp only [TightOp.unop_globular_comp, TightOp.unop_leftUnitor, SpanDbl.globular_comp_hom,
+        SpanDbl.leftUnitorInv_hom, toSpanOpPrelax_mapGlobular_unop_hom]
+      dsimp only [toSpanOpPrelax]
+      -- `(looseId a).toSpanOp` is definitionally `𝟙 ⟨op a.obj⟩` in `SpanBicat`, needed in `πₗ`.
+      change _ = (@Bicategory.leftUnitor (SpanBicat Cᵒᵖ ⊤ ⊤) _ ⟨op a.obj⟩ ⟨op b.obj⟩
+          m.toSpanOp).inv.hom ≫
+        SpanBicat.πₗ (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op a.obj⟩) (Z := ⟨op b.obj⟩)
+          (𝟙 _) m.toSpanOp
+      simp only [Category.assoc, toSpanOpCompIso_hom_unop_hom_πₗ, leftUnitor_hom_op_inl,
+        SpanBicat.leftUnitor_inv_hom_πₗ]
+    · simp only [TightOp.unop_globular_comp, TightOp.unop_leftUnitor, SpanDbl.globular_comp_hom,
+        SpanDbl.leftUnitorInv_hom, toSpanOpPrelax_mapGlobular_unop_hom]
+      dsimp only [toSpanOpPrelax]
+      -- `(looseId a).toSpanOp` is definitionally `𝟙 ⟨op a.obj⟩` in `SpanBicat`, needed in `πᵣ`.
+      change _ = (@Bicategory.leftUnitor (SpanBicat Cᵒᵖ ⊤ ⊤) _ ⟨op a.obj⟩ ⟨op b.obj⟩
+          m.toSpanOp).inv.hom ≫
+        SpanBicat.πᵣ (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op a.obj⟩) (Z := ⟨op b.obj⟩)
+          (𝟙 _) m.toSpanOp
+      simp only [Category.assoc, toSpanOpCompIso_hom_unop_hom_πᵣ, leftUnitor_hom_op_inr,
+        SpanBicat.leftUnitor_inv_hom_πᵣ]
   mapUnit_right {a b} m := by
+    rw [CellIso.refl_hom, ← Globular.id_def, Globular.whiskerLeft_id, Globular.id_comp]
     apply TightOp.cell_ext
     apply SpanDbl.cell_ext
     apply SpanBicat.comp_hom_ext_apex
       (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op b.obj⟩) (Z := ⟨op b.obj⟩)
-    · simp only [TightOp.unop_globular_comp, TightOp.unop_globular_whiskerLeft,
-        TightOp.unop_rightUnitor, SpanDbl.globular_comp_hom, SpanDbl.rightUnitorInv_hom,
-        toSpanOpPrelax_mapGlobular_unop_hom]
-      dsimp only [toSpanOpPrelax, looseComp, looseId]
-      simp only [Category.assoc, SpanDbl.globular_whiskerLeft_hom_πₗ,
-        toSpanOpCompIso_hom_unop_hom_πₗ]
-      erw [SpanBicat.rightUnitor_inv_hom_πₗ (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤))
-        (Y := ⟨op b.obj⟩) m.toSpanOp]
-      refine Quiver.Hom.unop_inj ?_
-      simp [looseId]
-      rfl
-    · simp only [TightOp.unop_globular_comp, TightOp.unop_globular_whiskerLeft,
-        TightOp.unop_rightUnitor, SpanDbl.globular_comp_hom, SpanDbl.rightUnitorInv_hom,
-        toSpanOpPrelax_mapGlobular_unop_hom]
-      dsimp only [toSpanOpPrelax, looseComp, looseId]
-      simp only [Category.assoc, SpanDbl.globular_whiskerLeft_hom_πᵣ, CellIso.refl_hom,
-        TightOp.unop_cellId, SpanDbl.cellId_hom]
-      erw [Category.comp_id, toSpanOpCompIso_hom_unop_hom_πᵣ, SpanBicat.rightUnitor_inv_hom_πᵣ
-        (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op b.obj⟩) m.toSpanOp]
-      refine Quiver.Hom.unop_inj ?_
-      simp [Cospan.toSpanOp, looseId]
+    · simp only [TightOp.unop_globular_comp, TightOp.unop_rightUnitor, SpanDbl.globular_comp_hom,
+        SpanDbl.rightUnitorInv_hom, toSpanOpPrelax_mapGlobular_unop_hom]
+      dsimp only [toSpanOpPrelax]
+      -- `(looseId b).toSpanOp` is definitionally `𝟙 ⟨op b.obj⟩` in `SpanBicat`, needed in `πₗ`.
+      change _ = (@Bicategory.rightUnitor (SpanBicat Cᵒᵖ ⊤ ⊤) _ ⟨op a.obj⟩ ⟨op b.obj⟩
+          m.toSpanOp).inv.hom ≫
+        SpanBicat.πₗ (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op b.obj⟩) (Z := ⟨op b.obj⟩)
+          m.toSpanOp (𝟙 _)
+      simp only [Category.assoc, toSpanOpCompIso_hom_unop_hom_πₗ, rightUnitor_hom_op_inl,
+        SpanBicat.rightUnitor_inv_hom_πₗ]
+    · simp only [TightOp.unop_globular_comp, TightOp.unop_rightUnitor, SpanDbl.globular_comp_hom,
+        SpanDbl.rightUnitorInv_hom, toSpanOpPrelax_mapGlobular_unop_hom]
+      dsimp only [toSpanOpPrelax]
+      -- `(looseId b).toSpanOp` is definitionally `𝟙 ⟨op b.obj⟩` in `SpanBicat`, needed in `πᵣ`.
+      change _ = (@Bicategory.rightUnitor (SpanBicat Cᵒᵖ ⊤ ⊤) _ ⟨op a.obj⟩ ⟨op b.obj⟩
+          m.toSpanOp).inv.hom ≫
+        SpanBicat.πᵣ (X := (⟨op a.obj⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨op b.obj⟩) (Z := ⟨op b.obj⟩)
+          m.toSpanOp (𝟙 _)
+      simp only [Category.assoc, toSpanOpCompIso_hom_unop_hom_πᵣ, rightUnitor_hom_op_inr,
+        SpanBicat.rightUnitor_inv_hom_πᵣ]
 
 @[simp]
 theorem toSpanOp_toPrelaxDoubleFunctor :
@@ -510,19 +515,21 @@ theorem toSpanOp_mapComp {a b c : CospanDbl C} (m : Loose a b) (n : Loose b c) :
 cospan associated to the pullback composite of opposite spans. -/
 noncomputable def ofSpanOpCompIso {a b c : (SpanDbl Cᵒᵖ)ᵒᵖ} (S : Loose a b) (T : Loose b c) :
     GlobularIso (ofSpanOpPrelax.mapLoose S ⊙ ofSpanOpPrelax.mapLoose T)
-      (ofSpanOpPrelax.mapLoose (S ⊙ T)) where
-  hom := ofSpanOpPrelax.mapGlobular
-    (toSpanOpCompIso (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)).inv
-  inv := ofSpanOpPrelax.mapGlobular
-    (toSpanOpCompIso (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)).hom
-  hom_inv_id := by
-    rw [← Globular.comp_def, ← PrelaxDoubleFunctor.mapGlobular_comp, Globular.comp_def,
-      (toSpanOpCompIso _ _).inv_hom_id, PrelaxDoubleFunctor.mapGlobular_cellId]
-    rfl
-  inv_hom_id := by
-    rw [← Globular.comp_def, ← PrelaxDoubleFunctor.mapGlobular_comp, Globular.comp_def,
-      (toSpanOpCompIso _ _).hom_inv_id, PrelaxDoubleFunctor.mapGlobular_cellId]
-    rfl
+      (ofSpanOpPrelax.mapLoose (S ⊙ T)) :=
+  (ofSpanOpPrelax.mapGlobularIso
+    (toSpanOpCompIso (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T))).symm
+
+private theorem ofSpanOpCompIso_hom {a b c : (SpanDbl Cᵒᵖ)ᵒᵖ} (S : Loose a b) (T : Loose b c) :
+    (ofSpanOpCompIso S T).hom =
+      ofSpanOpPrelax.mapGlobular
+        (toSpanOpCompIso (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)).inv := by
+  rw [ofSpanOpCompIso, CellIso.symm_hom, PrelaxDoubleFunctor.mapGlobularIso_inv]
+
+private theorem ofSpanOpCompIso_inv {a b c : (SpanDbl Cᵒᵖ)ᵒᵖ} (S : Loose a b) (T : Loose b c) :
+    (ofSpanOpCompIso S T).inv =
+      ofSpanOpPrelax.mapGlobular
+        (toSpanOpCompIso (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)).hom := by
+  rw [ofSpanOpCompIso, CellIso.symm_inv, PrelaxDoubleFunctor.mapGlobularIso_hom]
 
 @[reassoc (attr := simp)]
 theorem inl_ofSpanOpCompIso_hom_hom {a b c : (SpanDbl Cᵒᵖ)ᵒᵖ}
@@ -531,8 +538,7 @@ theorem inl_ofSpanOpCompIso_hom_hom {a b c : (SpanDbl Cᵒᵖ)ᵒᵖ}
         (ofSpanOpCompIso S T).hom.hom =
       (SpanBicat.πₗ (X := (⟨a.unop.of⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨b.unop.of⟩)
         (Z := ⟨c.unop.of⟩) S.unop T.unop).unop := by
-  dsimp only [ofSpanOpCompIso]
-  rw [ofSpanOpPrelax_mapGlobular_hom]
+  rw [ofSpanOpCompIso_hom, ofSpanOpPrelax_mapGlobular_hom]
   exact inl_toSpanOpCompIso_inv_unop_hom_unop
     (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)
 
@@ -543,8 +549,7 @@ theorem inr_ofSpanOpCompIso_hom_hom {a b c : (SpanDbl Cᵒᵖ)ᵒᵖ}
         (ofSpanOpCompIso S T).hom.hom =
       (SpanBicat.πᵣ (X := (⟨a.unop.of⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨b.unop.of⟩)
         (Z := ⟨c.unop.of⟩) S.unop T.unop).unop := by
-  dsimp only [ofSpanOpCompIso]
-  rw [ofSpanOpPrelax_mapGlobular_hom]
+  rw [ofSpanOpCompIso_hom, ofSpanOpPrelax_mapGlobular_hom]
   exact inr_toSpanOpCompIso_inv_unop_hom_unop
     (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)
 
@@ -555,8 +560,7 @@ theorem ofSpanOpCompIso_hom_hom_op_inl_op {a b c : (SpanDbl Cᵒᵖ)ᵒᵖ}
         (pushout.inl (Cospan.ofSpanOp S.unop).right (Cospan.ofSpanOp T.unop).left).op =
       SpanBicat.πₗ (X := (⟨a.unop.of⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨b.unop.of⟩)
         (Z := ⟨c.unop.of⟩) S.unop T.unop := by
-  rw [← op_comp, inl_ofSpanOpCompIso_hom_hom]
-  rfl
+  rw [← op_comp, inl_ofSpanOpCompIso_hom_hom, Quiver.Hom.op_unop]
 
 @[reassoc (attr := simp)]
 theorem ofSpanOpCompIso_hom_hom_op_inr_op {a b c : (SpanDbl Cᵒᵖ)ᵒᵖ}
@@ -565,8 +569,7 @@ theorem ofSpanOpCompIso_hom_hom_op_inr_op {a b c : (SpanDbl Cᵒᵖ)ᵒᵖ}
         (pushout.inr (Cospan.ofSpanOp S.unop).right (Cospan.ofSpanOp T.unop).left).op =
       SpanBicat.πᵣ (X := (⟨a.unop.of⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨b.unop.of⟩)
         (Z := ⟨c.unop.of⟩) S.unop T.unop := by
-  rw [← op_comp, inr_ofSpanOpCompIso_hom_hom]
-  rfl
+  rw [← op_comp, inr_ofSpanOpCompIso_hom_hom, Quiver.Hom.op_unop]
 
 @[reassoc (attr := simp)]
 theorem ofSpanOpCompIso_inv_hom_op_πₗ {a b c : (SpanDbl Cᵒᵖ)ᵒᵖ}
@@ -575,8 +578,7 @@ theorem ofSpanOpCompIso_inv_hom_op_πₗ {a b c : (SpanDbl Cᵒᵖ)ᵒᵖ}
         SpanBicat.πₗ (X := (⟨a.unop.of⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨b.unop.of⟩)
           (Z := ⟨c.unop.of⟩) S.unop T.unop =
       (pushout.inl (Cospan.ofSpanOp S.unop).right (Cospan.ofSpanOp T.unop).left).op := by
-  dsimp only [ofSpanOpCompIso]
-  rw [ofSpanOpPrelax_mapGlobular_hom, Quiver.Hom.op_unop]
+  rw [ofSpanOpCompIso_inv, ofSpanOpPrelax_mapGlobular_hom, Quiver.Hom.op_unop]
   exact toSpanOpCompIso_hom_unop_hom_πₗ (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)
 
 @[reassoc (attr := simp)]
@@ -586,9 +588,52 @@ theorem ofSpanOpCompIso_inv_hom_op_πᵣ {a b c : (SpanDbl Cᵒᵖ)ᵒᵖ}
         SpanBicat.πᵣ (X := (⟨a.unop.of⟩ : SpanBicat Cᵒᵖ ⊤ ⊤)) (Y := ⟨b.unop.of⟩)
           (Z := ⟨c.unop.of⟩) S.unop T.unop =
       (pushout.inr (Cospan.ofSpanOp S.unop).right (Cospan.ofSpanOp T.unop).left).op := by
-  dsimp only [ofSpanOpCompIso]
-  rw [ofSpanOpPrelax_mapGlobular_hom, Quiver.Hom.op_unop]
+  rw [ofSpanOpCompIso_inv, ofSpanOpPrelax_mapGlobular_hom, Quiver.Hom.op_unop]
   exact toSpanOpCompIso_hom_unop_hom_πᵣ (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)
+
+private theorem toSpanOp_toOplax_whiskerRight_comp_inv {a b c d : (SpanDbl Cᵒᵖ)ᵒᵖ}
+    (S : Loose a b) (T : Loose b c) (U : Loose c d) :
+    Globular.comp
+      (toSpanOpPrelax.mapGlobular (Globular.whiskerRight (ofSpanOpCompIso S T).hom
+        (ofSpanOpPrelax.mapLoose U)))
+      (toSpanOpCompIso (ofSpanOpPrelax.mapLoose (S ⊙ T)) (ofSpanOpPrelax.mapLoose U)).inv =
+    Globular.comp
+      (toSpanOpCompIso (ofSpanOpPrelax.mapLoose S ⊙ ofSpanOpPrelax.mapLoose T)
+        (ofSpanOpPrelax.mapLoose U)).inv
+      (Globular.whiskerRight
+        (toSpanOpCompIso (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)).inv
+        (toSpanOpPrelax.mapLoose (ofSpanOpPrelax.mapLoose U))) := by
+  have h := toSpanOp.toOplax.mapComp_naturality
+    (ofSpanOpCompIso S T).hom (cellId (ofSpanOpPrelax.mapLoose U))
+  dsimp only [PseudoDoubleFunctor.toOplax, toSpanOp] at h
+  rw [← toSpanOpPrelax_mapGlobular_eq_mapCell, ← toSpanOpPrelax_mapGlobular_eq_mapCell,
+    ← toSpanOpPrelax_mapGlobular_eq_mapCell, PrelaxDoubleFunctor.mapGlobular_cellId] at h
+  nth_rw 2 [ofSpanOpCompIso_hom] at h
+  rw [toSpanOpPrelax_mapGlobular_ofSpanOpPrelax_mapGlobular] at h
+  rw [Globular.comp_def, Globular.comp_def, Globular.whiskerRight_def, Globular.whiskerRight_def]
+  exact h
+
+private theorem toSpanOp_toOplax_whiskerLeft_comp_inv {a b c d : (SpanDbl Cᵒᵖ)ᵒᵖ}
+    (S : Loose a b) (T : Loose b c) (U : Loose c d) :
+    Globular.comp
+      (toSpanOpPrelax.mapGlobular (Globular.whiskerLeft (ofSpanOpPrelax.mapLoose S)
+        (ofSpanOpCompIso T U).hom))
+      (toSpanOpCompIso (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose (T ⊙ U))).inv =
+    Globular.comp
+      (toSpanOpCompIso (ofSpanOpPrelax.mapLoose S)
+        (ofSpanOpPrelax.mapLoose T ⊙ ofSpanOpPrelax.mapLoose U)).inv
+      (Globular.whiskerLeft
+        (toSpanOpPrelax.mapLoose (ofSpanOpPrelax.mapLoose S))
+        (toSpanOpCompIso (ofSpanOpPrelax.mapLoose T) (ofSpanOpPrelax.mapLoose U)).inv) := by
+  have h := toSpanOp.toOplax.mapComp_naturality
+    (cellId (ofSpanOpPrelax.mapLoose S)) (ofSpanOpCompIso T U).hom
+  dsimp only [PseudoDoubleFunctor.toOplax, toSpanOp] at h
+  rw [← toSpanOpPrelax_mapGlobular_eq_mapCell, ← toSpanOpPrelax_mapGlobular_eq_mapCell,
+    ← toSpanOpPrelax_mapGlobular_eq_mapCell, PrelaxDoubleFunctor.mapGlobular_cellId] at h
+  nth_rw 2 [ofSpanOpCompIso_hom] at h
+  rw [toSpanOpPrelax_mapGlobular_ofSpanOpPrelax_mapGlobular] at h
+  rw [Globular.comp_def, Globular.comp_def, Globular.whiskerLeft_def, Globular.whiskerLeft_def]
+  exact h
 
 /-- The inverse normal pseudo double functor from `(SpanDbl Cᵒᵖ)ᵒᵖ` to `CospanDbl C`. -/
 -- Exposed so `obj` and `mapLoose` compute in dependent `mapUnit` and `mapComp` lemma types.
@@ -618,92 +663,62 @@ noncomputable def ofSpanOp : PseudoDoubleFunctor (SpanDbl Cᵒᵖ)ᵒᵖ (Cospan
       simp only [op_comp, Quiver.Hom.op_unop, TightOp.unop_hcomp]
       exact (SpanDbl.hcomp_hom_πᵣ α.unop β.unop).symm
   mapComp_assoc {a b c d} S T U := by
-    apply cell_ext
-    apply pushout.hom_ext
-    · apply pushout.hom_ext
-      · simp only [Globular.comp_def, Globular.whiskerRight_def, Globular.whiskerLeft_def,
-          vcomp_hom, hcomp_hom, cellId_hom, ofSpanOpPrelax_mapGlobular_hom, TightOp.unop_associator,
-          SpanDbl.associatorInv_hom, Category.assoc, pushout.inl_desc_assoc, Category.id_comp,
-          associator_hom]
-        dsimp only [ofSpanOpPrelax]
-        simp only [inl_ofSpanOpCompIso_hom_hom_assoc]
-        refine Quiver.Hom.op_inj ?_
-        simp only [op_comp, Quiver.Hom.op_unop, Category.assoc,
-          ofSpanOpCompIso_hom_hom_op_inl_op]
-        erw [← SpanBicat.associator_inv_hom_πₗ_πₗ (W := (⟨a.unop.of⟩ : SpanBicat Cᵒᵖ ⊤ ⊤))
-          (X := ⟨b.unop.of⟩) (Y := ⟨c.unop.of⟩) (Z := ⟨d.unop.of⟩) S.unop T.unop U.unop]
-        rfl
-      · simp only [Globular.comp_def, Globular.whiskerRight_def, Globular.whiskerLeft_def,
-          vcomp_hom, hcomp_hom, cellId_hom, ofSpanOpPrelax_mapGlobular_hom, TightOp.unop_associator,
-          SpanDbl.associatorInv_hom, Category.assoc, pushout.inl_desc_assoc, pushout.inr_desc_assoc,
-          associator_hom]
-        dsimp only [ofSpanOpPrelax]
-        simp only [inl_ofSpanOpCompIso_hom_hom_assoc, inr_ofSpanOpCompIso_hom_hom_assoc]
-        refine Quiver.Hom.op_inj ?_
-        simp only [op_comp, Quiver.Hom.op_unop, Category.assoc,
-          ofSpanOpCompIso_hom_hom_op_inr_op_assoc]
-        erw [← SpanBicat.associator_inv_hom_πₗ_πᵣ (W := (⟨a.unop.of⟩ : SpanBicat Cᵒᵖ ⊤ ⊤))
-          (X := ⟨b.unop.of⟩) (Y := ⟨c.unop.of⟩) (Z := ⟨d.unop.of⟩) S.unop T.unop U.unop]
-        rfl
-    · simp only [Globular.comp_def, Globular.whiskerRight_def, Globular.whiskerLeft_def,
-        vcomp_hom, hcomp_hom, cellId_hom, ofSpanOpPrelax_mapGlobular_hom, TightOp.unop_associator,
-        SpanDbl.associatorInv_hom, Category.assoc, pushout.inr_desc_assoc, Category.id_comp,
-        associator_hom]
-      dsimp only [ofSpanOpPrelax]
-      simp only [inr_ofSpanOpCompIso_hom_hom_assoc]
-      refine Quiver.Hom.op_inj ?_
-      simp only [op_comp, Quiver.Hom.op_unop, ofSpanOpCompIso_hom_hom_op_inr_op]
-      erw [← SpanBicat.associator_inv_hom_πᵣ (W := (⟨a.unop.of⟩ : SpanBicat Cᵒᵖ ⊤ ⊤))
-        (X := ⟨b.unop.of⟩) (Y := ⟨c.unop.of⟩) (Z := ⟨d.unop.of⟩) S.unop T.unop U.unop]
-      rfl
+    have h₁ := toSpanOp_toOplax_whiskerRight_comp_inv S T U
+    have h₂ := toSpanOp_toOplax_whiskerLeft_comp_inv S T U
+    have h₃ := toSpanOp.toOplax.mapComp_assoc
+      (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T) (ofSpanOpPrelax.mapLoose U)
+    dsimp only [PseudoDoubleFunctor.toOplax, toSpanOp] at h₃
+    rw [← h₂, ← Globular.comp_assoc (toSpanOpPrelax.mapGlobular _),
+      ← Globular.comp_assoc (toSpanOpCompIso _ _).inv, ← h₁, Globular.comp_assoc] at h₃
+    have h₄ := congrArg ofSpanOpPrelax.mapGlobular h₃
+    simp only [PrelaxDoubleFunctor.mapGlobular_comp,
+      ofSpanOpPrelax_mapGlobular_toSpanOpPrelax_mapGlobular, ← ofSpanOpCompIso_hom] at h₄
+    have h₅ :
+        Globular.comp
+          (Globular.comp (Globular.whiskerRight (ofSpanOpCompIso S T).hom
+            (ofSpanOpPrelax.mapLoose U)) (ofSpanOpCompIso (S ⊙ T) U).hom)
+          (ofSpanOpPrelax.mapGlobular (associator S T U)) =
+        Globular.comp
+          (associator (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)
+            (ofSpanOpPrelax.mapLoose U))
+          (Globular.comp (Globular.whiskerLeft (ofSpanOpPrelax.mapLoose S)
+            (ofSpanOpCompIso T U).hom) (ofSpanOpCompIso S (T ⊙ U)).hom) := h₄.symm
+    rw [Globular.comp_assoc] at h₅
+    exact h₅
   mapUnit_left {a b} S := by
+    rw [CellIso.refl_hom, ← Globular.id_def, Globular.id_whiskerRight, Globular.id_comp]
+    have h := toSpanOp.toOplax.mapUnit_left (ofSpanOpPrelax.mapLoose S)
+    dsimp only [PseudoDoubleFunctor.toOplax, toSpanOp] at h
+    rw [CellIso.refl_inv, ← Globular.id_def] at h
+    have h' : Globular.comp (toSpanOpCompIso (ofSpanOpPrelax.mapLoose (looseId a))
+          (ofSpanOpPrelax.mapLoose S)).inv
+        (Globular.comp (Globular.whiskerRight (Globular.id _)
+            (toSpanOpPrelax.mapLoose (ofSpanOpPrelax.mapLoose S)))
+          (leftUnitor S)) =
+        toSpanOpPrelax.mapGlobular (leftUnitor (ofSpanOpPrelax.mapLoose S)) := h
+    rw [Globular.id_whiskerRight, Globular.id_comp] at h'
+    have h'' := congrArg ofSpanOpPrelax.mapGlobular h'
+    rw [PrelaxDoubleFunctor.mapGlobular_comp,
+      ofSpanOpPrelax_mapGlobular_toSpanOpPrelax_mapGlobular, ← ofSpanOpCompIso_hom] at h''
     apply cell_ext
-    apply pushout.hom_ext
-    · simp only [Globular.comp_def, Globular.whiskerRight_def, vcomp_hom, hcomp_hom,
-        CellIso.refl_hom, cellId_hom, ofSpanOpPrelax_mapGlobular_hom, TightOp.unop_leftUnitor,
-        SpanDbl.leftUnitorInv_hom, pushout.inl_desc_assoc, pushout.inl_desc, Category.id_comp,
-        leftUnitor_hom]
-      dsimp only [ofSpanOpPrelax]
-      refine Quiver.Hom.op_inj ?_
-      simp only [op_comp, Quiver.Hom.op_unop, Category.assoc, ofSpanOpCompIso_hom_hom_op_inl_op]
-      erw [SpanBicat.leftUnitor_inv_hom_πₗ (X := (⟨a.unop.of⟩ : SpanBicat Cᵒᵖ ⊤ ⊤))
-        (Y := ⟨b.unop.of⟩) S.unop]
-      rfl
-    · simp only [Globular.comp_def, Globular.whiskerRight_def, vcomp_hom, hcomp_hom,
-        CellIso.refl_hom, cellId_hom, ofSpanOpPrelax_mapGlobular_hom, TightOp.unop_leftUnitor,
-        SpanDbl.leftUnitorInv_hom, pushout.inr_desc_assoc, pushout.inr_desc, Category.id_comp,
-        leftUnitor_hom]
-      dsimp only [ofSpanOpPrelax]
-      refine Quiver.Hom.op_inj ?_
-      simp only [op_comp, Quiver.Hom.op_unop, Category.assoc, ofSpanOpCompIso_hom_hom_op_inr_op,
-        op_id]
-      erw [← SpanBicat.leftUnitor_inv_hom_πᵣ (X := (⟨a.unop.of⟩ : SpanBicat Cᵒᵖ ⊤ ⊤))
-        (Y := ⟨b.unop.of⟩) S.unop]
-      rfl
+    exact congrArg Cell.hom h''
   mapUnit_right {a b} S := by
+    rw [CellIso.refl_hom, ← Globular.id_def, Globular.whiskerLeft_id, Globular.id_comp]
+    have h := toSpanOp.toOplax.mapUnit_right (ofSpanOpPrelax.mapLoose S)
+    dsimp only [PseudoDoubleFunctor.toOplax, toSpanOp] at h
+    rw [CellIso.refl_inv, ← Globular.id_def] at h
+    have h' : Globular.comp (toSpanOpCompIso (ofSpanOpPrelax.mapLoose S)
+          (ofSpanOpPrelax.mapLoose (looseId b))).inv
+        (Globular.comp (Globular.whiskerLeft (toSpanOpPrelax.mapLoose (ofSpanOpPrelax.mapLoose S))
+            (Globular.id _))
+          (rightUnitor S)) =
+        toSpanOpPrelax.mapGlobular (rightUnitor (ofSpanOpPrelax.mapLoose S)) := h
+    rw [Globular.whiskerLeft_id, Globular.id_comp] at h'
+    have h'' := congrArg ofSpanOpPrelax.mapGlobular h'
+    rw [PrelaxDoubleFunctor.mapGlobular_comp,
+      ofSpanOpPrelax_mapGlobular_toSpanOpPrelax_mapGlobular, ← ofSpanOpCompIso_hom] at h''
     apply cell_ext
-    apply pushout.hom_ext
-    · simp only [Globular.comp_def, Globular.whiskerLeft_def, vcomp_hom, hcomp_hom,
-        CellIso.refl_hom, cellId_hom, ofSpanOpPrelax_mapGlobular_hom, TightOp.unop_rightUnitor,
-        SpanDbl.rightUnitorInv_hom, pushout.inl_desc_assoc, pushout.inl_desc, Category.id_comp,
-        rightUnitor_hom]
-      dsimp only [ofSpanOpPrelax]
-      refine Quiver.Hom.op_inj ?_
-      simp only [op_comp, Quiver.Hom.op_unop, Category.assoc, ofSpanOpCompIso_hom_hom_op_inl_op,
-        op_id]
-      erw [← SpanBicat.rightUnitor_inv_hom_πₗ (X := (⟨a.unop.of⟩ : SpanBicat Cᵒᵖ ⊤ ⊤))
-        (Y := ⟨b.unop.of⟩) S.unop]
-      rfl
-    · simp only [Globular.comp_def, Globular.whiskerLeft_def, vcomp_hom, hcomp_hom,
-        CellIso.refl_hom, cellId_hom, ofSpanOpPrelax_mapGlobular_hom, TightOp.unop_rightUnitor,
-        SpanDbl.rightUnitorInv_hom, pushout.inr_desc_assoc, pushout.inr_desc, Category.id_comp,
-        rightUnitor_hom]
-      dsimp only [ofSpanOpPrelax]
-      refine Quiver.Hom.op_inj ?_
-      simp only [op_comp, Quiver.Hom.op_unop, Category.assoc, ofSpanOpCompIso_hom_hom_op_inr_op]
-      erw [SpanBicat.rightUnitor_inv_hom_πᵣ (X := (⟨a.unop.of⟩ : SpanBicat Cᵒᵖ ⊤ ⊤))
-        (Y := ⟨b.unop.of⟩) S.unop]
-      rfl
+    exact congrArg Cell.hom h''
 
 @[simp]
 theorem ofSpanOp_toPrelaxDoubleFunctor :
@@ -719,6 +734,14 @@ theorem ofSpanOp_mapComp {a b c : (SpanDbl Cᵒᵖ)ᵒᵖ} (S : Loose a b) (T : 
 
 /-! ### Strict inverse equations, equivalence in `DblCat`, and loose bicategories -/
 
+private theorem ofSpanOpCompIso_toSpanOp_hom_hom {a b c : CospanDbl C}
+    (m : Loose a b) (n : Loose b c) :
+    (ofSpanOpCompIso (toSpanOpPrelax.mapLoose m) (toSpanOpPrelax.mapLoose n)).hom.hom =
+      (toSpanOpCompIso m n).inv.unop.hom.unop := by
+  rw [ofSpanOpCompIso_hom, ofSpanOpPrelax_mapGlobular_hom]
+  -- `ofSpanOpPrelax.mapLoose (toSpanOpPrelax.mapLoose _)` is definitionally the identity.
+  rfl
+
 /-- `toSpanOp` followed by `ofSpanOp` is strictly equal to the identity pseudo double
 functor on `CospanDbl C`. -/
 @[simp]
@@ -728,33 +751,26 @@ theorem toSpanOp_comp_ofSpanOp :
   · intro a
     refine heq_of_eq (CellIso.ext_hom ?_)
     apply cell_ext
-    rw [PseudoDoubleFunctor.comp_mapUnit, CellIso.trans_hom, vcomp_hom,
-      PrelaxDoubleFunctor.mapGlobularIso_hom]
-    have h₁ : (ofSpanOp.mapUnit (toSpanOp.obj a)).hom.hom =
-        𝟙 (looseId (ofSpanOp.obj (toSpanOp.obj a))).apex := by
-      simp
-      rfl
-    have h₂ : (ofSpanOp.mapGlobular (toSpanOp.mapUnit a).hom).hom =
-        𝟙 (ofSpanOp.mapLoose (looseId (toSpanOp.obj a))).apex := by
-      erw [ofSpanOpPrelax_mapGlobular_hom]
-      simp
-      rfl
-    exact (congrArg₂ (· ≫ ·) h₁ h₂).trans ((Category.id_comp _).trans (by simp; rfl))
+    rw [PseudoDoubleFunctor.comp_mapUnit, PseudoDoubleFunctor.id_mapUnit, CellIso.trans_hom,
+      vcomp_hom, PrelaxDoubleFunctor.mapGlobularIso_hom]
+    dsimp only [toSpanOp, ofSpanOp]
+    simp only [CellIso.refl_hom, cellId_hom, ofSpanOpPrelax_mapGlobular_hom,
+      TightOp.unop_cellId, SpanDbl.cellId_hom]
+    dsimp only [looseId, Span.id, Cospan.id, toSpanOpPrelax, ofSpanOpPrelax]
+    rw [Category.id_comp]
+    exact unop_id
   · intro a b c m n
     refine heq_of_eq (CellIso.ext_hom ?_)
     apply cell_ext
-    rw [PseudoDoubleFunctor.comp_mapComp, CellIso.trans_hom, vcomp_hom,
-      PrelaxDoubleFunctor.mapGlobularIso_hom]
-    have h₁ : (ofSpanOp.mapComp (toSpanOp.mapLoose m) (toSpanOp.mapLoose n)).hom.hom =
-        (toSpanOpCompIso m n).inv.unop.hom.unop :=
-      ofSpanOpPrelax_mapGlobular_hom (toSpanOpCompIso m n).inv
-    have h₂ : (ofSpanOp.mapGlobular (toSpanOp.mapComp m n).hom).hom =
-        (toSpanOpCompIso m n).hom.unop.hom.unop :=
-      ofSpanOpPrelax_mapGlobular_hom (toSpanOpCompIso m n).hom
-    have h₃ := congrArg (fun x => x.unop.hom.unop) (toSpanOpCompIso m n).inv_hom_id
+    have h := congrArg (fun x => x.unop.hom.unop) (toSpanOpCompIso m n).inv_hom_id
     simp only [TightOp.unop_vcomp, SpanDbl.vcomp_hom, TightOp.unop_cellId, SpanDbl.cellId_hom,
-      unop_comp, unop_id] at h₃
-    exact (congrArg₂ (· ≫ ·) h₁ h₂).trans (h₃.trans (by simp; rfl))
+      unop_comp, unop_id] at h
+    rw [PseudoDoubleFunctor.comp_mapComp, PseudoDoubleFunctor.id_mapComp, CellIso.trans_hom,
+      vcomp_hom, PrelaxDoubleFunctor.mapGlobularIso_hom]
+    dsimp only [toSpanOp, ofSpanOp]
+    rw [ofSpanOpCompIso_toSpanOp_hom_hom, ofSpanOpPrelax_mapGlobular_hom, CellIso.refl_hom,
+      cellId_hom]
+    exact h
 
 /-- `ofSpanOp` followed by `toSpanOp` is strictly equal to the identity pseudo double
 functor on `(SpanDbl Cᵒᵖ)ᵒᵖ`. -/
@@ -766,36 +782,28 @@ theorem ofSpanOp_comp_toSpanOp :
     refine heq_of_eq (CellIso.ext_hom ?_)
     apply TightOp.cell_ext
     apply SpanDbl.cell_ext
-    rw [PseudoDoubleFunctor.comp_mapUnit, CellIso.trans_hom, TightOp.unop_vcomp,
-      SpanDbl.vcomp_hom, PrelaxDoubleFunctor.mapGlobularIso_hom]
-    have h₁ : (toSpanOp.mapGlobular (ofSpanOp.mapUnit a).hom).unop.hom =
-        𝟙 (toSpanOp.mapLoose (ofSpanOp.mapLoose (looseId a))).unop.apex := by
-      erw [toSpanOpPrelax_mapGlobular_unop_hom]
-      simp
-      rfl
-    have h₂ : (toSpanOp.mapUnit (ofSpanOp.obj a)).hom.unop.hom =
-        𝟙 (toSpanOp.mapLoose (looseId (ofSpanOp.obj a))).unop.apex := by
-      simp
-      rfl
-    exact (congrArg₂ (· ≫ ·) h₁ h₂).trans ((Category.id_comp _).trans (by simp; rfl))
+    rw [PseudoDoubleFunctor.comp_mapUnit, PseudoDoubleFunctor.id_mapUnit, CellIso.trans_hom,
+      TightOp.unop_vcomp, SpanDbl.vcomp_hom, PrelaxDoubleFunctor.mapGlobularIso_hom]
+    dsimp only [toSpanOp, ofSpanOp]
+    simp only [CellIso.refl_hom, TightOp.unop_cellId, SpanDbl.cellId_hom,
+      toSpanOpPrelax_mapGlobular_unop_hom, cellId_hom]
+    dsimp only [looseId, Span.id, Cospan.id, toSpanOpPrelax, ofSpanOpPrelax]
+    simp only [op_id, op_unop]
+    exact Category.id_comp _
   · intro a b c S T
     refine heq_of_eq (CellIso.ext_hom ?_)
     apply TightOp.cell_ext
     apply SpanDbl.cell_ext
-    rw [PseudoDoubleFunctor.comp_mapComp, CellIso.trans_hom, TightOp.unop_vcomp,
-      SpanDbl.vcomp_hom, PrelaxDoubleFunctor.mapGlobularIso_hom]
-    have h₁ : (toSpanOp.mapGlobular (ofSpanOp.mapComp S T).hom).unop.hom =
-        (toSpanOpCompIso (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)).inv.unop.hom := by
-      erw [toSpanOpPrelax_mapGlobular_unop_hom]
-      exact (congrArg Quiver.Hom.op (ofSpanOpPrelax_mapGlobular_hom _)).trans (Quiver.Hom.op_unop _)
-    have h₂ : (toSpanOp.mapComp (ofSpanOp.mapLoose S) (ofSpanOp.mapLoose T)).hom.unop.hom =
-        (toSpanOpCompIso (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)).hom.unop.hom :=
-      rfl
-    have h₃ := congrArg (fun x => x.unop.hom)
+    have h := congrArg (fun x => x.unop.hom)
       (toSpanOpCompIso (ofSpanOpPrelax.mapLoose S) (ofSpanOpPrelax.mapLoose T)).hom_inv_id
-    simp only [TightOp.unop_vcomp, SpanDbl.vcomp_hom, TightOp.unop_cellId,
-      SpanDbl.cellId_hom] at h₃
-    exact (congrArg₂ (· ≫ ·) h₁ h₂).trans (h₃.trans (by simp; rfl))
+    simp only [TightOp.unop_vcomp, SpanDbl.vcomp_hom, TightOp.unop_cellId, SpanDbl.cellId_hom] at h
+    rw [PseudoDoubleFunctor.comp_mapComp, PseudoDoubleFunctor.id_mapComp, CellIso.trans_hom,
+      TightOp.unop_vcomp, SpanDbl.vcomp_hom, PrelaxDoubleFunctor.mapGlobularIso_hom]
+    dsimp only [toSpanOp, ofSpanOp]
+    rw [ofSpanOpCompIso_hom, toSpanOpPrelax_mapGlobular_ofSpanOpPrelax_mapGlobular,
+      CellIso.refl_hom, TightOp.unop_cellId, SpanDbl.cellId_hom]
+    -- `toSpanOpPrelax.mapLoose (ofSpanOpPrelax.mapLoose _)` is definitionally the identity.
+    exact h.trans rfl
 
 /-- The strict isomorphism between `CospanDbl C` and `(SpanDbl Cᵒᵖ)ᵒᵖ` induces an adjoint
 equivalence in `DblCat` with equality unit and counit. -/
@@ -829,8 +837,8 @@ theorem spanOpEquivalence_unit :
 theorem spanOpEquivalence_counit :
     (spanOpEquivalence (C := C)).counit = eqToIso (ofSpanOp_comp_toSpanOp (C := C)) := (rfl)
 
-/-- On loose bicategories, `toSpanOp` and `ofSpanOp` induce strictly inverse pseudofunctors
-from `LooseBicat (CospanDbl C)` to `LooseBicat (SpanDbl Cᵒᵖ)ᵒᵖ`. -/
+/-- The composite of the pseudofunctors on loose bicategories induced by `toSpanOp` and then
+`ofSpanOp` is the identity pseudofunctor on `LooseBicat (CospanDbl C)`. -/
 @[simp]
 theorem toSpanOp_toPseudofunctor_comp_ofSpanOp :
     toSpanOp.toPseudofunctor.comp (ofSpanOp (C := C)).toPseudofunctor =
