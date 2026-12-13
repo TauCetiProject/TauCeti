@@ -71,7 +71,9 @@ theorem stableComponentGroup_map_eq
   have hmap (θ : A →⋆ₐ[ℂ] B) : (e (Units.map (θ : A →+* B).mapMatrix.toMonoidHom g) :
       CStarMatrix (Fin n) (Fin n) B) = CStarMatrix.mapₙₐ θ.toNonUnitalStarAlgHom M := by
     rw [GeneralLinearGroup.coe_toCStarMatrixUnits]
-    rfl
+    ext i j
+    simp [M, CStarMatrix.mapₙₐ_apply, CStarMatrix.mapₗ_apply,
+      CStarMatrix.map_apply, RingHom.mapMatrix_apply]
   -- Invertible C⋆-matrices close to the image of `g` under `ψ` have the same stable class.
   let gψ := Units.map (ψ : A →+* B).mapMatrix.toMonoidHom g
   have hloc : ∀ᶠ x in 𝓝 (e gψ), StableComponentGroup.mk B n (e.symm x) =
@@ -91,9 +93,9 @@ theorem stableComponentGroup_map_eq
   have hconj : (e (d * gφ * d⁻¹) : CStarMatrix (Fin n) (Fin n) B) =
       w * CStarMatrix.mapₙₐ φ.toNonUnitalStarAlgHom M *
         star (w : CStarMatrix (Fin n) (Fin n) B) := by
-    simp only [map_mul, map_inv, d, ContinuousMulEquiv.apply_symm_apply, Units.val_mul]
-    rw [← hmap φ]
-    rfl
+    simp only [map_mul, map_inv, d, ContinuousMulEquiv.apply_symm_apply, Units.val_mul,
+      Unitary.val_toUnits_apply, Unitary.val_inv_toUnits_apply, ← Unitary.star_eq_inv,
+      Unitary.coe_star, gφ, hmap φ]
   have hd := hball (by
     rw [dist_eq_norm, hconj, hmap ψ]
     exact hw M (Finset.mem_singleton_self M)) (e (d * gφ * d⁻¹)) rfl
