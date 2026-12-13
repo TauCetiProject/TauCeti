@@ -11,8 +11,8 @@ public import TauCeti.Analysis.Normed.Module.Dual.Quotient
 /-!
 # UMD bounds on closed quotients
 
-Every admissible finite Paley–Walsh phase bound on a real or complex Banach space
-passes to its quotient by a closed subspace, without increasing the constant.
+For `1 ≤ p`, every admissible finite Paley–Walsh phase bound on a real or complex
+Banach space passes to its quotient by a closed subspace, without increasing the constant.
 Consequently the optimal constant of the quotient is no larger than that of the
 original space. The statements include both endpoint exponents and infinite optimal
 constants, and do not require reflexivity.
@@ -24,7 +24,7 @@ The dual of the quotient embeds isometrically into the ambient dual through
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
-  §4.3, pp. 307–309.
+  Springer, 2016, §4.2, pp. 292–294.
 -/
 
 public section
@@ -39,8 +39,8 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜
   [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] [CompleteSpace E]
   {p : ℝ≥0∞} {C : ℝ≥0}
 
-/-- A closed quotient of a real or complex Banach space inherits every admissible
-cube bound at the same exponent and with the same constant. This includes `p = 1`
+/-- For `1 ≤ p`, a closed quotient of a real or complex Banach space inherits every admissible
+cube bound at exponent `p` with the same constant. This includes `p = 1`
 and `p = ∞`; no reflexivity hypothesis is needed. -/
 theorem CubeBound.quotient (h : CubeBound 𝕜 E p C) (S : Submodule 𝕜 E)
     [IsClosed (S : Set E)] (hp : 1 ≤ p) : CubeBound 𝕜 (E ⧸ S) p C := by
@@ -60,7 +60,7 @@ open TauCeti.UMD
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] [CompleteSpace E]
 
-/-- Passing to a closed quotient cannot increase the optimal UMD cube constant.
+/-- For `1 ≤ p`, passing to a closed quotient cannot increase the optimal UMD cube constant.
 The comparison allows infinite optimal constants and both endpoint exponents. -/
 theorem beta_quotient_le (S : Submodule 𝕜 E) [IsClosed (S : Set E)]
     {p : ℝ≥0∞} (hp : 1 ≤ p) : beta 𝕜 (E ⧸ S) p ≤ beta 𝕜 E p :=
