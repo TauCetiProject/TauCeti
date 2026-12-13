@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
-public import Mathlib.RingTheory.Finiteness.Subalgebra
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.RingTheory.IntegralOrder.RightOrder
 
@@ -16,15 +15,15 @@ public import TauCeti.RingTheory.IntegralOrder.RightOrder
 
 Let `R` be a domain with fraction field `F` and `E` an `F`-algebra, not necessarily commutative,
 for instance a quaternion algebra. The product `I J` of two `R`-lattices in `E` is the `R`-span of
-the products of their elements (Mathlib's `Submodule.mul`); it is again a lattice, and its left and
-right orders contain `O_l(I)` and `O_r(J)`.
+the products of their elements (Mathlib's `Submodule.mul`); it is again a lattice
+(`Submodule.IsFullLattice.mul`), and its left and right orders contain `O_l(I)` and `O_r(J)`.
 
 A lattice `I` is *principal* when `I = O_l(I) u` for a unit `u` of `E`; then also `I = u O_r(I)`,
 since `O_r(O_l(I) u) = u⁻¹ O_l(I) u`. A lattice `I` is *invertible* when some lattice `I'`
 satisfies `I I' = O_l(I)` and `I' I = O_r(I)`. A principal lattice `I = O_l(I) u` is invertible,
-with inverse `u⁻¹ O_l(I)`. Both notions are transported by isomorphisms of `F`-algebras, and
-invertibility by passage to the opposite algebra, which exchanges left and right orders; together
-these give invariance under anti-automorphisms such as quaternion conjugation.
+with inverse `u⁻¹ O_l(I)`. Invertibility is transported by isomorphisms of `F`-algebras and by
+passage to the opposite algebra, which exchanges left and right orders; together these give
+invariance under anti-automorphisms such as quaternion conjugation.
 
 These lattices are the fractional ideals of the arithmetic of a noncommutative order `O`: the
 right fractional `O`-ideals are the lattices `I` with `O ≤ O_r(I)`, and the invertible ones with
@@ -38,9 +37,8 @@ right fractional `O`-ideals are the lattices `I` with `O ≤ O_r(I)`, and the in
 
 ## Main results
 
-* `Submodule.IsFullLattice.mul`: the product of two full lattices is a full lattice.
-* `Submodule.IsFullLattice.span_singleton_mul` and `Submodule.IsFullLattice.mul_span_singleton`:
-  multiplying a full lattice on either side by a unit gives a full lattice.
+* `Submodule.span_singleton_mul_span_singleton_inv` and
+  `Submodule.span_singleton_inv_mul_span_singleton`: `u u⁻¹ = u⁻¹ u = 1` for spans of a unit.
 * `Submodule.eq_span_singleton_mul_rightOrder`: if `I = O_l(I) u` then `I = u O_r(I)`, and
   `Submodule.isPrincipalLattice_iff_right` is the resulting right-handed characterisation.
 * `Subalgebra.isPrincipalLattice_toSubmodule`: an order is a principal lattice.
@@ -65,54 +63,19 @@ open scoped Pointwise
 
 namespace Submodule
 
-section Units
-
-variable {R F E : Type*} [CommRing R] [CommRing F] [Ring E] [Algebra R F] [Algebra F E]
-  [Algebra R E] [IsScalarTower R F E]
-
-/-- Multiplying a full lattice on the left by a unit of `E` gives a full lattice. -/
-instance IsFullLattice.span_singleton_mul (M : Submodule R E) [M.IsFullLattice F] (u : Eˣ) :
-    (span R {(u : E)} * M).IsFullLattice F := by
-  have : span R {(u : E)} * M =
-      M.map ((u.mulLeftLinearEquiv F E : E →ₗ[F] E).restrictScalars R) := by
-    ext x
-    simp [mem_span_singleton_mul]
-  rw [this]
-  infer_instance
-
-/-- Multiplying a full lattice on the right by a unit of `E` gives a full lattice. -/
-instance IsFullLattice.mul_span_singleton (M : Submodule R E) [M.IsFullLattice F] (u : Eˣ) :
-    (M * span R {(u : E)}).IsFullLattice F := by
-  have : M * span R {(u : E)} =
-      M.map ((u.mulRightLinearEquiv F : E →ₗ[F] E).restrictScalars R) := by
-    ext x
-    simp [mem_mul_span_singleton]
-  rw [this]
-  infer_instance
-
-end Units
-
-section FractionRing
-
-variable {R F E : Type*} [CommRing R] [Field F] [Ring E] [Algebra R F] [IsFractionRing R F]
-  [Algebra F E] [Algebra R E] [IsScalarTower R F E]
-
-/-- **Products of lattices are lattices.** Over a fraction field `F` of `R`, the product of two
-full `R`-lattices in an `F`-algebra is a full `R`-lattice. -/
-instance IsFullLattice.mul (M N : Submodule R E) [M.IsFullLattice F] [N.IsFullLattice F] :
-    (M * N).IsFullLattice F where
-  __ := IsLattice.of_fg F ((IsLattice.fg F M).mul (IsLattice.fg F N))
-  span_eq_top := by
-    -- `x = x * 1` lies in `span F M * span F N = span F (M * N)`
-    refine eq_top_iff.2 fun x _ => span_mono (mul_subset_mul (M := M) (N := N)) ?_
-    rw [← span_mul_span, IsFullLattice.span_eq_top, IsFullLattice.span_eq_top, ← mul_one x]
-    exact mul_mem_mul mem_top mem_top
-
-end FractionRing
-
 section Principal
 
 variable {R E : Type*} [CommSemiring R] [Semiring E] [Algebra R E]
+
+/-- The spans of a unit and of its inverse multiply to `1`. -/
+theorem span_singleton_mul_span_singleton_inv (u : Eˣ) :
+    span R {(u : E)} * span R {((u⁻¹ : Eˣ) : E)} = 1 := by
+  rw [span_mul_span, Set.singleton_mul_singleton, Units.mul_inv, one_eq_span]
+
+/-- The spans of the inverse of a unit and of the unit multiply to `1`. -/
+theorem span_singleton_inv_mul_span_singleton (u : Eˣ) :
+    span R {((u⁻¹ : Eˣ) : E)} * span R {(u : E)} = 1 := by
+  rw [span_mul_span, Set.singleton_mul_singleton, Units.inv_mul, one_eq_span]
 
 /-- If `I = O_l(I) u` for a unit `u`, then `I = u O_r(I)`: indeed `O_r(O u) = u⁻¹ O u` for a
 subalgebra `O`. -/
@@ -150,8 +113,7 @@ theorem mul_span_singleton_inv_mul_leftOrder {I : Submodule R E} {u : Eˣ}
     I * (span R {((u⁻¹ : Eˣ) : E)} * Subalgebra.toSubmodule I.leftOrder) =
       Subalgebra.toSubmodule I.leftOrder := by
   nth_rw 1 [h]
-  rw [← mul_assoc, mul_assoc _ (span R {(u : E)}), ← spanSingleton_apply, ← spanSingleton_apply,
-    ← map_mul, Units.mul_inv, map_one, mul_one]
+  rw [← mul_assoc, mul_assoc _ (span R {(u : E)}), span_singleton_mul_span_singleton_inv, mul_one]
   exact (Subalgebra.isIdempotentElem_toSubmodule _).eq
 
 /-- If `I = O_l(I) u`, then `u⁻¹ O_l(I)` is a left inverse of `I`: `(u⁻¹ O_l(I)) I = O_r(I)`. -/
@@ -160,8 +122,8 @@ theorem span_singleton_inv_mul_leftOrder_mul {I : Submodule R E} {u : Eˣ}
     span R {((u⁻¹ : Eˣ) : E)} * Subalgebra.toSubmodule I.leftOrder * I =
       Subalgebra.toSubmodule I.rightOrder := by
   rw [mul_assoc, toSubmodule_leftOrder_mul_self]
-  conv_lhs => rw [eq_span_singleton_mul_rightOrder h, ← mul_assoc, ← spanSingleton_apply,
-    ← spanSingleton_apply, ← map_mul, Units.inv_mul, map_one, one_mul]
+  conv_lhs => rw [eq_span_singleton_mul_rightOrder h, ← mul_assoc,
+    span_singleton_inv_mul_span_singleton, one_mul]
 
 end Principal
 
@@ -219,8 +181,7 @@ theorem IsPrincipalLattice.isInvertibleLattice (h : I.IsPrincipalLattice F) :
     mul_span_singleton_inv_mul_leftOrder hu, span_singleton_inv_mul_leftOrder_mul hu⟩
   -- `u⁻¹ O_l(I) = u⁻¹ I u⁻¹` is a full lattice
   have hl : Subalgebra.toSubmodule I.leftOrder = I * span R {((u⁻¹ : Eˣ) : E)} := by
-    conv_rhs => rw [hu, mul_assoc, ← spanSingleton_apply, ← spanSingleton_apply, ← map_mul,
-      Units.mul_inv, map_one, mul_one]
+    conv_rhs => rw [hu, mul_assoc, span_singleton_mul_span_singleton_inv, mul_one]
   rw [hl]
   infer_instance
 
