@@ -28,6 +28,8 @@ This is the additive computation. The cup-product ring `K[u]/(uⁿ⁺¹)` is com
 
 * `TauCeti.ComplexProjectiveSpace.projective_singularHomology`: the singular homology of `CPⁿ`
   with projective coefficients is projective in every degree.
+* `TauCeti.ComplexProjectiveSpace.finite_singularHomology`: with finitely generated coefficients
+  it is finitely generated in every degree.
 * `TauCeti.ComplexProjectiveSpace.singularCohomologyEquiv`: for `i ≤ n`,
   `H²ⁱ(CPⁿ; R, M) ≃ₗ[k] (R ⟶ M)`, the Kronecker map read through `singularHomologyIso`.
 * `TauCeti.ComplexProjectiveSpace.singularCohomologyEquivSelf`: for `i ≤ n`,
@@ -69,6 +71,22 @@ instance projective_singularHomology [Module.Projective k R] (m : ℕ) :
     · exact Projective.of_iso (singularHomologyIso R hi).symm inferInstance
     · exact (isZero_singularHomology_of_lt R (by omega)).projective
   · exact (isZero_singularHomology_of_odd R hm).projective
+
+/-- **The singular homology of `CPⁿ` is finitely generated.** With finitely generated coefficients
+`R`, every singular homology module of `CPⁿ` is finitely generated: it is `R` in the degrees
+`0, 2, …, 2n` and zero in every other degree. -/
+instance finite_singularHomology [Module.Finite k R] (m : ℕ) :
+    Module.Finite k (((singularHomologyFunctor (ModuleCat.{0} k) m).obj R).obj
+      (TopCat.of (ComplexProjectiveSpace n))) := by
+  rcases Nat.even_or_odd m with ⟨i, rfl⟩ | hm
+  · rw [← two_mul]
+    by_cases hi : i ≤ n
+    · exact Module.Finite.equiv (singularHomologyIso R hi).symm.toLinearEquiv
+    · have := ModuleCat.subsingleton_of_isZero
+        (isZero_singularHomology_of_lt (n := n) R (by omega : 2 * n < 2 * i))
+      infer_instance
+  · have := ModuleCat.subsingleton_of_isZero (isZero_singularHomology_of_odd (n := n) R hm)
+    infer_instance
 
 variable [Module.Projective k R]
 
