@@ -22,8 +22,10 @@ Finally, in a normed algebra with summable geometric series, such as a complete 
 avoiding the spectrum of an element also avoids the spectra of all nearby elements
 (`spectrum.eventually_disjoint_of_isClosed`), a consequence of the upper hemicontinuity of the
 spectrum; over any normed field the same holds for compact subsets of the resolvent set
-(`spectrum.eventually_subset_resolventSet`), since invertibility is an open condition. Moreover
-the spectrum of an element `k` lies within `‖k - 1‖` of `1` (`spectrum.norm_sub_one_le_of_mem`).
+(`spectrum.eventually_subset_resolventSet`), since invertibility is an open condition, and on
+such a set the resolvents of nearby elements converge uniformly
+(`spectrum.tendstoUniformlyOn_resolvent`). Moreover the spectrum of an element `k` lies within
+`‖k - 1‖` of `1` (`spectrum.norm_sub_one_le_of_mem`).
 When the algebra also carries an isometric star involution, the spectrum of `a + star a` lies
 within `2 * ‖a - 1‖` of `2` (`spectrum.norm_sub_two_le_of_mem_add_star`), so its real spectrum
 is strictly positive whenever `‖a - 1‖ < 1` (`spectrum.pos_of_mem_add_star_of_norm_sub_one_lt`).
@@ -41,6 +43,8 @@ We also record injectivity and zero-character characterizations for
   spectrum, over a proper field of scalars.
 * `spectrum.eventually_subset_resolventSet`: a compact subset of the resolvent set stays in the
   resolvent sets of nearby elements, over any normed field.
+* `spectrum.tendstoUniformlyOn_resolvent`: resolvents of nearby elements converge uniformly on
+  compact subsets of the resolvent set.
 * `spectrum.norm_sub_one_le_of_mem`: `‖t - 1‖ ≤ ‖k - 1‖` for `t ∈ spectrum 𝕜 k`.
 * `spectrum.norm_sub_two_le_of_mem_add_star`: `‖t - 2‖ ≤ 2 * ‖a - 1‖` for
   `t ∈ spectrum 𝕜 (a + star a)`.
@@ -140,6 +144,28 @@ theorem spectrum.eventually_subset_resolventSet {𝕜 A : Type*} [NormedField �
     fun z hz ↦ ?_
   have hc : Continuous fun p : A × 𝕜 ↦ algebraMap 𝕜 A p.2 - p.1 := by fun_prop
   exact (Units.isOpen.preimage hc).mem_nhds (spectrum.mem_resolventSet_iff.1 (h hz))
+
+open Filter Topology in
+/-- **Uniform convergence of resolvents.** On a compact subset `K` of the resolvent set of `a`, the
+resolvents of elements near `a` converge uniformly to the resolvent of `a`. By
+`spectrum.eventually_subset_resolventSet`, `K` also lies in the resolvent sets of the nearby
+elements. -/
+theorem spectrum.tendstoUniformlyOn_resolvent {𝕜 A : Type*} [NormedField 𝕜] [NormedRing A]
+    [NormedAlgebra 𝕜 A] [HasSummableGeomSeries A] {a : A} {K : Set 𝕜} (hK : IsCompact K)
+    (h : K ⊆ resolventSet 𝕜 a) :
+    TendstoUniformlyOn (fun b : A ↦ resolvent b) (resolvent a) (𝓝 a) K := by
+  set s := {b : A | K ⊆ resolventSet 𝕜 b}
+  have hs : s ∈ 𝓝 a := spectrum.eventually_subset_resolventSet hK h
+  have hcont : ContinuousOn (fun p : A × 𝕜 ↦ resolvent p.1 p.2) (s ×ˢ K) := by
+    rintro ⟨b, z⟩ ⟨hb, hz⟩
+    have hu := spectrum.mem_resolventSet_iff.1 (hb hz)
+    refine ContinuousAt.continuousWithinAt ?_
+    exact (NormedRing.inverse_continuousAt hu.unit).comp_of_eq (by fun_prop) hu.unit_spec.symm
+  intro u hu
+  obtain ⟨v, hv, hvu⟩ := hK.mem_uniformity_of_prod (f := fun b z ↦ resolvent b z) hcont
+    (mem_of_mem_nhds hs) (symm_le_uniformity hu)
+  rw [nhdsWithin_eq_nhds.2 hs] at hv
+  exact Filter.mem_of_superset hv fun b hb z hz ↦ hvu b hb z hz
 
 /-- The spectrum of an element `k` of a normed algebra with summable geometric series (for instance
 a complete one) lies within `‖k - 1‖` of `1`. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz
+public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Continuity
 public import TauCeti.Analysis.Normed.Operator.Compact.Decomposition
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
@@ -28,6 +28,10 @@ algebraic eigenspace `maxGenEigenspace T μ`
 (`IsCompactOperator.range_rieszIdempotent_eq_maxGenEigenspace`). The proof checks that the
 coordinate projection `P` satisfies the characterization `TauCeti.rieszIdempotent_eq_iff`:
 `T - μ` is nilpotent on the range of `P` and invertible on its kernel.
+
+Combined with the continuity of Riesz idempotents, this conserves the rank of the spectral
+projection: if a circle around `μ` isolates `μ` in the spectrum, the spectral subspace of every
+operator near `T` for the disc has dimension `finrank (maxGenEigenspace T μ)`.
 
 ## References
 
@@ -99,5 +103,29 @@ theorem range_rieszIdempotent_eq_maxGenEigenspace (hT : IsCompactOperator T) {μ
   · rintro ⟨k, hk⟩
     rw [(hp (max k p) (le_max_right k p)).1, LinearMap.mem_ker, ← Nat.sub_add_cancel
       (le_max_left k p), pow_add, mul_apply_eq_comp, hk, map_zero]
+
+
+open Metric Set in
+/-- **Conservation of the rank of the spectral projection.** Let `μ ≠ 0` be the only point of the
+spectrum of a compact operator `T` in the closed disc `closedBall μ r`. For every operator `S` near
+`T` in norm, the range of the Riesz idempotent of the part of the spectrum of `S` in the open disc
+`ball μ r` has the dimension of the algebraic eigenspace `maxGenEigenspace T μ`. -/
+theorem eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq_finrank_maxGenEigenspace
+    (hT : IsCompactOperator T) {μ : ℂ} (hμ : μ ≠ 0) {r : ℝ} (hr : 0 < r)
+    (hiso : spectrum ℂ T ∩ closedBall μ r = {μ}) :
+    ∀ᶠ S in 𝓝 T, Module.finrank ℂ (rieszIdempotent S (spectrumBallClopens S μ r)).range =
+      Module.finrank ℂ (Module.End.maxGenEigenspace (T : E →ₗ[ℂ] E) μ) := by
+  have hball : ∀ z ∈ spectrum ℂ T, dist z μ ≤ r → z = μ := fun z hz hzr ↦ by
+    have : z ∈ spectrum ℂ T ∩ closedBall μ r := ⟨hz, mem_closedBall.2 hzr⟩
+    rwa [hiso, mem_singleton_iff] at this
+  have h : Disjoint (sphere μ r) (spectrum ℂ T) := Set.disjoint_left.2 fun z hz hσ ↦ by
+    have hz' := mem_sphere.1 hz
+    rw [hball z hσ hz'.le, dist_self] at hz'
+    exact hr.ne hz'
+  have hK : ∀ x : spectrum ℂ T, x ∈ spectrumBallClopens T μ r ↔ (x : ℂ) = μ := fun x ↦ by
+    rw [mem_spectrumBallClopens h]
+    exact ⟨fun hx ↦ hball x x.property hx.le, fun hx ↦ by rwa [hx, dist_self]⟩
+  rw [← hT.range_rieszIdempotent_eq_maxGenEigenspace hμ hK]
+  exact TauCeti.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq h
 
 end IsCompactOperator

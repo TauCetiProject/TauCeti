@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz
+public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Basic
 public import TauCeti.Analysis.Contour.Cycle.Circle
 public import TauCeti.Analysis.Normed.Operator.IdempotentRange
-public import TauCeti.Analysis.Normed.Operator.Compact.SpectralProjection
 import TauCeti.Analysis.Normed.Algebra.Spectrum
 
 /-!
@@ -20,7 +19,7 @@ spectrum `σ(a)`. Then the part of `σ(a)` inside the circle is a clopen part of
 `(2πi)⁻¹ ∮_{|z - μ| = r} (z1 - a)⁻¹ dz` (`TauCeti.rieszIdempotent_spectrumBallClopens`).
 
 The circle also misses the spectra of all elements near `a`, and on it their resolvents converge
-uniformly to that of `a` (`TauCeti.tendstoUniformlyOn_resolvent`). Integrating, the Riesz
+uniformly to that of `a` (`spectrum.tendstoUniformlyOn_resolvent`). Integrating, the Riesz
 idempotent of the part of the spectrum inside a fixed circle depends continuously on the element
 (`TauCeti.continuousAt_rieszIdempotent_spectrumBallClopens`). For operators on a complex Banach
 space, nearby idempotents have isomorphic ranges, so the spectral subspace of the part of the
@@ -28,24 +27,20 @@ spectrum inside the circle keeps its isomorphism type, and in particular its dim
 perturbations in operator norm.
 
 This is the mechanism behind the spectral approximation theory of compact operators: if `T_n → T`
-in norm, the eigenvalues of `T_n` inside a circle around an isolated eigenvalue of `T` carry, for
-large `n`, a total algebraic multiplicity equal to that of the eigenvalue.
+in norm and the circle isolates a nonzero eigenvalue `μ` of a compact operator `T`, then for large
+`n` the spectral subspace of `T_n` for the disc has dimension `finrank (maxGenEigenspace T μ)`;
+this corollary is proved in `TauCeti.Analysis.Normed.Operator.Compact.SpectralProjection`.
 
 ## Main results
 
 * `TauCeti.spectrumBallClopens`: the part of the spectrum inside a circle missing it.
 * `TauCeti.rieszIdempotent_spectrumBallClopens`: its Riesz idempotent is a circle integral of the
   resolvent.
-* `TauCeti.tendstoUniformlyOn_resolvent`: resolvents of nearby elements converge uniformly on
-  compact subsets of the resolvent set.
 * `TauCeti.continuousAt_rieszIdempotent_spectrumBallClopens`: continuity of the Riesz idempotent
   of the part of the spectrum inside a fixed circle.
 * `TauCeti.eventually_nonempty_continuousLinearEquiv_range_rieszIdempotent_spectrumBallClopens`
   and `TauCeti.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq`: for operators,
   the ranges of these idempotents are isomorphic for all nearby operators.
-* `IsCompactOperator.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq`: around an
-  isolated nonzero eigenvalue `μ` of a compact operator, the spectral projections of all nearby
-  operators have rank equal to the algebraic multiplicity of `μ`.
 
 ## References
 
@@ -96,7 +91,7 @@ theorem mem_spectrumBallClopens {a : A} {μ : ℂ} {r : ℝ}
   rw [spectrumBallClopens, dite_eq_left h, ← SetLike.mem_coe, Clopens.coe_mk, mem_preimage,
     mem_ball]
 
-theorem spectrumBallClopens_of_not_disjoint {a : A} {μ : ℂ} {r : ℝ}
+theorem spectrumBallClopens_eq_bot_of_not_disjoint {a : A} {μ : ℂ} {r : ℝ}
     (h : ¬Disjoint (sphere μ r) (spectrum ℂ a)) : spectrumBallClopens a μ r = ⊥ := by
   rw [spectrumBallClopens, dite_eq_right h]
 
@@ -149,12 +144,6 @@ private theorem windingNumber_circleCycle_add_sub_of_lt_dist {μ w : ℂ} {r ρ 
     windingNumber_circleCycle_eq_one_of_dist_lt hR,
     windingNumber_circleCycle_eq_zero_of_lt_dist hρ₀ hρ]
   simp
-
-/-- A circle of nonnegative radius lies in every set containing its points. -/
-private theorem isIn_circleCycle {μ : ℂ} {ρ : ℝ} {Ω : Set ℂ} (hρ : 0 ≤ ρ)
-    (h : ∀ z, dist z μ = ρ → z ∈ Ω) : IsIn (circleCycle μ ρ) Ω := by
-  rw [isIn_iff, trace_circleCycle, abs_of_nonneg hρ]
-  exact fun z hz ↦ h z (mem_sphere.1 hz)
 
 /-- The integral over `C(μ, r) + C(μ, R) - C(μ, ρ)` of a function vanishing on the two outer
 circles is its integral over the circle of radius `r`. -/
@@ -219,14 +208,16 @@ private theorem rieszIdempotent_spectrumBallClopens_of_lt {a : A} {μ : ℂ} {r 
   have hout : ∀ {ρ : ℝ}, ρ₂ < ρ → ∀ z, dist z μ = ρ → z ∈ U := fun hρ z hz ↦
     Or.inr fun h' ↦ by linarith [mem_closedBall.1 h']
   have hΓ : IsIn (circleCycle μ r + circleCycle μ R - circleCycle μ ρ₃) (U \ spectrum ℂ a) := by
-    refine (IsIn.add (isIn_circleCycle hr fun z hz ↦ ?_) (isIn_circleCycle (by linarith)
-      fun z hz ↦ ?_)).sub (isIn_circleCycle (by linarith) fun z hz ↦ ?_)
+    refine (IsIn.add ((isIn_circleCycle_iff hr).2 fun z hz ↦ ?_) ((isIn_circleCycle_iff
+      (by linarith)).2 fun z hz ↦ ?_)).sub ((isIn_circleCycle_iff (by linarith)).2 fun z hz ↦ ?_)
     rotate_left
-    · exact ⟨hout (by linarith) z hz, fun hσz ↦ (hσ z hσz).elim (fun h' ↦ by linarith)
+    · rw [mem_sphere] at hz
+      exact ⟨hout (by linarith) z hz, fun hσz ↦ (hσ z hσz).elim (fun h' ↦ by linarith)
         fun h' ↦ by linarith [h'.2]⟩
-    · exact ⟨hout h₃ z hz, fun hσz ↦ (hσ z hσz).elim (fun h' ↦ by linarith)
+    · rw [mem_sphere] at hz
+      exact ⟨hout h₃ z hz, fun hσz ↦ (hσ z hσz).elim (fun h' ↦ by linarith)
         fun h' ↦ by linarith [h'.1]⟩
-    · exact ⟨Or.inl (mem_ball.2 (by linarith)), h.notMem_of_mem_left (mem_sphere.2 hz)⟩
+    · exact ⟨Or.inl (mem_ball.2 (by linarith [mem_sphere.1 hz])), h.notMem_of_mem_left hz⟩
   have hn : IsNullHomologous (circleCycle μ r + circleCycle μ R - circleCycle μ ρ₃) U := by
     refine isNullHomologous_iff.2 fun w hw ↦ ?_
     simp only [U, mem_union, mem_ball, mem_compl_iff, mem_closedBall, not_or, not_lt,
@@ -270,37 +261,6 @@ theorem rieszIdempotent_spectrumBallClopens {a : A} {μ : ℂ} {r : ℝ} (hr : 0
   · exact Or.inl (by linarith)
   · exact Or.inr ⟨by linarith, hR⟩
 
-end Algebra
-
-section UniformConvergence
-
-variable {𝕜 A : Type*} [NormedField 𝕜] [NormedRing A] [NormedAlgebra 𝕜 A]
-  [HasSummableGeomSeries A]
-
-/-- **Uniform convergence of resolvents.** On a compact subset `K` of the resolvent set of `a`, the
-resolvents of elements near `a` are defined and converge uniformly to the resolvent of `a`. -/
-theorem tendstoUniformlyOn_resolvent {a : A} {K : Set 𝕜} (hK : IsCompact K)
-    (h : K ⊆ resolventSet 𝕜 a) :
-    TendstoUniformlyOn (fun b : A ↦ resolvent b) (resolvent a) (𝓝 a) K := by
-  set s := {b : A | K ⊆ resolventSet 𝕜 b}
-  have hs : s ∈ 𝓝 a := spectrum.eventually_subset_resolventSet hK h
-  have hcont : ContinuousOn (fun p : A × 𝕜 ↦ resolvent p.1 p.2) (s ×ˢ K) := by
-    rintro ⟨b, z⟩ ⟨hb, hz⟩
-    have hu := spectrum.mem_resolventSet_iff.1 (hb hz)
-    refine ContinuousAt.continuousWithinAt ?_
-    exact (NormedRing.inverse_continuousAt hu.unit).comp_of_eq (by fun_prop) hu.unit_spec.symm
-  intro u hu
-  obtain ⟨v, hv, hvu⟩ := hK.mem_uniformity_of_prod (f := fun b z ↦ resolvent b z) hcont
-    (mem_of_mem_nhds hs) (symm_le_uniformity hu)
-  rw [nhdsWithin_eq_nhds.2 hs] at hv
-  exact Filter.mem_of_superset hv fun b hb z hz ↦ hvu b hb z hz
-
-end UniformConvergence
-
-section Algebra
-
-variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
-
 /-- **Continuity of Riesz idempotents.** If the circle `sphere μ r` misses the spectrum of `a`, the
 Riesz idempotent of the part of the spectrum inside the circle depends continuously on the
 element, at `a`. -/
@@ -327,7 +287,7 @@ theorem continuousAt_rieszIdempotent_spectrumBallClopens {a : A} {μ : ℂ} {r :
   have hint : Tendsto (fun b ↦ (2 * π * I)⁻¹ • ∮ z in C(μ, r), resolvent b z) (𝓝 a)
       (𝓝 ((2 * π * I)⁻¹ • ∮ z in C(μ, r), resolvent a z)) := by
     refine Tendsto.const_smul ?_ _
-    refine (tendstoUniformlyOn_resolvent (isCompact_sphere μ r) hsub
+    refine (spectrum.tendstoUniformlyOn_resolvent (isCompact_sphere μ r) hsub
       ).tendsto_circleIntegral_of_continuousOn hr ?_
     filter_upwards [hev] with b hb
     exact (spectrum.differentiableOn_resolvent b).continuousOn.mono fun z hz ↦
@@ -371,33 +331,3 @@ theorem eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq
 end Operator
 
 end TauCeti
-
-open TauCeti
-
-namespace IsCompactOperator
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
-
-/-- **Conservation of the rank of the spectral projection.** Let `μ ≠ 0` be the only point of the
-spectrum of a compact operator `T` in the closed disc `closedBall μ r`. For every operator `S` near
-`T` in norm, the range of the Riesz idempotent of the part of the spectrum of `S` in the open disc
-`ball μ r` has the dimension of the algebraic eigenspace `maxGenEigenspace T μ`. -/
-theorem eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq {T : E →L[ℂ] E}
-    (hT : IsCompactOperator T) {μ : ℂ} (hμ : μ ≠ 0) {r : ℝ} (hr : 0 < r)
-    (hiso : spectrum ℂ T ∩ closedBall μ r = {μ}) :
-    ∀ᶠ S in 𝓝 T, Module.finrank ℂ (rieszIdempotent S (spectrumBallClopens S μ r)).range =
-      Module.finrank ℂ (Module.End.maxGenEigenspace (T : E →ₗ[ℂ] E) μ) := by
-  have hball : ∀ z ∈ spectrum ℂ T, dist z μ ≤ r → z = μ := fun z hz hzr ↦ by
-    have : z ∈ spectrum ℂ T ∩ closedBall μ r := ⟨hz, mem_closedBall.2 hzr⟩
-    rwa [hiso, mem_singleton_iff] at this
-  have h : Disjoint (sphere μ r) (spectrum ℂ T) := Set.disjoint_left.2 fun z hz hσ ↦ by
-    have hz' := mem_sphere.1 hz
-    rw [hball z hσ hz'.le, dist_self] at hz'
-    exact hr.ne hz'
-  have hK : ∀ x : spectrum ℂ T, x ∈ spectrumBallClopens T μ r ↔ (x : ℂ) = μ := fun x ↦ by
-    rw [mem_spectrumBallClopens h]
-    exact ⟨fun hx ↦ hball x x.property hx.le, fun hx ↦ by rwa [hx, dist_self]⟩
-  rw [← hT.range_rieszIdempotent_eq_maxGenEigenspace hμ hK]
-  exact TauCeti.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq h
-
-end IsCompactOperator
