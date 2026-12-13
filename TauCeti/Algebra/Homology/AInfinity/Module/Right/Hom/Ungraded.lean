@@ -999,6 +999,16 @@ theorem compRight_map_apply [CharP R 2] (H : Homotopy f g)
       (H.map k (fun i => a ⟨i, by have := i.isLt; have := k.isLt; omega⟩) m) :=
   compMap_apply l.map H.map n a m
 
+/-- The first component of a postcomposed homotopy is `l₁ ∘ h₁`. -/
+@[simp]
+theorem compRight_map_zero [CharP R 2] (H : Homotopy f g)
+    (l : UngradedAInfinityRightModuleHom Mm' Mm'') (a : Fin 0 → A) (m : M) :
+    (H.compRight l).map 0 a m = l.map 0 a (H.map 0 a m) := by
+  rw [compRight_map_apply, Fin.sum_univ_one]
+  congr 2
+  funext i
+  exact Fin.elim0 i
+
 /-- **Precomposing a homotopy with a morphism**, over a ring of characteristic two. A homotopy `H`
 between `f` and `g` gives a homotopy between `f ∘ l` and `g ∘ l`, with components
 `∑_{i + j = n} h_{j+1}(l_{i+1}(m, a₁, …, aᵢ), aᵢ₊₁, …, aₙ)`
@@ -1023,6 +1033,16 @@ theorem compLeft_map_apply [CharP R 2] (H : Homotopy f g)
       (fun i => a ⟨k + i, by have := i.isLt; omega⟩)
       (l.map k (fun i => a ⟨i, by have := i.isLt; have := k.isLt; omega⟩) m) :=
   compMap_apply H.map l.map n a m
+
+/-- The first component of a precomposed homotopy is `h₁ ∘ l₁`. -/
+@[simp]
+theorem compLeft_map_zero [CharP R 2] (H : Homotopy f g)
+    (l : UngradedAInfinityRightModuleHom Ml Mm) (a : Fin 0 → A) (m : L) :
+    (H.compLeft l).map 0 a m = H.map 0 a (l.map 0 a m) := by
+  rw [compLeft_map_apply, Fin.sum_univ_one]
+  congr 2
+  funext i
+  exact Fin.elim0 i
 
 /-- Postcomposing the zero homotopy gives the zero homotopy. -/
 @[simp]
