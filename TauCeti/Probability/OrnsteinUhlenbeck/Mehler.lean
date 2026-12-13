@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
-import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Density
@@ -161,26 +160,7 @@ theorem withDensity_bind_ouKernel {t : ℝ} (ht : 0 ≤ t) {h : EuclideanSpace �
         (ouKernel t) =
       (stdGaussian (EuclideanSpace ℝ ι)).withDensity
         fun x ↦ ENNReal.ofReal (ouSemigroup t h x) := by
-  have hinv : (ouKernel t) ∘ₘ stdGaussian (EuclideanSpace ℝ ι) = stdGaussian _ :=
-    (invariant_ouKernel ht).def
-  -- Replace `h` by a measurable version, which agrees with it on almost every row of the kernel.
-  set h' := hh.aestronglyMeasurable.mk h
-  have hh' : StronglyMeasurable h' := hh.aestronglyMeasurable.stronglyMeasurable_mk
-  have hae : h =ᵐ[stdGaussian (EuclideanSpace ℝ ι)] h' := hh.aestronglyMeasurable.ae_eq_mk
-  have hrows : ∀ᵐ x ∂stdGaussian (EuclideanSpace ℝ ι), h =ᵐ[ouKernel t x] h' :=
-    Measure.ae_ae_of_ae_comp (by rwa [hinv])
-  have hrows0 : ∀ᵐ x ∂stdGaussian (EuclideanSpace ℝ ι), 0 ≤ᵐ[ouKernel t x] h :=
-    Measure.ae_ae_of_ae_comp (by rwa [hinv])
-  have hint : ∀ᵐ x ∂stdGaussian (EuclideanSpace ℝ ι), Integrable h (ouKernel t x) :=
-    ((Measure.integrable_comp_iff (by rw [hinv]; exact hh.aestronglyMeasurable)).1
-      (by rwa [hinv])).1
-  have hae' : (fun x ↦ ENNReal.ofReal (h x)) =ᵐ[stdGaussian (EuclideanSpace ℝ ι)]
-      fun x ↦ ENNReal.ofReal (h' x) := hae.mono fun x hx ↦ by simp only [hx]
-  rw [withDensity_congr_ae hae',
-    (isReversible_ouKernel ht).withDensity_bind hh'.measurable.ennreal_ofReal]
-  refine withDensity_congr_ae ?_
-  filter_upwards [hrows, hrows0, hint] with x hx hx0 hxi
-  rw [ouSemigroup_def, ofReal_integral_eq_lintegral_ofReal hxi hx0]
-  exact lintegral_congr_ae (hx.mono fun y hy ↦ by simp only [hy])
+  simp only [ouSemigroup_def]
+  exact (isReversible_ouKernel ht).withDensity_ofReal_bind hh hh0
 
 end TauCeti.Probability

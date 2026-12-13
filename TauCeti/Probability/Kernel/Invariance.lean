@@ -90,6 +90,8 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   symmetric density with respect to `π` satisfies detailed balance with respect to `π`.
 * `ProbabilityTheory.Kernel.IsReversible.withDensity_bind`: under detailed balance, the law
   `f · π` moves to the law whose density is `f` averaged against the kernel.
+* `ProbabilityTheory.Kernel.IsReversible.withDensity_ofReal_bind`: the same for a Markov kernel and
+  an integrable, almost everywhere nonnegative real density.
 * `ProbabilityTheory.Kernel.IsReversible.integral_mul_integral_comm`: a Markov kernel satisfying
   detailed balance with respect to a finite measure `π` is symmetric on `L²(π)`.
 * `ProbabilityTheory.Kernel.Invariant.compProd_prod_compl_comm`: for an invariant finite measure
@@ -312,6 +314,32 @@ theorem IsReversible.withDensity_bind {κ : Kernel α α} [IsFiniteKernel κ] {�
     by_cases hx : x ∈ B <;> simp [hx]
   rw [hleft, hright, ← h.measurePreserving_swap.lintegral_comp hfB]
   simp only [Prod.fst_swap, Prod.snd_swap, mul_comm]
+
+/-- Under a Markov kernel satisfying detailed balance with respect to a finite measure `π`, the
+law `h · π`, for an integrable `h` that is almost everywhere nonnegative, moves to
+`(x ↦ ∫ y, h y ∂κ x) · π`: the real density is averaged against the kernel. -/
+theorem IsReversible.withDensity_ofReal_bind {κ : Kernel α α} [IsMarkovKernel κ]
+    {π : Measure α} [IsFiniteMeasure π] (h : κ.IsReversible π) {f : α → ℝ}
+    (hf : Integrable f π) (hf0 : 0 ≤ᵐ[π] f) :
+    (π.withDensity fun x ↦ ENNReal.ofReal (f x)).bind κ =
+      π.withDensity fun x ↦ ENNReal.ofReal (∫ y, f y ∂κ x) := by
+  have hinv : κ ∘ₘ π = π := h.invariant.def
+  -- Replace `f` by a measurable version, which agrees with it on almost every row of the kernel.
+  set f' := hf.aestronglyMeasurable.mk f
+  have hf' : StronglyMeasurable f' := hf.aestronglyMeasurable.stronglyMeasurable_mk
+  have hae : f =ᵐ[π] f' := hf.aestronglyMeasurable.ae_eq_mk
+  have hrows : ∀ᵐ x ∂π, f =ᵐ[κ x] f' := Measure.ae_ae_of_ae_comp (by rwa [hinv])
+  have hrows0 : ∀ᵐ x ∂π, 0 ≤ᵐ[κ x] f := Measure.ae_ae_of_ae_comp (by rwa [hinv])
+  have hint : ∀ᵐ x ∂π, Integrable f (κ x) :=
+    ((Measure.integrable_comp_iff (by rw [hinv]; exact hf.aestronglyMeasurable)).1
+      (by rwa [hinv])).1
+  have hae' : (fun x ↦ ENNReal.ofReal (f x)) =ᵐ[π] fun x ↦ ENNReal.ofReal (f' x) :=
+    hae.mono fun x hx ↦ by simp only [hx]
+  rw [withDensity_congr_ae hae', h.withDensity_bind hf'.measurable.ennreal_ofReal]
+  refine withDensity_congr_ae ?_
+  filter_upwards [hrows, hrows0, hint] with x hx hx0 hxi
+  rw [ofReal_integral_eq_lintegral_ofReal hxi hx0]
+  exact lintegral_congr_ae (hx.mono fun y hy ↦ by simp only [hy])
 
 /-- A Markov kernel satisfying detailed balance with respect to a finite measure `π` is symmetric
 on `L²(π)`: `∫ f · Kg dπ = ∫ g · Kf dπ`, where `Kf x = ∫ y, f y ∂κ x`. -/
