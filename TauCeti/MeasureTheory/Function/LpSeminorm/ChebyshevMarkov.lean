@@ -8,13 +8,17 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 
 /-!
-# Finite measure of superlevel sets of `Lᵖ` functions
+# Superlevel sets and small values of `Lᵖ` functions
 
 For `f ∈ Lᵖ` with `0 < p < ∞`, valued in a normed lattice such as `ℝ`, every superlevel set
 `{ε < f}` with `ε > 0` has finite measure (`MeasureTheory.MemLp.measure_gt_lt_top`). This is
 the non-quantitative Markov inequality `MeasureTheory.MemLp.meas_ge_lt_top'` stated for the
 superlevel sets of `f` itself, as Mathlib's `MeasureTheory.Integrable.measure_gt_lt_top` does
 for `p = 1`.
+
+If `f ∈ Lᵖ` with `0 < p < ∞` takes values in a seminormed additive group and `s` has infinite
+measure, then for every `ε > 0` there is an `x ∈ s` with `‖f x‖ < ε`. The set need not be
+measurable (`MeasureTheory.MemLp.exists_mem_norm_lt_of_measure_eq_top`).
 -/
 
 public section

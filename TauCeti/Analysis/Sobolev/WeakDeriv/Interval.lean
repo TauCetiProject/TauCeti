@@ -43,10 +43,15 @@ Since `v` oscillates by at most `∫ s in (a, b), ‖u' s‖` on `[a, b]`, Höld
 Poincaré–Wirtinger inequality `‖u - ⨍ s in (a, b), u s‖_{Lᵖ(a, b)} ≤ (b - a) ‖u'‖_{Lᵖ(a, b)}`
 for `1 ≤ p ≤ ∞` and complete `F`.
 
-The squared-norm identity is an inner-product-space analogue of the scalar identity
-`integral_mul_eq_half_sq_sub` in PDEAtlas (https://github.com/lean-dojo/PDEAtlas), commit
-`69b65dd`, `PDE/Spaces/Sobolev/Calculus/Slicing/WeakQuadraticFTC.lean` (Apache-2.0).
-Here it follows from the chain rule on the interval; no global weak derivative is assumed.
+For values in a real inner product space and `a ≤ b`, a continuous representative `v` on `[a, b]`
+of `u` with integrable weak derivative `u'` on `(a, b)` satisfies
+
+`‖v b‖² - ‖v a‖² = ∫ t in a..b, 2 * ⟪v t, u' t⟫_ℝ`.
+
+This is the inner-product version of `integral_mul_eq_half_sq_sub` in PDEAtlas
+(https://github.com/lean-dojo/PDEAtlas), commit `69b65dd`,
+`PDE/Spaces/Sobolev/Calculus/Slicing/WeakQuadraticFTC.lean` (Apache-2.0).
+The chain rule on the interval suffices; no global weak derivative is assumed.
 
 This is the theory of the vector-valued Sobolev space `W^{1,1}(a, b; F)`. It is the analytic
 input for evolution equations, whose solutions are functions of time `t ∈ (0, T)` with values in a
@@ -88,6 +93,8 @@ theorem, turns `∫ φ' t • ∫ s in α..t, u' s` into `-∫ φ s • u' s`. T
   `TauCeti.HasWeakLineDerivOn.eq_of_ae_eq_const_of_mem` is the same on any open set.
 * `TauCeti.HasWeakLineDerivOn.integral_eq_sub`: the fundamental theorem of calculus for such a
   continuous representative.
+* `TauCeti.HasWeakLineDerivOn.norm_sq_sub_norm_sq_eq_integral`: the change in `‖v‖²` between
+  the endpoints is the integral of `2 * ⟪v, u'⟫_ℝ`.
 * `TauCeti.HasWeakLineDerivOn.continuousOn_of_monotoneOn` and
   `TauCeti.HasWeakLineDerivOn.continuousOn_of_antitoneOn`: a monotone or antitone real function
   with a weak derivative on an open interval is continuous there, so it is its own continuous
