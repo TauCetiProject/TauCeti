@@ -83,8 +83,8 @@ theorem AlgorithmicSzpiroConjecture.asymptoticFermat (h : AlgorithmicSzpiroConje
   have hrad₀ : (0 : ℝ) ≤ ((radical m.natAbs : ℕ) : ℝ) := Nat.cast_nonneg _
   -- Szpiro's bound reads `|m| ^ (2 n) ≤ C rad (m) ^ 7 ≤ C |m| ^ 7`
   have key := hC A B hAB (hprod ▸ pow_ne_zero n hm₀)
-  rw [hprod, Int.natAbs_pow, radical_pow _ (by omega), show (6 : ℝ) + 1 = ((7 : ℕ) : ℝ) by norm_num,
-    Real.rpow_natCast] at key
+  have h7 : (6 : ℝ) + 1 = ((7 : ℕ) : ℝ) := by norm_num
+  rw [hprod, Int.natAbs_pow, radical_pow _ (by omega), h7, Real.rpow_natCast] at key
   have hpow : |(m : ℝ)| ^ (2 * n) = (((m ^ n : ℤ) : ℝ)) ^ 2 := by
     rw [(even_two_mul n).pow_abs, Int.cast_pow, ← pow_mul, mul_comm]
   have hpos : 0 < |(m : ℝ)| := by linarith
