@@ -119,9 +119,7 @@ theorem gradedTensorSumKerEvenEquivOfHermitianDilation_externalTensor_prod_apply
       kerInfEigenspaceRepresentation
         (isEquivariant_gradedTensorSum_of_hermitianDilation hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u
           hρ₀u hρ₁u)
-        (commute_mapLCompletion_externalTensorCompletion
-          (commute_withLpProdMap_id_neg_withLpProd π₀ π₁)
-          (commute_withLpProdMap_id_neg_withLpProd ρ₀ ρ₁)) 1 g
+        (commute_mapLCompletion_withLpProdMap_id_neg_externalTensorCompletion π₀ π₁ ρ₀ ρ₁) 1 g
         (gradedTensorSumKerEvenEquivOfHermitianDilation hA hAd hB hBd hb hc p) := by
   -- Both sides are linear in `p`, so it is enough to check them on pure tensors in each factor.
   refine LinearMap.congr_fun
@@ -146,9 +144,7 @@ theorem gradedTensorSumKerOddEquivOfHermitianDilation_externalTensor_prod_apply 
       kerInfEigenspaceRepresentation
         (isEquivariant_gradedTensorSum_of_hermitianDilation hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u
           hρ₀u hρ₁u)
-        (commute_mapLCompletion_externalTensorCompletion
-          (commute_withLpProdMap_id_neg_withLpProd π₀ π₁)
-          (commute_withLpProdMap_id_neg_withLpProd ρ₀ ρ₁)) (-1) g
+        (commute_mapLCompletion_withLpProdMap_id_neg_externalTensorCompletion π₀ π₁ ρ₀ ρ₁) (-1) g
         (gradedTensorSumKerOddEquivOfHermitianDilation hA hAd hB hBd hb hc p) := by
   -- Both sides are linear in `p`, so it is enough to check them on pure tensors in each factor.
   refine LinearMap.congr_fun
@@ -176,14 +172,12 @@ theorem equivariantIndex_evenToOddIntertwiningMap_gradedTensorSum_of_hermitianDi
     (hR : IsClosed (LinearMap.range (b.gradedTensorSum c lam mu
       ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))).toFun :
         Set (Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)))))
-    (hF : (evenToOddIntertwiningMap (fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum
-          (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
-          (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hBd hc))
+    (hF : (evenToOddIntertwiningMap
+        (fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum_of_hermitianDilation hAd hBd hb hc)
         (isEquivariant_gradedTensorSum_of_hermitianDilation hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u
           hρ₀u hρ₁u)
-        (commute_mapLCompletion_externalTensorCompletion
-          (commute_withLpProdMap_id_neg_withLpProd π₀ π₁)
-          (commute_withLpProdMap_id_neg_withLpProd ρ₀ ρ₁))).toContinuousLinearMap.IsFredholm)
+        (commute_mapLCompletion_withLpProdMap_id_neg_externalTensorCompletion π₀ π₁ ρ₀
+          ρ₁)).toContinuousLinearMap.IsFredholm)
     (hFA : (graphSndIntertwiningMap hAπ).toContinuousLinearMap.IsFredholm)
     (hFB : (graphSndIntertwiningMap hBρ).toContinuousLinearMap.IsFredholm)
     (hπ₀ : ∀ v, Continuous fun g ↦ π₀ g v) (hπ₁ : ∀ v, Continuous fun g ↦ π₁ g v)
@@ -192,9 +186,8 @@ theorem equivariantIndex_evenToOddIntertwiningMap_gradedTensorSum_of_hermitianDi
     -- `LinearPMap.evenToOddIntertwiningMap`, as in
     -- `LinearPMap.equivariantIndex_evenToOddIntertwiningMap`.
     (@ContIntertwiningMap.equivariantIndex 𝕜 (G × H)
-        (eigenspace (graphSpaceGrading (fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum
-          (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
-          (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hBd hc)) :
+        (eigenspace (graphSpaceGrading (fun _ _ ↦
+            mapLCompletion_mem_graph_gradedTensorSum_of_hermitianDilation hAd hBd hb hc) :
           End 𝕜 (b.gradedTensorSum c lam mu ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2
             (-ContinuousLinearMap.id 𝕜 V₁))).graphSpace) 1)
         (eigenspace (mapLCompletion
@@ -202,30 +195,22 @@ theorem equivariantIndex_evenToOddIntertwiningMap_gradedTensorSum_of_hermitianDi
           ((ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 W₁)) :
             End 𝕜 (Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)))) (-1))
         _ _ _ _ _ _ _ _ _ _
-        (evenToOddIntertwiningMap (fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum
-          (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
-          (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hBd hc))
+        (evenToOddIntertwiningMap
+          (fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum_of_hermitianDilation hAd hBd hb hc)
         (isEquivariant_gradedTensorSum_of_hermitianDilation hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u
           hρ₀u hρ₁u)
-        (commute_mapLCompletion_externalTensorCompletion
-          (commute_withLpProdMap_id_neg_withLpProd π₀ π₁)
-          (commute_withLpProdMap_id_neg_withLpProd ρ₀ ρ₁))) hF
+        (commute_mapLCompletion_withLpProdMap_id_neg_externalTensorCompletion π₀ π₁ ρ₀ ρ₁)) hF
         (continuous_evenGraphSpaceRepresentation_apply _ _ _
-          (continuous_externalTensorCompletion_apply (continuous_withLpProd_apply hπ₀ hπ₁)
-            (continuous_withLpProd_apply hρ₀ hρ₁) (hπ₀u.withLpProd hπ₁u).exists_norm_le
-            (hρ₀u.withLpProd hρ₁u).exists_norm_le))
+          (continuous_externalTensorCompletion_withLpProd_apply hπ₀ hπ₁ hρ₀ hρ₁ hπ₀u hπ₁u hρ₀u
+            hρ₁u))
         (continuous_eigenspaceRepresentation_apply _ (-1)
-          (continuous_externalTensorCompletion_apply (continuous_withLpProd_apply hπ₀ hπ₁)
-            (continuous_withLpProd_apply hρ₀ hρ₁) (hπ₀u.withLpProd hπ₁u).exists_norm_le
-            (hρ₀u.withLpProd hρ₁u).exists_norm_le)) : contRepRing 𝕜 (G × H)) =
+          (continuous_externalTensorCompletion_withLpProd_apply hπ₀ hπ₁ hρ₀ hρ₁ hπ₀u hπ₁u hρ₀u
+            hρ₁u)) : contRepRing 𝕜 (G × H)) =
       contRepRingExternalTensor 𝕜 G H
         ((graphSndIntertwiningMap hAπ).equivariantIndex hFA
           (continuous_graphSpaceRepresentation_apply hAπ hπ₀ hπ₁) hπ₁)
         ((graphSndIntertwiningMap hBρ).equivariantIndex hFB
           (continuous_graphSpaceRepresentation_apply hBρ hρ₀ hρ₁) hρ₁) := by
-  have hπ := continuous_externalTensorCompletion_apply (continuous_withLpProd_apply hπ₀ hπ₁)
-    (continuous_withLpProd_apply hρ₀ hρ₁) (hπ₀u.withLpProd hπ₁u).exists_norm_le
-    (hρ₀u.withLpProd hρ₁u).exists_norm_le
   have := A.finiteDimensional_ker_of_hermitianDilation
   have := A.finiteDimensional_ker_adjoint_of_hermitianDilation
   have := B.finiteDimensional_ker_of_hermitianDilation
@@ -235,20 +220,18 @@ theorem equivariantIndex_evenToOddIntertwiningMap_gradedTensorSum_of_hermitianDi
   have hkB := hBρ.continuous_kerRepresentation hρ₀
   have hkB' := (hBρ.adjoint hBd hρ₀u hρ₁u).continuous_kerRepresentation hρ₁
   rw [equivariantIndex_evenToOddIntertwiningMap_eq_sub_of_linearEquiv
-      (fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum
-        (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
-        (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hBd hc))
+      (fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum_of_hermitianDilation hAd hBd hb hc)
       (isEquivariant_gradedTensorSum_of_hermitianDilation hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u
         hρ₀u hρ₁u)
-      (commute_mapLCompletion_externalTensorCompletion
-        (commute_withLpProdMap_id_neg_withLpProd π₀ π₁)
-        (commute_withLpProdMap_id_neg_withLpProd ρ₀ ρ₁))
+      (commute_mapLCompletion_withLpProdMap_id_neg_externalTensorCompletion π₀ π₁ ρ₀ ρ₁)
       (ContinuousLinearMap.involutive_of_mul_self_eq_one (mapLCompletion_mul_self_eq_one
         ContinuousLinearMap.withLpProdMap_id_neg_mul_self
         ContinuousLinearMap.withLpProdMap_id_neg_mul_self))
       (isSelfAdjoint_gradedTensorSum ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
         ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-        (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)) hR hF hπ _ _
+        (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)) hR hF
+      (continuous_externalTensorCompletion_withLpProd_apply hπ₀ hπ₁ hρ₀ hρ₁ hπ₀u hπ₁u hρ₀u hρ₁u)
+      _ _
       (continuous_prod _ _ (continuous_externalTensor _ _ hkA hkB)
         (continuous_externalTensor _ _ hkA' hkB'))
       (continuous_prod _ _ (continuous_externalTensor _ _ hkA' hkB)

@@ -127,14 +127,8 @@ theorem equivariantIndex_evenToOddIntertwiningMap
       ContIntertwiningMap.cokerRepresentation_apply_mk, LinearEquiv.symm_apply_apply,
       cokerEvenToOddPartEquiv_symm_apply, e]
     refine (Submodule.Quotient.eq _).2 ⟨evenGraphSpaceRepresentation hΓ hD hΓπ g w, Subtype.ext ?_⟩
-    have hw' := congrArg Subtype.val hw
-    simp only [ContinuousLinearMap.coe_coe, coe_evenToOddPart_apply, Submodule.coe_sub,
-      Submodule.coe_inclusion] at hw'
-    simp only [ContinuousLinearMap.coe_coe, coe_evenToOddPart_apply,
-      graphSnd_evenGraphSpaceRepresentation_apply, Submodule.coe_sub,
-      coe_eigenspaceRepresentation_apply, Submodule.coe_inclusion,
-      coe_kerInfEigenspaceRepresentation_apply]
-    rw [hw', (π g).map_sub]
+    -- `D⁺ (g w) = π g (D⁺ w) = π g y - π g k`, since `D⁺` commutes with the action of `G`.
+    simpa [map_sub] using congr(π g $(congrArg Subtype.val hw))
 
 /-- **The equivariant index of the even-to-odd part, from models of the parts of the kernel.**
 Under the hypotheses of `LinearPMap.equivariantIndex_evenToOddIntertwiningMap`, if the even and
