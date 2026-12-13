@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Functors
-public import TauCeti.AlgebraicTopology.Quasicategory.CoreEnrichment
+public import TauCeti.AlgebraicTopology.SimplicialCategory.Core
 public import TauCeti.AlgebraicTopology.SimplicialNerve.Basic
 public import TauCeti.AlgebraicTopology.SimplicialNerve.Quasicategory
 
@@ -75,10 +75,6 @@ namespace CoCartesianFibrationΔ
 
 variable {B : SSet.{u}}
 
-instance (X Y : CoCartesianFibrationΔ B) : KanComplex (sHom X Y) :=
-  @coreFunctor.kanComplex_eHom (CoCartesianFibration.Over B) _ X Y
-    (CoCartesianFibration.Over.quasicategory_eHom X Y)
-
 /-- Forget the core enrichment, leaving the fibration over `B`. -/
 abbrev toOver (X : CoCartesianFibrationΔ B) : CoCartesianFibration.Over B := X
 
@@ -90,12 +86,16 @@ lemma sHom_eq (X Y : CoCartesianFibrationΔ B) :
     sHom X Y = (coCartesianFunctors X.toOver.proj Y.toOver.proj : SSet).core :=
   rfl
 
+instance (X Y : CoCartesianFibrationΔ B) : KanComplex (sHom X Y) := by
+  rw [sHom_eq]
+  infer_instance
+
 /-- The enriched identity is the coCartesian identity functor. -/
 @[simp, reassoc]
 lemma eId_ι (X : CoCartesianFibrationΔ B) :
     eId SSet X ≫ (coCartesianFunctors X.toOver.proj X.toOver.proj : SSet).core.ι =
       coCartesianFunctors.id X.toOver.proj :=
-  (coreFunctor.inclusion (CoCartesianFibration.Over B)).map_id X
+  coreFunctor.eId_ι (CoCartesianFibration.Over B) X
 
 /-- The enriched composition is composition of coCartesian functors restricted to cores. -/
 @[simp, reassoc]
@@ -104,12 +104,14 @@ lemma eComp_ι (X Y Z : CoCartesianFibrationΔ B) :
       ((coCartesianFunctors X.toOver.proj Y.toOver.proj : SSet).core.ι ⊗ₘ
         (coCartesianFunctors Y.toOver.proj Z.toOver.proj : SSet).core.ι) ≫
           coCartesianFunctors.comp X.toOver.proj Y.toOver.proj Z.toOver.proj :=
-  (coreFunctor.inclusion (CoCartesianFibration.Over B)).map_comp X Y Z
+  coreFunctor.eComp_ι (CoCartesianFibration.Over B) X Y Z
 
-/-- The coCartesian section space is represented by the identity fibration. -/
+/-- The mapping space from the identity fibration is the core of the quasicategory
+of coCartesian sections. -/
 lemma sHom_id_left (Y : CoCartesianFibrationΔ B) :
     sHom (of (B := B) ⟨B, 𝟙 B⟩) Y = (coCartesianSections Y.toOver.proj : SSet).core := by
   rw [sHom_eq]
+  -- The underlying projection of the identity fibration is definitionally 𝟙 B.
   change ((coCartesianFunctors (𝟙 B) Y.toOver.proj : SSet).core : SSet) = _
   rw [coCartesianFunctors_id_left]
 
@@ -121,7 +123,7 @@ theorem coCartesianFibrations.quasicategory (B : SSet.{u}) :
   inferInstance
 
 /-- The vertices of the coherent nerve are coCartesian fibrations over `B`. -/
-noncomputable def coCartesianFibrations.vertexEquiv (B : SSet.{u}) :
+noncomputable abbrev coCartesianFibrations.vertexEquiv (B : SSet.{u}) :
     coCartesianFibrations B _⦋0⦌ ≃ CoCartesianFibration.Over B :=
   SimplicialNerve.vertexEquiv (CoCartesianFibrationΔ B)
 
@@ -136,5 +138,32 @@ noncomputable def coCartesianFibrations.edgeEquiv {B : SSet.{u}}
     (y := CoCartesianFibrationΔ.of Y)).trans <|
       (homEquiv' _ _).trans <| (Equiv.subtypeUnivEquiv (fun _ ↦ mem_core_obj_zero _)).trans
         coCartesianFunctors.obj₀Equiv
+
+namespace coCartesianFibrations
+
+variable {B : SSet.{u}} (X Y : CoCartesianFibration.Over B)
+
+/-- An edge determines the relative functor given by the corresponding mapping vertex. -/
+@[simp]
+lemma edgeEquiv_apply (e : (coCartesianFibrations B).Edge
+    ((vertexEquiv B).symm X) ((vertexEquiv B).symm Y)) :
+    edgeEquiv X Y e = coCartesianFunctors.obj₀Equiv
+      ((homEquiv' (CoCartesianFibrationΔ.of X) (CoCartesianFibrationΔ.of Y))
+        (SimplicialNerve.homEquiv e)).val :=
+  (rfl)
+
+/-- The edge associated to a relative functor has that functor as mapping vertex. -/
+@[simp]
+lemma homEquiv_edgeEquiv_symm
+    (f : {f : {f : X.total ⟶ Y.total // f ≫ Y.proj = X.proj} //
+      ∀ ⦃x y : X.total _⦋0⦌⦄ (e : Edge x y), e.IsCoCartesian X.proj →
+        (e.map f.val).IsCoCartesian Y.proj}) :
+    ((homEquiv' (CoCartesianFibrationΔ.of X) (CoCartesianFibrationΔ.of Y))
+      (SimplicialNerve.homEquiv ((edgeEquiv X Y).symm f))).val =
+        coCartesianFunctors.obj₀Equiv.symm f := by
+  apply coCartesianFunctors.obj₀Equiv.injective
+  rw [← edgeEquiv_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+
+end coCartesianFibrations
 
 end SSet
