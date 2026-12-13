@@ -53,7 +53,9 @@ sets gives the conditional Jensen inequality `E[X | m] ≤ E[X ^ p | m] ^ (1 / p
 (`TauCeti.MeasureTheory.condLExp_le_rpow_condLExp_rpow`), so `E[· | m]` is a contraction on `Lᵖ`
 for `1 ≤ p ≤ ∞` (`TauCeti.MeasureTheory.eLpNorm_condLExp_le`). For Banach-valued functions the
 extended norm of the Bochner conditional expectation is at most the nonnegative conditional
-expectation of the extended norm (`TauCeti.MeasureTheory.eNorm_condExp_le`), and for `0 < δ ≤ 1`
+expectation of the extended norm (`TauCeti.MeasureTheory.eNorm_condExp_le`), so the conditional
+expectation of `‖f - E[f | m]‖` is at most twice that of `‖f‖`
+(`TauCeti.MeasureTheory.condLExp_eNorm_sub_condExp_le`), and for `0 < δ ≤ 1`
 every `m`-measurable `y` satisfies
 `‖y‖ ≤ 2 ^ (1 / δ - 1) (E[‖g‖ ^ δ | m] ^ (1 / δ) + E[‖g - y‖ ^ δ | m] ^ (1 / δ))`
 (`TauCeti.MeasureTheory.ae_eNorm_le_mul_rpow_condLExp_add_rpow_condLExp`), by subadditivity of
@@ -404,6 +406,32 @@ theorem eNorm_condExp_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] 
     exact (ENNReal.ofReal_le_ofReal hω).trans_eq hL.symm
   · filter_upwards with ω
     simp [condExp_of_not_integrable hf]
+
+/-- **Conditional oscillation about the conditional expectation.** The nonnegative conditional
+expectation of `‖f - E[f | m]‖` is at most twice that of `‖f‖`. -/
+theorem condLExp_eNorm_sub_condExp_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (f : Ω → E) :
+    P⁻[fun x => ‖f x - P[f | m] x‖ₑ | m] ≤ᵐ[P] 2 * P⁻[fun x => ‖f x‖ₑ | m] := by
+  by_cases hm : m ≤ m₀
+  swap; · filter_upwards with ω; simp [condLExp_of_not_le hm]
+  by_cases hσ : SigmaFinite (P.trim hm)
+  swap; · filter_upwards with ω; simp [condLExp_of_not_sigmaFinite hm hσ]
+  -- `‖E[f | m]‖` is `m`-measurable, so it is its own conditional expectation.
+  have hself : P⁻[fun x => ‖P[f | m] x‖ₑ | m] = fun x => ‖P[f | m] x‖ₑ :=
+    condLExp_eq_self hm P stronglyMeasurable_condExp.eNorm
+  have hcond : AEMeasurable (fun x => ‖P[f | m] x‖ₑ) P :=
+    (stronglyMeasurable_condExp.mono hm).eNorm.aemeasurable
+  filter_upwards [condLExp_mono (mΩ := m) (Filter.Eventually.of_forall fun x =>
+      (eNorm_sub_le : ‖f x - P[f | m] x‖ₑ ≤ _)),
+    condLExp_add_right (mΩ := m) (fun x => ‖f x‖ₑ) hcond,
+    eNorm_condExp_le (m := m) (P := P) f] with ω hmono hadd hcontr
+  calc P⁻[fun x => ‖f x - P[f | m] x‖ₑ | m] ω
+      ≤ P⁻[fun x => ‖f x‖ₑ + ‖P[f | m] x‖ₑ | m] ω := hmono
+    _ = P⁻[fun x => ‖f x‖ₑ | m] ω + P⁻[fun x => ‖P[f | m] x‖ₑ | m] ω := hadd
+    _ ≤ P⁻[fun x => ‖f x‖ₑ | m] ω + P⁻[fun x => ‖f x‖ₑ | m] ω := by
+        rw [hself]
+        exact add_le_add_right hcontr _
+    _ = (2 * P⁻[fun x => ‖f x‖ₑ | m]) ω := by rw [Pi.mul_apply, Pi.ofNat_apply, two_mul]
 
 /-! ### Conditional moments from set integrals -/
 
