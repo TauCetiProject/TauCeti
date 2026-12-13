@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.Morita.Corner.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import Mathlib.Algebra.Category.ModuleCat.Projective
+public import TauCeti.RingTheory.Morita.Corner.Exact
 
 /-!
 # Induction along a ring homomorphism into a corner ring
@@ -47,6 +49,12 @@ non-unital homomorphisms. For `e = 1` it recovers extension of scalars
   `algebraMap k B`, for a `k`-algebra `B`.
 * `IsIdempotentElem.Induction.spanSingletonEquiv he φ hf`: the module induced from the left
   ideal `Af` of an idempotent `f` is the left ideal `B φ(f)`.
+
+## Main results
+
+* `IsIdempotentElem.Induction.finite` and `IsIdempotentElem.Induction.projective`: induction
+  preserves finitely generated modules and projective modules. Projectivity holds because
+  restriction is exact, so its left adjoint preserves projective objects.
 
 ## References
 
@@ -534,6 +542,38 @@ theorem spanSingletonEquiv_symm_apply (y : (Ideal.span {(φ f).val} : Ideal B)) 
     mul_one]
 
 end SpanSingleton
+
+section FiniteProjective
+
+variable {he φ} {N : Type v} [AddCommGroup N] [Module A N]
+
+/-- Induction preserves finite generation: `Be ⊗_A N` is generated over `B` by the tensors
+`e ⊗ n` for `n` running over generators of `N`. -/
+instance finite [Module.Finite A N] : Module.Finite B (he.Induction φ N) := by
+  classical
+  obtain ⟨S, hS⟩ := Module.Finite.fg_top (R := A) (M := N)
+  refine ⟨⟨S.image (tmul he φ 1), Submodule.eq_top_iff'.2 fun x ↦ ?_⟩⟩
+  induction x using induction_on with
+  | tmul b n =>
+    rw [tmul_eq_smul_one_tmul]
+    refine Submodule.smul_mem _ b ?_
+    have hn : n ∈ Submodule.span A (S : Set N) := hS ▸ Submodule.mem_top
+    induction hn using Submodule.span_induction with
+    | mem x hx => exact Submodule.subset_span (by simpa using ⟨x, hx, rfl⟩)
+    | zero => simp
+    | add x y _ _ hx hy => rw [tmul_add]; exact add_mem hx hy
+    | smul a x _ hx => rw [one_tmul_smul]; exact Submodule.smul_mem _ _ hx
+  | add x y hx hy => exact add_mem hx hy
+
+/-- Induction preserves projectivity. Restriction `M ↦ eM` along `φ` preserves surjections, so its
+left adjoint, induction, preserves projective modules. -/
+instance projective {A B N : Type u₁} [Ring A] [Ring B] {e : B} {he : IsIdempotentElem e}
+    {φ : A →+* he.Corner} [AddCommGroup N] [Module A N] [Module.Projective A N] :
+    Module.Projective B (he.Induction φ N) := by
+  have hP : Projective (ModuleCat.of A N) := (IsProjective.iff_projective N).1 ‹_›
+  exact (IsProjective.iff_projective _).2 ((adjunction.{u₁, u₁, u₁} he φ).map_projective _ hP)
+
+end FiniteProjective
 
 end Induction
 

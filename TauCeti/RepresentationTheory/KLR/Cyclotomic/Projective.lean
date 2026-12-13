@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Projective.DegreeZero
+public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Induction
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Finite
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.IdempotentLift
 public import TauCeti.RepresentationTheory.KLR.GradedFinite
@@ -22,9 +23,11 @@ Lifting `e` to `Rₙ`
 shows that these projectives are the `R^Λₙ ē` for the images `ē` of degree-zero idempotents of
 `Rₙ`, and so their classes span `K₀^gr(proj R^Λₙ)`.
 
-Once the isomorphism `R^Λₙ ⊗_(Rₙ) Rₙ e ≅ R^Λₙ ē` and the graded Grothendieck group of `Rₙ` are
-available, this spanning statement gives the surjectivity of extension of scalars along
-`Rₙ → R^Λₙ` on graded projective classes; that consequence is not formalized here.
+Graded extension of scalars `P ↦ R^Λₙ ⊗_(Rₙ) P` along the quotient map
+(`GradedAlgHom.gradedFiniteProjectiveModulesK0Extend`) sends `[Rₙ e]` to `[R^Λₙ ē]`, since
+`R^Λₙ ⊗_(Rₙ) Rₙ e ≅ R^Λₙ ē`, so the spanning statement makes it surjective
+(`surjective_gradedFiniteProjectiveModulesK0Extend_mkGradedAlgHom`). This is the surjectivity of
+`K₀(R(ν)) → K₀(R^Λ(ν))` of Kang–Kashiwara, for all blocks `ν` of height `n` at once.
 
 ## Main results
 
@@ -32,6 +35,8 @@ available, this spanning statement gives the surjectivity of extension of scalar
   graded indecomposable projective `R^Λₙ`-modules up to shift.
 * `span_range_laurentK0_gradedIdempotentProjective_mkAlgHom`: their classes span
   `K₀^gr(proj R^Λₙ)` over `ℤ[q,q⁻¹]`.
+* `surjective_gradedFiniteProjectiveModulesK0Extend_mkGradedAlgHom`: every class of
+  `K₀^gr(proj R^Λₙ)` comes from `Rₙ` by extension of scalars.
 
 ## References
 
@@ -72,5 +77,19 @@ theorem span_range_laurentK0_gradedIdempotentProjective_mkAlgHom :
           (mkAlgHom_mem_gradedPiece a.property.1))) = ⊤ :=
   span_range_laurentK0_projective_of_eq_top _
     isExhaustiveGradedIndecomposableProjectiveFamily_mkAlgHom
+
+/-- **Every graded projective class of `R^Λₙ` comes from `Rₙ`.** Over a field and for homogeneous
+parameters, graded extension of scalars `K₀^gr(proj Rₙ) → K₀^gr(proj R^Λₙ)`,
+`[P] ↦ [R^Λₙ ⊗_(Rₙ) P]`, is surjective: its image contains the classes `[R^Λₙ ē]`, which span. -/
+theorem surjective_gradedFiniteProjectiveModulesK0Extend_mkGradedAlgHom :
+    Function.Surjective
+      (mkGradedAlgHom (P := P) (n := n) (Λ := Λ)).gradedFiniteProjectiveModulesK0Extend := by
+  rw [← LinearMap.range_eq_top, eq_top_iff,
+    ← span_range_laurentK0_gradedIdempotentProjective_mkAlgHom, Submodule.span_le]
+  rintro _ ⟨a, rfl⟩
+  refine ⟨_, (mkGradedAlgHom.gradedFiniteProjectiveModulesK0Extend_gradedIdempotentProjective
+    a.property.2 a.property.1).trans ?_⟩
+  congr 2
+  exact mkGradedAlgHom_apply a.val
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

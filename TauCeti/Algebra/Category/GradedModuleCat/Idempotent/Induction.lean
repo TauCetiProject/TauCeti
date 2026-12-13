@@ -41,6 +41,7 @@ No flatness, finiteness or field hypothesis is used.
   `he.gradedCornerFunctor he₀ ⋙ GradedModuleCat.restrictScalars φ hφ`.
 * `IsIdempotentElem.gradedInductionFunctorCompToModuleCatIso`: forgetting the grading gives
   ungraded induction.
+* `IsIdempotentElem.gradedInductionShiftIso`: graded induction commutes with the grading shifts.
 
 ## Main results
 
@@ -293,6 +294,55 @@ theorem gradedInductionFunctorCompToModuleCatIso_hom_app (N : GradedModuleCat.{v
 @[simp]
 theorem gradedInductionFunctorCompToModuleCatIso_inv_app (N : GradedModuleCat.{v} 𝒜) :
     (he.gradedInductionFunctorCompToModuleCatIso he₀ φ hφ).inv.app N = 𝟙 _ :=
+  (rfl)
+
+/-- Shifting `N` by `n` shifts the total degree of `Be ⊗_A N` by `n`. -/
+theorem mem_gradedInductionObj_shiftObj_piece_iff (N : GradedModuleCat.{v} 𝒜) (n p : ℤ)
+    (z : he.gradedInductionObj he₀ φ hφ (N.shiftObj n)) :
+    z ∈ (he.gradedInductionObj he₀ φ hφ (N.shiftObj n)).grading.piece p ↔
+      z ∈ (he.gradedInductionObj he₀ φ hφ N).grading.piece (p - n) := by
+  constructor
+  · intro hz
+    have h := he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ (N.shiftObj n)
+      (he.gradedInductionObj he₀ φ hφ N).grading.piece LinearMap.id (-n)
+      fun {p q b m} hb hm ↦ by
+        rw [mem_shiftObj_piece_iff] at hm
+        have hbm := he.tmul_mem_gradedInductionObj_piece he₀ φ hφ N hb hm
+        rw [LinearMap.id_apply, ← sub_eq_add_neg]
+        rwa [← add_sub_assoc] at hbm
+    simpa [sub_eq_add_neg] using h.map_mem hz
+  · intro hz
+    have h := he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ N
+      (he.gradedInductionObj he₀ φ hφ (N.shiftObj n)).grading.piece LinearMap.id n
+      fun {p q b m} hb hm ↦ by
+        have hm' : m ∈ (N.shiftObj n).grading.piece (q + n) := by
+          rwa [mem_shiftObj_piece_iff, add_sub_cancel_right]
+        have hbm := he.tmul_mem_gradedInductionObj_piece he₀ φ hφ (N.shiftObj n) hb hm'
+        rw [LinearMap.id_apply]
+        rwa [← add_assoc] at hbm
+    simpa using h.map_mem hz
+
+/-- Graded induction commutes with the grading shift `N ↦ N{n}`: both composites send `N` to
+`Be ⊗_A N` with its grading shifted by `n`, so the components are identities. -/
+def gradedInductionShiftIso (n : ℤ) :
+    shiftFunctor n ⋙ he.gradedInductionFunctor.{v} he₀ φ hφ ≅
+      he.gradedInductionFunctor.{v} he₀ φ hφ ⋙ shiftFunctor n :=
+  NatIso.ofComponents
+    (fun N ↦ isoMk (LinearEquiv.refl B (he.Induction (RingHomClass.toRingHom φ) N)) fun p z ↦
+      (he.mem_gradedInductionObj_shiftObj_piece_iff he₀ φ hφ N n p z).trans
+        (mem_shiftObj_piece_iff (he.gradedInductionObj he₀ φ hφ N) n p z).symm)
+    fun _ ↦ rfl
+
+/-- The components of `IsIdempotentElem.gradedInductionShiftIso` are identities. -/
+@[simp]
+theorem gradedInductionShiftIso_hom_app_hom (n : ℤ) (N : GradedModuleCat.{v} 𝒜) :
+    ((he.gradedInductionShiftIso he₀ φ hφ n).hom.app N).hom = LinearMap.id :=
+  (rfl)
+
+/-- The inverse components of `IsIdempotentElem.gradedInductionShiftIso` are identities. -/
+@[simp]
+theorem gradedInductionShiftIso_inv_app_hom (n : ℤ) (N : GradedModuleCat.{v} 𝒜) :
+    ((he.gradedInductionShiftIso he₀ φ hφ n).inv.app N).hom = LinearMap.id :=
   (rfl)
 
 end Functor
