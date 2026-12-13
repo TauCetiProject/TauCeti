@@ -50,6 +50,11 @@ measurable, including sigma algebras larger than the Borel sigma algebra.
   variance.
 * `ProbabilityTheory.IsGaussian.lintegral_ofReal_exp_mul_dual` gives the same exponential
   moment as a nonnegative integral.
+* `ProbabilityTheory.IsGaussian.eLpNorm_exp_mul_dual` computes the `Lᵖ` norm of the
+  exponential of such a functional.
+* `TauCeti.Probability.integral_exp_mul_inner_stdGaussian` and
+  `TauCeti.Probability.eLpNorm_exp_mul_inner_stdGaussian` specialize these to a linear function
+  under the standard Gaussian.
 * `TauCeti.Probability.integrableExpSet_inner_multivariateGaussian` gives the exact domain for a
   directional
   functional of a multivariate Gaussian.
@@ -88,7 +93,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped NNReal
+open scoped NNReal ENNReal
 
 namespace ProbabilityTheory
 
@@ -140,6 +145,28 @@ theorem lintegral_ofReal_exp_mul_dual (L : StrongDual ℝ E) (t : ℝ)
   have hint : t ∈ integrableExpSet L μ := by simp [integrableExpSet_dual L hL]
   rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ (Real.exp_pos _).le),
     ← mgf_dual L t hL, mgf]
+
+/-- The `Lᵖ` norm of the exponential of an almost everywhere measurable continuous linear
+functional of a Gaussian measure, for `0 < p < ∞`:
+`‖exp (c L)‖_p = exp (c μ[L] + p c² / 2 · Var[L; μ])`. -/
+theorem eLpNorm_exp_mul_dual (L : StrongDual ℝ E) (c : ℝ) {p : ℝ≥0∞} (hp0 : p ≠ 0)
+    (hp : p ≠ ∞) (hL : AEMeasurable L μ := by fun_prop) :
+    eLpNorm (fun y ↦ Real.exp (c * L y)) p μ =
+      .ofReal (Real.exp (c * μ[L] + p.toReal * c ^ 2 / 2 * Var[L; μ])) := by
+  have hr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
+  have hpow (y : E) :
+      ‖Real.exp (c * L y)‖ₑ ^ p.toReal = .ofReal (Real.exp (p.toReal * c * L y)) := by
+    rw [Real.eNorm_eq_ofReal (Real.exp_pos _).le,
+      ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos _).le hr.le, ← Real.exp_mul]
+    ring_nf
+  have hm : AEStronglyMeasurable (fun y ↦ Real.exp (c * L y)) μ :=
+    (Real.measurable_exp.comp_aemeasurable (hL.const_mul c)).aestronglyMeasurable
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hm]
+  simp_rw [hpow]
+  rw [lintegral_ofReal_exp_mul_dual L _ hL,
+    ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos _).le (by positivity), ← Real.exp_mul]
+  congr 2
+  field_simp
 
 end IsGaussian
 
@@ -289,6 +316,35 @@ theorem integral_cos_gaussianReal (μ : ℝ) (v : ℝ≥0) (t : ℝ) :
       Real.exp (-(v * t ^ 2) / 2) * Real.cos (t * μ) := by
   rw [TauCeti.integral_cos_mul_eq_re_charFun, charFun_gaussianReal, Complex.exp_re]
   simp [← Complex.ofReal_pow, neg_div]
+
+section StdGaussian
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- The moment-generating function of a linear function under the standard Gaussian:
+`∫ exp (c ⟪v, y⟫) dγ(y) = exp (c² ‖v‖² / 2)`. -/
+theorem integral_exp_mul_inner_stdGaussian (v : E) (c : ℝ) :
+    ∫ y, Real.exp (c * ⟪v, y⟫) ∂stdGaussian E = Real.exp (c ^ 2 * ‖v‖ ^ 2 / 2) := by
+  have h := IsGaussian.mgf_dual (μ := stdGaussian E) (innerSL ℝ v) c
+  rw [integral_strongDual_stdGaussian, variance_dual_stdGaussian, innerSL_apply_norm] at h
+  simp only [mgf, innerSL_apply_apply] at h
+  rw [h]
+  ring_nf
+
+/-- The `Lᵖ` norm under the standard Gaussian of the exponential of a linear function, for
+`0 < p < ∞`: `‖exp (c ⟪v, ·⟫)‖_p = exp (p c² ‖v‖² / 2)`. -/
+theorem eLpNorm_exp_mul_inner_stdGaussian (v : E) (c : ℝ) {p : ℝ≥0∞} (hp0 : p ≠ 0)
+    (hp : p ≠ ∞) :
+    eLpNorm (fun y ↦ Real.exp (c * ⟪v, y⟫)) p (stdGaussian E) =
+      .ofReal (Real.exp (p.toReal * c ^ 2 * ‖v‖ ^ 2 / 2)) := by
+  have h := IsGaussian.eLpNorm_exp_mul_dual (μ := stdGaussian E) (innerSL ℝ v) c hp0 hp
+  rw [integral_strongDual_stdGaussian, variance_dual_stdGaussian, innerSL_apply_norm] at h
+  simp only [innerSL_apply_apply] at h
+  rw [h]
+  ring_nf
+
+end StdGaussian
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
