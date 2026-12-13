@@ -53,12 +53,14 @@ homomorphism to `ℝ≥0ˣ`.
   with the local norm as coordinate.
 * `TauCeti.GlobalNumberFields.ideleNormMap_ofAdicCompletion`,
   `TauCeti.GlobalNumberFields.ideleClassNormMap_ofAdicCompletion`: the same at a finite place.
-* `TauCeti.GlobalNumberFields.toFiniteIdele_ideleNormMap_mem_integralUnits`: the norm of an idele
-  with finite part in `Ô_L^×` has finite part in `Ô_K^×`.
 * `TauCeti.GlobalNumberFields.ideleNormMap_unitEmbedding`: the norm of a principal idele is the
   principal idele of the global norm.
 * `NumberField.IdeleGroup.toFiniteIdele_ideleNormMap`, `Units.ideleNormMap_ofFiniteIdele`: the
   idele norm acts on finite components by the finite adele norm.
+* `TauCeti.GlobalNumberFields.finiteAdeleNorm_mem_integralAdeles`: the finite adele norm carries
+  `Ô_L` into `Ô_K`.
+* `TauCeti.GlobalNumberFields.toFiniteIdele_ideleNormMap_mem_integralUnits`: the norm of an idele
+  with finite part in `Ô_L^×` has finite part in `Ô_K^×`.
 * `TauCeti.GlobalNumberFields.ideleNormMap_ideleExtension`,
   `TauCeti.GlobalNumberFields.ideleClassNormMap_ideleClassExtension`: the norm of an idele, or of
   an idele class, extended from `K` is its `[L : K]`-th power.
@@ -191,30 +193,6 @@ theorem ideleNormMap_ofAdicCompletion (v : HeightOneSpectrum (𝓞 K))
           (w'.property.over.trans ‹w'.val.asIdeal.LiesOver v.asIdeal›.over.symm))
       rw [HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_ne w'.val hne, map_one]
 
-variable {K L} in
-/-- The norm of an idele whose finite part is a unit of `Ô_L` has finite part a unit of `Ô_K`:
-the local norms carry `𝒪_w` into `𝒪_v`, and the norm of the inverse is the inverse of the norm. -/
-theorem toFiniteIdele_ideleNormMap_mem_integralUnits {x : IdeleGroup (𝓞 L) L}
-    (hx : IdeleGroup.toFiniteIdele (𝓞 L) L x ∈ FiniteAdeleRing.integralUnits (𝓞 L) L) :
-    IdeleGroup.toFiniteIdele (𝓞 K) K (ideleNormMap K L x) ∈
-      FiniteAdeleRing.integralUnits (𝓞 K) K := by
-  have key (u : (FiniteAdeleRing (𝓞 L) L)ˣ)
-      (hu : (u : FiniteAdeleRing (𝓞 L) L) ∈ FiniteAdeleRing.integralAdeles (𝓞 L) L) :
-      (Units.map (finiteAdeleNorm K L) u : FiniteAdeleRing (𝓞 K) K) ∈
-        FiniteAdeleRing.integralAdeles (𝓞 K) K :=
-    FiniteAdeleRing.mem_integralAdeles.mpr fun v ↦ by
-      rw [Units.coe_map, finiteAdeleNorm_apply]
-      exact finprod_norm_mem_adicCompletionIntegers K L _ v
-        fun w _ ↦ FiniteAdeleRing.mem_integralAdeles.mp hu w
-  have hN : IdeleGroup.toFiniteIdele (𝓞 K) K (ideleNormMap K L x) =
-      Units.map (finiteAdeleNorm K L) (IdeleGroup.toFiniteIdele (𝓞 L) L x) := by
-    ext1
-    rw [IdeleGroup.coe_toFiniteIdele, Units.coe_map, IdeleGroup.coe_toFiniteIdele,
-      coe_ideleNormMap, adeleNorm_snd]
-  rw [FiniteAdeleRing.mem_integralUnits_iff_val_mem_and_inv_mem] at hx ⊢
-  rw [hN, ← map_inv]
-  exact ⟨key _ hx.1, key _ hx.2⟩
-
 /-- The norm of a principal idele is the principal idele of the norm of `L / K`. -/
 @[simp]
 theorem ideleNormMap_unitEmbedding (x : Lˣ) :
@@ -243,6 +221,28 @@ theorem _root_.Units.ideleNormMap_ofFiniteIdele (a : (FiniteAdeleRing (𝓞 L) L
   apply Units.ext
   -- The infinite component of the norm is the norm of `1`.
   refine Prod.ext ?_ ?_ <;> simp
+
+variable {K L} in
+/-- The finite adele norm carries integral finite adeles to integral finite adeles: the local
+norms carry `𝒪_w` into `𝒪_v`. -/
+theorem finiteAdeleNorm_mem_integralAdeles {a : FiniteAdeleRing (𝓞 L) L}
+    (ha : a ∈ FiniteAdeleRing.integralAdeles (𝓞 L) L) :
+    finiteAdeleNorm K L a ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K :=
+  FiniteAdeleRing.mem_integralAdeles.mpr fun v ↦ by
+    rw [finiteAdeleNorm_apply]
+    exact finprod_norm_mem_adicCompletionIntegers K L _ v
+      fun w _ ↦ FiniteAdeleRing.mem_integralAdeles.mp ha w
+
+variable {K L} in
+/-- The norm of an idele whose finite part is a unit of `Ô_L` has finite part a unit of `Ô_K`:
+the local norms carry `𝒪_w` into `𝒪_v`, and the norm of the inverse is the inverse of the norm. -/
+theorem toFiniteIdele_ideleNormMap_mem_integralUnits {x : IdeleGroup (𝓞 L) L}
+    (hx : IdeleGroup.toFiniteIdele (𝓞 L) L x ∈ FiniteAdeleRing.integralUnits (𝓞 L) L) :
+    IdeleGroup.toFiniteIdele (𝓞 K) K (ideleNormMap K L x) ∈
+      FiniteAdeleRing.integralUnits (𝓞 K) K := by
+  rw [FiniteAdeleRing.mem_integralUnits_iff_val_mem_and_inv_mem] at hx ⊢
+  rw [IdeleGroup.toFiniteIdele_ideleNormMap, ← map_inv, Units.coe_map, Units.coe_map]
+  exact ⟨finiteAdeleNorm_mem_integralAdeles hx.1, finiteAdeleNorm_mem_integralAdeles hx.2⟩
 
 /-- The norm of an idele extended from `K` is its `[L : K]`-th power. -/
 @[simp]

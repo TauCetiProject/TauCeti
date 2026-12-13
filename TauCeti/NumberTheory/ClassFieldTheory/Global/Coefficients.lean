@@ -179,6 +179,9 @@ private theorem adeleGaloisAction_adeleExtensionOfLE {M : Ω} (h : E ≤ M)
       adeleExtensionOfLE M h (GlobalNumberFields.adeleEquiv E E e a) := by
   let := (IntermediateField.inclusion h).toRingHom.toAlgebra
   rw [GlobalNumberFields.adeleGaloisAction_apply]
+  -- `adeleExtensionOfLE M h` is by definition the extension of adeles along `E → M`, and the
+  -- `algebraMap E M` of this local algebra is `IntermediateField.inclusion h`, so the `exact`
+  -- below unfolds the private definition and `Subtype.ext` compares values in `Kˢ`.
   exact GlobalNumberFields.adeleEquiv_adeleExtension E M (e := e)
     (f := (g.restrictNormal M).toRingEquiv)
     (fun x ↦ Subtype.ext ((AlgEquiv.restrictNormal_apply M.toIntermediateField g _).trans
