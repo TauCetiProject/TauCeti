@@ -716,6 +716,14 @@ theorem limπ_coneHomologyToLim (j : ι) (n : ℕ) (x : s.pt.homology j) :
       HomologicalComplex.homologyMap (s.π.app (op n)) j x :=
   LinearMap.congr_fun ((C.homology j).limπ_comp_limLift _ (transition_comp_homologyMap_π s j) n) x
 
+/-- The `n`-th component of the image of a class under `Hⱼ(s.pt) → lim Hⱼ(Cₙ)` is the class
+induced by the `n`-th leg of `s`. -/
+@[simp]
+theorem coe_coneHomologyToLim_apply (j : ι) (x : s.pt.homology j) (n : ℕ) :
+    (C.coneHomologyToLim s j x : (C.homology j).Product) n =
+      HomologicalComplex.homologyMap (s.π.app (op n)) j x :=
+  ModuleTower.coe_limLift_apply (C.homology j) _ _ x n
+
 variable {s} (hs : IsLimit s)
 
 /-- For a limit cone `s`, the map `Hⱼ(s.pt) → lim Hⱼ(Cₙ)` is the Milnor map of the limit complex,

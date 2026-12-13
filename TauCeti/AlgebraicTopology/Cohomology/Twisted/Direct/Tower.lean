@@ -152,12 +152,12 @@ section Limit
 
 variable {F : ℕ ⥤ TopCat.{v}} {c : Cocone F} (L : LocalCoefficientSystem.{u, v, w} R c.pt)
 
-/-- If the legs of the cocone are injective, the transitions of the tower are surjective in every
-degree: a cochain on a stage extends by zero to the next stage. -/
-lemma cochainComplexTower_transition_surjective (hc : ∀ n, Function.Injective (c.ι.app n))
-    (k n : ℕ) : Function.Surjective (((cochainComplexTower c L).term k).transition n) := by
-  have : Mono (c.ι.app n) := (TopCat.mono_iff_injective _).2 (hc n)
-  have : Mono (F.map (homOfLE (Nat.le_succ n))) := mono_of_mono_fac (c.w _)
+/-- If the maps `F n ⟶ F (n + 1)` are injective, the transitions of the tower are surjective in
+every degree: a cochain on a stage extends by zero to the next stage. -/
+lemma cochainComplexTower_transition_surjective
+    (hF : ∀ n, Function.Injective (F.map (homOfLE (Nat.le_succ n)))) (k n : ℕ) :
+    Function.Surjective (((cochainComplexTower c L).term k).transition n) := by
+  have : Mono (F.map (homOfLE (Nat.le_succ n))) := (TopCat.mono_iff_injective _).2 (hF n)
   rw [ModuleTower.transition_def, Functor.comp_map, HomologicalComplex.eval_map,
     cochainComplexTower_map_succ]
   -- The transition is a restriction followed by an identification of coefficients; the latter
@@ -167,11 +167,20 @@ lemma cochainComplexTower_transition_surjective (hc : ∀ n, Function.Injective 
       (eqToIso (pullback_obj_pullback_obj_map_succ c L n))).hom).2.comp
     (cochainComplexPullback_f_surjective _ _ k)
 
-/-- If the legs of the cocone are injective, the tower has surjective shift maps in every degree, so
-the Milnor sequence applies to it. -/
-lemma cochainComplexTower_shift_surjective (hc : ∀ n, Function.Injective (c.ι.app n)) (k : ℕ) :
+/-- If the maps `F n ⟶ F (n + 1)` are injective, the tower has surjective shift maps in every
+degree, so the Milnor sequence applies to it. -/
+lemma cochainComplexTower_shift_surjective
+    (hF : ∀ n, Function.Injective (F.map (homOfLE (Nat.le_succ n)))) (k : ℕ) :
     Function.Surjective ((cochainComplexTower c L).term k).shift :=
-  ModuleTower.shift_surjective _ (cochainComplexTower_transition_surjective L hc k)
+  ModuleTower.shift_surjective _ (cochainComplexTower_transition_surjective L hF k)
+
+/-- If the legs of the cocone are injective, the tower has surjective shift maps in every degree:
+the maps `F n ⟶ F (n + 1)` are then injective. -/
+lemma cochainComplexTower_shift_surjective_of_injective (hc : ∀ n, Function.Injective (c.ι.app n))
+    (k : ℕ) : Function.Surjective ((cochainComplexTower c L).term k).shift :=
+  cochainComplexTower_shift_surjective L (fun n ↦
+    have : Mono (c.ι.app n) := (TopCat.mono_iff_injective _).2 (hc n)
+    (TopCat.mono_iff_injective _).1 (mono_of_mono_fac (c.w _))) k
 
 variable (hc : ∀ n, IsEmbedding (c.ι.app n))
   (hK : ∀ K : Set c.pt, IsCompact K → ∃ n, K ⊆ Set.range (c.ι.app n))
@@ -290,6 +299,16 @@ lemma limπ_cohomologyToLim (k n : ℕ) (x : cohomology L k) :
   -- The leg of the cone at `n` is the restriction to `F n`.
   exact ComplexTower.limπ_coneHomologyToLim (cochainComplexCone c L) k n x
 
+/-- The `n`-th component of the image of a class under the map from cohomology to the limit of the
+cohomology of the stages is its pullback to the stage `F n`. -/
+@[simp]
+lemma coe_cohomologyToLim_apply (k : ℕ) (x : cohomology L k) (n : ℕ) :
+    (cohomologyToLim L k x : ((cochainComplexTower c L).homology k).Product) n =
+      (cohomologyPullback (c.ι.app n) L k).hom x := by
+  rw [cohomologyToLim_def, cohomologyPullback_eq]
+  -- The leg of the cone at `n` is the restriction to `F n`.
+  exact ComplexTower.coe_coneHomologyToLim_apply (cochainComplexCone c L) k x n
+
 variable (hc : ∀ n, IsEmbedding (c.ι.app n))
   (hK : ∀ K : Set c.pt, IsCompact K → ∃ n, K ⊆ Set.range (c.ι.app n))
 
@@ -298,7 +317,7 @@ variable (hc : ∀ n, IsEmbedding (c.ι.app n))
 def limOneToCohomology (k : ℕ) :
     ((cochainComplexTower c L).homology k).limOne →ₗ[R] cohomology L (k + 1) :=
   (cochainComplexTower c L).limOneToConeHomology (isLimitCochainComplexCone L hc hK)
-    (cochainComplexTower_shift_surjective L fun n ↦ (hc n).injective)
+    (cochainComplexTower_shift_surjective_of_injective L fun n ↦ (hc n).injective)
     (ComplexShape.up_mk k (k + 1) rfl)
 
 /-- The connecting map of the Milnor sequence of cohomology is the connecting map of the Milnor
@@ -306,7 +325,7 @@ sequence of the limit cone of restrictions. -/
 lemma limOneToCohomology_def (k : ℕ) :
     limOneToCohomology L hc hK k =
       (cochainComplexTower c L).limOneToConeHomology (isLimitCochainComplexCone L hc hK)
-        (cochainComplexTower_shift_surjective L fun n ↦ (hc n).injective)
+        (cochainComplexTower_shift_surjective_of_injective L fun n ↦ (hc n).injective)
         (ComplexShape.up_mk k (k + 1) rfl) :=
   (rfl)
 
@@ -326,7 +345,7 @@ include hc hK in
 surjective. -/
 theorem cohomologyToLim_surjective (k : ℕ) : Function.Surjective (cohomologyToLim L k) :=
   ComplexTower.coneHomologyToLim_surjective (isLimitCochainComplexCone L hc hK)
-    (cochainComplexTower_shift_surjective L fun n ↦ (hc n).injective) k
+    (cochainComplexTower_shift_surjective_of_injective L fun n ↦ (hc n).injective) k
 
 include hc hK in
 /-- The map from `Hᵏ⁺¹(X; L)` to the limit of the cohomology of the stages is bijective when `lim¹`
@@ -336,7 +355,8 @@ theorem cohomologyToLim_bijective (k : ℕ)
     Function.Bijective (cohomologyToLim L (k + 1)) :=
   ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne
     (isLimitCochainComplexCone L hc hK)
-    (cochainComplexTower_shift_surjective L fun n ↦ (hc n).injective) (k + 1) fun i hi ↦ by
+    (cochainComplexTower_shift_surjective_of_injective L fun n ↦ (hc n).injective) (k + 1)
+    fun i hi ↦ by
       obtain rfl : i = k := by simpa using hi
       infer_instance
 
@@ -345,7 +365,7 @@ include hc hK in
 theorem cohomologyToLim_zero_bijective : Function.Bijective (cohomologyToLim L 0) :=
   ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne
     (isLimitCochainComplexCone L hc hK)
-    (cochainComplexTower_shift_surjective L fun n ↦ (hc n).injective) 0
+    (cochainComplexTower_shift_surjective_of_injective L fun n ↦ (hc n).injective) 0
     fun i hi ↦ absurd hi (by simp)
 
 end Milnor
