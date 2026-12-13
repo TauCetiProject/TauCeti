@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.NavierStokesHsSolution
 public import TauCeti.Analysis.PDE.Incompressible.Truncated.Convergence
+import TauCeti.Algebra.Order.Ring.TimeStep
 import TauCeti.Analysis.Calculus.UniformLimitsDeriv.Deriv
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Sobolev.BesselPotential.Ehrling

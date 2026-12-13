@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.Truncated.Stability
+import TauCeti.Algebra.Order.Ring.TimeStep
 import TauCeti.Analysis.Sobolev.BesselPotential.Ehrling
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 
@@ -349,14 +350,6 @@ private theorem tendsto_rpow_neg_mul_rpow (hs : 0 < s) (K J : ℝ) :
   have h₂ := (h₁.mul_const K).rpow_const (p := 1 / (s + 1)) (Or.inr (by positivity))
   rw [zero_mul, Real.zero_rpow (by positivity)] at h₂
   simpa using h₂.mul_const J
-
-/-- **A time-step condition `2 C T b ≤ 1` persists for smaller `C ≥ 0` and `0 ≤ a ≤ b`**, for
-every sign of `T`. -/
-theorem two_mul_mul_mul_le_one_of_le {C C' T a b : ℝ} (hC : 0 ≤ C) (hCC' : C ≤ C') (ha : 0 ≤ a)
-    (hab : a ≤ b) (h : 2 * C' * T * b ≤ 1) : 2 * C * T * a ≤ 1 := by
-  rcases le_or_gt 0 T with hT | hT
-  · nlinarith [mul_le_mul_of_nonneg_left (mul_le_mul hCC' hab ha (hC.trans hCC')) hT]
-  · nlinarith [mul_nonneg hC ha]
 
 /-- The solutions of the truncated equations at every level `n` with the smoother data `P_m b`,
 `m ≤ n`. -/
