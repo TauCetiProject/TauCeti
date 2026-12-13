@@ -44,12 +44,14 @@ coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i 
 ## References
 
 * P. Embrechts, F. Lindskog and A. McNeil, *Modelling dependence with copulas and applications
-  to risk management*, preprint, ETH Zürich, 10 September 2001; published in *Handbook of Heavy
-  Tailed Distributions in Finance*, Elsevier, 2003, pp. 329-384,
-  doi:10.1016/B978-044450896-6.50010-8. Theorem 2.3 (preprint, p. 5), for the bounds for copulas.
+  to risk management*, preprint, ETH Zürich, 10 September 2001
+  (people.math.ethz.ch/~embrecht/ftp/copchapter.pdf); published in *Handbook of Heavy Tailed
+  Distributions in Finance*, Elsevier, 2003, pp. 329-384, doi:10.1016/B978-044450896-6.50010-8.
+  Thm 2.3, p. 5 (preprint), for the bounds for copulas.
 * P. Embrechts, A. McNeil and D. Straumann, *Correlation and dependency in risk management:
-  properties and pitfalls*, preprint, ETH Zürich, November 1998. (12), p. 13, and Theorem 4,
-  p. 24, for the bounds for joint laws; Theorem 2, p. 14, for the attainment in two coordinates.
+  properties and pitfalls*, preprint, ETH Zürich, November 1998
+  (people.math.ethz.ch/~embrecht/ftp/pitfalls.pdf). (12), p. 13, and Thm 4, p. 24, for the
+  bounds for joint laws; Thm 2, p. 14, for the attainment in two coordinates.
 -/
 
 public section
@@ -108,8 +110,9 @@ theorem IsCopulaOf.measureReal_Iic {C ν : Measure (ι → ℝ)} (h : IsCopulaOf
     ν.real (Iic x) = C.real (Iic fun i ↦ cdf (ν.map fun y ↦ y i) (x i)) :=
   h.2 x
 
-/-- The **comonotone law** with margins `μ i`: the joint law of the quantile functions
-`(μ i).quantile` read off one uniform variable on the open unit interval. -/
+/-- The **comonotone law** of a family of laws `μ i` on `ℝ`: the joint law of the quantile
+functions `(μ i).quantile` read off one uniform variable on the open unit interval. For
+probability measures `μ i` its margins are the `μ i` (`map_eval_comonotoneLaw`). -/
 def comonotoneLaw (μ : ι → Measure ℝ) : Measure (ι → ℝ) :=
   (volume.restrict (Ioo (0 : ℝ) 1)).map fun t i ↦ (μ i).quantile t
 
@@ -164,8 +167,10 @@ theorem frechetLower_fin_two (u : Fin 2 → ℝ) : frechetLower u = max (u 0 + u
 
 /-- **The upper Fréchet-Hoeffding bound.** The joint distribution function of a law on `ι → ℝ`
 is at most each marginal distribution function. -/
-theorem measureReal_Iic_le_cdf_map (ν : Measure (ι → ℝ)) [IsProbabilityMeasure ν] (x : ι → ℝ)
-    (i : ι) : ν.real (Iic x) ≤ cdf (ν.map fun y ↦ y i) (x i) := by
+theorem measureReal_Iic_le_cdf_map (ν : Measure (ι → ℝ)) [IsZeroOrProbabilityMeasure ν]
+    (x : ι → ℝ) (i : ι) : ν.real (Iic x) ≤ cdf (ν.map fun y ↦ y i) (x i) := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | _
+  · exact (measureReal_zero_apply _).trans_le (cdf_nonneg _ _)
   rw [Measure.cdf_map ν _ (measurable_pi_apply i).aemeasurable]
   exact measureReal_mono fun y hy ↦ hy i
 
@@ -181,7 +186,7 @@ theorem frechetLower_le_measureReal_Iic (ν : Measure (ι → ℝ)) [IsProbabili
     ext y
     simp [Pi.le_def]
   simp_rw [Measure.cdf_map ν _ (measurable_pi_apply _).aemeasurable, hIic]
-  exact sum_measureReal_sub_le_measureReal_iInter ν fun i ↦
+  simpa using sum_measureReal_sub_le_measureReal_iInter ν fun i ↦
     (measurableSet_Iic.preimage (measurable_pi_apply i)).nullMeasurableSet
 
 /-- **The Fréchet-Hoeffding bounds.** For every law `ν` on `ι → ℝ` with marginal distribution

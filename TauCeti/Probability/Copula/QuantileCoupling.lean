@@ -33,6 +33,6 @@ theorem map_comonotoneLaw_fin_two (μ ν : Measure ℝ) :
     (comonotoneLaw ![μ, ν]).map (fun y ↦ (y 0, y 1)) = μ.quantileCoupling ν := by
   rw [comonotoneLaw_def, Measure.map_map (by fun_prop)
     (Measurable.of_eval fun i ↦ (![μ, ν] i).measurable_quantile), Measure.quantileCoupling_def]
-  rfl
+  simp only [Function.comp_def, Matrix.cons_val_zero, Matrix.cons_val_one]
 
 end ProbabilityTheory
