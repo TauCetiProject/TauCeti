@@ -109,22 +109,22 @@ omit [I.Boundaryless] [IsClosed (K : Set G)] [ContMDiffSMul 𝓘(ℝ, F) I ∞ K
   [FiniteDimensional ℝ 𝔪] in
 variable (hμ) in
 include hμ in
-/-- **The level of the moment map of the local model at a coadjoint-fixed value.** Let `K` act on
-`V` by linear symplectomorphisms, let the restriction of the fibre map `f` to `𝔨` be a moment map of
-`(𝔪* × V, pr_V^* ω)`, let `P` be onto and let `ν` be fixed by the coadjoint action of `G`. Then the
-moment map `[g, a, v] ↦ Ad*_g (ν + a ∘ P + μ_V(v) ∘ R)` of `G ×_K (𝔪* × V)` takes the value `ν` at
+/-- **The level of the moment map of the local model, one class at a time.** Let `K` act on `V`
+by linear symplectomorphisms, let the restriction of the fibre map `f` to `𝔨` be a moment map of
+`(𝔪* × V, pr_V^* ω)`, let `P` be onto and let `g ∈ G` fix `ν`, `Ad*_g ν = ν`. Then the moment map
+`[g, a, v] ↦ Ad*_g (ν + a ∘ P + μ_V(v) ∘ R)` of `G ×_K (𝔪* × V)` takes the value `ν` at
 `[g, a, v]` exactly when `a = 0` and `μ_V(v) = 0`. -/
 theorem balancedProductInducedMomentMap_mk_eq_iff
-    (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w) (hP : Surjective P)
-    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (ν : E →ₗ[ℝ] ℝ) = (ν : E →ₗ[ℝ] ℝ))
-    (g : G) (z : StrongDual ℝ 𝔪 × V) :
+    (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w) (hP : Surjective P) (g : G)
+    (hν : Lie.coadjointRepresentation ℝ I G g (ν : E →ₗ[ℝ] ℝ) = (ν : E →ₗ[ℝ] ℝ))
+    (z : StrongDual ℝ 𝔪 × V) :
     balancedProductInducedMomentMap G hfK (BalancedProduct.mk K (K.toRightTranslation g) z) =
         (ν : E →ₗ[ℝ] ℝ) ↔
       z.1 = 0 ∧ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV z.2 = 0 := by
   rw [balancedProductInducedMomentMap_mk, ← localModelMap_eq_iff hω hμ hP z,
     ← ContinuousLinearMap.coe_inj]
   -- `Ad*_g` is injective and fixes `ν`.
-  conv_lhs => rw [← hν g]
+  conv_lhs => rw [← hν]
   exact (Function.LeftInverse.injective
     (Representation.inv_self_apply (Lie.coadjointRepresentation ℝ I G) g)).eq_iff
 
@@ -134,8 +134,9 @@ variable (hμ) in
 include hμ in
 /-- **The level of the moment map of the local model at a coadjoint-fixed value** is
 `G ×_K ({0} × μ_V⁻¹(0))`: under the hypotheses of
-`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_eq_iff`, a point of `G ×_K (𝔪* × V)`
-lies on the level `ν` of the moment map exactly when it is a class `[g, 0, v]` with `μ_V(v) = 0`.
+`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_eq_iff`, with `ν` fixed by the whole
+coadjoint action of `G`, a point of `G ×_K (𝔪* × V)` lies on the level `ν` of the moment map
+exactly when it is a class `[g, 0, v]` with `μ_V(v) = 0`.
 -/
 theorem balancedProductInducedMomentMap_eq_iff
     (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w) (hP : Surjective P)
@@ -146,7 +147,7 @@ theorem balancedProductInducedMomentMap_eq_iff
         y = BalancedProduct.mk K (K.toRightTranslation g) (0, v) := by
   induction y using BalancedProduct.induction_on_toRightTranslation with
   | h g z =>
-    rw [balancedProductInducedMomentMap_mk_eq_iff hμ hω hP hν]
+    rw [balancedProductInducedMomentMap_mk_eq_iff hμ hω hP g (hν g)]
     refine ⟨fun ⟨h₁, h₂⟩ ↦ ⟨g, z.2, h₂, by rw [← h₁]⟩, fun ⟨g', v, hv, h⟩ ↦ ?_⟩
     -- The classes `[g, z]` and `[g', 0, v]` agree, so `z = k • (0, v)` for some `k ∈ K`, and
     -- `μ_V(k • v) = Ad*_k μ_V(v) = 0`.
@@ -207,7 +208,7 @@ theorem exists_partialDiffeomorph_apply_eq_iff_exists_eq_mk
     (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hμM hnd hνp hK hj hP𝔮 hC hjν e he
     he𝔪 he𝔮 heK
   -- `K` acts on `V` by linear symplectomorphisms, since it preserves the fibre form.
-  have hω := (forall_mpullback_smul_localModelForm_eq_iff (F := F) (𝔪 := 𝔪) ωV).1 hσK
+  have hω k := (mpullback_smul_localModelForm_eq_iff (F := F) (𝔪 := 𝔪) ωV k).1 (hσK k)
   refine ⟨Φ, hp, hΦp, hΦG, hΦσ, fun x hx ↦ ?_⟩
   rw [← hΦμ x hx, balancedProductInducedMomentMap_eq_iff hμ hω (fun m ↦ ⟨j m, hj m⟩) hν]
 
@@ -263,7 +264,7 @@ theorem exists_partialDiffeomorph_apply_apply_eq_iff_exists_eq_mk {σ : SmoothTw
     exists_partialDiffeomorph_apply_eq_balancedProductInducedMomentMap (hf := hf) (hfK := hfK)
       (hσK := hσK) (hμ := hμ) hσc hσ hμM hμp hnd hK hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
   -- `K` acts on `V` by linear symplectomorphisms, since it preserves the fibre form.
-  have hω := (forall_mpullback_smul_localModelForm_eq_iff (F := F) (𝔪 := 𝔪) ωV).1 hσK
+  have hω k := (mpullback_smul_localModelForm_eq_iff (F := F) (𝔪 := 𝔪) ωV k).1 (hσK k)
   refine ⟨Φ, hΦ0, hΦ0', hΦG, hΦσ, fun y hy ↦ ?_⟩
   rw [hΦμ y hy, balancedProductInducedMomentMap_eq_iff hμ hω (fun m ↦ ⟨j m, hj m⟩) hν]
 

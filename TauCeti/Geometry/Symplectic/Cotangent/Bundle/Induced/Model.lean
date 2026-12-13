@@ -43,7 +43,7 @@ and the map
 `f(k • (a, v)) = Ad*_k f(a, v)` (`TauCeti.CotangentBundle.localModelMap_smul`); the form is
 `K`-invariant (`TauCeti.CotangentBundle.mpullback_smul_localModelForm`), exactly when `K` acts on
 `V` by linear symplectomorphisms
-(`TauCeti.CotangentBundle.forall_mpullback_smul_localModelForm_eq_iff`); and the restriction of
+(`TauCeti.CotangentBundle.mpullback_smul_localModelForm_eq_iff`); and the restriction of
 `f` to `𝔨` is the moment map `ν|_𝔨 + μ_V` of the action of `K`
 (`TauCeti.CotangentBundle.isMomentMap_localModelForm`). These are the hypotheses of the descent,
 so the induced form `Ω = -d⟨f, θ⟩ + pr^* ω` descends to a closed two-form on `Y`, with the
@@ -106,8 +106,8 @@ All declarations are in the namespace `TauCeti.CotangentBundle`.
 
 * `localModelMap_smul`, `mpullback_smul_localModelForm`, `isMomentMap_localModelForm`: the
   hypotheses of symplectic induction.
-* `forall_mpullback_smul_localModelForm_eq_iff`: the fibre form is `K`-invariant exactly when `K`
-  acts on `V` by linear symplectomorphisms.
+* `mpullback_smul_localModelForm_eq_iff`: an element of `K` preserves the fibre form exactly when
+  it acts on `V` by a linear symplectomorphism.
 * `isMomentMap_localModelForm_linearActionMomentMap`: `μ_V ∘ pr_V` is a moment map of the fibre.
 * `localModelMap_comp_eq_add_linearActionMomentMap`, `localModelMap_eq_iff`: on `𝔨` the fibre map
   is `ν|_𝔨 + μ_V`, and its level through the base point is `{0} × μ_V⁻¹(0)`.
@@ -260,14 +260,14 @@ theorem mpullback_smul_localModelForm (hω : ∀ (k : K) (u w : V), ωV (k • u
     (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, V)) k)
     (funext fun p ↦ Prod.smul_snd k p), ωV.mpullback_smul_constSmooth 𝓘(ℝ, F) (hω k)]
 
-/-- **The fibre form of the local model is `K`-invariant exactly when `K` acts on `V` by linear
-symplectomorphisms.** The pullback of `pr_V^* ω` by `k` evaluates on `(0, u)` and `(0, w)` at the
-origin to `ω(k • u, k • w)`. -/
-theorem forall_mpullback_smul_localModelForm_eq_iff :
-    (∀ k : K, SmoothForm.mpullback (fun p : StrongDual ℝ 𝔪 × V ↦ k • p)
+/-- **An element of `K` preserves the fibre form of the local model exactly when it acts on `V` by
+a linear symplectomorphism.** The pullback of `pr_V^* ω` by `k` evaluates on `(0, u)` and `(0, w)`
+at the origin to `ω(k • u, k • w)`. -/
+theorem mpullback_smul_localModelForm_eq_iff (k : K) :
+    SmoothForm.mpullback (fun p : StrongDual ℝ 𝔪 × V ↦ k • p)
       (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F)) k) (localModelForm 𝔪 ωV) =
-      localModelForm 𝔪 ωV) ↔ ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w := by
-  refine ⟨fun h k u w ↦ ?_, fun h ↦ mpullback_smul_localModelForm (F := F) ωV h⟩
+      localModelForm 𝔪 ωV ↔ ∀ u w : V, ωV (k • u) (k • w) = ωV u w := by
+  refine ⟨fun h u w ↦ ?_, fun h ↦ ?_⟩
   · -- The second component of `d(k •)₀ (0, u)` is `k • u`, since `snd ∘ (k •) = (k •) ∘ snd`.
     let L : V →L[ℝ] V := LinearMap.toContinuousLinearMap (DistribSMul.toLinearMap ℝ V k)
     have hd : DifferentiableAt ℝ (fun p : StrongDual ℝ 𝔪 × V ↦ k • p) 0 :=
@@ -282,13 +282,21 @@ theorem forall_mpullback_smul_localModelForm_eq_iff :
       rw [fderiv_comp _ differentiableAt_snd hd, fderiv_snd,
         fderiv_comp _ L.differentiableAt differentiableAt_snd, L.fderiv, fderiv_snd] at this
       simpa [L] using this
+    -- The tangent space of the vector space `𝔪* × V` at `0` is `𝔪* × V` itself by definition, so
+    -- `(0, u)` and `(0, w)` are tangent vectors there once ascribed that type.
     have := congrArg (fun σ : SmoothTwoForm 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (StrongDual ℝ 𝔪 × V) ↦
       σ.eval₂ 0 (show TangentSpace 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (0 : StrongDual ℝ 𝔪 × V) from (0, u))
-        (show TangentSpace 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (0 : StrongDual ℝ 𝔪 × V) from (0, w))) (h k)
-    rw [SmoothForm.eval₂_mpullback, eval₂_localModelForm, eval₂_localModelForm] at this
-    rw [mfderiv_eq_fderiv] at this
+        (show TangentSpace 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (0 : StrongDual ℝ 𝔪 × V) from (0, w))) h
+    rw [SmoothForm.eval₂_mpullback, eval₂_localModelForm, eval₂_localModelForm,
+      mfderiv_eq_fderiv] at this
+    -- `mfderiv_eq_fderiv` wraps `fderiv` in the casts `fromTangentSpace` between the tangent
+    -- spaces of `𝔪* × V` and `𝔪* × V` itself, which are identities by definition; so once
+    -- `k • u` and `k • w` are written through `hsnd`, the goal is `this` up to these casts.
     rw [← hsnd (0, u), ← hsnd (0, w)]
     exact this
+  · rw [localModelForm, SmoothForm.mpullback_mpullback_of_comp_eq _ _ contDiff_snd.contMDiff
+      (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, V)) k)
+      (funext fun p ↦ Prod.smul_snd k p), ωV.mpullback_smul_constSmooth 𝓘(ℝ, F) h]
 
 variable [FiniteDimensional ℝ F] [LieGroup 𝓘(ℝ, F) ∞ K]
 
