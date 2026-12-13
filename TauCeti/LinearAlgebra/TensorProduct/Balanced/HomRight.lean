@@ -68,6 +68,7 @@ def homRightModule : Module Aᵐᵒᵖ (N →ₗ[R] X) :=
   Module.compHom (N →ₗ[R] X) (linearMapOpAction R N X)
 
 /-- The right action of `op a` on `Hom_R(N, X)` precomposes with `a • -`. -/
+@[simp]
 theorem homRightModule_smul_apply (a : Aᵐᵒᵖ) (f : N →ₗ[R] X) (n : N) :
     letI := homRightModule R A N X
     (a • f) n = f (a.unop • n) :=
@@ -101,6 +102,7 @@ def homRight (N : ModuleCat.{v} A) : ModuleCat.{v} R ⥤ ModuleCat.{v} Aᵐᵒ�
     map_comp _ _ := (rfl) }
 
 /-- On `Hom_R(N, E)`, the element `op a` of `Aᵐᵒᵖ` acts by precomposition with `a • -`. -/
+@[simp]
 theorem homRight_obj_smul (N : ModuleCat.{v} A) (E : ModuleCat.{v} R) (a : Aᵐᵒᵖ)
     (f : (homRight R A N).obj E) (n : N) :
     letI := moduleLeft R N
@@ -110,6 +112,7 @@ theorem homRight_obj_smul (N : ModuleCat.{v} A) (E : ModuleCat.{v} R) (a : Aᵐ�
   homRightModule_smul_apply R A N E a f n
 
 /-- `Hom_R(N, -)` acts on a map `g : E ⟶ E'` by postcomposition. -/
+@[simp]
 theorem homRight_map_hom_apply (N : ModuleCat.{v} A) {E E' : ModuleCat.{v} R} (g : E ⟶ E')
     (f : (homRight R A N).obj E) (n : N) :
     letI := moduleLeft R N
@@ -246,6 +249,7 @@ def homRightAdjunction : (functor R A).flip.obj N ⊣ homRight R A N :=
           (congrArg g.hom (homEquiv_apply_apply R N M E h m n).symm) }
 
 /-- The bijection of `homRightAdjunction` sends `h : M ⊗_A N → E` to `m ↦ (n ↦ h (m ⊗ n))`. -/
+@[simp↓]
 theorem homRightAdjunction_homEquiv_apply_hom_apply (M : ModuleCat.{v} Aᵐᵒᵖ)
     (E : ModuleCat.{v} R) (h : ((functor R A).obj M).obj N ⟶ E) (m : M) (n : N) :
     letI := moduleRight R M
@@ -254,6 +258,29 @@ theorem homRightAdjunction_homEquiv_apply_hom_apply (M : ModuleCat.{v} Aᵐᵒ�
       h.hom (tmul R A m n) := by
   rw [homRightAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
   exact homEquiv_apply_apply R N M E h m n
+
+/-- The inverse bijection of `homRightAdjunction` sends `f : M → Hom_R(N, E)` to the map
+`m ⊗ n ↦ f m n` out of `M ⊗_A N`. -/
+@[simp↓]
+theorem homRightAdjunction_homEquiv_symm_apply_hom_tmul (M : ModuleCat.{v} Aᵐᵒᵖ)
+    (E : ModuleCat.{v} R) (f : M ⟶ (homRight R A N).obj E) (m : M) (n : N) :
+    letI := moduleRight R M
+    letI := moduleLeft R N
+    (((homRightAdjunction R A N).homEquiv M E).symm f).hom (tmul R A m n) =
+      DFunLike.coe (F := N →ₗ[R] E) (f.hom m) n := by
+  obtain ⟨h, rfl⟩ := ((homRightAdjunction R A N).homEquiv M E).surjective f
+  rw [Equiv.symm_apply_apply, homRightAdjunction_homEquiv_apply_hom_apply]
+
+/-- The counit of `homRightAdjunction` is evaluation: it sends `f ⊗ n` to `f n`. -/
+@[simp↓]
+theorem homRightAdjunction_counit_app_hom_tmul (E : ModuleCat.{v} R)
+    (f : (homRight R A N).obj E) (n : N) :
+    letI := moduleRight R ((homRight R A N).obj E)
+    letI := moduleLeft R N
+    ((homRightAdjunction R A N).counit.app E).hom (tmul R A f n) =
+      DFunLike.coe (F := N →ₗ[R] E) f n := by
+  rw [← Adjunction.homEquiv_symm_id]
+  exact homRightAdjunction_homEquiv_symm_apply_hom_tmul R N _ E (𝟙 _) f n
 
 end Adjunction
 
