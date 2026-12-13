@@ -156,27 +156,27 @@ private theorem le_height_of_contour_mem (t : PlaneTree α) {n : ℕ}
       · obtain rfl : n = 0 := by simpa using hn
         exact Nat.zero_le _
 
-private theorem height_mem_contour (t : PlaneTree α) : t.height ∈ t.contour := by
-  induction t with
+private theorem vertex_depth_mem_contour (t : PlaneTree α) {u : List ℕ}
+    (hu : u ∈ t.vertices) : u.length ∈ t.contour := by
+  induction t generalizing u with
   | step a ts ih =>
-    rcases eq_or_ne ts [] with rfl | hts
+    rcases u with _ | ⟨_ | j, u⟩
     · simp
-    · have hne : (ts.map (fun t ↦ t.height + 1)) ≠ [] := by simpa using hts
-      obtain ⟨d, hd⟩ := Option.ne_none_iff_exists'.1 (List.maximum_ne_bot_of_ne_nil hne)
-      have hmax : (ts.map (fun t ↦ t.height + 1)).foldr max 0 = d := by
-        rw [← Nat.bot_eq_zero]
-        exact WithBot.coe_injective ((List.foldr_max_of_ne_nil hne).trans hd)
-      obtain ⟨s, hs, rfl⟩ := List.mem_map.1 (List.maximum_mem hd)
-      rw [height_node, hmax, contour_node]
-      exact List.mem_cons_of_mem _ (List.mem_flatMap.mpr ⟨s, hs, List.mem_append_left _
-        (List.mem_map_of_mem (f := Nat.succ) (ih s hs))⟩)
+    · exact absurd hu (zero_cons_notMem_vertices _ _)
+    · obtain ⟨s, hs, hu⟩ := (succ_cons_mem_vertices_node).1 hu
+      have hsm := List.mem_of_getElem? hs
+      rw [contour_node, List.length_cons]
+      exact List.mem_cons_of_mem _ (List.mem_flatMap.mpr ⟨s, hsm, List.mem_append_left _
+        (List.mem_map_of_mem (f := Nat.succ) (ih s hsm hu))⟩)
 
 /-- The largest height reached by the contour is the scalar height of the tree. -/
 @[simp] theorem foldr_max_contour (t : PlaneTree α) :
     t.contour.foldr max 0 = t.height := by
+  rw [← Nat.bot_eq_zero]
+  obtain ⟨u, hu, hlen⟩ := exists_mem_vertices_length_eq_height t
   exact le_antisymm
     (List.max_le_of_forall_le t.contour t.height fun _ hn ↦ le_height_of_contour_mem t hn)
-    (List.le_max_of_le' 0 (height_mem_contour t) le_rfl)
+    (List.le_max_of_le (vertex_depth_mem_contour t hu) hlen.ge)
 
 end PlaneTree
 
