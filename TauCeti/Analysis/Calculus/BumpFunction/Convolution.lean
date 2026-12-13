@@ -235,18 +235,13 @@ theorem iteratedFDeriv_normed_convolution [OpensMeasurableSpace G]
     (hk : (k : WithTop ℕ∞) ≤ N) :
     iteratedFDeriv ℝ k (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f) =
       ρ.normed μ ⋆[lsmul ℝ ℝ, μ] iteratedFDeriv ℝ k f := by
-  by_cases h : ∫ t, ρ t ∂μ = 0
-  · simp [ρ.normed_eq_zero_of_integral_eq_zero h, zero_convolution]
-  have hi : Integrable (ρ.normed μ) μ := (Integrable.of_integral_ne_zero h).div_const _
-  have hc : HasCompactSupport (ρ.normed μ) :=
-    (isCompact_closedBall _ _).of_isClosed_subset (isClosed_tsupport _) (ρ.tsupport_normed_subset μ)
   have hL : (compContinuousMultilinearMapL ℝ (fun _ : Fin k ↦ G) F F).comp
       (lsmul ℝ ℝ) = lsmul ℝ ℝ := by
     ext a m
     simp
   rw [← hL]
-  exact hc.iteratedFDeriv_convolution_right_of_integrable (lsmul ℝ ℝ) hi
-    (hf.of_le hk : ContDiff ℝ (k : ℕ∞) f) le_rfl
+  exact (ρ.hasCompactSupport_normed' μ).iteratedFDeriv_convolution_right_of_integrable
+    (lsmul ℝ ℝ) (ρ.integrable_normed' μ) (hf.of_le hk : ContDiff ℝ (k : ℕ∞) f) le_rfl
 
 variable [BorelSpace G]
 
@@ -263,8 +258,7 @@ theorem contDiff_normed_convolution [μ.IsAddLeftInvariant] (ρ : ContDiffBump (
     exact ((measure_mono fun t ht ↦ (ρ.one_of_mem_closedBall
       (ball_subset_closedBall ht)).ge).trans_lt hfin).ne
   have : μ.IsNegInvariant := Measure.isNegInvariant_of_isAddRightInvariant μ
-  exact (ρ.hasCompactSupport.comp_left (g := fun r ↦ r / ∫ x, ρ x ∂μ)
-    (zero_div _)).contDiff_convolution_left (lsmul ℝ ℝ) ρ.contDiff_normed hg
+  exact (ρ.hasCompactSupport_normed' μ).contDiff_convolution_left (lsmul ℝ ℝ) ρ.contDiff_normed hg
 
 /-- On a product `X × G`, multiplying a function `H` that is continuous on `X × ball 0 δ` and
 vanishes there outside `k × G` (with `k` compact) by a normalized bump of outer radius below `δ` in

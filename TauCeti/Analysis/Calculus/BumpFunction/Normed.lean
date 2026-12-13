@@ -18,10 +18,10 @@ import TauCeti.MeasureTheory.Integral.OddSymmetric
 /-!
 # Integrals and bounds against normalized smooth bumps
 
-For every measure, the support of `f.normed μ` lies in the open ball of radius `f.rOut`
-(`ContDiffBump.support_normed_subset`), even when the normalizing integral vanishes. Thus a
-bound on the distance between two functions on that ball bounds the distance between their
-weighted integrals if their difference is a.e. strongly measurable
+For every measure, `f.normed μ` is integrable and supported in the open ball of radius
+`f.rOut`. If the normalizing integral vanishes or is undefined, the normalized bump is zero.
+A bound on the distance between two functions on that ball bounds the distance between
+their weighted integrals if their difference is a.e. strongly measurable
 (`ContDiffBump.dist_integral_normed_smul_le`).
 
 Now let `f` be a smooth bump centred at `c` in a finite-dimensional real normed space, with
@@ -46,6 +46,8 @@ infinity, since its integral is one over a ball of vanishing measure.
 
 ## Main declarations
 
+* `ContDiffBump.integrable_normed'`, `ContDiffBump.hasCompactSupport_normed'`: integrability
+  and, in finite dimension, compact support for arbitrary measures.
 * `ContDiffBump.integrable_normed_smul`: bump-weighted continuous functions are integrable.
 * `ContDiffBump.integral_closedBall_normed_smul`: bump-weighted integrals over the closed ball of
   radius `f.rOut` are integrals over the whole space.
@@ -100,6 +102,11 @@ theorem tsupport_normed_subset (μ : Measure E) :
     tsupport (f.normed μ) ⊆ closedBall c f.rOut :=
   closure_minimal ((f.support_normed_subset μ).trans ball_subset_closedBall) isClosed_closedBall
 
+/-- In finite dimension the normalized bump has compact support for every measure. -/
+theorem hasCompactSupport_normed' [FiniteDimensional ℝ E] (μ : Measure E) :
+    HasCompactSupport (f.normed μ) :=
+  (isCompact_closedBall _ _).of_isClosed_subset (isClosed_tsupport _) (f.tsupport_normed_subset μ)
+
 /-- The measure with density `f.normed μ` against `μ`. It is a probability measure when the
 normalizing integral is nonzero. -/
 noncomputable def normedMeasure (μ : Measure E) : Measure E :=
@@ -116,6 +123,14 @@ theorem normed_eq_zero_of_integral_eq_zero (h : ∫ t, f t ∂μ = 0) : f.normed
   ext t
   simp [normed_def, h]
 
+/-- The normalized bump is integrable for every measure, since it vanishes when the
+original bump is not integrable. -/
+theorem integrable_normed' (μ : Measure E) : Integrable (f.normed μ) μ := by
+  by_cases h : Integrable f μ
+  · exact h.div_const _
+  · rw [f.normed_eq_zero_of_integral_eq_zero (integral_undef h)]
+    exact integrable_zero _ _ _
+
 /-- A uniform distance bound on the outer ball passes to integrals weighted by a normalized
 bump. Only the difference needs to be a.e. strongly measurable. If either weighted function
 is nonintegrable, so is the other, and both integrals vanish. -/
@@ -124,9 +139,7 @@ theorem dist_integral_normed_smul_le {F : Type*} [NormedAddCommGroup F] [NormedS
     (hB : ∀ t ∈ ball c f.rOut, dist (a t) (b t) ≤ B) :
     dist (∫ t, f.normed μ t • a t ∂μ) (∫ t, f.normed μ t • b t ∂μ) ≤ B := by
   have hB0 := dist_nonneg.trans (hB c (mem_ball_self f.rOut_pos))
-  by_cases h : ∫ t, f t ∂μ = 0
-  · simpa [f.normed_eq_zero_of_integral_eq_zero h] using hB0
-  have hi : Integrable (f.normed μ) μ := (Integrable.of_integral_ne_zero h).div_const _
+  have hi := f.integrable_normed' μ
   have hbound : ∀ᵐ t ∂μ, ‖f.normed μ t • (a t - b t)‖ ≤ f.normed μ t * B := by
     refine .of_forall fun t ↦ ?_
     by_cases ht : f.normed μ t = 0
@@ -141,8 +154,9 @@ theorem dist_integral_normed_smul_le {F : Type*} [NormedAddCommGroup F] [NormedS
       (ha.sub hd).congr (.of_forall fun t ↦ by simp)
     rw [dist_eq_norm, ← integral_sub ha hb]
     simp_rw [← smul_sub]
-    refine (norm_integral_le_of_norm_le (hi.mul_const B) hbound).trans_eq ?_
-    simp_rw [integral_mul_const, normed_def, integral_div, div_self h, one_mul]
+    refine (norm_integral_le_of_norm_le (hi.mul_const B) hbound).trans ?_
+    simp_rw [integral_mul_const, normed_def, integral_div]
+    exact mul_le_of_le_one_left hB0 (div_self_le_one _)
   · have hb : ¬ Integrable (fun t ↦ f.normed μ t • b t) μ :=
       fun hb ↦ ha ((hb.add hd).congr (.of_forall fun t ↦ by simp))
     rwa [integral_undef ha, integral_undef hb, dist_self]
