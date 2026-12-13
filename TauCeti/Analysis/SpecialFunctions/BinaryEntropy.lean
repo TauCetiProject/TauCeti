@@ -37,6 +37,9 @@ in the thermodynamic limit of mean-field spin models.
   `(n / k) ^ k * (n / (n - k)) ^ (n - k)` is at most `2 ^ n` for `k ≤ n`.
 * `TauCeti.binomial_le_binomial_self`: for `p = k / n` with `k ≤ n`, the binomial probability
   `p ^ j (1 - p) ^ (n - j) C(n, j)` is largest at `j = k`.
+* `TauCeti.one_le_succ_mul_binomial_self` and `TauCeti.one_le_succ_mul_choose_mul_pow_mul_pow`:
+  the binomial probability at the mode is at least `1 / (n + 1)`, for `p = k / n` and for any rate
+  `p ≤ 1` with `n p` a natural number.
 
 ## References
 
@@ -191,16 +194,41 @@ theorem binomial_le_binomial_self {n k : ℕ} (j : ℕ) (hkn : k ≤ n) :
       exact (binomial_succ_le (n := n) (j := j) hp hq (by omega) (by linarith)).trans
         (ih (by omega))
 
+/-- **The binomial probability at the mode**: with `p = k / n` for `k ≤ n`, the probability
+`p ^ k (1 - p) ^ (n - k) C(n, k)` of `k` successes is at least `1 / (n + 1)`, as the largest of the
+`n + 1` binomial probabilities, which sum to `1`. -/
+theorem one_le_succ_mul_binomial_self {n k : ℕ} (hkn : k ≤ n) :
+    1 ≤ (n + 1) * (((k : ℝ) / n) ^ k * (1 - (k : ℝ) / n) ^ (n - k) * n.choose k) :=
+  calc (1 : ℝ) = _ := (sum_binomial_eq_one n k).symm
+    _ ≤ ∑ _j ∈ range (n + 1), ((k : ℝ) / n) ^ k * (1 - (k : ℝ) / n) ^ (n - k) * n.choose k :=
+        sum_le_sum fun j _ ↦ binomial_le_binomial_self j hkn
+    _ = _ := by simp
+
+/-- **The binomial mode bound** for any rate: when `n p` is a natural number `s` and `p ≤ 1`, the
+binomial probability `C(n, s) p ^ s (1 - p) ^ (n - s)` of `s` successes is at least `1 / (n + 1)`.
+For `n > 0` the rate is `s / n`; with no trials every rate gives `s = 0` and probability `1`. -/
+theorem one_le_succ_mul_choose_mul_pow_mul_pow {n s : ℕ} {p : ℝ} (hp1 : p ≤ 1)
+    (hs : (s : ℝ) = n * p) : 1 ≤ ((n : ℝ) + 1) * (n.choose s * p ^ s * (1 - p) ^ (n - s)) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · obtain rfl : s = 0 := by
+      have : (s : ℝ) = 0 := by simpa using hs
+      exact_mod_cast this
+    simp
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  obtain rfl : p = s / n := by rw [hs]; field_simp
+  have hsn : s ≤ n := by
+    have : (s : ℝ) ≤ n := (div_le_one hn').1 hp1
+    exact_mod_cast this
+  have h := one_le_succ_mul_binomial_self hsn
+  linarith [show ((s : ℝ) / n) ^ s * (1 - (s : ℝ) / n) ^ (n - s) * n.choose s =
+    n.choose s * ((s : ℝ) / n) ^ s * (1 - (s : ℝ) / n) ^ (n - s) by ring]
+
 /-- **Lower binomial–entropy bound**: `exp (n H(k / n)) / (n + 1) ≤ C(n, k)` for `k ≤ n`. -/
 theorem exp_mul_binEntropy_div_le_choose {n k : ℕ} (hk : k ≤ n) :
     exp (n * binEntropy ((k : ℝ) / n)) / (n + 1) ≤ n.choose k := by
-  -- the `n + 1` binomial probabilities sum to `1`, and the one of `k` is the largest
   have hsum : 1 ≤ (n + 1) * (exp (-(n * binEntropy ((k : ℝ) / n))) * n.choose k) := by
     rw [← pow_mul_one_sub_pow_eq_exp_neg_mul_binEntropy hk]
-    calc (1 : ℝ) = _ := (sum_binomial_eq_one n k).symm
-      _ ≤ ∑ _j ∈ range (n + 1), ((k : ℝ) / n) ^ k * (1 - (k : ℝ) / n) ^ (n - k) * n.choose k :=
-          sum_le_sum fun j _ ↦ binomial_le_binomial_self j hk
-      _ = _ := by simp
+    exact one_le_succ_mul_binomial_self hk
   calc exp (n * binEntropy ((k : ℝ) / n)) / (n + 1)
       ≤ exp (n * binEntropy ((k : ℝ) / n)) / (n + 1) *
           ((n + 1) * (exp (-(n * binEntropy ((k : ℝ) / n))) * n.choose k)) :=
