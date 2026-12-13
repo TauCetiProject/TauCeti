@@ -593,19 +593,14 @@ theorem isPerfPair_restrict_of_isCompl_orthogonal
     (S.projectionOnto _ hS) (Submodule.projectionOnto_comp_subtype hS)
   refine LinearMap.IsPerfPair.flip <|
     LinearMap.IsPerfPair.of_bijective (LinearMap.flip (B.restrict S)) ⟨?_, ?_⟩
-  · exact LinearMap.ker_eq_bot.mp (separatingRight_iff_flip_ker_eq_bot.mp
-      (restrict_separatingRight_iff_disjoint_orthogonal.mpr hS.disjoint))
+  · exact (restrict_separatingRight_iff_disjoint_orthogonal.mpr hS.disjoint).flip_injective
   · intro f
     -- Extend by zero, represent by a vector, then discard its orthogonal component.
     obtain ⟨x, hx⟩ := LinearMap.IsPerfPair.bijective_right B |>.surjective
       (f ∘ₗ S.projectionOnto _ hS)
     obtain ⟨s, t, hs, ht, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.mp hS.codisjoint x
     refine ⟨⟨s, hs⟩, LinearMap.ext fun u ↦ ?_⟩
-    rw [LinearMap.flip_apply, restrict_apply]
-    have hu := LinearMap.congr_fun hx u
-    rw [LinearMap.flip_apply, map_add, ht u u.property, add_zero, LinearMap.comp_apply,
-      Submodule.projectionOnto_apply_left] at hu
-    exact hu
+    simpa [ht u u.property] using LinearMap.congr_fun hx u
 
 /-- Adjoining an orthogonal summand to an internal orthogonal decomposition of its complement
 gives an internal orthogonal decomposition of the ambient module. -/

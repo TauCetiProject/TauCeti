@@ -21,8 +21,9 @@ A semilinear map of two arguments `B` that is definite off the origin, `B x x �
 their difference pairs to zero with itself. On a finite-dimensional space, a separating form
 represents every pairing by a linear map, and a form definite off the origin identifies the space
 semilinearly with its dual. In any dimension, the pairings of a vector with any finite linearly
-independent family can be prescribed independently through a separating bilinear pairing. In
-general, a sesquilinear map separates on the left exactly when it is injective in its left argument.
+independent family can be prescribed independently through a separating bilinear pairing. The
+nonvanishing results only need additive commutative monoids and commuting scalar actions on the
+target.
 
 ## Main results
 
@@ -63,9 +64,10 @@ namespace LinearMap
 
 section Separating
 
-variable {R R₁ R₂ M M₁ M₂ : Type*} [CommSemiring R] [Semiring R₁] [Semiring R₂]
-  [AddCommMonoid M] [Module R M] [AddCommMonoid M₁] [Module R₁ M₁] [AddCommMonoid M₂]
-  [Module R₂ M₂] {I₁ : R₁ →+* R} {I₂ : R₂ →+* R} {B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M}
+variable {S₁ S₂ R₁ R₂ M M₁ M₂ : Type*} [Semiring S₁] [Semiring S₂] [Semiring R₁] [Semiring R₂]
+  [AddCommMonoid M] [Module S₁ M] [Module S₂ M] [SMulCommClass S₂ S₁ M]
+  [AddCommMonoid M₁] [Module R₁ M₁] [AddCommMonoid M₂] [Module R₂ M₂]
+  {I₁ : R₁ →+* S₁} {I₂ : R₂ →+* S₂} {B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M}
 
 /-- For a left-separating sesquilinear map, a nonzero vector pairs nontrivially with some vector. -/
 theorem SeparatingLeft.exists_apply_ne_zero (hB : B.SeparatingLeft) {x : M₁} (hx : x ≠ 0) :
