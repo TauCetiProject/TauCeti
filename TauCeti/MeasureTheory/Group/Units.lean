@@ -146,10 +146,16 @@ the σ-algebra pulled back along `Units.val`, and the values of either side are 
 values of the other. -/
 def piUnits : (Π i, M i)ˣ ≃ᵐ Π i, (M i)ˣ where
   toEquiv := MulEquiv.piUnits.toEquiv
-  measurable_toFun := Measurable.of_eval fun i ↦ measurable_comap_iff.2 <|
-    (measurable_pi_apply i).comp (comap_measurable Units.val)
-  measurable_invFun := measurable_comap_iff.2 <|
-    Measurable.of_eval fun i ↦ (comap_measurable Units.val).comp (measurable_pi_apply i)
+  measurable_toFun := by
+    refine Measurable.of_eval fun i ↦ measurable_comap_iff.2 ?_
+    simp only [Function.comp_def, MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe,
+      MulEquiv.val_piUnits_apply]
+    exact (measurable_pi_apply i).comp (comap_measurable Units.val)
+  measurable_invFun := by
+    refine measurable_comap_iff.2 <| Measurable.of_eval fun i ↦ ?_
+    simp only [Function.comp_def, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv_symm,
+      MulEquiv.val_piUnits_symm_apply]
+    exact (comap_measurable Units.val).comp (measurable_pi_apply i)
 
 @[simp]
 theorem coe_piUnits : ⇑(piUnits (M := M)) = MulEquiv.piUnits :=
