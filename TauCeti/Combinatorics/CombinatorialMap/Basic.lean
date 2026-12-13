@@ -206,6 +206,10 @@ theorem edgeOf_α (d : D) : M.edgeOf (M.α d) = M.edgeOf d :=
 theorem faceOf_facePerm (d : D) : M.faceOf (M.facePerm d) = M.faceOf d :=
   M.faceOf_eq_faceOf_iff.2 (Perm.sameCycle_apply_left.2 (Perm.SameCycle.refl _ _))
 
+/-- The dart `σ (α d)`, the next dart of the face of `d`, lies in the face of `d`. -/
+@[simp]
+theorem faceOf_σ_α (d : D) : M.faceOf (M.σ (M.α d)) = M.faceOf d := M.faceOf_facePerm d
+
 /-- The inverse face permutation does not change the face of a dart. -/
 @[simp]
 theorem faceOf_facePerm_symm (d : D) : M.faceOf (M.facePerm.symm d) = M.faceOf d :=
@@ -292,6 +296,11 @@ theorem vertexDegree_σ (d : D) : M.vertexDegree (M.σ d) = M.vertexDegree d :=
 /-- The face permutation does not change the face degree of a dart. -/
 theorem faceDegree_facePerm (d : D) : M.faceDegree (M.facePerm d) = M.faceDegree d :=
   M.faceDegree_eq_of_faceOf_eq (M.faceOf_facePerm d)
+
+/-- The dart `σ (α d)`, the next dart of the face of `d`, has the face degree of `d`. -/
+@[simp]
+theorem faceDegree_σ_α (d : D) : M.faceDegree (M.σ (M.α d)) = M.faceDegree d :=
+  M.faceDegree_facePerm d
 
 /-- The vertex degrees sum to the number of darts. -/
 theorem sum_vertexDegree [Fintype D] [Fintype M.Vertex] :
