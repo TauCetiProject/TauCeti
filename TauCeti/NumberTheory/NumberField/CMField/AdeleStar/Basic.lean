@@ -78,6 +78,12 @@ infinite adeles only needs `E` to be an algebraic CM field.
   the conjugate of that of `a`.
 * `IsDedekindDomain.FiniteAdeleRing.unitsProj_star_eq_one_iff`: the corresponding criterion
   for a conjugate finite idele to have component `1` at a place, via `coe_unitsProj_apply`.
+* `IsDedekindDomain.FiniteAdeleRing.unitsProj_unitsOfAdicCompletion_div_star_of_ne`,
+  `IsDedekindDomain.FiniteAdeleRing.unitsOfAdicCompletion_div_star_mem_sIntegralUnits`,
+  `IsDedekindDomain.FiniteAdeleRing.unitsOfAdicCompletion_div_star_mem_integralUnits`: for
+  `x ∈ E_vˣ` embedded as the finite idele `ι_v(x)` concentrated at `v`, the norm-one idele
+  `ι_v(x) / star ι_v(x)` has component `1` away from `v` and `conj v`, and is an integral unit
+  when `x` is a unit.
 * `IsDedekindDomain.finiteAdeleExtension_star`: extension of finite adeles commutes with star.
 * `RingEquiv.finiteAdeleEquiv_star`: transport of finite adeles along an
   isomorphism of CM fields commutes with conjugation.
@@ -89,6 +95,10 @@ infinite adeles only needs `E` to be an algebraic CM field.
   `Matrix.map_star_infiniteAdeleToComplex`: read in `ℂ` at an infinite place
   (`TauCeti.infiniteAdeleToComplex`), conjugation of infinite adeles and of matrices over them is
   complex conjugation.
+* `TauCeti.CMType.completionEmbedding_star_apply`, `TauCeti.CMType.infiniteAdeleToComplex_star`:
+  read in `ℂ` through the embedding `Φ_w` of a CM type `Φ` above `w`
+  (`TauCeti.CMType.infiniteAdeleToComplex`), conjugation of infinite adeles is complex
+  conjugation.
 * `NumberField.InfiniteAdeleRing.norm_apply_le_one_of_star_dotProduct_self_eq_one`: the entries
   of a vector `u` over the infinite adeles with `u* u = 1` have norm at most one at every place.
 
@@ -249,6 +259,18 @@ theorem star_mem_integralUnits_iff {a : (𝔸ᶠ[E])ˣ} :
   simp only [mem_integralUnits_iff_val_mem_and_inv_mem, Units.coe_star, Units.coe_star_inv,
     star_mem_integralAdeles_iff]
 
+/-- Complex conjugation restricts to the subgroup of integral finite ideles. -/
+instance instStarMulIntegralUnits : StarMul (integralUnits (𝓞 E) E) where
+  star a := ⟨star a.val, star_mem_integralUnits_iff.mpr a.property⟩
+  star_involutive a := Subtype.ext (star_star a.val)
+  star_mul a b := Subtype.ext (star_mul a.val b.val)
+
+/-- The inclusion of integral finite ideles commutes with conjugation. -/
+@[simp, norm_cast]
+theorem coe_star_integralUnits (a : integralUnits (𝓞 E) E) :
+    ((star a : integralUnits (𝓞 E) E) : (𝔸ᶠ[E])ˣ) = star (a : (𝔸ᶠ[E])ˣ) := by
+  rfl
+
 open scoped nonZeroDivisors in
 /-- Conjugating a field element and a finite idele preserves membership in the idele's fractional
 ideal. -/
@@ -333,6 +355,34 @@ theorem unitsProj_star_eq_one_iff
   rw [HeightOneSpectrum.conjPlace_conjPlace] at hv
   exact hv
 
+/-- The finite idele `ι_v(x) / star ι_v(x)` has component `1` at every place other than `v` and
+`conj v`. -/
+@[simp]
+theorem unitsProj_unitsOfAdicCompletion_div_star_of_ne {v w : HeightOneSpectrum (𝓞 E)}
+    (hv : w ≠ v) (hc : w ≠ v.conjPlace) (x : (v.adicCompletion E)ˣ) :
+    unitsProj E w (unitsOfAdicCompletion E v x / star (unitsOfAdicCompletion E v x)) = 1 := by
+  have hc' : w.conjPlace ≠ v := fun h ↦ hc (by rw [← h, HeightOneSpectrum.conjPlace_conjPlace])
+  rw [map_div, unitsProj_unitsOfAdicCompletion_of_ne hv,
+    unitsProj_star_eq_one_iff.mpr (unitsProj_unitsOfAdicCompletion_of_ne hc' x), div_one]
+
+/-- The finite idele `ι_v(x) / star ι_v(x)` is a unit off `{v, conj v}`. -/
+theorem unitsOfAdicCompletion_div_star_mem_sIntegralUnits {v : HeightOneSpectrum (𝓞 E)}
+    (x : (v.adicCompletion E)ˣ) :
+    unitsOfAdicCompletion E v x / star (unitsOfAdicCompletion E v x) ∈
+      sIntegralUnits (𝓞 E) E {v, v.conjPlace} := by
+  refine mem_sIntegralUnits_iff.mpr fun w hw ↦ ?_
+  rw [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hw
+  rw [← coe_unitsProj_apply, unitsProj_unitsOfAdicCompletion_div_star_of_ne hw.1 hw.2,
+    Units.val_one, map_one]
+
+/-- If `x ∈ E_vˣ` is a unit of the valuation ring, the finite idele `ι_v(x) / star ι_v(x)` is an
+everywhere-integral unit. -/
+theorem unitsOfAdicCompletion_div_star_mem_integralUnits {v : HeightOneSpectrum (𝓞 E)}
+    {x : (v.adicCompletion E)ˣ} (hx : Valued.v (x : v.adicCompletion E) = 1) :
+    unitsOfAdicCompletion E v x / star (unitsOfAdicCompletion E v x) ∈ integralUnits (𝓞 E) E :=
+  have h := unitsOfAdicCompletion_mem_integralUnits_iff.mpr hx
+  div_mem h (star_mem_integralUnits_iff.mpr h)
+
 /-- The diagonal embedding of a CM field in its finite adeles commutes with conjugation. As
 `star_eq_complexConj` makes `complexConj E` the `simp` normal form of conjugation on `E` and
 `finiteAdeleConj_apply` makes `star` the normal form on the finite adeles, this is the `simp`
@@ -350,11 +400,8 @@ conjugation of `TauCeti.GlobalNumberFields.finiteAdeleEquiv_indicatorOne`. -/
 theorem star_indicatorOne (S : Set (HeightOneSpectrum (𝓞 E))) :
     star (indicatorOne (K := E) S) = indicatorOne (HeightOneSpectrum.conjPlace ⁻¹' S) := by
   -- The bijection of places induced by complex conjugation is `conjPlace`, an involution.
-  have h : ⇑(HeightOneSpectrum.equivOfRingEquiv
-      (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv)) = HeightOneSpectrum.conjPlace :=
-    funext fun w ↦ HeightOneSpectrum.eq_conjPlace_iff.2
-      ((complexConj E).toRingEquiv.valuation_equivOfRingEquiv w)
-  rw [← finiteAdeleConj_apply, finiteAdeleConj_def, finiteAdeleEquiv_indicatorOne, h,
+  rw [← finiteAdeleConj_apply, finiteAdeleConj_def, finiteAdeleEquiv_indicatorOne,
+    HeightOneSpectrum.coe_equivOfRingEquiv_complexConj,
     Function.Involutive.image_eq_preimage_symm HeightOneSpectrum.conjPlace_conjPlace]
 
 end IsDedekindDomain.FiniteAdeleRing
@@ -649,5 +696,32 @@ theorem completionEmbedding_star_apply (a : InfiniteAdeleRing E) (w : InfinitePl
   rw [CMType.completionEmbedding_def]
   split_ifs <;> simp [InfiniteAdeleRing.extensionEmbedding_star_apply]
 
+/-- The ring homomorphism `E_∞ → ℂ`, `a ↦ Φ_w(a_w)`: the component of an infinite adele at the
+infinite place `w`, read in `ℂ` through the embedding `Φ_w` of `Φ` above `w`. Unlike
+`TauCeti.infiniteAdeleToComplex`, which reads `a_w` through the embedding attached to `w`, this
+uses the embedding chosen by `Φ`; the two differ by complex conjugation at the places where that
+embedding is not in `Φ`. -/
+def infiniteAdeleToComplex (w : InfinitePlace E) : InfiniteAdeleRing E →+* ℂ :=
+  (Φ.completionEmbedding w).comp (Pi.evalRingHom _ w)
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+@[simp]
+theorem infiniteAdeleToComplex_apply (w : InfinitePlace E) (a : InfiniteAdeleRing E) :
+    Φ.infiniteAdeleToComplex w a = Φ.completionEmbedding w (a w) := by
+  rw [infiniteAdeleToComplex, RingHom.comp_apply, Pi.evalRingHom_apply]
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- The map `a ↦ Φ_w(a_w)` is continuous. -/
+@[fun_prop, continuity]
+theorem continuous_infiniteAdeleToComplex (w : InfinitePlace E) :
+    Continuous (Φ.infiniteAdeleToComplex w) := by
+  simp only [funext (Φ.infiniteAdeleToComplex_apply w)]
+  exact (Φ.continuous_completionEmbedding w).comp (continuous_apply w)
+
+/-- `a ↦ Φ_w(a_w)` turns the conjugation of `E_∞` into complex conjugation. -/
+theorem infiniteAdeleToComplex_star (w : InfinitePlace E) (a : InfiniteAdeleRing E) :
+    Φ.infiniteAdeleToComplex w (star a) = star (Φ.infiniteAdeleToComplex w a) := by
+  rw [infiniteAdeleToComplex_apply, infiniteAdeleToComplex_apply, completionEmbedding_star_apply,
+    starRingEnd_apply]
 
 end TauCeti.CMType
