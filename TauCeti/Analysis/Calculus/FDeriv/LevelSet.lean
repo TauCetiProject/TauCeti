@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
-import Mathlib.Analysis.Calculus.LocalExtr.LineDeriv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.FDeriv.Basic
+import TauCeti.Analysis.Calculus.LocalExtr.Touching
 import TauCeti.Topology.Order.LocalExtr
 
 /-!
@@ -30,36 +30,31 @@ band, so one of its levels inside the band is open and closed.
 
 public section
 
-open Set
+open Set TauCeti
 
-namespace TauCeti
+section Superlevel
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E]
   [ContinuousSMul ℝ E] {u : E → ℝ} {t : ℝ}
 
 /-- The closure of a strict superlevel set is the non-strict superlevel set if `{x | t ≤ u x}` is
 closed and the derivative is nonzero everywhere on the level `{x | u x = t}`. -/
-theorem closure_setOf_lt_eq_of_fderiv_ne_zero (hclosed : IsClosed {x | t ≤ u x})
+theorem IsClosed.closure_setOf_lt_eq_of_fderiv_ne_zero (hclosed : IsClosed {x | t ≤ u x})
     (hreg : ∀ x, u x = t → fderiv ℝ u x ≠ 0) :
     closure {x | t < u x} = {x | t ≤ u x} := by
   refine closure_setOf_lt_eq_iff.2 ⟨hclosed, fun x hx hmax ↦ hreg x hx ?_⟩
-  have hd := (differentiableAt_of_fderiv_ne_zero (hreg x hx)).hasFDerivAt
-  ext v
-  -- Restrict to the line through x in direction v and apply Fermat's theorem there.
-  apply hmax.hasLineDerivAt_eq_zero (b := v)
-  rw [hasLineDerivAt_iff_tendsto_slope_zero]
-  simpa only [inv_inv] using hd.lim v (c := fun r : ℝ ↦ r⁻¹) tendsto_norm_inv_nhdsNE_zero_atTop
+  exact hmax.hasFDerivAt_eq_zero' (differentiableAt_of_fderiv_ne_zero (hreg x hx)).hasFDerivAt
 
 /-- The frontier of a strict superlevel set is its level set if `{x | t < u x}` is open,
 `{x | t ≤ u x}` is closed, and the derivative is nonzero everywhere on the level
 `{x | u x = t}`. -/
-theorem frontier_setOf_lt_eq_of_fderiv_ne_zero (hopen : IsOpen {x | t < u x})
+theorem IsOpen.frontier_setOf_lt_eq_of_fderiv_ne_zero (hopen : IsOpen {x | t < u x})
     (hclosed : IsClosed {x | t ≤ u x}) (hreg : ∀ x, u x = t → fderiv ℝ u x ≠ 0) :
     frontier {x | t < u x} = {x | u x = t} := by
   rw [frontier_setOf_lt_eq_iff, ← closure_setOf_lt_eq_iff]
-  exact ⟨hopen, closure_setOf_lt_eq_of_fderiv_ne_zero hclosed hreg⟩
+  exact ⟨hopen, hclosed.closure_setOf_lt_eq_of_fderiv_ne_zero hreg⟩
 
-end TauCeti
+end Superlevel
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {u : E → ℝ}
 
