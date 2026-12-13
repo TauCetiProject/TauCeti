@@ -95,10 +95,12 @@ theorem facetGraphEmbedding_apply {C : Finset (Finset α)} {k : ℕ} (hC : ∀ X
 of `d`-element sets: at least `(d - 1) * ℓ + d` of them occur along a shortest walk of length
 `ℓ`, since consecutive facets share one of them and facets two or more steps apart share none. -/
 private theorem sub_one_mul_length_add_le_card_biUnion {C : Finset (Finset α)} {d : ℕ}
-    (hd : 0 < d) (hcard : ∀ X ∈ C, #X = d) {u v : C} (p : C.facetGraph.Walk u v)
+    (hcard : ∀ X ∈ C, #X = d) {u v : C} (p : C.facetGraph.Walk u v)
     (hp : p.length = C.facetGraph.dist u v) :
     (d - 1) * p.length + d ≤
       #(p.support.toFinset.biUnion fun X : C ↦ (X : Finset α).powersetCard (d - 1)) := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simp
   have hP (X : C) : #((X : Finset α).powersetCard (d - 1)) = d := by
     rw [card_powersetCard, hcard X X.property, Nat.choose_symm hd, Nat.choose_one_right]
   induction p with
@@ -149,11 +151,9 @@ is assumed: for members in different components the distance is `0`, and the bou
 theorem sub_one_mul_facetGraph_dist_add_le_choose {V : Finset α} {d : ℕ} {C : Finset (Finset α)}
     (hcard : ∀ X ∈ C, #X = d) (hV : ∀ X ∈ C, X ⊆ V) (X Y : C) :
     (d - 1) * C.facetGraph.dist X Y + d ≤ (#V).choose (d - 1) := by
-  rcases Nat.eq_zero_or_pos d with rfl | hd
-  · simp
   have key {u v : C} (p : C.facetGraph.Walk u v) (hp : p.length = C.facetGraph.dist u v) :
       (d - 1) * p.length + d ≤ (#V).choose (d - 1) := by
-    refine (sub_one_mul_length_add_le_card_biUnion hd hcard p hp).trans ?_
+    refine (sub_one_mul_length_add_le_card_biUnion hcard p hp).trans ?_
     rw [← card_powersetCard]
     exact card_le_card (biUnion_subset.2 fun w _ ↦ powersetCard_mono (hV w w.property))
   by_cases hr : C.facetGraph.Reachable X Y
