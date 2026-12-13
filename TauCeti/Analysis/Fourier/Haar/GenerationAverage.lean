@@ -211,12 +211,11 @@ theorem integrableOn_haarShiftGeneration_dilate {k : ℝ → ℝ} {f : ℝ → X
   have hfr : LocallyIntegrable (fun y ↦ f (r * y)) := hf.comp_smul hr.ne'
   have hi : IntervalIntegrable (fun a ↦ haarShiftGeneration k (fun y ↦ f (r * y)) a (x / r))
       volume (b / r) ((b + r) / r) := by
-    rw [show (b + r) / r = b / r + 1 by field_simp,
+    rw [add_div, div_self hr.ne',
       intervalIntegrable_iff_integrableOn_Ico_of_le (by linarith : b / r ≤ b / r + 1)]
     exact integrableOn_haarShiftGeneration hk hM hks hfr _ _
   have hd := hi.comp_mul_right (c := r⁻¹)
-  rw [show b / r / r⁻¹ = b by field_simp,
-    show (b + r) / r / r⁻¹ = b + r by field_simp] at hd
+  simp only [div_inv_eq_mul, div_mul_cancel₀ _ hr.ne'] at hd
   apply (intervalIntegrable_iff_integrableOn_Ico_of_le (by linarith : b ≤ b + r)).mp
   simpa only [div_eq_mul_inv] using hd
 
@@ -230,7 +229,7 @@ theorem haarShiftTerm_dilate (k : ℝ → ℝ) (f : ℝ → X) {r : ℝ} (hr : 0
   have heq : (fun y ↦ haarStep (y - a / r) • f (r * y)) =
       (fun y ↦ haarStep ((r * y - a) / r) • f (r * y)) := by
     ext y
-    rw [show (r * y - a) / r = y - a / r by field_simp]
+    rw [sub_div, mul_div_cancel_left₀ _ hr.ne']
   rw [heq, Measure.integral_comp_mul_left
     (fun y ↦ haarStep ((y - a) / r) • f y) r, abs_of_pos (inv_pos.mpr hr)]
 
@@ -274,7 +273,7 @@ theorem integral_haarShiftGeneration_dilate {k : ℝ → ℝ} {f : ℝ → X} {M
   have heq : (fun y ↦ shiftCorrelation k (x / r - y) • f (r * y)) =
       (fun y ↦ shiftCorrelation k ((x - r * y) / r) • f (r * y)) := by
     ext y
-    rw [show (x - r * y) / r = x / r - y by field_simp]
+    rw [sub_div, mul_div_cancel_left₀ _ hr.ne']
   rw [heq]
   simpa only [abs_of_pos (inv_pos.mpr hr)] using
     Measure.integral_comp_mul_left (fun y ↦ shiftCorrelation k ((x - y) / r) • f y) r
