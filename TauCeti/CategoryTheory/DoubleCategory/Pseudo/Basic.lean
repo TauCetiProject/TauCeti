@@ -905,6 +905,13 @@ theorem LooseHom.comp_def {a b : D} {m n p : LooseHom a b} (α : m ⟶ n) (β : 
     α ≫ β = vcomp α β (Category.id_comp _) (Category.id_comp _) :=
   Globular.comp_def α β
 
+/-- Composition in `LooseHom a b` is `Globular.comp`. -/
+-- Not `@[simp]`: `LooseHom.comp_def` already simplifies `α ≫ β` to `vcomp`.
+theorem LooseHom.comp_eq_globularComp {a b : D} {m n p : LooseHom a b}
+    (α : m ⟶ n) (β : n ⟶ p) :
+    α ≫ β = Globular.comp α β :=
+  (rfl)
+
 /-- Transport the globular hom-category along equalities of its two endpoints. -/
 -- Exposed so `(LooseHom.castFunctor ha hb).obj m` reduces definitionally to `m.cast ha hb` in
 -- morphism types (such as `castFunctor_map`, `globularOfEqToHom_naturality`,

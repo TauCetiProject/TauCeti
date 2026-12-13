@@ -58,9 +58,8 @@ noncomputable def restrictFunctorCompIso {a' a c b' b d : D}
   NatIso.ofComponents (fun n => (restrictCompIso h f n k g).toIso)
     (fun {n n'} α => by
       simp only [restrictFunctor_map, Functor.comp_map, GlobularIso.toIso_hom]
-      exact (LooseHom.comp_def _ _).trans ((Globular.comp_def _ _).symm.trans
-        ((restrictCompIso_naturality h f k g α).trans
-          ((Globular.comp_def _ _).trans (LooseHom.comp_def _ _).symm))))
+      exact (LooseHom.comp_eq_globularComp _ _).trans
+        ((restrictCompIso_naturality h f k g α).trans (LooseHom.comp_eq_globularComp _ _).symm))
 
 @[simp]
 theorem restrictFunctorCompIso_hom_app {a' a c b' b d : D}
@@ -220,17 +219,12 @@ private theorem restrictPseudofunctor_assoc {R S T U : (D × D)ᵒᵖ}
   have h2 := restrictFunctorCompIso'_rfl_hom_app h.unop g.unop (restrict f.unop.1 n f.unop.2)
   have h3 := restrictFunctorCompIso'_rfl_hom_app h.unop (f ≫ g).unop n
   have h4 := restrictFunctorCompIso'_rfl_hom_app g.unop f.unop n
-  refine (congrArg₂ (· ≫ ·) h1 h2).trans ?_
-  refine (Category.assoc _ _ _).trans ?_
-  refine ((LooseHom.comp_def _ _).trans
-    ((Globular.comp_def _ _).symm.trans
-      (congrArg (Globular.comp _)
-        ((LooseHom.comp_def _ _).trans (Globular.comp_def _ _).symm)))).trans ?_
-  refine (restrictCompIso_assoc_hom h.unop.1 g.unop.1 f.unop.1
-    h.unop.2 g.unop.2 f.unop.2 n).symm.trans ?_
-  refine ((Globular.comp_def _ _).trans (LooseHom.comp_def _ _).symm).trans ?_
-  exact Eq.symm (congrArg₂ (· ≫ ·) h3
-    ((restrictFunctor_map h.unop.1 h.unop.2 _).trans (congrArg _ h4)))
+  refine (congrArg₂ (· ≫ ·) h1 h2).trans ((Category.assoc _ _ _).trans ?_)
+  refine Eq.trans ?_ (Eq.symm (congrArg₂ (· ≫ ·) h3
+    ((restrictFunctor_map h.unop.1 h.unop.2 _).trans (congrArg _ h4))))
+  simp only [LooseHom.comp_eq_globularComp]
+  exact (restrictCompIso_assoc_hom h.unop.1 g.unop.1 f.unop.1
+    h.unop.2 g.unop.2 f.unop.2 n).symm
 
 private theorem restrictPseudofunctor_leftUnitality {R S : (D × D)ᵒᵖ} (f : R ⟶ S)
     (hf : 𝟙 R ≫ f = f) (n : LooseHom R.unop.1 R.unop.2) :
@@ -239,16 +233,12 @@ private theorem restrictPseudofunctor_leftUnitality {R S : (D × D)ᵒᵖ} (f : 
     𝟙 ((restrictFunctor f.unop.1 f.unop.2).obj n) := by
   have h1 := restrictFunctorCompIso'_hom_app_eq f.unop (𝟙 R).unop f.unop
     (congrArg Quiver.Hom.unop hf) n
-  have h2 :
-      (restrictFunctor f.unop.1 f.unop.2).map ((restrictFunctorIdIso R.unop.1 R.unop.2).hom.app n) =
-        restrictMap f.unop.1 f.unop.2 (restrictCell (𝟙 R.unop.1) n (𝟙 R.unop.2)) := by
-    rw [restrictFunctor_map, restrictFunctorIdIso_hom_app]
-    rfl
+  have h2 := (restrictFunctor_map f.unop.1 f.unop.2 _).trans
+    (congrArg _ (restrictFunctorIdIso_hom_app R.unop.1 R.unop.2 n))
   refine (congrArg₂ (· ≫ ·) h1 h2).trans ?_
   refine (Category.assoc _ _ _).trans ?_
-  refine (congrArg (_ ≫ ·) ((LooseHom.comp_def _ _).trans
-    ((Globular.comp_def _ _).symm.trans
-      (restrictCompIso_comp_id_hom f.unop.1 f.unop.2 n)))).trans ?_
+  refine (congrArg (_ ≫ ·) ((LooseHom.comp_eq_globularComp _ _).trans
+    (restrictCompIso_comp_id_hom f.unop.1 f.unop.2 n))).trans ?_
   exact (eqToHom_trans _ _).trans (eqToHom_refl _ rfl)
 
 private theorem restrictPseudofunctor_rightUnitality {R S : (D × D)ᵒᵖ} (f : R ⟶ S)
@@ -258,15 +248,11 @@ private theorem restrictPseudofunctor_rightUnitality {R S : (D × D)ᵒᵖ} (f :
     𝟙 ((restrictFunctor f.unop.1 f.unop.2).obj n) := by
   have h1 := restrictFunctorCompIso'_hom_app_eq (𝟙 S).unop f.unop f.unop
     (congrArg Quiver.Hom.unop hf) n
-  have h2 :
-      (restrictFunctorIdIso S.unop.1 S.unop.2).hom.app ((restrictFunctor f.unop.1 f.unop.2).obj n) =
-        restrictCell (𝟙 S.unop.1) (restrict f.unop.1 n f.unop.2) (𝟙 S.unop.2) :=
-    restrictFunctorIdIso_hom_app S.unop.1 S.unop.2 (restrict f.unop.1 n f.unop.2)
+  have h2 := restrictFunctorIdIso_hom_app S.unop.1 S.unop.2 (restrict f.unop.1 n f.unop.2)
   refine (congrArg₂ (· ≫ ·) h1 h2).trans ?_
   refine (Category.assoc _ _ _).trans ?_
-  refine (congrArg (_ ≫ ·) ((LooseHom.comp_def _ _).trans
-    ((Globular.comp_def _ _).symm.trans
-      (restrictCompIso_id_comp_hom f.unop.1 f.unop.2 n)))).trans ?_
+  refine (congrArg (_ ≫ ·) ((LooseHom.comp_eq_globularComp _ _).trans
+    (restrictCompIso_id_comp_hom f.unop.1 f.unop.2 n))).trans ?_
   exact (eqToHom_trans _ _).trans (eqToHom_refl _ rfl)
 
 variable (D) in
@@ -419,10 +405,8 @@ theorem restrictCommSqIso_hom_app_vcomp {a' a c' c b' b d' d : D}
           (restrictCompIso f u n g v).hom) := by
     rw [restrictCommSqIso_hom_app, restrictFunctorCompIso_inv_app, restrictFunctorCompIso_hom_app,
       GlobularIso.toIso_inv, GlobularIso.toIso_hom]
-    exact (LooseHom.comp_def _ _).trans
-      ((Globular.comp_def _ _).symm.trans
-        (congrArg (Globular.comp (restrictCompIso h p n k q).inv)
-          ((LooseHom.comp_def _ _).trans (Globular.comp_def _ _).symm)))
+    exact (LooseHom.comp_eq_globularComp _ _).trans
+      (congrArg (Globular.comp _) (LooseHom.comp_eq_globularComp _ _))
   exact (congrArg (vcomp · _ (Category.id_comp _) (Category.id_comp _)) hhom).trans
     (restrictCompIso_inv_vcomp_eqToHom_vcomp_hom_vcomp s t n)
 
@@ -437,15 +421,10 @@ theorem restrictCommSqIso_inv_app_vcomp {a' a c' c b' b d' d : D}
         (Category.id_comp _) (Category.id_comp _) =
       (vcomp (restrictCell f (restrict u n v) g) (restrictCell u n v) rfl rfl).cast
         s.w.symm t.w.symm := by
-  have heq : (restrictCommSqIso s t).inv.app n =
-      (restrictCommSqIso (⟨s.w.symm⟩ : CommSq f h u p)
-        (⟨t.w.symm⟩ : CommSq g k v q)).hom.app n :=
-    (restrictCommSqIso_inv_app s t n).trans
-      (restrictCommSqIso_hom_app (⟨s.w.symm⟩ : CommSq f h u p)
-        (⟨t.w.symm⟩ : CommSq g k v q) n).symm
-  rw [heq]
-  exact restrictCommSqIso_hom_app_vcomp (⟨s.w.symm⟩ : CommSq f h u p)
-    (⟨t.w.symm⟩ : CommSq g k v q) n
+  let s' : CommSq f h u p := ⟨s.w.symm⟩
+  let t' : CommSq g k v q := ⟨t.w.symm⟩
+  rw [(restrictCommSqIso_inv_app s t n).trans (restrictCommSqIso_hom_app s' t' n).symm]
+  exact restrictCommSqIso_hom_app_vcomp s' t' n
 
 end RestrictionPseudofunctor
 
@@ -459,9 +438,8 @@ noncomputable def extendFunctorCompIso {a c e b d e' : D}
   NatIso.ofComponents (fun m => (extendCompIso f h m g k).toIso)
     (fun {m m'} α => by
       simp only [extendFunctor_map, Functor.comp_map, GlobularIso.toIso_hom]
-      exact (LooseHom.comp_def _ _).trans ((Globular.comp_def _ _).symm.trans
-        ((extendCompIso_naturality f h g k α).trans
-          ((Globular.comp_def _ _).trans (LooseHom.comp_def _ _).symm))))
+      exact (LooseHom.comp_eq_globularComp _ _).trans
+        ((extendCompIso_naturality f h g k α).trans (LooseHom.comp_eq_globularComp _ _).symm))
 
 @[simp]
 theorem extendFunctorCompIso_hom_app {a c e b d e' : D}
@@ -619,13 +597,9 @@ private theorem extendPseudofunctor_assoc {R S T U : D × D}
   have h3 := extendFunctorCompIso'_hom_app_eq f (g ≫ h) ((f ≫ g) ≫ h) hfgh' m
   have h4 := extendFunctorCompIso'_rfl_hom_app g h (extend f.1 m f.2)
   refine (congrArg₂ (· ≫ ·) h1 ((extendFunctor_map h.1 h.2 _).trans (congrArg _ h2))).trans ?_
-  refine ((LooseHom.comp_def _ _).trans (Globular.comp_def _ _).symm).trans ?_
-  refine (extendCompIso_assoc_hom f.1 g.1 h.1 f.2 g.2 h.2 m).trans ?_
-  refine (congrArg (Globular.comp _)
-    ((Globular.comp_def _ _).trans (LooseHom.comp_def _ _).symm)).trans ?_
-  refine ((Globular.comp_def _ _).trans (LooseHom.comp_def _ _).symm).trans ?_
-  refine (Category.assoc _ _ _).symm.trans ?_
-  exact Eq.symm (congrArg₂ (· ≫ ·) h3 h4)
+  refine Eq.trans ?_ ((Category.assoc _ _ _).symm.trans (Eq.symm (congrArg₂ (· ≫ ·) h3 h4)))
+  simp only [LooseHom.comp_eq_globularComp]
+  exact extendCompIso_assoc_hom f.1 g.1 h.1 f.2 g.2 h.2 m
 
 private theorem extendPseudofunctor_leftUnitality {R S : D × D} (f : R ⟶ S) (hf : 𝟙 R ≫ f = f)
     (m : LooseHom R.1 R.2) :
@@ -640,9 +614,8 @@ private theorem extendPseudofunctor_leftUnitality {R S : D × D} (f : R ⟶ S) (
   rw [extendFunctorIdIso_inv_app] at h2
   refine (congrArg₂ (· ≫ ·) h1 h2).trans ?_
   refine (Category.assoc _ _ _).trans ?_
-  refine (congrArg (_ ≫ ·) ((LooseHom.comp_def _ _).trans
-    ((Globular.comp_def _ _).symm.trans
-      (extendCompIso_id_comp_hom f.1 f.2 m)))).trans ?_
+  refine (congrArg (_ ≫ ·) ((LooseHom.comp_eq_globularComp _ _).trans
+    (extendCompIso_id_comp_hom f.1 f.2 m))).trans ?_
   exact (eqToHom_trans _ _).trans (eqToHom_refl _ rfl)
 
 private theorem extendPseudofunctor_rightUnitality {R S : D × D} (f : R ⟶ S) (hf : f ≫ 𝟙 S = f)
@@ -658,9 +631,8 @@ private theorem extendPseudofunctor_rightUnitality {R S : D × D} (f : R ⟶ S) 
   rw [extendFunctorIdIso_inv_app] at h2
   refine (congrArg₂ (· ≫ ·) h1 h2).trans ?_
   refine (Category.assoc _ _ _).trans ?_
-  refine (congrArg (_ ≫ ·) ((LooseHom.comp_def _ _).trans
-    ((Globular.comp_def _ _).symm.trans
-      (extendCompIso_comp_id_hom f.1 f.2 m)))).trans ?_
+  refine (congrArg (_ ≫ ·) ((LooseHom.comp_eq_globularComp _ _).trans
+    (extendCompIso_comp_id_hom f.1 f.2 m))).trans ?_
   exact (eqToHom_trans _ _).trans (eqToHom_refl _ rfl)
 
 variable (D) in
@@ -808,10 +780,8 @@ theorem extendCell_vcomp_extendCommSqIso_hom_app {a' a c' c b' b d' d : D}
           (extendCompIso f u m g v).hom) := by
     rw [extendCommSqIso_hom_app, extendFunctorCompIso_inv_app, extendFunctorCompIso_hom_app,
       GlobularIso.toIso_inv, GlobularIso.toIso_hom]
-    exact (LooseHom.comp_def _ _).trans
-      ((Globular.comp_def _ _).symm.trans
-        (congrArg (Globular.comp (extendCompIso h p m k q).inv)
-          ((LooseHom.comp_def _ _).trans (Globular.comp_def _ _).symm)))
+    exact (LooseHom.comp_eq_globularComp _ _).trans
+      (congrArg (Globular.comp _) (LooseHom.comp_eq_globularComp _ _))
   exact (congrArg (vcomp _ · (Category.comp_id _) (Category.comp_id _)) hhom).trans
     (extendCell_vcomp_extendCompIso_inv_vcomp_eqToHom_vcomp_hom s t m)
 
@@ -824,15 +794,10 @@ theorem extendCell_vcomp_extendCommSqIso_inv_app {a' a c' c b' b d' d : D}
     vcomp (vcomp (extendCell f m g) (extendCell u (extend f m g) v) rfl rfl)
         ((extendCommSqIso s t).inv.app m) (Category.comp_id _) (Category.comp_id _) =
       (vcomp (extendCell h m k) (extendCell p (extend h m k) q) rfl rfl).cast s.w t.w := by
-  have heq : (extendCommSqIso s t).inv.app m =
-      (extendCommSqIso (⟨s.w.symm⟩ : CommSq f h u p)
-        (⟨t.w.symm⟩ : CommSq g k v q)).hom.app m :=
-    (extendCommSqIso_inv_app s t m).trans
-      (extendCommSqIso_hom_app (⟨s.w.symm⟩ : CommSq f h u p)
-        (⟨t.w.symm⟩ : CommSq g k v q) m).symm
-  rw [heq]
-  exact extendCell_vcomp_extendCommSqIso_hom_app (⟨s.w.symm⟩ : CommSq f h u p)
-    (⟨t.w.symm⟩ : CommSq g k v q) m
+  let s' : CommSq f h u p := ⟨s.w.symm⟩
+  let t' : CommSq g k v q := ⟨t.w.symm⟩
+  rw [(extendCommSqIso_inv_app s t m).trans (extendCommSqIso_hom_app s' t' m).symm]
+  exact extendCell_vcomp_extendCommSqIso_hom_app s' t' m
 
 end ExtensionPseudofunctor
 
@@ -932,6 +897,26 @@ private noncomputable def restrictLiftApp (R : LocallyDiscrete (D × D)ᵒᵖ) :
   (ULiftHom.down.{x, max w u, v} ⋙ ULift.downFunctor.{x, w, u} ⋙
     looseHomToFiber R.as.unop.1 R.as.unop.2).toCatHom
 
+private theorem restrictLiftApp_obj_map {R S : LocallyDiscrete (D × D)ᵒᵖ} (f : R ⟶ S)
+    (X : (restrictPseudofunctorLift D).obj R) :
+    (restrictLiftApp (D := D) S).toFunctor.obj
+        (((restrictPseudofunctorLift D).map f).toFunctor.obj X) =
+      ((srcTgtCleavage (D := D)).pseudofunctor.map f).toFunctor.obj
+        ((restrictLiftApp (D := D) R).toFunctor.obj X) := by
+  rcases R with ⟨⟨⟨c, d⟩⟩⟩; rcases S with ⟨⟨⟨a, b⟩⟩⟩
+  rw [Functor.Cleavage.pseudofunctor_map, restrictPseudofunctorLift_map_toFunctor]
+  -- `ULiftHom`/`ULift` round-trip and `pullback.obj` reduce definitionally to `srcTgtCleavage.obj`.
+  exact (srcTgtCleavage_obj f.as.unop.1 f.as.unop.2 _).symm
+
+private theorem restrictLiftApp_map_up (R : LocallyDiscrete (D × D)ᵒᵖ)
+    {m n : LooseHom R.as.unop.1 R.as.unop.2} (α : m ⟶ n) :
+    (restrictLiftApp (D := D) R).toFunctor.map
+        ((ULiftHom.up (C := ULift.{u} (LooseHom R.as.unop.1 R.as.unop.2))).map
+          (ULift.upFunctor.{x, w, u}.map α)) =
+      (looseHomToFiber R.as.unop.1 R.as.unop.2).map α :=
+  -- `ULiftHom.down ∘ ULiftHom.up` and `ULift.downFunctor ∘ ULift.upFunctor` cancel definitionally.
+  rfl
+
 private theorem restrictPseudofunctorLift_map_toFiber {R S : LocallyDiscrete (D × D)ᵒᵖ}
     (f : R ⟶ S) {X Y : (restrictPseudofunctorLift D).obj R} (α : X ⟶ Y) :
     (restrictLiftApp (D := D) S).toFunctor.map
@@ -958,15 +943,13 @@ private theorem restrictPseudofunctorLift_mapId_toFiber
   have hrhs :
       (restrictLiftApp (D := D) ⟨Opposite.op (a, b)⟩).toFunctor.map
           (((restrictPseudofunctorLift D).mapId ⟨Opposite.op (a, b)⟩).hom.toNatTrans.app X) =
-        (looseHomToFiber a b).map ((restrictFunctorIdIso a b).hom.app n) := by
-    have hinner :
-        ((restrictPseudofunctorLift D).mapId ⟨Opposite.op (a, b)⟩).hom.toNatTrans.app X =
-          ULiftHom.up.map (ULift.upFunctor.map ((restrictFunctorIdIso a b).hom.app n)) :=
-      (Cat.comp_uliftPseudofunctor_mapId_hom_toNatTrans_app
+        (looseHomToFiber a b).map ((restrictFunctorIdIso a b).hom.app n) :=
+    (congrArg (restrictLiftApp (D := D) ⟨Opposite.op (a, b)⟩).toFunctor.map
+      ((Cat.comp_uliftPseudofunctor_mapId_hom_toNatTrans_app
           (restrictPseudofunctor D) ⟨Opposite.op (a, b)⟩ X).trans
         (congrArg (fun α => ULiftHom.up.map (ULift.upFunctor.map α))
-          (restrictPseudofunctor_mapId_hom_toNatTrans_app ⟨Opposite.op (a, b)⟩ n))
-    exact (congrArg (restrictLiftApp (D := D) ⟨Opposite.op (a, b)⟩).toFunctor.map hinner).trans rfl
+          (restrictPseudofunctor_mapId_hom_toNatTrans_app ⟨Opposite.op (a, b)⟩ n)))).trans
+      (restrictLiftApp_map_up ⟨Opposite.op (a, b)⟩ _)
   exact hlhs.trans hrhs.symm
 
 private theorem restrictPseudofunctorLift_mapComp_toFiber
@@ -990,17 +973,13 @@ private theorem restrictPseudofunctorLift_mapComp_toFiber
       (restrictLiftApp (D := D) ⟨Opposite.op (a, b)⟩).toFunctor.map
           (((restrictPseudofunctorLift D).mapComp f g).hom.toNatTrans.app X) =
         (looseHomToFiber a b).map
-          ((restrictFunctorCompIso g.as.unop.1 f.as.unop.1 g.as.unop.2 f.as.unop.2).hom.app n) := by
-    have hinner :
-        ((restrictPseudofunctorLift D).mapComp f g).hom.toNatTrans.app X =
-          ULiftHom.up.map (ULift.upFunctor.map
-            ((restrictFunctorCompIso g.as.unop.1 f.as.unop.1 g.as.unop.2 f.as.unop.2).hom.app
-              n)) :=
-      (Cat.comp_uliftPseudofunctor_mapComp_hom_toNatTrans_app
+          ((restrictFunctorCompIso g.as.unop.1 f.as.unop.1 g.as.unop.2 f.as.unop.2).hom.app n) :=
+    (congrArg (restrictLiftApp (D := D) ⟨Opposite.op (a, b)⟩).toFunctor.map
+      ((Cat.comp_uliftPseudofunctor_mapComp_hom_toNatTrans_app
           (restrictPseudofunctor D) f g X).trans
         (congrArg (fun α => ULiftHom.up.map (ULift.upFunctor.map α))
-          (restrictPseudofunctor_mapComp_hom_toNatTrans_app f g n))
-    exact (congrArg (restrictLiftApp (D := D) ⟨Opposite.op (a, b)⟩).toFunctor.map hinner).trans rfl
+          (restrictPseudofunctor_mapComp_hom_toNatTrans_app f g n)))).trans
+      (restrictLiftApp_map_up ⟨Opposite.op (a, b)⟩ _)
   exact hlhs.trans hrhs.symm
 
 variable (D) in
@@ -1010,7 +989,7 @@ noncomputable def restrictPseudofunctorToSrcTgtCleavage :
     restrictPseudofunctorLift D ⟶ (srcTgtCleavage (D := D)).pseudofunctor :=
   Pseudofunctor.StrongTrans.mkOfEq
     restrictLiftApp
-    (fun {_ _} _ _ => rfl)
+    (fun {_ _} f X => restrictLiftApp_obj_map f X)
     (fun {_ _} f {_ _} α => comp_eqToHom_eq_eqToHom_comp _ _ _ _
       (restrictPseudofunctorLift_map_toFiber f α))
     (fun R X => eqToHom_comp_eq _ _ _ (restrictPseudofunctorLift_mapId_toFiber R X))
@@ -1036,7 +1015,7 @@ theorem restrictPseudofunctorToSrcTgtCleavage_naturality_hom_toNatTrans_app
     ((restrictPseudofunctorToSrcTgtCleavage D).naturality f).hom.toNatTrans.app X =
       eqToHom (by
         simp only [Cat.Hom.comp_toFunctor, restrictPseudofunctorToSrcTgtCleavage_app_toFunctor]
-        rcases R with ⟨⟨⟨c, d⟩⟩⟩; rcases S with ⟨⟨⟨a, b⟩⟩⟩; rfl) := (rfl)
+        exact restrictLiftApp_obj_map f X) := (rfl)
 
 /-- On objects, the inverse naturality component of `restrictPseudofunctorToSrcTgtCleavage` is an
 `eqToHom`. -/
@@ -1047,7 +1026,7 @@ theorem restrictPseudofunctorToSrcTgtCleavage_naturality_inv_toNatTrans_app
     ((restrictPseudofunctorToSrcTgtCleavage D).naturality f).inv.toNatTrans.app X =
       eqToHom (by
         simp only [Cat.Hom.comp_toFunctor, restrictPseudofunctorToSrcTgtCleavage_app_toFunctor]
-        rcases R with ⟨⟨⟨c, d⟩⟩⟩; rcases S with ⟨⟨⟨a, b⟩⟩⟩; rfl) := (rfl)
+        exact (restrictLiftApp_obj_map f X).symm) := (rfl)
 
 instance isEquivalence_restrictPseudofunctorToSrcTgtCleavage_app
     (R : LocallyDiscrete (D × D)ᵒᵖ) :
@@ -1097,6 +1076,26 @@ private noncomputable def extendLiftApp (R : LocallyDiscrete (D × D)) :
   (ULiftHom.down.{x, max w u, v} ⋙ ULift.downFunctor.{x, w, u} ⋙
     looseHomToFiber R.as.1 R.as.2).toCatHom
 
+private theorem extendLiftApp_obj_map {R S : LocallyDiscrete (D × D)} (f : R ⟶ S)
+    (X : (extendPseudofunctorLift D).obj R) :
+    (extendLiftApp (D := D) S).toFunctor.obj
+        (((extendPseudofunctorLift D).map f).toFunctor.obj X) =
+      ((srcTgtCocleavage (D := D)).pseudofunctor.map f).toFunctor.obj
+        ((extendLiftApp (D := D) R).toFunctor.obj X) := by
+  rcases R with ⟨⟨a, b⟩⟩; rcases S with ⟨⟨c, d⟩⟩
+  rw [Functor.Cocleavage.pseudofunctor_map, extendPseudofunctorLift_map_toFunctor]
+  -- `ULiftHom`/`ULift` round-trip and `pushforward.obj` reduce definitionally.
+  exact (srcTgtCocleavage_obj f.as.1 f.as.2 _).symm
+
+private theorem extendLiftApp_map_up (R : LocallyDiscrete (D × D))
+    {m n : LooseHom R.as.1 R.as.2} (α : m ⟶ n) :
+    (extendLiftApp (D := D) R).toFunctor.map
+        ((ULiftHom.up (C := ULift.{u} (LooseHom R.as.1 R.as.2))).map
+          (ULift.upFunctor.{x, w, u}.map α)) =
+      (looseHomToFiber R.as.1 R.as.2).map α :=
+  -- `ULiftHom.down ∘ ULiftHom.up` and `ULift.downFunctor ∘ ULift.upFunctor` cancel definitionally.
+  rfl
+
 private theorem extendPseudofunctorLift_map_toFiber {R S : LocallyDiscrete (D × D)}
     (f : R ⟶ S) {X Y : (extendPseudofunctorLift D).obj R} (α : X ⟶ Y) :
     (extendLiftApp (D := D) S).toFunctor.map
@@ -1123,15 +1122,13 @@ private theorem extendPseudofunctorLift_mapId_toFiber
   have hrhs :
       (extendLiftApp (D := D) ⟨(a, b)⟩).toFunctor.map
           (((extendPseudofunctorLift D).mapId ⟨(a, b)⟩).hom.toNatTrans.app X) =
-        (looseHomToFiber a b).map ((extendFunctorIdIso a b).inv.app m) := by
-    have hinner :
-        ((extendPseudofunctorLift D).mapId ⟨(a, b)⟩).hom.toNatTrans.app X =
-          ULiftHom.up.map (ULift.upFunctor.map ((extendFunctorIdIso a b).inv.app m)) :=
-      (Cat.comp_uliftPseudofunctor_mapId_hom_toNatTrans_app
+        (looseHomToFiber a b).map ((extendFunctorIdIso a b).inv.app m) :=
+    (congrArg (extendLiftApp (D := D) ⟨(a, b)⟩).toFunctor.map
+      ((Cat.comp_uliftPseudofunctor_mapId_hom_toNatTrans_app
           (extendPseudofunctor D) ⟨(a, b)⟩ X).trans
         (congrArg (fun α => ULiftHom.up.map (ULift.upFunctor.map α))
-          (extendPseudofunctor_mapId_hom_toNatTrans_app ⟨(a, b)⟩ m))
-    exact (congrArg (extendLiftApp (D := D) ⟨(a, b)⟩).toFunctor.map hinner).trans rfl
+          (extendPseudofunctor_mapId_hom_toNatTrans_app ⟨(a, b)⟩ m)))).trans
+      (extendLiftApp_map_up ⟨(a, b)⟩ _)
   exact hlhs.trans hrhs.symm
 
 private theorem extendPseudofunctorLift_mapComp_toFiber
@@ -1154,16 +1151,13 @@ private theorem extendPseudofunctorLift_mapComp_toFiber
       (extendLiftApp (D := D) ⟨(e, f₀)⟩).toFunctor.map
           (((extendPseudofunctorLift D).mapComp f g).hom.toNatTrans.app X) =
         (looseHomToFiber e f₀).map
-          ((extendFunctorCompIso f.as.1 g.as.1 f.as.2 g.as.2).hom.app m) := by
-    have hinner :
-        ((extendPseudofunctorLift D).mapComp f g).hom.toNatTrans.app X =
-          ULiftHom.up.map (ULift.upFunctor.map
-            ((extendFunctorCompIso f.as.1 g.as.1 f.as.2 g.as.2).hom.app m)) :=
-      (Cat.comp_uliftPseudofunctor_mapComp_hom_toNatTrans_app
+          ((extendFunctorCompIso f.as.1 g.as.1 f.as.2 g.as.2).hom.app m) :=
+    (congrArg (extendLiftApp (D := D) ⟨(e, f₀)⟩).toFunctor.map
+      ((Cat.comp_uliftPseudofunctor_mapComp_hom_toNatTrans_app
           (extendPseudofunctor D) f g X).trans
         (congrArg (fun α => ULiftHom.up.map (ULift.upFunctor.map α))
-          (extendPseudofunctor_mapComp_hom_toNatTrans_app f g m))
-    exact (congrArg (extendLiftApp (D := D) ⟨(e, f₀)⟩).toFunctor.map hinner).trans rfl
+          (extendPseudofunctor_mapComp_hom_toNatTrans_app f g m)))).trans
+      (extendLiftApp_map_up ⟨(e, f₀)⟩ _)
   exact hlhs.trans hrhs.symm
 
 variable (D) in
@@ -1173,7 +1167,7 @@ noncomputable def extendPseudofunctorToSrcTgtCocleavage :
     extendPseudofunctorLift D ⟶ (srcTgtCocleavage (D := D)).pseudofunctor :=
   Pseudofunctor.StrongTrans.mkOfEq
     extendLiftApp
-    (fun {_ _} _ _ => rfl)
+    (fun {_ _} f X => extendLiftApp_obj_map f X)
     (fun {_ _} f {_ _} α => comp_eqToHom_eq_eqToHom_comp _ _ _ _
       (extendPseudofunctorLift_map_toFiber f α))
     (fun R X => eqToHom_comp_eq _ _ _ (extendPseudofunctorLift_mapId_toFiber R X))
@@ -1199,7 +1193,7 @@ theorem extendPseudofunctorToSrcTgtCocleavage_naturality_hom_toNatTrans_app
     ((extendPseudofunctorToSrcTgtCocleavage D).naturality f).hom.toNatTrans.app X =
       eqToHom (by
         simp only [Cat.Hom.comp_toFunctor, extendPseudofunctorToSrcTgtCocleavage_app_toFunctor]
-        rcases R with ⟨⟨a, b⟩⟩; rcases S with ⟨⟨c, d⟩⟩; rfl) := (rfl)
+        exact extendLiftApp_obj_map f X) := (rfl)
 
 /-- On objects, the inverse naturality component of `extendPseudofunctorToSrcTgtCocleavage` is an
 `eqToHom`. -/
@@ -1210,7 +1204,7 @@ theorem extendPseudofunctorToSrcTgtCocleavage_naturality_inv_toNatTrans_app
     ((extendPseudofunctorToSrcTgtCocleavage D).naturality f).inv.toNatTrans.app X =
       eqToHom (by
         simp only [Cat.Hom.comp_toFunctor, extendPseudofunctorToSrcTgtCocleavage_app_toFunctor]
-        rcases R with ⟨⟨a, b⟩⟩; rcases S with ⟨⟨c, d⟩⟩; rfl) := (rfl)
+        exact (extendLiftApp_obj_map f X).symm) := (rfl)
 
 instance isEquivalence_extendPseudofunctorToSrcTgtCocleavage_app
     (R : LocallyDiscrete (D × D)) :
