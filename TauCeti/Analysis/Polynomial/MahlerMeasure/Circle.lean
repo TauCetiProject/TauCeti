@@ -6,6 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.Analysis.Polynomial.MahlerMeasure
+import TauCeti.Analysis.Polynomial.MahlerMeasure
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
 /-!
@@ -70,11 +71,7 @@ theorem integral_norm_log_norm_eval_exp_two_pi_I_mul_le {Q : ℂ[X]} {C : ℝ}
     have h2 := Real.posLog_le_posLog ((neg_nonpos.mpr zero_le_one).trans (norm_nonneg _)) (hQ s)
     rw [Real.norm_eq_abs]
     linarith
-  have hjensen : Real.log ‖Q.leadingCoeff‖ ≤ Q.logMahlerMeasure := by
-    rw [logMahlerMeasure_eq_log_leadingCoeff_add_sum_log_roots]
-    refine le_add_of_nonneg_right (Multiset.sum_nonneg fun x hx ↦ ?_)
-    obtain ⟨a, -, rfl⟩ := Multiset.mem_map.mp hx
-    exact Real.posLog_nonneg
+  have hjensen := log_norm_leadingCoeff_le_logMahlerMeasure Q
   calc ∫ s in Set.Icc (0 : ℝ) 1, ‖Real.log ‖q s‖‖
       ≤ ∫ s in Set.Icc (0 : ℝ) 1, (2 * Real.posLog C - Real.log ‖q s‖) :=
         integral_mono hint.norm ((integrable_const _).sub hint) hle

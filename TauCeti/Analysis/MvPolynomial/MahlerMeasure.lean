@@ -32,6 +32,10 @@ coordinates `e^{2πi tᵢ}`, and the Mahler measure is `M(P) = e^{m(P)}` for `P 
 
 ## Main results
 
+* `MvPolynomial.torusPoint_comp`, `MvPolynomial.torusPoint_update_add_intCast`,
+  `MvPolynomial.torusPoint_update_add_one`, `MvPolynomial.torusPoint_natCast_mul_apply`: the torus
+  point commutes with reindexing, has period `1` in each angle, and scaling an angle by `k ∈ ℕ`
+  raises the coordinate to the power `k`.
 * `MvPolynomial.norm_torusPoint_apply`, `MvPolynomial.continuous_torusPoint`: the torus point has
   coordinates of norm `1` and depends continuously on `t`;
   `MvPolynomial.norm_eval_torusPoint_le`: on the torus, `‖P‖` is at most the sum of the norms of
@@ -47,8 +51,9 @@ coordinates `e^{2πi tᵢ}`, and the Mahler measure is `M(P) = e^{m(P)}` for `P 
   `M(xᵢ) = 1`; `MvPolynomial.logMahlerMeasure_eq_log_mahlerMeasure`: `m(P) = log M(P)`;
   `MvPolynomial.mahlerMeasure_nonneg`,
   `MvPolynomial.mahlerMeasure_eq_zero_iff`: `M(P) ≥ 0`, with equality exactly for `P = 0`.
-* `MvPolynomial.logMahlerMeasure_mul_eq_add_logMahlerMeasure`, `MvPolynomial.mahlerMeasure_mul`:
-  `m(PQ) = m(P) + m(Q)` for `PQ ≠ 0`, and `M(PQ) = M(P) M(Q)` for all `P, Q`.
+* `MvPolynomial.logMahlerMeasure_mul_eq_add_logMahlerMeasure`, `MvPolynomial.mahlerMeasure_mul`,
+  `MvPolynomial.mahlerMeasure_pow`: `m(PQ) = m(P) + m(Q)` for `PQ ≠ 0`, `M(PQ) = M(P) M(Q)` for
+  all `P, Q`, and `M(Pⁿ) = M(P)ⁿ`.
 * `MvPolynomial.logMahlerMeasure_eq_polynomial`: in one variable, `m` and `M` are Mathlib's
   `Polynomial.logMahlerMeasure` and `Polynomial.mahlerMeasure`.
 
@@ -96,6 +101,36 @@ theorem torusPoint_eq_torusMap {n : ℕ} (t : Fin n → ℝ) :
     torusPoint t = torusMap 0 (fun _ ↦ 1) (fun i ↦ 2 * Real.pi * t i) := by
   ext i
   simp only [torusPoint_apply, torusMap, Pi.zero_apply, zero_add, Complex.ofReal_one, one_mul]
+  congr 1
+  push_cast
+  ring
+
+/-- Reindexing the angles reindexes the torus point: `torusPoint (t ∘ f) = torusPoint t ∘ f` for
+any map `f` of index types. -/
+theorem torusPoint_comp {τ : Type*} (t : τ → ℝ) (f : σ → τ) :
+    torusPoint (t ∘ f) = torusPoint t ∘ f :=
+  (rfl)
+
+/-- The torus point is unchanged when one angle is shifted by an integer. -/
+theorem torusPoint_update_add_intCast [DecidableEq σ] (t : σ → ℝ) (i : σ) (k : ℤ) :
+    torusPoint (Function.update t i (t i + k)) = torusPoint t := by
+  funext j
+  rcases eq_or_ne j i with rfl | hj
+  · rw [torusPoint_apply, torusPoint_apply, Function.update_self, Complex.ofReal_add, mul_add,
+      Complex.exp_add, Complex.ofReal_intCast, mul_comm _ (k : ℂ), Complex.exp_int_mul_two_pi_mul_I,
+      mul_one]
+  · rw [torusPoint_apply, torusPoint_apply, Function.update_of_ne hj]
+
+/-- The torus point has period `1` in each angle. -/
+theorem torusPoint_update_add_one [DecidableEq σ] (t : σ → ℝ) (i : σ) :
+    torusPoint (Function.update t i (t i + 1)) = torusPoint t := by
+  simpa using torusPoint_update_add_intCast t i 1
+
+/-- Scaling the angles by natural numbers `kⱼ` raises the coordinates of the torus point to the
+powers `kⱼ`. -/
+theorem torusPoint_natCast_mul_apply (k : σ → ℕ) (t : σ → ℝ) (i : σ) :
+    torusPoint (fun j ↦ k j * t j) i = torusPoint t i ^ k i := by
+  rw [torusPoint_apply, torusPoint_apply, ← Complex.exp_natCast_mul]
   congr 1
   push_cast
   ring
@@ -267,8 +302,8 @@ private theorem volume_setOf_eval_eq_zero_and_integrableOn {P : MvPolynomial σ 
     rw [hφ, MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
   have heval (t : σ → ℝ) : eval (torusPoint (φ t)) (rename e P) = eval (torusPoint t) P := by
     have hcomp : torusPoint (φ t) ∘ e = torusPoint t := by
-      funext i
-      rw [Function.comp_apply, torusPoint_apply, torusPoint_apply, hφapp]
+      rw [← torusPoint_comp]
+      exact congrArg torusPoint (funext (hφapp t))
     rw [eval_rename, hcomp]
   constructor
   · have hZ : MeasurableSet {u : Fin (Fintype.card σ) → ℝ |
@@ -438,6 +473,14 @@ theorem mahlerMeasure_mul (P Q : MvPolynomial σ ℂ) :
   rw [mahlerMeasure_of_ne_zero hP, mahlerMeasure_of_ne_zero hQ,
     mahlerMeasure_of_ne_zero (mul_ne_zero hP hQ),
     logMahlerMeasure_mul_eq_add_logMahlerMeasure (mul_ne_zero hP hQ), Real.exp_add]
+
+/-- The Mahler measure of a power is the power of the Mahler measure. -/
+@[simp]
+theorem mahlerMeasure_pow (P : MvPolynomial σ ℂ) (n : ℕ) :
+    mahlerMeasure (P ^ n) = mahlerMeasure P ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, mahlerMeasure_mul, ih, pow_succ]
 
 /-- **One variable**, logarithmic form: for `σ` with a single element, `m(P)` is Mathlib's
 `Polynomial.logMahlerMeasure` of `P` read through `MvPolynomial.uniqueAlgEquiv`. -/
