@@ -99,29 +99,6 @@ open scoped MatrixGroups Pointwise
 
 public section
 
-namespace TauCeti.CongruenceSubgroup
-
-open _root_.ModularGroup
-
-/-- Adjoining the center to principal level preserves its strict level. -/
-theorem strictLevel_liftSL_GammaProjective (N : ℕ) :
-    (GammaProjective N).liftSL.strictLevel = N := by
-  rw [liftSL_GammaProjective, ← Subgroup.geometricLevel_eq_strictLevel_withCenter,
-    _root_.CongruenceSubgroup.geometricLevel_Gamma]
-
-/-- The projective translation has exact period `N` modulo principal level `N`,
-including infinite order at level zero. -/
-theorem coe_T_pow_mem_GammaProjective_iff (N m : ℕ) :
-    (T : PSL(2, ℤ)) ^ m ∈ GammaProjective N ↔ N ∣ m := by
-  have : (GammaProjective N).liftSL.Normal := by
-    rw [Subgroup.liftSL_def]
-    infer_instance
-  conv_rhs => rw [← strictLevel_liftSL_GammaProjective N]
-  rw [Subgroup.strictLevel_dvd_iff_of_normal, Subgroup.liftSL_def, Subgroup.mem_comap,
-    map_pow, QuotientGroup.mk'_apply]
-
-end TauCeti.CongruenceSubgroup
-
 namespace TauCeti.ModularGroup
 
 open _root_.ModularGroup _root_.CongruenceSubgroup _root_.Matrix.SpecialLinearGroup Equiv
@@ -341,7 +318,8 @@ the group `Γ(N)` does not contain `-1`, but neither `Tᵐ` nor `-Tᵐ` lies in 
 theorem generalLevel_GammaProjective (N : ℕ)
     (e : PSL(2, ℤ) ⧸ CongruenceSubgroup.GammaProjective N ≃ Fin n) :
     generalLevel _ e = N := by
-  rw [generalLevel_eq_strictLevel_liftSL, CongruenceSubgroup.strictLevel_liftSL_GammaProjective]
+  rw [generalLevel_eq_strictLevel_liftSL, CongruenceSubgroup.liftSL_GammaProjective,
+    ← Subgroup.geometricLevel_eq_strictLevel_withCenter, geometricLevel_Gamma]
 
 /-- **The cusp widths of `GammaProjective N`**: its `n` cosets fall into `n / N` cusps, each of
 width `N`. -/

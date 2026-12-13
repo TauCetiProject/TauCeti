@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Triangle.Group
-import TauCeti.NumberTheory.Modular.Level
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Principal
 
 /-!
@@ -138,16 +137,16 @@ theorem quotientCuspFillingEquiv_mk (g : PSL(2, ℤ)) :
     quotientCuspFillingEquiv N (QuotientGroup.mk g) = QuotientGroup.mk (cuspFilling N g) :=
   QuotientGroup.liftEquiv_mk _ _ _ g
 
-/-- At prime level the deck quotient in the filled presentation is the full
-projective special linear group over the residue field. -/
-def quotientCuspFillingEquivPSL [Fact N.Prime] :
+/-- Whenever `ZMod N` has no zero divisors (in particular at prime level), the deck quotient
+in the filled presentation is `PSL(2, ZMod N)`. -/
+def quotientCuspFillingEquivPSL [NoZeroDivisors (ZMod N)] :
     TriangleGroup 3 2 N ⧸ (GammaProjective N).map (cuspFilling N) ≃* PSL(2, ZMod N) :=
   (quotientCuspFillingEquiv N).symm.trans
     ((quotientGammaProjectiveEquiv N).trans (Matrix.SignedQuotient.equivPSL (ZMod N)))
 
 /-- The deck class of an integral representative is computed by entrywise reduction. -/
 @[simp]
-theorem quotientCuspFillingEquivPSL_mk [Fact N.Prime] (A : SL(2, ℤ)) :
+theorem quotientCuspFillingEquivPSL_mk [NoZeroDivisors (ZMod N)] (A : SL(2, ℤ)) :
     quotientCuspFillingEquivPSL N (QuotientGroup.mk (cuspFilling N A)) =
       QuotientGroup.mk (_root_.Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) A) := by
   rw [← quotientCuspFillingEquiv_mk]
