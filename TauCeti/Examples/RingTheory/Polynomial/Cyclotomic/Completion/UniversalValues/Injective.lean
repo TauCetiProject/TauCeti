@@ -11,9 +11,10 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.UniversalValues.Injec
 /-!
 # Evaluation uniqueness: examples
 
-The roadmap's statement holds over every subring `R` of an algebraic closure of `ℚ`, a domain
-algebraic over `ℤ`: if `S` is connected over `R` and some `n ∈ S` is adjacent to infinitely many
-orders of `T ⊆ S`, the universal values at `T` determine the elements of `R[q]^S`.
+Habiro's evaluation uniqueness theorem (Theorem 6.1) holds over every subring `R` of an algebraic
+closure of `ℚ`, a domain algebraic over `ℤ`: if `S` is connected over `R` and some `n ∈ S` is
+adjacent to infinitely many orders of `T ⊆ S`, the universal values at `T` determine the elements
+of `R[q]^S`.
 
 Over `ℤ` the positive orders are connected, and the order one is adjacent to every prime power. So
 an element of the Habiro ring `ℤ[q]^{n > 0}` is determined by its residues modulo the `Φ_p` for `p`
@@ -22,6 +23,11 @@ the nonzero element `Φ₁ Φ₂ = q ^ 2 - 1` has residues `0` modulo `Φ₁` an
 
 Over `ZMod 2` the powers of two form a connected set of orders, and the residues modulo the
 `Φ_{2 ^ a}` determine the elements of `(ZMod 2)[q]^{2 ^ a}`.
+
+## References
+
+* K. Habiro, *Cyclotomic completions of polynomial rings*, Publ. Res. Inst. Math. Sci. **40**
+  (2004), 1127–1146, Theorem 6.1.
 -/
 
 open Polynomial
@@ -30,7 +36,8 @@ namespace TauCeti.Examples
 
 open CycloCompletion
 
-/-- The roadmap's statement, over a subring of an algebraic closure of `ℚ`. -/
+/-- Habiro's evaluation uniqueness theorem (Theorem 6.1), over a subring of an algebraic closure
+of `ℚ`. -/
 example (R : Subring (AlgebraicClosure ℚ)) {S T : Set ℕ} (hS : IsCycloAdjConnected R S)
     (hTS : T ⊆ S) (hadj : ∃ n ∈ S, {m | m ∈ T ∧ CycloAdjacent R n m}.Infinite) :
     Function.Injective (universalValues R hTS) := by
