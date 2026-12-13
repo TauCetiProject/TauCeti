@@ -45,7 +45,8 @@ map `c ↦ Σ_y c_y ρ(y) 1_{B_S}`, which consists exactly of the Schwartz–Bru
 * `TauCeti.WeilData.schrodingerOp_schrodingerCombination`: `Ψ·` does not depend on the
   representation of `Ψ` as a combination of translates of the box, and
   `TauCeti.WeilData.eq_schrodingerOp_iff`: this law determines the operator.
-* `TauCeti.WeilData.schrodingerOp_indicator`: the box names `P^S`, and
+* `TauCeti.WeilData.schrodingerOp_indicator`: the box names `P^S`, naming ignores `P^S`
+  (`TauCeti.WeilData.schrodingerOp_projOn`), and
   `TauCeti.WeilData.schrodingerOp_schrodingerAct_indicator`: its translate `ρ(y) 1_{B_S}` names
   `ϱ(finVec(e_{S ∪ conj S} y)) P^S`.
 * `TauCeti.WeilData.dataHeisenbergRep_schrodingerOp`:
@@ -64,7 +65,8 @@ Ported from `New.Space.heisenbergCombination`, `New.Space.schrodingerOp`,
 `New.Space.dataInner_heisenbergCombination`, `New.Space.schrodingerOp_schrodingerCombination`,
 `New.Space.schrodingerOp_schrodingerAct_boxIndicator`, `New.Space.schrodingerOp_boxIndicator`,
 `New.Space.rho_schrodingerOp`, `New.Space.dataInner_schrodingerOp`,
-`New.Space.schrodingerOp_mem_finitePart` and `New.Space.schrodingerOp_union` (with its private
+`New.Space.schrodingerOp_mem_finitePart`, `New.Space.schrodingerOp_projOn` and
+`New.Space.schrodingerOp_union` (with its private
 single-translate case) in `src/Lib/Weil/MixedModel/NamedData.lean` of the community Riemann
 Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
@@ -321,6 +323,15 @@ theorem schrodingerOp_indicator
   simp only [schrodingerAct_zero, one_apply_eq_self, projectPlaces_zero, finVec_zero,
     HeisenbergDatum.Representation.zero_apply] at h'
   exact h'
+
+/-- Naming ignores the vacuum projection: `Ψ·(P^S f) = Ψ·f`. -/
+@[simp]
+theorem schrodingerOp_projOn (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    (Ψ : LinearMap.range (W.schrodingerCombination (n := n) S)) (f : W.spaceOfData s) :
+    W.schrodingerOp s hc Ψ (W.projOn s S f) = W.schrodingerOp s hc Ψ f := by
+  obtain ⟨_, c, rfl⟩ := Ψ
+  rw [schrodingerOp_schrodingerCombination, heisenbergCombination_apply,
+    heisenbergCombination_apply, projOn_projOn_apply]
 
 /-- **Heisenberg translates of named vectors.** Let `S` be disjoint from its conjugate and `Ψ`
 Schwartz–Bruhat above `S`. Then `ϱ(finVec(e_{S ∪ conj S} y)) (Ψ·f) = (ρ(y) Ψ)·f`. -/
