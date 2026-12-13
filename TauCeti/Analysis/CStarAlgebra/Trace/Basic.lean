@@ -40,6 +40,7 @@ functional (`TauCeti.PositiveTracialFunctional`) defines a trace
 * `TauCeti.finitePart`: the finite part `𝔪_τ⁺`.
 * `TauCeti.sqIntegrable`: the square-integrable elements `𝔫_τ`.
 * `TauCeti.IsTrace.sqIntegrableIdeal`: `𝔫_τ` as a two-sided ideal.
+* `TauCeti.IsTrace.sqIntegrableSubmodule`: `𝔫_τ` as a complex subspace.
 * `TauCeti.PositiveTracialFunctional.toTrace`: the trace of a positive tracial functional.
 
 ## Main results
@@ -278,6 +279,30 @@ theorem coe_sqIntegrableIdeal (hτ : IsTrace τ) : (hτ.sqIntegrableIdeal : Set 
 theorem mem_sqIntegrableIdeal (hτ : IsTrace τ) {x : B} :
     x ∈ hτ.sqIntegrableIdeal ↔ x ∈ sqIntegrable τ :=
   TwoSidedIdeal.mem_mk' ..
+
+/-- The square-integrable elements `𝔫_τ` of a trace as a complex subspace of `B`. -/
+def sqIntegrableSubmodule (hτ : IsTrace τ) : Submodule ℂ B where
+  carrier := sqIntegrable τ
+  add_mem' := hτ.add_mem_sqIntegrable
+  zero_mem' := hτ.zero_mem_sqIntegrable
+  smul_mem' := hτ.smul_mem_sqIntegrable
+
+/-- The carrier of `hτ.sqIntegrableSubmodule` is `𝔫_τ`. -/
+@[simp]
+theorem coe_sqIntegrableSubmodule (hτ : IsTrace τ) :
+    (hτ.sqIntegrableSubmodule : Set B) = sqIntegrable τ :=
+  (rfl)
+
+/-- Membership in `hτ.sqIntegrableSubmodule` is membership in `𝔫_τ`. -/
+@[simp]
+theorem mem_sqIntegrableSubmodule (hτ : IsTrace τ) {x : B} :
+    x ∈ hτ.sqIntegrableSubmodule ↔ x ∈ sqIntegrable τ :=
+  Iff.rfl
+
+/-- An element of `hτ.sqIntegrableSubmodule` lies in `𝔫_τ`. -/
+theorem coe_mem_sqIntegrable (hτ : IsTrace τ) (x : hτ.sqIntegrableSubmodule) :
+    (x : B) ∈ sqIntegrable τ :=
+  x.property
 
 /-! ### Constructions -/
 
