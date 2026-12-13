@@ -74,15 +74,27 @@ theorem one_sub_pow_le_qPochhammer (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) (hq₀ : 
       exact prod_le_prod₀ (fun _ _ ↦ sub_nonneg.2 hx₁)
         fun i _ ↦ sub_le_sub_left (mul_le_of_le_one_right hx₀ (pow_le_one₀ hq₀ hq₁)) 1
 
-/-- **Weierstrass product inequality** for q-Pochhammer products: for `0 ≤ x ≤ 1` and
-`0 ≤ q ≤ 1`, `1 - (x; q)_n ≤ ∑_{i < n} x q ^ i`. -/
-theorem one_sub_qPochhammer_le_sum (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) (hq₀ : 0 ≤ q) (hq₁ : q ≤ 1)
-    (n : ℕ) : 1 - qPochhammer x q n ≤ ∑ i ∈ range n, x * q ^ i := by
-  have h := Multiset.one_sub_prod_map_one_sub_le_sum (s := (range n).val.map fun i ↦ x * q ^ i)
-    (by simpa using fun i _ ↦ mul_nonneg hx₀ (pow_nonneg hq₀ i))
-    (by simpa using fun i _ ↦ by bound)
-  simpa [Multiset.map_map, Function.comp_def, qPochhammer_def, prod_eq_multiset_prod,
-    sum_eq_multiset_sum] using h
+/-- **Weierstrass product inequality** for q-Pochhammer products: for `x ≤ 1` and
+`0 ≤ q ≤ 1`, `1 - (x; q)_n ≤ ∑_{i < n} x q ^ i`. For `x ≤ 0` every factor `1 - x q ^ i` is at
+least `1`, and the inequality follows by induction on `n`. -/
+theorem one_sub_qPochhammer_le_sum (hx₁ : x ≤ 1) (hq₀ : 0 ≤ q) (hq₁ : q ≤ 1) (n : ℕ) :
+    1 - qPochhammer x q n ≤ ∑ i ∈ range n, x * q ^ i := by
+  rcases le_total 0 x with hx₀ | hx₀
+  · have h := Multiset.one_sub_prod_map_one_sub_le_sum (s := (range n).val.map fun i ↦ x * q ^ i)
+      (by simpa using fun i _ ↦ mul_nonneg hx₀ (pow_nonneg hq₀ i))
+      (by simpa using fun i _ ↦ by bound)
+    simpa [Multiset.map_map, Function.comp_def, qPochhammer_def, prod_eq_multiset_prod,
+      sum_eq_multiset_sum] using h
+  · suffices 1 ≤ qPochhammer x q n ∧ 1 - qPochhammer x q n ≤ ∑ i ∈ range n, x * q ^ i from
+      this.2
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      have ha : x * q ^ n ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hx₀ (pow_nonneg hq₀ n)
+      rw [qPochhammer_succ, sum_range_succ]
+      constructor
+      · nlinarith [ih.1]
+      · nlinarith [ih.1, ih.2]
 
 end OrderedRing
 
@@ -97,7 +109,7 @@ theorem one_sub_div_le_qPochhammer (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) (hq₀ : 
   have hgeom : ∑ i ∈ range n, q ^ i ≤ 1 / (1 - q) := by
     have h := geom_sum_Ico_le_of_lt_one (m := 0) (n := n) hq₀ hq₁
     rwa [pow_zero, ← range_eq_Ico] at h
-  have h := one_sub_qPochhammer_le_sum hx₀ hx₁ hq₀ hq₁.le n
+  have h := one_sub_qPochhammer_le_sum hx₁ hq₀ hq₁.le n
   rw [← mul_sum] at h
   have := mul_le_mul_of_nonneg_left hgeom hx₀
   rw [mul_one_div] at this
