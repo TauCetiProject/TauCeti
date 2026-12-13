@@ -97,13 +97,25 @@ theorem outer_add_right (x y y' : Vec d) : outer x (y + y') = outer x y + outer 
   ext ij
   simp [mul_add]
 
+@[simp]
 theorem outer_smul_left (c : ℝ) (x y : Vec d) : outer (c • x) y = c • outer x y := by
   ext ij
   simp [mul_assoc]
 
+@[simp]
 theorem outer_smul_right (c : ℝ) (x y : Vec d) : outer x (c • y) = c • outer x y := by
   ext ij
   simp [mul_left_comm]
+
+@[simp]
+theorem outer_neg_left (x y : Vec d) : outer (-x) y = -outer x y := by
+  ext ij
+  simp
+
+@[simp]
+theorem outer_neg_right (x y : Vec d) : outer x (-y) = -outer x y := by
+  ext ij
+  simp
 
 theorem outer_sub_left (x x' y : Vec d) : outer (x - x') y = outer x y - outer x' y := by
   ext ij
@@ -138,12 +150,19 @@ theorem transpose2_eq (A : Ten2 d) :
 theorem transpose2_zero : transpose2 (0 : Ten2 d) = 0 := by
   rw [transpose2_eq, map_zero]
 
+@[simp]
 theorem transpose2_add (A B : Ten2 d) : transpose2 (A + B) = transpose2 A + transpose2 B := by
   simp only [transpose2_eq, map_add]
 
+@[simp]
+theorem transpose2_neg (A : Ten2 d) : transpose2 (-A) = -transpose2 A := by
+  simp only [transpose2_eq, map_neg]
+
+@[simp]
 theorem transpose2_sub (A B : Ten2 d) : transpose2 (A - B) = transpose2 A - transpose2 B := by
   simp only [transpose2_eq, map_sub]
 
+@[simp]
 theorem transpose2_smul (c : ℝ) (A : Ten2 d) : transpose2 (c • A) = c • transpose2 A := by
   simp only [transpose2_eq, map_smul]
 
@@ -216,6 +235,50 @@ theorem roughPathDist_comm (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ �
   simp only [roughPathDist]
   congr 1 <;> refine iSup_congr fun s ↦ iSup_congr fun t ↦ iSup_congr fun _ ↦ ?_ <;>
     rw [eNorm_sub_rev]
+
+/-- The path term of `roughPathDist` at a pair of times `0 ≤ s < t ≤ T` is at most the
+distance. -/
+theorem enorm_sub_div_le_roughPathDist {α T : ℝ} (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d)
+    (Y : ℝ → Vec d) (YY : ℝ → ℝ → Ten2 d) {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ T) :
+    ‖(X t - X s) - (Y t - Y s)‖ₑ / ENNReal.ofReal ((t - s) ^ α) ≤
+      roughPathDist α T X XX Y YY :=
+  le_add_right (le_iSup₂_of_le s t (le_iSup_of_le ⟨hs, hst, ht⟩ le_rfl))
+
+/-- The second-level term of `roughPathDist` at a pair of times `0 ≤ s < t ≤ T` is at most the
+distance. -/
+theorem enorm_sub_div_le_roughPathDist₂ {α T : ℝ} (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d)
+    (Y : ℝ → Vec d) (YY : ℝ → ℝ → Ten2 d) {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ T) :
+    ‖XX s t - YY s t‖ₑ / ENNReal.ofReal ((t - s) ^ (2 * α)) ≤ roughPathDist α T X XX Y YY :=
+  le_add_left (le_iSup₂_of_le s t (le_iSup_of_le ⟨hs, hst, ht⟩ le_rfl))
+
+/-- `roughPathDist α T X XX Y YY ≤ a + b` when every path term is at most `a` and every
+second-level term is at most `b`. -/
+theorem roughPathDist_le {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d} {Y : ℝ → Vec d}
+    {YY : ℝ → ℝ → Ten2 d} {a b : ℝ≥0∞}
+    (ha : ∀ s t, 0 ≤ s → s < t → t ≤ T →
+      ‖(X t - X s) - (Y t - Y s)‖ₑ / ENNReal.ofReal ((t - s) ^ α) ≤ a)
+    (hb : ∀ s t, 0 ≤ s → s < t → t ≤ T →
+      ‖XX s t - YY s t‖ₑ / ENNReal.ofReal ((t - s) ^ (2 * α)) ≤ b) :
+    roughPathDist α T X XX Y YY ≤ a + b :=
+  add_le_add (iSup₂_le fun s t ↦ iSup_le fun h ↦ ha s t h.1 h.2.1 h.2.2)
+    (iSup₂_le fun s t ↦ iSup_le fun h ↦ hb s t h.1 h.2.1 h.2.2)
+
+/-- The triangle inequality for `roughPathDist`. -/
+theorem roughPathDist_triangle (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d)
+    (Y : ℝ → Vec d) (YY : ℝ → ℝ → Ten2 d) (Z : ℝ → Vec d) (ZZ : ℝ → ℝ → Ten2 d) :
+    roughPathDist α T X XX Z ZZ ≤ roughPathDist α T X XX Y YY + roughPathDist α T Y YY Z ZZ := by
+  -- each term of the distance satisfies the triangle inequality
+  have key {E : Type} [SeminormedAddCommGroup E] (a b c : E) (r : ℝ≥0∞) :
+      ‖a - c‖ₑ / r ≤ ‖a - b‖ₑ / r + ‖b - c‖ₑ / r := by
+    rw [ENNReal.div_add_div_same]
+    gcongr
+    simpa only [eDist_eq_eNorm_sub] using edist_triangle a b c
+  simp only [roughPathDist]
+  rw [add_add_add_comm]
+  refine add_le_add (iSup₂_le fun s t ↦ iSup_le fun h ↦ (key _ (Y t - Y s) _ _).trans ?_)
+    (iSup₂_le fun s t ↦ iSup_le fun h ↦ (key _ (YY s t) _ _).trans ?_) <;>
+  exact add_le_add (le_iSup₂_of_le s t (le_iSup_of_le h le_rfl))
+    (le_iSup₂_of_le s t (le_iSup_of_le h le_rfl))
 
 /-- The canonical lift `∫_s^t (X r - X s) ⊗ X' r dr` of a `C¹` path. -/
 def canonicalLift (X : ℝ → Vec d) (s t : ℝ) : Ten2 d :=
@@ -344,16 +407,15 @@ theorem tendsto_of_tendsto_roughPathDist {α T : ℝ} {Xn : ℕ → ℝ → Vec 
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa using ENNReal.Tendsto.mul_const h (Or.inr ENNReal.ofReal_ne_top)) (fun _ ↦ zero_le)
       fun n ↦ (ENNReal.div_le_iff hc0 ENNReal.ofReal_ne_top).1 (ha n)
-  have hmem : 0 ≤ s ∧ s < t ∧ t ≤ T := ⟨hs, hst, ht⟩
   constructor
   · rw [tendsto_iff_edist_tendsto_0]
     simp only [eDist_eq_eNorm_sub]
-    refine key _ _ (Real.rpow_pos_of_pos (sub_pos.2 hst) α) fun n ↦ ?_
-    exact le_add_right (le_iSup₂_of_le s t (le_iSup_of_le hmem le_rfl))
+    exact key _ _ (Real.rpow_pos_of_pos (sub_pos.2 hst) α) fun n ↦
+      enorm_sub_div_le_roughPathDist _ _ _ _ hs hst ht
   · rw [tendsto_iff_edist_tendsto_0]
     simp only [eDist_eq_eNorm_sub]
-    refine key _ _ (Real.rpow_pos_of_pos (sub_pos.2 hst) (2 * α)) fun n ↦ ?_
-    exact le_add_left (le_iSup₂_of_le s t (le_iSup_of_le hmem le_rfl))
+    exact key _ _ (Real.rpow_pos_of_pos (sub_pos.2 hst) (2 * α)) fun n ↦
+      enorm_sub_div_le_roughPathDist₂ _ _ _ _ hs hst ht
 
 /-- **Geometric rough paths are weakly geometric.** The weak geometricity identity of the
 canonical lifts passes to the limit at `s < t`; at `s = t` and `s > t` it follows from Chen's
