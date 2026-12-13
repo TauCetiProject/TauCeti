@@ -9,13 +9,13 @@ public import Mathlib.Algebra.Homology.EulerCharacteristic
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.SingleHomology
 public import Mathlib.Algebra.Homology.Additive
-public import Mathlib.Algebra.Homology.HomotopyCategory
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.Data.Int.Interval
 import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Order.SuccPred.Int
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
 import TauCeti.Algebra.Category.ModuleCat.Finrank
 
 /-!
@@ -133,10 +133,9 @@ theorem homologyEulerCharLE_shift (a m : ℤ) :
   · -- The homology of `K⟦a⟧` in degree `q` is that of `K` in degree `q + a`.
     have e : (K⟦a⟧).homology q ≅ K.homology (q + a) :=
       (ShiftSequence.shiftIso (ModuleCat.{v} R) a q (q + a) (add_comm a q)).app K
-    have ha : (a.negOnePow : ℤ) * a.negOnePow = 1 := by
-      rw [← Units.val_mul, ← Int.negOnePow_add, ← two_mul, Int.negOnePow_two_mul, Units.val_one]
     rw [e.toLinearEquiv.finrank_eq, Int.negOnePow_add, Units.val_mul]
-    linear_combination (-(q.negOnePow : ℤ) * Module.finrank R (K.homology (q + a))) * ha
+    linear_combination (-(q.negOnePow : ℤ) * Module.finrank R (K.homology (q + a))) *
+      Int.units_coe_mul_self a.negOnePow
 
 section Nontrivial
 
@@ -234,12 +233,7 @@ theorem homologyEulerCharLE_biprod [StrongRankCondition R] [HasRankNullity.{v} R
   refine finsum_mem_congr rfl fun q hq ↦ ?_
   have := hK q hq
   have := hL q hq
-  -- Homology is an additive functor, so it preserves the biproduct `K ⊞ L`.
-  have := preservesBinaryBiproduct_of_preservesBiproduct
-    (HomologicalComplex.homologyFunctor (ModuleCat.{v} R) (ComplexShape.up ℤ) q) K L
-  have e : (K ⊞ L).homology q ≅ K.homology q ⊞ L.homology q :=
-    (HomologicalComplex.homologyFunctor (ModuleCat.{v} R) (ComplexShape.up ℤ) q).mapBiprod K L
-  rw [e.toLinearEquiv.finrank_eq,
+  rw [(HomologicalComplex.homologyBiprodIso K L q).toLinearEquiv.finrank_eq,
     ModuleCat.finrank_biprod_of_hasRankNullity, Nat.cast_add, mul_add]
 
 end CochainComplex
