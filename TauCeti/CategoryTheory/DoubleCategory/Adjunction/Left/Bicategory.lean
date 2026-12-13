@@ -300,13 +300,8 @@ theorem horizontalEvaluation_hCompHom_toPath {a b c : B}
     (Path.evalComp_toPath f'.toPath g').trans (Path.evalCons_cons Path.nil f' g')
   dsimp only [horizontalPathEvaluation] at h
   rw [he, he', Iso.refl_hom, Iso.refl_inv] at h
-  -- Unfold `horizontalEvaluation.obj` so `Category.id_comp` / `comp_id` match `f` and `g'`.
-  change _ = 𝟙 (f ≫ g) ≫
-    (horizontalEvaluation B a b).map σ ▷ g ≫ f' ◁ (horizontalEvaluation B b c).map τ ≫
-      𝟙 (f' ≫ g') at h
-  -- `horizontalEvaluation.obj` is reducible only at default transparency.
-  erw [Category.id_comp, Category.comp_id] at h
-  exact h
+  exact h.trans <| (Category.id_comp _).trans <|
+    congrArg (_ ≫ ·) (Category.comp_id _)
 
 /-- Evaluating right whiskering of a horizontal globular cell between nonempty paths by a
 singleton path simply whiskers the evaluated 2-cell on the right by that arrow. -/

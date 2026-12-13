@@ -190,13 +190,11 @@ theorem rebracketHorizontalIso_refl {a b : FreeBicategory B} (f : a ⟶ b) :
   apply Iso.ext
   apply (horizontalEvaluation B ((Prefunctor.id B).obj a)
     ((Prefunctor.id B).obj b)).map_injective
-  rw [← Functor.mapIso_hom, horizontalEvaluation_rebracketHorizontalIso,
-    Prefunctor.rebracketIso_refl]
-  dsimp only [Iso.refl_hom]
-  -- `horizontalEvaluation` has an implicit-opaque object map; reduce `map_id` through it.
-  erw [(horizontalEvaluation B ((Prefunctor.id B).obj a)
-    ((Prefunctor.id B).obj b)).map_id]
-  rfl
+  exact (horizontalEvaluation_map_rebracketHorizontalIso_hom (B := B) (f := f) rfl).trans <|
+    (congrArg Iso.hom (Prefunctor.rebracketIso_refl (Prefunctor.id B) f)).trans
+      ((horizontalEvaluation B ((Prefunctor.id B).obj a)
+        ((Prefunctor.id B).obj b)).map_id
+        ⟨(FreeBicategory.liftHom (Prefunctor.id B) f).toPath⟩).symm
 
 /-- Reversing the path equality reverses the horizontal rebracketing comparison. -/
 theorem rebracketHorizontalIso_symm {a b : FreeBicategory B} {f f' : a ⟶ b}
@@ -205,9 +203,8 @@ theorem rebracketHorizontalIso_symm {a b : FreeBicategory B} {f f' : a ⟶ b}
   apply Iso.ext
   apply (horizontalEvaluation B ((Prefunctor.id B).obj a)
     ((Prefunctor.id B).obj b)).map_injective
-  -- `horizontalEvaluation` has an implicit-opaque object map; reduce both sides to `rebracketIso`.
-  erw [← Functor.mapIso_hom, horizontalEvaluation_rebracketHorizontalIso,
-    Iso.symm_hom, ← Functor.mapIso_inv, horizontalEvaluation_rebracketHorizontalIso]
+  rw [horizontalEvaluation_map_rebracketHorizontalIso_hom,
+    Iso.symm_hom, horizontalEvaluation_map_rebracketHorizontalIso_inv]
   exact congrArg Iso.hom (Prefunctor.rebracketIso_symm (Prefunctor.id B) hf)
 
 /-- Consecutive horizontal rebracketings compose to the canonical comparison. -/
@@ -220,10 +217,10 @@ theorem rebracketHorizontalIso_trans {a b : FreeBicategory B} {f f' f'' : a ⟶ 
   apply Iso.ext
   apply (horizontalEvaluation B ((Prefunctor.id B).obj a)
     ((Prefunctor.id B).obj b)).map_injective
-  -- `horizontalEvaluation` has an implicit-opaque object map; reduce both sides to `rebracketIso`.
-  erw [Iso.trans_hom, Functor.map_comp, ← Functor.mapIso_hom, ← Functor.mapIso_hom,
-    ← Functor.mapIso_hom, horizontalEvaluation_rebracketHorizontalIso,
-    horizontalEvaluation_rebracketHorizontalIso, horizontalEvaluation_rebracketHorizontalIso]
+  rw [Iso.trans_hom, Functor.map_comp,
+    horizontalEvaluation_map_rebracketHorizontalIso_hom,
+    horizontalEvaluation_map_rebracketHorizontalIso_hom,
+    horizontalEvaluation_map_rebracketHorizontalIso_hom]
   exact congrArg Iso.hom (Prefunctor.rebracketIso_trans (Prefunctor.id B) hf hf')
 
 /-- Rebracketing adjacent formal composites is the horizontal paste of their comparisons,
@@ -245,18 +242,47 @@ theorem rebracketHorizontalIso_comp {a b c : FreeBicategory B}
   apply Iso.ext
   apply (horizontalEvaluation B ((Prefunctor.id B).obj a)
     ((Prefunctor.id B).obj c)).map_injective
-  rw [← Functor.mapIso_hom, horizontalEvaluation_rebracketHorizontalIso,
-    Prefunctor.rebracketIso_comp (Prefunctor.id B) hf hg,
-    Iso.trans_hom, whiskerRightIso_hom, whiskerLeftIso_hom]
   simp only [Iso.trans_hom, Iso.symm_hom, hCompIso_hom]
-  -- `mulIso` endpoints wrap `f.toPath.comp g.toPath` behind `HorizontalGlobular`.
-  erw [Functor.map_comp, Functor.map_comp, horizontalRepresentation_mulIso_inv,
-    horizontalRepresentation_mulIso_hom, horizontalEvaluation_hCompHom_toPath]
-  rw [← Functor.mapIso_hom, ← Functor.mapIso_hom,
-    horizontalEvaluation_rebracketHorizontalIso, horizontalEvaluation_rebracketHorizontalIso]
-  -- Cancel the unitors left by `mulIso` behind `horizontalEvaluation` wrappers.
-  erw [Category.id_comp, Category.comp_id]
-  rfl
+  have hL : (horizontalEvaluation B ((Prefunctor.id B).obj a)
+      ((Prefunctor.id B).obj c)).map
+        (rebracketHorizontalIso (B := B)
+          ((FreeBicategory.normalizeAux_nil_comp f g).trans
+            ((congrArg₂ Path.comp hf hg).trans
+              (FreeBicategory.normalizeAux_nil_comp f' g').symm))).hom =
+      (Prefunctor.rebracketIso (Prefunctor.id B) hf).hom ▷
+          FreeBicategory.liftHom (Prefunctor.id B) g ≫
+        FreeBicategory.liftHom (Prefunctor.id B) f' ◁
+          (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom := by
+    rw [horizontalEvaluation_map_rebracketHorizontalIso_hom,
+      Prefunctor.rebracketIso_comp (Prefunctor.id B) hf hg,
+      Iso.trans_hom, whiskerRightIso_hom, whiskerLeftIso_hom]
+  have hR :=
+    ((horizontalEvaluation B ((Prefunctor.id B).obj a)
+        ((Prefunctor.id B).obj c)).map_comp
+      ((horizontalRepresentation B).mulIso
+        (FreeBicategory.liftHom (Prefunctor.id B) f)
+        (FreeBicategory.liftHom (Prefunctor.id B) g)).inv _).trans <|
+    congrArg₂ (· ≫ ·)
+      (horizontalRepresentation_mulIso_inv
+        (FreeBicategory.liftHom (Prefunctor.id B) f)
+        (FreeBicategory.liftHom (Prefunctor.id B) g))
+      (((horizontalEvaluation B ((Prefunctor.id B).obj a)
+          ((Prefunctor.id B).obj c)).map_comp _
+        ((horizontalRepresentation B).mulIso
+          (FreeBicategory.liftHom (Prefunctor.id B) f')
+          (FreeBicategory.liftHom (Prefunctor.id B) g')).hom).trans <|
+      congrArg₂ (· ≫ ·)
+        ((horizontalEvaluation_hCompHom_toPath
+          (rebracketHorizontalIso hf).hom
+          (rebracketHorizontalIso hg).hom).trans <|
+          congrArg₂ (fun σ τ ↦ σ ▷ FreeBicategory.liftHom (Prefunctor.id B) g ≫
+              FreeBicategory.liftHom (Prefunctor.id B) f' ◁ τ)
+            (horizontalEvaluation_map_rebracketHorizontalIso_hom hf)
+            (horizontalEvaluation_map_rebracketHorizontalIso_hom hg))
+        (horizontalRepresentation_mulIso_hom
+          (FreeBicategory.liftHom (Prefunctor.id B) f')
+          (FreeBicategory.liftHom (Prefunctor.id B) g')))
+  exact hL.trans (((Category.id_comp _).trans (Category.comp_id _)).symm.trans hR.symm)
 
 /-- Every formal coherence isomorphism gives the singleton image of its evaluated
 comparison. This includes whiskered and composite coherence. -/
@@ -270,15 +296,10 @@ theorem rebracketHorizontalIso_eq_map₂Iso {a b : FreeBicategory B} {f f' : a �
   apply Iso.ext
   apply (horizontalEvaluation B ((Prefunctor.id B).obj a)
     ((Prefunctor.id B).obj b)).map_injective
-  have hi := generatorEvaluation_generatorInclusion_map₂ B
-    ((FreeBicategory.lift (Prefunctor.id B)).map₂Iso e).hom
-  -- Singleton insertion and the map₂Iso projections compute to the generator cell map.
-  change _ = (generatorEvaluation B).map₂
-    ((generatorInclusion B).map₂
-      ((FreeBicategory.lift (Prefunctor.id B)).map₂Iso e).hom)
-  rw [← Functor.mapIso_hom, horizontalEvaluation_rebracketHorizontalIso,
-    Prefunctor.rebracketIso_eq_map₂Iso (Prefunctor.id B) e]
-  exact hi.symm
+  exact (horizontalEvaluation_map_rebracketHorizontalIso_hom _).trans <|
+    (congrArg Iso.hom (Prefunctor.rebracketIso_eq_map₂Iso (Prefunctor.id B) e)).trans
+      (generatorEvaluation_generatorInclusion_map₂ B
+        ((FreeBicategory.lift (Prefunctor.id B)).map₂Iso e).hom).symm
 
 /-- Reassociating three formal composites gives the singleton image of the horizontal
 generator associator on their evaluated arrows. -/
@@ -353,10 +374,10 @@ theorem cellEquiv_changeTop_rebracketHorizontalIso {a b : FreeBicategory B} {c d
     cellEquiv (FreeBicategory.liftHom (Prefunctor.id B) f').toPath q l r
         ((leftAdjointDoubleCategory B).changeTop (rebracketHorizontalIso hf) α) =
       (Prefunctor.rebracketIso (Prefunctor.id B) hf).inv ▷ r.evalAdjunction.l ≫
-        cellEquiv (FreeBicategory.liftHom (Prefunctor.id B) f).toPath q l r α := by
-  -- `cellEquiv_changeTop` and `horizontalEvaluation` wrap singleton path evaluation.
-  erw [cellEquiv_changeTop, horizontalEvaluation_map_rebracketHorizontalIso_inv]
-  rfl
+        cellEquiv (FreeBicategory.liftHom (Prefunctor.id B) f).toPath q l r α :=
+  (cellEquiv_changeTop _ α).trans
+    (congrArg (· ▷ r.evalAdjunction.l ≫ _)
+      (horizontalEvaluation_map_rebracketHorizontalIso_inv hf))
 
 /-- Changing a bottom formal boundary via `rebracketHorizontalIso` postcomposes the evaluated
 left-adjoint square by the forward `Prefunctor.rebracketIso`, whiskered by `l.evalAdjunction.l`. -/
@@ -370,10 +391,10 @@ theorem cellEquiv_changeBottom_rebracketHorizontalIso {a b : B} {c d : FreeBicat
     cellEquiv p (FreeBicategory.liftHom (Prefunctor.id B) g').toPath l r
         ((leftAdjointDoubleCategory B).changeBottom (rebracketHorizontalIso hg) α) =
       cellEquiv p (FreeBicategory.liftHom (Prefunctor.id B) g).toPath l r α ≫
-        l.evalAdjunction.l ◁ (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom := by
-  -- `cellEquiv_changeBottom` and `horizontalEvaluation` wrap singleton path evaluation.
-  erw [cellEquiv_changeBottom, horizontalEvaluation_map_rebracketHorizontalIso_hom]
-  rfl
+        l.evalAdjunction.l ◁ (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom :=
+  (cellEquiv_changeBottom _ α).trans
+    (congrArg (_ ≫ l.evalAdjunction.l ◁ ·)
+      (horizontalEvaluation_map_rebracketHorizontalIso_hom hg))
 
 end leftAdjointDoubleCategory
 
@@ -465,11 +486,10 @@ theorem mates_map_changeTop_rebracketHorizontalIso {a b : FreeBicategory B} {c d
         ((leftAdjointDoubleCategory B).changeTop
           (leftAdjointDoubleCategory.rebracketHorizontalIso hf) α) =
       l.evalAdjunction.r ◁ (Prefunctor.rebracketIso (Prefunctor.id B) hf).inv ≫
-        (matesDoubleIso B).hom.map α := by
-  erw [mates_map_changeTop,
-    leftAdjointDoubleCategory.horizontalEvaluation_map_rebracketHorizontalIso_inv]
-  -- Evaluation of the singleton path is its liftHom generator.
-  rfl
+        (matesDoubleIso B).hom.map α :=
+  (mates_map_changeTop _ α).trans
+    (congrArg (l.evalAdjunction.r ◁ · ≫ _)
+      (leftAdjointDoubleCategory.horizontalEvaluation_map_rebracketHorizontalIso_inv hf))
 
 /-- Changing a bottom path along an arbitrary `Prefunctor.rebracketIso` commutes with
 taking mates. -/
@@ -484,11 +504,10 @@ theorem mates_map_changeBottom_rebracketHorizontalIso {a b : B} {c d : FreeBicat
         ((leftAdjointDoubleCategory B).changeBottom
           (leftAdjointDoubleCategory.rebracketHorizontalIso hg) α) =
       (matesDoubleIso B).hom.map α ≫
-        (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom ▷ r.evalAdjunction.r := by
-  erw [mates_map_changeBottom,
-    leftAdjointDoubleCategory.horizontalEvaluation_map_rebracketHorizontalIso_hom]
-  -- Evaluation of the singleton path is its liftHom generator.
-  rfl
+        (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom ▷ r.evalAdjunction.r :=
+  (mates_map_changeBottom _ α).trans
+    (congrArg (_ ≫ · ▷ r.evalAdjunction.r)
+      (leftAdjointDoubleCategory.horizontalEvaluation_map_rebracketHorizontalIso_hom hg))
 
 /-- Simultaneously rebracketing both horizontal boundaries of a left-adjoint square
 commutes with taking mates, in an arbitrary bicategory without strictness. -/
@@ -568,10 +587,10 @@ theorem mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso
   apply Iso.ext
   apply (horizontalEvaluation B ((Prefunctor.id B).obj a)
     ((Prefunctor.id B).obj b)).map_injective
-  -- `horizontalGlobularFunctor` applies `matesDoubleIso.hom` behind globular path wrappers.
-  erw [Functor.mapIso_hom, horizontalEvaluation_mates_map,
-    ← Functor.mapIso_hom, leftAdjointDoubleCategory.horizontalEvaluation_rebracketHorizontalIso,
-    ← Functor.mapIso_hom, horizontalEvaluation_rebracketHorizontalIso]
+  exact (horizontalEvaluation_mates_map
+      (leftAdjointDoubleCategory.rebracketHorizontalIso hf).hom).trans <|
+    (leftAdjointDoubleCategory.horizontalEvaluation_map_rebracketHorizontalIso_hom hf).trans
+      (horizontalEvaluation_map_rebracketHorizontalIso_hom hf).symm
 
 /-- Taking the inverse mate carries the right-adjoint horizontal rebracketing isomorphism to the
 left-adjoint one. -/
@@ -586,31 +605,36 @@ theorem mates_inv_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso
   apply Iso.ext
   apply HorizontalGlobular.hom_ext
   rw [← mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso hf]
-  -- `horizontalGlobularFunctor.map` applies the underlying strict double functor map.
-  erw [Functor.mapIso_hom, Functor.mapIso_hom,
-    StrictDoubleFunctor.horizontalGlobularFunctor_map_cell,
-    StrictDoubleFunctor.horizontalGlobularFunctor_map_cell,
-    DoubleCategoryStruct.Cell.cast_rfl, DoubleCategoryStruct.Cell.cast_rfl, mates_inv_map_map]
+  exact ((matesDoubleIso B).inv.horizontalGlobularFunctor_map_cell _).trans <|
+    (DoubleCategoryStruct.Cell.cast_rfl _).trans <|
+    (congrArg (matesDoubleIso B).inv.map
+      (((matesDoubleIso B).hom.horizontalGlobularFunctor_map_cell _).trans
+        (DoubleCategoryStruct.Cell.cast_rfl _))).trans
+    (mates_inv_map_map _)
 
 /-- Rebracketing a formal composite to itself gives the identity horizontal comparison in
 `R(B)`. -/
 @[simp]
 theorem rebracketHorizontalIso_refl {a b : FreeBicategory B} (f : a ⟶ b) :
-    rebracketHorizontalIso (B := B) (f := f) rfl = Iso.refl _ := by
-  rw [← mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso,
-    leftAdjointDoubleCategory.rebracketHorizontalIso_refl, Functor.mapIso_refl]
-  -- Mates fixes the singleton boundary, so its globular object wrapper computes.
-  rfl
+    rebracketHorizontalIso (B := B) (f := f) rfl = Iso.refl _ :=
+  (mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso
+      (B := B) (f := f) rfl).symm.trans <|
+    (congrArg (((matesDoubleIso B).hom.horizontalGlobularFunctor
+        ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj b)).mapIso)
+      (leftAdjointDoubleCategory.rebracketHorizontalIso_refl f)).trans
+      (Functor.mapIso_refl _ _)
 
 /-- Reversing the path equality reverses the horizontal rebracketing comparison in `R(B)`. -/
 theorem rebracketHorizontalIso_symm {a b : FreeBicategory B} {f f' : a ⟶ b}
     (hf : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil f') :
-    rebracketHorizontalIso hf.symm = (rebracketHorizontalIso hf).symm := by
-  rw [← mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso hf.symm,
-    leftAdjointDoubleCategory.rebracketHorizontalIso_symm hf, Functor.mapIso_symm,
-    mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso hf]
-  -- Both mapped globular boundaries are the original singleton paths.
-  rfl
+    rebracketHorizontalIso hf.symm = (rebracketHorizontalIso hf).symm :=
+  (mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso hf.symm).symm.trans <|
+    (congrArg (((matesDoubleIso B).hom.horizontalGlobularFunctor
+        ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj b)).mapIso)
+      (leftAdjointDoubleCategory.rebracketHorizontalIso_symm hf)).trans <|
+    (Functor.mapIso_symm _ _).trans <|
+      congrArg Iso.symm
+        (mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso hf)
 
 /-- Consecutive horizontal rebracketings in `R(B)` compose to the canonical comparison. -/
 @[simp]
@@ -618,13 +642,15 @@ theorem rebracketHorizontalIso_trans {a b : FreeBicategory B} {f f' f'' : a ⟶ 
     (hf : FreeBicategory.normalizeAux Path.nil f = FreeBicategory.normalizeAux Path.nil f')
     (hf' : FreeBicategory.normalizeAux Path.nil f' = FreeBicategory.normalizeAux Path.nil f'') :
     rebracketHorizontalIso hf ≪≫ rebracketHorizontalIso hf' =
-      rebracketHorizontalIso (hf.trans hf') := by
-  rw [← mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso hf,
-    ← mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso hf']
-  -- Identify the singleton globular endpoints before applying functoriality.
-  erw [← Functor.mapIso_trans,
-    leftAdjointDoubleCategory.rebracketHorizontalIso_trans,
-    mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso]
+      rebracketHorizontalIso (hf.trans hf') :=
+  (congrArg₂ Iso.trans
+      (mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso hf).symm
+      (mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso hf').symm).trans <|
+    (Functor.mapIso_trans _ _ _).symm.trans <|
+    (congrArg (((matesDoubleIso B).hom.horizontalGlobularFunctor
+        ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj b)).mapIso)
+      (leftAdjointDoubleCategory.rebracketHorizontalIso_trans hf hf')).trans
+      (mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso (hf.trans hf'))
 
 /-- Rebracketing adjacent formal composites in `R(B)` is the horizontal paste of their
 comparisons, conjugated by the binary horizontal representation isomorphisms. -/
@@ -641,19 +667,19 @@ theorem rebracketHorizontalIso_comp {a b c : FreeBicategory B}
         (rebracketHorizontalIso hf) (rebracketHorizontalIso hg) ≪≫
       (horizontalRepresentation B).mulIso
         (FreeBicategory.liftHom (Prefunctor.id B) f')
-        (FreeBicategory.liftHom (Prefunctor.id B) g') := by
-  have he := congrArg
-    (((matesDoubleIso B).hom.horizontalGlobularFunctor
-      ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj c)).mapIso)
-    (leftAdjointDoubleCategory.rebracketHorizontalIso_comp hf hg)
-  rw [mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso] at he
-  refine he.trans ?_
-  -- Reduce singleton endpoints before mapping the composite isomorphism.
-  erw [Functor.mapIso_trans, Functor.mapIso_trans, Functor.mapIso_symm,
-    mates_horizontalGlobularFunctor_mapIso_hCompIso,
-    mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso,
-    mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso]
-  rfl
+        (FreeBicategory.liftHom (Prefunctor.id B) g') :=
+  (mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso _).symm.trans <|
+    (congrArg (((matesDoubleIso B).hom.horizontalGlobularFunctor
+        ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj c)).mapIso)
+      (leftAdjointDoubleCategory.rebracketHorizontalIso_comp hf hg)).trans <|
+    (Functor.mapIso_trans _ _ _).trans <|
+      congrArg₂ Iso.trans (Functor.mapIso_symm _ _) <|
+        (Functor.mapIso_trans _ _ _).trans <|
+          congrArg (· ≪≫ _) <|
+            (mates_horizontalGlobularFunctor_mapIso_hCompIso _ _).trans <|
+              congrArg₂ ((rightAdjointDoubleCategory B).hCompIso)
+                (mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso hf)
+                (mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso hg)
 
 /-- Every formal coherence isomorphism gives the singleton image of its evaluated comparison
 in `R(B)`. -/
@@ -663,11 +689,11 @@ theorem rebracketHorizontalIso_eq_map₂Iso {a b : FreeBicategory B} {f f' : a �
       ((rightAdjointDoubleCategory B).singletonFunctor
         ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj b)).mapIso
         ((generatorInclusion B).map₂Iso
-          ((FreeBicategory.lift (Prefunctor.id B)).map₂Iso e)) := by
-  rw [← mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso,
-    leftAdjointDoubleCategory.rebracketHorizontalIso_eq_map₂Iso]
-  -- Singleton insertion and generator inclusion both apply the same mates cell map.
-  rfl
+          ((FreeBicategory.lift (Prefunctor.id B)).map₂Iso e)) :=
+  (mates_horizontalGlobularFunctor_mapIso_rebracketHorizontalIso _).symm.trans
+    (congrArg (((matesDoubleIso B).hom.horizontalGlobularFunctor
+        ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj b)).mapIso)
+      (leftAdjointDoubleCategory.rebracketHorizontalIso_eq_map₂Iso e))
 
 /-- Reassociating three formal composites in `R(B)` gives the singleton image of the
 horizontal generator associator on their evaluated arrows. -/
@@ -740,10 +766,10 @@ theorem changeTop_rebracketHorizontalIso {a b : FreeBicategory B} {c d : B}
     (β : (rightAdjointDoubleCategory B).Cell
       (FreeBicategory.liftHom (Prefunctor.id B) f).toPath q l r) :
     (rightAdjointDoubleCategory B).changeTop (rebracketHorizontalIso hf) β =
-      l.evalAdjunction.r ◁ (Prefunctor.rebracketIso (Prefunctor.id B) hf).inv ≫ β := by
-  -- `changeTop_eq` and `horizontalEvaluation` wrap singleton path evaluation.
-  erw [changeTop_eq, horizontalEvaluation_map_rebracketHorizontalIso_inv]
-  rfl
+      l.evalAdjunction.r ◁ (Prefunctor.rebracketIso (Prefunctor.id B) hf).inv ≫ β :=
+  (changeTop_eq _ β).trans
+    (congrArg (l.evalAdjunction.r ◁ · ≫ β)
+      (horizontalEvaluation_map_rebracketHorizontalIso_inv hf))
 
 /-- Changing the bottom path of a right-adjoint square along `rebracketHorizontalIso` whiskers
 the forward `Prefunctor.rebracketIso` on the right by `r.evalAdjunction.r`. -/
@@ -755,10 +781,10 @@ theorem changeBottom_rebracketHorizontalIso {a b : B} {c d : FreeBicategory B}
     (β : (rightAdjointDoubleCategory B).Cell p
       (FreeBicategory.liftHom (Prefunctor.id B) g).toPath l r) :
     (rightAdjointDoubleCategory B).changeBottom (rebracketHorizontalIso hg) β =
-      β ≫ (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom ▷ r.evalAdjunction.r := by
-  -- `changeBottom_eq` and `horizontalEvaluation` wrap singleton path evaluation.
-  erw [changeBottom_eq, horizontalEvaluation_map_rebracketHorizontalIso_hom]
-  rfl
+      β ≫ (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom ▷ r.evalAdjunction.r :=
+  (changeBottom_eq _ β).trans
+    (congrArg (β ≫ · ▷ r.evalAdjunction.r)
+      (horizontalEvaluation_map_rebracketHorizontalIso_hom hg))
 
 /-- Changing a top path along `rebracketHorizontalIso` and taking the inverse mate precomposes
 by the inverse `Prefunctor.rebracketIso` whiskered on the right by `r.evalAdjunction.l`. -/
@@ -777,10 +803,10 @@ theorem cellEquiv_mates_inv_map_changeTop_rebracketHorizontalIso
       (Prefunctor.rebracketIso (Prefunctor.id B) hf).inv ▷ r.evalAdjunction.l ≫
         leftAdjointDoubleCategory.cellEquiv
           (FreeBicategory.liftHom (Prefunctor.id B) f).toPath q l r
-          ((matesDoubleIso B).inv.map β) := by
-  -- `cellEquiv_mates_inv_map_changeTop` and `horizontalEvaluation` wrap singleton path evaluation.
-  erw [cellEquiv_mates_inv_map_changeTop, horizontalEvaluation_map_rebracketHorizontalIso_inv]
-  rfl
+          ((matesDoubleIso B).inv.map β) :=
+  (cellEquiv_mates_inv_map_changeTop _ β).trans
+    (congrArg (· ▷ r.evalAdjunction.l ≫ _)
+      (horizontalEvaluation_map_rebracketHorizontalIso_inv hf))
 
 /-- Changing a bottom path along `rebracketHorizontalIso` and taking the inverse mate
 postcomposes by the forward `Prefunctor.rebracketIso` whiskered on the left by
@@ -799,10 +825,10 @@ theorem cellEquiv_mates_inv_map_changeBottom_rebracketHorizontalIso
       leftAdjointDoubleCategory.cellEquiv p
           (FreeBicategory.liftHom (Prefunctor.id B) g).toPath l r
           ((matesDoubleIso B).inv.map β) ≫
-        l.evalAdjunction.l ◁ (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom := by
-  -- `cellEquiv_mates_inv_map_changeBottom` and `horizontalEvaluation` wrap singleton evaluation.
-  erw [cellEquiv_mates_inv_map_changeBottom, horizontalEvaluation_map_rebracketHorizontalIso_hom]
-  rfl
+        l.evalAdjunction.l ◁ (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom :=
+  (cellEquiv_mates_inv_map_changeBottom _ β).trans
+    (congrArg (_ ≫ l.evalAdjunction.l ◁ ·)
+      (horizontalEvaluation_map_rebracketHorizontalIso_hom hg))
 
 /-- Simultaneously rebracketing both horizontal boundaries of a right-adjoint square commutes
 with taking the inverse mate, in an arbitrary bicategory without strictness. -/
@@ -826,11 +852,11 @@ theorem cellEquiv_mates_inv_map_changeBottom_changeTop_rebracketHorizontalIso
             (FreeBicategory.liftHom (Prefunctor.id B) f).toPath
             (FreeBicategory.liftHom (Prefunctor.id B) g).toPath l r
             ((matesDoubleIso B).inv.map β) ≫
-          l.evalAdjunction.l ◁ (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom := by
-  -- The inverse-mate boundary formulas evaluate the singleton horizontal paths.
-  erw [cellEquiv_mates_inv_map_changeBottom_rebracketHorizontalIso,
-    cellEquiv_mates_inv_map_changeTop_rebracketHorizontalIso, Category.assoc]
-  rfl
+          l.evalAdjunction.l ◁ (Prefunctor.rebracketIso (Prefunctor.id B) hg).hom :=
+  (cellEquiv_mates_inv_map_changeBottom_rebracketHorizontalIso hg _).trans
+    ((congrArg (· ≫ _)
+      (cellEquiv_mates_inv_map_changeTop_rebracketHorizontalIso hf β)).trans
+      (Category.assoc _ _ _))
 
 end rightAdjointDoubleCategory
 
