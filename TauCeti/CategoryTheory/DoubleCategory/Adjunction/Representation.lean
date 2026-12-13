@@ -604,6 +604,48 @@ theorem mates_map_verticalRepresentation_repCompIso_inv_heq {a b c : B}
       ((verticalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).inv.hom.cell :=
   (mates_preservesVerticalRepresentation B).map_repCompIso_inv_heq p q
 
+/-- Taking mates carries the chosen nullary horizontal comparison isomorphism of `L(B)` to
+that of `R(B)`. -/
+@[simp]
+theorem mates_horizontalGlobularFunctor_mapIso_unitIso (a : B) :
+    ((matesDoubleIso B).hom.horizontalGlobularFunctor a a).mapIso
+        ((leftAdjointDoubleCategory.horizontalRepresentation B).unitIso a) =
+      (horizontalRepresentation B).unitIso a :=
+  -- `rightAdjointDoubleCategory.horizontalRepresentation` defines `unitIso` as this mates image.
+  Iso.ext (HorizontalGlobular.hom_ext (horizontalRepresentation_unitIso_hom B a).symm)
+
+/-- Taking mates carries the chosen binary horizontal comparison isomorphism of `L(B)` to
+that of `R(B)`. -/
+@[simp]
+theorem mates_horizontalGlobularFunctor_mapIso_mulIso {a b c : B}
+    (f : a ⟶ b) (g : b ⟶ c) :
+    ((matesDoubleIso B).hom.horizontalGlobularFunctor a c).mapIso
+        ((leftAdjointDoubleCategory.horizontalRepresentation B).mulIso f g) =
+      (horizontalRepresentation B).mulIso f g :=
+  -- `rightAdjointDoubleCategory.horizontalRepresentation` defines `mulIso` as this mates image.
+  Iso.ext (HorizontalGlobular.hom_ext (horizontalRepresentation_mulIso_hom B f g).symm)
+
+/-- Taking mates carries the chosen nullary vertical comparison isomorphism of `L(B)` to
+that of `R(B)`. -/
+@[simp]
+theorem mates_verticalGlobularFunctor_mapIso_unitIso (a : B) :
+    ((matesDoubleIso B).hom.verticalGlobularFunctor a a).mapIso
+        ((leftAdjointDoubleCategory.verticalRepresentation B).unitIso a) =
+      (verticalRepresentation B).unitIso a :=
+  -- `rightAdjointDoubleCategory.verticalRepresentation` defines `unitIso` as this mates image.
+  Iso.ext (HorizontalGlobular.hom_ext (verticalRepresentation_unitIso_hom B a).symm)
+
+/-- Taking mates carries the chosen binary vertical comparison isomorphism of `L(B)` to
+that of `R(B)`. -/
+@[simp]
+theorem mates_verticalGlobularFunctor_mapIso_mulIso {a b c : B}
+    (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    ((matesDoubleIso B).hom.verticalGlobularFunctor a c).mapIso
+        ((leftAdjointDoubleCategory.verticalRepresentation B).mulIso f g) =
+      (verticalRepresentation B).mulIso f g :=
+  -- `rightAdjointDoubleCategory.verticalRepresentation` defines `mulIso` as this mates image.
+  Iso.ext (HorizontalGlobular.hom_ext (verticalRepresentation_mulIso_hom B f g).symm)
+
 end rightAdjointDoubleCategory
 
 end TauCeti.Bicategory

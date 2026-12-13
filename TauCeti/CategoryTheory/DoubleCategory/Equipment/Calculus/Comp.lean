@@ -769,6 +769,20 @@ theorem extendCompIso_toIso_eq {a c e b d e' : D} (f : a ⟶ c) (h : c ⟶ e) (m
 
 end TightComp
 
+/-- Tight composition of extension cells with arbitrary equal composite frames. -/
+theorem extendCell_vcomp_extendCompIso_hom_cast {a c e b d e' : D}
+    (f : a ⟶ c) (h : c ⟶ e) (m : Loose a b) (g : b ⟶ d) (k : d ⟶ e')
+    {f' : a ⟶ e} {g' : b ⟶ e'} (hf : (f ≫ h) ≫ 𝟙 e = f') (hg : (g ≫ k) ≫ 𝟙 e' = g') :
+    vcomp (IsEquipment.extendCell (f ≫ h) m (g ≫ k))
+        (IsEquipment.extendCompIso f h m g k).hom hf hg =
+      vcomp (IsEquipment.extendCell f m g)
+        (IsEquipment.extendCell h (IsEquipment.extend f m g) k)
+        (by rw [← hf, Category.comp_id]) (by rw [← hg, Category.comp_id]) := by
+  have hf' : f ≫ h = f' := by rw [← hf, Category.comp_id]
+  have hg' : g ≫ k = g' := by rw [← hg, Category.comp_id]
+  subst hf' hg'
+  exact IsEquipment.extendCell_vcomp_extendCompIso_hom f h m g k
+
 end IsEquipment
 
 end TauCeti

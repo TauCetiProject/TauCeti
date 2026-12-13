@@ -23,7 +23,9 @@ pseudo double categories:
   (`CommSqDouble.nonempty_conjoint_iff_isIso`), and `CommSqDouble C` is an equipment iff `C` is
   a groupoid (`CommSqDouble.isEquipment_iff_isGroupoid`).
 * `TauCeti.MonoidalDouble C`: the one-object discrete pseudo double category of a monoidal
-  category is always an equipment (`MonoidalDouble.isEquipment`).
+  category is always an equipment (`MonoidalDouble.isEquipment`), and any companion or conjoint of
+  `𝟙 (MonoidalDouble.star C)` has loose arrow isomorphic to `𝟙_ C`
+  (`Companion.nonempty_loose_iso_tensorUnit`, `Conjoint.nonempty_loose_iso_tensorUnit`).
 * `Discrete PUnit`: the terminal pseudo double category is an equipment
   (`isEquipment_discretePUnit`).
 
@@ -108,5 +110,27 @@ instance MonoidalDouble.isEquipment (C : Type w) [Category.{x} C] [MonoidalCateg
 instance isEquipment_discretePUnit :
     IsEquipment.{u, u, w, x} (Discrete PUnit.{u + 1}) :=
   IsEquipment.of_subsingleton_isThin
+
+section MonoidalDoubleObstruction
+
+open MonoidalCategory
+
+variable {C : Type w} [Category.{x} C] [MonoidalCategory C]
+
+/-- Any companion of `𝟙 (MonoidalDouble.star C)` in `MonoidalDouble C` has underlying object
+isomorphic to `𝟙_ C`. -/
+theorem Companion.nonempty_loose_iso_tensorUnit
+    (F : Companion (𝟙 (MonoidalDouble.star.{u} C))) :
+    Nonempty (F.loose ≅ 𝟙_ C) :=
+  ⟨MonoidalDouble.cellIsoToIso (F.uniqueUpToIso (Companion.id (MonoidalDouble.star.{u} C)))⟩
+
+/-- Any conjoint of `𝟙 (MonoidalDouble.star C)` in `MonoidalDouble C` has underlying object
+isomorphic to `𝟙_ C`. -/
+theorem Conjoint.nonempty_loose_iso_tensorUnit
+    (F : Conjoint (𝟙 (MonoidalDouble.star.{u} C))) :
+    Nonempty (F.loose ≅ 𝟙_ C) :=
+  ⟨MonoidalDouble.cellIsoToIso (F.uniqueUpToIso (Conjoint.id (MonoidalDouble.star.{u} C)))⟩
+
+end MonoidalDoubleObstruction
 
 end TauCeti
