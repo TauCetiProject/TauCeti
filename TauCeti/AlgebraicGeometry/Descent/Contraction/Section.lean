@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
-import TauCeti.AlgebraicGeometry.Descent.Contraction
+import TauCeti.AlgebraicGeometry.Descent.Contraction.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 
 /-!
@@ -15,8 +15,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 
 Let `π : X ⟶ S` have a section `x₀` and satisfy `𝒪_S ≅ π_*𝒪_X`. The section makes `π` a
 topological quotient map, so `π` is a contraction in the sense of
-`TauCeti.AlgebraicGeometry.Descent.Contraction`. Hence a morphism over `S` out of `X` whose map of
-points is constant on the fibres of `π` is pulled back from its value at `x₀`
+`TauCeti.AlgebraicGeometry.Descent.Contraction.Basic`. Hence a morphism over `S` out of `X` whose
+map of points is constant on the fibres of `π` is pulled back from its value at `x₀`
 (`AlgebraicGeometry.Scheme.Hom.eq_toUnit_comp_of_factorsThrough`).
 -/
 
