@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.OpenCell
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiReflection
