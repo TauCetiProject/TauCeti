@@ -210,6 +210,23 @@ private theorem restrictScalarsEquiv_koszulTwist_smul (n : ℤ) (𝓕 : DGLocalS
   rw [InternalGrading.koszulTwistAlgEquiv_apply_of_mem _ _ (cubicalChainLof_mem _ _ _),
     neg_mul_neg, op_smul, smul_assoc, map_zsmul_unit, tensor_smul_lof_ofCube, smul_comm]
 
+/-- The chains of the cubes span the loop chains over `R`. -/
+private theorem span_cubicalChainLof_ofCube_eq_top :
+    Submodule.span R (Set.range fun p : Σ k, SingularCube (MooreLoopSpace B b) k ↦
+      cubicalChainLof (MooreLoopSpace B b) R p.1
+        (NormalizedCubicalChain.ofCube (MooreLoopSpace B b) R p.2)) = ⊤ := by
+  refine Submodule.eq_top_iff'.2 fun a ↦ ?_
+  induction a using DirectSum.induction_on with
+  | zero => exact Submodule.zero_mem _
+  | of k y =>
+    rw [← DirectSum.lof_eq_of R]
+    induction y using NormalizedCubicalChain.induction_on with
+    | zero => rw [map_zero]; exact Submodule.zero_mem _
+    | add y z hy hz => rw [map_add]; exact Submodule.add_mem _ hy hz
+    | smul r y hy => rw [map_smul]; exact Submodule.smul_mem _ r hy
+    | ofCube σ => exact Submodule.subset_span ⟨⟨k, σ⟩, rfl⟩
+  | add a a' ha ha' => exact Submodule.add_mem _ ha ha'
+
 /-- **When the Koszul factor of `𝓕 ⊗ L[n] ≅ (𝓕 ⊗ L)[n]` can be dropped**: the identity
 `α ⊗ ℓ ↦ α ⊗ ℓ` is a morphism of DG local systems from `𝓕 ⊗ L[n]` to `(𝓕 ⊗ L)[n]` exactly when
 `(-1)^n d = d` on `𝓕` and every cube `σ` of dimension `k` acts on `𝓕` as `(-1)^(n k) σ` does. For
@@ -230,7 +247,9 @@ theorem exists_hom_eq_shiftedTensorEquiv_iff (n : ℤ) (𝓕 : DGLocalSystem.{uM
   refine (exists_congr fun f ↦ forall_congr' fun x ↦ ?_).trans (h.trans ?_)
   · rw [shiftedTensorEquiv_apply]
     exact e.injective.eq_iff
-  refine and_congr ⟨fun hd x ↦ ?_, fun hd x ↦ e.injective ?_⟩ ⟨fun hs k σ x ↦ ?_, fun hs a ↦ ?_⟩
+  refine and_congr ⟨fun hd x ↦ ?_, fun hd x ↦ e.injective ?_⟩ ⟨fun hs k σ x ↦ ?_,
+    fun hs ↦ (L.tensor.obj 𝓕).op_koszulTwistAlgEquiv_smul_eq_of_span_eq_top (-n)
+      span_cubicalChainLof_ofCube_eq_top ?_⟩
   · simpa only [map_zsmul_unit, DGRightModuleCat.restrictScalarsEquiv_differential,
       LinearEquiv.apply_symm_apply, e] using congrArg e (hd (e.symm x))
   · rw [map_zsmul_unit, DGRightModuleCat.restrictScalarsEquiv_differential, hd]
@@ -239,26 +258,10 @@ theorem exists_hom_eq_shiftedTensorEquiv_iff (n : ℤ) (𝓕 : DGLocalSystem.{uM
     rw [restrictScalarsEquiv_koszulTwist_smul, tensor_smul_lof_ofCube,
       LinearEquiv.apply_symm_apply] at hσ
     exact (smul_left_cancel_iff (L.ρ (σ 0))).1 (by simpa only [Units.smul_def] using hσ)
-  · -- Both sides are additive and `R`-linear in `a`, so it suffices to treat a cube.
-    induction a using DirectSum.induction_on with
-    | zero => intro x; rw [map_zero, MulOpposite.op_zero, zero_smul]
-    | of k y =>
-      rw [← DirectSum.lof_eq_of R]
-      induction y using NormalizedCubicalChain.induction_on with
-      | zero => intro x; rw [map_zero, map_zero, MulOpposite.op_zero, zero_smul]
-      | add y z hy hz =>
-        intro x
-        rw [map_add, map_add, MulOpposite.op_add, add_smul, hy, hz, MulOpposite.op_add, add_smul]
-      | smul r y hy =>
-        intro x
-        rw [map_smul, map_smul, op_smul, smul_assoc, hy, op_smul, smul_assoc]
-      | ofCube σ =>
-        intro x
-        refine e.injective ?_
-        rw [restrictScalarsEquiv_koszulTwist_smul, tensor_smul_lof_ofCube, hs]
-    | add a a' ha ha' =>
-      intro x
-      rw [map_add, MulOpposite.op_add, add_smul, ha, ha', MulOpposite.op_add, add_smul]
+  · -- The chains of the cubes span the loop chains, so it suffices to treat a cube.
+    rintro _ ⟨⟨k, σ⟩, rfl⟩ x
+    refine e.injective ?_
+    rw [restrictScalarsEquiv_koszulTwist_smul, tensor_smul_lof_ofCube, hs]
 
 /-- The `1`-cube of the constant loops of durations `t ∈ [0, 1]`. -/
 private def constLoopCube : SingularCube (MooreLoopSpace B b) 1 :=

@@ -519,6 +519,20 @@ theorem exists_hom_shiftEquiv_eq_rightShiftEquiv_iff (M : DGRightModuleCat.{uR, 
       rw [shiftEquiv_differential, shiftEquiv_rightShiftLinearEquivShiftOfSmul,
         shiftEquiv_rightShiftLinearEquivShiftOfSmul, rightShiftEquiv_differential, hd]
 
+/-- Every element of `A` acts on `M` as its Koszul twist does as soon as the elements of a set
+spanning `A` over `R` do: both sides are `R`-linear in the element. -/
+theorem op_koszulTwistAlgEquiv_smul_eq_of_span_eq_top (M : DGRightModuleCat.{uR, uA, uM} h)
+    (n : ℤ) {s : Set A} (hspan : Submodule.span R s = ⊤)
+    (hs : ∀ a ∈ s, ∀ x : M, op (InternalGrading.koszulTwistAlgEquiv 𝒜 n a) • x = op a • x)
+    (a : A) (x : M) : op (InternalGrading.koszulTwistAlgEquiv 𝒜 n a) • x = op a • x := by
+  have ha : a ∈ Submodule.span R s := hspan ▸ Submodule.mem_top
+  induction ha using Submodule.span_induction with
+  | mem a ha => exact hs a ha x
+  | zero => rw [map_zero, MulOpposite.op_zero, zero_smul]
+  | add a b _ _ ha hb => rw [map_add, MulOpposite.op_add, add_smul, ha, hb, MulOpposite.op_add,
+      add_smul]
+  | smul r a _ ha => rw [map_smul, op_smul, smul_assoc, ha, op_smul, smul_assoc]
+
 /-- An element is fixed by the sign `-1` exactly when it is killed by `2`. -/
 private theorem neg_one_smul_eq_self_iff {G : Type*} [AddCommGroup G] (y : G) :
     (-1 : ℤˣ) • y = y ↔ 2 • y = 0 := by
@@ -539,23 +553,22 @@ theorem exists_hom_shiftEquiv_eq_rightShiftEquiv_iff_of_odd (M : DGRightModuleCa
       (∀ x : M, 2 • M.differential x = 0) ∧
         ∀ (e : ℤ), Odd e → ∀ a ∈ 𝒜 e, ∀ x : M, 2 • (op a • x) = 0 := by
   rw [exists_hom_shiftEquiv_eq_rightShiftEquiv_iff, Int.negOnePow_odd n hn]
-  refine and_congr (forall_congr' fun x ↦ ?_) ⟨fun hs e he a ha x ↦ ?_, fun hs a x ↦ ?_⟩
+  refine and_congr (forall_congr' fun x ↦ ?_) ⟨fun hs e he a ha x ↦ ?_,
+    fun hs ↦ M.op_koszulTwistAlgEquiv_smul_eq_of_span_eq_top n (s := ⋃ e, (𝒜 e : Set A)) ?_ ?_⟩
   · exact neg_one_smul_eq_self_iff _
   · have hax := hs a x
     rwa [InternalGrading.koszulTwistAlgEquiv_apply_of_mem 𝒜 n ha, Int.negOnePow_odd _ (hn.mul he),
       op_neg_one_smul_smul_eq_iff] at hax
-  · -- Both sides are additive in `a`, so it suffices to treat a homogeneous `a ∈ Aᵉ`, which the
-    -- Koszul twist multiplies by `(-1)^(n e)`.
-    induction a using DirectSum.Decomposition.inductionOn 𝒜 with
-    | zero => rw [map_zero]
-    | homogeneous a =>
-      obtain ⟨a, ha⟩ := a
-      rw [InternalGrading.koszulTwistAlgEquiv_apply_of_mem 𝒜 n ha]
-      rcases Int.even_or_odd ‹ℤ› with he | he
-      · rw [Int.negOnePow_even _ (he.mul_left n), one_smul]
-      · rw [Int.negOnePow_odd _ (hn.mul he), op_neg_one_smul_smul_eq_iff]
-        exact hs _ he a ha x
-    | add a b ha hb =>
-      rw [map_add, MulOpposite.op_add, add_smul, ha, hb, MulOpposite.op_add, add_smul]
+  · -- The homogeneous elements span `A`.
+    simp_rw [Submodule.span_iUnion, Submodule.span_eq]
+    exact (DirectSum.Decomposition.isInternal 𝒜).submodule_iSup_eq_top
+  · -- The Koszul twist multiplies a homogeneous `a ∈ Aᵉ` by `(-1)^(n e)`.
+    simp only [Set.mem_iUnion, SetLike.mem_coe]
+    rintro a ⟨e, ha⟩ x
+    rw [InternalGrading.koszulTwistAlgEquiv_apply_of_mem 𝒜 n ha]
+    rcases Int.even_or_odd e with he | he
+    · rw [Int.negOnePow_even _ (he.mul_left n), one_smul]
+    · rw [Int.negOnePow_odd _ (hn.mul he), op_neg_one_smul_smul_eq_iff]
+      exact hs _ he a ha x
 
 end TauCeti.DGRightModuleCat
