@@ -70,8 +70,8 @@ theorem eval_basis_range_chebyshevRoot_one {n i : ℕ} (hi : i < n) :
     rw [← h, T_eval_one] at h0
     exact one_ne_zero h0
   have hhalf : (2 * i + 1) * π / (4 * n) = (2 * i + 1) * π / (2 * n) / 2 := by ring
-  rw [eval_basis_range_chebyshevRoot hi hne, T_eval_one, hhalf, cot_half,
-    ← chebyshevRoot_def, mul_one, mul_comm (n : ℝ), ← div_div, mul_div_assoc]
+  rw [eval_basis_range_chebyshevRoot hi hne, T_eval_one, hhalf, cot_half, ← chebyshevRoot_def,
+    mul_one, div_mul_eq_div_div_swap, mul_div_assoc]
 
 /-- **The Lebesgue function of the Chebyshev points at `1`.** The Lebesgue function of the `n`
 Chebyshev points `chebyshevRoot n i`, `i < n`, takes at `1` the value

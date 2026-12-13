@@ -49,11 +49,14 @@ theorem eval_derivative_T_real_chebyshevRoot_mul_sin (n i : ℕ) :
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+  -- `T n ′ = n U (n - 1)` and `U (n - 1) (cos θ) sin θ = sin (n θ)`.
+  have hU (θ : ℝ) : (derivative (T ℝ n)).eval (cos θ) * sin θ = n * sin (n * θ) := by
+    rw [T_derivative_eq_U, eval_mul, eval_intCast, mul_assoc, U_real_cos, Int.cast_sub,
+      Int.cast_natCast, Int.cast_one, sub_add_cancel]
+  -- `n θᵢ = i π + π / 2`, so `sin (n θᵢ) = cos (i π) = (-1) ^ i`.
   have hθ : (n : ℝ) * ((2 * i + 1) * π / (2 * n)) = i * π + π / 2 := by
     field_simp
-  rw [T_derivative_eq_U, eval_mul, eval_intCast, chebyshevRoot_def, mul_assoc, U_real_cos,
-    Int.cast_sub, Int.cast_natCast, Int.cast_one, sub_add_cancel, hθ, sin_add_pi_div_two,
-    cos_nat_mul_pi]
+  rw [chebyshevRoot_def, hU, hθ, sin_add_pi_div_two, cos_nat_mul_pi]
 
 /-- The nodal weight of the Chebyshev point `chebyshevRoot n i`, `i < n`, among the `n` points
 `chebyshevRoot n j`, `j < n`, is `2 ^ (n - 1) (-1) ^ i sin ((2 i + 1) π / (2 n)) / n`. -/
