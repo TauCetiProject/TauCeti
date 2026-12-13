@@ -17,8 +17,8 @@ For a number field containing the sixth roots of unity, `Ideal.sexticResidueSymb
 is the sextic character modulo `𝔞` with values transported by `ι`. In particular, given a
 complex embedding of the Eisenstein integers, take `𝔞 = Ideal.span {c}` to obtain `χ_c`.
 Indexing by the ideal makes the symbol independent of the choice of generator. Its domain
-is the residue ring, so numerator multiplicativity is `map_mul` and the character can be
-used directly in `gaussSum`.
+is the residue ring, so numerator multiplicativity is `map_mul`. For `𝔞 ≠ ⊥`, the character
+can be passed to `gaussSum` once a `Fintype (𝓞 K ⧸ 𝔞)` instance is supplied.
 
 The square and cube are the cubic and quadratic characters when the modulus is prime to six.
 These are equalities of `MulChar`s: even the zeroth and sixth powers take value zero on
@@ -90,19 +90,14 @@ theorem sexticResidueSymbol_pow_six : sexticResidueSymbol 𝔞 ι ^ 6 = 1 := by
 /-- At a square modulus the quadratic part of the sextic character is trivial. -/
 @[simp]
 theorem sexticResidueSymbol_sq_right_pow_three : sexticResidueSymbol (𝔞 ^ 2) ι ^ 3 = 1 := by
-  refine MulChar.ext fun u ↦ ?_
-  obtain ⟨a, ha⟩ := Quotient.mk_surjective (u : 𝓞 K ⧸ 𝔞 ^ 2)
-  have hu : IsUnit (Quotient.mk (𝔞 ^ 2) a) := ha ▸ u.isUnit
-  have hu' : IsUnit (Quotient.mk 𝔞 a) := by
-    rw [← Quotient.factor_mk (Ideal.pow_le_self two_ne_zero)]
-    exact hu.map _
-  rw [MulChar.pow_apply_coe, MulChar.one_apply_coe, ← ha, sexticResidueSymbol_pow_right,
-    ← pow_mul, ← MulChar.pow_apply' _ (by decide : 2 * 3 ≠ 0)]
-  norm_num [sexticResidueSymbol_pow_six, MulChar.one_apply hu']
+  rw [sexticResidueSymbol_def, MulChar.ringHomComp_pow,
+    powerResidueSymbolIdeal_pow_right_pow_eq_one (by decide : 6 ∣ 2 * 3), MulChar.ringHomComp_one]
 
 /-- The square of the sextic character is the cubic character. -/
-theorem sexticResidueSymbol_sq [HasEnoughRootsOfUnity (𝓞 K) 3] (h𝔞 : (absNorm 𝔞).Coprime 6) :
+theorem sexticResidueSymbol_sq (h𝔞 : (absNorm 𝔞).Coprime 6) :
+    have := HasEnoughRootsOfUnity.of_dvd (𝓞 K) (by decide : 3 ∣ 6)
     sexticResidueSymbol 𝔞 ι ^ 2 = (powerResidueSymbolIdeal 𝔞 3).ringHomComp ι := by
+  intro
   rw [sexticResidueSymbol_def, MulChar.ringHomComp_pow]
   exact congrArg (MulChar.ringHomComp · ι) (powerResidueSymbolIdeal_pow_div h𝔞 (by decide : 3 ∣ 6))
 

@@ -235,6 +235,23 @@ theorem powerResidueSymbolIdeal_pow_self : powerResidueSymbolIdeal 𝔞 n ^ n = 
   refine MulChar.ext fun u ↦ ?_
   rw [MulChar.pow_apply_coe, MulChar.one_apply_coe, powerResidueSymbolIdeal_pow_eq_one u.isUnit]
 
+/-- At the modulus `𝔞 ^ k`, the `m`-th power of the `n`-th power residue character is trivial
+whenever `n ∣ k * m`. -/
+theorem powerResidueSymbolIdeal_pow_right_pow_eq_one {k m : ℕ} (h : n ∣ k * m) :
+    powerResidueSymbolIdeal (𝔞 ^ k) n ^ m = 1 := by
+  refine MulChar.ext fun u ↦ ?_
+  obtain ⟨a, ha⟩ := Quotient.mk_surjective (u : 𝓞 K ⧸ 𝔞 ^ k)
+  rw [MulChar.pow_apply_coe, MulChar.one_apply_coe, ← ha, powerResidueSymbolIdeal_pow_right,
+    ← pow_mul]
+  obtain rfl | hk := eq_or_ne k 0
+  · rw [zero_mul, pow_zero]
+  have hu : IsUnit (Quotient.mk (𝔞 ^ k) a) := ha ▸ u.isUnit
+  have hu' : IsUnit (Quotient.mk 𝔞 a) := by
+    rw [← Quotient.factor_mk (Ideal.pow_le_self hk)]
+    exact hu.map _
+  obtain ⟨l, hl⟩ := h
+  rw [hl, pow_mul, powerResidueSymbolIdeal_pow_eq_one hu', one_pow]
+
 /-- **Compatibility with divisors of `n` at composite moduli.** At an ideal of norm prime to `n`,
 the `n / d`-th power of the `n`-th power residue character is the `d`-th power residue character.
 No squarefreeness is required. -/
