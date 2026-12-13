@@ -8,8 +8,6 @@ module
 public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
-import Mathlib.FieldTheory.IntermediateField.Algebraic
 import Mathlib.RingTheory.Adjoin.PowerBasis
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.Data.Nat.GCD
@@ -62,12 +60,11 @@ variable {k k' K L : Type*} [Field k] [Field k'] [Algebra k k'] [Field K] [Algeb
 /-- The Frobenius twist `a ⊗ b ↦ a · φ(1 ⊗ b) ^ q ^ c` of `φ : k' ⊗[k] L →ₐ[k'] K`, `q = |k|`. -/
 noncomputable def frobeniusTwist [Fintype k] (φ : k' ⊗[k] L →ₐ[k'] K) (c : ℕ) :
     k' ⊗[k] L →ₐ[k'] K :=
-  Algebra.TensorProduct.lift (Algebra.ofId k' K)
-    ((FiniteField.frobeniusAlgHom k K ^ c).comp
-      ((φ.restrictScalars k).comp Algebra.TensorProduct.includeRight))
-    fun _ _ ↦ Commute.all _ _
+  let e := Algebra.TensorProduct.liftEquivRight k k' L K
+  e ((FiniteField.frobeniusAlgHom k K ^ c).comp (e.symm φ))
 
 /-- The Frobenius twist on pure tensors: `a ⊗ b ↦ a · φ(1 ⊗ b) ^ q ^ c`. -/
+@[simp]
 theorem frobeniusTwist_tmul [Fintype k] (φ : k' ⊗[k] L →ₐ[k'] K) (c : ℕ) (a : k') (b : L) :
     frobeniusTwist φ c (a ⊗ₜ b) = algebraMap k' K a * φ (1 ⊗ₜ b) ^ Fintype.card k ^ c := by
   simp [frobeniusTwist, FiniteField.coe_frobeniusAlgHom, pow_iterate]
@@ -142,42 +139,33 @@ theorem isIntegral_map_one_tmul {P : k[X]} (hP : P ≠ 0) (φ : k' ⊗[k] L →�
   (IsAlgebraic.isIntegral ⟨P, hP, aeval_map_one_tmul_eq_zero φ hα⟩).tower_top
 
 /-- The Frobenius twists of `φ` take values in `k'(x)`, `x = φ(1 ⊗ α)`. -/
-theorem frobeniusTwist_mem_adjoin [Fintype k] [Finite L] {P : k[X]} (hP : Irreducible P)
+theorem frobeniusTwist_mem_adjoin [Fintype k] {P : k[X]} (hP : Irreducible P)
     (hL : finrank k L = P.natDegree) (φ : k' ⊗[k] L →ₐ[k'] K) {α : L} (hα : aeval α P = 0)
     (c : ℕ) (t : k' ⊗[k] L) : frobeniusTwist φ c t ∈ k'⟮φ (1 ⊗ₜ α)⟯ := by
-  have : Module.Finite k L := Module.Finite.of_finite
-  have hψ (b : L) : φ (1 ⊗ₜ b) ∈ k'⟮φ (1 ⊗ₜ α)⟯ := by
-    have hdeg : (minpoly k α).natDegree = P.natDegree := by
-      rw [← minpoly.eq_of_irreducible hP hα,
-        natDegree_mul_C (inv_ne_zero (leadingCoeff_ne_zero.mpr hP.ne_zero))]
-    have hb : b ∈ Algebra.adjoin k {α} :=
-      (TauCeti.Algebra.adjoin_singleton_eq_top_iff_minpoly_natDegree_eq α).mpr (hdeg.trans hL.symm)
-        ▸ Algebra.mem_top
-    induction hb using Algebra.adjoin_induction with
-    | mem b hb => rw [Set.mem_singleton_iff.mp hb]; exact mem_adjoin_simple_self k' _
-    | algebraMap r =>
-      have h : φ (algebraMap k (k' ⊗[k] L) r) = algebraMap k K r := (φ.restrictScalars k).commutes r
-      rw [← Algebra.TensorProduct.algebraMap_apply', h, IsScalarTower.algebraMap_apply k k' K]
-      exact IntermediateField.algebraMap_mem _ _
-    | add b c _ _ hb hc => rw [TensorProduct.tmul_add, map_add]; exact add_mem hb hc
-    | mul b c _ _ hb hc =>
-      have h : (1 : k') ⊗ₜ[k] (b * c) = (1 ⊗ₜ b) * (1 ⊗ₜ c) := by
-        rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-      rw [h, map_mul]; exact mul_mem hb hc
-  induction t using TensorProduct.inductionOn with
-  | tmul a b =>
-    rw [frobeniusTwist_tmul]
-    exact mul_mem (IntermediateField.algebraMap_mem _ a) (pow_mem (hψ b) _)
-  | add t u ht hu => rw [map_add]; exact add_mem ht hu
+  have : Module.Finite k L :=
+    Module.finite_of_finrank_pos (hL.symm ▸ hP.natDegree_pos)
+  have hdeg : (minpoly k α).natDegree = P.natDegree := by
+    rw [← minpoly.eq_of_irreducible hP hα,
+      natDegree_mul_C (inv_ne_zero (leadingCoeff_ne_zero.mpr hP.ne_zero))]
+  have hgen : Algebra.adjoin k {α} = ⊤ :=
+    (TauCeti.Algebra.adjoin_singleton_eq_top_iff_minpoly_natDegree_eq α).mpr (hdeg.trans hL.symm)
+  have hbase := Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := k') _ hgen
+  have hle : Algebra.adjoin k' {(1 : k') ⊗ₜ[k] α} ≤
+      (k'⟮φ (1 ⊗ₜ α)⟯).toSubalgebra.comap (frobeniusTwist φ c) := by
+    apply Algebra.adjoin_singleton_le
+    change frobeniusTwist φ c (1 ⊗ₜ α) ∈ k'⟮φ (1 ⊗ₜ α)⟯
+    simpa using pow_mem (mem_adjoin_simple_self k' (φ (1 ⊗ₜ α))) (Fintype.card k ^ c)
+  have htop : Algebra.adjoin k' {(1 : k') ⊗ₜ[k] α} = ⊤ := by simpa using hbase
+  exact hle (htop ▸ Algebra.mem_top)
 
 /-- The `k'`-algebra map `k' ⊗ L → k'(x) ^ d`, `t ↦ (frobeniusTwist φ (n - i) t)_{i < d}`. -/
-private noncomputable def decomp [Fintype k] [Finite L] {P : k[X]} (hP : Irreducible P)
+private noncomputable def decomp [Fintype k] {P : k[X]} (hP : Irreducible P)
     (hL : finrank k L = P.natDegree) (φ : k' ⊗[k] L →ₐ[k'] K) {α : L} (hα : aeval α P = 0) :
     k' ⊗[k] L →ₐ[k'] (Fin (Nat.gcd P.natDegree (finrank k k')) → k'⟮φ (1 ⊗ₜ α)⟯) :=
   AlgHom.pi fun i ↦ (frobeniusTwist φ (P.natDegree - i)).codRestrict
     (k'⟮φ (1 ⊗ₜ α)⟯).toSubalgebra (frobeniusTwist_mem_adjoin hP hL φ hα _)
 
-private theorem coe_decomp_apply [Fintype k] [Finite L] {P : k[X]} (hP : Irreducible P)
+private theorem coe_decomp_apply [Fintype k] {P : k[X]} (hP : Irreducible P)
     (hL : finrank k L = P.natDegree) (φ : k' ⊗[k] L →ₐ[k'] K) {α : L} (hα : aeval α P = 0)
     (t : k' ⊗[k] L) (i : Fin (Nat.gcd P.natDegree (finrank k k'))) :
     (decomp hP hL φ hα t i : K) = frobeniusTwist φ (P.natDegree - i) t :=
@@ -192,7 +180,7 @@ private theorem map_one_tmul_pow_card_pow [Fintype k] [Finite L] {P : k[X]}
     ← Module.card_eq_pow_finrank (K := k) (V := L), FiniteField.pow_card]
 
 /-- The `i`-th component of `decomp` at `1 ⊗ α` is `x ^ q ^ (deg P - i)`, `x = φ(1 ⊗ α)`. -/
-private theorem coe_decomp_one_tmul [Fintype k] [Finite L] {P : k[X]} (hP : Irreducible P)
+private theorem coe_decomp_one_tmul [Fintype k] {P : k[X]} (hP : Irreducible P)
     (hL : finrank k L = P.natDegree) (φ : k' ⊗[k] L →ₐ[k'] K) {α : L} (hα : aeval α P = 0)
     (i : Fin (Nat.gcd P.natDegree (finrank k k'))) :
     (decomp hP hL φ hα (1 ⊗ₜ α) i : K) = φ (1 ⊗ₜ α) ^ Fintype.card k ^ (P.natDegree - i) := by
@@ -200,11 +188,13 @@ private theorem coe_decomp_one_tmul [Fintype k] [Finite L] {P : k[X]} (hP : Irre
 
 /-- The components of `decomp` at `1 ⊗ α` have pairwise distinct minimal polynomials over `k'`:
 they are Frobenius conjugates of `x` over `k` that are not conjugate over `k'`. -/
-private theorem injective_minpoly_decomp [Fintype k] [Finite k'] [Finite L] {P : k[X]}
+private theorem injective_minpoly_decomp [Fintype k] [Finite k'] {P : k[X]}
     (hP : Irreducible P) (hL : finrank k L = P.natDegree) (φ : k' ⊗[k] L →ₐ[k'] K) {α : L}
     (hα : aeval α P = 0) :
     Function.Injective fun i ↦ minpoly k' (decomp hP hL φ hα (1 ⊗ₜ α) i) := by
-  have : Module.Finite k L := Module.Finite.of_finite
+  have : Module.Finite k L :=
+    Module.finite_of_finrank_pos (hL.symm ▸ hP.natDegree_pos)
+  have : Finite L := Module.finite_of_finite k
   set x := φ (1 ⊗ₜ α)
   set m := P.natDegree
   set d := Nat.gcd m (finrank k k')
@@ -225,11 +215,13 @@ private theorem injective_minpoly_decomp [Fintype k] [Finite k'] [Finite L] {P :
 
 /-- **Chinese remainder theorem for `decomp`.** Every vector of `k'(x) ^ d` supported at one
 place is in the range of `decomp`. -/
-private theorem exists_decomp_eq_single [Fintype k] [Finite k'] [Finite L] {P : k[X]}
+private theorem exists_decomp_eq_single [Fintype k] [Finite k'] {P : k[X]}
     (hP : Irreducible P) (hL : finrank k L = P.natDegree) (φ : k' ⊗[k] L →ₐ[k'] K) {α : L}
     (hα : aeval α P = 0) (i₀ : Fin (Nat.gcd P.natDegree (finrank k k')))
     (z : k'⟮φ (1 ⊗ₜ α)⟯) : ∃ t, decomp hP hL φ hα t = Pi.single i₀ z := by
-  have : Module.Finite k L := Module.Finite.of_finite
+  have : Module.Finite k L :=
+    Module.finite_of_finrank_pos (hL.symm ▸ hP.natDegree_pos)
+  have : Finite L := Module.finite_of_finite k
   set e := decomp hP hL φ hα
   have hint := isIntegral_map_one_tmul hP.ne_zero φ hα
   have : FiniteDimensional k' k'⟮φ (1 ⊗ₜ α)⟯ := adjoin.finiteDimensional hint
@@ -263,10 +255,12 @@ private theorem exists_decomp_eq_single [Fintype k] [Finite k'] [Finite L] {P : 
 
 /-- The map `decomp` is an isomorphism: it is onto (`exists_decomp_eq_single`), and both sides
 have dimension `deg P` over `k'`. -/
-private theorem bijective_decomp [Fintype k] [Finite k'] [Finite L] {P : k[X]}
+private theorem bijective_decomp [Fintype k] [Finite k'] {P : k[X]}
     (hP : Irreducible P) (hL : finrank k L = P.natDegree) (φ : k' ⊗[k] L →ₐ[k'] K) {α : L}
     (hα : aeval α P = 0) : Function.Bijective (decomp hP hL φ hα) := by
-  have : Module.Finite k L := Module.Finite.of_finite
+  have : Module.Finite k L :=
+    Module.finite_of_finrank_pos (hL.symm ▸ hP.natDegree_pos)
+  have : Finite L := Module.finite_of_finite k
   set x := φ (1 ⊗ₜ α)
   have hint := isIntegral_map_one_tmul hP.ne_zero φ hα
   have : FiniteDimensional k' k'⟮x⟯ := adjoin.finiteDimensional hint
@@ -291,14 +285,15 @@ private theorem bijective_decomp [Fintype k] [Finite k'] [Finite L] {P : k[X]}
 `m = deg P` over `k` generated by a root `α` of the irreducible `P ∈ k[X]`, and
 `φ : k' ⊗[k] L →ₐ[k'] K`, the Frobenius twists `frobeniusTwist φ (m - i)`, `i < gcd(m, [k' : k])`,
 give a `k'`-algebra isomorphism of `k' ⊗[k] L` with `gcd(m, [k' : k])` copies of `k'(φ(1 ⊗ α))`. -/
-noncomputable def tensorProductAlgEquivPi [Fintype k] [Finite k'] [Finite L] {P : k[X]}
+noncomputable def tensorProductAlgEquivPi [Fintype k] [Finite k'] {P : k[X]}
     (hP : Irreducible P) (hL : finrank k L = P.natDegree) (φ : k' ⊗[k] L →ₐ[k'] K) {α : L}
     (hα : aeval α P = 0) :
     k' ⊗[k] L ≃ₐ[k'] (Fin (Nat.gcd P.natDegree (finrank k k')) → k'⟮φ (1 ⊗ₜ α)⟯) :=
   AlgEquiv.ofBijective (decomp hP hL φ hα) (bijective_decomp hP hL φ hα)
 
 /-- The `i`-th component of `tensorProductAlgEquivPi` is the twist `frobeniusTwist φ (m - i)`. -/
-theorem coe_tensorProductAlgEquivPi_apply [Fintype k] [Finite k'] [Finite L] {P : k[X]}
+@[simp]
+theorem coe_tensorProductAlgEquivPi_apply [Fintype k] [Finite k'] {P : k[X]}
     (hP : Irreducible P) (hL : finrank k L = P.natDegree) (φ : k' ⊗[k] L →ₐ[k'] K) {α : L}
     (hα : aeval α P = 0) (t : k' ⊗[k] L) (i : Fin (Nat.gcd P.natDegree (finrank k k'))) :
     (tensorProductAlgEquivPi hP hL φ hα t i : K) = frobeniusTwist φ (P.natDegree - i) t := by

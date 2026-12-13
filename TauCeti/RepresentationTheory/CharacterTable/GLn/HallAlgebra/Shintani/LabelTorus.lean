@@ -8,9 +8,7 @@ module
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.BaseChange
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Product
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import TauCeti.FieldTheory.Finite.TensorProduct
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Basic
 
 /-!
 # The torus identity for a base-changed label character
@@ -33,8 +31,9 @@ product formula under which the character of `GL_m(k') ⋊ Gal(k'/k)` induced fr
 
 ## Proof
 
-Put `d = gcd(m, l)`. Over `k'`, `P'` is the product of the `d` minimal polynomials of the
-`x ^ q ^ i`, `i < d`, and the Green function of the `i`-th factor is attached to the character
+Put `d = gcd(m, l)`. Over `k'`, `P'` is its leading coefficient times the product of the `d`
+minimal polynomials of the `x ^ q ^ i`, `i < d`. This nonzero scalar does not affect the label
+character, and the Green function of the `i`-th factor is attached to the character
 `z ↦ θ(z ^ S) ^ q ^ i`, `S = ∑_{j < l / d} q ^ (m j)`
 (`TauCeti.HallAlgebra.labelChar_map_eq_prod_greenTau_minpoly_pow_card_pow`,
 `TauCeti.HallAlgebra.greenTau_minpoly_pow_card_pow`). So the product torus identity
