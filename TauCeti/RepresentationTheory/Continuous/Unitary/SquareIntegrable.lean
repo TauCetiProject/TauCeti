@@ -151,6 +151,33 @@ theorem mem_squareIntegrableVectors {v : V} :
     v ∈ π.squareIntegrableVectors μ ↔ ∀ w, MemLp (fun g ↦ ⟪π g v, w⟫_𝕜) 2 μ :=
   Iff.rfl
 
+/-- If right translation by `h` rescales `μ` by at most a finite scalar `c`, then
+`π.squareIntegrableVectors μ` is mapped into itself by `π h`. -/
+theorem map_mem_squareIntegrableVectors_of_map_mul_right_le [MeasurableMul G] (h : G) {c : ℝ≥0}
+    (hμ : Measure.map (· * h) μ ≤ (c : ℝ≥0∞) • μ) {u : V}
+    (hu : u ∈ π.squareIntegrableVectors μ) :
+    π h u ∈ π.squareIntegrableVectors μ := by
+  refine mem_squareIntegrableVectors.2 fun w ↦ ?_
+  refine ((mem_squareIntegrableVectors.1 hu w).comp_mul_right_of_map_le hμ).ae_eq
+    (.of_forall fun g ↦ ?_)
+  simp only [map_mul, mul_apply_eq_comp]
+
+/-- If every right translation rescales `μ` by at most a finite scalar and a topologically
+irreducible representation has a nonzero square-integrable vector, then the square-integrable
+vectors form a dense subspace. -/
+theorem IsTopologicallyIrreducible.dense_squareIntegrableVectors_of_forall_map_mul_right_le
+    [MeasurableMul G] (hμ : ∀ h : G, ∃ c : ℝ≥0, Measure.map (· * h) μ ≤ (c : ℝ≥0∞) • μ)
+    (hirr : π.IsTopologicallyIrreducible) {u : V} (hu₀ : u ≠ 0)
+    (huD : u ∈ π.squareIntegrableVectors μ) :
+    Dense (π.squareIntegrableVectors μ : Set V) := by
+  refine (hirr.dense_span hu₀).mono ?_
+  have hle : Submodule.span 𝕜 (Set.range fun g ↦ π g u) ≤ π.squareIntegrableVectors μ :=
+    Submodule.span_le.2 <| by
+      rintro _ ⟨g, rfl⟩
+      obtain ⟨c, hc⟩ := hμ g
+      exact map_mem_squareIntegrableVectors_of_map_mul_right_le g hc huD
+  exact hle
+
 /-- Membership in the domain of `ContRepresentation.coeffPMap`. -/
 @[simp]
 theorem mem_coeffPMap_domain_iff {u a : V} :
@@ -335,44 +362,18 @@ theorem IsUnitary.isEquivariant_coeffPMap [MeasurableMul G] [μ.IsMulLeftInvaria
   LinearPMap.IsEquivariant.of_map_apply (fun g a ↦ hu.map_mem_coeffPMap_domain u g a.property)
     (fun g a ↦ hu.coeffPMap_map u g a)
 
-omit [TopologicalSpace G] in
-/-- If right translation by `h` rescales `μ` by at most a finite scalar `c`, then
-`π.squareIntegrableVectors μ` is mapped into itself by `π h`. -/
-theorem map_mem_squareIntegrableVectors_of_map_mul_right_le [MeasurableMul G] (h : G) {c : ℝ≥0}
-    (hμ : Measure.map (· * h) μ ≤ (c : ℝ≥0∞) • μ) {u : V}
-    (hu : u ∈ π.squareIntegrableVectors μ) :
-    π h u ∈ π.squareIntegrableVectors μ := by
-  refine mem_squareIntegrableVectors.2 fun w ↦ ?_
-  refine ((mem_squareIntegrableVectors.1 hu w).comp_mul_right_of_map_le hμ).ae_eq
-    (.of_forall fun g ↦ ?_)
-  simp only [map_mul, mul_apply_eq_comp]
-
 /-- For a regular left Haar measure on a locally compact group (not necessarily unimodular),
 `π.squareIntegrableVectors μ` is invariant under `π`: right translation rescales `μ` by the
-modular character (`Measure.map_right_mul_eq_modularCharacter_smul_of_regular`). -/
+modular character (`Measure.map_right_mul_eq_modularCharacter_smul_of_regular`).
+(In Mathlib `μ.Regular` and `μ.InnerRegular` are incomparable; for an inner-regular Haar measure,
+use `map_mem_squareIntegrableVectors_of_map_mul_right_le` with
+`Measure.map_right_mul_eq_modularCharacterFun_smul`.) -/
 theorem map_mem_squareIntegrableVectors_of_isHaarMeasure [IsTopologicalGroup G]
     [LocallyCompactSpace G] [BorelSpace G] [μ.IsHaarMeasure] [μ.Regular]
     (h : G) {u : V} (hu : u ∈ π.squareIntegrableVectors μ) :
     π h u ∈ π.squareIntegrableVectors μ :=
   map_mem_squareIntegrableVectors_of_map_mul_right_le h
     (Measure.map_right_mul_eq_modularCharacter_smul_of_regular μ h).le hu
-
-omit [TopologicalSpace G] in
-/-- If every right translation rescales `μ` by at most a finite scalar and a topologically
-irreducible representation has a nonzero square-integrable vector, then the square-integrable
-vectors form a dense subspace. -/
-theorem IsTopologicallyIrreducible.dense_squareIntegrableVectors_of_forall_map_mul_right_le
-    [MeasurableMul G] (hμ : ∀ h : G, ∃ c : ℝ≥0, Measure.map (· * h) μ ≤ (c : ℝ≥0∞) • μ)
-    (hirr : π.IsTopologicallyIrreducible) {u : V} (hu₀ : u ≠ 0)
-    (huD : u ∈ π.squareIntegrableVectors μ) :
-    Dense (π.squareIntegrableVectors μ : Set V) := by
-  refine (hirr.dense_span hu₀).mono ?_
-  have hle : Submodule.span 𝕜 (Set.range fun g ↦ π g u) ≤ π.squareIntegrableVectors μ :=
-    Submodule.span_le.2 <| by
-      rintro _ ⟨g, rfl⟩
-      obtain ⟨c, hc⟩ := hμ g
-      exact map_mem_squareIntegrableVectors_of_map_mul_right_le g hc huD
-  exact hle
 
 /-- If a topologically irreducible representation has a nonzero square-integrable vector for a
 regular left Haar measure on a locally compact group, then the square-integrable vectors form a

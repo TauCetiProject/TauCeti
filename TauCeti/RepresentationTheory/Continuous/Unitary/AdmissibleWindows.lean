@@ -14,9 +14,10 @@ import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
 Let `π` be a unitary representation of a group `G` on a Hilbert space `V`, and let `μ` be a
 left-invariant measure on `G` (in practice a regular left Haar measure on a locally compact group).
 A window `u : V` is *admissible* when `g ↦ ⟪π g u, a⟫` belongs to `L²(μ)` for every signal `a : V`,
-i.e. `u ∈ π.squareIntegrableVectors μ` (`ContRepresentation.squareIntegrableVectors`). These
-admissible windows form the domain of the Duflo–Moore operator, without assuming unimodularity of
-`G`.
+i.e. `u ∈ π.squareIntegrableVectors μ` (`ContRepresentation.squareIntegrableVectors`). For a
+strongly continuous, topologically irreducible, square-integrable unitary representation on a
+complex Hilbert space with a regular left Haar measure, these admissible windows form the domain of
+the Duflo–Moore operator, without assuming unimodularity of `G`.
 
 * **One-coefficient criterion**
   (`ContRepresentation.IsTopologicallyIrreducible.mem_squareIntegrableVectors_of_memLp`): for a
@@ -82,17 +83,8 @@ theorem mem_squareIntegrableVectors_of_memLp [MeasurableMul G] [μ.IsMulLeftInva
   have hGu := LinearPMap.isUnitary_graphSpaceRepresentation heq hu μ.isUnitary_leftRegular
   let P := LinearPMap.graphFstIntertwiningMap heq
   let S : H →L[ℂ] H := P.toContinuousLinearMap ∘L (P.adjoint hGu hu).toContinuousLinearMap
-  have hcomm (g : G) : π g * S = S * π g := by
-    calc π g * S
-        = (π g ∘L P.toContinuousLinearMap) ∘L (P.adjoint hGu hu).toContinuousLinearMap := rfl
-      _ = (P.toContinuousLinearMap ∘L (π.coeffPMap μ u).graphSpaceRepresentation _ _ heq g) ∘L
-            (P.adjoint hGu hu).toContinuousLinearMap := by rw [← P.isIntertwining' g]
-      _ = P.toContinuousLinearMap ∘L
-            ((π.coeffPMap μ u).graphSpaceRepresentation _ _ heq g ∘L
-              (P.adjoint hGu hu).toContinuousLinearMap) := rfl
-      _ = P.toContinuousLinearMap ∘L ((P.adjoint hGu hu).toContinuousLinearMap ∘L π g) := by
-            rw [← (P.adjoint hGu hu).isIntertwining' g]
-      _ = S * π g := rfl
+  have hcomm (g : G) : π g * S = S * π g :=
+    ((P.comp (P.adjoint hGu hu)).isIntertwining' g).symm
   obtain ⟨c, hc⟩ := hirr.exists_eq_smul_one hu hcomm
   have hS (x : H) : P.toContinuousLinearMap (P.toContinuousLinearMap.adjoint x) = c • x := by
     simpa only [S, ContIntertwiningMap.toContinuousLinearMap_adjoint,
