@@ -13,21 +13,23 @@ import TauCeti.Topology.EMetricSpace.Basic
 # Correspondences and metric couplings
 
 A correspondence `C` of distortion at most `2 * η` determines the metric coupling
-`x, y ↦ ⨅ (x', y') ∈ C, edist x x' + η + edist y' y`. The cross distance is at most `η`
+`x, y ↦ ⨅ (x', y') ∈ C, edist x x' + η + edist y' y`. The cross distance is exactly `η`
 throughout `C`, and the Hausdorff edistance of the two embedded carriers is at most `η`.
 Conversely, for a metric coupling whose Hausdorff term is less than `r`, the pairs of cross
 distance less than `r` form a correspondence of distortion at most `2 * r`.
 
 The construction follows Evans–Pitman–Winter, (2.12)–(2.13), and Miermont, proof of
-Proposition 6. The extended-distance proof uses the landed `IsMetricCoupling` API, including
-`pseudoEMetricSpace`, `edist_edist_le_add`, and `hausdorffEDist_range_inl_inr`.
+Proposition 6.
 
 ## Main results
 
-* `TauCeti.isMetricCoupling_of_isCorrespondence`: the exact infimum coupling, its cross bound on
-  the correspondence, and its Hausdorff bound.
-* `TauCeti.isCorrespondence_of_hausdorffEDist_lt`: the strict sublevel correspondence and its
-  distortion bound.
+* `TauCeti.isMetricCoupling_iInf_of_distortion_le`: the explicit infimum coupling for any relation
+  of bounded distortion.
+* `TauCeti.iInf_edist_add_add_edist_eq_of_mem`: the exact cross distance at a related pair.
+* `TauCeti.exists_isMetricCoupling_and_hausdorffEDist_le_of_isCorrespondence`: the explicit infimum
+  coupling, its cross bound on the correspondence, and its Hausdorff bound.
+* `TauCeti.isCorrespondence_and_distortion_le_two_mul_of_hausdorffEDist_lt`: the strict sublevel
+  correspondence and its distortion bound.
 
 ## References
 
@@ -51,14 +53,23 @@ namespace TauCeti
 
 variable {X : Type u} {Y : Type v} [PseudoMetricSpace X] [PseudoMetricSpace Y]
 
+/-- At a related pair, the raw infimum cross distance is exactly `η`. -/
+theorem iInf_edist_add_add_edist_eq_of_mem {A : Type*} {B : Type*}
+    [PseudoEMetricSpace A] [PseudoEMetricSpace B] {C : Set (A × B)} {x : A} {y : B}
+    (η : ℝ≥0∞) (hp : (x, y) ∈ C) :
+    (⨅ (q : A × B) (_ : q ∈ C), edist x q.1 + η + edist q.2 y) = η := by
+  refine le_antisymm (iInf_le_of_le (x, y) (iInf_le_of_le hp (by simp))) ?_
+  exact le_iInf fun _ ↦ le_iInf fun _ ↦ le_add_right (le_add_left le_rfl)
+
 /-- The coupling associated with a correspondence, written as an infimum over its subtype. -/
 private noncomputable def correspondenceCross (C : Set (X × Y)) (η : ℝ≥0∞) (x : X) (y : Y) :
     ℝ≥0∞ :=
   ⨅ p : C, edist x p.val.1 + η + edist p.val.2 y
 
-private theorem correspondenceCross_def (C : Set (X × Y)) (η : ℝ≥0∞) (x : X) (y : Y) :
-    correspondenceCross C η x y =
-      ⨅ (p : X × Y) (_ : p ∈ C), edist x p.1 + η + edist p.2 y := by
+private theorem correspondenceCross_def (C : Set (X × Y)) (η : ℝ≥0∞) :
+    correspondenceCross C η =
+      fun (x : X) (y : Y) ↦ ⨅ (p : X × Y) (_ : p ∈ C), edist x p.1 + η + edist p.2 y := by
+  funext x y
   rw [correspondenceCross, iInf_subtype']
 
 /-- Distortion controls the extended distance between the two within-carrier distances. -/
@@ -158,21 +169,28 @@ private theorem isMetricCoupling_correspondenceCross {C : Set (X × Y)} {η : �
   edist_left_le := edist_le_correspondenceCross_add hη
   edist_right_le := edist_le_correspondenceCross_add_right hη
 
+/-- Any relation of distortion at most `2 * η` gives the explicit infimum metric coupling. -/
+theorem isMetricCoupling_iInf_of_distortion_le {C : Set (X × Y)} {η : ℝ≥0∞}
+    (hη : distortion C ≤ 2 * η) :
+    IsMetricCoupling
+      (fun (x : X) (y : Y) ↦ ⨅ (p : X × Y) (_ : p ∈ C), edist x p.1 + η + edist p.2 y) := by
+  rw [← correspondenceCross_def]
+  exact isMetricCoupling_correspondenceCross hη
+
 /-- A correspondence of distortion at most `2 * η` gives the explicit infimum metric coupling.
 Its cross distance is at most `η` at every related pair, and the Hausdorff edistance between the
 two embedded carriers is at most `η`. -/
-theorem isMetricCoupling_of_isCorrespondence {C : Set (X × Y)} (hC : IsCorrespondence C)
-    {η : ℝ≥0∞} (hη : distortion C ≤ 2 * η) :
+theorem exists_isMetricCoupling_and_hausdorffEDist_le_of_isCorrespondence
+    {C : Set (X × Y)} (hC : IsCorrespondence C) {η : ℝ≥0∞} (hη : distortion C ≤ 2 * η) :
     ∃ hf : IsMetricCoupling
       (fun (x : X) (y : Y) ↦ ⨅ (p : X × Y) (_ : p ∈ C), edist x p.1 + η + edist p.2 y),
       (∀ p ∈ C, (⨅ (q : X × Y) (_ : q ∈ C), edist p.1 q.1 + η + edist q.2 p.2) ≤ η) ∧
       @hausdorffEDist (X ⊕ Y) hf.pseudoEMetricSpace (range Sum.inl) (range Sum.inr) ≤ η := by
-  have hf := isMetricCoupling_correspondenceCross (C := C) hη
-  have hcross : ∀ p ∈ C, correspondenceCross C η p.1 p.2 ≤ η := by
+  have hf := isMetricCoupling_iInf_of_distortion_le hη
+  have hcross : ∀ p ∈ C,
+      (⨅ (q : X × Y) (_ : q ∈ C), edist p.1 q.1 + η + edist q.2 p.2) ≤ η := by
     intro p hp
-    exact iInf_le_of_le ⟨p, hp⟩ (by simp)
-  change IsMetricCoupling (fun x y ↦ correspondenceCross C η x y) at hf
-  simp only [correspondenceCross_def] at hf hcross
+    exact (iInf_edist_add_add_edist_eq_of_mem η hp).le
   refine ⟨hf, hcross, ?_⟩
   rw [hf.hausdorffEDist_range_inl_inr]
   refine max_le (iSup_le fun x ↦ ?_) (iSup_le fun y ↦ ?_)
@@ -183,8 +201,8 @@ theorem isMetricCoupling_of_isCorrespondence {C : Set (X × Y)} (hC : IsCorrespo
 
 /-- If the Hausdorff term of a metric coupling is strictly less than `r`, its strict sublevel
 relation is a correspondence of distortion at most `2 * r`. -/
-theorem isCorrespondence_of_hausdorffEDist_lt {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f)
-    {r : ℝ≥0∞}
+theorem isCorrespondence_and_distortion_le_two_mul_of_hausdorffEDist_lt
+    {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) {r : ℝ≥0∞}
     (h : @hausdorffEDist (X ⊕ Y) hf.pseudoEMetricSpace (range Sum.inl) (range Sum.inr) < r) :
     IsCorrespondence {p : X × Y | f p.1 p.2 < r} ∧
       distortion {p : X × Y | f p.1 p.2 < r} ≤ 2 * r := by
