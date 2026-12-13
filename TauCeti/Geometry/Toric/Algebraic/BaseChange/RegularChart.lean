@@ -169,19 +169,12 @@ theorem IsRegularCone.iInf_rayChartIdeal_eq_prod (hσ : IsRegularCone i σ)
       ∏ ρ : ToricRay σ, rayChartIdeal hi hσ.toIsToricCone R ρ := by
   classical
   obtain ⟨l, b, hb⟩ := hσ.exists_basis_sum
-  let e := regularChartRingEquiv R hi hσ.toIsToricCone hb
-  refine le_antisymm ?_ (le_iInf fun ρ ↦ ?_)
-  · intro x hx
-    have hx' : e x ∈ Ideal.span {boundaryMonomial R (ToricRay σ) (Fin l →₀ ℤ)} := by
-      rw [← iInf_span_boundaryCoordinate (R := R) (ι := ToricRay σ) (Q := Fin l →₀ ℤ)]
-      refine Ideal.mem_iInf.2 fun ρ' ↦ ?_
-      rw [← map_regularChartRingEquiv_rayChartIdeal R hi hσ.toIsToricCone hb ρ']
-      exact Ideal.mem_map_of_mem _ (Ideal.mem_iInf.1 hx ρ')
-    rw [← map_regularChartRingEquiv_prod_rayChartIdeal R hi hσ.toIsToricCone hb] at hx'
-    rwa [← (∏ ρ, rayChartIdeal hi hσ.toIsToricCone R ρ).comap_map_of_bijective
-      e.toRingHom e.bijective]
-  · rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ ρ)]
-    exact Ideal.mul_le_left
+  apply (regularChartRingEquiv R hi hσ.toIsToricCone hb).toRingEquiv.idealComapOrderIso.symm
+    |>.injective
+  rw [OrderIso.map_iInf]
+  simp only [RingEquiv.idealComapOrderIso_symm_apply, ← RingEquiv.toRingHom_eq_coe]
+  simp_rw [map_regularChartRingEquiv_rayChartIdeal, map_regularChartRingEquiv_prod_rayChartIdeal]
+  exact iInf_span_boundaryCoordinate
 
 end Product
 
@@ -196,15 +189,11 @@ theorem IsRegularCone.isStandardSmoothOfRelativeDimension_affineChartRing (hσ :
     Algebra.IsStandardSmoothOfRelativeDimension (Module.finrank ℤ N) R
       (affineChartRing R hi σ) := by
   obtain ⟨e₀⟩ := hσ.nonempty_dualSemigroup_addEquiv hi
-  obtain ⟨l, b, _⟩ := hσ.exists_basis_sum
   let _ := ToricRay.finite_of_fg hσ.fg
   let _ := Fintype.ofFinite (ToricRay σ)
-  have hrank : Module.finrank ℤ N = Nat.card (ToricRay σ) + l := by
-    simpa [Nat.card_sum] using Module.finrank_eq_card_basis b
   have hdim : Nat.card (ToricRay σ) +
       Nat.card (Fin (Module.finrank ℤ N - Nat.card (ToricRay σ))) = Module.finrank ℤ N := by
-    rw [Nat.card_fin]
-    omega
+    rw [Nat.card_fin, Nat.add_sub_of_le hσ.card_toricRay_le_finrank]
   have hstd := TauCeti.AddMonoidAlgebra.isStandardSmoothOfRelativeDimension_prod_nat_int
     (ToricRay σ) (Fin (Module.finrank ℤ N - Nat.card (ToricRay σ))) R
   rw [hdim] at hstd
@@ -309,6 +298,18 @@ theorem regularChartCoord_X_natAdd (j : Fin l) :
   rw [regularChartCoord_apply]
   simp [finSumFinEquiv_symm_apply_natAdd]
 
+/-- The product of the first `r` polynomial indeterminates maps under `regularChartCoord` to the
+image of `boundaryMonomial`. -/
+theorem regularChartCoord_prod_X_castLE [Fintype (ToricRay σ)] :
+    regularChartCoord R hi hσ hb e
+        (∏ j : Fin r, MvPolynomial.X (Fin.castLE (Nat.le_add_right r l) j)) =
+      (regularChartRingEquiv R hi hσ hb).symm
+        (boundaryMonomial R (ToricRay σ) (Fin l →₀ ℤ)) := by
+  rw [map_prod]
+  simp_rw [regularChartCoord_X_castLE, ← map_prod]
+  rw [Fintype.prod_equiv e _ (fun ρ ↦ boundaryCoordinate R (Fin l →₀ ℤ) ρ) (fun _ ↦ rfl),
+    ← boundaryMonomial_def]
+
 end Coordinates
 
 section CoordinatesEtale
@@ -354,35 +355,64 @@ variable (K : Type*) [Field K] {N V : Type*} [AddCommGroup N] [AddCommGroup V]
   coord_comp_C := RingHom.ext fun a ↦ (regularChartCoord K hi hσ hb e).commutes a
   etale := etale_regularChartCoord K hi hσ hb e
   ideal_eq := by
-    have hprod : (regularChartCoord K hi hσ hb e)
-        (∏ j : Fin r, MvPolynomial.X (Fin.castLE (Nat.le_add_right r l) j)) =
-        (regularChartRingEquiv K hi hσ hb).symm
-          (boundaryMonomial K (ToricRay σ) (Fin l →₀ ℤ)) := by
-      rw [map_prod]
-      simp_rw [regularChartCoord_X_castLE, ← map_prod]
-      rw [Fintype.prod_equiv e _ (fun ρ ↦ boundaryCoordinate K (Fin l →₀ ℤ) ρ) (fun _ ↦ rfl),
-        ← boundaryMonomial_def]
     have hmap := map_regularChartRingEquiv_prod_rayChartIdeal K hi hσ hb
     rw [RingEquiv.toRingHom_eq_coe] at hmap
-    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hprod]
+    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, regularChartCoord_prod_X_castLE K hi hσ hb e]
     symm
     rw [← (∏ ρ : ToricRay σ, rayChartIdeal hi hσ K ρ).map_of_equiv
         (regularChartRingEquiv K hi hσ hb).toRingEquiv,
       hmap, Ideal.map_span, Set.image_singleton]
     simp
 
+/-- The ambient dimension of `regularAlgebraicChart` is `r + l`. -/
+@[simp]
+theorem regularAlgebraicChart_n [Fintype (ToricRay σ)] :
+    (regularAlgebraicChart K hi hσ hb e).n = r + l :=
+  (rfl)
+
+/-- The number of boundary coordinates of `regularAlgebraicChart` is `r`. -/
+@[simp]
+theorem regularAlgebraicChart_r [Fintype (ToricRay σ)] :
+    (regularAlgebraicChart K hi hσ hb e).r = r :=
+  (rfl)
+
+/-- The coordinate map of `regularAlgebraicChart` agrees with `regularChartCoord`. -/
+@[simp]
+theorem regularAlgebraicChart_coord_apply [Fintype (ToricRay σ)]
+    (p : MvPolynomial (Fin (r + l)) K) :
+    (regularAlgebraicChart K hi hσ hb e).coord p = regularChartCoord K hi hσ hb e p :=
+  (rfl)
+
+/-- The `j`-th boundary coordinate of `regularAlgebraicChart` is the image of
+`boundaryCoordinate (e j)` under `(regularChartRingEquiv K hi hσ hb).symm`. -/
+@[simp]
+theorem regularAlgebraicChart_boundaryCoord [Fintype (ToricRay σ)] (j : Fin r) :
+    (regularAlgebraicChart K hi hσ hb e).boundaryCoord j =
+      (regularChartRingEquiv K hi hσ hb).symm
+        (boundaryCoordinate K (Fin l →₀ ℤ) (e j)) :=
+  (SmoothPair.AlgebraicChart.boundaryCoord_def (regularAlgebraicChart K hi hσ hb e) j).trans
+    (regularChartCoord_X_castLE K hi hσ hb e j)
+
+/-- The boundary generator of `regularAlgebraicChart` is the image of `boundaryMonomial` under
+`(regularChartRingEquiv K hi hσ hb).symm`. -/
+@[simp]
+theorem regularAlgebraicChart_generator [Fintype (ToricRay σ)] :
+    (regularAlgebraicChart K hi hσ hb e).generator =
+      (regularChartRingEquiv K hi hσ hb).symm
+        (boundaryMonomial K (ToricRay σ) (Fin l →₀ ℤ)) := by
+  refine (SmoothPair.AlgebraicChart.generator_eq_prod _).trans ?_
+  change ∏ j : Fin r, (regularAlgebraicChart K hi hσ hb e).boundaryCoord j = _
+  simp_rw [regularAlgebraicChart_boundaryCoord, ← regularChartCoord_X_castLE K hi hσ hb e]
+  rw [← map_prod]
+  exact regularChartCoord_prod_X_castLE K hi hσ hb e
+
 /-- The `j`-th boundary coordinate of `regularAlgebraicChart` generates the ray ideal of `e j`. -/
 theorem ideal_span_regularAlgebraicChart_boundaryCoord [Fintype (ToricRay σ)] (j : Fin r) :
     Ideal.span {(regularAlgebraicChart K hi hσ hb e).boundaryCoord j} =
       rayChartIdeal hi hσ K (e j) := by
-  have hbc : (regularAlgebraicChart K hi hσ hb e).boundaryCoord j =
-      (regularChartRingEquiv K hi hσ hb).symm
-        (boundaryCoordinate K (Fin l →₀ ℤ) (e j)) :=
-    (SmoothPair.AlgebraicChart.boundaryCoord_def (regularAlgebraicChart K hi hσ hb e) j).trans
-      (regularChartCoord_X_castLE K hi hσ hb e j)
   have hmap := map_regularChartRingEquiv_rayChartIdeal K hi hσ hb (e j)
   rw [RingEquiv.toRingHom_eq_coe] at hmap
-  rw [hbc, ← (rayChartIdeal hi hσ K (e j)).map_of_equiv
+  rw [regularAlgebraicChart_boundaryCoord, ← (rayChartIdeal hi hσ K (e j)).map_of_equiv
       (regularChartRingEquiv K hi hσ hb).toRingEquiv,
     hmap, Ideal.map_span, Set.image_singleton]
   simp

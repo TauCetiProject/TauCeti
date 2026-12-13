@@ -94,16 +94,16 @@ private theorem map_faceAffineChartRingMap_rayChartIdealOnCone (ρ : Φ.Ray)
       have hmem : single (⟨m, hm⟩ : dualSemigroup Φ.lattice σ.val) (1 : R) ∈
           rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R (ρ.toToricRay Φ σ hρσ) := by
         rw [single_mem_rayChartIdeal_iff, Fan.Ray.primitiveGenerator_toToricRay]; exact Or.inr hpos
-      have hm_neg : (-m : N →+ ℤ) ∈ dualSemigroup Φ.lattice τ.val :=
-        hτeq ▸ neg_mem_dualSemigroup_inf_ker Φ.lattice σ.val
-          (⟨m, hm⟩ : dualSemigroup Φ.lattice σ.val)
-      have hmul₁ : faceAffineChartRingMap R Φ.lattice hτσ
-          (single (⟨m, hm⟩ : dualSemigroup Φ.lattice σ.val) (1 : R)) *
-          single (⟨-m, hm_neg⟩ : dualSemigroup Φ.lattice τ.val) (1 : R) = 1 := by
-        rw [faceAffineChartRingMap_single, single_mul_single, one_mul]
-        exact congrArg (single · (1 : R)) (Subtype.ext (add_neg_cancel m))
+      let _ := (faceAffineChartRingMap R Φ.lattice hτσ).toRingHom.toAlgebra
+      have : IsLocalization.Away (single (⟨m, hm⟩ : dualSemigroup Φ.lattice σ.val) (1 : R))
+          (affineChartRing R Φ.lattice τ.val) := by
+        rcases τ with ⟨τ, hτ⟩
+        subst hτeq
+        exact isLocalization_away_faceAffineChartRingMap_inf_ker R Φ.lattice
+          (Φ.isToricCone σ.property).fg ⟨m, hm⟩
       exact Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ hmem)
-        ⟨⟨_, single ⟨-m, hm_neg⟩ 1, hmul₁, (mul_comm _ _).trans hmul₁⟩, rfl⟩
+        (IsLocalization.Away.algebraMap_isUnit (S := affineChartRing R Φ.lattice τ.val)
+          (single (⟨m, hm⟩ : dualSemigroup Φ.lattice σ.val) (1 : R)))
     · simp only [rayChartIdealOnCone, hρσ, hρτ, ↓reduceDIte, Ideal.map_top]
 
 private noncomputable def rayChartIdealSheafData (ρ : Φ.Ray) (σ : Φ.cones) :
