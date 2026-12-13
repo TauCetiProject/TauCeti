@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup.Topology
 import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport
 import TauCeti.Topology.ContinuousMap.CocompactMap
@@ -212,11 +213,7 @@ private theorem compactlySupportedRightRep_cosetFun {u : G} (hu : u ∈ K)
 stabilizer of the coset `x K`. -/
 private def cosetStabilizer (x : G) : OpenSubgroup H where
   toSubgroup := (mackeySubgroup x K H).subgroupOf H
-  isOpen' := by
-    convert K.isOpen.preimage (f := fun u : H ↦ x⁻¹ * u * x)
-      ((continuous_const.mul continuous_subtypeVal).mul continuous_const) using 1
-    ext u
-    simp [Subgroup.mem_subgroupOf]
+  isOpen' := (K : Subgroup G).isOpen_mackeySubgroup_subgroupOf H K.isOpen x
 
 private theorem mem_cosetStabilizer_iff_conj_mem {x : G} {u : H} :
     u ∈ cosetStabilizer K x ↔ x⁻¹ * u * x ∈ K := by
@@ -235,12 +232,8 @@ private theorem mem_cosetStabilizer_iff (x : G) (u : H) :
 
 include hK in
 private theorem isCompact_cosetStabilizer (hH : IsClosed (H : Set G)) (x : G) :
-    IsCompact ((cosetStabilizer (H := H) K x : OpenSubgroup H) : Set H) := by
-  have he : Topology.IsClosedEmbedding fun u : H ↦ x⁻¹ * (u : G) * x :=
-    ((Homeomorph.mulRight x).isClosedEmbedding.comp
-      (Homeomorph.mulLeft x⁻¹).isClosedEmbedding).comp hH.isClosedEmbedding_subtypeVal
-  exact (he.isCompact_preimage hK).of_isClosed_subset (cosetStabilizer K x).isClosed
-    fun u hu ↦ mem_cosetStabilizer_iff_conj_mem K |>.1 hu
+    IsCompact ((cosetStabilizer (H := H) K x : OpenSubgroup H) : Set H) :=
+  (K : Subgroup G).isCompact_mackeySubgroup_subgroupOf H hK hH x
 
 variable (θ) in
 /-- Translating the coset by `h ∈ H` multiplies its indicator by `θ(h)⁻¹` modulo
