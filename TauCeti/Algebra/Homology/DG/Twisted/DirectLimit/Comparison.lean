@@ -39,9 +39,9 @@ The comparison theorem
 (`TauCeti.ContinuationSystem.Hom.isIso_colimMap_homologyMap_of_isIso_colimMap_secondPage`) then
 runs as for a single filtered complex, through the direct limits. Suppose that colimits of shape
 `ι` of modules exist and are exact, as filtered colimits are, that the cohomology of the
-coefficients vanishes in positive degrees (in homological grading, `H(ℳ)` is bounded below) and
-that the generators of all the twisted complexes of both systems have index greater than a common
-bound `a`.
+coefficients vanishes in degrees greater than some `k₀` (in homological grading, `H(ℳ)` is bounded
+below by `-k₀`) and that the generators of all the twisted complexes of both systems have index
+greater than a common bound `a`.
 
 * The direct limits of the index spectral sequences are the colimit spectral sequences, computed
   page by page, so an isomorphism of direct limits on `E₂` is an isomorphism of colimit spectral
@@ -58,14 +58,20 @@ bound `a`.
   cohomology, so the map of direct limits is bijective.
 
 The common bound `a` cannot be dropped: without it the colimit of the graded pieces need not
-recover the direct limit
-(`ContinuationSystem.isZero_colimit_indexSpectralSequenceFunctor_page_X_powers`).
+recover the direct limit. For the system of powers of `u` over `R[u]` (`u` in degree `-1`), with
+coefficients `R[u]` acting on itself, whose indices escape downwards, the direct limits of all the
+pages from `E₂` on vanish
+(`ContinuationSystem.isZero_colimit_indexSpectralSequenceFunctor_page_X_powers`) while the direct
+limit of the cohomology does not
+(`TauCeti.ContinuationSystem.not_isZero_of_isColimit_homologyFunctor_powers_addMonoidAlgebra`).
 This is the comparison step of Theorem K of Barraud, Damian, Humilière and Oancea for coefficients
 with homology bounded below: the chain maps from the DG Floer complexes of a cotangent bundle to the
 DG Morse complexes of the free loop space form a morphism of continuation systems, which the
 classical Viterbo isomorphism makes an isomorphism on the direct limits of the classical
-homologies. The passage to all coefficients is
-`TauCeti.ContinuationSystem.isIso_app_of_forall_cohomologyGrading_eq_bot`.
+homologies. Since the bound `k₀` is arbitrary, the comparison theorem applies to every coefficient
+module with cohomology bounded above, which is the case that
+`TauCeti.ContinuationSystem.isIso_app_of_forall_cohomologyGrading_eq_bot` extends to all
+coefficients.
 
 ## Main definitions
 
@@ -109,10 +115,36 @@ variable {R : Type uR} {A : Type uA} {M : Type uM}
 
 namespace ContinuationSystem.Hom
 
-variable {ι : Type w} [Preorder ι] {S S' : ContinuationSystem.{w, uR, uA, uP} 𝒜 d h ι}
+variable {ι : Type w} [Preorder ι] {S S' S'' : ContinuationSystem.{w, uR, uA, uP} 𝒜 d h ι}
   (φ : S ⟶ S') (hM : IsDGRightModule h ℳ dM) (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
 
 /-! ### The maps induced on the index spectral sequences and on the abutments -/
+
+section Nonpos
+
+variable {P Q T : Type uP} [Fintype P] [Fintype Q] [Fintype T] {indP : P → ℤ} {indQ : Q → ℤ}
+  {indT : T → ℤ} {mP : TwistingCocycle 𝒜 d P indP} {mQ : TwistingCocycle 𝒜 d Q indQ}
+  {mT : TwistingCocycle 𝒜 d T indT} (ν₁ : ContinuationCocycle mP mQ)
+  (ν₂ : ContinuationCocycle mQ mT)
+
+/-- `ContinuationCocycle.indexFiltrationMap_comp` over an algebra concentrated in degrees `≤ 0`,
+where every continuation cocycle satisfies the index hypotheses. -/
+private theorem indexFiltrationMap_comp_of_nonpos :
+    (ν₁.comp h ν₂).indexFiltrationMap hM (fun _ _ ↦ (ν₁.comp h ν₂).ν_eq_zero_of_lt_of_nonpos h𝒜) =
+      ν₁.indexFiltrationMap hM (fun _ _ ↦ ν₁.ν_eq_zero_of_lt_of_nonpos h𝒜) ≫
+        ν₂.indexFiltrationMap hM (fun _ _ ↦ ν₂.ν_eq_zero_of_lt_of_nonpos h𝒜) :=
+  ContinuationCocycle.indexFiltrationMap_comp hM ν₁ ν₂ _ _ _
+
+/-- `ContinuationCocycle.indexSpectralSequenceMap_comp` over an algebra concentrated in degrees
+`≤ 0`, where every continuation cocycle satisfies the index hypotheses. -/
+private theorem indexSpectralSequenceMap_comp_of_nonpos :
+    (ν₁.comp h ν₂).indexSpectralSequenceMap hM
+        (fun _ _ ↦ (ν₁.comp h ν₂).ν_eq_zero_of_lt_of_nonpos h𝒜) =
+      ν₁.indexSpectralSequenceMap hM (fun _ _ ↦ ν₁.ν_eq_zero_of_lt_of_nonpos h𝒜) ≫
+        ν₂.indexSpectralSequenceMap hM (fun _ _ ↦ ν₂.ν_eq_zero_of_lt_of_nonpos h𝒜) :=
+  ContinuationCocycle.indexSpectralSequenceMap_comp hM ν₁ ν₂ _ _ _
+
+end Nonpos
 
 /-- **The morphism of index spectral sequences of a morphism of continuation systems**, from `E₂`
 on: at `i`, the morphism of index spectral sequences of the continuation cocycle `σ i` with its
@@ -130,15 +162,8 @@ noncomputable def indexSpectralSequenceNatTrans :
     -- definition reindexed morphisms (`indexSpectralSequenceFunctor_map`), which `rfl` unfolds;
     -- rewriting with that lemma instead produces an ill-typed motive.
     refine Eq.trans ?_ ((η.reindexMap_indexSpectralSequenceMap_eq hM h𝒜).trans ?_)
-    · rw [ContinuationCocycle.indexSpectralSequenceMap_comp hM _ _
-        (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜)
-        (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜),
-        SpectralSequence.reindexMap_comp]
-      rfl
-    · rw [ContinuationCocycle.indexSpectralSequenceMap_comp hM _ _
-        (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜)
-        (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜),
-        SpectralSequence.reindexMap_comp]
+    all_goals
+      rw [indexSpectralSequenceMap_comp_of_nonpos hM h𝒜, SpectralSequence.reindexMap_comp]
       rfl
 
 /-- The component of `indexSpectralSequenceNatTrans` at `i` is the morphism of index spectral
@@ -150,6 +175,30 @@ theorem indexSpectralSequenceNatTrans_app (i : ι) :
         (r₀' := 3) 0 (Equiv.refl _) (fun _ _ _ ↦ by simp) (by lia)
         ((φ.σ i).indexSpectralSequenceMap hM fun _ _ ↦ (φ.σ i).ν_eq_zero_of_lt_of_nonpos h𝒜) :=
   (rfl)
+
+/-- The identity morphism induces the identity of index spectral sequences. -/
+@[simp]
+theorem indexSpectralSequenceNatTrans_id :
+    indexSpectralSequenceNatTrans (𝟙 S) hM h𝒜 = 𝟙 _ := by
+  ext i : 2
+  rw [indexSpectralSequenceNatTrans_app, NatTrans.id_app]
+  simp only [ContinuationSystem.id_σ, ContinuationCocycle.indexSpectralSequenceMap_refl,
+    SpectralSequence.reindexMap_id]
+  rfl
+
+/-- A composite of morphisms induces the composite of the morphisms of index spectral sequences. -/
+@[simp, reassoc]
+theorem indexSpectralSequenceNatTrans_comp (ψ : S' ⟶ S'') :
+    (φ ≫ ψ).indexSpectralSequenceNatTrans hM h𝒜 =
+      φ.indexSpectralSequenceNatTrans hM h𝒜 ≫ ψ.indexSpectralSequenceNatTrans hM h𝒜 := by
+  ext i : 2
+  rw [NatTrans.comp_app, indexSpectralSequenceNatTrans_app, indexSpectralSequenceNatTrans_app,
+    indexSpectralSequenceNatTrans_app]
+  simp only [ContinuationSystem.comp_σ]
+  rw [indexSpectralSequenceMap_comp_of_nonpos hM h𝒜, SpectralSequence.reindexMap_comp]
+  -- The composite is taken between values of `indexSpectralSequenceFunctor`, which agree with the
+  -- reindexed index spectral sequences only by unfolding that functor.
+  rfl
 
 /-- On the terms of the pages, identified with those of the index spectral sequences by
 `indexSpectralSequenceFunctorObjPageXIso`, the component of `indexSpectralSequenceNatTrans` at `i`
@@ -177,15 +226,9 @@ noncomputable def indexAbutmentFiltrationNatTrans (q n : ℤ) :
     have hη := η.opcyclesMapOfHom_indexFiltrationMap_eq hM
       (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜)
       (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜) q n
-    rw [ContinuationCocycle.indexFiltrationMap_comp hM _ _
-        (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜)
-        (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜),
-      ContinuationCocycle.indexFiltrationMap_comp hM _ _
-        (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜)
-        (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜),
+    rwa [indexFiltrationMap_comp_of_nonpos hM h𝒜, indexFiltrationMap_comp_of_nonpos hM h𝒜,
       CochainComplex.spectralObjectMap_comp, CochainComplex.spectralObjectMap_comp,
       opcyclesMapOfHom_comp, opcyclesMapOfHom_comp] at hη
-    exact hη
 
 /-- The component of `indexAbutmentFiltrationNatTrans` at `i` is the map induced by `σ i` on the
 pieces `F_q H^n`. -/
@@ -196,6 +239,32 @@ theorem indexAbutmentFiltrationNatTrans_app (q n : ℤ) (i : ι) :
         ((φ.σ i).indexFiltrationMap hM fun _ _ ↦ (φ.σ i).ν_eq_zero_of_lt_of_nonpos h𝒜))
         (homOfLE (bot_le : (⊥ : EInt) ≤ q)) (homOfLE (le_top : (q : EInt) ≤ ⊤)) n :=
   (rfl)
+
+/-- The identity morphism induces the identity of the filtrations of the abutments. -/
+@[simp]
+theorem indexAbutmentFiltrationNatTrans_id (q n : ℤ) :
+    indexAbutmentFiltrationNatTrans (𝟙 S) hM h𝒜 q n = 𝟙 _ := by
+  ext i : 2
+  rw [indexAbutmentFiltrationNatTrans_app, NatTrans.id_app]
+  simp only [ContinuationSystem.id_σ, ContinuationCocycle.indexFiltrationMap_refl,
+    CochainComplex.spectralObjectMap_id, opcyclesMapOfHom_id]
+  rfl
+
+/-- A composite of morphisms induces the composite of the maps of the filtrations of the
+abutments. -/
+@[simp, reassoc]
+theorem indexAbutmentFiltrationNatTrans_comp (ψ : S' ⟶ S'') (q n : ℤ) :
+    (φ ≫ ψ).indexAbutmentFiltrationNatTrans hM h𝒜 q n =
+      φ.indexAbutmentFiltrationNatTrans hM h𝒜 q n ≫
+        ψ.indexAbutmentFiltrationNatTrans hM h𝒜 q n := by
+  ext i : 2
+  rw [NatTrans.comp_app, indexAbutmentFiltrationNatTrans_app, indexAbutmentFiltrationNatTrans_app,
+    indexAbutmentFiltrationNatTrans_app]
+  simp only [ContinuationSystem.comp_σ]
+  rw [indexFiltrationMap_comp_of_nonpos hM h𝒜, CochainComplex.spectralObjectMap_comp,
+    opcyclesMapOfHom_comp]
+  -- As above, the composites agree by unfolding `indexAbutmentFiltrationFunctor`.
+  rfl
 
 /-- **The map induced on the graded pieces of the abutments** by a morphism of continuation
 systems: at `i`, the map `F_{q+1} H^n / F_q H^n ⟶ F_{q+1} H^n / F_q H^n` that the continuation
@@ -209,15 +278,9 @@ noncomputable def indexAbutmentGradedNatTrans (q n : ℤ) :
     have hη := η.abutmentGradedMap_indexFiltrationMap_eq hM
       (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜)
       (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜) q n
-    rw [ContinuationCocycle.indexFiltrationMap_comp hM _ _
-        (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜)
-        (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜),
-      ContinuationCocycle.indexFiltrationMap_comp hM _ _
-        (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜)
-        (fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜),
+    rwa [indexFiltrationMap_comp_of_nonpos hM h𝒜, indexFiltrationMap_comp_of_nonpos hM h𝒜,
       CochainComplex.spectralObjectMap_comp, CochainComplex.spectralObjectMap_comp,
       abutmentGradedMap_comp, abutmentGradedMap_comp] at hη
-    exact hη
 
 /-- The component of `indexAbutmentGradedNatTrans` at `i` is the map induced by `σ i` on the graded
 pieces `F_{q+1} H^n / F_q H^n`. -/
@@ -227,6 +290,31 @@ theorem indexAbutmentGradedNatTrans_app (q n : ℤ) (i : ι) :
       abutmentGradedMap (CochainComplex.spectralObjectMap
         ((φ.σ i).indexFiltrationMap hM fun _ _ ↦ (φ.σ i).ν_eq_zero_of_lt_of_nonpos h𝒜)) q n :=
   (rfl)
+
+/-- The identity morphism induces the identity of the graded pieces of the abutments. -/
+@[simp]
+theorem indexAbutmentGradedNatTrans_id (q n : ℤ) :
+    indexAbutmentGradedNatTrans (𝟙 S) hM h𝒜 q n = 𝟙 _ := by
+  ext i : 2
+  rw [indexAbutmentGradedNatTrans_app, NatTrans.id_app]
+  simp only [ContinuationSystem.id_σ, ContinuationCocycle.indexFiltrationMap_refl,
+    CochainComplex.spectralObjectMap_id, abutmentGradedMap_id]
+  rfl
+
+/-- A composite of morphisms induces the composite of the maps of the graded pieces of the
+abutments. -/
+@[simp, reassoc]
+theorem indexAbutmentGradedNatTrans_comp (ψ : S' ⟶ S'') (q n : ℤ) :
+    (φ ≫ ψ).indexAbutmentGradedNatTrans hM h𝒜 q n =
+      φ.indexAbutmentGradedNatTrans hM h𝒜 q n ≫ ψ.indexAbutmentGradedNatTrans hM h𝒜 q n := by
+  ext i : 2
+  rw [NatTrans.comp_app, indexAbutmentGradedNatTrans_app, indexAbutmentGradedNatTrans_app,
+    indexAbutmentGradedNatTrans_app]
+  simp only [ContinuationSystem.comp_σ]
+  rw [indexFiltrationMap_comp_of_nonpos hM h𝒜, CochainComplex.spectralObjectMap_comp,
+    abutmentGradedMap_comp]
+  -- As above, the composites agree by unfolding `indexAbutmentGradedFunctor`.
+  rfl
 
 /-- The maps induced on the filtrations of the abutments commute with the inclusions
 `F_q H^n ⟶ F_{q+1} H^n`. -/
@@ -334,6 +422,32 @@ theorem whiskerRight_indexSpectralSequenceNatTrans_comp_secondPageXNatIso_hom (a
       indexSpectralSequenceFunctorSecondPageXNatIso_hom_app]
     exact φ.indexSpectralSequenceNatTrans_app_hom_three_f_comp_secondPageXIso_hom hM h𝒜 i a b)
 
+/-- The identity morphism induces the identity of classical homologies. -/
+@[simp]
+theorem indexClassicalHomologyNatTrans_id (k q : ℤ) :
+    indexClassicalHomologyNatTrans (𝟙 S) hM h𝒜 k q = 𝟙 _ := by
+  -- Every pair `(k, q)` is `(a + 2 * b + 1, b + 1)` for a term `(a, b)` of the second page.
+  obtain ⟨a, b, rfl, rfl⟩ : ∃ a b : ℤ, k = a + 2 * b + 1 ∧ q = b + 1 :=
+    ⟨k - 2 * q + 1, q - 1, by ring, by ring⟩
+  rw [← cancel_epi (S.indexSpectralSequenceFunctorSecondPageXNatIso hM h𝒜 a b).hom,
+    ← whiskerRight_indexSpectralSequenceNatTrans_comp_secondPageXNatIso_hom,
+    indexSpectralSequenceNatTrans_id, Functor.whiskerRight_id', Category.id_comp,
+    Category.comp_id]
+
+/-- A composite of morphisms induces the composite of the maps of classical homologies. -/
+@[simp, reassoc]
+theorem indexClassicalHomologyNatTrans_comp (ψ : S' ⟶ S'') (k q : ℤ) :
+    (φ ≫ ψ).indexClassicalHomologyNatTrans hM h𝒜 k q =
+      φ.indexClassicalHomologyNatTrans hM h𝒜 k q ≫ ψ.indexClassicalHomologyNatTrans hM h𝒜 k q := by
+  -- Every pair `(k, q)` is `(a + 2 * b + 1, b + 1)` for a term `(a, b)` of the second page.
+  obtain ⟨a, b, rfl, rfl⟩ : ∃ a b : ℤ, k = a + 2 * b + 1 ∧ q = b + 1 :=
+    ⟨k - 2 * q + 1, q - 1, by ring, by ring⟩
+  rw [← cancel_epi (S.indexSpectralSequenceFunctorSecondPageXNatIso hM h𝒜 a b).hom,
+    ← whiskerRight_indexSpectralSequenceNatTrans_comp_secondPageXNatIso_hom,
+    indexSpectralSequenceNatTrans_comp, Functor.whiskerRight_comp, Category.assoc,
+    whiskerRight_indexSpectralSequenceNatTrans_comp_secondPageXNatIso_hom,
+    whiskerRight_indexSpectralSequenceNatTrans_comp_secondPageXNatIso_hom_assoc]
+
 /-! ### The comparison theorem -/
 
 section Colimit
@@ -370,9 +484,7 @@ theorem isIso_colimMap_whiskerRight_indexSpectralSequenceNatTrans_iff (r : ℤ) 
       Functor.mapCocone_ι_app, Functor.mapCocone_ι_app, colimit.cocone_ι, colimit.cocone_ι,
       ← G.map_comp, ← G.map_comp, ι_colimMap]
   rw [← isIso_comp_right_iff _ e'.hom, hsq, isIso_comp_left_iff]
-  -- `G` sends a morphism of spectral sequences to its component at `pq` on page `r`, by the
-  -- definitions of `SpectralSequence.pageFunctor` and `HomologicalComplex.eval`.
-  rfl
+  simp only [G, Functor.comp_map, SpectralSequence.pageFunctor_map, HomologicalComplex.eval_map]
 
 /-- **The comparison of colimit spectral sequences.** If the direct limit of
 `indexSpectralSequenceNatTrans` is an isomorphism on every term of the second page `E₂` (page `3`
@@ -390,43 +502,50 @@ theorem isIso_colimMap_whiskerRight_indexSpectralSequenceNatTrans_of_le
     (fun pq ↦ (φ.isIso_colimMap_whiskerRight_indexSpectralSequenceNatTrans_iff hM h𝒜 3 le_rfl
       pq).1 (h₃ pq)) r hr pq
 
-variable (hH : ∀ k, 0 < k → hM.cohomologyGrading k = ⊥) {a : ℤ} (ha : ∀ i x, a < S.ind i x)
-  (ha' : ∀ i x, a < S'.ind i x)
+variable {k₀ : ℤ} (hH : ∀ k, k₀ < k → hM.cohomologyGrading k = ⊥) {a : ℤ}
+  (ha : ∀ i x, a < S.ind i x) (ha' : ∀ i x, a < S'.ind i x)
 
 include hH ha ha' in
 /-- If the direct limit of `indexSpectralSequenceNatTrans` is an isomorphism on `E₂`, then the map
 induced by `φ` on the direct limits of the graded pieces `F_{q+1} H^n / F_q H^n` of the abutments is
-an isomorphism, for coefficients with cohomology in degrees `≤ 0` and generators of index greater
-than a common bound: these are, by strong convergence, the terms of late pages. -/
+an isomorphism, for coefficients with cohomology in degrees `≤ k₀` and generators of index greater
+than a common bound `a`: these are, by strong convergence, the terms of late pages. -/
 theorem isIso_colimMap_indexAbutmentGradedNatTrans
     (h₃ : ∀ pq, IsIso (colimMap (Functor.whiskerRight (φ.indexSpectralSequenceNatTrans hM h𝒜)
       (SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 3 le_rfl ⋙
         HomologicalComplex.eval (ModuleCat.{max uP uM} R) _ pq))))
     (q n : ℤ) : IsIso (colimMap (φ.indexAbutmentGradedNatTrans hM h𝒜 q n)) := by
   obtain ⟨p, rfl⟩ : ∃ p, n = p + q := ⟨n - q, by ring⟩
-  -- A page late enough for strong convergence at `(p, q)`.
-  have hr : 3 ≤ 3 + |q - a| + |p + 2 * q| := by
-    have := abs_nonneg (q - a); have := abs_nonneg (p + 2 * q); lia
-  have hra : (p, q).2 - (3 + |q - a| + |p + 2 * q|) + 2 ≤ a := by
-    have := le_abs_self (q - a); have := abs_nonneg (p + 2 * q); simp only; lia
-  have hrb : 2 ≤ (p, q).1 + 2 * (p, q).2 + (3 + |q - a| + |p + 2 * q|) := by
-    have := neg_abs_le (p + 2 * q); have := abs_nonneg (q - a); simp only; lia
-  let N := S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded hM h𝒜 hH ha _ hr (p, q) hra hrb
-  let N' := S'.indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded hM h𝒜 hH ha' _ hr (p, q) hra
-    hrb
+  -- A page `r` late enough for strong convergence at `(p, q)`: below the stage `F_{q-r+2}` there
+  -- are no generators, and the graded pieces `F_{j+1} / F_j` with `q + r - 1 ≤ j` only see the
+  -- cohomology of the coefficients in degrees `> k₀`.
+  obtain ⟨r, hr, hra, hrb⟩ : ∃ r, 3 ≤ r ∧ q - r + 2 ≤ a ∧ k₀ + 2 ≤ p + 2 * q + r :=
+    ⟨3 + |q - a| + |p + 2 * q - k₀|, by
+      have := le_abs_self (q - a); have := neg_abs_le (p + 2 * q - k₀)
+      have := abs_nonneg (q - a); have := abs_nonneg (p + 2 * q - k₀); lia⟩
+  let N := S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero hM h𝒜 r hr (p, q)
+    (fun i ↦ (S.m i).isZero_homology_twistedIndexSubobject_of_lt_ind hM (ha i) hra _)
+    fun i _ _ ↦ (S.m i).isZero_homology_cokernel_twistedIndexSubobject_of_cohomologyGrading_eq_bot
+      hM (hH _ (by lia))
+  let N' := S'.indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero hM h𝒜 r hr (p, q)
+    (fun i ↦ (S'.m i).isZero_homology_twistedIndexSubobject_of_lt_ind hM (ha' i) hra _)
+    fun i _ _ ↦ (S'.m i).isZero_homology_cokernel_twistedIndexSubobject_of_cohomologyGrading_eq_bot
+      hM (hH _ (by lia))
   have hsq : Functor.whiskerRight (φ.indexSpectralSequenceNatTrans hM h𝒜)
       (SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 _ hr ⋙
         HomologicalComplex.eval (ModuleCat.{max uP uM} R) _ (p, q)) ≫ N'.hom =
       N.hom ≫ φ.indexAbutmentGradedNatTrans hM h𝒜 q (p + q) := by
     refine NatTrans.ext (funext fun i ↦ ?_)
     rw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerRight_app,
-      indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded_hom_app,
-      indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded_hom_app]
+      indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero_hom_app,
+      indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero_hom_app,
+      indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero_hom,
+      indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero_hom]
     simp only [indexAbutmentGradedNatTrans_app, Functor.comp_map,
       SpectralSequence.pageFunctor_map, HomologicalComplex.eval_map]
     refine (φ.indexSpectralSequenceNatTrans_app_hom_f_assoc hM h𝒜 i _ hr (p, q) _).trans ?_
-    exact (congrArg _ ((φ.σ i).indexSpectralSequenceMap_hom_f_comp_pageXIsoGraded_hom hM _ hH (ha i)
-      (ha' i) _ _ (p, q) hra hrb)).trans (Category.assoc _ _ _).symm
+    exact (congrArg _ ((φ.σ i).indexSpectralSequenceMap_hom_f_comp_pageXIsoGradedOfIsZero_hom hM _
+      r (by lia) (p, q) _ _ _ _)).trans (Category.assoc _ _ _).symm
   have e : φ.indexAbutmentGradedNatTrans hM h𝒜 q (p + q) = N.inv ≫
       Functor.whiskerRight (φ.indexSpectralSequenceNatTrans hM h𝒜)
         (SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 _ hr ⋙
@@ -490,11 +609,12 @@ theorem colimMap_indexAbutmentFiltrationNatTrans_comp_colimMap_indexAbutmentFilt
 include hH ha ha' in
 /-- **The comparison theorem for direct limits of continuation systems.** Let `φ : S ⟶ S'` be a
 morphism of continuation systems over a DG algebra concentrated in cohomological degrees `≤ 0`,
-with coefficients in a DG right module whose cohomology vanishes in positive degrees (in homological
-grading, homology bounded below), and suppose that the generators of all the twisted complexes of
-both systems have index greater than a common bound `a`. If the direct limit of the morphism of
-index spectral sequences of `φ` is an isomorphism on every term of `E₂`, then `φ` induces an
-isomorphism of the direct limits of the cohomology of the twisted complexes in every degree. -/
+with coefficients in a DG right module whose cohomology vanishes in degrees greater than some
+`k₀` (in homological grading, homology bounded below), and suppose that the generators of all the
+twisted complexes of both systems have index greater than a common bound `a`. If the direct limit
+of the morphism of index spectral sequences of `φ` is an isomorphism on every term of `E₂`, then `φ`
+induces an isomorphism of the direct limits of the cohomology of the twisted complexes in every
+degree. -/
 theorem isIso_colimMap_homologyMap_of_isIso_colimMap_secondPage
     (h₃ : ∀ pq, IsIso (colimMap (Functor.whiskerRight (φ.indexSpectralSequenceNatTrans hM h𝒜)
       (SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 3 le_rfl ⋙
