@@ -571,12 +571,6 @@ private theorem sub_mul_psi_mul_e_of_eq (s : Fin (n + 1 - 1)) (hs : 0 < (s : ℕ
               e (P := P) i))) = e i := by
   simp only [map_sub, orderedProdEval_X]
   have hc0 := commute_psi_y (P := P) s 0 (by simp; omega) (by simp)
-  have F1 : psi (P := P) s * ((y ⟨s + 1, by omega⟩ - y 0) * e i) =
-      (y ⟨s, by omega⟩ - y 0) * (psi s * e i) + e i := by
-    have h1 := psi_mul_y (P := P) s i
-    rw [ite_eq_left h, add_mul, one_mul] at h1
-    rw [sub_mul, mul_sub, ← mul_assoc, h1, ← mul_assoc (psi s) (y 0), hc0.eq]
-    noncomm_ring
   have F2 : psi (P := P) s * ((y ⟨s, by omega⟩ - y 0) * e i) =
       (y ⟨s + 1, by omega⟩ - y 0) * (psi s * e i) - e i := by
     have h2 := y_mul_psi (P := P) s i
@@ -587,21 +581,21 @@ private theorem sub_mul_psi_mul_e_of_eq (s : Fin (n + 1 - 1)) (hs : 0 < (s : ℕ
       abel
     rw [sub_mul, mul_sub, ← mul_assoc, h2', ← mul_assoc (psi s) (y 0), hc0.eq]
     noncomm_ring
-  have Fc := (commute_psi_e_of_eq (P := P) s h).eq
-  have F3 := psi_mul_self_mul_e_of_eq (P := P) s h
   have hae : (y ⟨s, by omega⟩ - y 0) * e i = e i * (y (P := P) ⟨s, by omega⟩ - y 0) :=
     ((commute_y_e _ i).sub_left (commute_y_e _ i)).eq
-  have hz : (y (P := P) ⟨s, by omega⟩ - y 0) * (psi s * e i) * psi s = 0 := by
-    rw [mul_assoc, mul_assoc, ← Fc, ← mul_assoc (psi s), F3, mul_zero]
-  calc (y ⟨s + 1, by omega⟩ - y 0) * (psi s * e i) - psi s * ((y ⟨s + 1, by omega⟩ - y 0) *
-        (psi s * ((y ⟨s, by omega⟩ - y 0) * e i)))
-      = (y ⟨s + 1, by omega⟩ - y 0) * (psi s * e i) -
-          (psi s * ((y ⟨s + 1, by omega⟩ - y 0) * e i) * psi s) * (y ⟨s, by omega⟩ - y 0) := by
-        rw [hae, ← mul_assoc (psi s) (e i), Fc]
-        simp only [mul_assoc]
-    _ = (y ⟨s + 1, by omega⟩ - y 0) * (psi s * e i) - psi s * ((y ⟨s, by omega⟩ - y 0) * e i) := by
-        rw [F1, add_mul, add_mul, hz, zero_mul, zero_add, ← Fc, mul_assoc, ← hae]
-    _ = e i := by rw [F2, sub_sub_cancel]
+  -- Expand the middle dot difference: the successor dot contracts the two crossings, and the
+  -- dot `y_0` commutes past the left crossing, leaving `ψ_s ψ_s e(i) = 0`.
+  have hmid : psi s * ((y ⟨s + 1, by omega⟩ - y 0) * (psi s * ((y ⟨s, by omega⟩ - y 0) *
+      e i))) = psi s * ((y (P := P) ⟨s, by omega⟩ - y 0) * e i) := by
+    calc psi s * ((y ⟨s + 1, by omega⟩ - y 0) * (psi s * ((y ⟨s, by omega⟩ - y 0) * e i)))
+        = (psi s * y ⟨s + 1, by omega⟩ * psi s * e i -
+            y 0 * (psi s * psi s * e i)) * (y ⟨s, by omega⟩ - y 0) := by
+          rw [hae, ← mul_assoc (y 0), ← mul_assoc (y 0) (psi s) (psi s), ← hc0.eq]
+          noncomm_ring
+      _ = psi s * ((y (P := P) ⟨s, by omega⟩ - y 0) * e i) := by
+          rw [psi_mul_y_succ_mul_psi_mul_e_of_eq s h, psi_mul_self_mul_e_of_eq s h, mul_zero,
+            sub_zero, hae, mul_assoc]
+  rw [hmid, F2, sub_sub_cancel]
 
 /-- The words of length `u + 2` in terms of the words of length `u + 1`, on equal colours at the
 first strand and strands `u + 1` and `u + 2`. -/

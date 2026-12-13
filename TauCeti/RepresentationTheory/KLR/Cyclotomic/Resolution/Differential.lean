@@ -79,6 +79,12 @@ variable (P n) in
 theorem resolutionCrossingWord_def :
     resolutionCrossingWord P n = ((List.finRange (n + 1 - 1)).map psi).prod := (rfl)
 
+variable (P) in
+/-- The crossing word on a single strand is the identity. -/
+@[simp]
+theorem resolutionCrossingWord_zero : resolutionCrossingWord P 0 = 1 := by
+  simp [resolutionCrossingWord_def]
+
 /-- The product `ψ₁ ⋯ ψᵣ` of the first `r` crossings on `n + 1` strands: the first `r` letters
 of the crossing word. -/
 def crossingPrefix (P : Parameters A k) (n r : ℕ) : QuiverHeckeAlgebra P (n + 1) :=
