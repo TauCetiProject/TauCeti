@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.Integral.Lattice
 public import TauCeti.NumberTheory.ModularForms.Integral.Rational
-public import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
 import Mathlib.NumberTheory.Real.Irrational
 import TauCeti.Algebra.CharZero.RatCast
 import TauCeti.NumberTheory.ModularForms.QExpansion.Scalar
@@ -21,14 +21,6 @@ integrality after raising the level to 11.
 -/
 
 open UpperHalfPlane TauCeti TauCeti.CuspForm
-
-private theorem discriminantNewform_mem_diamondIntegral :
-    discriminantNewform.toCuspForm ∈ diamondIntegral (Int.castRingHom ℂ).range 1 12 := by
-  refine mem_diamondIntegral_iff.mpr fun d n ↦ ?_
-  rw [Subsingleton.elim d 1, diamondOpCusp_one, LinearMap.id_apply]
-  simpa only [coe_discriminantNewform, Nat.cast_one] using
-    TauCeti.ModularForm.qExpansion_natCast_discriminant_coeff_mem
-      (N := 1) (R := (Int.castRingHom ℂ).range) n
 
 /-- Multiplying the discriminant by `√2` requires a quadratic coefficient field,
 while dividing by `11` preserves rationality but loses integrality. -/
@@ -45,12 +37,8 @@ public theorem TauCeti.Examples.discriminantNewform_scalarDescent :
   have h₁ : (qExpansion 1 Δ).coeff 1 = 1 := discriminantNewform.qExpansion_coeff_one
   have hΔ : Δ ∈ diamondIntegral (Int.castRingHom ℂ).range 1 12 :=
     discriminantNewform_mem_diamondIntegral
-  have hK (L : IntermediateField ℚ ℂ) : Δ ∈ definedOver L 1 12 := by
-    refine mem_definedOver_iff_mem_diamondIntegral.mpr (diamondIntegral_mono ?_ hΔ)
-    intro x hx
-    obtain ⟨m, rfl⟩ := RingHom.mem_range.mp hx
-    rw [eq_intCast]
-    exact intCast_mem _ m
+  have hK (L : IntermediateField ℚ ℂ) : Δ ∈ definedOver L 1 12 :=
+    mem_definedOver_iff_mem_diamondIntegral.mpr discriminantNewform_mem_diamondIntegral
   have hne : Δ ≠ 0 := discriminantNewform.toEigenformAwayFromLevel.ne_zero
   have hq (c : ℂ) : (qExpansion 1 ⇑(c • Δ)).coeff 1 = c := by
     rw [FunLike.coe_smul, CuspForm.qExpansion_one_coeff_smul_Gamma1_map, h₁, mul_one]
