@@ -166,12 +166,12 @@ theorem memLp_floerConformalJetCoeff_cylindricalWeight_of_cappedCylindricalWeigh
 
 /-- **From the weight of the pair of pants to that of the capped surface.** Let `M'` and `M` be
 the coefficient fields on conformal jets along maps `w` and `u`, and suppose that `M' = M` at the
-points of the capped surface in the disc `|w| < 1/2` for the cylindrical weight of the capped
-surface. Essential bounds on the pair of pants, for its cylindrical weight, on `M'` and on `M' - M`
-where a condition `P` holds, together with an essential bound on `M` for the cylindrical weight of
-the capped surface, give the same bounds on the capped surface for its cylindrical weight. Off the
-disc `|w| < 1/2` the two weights agree. This applies to a map `w` pre-glued at an end of the capped
-surface, which is `u` on that disc. -/
+points `z` of the capped surface in the disc `|z| < 1/2` (reading `z` in `ℂ`) for the cylindrical
+weight of the capped surface. Essential bounds on the pair of pants, for its cylindrical weight, on
+`M'` and on `M' - M` where a condition `P` holds, together with an essential bound on `M` for the
+cylindrical weight of the capped surface, give the same bounds on the capped surface for its
+cylindrical weight. Off the disc `|z| < 1/2` the two weights agree. This applies to a map `w`
+pre-glued at an end of the capped surface, which is `u` on that disc. -/
 theorem ae_floerConformalJetCoeff_cappedCylindricalWeight_of_cylindricalWeight
     (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u w : ℝ × ℝ → V}
     (P : ℝ × ℝ → Prop) {B BM δ : ℝ} (hδ : 0 ≤ δ)
