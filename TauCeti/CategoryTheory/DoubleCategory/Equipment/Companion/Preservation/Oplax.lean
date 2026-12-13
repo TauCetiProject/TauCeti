@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Comp
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Functor
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Oplax
 
 /-!
 # Preservation of companions and conjoints by normal oplax double functors
