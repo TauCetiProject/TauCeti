@@ -72,8 +72,9 @@ pass to vectors with coefficients in any `E`-algebra, such as the finite adeles.
   the grade, and the grade strictly decreases along the string.
 * `TauCeti.even_gradedGrade`: for a string of odd length every grade is even.
 * `TauCeti.gradedGrade_inr_castSucc`, `TauCeti.isUnit_stringMapCoeff_castSucc`: the source basis
-  vector `e_b` of the string map lies one grade above the target one `e'_b`, and for `e'_b` of
-  nonnegative grade the string map sends `e_b` to a unit multiple of `e'_b`.
+  vector `e_b` of the string map lies one grade above the target one `e'_b`, and, if `c` is a
+  unit when `s` is odd, for `e'_b` of nonnegative grade the string map sends `e_b` to a unit
+  multiple of `e'_b`.
 * `TauCeti.gradedGram_inr_inr_rev`: the pairing of a string vector with its partner.
 * `TauCeti.gradedGram_mul_apply_inl`, `TauCeti.gradedGram_mul_apply_inr`: the rows of
   `gradedGram X s N * M`.
