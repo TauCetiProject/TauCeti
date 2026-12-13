@@ -64,10 +64,12 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   that the cumulative distribution function reaches;
 * `MeasureTheory.Measure.cdf_le_iff_quantile_le` — reversed pointwise comparison of two cdfs is
   equivalent to pointwise comparison of their interior quantiles;
-* `MeasureTheory.Measure.tendsto_quantile_of_continuousWithinAt` and
-  `MeasureTheory.Measure.ae_tendsto_quantile_of_tendsto_cdf` — deduce quantile convergence along
-  an arbitrary filter from pointwise cdf convergence on a dense set, either at a continuity point
-  of the limiting quantile or at almost every interior level;
+* `MeasureTheory.Measure.tendsto_quantile_of_continuousWithinAt`,
+  `MeasureTheory.Measure.tendsto_upperQuantile_of_continuousWithinAt`,
+  `MeasureTheory.Measure.ae_tendsto_quantile_of_tendsto_cdf` and
+  `MeasureTheory.Measure.ae_tendsto_upperQuantile_of_tendsto_cdf` — deduce lower- and
+  upper-quantile convergence along an arbitrary filter from pointwise cdf convergence on a dense
+  set, either at a continuity point of the limiting quantile or at almost every interior level;
 * `MeasureTheory.Measure.cdf_quantile` and `MeasureTheory.Measure.quantile_cdf` — the exact
   inverse laws, when the cumulative distribution function is continuous, respectively strictly
   increasing where its values lie strictly between `0` and `1`; together they give
@@ -366,49 +368,6 @@ inverse. -/
 theorem monotoneOn_quantile (μ : Measure ℝ) : MonotoneOn μ.quantile (Ioo 0 1) :=
   (monotoneOn_quantile_of_nonempty μ).mono fun _ ht ↦ ⟨ht.1, nonempty_setOf_le_cdf μ ht.2⟩
 
-/-- Pointwise CDF convergence on a dense set gives quantile convergence along an arbitrary filter
-at an interior continuity point of the limiting quantile. -/
-theorem tendsto_quantile_of_continuousWithinAt {ι : Type*} {l : Filter ι}
-    (μ : ι → Measure ℝ) (ν : Measure ℝ) {D : Set ℝ} (hD : Dense D)
-    (hcdf : ∀ x ∈ D, Tendsto (fun i ↦ cdf (μ i) x) l (𝓝 (cdf ν x)))
-    {u : ℝ} (hu : u ∈ Ioo (0 : ℝ) 1)
-    (hcont : ContinuousWithinAt ν.quantile (Ioo 0 1) u) :
-    Tendsto (fun i ↦ (μ i).quantile u) l (𝓝 (ν.quantile u)) := by
-  apply tendsto_order.2
-  constructor
-  · intro x hx
-    obtain ⟨z, hzD, hxz, hzq⟩ := hD.exists_between hx
-    have hF : cdf ν z < u := (lt_quantile_iff ν hu.1 hu.2).mp hzq
-    filter_upwards [(hcdf z hzD).eventually (gt_mem_nhds hF)] with i hi
-    exact hxz.trans ((lt_quantile_iff (μ i) hu.1 hu.2).mpr hi)
-  · intro y hy
-    obtain ⟨z, hzD, hqz, hzy⟩ := hD.exists_between hy
-    have ht : Tendsto ν.quantile (𝓝[>] u) (𝓝 (ν.quantile u)) :=
-      (hcont.continuousAt (isOpen_Ioo.mem_nhds hu)).tendsto.mono_left nhdsWithin_le_nhds
-    have hbelow := ht.eventually (gt_mem_nhds hqz)
-    have hone : ∀ᶠ v : ℝ in 𝓝[>] u, v < 1 :=
-      (eventually_lt_nhds hu.2).filter_mono nhdsWithin_le_nhds
-    obtain ⟨v, ⟨hqv, hv1⟩, huv⟩ := ((hbelow.and hone).and self_mem_nhdsWithin).exists
-    have hF : u < cdf ν z :=
-      huv.trans_le ((Measure.quantile_le_iff ν (hu.1.trans huv) hv1).1 hqv.le)
-    filter_upwards [(hcdf z hzD).eventually (lt_mem_nhds hF)] with i hi
-    exact ((Measure.quantile_le_iff (μ i) hu.1 hu.2).2 hi.le).trans_lt hzy
-
-/-- Pointwise CDF convergence on a dense set gives almost-everywhere quantile convergence along
-an arbitrary filter at the levels in the open unit interval. The level measure has null
-singletons. -/
-theorem ae_tendsto_quantile_of_tendsto_cdf {ι : Type*} {l : Filter ι}
-    (ρ : Measure ℝ) [NullSingletonClass ρ] (μ : ι → Measure ℝ) (ν : Measure ℝ) {D : Set ℝ}
-    (hD : Dense D) (hcdf : ∀ x ∈ D, Tendsto (fun i ↦ cdf (μ i) x) l (𝓝 (cdf ν x))) :
-    ∀ᵐ u ∂(ρ.restrict (Ioo (0 : ℝ) 1)),
-      Tendsto (fun i ↦ (μ i).quantile u) l (𝓝 (ν.quantile u)) := by
-  filter_upwards [ae_restrict_mem measurableSet_Ioo,
-    (Measure.monotoneOn_quantile ν).countable_not_continuousWithinAt.ae_notMem
-      (ρ.restrict (Ioo (0 : ℝ) 1))] with u hu hg
-  apply tendsto_quantile_of_continuousWithinAt μ ν hD hcdf hu
-  by_contra hc
-  exact hg ⟨hu, hc⟩
-
 /-- The mass strictly to the left of the quantile does not exceed the level: every point below
 the quantile has cumulative mass below the level. For `0 < t < 1`, together with
 `le_cdf_quantile` this traps the level between the left limit and the value of the cumulative
@@ -692,6 +651,89 @@ theorem monotoneOn_upperQuantile (μ : Measure ℝ) : MonotoneOn μ.upperQuantil
   rintro s ⟨hs0, _⟩ t ⟨_, ht1⟩ hst
   exact csInf_le_csInf (bddBelow_setOf_lt_cdf μ hs0) (nonempty_setOf_lt_cdf μ ht1)
     fun _ hx ↦ hst.trans_lt hx
+
+/-- Pointwise CDF convergence on a dense set gives quantile convergence along an arbitrary filter
+at an interior continuity point of the limiting quantile. -/
+theorem tendsto_quantile_of_continuousWithinAt {ι : Type*} {l : Filter ι}
+    (μ : ι → Measure ℝ) (ν : Measure ℝ) {D : Set ℝ} (hD : Dense D)
+    (hcdf : ∀ x ∈ D, Tendsto (fun i ↦ cdf (μ i) x) l (𝓝 (cdf ν x)))
+    {u : ℝ} (hu : u ∈ Ioo (0 : ℝ) 1)
+    (hcont : ContinuousWithinAt ν.quantile (Ioo 0 1) u) :
+    Tendsto (fun i ↦ (μ i).quantile u) l (𝓝 (ν.quantile u)) := by
+  apply tendsto_order.2
+  constructor
+  · intro x hx
+    obtain ⟨z, hzD, hxz, hzq⟩ := hD.exists_between hx
+    have hF : cdf ν z < u := (lt_quantile_iff ν hu.1 hu.2).mp hzq
+    filter_upwards [(hcdf z hzD).eventually (gt_mem_nhds hF)] with i hi
+    exact hxz.trans ((lt_quantile_iff (μ i) hu.1 hu.2).mpr hi)
+  · intro y hy
+    obtain ⟨z, hzD, hqz, hzy⟩ := hD.exists_between hy
+    have heq := ν.upperQuantile_eq_quantile_of_continuousWithinAt
+      (hcont.continuousAt (isOpen_Ioo.mem_nhds hu)).continuousWithinAt
+    have hF : u < cdf ν z := ν.lt_cdf_of_upperQuantile_lt hu.2 (heq.symm ▸ hqz)
+    filter_upwards [(hcdf z hzD).eventually (lt_mem_nhds hF)] with i hi
+    exact ((Measure.quantile_le_iff (μ i) hu.1 hu.2).2 hi.le).trans_lt hzy
+
+/-- Pointwise CDF convergence on a dense set gives almost-everywhere quantile convergence along
+an arbitrary filter at the levels in the open unit interval. The level measure has null
+singletons. -/
+theorem ae_tendsto_quantile_of_tendsto_cdf {ι : Type*} {l : Filter ι}
+    (ρ : Measure ℝ) [NullSingletonClass ρ] (μ : ι → Measure ℝ) (ν : Measure ℝ) {D : Set ℝ}
+    (hD : Dense D) (hcdf : ∀ x ∈ D, Tendsto (fun i ↦ cdf (μ i) x) l (𝓝 (cdf ν x))) :
+    ∀ᵐ u ∂(ρ.restrict (Ioo (0 : ℝ) 1)),
+      Tendsto (fun i ↦ (μ i).quantile u) l (𝓝 (ν.quantile u)) := by
+  filter_upwards [ae_restrict_mem measurableSet_Ioo,
+    (Measure.monotoneOn_quantile ν).countable_not_continuousWithinAt.ae_notMem
+      (ρ.restrict (Ioo (0 : ℝ) 1))] with u hu hg
+  apply tendsto_quantile_of_continuousWithinAt μ ν hD hcdf hu
+  by_contra hc
+  exact hg ⟨hu, hc⟩
+
+/-- Pointwise CDF convergence on a dense set gives upper-quantile convergence along an arbitrary
+filter at an interior continuity point of the limiting upper quantile. -/
+theorem tendsto_upperQuantile_of_continuousWithinAt {ι : Type*} {l : Filter ι}
+    (μ : ι → Measure ℝ) (ν : Measure ℝ) {D : Set ℝ} (hD : Dense D)
+    (hcdf : ∀ x ∈ D, Tendsto (fun i ↦ cdf (μ i) x) l (𝓝 (cdf ν x)))
+    {u : ℝ} (hu : u ∈ Ioo (0 : ℝ) 1)
+    (hcont : ContinuousWithinAt ν.upperQuantile (Ioo 0 1) u) :
+    Tendsto (fun i ↦ (μ i).upperQuantile u) l (𝓝 (ν.upperQuantile u)) := by
+  have heq : ν.upperQuantile u = ν.quantile u := by
+    refine le_antisymm ?_ (ν.quantile_le_upperQuantile hu.1 hu.2)
+    have hleft : Tendsto ν.upperQuantile (𝓝[<] u) (𝓝 (ν.upperQuantile u)) :=
+      (hcont.continuousAt (isOpen_Ioo.mem_nhds hu)).tendsto.mono_left nhdsWithin_le_nhds
+    refine le_of_tendsto hleft ?_
+    filter_upwards [self_mem_nhdsWithin,
+      (eventually_gt_nhds hu.1).filter_mono (nhdsWithin_le_nhds (s := Iio u))] with s hsu hs
+    exact ν.upperQuantile_le_quantile hs hsu hu.2
+  apply tendsto_order.2
+  constructor
+  · intro x hx
+    obtain ⟨z, hzD, hxz, hzq⟩ := hD.exists_between hx
+    have hF : cdf ν z < u := (lt_quantile_iff ν hu.1 hu.2).mp (heq ▸ hzq)
+    filter_upwards [(hcdf z hzD).eventually (gt_mem_nhds hF)] with i hi
+    exact hxz.trans (((lt_quantile_iff (μ i) hu.1 hu.2).mpr hi).trans_le
+      ((μ i).quantile_le_upperQuantile hu.1 hu.2))
+  · intro y hy
+    obtain ⟨z, hzD, hqz, hzy⟩ := hD.exists_between hy
+    have hF : u < cdf ν z := ν.lt_cdf_of_upperQuantile_lt hu.2 hqz
+    filter_upwards [(hcdf z hzD).eventually (lt_mem_nhds hF)] with i hi
+    exact ((μ i).upperQuantile_le_of_lt_cdf hu.1 hi).trans_lt hzy
+
+/-- Pointwise CDF convergence on a dense set gives almost-everywhere upper-quantile convergence
+along an arbitrary filter at the levels in the open unit interval. The level measure has null
+singletons. -/
+theorem ae_tendsto_upperQuantile_of_tendsto_cdf {ι : Type*} {l : Filter ι}
+    (ρ : Measure ℝ) [NullSingletonClass ρ] (μ : ι → Measure ℝ) (ν : Measure ℝ) {D : Set ℝ}
+    (hD : Dense D) (hcdf : ∀ x ∈ D, Tendsto (fun i ↦ cdf (μ i) x) l (𝓝 (cdf ν x))) :
+    ∀ᵐ u ∂(ρ.restrict (Ioo (0 : ℝ) 1)),
+      Tendsto (fun i ↦ (μ i).upperQuantile u) l (𝓝 (ν.upperQuantile u)) := by
+  filter_upwards [ae_restrict_mem measurableSet_Ioo,
+    (Measure.monotoneOn_upperQuantile ν).countable_not_continuousWithinAt.ae_notMem
+      (ρ.restrict (Ioo (0 : ℝ) 1))] with u hu hg
+  apply tendsto_upperQuantile_of_continuousWithinAt μ ν hD hcdf hu
+  by_contra hc
+  exact hg ⟨hu, hc⟩
 
 /-- The cumulative distribution function at the upper quantile reaches the level. -/
 theorem le_cdf_upperQuantile (μ : Measure ℝ) (h1 : t < 1) :

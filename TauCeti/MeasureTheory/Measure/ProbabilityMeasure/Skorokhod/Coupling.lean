@@ -53,28 +53,25 @@ private theorem ae_tendsto_invFun_quantile {S : Type*} [TopologicalSpace S]
         (𝓝 (hg.invFun ((Q.map g : Measure ℝ).quantile u))) := by
   let μ : Measure ℝ := volume.restrict (Ioo 0 1)
   have : IsProbabilityMeasure μ := ⟨by simp [μ]⟩
-  have hright (ν : ProbabilityMeasure S) {Z : ℝ → ℝ}
-      (hZlaw : μ.map Z = (ν.map g : Measure ℝ)) :
-      (fun y : ℝ => g (hg.invFun y)) =ᵐ[μ.map Z] id := by
-    have hZlaw' : μ.map Z = (ν : Measure S).map g := by
-      simpa only [ProbabilityMeasure.toMeasure_map] using hZlaw
-    simpa only [MeasurableEmbedding.mod0MeasureIso_toFun,
-      MeasurableEmbedding.mod0MeasureIso_invFun] using
-      (hg.mod0MeasureIso hZlaw'.symm).right_inv_ae
+  have hright (ν : ProbabilityMeasure S) :
+      ∀ᵐ u ∂μ, g (hg.invFun ((ν.map g : Measure ℝ).quantile u)) =
+        (ν.map g : Measure ℝ).quantile u := by
+    have hright_ae : (fun y : ℝ => g (hg.invFun y)) =ᵐ[(ν.map g : Measure ℝ)] id := by
+      simpa only [ProbabilityMeasure.toMeasure_map, MeasurableEmbedding.mod0MeasureIso_toFun,
+        MeasurableEmbedding.mod0MeasureIso_invFun] using
+        (hg.mod0MeasureIso (μ := (ν : Measure S)) rfl).right_inv_ae
+    exact (Measure.measurePreserving_quantile
+      (ν.map g : Measure ℝ)).quasiMeasurePreserving.ae_eq_comp hright_ae
   have hq : ∀ᵐ u ∂μ, Tendsto (fun n => ((P n).map g : Measure ℝ).quantile u) atTop
       (𝓝 ((Q.map g : Measure ℝ).quantile u)) :=
     Measure.ae_tendsto_quantile_of_tendsto_cdf volume
       (fun n => ((P n).map g : Measure ℝ)) (Q.map g : Measure ℝ) hD hcdf
   have hU : ∀ᵐ u ∂μ, ∀ n, g (hg.invFun (((P n).map g : Measure ℝ).quantile u)) =
       ((P n).map g : Measure ℝ).quantile u :=
-    ae_all_iff.mpr fun n => ae_of_ae_map (p := fun y => g (hg.invFun y) = id y)
-      (Measure.measurable_quantile _).aemeasurable
-      (hright (P n) (Measure.map_quantile_volume_Ioo _))
+    ae_all_iff.mpr fun n => hright (P n)
   have hV : ∀ᵐ u ∂μ, g (hg.invFun ((Q.map g : Measure ℝ).quantile u)) =
       (Q.map g : Measure ℝ).quantile u :=
-    ae_of_ae_map (p := fun y => g (hg.invFun y) = id y)
-      (Measure.measurable_quantile _).aemeasurable
-      (hright Q (Measure.map_quantile_volume_Ioo _))
+    hright Q
   filter_upwards [hq, hU, hV] with u hu hUu hVu
   apply hreflect
   simpa only [hUu, hVu] using hu
