@@ -8,7 +8,8 @@ module
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Data.EReal.Basic
 public import Mathlib.Topology.Algebra.MulAction
-public import Mathlib.Topology.Instances.EReal.Lemmas
+public import Mathlib.Topology.Algebra.Monoid
+public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Analysis.Convex.Prod
 import TauCeti.Data.EReal.Operations
@@ -31,10 +32,8 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
   chords, and a value `⊥` propagates towards a point where the function is below a real;
 * `Convex.apply_smul_add_smul_eq_bot_of_convex_epigraph` — a value `⊥` propagates along
   segments towards points of the effective domain;
-* `TauCeti.bot_lt_of_convex_epigraph` — a function with convex real epigraph which is finite on a
-  neighbourhood of `0` and not `⊥` at `0` is nowhere `⊥`;
-* `TauCeti.convex_epigraph_of_tendsto` — a pointwise limit of functions with convex real
-  epigraphs has a convex real epigraph;
+* `TauCeti.bot_lt_of_convex_epigraph` — a function with convex real epigraph that is not `⊥` at
+  an interior point of its effective domain is nowhere `⊥`;
 * `TauCeti.convex_setOf_ne_top` — the effective domain is convex;
 * `TauCeti.convexOn_toReal` and `TauCeti.convexOn_univ_toReal` — the real representative is
   convex on the effective domain, hence on all of `E` when `f` is finite;
@@ -115,43 +114,27 @@ theorem _root_.Convex.apply_smul_add_smul_eq_bot_of_convex_epigraph {V : Type*}
     (EReal.le_coe_toReal h₂) (by simpa using h₁) ha (by linarith)
   rwa [show x₂ + a • (x₁ - x₂) = a • x₁ + b • x₂ by rw [← sub_eq_of_eq_add' hab.symm]; module] at h
 
-/-- A function `f : V → EReal` with convex real epigraph which is finite on a neighbourhood of `0`
-and not `⊥` at `0` is nowhere `⊥`. -/
+/-- If a function with convex real epigraph is not `⊥` at an interior point of its effective
+domain, it is nowhere `⊥`. -/
 theorem bot_lt_of_convex_epigraph {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
-    [ContinuousSMul ℝ V] {f : V → EReal} (hf : Convex ℝ {p : V × ℝ | f p.1 ≤ p.2})
-    (h0 : (0 : V) ∈ interior {x | f x < ⊤}) (hf0 : f 0 ≠ ⊥) (x : V) : ⊥ < f x := by
-  refine bot_lt_iff_ne_bot.2 fun hx ↦ hf0 ?_
-  -- Some point `c • -x` with `c > 0` lies in the effective domain.
-  have hev : ∀ᶠ c in 𝓝[>] (0 : ℝ), c • -x ∈ {x | f x < ⊤} := nhdsWithin_le_nhds
-    (((continuous_id.smul continuous_const).tendsto' 0 0 (zero_smul ℝ (-x))).eventually
-      (mem_interior_iff_mem_nhds.1 h0))
+    [ContinuousAdd V] [ContinuousSMul ℝ V] {f : V → EReal} (hf : Convex ℝ {p : V × ℝ | f p.1 ≤ p.2})
+    {x : V} (hx : x ∈ interior {z | f z < ⊤}) (hfx : f x ≠ ⊥) (y : V) : ⊥ < f y := by
+  refine bot_lt_iff_ne_bot.2 fun hy ↦ hfx ?_
+  -- Extend the segment from `y` past `x` while staying in the effective domain.
+  have hcont : Tendsto (fun c : ℝ ↦ x + c • (x - y)) (𝓝 0) (𝓝 x) := by
+    simpa using (tendsto_const_nhds (x := x)).add
+      ((continuous_id.smul continuous_const).tendsto' 0 0 (zero_smul ℝ (x - y)))
+  have hev : ∀ᶠ c in 𝓝[>] (0 : ℝ), f (x + c • (x - y)) < ⊤ :=
+    nhdsWithin_le_nhds (hcont.eventually (mem_interior_iff_mem_nhds.1 hx))
   obtain ⟨c, hc, hc0⟩ := (hev.and self_mem_nhdsWithin).exists
   have hc1 : 0 < 1 + c := by linarith
-  -- `0` is the convex combination `c / (1 + c) • x + 1 / (1 + c) • (c • -x)`.
-  have h := hf.apply_smul_add_smul_eq_bot_of_convex_epigraph hx hc.ne
-    (div_pos hc0 hc1) (div_nonneg zero_le_one hc1.le)
-    (by rw [← add_div, add_comm, div_self hc1.ne'])
-  rwa [smul_neg, smul_neg, smul_smul, one_div_mul_eq_div, add_neg_cancel] at h
-
-/-- A pointwise limit of functions `E → EReal` with convex real epigraphs has a convex real
-epigraph: if eventually along a nontrivial filter `f i` has a convex real epigraph and
-`f i x → g x` for every `x`, then `g` has a convex real epigraph. -/
-theorem convex_epigraph_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] {f : ι → E → EReal}
-    {g : E → EReal} (hf : ∀ᶠ i in l, Convex ℝ {p : E × ℝ | f i p.1 ≤ p.2})
-    (hg : ∀ x, Tendsto (fun i ↦ f i x) l (𝓝 (g x))) :
-    Convex ℝ {p : E × ℝ | g p.1 ≤ p.2} := by
-  refine convex_epigraph_iff.2 fun x y r s hx hy a b ha hb hab ↦ ?_
-  -- It suffices to bound `g (a • x + b • y)` by every real `c > a r + b s`.
-  refine EReal.le_of_forall_lt_iff_le.1 fun c hc ↦ ?_
-  rw [EReal.coe_lt_coe_iff] at hc
-  set δ := c - (a * r + b * s)
-  have hlt (v : E) (w : ℝ) (hv : g v ≤ w) : ∀ᶠ i in l, f i v ≤ ((w + δ : ℝ) : EReal) :=
-    ((hg v).eventually (gt_mem_nhds (hv.trans_lt (EReal.coe_lt_coe_iff.2 (by linarith))))).mono
-      fun _ h ↦ h.le
-  refine le_of_tendsto (hg _) ?_
-  filter_upwards [hf, hlt x r hx, hlt y s hy] with i hi hix hiy
-  refine (convex_epigraph_iff.1 hi hix hiy ha hb hab).trans_eq (congrArg _ ?_)
-  linear_combination δ * hab
+  have hab : c / (1 + c) + 1 / (1 + c) = 1 := by rw [← add_div, add_comm, div_self hc1.ne']
+  have h := hf.apply_smul_add_smul_eq_bot_of_convex_epigraph hy hc.ne
+    (div_pos hc0 hc1) (div_nonneg zero_le_one hc1.le) hab
+  rw [smul_add, smul_smul, one_div_mul_eq_div, smul_sub, add_left_comm, add_comm _ (_ - _),
+    sub_add_cancel,
+    ← add_smul, add_comm, hab, one_smul] at h
+  exact h
 
 /-- The effective domain `{x | f x ≠ ⊤}` of a function with convex real epigraph is convex: it is
 closed under convex combinations. -/

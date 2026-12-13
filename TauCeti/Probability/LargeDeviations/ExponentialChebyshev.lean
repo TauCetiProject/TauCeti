@@ -43,8 +43,6 @@ theorem and Sanov's theorem, where `F j` runs over the continuous linear functio
 * `TauCeti.Probability.limsup_coe_mul_log_measure_le_of_isCompact`: the bound on compact sets at
   an inverse speed `ε` along `l`.
 * `TauCeti.Probability.limsup_log_measure_le_of_lintegral_exp`: the same at a speed `a n → ∞`.
-* `TauCeti.Probability.exists_inverseSpeed_of_tendsto_atTop`: a speed `a → ∞` has an inverse
-  speed `ε → 0` that eventually equals `a⁻¹`.
 
 ## References
 
@@ -163,17 +161,6 @@ theorem limsup_coe_mul_log_measure_le_of_isCompact (hε : Tendsto ε l (𝓝 0))
   obtain ⟨t, htK, hKt⟩ := exists_finset_limsup_coe_mul_log_measure_le_iSup hε hpos hK
     fun x hx ↦ (hUo x hx).mem_nhds (hxU x hx)
   exact hKt.trans (iSup₂_le fun x hx ↦ hU x (htK x hx))
-
-/-- A speed `a → ∞` along `l` has an inverse speed `ε : ι → ℝ≥0`: one with `ε → 0`, eventually
-positive and eventually equal to `a⁻¹`. -/
-theorem exists_inverseSpeed_of_tendsto_atTop {a : ι → ℝ} (ha : Tendsto a l atTop) :
-    ∃ ε : ι → ℝ≥0, Tendsto ε l (𝓝 0) ∧ (∀ᶠ i in l, 0 < ε i) ∧
-      ∀ᶠ i in l, (ε i : ℝ) = (a i)⁻¹ := by
-  have hapos : ∀ᶠ i in l, 0 < a i := ha.eventually_gt_atTop 0
-  refine ⟨fun i ↦ ((a i)⁻¹).toNNReal, ?_, hapos.mono fun i hi ↦ Real.toNNReal_pos.2 (inv_pos.2 hi),
-    hapos.mono fun i hi ↦ Real.coe_toNNReal _ (inv_nonneg.2 hi.le)⟩
-  have h := (continuous_real_toNNReal.tendsto 0).comp (tendsto_inv_atTop_zero.comp ha)
-  rwa [Real.toNNReal_zero] at h
 
 /-- **The exponential Chebyshev upper bound on compact sets**, at a speed `a n → ∞`, in a space
 whose open sets are measurable: if continuous `F j` have exponential moments with

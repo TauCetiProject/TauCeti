@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.LargeDeviations.LegendreRate
 public import TauCeti.Probability.LargeDeviations.Weak
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EpigraphOperations
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
