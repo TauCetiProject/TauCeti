@@ -146,8 +146,9 @@ theorem _root_.HasDerivAt.eq_smul_of_two_mul {g : ℝ → F} {g' : F} {r : ℝ} 
         refine lt_of_le_of_lt ?_ ht
         rw [abs_div, abs_pow, abs_two]
         exact div_le_self (abs_nonneg t) (one_le_pow₀ one_le_two)
+      have htwo : 2 * (t / 2 ^ (n + 1)) = t / 2 ^ n := by ring
       have h2 := hg _ hlt
-      rw [show 2 * (t / 2 ^ (n + 1)) = t / 2 ^ n by ring] at h2
+      rw [htwo] at h2
       rw [← ih, h2, smul_smul, ← pow_succ]
   have h0 : g 0 = 0 := by
     have h := hg 0 (by simpa using (abs_nonneg t).trans_lt ht)

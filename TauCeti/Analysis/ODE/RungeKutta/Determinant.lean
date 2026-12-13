@@ -89,8 +89,9 @@ private theorem stage_and_eq_div {x : ℝ} (hx : T.A.charpolyRev.eval x ≠ 0) :
     rw [hu_def, mulVec_mulVec, mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hx), one_mulVec]
   refine ⟨fun i ↦ ?_, ?_⟩
   · apply sub_eq_iff_eq_add.mp
-    change u i - x * (T.A *ᵥ u) i = 1
-    simpa [hM, sub_mulVec, smul_mulVec] using congrFun hu i
+    have h : u i - x * (T.A *ᵥ u) i = 1 := by
+      simpa [hM, sub_mulVec, smul_mulVec] using congrFun hu i
+    simpa [mulVec, dotProduct] using h
   · have hw : u = M.det⁻¹ • (M.adjugate *ᵥ fun _ ↦ 1) := by
       rw [hu_def, inv_def, Ring.inverse_eq_inv', smul_mulVec]
     rw [hw, eq_div_iff hx]
@@ -113,15 +114,6 @@ private theorem hasDerivAt_stab : HasDerivAt T.stab (∑ i, T.b i) 0 := by
     rw [stab, Pi.div_apply]
   simp [stabNum, eval_stabAux]
 
-/-- The step on `Y' = A₀ Y` from `Y₀ = 1` with `h = 1`, for stages that are diagonal matrices. -/
-private theorem of_one_add_sum_diagonal {n : ℕ} (β : Fin s → ℝ) (v : Fin s → Fin n → ℝ) :
-    of (of.symm 1 + (1 : ℝ) • ∑ j, β j • of.symm (diagonal (v j))) =
-      diagonal fun r ↦ 1 + ∑ j, β j * v j r := by
-  ext a c
-  rcases eq_or_ne a c with rfl | hac
-  · simp [Finset.sum_apply]
-  · simp [Finset.sum_apply, hac]
-
 /-- For `A₀ = diag d` with `Q(d r) ≠ 0` for every `r`, the stage equations of `Y' = A₀ Y` with
 `h = 1` and `Y₀ = 1` have a solution whose step has determinant `∏ r, R(d r)`. -/
 private theorem exists_isStage_diagonal {n : ℕ} (d : Fin n → ℝ)
@@ -129,17 +121,30 @@ private theorem exists_isStage_diagonal {n : ℕ} (d : Fin n → ℝ)
     ∃ k : Fin s → Fin n → Fin n → ℝ,
       T.IsStage (fun _ Y ↦ of.symm (diagonal d * of Y)) 0 (of.symm 1) 1 k ∧
         (of (of.symm 1 + (1 : ℝ) • ∑ i, T.b i • k i)).det = ∏ r, T.stab (d r) := by
+  -- With stages that are diagonal matrices, the step is diagonal: `Matrix.diagonalLinearMap` is
+  -- linear, and `Matrix.ofLinearEquiv` identifies matrices with their entry functions.
+  have hstep (β : Fin s → ℝ) (v : Fin s → Fin n → ℝ) :
+      of (of.symm 1 + (1 : ℝ) • ∑ j, β j • of.symm (diagonal (v j))) =
+        diagonal fun r ↦ 1 + ∑ j, β j * v j r := by
+    have h := map_sum (diagonalLinearMap (Fin n) ℝ ℝ) (fun j ↦ β j • v j) Finset.univ
+    simp only [map_smul, diagonalLinearMap_apply] at h
+    rw [one_smul, ← coe_ofLinearEquiv_symm ℝ, ← coe_ofLinearEquiv ℝ, map_add, map_sum]
+    simp only [map_smul, LinearEquiv.apply_symm_apply]
+    rw [← h, ← diagonal_one, diagonal_add]
+    congr 1
+    ext r
+    simp [Finset.sum_apply]
   obtain ⟨u, hu, hR⟩ : ∃ u : Fin n → Fin s → ℝ,
       (∀ r i, u r i = 1 + d r * ∑ j, T.A i j * u r j) ∧
         ∀ r, 1 + d r * ∑ i, T.b i * u r i = T.stab (d r) :=
     ⟨_, fun r ↦ (T.stage_and_eq_div (hd r)).1, fun r ↦ (T.stage_and_eq_div (hd r)).2⟩
   refine ⟨fun i ↦ of.symm (diagonal fun r ↦ d r * u r i), isStage_iff.mpr fun i ↦ ?_, ?_⟩
-  · simp only [of_one_add_sum_diagonal, diagonal_mul_diagonal]
+  · simp only [hstep, diagonal_mul_diagonal]
     congr 2
     funext r
     rw [hu r i]
     simp only [Finset.mul_sum, mul_left_comm (d r)]
-  · rw [of_one_add_sum_diagonal, det_diagonal]
+  · rw [hstep, det_diagonal]
     refine Finset.prod_congr rfl fun r _ ↦ ?_
     rw [← hR r]
     simp only [Finset.mul_sum, mul_left_comm (d r)]

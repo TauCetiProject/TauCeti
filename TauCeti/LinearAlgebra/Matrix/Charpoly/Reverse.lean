@@ -178,9 +178,9 @@ theorem mapMatrix_evalRingHom_one_sub_X_smul (A : Matrix ι ι R) (t : R) :
 of the adjugate of `1 - t A`. -/
 theorem eval_adjugate_one_sub_X_smul_apply (A : Matrix ι ι R) (t : R) (i j : ι) :
     ((1 - (X : R[X]) • A.map C).adjugate i j).eval t = (1 - t • A).adjugate i j := by
-  change ((evalRingHom t).mapMatrix (1 - (X : R[X]) • A.map C).adjugate) i j = _
-  rw [RingHom.map_adjugate,
-    mapMatrix_evalRingHom_one_sub_X_smul]
+  have h := congrArg (· i j) ((evalRingHom t).map_adjugate (1 - (X : R[X]) • A.map C))
+  rw [mapMatrix_evalRingHom_one_sub_X_smul] at h
+  simpa only [RingHom.mapMatrix_apply, Matrix.map_apply, coe_evalRingHom] using h
 
 /-- Evaluating `det (1 - X A)` at `X = t` gives `det (1 - t A)`. -/
 theorem eval_charpolyRev_eq_det_one_sub_smul (A : Matrix ι ι R) (t : R) :
