@@ -24,9 +24,10 @@ It reports
 `*x*` that was Markdown emphasis and is now Verso bold. `lake lint` runs the same check without
 `--base`.
 
-A `{forward}` reference is not resolved by `lake build`: a misspelled one builds, and only the
-trusted audit catches it. After building the module, check it with a scratch file outside the
-repository:
+A `{forward}` or `{forward_lean}` reference is not checked by `lake build`: a misspelled one builds.
+The trusted audit checks `{forward}` references, and the environment lint (`lake lint`, and the
+lint step of CI) checks `{forward_lean}` ones. After building the module, check both with a scratch
+file outside the repository:
 
 ```lean
 import TauCeti.Path.To.File
@@ -48,7 +49,14 @@ Every code span in a docstring needs a role:
 * `{forward}` for a declaration of the current module that the docstring precedes. Module
   docstrings need it for every declaration of their own file; declaration docstrings need it for
   later declarations. It needs `import scripts.DocRoles`. Write the name fully qualified, or as it
-  resolves in the namespace and `open` declarations at the docstring.
+  resolves in the namespace and `open` declarations at the docstring; to show a short name, write
+  `` {forward (full := TauCeti.Foo.bar)}`bar` ``.
+* `{forward_lean}` for a Lean term that mentions such declarations, which `{lean}` cannot elaborate
+  yet, such as `` {forward_lean}`smulX m - smulX n` ``. The environment lint elaborates it once the
+  module is built, in the namespace and `open` declarations at the docstring; a module docstring, which sits
+  outside the file's namespaces, writes `` {forward_lean (ns := TauCeti.Foo)}`...` ``. Short
+  unknown identifiers (`n`, `m₁`, `α`) are bound as variables; anything longer must resolve. It
+  needs `import scripts.DocRoles`, and like `{forward}` it is not checked by the build (see above).
 * `` {name (scope := "TauCeti.Other.Module")}`TauCeti.Other.decl` `` for a declaration in a module
   this one does not import, and for a `private` declaration of an imported module.
 * `{module}` for an imported module, and `{module -checked}` for one that is not imported.
