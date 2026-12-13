@@ -43,7 +43,7 @@ theorem map_taylor_vanishingIdeal_singleton (a : σ → k) :
     (vanishingIdeal k {a}).map (taylor a) = idealOfVars σ k := by
   have hker : vanishingIdeal k {a} = (idealOfVars σ k).comap (taylor a) := by
     ext g
-    rw [mem_vanishingIdeal_singleton_iff, Ideal.mem_comap, ← ker_constantCoeff,
+    rw [mem_vanishingIdeal_singleton_iff, Ideal.mem_comap, RingHom.coe_coe, ← ker_constantCoeff,
       RingHom.mem_ker, constantCoeff_taylor]
     simp
   rw [hker, Ideal.map_comap_of_surjective _ (by simpa using (taylorEquiv a).surjective)]
@@ -54,8 +54,8 @@ theorem mem_pow_vanishingIdeal_singleton_iff (f : MvPolynomial σ k) (a : σ →
     f ∈ vanishingIdeal k {a} ^ n ↔ (n : ℕ∞) ≤ f.orderAt a := by
   have hbij : Function.Bijective (taylor a) :=
     ⟨taylor_injective a, fun g ↦ ⟨taylor (-a) g, by simp [taylor_taylor]⟩⟩
-  rw [← Ideal.comap_map_of_bijective (taylor a) hbij
-    (I := vanishingIdeal k {a} ^ n), Ideal.mem_comap, Ideal.map_pow,
+  rw [← Ideal.comap_map_of_bijective (RingHomClass.toRingHom (taylor a)) hbij
+    (I := vanishingIdeal k {a} ^ n), Ideal.mem_comap, RingHom.coe_coe, Ideal.map_pow,
     map_taylor_vanishingIdeal_singleton,
     mem_pow_idealOfVars_iff', le_orderAt_iff]
   simp only [Nat.cast_lt]

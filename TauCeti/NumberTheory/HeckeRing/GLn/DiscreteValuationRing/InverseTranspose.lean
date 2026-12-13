@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 public import TauCeti.RepresentationTheory.HeckeOperator
 
 import TauCeti.GroupTheory.DoubleCoset.Basic
-import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.RepresentationTheory.HeckeOperator.Pullback
 
@@ -21,7 +20,9 @@ Let `R` be a commutative ring with an algebra map to a field `K`, let `K₀ = in
 and let `η_j = diag(π^{(j)}, 1^{(n - j)})` (`HeckeRing.GLn.minusculeDiag`) for `π ∈ Kˣ` and `j : ℕ`.
 The inverse-transpose automorphism `θ(g) = (g⁻¹)ᵀ` (`Matrix.GeneralLinearGroup.inverseTranspose`)
 preserves `K₀` and inverts diagonal matrices, so `g ↦ η_n · θ(g)` swaps `K₀ η_j K₀` and
-`K₀ η_{n - j} K₀`. Since the transpose is `g ↦ θ(g⁻¹)`, it preserves `K₀ η_j K₀`. On any
+`K₀ η_{n - j} K₀`; since the transpose is `g ↦ θ(g⁻¹)`, it preserves `K₀ η_j K₀`
+(`HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff`, in
+`TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule`). On any
 representation `ρ` of `GL_n(K)` and `K₀`-invariant vector `v`,
 `[K₀ η_j K₀]` for `ρ ∘ θ` equals `ρ(η_n⁻¹) ∘ [K₀ η_{n - j} K₀]`.
 
@@ -29,8 +30,6 @@ representation `ρ` of `GL_n(K)` and `K₀`-invariant vector `v`,
 
 * `HeckeRing.GLn.minusculeDiag_self_mul_inverseTranspose_mem_doubleCoset_iff`: action of
   `g ↦ η_n · θ(g)` on minuscule double cosets.
-* `HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff`: transposition preserves
-  `K₀ η_j K₀`.
 * `HeckeRing.GLn.doubleCosetOperator_comp_inverseTranspose_minusculeDiag`: representation-theoretic
   duality of minuscule double coset operators under inverse transpose.
 
@@ -72,18 +71,6 @@ theorem minusculeDiag_self_mul_inverseTranspose_mem_doubleCoset_iff (π : Kˣ) (
     ← inverseTranspose_minusculeDiag π n (min j n),
     DoubleCoset.mul_mem_doubleCoset_mul_iff_of_mem_center (minusculeDiag_self_mem_center π n),
     inverseTranspose_mem_doubleCoset_integralGL_iff]
-
-/-- **Transposition preserves `K₀ η_j K₀`.** -/
-theorem transpose_mem_doubleCoset_minusculeDiag_iff (π : Kˣ) (j : ℕ) (g : GL (Fin n) K) :
-    (GeneralLinearGroup.transposeMulEquiv (Fin n) g).unop ∈
-        doubleCoset (minusculeDiag π n j) (integralGL R K (Fin n)) (integralGL R K (Fin n)) ↔
-      g ∈ doubleCoset (minusculeDiag π n j) (integralGL R K (Fin n)) (integralGL R K (Fin n)) := by
-  -- `gᵀ = θ(g⁻¹)` for the inverse transpose `θ`, which sends `η_j⁻¹` to `η_j`
-  have hη : minusculeDiag π n j = GeneralLinearGroup.inverseTranspose (minusculeDiag π n j)⁻¹ := by
-    rw [map_inv, inverseTranspose_minusculeDiag, inv_inv]
-  conv_lhs => rw [hη]
-  rw [GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv,
-    inverseTranspose_mem_doubleCoset_integralGL_iff, inv_mem_doubleCoset_inv_iff]
 
 end MatrixDuality
 
