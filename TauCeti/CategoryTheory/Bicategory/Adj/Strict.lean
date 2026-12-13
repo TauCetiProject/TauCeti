@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import TauCeti.CategoryTheory.Bicategory.Adj.Basic
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
@@ -21,8 +20,6 @@ vertical arrows in strict double categories.
 original object type, independently of its category of ambient arrows.
 
 The bicategory of adjunctions and its coherence maps are Mathlib's `Bicategory.Adj`.
-Without assuming strictness on the ambient bicategory, `CategoryTheory.Bicategory.Adj.forget₁Strict`
-upgrades Mathlib's forgetful pseudofunctor `Adj.forget₁` to a strict pseudofunctor.
 -/
 
 public section
@@ -34,49 +31,6 @@ namespace CategoryTheory.Bicategory.Adj
 open scoped Bicategory
 
 variable {B : Type u} [Bicategory.{w, v} B]
-
-/-- The forgetful pseudofunctor `Adj.forget₁` from specified adjunctions to their left adjoints,
-upgraded to a strict pseudofunctor without assuming `B` is strict. Its body is exposed and
-reducible during elaboration because its object and 1-cell maps occur in the dependent types
-of `forget₁Strict.map` and `forget₁Strict.map₂`. -/
-@[expose, implicit_reducible]
-def forget₁Strict : StrictPseudofunctor (Adj B) B where
-  obj a := a.obj
-  map f := f.l
-  map₂ α := α.τl
-  mapId _ := Iso.refl _
-  mapComp _ _ := Iso.refl _
-  map₂_id := forget₁.map₂_id
-  map₂_comp := forget₁.map₂_comp
-  map₂_whisker_left := forget₁.map₂_whisker_left
-  map₂_whisker_right := forget₁.map₂_whisker_right
-  map₂_associator := forget₁.map₂_associator
-  map₂_left_unitor := forget₁.map₂_left_unitor
-  map₂_right_unitor := forget₁.map₂_right_unitor
-  map_id _ := rfl
-  mapId_eq_eqToIso _ := rfl
-  map_comp _ _ := rfl
-  mapComp_eq_eqToIso _ _ := rfl
-
-/-- Forgetting strictness of `forget₁Strict` recovers Mathlib's `Adj.forget₁`. -/
--- Not `@[simp]`: `forget₁Strict_obj` would fail `simpNF` via `forget₁_obj`.
-theorem forget₁Strict_toPseudofunctor :
-    (forget₁Strict (B := B)).toPseudofunctor = forget₁ := (rfl)
-
-/-- The action of `forget₁Strict` on objects is the underlying object. -/
-@[simp]
-theorem forget₁Strict_obj (a : Adj B) :
-    (forget₁Strict (B := B)).obj a = a.obj := (rfl)
-
-/-- The action of `forget₁Strict` on `1`-morphisms is the left adjoint. -/
-@[simp]
-theorem forget₁Strict_map {a b : Adj B} (f : a ⟶ b) :
-    (forget₁Strict (B := B)).map f = f.l := (rfl)
-
-/-- The action of `forget₁Strict` on `2`-morphisms is the left conjugate component. -/
-@[simp]
-theorem forget₁Strict_map₂ {a b : Adj B} {f g : a ⟶ b} (α : f ⟶ g) :
-    (forget₁Strict (B := B)).map₂ α = α.τl := (rfl)
 
 variable [Bicategory.Strict B] {a b c d : Adj B}
 

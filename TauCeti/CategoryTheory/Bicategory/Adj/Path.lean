@@ -320,14 +320,9 @@ theorem evalAdjunctionComp_lIso
   rw [Adj.eqToHom_τl]
   let mp := @Prefunctor.mapPath B (adjunctionQuiver B) (Adj B) inferInstance adjunctionInclusion
   have hmap : ∀ {x y : B} (r : @Path B (adjunctionQuiver B) x y),
-      (Adj.forget₁Strict (B := B)).toPrefunctor.mapPath (mp r) = r.leftAdjoints := by
-    intro x y r
-    induction r with
-    | nil => rfl
-    | cons r f ih =>
-      simp only [mp, Prefunctor.mapPath_cons, leftAdjoints_cons]
-      rw [ih]
-      exact congrArg r.leftAdjoints.cons (Adj.forget₁Strict_map f)
+      (Adj.forget₁Strict (B := B)).toPrefunctor.mapPath (mp r) = r.leftAdjoints := fun r ↦
+    (@Prefunctor.mapPath_comp_apply B (adjunctionQuiver B) (Adj B) inferInstance
+      adjunctionInclusion B inferInstance (Adj.forget₁Strict (B := B)).toPrefunctor _ _ r).symm
   have h1 := (conj_eqToHom_iff_heq' ..).mp
     ((Adj.forget₁Strict (B := B)).map₂_evalComp_hom (mp p) (mp q))
   rw [Adj.forget₁Strict_map₂, hmap p, hmap q] at h1
