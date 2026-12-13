@@ -69,14 +69,17 @@ namespace PDE
 Euler method with forcing `f((n + 1) k) + k⁻¹ (ι (Ru((n + 1) k) - Ru(n k)) - k ι u'((n + 1) k))`.
 -/
 theorem IsStrongSolution.isThetaSchemeSolution_one_of_isRitzProjection {f : ℝ → H}
-    {u Ru : ℝ → V} (hu : IsStrongSolution ι A f (Ici 0) u) (hk : 0 < k)
+    {u Ru : ℝ → V} (hu : IsStrongSolution ι A f (Ici 0) u) (hk : 0 ≤ k)
     (hR : ∀ t ∈ Ici (0 : ℝ), IsRitzProjection A S (u t) (Ru t)) :
     IsThetaSchemeSolution ι A S 1 k
       (fun n ↦ f ((n + 1) * k) + k⁻¹ • (ι (Ru ((n + 1) * k) - Ru (n * k)) -
         k • ι (derivWithin u (Ici 0) ((n + 1) * k))))
       (fun n ↦ Ru (n * k)) := by
   refine isThetaSchemeSolution_one_iff.2
-    ⟨fun n ↦ (hR _ (mul_nonneg n.cast_nonneg hk.le)).mem, fun n χ hχ ↦ ?_⟩
+    ⟨fun n ↦ (hR _ (mul_nonneg n.cast_nonneg hk)).mem, fun n χ hχ ↦ ?_⟩
+  rcases hk.eq_or_lt with rfl | hk
+  · -- For `k = 0` every time level is `0`, so both sides vanish.
+    simp
   have ht : ((n : ℝ) + 1) * k ∈ Ici (0 : ℝ) := mul_nonneg (by positivity) hk.le
   simp only [Nat.cast_add, Nat.cast_one]
   rw [(hR _ ht).apply_eq χ hχ, inner_add_left, ← hu.equation _ ht χ, real_inner_smul_left,
@@ -91,8 +94,8 @@ open PDE
 /-- The defect of the Ritz projections in one backward Euler step from `a` to `a + k` is
 bounded by the integrated Ritz defect of `u'` and `k` times the integral of `‖u2‖`. -/
 private theorem enorm_defect_le [FiniteDimensional ℝ S]
-    (hnd : ∀ r ∈ S, (∀ χ ∈ S, A r χ = 0) → r = 0) {f : ℝ → H} {u Ru Rdu : ℝ → V}
-    {u2 : ℝ → H} (hu : IsStrongSolution ι A f (Ici 0) u)
+    (hnd : ∀ r ∈ S, (∀ χ ∈ S, A r χ = 0) → r = 0) {u Ru Rdu : ℝ → V}
+    {u2 : ℝ → H} (hu : DifferentiableOn ℝ u (Ici 0))
     (hu2 : ∀ t ∈ Ici (0 : ℝ),
       HasDerivWithinAt (fun s ↦ ι (derivWithin u (Ici 0) s)) (u2 t) (Ici 0) t)
     (hR : ∀ t ∈ Ici (0 : ℝ), IsRitzProjection A S (u t) (Ru t))
@@ -105,7 +108,7 @@ private theorem enorm_defect_le [FiniteDimensional ℝ S]
   have hab : a ≤ a + k := le_add_of_nonneg_right hk
   have hs (s : ℝ) (h : s ∈ Icc a (a + k)) : s ∈ Ici (0 : ℝ) := ha.trans h.1
   have hus (s : ℝ) (h : s ∈ Ici (0 : ℝ)) : HasDerivWithinAt u (u' s) (Ici 0) s :=
-    (hu.differentiableOn s h).hasDerivWithinAt
+    (hu s h).hasDerivWithinAt
   -- A derivative within `[0, ∞)` on `[a, a + k]` gives continuity on `[a, a + k]` and right
   -- derivatives on `(a, a + k)`.
   have hinc {φ φ' : ℝ → H} (hφ : ∀ s ∈ Icc a (a + k), HasDerivWithinAt φ (φ' s) (Ici 0) s) :
@@ -143,17 +146,6 @@ private theorem enorm_defect_le [FiniteDimensional ℝ S]
     _ ≤ _ := eNorm_add_le _ _
     _ ≤ _ := add_le_add hρ (hψ.trans hψle)
 
-/-- With step `k = 0`, the backward Euler method does not move `ι ∘ U`. -/
-private theorem map_eq_map_zero_of_step_zero {F : ℕ → H} {U : ℕ → V}
-    (h : IsThetaSchemeSolution ι A S 1 0 F U) (n : ℕ) : ι (U n) = ι (U 0) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    have heq := h.step n _ (S.sub_mem (h.mem (n + 1)) (h.mem n))
-    simp only [zero_mul, add_zero, real_inner_self_eq_norm_sq, map_sub] at heq
-    rw [← ih, ← sub_eq_zero]
-    simpa using heq
-
 /-- **Backward Euler error bound.** Let `a` be nondegenerate and nonnegative on the
 finite-dimensional trial space `S`, and `k ≥ 0`. For a strong solution `u` whose derivative has
 `ι`-derivative `u2` on nonnegative time, a solution `U` of the backward Euler method with
@@ -175,17 +167,22 @@ theorem backwardEuler_error_le [FiniteDimensional ℝ S]
   rcases hk.eq_or_lt with rfl | hk
   · -- For `k = 0` every time level is `0` and `ι ∘ U` is constant.
     simp only [mul_zero, Icc_self, ENNReal.ofReal_zero, zero_mul, add_zero]
-    calc ‖ι (U n - u 0)‖ₑ = ‖ι (U 0 - Ru 0) + ι (Ru 0 - u 0)‖ₑ := by
-          rw [← map_add, sub_add_sub_cancel, map_sub, map_sub, map_eq_map_zero_of_step_zero hU n]
-      _ ≤ _ := eNorm_add_le _ _
-      _ ≤ _ := le_add_right le_rfl
+    have h0 : ‖ι (U n - U 0)‖ₑ = 0 := by
+      rw [← ofReal_norm, hU.norm_map_sub_eq_zero_of_step_zero n, ENNReal.ofReal_zero]
+    calc ‖ι (U n - u 0)‖ₑ = ‖ι (U n - U 0) + (ι (U 0 - Ru 0) + ι (Ru 0 - u 0))‖ₑ := by
+          rw [← map_add, ← map_add, sub_add_sub_cancel, sub_add_sub_cancel]
+      _ ≤ ‖ι (U n - U 0)‖ₑ + (‖ι (U 0 - Ru 0)‖ₑ + ‖ι (Ru 0 - u 0)‖ₑ) :=
+          (eNorm_add_le _ _).trans (add_le_add_right (eNorm_add_le _ _) _)
+      _ ≤ _ := by
+          rw [h0, zero_add]
+          exact le_add_right le_rfl
   -- `θ n = U n - Ru (n k)` solves the backward Euler method with forcing `-k⁻¹ ω n`.
-  have hθ := hU.sub (hu.isThetaSchemeSolution_one_of_isRitzProjection hk hR)
+  have hθ := hU.sub (hu.isThetaSchemeSolution_one_of_isRitzProjection hk.le hR)
   have hnk (n : ℕ) : 0 ≤ (n : ℝ) * k := mul_nonneg n.cast_nonneg hk.le
   have hstep (n : ℕ) : ‖ι (U (n + 1) - Ru (((n + 1 : ℕ) : ℝ) * k))‖ₑ ≤
       ‖ι (U n - Ru (n * k))‖ₑ + ‖ι (Ru ((n + 1) * k) - Ru (n * k)) -
         k • ι (derivWithin u (Ici 0) ((n + 1) * k))‖ₑ := by
-    have h := hθ.norm_succ_le (by norm_num) le_rfl hnn hk.le n
+    have h := hθ.norm_succ_le (by norm_num) hnn hk.le n
     simp only [Pi.sub_apply, sub_add_cancel_left, norm_neg, norm_smul, norm_inv,
       Real.norm_eq_abs, abs_of_pos hk, mul_inv_cancel_left₀ hk.ne'] at h
     simp only [← ofReal_norm]
@@ -205,19 +202,16 @@ theorem backwardEuler_error_le [FiniteDimensional ℝ S]
       rw [e, e'] at h1
       rw [e]
       calc _ ≤ _ := h1
-        _ ≤ _ := add_le_add ih (enorm_defect_le hnd hu hu2 hR hRd (hnk n) hk.le)
+        _ ≤ _ := add_le_add ih (enorm_defect_le hnd hu.differentiableOn hu2 hR hRd (hnk n) hk.le)
         _ = _ := by
-          rw [← setLIntegral_Icc_add_setLIntegral_Icc (hnk n) (le_add_of_nonneg_right hk.le),
+          rw [← setLIntegral_Icc_add_setLIntegral_Icc (hnk n) (le_add_of_nonneg_right hk.le)
+              Real.volume_singleton,
             ← setLIntegral_Icc_add_setLIntegral_Icc (g := fun s ↦ ‖u2 s‖ₑ) (hnk n)
-              (le_add_of_nonneg_right hk.le), mul_add]
+              (le_add_of_nonneg_right hk.le) Real.volume_singleton, mul_add]
           ring
   calc ‖ι (U n - u (n * k))‖ₑ = ‖ι (U n - Ru (n * k)) + ι (Ru (n * k) - u (n * k))‖ₑ := by
         rw [← map_add, sub_add_sub_cancel]
     _ ≤ ‖ι (U n - Ru (n * k))‖ₑ + ‖ι (Ru (n * k) - u (n * k))‖ₑ := eNorm_add_le _ _
-    _ ≤ (‖ι (U 0 - Ru 0)‖ₑ +
-          (∫⁻ s in Icc 0 (n * k), ‖ι (Rdu s - derivWithin u (Ici 0) s)‖ₑ) +
-          ENNReal.ofReal k * ∫⁻ s in Icc 0 (n * k), ‖u2 s‖ₑ) +
-          ‖ι (Ru (n * k) - u (n * k))‖ₑ := add_le_add_left (hclaim n) _
-    _ = _ := by ring
+    _ ≤ _ := (add_le_add_left (hclaim n) _).trans_eq (by ring)
 
 end TauCeti
