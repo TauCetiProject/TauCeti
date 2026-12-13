@@ -71,6 +71,8 @@ and so on).
   representatives against any Haar probability measure of `G ⧸ H`.
 * `Subgroup.quotientMean_eq_integral_lift`: for a function invariant under `H` it is the integral
   of the induced function; `Subgroup.quotientMean_comp_mk` is the case of a function `F ∘ mk`.
+* `Subgroup.quotientMean_smul`, `Subgroup.quotientMean_neg`, and, for functions integrable at the
+  coset representatives, `Subgroup.quotientMean_add` and `Subgroup.quotientMean_sub`: linearity.
 
 ## Provenance
 
@@ -345,6 +347,23 @@ integral against any additive Haar probability measure of `G ⧸ H`. -/]
 theorem quotientMean_comp_mk (F : G ⧸ H → E) : H.quotientMean (F ∘ (↑)) = ∫ q, F q ∂ν := by
   simp only [quotientMean_eq_integral_out H ν, Function.comp_apply, QuotientGroup.out_eq']
 
+/-- The mean over `G ⧸ H` is additive on functions integrable at the coset representatives. -/
+@[to_additive /-- The mean over `G ⧸ H` is additive on functions integrable at the coset
+representatives. -/]
+theorem quotientMean_add {F₁ F₂ : G → E} (h₁ : Integrable (fun q ↦ F₁ q.out) ν)
+    (h₂ : Integrable (fun q ↦ F₂ q.out) ν) :
+    H.quotientMean (F₁ + F₂) = H.quotientMean F₁ + H.quotientMean F₂ := by
+  simp only [quotientMean_eq_integral_out H ν, Pi.add_apply, integral_add h₁ h₂]
+
+/-- The mean over `G ⧸ H` commutes with subtraction of functions integrable at the coset
+representatives. -/
+@[to_additive /-- The mean over `G ⧸ H` commutes with subtraction of functions integrable at the
+coset representatives. -/]
+theorem quotientMean_sub {F₁ F₂ : G → E} (h₁ : Integrable (fun q ↦ F₁ q.out) ν)
+    (h₂ : Integrable (fun q ↦ F₂ q.out) ν) :
+    H.quotientMean (F₁ - F₂) = H.quotientMean F₁ - H.quotientMean F₂ := by
+  simp only [quotientMean_eq_integral_out H ν, Pi.sub_apply, integral_sub h₁ h₂]
+
 omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
 /-- The mean of a constant function is its value. -/
 @[to_additive (attr := simp) /-- The mean of a constant function is its value. -/]
@@ -352,5 +371,24 @@ theorem quotientMean_const [CompleteSpace E] (c : E) : H.quotientMean (fun _ ↦
   let : MeasurableSpace (G ⧸ H) := borel _
   have : BorelSpace (G ⧸ H) := ⟨rfl⟩
   rw [quotientMean_eq_integral_out H (haarMeasure ⊤), integral_const, probReal_univ, one_smul]
+
+omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- The mean over `G ⧸ H` commutes with scalar multiplication. -/
+@[to_additive (dont_translate := 𝕜) quotientMean_smul /-- The mean over `G ⧸ H` commutes with
+scalar multiplication. -/]
+theorem quotientMean_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (F : G → E) :
+    H.quotientMean (c • F) = c • H.quotientMean F := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  simp only [quotientMean_eq_integral_out H (haarMeasure ⊤), Pi.smul_apply, integral_smul]
+
+omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- The mean over `G ⧸ H` commutes with negation. -/
+@[to_additive /-- The mean over `G ⧸ H` commutes with negation. -/]
+theorem quotientMean_neg (F : G → E) : H.quotientMean (-F) = -H.quotientMean F := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  simp only [quotientMean_eq_integral_out H (haarMeasure ⊤), Pi.neg_apply, integral_neg]
 
 end Subgroup
