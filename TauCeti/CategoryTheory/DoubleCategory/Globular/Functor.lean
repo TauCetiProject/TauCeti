@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Pasting
+import TauCeti.CategoryTheory.Iso.HEq
 
 /-!
 # Strict double functors on globular cells
@@ -141,14 +142,15 @@ theorem horizontalGlobularFunctor_mapIso_hCompIso (F : StrictDoubleFunctor D₁ 
           ((F.horizontalGlobularFunctor b c).mapIso eq) ≪≫
         ((F.horizontalCompComparison a b c).app (⟨p'⟩, ⟨q'⟩)).symm := by
   apply Iso.ext
+  -- `horizontalGlobularFunctor` and `hCompFunctor` are semireducible,
+  -- so `erw` aligns `hCompIso_hom` and `hCompHom_def`.
   erw [Functor.mapIso_hom, hCompIso_hom, hCompHom_def, Iso.trans_hom, Iso.trans_hom,
     Iso.symm_hom, hCompIso_hom, hCompHom_def]
   exact (NatIso.naturality_2 (F.horizontalCompComparison a b c)
     ((ep.hom, eq.hom) : (⟨p⟩, ⟨q⟩) ⟶ (⟨p'⟩, ⟨q'⟩))).symm
 
 /-- Applying a strict double functor's vertical globular action to a pasted vertical globular
-isomorphism equals pasting the mapped isomorphisms, conjugated by `verticalCompComparison`.
-Obtained from `horizontalGlobularFunctor_mapIso_hCompIso` by transposition. -/
+isomorphism equals pasting the mapped isomorphisms, conjugated by `verticalCompComparison`. -/
 theorem verticalGlobularFunctor_mapIso_hCompIso (F : StrictDoubleFunctor D₁ D₂)
     {a b c : O₁} {l l' : Edge V₁ a b} {r r' : Edge V₁ b c}
     (el : D₁.VerticalIso l l') (er : D₁.VerticalIso r r') :
@@ -158,6 +160,32 @@ theorem verticalGlobularFunctor_mapIso_hCompIso (F : StrictDoubleFunctor D₁ D�
           ((F.verticalGlobularFunctor b c).mapIso er) ≪≫
         ((F.verticalCompComparison a b c).app (⟨l'⟩, ⟨r'⟩)).symm :=
   F.transpose.horizontalGlobularFunctor_mapIso_hCompIso el er
+
+/-- Applying a strict double functor's horizontal globular action to a pasted horizontal
+globular isomorphism is heterogeneously equal to pasting the mapped isomorphisms. -/
+theorem horizontalGlobularFunctor_mapIso_hCompIso_heq (F : StrictDoubleFunctor D₁ D₂)
+    {a b c : O₁} {p p' : Edge H₁ a b} {q q' : Edge H₁ b c}
+    (ep : D₁.HorizontalIso p p') (eq : D₁.HorizontalIso q q') :
+    HEq ((F.horizontalGlobularFunctor a c).mapIso (D₁.hCompIso ep eq))
+      (D₂.hCompIso ((F.horizontalGlobularFunctor a b).mapIso ep)
+        ((F.horizontalGlobularFunctor b c).mapIso eq)) := by
+  rw [F.horizontalGlobularFunctor_mapIso_hCompIso ep eq]
+  refine Iso.hext _ _ (HorizontalGlobular.ext (F.hMap_comp p q))
+    (HorizontalGlobular.ext (F.hMap_comp p' q')) ?_
+  -- `horizontalGlobularFunctor` and `hCompFunctor` are semireducible, so `erw` aligns endpoints.
+  erw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Iso.app_hom, Iso.app_inv,
+    F.horizontalCompComparison_hom_app, F.horizontalCompComparison_inv_app]
+  exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+
+/-- Applying a strict double functor's vertical globular action to a pasted vertical globular
+isomorphism is heterogeneously equal to pasting the mapped isomorphisms. -/
+theorem verticalGlobularFunctor_mapIso_hCompIso_heq (F : StrictDoubleFunctor D₁ D₂)
+    {a b c : O₁} {l l' : Edge V₁ a b} {r r' : Edge V₁ b c}
+    (el : D₁.VerticalIso l l') (er : D₁.VerticalIso r r') :
+    HEq ((F.verticalGlobularFunctor a c).mapIso (D₁.transpose.hCompIso el er))
+      (D₂.transpose.hCompIso ((F.verticalGlobularFunctor a b).mapIso el)
+        ((F.verticalGlobularFunctor b c).mapIso er)) :=
+  F.transpose.horizontalGlobularFunctor_mapIso_hCompIso_heq el er
 
 section BoundaryChange
 

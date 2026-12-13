@@ -534,7 +534,8 @@ theorem mates_horizontalGlobularFunctor_mapIso_mulIso {a b c : B} (f : a ⟶ b) 
     ((matesDoubleIso B).hom.horizontalGlobularFunctor a c).mapIso
         ((leftAdjointDoubleCategory.horizontalRepresentation B).mulIso f g) =
       (horizontalRepresentation B).mulIso f g :=
-  rfl
+  -- `rightAdjointDoubleCategory.horizontalRepresentation.mulIso` is defined as this mapped iso.
+  (rfl)
 
 /-- Taking mates carries the left-adjoint vertical binary representation comparison `mulIso`
 to the right-adjoint one. -/
@@ -544,7 +545,8 @@ theorem mates_verticalGlobularFunctor_mapIso_mulIso {a b c : B}
     ((matesDoubleIso B).hom.verticalGlobularFunctor a c).mapIso
         ((leftAdjointDoubleCategory.verticalRepresentation B).mulIso f g) =
       (verticalRepresentation B).mulIso f g :=
-  rfl
+  -- `rightAdjointDoubleCategory.verticalRepresentation.mulIso` is defined as this mapped iso.
+  (rfl)
 
 /-- Taking mates sends the forward horizontal `repCompIso` cell of arbitrary paths to the
 corresponding right-adjoint `repCompIso` cell, up to the equality of representatives. -/

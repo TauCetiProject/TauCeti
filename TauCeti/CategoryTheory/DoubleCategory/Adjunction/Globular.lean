@@ -177,6 +177,14 @@ theorem horizontalEvaluation_map {p q : (rightAdjointDoubleCategory B).Horizonta
     (((matesDoubleIso B).inv.horizontalGlobularFunctor a b).map β)).trans
     (horizontalCellEquiv_mates_inv_map p.edge q.edge β.cell)
 
+/-- Evaluating a horizontal globular right-adjoint morphism removes its flanking left and right
+vertical unitors. -/
+theorem horizontalEvaluation_map_eq_unitors
+    {p q : (rightAdjointDoubleCategory B).HorizontalGlobular a b} (β : p ⟶ q) :
+    (horizontalEvaluation B a b).map β =
+      (λ_ p.edge.eval).inv ≫ β.cell ≫ (ρ_ q.edge.eval).hom :=
+  (horizontalEvaluation_map β).trans (horizontalCellEquiv_apply p.edge q.edge β.cell)
+
 /-- The underlying cell of any horizontal globular morphism in `rightAdjointDoubleCategory`
 is its horizontal evaluation flanked by the left and inverse right unitors. -/
 theorem horizontalGlobular_cell
@@ -316,19 +324,8 @@ theorem mates_horizontalGlobularFunctor_mapIso_hCompIso {a b c : B}
         ((leftAdjointDoubleCategory B).hCompIso ep eq) =
       (rightAdjointDoubleCategory B).hCompIso
         (((matesDoubleIso B).hom.horizontalGlobularFunctor a b).mapIso ep)
-        (((matesDoubleIso B).hom.horizontalGlobularFunctor b c).mapIso eq) := by
-  refine ((matesDoubleIso B).hom.horizontalGlobularFunctor_mapIso_hCompIso ep eq).trans ?_
-  apply Iso.ext
-  apply HorizontalGlobular.hom_ext
-  have hl : (((matesDoubleIso B).hom.horizontalCompComparison a b c).app (⟨p⟩, ⟨q⟩)).hom =
-      eqToHom (HorizontalGlobular.ext ((matesDoubleIso B).hom.hMap_comp p q)) :=
-    StrictDoubleFunctor.horizontalCompComparison_hom_app (matesDoubleIso B).hom ⟨p⟩ ⟨q⟩
-  have hr : (((matesDoubleIso B).hom.horizontalCompComparison a b c).app (⟨p'⟩, ⟨q'⟩)).inv =
-      eqToHom (HorizontalGlobular.ext ((matesDoubleIso B).hom.hMap_comp p' q')).symm :=
-    StrictDoubleFunctor.horizontalCompComparison_inv_app (matesDoubleIso B).hom ⟨p'⟩ ⟨q'⟩
-  erw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, hl, hr,
-    HorizontalGlobular.eqToHom_comp_eqToHom_cell]
-  exact DoubleCategoryStruct.Cell.cast_rfl _
+        (((matesDoubleIso B).hom.horizontalGlobularFunctor b c).mapIso eq) :=
+  eq_of_heq ((matesDoubleIso B).hom.horizontalGlobularFunctor_mapIso_hCompIso_heq ep eq)
 
 end Horizontal
 
@@ -551,19 +548,8 @@ theorem mates_verticalGlobularFunctor_mapIso_hCompIso {a b c : B}
         ((leftAdjointDoubleCategory B).transpose.hCompIso el er) =
       (rightAdjointDoubleCategory B).transpose.hCompIso
         (((matesDoubleIso B).hom.verticalGlobularFunctor a b).mapIso el)
-        (((matesDoubleIso B).hom.verticalGlobularFunctor b c).mapIso er) := by
-  refine ((matesDoubleIso B).hom.verticalGlobularFunctor_mapIso_hCompIso el er).trans ?_
-  apply Iso.ext
-  apply HorizontalGlobular.hom_ext
-  have hl : (((matesDoubleIso B).hom.verticalCompComparison a b c).app (⟨l⟩, ⟨r⟩)).hom =
-      eqToHom (HorizontalGlobular.ext ((matesDoubleIso B).hom.vMap_comp l r)) :=
-    StrictDoubleFunctor.verticalCompComparison_hom_app (matesDoubleIso B).hom ⟨l⟩ ⟨r⟩
-  have hr : (((matesDoubleIso B).hom.verticalCompComparison a b c).app (⟨l'⟩, ⟨r'⟩)).inv =
-      eqToHom (HorizontalGlobular.ext ((matesDoubleIso B).hom.vMap_comp l' r')).symm :=
-    StrictDoubleFunctor.verticalCompComparison_inv_app (matesDoubleIso B).hom ⟨l'⟩ ⟨r'⟩
-  erw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, hl, hr,
-    HorizontalGlobular.eqToHom_comp_eqToHom_cell]
-  exact DoubleCategoryStruct.Cell.cast_rfl _
+        (((matesDoubleIso B).hom.verticalGlobularFunctor b c).mapIso er) :=
+  eq_of_heq ((matesDoubleIso B).hom.verticalGlobularFunctor_mapIso_hCompIso_heq el er)
 
 end Vertical
 
