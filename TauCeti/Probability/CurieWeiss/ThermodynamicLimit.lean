@@ -212,7 +212,7 @@ theorem tendsto_log_measureReal_magnetization_mem_div (β h : ℝ) {J : Set ℝ}
     (tendsto_log_partitionFunction_div β h)).congr' ?_
   obtain ⟨m, hm⟩ := hint
   filter_upwards [eventually_le_log_sum_exp_neg_energy_div β h hJ hm] with N hN
-  rw [measureReal_magnetization_mem_eq_sum_div,
+  rw [measureReal_magnetization_mem, ← sum_exp_neg_energy_magnetization_mem (N := N) β h J,
     log_div hN.1.ne' (partitionFunction_pos N β h).ne', sub_div]
 
 /-- **Large deviations of the magnetisation on intervals**: for an interval `J ⊆ [-1, 1]` with
