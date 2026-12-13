@@ -23,12 +23,14 @@ product `v ⬝ᵥ w` beyond the elementary algebraic identities and inequalities
 `TauCeti.Data.Matrix.DotProduct`.
 
 The sesquilinear forms of framed matrices `Aᴴ * M * B` and `Aᴴ * B` pull back along the outer
-factors. Hence the form of `B - Gᴴ * A * G` is the form of `B` minus that of `A` pulled back along
-a rectangular `G`; for `B = A` its value at `x` is the decrement of the form of `A` from `x` to
-`G *ᵥ x`. When `A` scales `x` to a multiple of `x'` and `Aᵀ` scales `y'` to a multiple of `y`, the
-scalars transform the dot products `x' ⬝ᵥ y'` and `x ⬝ᵥ y` into each other; for the
-character-lattice matrix of a special isogeny acting on roots and coroots, this is the rule by
-which the Cartan integers transform (R. Steinberg, *Endomorphisms of Linear Algebraic Groups*, §11).
+factors. Hence the form of `B - Gᴴ * A * G` is the form of `B` minus that of `A` pulled back along a
+rectangular `G`; for `B = A` its value at `x` is the decrement of the form of `A` from `x` to `G *ᵥ
+x`. In particular, for a scaled tight frame, `c • (Aᴴ * diagonal m * A) = 1`, the standard form is
+the weighted sum of the row-wise forms. When `A` scales `x` to a multiple of `x'` and `Aᵀ` scales
+`y'` to a multiple of `y`, the scalars transform the dot products `x' ⬝ᵥ y'` and `x ⬝ᵥ y` into each
+other; for the character-lattice matrix of a special isogeny acting on roots and coroots, this is
+the rule by which the Cartan integers transform (R. Steinberg, *Endomorphisms of Linear Algebraic
+Groups*, §11).
 
 For a self-adjoint unit `ρ`, the difference of two values of the sesquilinear form
 `(u, v) ↦ star u ⬝ᵥ J *ᵥ v` is `ρ` times a sum of two values at the differences divided by `ρ`. A
@@ -60,6 +62,9 @@ the coordinate `u` makes the form negative.
   through `M`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec`: the sesquilinear form of `Aᴴ * M * B`
   pulls back to `M` along `A` and `B`.
+* `Matrix.star_dotProduct_eq_sum_of_smul_conjTranspose_mul_diagonal_mul_eq_one`: if
+  `c • (Aᴴ * diagonal m * A) = 1` (a scaled tight frame), the standard form is the weighted sum of
+  the row-wise forms.
 * `Matrix.star_dotProduct_sub_conjTranspose_mul_mul_mulVec`: the sesquilinear form of
   `B - Gᴴ * A * G` is that of `B` minus that of `A` pulled back along `G`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mulVec`: the sesquilinear form of `Aᴴ * B` pulls back
@@ -100,6 +105,15 @@ the coordinate `u` makes the form negative.
 * `TauCeti.mem_signedCoordinateVectors_iff_dotProduct_self_eq_one`: the integral vectors of norm
   one are the signed coordinate vectors `±eₐ` (`TauCeti.signedCoordinateVectors`); there are
   `2 |ι|` of them and they sum to zero.
+
+## References
+
+* The weighted frame identity is adapted from TauCetiProject/TauCeti#50680 by sqrt-of-2, a port
+  of `New.Parameters.sum_pullForm_resolutionLinearForm_apply` in
+  [grh-lean, `TightFrames.lean` at `72fead1`][tight-frames] (Apache 2.0, Copyright 2026
+  Anthropic, PBC).
+
+[tight-frames]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Derivatives/Vacuum/TightFrames.lean
 -/
 
 public section
@@ -156,6 +170,18 @@ theorem Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec {k₁ k₂ l₁ l₂
     (A : Matrix k₁ l₁ α) (M : Matrix k₁ k₂ α) (B : Matrix k₂ l₂ α) (x : l₁ → α) (y : l₂ → α) :
     star x ⬝ᵥ (Aᴴ * M * B) *ᵥ y = star (A *ᵥ x) ⬝ᵥ M *ᵥ (B *ᵥ y) := by
   rw [← mulVec_mulVec, ← mulVec_mulVec, star_mulVec, dotProduct_mulVec]
+
+/-- **The weighted frame identity.** If `c • (Aᴴ * diagonal m * A) = 1`, so that the rows of `A`
+form a scaled tight frame with weights `m`, then
+`star x ⬝ᵥ y = ∑ i, c * (m i * (star ((A *ᵥ x) i) * (A *ᵥ y) i))`. -/
+theorem Matrix.star_dotProduct_eq_sum_of_smul_conjTranspose_mul_diagonal_mul_eq_one
+    {ι n R : Type*} [Fintype ι] [Fintype n] [DecidableEq ι] [DecidableEq n] [CommSemiring R]
+    [StarRing R] {A : Matrix ι n R} {m : ι → R} {c : R} (hA : c • (Aᴴ * diagonal m * A) = 1)
+    (x y : n → R) : star x ⬝ᵥ y = ∑ i, c * (m i * (star ((A *ᵥ x) i) * (A *ᵥ y) i)) := by
+  conv_lhs => rw [← one_mulVec y, ← hA, smul_mulVec, dotProduct_smul,
+    star_dotProduct_conjTranspose_mul_mul_mulVec]
+  simp only [smul_eq_mul, dotProduct, mulVec_diagonal, Pi.star_apply, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 /-- The sesquilinear form of `B - Gᴴ * A * G` is the form of `B` minus the form of `A` pulled back
 along `G`. For `B = A` and `x = y`, it is the decrement of the form of `A` from `x` to `G *ᵥ x`. -/
