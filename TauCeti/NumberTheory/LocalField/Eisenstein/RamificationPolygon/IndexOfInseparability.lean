@@ -13,6 +13,7 @@ import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Analysis.Convex.Sequence.Vertex
 import TauCeti.Data.ENat.Map
 import TauCeti.Data.Nat.Choose.Factorization
+import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing
 
 /-!
@@ -55,8 +56,8 @@ inseparability have the same rams, whatever extensions their roots generate.
   ramification polygon lies below the envelope `i^*` of the points `(p^j, i_j)`, and on `[1, p^ν]`
   it is that envelope.
 * `TauCeti.cast_getElem_rams_eq_indexOfInseparabilityEnvelope` and
-  `TauCeti.rams_eq_of_indexOfInseparability_eq`: the rams are the negated slopes of `i^*` over the
-  intervals `[p^j, p^{j+1}]`, so they are determined by the indices.
+  `TauCeti.rams_eq_of_indexOfInseparability_eq`: for separable `L/K`, the rams are the negated
+  slopes of `i^*` over the intervals `[p^j, p^{j+1}]`, so they are determined by the indices.
 
 ## References
 
@@ -441,9 +442,7 @@ theorem newtonPolygon_ramificationPolynomial_eq_indexOfInseparabilityEnvelope
         (valuation L).normalizedRealAddVal x =
       indexOfInseparabilityEnvelope φ x := by
   have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
-  have hνw : φ.natDegree.factorization (ringChar 𝓀[K]) =
-      padicValNat (ringChar 𝓀[K]) φ.natDegree :=
-    (Nat.factorization_def _ hp).trans Nat.padicValNat_def.symm
+  have hνw := φ.natDegree.factorization_eq_padicValNat hp
   have hconv := (ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).isConvexSeq_newtonPolygon
     (valuation L).normalizedRealAddVal
   have hzero := isFiniteFace_zero_newtonPolygon_ramificationPolynomial hφ hroot hgen
@@ -497,9 +496,7 @@ theorem cast_getElem_rams_eq_indexOfInseparabilityEnvelope [Algebra.IsSeparable 
         ((ringChar 𝓀[K] : ℝ) ^ (padicValNat (ringChar 𝓀[K]) φ.natDegree - k) -
           (ringChar 𝓀[K] : ℝ) ^ (padicValNat (ringChar 𝓀[K]) φ.natDegree - (k + 1))) := by
   have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
-  have hνw : φ.natDegree.factorization (ringChar 𝓀[K]) =
-      padicValNat (ringChar 𝓀[K]) φ.natDegree :=
-    (Nat.factorization_def _ hp).trans Nat.padicValNat_def.symm
+  have hνw := φ.natDegree.factorization_eq_padicValNat hp
   have hpow {i : ℕ} (hi : i ≤ padicValNat (ringChar 𝓀[K]) φ.natDegree) :=
     newtonPolygon_ramificationPolynomial_eq_indexOfInseparabilityEnvelope hφ hroot hgen
       (Nat.one_le_pow _ _ hp.pos) (hνw ▸ Nat.pow_le_pow_right hp.pos hi)
@@ -508,8 +505,8 @@ theorem cast_getElem_rams_eq_indexOfInseparabilityEnvelope [Algebra.IsSeparable 
     hpow (Nat.sub_le _ _), hpow (Nat.sub_le _ _)]
 
 /-- **The rams are determined by the indices of inseparability**: Eisenstein polynomials over `K`
-with the same indices of inseparability have the same rams, even when their roots generate
-different extensions of `K`. -/
+whose roots generate separable extensions of `K` and which have the same indices of inseparability
+have the same rams, even when those extensions are different. -/
 theorem rams_eq_of_indexOfInseparability_eq [Algebra.IsSeparable K L] {L' : Type*} [Field L']
     [ValuativeRel L'] [TopologicalSpace L'] [IsNonarchimedeanLocalField L'] [Algebra K L']
     [ValuativeExtension K L'] [Algebra.IsSeparable K L']
@@ -525,8 +522,7 @@ theorem rams_eq_of_indexOfInseparability_eq [Algebra.IsSeparable K L] {L' : Type
       (natDegree_pos_of_eisenstein_adjoin_eq_top hφ hroot hgen)
     rw [← hi, indexOfInseparability_eq_zero_iff hφ'
       (natDegree_pos_of_eisenstein_adjoin_eq_top hφ' hroot' hgen')] at h0
-    rw [Nat.padicValNat_def, Nat.padicValNat_def, ← Nat.factorization_def _ hp,
-      ← Nat.factorization_def _ hp, h0]
+    rw [← Nat.factorization_eq_padicValNat _ hp, ← Nat.factorization_eq_padicValNat _ hp, h0]
   have henv : indexOfInseparabilityEnvelope φ' = indexOfInseparabilityEnvelope φ := by
     rw [indexOfInseparabilityEnvelope_def, indexOfInseparabilityEnvelope_def, hi]
   refine List.ext_getElem (by rw [length_rams_map, length_rams_map, hν]) fun k hk hk' ↦ ?_
