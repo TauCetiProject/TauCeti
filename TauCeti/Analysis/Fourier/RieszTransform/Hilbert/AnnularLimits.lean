@@ -48,6 +48,10 @@ namespace TauCeti
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {f : ℝ → F}
 
+private theorem measurableSet_hilbertAnnulus (a b : ℝ) :
+    MeasurableSet {t : ℝ | a ≤ |t| ∧ |t| ≤ b} := by
+  measurability
+
 private theorem hilbert_annulus_bound {a b t : ℝ} (ha : 0 < a)
     (ht : a ≤ |t| ∧ |t| ≤ b) : ‖(Real.pi * t)⁻¹‖ ≤ (Real.pi * a)⁻¹ := by
   rw [norm_inv, norm_mul, Real.norm_of_nonneg Real.pi_pos.le, Real.norm_eq_abs]
@@ -58,10 +62,9 @@ on a positive finite annulus. -/
 theorem integrableOn_hilbertKernel_smul {a b : ℝ} (ha : 0 < a) {g : ℝ → F}
     (hg : IntegrableOn g {t : ℝ | a ≤ |t| ∧ |t| ≤ b}) :
     IntegrableOn (fun t ↦ (Real.pi * t)⁻¹ • g t) {t : ℝ | a ≤ |t| ∧ |t| ≤ b} := by
-  have hs : MeasurableSet {t : ℝ | a ≤ |t| ∧ |t| ≤ b} :=
-    measurableSet_Icc.preimage continuous_abs.measurable
   exact hg.bdd_smul (Real.pi * a)⁻¹ (by fun_prop)
-    (ae_restrict_of_forall_mem hs fun _ ht ↦ hilbert_annulus_bound ha ht)
+    (ae_restrict_of_forall_mem (measurableSet_hilbertAnnulus a b)
+      fun _ ht ↦ hilbert_annulus_bound ha ht)
 
 variable [CompleteSpace F]
 
@@ -70,10 +73,10 @@ private theorem hilbert_annulus_cancel {a b : ℝ} (ha : 0 < a) {g : ℝ → F}
     (∫ t in {t : ℝ | a ≤ |t| ∧ |t| ≤ b}, (Real.pi * t)⁻¹ • g t) =
       ∫ t in {t : ℝ | a ≤ |t| ∧ |t| ≤ b}, (Real.pi * t)⁻¹ • (g t - v) := by
   let S : Set ℝ := {t | a ≤ |t| ∧ |t| ≤ b}
-  have hs : MeasurableSet S :=
-    measurableSet_Icc.preimage continuous_abs.measurable
+  have hs : MeasurableSet S := measurableSet_hilbertAnnulus a b
   have hfin : volume S ≠ ∞ :=
-    (measure_mono (fun t (ht : t ∈ S) ↦ mem_closedBall_zero_iff.mpr ht.2) |>.trans_lt
+    (measure_mono (fun t (ht : t ∈ S) ↦
+      mem_closedBall_zero_iff.mpr (by simpa only [Real.norm_eq_abs] using ht.2)) |>.trans_lt
       (measure_closedBall_lt_top (x := (0 : ℝ)) (r := b))).ne
   have hk : IntegrableOn (fun t : ℝ ↦ (Real.pi * t)⁻¹) S :=
     Measure.integrableOn_of_bounded hfin (by fun_prop)
@@ -95,8 +98,7 @@ theorem norm_integral_hilbertKernel_le_average_norm_sub
     ‖∫ t in {t : ℝ | a ≤ |t| ∧ |t| ≤ b}, (Real.pi * t)⁻¹ • f (x - t)‖ ≤
       (2 * R / (Real.pi * a)) * ⨍ y in ball x R, ‖f y - v‖ := by
   let S : Set ℝ := {t | a ≤ |t| ∧ |t| ≤ b}
-  have hS : MeasurableSet S :=
-    measurableSet_Icc.preimage continuous_abs.measurable
+  have hS : MeasurableSet S := measurableSet_hilbertAnnulus a b
   have hpre : (fun t : ℝ ↦ x - t) ⁻¹' ball x R = ball 0 R := by
     ext t
     simp
