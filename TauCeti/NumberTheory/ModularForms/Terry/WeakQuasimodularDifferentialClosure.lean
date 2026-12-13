@@ -1,9 +1,16 @@
-import TauCeti.NumberTheory.ModularForms.WeakForm
-import Mathlib.NumberTheory.ModularForms.Derivative
-import Mathlib.NumberTheory.ModularForms.NormTrace
-import Mathlib.NumberTheory.ModularForms.QExpansionInjective
-import Mathlib.NumberTheory.ModularForms.RamanujanFormula
-import Mathlib.Algebra.Polynomial.Laurent.Roots
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jincheng Guu
+-/
+module
+
+public import TauCeti.NumberTheory.ModularForms.WeakForm
+public import Mathlib.NumberTheory.ModularForms.Derivative
+public import Mathlib.NumberTheory.ModularForms.NormTrace
+public import Mathlib.NumberTheory.ModularForms.QExpansionInjective
+public import Mathlib.NumberTheory.ModularForms.RamanujanFormula
+public import Mathlib.Algebra.Polynomial.Laurent.Roots
 
 /-!
 # Weak quasimodular differential algebras
@@ -13,6 +20,8 @@ adjoins the native weight-two Eisenstein series.  It also gives the order-theore
 of the least differential subalgebra, used to formulate the minimality statement without choosing
 polynomial representatives.
 -/
+
+public section
 
 open scoped DirectSum Manifold MatrixGroups ModularForm
 open UpperHalfPlane ModularForm EisensteinSeries
