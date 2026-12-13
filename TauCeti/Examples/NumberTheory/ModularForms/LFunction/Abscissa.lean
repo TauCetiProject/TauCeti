@@ -7,7 +7,9 @@ module
 
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
+public import TauCeti.NumberTheory.ModularForms.LFunction.Residue
 import Mathlib.NumberTheory.LSeries.Linearity
+import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Complex
 import TauCeti.NumberTheory.LSeries.Convergence
 import TauCeti.NumberTheory.LSeries.Divisor.PowerSum
@@ -23,8 +25,9 @@ The `q`-expansion coefficients `240 σ₃(n)` of the Eisenstein series `E₄` gi
 absolute convergence is `4`: the bound `k` of
 `TauCeti.ModularFormClass.abscissaOfAbsConv_qExpansion_coeff_le_of_Gamma1_le` is attained in
 weight `4`. As real `x ↓ 4`, `(x - 4) L(E₄, x) → 240 ζ(4) = 8π⁴/3`, where `L(E₄, x)` is
-Mathlib's `LSeries` of the coefficients. `E₄` is not a cusp form: its constant coefficient
-is `1`.
+Mathlib's `LSeries` of the coefficients. The continued modular L-function has an exact
+simple pole at `4` with the same residue. `E₄` is not a cusp form: its constant
+coefficient is `1`.
 
 * For `Δ` the cusp bound `(k + 1) / 2 = 13 / 2` (`CuspForm.abscissaOfAbsConv_qExpansion_coeff_le`)
   gives the safe bound `7`, and the bound `k = 12` of
@@ -93,6 +96,29 @@ theorem tendsto_sub_four_mul_LSeries_E₄ :
     rw [Function.comp_apply, LSeries_E₄ (by simpa using hx)]
     push_cast
     ring
+
+private theorem valueAtInfty_translate_E {k : ℕ} (hk : 3 ≤ k) (he : Even k) :
+    valueAtInfty (translate (E hk) ModularGroup.S) = 1 := by
+  rw [coe_translate]
+  refine (congrArg valueAtInfty ?_).trans (tendsto_E_atImInfty hk he).limUnder_eq
+  exact SlashInvariantFormClass.slash_action_eq (Γ := 𝒮ℒ) (E hk) _ ⟨ModularGroup.S, rfl⟩
+
+/-- The continued L-function of E₄ has residue `8π⁴/3` at `4` in the complex plane. -/
+theorem residue_L_E₄ : TauCeti.Contour.residue (ModularForm.L (by decide : (0 : ℤ) < 4) E₄) 4 =
+    8 * (π : ℂ) ^ 4 / 3 := by
+  have hΓ := Complex.Gammaℂ_natCast_add_one 3
+  norm_num [Nat.factorial] at hΓ
+  have h := residue_L_weight (by decide : (0 : ℤ) < 4) E₄
+  rw [valueAtInfty_translate_E _ (by decide : Even 4)] at h
+  norm_num [hΓ] at h
+  rw [h, div_div_eq_mul_div]
+  ring
+
+/-- The continuation of E₄ has a simple pole at weight four. -/
+example : meromorphicOrderAt (ModularForm.L (by decide : (0 : ℤ) < 4) E₄) 4 = -1 := by
+  apply meromorphicOrderAt_L_weight (by decide : (0 : ℤ) < 4) E₄
+  rw [valueAtInfty_translate_E _ (by decide : Even 4)]
+  exact one_ne_zero
 
 /-- `E₄` is not a cusp form: its constant coefficient is `1`. -/
 example (f : CuspForm 𝒮ℒ 4) : ⇑f ≠ ⇑E₄ := fun h ↦ by
