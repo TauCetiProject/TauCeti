@@ -9,6 +9,8 @@ public import Mathlib.Analysis.RCLike.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Algebra.Quaternion.Basic
 public import TauCeti.Algebra.Star.Rosati
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 
 /-!
 # Positive Hermitian involutions on matrix algebras are standard
@@ -16,7 +18,8 @@ public import TauCeti.Algebra.Star.Rosati
 Let `D` be a real algebra with involution carrying a cyclic real functional `τ`,
 `τ (a * b) = τ (b * a)`, with `τ (a * star a) > 0` for every nonzero `a`: for instance `ℝ` or `ℂ`
 with the real part, or the Hamilton quaternions `ℍ[ℝ]` with the real part. Then `τ ∘ trace` is a
-cyclic positive functional on the matrix algebra `Matrix n n D` with its conjugate transpose, and a
+cyclic positive functional on the matrix algebra `Matrix n n D` with its conjugate transpose
+(`Matrix.sum_map_mul_comm`, `Matrix.map_trace_mul_conjTranspose_self_pos`), and a
 matrix `g` is Rosati-positive for it exactly when `g` is Hermitian and `τ (vᴴ g v) > 0` for every
 nonzero column `v` (`Matrix.isRosatiPositive_iff`).
 
@@ -36,8 +39,6 @@ to each simple factor.
 
 ## Main results
 
-* `Matrix.map_trace_mul_comm`: a cyclic additive functional on `D` makes `trace (A * B)` and
-  `trace (B * A)` have the same value.
 * `Matrix.isRosatiPositive_iff`: Rosati-positivity for `τ ∘ trace` is positive definiteness of
   the Hermitian form `v ↦ τ (vᴴ g v)`.
 * `AlgEquiv.exists_starAlgEquiv_of_isHermitian`: an algebra isomorphism onto `Matrix n n D` carrying
@@ -56,45 +57,7 @@ open scoped ComplexOrder Matrix Quaternion
 
 namespace Matrix
 
-variable {m n D : Type*} [Fintype m] [Fintype n]
-
-/-- A cyclic additive functional on the entries makes `trace (A * B)` and `trace (B * A)` have the
-same value, also when the entries do not commute. -/
-theorem map_trace_mul_comm [NonUnitalNonAssocSemiring D] {S F : Type*} [AddCommMonoid S]
-    [FunLike F D S] [AddMonoidHomClass F D S] (τ : F) (hτ : ∀ a b, τ (a * b) = τ (b * a))
-    (A : Matrix m n D) (B : Matrix n m D) : τ (trace (A * B)) = τ (trace (B * A)) := by
-  simp only [trace, diag, Matrix.mul_apply, map_sum]
-  rw [Finset.sum_comm]
-  simp only [hτ]
-
-/-- An additive functional `τ` on `D` with `τ (a * star a) > 0` for every nonzero `a` is positive
-on `trace (x * xᴴ)` for every nonzero matrix `x`. -/
-theorem map_trace_mul_conjTranspose_self_pos [NonUnitalNonAssocSemiring D] [Star D]
-    {S F : Type*} [AddCommMonoid S] [PartialOrder S] [IsOrderedCancelAddMonoid S]
-    [FunLike F D S] [AddMonoidHomClass F D S] (τ : F)
-    (hτ : ∀ a : D, a ≠ 0 → 0 < τ (a * star a)) {x : Matrix m n D} (hx : x ≠ 0) :
-    0 < τ (trace (x * xᴴ)) := by
-  have hnonneg (a : D) : 0 ≤ τ (a * star a) := by
-    rcases eq_or_ne a 0 with rfl | ha
-    · simp
-    · exact (hτ a ha).le
-  obtain ⟨i, j, hij⟩ : ∃ i j, x i j ≠ 0 := by
-    by_contra! h
-    exact hx (ext h)
-  simp only [trace, diag, Matrix.mul_apply, conjTranspose_apply, map_sum]
-  exact Finset.sum_pos' (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ hnonneg _)
-    ⟨i, Finset.mem_univ _, Finset.sum_pos' (fun _ _ ↦ hnonneg _)
-      ⟨j, Finset.mem_univ _, hτ _ hij⟩⟩
-
-variable [NonUnitalNonAssocSemiring D] [StarAddMonoid D] [Module ℝ D]
-
-/-- The value of `τ ∘ trace` at `g * x * xᴴ` is the sum over the columns `v` of `x` of the
-Hermitian form `τ (vᴴ g v)`. -/
-private theorem map_trace_mul_mul_conjTranspose (τ : D →ₗ[ℝ] ℝ)
-    (hcyc : ∀ a b : D, τ (a * b) = τ (b * a)) (g x : Matrix n n D) :
-    τ (trace (g * x * xᴴ)) = ∑ j, τ (star (fun i ↦ x i j) ⬝ᵥ (g *ᵥ fun i ↦ x i j)) := by
-  rw [map_trace_mul_comm τ hcyc, ← map_sum]
-  simp [trace, Matrix.mul_apply, dotProduct, mulVec, Finset.mul_sum]
+variable {n D : Type*} [Fintype n] [NonUnitalNonAssocSemiring D] [StarAddMonoid D] [Module ℝ D]
 
 /-- **Rosati-positive matrices.** For a cyclic real functional `τ` on `D`, a matrix `g` is
 Rosati-positive for `τ ∘ trace` exactly when it is Hermitian and the Hermitian form
@@ -152,7 +115,8 @@ theorem exists_starAlgEquiv_of_isHermitian [Ring D] [StarRing D] [Algebra ℝ D]
       (u : Matrix n n D) * u = g ∧ ∀ x, f x = (↑u⁻¹ : Matrix n n D) * e x * u := by
   have hiff := Matrix.isRosatiPositive_iff (n := n) τ hcyc
   obtain ⟨f, u, hu, huu, hf⟩ := ((hiff _).mpr ⟨hg, hgpos⟩).exists_starAlgEquiv
-    (fun x y : Matrix n n D ↦ Matrix.map_trace_mul_comm τ hcyc x y)
+    (fun x y : Matrix n n D ↦ by
+      simpa [Matrix.trace, map_sum] using Matrix.sum_map_mul_comm τ hcyc x y)
     (fun (x : Matrix n n D) hx ↦ by
       simpa [Matrix.star_eq_conjTranspose] using
         Matrix.map_trace_mul_conjTranspose_self_pos τ hτ hx)
