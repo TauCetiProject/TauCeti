@@ -256,10 +256,10 @@ theorem exists_pow_mul_mem_of_comap_basicOpen_le {B : CommRingCat.{u}} {N₁ N�
     (basicOpenIsoSpecAway g).inv_comp_eq.mpr (basicOpenIsoSpecAway_hom_SpecMap g).symm
   have hle' := comap_mono (basicOpenIsoSpecAway g).inv hle
   dsimp only at hle'
-  rw [← comap_comp, ← comap_comp, hfac, comap_ofIdealTop_map_ΓSpecIso_inv,
-    comap_ofIdealTop_map_ΓSpecIso_inv, ← equivOfIsAffine_symm_apply,
-    ← equivOfIsAffine_symm_apply, map_le_map_iff, CommRingCat.hom_ofHom,
-    Ideal.map_le_iff_le_comap,
+  rw [← comap_comp, ← comap_comp, hfac, comap_ofIdealSpec, comap_ofIdealSpec] at hle'
+  simp only [ofIdealSpec, ← equivOfIsAffine_symm_apply, map_le_map_iff,
+    CommRingCat.hom_ofHom] at hle'
+  rw [Ideal.map_le_iff_le_comap,
     Ideal.comap_map_of_bijective _ (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso _).inv)]
     at hle'
   obtain ⟨_, ⟨k, rfl⟩, hk⟩ :=
@@ -351,7 +351,7 @@ theorem comap_SpecMap_fromSpec_eq_ofIdealTop (I : X.IdealSheafData) {U : X.Opens
     (hU : IsAffineOpen U) {S : CommRingCat.{u}} (ψ : Γ(X, U) ⟶ S) :
     I.comap (Spec.map ψ ≫ hU.fromSpec) =
       ofIdealTop (((I.ideal ⟨U, hU⟩).map ψ.hom).map (Scheme.ΓSpecIso S).inv.hom) := by
-  rw [comap_comp, comap_fromSpec_eq_ofIdealTop I hU, comap_ofIdealTop_map_ΓSpecIso_inv]
+  rw [comap_comp, comap_fromSpec_eq_ofIdealTop I hU, comap_ofIdealSpec, ofIdealSpec]
 
 /-- Containment of ideal sheaves pulled back along `Spec S ⟶ Spec Γ(X, U) ⟶ X` for an affine open
 `U` is containment of their section ideals on `U` extended to `S`. -/

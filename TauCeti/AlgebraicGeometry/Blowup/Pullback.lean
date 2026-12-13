@@ -62,9 +62,9 @@ closure of the inverse image of `Z ∖ V(I)` is in
   `g`, the morphism of blowups `Bl_{I.comap g} X' ⟶ Bl_I X` is a closed immersion;
   `AlgebraicGeometry.Scheme.IdealSheafData.isOpenImmersion_blowupMap`: for an open immersion `g`
   it is an open immersion, onto the preimage of the image of `g`
-  (`AlgebraicGeometry.Scheme.IdealSheafData.opensRange_blowupMap`), and similarly
-  `AlgebraicGeometry.Scheme.IdealSheafData.isOpenImmersion_blowupMapOfEq` and
-  `AlgebraicGeometry.Scheme.IdealSheafData.opensRange_blowupMapOfEq` for `blowupMapOfEq`.
+  (`AlgebraicGeometry.Scheme.IdealSheafData.opensRange_blowupMap`).
+* `AlgebraicGeometry.Scheme.IdealSheafData.blowupChartSpec`: the affine blowup chart over a
+  specified open immersion from a spectrum, expressed using its chosen coordinate ring.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isOpenImmersion_blowupLift`: an open immersion `g`
   along which the centre pulls back to an effective Cartier divisor lifts to an open immersion
   into `Bl_I X`, onto the preimage of the image of `g`
@@ -315,21 +315,94 @@ theorem opensRange_blowupMap [IsOpenImmersion g] :
   congr 1
   exact (I.blowupBaseChangeHom_snd g).symm
 
-variable {g} in
-/-- For an open immersion `g`, `IdealSheafData.blowupMapOfEq` is an open immersion. -/
-instance isOpenImmersion_blowupMapOfEq [IsOpenImmersion g] {J : X'.IdealSheafData}
-    (h : J = I.comap g) : IsOpenImmersion (I.blowupMapOfEq h) := by
-  rw [blowupMapOfEq]
+section SpecChart
+
+variable {R : CommRingCat.{u}}
+  (f : Spec R ⟶ X) [IsOpenImmersion f]
+
+private def specChartRingHom : Γ(X, f.opensRange) ⟶ R :=
+  Spec.preimage (f.isoOpensRange ≪≫ (isAffineOpen_opensRange f).isoSpec).hom
+
+private theorem specChartRingHom_fromSpec :
+    Spec.map (specChartRingHom f) ≫ (isAffineOpen_opensRange f).fromSpec = f := by
+  rw [specChartRingHom, Spec.map_preimage, Iso.trans_hom,
+    Category.assoc, IsAffineOpen.fromSpec, Iso.hom_inv_id_assoc, Scheme.Hom.isoOpensRange_hom_ι]
+
+private instance : IsIso (specChartRingHom f) := by
+  have : IsIso (Scheme.Spec.map (specChartRingHom f).op) := by
+    change IsIso (Spec.map (specChartRingHom f))
+    rw [specChartRingHom, Spec.map_preimage]
+    infer_instance
+  have : IsIso (specChartRingHom f).op := isIso_of_reflects_iso _ Scheme.Spec
+  exact isIso_of_op _
+
+private theorem ideal_map_specChartRingHom {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
+    (I.ideal ⟨f.opensRange, isAffineOpen_opensRange f⟩).map (specChartRingHom f).hom = J := by
+  have h := I.comap_SpecMap_fromSpec_eq_ofIdealTop (isAffineOpen_opensRange f) (specChartRingHom f)
+  rw [specChartRingHom_fromSpec, hJ] at h
+  simp only [ofIdealSpec, ← equivOfIsAffine_symm_apply] at h
+  have he := equivOfIsAffine.symm.injective h
+  simpa only [Ideal.comap_map_of_bijective _
+      (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso R).inv)] using
+    (congrArg (Ideal.comap (Scheme.ΓSpecIso R).inv.hom) he).symm
+
+private def blowupChartSpecIso {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
+    Proj (reesAlgebra.grade J) ≅
+      Proj (reesAlgebra.grade (I.ideal ⟨f.opensRange, isAffineOpen_opensRange f⟩)) := by
+  let J₀ := I.ideal ⟨f.opensRange, isAffineOpen_opensRange f⟩
+  letI : Algebra Γ(X, f.opensRange) R := (specChartRingHom f).hom.toAlgebra
+  haveI : Module.Flat Γ(X, f.opensRange) R :=
+    RingHom.Flat.of_bijective (ConcreteCategory.bijective_of_isIso (specChartRingHom f))
+  haveI : IsIso (Spec.map (CommRingCat.ofHom (algebraMap Γ(X, f.opensRange) R))) := by
+    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
+    infer_instance
+  exact eqToIso (congrArg (fun K : Ideal R ↦ Proj (reesAlgebra.grade K))
+    (ideal_map_specChartRingHom I f hJ).symm) ≪≫
+      asIso (affineBlowupBaseChangeHom J₀ R) ≪≫ asIso (pullback.fst _ _)
+
+private theorem blowupChartSpecIso_hom_toSpecCoeff {J : Ideal R}
+    (hJ : I.comap f = ofIdealSpec J) :
+    (blowupChartSpecIso I f hJ).hom ≫
+        Proj.toSpecCoeff (reesAlgebra.grade (I.ideal ⟨f.opensRange, isAffineOpen_opensRange f⟩)) =
+      Proj.toSpecCoeff (reesAlgebra.grade J) ≫ Spec.map (specChartRingHom f) := by
+  have hmap := ideal_map_specChartRingHom I f hJ
+  unfold blowupChartSpecIso
+  simp only [Iso.trans_hom, asIso_hom, eqToIso.hom, Category.assoc,
+    pullback.condition, affineBlowupBaseChangeHom_snd_assoc]
+  have h {K L : Ideal R} (e : K = L) :
+      eqToHom (congrArg (fun A : Ideal R ↦ Proj (reesAlgebra.grade A)) e) ≫
+        Proj.toSpecCoeff (reesAlgebra.grade L) = Proj.toSpecCoeff (reesAlgebra.grade K) := by
+    subst L
+    simp
+  rw [← Category.assoc]
+  exact congrArg (· ≫ Spec.map (specChartRingHom f)) (h hmap.symm)
+
+/-- The blowup chart over an affine open immersion `f : Spec R ⟶ X`, expressed in the
+chosen coordinates `R`. The pullback of the centre is defined by the ideal `J` of `R`. -/
+def blowupChartSpec {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
+    Proj (reesAlgebra.grade J) ⟶ I.blowup :=
+  (blowupChartSpecIso I f hJ).hom ≫ I.blowupChart (isAffineOpen_opensRange f)
+
+instance {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
+    IsOpenImmersion (I.blowupChartSpec f hJ) := by
+  rw [blowupChartSpec]
   infer_instance
 
-variable {g} in
-/-- For an open immersion `g`, the image of `IdealSheafData.blowupMapOfEq` is the preimage in
-`Bl_I X` of the image of `g`. -/
-theorem opensRange_blowupMapOfEq [IsOpenImmersion g] {J : X'.IdealSheafData}
-    (h : J = I.comap g) :
-    (I.blowupMapOfEq h).opensRange = I.blowupToBase ⁻¹ᵁ g.opensRange := by
-  subst J
-  simp only [blowupMapOfEq_rfl, opensRange_blowupMap]
+/-- The affine blowup chart in the coordinates of `f` lies over `f`. -/
+@[reassoc]
+theorem blowupChartSpec_blowupToBase {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
+    I.blowupChartSpec f hJ ≫ I.blowupToBase = Proj.toSpecCoeff (reesAlgebra.grade J) ≫ f := by
+  rw [blowupChartSpec, Category.assoc, blowupChart_blowupToBase,
+    ← Category.assoc, blowupChartSpecIso_hom_toSpecCoeff, Category.assoc, specChartRingHom_fromSpec]
+
+/-- The image of the chart over `f` is the preimage of the image of `f`. -/
+theorem opensRange_blowupChartSpec {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
+    (I.blowupChartSpec f hJ).opensRange = I.blowupToBase ⁻¹ᵁ f.opensRange := by
+  exact (Scheme.Hom.opensRange_comp_of_isIso (blowupChartSpecIso I f hJ).hom
+    (I.blowupChart (isAffineOpen_opensRange f))).trans
+      (I.opensRange_blowupChart (isAffineOpen_opensRange f))
+
+end SpecChart
 
 /-- When the centre pulls back to an effective Cartier divisor along `g`, the blowup of `X'` along
 the inverse image of the centre is `X'` itself, and the lift of `g` to `Bl_I X` is the morphism of

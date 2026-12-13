@@ -190,7 +190,7 @@ theorem MonoidAlgebra.isSMulRegular_one_add_single_of_uniqueProds {M : Type*} [M
   obtain ⟨a, haA, b, hb, hu⟩ := UniqueProds.uniqueMul_of_nonempty
     (A := A) (B := d.coeff.support) ⟨1, by simp [A]⟩
     (Finsupp.support_nonempty_iff.mpr (mt MonoidAlgebra.coeff_eq_zero.mp hd))
-  have hcoeff : ((1 + MonoidAlgebra.single g r) * d).coeff (a * b) = 0 := by rw [hd0]; rfl
+  have hcoeff : ((1 + MonoidAlgebra.single g r) * d).coeff (a * b) = 0 := by simp [hd0]
   rw [add_mul, one_mul, MonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply] at hcoeff
   rcases (by simpa [A] using haA : a = 1 ∨ a = g) with ha1 | hag
   · rw [ha1, one_mul] at hcoeff
