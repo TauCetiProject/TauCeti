@@ -12,7 +12,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Ideal
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.TensorProduct.Mul
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Comparison
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Quotient
 
 /-!
@@ -88,7 +88,7 @@ def ofWithoutSerre : WithoutSerre D q →ₐ[K] SerrePresentation D q :=
 theorem ofWithoutSerre_surjective : Function.Surjective (ofWithoutSerre D q) :=
   PresentationRelation.quotientMap_surjective D q (serreElements D q)
 
-/-! ### Generators and the Serre relations -/
+/-! ### Generators and relations -/
 
 /-- The raising generator `Eᵢ`. -/
 def e (i : ι) : SerrePresentation D q := ofWithoutSerre D q (WithoutSerre.e D q i)
@@ -103,6 +103,37 @@ def k (y : Y) : SerrePresentation D q := ofWithoutSerre D q (WithoutSerre.k D q 
     ofWithoutSerre D q (WithoutSerre.f D q i) = f D q i := (rfl)
 @[simp] theorem ofWithoutSerre_k (y : Y) :
     ofWithoutSerre D q (WithoutSerre.k D q y) = k D q y := (rfl)
+
+@[simp] theorem k_zero : k D q 0 = 1 := by
+  simpa only [ofWithoutSerre_k, map_one] using
+    congrArg (ofWithoutSerre D q) (WithoutSerre.k_zero D q)
+
+@[simp] theorem k_mul_k (y z : Y) : k D q y * k D q z = k D q (y + z) := by
+  simpa only [ofWithoutSerre_k, map_mul] using
+    congrArg (ofWithoutSerre D q) (WithoutSerre.k_mul_k D q y z)
+
+/-- Conjugation by `K_y` scales the raising generator by `q^⟨αᵢ,y⟩`. -/
+theorem k_mul_e_mul_k_neg (y : Y) (i : ι) :
+    k D q y * e D q i * k D q (-y) = q ^ D.pairing (D.root i) y • e D q i := by
+  simpa only [map_mul, map_smul, ofWithoutSerre_e, ofWithoutSerre_k] using
+    congrArg (ofWithoutSerre D q) (WithoutSerre.k_mul_e_mul_k_neg D q y i)
+
+/-- Conjugation by `K_y` scales the lowering generator by `q^(-⟨αᵢ,y⟩)`. -/
+theorem k_mul_f_mul_k_neg (y : Y) (i : ι) :
+    k D q y * f D q i * k D q (-y) = q ^ (-D.pairing (D.root i) y) • f D q i := by
+  simpa only [map_mul, map_smul, ofWithoutSerre_f, ofWithoutSerre_k] using
+    congrArg (ofWithoutSerre D q) (WithoutSerre.k_mul_f_mul_k_neg D q y i)
+
+/-- The mixed commutator is zero off the diagonal and toral on the diagonal. -/
+theorem e_mul_f_sub_f_mul_e [DecidableEq ι] (i j : ι) :
+    e D q i * f D q j - f D q j * e D q i =
+      if i = j then
+        (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
+          (k D q (D.simpleTorus i) - k D q (-D.simpleTorus i))
+      else 0 := by
+  simpa only [map_mul, map_sub, apply_ite, map_smul, map_zero, ofWithoutSerre_e,
+    ofWithoutSerre_f, ofWithoutSerre_k] using
+    congrArg (ofWithoutSerre D q) (WithoutSerre.e_mul_f_sub_f_mul_e D q i j)
 
 /-- The positive quantum Serre relation. -/
 theorem serreE_eq_zero {i j : ι} (hij : i ≠ j) : serreSum D q (e D q) i j = 0 := by
@@ -174,6 +205,14 @@ def positiveHalf : HalfSerre D q →ₐ[K] SerrePresentation D q :=
 def torusAlgHom : AddMonoidAlgebra K Y →ₐ[K] SerrePresentation D q :=
   (ofWithoutSerre D q).comp (WithoutSerre.torusAlgHom D q)
 
+@[simp] theorem negativeHalf_halfSerreMk (x : FreeAlgebra K ι) :
+    negativeHalf D q (halfSerreMk D q x) = FreeAlgebra.lift K (f D q) x :=
+  halfSerreLift_halfSerreMk _ _ _ _ x
+
+@[simp] theorem positiveHalf_halfSerreMk (x : FreeAlgebra K ι) :
+    positiveHalf D q (halfSerreMk D q x) = FreeAlgebra.lift K (e D q) x :=
+  halfSerreLift_halfSerreMk _ _ _ _ x
+
 @[simp] theorem negativeHalf_generator (i : ι) :
     negativeHalf D q (halfSerreGenerator D q i) = f D q i := halfSerreLift_generator _ _ _ _ i
 @[simp] theorem positiveHalf_generator (i : ι) :
@@ -204,7 +243,7 @@ def triangularMap :
       negativeHalf D q x * (torusAlgHom D q a * positiveHalf D q z) := by
   obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q x
   obtain ⟨z, rfl⟩ := halfSerreMk_surjective D q z
-  rw [negativeHalf, positiveHalf, halfSerreLift_halfSerreMk, halfSerreLift_halfSerreMk]
+  rw [negativeHalf_halfSerreMk, positiveHalf_halfSerreMk]
   simp only [torusAlgHom, triangularMap, halfSerreMk, TauCeti.SerrePresentation.mk_apply,
     WithoutSerre.triangularQuotientMap_tmul_mk, WithoutSerre.triangularMap_tmul, map_mul,
     AlgHom.comp_apply, WithoutSerre.negativeAlgHom_def, WithoutSerre.positiveAlgHom_def,
@@ -241,6 +280,27 @@ theorem triangularEquiv_apply
     (v : HalfSerre D q ⊗[K] (AddMonoidAlgebra K Y ⊗[K] HalfSerre D q)) :
     triangularEquiv hfac hq v = triangularMap D q v := by
   simp only [triangularEquiv, WithoutSerre.coe_triangularQuotientEquiv, triangularMap]
+
+/-- The inverse triangular equivalence sends an ordered product to its three coordinates. -/
+@[simp] theorem triangularEquiv_symm_mul (x z : HalfSerre D q) (a : AddMonoidAlgebra K Y) :
+    (triangularEquiv hfac hq).symm (negativeHalf D q x * (torusAlgHom D q a * positiveHalf D q z)) =
+      x ⊗ₜ (a ⊗ₜ z) := by
+  rw [LinearEquiv.symm_apply_eq, triangularEquiv_apply, triangularMap_tmul]
+
+@[simp] theorem triangularEquiv_symm_e (i : ι) :
+    (triangularEquiv hfac hq).symm (e D q i) = 1 ⊗ₜ (1 ⊗ₜ halfSerreGenerator D q i) := by
+  simpa only [map_one, one_mul, positiveHalf_generator] using
+    triangularEquiv_symm_mul hfac hq 1 (halfSerreGenerator D q i) 1
+
+@[simp] theorem triangularEquiv_symm_f (i : ι) :
+    (triangularEquiv hfac hq).symm (f D q i) = halfSerreGenerator D q i ⊗ₜ (1 ⊗ₜ 1) := by
+  simpa only [map_one, mul_one, negativeHalf_generator] using
+    triangularEquiv_symm_mul hfac hq (halfSerreGenerator D q i) 1 1
+
+@[simp] theorem triangularEquiv_symm_k (y : Y) :
+    (triangularEquiv hfac hq).symm (k D q y) = 1 ⊗ₜ (AddMonoidAlgebra.single y 1 ⊗ₜ 1) := by
+  simpa only [map_one, one_mul, mul_one, torusAlgHom_single, one_smul] using
+    triangularEquiv_symm_mul hfac hq 1 1 (AddMonoidAlgebra.single y 1)
 
 include hfac hq in
 /-- **Triangular decomposition of the Serre presentation.** For `q ≠ 0` and nonzero Serre quantum
@@ -293,14 +353,17 @@ def toQuantizedEnvelopingAlgebra :
     toQuantizedEnvelopingAlgebra hfac (k D q y) = QuantizedEnvelopingAlgebra.k D q y := by
   simp [toQuantizedEnvelopingAlgebra]
 
+/-- Imposing the Serre relations and then mapping to `U` gives the quotient map to `U`. -/
+@[simp] theorem toQuantizedEnvelopingAlgebra_comp_ofWithoutSerre :
+    (toQuantizedEnvelopingAlgebra hfac).comp (ofWithoutSerre D q) =
+      QuantizedEnvelopingAlgebra.ofWithoutSerre D q :=
+  WithoutSerre.hom_ext (by simp) (by simp) (by simp)
+
 /-- The map from the Serre presentation to the quantized enveloping algebra is surjective. -/
 theorem toQuantizedEnvelopingAlgebra_surjective :
     Function.Surjective (toQuantizedEnvelopingAlgebra hfac) := by
-  have h : (toQuantizedEnvelopingAlgebra hfac).comp (ofWithoutSerre D q) =
-      QuantizedEnvelopingAlgebra.ofWithoutSerre D q :=
-    WithoutSerre.hom_ext (by simp) (by simp) (by simp)
   refine Function.Surjective.of_comp (g := ofWithoutSerre D q) ?_
-  rw [← AlgHom.coe_comp, h]
+  rw [← AlgHom.coe_comp, toQuantizedEnvelopingAlgebra_comp_ofWithoutSerre]
   exact QuantizedEnvelopingAlgebra.ofWithoutSerre_surjective D q
 
 end ToQuantizedEnvelopingAlgebra
@@ -355,6 +418,18 @@ def serrePresentationEquiv : SerrePresentation D q ≃ₐ[K] QuantizedEnveloping
 @[simp] theorem serrePresentationEquiv_k (y : Y) :
     serrePresentationEquiv hgen (SerrePresentation.k D q y) = k D q y :=
   SerrePresentation.toQuantizedEnvelopingAlgebra_k _ y
+
+@[simp] theorem serrePresentationEquiv_symm_e (i : ι) :
+    (serrePresentationEquiv hgen).symm (e D q i) = SerrePresentation.e D q i :=
+  (serrePresentationEquiv hgen).symm_apply_eq.mpr (serrePresentationEquiv_e hgen i).symm
+
+@[simp] theorem serrePresentationEquiv_symm_f (i : ι) :
+    (serrePresentationEquiv hgen).symm (f D q i) = SerrePresentation.f D q i :=
+  (serrePresentationEquiv hgen).symm_apply_eq.mpr (serrePresentationEquiv_f hgen i).symm
+
+@[simp] theorem serrePresentationEquiv_symm_k (y : Y) :
+    (serrePresentationEquiv hgen).symm (k D q y) = SerrePresentation.k D q y :=
+  (serrePresentationEquiv hgen).symm_apply_eq.mpr (serrePresentationEquiv_k hgen y).symm
 
 end Generic
 

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.FreeAlgebra.BraidedCoproduct
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Algebra.FreeAlgebra.Grading
 import TauCeti.Algebra.Star.Free
 import TauCeti.Algebra.Coalgebra.Contraction
 import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
@@ -261,5 +262,44 @@ theorem freeBraidedComul_mem_halfRadical_tensor_sup {x : FreeAlgebra K I} (hx : 
   exact map_halfMk_freeBraidedComul_eq_zero 𝒯 hι χ hχ hx
 
 end Radical
+
+section Families
+
+variable {K B : Type*} [CommRing K] [DecidableEq I] [Semiring B] [Algebra K B]
+  (𝒰 : G → Submodule K (FreeAlgebra K I)) [GradedAlgebra 𝒰]
+  (hgen : ∀ i, ι K i ∈ 𝒰 (deg i)) (ψ : AddChar G (AddChar G K))
+
+include hgen in
+/-- **The sum of two braided commuting families.** If `a` and `b` satisfy the relations of
+Lusztig's radical for the bicharacter `ψ`, symmetric on generator degrees, the half algebra
+is projective over the base ring, and `bⱼ aᵢ = ψ(αⱼ, αᵢ) aᵢ bⱼ`, then the family `aᵢ + bᵢ`
+satisfies the relations of Lusztig's radical, as the radical is a coideal for the braided
+coproduct. -/
+theorem lift_add_eq_zero_of_mem_halfRadical
+    (hψ : ∀ i j, ψ (deg i) (deg j) = ψ (deg j) (deg i))
+    [Module.Projective K (Half (fun i j => ψ (deg i) (deg j)) hψ)] {a b : I → B}
+    (hab : ∀ i j, b j * a i = ψ (deg j) (deg i) • (a i * b j))
+    (ha : ∀ x ∈ halfRadical (fun i j => ψ (deg i) (deg j)), FreeAlgebra.lift K a x = 0)
+    (hb : ∀ x ∈ halfRadical (fun i j => ψ (deg i) (deg j)), FreeAlgebra.lift K b x = 0)
+    {x : FreeAlgebra K I} (hx : x ∈ halfRadical (fun i j => ψ (deg i) (deg j))) :
+    FreeAlgebra.lift K (a + b) x = 0 := by
+  let Φ := BraidedTensorProduct.lift 𝒰 𝒰 ψ (FreeAlgebra.lift K a) (FreeAlgebra.lift K b)
+    fun _ _ _ hx _ hy => FreeAlgebra.lift_mul_lift_of_mem_grade 𝒰 hgen ψ hab hx hy
+  have hΦ : FreeAlgebra.lift K (a + b) = Φ.comp (freeBraidedComul 𝒰 hgen ψ).toAlgHom :=
+    FreeAlgebra.hom_ext (funext fun i => by simp [Φ, freeBraidedComul_toAlgHom])
+  -- Both evaluations factor through the half algebra, hence so does the map on the tensor square.
+  have hfactor (z : BraidedTensorProduct K 𝒰 𝒰 ψ) : Φ z =
+      (LinearMap.mul' K B ∘ₗ TensorProduct.map (halfLift _ hψ (FreeAlgebra.lift K a) ha).toLinearMap
+        (halfLift _ hψ (FreeAlgebra.lift K b) hb).toLinearMap)
+        (TensorProduct.map (halfMk _ hψ).toLinearMap (halfMk _ hψ).toLinearMap
+          z.toTensorProduct) := by
+    induction z using BraidedTensorProduct.inductionOn with
+    | tmul x y => simp [Φ]
+    | add x y hx hy => rw [map_add, hx, hy, BraidedTensorProduct.toTensorProduct_add, map_add,
+        map_add]
+  rw [hΦ, AlgHom.comp_apply, hfactor, GradedAlgHom.coe_toAlgHom,
+    map_halfMk_freeBraidedComul_eq_zero 𝒰 hgen ψ hψ hx, map_zero]
+
+end Families
 
 end TauCeti

@@ -9,9 +9,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
 public import TauCeti.Algebra.HopfAlgebra.Antipode
 public import Mathlib.RingTheory.Coalgebra.GroupLike
 import Mathlib.Tactic.Module
-import TauCeti.Algebra.FreeAlgebra
-import TauCeti.QuantumGroups.HalfAlgebra.Braiding
-import TauCeti.QuantumGroups.HalfAlgebra.Grading
+import TauCeti.QuantumGroups.HalfAlgebra.Coproduct.Cartan
 import TauCeti.QuantumGroups.HalfAlgebra.Relations
 
 /-!
@@ -181,23 +179,6 @@ private theorem comul_commutator_ne {i j : ι} (hij : i ≠ j) :
       ← zpow_add₀ (pow_ne_zero _ hq), add_neg_cancel, zpow_zero, one_smul]
   rw [hcross, (commute_e_f D q hij).eq]; abel
 
-variable {D q} in
-/-- The coideal property of Lusztig's radical for two families commuting up to the bicharacter of
-the Cartan datum. -/
-private theorem lift_add_eq_zero (hq : q ≠ 0) {A : Type*} [Semiring A] [Algebra K A] {a b : ι → A}
-    (hab : ∀ i j, b j * a i = cartanBraiding D q j i • (a i * b j))
-    (ha : ∀ x ∈ halfRadical (cartanBraiding D q), FreeAlgebra.lift K a x = 0)
-    (hb : ∀ x ∈ halfRadical (cartanBraiding D q), FreeAlgebra.lift K b x = 0)
-    {x : FreeAlgebra K ι} (hx : x ∈ halfRadical (cartanBraiding D q)) :
-    FreeAlgebra.lift K (a + b) x = 0 := by
-  have hχ : (fun i j => cartanBicharacter D q hq (Finsupp.single i 1) (Finsupp.single j 1)) =
-      cartanBraiding D q := by ext; simp
-  refine lift_add_eq_zero_of_mem_halfRadical
-    (GradedAlgebra.wordSpan K (FreeAlgebra.ι K) fun i => Finsupp.single i 1)
-    (GradedAlgebra.mem_wordSpan_self _ _) (cartanBicharacter D q hq)
-    (fun _ _ => cartanBicharacter_comm D q hq _ _) (fun i j => by simp [hab]) ?_ ?_ ?_ <;>
-  rwa [hχ]
-
 private theorem comul_radical_e {x : FreeAlgebra K ι}
     (hx : x ∈ halfRadical (cartanBraiding D q)) :
     FreeAlgebra.lift K (comulElemE D q) x = 0 := by
@@ -205,19 +186,21 @@ private theorem comul_radical_e {x : FreeAlgebra K ι}
   · have h : comulElemE D (0 : K) = 0 := by ext i; simp [comulElemE]
     rw [h, lift_zero_eq_zero_of_mem_halfRadical hx]
   let U := QuantizedEnvelopingAlgebra D q
-  refine lift_add_eq_zero (a := fun i => e D q i ⊗ₜ[K] (1 : U))
+  refine lift_add_eq_zero_of_mem_halfRadical_cartanBraiding (a := fun i => e D q i ⊗ₜ[K] (1 : U))
     (b := fun i => simpleK D q i ⊗ₜ[K] e D q i) hq (fun i j => ?_) (fun x hx => ?_)
     (fun x hx => ?_) hx
   · simp [simpleK_mul_e, TensorProduct.smul_tmul']
   · simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
-      congrArg (Algebra.TensorProduct.includeLeft : U →ₐ[K] U ⊗[K] U) (lift_e_eq_zero hx)
+      congrArg (Algebra.TensorProduct.includeLeft : U →ₐ[K] U ⊗[K] U)
+        (freeAlgebraLift_e_eq_zero_of_mem_halfRadical hx)
   · simpa using lift_mul_eq_zero_of_mem_halfRadical (χ := cartanBraiding D q)
       (κ := fun i => simpleK D q i ⊗ₜ[K] (1 : U)) (a := fun i => (1 : U) ⊗ₜ[K] e D q i)
       (c := 1) (fun _ _ => rfl)
       (fun i j => by simp [commute_iff_eq, (commute_simpleK_simpleK D q i j).eq])
       (fun i j => by simp) (fun x hx => by
         simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
-          congrArg (Algebra.TensorProduct.includeRight : U →ₐ[K] U ⊗[K] U) (lift_e_eq_zero hx)) hx
+          congrArg (Algebra.TensorProduct.includeRight : U →ₐ[K] U ⊗[K] U)
+            (freeAlgebraLift_e_eq_zero_of_mem_halfRadical hx)) hx
 
 private theorem comul_radical_f {x : FreeAlgebra K ι}
     (hx : x ∈ halfRadical (cartanBraiding D q)) :
@@ -229,17 +212,20 @@ private theorem comul_radical_f {x : FreeAlgebra K ι}
   have h : comulElemF D q = (fun i => (1 : U) ⊗ₜ[K] f D q i) +
       fun i => f D q i ⊗ₜ[K] simpleKInv D q i := by ext i; simp [comulElemF, add_comm]
   rw [h]
-  refine lift_add_eq_zero hq (fun i j => ?_) (fun x hx => ?_) (fun x hx => ?_) hx
+  refine lift_add_eq_zero_of_mem_halfRadical_cartanBraiding hq (fun i j => ?_)
+    (fun x hx => ?_) (fun x hx => ?_) hx
   · simp [simpleKInv_mul_f]
   · simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
-      congrArg (Algebra.TensorProduct.includeRight : U →ₐ[K] U ⊗[K] U) (lift_f_eq_zero hx)
+      congrArg (Algebra.TensorProduct.includeRight : U →ₐ[K] U ⊗[K] U)
+        (freeAlgebraLift_f_eq_zero_of_mem_halfRadical hx)
   · simpa using lift_mul_eq_zero_of_mem_halfRadical (χ := cartanBraiding D q)
       (κ := fun i => (1 : U) ⊗ₜ[K] simpleKInv D q i) (a := fun i => f D q i ⊗ₜ[K] (1 : U))
       (c := 1) (fun _ _ => rfl)
       (fun i j => by simp [commute_iff_eq, (commute_simpleKInv_simpleKInv D q i j).eq])
       (fun i j => by simp) (fun x hx => by
         simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
-          congrArg (Algebra.TensorProduct.includeLeft : U →ₐ[K] U ⊗[K] U) (lift_f_eq_zero hx)) hx
+          congrArg (Algebra.TensorProduct.includeLeft : U →ₐ[K] U ⊗[K] U)
+            (freeAlgebraLift_f_eq_zero_of_mem_halfRadical hx)) hx
 
 private noncomputable def comulTuple :
     GeneratorTuple D q (QuantizedEnvelopingAlgebra D q ⊗[K] QuantizedEnvelopingAlgebra D q) where

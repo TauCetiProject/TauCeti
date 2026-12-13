@@ -139,7 +139,8 @@ private theorem antipode_radical_e {x : FreeAlgebra K ι}
     (fun i j => MulOpposite.unop_injective <| by
       rw [cartanBraiding_symm]
       simp [simpleKInv_mul_e, smul_smul, mul_comm])
-    (fun _ => lift_op_eq_zero_of_mem_halfRadical (cartanBraiding_symm D q) fun _ => lift_e_eq_zero)
+    (fun _ => lift_op_eq_zero_of_mem_halfRadical (cartanBraiding_symm D q)
+      fun _ => freeAlgebraLift_e_eq_zero_of_mem_halfRadical)
     hx
   simpa [simpleKInv_mul_e] using h
 
@@ -153,7 +154,8 @@ private theorem antipode_radical_f {x : FreeAlgebra K ι}
     (fun i j => MulOpposite.unop_injective <| by
       rw [cartanBraiding_symm]
       simp [simpleK_mul_f])
-    (fun _ => lift_op_eq_zero_of_mem_halfRadical (cartanBraiding_symm D q) fun _ => lift_f_eq_zero)
+    (fun _ => lift_op_eq_zero_of_mem_halfRadical (cartanBraiding_symm D q)
+      fun _ => freeAlgebraLift_f_eq_zero_of_mem_halfRadical)
     hx
   simpa using h
 

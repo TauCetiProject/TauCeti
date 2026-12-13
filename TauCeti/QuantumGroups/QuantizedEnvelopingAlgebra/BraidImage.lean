@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.AdString
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.SerreSum
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Sum
 
 /-!
 # The generator values of Lusztig's braid operators

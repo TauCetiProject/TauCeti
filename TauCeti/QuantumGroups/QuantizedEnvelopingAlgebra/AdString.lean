@@ -9,7 +9,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 
 import TauCeti.Data.Nat.Choose.Basic
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 
 /-!
 # Raising and lowering strings in a quantized enveloping algebra

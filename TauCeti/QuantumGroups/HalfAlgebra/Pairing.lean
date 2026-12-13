@@ -343,6 +343,26 @@ theorem star_mem_halfRadical_iff (hχ : ∀ i j, χ i j = χ j i) {x : FreeAlgeb
   · rw [← freePairing_star_star χ hχ, h]
   · rw [← star_star z, freePairing_star_star χ hχ, h]
 
+variable {A : Type*} [Semiring A] [Algebra R A]
+
+/-- The zero family satisfies the relations of Lusztig's radical. -/
+theorem lift_zero_eq_zero_of_mem_halfRadical {x : FreeAlgebra R I} (hx : x ∈ halfRadical χ) :
+    lift R (0 : I → A) x = 0 := by
+  have h : lift R (0 : I → A) = (Algebra.ofId R A).comp algebraMapInv :=
+    FreeAlgebra.hom_ext (funext fun i => by simp)
+  rw [h, AlgHom.comp_apply, algebraMapInv_eq_zero_of_mem_halfRadical hx, map_zero]
+
+/-- A family satisfying the relations of Lusztig's radical for a symmetric `χ` satisfies them in
+the opposite algebra. -/
+theorem lift_op_eq_zero_of_mem_halfRadical (hχ : ∀ i j, χ i j = χ j i) {a : I → A}
+    (ha : ∀ x ∈ halfRadical χ, lift R a x = 0) {x : FreeAlgebra R I} (hx : x ∈ halfRadical χ) :
+    lift R (fun i => MulOpposite.op (a i)) x = 0 := by
+  have h : lift R (fun i => MulOpposite.op (a i)) =
+      (AlgHom.op (lift R a)).comp FreeAlgebra.starHom.toAlgHom :=
+    FreeAlgebra.hom_ext (funext fun i => by simp [starHom_apply])
+  rw [h]
+  simp [starHom_apply, ha _ ((star_mem_halfRadical_iff hχ).2 hx)]
+
 end CommSemiring
 
 section CommRing

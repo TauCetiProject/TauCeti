@@ -16,7 +16,6 @@ import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.DirectSum.Supported
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.QuantumGroups.HalfAlgebra.Grading
-import TauCeti.RingTheory.GradedAlgebra.DirectSum
 
 /-!
 # Root-lattice grading on a quantized enveloping algebra
@@ -346,8 +345,10 @@ private noncomputable def decomposeAlgHom (D : CartanDatum ι X Y) (q : K) :
           (Decomposition.sub_mem (of_mul_mem_summand rfl _ _)
             (of_mul_mem_summand (add_comm _ _) _ _)) ?_
         simp [DirectSum.coeAlgHom_of, (commute_e_f D q hij).eq]
-      radical_e x hx := decompose_lift_eq_zero _ (fun _ => lift_e_eq_zero) hx
-      radical_f x hx := decompose_lift_eq_zero _ (fun _ => lift_f_eq_zero) hx }
+      radical_e x hx :=
+        decompose_lift_eq_zero _ (fun _ => freeAlgebraLift_e_eq_zero_of_mem_halfRadical) hx
+      radical_f x hx :=
+        decompose_lift_eq_zero _ (fun _ => freeAlgebraLift_f_eq_zero_of_mem_halfRadical) hx }
 
 /-- `gradedPiece D q` forms an internal direct sum for every `q : K`,
 giving unique finite homogeneous decompositions and a genuine `(ι →₀ ℤ)`-grading. -/

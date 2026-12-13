@@ -19,8 +19,10 @@ the pieces of `U` of degree `ν` and `-ν`, so the grading of `U` restricts to `
 
 For `q ≠ 0` these maps are injective
 (`TauCeti.QuantizedEnvelopingAlgebra.positiveHalf_injective`). Together with the grading of `f` and
-its finite-dimensional pieces (`TauCeti.halfGradedPiece`), this is the grading of `U^±` by `Q⁺` with
-finite-dimensional pieces and `U⁺₀ = K` (`TauCeti.halfGradedPiece_zero`).
+its degree-zero piece (`TauCeti.halfGradedPiece_zero`), these maps give the grading of `U^±` by
+`Q⁺` and identify `U⁺₀` with `K`. Each piece of `f` is a multidegree word span
+(`TauCeti.halfGradedPiece_eq_wordSpan`), hence finite-dimensional
+(`TauCeti.GradedAlgebra.finite_wordSpan_single`).
 
 ## Main results
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.SerreSum
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Sum
 
 import TauCeti.QuantumGroups.HalfAlgebra.Serre
 
@@ -36,7 +36,7 @@ theorem serreE_eq_zero (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     serreSum D q (e D q) i j = 0 := by
   rw [← lift_serreSum_ι]
-  exact lift_e_eq_zero (serreSum_mem_halfRadical D q hij hfac)
+  exact freeAlgebraLift_e_eq_zero_of_mem_halfRadical (serreSum_mem_halfRadical D q hij hfac)
 
 /-- The negative quantum Serre relation in `QuantizedEnvelopingAlgebra D q` for `i ≠ j`, when
 `[1 - aᵢⱼ]_(qᵢ)! ≠ 0`. -/
@@ -44,6 +44,6 @@ theorem serreF_eq_zero (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     serreSum D q (f D q) i j = 0 := by
   rw [← lift_serreSum_ι]
-  exact lift_f_eq_zero (serreSum_mem_halfRadical D q hij hfac)
+  exact freeAlgebraLift_f_eq_zero_of_mem_halfRadical (serreSum_mem_halfRadical D q hij hfac)
 
 end TauCeti.QuantizedEnvelopingAlgebra
