@@ -34,8 +34,8 @@ second-order equations of the particular solutions of inhomogeneous Bessel equat
   lower parameter.
 * `Complex.mul_regularizedHGFunCoeff_cons_left`: the coefficient relation
   `(n + a₀) cₙ(a₀, 𝐚; 𝐛) = a₀ cₙ(a₀ + 1, 𝐚; 𝐛)` for an upper parameter.
-* `Complex.hasSum_mul_deriv_regularizedHGFun`: on the unit disk, `z 𝐅′(𝐚; 𝐛; z)` is the series
-  `∑ₙ n cₙ zⁿ`, when there is at most one more upper than lower parameter.
+* `Complex.hasSum_mul_deriv_regularizedHGFun`: inside the disk of convergence, `z 𝐅′(𝐚; 𝐛; z)` is
+  the series `∑ₙ n cₙ zⁿ`.
 
 ## References
 
@@ -48,6 +48,41 @@ noncomputable section
 
 namespace Complex
 
+/-- Inside the disk of convergence of Mathlib's series `regularizedHGFun a b`, `z` times its
+derivative is the sum of the series `∑ₙ n cₙ zⁿ`, where `cₙ` are its coefficients. -/
+theorem hasSum_mul_deriv_regularizedHGFun {a b : Multiset ℂ} {z : ℂ}
+    (hz : ‖z‖ₑ < (regularizedHGFunSeries a b).radius) :
+    HasSum (fun n : ℕ => n * regularizedHGFunCoeff a b n * z ^ n)
+      (z * deriv (regularizedHGFun a b) z) := by
+  obtain ⟨r, hzr, hr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hz
+  rw [eNorm_eq_nnNorm, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnNorm] at hzr
+  -- the series converges on the closed ball of radius `r` about `0`
+  have hball (w : ℂ) (hw : ‖w‖ ≤ r) :
+      w ∈ Metric.eball (0 : ℂ) (regularizedHGFunSeries a b).radius := by
+    rw [Metric.mem_eball, edist_zero_right, eNorm_eq_nnNorm]
+    exact lt_of_le_of_lt (ENNReal.coe_le_coe.mpr (NNReal.coe_le_coe.mp hw)) hr
+  have heq : regularizedHGFun a b =ᶠ[nhds z]
+      fun w => ∑' n, regularizedHGFunCoeff a b n * w ^ n := by
+    filter_upwards [Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hzr)] with w hw
+    exact (hasSum_regularizedHGFun_of_mem_eball
+      (hball w (mem_ball_zero_iff.mp hw).le)).tsum_eq.symm
+  have hd := hasSum_deriv_of_summable_norm
+    (summable_norm_regularizedHGFun_of_mem_eball (hball (r : ℂ) (by simp)))
+    (F := fun n w => regularizedHGFunCoeff a b n * w ^ n) (U := Metric.ball 0 r)
+    (fun n => ((differentiable_pow n).const_mul _).differentiableOn) Metric.isOpen_ball
+    (fun n w hw => ?_) (mem_ball_zero_iff.mpr hzr)
+  · rw [heq.deriv_eq]
+    refine (hd.mul_left z).congr_fun fun n => ?_
+    simp only [deriv_const_mul_field', deriv_pow_field]
+    rcases n with _ | n
+    · simp
+    · rw [add_tsub_cancel_right]
+      push_cast
+      ring
+  · rw [mem_ball_zero_iff] at hw
+    rw [norm_mul, norm_mul, norm_pow, norm_pow, norm_real, Real.norm_of_nonneg r.coe_nonneg]
+    gcongr
+
 /-- The lowering relation for a lower parameter `u` of the entire regularized hypergeometric
 series: `(u − 1) 𝐅(𝐚; 𝐛; z) + z 𝐅′(𝐚; 𝐛; z) = 𝐅(𝐚; 𝐛 with u replaced by u − 1; z)`, for all
 parameters and every `z`, when there are at most as many upper as lower parameters. -/
@@ -57,15 +92,8 @@ theorem sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right {a b : Multiset 
       regularizedHGFun a ((u - 1) ::ₘ b.erase u) z := by
   have hcard : a.card ≤ ((u - 1) ::ₘ b.erase u).card := by
     rwa [Multiset.card_cons, ← Multiset.card_cons u, Multiset.cons_erase hu]
-  -- `z 𝐅′(z)` is the series `∑ₙ n cₙ zⁿ`
-  have hd : HasSum (fun n : ℕ => n * regularizedHGFunCoeff a b n * z ^ n)
-      (z * deriv (regularizedHGFun a b) z) := by
-    refine (hasSum_nat_add_iff' 1).mp ?_
-    simp only [Finset.range_one, Finset.sum_singleton, CharP.cast_eq_zero, zero_mul, sub_zero]
-    refine ((hasSum_deriv_regularizedHGFun h z).mul_left z).congr_fun fun n => ?_
-    push_cast
-    ring
-  refine (((hasSum_regularizedHGFun h z).mul_left (u - 1)).add hd).unique
+  refine (((hasSum_regularizedHGFun h z).mul_left (u - 1)).add
+    (hasSum_mul_deriv_regularizedHGFun (by simp [radius_regularizedHGFunSeries_eq_top h]))).unique
     ((hasSum_regularizedHGFun hcard z).congr_fun fun n => ?_)
   rw [← mul_regularizedHGFunCoeff_of_mem_right a n hu]
   ring
@@ -86,22 +114,5 @@ theorem mul_regularizedHGFunCoeff_cons_left (a₀ : ℂ) (a b : Multiset ℂ) (n
   rw [mul_div_assoc', mul_div_assoc']
   congr 1
   linear_combination (a.map (ascPochhammer ℂ n).eval).prod * hpoch
-
-/-- When there is at most one more upper than lower parameter, on the open unit disk `z` times the
-derivative of Mathlib's series `regularizedHGFun a b` is the sum of the series `∑ₙ n cₙ zⁿ`, where
-`cₙ` are its coefficients. -/
-theorem hasSum_mul_deriv_regularizedHGFun {a b : Multiset ℂ} (h : a.card ≤ b.card + 1)
-    {z : ℂ} (hz : ‖z‖ < 1) :
-    HasSum (fun n : ℕ => n * regularizedHGFunCoeff a b n * z ^ n)
-      (z * deriv (regularizedHGFun a b) z) := by
-  have h' : (a.map (· + 1)).card ≤ (b.map (· + 1)).card + 1 := by simpa using h
-  rw [deriv_regularizedHGFun (enorm_lt_radius_regularizedHGFunSeries_of_card_le_add_one h hz)]
-  refine (hasSum_nat_add_iff' 1).mp ?_
-  simp only [Finset.range_one, Finset.sum_singleton, CharP.cast_eq_zero, zero_mul, sub_zero]
-  rw [← mul_assoc]
-  refine ((hasSum_regularizedHGFun_of_card_le_add_one h' hz).mul_left (z * a.prod)).congr_fun
-    fun n => ?_
-  push_cast
-  linear_combination z ^ (n + 1) * mul_regularizedHGFunCoeff (a := a) (b := b) n
 
 end Complex

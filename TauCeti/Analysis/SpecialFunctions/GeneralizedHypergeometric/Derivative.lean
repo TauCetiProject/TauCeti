@@ -174,7 +174,8 @@ private theorem thetaShift_regularizedGeneralizedHypergeometric_of_coeff {a b a'
   simp only [Pi.add_apply]
   rw [e.deriv_eq, e.eq_of_nhds,
     (regularizedGeneralizedHypergeometric_eventuallyEq hw).eq_of_nhds]
-  refine ((hasSum_mul_deriv_regularizedHGFun h hw).add
+  refine ((hasSum_mul_deriv_regularizedHGFun
+    (enorm_lt_radius_regularizedHGFunSeries_of_card_le_add_one h hw)).add
     ((hasSum_regularizedHGFun_of_card_le_add_one h hw).mul_left c)).unique
     (((hasSum_regularizedHGFun_of_card_le_add_one h' hw).mul_left d).congr_fun fun n => ?_)
   linear_combination w ^ n * hcoeff n
