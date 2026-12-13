@@ -21,6 +21,7 @@ exactly when it satisfies the Legendre and Legendre–Hadamard conditions of
 ## Main results
 
 * `TauCeti.PDE.systemSymbol_isotropicTensor`: the symbol is `A(η) = μ |η|² I + (λ + μ) η ηᵀ`, so
+  `A(η) ζ = μ |η|² ζ + (λ + μ)(η · ζ) η` (`TauCeti.PDE.systemSymbol_isotropicTensor_mulVec`) and
   `A(ζ ⊗ η) : (ζ ⊗ η) = (λ + μ)(ζ · η)² + μ |ζ|² |η|²`
   (`TauCeti.PDE.dotProduct_systemSymbol_isotropicTensor_mulVec`). It has the eigenvalue
   `(λ + 2μ)|η|²` on `η` and `μ |η|²` on the orthogonal complement of `η`
@@ -64,6 +65,7 @@ def isotropicTensor (lam mu : R) : Matrix (ι × ι) (ι × ι) R :=
   of fun p q => lam * ((1 : Matrix ι ι R) p.1 p.2 * (1 : Matrix ι ι R) q.1 q.2) +
     mu * ((1 : Matrix (ι × ι) (ι × ι) R) p q + (1 : Matrix (ι × ι) (ι × ι) R) p q.swap)
 
+@[simp]
 theorem isotropicTensor_apply (lam mu : R) (i α j β : ι) :
     isotropicTensor lam mu (i, α) (j, β) =
       lam * ((1 : Matrix ι ι R) i α * (1 : Matrix ι ι R) j β) +
@@ -85,22 +87,28 @@ theorem systemSymbol_isotropicTensor (lam mu : R) (η : ι → R) :
     ↓reduceIte, Finset.sum_ite_irrel, Finset.sum_const_zero, eq_comm, sq, Finset.mul_sum, mul_assoc]
   ring
 
+/-- The symbol of the isotropic tensor acts by
+`A(η) *ᵥ ζ = μ |η|² ζ + (λ + μ)(η · ζ) η`. -/
+theorem systemSymbol_isotropicTensor_mulVec (lam mu : R) (ζ η : ι → R) :
+    systemSymbol (isotropicTensor lam mu) η *ᵥ ζ =
+      (mu * ∑ α, η α ^ 2) • ζ + ((lam + mu) * (η ⬝ᵥ ζ)) • η := by
+  rw [systemSymbol_isotropicTensor, add_mulVec, smul_mulVec, smul_mulVec, one_mulVec,
+    vecMulVec_mulVec, op_smul_eq_smul, smul_smul]
+
 /-- The form of the isotropic tensor on rank-one matrices:
 `ζ ⬝ᵥ (A(η) *ᵥ ζ) = (ζ ⊗ η) ⬝ᵥ (A *ᵥ (ζ ⊗ η)) = (λ + μ)(ζ · η)² + μ |ζ|² |η|²`. -/
 theorem dotProduct_systemSymbol_isotropicTensor_mulVec (lam mu : R) (ζ η : ι → R) :
     ζ ⬝ᵥ (systemSymbol (isotropicTensor lam mu) η *ᵥ ζ) =
       (lam + mu) * (ζ ⬝ᵥ η) ^ 2 + mu * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) := by
-  rw [systemSymbol_isotropicTensor, add_mulVec, smul_mulVec, smul_mulVec, one_mulVec,
-    vecMulVec_mulVec, op_smul_eq_smul, dotProduct_add, dotProduct_smul, dotProduct_smul,
-    dotProduct_smul, dotProduct_comm η ζ]
+  rw [systemSymbol_isotropicTensor_mulVec, dotProduct_add, dotProduct_smul, dotProduct_smul,
+    dotProduct_comm η ζ]
   simp only [smul_eq_mul, dotProduct, ← sq]
   ring
 
 /-- The symbol of the isotropic tensor has the eigenvalue `(λ + 2μ)|η|²` on `η`. -/
 theorem systemSymbol_isotropicTensor_mulVec_self (lam mu : R) (η : ι → R) :
     systemSymbol (isotropicTensor lam mu) η *ᵥ η = ((lam + 2 * mu) * ∑ α, η α ^ 2) • η := by
-  rw [systemSymbol_isotropicTensor, add_mulVec, smul_mulVec, smul_mulVec, one_mulVec,
-    vecMulVec_mulVec, op_smul_eq_smul, smul_smul, ← add_smul]
+  rw [systemSymbol_isotropicTensor_mulVec, ← add_smul]
   simp only [dotProduct, ← sq]
   congr 1
   ring
@@ -110,8 +118,7 @@ theorem systemSymbol_isotropicTensor_mulVec_self (lam mu : R) (η : ι → R) :
 theorem systemSymbol_isotropicTensor_mulVec_of_dotProduct_eq_zero (lam mu : R) {ζ η : ι → R}
     (h : η ⬝ᵥ ζ = 0) :
     systemSymbol (isotropicTensor lam mu) η *ᵥ ζ = (mu * ∑ α, η α ^ 2) • ζ := by
-  rw [systemSymbol_isotropicTensor, add_mulVec, smul_mulVec, smul_mulVec, one_mulVec,
-    vecMulVec_mulVec, op_smul_eq_smul, h, zero_smul, smul_zero, add_zero]
+  rw [systemSymbol_isotropicTensor_mulVec, h, mul_zero, zero_smul, add_zero]
 
 end CommRing
 

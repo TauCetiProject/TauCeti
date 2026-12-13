@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.ConditionNumber
 public import TauCeti.Analysis.PDE.Ellipticity.SymmetricPart
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 
 /-!
@@ -156,7 +157,7 @@ section Legendre
 variable [CommSemiring R]
 
 /-- The rank-one matrix `ζ ⊗ η` has `|ζ ⊗ η|² = |ζ|² |η|²`. -/
-private theorem dotProduct_rankOne_self [Fintype ι] [Fintype κ] (ζ : κ → R) (η : ι → R) :
+theorem dotProduct_rankOne_self [Fintype ι] [Fintype κ] (ζ : κ → R) (η : ι → R) :
     (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (fun q : κ × ι => ζ q.1 * η q.2) =
       (∑ i, ζ i ^ 2) * ∑ α, η α ^ 2 := by
   simp only [dotProduct, Fintype.sum_prod_type, Finset.sum_mul_sum]
@@ -255,10 +256,16 @@ theorem systemSymbol_coefficientSymmetricPart (A : Matrix (κ × ι) (κ × ι) 
 
 variable [Fintype κ]
 
-private theorem sum_sq_pos_of_ne_zero {η : ι → ℝ} (hη : η ≠ 0) : 0 < ∑ α, η α ^ 2 := by
-  obtain ⟨α, hα⟩ := Function.ne_iff.mp hη
-  exact Finset.sum_pos' (fun _ _ ↦ sq_nonneg _)
-    ⟨α, Finset.mem_univ _, (sq_nonneg _).lt_of_ne (pow_ne_zero 2 hα).symm⟩
+/-- The **Legendre–Hadamard condition** at `η` bounds the quadratic form of the symbol `A(η)`
+below by `λ |η|² ‖ξ‖²` on `EuclideanSpace ℝ κ`. -/
+private theorem mul_norm_sq_le_dotProduct_systemSymbol_mulVec {A : Matrix (κ × ι) (κ × ι) ℝ}
+    {lam : ℝ} {η : ι → ℝ}
+    (hA : ∀ ζ : κ → ℝ, lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+      (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2))
+    (ξ : EuclideanSpace ℝ κ) :
+    lam * (∑ α, η α ^ 2) * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (systemSymbol A η *ᵥ ξ) := by
+  rw [dotProduct_systemSymbol_mulVec, EuclideanSpace.real_norm_sq_eq]
+  linarith [hA ξ]
 
 /-- The **Legendre–Hadamard condition** at the covector `η` says that the symmetric part of the
 symbol `A(η)` is at least `λ |η|²` times the identity. -/
@@ -276,7 +283,7 @@ theorem posSemidef_coefficientSymmetricPart_systemSymbol_sub_iff [DecidableEq κ
     dotProduct_systemSymbol_mulVec, smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul,
     sub_nonneg]
   simp only [dotProduct, ← sq]
-  ring_nf
+  rw [mul_right_comm]
 
 /-- Under the **Legendre–Hadamard condition** with a positive constant, the symbol `A(η)` is
 invertible at every nonzero covector `η`. -/
@@ -284,10 +291,10 @@ theorem isUnit_systemSymbol [DecidableEq κ] {A : Matrix (κ × ι) (κ × ι) �
     (hlam : 0 < lam) {η : ι → ℝ}
     (hA : ∀ ζ : κ → ℝ, lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
       (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2))
-    (hη : η ≠ 0) : IsUnit (systemSymbol A η) := by
-  refine isUnit_of_quadratic_lower_bound (mul_pos hlam (sum_sq_pos_of_ne_zero hη)) fun ξ ↦ ?_
-  rw [dotProduct_systemSymbol_mulVec, EuclideanSpace.real_norm_sq_eq]
-  linarith [hA ξ]
+    (hη : η ≠ 0) : IsUnit (systemSymbol A η) :=
+  isUnit_of_quadratic_lower_bound
+    (mul_pos hlam (by simpa using sum_norm_sq_pos hη : 0 < ∑ α, η α ^ 2))
+    (mul_norm_sq_le_dotProduct_systemSymbol_mulVec hA)
 
 open scoped Matrix.Norms.L2Operator in
 /-- Under the **Legendre–Hadamard condition** with a positive constant `λ`, the inverse of the
@@ -299,10 +306,9 @@ theorem l2_opNorm_inv_systemSymbol_le [DecidableEq κ] {A : Matrix (κ × ι) (�
     ‖(systemSymbol A η)⁻¹‖ ≤ (lam * ∑ α, η α ^ 2)⁻¹ := by
   rcases eq_or_ne η 0 with rfl | hη
   · simp
-  refine l2_opNorm_inv_le_inv_of_le_dotProduct_mulVec (mul_pos hlam (sum_sq_pos_of_ne_zero hη))
-    fun ξ ↦ ?_
-  rw [dotProduct_systemSymbol_mulVec, EuclideanSpace.real_norm_sq_eq]
-  linarith [hA ξ]
+  exact l2_opNorm_inv_le_inv_of_le_dotProduct_mulVec
+    (mul_pos hlam (by simpa using sum_norm_sq_pos hη : 0 < ∑ α, η α ^ 2))
+    (mul_norm_sq_le_dotProduct_systemSymbol_mulVec hA)
 
 end Real
 
