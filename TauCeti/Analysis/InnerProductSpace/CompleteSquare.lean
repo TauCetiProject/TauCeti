@@ -35,6 +35,8 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
 ## Main declarations
 
 * `TauCeti.mul_norm_sq_add_mul_norm_sub_sq`: the completed-square identity above.
+* `TauCeti.sub_one_mul_norm_sub_center_sq`: the translated identity for weights `r` and `-1`
+  when the two reference points have squared separation `(r - 1) ^ 2 * ρ ^ 2`.
 * `TauCeti.norm_sq_div_two_add_norm_sub_sq_div`: its case `a = 1 / 2`, `b = 1 / (2τ)`. For
   `τ > 0` this objective is minimized exactly at `x / (1 + τ)`, the proximal point of
   `‖·‖² / 2` at `x`.
@@ -206,6 +208,24 @@ theorem mul_norm_sq_add_mul_norm_sub_sq {a b : ℝ} (hab : a + b ≠ 0) (x y : F
     real_inner_smul_right, real_inner_comm]
   field_simp
   ring
+
+/-- The completed square for the weighted difference between the squared distances to `a`
+and `b`, when their squared separation is `(r - 1) ^ 2 * ρ ^ 2`. -/
+theorem sub_one_mul_norm_sub_center_sq (x a b : F) (ρ r : ℝ)
+    (hr : r - 1 ≠ 0) (hab : ‖b - a‖ ^ 2 = (r - 1) ^ 2 * ρ ^ 2) :
+    (r - 1) * ‖x - (a + (-1 / (r - 1)) • (b - a))‖ ^ 2 =
+      r * ‖x - a‖ ^ 2 - ‖x - b‖ ^ 2 + r * (r - 1) * ρ ^ 2 := by
+  have hdiff : (b - a) - (x - a) = b - x := by abel
+  have hcenter : (x - a) - (-1 / (r - 1)) • (b - a) =
+      x - (a + (-1 / (r - 1)) • (b - a)) := by abel
+  have h := mul_norm_sq_add_mul_norm_sub_sq (a := r) (b := -1)
+    (by simpa only [sub_eq_add_neg] using hr) (b - a) (x - a)
+  rw [← sub_eq_add_neg, hdiff, norm_sub_rev b x, hcenter, hab] at h
+  have hconst : r * (-1) / (r - 1) * ((r - 1) ^ 2 * ρ ^ 2) =
+      -(r * (r - 1) * ρ ^ 2) := by
+    field_simp
+  rw [hconst] at h
+  linarith only [h]
 
 /-- **Completing the square** for `‖y‖² / 2 + ‖x - y‖² / (2τ)`: if `τ ≠ 0` and `1 + τ ≠ 0`, it is
 `‖x‖² / (2 (1 + τ))` plus `(1 + τ) / (2τ)` times the squared distance from `y` to
