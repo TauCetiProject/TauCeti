@@ -25,8 +25,8 @@ posteriori estimators.
 
 * `TauCeti.bayesPosterior_multivariateGaussian_eq_withDensity`: the posterior has Lebesgue
   density `k exp(-I)` with `k > 0` for a measurable potential with the stated lower bound.
-* `TauCeti.bayesPosterior_isMode_iff`: for continuous `Φ(·; y)`, the posterior has Lebesgue
-  density `k exp(-I)` with `k > 0`, and its modes are the minimizers of `I`.
+* `TauCeti.bayesPosterior_isMode_iff`: for continuous `Φ(·; y)`, the modes of the posterior
+  are exactly the minimizers of `I`.
 
 ## References
 
@@ -78,22 +78,17 @@ theorem bayesPosterior_multivariateGaussian_eq_withDensity (C : Matrix ι ι ℝ
   rw [neg_add, ← neg_div, Real.exp_add]
   ring
 
-/-- **The posterior density of a Gaussian prior and its modes.** For the prior `N(m, C)` with `C`
-positive definite and a continuous potential `Φ(·; y)` bounded below by `M(ε) - ε ‖u‖²` for every
-`ε > 0`, the posterior has Lebesgue density `k exp(-I(u))` with `k > 0` and
-`I(u) = ½ ⟪u - m, C⁻¹ (u - m)⟫ + Φ(u; y)`, and its modes are exactly the minimizers of `I`. -/
+/-- For the prior `N(m, C)` with `C` positive definite and a continuous potential `Φ(·; y)`
+bounded below by `M(ε) - ε ‖u‖²` for every `ε > 0`, the modes of the posterior are exactly the
+minimizers of `I(u) = ½ ⟪u - m, C⁻¹ (u - m)⟫ + Φ(u; y)`. -/
 theorem bayesPosterior_isMode_iff (C : Matrix ι ι ℝ) (hC : C.PosDef) (m : EuclideanSpace ℝ ι)
     (Φ : EuclideanSpace ℝ ι → Y → ℝ) (y : Y) (hΦ : Continuous fun u ↦ Φ u y)
-    (hlow : ∀ ε > 0, ∃ M, ∀ u, M - ε * ‖u‖ ^ 2 ≤ Φ u y) :
-    (∃ k : ℝ, 0 < k ∧ bayesPosterior (multivariateGaussian m C) Φ y =
-      volume.withDensity (fun u ↦ ENNReal.ofReal
-        (k * Real.exp (-(⟪u - m, (C⁻¹).toEuclideanLin (u - m)⟫ / 2 + Φ u y))))) ∧
-      ∀ u, (bayesPosterior (multivariateGaussian m C) Φ y).IsMode u ↔
-        ∀ v, ⟪u - m, (C⁻¹).toEuclideanLin (u - m)⟫ / 2 + Φ u y ≤
-          ⟪v - m, (C⁻¹).toEuclideanLin (v - m)⟫ / 2 + Φ v y := by
+    (hlow : ∀ ε > 0, ∃ M, ∀ u, M - ε * ‖u‖ ^ 2 ≤ Φ u y) (u : EuclideanSpace ℝ ι) :
+    (bayesPosterior (multivariateGaussian m C) Φ y).IsMode u ↔
+      ∀ v, ⟪u - m, (C⁻¹).toEuclideanLin (u - m)⟫ / 2 + Φ u y ≤
+        ⟪v - m, (C⁻¹).toEuclideanLin (v - m)⟫ / 2 + Φ v y := by
   obtain ⟨k, hk, heq⟩ :=
     bayesPosterior_multivariateGaussian_eq_withDensity C hC m Φ y hΦ.measurable hlow
-  refine ⟨⟨k, hk, heq⟩, fun u ↦ ?_⟩
   have hL : Continuous (C⁻¹).toEuclideanLin := LinearMap.continuous_of_finiteDimensional _
   rw [heq, Measure.isMode_withDensity_iff (by fun_prop) fun x ↦ by positivity]
   refine forall_congr' fun v ↦ ?_
