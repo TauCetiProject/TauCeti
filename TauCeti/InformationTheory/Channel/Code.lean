@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Channel.Basic
-import Mathlib.Data.Finset.Max
 
 /-!
 # Codes for one use of a channel

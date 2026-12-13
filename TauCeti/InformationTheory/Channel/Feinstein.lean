@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Channel.Code
-import Mathlib.Data.Fintype.EquivFin
-import Mathlib.Data.Finset.Max
 
 /-!
 # Feinstein's lemma
@@ -75,12 +73,6 @@ private def IsDecodingFamily [DecidableEq X] (V : X → Y → ℝ) (E : X → Fi
   ∀ y ∈ U, y ∈ E (d y) ∧ θ ≤ ∑ y' ∈ U with d y' = d y, V (d y) y'
 
 omit [Fintype X] [Fintype Y] in
-private theorem isDecodingFamily_iff [DecidableEq X] {V : X → Y → ℝ} {E : X → Finset Y} {θ : ℝ}
-    {U : Finset Y} {d : Y → X} : IsDecodingFamily V E θ U d ↔
-      ∀ y ∈ U, y ∈ E (d y) ∧ θ ≤ ∑ y' ∈ U with d y' = d y, V (d y) y' :=
-  Iff.rfl
-
-omit [Fintype X] [Fintype Y] in
 /-- If some `x` still gives mass at least `θ > 0` to the unused part of `E x`, a valid family
 extends to a valid family with more used outputs. -/
 private theorem IsDecodingFamily.exists_card_lt [DecidableEq X] [DecidableEq Y] {V : X → Y → ℝ}
@@ -91,9 +83,9 @@ private theorem IsDecodingFamily.exists_card_lt [DecidableEq X] [DecidableEq Y] 
     by_contra h
     rw [not_nonempty_iff_eq_empty.1 h, sum_empty] at hx
     exact hθ.not_ge hx
-  refine ⟨U ∪ E x, fun y => if y ∈ U then d y else x, isDecodingFamily_iff.2 fun y hy => ?_, ?_⟩
+  refine ⟨U ∪ E x, fun y => if y ∈ U then d y else x, fun y hy => ?_, ?_⟩
   · by_cases hyU : y ∈ U
-    · obtain ⟨hyE, hmass⟩ := isDecodingFamily_iff.1 hU y hyU
+    · obtain ⟨hyE, hmass⟩ := hU y hyU
       refine ⟨by simpa [hyU] using hyE, ?_⟩
       simp only [hyU, ite_true]
       refine hmass.trans (sum_le_sum_of_subset_of_nonneg (fun y' hy' => ?_) fun _ _ _ => hV _ _)
@@ -121,7 +113,7 @@ private theorem exists_isDecodingFamily [Finite X] [Finite Y] [Nonempty X] [Deci
   obtain ⟨t, ht, hmax⟩ := exists_max_image
     (univ.filter fun t : Finset Y × (Y → X) => IsDecodingFamily V E θ t.1 t.2)
     (fun t => t.1.card) ⟨(∅, fun _ => Classical.arbitrary X),
-      mem_filter.2 ⟨mem_univ _, isDecodingFamily_iff.2 fun y hy => absurd hy (notMem_empty y)⟩⟩
+      mem_filter.2 ⟨mem_univ _, fun y hy => absurd hy (notMem_empty y)⟩⟩
   refine ⟨t.1, t.2, (mem_filter.1 ht).2, fun x => lt_of_not_ge fun hx => ?_⟩
   obtain ⟨U', d', hU', hcard⟩ := (mem_filter.1 ht).2.exists_card_lt hV hθ hx
   exact (hmax (U', d') (mem_filter.2 ⟨mem_univ _, hU'⟩)).not_gt hcard
@@ -183,7 +175,7 @@ private theorem one_le_of_isDecodingFamily [DecidableEq X] [DecidableEq Y] {p : 
       _ ≤ ∑ x ∈ U.image d, ∑ y ∈ goodOutputs p V γ x, outputLaw p V y :=
           sum_le_sum fun x _ => sum_le_sum_of_subset_of_nonneg (fun y hy => by
             obtain ⟨hyU, rfl⟩ := mem_filter.1 hy
-            exact (isDecodingFamily_iff.1 hU y hyU).1) fun y _ _ => outputLaw_nonneg hp hV.nonneg y
+            exact (hU y hyU).1) fun y _ _ => outputLaw_nonneg hp hV.nonneg y
       _ ≤ ∑ _x ∈ U.image d, γ⁻¹ := sum_le_sum fun x _ => sum_outputLaw_goodOutputs_le hV hγ x
       _ = (U.image d).card * γ⁻¹ := by rw [sum_const, nsmul_eq_mul]
   linarith
@@ -221,7 +213,7 @@ theorem exists_errorProb_le_sum {p : X → ℝ} (hp : ∀ x, 0 ≤ p x) (hp1 : �
   have : Nonempty (Fin M) := ⟨⟨0, hM⟩⟩
   refine ⟨⟨enc, fun y => Function.invFun enc (d y)⟩, fun m => ?_⟩
   obtain ⟨y, hyU, hyd⟩ := mem_image.1 (hencU m)
-  have hmass := (isDecodingFamily_iff.1 hU y hyU).2
+  have hmass := (hU y hyU).2
   rw [hyd] at hmass
   have hsub : ∑ y' ∈ U with d y' = enc m, V (enc m) y' ≤
       ∑ y' with Function.invFun enc (d y') = m, V (enc m) y' := by
