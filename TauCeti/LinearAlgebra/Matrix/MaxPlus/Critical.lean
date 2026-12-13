@@ -246,6 +246,13 @@ theorem isCriticalNode_map_add_iff (a : R) {i : n} :
 
 end Translate
 
+/-- A critical arc lies on a finite-weight closed walk, so the matrix has a cycle mean. -/
+theorem IsCriticalArc.cycleMeans_nonempty [Field R] [CharZero R] [LE R]
+    {A : Matrix n n (WithBot R)} {i j : n} (h : A.IsCriticalArc i j) : A.cycleMeans.Nonempty := by
+  obtain ⟨_, _, hc, -⟩ := isCriticalArc_iff.mp h
+  obtain ⟨v, hv⟩ := WithBot.ne_bot_iff_exists.mp hc.1
+  exact ⟨_, A.div_mem_cycleMeans_of_cycleWeight_eq hv.symm⟩
+
 variable [Field R] [LinearOrder R] [IsStrictOrderedRing R]
 variable {A : Matrix n n (WithBot R)}
 

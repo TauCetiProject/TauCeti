@@ -59,8 +59,9 @@ private theorem isCriticalArc_mpPow_iff_of_isGreatest_zero (h0 : IsGreatest A.cy
       ((A.mpPow (k + l)).nsmul_apply_self_le_mpPow_apply_self (k - 1) i)
     rw [← mpPow_mul] at hrep
     have hlen : k * (k + l - 1) = l + (k + l) * (k - 1) := by
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-      simp only [Nat.succ_add, Nat.succ_sub_one, Nat.succ_mul]
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one.mpr (Nat.pos_of_ne_zero hk)
+      have hsub : k + 1 + l - 1 = k + l := by omega
+      rw [hsub, Nat.add_sub_cancel]
       ring
     refine ⟨k + l - 1, ?_⟩
     rw [hlen]
@@ -85,14 +86,10 @@ theorem isCriticalArc_mpPow_iff :
   -- Without a finite closed walk, neither matrix has a critical arc.
   constructor
   · intro ha
-    obtain ⟨_, _, hc, -⟩ := isCriticalArc_iff.mp ha
-    obtain ⟨ν, hν, -⟩ := hc.exists_isGreatest_cycleMeans
-    exact (h ((A.cycleMeans_mpPow_nonempty_iff hk).mp ⟨ν, hν.1⟩)).elim
+    exact (h ((A.cycleMeans_mpPow_nonempty_iff hk).mp ha.cycleMeans_nonempty)).elim
   · intro hp
     obtain ⟨w, -, -, hw⟩ := pow_criticalPattern_apply_pos_iff.mp hp
-    obtain ⟨_, _, hc, -⟩ := isCriticalArc_iff.mp (hw ⟨0, Nat.pos_of_ne_zero hk⟩)
-    obtain ⟨μ, hμ, -⟩ := hc.exists_isGreatest_cycleMeans
-    exact (h ⟨μ, hμ.1⟩).elim
+    exact (h (hw ⟨0, Nat.pos_of_ne_zero hk⟩).cycleMeans_nonempty).elim
 
 /-- Positive max-plus powers preserve the critical nodes, including for reducible matrices. -/
 @[simp]
