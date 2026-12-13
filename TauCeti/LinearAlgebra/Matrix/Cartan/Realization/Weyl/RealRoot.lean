@@ -144,6 +144,7 @@ variable {A : Matrix I I ℤ} (R : CartanRealization (A.map (Int.cast : ℤ → 
 /-- For an integral matrix, the real roots lie in the root lattice. -/
 theorem realRoots_subset_rootLattice : R.realRoots hA ⊆ R.rootLattice := by
   rintro _ ⟨w, i, rfl⟩
+  rw [weylGroup_smul_def]
   exact (R.apply_mem_rootLattice_iff_of_mem_weylGroup hA w.property).mpr (R.root_mem_rootLattice i)
 
 variable [CharZero K]
@@ -298,7 +299,8 @@ private theorem finite_inversionSet_and_ncard_eq (w : W) :
     have hlen : R.weylLength (diag_map_intCast hdiag) w =
         R.weylLength (diag_map_intCast hdiag) v + 1 := by
       rw [← hvw]
-      exact (R.weylLength_mul_weylSimple_eq_add_one_iff hdiag hoff hzero v i).mpr hv
+      exact (R.weylLength_mul_weylSimple_eq_add_one_iff hdiag hoff hzero v i).mpr
+        (by rwa [weylGroup_smul_def] at hv)
     obtain ⟨hfin, hcard⟩ := ih _ (hn ▸ hi) v rfl
     rw [← hvw, R.inversionSet_mul_weylSimple hdiag hoff hzero hv]
     refine ⟨hfin.smul_set.insert _, ?_⟩
