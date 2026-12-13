@@ -29,6 +29,7 @@ therefore gives a jointly `C^n` family from `A 0` to `C 1` whose every map is on
 
 * `TauCeti.stageTime`: the time of the `i`-th of `N` consecutive stages.
 * `TauCeti.stageTime_eq_one_of_ne_zero`: a stage has finished once the next one has started.
+* `TauCeti.stageTime_three_cases`: the three cases for the times of three consecutive stages.
 * `TauCeti.exists_contDiff_join_three`: three jointly `C^n` families, each ending where the next
   begins, join into one jointly `C^n` family through maps of the three families.
 -/
@@ -54,22 +55,48 @@ theorem stageTime_mem_Icc (N i : ℕ) (t : ℝ) : stageTime N i t ∈ Icc (0 : �
 theorem contDiff_stageTime {n : ℕ∞} (N i : ℕ) : ContDiff ℝ n (stageTime N i) :=
   Real.smoothTransition.contDiff.comp ((contDiff_const.mul contDiff_id).sub contDiff_const)
 
+/-- The defining formula of the stage times. -/
+theorem stageTime_def (N i : ℕ) (t : ℝ) : stageTime N i t = Real.smoothTransition (N * t - i) :=
+  (rfl)
+
+/-- A stage time is `0` before its stage starts. -/
+theorem stageTime_eq_zero_of_le {N i : ℕ} {t : ℝ} (h : N * t ≤ i) : stageTime N i t = 0 :=
+  Real.smoothTransition.zero_of_nonpos (by linarith)
+
+/-- A stage time is `1` after its stage ends. -/
+theorem stageTime_eq_one_of_le {N i : ℕ} {t : ℝ} (h : i + 1 ≤ N * t) : stageTime N i t = 1 :=
+  Real.smoothTransition.one_of_one_le (by linarith)
+
 /-- Every stage time is `0` at the time `0`. -/
+@[simp]
 theorem stageTime_zero (N i : ℕ) : stageTime N i 0 = 0 :=
-  Real.smoothTransition.zero_of_nonpos (by simp)
+  stageTime_eq_zero_of_le (by simp)
 
 /-- Each of the `N` stage times is `1` at the time `1`. -/
 theorem stageTime_one {N i : ℕ} (hi : i < N) : stageTime N i 1 = 1 :=
-  Real.smoothTransition.one_of_one_le (by
+  stageTime_eq_one_of_le (by
     have : (i : ℝ) + 1 ≤ N := by exact_mod_cast hi
-    linarith)
+    simpa using this)
 
 /-- A stage has finished once the next one has started. -/
 theorem stageTime_eq_one_of_ne_zero {N i : ℕ} {t : ℝ} (h : stageTime N (i + 1) t ≠ 0) :
     stageTime N i t = 1 := by
-  refine Real.smoothTransition.one_of_one_le ?_
+  refine stageTime_eq_one_of_le ?_
   by_contra hlt
-  exact h (Real.smoothTransition.zero_of_nonpos (by push_cast; linarith))
+  exact h (stageTime_eq_zero_of_le (by push_cast; linarith))
+
+/-- Of three consecutive stages, at every time either the last two have not started, or the
+first has finished and the last has not started, or the first two have finished. -/
+theorem stageTime_three_cases (t : ℝ) :
+    (stageTime 3 1 t = 0 ∧ stageTime 3 2 t = 0) ∨ (stageTime 3 0 t = 1 ∧ stageTime 3 2 t = 0) ∨
+      (stageTime 3 0 t = 1 ∧ stageTime 3 1 t = 1) := by
+  rcases eq_or_ne (stageTime 3 1 t) 0 with h1 | h1
+  · refine .inl ⟨h1, ?_⟩
+    by_contra h2
+    exact zero_ne_one (h1 ▸ stageTime_eq_one_of_ne_zero h2)
+  rcases eq_or_ne (stageTime 3 2 t) 0 with h2 | h2
+  · exact .inr (.inl ⟨stageTime_eq_one_of_ne_zero h1, h2⟩)
+  · exact .inr (.inr ⟨stageTime_eq_one_of_ne_zero h1, stageTime_eq_one_of_ne_zero h2⟩)
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
@@ -99,28 +126,23 @@ theorem exists_contDiff_join_three {n : ℕ∞} {A B C : ℝ → E → F}
   · simp only [hH]
     exact ((hstage A hA 0).add ((hstage B hB 1).sub (hstart B hB))).add
       ((hstage C hC 2).sub (hstart C hC))
-  · simp [hH, stageTime_zero]
+  · simp [hH]
   · rw [hH, stageTime_one (by norm_num), stageTime_one (by norm_num), stageTime_one (by norm_num),
       hAB, hBC]
     abel
   -- At every time the family is one of `A`, `B` and `C`, at a time in `[0, 1]`.
-  rcases eq_or_ne (stageTime 3 1 t) 0 with h1 | h1
-  · have h2 : stageTime 3 2 t = 0 := by
-      by_contra h2
-      exact zero_ne_one (h1 ▸ stageTime_eq_one_of_ne_zero h2)
-    convert hQA _ (stageTime_mem_Icc 3 0 t) using 1
+  rcases stageTime_three_cases t with ⟨h1, h2⟩ | ⟨h0, h2⟩ | ⟨h0, h1⟩
+  · convert hQA _ (stageTime_mem_Icc 3 0 t) using 1
     funext p
     rw [hH, h1, h2]
     abel
-  obtain h0 := stageTime_eq_one_of_ne_zero h1
-  rcases eq_or_ne (stageTime 3 2 t) 0 with h2 | h2
   · convert hQB _ (stageTime_mem_Icc 3 1 t) using 1
     funext p
     rw [hH, h0, h2, hAB]
     abel
   · convert hQC _ (stageTime_mem_Icc 3 2 t) using 1
     funext p
-    rw [hH, h0, stageTime_eq_one_of_ne_zero h2, hAB, hBC]
+    rw [hH, h0, h1, hAB, hBC]
     abel
 
 end TauCeti

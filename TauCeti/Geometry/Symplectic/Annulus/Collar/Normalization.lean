@@ -480,22 +480,15 @@ private theorem isStripMap_stripCollarsStraightening_stageTime {ε₁ ε₂ : �
       IsStripMap (stripCollarsStraightening ε₁ ε₂ (G 1) 1 s)) (t : ℝ) :
     IsStripMap (stripCollarsStraightening ε₁ ε₂ (G (stageTime 3 0 t)) (stageTime 3 1 t)
       (stageTime 3 2 t)) := by
-  rcases eq_or_ne (stageTime 3 1 t) 0 with h1 | h1
+  rcases stageTime_three_cases t with ⟨h1, h2⟩ | ⟨h0, h2⟩ | ⟨h0, h1⟩
   · -- The jet removal: the straightenings have not started.
-    have h2 : stageTime 3 2 t = 0 := by
-      by_contra h2
-      have := stageTime_eq_one_of_ne_zero h2
-      rw [h1] at this
-      exact zero_ne_one this
     rw [h1, h2, stripCollarsStraightening_zero_zero]
     exact hG _ (stageTime_mem_Icc 3 0 t)
-  rw [stageTime_eq_one_of_ne_zero h1]
-  rcases eq_or_ne (stageTime 3 2 t) 0 with h2 | h2
   · -- The straightening near `y = 0`.
-    rw [h2]
+    rw [h0, h2]
     exact (hT _ (stageTime_mem_Icc 3 1 t)).1
   · -- The straightening near `y = 1`.
-    rw [stageTime_eq_one_of_ne_zero h2]
+    rw [h0, h1]
     exact (hT _ (stageTime_mem_Icc 3 2 t)).2
 
 /-- **Normalizing a diffeomorphism of the strip near both boundary lines.** Let `h` be a

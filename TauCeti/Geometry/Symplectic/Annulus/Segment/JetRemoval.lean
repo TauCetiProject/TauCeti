@@ -371,18 +371,6 @@ theorem hasFDerivAt_comp_stripSegmentJetCorrection_one_zero_mk {h : ℝ × ℝ �
 
 /-! ### The inverse horizontal jet -/
 
-/-- A map equal to the identity on the collars `ℝ × [0, δ]` and `ℝ × [1 - δ, 1]` of the strip has
-differential fixing the horizontal direction `(1, 0)` at the points `(0, y)` of the collars. -/
-private theorem fderiv_zero_mk_apply_one_zero_of_collar {h : ℝ × ℝ → ℝ × ℝ} {y δ : ℝ}
-    (hh : DifferentiableAt ℝ h (0, y))
-    (hcollar : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, p.2 ≤ δ ∨ 1 - δ ≤ p.2 → h p = p)
-    (hy : y ∈ Icc (0 : ℝ) 1) (hyc : y ≤ δ ∨ 1 - δ ≤ y) : fderiv ℝ h (0, y) (1, 0) = (1, 0) := by
-  rw [fderiv_apply_mk_one_zero hh]
-  have : (fun s ↦ h (s, (0, y).2)) = fun s ↦ (s, y) :=
-    funext fun s ↦ hcollar (s, y) (mk_mem_prod (mem_univ s) hy) hyc
-  rw [this]
-  exact (hasDerivAt_prodMk_left (0 : ℝ) y).deriv
-
 /-- For a `C¹` map fixing the segment `{0} × [0, 1]` pointwise, equal to the identity on the
 collars of the strip and with invertible differential along the segment, the horizontal
 component `b(y)` of `Dh (0, y) (1, 0)` is positive for `y ∈ [0, 1]`: invertibility rules out
@@ -404,8 +392,10 @@ private theorem fst_fderiv_zero_mk_apply_one_zero_pos {h : ℝ × ℝ → ℝ ×
       continuous_const).fst
   by_contra! hneg
   obtain ⟨z, hz, hz0⟩ := intermediate_value_Icc' hy.1 hc.continuousOn
-    ⟨hneg, by rw [fderiv_zero_mk_apply_one_zero_of_collar (hd _) hcollar
-      (left_mem_Icc.2 zero_le_one) (Or.inl hδ.le)]; exact zero_le_one⟩
+    ⟨hneg, by
+      rw [fderiv_apply_one_zero_of_forall_apply_mk_eq (hd _) fun s ↦ hcollar (s, 0)
+        (mk_mem_prod (mem_univ s) (left_mem_Icc.2 zero_le_one)) (Or.inl hδ.le)]
+      exact zero_le_one⟩
   exact hb₀ z ⟨hz.1, hz.2.trans hy.2⟩ hz0
 
 /-- **The inverse horizontal jet of a map of the strip along a segment.** Let `h` be a
@@ -434,7 +424,8 @@ theorem exists_fderiv_zero_mk_apply_eq {n : WithTop ℕ∞} {h : ℝ × ℝ → 
     fderiv_apply_zero_one_of_forall_apply_mk_eq zero_lt_one (hd _) hseg hy
   have hN₁ (y : ℝ) (hy : y ∈ Icc (0 : ℝ) 1) (hyc : y ≤ δ ∨ 1 - δ ≤ y) : N y = (1, 0) := by
     rw [hN]
-    exact fderiv_zero_mk_apply_one_zero_of_collar (hd _) hcollar hy hyc
+    exact fderiv_apply_one_zero_of_forall_apply_mk_eq (hd _) fun s ↦
+      hcollar (s, y) (mk_mem_prod (mem_univ s) hy) hyc
   have hb (y : ℝ) (hy : y ∈ Icc (0 : ℝ) 1) : 0 < (N y).1 := by
     rw [hN]
     exact fst_fderiv_zero_mk_apply_one_zero_pos (hh.of_le le_add_self) hseg hδ hcollar hinv hy
