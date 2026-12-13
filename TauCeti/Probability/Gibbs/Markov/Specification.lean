@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Gibbs.Dobrushin
+public import TauCeti.Probability.Gibbs.Specification
 public import Mathlib.Data.Matrix.Mul
 
 /-!
@@ -20,7 +20,7 @@ eigenpair `(q, r)` of `Q(x, y) = g(a, x, y) / g(a, a, y)`:
 `P(x, y) = Q(x, y) r(y) / (q r(x))` (Georgii, (3.7)), `TauCeti.transitionOfDetermining g a q r`.
 
 This file contains the definitions, Georgii's Comment (3.2) and the algebra of (3.7), using the
-general single-site uniqueness results of `TauCeti.Probability.Gibbs.Dobrushin`:
+general single-site uniqueness results of `TauCeti.Probability.Gibbs.Specification`:
 
 * a positive homogeneous Markov specification is determined by its determining function. More
   generally, over a finite spin space and a countable set of sites, a specification on the full

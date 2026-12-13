@@ -10,6 +10,7 @@ module
 
 public import Mathlib.Basic.ENNReal.BigOperators
 public import Mathlib.Basic.ENNReal.Real
+import TauCeti.Data.Finset.Update
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Floor.Ring
 
@@ -202,5 +203,45 @@ theorem exists_nat_weights_of_sum_eq_one (hx₀ : x₀ ∈ s) (hf : ∑ x ∈ s,
   · exact fun x hxs hx => by simpa only [ite_eq_right hx] using hlt_floor x hxs
 
 end TauCeti
+
+/-- **Uniqueness of the solution of the single-site equations.** Let `w` and `w'` be weights on
+the configurations `ι → S`, each of total mass `1`, such that for every site `i`,
+`w ζ = q i ζ * T i ζ` and `w' ζ = q i ζ * T' i ζ` with the same factor `q i ζ ≠ 0` and with
+`T i ζ`, `T' i ζ` independent of the coordinate `ζ i`. Then `w = w'`. -/
+theorem Function.eq_of_forall_eq_mul_of_update_eq {ι S : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype S]
+    {w w' : (ι → S) → ℝ≥0∞} {q T T' : ι → (ι → S) → ℝ≥0∞} (hq₀ : ∀ i ζ, q i ζ ≠ 0)
+    (hT : ∀ i ζ s, T i (Function.update ζ i s) = T i ζ)
+    (hT' : ∀ i ζ s, T' i (Function.update ζ i s) = T' i ζ) (hw : ∀ i ζ, w ζ = q i ζ * T i ζ)
+    (hw' : ∀ i ζ, w' ζ = q i ζ * T' i ζ) (hs : ∑ ζ, w ζ = 1) (hs' : ∑ ζ, w' ζ = 1) :
+    w = w' := by
+  -- The zero set of a solution is invariant under changes of one coordinate, so it is empty.
+  have hne {v : (ι → S) → ℝ≥0∞} {U : ι → (ι → S) → ℝ≥0∞}
+      (hU : ∀ i ζ s, U i (Function.update ζ i s) = U i ζ) (hv : ∀ i ζ, v ζ = q i ζ * U i ζ)
+      (hsv : ∑ ζ, v ζ = 1) (ζ : ι → S) : v ζ ≠ 0 := by
+    obtain ⟨ζ₀, -, h₀⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hsv ▸ one_ne_zero)
+    have hc := Function.apply_eq_apply_of_forall_update_eq (F := fun ζ ↦ v ζ = 0)
+      (fun ζ i s ↦ by simp only [hv i, mul_eq_zero, hq₀, false_or, hU]) ζ ζ₀
+    exact fun h ↦ h₀ (cast hc h)
+  have hwt {v : (ι → S) → ℝ≥0∞} (hsv : ∑ ζ, v ζ = 1) (ζ : ι → S) : v ζ ≠ ∞ :=
+    ne_top_of_le_ne_top ENNReal.one_ne_top
+      (hsv ▸ Finset.single_le_sum (fun _ _ ↦ zero_le) (Finset.mem_univ ζ))
+  have hq (i : ι) (ζ : ι → S) : q i ζ ≠ ∞ := fun h ↦ hwt hs ζ <| by
+    rw [hw i ζ, h, ENNReal.top_mul (right_ne_zero_of_mul (hw i ζ ▸ hne hT hw hs ζ))]
+  have hc := Function.apply_eq_apply_of_forall_update_eq (F := fun ζ ↦ w ζ / w' ζ) (fun ζ i s ↦ by
+    simp only [hw i, hw' i, ENNReal.mul_div_mul_left _ _ (hq₀ i _) (hq i _), hT, hT'])
+  obtain ⟨ζ₀⟩ : Nonempty (ι → S) := by
+    by_contra h
+    simp [not_nonempty_iff.1 h] at hs
+  have hmul (ζ : ι → S) : w ζ = w ζ₀ / w' ζ₀ * w' ζ := by
+    rw [← hc ζ ζ₀, ENNReal.div_mul_cancel (hne hT' hw' hs' ζ) (hwt hs' ζ)]
+  have h1 : w ζ₀ / w' ζ₀ = 1 := calc
+    w ζ₀ / w' ζ₀ = w ζ₀ / w' ζ₀ * ∑ ζ, w' ζ := by rw [hs', mul_one]
+    _ = ∑ ζ, w ζ := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun ζ _ ↦ (hmul ζ).symm
+    _ = 1 := hs
+  funext ζ
+  rw [hmul ζ, h1, one_mul]
 
 end
