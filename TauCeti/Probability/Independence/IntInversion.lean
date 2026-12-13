@@ -28,7 +28,9 @@ lattice laws.
 * `ProbabilityTheory.iIndepFun.measureReal_sum_eq_integral_prod_charFun`: inversion for a sum of
   independent integer random variables.
 * `ProbabilityTheory.iIndepFun.measureReal_sum_range_eq_integral_charFun_pow`: inversion for a sum
-  of independent identically distributed integer random variables.
+  of independent identically distributed integer random variables, and
+  `ProbabilityTheory.iIndepFun.measureReal_sum_range_le_integral_norm_charFun_pow`, the bound
+  `P(Sₙ = k) ≤ (2π)⁻¹ ∫_{-π}^{π} ‖φ(t)‖ⁿ dt` it gives, uniformly in `k`.
 
 ## References
 
@@ -82,5 +84,22 @@ theorem iIndepFun.measureReal_sum_range_eq_integral_charFun_pow {X : ℕ → Ω 
   rw [(hindep.restrict _).measureReal_sum_eq_integral_prod_charFun
     (fun i _ ↦ (hident i).aemeasurable_fst)]
   simp [(hident _).map_eq]
+
+/-- The local probabilities of a sum of independent identically distributed integer random
+variables are bounded through the modulus of the characteristic function `φ` of `X 0`:
+`P(X 0 + ⋯ + X (n - 1) = k) ≤ (2π)⁻¹ ∫_{-π}^{π} ‖φ(t)‖ⁿ dt` for every `k`. -/
+theorem iIndepFun.measureReal_sum_range_le_integral_norm_charFun_pow {X : ℕ → Ω → ℤ}
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (n : ℕ) (k : ℤ) :
+    P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} ≤ (2 * π)⁻¹ * ∫ t in -π..π,
+      ‖charFun ((P.map (X 0)).map (Int.cast : ℤ → ℝ)) t‖ ^ n := by
+  have h := congrArg norm (hindep.measureReal_sum_range_eq_integral_charFun_pow hident n k)
+  rw [Complex.norm_of_nonneg measureReal_nonneg, norm_mul, norm_inv,
+    show (2 * π : ℂ) = ((2 * π : ℝ) : ℂ) by push_cast; rfl, Complex.norm_real,
+    Real.norm_of_nonneg (by positivity)] at h
+  rw [h]
+  gcongr
+  refine (intervalIntegral.norm_integral_le_integral_norm (neg_le_self pi_pos.le)).trans_eq
+    (intervalIntegral.integral_congr fun t _ ↦ ?_)
+  simp [Complex.norm_exp]
 
 end ProbabilityTheory

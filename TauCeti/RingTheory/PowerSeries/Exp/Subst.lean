@@ -5,11 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.MvPowerSeries.Derivative
+public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Substitution
 
+import Mathlib.Algebra.Module.Rat
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.MvPowerSeries.Basic
+import TauCeti.RingTheory.MvPowerSeries.Derivative
+import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Derivative
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # The functional equation of the exponential for substituted series
@@ -31,6 +38,15 @@ The universal case `exp (X₀ + X₁) = exp X₀ * exp X₁` in two variables is
 * `PowerSeries.rescale_subst_eq_mul_subst_exp_of_rescale_eq`: pull a rescaled factorization with
   a substitutable exponent back along a linear series, using
   `PowerSeries.subst_rescale_of_degree_eq_one`.
+* `PowerSeries.subst_exp_algebraMap`: substituted into a series over an algebra `S` over `A`, the
+  exponential over `A` is the exponential over `S`.
+* `PowerSeries.constantCoeff_subst_exp`: `exp g` has constant coefficient one when `g` has none.
+* `MvPowerSeries.pderiv_subst_exp`: the multivariate chain rule `∂ᵢ (exp g) = ∂ᵢ g · exp g`.
+* `PowerSeries.derivative_subst_exp` and `PowerSeries.eq_subst_exp_of_derivative_eq_mul`: the
+  chain rule `(exp g)′ = g′ exp g`, and its converse: a series `f` with constant coefficient one
+  and `f′ = g′ f` is `exp g`. Here the coefficients of `g` lie in any algebra over the
+  `ℚ`-algebra `A`, which need not itself carry a `ℚ`-algebra structure; this is how the
+  exponential formulas for generating functions over a ring of symmetric functions are stated.
 
 ## Provenance
 
@@ -114,6 +130,17 @@ open PowerSeries (exp)
 
 variable {A σ : Type*} [CommRing A] [Algebra ℚ A]
 
+/-- **The chain rule for the exponential in several variables**: `∂ᵢ (exp g) = ∂ᵢ g · exp g` for
+a substitutable series `g` with coefficients in an algebra `S` over the `ℚ`-algebra `A`. -/
+theorem pderiv_subst_exp {S : Type*} [CommRing S] [Algebra A S] {g : MvPowerSeries σ S}
+    (hg : PowerSeries.HasSubst g) (i : σ) :
+    pderiv i ((exp A).subst g) = pderiv i g * (exp A).subst g := by
+  have h : (exp A).subst g = (PowerSeries.map (algebraMap A S) (exp A)).subst g := by
+    rw [← PowerSeries.coe_substAlgHom hg]
+    exact substAlgHom_apply_eq_subst_map hg.const (exp A)
+  rw [h, PowerSeries.pderiv_subst hg, PowerSeries.derivative_map, PowerSeries.derivative_exp,
+    mul_comm]
+
 /-- Given rescaled factorizations with substitutable exponents, rescaling a product of their
 powers multiplies the prefactors and exponentiates the multiplicity-weighted sum. The
 additional multiplier `H` contributes its rescaling to the prefactor. -/
@@ -156,5 +183,44 @@ theorem rescale_subst_eq_mul_subst_exp_of_rescale_eq (F : PowerSeries A)
   have hLs : HasSubst L := .of_constantCoeff_zero
     (L.constantCoeff_eq_zero_of_degree_ne_zero fun d hd ↦ by simp [hL d hd])
   rw [← subst_rescale_of_degree_eq_one a L hL, hF, subst_mul hLs, subst_comp_subst_apply hE hLs]
+
+/-! ### The exponential as the solution of `f′ = g′ f` -/
+
+section Derivative
+
+variable {S : Type*} [CommRing S] [Algebra A S]
+
+/-- Substituted into a series over an algebra `S` over the `ℚ`-algebra `A`, the exponential over
+`A` is the exponential over `S`. -/
+theorem subst_exp_algebraMap [Algebra ℚ S] {g : S⟦X⟧} (hg : HasSubst g) :
+    (exp A).subst g = (exp S).subst g := by
+  rw [← subst_map_algebraMap hg, map_exp]
+
+/-- The exponential of a power series without constant term has constant coefficient one. The
+coefficients lie in any algebra `S` over the `ℚ`-algebra `A`. -/
+@[simp]
+theorem constantCoeff_subst_exp {g : S⟦X⟧} (hg : constantCoeff g = 0) :
+    constantCoeff ((exp A).subst g) = 1 := by
+  rw [constantCoeff_subst_of_constantCoeff_zero' hg, constantCoeff_exp, map_one]
+
+/-- **The chain rule for the exponential**: `(exp g)′ = g′ exp g` for a substitutable series `g`
+with coefficients in an algebra `S` over the `ℚ`-algebra `A`. -/
+theorem derivative_subst_exp {g : S⟦X⟧} (hg : HasSubst g) :
+    d⁄dX ((exp A).subst g) = d⁄dX g * (exp A).subst g := by
+  rw [← subst_map_algebraMap hg, derivative_subst hg, derivative_map, derivative_exp, mul_comm]
+
+/-- **The exponential is the solution of `f′ = g′ f`**: a power series `f` with constant
+coefficient one whose derivative is `g′ f`, for a series `g` without constant term, is `exp g`.
+The coefficients lie in any algebra `S` over the `ℚ`-algebra `A`. -/
+theorem eq_subst_exp_of_derivative_eq_mul {f g : S⟦X⟧} (hg : constantCoeff g = 0)
+    (hf : constantCoeff f = 1) (h : d⁄dX f = d⁄dX g * f) : f = (exp A).subst g := by
+  let : Module ℚ S := Module.compHom S (algebraMap ℚ A)
+  have : HasUniqueDiv S := .of_module_rat S
+  have hsub : HasSubst g := HasSubst.of_constantCoeff_zero' hg
+  refine eq_of_mul_derivative_eq_mul (u := 1) (w := d⁄dX g) (by rw [map_one]; exact one_mem _)
+    (by rw [hf, constantCoeff_subst_exp hg]) (by rw [one_mul, h])
+    (by rw [one_mul, derivative_subst_exp hsub])
+
+end Derivative
 
 end PowerSeries

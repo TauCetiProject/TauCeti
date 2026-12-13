@@ -79,7 +79,7 @@ def meromorphicMul (f : MeromorphicFunction X)
     filter_upwards [toOneForm_normalize_eventuallyEq _ _ x,
       toOneForm_normalize_eventuallyEq (meromorphicAt_finitePart_smul_toOneForm f s)
         (neg_le_order_finitePart_smul_toOneForm hf s) x] with y h₁ h₂
-    rw [h₁, map_smul, map_smul, RingHom.id_apply, Pi.smul_apply, h₂]
+    rw [h₁, map_smul, map_smul, RingHom.id_apply, Pi.smul_apply c, h₂]
     exact smul_comm (f.finitePart y) c (toOneForm D s y)
 
 /-- Off a closed discrete set, `meromorphicMul f hf s` is the `1`-form `f s`. -/

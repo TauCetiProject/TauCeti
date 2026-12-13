@@ -11,8 +11,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.Opens
 
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.GroupAction.Slice.Chart
-import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
-import TauCeti.Topology.Algebra.GroupAction.SliceChart
+import TauCeti.Geometry.Symplectic.Manifold.SliceChart
 
 /-!
 # The level form on the slices of a locally free level
@@ -47,6 +46,8 @@ kernel of the level form `(i^* σ)_z` on `T_z Z` is the orbit tangent space `Lie
 `G_c`-orbits: if `s : S → Z` has injective differential at `v` whose image is a complement of
 `Lie(G_c) · s(v)`, then `(i ∘ s)^* σ` is nondegenerate at `v`
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.eq_zero_of_forall_eval₂_mfderiv_slice_eq_zero`).
+The slice arguments use only this kernel formula, closedness and invariance, and are proved in that
+generality in `TauCeti.Geometry.Symplectic.Manifold.SliceChart`.
 At a locally free point `x ∈ Z`, the finite-isotropy slice theorem
 (`ProperSMul.exists_slice_of_isotropy_eq_bot`) supplies such a slice `s : V → Z` through `x` on a
 neighbourhood `U` of `0` in a complement `V ⊆ T_x Z` of `Lie(G_c) · x`, invariant under the linear
@@ -138,7 +139,9 @@ level whose differential at `v` is injective with image a complement of the
 orbit tangent space of the coadjoint stabilizer `G_c` at `s v`. If `σ` is nondegenerate at `s v`,
 then the pullback of `σ` along `i ∘ s`, for the inclusion `i` of the level, is nondegenerate at
 `v`: a tangent vector `w` at `v` with
-`σ(d(i ∘ s) w, d(i ∘ s) w') = 0` for every `w'` is zero. -/
+`σ(d(i ∘ s) w, d(i ∘ s) w') = 0` for every `w'` is zero. This is
+`TauCeti.SmoothTwoForm.eq_zero_of_forall_eval₂_mfderiv_slice_eq_zero` for the inclusion of the
+level. -/
 theorem eq_zero_of_forall_eval₂_mfderiv_slice_eq_zero {ES HS S : Type*} [NormedAddCommGroup ES]
     [NormedSpace ℝ ES] [TopologicalSpace HS] {J : ModelWithCorners ℝ ES HS} [TopologicalSpace S]
     [ChartedSpace HS S] (s : S → h.levelSubMulAction c) {v : S}
@@ -166,31 +169,9 @@ theorem eq_zero_of_forall_eval₂_mfderiv_slice_eq_zero {ES HS S : Type*} [Norme
   have := h.isManifold_levelSubMulAction hreg hn
   have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
   have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal hemb
-  intro hinj hcompl w hw
-  -- Where `s` is not differentiable its differential vanishes, so injectivity forces `w = 0`.
-  by_cases hs : MDifferentiableAt J 𝓘(ℝ, Fin n → ℝ) s v
-  swap
-  · exact hinj (by rw [mfderiv_zero_of_not_mdifferentiableAt hs]; rfl)
-  set ds := mfderiv J 𝓘(ℝ, Fin n → ℝ) s v
-  set di := mfderiv 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) (s v)
-  -- The differential of `i ∘ s` is `di ∘ ds`.
-  have hcomp (w : TangentSpace J v) : mfderiv J I' (fun y ↦ (s y : M)) v w = di (ds w) :=
-    mfderiv_comp_apply (I' := 𝓘(ℝ, Fin n → ℝ)) (g := Subtype.val) v
-      (hemb.contMDiff.mdifferentiableAt (by simp)) hs w
-  -- The level form is nondegenerate on the image of `ds`, a complement of its kernel, the
-  -- orbit tangent space.
-  have hnd := (SmoothForm.isAlt_bilinFormAt _ _).isRefl.nondegenerate_restrict_of_isCompl_ker
-    ((h.ker_bilinFormAt_mpullback_coe_levelSubMulAction hreg hn d (s v) hσv).symm ▸ hcompl).symm
-  have hzero : (⟨ds w, w, rfl⟩ : LinearMap.range ds.toLinearMap) = 0 :=
-    hnd.1 _ fun ⟨_, w', hw'⟩ ↦ by
-      subst hw'
-      have h2 := hw w'
-      rw [hcomp, hcomp] at h2
-      rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
-        SmoothForm.bilinFormAt_apply, SmoothForm.eval₂_mpullback]
-      exact h2
-  -- So `ds w = 0`, and `ds` is injective.
-  exact hinj ((congrArg Subtype.val hzero).trans (map_zero ds).symm)
+  intro hinj hcompl
+  exact SmoothTwoForm.eq_zero_of_forall_eval₂_mfderiv_slice_eq_zero hemb.contMDiff σ s hinj
+    ((h.ker_bilinFormAt_mpullback_coe_levelSubMulAction hreg hn d (s v) hσv).symm ▸ hcompl)
 
 /-! ### Symplectic slices at locally free points -/
 
@@ -214,7 +195,9 @@ neighbourhood `U` of `0` in `V`, such that
 
 So `v ↦ [s v]` identifies `U / K` with an open neighbourhood of the orbit of `x` in the reduced
 space `μ⁻¹(c) / G_c`: an orbifold chart, on which the pulled back level form is a symplectic form
-invariant under the arrows `ρ k`. -/
+invariant under the arrows `ρ k`. This is
+`TauCeti.SmoothTwoForm.exists_slice_isSymplectic_mpullback` for the inclusion of the level, whose
+level form has the orbit directions as its kernel. -/
 theorem exists_slice_isSymplectic_mpullback [ProperSMul G M] (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
@@ -268,41 +251,15 @@ theorem exists_slice_isSymplectic_mpullback [ProperSMul G M] (hσ : σ.IsSymplec
   have := d.finiteDimensional
   have hiso := (Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot (I := 𝓘(ℝ, F))
     (I' := 𝓘(ℝ, Fin n → ℝ))).1 ((h.discreteTopology_stabilizer_levelSubMulAction_iff x).2 hx)
-  obtain ⟨V, ρ, s, U, hcomplV, hρ, hU, h0U, hs0, hsL, hsU, hloc, hUinv, hiff⟩ :=
-    ProperSMul.exists_slice_of_isotropy_eq_bot 𝓘(ℝ, F) hiso
-  let U' : Opens V := ⟨U, hU⟩
-  have hsU' : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, Fin n → ℝ) ∞ (fun v : U' ↦ s v) := fun v ↦
-    ((hsU v v.property).contMDiffAt (hU.mem_nhds v.property)).comp v
-      contMDiff_subtypeVal.contMDiffAt
-  have hs : ContMDiff 𝓘(ℝ, V) I' ∞ (fun v : U' ↦ (s v : M)) := hemb.contMDiff.comp hsU'
-  let r (k : MulAction.stabilizer ((Lie.coadjointRepresentation ℝ I G).stabilizer c) x)
-      (v : U') : U' := ⟨ρ k v, (hUinv k v v.property).1⟩
-  have hr (k) : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, V) ∞ (r k) :=
-    (ContMDiff.subtypeVal_comp_iff U' (r k)).1
-      ((ρ k).contDiff.contMDiff.comp contMDiff_subtypeVal)
-  refine ⟨ProperSMul.finite_stabilizer_of_isotropy_eq_bot 𝓘(ℝ, F) hiso, V, ρ, s, U', r, hs, hr,
-    hcomplV, hρ, h0U, hs0, hsL, hloc, fun k v ↦ ⟨rfl, (hUinv k v v.property).2⟩,
-    hiff, continuous_quot_mk.comp hsU'.continuous,
-    TauCeti.MulAction.isOpenMap_quotientMk_slice hU hloc.isLocalHomeomorphOn,
-    ⟨hσ.isClosed.mpullback _ _, ?_⟩, fun k ↦ ?_⟩
-  · -- Nondegeneracy: the slice is transverse to the orbits at each of its points.
-    rw [isNondegenerate_iff_separatingLeft]
-    intro v w hw
-    have hvU : (v : V) ∈ U := v.property
-    obtain ⟨-, hinj, hcompl⟩ := (isLocalDiffeomorphAt_smul_slice_iff (I := 𝓘(ℝ, F))
-      hsU hU hvU).1 (hloc ⟨(1, v), mem_univ _, hvU⟩)
-    refine h.eq_zero_of_forall_eval₂_mfderiv_slice_eq_zero hreg hn d s
-      (hσ.isNondegenerate.nondegenerate_bilinFormAt (s v : M)) hinj hcompl w fun w' ↦ ?_
-    -- On the open set `U` the differential of `i ∘ s` is that of the slice map on `V`.
-    exact (eval₂_mpullback_comp_subtype_val (g := fun y : V ↦ (s y : M)) hs σ v w w').symm.trans
-      (hw w')
-  · -- Invariance: `i ∘ s ∘ r k` is `i ∘ s` followed by `k`, which preserves `σ`.
-    rw [SmoothForm.mpullback_mpullback_of_comp_eq (hr k) hs hs
-      (ContMDiffSMul.contMDiff_const_smul (I := I)
-        ((k : (Lie.coadjointRepresentation ℝ I G).stabilizer c) : G))
-      (funext fun v ↦ ?_), hG]
-    simp only [Function.comp_apply]
-    rw [(hUinv k v v.property).2, SubMulAction.val_smul, Subgroup.smul_def]
+  refine SmoothTwoForm.exists_slice_isSymplectic_mpullback hemb.contMDiff σ hσ.isClosed
+    (fun y ↦ h.ker_bilinFormAt_mpullback_coe_levelSubMulAction hreg hn d y
+      (hσ.isNondegenerate.nondegenerate_bilinFormAt (y : M))) (fun g ↦ ?_) hiso
+  -- The level form is invariant: `i ∘ g` is `i` followed by `g`, which preserves `σ`.
+  rw [SmoothForm.mpullback_mpullback_of_comp_eq
+    (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F)) g) hemb.contMDiff hemb.contMDiff
+    (ContMDiffSMul.contMDiff_const_smul (I := I) (g : G)) (funext fun y ↦ ?_), hG]
+  simp only [Function.comp_apply]
+  rw [SubMulAction.val_smul, Subgroup.smul_def]
 
 /-! ### Transitions between slices -/
 

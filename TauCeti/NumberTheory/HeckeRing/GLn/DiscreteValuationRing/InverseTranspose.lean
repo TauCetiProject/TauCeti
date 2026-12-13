@@ -20,7 +20,10 @@ Let `R` be a commutative ring with an algebra map to a field `K`, let `K₀ = in
 and let `η_j = diag(π^{(j)}, 1^{(n - j)})` (`HeckeRing.GLn.minusculeDiag`) for `π ∈ Kˣ` and `j : ℕ`.
 The inverse-transpose automorphism `θ(g) = (g⁻¹)ᵀ` (`Matrix.GeneralLinearGroup.inverseTranspose`)
 preserves `K₀` and inverts diagonal matrices, so `g ↦ η_n · θ(g)` swaps `K₀ η_j K₀` and
-`K₀ η_{n - j} K₀`. On any representation `ρ` of `GL_n(K)` and `K₀`-invariant vector `v`,
+`K₀ η_{n - j} K₀`; since the transpose is `g ↦ θ(g⁻¹)`, it preserves `K₀ η_j K₀`
+(`HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff`, in
+`TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule`). On any
+representation `ρ` of `GL_n(K)` and `K₀`-invariant vector `v`,
 `[K₀ η_j K₀]` for `ρ ∘ θ` equals `ρ(η_n⁻¹) ∘ [K₀ η_{n - j} K₀]`.
 
 ## Main results

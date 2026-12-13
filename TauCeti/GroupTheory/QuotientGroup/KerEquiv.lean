@@ -48,6 +48,9 @@ Mathlib.
 * `TauCeti.QuotientGroup.quotientKerEquivRange_symm_apply`: the inverse sends `φ g` back to the
   class of `g`; its additive counterpart is
   `TauCeti.QuotientAddGroup.quotientKerEquivRange_symm_apply`.
+* `TauCeti.QuotientGroup.le_ker_of_forall_eq`: a homomorphism `φ : G →* M` that factors through
+  `G ⧸ N` contains `N` in its kernel; its additive counterpart is
+  `TauCeti.QuotientAddGroup.le_ker_of_forall_eq`.
 
 For a normal subgroup `N` of `G`, the first isomorphism theorem for the composite
 `H → G → G ⧸ N` of the inclusion of a subgroup and the quotient map identifies
@@ -59,6 +62,11 @@ This is the case `H ⊔ N = ⊤` of Noether's second isomorphism theorem, which 
 `QuotientGroup.quotientInfEquivProdNormalQuotient` with target the quotient of `H ⊔ N`. Its
 evaluation rules are `Subgroup.quotientSubgroupOfMulEquivOfSupEqTop_apply_mk` and
 `Subgroup.quotientSubgroupOfMulEquivOfSupEqTop_symm_apply_mk`.
+
+As consequences, when `H ⊔ N = ⊤` the restriction of `QuotientGroup.mk' N` to `H` is surjective
+(`TauCeti.QuotientGroup.mk'_comp_subtype_surjective_of_sup_eq_top`), and a homomorphism on `H`
+vanishing on `H ⊓ N` extends uniquely to a homomorphism on `G` killing `N`
+(`MonoidHom.existsUnique_extend_of_sup_eq_top`).
 -/
 
 public section
@@ -123,6 +131,24 @@ theorem quotientKerEquivRange_symm_apply (g : G) :
     (QuotientGroup.quotientKerEquivRange φ).symm (φ.rangeRestrict g) = (g : G ⧸ φ.ker) :=
   (MulEquiv.symm_apply_eq _).2 (quotientKerEquivRange_apply_mk φ g).symm
 
+/-- A homomorphism `φ : G →* M` that factors through `G ⧸ N`, as `ψ g = φ g` for some
+`ψ : G ⧸ N →* M`, is trivial on `N`. -/
+@[to_additive TauCeti.QuotientAddGroup.le_ker_of_forall_eq
+  /-- An additive homomorphism `φ : G →+ M` that factors through `G ⧸ N`, as `ψ g = φ g` for
+  some `ψ : G ⧸ N →+ M`, is trivial on `N`. -/]
+theorem le_ker_of_forall_eq {M : Type*} [MulOneClass M] {N : Subgroup G} [N.Normal]
+    {φ : G →* M} {ψ : G ⧸ N →* M} (h : ∀ g : G, ψ g = φ g) : N ≤ φ.ker := fun n hn ↦ by
+  rw [MonoidHom.mem_ker, ← h, (QuotientGroup.eq_one_iff n).mpr hn, map_one]
+
+/-- If `U ⊔ V = ⊤` with `V` normal, the restriction of `QuotientGroup.mk' V` to `U` is
+surjective. -/
+theorem mk'_comp_subtype_surjective_of_sup_eq_top {G : Type*} [Group G] {U V : Subgroup G}
+    [V.Normal] (h : U ⊔ V = ⊤) :
+    Function.Surjective ((QuotientGroup.mk' V).comp U.subtype) :=
+  MonoidHom.range_eq_top.mp <| by
+    rw [MonoidHom.range_comp, Subgroup.range_subtype, QuotientGroup.map_mk'_eq_top, sup_comm]
+    exact h
+
 end QuotientGroup
 
 end TauCeti
@@ -172,3 +198,33 @@ theorem quotientSubgroupOfMulEquivOfSupEqTop_symm_apply_mk {G : Type*} [Group G]
   (MulEquiv.symm_apply_eq _).2 (quotientSubgroupOfMulEquivOfSupEqTop_apply_mk U V h u).symm
 
 end Subgroup
+
+namespace MonoidHom
+
+/-- If `N₀` and a normal subgroup `K` of `G` satisfy `N₀ ⊔ K = ⊤`, then any homomorphism
+`ρ₀ : N₀ →* M` into a monoid `M` vanishing on `N₀ ⊓ K` extends uniquely to a homomorphism
+`R : G →* M` with `R.comp N₀.subtype = ρ₀` and `K ≤ R.ker`. -/
+theorem existsUnique_extend_of_sup_eq_top {G M : Type*} [Group G] [Monoid M]
+    {N₀ K : Subgroup G} [K.Normal] (ρ₀ : N₀ →* M) (h_sup : N₀ ⊔ K = ⊤)
+    (h_ker : ∀ y : N₀, (y : G) ∈ K → ρ₀ y = 1) :
+    ∃! R : G →* M, R.comp N₀.subtype = ρ₀ ∧ K ≤ R.ker := by
+  let e : G ⧸ K ≃* N₀ ⧸ K.subgroupOf N₀ :=
+    (Subgroup.quotientSubgroupOfMulEquivOfSupEqTop N₀ K h_sup).symm
+  let R : G →* M := (QuotientGroup.lift (K.subgroupOf N₀) ρ₀ fun y hy ↦ h_ker y hy).comp
+    (e.toMonoidHom.comp (QuotientGroup.mk' K))
+  have hR_comp : R.comp N₀.subtype = ρ₀ := by
+    ext x
+    simp only [comp_apply, Subgroup.coe_subtype, R, e, MulEquiv.coe_toMonoidHom,
+      QuotientGroup.mk'_apply, Subgroup.quotientSubgroupOfMulEquivOfSupEqTop_symm_apply_mk]
+    exact QuotientGroup.lift_mk _ _ x
+  have hR_ker : K ≤ R.ker := fun k hk ↦ by
+    simp [R, (QuotientGroup.eq_one_iff k).mpr hk]
+  refine ⟨R, ⟨hR_comp, hR_ker⟩, ?_⟩
+  rintro R' ⟨hR'_comp, hR'_ker⟩
+  ext g
+  obtain ⟨x, hx, k, hk, rfl⟩ :=
+    Subgroup.mem_sup_of_normal_right.mp (h_sup.symm ▸ Subgroup.mem_top g)
+  rw [R'.map_mul, R.map_mul, mem_ker.mp (hR'_ker hk), mem_ker.mp (hR_ker hk), mul_one, mul_one]
+  exact (DFunLike.congr_fun hR'_comp ⟨x, hx⟩).trans (DFunLike.congr_fun hR_comp ⟨x, hx⟩).symm
+
+end MonoidHom

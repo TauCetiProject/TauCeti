@@ -32,7 +32,7 @@ functionals on every finite purely inseparable extension `M` of `F := GaussFract
 By `TauCeti.MvPowerSeries.exists_dual_norm_le_spectralNorm_of_isPurelyInseparable`, every nonzero
 vector `x₀ : M` is separated from `0` by an `F`-linear functional bounded by `spectralNorm F M`,
 which implies boundedness of every linear functional on `M` by
-`Module.Dual.exists_bound_of_forall_exists_ne_zero`.
+`LinearMap.exists_bound_of_forall_exists_ne_zero`.
 
 ## Main results
 
@@ -93,7 +93,7 @@ theorem isWeaklyStable_gaussFractionField (σ K : Type*) [Countable σ]
     (c : σ → ℝ) [∀ i, Fact (0 < c i)] :
     IsWeaklyStable (GaussFractionField σ K c) := by
   refine IsWeaklyStable.of_isPurelyInseparable fun M _ _ _ _ ψ ↦ ?_
-  refine Module.Dual.exists_bound_of_forall_exists_ne_zero ψ (spectralNorm _ M) fun x₀ hx₀ ↦ ?_
+  refine ψ.exists_bound_of_forall_exists_ne_zero (spectralNorm _ M) fun x₀ hx₀ ↦ ?_
   obtain ⟨φ, C, -, hφ_bound, -, hφ_ne⟩ :=
     exists_dual_norm_le_spectralNorm_of_isPurelyInseparable (K := K) (c := c) M hx₀
   exact ⟨φ, ⟨C, hφ_bound⟩, hφ_ne⟩

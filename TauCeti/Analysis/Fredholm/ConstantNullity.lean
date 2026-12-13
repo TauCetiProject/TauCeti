@@ -173,12 +173,8 @@ private theorem injective_and_range_fst_comp_kerSection {S : Submodule 𝕜 F} {
     Injective (fst 𝕜 E S ∘L (T.coprod S.subtypeL).kerSection q ∘L kerCoprodHom T₀ S.subtypeL) ∧
       (fst 𝕜 E S ∘L (T.coprod S.subtypeL).kerSection q ∘L kerCoprodHom T₀ S.subtypeL).range =
         T.ker := by
-  have hker₀ : (T₀.coprod S.subtypeL).ker = T₀.ker.prod ⊥ := by
-    simpa using ker_coprod_of_disjoint_range (f₂ := S.subtypeL) (by simpa [disjoint_comm] using hS₀)
-  have hk : Surjective (kerCoprodHom T₀ S.subtypeL) := fun g ↦ by
-    have hg := (hker₀ ▸ g.property : (g : E × S) ∈ T₀.ker.prod ⊥)
-    exact ⟨⟨(g : E × S).1, hg.1⟩, Subtype.ext <| (kerCoprodHom_apply _ _ _).trans
-      (Prod.ext rfl (Submodule.mem_bot 𝕜 |>.mp hg.2).symm)⟩
+  have hk := ((kerCoprodHom_bijective_iff T₀ S.subtypeL).2
+    ⟨by simpa using hS₀.symm, Subtype.val_injective⟩).2
   refine ⟨(injective_fst_comp_kerSection_coprod hinv hS).comp (kerCoprodHom_injective _ _), ?_⟩
   rw [← range_fst_comp_kerSection_coprod hinv hS]
   rw [← comp_assoc]

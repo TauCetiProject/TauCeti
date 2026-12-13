@@ -94,6 +94,9 @@ page of the Serre spectral sequence is natural in `f`.
   image of a path in a contractible space is transport over that space.
 * `TauCeti.TopCat.fiberHomologyTransport_eq_singularHomologyMap_fiberTransport`: for a fibration
   with a lifting function, transport on homology is induced by the transport map.
+* `TauCeti.TopCat.isIso_serreFiberLocalSystemOnMap`: a map over the base that is a weak homotopy
+  equivalence on every fibre over `C` induces an isomorphism of local systems of fibre homology on
+  `C`.
 
 ## References
 
@@ -690,6 +693,23 @@ theorem serreFiberLocalSystemOnMap_app (hf : f ≫ p' = p) (q : ℕ)
   -- `𝟙 B`, which is the fibre of `p'` over the same point only up to unfolding the pullback, so
   -- `rw [Category.comp_id]` does not see it and the identity is removed definitionally.
   exact Category.comp_id _
+
+/-- When a map `f` over the base restricts to weak homotopy equivalences `p⁻¹(b) ⟶ p'⁻¹(b)` of the
+fibres over all points `b` of `C`, the induced morphism of local systems of fibre homology on `C` is
+an isomorphism. -/
+theorem isIso_serreFiberLocalSystemOnMap (hf : f ≫ p' = p)
+    (h : ∀ b ∈ C, (f.preimageMap hf {b}).hom.IsWeakHomotopyEquivalence) (q : ℕ) :
+    IsIso (serreFiberLocalSystemOnMap C R hp hp' hf q) := by
+  rw [NatTrans.isIso_iff_isIso_app]
+  intro x
+  have : IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map
+      (f.preimageMap hf {x.as.val})) :=
+    (h x.as.val x.as.property).isIso_singularHomologyMap (ModuleCat.of R R) q
+  rw [serreFiberLocalSystemOnMap_app]
+  -- Both `serreFiberLocalSystemObjIso` factors are identities (`Iso.refl`), so the composite is the
+  -- map on fibre homology up to unfolding; instance search does not see their `IsIso` instances
+  -- through the restriction to `C`, so the isomorphism is closed definitionally.
+  exact this
 
 end TauCeti.TopCat
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors, Jon Crall, Claude Opus 5, OpenAI gpt-6.1-sol
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import TauCeti.Analysis.InnerProductSpace.Projection.Gap
+public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.Normed.Module.Complexification
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
@@ -55,8 +55,8 @@ self-adjoint operator, to operators on real Hilbert spaces.
   real part the longer one.
 * `ContinuousLinearMap.complexifyL2`: the complexification of a bounded real operator, with
   `ContinuousLinearMap.eq_complexifyL2_iff` (it is the unique complex-linear extension),
-  `ContinuousLinearMap.norm_complexifyL2`, `ContinuousLinearMap.complexifyL2_comp` and
-  `ContinuousLinearMap.adjoint_complexifyL2`.
+  `ContinuousLinearMap.norm_complexifyL2_apply_le`, `ContinuousLinearMap.norm_complexifyL2`,
+  `ContinuousLinearMap.complexifyL2_comp` and `ContinuousLinearMap.adjoint_complexifyL2`.
 * `ContinuousLinearMap.complexifyL2ₗᵢ`: complexification as a real-linear isometry of operator
   spaces.
 * `ContinuousLinearMap.complexifyL2StarAlgHom`: complexification of the bounded operators on a
@@ -360,17 +360,29 @@ section NormedSpace
 variable {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y]
   [NormedSpace ℝ Y] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
 
+/-- The bound `‖T x + i T y‖ ≤ ‖T‖ ‖x + i y‖` behind `ContinuousLinearMap.complexifyL2`. -/
+private theorem norm_toLp_complexify_le (T : X →L[ℝ] Y) (z : WithLp 2 (Complexification X)) :
+    ‖toLp 2 (T.complexify z.ofLp)‖ ≤ ‖T‖ * ‖z‖ := by
+  have h (x : X) : ‖T x‖ ^ 2 ≤ ‖T‖ ^ 2 * ‖x‖ ^ 2 := by
+    simpa only [mul_pow] using pow_le_pow_left₀ (norm_nonneg _) (T.le_opNorm x) 2
+  rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), mul_pow,
+    WithLp.complexification_norm_sq_eq, WithLp.complexification_norm_sq_eq, mul_add]
+  simpa using add_le_add (h z.ofLp.re) (h z.ofLp.im)
+
 /-- The complexification `T_ℂ (x + i y) = T x + i T y` of a bounded real operator, as a bounded
 complex-linear operator between the `L²` complexifications. -/
 def complexifyL2 (T : X →L[ℝ] Y) :
     WithLp 2 (Complexification X) →L[ℂ] WithLp 2 (Complexification Y) :=
   (LinearMap.withLpMap 2 (T.complexify : Complexification X →ₗ[ℂ] Complexification Y)).mkContinuous
-    ‖T‖ fun z ↦ by
-      have h (x : X) : ‖T x‖ ^ 2 ≤ ‖T‖ ^ 2 * ‖x‖ ^ 2 := by
-        simpa only [mul_pow] using pow_le_pow_left₀ (norm_nonneg _) (T.le_opNorm x) 2
-      rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), mul_pow,
-        WithLp.complexification_norm_sq_eq, WithLp.complexification_norm_sq_eq, mul_add]
-      simpa using add_le_add (h z.ofLp.re) (h z.ofLp.im)
+    ‖T‖ (norm_toLp_complexify_le T)
+
+/-- **The complexification of `T` multiplies `L²` norms by at most `‖T‖`**:
+`‖T x + i T y‖ ≤ ‖T‖ ‖x + i y‖`. This holds for all real normed spaces `X` and `Y`. The
+equality `‖T.complexifyL2‖ = ‖T‖` (`ContinuousLinearMap.norm_complexifyL2`) is proved when `X`
+and `Y` are real inner product spaces. -/
+theorem norm_complexifyL2_apply_le (T : X →L[ℝ] Y) (z : WithLp 2 (Complexification X)) :
+    ‖T.complexifyL2 z‖ ≤ ‖T‖ * ‖z‖ :=
+  norm_toLp_complexify_le T z
 
 /-- The complexification acts on the underlying vector of `WithLp 2 (Complexification X)` by
 `ContinuousLinearMap.complexify`. -/

@@ -21,6 +21,11 @@ Properties of `Representation.periodCocycles B ρ` for a representation `ρ` of 
   a `G`-equivariant endomorphism `φ : B →ₐ[F] B`—yield the same submodule of trivialized cocycles.
 * **Commuting actions**: any `DistribSMul R V` commuting with `F` and `G` preserves
   `ρ.periodCocycles B`.
+* **Saturation**: if `algebraMap F B a` is a unit (for instance `a ≠ 0` in `ℤ_p` and `B` a
+  `ℚ_p`-algebra), then `a • c ∈ ρ.periodCocycles B` iff `c ∈ ρ.periodCocycles B`
+  (`smul_mem_periodCocycles_iff_of_isUnit`, `smul_mem_periodCocycles_iff_of_ne_zero`); in
+  particular every map whose `a`-multiple is a coboundary is `B`-trivialized
+  (`mem_periodCocycles_of_smul_eq_coboundary`).
 * **Group cohomology and dimension**: `c ∈ ρ.periodCocycles B` iff `1 ⊗ c` lies in
   `groupCohomology.coboundaries₁ (Rep.of (ρ.periodRepresentation B))`, `ρ.periodCocycles B`
   lies in `cocycles₁` for nontrivial `B` over a field, and
@@ -28,8 +33,13 @@ Properties of `Representation.periodCocycles B ρ` for a representation `ρ` of 
 
 ## Provenance
 
-Original formalization with no external formal source; written directly in Tau Ceti's
-`Representation.periodCocycles` and `groupCohomology` framework.
+Original formalization written directly in Tau Ceti's `Representation.periodCocycles` and
+`groupCohomology` framework, except for the saturation lemmas, which are adapted from
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), file `src/Lib/PadicHodge/BlochKato.lean`
+(`New.Period.crysCocycles.mem_of_smul_mem`), generalized from `ℤ_p`-scalars and `B_max` to any
+scalar that becomes a unit in the period ring.
 
 ## References
 
@@ -103,6 +113,39 @@ theorem smul_mem_periodCocycles {R : Type*} [DistribSMul R V] [SMulCommClass F R
   comp_mem_periodCocycles hc
     { toFun := (r • ·), map_add' := smul_add r, map_smul' := fun _ _ ↦ by simp [smul_comm] }
     fun g v ↦ (hr g v).symm
+
+/-- `ρ.periodCocycles B` is saturated along scalars that become units in `B`: if
+`algebraMap F B a` is a unit, then `a • c` is `B`-trivialized exactly when `c` is. -/
+theorem smul_mem_periodCocycles_iff_of_isUnit (ρ : Representation F G V) {a : F}
+    (ha : IsUnit (algebraMap F B a)) {c : G → V} :
+    a • c ∈ ρ.periodCocycles B ↔ c ∈ ρ.periodCocycles B := by
+  refine ⟨fun hac ↦ ?_, fun hc ↦ Submodule.smul_mem _ a hc⟩
+  obtain ⟨y, hy⟩ := mem_periodCocycles_iff.mp hac
+  refine mem_periodCocycles_iff.mpr ⟨(ha.unit⁻¹ : Bˣ) • y, fun g ↦ ?_⟩
+  -- Multiplying by the unit `algebraMap F B a`, which `g` fixes, turns the claim into `hy g`.
+  rw [← ha.smul_left_cancel, smul_sub,
+    ← periodAction_smul_of_smul_eq ρ (smul_algebraMap g a)]
+  simp [Units.smul_def, smul_smul, ha.mul_val_inv, ← hy g, ← tmul_smul]
+
+/-- `ρ.periodCocycles B` is saturated along scalars that are nonzero in a field `K` over which `B`
+is an algebra: if `algebraMap F K a ≠ 0`, then `a • c` is `B`-trivialized exactly when `c` is. For
+`F = ℤ_p`, `K = ℚ_p` this applies to every nonzero `a`. -/
+theorem smul_mem_periodCocycles_iff_of_ne_zero {K : Type*} [Field K] [Algebra F K] [Algebra K B]
+    [IsScalarTower F K B] (ρ : Representation F G V) {a : F} (ha : algebraMap F K a ≠ 0)
+    {c : G → V} : a • c ∈ ρ.periodCocycles B ↔ c ∈ ρ.periodCocycles B :=
+  smul_mem_periodCocycles_iff_of_isUnit ρ <| by
+    rw [IsScalarTower.algebraMap_apply F K B]
+    exact ha.isUnit.map (algebraMap K B)
+
+/-- A map whose multiple by a scalar `a` is a coboundary is `B`-trivialized when
+`algebraMap F B a` is a unit; on classes, `B`-trivialized classes contain every class killed by
+such an `a`. -/
+theorem mem_periodCocycles_of_smul_eq_coboundary (ρ : Representation F G V) {a : F}
+    (ha : IsUnit (algebraMap F B a)) {c : G → V} {v : V} (h : a • c = ρ.coboundary v) :
+    c ∈ ρ.periodCocycles B :=
+  (smul_mem_periodCocycles_iff_of_isUnit ρ ha).mp (by
+    rw [h]
+    exact coboundary_mem_periodCocycles ρ v)
 
 end CommRing
 

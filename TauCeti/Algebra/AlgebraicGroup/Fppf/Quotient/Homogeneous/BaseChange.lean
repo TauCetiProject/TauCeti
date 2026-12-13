@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Coinvariants
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.LinearlyReductive
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
 
 /-!
 # Base change of affine homogeneous quotients
@@ -19,24 +17,41 @@ homogeneous quotient `G/N` is the affine scheme `Spec B`, where `B = O(G)^N` is 
 functions invariant under right translation by `N`
 (`TauCeti.HopfIdeal.fppfHomogeneousQuotientIsoCoinvariantsPoints`).
 
-This file proves that the construction commutes with every extension `K / k` of the base field.
-Both hypotheses survive the extension, so the quotient `G_K/N_K` of the scalar-extended groups is
-again affine, and it is represented by the scalar extension `K ⊗[k] B` of the original invariant
-algebra:
+This file proves that the construction commutes with every extension of scalars: for every
+commutative `k`-algebra `K`, a field or not, the quotient `G_K/N_K` of the scalar-extended groups
+is again affine, and it is represented by the scalar extension `K ⊗[k] B` of the original
+invariant algebra:
 
 ```text
 G_K/N_K ≅ Spec (K ⊗[k] O(G)^N).
 ```
 
+Geometrically, `(G/N) ×ₖ Spec K` is the quotient of `G ×ₖ Spec K` by `N ×ₖ Spec K`. The algebra
+`K` need not be reduced or Noetherian.
+
 The quotient map sends a point `g : K ⊗[k] H → A` of `G_K` to its restriction
 `g ∘ (K ⊗ (B ↪ H))`. Morphisms from `Spec (K ⊗[k] B)` to an fppf sheaf over `K` are therefore
 exactly the natural maps from `G_K` invariant under right multiplication by `N_K`.
 
-The field `K` need not be algebraic over `k`; the comparison of invariant algebras is
-`TauCeti.CommHopfAlgCat.coinvariantsBaseChangeEquiv`, which holds for every flat extension.
+Linear reductivity is used only over `k`. Three properties of `B ↪ H` make `Spec B` the quotient,
+and each survives extension of scalars:
+
+* the subgroup is the fibre over the identity coset, by
+  `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_toIdeal_eq_span_coinvariants_counit_eq_zero`;
+* `H` is faithfully flat and finitely presented over `B`, by
+  `TauCeti.CommHopfAlgCat.property_val_coinvariants_baseChangeHopfIdeal`.
+
+The comparison of invariant algebras is `TauCeti.CommHopfAlgCat.coinvariantsBaseChangeEquiv`,
+which holds for every flat extension, and every algebra over a field is flat.
+
+In characteristic zero the hypothesis holds for every closed subgroup whose geometric identity
+component is reductive, by
+`TauCeti.linearlyReductiveCommHopfAlgProperty_iff_reductive_identityComponent`.
 
 ## Main declarations
 
+* `HopfIdeal.isIso_fppfHomogeneousQuotientToCoinvariantsPoints_baseChangeHopfIdeal`: restriction
+  to the invariants of `N_K` identifies `G_K/N_K` with their spectrum.
 * `TauCeti.HopfIdeal.fppfHomogeneousQuotientBaseChangeIso`: **the identification
   `G_K/N_K ≅ Spec (K ⊗[k] O(G)^N)`**.
 * `TauCeti.HopfIdeal.fppfHomogeneousQuotientBaseChangeIso_hom_app_projection`: the quotient map
@@ -65,20 +80,39 @@ universe u
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] [Algebra.IsGeometricallyReduced k H] (I : HopfIdeal k H)
-  (K : Type u) [Field K] [Algebra k K]
+  (K : Type u) [CommRing K] [Algebra k K]
 
-/-- **The affine homogeneous quotient commutes with extension of the base field.** For a linearly
+/-- For a linearly reductive closed subgroup `N` of a geometrically reduced affine group `G` of
+finite type over a field `k`, and every commutative `k`-algebra `K`, restriction to the functions
+invariant under `N_K` identifies the fppf homogeneous quotient `G_K/N_K` with the sheaf of points
+of the spectrum of those invariants. -/
+theorem isIso_fppfHomogeneousQuotientToCoinvariantsPoints_baseChangeHopfIdeal
+    (hlr : Coalgebra.IsLinearlyReductive.{u, u, u} k (H ⧸ I.toIdeal)) :
+    IsIso (CommHopfAlgCat.baseChangeHopfIdeal (K := K)
+      I).fppfHomogeneousQuotientToCoinvariantsPoints :=
+  isIso_fppfHomogeneousQuotientToCoinvariantsPoints _
+    (CommHopfAlgCat.baseChangeHopfIdeal_toIdeal_eq_span_coinvariants_counit_eq_zero I
+      (toIdeal_eq_span_coinvariants_counit_eq_zero_of_isLinearlyReductive I hlr))
+    (CommHopfAlgCat.property_val_coinvariants_baseChangeHopfIdeal
+      RingHom.FaithfullyFlat.respectsIso RingHom.FaithfullyFlat.isStableUnderBaseChange I
+      (faithfullyFlat_coinvariants_of_isLinearlyReductive I hlr))
+    (CommHopfAlgCat.property_val_coinvariants_baseChangeHopfIdeal
+      RingHom.finitePresentation_respectsIso RingHom.finitePresentation_isStableUnderBaseChange I
+      (I.finitePresentation_coinvariants_of_isLinearlyReductive hlr))
+
+/-- **The affine homogeneous quotient commutes with extension of scalars.** For a linearly
 reductive closed subgroup `N` of a geometrically reduced affine group `G` of finite type over a
-field `k`, and any field extension `K / k`, the fppf homogeneous quotient `G_K/N_K` is represented
-by `Spec (K ⊗[k] O(G)^N)`, the scalar extension of the invariant algebra of `N`. -/
+field `k`, and any commutative `k`-algebra `K`, the fppf homogeneous quotient `G_K/N_K` is
+represented by `Spec (K ⊗[k] O(G)^N)`, the scalar extension of the invariant algebra of `N`. -/
 noncomputable def fppfHomogeneousQuotientBaseChangeIso
     (hlr : Coalgebra.IsLinearlyReductive.{u, u, u} k (H ⧸ I.toIdeal)) :
     CommHopfAlgCat.fppfHomogeneousQuotient (CommHopfAlgCat.baseChange (K := K) H)
         (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) ≅
       (CommAlgCat.fppfTopology K).uliftYoneda.{u + 1}.obj
         (op (CommAlgCat.of K (K ⊗[k] I.coinvariants))) :=
-  (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I).fppfHomogeneousQuotientIsoCoinvariantsPoints
-      (I.isLinearlyReductive_quotient_baseChangeHopfIdeal K hlr) ≪≫
+  have := I.isIso_fppfHomogeneousQuotientToCoinvariantsPoints_baseChangeHopfIdeal K hlr
+  asIso (CommHopfAlgCat.baseChangeHopfIdeal (K := K)
+      I).fppfHomogeneousQuotientToCoinvariantsPoints ≪≫
     (CommAlgCat.fppfTopology K).uliftYoneda.{u + 1}.mapIso
       (CommAlgCat.isoMk (CommHopfAlgCat.coinvariantsBaseChangeEquiv (S := K) I)).op
 
@@ -95,9 +129,8 @@ theorem fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientBaseChange
           (CommAlgCat.isoMk
             (CommHopfAlgCat.coinvariantsBaseChangeEquiv (S := K) I)).hom.op).hom := by
   rw [fppfHomogeneousQuotientBaseChangeIso, Iso.trans_hom, ObjectProperty.FullSubcategory.comp_hom,
-    fppfHomogeneousQuotientIsoCoinvariantsPoints_hom,
-    fppfHomogeneousQuotientProjection_comp_toCoinvariantsPoints_assoc, Functor.mapIso_hom,
-    Iso.op_hom]
+    asIso_hom, fppfHomogeneousQuotientProjection_comp_toCoinvariantsPoints_assoc,
+    Functor.mapIso_hom, Iso.op_hom]
 
 /-- The quotient map `G_K → Spec (K ⊗[k] O(G)^N)` sends a point `g` of `G_K` to its restriction
 along the scalar extension `K ⊗[k] O(G)^N → K ⊗[k] O(G)` of the inclusion of invariants. -/

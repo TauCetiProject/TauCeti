@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Parity
+public import TauCeti.NumberTheory.IntegralLattice.JordanSplitting
 public import TauCeti.NumberTheory.IntegralLattice.Dyadic.DensityExponent.Basic
 public import TauCeti.NumberTheory.IntegralLattice.Genus
 public import TauCeti.LinearAlgebra.IntegralLattice.Even
@@ -55,9 +56,9 @@ The file computes the worked values. An even lattice of odd determinant and rank
 
 * `LinearMap.BilinForm.IsJordanSplitting.dyadicJordanProfile_eq_of_equivalent`: Jordan
   splittings of isometric forms have the same profile.
-* `LinearMap.BilinForm.IsModular.dyadicJordanProfile_ranks`,
-  `LinearMap.BilinForm.IsModular.mem_dyadicJordanProfile_typeI_iff`: the profile of a
-  `π ^ i`-modular form is a single constituent of scale `π ^ i`.
+* `LinearMap.BilinForm.IsModular.mem_dyadicJordanProfile_typeI_iff`: the profile of a
+  `π ^ i`-modular form is a single constituent of scale `π ^ i`
+  (`LinearMap.BilinForm.IsModular.ranks_isJordanSplitting`).
 * `TauCeti.IntegralLattice.dyadicJordanProfile_eq_of_equivalent`,
   `TauCeti.IntegralLattice.SameGenus.dyadicJordanProfile_eq`: the dyadic profile is an invariant
   of the dyadic localization, and of the genus.
@@ -91,33 +92,31 @@ open Classical in
 scale. For `R = ℤ_2` and `π = 2` this is the dyadic Jordan data of Cho's Definition 2.1. -/
 noncomputable def IsJordanSplitting.dyadicJordanProfile (h : B.IsJordanSplitting π N)
     (hB : B.IsSymm) (hπ : π ≠ 0) (hπ' : ¬IsUnit π) : TauCeti.DyadicJordanProfile where
-  ranks := Finsupp.ofSupportFinite (fun i ↦ finrank R (N i)) h.finite_support_finrank
-  typeI := h.finite_support_finrank.toFinset.filter fun i ↦ ¬(B.restrict (N i)).IsScaleEven π
-  typeI_subset_support := by
-    rw [Finsupp.ofSupportFinite_support]
-    exact Finset.filter_subset _ _
+  ranks := h.ranks
+  typeI := h.ranks.support.filter fun i ↦ ¬(B.restrict (N i)).IsScaleEven π
+  typeI_subset_support := Finset.filter_subset _ _
   even_rank_of_notMem_typeI i hi := by
-    rw [Finsupp.ofSupportFinite_coe]
+    rw [IsJordanSplitting.ranks_apply]
     by_cases h0 : finrank R (N i) = 0
     · simp [h0]
-    · simp only [Finset.mem_filter, Set.Finite.mem_toFinset, Function.mem_support, ne_eq, h0,
-        not_false_eq_true, true_and, not_not] at hi
+    · simp only [Finset.mem_filter, Finsupp.mem_support_iff, IsJordanSplitting.ranks_apply,
+        ne_eq, h0, not_false_eq_true, true_and, not_not] at hi
       exact h.even_finrank_of_isScaleEven hB (mem_nonZeroDivisors_of_ne_zero hπ) hπ' hi
 
 variable (h : B.IsJordanSplitting π N) (hB : B.IsSymm) (hπ : π ≠ 0) (hπ' : ¬IsUnit π)
 
 /-- The profile of a Jordan splitting records the ranks of its constituents. -/
 @[simp]
-theorem IsJordanSplitting.dyadicJordanProfile_ranks_apply (i : ℕ) :
-    (h.dyadicJordanProfile hB hπ hπ').ranks i = finrank R (N i) := by
-  rw [dyadicJordanProfile, Finsupp.ofSupportFinite_coe]
+theorem IsJordanSplitting.dyadicJordanProfile_ranks :
+    (h.dyadicJordanProfile hB hπ hπ').ranks = h.ranks := by
+  rw [dyadicJordanProfile]
 
 /-- A constituent is of type I in the profile exactly when it is not even at its own scale. -/
 @[simp]
 theorem IsJordanSplitting.mem_dyadicJordanProfile_typeI_iff {i : ℕ} :
     i ∈ (h.dyadicJordanProfile hB hπ hπ').typeI ↔ ¬(B.restrict (N i)).IsScaleEven π := by
-  simp only [dyadicJordanProfile, Finset.mem_filter, Set.Finite.mem_toFinset,
-    Function.mem_support, and_iff_right_iff_imp]
+  simp only [dyadicJordanProfile, Finset.mem_filter, Finsupp.mem_support_iff, ranks_apply,
+    and_iff_right_iff_imp]
   intro he h0
   have : Module.Free R (N i) := h.free i
   have : Module.Finite R (N i) := h.finite i
@@ -157,17 +156,6 @@ theorem IsJordanSplitting.dyadicJordanProfile_eq_of_equivalent {M' : Type*} [Add
     have : Module.Free R (N' i) := h'.free i
     rw [h.mem_dyadicJordanProfile_typeI_iff, h'.mem_dyadicJordanProfile_typeI_iff,
       h.isScaleEven_iff_of_equivalent h' hBB' (mem_nonZeroDivisors_of_ne_zero hπ) i]
-
-/-- The profile of a `π ^ i`-modular form, split as a single constituent
-(`LinearMap.BilinForm.IsModular.isJordanSplitting`), has all its rank at scale `π ^ i`. -/
-theorem IsModular.dyadicJordanProfile_ranks {i : ℕ} (hmod : B.IsModular (π ^ i)) :
-    (hmod.isJordanSplitting.dyadicJordanProfile hB hπ hπ').ranks =
-      Finsupp.single i (finrank R M) := by
-  ext j
-  rw [IsJordanSplitting.dyadicJordanProfile_ranks_apply]
-  by_cases hj : j = i
-  · rw [ite_eq_left hj, finrank_top, hj, Finsupp.single_eq_same]
-  · rw [ite_eq_right hj, finrank_bot, Finsupp.single_apply, ite_eq_right (Ne.symm hj)]
 
 /-- The profile of a `π ^ i`-modular form, split as a single constituent
 (`LinearMap.BilinForm.IsModular.isJordanSplitting`), is of type I exactly at `i`, and only when
@@ -245,7 +233,8 @@ theorem IsEven.dyadicJordanProfile_eq_unimodularTypeII {L : IntegralLattice V} (
     exact L.isPerfPair_localIntegralForm_of_isUnit_determinant 2 hdet
   rw [dyadicJordanProfile_eq hmod.isJordanSplitting]
   ext i
-  · rw [hmod.dyadicJordanProfile_ranks, Module.finrank_baseChange,
+  · rw [LinearMap.BilinForm.IsJordanSplitting.dyadicJordanProfile_ranks,
+      hmod.ranks_isJordanSplitting, Module.finrank_baseChange,
       DyadicJordanProfile.unimodularTypeII_ranks]
   · rw [hmod.mem_dyadicJordanProfile_typeI_iff, DyadicJordanProfile.unimodularTypeII_typeI]
     simpa using fun _ ↦ heven.two_dvd_localIntegralForm_apply_self
@@ -277,23 +266,20 @@ the generator has self-pairing not divisible by `2 ^ (i + 1)`. -/
 theorem dyadicJordanProfile_rankOne_two_pow_mul (i : ℕ) {u : ℤ} (hu : Odd u) :
     (rankOne (2 ^ i * u)).dyadicJordanProfile = DyadicJordanProfile.unaryTypeI i := by
   classical
-  have hu' : IsUnit (u : ℤ_[2]) := PadicInt.isUnit_intCast_iff.mpr fun h ↦
+  have hu2 : ¬((2 : ℕ) : ℤ) ∣ u := fun h ↦
     Int.not_even_iff_odd.mpr hu (even_iff_two_dvd.mpr (by exact_mod_cast h))
+  have hu' : IsUnit (u : ℤ_[2]) := PadicInt.isUnit_intCast_iff.mpr hu2
   let L := rankOne (2 ^ i * u)
   let b := (Module.finBasisOfFinrankEq ℤ L (finrank_rankOne _)).baseChange ℤ_[2]
-  have hdet : ((L.localIntegralForm 2).toMatrix b).det = 2 ^ i * u := by
-    rw [L.det_toMatrix_localIntegralForm, rankOne_determinant, Int.cast_mul, Int.cast_pow,
-      Int.cast_ofNat]
-  have hb : L.localIntegralForm 2 (b 0) (b 0) = 2 ^ i * u := by
-    rwa [Matrix.det_unique, LinearMap.BilinForm.toMatrix_apply] at hdet
-  have hb' (j k : Fin 1) :
-      L.localIntegralForm 2 (b j) (b k) = 2 ^ i * Matrix.of (fun _ _ ↦ (u : ℤ_[2])) j k := by
-    rw [Subsingleton.elim j 0, Subsingleton.elim k 0, hb, Matrix.of_apply]
-  have hmod : (L.localIntegralForm 2).IsModular (2 ^ i) :=
-    b.isModular_of_isUnit_det hb' (by simpa using hu')
+  have hb (j k : Fin 1) : L.localIntegralForm 2 (b j) (b k) = 2 ^ i * u := by
+    rw [L.localIntegralForm_baseChange_apply_of_unique, rankOne_determinant, Int.cast_mul,
+      Int.cast_pow, Int.cast_ofNat]
+  have hmod : (L.localIntegralForm 2).IsModular (2 ^ i) := by
+    simpa only [Nat.cast_ofNat] using isModular_localIntegralForm_rankOne_pow_mul 2 i hu2
   rw [dyadicJordanProfile_eq hmod.isJordanSplitting]
   ext j
-  · rw [hmod.dyadicJordanProfile_ranks, Module.finrank_baseChange, finrank_rankOne,
+  · rw [LinearMap.BilinForm.IsJordanSplitting.dyadicJordanProfile_ranks,
+      hmod.ranks_isJordanSplitting, Module.finrank_baseChange, finrank_rankOne,
       DyadicJordanProfile.unaryTypeI_ranks]
   · rw [hmod.mem_dyadicJordanProfile_typeI_iff, DyadicJordanProfile.unaryTypeI_typeI,
       Finset.mem_singleton, and_iff_left_iff_imp]

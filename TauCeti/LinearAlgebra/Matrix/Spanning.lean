@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.PrincipalIdealDomain
 
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Data.Matrix.Basis
+import TauCeti.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
 
 /-!
@@ -26,7 +27,8 @@ over a local ring.
   If the mixed powers of two matrices span, a power of one of them is scalar exactly when it
   commutes with the other.
 * Spanning survives every ring homomorphism `f : R →+* S`: the entrywise images span `M_n(S)`,
-  because the image of `M_n(R)` contains the matrix units.
+  because the image of `M_n(R)` contains the matrix units. Along a field extension `K / k` it is
+  also reflected: a family over `k` spans `M_n(k)` exactly when it spans `M_n(K)`.
 * Let `f : O →+* L` be injective, with `O` a Bézout domain. If `a ∈ GL_n(L)` conjugates a
   spanning family of `M_n(O)` into `M_n(O)`, then `a` is a unit of `L` times an element of
   `GL_n(O)`. Conjugating the matrix units shows that every product of an entry of `a⁻¹` and an
@@ -53,6 +55,10 @@ the maximal ideal `𝔪` (`Matrix.mem_ideal_smul_top_iff`).
 * `Matrix.pow_mem_range_scalar_iff_of_mul_eq_mul_pow`: under the conjugation relation
   `A * B = B * A ^ q`, a power `B ^ k` is scalar exactly when `A ^ (q ^ k) = A`.
 * `Matrix.span_range_map_eq_top`: the image of a spanning family under a ring homomorphism spans.
+* `Matrix.span_range_eq_top_iff_span_range_uncurry`: a family of matrices spans exactly when
+  the vectors of their entries span the coordinate space.
+* `Matrix.span_range_map_algebraMap_eq_top_iff`: along a field extension, spanning is preserved
+  and reflected.
 * `Matrix.GeneralLinearGroup.inv_mul_map_mul_mem_range_of_span_eq_top`: if `a` conjugates a
   spanning family into `M_n(O)`, it conjugates every matrix over `O` into `M_n(O)`.
 * `Matrix.GeneralLinearGroup.inv_apply_mul_apply_mem_range_of_span_eq_top`: if `a` conjugates a
@@ -139,6 +145,33 @@ theorem span_range_map_eq_top [Finite n] {S : Type*} [CommSemiring R] [CommSemir
   rw [matrix_eq_sum_single y]
   refine sum_mem fun i _ ↦ sum_mem fun j _ ↦ ?_
   simpa [map_single, smul_single] using P.smul_mem (y i j) (hmap (single i j 1))
+
+/-- A family of matrices spans `M_n(L)` exactly when the vectors of their entries, indexed by
+`n × n`, span the coordinate space. -/
+theorem span_range_eq_top_iff_span_range_uncurry {L : Type*} [Semiring L]
+    (w : ι → Matrix n n L) :
+    span L (Set.range w) = ⊤ ↔ span L (Set.range fun i (ij : n × n) ↦ w i ij.1 ij.2) = ⊤ := by
+  let e : Matrix n n L ≃ₗ[L] (n × n → L) :=
+    (ofLinearEquiv L).symm.trans (LinearEquiv.curry L L n n).symm
+  have he : (Set.range fun i (ij : n × n) ↦ w i ij.1 ij.2) =
+      (e : Matrix n n L →ₗ[L] n × n → L) '' Set.range w := by
+    rw [← Set.range_comp]
+    refine congrArg Set.range (funext fun i ↦ funext fun ij ↦ ?_)
+    simp [e, LinearEquiv.coe_curry_symm, Function.uncurry_def]
+  rw [he, span_image, Submodule.map_eq_top_iff]
+
+/-- **Spanning is reflected by a field extension.** For a field extension `K / k`, a family
+`v i` of matrices over `k` spans `M_n(k)` exactly when the matrices `(v i).map (algebraMap k K)`
+span `M_n(K)`. -/
+@[simp]
+theorem span_range_map_algebraMap_eq_top_iff [Finite n] {k K : Type*} [Field k] [Field K]
+    [Algebra k K] {v : ι → Matrix n n k} :
+    span K (Set.range fun i ↦ (v i).map (algebraMap k K)) = ⊤ ↔ span k (Set.range v) = ⊤ := by
+  refine ⟨fun h ↦ ?_, span_range_map_eq_top (algebraMap k K)⟩
+  -- On vectors of entries, spanning descends from `K` to `k`.
+  rw [span_range_eq_top_iff_span_range_uncurry] at h ⊢
+  simpa using TauCeti.span_range_algebraMap_comp_eq_top_of_span_eq_top (A := k) (k := K) (K := k)
+    (v := fun i (ij : n × n) ↦ v i ij.1 ij.2) h
 
 end Matrix
 

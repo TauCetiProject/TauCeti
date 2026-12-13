@@ -11,11 +11,11 @@ public import TauCeti.Algebra.Homology.Monoidal.Tensor.Identity
 /-!
 # The canonical derived tensor comparison for the identity functor
 
-For the structural cochain comparison `TauCeti.identityCochainComparison.inv`, the canonical
+For the structural cochain comparison `TauCeti.cochainTensorIdIso.hom`, the canonical
 comparison for the identity functor equals the structural comparison induced by
 `mapDerivedCategoryIdIso`. In particular, for this choice of cochain comparison it is invertible
 without any chosen resolution.
-Both the cochain and derived structural comparisons specialize
+Both the cochain and derived structural isomorphisms specialize
 `Functor.bifunctorCompIsoOfIsoId`.
 
 The identity law adapts the counit-naturality argument in
@@ -45,39 +45,40 @@ variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPre
 
 namespace TauCeti
 
-/-- The structural identity comparison on the derived tensor bifunctor. -/
-def identityDerivedComparison : derivedTensorOfMap (𝟭 C) ≅ mapDerivedTensor (𝟭 C) :=
+/-- The structural identity isomorphism on the derived tensor bifunctor, oriented like
+`Functor.mapDerivedTensorComparison`. -/
+def derivedTensorIdIso : derivedTensorOfMap (𝟭 C) ≅ mapDerivedTensor (𝟭 C) :=
   (TauCeti.derivedTensor C).bifunctorCompIsoOfIsoId (mapDerivedCategoryIdIso C)
 
-/-- Component formula for the structural identity comparison on derived tensors. -/
+/-- Component formula for the structural identity isomorphism on derived tensors. -/
 @[simp]
-lemma identityDerivedComparison_hom_app_app (X Y : DerivedCategory C) :
-    ((identityDerivedComparison (C := C)).hom.app X).app Y =
+lemma derivedTensorIdIso_hom_app_app (X Y : DerivedCategory C) :
+    ((derivedTensorIdIso (C := C)).hom.app X).app Y =
       ((derivedTensor C).map ((mapDerivedCategoryIdIso C).hom.app X)).app _ ≫
         ((derivedTensor C).obj X).map ((mapDerivedCategoryIdIso C).hom.app Y) ≫
         (mapDerivedCategoryIdIso C).inv.app (((derivedTensor C).obj X).obj Y) := by
-  simp [identityDerivedComparison]
+  simp [derivedTensorIdIso]
 
-/-- Component formula for the inverse structural identity comparison on derived tensors. -/
+/-- Component formula for the inverse structural identity isomorphism on derived tensors. -/
 @[simp]
-lemma identityDerivedComparison_inv_app_app (X Y : DerivedCategory C) :
-    ((identityDerivedComparison (C := C)).inv.app X).app Y =
+lemma derivedTensorIdIso_inv_app_app (X Y : DerivedCategory C) :
+    ((derivedTensorIdIso (C := C)).inv.app X).app Y =
       (mapDerivedCategoryIdIso C).hom.app (((derivedTensor C).obj X).obj Y) ≫
         ((derivedTensor C).obj X).map ((mapDerivedCategoryIdIso C).inv.app Y) ≫
         ((derivedTensor C).map ((mapDerivedCategoryIdIso C).inv.app X)).app _ := by
-  simp [identityDerivedComparison]
+  simp [derivedTensorIdIso]
 
 end TauCeti
 
 namespace CategoryTheory.Functor
 
 /-- The canonical comparison for the identity functor and the structural cochain comparison
-`TauCeti.identityCochainComparison.inv` is the structural identity comparison on the derived
+`TauCeti.cochainTensorIdIso.hom` is the structural identity isomorphism on the derived
 category. -/
 @[simp]
 lemma mapDerivedTensorComparison_id :
-    (𝟭 C).mapDerivedTensorComparison (TauCeti.identityCochainComparison (C := C)).inv =
-      (TauCeti.identityDerivedComparison (C := C)).hom := by
+    (𝟭 C).mapDerivedTensorComparison (TauCeti.cochainTensorIdIso (C := C)).hom =
+      (TauCeti.derivedTensorIdIso (C := C)).hom := by
   symm
   apply mapDerivedTensorComparison_unique
   intro K L
@@ -98,15 +99,15 @@ lemma mapDerivedTensorComparison_id :
   dsimp only [T, ε, e] at h₁ h₂
   rw [← cancel_mono ((mapDerivedCategoryIdIso C).hom.app
     (DerivedCategory.Q.obj (K ⊗ L)))]
-  simp only [TauCeti.identityDerivedComparison_hom_app_app, Category.assoc]
+  simp only [TauCeti.derivedTensorIdIso_hom_app_app, Category.assoc]
   rw [h₁]
   simp [Category.assoc, derivedTensorOfMapToCochain_app_app, mapDerivedCategoryIdIso_hom_app,
-    TauCeti.identityCochainComparison_inv_app_app, ← NatTrans.naturality_assoc, h₂]
+    TauCeti.cochainTensorIdIso_hom_app_app, ← NatTrans.naturality_assoc, h₂]
 
 /-- The canonical comparison for the identity functor and the structural cochain comparison
-`TauCeti.identityCochainComparison.inv` is invertible on the entire derived category. -/
+`TauCeti.cochainTensorIdIso.hom` is invertible on the entire derived category. -/
 instance isIso_mapDerivedTensorComparison_id : IsIso ((𝟭 C).mapDerivedTensorComparison
-    (TauCeti.identityCochainComparison (C := C)).inv) := by
+    (TauCeti.cochainTensorIdIso (C := C)).hom) := by
   rw [mapDerivedTensorComparison_id]
   infer_instance
 

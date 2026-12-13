@@ -10,6 +10,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Corner
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
+import TauCeti.Geometry.Manifold.Riemannian.Restriction.Distance
 import Mathlib.Analysis.Normed.Module.Ray
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Topology.MetricSpace.Length
@@ -36,6 +37,8 @@ and, through `expDomain_eq_univ_of_completeSpace`, that a complete Riemannian ma
 
 In the namespace `TauCeti.Manifold`:
 
+* `exists_contMDiff_norm_curveVelocity_eq_edist_toReal_div`: finite-distance points of a complete
+  Riemannian extended metric space are joined by a `C²` constant-speed curve.
 * `exists_riemannianExp_eq_and_norm_eq_dist_of_ball_subset_expDomain`: **if `exp_p` is defined on
   the tangent ball of radius `R`, every point `q` with `dist p q < R` is `exp_p v` for a tangent
   vector `v` with `‖v‖ = dist p q`.**
@@ -63,6 +66,8 @@ In the namespace `TauCeti.Manifold`:
   from assertion (a) to assertion (f), and the implications (a) ⇒ (b) and (c) ⇒ (b).
 * J. M. Lee, *Introduction to Riemannian Manifolds*, Springer, 2018, Ch. 6, Lemma 6.18 and
   Thm. 6.19.
+* [LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions) and
+  [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture).
 -/
 
 public section
@@ -256,6 +261,40 @@ theorem exists_isGeodesicCurve_norm_curveVelocity_eq_dist_div [CompleteSpace M]
   rw [curveVelocity_comp hzd (hη₂.mdifferentiable (by norm_num) (z t)),
     norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hd,
     norm_curveVelocity_maximalGeodesic (hinter ▸ mem_univ (z t)), hnorm, div_eq_inv_mul]
+
+section ExtendedMetric
+
+variable {N : Type*} [EMetricSpace N] [ChartedSpace H N] [IsManifold I ∞ N]
+  [RiemannianBundle (fun x : N ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : N ↦ TangentSpace I x)]
+  [IsRiemannianManifold I N] [CompleteSpace N]
+  {a b : ℝ} {x y : N}
+
+/-- Points at finite distance in a complete Riemannian extended metric space are joined by a
+`C²` curve with constant speed equal to their distance divided by the elapsed time. -/
+theorem exists_contMDiff_norm_curveVelocity_eq_edist_toReal_div
+    (hab : a < b) (hpq : edist x y < ⊤) :
+    ∃ α : ℝ → N, α a = x ∧ α b = y ∧ ContMDiff 𝓘(ℝ) I 2 α ∧
+      ∀ s : ℝ, ‖curveVelocity I α s‖ = (edist x y).toReal / (b - a) := by
+  let U := TauCeti.eballTopOpens x
+  let p' : U := ⟨x, Metric.mem_eball_self ENNReal.zero_lt_top⟩
+  let q' : U := ⟨y, Metric.mem_eball'.2 hpq⟩
+  obtain ⟨β, -, hβ, hβa, hβb, hn⟩ :=
+    exists_isGeodesicCurve_norm_curveVelocity_eq_dist_div (I := I) (M := U) hab p' q'
+  refine ⟨Subtype.val ∘ β, congrArg Subtype.val hβa, congrArg Subtype.val hβb,
+    contMDiff_subtypeVal.comp hβ, ?_⟩
+  intro s
+  have hval : MDifferentiableAt I I (Subtype.val : U → N) (β s) :=
+    (contMDiff_subtypeVal (I := I) (n := 1) (β s)).mdifferentiableAt one_ne_zero
+  rw [curveVelocity_map hval (hβ.mdifferentiable (by norm_num) s), mfderiv_subtype_val,
+    ContinuousLinearEquiv.coe_coe]
+  calc
+    _ = ‖curveVelocity I β s‖ := (norm_tangentSpace_open U (β s) (curveVelocity I β s)).symm
+    _ = (edist x y).toReal / (b - a) := by
+      rw [hn s, dist_edist, Subtype.edist_eq p' q']
+
+
+end ExtendedMetric
 
 /-- **Exponential images of tangent balls are metric balls.**  If the exponential map at `p` is
 defined on the open tangent ball of radius `R`, it maps that ball onto the open metric ball of

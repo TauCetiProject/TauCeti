@@ -7,12 +7,14 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Extension
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 
 /-!
 # Galois descent for ideles
 
 For an extension of number fields `L/K`, the extension map of ideles `I_K → I_L` is injective
-(`ideleExtension_injective`). When `L/K` is Galois, its image is the set of ideles of `L` fixed by
+(`ideleExtension_injective`), and its image is fixed by every automorphism of `L/K`
+(`smul_ideleExtension`). When `L/K` is Galois, its image is the set of ideles of `L` fixed by
 `Gal(L/K)` (`mem_range_ideleExtension_iff`):
 
 ```text
@@ -26,6 +28,8 @@ Both are the corresponding statements for adeles (`adeleExtension_injective`,
 
 * `TauCeti.GlobalNumberFields.ideleExtension_injective`: the extension map of ideles is
   injective.
+* `TauCeti.GlobalNumberFields.smul_ideleExtension`: the ideles extended from `K` are fixed by
+  every automorphism of `L/K`.
 * `TauCeti.GlobalNumberFields.mem_range_ideleExtension_iff`: for `L/K` Galois, an idele of `L`
   is extended from `K` exactly when it is fixed by `Gal(L/K)`.
 * `TauCeti.GlobalNumberFields.ideleClassExtension_bijective`: when `algebraMap K L` is
@@ -41,6 +45,7 @@ public section
 noncomputable section
 
 open NumberField
+open scoped AdeleGaloisAction
 
 namespace TauCeti.GlobalNumberFields
 
@@ -50,6 +55,14 @@ variable (K L : Type*) [Field K] [NumberField K] [Field L] [NumberField L] [Alge
 theorem ideleExtension_injective : Function.Injective (ideleExtension K L) := fun a b h ↦
   Units.ext <| adeleExtension_injective K L <| by
     rw [← coe_ideleExtension, ← coe_ideleExtension, h]
+
+variable {K L} in
+/-- **Ideles extended from `K` are fixed by `Aut(L/K)`**: `σ • x = x` for an idele `x` of `K`,
+extended to `L`, and an automorphism `σ` of `L/K`. -/
+@[simp]
+theorem smul_ideleExtension (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 K) K) :
+    σ • ideleExtension K L x = ideleExtension K L x :=
+  Units.ext <| by rw [coe_idele_smul, coe_ideleExtension, adeleGaloisAction_adeleExtension]
 
 /-- **Galois descent for ideles**: for a Galois extension `L/K`, an idele of `L` is extended from
 an idele of `K` exactly when it is fixed by every element of `Gal(L/K)`. -/

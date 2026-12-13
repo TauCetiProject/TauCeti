@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -27,6 +31,13 @@ on the entries of `y`.
   if and only if `1, y, …, y ^ (m - 1)` are.
 * `Matrix.forall_powMinor_eq_zero_iff`: over an integral domain, all minors `powMinor y m a`
   vanish if and only if `1, y, …, y ^ (m - 1)` are linearly dependent.
+* `Matrix.powMinor_eq_zero_of_aeval_eq_zero`: over an integral domain, a nonzero polynomial of
+  degree less than `m` with root `y` makes every `powMinor y m a` vanish.
+* `Matrix.charpoly_eq_of_aeval_eq_zero_of_powMinor_ne_zero`: over an integral domain, a monic
+  polynomial of degree `Fintype.card N` with root `y` is `y.charpoly` as soon as one minor
+  `powMinor y (Fintype.card N) a` is nonzero.
+* `Matrix.not_injective_comp_of_forall_powMinor_diagonal_eq_zero`: over an integral domain, if
+  all minors `powMinor (diagonal d) m a` vanish, then `d` takes fewer than `m` distinct values.
 
 ## Provenance
 
@@ -36,6 +47,16 @@ on the entries of `y`.
 between minors and linear dependence uses `New.det_eval_eq_zero_iff_not_linearIndependent` over a
 field there; here it uses `Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero` over an
 integral domain.
+
+`Matrix.powMinor_eq_zero_of_aeval_eq_zero`,
+`Matrix.charpoly_eq_of_aeval_eq_zero_of_powMinor_ne_zero` and
+`Matrix.not_injective_comp_of_forall_powMinor_diagonal_eq_zero` are ported from the community
+Riemann Hypothesis repository (<https://github.com/leanprover-community/riemann-hypothesis> at
+commit `bc0e48a9c6`, Apache 2.0, descended from `grh-lean`), file
+`src/Lib/GaloisRep/KillingPolynomials.lean` (`New.powMinor_eq_zero_of_aeval_eq_zero`,
+`New.charpoly_eq_of_powMinor_ne_zero`, `New.exists_eq_of_powMinor_diagonal_eq_zero`). There they
+are stated for the image of a matrix under an algebra map between fields, and the last one for
+diagonal matrices of Laurent monomials.
 -/
 
 public section
@@ -124,5 +145,50 @@ theorem forall_powMinor_eq_zero_iff [IsDomain R] {y : Matrix N N R} {m : ℕ} :
   · obtain ⟨i, j, hij, hne⟩ : ∃ i j, a i = a j ∧ i ≠ j := by
       simpa [Function.Injective] using ha
     exact det_zero_of_column_eq hne fun k ↦ by simp [hij]
+
+
+/-- Over an integral domain, if a nonzero polynomial `p` of degree less than `m` has the matrix `y`
+as a root, then every minor `powMinor y m a` vanishes. -/
+theorem powMinor_eq_zero_of_aeval_eq_zero [IsDomain R] {y : Matrix N N R} {p : Polynomial R}
+    {m : ℕ} (hp : p ≠ 0) (h_root : Polynomial.aeval y p = 0) (h_deg : p.natDegree < m)
+    (a : Fin m → N × N) : y.powMinor m a = 0 := by
+  have h_sum : ∑ i : Fin m, p.coeff i • y ^ (i : ℕ) = 0 := by
+    have h_range := Polynomial.aeval_eq_sum_range' h_deg y
+    rw [h_root] at h_range
+    rw [h_range, Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ p.coeff i • y ^ i) m]
+  have h_coeff : p.coeff (⟨p.natDegree, h_deg⟩ : Fin m) ≠ 0 := by
+    simpa using hp
+  have := (Fintype.not_linearIndependent_iff (R := R) (v := fun j : Fin m ↦ y ^ (j : ℕ))).mpr
+    ⟨fun i ↦ p.coeff i, h_sum, _, h_coeff⟩
+  exact forall_powMinor_eq_zero_iff.mpr this a
+
+/-- Over an integral domain, a monic polynomial `P` of degree `Fintype.card N` with the matrix `y`
+as a root is the characteristic polynomial of `y`, provided some minor
+`powMinor y (Fintype.card N) a` is nonzero. -/
+theorem charpoly_eq_of_aeval_eq_zero_of_powMinor_ne_zero [IsDomain R] {y : Matrix N N R}
+    {P : Polynomial R} (hP : P.IsMonicOfDegree (Fintype.card N))
+    (h_root : Polynomial.aeval y P = 0) {a : Fin (Fintype.card N) → N × N}
+    (h_minor : y.powMinor (Fintype.card N) a ≠ 0) : y.charpoly = P := by
+  have h_char : y.charpoly.IsMonicOfDegree (Fintype.card N) :=
+    ⟨y.charpoly_natDegree_eq_dim, y.charpoly_monic⟩
+  rcases eq_or_ne (Fintype.card N) 0 with h_zero | h_ne
+  · rw [h_zero, Polynomial.isMonicOfDegree_zero_iff] at h_char hP
+    rw [h_char, hP]
+  by_contra hne
+  have h_sub_root : Polynomial.aeval y (y.charpoly - P) = 0 := by
+    rw [map_sub, aeval_self_charpoly, h_root, sub_zero]
+  exact h_minor (powMinor_eq_zero_of_aeval_eq_zero (sub_ne_zero.mpr hne) h_sub_root
+    (h_char.natDegree_sub_lt h_ne hP) a)
+
+/-- Over an integral domain, if every minor `powMinor (diagonal d) m a` vanishes, then `d` takes
+fewer than `m` distinct values: no family `j : Fin m → N` has `d ∘ j` injective. -/
+theorem not_injective_comp_of_forall_powMinor_diagonal_eq_zero [IsDomain R] {d : N → R} {m : ℕ}
+    (h : ∀ a : Fin m → N × N, (diagonal d).powMinor m a = 0) (j : Fin m → N) :
+    ¬Function.Injective (d ∘ j) := by
+  rw [← det_vandermonde_ne_zero_iff, not_not, ← det_transpose, ← h fun i ↦ (j i, j i),
+    powMinor_def]
+  congr 1
+  ext r i
+  simp [diagonal_pow, vandermonde_apply]
 
 end Matrix

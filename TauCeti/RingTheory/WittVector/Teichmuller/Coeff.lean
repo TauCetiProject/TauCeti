@@ -31,6 +31,8 @@ valuations on `A_inf = W(𝒪_F)`.
 * `WittVector.pow_dvd_sub_sum_teichmullerCoeff` : the Teichmüller expansion modulo `p ^ (n + 1)`.
 * `WittVector.exists_eq_sum_teichmullerCoeff_add_pow_mul` : the splitting
   `x = ∑_{i < m} [xᵢ] pⁱ + pᵐ b` of the Teichmüller expansion.
+* `WittVector.exists_eq_teichmuller_add_natCast_mul` : the splitting `x = [x₀] + p s`, where `s`
+  has Teichmüller coordinates `sₙ = xₙ₊₁`.
 * `WittVector.teichmullerCoeff_sum_teichmuller_mul_pow` : the Teichmüller coordinates of a finite
   Teichmüller sum `∑_{j ∈ s} [aⱼ] pʲ` are the `aᵢ` for `i ∈ s`, and vanish off `s`.
 * `WittVector.pow_dvd_sub_iff_forall_teichmullerCoeff_eq` : two Witt vectors are congruent
@@ -148,6 +150,24 @@ theorem exists_eq_sum_teichmullerCoeff_add_pow_mul (x : 𝕎 R) (m : ℕ) :
   | succ n =>
     obtain ⟨b, hb⟩ := pow_dvd_sub_sum_teichmullerCoeff x n
     exact ⟨b, by rw [Nat.range_succ_eq_Iic, ← hb, add_sub_cancel]⟩
+
+/-- Splitting off the zeroth Teichmüller coordinate: `x = [x₀] + p s`, where the Teichmüller
+coordinates of `s` are those of `x` shifted down by one, `sₙ = xₙ₊₁`. -/
+theorem exists_eq_teichmuller_add_natCast_mul (x : 𝕎 R) :
+    ∃ s : 𝕎 R, x = teichmuller p (x.teichmullerCoeff 0) + p * s ∧
+      ∀ n, s.teichmullerCoeff n = x.teichmullerCoeff (n + 1) := by
+  obtain ⟨s, hs⟩ := exists_eq_sum_teichmullerCoeff_add_pow_mul x 1
+  simp only [Finset.range_one, Finset.sum_singleton, pow_zero, mul_one, pow_one] at hs
+  refine ⟨s, hs, fun n ↦ ?_⟩
+  -- the Witt coordinates of `[x₀]` and of `p s` have disjoint supports
+  have hcoeff : x.coeff (n + 1) = s.coeff n ^ p := by
+    rw [hs, coeff_add_of_disjoint, teichmuller_coeff_pos p _ _ n.succ_pos, zero_add, mul_comm,
+      mul_charP_coeff_succ]
+    rintro (_ | k)
+    · exact .inr (by simpa [mul_comm] using mul_pow_charP_coeff_zero s (m := 0) (n := 1) one_pos)
+    · exact .inl (teichmuller_coeff_pos p _ _ k.succ_pos)
+  refine (teichmullerCoeff_eq_iff.mpr ?_).symm
+  rw [hcoeff, ← teichmullerCoeff_pow, ← pow_mul, ← pow_succ]
 
 /-- Two Witt vectors are congruent modulo `p ^ (n + 1)` exactly when their first `n + 1`
 Teichmüller coordinates agree. -/

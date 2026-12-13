@@ -11,6 +11,7 @@ import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
 import TauCeti.Dynamics.Ergodic.EmpiricalMeasure
 import TauCeti.Dynamics.Ergodic.RotationUniquelyErgodic
 import TauCeti.Dynamics.Ergodic.UniquelyErgodic
+import TauCeti.Dynamics.Rotation.Orbit
 
 /-!
 # Empirical measures of circle rotations
@@ -22,6 +23,12 @@ of a finite segment of a circle rotation with `MeasureTheory.empiricalMeasure`, 
 `TauCeti.Rotation.tendsto_empiricalMeasure_nsmul` uses that identity and
 `TauCeti.UniquelyErgodic.tendstoUniformly_birkhoffAverage` to prove equidistribution for
 infinite-order rotations at any positive period.
+
+`TauCeti.Rotation.tendsto_empiricalMeasure_nsmul_iff` adds the converse: a point of finite order
+has a finite orbit, which is not dense, while a weak limit of empirical measures that charges
+every nonempty open set forces a dense orbit
+(`TauCeti.Probability.denseRange_of_tendsto_empiricalMeasure`). So the orbit of a point is
+equidistributed exactly when the point has infinite order.
 -/
 
 public section
@@ -65,5 +72,20 @@ theorem tendsto_empiricalMeasure_nsmul {T : ℝ} [Fact (0 < T)] {a : AddCircle T
     simpa only [zero_add] using AddCircle.empiricalMeasure_add_nsmul_eq_empiricalMeasure_add 0 a n
   rw [horbit, integral_empiricalMeasure_eq_birkhoffAverage_real]
   simp only [Function.comp_apply, BoundedContinuousFunction.coe_toContinuousMap]
+
+/-- **Weyl's equidistribution theorem on a circle of any period, with its converse.** The
+empirical measures of the nonnegative multiples of a point `a` of `AddCircle T` converge weakly to
+the normalized Haar measure exactly when `a` has infinite additive order. -/
+theorem tendsto_empiricalMeasure_nsmul_iff {T : ℝ} [Fact (0 < T)] {a : AddCircle T} :
+    Tendsto (Probability.empiricalMeasure (fun n : ℕ ↦ n • a)) atTop
+        (𝓝 (AddCircle.haarAddCircle (T := T)).toProbabilityMeasure) ↔
+      addOrderOf a = 0 := by
+  refine ⟨fun h ↦ ?_, tendsto_empiricalMeasure_nsmul⟩
+  -- The Haar probability measure charges every nonempty open set.
+  have : ((AddCircle.haarAddCircle (T := T)).toProbabilityMeasure :
+      Measure (AddCircle T)).IsOpenPosMeasure := by
+    rw [Measure.coe_toProbabilityMeasure]
+    infer_instance
+  exact AddCircle.denseRange_nsmul_iff.1 (Probability.denseRange_of_tendsto_empiricalMeasure h)
 
 end TauCeti.Rotation

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Divisors
-public import TauCeti.AlgebraicGeometry.RationalPoint.Finite
+public import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
 public import TauCeti.AlgebraicGeometry.RationalPoint.Frobenius
 import TauCeti.AlgebraicGeometry.RationalPoint.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint

@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.Algebra.Module.Submodule.Pointwise
+import Mathlib.LinearAlgebra.Dimension.Free
 
 /-!
 # Homothety classes of lattices and their adjacency graph
@@ -24,7 +25,8 @@ acting on the full lattices `TauCeti.fullLattices O K V`.
 
 A `K`-linear automorphism `g` of `V` moves full lattices to full lattices and commutes with
 homotheties, so the group `V ≃ₗ[K] V` acts on lattice classes by `g [L] = [g L]`. A scalar
-automorphism fixes every class, so this action factors through the projective linear group.
+automorphism fixes every class, so this action factors through the projective linear group. Over a
+principal ideal domain full lattices are free of rank `dim V`, so the action is transitive.
 
 Now let `O` be a discrete valuation ring with fraction field `K` and maximal ideal `𝔪`. Two classes
 are *adjacent* when they have representatives `L` and `M` with `𝔪 L ⊊ M ⊊ L`; for a uniformizer
@@ -59,6 +61,8 @@ a tree, regular of degree `q + 1` when the residue field has `q` elements (*Tree
   are homothetic.
 * `TauCeti.LatticeClass.smul_mk`: a linear automorphism acts on classes through representatives.
 * `TauCeti.LatticeClass.smulOfUnit_smul`: scalar automorphisms act trivially.
+* `MulAction.IsPretransitive (V ≃ₗ[K] V) (LatticeClass O K V)`: over a principal ideal domain,
+  linear automorphisms act transitively on lattice classes.
 * `TauCeti.LatticeClass.graph_adj_mk_iff`: adjacency of two classes, read on a fixed
   representative of the first one.
 * `TauCeti.LatticeClass.graph_adj_smul_iff`: linear automorphisms preserve adjacency.
@@ -110,11 +114,34 @@ theorem fullLattices.val_linearEquiv_smul (g : V ≃ₗ[K] V) (L : fullLattices 
     ((g • L : fullLattices O K V) : Submodule O V) = g • (L : Submodule O V) :=
   (rfl)
 
+/-- The translate of a full lattice by a linear automorphism `g` is its image under `g`. -/
+theorem fullLattices.val_linearEquiv_smul_eq_map (g : V ≃ₗ[K] V) (L : fullLattices O K V) :
+    ((g • L : fullLattices O K V) : Submodule O V) =
+      (L : Submodule O V).map ((g : V →ₗ[K] V).restrictScalars O) :=
+  -- The pointwise action of `g` on submodules (`Submodule.pointwise_smul_def`) is by definition the
+  -- image under the action map `x ↦ g x`, which is `g` read as an `O`-linear map.
+  Submodule.ext fun _ => Iff.rfl
+
 instance : SMulCommClass Kˣ (V ≃ₗ[K] V) (fullLattices O K V) :=
   ⟨fun a g L => Subtype.ext (smul_comm a g (L : Submodule O V))⟩
 
 instance : SMulCommClass (V ≃ₗ[K] V) Kˣ (fullLattices O K V) :=
   SMulCommClass.symm _ _ _
+
+/-- Over a principal ideal domain, linear automorphisms act transitively on full lattices: two
+full lattices are free of the same rank `dim V`, and an isomorphism between them extends to `V`. -/
+instance [IsDomain O] [IsPrincipalIdealRing O] [IsFractionRing O K] :
+    MulAction.IsPretransitive (V ≃ₗ[K] V) (fullLattices O K V) where
+  exists_smul_eq L M := by
+    have := Submodule.IsLattice.free K (L : Submodule O V)
+    have := Submodule.IsLattice.finite K (L : Submodule O V)
+    have := Submodule.IsLattice.free K (M : Submodule O V)
+    have := Submodule.IsLattice.finite K (M : Submodule O V)
+    let e := LinearEquiv.ofFinrankEq (L : Submodule O V) (M : Submodule O V) (by
+      rw [Submodule.IsFullLattice.finrank_eq K, Submodule.IsFullLattice.finrank_eq K])
+    refine ⟨LinearEquiv.extendOfIsFullLattice (K := K) e, Subtype.ext ?_⟩
+    rw [fullLattices.val_linearEquiv_smul_eq_map]
+    exact LinearEquiv.extendOfIsFullLattice_map e
 
 end FullLattices
 
@@ -173,6 +200,15 @@ theorem smul_mk (g : V ≃ₗ[K] V) (L : fullLattices O K V) : g • mk L = mk (
 instance : MulAction (V ≃ₗ[K] V) (LatticeClass O K V) where
   one_smul x := ind (fun L => by rw [smul_mk, one_smul]) x
   mul_smul g h x := ind (fun L => by rw [smul_mk, smul_mk, smul_mk, mul_smul]) x
+
+/-- Over a principal ideal domain, linear automorphisms act transitively on lattice classes. -/
+instance [IsDomain O] [IsPrincipalIdealRing O] [IsFractionRing O K] :
+    MulAction.IsPretransitive (V ≃ₗ[K] V) (LatticeClass O K V) where
+  exists_smul_eq x y := by
+    induction x using ind with | h L => ?_
+    induction y using ind with | h M => ?_
+    obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq (V ≃ₗ[K] V) L M
+    exact ⟨g, smul_mk g L⟩
 
 /-- A scalar automorphism fixes every lattice class: the action of `V ≃ₗ[K] V` factors through the
 projective linear group. -/

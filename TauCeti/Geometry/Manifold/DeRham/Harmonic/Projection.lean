@@ -47,6 +47,8 @@ of the Hodge theorem in these degrees, is proved through the Poisson equation `�
 * `TauCeti.integral_alternatingFormInner_sub_harmonicProjection_eq_zero`,
   `TauCeti.harmonicProjection_eq_iff`: `H φ` is the harmonic form with `φ - H φ` orthogonal to the
   harmonic forms.
+* `TauCeti.harmonicProjection_eq_harmonicProjection_iff`: two forms have the same harmonic
+  projection exactly when they have the same pairing with every harmonic form.
 * `TauCeti.integral_alternatingFormInner_harmonicProjection_left_eq_right`: it is symmetric.
 * `TauCeti.harmonicProjection_mextDerivₗ`, `TauCeti.harmonicProjection_codifferential`,
   `TauCeti.harmonicProjection_hodgeLaplacian`: it kills exact and coexact forms, and so the image
@@ -228,6 +230,21 @@ theorem harmonicProjection_eq_zero_iff {φ : SmoothForm 𝓘(ℝ, CoordinateSpac
         ∫ x, alternatingFormInner (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) (k + 1) (φ.val x)
           (θ.val x) ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M = 0 := by
   simpa using harmonicProjection_eq_iff o hkl hkl' (φ := φ) (η := 0)
+
+/-- Two smooth forms have the same harmonic projection exactly when they have the same pairing
+`∫_M ⟨·, θ⟩ dvol` with every harmonic form `θ`. -/
+theorem harmonicProjection_eq_harmonicProjection_iff
+    {φ ψ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)} :
+    harmonicProjection o hkl hkl' φ = harmonicProjection o hkl hkl' ψ ↔
+      ∀ θ ∈ harmonicForms o hkl',
+        ∫ x, alternatingFormInner (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) (k + 1) (φ.val x)
+            (θ.val x) ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M =
+          ∫ x, alternatingFormInner (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) (k + 1) (ψ.val x)
+            (θ.val x) ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M := by
+  rw [← sub_eq_zero, ← map_sub, harmonicProjection_eq_zero_iff]
+  refine forall₂_congr fun θ _ ↦ ?_
+  rw [← inner_toL2Form_ofCompactSpace, ← inner_toL2Form_ofCompactSpace,
+    ← inner_toL2Form_ofCompactSpace, toL2Form_ofCompactSpace_sub, inner_sub_left, sub_eq_zero]
 
 /-- **The harmonic projection is symmetric**: `∫_M ⟨H φ, η⟩ dvol = ∫_M ⟨φ, H η⟩ dvol`. -/
 theorem integral_alternatingFormInner_harmonicProjection_left_eq_right

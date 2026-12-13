@@ -62,6 +62,15 @@ lemma mapHomologicalComplexExtendXIso_hom {K : HomologicalComplex C c} {i : ι} 
   obtain rfl : h'.choose = i := e.injective_f (h'.choose_spec.trans h.symm)
   simp [mapHomologicalComplexExtendXIso, h']
 
+lemma mapHomologicalComplexExtendXIso_inv {K : HomologicalComplex C c} {i : ι} {i' : ι'}
+    (h : e.f i = i') :
+    (F.mapHomologicalComplexExtendXIso e K i').inv =
+      (((F.mapHomologicalComplex c).obj K).extendXIso e h).hom ≫
+        F.map (K.extendXIso e h).inv := by
+  rw [← cancel_epi (F.mapHomologicalComplexExtendXIso e K i').hom, Iso.hom_inv_id,
+    mapHomologicalComplexExtendXIso_hom F e h]
+  simp [← F.map_comp]
+
 /-- Applying `F` to the extension of a complex gives the extension of `F` applied to it. -/
 def mapHomologicalComplexExtendObjIso (K : HomologicalComplex C c) :
     (F.mapHomologicalComplex c').obj (K.extend e) ≅ ((F.mapHomologicalComplex c).obj K).extend e :=
@@ -84,6 +93,12 @@ def mapHomologicalComplexExtendObjIso (K : HomologicalComplex C c) :
 lemma mapHomologicalComplexExtendObjIso_hom_f (K : HomologicalComplex C c) (i' : ι') :
     (F.mapHomologicalComplexExtendObjIso e K).hom.f i' =
       (F.mapHomologicalComplexExtendXIso e K i').hom :=
+  (rfl)
+
+@[simp]
+lemma mapHomologicalComplexExtendObjIso_inv_f (K : HomologicalComplex C c) (i' : ι') :
+    (F.mapHomologicalComplexExtendObjIso e K).inv.f i' =
+      (F.mapHomologicalComplexExtendXIso e K i').inv :=
   (rfl)
 
 /-- The isomorphisms `F(K.extend e) ≅ F(K).extend e` are natural in `K`. -/

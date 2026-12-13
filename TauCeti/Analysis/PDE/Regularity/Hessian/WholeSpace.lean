@@ -153,10 +153,11 @@ theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_uniformContinuous
       ‖Wkp.iteratedGradient 1 u‖ ≤ C * (‖f‖ + ‖Wkp.value 2 u‖) := by
   obtain ⟨C, δ, hδ, hest⟩ :=
     exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_dist_lt_abs_sub_le (n := n) hp hp_top
-  obtain ⟨ρ, hρ, hosc⟩ := ha.exists_pos_forall_abs_sub_le (mul_pos hδ hlam)
+  obtain ⟨ρ, hρ, hosc⟩ := ha.exists_pos_forall_dist_lt (mul_pos hδ hlam)
   set M := max lam⁻¹ ((1 + Λ / lam) ^ 2 / ρ ^ 2)
   refine ⟨C * M, fun u f heq => ?_⟩
-  refine (hest hlam hρ ha.continuous.aestronglyMeasurable hA haΛ hosc u f heq).trans ?_
+  refine (hest hlam hρ ha.continuous.aestronglyMeasurable hA haΛ
+      (fun x y hxy i j => (Real.dist_eq _ _ ▸ hosc x y hxy i j).le) u f heq).trans ?_
   rw [mul_assoc]
   gcongr
   rw [div_eq_inv_mul, mul_add]

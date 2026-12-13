@@ -19,6 +19,7 @@ public import TauCeti.RingTheory.LocalRing.Residue
 import Mathlib.Algebra.Module.Shrink
 import TauCeti.Algebra.Module.Projective.Schanuel
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.LocalRing.ResidueField.Pi
 
 /-!
 # Generators of modules over a local ring
@@ -164,15 +165,13 @@ theorem span_eq_top_iff_span_image_residue_eq_top {ι : Type*} [Finite ι] {s : 
   have := Fintype.ofFinite ι
   -- Coordinatewise reduction is semilinear and onto, and carries `span R s` onto the span of the
   -- reductions (`Submodule.map_span`).
-  let F : (ι → R) →ₛₗ[_root_.IsLocalRing.residue R] (ι → _root_.IsLocalRing.ResidueField R) :=
-    { toFun := (_root_.IsLocalRing.residue R ∘ ·)
-      map_add' := fun _ _ ↦ by ext; simp
-      map_smul' := fun _ _ ↦ by ext; simp }
+  let F := _root_.IsLocalRing.residuePi R ι
   have hF : (Submodule.span R s).map F = Submodule.span (_root_.IsLocalRing.ResidueField R)
-      ((_root_.IsLocalRing.residue R ∘ ·) '' s) := Submodule.map_span F s
+      ((_root_.IsLocalRing.residue R ∘ ·) '' s) := by
+    rw [Submodule.map_span, _root_.IsLocalRing.coe_residuePi]
   refine ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩
   · rw [← hF, hs, Submodule.map_top, LinearMap.range_eq_top]
-    exact _root_.IsLocalRing.residue_surjective.comp_left
+    exact _root_.IsLocalRing.residuePi_surjective
   -- Nakayama (`IsLocalRing.map_mkQ_eq_top`): it suffices to span modulo `𝔪 • (ι → R)`, and a
   -- vector with the same reduction as one of `span R s` differs from it by a vector with
   -- coordinates in `𝔪`.
@@ -187,7 +186,7 @@ theorem span_eq_top_iff_span_image_residue_eq_top {ι : Type*} [Finite ι] {s : 
   intro i
   rw [Pi.basisFun_repr, ← _root_.IsLocalRing.residue_eq_zero_iff, Pi.sub_apply, map_sub,
     sub_eq_zero]
-  exact congrFun huv i
+  simpa only [F, _root_.IsLocalRing.residuePi_apply] using congrFun huv i
 
 variable (R M) in
 /-- **Minimal generators of a finite module over a local ring.** If `M` is a finite module over a

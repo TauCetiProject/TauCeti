@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.ConstantLoop
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ConstantLoopKernel
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.NonTorsionKernel
 public import TauCeti.AlgebraicTopology.PathComponent
 public import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 public import TauCeti.AlgebraicTopology.UniversalCover.Torus.EilenbergMacLane
+import TauCeti.Geometry.Sphere.Connected
 
 /-!
 # Checks of the kernel of the constant loops on tori, spheres and two points
@@ -38,6 +40,14 @@ these statements on examples.
   aspherical. `Ω²S³` is path connected, but `π₃(S³) ≅ ℤ` is annihilated by no power of `2`, so
   by the third case of Proposition 5.11 for `d = 2` some class in the kernel of the inclusion of
   path spaces is not killed by `2`.
+* **The kernel of `i_{S³*}` is `H₁(Ω²S³) = π₃(S³) = ℤ`.** Since `π₂(S³) = 0`, the first homology
+  of `Ω²S³` is `π₃(S³) ≅ ℤ`. Computed through Brown models of `S³` and of `𝓛₀S³` and any
+  continuation cocycle lifting the constant loops, the kernel of the direct map `i_{S³*}` in
+  degree `-1` is infinite cyclic, so `i_{S³*}` is not injective there. Such Brown models and
+  cocycles exist, so this does not hold vacuously. This is the kernel that the cotangent criterion
+  of Barraud–Damian–Humilière–Oancea compares with the kernel of the shriek map `π_{U!}` of a
+  domain `U ⊆ D*S³`; for a codisc tube around the graph of a one-form, which misses the zero
+  section, `π_{U!}` with classical coefficients is bijective (`TauCeti.Examples.ThreeSphereTube`).
 * **The third case needs `π₂(Q) = 0` in the source's proof.** On `S²` the contractible loops
   `Ω₀S²` have fundamental group `π₂(S²) ≅ ℤ`, so they are not simply connected, and Serre's
   Hurewicz theorem modulo a class of groups, which the source applies to `Ω₀Q`, does not apply.
@@ -183,6 +193,89 @@ example : ∃ i, ∃ z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) i).obj (M
       have h' := congrArg (fun a ↦ e (Additive.ofMul a)) h
       simp at h'⟩
   exact hd.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths
+
+/-- **`H₁(Ω²S³; ℤ) ≅ π₃(S³) ≅ ℤ`**: the double loop space of `S³` is path connected, so its first
+homology is the abelianized fundamental group `π₁(Ω²S³) ≅ π₃(S³)`, which is infinite cyclic. -/
+example : Nonempty (((singularChains ℤ).obj
+    (TopCat.of (Ω (Ω (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) x) (Path.refl x)))).homology 1 ≃+
+      ℤ) :=
+  have := (pathConnectedSpace_doubleLoopSpace_iff x).2
+    (subsingleton_homotopyGroup_sphere_of_lt (finrank_euclideanSpace_fin (n := 4)) (by simp) x)
+  ⟨((pathLoopSpaceFirstHomologyAddEquiv (Path.refl x)).symm.trans
+      (HomotopyGroup.pathLoopSpaceMulEquiv
+        (X := sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) 1).toAdditive).trans
+    (homotopyGroupSphereAddEquivOfFinrankEq (n := 1) (finrank_euclideanSpace_fin (n := 4)) x)⟩
+
+/-- **The kernel of `i_{S³*}` is `π₃(S³) ≅ ℤ` in degree `-1`.** Let `𝓕 = C_*(Ω𝓛₀S³)` be the DG
+local system of the inclusion of the constant loop at `x` into the contractible loops `𝓛₀S³`, and
+compute `i_{S³*} : H(S³; i^* 𝓕) → H(𝓛₀S³; 𝓕)` through Brown models `M` and `N` over `ℤ` and a
+continuation cocycle `ν` lifting the constant loops up to a homotopy `k`. Since `π₂(S³) = 0`, the
+kernel of `i_{S³*}` in cohomological degree `-1`, that is in homological degree `1`, is
+`π₃(S³) ≅ ℤ`, the double loop space homology `H₁(Ω²S³)` of the previous example. This holds for
+every choice of `M`, `N`, `ν` and `k`. -/
+private def threeSphereKernelAddEquiv {H : Type*} {P S : Type} {ind : P → ℤ} {indS : S → ℤ}
+    {M : BrownModel (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) x H ℤ P ind}
+    {N : BrownModel (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1))
+      (constContractibleLoop x) H ℤ S indS}
+    (ν : RowFiniteContinuationCocycle
+      (M.cocycle.map (loopChainMap ℤ constContractibleLoop rfl)) N.cocycle)
+    {k : P → cubicalChainModule
+      (MoorePathFrom (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1))
+        (constContractibleLoop x)) H ℤ}
+    (hk_mem : ∀ y, k y ∈ cubicalChainModuleGrading
+      (MoorePathFrom (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1))
+        (constContractibleLoop x)) H ℤ (-ind y - 1))
+    (hk : ∀ y, cubicalChainModuleDifferential
+        (MoorePathFrom (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1))
+          (constContractibleLoop x)) H ℤ (k y) +
+        rowFiniteSignedMap (R := ℤ)
+          (A := loopChainAlgebra (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1))
+            (constContractibleLoop x) ℤ)
+          (𝒜 := cubicalChainGrading
+            (MooreLoopSpace (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1))
+              (constContractibleLoop x)) ℤ) k
+          ((M.cocycle.map (loopChainMap ℤ constContractibleLoop rfl)).m y) =
+      cubicalChainModuleLinearMap ℤ (MoorePathFrom.map constContractibleLoop rfl)
+          (M.comparison y) -
+        Finsupp.linearCombination
+          (loopChainAlgebra (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1))
+            (constContractibleLoop x) ℤ) N.comparison (ν.ν y)) :
+    ↑(kernel (HomologicalComplex.homologyMap (ν.directMap (fibrationLocalSystem ℤ
+      (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x)))
+        (-(0 + 1 : ℕ))) : ModuleCat.{0} ℤ) ≃+ ℤ :=
+  (BrownModel.kernelHomologyMapDirectMapConstContractibleLoopAddEquiv ν hk_mem hk 0
+      fun j hj ↦ subsingleton_homotopyGroup_sphere_of_lt (finrank_euclideanSpace_fin (n := 4))
+        (by simp; omega) x).symm.trans
+    (homotopyGroupSphereAddEquivOfFinrankEq (n := 1) (finrank_euclideanSpace_fin (n := 4)) x)
+
+/-- **The kernel of `i_{S³*}` is nonzero, and the data computing it exist.** `S³` and its
+contractible loops have Brown models over `ℤ` (`TauCeti.nonempty_brownModel`), and the constant
+loops lift to a continuation cocycle between them
+(`TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`), so the isomorphism
+`ker i_{S³*} ≅ ℤ` in degree `-1` above is not vacuous. With these data, `i_{S³*}` is not
+injective on `H(S³; i^* 𝓕)` in degree `-1`. -/
+example : ∃ (P S : Type) (ind : P → ℤ) (indS : S → ℤ)
+    (M : BrownModel (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) x Unit ℤ P ind)
+    (N : BrownModel (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1))
+      (constContractibleLoop x) Unit ℤ S indS)
+    (ν : RowFiniteContinuationCocycle
+      (M.cocycle.map (loopChainMap ℤ constContractibleLoop rfl)) N.cocycle),
+    Nonempty (↑(kernel (HomologicalComplex.homologyMap (ν.directMap (fibrationLocalSystem ℤ
+      (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x)))
+        (-(0 + 1 : ℕ))) : ModuleCat.{0} ℤ) ≃+ ℤ) ∧
+      ¬Function.Injective (HomologicalComplex.homologyMap (ν.directMap (fibrationLocalSystem ℤ
+        (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x)))
+          (-(0 + 1 : ℕ))).hom := by
+  obtain ⟨P, ind, ⟨M⟩⟩ := nonempty_brownModel Unit ℤ x
+  obtain ⟨S, indS, ⟨N⟩⟩ := nonempty_brownModel Unit ℤ (constContractibleLoop x)
+  obtain ⟨ν, k, hk_mem, hk⟩ :=
+    M.exists_rowFiniteContinuationCocycle_map_homotopy N constContractibleLoop rfl
+  let e := threeSphereKernelAddEquiv x ν hk_mem hk
+  refine ⟨P, S, ind, indS, M, N, ν, ⟨e⟩, fun hinj ↦ ?_⟩
+  -- The kernel of an injective map is zero, but `e` identifies it with `ℤ`.
+  have := (ModuleCat.mono_iff_injective _).2 hinj
+  exact one_ne_zero (e.symm.injective
+    (@Subsingleton.elim _ (ModuleCat.subsingleton_of_isZero (isZero_kernel_of_mono _)) _ _))
 
 end ThreeSphere
 

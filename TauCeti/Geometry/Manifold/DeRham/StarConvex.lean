@@ -201,39 +201,6 @@ private theorem exists_mextDeriv_eq_of_tsupport_subset [FiniteDimensional ℝ E]
     hγsupp.trans (union_subset hTU hβU)
   exact ⟨γ, hγc, hγU, hγd⟩
 
-/-- The extension by zero of a compactly supported closed form `φ` on an open subset `U` of `E`,
-read on `E`, restricts back to `φ` on `U`, and is supported in `U`. -/
-private theorem mpullback_subtypeVal_eq_and_tsupport_subset {U : Opens E} {k : ℕ}
-    (φ : compactlySupportedClosedForms 𝓘(ℝ, E) U k)
-    (θ : compactlySupportedClosedForms 𝓘(ℝ, E) E k)
-    (hθ : θ = compactlySupportedClosedForms.mpullback (Diffeomorph.ofTop (⊤ : Opens E) rfl).symm
-      (Diffeomorph.ofTop (⊤ : Opens E) rfl).symm.contMDiff
-      (Diffeomorph.ofTop (⊤ : Opens E) rfl).symm.toHomeomorph.isProperMap k
-      (compactlySupportedClosedForms.extendByZero le_top k φ)) :
-    mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (Subtype.val : U → E) θ.val.val = φ.val.val ∧
-      tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) θ.val.val ⊆ U := by
-  set Φ : (⊤ : Opens E) ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E := Diffeomorph.ofTop ⊤ rfl with hΦ
-  have hθv : θ.val.val = mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) Φ.symm
-      (RoughForm.extendByZero ⊤ (φ : SmoothForm 𝓘(ℝ, E) U ℝ k).val) := by
-    rw [hθ]
-    refine (compactlySupportedClosedForms.coe_coe_mpullback _ _ _ k _).trans ?_
-    rw [compactlySupportedClosedForms.coe_extendByZero]
-  have hφc := (mem_compactlySupportedForms 𝓘(ℝ, E)).mp
-    (compactlySupportedClosedForms_le_compactlySupportedForms 𝓘(ℝ, E) k φ.property)
-  refine ⟨?_, ?_⟩
-  · rw [hθv, ← mpullback_comp ((contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero)
-      (Φ.symm.mdifferentiable (by simp))]
-    have h : (Φ.symm ∘ (Subtype.val : U → E)) = Opens.inclusion (le_top : U ≤ ⊤) :=
-      funext fun y ↦ Subtype.ext (by simp [hΦ, Diffeomorph.coe_ofTop_symm_apply])
-    rw [h, RoughForm.mpullback_inclusion_extendByZero]
-  · rw [hθv]
-    refine (RoughForm.tsupport_mpullback_subset_preimage Φ.symm.continuous _).trans
-      fun x hx ↦ ?_
-    obtain ⟨y, -, hy⟩ := RoughForm.tsupport_extendByZero_subset (le_top : U ≤ ⊤) hφc hx
-    have : (y : E) = x := by
-      simpa [hΦ, Diffeomorph.coe_ofTop_symm_apply] using congrArg Subtype.val hy
-    exact this ▸ y.property
-
 /-- **Extension by zero from a star-shaped open subset of `ℝⁿ` is injective on compactly
 supported cohomology.** Let `U` be an open subset of a finite-dimensional real normed space `E`,
 star-shaped about a point `a ∈ U`. Then extension by zero `H^k_c(U) → H^k_c(E)` is injective in
@@ -249,11 +216,23 @@ theorem _root_.StarConvex.injective_extendByZeroTop [FiniteDimensional ℝ E] {U
   obtain ⟨φ, rfl⟩ := compactlySupportedDeRhamCohomology.mk_surjective 𝓘(ℝ, E) k x
   rw [compactlySupportedDeRhamCohomology.extendByZeroTop_mk,
     compactlySupportedDeRhamCohomology.mk_eq_zero_iff] at hx
-  obtain ⟨hres, hθU⟩ := mpullback_subtypeVal_eq_and_tsupport_subset φ _ rfl
   set θ := compactlySupportedClosedForms.mpullback (Diffeomorph.ofTop (⊤ : Opens E) rfl).symm
     (Diffeomorph.ofTop (⊤ : Opens E) rfl).symm.contMDiff
     (Diffeomorph.ofTop (⊤ : Opens E) rfl).symm.toHomeomorph.isProperMap k
     (compactlySupportedClosedForms.extendByZero le_top k φ)
+  -- The form `θ`, the extension by zero of `φ`, restricts back to `φ` on `U` and is supported in
+  -- `U`.
+  have hθv : θ.val.val = mpullback 𝓘(ℝ, E) 𝓘(ℝ, E)
+      (Diffeomorph.ofTop (I := 𝓘(ℝ, E)) (n := ∞) (⊤ : Opens E) rfl).symm
+        (RoughForm.extendByZero ⊤ (φ : SmoothForm 𝓘(ℝ, E) U ℝ k).val) := by
+    refine (compactlySupportedClosedForms.coe_coe_mpullback _ _ _ k _).trans ?_
+    rw [compactlySupportedClosedForms.coe_extendByZero]
+  have hres : mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (Subtype.val : U → E) θ.val.val = φ.val.val := by
+    rw [hθv, RoughForm.mpullback_subtypeVal_mpullback_ofTop_symm_extendByZero]
+  have hθU : tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) θ.val.val ⊆ U :=
+    hθv ▸ RoughForm.tsupport_mpullback_ofTop_symm_extendByZero_subset
+      ((mem_compactlySupportedForms 𝓘(ℝ, E)).mp
+        (compactlySupportedClosedForms_le_compactlySupportedForms 𝓘(ℝ, E) k φ.property))
   cases k with
   | zero =>
     -- In degree zero the extension of `φ` vanishes, so `φ` does.

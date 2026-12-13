@@ -69,11 +69,12 @@ variable {A : Type v} [CommRing A] [Algebra R A]
 theorem pointsMulEquiv_conjugate_weightCocharacter (w : Fin N → ℤ)
     (g : WithConv (coordinateHopfAlgebra R N →ₐ[R] A)) :
     pointsMulEquiv N (Cocharacter.conjugate A (weightCocharacter (R := R) w) g) =
-      diagGL (weightDiagonalUnits w (LaurentPolynomial.genericUnit A)) *
+      Matrix.GeneralLinearGroup.diagonal (weightDiagonalUnits w (LaurentPolynomial.genericUnit A)) *
         Matrix.GeneralLinearGroup.map
           (IsScalarTower.toAlgHom R A (LaurentPolynomial A) : A →+* LaurentPolynomial A)
           (pointsMulEquiv N g) *
-        (diagGL (weightDiagonalUnits w (LaurentPolynomial.genericUnit A)))⁻¹ := by
+        (Matrix.GeneralLinearGroup.diagonal (weightDiagonalUnits w
+            (LaurentPolynomial.genericUnit A)))⁻¹ := by
   rw [Cocharacter.conjugate_apply, map_mul, map_mul, map_inv,
     Cocharacter.genericPoint_eq_pointsHom,
     pointsMulEquiv_pointsHom_weightCocharacter, Cocharacter.constPoint_apply,
@@ -88,7 +89,8 @@ theorem pointsMulEquiv_conjugate_weightCocharacter_apply (w : Fin N → ℤ)
       LaurentPolynomial.C ((pointsMulEquiv N g : Matrix (Fin N) (Fin N) A) i j) *
         LaurentPolynomial.T (w i - w j) := by
   rw [pointsMulEquiv_conjugate_weightCocharacter]
-  simp only [Units.val_mul, ← map_inv diagGL, diagGL_coe,
+  simp only [Units.val_mul, ← map_inv Matrix.GeneralLinearGroup.diagonal,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply,
     Matrix.diagonal_mul, Matrix.mul_diagonal, Matrix.GeneralLinearGroup.map_apply,
     Pi.inv_apply, weightDiagonalUnits_apply]
   have hinv :

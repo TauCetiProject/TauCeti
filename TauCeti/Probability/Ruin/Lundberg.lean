@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Ruin.Basic
 public import TauCeti.Probability.Ruin.ExponentialMartingale
-import TauCeti.Probability.Martingale.MaximalInequality.Basic
+import TauCeti.Probability.IndependentSeries.MaximalChernoff
 
 /-!
 # Lundberg's inequality
@@ -23,7 +23,9 @@ The bound is for the weak event `∃ n, u ≤ Sₙ`, which contains the strict r
 `TauCeti.Probability.ruinProb`. Integrability of `exp (R Y 0)` must be assumed separately,
 because Mathlib's `mgf` is zero when the exponential is not integrable. The inequality follows
 from Doob's maximal inequality for the nonnegative martingale `exp (R Sₙ) / mgf (Y 0) P R ^ n`,
-which dominates `exp (R Sₙ)` and has mean one.
+which dominates `exp (R Sₙ)` and has mean one: this is
+`ProbabilityTheory.iIndepFun.measureReal_exists_partialSum_ge_le_exp_mul_of_prod_mgf_le` with
+the bound `1` on the partial products `mgf (Y 0) P R ^ k`.
 
 ## Main results
 
@@ -43,7 +45,6 @@ which dominates `exp (R Sₙ)` and has mean one.
 public section
 
 open MeasureTheory ProbabilityTheory Real
-open scoped ENNReal NNReal
 
 namespace TauCeti.Probability
 
@@ -56,33 +57,14 @@ private theorem measure_exists_le_le_sum_le_exp (hY : ∀ i, Measurable (Y i))
     (hint : Integrable (fun ω ↦ exp (R * Y 0 ω)) P) (hmgf : mgf (Y 0) P R ≤ 1) (u : ℝ) (n : ℕ) :
     P {ω | ∃ k ≤ n, u ≤ ∑ i ∈ Finset.range k, Y i ω} ≤ ENNReal.ofReal (exp (-(R * u))) := by
   have := hind.isProbabilityMeasure
-  have hm : 0 < mgf (Y 0) P R := mgf_pos hint
-  have hM := martingale_exp_mul_sum_div_pow_mgf hY hind hident hint
-  have hMnn : 0 ≤ fun n ω ↦ exp (R * ∑ i ∈ Finset.range n, Y i ω) / mgf (Y 0) P R ^ n :=
-    fun n ω ↦ by positivity
-  obtain ⟨ε, hεu, hε⟩ : ∃ ε : ℝ≥0, (ε : ℝ) = exp (R * u) ∧
-      (ε : ℝ≥0∞) = ENNReal.ofReal (exp (R * u)) :=
-    ⟨_, Real.coe_toNNReal _ (exp_pos _).le, rfl⟩
-  have hmax := hM.submartingale.mul_measure_exists_mem_le_le hMnn ε (F := Finset.range (n + 1))
-    (T := n) fun t ht ↦ Nat.lt_succ_iff.1 (Finset.mem_range.1 ht)
-  -- Reaching `u` by time `n` forces the martingale to reach `ε` by time `n`.
-  have hsub : {ω | ∃ k ≤ n, u ≤ ∑ i ∈ Finset.range k, Y i ω} ⊆ {ω | ∃ k ∈ Finset.range (n + 1),
-      (ε : ℝ) ≤ exp (R * ∑ i ∈ Finset.range k, Y i ω) / mgf (Y 0) P R ^ k} := by
-    rintro ω ⟨k, hk, hu⟩
-    refine ⟨k, Finset.mem_range.2 (Nat.lt_succ_of_le hk), ?_⟩
-    calc (ε : ℝ) = exp (R * u) := hεu
-      _ ≤ exp (R * ∑ i ∈ Finset.range k, Y i ω) :=
-        exp_le_exp.2 (mul_le_mul_of_nonneg_left hu hR)
-      _ ≤ _ := le_div_self (exp_pos _).le (pow_pos hm k) (pow_le_one₀ hm.le hmgf)
-  -- The martingale has mean one.
-  have hmean : ∫ ω, exp (R * ∑ i ∈ Finset.range n, Y i ω) / mgf (Y 0) P R ^ n ∂P = 1 := by
-    rw [← setIntegral_univ, ← hM.setIntegral_eq (Nat.zero_le n) MeasurableSet.univ]
-    simp
-  -- Doob's inequality gives `ε P(reach u by n) ≤ 1`, that is, a bound by `ε⁻¹ = exp (-(R u))`.
-  have hinv : P {ω | ∃ k ≤ n, u ≤ ∑ i ∈ Finset.range k, Y i ω} ≤ (ε : ℝ≥0∞)⁻¹ :=
-    ENNReal.le_inv_iff_mul_le.2 <| (mul_comm _ _).trans_le <|
-      (mul_le_mul_right (measure_mono hsub) _).trans (hmax.trans (by simp [hmean]))
-  exact hinv.trans_eq <| by simp [hε, exp_neg, ENNReal.ofReal_inv_of_pos, exp_pos]
+  have hint' (i : ℕ) : Integrable (fun ω ↦ exp (R * Y i ω)) P :=
+    ((hident i).comp (measurable_exp.comp (measurable_const_mul R))).integrable_iff.2 hint
+  -- Every partial product of the moment-generating functions is `mgf (Y 0) P R ^ k ≤ 1`.
+  have h := hind.measureReal_exists_partialSum_ge_le_exp_mul_of_prod_mgf_le hY hint' hR (n := n)
+    (B := 1) (fun k _ ↦ by
+      simpa [mgf_congr_identDistrib (hident _)] using pow_le_one₀ mgf_nonneg hmgf) u
+  rw [← ENNReal.ofReal_toReal (measure_ne_top P _)]
+  simpa [partialSum_apply, neg_mul] using ENNReal.ofReal_le_ofReal h
 
 /-- **Lundberg's inequality.** For measurable, independent, identically distributed increments
 and `R ≥ 0` with `exp (R Y 0)` integrable and `mgf (Y 0) P R ≤ 1`, the probability that the walk

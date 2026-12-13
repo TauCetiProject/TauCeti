@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.FiniteChart
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Inv
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
+import TauCeti.RingTheory.Algebraic.Basic
 import Mathlib.FieldTheory.RatFunc.IntermediateField
 
 /-!
@@ -41,9 +42,7 @@ identified with `X⁻¹`. -/
 noncomputable def ratFuncInfinityChartAlgEquiv : Polynomial k ≃ₐ[k]
     holomorphyRing {P : Place k (RatFunc k) | (RatFunc.X : RatFunc k)⁻¹ ∈ P.integers} := by
   let y : RatFunc k := (RatFunc.X : RatFunc k)⁻¹
-  have hy : Transcendental k y := by
-    intro h
-    exact RatFunc.transcendental_X ((IsAlgebraic.inv_iff).mp h)
+  have hy : Transcendental k y := RatFunc.transcendental_X.inv
   have htop : (IntermediateField.adjoin k {y} : IntermediateField k (RatFunc k)) = ⊤ := by
     simp only [y, IntermediateField.adjoin_simple_inv, RatFunc.adjoin_X]
   let A := Algebra.adjoin k {y}

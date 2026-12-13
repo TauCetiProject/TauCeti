@@ -76,7 +76,7 @@ theorem PartiallySemialgebraicAt.exists_isConnected_partition_inter
   obtain ⟨𝒜, h𝒜fin, h𝒜disj, h𝒜S, h𝒜⟩ := hS.exists_finite_partition_isPreconnected_pullback
   have := h𝒜fin.to_subtype
   -- Decompose the base compatibly with the preimages under `c` of the projected cells.
-  obtain ⟨U, ℬ, hUo, huU, hUV, -, hℬfin, hℬdisj, hℬU, hℬ⟩ :=
+  obtain ⟨U, ℬ, hUo, huU, hUV, -, hℬfin, hℬdisj, hℬU, -, hℬ⟩ :=
     exists_isConnected_partition_subset_or_disjoint
       (s := fun A : 𝒜 ↦ c ⁻¹' ((fun z ↦ z ∘ Sum.inl) '' A.val))
       (fun A ↦ ((h𝒜 A.val A.property).2.1.isSemianalytic.semianalyticAt _).preimage hcu)

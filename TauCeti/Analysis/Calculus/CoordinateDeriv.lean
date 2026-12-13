@@ -1007,6 +1007,15 @@ theorem _root_.ContinuousLinearMap.mixedDeriv_comp_left {B : Type*} [NormedAddCo
   rw [mixedDeriv_def, h, L.coordinateDeriv_comp_left α
     ((contDiff_coordinateDeriv_slice ha β ξ).of_le (by exact_mod_cast le_top)), mixedDeriv_def]
 
+/-- A continuous linear map applied to the values multiplies the norm of a mixed derivative by at
+most its operator norm. -/
+theorem _root_.ContinuousLinearMap.norm_mixedDeriv_comp_left_le {B : Type*}
+    [NormedAddCommGroup B] [NormedSpace ℝ B] (L : A →L[ℝ] B) (ha : ContDiff ℝ ∞ a)
+    (α β : List (Fin n)) (x ξ : CoordinateSpace n) :
+    ‖mixedDeriv α β (L ∘ a) x ξ‖ ≤ ‖L‖ * ‖mixedDeriv α β a x ξ‖ := by
+  rw [L.mixedDeriv_comp_left ha]
+  exact L.le_opNorm _
+
 theorem mixedDeriv_add (ha : ContDiff ℝ ∞ a) (hb : ContDiff ℝ ∞ b) (α β : List (Fin n))
     (x ξ : CoordinateSpace n) :
     mixedDeriv α β (a + b) x ξ = mixedDeriv α β a x ξ + mixedDeriv α β b x ξ := by
@@ -1197,7 +1206,7 @@ theorem coordinateDeriv_singleton_clm_comp {𝕜 : Type*} [NontriviallyNormedFie
     (hf : ContDiff ℝ 1 f) (hg : ContDiff ℝ 1 g) (j : Fin n) (x : CoordinateSpace n) :
     coordinateDeriv [j] (fun y => (f y).comp (g y)) x =
       (coordinateDeriv [j] f x).comp (g x) + (f x).comp (coordinateDeriv [j] g x) := by
-  have h := ((ContinuousLinearMap.compL 𝕜 E₁ E₂ E₃).bilinearRestrictScalars ℝ)
+  have h := ((ContinuousLinearMap.compL 𝕜 E₁ E₂ E₃).bilinearRestrictScalars ℝ ℝ)
     |>.coordinateDeriv_of_bilinear (α := [j]) hf hg x
   simpa [List.revzip, add_comm] using h
 

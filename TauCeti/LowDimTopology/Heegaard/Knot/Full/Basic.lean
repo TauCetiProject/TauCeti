@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import TauCeti.LowDimTopology.Heegaard.MinusDifferential
 import Mathlib.Algebra.Field.ZMod
+import TauCeti.Algebra.BigOperators.Ring.Int
 
 /-!
 # The full multi-pointed differential of a Heegaard diagram
@@ -217,11 +218,8 @@ theorem aeval_X_fullCoefficient :
   by_cases hfin : (H.minusDomains χ x y).Finite
   · rw [aeval_fullCoefficient_of_finite _ hfin, minusCoefficient_def]
     refine finsum_mem_congr rfl fun D hD => ?_
-    have h : ∑ b, D (H.basepoint b) = ((∑ b, (D (H.basepoint b)).toNat : ℕ) : ℤ) := by
-      push_cast
-      exact Finset.sum_congr rfl fun b _ =>
-        (Int.toNat_of_nonneg (basepoint_nonneg_of_mem_minusDomains hD b)).symm
-    rw [h, Int.toNat_natCast, Finset.prod_pow_eq_pow_sum]
+    rw [Int.toNat_sum_of_nonneg fun b _ => basepoint_nonneg_of_mem_minusDomains hD b,
+      Finset.prod_pow_eq_pow_sum]
   · rw [fullCoefficient_eq_zero_of_infinite hfin, map_zero,
       minusCoefficient_eq_zero_of_infinite hfin]
 

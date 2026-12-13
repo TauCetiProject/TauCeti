@@ -105,6 +105,8 @@ iterates.
   image.
 * `Flow.ClosedOrbit.existsUnique_isPrimitive_support_eq`: every closed orbit has exactly one
   primitive closed orbit with the same image.
+* `Flow.ClosedOrbit.exists_isPrimitive_support_eq_iff`: the supports of primitive closed orbits
+  are exactly the orbits of points of positive minimal period.
 * `Flow.ClosedOrbit.multiplicity_mul_minimalPeriod`: the period is the multiplicity times the
   minimal period.
 * `Flow.PeriodicTrajectory.circleMap_eq_circleMap_iff`,
@@ -669,6 +671,26 @@ primitivity cannot be dropped. -/
 theorem IsPrimitive.eq_of_support_eq {γ γ' : ClosedOrbit ϕ} (hγ : γ.IsPrimitive)
     (hγ' : γ'.IsPrimitive) (hs : γ.support = γ'.support) : γ = γ' :=
   ext hs (by rw [isPrimitive_iff.1 hγ, isPrimitive_iff.1 hγ', minimalPeriod_eq_of_support_eq hs])
+
+/-- **Periodic orbits are the supports of primitive closed orbits.** A set is the support of a
+primitive closed orbit exactly when it is the orbit of a point of positive minimal period. That
+primitive closed orbit is then unique (`Flow.ClosedOrbit.IsPrimitive.eq_of_support_eq`). -/
+theorem exists_isPrimitive_support_eq_iff {S : Set α} :
+    (∃ γ : ClosedOrbit ϕ, γ.IsPrimitive ∧ γ.support = S) ↔
+      ∃ x, 0 < ϕ.minimalPeriod x ∧ orbit ϕ x = S := by
+  constructor
+  · rintro ⟨γ, hγ, rfl⟩
+    induction γ using ind with | h γ => ?_
+    have h := isPrimitive_iff.1 hγ
+    rw [period_mk, minimalPeriod_mk] at h
+    exact ⟨γ.point, h ▸ γ.period_pos, (support_mk γ).symm⟩
+  · rintro ⟨x, hx, rfl⟩
+    -- A fixed point has minimal period `0`.
+    have hne : ∃ t, ϕ t x ≠ x := by
+      by_contra! h
+      exact hx.ne' (ϕ.minimalPeriod_eq_zero_of_forall_apply_eq h)
+    exact ⟨mk ⟨x, ϕ.minimalPeriod x, hx, ϕ.apply_minimalPeriod x, hne⟩,
+      isPrimitive_iff.2 (by rw [period_mk, minimalPeriod_mk]), support_mk _⟩
 
 section T1Space
 

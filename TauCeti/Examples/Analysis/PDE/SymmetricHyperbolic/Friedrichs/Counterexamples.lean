@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Energy
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Tactic.IntervalCases
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Checks: symmetry is needed for the one-step energy inequality; Lax–Friedrichs beyond CFL

@@ -69,7 +69,11 @@ continuous convergence at every point of the set
 group it therefore survives translations of the domain that converge, to the translated limit on the
 translated set (`TendstoLocallyUniformlyOn.comp_sub_of_tendsto`), and more generally
 reparametrizations `gᵢ` converging jointly in the point to `g` carry it to `Fᵢ ∘ gᵢ → f ∘ g`
-(`TendstoLocallyUniformlyOn.comp_of_tendsto`). Convergence of
+(`TendstoLocallyUniformlyOn.comp_of_tendsto`). Rescaling at centres `cᵢ → z₀` by scales
+`εᵢ → 0`, the maps `w ↦ Fᵢ (cᵢ + εᵢ • w)` converge to the constant `f z₀`, uniformly on bounded
+sets, when `Fᵢ → f` locally uniformly near `z₀` and `f` is continuous at `z₀`
+(`TendstoLocallyUniformlyOn.tendstoUniformlyOn_comp_add_smul`,
+`TendstoLocallyUniformlyOn.tendstoLocallyUniformly_comp_add_smul`). Convergence of
 `Fᵢ ∘ g` on an open set `s`, for an open map `g` injective on `s`, is convergence of `Fᵢ` on
 `g '' s` (`TendstoLocallyUniformlyOn.image_of_isOpenMap`). Locally uniform limits on open windows
 `Uᵢ \ Zᵢ` glue to a locally uniform limit on `(⋃ᵢ Uᵢ) \ Z` for every closed set `Z` containing
@@ -167,6 +171,50 @@ theorem TendstoLocallyUniformlyOn.comp_sub_of_tendsto {ι α β : Type*} [AddGro
     (continuous_sub_right o₀).continuousOn (by rintro _ ⟨y, hy, rfl⟩; simpa using hy)
     (g := fun i y ↦ y - o i) (g₀ := fun y ↦ y - o₀) fun _ _ ↦
       tendsto_snd.sub (ho.comp tendsto_fst)
+
+/-- Points `c i + ε i • w` with `c i → z₀`, `ε i → 0` and `w` in a bounded set `B` converge to
+`z₀`, uniformly in `w ∈ B`. -/
+theorem Filter.Tendsto.add_smul_prod_principal {ι 𝕜 E : Type*} [NormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {l : Filter ι} {c : ι → E} {ε : ι → 𝕜} {z₀ : E}
+    {B : Set E} (hc : Tendsto c l (𝓝 z₀)) (hε : Tendsto ε l (𝓝 0))
+    (hB : Bornology.IsBounded B) :
+    Tendsto (fun q : ι × E ↦ c q.1 + ε q.1 • q.2) (l ×ˢ 𝓟 B) (𝓝 z₀) := by
+  obtain ⟨R, hR⟩ := hB.exists_norm_le
+  have hbdd : IsBoundedUnder (· ≤ ·) (l ×ˢ 𝓟 B) ((‖·‖) ∘ fun q : ι × E ↦ q.2) :=
+    isBoundedUnder_of_eventually_le ((eventually_principal.2 hR).prod_inr l)
+  simpa using (hc.comp tendsto_fst).add ((hε.comp tendsto_fst).zero_smul_isBoundedUnder_le hbdd)
+
+/-- **Rescaling at a point of convergence gives a constant limit.** Let `u i` converge locally
+uniformly on a neighbourhood `U` of `z₀` to a map `v` continuous at `z₀`. For centres `c i → z₀`
+and scales `ε i → 0`, the rescaled maps `w ↦ u i (c i + ε i • w)` converge to the constant map at
+`v z₀`, uniformly on every bounded set. -/
+theorem TendstoLocallyUniformlyOn.tendstoUniformlyOn_comp_add_smul {ι 𝕜 E X : Type*}
+    [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [UniformSpace X]
+    {l : Filter ι} {c : ι → E} {ε : ι → 𝕜} {z₀ : E} {B : Set E} {u : ι → E → X} {v : E → X}
+    {U : Set E} (hu : TendstoLocallyUniformlyOn u v l U) (hU : U ∈ 𝓝 z₀)
+    (hv : ContinuousAt v z₀) (hc : Tendsto c l (𝓝 z₀)) (hε : Tendsto ε l (𝓝 0))
+    (hB : Bornology.IsBounded B) :
+    TendstoUniformlyOn (fun i w ↦ u i (c i + ε i • w)) (fun _ ↦ v z₀) l B := by
+  have hφ := hc.add_smul_prod_principal hε hB
+  -- Near `z₀` the maps `u i` are uniformly close to `v`, and `v` is close to `v z₀`.
+  have h₁ := tendstoLocallyUniformlyOn_iff_forall_tendsto.1 hu z₀ (mem_of_mem_nhds hU)
+  rw [nhdsWithin_eq_nhds.2 hU] at h₁
+  rw [tendstoUniformlyOn_iff_tendsto]
+  exact (Uniform.tendsto_nhds_right.1 (hv.tendsto.comp hφ)).uniformity_trans
+    (h₁.comp (tendsto_fst.prodMk hφ))
+
+/-- **Rescaling at a point of convergence gives a constant limit, locally uniformly.** Let `u i`
+converge locally uniformly on a neighbourhood `U` of `z₀` to a map `v` continuous at `z₀`. For
+centres `c i → z₀` and scales `ε i → 0`, the rescaled maps `w ↦ u i (c i + ε i • w)` converge
+locally uniformly on the whole domain to the constant map at `v z₀`. -/
+theorem TendstoLocallyUniformlyOn.tendstoLocallyUniformly_comp_add_smul {ι 𝕜 E X : Type*}
+    [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [UniformSpace X]
+    {l : Filter ι} {c : ι → E} {ε : ι → 𝕜} {z₀ : E} {u : ι → E → X} {v : E → X} {U : Set E}
+    (hu : TendstoLocallyUniformlyOn u v l U) (hU : U ∈ 𝓝 z₀) (hv : ContinuousAt v z₀)
+    (hc : Tendsto c l (𝓝 z₀)) (hε : Tendsto ε l (𝓝 0)) :
+    TendstoLocallyUniformly (fun i w ↦ u i (c i + ε i • w)) (fun _ ↦ v z₀) l :=
+  fun s hs w ↦ ⟨ball w 1, ball_mem_nhds w one_pos,
+    hu.tendstoUniformlyOn_comp_add_smul hU hv hc hε isBounded_ball s hs⟩
 
 /-- A locally uniform limit `w` of maps `e ∘ uᵢ`, where the `uᵢ` take values in a set
 `K ⊆ e.source` and `w` takes values in `e '' K`, is read back through the inverse of `e`:

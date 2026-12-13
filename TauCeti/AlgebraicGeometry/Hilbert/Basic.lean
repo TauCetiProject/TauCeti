@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Functor
 public import TauCeti.CategoryTheory.Comma.Over
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.CategoryTheory.Subfunctor.Basic
+import Mathlib.AlgebraicGeometry.Limits
 
 /-!
 # The Hilbert functor of points
@@ -71,6 +72,38 @@ theorem IsFiniteLocallyFreeOfDegree.locallyOfFinitePresentation
   have := hI.isFinite
   have := hI.flat
   exact Scheme.Hom.locallyOfFinitePresentation_of_finrank_eq _ hI.finrank
+
+/-- A closed family has degree zero exactly when its defining ideal sheaf is the unit ideal. -/
+theorem isFiniteLocallyFreeOfDegree_zero_iff {I : X.IdealSheafData} {f : X ⟶ S} :
+    I.IsFiniteLocallyFreeOfDegree f 0 ↔ I = ⊤ := by
+  have hEmpty : I = ⊤ ↔ IsEmpty I.subscheme := by
+    rw [← I.subschemeι.ker_eq_top_iff_isEmpty, I.ker_subschemeι]
+  constructor
+  · intro h
+    have := h.isFinite
+    have := h.flat
+    refine hEmpty.mpr ⟨fun x ↦ ?_⟩
+    exact ((I.subschemeι ≫ f).finrank_eq_zero_iff_notMem_range _).mp (h.finrank _) ⟨x, rfl⟩
+  · intro h
+    have := hEmpty.mp h
+    refine isFiniteLocallyFreeOfDegree_iff.mpr ⟨inferInstance, inferInstance, funext fun s ↦ ?_⟩
+    apply ((I.subschemeι ≫ f).finrank_eq_zero_iff_notMem_range s).mpr
+    rintro ⟨x, _⟩
+    exact isEmptyElim x
+
+/-- A finite locally free closed family has degree one exactly when its projection is an
+isomorphism. -/
+theorem isFiniteLocallyFreeOfDegree_one_iff {I : X.IdealSheafData} {f : X ⟶ S} :
+    I.IsFiniteLocallyFreeOfDegree f 1 ↔ IsIso (I.subschemeι ≫ f) := by
+  constructor
+  · intro h
+    have := h.isFinite
+    have := h.flat
+    have := h.locallyOfFinitePresentation
+    exact (Scheme.Hom.isIso_iff_finrank_eq _).mpr (isFiniteLocallyFreeOfDegree_iff.mp h).2.2
+  · intro h
+    exact isFiniteLocallyFreeOfDegree_iff.mpr
+      ⟨inferInstance, inferInstance, (Scheme.Hom.isIso_iff_finrank_eq _).mp h⟩
 
 /-- Finite locally free closed subschemes of a fixed degree are preserved by arbitrary
 base change. -/
@@ -194,6 +227,11 @@ theorem mem_hilbertSubfunctor_obj_iff {T : (Over S)ᵒᵖ}
 Its values retain their defining ideal sheaf and finite locally free degree condition. -/
 abbrev hilbertFunctor : (Over S)ᵒᵖ ⥤ Type u :=
   (hilbertSubfunctor f d).toFunctor
+
+/-- The closed subscheme of a Hilbert family is finite over the test scheme. -/
+theorem isFinite_hilbertFunctor_subschemeι_comp {T : (Over S)ᵒᵖ}
+    (I : (hilbertFunctor f d).obj T) : IsFinite (I.val.subschemeι ≫ pullback.fst T.unop.hom f) :=
+  ((mem_hilbertSubfunctor_obj_iff f d).mp I.property).isFinite
 
 /-- Restriction of a Hilbert family pulls back its defining ideal sheaf. -/
 @[simp↓]

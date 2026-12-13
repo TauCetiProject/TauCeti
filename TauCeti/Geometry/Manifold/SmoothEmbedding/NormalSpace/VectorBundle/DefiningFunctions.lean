@@ -258,6 +258,12 @@ theorem core_indexAt (x : M) : (φ.core hn hdim).indexAt x = x := (rfl)
 @[simp]
 theorem core_coordChange : (φ.core hn hdim).coordChange = φ.coordChange hn hdim := (rfl)
 
+/-- The chart of the transition-cocycle model at `x` is the one labelled by `x`. -/
+@[simp]
+theorem core_trivializationAt (x : M) :
+    trivializationAt P (φ.core hn hdim).Fiber x = (φ.core hn hdim).localTriv x :=
+  (rfl)
+
 /-- The transition-cocycle model of the normal bundle is a `C^m` vector bundle for a `C^n`
 embedding and `C^n` defining functions with `m + 1 ≤ n`. Over `ℂ`, with `m = n = ∞`, it is a
 holomorphic vector bundle. -/

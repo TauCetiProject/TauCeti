@@ -8,7 +8,10 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedCoordinates
 public import TauCeti.Analysis.Analytic.TaylorSeries
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.LogDeriv
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.Analysis.Calculus.LogDeriv.TaylorSeries
+import TauCeti.RingTheory.PowerSeries.Derivative
+import TauCeti.Analysis.Complex.AppellHumbert.Translation.LogDeriv
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.LogDeriv
 
@@ -33,6 +36,14 @@ At the basepoint `0`:
 * `PeriodPair.coeff_one_taylorSeries_logDeriv_translatedTheta`: for `t ∉ L.lattice`, the
   coefficient of `X` in the Taylor series of `θ' / θ` at `0` is `-℘(t) - s₂`.
 
+For the formal negative logarithm `g = -logOf Θ` of the Taylor series `Θ` of `θ` at `0`, which
+has constant coefficient one because `θ(0) = 1`:
+* `PeriodPair.derivative_derivative_neg_logOf_taylorSeries_translatedTheta`: for `t ∉ L.lattice`,
+  `g'' = C (℘(t) + s₂) + taylorSeries (L.translatedX t) 0`, so `g''(0) = ℘(t) + s₂`.
+* `PeriodPair.derivative_derivative_neg_logOf_map_taylorSeries_translatedTheta`: the same identity
+  with coefficients read through any ring homomorphism from `ℂ` to a `ℚ`-algebra, such as an
+  embedding of `ℂ` into `ℂ_p`.
+
 ## Provenance
 
 Adapted and generalized from `New.CMLattice.derivative_derivative_negLogTheta` and
@@ -41,6 +52,7 @@ Adapted and generalized from `New.CMLattice.derivative_derivative_negLogTheta` a
 Anthropic, PBC), generalized from `CMLattice d` to any `PeriodPair`, any `t ∉ L.lattice`, and any
 pair of evaluation points; the basepoint and Taylor-series statements at `0` likewise hold for
 every `PeriodPair`, and the half-period vanishing for every `t` with `2 * t ∈ L.lattice`.
+The formal-logarithm statements are adapted from TauCetiProject/TauCeti#50982 by sqrt-of-2.
 -/
 
 public section
@@ -52,39 +64,44 @@ namespace PeriodPair
 
 variable (L : PeriodPair)
 
+private theorem logDeriv_translatedTheta_eq_logDeriv_twistedTranslate {t : ℂ}
+    (ht : t ∉ L.lattice) :
+    logDeriv (L.translatedTheta t) =
+      logDeriv ((ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma) := by
+  let D := ZLattice.sigmaSignData L.lattice
+  let F := D.twistedTranslate t L.reducedSigma
+  have h₀ : F 0 ≠ 0 := by
+    simpa only [F, ne_eq, D.twistedTranslate_apply_eq_zero_iff, zero_add,
+      L.reducedSigma_eq_zero_iff] using ht
+  have heq : F = fun w ↦ F 0 * L.translatedTheta t w := by
+    funext w
+    simpa only [Pi.smul_apply, smul_eq_mul] using
+      congrFun (L.twistedTranslate_reducedSigma_eq_smul_translatedTheta ht) w
+  funext z
+  calc
+    logDeriv (L.translatedTheta t) z = logDeriv (fun w ↦ F 0 * L.translatedTheta t w) z :=
+      (logDeriv_const_mul z (F 0) h₀).symm
+    _ = logDeriv F z := by rw [← heq]
+
 /-- For `t ∉ Λ` and `z + t ∉ Λ`, the logarithmic derivative of `L.translatedTheta t` at `z` is
 that of `L.reducedSigma` at `z + t`, shifted by the constant `-π conj(t) / area(ℂ/Λ)` coming
 from the exponential factor. -/
 theorem logDeriv_translatedTheta {t z : ℂ} (ht : t ∉ L.lattice) (hzt : z + t ∉ L.lattice) :
     logDeriv (L.translatedTheta t) z =
       logDeriv L.reducedSigma (z + t) - ↑π / ↑(ZLattice.covolume L.lattice) * conj t := by
-  set c : ℂ := -(↑π / ↑(ZLattice.covolume L.lattice) * conj t)
-  have hfun : L.translatedTheta t =
-      fun x ↦ exp (c * x) * ((L.reducedSigma t)⁻¹ * L.reducedSigma (x + t)) := by
-    ext x
-    simp only [L.translatedTheta_def, ZLattice.form_sigmaSignData_apply, c, div_eq_inv_mul]
-    ring_nf
-  have hσt : (L.reducedSigma t)⁻¹ ≠ 0 := inv_ne_zero (mt L.reducedSigma_eq_zero_iff.mp ht)
-  rw [hfun, TauCeti.logDeriv_cexp_mul (L := fun x ↦ c * x)
-      (g := fun x ↦ (L.reducedSigma t)⁻¹ * L.reducedSigma (x + t))
-      (mul_ne_zero hσt (mt L.reducedSigma_eq_zero_iff.mp hzt)) (by fun_prop) (by fun_prop),
-    deriv_const_mul_id, logDeriv_const_mul _ _ hσt, logDeriv_apply, deriv_comp_add_const,
-    ← logDeriv_apply]
-  ring
+  rw [L.logDeriv_translatedTheta_eq_logDeriv_twistedTranslate ht,
+    TauCeti.AppellHumbertData.logDeriv_twistedTranslate _ (L.differentiable_reducedSigma _)
+      (mt L.reducedSigma_eq_zero_iff.mp hzt), ZLattice.form_sigmaSignData_apply, mul_one]
 
 /-- For `t ∉ Λ` and `z + t ∉ Λ`, the second logarithmic derivative of `L.translatedTheta t` is
 `-℘[L] (z + t) - L.sigmaCorrection`. -/
 theorem hasDerivAt_logDeriv_translatedTheta {t z : ℂ} (ht : t ∉ L.lattice)
     (hzt : z + t ∉ L.lattice) :
     HasDerivAt (logDeriv (L.translatedTheta t)) (-℘[L] (z + t) - L.sigmaCorrection) z := by
-  have hd : HasDerivAt
-      (fun w ↦ logDeriv L.reducedSigma (w + t) - ↑π / ↑(ZLattice.covolume L.lattice) * conj t)
-      (-℘[L] (z + t) - L.sigmaCorrection) z := by
-    simpa only [zero_add] using
-      ((L.hasDerivAt_logDeriv_reducedSigma hzt).comp_add_const z t).sub_const _
-  refine hd.congr_of_eventuallyEq ?_
-  filter_upwards [(L.isOpen_setOf_add_notMem_lattice t).mem_nhds hzt] with w hw using
-    L.logDeriv_translatedTheta ht hw
+  rw [L.logDeriv_translatedTheta_eq_logDeriv_twistedTranslate ht]
+  exact TauCeti.AppellHumbertData.hasDerivAt_logDeriv_twistedTranslate _
+    (Eventually.of_forall L.differentiable_reducedSigma) (mt L.reducedSigma_eq_zero_iff.mp hzt)
+    (L.hasDerivAt_logDeriv_reducedSigma hzt)
 
 /-- For `t ∉ Λ`, `w + t ∉ Λ` and `z + t ∉ Λ`,
 `(θ' / θ)'(w) - (θ' / θ)'(z) = ℘(z + t) - ℘(w + t)`: the constant `L.sigmaCorrection` cancels. -/
@@ -129,5 +146,34 @@ theorem coeff_one_taylorSeries_logDeriv_translatedTheta {t : ℂ} (ht : t ∉ L.
   have h := congrArg (PowerSeries.coeff 0) (L.derivative_taylorSeries_logDeriv_translatedTheta ht)
   simpa [PowerSeries.coeff_derivative, PowerSeries.coeff_zero_eq_constantCoeff,
     TauCeti.constantCoeff_taylorSeries, L.translatedX_zero] using h
+
+/-- For `t ∉ Λ`, the formal negative logarithm `g = -logOf Θ` of the Taylor series `Θ` at `0` of
+`L.translatedTheta t` satisfies `g'' = C (℘(t) + s₂) + taylorSeries (L.translatedX t) 0`. -/
+theorem derivative_derivative_neg_logOf_taylorSeries_translatedTheta {t : ℂ}
+    (ht : t ∉ L.lattice) :
+    PowerSeries.derivative (PowerSeries.derivative
+        (-PowerSeries.logOf (TauCeti.taylorSeries (L.translatedTheta t) 0))) =
+      PowerSeries.C (℘[L] t + L.sigmaCorrection) + TauCeti.taylorSeries (L.translatedX t) 0 := by
+  have hθ : AnalyticAt ℂ (L.translatedTheta t) 0 :=
+    (L.differentiable_translatedTheta t).analyticAt 0
+  rw [map_neg, map_neg, ← PowerSeries.logDeriv_def,
+    ← hθ.taylorSeries_logDeriv (L.translatedTheta_zero ht),
+    L.derivative_taylorSeries_logDeriv_translatedTheta ht]
+  simp only [map_add, map_sub, map_neg]
+  ring
+
+/-- The identity `g'' = C (℘(t) + s₂) + taylorSeries (L.translatedX t) 0` for `g = -logOf Θ`,
+with the coefficients of `Θ` read through a ring homomorphism `ι` from `ℂ` to a `ℚ`-algebra. -/
+theorem derivative_derivative_neg_logOf_map_taylorSeries_translatedTheta {B : Type*}
+    [CommRing B] [Algebra ℚ B] (ι : ℂ →+* B) {t : ℂ} (ht : t ∉ L.lattice) :
+    PowerSeries.derivative (PowerSeries.derivative
+        (-PowerSeries.logOf ((TauCeti.taylorSeries (L.translatedTheta t) 0).map ι))) =
+      PowerSeries.C (ι (℘[L] t + L.sigmaCorrection)) +
+        (TauCeti.taylorSeries (L.translatedX t) 0).map ι := by
+  have h₁ : PowerSeries.constantCoeff (TauCeti.taylorSeries (L.translatedTheta t) 0) = 1 := by
+    rw [TauCeti.constantCoeff_taylorSeries, L.translatedTheta_zero ht]
+  rw [← PowerSeries.map_logOf ι h₁, ← map_neg, PowerSeries.derivative_map,
+    PowerSeries.derivative_map, L.derivative_derivative_neg_logOf_taylorSeries_translatedTheta ht,
+    map_add, PowerSeries.map_C]
 
 end PeriodPair

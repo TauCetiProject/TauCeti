@@ -38,6 +38,8 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
 * `Matrix.GeneralLinearGroup.inv_mulVec_mulVec`, `Matrix.GeneralLinearGroup.mulVec_inv_mulVec`:
   `g⁻¹ (g v) = v` and `g (g⁻¹ v) = v`; `Matrix.GeneralLinearGroup.inv_mulVec_eq_of_mulVec_eq`:
   a vector fixed by `g` is fixed by `g⁻¹`.
+* `Matrix.GeneralLinearGroup.coe_mul_coe_inv_mul_mul_coe_mul_coe_inv`: `g (g⁻¹ X h) h⁻¹ = X` for a
+  rectangular matrix `X`.
 * `Matrix.GeneralLinearGroup.vecMul_eq_iff_eq_vecMul_inv`: `a ᵥ* g = y` exactly when
   `a = y ᵥ* g⁻¹`.
 * `Matrix.GeneralLinearGroup.dotProduct_conj_sub_one_mulVec`: conjugation by `g` carries
@@ -85,6 +87,16 @@ theorem inv_mulVec_mulVec [Semiring R] (g : GL n R) (v : n → R) :
 theorem mulVec_inv_mulVec [Semiring R] (g : GL n R) (v : n → R) :
     (g : Matrix n n R) *ᵥ ((g⁻¹ : GL n R) *ᵥ v) = v := by
   rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
+
+omit [DecidableEq n] in
+/-- Conjugating a rectangular matrix by `g⁻¹` and `h` and then by `g` and `h⁻¹` gives it back:
+`g (g⁻¹ X h) h⁻¹ = X`. -/
+theorem coe_mul_coe_inv_mul_mul_coe_mul_coe_inv {m : Type*} [Fintype m] [DecidableEq m]
+    [Semiring R] [DecidableEq n] (g : GL m R) (h : GL n R) (X : Matrix m n R) :
+    (g : Matrix m m R) * ((↑g⁻¹ : Matrix m m R) * X * (h : Matrix n n R)) *
+      (↑h⁻¹ : Matrix n n R) = X := by
+  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul, Matrix.mul_assoc,
+    Units.mul_inv, Matrix.mul_one]
 
 /-- If `g ∈ GL n R` fixes a vector `v`, so does `g⁻¹`. -/
 theorem inv_mulVec_eq_of_mulVec_eq [Semiring R] {g : GL n R} {v : n → R}

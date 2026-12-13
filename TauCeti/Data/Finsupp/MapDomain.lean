@@ -29,9 +29,16 @@ weight of the push-forward along `f` is the weight for the pulled-back weights
 (`Finsupp.weight_mapDomain`), and pushing forward does not increase a sum with a subadditive
 summand (`Finsupp.sum_mapDomain_index_le`).
 
+A finitely supported function on pairs is the diagonal push-forward of `α` exactly when it is
+supported on the diagonal and its push-forward along `Prod.fst` is `α`
+(`Finsupp.eq_mapDomain_diag_iff`).
+
 Restricting `Finsupp.single a m` to a predicate gives `Finsupp.single ⟨a, ha⟩ m` when the predicate
 holds at `a` (`Finsupp.subtypeDomain_single_of_pos`), and `0` otherwise
 (`Finsupp.subtypeDomain_single_of_neg`).
+
+The push-forward along a monotone map out of a linear order is supported on a chain
+(`Finsupp.isChain_support_mapDomain`).
 
 Pushing forward along a strictly monotone map of linearly ordered indices preserves and reflects
 the strict and non-strict lexicographic orders, since the relabeled functions vanish off the image
@@ -41,6 +48,25 @@ and the order relabels the positions where they first differ.
 public section
 
 namespace Finsupp
+
+/-- A finitely supported function on pairs is the diagonal push-forward of `α` exactly when
+it is supported on the diagonal and its push-forward along the first projection is `α`. -/
+theorem eq_mapDomain_diag_iff {ι M : Type*} [AddCommMonoid M]
+    (s : ι × ι →₀ M) (α : ι →₀ M) :
+    s = α.mapDomain (fun i ↦ (i, i)) ↔
+      (∀ ij ∈ s.support, ij.1 = ij.2) ∧ s.mapDomain Prod.fst = α := by
+  classical
+  constructor
+  · rintro rfl
+    refine ⟨fun ij hij ↦ ?_, ?_⟩
+    · obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hij)
+      rfl
+    · rw [← Finsupp.mapDomain_comp]
+      exact Finsupp.mapDomain_id
+  · rintro ⟨hs, rfl⟩
+    rw [← Finsupp.mapDomain_comp]
+    conv_lhs => rw [← Finsupp.mapDomain_id (v := s)]
+    exact Finsupp.mapDomain_congr rfl fun ij hij ↦ Prod.ext rfl (hs ij hij).symm
 
 /-- Pushing a finitely supported function along an injection extends its values by zero
 outside the image. -/
@@ -111,6 +137,21 @@ theorem mapDomain_subtypeDomain_eq_self_iff {α M : Type*} [AddCommMonoid M] {s 
   classical
   rw [mapDomain_subtypeDomain_eq_filter, filter_eq_self_iff]
   exact ⟨fun h _ ha ↦ h _ (mem_support_iff.1 ha), fun h _ ha ↦ h (mem_support_iff.2 ha)⟩
+
+/-- Restricting to a predicate containing the support and pushing forward along its inclusion
+recovers the original finitely supported function. -/
+theorem mapDomain_subtypeDomain_of_support_subset {α M : Type*} [AddCommMonoid M]
+    (f : α →₀ M) (p : α → Prop) (hp : ∀ a ∈ f.support, p a) :
+    (f.subtypeDomain p).mapDomain Subtype.val = f := by
+  simpa only [← Set.eq_mem_ofPred p] using
+    (mapDomain_subtypeDomain_eq_self_iff (s := {a | p a})).mpr hp
+
+/-- Restricting a finitely supported function to a predicate containing its support preserves
+its degree. -/
+theorem degree_subtypeDomain_of_support_subset {α M : Type*} [AddCommMonoid M]
+    (f : α →₀ M) (p : α → Prop) (hp : ∀ a ∈ f.support, p a) :
+    (f.subtypeDomain p).degree = f.degree := by
+  rw [← degree_mapDomain Subtype.val, mapDomain_subtypeDomain_of_support_subset f p hp]
 
 /-- Restricting to the complement of a pair `{x, y}` of distinct indices and pushing forward along
 the inclusion subtracts the components at `x` and `y`. -/
@@ -214,5 +255,15 @@ theorem sum_mapDomain_index_le {α β M N : Type*} [AddCommMonoid M] [AddCommMon
         Finset.le_sum_nonempty_of_subadditive (h (f a₀)) (h_add (f a₀)) ⟨a₀, by simp [ha₀]⟩ _
     _ = ∑ a ∈ c.support with f a = f a₀, h (f a) (c a) :=
         Finset.sum_congr rfl fun a ha ↦ by rw [(Finset.mem_filter.1 ha).2]
+
+/-- The push-forward of a finitely supported function along a monotone map out of a linear order is
+supported on a chain: its support lies in the range of the map. -/
+theorem isChain_support_mapDomain {α β M : Type*} [LinearOrder α] [Preorder β] [AddCommMonoid M]
+    {f : α → β} (hf : Monotone f) (v : α →₀ M) :
+    IsChain (· ≤ ·) ((v.mapDomain f).support : Set β) := by
+  classical
+  refine hf.isChain_range.mono fun b hb ↦ ?_
+  obtain ⟨a, -, rfl⟩ := Finset.mem_image.1 (mapDomain_support (Finset.mem_coe.1 hb))
+  exact Set.mem_range_self a
 
 end Finsupp

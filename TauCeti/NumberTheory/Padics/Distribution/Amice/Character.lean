@@ -72,6 +72,9 @@ term `p t` keeps `(1 + t) ^ p - 1` inside `r_0`, while beyond `r_0` the term `t�
 * `TauCeti.norm_one_add_pow_sub_one_lt_iff`: for a multiplicative norm, `‖t‖ < r_h` exactly when
   `‖(1 + t) ^ (pʰ) - 1‖ < r_0`; `TauCeti.norm_one_add_pow_sub_one_lt_of_norm_lt` is the sufficient
   direction for a submultiplicative norm.
+* `TauCeti.norm_sub_one_lt_amiceRadius_of_pow_eq_one`: for a multiplicative norm, a `pʰ`-th root
+  of unity `η` satisfies `‖η - 1‖ < r_h`; `TauCeti.norm_pow_sub_one_lt_one_of_pow_eq_one` is its
+  consequence `‖ζ ^ j - 1‖ < 1` in a normed field over `ℚ_p`.
 
 ## References
 
@@ -330,7 +333,24 @@ theorem norm_one_add_pow_sub_one_lt_iff {h : ℕ} {t : K} :
     rw [pow_succ', pow_mul, ← add_sub_cancel 1 ((1 + t) ^ p), ih,
       norm_one_add_pow_prime_sub_one_lt_iff]
 
+/-- **The `pʰ`-th roots of unity lie in the disc of radius `r_h` about one.** For a multiplicative
+ultrametric norm, `η ^ pʰ = 1` implies `‖η - 1‖ < r_h`. -/
+theorem norm_sub_one_lt_amiceRadius_of_pow_eq_one {h : ℕ} {η : K} (hη : η ^ p ^ h = 1) :
+    ‖η - 1‖ < amiceRadius p h := by
+  rw [← norm_one_add_pow_sub_one_lt_iff, add_sub_cancel, hη, sub_self, norm_zero]
+  exact amiceRadius_pos 0
+
 end OneAddPow
+
+/-- **The powers of a `pʰ`-th root of unity lie in the open unit disc about one**, in an
+ultrametric normed field over `ℚ_p`: if `ζ ^ pʰ = 1`, then `‖ζ ^ j - 1‖ < 1` for every `j`. -/
+theorem norm_pow_sub_one_lt_one_of_pow_eq_one {K : Type*} [NormedField K] [Module ℚ_[p] K]
+    [IsBoundedSMul ℚ_[p] K] [IsUltrametricDist K] {h : ℕ} {ζ : K} (hζ : ζ ^ p ^ h = 1) (j : ℕ) :
+    ‖ζ ^ j - 1‖ < 1 := by
+  have := NormedDivisionRing.toNormSMulClass (α := ℚ_[p]) (β := K)
+  refine (norm_sub_one_lt_amiceRadius_of_pow_eq_one (h := h) ?_).trans
+    (amiceRadius_lt_one (p := p) h)
+  rw [pow_right_comm, hζ, one_pow]
 
 /-! ### The expansion of a character on the discs of level `h` -/
 

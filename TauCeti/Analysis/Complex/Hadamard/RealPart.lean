@@ -304,32 +304,6 @@ theorem OrderLE.re_logDeriv_eq_tsum_of_reflect (h : OrderLE f 1) (hf : Different
     h.re_logDeriv_zero_eq_neg_tsum_of_reflect hf hf0 hdiv hlog hre]
   ring
 
-/-- A weighted summand `m_ρ Re (1 / (s - ρ))` is nonnegative if `Re ρ ≤ Re s` whenever `ρ` is a
-zero. -/
-theorem divisor_mul_re_one_div_sub_nonneg {s ρ : ℂ}
-    (hre : 0 < MeromorphicOn.divisor f Set.univ ρ → ρ.re ≤ s.re) :
-    0 ≤ ((MeromorphicOn.divisor f Set.univ ρ).toNat : ℝ) * (1 / (s - ρ)).re := by
-  rcases le_or_gt (MeromorphicOn.divisor f Set.univ ρ) 0 with hd | hd
-  · simp [Int.toNat_of_nonpos hd]
-  refine mul_nonneg (Nat.cast_nonneg _) ?_
-  rw [one_div, inv_re, sub_re]
-  exact div_nonneg (sub_nonneg.mpr (hre hd)) (normSq_nonneg _)
-
-/-- The weighted summand `m_ρ Re (1 / (s - ρ))` at a zero `ρ` with `Re ρ < Re s` is positive. -/
-theorem divisor_mul_re_one_div_sub_pos {s ρ : ℂ} (hρ : 0 < MeromorphicOn.divisor f Set.univ ρ)
-    (hre : ρ.re < s.re) :
-    0 < ((MeromorphicOn.divisor f Set.univ ρ).toNat : ℝ) * (1 / (s - ρ)).re := by
-  refine mul_pos (Nat.cast_pos.mpr (Int.pos_iff_toNat_pos.mp hρ)) ?_
-  rwa [one_div, Complex.inv_re_pos, sub_re, sub_pos]
-
-/-- **Positivity of the sum over zeros.** If every zero satisfies `Re ρ ≤ Re s`, then
-`0 ≤ ∑_ρ m_ρ Re (1 / (s - ρ))`. -/
-theorem tsum_divisor_mul_re_one_div_sub_nonneg {s : ℂ}
-    (hre : ∀ ρ, 0 < MeromorphicOn.divisor f Set.univ ρ → ρ.re ≤ s.re) :
-    0 ≤ ∑' ρ : (MeromorphicOn.divisor f Set.univ).support,
-      ((MeromorphicOn.divisor f Set.univ ρ).toNat : ℝ) * (1 / (s - ρ)).re :=
-  tsum_nonneg fun ρ ↦ divisor_mul_re_one_div_sub_nonneg (hre ρ)
-
 /-- Under the hypotheses of `TauCeti.OrderLE.re_logDeriv_eq_tsum_of_reflect`, if every zero
 satisfies `Re ρ ≤ Re s` and `f s ≠ 0`, then `0 ≤ Re (logDeriv f s)`. -/
 theorem OrderLE.re_logDeriv_nonneg_of_reflect (h : OrderLE f 1) (hf : Differentiable ℂ f)
@@ -341,7 +315,7 @@ theorem OrderLE.re_logDeriv_nonneg_of_reflect (h : OrderLE f 1) (hf : Differenti
     (hle : ∀ ρ, 0 < MeromorphicOn.divisor f Set.univ ρ → ρ.re ≤ s.re) :
     0 ≤ (logDeriv f s).re := by
   rw [h.re_logDeriv_eq_tsum_of_reflect hf hf0 hdiv hlog hre hs]
-  exact tsum_divisor_mul_re_one_div_sub_nonneg hle
+  exact tsum_divisor_toNat_mul_re_one_div_sub_nonneg hle
 
 
 end TauCeti

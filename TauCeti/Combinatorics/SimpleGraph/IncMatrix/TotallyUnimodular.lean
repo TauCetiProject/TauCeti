@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.IncMatrix
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 import TauCeti.LinearAlgebra.Matrix.Circulant
 import TauCeti.LinearAlgebra.Matrix.Determinant.OneAddCyclicShift

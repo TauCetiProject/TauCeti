@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Data.Int.Interval
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -113,6 +114,8 @@ dyadic series.
 * `TauCeti.two_rpow_mul_norm_sum_Ico_le`: the weighted window-sum estimate
   `2^{ks} ‖∑_{k - L ≤ j < k + L} gⱼ‖ ≤ max C 0 2^{|s| L} ∑_{k - L ≤ j < k + L} 2^{js} ‖xⱼ‖` when
   `‖gⱼ‖ ≤ C ‖xⱼ‖`.
+* `TauCeti.norm_sum_Ico_le_of_norm_le_mul_rpow`: the window-sum estimate
+  `‖∑_{k - L ≤ j < k + L} gⱼ‖ ≤ 2L 2^{|s| L} 2^{ks} C` over `ℤ` when `‖gⱼ‖ ≤ C 2^{js}`.
 * `TauCeti.two_rpow_mul_norm_tsum_le`: the weighted tail-sum estimate
   `2^{ks} ‖∑ⱼ gⱼ‖ ≤ K 2^{|s| N} ∑_{k - N ≤ j < k + N} aⱼ + K ∑_{d ≥ 0} (2^{-s})^d a_{d + k}` when
   `gⱼ = 0` for `j + N ≤ k`, `‖gⱼ‖ ≤ K xⱼ`, and `2^{js} xⱼ ≤ aⱼ`.
@@ -617,6 +620,25 @@ theorem two_rpow_mul_norm_sum_Ico_le {G H : Type*} [SeminormedAddCommGroup G]
         · exact Real.rpow_mul_natCast_le_of_mem_Ico' one_le_two s hj
         · exact (hg j).trans (by gcongr; exact le_max_left C 0)
     _ = _ := by ring
+
+/-- **Window sums of dyadically weighted terms.** If `‖gⱼ‖ ≤ C 2^{js}` with `C ≥ 0` for every
+integer `j` with `k - L ≤ j < k + L`, then `‖∑_{k - L ≤ j < k + L} gⱼ‖ ≤ 2L 2^{|s| L} 2^{ks} C`:
+the window has `2L` terms, each at most `2^{|s| L}` times the weight at its centre `k`. -/
+theorem norm_sum_Ico_le_of_norm_le_mul_rpow {G : Type*} [SeminormedAddCommGroup G] {s C : ℝ}
+    (hC : 0 ≤ C) {k : ℤ} {L : ℕ} {g : ℤ → G}
+    (hg : ∀ j ∈ Finset.Ico (k - L) (k + L), ‖g j‖ ≤ C * 2 ^ (s * j)) :
+    ‖∑ j ∈ Finset.Ico (k - L) (k + L), g j‖ ≤ 2 * L * 2 ^ (|s| * L) * 2 ^ (s * k) * C := by
+  calc ‖∑ j ∈ Finset.Ico (k - L) (k + L), g j‖
+      ≤ ∑ _j ∈ Finset.Ico (k - L) (k + L), 2 ^ (|s| * L) * 2 ^ (s * k) * C := by
+        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j hj ↦ (hg j hj).trans ?_)
+        rw [mul_comm C]
+        gcongr
+        exact Real.rpow_mul_le_rpow_abs_mul_mul_rpow_mul one_le_two s
+          (by exact_mod_cast Int.abs_sub_le_of_mem_Ico hj)
+    _ = _ := by
+        rw [Finset.sum_const, nsmul_eq_mul, Int.card_Ico_sub_add]
+        push_cast
+        ring
 
 /-- **Weighted tail sums.** Let `gⱼ` be vectors that vanish for `j + N ≤ k`, with `‖gⱼ‖ ≤ K xⱼ`
 and `2^{js} xⱼ ≤ aⱼ`. Splitting `∑ⱼ gⱼ` at `j = k`, the contributing terms below `k` lie within

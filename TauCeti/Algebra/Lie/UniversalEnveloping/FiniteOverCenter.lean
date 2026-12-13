@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Finite
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PCenter
-public import TauCeti.Algebra.Subalgebra.Center
+public import TauCeti.Algebra.Subalgebra.Center.Basic
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.FiniteType
 

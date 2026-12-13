@@ -19,6 +19,8 @@ algebra elements realizes their resolutions of the identity by orthogonal projec
 joint eigenspaces. The generators need only act as commuting normal operators in each
 representation. In a Hecke algebra this gives common projectors for trace comparisons between
 spaces of forms with different spectra.
+An action of a commutative ring whose operators have their adjoints in the span of the action
+acts by normal operators (`Module.isStarNormal_toModuleEnd`).
 
 The shared interpolation is the joint-eigenpart projector of `New.Data.exists_hecke_proj_eigenPart`
 in `New/Spanning/Multiplicities/HeckeEigensystems.lean` of [grh-lean][short-proof].
@@ -30,6 +32,21 @@ public section
 
 open Module Module.End Submodule
 open scoped InnerProductSpace
+
+/-- An operator `a • ·` of an action of a commutative ring `A` is normal when its adjoint lies in
+the `𝕜`-span of the operators `b • ·`. -/
+theorem Module.isStarNormal_toModuleEnd {𝕜 A V : Type*} [RCLike 𝕜] [CommSemiring A]
+    [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [FiniteDimensional 𝕜 V] [Module A V]
+    [SMulCommClass A 𝕜 V] {a : A}
+    (hadj : LinearMap.adjoint (toModuleEnd 𝕜 (S := A) V a) ∈
+      span 𝕜 (Set.range (toModuleEnd 𝕜 (S := A) V))) :
+    IsStarNormal (toModuleEnd 𝕜 (S := A) V a) := by
+  refine ⟨?_⟩
+  rw [LinearMap.star_eq_adjoint]
+  refine span_induction (p := fun P _ => Commute P (toModuleEnd 𝕜 (S := A) V a)) ?_
+    (Commute.zero_left _) (fun _ _ _ _ h₁ h₂ => h₁.add_left h₂) (fun c _ _ h => h.smul_left c) hadj
+  rintro _ ⟨b, rfl⟩
+  exact (Commute.all b a).map _
 
 namespace TauCeti
 

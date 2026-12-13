@@ -68,6 +68,8 @@ The projections below are sealed instead, and are used through their characteris
 * `TauCeti.Wkp.lowerOrder`: the continuous projection `W^{k+1,p} → W^{k,p}`.
 * `TauCeti.Wkp.toOrderL`: continuous linear truncation `W^{k,p}(Ω) →L[ℝ] W^{j,p}(Ω)` for `j ≤ k`.
 * `TauCeti.Wkp.iteratedGradient`: the highest weak derivative of a positive-order Sobolev function.
+* `TauCeti.Wkp.antilipschitzWith_lowerOrderL_prod_iteratedGradientL`: the lower-order part and the
+  highest weak derivative together embed `W^{k+1,p}(Ω)` antilipschitz.
 * `TauCeti.Wkp.hasWeakFDerivOn_iteratedGradient`: adjacent recorded derivatives satisfy the weak
   derivative identity.
 * `TauCeti.Wkp.ae_value_add_sum_eq`: almost everywhere, the value of a sum of Sobolev functions is
@@ -745,6 +747,27 @@ theorem norm_le_norm_lowerOrder_add_norm_iteratedGradient (k : ℕ)
       exact WeakDerivStep.norm_le_norm_prev_add_norm_weakFDeriv
         (sobolevStage (mu := mu) (Omega := Omega) (p := p) k).iteratedGradientL u
 
+/-- **The components of `W^{k+1,p}` embed it antilipschitz.** The map
+`u ↦ (lowerOrder k u, iteratedGradient k u)` into `W^{k,p}(Ω) × Lᵖ(Ω; D^{k+1})` is antilipschitz
+with constant `2`, since the graph norm of `u` is at most the sum of the norms of these two
+components. -/
+theorem antilipschitzWith_lowerOrderL_prod_iteratedGradientL (k : ℕ) :
+    AntilipschitzWith 2
+      ((lowerOrderL (mu := mu) (Omega := Omega) (p := p) k).prod (iteratedGradientL k)) := by
+  set J := (lowerOrderL (mu := mu) (Omega := Omega) (p := p) k).prod (iteratedGradientL k)
+  refine J.antilipschitz_of_bound fun u => ?_
+  have h := norm_le_norm_lowerOrder_add_norm_iteratedGradient k u
+  have hJu : J u = (lowerOrder k u, iteratedGradient k u) := by
+    rw [ContinuousLinearMap.prod_apply, lowerOrderL_apply k u, iteratedGradientL_apply k u]
+  have h₁ : ‖lowerOrder k u‖ ≤ ‖J u‖ := by
+    rw [hJu, Prod.norm_def]
+    exact le_max_left _ _
+  have h₂ : ‖iteratedGradient k u‖ ≤ ‖J u‖ := by
+    rw [hJu, Prod.norm_def]
+    exact le_max_right _ _
+  norm_num only [NNReal.coe_ofNat]
+  linarith
+
 /-- For `μ ≥ 1`, the quantity `μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖`, the left side of the shifted a priori
 estimates for second-order equations, bounds the `W^{2,p}(Ω)` norm of `u`. -/
 theorem norm_le_mul_norm_value_add_sqrt_mul_norm_add_norm {μ : ℝ} (hμ : 1 ≤ μ)
@@ -757,6 +780,30 @@ theorem norm_le_mul_norm_value_add_sqrt_mul_norm_add_norm {μ : ℝ} (hμ : 1 �
   have h₃ := le_mul_of_one_le_left (norm_nonneg (value 2 u)) hμ
   have h₄ := le_mul_of_one_le_left (norm_nonneg (iteratedGradient 0 (lowerOrder 1 u)))
     (Real.one_le_sqrt.2 hμ)
+  linarith
+
+/-- For every `μ > 0`, the quantity `μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖`, the left side of the shifted a
+priori estimates for second-order equations, bounds `(1 + μ⁻¹)⁻¹` times the `W^{2,p}(Ω)` norm of
+`u`, since `(1 + μ⁻¹) μ ≥ 1` and `(1 + μ⁻¹) √μ = √μ + 1 / √μ ≥ 1`. For `μ ≥ 1` the factor
+`1 + μ⁻¹` can be dropped (`TauCeti.Wkp.norm_le_mul_norm_value_add_sqrt_mul_norm_add_norm`). -/
+theorem norm_le_one_add_inv_mul_mul_norm_value_add_sqrt_mul_norm_add_norm {μ : ℝ} (hμ : 0 < μ)
+    (u : Wkp mu Omega p 2) :
+    ‖u‖ ≤ (1 + μ⁻¹) * (μ * ‖value 2 u‖ + √μ * ‖iteratedGradient 0 (lowerOrder 1 u)‖ +
+      ‖iteratedGradient 1 u‖) := by
+  have h₁ := norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 u
+  have h₂ := norm_le_norm_lowerOrder_add_norm_iteratedGradient 0 (lowerOrder 1 u)
+  rw [lowerOrder_zero, value_lowerOrder_one] at h₂
+  have hc₁ : 1 ≤ (1 + μ⁻¹) * μ := by
+    rw [add_mul, inv_mul_cancel₀ hμ.ne']
+    linarith
+  have hc₂ : 1 ≤ (1 + μ⁻¹) * √μ := by
+    field_simp
+    nlinarith [sq_nonneg (√μ - 1), Real.sq_sqrt hμ.le, Real.sqrt_nonneg μ]
+  have hc₃ : 1 ≤ 1 + μ⁻¹ := le_add_of_nonneg_right (inv_nonneg.2 hμ.le)
+  have h₃ := le_mul_of_one_le_left (norm_nonneg (value 2 u)) hc₁
+  have h₄ := le_mul_of_one_le_left (norm_nonneg (iteratedGradient 0 (lowerOrder 1 u))) hc₂
+  have h₅ := le_mul_of_one_le_left (norm_nonneg (iteratedGradient 1 u)) hc₃
+  rw [mul_assoc] at h₃ h₄
   linarith
 
 /-- At exponent two, the squared graph norm at every positive order is the sum of the squared

@@ -157,7 +157,7 @@ private theorem exists_of_mem_of_notMem {O : ValuationSubring K} {A B : Valuatio
     refine Valuation.map_sum_lt _ one_ne_zero fun i hi ↦ ?_
     rw [map_mul, map_pow]
     exact mul_lt_one_of_lt_of_le (hnon (hlt (Finset.mem_range.mp hi)))
-      (pow_le_one' ((A.valuation_le_one_iff x).mpr hxA) _)
+      (pow_le_one ((A.valuation_le_one_iff x).mpr hxA) _)
   · -- `u ≡ aⱼ` modulo the nonunits of `B`
     have htail : B.valuation (∑ i ∈ Finset.Ico (j + 1) (n + 1),
         algebraMap K L (a i) * t ^ (i - j)) < B.valuation (algebraMap K L (a j)) := by

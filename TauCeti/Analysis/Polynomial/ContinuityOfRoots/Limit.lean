@@ -25,7 +25,9 @@ one, converges at `c` to a root of `F c`
 (`TauCeti.Polynomial.exists_isRoot_tendsto_of_continuousOn`): near `c` the roots of `F y` lie close
 to the roots of `F c` (`Polynomial.eventually_rel_roots_norm_sub_lt`), so the root is bounded there,
 and the cluster set at `c` of a bounded root over the connected punctured balls is a single root
-of `F c` (`TauCeti.subsingleton_clusterSetOn_of_polynomial_root`).
+of `F c` (`TauCeti.subsingleton_clusterSetOn_of_polynomial_root`). Taking these limits as values at
+`c` extends continuous roots on the punctured ball to continuous roots on the whole ball
+(`TauCeti.Polynomial.exists_continuousOn_isRoot_of_continuousOn`).
 -/
 
 public section
@@ -86,5 +88,25 @@ theorem exists_isRoot_tendsto_of_continuousOn {K E : Type*} [NormedField K] [IsA
   refine ⟨w, eval_eq_zero_of_mem_clusterSetOn (hp w) hroot' ?_, hUc ▸ hw⟩
   rw [clusterSetOn_eq_singleton_of_tendsto hc hw]
   exact mem_singleton w
+
+
+/-- **Continuous roots extend continuously across a puncture.** Under the hypotheses of
+`TauCeti.Polynomial.exists_isRoot_tendsto_of_continuousOn`, roots `v_i` of `F` continuous on a
+punctured ball about `c` agree off `c` with roots `u_i` continuous on the whole ball, whose values
+at `c` are roots of `F c`: `u_i` takes at `c` the limit of `v_i`. -/
+theorem exists_continuousOn_isRoot_of_continuousOn {K E : Type*} [NormedField K] [IsAlgClosed K]
+    [ProperSpace K] [NormedAddCommGroup E] [NormedSpace ℝ E] (hE : 1 < Module.rank ℝ E)
+    {F : E → K[X]} {c : E} {d : ℕ} (hF : ∀ i ≤ d, ContinuousAt (fun y => (F y).coeff i) c)
+    (hdeg : ∀ᶠ y in 𝓝 c, (F y).degree = d) {δ : ℝ} (hδ : 0 < δ) {ι : Type*} {v : ι → E → K}
+    (hv : ∀ i, ContinuousOn (v i) (ball c δ \ {c}))
+    (hroot : ∀ i, ∀ z ∈ ball c δ \ {c}, (F z).IsRoot (v i z)) :
+    ∃ u : ι → E → K, (∀ i, ContinuousOn (u i) (ball c δ)) ∧ (∀ i, (F c).IsRoot (u i c)) ∧
+      ∀ i z, z ≠ c → u i z = v i z := by
+  classical
+  choose w hwR hw using fun i =>
+    exists_isRoot_tendsto_of_continuousOn hE hF hdeg hδ (hv i) (hroot i)
+  exact ⟨fun i => Function.update (v i) c (w i), fun i => continuousOn_update_iff.2
+    ⟨hv i, fun _ => (hw i).mono_left (nhdsWithin_mono _ fun z hz => hz.2)⟩,
+    fun i => by simpa using hwR i, fun i z hz => Function.update_of_ne hz _ _⟩
 
 end TauCeti.Polynomial

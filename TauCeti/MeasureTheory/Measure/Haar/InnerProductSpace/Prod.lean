@@ -23,7 +23,9 @@ product measure on `U × V` (`MeasureTheory.integrable_comp_toLp_prod_iff`). It 
 theorem on `WithLp 2 (U × V)`: the integral of an integrable function is the iterated integral
 over the two factors, in either order
 (`MeasureTheory.Integrable.integral_eq_integral_integral_toLp` and
-`MeasureTheory.Integrable.integral_eq_integral_integral_toLp_symm`).
+`MeasureTheory.Integrable.integral_eq_integral_integral_toLp_symm`). A tensor product
+`(x, y) ↦ g x • f y` of almost everywhere strongly measurable functions is almost everywhere
+strongly measurable on `WithLp 2 (U × V)` (`MeasureTheory.AEStronglyMeasurable.withLp_prod_smul`).
 -/
 
 public section
@@ -64,6 +66,13 @@ theorem integrable_comp_toLp_prod_iff :
 
 namespace Integrable
 
+/-- Pulling an integrable function on a product back along the additive equivalence from its
+`L²` product preserves integrability. -/
+theorem comp_withLp_addEquiv {g : U × V → W} (hg : Integrable g) :
+    Integrable (g ∘ WithLp.addEquiv 2 (U × V)) := by
+  simpa only [Function.comp_def, WithLp.addEquiv_apply] using
+    (volume_preserving_ofLp U V).integrable_comp_of_integrable hg
+
 /-- The integrability of `f` on `WithLp 2 (U × V)` gives that of `(x, y) ↦ f (x, y)` for the
 product of the volumes of the factors. -/
 theorem comp_toLp_prod (hf : Integrable f) :
@@ -91,3 +100,23 @@ theorem integral_eq_integral_integral_toLp_symm (hf : Integrable f) :
 end Integrable
 
 end MeasureTheory
+
+section Tensor
+
+open MeasureTheory WithLp
+
+variable {U V 𝕜 ε : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
+  [MeasurableSpace U] [BorelSpace U] [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+  [TopologicalSpace 𝕜] [TopologicalSpace ε] [SMul 𝕜 ε] [ContinuousSMul 𝕜 ε]
+  {g : U → 𝕜} {f : V → ε}
+
+/-- The tensor product `(x, y) ↦ g x • f y` of almost everywhere strongly measurable functions is
+almost everywhere strongly measurable on `WithLp 2 (U × V)`. -/
+theorem MeasureTheory.AEStronglyMeasurable.withLp_prod_smul (hg : AEStronglyMeasurable g volume)
+    (hf : AEStronglyMeasurable f volume) :
+    AEStronglyMeasurable (fun z : WithLp 2 (U × V) ↦ g z.fst • f z.snd) volume :=
+  by simpa only [Function.comp_def, Pi.smul_apply', WithLp.ofLp_fst, WithLp.ofLp_snd] using
+    (hg.comp_fst.smul hf.comp_snd).comp_measurePreserving (volume_preserving_ofLp U V)
+
+end Tensor
