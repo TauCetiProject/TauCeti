@@ -26,6 +26,8 @@ harmonic minorants, Green functions and Newtonian potentials.
 * `TauCeti.fundamentalSolution_zero`: `Φ(0) = ⊤`.
 * `TauCeti.fundamentalSolution_of_ne_zero`, `TauCeti.fundamentalSolution_two_of_ne_zero`: the
   values away from the origin.
+* `TauCeti.antitoneOn_neg_inv_two_pi_mul_log`: the planar kernel `-(2π)⁻¹ log r` decreases in
+  the radius `r > 0`.
 * `TauCeti.exists_coe_le_fundamentalSolution_of_isBounded`: in every dimension, `Φ` has a real
   lower bound on each bounded set. This is what makes bounded open sets Greenian, the constant
   being a harmonic minorant.
@@ -75,6 +77,12 @@ theorem fundamentalSolution_two_of_ne_zero {x : EuclideanSpace ℝ (Fin 2)} (hx 
     fundamentalSolution 2 x = ((-(2 * Real.pi)⁻¹ * Real.log ‖x‖ : ℝ) : EReal) := by
   simp [fundamentalSolution_def, hx]
 
+/-- The planar kernel `r ↦ -(2π)⁻¹ log r` is antitone on `(0, ∞)`. -/
+theorem antitoneOn_neg_inv_two_pi_mul_log :
+    AntitoneOn (fun r : ℝ ↦ -(2 * Real.pi)⁻¹ * Real.log r) (Set.Ioi 0) :=
+  fun _ hr _ _ hrs ↦ mul_le_mul_of_nonpos_left (Real.log_le_log hr hrs)
+    (neg_nonpos.2 (by positivity))
+
 /-- **The fundamental solution is bounded below on bounded sets**, in every dimension: on a bounded
 set `s` there is a real `c` with `c ≤ Φ(v)` for all `v ∈ s`. -/
 theorem exists_coe_le_fundamentalSolution_of_isBounded {s : Set (EuclideanSpace ℝ (Fin n))}
@@ -89,8 +97,8 @@ theorem exists_coe_le_fundamentalSolution_of_isBounded {s : Set (EuclideanSpace 
     rcases eq_or_ne v 0 with rfl | hv0
     · simp
     rw [fundamentalSolution_two_of_ne_zero hv0, EReal.coe_le_coe_iff]
-    exact mul_le_mul_of_nonpos_left (Real.log_le_log (norm_pos_iff.2 hv0) (hvR v hv))
-      (neg_nonpos.2 (by positivity))
+    have hv0' : 0 < ‖v‖ := norm_pos_iff.2 hv0
+    exact antitoneOn_neg_inv_two_pi_mul_log hv0' (hv0'.trans_le (hvR v hv)) (hvR v hv)
   -- Outside dimension two, `Φ(v) = k ‖v‖ ^ (2 - n)` off the origin.
   set k : ℝ := ((n : ℝ) * ((n : ℝ) - 2) *
     MeasureTheory.volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹

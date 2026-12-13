@@ -192,8 +192,7 @@ theorem not_isGreenian_of_compl_subset_singleton {Ω : Set (EuclideanSpace ℝ (
     have hyx : y - x ≠ 0 := norm_pos_iff.1 (hr.trans_le hry)
     have := hle y (hsub hya)
     rw [fundamentalSolution_two_of_ne_zero hyx, EReal.coe_le_coe_iff] at this
-    exact this.trans (mul_le_mul_of_nonpos_left (Real.log_le_log hr hry)
-      (neg_nonpos.2 (by positivity)))
+    exact this.trans (antitoneOn_neg_inv_two_pi_mul_log hr (hr.trans_le hry) hry)
   have hd : 0 < ‖x - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hxa)
   have key : ∀ t : ℝ, 1 ≤ t → h x ≤ -(2 * Real.pi)⁻¹ * Real.log t := by
     intro t ht
