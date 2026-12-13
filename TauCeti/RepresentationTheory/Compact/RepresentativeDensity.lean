@@ -163,11 +163,11 @@ theorem exists_mem_representativeSubmodule_apply_ne [T1Space G] (x y : G) (hxy :
   refine ⟨g, hg, fun hcon => ?_⟩
   rw [dist_eq_norm] at hdist
   have hxlt : ‖F x - g x‖ < 1 / 2 :=
-    calc ‖F x - g x‖ = ‖(F - g) x‖ := by rw [ContinuousMap.sub_apply]
+    calc ‖F x - g x‖ = ‖(F - g) x‖ := by rw [sub_apply]
       _ ≤ ‖F - g‖ := (F - g).norm_coe_le_norm x
       _ < 1 / 2 := hdist
   have hylt : ‖F y - g y‖ < 1 / 2 :=
-    calc ‖F y - g y‖ = ‖(F - g) y‖ := by rw [ContinuousMap.sub_apply]
+    calc ‖F y - g y‖ = ‖(F - g) y‖ := by rw [sub_apply]
       _ ≤ ‖F - g‖ := (F - g).norm_coe_le_norm y
       _ < 1 / 2 := hdist
   have hlt : ‖F x - F y‖ < 1 :=
