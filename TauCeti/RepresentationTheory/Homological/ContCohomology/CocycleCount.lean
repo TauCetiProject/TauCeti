@@ -46,6 +46,10 @@ infinite, `Nat.card` of it is `0` and so is the other side.
 * `TauCeti.ContCohomology.natCard_of_B1_le_of_le_Z1` and
   `TauCeti.ContCohomology.natCard_mul_natCard_H0_of_B1_le_of_le_Z1`: for `B¹ ≤ W ≤ Z¹`,
   `#W = #π(W) · #B¹` and `#W · #H⁰ = #π(W) · #M`.
+* `TauCeti.ContCohomology.H1pi_mem_map_addSubgroupOf_iff` and
+  `TauCeti.ContCohomology.natCard_inf_Z1_mul_natCard_H0`: for a group `W ≥ B¹` of functions, not
+  necessarily cocycles, a cocycle has its class in `π(W ⊓ Z¹)` exactly when it lies in `W`, and
+  `#(W ⊓ Z¹) · #H⁰ = #π(W ⊓ Z¹) · #M`.
 * `TauCeti.ContCohomology.natCard_Z2`: `#Z² = #H² · #B²`.
 * `TauCeti.ContCohomology.natCard_C1`: `#C¹ = #B² · #Z¹`.
 
@@ -127,6 +131,24 @@ theorem natCard_mul_natCard_H0_of_B1_le_of_le_Z1 {W : AddSubgroup (G → M)} (hB
     Nat.card W * Nat.card (H0 G M) =
       Nat.card ((W.addSubgroupOf (Z1 G M)).map (H1pi G M)) * Nat.card M := by
   rw [natCard_of_B1_le_of_le_Z1 hB hW, mul_assoc, natCard_B1_mul_natCard_H0]
+
+/-- **Classes of a group of functions containing the coboundaries.** If `B¹(G, M) ≤ W`, a
+cocycle has its class in `π(W ⊓ Z¹)` exactly when it lies in `W`. -/
+theorem H1pi_mem_map_addSubgroupOf_iff {W : AddSubgroup (G → M)} (hB : B1 G M ≤ W)
+    (z : Z1 G M) :
+    (z : H1 G M) ∈ (W.addSubgroupOf (Z1 G M)).map (H1pi G M) ↔ (z : G → M) ∈ W := by
+  refine ⟨fun ⟨y, hy, hyz⟩ ↦ ?_, fun hz ↦ ⟨z, hz, rfl⟩⟩
+  have hsub : (y : G → M) - z ∈ W := hB (H1pi_eq_iff.1 hyz)
+  simpa using W.sub_mem hy hsub
+
+/-- **Counting the cocycles in a group of functions containing the coboundaries.** If
+`B¹(G, M) ≤ W`, then `#(W ⊓ Z¹) · #H⁰ = #π(W ⊓ Z¹) · #M`, where `π(W ⊓ Z¹) ≤ H¹(G, M)` is the
+group of classes of the cocycles in `W` and `#X` is `Nat.card X` (`0` for an infinite `X`). -/
+theorem natCard_inf_Z1_mul_natCard_H0 {W : AddSubgroup (G → M)} (hB : B1 G M ≤ W) :
+    Nat.card (W ⊓ Z1 G M :) * Nat.card (H0 G M) =
+      Nat.card ((W.addSubgroupOf (Z1 G M)).map (H1pi G M)) * Nat.card M := by
+  rw [natCard_mul_natCard_H0_of_B1_le_of_le_Z1 (le_inf hB (B1_le_Z1 G M)) inf_le_right,
+    AddSubgroup.inf_addSubgroupOf_right]
 
 end DegreeOne
 

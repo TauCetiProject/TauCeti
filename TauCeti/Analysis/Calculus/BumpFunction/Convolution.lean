@@ -161,6 +161,22 @@ theorem tsupport_normed_convolution_subset [IsLocallyFiniteMeasure μ] [μ.IsOpe
       (Set.add_subset_add (ρ.support_normed_eq.subset.trans ball_subset_closedBall) subset_closure)
   · exact (isClosed_tsupport g).add_left_of_isCompact (isCompact_closedBall _ _)
 
+/-- Shrinking normalized-bump convolutions and the original function have a common compact
+support inside any open set containing the original support. -/
+theorem _root_.HasCompactSupport.exists_shrinking_normed_convolution_tsupport_subset
+    [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
+    (hg : HasCompactSupport g) {U : Set G} (hU : IsOpen U) (hgU : tsupport g ⊆ U) :
+    ∃ (δ : ℝ) (hδ : 0 < δ) (K : Set G), IsCompact K ∧ K ⊆ U ∧ tsupport g ⊆ K ∧
+      ∀ n : ℕ, tsupport ((shrinking (c := (0 : G)) hδ n).normed μ ⋆[lsmul ℝ ℝ, μ] g) ⊆ K := by
+  obtain ⟨δ, hδ, hδU⟩ := hg.isCompact.exists_cthickening_subset_open hU hgU
+  let K := closedBall (0 : G) δ + tsupport g
+  have hKU : K ⊆ U := by
+    simpa only [K, hg.isCompact.closedBall_add hδ.le, zero_vadd] using hδU
+  refine ⟨δ, hδ, K, (isCompact_closedBall _ _).add hg.isCompact, hKU, ?_, fun n ↦ ?_⟩
+  · exact fun x hx ↦ ⟨0, mem_closedBall_self hδ.le, x, hx, zero_add x⟩
+  · exact (shrinking hδ n).tsupport_normed_convolution_subset.trans
+      (Set.add_subset_add (closedBall_subset_closedBall (rOut_shrinking_le hδ n)) Set.Subset.rfl)
+
 /-- Mollifying a locally integrable function by a normalized bump gives a smooth function. -/
 theorem contDiff_normed_convolution [μ.IsAddHaarMeasure] (ρ : ContDiffBump (0 : G))
     (hg : LocallyIntegrable g μ) {n : ℕ∞} : ContDiff ℝ n (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) :=

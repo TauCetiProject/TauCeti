@@ -48,15 +48,14 @@ theorem equivUnitsZMod_self (w : InfinitePlace L) (hw : w.IsUnramified K)
 
 variable [NeZero n]
 
-/-- An automorphism `σ` labels the place obtained by its inverse action on the basepoint
-by the power to which it raises the primitive root. -/
-@[simp]
-theorem equivUnitsZMod_inv_smul (w : InfinitePlace L) (hw : w.IsUnramified K)
-    (h : Irreducible (cyclotomic n K)) (σ : Gal(L/K)) :
-    w.equivUnitsZMod hw h (σ⁻¹ • w) = autEquivPow L h σ := by
+/-- The left Galois action on infinite places multiplies the cyclotomic label by the inverse of
+the acting automorphism's label. -/
+@[simp] theorem equivUnitsZMod_smul (w : InfinitePlace L) (hw : w.IsUnramified K)
+    (h : Irreducible (cyclotomic n K)) (σ : Gal(L/K)) (v : InfinitePlace L) :
+    w.equivUnitsZMod hw h (σ • v) = w.equivUnitsZMod hw h v * (autEquivPow L h σ)⁻¹ := by
   let := IsCyclotomicExtension.isGalois {n} K L
-  simp only [equivUnitsZMod, Equiv.trans_apply, galEquivOfSubsingleton_symm_inv_smul,
-    MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv]
+  simp only [equivUnitsZMod, Equiv.trans_apply, galEquivOfSubsingleton_symm_smul,
+    MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, map_mul, map_inv]
 
 /-- The place of `φ ∘ σ` has the cyclotomic label of `σ`, relative to the place of `φ`. -/
 @[simp]
@@ -65,7 +64,7 @@ theorem equivUnitsZMod_mk_comp (φ : L →+* ℂ) (hφ : (mk φ).IsUnramified K)
     (mk φ).equivUnitsZMod hφ h (mk (φ.comp σ)) = autEquivPow L h σ := by
   let := IsCyclotomicExtension.isGalois {n} K L
   rw [← galEquivOfSubsingleton_mk_apply φ hφ, galEquivOfSubsingleton_apply,
-    equivUnitsZMod_inv_smul]
+    equivUnitsZMod_smul, equivUnitsZMod_self, map_inv, inv_inv, one_mul]
 
 /-- The place with label `a` is obtained by the inverse action of the corresponding automorphism. -/
 @[simp low]

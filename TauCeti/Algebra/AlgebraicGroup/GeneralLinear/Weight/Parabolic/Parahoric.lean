@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.TwoBlockLabel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 
 /-!
@@ -34,6 +35,10 @@ letter, and, since odd letters use the inverse transpose, when `τ j < τ i` at 
 * `TauCeti.GeneralLinear.comap_weightParabolicPoints_eq_parahoricSubgroup`: the preimage of the
   weight parabolic of `τ` over the residue field is the parahoric subgroup of `τ` for the maximal
   ideal.
+* `TauCeti.GeneralLinear.parahoricSubgroup_twoBlockLabel_eq_stabilizer`: for the two-block
+  labelling `τ_r`, the parahoric subgroup modulo an ideal `I` is the stabilizer of the vectors whose
+  coordinates below `r` lie in `I`; for the maximal ideal `𝔪` this is the stabilizer of
+  `{v : v_b ∈ 𝔪 for b < r}`.
 
 ## References
 
@@ -44,6 +49,7 @@ letter, and, since odd letters use the inverse transpose, when `τ j < τ i` at 
 public section
 
 open IsLocalRing
+open scoped Pointwise
 
 namespace TauCeti.GeneralLinear
 
@@ -57,5 +63,22 @@ theorem comap_weightParabolicPoints_eq_parahoricSubgroup (τ : Fin k → ℕ) :
       (Matrix.GeneralLinearGroup.map (residue W)) = parahoricSubgroup τ (maximalIdeal W) := by
   ext g
   simp [Matrix.GeneralLinearGroup.map_apply, residue_eq_zero_iff]
+
+/-- For the two-block labelling `τ_r`, the parahoric subgroup modulo `I` is the stabilizer of the
+module of vectors in `Rᵏ` whose coordinates below `r` lie in `I`; for `I` the maximal ideal `𝔪`
+of a local ring this module is `{v : v_b ∈ 𝔪 for b < r}`. -/
+theorem parahoricSubgroup_twoBlockLabel_eq_stabilizer {R : Type*} [CommRing R] {r : ℕ}
+    {I : Ideal R} :
+    parahoricSubgroup (twoBlockLabel r) I =
+      MulAction.stabilizer (GL (Fin k) R)
+        (Submodule.pi {b : Fin k | (b : ℕ) < r} fun _ ↦ (I : Submodule R R)) := by
+  rw [← parahoricSubgroup_eq_stabilizer_pi]
+  -- The labellings `τ_r` and `b ↦ decide (¬ b < r)` have the same strict order relation.
+  refine le_antisymm (parahoricSubgroup_le_of_lt_imp_lt (fun i j h ↦ ?_) I)
+    (parahoricSubgroup_le_of_lt_imp_lt (fun i j h ↦ ?_) I)
+  · obtain ⟨hi, hj⟩ := decide_notMem_lt_decide_notMem_iff.mp h
+    exact (twoBlockLabel_lt_iff r i j).mpr ⟨hi, not_lt.mp hj⟩
+  · obtain ⟨hi, hj⟩ := (twoBlockLabel_lt_iff r i j).mp h
+    exact decide_notMem_lt_decide_notMem_iff.mpr ⟨hi, not_lt.mpr hj⟩
 
 end TauCeti.GeneralLinear

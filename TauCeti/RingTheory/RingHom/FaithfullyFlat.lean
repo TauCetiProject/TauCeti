@@ -39,6 +39,8 @@ faithful flatness of its finite-type stages.
 * `RingHom.FaithfullyFlat.comp`: composition preserves faithful flatness across universes.
 * `RingHom.FaithfullyFlat.of_flat_of_comap_comp_surjective`: a flat first factor is faithfully
   flat if the composite is surjective on prime spectra.
+* `RingHom.FaithfullyFlat.of_flat_of_comp_eq_id`: a flat ring homomorphism with a retraction is
+  faithfully flat.
 * `RingHom.FaithfullyFlat.lTensor`: scalar extension preserves faithful flatness.
 * `RingHom.FaithfullyFlat.pi_of_exists_map_ne_top`: the criterion above.
 * `TauCeti.faithfullyFlat_pi_iff_module`: faithful flatness of `RingHom.pi` is faithful
@@ -98,6 +100,14 @@ theorem of_flat_of_comap_comp_surjective {R S T : Type*} [CommRing R] [CommRing 
     (h : Function.Surjective (PrimeSpectrum.comap (g.comp f))) : f.FaithfullyFlat := by
   rw [PrimeSpectrum.comap_comp] at h
   exact iff_flat_and_comap_surjective.mpr ⟨hf, h.of_comp⟩
+
+/-- **A flat ring homomorphism with a retraction is faithfully flat**: if `g.comp f = id`, then
+`g.comp f` is surjective on prime spectra. -/
+theorem of_flat_of_comp_eq_id {R S : Type*} [CommRing R] [CommRing S] {f : R →+* S}
+    {g : S →+* R} (hf : f.Flat) (hg : g.comp f = RingHom.id R) : f.FaithfullyFlat :=
+  of_flat_of_comap_comp_surjective hf (by
+    rw [hg, PrimeSpectrum.comap_id]
+    exact Function.surjective_id)
 
 section lTensor
 

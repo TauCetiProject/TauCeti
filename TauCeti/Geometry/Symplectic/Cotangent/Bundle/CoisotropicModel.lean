@@ -329,14 +329,10 @@ theorem exists_opens_isNondegenerate_mpullback_coisotropicModelForm [FiniteDimen
       (F₂ := E × F →L[ℝ] ℝ) (E₁ := TangentSpace (I.prod 𝓘(ℝ, F)))
       (E₂ := fun z : N ↦ TangentSpace (I.prod 𝓘(ℝ, F)) z →L[ℝ] ℝ) (b := fun z ↦ z)
       (ϕ := (coisotropicModelForm σ hι).flat) (coisotropicModelForm σ hι).contMDiff_flat.continuous
-  refine ⟨⟨_, hU⟩, fun q ↦ ?_, SmoothTwoForm.isNondegenerate_iff_separatingLeft.mpr
-    fun z v hv ↦ ?_⟩
-  · exact SmoothTwoForm.isInvertible_flat_iff.mpr
-      (nondegenerate_bilinFormAt_coisotropicModelForm_zeroSection σ hι q (hσC q))
-  · exact ((SmoothTwoForm.nondegenerate_bilinFormAt_mpullback_subtype_val_iff
-      (σ := coisotropicModelForm σ hι) z).mpr
-        (SmoothTwoForm.isInvertible_flat_iff.mp z.property)).1 v
-      fun w ↦ (SmoothForm.bilinFormAt_apply _ z v w).trans (hv w)
+  exact ⟨⟨_, hU⟩, fun q ↦ SmoothTwoForm.isInvertible_flat_iff.mpr
+      (nondegenerate_bilinFormAt_coisotropicModelForm_zeroSection σ hι q (hσC q)),
+    SmoothTwoForm.isNondegenerate_mpullback_subtype_val_of_forall fun z ↦
+      SmoothTwoForm.isInvertible_flat_iff.mp z.property⟩
 
 /-- **The zero section is a coisotropic embedding into the model.** Let `D` be complementary to the
 kernel of `σ` at every point, and let `U` be an open neighbourhood of the zero section of `D⁰` on

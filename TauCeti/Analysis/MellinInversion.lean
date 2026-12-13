@@ -79,6 +79,8 @@ the integral sign.
   integrable for `y > 0` when `VerticalIntegrable f σ`.
 * `Complex.VerticalIntegrable.integrable_two_pi_mul`: a vertical-line integrable function stays
   integrable after the reparametrization `y ↦ 2πy` of the line.
+* `TauCeti.mellinInv_congr_ae`: the Mellin inverse depends only on the integrand almost everywhere
+  on the vertical line of integration.
 * `TauCeti.mellinInv_zero`: `mellinInv σ f 0 = 0`.
 * `TauCeti.norm_mellinInv_le`: `‖mellinInv σ f x‖ ≤ (x^{-σ} / 2π) ∫ ‖f(σ + i t)‖ dt` for `x ≥ 0`.
 * `TauCeti.mellinInv_sub_mellinInv_eq_sum_residue`: shifting `mellinInv` from `σ₁` to `σ₀` for
@@ -162,6 +164,15 @@ theorem VerticalIntegrable.integrable_two_pi_mul {E : Type*} [NormedAddCommGroup
 end Complex
 
 namespace TauCeti
+
+/-- Functions that agree almost everywhere on `Re s = σ` have the same inverse Mellin transform
+along that line. -/
+theorem mellinInv_congr_ae {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f g : ℂ → E} {σ x : ℝ} (h : ∀ᵐ t : ℝ, f (σ + t * I) = g (σ + t * I)) :
+    mellinInv σ f x = mellinInv σ g x := by
+  simp only [mellinInv]
+  congr 1
+  exact integral_congr_ae (h.mono fun _ ht ↦ congrArg (_ • ·) ht)
 
 /-- At `x = 0`, `mellinInv σ f 0 = 0` for every `σ` and `f`, since `0^{-(σ + i y)} = 0` for every
 `y ≠ 0`. -/

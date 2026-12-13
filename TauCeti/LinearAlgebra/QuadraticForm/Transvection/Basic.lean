@@ -42,6 +42,7 @@ and `Q`, never `B / 2`, so it makes sense verbatim for integral quadratic forms.
 * `QuadraticMap.transvection_mem_specialOrthogonalGroup`: `E_{u,w}` is a proper isometry.
 * `QuadraticMap.transvection_add`: `E_{u,w + w'} = E_{u,w} * E_{u,w'}`.
 * `QuadraticMap.transvection_add_smul`: `E_{u,w + c • u} = E_{u,w}`.
+* `QuadraticMap.transvection_smul_left`: `E_{c • u,w} = E_{u,c • w}`.
 * `QuadraticMap.transvection_conj`: `g * E_{u,w} * g⁻¹ = E_{g u, g w}` for `g ∈ O(Q)`.
 * `QuadraticMap.IsometryEquiv.transvectionParameterEquiv`: an isometry transports the parameter
   space `u^⊥ / ((R ∙ u) ∩ u^⊥)` to the corresponding space for `e u`; when `u` is
@@ -293,6 +294,16 @@ theorem transvection_add_smul (hu : Q u = 0) (huw : polar Q u w = 0) (c : R)
   have hcu : polar Q u (c • u) = 0 := by simp [polar_self, hu]
   rw [transvection_add hu huw hcu, transvection_eq_one_of_mem_span hu hcu
     (Submodule.smul_mem _ c (Submodule.mem_span_singleton_self u)), mul_one]
+
+/-- **Rescaling the singular vector** of an Eichler transvection rescales its parameter:
+`E_{c • u, w} = E_{u, c • w}`. -/
+theorem transvection_smul_left (hu : Q u = 0) (huw : polar Q u w = 0) (c : R) :
+    transvection Q (u := c • u) (w := w) (by rw [QuadraticMap.map_smul, hu, smul_zero])
+        (by rw [polar_smul_left, huw, smul_zero]) =
+      transvection Q (w := c • w) hu (by rw [polar_smul_right, huw, smul_zero]) := by
+  ext x
+  simp only [transvection_apply, polar_smul_right, QuadraticMap.map_smul, smul_eq_mul]
+  module
 
 /-- **The conjugation law.** Conjugating an Eichler transvection by an isometry moves the defining
 pair of vectors: `g * E_{u,w} * g⁻¹ = E_{g u, g w}`. -/

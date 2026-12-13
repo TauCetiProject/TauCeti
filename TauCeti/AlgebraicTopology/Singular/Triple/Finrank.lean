@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.Exact
 import TauCeti.Algebra.BigOperators.AlternatingSum
 
 /-!
-# Dimensions of relative homology along the long exact sequence of a triple
+# Ranks of relative homology along the long exact sequence of a triple
 
 Let `B ⊆ A ⊆ X` be a triple of spaces and `V` a module over a ring `k`, and write `Hᵢ(-)` for
 relative singular homology with coefficients in `V`. The long exact sequence of the triple
@@ -22,11 +22,12 @@ relative singular homology with coefficients in `V`. The long exact sequence of 
 
 controls the homology of `(X, B)` by that of `(A, B)` and `(X, A)`. Over a noetherian ring,
 `Hₙ(X, B)` is finitely generated when `Hₙ(A, B)` and `Hₙ(X, A)` are
-(`TauCeti.TopTriple.finite_singularHomology_totalPair`). If moreover the ring has the rank-nullity
-property (`HasRankNullity`), as a division ring or `ℤ` does, the ranks satisfy:
+(`TauCeti.TopTriple.finite_singularHomology_totalPair`). Over a ring with the rank–nullity
+property (`HasRankNullity`), such as a division ring or a commutative domain like `ℤ`, the ranks
+satisfy:
 
-* `rank Hₙ(X, B) ≤ rank Hₙ(A, B) + rank Hₙ(X, A)`
-  (`TauCeti.TopTriple.finrank_singularHomology_totalPair_le`);
+* `rank Hₙ(X, B) ≤ rank Hₙ(A, B) + rank Hₙ(X, A)` when `Hₙ(A, B)` and `Hₙ(X, A)` are finitely
+  generated (`TauCeti.TopTriple.finrank_singularHomology_totalPair_le`);
 * when the homology of `(A, B)` and `(X, A)` is finitely generated through degree `n`, the
   alternating sums `Sₙ(P) = rank Hₙ(P) - rank Hₙ₋₁(P) + ⋯ ± rank H₀(P)` satisfy
   `Sₙ(A, B) - Sₙ(X, B) + Sₙ(X, A) = rank im (Hₙ₊₁(X, A) ⟶ Hₙ(A, B))`
@@ -75,7 +76,7 @@ theorem finite_singularHomology_totalPair [IsNoetherianRing k] (n : ℕ)
     Module.Finite k ((totalPair.obj T).singularHomology V n : ModuleCat k) :=
   (T.exact_total V n).moduleFinite
 
-variable [IsNoetherianRing k] [StrongRankCondition k] [HasRankNullity.{w} k]
+variable [StrongRankCondition k] [HasRankNullity.{w} k]
 
 /-- **Subadditivity of rank along a triple.** If `Hₙ(A, B)` and `Hₙ(X, A)` are finitely
 generated, then `rank Hₙ(X, B) ≤ rank Hₙ(A, B) + rank Hₙ(X, A)`. -/
@@ -85,11 +86,10 @@ theorem finrank_singularHomology_totalPair_le (n : ℕ)
     finrank k ((totalPair.obj T).singularHomology V n : ModuleCat k) ≤
       finrank k ((innerPair.obj T).singularHomology V n : ModuleCat k) +
         finrank k ((outerPair.obj T).singularHomology V n : ModuleCat k) := by
-  have := T.finite_singularHomology_totalPair V n
   set f := (TopPair.singularHomologyMap (innerToTotal.app T) V n).hom
   set g := (TopPair.singularHomologyMap (totalToOuter.app T) V n).hom
-  -- `rank Hₙ(X, B) = rank im g + rank ker g`, and `ker g = im f` by exactness.
-  rw [← g.finrank_range_add_finrank_ker, (T.exact_total V n).linearMap_ker_eq, add_comm]
+  -- `rank Hₙ(X, B) = rank im f + rank im g` by exactness.
+  rw [(T.exact_total V n).finrank_eq_finrank_range_add_finrank_range]
   exact add_le_add (LinearMap.finrank_range_le f) (Submodule.finrank_le (LinearMap.range g))
 
 /-- The rank count along the long exact sequence of a triple, with the signs `(-1) ^ i` of

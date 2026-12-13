@@ -390,7 +390,7 @@ example [Fact (Nat.Prime 3)] :
     rw [ite_eq_left hneg, conductor_mul_of_coprime hcop, hcond3, conductor_changeLevel,
       conductor_χ₄_ringHomComp]
     norm_num
-  exact ⟨hite, (conductor_ite_changeLevel (by decide : 12 ∣ 24) χ).trans hite⟩
+  exact ⟨hite, by simpa [χ₂₄, conductor_changeLevel] using hite⟩
 
 example {χ : DirichletCharacter ℂ 12} (hq : χ.IsQuadratic)
     (hite : (if χ (-1) = 1 then (χ.conductor : ℤ) else -(χ.conductor : ℤ)) = 12) :

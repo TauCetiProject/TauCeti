@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.Normed.Group.Real
 import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.UniformSpace.HeineCantor
 
@@ -39,6 +40,8 @@ It also gives a norm-ball version of the tube lemma for properties near a compac
   coefficients is bounded by a constant times a common bound of the vectors.
 * `TauCeti.exists_nonneg_forall_notMem_norm_lt`: in a compact space covered by open sets `U` and
   `V`, the coordinates of the points of `U` outside `V` are bounded.
+* `TauCeti.exists_pos_forall_norm_le_and_exists_norm_eq`: a continuous injective map from a compact
+  space with two distinct points into a normed group attains a positive maximal norm.
 * `TauCeti.exists_isCompact_subset_mapsTo_affine`: small affine variations of a compact interval
   path fit in one compact subset of its open spatial domain.
 * `TauCeti.eventually_principal_closedBall_prod_cocompact_iff`: a statement holds eventually
@@ -214,6 +217,23 @@ theorem exists_nonneg_forall_notMem_norm_lt [CompactSpace X] {U V : Set X} (hV :
     exact hV.isClosed_compl.isCompact
   obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn eU.continuous.continuousOn
   exact ⟨max C 0 + 1, by positivity, fun x hx ↦ (hC x hx).trans_lt (by linarith [le_max_left C 0])⟩
+
+/-- **The radius of a compact submanifold is positive.** Let `L` be a compact space with at least
+two points, such as a compact, nonempty manifold modelled on a nontrivial real normed space
+(`ModelWithCorners.perfectSpace` and `PerfectSpace.nontrivial`), and `i : L → F` continuous and
+injective, such as a compact Lagrangian submanifold of `ℂⁿ`, `n ≥ 1`. Then `‖i‖` attains its
+maximum `R`, and `R > 0`. -/
+theorem exists_pos_forall_norm_le_and_exists_norm_eq {L F : Type*} [TopologicalSpace L]
+    [CompactSpace L] [Nontrivial L] [NormedAddCommGroup F] {i : L → F} (hi : Continuous i)
+    (hinj : Function.Injective i) :
+    ∃ R > 0, (∀ x, ‖i x‖ ≤ R) ∧ ∃ x, ‖i x‖ = R := by
+  obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMaxOn univ_nonempty
+    (continuous_norm.comp hi).continuousOn
+  have hle : ∀ x, ‖i x‖ ≤ ‖i x₀‖ := fun x ↦ hx₀ (mem_univ x)
+  -- The range of `i` has two distinct points, so one of them is nonzero.
+  obtain ⟨x, y, hxy⟩ := exists_pair_ne L
+  have hrange : (range i).Nontrivial := ⟨i x, mem_range_self x, i y, mem_range_self y, hinj.ne hxy⟩
+  exact ⟨‖i x₀‖, hrange.pos_of_forall_norm_le (forall_mem_range.2 hle), hle, x₀, rfl⟩
 
 /-- A statement holds eventually along `𝓟 (closedBall 0 s) ×ˢ cocompact E` exactly when it holds
 on a region `‖p‖ ≤ s`, `‖z‖ ≥ R`. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.AlgebraicExponent
 public import TauCeti.NumberTheory.DiophantineApproximation.Mahler.Exponent
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Polynomial.SupNorm.Location
 import TauCeti.Analysis.Polynomial.SupNorm.Northcott
 import TauCeti.NumberTheory.GeometryOfNumbers.Vandermonde

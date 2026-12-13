@@ -49,7 +49,11 @@ of the underlying sets is continuous when the target is compact and acts faithfu
 act faithfully, a compatible homomorphism is a closed embedding
 (`TauCeti.isClosedEmbedding_of_smul_eq_smul_of_isOpen_stabilizer`, adapted from
 `New.isClosedEmbedding_of_smul_eq_smul` in the same file). Fixing subgroups of sets of points with
-closed stabilizers are closed (`TauCeti.isClosed_fixingSubgroup_of_isClosed_stabilizer`).
+closed stabilizers are closed (`TauCeti.isClosed_fixingSubgroup_of_isClosed_stabilizer`). Along
+an open homomorphism `r : G →* H` into a topological group, an action of `H` on a discrete space
+with `r g • m = g • m` is continuous as soon as the action of `G` is
+(`TauCeti.continuousSMul_of_isOpenMap`): each stabilizer in `H` contains the image of the
+corresponding open stabilizer in `G`.
 
 Mathlib supplies open point stabilizers, open normal subgroups inside clopen neighborhoods of
 the identity in compact groups, and the quotient action on fixed points of a normal subgroup.
@@ -197,6 +201,20 @@ theorem isClosedEmbedding_of_smul_eq_smul_of_isOpen_stabilizer [SeparatelyContin
     hφ).isClosedEmbedding h_inj
 
 end OpenStabilizer
+
+/-- Let `r : G →* H` be an open homomorphism into a topological group, and let `G` and `H` act on
+a discrete space `M` with `r g • m = g • m`. If the action of `G` is continuous, so is the action
+of `H`. -/
+theorem continuousSMul_of_isOpenMap {G H M : Type*} [Group G] [Group H] [TopologicalSpace G]
+    [TopologicalSpace H] [IsTopologicalGroup H] [TopologicalSpace M] [DiscreteTopology M]
+    [MulAction G M] [MulAction H M] [ContinuousSMul G M] {r : G →* H} (hr : IsOpenMap r)
+    (hsmul : ∀ (g : G) (m : M), r g • m = g • m) : ContinuousSMul H M := by
+  refine continuousSMul_iff_stabilizer_isOpen.2 fun m ↦
+    Subgroup.isOpen_mono (H₁ := (MulAction.stabilizer G m).map r) ?_ ?_
+  · rintro _ ⟨g, hg, rfl⟩
+    simpa [MulAction.mem_stabilizer_iff, hsmul] using hg
+  · rw [Subgroup.coe_map]
+    exact hr _ (stabilizer_isOpen G m)
 
 section Kernel
 

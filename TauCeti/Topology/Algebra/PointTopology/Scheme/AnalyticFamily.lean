@@ -159,9 +159,9 @@ theorem isAnalyticFamilyAt_homEquivAlgHom_symm_iff {A : Type u} [CommRing A] [Al
       ∀ a : A, AnalyticAt 𝕜 (fun z ↦ φ z a) w := by
   rw [isAnalyticFamilyAt_iff_of_isAffineOpen (isAffineOpen_top (Spec (.of A))) trivial]
   refine ⟨fun h a ↦ ?_, fun h s ↦ ?_⟩
-  · simpa [Spec.homEquivAlgHom_symm_apply_val, Scheme.Hom.sectionValue_specMap] using
+  · simpa only [Scheme.Hom.sectionValue_homEquivAlgHom_symm, Iso.inv_hom_id_apply] using
       h ((Scheme.ΓSpecIso (.of A)).inv a)
-  · simpa [Spec.homEquivAlgHom_symm_apply_val, Scheme.Hom.sectionValue_specMap] using
+  · simpa only [Scheme.Hom.sectionValue_homEquivAlgHom_symm] using
       h ((Scheme.ΓSpecIso (.of A)).hom s)
 
 end TauCeti.SchemePointTopology

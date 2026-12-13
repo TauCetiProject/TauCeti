@@ -13,6 +13,7 @@ public import Mathlib.Probability.UniformOn
 public import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.OpenPos
+public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.Portmanteau
 import all Mathlib.Dynamics.Ergodic.EmpiricalMeasure
@@ -33,7 +34,8 @@ agrees with Mathlib's dynamical `MeasureTheory.empiricalMeasure`
 There is one construction, not three: the probability measures are *defined* from the finite
 measure, and the sequence form as a specialization, so they can never drift apart.
 
-The API covers evaluation, integration, pushforward, continuity, measurability and finite support.
+The API covers evaluation, integration, the characteristic function, pushforward, continuity,
+measurability and finite support.
 Values are counted with multiplicity: the empirical measure depends only on the multiset of values,
 so it is invariant under reindexing. The empirical measure of a concatenation is the average of the
 empirical measures of its pieces weighted by their sizes. On a commutative additive group with
@@ -212,6 +214,15 @@ theorem integral_empiricalFiniteMeasure [NormedAddCommGroup E] [NormedSpace ℝ 
     have : Nonempty κ := ⟨i⟩
     exact (integrable_dirac' hf (by simp)).smul_measure (by simp)
 
+/-- When singletons are measurable, every function is integrable against an empirical finite
+measure, since that measure is a finite sum of Dirac masses. -/
+theorem integrable_empiricalFiniteMeasure [MeasurableSingletonClass α] [NormedAddCommGroup E]
+    {x : κ → α} (f : α → E) : Integrable f (empiricalFiniteMeasure x : Measure α) := by
+  rw [empiricalFiniteMeasure_toMeasure]
+  refine integrable_finsetSum_measure.2 fun i _ => ?_
+  have : Nonempty κ := ⟨i⟩
+  exact (integrable_dirac (by simp)).smul_measure (by simp)
+
 /-- When singletons are measurable, integrating any function against an empirical finite measure
 is averaging over the family; no measurability of the integrand is needed. -/
 theorem integral_empiricalFiniteMeasure_of_measurableSingletonClass [MeasurableSingletonClass α]
@@ -224,9 +235,9 @@ theorem integral_empiricalFiniteMeasure_of_measurableSingletonClass [MeasurableS
     congr 1
     rw [ENNReal.toReal_inv]
     norm_cast
-  · intro i _
-    have : Nonempty κ := ⟨i⟩
-    exact (integrable_dirac (by simp)).smul_measure (by simp)
+  · exact integrable_finsetSum_measure.1 (by
+      simpa only [empiricalFiniteMeasure_toMeasure] using
+        integrable_empiricalFiniteMeasure (x := x) f)
 
 /-- The Lebesgue integral against an empirical finite measure is the average over the family. -/
 theorem lintegral_empiricalFiniteMeasure {x : κ → α} {f : α → ℝ≥0∞} (hf : Measurable f) :
@@ -490,6 +501,19 @@ theorem empiricalMeasure_toMeasure_eq_empiricalFiniteMeasure (x : ℕ → α) (n
       (empiricalFiniteMeasure (fun i : Fin (n + 1) => x i) : Measure α) :=
   (rfl)
 
+/-- Pushing the empirical measure of a sequence forward along a measurable map gives the empirical
+measure of the image sequence. -/
+@[simp]
+theorem map_empiricalMeasure {β : Type*} [MeasurableSpace β] {f : α → β} (hf : Measurable f)
+    (x : ℕ → α) (n : ℕ) : (empiricalMeasure x n).map f = empiricalMeasure (f ∘ x) n :=
+  map_empiricalMeasureOfFintype hf _
+
+/-- The empirical measure of the first `n + 1` terms of a sequence is the empirical measure of
+the finite population of those terms. -/
+theorem empiricalMeasure_eq_empiricalMeasureOfFintype (x : ℕ → α) (n : ℕ) :
+    empiricalMeasure x n = empiricalMeasureOfFintype (fun i : Fin (n + 1) => x i) :=
+  (rfl)
+
 /-- The measure underlying an empirical measure is the uniform finite sum of Dirac measures. -/
 @[simp]
 theorem empiricalMeasure_toMeasure (x : ℕ → α) (n : ℕ) : (empiricalMeasure x n : Measure α) =
@@ -536,6 +560,15 @@ theorem empiricalMeasure_apply_toReal {x : ℕ → α} {n : ℕ} {s : Set α} (h
     · intro i _
       by_cases hxi : x i ∈ s <;> simp [hxi]
 
+/-- The real-valued mass of a measurable set under an empirical measure is the proportion of the
+first `n + 1` terms lying in it, counted with multiplicity. -/
+theorem empiricalMeasure_real_apply_eq_card_filter {x : ℕ → α} {n : ℕ} {s : Set α}
+    [DecidablePred (· ∈ s)] (hs : MeasurableSet s) :
+    (empiricalMeasure x n : Measure α).real s =
+      ((Finset.range (n + 1)).filter fun i ↦ x i ∈ s).card / (n + 1 : ℝ) := by
+  rw [measureReal_def, empiricalMeasure_apply_toReal hs, inv_mul_eq_div, Nat.cast_add_one]
+  simp [Set.indicator_apply, Finset.sum_boole]
+
 omit [MeasurableSpace Ω] in
 /-- Evaluation of a path's empirical measure, written as indicators on the sample space. -/
 theorem empiricalMeasure_process_apply_toReal {X : ℕ → Ω → α} {ω : Ω} {n : ℕ}
@@ -556,6 +589,15 @@ theorem integral_empiricalMeasure [NormedAddCommGroup E] [NormedSpace ℝ E] [Co
   rw [empiricalMeasure, integral_empiricalMeasureOfFintype hf, Fintype.card_fin,
     Fin.sum_univ_eq_sum_range (fun i => f (x i))]
 
+/-- The characteristic function of the empirical measure of the first `n + 1` terms of a real
+sequence is the average of the exponentials `exp (i t x_k)`. -/
+theorem charFun_empiricalMeasure (x : ℕ → ℝ) (n : ℕ) (t : ℝ) :
+    charFun (empiricalMeasure x n : Measure ℝ) t =
+      (∑ i ∈ Finset.range (n + 1), Complex.exp (t * x i * Complex.I)) / (n + 1 : ℂ) := by
+  rw [charFun_apply_real, integral_empiricalMeasure (by fun_prop : Continuous fun y : ℝ ↦
+    Complex.exp (t * y * Complex.I)).stronglyMeasurable]
+  simp [Complex.real_smul, div_eq_inv_mul]
+
 /-- Integrating against the uniform probability measure on `{1, …, m + 1}` is averaging the values
 at `1, …, m + 1`. -/
 theorem integral_empiricalMeasure_add_one [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -563,6 +605,12 @@ theorem integral_empiricalMeasure_add_one [NormedAddCommGroup E] [NormedSpace �
     ∫ n, f n ∂(empiricalMeasure (· + 1) m : Measure ℕ) =
       (m + 1 : ℝ)⁻¹ • ∑ k ∈ Finset.range (m + 1), f (k + 1) := by
   rw [integral_empiricalMeasure .of_discrete, Nat.cast_add_one]
+
+/-- When singletons are measurable, every function is integrable against an empirical measure. -/
+theorem integrable_empiricalMeasure [MeasurableSingletonClass α] [NormedAddCommGroup E]
+    {x : ℕ → α} {n : ℕ} (f : α → E) : Integrable f (empiricalMeasure x n : Measure α) := by
+  rw [empiricalMeasure_toMeasure_eq_empiricalFiniteMeasure]
+  exact integrable_empiricalFiniteMeasure f
 
 /-- The Lebesgue integral against an empirical measure is the average of the sampled values. -/
 theorem lintegral_empiricalMeasure {x : ℕ → α} {n : ℕ} {f : α → ℝ≥0∞} (hf : Measurable f) :

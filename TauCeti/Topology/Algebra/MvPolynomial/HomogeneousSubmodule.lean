@@ -34,7 +34,7 @@ Arguments about such families, such as closedness of the incidence variety of pa
 common zero) or of the locus where the Jacobian drops rank, need evaluation and differentiation
 to depend continuously on the coefficients and the point jointly.
 This file provides those continuity statements; their analytic counterparts are in
-`TauCeti.Analysis.MvPolynomial.HomogeneousSubmodule`.
+`TauCeti.Analysis.MvPolynomial.Homogeneous.Submodule`.
 
 ## Main definitions
 

@@ -63,6 +63,15 @@ resulting multiple of `∫ |D|²` once `r ≥ 1024 C² + 8 C`, with `|χ|² ≤ 
 where `∂_a α = L - D` is the complex-linear part of `L`. The norms of `D`, `L` and `L - D` are
 operator norms, and the square integrability of `∂_a α` is a hypothesis.
 
+**The adapted connection of another reference connection.** When instead the solution's
+connection is `∇'' = ∇' + b ⊗ J`, for the connection `∇'` adapted to `u₀` of an arbitrary
+reference connection, and `P` is any symmetric projection commuting with `J` with
+`P χ = α u₀`, the same argument bounds `∫ |∂bar_b α|²` by `(8 C² / r) (∫ |∇''φ|² + ∫ |φ|²)`.
+Here `∇''φ = L u₀ + α ∇'u₀`, so `|∇''φ|² ≤ 8 |L|² + 8 |∇'u₀|² |φ|²`
+(`TauCeti.SeibergWitten.innerCovariantDerivative_smul_add_smul_le`), and a bound `|∇'u₀| ≤ c₀`
+takes the place of the bound `c₁` on `∇P`: the same absorption gives
+`∫ |∂bar_b α|² ≤ (1024 C² / r) (∫ |∂_b α|² + (c₀² + 1) Vol(M))`.
+
 ## Main results
 
 * `TauCeti.SeibergWitten.`
@@ -79,6 +88,13 @@ operator norms, and the square integrability of `∂_a α` is a hypothesis.
   Hilbert–Schmidt norm of `∇''φ` on the right.
 * `TauCeti.SeibergWitten.sqrt_integral_norm_sq_le_of_unitSectionConnection`: its norm form
   `‖∂bar_b α‖₂ ≤ (2 √2 C / √r) (‖∇''φ‖₂ + √(2 Vol M))`.
+* `TauCeti.SeibergWitten.`
+  `integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_unitSectionConnection`: Taubes's
+  bound in this setting, `∫ |∂bar_b α|² ≤ (1024 C² / r) (∫ |∂_b α|² + (c₀² + 1) Vol(M))`, when
+  `|∇'u₀| ≤ c₀` for the connection `∇'` adapted to `u₀`.
+* `TauCeti.SeibergWitten.`
+  `sqrt_integral_norm_sq_le_div_mul_sqrt_add_sqrt_of_unitSectionConnection`: its norm form
+  `‖∂bar_b α‖₂ ≤ (32 C / √r) (‖∂_b α‖₂ + √((c₀² + 1) Vol M))`.
 
 ## References
 
@@ -506,8 +522,10 @@ with `0 < r` and `C² + 8 C ≤ r`,
 
 with `‖∇''φ‖₂` the `L²` norm of the Hilbert–Schmidt norm of `∇''φ`: the coarse bound
 `|χ|² ≤ 1 + (C² + 8 C) / r ≤ 2` bounds `‖φ‖₂²` by `2 Vol M`. This is Taubes's estimate
-`‖∂bar_a α‖₂ ≤ C' r^(-1/2) (‖∇_a α‖₂ + 1)` with `‖∇''φ‖₂` in place of `‖∇_a α‖₂`; comparing the
-two needs a bound `‖∇''φ‖₂ ≤ ‖∇_a α‖₂ + C''`, which is not proved here. -/
+`‖∂bar_a α‖₂ ≤ C' r^(-1/2) (‖∂_a α‖₂ + 1)` with `‖∇''φ‖₂` in place of `‖∂_a α‖₂`; the
+comparison of the two, through a bound on the derivative of `u₀`, is
+`TauCeti.SeibergWitten.`
+`sqrt_integral_norm_sq_le_div_mul_sqrt_add_sqrt_of_unitSectionConnection`. -/
 theorem sqrt_integral_norm_sq_le_of_unitSectionConnection {C : ℝ}
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r)
     (hrK : C ^ 2 + 8 * C ≤ r) :
@@ -537,6 +555,138 @@ theorem sqrt_integral_norm_sq_le_of_unitSectionConnection {C : ℝ}
     _ ≤ _ := by
       rw [show 2 ^ 2 * 2 * C ^ 2 = 8 * C ^ 2 by ring]
       gcongr
+
+omit he₀ he₂ hcan hτJ hu₀ hDu hDbar in
+/-- **The integrated bound on `∇''φ`.** Under the hypotheses of
+`TauCeti.SeibergWitten.integral_norm_sq_add_mul_integral_norm_sq_le_of_unitSectionConnection`, let
+`|∇'u₀| ≤ c₀` everywhere, in operator norm, for the connection `∇'` adapted to `u₀`. For
+`C² + 8 C ≤ r`, if `|∂_b α|²` and `|∂bar_b α|²` are integrable, then
+`∫ |∇''φ|² ≤ 16 ∫ |∂_b α|² + 16 ∫ |∂bar_b α|² + 16 c₀² Vol(M)`, from the pointwise bound
+`|∇''φ|² ≤ 8 |L|² + 8 c₀² |φ|²` and the coarse bound `|φ|² ≤ 2`. -/
+private theorem integral_innerCovariantDerivative_le_of_unitSectionConnection {C c₀ : ℝ}
+    (hdu : ∀ x, ‖cov₀.unitSectionConnection J u u x‖ ≤ c₀)
+    (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r)
+    (hCr : C ^ 2 + 8 * C ≤ r)
+    (hint : Integrable (fun x ↦ ‖L x - Dbar x‖ ^ 2) (riemannianVolume I M))
+    (hDi : Integrable (fun x ↦ ‖Dbar x‖ ^ 2) (riemannianVolume I M)) :
+    ∫ x, (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative (fun z ↦ P z (σ z))
+        (fun z ↦ P z (σ z)) x ∂riemannianVolume I M ≤
+      16 * ∫ x, ‖L x - Dbar x‖ ^ 2 ∂riemannianVolume I M +
+        16 * ∫ x, ‖Dbar x‖ ^ 2 ∂riemannianVolume I M +
+        16 * c₀ ^ 2 * riemannianTotalVolume I M := by
+  have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+    (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
+  set cov' := cov.addOneForm (smulRightOneForm θ J)
+  set μ := riemannianVolume I M
+  have hφ : CMDiff ∞ (T% (fun y ↦ P y (σ y))) := hP.clm_bundle_apply hσ
+  have hφe : (fun y ↦ P y (σ y)) = f • u + g • fun y ↦ J y (u y) := funext hPσ
+  -- `|P χ|² ≤ |χ|² ≤ 2`, from the coarse bound.
+  have hφ2 := norm_apply_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd
+    hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hCr
+  -- Pointwise, from `∇''φ = L u₀ + α ∇'u₀` and `|L| ≤ |∂_b α| + |∂bar_b α|`.
+  have hpt (x : M) : cov'.innerCovariantDerivative (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) x ≤
+      16 * ‖L x - Dbar x‖ ^ 2 + 16 * ‖Dbar x‖ ^ 2 + 16 * c₀ ^ 2 := by
+    have h := innerCovariantDerivative_smul_add_smul_le ((hJs x).mdifferentiableAt (by simp))
+      (hJ₀ x) (inner_apply_eq_neg_inner_apply_of_isometry (κ x) (hκJ x))
+      (apply_apply_eq_neg_of_isometry (κ x) (hκJ x)) (hu x) (hu₁ x) (fun s w ↦ hb s x w)
+      (hf x) (hg x) (hL x)
+    rw [← hφe] at h
+    have hE : (finrank ℝ E : ℝ) = 4 := mod_cast
+      (τ x).toLinearEquiv.finrank_eq.trans (Fact.out : finrank ℝ U = 4)
+    rw [hE] at h
+    have hLD : ‖L x‖ ≤ ‖L x - Dbar x‖ + ‖Dbar x‖ := by
+      simpa using norm_add_le (L x - Dbar x) (Dbar x)
+    have hL2 : ‖L x‖ ^ 2 ≤ 2 * ‖L x - Dbar x‖ ^ 2 + 2 * ‖Dbar x‖ ^ 2 := by
+      nlinarith [norm_nonneg (L x), sq_nonneg (‖L x - Dbar x‖ - ‖Dbar x‖)]
+    have hdx : ‖cov₀.unitSectionConnection J u u x‖ ^ 2 ≤ c₀ ^ 2 :=
+      pow_le_pow_left₀ (by positivity) (hdu x) 2
+    have hdu2 := mul_le_mul hdx (hφ2 x) (sq_nonneg _) (sq_nonneg c₀)
+    nlinarith
+  have h₁ := integral_add ((hint.const_mul 16).add (hDi.const_mul 16))
+    (integrable_const (μ := μ) (16 * c₀ ^ 2))
+  have h₂ := integral_add (hint.const_mul 16) (hDi.const_mul 16)
+  simp only [Pi.add_apply] at h₁ h₂
+  calc _ ≤ ∫ x, (16 * ‖L x - Dbar x‖ ^ 2 + 16 * ‖Dbar x‖ ^ 2 + 16 * c₀ ^ 2) ∂μ :=
+        integral_mono (((cov'.contMDiff_innerCovariantDerivative hφ hφ).continuous
+          ).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
+          (((hint.const_mul _).add (hDi.const_mul _)).add (integrable_const _)) hpt
+    _ = _ := by
+      rw [h₁, h₂, integral_const_mul, integral_const_mul, integral_const_riemannianVolume]
+
+/-- **Taubes's `L²` bound on `∂bar_b α` for the adapted connection twisted by a one-form.** Under
+the hypotheses of
+`TauCeti.SeibergWitten.integral_norm_sq_add_mul_integral_norm_sq_le_of_unitSectionConnection`,
+let `|∇'u₀| ≤ c₀` everywhere, in operator norm, for the connection `∇'` adapted to `u₀`. If
+`∂_b α = L - D` is square integrable, `0 < r` and `1024 C² + 8 C ≤ r`, then
+
+`∫ |∂bar_b α|² ≤ (1024 C² / r) (∫ |∂_b α|² + (c₀² + 1) Vol(M))`
+
+for the Riemannian volume, with operator norms. The comparison with
+`TauCeti.SeibergWitten.integral_norm_sq_add_mul_integral_norm_sq_le_of_unitSectionConnection` is
+`|∇''φ|² ≤ 8 |L|² + 8 c₀² |φ|²`, since `∇''φ = L u₀ + α ∇'u₀`
+(`TauCeti.SeibergWitten.innerCovariantDerivative_smul_add_smul_le`), and the multiple of
+`∫ |∂bar_b α|²` that `L = ∂_b α + ∂bar_b α` brings to the right is absorbed for large `r`. -/
+theorem integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_unitSectionConnection {C c₀ : ℝ}
+    (hdu : ∀ x, ‖cov₀.unitSectionConnection J u u x‖ ≤ c₀)
+    (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r)
+    (hCr : 1024 * C ^ 2 + 8 * C ≤ r)
+    (hint : Integrable (fun x ↦ ‖L x - Dbar x‖ ^ 2) (riemannianVolume I M)) :
+    ∫ x, ‖Dbar x‖ ^ 2 ∂riemannianVolume I M ≤
+      1024 * C ^ 2 / r * (∫ x, ‖L x - Dbar x‖ ^ 2 ∂riemannianVolume I M +
+        (c₀ ^ 2 + 1) * riemannianTotalVolume I M) := by
+  rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
+  · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
+  set μ := riemannianVolume I M
+  have hC0 : 0 ≤ C := nonneg_of_two_mul_finrank_mul_add_add_le o h₂ κ hP₁ hP₂ hR hη x₀ hC
+  have hCr' : C ^ 2 + 8 * C ≤ r := by nlinarith
+  -- If `|∂bar_b α|²` is not integrable, its integral vanishes.
+  by_cases hDi : Integrable (fun x ↦ ‖Dbar x‖ ^ 2) μ; swap
+  · rw [integral_undef hDi]
+    have := riemannianTotalVolume_nonneg (I := I) (M := M)
+    positivity
+  -- `∫ |∂bar_b α|² ≤ (8 C² / r) (∫ |∇''φ|² + ∫ |φ|²)`, and `∫ |∇''φ|²` is bounded through `L`.
+  have hZ := integral_norm_sq_add_mul_integral_norm_sq_le_of_unitSectionConnection o hQ hkl hρ h₂
+    hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD
+    he₀ he₂ hJ₀ hu hu₁ hcan hτJ hu₀ hDu hb hf hg hPσ hL hDbar hC hr (by nlinarith)
+  have hφ := integral_innerCovariantDerivative_le_of_unitSectionConnection o hQ hkl hρ h₂ hcov θ
+    hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hJ₀
+    hu hu₁ hb hf hg hPσ hL hdu hC hr hCr' hint hDi
+  have hφv := integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero o hQ hkl hρ
+    h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη
+    hD hC hr hCr'
+  have hβ0 : 0 ≤ r / 16 * ∫ x, ‖σ x - P x (σ x)‖ ^ 2 ∂μ :=
+    mul_nonneg (by positivity) (integral_nonneg fun _ ↦ by positivity)
+  have hT : 0 ≤ ∫ x, ‖L x - Dbar x‖ ^ 2 ∂μ := integral_nonneg fun _ ↦ by positivity
+  have hZ0 : 0 ≤ ∫ x, ‖Dbar x‖ ^ 2 ∂μ := integral_nonneg fun _ ↦ by positivity
+  have hV := riemannianTotalVolume_nonneg (I := I) (M := M)
+  -- Absorb the multiple of `∫ |∂bar_b α|²` on the right.
+  refine le_div_mul_add_of_le_div_mul hr (by nlinarith) hZ0 hV ((le_of_add_le_of_nonneg_left
+    hZ hβ0).trans (mul_le_mul_of_nonneg_left ?_ (by positivity)))
+  nlinarith [mul_nonneg (sq_nonneg c₀) hV]
+
+/-- **Taubes's `L²` bound on `∂bar_b α` for the adapted connection twisted by a one-form, in norm
+form.** Under the hypotheses of `TauCeti.SeibergWitten.`
+`integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_unitSectionConnection`,
+
+`‖∂bar_b α‖₂ ≤ (32 C / √r) (‖∂_b α‖₂ + √((c₀² + 1) Vol M))`,
+
+with `L²` norms written `√(∫ |f|²)`. This is Taubes's estimate
+`‖∂bar_a α‖₂ ≤ C' r^(-1/2) (‖∂_a α‖₂ + 1)` with `C' = 32 C max 1 √((c₀² + 1) Vol M)`. -/
+theorem sqrt_integral_norm_sq_le_div_mul_sqrt_add_sqrt_of_unitSectionConnection {C c₀ : ℝ}
+    (hdu : ∀ x, ‖cov₀.unitSectionConnection J u u x‖ ≤ c₀)
+    (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r)
+    (hCr : 1024 * C ^ 2 + 8 * C ≤ r)
+    (hint : Integrable (fun x ↦ ‖L x - Dbar x‖ ^ 2) (riemannianVolume I M)) :
+    √(∫ x, ‖Dbar x‖ ^ 2 ∂riemannianVolume I M) ≤
+      32 * C / √r * (√(∫ x, ‖L x - Dbar x‖ ^ 2 ∂riemannianVolume I M) +
+        √((c₀ ^ 2 + 1) * riemannianTotalVolume I M)) := by
+  rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
+  · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
+  have hC0 : 0 ≤ C := nonneg_of_two_mul_finrank_mul_add_add_le o h₂ κ hP₁ hP₂ hR hη x₀ hC
+  have h := integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_unitSectionConnection o hQ hkl
+    hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR
+    hη hD he₀ he₂ hJ₀ hu hu₁ hcan hτJ hu₀ hDu hb hf hg hPσ hL hDbar hdu hC hr hCr hint
+  exact Real.sqrt_le_div_sqrt_mul_add_sqrt hr.le (by positivity) (h.trans_eq (by ring))
 
 end UnitSectionConnection
 

@@ -78,6 +78,23 @@ lemma isZero_cechHypercohomology_obj_of_lt (P : Cᵒᵖ ⥤ CochainComplex A ℤ
 
 end Vanishing
 
+section Iso
+
+variable [Preadditive A] [HasZeroObject A] [HasProducts.{w} A] [HasCoproducts.{0} A]
+  [CategoryWithHomology A] {ι : Type w} (U : ι → C) {T : C} (hT : IsTerminal T)
+
+/-- Whether the augmentation of the total Čech complex is a quasi-isomorphism is invariant under
+isomorphisms of presheaves of complexes. -/
+theorem quasiIso_cechTotalComplexAugmentation_iff_of_iso {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ}
+    (e : P ≅ Q) :
+    QuasiIso (cechTotalComplexAugmentation U hT P) ↔
+      QuasiIso (cechTotalComplexAugmentation U hT Q) := by
+  rw [← quasiIso_iff_comp_right _ ((cechTotalComplexFunctor U).map e.hom),
+    cechTotalComplexAugmentation_naturality]
+  exact quasiIso_iff_comp_left _ _
+
+end Iso
+
 section QuasiIso
 
 variable [Abelian A] [HasProducts.{w} A] [HasCoproducts.{0} A]

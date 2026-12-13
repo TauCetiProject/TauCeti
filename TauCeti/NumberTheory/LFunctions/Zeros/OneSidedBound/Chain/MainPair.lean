@@ -1,0 +1,137 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LiftWeightCompatibility
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.CriticalPair
+
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
+
+/-!
+# Main pairs are ramified
+
+Let `D` be admissible data, with `m = 2 ^ D.e` lifts, `r = 3 ^ D.e'` the rank of the spaces of
+the chain and cutoff `5 r`, and let `κ_j = D.liftWeight j` be the lift-weight parameter of the
+`j`-th lift, so that the character of the `j`-th lift has weight `-κ_j`. The
+critical pairs of `D` have tame support the set of chosen places `D.auxiliaryPrimePlaces`; their
+cutoff `t` and weight bound `B` are arbitrary here, and the cutoff `5 r` of the data enters only
+through the lower weight bound. A critical pair `p = (ν, z)` of `D` is a *main pair* for `j`
+(`AdmissibleData.IsMainPair`) if `1 ≤ j ≤ m`, `m < z ≤ r`, `ν` has tame part `ω ^ j`
+for the residue characters `ω` of the chosen places, and the weight `-c` of `ν` satisfies
+`κ_j + r - 5 r ≤ c ≤ κ_j` at every infinite place.
+
+The bound `10 ≤ z` follows from `m < z` (`AdmissibleData.IsMainPair.ten_le_point`), and lowering
+the point of a main pair to any `z` with `m < z` gives a main pair
+(`AdmissibleData.IsMainPair.lowerPoint`).
+
+Since `ω` has order `q₂ > m` at every chosen place, `ω ^ j` is nontrivial there for `1 ≤ j ≤ m`,
+and no chosen place is conjugate to a chosen place, so a main pair is ramified
+(`AdmissibleData.IsMainPair.isRamified`, for `TauCeti.CriticalPair.IsRamified`). Ramification
+makes the character tame for the moduli built from the chosen places, which is what lets the
+L-value product identity for twists of ramified pairs apply to the critical pairs of the
+individual lifts.
+
+## Main definitions
+
+* `AdmissibleData.IsMainPair`: main pairs for `j`.
+
+## Main results
+
+* `AdmissibleData.IsMainPair.isRamified`: a main pair is ramified.
+* `AdmissibleData.IsMainPair.ten_le_point`, `AdmissibleData.IsMainPair.lowerPoint`: the point
+  bound, and lowering the point.
+
+## Provenance
+
+`New.Data.CriticalPair.IsMainPair` and `New.Data.CriticalPair.IsMainPair.isRamified` in
+[`New/Determinant/Twist/FitTwists.lean`][fit-twists] of grh-lean (Apache 2.0, Copyright 2026
+Anthropic PBC), with the order argument of `New.Data.chiMLocal_zpow_ne_one_iff_isChosen` in
+[`New/UpperBound/Objects/LiftChains.lean`][lift-chains]. There a pair carries its tame part as
+data and the point condition `10 ≤ z` is `HasLiftRank (RankOneIndex z)`; here the bound is
+derived from `m < z`, and the tame part is given by a presentation, as in `TauCeti.CriticalPair`.
+
+[fit-twists]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/Twist/FitTwists.lean
+[lift-chains]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Objects/LiftChains.lean
+-/
+
+public section
+
+open NumberField IsDedekindDomain
+open scoped NNReal
+
+namespace TauCeti.OneSidedBound.AdmissibleData
+
+variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData P vacuumBound x)
+  {t B : ℕ}
+
+local notation "s" => 22 * D.e
+local notation "E" => P.hostField s
+
+/-- A critical pair `p = (ν, z)` of `D` is a **main pair** for `j`: with `m = 2 ^ D.e` and
+`r = 3 ^ D.e'`, we have `1 ≤ j ≤ m`, `m < z ≤ r`, `ν` has tame part `ω ^ j` for the
+residue characters `ω` of the chosen places, and the weight `-c` of `ν` satisfies
+`κ_j + r - 5 r ≤ c ≤ κ_j` at every infinite place, `κ_j = D.liftWeight j`. -/
+structure IsMainPair (p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B) (j : ℕ) :
+    Prop where
+  /-- The index satisfies `1 ≤ j`. -/
+  one_le_index : 1 ≤ j
+  /-- The index satisfies `j ≤ m`. -/
+  index_le_two_pow : j ≤ 2 ^ D.e
+  /-- The point satisfies `m < z`. -/
+  two_pow_lt_point : 2 ^ D.e < p.point
+  /-- The point satisfies `z ≤ r`. -/
+  point_le_three_pow : p.point ≤ 3 ^ D.e'
+  /-- `ν` has tame part `ω ^ j`. -/
+  hasWeightTamePart : (P.hostCMType s).HasWeightTamePart (fun w ↦ -(p.negWeight w : ℤ))
+    (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j) p.character
+  /-- The upper bound `c ≤ κ_j` at each infinite place. -/
+  negWeight_le (w : InfinitePlace E) : p.negWeight w ≤ D.liftWeight j (P.hostPlaceEquiv s w)
+  /-- The lower bound `κ_j + r - 5 r ≤ c` at each infinite place, written without subtraction. -/
+  le_negWeight (w : InfinitePlace E) :
+    D.liftWeight j (P.hostPlaceEquiv s w) + 3 ^ D.e' ≤ p.negWeight w + 5 * 3 ^ D.e'
+
+variable {D} in
+/-- The point of a main pair satisfies `10 ≤ z`: `m ^ 2 ≥ x ≥ 3 ^ 8`, so `m ≥ 81`. -/
+theorem IsMainPair.ten_le_point {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B}
+    {j : ℕ} (hp : D.IsMainPair p j) : 10 ≤ p.point := by
+  have hx : x ≤ (2 ^ D.e) ^ 2 := D.chainLength_sq_mem.1
+  have h8 : 6561 ≤ x := by simpa using D.three_pow_eight_le_cutoff
+  have hz := hp.two_pow_lt_point
+  by_contra h
+  have hm : 2 ^ D.e ≤ 9 := by omega
+  have h9 : (2 ^ D.e) ^ 2 ≤ 9 ^ 2 := Nat.pow_le_pow_left hm 2
+  omega
+
+variable {D} in
+/-- Lowering the point of a main pair for `j` to any `z` with `m < z` gives a main pair for `j`. -/
+theorem IsMainPair.lowerPoint {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B}
+    {j : ℕ} (hp : D.IsMainPair p j) {z : ℕ} (hz : 0 < z)
+    (hzp : z ≤ p.point) (hmz : 2 ^ D.e < z) : D.IsMainPair (p.lowerPoint z hz hzp) j where
+  one_le_index := hp.one_le_index
+  index_le_two_pow := hp.index_le_two_pow
+  two_pow_lt_point := by rw [CriticalPair.lowerPoint_point]; exact hmz
+  point_le_three_pow := by
+    rw [CriticalPair.lowerPoint_point]; exact hzp.trans hp.point_le_three_pow
+  hasWeightTamePart := by simpa using hp.hasWeightTamePart
+  negWeight_le w := by simpa using hp.negWeight_le w
+  le_negWeight w := by simpa using hp.le_negWeight w
+
+variable {D} in
+/-- **A main pair is ramified.** No chosen place is conjugate to a chosen place, and the tame
+part `ω ^ j` is nontrivial at every chosen place, since `ω` has order `q₂` there and
+`1 ≤ j ≤ m < q₂`. -/
+theorem IsMainPair.isRamified {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B}
+    {j : ℕ} (hp : D.IsMainPair p j) : p.IsRamified := by
+  refine p.isRamified_iff.2 ⟨fun w hw ↦ D.conjPlace_notMem_auxiliaryPrimePlaces hw,
+    _, hp.hasWeightTamePart, fun w ↦ (D.completedAuxiliaryResidueChar_pow_ne_one_iff w j).2
+      ⟨w.property, fun hd ↦ ?_⟩⟩
+  -- `q₂ ≤ j ≤ 2 ^ e < 8 * 2 ^ e < q₂`
+  have hq : 8 * 2 ^ D.e < P.q₂ s := P.eight_mul_two_pow_lt_q₂ (by omega)
+  have hle := Nat.le_of_dvd hp.one_le_index hd
+  have hj := hp.index_le_two_pow
+  omega
+
+end TauCeti.OneSidedBound.AdmissibleData
