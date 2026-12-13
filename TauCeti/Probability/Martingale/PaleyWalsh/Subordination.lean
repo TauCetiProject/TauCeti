@@ -58,14 +58,9 @@ private theorem eLpNorm_paleyWalshCube_le_of_norm_le_complete
     Int.natCast_strictMono.monotone
   have hg := (martingale_paleyWalshProcess hr hind hfair y w).comp
     Int.natCast_strictMono.monotone
-  have hfr (j : ℕ) : (range (paleyWalshProcess r x v (j : ℤ))).Finite := by
-    rw [paleyWalshProcess_eq_comp_bitPrefix]
-    exact (Set.finite_range _).subset (Set.range_comp_subset_range _ _)
-  have hgr (j : ℕ) : (range (paleyWalshProcess r y w (j : ℤ))).Finite := by
-    rw [paleyWalshProcess_eq_comp_bitPrefix]
-    exact (Set.finite_range _).subset (Set.range_comp_subset_range _ _)
   have hbound := hf.eLpNorm_le_of_finite_range_differential_subordination hg hp
-    (n := n) (fun j _ ↦ hfr j) (fun j _ ↦ hgr j)
+    (n := n) (fun j _ ↦ finite_range_paleyWalshProcess r x v j)
+    (fun j _ ↦ finite_range_paleyWalshProcess r y w j)
     (.of_forall fun ω ↦ by simpa [paleyWalshProcess_of_nonpos] using hxy)
     (fun j hj ↦ .of_forall fun ω ↦ by
       simp only [Nat.cast_add, Nat.cast_one, paleyWalshProcess_natCast_add_one]
