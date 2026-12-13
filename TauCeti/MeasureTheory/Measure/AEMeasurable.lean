@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Group.Arithmetic
 
+import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
+
 /-!
 # Pushforwards and measurable majorants
 
@@ -178,7 +180,8 @@ theorem map_invFun_of_map_eq [Nonempty α] (hf : MeasurableEmbedding f)
     {δ : Type*} [MeasurableSpace δ] (μ : Measure δ) (ν : Measure α)
     {Z : δ → β} (hZ : AEMeasurable Z μ) (hZlaw : μ.map Z = ν.map f) :
     μ.map (hf.invFun ∘ Z) = ν := by
-  rw [← AEMeasurable.map_map_of_aemeasurable hf.measurable_invFun.aemeasurable hZ, hZlaw,
-    hf.map_map_measure, hf.leftInverse_invFun.id, Measure.map_id]
+  rw [← AEMeasurable.map_map_of_aemeasurable hf.measurable_invFun.aemeasurable hZ]
+  simpa only [MeasurableEmbedding.mod0MeasureIso_invFun] using
+    (hf.mod0MeasureIso hZlaw.symm).map_invFun
 
 end MeasurableEmbedding

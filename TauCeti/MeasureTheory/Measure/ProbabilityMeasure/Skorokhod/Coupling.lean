@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 
 import TauCeti.MeasureTheory.Measure.AEMeasurable
+import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.MeasureTheory.Measure.RealEncoding
@@ -52,29 +53,31 @@ private theorem ae_tendsto_invFun_quantile {S : Type*} [TopologicalSpace S]
         (𝓝 (hg.invFun ((Q.map g : Measure ℝ).quantile u))) := by
   let μ : Measure ℝ := volume.restrict (Ioo 0 1)
   have : IsProbabilityMeasure μ := ⟨by simp [μ]⟩
-  have hrange (ν : ProbabilityMeasure S) {Z : ℝ → ℝ} (hZ : AEMeasurable Z μ)
-      (hZlaw : μ.map Z = (ν.map g : Measure ℝ)) : ∀ᵐ u ∂μ, Z u ∈ Set.range g := by
-    apply ae_of_ae_map hZ
-    rw [hZlaw, ProbabilityMeasure.toMeasure_map]
-    exact ae_map_mem_range hg.measurableSet_range hg.measurable.aemeasurable
+  have hright (ν : ProbabilityMeasure S) {Z : ℝ → ℝ}
+      (hZlaw : μ.map Z = (ν.map g : Measure ℝ)) :
+      (fun y : ℝ => g (hg.invFun y)) =ᵐ[μ.map Z] id := by
+    have hZlaw' : μ.map Z = (ν : Measure S).map g := by
+      simpa only [ProbabilityMeasure.toMeasure_map] using hZlaw
+    simpa only [MeasurableEmbedding.mod0MeasureIso_toFun,
+      MeasurableEmbedding.mod0MeasureIso_invFun] using
+      (hg.mod0MeasureIso hZlaw'.symm).right_inv_ae
   have hq : ∀ᵐ u ∂μ, Tendsto (fun n => ((P n).map g : Measure ℝ).quantile u) atTop
       (𝓝 ((Q.map g : Measure ℝ).quantile u)) :=
     Measure.ae_tendsto_quantile_of_tendsto_cdf volume
       (fun n => ((P n).map g : Measure ℝ)) (Q.map g : Measure ℝ) hD hcdf
-  have hUr : ∀ᵐ u ∂μ, ∀ n, ((P n).map g : Measure ℝ).quantile u ∈ Set.range g :=
-    ae_all_iff.mpr fun n => hrange (P n) (Measure.measurable_quantile _).aemeasurable
-      (Measure.map_quantile_volume_Ioo _)
-  have hVr : ∀ᵐ u ∂μ, (Q.map g : Measure ℝ).quantile u ∈ Set.range g :=
-    hrange Q (Measure.measurable_quantile _).aemeasurable (Measure.map_quantile_volume_Ioo _)
-  filter_upwards [hq, hUr, hVr] with u hu hUu hVu
-  have hXeq (n : ℕ) : g (hg.invFun (((P n).map g : Measure ℝ).quantile u)) =
+  have hU : ∀ᵐ u ∂μ, ∀ n, g (hg.invFun (((P n).map g : Measure ℝ).quantile u)) =
       ((P n).map g : Measure ℝ).quantile u :=
-    hg.leftInverse_invFun.rightInvOn_range (hUu n)
-  have hYeq : g (hg.invFun ((Q.map g : Measure ℝ).quantile u)) =
+    ae_all_iff.mpr fun n => ae_of_ae_map (p := fun y => g (hg.invFun y) = id y)
+      (Measure.measurable_quantile _).aemeasurable
+      (hright (P n) (Measure.map_quantile_volume_Ioo _))
+  have hV : ∀ᵐ u ∂μ, g (hg.invFun ((Q.map g : Measure ℝ).quantile u)) =
       (Q.map g : Measure ℝ).quantile u :=
-    hg.leftInverse_invFun.rightInvOn_range hVu
+    ae_of_ae_map (p := fun y => g (hg.invFun y) = id y)
+      (Measure.measurable_quantile _).aemeasurable
+      (hright Q (Measure.map_quantile_volume_Ioo _))
+  filter_upwards [hq, hU, hV] with u hu hUu hVu
   apply hreflect
-  simpa only [hXeq, hYeq] using hu
+  simpa only [hUu, hVu] using hu
 
 /-- **Joint-law Skorokhod coupling.** The canonical coordinates have laws `Q` and `P n`, and the
 path coordinates converge to the first coordinate almost everywhere. -/
