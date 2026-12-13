@@ -8,22 +8,23 @@ module
 public import TauCeti.Analysis.Matrix.OperatorMonotone.Basic
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.OperatorJensen
+import TauCeti.Analysis.Matrix.OperatorMonotone.Continuity
 import TauCeti.Analysis.Matrix.Order
 
 /-!
 # Operator monotone versus operator concave on the half-line
 
-A continuous function `f` on `[0, ∞)` that is operator monotone there is operator concave there,
-and a continuous function bounded below on `[0, ∞)` that is operator concave there is operator
-monotone there. So for continuous nonnegative functions on `[0, ∞)` the two notions agree.
+A function `f` that is operator monotone on `[0, ∞)` is operator concave there, and a continuous
+function bounded below on `[0, ∞)` that is operator concave there is operator monotone there. So
+for continuous nonnegative functions on `[0, ∞)` the two notions agree.
 
 ## Main results
 
-* `TauCeti.IsOperatorMonotoneOn.conjTranspose_mul_cfc_mul_le_cfc`: a continuous operator monotone
+* `TauCeti.IsOperatorMonotoneOn.conjTranspose_mul_cfc_mul_le_cfc`: an operator monotone
   function `f` on `[0, ∞)` with `f 0 ≥ 0` satisfies `Kᴴ f(A) K ≤ f(Kᴴ A K)` for every
   contraction `K` and every positive semidefinite `A`.
 * `TauCeti.IsOperatorMonotoneOn.isOperatorConcaveOn`: operator monotone implies operator concave
-  on `[0, ∞)`, for continuous `f`.
+  on `[0, ∞)`.
 * `TauCeti.IsOperatorConcaveOn.isOperatorMonotoneOn`: operator concave implies operator monotone
   on `[0, ∞)`, for continuous `f` bounded below there.
 * `TauCeti.isOperatorMonotoneOn_Ici_iff_isOperatorConcaveOn`: the equivalence.
@@ -35,8 +36,9 @@ Monotone implies concave. By Davis's isometry criterion
 `Vᴴ f(A) V ≤ f(Vᴴ A V)` for an isometry `V` and positive semidefinite `A`. Let `P = V Vᴴ`,
 `Q = 1 - P`, and for `s ≠ 0` let `R = s P - s⁻¹ Q` and `B = A + Rᴴ A R ≥ A`. Then
 `B V = V ((1 + s²) Vᴴ A V)`, so `B` maps the range of `V` into itself, and the functional calculus
-preserves this intertwining: `Vᴴ f(A) V ≤ Vᴴ f(B) V = f((1 + s²) Vᴴ A V)`. Let `s → 0` and use the
-continuity of `f`.
+preserves this intertwining: `Vᴴ f(A) V ≤ Vᴴ f(B) V = f((1 + s²) Vᴴ A V)`. Let `s → 0`: `f` is
+continuous on `(0, ∞)` (`TauCeti.IsMatrixMonotoneOn.continuousAt`), and scaling fixes the
+eigenvalue `0`, so no continuity at `0` is needed.
 
 Concave implies monotone. For `0 ≤ A ≤ B` and `0 < λ < 1`, write
 `λ B = λ A + (1 - λ) C` with `C = λ / (1 - λ) (B - A) ≥ 0`. When `f ≥ 0`, concavity gives
@@ -86,9 +88,9 @@ private theorem exists_le_mul_eq_mul_smul {m : Type*} [Fintype m]
         simp only [hP, Matrix.mul_assoc, Matrix.mul_smul]
 
 /-- **Operator monotone implies operator concave on the half-line.** A function that is
-continuous and operator monotone on `[0, ∞)` is operator concave on `[0, ∞)`. -/
-theorem IsOperatorMonotoneOn.isOperatorConcaveOn (hf : IsOperatorMonotoneOn f (Ici 0))
-    (hc : ContinuousOn f (Ici 0)) : IsOperatorConcaveOn f (Ici 0) := by
+operator monotone on `[0, ∞)` is operator concave on `[0, ∞)`. -/
+theorem IsOperatorMonotoneOn.isOperatorConcaveOn (hf : IsOperatorMonotoneOn f (Ici 0)) :
+    IsOperatorConcaveOn f (Ici 0) := by
   rw [isOperatorConcaveOn_iff, isOperatorConvexOn_iff_forall_cfc_conjTranspose_mul_mul_le]
   intro m n _ _ _ _ A hA hAI V hV
   simp only [cfc_neg, Matrix.mul_neg, Matrix.neg_mul, neg_le_neg_iff]
@@ -99,6 +101,8 @@ theorem IsOperatorMonotoneOn.isOperatorConcaveOn (hf : IsOperatorMonotoneOn f (I
   have hCI : spectrum ℝ (Vᴴ * A * V) ⊆ Ici 0 := fun _ ht ↦ spectrum_nonneg_of_nonneg hC0 ht
   have hlim : Tendsto (fun s : ℝ ↦ cfc f ((1 + s ^ 2) • (Vᴴ * A * V))) (𝓝[≠] 0)
       (𝓝 (cfc f (Vᴴ * A * V))) := by
+    have hc : ContinuousOn f (Ioi 0) := fun x hx ↦
+      ((hf.isMatrixMonotoneOn 2).continuousAt le_rfl (Ici_mem_nhds hx)).continuousWithinAt
     refine (tendsto_matrix_cfc_smul_nhds_one hc hCI).comp (tendsto_nhdsWithin_of_tendsto_nhds ?_)
     simpa using ((tendsto_id (x := 𝓝 (0 : ℝ))).pow 2).const_add 1
   refine ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun s hs ↦ ?_)
@@ -112,15 +116,15 @@ theorem IsOperatorMonotoneOn.isOperatorConcaveOn (hf : IsOperatorMonotoneOn f (I
     _ = _ := by rw [Matrix.mul_assoc, hcfc, ← Matrix.mul_assoc, hV, Matrix.one_mul]
 
 /-- **The contraction inequality for operator monotone functions.** An operator monotone function
-`f` on `[0, ∞)` that is continuous there with `f 0 ≥ 0` satisfies `Kᴴ f(A) K ≤ f(Kᴴ A K)` for every
-rectangular contraction `K` (`Kᴴ K ≤ 1`) and every Hermitian `A` with spectrum in `[0, ∞)`. -/
+`f` on `[0, ∞)` with `f 0 ≥ 0` satisfies `Kᴴ f(A) K ≤ f(Kᴴ A K)` for every rectangular
+contraction `K` (`Kᴴ K ≤ 1`) and every Hermitian `A` with spectrum in `[0, ∞)`. -/
 theorem IsOperatorMonotoneOn.conjTranspose_mul_cfc_mul_le_cfc
-    (hf : IsOperatorMonotoneOn f (Ici 0)) (hc : ContinuousOn f (Ici 0)) (hf0 : 0 ≤ f 0)
+    (hf : IsOperatorMonotoneOn f (Ici 0)) (hf0 : 0 ≤ f 0)
     {m : Type*} [Fintype m] [DecidableEq m] {A : Matrix m m ℂ} (hA : A.IsHermitian)
     (hAI : spectrum ℝ A ⊆ Ici 0) {K : Matrix m n ℂ} (hK : Kᴴ * K ≤ 1) :
     Kᴴ * cfc f A * K ≤ cfc f (Kᴴ * A * K) := by
-  exact (hf.isOperatorConcaveOn hc
-    ).conjTranspose_mul_cfc_mul_le_cfc_of_conjTranspose_mul_self_le_one self_mem_Ici hf0 hA hAI hK
+  exact hf.isOperatorConcaveOn.conjTranspose_mul_cfc_mul_le_cfc_of_conjTranspose_mul_self_le_one
+    self_mem_Ici hf0 hA hAI hK
 
 /-- **Operator concave implies operator monotone on the half-line.** A function that is
 continuous, bounded below and operator concave on `[0, ∞)` is operator monotone on `[0, ∞)`. -/
@@ -150,7 +154,8 @@ theorem IsOperatorConcaveOn.isOperatorMonotoneOn (hf : IsOperatorConcaveOn f (Ic
     refine le_trans (add_le_add le_rfl ?_) hconc
     exact smul_le_smul_of_nonneg_left hbound (sub_pos.2 hl.2).le
   have hlim : Tendsto (fun l : ℝ ↦ cfc f (l • B)) (𝓝[<] 1) (𝓝 (cfc f B)) :=
-    (tendsto_matrix_cfc_smul_nhds_one hc hBI).mono_left nhdsWithin_le_nhds
+    (tendsto_matrix_cfc_smul_nhds_one (hc.mono Ioi_subset_Ici_self) hBI).mono_left
+      nhdsWithin_le_nhds
   have hlimA : Tendsto (fun l : ℝ ↦
       l • cfc f A + (1 - l) • algebraMap ℝ (Matrix (Fin d) (Fin d) ℂ) b)
       (𝓝[<] 1) (𝓝 (cfc f A)) := by
@@ -166,7 +171,7 @@ functions: such an `f` is operator monotone on `[0, ∞)` if and only if it is o
 theorem isOperatorMonotoneOn_Ici_iff_isOperatorConcaveOn (hc : ContinuousOn f (Ici 0))
     (hpos : ∀ t, 0 ≤ t → 0 ≤ f t) :
     IsOperatorMonotoneOn f (Ici 0) ↔ IsOperatorConcaveOn f (Ici 0) :=
-  ⟨fun hf ↦ hf.isOperatorConcaveOn hc, fun hf ↦ hf.isOperatorMonotoneOn hc
+  ⟨fun hf ↦ hf.isOperatorConcaveOn, fun hf ↦ hf.isOperatorMonotoneOn hc
     ⟨0, by rintro _ ⟨t, ht, rfl⟩; exact hpos t ht⟩⟩
 
 end TauCeti
