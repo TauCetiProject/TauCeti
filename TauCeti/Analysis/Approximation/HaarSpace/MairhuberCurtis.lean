@@ -140,10 +140,7 @@ theorem not_isHaarSpace_of_one_lt_rank (hE : 1 < Module.rank ℝ E) {S : Set E}
     (hS : (interior S).Nonempty) (V : Submodule ℝ C(S, ℝ)) {N : ℕ} (hN : 2 ≤ N) :
     ¬ IsHaarSpace V N := by
   obtain ⟨c, hc⟩ := hS
-  obtain ⟨u, hu⟩ : ∃ u : E, u ≠ 0 := by
-    by_contra! h0
-    have : Subsingleton E := ⟨fun a b ↦ (h0 a).trans (h0 b).symm⟩
-    simp [rank_subsingleton'] at hE
+  obtain ⟨u, hu⟩ := rank_pos_iff_exists_ne_zero.1 (zero_lt_one.trans hE)
   obtain ⟨v, huv⟩ := exists_linearIndependent_pair_of_one_lt_rank hE hu
   -- the affine plane through `c` spanned by `u` and `v`
   let f : ℝ × ℝ → E := fun p ↦ c + p.1 • u + p.2 • v
@@ -175,10 +172,6 @@ theorem not_isHaarSpace_of_interior_nonempty {d : ℕ} (hd : 2 ≤ d)
     (V : Submodule ℝ C(S, ℝ)) {N : ℕ} (hN : 2 ≤ N) :
     ¬ IsHaarSpace V N :=
   not_isHaarSpace_of_one_lt_rank
-    (by
-      have h : 1 < finrank ℝ (EuclideanSpace ℝ (Fin d)) := by
-        rw [finrank_euclideanSpace_fin]
-        exact hd
-      simpa using lt_rank_of_lt_finrank h) hS V hN
+    (one_lt_rank_of_one_lt_finrank (by rwa [finrank_euclideanSpace_fin])) hS V hN
 
 end TauCeti
