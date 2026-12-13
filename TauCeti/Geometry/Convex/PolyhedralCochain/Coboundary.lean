@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Subdivision.Boundary
+import TauCeti.Geometry.Convex.PolyhedralCochain.Ridge
 
 /-!
 # The coboundary of polyhedral cochains
 
 The signed facet sum defines a linear coboundary on polyhedral cochain classes.
-It raises codimension by one and commutes with coefficient maps.
+It raises codimension by one, squares to zero, and commutes with coefficient maps.
 
 Adapted from `Mei/Geometry/Convex/PolyhedralCochain/Differential.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
@@ -54,6 +55,14 @@ theorem coboundary_ofFinsupp (f : OrientedCell h k →₀ E) :
   | zero => simp
   | add f g hf hg => simp only [map_add, hf, hg]
   | single σ c => simp
+
+/-- The signed coboundary squares to zero on cochain classes. -/
+@[simp]
+theorem coboundary_coboundary (x : PolyhedralCochain R h E k) :
+    coboundary (coboundary x) = 0 := by
+  obtain ⟨f, rfl⟩ := ofFinsupp_surjective x
+  simpa only [coboundary_ofFinsupp] using
+    ofFinsupp_coboundaryPresentation_coboundaryPresentation (R := R) f
 
 /-- Changing coefficients commutes with the polyhedral coboundary. -/
 @[simp]

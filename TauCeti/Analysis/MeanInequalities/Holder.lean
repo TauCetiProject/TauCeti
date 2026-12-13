@@ -17,6 +17,14 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 Bounds on pairings against families with finite `ℓ^q` norm control the `ℓ^p` norm for
 conjugate exponents. This transfers bilinear inequalities for nonnegative kernels to
 operator bounds, including when the input sequences or the pairing bound take infinite values.
+
+The `ℓ^p` norm of a finite family `f` with `∑ fᵢ ^ p < ∞` is attained by the explicit weights
+`gᵢ = fᵢ ^ (p - 1) / (∑ⱼ fⱼ ^ p) ^ (1 / q)`, which lie in the unit ball of `ℓ^q`
+(`ENNReal.sum_mul_rpow_sub_one_mul_inv_eq`, `ENNReal.sum_rpow_sub_one_mul_inv_rpow_le_one`).
+These weights are explicit functions of `f`, so they remain measurable when `f` depends
+measurably on a parameter; this is what norming a mixed norm `Lʳ(ℓ^p)` requires. Every `ℓ^p` sum
+is the supremum of such finite sums with the terms truncated at finite heights
+(`ENNReal.tsum_rpow_eq_iSup_sum_min_rpow`).
 -/
 
 public section
@@ -82,5 +90,46 @@ theorem tsum_rpow_tsum_mul_le_of_forall_tsum_tsum_mul_le {ι κ : Type*} {k : ι
       exact h b hb)
   rwa [rpow_inv_le_iff hpq.pos, mul_rpow_of_nonneg _ _ hpq.nonneg,
     rpow_inv_rpow hpq.ne_zero] at h'
+
+/-- The explicit weights `gᵢ = fᵢ ^ (p - 1) / (∑ⱼ fⱼ ^ p) ^ (1 / q)` attain the `ℓ^p` norm of a
+finite family `f` with finite `∑ fᵢ ^ p`: `∑ᵢ fᵢ gᵢ = (∑ᵢ fᵢ ^ p) ^ (1 / p)`. They lie in the
+unit ball of `ℓ^q` by `ENNReal.sum_rpow_sub_one_mul_inv_rpow_le_one`. -/
+theorem sum_mul_rpow_sub_one_mul_inv_eq {ι : Type*} {s : Finset ι} {f : ι → ℝ≥0∞} {p q : ℝ}
+    (hpq : p.HolderConjugate q) (hf : ∑ i ∈ s, f i ^ p ≠ ∞) :
+    ∑ i ∈ s, f i * (f i ^ (p - 1) * ((∑ j ∈ s, f j ^ p) ^ (1 / q))⁻¹) =
+      (∑ i ∈ s, f i ^ p) ^ (1 / p) := by
+  have hpow (x : ℝ≥0∞) : x * x ^ (p - 1) = x ^ p := by
+    have := rpow_add_of_nonneg (x := x) 1 (p - 1) zero_le_one hpq.sub_one_pos.le
+    rwa [rpow_one, add_sub_cancel, eq_comm] at this
+  simp_rw [← mul_assoc, hpow, ← Finset.sum_mul]
+  set S := ∑ j ∈ s, f j ^ p
+  rcases eq_or_ne S 0 with h0 | h0
+  · simp [h0, zero_rpow_of_pos (inv_pos.2 hpq.pos)]
+  -- `S = S ^ (1 / p) S ^ (1 / q)`, since the exponents add up to one.
+  have hS : S = S ^ (1 / p) * S ^ (1 / q) := by
+    rw [← rpow_add _ _ h0 hf, hpq.one_div_add_one_div, div_one, rpow_one]
+  calc S * (S ^ (1 / q))⁻¹ = S ^ (1 / p) * S ^ (1 / q) * (S ^ (1 / q))⁻¹ :=
+        congr($hS * (S ^ (1 / q))⁻¹)
+    _ = S ^ (1 / p) := ENNReal.mul_inv_cancel_right (rpow_pos (pos_iff_ne_zero.2 h0) hf).ne'
+      (rpow_ne_top_of_nonneg hpq.symm.one_div_nonneg hf)
+
+/-- The weights `fᵢ ^ (p - 1) / (∑ⱼ fⱼ ^ p) ^ (1 / q)` of
+`ENNReal.sum_mul_rpow_sub_one_mul_inv_eq` lie in the unit ball of `ℓ^q`. -/
+theorem sum_rpow_sub_one_mul_inv_rpow_le_one {ι : Type*} {s : Finset ι} {f : ι → ℝ≥0∞}
+    {p q : ℝ} (hpq : p.HolderConjugate q) :
+    ∑ i ∈ s, (f i ^ (p - 1) * ((∑ j ∈ s, f j ^ p) ^ (1 / q))⁻¹) ^ q ≤ 1 := by
+  simp_rw [mul_rpow_of_nonneg _ _ hpq.symm.nonneg, ← rpow_mul, hpq.sub_one_mul_conj, inv_rpow,
+    ← rpow_mul, one_div_mul_cancel hpq.symm.ne_zero, rpow_one, ← Finset.sum_mul]
+  exact ENNReal.mul_inv_le_one _
+
+/-- An `ℓ^p` sum is the supremum of its finite partial sums with every term truncated at a
+finite height. -/
+theorem tsum_rpow_eq_iSup_sum_min_rpow {ι : Type*} (f : ι → ℝ≥0∞) {p : ℝ} (hp : 0 < p) :
+    ∑' i, f i ^ p = ⨆ n : Finset ι × ℕ, ∑ i ∈ n.1, min (f i) n.2 ^ p := by
+  rw [_root_.tsum_eq_iSup_sum, iSup_prod]
+  refine iSup_congr fun s ↦ ?_
+  rw [← finsetSum_iSup_of_monotone fun i M N hMN ↦ by dsimp only; gcongr]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← iSup_rpow_of_pos hp, ← inf_iSup_eq, iSup_natCast, inf_top_eq]
 
 end ENNReal

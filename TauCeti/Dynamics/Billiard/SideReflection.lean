@@ -40,6 +40,9 @@ the image of the Haar measure `volume` of `AddCircle (2π)` under `AddCircle.hom
   `TauCeti.Complex.conjReflection (d²)`, so the general facts about rotations and reflections
   apply to it.
 * `TauCeti.Billiard.sideReflection_eq_reflection`: `σ_d` is Mathlib's `reflection (ℝ ∙ d)`.
+* `TauCeti.Billiard.sideReflection_eq_self_iff`: `σ_d` fixes exactly the real multiples of `d`.
+* `TauCeti.Billiard.im_conj_sideReflection_mul_sideReflection`: `σ_d` reverses the cross product
+  `w × z = Im (conj w · z)`.
 * `TauCeti.Billiard.sideReflection_neg`: `σ_{-d} = σ_d`.
 * `TauCeti.Billiard.sideReflection_sideReflection`: `σ_d` is an involution.
 * `TauCeti.Billiard.sideReflection_trans_sideReflection`: `σ_d ∘ σ_e = rotation ((d · e⁻¹)²)`.
@@ -101,6 +104,28 @@ theorem sideReflection_I_mul (d : Circle) : sideReflection d (I * d) = -(I * d) 
 theorem im_conj_mul_sideReflection (d : Circle) (z : ℂ) :
     (conj (d : ℂ) * sideReflection d z).im = -(conj (d : ℂ) * z).im := by
   simp [sq, ← mul_assoc, Circle.conj_coe_mul_self, add_comm]
+
+/-- **The reflection fixes exactly the points of its line**: `σ_d w = w` if and only if `w` is a
+real multiple of `d`, that is `Im (conj d · w) = 0`. -/
+theorem sideReflection_eq_self_iff (d : Circle) (w : ℂ) :
+    sideReflection d w = w ↔ (conj (d : ℂ) * w).im = 0 := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · have h' := im_conj_mul_sideReflection d w
+    rw [h] at h'
+    linarith
+  · have hw : (d : ℂ) * conj w = conj (d : ℂ) * w := by
+      simpa using Complex.conj_eq_iff_im.2 h
+    rw [sideReflection_apply]
+    linear_combination (d : ℂ) * hw + w * d.coe_mul_conj_self
+
+/-- **The reflection reverses the cross product**: `σ_d w × σ_d z = -(w × z)`, where
+`w × z = Im (conj w · z)`. -/
+theorem im_conj_sideReflection_mul_sideReflection (d : Circle) (w z : ℂ) :
+    (conj (sideReflection d w) * sideReflection d z).im = -(conj w * z).im := by
+  have h : conj (sideReflection d w) * sideReflection d z = conj (conj w * z) := by
+    simp only [sideReflection_apply, map_mul, map_pow, Complex.conj_conj]
+    linear_combination (w * conj z * ((d : ℂ) * conj (d : ℂ) + 1)) * d.coe_mul_conj_self
+  rw [h, Complex.conj_im]
 
 /-- The reflection depends on the direction only up to sign. -/
 @[simp]
