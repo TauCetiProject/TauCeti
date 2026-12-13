@@ -36,11 +36,14 @@ bottom entry.
 ## References
 
 The monotonicity of the operators is part of Lemma 2.1 of C. Blancafort, *Hilbert functions of
-graded algebras over Artinian rings*, arXiv:math/9504203v1 (1995). The operator `a^+` is the
-operator `(n_d)^+` of §2 there. In the proof of its Theorem 2.2, Blancafort quotes
-Corollaries 4.11 and 4.12 of L. Robbiano, *Introduction to the theory of Hilbert functions*,
-The Curves Seminar at Queen's VII, Queen's Papers in Pure and Appl. Math. 85 (1990): they are
-the consequences `Nat.le_macaulayLower_add` and `Nat.gc_macaulayRaise_macaulayLower`.
+graded algebras over Artinian rings*, arXiv:math/9504203v1 (1995). That lemma also has the
+strict inequality `(a - 1)_⟨d⟩ < a_⟨d⟩`, which `Nat.macaulayLower_sub_one` sharpens to an
+equality. The operator `a^+` is the operator `(n_d)^+` of §2 there. In the proof of its
+Theorem 2.2, Blancafort quotes Corollary 4.12 of L. Robbiano, *Introduction to the theory of
+Hilbert functions*, The Curves Seminar at Queen's VII, Queen's Papers in Pure and Appl. Math. 85
+(1990), for the adjunction `Nat.gc_macaulayRaise_macaulayLower`, and Corollary 4.11 there for
+the adjunction in degree `d` together with `Nat.macaulayRaise_succ`, which gives
+`Nat.le_macaulayLower_add`.
 -/
 
 public section
