@@ -71,7 +71,7 @@ theorem halfTorusAction_toAlgHom (y : Y) :
 @[simp]
 theorem halfTorusAction_halfMk (y : Y) (x : FreeAlgebra K I) :
     halfTorusAction D hq (Multiplicative.ofAdd y) (halfMk χ hχ x) =
-      halfMk χ hχ (freeHalfScale (torusScale D q (-y)) x) := by
+      halfMk χ hχ (FreeAlgebra.diagScale (torusScale D q (-y)) x) := by
   rw [← AlgEquiv.coe_toAlgHom, halfTorusAction_toAlgHom, halfScale_halfMk]
 
 /-- The action of `y` multiplies each simple generator by `q^⟨αᵢ,y⟩`. -/

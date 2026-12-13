@@ -102,14 +102,6 @@ theorem pOpcycles_comp_isoHomologyι₀_inv_ofCube (c : SingularCube X 0)
       ιNormalizedTwistedCubicalHomology₀ L (c 0) a :=
   ConcreteCategory.congr_hom (ιCube_eq L c) a
 
-/-- The class in zeroth homology of a coefficient at a `0`-cube is the image of the corresponding
-`0`-chain. -/
-private lemma ιCube_apply (c : SingularCube X 0) (a : L.obj (FundamentalGroupoid.mk (c 0))) :
-    ιCube L c a = (L.normalizedTwistedCubicalChainComplex.pOpcycles 0 ≫
-      L.normalizedTwistedCubicalChainComplex.isoHomologyι₀.inv) (ofCube L c a) :=
-  -- Both sides unfold to the same composite of linear maps.
-  rfl
-
 /-- A boundary vanishes in zeroth homology. -/
 private lemma d_comp_pOpcycles_isoHomologyι₀_inv :
     L.normalizedTwistedCubicalChainComplex.d 1 0 ≫

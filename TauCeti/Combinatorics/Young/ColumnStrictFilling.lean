@@ -32,6 +32,9 @@ basis tensors of the tensor product over the columns `j` of the exterior powers
 * `TauCeti.ColumnStrictFilling.leadingWedge`: prepending the leading letters `0, …, q - 1`
   (truncated to `0, …, μ.colLen j - 1` in columns of height `< q`) to a column-strict filling of
   `μ.dropRows q`.
+* `TauCeti.ColumnStrictFilling.complEquiv`: the equivalence taking complementary row sets
+  along a matching of columns with complementary heights.
+* `TauCeti.ColumnStrictFilling.sign`: the product of the column shuffle signs.
 
 ## Main results
 
@@ -70,6 +73,48 @@ abbrev ColumnStrictFilling (N : ℕ) (μ : YoungDiagram) : Type :=
 namespace ColumnStrictFilling
 
 variable {N : ℕ} {μ : YoungDiagram}
+
+/-- Complement the row set in each column, reordering columns according to `e`. The heights
+of corresponding columns must add to the number of available rows. -/
+noncomputable def complEquiv {ν : YoungDiagram} (e : Fin (μ.rowLen 0) ≃ Fin (ν.rowLen 0))
+    (h : ∀ j, ν.colLen (e j) + μ.colLen j = N) :
+    ColumnStrictFilling N μ ≃ ColumnStrictFilling N ν :=
+  e.piCongr fun j ↦ Set.powersetCard.compl (by simpa using h j)
+
+/-- At the corresponding column, the new row set is the complement of the original set. -/
+@[simp] theorem complEquiv_apply_apply {ν : YoungDiagram} (e : Fin (μ.rowLen 0) ≃ Fin (ν.rowLen 0))
+    (h : ∀ j, ν.colLen (e j) + μ.colLen j = N) (S : ColumnStrictFilling N μ)
+    (j : Fin (μ.rowLen 0)) :
+    complEquiv e h S (e j) = Set.powersetCard.compl (by simpa using h j) (S j) :=
+  Equiv.piCongr_apply_apply e _ S j
+
+/-- A row is in a target column exactly when it is absent from the source column. -/
+@[simp] theorem mem_complEquiv_apply_iff {ν : YoungDiagram}
+    (e : Fin (μ.rowLen 0) ≃ Fin (ν.rowLen 0)) (h : ∀ j, ν.colLen (e j) + μ.colLen j = N)
+    (S : ColumnStrictFilling N μ) (j' : Fin (ν.rowLen 0)) (x : Fin N) :
+    x ∈ complEquiv e h S j' ↔ x ∉ S (e.symm j') := by
+  obtain ⟨j, rfl⟩ := e.surjective j'
+  simpa only [complEquiv_apply_apply, Set.powersetCard.mem_compl] using
+    Iff.of_eq (congrArg (fun k ↦ x ∉ S k) (e.symm_apply_apply j).symm)
+
+/-- Inverting the column complement equivalence complements along the inverse matching. -/
+@[simp] theorem complEquiv_symm {ν : YoungDiagram} (e : Fin (μ.rowLen 0) ≃ Fin (ν.rowLen 0))
+    (h : ∀ j, ν.colLen (e j) + μ.colLen j = N) :
+    (complEquiv e h).symm = complEquiv e.symm (fun j' ↦ by
+      simpa [Nat.add_comm] using h (e.symm j')) := by
+  refine Equiv.ext fun T ↦ funext fun j ↦ SetLike.ext fun x ↦ ?_
+  rw [mem_complEquiv_apply_iff, complEquiv]
+  simp only [Equiv.piCongr_symm_apply, Set.powersetCard.compl_symm, Set.powersetCard.mem_compl,
+    Equiv.symm_symm]
+
+/-- The product of the shuffle signs of the columns, each listing the chosen rows before
+its complement. -/
+noncomputable def sign (S : ColumnStrictFilling N μ) : ℤˣ :=
+  ∏ j, Set.powersetCard.sign (S j)
+
+/-- The shuffle sign of a filling is the product of its individual column signs. -/
+theorem sign_eq_prod (S : ColumnStrictFilling N μ) :
+    S.sign = ∏ j, Set.powersetCard.sign (S j) := (rfl)
 
 /-- The filling of `μ` by letters of a column-strict filling: the cell `(i, j)` holds the `i`-th
 smallest letter of the column set `S j`. -/

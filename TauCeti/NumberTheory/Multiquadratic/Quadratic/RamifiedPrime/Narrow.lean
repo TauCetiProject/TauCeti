@@ -104,7 +104,7 @@ theorem exists_nonempty_prod_narrowMk0_eq_one_of_unit
     rwa [ne_eq, Ideal.zero_eq_bot, Ideal.span_singleton_eq_bot]
   -- `(z)` is an ambiguous ideal, since `σz` and `z` differ by a unit.
   have hamb : Ideal.map σ (Ideal.span {z}) = Ideal.span {z} := by
-    rw [Ideal.map_span, Set.image_singleton, hσz]
+    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe, hσz]
     refine Ideal.span_singleton_eq_span_singleton.mpr ⟨ε⁻¹, ?_⟩
     rw [mul_comm ((ε : 𝓞 K)) z, mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
       mul_one]
