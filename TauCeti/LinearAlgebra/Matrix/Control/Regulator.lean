@@ -51,7 +51,8 @@ where `P'` is the control Riccati map of `P`, `K` its gain and `M = R + Bᵀ P B
   `M k`.
 * `TauCeti.lqrCost_eq_add_sum_of_riccatiMap_eq`: for constant coefficients and a solution `P` of
   the algebraic Riccati equation as terminal weight, the cost is `x₀ᵀ P x₀` plus a sum of squares.
-* `TauCeti.isLeast_lqCost`: the least cost is `x₀ᵀ P 0 x₀`.
+* `TauCeti.isLeast_lqCost`: the least value of `TauCeti.lqrCost` is `x₀ᵀ P 0 x₀` (the name is
+  the roadmap's, which calls the regulator cost `lqCost`).
 * `TauCeti.lqrCost_eq_iff`: an input attains it exactly when it is the regulator feedback.
 * `TauCeti.posSemidef_valueMatrix` and `TauCeti.posDef_add_transpose_mul_valueMatrix_mul`: for
   positive semidefinite weights the cost-to-go matrices are positive semidefinite, and for
@@ -350,9 +351,12 @@ theorem lqrCost_eq_iff (hS : S.IsHermitian) (hQ : ∀ k < N, (Q k).IsHermitian)
     simpa only [star_trivial] using (hM k hk).dotProduct_mulVec_eq_zero_iff.trans sub_eq_zero
 
 /-- **The finite-horizon regulator: the least cost.** If `S` and every `Q k` with `k < N` are
-symmetric and every `R k + B kᵀ P (k+1) B k` with `k < N` is positive definite, the least cost
-from `x₀` over all input sequences is `x₀ᵀ P 0 x₀`, where `P` is the cost-to-go matrix. The
-weights `Q`, `R` and `S` need not be positive semidefinite. -/
+symmetric and every `R k + B kᵀ P (k+1) B k` with `k < N` is positive definite, the least value
+of the regulator cost `TauCeti.lqrCost A B Q R S N x₀ u` over all input sequences `u` is
+`x₀ᵀ P 0 x₀`, where `P` is the cost-to-go matrix. The weights `Q`, `R` and `S` need not be
+positive semidefinite. The name is the one the LinearQuadraticControl roadmap gives this theorem,
+where the regulator cost is called `lqCost`; the cost here is `TauCeti.lqrCost`, not the Galerkin
+cost `TauCeti.lqCost`. -/
 theorem isLeast_lqCost (hS : S.IsHermitian) (hQ : ∀ k < N, (Q k).IsHermitian)
     (hM : ∀ k < N, (R k + (B k)ᵀ * valueMatrix A B Q R S N (k + 1) * B k).PosDef)
     (x₀ : n → ℝ) :
