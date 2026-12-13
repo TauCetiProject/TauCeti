@@ -57,7 +57,6 @@ lemma mem_obj₀_iff (f : (ihomOver q p : SSet) _⦋0⦌) :
   mem_fullEnhancedSubcategory_obj_zero_iff _ _
 
 /-- Identify the vertices with the existing bundled maps of infinity-operads. -/
-@[expose]
 def obj₀Equiv : (functors p q : SSet) _⦋0⦌ ≃ Hom p q where
   toFun f := ⟨_, (ihomOver.obj₀Equiv f.val).property,
     fun e he hi ↦ (mem_obj₀_iff f.val).1 f.property e he hi⟩
@@ -70,7 +69,14 @@ def obj₀Equiv : (functors p q : SSet) _⦋0⦌ ≃ Hom p q where
 
 @[simp]
 lemma obj₀Equiv_apply_hom (f : (functors p q : SSet) _⦋0⦌) :
-    dsimp% (obj₀Equiv f).hom = (ihomOver.obj₀Equiv f.val).val :=
+    dsimp% (obj₀Equiv f).hom = (ihomOver.obj₀Equiv f.val).val := by
+  unfold obj₀Equiv
+  rfl
+
+@[simp]
+lemma obj₀Equiv_symm_val (F : Hom p q) :
+    dsimp% (obj₀Equiv.symm F).val = ihomOver.obj₀Equiv.symm ⟨F.hom, F.hom_comp⟩ := by
+  unfold obj₀Equiv
   rfl
 
 /-- A relative family factors through operad maps exactly when each of its vertices
@@ -164,6 +170,8 @@ lemma obj₀Equiv_comp_app (f : (functors p q : SSet) _⦋0⦌) (g : (functors q
     dsimp% obj₀Equiv ((comp p q r).app _ (f, g)) = (obj₀Equiv f).comp (obj₀Equiv g) := by
   apply Hom.ext
   rw [obj₀Equiv_apply_hom, Hom.comp_hom, obj₀Equiv_apply_hom, obj₀Equiv_apply_hom]
+  -- The subtype projection is definitionally evaluation after the inclusion.
+  -- Display the composite explicitly so comp_ι can rewrite it.
   change (ihomOver.obj₀Equiv ((comp p q r ≫ (functors p r).ι).app _ (f, g))).val = _
   rw [comp_ι, ← lift_fst_comp_snd_comp, ihomOver.lift_comp, ihomOver.obj₀Equiv_compHom_app_coe]
   rfl
