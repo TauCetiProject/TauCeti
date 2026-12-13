@@ -602,7 +602,7 @@ theorem modelSlabEquiv_mapRingHom {K K' : Type*} [CommRing K] [CommRing K']
     (f := (modelSlabEquiv K' k).toRingHom.comp (mapRingHom φ k))
     (g := (NodeAlgebra.mapRingHom fLaur _).comp (modelSlabEquiv K k).toRingHom)
     (Ideal.Quotient.ringHom_ext <| MvPolynomial.ringHom_ext (fun r => ?_) (fun c => ?_)) u
-  · simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  · simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
       AlgEquiv.coe_toRingEquiv, ← MvPolynomial.algebraMap_eq, ← Ideal.Quotient.algebraMap_eq,
       ← IsScalarTower.algebraMap_apply K (Ambient K) (ModelAlgebra K k),
       mapRingHom_algebraMap, AlgEquiv.commutes,
@@ -613,7 +613,7 @@ theorem modelSlabEquiv_mapRingHom {K K' : Type*} [CommRing K] [CommRing K']
       IsScalarTower.algebraMap_apply K' (BaseRing K' k) (BaseRing K' k)[T;T⁻¹],
       ← C_eq_algebraMap, ← LaurentPolynomial.single_eq_C, AdjoinRoot.algebraMap_eq,
       fLaur, AddMonoidAlgebra.mapRingHom_single, fBase, AdjoinRoot.map_of]
-  · simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  · simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
       AlgEquiv.coe_toRingEquiv, ← coordinate_def, mapRingHom_coordinate]
     cases c <;> simp only [modelSlabEquiv_coordinate_t, modelSlabEquiv_coordinate_w,
       modelSlabEquiv_coordinate_wInv, modelSlabEquiv_coordinate_x, modelSlabEquiv_coordinate_y,

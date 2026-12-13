@@ -313,7 +313,7 @@ lemma mdifferentiableAt_apply (J : SmoothAlmostComplexStructure I M) {b : N → 
     (hV : MDifferentiableAt I' I.tangent (fun y ↦ TotalSpace.mk' E (b y) (V y)) y₀) :
     MDifferentiableAt I' I.tangent (fun y ↦ TotalSpace.mk' E (b y) (J (b y) (V y))) y₀ :=
   ((J.toEndomorphism.contMDiff.mdifferentiableAt (by simp)).comp y₀
-    ((mdifferentiableAt_totalSpace _ _).1 hV).1).clm_bundle_apply hV
+    ((mdifferentiableAt_totalSpace_iff _ _).1 hV).1).clm_bundle_apply hV
 
 /-- A family of smooth almost complex structures which equals a fixed `J` near `y₀`, read along a
 map `b` which is `C^n` at `y₀`, is `C^n` at `y₀` as a section of the tangent endomorphism bundle
