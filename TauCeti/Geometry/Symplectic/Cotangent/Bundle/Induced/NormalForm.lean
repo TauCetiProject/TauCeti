@@ -241,8 +241,10 @@ private theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_of_properSMul
       (fun t ↦ BalancedProduct.fiberScaling (V := StrongDual ℝ 𝔪 × V) K t)
       BalancedProduct.contMDiff_fiberScaling_prod (congrFun hS1) hS0 hSG (fun t ↦ hSy₀ t _)
       fun _ hW ↦ BalancedProduct.exists_isOpen_subset_fiberScaling_mem hW
+  have hd := hΨ'd 1
+  rw [one_smul] at hd
   exact ⟨Ψ', fun g ↦ hmk g ▸ ⟨(hΨ'0 g).1, by rw [(hΨ'0 g).2, ← hmk, hΨp]⟩,
-    fun x ↦ by rw [hΨ'd]; exact hΨd x, hΨ'G, SmoothTwoForm.isSymplecticMapOn_iff.1 hΨ'σ⟩
+    fun x ↦ by rw [hd]; exact hΨd x, hΨ'G, SmoothTwoForm.isSymplecticMapOn_iff.1 hΨ'σ⟩
 
 /-- **The symplectic local normal form of a proper action near an orbit** (Marle,
 Guillemin–Sternberg, Bates–Lerman). Let a Lie group `G` act smoothly and properly on `M`, preserving

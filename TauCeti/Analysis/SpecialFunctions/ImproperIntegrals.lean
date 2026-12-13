@@ -44,6 +44,8 @@ zero and one.
   integrand being the density of the hyperbolic area measure.
 * `TauCeti.integral_Ioi_inv_pow_succ` and `TauCeti.integrableOn_Ioi_inv_pow_succ`:
   `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)`, and integrability, for `k ≥ 1` and `0 < c`.
+* `TauCeti.integral_Ioi_sum_inv_pow_add_two_smul`: the same closed form, term by term, for a
+  finite sum `∑_{m < N} x^-(m+2) b m` with vector coefficients.
 * `TauCeti.integrableOn_Ioi_inv_sq`, `TauCeti.integral_Ioi_inv_sq` and
   `TauCeti.integral_Ioc_inv_sq`: the case `k = 1`, `∫_c^∞ dx / x ^ 2 = 1 / c` (for `0 ≤ c`),
   and its windowed form `∫_a^b dx / x ^ 2 = 1 / a - 1 / b` for `0 < a ≤ b`.
@@ -344,6 +346,22 @@ theorem integrableOn_Ioi_inv_pow_succ {k : ℕ} (hk : 1 ≤ k) {c : ℝ} (hc : 0
   have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
   exact (integrableOn_Ioi_rpow_of_lt (by linarith) hc).congr_fun (eqOn_rpow_neg_inv_pow k hc)
     measurableSet_Ioi
+
+/-- **The improper integral of a finite inverse-power sum**: for `0 < c` and vectors `b m`,
+`∫_c^∞ ∑_{m < N} x^-(m+2) b m dx = ∑_{m < N} ((m + 1) c^(m+1))⁻¹ b m`, by
+`TauCeti.integral_Ioi_inv_pow_succ` term by term. -/
+theorem integral_Ioi_sum_inv_pow_add_two_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] (b : ℕ → E) (N : ℕ) {c : ℝ} (hc : 0 < c) :
+    ∫ x in Ioi c, ∑ m ∈ Finset.range N, (x ^ (m + 2))⁻¹ • b m =
+      ∑ m ∈ Finset.range N, (((m : ℝ) + 1) * c ^ (m + 1))⁻¹ • b m := by
+  have hint (m : ℕ) : IntegrableOn (fun x : ℝ ↦ (x ^ (m + 2))⁻¹ • b m) (Ioi c) :=
+    (integrableOn_Ioi_inv_pow_succ (Nat.succ_pos m) hc).smul_const _
+  rw [integral_finsetSum _ fun m _ ↦ hint m]
+  refine Finset.sum_congr rfl fun m _ ↦ ?_
+  rw [integral_smul_const]
+  have h := integral_Ioi_inv_pow_succ (Nat.succ_pos m) hc
+  push_cast at h
+  rw [h]
 
 /-- For `0 < c`, the function `x ↦ 1 / x ^ 2` is integrable on `(c, ∞)`: the case `k = 1` of
 `TauCeti.integrableOn_Ioi_inv_pow_succ`. -/

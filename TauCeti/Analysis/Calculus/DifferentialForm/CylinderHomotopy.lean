@@ -69,12 +69,9 @@ proved directly, without Stokes' theorem on the manifold with corners `M × [0, 
   `TauCeti.norm_cylinderHomotopy_le`, `TauCeti.norm_iteratedFDeriv_cylinderHomotopy_le`: support
   and sup-norm bounds for `h ω` and its derivatives, which make `h` continuous on compactly
   supported smooth forms.
-* `TauCeti.norm_cylinderHomotopy_pullback_le`: the bound `B A L ^ n` for `h` of the pullback
-  `p ↦ ω (Φ p) ∘ D p` along linear maps `D p`, such as the derivatives of `Φ`, in terms of bounds
-  `B` for `ω` and `A`, `L` for the time and space parts of `D`.
-
-The first jet of `h` along a map stationary in time is in
-`TauCeti.Analysis.Calculus.DifferentialForm.CylinderHomotopy.FirstJet`.
+* `TauCeti.norm_cylinderHomotopy_pullback_le`: the bound `B A L ^ n` for `h (Φ^* ω)`, in terms of
+  bounds `B` for `ω` and `A`, `L` for the time and space parts of the derivative of `Φ`, or of any
+  family of linear maps in its place.
 
 ## References
 
@@ -244,15 +241,15 @@ theorem norm_cylinderHomotopy_le {ω : E × ℝ → (E × ℝ) [⋀^Fin (n + 1)]
   simp only [← contractInl_apply]
   exact hI
 
-/-- **The cylinder homotopy operator of a pullback**: let `Φ : E × ℝ → E'`, let `ω` be a form on
-`E'` with `‖ω (Φ (x, t))‖ ≤ B` for `t ∈ [0, 1]`, and let `D (x, t) : E × ℝ →L[ℝ] E'` be linear
-maps, such as the derivatives of `Φ`, possibly within a set. If `‖D (x, t) (0, 1)‖ ≤ A` and the
-spatial part `D (x, t) ∘ inl` has operator norm at most `L` along `{x} × [0, 1]`, then the
+/-- **The cylinder homotopy operator of a pullback**: let `Φ : E × ℝ → E'`, let `D p` be a linear
+map `E × ℝ →L[ℝ] E'` at each point `p`, such as the derivative of `Φ` (possibly within a set), and
+let `ω` be a form on `E'` with `‖ω (Φ (x, t))‖ ≤ B` for `t ∈ [0, 1]`. If `‖D (x, t) (0, 1)‖ ≤ A` and
+the spatial part `D (x, t) ∘ inl` has operator norm at most `L` along `{x} × [0, 1]`, then the
 cylinder homotopy operator of the pullback `p ↦ ω (Φ p) ∘ D p` is bounded by `B A L ^ n` at `x`.
 Only one argument of the pulled-back form sees the time direction, which gives this bound rather
 than the one from the full norm of `D`. -/
 theorem norm_cylinderHomotopy_pullback_le {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-    {Φ : E × ℝ → E'} {ω : E' → E' [⋀^Fin (n + 1)]→L[ℝ] F} {D : E × ℝ → (E × ℝ) →L[ℝ] E'} {x : E}
+    {Φ : E × ℝ → E'} {D : E × ℝ → E × ℝ →L[ℝ] E'} {ω : E' → E' [⋀^Fin (n + 1)]→L[ℝ] F} {x : E}
     {A B L : ℝ} (hω : ∀ t ∈ Icc (0 : ℝ) 1, ‖ω (Φ (x, t))‖ ≤ B)
     (hA : ∀ t ∈ Icc (0 : ℝ) 1, ‖D (x, t) (0, 1)‖ ≤ A)
     (hL : ∀ t ∈ Icc (0 : ℝ) 1, ‖(D (x, t)).comp (.inl ℝ E ℝ)‖ ≤ L) :

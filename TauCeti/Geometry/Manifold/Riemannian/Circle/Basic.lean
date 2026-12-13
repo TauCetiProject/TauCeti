@@ -128,7 +128,9 @@ theorem roundMetricCircle_inner (x : Circle) (v w : TangentSpace (𝓡 1) x) :
     inner ℝ v w =
       inner ℝ (mfderiv (𝓡 1) 𝓘(ℝ, ℂ) (fun z : Circle ↦ (z : ℂ)) x v)
         (mfderiv (𝓡 1) 𝓘(ℝ, ℂ) (fun z : Circle ↦ (z : ℂ)) x w) := by
-  rw [← mvfderiv_apply_eq_mfderiv_apply, ← mvfderiv_apply_eq_mfderiv_apply]
+  rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply,
+    mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, NormedSpace.fromTangentSpace_symm_apply]
   exact TauCeti.inner_tangentSpace_sphere (E := ℂ) (n := 1) x v w
 
 /-- Left multiplication by `a` on the unit circle is the restriction of the rotation `rotation a`
@@ -153,8 +155,10 @@ noncomputable def roundMetricCircleSmooth :
 @[simp]
 theorem roundMetricCircleSmooth_inner (x : Circle) (v w : TangentSpace (𝓡 1) x) :
     roundMetricCircleSmooth.inner x v w = ⟪v, w⟫_ℝ := by
-  rw [Circle.roundMetricCircle_inner, ← mvfderiv_apply_eq_mfderiv_apply,
-    ← mvfderiv_apply_eq_mfderiv_apply, roundMetricCircleSmooth,
+  rw [Circle.roundMetricCircle_inner, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply,
+    mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, NormedSpace.fromTangentSpace_symm_apply,
+    roundMetricCircleSmooth,
     ContMDiffRiemannianMetric.ofLE_inner]
   exact sphereRoundMetric_inner (E := ℂ) (n := 1) x v w
 
