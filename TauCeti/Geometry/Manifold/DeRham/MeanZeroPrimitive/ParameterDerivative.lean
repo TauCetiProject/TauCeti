@@ -142,7 +142,8 @@ theorem exists_meanZeroPrimitive_eq_iteratedFDeriv
   have hg : ContMDiff (𝓘(ℝ, G).prod I) 𝓘(ℝ) ∞ (uncurry g) :=
     (contMDiff_meanZeroPrimitive (μ := μ) hB hα).comp (contMDiff_snd.prodMk contMDiff_fst)
   let f : C^∞⟮I, M; ℝ⟯ := ⟨fun y ↦ iteratedFDeriv ℝ n (fun z ↦ g z y) z b,
-    (hg.iteratedFDeriv_left_apply (by simp) b).comp (contMDiff_const.prodMk contMDiff_id)⟩
+    ContMDiff.comp (fun q ↦ (hg q).iteratedFDeriv_left_apply (by simp) b)
+      (contMDiff_const.prodMk contMDiff_id)⟩
   -- The candidate `β` is the differential of `f`.
   let β : exactForms I M 1 :=
     ⟨mextDerivₗ I 0 (SmoothForm.ofFunction f), by
@@ -209,10 +210,8 @@ theorem exists_forall_finiteAtlasSeminorm_iteratedFDeriv_meanZeroPrimitive_le_mu
   -- derivative of the mean-zero primitives.
   obtain ⟨β', hβ', hS⟩ := exists_meanZeroPrimitive_eq_iteratedFDeriv (μ := μ) hB hα n z b
   -- One-forms are determined by their values on single tangent vectors.
-  obtain rfl : β' = β := Subtype.ext <| Subtype.ext <| funext fun x ↦
-    ContinuousAlternatingMap.ext fun m ↦ by
-      rw [← FinVec.etaExpand_eq m]
-      exact (hβ' x (m 0)).trans (hβ x (m 0)).symm
+  obtain rfl : β' = β := Subtype.ext <| SmoothBundleForm.ext_eval₁ fun x v ↦
+    (hβ' x v).trans (hβ x v).symm
   exact ⟨meanZeroPrimitive I μ β', hS, hC β' r k hr hk⟩
 
 end FiniteAtlas

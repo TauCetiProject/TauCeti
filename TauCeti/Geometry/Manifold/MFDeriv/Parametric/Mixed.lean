@@ -124,7 +124,7 @@ theorem iteratedFDeriv_mvfderiv_apply {n : ℕ}
     -- family.
     let Fn : G → M → F' := fun r y ↦ iteratedFDeriv 𝕜 n (fun s ↦ F s y) r (Fin.tail b)
     have hFn : ContMDiff (𝓘(𝕜, G).prod I) 𝓘(𝕜, F') (minSmoothness 𝕜 2) (uncurry Fn) :=
-      hF.iteratedFDeriv_left_apply (by
+      fun q ↦ (hF q).iteratedFDeriv_left_apply (by
         rw [← minSmoothness_add]
         exact minSmoothness_monotone (by norm_cast; omega)) (Fin.tail b)
     -- The differential at `x`, applied to `v`, is `C^(n + 1)` in the parameter, and so is every
