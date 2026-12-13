@@ -893,6 +893,11 @@ theorem neckCutoff_nonneg (a s : ℝ) : 0 ≤ neckCutoff a s :=
 theorem neckCutoff_le_one (a s : ℝ) : neckCutoff a s ≤ 1 :=
   Real.smoothTransition.le_one _
 
+/-- A neck cutoff is antitone when its affine slope is nonpositive. -/
+theorem antitone_neckCutoff_of_nonpos {a : ℝ} (ha : a ≤ 0) : Antitone (neckCutoff a) :=
+  fun _ _ h ↦ Real.smoothTransition.monotone
+    (add_le_add_right (mul_le_mul_of_nonpos_left h ha) 1)
+
 /-- The neck cutoff takes values in `[-1, 1]`. -/
 theorem abs_neckCutoff_le_one (a s : ℝ) : |neckCutoff a s| ≤ 1 :=
   Real.smoothTransition.abs_le_one _

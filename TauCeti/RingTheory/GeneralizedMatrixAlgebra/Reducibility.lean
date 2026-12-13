@@ -401,6 +401,7 @@ theorem quotientRepresentation_apply (i : ι) (J : Ideal A)
     (hJ : ∀ k, k ≠ i → E.reducibilityIdeal i k ≤ J) (x : R) :
     E.quotientRepresentation i J hJ x = (E.diagonalBlock i x).map (Ideal.Quotient.mk J) := by
   simp [quotientRepresentation]
+  rfl
 
 /-! #### Pan's generators -/
 
