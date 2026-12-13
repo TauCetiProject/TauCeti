@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.NumberTheory.NumberField.InfiniteAdeleRing
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # The infinite adeles read in `ℂ` at an infinite place
@@ -17,13 +19,15 @@ completion `K_w`, which embeds isometrically in `ℂ`. This file names the resul
 homomorphism `K_∞ → ℂ` (`TauCeti.infiniteAdeleToComplex`). On the diagonal copy of `K` it is the
 embedding of `w`, and when every infinite place is complex the components read in `ℂ` give a
 homeomorphism `K_∞ ≃ ∏_w ℂ` (`TauCeti.infiniteAdeleHomeomorphPi`), the totally complex analogue
-of `NumberField.InfiniteAdeleRing.homeomorphMixedSpace`.
+of `NumberField.InfiniteAdeleRing.homeomorphMixedSpace`. A real number `a` gives the infinite
+adele with component `a` at every infinite place (`TauCeti.infiniteAdeleOfReal`).
 
 ## Main definitions
 
 * `TauCeti.infiniteAdeleToComplex K w`: the ring homomorphism `K_∞ → ℂ` at an infinite place `w`.
 * `TauCeti.infiniteAdeleHomeomorphPi K`: the homeomorphism `K_∞ ≃ ∏_w ℂ` of a totally complex
   field.
+* `TauCeti.infiniteAdeleOfReal K`: the ring homomorphism `ℝ → K_∞` onto the real infinite adeles.
 
 ## Main results
 
@@ -85,6 +89,52 @@ theorem _root_.Matrix.ext_map_infiniteAdeleToComplex {m n : Type*}
       simpa only [map_apply, infiniteAdeleToComplex_apply] using congr_fun₂ (h w) i j
 
 end ToComplex
+
+section OfReal
+
+variable (K : Type*) [Field K]
+
+/-- The **real infinite adeles**: the ring homomorphism sending a real number `a` to the infinite
+adele with component `a` at every infinite place. -/
+def infiniteAdeleOfReal : ℝ →+* InfiniteAdeleRing K :=
+  RingHom.pi fun w ↦ InfinitePlace.Completion.ofReal w
+
+variable {K}
+
+/-- The component of a real infinite adele at `w` is the image of the real number in `K_w`. -/
+@[simp]
+theorem infiniteAdeleOfReal_apply (a : ℝ) (w : InfinitePlace K) :
+    infiniteAdeleOfReal K a w = InfinitePlace.Completion.ofReal w a :=
+  -- `RingHom.pi` evaluates componentwise.
+  (rfl)
+
+/-- The component of a real infinite adele at `w`, read in `ℂ` through `w`, is the real number. -/
+theorem extensionEmbedding_infiniteAdeleOfReal (a : ℝ) (w : InfinitePlace K) :
+    InfinitePlace.Completion.extensionEmbedding w (infiniteAdeleOfReal K a w) = a := by
+  rw [infiniteAdeleOfReal_apply, InfinitePlace.Completion.extensionEmbedding_ofReal]
+
+/-- **An infinite adele is the real infinite adele of `a`** exactly when each of its components,
+read in `ℂ`, is `a`. -/
+theorem eq_infiniteAdeleOfReal_iff {z : InfiniteAdeleRing K} {a : ℝ} :
+    z = infiniteAdeleOfReal K a ↔ ∀ w, infiniteAdeleToComplex K w z = a := by
+  refine ⟨fun h w ↦ by rw [h, infiniteAdeleToComplex_apply,
+    extensionEmbedding_infiniteAdeleOfReal], fun h ↦ funext fun w ↦ ?_⟩
+  apply (InfinitePlace.Completion.isometry_extensionEmbedding w).injective
+  rw [← infiniteAdeleToComplex_apply, h, extensionEmbedding_infiniteAdeleOfReal]
+
+/-- The real infinite adeles depend continuously on the real number. -/
+@[continuity, fun_prop]
+theorem continuous_infiniteAdeleOfReal : Continuous (infiniteAdeleOfReal K) :=
+  continuous_pi fun w ↦ InfinitePlace.Completion.continuous_ofReal w
+
+/-- For a positive real `a`, the real infinite adele `1/√a` satisfies `(1/√a)² · a = 1`. -/
+theorem infiniteAdeleOfReal_inv_sqrt_sq_mul {a : ℝ} (ha : 0 < a) :
+    infiniteAdeleOfReal K (√a)⁻¹ ^ 2 * infiniteAdeleOfReal K a = 1 := by
+  have h := Real.inv_sqrt_pow_mul_pow ha (n := 2) (p := 1) le_rfl
+  rw [pow_one, Nat.sub_self, pow_zero] at h
+  rw [← map_pow, ← map_mul, h, map_one]
+
+end OfReal
 
 section TotallyComplex
 

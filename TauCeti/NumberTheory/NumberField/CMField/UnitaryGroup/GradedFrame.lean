@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Signature
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.InvSqrtTwo
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 
 /-!
 # Archimedean frames of graded Gram matrices
@@ -53,12 +53,12 @@ theorem exists_star_mul_gradedGram_mul_eq_diagonal_sign {X : Type*} [Fintype X] 
           gradedGram X s (infiniteAdeleOfReal E N) * y =
         diagonal fun i ↦ ((ε i : ℤ) : InfiniteAdeleRing E) := by
   have ht : 2 * infiniteAdeleOfReal E (√2)⁻¹ ^ 2 = 1 := by
-    have h := infiniteAdeleOfReal_inv_sqrt_sq_mul E (zero_lt_two' ℝ)
+    have h := infiniteAdeleOfReal_inv_sqrt_sq_mul (K := E) (zero_lt_two' ℝ)
     rwa [map_ofNat, mul_comm] at h
-  have hr := infiniteAdeleOfReal_inv_sqrt_sq_mul E hN
-  obtain ⟨e, he⟩ := exists_perm_conjTranspose_submatrix_gradedFrame_mul_gradedGram_mul
+  have hr := infiniteAdeleOfReal_inv_sqrt_sq_mul (K := E) hN
+  obtain ⟨e, he_unit, he⟩ := exists_perm_conjTranspose_submatrix_gradedFrame_mul_gradedGram_mul
     (star_infiniteAdeleOfReal E _) (star_infiniteAdeleOfReal E _) ht hr hε
-  refine ⟨((isUnit_submatrix_equiv (Equiv.refl _) e).2 (isUnit_gradedFrame ht hr)).unit, ?_⟩
-  rwa [IsUnit.unit_spec, Equiv.coe_refl, star_eq_conjTranspose]
+  refine ⟨he_unit.unit, ?_⟩
+  rwa [IsUnit.unit_spec, star_eq_conjTranspose]
 
 end TauCeti

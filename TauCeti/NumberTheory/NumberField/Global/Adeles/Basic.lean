@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import Mathlib.Topology.Algebra.IsOpenUnits
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 public import TauCeti.Topology.Homeomorph.Pi
@@ -53,9 +54,8 @@ mixed space, the infinite component of the principal adele of `x ∈ K` is the m
 
 For any field `E`, `TauCeti.invSqrtTwo E` is the infinite adele with component `1/√2` at every
 infinite place (via `NumberField.InfinitePlace.Completion.ofReal`), satisfying
-`2 * (invSqrtTwo E * invSqrtTwo E) = 1` (`TauCeti.two_mul_invSqrtTwo_mul_self`). More generally,
-`TauCeti.infiniteAdeleOfReal E` sends a real number to the infinite adele with that component at
-every infinite place.
+`2 * (invSqrtTwo E * invSqrtTwo E) = 1` (`TauCeti.two_mul_invSqrtTwo_mul_self`). It is the real
+infinite adele `TauCeti.infiniteAdeleOfReal E (√2)⁻¹`.
 -/
 
 public section
@@ -453,55 +453,27 @@ section InvSqrtTwo
 
 variable (E : Type*) [Field E]
 
-/-- The infinite adele `1/√2` of a field `E`: at every infinite place `w`, its component is the
-image of `(√2)⁻¹` under `NumberField.InfinitePlace.Completion.ofReal w`. -/
-noncomputable def invSqrtTwo : InfiniteAdeleRing E := fun w ↦
-  InfinitePlace.Completion.ofReal w (√2)⁻¹
+/-- The infinite adele `1/√2` of a field `E`: the real infinite adele of `(√2)⁻¹`, whose component
+at every infinite place `w` is the image of `(√2)⁻¹` under
+`NumberField.InfinitePlace.Completion.ofReal w`. -/
+noncomputable def invSqrtTwo : InfiniteAdeleRing E := infiniteAdeleOfReal E (√2)⁻¹
+
+/-- The infinite adele `1/√2` is the real infinite adele of `1/√2`. -/
+theorem invSqrtTwo_eq_infiniteAdeleOfReal : invSqrtTwo E = infiniteAdeleOfReal E (√2)⁻¹ :=
+  -- This is the definition.
+  (rfl)
 
 /-- The component of `invSqrtTwo E` at an infinite place `w`, read in `ℂ` through `w`, is
 `1/√2`. -/
 @[simp]
 theorem extensionEmbedding_invSqrtTwo (w : InfinitePlace E) :
     InfinitePlace.Completion.extensionEmbedding w (invSqrtTwo E w) = ((√2)⁻¹ : ℝ) :=
-  InfinitePlace.Completion.extensionEmbedding_ofReal w (√2)⁻¹
+  extensionEmbedding_infiniteAdeleOfReal (√2)⁻¹ w
 
 /-- **`2 · r · r = 1`** for the infinite adele `r = 1/√2`. -/
 theorem two_mul_invSqrtTwo_mul_self : 2 * (invSqrtTwo E * invSqrtTwo E) = 1 := by
-  have hreal : (2 : ℝ) * ((√2)⁻¹ * (√2)⁻¹) = 1 := by
-    rw [← mul_inv, Real.mul_self_sqrt zero_le_two, mul_inv_cancel₀ two_ne_zero]
-  funext w
-  have h1 : (1 : InfiniteAdeleRing E) w = 1 :=
-    map_one (Pi.evalRingHom (fun v : InfinitePlace E ↦ v.Completion) w)
-  rw [InfiniteAdeleRing.mul_apply, InfiniteAdeleRing.ofNat_apply, InfiniteAdeleRing.mul_apply, h1,
-    invSqrtTwo, ← map_mul, ← map_ofNat (InfinitePlace.Completion.ofReal w), ← map_mul, hreal,
-    map_one]
-
-/-- The **real infinite adeles**: the ring homomorphism sending a real number `a` to the infinite
-adele with component `a` at every infinite place. -/
-noncomputable def infiniteAdeleOfReal : ℝ →+* InfiniteAdeleRing E :=
-  RingHom.pi fun w ↦ InfinitePlace.Completion.ofReal w
-
-/-- The component of a real infinite adele at `w` is the image of the real number in `E_w`. -/
-@[simp]
-theorem infiniteAdeleOfReal_apply (a : ℝ) (w : InfinitePlace E) :
-    infiniteAdeleOfReal E a w = InfinitePlace.Completion.ofReal w a :=
-  -- `RingHom.pi` evaluates componentwise.
-  (rfl)
-
-/-- The component of a real infinite adele at `w`, read in `ℂ` through `w`, is the real number. -/
-theorem extensionEmbedding_infiniteAdeleOfReal (a : ℝ) (w : InfinitePlace E) :
-    InfinitePlace.Completion.extensionEmbedding w (infiniteAdeleOfReal E a w) = a := by
-  rw [infiniteAdeleOfReal_apply, InfinitePlace.Completion.extensionEmbedding_ofReal]
-
-/-- The infinite adele `1/√2` is the real infinite adele of `1/√2`. -/
-theorem invSqrtTwo_eq_infiniteAdeleOfReal : invSqrtTwo E = infiniteAdeleOfReal E (√2)⁻¹ :=
-  -- Both are the function with component `ofReal w (√2)⁻¹` at every infinite place `w`.
-  (rfl)
-
-/-- For a positive real `a`, the real infinite adele `1/√a` satisfies `(1/√a)² · a = 1`. -/
-theorem infiniteAdeleOfReal_inv_sqrt_sq_mul {a : ℝ} (ha : 0 < a) :
-    infiniteAdeleOfReal E (√a)⁻¹ ^ 2 * infiniteAdeleOfReal E a = 1 := by
-  rw [← map_pow, ← map_mul, inv_pow, Real.sq_sqrt ha.le, inv_mul_cancel₀ ha.ne', map_one]
+  have h := infiniteAdeleOfReal_inv_sqrt_sq_mul (K := E) (zero_lt_two' ℝ)
+  rwa [map_ofNat, sq, mul_comm, ← invSqrtTwo_eq_infiniteAdeleOfReal] at h
 
 end InvSqrtTwo
 

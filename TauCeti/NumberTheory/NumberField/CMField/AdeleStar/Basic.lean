@@ -651,6 +651,15 @@ theorem _root_.TauCeti.infiniteAdeleToComplex_star (w : InfinitePlace E) (a : In
   simpa only [TauCeti.infiniteAdeleToComplex_apply, starRingEnd_apply] using
     extensionEmbedding_star_apply a w
 
+variable (E) in
+/-- **Real infinite adeles of a CM field are self-adjoint**: complex conjugation fixes them. -/
+@[simp]
+theorem _root_.TauCeti.star_infiniteAdeleOfReal (a : ℝ) :
+    star (TauCeti.infiniteAdeleOfReal E a) = TauCeti.infiniteAdeleOfReal E a := by
+  refine TauCeti.eq_infiniteAdeleOfReal_iff.2 fun w ↦ ?_
+  rw [TauCeti.infiniteAdeleToComplex_star, TauCeti.infiniteAdeleToComplex_apply,
+    TauCeti.extensionEmbedding_infiniteAdeleOfReal, Complex.star_def, Complex.conj_ofReal]
+
 /-- Read in `ℂ` at an infinite place, the star (conjugate transpose) of a square matrix over `E_∞`
 is the star of its image. -/
 @[simp]

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.LowerGram
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Lower.Gram
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedFrame
 
 /-!
