@@ -60,6 +60,10 @@ orientable along every critical circle
 
 * `TauCeti.sphereCircleHeight u ε`: the function `(p, w) ↦ ⟪p, u⟫ + ε Re w` on `S² × S¹`.
 * `TauCeti.sphereCircleTorusHeight huv ε`: the function it induces on the mapping torus of `τ`.
+* `TauCeti.sphereCircleTorusChartedSpace v`: the charts of the mapping torus of `τ`, with values in
+  the normed space `ℝ × (ℝ² × ℝ¹)`; they form a smooth atlas for the model `𝓘(ℝ, ℝ × (ℝ² × ℝ¹))`
+  (`TauCeti.isManifold_sphereCircleTorusChartedSpace`), which is Mathlib's product model
+  (`TauCeti.modelWithCornersSelf_real_prod_euclideanSpace_prod`).
 * `TauCeti.sphereCircleCriticalCircle huv hε x`: its critical circle `t ↦ [t, x]` through a
   critical point `x` of `h`.
 
@@ -211,6 +215,42 @@ private theorem manifoldMorseIndex_sphereCircleHeight (u : sphere (0 : E) 1) {ε
     (contMDiff_mul_sphereHeight (m := 2) ε w).contDiffAt_comp_extChartAt_symm,
     manifoldMorseIndex_scalar_comp_of_pos (φ := (ε * ·)) (contMDiff_sphereHeight (m := 2) 1 w)
       (contDiff_const.mul contDiff_id).contDiffAt hw (by simpa using hε)]
+
+/-! ### Charts of the mapping torus with values in a normed space -/
+
+/-- The charts of the mapping torus of `τ = TauCeti.sphereCircleReflection v`, with values in
+`ℝ × (ℝ² × ℝ¹)` rather than in Mathlib's type synonym `ModelProd ℝ (ModelProd ℝ² ℝ¹)`, so that APIs
+stated for manifolds modelled on a normed space `F` with the model `𝓘(ℝ, F)` apply to it. Like
+`TauCeti.chartedSpaceOfModelProd`, this is not a global instance and is meant to be used as a local
+instance. -/
+noncomputable abbrev sphereCircleTorusChartedSpace (v : E) :
+    ChartedSpace (ℝ × (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 1)))
+      (SmoothMappingTorus (sphereCircleReflection v)) :=
+  inferInstanceAs (ChartedSpace (ModelProd ℝ (ModelProd (EuclideanSpace ℝ (Fin 2))
+    (EuclideanSpace ℝ (Fin 1)))) (SmoothMappingTorus (sphereCircleReflection v)))
+
+/-- The model `𝓘(ℝ, ℝ × (ℝ² × ℝ¹))` of the charts `TauCeti.sphereCircleTorusChartedSpace` is
+Mathlib's product model `𝓘(ℝ).prod ((𝓡 2).prod (𝓡 1))` of the mapping torus. -/
+theorem modelWithCornersSelf_real_prod_euclideanSpace_prod :
+    𝓘(ℝ, ℝ × (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 1))) =
+      𝓘(ℝ).prod ((𝓡 2).prod (𝓡 1)) := by
+  rw [modelWithCornersSelf_prod, modelWithCornersSelf_prod]
+
+section
+
+attribute [local instance] sphereCircleTorusChartedSpace
+
+/-- The charts `TauCeti.sphereCircleTorusChartedSpace` of the mapping torus of `τ` form a smooth
+atlas for the model `𝓘(ℝ, ℝ × (ℝ² × ℝ¹))`. -/
+theorem isManifold_sphereCircleTorusChartedSpace (v : E) :
+    IsManifold 𝓘(ℝ, ℝ × (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 1))) ∞
+      (SmoothMappingTorus (sphereCircleReflection v)) := by
+  have h : IsManifold (𝓘(ℝ).prod ((𝓡 2).prod (𝓡 1))) ∞
+      (SmoothMappingTorus (sphereCircleReflection v)) := inferInstance
+  rw [modelWithCornersSelf_real_prod_euclideanSpace_prod]
+  exact h
+
+end
 
 /-! ### The induced function on the mapping torus -/
 

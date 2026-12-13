@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.PseudoGradient.Descent
 public import TauCeti.Geometry.Manifold.Morse.Bott.PseudoGradient.Prod
 public import TauCeti.Geometry.Manifold.Morse.Bott.PseudoGradient.Smul
 public import TauCeti.Geometry.Manifold.IsManifold.Prod
+import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -74,7 +75,8 @@ treated here.
 The Morse–Bott API is stated for manifolds modelled on a normed space `F` with the model `𝓘(ℝ, F)`.
 The mapping torus is charted on Mathlib's product model `𝓘(ℝ).prod ((𝓡 2).prod (𝓡 1))`, with
 values in `ModelProd ℝ (ModelProd ℝ² ℝ¹)`; the same charts, with values in `ℝ × (ℝ² × ℝ¹)`, make
-it a manifold for the model `𝓘(ℝ, ℝ × (ℝ² × ℝ¹))` (local instances here), and likewise for the
+it a manifold for the model `𝓘(ℝ, ℝ × (ℝ² × ℝ¹))` (`TauCeti.sphereCircleTorusChartedSpace` and
+`TauCeti.isManifold_sphereCircleTorusChartedSpace`, local instances here), and likewise for the
 cover `ℝ × S² × S¹` (`TauCeti.chartedSpaceProd`).
 
 ## Main results
@@ -120,29 +122,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fact (fin
 local instance instFiniteDimensionalSphereCirclePseudoGradient : FiniteDimensional ℝ E :=
   .of_fact_finrank_eq_succ 2
 
-/-! ### Charts with values in a normed space -/
-
-/-- The charts of the mapping torus of `τ`, with values in `ℝ × (ℝ² × ℝ¹)` rather than in Mathlib's
-type synonym `ModelProd ℝ (ModelProd ℝ² ℝ¹)`, so that the Morse–Bott API, which is stated for
-models `𝓘(ℝ, F)`, applies. -/
-local instance instChartedSpaceSphereCircleTorus (v : E) :
-    ChartedSpace (ℝ × (E₂ × E₁)) (SmoothMappingTorus (sphereCircleReflection v)) :=
-  inferInstanceAs
-    (ChartedSpace (ModelProd ℝ (ModelProd E₂ E₁)) (SmoothMappingTorus (sphereCircleReflection v)))
-
+attribute [local instance] sphereCircleTorusChartedSpace isManifold_sphereCircleTorusChartedSpace
 attribute [local instance low] chartedSpaceProd
 attribute [local instance] isManifold_chartedSpaceProd
-
-/-- The model `𝓘(ℝ, ℝ × (ℝ² × ℝ¹))` is Mathlib's product model of the mapping torus. -/
-private theorem modelWithCornersSelf_eq_prod : 𝓘(ℝ, ℝ × (E₂ × E₁)) = 𝓜 := by
-  rw [modelWithCornersSelf_prod, modelWithCornersSelf_prod]
-
-/-- The charts of the mapping torus with values in `ℝ × (ℝ² × ℝ¹)` form a smooth atlas. -/
-local instance instIsManifoldSphereCircleTorus (v : E) :
-    IsManifold 𝓘(ℝ, ℝ × (E₂ × E₁)) ∞ (SmoothMappingTorus (sphereCircleReflection v)) := by
-  have h : IsManifold 𝓜 ∞ (SmoothMappingTorus (sphereCircleReflection v)) := inferInstance
-  rw [modelWithCornersSelf_eq_prod]
-  exact h
 
 /-! ### Descended pseudo-gradients -/
 
@@ -173,10 +155,10 @@ theorem isBottAdaptedPseudoGradient_sphereCircleTorusHeight (huv : ⟪v, (u : E)
   have hp : IsLocalDiffeomorph 𝓘(ℝ, ℝ × (E₂ × E₁)) 𝓘(ℝ, ℝ × (E₂ × E₁)) ∞
       (uncurry (SmoothMappingTorus.mk (sphereCircleReflection v))) := by
     have h := SmoothMappingTorus.isLocalDiffeomorph_uncurry_mk (n := ∞) (sphereCircleReflection v)
-    rw [modelWithCornersSelf_eq_prod]
+    rw [modelWithCornersSelf_real_prod_euclideanSpace_prod]
     exact h
   refine hY.descend hp (SmoothMappingTorus.uncurry_mk_surjective _) fun z ↦ ?_
-  rw [modelWithCornersSelf_eq_prod, ← hX z]
+  rw [modelWithCornersSelf_real_prod_euclideanSpace_prod, ← hX z]
   congr 1
   -- The two product fields differ only in the charts of the product used to state them.
   refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> simp only [prodVectorField_fst, prodVectorField_snd]
@@ -233,19 +215,14 @@ theorem exists_mk_neg_one_eq_of_mem_unstableSet_sphereCircleTorusHeight
   -- `Re w` does not increase along the trajectory of `z`, read in the charts of the Bott flow.
   have hanti : Antitone (G ∘ fun σ ↦ hXb.flow σ z) := by
     refine (hXb.isMIntegralCurve_flow z).antitone_comp (fun σ ↦ ?_) fun σ ↦ ?_
-    · rw [modelWithCornersSelf_eq_prod]
+    · rw [modelWithCornersSelf_real_prod_euclideanSpace_prod]
       exact hG.mdifferentiableAt (by simp)
     · have h := mvfderiv_liftOfInvariant_sphereHeight_one_apply_nonpos h₁ hX (hXb.flow σ z)
-      rw [modelWithCornersSelf_eq_prod]
+      rw [modelWithCornersSelf_real_prod_euclideanSpace_prod]
       exact h
-  -- Its limit at `-∞` is the value `-1` at `[t, p, -1]`, so its value at `z` is at most `-1`.
-  have hlim : Tendsto (G ∘ fun σ ↦ hXb.flow σ z) atBot
-      (𝓝 (G (SmoothMappingTorus.mk _ t (p, -1)))) :=
-    (hG.continuous.tendsto _).comp (Flow.mem_unstableSet.1 hz)
-  have hle : G z ≤ G (SmoothMappingTorus.mk _ t (p, -1)) := by
-    refine ge_of_tendsto hlim (eventually_atBot.2 ⟨0, fun σ hσ ↦ ?_⟩)
-    have h := hanti hσ
-    simpa only [comp_apply, Flow.map_zero_apply] using h
+  -- So its value at `z` is at most its value `-1` at `[t, p, -1]`.
+  have hle : G z ≤ G (SmoothMappingTorus.mk _ t (p, -1)) :=
+    Flow.le_of_mem_unstableSet_of_antitone hz hG.continuous.continuousAt hanti
   obtain ⟨⟨t', p', w⟩, rfl⟩ := SmoothMappingTorus.uncurry_mk_surjective _ z
   simp only [G, uncurry_apply_pair, SmoothMappingTorus.liftOfInvariant_mk, comp_apply] at hle
   rw [show sphereHeight (1 : sphere (0 : ℂ) 1) (-1) = -1 from sphereHeight_neg_self 1] at hle
