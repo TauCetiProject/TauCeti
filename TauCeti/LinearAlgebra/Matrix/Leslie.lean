@@ -25,7 +25,8 @@ other ages.
 The characteristic polynomial of `leslie n f s` is
 `X ^ n - ∑_{a < n} f a * survivorship s a * X ^ (n - 1 - a)`, for all fertilities and survival
 probabilities in a commutative ring (`TauCeti.charpoly_leslie`). By `TauCeti.leslieMaternity_succ`,
-the coefficient `f a * survivorship s a` is the net maternity at the age `a + 1`.
+the coefficient `f a * survivorship s a` is the net maternity at the age `a + 1`
+(`TauCeti.charpoly_leslie_eq_sub_sum_leslieMaternity`).
 
 ## Main definitions
 
@@ -38,6 +39,8 @@ the coefficient `f a * survivorship s a` is the net maternity at the age `a + 1`
 * `TauCeti.charpoly_leslie_succ`: the recurrence
   `charpoly (leslie (n + 1) f s) = X * charpoly (leslie n f s) - C (f n * survivorship s n)`.
 * `TauCeti.charpoly_leslie`: the characteristic polynomial of a Leslie matrix.
+* `TauCeti.charpoly_leslie_eq_sub_sum_leslieMaternity`: the same polynomial with the net
+  maternity as coefficients.
 
 ## References
 
@@ -58,13 +61,13 @@ section Defs
 
 /-- The **Leslie matrix** of size `n` with fertilities `f` and survival probabilities `s`: the
 entry at `(0, j)` is `f j`, the entry at `(j + 1, j)` is `s j`, and all other entries are `0`. -/
-def leslie [Zero R] [Add R] (n : ℕ) (f s : ℕ → R) : Matrix (Fin n) (Fin n) R :=
+def leslie [AddZeroClass R] (n : ℕ) (f s : ℕ → R) : Matrix (Fin n) (Fin n) R :=
   Matrix.of fun i j =>
     (if (i : ℕ) = 0 then f j else 0) + (if (i : ℕ) = (j : ℕ) + 1 then s j else 0)
 
 /-- The entries of a Leslie matrix. -/
 @[simp]
-theorem leslie_apply [Zero R] [Add R] (n : ℕ) (f s : ℕ → R) (i j : Fin n) :
+theorem leslie_apply [AddZeroClass R] (n : ℕ) (f s : ℕ → R) (i j : Fin n) :
     leslie n f s i j =
       (if (i : ℕ) = 0 then f j else 0) + (if (i : ℕ) = (j : ℕ) + 1 then s j else 0) :=
   (rfl)
@@ -72,7 +75,7 @@ theorem leslie_apply [Zero R] [Add R] (n : ℕ) (f s : ℕ → R) (i j : Fin n) 
 /-- Deleting the last row and the last column of a Leslie matrix gives the Leslie matrix of one
 size less. -/
 @[simp]
-theorem submatrix_leslie_castSucc [Zero R] [Add R] (n : ℕ) (f s : ℕ → R) :
+theorem submatrix_leslie_castSucc [AddZeroClass R] (n : ℕ) (f s : ℕ → R) :
     (leslie (n + 1) f s).submatrix Fin.castSucc Fin.castSucc = leslie n f s := by
   ext i j
   simp
@@ -168,15 +171,15 @@ theorem charpoly_leslie_succ (n : ℕ) (f s : ℕ → R) :
     simp [A]
   have hminor : (A.submatrix Fin.castSucc Fin.castSucc).det = (leslie (n + 1) f s).charpoly := by
     rw [← charmatrix_submatrix _ (Fin.castSucc_injective _), submatrix_leslie_castSucc, charpoly]
+  have hev : (-1 : R[X]) ^ (n + 1 + (n + 1)) = 1 := Even.neg_one_pow ⟨n + 1, rfl⟩
   have hsign : ((-1 : R[X]) ^ (n + 1)) * (-1) ^ (n + 1) = 1 := by
-    rw [← pow_add]
-    exact Even.neg_one_pow ⟨n + 1, rfl⟩
+    rw [← pow_add, hev]
   rw [charpoly, det_succ_column A (Fin.last (n + 1)),
     Fintype.sum_eq_add 0 (Fin.last (n + 1)) h0
       (fun i hi => by rw [hcol i hi.1 hi.2, mul_zero, zero_mul])]
   rw [Fin.succAbove_zero, Fin.succAbove_last, hA0, hAl, hminor,
     det_submatrix_succ_castSucc_charmatrix_leslie, Fin.val_zero, Fin.val_last,
-    Even.neg_one_pow ⟨n + 1, rfl⟩, survivorship_succ, zero_add]
+    hev, survivorship_succ, zero_add]
   simp only [map_mul]
   linear_combination (-(C (f (n + 1)) * C (survivorship s n) * C (s n))) * hsign
 
@@ -198,6 +201,16 @@ theorem charpoly_leslie (n : ℕ) (f s : ℕ → R) :
     rw [charpoly_leslie_succ, ih, sum_range_succ, mul_sub, hsum, Nat.add_sub_cancel,
       Nat.sub_self, pow_zero, mul_one, pow_succ']
     ring
+
+/-- **The characteristic polynomial of a Leslie matrix in terms of its net maternity.**
+`charpoly (leslie n f s) = X ^ n - ∑_{a < n} C (leslieMaternity n f s (a + 1)) * X ^ (n - 1 - a)`.
+-/
+theorem charpoly_leslie_eq_sub_sum_leslieMaternity (n : ℕ) (f s : ℕ → R) :
+    (leslie n f s).charpoly =
+      X ^ n - ∑ a ∈ range n, C (leslieMaternity n f s (a + 1)) * X ^ (n - 1 - a) := by
+  rw [charpoly_leslie]
+  congr 1
+  exact sum_congr rfl fun a ha => by simp [leslieMaternity_succ, mem_range.1 ha]
 
 end Charpoly
 
