@@ -106,6 +106,22 @@ theorem coe_symmetricTensorMap_apply (d : ℕ) (x : homogeneousSubmodule (R := R
     (symmetricTensorMap R M d x : ⨂[R]^d M) = toTensorPower d x :=
   (rfl)
 
+/-- A divided power maps to the diagonal symmetric tensor with coefficient one. -/
+@[simp]
+theorem symmetricTensorMap_dp (d : ℕ) (x : M) :
+    symmetricTensorMap R M d ⟨dp R d x, dp_mem_homogeneousSubmodule d x⟩ =
+      ⟨tprod R (fun _ ↦ x), TensorPower.tprod_const_mem_symmetricTensors x⟩ := by
+  apply Subtype.ext
+  simp
+
+/-- Forgetting symmetry recovers the ordinary tensor-power comparison. -/
+@[simp]
+theorem subtype_comp_symmetricTensorMap (d : ℕ) :
+    (TensorPower.symmetricTensors R M d).subtype ∘ₗ symmetricTensorMap R M d =
+      toTensorPower d := by
+  ext x
+  exact coe_symmetricTensorMap_apply d x
+
 /-- The comparison with symmetric tensors is natural: it intertwines the map induced by a linear
 map `f` on homogeneous divided powers with the map `f` induces on symmetric tensors. -/
 theorem symmetricTensorMap_comp_mapHomogeneousSubmodule {N : Type*} [AddCommMonoid N]
@@ -114,6 +130,16 @@ theorem symmetricTensorMap_comp_mapHomogeneousSubmodule {N : Type*} [AddCommMono
       TensorPower.mapSymmetricTensors f d ∘ₗ symmetricTensorMap R M d := by
   ext x
   simpa using congr($(toTensorPower_comp_mapHomogeneousSubmodule d f) x)
+
+/-- The symmetric-tensor comparison sends the divided-power action of a linear map
+to its action on symmetric tensors. -/
+@[simp]
+theorem mapSymmetricTensors_symmetricTensorMap {N : Type*} [AddCommMonoid N]
+    [Module R N] (d : ℕ) (f : M →ₗ[R] N)
+    (v : homogeneousSubmodule (R := R) (M := M) d) :
+    TensorPower.mapSymmetricTensors f d (symmetricTensorMap R M d v) =
+      symmetricTensorMap R N d (mapHomogeneousSubmodule f d v) :=
+  (LinearMap.congr_fun (symmetricTensorMap_comp_mapHomogeneousSubmodule d f) v).symm
 
 /-! ### Free modules -/
 
@@ -294,6 +320,12 @@ variable (R M) in
 def symmetricTensorEquiv [Module.Free R M] (d : ℕ) :
     homogeneousSubmodule (R := R) (M := M) d ≃ₗ[R] TensorPower.symmetricTensors R M d :=
   LinearEquiv.ofBijective (symmetricTensorMap R M d) (symmetricTensorMap_bijective d)
+
+/-- The underlying linear map of Roby's equivalence is the symmetric tensor comparison. -/
+@[simp]
+theorem toLinearMap_symmetricTensorEquiv [Module.Free R M] (d : ℕ) :
+    (symmetricTensorEquiv R M d).toLinearMap = symmetricTensorMap R M d :=
+  (rfl)
 
 @[simp]
 theorem symmetricTensorEquiv_apply [Module.Free R M] (d : ℕ)

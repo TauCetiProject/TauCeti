@@ -14,6 +14,7 @@ public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
@@ -198,18 +199,11 @@ theorem of_writtenInExtChartAt [I.Boundaryless] [J.Boundaryless]
   · exact TauCeti.conj_chartAt_mem_maximalAtlas x h.domChart_mem_maximalAtlas
   · exact TauCeti.conj_chartAt_mem_maximalAtlas (f x) h.codChart_mem_maximalAtlas
   · intro u hu
-    have hI : ∀ u, I (I.symm u) = u := fun u => I.right_inv (by simp [I.range_eq_univ])
-    have hJ : ∀ u, J (J.symm u) = u := fun u => J.right_inv (by simp [J.range_eq_univ])
-    have k1 : (φ.extend I).symm u = (chartAt H x).symm (I.symm (h.domChart.symm u)) := by
-      simp [φ, hI, OpenPartialHomeomorph.extend]
-    have k2 : ∀ z, ψ.extend J z = h.codChart (J (chartAt G (f x) z)) := by
-      intro z
-      simp [ψ, hJ, OpenPartialHomeomorph.extend]
-    have hu' : (∃ y, I y = u) ∧ u ∈ h.domChart.target ∧
-        I.symm (h.domChart.symm u) ∈ (chartAt H x).target := by
-      simpa [φ, hI, OpenPartialHomeomorph.extend] using hu
-    have := h.writtenInCharts (by simpa [OpenPartialHomeomorph.extend] using hu'.2.1)
-    simp only [Function.comp_apply, k1, k2] at this ⊢
+    -- Extending `φ` and `ψ` cancels their final `I.symm` and `J.symm`.
+    simp only [φ, ψ, OpenPartialHomeomorph.extend_transHomeomorph_toHomeomorph_symm] at hu ⊢
+    have hu' : u ∈ h.domChart.target ∧ I.symm (h.domChart.symm u) ∈ (chartAt H x).target := by
+      simpa using hu
+    have := h.writtenInCharts (by simpa [OpenPartialHomeomorph.extend] using hu'.1)
     simpa [OpenPartialHomeomorph.extend, writtenInExtChartAt, extChartAt] using this
 
 end Manifold.IsImmersionAtOfComplement

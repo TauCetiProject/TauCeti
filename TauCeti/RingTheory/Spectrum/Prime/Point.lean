@@ -40,43 +40,45 @@ namespace AlgHom
 
 variable {R S Ω : Type*} [CommRing R] [CommRing S] [Field Ω] [Algebra R S] [Algebra R Ω]
 
-local instance (point : S →ₐ[R] Ω) : (RingHom.ker point).IsPrime :=
-  RingHom.ker_isPrime point
+local instance (point : S →ₐ[R] Ω) : (RingHom.ker (point : S →+* Ω)).IsPrime :=
+  RingHom.ker_isPrime (point : S →+* Ω)
 
 /-- The residue-field embedding induced by a field-valued point. -/
 noncomputable def residueEmbedding (point : S →ₐ[R] Ω) :
-    (RingHom.ker point).ResidueField →ₐ[R] Ω :=
+    (RingHom.ker (point : S →+* Ω)).ResidueField →ₐ[R] Ω :=
   Ideal.ResidueField.liftₐ _ point le_rfl fun _ ↦ isUnit_iff_ne_zero.mpr
 
 /-- The residue-field embedding recovers the original point. -/
 @[simp]
 theorem residueEmbedding_comp (point : S →ₐ[R] Ω) :
     (point.residueEmbedding).comp
-      (IsScalarTower.toAlgHom R S (RingHom.ker point).ResidueField) = point :=
+      (IsScalarTower.toAlgHom R S (RingHom.ker (point : S →+* Ω)).ResidueField) = point :=
   Ideal.ResidueField.liftₐ_comp_toAlgHom _ _ _ _
 
 /-- A field-valued point factors uniquely through the residue field of its kernel. -/
 theorem existsUnique_residueEmbedding (point : S →ₐ[R] Ω) :
-    ∃! embedding : (RingHom.ker point).ResidueField →ₐ[R] Ω,
-      embedding.comp (IsScalarTower.toAlgHom R S (RingHom.ker point).ResidueField) = point :=
+    ∃! embedding : (RingHom.ker (point : S →+* Ω)).ResidueField →ₐ[R] Ω,
+      embedding.comp (IsScalarTower.toAlgHom R S (RingHom.ker (point : S →+* Ω)).ResidueField) =
+        point :=
   ⟨point.residueEmbedding, point.residueEmbedding_comp, fun _ equality ↦
     Ideal.ResidueField.algHom_ext (equality.trans point.residueEmbedding_comp.symm)⟩
 
 /-- The kernel of an `R`-algebra map to the residue field `κ(P)` of a prime `P` of `R` lies over
 `P`. -/
 theorem comap_ker_eq_of_residueField {P : Ideal R} [P.IsPrime] (point : S →ₐ[R] P.ResidueField) :
-    (RingHom.ker point).comap (algebraMap R S) = P := by
+    (RingHom.ker (point : S →+* P.ResidueField)).comap (algebraMap R S) = P := by
   ext r
-  rw [Ideal.mem_comap, RingHom.mem_ker, AlgHom.commutes, Ideal.algebraMap_residueField_eq_zero]
+  rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, AlgHom.commutes,
+    Ideal.algebraMap_residueField_eq_zero]
 
 /-- An `R`-algebra map from `S` to the residue field `κ(P)` of a prime `P` of `R` identifies
 `κ(P)` with the residue field of `S` at its kernel. -/
 theorem residueFieldMap_bijective {P : Ideal R} [P.IsPrime] (point : S →ₐ[R] P.ResidueField) :
-    Function.Bijective (Ideal.ResidueField.map P (RingHom.ker point) (algebraMap R S)
-      point.comap_ker_eq_of_residueField.symm) := by
+    Function.Bijective (Ideal.ResidueField.map P (RingHom.ker (point : S →+* P.ResidueField))
+      (algebraMap R S) point.comap_ker_eq_of_residueField.symm) := by
   let β := point.residueEmbedding
-  have hβ : β.toRingHom.comp (Ideal.ResidueField.map P (RingHom.ker point) (algebraMap R S)
-      point.comap_ker_eq_of_residueField.symm) = RingHom.id _ :=
+  have hβ : β.toRingHom.comp (Ideal.ResidueField.map P (RingHom.ker (point : S →+* P.ResidueField))
+      (algebraMap R S) point.comap_ker_eq_of_residueField.symm) = RingHom.id _ :=
     Ideal.ResidueField.ringHom_ext <| RingHom.ext fun r ↦ by
       have h := DFunLike.congr_fun point.residueEmbedding_comp (algebraMap R S r)
       rw [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply] at h
@@ -86,7 +88,8 @@ theorem residueFieldMap_bijective {P : Ideal R} [P.IsPrime] (point : S →ₐ[R]
 
 /-- The residue field of a `k`-algebra at the kernel of a `k`-point is `k`. -/
 theorem algebraMap_residueField_bijective {k A : Type*} [Field k] [CommRing A] [Algebra k A]
-    (point : A →ₐ[k] k) : Function.Bijective (algebraMap k (RingHom.ker point).ResidueField) :=
+    (point : A →ₐ[k] k) :
+    Function.Bijective (algebraMap k (RingHom.ker (point : A →+* k)).ResidueField) :=
   ⟨(algebraMap k _).injective, fun y ↦ ⟨point.residueEmbedding y,
     point.residueEmbedding.toRingHom.injective (by simp [AlgHom.commutes])⟩⟩
 
@@ -111,7 +114,8 @@ variable {R S Ω : Type*} [CommRing R] [CommRing S] [CommRing Ω]
 @[simp]
 theorem ker_residueEmbedding_comp (prime : Ideal S) [prime.IsPrime]
     [Nontrivial Ω] (embedding : prime.ResidueField →ₐ[R] Ω) :
-    RingHom.ker (embedding.comp (IsScalarTower.toAlgHom R S prime.ResidueField)) = prime := by
+    RingHom.ker (embedding.comp (IsScalarTower.toAlgHom R S prime.ResidueField) : S →+* Ω) =
+      prime := by
   ext element
   simp
 
@@ -167,7 +171,7 @@ theorem PointData.toAlgHom_injective :
   rintro ⟨firstPrime, firstEmbedding⟩ ⟨secondPrime, secondEmbedding⟩ equality
   obtain rfl : firstPrime = secondPrime := PrimeSpectrum.ext <| by
     simpa only [PointData.toAlgHom, Ideal.ker_residueEmbedding_comp] using
-      congr(RingHom.ker $equality)
+      congr(RingHom.ker ($equality : S →+* Ω))
   exact congrArg _ (Ideal.ResidueField.algHom_ext equality)
 
 end Nontrivial
@@ -176,14 +180,15 @@ section Field
 
 variable {R S Ω : Type*} [CommRing R] [CommRing S] [Field Ω] [Algebra R S] [Algebra R Ω]
 
-local instance (point : S →ₐ[R] Ω) : (RingHom.ker point).IsPrime :=
-  RingHom.ker_isPrime point
+local instance (point : S →ₐ[R] Ω) : (RingHom.ker (point : S →+* Ω)).IsPrime :=
+  RingHom.ker_isPrime (point : S →+* Ω)
 
 /-- Residue-field data determine the point bijectively. -/
 theorem PointData.toAlgHom_bijective :
     Function.Bijective (PointData.toAlgHom : PointData R S Ω → S →ₐ[R] Ω) :=
   ⟨PointData.toAlgHom_injective, fun point ↦
-    ⟨⟨⟨RingHom.ker point, inferInstance⟩, point.residueEmbedding⟩, point.residueEmbedding_comp⟩⟩
+    ⟨⟨⟨RingHom.ker (point : S →+* Ω), inferInstance⟩, point.residueEmbedding⟩,
+      point.residueEmbedding_comp⟩⟩
 
 /-- Field-valued points are equivalent to a prime and a residue-field embedding. -/
 noncomputable def pointDataEquiv : PointData R S Ω ≃ (S →ₐ[R] Ω) :=
@@ -199,7 +204,7 @@ theorem pointDataEquiv_apply (data : PointData R S Ω) :
 @[simp]
 theorem pointDataEquiv_symm_apply (point : S →ₐ[R] Ω) :
     pointDataEquiv.symm point =
-      ⟨⟨RingHom.ker point, inferInstance⟩, point.residueEmbedding⟩ := by
+      ⟨⟨RingHom.ker (point : S →+* Ω), inferInstance⟩, point.residueEmbedding⟩ := by
   apply pointDataEquiv.injective
   simp only [Equiv.apply_symm_apply, pointDataEquiv_apply, PointData.toAlgHom,
     AlgHom.residueEmbedding_comp]
@@ -219,11 +224,11 @@ theorem PointData.toAlgHom_comp_iff {T : Type*} [CommRing T] [Algebra R T]
   refine ⟨fun equality ↦ ?_, fun ⟨hprime, equality⟩ ↦
     (Ideal.residueEmbedding_comp_map_iff _ _ _ _ _ hprime).mp equality⟩
   -- The kernels of the two sides give the comparison of primes.
-  have hkernel := congr(RingHom.ker $equality)
+  have hkernel := congr(RingHom.ker ($equality : S →+* Ω))
   rw [← AlgHom.comap_ker] at hkernel
   have hprime : source.1.asIdeal = target.1.asIdeal.comap morphism.toRingHom := by
-    simpa only [PointData.toAlgHom, Ideal.ker_residueEmbedding_comp, AlgHom.toRingHom_eq_coe,
-      Ideal.comap_coe] using hkernel.symm
+    simpa only [PointData.toAlgHom, Ideal.ker_residueEmbedding_comp, AlgHom.toRingHom_eq_coe]
+      using hkernel.symm
   exact ⟨hprime, (Ideal.residueEmbedding_comp_map_iff _ _ _ _ _ hprime).mpr equality⟩
 
 end TauCeti.ResidueField
@@ -256,22 +261,22 @@ noncomputable def algHomEquivPrimeSpectrumOfIsIntegral (k A Ω : Type*) [Field k
     [CommRing A] [Algebra k A] [Algebra.IsIntegral k A] [CommRing Ω] [IsDomain Ω]
     [Algebra k Ω] :
     (A →ₐ[k] Ω) ≃ PrimeSpectrum A where
-  toFun f := ⟨RingHom.ker f, RingHom.ker_isPrime f⟩
+  toFun f := ⟨RingHom.ker (f : A →+* Ω), RingHom.ker_isPrime (f : A →+* Ω)⟩
   invFun p := ResidueField.PointData.toAlgHom ⟨p, (Algebra.ofId k Ω).comp
     (AlgEquiv.ofBijective (Algebra.ofId k _)
       (Ideal.algebraMap_residueField_bijective_of_isIntegral p.asIdeal)).symm.toAlgHom⟩
   left_inv f := by
-    have : (RingHom.ker f).IsPrime := RingHom.ker_isPrime f
+    have : (RingHom.ker (f : A →+* Ω)).IsPrime := RingHom.ker_isPrime (f : A →+* Ω)
     refine AlgHom.ext fun a ↦ ?_
-    set e := AlgEquiv.ofBijective (Algebra.ofId k (RingHom.ker f).ResidueField)
-      (Ideal.algebraMap_residueField_bijective_of_isIntegral (RingHom.ker f))
-    set c := e.symm (algebraMap A (RingHom.ker f).ResidueField a)
+    set e := AlgEquiv.ofBijective (Algebra.ofId k (RingHom.ker (f : A →+* Ω)).ResidueField)
+      (Ideal.algebraMap_residueField_bijective_of_isIntegral (RingHom.ker (f : A →+* Ω)))
+    set c := e.symm (algebraMap A (RingHom.ker (f : A →+* Ω)).ResidueField a)
     -- `a` differs from the scalar `c` by an element of the kernel of `f`.
-    have hc : a - algebraMap k A c ∈ RingHom.ker f := by
+    have hc : a - algebraMap k A c ∈ RingHom.ker (f : A →+* Ω) := by
       rw [← Ideal.algebraMap_residueField_eq_zero, map_sub,
         ← IsScalarTower.algebraMap_apply, sub_eq_zero]
       exact (e.apply_symm_apply _).symm
-    rw [RingHom.mem_ker, map_sub, sub_eq_zero, AlgHom.commutes] at hc
+    rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, sub_eq_zero, AlgHom.commutes] at hc
     simp only [ResidueField.PointData.toAlgHom_apply, AlgHom.comp_apply, Algebra.ofId_apply]
     exact hc.symm
   right_inv p := PrimeSpectrum.ext (Ideal.ker_residueEmbedding_comp _ _)
@@ -282,7 +287,7 @@ variable {k A Ω : Type*} [Field k] [IsAlgClosed k] [CommRing A] [Algebra k A]
 /-- The prime associated with a point of an integral algebra is its kernel. -/
 @[simp]
 theorem algHomEquivPrimeSpectrumOfIsIntegral_apply_asIdeal (f : A →ₐ[k] Ω) :
-    (algHomEquivPrimeSpectrumOfIsIntegral k A Ω f).asIdeal = RingHom.ker f :=
+    (algHomEquivPrimeSpectrumOfIsIntegral k A Ω f).asIdeal = RingHom.ker (f : A →+* Ω) :=
   (rfl)
 
 /-- The point associated with a prime `p` is the residue map `A → κ(p)` followed by the
@@ -305,7 +310,7 @@ theorem algHomEquivPrimeSpectrumOfIsIntegral_comp {B : Type*} [CommRing B] [Alge
       PrimeSpectrum.comap f.toRingHom (algHomEquivPrimeSpectrumOfIsIntegral k B Ω b) := by
   apply PrimeSpectrum.ext
   simp only [algHomEquivPrimeSpectrumOfIsIntegral_apply_asIdeal, PrimeSpectrum.comap_asIdeal,
-    ← AlgHom.comap_ker, AlgHom.toRingHom_eq_coe, Ideal.comap_coe]
+    ← AlgHom.comap_ker, AlgHom.toRingHom_eq_coe]
 
 /-- Changing the test algebra along a `k`-algebra map does not change the corresponding prime. -/
 @[simp]
