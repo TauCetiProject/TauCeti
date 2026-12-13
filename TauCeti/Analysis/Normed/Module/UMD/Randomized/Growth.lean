@@ -48,14 +48,15 @@ theorem CubeRandomBound.sqrt_le_of_sup {n : ℕ} {p : ℝ≥0∞} {C : ℝ≥0}
   have ht := cubeRandomBound_iff.mp h n (paleyWalshSupAmplitudes n)
   dsimp only at ht
   simp only [↓reduceIte] at ht
-  have hplain : paleyWalshCube 0 (paleyWalshSupAmplitudes n) n =
+  have hsum : paleyWalshProcess (finiteWordBits n) 0 (paleyWalshSupAmplitudes n) n =
       (fun ω ↦ ∑ i : Fin n,
         paleyWalshIncrement (finiteWordBits n) (paleyWalshSupAmplitudes n) i ω) := by
-    simpa only [one_smul] using paleyWalshCube_zero_smul_eq_sum n
-      (paleyWalshSupAmplitudes n) (fun _ ↦ (1 : ℝ))
+    funext ω
+    simpa only [one_smul, Finset.sum_apply] using congrFun
+      (paleyWalshProcess_zero_smul_eq_sum (finiteWordBits n)
+        (paleyWalshSupAmplitudes n) (fun _ ↦ (1 : ℝ)) n) ω
   have hd := eLpNorm_paleyWalshProcess_sup_le n (uniformOn Set.univ) p
-  simp only [paleyWalshProcess_eq_comp_bitPrefix, Int.toNat_natCast,
-    Function.comp_def, bitPrefix_finiteWordBits, hplain] at hd
+  rw [hsum] at hd
   have hR : ENNReal.ofReal (Real.sqrt (n / 2)) ≤ (C : ℝ≥0∞) * 2 :=
     (sqrt_le_rademacherELpNorm_paleyWalshSupAmplitudes n (uniformOn Set.univ) hp).trans
       (ht.trans (mul_le_mul_right hd _))
