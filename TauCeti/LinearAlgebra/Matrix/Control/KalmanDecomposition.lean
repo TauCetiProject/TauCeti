@@ -160,7 +160,6 @@ theorem exists_kalmanDecomposition (A : Matrix n n K) (B : Matrix n m K) :
   rw [← charpoly_fromBlocks_zero₂₁, hblocks, ← hPA, charpoly_reindex, coe_units_inv,
     charpoly_units_conj']
 
-
 /-! ### Closed loops in Kalman coordinates -/
 
 section ClosedLoop

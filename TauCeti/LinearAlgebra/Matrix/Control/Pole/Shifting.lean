@@ -5,170 +5,190 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Control.KalmanDecomposition
-public import TauCeti.LinearAlgebra.Matrix.Control.Pole.Placement
-import TauCeti.LinearAlgebra.Matrix.Krylov
-import Mathlib.LinearAlgebra.Matrix.Dual
+public import TauCeti.LinearAlgebra.Matrix.Control.Reachable
 import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.LinearAlgebra.Matrix.Control.Feedback
+import TauCeti.LinearAlgebra.Matrix.Control.Pole.Placement
 
 /-!
-# The pole-shifting theorem
+# Pole placement with several inputs
 
-Let `A : Matrix n n K` and `B : Matrix n m K` over a field `K`, and write `N = Fintype.card n`.
-The pole-shifting theorem says that the pair `(A, B)` is controllable if and only if every monic
-polynomial of degree `N` is the characteristic polynomial of the closed loop `A + B * F` for some
-state feedback `F : Matrix m n K`.
+A pair `(A, B)` over a field is controllable if and only if feedback can assign every
+monic polynomial of the state dimension as the characteristic polynomial of `A + B * F`.
 
-If the pair is not controllable, the Kalman decomposition puts every closed loop `A + B * F`, in
-one fixed set of coordinates, in block upper triangular form whose lower diagonal block does not
-depend on `F`. So the characteristic polynomial of that block, monic of positive degree, divides
-every characteristic polynomial `charpoly (A + B * F)`
-(`Matrix.exists_monic_dvd_charpoly_add_mul`); it cannot divide both `X ^ N` and `X ^ N + 1`.
+For the forward implication, start at any nonzero `B v` and build a longest linearly
+independent trajectory by choosing successive inputs. No choice at the final state can
+leave the span. This forces the span to contain the input range and be invariant under
+`A`. Extending the chosen inputs linearly gives feedback under which the single input
+`B v` generates exactly the reachable subspace, even when the original pair is not
+controllable. For a controllable pair, single-input pole placement now applies.
 
-If the pair is controllable, Heymann's lemma reduces the problem to one input: for every input
-`v` with `B *ᵥ v ≠ 0` there is a feedback `F₁` such that the single-input pair
-`(A + B * F₁, B *ᵥ v)` is controllable. Single-input pole placement then gives a row `f` with
-`charpoly (A + B * F₁ + vecMulVec (B *ᵥ v) f) = χ`, and `F = F₁ + vecMulVec v f`. Heymann's lemma
-is proved by lengthening a linearly independent chain `w, T w, …, T ^ (j - 1) w`, with
-`T = A + B * F` and `w = B *ᵥ v`, one vector at a time: when `T ^ j w` lies in the span `W` of
-the chain, `W` is `T`-invariant, so by controllability some column `B *ᵥ u` lies outside `W`, and
-a rank-one change of `F` that adds `u` to the input at the last vector of the chain extends it.
+The converse works over any commutative ring. In positive dimension `N` it uses just `X ^ N` and
+`X ^ N + 1`. By Cayley–Hamilton, the corresponding closed-loop matrices have `N`th powers
+`0` and `-1`. Their difference has image in the reachable subspace, which is therefore full.
 
 ## Main results
 
-* `Matrix.IsControllable.exists_isControllable_add_mul_replicateCol`: Heymann's lemma.
-* `Matrix.isControllable_iff_forall_exists_charpoly`: the pole-shifting theorem.
+* `Matrix.exists_feedback_reachableSubspace_replicateCol`: Heymann's single-input reduction.
+* `Matrix.isControllable_of_forall_exists_charpoly`: pole assignment implies controllability
+  over any commutative ring.
+* `Matrix.isControllable_iff_forall_exists_charpoly`: the pole-shifting theorem over any field.
 
 ## References
 
-* Eduardo D. Sontag, *Mathematical Control Theory: Deterministic Finite Dimensional Systems*,
-  second edition, Springer, 1998: Theorem 13 and its proof (pp. 186-187).
-* M. Heymann, *Comments on "On pole assignment in multi-input controllable linear systems"*,
-  IEEE Trans. Automat. Control **13** (1968), 748–749.
-* W. M. Wonham, *On pole assignment in multi-input controllable linear systems*,
-  IEEE Trans. Automat. Control **12** (1967), 660–665.
+* E. D. Sontag, *Mathematical Control Theory*, second edition, Theorem 13, pp. 186–187.
 -/
 
 public section
 
-open Polynomial Module
+open Module Polynomial
 
 namespace Matrix
 
-variable {K : Type*} {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m] [Field K]
-  {A : Matrix n n K} {B : Matrix n m K}
+variable {n m : Type*} [Fintype n] [Fintype m]
 
-/-- If `(A, B)` is controllable, then a proper subspace invariant under a closed loop
-`A + B * F` misses some column of `B`. -/
-private theorem IsControllable.exists_mulVec_notMem (hc : IsControllable A B) (F : Matrix m n K)
-    {W : Submodule K (n → K)} (hW : W ≠ ⊤) (hFW : ∀ x ∈ W, (A + B * F) *ᵥ x ∈ W) :
-    ∃ u, B *ᵥ u ∉ W := by
-  by_contra! hBW
-  refine hW (eq_top_iff.2 ?_)
-  rw [← (isControllable_iff A B).1 hc, ← reachableSubspace_add_mul A B F]
-  exact reachableSubspace_le hBW hFW
+/-- Choose a longest independent trajectory starting at `b`. Every possible next
+state then lies in the span of the states already visited. -/
+private theorem exists_maximal_independent_trajectory {K : Type*} [DivisionRing K]
+    (A : Matrix n n K) (B : Matrix n m K)
+    {b : n → K} (hb : b ≠ 0) :
+    ∃ (k : ℕ) (x : Fin (k + 1) → n → K), x 0 = b ∧ LinearIndependent K x ∧
+      (∀ i : Fin k, ∃ u, A *ᵥ x i.castSucc + B *ᵥ u = x i.succ) ∧
+      ∀ u, A *ᵥ x (Fin.last k) + B *ᵥ u ∈ Submodule.span K (Set.range x) := by
+  let S : Set ℕ := {k | ∃ x : Fin (k + 1) → n → K, x 0 = b ∧ LinearIndependent K x ∧
+    ∀ i : Fin k, ∃ u, A *ᵥ x i.castSucc + B *ᵥ u = x i.succ}
+  have h₀ : LinearIndependent K (fun _ : Fin 1 ↦ b) := linearIndependent_unique_iff.mpr hb
+  have hne : S.Nonempty := ⟨0, fun _ ↦ b, rfl, h₀, fun i ↦ Fin.elim0 i⟩
+  have hbd : BddAbove S := by
+    refine ⟨finrank K (n → K), ?_⟩
+    rintro k ⟨x, _, hli, _⟩
+    have h := hli.fintype_card_le_finrank
+    rw [Fintype.card_fin] at h
+    exact (Nat.le_succ k).trans h
+  obtain ⟨x, hx, hli, hstep⟩ := Nat.sSup_mem hne hbd
+  refine ⟨_, x, hx, hli, hstep, fun u ↦ ?_⟩
+  by_contra h
+  apply (Nat.not_succ_le_self (sSup S))
+  refine le_csSup hbd ⟨_, ?_, hli.finSnoc h, ?_⟩
+  · rwa [Fin.snoc_apply_zero]
+  · intro i
+    induction i using Fin.lastCases with
+    | last => exact ⟨u, by rw [Fin.succ_last, Fin.snoc_last, Fin.snoc_castSucc]⟩
+    | cast i =>
+      rw [Fin.succ_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc]
+      exact hstep i
 
-/-- One step of Heymann's lemma: a feedback for which `w, T w, …, T ^ (j - 1) w` are linearly
-independent, with `T = A + B * F`, `w = B *ᵥ v` and `j < N`, can be changed so that the chain
-stays linearly independent with one more vector. -/
-private theorem IsControllable.exists_linearIndependent_succ (hc : IsControllable A B)
-    {v : m → K} (hv : B *ᵥ v ≠ 0) {j : ℕ} (hj : j < Fintype.card n) {F : Matrix m n K}
-    (hF : LinearIndependent K fun i : Fin j => (A + B * F) ^ (i : ℕ) *ᵥ (B *ᵥ v)) :
-    ∃ F' : Matrix m n K,
-      LinearIndependent K fun i : Fin (j + 1) => (A + B * F') ^ (i : ℕ) *ᵥ (B *ᵥ v) := by
-  set T := A + B * F with hT
-  set w := B *ᵥ v
-  set W := Submodule.span K (Set.range fun i : Fin j => T ^ (i : ℕ) *ᵥ w) with hW
-  by_cases hTj : T ^ j *ᵥ w ∉ W
-  · exact ⟨F, linearIndependent_finSucc'.2 ⟨hF, hTj⟩⟩
-  rw [not_not] at hTj
-  -- `W`, the Krylov space `K_j(T, w)`, is `T`-invariant and has dimension `j < N`, so it misses
-  -- a column of `B`.
-  have hinv : krylov T w (j + 1) = krylov T w j := krylov_succ_eq_iff.2 (by rwa [krylov_def])
-  obtain ⟨u, hu⟩ := hc.exists_mulVec_notMem F (W := W) (fun htop => by
-    have := (Submodule.finrank_mono htop.ge).trans (finrank_range_le_card _)
-    rw [finrank_top, finrank_fintype_fun_eq_card, Fintype.card_fin] at this
-    omega) fun _ hx => by
-      simpa only [krylov_def] using mulVec_mem_krylov_of_krylov_succ_eq hinv (by rwa [krylov_def])
-  -- The chain is nonempty, since `w ≠ 0`.
-  obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 := by
-    refine Nat.exists_eq_succ_of_ne_zero fun hj0 => hv ?_
-    subst hj0
-    simpa [hW] using hTj
-  -- A row `q` vanishing on `w, …, T ^ (k - 1) w` with `q ⬝ᵥ T ^ k w = 1`.
-  obtain ⟨g, hg0, hg1⟩ := LinearMap.exists_extend_of_notMem 0
-    (linearIndependent_finSucc'.1 hF).2 (1 : K)
-  set q := (dotProductEquiv K n).symm g
-  have hq (y : n → K) : q ⬝ᵥ y = g y := by
-    rw [← dotProductEquiv_apply_apply, LinearEquiv.apply_symm_apply]
-  have hq0 : ∀ i < k, q ⬝ᵥ (T ^ i *ᵥ w) = 0 := fun i hi => by
-    rw [hq]
-    exact LinearMap.congr_fun hg0 ⟨_, Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩⟩
-  refine ⟨F + vecMulVec u q, ?_⟩
-  have hT' : A + B * (F + vecMulVec u q) = T + vecMulVec (B *ᵥ u) q := by
-    rw [hT, Matrix.mul_add, mul_vecMulVec, add_assoc]
-  rw [hT', linearIndependent_finSucc']
-  -- The first `k + 1` vectors of the new chain are those of the old one.
-  have hinit : (Fin.init fun i : Fin (k + 1 + 1) => (T + vecMulVec (B *ᵥ u) q) ^ (i : ℕ) *ᵥ w) =
-      fun i : Fin (k + 1) => T ^ (i : ℕ) *ᵥ w := by
-    funext i
-    have := i.isLt
-    simp only [Fin.init, Fin.val_castSucc]
-    exact add_vecMulVec_pow_mulVec fun l hl => hq0 l (by omega)
-  rw [hinit, ← hW]
-  refine ⟨hF, fun hmem => hu ?_⟩
-  -- The new last vector is `T ^ (k + 1) w + B *ᵥ u`, and `T ^ (k + 1) w ∈ W`.
-  have hlast : (T + vecMulVec (B *ᵥ u) q) ^ (k + 1) *ᵥ w = T ^ (k + 1) *ᵥ w + B *ᵥ u := by
-    rw [add_vecMulVec_pow_succ_mulVec hq0, hq, ← Fin.val_last k, hg1, one_smul]
-  rw [Fin.val_last, hlast] at hmem
-  simpa using W.sub_mem hmem hTj
+variable [DecidableEq n]
 
-/-- **Heymann's lemma.** If `(A, B)` is controllable and `B *ᵥ v ≠ 0`, then some state feedback
-`F` makes the single-input pair `(A + B * F, B *ᵥ v)` controllable. -/
-theorem IsControllable.exists_isControllable_add_mul_replicateCol (hc : IsControllable A B)
-    {v : m → K} (hv : B *ᵥ v ≠ 0) :
-    ∃ F : Matrix m n K, IsControllable (A + B * F) (replicateCol Unit (B *ᵥ v)) := by
-  have hchain : ∀ j ≤ Fintype.card n, ∃ F : Matrix m n K,
-      LinearIndependent K fun i : Fin j => (A + B * F) ^ (i : ℕ) *ᵥ (B *ᵥ v) := by
-    intro j hj
-    induction j with
-    | zero => exact ⟨0, linearIndependent_empty_type⟩
-    | succ j ih =>
-      obtain ⟨F, hF⟩ := ih (by omega)
-      exact hc.exists_linearIndependent_succ hv (by omega) hF
-  obtain ⟨F, hF⟩ := hchain _ le_rfl
-  refine ⟨F, ?_⟩
-  rw [isControllable_iff, reachableSubspace_replicateCol]
-  exact hF.span_eq_top_of_card_eq_finrank' (by simp)
+/-- The span of such a trajectory contains the input range and is invariant under `A`. -/
+private theorem reachableSubspace_le_span_trajectory {K : Type*} [CommRing K]
+    {A : Matrix n n K} {B : Matrix n m K} {k : ℕ} {x : Fin (k + 1) → n → K}
+    (hstep : ∀ i : Fin k, ∃ u, A *ᵥ x i.castSucc + B *ᵥ u = x i.succ)
+    (hlast : ∀ u, A *ᵥ x (Fin.last k) + B *ᵥ u ∈ Submodule.span K (Set.range x)) :
+    reachableSubspace A B ≤ Submodule.span K (Set.range x) := by
+  let W := Submodule.span K (Set.range x)
+  have hA : A *ᵥ x (Fin.last k) ∈ W := by simpa using hlast 0
+  have hB (u) : B *ᵥ u ∈ W := by simpa using W.sub_mem (hlast u) hA
+  refine reachableSubspace_le hB ?_
+  suffices h : W ≤ W.comap A.mulVecLin from fun _ hx ↦ by
+    simpa only [Submodule.mem_comap, mulVecLin_apply] using h hx
+  apply Submodule.span_le.mpr
+  rintro _ ⟨i, rfl⟩
+  rw [SetLike.mem_coe, Submodule.mem_comap, mulVecLin_apply]
+  induction i using Fin.lastCases with
+  | last => exact hA
+  | cast i =>
+    obtain ⟨u, hu⟩ := hstep i
+    have hx : x i.succ ∈ W := Submodule.subset_span (Set.mem_range_self _)
+    rw [← hu] at hx
+    exact (W.add_mem_iff_left (hB u)).mp hx
 
-/-- **The pole-shifting theorem.** Over a field, the pair `(A, B)` is controllable if and only if
-every monic polynomial of degree `Fintype.card n` is the characteristic polynomial of
-`A + B * F` for some state feedback `F`. -/
-theorem isControllable_iff_forall_exists_charpoly (A : Matrix n n K) (B : Matrix n m K) :
+/-- **Heymann's lemma** on the reachable subspace. From any nonzero input direction `B v`,
+state feedback makes that direction alone generate the original reachable subspace. -/
+theorem exists_feedback_reachableSubspace_replicateCol {K : Type*} [Field K]
+    (A : Matrix n n K) {B : Matrix n m K} {v : m → K} (hv : B *ᵥ v ≠ 0) :
+    ∃ F : Matrix m n K, reachableSubspace (A + B * F) (replicateCol Unit (B *ᵥ v)) =
+      reachableSubspace A B := by
+  obtain ⟨k, x, hx, hli, hstep, hlast⟩ := exists_maximal_independent_trajectory A B hv
+  have hle := reachableSubspace_le_span_trajectory hstep hlast
+  choose u hu using hstep
+  -- Prescribe the controls on the independent states, then extend to the whole space.
+  let w : Fin (k + 1) → m → K := Fin.snoc u 0
+  obtain ⟨g, hg⟩ := LinearMap.exists_extend ((Finsupp.linearCombination K w).comp hli.repr)
+  let F := LinearMap.toMatrix' g
+  have hF (i : Fin k) : F *ᵥ x i.castSucc = u i := by
+    let z : Submodule.span K (Set.range x) :=
+      ⟨x i.castSucc, Submodule.subset_span (Set.mem_range_self _)⟩
+    have hz := LinearMap.congr_fun hg z
+    simp only [LinearMap.comp_apply, hli.repr_eq_single i.castSucc z rfl,
+      Finsupp.linearCombination_single, one_smul, w, Fin.snoc_castSucc] at hz
+    simp only [F, LinearMap.toMatrix'_mulVec]
+    exact hz
+  refine ⟨F, le_antisymm ?_ (hle.trans (Submodule.span_le.mpr ?_))⟩
+  · rw [replicateCol_mulVec]
+    exact (reachableSubspace_mul_right_le _ _ _).trans (reachableSubspace_add_mul_le _ _ _)
+  rintro _ ⟨i, rfl⟩
+  induction i using Fin.induction with
+  | zero =>
+    rw [hx]
+    have h := mulVec_mem_reachableSubspace (A := A + B * F)
+      (B := replicateCol Unit (B *ᵥ v)) (Pi.single () 1)
+    have hcol : (replicateCol Unit (B *ᵥ v)).col () = B *ᵥ v := by
+      ext i
+      rw [col_apply, replicateCol_apply]
+    simpa only [SetLike.mem_coe, mulVec_single_one, hcol] using h
+  | succ i ih =>
+    have h := mulVec_mem_reachableSubspace_of_mem ih
+    rw [add_mulVec, ← mulVec_mulVec, hF, hu] at h
+    exact h
+
+/-- If feedback can assign every monic characteristic polynomial of the state dimension,
+the pair is controllable. This implication holds over any commutative ring. -/
+theorem isControllable_of_forall_exists_charpoly {R : Type*} [CommRing R]
+    (A : Matrix n n R) (B : Matrix n m R)
+    (h : ∀ χ : R[X], χ.Monic → χ.natDegree = Fintype.card n →
+      ∃ F : Matrix m n R, (A + B * F).charpoly = χ) :
+    IsControllable A B := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · exact (isControllable_iff _ _).mpr (Subsingleton.elim _ _)
+  rcases isEmpty_or_nonempty n with hn | hn
+  · exact isControllable_of_isEmpty
+  -- Cayley–Hamilton makes the two powers differ by the identity.
+  let N := Fintype.card n
+  have hN : N ≠ 0 := Fintype.card_ne_zero
+  obtain ⟨F, hF⟩ := h (X ^ N) (monic_X_pow N) (natDegree_X_pow N)
+  obtain ⟨G, hG⟩ := h _ (monic_X_pow_add_C 1 hN) natDegree_X_pow_add_C
+  have hp : (A + B * F) ^ N = 0 := by
+    simpa only [hF, map_pow, aeval_X] using aeval_self_charpoly (A + B * F)
+  have hq : (A + B * G) ^ N = -1 := by
+    simpa only [eq_neg_iff_add_eq_zero, hG, map_add, map_pow, aeval_X, map_one] using
+      aeval_self_charpoly (A + B * G)
+  refine (isControllable_iff _ _).mpr (Submodule.eq_top_iff'.mpr fun x ↦ ?_)
+  simpa only [hp, hq, zero_mulVec, neg_mulVec, one_mulVec, sub_neg_eq_add, zero_add] using
+    feedback_pow_sub_mem_reachableSubspace A B F G N x
+
+/-- **The pole-shifting theorem.** A pair is controllable if and only if state feedback
+can assign any monic characteristic polynomial of the state dimension. -/
+theorem isControllable_iff_forall_exists_charpoly {K : Type*} [Field K]
+    (A : Matrix n n K) (B : Matrix n m K) :
     IsControllable A B ↔ ∀ χ : K[X], χ.Monic → χ.natDegree = Fintype.card n →
       ∃ F : Matrix m n K, (A + B * F).charpoly = χ := by
-  refine ⟨fun hc χ hχ hdeg => ?_, fun h => ?_⟩
-  · cases isEmpty_or_nonempty n with
-    | inl _ =>
-      exact ⟨0, by rw [charpoly_isEmpty, eq_one_of_monic_natDegree_zero hχ (by simpa using hdeg)]⟩
-    | inr _ =>
-      -- A controllable pair with states has a nonzero column.
-      obtain ⟨v, hv⟩ := hc.exists_mulVec_notMem 0 bot_ne_top (by simp)
-      rw [Submodule.mem_bot] at hv
-      obtain ⟨F₁, hF₁⟩ := hc.exists_isControllable_add_mul_replicateCol hv
-      obtain ⟨f, hf, -⟩ := existsUnique_charpoly_add_vecMulVec _ _ hF₁ χ hχ hdeg
-      exact ⟨F₁ + vecMulVec v f, by rwa [Matrix.mul_add, mul_vecMulVec, ← add_assoc]⟩
-  · by_contra hc
-    obtain ⟨p, -, hpdeg, hdvd⟩ := exists_monic_dvd_charpoly_add_mul A B
-    have hr : finrank K (reachableSubspace A B) < Fintype.card n := by
-      simpa using Submodule.finrank_lt ((isControllable_iff A B).not.1 hc)
-    -- `p` would divide both `X ^ N` and `X ^ N + 1`, hence `1`.
-    obtain ⟨F₀, hF₀⟩ := h (X ^ Fintype.card n) (monic_X_pow _) (natDegree_X_pow _)
-    obtain ⟨F₁, hF₁⟩ := h (X ^ Fintype.card n + C 1) (monic_X_pow_add_C 1 (by omega))
-      natDegree_X_pow_add_C
-    have hp : p ∣ 1 := by simpa [hF₀, hF₁] using dvd_sub (hdvd F₁) (hdvd F₀)
-    have := natDegree_eq_zero_of_isUnit (isUnit_of_dvd_one hp)
-    omega
+  refine ⟨?_, isControllable_of_forall_exists_charpoly A B⟩
+  intro hc χ hχ hd
+  -- Reduce to one input, unless there is no input direction at all.
+  obtain ⟨F, v, hF⟩ : ∃ (F : Matrix m n K) (v : m → K),
+      IsControllable (A + B * F) (replicateCol Unit (B *ᵥ v)) := by
+    by_cases hB : ∀ v, B *ᵥ v = 0
+    · have hbot : reachableSubspace A B ≤ ⊥ :=
+        reachableSubspace_le (fun u ↦ by simp [hB]) (by simp)
+      rw [(isControllable_iff A B).mp hc] at hbot
+      exact ⟨0, 0, (isControllable_iff _ _).mpr (top_unique (hbot.trans bot_le))⟩
+    push Not at hB
+    obtain ⟨v, hv⟩ := hB
+    obtain ⟨F, hF⟩ := exists_feedback_reachableSubspace_replicateCol A hv
+    exact ⟨F, v, (isControllable_iff _ _).mpr (hF.trans ((isControllable_iff _ _).mp hc))⟩
+  obtain ⟨f, hf, _⟩ := existsUnique_charpoly_add_vecMulVec _ _ hF χ hχ hd
+  exact ⟨F + vecMulVec v f, by rw [Matrix.mul_add, mul_vecMulVec, ← add_assoc, hf]⟩
 
 end Matrix

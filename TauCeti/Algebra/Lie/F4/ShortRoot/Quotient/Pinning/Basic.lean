@@ -33,11 +33,33 @@ namespace TauCeti.F4ShortRoot
 @[expose] def isogenyExponent : Fin 4 ⊕ Fin 4 → ℕ :=
   Sum.elim ![1, 1, 2, 2] ![1, 1, 2, 2]
 
+/-- Reversal carries the positive simple root at a node to the positive simple root at the
+reversed node. -/
+@[simp] theorem isogenyReverse_inl (j : Fin 4) : isogenyReverse (.inl j) = .inl j.rev :=
+  rfl
+
+/-- Reversal carries the negative simple root at a node to the negative simple root at the
+reversed node. -/
+@[simp] theorem isogenyReverse_inr (j : Fin 4) : isogenyReverse (.inr j) = .inr j.rev :=
+  rfl
+
 /-- A negative simple root has the same special-isogeny parameter exponent as its positive
 counterpart. -/
 theorem isogenyExponent_inr (j : Fin 4) :
     isogenyExponent (.inr j) = isogenyExponent (.inl j) :=
   rfl
+
+/-- The special-isogeny parameter exponent is one at the two long nodes `0` and `1`. -/
+@[simp] theorem isogenyExponent_inl_castAdd (i : Fin 2) :
+    isogenyExponent (.inl (i.castAdd 2)) = 1 := by
+  revert i
+  decide
+
+/-- The special-isogeny parameter exponent is two at the two short nodes `2` and `3`. -/
+@[simp] theorem isogenyExponent_inl_addNat (i : Fin 2) :
+    isogenyExponent (.inl (i.addNat 2)) = 2 := by
+  revert i
+  decide
 
 /-- Each special-isogeny parameter exponent is one or two. -/
 theorem isogenyExponent_eq_one_or_two (k : Fin 4 ⊕ Fin 4) :
