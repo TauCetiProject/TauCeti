@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Open
 public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Analysis.Fredholm.Prod
@@ -49,10 +48,10 @@ explicit continuous model: all the variation of the kernel and cokernel near `T�
 the matrix `S(T)` between two fixed finite-dimensional spaces.
 
 Between Hilbert spaces the canonical choice is the orthogonal package
-(`ContinuousLinearMap.IsFredholm.orthogonalFredholmPackage`), Mathlib's
-`IsFredholm.fredholmPackage` for the orthogonal complements `X₁ = (ker T₀)ᗮ` and
-`Y₀ = (range T₀)ᗮ = ker T₀†`. Its projections are the orthogonal projections, so for it the
-reduced operator is `S(T) : ker T₀ → ker T₀†`.
+`ContinuousLinearMap.IsFredholm.orthogonalFredholmPackage` (in
+`TauCeti/Analysis/Fredholm/OrthogonalPackage.lean`), for the orthogonal complements
+`X₁ = (ker T₀)ᗮ` and `Y₀ = (range T₀)ᗮ = ker T₀†`. Its projections are the orthogonal projections,
+so for it the reduced operator is `S(T) : ker T₀ → ker T₀†`.
 
 ## Main definitions
 
@@ -64,8 +63,6 @@ reduced operator is `S(T) : ker T₀ → ker T₀†`.
 * `ContinuousLinearMap.FredholmPackage.kerEquivSchurComplement`,
   `ContinuousLinearMap.FredholmPackage.cokerEquivSchurComplement`: the kernel and cokernel of `T`
   as those of its Schur complement.
-* `ContinuousLinearMap.IsFredholm.orthogonalFredholmPackage`: the Fredholm package of a Fredholm
-  operator between Hilbert spaces given by orthogonal complements.
 
 ## Main results
 
@@ -77,8 +74,6 @@ reduced operator is `S(T) : ker T₀ → ker T₀†`.
 * `ContinuousLinearMap.FredholmPackage.isFredholm_of_isInvertible_block₁₁`,
   `ContinuousLinearMap.FredholmPackage.index_eq_finrank_sub_finrank`: comparison with the openness
   of the Fredholm locus and the local constancy of the index.
-* `ContinuousLinearMap.IsFredholm.coe_orthogonalFredholmPackage_decCodom_proj_apply`: the codomain
-  projection of the orthogonal package is the orthogonal projection onto the range.
 
 ## References
 
@@ -311,16 +306,26 @@ theorem triangularCodomainEquiv_comp {T : E →L[𝕜] F} (hT : (pkg.block₁₁
     (pkg.triangularCodomainEquiv T : F →L[𝕜] _) ∘L T =
       (pkg.block₁₁ T).prodMap (pkg.schurComplement T) ∘L
         (pkg.triangularDomainEquiv T : E →L[𝕜] _) := by
-  ext x : 1
-  have hx := DFunLike.congr_fun (pkg.prodEquivOfIsTopCompl_symm_comp_eq T) x
-  simp only [coe_comp, ContinuousLinearEquiv.coe_coe, Function.comp_apply] at hx
-  simp only [triangularCodomainEquiv, triangularDomainEquiv, coe_comp,
-    ContinuousLinearEquiv.coe_coe, Function.comp_apply, ContinuousLinearEquiv.trans_apply, hx]
-  generalize (prodEquivOfIsTopCompl _ _ pkg.decDom.isTopCompl).symm x = z
-  ext
-  · simp [map_add, hT.self_apply_inverse]
-  · simp [map_add, hT.inverse_apply_self, schurComplement_def, -block₁₁_apply]
-    abel
+  -- The square `M ∘ U⁻¹ = L ∘ (A ⊕ S)` for the block operator `M` of `T`, with the shear `U` and
+  -- the skew product `L` by `C A⁻¹`, solved for `M`.
+  have h := congrArg (· ∘L (((pkg.block₁₁ T).inverse ∘L pkg.block₁₀ T).shearEquiv :
+      pkg.decDom.X₁ × pkg.decDom.X₀ →L[𝕜] pkg.decDom.X₁ × pkg.decDom.X₀))
+    (hT.toContinuousLinearEquiv.coprod_prod_coprod_comp_shearEquiv_symm (pkg.block₁₀ T)
+      (pkg.block₀₁ T) (pkg.block₀₀ T))
+  simp only [← pkg.schurComplement_eq _ hT.coe_toContinuousLinearEquiv,
+    hT.coe_toContinuousLinearEquiv_symm, hT.coe_toContinuousLinearEquiv, comp_assoc,
+    ContinuousLinearEquiv.coe_symm_comp_coe, comp_id] at h
+  -- The skew product by `-(C A⁻¹)` is the inverse of `L`.
+  have hL : ((ContinuousLinearEquiv.refl 𝕜 _).skewProd (.refl 𝕜 _)
+      (-(pkg.block₀₁ T ∘L (pkg.block₁₁ T).inverse)) :
+        pkg.decCodom.X₁ × pkg.decCodom.X₀ →L[𝕜] _) ∘L
+      ((ContinuousLinearEquiv.refl 𝕜 _).skewProd (.refl 𝕜 _)
+        (pkg.block₀₁ T ∘L (pkg.block₁₁ T).inverse) :
+          pkg.decCodom.X₁ × pkg.decCodom.X₀ →L[𝕜] _) = .id 𝕜 _ := by
+    ext <;> simp
+  rw [triangularCodomainEquiv, triangularDomainEquiv, ← ContinuousLinearEquiv.comp_coe,
+    ← ContinuousLinearEquiv.comp_coe, comp_assoc, prodEquivOfIsTopCompl_symm_comp_eq, h]
+  simp only [← comp_assoc, hL, id_comp]
 
 /-- The triangular normal form, solved for `T`. -/
 theorem eq_triangularCodomainEquiv_symm_comp {T : E →L[𝕜] F}
@@ -355,8 +360,7 @@ theorem continuousAt_triangularDomainEquiv_symm {T : E →L[𝕜] F}
     (hT : (pkg.block₁₁ T).IsInvertible) :
     ContinuousAt
       (fun T ↦ ((pkg.triangularDomainEquiv T).symm : pkg.decDom.X₁ × pkg.decDom.X₀ →L[𝕜] E)) T :=
-  (continuousWithinAt_univ _ _).1 ((continuousWithinAt_univ _ _).2
-    (pkg.continuousAt_triangularDomainEquiv hT)).continuousLinearEquiv_symm
+  (pkg.continuousAt_triangularDomainEquiv hT).continuousLinearEquiv_symm
 
 /-- The triangular change of coordinates of the codomain depends continuously on `T` wherever
 `A(T)` is invertible. -/
@@ -382,8 +386,7 @@ theorem continuousAt_triangularCodomainEquiv_symm {T : E →L[𝕜] F}
     ContinuousAt
       (fun T ↦ ((pkg.triangularCodomainEquiv T).symm : pkg.decCodom.X₁ × pkg.decCodom.X₀ →L[𝕜] F))
       T :=
-  (continuousWithinAt_univ _ _).1 ((continuousWithinAt_univ _ _).2
-    (pkg.continuousAt_triangularCodomainEquiv hT)).continuousLinearEquiv_symm
+  (pkg.continuousAt_triangularCodomainEquiv hT).continuousLinearEquiv_symm
 
 end Triangular
 
@@ -392,21 +395,6 @@ end Triangular
 section KerCoker
 
 variable {T : E →L[𝕜] F}
-
-/-- The upper left block `A(T)`, where it is invertible, as a continuous linear equivalence. -/
-private noncomputable def block₁₁Equiv (hT : (pkg.block₁₁ T).IsInvertible) :
-    pkg.decDom.X₁ ≃L[𝕜] pkg.decCodom.X₁ :=
-  .ofContinuousLinearMap (pkg.block₁₁ T) (pkg.block₁₁ T).inverse hT.self_comp_inverse
-    hT.inverse_comp_self
-
-private theorem coe_block₁₁Equiv (hT : (pkg.block₁₁ T).IsInvertible) :
-    (pkg.block₁₁Equiv hT : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁) = pkg.block₁₁ T :=
-  ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap _ _ _ _
-
-private theorem symm_block₁₁Equiv_apply (hT : (pkg.block₁₁ T).IsInvertible)
-    (y : pkg.decCodom.X₁) : (pkg.block₁₁Equiv hT).symm y = (pkg.block₁₁ T).inverse y := by
-  rw [block₁₁Equiv, ContinuousLinearEquiv.symm_ofContinuousLinearMap,
-    ContinuousLinearEquiv.coe_ofContinuousLinearMap]
 
 /-- `prodEquivOfIsTopCompl_symm_comp_eq` for the underlying linear maps, with the invertible upper
 left block written as a continuous linear equivalence `a`: the form taken by the comparisons of
@@ -430,9 +418,10 @@ private theorem toLinearMap_prodEquivOfIsTopCompl_symm_comp_eq
 noncomputable def kerEquivSchurComplement (hT : (pkg.block₁₁ T).IsInvertible) :
     (T : E →ₗ[𝕜] F).ker ≃ₗ[𝕜] (pkg.schurComplement T : pkg.decDom.X₀ →ₗ[𝕜] pkg.decCodom.X₀).ker :=
   (LinearMap.kerEquivOfComp _ _
-      (pkg.toLinearMap_prodEquivOfIsTopCompl_symm_comp_eq _ (pkg.coe_block₁₁Equiv hT))).trans <|
-    ((pkg.block₁₁Equiv hT).kerCoprodProdCoprodEquiv _ _ _).trans <| LinearEquiv.ofEq _ _ <| by
-      rw [pkg.schurComplement_eq _ (pkg.coe_block₁₁Equiv hT)]
+      (pkg.toLinearMap_prodEquivOfIsTopCompl_symm_comp_eq _
+        hT.coe_toContinuousLinearEquiv)).trans <|
+    (hT.toContinuousLinearEquiv.kerCoprodProdCoprodEquiv _ _ _).trans <| LinearEquiv.ofEq _ _ <| by
+      rw [pkg.schurComplement_eq _ hT.coe_toContinuousLinearEquiv]
 
 @[simp]
 theorem coe_kerEquivSchurComplement_apply (hT : (pkg.block₁₁ T).IsInvertible)
@@ -471,9 +460,10 @@ noncomputable def cokerEquivSchurComplement (hT : (pkg.block₁₁ T).IsInvertib
     (F ⧸ (T : E →ₗ[𝕜] F).range) ≃ₗ[𝕜]
       pkg.decCodom.X₀ ⧸ (pkg.schurComplement T : pkg.decDom.X₀ →ₗ[𝕜] pkg.decCodom.X₀).range :=
   (LinearMap.cokerEquivOfComp _ _
-      (pkg.toLinearMap_prodEquivOfIsTopCompl_symm_comp_eq _ (pkg.coe_block₁₁Equiv hT))).trans <|
-    ((pkg.block₁₁Equiv hT).cokerCoprodProdCoprodEquiv _ _ _).trans <| Submodule.quotEquivOfEq _ _ <|
-      by rw [pkg.schurComplement_eq _ (pkg.coe_block₁₁Equiv hT)]
+      (pkg.toLinearMap_prodEquivOfIsTopCompl_symm_comp_eq _
+        hT.coe_toContinuousLinearEquiv)).trans <|
+    (hT.toContinuousLinearEquiv.cokerCoprodProdCoprodEquiv _ _ _).trans <|
+      Submodule.quotEquivOfEq _ _ <| by rw [pkg.schurComplement_eq _ hT.coe_toContinuousLinearEquiv]
 
 @[simp]
 theorem cokerEquivSchurComplement_mk (hT : (pkg.block₁₁ T).IsInvertible) (y : F) :
@@ -484,7 +474,7 @@ theorem cokerEquivSchurComplement_mk (hT : (pkg.block₁₁ T).IsInvertible) (y 
   rw [cokerEquivSchurComplement, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     LinearMap.cokerEquivOfComp_mk, ContinuousLinearEquiv.cokerCoprodProdCoprodEquiv_mk,
     Submodule.quotEquivOfEq_mk]
-  simp [symm_block₁₁Equiv_apply, -block₀₁_apply]
+  simp [-block₀₁_apply]
 
 /-- Where `A(T)` is invertible, `T` has the index of its Schur complement. -/
 theorem index_eq_index_schurComplement (hT : (pkg.block₁₁ T).IsInvertible) :
@@ -505,8 +495,7 @@ theorem index_eq_of_isInvertible_block₁₁ (hT : (pkg.block₁₁ T).IsInverti
   rw [pkg.index_eq_finrank_sub_finrank hT,
     pkg.index_eq_finrank_sub_finrank pkg.isInvertible_block₁₁_self]
 
-/-- Where `A(T)` is invertible, `T` is Fredholm: in the triangular normal form it is the sum of an
-invertible operator and an operator between finite-dimensional spaces. -/
+/-- Where `A(T)` is invertible, `T` is Fredholm. -/
 theorem isFredholm_of_isInvertible_block₁₁ [CompleteSpace 𝕜] (hT : (pkg.block₁₁ T).IsInvertible) :
     T.IsFredholm := by
   have := pkg.decDom.finite_X₀
@@ -517,78 +506,3 @@ theorem isFredholm_of_isInvertible_block₁₁ [CompleteSpace 𝕜] (hT : (pkg.b
 end KerCoker
 
 end ContinuousLinearMap.FredholmPackage
-
-/-! ### The orthogonal package of a Fredholm operator between Hilbert spaces -/
-
-namespace ContinuousLinearMap.IsFredholm
-
-variable {𝕜 E F : Type*} [RCLike 𝕜]
-  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
-  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F] {T : E →L[𝕜] F}
-
-/-- The **orthogonal Fredholm package** of a Fredholm operator `T` between Hilbert spaces: Mathlib's
-`ContinuousLinearMap.IsFredholm.fredholmPackage` for the decompositions `E = (ker T)ᗮ ⊕ ker T` and
-`F = range T ⊕ (range T)ᗮ`, in which `T` is the isomorphism `(ker T)ᗮ ≃ range T` it induces. -/
-noncomputable def orthogonalFredholmPackage (hT : T.IsFredholm) : T.FredholmPackage :=
-  have : CompleteSpace (T : E →ₗ[𝕜] F).range := hT.isClosed_range.completeSpace_coe
-  hT.fredholmPackage (T : E →ₗ[𝕜] F).ker.isTopCompl_orthogonal
-    (T : E →ₗ[𝕜] F).range.isTopCompl_orthogonal
-
-variable (hT : T.IsFredholm)
-
-@[simp]
-theorem orthogonalFredholmPackage_decDom_X₀ :
-    hT.orthogonalFredholmPackage.decDom.X₀ = (T : E →ₗ[𝕜] F).ker :=
-  (rfl)
-
-@[simp]
-theorem orthogonalFredholmPackage_decDom_X₁ :
-    hT.orthogonalFredholmPackage.decDom.X₁ = (T : E →ₗ[𝕜] F).kerᗮ :=
-  (rfl)
-
-@[simp]
-theorem orthogonalFredholmPackage_decCodom_X₁ :
-    hT.orthogonalFredholmPackage.decCodom.X₁ = (T : E →ₗ[𝕜] F).range :=
-  (rfl)
-
-@[simp]
-theorem orthogonalFredholmPackage_decCodom_X₀ :
-    hT.orthogonalFredholmPackage.decCodom.X₀ = (T : E →ₗ[𝕜] F).rangeᗮ :=
-  (rfl)
-
-/-- The finite-dimensional codomain summand of the orthogonal package is the kernel of the adjoint
-`T†`. -/
-theorem orthogonalFredholmPackage_decCodom_X₀_eq_ker_adjoint :
-    hT.orthogonalFredholmPackage.decCodom.X₀ = (adjoint T : F →ₗ[𝕜] E).ker := by
-  rw [orthogonalFredholmPackage_decCodom_X₀, orthogonal_range]
-
-/-- The isomorphism `(ker T)ᗮ ≃ range T` of the orthogonal package acts by `T`. -/
-@[simp]
-theorem coe_orthogonalFredholmPackage_equiv_apply
-    (x : hT.orthogonalFredholmPackage.decDom.X₁) :
-    (hT.orthogonalFredholmPackage.equiv x : F) = T x := by
-  have h := DFunLike.congr_fun hT.orthogonalFredholmPackage.eq_equiv (x : E)
-  simp only [coe_comp, Function.comp_apply, coe_subtypeL, Submodule.coe_subtype,
-    FredholmDecomposition.proj, projectionOntoL_apply_left] at h
-  exact h.symm
-
-/-- The domain projection of the orthogonal package is the orthogonal projection onto
-`(ker T)ᗮ`. -/
-theorem coe_orthogonalFredholmPackage_decDom_proj_apply (x : E) :
-    (hT.orthogonalFredholmPackage.decDom.proj x : E) = (T : E →ₗ[𝕜] F).kerᗮ.starProjection x := by
-  have hdec := hT.orthogonalFredholmPackage.decDom.isTopCompl
-  exact (eq_starProjection_of_mem_orthogonal' (K := (T : E →ₗ[𝕜] F).kerᗮ)
-    (hT.orthogonalFredholmPackage.decDom.proj x).property
-    ((T : E →ₗ[𝕜] F).ker.le_orthogonal_orthogonal
-      ((T : E →ₗ[𝕜] F).ker.projectionOntoL (T : E →ₗ[𝕜] F).kerᗮ hdec.symm x).property)
-    (projection_add_projection_eq_self hdec.isCompl x).symm).symm
-
-/-- The codomain projection of the orthogonal package is the orthogonal projection onto the range
-of `T`. -/
-theorem coe_orthogonalFredholmPackage_decCodom_proj_apply
-    [(T : E →ₗ[𝕜] F).range.HasOrthogonalProjection] (y : F) :
-    (hT.orthogonalFredholmPackage.decCodom.proj y : F) =
-      (T : E →ₗ[𝕜] F).range.starProjection y :=
-  (rfl)
-
-end ContinuousLinearMap.IsFredholm

@@ -37,7 +37,14 @@ subbundle spanned by local frames.
 
 Inversion is also continuous along a continuous family of invertible operators between seminormed
 spaces without completeness, even when continuity and invertibility hold only near one point.
-This gives continuity of quotient-range coordinates for families of valid splittings.
+This gives continuity of quotient-range coordinates for families of valid splittings. To apply it
+to a family whose members are invertible only at some points, an invertible member is promoted to
+a continuous linear equivalence whose inverse is `ContinuousLinearMap.inverse`.
+
+## Main definitions
+
+* `ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv`: an invertible continuous linear
+  map as a continuous linear equivalence whose inverse is `ContinuousLinearMap.inverse`.
 
 ## Main results
 
@@ -52,9 +59,10 @@ This gives continuity of quotient-range coordinates for families of valid splitt
   set or at a point where the family is invertible nearby, without completeness.
 * `Continuous.clm_inverse`: inversion is continuous along a continuous family
   of invertible operators between seminormed spaces, with no completeness assumption.
-* `ContinuousWithinAt.continuousLinearEquiv_symm`, `ContinuousOn.continuousLinearEquiv_symm`: the
-  inverses of a family of continuous linear equivalences continuous within a set at a point, or on
-  a set, are continuous there, without completeness.
+* `ContinuousWithinAt.continuousLinearEquiv_symm`, `ContinuousAt.continuousLinearEquiv_symm`,
+  `ContinuousOn.continuousLinearEquiv_symm`: the inverses of a family of continuous linear
+  equivalences continuous within a set at a point, at a point, or on a set, are continuous there,
+  without completeness.
 * `ContinuousWithinAt.exists_continuousWithinAt_leftInverse`: left inverses varying continuously
   within a set near a point.
 * `ContinuousAt.exists_continuousAt_leftInverse`: continuously varying left inverses of a
@@ -109,6 +117,38 @@ theorem HasLeftInverse.of_injective_of_finiteDimensional_domain [IsRCLikeNormedF
   exact ⟨g, fun v ↦ hf congr($hg v)⟩
 
 end ContinuousLinearMap
+
+namespace ContinuousLinearMap.IsInvertible
+
+variable {R M M₂ : Type*} [Semiring R] [TopologicalSpace M] [AddCommMonoid M] [Module R M]
+  [TopologicalSpace M₂] [AddCommMonoid M₂] [Module R M₂] {f : M →L[R] M₂}
+
+/-- An invertible continuous linear map `f` as a continuous linear equivalence, with inverse
+`ContinuousLinearMap.inverse f`. -/
+def toContinuousLinearEquiv (hf : f.IsInvertible) : M ≃L[R] M₂ :=
+  .ofContinuousLinearMap f f.inverse hf.self_comp_inverse hf.inverse_comp_self
+
+@[simp]
+theorem coe_toContinuousLinearEquiv (hf : f.IsInvertible) :
+    (hf.toContinuousLinearEquiv : M →L[R] M₂) = f :=
+  ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap _ _ _ _
+
+@[simp]
+theorem toContinuousLinearEquiv_apply (hf : f.IsInvertible) (x : M) :
+    hf.toContinuousLinearEquiv x = f x :=
+  (rfl)
+
+@[simp]
+theorem coe_toContinuousLinearEquiv_symm (hf : f.IsInvertible) :
+    (hf.toContinuousLinearEquiv.symm : M₂ →L[R] M) = f.inverse := by
+  rw [← inverse_equiv, coe_toContinuousLinearEquiv]
+
+@[simp]
+theorem toContinuousLinearEquiv_symm_apply (hf : f.IsInvertible) (y : M₂) :
+    hf.toContinuousLinearEquiv.symm y = f.inverse y :=
+  DFunLike.congr_fun hf.coe_toContinuousLinearEquiv_symm y
+
+end ContinuousLinearMap.IsInvertible
 
 /-- Inversion preserves continuity within a set at a point of an operator family which is
 invertible at that point and eventually invertible within the set, without completeness of
@@ -174,6 +214,15 @@ theorem ContinuousWithinAt.continuousLinearEquiv_symm {X E F : Type*} [Topologic
   simpa only [ContinuousLinearMap.inverse_equiv] using
     he.clm_inverse_of_eventually_isInvertible ContinuousLinearMap.isInvertible_equiv
       (.of_forall fun _ ↦ ContinuousLinearMap.isInvertible_equiv)
+
+/-- The inverses of a family of continuous linear equivalences, continuous at a point, are
+continuous at that point, without completeness of either space. -/
+theorem ContinuousAt.continuousLinearEquiv_symm {X E F : Type*} [TopologicalSpace X]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {e : X → E ≃L[𝕜] F} {x₀ : X} (he : ContinuousAt (fun x ↦ (e x : E →L[𝕜] F)) x₀) :
+    ContinuousAt (fun x ↦ ((e x).symm : F →L[𝕜] E)) x₀ := by
+  rw [← continuousWithinAt_univ] at he ⊢
+  exact he.continuousLinearEquiv_symm
 
 /-- The inverses of a family of continuous linear equivalences continuous on a set are continuous
 on that set, without completeness of either space. -/
