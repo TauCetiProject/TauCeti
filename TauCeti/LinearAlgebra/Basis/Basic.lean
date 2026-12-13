@@ -137,8 +137,9 @@ theorem repr_map_eq_of_map_basis {N F : Type*} [AddCommMonoid N] [Module R N]
     (b : Basis ι R M) (c : Basis ι R N) (f : F) (hf : ∀ i, f (b i) = c i) (x : M) :
     c.repr (f x) = b.repr x := by
   have h : c.repr.toLinearMap ∘ₗ LinearMap.ofClass f = b.repr.toLinearMap :=
-    b.ext fun i ↦ (congrArg c.repr (hf i)).trans ((c.repr_self i).trans (b.repr_self i).symm)
-  exact DFunLike.congr_fun h x
+    b.ext fun i ↦ by simp [hf]
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_ofClass] using
+    LinearMap.congr_fun h x
 
 /-- Reading a coordinate of `g y` in a basis `b` by expanding `y` in a finite basis `c`.
 The multiplication order also applies over noncommutative semirings. -/
@@ -204,10 +205,8 @@ theorem coord_map_apply {N : Type*} [AddCommMonoid N] [Module R N] (b : Basis ι
 theorem repr_equiv_apply {ι' N : Type*} [AddCommMonoid N] [Module R N]
     (b : Basis ι R M) (b' : Basis ι' R N) (e : ι ≃ ι') (x : M) :
     b'.repr (b.equiv b' e x) = (b.repr x).equivMapDomain e := by
-  have h : b'.repr.toLinearMap ∘ₗ (b.equiv b' e).toLinearMap =
-      (Finsupp.domLCongr e : (ι →₀ R) ≃ₗ[R] (ι' →₀ R)).toLinearMap ∘ₗ b.repr.toLinearMap :=
-    b.ext fun i ↦ by simp
-  exact LinearMap.congr_fun h x
+  simpa only [repr_reindex] using
+    (b.reindex e).repr_map_eq_of_map_basis b' (b.equiv b' e) (fun i ↦ by simp) x
 
 /-- For a basis indexed by a subsingleton type, the coordinate along any basis vector is
 bijective, since it is the only coordinate. -/
