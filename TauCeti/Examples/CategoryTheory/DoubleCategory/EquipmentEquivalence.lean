@@ -35,10 +35,11 @@ two objects has no companion.
 * `TauCeti.CodiscreteTightDouble.equivalenceTerminal` and
   `TauCeti.CodiscreteTightDouble.nonempty_equivalence_terminal_iff`: its equivalence with the
   terminal double category in `DblCat`.
-* `TauCeti.CodiscreteTightDouble.nonempty_companion_iff` and
-  `TauCeti.CodiscreteTightDouble.nonempty_conjoint_iff`: a tight arrow has a companion, or a
+* `TauCeti.CodiscreteTightDouble.nonempty_companion_iff_eq` and
+  `TauCeti.CodiscreteTightDouble.nonempty_conjoint_iff_eq`: a tight arrow has a companion, or a
   conjoint, iff its source and target are equal.
-* `TauCeti.CodiscreteTightDouble.isEquipment_iff`: it is an equipment iff `α` is a subsingleton.
+* `TauCeti.CodiscreteTightDouble.isEquipment_iff_subsingleton`: it is an equipment iff `α` is a
+  subsingleton.
 * `TauCeti.DblCat.exists_equivalence_isEquipment_not_isEquipment`: being an equipment is not
   invariant under equivalence in `DblCat`.
 
@@ -119,26 +120,16 @@ instance instPseudoDoubleCategoryStruct :
   associator _ _ _ := PUnit.unit
   associatorInv _ _ _ := PUnit.unit
 
+instance uniqueCell {a b c d : CodiscreteTightDouble α} (m : Loose.{u, 0, w, x} a b)
+    (n : Loose c d) (f : a ⟶ c) (g : b ⟶ d) : Unique (Cell m n f g) :=
+  inferInstanceAs (Unique PUnit.{x + 1})
+
+instance isFlat : IsFlat.{u, 0, w, x} (CodiscreteTightDouble α) where
+  subsingleton_cell := inferInstance
+
 instance instPseudoDoubleCategory :
-    PseudoDoubleCategory.{u, 0, w, x} (CodiscreteTightDouble α) where
-  id_vcomp _ := rfl
-  vcomp_id _ := rfl
-  vcomp_assoc _ _ _ _ _ _ _ _ _ _ _ := rfl
-  unitCell_id _ := rfl
-  unitCell_comp _ _ _ := rfl
-  hcomp_cellId _ _ := rfl
-  interchange _ _ _ _ _ _ _ := rfl
-  leftUnitor_vcomp_inv _ := rfl
-  leftUnitorInv_vcomp _ := rfl
-  rightUnitor_vcomp_inv _ := rfl
-  rightUnitorInv_vcomp _ := rfl
-  associator_vcomp_inv _ _ _ := rfl
-  associatorInv_vcomp _ _ _ := rfl
-  leftUnitor_naturality _ := rfl
-  rightUnitor_naturality _ := rfl
-  associator_naturality _ _ _ := rfl
-  pentagon _ _ _ _ := rfl
-  triangle _ _ := rfl
+    PseudoDoubleCategory.{u, 0, w, x} (CodiscreteTightDouble α) :=
+  PseudoDoubleCategory.ofFlat _
 
 /-- A loose arrow from `a` to `b` is the same as a proof of `a = b`. -/
 def looseEquiv (a b : CodiscreteTightDouble α) :
@@ -152,13 +143,6 @@ instance subsingletonLoose (a b : CodiscreteTightDouble α) :
     Subsingleton (Loose.{u, 0, w, x} a b) :=
   (looseEquiv.{u, w, x} a b).subsingleton
 
-instance uniqueCell {a b c d : CodiscreteTightDouble α} (m : Loose.{u, 0, w, x} a b)
-    (n : Loose c d) (f : a ⟶ c) (g : b ⟶ d) : Unique (Cell m n f g) :=
-  inferInstanceAs (Unique PUnit.{x + 1})
-
-instance isFlat : IsFlat.{u, 0, w, x} (CodiscreteTightDouble α) where
-  subsingleton_cell := inferInstance
-
 /-- `CodiscreteTightDouble α` is a strict double category. -/
 instance strict : PseudoDoubleCategory.Strict.{u, 0, w, x} (CodiscreteTightDouble α) where
   looseId_looseComp _ := Subsingleton.elim _ _
@@ -171,24 +155,24 @@ instance strict : PseudoDoubleCategory.Strict.{u, 0, w, x} (CodiscreteTightDoubl
 /-! ### Companions and conjoints -/
 
 /-- A tight arrow `a ⟶ b` has a companion iff `a = b`. -/
-theorem nonempty_companion_iff {a b : CodiscreteTightDouble α} (f : a ⟶ b) :
+theorem nonempty_companion_iff_eq {a b : CodiscreteTightDouble α} (f : a ⟶ b) :
     Nonempty (Companion.{u, 0, w, x} f) ↔ a = b := by
   refine ⟨fun ⟨F⟩ ↦ eq_of_loose.{u, w, x} F.loose, fun h ↦ ?_⟩
   subst h
   exact ⟨(Companion.id a).cast (Subsingleton.elim _ f)⟩
 
 /-- A tight arrow `a ⟶ b` has a conjoint iff `a = b`. -/
-theorem nonempty_conjoint_iff {a b : CodiscreteTightDouble α} (f : a ⟶ b) :
+theorem nonempty_conjoint_iff_eq {a b : CodiscreteTightDouble α} (f : a ⟶ b) :
     Nonempty (Conjoint.{u, 0, w, x} f) ↔ a = b := by
   refine ⟨fun ⟨G⟩ ↦ (eq_of_loose.{u, w, x} G.loose).symm, fun h ↦ ?_⟩
   subst h
   exact ⟨(Conjoint.id a).cast (Subsingleton.elim _ f)⟩
 
 /-- `CodiscreteTightDouble α` is an equipment iff `α` is a subsingleton. -/
-theorem isEquipment_iff :
+theorem isEquipment_iff_subsingleton :
     IsEquipment.{u, 0, w, x} (CodiscreteTightDouble α) ↔ Subsingleton α := by
   refine ⟨fun h ↦ ⟨fun a b ↦ ?_⟩, fun _ ↦ IsEquipment.of_subsingleton_isThin⟩
-  have hab := (nonempty_companion_iff _).1 (h.nonempty_companion (default : of a ⟶ of b))
+  have hab := (nonempty_companion_iff_eq _).1 (h.nonempty_companion (default : of a ⟶ of b))
   simpa using congrArg as hab
 
 /-! ### Tight transformations into `CodiscreteTightDouble α` -/
@@ -275,6 +259,7 @@ theorem DblCat.exists_equivalence_isEquipment_not_isEquipment :
       ¬ IsEquipment D :=
   ⟨.of (CodiscreteTightDouble Bool), DblCat.terminal,
     ⟨CodiscreteTightDouble.equivalenceTerminal true⟩, isEquipment_discretePUnit,
-    fun h ↦ Bool.false_ne_true <| (CodiscreteTightDouble.isEquipment_iff.1 h).elim _ _⟩
+    fun h ↦ Bool.false_ne_true <|
+      (CodiscreteTightDouble.isEquipment_iff_subsingleton.1 h).elim _ _⟩
 
 end TauCeti
