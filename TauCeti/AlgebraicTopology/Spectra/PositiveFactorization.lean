@@ -7,10 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Spectra.LevelFactorization
 public import TauCeti.AlgebraicTopology.Spectra.SphereMonoid
-import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
-import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
-import Mathlib.CategoryTheory.Presentable.Adjunction
-import Mathlib.CategoryTheory.Presentable.Limits
 
 /-!
 # Positive projective factorizations for sphere modules
@@ -27,9 +23,8 @@ factor any map into a map invertible below the cutoff and a map invertible at an
 the cutoff, using free cells that test bijectivity of simplices. These two classes lift
 against each other because the structure maps only increase degree.
 
-`SymmetricSequence.positive_projectiveCofibrations_iff` specializes this to the existing
-ordinary projective cofibrations on symmetric spectra. No identification of acyclic
-fibrations with the level equivalences among fibrations is assumed.
+`SymmetricSpectrum.positiveProjectiveCofibrations_iff` specializes this to the existing
+ordinary projective cofibrations on symmetric spectra.
 
 ## References
 
@@ -47,159 +42,12 @@ namespace TauCeti
 
 open PointedSSet
 
-/-! ### Testing isomorphisms by a small family -/
-
-attribute [local instance] Cardinal.fact_isRegular_aleph0 Cardinal.orderBotAleph0OrdToType
-
-/-- Boundary inclusions together with folds of pairs of simplices. -/
-def simplexIsoTests : MorphismProperty SSet.{0} :=
-  I.{0} ⊔ ofHoms fun m : ℕ ↦ coprod.desc (𝟙 (Δ[m] : SSet.{0})) (𝟙 _)
-
-instance : IsSmall.{0} simplexIsoTests := by
-  rw [simplexIsoTests, sup_eq_iSup]
-  have (b : Bool) : IsSmall.{0} (bif b then I.{0} else
-      ofHoms fun m : ℕ ↦ coprod.desc (𝟙 (Δ[m] : SSet.{0})) (𝟙 _)) := by
-    cases b <;> simp only [Bool.cond_true, Bool.cond_false] <;> infer_instance
-  infer_instance
-
-/-- Right lifting against the simplex tests detects isomorphisms. Folds give injectivity
-on all simplices, so the boundary lifting test then applies to the map itself. -/
-theorem rlp_simplexIsoTests : simplexIsoTests.rlp = isomorphisms SSet.{0} := by
-  ext X Y p
-  constructor
-  · intro hp
-    rw [simplexIsoTests] at hp
-    have hm : Mono p := by
-      rw [NatTrans.mono_iff_mono_app]
-      intro n
-      rw [mono_iff_injective]
-      intro x y he
-      obtain ⟨a, rfl⟩ := (@SSet.yonedaEquiv _ n.unop).surjective x
-      obtain ⟨b, rfl⟩ := (@SSet.yonedaEquiv _ n.unop).surjective y
-      have h : a ≫ p = b ≫ p := SSet.yonedaEquiv.injective he
-      let g := coprod.desc (𝟙 (Δ[n.unop.len] : SSet.{0})) (𝟙 _)
-      have := hp g (Or.inr ⟨n.unop.len⟩)
-      have sq : CommSq (coprod.desc a b) g p (b ≫ p) := by
-        constructor
-        apply coprod.hom_ext <;> simp [g, h]
-      have h₁ := coprod.inl ≫= sq.fac_left
-      have h₂ := coprod.inr ≫= sq.fac_left
-      simp only [g, coprod.inl_desc_assoc, coprod.inr_desc_assoc, Category.id_comp,
-        coprod.inl_desc, coprod.inr_desc] at h₁ h₂
-      exact congrArg SSet.yonedaEquiv (h₁.symm.trans h₂)
-    have h : (monomorphisms SSet.{0}).rlp p := by
-      rw [SSet.rlp_monomorphisms]
-      exact fun _ _ i hi ↦ hp i (Or.inl hi)
-    have := h p (monomorphisms.infer_property _)
-    have sq : CommSq (𝟙 X) p p (𝟙 Y) := ⟨by simp⟩
-    exact ⟨sq.lift, sq.fac_left, sq.fac_right⟩
-  · intro (hp : IsIso p) A B i _
-    infer_instance
-
-/-- The extra tests for injectivity still have finitely presentable domains. -/
-lemma isFinitelyPresentable_simplexIsoTests {X Y : SSet.{0}} {i : X ⟶ Y} (hi : simplexIsoTests i) :
-    IsFinitelyPresentable.{0} X := by
-  rw [simplexIsoTests, sup_iff] at hi
-  rcases hi with h | h
-  · obtain ⟨n⟩ := h
-    infer_instance
-  · obtain ⟨n⟩ := h
-    let P := isCardinalPresentable SSet.{0} Cardinal.aleph0.{0}
-    have : P.IsClosedUnderBinaryCoproducts :=
-      isClosedUnderColimitsOfShape_isCardinalPresentable _
-        ((hasCardinalLT_aleph0_iff _).2 inferInstance)
-    have h : P Δ[n] := (isCardinalPresentable_iff _ _).2 inferInstance
-    exact (isCardinalPresentable_iff _ _).1 (P.prop_coprod _ _ h h)
-
-/-! ### Projective tests from a specified degree -/
-
 namespace SymmetricSequence
-
-/-- Underlying pointed level of a module over a symmetric sequence monoid. -/
-noncomputable abbrev moduleLevel (R : SymmetricSequence.{0}) [MonObj R] (n : ℕ) :
-    Mod SymmetricSequence.{0} R ⥤ PointedSSet.{0} :=
-  Mod.forget R ⋙ (DayFunctor.equiv FiniteBijection PointedSSet.{0}).functor ⋙
-    (evaluation FiniteBijection PointedSSet.{0}).obj (FiniteBijection.mk n)
-
-/-- Test the class `W` on the simplicial sets in all levels starting at `d`.
-The cutoff `1` is the positive level test. -/
-def levelsFrom (R : SymmetricSequence.{0}) [MonObj R] (d : ℕ) (W : MorphismProperty SSet.{0}) :
-    MorphismProperty (Mod SymmetricSequence.{0} R) :=
-  ⨅ n : Set.Ici d, W.inverseImage (moduleLevel R n.val ⋙ forgetBasepoint)
-
-/-- The free cells over `R` starting at `d`. -/
-def cellsFrom (R : SymmetricSequence.{0}) [MonObj R] (d : ℕ) (T : MorphismProperty SSet.{0}) :
-    MorphismProperty (Mod SymmetricSequence.{0} R) :=
-  ⨆ n : Set.Ici d, T.strictMap (addBasepoint ⋙ free n.val ⋙ freeMod R)
 
 variable {R : SymmetricSequence.{0}} [MonObj R]
 
-/-- Evaluation criterion for the level tests. -/
-lemma levelsFrom_iff {d : ℕ} {W : MorphismProperty SSet.{0}}
-    {X Y : Mod SymmetricSequence.{0} R} (f : X ⟶ Y) :
-    levelsFrom R d W f ↔ ∀ n : ℕ, d ≤ n → W ((moduleLevel R n).map f).right := by
-  simp only [levelsFrom, iInf_iff, Subtype.forall, Set.mem_Ici]
-  rfl
-
-instance (d : ℕ) (T : MorphismProperty SSet.{0}) [IsSmall.{0} T] :
-    IsSmall.{0} (cellsFrom R d T) := by
-  rw [cellsFrom]
-  infer_instance
-
-/-- Right lifting against free cells is detected in the specified levels. -/
-lemma rlp_cellsFrom (R : SymmetricSequence.{0}) [MonObj R] (d : ℕ)
-    (T : MorphismProperty SSet.{0}) :
-    (cellsFrom R d T).rlp = levelsFrom R d T.rlp := by
-  rw [cellsFrom, levelsFrom, rlp_iSup]
-  refine iInf_congr fun n ↦ ?_
-  exact (addBasepointForgetAdjunction.comp
-    ((freeEvaluationAdjunction n.val).comp (freeModAdjunction R))).rlp_strictMap _
-
-/-- Countable cell attachments suffice when the generating domains are finitely presentable.
-This works for any symmetric sequence monoid, in particular all higher sphere monoids. -/
-theorem isCardinalForSmallObjectArgument_cellsFrom
-    (R : SymmetricSequence.{0}) [MonObj R] (d : ℕ) (T : MorphismProperty SSet.{0})
-    [IsSmall.{0} T] (hT : ∀ ⦃A B⦄ (i : A ⟶ B), T i → IsFinitelyPresentable.{0} A) :
-    IsCardinalForSmallObjectArgument (cellsFrom R d T) Cardinal.aleph0.{0} where
-  preservesColimit {A B X Y} i hi f hf := by
-    have : IsFinitelyPresentable.{0} A := by
-      rw [cellsFrom, iSup_iff] at hi
-      obtain ⟨n, @⟨U, V, j, hj⟩⟩ := hi
-      let adj := addBasepointForgetAdjunction.comp
-        ((freeEvaluationAdjunction n.val).comp (freeModAdjunction R))
-      have := hT j hj
-      have : (moduleLevel R n.val ⋙ forgetBasepoint).IsCardinalAccessible Cardinal.aleph0.{0} :=
-        { preservesColimitOfShape J _ _ := by
-            have := isFiltered_of_isCardinalFiltered J Cardinal.aleph0.{0}
-            have := IsFiltered.isConnected J
-            infer_instance }
-      exact adj.isCardinalPresentable_leftAdjoint_obj _ U
-    infer_instance
-
-instance hasSmallObjectArgument_cellsFrom_simplexIsoTests (d : ℕ) :
-    HasSmallObjectArgument.{0} (cellsFrom R d simplexIsoTests) :=
-  have := isCardinalForSmallObjectArgument_cellsFrom R d simplexIsoTests
-    (fun _ _ _ h ↦ isFinitelyPresentable_simplexIsoTests h)
-  ⟨.aleph0, inferInstance, inferInstance, inferInstance⟩
-
-instance hasSmallObjectArgument_cellsFrom_I (d : ℕ) :
-    HasSmallObjectArgument.{0} (cellsFrom R d I.{0}) :=
-  have := isCardinalForSmallObjectArgument_cellsFrom R d I.{0} (by
-    rintro _ _ _ ⟨m⟩
-    infer_instance)
-  ⟨.aleph0, inferInstance, inferInstance, inferInstance⟩
-
-instance hasSmallObjectArgument_cellsFrom_J (d : ℕ) :
-    HasSmallObjectArgument.{0} (cellsFrom R d J.{0}) :=
-  have := isCardinalForSmallObjectArgument_cellsFrom R d J.{0} (by
-    intro X Y i hi
-    rw [J, iSup_iff] at hi
-    obtain ⟨n, ⟨k⟩⟩ := hi
-    infer_instance)
-  ⟨.aleph0, inferInstance, inferInstance, inferInstance⟩
-
-/-- The levels of a free module generated above degree `m` are initial in degree `m`.
-In the shuffle coproduct every complementary block has size at most `m`. -/
+/-- Level `m` of the free `R`-module on a pointed simplicial set placed in degree `n > m`
+is initial. -/
 noncomputable def isInitialModuleLevelFree (R : SymmetricSequence.{0}) [MonObj R]
     (K : PointedSSet.{0}) {m n : ℕ} (h : m < n) :
     IsInitial ((moduleLevel R m).obj ((freeMod R).obj ((free n).obj K))) := by
@@ -217,15 +65,14 @@ noncomputable def isInitialModuleLevelFree (R : SymmetricSequence.{0}) [MonObj R
   let e := asIso (c.inj ∅)
   exact (hs ∅).ofIso e
 
-/-- The left class generated by cells above a cutoff acts invertibly below the cutoff. -/
+/-- Maps with the left lifting property against maps that are levelwise isomorphisms in
+degrees `≥ d` are isomorphisms in every level `m < d`. -/
 theorem isIso_moduleLevel_of_llp_levelsFrom_isomorphisms
     {d m : ℕ} (hm : m < d)
     {X Y : Mod SymmetricSequence.{0} R} {i : X ⟶ Y}
     (hi : (levelsFrom R d (isomorphisms SSet.{0})).llp i) :
     IsIso ((moduleLevel R m).map i) := by
   let W := (isomorphisms PointedSSet.{0}).inverseImage (moduleLevel R m)
-  have : IsStableUnderCoproducts.{0} (isomorphisms PointedSSet.{0}) :=
-    ⟨fun _ ↦ inferInstance⟩
   have hc : W.IsStableUnderCobaseChange :=
     ⟨fun sq h ↦ (isomorphisms PointedSSet.{0}).of_isPushout (sq.map (moduleLevel R m)) h⟩
   have ht : IsStableUnderTransfiniteComposition.{0} W := by
@@ -239,9 +86,8 @@ theorem isIso_moduleLevel_of_llp_levelsFrom_isomorphisms
     rw [llp_rlp_of_hasSmallObjectArgument, retracts_le_iff, transfiniteCompositions_le_iff,
       pushouts_le_iff, coproducts_le_iff]
     intro A B g hg
-    rw [cellsFrom, iSup_iff] at hg
-    obtain ⟨n, @⟨U, V, f, _⟩⟩ := hg
-    have hn := lt_of_lt_of_le hm n.property
+    obtain ⟨n, hd, @⟨U, V, f, _⟩⟩ := (cellsFrom_iff _).1 hg
+    have hn := lt_of_lt_of_le hm hd
     exact isIso_of_isInitial (isInitialModuleLevelFree R (addBasepoint.obj U) hn)
       (isInitialModuleLevelFree R (addBasepoint.obj V) hn) _
   rw [rlp_cellsFrom, rlp_simplexIsoTests] at h
@@ -250,14 +96,14 @@ theorem isIso_moduleLevel_of_llp_levelsFrom_isomorphisms
 /-! ### Complementary degree ranges -/
 
 /-- A map invertible below the cutoff lifts against any map invertible at and above
-the cutoff. Levelwise lifts are unique, so respect the symmetric group actions and
-structure maps, since the latter never decrease the degree. -/
+the cutoff. -/
 theorem hasLiftingProperty_of_complementary_levels
     {d : ℕ} {A B X Y : Mod SymmetricSequence.{0} R} {i : A ⟶ B} {p : X ⟶ Y}
     (hi : ∀ n : ℕ, n < d → IsIso ((moduleLevel R n).map i))
     (hp : ∀ n : ℕ, d ≤ n → IsIso ((moduleLevel R n).map p)) :
     HasLiftingProperty i p := by
   refine ⟨fun {a b} sq ↦ ?_⟩
+  -- Uniqueness forces the levelwise lifts to respect the group actions and structure maps.
   let s (n : FiniteBijection) := sq.map (moduleLevel R n.len)
   have hl (n : FiniteBijection) : (s n).HasLift := by
     rcases lt_or_ge n.len d with h | h
@@ -276,22 +122,23 @@ theorem hasLiftingProperty_of_complementary_levels
       intro m n f
       rcases lt_or_ge m.len d with h | h
       · have : IsIso (i.hom.natTrans.app m) := hi _ h
-        rw [← cancel_epi (i.hom.natTrans.app m),
-          ← i.hom.natTrans.naturality_assoc, ha, ← Category.assoc, ha, NatTrans.naturality]
+        rw [← cancel_epi (i.hom.natTrans.app m)]
+        simp only [← i.hom.natTrans.naturality_assoc, ha, reassoc_of% ha,
+          a.hom.natTrans.naturality]
       · have : IsIso (p.hom.natTrans.app n) := hp _ (by rwa [← FiniteBijection.eq_of_hom f])
-        rw [← cancel_mono (p.hom.natTrans.app n), Category.assoc, hb,
-          Category.assoc, p.hom.natTrans.naturality, ← Category.assoc, hb, NatTrans.naturality] }⟩
+        rw [← cancel_mono (p.hom.natTrans.app n)]
+        simp only [Category.assoc, hb, p.hom.natTrans.naturality, reassoc_of% hb,
+          b.hom.natTrans.naturality] }⟩
   have hg (r t : FiniteBijection) : B.dayStructureMap r t ≫ l (r ⊗ t) =
       R.functor.obj r ◁ l t ≫ X.dayStructureMap r t := by
     rcases lt_or_ge t.len d with h | h
     · have : IsIso (i.hom.natTrans.app t) := hi _ h
-      rw [← cancel_epi (R.functor.obj r ◁ i.hom.natTrans.app t),
-        ← Mod.dayStructureMap_hom_assoc, ha, Mod.dayStructureMap_hom,
-        ← whiskerLeft_comp_assoc, ha]
+      rw [← cancel_epi (R.functor.obj r ◁ i.hom.natTrans.app t)]
+      simp only [← Mod.dayStructureMap_hom_assoc i, ha,
+        Mod.dayStructureMap_hom a, ← whiskerLeft_comp_assoc]
     · have : IsIso (p.hom.natTrans.app (r ⊗ t)) := hp _ (h.trans (Nat.le_add_left _ _))
-      rw [← cancel_mono (p.hom.natTrans.app (r ⊗ t)), Category.assoc, hb,
-        Mod.dayStructureMap_hom, Category.assoc, Mod.dayStructureMap_hom,
-        ← whiskerLeft_comp_assoc, hb]
+      rw [← cancel_mono (p.hom.natTrans.app (r ⊗ t))]
+      simp only [Category.assoc, hb, Mod.dayStructureMap_hom, ← whiskerLeft_comp_assoc]
   refine ⟨⟨Mod.dayHomMk g hg, ?_, ?_⟩⟩
   · apply Mod.Hom.ext
     rw [Mod.comp_hom', Mod.dayHomMk_hom]
@@ -317,15 +164,14 @@ theorem llp_levelsFrom_rlp_iff {T : MorphismProperty SSet.{0}} {d : ℕ}
   constructor
   · intro hi
     constructor
-    · intro A B p hp
-      exact hi p ((levelsFrom_iff _).2 fun n _ ↦ (levelsFrom_iff _).1 hp n (Nat.zero_le n))
+    · exact antitone_llp (levelsFrom_mono _ (Nat.zero_le d)) _ hi
     · intro n hn
       apply isIso_moduleLevel_of_llp_levelsFrom_isomorphisms hn
       intro A B p hp
       apply hi
       rw [levelsFrom_iff]
       intro m hm
-      have : IsIso ((moduleLevel R m).map p).right := (levelsFrom_iff _).1 hp m hm
+      have : IsIso (forgetBasepoint.map ((moduleLevel R m).map p)) := (levelsFrom_iff _).1 hp m hm
       exact T.rlp.of_isIso _
   · rintro ⟨hi, hlow⟩ A B p hp
     let W := levelsFrom R d (isomorphisms SSet.{0})
@@ -337,9 +183,11 @@ theorem llp_levelsFrom_rlp_iff {T : MorphismProperty SSet.{0}} {d : ℕ}
       · have : IsIso ((moduleLevel R n).map D.i) :=
           isIso_moduleLevel_of_llp_levelsFrom_isomorphisms h D.hi
         exact T.rlp.of_isIso (forgetBasepoint.map ((moduleLevel R n).map D.i))
-      · have : IsIso ((moduleLevel R n).map D.p).right := (levelsFrom_iff _).1 D.hp n h
-        rw [← T.rlp.cancel_right_of_respectsIso _ ((moduleLevel R n).map D.p).right,
-          ← Under.comp_right, ← Functor.map_comp, D.fac]
+      · have : IsIso (forgetBasepoint.map ((moduleLevel R n).map D.p)) :=
+          (levelsFrom_iff _).1 D.hp n h
+        rw [← T.rlp.cancel_right_of_respectsIso _
+          (forgetBasepoint.map ((moduleLevel R n).map D.p)),
+          ← Functor.map_comp, ← Functor.map_comp, D.fac]
         exact (levelsFrom_iff _).1 hp n h
     have := hi D.i hu
     have := hasLiftingProperty_of_complementary_levels (p := D.p) hlow
@@ -348,65 +196,44 @@ theorem llp_levelsFrom_rlp_iff {T : MorphismProperty SSet.{0}} {d : ℕ}
     rw [← D.fac]
     infer_instance
 
-/-! ### Level and positive level factorizations -/
+end SymmetricSequence
 
-instance hasFunctorialFactorization_levelsFrom_rlp_monomorphisms (d : ℕ) :
-    HasFunctorialFactorization (levelsFrom R d (monomorphisms SSet.{0}).rlp).llp
-      (levelsFrom R d (monomorphisms SSet.{0}).rlp) := by
-  rw [SSet.rlp_monomorphisms, ← rlp_cellsFrom]
-  infer_instance
+namespace SymmetricSpectrum
 
-instance hasFunctorialFactorization_levelsFrom_fibrations (d : ℕ) :
-    HasFunctorialFactorization (levelsFrom R d (fibrations SSet.{0})).llp
-      (levelsFrom R d (fibrations SSet.{0})) := by
-  rw [fibrations_eq, ← rlp_cellsFrom]
-  infer_instance
+open SymmetricSequence
 
-instance isWeakFactorizationSystem_levelsFrom_rlp_monomorphisms (d : ℕ) :
-    IsWeakFactorizationSystem (levelsFrom R d (monomorphisms SSet.{0}).rlp).llp
-      (levelsFrom R d (monomorphisms SSet.{0}).rlp) where
-  rlp := by rw [← rlp_cellsFrom, rlp_llp_rlp]
-  llp := rfl
+/-- Positive projective cofibrations lift on the left against maps that are level trivial
+fibrations in strictly positive degrees. -/
+def positiveProjectiveCofibrations : MorphismProperty SymmetricSpectrum :=
+  (levelsFrom sphere 1 (monomorphisms SSet.{0}).rlp).llp
 
-instance isWeakFactorizationSystem_levelsFrom_fibrations (d : ℕ) :
-    IsWeakFactorizationSystem (levelsFrom R d (fibrations SSet.{0})).llp
-      (levelsFrom R d (fibrations SSet.{0})) where
-  rlp := by rw [fibrations_eq, ← rlp_cellsFrom, rlp_llp_rlp]
-  llp := rfl
-
-/-- At the ordinary sphere monoid, cutoff zero recovers the existing test on all levels. -/
-lemma levelsFrom_sphere_zero (W : MorphismProperty SSet.{0}) :
-    levelsFrom sphere 0 W = SymmetricSpectrum.levelwise W := by
-  ext X Y i
-  rw [levelsFrom_iff, SymmetricSpectrum.levelwise_iff]
-  exact ⟨fun h n ↦ h n (Nat.zero_le n), fun h n _ ↦ h n⟩
+instance isWeakFactorizationSystem_positiveProjectiveCofibrations :
+    IsWeakFactorizationSystem positiveProjectiveCofibrations
+      (levelsFrom sphere 1 (monomorphisms SSet.{0}).rlp) :=
+  isWeakFactorizationSystem_levelsFrom_rlp_monomorphisms 1
 
 /-- Positive projective cofibrations of symmetric spectra are exactly ordinary projective
 cofibrations that are isomorphisms in degree zero. -/
-theorem positive_projectiveCofibrations_iff {X Y : SymmetricSpectrum} (i : X ⟶ Y) :
-    (levelsFrom sphere 1 (monomorphisms SSet.{0}).rlp).llp i ↔
-      SymmetricSpectrum.projectiveCofibrations i ∧
-        IsIso ((SymmetricSpectrum.evaluation 0).map i) := by
-  rw [llp_levelsFrom_rlp_iff, levelsFrom_sphere_zero, SymmetricSpectrum.projectiveCofibrations_iff]
+theorem positiveProjectiveCofibrations_iff {X Y : SymmetricSpectrum} (i : X ⟶ Y) :
+    positiveProjectiveCofibrations i ↔ projectiveCofibrations i ∧ IsIso ((evaluation 0).map i) := by
+  rw [positiveProjectiveCofibrations, llp_levelsFrom_rlp_iff, projectiveCofibrations_iff]
   refine and_congr ?_ ?_
-  · have h : SymmetricSpectrum.levelwise (monomorphisms SSet.{0}).rlp =
-        SymmetricSpectrum.levelTrivialFibrations := by
+  · have h : levelsFrom sphere 0 (monomorphisms SSet.{0}).rlp = levelTrivialFibrations := by
       ext A B p
-      rw [SymmetricSpectrum.levelwise_iff, SymmetricSpectrum.levelTrivialFibrations_iff]
+      exact (levelwise_iff _ p).trans (levelTrivialFibrations_iff p).symm
     rw [h]
-  · refine ⟨fun h ↦ h 0 (Nat.zero_lt_one), fun h n hn ↦ ?_⟩
+  · refine ⟨fun h ↦ h 0 Nat.zero_lt_one, fun h n hn ↦ ?_⟩
     obtain rfl := Nat.lt_one_iff.mp hn
     exact h
 
 /-- The positive class is strictly smaller. In degree zero the map from the initial spectrum
 to the sphere, presented as `F₀ S⁰`, misses the non-basepoint vertex. -/
-theorem positive_projectiveCofibrations_lt_projectiveCofibrations :
-    (levelsFrom sphere 1 (monomorphisms SSet.{0}).rlp).llp <
-      SymmetricSpectrum.projectiveCofibrations := by
-  refine lt_of_le_not_ge (fun _ _ i hi ↦ ((positive_projectiveCofibrations_iff i).1 hi).1) ?_
+theorem positiveProjectiveCofibrations_lt_projectiveCofibrations :
+    positiveProjectiveCofibrations < projectiveCofibrations := by
+  refine lt_of_le_not_ge (fun _ _ i hi ↦ ((positiveProjectiveCofibrations_iff i).1 hi).1) ?_
   intro h
   let X := (SymmetricSpectrum.free 0).obj (𝟙_ PointedSSet.{0})
-  have hi := (positive_projectiveCofibrations_iff (initial.to X)).1
+  have hi := (positiveProjectiveCofibrations_iff (initial.to X)).1
     (h _ (SymmetricSpectrum.projectiveCofibrations_initial_to_free _ _))
   have := hi.2
   let e : (SymmetricSpectrum.evaluation 0).obj X ≅ 𝟙_ PointedSSet.{0} :=
@@ -422,6 +249,6 @@ theorem positive_projectiveCofibrations_lt_projectiveCofibrations :
   apply ((isIso_iff_bijective (u.hom.app n)).1 (u.app n).isIso_hom).injective
   exact SSet.stdSimplex.objEquiv.injective (Subsingleton.elim _ _)
 
-end SymmetricSequence
+end SymmetricSpectrum
 
 end TauCeti

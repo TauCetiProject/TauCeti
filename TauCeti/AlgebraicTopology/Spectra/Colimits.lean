@@ -58,14 +58,25 @@ noncomputable example (k : ℕ) : HasColimits (SphereModule k) := inferInstance
 noncomputable example : CreatesColimits
     (Mod.forget (D := SymmetricSequence.{0}) SymmetricSequence.sphere) := inferInstance
 
+/-- Underlying pointed level of a module over a symmetric sequence monoid. -/
+noncomputable abbrev SymmetricSequence.moduleLevel (R : SymmetricSequence.{0}) [MonObj R] (n : ℕ) :
+    Mod SymmetricSequence.{0} R ⥤ PointedSSet.{0} :=
+  Mod.forget R ⋙ (DayFunctor.equiv FiniteBijection PointedSSet.{0}).functor ⋙
+    (evaluation FiniteBijection PointedSSet.{0}).obj (FiniteBijection.mk n)
+
+/-- Level evaluation of modules over any symmetric sequence monoid preserves colimits. -/
+instance SymmetricSequence.moduleLevel_preservesColimitsOfShape
+    (J : Type w) [Category.{v} J] [HasColimitsOfShape J PointedSSet.{0}]
+    (R : SymmetricSequence.{0}) [MonObj R] (n : ℕ) :
+    PreservesColimitsOfShape J (moduleLevel R n) := by
+  unfold moduleLevel
+  infer_instance
+
 /-- Level evaluation preserves colimits of symmetric spectra. -/
 instance SymmetricSpectrum.evaluation_preservesColimitsOfShape
     (J : Type w) [Category.{v} J] [HasColimitsOfShape J PointedSSet.{0}] (n : ℕ) :
     PreservesColimitsOfShape J (evaluation n) :=
-  inferInstanceAs (PreservesColimitsOfShape J
-    (Mod.forget SymmetricSequence.sphere ⋙
-      (DayFunctor.equiv FiniteBijection PointedSSet.{0}).functor ⋙
-        (CategoryTheory.evaluation FiniteBijection PointedSSet.{0}).obj (FiniteBijection.mk n)))
+  SymmetricSequence.moduleLevel_preservesColimitsOfShape J SymmetricSequence.sphere n
 
 /-- Level evaluation preserves all small colimits. -/
 instance SymmetricSpectrum.evaluation_preservesColimits (n : ℕ) :
@@ -90,18 +101,30 @@ section Presentable
 
 attribute [local instance] Cardinal.fact_isRegular_aleph0
 
-open PointedSSet in
+open PointedSSet
+
+/-- A free module on a finitely presentable simplicial set with a disjoint basepoint
+placed in one degree is finitely presentable. -/
+instance SymmetricSequence.isFinitelyPresentable_freeMod_obj_free_obj_addBasepoint
+    (R : SymmetricSequence.{0}) [MonObj R] (n : ℕ) (K : SSet.{0})
+    [IsFinitelyPresentable.{0} K] :
+    IsFinitelyPresentable.{0} ((freeMod R).obj ((free n).obj (addBasepoint.obj K))) :=
+  have : (moduleLevel R n ⋙ forgetBasepoint).IsCardinalAccessible Cardinal.aleph0.{0} :=
+    { preservesColimitOfShape J _ _ := by
+        have := isFiltered_of_isCardinalFiltered J Cardinal.aleph0.{0}
+        have := IsFiltered.isConnected J
+        infer_instance }
+  (addBasepointForgetAdjunction.comp
+    ((freeEvaluationAdjunction n).comp (freeModAdjunction R))).isCardinalPresentable_leftAdjoint_obj
+      _ K
+
 /-- The free spectrum `F_n (K₊)` on a finitely presentable simplicial set is finitely
 presentable. -/
 instance SymmetricSpectrum.isFinitelyPresentable_free_obj_addBasepoint (n : ℕ) (K : SSet.{0})
     [IsFinitelyPresentable.{0} K] :
     IsFinitelyPresentable.{0} ((SymmetricSpectrum.free n).obj (addBasepoint.obj K)) :=
-  have : (evaluation n ⋙ forgetBasepoint).IsCardinalAccessible Cardinal.aleph0.{0} :=
-    { preservesColimitOfShape J _ _ := by
-        have := isFiltered_of_isCardinalFiltered J Cardinal.aleph0.{0}
-        have := IsFiltered.isConnected J
-        infer_instance }
-  (SymmetricSpectrum.freeAddBasepointAdjunction n).isCardinalPresentable_leftAdjoint_obj _ K
+  SymmetricSequence.isFinitelyPresentable_freeMod_obj_free_obj_addBasepoint
+    SymmetricSequence.sphere n K
 
 end Presentable
 

@@ -7,7 +7,10 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.WeakFactorizationSystem
+public import Mathlib.CategoryTheory.Presentable.Finite
 
+public import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
+import Mathlib.AlgebraicTopology.SimplicialSet.FiniteColimits
 import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
 import Mathlib.AlgebraicTopology.SimplicialSet.Monomorphisms
 import Mathlib.CategoryTheory.Limits.Types.Colimits
@@ -41,7 +44,7 @@ public section
 
 universe u
 
-open CategoryTheory MorphismProperty HomotopicalAlgebra
+open CategoryTheory MorphismProperty HomotopicalAlgebra Limits
 open scoped Simplicial
 
 namespace SSet
@@ -54,6 +57,58 @@ attribute [local instance] Cardinal.fact_isRegular_aleph0
 /-- The family of boundary inclusions is small in the universe of its simplices. -/
 instance isSmall_I : MorphismProperty.IsSmall.{u} I.{u} :=
   isSmall_ofHoms ..
+
+/-- Boundary inclusions together with folds of pairs of simplices. -/
+def simplexIsoTests : MorphismProperty SSet.{u} :=
+  I.{u} ⊔ ofHoms fun m : ℕ ↦ coprod.desc (𝟙 (Δ[m] : SSet.{u})) (𝟙 _)
+
+instance : IsSmall.{u} simplexIsoTests.{u} := by
+  rw [simplexIsoTests]
+  infer_instance
+
+/-- Right lifting against the simplex tests detects isomorphisms. -/
+theorem rlp_simplexIsoTests : simplexIsoTests.rlp = isomorphisms SSet.{u} := by
+  ext X Y p
+  constructor
+  · intro hp
+    rw [simplexIsoTests] at hp
+    -- The folds give injectivity on simplices, so the boundary test applies to p itself.
+    have hm : Mono p := by
+      rw [NatTrans.mono_iff_mono_app]
+      intro n
+      rw [mono_iff_injective]
+      intro x y he
+      obtain ⟨a, rfl⟩ := (@SSet.yonedaEquiv _ n.unop).surjective x
+      obtain ⟨b, rfl⟩ := (@SSet.yonedaEquiv _ n.unop).surjective y
+      have h : a ≫ p = b ≫ p := SSet.yonedaEquiv.injective he
+      let g := coprod.desc (𝟙 (Δ[n.unop.len] : SSet.{u})) (𝟙 _)
+      have := hp g (Or.inr ⟨n.unop.len⟩)
+      have sq : CommSq (coprod.desc a b) g p (b ≫ p) := by
+        constructor
+        apply coprod.hom_ext <;> simp [g, h]
+      have h₁ := coprod.inl ≫= sq.fac_left
+      have h₂ := coprod.inr ≫= sq.fac_left
+      simp only [g, coprod.inl_desc_assoc, coprod.inr_desc_assoc, Category.id_comp,
+        coprod.inl_desc, coprod.inr_desc] at h₁ h₂
+      exact congrArg SSet.yonedaEquiv (h₁.symm.trans h₂)
+    have h : (monomorphisms SSet.{u}).rlp p := by
+      rw [SSet.rlp_monomorphisms]
+      exact fun _ _ i hi ↦ hp i (Or.inl hi)
+    have := h p (monomorphisms.infer_property _)
+    have sq : CommSq (𝟙 X) p p (𝟙 Y) := ⟨by simp⟩
+    exact ⟨sq.lift, sq.fac_left, sq.fac_right⟩
+  · intro (hp : IsIso p) A B i _
+    infer_instance
+
+/-- The extra tests for injectivity still have finitely presentable domains. -/
+lemma isFinitelyPresentable_simplexIsoTests {X Y : SSet.{u}} {i : X ⟶ Y} (hi : simplexIsoTests i) :
+    IsFinitelyPresentable.{u} X := by
+  rw [simplexIsoTests, sup_iff] at hi
+  rcases hi with h | h
+  · obtain ⟨n⟩ := h
+    infer_instance
+  · obtain ⟨n⟩ := h
+    infer_instance
 
 /-- Finite boundary domains make countable cell attachment sufficient for the small
 object argument. -/

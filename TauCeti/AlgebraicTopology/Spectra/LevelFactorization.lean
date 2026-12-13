@@ -19,6 +19,9 @@ import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
 /-!
 # The level projective weak factorization systems of symmetric spectra
 
+The free-cell and level tests are defined for modules over any symmetric sequence monoid
+from an arbitrary lower degree. Cutoff zero at the sphere recovers all levels of spectra.
+
 A map of symmetric spectra is a *level fibration* when its underlying map of simplicial sets in
 every level is a Kan fibration, and a *level trivial fibration* when every level has the right
 lifting property against all monomorphisms. The *projective cofibrations* are the maps with the
@@ -88,115 +91,204 @@ open CategoryTheory MonoidalCategory MorphismProperty HomotopicalAlgebra Limits
 open SSet.modelCategoryQuillen
 open scoped Simplicial
 
+open scoped DayFunctor
+
+namespace TauCeti.SymmetricSequence
+
+open PointedSSet
+
+/-- Test the class `W` on the simplicial sets in all levels starting at `d`.
+The cutoff `1` is the positive level test. -/
+def levelsFrom (R : SymmetricSequence.{0}) [MonObj R] (d : ℕ) (W : MorphismProperty SSet.{0}) :
+    MorphismProperty (Mod SymmetricSequence.{0} R) :=
+  ⨅ n : Set.Ici d, W.inverseImage (moduleLevel R n.val ⋙ forgetBasepoint)
+
+/-- The free cells over `R` starting at `d`. -/
+def cellsFrom (R : SymmetricSequence.{0}) [MonObj R] (d : ℕ) (T : MorphismProperty SSet.{0}) :
+    MorphismProperty (Mod SymmetricSequence.{0} R) :=
+  ⨆ n : Set.Ici d, T.strictMap (addBasepoint ⋙ free n.val ⋙ freeMod R)
+
+variable {R : SymmetricSequence.{0}} [MonObj R]
+
+/-- Evaluation criterion for the level tests. -/
+@[simp]
+lemma levelsFrom_iff {d : ℕ} {W : MorphismProperty SSet.{0}}
+    {X Y : Mod SymmetricSequence.{0} R} (f : X ⟶ Y) :
+    levelsFrom R d W f ↔ ∀ n : ℕ, d ≤ n → W (forgetBasepoint.map ((moduleLevel R n).map f)) := by
+  simp [levelsFrom]
+
+/-- Raising the cutoff weakens the level test. -/
+lemma levelsFrom_mono (W : MorphismProperty SSet.{0}) {d e : ℕ} (h : d ≤ e) :
+    levelsFrom R d W ≤ levelsFrom R e W :=
+  fun _ _ f hf ↦ (levelsFrom_iff f).2 fun n hn ↦ (levelsFrom_iff _).1 hf n (h.trans hn)
+
+instance (d : ℕ) (W : MorphismProperty SSet.{0}) [W.RespectsIso] :
+    (levelsFrom R d W).RespectsIso := by
+  rw [levelsFrom]
+  infer_instance
+
+instance (d : ℕ) (W : MorphismProperty SSet.{0}) [W.IsMultiplicative] :
+    (levelsFrom R d W).IsMultiplicative := by
+  rw [levelsFrom]
+  infer_instance
+
+instance (d : ℕ) (W : MorphismProperty SSet.{0}) [W.HasTwoOutOfThreeProperty] :
+    (levelsFrom R d W).HasTwoOutOfThreeProperty where
+  comp_mem f g hf hg := by
+    simp only [levelsFrom, iInf_iff] at hf hg ⊢
+    exact fun n ↦ (W.inverseImage _).comp_mem f g (hf n) (hg n)
+  of_postcomp f g hg hfg := by
+    simp only [levelsFrom, iInf_iff] at hg hfg ⊢
+    exact fun n ↦ (W.inverseImage _).of_postcomp f g (hg n) (hfg n)
+  of_precomp f g hf hfg := by
+    simp only [levelsFrom, iInf_iff] at hf hfg ⊢
+    exact fun n ↦ (W.inverseImage _).of_precomp f g (hf n) (hfg n)
+
+instance (d : ℕ) (W : MorphismProperty SSet.{0}) [W.IsStableUnderRetracts] :
+    (levelsFrom R d W).IsStableUnderRetracts where
+  of_retract h hg := by
+    simp only [levelsFrom, iInf_iff] at hg ⊢
+    exact fun n ↦ (W.inverseImage _).of_retract h (hg n)
+
+/-- A generating cell from degree `d` is free on a generator in some degree `n ≥ d`. -/
+lemma cellsFrom_iff {T : MorphismProperty SSet.{0}} {d : ℕ}
+    {X Y : Mod SymmetricSequence.{0} R} (f : X ⟶ Y) :
+    cellsFrom R d T f ↔ ∃ n : ℕ, d ≤ n ∧ T.strictMap (addBasepoint ⋙ free n ⋙ freeMod R) f := by
+  simp [cellsFrom, Subtype.exists]
+
+/-- A free module cell generated in degree `n ≥ d` belongs to the cutoff family. -/
+lemma map_mem_cellsFrom {T : MorphismProperty SSet.{0}} {d n : ℕ} (hn : d ≤ n)
+    {A B : SSet.{0}} {i : A ⟶ B} (hi : T i) :
+    cellsFrom R d T ((freeMod R).map ((free n).map (addBasepoint.map i))) :=
+  (cellsFrom_iff _).2 ⟨n, hn, ⟨hi⟩⟩
+
+instance (d : ℕ) (T : MorphismProperty SSet.{0}) [IsSmall.{0} T] :
+    IsSmall.{0} (cellsFrom R d T) := by
+  rw [cellsFrom]
+  infer_instance
+
+/-- Right lifting against free cells is detected in the specified levels. -/
+lemma rlp_cellsFrom (R : SymmetricSequence.{0}) [MonObj R] (d : ℕ)
+    (T : MorphismProperty SSet.{0}) :
+    (cellsFrom R d T).rlp = levelsFrom R d T.rlp := by
+  rw [cellsFrom, levelsFrom, rlp_iSup]
+  refine iInf_congr fun n ↦ ?_
+  exact (addBasepointForgetAdjunction.comp
+    ((freeEvaluationAdjunction n.val).comp (freeModAdjunction R))).rlp_strictMap _
+
+section SmallObject
+
+attribute [local instance] Cardinal.fact_isRegular_aleph0 Cardinal.orderBotAleph0OrdToType
+
+/-- Countable cell attachments suffice when the generating domains are finitely presentable.
+This works for any symmetric sequence monoid, in particular all higher sphere monoids. -/
+theorem isCardinalForSmallObjectArgument_cellsFrom
+    (R : SymmetricSequence.{0}) [MonObj R] (d : ℕ) (T : MorphismProperty SSet.{0})
+    [IsSmall.{0} T] (hT : ∀ ⦃A B⦄ (i : A ⟶ B), T i → IsFinitelyPresentable.{0} A) :
+    IsCardinalForSmallObjectArgument (cellsFrom R d T) Cardinal.aleph0.{0} where
+  preservesColimit {A B X Y} i hi f hf := by
+    have : IsFinitelyPresentable.{0} A := by
+      obtain ⟨n, _, @⟨U, V, j, hj⟩⟩ := (cellsFrom_iff _).1 hi
+      have := hT j hj
+      exact isFinitelyPresentable_freeMod_obj_free_obj_addBasepoint R n U
+    infer_instance
+
+/-- Cutoff free cells on a small family with finitely presentable domains admit the
+small object argument. -/
+lemma hasSmallObjectArgument_cellsFrom (T : MorphismProperty SSet.{0}) [IsSmall.{0} T]
+    (hT : ∀ ⦃A B⦄ (i : A ⟶ B), T i → IsFinitelyPresentable.{0} A) (d : ℕ) :
+    HasSmallObjectArgument.{0} (cellsFrom R d T) :=
+  have := isCardinalForSmallObjectArgument_cellsFrom R d T hT
+  ⟨.aleph0, inferInstance, inferInstance, inferInstance⟩
+
+instance hasSmallObjectArgument_cellsFrom_simplexIsoTests (d : ℕ) :
+    HasSmallObjectArgument.{0} (cellsFrom R d simplexIsoTests) :=
+  hasSmallObjectArgument_cellsFrom _ (fun _ _ _ h ↦ isFinitelyPresentable_simplexIsoTests h) d
+
+instance hasSmallObjectArgument_cellsFrom_I (d : ℕ) :
+    HasSmallObjectArgument.{0} (cellsFrom R d I.{0}) :=
+  hasSmallObjectArgument_cellsFrom _ (by
+    rintro _ _ _ ⟨m⟩
+    infer_instance) d
+
+instance hasSmallObjectArgument_cellsFrom_J (d : ℕ) :
+    HasSmallObjectArgument.{0} (cellsFrom R d J.{0}) :=
+  hasSmallObjectArgument_cellsFrom _ (by
+    intro X Y i hi
+    rw [J, iSup_iff] at hi
+    obtain ⟨n, ⟨k⟩⟩ := hi
+    infer_instance) d
+
+end SmallObject
+
+/-! ### Level and positive level factorizations -/
+
+instance hasFunctorialFactorization_levelsFrom_rlp_monomorphisms (d : ℕ) :
+    HasFunctorialFactorization (levelsFrom R d (monomorphisms SSet.{0}).rlp).llp
+      (levelsFrom R d (monomorphisms SSet.{0}).rlp) := by
+  rw [SSet.rlp_monomorphisms, ← rlp_cellsFrom]
+  infer_instance
+
+instance hasFunctorialFactorization_levelsFrom_fibrations (d : ℕ) :
+    HasFunctorialFactorization (levelsFrom R d (fibrations SSet.{0})).llp
+      (levelsFrom R d (fibrations SSet.{0})) := by
+  rw [fibrations_eq, ← rlp_cellsFrom]
+  infer_instance
+
+instance isWeakFactorizationSystem_levelsFrom_rlp_monomorphisms (d : ℕ) :
+    IsWeakFactorizationSystem (levelsFrom R d (monomorphisms SSet.{0}).rlp).llp
+      (levelsFrom R d (monomorphisms SSet.{0}).rlp) where
+  rlp := by rw [← rlp_cellsFrom, rlp_llp_rlp]
+  llp := rfl
+
+instance isWeakFactorizationSystem_levelsFrom_fibrations (d : ℕ) :
+    IsWeakFactorizationSystem (levelsFrom R d (fibrations SSet.{0})).llp
+      (levelsFrom R d (fibrations SSet.{0})) where
+  rlp := by rw [fibrations_eq, ← rlp_cellsFrom, rlp_llp_rlp]
+  llp := rfl
+
+end TauCeti.SymmetricSequence
+
 namespace TauCeti.SymmetricSpectrum
 
 open PointedSSet
 
 /-- The maps of symmetric spectra whose underlying map of simplicial sets lies in `W` in every
 level. -/
-def levelwise (W : MorphismProperty SSet.{0}) : MorphismProperty SymmetricSpectrum :=
-  ⨅ n, W.inverseImage (evaluation n ⋙ forgetBasepoint)
+abbrev levelwise (W : MorphismProperty SSet.{0}) : MorphismProperty SymmetricSpectrum :=
+  SymmetricSequence.levelsFrom SymmetricSequence.sphere 0 W
 
 @[simp]
 lemma levelwise_iff (W : MorphismProperty SSet.{0}) {E E' : SymmetricSpectrum} (f : E ⟶ E') :
     levelwise W f ↔ ∀ n, W ((evaluation n).map f).right := by
-  simp [levelwise]
+  rw [levelwise, SymmetricSequence.levelsFrom_iff]
+  exact ⟨fun h n ↦ h n (Nat.zero_le n), fun h n _ ↦ h n⟩
 
 /-- `levelwise` is monotone in the class of maps of simplicial sets. -/
 lemma levelwise_monotone : Monotone levelwise :=
   fun _ _ h _ _ f hf ↦ (levelwise_iff _ f).2 fun n ↦ h _ ((levelwise_iff _ f).1 hf n)
 
-instance (W : MorphismProperty SSet.{0}) [W.RespectsIso] : (levelwise W).RespectsIso := by
-  rw [levelwise]
-  infer_instance
-
-instance (W : MorphismProperty SSet.{0}) [W.IsMultiplicative] :
-    (levelwise W).IsMultiplicative := by
-  rw [levelwise]
-  infer_instance
-
-instance (W : MorphismProperty SSet.{0}) [W.HasTwoOutOfThreeProperty] :
-    (levelwise W).HasTwoOutOfThreeProperty where
-  comp_mem f g hf hg := by
-    simp only [levelwise, iInf_iff] at hf hg ⊢
-    exact fun n ↦ (W.inverseImage _).comp_mem f g (hf n) (hg n)
-  of_postcomp f g hg hfg := by
-    simp only [levelwise, iInf_iff] at hg hfg ⊢
-    exact fun n ↦ (W.inverseImage _).of_postcomp f g (hg n) (hfg n)
-  of_precomp f g hf hfg := by
-    simp only [levelwise, iInf_iff] at hf hfg ⊢
-    exact fun n ↦ (W.inverseImage _).of_precomp f g (hf n) (hfg n)
-
-instance (W : MorphismProperty SSet.{0}) [W.IsStableUnderRetracts] :
-    (levelwise W).IsStableUnderRetracts where
-  of_retract h hg := by
-    simp only [levelwise, iInf_iff] at hg ⊢
-    exact fun n ↦ (W.inverseImage _).of_retract h (hg n)
-
 /-- The free cells `F_n (i₊) : F_n (A₊) ⟶ F_n (B₊)` on the maps `i : A ⟶ B` of `T`, in all
 levels `n`. -/
-def freeCells (T : MorphismProperty SSet.{0}) : MorphismProperty SymmetricSpectrum :=
-  ⨆ n, T.strictMap (addBasepoint ⋙ free n)
+abbrev freeCells (T : MorphismProperty SSet.{0}) : MorphismProperty SymmetricSpectrum :=
+  SymmetricSequence.cellsFrom SymmetricSequence.sphere 0 T
 
 /-- A map is a free cell on `T` exactly when it is the image of a map of `T` under
 `K ↦ F_n (K₊)` for some level `n`. -/
 lemma freeCells_iff {T : MorphismProperty SSet.{0}} {E E' : SymmetricSpectrum} (f : E ⟶ E') :
     freeCells T f ↔ ∃ n, T.strictMap (addBasepoint ⋙ free n) f := by
-  simp only [freeCells, iSup_iff]
+  rw [freeCells, SymmetricSequence.cellsFrom_iff]
+  simp only [Nat.zero_le, true_and, free]
 
 /-- The free cell `F_n (i₊)` on a map `i` of `T`. -/
 lemma map_mem_freeCells {T : MorphismProperty SSet.{0}} {A B : SSet.{0}} {i : A ⟶ B} (hi : T i)
     (n : ℕ) : freeCells T ((free n).map (addBasepoint.map i)) :=
-  (freeCells_iff _).2 ⟨n, ⟨hi⟩⟩
+  SymmetricSequence.map_mem_cellsFrom (Nat.zero_le n) hi
 
 /-- A map has the right lifting property against the free cells on `T` exactly when the
 underlying map of each of its levels has the right lifting property against `T`. -/
-lemma rlp_freeCells (T : MorphismProperty SSet.{0}) : (freeCells T).rlp = levelwise T.rlp := by
-  simp only [freeCells, rlp_iSup, levelwise, (freeAddBasepointAdjunction _).rlp_strictMap]
-
-instance (T : MorphismProperty SSet.{0}) [IsSmall.{0} T] : IsSmall.{0} (freeCells T) := by
-  dsimp only [freeCells]
-  infer_instance
-
-section SmallObject
-
-attribute [local instance] Cardinal.fact_isRegular_aleph0
-  Cardinal.orderBotAleph0OrdToType
-
-/-- Free cells on maps with finitely presentable domains admit the small object argument with
-countable cell attachments. -/
-lemma isCardinalForSmallObjectArgument_freeCells (T : MorphismProperty SSet.{0}) [IsSmall.{0} T]
-    (hT : ∀ ⦃A B : SSet.{0}⦄ (i : A ⟶ B), T i → IsFinitelyPresentable.{0} A) :
-    IsCardinalForSmallObjectArgument (freeCells T) Cardinal.aleph0.{0} where
-  preservesColimit {A B X Y} i hi f hf := by
-    have : IsFinitelyPresentable.{0} A := by
-      obtain ⟨n, ⟨hT'⟩⟩ := (freeCells_iff _).1 hi
-      have := hT _ hT'
-      exact isFinitelyPresentable_free_obj_addBasepoint n _
-    infer_instance
-
-/-- Free cells on maps with finitely presentable domains admit the small object argument. -/
-lemma hasSmallObjectArgument_freeCells (T : MorphismProperty SSet.{0}) [IsSmall.{0} T]
-    (hT : ∀ ⦃A B : SSet.{0}⦄ (i : A ⟶ B), T i → IsFinitelyPresentable.{0} A) :
-    HasSmallObjectArgument.{0} (freeCells T) :=
-  have := isCardinalForSmallObjectArgument_freeCells T hT
-  ⟨.aleph0, inferInstance, inferInstance, inferInstance⟩
-
-/-- The free cells on the boundary inclusions admit the small object argument. -/
-instance hasSmallObjectArgument_freeCells_I : HasSmallObjectArgument.{0} (freeCells I.{0}) :=
-  hasSmallObjectArgument_freeCells _ (by
-    rintro _ _ _ ⟨n⟩
-    infer_instance)
-
-/-- The free cells on the horn inclusions admit the small object argument. -/
-instance hasSmallObjectArgument_freeCells_J : HasSmallObjectArgument.{0} (freeCells J.{0}) :=
-  hasSmallObjectArgument_freeCells _ (by
-    intro A B i hi
-    simp only [J, iSup_iff] at hi
-    obtain ⟨n, ⟨i⟩⟩ := hi
-    infer_instance)
-
-end SmallObject
+lemma rlp_freeCells (T : MorphismProperty SSet.{0}) : (freeCells T).rlp = levelwise T.rlp :=
+  SymmetricSequence.rlp_cellsFrom SymmetricSequence.sphere 0 T
 
 /-- Level fibrations: the maps whose underlying map in every level is a Kan fibration. -/
 def levelFibrations : MorphismProperty SymmetricSpectrum :=
@@ -326,29 +418,25 @@ lemma llp_levelFibrations_eq_retracts_transfiniteCompositions :
 /-- Every map of symmetric spectra factors functorially as a projective cofibration followed by
 a level trivial fibration. -/
 instance hasFunctorialFactorization_projectiveCofibrations :
-    HasFunctorialFactorization projectiveCofibrations levelTrivialFibrations := by
-  rw [← llp_rlp_freeCells_I, ← rlp_freeCells_I]
-  infer_instance
+    HasFunctorialFactorization projectiveCofibrations levelTrivialFibrations :=
+  SymmetricSequence.hasFunctorialFactorization_levelsFrom_rlp_monomorphisms 0
 
 /-- Projective cofibrations and level trivial fibrations form a weak factorization system. -/
 instance isWeakFactorizationSystem_projectiveCofibrations :
-    IsWeakFactorizationSystem projectiveCofibrations levelTrivialFibrations where
-  rlp := by rw [← llp_rlp_freeCells_I, rlp_llp_rlp, rlp_freeCells_I]
-  llp := rfl
+    IsWeakFactorizationSystem projectiveCofibrations levelTrivialFibrations :=
+  SymmetricSequence.isWeakFactorizationSystem_levelsFrom_rlp_monomorphisms 0
 
 /-- Every map of symmetric spectra factors functorially as a map lifting against all level
 fibrations followed by a level fibration. -/
 instance hasFunctorialFactorization_levelFibrations :
-    HasFunctorialFactorization levelFibrations.llp levelFibrations := by
-  rw [← rlp_freeCells_J]
-  infer_instance
+    HasFunctorialFactorization levelFibrations.llp levelFibrations :=
+  SymmetricSequence.hasFunctorialFactorization_levelsFrom_fibrations 0
 
 /-- The maps lifting against level fibrations and the level fibrations form a weak factorization
 system. -/
 instance isWeakFactorizationSystem_levelFibrations :
-    IsWeakFactorizationSystem levelFibrations.llp levelFibrations where
-  rlp := by rw [← rlp_freeCells_J, rlp_llp_rlp]
-  llp := rfl
+    IsWeakFactorizationSystem levelFibrations.llp levelFibrations :=
+  SymmetricSequence.isWeakFactorizationSystem_levelsFrom_fibrations 0
 
 /-- Level trivial fibrations are level fibrations. -/
 lemma levelTrivialFibrations_le_levelFibrations : levelTrivialFibrations ≤ levelFibrations := by
