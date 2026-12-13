@@ -72,12 +72,10 @@ theorem isAdmissibleDirection_iff_of_quotientGroup_mk_eq
   have hshift (k : ℤ) (i j : ι) (α β : K) :
       ((q ^ m * c₂ : Kˣ) : K) ^ (μ j - μ i) * α = (q : K) ^ k * β ↔
         (c₂ : K) ^ (μ j - μ i) * α = (q : K) ^ (k - m * (μ j - μ i)) * β := by
-    have hqpow : ((q : K) ^ m) ^ (μ j - μ i) ≠ 0 :=
-      zpow_ne_zero _ (zpow_ne_zero _ (Units.ne_zero q))
-    simp only [Units.val_mul, Units.val_zpow_eq_zpow_val, mul_zpow, _root_.zpow_mul,
+    have hqpow : (q : K) ^ (m * (μ j - μ i)) ≠ 0 := zpow_ne_zero _ (Units.ne_zero q)
+    simp only [Units.val_mul, Units.val_zpow_eq_zpow_val, mul_zpow, ← _root_.zpow_mul,
       zpow_sub₀ (Units.ne_zero q)]
-    rw [mul_comm (((q : K) ^ m) ^ (μ j - μ i)), mul_right_comm _ _ α,
-      div_mul_eq_mul_div, ← eq_div_iff hqpow]
+    field_simp [hqpow]
   simp only [isAdmissibleDirection_iff, ne_eq]
   exact ⟨fun h i j hij α hα β hβ k heq ↦
       h i j hij α hα β hβ _ ((hshift (k + m * (μ j - μ i)) i j α β).mpr (by
@@ -92,9 +90,7 @@ theorem IsAdmissibleDirection.nonresonant [∀ i, Fintype (r i)] [∀ i, Decidab
     (hc : IsAdmissibleDirection q μ C c) {i j : ι} (hij : μ i < μ j) :
     ∀ α ∈ spectrum K ((c : K) ^ (μ j - μ i) • C i), ∀ β ∈ spectrum K (C j), ∀ k : ℤ,
       (q : K) ^ k * β ≠ α := by
-  have hsmul : (c : K) ^ (μ j - μ i) • C i = (c ^ (μ j - μ i) : Kˣ) • C i := by
-    simp [Units.smul_def]
-  rw [hsmul, spectrum.unit_smul_eq_smul]
+  rw [← Units.val_zpow_eq_zpow_val, ← Units.smul_def, spectrum.unit_smul_eq_smul]
   rintro _ ⟨α, hα, rfl⟩ β hβ k heq
   simp only [Units.val_zpow_eq_zpow_val, smul_eq_mul] at heq
   exact hc i j hij α hα β hβ k heq.symm
@@ -109,17 +105,12 @@ theorem isAdmissibleDirection_iff_forall_bijective_neg_sylvesterMap
       ∀ i j, μ i < μ j → ∀ k : ℤ,
         Function.Bijective
           (-Matrix.sylvesterMap ((c : K) ^ (μ j - μ i) • C i) ((q : K) ^ k • C j)) := by
-  simp_rw [← Units.val_zpow_eq_zpow_val q, Matrix.bijective_neg_sylvesterMap_smul_iff]
-  have hsmul (i j : ι) : (c : K) ^ (μ j - μ i) • C i = (c ^ (μ j - μ i) : Kˣ) • C i := by
-    simp [Units.smul_def]
-  simp_rw [hsmul, spectrum.unit_smul_eq_smul]
-  constructor
-  · intro hc i j hij k _ ⟨α, hα, hαeq⟩ β hβ heq
-    rw [← hαeq] at heq
-    simp only [Units.val_zpow_eq_zpow_val, smul_eq_mul] at heq
-    exact hc i j hij α hα β hβ k heq.symm
-  · intro h i j hij α hα β hβ k heq
-    exact h i j hij k _ ⟨α, hα, rfl⟩ β hβ (by simpa [Units.smul_def] using heq.symm)
+  simp_rw [← Units.val_zpow_eq_zpow_val q, Matrix.bijective_neg_sylvesterMap_smul_iff,
+    Units.val_zpow_eq_zpow_val]
+  refine ⟨fun hc i j hij k α hα β hβ ↦ hc.nonresonant hij α hα β hβ k,
+    fun h i j hij α hα β hβ k heq ↦ h i j hij k _ ?_ β hβ heq.symm⟩
+  rw [← Units.val_zpow_eq_zpow_val, ← Units.smul_def, spectrum.unit_smul_eq_smul]
+  exact ⟨α, hα, by simp⟩
 
 /-- The set of non-admissible directions in the quotient `Kˣ / q^ℤ` (the elliptic quotient when
 `K = ℂ` and `0 < ‖q‖ < 1`). -/
@@ -216,6 +207,11 @@ theorem mem_admissibleDomain_iff (q c z : 𝕜) :
     z ∈ admissibleDomain q c ↔ z ≠ 0 ∧ multTheta q (z / c) ≠ 0 :=
   Iff.rfl
 
+/-- Every point of `admissibleDomain q c` avoids the zeros of `z ↦ Θ_q(z / c)`. -/
+theorem multTheta_div_ne_zero_of_mem_admissibleDomain {q c z : 𝕜}
+    (hz : z ∈ admissibleDomain q c) : multTheta q (z / c) ≠ 0 :=
+  ((mem_admissibleDomain_iff q c z).mp hz).2
+
 /-- Multiplication by `q` preserves `admissibleDomain q c` whenever `q ≠ 0` and `c ≠ 0`. -/
 @[simp high]
 theorem mul_mem_admissibleDomain_iff {q c z : 𝕜} (hq₀ : q ≠ 0) (hc : c ≠ 0) :
@@ -236,10 +232,8 @@ theorem admissibleDomain_eq_of_quotientGroup_mk_eq {q : 𝕜ˣ} {c₁ c₂ : �
   ext z
   simp only [mem_admissibleDomain_iff, and_congr_right_iff]
   intro hz
-  have hdiv : z / ((q ^ m * c₁ : 𝕜ˣ) : 𝕜) = (q : 𝕜) ^ (-m) * (z / (c₁ : 𝕜)) := by
-    simp only [Units.val_mul, Units.val_zpow_eq_zpow_val, _root_.zpow_neg]
-    field_simp [Units.ne_zero c₁, zpow_ne_zero m (Units.ne_zero q)]
-  rw [hdiv, multTheta_zpow_mul (Units.ne_zero q) (div_ne_zero hz (Units.ne_zero c₁)) (-m),
+  rw [Units.val_mul, Units.val_zpow_eq_zpow_val,
+    multTheta_div_zpow_mul (Units.ne_zero q) (Units.ne_zero c₁) hz m,
     mul_ne_zero_iff, mul_ne_zero_iff]
   simp [zpow_ne_zero _ (Units.ne_zero q), zpow_ne_zero m (div_ne_zero hz (Units.ne_zero c₁))]
 

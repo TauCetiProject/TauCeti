@@ -120,7 +120,8 @@ private theorem eqOn_div_of_eqOn_pow_mul {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ
       (admissibleDomain (q : ℂ) (c : ℂ)) :=
   fun _ hz ↦ by
     dsimp only
-    rw [← hXe hz, mul_div_cancel_left₀ _ (pow_ne_zero _ ((mem_admissibleDomain_iff _ _ _).mp hz).2)]
+    rw [← hXe hz, mul_div_cancel_left₀ _
+      (pow_ne_zero _ (multTheta_div_ne_zero_of_mem_admissibleDomain hz))]
 
 /-- For contracting `q`, every entry of a pole-bounded matrix function is meromorphic on `ℂˣ`. -/
 theorem HasSlopePoleBound.meromorphicOn {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {μ : m → ℤ} {c : ℂˣ}
@@ -178,11 +179,8 @@ theorem HasSlopePoleBound.le_meromorphicOrderAt {q : ℂˣ} (hq : ‖(q : ℂ)�
   have hdiv : meromorphicOrderAt (fun z ↦ X z / multTheta (q : ℂ) (z / c) ^ d) z₀ =
       meromorphicOrderAt X z₀ - meromorphicOrderAt (fun z ↦ multTheta (q : ℂ) (z / c) ^ d) z₀ :=
     meromorphicOrderAt_div hXana.meromorphicAt (hθana.pow d).meromorphicAt
-  have hpow : meromorphicOrderAt (fun z ↦ multTheta (q : ℂ) (z / c) ^ d) z₀ =
-      (d : WithTop ℤ) * meromorphicOrderAt (fun z ↦ multTheta (q : ℂ) (z / c)) z₀ :=
-    meromorphicOrderAt_pow hθana.meromorphicAt
-  rw [meromorphicOrderAt_congr hev, hdiv, hpow,
-    meromorphicOrderAt_multTheta_div hq (Units.ne_zero c) hz₀]
+  rw [meromorphicOrderAt_congr hev, hdiv,
+    meromorphicOrderAt_multTheta_div_pow hq (Units.ne_zero c) hz₀ d]
   have hX0 : (0 : WithTop ℤ) ≤ meromorphicOrderAt X z₀ := hXana.meromorphicOrderAt_nonneg
   induction hX : meromorphicOrderAt X z₀ using WithTop.recTopCoe with
   | top => split_ifs <;> simp
@@ -190,8 +188,8 @@ theorem HasSlopePoleBound.le_meromorphicOrderAt {q : ℂˣ} (hq : ‖(q : ℂ)�
     rw [hX] at hX0
     have hn : 0 ≤ n := WithTop.coe_le_coe.mp hX0
     split_ifs
-    · rw [← WithTop.coe_natCast, hdz]; norm_cast; omega
-    · rw [← WithTop.coe_natCast, hdz]; norm_cast; omega
+    · rw [hdz]; norm_cast; omega
+    · norm_cast; omega
 
 /-- For contracting `q`, a function `F` that is block upper-unitriangular on `admissibleDomain q c`,
 entrywise meromorphic on `ℂˣ`, analytic on `admissibleDomain q c`, and of meromorphic order at
@@ -219,17 +217,14 @@ theorem hasSlopePoleBound_of_meromorphicOn {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1
           meromorphicOrderAt (fun z ↦ multTheta (q : ℂ) (z / c) ^ d) z₀ +
             meromorphicOrderAt (fun z ↦ F z i j) z₀ :=
         meromorphicOrderAt_mul (hθm.pow d) (h2 i j z₀ hz₀)
-      have hpow : meromorphicOrderAt (fun z ↦ multTheta (q : ℂ) (z / c) ^ d) z₀ =
-          (d : ℤ) * meromorphicOrderAt (fun z ↦ multTheta (q : ℂ) (z / c)) z₀ :=
-        meromorphicOrderAt_pow hθm
-      rw [hmul, hpow, meromorphicOrderAt_multTheta_div hq (Units.ne_zero c) hz₀]
+      rw [hmul, meromorphicOrderAt_multTheta_div_pow hq (Units.ne_zero c) hz₀ d]
       by_cases hθ0 : ∃ k : ℤ, z₀ / (c : ℂ) = -((q : ℂ) ^ k)
       · simp only [hθ0, ↓reduceIte]
         have hsum := add_le_add_left (h4 i j hij z₀ hz₀) ((μ j - μ i : ℤ) : WithTop ℤ)
         have hzero : (-((μ j - μ i : ℤ) : WithTop ℤ) + ((μ j - μ i : ℤ) : WithTop ℤ)) = 0 := by
           norm_cast; ring
         rw [hzero] at hsum
-        simpa [← WithTop.coe_natCast, ← WithTop.coe_mul, hdz, mul_one, add_comm] using hsum
+        simpa [hdz, add_comm] using hsum
       · have hz_adm : z₀ ∈ admissibleDomain (q : ℂ) (c : ℂ) :=
           (mem_admissibleDomain_iff _ _ _).mpr ⟨hz₀, multTheta_ne_zero hq (not_exists.mp hθ0)⟩
         simpa [hθ0] using (h3 i j z₀ hz_adm).meromorphicOrderAt_nonneg
@@ -267,8 +262,8 @@ private theorem HasSlopePoleBound.exists_blockUnitriangular_differentiableOn [Fi
       (∀ z, (H z).BlockUnitriangular μ) ∧
       (∀ i j, DifferentiableOn ℂ (fun z ↦ H z i j) {0}ᶜ) ∧
       ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ),
-        H z = diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ (-μ i)) * F z *
-          diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ μ i) := by
+        diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ μ i) * H z =
+          F z * diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ μ i) := by
   classical
   choose X hXd hXe using fun i j (hij : μ i < μ j) ↦ hF.2 i j hij
   let H (z : ℂ) : Matrix m m ℂ :=
@@ -281,33 +276,37 @@ private theorem HasSlopePoleBound.exists_blockUnitriangular_differentiableOn [Fi
     · simp [H, hij, differentiableOn_const]
   · ext i j
     simp only [H, Matrix.of_apply, Matrix.diagonal_mul, Matrix.mul_diagonal]
-    have hθ : multTheta (q : ℂ) (z / c) ≠ 0 := ((mem_admissibleDomain_iff _ _ _).mp hz).2
+    have hθ : multTheta (q : ℂ) (z / c) ≠ 0 := multTheta_div_ne_zero_of_mem_admissibleDomain hz
     rcases lt_or_ge (μ i) (μ j) with hij | hij
     · have hXe' := hXe i j hij hz
       dsimp only at hXe'
       simp only [hij, ↓reduceDIte]
-      rw [← hXe', mul_right_comm, ← zpow_add₀ hθ, ← zpow_natCast]
+      rw [← hXe', ← mul_assoc, ← zpow_natCast, ← zpow_add₀ hθ, mul_comm]
       congr 2
       omega
     · simp only [hij.not_gt, ↓reduceDIte]
       rw [blockUnitriangular_iff_forall_le.mp (hF.1 z hz) i j hij]
       by_cases heq : i = j
-      · subst heq; simp [_root_.zpow_neg, inv_mul_cancel₀ (zpow_ne_zero _ hθ)]
+      · subst heq; exact mul_comm _ _
       · simp [Matrix.one_apply_ne heq]
 
-private theorem hasSlopePoleBound_of_exists_conj_diagonal [Fintype m]
+private theorem hasSlopePoleBound_of_diagonal_mul_eq [Fintype m]
     {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {F H : ℂ → Matrix m m ℂ}
     (hF : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), (F z).BlockUnitriangular μ)
     (hHdiff : ∀ i j, DifferentiableOn ℂ (fun z ↦ H z i j) {0}ᶜ)
     (hHeq : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ),
-      H z = diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ (-μ i)) * F z *
-        diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ μ i)) :
+      diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ μ i) * H z =
+        F z * diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ μ i)) :
     HasSlopePoleBound q μ c F := by
   refine ⟨hF, fun i j hij ↦ ⟨fun z ↦ H z i j, hHdiff i j, fun z hz ↦ ?_⟩⟩
   dsimp only
-  have hθ : multTheta (q : ℂ) (z / c) ≠ 0 := ((mem_admissibleDomain_iff _ _ _).mp hz).2
-  rw [hHeq z hz, Matrix.mul_diagonal, Matrix.diagonal_mul, mul_right_comm,
-    ← zpow_add₀ hθ, ← zpow_natCast]
+  have hθ : multTheta (q : ℂ) (z / c) ≠ 0 := multTheta_div_ne_zero_of_mem_admissibleDomain hz
+  have hij_eq : multTheta (q : ℂ) (z / c) ^ μ i * H z i j =
+      F z i j * multTheta (q : ℂ) (z / c) ^ μ j := by
+    simpa [Matrix.diagonal_mul, Matrix.mul_diagonal] using
+      congrArg (fun M : Matrix m m ℂ ↦ M i j) (hHeq z hz)
+  refine mul_left_cancel₀ (zpow_ne_zero (μ i) hθ) ?_
+  rw [hij_eq, ← mul_assoc, ← zpow_natCast, ← zpow_add₀ hθ, mul_comm]
   congr 2
   omega
 
@@ -318,18 +317,13 @@ theorem HasSlopePoleBound.mul [Fintype m]
     HasSlopePoleBound q μ c (fun z ↦ F z * G z) := by
   obtain ⟨HF, _, hHFdiff, hHFeq⟩ := hF.exists_blockUnitriangular_differentiableOn
   obtain ⟨HG, _, hHGdiff, hHGeq⟩ := hG.exists_blockUnitriangular_differentiableOn
-  refine hasSlopePoleBound_of_exists_conj_diagonal (H := fun z ↦ HF z * HG z)
+  refine hasSlopePoleBound_of_diagonal_mul_eq (H := fun z ↦ HF z * HG z)
     (fun z hz ↦ (hF.1 z hz).mul (hG.1 z hz)) (fun i j z hz ↦ ?_) (fun z hz ↦ ?_)
   · exact (AnalyticAt.matrix_mul_apply
       (fun a b ↦ hHFdiff a b |>.analyticOnNhd isOpen_compl_singleton z hz)
       (fun a b ↦ hHGdiff a b |>.analyticOnNhd isOpen_compl_singleton z hz) i j).differentiableAt
       |>.differentiableWithinAt
-  · have hθ : multTheta (q : ℂ) (z / c) ≠ 0 := ((mem_admissibleDomain_iff _ _ _).mp hz).2
-    simp only [hHFeq z hz, hHGeq z hz, Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc (diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ μ i))
-        (diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ (-μ i))),
-      Matrix.diagonal_mul_diagonal]
-    simp only [← zpow_add₀ hθ, add_neg_cancel, zpow_zero, Matrix.diagonal_one, Matrix.one_mul]
+  · rw [← Matrix.mul_assoc, hHFeq z hz, Matrix.mul_assoc, hHGeq z hz, ← Matrix.mul_assoc]
 
 /-- The pointwise inverse of a pole-bounded block upper-unitriangular matrix satisfies the same
 pole bound. -/
@@ -337,22 +331,21 @@ theorem HasSlopePoleBound.inv [Fintype m]
     {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {F : ℂ → Matrix m m ℂ} (hF : HasSlopePoleBound q μ c F) :
     HasSlopePoleBound q μ c (fun z ↦ (F z)⁻¹) := by
   obtain ⟨HF, hHFbu, hHFdiff, hHFeq⟩ := hF.exists_blockUnitriangular_differentiableOn
-  refine hasSlopePoleBound_of_exists_conj_diagonal (H := fun z ↦ (HF z)⁻¹)
+  refine hasSlopePoleBound_of_diagonal_mul_eq (H := fun z ↦ (HF z)⁻¹)
     (fun z hz ↦ (hF.1 z hz).inv) (fun i j z hz ↦ ?_) (fun z hz ↦ ?_)
   · have hdet : (HF z).det ≠ 0 := (hHFbu z).det_eq_one ▸ one_ne_zero
     exact (AnalyticAt.matrix_inv_apply
       (fun a b ↦ (hHFdiff a b).analyticOnNhd isOpen_compl_singleton z hz) hdet i j)
       |>.differentiableAt.differentiableWithinAt
-  · refine Matrix.inv_eq_right_inv ?_
-    have hθ : multTheta (q : ℂ) (z / c) ≠ 0 := ((mem_admissibleDomain_iff _ _ _).mp hz).2
-    simp only [hHFeq z hz, Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc (diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ μ i))
-        (diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ (-μ i))),
-      Matrix.diagonal_mul_diagonal]
-    simp only [← zpow_add₀ hθ, add_neg_cancel, zpow_zero, Matrix.diagonal_one, Matrix.one_mul]
-    rw [← Matrix.mul_assoc (F z) (F z)⁻¹, mul_nonsing_inv (F z) (hF.1 z hz).isUnit_det,
-      Matrix.one_mul, Matrix.diagonal_mul_diagonal]
-    simp [inv_mul_cancel₀ (zpow_ne_zero _ hθ)]
+  · calc
+      diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ μ i) * (HF z)⁻¹
+        = (F z)⁻¹ * F z * diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ μ i) * (HF z)⁻¹ := by
+            rw [nonsing_inv_mul _ (hF.1 z hz).isUnit_det, Matrix.one_mul]
+      _ = (F z)⁻¹ * (diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ μ i) * HF z) * (HF z)⁻¹ := by
+            rw [Matrix.mul_assoc (F z)⁻¹, ← hHFeq z hz]
+      _ = (F z)⁻¹ * diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ μ i) := by
+            rw [Matrix.mul_assoc, Matrix.mul_assoc, mul_nonsing_inv _ (hHFbu z).isUnit_det,
+              Matrix.mul_one]
 
 private theorem HasSlopePoleBound.of_quotientGroup_mk_eq
     {q : ℂˣ} {μ : m → ℤ} {c₁ c₂ : ℂˣ}
@@ -362,7 +355,7 @@ private theorem HasSlopePoleBound.of_quotientGroup_mk_eq
   have hadm : admissibleDomain (q : ℂ) (c₁ : ℂ) = admissibleDomain (q : ℂ) (c₂ : ℂ) :=
     admissibleDomain_eq_of_quotientGroup_mk_eq hmk
   obtain ⟨k, rfl⟩ := QuotientGroup.mk_eq_mk_zpowers_iff.mp hmk.symm
-  let φ : ℂ → ℂ := fun z ↦ (q : ℂ) ^ (-((-k) * (-k - 1) / 2)) * (z / c₁) ^ k
+  let φ : ℂ → ℂ := fun z ↦ (q : ℂ) ^ (-(k * (k + 1) / 2)) * (z / c₁) ^ k
   have hφ_diff : DifferentiableOn ℂ φ {0}ᶜ :=
     (DifferentiableOn.const_mul
       ((differentiableOn_id.div_const _).zpow (Or.inl fun _ hz ↦ div_ne_zero hz (Units.ne_zero c₁)))
@@ -372,13 +365,10 @@ private theorem HasSlopePoleBound.of_quotientGroup_mk_eq
   refine ⟨fun z ↦ φ z ^ (μ j - μ i).toNat * X z, (hφ_diff.pow _).mul hXd, fun z hz ↦ ?_⟩
   have hz₁ : z ∈ admissibleDomain (q : ℂ) (c₁ : ℂ) := hadm ▸ hz
   have hz₁' := (mem_admissibleDomain_iff _ _ _).mp hz₁
-  have hdiv : z / ((q ^ k * c₁ : ℂˣ) : ℂ) = (q : ℂ) ^ (-k) * (z / (c₁ : ℂ)) := by
-    simp only [Units.val_mul, Units.val_zpow_eq_zpow_val, _root_.zpow_neg]
-    field_simp [Units.ne_zero c₁, zpow_ne_zero k (Units.ne_zero q)]
   have hθ : multTheta (q : ℂ) (z / ((q ^ k * c₁ : ℂˣ) : ℂ)) =
       φ z * multTheta (q : ℂ) (z / (c₁ : ℂ)) := by
-    rw [hdiv, multTheta_zpow_mul (Units.ne_zero q) (div_ne_zero hz₁'.1 (Units.ne_zero c₁)) (-k),
-      neg_neg]
+    rw [Units.val_mul, Units.val_zpow_eq_zpow_val,
+      multTheta_div_zpow_mul (Units.ne_zero q) (Units.ne_zero c₁) hz₁'.1 k]
   have hXe' := hXe hz₁
   dsimp only at hXe' ⊢
   rw [hθ, mul_pow, mul_assoc, hXe']

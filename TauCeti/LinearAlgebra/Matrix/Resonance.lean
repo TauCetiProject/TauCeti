@@ -67,22 +67,16 @@ theorem bijective_neg_sylvesterMap_smul_iff [IsAlgClosed K] (c : Kˣ)
     (A : Matrix m m K) (B : Matrix n n K) :
     Function.Bijective (-sylvesterMap A ((c : K) • B)) ↔
       ∀ α ∈ spectrum K A, ∀ β ∈ spectrum K B, (c : K) * β ≠ α := by
-  have hneg : Function.Bijective (-sylvesterMap A ((c : K) • B)) ↔
-      Function.Bijective (sylvesterMap A ((c : K) • B)) :=
-    (Equiv.neg _).bijective.of_comp_iff' _
-  have hinj : Function.Injective (sylvesterMap A ((c : K) • B)) ↔
-      Function.Bijective (sylvesterMap A ((c : K) • B)) :=
-    ⟨fun h ↦ ⟨h, LinearMap.surjective_of_injective h⟩, Function.Bijective.injective⟩
-  rw [hneg, ← hinj, ← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  have hker : (∀ X : Matrix m n K, sylvesterMap A ((c : K) • B) X = 0 → X = 0) ↔
-      ¬ ∃ X : Matrix m n K, X ≠ 0 ∧ (c : K) • (X * B) = A * X := by
-    push Not
-    refine forall_congr' fun X ↦ ?_
-    rw [sylvesterMap_apply, Matrix.mul_smul, sub_eq_zero, eq_comm]
-    tauto
-  rw [hker, exists_ne_zero_smul_mul_eq_mul_iff c B A]
-  push Not
-  exact ⟨fun h α hα β hβ heq ↦ h β hβ (heq.symm ▸ hα), fun h β hβ hα ↦ h _ hα β hβ rfl⟩
+  rw [show ⇑(-sylvesterMap A ((c : K) • B)) =
+      ⇑(Equiv.neg _) ∘ ⇑(sylvesterMap A ((c : K) • B)) from rfl,
+    (Equiv.neg _).bijective.of_comp_iff', bijective_sylvesterMap_iff, ← Units.smul_def,
+    spectrum.unit_smul_eq_smul, Set.disjoint_left]
+  constructor
+  · intro h α hα β hβ heq
+    exact h hα (heq ▸ Set.smul_mem_smul_set (a := c) hβ)
+  · intro h α hα hmem
+    obtain ⟨β, hβ, heq⟩ := Set.mem_smul_set.mp hmem
+    exact h α hα β hβ (by simpa [Units.smul_def] using heq)
 
 /-- For an infinite-order dilation and an invertible source matrix, only finitely many
 integer powers of the dilation can take a source eigenvalue to a target eigenvalue. -/

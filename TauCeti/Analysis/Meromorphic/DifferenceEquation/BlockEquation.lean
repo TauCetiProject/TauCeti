@@ -58,6 +58,15 @@ private theorem matrixEndToCLM_apply {m n : Type*} [Fintype m] [Fintype n]
     matrixEndToCLM m n T X = (Matrix.ofLinearEquiv ℂ).symm (T (Matrix.of X)) :=
   rfl
 
+private theorem bijective_matrixEndToCLM_iff {m n : Type*} [Fintype m] [Fintype n]
+    (T : Matrix m n ℂ →ₗ[ℂ] Matrix m n ℂ) :
+    Function.Bijective (matrixEndToCLM m n T) ↔ Function.Bijective T := by
+  have hfun : (matrixEndToCLM m n T : (m → n → ℂ) → (m → n → ℂ)) =
+      (Matrix.ofLinearEquiv ℂ).symm ∘ T ∘ Matrix.ofLinearEquiv ℂ :=
+    funext (matrixEndToCLM_apply T)
+  rw [hfun, (Matrix.ofLinearEquiv ℂ).symm.bijective.of_comp_iff' _,
+    (Matrix.ofLinearEquiv ℂ).bijective.of_comp_iff]
+
 private noncomputable abbrev mulLeftCLM {m n : Type*} [Fintype m] [Fintype n]
     (A : Matrix m m ℂ) : (m → n → ℂ) →L[ℂ] (m → n → ℂ) :=
   matrixEndToCLM m n (mulLeftLinearMap n ℂ A)
@@ -77,19 +86,28 @@ private theorem blockCoeffCLM_eq {m n : Type*} [Fintype m] [Fintype n]
   ext X i j
   simp [blockCoeffCLM, mulRightCLM, mulLeftCLM, matrixEndToCLM_apply, Matrix.mul_smul, smul_eq_mul]
 
+private theorem isUnit_mulLeftCLM {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
+    {A : Matrix m m ℂ} (hA : IsUnit A) : IsUnit (mulLeftCLM (n := n) A) :=
+  (isUnit_iff_exists.mpr ⟨mulLeftLinearMap n ℂ (hA.unit⁻¹ : (Matrix m m ℂ)ˣ),
+    by ext X; simp only [mul_apply_eq_comp, mulLeftLinearMap_apply, ← Matrix.mul_assoc,
+      hA.mul_val_inv, Matrix.one_mul, one_apply_eq_self],
+    by ext X; simp only [mul_apply_eq_comp, mulLeftLinearMap_apply, ← Matrix.mul_assoc,
+      hA.val_inv_mul, Matrix.one_mul, one_apply_eq_self]⟩).map (matrixEndToCLM m n)
+
+private theorem isUnit_mulRightCLM {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+    {B : Matrix n n ℂ} (hB : IsUnit B) : IsUnit (mulRightCLM (m := m) B) :=
+  (isUnit_iff_exists.mpr ⟨mulRightLinearMap m ℂ (hB.unit⁻¹ : (Matrix n n ℂ)ˣ),
+    by ext X; simp only [mul_apply_eq_comp, mulRightLinearMap_apply, Matrix.mul_assoc,
+      hB.val_inv_mul, Matrix.mul_one, one_apply_eq_self],
+    by ext X; simp only [mul_apply_eq_comp, mulRightLinearMap_apply, Matrix.mul_assoc,
+      hB.mul_val_inv, Matrix.mul_one, one_apply_eq_self]⟩).map (matrixEndToCLM m n)
+
 private theorem bddAbove_norm_inverse_blockCoeffCLM_nat {m n : Type*} [Fintype m] [Fintype n]
     [DecidableEq m] {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {A : Matrix m m ℂ} (hA : IsUnit A)
     (B : Matrix n n ℂ) :
     BddAbove (Set.range fun k : ℕ ↦ ‖Ring.inverse (blockCoeffCLM q A B (k : ℤ))‖) := by
   let L := -(mulLeftCLM (n := n) A)
-  have hLM : IsUnit (mulLeftLinearMap n ℂ A) := by
-    refine ⟨⟨mulLeftLinearMap n ℂ A, mulLeftLinearMap n ℂ (hA.unit⁻¹ : (Matrix m m ℂ)ˣ), ?_, ?_⟩,
-      rfl⟩
-    · rw [Module.End.mul_eq_comp, ← mulLeftLinearMap_mul, hA.mul_val_inv, mulLeftLinearMap_one,
-        Module.End.one_eq_id]
-    · rw [Module.End.mul_eq_comp, ← mulLeftLinearMap_mul, hA.val_inv_mul, mulLeftLinearMap_one,
-        Module.End.one_eq_id]
-  have hL : IsUnit L := (hLM.map (matrixEndToCLM m n)).neg
+  have hL : IsUnit L := (isUnit_mulLeftCLM hA).neg
   have hpow : Tendsto (fun k : ℕ ↦ (q : ℂ) ^ k) atTop (𝓝 0) :=
     tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq
   have hL0 : ((0 : ℂ) • mulRightCLM (m := m) B - mulLeftCLM (n := n) A) = L := by
@@ -106,14 +124,7 @@ private theorem exists_norm_inverse_blockCoeffCLM_neg_le {m n : Type*} [Fintype 
     ∃ M : ℝ, 0 ≤ M ∧ ∀ j : ℕ,
       ‖Ring.inverse (blockCoeffCLM q A B (-(j : ℤ)))‖ ≤ M * ‖(q : ℂ)‖ ^ j := by
   let R := mulRightCLM (m := m) B
-  have hLM : IsUnit (mulRightLinearMap m ℂ B) := by
-    refine ⟨⟨mulRightLinearMap m ℂ B, mulRightLinearMap m ℂ (hB.unit⁻¹ : (Matrix n n ℂ)ˣ), ?_, ?_⟩,
-      rfl⟩
-    · rw [Module.End.mul_eq_comp, ← mulRightLinearMap_mul, hB.val_inv_mul, mulRightLinearMap_one,
-        Module.End.one_eq_id]
-    · rw [Module.End.mul_eq_comp, ← mulRightLinearMap_mul, hB.mul_val_inv, mulRightLinearMap_one,
-        Module.End.one_eq_id]
-  have hR : IsUnit R := hLM.map (matrixEndToCLM m n)
+  have hR : IsUnit R := isUnit_mulRightCLM hB
   let T (j : ℕ) := R - (q : ℂ) ^ j • mulLeftCLM (n := n) A
   have hpow : Tendsto (fun j : ℕ ↦ (q : ℂ) ^ j) atTop (𝓝 0) :=
     tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq
@@ -162,24 +173,25 @@ private theorem hasLaurentSeries_rescale_mul_sub_mul {m n : Type*} [Fintype m] [
   have hR := (hX.hasSum hqz).map (mulRightCLM (m := m) B) (mulRightCLM B).continuous
   have hL := (hX.hasSum hz').map (mulLeftCLM (n := n) A) (mulLeftCLM A).continuous
   refine (hR.sub hL).congr_fun fun k ↦ ?_
-  ext i j
-  simp only [Function.comp_apply, mul_zpow, sub_zero, map_smul, blockCoeffCLM_eq,
-    FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-    mulRightCLM, mulLeftCLM, matrixEndToCLM_apply, mulRightLinearMap_apply,
-    mulLeftLinearMap_apply]
-  dsimp [Matrix.ofLinearEquiv]
-  ring
+  simp [blockCoeffCLM_eq, mul_zpow, smul_sub, smul_smul, mul_comm ((q : ℂ) ^ k)]
 
 private theorem bijective_blockCoeffCLM {m n : Type*} [Fintype m] [Fintype n]
     [DecidableEq m] [DecidableEq n] (q : ℂˣ) (A : Matrix m m ℂ) (B : Matrix n n ℂ) (k : ℤ)
     (hspec : ∀ α ∈ spectrum ℂ A, ∀ β ∈ spectrum ℂ B, (q : ℂ) ^ k * β ≠ α) :
     Function.Bijective (blockCoeffCLM q A B k) := by
-  have hbijT : Function.Bijective (-Matrix.sylvesterMap A ((q : ℂ) ^ k • B)) := by
-    simpa only [Units.val_zpow_eq_zpow_val] using
-      (Matrix.bijective_neg_sylvesterMap_smul_iff (q ^ k) A B).mpr
-        (by simpa only [Units.val_zpow_eq_zpow_val] using hspec)
-  exact (Matrix.ofLinearEquiv ℂ).symm.bijective.comp
-    (hbijT.comp (Matrix.ofLinearEquiv ℂ).symm.symm.bijective)
+  rw [blockCoeffCLM, bijective_matrixEndToCLM_iff]
+  simpa only [Units.val_zpow_eq_zpow_val] using
+    (Matrix.bijective_neg_sylvesterMap_smul_iff (q ^ k) A B).mpr
+      (by simpa only [Units.val_zpow_eq_zpow_val] using hspec)
+
+private theorem hasLaurentSeriesOnAnnulus_of_differentiableOn_entries {m n : Type*}
+    [Fintype m] [Fintype n] {F : ℂ → (m → n → ℂ)}
+    (hF : ∀ a b, DifferentiableOn ℂ (fun z ↦ F z a b) {0}ᶜ) :
+    HasLaurentSeriesOnAnnulus F (circleLaurentCoeff F 0 1) 0 0 ⊤ := by
+  have hdiff : DifferentiableOn ℂ F (eball (0 : ℂ) ⊤ \ closedBall 0 0) := by
+    rw [eball_top, closedBall_zero, ← compl_eq_univ_sdiff]
+    exact differentiableOn_pi.mpr fun a ↦ differentiableOn_pi.mpr fun b ↦ hF a b
+  exact hdiff.hasLaurentSeriesOnAnnulus le_rfl zero_lt_one (by simp)
 
 end NormedOperator
 
@@ -196,11 +208,8 @@ theorem eqOn_of_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m
     Set.EqOn X₁ X₂ {0}ᶜ := by
   let Z : ℂ → (m → n → ℂ) := fun z i j ↦ X₁ z i j - X₂ z i j
   have hZ_mat (w : ℂ) : Matrix.of (Z w) = X₁ w - X₂ w := Matrix.ext fun _ _ ↦ rfl
-  have hZdiff : DifferentiableOn ℂ Z (eball (0 : ℂ) ⊤ \ closedBall 0 0) := by
-    rw [eball_top, closedBall_zero, ← compl_eq_univ_sdiff]
-    exact differentiableOn_pi.mpr fun a ↦ differentiableOn_pi.mpr fun b ↦
-      (hX₁ a b).sub (hX₂ a b)
-  have hZ := hZdiff.hasLaurentSeriesOnAnnulus le_rfl zero_lt_one (by simp)
+  have hZ := hasLaurentSeriesOnAnnulus_of_differentiableOn_entries (F := Z)
+    fun a b ↦ (hX₁ a b).sub (hX₂ a b)
   have hL := hasLaurentSeries_rescale_mul_sub_mul q A B Z (circleLaurentCoeff Z 0 1) hZ
   have hzero : HasLaurentSeriesOnAnnulus (fun _ ↦ (0 : m → n → ℂ)) (fun _ ↦ 0) 0 0 ⊤ :=
     hasLaurentSeriesOnAnnulus_of_hasSum fun _ _ ↦ by simp
@@ -234,10 +243,7 @@ theorem exists_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m]
       (∀ a b, DifferentiableOn ℂ (fun z ↦ X z a b) {0}ᶜ) ∧
       ∀ z ≠ 0, X (q * z) * B - A * X z = Y z := by
   let Yf : ℂ → (m → n → ℂ) := fun z i j ↦ Y z i j
-  have hY' : DifferentiableOn ℂ Yf (eball (0 : ℂ) ⊤ \ closedBall 0 0) := by
-    rw [eball_top, closedBall_zero, ← compl_eq_univ_sdiff]
-    exact differentiableOn_pi.mpr fun a ↦ differentiableOn_pi.mpr fun b ↦ hY a b
-  have hYL := hY'.hasLaurentSeriesOnAnnulus le_rfl zero_lt_one (by simp)
+  have hYL := hasLaurentSeriesOnAnnulus_of_differentiableOn_entries hY
   let y := circleLaurentCoeff Yf 0 1
   let x (k : ℤ) : (m → n → ℂ) := Ring.inverse (blockCoeffCLM q A B k) (y k)
   obtain ⟨M, _, hM⟩ := exists_bound_ringInverse_blockCoeffCLM (m := m) (n := n) hq hA hB

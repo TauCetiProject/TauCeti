@@ -187,6 +187,17 @@ theorem multTheta_mul_left {q z : 𝕜} (hq₀ : q ≠ 0) (hz : z ≠ 0) :
     multTheta q (q * z) = z⁻¹ * multTheta q z := by
   simpa using multTheta_zpow_mul hq₀ hz 1
 
+/-- Transformation law of `z ↦ Θ_q(z / c)` under shifting the parameter `c ↦ q^k c`:
+`Θ_q(z / (q^k c)) = q^{-k(k + 1)/2} (z / c)^k Θ_q(z / c)`. -/
+theorem multTheta_div_zpow_mul {q c z : 𝕜} (hq₀ : q ≠ 0) (hc : c ≠ 0) (hz : z ≠ 0) (k : ℤ) :
+    multTheta q (z / (q ^ k * c)) =
+      q ^ (-(k * (k + 1) / 2)) * (z / c) ^ k * multTheta q (z / c) := by
+  have hdiv : z / (q ^ k * c) = q ^ (-k) * (z / c) := by
+    rw [zpow_neg]
+    field_simp [hc, zpow_ne_zero k hq₀]
+  rw [hdiv, multTheta_zpow_mul hq₀ (div_ne_zero hz hc) (-k), neg_neg,
+    show (-k) * (-k - 1) = k * (k + 1) by ring]
+
 /-- Inversion law: `Θ_q(z⁻¹) = z⁻¹ Θ_q(z)` for `z ≠ 0`. -/
 theorem multTheta_inv {q z : 𝕜} (hz : z ≠ 0) :
     multTheta q z⁻¹ = z⁻¹ * multTheta q z := by
@@ -387,6 +398,18 @@ theorem meromorphicOrderAt_multTheta_div {q c z : ℂ} (hq : ‖q‖ < 1) (hc : 
     meromorphicOrderAt (fun w : ℂ ↦ multTheta q (w / c)) z =
       if ∃ k : ℤ, z / c = -(q ^ k) then (1 : ℤ) else 0 := by
   simpa only [div_eq_inv_mul] using meromorphicOrderAt_multTheta_const_mul hq (inv_ne_zero hc) hz
+
+open Classical in
+/-- On `ℂˣ`, for `c ≠ 0` and `n : ℕ`, the meromorphic order of `w ↦ Θ_q(w / c) ^ n` at `z` is
+`n` when `z / c ∈ -q^ℤ` and `0` otherwise. -/
+theorem meromorphicOrderAt_multTheta_div_pow {q c z : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0)
+    (hz : z ≠ 0) (n : ℕ) :
+    meromorphicOrderAt (fun w : ℂ ↦ multTheta q (w / c) ^ n) z =
+      if ∃ k : ℤ, z / c = -(q ^ k) then (n : ℤ) else 0 := by
+  rw [show (fun w : ℂ ↦ multTheta q (w / c) ^ n) = (fun w : ℂ ↦ multTheta q (w / c)) ^ n from rfl,
+    meromorphicOrderAt_pow (analyticAt_multTheta_div hq hc hz).meromorphicAt,
+    meromorphicOrderAt_multTheta_div hq hc hz]
+  split_ifs <;> simp
 
 end ComplexTheta
 
