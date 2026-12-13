@@ -199,7 +199,7 @@ variable (k) in
 /-- The isomorphism `SL₂/B ≅ ℙ(k²)` restricts along the projection `SL₂ ⟶ SL₂/B` to the orbit
 map of `[e₀]` followed by the inclusion of its orbit scheme: an `A`-point `g` of `SL₂` goes to the
 `A`-point `Spec A ⟶ SL₂ ⟶ ℙ(k²)` of the projective line given by the line through `g e₀`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoProjectiveLine_hom :
     CommHopfAlgCat.fppfHomogeneousQuotientProjection (SpecialLinear.coordinateHopfAlgebra k 2)
         (definingHopfIdeal k) ≫ (fppfHomogeneousQuotientIsoProjectiveLine k).hom.hom =
