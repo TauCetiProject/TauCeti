@@ -93,7 +93,7 @@ theorem multThetaFun_ne_zero : multThetaFun q hq ≠ 0 := by
     · rw [Int.negSucc_eq, ← Nat.cast_succ, zpow_neg, zpow_natCast, norm_inv, norm_pow,
         inv_eq_one] at hnorm
       exact (pow_lt_one₀ (norm_nonneg _) hq m.succ_ne_zero).ne hnorm
-  have hval : multTheta (q : ℂ) 1 ≠ 0 := multTheta_ne_zero hq q.ne_zero one_ne_zero h1
+  have hval : multTheta (q : ℂ) 1 ≠ 0 := multTheta_ne_zero hq h1
   intro hz
   have h' := congrArg (fun f : MeromorphicFunction ℂˣ ↦ f (1 : ℂˣ)) hz
   rw [multThetaFun_apply] at h'
