@@ -83,7 +83,11 @@ theorem gaussianHazard_def (x : ℝ) :
     gaussianHazard x = gaussianPDFReal 0 1 x / (1 - cdf (gaussianReal 0 1) x) := (rfl)
 
 /-- The hazard rate is the reciprocal of the Mills ratio. -/
-theorem inv_millsRatio (x : ℝ) : (millsRatio x)⁻¹ = gaussianHazard x := by
+@[simp] theorem inv_millsRatio (x : ℝ) : (millsRatio x)⁻¹ = gaussianHazard x := by
+  rw [millsRatio_def, gaussianHazard_def, inv_div]
+
+/-- The Mills ratio is the reciprocal of the hazard rate. -/
+@[simp] theorem inv_gaussianHazard (x : ℝ) : (gaussianHazard x)⁻¹ = millsRatio x := by
   rw [millsRatio_def, gaussianHazard_def, inv_div]
 
 /-- The Mills ratio is positive. -/
@@ -101,8 +105,13 @@ theorem millsRatio_mul_gaussianPDFReal (x : ℝ) :
     millsRatio x * gaussianPDFReal 0 1 x = 1 - cdf (gaussianReal 0 1) x :=
   div_mul_cancel₀ _ (gaussianPDFReal_pos 0 1 x one_ne_zero).ne'
 
+/-- The density is the hazard rate times the upper tail: `φ(x) = λ(x) (1 − Φ(x))`. -/
+theorem gaussianHazard_mul_one_sub_cdf (x : ℝ) :
+    gaussianHazard x * (1 - cdf (gaussianReal 0 1) x) = gaussianPDFReal 0 1 x :=
+  div_mul_cancel₀ _ (sub_pos.2 (cdf_gaussianReal_lt_one 0 one_ne_zero x)).ne'
+
 /-- At the mode, `R(0) = √(π/2)`. -/
-theorem millsRatio_zero : millsRatio 0 = √(π / 2) := by
+@[simp] theorem millsRatio_zero : millsRatio 0 = √(π / 2) := by
   have h : √(2 * π) = 2 * √(π / 2) := by
     rw [show 2 * π = 2 ^ 2 * (π / 2) by ring, Real.sqrt_mul (by positivity),
       Real.sqrt_sq zero_le_two]
@@ -136,10 +145,10 @@ theorem mul_millsRatio_lt_one (x : ℝ) : x * millsRatio x < 1 := by
   nlinarith
 
 /-- **Comparison lemma for the Mills ratio.** Let `u` have derivative `u′` on `[x, ∞)`, be
-bounded above there, and satisfy `y u(y) − 1 − u′(y) < 0` for `y ≥ x`, that is, let `u` be a
-strict subsolution of `R′ = y R − 1` on `[x, ∞)`. Then `u(x) < R(x)`. -/
+bounded above there, and satisfy `y u(y) − 1 − u′(y) < 0` for `y > x`, that is, let `u` be a
+strict subsolution of `R′ = y R − 1` on `(x, ∞)`. Then `u(x) < R(x)`. -/
 theorem lt_millsRatio_of_hasDerivAt {u u' : ℝ → ℝ} {x : ℝ}
-    (hu : ∀ y ∈ Ici x, HasDerivAt u (u' y) y) (hu' : ∀ y ∈ Ici x, y * u y - 1 - u' y < 0)
+    (hu : ∀ y ∈ Ici x, HasDerivAt u (u' y) y) (hu' : ∀ y ∈ Ioi x, y * u y - 1 - u' y < 0)
     (hbdd : BddAbove (u '' Ici x)) : u x < millsRatio x := by
   -- `g(y) = (R(y) − u(y)) e^{−y²/2}` has derivative `e^{−y²/2} (y u(y) − 1 − u′(y)) < 0`, because
   -- the terms in `R` cancel by `R′ = y R − 1`, and `g` has no negative limit points at `∞`.
@@ -163,7 +172,7 @@ theorem lt_millsRatio_of_hasDerivAt {u u' : ℝ → ℝ} {x : ℝ}
       (fun y hy ↦ (hg' y hy).continuousAt.continuousWithinAt) fun y hy ↦ ?_
     rw [interior_Ici] at hy
     rw [(hg' y (le_of_lt hy)).deriv]
-    exact mul_neg_of_pos_of_neg (Real.exp_pos _) (hu' y (le_of_lt hy))
+    exact mul_neg_of_pos_of_neg (Real.exp_pos _) (hu' y hy)
   -- `g` is bounded below by `√(2π) (1 − Φ(y)) − C e^{−y²/2}`, which tends to `0`.
   have hlim : Tendsto (fun y ↦ √(2 * π) * (1 - cdf (gaussianReal 0 1) y) - C * e y) atTop
       (𝓝 0) := by
