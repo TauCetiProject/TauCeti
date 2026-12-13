@@ -324,18 +324,44 @@ noncomputable def inductionSequenceEquiv {i : Fin n → I} {j : Fin m → I}
     (isIdempotentElem_compress_e_tmul_compress_e i j)).trans
       (LinearEquiv.ofEq _ _ (by rw [val_contentConcat_compress_e_tmul_compress_e hi hj]))
 
-/-- `P(i) ∘ P(j) ≅ P(ij)` sends `a ⊗ (e(i) ⊗ e(j))` to `a e(ij)`. -/
+/-- `P(i) ∘ P(j) ≅ P(ij)` sends `a ⊗ x` to `a` times the concatenation of `x`. -/
 @[simp]
 theorem coe_inductionSequenceEquiv_tmul {i : Fin n → I} {j : Fin m → I}
+    (hi : content i = β) (hj : content j = ν)
+    (a : (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner)
+    (x : (@Ideal.span _ Ring.toSemiring
+      {(isIdempotentElem_contentIdempotent (P := P) β).compress (e i) ⊗ₜ[k]
+        (isIdempotentElem_contentIdempotent (P := P) ν).compress (e j)} :
+      Ideal ((isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
+        (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner))) :
+    (inductionSequenceEquiv hi hj (IsIdempotentElem.Induction.tmul _ _ a x) :
+        (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner) =
+      a * (contentConcat P n m β ν x.val).val := by
+  rw [inductionSequenceEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    IsIdempotentElem.Induction.coe_spanSingletonEquiv_tmul]
+
+/-- `P(i) ∘ P(j) ≅ P(ij)` sends `a ⊗ (e(i) ⊗ e(j))` to `a e(ij)`. -/
+theorem coe_inductionSequenceEquiv_tmul_spanSingletonGenerator {i : Fin n → I} {j : Fin m → I}
     (hi : content i = β) (hj : content j = ν)
     (a : (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner) :
     (inductionSequenceEquiv hi hj (IsIdempotentElem.Induction.tmul _ _ a
         (spanSingletonGenerator _)) :
         (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner) =
       a * (isIdempotentElem_contentIdempotent (P := P) (β + ν)).compress (e (Fin.append i j)) := by
-  rw [inductionSequenceEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-    IsIdempotentElem.Induction.coe_spanSingletonEquiv_tmul, coe_spanSingletonGenerator,
+  rw [coe_inductionSequenceEquiv_tmul, coe_spanSingletonGenerator,
     val_contentConcat_compress_e_tmul_compress_e hi hj]
+
+/-- The inverse of `P(i) ∘ P(j) ≅ P(ij)` sends `y` to `y ⊗ (e(i) ⊗ e(j))`. -/
+@[simp]
+theorem inductionSequenceEquiv_symm_apply {i : Fin n → I} {j : Fin m → I}
+    (hi : content i = β) (hj : content j = ν)
+    (y : (Ideal.span
+      {(isIdempotentElem_contentIdempotent (P := P) (β + ν)).compress (e (Fin.append i j))} :
+      Ideal (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner)) :
+    (inductionSequenceEquiv hi hj).symm y =
+      IsIdempotentElem.Induction.tmul _ _ y.val (spanSingletonGenerator _) := by
+  rw [inductionSequenceEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
+    IsIdempotentElem.Induction.spanSingletonEquiv_symm_apply, LinearEquiv.coe_ofEq_apply]
 
 end Projectives
 
