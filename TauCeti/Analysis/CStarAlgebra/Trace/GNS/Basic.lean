@@ -106,26 +106,10 @@ noncomputable def bitrace (hτ : IsTrace τ) :
   LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ)
     (fun x y ↦ hτ.linearMap ⟨star (x : B) * y,
       hτ.star_mul_mem_domain (hτ.coe_mem_sqIntegrable y) (hτ.coe_mem_sqIntegrable x)⟩)
-    (fun x x' y ↦ by
-      rw [← map_add]
-      congr 1
-      ext
-      simp [add_mul])
-    (fun c x y ↦ by
-      rw [← map_smul]
-      congr 1
-      ext
-      simp [smul_mul_assoc])
-    (fun x y y' ↦ by
-      rw [← map_add]
-      congr 1
-      ext
-      simp [mul_add])
-    (fun c x y ↦ by
-      rw [← map_smul]
-      congr 1
-      ext
-      simp [mul_smul_comm])
+    (fun x x' y ↦ by simp [← map_add, add_mul])
+    (fun c x y ↦ by simp [← map_smul, -smul_eq_mul, smul_mul_assoc])
+    (fun x y y' ↦ by simp [← map_add, mul_add])
+    (fun c x y ↦ by simp [← map_smul, -smul_eq_mul, mul_smul_comm])
 
 /-- The value of the bitrace. -/
 theorem bitrace_apply (hτ : IsTrace τ) (x y : hτ.sqIntegrableSubmodule) :
@@ -234,10 +218,9 @@ theorem gns_continuousLinearMap_ext (hτ : IsTrace τ) {R : Type*} [Semiring R] 
 private theorem toReal_map_star_mul_mul_le (hτ : IsTrace τ) (a : B)
     (x : hτ.sqIntegrableSubmodule) :
     (τ (star (a * x) * (a * x))).toReal ≤ ‖a‖ ^ 2 * (τ (star (x : B) * x)).toReal := by
-  have h := ENNReal.toReal_mono
+  simpa [sq, CStarRing.norm_star_mul_self] using ENNReal.toReal_mono
     (ENNReal.mul_lt_top ENNReal.coe_lt_top (mem_sqIntegrable.1 (hτ.coe_mem_sqIntegrable x))).ne
     (hτ.map_star_mul_mul_le a x)
-  rwa [ENNReal.toReal_mul, ENNReal.coe_toReal, coe_nnNorm, CStarRing.norm_star_mul_self, ← sq] at h
 
 /-- Left multiplication by `a` on `𝔫_τ`. -/
 private noncomputable def mulLeftSqIntegrable (hτ : IsTrace τ) (a : B) :
@@ -273,25 +256,13 @@ noncomputable def gnsNonUnitalStarAlgHom (hτ : IsTrace τ) :
     B →⋆ₙₐ[ℂ] (hτ.GNS →L[ℂ] hτ.GNS) where
   toFun a := (hτ.leftMulPreGNS a).completion
   map_smul' c a := hτ.gns_continuousLinearMap_ext fun x ↦ by
-    simp only [completion_leftMulPreGNS_toGNS, smul_apply, ← _root_.map_smul]
-    congr 1
-    ext
-    simp [smul_mul_assoc]
+    simp [completion_leftMulPreGNS_toGNS, ← map_smul, smul_mul_assoc]
   map_zero' := hτ.gns_continuousLinearMap_ext fun x ↦ by
-    simp only [completion_leftMulPreGNS_toGNS, zero_apply, ← _root_.map_zero hτ.toGNS]
-    congr 1
-    ext
-    simp
+    simp [completion_leftMulPreGNS_toGNS, ← ZeroMemClass.zero_def]
   map_add' a b := hτ.gns_continuousLinearMap_ext fun x ↦ by
-    simp only [completion_leftMulPreGNS_toGNS, add_apply, ← _root_.map_add]
-    congr 1
-    ext
-    simp [add_mul]
+    simp [completion_leftMulPreGNS_toGNS, ← map_add, add_mul]
   map_mul' a b := hτ.gns_continuousLinearMap_ext fun x ↦ by
-    simp only [completion_leftMulPreGNS_toGNS, mul_apply_eq_comp]
-    congr 1
-    ext
-    simp [mul_assoc]
+    simp [completion_leftMulPreGNS_toGNS, mul_assoc]
   map_star' a := by
     refine ((hτ.leftMulPreGNS (star a)).completion.eq_adjoint_iff
       (hτ.leftMulPreGNS a).completion).2 fun v w ↦ ?_
@@ -300,10 +271,7 @@ noncomputable def gnsNonUnitalStarAlgHom (hτ : IsTrace τ) :
     | ih v w =>
       obtain ⟨x, rfl⟩ := hτ.toPreGNS.surjective v
       obtain ⟨y, rfl⟩ := hτ.toPreGNS.surjective w
-      simp only [← toGNS_apply, completion_leftMulPreGNS_toGNS, inner_toGNS, bitrace_apply]
-      congr 1
-      ext
-      simp [star_mul, mul_assoc]
+      simp [← toGNS_apply, completion_leftMulPreGNS_toGNS, bitrace_apply, mul_assoc]
 
 /-- `π_τ(a) Λ_τ(x) = Λ_τ(a x)`. -/
 @[simp]
@@ -316,16 +284,13 @@ theorem gnsNonUnitalStarAlgHom_apply_toGNS (hτ : IsTrace τ) (a : B)
 
 /-! ### The right representation -/
 
-/-- `τ((x b)⋆(x b)) ≤ ‖b‖² τ(x⋆x)` for `x ∈ 𝔫_τ`, by the trace identity. -/
+/-- `τ((x b)⋆(x b)) ≤ ‖b‖² τ(x⋆x)` for `x ∈ 𝔫_τ`, in real numbers. -/
 private theorem toReal_map_star_mul_mul_le_right (hτ : IsTrace τ) (b : B)
     (x : hτ.sqIntegrableSubmodule) :
     (τ (star (x * b) * (x * b))).toReal ≤ ‖b‖ ^ 2 * (τ (star (x : B) * x)).toReal := by
-  -- `τ((x b)⋆(x b)) = τ((b⋆x⋆)⋆(b⋆x⋆)) ≤ ‖b b⋆‖ τ(x x⋆) = ‖b‖² τ(x⋆x)`.
-  have hx : (star (x : B)) ∈ sqIntegrable τ := hτ.star_mem_sqIntegrable (hτ.coe_mem_sqIntegrable x)
-  have h := ENNReal.toReal_mono (ENNReal.mul_lt_top ENNReal.coe_lt_top (mem_sqIntegrable.1 hx)).ne
-    (hτ.map_star_mul_mul_le (star b) (star (x : B)))
-  rwa [ENNReal.toReal_mul, ENNReal.coe_toReal, coe_nnNorm, CStarRing.norm_star_mul_self,
-    norm_star, ← sq, hτ.map_star_star_mul_star, ← star_mul, hτ.map_star_star_mul_star] at h
+  simpa [sq, CStarRing.norm_self_mul_star] using ENNReal.toReal_mono
+    (ENNReal.mul_lt_top ENNReal.coe_lt_top (mem_sqIntegrable.1 (hτ.coe_mem_sqIntegrable x))).ne
+    (hτ.map_star_mul_mul_le_right x b)
 
 /-- Right multiplication by `b` on `𝔫_τ`. -/
 private noncomputable def mulRightSqIntegrable (hτ : IsTrace τ) (b : B) :
@@ -364,25 +329,13 @@ noncomputable def gnsRightNonUnitalStarAlgHom (hτ : IsTrace τ) :
     Bᵐᵒᵖ →⋆ₙₐ[ℂ] (hτ.GNS →L[ℂ] hτ.GNS) where
   toFun b := (hτ.rightMulPreGNS b.unop).completion
   map_smul' c b := hτ.gns_continuousLinearMap_ext fun x ↦ by
-    simp only [completion_rightMulPreGNS_toGNS, smul_apply, ← _root_.map_smul]
-    congr 1
-    ext
-    simp [mul_smul_comm]
+    simp [completion_rightMulPreGNS_toGNS, ← map_smul, mul_smul_comm]
   map_zero' := hτ.gns_continuousLinearMap_ext fun x ↦ by
-    simp only [completion_rightMulPreGNS_toGNS, zero_apply, ← _root_.map_zero hτ.toGNS]
-    congr 1
-    ext
-    simp
+    simp [completion_rightMulPreGNS_toGNS, ← ZeroMemClass.zero_def]
   map_add' a b := hτ.gns_continuousLinearMap_ext fun x ↦ by
-    simp only [completion_rightMulPreGNS_toGNS, add_apply, ← _root_.map_add]
-    congr 1
-    ext
-    simp [mul_add]
+    simp [completion_rightMulPreGNS_toGNS, ← map_add, mul_add]
   map_mul' a b := hτ.gns_continuousLinearMap_ext fun x ↦ by
-    simp only [completion_rightMulPreGNS_toGNS, mul_apply_eq_comp]
-    congr 1
-    ext
-    simp [mul_assoc]
+    simp [completion_rightMulPreGNS_toGNS, mul_assoc]
   map_star' b := by
     refine ((hτ.rightMulPreGNS (star b).unop).completion.eq_adjoint_iff
       (hτ.rightMulPreGNS b.unop).completion).2 fun v w ↦ ?_
@@ -421,26 +374,10 @@ theorem commute_gnsNonUnitalStarAlgHom_gnsRightNonUnitalStarAlgHom (hτ : IsTrac
 /-- The conjugation `x ↦ x⋆` of the pre-Hilbert space of a trace, a conjugate-linear isometric
 involution by the trace identity. -/
 private noncomputable def preGNSConj (hτ : IsTrace τ) : hτ.PreGNS ≃ₗᵢ⋆[ℂ] hτ.PreGNS where
-  toFun v := hτ.toPreGNS ⟨star (hτ.toPreGNS.symm v : B), hτ.mem_sqIntegrableSubmodule.2
-    (hτ.star_mem_sqIntegrable (hτ.coe_mem_sqIntegrable (hτ.toPreGNS.symm v)))⟩
-  invFun v := hτ.toPreGNS ⟨star (hτ.toPreGNS.symm v : B), hτ.mem_sqIntegrableSubmodule.2
-    (hτ.star_mem_sqIntegrable (hτ.coe_mem_sqIntegrable (hτ.toPreGNS.symm v)))⟩
-  map_add' v w := by
-    rw [← map_add]
-    congr 1
-    ext
-    simp
-  map_smul' c v := by
-    rw [← map_smul]
-    congr 1
-    ext
-    simp
-  left_inv v := by
-    obtain ⟨x, rfl⟩ := hτ.toPreGNS.surjective v
-    simp
-  right_inv v := by
-    obtain ⟨x, rfl⟩ := hτ.toPreGNS.surjective v
-    simp
+  toLinearEquiv := (hτ.toPreGNS.symm.trans <|
+    (starLinearEquiv ℂ (A := B)).ofSubmodules _ _ <| SetLike.ext fun _ ↦ by
+      simp [Submodule.mem_map_equiv, hτ.map_star_mul_self]).trans
+    hτ.toPreGNS
   norm_map' v := by
     obtain ⟨x, rfl⟩ := hτ.toPreGNS.surjective v
     refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_

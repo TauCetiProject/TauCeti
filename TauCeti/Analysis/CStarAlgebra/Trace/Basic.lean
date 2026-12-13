@@ -211,6 +211,15 @@ theorem map_star_star_mul_star (hτ : IsTrace τ) (x : B) :
     τ (star (star x) * star x) = τ (star x * x) := by
   rw [star_star, hτ.map_star_mul_self]
 
+/-- Right multiplication: `τ((xb)⋆(xb)) ≤ ‖bb⋆‖ τ(x⋆x)`, by the trace identity. -/
+theorem map_star_mul_mul_le_right (hτ : IsTrace τ) (x b : B) :
+    τ (star (x * b) * (x * b)) ≤ ‖b * star b‖₊ * τ (star x * x) :=
+  calc τ (star (x * b) * (x * b)) = τ (star (star (x * b)) * star (x * b)) :=
+        (hτ.map_star_star_mul_star _).symm
+    _ ≤ ‖star (star b) * star b‖₊ * τ (star (star x) * star x) := by
+        simpa only [star_mul] using hτ.map_star_mul_mul_le (star b) (star x)
+    _ = ‖b * star b‖₊ * τ (star x * x) := by rw [star_star, hτ.map_star_star_mul_star]
+
 /-- `xx⋆ ∈ 𝔪_τ⁺` if and only if `x ∈ 𝔫_τ`, by the trace identity. -/
 theorem mul_star_self_mem_finitePart_iff (hτ : IsTrace τ) {x : B} :
     x * star x ∈ finitePart τ ↔ x ∈ sqIntegrable τ := by
