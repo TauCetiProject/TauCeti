@@ -48,6 +48,8 @@ one as `w` tends to infinity (`Finset.tendsto_prod_one_sub_mul_inv_pow`).
 * `Finset.sum_sum_sum_erase_sub_inv_mul_sub_inv_eq_zero`: cyclic cancellation of off-diagonal
   products `(x i - x j)⁻¹ * (x i - x k)⁻¹` (`k ≠ j`) over an injective family on a finite set in any
   field.
+* `Finset.sum_sum_Ioi_sub_div_sub`: the derivative of `∑_{i < j} log (x j - x i)` in a direction
+  `d`, written as `∑_i d i ∑_{j ≠ i} 1 / (x i - x j)`.
 * `Finset.sum_sum_erase_sub_inv_sq`: summing `(x i - x j)⁻¹ ^ 2` over ordered pairs of distinct
   indices counts every unordered pair twice.
 * `Finset.sum_sq_div_sub_sq_sum_div`: the deficit in Bergström's inequality
@@ -163,6 +165,31 @@ theorem sum_sum_sum_erase_sub_inv_mul_sub_inv_eq_zero {ι K : Type*} [DecidableE
     have h_jk := hne (mem_insert_of_mem hj) (mem_insert_of_mem hkt) (ne_of_mem_erase hk).symm
     rw [← neg_sub (x a) (x j), ← neg_sub (x a) (x k), ← neg_sub (x j) (x k)]
     field_simp [h_aj, h_ak, h_jk]; ring
+
+/-- **The gradient of a sum of logarithmic gaps.** Over a finite linearly ordered index type,
+`∑_{i < j} (d j - d i) / (x j - x i) = ∑_i d i ∑_{j ≠ i} 1 / (x i - x j)`; this is the derivative
+of `∑_{i < j} log (x j - x i)` in the direction `d`, in any division ring. No injectivity of `x`
+is needed, since terms with `x i = x j` are `0` on both sides. -/
+theorem sum_sum_Ioi_sub_div_sub {ι K : Type*} [Fintype ι] [LinearOrder ι]
+    [LocallyFiniteOrderTop ι] [DivisionRing K] (d x : ι → K) :
+    ∑ i, ∑ j ∈ Ioi i, (d j - d i) / (x j - x i) =
+      ∑ i, d i * ∑ j ∈ univ.erase i, 1 / (x i - x j) := by
+  have hsplit (i j : ι) : (d j - d i) / (x j - x i) =
+      d i / (x i - x j) + d j / (x j - x i) := by
+    rw [← neg_sub (x i) (x j), div_neg, div_neg, sub_div, neg_sub, sub_eq_add_neg]
+  -- Split `j ≠ i` into `i < j` and `j < i`, and exchange the sums in the second part.
+  have herase (i : ι) : univ.erase i = Ioi i ∪ univ.filter (· < i) := by
+    ext j
+    simp only [mem_erase, mem_univ, and_true, mem_union, mem_Ioi, mem_filter, true_and]
+    exact ⟨fun h ↦ (lt_or_gt_of_ne h).symm, fun h ↦ h.elim ne_of_gt ne_of_lt⟩
+  have hdisj (i : ι) : Disjoint (Ioi i) (univ.filter (· < i)) := by
+    simp only [disjoint_left, mem_Ioi, mem_filter, mem_univ, true_and]
+    exact fun j h h' ↦ lt_asymm h h'
+  have hswap : ∑ i, ∑ j ∈ univ.filter (· < i), d i / (x i - x j) =
+      ∑ i, ∑ j ∈ Ioi i, d j / (x j - x i) :=
+    sum_comm' fun i j ↦ by simp only [mem_univ, mem_filter, mem_Ioi, true_and, and_true]
+  simp_rw [hsplit, sum_add_distrib, mul_sum, mul_one_div, herase, sum_union (hdisj _),
+    sum_add_distrib, hswap]
 
 /-- **Symmetrizing the squared inverse gaps.** Summing `(x i - x j)⁻¹ ^ 2` over all ordered pairs
 of distinct indices counts every unordered pair twice. -/
