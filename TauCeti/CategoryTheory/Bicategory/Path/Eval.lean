@@ -270,6 +270,15 @@ lemma evalCompHomCongr_rfl {p : Path a b} {q : Path c d} {l : Path a c} {r : Pat
       (evalComp p r).inv ≫ α ≫ (evalComp l q).hom := by
   simp [evalCompHomCongr_apply]
 
+/-- With reflexive boundary identifications, the inverse of `evalCompHomCongr` conjugates by the
+opposite path-concatenation comparisons alone. -/
+@[simp]
+lemma evalCompHomCongr_symm_rfl {p : Path a b} {q : Path c d} {l : Path a c} {r : Path b d}
+    (α : p.eval ≫ r.eval ⟶ l.eval ≫ q.eval) :
+    (evalCompHomCongr p q (rfl : l.eval = l.eval) (rfl : r.eval = r.eval)).symm α =
+      (evalComp p r).hom ≫ α ≫ (evalComp l q).inv := by
+  simp [evalCompHomCongr_symm_apply]
+
 /-- Left whiskering of a `2`-morphism between evaluations by a path, conjugated by the
 comparisons `Quiver.Path.evalComp`. -/
 def whiskerLeftEval (p : Path a b) {q q' : Path b c} (θ : q.eval ⟶ q'.eval) :
