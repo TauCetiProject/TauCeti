@@ -289,8 +289,8 @@ def untwistedLiftChar (υ : U →ₜ* Circle) (j : ℕ) : U →ₜ* Circle :=
       ThetaLift.untwistedLiftCharacter (((3 : ℕ) ^ D.e') ^ 8) j D.chiZero υ D.chiM := (rfl)
 
 /-- `μ_j⁰` is trivial at a principal point where `υ` is trivial. -/
-theorem untwistedLiftChar_apply_of_mem_principalSubgroup {υ : U →ₜ* Circle} (j : ℕ) {y : U}
-    (hy : y.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) (hυ : υ y = 1) :
+theorem untwistedLiftChar_apply_eq_one_of_mem_principalSubgroup {υ : U →ₜ* Circle} (j : ℕ)
+    {y : U} (hy : y.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) (hυ : υ y = 1) :
     D.untwistedLiftChar υ j y = 1 :=
   ThetaLift.untwistedLiftCharacter_apply_eq_one _ j (D.chiZero_apply_eq_one hy) hυ
     (D.chiM_apply_eq_one hy)

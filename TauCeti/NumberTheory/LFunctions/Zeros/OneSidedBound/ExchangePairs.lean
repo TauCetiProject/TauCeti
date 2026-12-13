@@ -130,8 +130,8 @@ def mainExchangePair {j : ℕ} (hj : j ≤ 2 ^ D.e) :
   point := D.mainPairPoint
   apply_principal y hy := by
     have hυ := W.υ.normOneRestriction_apply_of_mem_principalSubgroup y hy
-    rw [mul_apply, pow_apply, D.untwistedLiftChar_apply_of_mem_principalSubgroup j hy hυ, hυ,
-      one_pow, one_mul]
+    rw [mul_apply, pow_apply, D.untwistedLiftChar_apply_eq_one_of_mem_principalSubgroup j hy hυ,
+      hυ, one_pow, one_mul]
   point_pos := D.mainPairPoint_mem_Icc.1
   point_le := D.mainPairPoint_mem_Icc.2
   exists_presentation := ⟨fun w ↦ D.liftWeight j (P.hostPlaceEquiv s w) - D.mainPairShift j,
