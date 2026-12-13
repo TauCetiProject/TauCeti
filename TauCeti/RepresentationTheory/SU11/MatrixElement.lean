@@ -134,12 +134,13 @@ theorem principalSeries_matrixElement_boost (τ : ℂ) (e : Fin 2) (n' n : ℤ) 
         AddCircle.fourierCoeff (fun θ : 𝕋 ↦
           conj (circleDenominator (boost t) (AddCircle.fourier 1 θ)) ^ (τ + m) *
             circleDenominator (boost t) (AddCircle.fourier 1 θ) ^ (τ - m)) (n' - n) := by
-    rw [matrixElement_def, AddCircle.coe_fourierBasis, L2.inner_def, AddCircle.fourierCoeff]
+    rw [matrixElement_def, inner_fourierBasis_left, AddCircle.coe_fourierBasis]
+    unfold AddCircle.fourierCoeff
     refine integral_congr_ae ?_
     filter_upwards [principalSeries_ae_eq τ e (boost t) (AddCircle.fourierLp 2 n),
-      AddCircle.coeFn_fourierLp 2 n', hq] with θ h₁ h₂ h₃
-    simp only [Function.comp_apply] at h₃
-    rw [h₁, h₂, RCLike.inner_apply', principalAction_def, h₃, ← principalAction_def,
+      hq] with θ h₁ h₂
+    simp only [Function.comp_apply] at h₂
+    rw [AddCircle.fourier_neg, smul_eq_mul, h₁, principalAction_def, h₂, ← principalAction_def,
       conj_fourier_mul_principalAction_boost]
     simp only [m]
     push_cast
