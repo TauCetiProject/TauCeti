@@ -97,50 +97,6 @@ theorem verticalGeneratorInclusion_map₂
       (representedMatesDoubleIso B).hom.verticalGeneratorPseudofunctor.map₂
         ((leftAdjointDoubleCategory.verticalGeneratorInclusion B).map₂ α) := (rfl)
 
-/-- Evaluation after insertion fixes every reversed conjugate pair. -/
-theorem verticalGeneratorEvaluation_verticalGeneratorInclusion_map₂
-    {a b : Co (Adj B)} {f g : a ⟶ b} (α : f ⟶ g) :
-    (verticalGeneratorEvaluation B).map₂ ((verticalGeneratorInclusion B).map₂ α) = α := by
-  have h := congr_arg_heq (fun F ↦ F.map₂
-    ((leftAdjointDoubleCategory.verticalGeneratorInclusion B).map₂ α))
-    (representedMatesDoubleIso B).verticalGeneratorPseudofunctor_hom_inv_id
-  exact
-    (congrArg (leftAdjointDoubleCategory.verticalGeneratorEvaluation B).map₂ (eq_of_heq h)).trans
-    (leftAdjointDoubleCategory.verticalGeneratorEvaluation_verticalGeneratorInclusion_map₂ B α)
-
-/-- Insertion after evaluation fixes every right-adjoint globular square. -/
-theorem verticalGeneratorInclusion_verticalGeneratorEvaluation_map₂
-    {a b : (verticalRepresentation B).GeneratorBicategory} {f g : a ⟶ b} (α : f ⟶ g) :
-    (verticalGeneratorInclusion B).map₂ ((verticalGeneratorEvaluation B).map₂ α) = α := by
-  have h :=
-    leftAdjointDoubleCategory.verticalGeneratorInclusion_verticalGeneratorEvaluation_map₂ B
-      ((representedMatesDoubleIso B).inv.verticalGeneratorPseudofunctor.map₂ α)
-  exact (congrArg (representedMatesDoubleIso B).hom.verticalGeneratorPseudofunctor.map₂ h).trans
-    (eq_of_heq (congr_arg_heq (fun F ↦ F.map₂ α)
-      (representedMatesDoubleIso B).verticalGeneratorPseudofunctor_inv_hom_id))
-
-/-- Evaluation after insertion is the identity on the full strict 2-functor data. -/
-@[simp]
-theorem verticalGeneratorInclusion_comp_verticalGeneratorEvaluation :
-    (verticalGeneratorInclusion B).comp (verticalGeneratorEvaluation B) =
-      StrictPseudofunctor.id (Co (Adj B)) := by
-  apply StrictPseudofunctor.hext
-  · intro a; rfl
-  · intro a b f; rfl
-  · intro a b f g α
-    exact heq_of_eq (verticalGeneratorEvaluation_verticalGeneratorInclusion_map₂ B α)
-
-/-- Insertion after evaluation recovers the full vertical generator bicategory. -/
-@[simp]
-theorem verticalGeneratorEvaluation_comp_verticalGeneratorInclusion :
-    (verticalGeneratorEvaluation B).comp (verticalGeneratorInclusion B) =
-      StrictPseudofunctor.id (verticalRepresentation B).GeneratorBicategory := by
-  apply StrictPseudofunctor.hext
-  · intro a; rfl
-  · intro a b f; rfl
-  · intro a b f g α
-    exact heq_of_eq (verticalGeneratorInclusion_verticalGeneratorEvaluation_map₂ B α)
-
 /-- Taking mates followed by right-adjoint evaluation is left-adjoint evaluation,
 including its action on coherence cells. -/
 @[simp]
@@ -148,14 +104,49 @@ theorem mates_verticalGeneratorEvaluation :
     (representedMatesDoubleIso B).hom.verticalGeneratorPseudofunctor.comp
       (verticalGeneratorEvaluation B) =
         leftAdjointDoubleCategory.verticalGeneratorEvaluation B := by
-  apply StrictPseudofunctor.hext
-  · intro a; rfl
-  · intro a b f; rfl
-  · intro a b f g α
-    have hi := (representedMatesDoubleIso B).verticalGeneratorPseudofunctor_hom_inv_id
-    have h := congr_arg_heq (fun F ↦ F.map₂ α) hi
-    exact heq_of_eq (congrArg (leftAdjointDoubleCategory.verticalGeneratorEvaluation B).map₂
-      (eq_of_heq h))
+  dsimp only [verticalGeneratorEvaluation]
+  -- `verticalRepresentation` wraps `representation.vertical` semireducibly.
+  erw [← StrictPseudofunctor.comp_assoc,
+    (representedMatesDoubleIso B).verticalGeneratorPseudofunctor_hom_inv_id,
+    StrictPseudofunctor.id_comp]
+
+/-- Evaluation after insertion is the identity on the full strict 2-functor data. -/
+@[simp]
+theorem verticalGeneratorInclusion_comp_verticalGeneratorEvaluation :
+    (verticalGeneratorInclusion B).comp (verticalGeneratorEvaluation B) =
+      StrictPseudofunctor.id (Co (Adj B)) := by
+  dsimp only [verticalGeneratorInclusion]
+  -- `verticalRepresentation` wraps `representation.vertical` semireducibly.
+  erw [StrictPseudofunctor.comp_assoc, mates_verticalGeneratorEvaluation,
+    leftAdjointDoubleCategory.verticalGeneratorInclusion_comp_verticalGeneratorEvaluation]
+
+/-- Insertion after evaluation recovers the full vertical generator bicategory. -/
+@[simp]
+theorem verticalGeneratorEvaluation_comp_verticalGeneratorInclusion :
+    (verticalGeneratorEvaluation B).comp (verticalGeneratorInclusion B) =
+      StrictPseudofunctor.id (verticalRepresentation B).GeneratorBicategory := by
+  dsimp only [verticalGeneratorEvaluation, verticalGeneratorInclusion]
+  -- `verticalRepresentation` wraps `representation.vertical` semireducibly.
+  erw [StrictPseudofunctor.comp_assoc,
+    ← StrictPseudofunctor.comp_assoc (leftAdjointDoubleCategory.verticalGeneratorEvaluation B),
+    leftAdjointDoubleCategory.verticalGeneratorEvaluation_comp_verticalGeneratorInclusion,
+    StrictPseudofunctor.id_comp,
+    (representedMatesDoubleIso B).verticalGeneratorPseudofunctor_inv_hom_id]
+  rfl
+
+/-- Evaluation after insertion fixes every reversed conjugate pair. -/
+theorem verticalGeneratorEvaluation_verticalGeneratorInclusion_map₂
+    {a b : Co (Adj B)} {f g : a ⟶ b} (α : f ⟶ g) :
+    (verticalGeneratorEvaluation B).map₂ ((verticalGeneratorInclusion B).map₂ α) = α :=
+  eq_of_heq (congr_arg_heq (fun F ↦ F.map₂ α)
+    (verticalGeneratorInclusion_comp_verticalGeneratorEvaluation B))
+
+/-- Insertion after evaluation fixes every right-adjoint globular square. -/
+theorem verticalGeneratorInclusion_verticalGeneratorEvaluation_map₂
+    {a b : (verticalRepresentation B).GeneratorBicategory} {f g : a ⟶ b} (α : f ⟶ g) :
+    (verticalGeneratorInclusion B).map₂ ((verticalGeneratorEvaluation B).map₂ α) = α :=
+  eq_of_heq (congr_arg_heq (fun F ↦ F.map₂ α)
+    (verticalGeneratorEvaluation_comp_verticalGeneratorInclusion B))
 
 /-- The underlying vertical path functor of the represented mates isomorphism. -/
 theorem representedMatesDoubleIso_hom_toStrictDoubleFunctor_transpose :
