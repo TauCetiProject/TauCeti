@@ -8,8 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Fiberwise
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
-import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
-import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
+public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 
 /-!
@@ -27,6 +26,15 @@ and is a trivial fibration when the given map is a fibrewise weak equivalence.
 Splitting these projections produces the inverse and the homotopies.
 
 The dual results hold for left fibrations. None require a quasicategory base.
+
+## References
+
+* J. Lurie, *Higher Topos Theory*, Lemma 2.2.3.6 (a)–(b) and Corollary 2.2.3.13,
+  for the pointwise criterion. Here we use a graph factorization instead of skeletal induction.
+* D.-C. Cisinski, *Higher Categories and Homotopical Algebra*, §4.1, Theorem 4.1.16,
+  Proposition 4.1.11 and Corollary 4.1.9, for the criterion and its specialization to
+  monomorphisms. The section test follows from Corollary 4.1.9 and Proposition 2.5.3.
+* J. Lurie, *Kerodon*, Proposition 4.2.5.4, for the pullback-hom lifting argument.
 -/
 
 public section
@@ -38,105 +46,22 @@ universe u
 
 namespace SSet
 
-variable {A B X Y S : SSet.{u}}
+variable {X Y S : SSet.{u}}
 
-/-- Functorial right anodyne factorization. -/
-instance hasFunctorialFactorization_rightAnodyneExtensions :
-    HasFunctorialFactorization rightAnodyneExtensions.{u} rightFibrations := by
-  rw [rightAnodyneExtensions_eq_llp_rlp, rightFibrations_eq_rlp]
-  infer_instance
-
-/-- The weak factorization system for right fibrations. -/
-instance isWeakFactorizationSystem_rightAnodyneExtensions :
-    IsWeakFactorizationSystem rightAnodyneExtensions.{u} rightFibrations where
-  rlp := by rw [rightAnodyneExtensions_eq_llp_rlp, rightFibrations_eq_rlp, rlp_llp_rlp]
-  llp := rightAnodyneExtensions_eq_llp.symm
-
-/-- Functorial left anodyne factorization. -/
-instance hasFunctorialFactorization_leftAnodyneExtensions :
-    HasFunctorialFactorization leftAnodyneExtensions.{u} leftFibrations := by
-  rw [leftAnodyneExtensions_eq_llp_rlp, leftFibrations_eq_rlp]
-  infer_instance
-
-/-- The weak factorization system for left fibrations. -/
-instance isWeakFactorizationSystem_leftAnodyneExtensions :
-    IsWeakFactorizationSystem leftAnodyneExtensions.{u} leftFibrations where
-  rlp := by rw [leftAnodyneExtensions_eq_llp_rlp, leftFibrations_eq_rlp, rlp_llp_rlp]
-  llp := leftAnodyneExtensions_eq_llp.symm
-
-/-- If the pullback-hom is a trivial fibration, two maps agreeing on the source
-of `i` and over `Y` are homotopic over `Y`. -/
-theorem exists_homotopy_of_rlp_pullbackObjObjπ {i : A ⟶ B} {p : X ⟶ Y}
-    (P : internalHom.PullbackObjObj i p) (hP : (monomorphisms SSet.{u}).rlp P.π)
-    (f g : B ⟶ X) (hi : i ≫ f = i ≫ g) (hp : f ≫ p = g ≫ p) :
-    ∃ H : Homotopy f g, H.h ≫ p = fst B Δ[1] ≫ f ≫ p := by
-  let a := curry (fst B Δ[0] ≫ f)
-  let b := curry (fst B Δ[0] ≫ g)
-  let π : (ihom B).obj X ⟶ P.pt := P.π
-  have hfst : π ≫ P.fst = (pre i).app X := P.π_fst
-  have hsnd : π ≫ P.snd = (ihom B).map p := P.π_snd
-  have he : a ≫ π = b ≫ π := by
-    refine P.hom_ext ?_ ?_
-    · rw [Category.assoc, hfst, Category.assoc, hfst]
-      change a ≫ (pre i).app X = b ≫ (pre i).app X
-      simp only [a, b, curry_pre_app, whiskerRight_fst_assoc, hi]
-    · rw [Category.assoc, hsnd, Category.assoc, hsnd]
-      change a ≫ (ihom B).map p = b ≫ (ihom B).map p
-      simp only [a, b, ← curry_natural_right, Category.assoc, hp]
-  change (monomorphisms SSet.{u}).rlp π at hP
-  obtain ⟨H, hH⟩ := exists_homotopy_of_rlp_monomorphisms hP a b he
-  let K := H.uncurry.precomp (lift (𝟙 B) (stdSimplex.isTerminalObj₀.from B))
-  refine ⟨.mk' K.h ?_ ?_, ?_⟩
-  · simp only [K.h₀, a, uncurry_curry, lift_fst_assoc, Category.id_comp]
-  · simp only [K.h₁, b, uncurry_curry, lift_fst_assoc, Category.id_comp]
-  · have e := congrArg (· ≫ P.snd) hH
-    simp only [Category.assoc, hsnd] at e
-    change H.h ≫ (ihom B).map p = fst _ _ ≫ a ≫ (ihom B).map p at e
-    rw [Homotopy.mk'_h]
-    dsimp only [K]
-    rw [Homotopy.precomp_h, Homotopy.uncurry_h, Category.assoc, Category.assoc,
-      ← uncurry_natural_right, e, uncurry_natural_left, uncurry_natural_right]
-    simp [a]
-
-/-- Restricting along a right anodyne extension against a right fibration gives
-a trivial fibration of internal homs. -/
-theorem rightAnodyneExtensions.rlp_monomorphisms_pullbackObjObjπ {i : A ⟶ B}
-    (hi : rightAnodyneExtensions i) {p : X ⟶ Y} [RightFibration p]
-    (P : internalHom.PullbackObjObj i p) : (monomorphisms SSet.{u}).rlp P.π := by
-  intro K L j (_ : Mono j)
-  let Q := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) i j
-  rw [← internalHomAdjunction₂.hasLiftingProperty_iff Q P]
-  exact (rightAnodyneExtensions_pushoutObjObjι' Q hi).hasLiftingProperty p
-
-/-- Restricting along a left anodyne extension against a left fibration gives
-a trivial fibration of internal homs. -/
-theorem leftAnodyneExtensions.rlp_monomorphisms_pullbackObjObjπ {i : A ⟶ B}
-    (hi : leftAnodyneExtensions i) {p : X ⟶ Y} [LeftFibration p]
-    (P : internalHom.PullbackObjObj i p) : (monomorphisms SSet.{u}).rlp P.π := by
-  intro K L j (_ : Mono j)
-  let Q := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) i j
-  rw [← internalHomAdjunction₂.hasLiftingProperty_iff Q P]
-  exact (leftAnodyneExtensions_pushoutObjObjι' Q hi).hasLiftingProperty p
-
-/-- A right fibration admitting a right anodyne section is a trivial fibration. -/
-theorem RightFibration.rlp_monomorphisms_of_rightAnodyne_section
+/-- A right fibration admitting a right anodyne section is a trivial fibration.
+Compare Cisinski, Corollary 4.1.9 (cancellation) and Proposition 2.5.3 (triviality). -/
+theorem RightFibration.rlp_monomorphisms_of_rightAnodyneExtensions_section
     (p : X ⟶ Y) [RightFibration p] (i : Y ⟶ X) (hi : rightAnodyneExtensions i)
     (h : i ≫ p = 𝟙 Y) : (monomorphisms SSet.{u}).rlp p := by
   let P := Functor.PullbackObjObj.ofHasPullback internalHom i p
   obtain ⟨H, hH⟩ := exists_homotopy_of_rlp_pullbackObjObjπ P
     (hi.rlp_monomorphisms_pullbackObjObjπ P) (𝟙 X) (p ≫ i)
     (by rw [← Category.assoc, h, Category.id_comp, Category.comp_id]) (by simp [h])
-  rw [Category.id_comp] at hH
-  intro A B j (_ : Mono j)
-  refine ⟨fun {a b} sq ↦ ?_⟩
-  obtain ⟨L, -, hL, hLp⟩ := exists_lift_cylinder_ι₁_of_mono j p (fst _ _ ≫ b)
-    (b ≫ i) (a ▷ Δ[1] ≫ H.h) (by simp [h]) (by simp [hH, sq.w]) (by simp [sq.w_assoc])
-  exact ⟨⟨{ l := ι₀ ≫ L
-            fac_left := by rw [← ι₀_comp_assoc, hL]; simp
-            fac_right := by simp [hLp] }⟩⟩
+  exact rlp_monomorphisms_of_homotopy i h H (by simpa using hH)
 
-/-- A left fibration admitting a left anodyne section is a trivial fibration. -/
-theorem LeftFibration.rlp_monomorphisms_of_leftAnodyne_section
+/-- A left fibration admitting a left anodyne section is a trivial fibration.
+Dual of the consequence of Cisinski, Corollary 4.1.9 and Proposition 2.5.3. -/
+theorem LeftFibration.rlp_monomorphisms_of_leftAnodyneExtensions_section
     (p : X ⟶ Y) [LeftFibration p] (i : Y ⟶ X) (hi : leftAnodyneExtensions i)
     (h : i ≫ p = 𝟙 Y) : (monomorphisms SSet.{u}).rlp p := by
   let P := Functor.PullbackObjObj.ofHasPullback internalHom i p
@@ -147,6 +72,28 @@ theorem LeftFibration.rlp_monomorphisms_of_leftAnodyne_section
 
 variable {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y}
 
+/-- A common replacement with first leg trivial, section in `W` and second leg in `F`. -/
+private def HasGraphFactorization (W F : MorphismProperty SSet.{u})
+    (p : X ⟶ S) (q : Y ⟶ S) (f : X ⟶ Y) : Prop :=
+  ∃ (T : SSet.{u}) (i : X ⟶ T) (a : T ⟶ X) (b : T ⟶ Y),
+    i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧ (monomorphisms SSet.{u}).rlp a ∧ W i ∧ F b
+
+private theorem exists_graph_factorization_of_wfs (W F : MorphismProperty SSet.{u})
+    [IsWeakFactorizationSystem W F] [F.IsStableUnderBaseChange] [F.IsStableUnderComposition]
+    (hp : F p) (hq : F q) (hf : f ≫ q = p)
+    (trivial : ∀ {T : SSet.{u}} (a : T ⟶ X), F a → ∀ i : X ⟶ T, W i →
+      i ≫ a = 𝟙 X → (monomorphisms SSet.{u}).rlp a) :
+    HasGraphFactorization W F p q f := by
+  let d := factorizationData W F
+    (pullback.lift (𝟙 X) f ((Category.id_comp p).trans hf.symm))
+  have ha : d.i ≫ d.p ≫ pullback.fst p q = 𝟙 X := by
+    rw [← Category.assoc, d.fac, pullback.lift_fst]
+  exact ⟨d.Z, d.i, d.p ≫ pullback.fst p q, d.p ≫ pullback.snd p q, ha,
+    by rw [← Category.assoc, d.fac, pullback.lift_snd],
+    by rw [Category.assoc, Category.assoc, pullback.condition],
+    trivial _ (F.comp_mem _ _ d.hp (F.pullback_fst p q hq)) _ d.hi ha, d.hi,
+    F.comp_mem _ _ d.hp (F.pullback_snd p q hp)⟩
+
 /-- Factoring the graph of a map between right fibrations gives a common
 replacement. The first projection is trivial, with a section recovering `f`. -/
 theorem RightFibration.exists_graph_factorization [RightFibration p] [RightFibration q]
@@ -154,17 +101,10 @@ theorem RightFibration.exists_graph_factorization [RightFibration p] [RightFibra
     ∃ (T : SSet.{u}) (i : X ⟶ T) (a : T ⟶ X) (b : T ⟶ Y),
       i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧
         (monomorphisms SSet.{u}).rlp a ∧ rightAnodyneExtensions i ∧ RightFibration b := by
-  let d := factorizationData rightAnodyneExtensions rightFibrations
-    (pullback.lift (𝟙 X) f ((Category.id_comp p).trans hf.symm))
-  have : RightFibration d.p := ⟨d.hp⟩
-  have := RightFibration.of_isPullback (IsPullback.of_hasPullback p q)
-  have := RightFibration.of_isPullback (IsPullback.of_hasPullback p q).flip
-  have ha : d.i ≫ d.p ≫ pullback.fst p q = 𝟙 X := by
-    rw [← Category.assoc, d.fac, pullback.lift_fst]
-  exact ⟨d.Z, d.i, d.p ≫ pullback.fst p q, d.p ≫ pullback.snd p q, ha,
-    by rw [← Category.assoc, d.fac, pullback.lift_snd],
-    by rw [Category.assoc, Category.assoc, pullback.condition],
-    rlp_monomorphisms_of_rightAnodyne_section _ _ d.hi ha, d.hi, inferInstance⟩
+  simpa only [HasGraphFactorization, rightFibration_iff] using
+    exists_graph_factorization_of_wfs rightAnodyneExtensions rightFibrations
+      (mem_rightFibrations p) (mem_rightFibrations q) hf
+      (fun a ha ↦ @RightFibration.rlp_monomorphisms_of_rightAnodyneExtensions_section _ _ a ⟨ha⟩)
 
 /-- Factoring the graph of a map between left fibrations gives a common
 replacement. The first projection is trivial, with a section recovering `f`. -/
@@ -173,17 +113,10 @@ theorem LeftFibration.exists_graph_factorization [LeftFibration p] [LeftFibratio
     ∃ (T : SSet.{u}) (i : X ⟶ T) (a : T ⟶ X) (b : T ⟶ Y),
       i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧
         (monomorphisms SSet.{u}).rlp a ∧ leftAnodyneExtensions i ∧ LeftFibration b := by
-  let d := factorizationData leftAnodyneExtensions leftFibrations
-    (pullback.lift (𝟙 X) f ((Category.id_comp p).trans hf.symm))
-  have : LeftFibration d.p := ⟨d.hp⟩
-  have := LeftFibration.of_isPullback (IsPullback.of_hasPullback p q)
-  have := LeftFibration.of_isPullback (IsPullback.of_hasPullback p q).flip
-  have ha : d.i ≫ d.p ≫ pullback.fst p q = 𝟙 X := by
-    rw [← Category.assoc, d.fac, pullback.lift_fst]
-  exact ⟨d.Z, d.i, d.p ≫ pullback.fst p q, d.p ≫ pullback.snd p q, ha,
-    by rw [← Category.assoc, d.fac, pullback.lift_snd],
-    by rw [Category.assoc, Category.assoc, pullback.condition],
-    rlp_monomorphisms_of_leftAnodyne_section _ _ d.hi ha, d.hi, inferInstance⟩
+  simpa only [HasGraphFactorization, leftFibration_iff] using
+    exists_graph_factorization_of_wfs leftAnodyneExtensions leftFibrations
+      (mem_leftFibrations p) (mem_leftFibrations q) hf
+      (fun a ha ↦ @LeftFibration.rlp_monomorphisms_of_leftAnodyneExtensions_section _ _ a ⟨ha⟩)
 
 /-- A simplicial homotopy equivalence over `S`. Both composites are homotopic to
 identities by homotopies which are constant in the base. -/
@@ -259,54 +192,8 @@ theorem isWeakHomotopyEquivalence_fiber_map_of_section {T : SSet.{u}} (i : X ⟶
   · rw [← fiber.map_comp]
     simpa [hib] using h
 
-/-- A fibrewise weak equivalence of right fibrations factors as a right anodyne
-section of a trivial fibration followed by another trivial fibration. -/
-theorem RightFibration.exists_trivial_graph_factorization [RightFibration p] [RightFibration q]
-    (hf : f ≫ q = p) (h : ∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s)) :
-    ∃ (T : SSet.{u}) (i : X ⟶ T) (a : T ⟶ X) (b : T ⟶ Y),
-      i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧ (monomorphisms SSet.{u}).rlp a ∧
-        rightAnodyneExtensions i ∧ (monomorphisms SSet.{u}).rlp b := by
-  obtain ⟨T, i, a, b, hia, hib, w, ha, hi, hb⟩ := exists_graph_factorization hf
-  refine ⟨T, i, a, b, hia, hib, w, ha, hi, ?_⟩
-  exact (rlp_monomorphisms_iff_forall_isWeakHomotopyEquivalence_fiber_map b q w
-    (fiber.kanComplex_of_rightFibration q)).2 fun s ↦
-      isWeakHomotopyEquivalence_fiber_map_of_section i a b hia hib w ha hf s (h s)
-
-/-- The fibrewise Whitehead theorem for maps between right fibrations, over an
-arbitrary simplicial set. No lifting property is required of `f`. -/
-theorem RightFibration.isWeakHomotopyEquivalence_fiber_map_iff [RightFibration p]
-    [RightFibration q] (hf : f ≫ q = p) :
-    (∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s)) ↔
-      IsHomotopyEquivalenceOver p q f := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.isWeakHomotopyEquivalence_fiber_map⟩
-  obtain ⟨T, i, a, b, hia, hib, w, ha, _, hb⟩ := exists_trivial_graph_factorization hf h
-  exact isHomotopyEquivalenceOver_of_section i a b hia hib w ha hb
-
-/-- A fibrewise weak equivalence of left fibrations factors as a left anodyne
-section of a trivial fibration followed by another trivial fibration. -/
-theorem LeftFibration.exists_trivial_graph_factorization [LeftFibration p] [LeftFibration q]
-    (hf : f ≫ q = p) (h : ∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s)) :
-    ∃ (T : SSet.{u}) (i : X ⟶ T) (a : T ⟶ X) (b : T ⟶ Y),
-      i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧ (monomorphisms SSet.{u}).rlp a ∧
-        leftAnodyneExtensions i ∧ (monomorphisms SSet.{u}).rlp b := by
-  obtain ⟨T, i, a, b, hia, hib, w, ha, hi, hb⟩ := exists_graph_factorization hf
-  refine ⟨T, i, a, b, hia, hib, w, ha, hi, ?_⟩
-  exact (rlp_monomorphisms_iff_forall_isWeakHomotopyEquivalence_fiber_map b q w
-    (fiber.kanComplex_of_leftFibration q)).2 fun s ↦
-      isWeakHomotopyEquivalence_fiber_map_of_section i a b hia hib w ha hf s (h s)
-
-/-- The fibrewise Whitehead theorem for maps between left fibrations, over an
-arbitrary simplicial set. No lifting property is required of `f`. -/
-theorem LeftFibration.isWeakHomotopyEquivalence_fiber_map_iff [LeftFibration p]
-    [LeftFibration q] (hf : f ≫ q = p) :
-    (∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s)) ↔
-      IsHomotopyEquivalenceOver p q f := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.isWeakHomotopyEquivalence_fiber_map⟩
-  obtain ⟨T, i, a, b, hia, hib, w, ha, _, hb⟩ := exists_trivial_graph_factorization hf h
-  exact isHomotopyEquivalenceOver_of_section i a b hia hib w ha hb
-
-/-- A section over the base whose pullback-hom is trivial is a homotopy
-equivalence over that base. -/
+/-- A map `f` over the base with the left lifting property against `p`, whose pullback-hom
+against `q` is a trivial fibration, is a homotopy equivalence over the base. -/
 theorem isHomotopyEquivalenceOver_of_rlp_pullbackObjObjπ
     (P : internalHom.PullbackObjObj f q) (hP : (monomorphisms SSet.{u}).rlp P.π)
     [HasLiftingProperty f p] (hf : f ≫ q = p) :
@@ -318,40 +205,108 @@ theorem isHomotopyEquivalenceOver_of_rlp_pullbackObjObjπ
   exact ⟨hf, sq.lift, .mk' (fst X Δ[1]) (by rw [ι₀_fst, sq.fac_left]) (ι₁_fst _), K, sq.fac_right,
     by rw [Homotopy.mk'_h], by simpa [hf, sq.fac_right] using hK⟩
 
+private theorem HasGraphFactorization.trivial {W F : MorphismProperty SSet.{u}}
+    (graph : HasGraphFactorization W F p q f) (hf : f ≫ q = p)
+    (h : ∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s))
+    (detect : ∀ {T : SSet.{u}} (b : T ⟶ Y), F b → ∀ {r : T ⟶ S} (w : b ≫ q = r),
+      (∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map b w s)) →
+        (monomorphisms SSet.{u}).rlp b) :
+    HasGraphFactorization W (monomorphisms SSet.{u}).rlp p q f := by
+  obtain ⟨T, i, a, b, hia, hib, w, ha, hi, hb⟩ := graph
+  exact ⟨T, i, a, b, hia, hib, w, ha, hi, detect b hb w fun s ↦
+    isWeakHomotopyEquivalence_fiber_map_of_section i a b hia hib w ha hf s (h s)⟩
+
+private theorem fiber_map_iff_of_graph (W : MorphismProperty SSet.{u}) (hf : f ≫ q = p)
+    (graph : (∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s)) →
+      HasGraphFactorization W (monomorphisms SSet.{u}).rlp p q f) :
+    (∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s)) ↔
+      IsHomotopyEquivalenceOver p q f := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.isWeakHomotopyEquivalence_fiber_map⟩
+  obtain ⟨T, i, a, b, hia, hib, w, ha, _, hb⟩ := graph h
+  exact isHomotopyEquivalenceOver_of_section i a b hia hib w ha hb
+
+private theorem anodyne_iff_of_graph (W : MorphismProperty SSet.{u})
+    [W.IsStableUnderRetracts] [Mono f] (hf : f ≫ q = p)
+    (lift : W f → HasLiftingProperty f p)
+    (hom : W f → ∀ P : internalHom.PullbackObjObj f q, (monomorphisms SSet.{u}).rlp P.π)
+    (graph : (∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s)) →
+      HasGraphFactorization W (monomorphisms SSet.{u}).rlp p q f) :
+    W f ↔ ∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s) := by
+  constructor
+  · intro h
+    let P := Functor.PullbackObjObj.ofHasPullback internalHom f q
+    have := lift h
+    exact (isHomotopyEquivalenceOver_of_rlp_pullbackObjObjπ P
+      (hom h P) hf).isWeakHomotopyEquivalence_fiber_map
+  · intro h
+    obtain ⟨T, i, a, b, _, hib, _, _, hi, hb⟩ := graph h
+    have := hb _ (monomorphisms.infer_property f)
+    exact MorphismProperty.of_retract (P := W) (RetractArrow.ofLeftLiftingProperty hib) hi
+
+/-- A fibrewise weak equivalence of right fibrations factors as a right anodyne
+section of a trivial fibration followed by another trivial fibration. -/
+theorem RightFibration.exists_trivial_graph_factorization [RightFibration p] [RightFibration q]
+    (hf : f ≫ q = p) (h : ∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s)) :
+    ∃ (T : SSet.{u}) (i : X ⟶ T) (a : T ⟶ X) (b : T ⟶ Y),
+      i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧ (monomorphisms SSet.{u}).rlp a ∧
+        rightAnodyneExtensions i ∧ (monomorphisms SSet.{u}).rlp b := by
+  refine HasGraphFactorization.trivial (W := rightAnodyneExtensions)
+    (F := rightFibrations) ?_ hf h ?_
+  · simpa only [HasGraphFactorization, rightFibration_iff] using exists_graph_factorization hf
+  · intro T b hb r w
+    have : RightFibration b := ⟨hb⟩
+    exact (rlp_monomorphisms_iff_forall_isWeakHomotopyEquivalence_fiber_map b q w
+      (fiber.kanComplex_of_rightFibration q)).2
+
+/-- The fibrewise Whitehead theorem for maps between right fibrations, over an
+arbitrary simplicial set. No lifting property is required of `f`.
+See Lurie, HTT, Lemma 2.2.3.6 (a)–(b), and Cisinski, Theorem 4.1.16. -/
+theorem RightFibration.isWeakHomotopyEquivalence_fiber_map_iff [RightFibration p]
+    [RightFibration q] (hf : f ≫ q = p) :
+    (∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s)) ↔
+      IsHomotopyEquivalenceOver p q f :=
+  fiber_map_iff_of_graph rightAnodyneExtensions hf (exists_trivial_graph_factorization hf)
+
 /-- Among monomorphisms between right fibrations, the right anodyne extensions
-are precisely the fibrewise weak homotopy equivalences. -/
+are precisely the fibrewise weak homotopy equivalences.
+See Cisinski, Corollary 4.1.9, Proposition 4.1.11 and Theorem 4.1.16. -/
 theorem RightFibration.rightAnodyneExtensions_iff [RightFibration p] [RightFibration q]
     [Mono f] (hf : f ≫ q = p) :
-    rightAnodyneExtensions f ↔ ∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s) := by
-  constructor
-  · intro h
-    let P := Functor.PullbackObjObj.ofHasPullback internalHom f q
-    have := h.hasLiftingProperty p
-    exact (isHomotopyEquivalenceOver_of_rlp_pullbackObjObjπ P
-      (h.rlp_monomorphisms_pullbackObjObjπ P) hf).isWeakHomotopyEquivalence_fiber_map
-  · intro h
-    obtain ⟨T, i, a, b, _, hib, _, _, hi, hb⟩ := exists_trivial_graph_factorization hf h
-    have := hb _ (monomorphisms.infer_property f)
-    rw [rightAnodyneExtensions_eq_llp] at hi ⊢
-    exact MorphismProperty.of_retract (P := rightFibrations.llp)
-      (RetractArrow.ofLeftLiftingProperty hib) hi
+    rightAnodyneExtensions f ↔ ∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s) :=
+  anodyne_iff_of_graph rightAnodyneExtensions hf (fun h ↦ h.hasLiftingProperty p)
+    (fun h ↦ h.rlp_monomorphisms_pullbackObjObjπ) (exists_trivial_graph_factorization hf)
+
+/-- A fibrewise weak equivalence of left fibrations factors as a left anodyne
+section of a trivial fibration followed by another trivial fibration. -/
+theorem LeftFibration.exists_trivial_graph_factorization [LeftFibration p] [LeftFibration q]
+    (hf : f ≫ q = p) (h : ∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s)) :
+    ∃ (T : SSet.{u}) (i : X ⟶ T) (a : T ⟶ X) (b : T ⟶ Y),
+      i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧ (monomorphisms SSet.{u}).rlp a ∧
+        leftAnodyneExtensions i ∧ (monomorphisms SSet.{u}).rlp b := by
+  refine HasGraphFactorization.trivial (W := leftAnodyneExtensions)
+    (F := leftFibrations) ?_ hf h ?_
+  · simpa only [HasGraphFactorization, leftFibration_iff] using exists_graph_factorization hf
+  · intro T b hb r w
+    have : LeftFibration b := ⟨hb⟩
+    exact (rlp_monomorphisms_iff_forall_isWeakHomotopyEquivalence_fiber_map b q w
+      (fiber.kanComplex_of_leftFibration q)).2
+
+/-- The fibrewise Whitehead theorem for maps between left fibrations, over an
+arbitrary simplicial set. No lifting property is required of `f`.
+Dual to Lurie, HTT, Lemma 2.2.3.6 (a)–(b), and Cisinski, Theorem 4.1.16. -/
+theorem LeftFibration.isWeakHomotopyEquivalence_fiber_map_iff [LeftFibration p]
+    [LeftFibration q] (hf : f ≫ q = p) :
+    (∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s)) ↔
+      IsHomotopyEquivalenceOver p q f :=
+  fiber_map_iff_of_graph leftAnodyneExtensions hf (exists_trivial_graph_factorization hf)
 
 /-- Among monomorphisms between left fibrations, the left anodyne extensions
-are precisely the fibrewise weak homotopy equivalences. -/
+are precisely the fibrewise weak homotopy equivalences.
+Dual to Cisinski, Corollary 4.1.9, Proposition 4.1.11 and Theorem 4.1.16. -/
 theorem LeftFibration.leftAnodyneExtensions_iff [LeftFibration p] [LeftFibration q]
     [Mono f] (hf : f ≫ q = p) :
-    leftAnodyneExtensions f ↔ ∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s) := by
-  constructor
-  · intro h
-    let P := Functor.PullbackObjObj.ofHasPullback internalHom f q
-    have := h.hasLiftingProperty p
-    exact (isHomotopyEquivalenceOver_of_rlp_pullbackObjObjπ P
-      (h.rlp_monomorphisms_pullbackObjObjπ P) hf).isWeakHomotopyEquivalence_fiber_map
-  · intro h
-    obtain ⟨T, i, a, b, _, hib, _, _, hi, hb⟩ := exists_trivial_graph_factorization hf h
-    have := hb _ (monomorphisms.infer_property f)
-    rw [leftAnodyneExtensions_eq_llp] at hi ⊢
-    exact MorphismProperty.of_retract (P := leftFibrations.llp)
-      (RetractArrow.ofLeftLiftingProperty hib) hi
+    leftAnodyneExtensions f ↔ ∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s) :=
+  anodyne_iff_of_graph leftAnodyneExtensions hf (fun h ↦ h.hasLiftingProperty p)
+    (fun h ↦ h.rlp_monomorphisms_pullbackObjObjπ) (exists_trivial_graph_factorization hf)
 
 end SSet

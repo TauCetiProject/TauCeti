@@ -341,6 +341,30 @@ instance : HasSmallObjectArgument.{u} leftHornInclusions.{u} where
 instance : HasSmallObjectArgument.{u} rightHornInclusions.{u} where
   exists_cardinal := ⟨.aleph0, inferInstance, inferInstance, inferInstance⟩
 
+/-- Functorial right anodyne factorization. -/
+instance hasFunctorialFactorization_rightAnodyneExtensions :
+    HasFunctorialFactorization rightAnodyneExtensions.{u} rightFibrations := by
+  rw [rightAnodyneExtensions_eq_llp_rlp, rightFibrations_eq_rlp]
+  infer_instance
+
+/-- The weak factorization system for right fibrations. -/
+instance isWeakFactorizationSystem_rightAnodyneExtensions :
+    IsWeakFactorizationSystem rightAnodyneExtensions.{u} rightFibrations where
+  rlp := by rw [rightAnodyneExtensions_eq_llp_rlp, rightFibrations_eq_rlp, rlp_llp_rlp]
+  llp := rightAnodyneExtensions_eq_llp.symm
+
+/-- Functorial left anodyne factorization. -/
+instance hasFunctorialFactorization_leftAnodyneExtensions :
+    HasFunctorialFactorization leftAnodyneExtensions.{u} leftFibrations := by
+  rw [leftAnodyneExtensions_eq_llp_rlp, leftFibrations_eq_rlp]
+  infer_instance
+
+/-- The weak factorization system for left fibrations. -/
+instance isWeakFactorizationSystem_leftAnodyneExtensions :
+    IsWeakFactorizationSystem leftAnodyneExtensions.{u} leftFibrations where
+  rlp := by rw [leftAnodyneExtensions_eq_llp_rlp, leftFibrations_eq_rlp, rlp_llp_rlp]
+  llp := leftAnodyneExtensions_eq_llp.symm
+
 /-- Left anodyne extensions are the retracts of transfinite compositions of pushouts of
 coproducts of left horn inclusions. -/
 lemma leftAnodyneExtensions_eq_retracts_transfiniteCompositionsOfShape :
