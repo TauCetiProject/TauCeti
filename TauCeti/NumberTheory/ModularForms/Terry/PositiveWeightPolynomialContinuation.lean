@@ -27,7 +27,7 @@ half-plane.
 open scoped Manifold Matrix MatrixGroups Topology
 noncomputable section
 public section
-namespace TauCeti.ModularForm.PositiveWeightPolynomialContinuation
+namespace ModularForm.PositiveWeightPolynomialContinuation
 open Complex Polynomial UpperHalfPlane
 /-- The `i`-th polynomial row of the degree-`k` continuation matrix. -/
 @[expose] def polynomialRow (k : ℕ) (γ : SL(2, ℤ)) (i : Fin (k + 1)) : ℂ[X] :=
@@ -1240,4 +1240,4 @@ theorem zero_is_apparentSingularity {Γ : Subgroup SL(2, ℤ)} (k : ℕ)
       (ModularFormClass.holo h)).mdifferentiableAt
   · intro s hs hsc hsne hupper hh y hy hLy
     exact existsUnique_continuationCombination_of_isSolution k h hs hsc hsne hupper hh y hy hLy
-end TauCeti.ModularForm.PositiveWeightPolynomialContinuation
+end ModularForm.PositiveWeightPolynomialContinuation
