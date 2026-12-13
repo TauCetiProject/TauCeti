@@ -333,6 +333,10 @@ maps. -/
 theorem comp_toLinearMap (g : Hom R C N P) (f : Hom R C M N) :
     (g.comp f).toLinearMap = g.toLinearMap ∘ₗ f.toLinearMap := rfl
 
+/-- The underlying function of a composition is the composition of the underlying functions. -/
+@[simp]
+theorem coe_comp (g : Hom R C N P) (f : Hom R C M N) : ⇑(g.comp f) = g ∘ f := rfl
+
 /-- The identity morphism is a left identity for composition of comodule morphisms. -/
 theorem id_comp (f : Hom R C M N) : comp (id R C N) f = f := by
   ext m

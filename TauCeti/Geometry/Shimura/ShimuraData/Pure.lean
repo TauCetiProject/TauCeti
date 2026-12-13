@@ -106,10 +106,10 @@ structure PureDatum where
   sv1 (h : X.orbit) : DeligneTorus.HasShimuraAdjointHodgeTypes h.val
   /-- SV2 is the Cartan condition on the adjoint group. -/
   sv2 (h : X.orbit) : DeligneTorus.IsCartanInvolutionAtI
-    (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h.val)
+    (CommHopfAlgCat.baseChangeMap G.obj.centerQuotientι ≫ h.val)
   /-- SV3 excludes a trivial projection to a rational simple adjoint factor. -/
   sv3 (h : X.orbit) : IsNontrivialOnRationalQuotients
-    (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h.val)
+    (CommHopfAlgCat.baseChangeMap G.obj.centerQuotientι ≫ h.val)
 
 namespace PureDatum
 
@@ -129,16 +129,16 @@ def ofHom (G : ReductiveCommHopfAlgCat.{0} ℚ)
     (h : CommHopfAlgCat.baseChange (K := ℝ) G.obj.obj ⟶ S₀)
     (h₁ : DeligneTorus.HasShimuraAdjointHodgeTypes h)
     (h₂ : DeligneTorus.IsCartanInvolutionAtI
-      (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h))
+      (CommHopfAlgCat.baseChangeMap G.obj.centerQuotientι ≫ h))
     (h₃ : IsNontrivialOnRationalQuotients
-      (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h)) : PureDatum := by
+      (CommHopfAlgCat.baseChangeMap G.obj.centerQuotientι ≫ h)) : PureDatum := by
   let X := ShimuraData.ConjugacyClass.ofHom h
   have axioms (x : X.orbit) :
       DeligneTorus.HasShimuraAdjointHodgeTypes x.val ∧
       DeligneTorus.IsCartanInvolutionAtI
-        (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ x.val) ∧
+        (CommHopfAlgCat.baseChangeMap G.obj.centerQuotientι ≫ x.val) ∧
       IsNontrivialOnRationalQuotients
-        (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ x.val) := by
+        (CommHopfAlgCat.baseChangeMap G.obj.centerQuotientι ≫ x.val) := by
     have hx := (Set.ext_iff.mp (ShimuraData.ConjugacyClass.orbit_ofHom h) x.val).mp x.property
     obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.mp hx
     rw [← hg, CommHopfAlgCat.Hom.comp_smul]
@@ -153,9 +153,9 @@ variable (G : ReductiveCommHopfAlgCat.{0} ℚ)
   (h : CommHopfAlgCat.baseChange (K := ℝ) G.obj.obj ⟶ S₀)
   (h₁ : DeligneTorus.HasShimuraAdjointHodgeTypes h)
   (h₂ : DeligneTorus.IsCartanInvolutionAtI
-    (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h))
+    (CommHopfAlgCat.baseChangeMap G.obj.centerQuotientι ≫ h))
   (h₃ : IsNontrivialOnRationalQuotients
-    (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h))
+    (CommHopfAlgCat.baseChangeMap G.obj.centerQuotientι ≫ h))
 
 /-- The representative used to construct a pure Shimura datum is a point of that datum. -/
 def ofHom.point : (ofHom G h h₁ h₂ h₃).Point :=

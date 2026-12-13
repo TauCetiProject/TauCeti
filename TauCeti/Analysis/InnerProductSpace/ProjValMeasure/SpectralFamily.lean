@@ -150,7 +150,7 @@ theorem apply_apply (s t : ℝ) (ξ : H) : E s (E t ξ) = E (min s t) ξ := by
 
 /-- `‖E(t) ξ‖ ≤ ‖ξ‖`. -/
 theorem norm_apply_le (t : ℝ) (ξ : H) : ‖E t ξ‖ ≤ ‖ξ‖ :=
-  (E t).le_of_opNorm_le ((E.isStarProjection t).norm_le _) ξ |>.trans_eq (one_mul _)
+  (E t).le_of_opNorm_le (E.isStarProjection t).norm_le ξ |>.trans_eq (one_mul _)
 
 /-- `⟪ξ, E(t) ξ⟫ = ‖E(t) ξ‖²`. -/
 theorem inner_apply_self (t : ℝ) (ξ : H) : ⟪ξ, E t ξ⟫_ℂ = ((‖E t ξ‖ ^ 2 : ℝ) : ℂ) := by

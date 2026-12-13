@@ -51,6 +51,8 @@ coefficients, as for option prices of linear growth in the spot `exp x`.
 * `Real.exists_iteratedDeriv_sigmoid_eq_eval` — every derivative of the sigmoid is a polynomial
   in the sigmoid;
 * `TauCeti.lipschitzWith_sigmoid` — `sigmoid` is Lipschitz with constant `1 / 4`;
+* `Real.abs_sigmoid_sub_sigmoid_le_tanh` — the sharp modulus of continuity
+  `|sigmoid x - sigmoid y| ≤ tanh (|x - y| / 4)`;
 * `Real.holderWith_sigmoid`, `Real.exists_abs_iteratedDeriv_sigmoid_le`,
   `Real.memHolder_iteratedDeriv_sigmoid` — `sigmoid` is `1`-Hölder of every exponent `α ≤ 1`, and
   every derivative of the sigmoid is bounded and Hölder continuous of every exponent `α ≤ 1`;
@@ -165,6 +167,36 @@ theorem lipschitzWith_sigmoid : LipschitzWith 4⁻¹ sigmoid := by
 end TauCeti
 
 namespace Real
+
+/-- **The sigmoid under a change of argument.** `|sigmoid x - sigmoid y| ≤ tanh (|x - y| / 4)`,
+with equality when `x + y = 0`. Since `tanh t ≤ t` for `t ≥ 0`, this sharpens the Lipschitz
+bound `TauCeti.lipschitzWith_sigmoid`. -/
+theorem abs_sigmoid_sub_sigmoid_le_tanh (x y : ℝ) :
+    |Real.sigmoid x - Real.sigmoid y| ≤ Real.tanh (|x - y| / 4) := by
+  wlog hxy : y ≤ x generalizing x y
+  · rw [abs_sub_comm, abs_sub_comm x]
+    exact this y x (le_of_not_ge hxy)
+  rw [abs_of_nonneg (sub_nonneg.2 (Real.sigmoid_le hxy)), abs_of_nonneg (sub_nonneg.2 hxy)]
+  -- With `a = exp (-x)` and `s = exp ((x - y) / 4)`, `exp (-y) = a s ^ 4` and
+  -- `tanh ((x - y) / 4) = (s ^ 2 - 1) / (s ^ 2 + 1)`.
+  have ha : 0 < Real.exp (-x) := Real.exp_pos _
+  have hs : 1 ≤ Real.exp ((x - y) / 4) := Real.one_le_exp (by linarith)
+  have hy : Real.exp (-y) = Real.exp (-x) * Real.exp ((x - y) / 4) ^ 4 := by
+    rw [← Real.exp_natCast_mul, ← Real.exp_add]
+    congr 1
+    push_cast
+    ring
+  have ht : Real.tanh ((x - y) / 4) =
+      (Real.exp ((x - y) / 4) ^ 2 - 1) / (Real.exp ((x - y) / 4) ^ 2 + 1) := by
+    rw [Real.tanh_eq, Real.exp_neg]
+    field_simp
+  rw [Real.sigmoid_def, Real.sigmoid_def, hy, ht]
+  generalize Real.exp (-x) = a at ha ⊢
+  generalize Real.exp ((x - y) / 4) = s at hs ⊢
+  rw [inv_sub_inv (by positivity) (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
+  -- The difference of the two sides is `(s ^ 2 - 1) (a s ^ 2 - 1) ^ 2 ≥ 0`.
+  have h1 : 0 ≤ s ^ 2 - 1 := by nlinarith
+  nlinarith [mul_nonneg h1 (sq_nonneg (a * s ^ 2 - 1))]
 
 /-- The sigmoid is `α`-Hölder with constant `1` for every exponent `α ≤ 1`. -/
 theorem holderWith_sigmoid {α : NNReal} (hα : α ≤ 1) : HolderWith 1 α sigmoid := by
