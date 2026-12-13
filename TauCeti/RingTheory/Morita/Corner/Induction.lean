@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Morita.Corner.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
-public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import TauCeti.RingTheory.Morita.Corner.Exact
 public import TauCeti.Algebra.Module.Projective.Semilinear
 
@@ -573,17 +572,14 @@ instance projective [Module.Projective A N] : Module.Projective B (he.Induction 
   intro f hf
   let F : ↥(e • (⊤ : Submodule ℤ (he.Induction φ N →₀ B))) →ₗ[he.Corner]
       ↥(e • (⊤ : Submodule ℤ (he.Induction φ N))) :=
-    { toFun := TauCeti.smulTopMap ℤ e f
-      map_add' := _root_.map_add _
-      map_smul' := fun _ _ ↦ Subtype.ext (by simp) }
+    (he.cornerFunctor.map (ModuleCat.ofHom f)).hom
   have hF_apply (x) : (F x).val = f x.val :=
-    TauCeti.coe_smulTopMap_apply e f x
-  have hF : Function.Surjective F := by
-    intro y
-    obtain ⟨x, hx⟩ := hf y.val
-    refine ⟨TauCeti.smulTopRetraction e x, Subtype.ext ?_⟩
-    rw [hF_apply, TauCeti.coe_smulTopRetraction_apply]
-    rw [map_smul, hx, he.smul_eq_self_of_mem_smul_top y.property]
+    he.coe_cornerFunctor_map_hom_apply (ModuleCat.ofHom f) x
+  have : CategoryTheory.Epi (ModuleCat.ofHom f) :=
+    (ModuleCat.epi_iff_surjective _).2 hf
+  have hF : Function.Surjective F :=
+    (ModuleCat.epi_iff_surjective _).1
+      (CategoryTheory.Functor.map_epi he.cornerFunctor (ModuleCat.ofHom f))
   obtain ⟨g, hg⟩ := Module.projective_lifting_property_semilinear F hF (includeRight he φ N)
   refine ⟨lift g, hom_ext fun n ↦ ?_⟩
   -- Evaluate the composite and identity linear maps at the generating tensor.

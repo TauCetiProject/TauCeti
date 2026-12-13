@@ -154,6 +154,34 @@ def gradedConflationExactGradedFiniteProjectiveModulesInduction :
         (gradedFiniteProjectiveModulesExactStructureShiftFunctorCompιIso (𝒜 := ℬ)).symm ≪≫
       (Functor.associator _ _ _).symm
 
+/-- The shift comparison of restricted induction is the ambient induction comparison,
+transported along the restricted-shift comparisons. -/
+@[simp]
+theorem gradedConflationExactGradedFiniteProjectiveModulesInduction_commShift_hom_app_hom
+    (X : (gradedFiniteProjectiveModules 𝒜).FullSubcategory) :
+    ((he.gradedConflationExactGradedFiniteProjectiveModulesInduction he₀ φ hφ).commShift.hom.app
+      X).hom =
+      (he.gradedInductionFunctor he₀ φ hφ).map
+        ((gradedFiniteProjectiveModulesExactStructureShiftFunctorCompιIso (𝒜 := 𝒜)).hom.app X) ≫
+      (he.gradedInductionShiftIso he₀ φ hφ 1).hom.app X.obj ≫
+      (gradedFiniteProjectiveModulesExactStructureShiftFunctorCompιIso (𝒜 := ℬ)).inv.app
+        ((he.gradedFiniteProjectiveModulesInduction he₀ φ hφ).obj X) := by
+  rfl
+
+/-- The inverse shift comparison of restricted induction is the inverse ambient comparison,
+transported along the restricted-shift comparisons. -/
+@[simp]
+theorem gradedConflationExactGradedFiniteProjectiveModulesInduction_commShift_inv_app_hom
+    (X : (gradedFiniteProjectiveModules 𝒜).FullSubcategory) :
+    ((he.gradedConflationExactGradedFiniteProjectiveModulesInduction he₀ φ hφ).commShift.inv.app
+      X).hom =
+      (gradedFiniteProjectiveModulesExactStructureShiftFunctorCompιIso (𝒜 := ℬ)).hom.app
+        ((he.gradedFiniteProjectiveModulesInduction he₀ φ hφ).obj X) ≫
+      (he.gradedInductionShiftIso he₀ φ hφ 1).inv.app X.obj ≫
+      (he.gradedInductionFunctor he₀ φ hφ).map
+        ((gradedFiniteProjectiveModulesExactStructureShiftFunctorCompιIso (𝒜 := 𝒜)).inv.app X) := by
+  rfl
+
 /-- **Graded induction on `K₀^gr(proj)`**: the `ℤ[q,q⁻¹]`-linear map
 `K₀^gr(proj A) → K₀^gr(proj B)`, `[P] ↦ [Be ⊗_A P]`. -/
 def gradedFiniteProjectiveModulesK0Induction :
@@ -172,6 +200,7 @@ theorem gradedFiniteProjectiveModulesK0Induction_of
   LaurentK0.map_of.{uA, uA} _ X
 
 /-- **Graded induction of `[Af]` is `[B φ(f)]`**, for an idempotent `f` of degree zero. -/
+@[simp↓]
 theorem gradedFiniteProjectiveModulesK0Induction_gradedIdempotentProjective {f : A}
     (hf : IsIdempotentElem f) (hf₀ : f ∈ 𝒜 0) :
     he.gradedFiniteProjectiveModulesK0Induction he₀ φ hφ
@@ -221,6 +250,7 @@ theorem gradedFiniteProjectiveModulesK0Extend_of
 
 /-- **Graded extension of scalars sends `[Ae]` to `[B f(e)]`**, for an idempotent `e` of degree
 zero. -/
+@[simp↓]
 theorem gradedFiniteProjectiveModulesK0Extend_gradedIdempotentProjective {e : A}
     (he : IsIdempotentElem e) (he₀ : e ∈ 𝒜 0) :
     f.gradedFiniteProjectiveModulesK0Extend
