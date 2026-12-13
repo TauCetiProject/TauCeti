@@ -12,8 +12,8 @@ public import TauCeti.RingTheory.MvPolynomial.Discriminant.Lazard
 # Lazard projection conditions for products
 
 Constant Lazard valuations on a projection set give constant valuations of the leading
-coefficient, trailing coefficient and discriminant of the product of any subfamily of an
-irreducible basis. Together with `Finset.IsSquarefreeBasis.discr_prod_ne_zero`, these are the
+coefficient, trailing coefficient and discriminant of the product of any subfamily of a
+squarefree basis. Together with `Finset.IsSquarefreeBasis.discr_prod_ne_zero`, these are the
 formal-polynomial conditions needed to apply a single-polynomial Lazard lifting theorem to
 the product, without requiring nonvanishing of its ordinary fibers.
 
@@ -77,10 +77,10 @@ theorem lazardValuation_coeff_zero_prod_eq_of_lazardProjection (hA : A ⊆ B) (a
     exact lazardValuation_trailingCoeff_prod_eq_of_lazardProjection hA a b h
 
 /-- The Lazard projection determines the valuation of the discriminant of the product of any
-subfamily of an irreducible basis. The formal discriminant can vanish at both base points;
+subfamily of a squarefree basis. The formal discriminant can vanish at both base points;
 no nonvanishing of its values or of specialized leading coefficients is assumed. -/
-theorem IsIrreducibleBasis.lazardValuation_discr_prod_eq_of_lazardProjection
-    (hB : F.IsIrreducibleBasis B) (hA : A ⊆ B) (a b : σ → R)
+theorem IsSquarefreeBasis.lazardValuation_discr_prod_eq_of_lazardProjection
+    (hB : F.IsSquarefreeBasis B) (hA : A ⊆ B) (a b : σ → R)
     (h : ∀ p ∈ F.lazardProjection B, p.lazardValuation a = p.lazardValuation b) :
     (∏ p ∈ A, p).discr.lazardValuation a =
       (∏ p ∈ A, p).discr.lazardValuation b := by

@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.RealAlgebraic.Stack.Lazard.Basic
-public import TauCeti.RingTheory.MvPolynomial.IrreducibleBasis.Lazard
 public import TauCeti.RingTheory.MvPolynomial.SquarefreeBasis.Lazard
 
 /-!
-# Lazard delineations of a family from its irreducible basis
+# Lazard delineations of a family from a squarefree basis
 
 Let `F` be a finite family of polynomials in a distinguished variable over `ℝ[X₀, …, Xₙ₋₁]`, and
-let `B` be an irreducible basis of `F` (`Finset.IsIrreducibleBasis`): every member of `F` is its
-content times a unit times a product of powers of members of `B`. Read each such polynomial as a
+let `B` be a squarefree basis of `F` (`Finset.IsSquarefreeBasis`) each of whose members divides a
+nonzero member of `F`: every member of `F` is its content times a unit times a product of powers
+of members of `B`. Read each such polynomial as a
 real polynomial in `n + 1` variables whose last variable is the distinguished one, as in
 `TauCeti.LazardDelineation`.
 
@@ -39,10 +39,10 @@ original input is valuation-invariant, hence sign-invariant, on each section and
 
 ## Main definitions and results
 
-* `TauCeti.LazardDelineation.ofIrreducibleBasis`: the Lazard delineation of a family induced by a
-  Lazard delineation of its irreducible basis.
-* `TauCeti.LazardDelineation.ofIrreducibleBasis_count`,
-  `TauCeti.LazardDelineation.ofIrreducibleBasis_root`: it has the same ordered root functions.
+* `TauCeti.LazardDelineation.ofSquarefreeBasis`: the Lazard delineation of a family induced by a
+  Lazard delineation of a squarefree basis.
+* `TauCeti.LazardDelineation.ofSquarefreeBasis_count`,
+  `TauCeti.LazardDelineation.ofSquarefreeBasis_root`: it has the same ordered root functions.
 
 ## References
 
@@ -59,14 +59,15 @@ namespace TauCeti.LazardDelineation
 variable {n : ℕ} [NormalizedGCDMonoid (MvPolynomial (Fin n) ℝ)]
   {F B : Finset (Polynomial (MvPolynomial (Fin n) ℝ))} {S : Set (Fin n → ℝ)}
 
-/-- **Lazard delineation of a family from its irreducible basis.** A Lazard delineation of an
-irreducible basis `B` of `F` over `S` induces a Lazard delineation of `F` with the same ordered
-root functions, provided the content of every member of `F` has constant Lazard valuation on `S`.
+/-- **Lazard delineation of a family from a squarefree basis.** Let `B` be a squarefree basis of
+`F` each of whose members divides a nonzero member of `F`. A Lazard delineation of `B` over `S`
+induces a Lazard delineation of `F` with the same ordered root functions, provided the content of
+every member of `F` has constant Lazard valuation on `S`.
 Members of `F` may be nullified at points of `S`; no connectedness of `S` is needed. -/
-noncomputable def ofIrreducibleBasis
+noncomputable def ofSquarefreeBasis
     (D : LazardDelineation
       (fun b : B ↦ rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm b.val)) S)
-    (hB : F.IsIrreducibleBasis B)
+    (hB : F.IsSquarefreeBasis B) (hdvd : ∀ b ∈ B, ∃ f ∈ F, f ≠ 0 ∧ b ∣ f)
     (hc : ∀ f ∈ F, ∀ x ∈ S, ∀ y ∈ S,
       f.content.lazardValuation x = f.content.lazardValuation y) :
     LazardDelineation
@@ -74,7 +75,7 @@ noncomputable def ofIrreducibleBasis
   let e := (optionEquivLeft ℝ (Fin n)).symm.trans (optionEquivRight ℝ (Fin n))
   let x₀ : S := ⟨D.nonempty.some, D.nonempty.some_mem⟩
   -- Putting the distinguished variable last and moving it back into the coefficients is the
-  -- coefficient swap `e` of the irreducible-basis reconstruction of Lazard evaluations.
+  -- coefficient swap `e` of the squarefree-basis reconstruction of Lazard evaluations.
   have hswap (f : Polynomial (MvPolynomial (Fin n) ℝ)) :
       optionEquivRight ℝ (Fin n) (rename finSuccEquivLast
         (rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm f))) = e f := by
@@ -95,7 +96,7 @@ noncomputable def ofIrreducibleBasis
     exponent f := (e f.val).lazardExponent (Polynomial.C ∘ x₀.val)
     lazardExponent_eq f x := by
       rw [hswap]
-      refine hB.isSquarefreeBasis.lazardExponent_eq f.property ?_
+      refine hB.lazardExponent_eq f.property ?_
         fun b hb ↦ (hexp b hb x).trans (hexp b hb x₀).symm
       -- Constant content valuation gives constant content exponents, including content `0`.
       obtain h0 | h0 := eq_or_ne f.val.content 0
@@ -107,7 +108,7 @@ noncomputable def ofIrreducibleBasis
         (D.root i x₀)
     rootMultiplicity_root f i x := by
       rw [hswap]
-      exact hB.isSquarefreeBasis.rootMultiplicity_lazardEval_eq f.property fun b hb ↦
+      exact hB.rootMultiplicity_lazardEval_eq f.property fun b hb ↦
         (hmul b hb i x).trans (hmul b hb i x₀).symm
     exists_root_eq f x hf t ht := by
       rw [hswap] at ht
@@ -115,35 +116,35 @@ noncomputable def ofIrreducibleBasis
         rintro h
         exact hf (by simp only [h, map_zero])
       -- A root of a nonzero input is a root of a basis member, hence a section value.
-      obtain ⟨b, hb, hbt⟩ := (hB.exists_isRoot_lazardEval_iff x.val t).1 ⟨f.val, f.property, hf0,
-          ht⟩
+      obtain ⟨b, hb, hbt⟩ := (hB.exists_isRoot_lazardEval_iff hdvd x.val t).1
+        ⟨f.val, f.property, hf0, ht⟩
       refine D.exists_root_eq ⟨b, hb⟩ x ?_ t (by rwa [hswap])
       exact (map_ne_zero_iff _ (rename_injective _ finSuccEquivLast.symm.injective)).2
-        (EmbeddingLike.map_ne_zero_iff.2 (hB.irreducible b hb).ne_zero)
+        (EmbeddingLike.map_ne_zero_iff.2 (hB.squarefree b hb).ne_zero)
     exists_multiplicity_pos i := by
       -- Each section is a root of a basis member, which divides a nonzero input.
       obtain ⟨⟨b, hb⟩, hpos⟩ := D.exists_multiplicity_pos i
       rw [← hmul b hb i x₀] at hpos
-      obtain ⟨f, hf, hf0, hft⟩ := (hB.exists_isRoot_lazardEval_iff x₀.val (D.root i x₀)).2
+      obtain ⟨f, hf, hf0, hft⟩ := (hB.exists_isRoot_lazardEval_iff hdvd x₀.val (D.root i x₀)).2
         ⟨b, hb, (Polynomial.rootMultiplicity_pos'.1 hpos).2⟩
       exact ⟨⟨f, hf⟩, (Polynomial.rootMultiplicity_pos
         (lazardEval_ne_zero (EmbeddingLike.map_ne_zero_iff.2 hf0) _)).2 hft⟩ }
 
 variable (D : LazardDelineation
     (fun b : B ↦ rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm b.val)) S)
-  (hB : F.IsIrreducibleBasis B)
+  (hB : F.IsSquarefreeBasis B) (hdvd : ∀ b ∈ B, ∃ f ∈ F, f ≠ 0 ∧ b ∣ f)
   (hc : ∀ f ∈ F, ∀ x ∈ S, ∀ y ∈ S, f.content.lazardValuation x = f.content.lazardValuation y)
 
 /-- Passing from a basis to its family preserves the number of sections. -/
 @[simp]
-theorem ofIrreducibleBasis_count : (D.ofIrreducibleBasis hB hc).count = D.count :=
+theorem ofSquarefreeBasis_count : (D.ofSquarefreeBasis hB hdvd hc).count = D.count :=
   (rfl)
 
 /-- Passing from a basis to its family preserves the ordered root functions. -/
 @[simp]
-theorem ofIrreducibleBasis_root (i : Fin (D.ofIrreducibleBasis hB hc).count) (x : S) :
-    (D.ofIrreducibleBasis hB hc).root i x =
-      D.root (Fin.cast (D.ofIrreducibleBasis_count hB hc) i) x :=
+theorem ofSquarefreeBasis_root (i : Fin (D.ofSquarefreeBasis hB hdvd hc).count) (x : S) :
+    (D.ofSquarefreeBasis hB hdvd hc).root i x =
+      D.root (Fin.cast (D.ofSquarefreeBasis_count hB hdvd hc) i) x :=
   (rfl)
 
 end TauCeti.LazardDelineation

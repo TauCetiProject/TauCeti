@@ -89,7 +89,8 @@ theorem exists_isCAD_lazardValuationReindex_eq (F : Finset (MvPolynomial (Fin n)
       ((renameEquiv ℝ Fin.revPerm).trans (renameEquiv ℝ finSuccEquivLast)).trans
         (optionEquivLeft ℝ (Fin n))
     let A := F.image Φ
-    obtain ⟨B, hB⟩ := A.exists_isIrreducibleBasis
+    obtain ⟨B, hB⟩ :=
+      A.exists_isIrreducibleBasis.imp fun _ ↦ Finset.IsIrreducibleBasis.isSquarefreeBasis
     obtain ⟨𝓓, h𝓓, ha, hv⟩ := ih ((A.lazardProjection B).image (rename Fin.revPerm.symm))
     -- Read in reverse, each base cell carries a valuation-invariant Lazard projection.
     have hproj (q) (hq : q ∈ A.lazardProjection B) (C) (hC : C ∈ 𝓓)
