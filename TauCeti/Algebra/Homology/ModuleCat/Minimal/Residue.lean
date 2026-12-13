@@ -8,11 +8,11 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 public import TauCeti.Algebra.Homology.ModuleCat.Minimal.Basic
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.RingTheory.Finiteness.Prod
-import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Quotient
 import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
@@ -79,7 +79,7 @@ public section
 
 open CategoryTheory Limits Module IsLocalRing
 
-universe u w w'
+universe u v w w'
 
 namespace HomologicalComplex
 
@@ -87,14 +87,14 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] {ι : Type*} {c : ComplexShap
 
 section Minimal
 
-variable {K : HomologicalComplex (ModuleCat.{u} R) c}
+variable {K : HomologicalComplex (ModuleCat.{v} R) c}
 
 /-- A complex over a local ring is minimal exactly when its reduction `k ⊗_R K` to the residue
 field `k` has zero differentials. -/
 theorem isMinimal_iff_extendScalars_residueField_d_eq_zero :
     K.IsMinimal ↔ ∀ i j,
-      (((ModuleCat.extendScalars (algebraMap R (ResidueField R))).mapHomologicalComplex c).obj
-        K).d i j = 0 := by
+      (((ModuleCat.extendScalars.{u, u, v} (algebraMap R (ResidueField R))).mapHomologicalComplex
+        c).obj K).d i j = 0 := by
   rw [isMinimal_iff_range_le_maximalIdeal_smul]
   refine forall₂_congr fun i j ↦ ?_
   rw [Functor.mapHomologicalComplex_obj_d]
@@ -103,8 +103,8 @@ theorem isMinimal_iff_extendScalars_residueField_d_eq_zero :
 
 /-- The differentials of the reduction of a minimal complex to the residue field vanish. -/
 theorem IsMinimal.extendScalars_residueField_d_eq_zero (hK : K.IsMinimal) (i j : ι) :
-    (((ModuleCat.extendScalars (algebraMap R (ResidueField R))).mapHomologicalComplex c).obj
-      K).d i j = 0 :=
+    (((ModuleCat.extendScalars.{u, u, v} (algebraMap R (ResidueField R))).mapHomologicalComplex
+      c).obj K).d i j = 0 :=
   isMinimal_iff_extendScalars_residueField_d_eq_zero.1 hK i j
 
 /-- If `K` is a minimal complex over a local ring `R` with residue field `k` and `Kⁱ` is free,
@@ -112,7 +112,7 @@ then the homology of `k ⊗_R K` in degree `i` has dimension the rank of `Kⁱ`.
 theorem IsMinimal.finrank_homology_extendScalars_residueField (hK : K.IsMinimal) (i : ι)
     [Module.Free R (K.X i)] :
     finrank (ResidueField R)
-        ((((ModuleCat.extendScalars (algebraMap R (ResidueField R))).mapHomologicalComplex
+        ((((ModuleCat.extendScalars.{u, u, v} (algebraMap R (ResidueField R))).mapHomologicalComplex
           c).obj K).homology i) = finrank R (K.X i) := by
   rw [finrank_homology_eq_finrank_X_of_d_eq_zero _ i (hK.extendScalars_residueField_d_eq_zero _ _)
     (hK.extendScalars_residueField_d_eq_zero _ _), Functor.mapHomologicalComplex_obj_X,
@@ -123,10 +123,10 @@ theorem IsMinimal.finrank_homology_extendScalars_residueField (hK : K.IsMinimal)
 over a local ring `R` with residue field `k` is homotopy equivalent to a complex `C`, then the rank
 of `Nⁱ` is the dimension of the homology of `k ⊗_R C` in degree `i`. -/
 theorem IsMinimal.finrank_X_eq_finrank_homology_extendScalars_residueField
-    {N C : HomologicalComplex (ModuleCat.{u} R) c} (hN : N.IsMinimal) (e : HomotopyEquiv N C)
+    {N C : HomologicalComplex (ModuleCat.{v} R) c} (hN : N.IsMinimal) (e : HomotopyEquiv N C)
     (i : ι) [Module.Free R (N.X i)] :
     finrank R (N.X i) = finrank (ResidueField R)
-      ((((ModuleCat.extendScalars (algebraMap R (ResidueField R))).mapHomologicalComplex
+      ((((ModuleCat.extendScalars.{u, u, v} (algebraMap R (ResidueField R))).mapHomologicalComplex
         c).obj C).homology i) := by
   rw [← hN.finrank_homology_extendScalars_residueField i]
   exact (((ModuleCat.extendScalars _).mapHomotopyEquiv e).toHomologyIso i).toLinearEquiv.finrank_eq
@@ -138,13 +138,14 @@ over a local ring `R` with residue field `k`, with finitely many nonzero terms a
 shape without loops. Then the identity of `C` is null-homotopic exactly when the complex
 `k ⊗_R C` is acyclic. -/
 theorem nonempty_homotopy_id_zero_iff_acyclic_extendScalars_residueField
-    (hc : ∀ k, ¬ c.Rel k k) (C : HomologicalComplex (ModuleCat.{u} R) c)
+    (hc : ∀ k, ¬ c.Rel k k) (C : HomologicalComplex (ModuleCat.{v} R) c)
     [∀ k, Module.Projective R (C.X k)] [∀ k, Module.Finite R (C.X k)]
     (hC : {k | ¬ IsZero (C.X k)}.Finite) :
     Nonempty (Homotopy (𝟙 C) 0) ↔
-      (((ModuleCat.extendScalars (algebraMap R (ResidueField R))).mapHomologicalComplex c).obj
-        C).Acyclic := by
-  let F := (ModuleCat.extendScalars (algebraMap R (ResidueField R))).mapHomologicalComplex c
+      (((ModuleCat.extendScalars.{u, u, v} (algebraMap R (ResidueField R))).mapHomologicalComplex
+        c).obj C).Acyclic := by
+  let F :=
+    (ModuleCat.extendScalars.{u, u, v} (algebraMap R (ResidueField R))).mapHomologicalComplex c
   refine ⟨fun ⟨h⟩ i ↦ ?_, fun hC' ↦ ?_⟩
   · -- A null-homotopy of `𝟙 C` maps to one of `𝟙 (k ⊗_R C)`, which then induces zero on homology.
     have h' : Homotopy (𝟙 (F.obj C)) 0 := (Homotopy.ofEq (F.map_id C).symm).trans
@@ -204,14 +205,15 @@ cochain complexes of finite projective modules over a local ring `R` with residu
 with finitely many nonzero terms. If `k ⊗_R f` is a quasi-isomorphism, then `f` is a homotopy
 equivalence. -/
 theorem exists_homotopyEquiv_hom_eq_of_quasiIso_extendScalars_residueField
-    {C D : CochainComplex (ModuleCat.{u} R) ℤ} (f : C ⟶ D)
+    {C D : CochainComplex (ModuleCat.{v} R) ℤ} (f : C ⟶ D)
     [∀ k, Module.Projective R (C.X k)] [∀ k, Module.Finite R (C.X k)]
     [∀ k, Module.Projective R (D.X k)] [∀ k, Module.Finite R (D.X k)]
     (hC : {k | ¬ IsZero (C.X k)}.Finite) (hD : {k | ¬ IsZero (D.X k)}.Finite)
-    (hf : QuasiIso (((ModuleCat.extendScalars (algebraMap R (ResidueField R))).mapHomologicalComplex
-      (ComplexShape.up ℤ)).map f)) :
+    (hf : QuasiIso
+      (((ModuleCat.extendScalars.{u, u, v} (algebraMap R (ResidueField R))).mapHomologicalComplex
+        (ComplexShape.up ℤ)).map f)) :
     ∃ e : HomotopyEquiv C D, e.hom = f := by
-  let F := (ModuleCat.extendScalars (algebraMap R (ResidueField R))).mapHomologicalComplex
+  let F := (ModuleCat.extendScalars.{u, u, v} (algebraMap R (ResidueField R))).mapHomologicalComplex
     (ComplexShape.up ℤ)
   -- The mapping cone of `f` has terms `C^(n + 1) ⊕ D^n`, so it is again a complex of finite
   -- projective modules with finitely many nonzero terms.
@@ -238,9 +240,6 @@ theorem exists_homotopyEquiv_hom_eq_of_quasiIso_extendScalars_residueField
     (Pretriangulated.Triangle.isZero₃_iff_isIso₁ _
       (HomotopyCategory.mappingCone_triangleh_distinguished f)).1
         ((HomotopyCategory.isZero_quotient_obj_iff _).2 ⟨h⟩)
-  refine ⟨{ hom := f, inv := (inv ((HomotopyCategory.quotient _ _).map f)).out
-            homotopyHomInvId := HomotopyCategory.homotopyOfEq _ _ ?_
-            homotopyInvHomId := HomotopyCategory.homotopyOfEq _ _ ?_ }, rfl⟩ <;>
-    simp [HomotopyCategory.quotient_map_out]
+  exact (isIso_quotient_map_iff_homotopyEquivalences f).1 this
 
 end CochainComplex
