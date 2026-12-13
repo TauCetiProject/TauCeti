@@ -10,6 +10,7 @@ public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import TauCeti.GroupTheory.Perm.FirstReturn
+import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
 # Locally finite combinatorial maps and submaps
@@ -40,38 +41,6 @@ open Equiv Function
 noncomputable section
 
 public section
-
-/-- In a simple graph where every vertex has finitely many neighbors, every metric ball of finite
-radius is finite. -/
-theorem SimpleGraph.finite_ball {V : Type*} (G : SimpleGraph V)
-    (h : ∀ v, (G.neighborSet v).Finite) (c : V) (r : ℕ) :
-    (G.ball c r).Finite := by
-  induction r with
-  | zero =>
-    rw [Nat.cast_zero, SimpleGraph.ball_zero]
-    exact Set.finite_empty
-  | succ r ih =>
-    have hsub : G.ball c (r + 1) ⊆ {c} ∪ ⋃ u ∈ G.ball c r, G.neighborSet u := by
-      intro w hw
-      rw [SimpleGraph.mem_ball, SimpleGraph.edist_comm] at hw
-      obtain ⟨p, hp⟩ := G.exists_walk_of_edist_ne_top (ne_top_of_lt hw)
-      have hplen : p.length < r + 1 := by
-        rw [← hp] at hw
-        exact_mod_cast hw
-      cases hrev : p.reverse with
-      | nil => exact Or.inl rfl
-      | cons hadj' q' =>
-        right
-        have hqlen : q'.reverse.length + 1 = p.length := by
-          rw [SimpleGraph.Walk.length_reverse, ← SimpleGraph.Walk.length_reverse p, hrev,
-            SimpleGraph.Walk.length_cons]
-        refine Set.mem_iUnion₂.mpr ⟨_, ?_, hadj'.symm⟩
-        rw [SimpleGraph.mem_ball, SimpleGraph.edist_comm]
-        have hle : G.edist c _ ≤ q'.reverse.length := SimpleGraph.edist_le q'.reverse
-        have hqlt : (q'.reverse.length : ℕ∞) < (r : ℕ∞) := by
-          exact_mod_cast (show q'.reverse.length < r by omega)
-        exact lt_of_le_of_lt hle hqlt
-    exact ((Set.finite_singleton c).union (ih.biUnion fun u _ ↦ h u)).subset hsub
 
 namespace TauCeti
 
