@@ -336,8 +336,8 @@ theorem ker_decorationMap (ha : a ≤ N) :
       Ideal.comap (esymmAlgEquiv (Fin a) (MvPolynomial (Fin N) R) (by simp)).symm.toRingHom
         (decorationIdeal R N a) := by
   ext p
-  simp only [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+  simp only [RingHom.mem_ker, AlgHom.toRingHom_eq_coe,
     decorationMap_apply, aeval_c_eq_zero_iff R N a ha, Ideal.mem_comap,
-    RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
+    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]
 
 end TauCeti.CircleAlgebra

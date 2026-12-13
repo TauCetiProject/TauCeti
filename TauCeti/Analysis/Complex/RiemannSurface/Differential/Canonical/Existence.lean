@@ -18,6 +18,8 @@ gives a finite holomorphic map `f : X → ℙ¹`
 construction of a finite meromorphic map). Pulling back the meromorphic `1`-form `dz` of the
 sphere along `f`, that is, pulling back its divisor `-2[∞]` and adding the ramification divisor
 `R_f`, produces a canonical divisor of `X` (`TauCeti.RiemannSurface.exists_isCanonicalDivisor`).
+So `X` has a `1`-form which is meromorphic and of finite order everywhere
+(`TauCeti.RiemannSurface.exists_oneForm_meromorphicAt_order_ne_top`).
 
 Identifying `deg K = 2g - 2` for the analytic genus needs Serre duality and is not done here.
 
@@ -47,5 +49,13 @@ theorem exists_isCanonicalDivisor : ∃ K : WeilDivisor X, IsCanonicalDivisor K 
   obtain ⟨K, hK, -⟩ :=
     F.exists_isCanonicalDivisor_degree_eq_neg_two_mul_degree_add_ramificationDegree
   exact ⟨K, hK⟩
+
+/-- **Existence of a meromorphic `1`-form.** A compact connected Riemann surface has a `1`-form
+which is meromorphic and of finite order everywhere, one whose divisor is canonical. -/
+theorem exists_oneForm_meromorphicAt_order_ne_top :
+    ∃ ω : OneForm X, (∀ x, ω.MeromorphicAt x) ∧ ∀ x, ω.order x ≠ ⊤ := by
+  obtain ⟨K, hK⟩ := exists_isCanonicalDivisor (X := X)
+  obtain ⟨ω, hω, hω₀, -⟩ := hK.exists_divisor_eq
+  exact ⟨ω, hω, hω₀⟩
 
 end TauCeti.RiemannSurface

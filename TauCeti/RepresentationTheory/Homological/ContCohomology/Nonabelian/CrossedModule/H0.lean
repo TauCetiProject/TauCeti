@@ -440,7 +440,7 @@ theorem toH1_eq_toH1_iff {x y : H0 G M} :
 comes from `Hᴳ`. -/
 theorem toH1_eq_one_iff {x : H0 G M} : toH1 x = 1 ↔ x ∈ (ofFixedPoints G M).range := by
   rw [← toH1_one (G := G) (M := M), eq_comm, toH1_eq_toH1_iff]
-  simp [MonoidHom.mem_range]
+  simp
 
 /-- **Exactness at `H¹(G, T)`**: a class of `H¹(G, T)` comes from `H⁰(G, T → H)` exactly when its
 image in `H¹(G, H)` is the base point. -/
