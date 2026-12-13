@@ -138,13 +138,14 @@ theorem integral_floerEnergyDensity_pssPlanePerturbation_add_eq_endSign_mul_acti
         z (v z) := by
   have hv₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v := hv.of_le (by simp)
   -- The datum of the plane vanishes on `U`, where `K + δ` is `δ`.
-  have hK0 (w : ℂ) {z : ℝ × ℝ} (hz : z ∈ U) :
-      (fun x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x w) = 0 := by
-    funext x
-    simp [perturbation_eq_zero_of_norm_le (hcore z hz) x]
   have hKU (w : ℂ) {r : (ℝ × ℝ) × M} (hr : r ∈ U ×ˢ (univ : Set M)) :
       p.perturbation H (Complex.equivRealProdCLM.symm r.1) r.2 w = 0 :=
-    congrFun (hK0 w hr.1) r.2
+    congrFun (perturbation_eq_zero_of_forall_norm_le hcore w hr.1) r.2
+  -- Off `D`, `K + δ` is `K`.
+  have hoff (w : ℂ) {δ : ℝ × ℝ → M → ℝ} (hδ : ∀ z ∉ D, δ z = 0) (z : ℝ × ℝ) (hz : z ∉ D) :
+      (fun x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x w + δ z x) =
+        fun x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x w :=
+    funext fun x ↦ by simp [hδ z hz]
   have hRK : Integrable fun z ↦ ω.hamiltonianCurvature
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (v z) :=
@@ -155,20 +156,22 @@ theorem integral_floerEnergyDensity_pssPlanePerturbation_add_eq_endSign_mul_acti
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) z (v z) :=
     (hRK.add (hω.integrable_hamiltonianCurvature_of_isCompact hδs hδt hD hs ht
       hv.continuous.continuousOn)).congr (Eventually.of_forall fun z ↦
-        (ω.hamiltonianCurvature_add_of_eq_zero_on hD.isClosed hU hDU (fun _ hz ↦ hK0 1 hz)
-          (fun _ hz ↦ hK0 Complex.I hz) hs ht z (v z)).symm)
-  -- The energy density of `K` is that of `K + δ` off `D`, and the area density on `D`, so it is
-  -- integrable.
+        (ω.hamiltonianCurvature_add_of_eq_zero_on hD.isClosed hU hDU
+          (fun _ ↦ perturbation_eq_zero_of_forall_norm_le hcore 1)
+          (fun _ ↦ perturbation_eq_zero_of_forall_norm_le hcore Complex.I) hs ht z (v z)).symm)
+  -- The energy density of `K` is that of `K + δ` off `D` and the area density on `D`.
   have hEK : Integrable (ω.floerEnergyDensity
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) v) := by
     rw [← integrableOn_univ, ← union_compl_self D]
     refine .union ((ω.integrableOn_eval₂_mfderiv isOpen_univ hv₁.contMDiffOn hD (subset_univ D)
       stdComplexLineReal stdComplexLineImag).congr_fun (fun z hz ↦
-        (ω.floerEnergyDensity_of_eq_zero v (hK0 1 (hDU hz)) (hK0 Complex.I (hDU hz))).symm)
+        (ω.floerEnergyDensity_of_eq_zero v
+          (perturbation_eq_zero_of_forall_norm_le hcore 1 (hDU hz))
+          (perturbation_eq_zero_of_forall_norm_le hcore Complex.I (hDU hz))).symm)
       hD.measurableSet) (hE.integrableOn.congr_fun (fun z hz ↦
-        ω.floerEnergyDensity_congr_perturbation v (by funext x; simp [hs z hz])
-          (by funext x; simp [ht z hz])) hD.measurableSet.compl)
+        ω.floerEnergyDensity_congr_perturbation v (hoff 1 hs z hz) (hoff Complex.I ht z hz))
+      hD.measurableSet.compl)
   -- The two data agree off `D`, so the energy plus the integrated curvature is the same for both.
   linarith [hω.integral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn
     (Ks := (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1))
@@ -177,10 +180,9 @@ theorem integral_floerEnergyDensity_pssPlanePerturbation_add_eq_endSign_mul_acti
     (Kt' := (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x))
     hU hv₁.contMDiffOn ((contMDiffOn_const (c := (0 : ℝ))).congr fun _ hr ↦ hKU 1 hr)
     ((contMDiffOn_const (c := (0 : ℝ))).congr fun _ hr ↦ hKU Complex.I hr)
-    (hδs.contMDiffOn.congr fun r hr ↦ (congrArg (· + δs r.1 r.2) (hKU 1 hr)).trans (zero_add _))
-    (hδt.contMDiffOn.congr fun r hr ↦
-      (congrArg (· + δt r.1 r.2) (hKU Complex.I hr)).trans (zero_add _))
-    hD hDU (fun z hz ↦ by funext x; simp [hs z hz]) (fun z hz ↦ by funext x; simp [ht z hz])
+    (hδs.contMDiffOn.congr fun r hr ↦ by simp [uncurry, hKU 1 hr])
+    (hδt.contMDiffOn.congr fun r hr ↦ by simp [uncurry, hKU Complex.I hr])
+    hD hDU (fun z hz ↦ (hoff 1 hs z hz).symm) (fun z hz ↦ (hoff Complex.I ht z hz).symm)
     hEK hRK hE hRK',
     hω.integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area hH hHs hv
       hγ hξ hξp hξΦ hsrc hconv ha h hEK hA κ]
@@ -317,20 +319,15 @@ theorem exists_neg_add_le_endSign_mul_action_add_area_of_pssPlanePerturbation_ad
       ∀ κ : SphericalCapClass a c γ,
       -(B + C) ≤ p.endSign * (SphericalCapClass.action hσ hdσ ha H h κ +
         PeriodGroup.area _ _ (κ -ᵥ p.capClass a c hv.continuous hγ)) := by
-  obtain ⟨C, hC, hbound⟩ := exists_abs_integral_hamiltonianCurvature_pssPlanePerturbation_add_le
-    (p := p) hω hH hHs hB hδs hδt hA hD hU hDU hcore hs ht
+  obtain ⟨C, hC, hbound⟩ :=
+    exists_integral_le_endSign_mul_action_add_area_add_of_pssPlanePerturbation_add (V := V)
+      (c := c) (hσ := hσ) (hdσ := hdσ) (p := p) hω hH hHs hB hδs hδt hA hD hU hDU hcore hs ht
   refine ⟨C, hC, fun q hq y γ v hv hγ Φ ξ hξ hξp hξΦ hsrc hconv ha h hE hArea J hJ hfloer κ ↦ ?_⟩
-  have hι : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) ((IN.prod 𝓘(ℝ, ℝ × ℝ)).prod I) 1
-      (fun r : (ℝ × ℝ) × M ↦ ((q, r.1), r.2)) :=
-    (contMDiff_const.prodMk contMDiff_fst).prodMk contMDiff_snd
   -- The energy of a Floer solution for tamed structures is nonnegative.
   have hE₀ : 0 ≤ ∫ z, ω.floerEnergyDensity
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs q z x)
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt q z x) v z :=
     integral_nonneg fun z ↦ floerEnergyDensity_nonneg hω (hJ z) (hfloer z)
-  rw [hω.integral_floerEnergyDensity_pssPlanePerturbation_add_eq_endSign_mul_action_add_area hH hHs
-    (δs := δs q) (δt := δt q) (hδs.comp hι) (hδt.comp hι) hD hU hDU hcore (hs q hq) (ht q hq) hv
-    hγ hξ hξp hξΦ hsrc hconv ha h hE hArea κ] at hE₀
-  linarith [(abs_le.1 (hbound q hq v)).1]
+  linarith [hbound q hq y γ v hv hγ Φ ξ hξ hξp hξΦ hsrc hconv ha h hE hArea κ]
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

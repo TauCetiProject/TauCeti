@@ -59,14 +59,6 @@ namespace TauCeti.SmoothTwoForm
 
 open Floer Floer.PSSPlane
 
-/-- The components of the perturbation of a PSS plane vanish on a set `U` of the pole disc. -/
-private theorem perturbation_eq_zero_of_forall_norm_le {M : Type*} {p : PSSPlane}
-    {H : ℝ → M → ℝ} {U : Set (ℝ × ℝ)}
-    (hcore : ∀ z ∈ U, ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π)) (v : ℂ) {z : ℝ × ℝ}
-    (hz : z ∈ U) : (fun x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x v) = 0 := by
-  funext x
-  simp [perturbation_eq_zero_of_norm_le (hcore z hz) x]
-
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
   {ω : SmoothTwoForm I M} {p : PSSPlane} {H : ℝ → M → ℝ} {B : ℝ}
