@@ -142,6 +142,16 @@ theorem HasPoissonLowerMGF.mgf_le (h : HasPoissonLowerMGF S m μ) {t : ℝ} (ht 
     mgf S μ t ≤ exp (m * (exp t - 1)) :=
   (hasPoissonLowerMGF_iff.1 h t ht).2
 
+/-- At `t = 0` the upper Poisson moment bound gives `μ(Ω) ≤ 1`. -/
+theorem HasPoissonUpperMGF.measureReal_univ_le_one (h : HasPoissonUpperMGF S m μ) :
+    μ.real Set.univ ≤ 1 := by
+  simpa [mgf_zero'] using h.mgf_le le_rfl
+
+/-- At `t = 0` the lower Poisson moment bound gives `μ(Ω) ≤ 1`. -/
+theorem HasPoissonLowerMGF.measureReal_univ_le_one (h : HasPoissonLowerMGF S m μ) :
+    μ.real Set.univ ≤ 1 := by
+  simpa [mgf_zero'] using h.mgf_le le_rfl
+
 /-- The upper Poisson moment bound with parameter `m` implies it with every parameter `m' ≥ m`. -/
 theorem HasPoissonUpperMGF.mono (h : HasPoissonUpperMGF S m μ) (hm : m ≤ m') :
     HasPoissonUpperMGF S m' μ := by
