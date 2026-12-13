@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
-public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.RingTheory.Localization.Away.FiniteType
@@ -84,13 +83,18 @@ theorem exists_finset_isOpenImmersion_ι_comp_SpecMap_val (W : (Spec (.of R)).Op
           Set.range (W.ι ≫ Spec.map (CommRingCat.ofHom (A.val : A →+* R))) = W := by
   classical
   -- Write `W` as a finite union of basic opens `D(f)`, `f ∈ t`.
-  obtain ⟨t, ht⟩ := PrimeSpectrum.isCompact_isOpen_iff.mp ⟨hW, W.isOpen⟩
+  obtain ⟨t, ht, hWt⟩ := (isCompact_open_iff_eq_finite_iUnion_of_isTopologicalBasis _
+    PrimeSpectrum.isTopologicalBasis_basic_opens PrimeSpectrum.isCompact_basicOpen _).mp
+      ⟨hW, W.isOpen⟩
+  let t := ht.toFinset
   have hmem (x : Spec (.of R)) : x ∈ W ↔ ∃ f ∈ t, x ∈ PrimeSpectrum.basicOpen f := by
-    rw [← SetLike.mem_coe, ← ht]
-    -- `x ∈ D(f)` unfolds to `f ∉ x.asIdeal` on the points of `Spec R`.
-    exact not_congr (PrimeSpectrum.mem_zeroLocus (x := x) _) |>.trans <| by
-      simp only [Set.not_subset, Finset.mem_coe]
-      rfl
+    refine (congrArg (fun U : Set (Spec (.of R)) ↦ x ∈ U) hWt).to_iff.trans
+      (Set.mem_iUnion₂.trans ?_)
+    constructor
+    · rintro ⟨f, hf, hxf⟩
+      exact ⟨f, ht.mem_toFinset.mpr hf, hxf⟩
+    · rintro ⟨f, hf, hxf⟩
+      exact ⟨f, ht.mem_toFinset.mp hf, hxf⟩
   have hle (f : t) : PrimeSpectrum.basicOpen (f : R) ≤ W := fun x hx ↦
     (hmem x).mpr ⟨f, f.property, hx⟩
   have := fun f : t ↦ finiteType_localizationAway_of_basicOpen_le (k := k) W (hle f)
@@ -102,23 +106,20 @@ theorem exists_finset_isOpenImmersion_ι_comp_SpecMap_val (W : (Spec (.of R)).Op
   -- The image of `x ∈ Spec R` lies in `D(f) ⊆ Spec A` iff `x ∈ D(f) ⊆ Spec R`.
   have hj (f : t) (x : Spec (.of R)) :
       Spec.map j x ∈ PrimeSpectrum.basicOpen (⟨f, htA f⟩ : A) ↔
-        x ∈ PrimeSpectrum.basicOpen (f : R) :=
-    Iff.rfl
-  have hrange : Set.range (W.ι ≫ Spec.map j) ⊆
-      (⨆ f : t, PrimeSpectrum.basicOpen (⟨f, htA f⟩ : A) : (Spec (.of A)).Opens) := by
-    rintro _ ⟨x, rfl⟩
-    obtain ⟨f, hf, hx⟩ := (hmem x.val).mp x.property
-    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨f, hf⟩, (hj ⟨f, hf⟩ x.val).mpr hx⟩
+        x ∈ PrimeSpectrum.basicOpen (f : R) := by
+    exact (Spec.map j).mem_preimage.symm.trans
+      (congrArg (fun U : (Spec (.of R)).Opens ↦ x ∈ U)
+        (SpecMap_preimage_basicOpen j (⟨f, htA f⟩ : A))).to_iff
   have hopen : IsOpenImmersion (W.ι ≫ Spec.map j) := by
-    refine IsZariskiLocalAtTarget.of_range_subset_iSup (P := @IsOpenImmersion) _ hrange
-      fun f ↦ ?_
+    apply isOpenImmersion_ι_comp_SpecMap_of_le_iSup_basicOpen j (fun f : t ↦ ⟨f, htA f⟩) W
+    · intro x hx
+      obtain ⟨f, hf, hxf⟩ := (hmem x).mp hx
+      exact TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨f, hf⟩, hxf⟩
+    intro f
     have hsA : (s f : Set R) ⊆ A := fun a ha ↦
       hA (Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨f, Finset.mem_univ _, ha⟩))
-    have := (isIso_SpecMap_morphismRestrict_basicOpen_iff j ⟨f, htA f⟩).mpr
+    exact (isIso_SpecMap_morphismRestrict_basicOpen_iff j ⟨f, htA f⟩).mpr
       (hs f A (htA f) hsA)
-    have : IsOpenImmersion ((W.ι ∣_ (Spec.map j ⁻¹ᵁ _)) ≫
-        (Spec.map j ∣_ PrimeSpectrum.basicOpen (⟨f, htA f⟩ : A))) := inferInstance
-    exact morphismRestrict_comp W.ι (Spec.map j) _ ▸ this
   refine ⟨hopen, Set.Subset.antisymm (fun x hx ↦ ?_) fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
   -- If `x` has the same image as `y ∈ D(f) ⊆ W`, then `x ∈ D(f)` as well.
   obtain ⟨y, hy⟩ := hx
