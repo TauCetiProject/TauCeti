@@ -115,6 +115,7 @@ end Semiring
 
 /-- A strictly monotone ring homomorphism between linearly ordered semirings preserves the
 variations of the Fourier sequence. -/
+@[simp]
 theorem signVariationsAt_fourierSequence_map {K R : Type*}
     [Semiring K] [LinearOrder K] [Semiring R] [LinearOrder R]
     (f : K[X]) {ι : K →+* R} (hι : StrictMono ι) (x : K) :
