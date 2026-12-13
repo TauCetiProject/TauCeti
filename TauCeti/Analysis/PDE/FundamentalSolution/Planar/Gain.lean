@@ -13,7 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 import TauCeti.Analysis.Sobolev.WeakDeriv.Classical
-import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution
+import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution.Basic
 
 /-!
 # The planar Newtonian potential of a continuous source gains one derivative

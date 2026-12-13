@@ -51,6 +51,9 @@ the convex functions `t ↦ max (t - c) 0` detect it.
 * `TauCeti.maxSubsetSum_le_sum_max_sub_add`, `TauCeti.exists_sum_max_sub_add_eq_maxSubsetSum`: in
   an ordered additive group, `maxSubsetSum i a` is the least value of
   `∑ j, max (a j - c) 0 + i • c` over the levels `c`.
+* `TauCeti.prefixSum_le_maxSubsetSum`, `TauCeti.prefixSum_add_apply_le_maxSubsetSum`: on
+  `Fin n`, the sum of the first `j` coordinates, and the sum of the first `j - 1` coordinates and
+  one later coordinate, are at most the largest sum of `j` coordinates.
 * `Antitone.maxSubsetSum_eq_prefixSum`, `TauCeti.maxSubsetSum_eq_prefixSum_sortDesc`: in an
   ordered additive monoid, on `Fin n`, the largest sum of `i` coordinates is a prefix sum of the
   decreasing rearrangement.
@@ -295,17 +298,41 @@ end StopLoss
 
 /-! ### Largest subset sums of tuples -/
 
+section Tuple
+
+variable {n : ℕ} [AddCommMonoid M] [LinearOrder M]
+
+/-- The sum of the first `j` coordinates is at most the largest sum of `j` coordinates. -/
+theorem prefixSum_le_maxSubsetSum (j : Fin (Fintype.card (Fin n))) (x : Fin n → M) :
+    prefixSum j x ≤ maxSubsetSum j x := by
+  rw [prefixSum_def]
+  exact sum_le_maxSubsetSum (by
+    rw [Fin.card_filter_val_lt, min_eq_right (by simpa using j.isLt.le)])
+
+/-- The sum of the first `k` coordinates and a coordinate `i ≥ k` is at most the largest sum of
+`k + 1` coordinates. -/
+theorem prefixSum_add_apply_le_maxSubsetSum {k : ℕ} {i : Fin n} (hki : k ≤ i)
+    {j : Fin (Fintype.card (Fin n))} (hj : (j : ℕ) = k + 1) (x : Fin n → M) :
+    prefixSum k x + x i ≤ maxSubsetSum j x := by
+  have hi : i ∉ univ.filter fun l : Fin n ↦ (l : ℕ) < k := by
+    simp only [mem_filter, mem_univ, true_and, not_lt]
+    exact hki
+  have hkn : k ≤ n := hki.trans i.isLt.le
+  rw [prefixSum_def, add_comm, ← sum_insert hi]
+  exact sum_le_maxSubsetSum (by rw [card_insert_of_notMem hi, Fin.card_filter_val_lt,
+    min_eq_right hkn, hj])
+
+end Tuple
+
 section Sorted
 
 variable {n : ℕ} [AddCommMonoid M] [LinearOrder M] [IsOrderedAddMonoid M]
 
 /-- For an antitone tuple, the largest sum of `i` coordinates is the sum of the first `i`. -/
 theorem _root_.Antitone.maxSubsetSum_eq_prefixSum {x : Fin n → M} (hx : Antitone x)
-    (i : Fin (Fintype.card (Fin n))) : maxSubsetSum i x = prefixSum i x := by
-  refine le_antisymm (maxSubsetSum_le_iff.mpr fun s hs ↦ hs ▸ hx.sum_le_prefixSum s) ?_
-  rw [prefixSum_def]
-  refine sum_le_maxSubsetSum ?_
-  rw [Fin.card_filter_val_lt, min_eq_right (by simpa using i.isLt.le)]
+    (i : Fin (Fintype.card (Fin n))) : maxSubsetSum i x = prefixSum i x :=
+  le_antisymm (maxSubsetSum_le_iff.mpr fun s hs ↦ hs ▸ hx.sum_le_prefixSum s)
+    (prefixSum_le_maxSubsetSum i x)
 
 /-- On `Fin n`, the largest sum of `i` coordinates of `x` is the sum of the first `i`
 coordinates of its decreasing rearrangement. -/

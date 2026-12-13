@@ -44,8 +44,8 @@ the spherical Bessel functions. The operator `z⁻¹ d/dz` is written
 * `Complex.besselJ_sub_one_add_besselJ_add_one`, `Complex.besselJ_sub_one_sub_besselJ_add_one`:
   `J_{ν−1}(z) + J_{ν+1}(z) = (2ν/z) J_ν(z)` and `J_{ν−1}(z) − J_{ν+1}(z) = 2 J_ν′(z)`
   (DLMF 10.6.1).
-* `Complex.bessel_ode_of_hasDerivAt`: a function with the derivative recurrences DLMF 10.6.2
-  solves Bessel's equation.
+* `Complex.bessel_ode_of_hasDerivAt`: a shared criterion for Bessel's equation
+  (`σ = 1`) and the modified Bessel equation (`σ = −1`).
 * `Complex.besselJ_ode`: Bessel's equation `z² J_ν''(z) + z J_ν′(z) + (z² − ν²) J_ν(z) = 0` on the
   slit plane (DLMF 10.2.1).
 * `Complex.iteratedDeriv_besselJ`: `J_ν⁽ᵏ⁾(z) = 2⁻ᵏ ∑ₙ₌₀ᵏ (−1)ⁿ (k choose n) J_{ν−k+2n}(z)`
@@ -139,40 +139,42 @@ theorem besselJ_sub_one_sub_besselJ_add_one (ν : ℂ) {z : ℂ} (hz : z ∈ sli
   field_simp
   linear_combination -h
 
-/-- A function `f` with `f′(w) = (ν / w) f(w) − g(w)` near `z`, for a function `g` with
-`g′(z) = f(z) − ((ν + 1) / z) g(z)`, solves Bessel's equation (DLMF 10.2.1) at `z`:
-`z² f''(z) + z f′(z) + (z² − ν²) f(z) = 0`. This applies to `f = J_ν`, `g = J_{ν+1}`, and to
-the same pair for every other solution family with the derivative recurrences DLMF 10.6.2. -/
-theorem bessel_ode_of_hasDerivAt {f g : ℂ → ℂ} {ν z : ℂ}
-    (hf : ∀ᶠ w in 𝓝 z, HasDerivAt f (ν / w * f w - g w) w)
+/-- A function `f` with `f′(w) = (ν / w) f(w) − σ g(w)` near `z`, for a function `g` with
+`g′(z) = f(z) − ((ν + 1) / z) g(z)`, satisfies a Bessel-type equation at `z`:
+`z² f''(z) + z f′(z) + (σ z² − ν²) f(z) = 0`. For `σ = 1`, this is Bessel's equation
+(DLMF 10.2.1), with `f = J_ν` and `g = J_{ν+1}`. For `σ = −1`, it is the modified equation
+(DLMF 10.25.1), with `f = I_ν`, `g = I_{ν+1}`, or `f = K_ν`, `g = −K_{ν+1}`. -/
+theorem bessel_ode_of_hasDerivAt {f g : ℂ → ℂ} {ν z σ : ℂ}
+    (hf : ∀ᶠ w in 𝓝 z, HasDerivAt f (ν / w * f w - σ * g w) w)
     (hg : HasDerivAt g (f z - (ν + 1) / z * g z) z) :
-    z ^ 2 * deriv^[2] f z + z * deriv f z + (z ^ 2 - ν ^ 2) * f z = 0 := by
+    z ^ 2 * deriv^[2] f z + z * deriv f z + (σ * z ^ 2 - ν ^ 2) * f z = 0 := by
   rcases eq_or_ne z 0 with rfl | hz
-  · -- At `z = 0`, `f(w) = w (f′(w) + g(w)) / ν` off `0` forces `f(0) = 0` when `ν ≠ 0`.
+  · -- At `z = 0`, `f(w) = w (f′(w) + σ g(w)) / ν` off `0` forces `f(0) = 0` when `ν ≠ 0`.
     rcases eq_or_ne ν 0 with rfl | hν
     · simp
     obtain ⟨s, hs, hfs⟩ := hf.exists_mem
     have hfa : AnalyticAt ℂ f 0 :=
       DifferentiableOn.analyticAt (fun w hw => (hfs w hw).differentiableAt.differentiableWithinAt)
         hs
-    have h₁ : Tendsto (fun w => w * (deriv f w + g w) / ν) (𝓝[≠] 0) (𝓝 0) := by
-      have h : Tendsto (fun w => w * (deriv f w + g w) / ν) (𝓝 0)
-          (𝓝 (0 * (deriv f 0 + g 0) / ν)) :=
-        ((continuousAt_id.mul (hfa.deriv.continuousAt.add hg.continuousAt)).div_const ν).tendsto
+    have h₁ : Tendsto (fun w => w * (deriv f w + σ * g w) / ν) (𝓝[≠] 0) (𝓝 0) := by
+      have h : Tendsto (fun w => w * (deriv f w + σ * g w) / ν) (𝓝 0)
+          (𝓝 (0 * (deriv f 0 + σ * g 0) / ν)) :=
+        ((continuousAt_id.mul
+          (hfa.deriv.continuousAt.add (hg.continuousAt.const_mul σ))).div_const ν).tendsto
       rw [zero_mul, zero_div] at h
       exact h.mono_left nhdsWithin_le_nhds
     have h₂ : Tendsto f (𝓝[≠] 0) (𝓝 (f 0)) := hfa.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
     have hf0 : f 0 = 0 := tendsto_nhds_unique h₂ (h₁.congr' (by
       filter_upwards [nhdsWithin_le_nhds hs, self_mem_nhdsWithin] with w hw hw0
       rw [(hfs w hw).deriv]
-      field_simp [show w ≠ 0 from hw0]
+      field_simp [Set.mem_compl_singleton_iff.mp hw0]
       ring))
     simp [hf0]
-  have hd : deriv f =ᶠ[𝓝 z] fun w => ν / w * f w - g w := hf.mono fun w hw => hw.deriv
-  have h2 : HasDerivAt (fun w => ν / w * f w - g w)
-      ((0 * z - ν * 1) / z ^ 2 * f z + ν / z * (ν / z * f z - g z) -
-        (f z - (ν + 1) / z * g z)) z :=
-    (((hasDerivAt_const z ν).div (hasDerivAt_id' z) hz).mul hf.self_of_nhds).sub hg
+  have hd : deriv f =ᶠ[𝓝 z] fun w => ν / w * f w - σ * g w := hf.mono fun w hw => hw.deriv
+  have h2 : HasDerivAt (fun w => ν / w * f w - σ * g w)
+      ((0 * z - ν * 1) / z ^ 2 * f z + ν / z * (ν / z * f z - σ * g z) -
+        σ * (f z - (ν + 1) / z * g z)) z :=
+    (((hasDerivAt_const z ν).div (hasDerivAt_id' z) hz).mul hf.self_of_nhds).sub (hg.const_mul σ)
   rw [Function.iterate_succ_apply', Function.iterate_one, hd.deriv_eq, h2.deriv,
     hf.self_of_nhds.deriv]
   field_simp
@@ -185,8 +187,9 @@ theorem besselJ_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
       0 := by
   have hJ₁ := hasDerivAt_besselJ' (ν + 1) hz
   rw [add_sub_cancel_right] at hJ₁
-  exact bessel_ode_of_hasDerivAt
-    (Filter.eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw => hasDerivAt_besselJ ν hw)
+  simpa only [one_mul] using bessel_ode_of_hasDerivAt (σ := 1)
+    (Filter.eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw =>
+      by simpa only [one_mul] using hasDerivAt_besselJ ν hw)
     hJ₁
 
 /-- The iterated derivatives of the Bessel function of the first kind on the slit plane

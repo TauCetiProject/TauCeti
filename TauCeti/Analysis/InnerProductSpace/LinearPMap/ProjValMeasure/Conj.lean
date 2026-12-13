@@ -40,7 +40,7 @@ theorem spectralPVM_conj (hA : IsSelfAdjoint A) (U : H ≃ₗᵢ[ℂ] H') :
       (A.spectralPVM hA).conj U := by
   symm
   refine ((hA.conj U).eq_spectralPVM_iff _).2 fun z hz ξ ↦ ?_
-  have hzA : z ∈ A.resolventSet := hA.mem_resolventSet_of_im_ne_zero hz.ne'
+  have hzA : z ∈ A.continuousResolventSet := hA.mem_continuousResolventSet_of_im_ne_zero hz.ne'
   have hinner : ⟪ξ, (A.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).resolvent z ξ⟫_ℂ =
       ⟪U.symm ξ, A.resolvent z (U.symm ξ)⟫_ℂ := by
     rw [resolvent_conj (U : H ≃L[ℂ] H') hzA, ContinuousLinearMap.comp_apply,

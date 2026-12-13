@@ -61,11 +61,12 @@ namespace TauCeti
 private theorem exists_mem_colon_and_apply_ne_zero_of_tangent_of_isDomain {V S k : Type*}
     [CommSemiring V] [CommRing S] [Algebra V S] [CommRing k] [IsDomain k] [Algebra V k]
     {x : S →ₐ[V] V} {o : S →ₐ[V] k} (ho : (Algebra.ofId V k).comp x = o) {I : Ideal S}
-    (hI : I ≤ RingHom.ker x) [Module.Finite S (Submodule.map I.mkQ (RingHom.ker x))]
+    (hI : I ≤ RingHom.ker (x : S →+* V))
+    [Module.Finite S (Submodule.map I.mkQ (RingHom.ker (x : S →+* V)))]
     (h_tan : ∀ w : S →ₐ[V] DualNumber k, (∀ s : S, (w s).fst = o s) →
-      I ≤ RingHom.ker w → ∀ s : S, (w s).snd = 0) :
-    ∃ b ∈ I.colon (RingHom.ker x), o b ≠ 0 := by
-  let M : Submodule S (S ⧸ I) := Submodule.map I.mkQ (RingHom.ker x)
+      I ≤ RingHom.ker (w : S →+* DualNumber k) → ∀ s : S, (w s).snd = 0) :
+    ∃ b ∈ I.colon (RingHom.ker (x : S →+* V)), o b ≠ 0 := by
+  let M : Submodule S (S ⧸ I) := Submodule.map I.mkQ (RingHom.ker (x : S →+* V))
   let K := FractionRing k
   let : Algebra S k := o.toRingHom.toAlgebra
   have h_alg (r : S) : algebraMap S K r = algebraMap k K (o r) := by
@@ -82,7 +83,8 @@ private theorem exists_mem_colon_and_apply_ne_zero_of_tangent_of_isDomain {V S k
   obtain ⟨l, hl⟩ := exists_ne (0 : M →ₗ[S] K)
   obtain ⟨l₀, hl₀⟩ :=
     o.toRingHom.exists_semilinearMap_ne_zero_of_fractionRing (RingHom.algebraMap_toAlgebra _) l hl
-  let q : RingHom.ker x →ₗ[S] M := (I.mkQ : S →ₗ[S] S ⧸ I).submoduleMap (RingHom.ker x)
+  let q : RingHom.ker (x : S →+* V) →ₗ[S] M :=
+    (I.mkQ : S →ₗ[S] S ⧸ I).submoduleMap (RingHom.ker (x : S →+* V))
   have h_kill (s : S) (hs : s ∈ I) : (l₀.comp q) ⟨s, hI hs⟩ = 0 := by
     have hq0 : q ⟨s, hI hs⟩ = 0 := Subtype.ext <| by
       dsimp only [q]
@@ -93,7 +95,8 @@ private theorem exists_mem_colon_and_apply_ne_zero_of_tangent_of_isDomain {V S k
     h_tan (tangentDualLift ho (l₀.comp q)) (tangentDualLift_fst ho (l₀.comp q))
       (le_ker_tangentDualLift ho hI (l₀.comp q) h_kill)
   refine hl₀ (LinearMap.ext fun m ↦ ?_)
-  obtain ⟨⟨a, ha⟩, rfl⟩ := (I.mkQ : S →ₗ[S] S ⧸ I).submoduleMap_surjective (RingHom.ker x) m
+  obtain ⟨⟨a, ha⟩, rfl⟩ :=
+    (I.mkQ : S →ₗ[S] S ⧸ I).submoduleMap_surjective (RingHom.ker (x : S →+* V)) m
   rw [LinearMap.zero_apply, ← LinearMap.comp_apply (f := l₀) (g := q)]
   exact (tangentDualLift_snd_of_mem_ker ho (l₀.comp q) ha).symm.trans (h_snd a)
 
@@ -105,12 +108,14 @@ with `V → k` into a commutative ring `k` such that `RingHom.ker o` is prime, a
 then some `b ∈ I.colon (RingHom.ker x)` satisfies `o b ≠ 0`. -/
 theorem exists_mem_colon_and_apply_ne_zero_of_tangent {V S k : Type*} [CommSemiring V] [CommRing S]
     [Algebra V S] [CommRing k] [Algebra V k] {x : S →ₐ[V] V} {o : S →ₐ[V] k}
-    (ho : (Algebra.ofId V k).comp x = o) (h_prime : (RingHom.ker o).IsPrime) {I : Ideal S}
-    (hI : I ≤ RingHom.ker x) [Module.Finite S (Submodule.map I.mkQ (RingHom.ker x))]
+    (ho : (Algebra.ofId V k).comp x = o) (h_prime : (RingHom.ker (o : S →+* k)).IsPrime)
+    {I : Ideal S}
+    (hI : I ≤ RingHom.ker (x : S →+* V))
+    [Module.Finite S (Submodule.map I.mkQ (RingHom.ker (x : S →+* V)))]
     (h_tan : ∀ w : S →ₐ[V] DualNumber k, (∀ s : S, (w s).fst = o s) →
-      I ≤ RingHom.ker w → ∀ s : S, (w s).snd = 0) :
-    ∃ b ∈ I.colon (RingHom.ker x), o b ≠ 0 := by
-  let p := RingHom.ker o
+      I ≤ RingHom.ker (w : S →+* DualNumber k) → ∀ s : S, (w s).snd = 0) :
+    ∃ b ∈ I.colon (RingHom.ker (x : S →+* V)), o b ≠ 0 := by
+  let p := RingHom.ker (o : S →+* k)
   have : p.IsPrime := h_prime
   let q : S →ₐ[V] S ⧸ p := Ideal.Quotient.mkₐ V p
   have hq : (Algebra.ofId V (S ⧸ p)).comp x = q := by
@@ -123,13 +128,14 @@ theorem exists_mem_colon_and_apply_ne_zero_of_tangent {V S k : Type*} [CommSemir
   let φ : S ⧸ p →ₐ[V] k := Ideal.kerLiftAlg o
   let liftMap : DualNumber (S ⧸ p) →ₐ[V] DualNumber k := φ.dualNumberMap
   have h_tan_q : ∀ w : S →ₐ[V] DualNumber (S ⧸ p), (∀ s : S, (w s).fst = q s) →
-      I ≤ RingHom.ker w → ∀ s : S, (w s).snd = 0 := by
+      I ≤ RingHom.ker (w : S →+* DualNumber (S ⧸ p)) → ∀ s : S, (w s).snd = 0 := by
     intro w hw_fst hw_ker s
     have hw'_fst (t : S) : ((liftMap.comp w) t).fst = o t := by
       simp only [AlgHom.comp_apply, liftMap, AlgHom.dualNumberMap_fst, hw_fst]
-      simp [φ, q, p, Ideal.Quotient.mkₐ_eq_mk]
-    have hw'_ker : I ≤ RingHom.ker (liftMap.comp w) := fun t ht ↦ by
-      simp [RingHom.mem_ker.mp (hw_ker ht)]
+      simp [φ, q, p]
+    have hw'_ker : I ≤ RingHom.ker (liftMap.comp w : S →+* DualNumber k) := fun t ht ↦ by
+      have hwt : w t = 0 := RingHom.mem_ker.mp (hw_ker ht)
+      simp [hwt]
     have h_snd := h_tan (liftMap.comp w) hw'_fst hw'_ker s
     have hφ_snd : φ (w s).snd = 0 := by
       rwa [AlgHom.comp_apply, AlgHom.dualNumberMap_snd] at h_snd
@@ -143,12 +149,13 @@ theorem exists_mem_colon_and_apply_ne_zero_of_tangent {V S k : Type*} [CommSemir
 theorem exists_mem_colon_and_apply_ne_zero_of_tangent_of_finiteType {V S k : Type*}
     [CommSemiring V] [CommRing S] [Algebra V S] [Algebra.FiniteType V S] [CommRing k]
     [Algebra V k] {x : S →ₐ[V] V} {o : S →ₐ[V] k} (ho : (Algebra.ofId V k).comp x = o)
-    (h_prime : (RingHom.ker o).IsPrime) {I : Ideal S} (hI : I ≤ RingHom.ker x)
+    (h_prime : (RingHom.ker (o : S →+* k)).IsPrime) {I : Ideal S}
+    (hI : I ≤ RingHom.ker (x : S →+* V))
     (h_tan : ∀ w : S →ₐ[V] DualNumber k, (∀ s : S, (w s).fst = o s) →
-      I ≤ RingHom.ker w → ∀ s : S, (w s).snd = 0) :
-    ∃ b ∈ I.colon (RingHom.ker x), o b ≠ 0 := by
-  have : Module.Finite S (RingHom.ker x) := .of_fg x.fg_ker_of_finiteType
-  have : Module.Finite S (Submodule.map I.mkQ (RingHom.ker x)) :=
+      I ≤ RingHom.ker (w : S →+* DualNumber k) → ∀ s : S, (w s).snd = 0) :
+    ∃ b ∈ I.colon (RingHom.ker (x : S →+* V)), o b ≠ 0 := by
+  have : Module.Finite S (RingHom.ker (x : S →+* V)) := .of_fg x.fg_ker_of_finiteType
+  have : Module.Finite S (Submodule.map I.mkQ (RingHom.ker (x : S →+* V))) :=
     .map _ (I.mkQ : S →ₗ[S] S ⧸ I)
   exact exists_mem_colon_and_apply_ne_zero_of_tangent ho h_prime hI h_tan
 

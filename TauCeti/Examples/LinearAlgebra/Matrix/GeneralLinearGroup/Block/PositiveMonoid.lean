@@ -58,14 +58,16 @@ noncomputable abbrev ϖ₃ : ℚ_[3]ˣ := Units.mk0 3 three_ne_zero
 /-- **`diag(1, ϖ)` is not positive.** For `GL₂` over `ℤ₃`, with two blocks of size one, the
 diagonal matrix `diag(1, 3)` is not in the positive parahoric monoid of the maximal ideal. -/
 example :
-    diagGL ![1, ϖ₃] ∉ positiveParahoricMonoid (id : Fin 2 → Fin 2) (maximalIdeal ℤ_[3]) ϖ₃ := by
+    GeneralLinearGroup.diagonal ![1, ϖ₃] ∉ positiveParahoricMonoid (id : Fin 2 →
+        Fin 2) (maximalIdeal ℤ_[3]) ϖ₃ := by
   intro hg
   have hπ : algebraMap ℤ_[3] ℚ_[3] 3 = (ϖ₃ : ℚ_[3]) := map_ofNat _ 3
   obtain ⟨c, h, heq, hunit⟩ := exists_eq_zpow_smul_map_of_mem_positiveParahoricMonoid
     (ringJacobson_eq_maximalIdeal (R := ℤ_[3])).ge hπ hg (i₀ := 1) fun i ↦ Fin.le_last i
   have h₀ := congrFun (congrFun heq 0) 0
   have h₁ := congrFun (congrFun heq 1) 1
-  simp only [diagGL_apply, Matrix.smul_apply, map_apply, Units.val_zpow_eq_zpow_val,
+  simp only [GeneralLinearGroup.coe_diagonal_apply_apply, Matrix.smul_apply, map_apply,
+      Units.val_zpow_eq_zpow_val,
     Units.val_mk0, smul_eq_mul, ite_true] at h₀ h₁
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Units.val_one, Units.val_mk0,
     PadicInt.algebraMap_apply] at h₀ h₁

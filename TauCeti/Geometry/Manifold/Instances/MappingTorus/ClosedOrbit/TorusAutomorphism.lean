@@ -257,10 +257,8 @@ theorem mapRingHom_orbitZeta_eq_ofPowerSeries_of_coe_eq_catMapUnit_smul
             fixedPointDerivative (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
               ⟨x i, ((hxd i).mul_const n).eq⟩)))) =
       ofPowerSeries (1 : ℤ) (by simp) (PowerSeries.mk fun n ↦ if n = 0 then 1 else -(n : ℚ)) := by
-  have hA (n : ℕ) (hn : 0 < n) : (1 - (catMapUnit : Matrix (Fin 2) (Fin 2) ℤ) ^ n).det ≠ 0 := by
-    rw [coe_catMapUnit]
-    exact (det_one_sub_catMap_pow_neg hn.ne').ne
-  rw [mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_coe_eq_smul hφ hA hxd hd hmin hrep ℚ,
+  rw [mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_coe_eq_smul hφ
+      (fun _ hn ↦ det_one_sub_coe_catMapUnit_pow_ne_zero hn.ne') hxd hd hmin hrep ℚ,
     AddCircle.continuousMap_eq_smulVecHom (f := ⟨φ, φ.continuous⟩) hφ, coe_catMapUnit]
   -- As above, `ContinuousMap.ofClass` and `toContinuousMap` agree by unfolding.
   erw [lefschetzZeta_smulVecHom_catMap]
@@ -492,11 +490,9 @@ theorem orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_coe_eq_catMapUnit
       ofPowerSeries (closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1))
         (timePeriodHom_closedOrbitHomologyClass_pos (isPeriodicPt_zero_of_coe_eq_smul hφ 1) one_pos)
         (PowerSeries.mk fun n ↦ if n = 0 then 1 else -(n : ℚ)) := by
-  have hA (n : ℕ) (hn : 0 < n) : (1 - (catMapUnit : Matrix (Fin 2) (Fin 2) ℤ) ^ n).det ≠ 0 := by
-    rw [coe_catMapUnit]
-    exact (det_one_sub_catMap_pow_neg hn.ne').ne
-  rw [orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_natAbs_det_eq_one hφ hA hxd hd hmin
-    hrep ℚ (by rw [coe_catMapUnit, det_one_sub_catMap]; rfl), coe_catMapUnit,
+  rw [orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_natAbs_det_eq_one hφ
+    (fun _ hn ↦ det_one_sub_coe_catMapUnit_pow_ne_zero hn.ne') hxd hd hmin hrep ℚ
+    (Int.isUnit_iff_natAbs_eq.1 isUnit_det_one_sub_coe_catMapUnit), coe_catMapUnit,
     ← subst_exp_two_sub_trace_catMap_pow]
   congr 3
   ext n

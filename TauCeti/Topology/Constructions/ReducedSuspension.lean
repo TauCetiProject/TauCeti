@@ -159,7 +159,7 @@ theorem homeomorphOrdinaryPairQuotient_basepoint :
 theorem mk_eq_basepoint_iff {p : X × I} :
     (mk p : ReducedSuspension X x₀) = basepoint ↔ p ∈ reducedSuspensionLocus X x₀ :=
   ((reducedSuspensionPair X x₀).ordinaryPairQuotientπ_eq_basepoint_iff p).trans
-    (by rw [TopPair.range_ofSubset_map]; exact Iff.rfl)
+    (by rw [TopPair.range_ofSubset_map])
 
 theorem mk_eq_basepoint {p : X × I} (hp : p ∈ reducedSuspensionLocus X x₀) :
     (mk p : ReducedSuspension X x₀) = basepoint :=
@@ -184,7 +184,6 @@ theorem mk_eq_mk_iff {p q : X × I} :
       p = q ∨ p ∈ reducedSuspensionLocus X x₀ ∧ q ∈ reducedSuspensionLocus X x₀ := by
   refine ((reducedSuspensionPair X x₀).ordinaryPairQuotientπ_eq_iff p q).trans ?_
   rw [TopPair.range_ofSubset_map]
-  rfl
 
 theorem mk_surjective : Function.Surjective (mk : X × I → ReducedSuspension X x₀) := by
   intro z
