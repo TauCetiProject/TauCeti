@@ -37,7 +37,9 @@ representations, without assuming `H` normal or of finite index:
   `MulEquiv.orbitRelQuotientOfIndexEquiv`; see also
   `Equiv.permutationRepresentation_congrComapOfSurjectiveMk`,
   `Equiv.permutationRepresentation_congrOfMapEq`, `Subgroup.rightCosetPerm`,
-  `Equiv.permCongr_rightCosetPerm`, and `Subgroup.quotientEquivOp`.
+  `Equiv.permCongr_rightCosetPerm`, and `Subgroup.quotientEquivOp`. Right multiplication makes
+  the right coset space a `Gᵐᵒᵖ`-set (`Subgroup.instMulActionOpQuotientRightRel`, with
+  `Subgroup.op_smul_quotientRightRel_mk`).
 * **Normal core, centralizer, and conjugate count.** The kernel of the coset representation is
   `H.normalCore`, so its image is `G ⧸ H.normalCore`, of order `[G : H.normalCore]`
   (`Equiv.ker_permutationRepresentation_quotient`,
@@ -167,6 +169,25 @@ theorem rightCosetPerm_out (H : Subgroup G) (g : G)
 @[simp] theorem rightCosetPerm_inv (H : Subgroup G) (g : G) :
     H.rightCosetPerm g⁻¹ = (H.rightCosetPerm g)⁻¹ :=
   eq_inv_of_mul_eq_one_left (by rw [← rightCosetPerm_mul, mul_inv_cancel, rightCosetPerm_one])
+
+/-- The right action of `G` on the right coset space `Quotient (QuotientGroup.rightRel H)`, written
+as a left action of the opposite group: `op g` sends the right coset `H x` to `H (x * g)`. -/
+instance instMulActionOpQuotientRightRel (H : Subgroup G) :
+    MulAction Gᵐᵒᵖ (Quotient (QuotientGroup.rightRel H)) where
+  smul g q := H.rightCosetPerm g.unop q
+  one_smul q := DFunLike.congr_fun H.rightCosetPerm_one q
+  mul_smul g₁ g₂ q := DFunLike.congr_fun (H.rightCosetPerm_mul g₁.unop g₂.unop) q
+
+/-- The right action of `G` on right cosets is right multiplication by the coset permutation. -/
+theorem op_smul_eq_rightCosetPerm (H : Subgroup G) (g : G)
+    (q : Quotient (QuotientGroup.rightRel H)) : MulOpposite.op g • q = H.rightCosetPerm g q :=
+  (rfl)
+
+/-- The right action of `G` on right cosets sends `H x` to `H (x * g)`. -/
+@[simp] theorem op_smul_quotientRightRel_mk (H : Subgroup G) (g x : G) :
+    MulOpposite.op g • (Quotient.mk'' x : Quotient (QuotientGroup.rightRel H)) =
+      Quotient.mk'' (x * g) :=
+  (rfl)
 
 /-- Under `QuotientGroup.quotientRightRelEquivQuotientLeftRel H` (`H x ↦ x⁻¹ H`), right
 multiplication by `g` on right cosets corresponds to left translation by `g⁻¹` on left cosets. -/
