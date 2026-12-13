@@ -273,11 +273,12 @@ theorem dataWeilRep_ofFinite_dataVacuum_eq_finsum (g : finiteAdelicUnitaryGroup 
     simp only [dataWeilRep_finHeisenbergOp, adelicUnitaryGroup.finitePart_ofFinite,
       map_inv, dataWeilRep_dataWeilRep_inv, W.finHeisenbergOp_dataVacuum s hgy] at h
     exact h.symm
-  -- the quotient map is locally constant, as `Ôⁿ ∩ g⁻¹Ôⁿ` is open
-  have hopen : IsOpen (K : Set Ôⁿ) := by
-    rw [show (K : Set Ôⁿ) = (fun x : Ôⁿ ↦ g • (x : n → 𝔸ᶠ[E])) ⁻¹' Ôⁿ from Set.ext hmemK]
-    exact (isOpen_piIntegralAdeles _ _ _).preimage
-      ((continuous_const_smul (g : GL n 𝔸ᶠ[E])).comp continuous_subtypeVal)
+  -- the quotient map is locally constant, as `Ôⁿ ∩ g⁻¹Ôⁿ` is the preimage of the open `Ôⁿ`
+  -- under the action of `g`, which is that of its coercion to `GL n 𝔸ᶠ[E]`
+  have hKset : (K : Set Ôⁿ) = (fun x : Ôⁿ ↦ (g : GL n 𝔸ᶠ[E]) • (x : n → 𝔸ᶠ[E])) ⁻¹' Ôⁿ :=
+    Set.ext fun x ↦ by simp only [SetLike.mem_coe, Set.mem_preimage, hmemK, Subgroup.smul_def]
+  have hopen : IsOpen (K : Set Ôⁿ) := hKset ▸ (isOpen_piIntegralAdeles _ _ _).preimage
+    ((continuous_const_smul (g : GL n 𝔸ᶠ[E])).comp continuous_subtypeVal)
   have hπ : IsLocallyConstant (QuotientAddGroup.mk' K) :=
     (QuotientAddGroup.mk' K).isLocallyConstant_of_isOpen_ker (by rwa [QuotientAddGroup.ker_mk'])
   have hrep (x : Ôⁿ) : W.finHeisenbergOp s (g • (x : n → 𝔸ᶠ[E])) (W.dataVacuum s) =
