@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Archimedean.Basic
-import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # Bounds that propagate along a dilation
 
-Let `K` be an Archimedean linearly ordered field, `C > 1` and `x₁ > 0`. If a function `g` on `K`
+Let `K` be an Archimedean linearly ordered semifield, `C > 1` and `x₁ > 0`. If a function `g` on `K`
 satisfies `g (C * x) ≤ g x` for every `x ≥ x₁` and `g ≤ M` on the interval `[x₁, C * x₁]`, then
 `g ≤ M` on the whole half-line `[x₁, ∞)`. The intervals `[x₁, C ^ (n + 1) * x₁]` exhaust this
 half-line, and the bound passes from one of them to the next by the dilation.
@@ -27,8 +27,8 @@ open Set
 
 namespace TauCeti
 
-variable {K β : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Archimedean K]
-  [Preorder β] {g : K → β} {C x₁ x : K} {M : β}
+variable {K β : Type*} [Semifield K] [LinearOrder K] [IsStrictOrderedRing K] [Archimedean K]
+  [ExistsAddOfLE K] [Preorder β] {g : K → β} {C x₁ x : K} {M : β}
 
 /-- A function that does not increase under the dilation `x ↦ C * x` on `[x₁, ∞)`, with
 `C > 1` and `x₁ > 0`, and that is bounded above by `M` on `[x₁, C * x₁]`, is bounded above by

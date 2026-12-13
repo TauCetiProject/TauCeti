@@ -27,11 +27,11 @@ integrability of `|X| ^ p`.
 
 ## Main statements
 
-* `MeasureTheory.eventually_measureReal_le_abs_eq_zero_of_tail_le_mul`: for `C ≤ 1` a single
+* `TauCeti.eventually_measureReal_le_abs_eq_zero_of_tail_le_mul`: for `C ≤ 1` a single
   recursion with `q < 1` makes the tail vanish for large `x`.
-* `MeasureTheory.isBigO_measureReal_le_abs_of_tail_le_mul`: the tail is `O(x ^ (-a))` at
+* `TauCeti.isBigO_measureReal_le_abs_of_tail_le_mul`: the tail is `O(x ^ (-a))` at
   infinity for every real `a`.
-* `MeasureTheory.memLp_of_tail_le_mul`: `X` is in `Lp` for every `p ≠ ∞`.
+* `TauCeti.memLp_of_tail_le_mul`: `X` is in `Lp` for every `p ≠ ∞`.
 
 ## References
 
@@ -43,10 +43,10 @@ integrability of `|X| ^ p`.
 
 public section
 
-open Asymptotics Filter Real Set
+open Asymptotics Filter MeasureTheory Real Set
 open scoped ENNReal
 
-namespace MeasureTheory
+namespace TauCeti
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ] {X : Ω → ℝ}
   {C : ℝ}
@@ -90,7 +90,7 @@ theorem isBigO_measureReal_le_abs_of_tail_le_mul
   have hx₀₁ : x₀ < x₁ := by linarith [le_max_left x₀ 0]
   set M : ℝ := (x₁ ^ a + (C * x₁) ^ a) * μ.real univ
   have hbound : ∀ x ∈ Ici x₁, x ^ a * N x ≤ M := by
-    refine fun x hx ↦ TauCeti.le_of_mem_Ici_of_map_mul_le (g := fun y ↦ y ^ a * N y) hC hx₁0
+    refine fun x hx ↦ le_of_mem_Ici_of_map_mul_le (g := fun y ↦ y ^ a * N y) hC hx₁0
       (fun y hy ↦ ?_) (fun y hy ↦ ?_) hx
     · have hy0 : 0 ≤ y := hx₁0.le.trans hy
       rw [mul_rpow (zero_lt_one.trans hC).le hy0]
@@ -125,7 +125,7 @@ theorem memLp_of_tail_le_mul (hX : AEMeasurable X μ)
   have habs : AEMeasurable (fun ω ↦ |X ω|) μ := continuous_abs.measurable.comp_aemeasurable hX
   have hint : ∀ r : ℝ, 0 < r → Integrable (fun ω ↦ |X ω| ^ r) μ := by
     intro r hr
-    rw [TauCeti.integrable_rpow_iff_integrableAtFilter_weighted_tail habs
+    rw [integrable_rpow_iff_integrableAtFilter_weighted_tail habs
       (ae_of_all _ fun ω ↦ abs_nonneg (X ω)) hr]
     have hstrict : (fun t : ℝ ↦ μ.real {ω | t < |X ω|}) =O[atTop]
         fun t ↦ μ.real {ω | t ≤ |X ω|} :=
@@ -140,7 +140,7 @@ theorem memLp_of_tail_le_mul (hX : AEMeasurable X μ)
     have hO := ((hstrict.trans (isBigO_measureReal_le_abs_of_tail_le_mul h (r + 1))).mul
       (isBigO_refl (fun t : ℝ ↦ t ^ (r - 1)) atTop)).trans_eventuallyEq hpow
     exact hO.integrableAtFilter
-      (TauCeti.measurable_weighted_tail _ r).aestronglyMeasurable.stronglyMeasurableAtFilter
+      (measurable_weighted_tail _ r).aestronglyMeasurable.stronglyMeasurableAtFilter
       (integrableAtFilter_rpow_atTop_iff.mpr (by norm_num))
   intro p hp
   set n : ℕ := ⌈p.toReal⌉₊ + 1 with hn
@@ -152,4 +152,4 @@ theorem memLp_of_tail_le_mul (hX : AEMeasurable X μ)
   rw [← ENNReal.ofReal_toReal hp, ← ENNReal.ofReal_natCast]
   exact ENNReal.ofReal_le_ofReal ((Nat.le_ceil _).trans (by simp [hn]))
 
-end MeasureTheory
+end TauCeti
