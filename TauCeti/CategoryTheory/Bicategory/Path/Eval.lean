@@ -49,8 +49,7 @@ unitors are the `eqToHom`s along `Quiver.Path.comp_assoc`, `Quiver.Path.nil_comp
   between evaluations by paths, with the laws of a strict `2`-category
   (`Quiver.Path.comp_whiskerLeftEval`, `Quiver.Path.whiskerRightEval_comp`,
   `Quiver.Path.whiskerRightEval_whiskerLeftEval`, …) and naturality of `Quiver.Path.evalComp`
-  (`Quiver.Path.evalComp_hom_naturality_left`, `Quiver.Path.evalComp_hom_naturality_right`,
-  `Quiver.Path.evalComp_hom_naturality`).
+  (`Quiver.Path.evalComp_hom_naturality_left`, `Quiver.Path.evalComp_hom_naturality_right`).
 
 ## References
 
@@ -262,22 +261,6 @@ lemma evalComp_inv_naturality_left {p p' : Path a b} (η : p.eval ⟶ p'.eval) (
 lemma evalComp_inv_naturality_right (p : Path a b) {q q' : Path b c} (θ : q.eval ⟶ q'.eval) :
     p.eval ◁ θ ≫ (evalComp p q').inv = (evalComp p q).inv ≫ p.whiskerLeftEval θ := by
   simp [whiskerLeftEval]
-
-/-- Simultaneous naturality of `(evalComp p q).hom` with respect to horizontal pasting. -/
-@[reassoc]
-lemma evalComp_hom_naturality {p p' : Path a b} {q q' : Path b c}
-    (η : p.eval ⟶ p'.eval) (θ : q.eval ⟶ q'.eval) :
-    (whiskerRightEval η q ≫ p'.whiskerLeftEval θ) ≫ (evalComp p' q').hom =
-      (evalComp p q).hom ≫ (η ▷ q.eval ≫ p'.eval ◁ θ) := by
-  rw [Category.assoc, evalComp_hom_naturality_right, evalComp_hom_naturality_left_assoc]
-
-/-- Simultaneous naturality of `(evalComp p q).inv` with respect to horizontal pasting. -/
-@[reassoc]
-lemma evalComp_inv_naturality {p p' : Path a b} {q q' : Path b c}
-    (η : p.eval ⟶ p'.eval) (θ : q.eval ⟶ q'.eval) :
-    (η ▷ q.eval ≫ p'.eval ◁ θ) ≫ (evalComp p' q').inv =
-      (evalComp p q).inv ≫ (whiskerRightEval η q ≫ p'.whiskerLeftEval θ) := by
-  rw [Category.assoc, evalComp_inv_naturality_right, evalComp_inv_naturality_left_assoc]
 
 @[simp]
 lemma whiskerLeftEval_id (p : Path a b) (q : Path b c) :

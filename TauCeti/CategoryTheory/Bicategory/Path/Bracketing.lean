@@ -63,33 +63,31 @@ private def inclusionEvalIso {a : Q} : ∀ {b : Q} (p : Path a b),
   | _, .cons .nil f => (λ_ (F.map f)).symm
   | _, .cons (.cons p f) g => whiskerRightIso (inclusionEvalIso (p.cons f)) (F.map g)
 
-private theorem lift_map₂_whiskerLeft {a b c : FreeBicategory Q}
-    (f : a ⟶ b) {g h : b ⟶ c} (η : g ⟶ h) :
-    (lift F).map₂ (f ◁ η) = liftHom F f ◁ (lift F).map₂ η := by
-  induction η using Quot.ind
-  rfl
+/-- Evaluate `inclusionMapCompAux` under `FreeBicategory.lift` with `liftHom` endpoints so
+rewrites on `inclusionEvalIso` do not unfold `FreeBicategory.lift`. -/
+private def liftInclusionMapCompHom {a b c : Q} (p : Path a b) (q : Path b c) :
+    liftHom F (inclusionPathAux (p.comp q)) ⟶
+      liftHom F (inclusionPathAux p) ≫ liftHom F (inclusionPathAux q) :=
+  (lift F).map₂ (inclusionMapCompAux p q).hom
 
-private theorem lift_map₂_whiskerRight {a b c : FreeBicategory Q}
-    {f g : a ⟶ b} (η : f ⟶ g) (h : b ⟶ c) :
-    (lift F).map₂ (η ▷ h) = (lift F).map₂ η ▷ liftHom F h := by
-  induction η using Quot.ind
+@[local simp]
+private theorem liftInclusionMapCompHom_nil {a b : Q} (p : Path a b) :
+    liftInclusionMapCompHom F p .nil = (ρ_ (liftHom F (inclusionPathAux p))).inv :=
   rfl
 
 @[local simp]
-private theorem lift_map₂_inclusionMapCompAux_nil {a b : Q} (p : Path a b) :
-    (lift F).map₂ (inclusionMapCompAux p .nil).hom =
-      (ρ_ (liftHom F (inclusionPathAux p))).inv :=
-  rfl
-
-@[local simp]
-private theorem lift_map₂_inclusionMapCompAux_cons {a b c d : Q}
+private theorem liftInclusionMapCompHom_cons {a b c d : Q}
     (p : Path a b) (q : Path b c) (g : c ⟶ d) :
-    (lift F).map₂ (inclusionMapCompAux p (q.cons g)).hom =
-      (lift F).map₂ (inclusionMapCompAux p q).hom ▷ F.map g ≫
+    liftInclusionMapCompHom F p (q.cons g) =
+      liftInclusionMapCompHom F p q ▷ F.map g ≫
         (α_ (liftHom F (inclusionPathAux p))
           (liftHom F (inclusionPathAux q)) (F.map g)).hom := by
-  dsimp only [inclusionMapCompAux, Iso.trans_hom, whiskerRightIso_hom]
-  erw [PrelaxFunctor.map₂_comp, lift_map₂_whiskerRight]
+  dsimp only [liftInclusionMapCompHom, inclusionMapCompAux, Iso.trans_hom, whiskerRightIso_hom]
+  -- `FreeBicategory Q` is a non-reducible synonym for `Q`, so `erw` unfolds it to apply
+  -- `map₂_comp`/`map₂_whisker_right` and cancel `lift_mapComp`; `rfl` identifies
+  -- `(lift F).map₂ (α_ _ _ _).hom` with `(α_ _ _ _).hom`.
+  erw [PrelaxFunctor.map₂_comp, Pseudofunctor.map₂_whisker_right, lift_mapComp,
+    Iso.refl_hom, Iso.refl_inv, Category.id_comp, Category.comp_id]
   rfl
 
 private theorem inclusionEvalIso_cons {a b c : Q} (p : Path a b) (f : b ⟶ c) :
@@ -104,42 +102,33 @@ private theorem inclusionEvalIso_cons {a b c : Q} (p : Path a b) (f : b ⟶ c) :
     ext
     simp [inclusionEvalIso]
 
+@[reassoc]
 private theorem inclusionEvalIso_comp_hom {a b : Q} (p : Path a b) :
     ∀ {c : Q} (q : Path b c),
-      (inclusionEvalIso F (p.comp q)).hom ≫ (lift F).map₂ (inclusionMapCompAux p q).hom =
+      (inclusionEvalIso F (p.comp q)).hom ≫ liftInclusionMapCompHom F p q =
         eqToHom (congrArg Path.eval (F.mapPath_comp p q)) ≫
           (Path.evalComp (F.mapPath p) (F.mapPath q)).hom ≫
           (inclusionEvalIso F p).hom ▷ (F.mapPath q).eval ≫
           liftHom F (inclusionPathAux p) ◁ (inclusionEvalIso F q).hom
   | _, .nil => by
-    erw [lift_map₂_inclusionMapCompAux_nil, eqToHom_refl, Category.id_comp, Path.evalComp_nil,
-      Iso.symm_hom, inclusionEvalIso, Iso.refl_hom, whiskerLeft_id, Category.comp_id]
-    exact rightUnitor_inv_naturality (inclusionEvalIso F p).hom
+    dsimp only [Path.comp_nil, Prefunctor.mapPath_nil, Path.eval_nil, inclusionEvalIso,
+      inclusionPathAux, liftHom]
+    simp only [liftInclusionMapCompHom_nil, Path.evalComp_nil, Iso.symm_hom, Iso.refl_hom,
+      whiskerLeft_id, Category.comp_id]
+    exact (rightUnitor_inv_naturality (inclusionEvalIso F p).hom).trans (Category.id_comp _).symm
   | _, .cons q₁ g => by
     have ih := inclusionEvalIso_comp_hom p q₁
-    simp only [Path.comp_cons, inclusionEvalIso_cons, Iso.trans_hom, whiskerRightIso_hom]
-    erw [lift_map₂_inclusionMapCompAux_cons, Category.assoc, ← comp_whiskerRight_assoc, ih,
-      Path.evalCons_hom_congr (F.mapPath_comp p q₁) (F.map g), Path.evalComp_cons,
-      Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, whiskerRightIso_hom, whiskerLeftIso_hom,
-      Iso.symm_hom, comp_whiskerRight, comp_whiskerRight, comp_whiskerRight, whiskerLeft_comp,
-      Bicategory.eqToHom_whiskerRight, Bicategory.eqToHom_whiskerRight]
-    erw [Category.assoc, Category.assoc, Category.assoc, Category.assoc, Category.assoc,
-      Category.assoc, Category.assoc,
-      eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Category.assoc,
+    dsimp only [Path.comp_cons, Prefunctor.mapPath_cons]
+    simp only [inclusionEvalIso_cons, Iso.trans_hom, whiskerRightIso_hom,
+      liftInclusionMapCompHom_cons]
+    dsimp only [inclusionPathAux, liftHom]
+    rw [Category.assoc, ← comp_whiskerRight_assoc, ih,
+      Path.evalCons_hom_congr (F.mapPath_comp p q₁) (F.map g)]
+    simp only [Path.evalComp_cons, Iso.trans_hom, whiskerRightIso_hom, whiskerLeftIso_hom,
+      Iso.symm_hom, comp_whiskerRight, whiskerLeft_comp, Bicategory.eqToHom_whiskerRight,
+      Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
       whisker_exchange_assoc, ← whiskerLeft_comp_assoc, Iso.inv_hom_id, whiskerLeft_id,
-      Category.id_comp, associator_naturality_middle, associator_naturality_left_assoc]
-    rfl
-
-private theorem inclusionEvalIso_comp_hom_assoc {a b c : Q} (p : Path a b) (q : Path b c)
-    {Z : F.obj a ⟶ F.obj c}
-    (h : liftHom F (inclusionPathAux p) ≫ liftHom F (inclusionPathAux q) ⟶ Z) :
-    (inclusionEvalIso F (p.comp q)).hom ≫ (lift F).map₂ (inclusionMapCompAux p q).hom ≫ h =
-      eqToHom (congrArg Path.eval (F.mapPath_comp p q)) ≫
-        (Path.evalComp (F.mapPath p) (F.mapPath q)).hom ≫
-        (inclusionEvalIso F p).hom ▷ (F.mapPath q).eval ≫
-        liftHom F (inclusionPathAux p) ◁ (inclusionEvalIso F q).hom ≫ h := by
-  erw [← Category.assoc, inclusionEvalIso_comp_hom, Category.assoc, Category.assoc, Category.assoc]
-  rfl
+      associator_naturality_middle, associator_naturality_left_assoc]
 
 /-- Compare the chosen left-associated evaluation of the mapped normalized path with
 evaluation of the original formal bracketing, including inserted identities. -/
@@ -319,14 +308,23 @@ theorem mapPath_normalizeAux_nil_comp (f : a ⟶ b) (g : b ⟶ c) :
   (congrArg F.mapPath (normalizeAux_nil_comp f g)).trans
     (F.mapPath_comp (normalizeAux Path.nil f) (normalizeAux Path.nil g))
 
-private theorem lift_map₂_normalizeUnitIso_inv_comp (f : a ⟶ b) (g : b ⟶ c) :
-    (lift F).map₂ ((normalizeUnitIso (B := Q) a c).app (f ≫ g)).inv =
+/-- Evaluate `(normalizeUnitIso a b).app f |>.inv` under `FreeBicategory.lift` with `liftHom`
+endpoints so `evalNormalizeIso_comp` avoids `PrelaxFunctor.map₂Iso` transparency mismatches. -/
+private def liftNormalizeUnitInv {a b : FreeBicategory Q} (f : a ⟶ b) :
+    liftHom F (inclusionPathAux (normalizeAux Path.nil f)) ⟶ liftHom F f :=
+  (lift F).map₂ ((normalizeUnitIso (B := Q) a b).app f).inv
+
+private theorem evalNormalizeIso_hom {a b : FreeBicategory Q} (f : a ⟶ b) :
+    (evalNormalizeIso F f).hom =
+      (inclusionEvalIso F (normalizeAux Path.nil f)).hom ≫ liftNormalizeUnitInv F f :=
+  rfl
+
+private theorem liftNormalizeUnitInv_comp (f : a ⟶ b) (g : b ⟶ c) :
+    liftNormalizeUnitInv F (f ≫ g) =
       eqToHom (congrArg (fun r ↦ liftHom F (inclusionPathAux r)) (normalizeAux_nil_comp f g)) ≫
-        (lift F).map₂ (inclusionMapCompAux (normalizeAux Path.nil f)
-          (normalizeAux Path.nil g)).hom ≫
-        (lift F).map₂ ((normalizeUnitIso (B := Q) a b).app f).inv ▷
-          liftHom F (inclusionPathAux (normalizeAux Path.nil g)) ≫
-        liftHom F f ◁ (lift F).map₂ ((normalizeUnitIso (B := Q) b c).app g).inv := by
+        liftInclusionMapCompHom F (normalizeAux Path.nil f) (normalizeAux Path.nil g) ≫
+        liftNormalizeUnitInv F f ▷ liftHom F (inclusionPathAux (normalizeAux Path.nil g)) ≫
+        liftHom F f ◁ liftNormalizeUnitInv F g := by
   have hr : ((normalizeUnitIso (B := Q) a c).app (f ≫ g)).inv =
       eqToHom (congrArg inclusionPathAux (normalizeAux_nil_comp f g)) ≫
         (inclusionMapCompAux (normalizeAux Path.nil f) (normalizeAux Path.nil g)).hom ≫
@@ -334,9 +332,16 @@ private theorem lift_map₂_normalizeUnitIso_inv_comp (f : a ⟶ b) (g : b ⟶ c
           inclusionPathAux (normalizeAux Path.nil g) ≫
         f ◁ ((normalizeUnitIso (B := Q) b c).app g).inv :=
     Subsingleton.elim _ _
+  dsimp only [liftNormalizeUnitInv]
   rw [hr]
+  -- `FreeBicategory Q` is a non-reducible synonym for `Q`, so `erw` unfolds it to apply
+  -- `map₂_comp`/`map₂_whisker_*` and cancel `lift_mapComp`; `rfl` identifies `(lift F).map`
+  -- with `liftHom F` and `(lift F).map₂ (inclusionMapCompAux _ _).hom` with
+  -- `liftInclusionMapCompHom`.
   erw [PrelaxFunctor.map₂_comp, PrelaxFunctor.map₂_comp, PrelaxFunctor.map₂_comp,
-    PrelaxFunctor.map₂_eqToHom, lift_map₂_whiskerRight, lift_map₂_whiskerLeft]
+    PrelaxFunctor.map₂_eqToHom, Pseudofunctor.map₂_whisker_right, Pseudofunctor.map₂_whisker_left,
+    lift_mapComp, lift_mapComp, Iso.refl_hom, Iso.refl_inv,
+    Category.id_comp, Category.comp_id, Category.id_comp, Category.comp_id]
   rfl
 
 /-- Comparing normalized path evaluation with a composite formal bracketing `f ≫ g` factors
@@ -350,19 +355,22 @@ theorem evalNormalizeIso_comp (f : a ⟶ b) (g : b ⟶ c) :
           (F.mapPath (normalizeAux Path.nil g)).eval ≪≫
         whiskerLeftIso (liftHom F f) (evalNormalizeIso F g) := by
   apply Iso.ext
-  dsimp only [evalNormalizeIso]
-  erw [Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, Iso.trans_hom,
-    eqToIso.hom, whiskerRightIso_hom, whiskerLeftIso_hom,
-    Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Iso.symm_hom, Iso.symm_hom,
-    PrelaxFunctor.map₂Iso_inv, PrelaxFunctor.map₂Iso_inv, PrelaxFunctor.map₂Iso_inv,
-    lift_map₂_normalizeUnitIso_inv_comp,
-    eqToHom_iso_hom_naturality_assoc (inclusionEvalIso F) (normalizeAux_nil_comp f g),
-    inclusionEvalIso_comp_hom_assoc, whisker_exchange_assoc, eqToHom_trans_assoc,
-    comp_whiskerRight, whiskerLeft_comp, Category.assoc]
-  rfl
-
-private theorem normalizeAux_nil_of {x y : Q} (g : x ⟶ y) :
-    normalizeAux Path.nil (Hom.of g) = g.toPath := rfl
+  have h1 : (inclusionEvalIso F (normalizeAux Path.nil (f ≫ g))).hom ≫
+        liftNormalizeUnitInv F (f ≫ g) =
+      eqToHom (congrArg (fun r ↦ (F.mapPath r).eval) (normalizeAux_nil_comp f g)) ≫
+        ((inclusionEvalIso F ((normalizeAux Path.nil f).comp (normalizeAux Path.nil g))).hom ≫
+          liftInclusionMapCompHom F (normalizeAux Path.nil f) (normalizeAux Path.nil g) ≫
+          liftNormalizeUnitInv F f ▷ liftHom F (inclusionPathAux (normalizeAux Path.nil g)) ≫
+          liftHom F f ◁ liftNormalizeUnitInv F g) := by
+    rw [liftNormalizeUnitInv_comp]
+    exact eqToHom_iso_hom_naturality_assoc (inclusionEvalIso F) (normalizeAux_nil_comp f g) _
+  have h2 := inclusionEvalIso_comp_hom_assoc F (normalizeAux Path.nil f)
+    (normalizeAux Path.nil g)
+    (liftNormalizeUnitInv F f ▷ liftHom F (inclusionPathAux (normalizeAux Path.nil g)) ≫
+      liftHom F f ◁ liftNormalizeUnitInv F g)
+  simp only [Iso.trans_hom, eqToIso.hom, whiskerRightIso_hom, whiskerLeftIso_hom,
+    evalNormalizeIso_hom, comp_whiskerRight, whiskerLeft_comp, Category.assoc]
+  rw [h1, h2, whisker_exchange_assoc, eqToHom_trans_assoc]
 
 /-- Appending a generating arrow on the right acts on `evalNormalizeIso` by `Quiver.Path.evalCons`
 and right whiskering. -/
@@ -372,22 +380,19 @@ theorem evalNormalizeIso_comp_of {a : FreeBicategory Q} {b c : Q}
       Path.evalCons (F.mapPath (normalizeAux Path.nil f)) (F.map g) ≪≫
         whiskerRightIso (evalNormalizeIso F f) (F.map g) := by
   have h := evalNormalizeIso_comp F f (Hom.of g)
-  rw [h]
-  erw [eqToIso_refl, Iso.refl_trans, evalNormalizeIso_of]
-  apply Iso.ext
-  erw [Iso.trans_hom, Iso.trans_hom, whiskerRightIso_hom, whiskerLeftIso_hom]
-  simp only [normalizeAux_nil_of, Prefunctor.mapPath_toPath]
-  erw [Path.evalComp_toPath]
-  simp [Quiver.Hom.toPath]
+  rw [h, evalNormalizeIso_of]
+  ext
+  change 𝟙 _ ≫ (Path.evalComp (F.mapPath (normalizeAux Path.nil f)) (F.map g).toPath).hom ≫
+      (evalNormalizeIso F f).hom ▷ F.map g ≫ liftHom F f ◁ 𝟙 (F.map g) = _
+  simp [Path.evalComp_toPath]
 
 /-- A binary composite of generating arrows needs no bracketing comparison. -/
 @[simp]
 theorem evalNormalizeIso_of_comp_of {a b c : Q} (f : a ⟶ b) (g : b ⟶ c) :
     evalNormalizeIso F (Hom.of f ≫ Hom.of g) = Iso.refl (F.map f ≫ F.map g) := by
-  have h := evalNormalizeIso_comp_of F (Hom.of f) g
-  rw [h, evalNormalizeIso_of]
+  rw [evalNormalizeIso_comp_of F (Hom.of f) g, evalNormalizeIso_of]
   ext
-  simp [normalizeAux_nil_of, Quiver.Hom.toPath]
+  simp
 
 /-- A left-associated triple composite of generating arrows needs no bracketing comparison. -/
 @[simp]
@@ -395,11 +400,11 @@ theorem evalNormalizeIso_of_comp_of_comp_of_left {a b c d : Q}
     (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     evalNormalizeIso F ((Hom.of f ≫ Hom.of g) ≫ Hom.of h) =
       Iso.refl ((F.map f ≫ F.map g) ≫ F.map h) := by
-  have h1 := evalNormalizeIso_comp_of F (Hom.of f ≫ Hom.of g) h
-  rw [h1, evalNormalizeIso_of_comp_of]
+  rw [evalNormalizeIso_comp_of F (Hom.of f ≫ Hom.of g) h, evalNormalizeIso_of_comp_of]
   ext
-  erw [Path.evalCons_cons, Iso.trans_hom, whiskerRightIso_hom, Iso.refl_hom, id_whiskerRight,
-    Category.comp_id]
+  change (Path.evalCons ((Path.nil.cons (F.map f)).cons (F.map g)) (F.map h)).hom ≫
+      𝟙 (F.map f ≫ F.map g) ▷ F.map h = _
+  simp
 
 /-- For a right-associated triple composite of generating arrows, `evalNormalizeIso` is the
 associator. -/
@@ -408,14 +413,15 @@ theorem evalNormalizeIso_of_comp_of_comp_of_right {a b c d : Q}
     (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     evalNormalizeIso F (Hom.of f ≫ (Hom.of g ≫ Hom.of h)) = α_ (F.map f) (F.map g) (F.map h) := by
   have hc := evalNormalizeIso_comp F (Hom.of f) (Hom.of g ≫ Hom.of h)
-  rw [hc]
-  erw [eqToIso_refl, Iso.refl_trans, evalNormalizeIso_of, evalNormalizeIso_of_comp_of]
-  apply Iso.ext
-  erw [Iso.trans_hom, Iso.trans_hom, whiskerRightIso_hom, whiskerLeftIso_hom]
-  simp only [normalizeAux_nil_of, Prefunctor.mapPath_toPath]
-  erw [Path.evalComp_cons_toPath_cons Path.nil, Iso.refl_hom, id_whiskerRight, whiskerLeft_id,
-    Category.comp_id, Category.comp_id]
-  rfl
+  rw [hc, evalNormalizeIso_of, evalNormalizeIso_of_comp_of]
+  ext
+  change 𝟙 _ ≫ (Path.evalComp (Path.nil.cons (F.map f))
+      ((F.map g).toPath.cons (F.map h))).hom ≫
+      𝟙 (F.map f) ▷ (F.map g ≫ F.map h) ≫ F.map f ◁ 𝟙 (F.map g ≫ F.map h) = _
+  rw [Path.evalComp_cons_toPath_cons]
+  change 𝟙 _ ≫ (α_ (F.map f) (F.map g) (F.map h)).hom ≫
+      𝟙 (F.map f) ▷ (F.map g ≫ F.map h) ≫ F.map f ◁ 𝟙 (F.map g ≫ F.map h) = _
+  simp
 
 /-- Conjugating left path whiskering by `evalNormalizeIso` yields left whiskering on
 `FreeBicategory.liftHom`. -/
@@ -538,41 +544,5 @@ theorem homCongr_rebracketIso_homCongr_evalNormalizeIso
         (eqToHom (congrArg (fun p ↦ (F.mapPath p).eval) hf.symm) ≫ α ≫
           eqToHom (congrArg (fun p ↦ (F.mapPath p).eval) hg)) := by
   simp [rebracketIso, Iso.homCongr_apply, Category.assoc]
-
-/-- Canonical changes of bracketings commute with left whiskering of arbitrary 2-cells in the
-target bicategory. -/
-theorem homCongr_rebracketIso_whiskerLeft
-    {f f' : a ⟶ b} {i i' j j' : b ⟶ c}
-    (hf : normalizeAux Path.nil f = normalizeAux Path.nil f')
-    (hi : normalizeAux Path.nil i = normalizeAux Path.nil i')
-    (hj : normalizeAux Path.nil j = normalizeAux Path.nil j')
-    (β : liftHom F i ⟶ liftHom F j) :
-    Iso.homCongr
-        (rebracketIso F ((normalizeAux_nil_comp f i).trans
-          ((congrArg₂ Path.comp hf hi).trans (normalizeAux_nil_comp f' i').symm)))
-        (rebracketIso F ((normalizeAux_nil_comp f j).trans
-          ((congrArg₂ Path.comp hf hj).trans (normalizeAux_nil_comp f' j').symm)))
-        (liftHom F f ◁ β) =
-      liftHom F f' ◁ Iso.homCongr (rebracketIso F hi) (rebracketIso F hj) β := by
-  have h := homCongr_rebracketIso_hcomp F hf hf hi hj (𝟙 (liftHom F f)) β
-  simpa using h
-
-/-- Canonical changes of bracketings commute with right whiskering of arbitrary 2-cells in the
-target bicategory. -/
-theorem homCongr_rebracketIso_whiskerRight
-    {f f' g g' : a ⟶ b} {i i' : b ⟶ c}
-    (hf : normalizeAux Path.nil f = normalizeAux Path.nil f')
-    (hg : normalizeAux Path.nil g = normalizeAux Path.nil g')
-    (hi : normalizeAux Path.nil i = normalizeAux Path.nil i')
-    (α : liftHom F f ⟶ liftHom F g) :
-    Iso.homCongr
-        (rebracketIso F ((normalizeAux_nil_comp f i).trans
-          ((congrArg₂ Path.comp hf hi).trans (normalizeAux_nil_comp f' i').symm)))
-        (rebracketIso F ((normalizeAux_nil_comp g i).trans
-          ((congrArg₂ Path.comp hg hi).trans (normalizeAux_nil_comp g' i').symm)))
-        (α ▷ liftHom F i) =
-      Iso.homCongr (rebracketIso F hf) (rebracketIso F hg) α ▷ liftHom F i' := by
-  have h := homCongr_rebracketIso_hcomp F hf hg hi hi α (𝟙 (liftHom F i))
-  simpa using h
 
 end CategoryTheory.Prefunctor
