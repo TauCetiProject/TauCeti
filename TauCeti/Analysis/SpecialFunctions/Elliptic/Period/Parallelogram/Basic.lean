@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import TauCeti.Analysis.Meromorphic.Divisor
+import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # Period parallelograms
@@ -37,6 +38,9 @@ Stein–Shakarchi, *Complex Analysis*, Chapter 9, §1, pp. 262–265).
   zero has finitely many zeros and poles there (Whittaker–Watson §20.12 (I), (II), p. 431).
 * `PeriodPair.finsum_mem_periodParallelogram_eq`: the sum over the parallelogram of a quantity
   with every lattice vector as period does not depend on the corner.
+* `PeriodPair.finsum_mem_periodParallelogram_intCast_mul_sub_mem_lattice`: for an integer weight
+  periodic under the lattice, the weighted sums of the points of two period parallelograms differ
+  by a lattice vector.
 -/
 
 public section
@@ -208,5 +212,41 @@ theorem finsum_mem_periodParallelogram_eq {M : Type*} [AddCommMonoid M] {g : ℂ
     ∑ᶠ z ∈ L.periodParallelogram a, g z = ∑ᶠ z ∈ L.periodParallelogram b, g z :=
   finsum_mem_eq_of_bijOn _ (L.bijOn_add_fract_sub_periodParallelogram a b) fun z _ => by
     simpa using (hg _ (L.add_fract_sub_sub_mem_lattice b z) z).symm
+
+/-- **Changing the corner of a period parallelogram.** If an integer weight `D` is periodic under
+the lattice, then the weighted sums `∑ D(z) z` over the period parallelograms with corners `a`
+and `b` differ by a lattice vector. If `D` has infinitely many nonzero values in a period
+parallelogram, both sums are `0` by the convention for infinite sums `finsum`. -/
+theorem finsum_mem_periodParallelogram_intCast_mul_sub_mem_lattice {D : ℂ → ℤ}
+    (hD : ∀ l ∈ L.lattice, Function.Periodic D l) (a b : ℂ) :
+    (∑ᶠ z ∈ L.periodParallelogram a, (D z : ℂ) * z) -
+      ∑ᶠ z ∈ L.periodParallelogram b, (D z : ℂ) * z ∈ L.lattice := by
+  -- `φ z = b + fract (z - b)` maps `P(a)` bijectively onto `P(b)`, moving `z` by a lattice vector.
+  set φ : ℂ → ℂ := fun z ↦ b + ZSpan.fract L.basis (z - b)
+  have hφ (z : ℂ) : φ z - z ∈ L.lattice := L.add_fract_sub_sub_mem_lattice b z
+  rw [← finsum_mem_eq_of_bijOn φ (L.bijOn_add_fract_sub_periodParallelogram a b)
+    (g := fun z ↦ (D z : ℂ) * z) fun z _ ↦ by
+      rw [← sub_add_cancel (φ z) z, add_comm (φ z - z), hD _ (hφ z)]]
+  simp only [add_sub_cancel]
+  by_cases hfin : (Function.support D ∩ L.periodParallelogram a).Finite
+  swap
+  · -- Both sums have infinite support, since `h = id` and `h = φ` vanish at most once on `P(a)`.
+    have hinf {h : ℂ → ℂ} (hh : (h ⁻¹' {0} ∩ L.periodParallelogram a).Subsingleton) :
+        (L.periodParallelogram a ∩ Function.support (fun z ↦ (D z : ℂ) * h z)).Infinite := by
+      refine Set.Infinite.mono ?_ (Set.Infinite.sdiff hfin hh.finite)
+      rintro z ⟨⟨hDz, hz⟩, h0⟩
+      exact ⟨hz, mul_ne_zero (by exact_mod_cast hDz) fun h0' ↦ h0 ⟨h0', hz⟩⟩
+    rw [finsum_mem_eq_zero_of_infinite (hinf (h := fun z ↦ z) fun z hz w hw ↦ hz.1.trans hw.1.symm),
+      finsum_mem_eq_zero_of_infinite (hinf (h := φ) fun z hz w hw ↦
+        (L.bijOn_add_fract_sub_periodParallelogram a b).injOn hz.2 hw.2 (hz.1.trans hw.1.symm)),
+      sub_zero]
+    exact zero_mem _
+  rw [TauCeti.finsum_mem_eq_sum_of_support_inter_finite (fun _ _ h ↦ by simp [h]) hfin,
+    TauCeti.finsum_mem_eq_sum_of_support_inter_finite (fun _ _ h ↦ by simp [h]) hfin,
+    ← Finset.sum_sub_distrib]
+  refine Submodule.sum_mem _ fun z _ ↦ ?_
+  have := Submodule.smul_mem _ (D z) (Submodule.neg_mem _ (hφ z))
+  rw [zsmul_eq_mul, neg_sub] at this
+  simpa only [mul_sub] using this
 
 end PeriodPair

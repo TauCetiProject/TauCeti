@@ -236,6 +236,7 @@ theorem coe_unitaryAt (w : InfinitePlace E) (s : ι → ℤˣ) (g : infiniteAdel
   infiniteAdelicUnitaryGroup.coe_projAlong _ _ g
 
 /-- The component `G_∞(s) → U(diag s)(ℂ)` at `w` read through `Φ_w` is continuous. -/
+@[fun_prop]
 theorem continuous_unitaryAt (w : InfinitePlace E) (s : ι → ℤˣ) :
     Continuous (Φ.unitaryAt w s) :=
   infiniteAdelicUnitaryGroup.continuous_projAlong _ (Φ.continuous_infiniteAdeleToComplex w)
