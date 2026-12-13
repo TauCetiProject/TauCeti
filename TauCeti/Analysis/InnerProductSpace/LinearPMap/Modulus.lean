@@ -56,6 +56,14 @@ theorem re_inner_modulus_apply_nonneg (x : (T.modulus hc hd).domain) :
 @[simp] theorem adjointComp_modulus : (T.modulus hc hd).adjointComp = T.adjointComp :=
   (T.isSelfAdjoint_adjointComp hc hd).adjointComp_sqrtPosPart (re_inner_adjointComp_nonneg hd)
 
+/-- The modulus is the unique positive self-adjoint operator with the same adjoint product
+as the original operator. -/
+theorem modulus_eq_of_adjointComp_eq {Q : H →ₗ.[ℂ] H} (hQ : IsSelfAdjoint Q)
+    (hpos : ∀ x : Q.domain, 0 ≤ (inner ℂ (Q x) (x : H)).re)
+    (hsq : Q.adjointComp = T.adjointComp) : T.modulus hc hd = Q := by
+  rw [T.modulus_def hc hd]
+  exact (T.isSelfAdjoint_adjointComp hc hd).sqrtPosPart_eq_of_adjointComp_eq hQ hpos hsq
+
 /-- The domain of the adjoint product is a graph core for the modulus. -/
 theorem modulus_hasCore_adjointComp_domain : (T.modulus hc hd).HasCore T.adjointComp.domain := by
   simpa only [adjointComp_modulus] using (isSelfAdjoint_modulus hc hd).hasCore_adjointComp_domain
