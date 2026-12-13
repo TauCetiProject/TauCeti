@@ -27,7 +27,7 @@ determine `z γ`, and the ultrametric Stone–Weierstrass theorem for modules ap
 function constant on the fibers of `z` is in the closure of the submodule if, on each fiber, some
 member equals `1`. Over a field this holds as soon as every `z γ τ` is invertible and some `w` in
 a dual Weyl module of a degree in `D` does not vanish at `y`: the member is
-`γ ↦ w (z γ * (z a)⁻¹ * y) / w y`.
+`γ ↦ w ((z a)⁻¹ * z γ * y) / w y`.
 
 ## Main definitions
 
@@ -116,14 +116,14 @@ section Field
 
 variable [Field k] [TopologicalSpace k] [IsTopologicalSemiring k] [DecidableEq Φ]
 
-/-- **A member equal to `1` on a fiber.** If every `z γ τ` is invertible and `w` lies in the dual
-Weyl module of a degree `d ∈ D` with `w y ≠ 0`, then on the fiber of `z` through any `a` the
-function `γ ↦ w (z γ * (z a)⁻¹ * y) / w y` of `z.evalMulLeftSubmodule y D` equals `1`. -/
+/-- **A member equal to `1` on a fiber.** If every `z a τ` is invertible and `w` lies in the dual
+Weyl module of a degree `d ∈ D` with `w y ≠ 0`, then on the fiber of `z` through `a` the
+function `γ ↦ w ((z a)⁻¹ * z γ * y) / w y` of `z.evalMulLeftSubmodule y D` equals `1`. -/
 theorem exists_evalMulLeft_eq_one (z : C(X, Φ → Matrix (Fin N) (Fin N) k))
     (y : Φ → Matrix (Fin N) (Fin n) k) {D : Set (Φ → Fin n → ℕ)}
-    (hz : ∀ γ τ, IsUnit (z γ τ)) {d : Φ → Fin n → ℕ} (hd : d ∈ D)
+    (a : X) (hz : ∀ τ, IsUnit (z a τ)) {d : Φ → Fin n → ℕ} (hd : d ∈ D)
     {w : MvPolynomial (Σ _ : Φ, Fin N × Fin n) k} (hw : w ∈ multiDualWeylModule k (fun _ ↦ N) d)
-    (hyw : MvPolynomial.eval (fun p ↦ y p.1 p.2.1 p.2.2) w ≠ 0) (a : X) :
+    (hyw : MvPolynomial.eval (fun p ↦ y p.1 p.2.1 p.2.2) w ≠ 0) :
     ∃ u ∈ z.evalMulLeftSubmodule y D, ∀ x, z x = z a → u x = 1 := by
   let F := Matrix.prodMvPolynomialMulLeft (fun τ ↦ (z a τ)⁻¹) w
   have hF : F ∈ ⨆ d ∈ D, multiDualWeylModule k (fun _ ↦ N) d :=
@@ -131,11 +131,12 @@ theorem exists_evalMulLeft_eq_one (z : C(X, Φ → Matrix (Fin N) (Fin N) k))
       DualWeylModule.prodMvPolynomialMulLeft_mem_multiDualWeylModule _ hw
   refine ⟨(MvPolynomial.eval (fun p ↦ y p.1 p.2.1 p.2.2) w)⁻¹ • z.evalMulLeft y F,
     Submodule.smul_mem _ _ (evalMulLeft_mem_evalMulLeftSubmodule hF), fun x hx ↦ ?_⟩
-  -- on the fiber, `z x * (z a)⁻¹ = 1`, so `F` is carried back to `w`
+  have hinv : (fun τ ↦ (z a τ)⁻¹ * z a τ) = fun _ ↦ 1 :=
+    funext fun τ ↦ Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).1 (hz τ))
+  -- on the fiber, `(z a)⁻¹ * z x = 1`, so `F` is carried back to `w`
   have hw' : Matrix.prodMvPolynomialMulLeft (z x) F = w := by
     rw [← AlgHom.comp_apply, ← Matrix.prodMvPolynomialMulLeft_mul, hx]
-    simp only [fun τ ↦ Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).1 (hz a τ)),
-      Matrix.prodMvPolynomialMulLeft_one, AlgHom.id_apply]
+    simp only [hinv, Matrix.prodMvPolynomialMulLeft_one, AlgHom.id_apply]
   rw [smul_apply, evalMulLeft_apply, hw', smul_eq_mul, inv_mul_cancel₀ hyw]
 
 end Field
@@ -166,7 +167,7 @@ theorem mem_topologicalClosure_evalMulLeftSubmodule (z : C(X, Φ → Matrix (Fin
     (fun p ↦ ⟨_, evalMulLeft_X_mem_leftOrder z y p.1 (fun d hd ↦ hD d hd p.1) p.2, fun γ ↦ ?_⟩)
     φ fun a ↦ ?_
   · simp [zL, Matrix.mul_apply, hy]
-  · obtain ⟨u, hu, h⟩ := exists_evalMulLeft_eq_one z y hz hd hw hyw a
+  · obtain ⟨u, hu, h⟩ := exists_evalMulLeft_eq_one z y a (hz a) hd hw hyw
     refine ⟨φ a • u, Submodule.smul_mem _ _ hu, fun x hx ↦ ?_⟩
     -- equal matrices over `L` have equal entries in `k`
     have hza : z x = z a := funext fun τ ↦ Matrix.ext fun i j ↦
