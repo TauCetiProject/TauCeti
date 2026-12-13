@@ -41,9 +41,12 @@ The second part constructs the invariant form. `TauCeti.Sl2Std.invariantForm` pa
 * `TauCeti.Sl2Std.invariantForm_lower_pow_basis_zero`: on the `f`-string `wⱼ = fʲ v₀` it takes the
   value `(-1)^j * (n!)^2` at `(wⱼ, wₙ₋ⱼ)`, so over a field of characteristic zero it is `(n!)^2`
   times the form with `β(wⱼ, wₙ₋ⱼ) = (-1)^j`.
-* `TauCeti.Sl2Std.factorial_smul_eq_smul_invariantForm_of_lieInvariant` and
-  `TauCeti.Sl2Std.exists_eq_smul_invariantForm_of_lieInvariant`: every invariant form is a multiple
-  of it once `n!` is regular, respectively a unit. The proof reads off the entries above, with no
+* `TauCeti.Sl2Std.factorial_smul_eq_smul_invariantForm_of_lieInvariant`: when `n!` is regular,
+  every invariant form `B` satisfies `n! • B = B(v₀, vₙ) • invariantForm`. This is weaker than
+  being a multiple: over `ℤ` in degree three the invariant form with antidiagonal entries
+  `(3, -1, 1, -3)` is not an integer multiple of `invariantForm`.
+* `TauCeti.Sl2Std.exists_eq_smul_invariantForm_of_lieInvariant`: when `n!` is a unit, every
+  invariant form is a scalar multiple of it. Both proofs read off the entries above, with no
   irreducibility or algebraic-closure hypothesis.
 
 ## References
