@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ConjFreeModulus
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.PointMass
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 
 /-!
-# The Weil representation and theta kernel of a pair, and data modulo an ideal
+# The Weil representation and theta kernel of a pair, and kernels modulo an ideal
 
 Let `E` be a CM field with a CM type `Φ` and Weil data `W`, containing a primitive fourth and a
 primitive seventh root of unity, `s`, `s′` sign vectors on `n`, `n′`, and `a`, `b` automorphic
@@ -37,12 +36,11 @@ The linear form `θ` is a parameter. In use it is a theta functional of the spac
 determines `θ` up to a scalar of modulus one, and none of the laws proved here depends on it. The
 space of data and `ω` depend only on the signs, so `S` and `T` enter only through `θ`.
 
-For a conjugation-free modulus `𝔪` (`TauCeti.GlobalNumberFields.Modulus.IsConjFree`), with
-support `A` and residues `R_𝔪 = Ô / 𝔪 Ô`, and signs `ε` on a finite type `ι`, a function `Ψ` on
-`R_𝔪^ι` lifts to a Schwartz–Bruhat function `lift Ψ` above `A` (`TauCeti.integralBoxResidueLift`).
-For a vector `v` of the Fock space of the real coordinates, the **datum modulo `𝔪`** is
-`v ⊗ (lift Ψ · vac)`; it does not involve the pair. For the signs `(i, j) ↦ s′_i s_j` on `n′ × n`
-and a polynomial `P`, the **kernel modulo `𝔪`** is `θ_{a,b}(v_P ⊗ (lift Ψ · vac); g, h)`.
+For a conjugation-free modulus `𝔪` (`TauCeti.GlobalNumberFields.Modulus.IsConjFree`), a function
+`Ψ` of residues modulo `𝔪 Ô` on `n′ × n` and a polynomial `P` in the real coordinates, the
+**kernel modulo `𝔪`** is `θ_{a,b}(v_P ⊗ (lift Ψ · vac); g, h)`, the theta kernel of the datum
+modulo `𝔪` (`TauCeti.WeilData.modDatum`) of `Ψ` and the Fock vector `v_P` of `P`. The theta
+kernel is complex linear in the datum, so the kernel modulo `𝔪` is complex bilinear in `(Ψ, P)`.
 
 ## Main definitions
 
@@ -53,7 +51,6 @@ and a polynomial `P`, the **kernel modulo `𝔪`** is `θ_{a,b}(v_P ⊗ (lift Ψ
   (`TauCeti.ContinuousRep.res`) and twisted by the character of the pair
   (`TauCeti.ContinuousRep.twist`).
 * `TauCeti.WeilData.pairTheta`: the theta kernel `θ_{a,b}(f; g, h)`.
-* `TauCeti.WeilData.modDatum`: the datum modulo `𝔪`, for any signs.
 * `TauCeti.WeilData.modKernel`: the kernel modulo `𝔪` of the pair.
 
 ## Main results
@@ -62,21 +59,25 @@ and a polynomial `P`, the **kernel modulo `𝔪`** is `θ_{a,b}(v_P ⊗ (lift Ψ
 * `TauCeti.WeilData.pairTheta_mul`, `TauCeti.WeilData.continuous_pairTheta`:
   `θ_{a,b}(f; p q) = θ_{a,b}(ω_{a,b}(q) f; p)`, and the kernel is jointly continuous in the datum
   and the point.
+* `TauCeti.WeilData.pairTheta_add`, `TauCeti.WeilData.pairTheta_smul`: the theta kernel is
+  complex linear in the datum.
 * `TauCeti.WeilData.modKernel_mul`, `TauCeti.WeilData.continuous_modKernel`: the same laws for the
   kernel modulo `𝔪`.
+* `TauCeti.WeilData.modKernel_add_left`, `TauCeti.WeilData.modKernel_smul_left`,
+  `TauCeti.WeilData.modKernel_add_right`, `TauCeti.WeilData.modKernel_smul_right`: the kernel
+  modulo `𝔪` is complex bilinear in `(Ψ, P)`.
 
 ## Attribution
 
-Ported from `New.pairChar`, `New.pairWeil`, `New.pairTheta`, `New.modDatum` and `New.modKernel`
-in `src/Lib/Weil/DualPair/Defs.lean`, and from `New.pairChar_apply`, `New.pairWeil_apply`,
+Ported from `New.pairChar`, `New.pairWeil`, `New.pairTheta` and `New.modKernel` in
+`src/Lib/Weil/DualPair/Defs.lean`, and from `New.pairChar_apply`, `New.pairWeil_apply`,
 `New.continuous_pairWeil`, `New.dataInner_pairWeil`, `New.pairTheta_mul` and
 `New.continuous_pairTheta` in
 `src/Lib/Weil/DualPair/WeilAction.lean`, of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There `θ` is the theta functional of
-`Hom(S, T)` fixed by the space; here it is a parameter. There the residues are taken in `𝒪_E / 𝔪`
-through a chosen reduction `Ô → 𝒪_E / 𝔪`; here they are `Ô / 𝔪 Ô`, as in
-`TauCeti.integralBoxResidueLift`.
+`Hom(S, T)` fixed by the space; here it is a parameter. The datum modulo `𝔪` is ported in
+`TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus`.
 -/
 
 public section
@@ -90,39 +91,6 @@ namespace TauCeti
 open ReproducingModel
 
 namespace WeilData
-
-/-! ### Data modulo an ideal -/
-
-section ModDatum
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
-  {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} [DecidableEq (InfinitePlace E)]
-  {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree)
-
-/-- The **datum modulo `𝔪`** `v ⊗ (lift Ψ · vac)` of a function `Ψ` of residues modulo `𝔪 Ô`
-and a vector `v` of the Fock space of the real coordinates, for a conjugation-free modulus `𝔪`
-and signs `ε`: the real insertion of `v` into the datum named by the lift of `Ψ` above the
-support of `𝔪`, applied to the vacuum. -/
-def modDatum (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
-    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) : W.spaceOfData ε :=
-  W.realIntegrated ε v
-    (W.schrodingerOp ε h𝔪.indicatorOne_support_mul_star_eq_zero
-      ⟨_, W.integralBoxResidueLift_mem_range_schrodingerCombination
-        h𝔪.indicatorOne_support_mul_star_eq_zero 𝔪.finitePart_ne_bot Ψ⟩
-      (W.dataVacuum ε))
-
-/-- The datum modulo `𝔪` is the real insertion of `v` into the lift of `Ψ` applied to the vacuum,
-by definition. -/
-theorem modDatum_def (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
-    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
-    W.modDatum h𝔪 Ψ v = W.realIntegrated ε v
-      (W.schrodingerOp ε h𝔪.indicatorOne_support_mul_star_eq_zero
-        ⟨_, W.integralBoxResidueLift_mem_range_schrodingerCombination
-          h𝔪.indicatorOne_support_mul_star_eq_zero 𝔪.finitePart_ne_bot Ψ⟩
-        (W.dataVacuum ε)) :=
-  (rfl)
-
-end ModDatum
 
 /-! ### The Weil representation and the theta kernel of a pair -/
 
@@ -200,6 +168,19 @@ theorem pairTheta_apply (f : W.spaceOfData (pairSigns s' s))
     W.pairTheta a b h₄ h₇ θ f p = θ (W.pairWeilRep s s' a b h₄ h₇ p f) :=
   (rfl)
 
+/-- The theta kernel is additive in the datum. -/
+theorem pairTheta_add (f f' : W.spaceOfData (pairSigns s' s))
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    W.pairTheta a b h₄ h₇ θ (f + f') p =
+      W.pairTheta a b h₄ h₇ θ f p + W.pairTheta a b h₄ h₇ θ f' p := by
+  rw [pairTheta_apply, pairTheta_apply, pairTheta_apply, map_add, map_add]
+
+/-- The theta kernel is homogeneous in the datum. -/
+theorem pairTheta_smul (c : ℂ) (f : W.spaceOfData (pairSigns s' s))
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    W.pairTheta a b h₄ h₇ θ (c • f) p = c * W.pairTheta a b h₄ h₇ θ f p := by
+  rw [pairTheta_apply, pairTheta_apply, map_smul, map_smul, smul_eq_mul]
+
 /-- **Translation law of the theta kernel**: `θ_{a,b}(f; p q) = θ_{a,b}(ω_{a,b}(q) f; p)`. -/
 theorem pairTheta_mul (f : W.spaceOfData (pairSigns s' s))
     (p q : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
@@ -244,6 +225,32 @@ theorem modKernel_mul (p q : adelicUnitaryGroup E s × adelicUnitaryGroup E s') 
         (W.pairWeilRep s s' a b h₄ h₇ q
           (W.modDatum (ε := pairSigns s' s) h𝔪 Ψ (Fock.polyVector _ P))) p :=
   W.pairTheta_mul a b h₄ h₇ θ _ p q
+
+/-- The kernel modulo `𝔪` is additive in the function of residues. -/
+theorem modKernel_add_left
+    (Ψ' : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    W.modKernel a b h₄ h₇ θ h𝔪 (Ψ + Ψ') P p =
+      W.modKernel a b h₄ h₇ θ h𝔪 Ψ P p + W.modKernel a b h₄ h₇ θ h𝔪 Ψ' P p := by
+  rw [modKernel_apply, modKernel_apply, modKernel_apply, modDatum_add_left, pairTheta_add]
+
+/-- The kernel modulo `𝔪` is homogeneous in the function of residues. -/
+theorem modKernel_smul_left (c : ℂ) (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    W.modKernel a b h₄ h₇ θ h𝔪 (c • Ψ) P p = c * W.modKernel a b h₄ h₇ θ h𝔪 Ψ P p := by
+  rw [modKernel_apply, modKernel_apply, modDatum_smul_left, pairTheta_smul]
+
+/-- The kernel modulo `𝔪` is additive in the polynomial. -/
+theorem modKernel_add_right (P' : MvPolynomial (InfinitePlace E × n' × n) ℂ)
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    W.modKernel a b h₄ h₇ θ h𝔪 Ψ (P + P') p =
+      W.modKernel a b h₄ h₇ θ h𝔪 Ψ P p + W.modKernel a b h₄ h₇ θ h𝔪 Ψ P' p := by
+  rw [modKernel_apply, modKernel_apply, modKernel_apply, map_add, modDatum_add_right,
+    pairTheta_add]
+
+/-- The kernel modulo `𝔪` is homogeneous in the polynomial. -/
+theorem modKernel_smul_right (c : ℂ) (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    W.modKernel a b h₄ h₇ θ h𝔪 Ψ (c • P) p = c * W.modKernel a b h₄ h₇ θ h𝔪 Ψ P p := by
+  rw [modKernel_apply, modKernel_apply, map_smul, modDatum_smul_right, pairTheta_smul]
 
 /-- **The kernel modulo `𝔪` is continuous** on `G(s) × G(s′)`. -/
 @[fun_prop]

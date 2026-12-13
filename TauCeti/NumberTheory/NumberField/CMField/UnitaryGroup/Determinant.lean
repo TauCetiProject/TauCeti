@@ -40,6 +40,8 @@ determinant.
 
 ## Main results
 
+* `TauCeti.adelicUnitaryGroup.coe_det`: `det g` is the product of the ideles `(det g_∞, 1)` and
+  `(1, det g_f)`.
 * `TauCeti.adelicUnitaryGroup.coe_det_ofFinite`, `TauCeti.adelicUnitaryGroup.coe_det_ofInfinite`:
   on `G_f` the determinant is `detNormOne`, and on `G_∞(s)` it is `det g_∞` at the infinite places.
 * `TauCeti.adelicUnitaryGroup.continuous_det`: the determinant of `G(s)` is continuous.
@@ -150,22 +152,30 @@ variable (E : Type*) [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintyp
   [DecidableEq n] (s : n → ℤˣ)
 
 /-- The **determinant** `G(s) → U(1)(𝔸)`: the norm-one idele with infinite component `det g_∞` and
-finite component `det g_f`. -/
+finite component `det g_f`. The finite factor is `detNormOne` of the finite component. -/
 def det : adelicUnitaryGroup E s →* normOneIdeles (maximalRealSubfield E) E :=
   ((IdeleGroup.ofInfiniteIdele (𝓞 E) E).comp
       (GeneralLinearGroup.det.comp ((MonoidHom.fst _ _).comp (adelicUnitaryGroup E s).subtype)) *
-    (IdeleGroup.ofFiniteIdele (𝓞 E) E).comp
-      (GeneralLinearGroup.det.comp ((MonoidHom.snd _ _).comp (adelicUnitaryGroup E s).subtype))
-      ).codRestrict _ fun g ↦ by
-    refine mul_mem (ofInfiniteIdele_mem_ker_ideleNormMap (Units.ext ?_)) ?_
-    · exact Unitary.mem_iff_self_mul_star.1 (det_mem_unitary_of_mem_unitaryGroupOf
-        (isUnit_iff_exists_inv.2 ⟨_, diagonal_intCast_units_mul_self s⟩) g.property.1)
-    · -- The finite factor is `detNormOne` of the finite component.
-      have h := (finiteAdelicUnitaryGroup.detNormOne E n (finitePart E s g)).property
-      rw [finiteAdelicUnitaryGroup.coe_detNormOne, coe_finitePart] at h
-      exact h
+    (ideleNormMap (maximalRealSubfield E) E).toMonoidHom.ker.subtype.comp
+      ((finiteAdelicUnitaryGroup.detNormOne E n).comp (finitePart E s))).codRestrict _ fun g ↦
+    mul_mem (ofInfiniteIdele_mem_ker_ideleNormMap (Units.ext
+        (Unitary.mem_iff_self_mul_star.1 (det_mem_unitary_of_mem_unitaryGroupOf
+          (isUnit_diagonal_intCast_units s) g.property.1))))
+      (finiteAdelicUnitaryGroup.detNormOne E n (finitePart E s g)).property
 
 variable {E s}
+
+/-- The underlying idele of `det g` is the product of the idele with infinite component `det g_∞`
+and finite components `1` and the idele with infinite components `1` and finite part `det g_f`. -/
+theorem coe_det (g : adelicUnitaryGroup E s) :
+    (det E s g : IdeleGroup (𝓞 E) E) =
+      IdeleGroup.ofInfiniteIdele (𝓞 E) E
+          (GeneralLinearGroup.det (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1) *
+        IdeleGroup.ofFiniteIdele (𝓞 E) E
+          (GeneralLinearGroup.det (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2) := by
+  -- The finite factor is `detNormOne` of the finite component.
+  rw [← coe_finitePart, ← finiteAdelicUnitaryGroup.coe_detNormOne]
+  rfl
 
 /-- The infinite component of `det g` is `det g_∞`. -/
 @[simp]
@@ -173,7 +183,7 @@ theorem units_map_fst_det (g : adelicUnitaryGroup E s) :
     Units.map (MonoidHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) (det E s g : IdeleGroup (𝓞 E) E) =
       GeneralLinearGroup.det (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 := by
   ext1
-  simp [det, MonoidHom.codRestrict]
+  simp [coe_det]
 
 /-- The finite component of `det g` is `det g_f`. -/
 @[simp]
@@ -181,7 +191,7 @@ theorem toFiniteIdele_det (g : adelicUnitaryGroup E s) :
     IdeleGroup.toFiniteIdele (𝓞 E) E (det E s g : IdeleGroup (𝓞 E) E) =
       GeneralLinearGroup.det (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 := by
   ext1
-  simp [det, MonoidHom.codRestrict]
+  simp [coe_det]
 
 /-- On the finite adelic unitary group `G_f ⊆ G(s)`, the determinant is `detNormOne`:
 `det (1, g) = (1, det g)`. -/
@@ -190,7 +200,7 @@ theorem coe_det_ofFinite (g : finiteAdelicUnitaryGroup E n) :
     (det E s (ofFinite E s g) : IdeleGroup (𝓞 E) E) =
       finiteAdelicUnitaryGroup.detNormOne E n g := by
   rw [finiteAdelicUnitaryGroup.coe_detNormOne]
-  simp [det, MonoidHom.codRestrict]
+  simp [coe_det]
 
 /-- On the archimedean unitary group `G_∞(s) ⊆ G(s)`, the determinant of `(g, 1)` is the idele
 with infinite component `det g` and finite components `1`. -/
@@ -199,17 +209,17 @@ theorem coe_det_ofInfinite (g : infiniteAdelicUnitaryGroup E s) :
     (det E s (ofInfinite E s g) : IdeleGroup (𝓞 E) E) =
       IdeleGroup.ofInfiniteIdele (𝓞 E) E
         (GeneralLinearGroup.det (g : GL n (InfiniteAdeleRing E))) := by
-  simp [det, MonoidHom.codRestrict]
+  simp [coe_det]
 
 /-- The determinant `G(s) → U(1)(𝔸)` is continuous. -/
 @[fun_prop]
 theorem continuous_det : Continuous (det E s) := by
   have hg : Continuous fun g : adelicUnitaryGroup E s ↦
       (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]) := continuous_subtypeVal
-  exact Continuous.subtype_mk
-    (((IdeleGroup.continuous_ofInfiniteIdele (𝓞 E) E).comp
+  exact continuous_induced_rng.2
+    ((((IdeleGroup.continuous_ofInfiniteIdele (𝓞 E) E).comp
         (Matrix.GeneralLinearGroup.continuous_det.comp hg.fst)).mul
       ((IdeleGroup.continuous_ofFiniteIdele (𝓞 E) E).comp
-        (Matrix.GeneralLinearGroup.continuous_det.comp hg.snd))) _
+        (Matrix.GeneralLinearGroup.continuous_det.comp hg.snd))).congr fun g ↦ (coe_det g).symm)
 
 end TauCeti.adelicUnitaryGroup
