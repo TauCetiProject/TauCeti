@@ -17,7 +17,7 @@ coherence cells, and coherence properties derived from invertibility:
 
 * `TauCeti.CellIso` and `TauCeti.GlobularIso`: bundled invertible cells over tight isomorphisms
   (and identity frames, respectively), with identity, inverse and composition operations,
-  `leftUnitorIso`, `rightUnitorIso`, and `associatorIso`.
+  `leftUnitorIso`, `rightUnitorIso`, `associatorIso`, and `gatherSidesIso`.
 * `TauCeti.IsIsoCell` and `TauCeti.invCell`: unbundled invertibility predicate for cells over
   tight `IsIso` frames, uniqueness of inverses (`TauCeti.eq_of_vcomp_eq_id`), and cancellation
   laws for tight composition.
@@ -496,6 +496,44 @@ theorem associatorIso_hom {a b c d : D} (m : Loose a b) (n : Loose b c) (p : Loo
 @[simp]
 theorem associatorIso_inv {a b c d : D} (m : Loose a b) (n : Loose b c) (p : Loose c d) :
     (associatorIso m n p).inv = associatorInv m n p := (rfl)
+
+/-- Canonical globular isomorphism gathering the outer factors of a five-fold loose composite
+`(a ⊙ ((b ⊙ m) ⊙ c)) ⊙ d ≅ ((a ⊙ b) ⊙ m) ⊙ (c ⊙ d)`. -/
+def gatherSidesIso {v₀ v₁ v₂ v₃ v₄ v₅ : D}
+    (a : Loose v₀ v₁) (b : Loose v₁ v₂) (m : Loose v₂ v₃)
+    (c : Loose v₃ v₄) (d : Loose v₄ v₅) :
+    GlobularIso ((a ⊙ ((b ⊙ m) ⊙ c)) ⊙ d) (((a ⊙ b) ⊙ m) ⊙ (c ⊙ d)) :=
+  ((associatorIso a (b ⊙ m) c).symm.hcomp (CellIso.refl d)).trans
+    (((((associatorIso a b m).symm.hcomp (CellIso.refl c)).hcomp (CellIso.refl d)).trans
+      (associatorIso ((a ⊙ b) ⊙ m) c d) :
+        GlobularIso (((a ⊙ (b ⊙ m)) ⊙ c) ⊙ d) (((a ⊙ b) ⊙ m) ⊙ (c ⊙ d))))
+
+@[simp]
+theorem gatherSidesIso_hom {v₀ v₁ v₂ v₃ v₄ v₅ : D}
+    (a : Loose v₀ v₁) (b : Loose v₁ v₂) (m : Loose v₂ v₃)
+    (c : Loose v₃ v₄) (d : Loose v₄ v₅) :
+    (gatherSidesIso a b m c d).hom =
+      vcomp (hcomp (associatorInv a (b ⊙ m) c) (cellId d))
+        (vcomp (hcomp (hcomp (associatorInv a b m) (cellId c)) (cellId d))
+          (associator ((a ⊙ b) ⊙ m) c d) (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _) := by
+  simp only [gatherSidesIso, CellIso.trans_hom, CellIso.hcomp_hom, CellIso.symm_hom,
+    CellIso.refl_hom, associatorIso_hom, associatorIso_inv]
+
+@[simp]
+theorem gatherSidesIso_inv {v₀ v₁ v₂ v₃ v₄ v₅ : D}
+    (a : Loose v₀ v₁) (b : Loose v₁ v₂) (m : Loose v₂ v₃)
+    (c : Loose v₃ v₄) (d : Loose v₄ v₅) :
+    (gatherSidesIso a b m c d).inv =
+      vcomp (associatorInv ((a ⊙ b) ⊙ m) c d)
+        (vcomp (hcomp (hcomp (associator a b m) (cellId c)) (cellId d))
+          (hcomp (associator a (b ⊙ m) c) (cellId d))
+          (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _) := by
+  simp only [gatherSidesIso, CellIso.trans_inv, CellIso.hcomp_inv, CellIso.symm_inv,
+    CellIso.refl_inv, associatorIso_hom, associatorIso_inv]
+  exact PseudoDoubleCategory.vcomp_assoc _ _ _ (f₁₂ := 𝟙 v₀) (g₁₂ := 𝟙 v₅)
+    (f₂₃ := 𝟙 v₀) (g₂₃ := 𝟙 v₅)
 
 end PseudoDoubleCategory
 

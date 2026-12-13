@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.CommSq
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Basic
 import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
@@ -22,6 +23,8 @@ unitor and associator comparisons.
   composable tight arrows `f` and `g`.
 * `TauCeti.Companion.compIso` and `TauCeti.Conjoint.compIso`: canonical comparisons from a
   companion or conjoint of a composite to the composite of specified companions or conjoints.
+* `TauCeti.Companion.commSqCompIso`: canonical globular isomorphism comparing composite
+  companions around a commutative square.
 * `TauCeti.Companion.toConjointInv` and `TauCeti.Conjoint.toCompanionInv`: mutually inverse
   conversions between companions of `e.hom` and conjoints of `e.inv` for a tight isomorphism `e`.
 
@@ -760,6 +763,42 @@ theorem compIso_inv {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
     (compIso FG F G).inv = (FG.uniqueUpToIso (F.comp G)).inv := by
   unfold compIso
   exact GlobularIso.toIso_inv (FG.uniqueUpToIso (F.comp G))
+
+/-- The canonical globular isomorphism `H.loose ⊙ P.loose ≅ F.loose ⊙ U.loose` comparing
+composite companions around a commutative square `s : h ≫ p = f ≫ u`. -/
+def commSqCompIso {a' a x' x : D} {h : a' ⟶ a} {f : a' ⟶ x'} {p : a ⟶ x} {u : x' ⟶ x}
+    (s : CommSq h f p u)
+    (H : Companion h) (F : Companion f) (P : Companion p) (U : Companion u) :
+    GlobularIso (H.loose ⊙ P.loose) (F.loose ⊙ U.loose) :=
+  ((H.comp P).cast s.w).uniqueUpToIso (F.comp U)
+
+/-- Pasting `(H.comp P).unit` before `(commSqCompIso s H F P U).hom` yields `(F.comp U).unit`. -/
+theorem unit_vcomp_commSqCompIso_hom {a' a x' x : D}
+    {h : a' ⟶ a} {f : a' ⟶ x'} {p : a ⟶ x} {u : x' ⟶ x} (s : CommSq h f p u)
+    (H : Companion h) (F : Companion f) (P : Companion p) (U : Companion u) :
+    vcomp (H.comp P).unit (commSqCompIso s H F P U).hom
+        (Category.comp_id (𝟙 a')) ((Category.comp_id (h ≫ p)).trans s.w) =
+      (F.comp U).unit := by
+  have hu := Companion.unit_vcomp_uniqueUpToIso_hom ((H.comp P).cast s.w) (F.comp U)
+  rw [commSqCompIso, ← hu, Companion.cast_unit]
+  -- `((H.comp P).cast s.w).loose` is definitionally `(H.comp P).loose`, matching `vcomp_cast_left`.
+  erw [PseudoDoubleCategory.vcomp_cast_left]
+  rfl
+
+/-- Pasting `(commSqCompIso s H F P U).hom` before `(F.comp U).counit` yields
+`(H.comp P).counit`. -/
+theorem commSqCompIso_hom_vcomp_counit {a' a x' x : D}
+    {h : a' ⟶ a} {f : a' ⟶ x'} {p : a ⟶ x} {u : x' ⟶ x} (s : CommSq h f p u)
+    (H : Companion h) (F : Companion f) (P : Companion p) (U : Companion u) :
+    vcomp (commSqCompIso s H F P U).hom (F.comp U).counit
+        ((Category.id_comp (f ≫ u)).trans s.w.symm) (Category.id_comp (𝟙 x)) =
+      (H.comp P).counit := by
+  have hc := Companion.uniqueUpToIso_hom_vcomp_counit ((H.comp P).cast s.w) (F.comp U)
+  rw [Companion.cast_counit] at hc
+  apply (Cell.cast_inj s.w rfl).mp
+  -- `((H.comp P).cast s.w).loose` is definitionally `(H.comp P).loose`, matching `cast_vcomp`.
+  erw [PseudoDoubleCategory.cast_vcomp]
+  exact hc
 
 end Companion
 

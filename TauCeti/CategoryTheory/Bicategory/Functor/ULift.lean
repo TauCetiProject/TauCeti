@@ -70,6 +70,8 @@ def uliftPseudofunctor :
         simp only [NatTrans.toCatHom₂_toNatTrans, Functor.whiskerLeft_app,
           Functor.whiskerRight_app, Functor.comp_map, Cat.Hom.toNatTrans_comp, NatTrans.comp_app,
           Cat.eqToHom_app, Cat.whiskerLeft_app]
+        -- `ULiftHom.down ∘ ULiftHom.up`, `ULift.down ∘ ULift.up`, and `Functor.comp` reduce
+        -- definitionally to identities on objects, so both `eqToHom`s reduce to `eqToHom_refl`.
         erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
         rfl
       map₂_whisker_right _ _ := by
@@ -78,6 +80,8 @@ def uliftPseudofunctor :
         simp only [NatTrans.toCatHom₂_toNatTrans, Functor.whiskerLeft_app,
           Functor.whiskerRight_app, Functor.comp_map, Cat.Hom.toNatTrans_comp, NatTrans.comp_app,
           Cat.eqToHom_app, Cat.whiskerRight_app]
+        -- `ULiftHom.down ∘ ULiftHom.up`, `ULift.down ∘ ULift.up`, and `Functor.comp` reduce
+        -- definitionally to identities on objects, so both `eqToHom`s reduce to `eqToHom_refl`.
         erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
         rfl
       map₂_left_unitor _ := by
@@ -109,6 +113,44 @@ theorem uliftPseudofunctor_map₂_toNatTrans_app {C D : Cat.{v, u}} {F G : C ⟶
       ULiftHom.up.map (ULift.upFunctor.{v, u, u'}.map
         (α.toNatTrans.app (ULift.downFunctor.obj (ULiftHom.down.{v, max u u', v'}.obj X)))) := (rfl)
 
+/-- On objects, the forward unit comparison of `uliftPseudofunctor` is the identity. -/
+@[simp]
+theorem uliftPseudofunctor_mapId_hom_toNatTrans_app (C : Cat.{v, u})
+    (X : uliftPseudofunctor.{v', u', v, u}.obj C) :
+    (uliftPseudofunctor.{v', u', v, u}.mapId C).hom.toNatTrans.app X = 𝟙 X := by
+  rw [uliftPseudofunctor.mapId_eq_eqToIso, eqToIso.hom, Cat.eqToHom_app]
+  -- `ULiftHom.down ∘ ULiftHom.up` and `ULift.down ∘ ULift.up` reduce definitionally to `id`.
+  exact eqToHom_refl _ rfl
+
+/-- On objects, the inverse unit comparison of `uliftPseudofunctor` is the identity. -/
+@[simp]
+theorem uliftPseudofunctor_mapId_inv_toNatTrans_app (C : Cat.{v, u})
+    (X : uliftPseudofunctor.{v', u', v, u}.obj C) :
+    (uliftPseudofunctor.{v', u', v, u}.mapId C).inv.toNatTrans.app X = 𝟙 X := by
+  rw [uliftPseudofunctor.mapId_eq_eqToIso, eqToIso.inv, Cat.eqToHom_app]
+  -- `ULiftHom.down ∘ ULiftHom.up` and `ULift.down ∘ ULift.up` reduce definitionally to `id`.
+  exact eqToHom_refl _ rfl
+
+/-- On objects, the forward composition comparison of `uliftPseudofunctor` is the identity. -/
+@[simp]
+theorem uliftPseudofunctor_mapComp_hom_toNatTrans_app {C D E : Cat.{v, u}}
+    (F : C ⟶ D) (G : D ⟶ E) (X : uliftPseudofunctor.{v', u', v, u}.obj C) :
+    (uliftPseudofunctor.{v', u', v, u}.mapComp F G).hom.toNatTrans.app X =
+      𝟙 ((uliftPseudofunctor.{v', u', v, u}.map (F ≫ G)).toFunctor.obj X) := by
+  rw [uliftPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, Cat.eqToHom_app]
+  -- `ULiftHom.down ∘ ULiftHom.up` and `ULift.down ∘ ULift.up` reduce definitionally to `id`.
+  exact eqToHom_refl _ rfl
+
+/-- On objects, the inverse composition comparison of `uliftPseudofunctor` is the identity. -/
+@[simp]
+theorem uliftPseudofunctor_mapComp_inv_toNatTrans_app {C D E : Cat.{v, u}}
+    (F : C ⟶ D) (G : D ⟶ E) (X : uliftPseudofunctor.{v', u', v, u}.obj C) :
+    (uliftPseudofunctor.{v', u', v, u}.mapComp F G).inv.toNatTrans.app X =
+      𝟙 ((uliftPseudofunctor.{v', u', v, u}.map (F ≫ G)).toFunctor.obj X) := by
+  rw [uliftPseudofunctor.mapComp_eq_eqToIso, eqToIso.inv, Cat.eqToHom_app]
+  -- `ULiftHom.down ∘ ULiftHom.up` and `ULift.down ∘ ULift.up` reduce definitionally to `id`.
+  exact eqToHom_refl _ rfl
+
 section Comp
 
 universe w₁ v₁ u₁
@@ -121,10 +163,12 @@ theorem comp_uliftPseudofunctor_mapId_hom_toNatTrans_app {B : Type u₁} [Bicate
     ((P.comp uliftPseudofunctor.{v', u', v, u}.toPseudofunctor).mapId a).hom.toNatTrans.app X =
       ULiftHom.up.map (ULift.upFunctor.{v, u, u'}.map ((P.mapId a).hom.toNatTrans.app
         (ULift.downFunctor.obj (ULiftHom.down.{v, max u u', v'}.obj X)))) := by
-  rw [Pseudofunctor.comp_mapId_hom, uliftPseudofunctor.mapId_eq_eqToIso, eqToIso.hom]
-  simp only [Cat.Hom.toNatTrans_comp]
-  erw [eqToHom_refl, Category.comp_id]
-  rfl
+  rw [Pseudofunctor.comp_mapId_hom, Cat.Hom.toNatTrans_comp]
+  -- `(P.comp uliftPseudofunctor.toPseudofunctor).obj a` is definitionally
+  -- `uliftPseudofunctor.obj (P.obj a)` (via `Pseudofunctor.comp`), so `erw` is needed for
+  -- `NatTrans.comp_app` and the component `simp` lemmas to match `X`.
+  erw [NatTrans.comp_app, uliftPseudofunctor_mapId_hom_toNatTrans_app, Category.comp_id,
+    uliftPseudofunctor_map₂_toNatTrans_app]
 
 /-- On components, the flexible unit comparison of a pseudofunctor composed with
 `uliftPseudofunctor` lifts the original flexible unit comparison component. -/
@@ -147,10 +191,12 @@ theorem comp_uliftPseudofunctor_mapComp_hom_toNatTrans_app {B : Type u₁} [Bica
     ((P.comp uliftPseudofunctor.{v', u', v, u}.toPseudofunctor).mapComp f g).hom.toNatTrans.app X =
       ULiftHom.up.map (ULift.upFunctor.{v, u, u'}.map ((P.mapComp f g).hom.toNatTrans.app
         (ULift.downFunctor.obj (ULiftHom.down.{v, max u u', v'}.obj X)))) := by
-  rw [Pseudofunctor.comp_mapComp_hom, uliftPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom]
-  simp only [Cat.Hom.toNatTrans_comp]
-  erw [eqToHom_refl, Category.comp_id]
-  rfl
+  rw [Pseudofunctor.comp_mapComp_hom, Cat.Hom.toNatTrans_comp]
+  -- `(P.comp uliftPseudofunctor.toPseudofunctor).obj a` is definitionally
+  -- `uliftPseudofunctor.obj (P.obj a)` (via `Pseudofunctor.comp`), so `erw` is needed for
+  -- `NatTrans.comp_app` and the component `simp` lemmas to match `X`.
+  erw [NatTrans.comp_app, uliftPseudofunctor_mapComp_hom_toNatTrans_app, Category.comp_id,
+    uliftPseudofunctor_map₂_toNatTrans_app]
 
 /-- On components, the flexible composition comparison of a pseudofunctor composed with
 `uliftPseudofunctor` lifts the original flexible composition comparison component. -/
