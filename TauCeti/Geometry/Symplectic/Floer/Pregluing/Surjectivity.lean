@@ -380,9 +380,10 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_preglue_o
       hKsu hKtu hJv hKsv hKtv hdu hdv hgu hgv huF hvF hQu hQv huB hvB hJuC hJvC hJu'K hJv'K hJu'L
       hJv'L hGu'K hGv'K hGu'L hGv'L
   -- The cylindrical data are as smooth as the data of `u`, which they are for large `s`.
-  obtain ⟨hJ', hH', -, -⟩ := contDiff_and_periodic_of_eventually_eq hdu
-  have hJ : ContDiff ℝ 1 (uncurry J) := hJ' hJu
-  have hH : ContDiff ℝ 2 (uncurry H) := hH' hKtu
+  have hJ : ContDiff ℝ 1 (uncurry J) :=
+    contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq hJu (hdu.mono fun _ h t ↦ (h t).1)
+  have hH : ContDiff ℝ 2 (uncurry H) :=
+    contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq hKtu (hdu.mono fun _ h t ↦ (h t).2.2)
   -- The operators `D_{w_R}` are bounded uniformly in `R`.
   obtain ⟨b, hb0, hb⟩ := exists_nonneg_eventually_norm_floerSobolevOperator_preglue_apply_le ω
     hJ hH hJp hHp hx hxp (hu.of_le one_le_two) (hv.of_le one_le_two) hκ hux hdux hvx hdvx hdu hdv
@@ -531,11 +532,7 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_preglue
   -- The cylindrical datum is the domain-dependent datum that is cylindrical everywhere.
   have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) := hJ.uncurry_comp_snd
   have hHz : ContDiff ℝ 2 (uncurry fun z : ℝ × ℝ ↦ H z.2) := hH.uncurry_comp_snd
-  have hfJ (t : ℝ) : fderiv ℝ (J t) = J' t := funext fun y ↦ (hJ' t y).fderiv
-  have hfG (z : ℝ × ℝ) : fderiv ℝ (ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0)
-      (fun z ↦ H z.2) z) = G' z.2 := by
-    rw [funext (floerZerothOrder_cylindrical ω J H z)]
-    exact funext fun y ↦ (hG' z.2 y).fderiv
+  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ := fderiv_cylindrical_le ω hJ' hJ'K hJ'L hG' hG'K hG'L
   obtain ⟨r, hr, hev⟩ :=
     ω.exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_preglue_of_eventually_eq
       (J := J) (H := H) (Ksu := fun _ _ ↦ 0) (Ksv := fun _ _ ↦ 0) (Jg := fun _ z ↦ J z.2)
@@ -544,14 +541,11 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_preglue
       hJz contDiff_const hHz (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
       (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ _ ↦ by simp)
       (.of_forall fun _ _ _ ↦ by simp) huF hvF hQu hQv huB hvB (fun z y ↦ hJC z.2 y)
-      (fun z y ↦ hJC z.2 y) (fun z y ↦ by rw [hfJ]; exact hJ'K z.2 y)
-      (fun z y ↦ by rw [hfJ]; exact hJ'K z.2 y) (fun z ↦ by rw [hfJ]; exact hJ'L z.2)
-      (fun z ↦ by rw [hfJ]; exact hJ'L z.2) (fun z y ↦ by rw [hfG]; exact hG'K z.2 y)
-      (fun z y ↦ by rw [hfG]; exact hG'K z.2 y) (fun z ↦ by rw [hfG]; exact hG'L z.2)
-      (fun z ↦ by rw [hfG]; exact hG'L z.2) hR hw hwper hwF hwu hdwu hwv hdwv hwx hwm hwp
+      (fun z y ↦ hJC z.2 y) hJ'K' hJ'K' hJ'L' hJ'L' hG'K' hG'K' hG'L' hG'L' hR hw hwper hwF hwu
+      hdwu hwv hdwv hwx hwm hwp
   -- The weak Floer equation of the data `(J_t, 0, H_t)` is that of the datum `K = H_t dt`.
   refine ⟨r, hr, fun ε hε ↦ (hev ε hε).mono fun k ⟨Q, hQR, hQn, ξ, hξ, hξn, hξk, hξF, huniq⟩ ↦
-    ⟨Q, hQR, hQn, ξ, hξ, hξn, hξk, by simpa [hamiltonianVectorField_const] using hξF,
-      fun η hη hηF hηk ↦ huniq η hη (by simpa [hamiltonianVectorField_const] using hηF) hηk⟩⟩
+    ⟨Q, hQR, hQn, ξ, hξ, hξn, hξk, (ae_floer_cylindrical_iff ω J H _ ξ).1 hξF,
+      fun η hη hηF hηk ↦ huniq η hη ((ae_floer_cylindrical_iff ω J H _ η).2 hηF) hηk⟩⟩
 
 end TauCeti.SymplecticForm

@@ -23,9 +23,12 @@ family `H` on `(P × E) × G` at a fixed parameter `p` are `Cⁿ`
 of a curried family `(p, x, y) ↦ H p x y` that is `Cⁿ` on `P × E × G`
 (`TauCeti.contDiff_uncurry_apply`). A map that the slices `f p` of a jointly `Cⁿ` family equal
 eventually along a nontrivial filter is `Cⁿ`
-(`TauCeti.contDiff_of_contDiff_uncurry_of_eventually_eq`). A `Cⁿ` family `(t, x) ↦ f t x` pulled
-back along the second projection, `((s, t), x) ↦ f t x`, is `Cⁿ` (`ContDiff.uncurry_comp_snd`),
-and so is its reflection in time `(t, x) ↦ -f (-t) x` (`ContDiff.uncurry_neg_comp_neg`).
+(`TauCeti.contDiff_of_contDiff_uncurry_of_eventually_eq`), and a family `g t` that the slices
+`f (p, t)` of a jointly `Cⁿ` family equal eventually in `p` is jointly `Cⁿ` in `(t, x)`
+(`TauCeti.contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq`). A `Cⁿ` family
+`(t, x) ↦ f t x` pulled back along the second projection, `((s, t), x) ↦ f t x`, is `Cⁿ`
+(`ContDiff.uncurry_comp_snd`), and so is its reflection in time `(t, x) ↦ -f (-t) x`
+(`ContDiff.uncurry_neg_comp_neg`).
 
 A slice `f p` of a family `f : P → E → X` that is jointly `C^n` at `(p, x)` is `C^n` at `x`
 (`ContDiffAt.uncurry_left`), and so is the slice `(x, y) ↦ H ((p, x), y)` of a family `H` on
@@ -107,6 +110,20 @@ theorem contDiff_of_contDiff_uncurry_of_eventually_eq {P : Type*} [NormedAddComm
     (hf : ContDiff 𝕜 n (Function.uncurry f)) (hl : ∀ᶠ p in l, f p = g) : ContDiff 𝕜 n g := by
   obtain ⟨p, rfl⟩ := hl.exists
   exact hf.comp (contDiff_prodMk_right p)
+
+/-- **An eventual slice of a jointly smooth two-parameter family is jointly smooth**: if
+`((p, t), x) ↦ f (p, t) x` is `Cⁿ` and `f (p, ·) = g` for `p` eventually along a nontrivial filter,
+then `(t, x) ↦ g t x` is `Cⁿ`. For instance, cylindrical data that the data of a Floer cylinder
+equal for all large `s` are as smooth as those. -/
+theorem contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq {P T : Type*}
+    [NormedAddCommGroup P] [NormedSpace 𝕜 P] [NormedAddCommGroup T] [NormedSpace 𝕜 T]
+    {f : P × T → E → F} {g : T → E → F} {l : Filter P} [l.NeBot]
+    (hf : ContDiff 𝕜 n (Function.uncurry f)) (hl : ∀ᶠ p in l, ∀ t, f (p, t) = g t) :
+    ContDiff 𝕜 n (Function.uncurry g) := by
+  obtain ⟨p, hp⟩ := hl.exists
+  rw [show Function.uncurry g = fun q : T × E ↦ Function.uncurry f ((p, q.1), q.2) from
+    funext fun q ↦ (congrFun (hp q.1) q.2).symm]
+  exact contDiff_comp_prodMap_prodMk_right hf p
 
 end TauCeti
 

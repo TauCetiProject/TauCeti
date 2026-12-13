@@ -511,30 +511,6 @@ private theorem glued_pointwise (ω : SymplecticForm V) {R C₀ : ℝ} {K M L N 
       ((ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hKtv).differentiable
         one_ne_zero (z', y)).comp y (hsl z' y)]
 
-omit [FiniteDimensional ℝ V] in
-/-- **The cylindrical data are as regular as the data they extend.** If the data
-`(J_u, K_s^u, K_t^u)` are the cylindrical data `(J_t, 0, H_t)` for all large `s`, then `J` is as
-smooth as `J_u` and `H` as `K_t^u`, jointly in `(t, y)`, and each is of period one in `t` when
-`J_u`, respectively `K_t^u`, is. -/
-theorem contDiff_and_periodic_of_eventually_eq
-    (hdu : ∀ᶠ s in atTop, ∀ t, Ju (s, t) = J t ∧ Ksu (s, t) = 0 ∧ Ktu (s, t) = H t) :
-    (∀ {n : WithTop ℕ∞}, ContDiff ℝ n (uncurry Ju) → ContDiff ℝ n (uncurry J)) ∧
-      (∀ {n : WithTop ℕ∞}, ContDiff ℝ n (uncurry Ktu) → ContDiff ℝ n (uncurry H)) ∧
-      ((∀ s t, Ju (s, t + 1) = Ju (s, t)) → Periodic J 1) ∧
-      ((∀ s t, Ktu (s, t + 1) = Ktu (s, t)) → Periodic H 1) := by
-  obtain ⟨S, hS⟩ := eventually_atTop.1 hdu
-  have hsl : ContDiff ℝ ⊤ fun q : ℝ × V ↦ ((S, q.1), q.2) :=
-    (contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd
-  refine ⟨fun hJu ↦ ?_, fun hKtu ↦ ?_, fun hJup t ↦ ?_, fun hKtup t ↦ ?_⟩
-  · rw [show uncurry J = fun q : ℝ × V ↦ Ju (S, q.1) q.2 from
-      funext fun q ↦ (congrFun (hS S le_rfl q.1).1 q.2).symm]
-    exact hJu.comp (hsl.of_le le_top)
-  · rw [show uncurry H = fun q : ℝ × V ↦ Ktu (S, q.1) q.2 from
-      funext fun q ↦ (congrFun (hS S le_rfl q.1).2.2 q.2).symm]
-    exact hKtu.comp (hsl.of_le le_top)
-  · rw [← (hS S le_rfl (t + 1)).1, ← (hS S le_rfl t).1, hJup]
-  · rw [← (hS S le_rfl (t + 1)).2.2, ← (hS S le_rfl t).2.2, hKtup]
-
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- The weak Floer equation along `w + ξ`, written with the Hamiltonian vector fields of `K_s` and
@@ -622,9 +598,10 @@ private theorem exists_eventually_newton_hypotheses_preglue (ω : SymplecticForm
       (∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ksg R z)) y) ∧
       ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ktg R z)) y := by
   -- The cylindrical data are as smooth as the data of `u`, which they are for large `s`.
-  obtain ⟨hJ', hH', -, -⟩ := contDiff_and_periodic_of_eventually_eq hdu
-  have hJ : ContDiff ℝ 1 (uncurry J) := hJ' hJu
-  have hH : ContDiff ℝ 2 (uncurry H) := hH' hKtu
+  have hJ : ContDiff ℝ 1 (uncurry J) :=
+    contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq hJu (hdu.mono fun _ h t ↦ (h t).1)
+  have hH : ContDiff ℝ 2 (uncurry H) :=
+    contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq hKtu (hdu.mono fun _ h t ↦ (h t).2.2)
   -- Uniformly in `R`: right inverses of `D_{w_R}`, a defect `O(e^{-κ R})` in `Lᵖ`, and a bound
   -- `B'` on `∂t w_R`.
   obtain ⟨hux', hdux', hvx', hdvx'⟩ := tendstoUniformly_ends_of_exp hκ hux hdux hvx hdvx
@@ -793,10 +770,13 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue_of_eventually_eq
     calc (2 : ℕ∞) = 1 + 1 := by norm_num
       _ ≤ ℓ + 1 := by gcongr
   -- The cylindrical data are the data of `u` for large `s`: smooth and of period one in `t`.
-  obtain ⟨-, hH', hJp, hHp⟩ := contDiff_and_periodic_of_eventually_eq hdu
-  have hH : ContDiff ℝ (ℓ + 1) (uncurry H) := hH' hKtu
+  have hH : ContDiff ℝ (ℓ + 1) (uncurry H) :=
+    contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq hKtu (hdu.mono fun _ h t ↦ (h t).2.2)
+  obtain ⟨S, hS⟩ := hdu.exists
+  have hJp : Periodic J 1 := fun t ↦ by rw [← (hS (t + 1)).1, ← (hS t).1, hJup]
+  have hHp : Periodic H 1 := fun t ↦ by rw [← (hS (t + 1)).2.2, ← (hS t).2.2, hKtup]
   obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq hp
-    hpt (hJp hJup) (hHp hKtup) hx hxp (hu.of_le hℓ') (hv.of_le hℓ') hκ hux hdux hvx hdvx
+    hpt hJp hHp hx hxp (hu.of_le hℓ') (hv.of_le hℓ') hκ hux hdux hvx hdvx
     (hJu.of_le hℓ') (hKsu.of_le (WithTop.coe_le_coe.2 h2)) (hKtu.of_le (WithTop.coe_le_coe.2 h2))
     (hJv.of_le hℓ') (hKsv.of_le (WithTop.coe_le_coe.2 h2)) (hKtv.of_le (WithTop.coe_le_coe.2 h2))
     hdu hdv hgu hgv

@@ -50,7 +50,10 @@ uniform in `R`:
 
 All but the transversality statement below are the case of the cylindrical datum, the same at every
 point of the domain, of the gluing theorems for domain-dependent Floer data in
-`TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Gluing`, and are derived from them.
+`TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Gluing`, and are derived from them:
+the target derivatives of the cylindrical datum, read as domain-dependent data, inherit the bounds
+of `J'_t` and `G'_t` (`TauCeti.SymplecticForm.fderiv_cylindrical_le`), and its weak Floer equation
+is that of the domain-dependent data (`TauCeti.SymplecticForm.ae_floer_cylindrical_iff`).
 The main results are:
 
 * `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue_add`: for every large
@@ -169,7 +172,7 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- The weak Floer equation along `w + ξ` of the data `(J_t, 0, H_t)`, read as domain-dependent
 data, is that of the cylindrical datum `K = H_t dt`. -/
-private theorem ae_floer_cylindrical_iff (ω : SymplecticForm V) (J : ℝ → V → V →L[ℝ] V)
+theorem ae_floer_cylindrical_iff (ω : SymplecticForm V) (J : ℝ → V → V →L[ℝ] V)
     (H : ℝ → V → ℝ) (w : ℝ × ℝ → V) (ξ : CylinderSobolev.W1p V p) :
     (∀ᵐ z ∂stripMeasure,
       fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 -
@@ -216,7 +219,7 @@ private theorem eventually_exists_rightInverse_preglue_of_exp (ω : SymplecticFo
 /-- The derivatives in the target point of the cylindrical datum `K = H_t dt`, read as
 domain-dependent data, are `J'_t` for `J_t` and `G'_t` for `-J_t X_{H_t}`, so they inherit the
 bounds and Lipschitz constants of `J'` and `G'`. -/
-private theorem fderiv_cylindrical_le (ω : SymplecticForm V) {J : ℝ → V → V →L[ℝ] V}
+theorem fderiv_cylindrical_le (ω : SymplecticForm V) {J : ℝ → V → V →L[ℝ] V}
     {H : ℝ → V → ℝ} {K M L N : ℝ≥0} {J' : ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ → V → V →L[ℝ] V}
     (hJ' : ∀ t y, HasFDerivAt (J t) (J' t y) y) (hJ'K : ∀ t y, ‖J' t y‖ ≤ K)
     (hJ'L : ∀ t, LipschitzWith M (J' t))
