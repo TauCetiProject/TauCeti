@@ -24,7 +24,7 @@ conjugation.
 ## Main results
 
 * `QuadraticAlgebra.star_omega`: `star ω = b - ω`.
-* `QuadraticAlgebra.aeval_star`: `p(star z) = star (p(z))` for a polynomial `p` over `R`.
+* `Polynomial.aeval_star`: `p(star z) = star (p(z))` for a polynomial `p` over `R`.
 * `QuadraticAlgebra.star_mem_aroots`: the roots of a polynomial over `R` are closed under
   conjugation.
 * `AlgHom.eq_or_eq_comp_starAlgEquiv`: two `R`-algebra maps from `QuadraticAlgebra R a b` into a
@@ -51,11 +51,24 @@ may coincide with `ω`. -/
     (starAlgEquiv : QuadraticAlgebra R a b ≃ₐ[R] _).symm = starAlgEquiv :=
   AlgEquiv.ext fun _ ↦ by simp
 
-open Polynomial in
+end QuadraticAlgebra
+
+namespace Polynomial
+
+open QuadraticAlgebra
+
+variable {R : Type*} [CommRing R] {a b : R}
+
 /-- Conjugation commutes with evaluating a polynomial with coefficients in `R`. -/
 theorem aeval_star (p : R[X]) (z : QuadraticAlgebra R a b) :
     aeval (star z) p = star (aeval z p) := by
   rw [← starAlgEquiv_apply, aeval_algHom_apply, starAlgEquiv_apply]
+
+end Polynomial
+
+namespace QuadraticAlgebra
+
+variable {R : Type*} [CommRing R] {a b : R}
 
 open Polynomial in
 /-- The roots in `QuadraticAlgebra R a b` of a polynomial with coefficients in `R` are closed
