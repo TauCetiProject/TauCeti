@@ -418,10 +418,10 @@ upper-right block. No invertibility is assumed: a singular `M` has `M⁻¹ = 0`.
 public theorem toBlocks₁₂_inv_eq_zero {n : Type*} [Fintype m] [DecidableEq m] [Fintype n]
     [DecidableEq n] [CommRing R] {M : Matrix (m ⊕ n) (m ⊕ n) R} (hM : M.toBlocks₁₂ = 0) :
     M⁻¹.toBlocks₁₂ = 0 := by
-  ext i j
-  refine inv_apply_eq_zero_of_notMem_of_mem M (s := Set.range Sum.inr) ?_ (by simp) (by simp)
-  rintro (a | a) (b | b) ha hb <;> simp at ha hb
-  exact congrFun₂ hM a b
+  apply transpose_eq_zero.mp
+  change (M⁻¹)ᵀ.toBlocks₂₁ = 0
+  rw [transpose_nonsing_inv]
+  exact toBlocks₂₁_inv_eq_zero (M := Mᵀ) (transpose_eq_zero.mpr hM)
 
 /-- **The quadratic form of a block diagonal matrix.** If `M i j = 0` whenever `b i ≠ b j`, then
 `star x ⬝ᵥ (M *ᵥ x)` is the sum, over the fibres `{i // b i = c}` of `b`, of the quadratic forms
