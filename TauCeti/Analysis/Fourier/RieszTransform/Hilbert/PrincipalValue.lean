@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.AnnularLimits
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Truncation
 import TauCeti.Analysis.Fourier.Multiplier.Measure
@@ -21,8 +22,8 @@ normalizing factor `1 / π` and the sign of the Hilbert transform.
 
 No spatial integrability, UMD assumption, or bounded extension on `Lᵖ` is needed. The frequency
 data multiplied by the truncated symbols converge in `L¹`; the Fourier integral then gives
-uniform spatial convergence. The finite-cutoff identity is stated with the strict annulus
-used in the principal value.
+uniform spatial convergence. The finite-cutoff identity uses the closed annulus and real
+scalar multiplication, as in the annular-limit estimates. Cutoff endpoints have measure zero.
 
 ## References
 
@@ -45,39 +46,19 @@ omit [CompleteSpace E] in
 of integrable frequency data, even when the spatial function is not integrable. -/
 theorem integrableOn_hilbertKernel_fourierInv {ε R : ℝ} (hε : 0 < ε)
     (ha : Integrable a) (x : ℝ) :
-    IntegrableOn (fun t ↦ (((Real.pi * t)⁻¹ : ℝ) : ℂ) • 𝓕⁻ a (x - t))
-      {t | ε < |t| ∧ |t| < R} := by
-  have hi : Integrable (fun t ↦ truncatedHilbertKernel ε R t • 𝓕⁻ a (x - t)) :=
-    (integrable_truncatedHilbertKernel hε).smul_bdd (∫ ξ, ‖a ξ‖)
-      (ha.continuous_fourierInv.comp (by fun_prop)).aestronglyMeasurable
-      (.of_forall fun t ↦ by
-        rw [Real.fourierInv_eq_fourier_neg]
-        exact Real.norm_fourier_le_integral_norm a _)
-  apply hi.integrableOn.congr_fun
-  · intro t ht
-    simp [truncatedHilbertKernel_apply, ht.1.le, ht.2.le]
-  · exact (isOpen_lt continuous_const continuous_abs).measurableSet.inter
-      (isOpen_lt continuous_abs continuous_const).measurableSet
+    IntegrableOn (fun t ↦ (Real.pi * t)⁻¹ • 𝓕⁻ a (x - t))
+      {t | ε ≤ |t| ∧ |t| ≤ R} := by
+  apply integrableOn_hilbertKernel_smul hε
+  exact ((ha.continuous_fourierInv.comp (by fun_prop)).integrableOn_Icc
+    (a := -R) (b := R)).mono_set fun t ht ↦ abs_le.mp ht.2
 
 /-- On the full inverse Fourier core, each annular Hilbert integral is multiplication by
 the Fourier transform of the truncated Hilbert kernel. -/
 theorem integral_hilbertKernel_fourierInv_eq {ε R : ℝ} (hε : 0 < ε)
     (ha : Integrable a) (x : ℝ) :
-    (∫ t in {t | ε < |t| ∧ |t| < R}, (((Real.pi * t)⁻¹ : ℝ) : ℂ) • 𝓕⁻ a (x - t)) =
+    (∫ t in {t | ε ≤ |t| ∧ |t| ≤ R}, (Real.pi * t)⁻¹ • 𝓕⁻ a (x - t)) =
       𝓕⁻ (fun ξ ↦ 𝓕 (truncatedHilbertKernel ε R) ξ • a ξ) x := by
-  have heq : (∫ t, truncatedHilbertKernel ε R t • 𝓕⁻ a (x - t)) =
-      ∫ t in {t | ε < |t| ∧ |t| < R},
-        (((Real.pi * t)⁻¹ : ℝ) : ℂ) • 𝓕⁻ a (x - t) := by
-    calc
-      _ = ∫ t, ({t | ε < |t| ∧ |t| < R}.indicator
-          (fun t ↦ (((Real.pi * t)⁻¹ : ℝ) : ℂ))) t • 𝓕⁻ a (x - t) :=
-        integral_congr_ae ((truncatedHilbertKernel_ae_eq_indicator ε R).mono
-          fun t ht ↦ by rw [ht])
-      _ = _ := by
-        rw [← indicator_smul_left, integral_indicator]
-        exact (isOpen_lt continuous_const continuous_abs).measurableSet.inter
-          (isOpen_lt continuous_abs continuous_const).measurableSet
-  rw [← heq]
+  rw [← integral_truncatedHilbertKernel_smul]
   simpa only [Real.fourier_eq] using
     integral_smul_fourierInv_eq (integrable_truncatedHilbertKernel hε) ha x
 
@@ -113,8 +94,8 @@ data is its multiplier with symbol `-i sign ξ`. Convergence is uniform in the s
 as the two cutoffs tend independently to zero and infinity. -/
 theorem tendstoUniformly_integral_hilbertKernel_fourierInv (ha : Integrable a) :
     TendstoUniformly (fun q : ℝ × ℝ ↦ fun x : ℝ ↦
-      ∫ t in {t | q.1 < |t| ∧ |t| < q.2},
-        (((Real.pi * t)⁻¹ : ℝ) : ℂ) • 𝓕⁻ a (x - t))
+      ∫ t in {t | q.1 ≤ |t| ∧ |t| ≤ q.2},
+        (Real.pi * t)⁻¹ • 𝓕⁻ a (x - t))
       (𝓕⁻ (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • a ξ)) (𝓝[>] 0 ×ˢ atTop) := by
   rw [EMetric.tendstoUniformly_iff]
   intro δ hδ
