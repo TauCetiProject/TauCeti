@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Function
+public import TauCeti.Analysis.SpecialFunctions.Integrals.Osekowski
 public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Tactic.Module
 
@@ -34,29 +35,6 @@ public section
 namespace TauCeti
 
 open scoped RealInnerProductSpace
-
-/-- Osękowski's radial kernel, with the first branch used below exponent two and the second
-at and above two. Its intended arguments are nonnegative radii. -/
-noncomputable def osekKernel (p x y : ℝ) : ℝ :=
-  if p < 2 then (if x + y < 1 then y ^ 2 - x ^ 2 else 1 - 2 * x)
-  else if x + y ≤ 1 then 0 else (y - 1) ^ 2 - x ^ 2
-
-/-- The piecewise formula for the radial kernel. -/
-theorem osekKernel_def (p x y : ℝ) :
-    osekKernel p x y =
-      if p < 2 then (if x + y < 1 then y ^ 2 - x ^ 2 else 1 - 2 * x)
-      else if x + y ≤ 1 then 0 else (y - 1) ^ 2 - x ^ 2 := (rfl)
-
-/-- Both kernels vanish at the origin. -/
-@[simp]
-theorem osekKernel_zero_zero (p : ℝ) : osekKernel p 0 0 = 0 := by
-  simp [osekKernel_def]
-
-/-- A kernel is nonpositive when its second radius is bounded by the first. -/
-theorem osekKernel_nonpos (p : ℝ) {x y : ℝ} (hy : 0 ≤ y) (hyx : y ≤ x) :
-    osekKernel p x y ≤ 0 := by
-  rw [osekKernel_def]
-  split_ifs <;> nlinarith
 
 variable {H K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   [NormedAddCommGroup K] [InnerProductSpace ℝ K]
