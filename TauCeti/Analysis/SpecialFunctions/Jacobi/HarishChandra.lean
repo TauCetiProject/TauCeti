@@ -59,6 +59,7 @@ The definition and both theorems are adapted from B. Braams, `lean-SFVK`
 (`harishChandraSeries`, `jacobiOperator_harishChandraSeries`) and
 `SFVK/RankOne/JacobiAsymptotics.lean` (`tendsto_harishChandraSeries`), rewritten for the
 regularized Gauss function `Complex.regularizedGaussHGFun` on the unit disc.
+The proof of the Jacobi equation follows the structure of `Complex.jacobiOperator_jacobiFunction`.
 -/
 
 public section
