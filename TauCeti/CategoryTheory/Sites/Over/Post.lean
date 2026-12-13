@@ -35,6 +35,7 @@ variable {C : Type u} [Category.{v} C] {S S' : C} (p : S' ⟶ S) (X : Over S')
 /-- On the slice over `X`, the functor `Over.post (Over.map p)` is the iterated-slice
 equivalence for `X` followed by the inverse iterated-slice equivalence for `(Over.map p).obj X`:
 both send `V ⟶ X` to the same morphism `V.left ⟶ X.left` of `C`. -/
+@[expose, simps!]
 def iteratedSliceIsoPostMap :
     X.iteratedSliceForward ⋙ ((Over.map p).obj X).iteratedSliceBackward ≅
       Over.post (X := X) (Over.map p) :=
