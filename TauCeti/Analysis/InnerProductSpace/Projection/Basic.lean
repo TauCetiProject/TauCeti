@@ -1426,6 +1426,11 @@ theorem comp_starProjection_orthogonal_ker (u : E →L[𝕜] F) [u.ker.HasOrthog
     u ∘L u.kerᗮ.starProjection = u :=
   u.comp_starProjection_orthogonal_ker_of_ker_le u le_rfl
 
+/-- A continuous linear map takes the same value at `x` and at its projection onto `(ker u)ᗮ`. -/
+theorem apply_starProjection_orthogonal_ker (u : E →L[𝕜] F) [u.ker.HasOrthogonalProjection]
+    (x : E) : u (u.kerᗮ.starProjection x) = u x :=
+  congr($(u.comp_starProjection_orthogonal_ker) x)
+
 end ContinuousLinearMap
 
 /-- The range of the complementary projection `1 - P` of a star projection `P` is the orthogonal

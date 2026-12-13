@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
 public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
 import TauCeti.Analysis.Fredholm.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
 
 /-!
 # The Moore–Penrose generalized inverse of a bounded operator
@@ -57,9 +58,9 @@ of `K`: `x` minimizes the residual `‖y - K x‖`.
 * `TauCeti.continuous_generalizedInverse_iff`: for complete `X` and `Y`, `K†` is continuous on its
   domain exactly when the range of `K` is closed.
 * `TauCeti.generalizedInverseDomain_eq_top`,
-  `TauCeti.exists_isMoorePenroseInverse_generalizedInverse`: when the range of `K` is closed, the
-  domain of `K†` is `Y`, and `K†` is a bounded operator satisfying the four Penrose conditions
-  `LinearMap.IsMoorePenroseInverse`.
+  `TauCeti.exists_isMoorePenroseInverse_generalizedInverse`: for complete `Y` (and, for
+  boundedness, complete `X`), when the range of `K` is closed, the domain of `K†` is `Y`, and `K†`
+  is a bounded operator satisfying the four Penrose conditions `LinearMap.IsMoorePenroseInverse`.
 
 ## References
 
@@ -365,8 +366,8 @@ section Bounded
 variable [CompleteSpace X] [CompleteSpace Y]
 
 variable (K) in
-/-- **Boundedness of `K†`.** The generalized inverse is continuous on its domain exactly when the
-range of `K` is closed. -/
+/-- **Boundedness of `K†`.** For complete `X` and `Y`, the generalized inverse is continuous on its
+domain exactly when the range of `K` is closed. -/
 theorem continuous_generalizedInverse_iff :
     Continuous (generalizedInverse K) ↔ IsClosed (Set.range K) := by
   constructor
@@ -377,9 +378,8 @@ theorem continuous_generalizedInverse_iff :
     rw [← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range]
     refine K.isClosed_range_of_forall_exists_mem_ker_norm_sub_le (C := ‖B‖) fun x ↦
       ⟨x - (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ.starProjection x, ?_, ?_⟩
-    · have hux : K ((LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ.starProjection x) = K x :=
-        congr($(K.comp_starProjection_orthogonal_ker) x)
-      rw [LinearMap.mem_ker, map_sub, ContinuousLinearMap.coe_coe, hux, sub_self]
+    · rw [LinearMap.mem_ker, map_sub, ContinuousLinearMap.coe_coe,
+        K.apply_starProjection_orthogonal_ker, sub_self]
     · have hx : K x ∈ (generalizedInverse K).domain := by
         rw [domain_generalizedInverse]
         exact Submodule.mem_sup_left (LinearMap.mem_range_self (K : X →ₗ[𝕜] Y) x)
@@ -391,42 +391,34 @@ theorem continuous_generalizedInverse_iff :
       rw [domain_generalizedInverse, generalizedInverseDomain_eq_top hK, Submodule.top_coe]
       exact isClosed_univ
     have := hdom.completeSpace_coe
-    refine LinearMap.continuous_of_isClosed_graph _ ?_
-    convert (isClosed_generalizedInverse (K := K)).preimage
-      (continuous_subtypeVal.prodMap continuous_id) using 1
-    ext ⟨y, x⟩
-    simp only [LinearMap.mem_graph_iff, LinearPMap.toFun_eq_coe, SetLike.mem_coe,
-      Set.mem_preimage, Prod.map_apply, id_eq]
-    exact ⟨fun h ↦ h ▸ (generalizedInverse K).mem_graph y,
-      fun h ↦ (LinearPMap.image_iff y.property).mpr h⟩
+    exact LinearMap.continuous_of_isClosed_graph _
+      isClosed_generalizedInverse.isClosed_graph_toFun
 
-/-- **The bounded generalized inverse.** When the range of `K` is closed, `K†` is a bounded
-operator on all of `Y` satisfying the four Penrose conditions `K K† K = K`, `K† K K† = K†`, and
-symmetry of `K K†` and `K† K`. -/
+/-- **The bounded generalized inverse.** For complete `X` and `Y`, when the range of `K` is closed,
+`K†` is a bounded operator on all of `Y` satisfying the four Penrose conditions `K K† K = K`,
+`K† K K† = K†`, and symmetry of `K K†` and `K† K`. -/
 theorem exists_isMoorePenroseInverse_generalizedInverse (hK : IsClosed (Set.range K)) :
     ∃ B : Y →L[𝕜] X, LinearMap.IsMoorePenroseInverse (K : X →ₗ[𝕜] Y) (B : Y →ₗ[𝕜] X) ∧
       ∀ y : (generalizedInverse K).domain, B y = generalizedInverse K y := by
   have hdom : (generalizedInverse K).domain = ⊤ := by
     rw [domain_generalizedInverse, generalizedInverseDomain_eq_top hK]
+  have hmem (y : Y) : y ∈ (generalizedInverse K).domain := hdom ▸ Submodule.mem_top
   let B : Y →L[𝕜] X :=
     ⟨(generalizedInverse K).toFun ∘ₗ (LinearEquiv.ofTop _ hdom).symm.toLinearMap,
-      ((continuous_generalizedInverse_iff K).mpr hK).comp
-        (continuous_id.subtype_mk fun y ↦ hdom ▸ Submodule.mem_top)⟩
+      ((continuous_generalizedInverse_iff K).mpr hK).comp (continuous_id.subtype_mk hmem)⟩
   -- `B y` is `K†` at `y` viewed in the domain, by `LinearEquiv.ofTop_symm_apply`, which is `rfl`.
-  have hB (y : Y) (hy : y ∈ (generalizedInverse K).domain) :
-      B y = generalizedInverse K ⟨y, hy⟩ :=
-    rfl
+  have hB (y : Y) : B y = generalizedInverse K ⟨y, hmem y⟩ := rfl
   have hBK (x : X) : B (K x) = (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ.starProjection x := by
-    rw [hB _ (hdom ▸ Submodule.mem_top), generalizedInverse_apply_apply]
+    rw [hB, generalizedInverse_apply_apply]
   have hKB (y : Y) :
       K (B y) = (LinearMap.range (K : X →ₗ[𝕜] Y)).topologicalClosure.starProjection y := by
-    rw [hB y (hdom ▸ Submodule.mem_top), apply_generalizedInverse]
+    rw [hB, apply_generalizedInverse]
   refine ⟨B, ⟨LinearMap.ext fun x ↦ ?_, LinearMap.ext fun y ↦ ?_, fun a b ↦ ?_, fun a b ↦ ?_⟩,
-    fun y ↦ hB y y.property⟩
-  · simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, hBK]
-    exact congr($(K.comp_starProjection_orthogonal_ker) x)
+    fun y ↦ hB y⟩
+  · simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, hBK,
+      K.apply_starProjection_orthogonal_ker]
   · have hy : B y ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ := by
-      rw [hB y (hdom ▸ Submodule.mem_top)]
+      rw [hB]
       exact (generalizedInverse_apply_mem _).1
     simp [hBK, starProjection_eq_self_iff.mpr hy]
   · simpa [hKB] using
