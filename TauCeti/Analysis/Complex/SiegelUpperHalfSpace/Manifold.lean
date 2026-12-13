@@ -36,8 +36,10 @@ upper half plane (`UpperHalfPlane`'s `ChartedSpace ℂ ℍ` instance), and prove
   when it is given in coordinates by a holomorphic map; combined with the analyticity of
   `Matrix.ofUpperEntries` (`Matrix.analyticAt_ofUpperEntries`) this is how holomorphy of maps out
   of `H_g` is checked.
-* The `ContMDiffConstSMul` instance: the integral symplectic group `Sp_{2g}(ℤ)` acts on `H_g` by
-  holomorphic maps `Ω ↦ (A Ω + B)(C Ω + D)⁻¹`.
+* `TauCeti.SiegelUpperHalfSpace.contMDiff_siegelAction`: a real symplectic similitude with
+  positive multiplier acts on `H_g` by the holomorphic map `Ω ↦ (A Ω + B)(C Ω + D)⁻¹`.
+* The `ContMDiffConstSMul` instances: `GSp⁺_{2g}(ℝ)`, `Sp_{2g}(ℝ)` and the integral symplectic
+  group `Sp_{2g}(ℤ)` act on `H_g` by holomorphic maps.
 
 ## References
 
@@ -69,14 +71,14 @@ theorem ofUpperEntries_upperEntries_coe (Ω : SiegelUpperHalfSpace g) :
   ofUpperEntries_upperEntries (transpose_eq Ω.property)
 
 /-- At the upper-triangular coordinates of a point `Ω` of `H_g`, the automorphy factor
-`C Ω + D` of `M ∈ Sp_{2g}(ℤ)` is invertible; this is the form in which holomorphy of the action
-and of the fibre maps is checked in coordinates. -/
-theorem isUnit_det_siegelFactor_ofUpperEntries (M : symplecticGroup (Fin g) ℤ)
+`C Ω + D` of a real matrix `M` scaling `J` by a nonzero `μ` is invertible; this is the form in
+which holomorphy of the action and of the fibre maps is checked in coordinates. -/
+theorem isUnit_det_siegelFactor_ofUpperEntries {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ}
+    {μ : ℝ} (hM : Mᵀ * J (Fin g) ℝ * M = μ • J (Fin g) ℝ) (hμ : μ ≠ 0)
     (Ω : SiegelUpperHalfSpace g) :
-    IsUnit (siegelFactor ((M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ).map ((↑) : ℤ → ℝ))
-      (ofUpperEntries (upperEntries (Ω : Matrix (Fin g) (Fin g) ℂ)))).det := by
+    IsUnit (siegelFactor M (ofUpperEntries (upperEntries (Ω : Matrix (Fin g) (Fin g) ℂ)))).det := by
   rw [ofUpperEntries_upperEntries_coe]
-  exact isUnit_det_siegelFactor_map_intCast M.property Ω.property
+  exact isUnit_det_siegelFactor hM hμ Ω.property
 
 /-! ### The chart -/
 
@@ -189,20 +191,45 @@ theorem contMDiff_prod_of_contDiffAt {V F : Type*} [NormedAddCommGroup V] [Norme
     (Filter.Eventually.of_forall fun q ↦ hf q.1 q.2)
 
 open scoped Matrix.Norms.Elementwise in
+/-- **Holomorphy of the action of real similitudes.** A real matrix `M = [[A, B], [C, D]]` scaling
+`J` by `μ > 0` acts on the Siegel upper half space by the holomorphic map
+`Ω ↦ (A Ω + B)(C Ω + D)⁻¹`. -/
+theorem contMDiff_siegelAction {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ} {μ : ℝ}
+    (hM : Mᵀ * J (Fin g) ℝ * M = μ • J (Fin g) ℝ) (hμ : 0 < μ) :
+    ContMDiff 𝓘(ℂ, Coordinates g) 𝓘(ℂ, Coordinates g) ω fun Ω : SiegelUpperHalfSpace g ↦
+      (⟨siegelAction M Ω, siegelAction_mem hM hμ Ω.property⟩ : SiegelUpperHalfSpace g) := by
+  refine contMDiff_of_contMDiff_upperEntries <|
+    contMDiff_of_contDiffAt (fun u ↦ upperEntries (siegelAction M (ofUpperEntries u)))
+      (fun Ω ↦ AnalyticAt.contDiffAt ?_) fun Ω ↦ ?_
+  · have h := (analyticAt_siegelAction (isUnit_det_siegelFactor_ofUpperEntries hM hμ.ne' Ω)).comp
+      (analyticAt_ofUpperEntries _)
+    refine analyticAt_pi_iff.2 fun p ↦ ?_
+    simp only [upperEntries_apply]
+    exact analyticAt_pi_iff.1 (analyticAt_pi_iff.1 h p.val.1) p.val.2
+  · rw [ofUpperEntries_upperEntries_coe]
+
+/-- **Holomorphy of the action of `GSp⁺_{2g}(ℝ)`.** Each positive real symplectic similitude acts
+on the Siegel upper half space by a holomorphic map `Ω ↦ (A Ω + B)(C Ω + D)⁻¹`. -/
+instance : ContMDiffConstSMul 𝓘(ℂ, Coordinates g) ω (GSpPos (Fin g) ℝ)
+    (SiegelUpperHalfSpace g) where
+  contMDiff_const_smul γ := by
+    obtain ⟨μ, hμ, hγ⟩ := GSpPos.mem_iff'.1 γ.property
+    exact contMDiff_siegelAction hγ hμ
+
+/-- **Holomorphy of the action of `Sp_{2g}(ℝ)`.** Each real symplectic matrix acts on the Siegel
+upper half space by a holomorphic map `Ω ↦ (A Ω + B)(C Ω + D)⁻¹`. -/
+instance : ContMDiffConstSMul 𝓘(ℂ, Coordinates g) ω (GLSymplectic (Fin g) ℝ)
+    (SiegelUpperHalfSpace g) where
+  contMDiff_const_smul γ :=
+    contMDiff_const_smul (Subgroup.inclusion (GSpPos.GLSymplectic_le_GSpPos (Fin g) ℝ) γ)
+
 /-- **Holomorphy of the integral symplectic action.** Each `M ∈ Sp_{2g}(ℤ)` acts on the Siegel
 upper half space by a holomorphic map `Ω ↦ (A Ω + B)(C Ω + D)⁻¹`. -/
 instance : ContMDiffConstSMul 𝓘(ℂ, Coordinates g) ω (symplecticGroup (Fin g) ℤ)
     (SiegelUpperHalfSpace g) where
   contMDiff_const_smul M := by
-    let M' := (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ).map ((↑) : ℤ → ℝ)
-    refine contMDiff_of_contMDiff_upperEntries <|
-      contMDiff_of_contDiffAt (fun u ↦ upperEntries (siegelAction M' (ofUpperEntries u)))
-        (fun Ω ↦ AnalyticAt.contDiffAt ?_) fun Ω ↦ ?_
-    · have h := (analyticAt_siegelAction (isUnit_det_siegelFactor_ofUpperEntries M Ω)).comp
-        (analyticAt_ofUpperEntries _)
-      refine analyticAt_pi_iff.2 fun p ↦ ?_
-      simp only [upperEntries_apply]
-      exact analyticAt_pi_iff.1 (analyticAt_pi_iff.1 h p.val.1) p.val.2
-    · rw [val_smul, ofUpperEntries_upperEntries_coe]
+    convert contMDiff_siegelAction (transpose_map_intCast_mul_J_mul M.property) one_pos
+      using 2 with Ω
+    exact Subtype.ext (val_smul M Ω)
 
 end TauCeti.SiegelUpperHalfSpace

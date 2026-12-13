@@ -236,7 +236,8 @@ theorem contMDiff_siegelFiberCocycle {n : ℕ∞ω} (M : symplecticGroup (Fin g)
       analyticAt_pi_iff.1 (analyticAt_pi_iff.1 h i) j
     exact analyticAt_pi_iff.2 <| AnalyticAt.matrix_mulVec_apply
       (fun i j ↦ AnalyticAt.matrix_inv_apply hfac
-        (isUnit_det_siegelFactor_ofUpperEntries M Ω).ne_zero j i)
+        (isUnit_det_siegelFactor_ofUpperEntries
+          (transpose_map_intCast_mul_J_mul M.property) one_ne_zero Ω).ne_zero j i)
       fun j ↦ ((ContinuousLinearMap.proj j).comp
         (ContinuousLinearMap.snd ℂ (Coordinates g) (Fin g → ℂ))).analyticAt _
   · rw [siegelFiberCocycle_apply, siegelFiberMap_def, ofUpperEntries_upperEntries_coe]
