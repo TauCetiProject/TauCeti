@@ -137,15 +137,6 @@ theorem quotientPowSMulTopEquiv_mk {S : Type*} [CommRing S] [Algebra R S] (fg : 
       (Ideal.extendedIdealQuotientEquiv I n).symm (evalₐ _ n x) := by
   simp [quotientPowSMulTopEquiv]
 
-/-- The isomorphism `Ŝ ⧸ I ^ n Ŝ ≃ S ⧸ I ^ n S` sends the class of the image of `s ∈ S` to the
-class of `s`. -/
-theorem quotientPowSMulTopEquiv_mk_algebraMap {S : Type*} [CommRing S] [Algebra R S] (fg : I.FG)
-    (n : ℕ) (s : S) :
-    quotientPowSMulTopEquiv fg n
-        (Submodule.Quotient.mk (algebraMap S (AdicCompletion (I.map (algebraMap R S)) S) s)) =
-      Submodule.Quotient.mk s := by
-  simp
-
 /-- An element of `R` maps into the extension of `I ^ n` to the adic completion if and only if it
 lies in `I ^ n`. -/
 @[simp]
