@@ -9,6 +9,7 @@ public import Mathlib.Order.Fin.Basic
 public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Order.UpperLower.Basic
+import Mathlib.Order.Interval.Set.Basic
 
 import Mathlib.Order.Fin.InsertNth
 
@@ -35,6 +36,10 @@ and records that the embedded indices `Fin.castLE` form an initial segment.
   all previous coordinates preserves monotonicity (resp. strict monotonicity).
 * `Fin.strictMono_of_forall_mem_Ioo`: a tuple separated by a sequence, `a k < w k < a (k + 1)`,
   is strictly increasing.
+* `StrictMono.zero_lt_last`: the first value of a strictly increasing finite sequence is less
+  than its last value when there are at least two indices.
+* `Monotone.Icc_castSucc_succ_subset`: every consecutive interval of a monotone finite sequence
+  lies in the interval between its first and last values.
 * `Fin.isLowerSet_range_castLE`: the image of `Fin.castLE` is an initial segment.
 * `Fin.isLowerSet_iff_exists_eq_setOf_val_lt`: the lower sets of `Fin n` are the initial
   segments `{i | i < m}`.
@@ -182,3 +187,17 @@ theorem isLowerSet_iff_exists_eq_setOf_val_lt {n : ℕ} {s : Set (Fin n)} :
     exact (le_def.1 hji).trans_lt hi
 
 end Fin
+
+/-- The first value of a strictly increasing finite sequence with at least two indices is less
+than its last value. -/
+theorem StrictMono.zero_lt_last {α : Type*} [Preorder α] {n : ℕ}
+    {x : Fin (n + 1) → α} (hx : StrictMono x)
+    (hn : 0 < n) : x 0 < x (Fin.last n) :=
+  hx (by simpa only [Fin.lt_def, Fin.val_zero, Fin.val_last] using hn)
+
+/-- Every piece `[x i, x (i + 1)]` lies in `[x 0, x n]`. -/
+theorem Monotone.Icc_castSucc_succ_subset {α : Type*} [Preorder α] {n : ℕ}
+    {x : Fin (n + 1) → α}
+    (hx : Monotone x) (i : Fin n) :
+    Icc (x i.castSucc) (x i.succ) ⊆ Icc (x 0) (x (Fin.last n)) :=
+  Icc_subset_Icc (hx (Fin.zero_le _)) (hx (Fin.le_last _))
