@@ -45,7 +45,10 @@ the order hierarchy:
   the associated `Finpartition.indexedPartition`, covering and uniqueness of parts
   (`Finpartition.sUnion_parts`, `Finpartition.existsUnique_mem_set`), and refinement relations
   (`Finpartition.inter_part_eq_self_or_eq_empty_of_le`, `Finpartition.eq_sUnion_of_le`).
-* **Finset partitions:** sums over parts and points, `Finpartition.part` lemmas (monotonicity,
+* **Finset partitions:** regrouping products and multisets by parts (`Finpartition.prod_prod_parts`,
+  `Finpartition.map_val_eq_sum_parts`), counting parts of equal size
+  (`Finpartition.card_parts_eq_card_div`), the part through a point as an element of the parts
+  (`Finpartition.partOf`), and `Finpartition.part` lemmas (monotonicity,
   extensionality, interaction with `⊤`, `⊥`, `⊓`, `restrict`, and `bind`), cardinality bounds
   (`Finpartition.sum_sq_card_parts_le`), the fact that a set with at most two elements has only
   the finest and coarsest partitions (`Finpartition.eq_bot_or_eq_top_of_card_le_two`), injective
@@ -98,6 +101,11 @@ theorem card_parts_eq_one_iff [Decidable (a = ⊥)] (ha : a ≠ ⊥) : P.parts.c
   obtain rfl : b = a := by simpa [hb] using P.sup_parts
   exact eq_top_of_mem_parts (by simp [hb])
 
+/-- Two parts of a finite partition with a common non-bottom lower bound are equal. -/
+theorem eq_of_le_of_le_of_ne_bot {b c x : α} (hb : b ∈ P.parts) (hc : c ∈ P.parts)
+    (hx : x ≠ ⊥) (hxb : x ≤ b) (hxc : x ≤ c) : b = c :=
+  P.disjoint.elim' hb hc (ne_bot_of_le_ne_bot hx (le_inf hxb hxc))
+
 /-- Under refinement, a part of the finer partition either lies below a given part of the coarser
 one or is disjoint from it. -/
 theorem le_or_disjoint_of_le (h : Q ≤ P) {q p : α} (hq : q ∈ Q.parts) (hp : p ∈ P.parts) :
@@ -128,10 +136,8 @@ theorem le_refinementParent (h : Q ≤ P) (B : Q.parts) : B.val ≤ (refinementP
 theorem refinementParent_eq_iff (h : Q ≤ P) {B : Q.parts} {A : P.parts} :
     refinementParent h B = A ↔ B.val ≤ A.val := by
   refine ⟨fun hA => hA ▸ le_refinementParent h B, fun hBA => ?_⟩
-  by_contra hne
-  exact Q.ne_bot B.property <| disjoint_self.1 <|
-    (P.disjoint (refinementParent h B).property A.property (Subtype.coe_injective.ne hne)).mono
-      (le_refinementParent h B) hBA
+  exact Subtype.ext (eq_of_le_of_le_of_ne_bot (refinementParent h B).property A.property
+    (Q.ne_bot B.property) (le_refinementParent h B) hBA)
 
 /-- A double sum over the fine parts can be grouped by the coarse parents of both parts. -/
 theorem sum_sum_eq_sum_sum_fiber [DecidableEq P.parts] {M : Type*} [AddCommMonoid M] (h : Q ≤ P)
@@ -288,8 +294,8 @@ theorem restrict_of_mem_parts {P : Finpartition a} {b : α} (hb : b ∈ P.parts)
     P.restrict (P.le hb) = ⊤ := by
   classical
   refine eq_top_of_mem_parts ?_
-  rw [parts_restrict_of_forall_le_or_disjoint (P.le hb) fun d hd =>
-    (eq_or_ne d b).imp le_of_eq (P.disjoint hd hb)]
+  rw [parts_restrict_of_forall_le_or_disjoint (P.le hb) fun _ hd =>
+    le_or_disjoint_of_le le_rfl hd hb]
   exact mem_filter.2 ⟨hb, le_rfl⟩
 
 /-- Restricting `P.extend`, the partition `P` of `a` with the extra part `b`, back to `a` recovers
@@ -312,10 +318,7 @@ theorem restrict_bind {P : Finpartition a} {Q : ∀ i ∈ P.parts, Finpartition 
     le_or_disjoint_of_le (bind_le P Q) hd hb, mem_filter, mem_bind]
   refine ⟨?_, fun hx => ⟨⟨b, hb, hx⟩, (Q b hb).le hx⟩⟩
   rintro ⟨⟨d, hd, hxd⟩, hxb⟩
-  obtain rfl : d = b := by
-    by_contra hdb
-    exact (Q d hd).ne_bot hxd <| disjoint_self.1 <|
-      (P.disjoint hd hb hdb).mono ((Q d hd).le hxd) hxb
+  obtain rfl := eq_of_le_of_le_of_ne_bot hd hb ((Q d hd).ne_bot hxd) ((Q d hd).le hxd) hxb
   exact hxd
 
 /-- Juxtaposing the restrictions of a refinement `Q ≤ P` to the parts of `P` recovers `Q`. -/
@@ -324,17 +327,14 @@ theorem bind_restrict {P Q : Finpartition a} (h : Q ≤ P) :
     (P.bind fun _ hb => Q.restrict (P.le hb)) = Q := by
   classical
   ext x
+  have mem {b : α} (hb : b ∈ P.parts) :
+      x ∈ (Q.restrict (P.le hb)).parts ↔ x ∈ Q.parts ∧ x ≤ b := by
+    rw [parts_restrict_of_forall_le_or_disjoint (P.le hb) (fun _ hd =>
+      le_or_disjoint_of_le h hd hb), mem_filter]
   rw [mem_bind]
-  refine ⟨?_, fun hx => ?_⟩
-  · rintro ⟨b, hb, hx⟩
-    rw [parts_restrict_of_forall_le_or_disjoint (P.le hb)
-      (fun d hd => le_or_disjoint_of_le h hd hb), mem_filter] at hx
-    exact hx.1
-  · obtain ⟨b, hb, hxb⟩ := le_def.1 h x hx
-    refine ⟨b, hb, ?_⟩
-    rw [parts_restrict_of_forall_le_or_disjoint (P.le hb)
-      (fun d hd => le_or_disjoint_of_le h hd hb), mem_filter]
-    exact ⟨hx, hxb⟩
+  refine ⟨fun ⟨_, hb, hx⟩ => ((mem hb).1 hx).1, fun hx => ?_⟩
+  obtain ⟨b, hb, hxb⟩ := le_def.1 h x hx
+  exact ⟨b, hb, (mem hb).2 ⟨hx, hxb⟩⟩
 
 /-- Restricting a finite partition with part `b` to a complement `c` of `b` in `a` deletes `b`. -/
 theorem parts_restrict_of_disjoint_sup {P : Finpartition a} {b c : α} (hb : b ∈ P.parts)
@@ -350,7 +350,7 @@ theorem parts_restrict_of_disjoint_sup {P : Finpartition a} {b c : α} (hb : b �
   ext d
   simp only [mem_filter, mem_erase, and_comm]
   refine and_congr_left fun hd =>
-    ⟨fun hdc hdb => P.ne_bot hb (disjoint_self.1 (hbc.mono_right (hdb ▸ hdc))), hle hd⟩
+    ⟨fun hdc => (hbc.mono_right hdc).symm.ne (P.ne_bot hd), hle hd⟩
 
 end DistribLattice
 
@@ -1372,18 +1372,5 @@ theorem card_parts_eq_card_div {s : Finset α} {P : Finpartition s} (hP : ∀ B 
     exact fun B hB => P.ne_empty hB (card_eq_zero.1 (hP B hB))
   · refine Nat.eq_div_of_mul_eq_left hm.ne' ?_
     rw [← P.sum_card_parts, sum_const_nat hP]
-
-/-- **A finset has a partition into parts of `m` elements** whenever `m` divides its
-cardinality. -/
-theorem exists_forall_card_eq_of_dvd {s : Finset α} (h : m ∣ #s) :
-    ∃ P : Finpartition s, ∀ B ∈ P.parts, #B = m := by
-  obtain ⟨n, hn⟩ := h
-  have hs : n * m + 0 * (m + 1) = #s := by rw [hn, zero_mul, add_zero, mul_comm]
-  -- Equitabilising with no parts of `m + 1` elements leaves only parts of `m` elements.
-  refine ⟨(⊥ : Finpartition s).equitabilise hs, fun B hB =>
-    (card_eq_of_mem_parts_equitabilise hB).resolve_right fun hB' => ?_⟩
-  have hbig := card_filter_equitabilise_big (⊥ : Finpartition s) hs
-  rw [card_eq_zero, filter_eq_empty_iff] at hbig
-  exact hbig hB hB'
 
 end Finpartition

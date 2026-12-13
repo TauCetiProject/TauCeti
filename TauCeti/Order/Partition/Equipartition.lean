@@ -35,6 +35,8 @@ finite equipartition `P : Finpartition s` (`Finpartition.IsEquipartition`):
   `t ≤ k` with `0 < g t`.
 * `Finpartition.exists_card_parts_le_card_le`: every finite set has a partition into at most `k`
   parts of size at most `#s / k + 1` (for `k ≠ 0`).
+* `Finpartition.exists_forall_card_eq_of_dvd`: a finite set can be partitioned into parts of
+  size `m` whenever `m` divides its cardinality.
 -/
 
 public section
@@ -114,5 +116,18 @@ theorem exists_card_parts_le_card_le (s : Finset α) {k : ℕ} (hk : k ≠ 0) :
   · refine ⟨⊥, ((card_bot s).trans_lt hsk).le, fun A hA ↦ ?_⟩
     obtain ⟨a, -, rfl⟩ := mem_bot_iff.1 hA
     simp
+
+/-- **A finset has a partition into parts of `m` elements** whenever `m` divides its
+cardinality. -/
+theorem exists_forall_card_eq_of_dvd {m : ℕ} {s : Finset α} (h : m ∣ #s) :
+    ∃ P : Finpartition s, ∀ B ∈ P.parts, #B = m := by
+  obtain ⟨n, hn⟩ := h
+  have hs : n * m + 0 * (m + 1) = #s := by rw [hn, zero_mul, add_zero, mul_comm]
+  -- Equitabilising with no parts of `m + 1` elements leaves only parts of `m` elements.
+  refine ⟨(⊥ : Finpartition s).equitabilise hs, fun B hB =>
+    (card_eq_of_mem_parts_equitabilise hB).resolve_right fun hB' => ?_⟩
+  have hbig := card_filter_equitabilise_big (⊥ : Finpartition s) hs
+  rw [card_eq_zero, filter_eq_empty_iff] at hbig
+  exact hbig hB hB'
 
 end Finpartition
