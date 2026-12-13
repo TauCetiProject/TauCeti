@@ -90,7 +90,6 @@ theorem preimageBasedPairHom_fst_apply (A : Set B) (e : p ⁻¹' A)
     TopPair.Hom.fst (preimageBasedPairHom p A e).toTopPairHom x = p x :=
   TopPair.ofSubsetMap_fst_apply p _ x
 
-@[simp]
 theorem preimageBasedPairHom_snd_apply (A : Set B) (e : p ⁻¹' A)
     (x : (TopPair.ofSubset (p ⁻¹' A)).snd) :
     (TopPair.Hom.snd (preimageBasedPairHom p A e).toTopPairHom x).val = p x.val :=

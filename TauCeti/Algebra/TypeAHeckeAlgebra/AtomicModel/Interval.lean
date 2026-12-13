@@ -12,12 +12,14 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Positive
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Cocenter.Limit
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Polynomial
 import Mathlib.Tactic.LinearCombination
 
 /-!
 # Positivity of the Ocneanu traces on Wenzl's interval
 
-Let `q` be a real parameter with `Q = q ^ 2 ≠ 1`, and give the infinite type-A Hecke algebra over
+Let `q` be a real parameter with `Q = q ^ 2`, and give the infinite type-A Hecke algebra over
 `ℂ` the involution fixing every generator `T i`. For a Markov trace with parameter `z`, put
 `s = q * z`; its native projection parameter is `η = (z + q⁻¹) / (q + q⁻¹) = (1 + s) / (1 + Q)`.
 This file proves that the Ocneanu trace `tr_z` is positive whenever `s` is a real number between
@@ -27,7 +29,9 @@ This file proves that the Ocneanu trace `tr_z` is positive whenever `s` is a rea
 * for `Q > 1` and `0 ≤ s ≤ Q - 1`
   (`TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_of_one_lt`);
 * for `Q < 1` and `Q - 1 ≤ s ≤ 0`
-  (`TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_of_lt_one`).
+  (`TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_of_lt_one`);
+* for every `Q`, including `Q = 1`, with `s` in the interval between `0` and `Q - 1`
+  (`TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_of_mem_uIcc`).
 
 This is the sufficiency half of Wenzl's classification of the positive Markov traces at real
 parameters on its continuous part; the classification adds the discrete parameters `a_d(Q)`, and
@@ -49,6 +53,12 @@ limit (`TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_of_t
 `Q < 1` the roles of the two signs are exchanged, with the weights `-c * Q ^ i` on the positive
 letters and `-s * Q ^ i` on the negative letters, `i ≥ 0`, and `t = Q`.
 
+At `Q = 1`, that is `q = ±1`, the interval collapses to `s = 0`, or Markov parameter `z = 0`. There
+`tr_0` is the limit of the positive geometric traces with uniform weights on `r + 1` letters, whose
+Markov parameters `q / (r + 1)` tend to `0`; since the Ocneanu trace depends polynomially on its
+Markov parameter, positivity passes to this limit on every element. The three cases combine into
+one statement for every real `q`.
+
 ## Main results
 
 * `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_of_tendsto`: the Ocneanu
@@ -57,6 +67,8 @@ letters and `-s * Q ^ i` on the negative letters, `i ≥ 0`, and `t = Q`.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_of_one_lt` and
   `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_of_lt_one`: positivity of
   the Ocneanu traces on Wenzl's closed interval.
+* `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_of_mem_uIcc`: the same
+  positivity for every real `q`, including the collapsed interval at `q = ±1`.
 
 ## References
 
@@ -351,6 +363,63 @@ theorem ocneanuTrace_star_mul_self_nonneg_of_lt_one (hQ : (q : ℂ) ^ 2 < 1) {z 
       ring
     · simp only [map_mul, map_neg]
       ring
+
+/-- At `Q = q ^ 2 = 1` the Ocneanu trace with Markov parameter zero is positive. -/
+private theorem ocneanuTrace_zero_star_mul_self_nonneg_of_sq_eq_one (hQ : (q : ℂ) ^ 2 = 1)
+    (x : InfiniteTypeAHeckeAlgebra ℂ q) :
+    0 ≤ ocneanuTrace ℂ q 0 (star x * x) := by
+  -- The positive finite-colour traces with uniform weights have Markov parameters
+  -- `q / (r + 1)`, which tend to `0`. Since the Ocneanu trace depends polynomially on its
+  -- Markov parameter, these traces tend to `tr_0` on every element, and positivity passes to
+  -- the limit.
+  have hpos (r : ℕ) :
+      0 ≤ ocneanuTrace ℂ q ((q : ℂ) / (r + 1)) (star x * x) := by
+    have hc : ((r + 1 : ℂ)⁻¹) * ∑ a ∈ Finset.range (r + 1), ((q : ℂ) ^ 2) ^ a = 1 := by
+      have hr : (r + 1 : ℂ) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero r
+      simpa [hQ] using inv_mul_cancel₀ hr
+    have hp : (q : ℂ) ^ (2 * r + 1) = q := by
+      rw [pow_add, pow_mul, hQ]
+      simp
+    have h := ocneanuTrace_star_mul_self_nonneg_geometric hc x
+    rw [hp] at h
+    simpa only [div_eq_mul_inv, mul_comm] using h
+  have hz : Tendsto (fun r : ℕ => (q : ℂ) / (r + 1)) atTop (𝓝 0) := by
+    simpa only [Function.comp_def, Nat.cast_add, Nat.cast_one] using
+      (tendsto_const_div_atTop_nhds_zero_nat (q : ℂ)).comp (tendsto_add_atTop_nat 1)
+  have hlim := (ocneanuPoly ℂ q (star x * x)).continuous.continuousAt.tendsto.comp hz
+  simp only [eval_ocneanuPoly] at hlim
+  exact ge_of_tendsto' hlim hpos
+
+/-- **Positivity of the Ocneanu traces on Wenzl's interval.** Let `q` be real and
+`Q = q ^ 2`. If `q * z` is a real number `s` in the closed interval between `0` and `Q - 1`, that
+is, if the native projection parameter `η = (1 + q * z) / (1 + Q)` lies between `1 / (1 + Q)`
+and `Q / (1 + Q)`, then the Ocneanu trace `tr_z` is positive for the real-parameter involution.
+This includes `Q = 1`, where the interval collapses to `z = 0`. -/
+theorem ocneanuTrace_star_mul_self_nonneg_of_mem_uIcc {z : ℂ} {s : ℝ}
+    (hs : s ∈ Set.uIcc 0 (((q : ℂ) ^ 2).re - 1)) (hz : (q : ℂ) * z = s)
+    (x : InfiniteTypeAHeckeAlgebra ℂ q) :
+    0 ≤ ocneanuTrace ℂ q z (star x * x) := by
+  have hQc : ((((q : ℂ) ^ 2).re : ℝ) : ℂ) = (q : ℂ) ^ 2 :=
+    ((Complex.re_eq_ofReal_of_isSelfAdjoint (hq.out.pow 2)).1 rfl).symm
+  rcases lt_trichotomy ((q : ℂ) ^ 2).re 1 with hQ | hQ | hQ
+  · rw [Set.uIcc_of_ge (by linarith)] at hs
+    refine ocneanuTrace_star_mul_self_nonneg_of_lt_one q
+      (by rw [← hQc]; exact_mod_cast hQ) ?_ ?_ x
+    · rw [hz, ← hQc]
+      exact_mod_cast hs.1
+    · rw [hz]
+      exact_mod_cast hs.2
+  · rw [hQ, sub_self, Set.uIcc_self, Set.mem_singleton_iff] at hs
+    obtain rfl : z = 0 := by simpa [hs, q.ne_zero] using hz
+    exact ocneanuTrace_zero_star_mul_self_nonneg_of_sq_eq_one q
+      (by rw [← hQc, hQ, Complex.ofReal_one]) x
+  · rw [Set.uIcc_of_le (by linarith)] at hs
+    refine ocneanuTrace_star_mul_self_nonneg_of_one_lt q
+      (by rw [← hQc]; exact_mod_cast hQ) ?_ ?_ x
+    · rw [hz]
+      exact_mod_cast hs.1
+    · rw [hz, ← hQc]
+      exact_mod_cast hs.2
 
 end InfiniteTypeAHeckeAlgebra
 

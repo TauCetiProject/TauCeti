@@ -337,7 +337,7 @@ theorem flat_restrictionRingHomOfSubset (ht : t ∈ T') (hsplit : ∀ u ∈ T', 
           isWeightFamily_one_weight ⧸ laurentRelationIdeal P T s t S hden))
       = restrictionRingHomOfSubset P T s S hden T' S' hden' hTT' := by
     ext a
-    rw [RingHom.comp_apply, RingEquiv.coe_toRingHom, ← Ideal.Quotient.mk_algebraMap,
+    rw [RingHom.comp_apply, RingHom.coe_coe, ← Ideal.Quotient.mk_algebraMap,
       RingHom.algebraMap_toAlgebra (weightedC _ isWeightFamily_one_weight), hecomm]
   rw [← hcomp]
   exact (RingHom.flat_algebraMap_iff.mpr
