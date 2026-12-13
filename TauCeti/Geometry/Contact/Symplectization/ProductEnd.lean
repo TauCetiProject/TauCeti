@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Contact.StableHamiltonian
 public import TauCeti.Geometry.Contact.Symplectization.Cylindrical
-public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Symplectic.Transport
 
 /-!
@@ -25,13 +23,9 @@ two conventions:
 
 `V = ℝ_s × Σ`, `λ = ds`, `ω = τ`, `R = ∂ₛ`, `a = -t`.
 
-**The stable Hamiltonian structure.** On `ℝ × M`, with real coordinate `s`, the pair `(ds, τ)`
-of the coordinate one-form and a closed two-form `τ` on `M`, both pulled back along the
-projections, is a stable Hamiltonian structure exactly when `τ` is nondegenerate at every point
-(`TauCeti.SmoothForm.isStableHamiltonian_mpullback_fst_realLineCoordForm_iff`). This is the
-closed-`λ` (Levi-flat) case: `ds` is closed, so the stability condition is empty. Its
-characteristic vector field is `∂ₛ`
-(`TauCeti.SmoothForm.characteristicVectorField_mpullback_fst_realLineCoordForm`).
+**The stable Hamiltonian structure.** On `ℝ × Σ`, the pair `(ds, τ)` of the coordinate one-form
+and an area form `τ` on `Σ` is a stable Hamiltonian structure, the closed-`λ` (Levi-flat) case,
+with characteristic vector field `∂ₛ`; see `TauCeti.Geometry.Contact.StableHamiltonian.Product`.
 
 **The linear dictionary.** Pointwise, the tangent space of `ℝ × Σ` is `ℝ × F` for the tangent
 plane `F` of `Σ`, the covector `ds` is the first projection, and `ω` is `τ` read on the second
@@ -63,10 +57,10 @@ its Lagrangian boundary conditions, needs a separate boundary adapter.
 * `TauCeti.heegaardEndEquiv`: the coordinate change `(a, (s, w)) ↦ ((s, -a), w)`.
 * `TauCeti.isCylindricalComplexStructure_transport_heegaardEndEquiv_symm_iff`: the dictionary
   between cylindrical complex structures in the two conventions.
-* `TauCeti.SmoothForm.isStableHamiltonian_mpullback_fst_realLineCoordForm_iff`: `(ds, τ)` is a
-  stable Hamiltonian structure on `ℝ × M` exactly when `τ` is nondegenerate.
-* `TauCeti.SmoothForm.characteristicVectorField_mpullback_fst_realLineCoordForm`: its
-  characteristic vector field is `∂ₛ`.
+* `TauCeti.symplectizationForm_heegaardEndEquiv_symm_apply`: the symplectization form is the
+  split form of Lipshitz.
+* `TauCeti.not_isCylindricalComplexStructure_transport_symm_of_apply_eq`: the sign of `a = -t` is
+  forced.
 
 ## References
 
@@ -82,52 +76,6 @@ public section
 noncomputable section
 
 open Module
-open scoped Manifold ContDiff
-
-/-! ### The linear stable Hamiltonian datum of `ℝ × F` -/
-
-namespace Module.Dual
-
-variable {F : Type*} [AddCommGroup F] [Module ℝ F] {τ : LinearMap.BilinForm ℝ F}
-
-/-- On `ℝ × F`, the first projection is contact for the pullback of a bilinear form `τ` along the
-second projection exactly when `τ` is nondegenerate: the kernel of the first projection is
-`{0} × F`, on which the pulled-back form is `τ`. -/
-theorem isContact_fst_compl₁₂_snd_iff :
-    Module.Dual.IsContact (LinearMap.fst ℝ ℝ F)
-        (τ.compl₁₂ (LinearMap.snd ℝ ℝ F) (LinearMap.snd ℝ ℝ F)) ↔
-      τ.Nondegenerate := by
-  -- The kernel `{0} × F` of the first projection is a copy of `F`.
-  let e : F ≃ₗ[ℝ] LinearMap.ker (LinearMap.fst ℝ ℝ F) :=
-    { toFun := fun w ↦ ⟨(0, w), rfl⟩
-      invFun := fun v ↦ (v : ℝ × F).2
-      map_add' := fun _ _ ↦ Subtype.ext (by simp)
-      map_smul' := fun _ _ ↦ Subtype.ext (by simp)
-      left_inv := fun _ ↦ rfl
-      right_inv := fun v ↦ Subtype.ext (Prod.ext (LinearMap.mem_ker.1 v.property).symm rfl) }
-  have hrestrict : LinearMap.BilinForm.restrict
-      (τ.compl₁₂ (LinearMap.snd ℝ ℝ F) (LinearMap.snd ℝ ℝ F))
-      (LinearMap.ker (LinearMap.fst ℝ ℝ F)) = LinearMap.BilinForm.congr e τ := by
-    ext v w
-    -- Both sides are `τ` on the `F`-components, which is how `e.symm` is defined.
-    rfl
-  have hne : LinearMap.fst ℝ ℝ F ≠ 0 := fun h ↦ by
-    simpa using LinearMap.congr_fun h (1, 0)
-  rw [isContact_def, hrestrict, LinearMap.BilinForm.nondegenerate_congr_iff]
-  exact and_iff_right hne
-
-/-- On `ℝ × F`, the Reeb vector of the first projection for the pullback of a bilinear form `τ`
-along the second projection is `(1, 0)`, as soon as `τ` is left-separating. -/
-theorem reebVector_fst_compl₁₂_snd (hτ : LinearMap.SeparatingLeft τ) :
-    Module.Dual.reebVector (LinearMap.fst ℝ ℝ F)
-        (τ.compl₁₂ (LinearMap.snd ℝ ℝ F) (LinearMap.snd ℝ ℝ F)) = (1, 0) := by
-  obtain ⟨h1, h2⟩ := reebVector_spec_of_exists
-    (a := LinearMap.fst ℝ ℝ F) (B := τ.compl₁₂ (LinearMap.snd ℝ ℝ F) (LinearMap.snd ℝ ℝ F))
-    ⟨(1, 0), rfl, fun w _ ↦ by simp⟩
-  refine Prod.ext h1 (hτ _ fun w ↦ ?_)
-  simpa using h2 (0, w) rfl
-
-end Module.Dual
 
 namespace TauCeti
 
@@ -174,13 +122,14 @@ theorem symplectizationForm_heegaardEndEquiv_symm_apply (x y : (ℝ × ℝ) × F
 
 /-! ### Cylindrical complex structures in the two conventions -/
 
-/-- If `J ∂ₛ = ∂ₜ`, then `J ∂ₜ = -∂ₛ`. -/
-private theorem apply_zero_one_eq_of_apply_one_zero {J : AlmostComplexStructure ((ℝ × ℝ) × F)}
-    (hJ : J ((1, 0), 0) = ((0, 1), 0)) : J ((0, 1), 0) = ((-1, 0), 0) := by
-  have h := congrArg J hJ
-  rw [J.apply_apply] at h
-  rw [← h]
-  ext <;> simp
+/-- `J ∂ₜ = -∂ₛ` exactly when `J ∂ₛ = ∂ₜ`. -/
+private theorem apply_zero_neg_one_eq_iff {J : AlmostComplexStructure ((ℝ × ℝ) × F)} :
+    J ((0, -1), 0) = ((1, 0), 0) ↔ J ((1, 0), 0) = ((0, 1), 0) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [J.apply_eq_neg_of_apply_eq h]
+    ext <;> simp
+  · rw [show (((0 : ℝ), (-1 : ℝ)), (0 : F)) = -(((0 : ℝ), (1 : ℝ)), (0 : F)) by ext <;> simp,
+      J.toLinearMap.map_neg, J.apply_eq_neg_of_apply_eq h, neg_neg]
 
 /-- **The dictionary between cylindrical complex structures.** Let `τ` be a left-separating
 bilinear form on `F`, and `J` a complex structure on `(ℝ_s × ℝ_t) × F`. Read through the
@@ -201,22 +150,12 @@ theorem isCylindricalComplexStructure_transport_heegaardEndEquiv_symm_iff
         (∀ w, w ≠ 0 → 0 < τ w (J ((0, 0), w)).2) ∧
         ∀ v w, τ (J ((0, 0), v)).2 (J ((0, 0), w)).2 = τ v w := by
   have hR := Module.Dual.reebVector_fst_compl₁₂_snd hτ
-  -- `J ∂ₜ = -∂ₛ` is equivalent to `J ∂ₛ = ∂ₜ`.
-  have hst : J ((0, -1), 0) = ((1, 0), 0) ↔ J ((1, 0), 0) = ((0, 1), 0) := by
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · have h' := congrArg J h
-      rw [J.apply_apply] at h'
-      rw [← h', neg_eq_iff_eq_neg]
-      ext <;> simp
-    · rw [show (((0 : ℝ), (-1 : ℝ)), (0 : F)) = -(((0 : ℝ), (1 : ℝ)), (0 : F)) by ext <;> simp,
-        J.toLinearMap.map_neg, apply_zero_one_eq_of_apply_one_zero h]
-      ext <;> simp
   -- The vertical vectors of `ℝ_s × F` are those of `ker ds`.
   have hker : ∀ v : ℝ × F, LinearMap.fst ℝ ℝ F v = 0 ↔ v = (0, v.2) := fun v ↦
     ⟨fun h ↦ Prod.ext h rfl, fun h ↦ by rw [h, LinearMap.fst_apply]⟩
   constructor
   · intro hJ
-    refine ⟨hst.1 ?_, fun w ↦ ?_, fun w hw ↦ ?_, fun v w ↦ ?_⟩
+    refine ⟨apply_zero_neg_one_eq_iff.1 ?_, fun w ↦ ?_, fun w hw ↦ ?_, fun v w ↦ ?_⟩
     · have h := hJ.apply_one_zero
       rw [hR, AlmostComplexStructure.transport_apply, LinearEquiv.symm_symm,
         heegaardEndEquiv_apply] at h
@@ -244,7 +183,7 @@ theorem isCylindricalComplexStructure_transport_heegaardEndEquiv_symm_iff
     · rw [hR, AlmostComplexStructure.transport_apply, LinearEquiv.symm_symm,
         heegaardEndEquiv_apply]
       simp only [Prod.fst_zero, Prod.snd_zero]
-      rw [hst.2 h₁]
+      rw [apply_zero_neg_one_eq_iff.2 h₁]
       simp
     · rw [(hker v).1 hv, hvert]
     · rw [(hker v).1 hv, hvert, LinearMap.fst_apply]
@@ -267,7 +206,9 @@ theorem not_isCylindricalComplexStructure_transport_symm_of_apply_eq
         (τ.compl₁₂ (LinearMap.snd ℝ ℝ F) (LinearMap.snd ℝ ℝ F)) (J.transport e.symm) := by
   intro h
   have h₁ := h.apply_one_zero
-  have ht := apply_zero_one_eq_of_apply_one_zero hJ
+  have ht : J ((0, 1), 0) = ((-1, 0), 0) := by
+    rw [J.apply_eq_neg_of_apply_eq hJ]
+    ext <;> simp
   have hs : e.symm ((-1, 0), 0) = (0, (-1, 0)) := by
     rw [LinearEquiv.symm_apply_eq, he]
   rw [Module.Dual.reebVector_fst_compl₁₂_snd hτ, AlmostComplexStructure.transport_apply,
@@ -299,98 +240,5 @@ theorem mul_sub_mul_add_apply_pos_of_isCylindricalComplexStructure_transport
   simp only [Module.Dual.symplectizationSymplecticForm_toBilinForm] at h
   rwa [AlmostComplexStructure.transport_apply, LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply,
     symplectizationForm_heegaardEndEquiv_symm_apply] at h
-
-/-! ### The stable Hamiltonian structure `(ds, τ)` on `ℝ × M` -/
-
-namespace SmoothForm
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-
-/-- The coordinate one-form `ds` of `ℝ × M` reads the `ℝ`-component of a tangent vector. -/
-private theorem mpullback_fst_realLineCoordForm_apply (p : ℝ × M)
-    (v : TangentSpace (𝓘(ℝ).prod I) p) :
-    (mpullback Prod.fst contMDiff_fst realLineCoordForm :
-      SmoothForm (𝓘(ℝ).prod I) (ℝ × M) ℝ 1).val p ![v] =
-      NormedSpace.fromTangentSpace p.1 (Manifold.tangentSpaceProdEquiv p v).1 := by
-  rw [mpullback_fst_apply, realLineCoordForm_apply]
-  -- Both sides are the `ℝ`-component of `v`.
-  rfl
-
-/-- **The product end is contact at a point exactly where `τ` is nondegenerate.** At a point
-`(s, x)` of `ℝ × M`, the coordinate one-form `ds` is contact for the pullback of a two-form `τ`
-along the projection to `M` exactly when `τ` is nondegenerate at `x`. -/
-theorem isContact_mpullback_fst_realLineCoordForm_iff (τ : SmoothForm I M ℝ 2) (p : ℝ × M) :
-    Module.Dual.IsContact
-        (degreeOneEquiv (mpullback Prod.fst contMDiff_fst realLineCoordForm :
-          SmoothForm (𝓘(ℝ).prod I) (ℝ × M) ℝ 1) p :
-          TangentSpace (𝓘(ℝ).prod I) p →ₗ[ℝ] ℝ)
-        ((mpullback Prod.snd contMDiff_snd τ).bilinFormAt p) ↔
-      (τ.bilinFormAt p.2).Nondegenerate := by
-  set e := Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := I) p
-  have ha : ∀ v, (degreeOneEquiv (mpullback Prod.fst contMDiff_fst realLineCoordForm :
-      SmoothForm (𝓘(ℝ).prod I) (ℝ × M) ℝ 1) p :
-      TangentSpace (𝓘(ℝ).prod I) p →ₗ[ℝ] ℝ) v = NormedSpace.fromTangentSpace p.1 (e v).1 :=
-    fun v ↦ by rw [degreeOneEquiv_coe_apply, mpullback_fst_realLineCoordForm_apply]
-  have hB : ∀ v w, (mpullback Prod.snd contMDiff_snd τ).bilinFormAt p v w =
-      τ.bilinFormAt p.2 (e v).2 (e w).2 := fun v w ↦ by
-    rw [bilinFormAt_apply, bilinFormAt_apply, eval₂_mpullback_snd]
-  rw [Module.Dual.isContact_iff_of_isRefl (isAlt_bilinFormAt _ p).isRefl]
-  refine Iff.trans ?_ (isAlt_bilinFormAt τ p.2).isRefl.nondegenerate_iff_separatingLeft.symm
-  simp only [ha, hB]
-  constructor
-  · rintro ⟨-, h⟩ u hu
-    have h0 := h (e.symm (0, u)) (by rw [e.apply_symm_apply, map_zero])
-      fun w _ ↦ by rw [e.apply_symm_apply]; exact hu (e w).2
-    have h1 := congrArg (fun v ↦ (e v).2) h0
-    simpa only [e.apply_symm_apply, map_zero, Prod.snd_zero] using h1
-  · intro h
-    refine ⟨fun h0 ↦ ?_, fun v hv hvw ↦ ?_⟩
-    · have h1 := LinearMap.congr_fun h0 (e.symm ((NormedSpace.fromTangentSpace p.1).symm 1, 0))
-      rw [LinearMap.zero_apply, ha, e.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
-        at h1
-      exact one_ne_zero h1
-    · have h2 : (e v).2 = 0 := h _ fun u ↦ by
-        have h3 := hvw (e.symm (0, u)) (by rw [e.apply_symm_apply, map_zero])
-        rwa [e.apply_symm_apply] at h3
-      refine e.injective (Prod.ext ?_ (by rw [h2, map_zero, Prod.snd_zero]))
-      rw [map_zero, Prod.fst_zero]
-      exact (NormedSpace.fromTangentSpace p.1).map_eq_zero_iff.1 hv
-
-/-- **The product end is a stable Hamiltonian structure.** For a closed two-form `τ` on `M`, the
-coordinate one-form `ds` of `ℝ × M` and the pullback of `τ` along the projection to `M` form a
-stable Hamiltonian structure exactly when `τ` is nondegenerate at every point. Since `ds` is
-closed, this is the closed-`λ` (Levi-flat) case, in which the stability condition is empty. -/
-theorem isStableHamiltonian_mpullback_fst_realLineCoordForm_iff {τ : SmoothForm I M ℝ 2}
-    (hτ : τ.IsClosed) :
-    (mpullback Prod.fst contMDiff_fst realLineCoordForm :
-        SmoothForm (𝓘(ℝ).prod I) (ℝ × M) ℝ 1).IsStableHamiltonian
-        (mpullback Prod.snd contMDiff_snd τ) ↔
-      ∀ x, (τ.bilinFormAt x).Nondegenerate := by
-  refine ⟨fun h x ↦ (isContact_mpullback_fst_realLineCoordForm_iff τ (0, x)).1 (h.isContact _),
-    fun h ↦ ?_⟩
-  exact isStableHamiltonian_of_isClosed (isClosed_realLineCoordForm.mpullback _ _)
-    (hτ.mpullback _ _) fun p ↦ (isContact_mpullback_fst_realLineCoordForm_iff τ p).2 (h p.2)
-
-/-- **The characteristic vector field of the product end is `∂ₛ`.** At a point `(s, x)` of
-`ℝ × M` where `τ` is nondegenerate, the characteristic vector field of the coordinate one-form
-`ds` and of the pullback of `τ` along the projection to `M` is the unit vector `∂ₛ` of the `ℝ`
-factor. -/
-theorem characteristicVectorField_mpullback_fst_realLineCoordForm [FiniteDimensional ℝ E]
-    {τ : SmoothForm I M ℝ 2} {p : ℝ × M} (hτ : (τ.bilinFormAt p.2).Nondegenerate) :
-    (mpullback Prod.fst contMDiff_fst realLineCoordForm :
-        SmoothForm (𝓘(ℝ).prod I) (ℝ × M) ℝ 1).characteristicVectorField
-        (mpullback Prod.snd contMDiff_snd τ) p =
-      (Manifold.tangentSpaceProdEquiv p).symm ((NormedSpace.fromTangentSpace p.1).symm 1, 0) := by
-  refine ((eq_characteristicVectorField_iff
-    ((isContact_mpullback_fst_realLineCoordForm_iff τ p).2 hτ)).2 ⟨?_, fun w ↦ ?_⟩).symm
-  · rw [mpullback_fst_realLineCoordForm_apply, ContinuousLinearEquiv.apply_symm_apply,
-      ContinuousLinearEquiv.apply_symm_apply]
-  · rw [mpullback_snd_apply]
-    -- The first argument of `τ` is the `M`-component of `∂ₛ`, which is zero.
-    exact (τ.val p.2).map_coord_zero 0
-      (by simp only [Matrix.cons_val_zero, ContinuousLinearEquiv.apply_symm_apply])
-
-end SmoothForm
 
 end TauCeti
