@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
 public import TauCeti.Geometry.Symplectic.Floer.StripAction.Isotropic
 import TauCeti.Analysis.ODE.BoundaryValue
-import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!

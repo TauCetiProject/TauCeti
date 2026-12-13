@@ -778,13 +778,7 @@ integrals of the primitive `ω(γ, γ')` along the two horizontal sides agree, f
 structures satisfying `c ‖v‖² ≤ ω(v, J z v)` and `‖J z v‖ ≤ M ‖v‖` with `c > 0`, and with finite
 energy. If the paths `u(s, ·)` converge uniformly on `[0, 1]` to `x`, their actions converge
 exponentially fast to the action of `x`: eventually `|A_H(x) - A_H(u(s, ·))| ≤ C exp (-κ s)`, for
-some `κ > 0`.
-
-The action `A(s)` increases in `s`, and near `x` its distance to `A_H(x)` is at most `K` times the
-energy of the slice at `s`, which is `A'(s)`; this makes the deficit `A_H(x) - A(s)` halve over
-every step of length `K`. No limit of the actions is needed in advance: an excess
-`A(s) - A_H(x) > 0` would double over every step (`TauCeti.le_of_forall_two_mul_sub_le_sub`),
-against the bound on `A` given by the finite energy. -/
+some `κ > 0`. -/
 theorem exists_pos_eventually_abs_hamiltonianAction_sub_le_exp_of_forall_norm_le
     {P : (ℝ → V) → Prop} {C₀ : ℝ} (hH : ContDiff ℝ 2 (uncurry H))
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hC₀ : 0 ≤ C₀)
