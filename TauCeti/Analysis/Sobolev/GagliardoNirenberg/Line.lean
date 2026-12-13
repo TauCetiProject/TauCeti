@@ -14,9 +14,11 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -164,18 +166,14 @@ theorem HasWeakLineDerivOn.enorm_sq_le_eLpNorm_mul_eLpNorm
     ‖v x‖ₑ ^ 2 ≤ eLpNorm u 2 volume * eLpNorm u' 2 volume := by
   -- A norming functional `L` at `v x` reduces the bound to the real-valued function `L ∘ u`.
   obtain ⟨L, hL, hLx⟩ := exists_dual_vector'' ℝ (v x)
-  have hLy (y : F) : ‖L y‖ ≤ ‖y‖ :=
-    (L.le_opNorm y).trans (mul_le_of_le_one_left (norm_nonneg _) hL)
-  have hu' : AEStronglyMeasurable u' volume := by
-    simpa using h.locallyIntegrableOn_deriv.aestronglyMeasurable
+  have hL₁ : ‖L‖ₑ ≤ 1 := by simpa using ENNReal.ofReal_le_ofReal hL
   calc ‖v x‖ₑ ^ 2 = ‖L (v x)‖ₑ ^ 2 := by rw [hLx]; simp
     _ ≤ eLpNorm (fun t ↦ L (u t)) 2 volume * eLpNorm (fun t ↦ L (u' t)) 2 volume :=
         (h.clm_comp L).enorm_sq_le_eLpNorm_mul_eLpNorm_of_inner (L.comp_memLp' hu)
           (L.continuous.comp hv) (hae.fun_comp L) x
     _ ≤ eLpNorm u 2 volume * eLpNorm u' 2 volume :=
-        mul_le_mul' (eLpNorm_mono (L.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable)
-          fun t ↦ hLy (u t))
-          (eLpNorm_mono (L.continuous.comp_aestronglyMeasurable hu') fun t ↦ hLy (u' t))
+        mul_le_mul' (L.eLpNorm_comp_le.trans (mul_le_of_le_one_left' hL₁))
+          (L.eLpNorm_comp_le.trans (mul_le_of_le_one_left' hL₁))
 
 /-- **The Gagliardo–Nirenberg inequality on the line at `p = ∞`.** A function `u ∈ L²(ℝ)` with
 weak derivative `u'` on `ℝ` satisfies `‖u‖_∞ ≤ ‖u‖₂ ^ (1 / 2) ‖u'‖₂ ^ (1 / 2)`. -/
@@ -260,9 +258,9 @@ theorem HasWeakFDerivOn.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_finrank_eq_o
   refine key.trans (mul_le_mul_right (ENNReal.rpow_le_rpow ?_
     (sub_nonneg.2 hp₂)) _)
   -- In the direction `e 1`, a unit vector, the derivative is bounded by the operator norm.
-  calc _ ≤ eLpNorm (U ∘ e.toContinuousLinearEquiv) 2 volume :=
-        eLpNorm_mono (by simpa using hl.locallyIntegrableOn_deriv.aestronglyMeasurable)
-          fun x ↦ by simpa using (U (e x)).le_opNorm (e 1)
+  calc _ ≤ eLpNorm (U ∘ e.toContinuousLinearEquiv) 2 volume := by
+        simpa using eLpNorm_clm_apply_const_le (p := 2) (μ := volume)
+          (f := U ∘ e.toContinuousLinearEquiv) (e 1)
     _ = eLpNorm U 2 volume := eLpNorm_comp_measurePreserving hU he
 
 end TauCeti
