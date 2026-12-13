@@ -117,8 +117,9 @@ theorem IsInfinitelyDivisible.exists_norm_charFun_ge {μ : Measure ℝ}
       (by norm_num)
     refine ⟨ε / 2, by positivity, fun t ht ↦ ?_⟩
     have h' := h (x := t) (by rw [Real.dist_0_eq_abs]; linarith)
-    simp [Real.dist_eq, abs_lt] at h'
-    linarith
+    -- `‖φ(0)‖ = 1`, so `h'` reads `|‖φ(t)‖ - 1| < 1 / 2`.
+    rw [charFun_zero, probReal_univ, Complex.ofReal_one, norm_one, Real.dist_eq] at h'
+    linarith [(abs_lt.1 h').1]
   set γ := 4 * Real.log 2 / δ ^ 2
   have hγ : 0 < γ := by positivity
   have hγδ : γ * (δ / 2) ^ 2 = Real.log 2 := by
