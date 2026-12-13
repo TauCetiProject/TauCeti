@@ -12,9 +12,10 @@ public import Mathlib.Topology.Order.LocalExtr
 # Local extrema, superlevel sets and touching functions
 
 For a function into a total preorder, `x` lies in the closure of `{y | u x < u y}` exactly when
-`u` has no local maximum at `x` (`TauCeti.mem_closure_setOf_lt_iff_not_isLocalMax`). For a linearly
-ordered target this gives criteria for the closure and frontier of a strict superlevel set
-(`TauCeti.closure_setOf_lt_eq_iff` and `TauCeti.frontier_setOf_lt_eq_iff`).
+`u` has no local maximum at `x` (`TauCeti.mem_closure_setOfPred_lt_iff_not_isLocalMax`). For a
+linearly ordered target this gives criteria for the closure and frontier of a strict superlevel
+set (`TauCeti.closure_setOfPred_lt_eq_iff` and `TauCeti.frontier_setOfPred_lt_eq_iff`). Apply these
+criteria to `OrderDual.toDual ∘ u` to treat strict sublevel sets and local minima.
 
 If `(x, s)` minimizes `q` over `K × S` and `x` lies in the interior of `K`, then `x` is a local
 minimum of `y ↦ q y (γ y)` for every local section `γ` of `S` through `s`
@@ -33,7 +34,7 @@ open Set Filter Topology
 
 /-- For a function into a total preorder, values strictly above `u x` occur arbitrarily close
 to `x` exactly when `x` is not a local maximum of `u`. -/
-theorem mem_closure_setOf_lt_iff_not_isLocalMax {X α : Type*} [TopologicalSpace X]
+theorem mem_closure_setOfPred_lt_iff_not_isLocalMax {X α : Type*} [TopologicalSpace X]
     [Preorder α] [@Std.Total α (· ≤ ·)] {u : X → α} {x : X} :
     x ∈ closure {y | u x < u y} ↔ ¬ IsLocalMax u x := by
   simp only [mem_closure_iff_frequently, mem_ofPred_eq, Filter.Frequently, Std.not_lt,
@@ -45,28 +46,28 @@ variable {X α : Type*} [TopologicalSpace X] [LinearOrder α] {u : X → α} {t 
 
 /-- The closure of the strict superlevel set `{x | t < u x}` is `{x | t ≤ u x}` if and only if
 `{x | t ≤ u x}` is closed and no point of the level `{x | u x = t}` is a local maximum of `u`. -/
-theorem closure_setOf_lt_eq_iff :
+theorem closure_setOfPred_lt_eq_iff :
     closure {x | t < u x} = {x | t ≤ u x} ↔
       IsClosed {x | t ≤ u x} ∧ ∀ x, u x = t → ¬ IsLocalMax u x := by
   constructor
   · intro h
     refine ⟨h ▸ isClosed_closure, fun x hx ↦ ?_⟩
-    rw [← mem_closure_setOf_lt_iff_not_isLocalMax, hx, h]
+    rw [← mem_closure_setOfPred_lt_iff_not_isLocalMax, hx, h]
     exact hx.ge
   · rintro ⟨hclosed, hmax⟩
     refine Subset.antisymm (closure_minimal (fun _ hx ↦ le_of_lt hx) hclosed) fun x hx ↦ ?_
     rcases lt_or_eq_of_le hx with hlt | heq
     · exact subset_closure hlt
-    · rw [heq, mem_closure_setOf_lt_iff_not_isLocalMax]
+    · rw [heq, mem_closure_setOfPred_lt_iff_not_isLocalMax]
       exact hmax x heq.symm
 
 /-- The frontier of the strict superlevel set `{x | t < u x}` is `{x | u x = t}` if and only if
 `{x | t < u x}` is open, `{x | t ≤ u x}` is closed, and no point of the level `{x | u x = t}` is a
 local maximum of `u`. -/
-theorem frontier_setOf_lt_eq_iff :
+theorem frontier_setOfPred_lt_eq_iff :
     frontier {x | t < u x} = {x | u x = t} ↔
       IsOpen {x | t < u x} ∧ IsClosed {x | t ≤ u x} ∧ ∀ x, u x = t → ¬ IsLocalMax u x := by
-  rw [← closure_setOf_lt_eq_iff]
+  rw [← closure_setOfPred_lt_eq_iff]
   constructor
   · intro h
     have hopen : IsOpen {x | t < u x} :=

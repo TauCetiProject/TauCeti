@@ -105,6 +105,6 @@ theorem ContDiff.exists_mem_Ioo_isCompact_closure_perimeter_le (hu : ContDiff �
   · refine hc.isCompact.of_isClosed_subset isClosed_closure ?_
     refine closure_minimal (fun x hx ↦ subset_tsupport u ?_) (isClosed_tsupport u)
     exact ne_of_gt (lt_trans (lt_of_le_of_lt ha ht.1) hx)
-  · exact (isOpen_lt continuous_const hu.continuous).frontier_setOf_lt_eq_of_fderiv_ne_zero
+  · exact (isOpen_lt continuous_const hu.continuous).frontier_setOfPred_lt_eq_of_fderiv_ne_zero
       (isClosed_le continuous_const hu.continuous) fun x hx ↦
         ContinuousLinearMap.surjective_iff_ne_zero.mp (hreg x hx)
