@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.EichlerIntegral.Mixed
 
-import Mathlib.NumberTheory.ModularForms.NormTrace
 import TauCeti.NumberTheory.ModularForms.LevelOne.FundamentalDomainBoundary.Stokes
 import TauCeti.NumberTheory.ModularForms.STransform
 
@@ -26,11 +25,12 @@ half of the Eichler–Shimura isomorphism.
 The proof is Stokes' theorem on the mixed Eichler integrand `G` of `TauCeti.mixedEichlerIntegrand`.
 If the cocycle is the coboundary of `c`, the integrand `G` of `(f, g)` with the functionals
 `(c, 0)` is invariant in weight two under `Γ` (`CuspForm.mixedEichlerIntegrand_slash_of_mem`);
-its trace to level one, `T = ∑ G ∣[2] δ_q⁻¹` over the cosets `q = Γ δ_q`, is invariant under
-`SL(2, ℤ)`, real `C¹`, tends to `0` at `i∞`, and has `\bar∂T = -(-2i)ʷ ψ` with
-`ψ = (∑_q |f ∣[k] δ_q⁻¹|²) (Im τ)ʷ ≥ 0`. Stokes' theorem on the truncated fundamental domain makes
-the integral of `ψ` over it vanish (`TauCeti.ModularForm.eqOn_zero_of_conjWirtingerDeriv_eq_mul`),
-so `f ∣[k] δ_q⁻¹` vanishes on an open set, and `f = 0` by the identity theorem
+its trace to level one, `T = ∑_q G ∣[2] q.out⁻¹` over the cosets `q ∈ SL(2, ℤ) ⧸ Γ`, is invariant
+under `SL(2, ℤ)` (`TauCeti.ModularForm.sum_slash_out_inv_slash_eq_self`), real `C¹`, tends to `0`
+at `i∞`, and has `\bar∂T = -(-2i)ʷ ψ` with `ψ = (∑_q |f ∣[k] q.out⁻¹|²) (Im τ)ʷ ≥ 0`. Stokes'
+theorem on the truncated fundamental domain makes the integral of `ψ` over it vanish
+(`TauCeti.ModularForm.eqOn_zero_of_conjWirtingerDeriv_eq_mul`), so `f ∣[k] q.out⁻¹` vanishes on
+an open set, and `f = 0` by the identity theorem
 (`CuspForm.eq_zero_of_mixedEichlerIntegrand_slash_eq`). Exchanging the roles of `f` and `g`, with
 the functionals `(0, c)`, gives `g = 0`. No hypothesis on torsion in `Γ` is needed.
 
@@ -60,34 +60,6 @@ open scoped Real Topology Manifold MatrixGroups ModularForm Modular OnePoint Com
 namespace TauCeti
 
 variable {w : ℕ} {k : ℤ}
-
-section Trace
-
-/-- A function invariant in weight two under a finite-index subgroup `Γ` of `SL(2, ℤ)` has a
-trace to level one: there are finitely many, and at least one, `δ i ∈ SL(2, ℤ)` such that
-`∑ G ∣[2] δ i` is invariant under `SL(2, ℤ)`. -/
-private theorem exists_sum_slash_eq {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex] {G : ℍ → ℂ}
-    (hG : ∀ γ ∈ Γ, G ∣[(2 : ℤ)] γ = G) :
-    ∃ (ι : Type) (_ : Fintype ι) (_ : Nonempty ι) (δ : ι → SL(2, ℤ))
-      (T : SlashInvariantForm 𝒮ℒ 2), ∀ τ, T τ = ∑ i, (G ∣[(2 : ℤ)] δ i) τ := by
-  let G' : SlashInvariantForm (Γ.map (mapGL ℝ)) 2 := .mk G fun γ hγ ↦ by
-    obtain ⟨γ', hγ', rfl⟩ := Subgroup.mem_map.mp hγ
-    rw [← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, ← ModularForm.SL_slash]
-    exact hG γ' hγ'
-  let 𝒬 := 𝒮ℒ ⧸ (Γ.map (mapGL ℝ)).subgroupOf 𝒮ℒ
-  have hrep (q : 𝒬) : ∃ δ : SL(2, ℤ), mapGL ℝ δ = (q.out : GL (Fin 2) ℝ) :=
-    MonoidHom.mem_range.mp q.out.property
-  choose δ hδ using hrep
-  refine ⟨𝒬, Fintype.ofFinite 𝒬, inferInstance, fun q ↦ (δ q)⁻¹,
-    SlashInvariantForm.trace 𝒮ℒ G', fun τ ↦ ?_⟩
-  rw [SlashInvariantForm.coe_trace, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun q _ ↦ congrFun ?_ τ
-  conv_lhs => rw [← Quotient.out_eq q]
-  rw [SlashInvariantForm.quotientFunc_mk, ← hδ q, ← map_inv,
-    ← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, ← ModularForm.SL_slash]
-  simp only [G', SlashInvariantForm.coe_mk]
-
-end Trace
 
 section Density
 
@@ -128,13 +100,21 @@ variable {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex]
 /-- **Positivity.** If the mixed integrand of `(f, g)` with the functionals `(a, b)` is invariant in
 weight two under `Γ`, then `f = 0`: the trace to level one of the integrand is a one-form on
 `SL(2, ℤ) \ ℍ` whose `\bar∂` is the nonzero multiple `-(-2i)ʷ` of the Petersson density of `f`,
-and it decays
-at `i∞`, so by Stokes' theorem that density vanishes. -/
+and it decays at `i∞`, so by Stokes' theorem that density vanishes. -/
 theorem _root_.CuspForm.eq_zero_of_mixedEichlerIntegrand_slash_eq (hk : k = w + 2)
     (f g : CuspForm (Γ.map (mapGL ℝ)) k) (a b : homogeneousSubmodule (Fin 2) ℂ w →ₗ[ℂ] ℂ)
     (h : ∀ γ ∈ Γ, mixedEichlerIntegrand w f g a b ∣[(2 : ℤ)] γ = mixedEichlerIntegrand w f g a b) :
     f = 0 := by
-  obtain ⟨ι, _, ⟨i₀⟩, δ, T, hT⟩ := exists_sum_slash_eq h
+  let : Fintype (SL(2, ℤ) ⧸ Γ) := Subgroup.fintypeQuotientOfFiniteIndex
+  set δ : SL(2, ℤ) ⧸ Γ → SL(2, ℤ) := fun q ↦ q.out⁻¹
+  let i₀ : SL(2, ℤ) ⧸ Γ := QuotientGroup.mk 1
+  let T : SlashInvariantForm 𝒮ℒ 2 :=
+    .mk (∑ q, mixedEichlerIntegrand w f g a b ∣[(2 : ℤ)] δ q) fun γ hγ ↦ by
+      obtain ⟨σ, rfl⟩ := MonoidHom.mem_range.mp hγ
+      rw [← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, ← ModularForm.SL_slash]
+      exact ModularForm.sum_slash_out_inv_slash_eq_self h σ
+  have hT (τ : ℍ) : T τ = ∑ q, (mixedEichlerIntegrand w f g a b ∣[(2 : ℤ)] δ q) τ := by
+    simp only [T, SlashInvariantForm.coe_mk, Finset.sum_apply]
   set ψ : ℂ → ℝ := fun z ↦ (∑ i, ‖(⇑f ∣[k] δ i) (ofComplex z)‖ ^ 2) * z.im ^ w with hψ
   have hTc : (fun z ↦ T (ofComplex z)) =
       fun z ↦ ∑ i, (mixedEichlerIntegrand w f g a b ∣[(2 : ℤ)] δ i) (ofComplex z) :=

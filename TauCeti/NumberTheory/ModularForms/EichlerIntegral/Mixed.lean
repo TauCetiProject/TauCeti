@@ -116,11 +116,6 @@ private theorem apply_linearFormPow_sub_eq (σ : SL(2, ℤ))
     inv_mul_cancel₀ (pow_ne_zero _ hu)
   linear_combination (a P' - A P') * hj
 
-private theorem coe_specialLinearGroup_smul (σ : SL(2, ℤ)) (τ : ℍ) :
-    ((σ • τ : ℍ) : ℂ) = ((σ 0 0 : ℂ) * τ + σ 0 1) / ((σ 1 0 : ℂ) * τ + σ 1 1) := by
-  rw [coe_specialLinearGroup_apply]
-  simp
-
 end Algebra
 
 variable {𝒢 : Subgroup (GL (Fin 2) ℝ)} {F : Type*} [FunLike F ℍ ℂ] {k : ℤ}
@@ -309,7 +304,7 @@ theorem mixedEichlerIntegrand_slash_apply (hk : k = w + 2) (f g : F)
     exact (map_ne_zero _).mpr hj0
   have hconj : conj ((σ • τ : ℍ) : ℂ) =
       ((σ 0 0 : ℂ) * conj (τ : ℂ) + σ 0 1) / ((σ 1 0 : ℂ) * conj (τ : ℂ) + σ 1 1) := by
-    rw [coe_specialLinearGroup_smul]
+    rw [coe_specialLinearGroup_int_apply]
     simp
   have hf : f (σ • τ) = f' τ * j ^ k := by
     have h := congrFun hf' τ
@@ -319,7 +314,7 @@ theorem mixedEichlerIntegrand_slash_apply (hk : k = w + 2) (f g : F)
     rw [hk, zpow_add₀ hj0, zpow_natCast, zpow_ofNat]
   have hj2 : j ^ (-2 : ℤ) = (j ^ 2)⁻¹ := by
     rw [_root_.zpow_neg, zpow_ofNat]
-  rw [ModularForm.SL_slash_apply, mixedEichlerIntegrand, hconj, coe_specialLinearGroup_smul,
+  rw [ModularForm.SL_slash_apply, mixedEichlerIntegrand, hconj, coe_specialLinearGroup_int_apply,
     apply_linearFormPow_sub_eq σ _ _ a Kf (hKf τ) hjbar0,
     apply_linearFormPow_sub_eq σ _ _ b Kg (hKg τ) (by rwa [← hj]), hf, ModularGroup.denom_apply,
     ← hj, hjbar, hjk, hj2]

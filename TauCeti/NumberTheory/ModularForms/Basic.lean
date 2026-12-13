@@ -82,6 +82,9 @@ AINTLIB `LeanModularForms` project
   every integer power of `A`.
 * `TauCeti.ModularForm.eq_zero_of_slash_neg_one_eq`: in odd weight, a function invariant under the
   slash action of `-1` vanishes.
+* `TauCeti.ModularForm.sum_slash_out_inv_slash_eq_self`: the trace to level one, the sum of the
+  slashes of a `Γ`-invariant function over the cosets of `Γ` in `SL(2, ℤ)`, is invariant under
+  `SL(2, ℤ)`.
 * `TauCeti.ModularForm.SL_slash_S_slash_S`: `(f ∣[k] S) ∣[k] S = (-1)^k • f`, the action of
   `S² = -I`.
 * `Subgroup.IsArithmetic.isCusp_of_isCusp`: any two arithmetic groups have the same cusps.
@@ -251,6 +254,21 @@ theorem SL_slash_zpow_eq_self_of_slash_eq {A : SL(2, ℤ)} (hA : f ∣[k] A = f)
   rw [ModularForm.SL_slash] at hA ⊢
   rw [hGL]
   exact slash_zpow_eq_self_of_slash_eq k f hA j
+
+/-- **The trace to level one.** If `f` is invariant in weight `k` under a subgroup `Γ` of finite
+index in `SL(2, ℤ)`, the sum of the slashes `f ∣[k] q.out⁻¹` over the cosets `q ∈ SL(2, ℤ) ⧸ Γ`
+is invariant under `SL(2, ℤ)`. This is Mathlib's `SlashInvariantForm.trace` to level one, with the
+cosets indexed in `SL(2, ℤ)` rather than in `GL(2, ℝ)`. -/
+theorem sum_slash_out_inv_slash_eq_self {Γ : Subgroup SL(2, ℤ)} [Fintype (SL(2, ℤ) ⧸ Γ)]
+    (hf : ∀ γ ∈ Γ, f ∣[k] γ = f) (σ : SL(2, ℤ)) :
+    (∑ q : SL(2, ℤ) ⧸ Γ, f ∣[k] q.out⁻¹) ∣[k] σ = ∑ q : SL(2, ℤ) ⧸ Γ, f ∣[k] q.out⁻¹ := by
+  rw [SlashAction.sum_slash]
+  refine Fintype.sum_equiv (MulAction.toPerm σ⁻¹) _ _ fun q ↦ ?_
+  obtain ⟨γ, hγ⟩ := QuotientGroup.mk_out_eq_mul Γ (σ⁻¹ * q.out)
+  have hq : σ⁻¹ • q = QuotientGroup.mk (σ⁻¹ * q.out) := by
+    rw [← smul_eq_mul, ← MulAction.Quotient.smul_mk, QuotientGroup.out_eq']
+  rw [MulAction.toPerm_apply, hq, hγ, _root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv,
+    SlashAction.slash_mul, hf _ (inv_mem γ.property), SlashAction.slash_mul]
 
 end TauCeti.ModularForm
 
