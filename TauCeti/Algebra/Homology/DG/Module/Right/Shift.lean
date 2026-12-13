@@ -476,11 +476,11 @@ private noncomputable def rightShiftLinearEquivShiftOfSmul (M : DGRightModuleCat
     M.rightShift n ≃ₗ[Aᵐᵒᵖ] M.shift n where
   toFun x := (M.shiftEquiv n).symm (M.rightShiftEquiv n x)
   invFun y := (M.rightShiftEquiv n).symm (M.shiftEquiv n y)
-  map_add' x y := (rfl)
+  map_add' x y := by rw [map_add, map_add]
   map_smul' a x := by
     rw [rightShiftEquiv_smul, hs, op_unop, map_smul, RingHom.id_apply]
-  left_inv x := (rfl)
-  right_inv y := (rfl)
+  left_inv x := by simp only [LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply]
+  right_inv y := by simp only [LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply]
 
 /-- Read in `M`, the identity equivalence `M ⊗ R[n] ≃ M[n]` is the identity. -/
 private theorem shiftEquiv_rightShiftLinearEquivShiftOfSmul (M : DGRightModuleCat.{uR, uA, uM} h)
@@ -519,6 +519,17 @@ theorem exists_hom_shiftEquiv_eq_rightShiftEquiv_iff (M : DGRightModuleCat.{uR, 
       rw [shiftEquiv_differential, shiftEquiv_rightShiftLinearEquivShiftOfSmul,
         shiftEquiv_rightShiftLinearEquivShiftOfSmul, rightShiftEquiv_differential, hd]
 
+/-- An element is fixed by the sign `-1` exactly when it is killed by `2`. -/
+private theorem neg_one_smul_eq_self_iff {G : Type*} [AddCommGroup G] (y : G) :
+    (-1 : ℤˣ) • y = y ↔ 2 • y = 0 := by
+  rw [Units.neg_smul, one_smul, neg_eq_iff_add_eq_zero, ← two_nsmul]
+
+/-- The sign `-1` of `a` acts on `M` as `a` does exactly when the action of `a` is killed by `2`. -/
+private theorem op_neg_one_smul_smul_eq_iff (M : DGRightModuleCat.{uR, uA, uM} h) (a : A)
+    (x : M) : op ((-1 : ℤˣ) • a) • x = op a • x ↔ 2 • (op a • x) = 0 := by
+  rw [Units.neg_smul, one_smul, MulOpposite.op_neg, neg_smul, ← neg_one_smul_eq_self_iff,
+    Units.neg_smul, one_smul]
+
 /-- **For odd `n` the identity is a comparison only up to two-torsion**: the identity of the
 underlying module of `M` is a morphism of DG right modules from `M ⊗ R[n]` to `M[n]` exactly when
 `2 dM = 0` and every element of odd degree of `A` acts on `M` by a map killed by `2`. -/
@@ -529,11 +540,10 @@ theorem exists_hom_shiftEquiv_eq_rightShiftEquiv_iff_of_odd (M : DGRightModuleCa
         ∀ (e : ℤ), Odd e → ∀ a ∈ 𝒜 e, ∀ x : M, 2 • (op a • x) = 0 := by
   rw [exists_hom_shiftEquiv_eq_rightShiftEquiv_iff, Int.negOnePow_odd n hn]
   refine and_congr (forall_congr' fun x ↦ ?_) ⟨fun hs e he a ha x ↦ ?_, fun hs a x ↦ ?_⟩
-  · rw [Units.neg_smul, one_smul, neg_eq_iff_add_eq_zero, ← two_nsmul]
+  · exact neg_one_smul_eq_self_iff _
   · have hax := hs a x
     rwa [InternalGrading.koszulTwistAlgEquiv_apply_of_mem 𝒜 n ha, Int.negOnePow_odd _ (hn.mul he),
-      Units.neg_smul, one_smul, MulOpposite.op_neg, neg_smul, neg_eq_iff_add_eq_zero,
-      ← two_nsmul] at hax
+      op_neg_one_smul_smul_eq_iff] at hax
   · -- Both sides are additive in `a`, so it suffices to treat a homogeneous `a ∈ Aᵉ`, which the
     -- Koszul twist multiplies by `(-1)^(n e)`.
     induction a using DirectSum.Decomposition.inductionOn 𝒜 with
@@ -543,8 +553,7 @@ theorem exists_hom_shiftEquiv_eq_rightShiftEquiv_iff_of_odd (M : DGRightModuleCa
       rw [InternalGrading.koszulTwistAlgEquiv_apply_of_mem 𝒜 n ha]
       rcases Int.even_or_odd ‹ℤ› with he | he
       · rw [Int.negOnePow_even _ (he.mul_left n), one_smul]
-      · rw [Int.negOnePow_odd _ (hn.mul he), Units.neg_smul, one_smul, MulOpposite.op_neg, neg_smul,
-          neg_eq_iff_add_eq_zero, ← two_nsmul]
+      · rw [Int.negOnePow_odd _ (hn.mul he), op_neg_one_smul_smul_eq_iff]
         exact hs _ he a ha x
     | add a b ha hb =>
       rw [map_add, MulOpposite.op_add, add_smul, ha, hb, MulOpposite.op_add, add_smul]

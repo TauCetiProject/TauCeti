@@ -195,6 +195,21 @@ theorem shiftedTensorEquiv_shiftedTensorIsoShift_inv_app_of_mem (n : ℤ)
     DGRightModuleCat.rightShiftEquiv_rightShiftIsoShift_inv_apply_of_mem _ _ hx', map_zsmul_unit,
     neg_mul_neg]
 
+/-- Read in `𝓕`, the Koszul twist by `-n` of a cube `σ` of dimension `k` acts on `𝓕 ⊗ L` by the
+sign `(-1)^(n k)` times `ρ(σ 0)` times the action of `σ` on `𝓕`. -/
+private theorem restrictScalarsEquiv_koszulTwist_smul (n : ℤ) (𝓕 : DGLocalSystem.{uM} B b R)
+    {k : ℕ} (σ : SingularCube (MooreLoopSpace B b) k) (y : L.tensor.obj 𝓕) :
+    DGRightModuleCat.restrictScalarsEquiv L.twist 𝓕
+        (op (InternalGrading.koszulTwistAlgEquiv (R := R) (A := loopChainAlgebra B b R)
+          (cubicalChainGrading (MooreLoopSpace B b) R) (-n)
+          (cubicalChainLof (MooreLoopSpace B b) R k
+          (NormalizedCubicalChain.ofCube (MooreLoopSpace B b) R σ))) • y) =
+      (L.ρ (σ 0) : R) • (n * k).negOnePow • (op (cubicalChainLof (MooreLoopSpace B b) R k
+        (NormalizedCubicalChain.ofCube (MooreLoopSpace B b) R σ)) •
+          DGRightModuleCat.restrictScalarsEquiv L.twist 𝓕 y) := by
+  rw [InternalGrading.koszulTwistAlgEquiv_apply_of_mem _ _ (cubicalChainLof_mem _ _ _),
+    neg_mul_neg, op_smul, smul_assoc, map_zsmul_unit, tensor_smul_lof_ofCube, smul_comm]
+
 /-- **When the Koszul factor of `𝓕 ⊗ L[n] ≅ (𝓕 ⊗ L)[n]` can be dropped**: the identity
 `α ⊗ ℓ ↦ α ⊗ ℓ` is a morphism of DG local systems from `𝓕 ⊗ L[n]` to `(𝓕 ⊗ L)[n]` exactly when
 `(-1)^n d = d` on `𝓕` and every cube `σ` of dimension `k` acts on `𝓕` as `(-1)^(n k) σ` does. For
@@ -221,9 +236,8 @@ theorem exists_hom_eq_shiftedTensorEquiv_iff (n : ℤ) (𝓕 : DGLocalSystem.{uM
   · rw [map_zsmul_unit, DGRightModuleCat.restrictScalarsEquiv_differential, hd]
   · have hσ := congrArg e (hs (cubicalChainLof (MooreLoopSpace B b) R k
       (NormalizedCubicalChain.ofCube (MooreLoopSpace B b) R σ)) (e.symm x))
-    rw [InternalGrading.koszulTwistAlgEquiv_apply_of_mem _ _ (cubicalChainLof_mem _ _ _),
-      neg_mul_neg, op_smul, smul_assoc, map_zsmul_unit, tensor_smul_lof_ofCube,
-      LinearEquiv.apply_symm_apply, smul_comm] at hσ
+    rw [restrictScalarsEquiv_koszulTwist_smul, tensor_smul_lof_ofCube,
+      LinearEquiv.apply_symm_apply] at hσ
     exact (smul_left_cancel_iff (L.ρ (σ 0))).1 (by simpa only [Units.smul_def] using hσ)
   · -- Both sides are additive and `R`-linear in `a`, so it suffices to treat a cube.
     induction a using DirectSum.induction_on with
@@ -241,8 +255,7 @@ theorem exists_hom_eq_shiftedTensorEquiv_iff (n : ℤ) (𝓕 : DGLocalSystem.{uM
       | ofCube σ =>
         intro x
         refine e.injective ?_
-        rw [InternalGrading.koszulTwistAlgEquiv_apply_of_mem _ _ (cubicalChainLof_mem _ _ _),
-          neg_mul_neg, op_smul, smul_assoc, map_zsmul_unit, tensor_smul_lof_ofCube, smul_comm, hs]
+        rw [restrictScalarsEquiv_koszulTwist_smul, tensor_smul_lof_ofCube, hs]
     | add a a' ha ha' =>
       intro x
       rw [map_add, MulOpposite.op_add, add_smul, ha, ha', MulOpposite.op_add, add_smul]
