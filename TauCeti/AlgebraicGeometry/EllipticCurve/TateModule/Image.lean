@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Galois
 public import TauCeti.LinearAlgebra.End.Coinvariants
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Determinant
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.NumberTheory.Padics.SpecialLinearGroup.Lifting
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 import TauCeti.Topology.Algebra.Module.ModuleTopology
@@ -107,13 +108,6 @@ section Image
 
 variable (b : Module.Basis (Fin 2) ℤ_[ℓ] (TateModule ℓ (W⁄K).toAffine.Point))
 
-/-- For an endomorphism of `T_ℓ E`, the algebra-equivalence matrix is the matrix in `b`. -/
-private theorem toMatrixAlgEquiv_eq_toMatrix
-    (f : TateModule ℓ (W⁄K).toAffine.Point →ₗ[ℤ_[ℓ]] TateModule ℓ (W⁄K).toAffine.Point) :
-    LinearMap.toMatrixAlgEquiv b f = LinearMap.toMatrix b b f := by
-  ext i j
-  rw [LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
-
 /-- The `ℓ`-adic Galois representation as a homomorphism to `GL₂(ℤ_ℓ)`, through a basis. -/
 private def toGL : (K ≃ₐ[F] K) →* GL (Fin 2) ℤ_[ℓ] :=
   (Units.map (LinearMap.toMatrixAlgEquiv b : _ →* Matrix (Fin 2) (Fin 2) ℤ_[ℓ])).comp
@@ -122,20 +116,9 @@ private def toGL : (K ≃ₐ[F] K) →* GL (Fin 2) ℤ_[ℓ] :=
 private theorem coe_toGL (σ : K ≃ₐ[F] K) :
     (W.toGL b σ : Matrix (Fin 2) (Fin 2) ℤ_[ℓ]) =
       LinearMap.toMatrix b b (W.tateModuleGaloisRepresentation ℓ σ) := by
-  simp [toGL, Representation.asGroupHom_apply, W.toMatrixAlgEquiv_eq_toMatrix]
+  simp [toGL, Representation.asGroupHom_apply, LinearMap.toMatrixAlgEquiv_eq_toMatrix]
 
 variable [W.IsElliptic] [IsSepClosed K]
-
-/-- The determinant of the matrix of the representation is the cyclotomic character, for any
-decidable equality on `K`. -/
-private theorem det_toMatrix_tateModuleGaloisRepresentation (hℓK : (ℓ : K) ≠ 0)
-    (σ : K ≃ₐ[F] K) :
-    (LinearMap.toMatrix b b (W.tateModuleGaloisRepresentation ℓ σ)).det =
-      cyclotomicCharacter K ℓ σ.toRingEquiv := by
-  -- `TauCeti.det_tateModuleGaloisRepresentation` is stated with classical decidable equality.
-  obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
-  classical
-  rw [LinearMap.det_toMatrix, det_tateModuleGaloisRepresentation hℓK]
 
 variable [IsGalois F K]
 
@@ -167,8 +150,8 @@ private theorem range_toGL_eq_top (hℓ : 5 ≤ ℓ) (hℓK : (ℓ : K) ≠ 0)
   · refine eq_top_iff.mpr fun u _ ↦ ?_
     obtain ⟨σ, hσ⟩ := hχ u
     refine ⟨W.toGL b σ, ⟨σ, rfl⟩, Units.ext ?_⟩
-    rw [GeneralLinearGroup.val_det_apply, W.coe_toGL,
-      W.det_toMatrix_tateModuleGaloisRepresentation b hℓK, ← hσ]
+    rw [GeneralLinearGroup.val_det_apply, W.coe_toGL, LinearMap.det_toMatrix,
+      det_tateModuleGaloisRepresentation hℓK, ← hσ]
 
 /-- **Full residual image gives full `ℓ`-adic image.** Let `W` be an elliptic curve over `F`, let
 `K` be a separably closed Galois extension of `F` and let `ℓ ≥ 5` be a prime invertible in `K`. In a
@@ -201,7 +184,8 @@ theorem exists_cyclotomicCharacter_eq_one_and_toMatrix_eq (hℓ : 5 ≤ ℓ) (h�
   obtain ⟨σ, hσ⟩ := W.exists_toMatrix_tateModuleGaloisRepresentation_eq b hℓ hℓK hsl hχ
     (hM ▸ isUnit_one)
   refine ⟨σ, Units.ext ?_, hσ⟩
-  rw [← W.det_toMatrix_tateModuleGaloisRepresentation b hℓK, hσ, hM, Units.val_one]
+  rw [← det_tateModuleGaloisRepresentation (W := W) hℓK, ← LinearMap.det_toMatrix b, hσ, hM,
+    Units.val_one]
 
 /-- **A cyclotomic-kernel element with free rank-one coinvariants.** Under the hypotheses of
 `WeierstrassCurve.exists_toMatrix_tateModuleGaloisRepresentation_eq`, some automorphism `σ`
@@ -220,7 +204,7 @@ theorem exists_cyclotomicCharacter_eq_one_and_hasRankOneCoinvariants (hℓ : 5 �
   refine ⟨σ, hχσ, ?_⟩
   set u := W.tateModuleGaloisRepresentation ℓ σ
   have hu : LinearMap.toMatrixAlgEquiv b u = !![1, 1; 0, 1] := by
-    rw [W.toMatrixAlgEquiv_eq_toMatrix, hσ]
+    rw [LinearMap.toMatrixAlgEquiv_eq_toMatrix, hσ]
   have hd : LinearMap.toMatrixAlgEquiv b (u - 1) = !![0, 1; 0, 0] := by
     rw [map_sub, map_one, hu]
     ext i j

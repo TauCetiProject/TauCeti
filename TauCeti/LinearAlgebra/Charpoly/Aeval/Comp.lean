@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The characteristic polynomial of a polynomial in a matrix
@@ -74,11 +75,9 @@ theorem charpoly_dvd_charpoly_aeval_comp (f : Module.End R M) (q : R[X]) :
     f.charpoly ∣ (aeval f q).charpoly.comp q := by
   let b := Module.Free.chooseBasis R M
   have h := (toMatrix b b f).charpoly_dvd_charpoly_aeval_comp q
-  have he (g : Module.End R M) : toMatrixAlgEquiv b g = toMatrix b b g := by
-    ext i j
-    rw [toMatrixAlgEquiv_apply, toMatrix_apply]
   have h_aeval : aeval (toMatrix b b f) q = toMatrix b b (aeval f q) := by
-    rw [← he, ← he, ← AlgEquiv.coe_toAlgHom, aeval_algHom_apply]
+    rw [← toMatrixAlgEquiv_eq_toMatrix, ← toMatrixAlgEquiv_eq_toMatrix, ← AlgEquiv.coe_toAlgHom,
+      aeval_algHom_apply]
   rwa [charpoly_toMatrix, h_aeval, charpoly_toMatrix] at h
 
 /-- If `P(f)` is nilpotent for a monic irreducible `P`, the characteristic polynomial of `f` is a
