@@ -15,6 +15,7 @@ public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.Topology.Instances.Matrix
@@ -130,18 +131,12 @@ theorem _root_.IsTopologicallyNilpotent.summable_norm_ltvState {𝕜 : Type*}
     (hF : IsTopologicallyNilpotent (A + B * F))
     (hu : ∀ k, u k = F *ᵥ ltvState (fun _ => A) (fun _ => B) x₀ u k) :
     Summable (fun k => ‖ltvState (fun _ => A) (fun _ => B) x₀ u k‖) := by
-  have hx (k : ℕ) :
-      ltvState (fun _ => A) (fun _ => B) x₀ u k = (A + B * F) ^ k *ᵥ x₀ := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [ltvState_succ, hu k, pow_succ', ← mulVec_mulVec, ← ih, add_mulVec, ← mulVec_mulVec]
   obtain ⟨r, hr, hr'⟩ := exists_between (isTopologicallyNilpotent_iff_gelfandRadius_lt_one.mp hF)
   obtain ⟨C, -, hC⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt (A + B * F) hr
   have hs := summable_geometric_of_lt_one ((gelfandRadius_nonneg _).trans hr.le) hr'
   refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) ?_ ((hs.mul_left C).mul_right ‖x₀‖)
   intro k
-  rw [hx k]
+  rw [ltvState_eq_pow_mulVec_of_feedback (k := k) (fun i _ => hu i)]
   exact (linfty_opNorm_mulVec _ _).trans (mul_le_mul_of_nonneg_right (hC k) (norm_nonneg _))
 
 open scoped Matrix.Norms.Operator in
@@ -166,8 +161,7 @@ theorem _root_.IsTopologicallyNilpotent.lqrCostInf_ne_top [DecidableEq n] {F : M
   rw [lqrCostInf_def]
   refine Summable.tsum_ofReal_ne_top (hs.congr fun k => ?_)
   unfold M
-  rw [hu k, add_mulVec, dotProduct_add, ← mulVec_mulVec, ← mulVec_mulVec,
-    dotProduct_mulVec (x k) Fᵀ, ← mulVec_transpose, transpose_transpose]
+  rw [hu k, add_mulVec, dotProduct_add, dotProduct_transpose_mul_mul_mulVec]
 
 variable [DecidableEq m]
 
