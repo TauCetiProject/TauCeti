@@ -27,7 +27,8 @@ that map also requires the separate global theorem that a nonzero rational funct
 order at only finitely many codimension-one points; no finiteness assumption is hidden here.
 
 Elementary facts about `Scheme.ord` itself are recorded first, alongside Mathlib's
-`Scheme.ord_one` and `Scheme.ord_inv`: orders are invariant under dominant open immersions, in
+`Scheme.ord_one` and `Scheme.ord_inv`: orders are invariant under compatible stalk isomorphisms
+(`Scheme.ord_eq_of_stalkRingEquiv`) and under dominant open immersions, in
 particular isomorphisms, of schemes (`Scheme.ord_functionFieldMap`), and a function regular on
 `U` has nonnegative order at every point of `U` (`Scheme.ord_germToFunctionField_nonneg`), that
 is, it has no poles where it is defined. On an
@@ -63,6 +64,25 @@ noncomputable section
 
 namespace Scheme
 
+/-- **Orders of vanishing are invariant under compatible stalk isomorphisms.** At codimension-one
+points `x : X` and `y : Y` of locally Noetherian integral schemes, a ring isomorphism
+`σ : 𝒪_{X,x} ≃+* 𝒪_{Y,y}` compatible with a ring homomorphism `τ : K(X) →+* K(Y)` preserves
+orders of vanishing (`TauCeti.Ring.ordFrac_map_of_ringEquiv`). -/
+theorem ord_eq_of_stalkRingEquiv {Y : Scheme.{u}} [IsIntegral Y] [IsLocallyNoetherian Y]
+    {x : X} {y : Y} (hx : Order.coheight x = 1) (hy : Order.coheight y = 1)
+    (σ : X.presheaf.stalk x ≃+* Y.presheaf.stalk y) (τ : X.functionField →+* Y.functionField)
+    (hcompat : ∀ a : X.presheaf.stalk x,
+      τ (algebraMap (X.presheaf.stalk x) X.functionField a) =
+        algebraMap (Y.presheaf.stalk y) Y.functionField (σ a))
+    (g : X.functionField) :
+    Y.ord (τ g) y = X.ord g x := by
+  rw [AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hy,
+    AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hx]
+  congr 2
+  have := krullDimLE_of_coheight_le hx.le
+  have := krullDimLE_of_coheight_le hy.le
+  exact TauCeti.Ring.ordFrac_map_of_ringEquiv σ τ hcompat g
+
 open CategoryTheory in
 /-- **Orders of vanishing are local.** For a dominant open immersion `f : W ⟶ X` of locally
 Noetherian integral schemes (for instance an isomorphism), the order of the pullback `f^* g` of a
@@ -75,14 +95,8 @@ lemma ord_functionFieldMap {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian 
     W.ord (f.functionFieldMap g) w = X.ord g (f w) := by
   by_cases hw : Order.coheight w = 1
   · have hfw : Order.coheight (f w) = 1 := (coheight_eq_of_isOpenImmersion f).trans hw
-    rw [AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hw,
-      AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hfw]
-    congr 2
-    have := krullDimLE_of_coheight_le hw.le
-    have := krullDimLE_of_coheight_le hfw.le
-    exact TauCeti.Ring.ordFrac_map_of_ringEquiv
-      (asIso (f.stalkMap w)).commRingCatIsoToRingEquiv f.functionFieldMap.hom
-      (f.functionFieldMap_algebraMap_stalk w) g
+    exact ord_eq_of_stalkRingEquiv hfw hw (asIso (f.stalkMap w)).commRingCatIsoToRingEquiv
+      f.functionFieldMap.hom (f.functionFieldMap_algebraMap_stalk w) g
   · rw [AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one hw,
       AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one
         (by rwa [coheight_eq_of_isOpenImmersion f])]

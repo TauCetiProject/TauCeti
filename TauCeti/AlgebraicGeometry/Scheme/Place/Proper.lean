@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Scheme.Place.Injective
 public import Mathlib.AlgebraicGeometry.ValuativeCriterion
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
 /-!
 # Places have unique centers on proper curves
@@ -59,44 +60,6 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [IsIntegral X] [X.Over (Spec (.
   [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X))]
 
 omit [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X))] in
-/-- The lift `l` factors the inclusion of the stalk at the image `x` of the closed point into the
-function field through the valuation ring of `P`. -/
-private lemma algebraMap_stalk_mem_integers_of_lift (P : Place k X.functionField)
-    (l : Spec (.of P.integers) ⟶ X)
-    (hlK : Spec.map (CommRingCat.ofHom (algebraMap P.integers X.functionField)) ≫ l =
-      X.fromSpecStalk (genericPoint X))
-    (a : X.presheaf.stalk (l (IsLocalRing.closedPoint P.integers))) :
-    algebraMap (X.presheaf.stalk (l (IsLocalRing.closedPoint P.integers))) X.functionField a ∈
-      P.integers := by
-  let x : X := l (IsLocalRing.closedPoint P.integers)
-  have hg :
-      Spec.map (CommRingCat.ofHom
-          (algebraMap (X.presheaf.stalk x) X.functionField)) ≫ X.fromSpecStalk x =
-        X.fromSpecStalk (genericPoint X) :=
-    X.SpecMap_stalkSpecializes_fromSpecStalk ((genericPoint_spec X).specializes trivial)
-  have hspec :
-      Spec.map (Scheme.stalkClosedPointTo l ≫ CommRingCat.ofHom
-          (algebraMap P.integers X.functionField)) =
-        Spec.map (CommRingCat.ofHom
-          (algebraMap (X.presheaf.stalk x) X.functionField)) := by
-    rw [← cancel_mono (X.fromSpecStalk x), Spec.map_comp, Category.assoc]
-    dsimp only [x]
-    rw [Scheme.Spec_stalkClosedPointTo_fromSpecStalk, hlK, hg]
-  have hmap :
-      Scheme.stalkClosedPointTo l ≫ CommRingCat.ofHom
-          (algebraMap P.integers X.functionField) =
-        CommRingCat.ofHom (algebraMap (X.presheaf.stalk x) X.functionField) :=
-    Spec.map_injective hspec
-  have ha : algebraMap P.integers X.functionField (Scheme.stalkClosedPointTo l a) =
-      algebraMap (X.presheaf.stalk x) X.functionField a := by
-    simpa only [CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply,
-      CommRingCat.hom_ofHom] using
-      congrArg (fun g : X.presheaf.stalk x →+* X.functionField ↦ g a)
-        (CommRingCat.hom_ext_iff.mp hmap)
-  rw [← ha, ValuationSubring.algebraMap_apply]
-  exact (Scheme.stalkClosedPointTo l a).property
-
-omit [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X))] in
 /-- If the stalk at `x` maps into the valuation ring of a place, then `x` is not the generic point:
 there the stalk is the whole function field. -/
 private lemma ne_genericPoint_of_algebraMap_mem_integers (P : Place k X.functionField) {x : X}
@@ -126,8 +89,12 @@ theorem exists_toPlace_eq_of_lift (hdim : ∀ x : X, coheight x ≤ 1)
       X.toPlace (k := k) (y : X) = P := by
   let x : X := l (IsLocalRing.closedPoint P.integers)
   have hmem (a : X.presheaf.stalk x) :
-      algebraMap (X.presheaf.stalk x) X.functionField a ∈ P.integers :=
-    algebraMap_stalk_mem_integers_of_lift P l hlK a
+      algebraMap (X.presheaf.stalk x) X.functionField a ∈ P.integers := by
+    obtain ⟨v, hv⟩ :=
+      Scheme.Hom.functionFieldEquiv_symm_algebraMap_stalk_mem_range_of_specMap_eq (𝟙 X)
+        (algebraMap P.integers X.functionField) l (by simpa using hlK) a
+    rw [Scheme.Hom.functionFieldEquiv_id, RingEquiv.symm_refl, RingEquiv.refl_apply] at hv
+    exact hv ▸ v.property
   have hx_ne : x ≠ genericPoint X := ne_genericPoint_of_algebraMap_mem_integers P hmem
   have hx_pos : 0 < coheight x := by
     rw [coheight_pos]

@@ -7,15 +7,15 @@ module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
+import TauCeti.RingTheory.Subring.Basic
 import TauCeti.RingTheory.Valuation.FinsetDvd
 
 /-!
-# Maps from affine blowup algebras to valuation rings and blowup chains
+# Blowup chains in valuation rings
 
 For a commutative ring `A`, a finitely generated ideal `I`, and `φ : A →+* V` into a valuation ring
 `V` sending some element of `I` to a nonzero element, `Ideal.exists_mem_forall_dvd_map_of_fg` picks
-`a ∈ I` dividing `φ '' I`, and `Ideal.affineBlowupToValuation` extends `φ` to `A[I/a] →ₐ[A] V`.
+`a ∈ I` dividing `φ '' I`.
 
 Along an increasing local chain `R : ℕ → Subring K` in a DVR `V` of `K` satisfying blowup division,
 if every element of `V` is a quotient of two elements of `R 0` with nonzero denominator,
@@ -25,8 +25,6 @@ localization of a subring finitely generated over `R 0` (`exists_eq_toSubring_of
 -/
 
 public section
-
-open TauCeti.Localization
 
 namespace Ideal
 
@@ -45,57 +43,23 @@ theorem exists_mem_forall_dvd_map_of_fg [PreValuationRing V] (φ : A →+* V) {I
     by_contra h
     rw [Finset.not_nonempty_iff_eq_empty] at h
     obtain ⟨x, hxI, hx0⟩ := hI
-    suffices ∀ y ∈ span (s : Set A), φ y = 0 from hx0 (this x (hs ▸ hxI))
-    intro y hy
-    induction hy using Submodule.span_induction with
-    | mem z hz =>
+    have hle : I ≤ (⊥ : Ideal V).comap φ := by
+      rw [← hs, span_le]
+      intro z hz
       by_contra hz0
       exact (Finset.eq_empty_iff_forall_notMem.mp h z) (Finset.mem_filter.mpr ⟨hz, hz0⟩)
-    | zero => simp
-    | add y z _ _ hy hz => simp [map_add, hy, hz]
-    | smul r y _ hy => simp [smul_eq_mul, map_mul, hy]
+    exact hx0 (hle hxI)
   obtain ⟨a, hat, hadvd⟩ := TauCeti.PreValuationRing.exists_mem_forall_dvd ht φ
-  refine ⟨a, hs ▸ subset_span (Finset.mem_filter.mp hat).1, (Finset.mem_filter.mp hat).2,
-    fun x hx ↦ ?_⟩
-  rw [← hs] at hx
-  induction hx using Submodule.span_induction with
-  | mem y hy =>
-    by_cases hy0 : φ y = 0 <;> [simp [hy0]; exact hadvd y (Finset.mem_filter.mpr ⟨hy, hy0⟩)]
-  | zero => simp
-  | add y z _ _ hy hz => simpa [map_add] using dvd_add hy hz
-  | smul r y _ hy => simpa [smul_eq_mul, map_mul] using dvd_mul_of_dvd_right hy (φ r)
-
-variable [IsDomain V] [Algebra A V]
-
-/-- Extending `φ : A →+* V` to `A[I/a] →ₐ[A] V` when `a ∈ I` divides `I V` in a domain `V`. -/
-noncomputable def affineBlowupToValuation {I : Ideal A} {a : A} (S : Type*) [CommRing S]
-    [Algebra A S] [IsLocalization.Away a S] (ha0 : algebraMap A V a ≠ 0)
-    (hdvd : ∀ x ∈ I, algebraMap A V a ∣ algebraMap A V x) : I.affineBlowup a S →ₐ[A] V :=
-  I.affineBlowupLift a S
-    (map_le_iff_le_comap.mpr fun x hx ↦ mem_comap.mpr (mem_span_singleton.mpr (hdvd x hx)))
-    (fun _ _ h ↦ mul_left_cancel₀ ha0 h)
-
-/-- Multiplying the image of `x / a` under `Ideal.affineBlowupToValuation` by `a` recovers `x`. -/
-@[simp]
-theorem algebraMap_mul_affineBlowupToValuation_divBy {I : Ideal A} {a : A} (S : Type*) [CommRing S]
-    [Algebra A S] [IsLocalization.Away a S] (ha0 : algebraMap A V a ≠ 0)
-    (hdvd : ∀ x ∈ I, algebraMap A V a ∣ algebraMap A V x) {x : A} (hx : x ∈ I) :
-    algebraMap A V a *
-        affineBlowupToValuation S ha0 hdvd ⟨divBy x a, divBy_mem_affineBlowup hx⟩ =
-      algebraMap A V x :=
-  algebraMap_mul_algHom_divBy _ hx
-
-/-- Value of `Ideal.affineBlowupToValuation` on `x / a` inside `K`. -/
-@[simp]
-theorem coe_affineBlowupToValuation_divBy {K : Type*} [Field K] {V : ValuationSubring K}
-    [Algebra A V] {I : Ideal A} {a : A} (S : Type*) [CommRing S] [Algebra A S]
-    [IsLocalization.Away a S] (ha0 : algebraMap A V a ≠ 0)
-    (hdvd : ∀ x ∈ I, algebraMap A V a ∣ algebraMap A V x) {x : A} (hx : x ∈ I) :
-    ((affineBlowupToValuation S ha0 hdvd ⟨divBy x a, divBy_mem_affineBlowup hx⟩ : V) : K) =
-      (algebraMap A V x : K) / (algebraMap A V a : K) := by
-  have haK : (algebraMap A V a : K) ≠ 0 := fun h ↦ ha0 (Subtype.ext h)
-  rw [eq_div_iff haK, mul_comm, ← MulMemClass.coe_mul,
-    algebraMap_mul_affineBlowupToValuation_divBy S ha0 hdvd hx]
+  refine ⟨a, hs ▸ subset_span (Finset.mem_filter.mp hat).1, (Finset.mem_filter.mp hat).2, ?_⟩
+  have hle : I ≤ (span {φ a}).comap φ := by
+    rw [← hs, span_le]
+    intro y hy
+    change φ y ∈ span {φ a}
+    rw [mem_span_singleton]
+    by_cases hy0 : φ y = 0
+    · simp [hy0]
+    · exact hadvd y (Finset.mem_filter.mpr ⟨hy, hy0⟩)
+  exact fun x hx ↦ mem_span_singleton.mp (hle hx)
 
 end ValuationRing
 
@@ -178,14 +142,12 @@ theorem exists_eq_toSubring_of_blowup_chain (V : ValuationSubring K) [IsDiscrete
     ∃ n, R n = V.toSubring := by
   have hsup := iSup_eq_toSubring_of_blowup_chain V R hmono hle hfrac hlocal hstep
   obtain ⟨s, hsV, hsB⟩ := hfg
-  have hmem (g : K) (hg : g ∈ s) : ∃ n, g ∈ R n :=
-    (Subring.mem_iSup_of_directed hmono.directed_le).mp (hsup ▸ hsV hg)
-  choose idx hidx using hmem
-  let N : ℕ := s.attach.sup fun g ↦ idx g.val g.property
+  obtain ⟨N, hN⟩ := Subring.exists_forall_mem_of_directed hmono.directed_le
+    (fun g : ↥s ↦ ⟨g.val, hsup.symm ▸ hsV g.property⟩)
   have hBR : B ≤ R N := hsB.trans <| Subring.closure_le.mpr <| by
     rintro x (hx | hx)
     · exact hmono (Nat.zero_le N) hx
-    · exact hmono (Finset.le_sup (Finset.mem_attach s ⟨x, hx⟩)) (hidx x hx)
+    · exact hN ⟨x, hx⟩
   exact ⟨N, le_antisymm (hle N) fun x hx ↦
     let ⟨b, hb, t, ht, ht_unit, hbt⟩ := hloc x hx
     hbt ▸ div_eq_mul_inv b t ▸ (R N).mul_mem (hBR hb) (hlocal N t (hBR ht) ht_unit)⟩
