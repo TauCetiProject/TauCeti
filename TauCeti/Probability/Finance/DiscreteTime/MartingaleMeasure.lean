@@ -130,7 +130,7 @@ theorem convex_equivMartingaleMeasures : Convex ℝ≥0 (equivMartingaleMeasures
 /-- On a finite sample space, if the prices stopped at the horizon `T` are a martingale, then
 for adapted holdings `H` the coordinatewise elementary integrals up to `T` against the stopped
 prices sum to a martingale. Up to `T` this process is the gains process
-(`TauCeti.Finance.gains_eq_sum_simpleGains`). -/
+(`TauCeti.Finance.gains_eq_sum_simpleGains_stopped`). -/
 theorem martingale_sum_simpleGains [Finite Ω] [SigmaFiniteFiltration Q ℱ]
     (hX : Martingale (fun t ↦ X (min t T)) ℱ Q) {H : ℕ → Ω → Fin d → ℝ}
     (hH : StronglyAdapted ℱ H) :
@@ -151,9 +151,7 @@ theorem condExp_gains_of_martingale [Finite Ω] [SigmaFiniteFiltration Q ℱ]
     (hX : Martingale (fun t ↦ X (min t T)) ℱ Q) {H : ℕ → Ω → Fin d → ℝ}
     (hH : StronglyAdapted ℱ H) {t : ℕ} (ht : t ≤ T) :
     Q[gains X H T | ℱ t] =ᵐ[Q] gains X H t := by
-  rw [gains_eq_gains_stopped X H le_rfl, gains_eq_gains_stopped X H ht,
-    gains_eq_sum_simpleGains _ _ le_rfl, gains_eq_sum_simpleGains _ _ ht, ← Finset.sum_apply,
-    ← Finset.sum_apply]
+  rw [gains_eq_sum_simpleGains_stopped X H le_rfl, gains_eq_sum_simpleGains_stopped X H ht]
   exact (martingale_sum_simpleGains hX hH).condExp_ae_eq ht
 
 /-- **Pricing attainable claims.** On a finite sample space, let `Q` be a martingale measure and
@@ -170,8 +168,7 @@ theorem integral_eq_and_condExp_eq_of_attainable [Finite Ω]
   have hfQ : f =ᵐ[Q] (fun _ ↦ a) + gains X H T :=
     (absolutelyContinuous_of_mem_martingaleMeasures hQ).ae_le hf
   have hG : Integrable (gains X H T) Q := by
-    rw [gains_eq_gains_stopped X H le_rfl, gains_eq_sum_simpleGains _ _ le_rfl,
-      ← Finset.sum_apply]
+    rw [gains_eq_sum_simpleGains_stopped X H le_rfl]
     exact (martingale_sum_simpleGains hX hH).integrable T
   have hcond : ∀ t ≤ T, Q[f | ℱ t] =ᵐ[Q] fun ω ↦ a + gains X H t ω := fun t ht ↦ by
     filter_upwards [condExp_congr_ae (m := ℱ t) hfQ, condExp_add (integrable_const a) hG (ℱ t),

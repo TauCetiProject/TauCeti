@@ -149,6 +149,12 @@ theorem gains_eq_sum_simpleGains (X H : ℕ → Ω → Fin d → ℝ) {t n : ℕ
       le_rfl _ ω).trans (simpleGains_apply_eq_sum (τ := id) (a := fun s ω ↦ H s ω i)
         (monotone_id.monotoneOn _) htn (fun s ω ↦ X s ω i) ω).symm
 
+/-- Up to `T`, gains equal the sum of the coordinatewise elementary integrals against
+the stopped prices, evaluated at `t`. -/
+theorem gains_eq_sum_simpleGains_stopped (X H : ℕ → Ω → Fin d → ℝ) {t T : ℕ} (ht : t ≤ T) :
+    gains X H t = (∑ i, simpleGains id T (fun s ω ↦ H s ω i) (fun s ω ↦ X (min s T) ω i)) t := by
+  rw [gains_eq_gains_stopped X H ht, gains_eq_sum_simpleGains _ _ ht, Finset.sum_apply]
+
 section Measurability
 
 variable {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℕ mΩ}
