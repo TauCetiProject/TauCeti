@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Burkholder.Envelope
-import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
+import TauCeti.Probability.Martingale.PaleyWalsh.Contraction
 import TauCeti.Probability.Martingale.Burkholder.PaleyWalsh
 import TauCeti.Probability.Martingale.PaleyWalsh.FiniteFiltration
 import TauCeti.Probability.Martingale.PaleyWalsh.InitialValue
@@ -88,38 +88,12 @@ theorem CubeBound.eLpNorm_cube_predictable_le (hC : CubeBound 𝕜 E p C)
     (ha : ∀ k < n, ∀ e, ‖a k e‖ ≤ 1) :
     eLpNorm (paleyWalshCube 0 (fun k e ↦ a k e • v k e) n) p (uniformOn Set.univ) ≤
       C * eLpNorm (paleyWalshCube 0 v n) p (uniformOn Set.univ) := by
-  classical
-  let f (i : Σ k : Fin n, (Fin k → Bool)) : (Fin n → Bool) → E :=
-    fun ω ↦ if bitPrefix (finiteWordBits n) i.1 ω = i.2 then
-      paleyWalshIncrement (finiteWordBits n) v i.1 ω else 0
-  -- Index phase contraction by tree nodes, so different parents have independent coefficients.
-  have heq (b : (k : ℕ) → (Fin k → Bool) → 𝕜) :
-      paleyWalshCube 0 (fun k e ↦ b k e • v k e) n =
-        ∑ i : (Σ k : Fin n, (Fin k → Bool)), b i.1 i.2 • f i := by
-    ext ω
-    rw [← paleyWalshProcess_finiteWordBits]
-    simp only [paleyWalshProcess_apply, Int.toNat_natCast, zero_add,
-      ← Fin.sum_univ_eq_sum_range, Fintype.sum_sigma, Finset.sum_apply, Pi.smul_apply, f]
-    apply Finset.sum_congr rfl
-    intro k _
-    simp only [smul_ite, smul_zero]
-    rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_univ _)]
-    simp only [paleyWalshIncrement_apply]
-    split <;> simp [smul_neg]
-  rw [heq]
-  refine (eLpNorm_sum_const_smul_le_of_forall_norm_eq_one hp
-    (f := f) (s := Finset.univ) (fun _ _ ↦ MemLp.of_discrete) (t := 1) ?_
-    (fun i _ ↦ ha i.1 i.1.isLt i.2)).trans_eq (one_mul _)
-  intro ε hε
-  let c (k : ℕ) (e : Fin k → Bool) : 𝕜 :=
-    if hk : k < n then ε ⟨⟨k, hk⟩, e⟩ else 1
-  have hc : ∀ k < n, ∀ e, ‖c k e‖ = 1 := by
-    intro k hk e
-    simp only [c, dite_eq_left hk]
-    exact hε _
-  have h := hC.eLpNorm_cube_predictable_phase_le hptop n v c hc
-  rw [heq] at h
-  simpa only [c, dite_eq_left, Fin.is_lt] using h
+  rw [← paleyWalshProcess_finiteWordBits, ← paleyWalshProcess_finiteWordBits]
+  exact eLpNorm_paleyWalshProcess_le_of_forall_norm_eq_one (fun _ ↦ id) hp v n
+    (fun _ _ ↦ .of_discrete)
+    (fun c hc ↦ by
+      simpa only [paleyWalshProcess_finiteWordBits, id_eq] using
+        hC.eLpNorm_cube_predictable_phase_le hptop n v c (fun k _ e ↦ hc k e)) ha
 
 /-- Predictable contractive cube tests characterize the same admissible constants as
 deterministic phase tests, for every finite exponent at least one. -/
@@ -167,30 +141,15 @@ theorem CubeBound.eLpNorm_cube_predictable_with_initial_le (hC : CubeBound 𝕜 
     cases k with
     | zero => exact ha₀
     | succ k => exact ha k (by omega) _
-  have hsym : paleyWalshSymmetrizedAmplitudes (a₀ • x) (fun k e ↦ a k e • v k e) =
-      fun k e ↦ b k e • paleyWalshSymmetrizedAmplitudes x v k e := by
-    funext k e
-    cases k <;> simp only [paleyWalshSymmetrizedAmplitudes_zero,
-      paleyWalshSymmetrizedAmplitudes_succ, b]
-    split <;> simp [smul_neg]
-  have hlaw : IdentDistrib (bitPrefix (fun k ↦ r (k + 1)) n) (bitPrefix r n) μ μ :=
-    ⟨(measurable_bitPrefix (fun i ↦ hr (i + 1))).aemeasurable,
-      (measurable_bitPrefix (fun i ↦ hr i)).aemeasurable, by
-        rw [map_bitPrefix_eq_uniformOn (fun k ↦ hr (k + 1))
-          (hind.precomp Nat.succ_injective) (fun k ↦ hfair (k + 1)),
-          map_bitPrefix_eq_uniformOn hr hind hfair]⟩
   have htest := hC.eLpNorm_paleyWalshProcess_predictable_le hp hptop (n + 1)
     (paleyWalshSymmetrizedAmplitudes x v) b hb
     (measurable_bitPrefix (fun i ↦ hr i)).aemeasurable
     (map_bitPrefix_eq_uniformOn hr hind hfair (n + 1))
-  rw [← hsym, Nat.cast_add_one,
-    eLpNorm_paleyWalshProcess_symmetrized _ _ n p
-      (measurable_bitPrefix (fun i ↦ hr i)).aemeasurable hlaw,
-    eLpNorm_paleyWalshProcess_symmetrized _ _ n p
-      (measurable_bitPrefix (fun i ↦ hr i)).aemeasurable hlaw,
-    eLpNorm_paleyWalshProcess_eq_cube_of_independent hr hind hfair,
-    eLpNorm_paleyWalshProcess_eq_cube_of_independent hr hind hfair] at htest
-  exact htest
+  have h := (paleyWalshProcess_transform_bound_symmetrized_iff x v n p C a₀ a
+    (measurable_bitPrefix (fun i ↦ hr i)).aemeasurable
+    (identDistrib_bitPrefix_shift hr hind hfair n)).mp htest
+  rwa [eLpNorm_paleyWalshProcess_eq_cube_of_independent hr hind hfair,
+    eLpNorm_paleyWalshProcess_eq_cube_of_independent hr hind hfair] at h
 
 /-- Including the initial value and allowing predictable contractions leaves the admissible
 cube constants unchanged. -/

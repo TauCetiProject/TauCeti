@@ -121,12 +121,16 @@ theorem eLpNorm_paleyWalshProcess_symmetrized [SeminormedAddCommGroup E]
     _ = _ := eLpNorm_paleyWalshProcess_eq_of_identDistrib_bitPrefix x v n p (by simpa using hlaw)
 
 /-- Absorbing the initial value commutes with applying scalar coefficients, with the
-initial coefficient occupying the new first position. -/
+initial coefficient occupying the new first position. Later predictable coefficients
+use the tail bits, so they ignore the inserted first sign. -/
 theorem paleyWalshSymmetrizedAmplitudes_smul {𝕂 F : Type*} [AddGroup F]
     [DistribSMul 𝕂 F] (x : F)
-    (v : (n : ℕ) → (Fin n → Bool) → F) (c : ℕ → 𝕂) :
-    paleyWalshSymmetrizedAmplitudes (c 0 • x) (fun k e ↦ c (k + 1) • v k e) =
-      fun k e ↦ c k • paleyWalshSymmetrizedAmplitudes x v k e := by
+    (v : (n : ℕ) → (Fin n → Bool) → F) (c₀ : 𝕂)
+    (c : (k : ℕ) → (Fin k → Bool) → 𝕂) :
+    paleyWalshSymmetrizedAmplitudes (c₀ • x) (fun k e ↦ c k e • v k e) =
+      fun k e ↦ (match k, e with
+        | 0, _ => c₀
+        | k + 1, e => c k (Fin.tail e)) • paleyWalshSymmetrizedAmplitudes x v k e := by
   funext k e
   cases k <;> simp only [paleyWalshSymmetrizedAmplitudes_zero,
     paleyWalshSymmetrizedAmplitudes_succ]
@@ -135,6 +139,28 @@ theorem paleyWalshSymmetrizedAmplitudes_smul {𝕂 F : Type*} [AddGroup F]
 section Scalar
 
 variable [SeminormedAddCommGroup E] {𝕂 : Type*} [DistribSMul 𝕂 E]
+
+/-- The transform estimate on a symmetrized zero-start path is exactly the estimate
+including the original initial value. Later coefficients may depend on the preceding bits
+but ignore the inserted first sign. Only the tested finite prefix laws are needed, and the
+original path may live on a different measure space. -/
+theorem paleyWalshProcess_transform_bound_symmetrized_iff
+    {Ω' : Type*} [MeasurableSpace Ω'] {ν : Measure Ω'} {s : ℕ → Ω' → Bool}
+    (x : E) (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) (p C : ℝ≥0∞)
+    (c₀ : 𝕂) (c : (k : ℕ) → (Fin k → Bool) → 𝕂)
+    (hr : AEMeasurable (bitPrefix r (n + 1)) μ)
+    (hlaw : IdentDistrib (bitPrefix (fun k ↦ r (k + 1)) n) (bitPrefix s n) μ ν) :
+    (eLpNorm (paleyWalshProcess r 0 (fun k e ↦ (match k, e with
+        | 0, _ => c₀
+        | k + 1, e => c k (Fin.tail e)) •
+          paleyWalshSymmetrizedAmplitudes x v k e) (n + 1 : ℕ)) p μ ≤
+      C * eLpNorm (paleyWalshProcess r 0 (paleyWalshSymmetrizedAmplitudes x v)
+        (n + 1 : ℕ)) p μ) ↔
+    (eLpNorm (paleyWalshProcess s (c₀ • x) (fun k e ↦ c k e • v k e) n) p ν ≤
+      C * eLpNorm (paleyWalshProcess s x v n) p ν) := by
+  rw [← paleyWalshSymmetrizedAmplitudes_smul, Nat.cast_add_one,
+    eLpNorm_paleyWalshProcess_symmetrized _ _ n p hr hlaw,
+    eLpNorm_paleyWalshProcess_symmetrized _ _ n p hr hlaw]
 
 /-- If finite prefix laws are shift-invariant, the transformed terminal Lᵖ seminorm is at
 most `C` times the untransformed terminal Lᵖ seminorm for all zero-start Paley–Walsh paths
@@ -158,12 +184,12 @@ theorem paleyWalshProcess_transform_bound_zero_start_iff_with_initial_value
   constructor
   · intro h n x v c hc
     have htest := h (n + 1) (paleyWalshSymmetrizedAmplitudes x v) c hc
-    rw [Nat.cast_add_one, ← paleyWalshSymmetrizedAmplitudes_smul,
-      eLpNorm_paleyWalshProcess_symmetrized _ _ n p
-        (hlaw (n + 1)).aemeasurable_snd (hlaw n),
-      eLpNorm_paleyWalshProcess_symmetrized _ _ n p
-        (hlaw (n + 1)).aemeasurable_snd (hlaw n)] at htest
-    exact htest
+    apply (paleyWalshProcess_transform_bound_symmetrized_iff x v n p C
+      (c 0) (fun k _ ↦ c (k + 1)) (hlaw (n + 1)).aemeasurable_snd (hlaw n)).mp
+    convert htest using 1
+    congr 2
+    funext k e
+    cases k <;> rfl
   · intro h n v c hc
     have htest := h n 0 v (fun k ↦ c (k - 1)) (fun k ↦ hc (k - 1))
     simpa using htest
