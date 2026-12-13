@@ -50,12 +50,15 @@ variable {R n : Type*} [CommRing R] [DecidableEq n]
 def sylvesterOpMatrix (Y X : Matrix n n R) : Matrix (n × n) (n × n) R :=
   Y ⊗ₖ 1 - 1 ⊗ₖ Xᵀ
 
+/-- Mapping entries by a ring homomorphism commutes with forming `sylvesterOpMatrix`. -/
 @[simp] theorem sylvesterOpMatrix_map {S : Type*} [CommRing S] (f : R →+* S) (Y X : Matrix n n R) :
     (sylvesterOpMatrix Y X).map f = sylvesterOpMatrix (Y.map f) (X.map f) := by
   ext ⟨i, j⟩ ⟨k, l⟩; simp [sylvesterOpMatrix, Matrix.one_apply, apply_ite f]
 
 variable [Fintype n]
 
+/-- `sylvesterOpMatrix Y X` acts on the vectorized transpose `vec Aᵀ` as the Sylvester operator
+`A ↦ Y * A - A * X`. -/
 theorem sylvesterOpMatrix_mulVec (Y X A : Matrix n n R) :
     sylvesterOpMatrix Y X *ᵥ vec Aᵀ = vec (Y * A - A * X)ᵀ := by
   rw [sylvesterOpMatrix, sub_mulVec, kronecker_mulVec_vec, kronecker_mulVec_vec]
@@ -68,10 +71,12 @@ def sylvesterDet (Y X : Matrix n n R) : R := (sylvesterOpMatrix Y X).det
 def sylvesterAdj (Y X : Matrix n n R) : Matrix n n R :=
   of (Function.curry (cramer (sylvesterOpMatrix Y X) (Function.uncurry (1 : Matrix n n R))))
 
+/-- Ring homomorphisms commute with `sylvesterDet`. -/
 @[simp] theorem map_sylvesterDet {S : Type*} [CommRing S] (f : R →+* S) (Y X : Matrix n n R) :
     f (sylvesterDet Y X) = sylvesterDet (Y.map f) (X.map f) := by
   simp only [sylvesterDet, RingHom.map_det, RingHom.mapMatrix_apply, sylvesterOpMatrix_map]
 
+/-- Ring homomorphisms commute with `sylvesterAdj`. -/
 @[simp] theorem sylvesterAdj_map {S : Type*} [CommRing S] (f : R →+* S) (Y X : Matrix n n R) :
     (sylvesterAdj Y X).map f = sylvesterAdj (Y.map f) (X.map f) := by
   ext i j
@@ -110,6 +115,8 @@ theorem isUnit_sylvesterDet_of_isCoprime {X Y : Matrix n n R}
   (isUnit_sylvesterDet_iff_isUnit_mulLeft_sub_mulRight Y X).2
     (isUnit_mulLeft_sub_mulRight_of_isCoprime h)
 
+/-- Swapping the two arguments of `sylvesterDet` multiplies the determinant by
+`(-1) ^ Fintype.card (n × n)`. -/
 theorem sylvesterDet_eq_neg_one_pow_mul (X Y : Matrix n n R) :
     sylvesterDet X Y = (-1) ^ Fintype.card (n × n) * sylvesterDet Y X := by
   have hmat : sylvesterOpMatrix X Y =
@@ -129,6 +136,7 @@ When `sylvesterDet Y X ≠ 0`, it uniquely solves `Y * Λ - Λ * X = 1` (`sylves
 noncomputable def sylvesterSol (Y X : Matrix n n K) : Matrix n n K :=
   (sylvesterDet Y X)⁻¹ • sylvesterAdj Y X
 
+/-- Unfolding lemma for `sylvesterSol`. -/
 theorem sylvesterSol_def (Y X : Matrix n n K) :
     sylvesterSol Y X = (sylvesterDet Y X)⁻¹ • sylvesterAdj Y X := by rfl
 
@@ -148,17 +156,25 @@ theorem sylvesterSol_eq_of_mul_sub_mul_eq {Y X Λ : Matrix n n K} (h : sylvester
 `det (sylvesterAdj Y X) ≠ 0`. -/
 def CanSwap (X Y : Matrix n n K) : Prop := sylvesterDet Y X ≠ 0 ∧ (sylvesterAdj Y X).det ≠ 0
 
+/-- Unfolding characterization of `CanSwap X Y`. -/
 theorem canSwap_iff (X Y : Matrix n n K) :
     CanSwap X Y ↔ sylvesterDet Y X ≠ 0 ∧ (sylvesterAdj Y X).det ≠ 0 := Iff.rfl
 
+/-- Under `CanSwap X Y`, the Sylvester determinant `sylvesterDet Y X` is nonzero. -/
 theorem CanSwap.sylvesterDet_ne_zero {X Y : Matrix n n K} (h : CanSwap X Y) :
     sylvesterDet Y X ≠ 0 := h.1
+
+/-- Under `CanSwap X Y`, the adjugate solution `sylvesterAdj Y X` has nonzero determinant. -/
 theorem CanSwap.det_sylvesterAdj_ne_zero {X Y : Matrix n n K} (h : CanSwap X Y) :
     (sylvesterAdj Y X).det ≠ 0 := h.2
+
+/-- Under `CanSwap X Y`, the Sylvester solution `sylvesterSol Y X` has nonzero determinant. -/
 theorem CanSwap.det_sylvesterSol_ne_zero {X Y : Matrix n n K} (h : CanSwap X Y) :
     (sylvesterSol Y X).det ≠ 0 := by
   rw [sylvesterSol, det_smul]; exact mul_ne_zero (pow_ne_zero _ (inv_ne_zero h.1)) h.2
 
+/-- `CanSwap X Y` holds if and only if both `sylvesterDet Y X` and `(sylvesterSol Y X).det` are
+nonzero. -/
 theorem canSwap_iff_det_sylvesterSol_ne_zero (X Y : Matrix n n K) :
     CanSwap X Y ↔ sylvesterDet Y X ≠ 0 ∧ (sylvesterSol Y X).det ≠ 0 :=
   and_congr_right fun h ↦ by
@@ -174,6 +190,7 @@ theorem inv_sylvesterSol (Y X : Matrix n n K) :
 noncomputable def factorSwap (X Y : Matrix n n K) : Matrix n n K × Matrix n n K :=
   (X + (sylvesterSol Y X)⁻¹, Y - (sylvesterSol Y X)⁻¹)
 
+/-- Unfolding lemma for `factorSwap`. -/
 theorem factorSwap_def (X Y : Matrix n n K) :
     factorSwap X Y = (X + (sylvesterSol Y X)⁻¹, Y - (sylvesterSol Y X)⁻¹) := by rfl
 

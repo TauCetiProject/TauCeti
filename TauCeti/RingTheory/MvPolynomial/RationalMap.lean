@@ -9,22 +9,23 @@ public import TauCeti.RingTheory.MvPolynomial.HomogenizeEquiv
 public import TauCeti.RingTheory.MvPolynomial.ZariskiClosure
 
 /-!
-# Affine rational maps represented by polynomials with a common denominator
+# Polynomial presentations of affine rational maps with a common denominator
 
-An affine rational map from `σ → R` to `τ → R` is presented by a denominator
-`denom : MvPolynomial σ R` and numerators `num : τ → MvPolynomial σ R`. Over a field `K`,
-`AffineRationalMap.dom` is the basic Zariski-open locus where `denom ≠ 0`, whose complement is
-Zariski-closed (`AffineRationalMap.isClosed_compl_dom`). Composition uses homogenized
-substitution via `MvPolynomial.homogenizeEquiv` and scales by `f.denom` so
+A polynomial presentation `TauCeti.RationalMapPresentation σ τ R` of an affine rational map from
+`σ → R` to `τ → R` consists of a common denominator `denom : MvPolynomial σ R` and numerators
+`num : τ → MvPolynomial σ R`. Over a field `K`, `RationalMapPresentation.dom` is the basic
+Zariski-open locus where `denom ≠ 0`, whose complement is Zariski-closed
+(`RationalMapPresentation.isClosed_compl_dom`). Composition uses homogenized substitution via
+`MvPolynomial.homogenizeEquiv` and scales by `f.denom` so that
 `(g.comp f).dom = {x ∈ f.dom | f.eval x ∈ g.dom}`.
 
 ## Main definitions
 
-* `TauCeti.AffineRationalMap`: rational map `σ → τ` with common polynomial denominator.
-* `TauCeti.AffineRationalMap.dom`, `TauCeti.AffineRationalMap.eval`: domain and evaluation
-  over a field.
-* `TauCeti.AffineRationalMap.id`, `TauCeti.AffineRationalMap.comp`: identity and composition
-  over a commutative semiring.
+* `TauCeti.RationalMapPresentation`: polynomial presentation `σ → τ` with common denominator.
+* `TauCeti.RationalMapPresentation.dom`, `TauCeti.RationalMapPresentation.eval`: domain and
+  evaluation over a field.
+* `TauCeti.RationalMapPresentation.id`, `TauCeti.RationalMapPresentation.comp`: identity and
+  composition over a commutative semiring.
 -/
 
 public section
@@ -36,48 +37,64 @@ open MvPolynomial
 /-- A presentation of a rational map from `σ`-tuples to `τ`-tuples by a single polynomial
 denominator `denom` and numerator polynomials `num`. -/
 @[ext]
-structure AffineRationalMap (σ τ R : Type*) [CommSemiring R] where
+structure RationalMapPresentation (σ τ R : Type*) [CommSemiring R] where
   /-- Common denominator polynomial. -/
   denom : MvPolynomial σ R
   /-- Numerator polynomial for each target coordinate. -/
   num : τ → MvPolynomial σ R
 
-namespace AffineRationalMap
+namespace RationalMapPresentation
 
 section Field
 
 variable {σ τ K : Type*} [Field K]
 
 /-- The basic Zariski-open domain where the common denominator does not vanish. -/
-def dom (f : AffineRationalMap σ τ K) : Set (σ → K) :=
+def dom (f : RationalMapPresentation σ τ K) : Set (σ → K) :=
   {x | MvPolynomial.eval x f.denom ≠ 0}
 
-theorem mem_dom_iff (f : AffineRationalMap σ τ K) (x : σ → K) :
+/-- A point belongs to `f.dom` if and only if `f.denom` does not vanish at that point. -/
+theorem mem_dom_iff (f : RationalMapPresentation σ τ K) (x : σ → K) :
     x ∈ f.dom ↔ MvPolynomial.eval x f.denom ≠ 0 := Iff.rfl
-theorem compl_dom_eq_zeroLocus (f : AffineRationalMap σ τ K) :
+
+/-- The complement of `f.dom` is the zero locus of `Ideal.span {f.denom}`. -/
+theorem compl_dom_eq_zeroLocus (f : RationalMapPresentation σ τ K) :
     f.domᶜ = MvPolynomial.zeroLocus K (Ideal.span {f.denom}) := by
   ext x; simp [mem_dom_iff, MvPolynomial.zeroLocus_span, MvPolynomial.aeval_def]
-theorem isClosed_compl_dom (f : AffineRationalMap σ τ K) :
+
+/-- The complement of `f.dom` is Zariski-closed. -/
+theorem isClosed_compl_dom (f : RationalMapPresentation σ τ K) :
     (MvPolynomial.zariskiClosure K).IsClosed f.domᶜ := by
   rw [compl_dom_eq_zeroLocus]; exact MvPolynomial.zariskiClosure_isClosed_zeroLocus _
-/-- Evaluate an affine rational map at a point `x` as `x ↦ (num t)(x) / denom(x)`. -/
-noncomputable def eval (f : AffineRationalMap σ τ K) (x : σ → K) : τ → K :=
+
+/-- Evaluate a rational map presentation at a point `x` as `t ↦ (num t)(x) / denom(x)`. -/
+noncomputable def eval (f : RationalMapPresentation σ τ K) (x : σ → K) : τ → K :=
   fun t ↦ MvPolynomial.eval x (f.num t) / MvPolynomial.eval x f.denom
-@[simp] theorem eval_apply (f : AffineRationalMap σ τ K) (x : σ → K) (t : τ) :
+
+/-- Coordinatewise evaluation formula for `RationalMapPresentation.eval`. -/
+@[simp] theorem eval_apply (f : RationalMapPresentation σ τ K) (x : σ → K) (t : τ) :
     f.eval x t = MvPolynomial.eval x (f.num t) / MvPolynomial.eval x f.denom := (rfl)
+
 end Field
-/-- The identity affine rational map. -/
-noncomputable def id (σ R : Type*) [CommSemiring R] : AffineRationalMap σ σ R where
+
+/-- The identity rational map presentation. -/
+noncomputable def id (σ R : Type*) [CommSemiring R] : RationalMapPresentation σ σ R where
   denom := 1; num := MvPolynomial.X
+
+/-- The domain of the identity presentation is `Set.univ`. -/
 @[simp] theorem dom_id {σ K : Type*} [Field K] : (id σ K).dom = Set.univ := by
   ext x; simp [mem_dom_iff, id]
+
+/-- Evaluating the identity presentation at `x` returns `x`. -/
 @[simp] theorem eval_id {σ K : Type*} [Field K] (x : σ → K) : (id σ K).eval x = x := by
   ext t; simp [id]
 
-/-- Composition of affine rational maps by homogenized substitution into `g` with denominator
-`f.denom`, scaled by `f.denom` so that `x ∈ (g.comp f).dom ↔ x ∈ f.dom ∧ f.eval x ∈ g.dom`. -/
+/-- Composition of rational map presentations by homogenized substitution into `g` with
+denominator `f.denom`, scaled by `f.denom` so that
+`x ∈ (g.comp f).dom ↔ x ∈ f.dom ∧ f.eval x ∈ g.dom`. -/
 noncomputable def comp {σ τ υ R : Type*} [CommSemiring R] [Fintype υ]
-    (g : AffineRationalMap τ υ R) (f : AffineRationalMap σ τ R) : AffineRationalMap σ υ R :=
+    (g : RationalMapPresentation τ υ R) (f : RationalMapPresentation σ τ R) :
+    RationalMapPresentation σ υ R :=
   let N := max g.denom.totalDegree (Finset.univ.sup fun u ↦ (g.num u).totalDegree)
   let h := MvPolynomial.aeval (Option.elim' f.denom f.num)
   { denom := f.denom * h ((MvPolynomial.homogenizeEquiv τ R N
@@ -90,19 +107,23 @@ noncomputable def comp {σ τ υ R : Type*} [CommSemiring R] [Fintype υ]
 
 /-- Composing on the right with the identity preserves the polynomial presentation. -/
 @[simp] theorem comp_id {σ τ R : Type*} [CommSemiring R] [Fintype τ]
-    (g : AffineRationalMap σ τ R) : g.comp (id σ R) = g := by
+    (g : RationalMapPresentation σ τ R) : g.comp (id σ R) = g := by
   ext <;> simp [comp, id]
 
+/-- The domain of the composite `g.comp f` is `f.dom ∩ f.eval ⁻¹' g.dom`. -/
 @[simp] theorem mem_dom_comp_iff {σ τ υ K : Type*} [Field K] [Fintype υ]
-    (g : AffineRationalMap τ υ K) (f : AffineRationalMap σ τ K) (x : σ → K) :
+    (g : RationalMapPresentation τ υ K) (f : RationalMapPresentation σ τ K) (x : σ → K) :
     x ∈ (g.comp f).dom ↔ x ∈ f.dom ∧ f.eval x ∈ g.dom := by
   dsimp [comp]; rw [mem_dom_iff, map_mul, mul_ne_zero_iff]
   refine and_congr_right fun hx ↦ ?_
+  have hfun : (fun t ↦ MvPolynomial.eval x (f.num t) / MvPolynomial.eval x f.denom) = f.eval x :=
+    funext fun t ↦ (f.eval_apply x t).symm
   rw [eval_aeval_homogenizeEquiv _ _ _ hx, mul_ne_zero_iff,
-    and_iff_right (pow_ne_zero _ hx), mem_dom_iff]; rfl
+    and_iff_right (pow_ne_zero _ hx), hfun, mem_dom_iff]
 
+/-- On the domain of `g.comp f`, evaluating the composite equals `g.eval (f.eval x)`. -/
 theorem eval_comp {σ τ υ K : Type*} [Field K] [Fintype υ]
-    (g : AffineRationalMap τ υ K) (f : AffineRationalMap σ τ K) {x : σ → K}
+    (g : RationalMapPresentation τ υ K) (f : RationalMapPresentation σ τ K) {x : σ → K}
     (hx : x ∈ (g.comp f).dom) : (g.comp f).eval x = g.eval (f.eval x) := by
   obtain ⟨hxf, hxg⟩ := (mem_dom_comp_iff g f x).1 hx; ext u; dsimp [comp, eval]
   rw [map_mul, map_mul, eval_aeval_homogenizeEquiv _ _ _ hxf,
@@ -113,6 +134,6 @@ theorem eval_comp {σ τ υ K : Type*} [Field K] [Fintype υ]
   rw [mem_dom_iff] at hxf hxg
   field_simp [hxf, hpow, hxg]
 
-end AffineRationalMap
+end RationalMapPresentation
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.FreeMonoid.Basic
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Data.Fin.Rev
 public import Mathlib.Data.Finset.Sort
@@ -13,6 +14,8 @@ public import Mathlib.GroupTheory.Perm.Fin
 public import TauCeti.GroupTheory.Perm.Basic
 public import Mathlib.GroupTheory.Perm.List
 public import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Algebra.Group.Submonoid.Membership
+import Mathlib.GroupTheory.Perm.Sign
 import Mathlib.Tactic
 import Mathlib.Data.Fintype.Fin
 import TauCeti.Data.Fin.Basic
@@ -58,6 +61,10 @@ This file supplements Mathlib's `Mathlib.GroupTheory.Perm.Fin`.
   of `finRotate (n + 1)` followed by a permutation fixing `0`; `Equiv.Perm.sign_finRotatePowEquiv`
   gives its sign.
 * `Fin.revPerm_mul_self`: reversing indices twice via `Fin.revPerm` is the identity.
+* `Equiv.Perm.swap_castSucc_succ_injective`: distinct indices give distinct adjacent
+  transpositions.
+* `Equiv.Perm.exists_freeMonoid_lift_swap_castSucc_succ_eq`: every permutation of `Fin (m + 1)`
+  is a product of adjacent transpositions along a `FreeMonoid (Fin m)` word.
 -/
 
 public section
@@ -512,6 +519,33 @@ theorem exists_le_and_le_apply {m : ℕ} (σ : Perm (Fin m)) (r : Fin m) :
         rw [← heq] at hr
         simp [t] at hr⟩)
   exact not_lt_of_ge hle hlt
+
+/-- Distinct indices `k : Fin m` yield distinct adjacent transpositions
+`Equiv.swap k.castSucc k.succ`. -/
+theorem swap_castSucc_succ_injective {m : ℕ} :
+    Function.Injective (fun k : Fin m ↦ Equiv.swap k.castSucc k.succ) := by
+  have not_lt (i j : Fin m) (h : Equiv.swap i.castSucc i.succ = Equiv.swap j.castSucc j.succ) :
+      ¬ i < j := by
+    intro hij
+    have h₁ : i.castSucc ≠ j.castSucc := (Fin.castSucc_injective _).ne hij.ne
+    have h₂ : i.castSucc ≠ j.succ := by
+      intro he
+      have := congrArg Fin.val he
+      simp only [Fin.val_castSucc, Fin.val_succ] at this
+      omega
+    have happ := DFunLike.congr_fun h i.castSucc
+    rw [Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne h₁ h₂] at happ
+    exact Fin.castSucc_lt_succ.ne happ.symm
+  intro i j h
+  exact le_antisymm (le_of_not_gt (not_lt j i h.symm)) (le_of_not_gt (not_lt i j h))
+
+/-- Every permutation of `Fin (m + 1)` is a product of adjacent transpositions along a
+`FreeMonoid (Fin m)` word. -/
+theorem exists_freeMonoid_lift_swap_castSucc_succ_eq {m : ℕ} (σ : Perm (Fin (m + 1))) :
+    ∃ w : FreeMonoid (Fin m), FreeMonoid.lift (fun k : Fin m ↦ Equiv.swap k.castSucc k.succ) w =
+      σ := by
+  simpa only [← MonoidHom.mem_mrange, FreeMonoid.mrange_lift,
+    Equiv.Perm.mclosure_swap_castSucc_succ] using Submonoid.mem_top σ
 
 end Equiv.Perm
 
