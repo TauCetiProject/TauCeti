@@ -60,8 +60,8 @@ of convergence and uniform domination on compact concentric subdiscs.
 * `Filter.Eventually.exists_mdifferentiableOn_constantReductionFamily`: joint holomorphy
   (`MDifferentiableOn` and `ContMDiffOn _ _ ω`) and unitness over a finite-dimensional complex
   manifold.
-* `Filter.Eventually.mdifferentiableAt_and_eventuallyEq_comp_of_comp_mul_mul_eq_mul`: naturality of
-  gauges with matching initial values under holomorphic pullback in the parameter.
+* `Filter.Eventually.eventually_mdifferentiableAt_and_eventuallyEq_comp_of_comp_mul_mul_eq_mul`:
+  naturality of gauges with matching initial values under holomorphic pullback in the parameter.
 
 ## References
 
@@ -164,27 +164,27 @@ theorem isOpen_isUnit_and_forall_isUnit_constantReductionOperator [CompleteSpace
 
 end NonresonanceLocus
 
-/-! ### Canonical parametric constant-reduction series and fiberwise uniqueness -/
+/-! ### Canonical parametric constant-reduction series -/
 
 section ParametricSeries
 
-variable {S S' A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
+variable {𝕜 S S' A : Type*} [NontriviallyNormedField 𝕜] [NormedRing A] [NormedAlgebra 𝕜 A]
 
 /-- The `n`-th Taylor coefficient (in `z` at `0`) of the normalized constant-reduction gauge for
-the family `F : ℂ × S → A` and dilation `q : ℂ`. -/
-def constantReductionFamilyCoeff (q : ℂ) (F : ℂ × S → A) (n : ℕ) (s : S) : A :=
+the family `F : 𝕜 × S → A` and dilation `q : 𝕜`. -/
+def constantReductionFamilyCoeff (q : 𝕜) (F : 𝕜 × S → A) (n : ℕ) (s : S) : A :=
   constantReductionCoeff (fun k ↦ Ring.inverse (constantReductionOperator q (F (0, s)) k))
     (fun j ↦ PowerSeries.coeff j (taylorSeries (fun z ↦ F (z, s)) 0)) n
 
 /-- The degree-zero coefficient of the parametric constant-reduction gauge is `1`. -/
 @[simp]
-theorem constantReductionFamilyCoeff_zero (q : ℂ) (F : ℂ × S → A) (s : S) :
+theorem constantReductionFamilyCoeff_zero (q : 𝕜) (F : 𝕜 × S → A) (s : S) :
     constantReductionFamilyCoeff q F 0 s = 1 :=
   constantReductionCoeff_zero _ _
 
 /-- The degree-`n + 1` coefficient of the parametric constant-reduction gauge satisfies the
 constant-reduction recurrence at each parameter `s`. -/
-theorem constantReductionFamilyCoeff_succ (q : ℂ) (F : ℂ × S → A) (n : ℕ) (s : S) :
+theorem constantReductionFamilyCoeff_succ (q : 𝕜) (F : 𝕜 × S → A) (n : ℕ) (s : S) :
     constantReductionFamilyCoeff q F (n + 1) s =
       Ring.inverse (constantReductionOperator q (F (0, s)) n)
         (∑ j ∈ range (n + 1), PowerSeries.coeff (j + 1) (taylorSeries (fun z ↦ F (z, s)) 0) *
@@ -193,7 +193,7 @@ theorem constantReductionFamilyCoeff_succ (q : ℂ) (F : ℂ × S → A) (n : �
 
 /-- Pulling back the parameter commutes with forming `constantReductionFamilyCoeff`. -/
 @[simp]
-theorem constantReductionFamilyCoeff_comp (q : ℂ) (F : ℂ × S → A) (g : S' → S) (n : ℕ)
+theorem constantReductionFamilyCoeff_comp (q : 𝕜) (F : 𝕜 × S → A) (g : S' → S) (n : ℕ)
     (s' : S') :
     constantReductionFamilyCoeff q (fun p ↦ F (p.1, g p.2)) n s' =
       constantReductionFamilyCoeff q F n (g s') :=
@@ -201,18 +201,18 @@ theorem constantReductionFamilyCoeff_comp (q : ℂ) (F : ℂ × S → A) (g : S'
 
 /-- If two families agree near `(0, s)` in the `z`-variable, their gauge coefficients at `s`
 agree. -/
-theorem constantReductionFamilyCoeff_congr (q : ℂ) {F G : ℂ × S → A} {s : S}
+theorem constantReductionFamilyCoeff_congr (q : 𝕜) {F G : 𝕜 × S → A} {s : S}
     (h : (fun z ↦ F (z, s)) =ᶠ[𝓝 0] fun z ↦ G (z, s)) (n : ℕ) :
     constantReductionFamilyCoeff q F n s = constantReductionFamilyCoeff q G n s := by
   simp only [constantReductionFamilyCoeff, h.self_of_nhds, taylorSeries_congr h]
 
-/-- The canonical normalized constant-reduction gauge family attached to `F : ℂ × S → A` and
-dilation `q : ℂ`, evaluated via `FormalMultilinearSeries.sum` of its coefficient series. -/
-def constantReductionFamily (q : ℂ) (F : ℂ × S → A) (p : ℂ × S) : A :=
-  (mkPiRingSeries ℂ (fun n ↦ constantReductionFamilyCoeff q F n p.2)).sum p.1
+/-- The canonical normalized constant-reduction gauge family attached to `F : 𝕜 × S → A` and
+dilation `q : 𝕜`, evaluated via `FormalMultilinearSeries.sum` of its coefficient series. -/
+def constantReductionFamily (q : 𝕜) (F : 𝕜 × S → A) (p : 𝕜 × S) : A :=
+  (mkPiRingSeries 𝕜 (fun n ↦ constantReductionFamilyCoeff q F n p.2)).sum p.1
 
 /-- Scalar-power series expansion of `TauCeti.constantReductionFamily`. -/
-theorem constantReductionFamily_eq_tsum (q : ℂ) (F : ℂ × S → A) (p : ℂ × S) :
+theorem constantReductionFamily_eq_tsum (q : 𝕜) (F : 𝕜 × S → A) (p : 𝕜 × S) :
     constantReductionFamily q F p =
       ∑' n : ℕ, p.1 ^ n • constantReductionFamilyCoeff q F n p.2 := by
   simp only [constantReductionFamily, FormalMultilinearSeries.sum,
@@ -220,7 +220,7 @@ theorem constantReductionFamily_eq_tsum (q : ℂ) (F : ℂ × S → A) (p : ℂ 
 
 /-- At `z = 0`, the canonical constant-reduction gauge family takes the value `1`. -/
 @[simp]
-theorem constantReductionFamily_zero (q : ℂ) (F : ℂ × S → A) (s : S) :
+theorem constantReductionFamily_zero (q : 𝕜) (F : 𝕜 × S → A) (s : S) :
     constantReductionFamily q F (0, s) = 1 := by
   rw [constantReductionFamily_eq_tsum, tsum_eq_single 0]
   · simp
@@ -229,19 +229,55 @@ theorem constantReductionFamily_zero (q : ℂ) (F : ℂ × S → A) (s : S) :
 
 /-- Pulling back the parameter commutes with `constantReductionFamily`. -/
 @[simp]
-theorem constantReductionFamily_comp (q : ℂ) (F : ℂ × S → A) (g : S' → S) (p : ℂ × S') :
+theorem constantReductionFamily_comp (q : 𝕜) (F : 𝕜 × S → A) (g : S' → S) (p : 𝕜 × S') :
     constantReductionFamily q (fun x ↦ F (x.1, g x.2)) p =
       constantReductionFamily q F (p.1, g p.2) :=
   (rfl)
 
 /-- At a fixed parameter `s`, `constantReductionFamily` depends only on the germ of `F(·, s)`
 at `0`. -/
-theorem constantReductionFamily_congr (q : ℂ) {F G : ℂ × S → A} {s : S}
-    (h : (fun z ↦ F (z, s)) =ᶠ[𝓝 0] fun z ↦ G (z, s)) (z : ℂ) :
+theorem constantReductionFamily_congr (q : 𝕜) {F G : 𝕜 × S → A} {s : S}
+    (h : (fun z ↦ F (z, s)) =ᶠ[𝓝 0] fun z ↦ G (z, s)) (z : 𝕜) :
     constantReductionFamily q F (z, s) = constantReductionFamily q G (z, s) := by
   simp only [constantReductionFamily]
   congr 2 with n
   exact constantReductionFamilyCoeff_congr q h n
+
+private theorem norm_constantReductionFamilyCoeff_mul_pow_le
+    {F : 𝕜 × S → A} {U : Set S} {q : 𝕜} {R M K : ℝ}
+    (hR : 0 < R) (hM : 0 ≤ M) (hK : 0 ≤ K)
+    (ha : ∀ s ∈ U, ∀ j : ℕ, ‖PowerSeries.coeff j (taylorSeries (fun z ↦ F (z, s)) 0)‖ ≤ M / R ^ j)
+    (hB : ∀ s ∈ U, ∀ k : ℕ, ‖Ring.inverse (constantReductionOperator q (F (0, s)) k)‖ ≤ K) :
+    ∃ t : ℝ, 0 < t ∧ ∀ s ∈ U, ∀ n : ℕ,
+      ‖constantReductionFamilyCoeff q F n s‖ * t ^ n ≤ ‖(1 : A)‖ := by
+  let t : ℝ := (1 + K * M)⁻¹ * (R / 2)
+  have htpos : 0 < t :=
+    mul_pos (inv_pos.mpr (add_pos_of_pos_of_nonneg zero_lt_one (mul_nonneg hK hM))) (half_pos hR)
+  refine ⟨t, htpos, fun s hs n ↦
+    norm_constantReductionCoeff_mul_pow_le_of_sum_le _ (hB s hs) _ (half_pos hR).le
+      (fun m ↦ ?_) n⟩
+  calc
+    ∑ j ∈ range (m + 1),
+        ‖PowerSeries.coeff (j + 1) (taylorSeries (fun z ↦ F (z, s)) 0)‖ * (R / 2) ^ (j + 1)
+      ≤ ∑ j ∈ range (m + 1), (M / R ^ (j + 1)) * (R / 2) ^ (j + 1) := by
+          gcongr with j _; exact ha s hs (j + 1)
+    _ = M * ∑ j ∈ range (m + 1), (1 / 2 : ℝ) ^ (j + 1) := by
+          rw [mul_sum]
+          refine sum_congr rfl fun j _ ↦ ?_
+          have hRne : R ≠ 0 := hR.ne'
+          rw [div_pow, div_pow]
+          field_simp [hRne]
+          ring
+    _ ≤ M * 1 := mul_le_mul_of_nonneg_left (sum_half_pow_succ_le_one (m + 1)) hM
+    _ = M := mul_one M
+
+end ParametricSeries
+
+/-! ### Fiberwise uniqueness on a complex disc -/
+
+section FiberwiseUniqueness
+
+variable {S A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
 
 /-- **Fiberwise uniqueness of holomorphic constant-reduction gauges.** Two families `H, G` that
 are holomorphic in `z` on `ball 0 r`, agree at `z = 0`, and satisfy
@@ -270,35 +306,7 @@ theorem eqOn_of_differentiableOn_comp_mul_mul_eq_mul [CompleteSpace A]
   exact hHa.eqOn_of_preconnected_of_eventuallyEq hGa (convex_ball (0 : ℂ) r).isPreconnected
     h0mem hev hz
 
-private theorem norm_constantReductionFamilyCoeff_mul_pow_le
-    {F : ℂ × S → A} {U : Set S} {q : ℂ} {R M K : ℝ}
-    (hR : 0 < R) (hM : 0 ≤ M) (hK : 0 ≤ K)
-    (ha : ∀ s ∈ U, ∀ j : ℕ, ‖PowerSeries.coeff j (taylorSeries (fun z ↦ F (z, s)) 0)‖ ≤ M / R ^ j)
-    (hB : ∀ s ∈ U, ∀ k : ℕ, ‖Ring.inverse (constantReductionOperator q (F (0, s)) k)‖ ≤ K) :
-    ∃ t : ℝ, 0 < t ∧ ∀ s ∈ U, ∀ n : ℕ,
-      ‖constantReductionFamilyCoeff q F n s‖ * t ^ n ≤ ‖(1 : A)‖ := by
-  let t : ℝ := (1 + K * M)⁻¹ * (R / 2)
-  have htpos : 0 < t :=
-    mul_pos (inv_pos.mpr (add_pos_of_pos_of_nonneg zero_lt_one (mul_nonneg hK hM))) (half_pos hR)
-  refine ⟨t, htpos, fun s hs n ↦
-    norm_constantReductionCoeff_mul_pow_le_of_sum_le _ (hB s hs) _ (half_pos hR).le
-      (fun m ↦ ?_) n⟩
-  calc
-    ∑ j ∈ range (m + 1),
-        ‖PowerSeries.coeff (j + 1) (taylorSeries (fun z ↦ F (z, s)) 0)‖ * (R / 2) ^ (j + 1)
-      ≤ ∑ j ∈ range (m + 1), (M / R ^ (j + 1)) * (R / 2) ^ (j + 1) := by
-          gcongr with j _; exact ha s hs (j + 1)
-    _ = M * ∑ j ∈ range (m + 1), (1 / 2 : ℝ) ^ (j + 1) := by
-          rw [mul_sum]
-          refine sum_congr rfl fun j _ ↦ ?_
-          have hRne : R ≠ 0 := hR.ne'
-          rw [div_pow, div_pow]
-          field_simp [hRne]
-          ring
-    _ ≤ M * 1 := mul_le_mul_of_nonneg_left (sum_half_pow_succ_le_one (m + 1)) hM
-    _ = M := mul_one M
-
-end ParametricSeries
+end FiberwiseUniqueness
 
 /-! ### Parametric constant reduction on a complex normed space -/
 
@@ -419,7 +427,7 @@ private theorem constantReductionFamily_mul_eq_on_ball
         (mkPiRingSeries ℂ (constantReductionCoeff
           (fun k ↦ Ring.inverse (constantReductionOperator q (F (0, s)) k)) p.coeff)) 0 := by
       simpa only [constantReductionFamilyCoeff, hcoeff_eq] using huOn.hasFPowerSeriesAt
-    exact hp.eventually_comp_mul_mul_eq_mul_constantReductionCoeff hres huAt
+    exact hp.eventually_comp_mul_mul_eq_mul_of_constantReductionCoeff hres huAt
   have hmin : 0 < min R t := lt_min hR ht
   have hLHS : AnalyticOnNhd ℂ (fun z ↦ constantReductionFamily q F (q * z, s) * F (0, s))
       (ball 0 (min R t)) := fun z hz ↦ by
@@ -505,9 +513,7 @@ theorem _root_.AnalyticAt.exists_differentiableOn_constantReductionFamily
         constantReductionFamily q F (q * z, s) * F (0, s) =
           F (z, s) * constantReductionFamily q F (z, s)) ∧
       (∀ z ∈ ball (0 : ℂ) r, ∀ s ∈ U, IsUnit (constantReductionFamily q F (z, s))) := by
-  have hres₀ : ∀ n : ℕ, IsUnit (constantReductionOperator q (F (0, s₀)) n) := fun n ↦
-    ContinuousLinearMap.isUnit_iff_bijective.mpr <| by
-      simpa only [← constantReductionOperator_apply] using hres (n + 1) (Nat.succ_pos n)
+  have hres₀ := forall_isUnit_constantReductionOperator_iff_bijective.mpr hres
   have hF0_cont : ContinuousAt (fun s ↦ F (0, s)) s₀ := hF.curry_right.continuousAt
   obtain ⟨U₁, hU₁, K, hK⟩ :=
     exists_nhds_isUnit_norm_inverse_constantReductionOperator_le hq hF0_cont hC hres₀
@@ -644,32 +650,33 @@ theorem _root_.Filter.Eventually.exists_mdifferentiableOn_constantReductionFamil
       Set.image_id]
     dsimp only [U]
     rw [e.image_source_inter_eq', e.target_inter_inv_preimage_preimage]
+  have transfer {g : A → A}
+      (hg : DifferentiableOn ℂ (g ∘ constantReductionFamily q
+        (fun p : ℂ × E ↦ F (p.1, e.symm p.2))) (ball 0 r ×ˢ V)) :
+      MDifferentiableOn (𝓘(ℂ).prod I) 𝓘(ℂ, A)
+        (g ∘ constantReductionFamily q F) (ball 0 r ×ˢ U) := by
+    rw [mdifferentiableOn_iff_of_subset_source' (y := (0 : A)) hU_sub (fun _ _ ↦ by simp),
+      himgU]
+    refine (hg.mono (Set.prod_mono Subset.rfl inter_subset_right)).congr fun p _ ↦ ?_
+    simp only [Function.comp_apply, extChartAt_prod_symm_apply, extChartAt_model_space_eq_id,
+      PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq, constantReductionFamily_comp, e]
   have hH_mdiff : MDifferentiableOn (𝓘(ℂ).prod I) 𝓘(ℂ, A)
-      (constantReductionFamily q F) (ball (0 : ℂ) r ×ˢ U) := by
-    rw [mdifferentiableOn_iff_of_subset_source' (y := (0 : A)) hU_sub (fun _ _ ↦ by simp),
-      himgU]
-    refine (hH_chart.mono (Set.prod_mono Subset.rfl inter_subset_right)).congr fun p _ ↦ ?_
-    simp only [Function.comp_apply, extChartAt_prod_symm_apply, extChartAt_model_space_eq_id,
-      PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq, constantReductionFamily_comp]
+      (constantReductionFamily q F) (ball (0 : ℂ) r ×ˢ U) :=
+    transfer (g := id) hH_chart
   have hHinv_mdiff : MDifferentiableOn (𝓘(ℂ).prod I) 𝓘(ℂ, A)
-      (Ring.inverse ∘ constantReductionFamily q F) (ball (0 : ℂ) r ×ˢ U) := by
-    rw [mdifferentiableOn_iff_of_subset_source' (y := (0 : A)) hU_sub (fun _ _ ↦ by simp),
-      himgU]
-    refine (hHinv_chart.mono (Set.prod_mono Subset.rfl inter_subset_right)).congr fun p _ ↦ ?_
-    simp only [Function.comp_apply, extChartAt_prod_symm_apply, extChartAt_model_space_eq_id,
-      PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq, constantReductionFamily_comp]
+      (Ring.inverse ∘ constantReductionFamily q F) (ball (0 : ℂ) r ×ˢ U) :=
+    transfer hHinv_chart
   have hopen : IsOpen (ball (0 : ℂ) r ×ˢ U) := isOpen_ball.prod hU_open
+  have hfamily (z : ℂ) (s : S) (hs : s ∈ U) :
+      constantReductionFamily q (fun p : ℂ × E ↦ F (p.1, (extChartAt I s₀).symm p.2))
+          (z, extChartAt I s₀ s) =
+        constantReductionFamily q F (z, s) := by
+    rw [constantReductionFamily_comp, (extChartAt I s₀).left_inv hs.1]
   refine ⟨r, hr, U, hU_open, ⟨mem_extChartAt_source s₀, hxV⟩,
     hH_mdiff, hH_mdiff.contMDiffOn hopen, hHinv_mdiff, hHinv_mdiff.contMDiffOn hopen,
     fun z hz s hs ↦ ?_, fun z hz s hs ↦ ?_⟩
-  · have heq := heq_chart z hz (e s) hs.2
-    dsimp only [e] at heq
-    simp_rw [constantReductionFamily_comp, (extChartAt I s₀).left_inv hs.1] at heq
-    exact heq
-  · have hunit := hunit_chart z hz (e s) hs.2
-    dsimp only [e] at hunit
-    simp_rw [constantReductionFamily_comp, (extChartAt I s₀).left_inv hs.1] at hunit
-    exact hunit
+  · simpa only [e, hfamily _ s hs, (extChartAt I s₀).left_inv hs.1] using heq_chart z hz (e s) hs.2
+  · simpa only [e, hfamily _ s hs] using hunit_chart z hz (e s) hs.2
 
 omit [FiniteDimensional ℂ E] [I.Boundaryless] [IsManifold I 1 S] [TopologicalSpace S] in
 private theorem eventuallyEq_comp_of_nhds_comp_mul_mul_eq_mul
@@ -709,10 +716,8 @@ private theorem eventuallyEq_comp_of_nhds_comp_mul_mul_eq_mul
     · obtain ⟨_, _, hHm, -⟩ := hprop (Metric.mem_ball.mp hz) (hV₀_sub hs').1
       exact (mdifferentiableAt_iff_differentiableAt.mp
         (hHm.curry_left (f := fun z s' ↦ H (z, φ s')))).differentiableWithinAt
-    · obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
-      have hu := (hV₀_sub hs').2.1 k
-      exact fun X Y hXY ↦ (ContinuousLinearMap.isUnit_iff_bijective.mp hu).injective
-        (by simpa [constantReductionOperator_apply] using hXY)
+    · exact (forall_isUnit_constantReductionOperator_iff_bijective.mp
+        (hV₀_sub hs').2.1 m hm).injective
     · obtain ⟨_, _, _, hH'z, _⟩ := hprop (Metric.mem_ball.mp hz) (hV₀_sub hs').1
       exact hH'z
     · obtain ⟨_, _, _, _, hHz⟩ := hprop (Metric.mem_ball.mp hz) (hV₀_sub hs').1
@@ -726,7 +731,8 @@ holomorphic near `(0, φ s'₀)` with invertible nonresonant constant term `F(0,
 `H'` are local holomorphic constant-reduction gauges for `F` near `(0, φ s'₀)` and its pullback
 near `(0, s'₀)` with matching initial values `H' (0, s') = H (0, φ s')` near `s'₀`, then
 `(z, s') ↦ H (z, φ s')` is holomorphic near `(0, s'₀)` and agrees there with `H'`. -/
-theorem _root_.Filter.Eventually.mdifferentiableAt_and_eventuallyEq_comp_of_comp_mul_mul_eq_mul
+theorem
+  _root_.Filter.Eventually.eventually_mdifferentiableAt_and_eventuallyEq_comp_of_comp_mul_mul_eq_mul
     {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
     {H_M' : Type*} [TopologicalSpace H_M'] {I' : ModelWithCorners ℂ E' H_M'}
     {S' : Type*} [TopologicalSpace S'] [ChartedSpace H_M' S']
@@ -755,9 +761,7 @@ theorem _root_.Filter.Eventually.mdifferentiableAt_and_eventuallyEq_comp_of_comp
     ((hmap.eventually hG).and (hsnd.eventually hφ)).mono fun p ⟨hpG, hpφ⟩ ↦
       hpG.comp p ((mdifferentiableAt_fst (I := 𝓘(ℂ))).prodMk (hpφ.comp p mdifferentiableAt_snd))
   have hcomp_diff := hcomp_of hH
-  have hres₀ : ∀ n : ℕ, IsUnit (constantReductionOperator q (F (0, φ s'₀)) n) := fun n ↦
-    ContinuousLinearMap.isUnit_iff_bijective.mpr <| by
-      simpa only [← constantReductionOperator_apply] using hres (n + 1) (Nat.succ_pos n)
+  have hres₀ := forall_isUnit_constantReductionOperator_iff_bijective.mpr hres
   have hF0_cont : ContinuousAt (fun s' ↦ F (0, φ s')) s'₀ :=
     (hF.self_of_nhds.continuousAt.comp (continuousAt_const.prodMk continuousAt_id)).comp hφ_cont
   obtain ⟨U₁, hU₁, _, hres_loc⟩ :=

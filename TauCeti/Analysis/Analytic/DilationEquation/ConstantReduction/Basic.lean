@@ -38,8 +38,8 @@ The coefficient comparison uses `HasFPowerSeriesAt.coeff_mul` for the Cauchy pro
   partial sums, and `TauCeti.le_radius_constantReductionCoeff` bounds its convergence radius from
   below.
 * `HasFPowerSeriesAt.eventually_comp_mul_mul_eq_mul_iff` and
-  `HasFPowerSeriesAt.eventually_comp_mul_mul_eq_mul_constantReductionCoeff` characterize and verify
-  the horizontal equation from its power series coefficients.
+  `HasFPowerSeriesAt.eventually_comp_mul_mul_eq_mul_of_constantReductionCoeff` characterize
+  and verify the horizontal equation from its power series coefficients.
 * `AnalyticAt.exists_comp_mul_mul_eq_mul` constructs the normalized gauge and shows that its
   inverse is analytic near zero.
 * `AnalyticAt.eventuallyEq_of_comp_mul_mul_eq_mul` gives uniqueness for a fixed initial
@@ -83,6 +83,20 @@ theorem constantReductionOperatorCLM_apply (q : 𝕜) (n : ℕ) (C : A) :
 theorem constantReductionOperator_apply (q : 𝕜) (C X : A) (n : ℕ) :
     constantReductionOperator q C n X = q ^ (n + 1) • (X * C) - C * X := by
   simp [constantReductionOperator, constantReductionOperatorCLM, ContinuousLinearMap.mul_apply']
+
+/-- The coefficient operators are units exactly when the coefficient maps are bijective in
+every positive degree. -/
+theorem forall_isUnit_constantReductionOperator_iff_bijective [CompleteSpace A] {q : 𝕜} {C : A} :
+    (∀ n : ℕ, IsUnit (constantReductionOperator q C n)) ↔
+      ∀ m : ℕ, 0 < m → Bijective (fun X ↦ q ^ m • (X * C) - C * X) := by
+  constructor
+  · intro h m hm
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
+    simpa only [Nat.succ_eq_add_one, ← constantReductionOperator_apply] using
+      ContinuousLinearMap.isUnit_iff_bijective.mp (h n)
+  · intro h n
+    apply ContinuousLinearMap.isUnit_iff_bijective.mpr
+    simpa only [← constantReductionOperator_apply] using h (n + 1) (Nat.succ_pos n)
 
 /-- For a contracting dilation with invertible constant term, the norms of the inverses of the
 positive-degree coefficient operators are bounded uniformly in the degree. Here `Ring.inverse`
@@ -213,10 +227,8 @@ theorem le_radius_constantReductionCoeff (p : FormalMultilinearSeries 𝕜 𝕜 
     simpa only [p.norm_apply_eq_norm_coef] using
       (summable_nat_add_iff 1).2 (p.summable_norm_mul_pow hs)
   have hS₀ : 0 ≤ S := (tsum_nonneg fun _ ↦ by positivity).trans hS
-  let r : ℝ≥0 := ⟨(1 + K * S)⁻¹ * s, by positivity⟩
-  have hr : ENNReal.ofReal ((1 + K * S)⁻¹ * s) = (r : ℝ≥0∞) := by
-    rw [← ENNReal.ofReal_coe_nnreal]; rfl
-  rw [hr]
+  have hr : 0 ≤ (1 + K * S)⁻¹ * (s : ℝ) := by positivity
+  rw [ENNReal.ofReal_eq_coe_nnreal hr]
   refine FormalMultilinearSeries.le_radius_of_bound _ ‖(1 : A)‖ fun n ↦ ?_
   rw [norm_mkPiRingSeries]
   exact norm_constantReductionCoeff_mul_pow_le_of_sum_le B hB p.coeff s.coe_nonneg
@@ -291,7 +303,7 @@ theorem _root_.HasFPowerSeriesAt.eventually_comp_mul_mul_eq_mul_iff
 and `H` has power series `mkPiRingSeries 𝕜 (constantReductionCoeff B p.coeff)` at `0` where
 `B n = Ring.inverse (constantReductionOperator q (F 0) n)`, then `H` satisfies the horizontal
 equation `H (q * z) * F 0 = F z * H z` near `0`. -/
-theorem _root_.HasFPowerSeriesAt.eventually_comp_mul_mul_eq_mul_constantReductionCoeff
+theorem _root_.HasFPowerSeriesAt.eventually_comp_mul_mul_eq_mul_of_constantReductionCoeff
     (hF : HasFPowerSeriesAt F p 0) {q : 𝕜}
     (hunit : ∀ n : ℕ, IsUnit (constantReductionOperator q (F 0) n))
     (hH : HasFPowerSeriesAt H
@@ -341,9 +353,7 @@ theorem _root_.AnalyticAt.exists_comp_mul_mul_eq_mul [CompleteSpace A]
       (∀ᶠ z in 𝓝 0, IsUnit (H z)) ∧ AnalyticAt 𝕜 (Ring.inverse ∘ H) 0 := by
   obtain ⟨p, hp⟩ := hF
   let B (n : ℕ) := Ring.inverse (constantReductionOperator q (F 0) n)
-  have hunit (n : ℕ) : IsUnit (constantReductionOperator q (F 0) n) :=
-    ContinuousLinearMap.isUnit_iff_bijective.mpr <| by
-      simpa only [← constantReductionOperator_apply] using hres (n + 1) (Nat.succ_pos n)
+  have hunit := forall_isUnit_constantReductionOperator_iff_bijective.mpr hres
   obtain ⟨K, hK⟩ := bddAbove_norm_inverse_constantReductionOperator hq hC
   have hB (n : ℕ) : ‖B n‖ ≤ K := hK ⟨n, rfl⟩
   let c := constantReductionCoeff B p.coeff
@@ -354,7 +364,7 @@ theorem _root_.AnalyticAt.exists_comp_mul_mul_eq_mul [CompleteSpace A]
     (coeff_mkPiRingSeries c 0).trans (constantReductionCoeff_zero B p.coeff)
   have hH₀ : u.sum 0 = 1 := (hu.coeff_zero 1).symm.trans hc₀
   refine ⟨u.sum, hu.analyticAt, hH₀,
-    hp.eventually_comp_mul_mul_eq_mul_constantReductionCoeff hunit hu,
+    hp.eventually_comp_mul_mul_eq_mul_of_constantReductionCoeff hunit hu,
     hu.analyticAt.continuousAt.eventually (Units.isOpen.mem_nhds (hH₀ ▸ isUnit_one)),
     (analyticAt_inverse (𝕜 := 𝕜) (1 : Aˣ)).comp_of_eq hu.analyticAt hH₀⟩
 
