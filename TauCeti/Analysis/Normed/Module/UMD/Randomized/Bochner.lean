@@ -52,14 +52,11 @@ theorem RandomBound.lp (h : RandomBound E upper p C) (hp : p ≠ ∞) :
   have hplain : ∀ᵐ t ∂ν, ∀ ω, plain ω t = ∑ i, d i ω t :=
     ae_all_iff.2 fun ω ↦ Lp.coeFn_fun_finsetSum _ _
   have hrand : ∀ᵐ t ∂ν, ∀ z, rand z t = ∑ i, z.1 i • d i z.2 t := by
-    refine ae_all_iff.2 fun z ↦ (Lp.coeFn_fun_finsetSum _ _).trans ?_
-    have hterm (i : Fin n) : ⇑(z.1 i • d i z.2) =ᵐ[ν]
-        fun t ↦ z.1 i • d i z.2 t := by
-      rcases Int.units_eq_one_or (z.1 i) with hi | hi
-      · simp [hi]
-      · filter_upwards [Lp.coeFn_neg (d i z.2)] with t ht
-        simpa [hi, Units.smul_def] using ht
-    simpa only [Finset.sum_fn] using eventuallyEq_sum (s := Finset.univ) (fun i _ ↦ hterm i)
+    refine ae_all_iff.2 fun z ↦ ?_
+    simpa [rand, Filter.EventuallyEq, Lp.toLp_coeFn, Units.smul_def,
+      Int.cast_smul_eq_zsmul] using
+      (Lp.coeFn_finsetSum_smul_toLp (s := Finset.univ)
+        (fun i ↦ Lp.memLp (d i z.2)) (fun i ↦ ((z.1 i : ℤ) : ℝ)))
   have hsection : ∀ᵐ t ∂ν,
       if upper then
         eLpNorm (fun z ↦ rand z t) p ((uniformOn Set.univ).prod μ) ≤

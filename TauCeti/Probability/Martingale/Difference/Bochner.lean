@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.CountablyValued
 /-!
 # Sections of Bochner-valued martingale differences
 
-On a finite measure space with finitely many points, the representatives of an Lᵖ-valued
+On a space with finitely many points, the representatives of an Lᵖ-valued
 martingale difference sequence are almost everywhere martingale differences in the fibre.
 The measure of the Bochner variable is arbitrary. This permits finite randomized martingale
 estimates to pass to Bochner spaces at the matching exponent.
@@ -36,7 +36,7 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {S T E : Type*} [Finite S] {mS : MeasurableSpace S} [MeasurableSpace T]
-  {μ : Measure S} [IsFiniteMeasure μ] {ν : Measure T}
+  {μ : Measure S} {ν : Measure T}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {F : Filtration ℕ mS} {n : ℕ}
   {d : Fin n → S → Lp E p ν}
@@ -46,6 +46,9 @@ sequence almost everywhere, without a σ-finiteness assumption on the Bochner me
 theorem LpDifferences.ae_coeFn (hd : LpDifferences μ F p d) :
     ∀ᵐ t ∂ν, LpDifferences μ F p (fun i ω ↦ d i ω t) := by
   let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
+  have : IsFiniteMeasure μ := ⟨by
+    rw [← trim_measurableSet_eq (F.le 0) MeasurableSet.univ]
+    exact Set.finite_univ.measure_lt_top_of_sigmaFinite⟩
   rw [lpDifferences_iff] at hd
   have hsm (i : Fin n) (t : T) : AEStronglyMeasurable[F (i.val + 1)]
       (fun ω ↦ d i ω t) μ := by
