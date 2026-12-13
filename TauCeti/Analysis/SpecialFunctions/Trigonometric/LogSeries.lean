@@ -12,7 +12,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.UnitCircle
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Basic
 
 /-!
 # Finite bounds for the logarithmic trigonometric series

@@ -37,6 +37,15 @@ noncomputable def signVariationsAtTop (cs : List (Polynomial R)) : ℕ :=
 theorem signVariationsAtTop_def (cs : List (Polynomial R)) :
     signVariationsAtTop cs = List.signVariations (cs.map Polynomial.leadingCoeff) := (rfl)
 
+/-- Prepending a polynomial contributes one variation at positive infinity exactly when its
+leading coefficient has the opposite sign to the first nonzero remaining leading coefficient. -/
+theorem signVariationsAtTop_cons (cs : List R[X]) {p : R[X]} :
+    signVariationsAtTop (p :: cs) =
+      (if SignType.sign p.leadingCoeff * List.firstSign (cs.map leadingCoeff) = -1
+        then 1 else 0) + signVariationsAtTop cs := by
+  rw [signVariationsAtTop_def, List.map_cons, List.signVariations_cons,
+    signVariationsAtTop_def]
+
 @[simp, grind =]
 theorem signVariationsAtTop_nil : signVariationsAtTop ([] : List R[X]) = 0 := by
   simp [signVariationsAtTop_def]
@@ -106,6 +115,16 @@ noncomputable def signVariationsAtBot (cs : List (Polynomial R)) : ℕ :=
 theorem signVariationsAtBot_def (cs : List (Polynomial R)) :
     signVariationsAtBot cs =
       List.signVariations (cs.map (fun p => p.leadingCoeff * (-1) ^ p.natDegree)) := (rfl)
+
+/-- Prepending a polynomial contributes one variation at negative infinity exactly when its
+parity-adjusted leading coefficient has the opposite sign to the first nonzero remaining one. -/
+theorem signVariationsAtBot_cons (cs : List R[X]) {p : R[X]} :
+    signVariationsAtBot (p :: cs) =
+      (if SignType.sign (p.leadingCoeff * (-1) ^ p.natDegree) *
+          List.firstSign (cs.map fun q ↦ q.leadingCoeff * (-1) ^ q.natDegree) = -1
+        then 1 else 0) + signVariationsAtBot cs := by
+  rw [signVariationsAtBot_def, List.map_cons, List.signVariations_cons,
+    signVariationsAtBot_def]
 
 @[simp, grind =]
 theorem signVariationsAtBot_nil : signVariationsAtBot ([] : List R[X]) = 0 := by

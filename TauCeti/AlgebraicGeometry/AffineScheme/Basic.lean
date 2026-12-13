@@ -173,6 +173,19 @@ theorem Scheme.toSpecΓ_SpecMap_appTop_isoSpec_inv {X Y : Scheme.{u}} [IsAffine 
     X.toSpecΓ ≫ Spec.map f.appTop ≫ Y.isoSpec.inv = f := by
   rw [← Scheme.toSpecΓ_naturality_assoc, Scheme.toSpecΓ_isoSpec_inv, Category.comp_id]
 
+/-- A ring map `φ : R ⟶ Γ(Y, ⊤)` induces `g : Y ⟶ Spec R` exactly when it is the pullback of
+global sections along `g`, identifying the global sections of `Spec R` with `R`. -/
+theorem Scheme.toSpecΓ_SpecMap_eq_iff {Y : Scheme} {R : CommRingCat} {φ : R ⟶ Γ(Y, ⊤)}
+    {g : Y ⟶ Spec R} :
+    Y.toSpecΓ ≫ Spec.map φ = g ↔ φ = (Scheme.ΓSpecIso R).inv ≫ g.appTop := by
+  constructor
+  · rintro rfl
+    rw [Scheme.Hom.comp_appTop, Scheme.toSpecΓ_appTop, Scheme.ΓSpecIso_naturality,
+      Iso.inv_hom_id_assoc]
+  · rintro rfl
+    rw [Spec.map_comp, ← Scheme.toSpecΓ_naturality_assoc, toSpecΓ_SpecMap_ΓSpecIso_inv,
+      Category.comp_id]
+
 /-- If `j : P ⟶ Q` induces a monomorphism on global sections, morphisms from `Q` to an affine
 scheme are determined by their composites with `j`. -/
 theorem Scheme.Hom.eq_of_comp_eq_of_mono_appTop {P Q Z : Scheme.{u}} [IsAffine Z] (j : P ⟶ Q)

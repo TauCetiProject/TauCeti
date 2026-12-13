@@ -163,9 +163,9 @@ theorem algHom_ext {A : Type*} [Semiring A] [Algebra R A] {f g : HalfSerre D c �
 def lift {A : Type*} [Semiring A] [Algebra R A] (x : I → A)
     (hx : ∀ i j, i ≠ j → serreSumWithCoefficients D (c i) x i j = 0) : HalfSerre D c →ₐ[R] A :=
   Ideal.Quotient.liftₐ (ideal D c) (FreeAlgebra.lift R x) fun _ hy => by
-    have hle : ideal D c ≤ RingHom.ker (FreeAlgebra.lift R x) :=
+    have hle : ideal D c ≤ RingHom.ker (FreeAlgebra.lift R x : FreeAlgebra R I →+* A) :=
       (ideal_le_iff D c).2 fun i j hij => by
-        simpa only [RingHom.mem_ker, AlgHom.coe_toRingHom, map_serreSumWithCoefficients,
+        simpa only [RingHom.mem_ker, RingHom.coe_coe, map_serreSumWithCoefficients,
           lift_ι_apply] using hx i j hij
     exact hle hy
 

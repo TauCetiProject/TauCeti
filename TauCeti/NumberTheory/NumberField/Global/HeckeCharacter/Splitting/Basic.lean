@@ -259,7 +259,7 @@ theorem finitePart_mul_normPow_star (hυ : υ.IsSplitting Φ) (s : ℂ) (x : �
   have h_arg : ((genIndex E (x : 𝔸ᶠ[E]) : ℝ) : ℂ).arg ≠ Real.pi := by
     rw [Complex.arg_ofReal_of_nonneg (by exact_mod_cast genIndex_nonneg _)]
     exact Real.pi_pos.ne
-  simp only [map_mul, ContinuousMonoidHom.mul_apply, Units.val_mul, finitePart_normPow_apply,
+  simp only [map_mul, mul_apply, Units.val_mul, finitePart_normPow_apply,
     Units.coe_star, IsCMField.genIndex_star, hυ.finitePart_star]
   rw [← map_neg, Complex.cpow_conj _ _ h_arg, Complex.conj_ofReal, Complex.conj_conj]
 
@@ -304,7 +304,7 @@ theorem infiniteComponent_mul_normPow_neg_half (hυ : υ.IsSplitting Φ)
     ((υ * normPow E (-(2⁻¹ : ℂ))).infiniteComponent w u : ℂ) =
       (conj (Φ.completionEmbedding w u))⁻¹ := by
   have hw : w.IsComplex := IsTotallyComplex.isComplex w
-  rw [infiniteComponent_mul, ContinuousMonoidHom.mul_apply, Units.val_mul,
+  rw [infiniteComponent_mul, mul_apply, Units.val_mul,
     hυ.infiniteComponent_apply, coe_infiniteComponent_normPow_apply,
     completionNormalizedAbsValue_of_isComplex _ hw, Complex.ofReal_pow,
     ofReal_pow_cpow (norm_nonneg _)]

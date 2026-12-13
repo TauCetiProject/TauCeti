@@ -12,12 +12,12 @@ import TauCeti.Analysis.MeanInequalities.Pow
 # Weighted integrals of Osękowski's radial kernels
 
 The two piecewise quadratic kernels used in Hilbert-space martingale subordination have
-explicit Mellin integrals. The formulas below write the kernels out explicitly, so they
-can be used independently of any Hilbert-space construction. For `1 < p < 2`, the weighted
-tail is proportional to `t ^ (p - 3)`; for `2 < p`, the kernel vanishes beyond the sum of
-the radii. Both weighted integrals are absolutely convergent for nonnegative radii. The
-exact evaluations also hold for signed inputs with `0 ≤ x + y`, and upper-range
-integrability holds for all real inputs.
+explicit Mellin integrals. The scalar function `osekKernel`, its rescaling formulas and
+the explicit integrands below can be used independently of any Hilbert-space construction.
+For `1 < p < 2`, the weighted tail is proportional to `t ^ (p - 3)`; for `2 < p`, the
+kernel vanishes beyond the sum of the radii. Both weighted integrals are absolutely
+convergent for nonnegative radii. The exact evaluations also hold for signed inputs
+with `0 ≤ x + y`, and upper-range integrability holds for all real inputs.
 
 ## References
 
@@ -32,6 +32,49 @@ open Set MeasureTheory
 open scoped NNReal
 
 namespace TauCeti
+
+/-- Osękowski's radial kernel, with the first branch used below exponent two and the second
+at and above two. Its intended arguments are nonnegative radii. -/
+noncomputable def osekKernel (p x y : ℝ) : ℝ :=
+  if p < 2 then (if x + y < 1 then y ^ 2 - x ^ 2 else 1 - 2 * x)
+  else if x + y ≤ 1 then 0 else (y - 1) ^ 2 - x ^ 2
+
+/-- The piecewise formula for the radial kernel. -/
+theorem osekKernel_def (p x y : ℝ) :
+    osekKernel p x y =
+      if p < 2 then (if x + y < 1 then y ^ 2 - x ^ 2 else 1 - 2 * x)
+      else if x + y ≤ 1 then 0 else (y - 1) ^ 2 - x ^ 2 := (rfl)
+
+/-- Both kernels vanish at the origin. -/
+@[simp]
+theorem osekKernel_zero_zero (p : ℝ) : osekKernel p 0 0 = 0 := by
+  simp [osekKernel_def]
+
+/-- A kernel is nonpositive when its second radius is bounded by the first. -/
+theorem osekKernel_nonpos (p : ℝ) {x y : ℝ} (hy : 0 ≤ y) (hyx : y ≤ x) :
+    osekKernel p x y ≤ 0 := by
+  rw [osekKernel_def]
+  split_ifs <;> nlinarith
+
+/-- The rescaled lower kernel for `p < 2` and positive scale `t`. -/
+theorem osekKernel_div_of_lt_two {p x y t : ℝ} (hp : p < 2) (ht : 0 < t) :
+    osekKernel p (x / t) (y / t) =
+      if x + y < t then (y / t) ^ 2 - (x / t) ^ 2 else 1 - 2 * (x / t) := by
+  simp only [osekKernel_def, ite_eq_left hp, ← add_div, div_lt_one ht]
+
+/-- The rescaled upper kernel for `2 ≤ p` and positive scale `t`, including its zero interface. -/
+theorem osekKernel_div_of_two_le {p x y t : ℝ} (hp : 2 ≤ p) (ht : 0 < t) :
+    osekKernel p (x / t) (y / t) =
+      if t ≤ x + y then (y / t - 1) ^ 2 - (x / t) ^ 2 else 0 := by
+  simp only [osekKernel_def, ite_eq_right (not_lt.mpr hp), ← add_div, div_le_one ht]
+  by_cases he : x + y = t
+  · have hzero : (y / t - 1) ^ 2 - (x / t) ^ 2 = 0 := by
+      have hy : y - t = -x := by linarith
+      field_simp
+      rw [hy]
+      ring
+    simp [he, hzero]
+  · split_ifs <;> first | rfl | (exfalso; apply he; linarith)
 
 private lemma osekowski_low_near {p x y t : ℝ} (ht : 0 < t) (hs : t ≤ x + y) :
     t ^ (p - 1) * (if x + y < t then (y / t) ^ 2 - (x / t) ^ 2 else 1 - 2 * (x / t)) =
@@ -225,51 +268,45 @@ theorem integral_abs_osekowski_le_of_lt_two {p x y : ℝ} (hp : 1 < p) (h₂ : p
   ring
 
 private lemma osekowski_high_abs_le {u v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) (hs : 1 ≤ u + v) :
-    |(v - 1) ^ 2 - u ^ 2| ≤ (2 * (u + v) - 1) ^ 2 := by
-  have hM : 0 ≤ 2 * (u + v) - 1 := by linarith
-  have hu' : u ^ 2 ≤ (2 * (u + v) - 1) ^ 2 :=
-    (sq_le_sq₀ hu hM).mpr (by linarith)
-  have hv' : (v - 1) ^ 2 ≤ (2 * (u + v) - 1) ^ 2 := by
-    rw [← sq_abs (v - 1)]
-    exact (sq_le_sq₀ (abs_nonneg _) hM).mpr (abs_le.mpr ⟨by linarith, by linarith⟩)
-  rw [abs_le]
-  constructor <;> nlinarith [sq_nonneg u, sq_nonneg (v - 1)]
+    |(v - 1) ^ 2 - u ^ 2| ≤ (u + v) ^ 2 - 1 := by
+  exact abs_le.mpr
+    ⟨by nlinarith [mul_nonneg (by linarith : 0 ≤ u + v - 1) hv],
+      by nlinarith [mul_nonneg (by linarith : 0 ≤ u + v - 1) hu]⟩
 
-/-- The absolute kernel integral above two is bounded by the `p`th power of twice the
-sum of the radii, with an explicit constant. -/
+/-- The absolute kernel integral above two is bounded by the `p`th power of the sum of
+radii, with constant `2 / (p * (p - 2))`. -/
 theorem integral_abs_osekowski_le_of_gt_two {p x y : ℝ} (hp : 2 < p)
     (hx : 0 ≤ x) (hy : 0 ≤ y) :
     (∫ t in Ioi (0 : ℝ), |t ^ (p - 1) *
       (if t ≤ x + y then (y / t - 1) ^ 2 - (x / t) ^ 2 else 0)|) ≤
-      2 * (2 * (x + y)) ^ p / (p * (p - 1) * (p - 2)) := by
+      2 * (x + y) ^ p / (p * (p - 2)) := by
   have hi := integrableOn_osekowski_gt_two (x := x) (y := y) hp
-  have hj := integrableOn_osekowski_gt_two (x := 0) (y := 2 * (x + y)) hp
+  have hj := integrableOn_osekowski_gt_two (x := x + y) (y := 0) hp
   have hle : (∫ t in Ioi (0 : ℝ), |t ^ (p - 1) *
       (if t ≤ x + y then (y / t - 1) ^ 2 - (x / t) ^ 2 else 0)|) ≤
-      (∫ t in Ioi (0 : ℝ), t ^ (p - 1) *
-        (if t ≤ 0 + 2 * (x + y) then (2 * (x + y) / t - 1) ^ 2 - (0 / t) ^ 2 else 0)) := by
-    apply setIntegral_mono_on hi.abs hj measurableSet_Ioi
+      -(∫ t in Ioi (0 : ℝ), t ^ (p - 1) *
+        (if t ≤ (x + y) + 0 then (0 / t - 1) ^ 2 - ((x + y) / t) ^ 2 else 0)) := by
+    rw [← integral_neg]
+    apply setIntegral_mono_on hi.abs hj.neg measurableSet_Ioi
     intro t ht
-    rw [abs_mul, abs_of_nonneg (Real.rpow_nonneg ht.le _)]
+    simp only [Pi.neg_apply, add_zero, zero_div]
+    rw [← mul_neg, abs_mul, abs_of_nonneg (Real.rpow_nonneg ht.le _)]
     apply mul_le_mul_of_nonneg_left _ (Real.rpow_nonneg ht.le _)
     by_cases hs : t ≤ x + y
-    · have hst : t ≤ 0 + 2 * (x + y) := by linarith
-      simp only [ite_eq_left hs, ite_eq_left hst, zero_div]
+    · simp only [ite_eq_left hs]
       have hs' : 1 ≤ x / t + y / t := by
         rw [← add_div, le_div_iff₀ ht.out]
         simpa using hs
-      simpa [add_div, mul_div_assoc] using
+      simpa [add_div] using
         osekowski_high_abs_le (div_nonneg hx ht.le) (div_nonneg hy ht.le) hs'
-    · simp only [ite_eq_right hs, abs_zero, zero_div]
-      split_ifs <;> nlinarith [sq_nonneg (2 * (x + y) / t - 1)]
+    · simp [hs]
   refine hle.trans_eq ?_
   rw [integral_osekowski_gt_two hp (by positivity)]
-  simp only [zero_add, mul_zero, sub_zero]
-  have hpow := Real.rpow_add_one' (by positivity : 0 ≤ 2 * (x + y))
-    (by linarith : p - 1 + 1 ≠ 0)
+  simp only [add_zero, zero_sub]
+  have hpow := Real.rpow_add_one' (add_nonneg hx hy) (by linarith : p - 1 + 1 ≠ 0)
   simp only [sub_add_cancel] at hpow
   rw [hpow]
-  ring
+  field_simp [ne_of_gt (by linarith : 0 < p - 1)]
 
 /-- A radius-independent `p`th-moment bound for the absolute kernel integral for `1 < p < 2`. -/
 theorem exists_integral_abs_osekowski_le_of_lt_two {p : ℝ} (hp : 1 < p) (h₂ : p < 2) :
@@ -300,16 +337,26 @@ theorem exists_integral_abs_osekowski_le_of_gt_two {p : ℝ} (hp : 2 < p) :
   have : 0 < p := by linarith
   have : 0 < p - 1 := by linarith
   have : 0 < p - 2 := by linarith
-  refine ⟨Real.toNNReal (2 * 2 ^ p * 2 ^ (p - 1) / (p * (p - 1) * (p - 2))), ?_⟩
+  refine ⟨Real.toNNReal (2 * 2 ^ (p - 1) / (p * (p - 2))), ?_⟩
   intro x y hx hy
   rw [Real.coe_toNNReal _ (by positivity)]
   have hadd : (x + y) ^ p ≤ 2 ^ (p - 1) * (x ^ p + y ^ p) := by
     exact Real.rpow_add_le_mul_rpow_add_rpow hx hy (by linarith)
   refine (integral_abs_osekowski_le_of_gt_two hp hx hy).trans ?_
-  rw [Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) (add_nonneg hx hy)]
   calc
-    2 * (2 ^ p * (x + y) ^ p) / (p * (p - 1) * (p - 2)) ≤
-        2 * (2 ^ p * (2 ^ (p - 1) * (x ^ p + y ^ p))) / (p * (p - 1) * (p - 2)) := by gcongr
+    2 * (x + y) ^ p / (p * (p - 2)) ≤
+        2 * (2 ^ (p - 1) * (x ^ p + y ^ p)) / (p * (p - 2)) := by gcongr
     _ = _ := by ring
+
+/-- For `1 < p` and `p ≠ 2`, the Mellin integral of the radial kernel is absolutely
+convergent. The condition `0 ≤ x + y` is required only when `p < 2`. -/
+theorem integrableOn_rpow_mul_osekKernel_div {p x y : ℝ} (hp : 1 < p) (hp₂ : p ≠ 2)
+    (hxy : p < 2 → 0 ≤ x + y) :
+    IntegrableOn (fun t : ℝ ↦ t ^ (p - 1) * osekKernel p (x / t) (y / t)) (Ioi 0) := by
+  rcases lt_or_gt_of_ne hp₂ with h₂ | h₂
+  · exact (integrableOn_osekowski_lt_two hp h₂ (hxy h₂)).congr_fun
+      (fun t ht ↦ by rw [osekKernel_div_of_lt_two h₂ ht]) measurableSet_Ioi
+  · exact (integrableOn_osekowski_gt_two h₂).congr_fun
+      (fun t ht ↦ by rw [osekKernel_div_of_two_le h₂.le ht]) measurableSet_Ioi
 
 end TauCeti
