@@ -7,9 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.Descent.QuasiAffine
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
+import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.FlatBaseChange
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.QuasiAffine
+import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 
 /-!
-# Descent along invariant sections of an ample line bundle
+# Ampleness and descent
 
 Let `p : S' ⟶ S` be a morphism of schemes and `D` a descent datum relative to `p` on a scheme
 `X ⟶ S'`, with action `D.act : S' ×_S X ⟶ X`, `(s, x) ↦ s · x`, and second projection
@@ -33,6 +36,21 @@ is the local step of effective descent for schemes with a compatibly descended a
 sections of the powers of the line bundle, and the covering hypothesis is what that descent
 supplies.
 
+Ampleness itself descends along faithfully flat base change
+(`TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.of_isPullback_of_faithfullyFlat`). Let
+`R → S` be faithfully flat, `X` a scheme over `R` and `g : Y = X ×_R S ⟶ X` the base change. If
+the pullback of a class `a` to `Y` is ample, then so is `a`. The scheme `X` is quasi-compact and
+quasi-separated because `Y` is and `g` is an affine surjection. Pulled-back global sections span
+the global sections after flat base change, so every point `g y` of `X` lies in the nonvanishing
+locus `X_s` of a global section `s` of a positive power of `a` whose pullback does not vanish at
+`y` (`TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_mem_nonvanishingLocus_pullbackSections`).
+The nonvanishing locus of that pullback is the base change of `X_s` and is quasi-affine, since the
+pullback of `a` is ample. So `X_s` is quasi-affine
+(`AlgebraicGeometry.Scheme.IsQuasiAffine.of_isPullback_of_surjective_of_flat`), and quasi-affine
+nonvanishing loci suffice for ampleness. For a proper scheme over a field `k`, this shows that a
+line-bundle class defined over `k` is ample, and so gives projectivity, as soon as it becomes
+ample over the algebraic closure of `k`.
+
 ## Main results
 
 * `TauCeti.DescentDatum.isStable_nonvanishingLocus`: the nonvanishing locus of an invariant global
@@ -40,6 +58,8 @@ supplies.
 * `TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_isAmple`: along a flat surjective
   morphism of affine schemes, a descent datum on a scheme covered by the nonvanishing loci of
   invariant global sections of positive powers of an ample class is effective.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.of_isPullback_of_faithfullyFlat`: ampleness
+  descends along faithfully flat base change.
 
 ## References
 
@@ -97,3 +117,51 @@ theorem exists_baseChange_hom_isIso_of_isAmple [IsAffine S] [IsAffine S'] [Flat 
     fun i ↦ D.isStable_nonvanishingLocus (φ i) (hs i)
 
 end TauCeti.DescentDatum
+
+namespace TauCeti.AlgebraicGeometry.LineBundleClass
+
+variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
+  {X Y : Scheme.{u}} {fX : X ⟶ Spec (.of R)} {fY : Y ⟶ Spec (.of S)} {g : Y ⟶ X}
+
+/-- **Ampleness descends along faithfully flat base change.** Let `R → S` be a faithfully flat
+ring map, `X` a scheme over `R` and `g : Y = X ×_R S ⟶ X` the base change. A line-bundle class `a`
+on `X` whose pullback to `Y` is ample is itself ample. -/
+theorem IsAmple.of_isPullback_of_faithfullyFlat [Module.FaithfullyFlat R S]
+    (H : IsPullback g fY fX (Spec.map (CommRingCat.ofHom (algebraMap R S))))
+    {a : LineBundleClass X} (h : (LineBundleClass.pullback g a).IsAmple) : a.IsAmple := by
+  have hp : Flat (Spec.map (CommRingCat.ofHom (algebraMap R S))) ∧
+      Surjective (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
+    (flat_and_surjective_SpecMap_iff _).mpr (RingHom.faithfullyFlat_algebraMap_iff.mpr ‹_›)
+  have := hp.1
+  have := hp.2
+  -- `X` is quasi-compact and quasi-separated, being the image of `Y` under an affine surjection.
+  have hg : Surjective g := MorphismProperty.of_isPullback H.flip inferInstance
+  have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
+  have := h.compactSpace
+  have := h.quasiSeparatedSpace
+  have : CompactSpace X := hg.surj.compactSpace g.continuous
+  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_surjective g
+  -- Each point `g y` lies in the nonvanishing locus `X_s` of a global section `s` of a positive
+  -- power of `a` whose pullback does not vanish at `y`.
+  refine isAmple_iff_forall_exists_isQuasiAffine_nonvanishingLocus.mpr fun x ↦ ?_
+  obtain ⟨y, rfl⟩ := hg.surj x
+  obtain ⟨n, hn, hL⟩ := h.exists_pos_forall_mk_eq y
+  obtain ⟨L, hLa⟩ := mk_surjective (a ^ n)
+  have hgL : LineBundleClass.mk ((InvertibleSheaf.pullback g).obj L) =
+      LineBundleClass.pullback g a ^ n := by
+    rw [← pullback_mk, hLa, pullback_pow]
+  obtain ⟨t, hyt, -⟩ := hL _ hgL
+  obtain ⟨s, hys⟩ := InvertibleSheaf.exists_mem_nonvanishingLocus_pullbackSections H L t hyt
+  have hs : ((Scheme.Modules.pullback g).obj L.obj).nonvanishingLocus
+      (g.pullbackSections L.obj ⊤ s) = g ⁻¹ᵁ L.obj.nonvanishingLocus s :=
+    g.nonvanishingLocus_pullbackSections s
+  have hxs : y ∈ g ⁻¹ᵁ L.obj.nonvanishingLocus s := hs ▸ hys
+  refine ⟨n, hn, L, hLa, s, hxs, ?_⟩
+  -- The nonvanishing locus of the pullback of `s` is quasi-affine, and it is the base change of
+  -- `X_s`, so `X_s` is quasi-affine by descent.
+  have : (g ⁻¹ᵁ L.obj.nonvanishingLocus s).toScheme.IsQuasiAffine :=
+    hs ▸ h.isQuasiAffine_nonvanishingLocus hn hgL (g.pullbackSections L.obj ⊤ s)
+  exact Scheme.IsQuasiAffine.of_isPullback_of_surjective_of_flat
+    ((isPullback_morphismRestrict g (L.obj.nonvanishingLocus s)).paste_vert H)
+
+end TauCeti.AlgebraicGeometry.LineBundleClass
