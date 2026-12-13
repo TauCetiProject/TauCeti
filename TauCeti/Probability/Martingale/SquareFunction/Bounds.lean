@@ -99,18 +99,6 @@ variable {Ω H : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   {F : Filtration ℕ m} [SigmaFinite (μ.trim (F.le 0))] {f : ℕ → Ω → H}
 
-private theorem eLpNorm_le_hilbert_coeff_mul {E : Type*} [TopologicalSpace E] [ENorm E]
-    {g : Ω → E} {a : ℝ≥0∞} {p : ℝ} (hp : 1 < p)
-    (h : MemLp g (.ofReal p) μ →
-      a ≤ .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm g (.ofReal p) μ) :
-    a ≤ .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm g (.ofReal p) μ := by
-  by_cases hg : eLpNorm g (.ofReal p) μ = ∞
-  · have hC : ENNReal.ofReal (max p (Real.conjExponent p) - 1) ≠ 0 :=
-      (ENNReal.ofReal_pos.2 (sub_pos.2 (hp.trans_le (le_max_left _ _)))).ne'
-    simp [hg, hC]
-  exact h ((memLp_iff_eLpNorm_of_ne_zero
-    (ENNReal.ofReal_pos.2 (zero_lt_one.trans hp)).ne').2 (lt_top_iff_ne_top.2 hg))
-
 /-- **Hilbert square-function upper estimate.** At every `p > 1`, the Lᵖ seminorm of
 the square function, including the initial value, is at most
 `max p (Real.conjExponent p) - 1` times that of the terminal value. The measure may be

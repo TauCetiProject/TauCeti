@@ -53,6 +53,25 @@ noncomputable section
 open MeasureTheory Set Filter
 open scoped ENNReal NNReal RealInnerProductSpace Topology
 
+namespace TauCeti
+
+/-- An upper bound by the Hilbert subordination coefficient times an Lᵖ seminorm
+holds whenever it holds for functions in Lᵖ, for real exponents p > 1. -/
+theorem eLpNorm_le_hilbert_coeff_mul {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+    [TopologicalSpace E] [ENorm E]
+    {g : Ω → E} {a : ℝ≥0∞} {p : ℝ} (hp : 1 < p)
+    (h : MemLp g (.ofReal p) μ →
+      a ≤ .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm g (.ofReal p) μ) :
+    a ≤ .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm g (.ofReal p) μ := by
+  by_cases hg : eLpNorm g (.ofReal p) μ = ∞
+  · have hC : ENNReal.ofReal (max p (Real.conjExponent p) - 1) ≠ 0 :=
+      (ENNReal.ofReal_pos.2 (sub_pos.2 (hp.trans_le (le_max_left _ _)))).ne'
+    simp [hg, hC]
+  exact h ((memLp_iff_eLpNorm_of_ne_zero
+    (ENNReal.ofReal_pos.2 (zero_lt_one.trans hp)).ne').2 (lt_top_iff_ne_top.2 hg))
+
+end TauCeti
+
 namespace MeasureTheory.Martingale
 
 open TauCeti
@@ -167,13 +186,7 @@ theorem eLpNorm_le_of_differential_subordination
     (hsub : ∀ j < n, ∀ᵐ ω ∂μ, ‖g (j + 1) ω - g j ω‖ ≤ ‖f (j + 1) ω - f j ω‖) :
     eLpNorm (g n) (.ofReal p) μ ≤
       .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm (f n) (.ofReal p) μ := by
-  by_cases htop : eLpNorm (f n) (.ofReal p) μ = ∞
-  · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr
-      (sub_pos.mpr (lt_max_of_lt_left hp))).ne']
-    exact le_top
-  have hL : MemLp (f n) (.ofReal p) μ :=
-    (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr (zero_lt_one.trans hp))).2
-      (lt_top_iff_ne_top.mpr htop)
+  refine eLpNorm_le_hilbert_coeff_mul hp fun hL ↦ ?_
   have hp₁ : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.mpr hp.le
   have hfm (j : ℕ) (hj : j ≤ n) := hf.memLp_of_le hj hp₁ hL
   have hgm₀ := (hfm 0 (Nat.zero_le n)).of_le
