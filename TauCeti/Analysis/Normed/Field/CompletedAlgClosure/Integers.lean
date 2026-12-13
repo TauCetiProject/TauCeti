@@ -48,35 +48,6 @@ open Huber TauCeti.IntermediateField
 
 variable (K : Type*) [NontriviallyNormedField K] [CompleteSpace K] [IsUltrametricDist K]
 
-/-- Completing the separable closure gives the same normed field as completing the
-algebraic closure, via the extension of the inclusion. -/
-def separableClosureCompletionEquiv :
-    Completion (separableClosure K (SpectralAlgClosure K)) ≃ₐ[K] CompletedAlgClosure K :=
-  AlgEquiv.ofBijective (separableClosure K (SpectralAlgClosure K)).completionEmbedding
-    ⟨(separableClosure K (SpectralAlgClosure K)).isometry_completionEmbedding.injective,
-      by
-        rw [← Set.range_eq_univ, _root_.IntermediateField.range_completionEmbedding]
-        exact (denseRange_separableClosure K).closure_range⟩
-
-@[simp]
-theorem separableClosureCompletionEquiv_apply
-    (x : Completion (separableClosure K (SpectralAlgClosure K))) :
-    separableClosureCompletionEquiv K x =
-      (separableClosure K (SpectralAlgClosure K)).completionEmbedding x := (rfl)
-
-/-- The comparison on fields preserves distances. -/
-theorem isometry_separableClosureCompletionEquiv :
-    Isometry (separableClosureCompletionEquiv K) :=
-  (separableClosure K (SpectralAlgClosure K)).isometry_completionEmbedding
-
-@[simp]
-theorem separableClosureCompletionEquiv_symm_coe
-    (x : separableClosure K (SpectralAlgClosure K)) :
-    (separableClosureCompletionEquiv K).symm ((x : SpectralAlgClosure K) : CompletedAlgClosure K) =
-      (x : Completion _) := by
-  rw [AlgEquiv.symm_apply_eq, separableClosureCompletionEquiv_apply,
-    _root_.IntermediateField.completionEmbedding_coe]
-
 /-- The inclusion of the integers of the separable closure into the integers of `C`. -/
 def separableClosureIntegerHom :
     powerBoundedSubring (separableClosure K (SpectralAlgClosure K)) →+*
