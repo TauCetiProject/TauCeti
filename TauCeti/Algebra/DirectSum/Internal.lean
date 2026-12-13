@@ -1044,6 +1044,7 @@ theorem DirectSum.IsInternal.induction {R M ι : Type*} [Semiring R] [AddCommMon
 subfamily of its nonzero submodules does. This generalizes Mathlib's
 `DirectSum.isInternal_ne_bot_iff` from rings and additive commutative groups to semirings and
 additive commutative monoids. -/
+@[simp]
 theorem DirectSum.isInternal_ne_bot_iff' {R ι M : Type*} [Semiring R] [AddCommMonoid M]
     [Module R M] [DecidableEq ι] {A : ι → Submodule R M} :
     (DirectSum.IsInternal fun i : {i // A i ≠ ⊥} ↦ A i) ↔ DirectSum.IsInternal A := by
