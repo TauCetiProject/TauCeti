@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Quotient
-import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.ProjectiveOrbit
-import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Equivariant
+import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Functoriality
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ProperDescent
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.SolvableSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 
@@ -37,11 +37,12 @@ by completeness of `G/H`. Connectedness of `G` is not needed for it. Reducedness
 over the algebraically closed field `k` amounts to smoothness, is assumed; in characteristic zero
 it is automatic.
 
-The converse needs one complete quotient `G/B` by a Borel subgroup `B`. Given it, every closed
-subgroup `H` containing a Borel subgroup `B'` has proper `G/H`: the Borel subgroups are conjugate,
-`B' = gBg⁻¹`, and the morphism `xB ↦ xgH` of representing schemes is surjective, so properness
-descends along it. Thus, once `G/B` is proper, a smooth closed subgroup is parabolic exactly when
-`G/H` is proper.
+The converse reduces to the completeness of `G/B` for a single Borel subgroup `B`. If `H`
+contains a Borel subgroup `B'`, then `B'` is conjugate to `B`, say `g⁻¹Bg = B'`, and the morphism
+`xB ↦ xgH` from `G/B` onto `G/H` is surjective, so properness descends from `G/B` to `G/H`
+(`Comodule.isProper_projectiveOrbitToSpec_of_conjugate_le`). Hence, as soon as one Borel quotient
+is proper, `G/H` is proper exactly when `H` contains a Borel subgroup, and for smooth `H` exactly
+when `H` is parabolic.
 
 ## Main declarations
 
@@ -54,11 +55,14 @@ descends along it. Thus, once `G/B` is proper, a smooth closed subgroup is parab
 * `TauCeti.HopfIdeal.isParabolicOverAlgClosed_of_isProper_projectiveOrbitToSpec_of_charZero`:
   in characteristic zero, a closed subgroup with proper homogeneous quotient is parabolic.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_le`: if `G/B` is
-  proper for one Borel subgroup `B`, then `G/H` is proper for every closed subgroup `H`
-  containing a Borel subgroup.
+  proper for one Borel subgroup `B`, then `G/H` is proper for every `H` containing a Borel
+  subgroup.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_iff_exists_le`: if `G/B`
+  is proper for one Borel subgroup `B`, then `G/H` is proper exactly when `H` contains a Borel
+  subgroup.
 * `HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed`:
-  if `G/B` is proper for one Borel subgroup `B`, a smooth closed subgroup `H` is parabolic exactly
-  when `G/H` is proper.
+  if `G/B` is proper for one Borel subgroup `B`, a smooth `H` has proper quotient `G/H` exactly
+  when it is parabolic.
 
 ## References
 
@@ -145,75 +149,70 @@ theorem isParabolicOverAlgClosed_of_isProper_projectiveOrbitToSpec_of_charZero [
   exact isParabolicOverAlgClosed_of_isProper_projectiveOrbitToSpec I
     (smoothCommHopfAlgProperty_of_charZero k _) e
 
-section CompleteBorelQuotient
+section Converse
 
-variable {N : Type u} [AddCommGroup N] [Module k N] [Comodule k G N] [Module.Finite k N]
+variable {M₀ : Type u} [AddCommGroup M₀] [Module k M₀] [Comodule k G M₀] [Module.Finite k M₀]
 
-/-- **Containing a Borel subgroup implies proper, given one proper `G/B`.** Let `G` be an affine
-group of finite type over an algebraically closed field, and let `B` be a Borel subgroup such that
-some projective orbit scheme representing `G/B` is proper over the base field. If the closed
-subgroup `H` cut out by `I` contains a Borel subgroup, every projective orbit scheme representing
-`G/H` is proper over the base field. -/
-theorem IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_le {B B' I : HopfIdeal k G}
-    (hB : IsBorelOverAlgClosed k G B) {m : M} {hm : Module.IsUnimodular k m}
+/-- **Containing a Borel subgroup implies proper, given one complete Borel quotient.** Let `B`
+cut out a Borel subgroup of an affine group `G` of finite type over an algebraically closed field,
+and suppose some projective orbit scheme representing `G/B` is proper over the base field. If the
+closed subgroup `H` cut out by `I` contains a Borel subgroup, then every projective orbit scheme
+representing `G/H` is proper over the base field. -/
+theorem IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_le {B : HopfIdeal k G}
+    (hB : IsBorelOverAlgClosed k G B) {m₀ : M₀} {hm₀ : Module.IsUnimodular k m₀}
     (eB : CommHopfAlgCat.fppfHomogeneousQuotient G.obj B ≅
-      Comodule.projectiveOrbitPointsSheaf (H := G.obj) m hm)
-    [IsProper (Comodule.projectiveOrbitToSpec (H := G) m hm)]
-    (hB' : IsBorelOverAlgClosed k G B') (hIB' : I ≤ B') {n : N} {hn : Module.IsUnimodular k n}
+      Comodule.projectiveOrbitPointsSheaf (H := G.obj) m₀ hm₀)
+    [IsProper (Comodule.projectiveOrbitToSpec (H := G) m₀ hm₀)]
+    {I B' : HopfIdeal k G} (hB' : IsBorelOverAlgClosed k G B') (hIB' : I ≤ B')
+    {m : M} {hm : Module.IsUnimodular k m}
     (e : CommHopfAlgCat.fppfHomogeneousQuotient G.obj I ≅
-      Comodule.projectiveOrbitPointsSheaf (H := G.obj) n hn) :
-    IsProper (Comodule.projectiveOrbitToSpec (H := G) n hn) := by
-  -- The Borel subgroup `B'` is a conjugate `gBg⁻¹`, so `g⁻¹ ⬝ g` maps `B` into `H`.
-  obtain ⟨g, rfl⟩ := hB.exists_conjugate_eq hB'
-  have h : I.conjugate g⁻¹ ≤ B := by simpa using conjugate_mono g⁻¹ hIB'
-  -- The orbit schemes are the schemes `Over.mk _` over the base field representing the
-  -- quotients; their properties are stated for the structure morphisms themselves.
-  have : IsProper (Over.mk (Comodule.projectiveOrbitToSpec (H := G) m hm)).hom :=
-    inferInstanceAs (IsProper (Comodule.projectiveOrbitToSpec (H := G) m hm))
-  have : IsSeparated (Over.mk (Comodule.projectiveOrbitToSpec (H := G) n hn)).hom :=
-    inferInstanceAs (IsSeparated (Comodule.projectiveOrbitToSpec (H := G) n hn))
-  have : LocallyOfFiniteType (Over.mk (Comodule.projectiveOrbitToSpec (H := G) n hn)).hom :=
-    inferInstanceAs (LocallyOfFiniteType (Comodule.projectiveOrbitToSpec (H := G) n hn))
-  exact CommHopfAlgCat.isProper_hom_of_conjugate_le eB e g⁻¹ h
+      Comodule.projectiveOrbitPointsSheaf (H := G.obj) m hm) :
+    IsProper (Comodule.projectiveOrbitToSpec (H := G) m hm) := by
+  -- The Borel subgroups `B'` and `B` are conjugate, so `H` contains a conjugate of `B`.
+  obtain ⟨g, hg⟩ := hB'.exists_conjugate_eq hB
+  exact Comodule.isProper_projectiveOrbitToSpec_of_conjugate_le
+    (hg ▸ conjugate_mono g hIB') eB e
 
-/-- **Proper is containing a Borel subgroup, given one proper `G/B`.** Let `G` be a reduced affine
-group of finite type over an algebraically closed field, and let `B` be a Borel subgroup such that
-some projective orbit scheme representing `G/B` is proper over the base field. A projective orbit
-scheme representing `G/H` is proper over the base field exactly when the closed subgroup `H` cut
-out by `I` contains a Borel subgroup. No smoothness of `H` is needed. -/
+/-- **Proper is containing a Borel subgroup, given one complete Borel quotient.** If some
+projective orbit scheme representing `G/B` is proper for a Borel subgroup `B` of a reduced affine
+group `G` of finite type over an algebraically closed field, then a projective orbit scheme
+representing `G/H` is proper over the base field exactly when `H` contains a Borel subgroup. -/
 theorem IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_iff_exists_le [IsReduced G]
-    {B : HopfIdeal k G} (hB : IsBorelOverAlgClosed k G B) {m : M} {hm : Module.IsUnimodular k m}
+    {B : HopfIdeal k G} (hB : IsBorelOverAlgClosed k G B) {m₀ : M₀}
+    {hm₀ : Module.IsUnimodular k m₀}
     (eB : CommHopfAlgCat.fppfHomogeneousQuotient G.obj B ≅
-      Comodule.projectiveOrbitPointsSheaf (H := G.obj) m hm)
-    [IsProper (Comodule.projectiveOrbitToSpec (H := G) m hm)]
-    (I : HopfIdeal k G) {n : N} {hn : Module.IsUnimodular k n}
+      Comodule.projectiveOrbitPointsSheaf (H := G.obj) m₀ hm₀)
+    [IsProper (Comodule.projectiveOrbitToSpec (H := G) m₀ hm₀)]
+    (I : HopfIdeal k G) {m : M} {hm : Module.IsUnimodular k m}
     (e : CommHopfAlgCat.fppfHomogeneousQuotient G.obj I ≅
-      Comodule.projectiveOrbitPointsSheaf (H := G.obj) n hn) :
-    IsProper (Comodule.projectiveOrbitToSpec (H := G) n hn) ↔
+      Comodule.projectiveOrbitPointsSheaf (H := G.obj) m hm) :
+    IsProper (Comodule.projectiveOrbitToSpec (H := G) m hm) ↔
       ∃ B' : HopfIdeal k G, IsBorelOverAlgClosed k G B' ∧ I ≤ B' :=
   ⟨fun _ ↦ exists_le_isBorelOverAlgClosed_of_isProper_projectiveOrbitToSpec I e,
     fun ⟨_, hB', hIB'⟩ ↦ hB.isProper_projectiveOrbitToSpec_of_le eB hB' hIB' e⟩
 
-/-- **Proper is parabolic, given one proper `G/B`.** Let `G` be a reduced affine group of finite
-type over an algebraically closed field, and let `B` be a Borel subgroup such that some projective
-orbit scheme representing `G/B` is proper over the base field. For a smooth closed subgroup `H`
-cut out by `I`, a projective orbit scheme representing `G/H` is proper over the base field exactly
-when `H` is parabolic. -/
+/-- **Proper is parabolic, given one complete Borel quotient.** If some projective orbit scheme
+representing `G/B` is proper for a Borel subgroup `B` of a reduced affine group `G` of finite type
+over an algebraically closed field, then for a smooth closed subgroup `H` a projective orbit
+scheme representing `G/H` is proper over the base field exactly when `H` is parabolic. This
+reduces the characterization of parabolic subgroups by completeness of `G/H` (Milne,
+Theorem 17.16) to the completeness of `G/B`. -/
 theorem IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
-    [IsReduced G] {B : HopfIdeal k G} (hB : IsBorelOverAlgClosed k G B) {m : M}
-    {hm : Module.IsUnimodular k m}
+    [IsReduced G] {B : HopfIdeal k G} (hB : IsBorelOverAlgClosed k G B) {m₀ : M₀}
+    {hm₀ : Module.IsUnimodular k m₀}
     (eB : CommHopfAlgCat.fppfHomogeneousQuotient G.obj B ≅
-      Comodule.projectiveOrbitPointsSheaf (H := G.obj) m hm)
-    [IsProper (Comodule.projectiveOrbitToSpec (H := G) m hm)] (I : HopfIdeal k G)
+      Comodule.projectiveOrbitPointsSheaf (H := G.obj) m₀ hm₀)
+    [IsProper (Comodule.projectiveOrbitToSpec (H := G) m₀ hm₀)]
+    (I : HopfIdeal k G)
     (hI : smoothCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G I).obj)
-    {n : N} {hn : Module.IsUnimodular k n}
+    {m : M} {hm : Module.IsUnimodular k m}
     (e : CommHopfAlgCat.fppfHomogeneousQuotient G.obj I ≅
-      Comodule.projectiveOrbitPointsSheaf (H := G.obj) n hn) :
-    IsProper (Comodule.projectiveOrbitToSpec (H := G) n hn) ↔
+      Comodule.projectiveOrbitPointsSheaf (H := G.obj) m hm) :
+    IsProper (Comodule.projectiveOrbitToSpec (H := G) m hm) ↔
       IsParabolicOverAlgClosed k G I := by
   rw [hB.isProper_projectiveOrbitToSpec_iff_exists_le eB I e, isParabolicOverAlgClosed_iff]
   exact ⟨fun h ↦ ⟨inferInstance, hI, h⟩, fun h ↦ h.2.2⟩
 
-end CompleteBorelQuotient
+end Converse
 
 end TauCeti.HopfIdeal

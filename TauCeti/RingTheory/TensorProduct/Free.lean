@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.RingTheory.TensorProduct.Maps
 
@@ -30,6 +31,8 @@ independent family `b j ⊗ₜ[R] c j` in `M ⊗[R] K`.
   bijective if `u` carries a basis of `U` over `R` to a basis of `T` over `S`.
 * `Algebra.TensorProduct.basis_repr_rTensor`: the coordinates of `(φ ⊗ id) x` are `φ` applied to
   the coordinates of `x`.
+* `Algebra.TensorProduct.basis_toMatrix_basis`: the change-of-basis matrix between two
+  base-changed bases is the image of the change-of-basis matrix.
 * `Algebra.TensorProduct.linearIndependent_basis_tmul`: rescaling a `B`-basis `b` of `M` by
   nonzero scalars `c j : K` preserves `B`-linear independence in `M ⊗[R] K` when
   `includeLeft : B →ₐ[R] B ⊗[R] K` is injective.
@@ -68,6 +71,15 @@ theorem basis_repr_rTensor {R A A' M ι : Type*} [CommSemiring R] [Semiring A] [
   induction x using _root_.TensorProduct.inductionOn with
   | tmul a m => simp
   | add x y hx hy => simp_all
+
+/-- The change-of-basis matrix between the base-changed bases `1 ⊗ bᵢ` and `1 ⊗ b'ⱼ` of
+`A ⊗[R] M` is the image in `A` of the change-of-basis matrix between `b` and `b'`. -/
+@[simp]
+theorem basis_toMatrix_basis {R A M ι κ : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] (b : Module.Basis ι R M) (b' : Module.Basis κ R M) :
+    (basis A b').toMatrix (basis A b) = (b'.toMatrix b).map (algebraMap R A) := by
+  ext i j
+  simp [Module.Basis.toMatrix_apply, basis_repr_tmul]
 
 /-- If `b` is a `B`-basis of `M`, `includeLeft : B →ₐ[R] B ⊗[R] K` is injective, and `c j ≠ 0`
 for all `j`, then the elements `b j ⊗ₜ[R] c j` are `B`-linearly independent in `M ⊗[R] K`. -/

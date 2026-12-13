@@ -59,8 +59,9 @@ theorem lift_apply (u : G →* R) (y : augmentationIdeal k G) :
 in it exactly when its image in `k[G]` is killed by the algebra map of `u`. -/
 theorem mem_ker_lift_iff (u : G →* R) {y : augmentationIdeal k G} :
     y ∈ LinearMap.ker (lift k u) ↔
-      (augmentationι k G).hom y ∈ RingHom.ker (MonoidAlgebra.lift k R G u) := by
-  rw [LinearMap.mem_ker, RingHom.mem_ker, lift_apply]
+      (augmentationι k G).hom y ∈
+        RingHom.ker (MonoidAlgebra.lift k R G u : MonoidAlgebra k G →+* R) := by
+  rw [LinearMap.mem_ker, RingHom.mem_ker, RingHom.coe_coe, lift_apply]
 
 end Semiring
 

@@ -5,144 +5,136 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Scheme
+public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosedPoints
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Points
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ProperDescent
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.FiniteType
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Reduced
+import TauCeti.Topology.Constructible.Jacobson
 
 /-!
-# Projective orbits through every line
+# Projective orbits of transitive actions on lines
 
-Let `G` be an affine group of finite type over an algebraically closed field `k`, acting on a
-finite-dimensional representation `M`. Suppose the rational points of `G` act transitively on the
-lines of `M`: every line `k ∙ m'` is a translate `k ∙ g m` of a fixed line `k ∙ m`. Then the
-orbit of `[m]`, the full image of the projective orbit morphism `G ⟶ ℙ(M)`, is the whole
-projective space, nonclosed points included. Consequently the orbit scheme of `[m]` is closed in
-`ℙ(M)`, hence proper over `k`, and its inclusion into `ℙ(M)` is an isomorphism.
+Let `G = Spec H` be an affine group of finite type over an algebraically closed field `k`, acting
+on a finite-dimensional representation `M`, and let `m` be a unimodular vector of `M`. Suppose the
+rational points of `G` carry the line `k ∙ m` onto every line of `M`. Then the projective orbit
+of `[m]` is the whole projective space `P(M)`, including its nonclosed points: the orbit contains
+every closed point of `P(M)`, and constructible subsets of the Jacobson space `P(M)` are
+determined by their closed points. Consequently the orbit scheme of `[m]` is all
+of `P(M)` (`Comodule.isIso_projectiveOrbitι_of_forall_exists_span_eq`) and is proper over `k`.
 
-The closed points of `ℙ(M)` are exactly the lines of `M`
-(`ProjectiveSpectrum.mem_closedPoints_iff_exists_projectiveOrbitMap_eq`), so transitivity puts
-every closed point in the orbit. The orbit is locally closed, so its complement in its closure is
-closed, and a nonempty closed subset of `ℙ(M)` contains a closed point: the orbit is closed. Closed
-points are dense in `ℙ(M)`, which is of finite type over `k`, so the orbit is everything. A
-surjective closed immersion into the reduced scheme `ℙ(M)` is an isomorphism.
-
-The standard example is `SL₂` acting on `k²`, where the orbit of the line through the first basis
-vector is the projective line.
+For a reduced group the orbit scheme of `[m]` represents the homogeneous quotient
+`G / Stab_G(k ∙ m)` by the stabilizer of the line
+(`Comodule.fppfHomogeneousQuotientIsoLineOrbitPoints`). For a transitive action this quotient is
+therefore the projective space `P(M)`, and every closed subgroup containing `Stab_G(k ∙ m)` has a
+proper homogeneous quotient. For the standard representation of `SL₂` this identifies the flag
+variety `SL₂/B` with the projective line.
 
 ## Main declarations
 
-* `TauCeti.Comodule.range_projectiveOrbitMap_eq_univ_of_forall_exists_span_eq`: an orbit through
-  every line is all of projective space.
-* `TauCeti.Comodule.isClosed_range_projectiveOrbitMap_of_forall_exists_span_eq`: such an orbit is
-  closed.
-* `TauCeti.Comodule.isProper_projectiveOrbitToSpec_of_forall_exists_span_eq`: its orbit scheme is
-  proper over the base field.
-* `TauCeti.Comodule.isIso_projectiveOrbitι_of_forall_exists_span_eq`: its orbit scheme is the
-  whole projective space.
+* `Comodule.range_projectiveOrbitMap_eq_univ_of_forall_exists_span_eq`: for a transitive action
+  on lines, the orbit of `[m]` is all of `P(M)`.
+* `Comodule.isIso_projectiveOrbitι_of_forall_exists_span_eq`: the orbit scheme is then the whole
+  projective space.
+* `Comodule.isProper_projectiveOrbitToSpec_of_le_stabilizerHopfIdeal_of_forall_exists_span_eq`:
+  every projective orbit representing `G/Q`, for `Q ⊇ Stab_G(k ∙ m)`, is proper over `k`.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), §§7.c–7.f, orbits and homogeneous spaces.
-* J. E. Humphreys, *Linear Algebraic Groups*, GTM 21, §8.3.
+* J. S. Milne, *Algebraic Groups* (2017), §§7.c–7.f and Theorem 17.16.
+* J. E. Humphreys, *Linear Algebraic Groups*, GTM 21, §21.3.
 -/
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry WithConv Topology
 
 namespace TauCeti.Comodule
 
 universe u
 
-variable {k H M : Type u} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H]
-  [Algebra.FiniteType k H] [AddCommGroup M] [Module k M] [Comodule k H M]
-  [Module.Finite k M]
+variable {k : Type u} [Field k] [IsAlgClosed k] {H : _root_.CommHopfAlgCat.{u} k}
+  [Algebra.FiniteType k H]
+  {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
 
-omit [Algebra.FiniteType k H] in
-/-- If rational group points move the line `[m]` to every line of `M`, every closed point of
-projective space lies in the orbit of `[m]`. -/
-private theorem closedPoints_subset_range_projectiveOrbitMap
-    (m : M) (hm : Module.IsUnimodular k m)
-    (htrans : ∀ m' : M, m' ≠ 0 →
-      ∃ g : WithConv (H →ₐ[k] k), k ∙ basePointsRepresentation M g m = k ∙ m') :
-    closedPoints (Proj (SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k M))) ⊆
-      Set.range (projectiveOrbitMap (H := H) m hm) := by
-  intro y hy
-  obtain ⟨m', hm', rfl⟩ :=
-    (ProjectiveSpectrum.mem_closedPoints_iff_exists_projectiveOrbitMap_eq (H := H) y).mp hy
-  have hm'0 : m' ≠ 0 := by
-    rintro rfl
-    obtain ⟨f, hf⟩ := Module.isUnimodular_iff.mp hm'
-    simp at hf
-  obtain ⟨g, hg⟩ := htrans m' hm'0
-  refine ⟨AlgHom.kernelPoint g.ofConv, ?_⟩
-  rw [← Bialgebra.ofConv_one_eq_counitAlgHom,
-    projectiveOrbitMap_kernelPoint_eq_iff_span_eq, map_one, one_apply_eq_self]
-  exact hg
-
-/-- **An orbit through every line is closed.** If rational group points move the line `[m]` to
-every line of `M`, the orbit of `[m]` is closed in projective space. -/
-theorem isClosed_range_projectiveOrbitMap_of_forall_exists_span_eq
-    (m : M) (hm : Module.IsUnimodular k m)
-    (htrans : ∀ m' : M, m' ≠ 0 →
-      ∃ g : WithConv (H →ₐ[k] k), k ∙ basePointsRepresentation M g m = k ∙ m') :
-    IsClosed (Set.range (projectiveOrbitMap (H := H) m hm)) := by
-  refine closure_subset_iff_isClosed.mp (Set.sdiff_eq_empty.mp ?_)
-  by_contra hne
-  -- A nonempty closed subset of projective space contains a closed point, which lies in the
-  -- orbit by transitivity.
-  obtain ⟨y, hy, hyc⟩ :=
-    (isClosed_closure_diff_range_projectiveOrbitMap m hm).exists_closed_singleton
-      (Set.ne_empty_iff_nonempty.mp hne)
-  exact hy.2 (closedPoints_subset_range_projectiveOrbitMap m hm htrans hyc)
-
-/-- **An orbit through every line is all of projective space.** If rational group points move the
-line `[m]` to every line of `M`, the orbit of `[m]` is the whole projective space `ℙ(M)`,
-nonclosed points included. -/
-theorem range_projectiveOrbitMap_eq_univ_of_forall_exists_span_eq
-    (m : M) (hm : Module.IsUnimodular k m)
-    (htrans : ∀ m' : M, m' ≠ 0 →
-      ∃ g : WithConv (H →ₐ[k] k), k ∙ basePointsRepresentation M g m = k ∙ m') :
+/-- **A transitive action on lines has a single projective orbit.** If the rational points of `G`
+carry the line `k ∙ m` onto every line of `M`, the projective orbit of `[m]` is the whole
+projective space `P(M)`, including its nonclosed points. -/
+theorem range_projectiveOrbitMap_eq_univ_of_forall_exists_span_eq (m : M)
+    (hm : Module.IsUnimodular k m)
+    (htrans : ∀ v : M, v ≠ 0 →
+      ∃ g : WithConv (H →ₐ[k] k), k ∙ basePointsRepresentation M g m = k ∙ v) :
     Set.range (projectiveOrbitMap (H := H) m hm) = Set.univ := by
-  -- Projective space is of finite type over `k`, so its closed points are dense.
-  have : JacobsonSpace (Proj (SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k M))) :=
-    LocallyOfFiniteType.jacobsonSpace (SymmetricAlgebra.projToSpec k (Module.Dual k M))
-  rw [← Set.univ_subset_iff, ← closure_closedPoints,
-    ← (isClosed_range_projectiveOrbitMap_of_forall_exists_span_eq m hm htrans).closure_eq]
-  exact closure_mono (closedPoints_subset_range_projectiveOrbitMap m hm htrans)
+  set O := Set.range (projectiveOrbitMap (H := H) m hm)
+  -- Every closed point of `P(M)` is a line `k ∙ v`, which the action reaches from `k ∙ m`.
+  have hclosed : closedPoints _ ⊆ O := by
+    intro x hx
+    obtain ⟨v, hv, rfl⟩ :=
+      (ProjectiveSpectrum.mem_closedPoints_iff_exists_projectiveOrbitMap_eq (H := H) x).mp hx
+    have hv0 : v ≠ 0 := by
+      rintro rfl
+      obtain ⟨f, hf⟩ := Module.isUnimodular_iff.mp hv
+      simp at hf
+    obtain ⟨g, hg⟩ := htrans v hv0
+    refine ⟨AlgHom.kernelPoint g.ofConv, ?_⟩
+    have h := (projectiveOrbitMap_kernelPoint_eq_iff_span_eq m hm v hv g 1).mpr
+      (by simpa using hg)
+    simpa [AlgHom.convOne_def] using h
+  -- Constructible sets of the Jacobson space `P(M)` are determined by their closed points.
+  exact ((isConstructible_range_projectiveOrbitMap (H := H) m hm).eq_iff_inter_closedPoints_eq
+    IsConstructible.univ).mpr (by rw [Set.univ_inter, Set.inter_eq_right.mpr hclosed])
 
-/-- **An orbit through every line is proper.** If rational group points move the line `[m]` to
-every line of `M`, the orbit scheme of `[m]` is proper over the base field. -/
-theorem isProper_projectiveOrbitToSpec_of_forall_exists_span_eq
-    (m : M) (hm : Module.IsUnimodular k m)
-    (htrans : ∀ m' : M, m' ≠ 0 →
-      ∃ g : WithConv (H →ₐ[k] k), k ∙ basePointsRepresentation M g m = k ∙ m') :
-    IsProper (projectiveOrbitToSpec (H := H) m hm) :=
-  isProper_projectiveOrbitToSpec_of_isClosed M m hm
-    (isClosed_range_projectiveOrbitMap_of_forall_exists_span_eq m hm htrans)
+/-- For a transitive action on lines, the inclusion of the orbit scheme of `[m]` into projective
+space is a closed immersion. -/
+theorem isClosedImmersion_projectiveOrbitι_of_forall_exists_span_eq (m : M)
+    (hm : Module.IsUnimodular k m)
+    (htrans : ∀ v : M, v ≠ 0 →
+      ∃ g : WithConv (H →ₐ[k] k), k ∙ basePointsRepresentation M g m = k ∙ v) :
+    IsClosedImmersion (projectiveOrbitι (H := H) m hm) := by
+  rw [isClosedImmersion_projectiveOrbitι_iff_isClosed,
+    range_projectiveOrbitMap_eq_univ_of_forall_exists_span_eq m hm htrans]
+  exact isClosed_univ
 
-/-- **An orbit through every line is the projective space.** If rational group points move the
-line `[m]` to every line of `M`, the inclusion of the orbit scheme of `[m]` into the projective
-space `ℙ(M)` is an isomorphism. The group need not be reduced, since `ℙ(M)` is. -/
-theorem isIso_projectiveOrbitι_of_forall_exists_span_eq
-    (m : M) (hm : Module.IsUnimodular k m)
-    (htrans : ∀ m' : M, m' ≠ 0 →
-      ∃ g : WithConv (H →ₐ[k] k), k ∙ basePointsRepresentation M g m = k ∙ m') :
+/-- **For a transitive action on lines the orbit scheme is the projective space.** If the rational
+points of `G` carry the line `k ∙ m` onto every line of `M`, the inclusion of the orbit scheme of
+`[m]` into `P(M)` is an isomorphism of schemes. -/
+theorem isIso_projectiveOrbitι_of_forall_exists_span_eq (m : M) (hm : Module.IsUnimodular k m)
+    (htrans : ∀ v : M, v ≠ 0 →
+      ∃ g : WithConv (H →ₐ[k] k), k ∙ basePointsRepresentation M g m = k ∙ v) :
     IsIso (projectiveOrbitι (H := H) m hm) := by
-  have : IsClosedImmersion (projectiveOrbitι (H := H) m hm) :=
-    (isClosedImmersion_projectiveOrbitι_iff_isClosed m hm).mpr
-      (isClosed_range_projectiveOrbitMap_of_forall_exists_span_eq m hm htrans)
-  have : Surjective (projectiveOrbitι (H := H) m hm) := by
-    rw [surjective_iff, ← Set.range_eq_univ, range_projectiveOrbitι]
-    exact range_projectiveOrbitMap_eq_univ_of_forall_exists_span_eq m hm htrans
-  -- Projective space over a field is smooth, hence reduced.
-  have : Smooth (SymmetricAlgebra.projToSpec k (Module.Dual k M)) :=
-    (SymmetricAlgebra.smoothOfRelativeDimension_projToSpec k
-      (Module.Free.chooseBasis k (Module.Dual k M))).smooth
-  have : IsReduced (Proj (SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k M))) :=
-    (SymmetricAlgebra.projToSpec k (Module.Dual k M)).isReduced_of_smooth
+  have := isClosedImmersion_projectiveOrbitι_of_forall_exists_span_eq m hm htrans
+  have : Surjective (projectiveOrbitι (H := H) m hm) := ⟨by
+    rw [← Set.range_eq_univ, range_projectiveOrbitι,
+      range_projectiveOrbitMap_eq_univ_of_forall_exists_span_eq m hm htrans]⟩
   exact isIso_of_isClosedImmersion_of_surjective _
+
+/-- For a transitive action on lines, the orbit scheme of `[m]` is proper over `k`. -/
+theorem isProper_projectiveOrbitToSpec_of_forall_exists_span_eq (m : M)
+    (hm : Module.IsUnimodular k m)
+    (htrans : ∀ v : M, v ≠ 0 →
+      ∃ g : WithConv (H →ₐ[k] k), k ∙ basePointsRepresentation M g m = k ∙ v) :
+    IsProper (projectiveOrbitToSpec (H := H) m hm) := by
+  have := isClosedImmersion_projectiveOrbitι_of_forall_exists_span_eq m hm htrans
+  exact (isProper_projectiveOrbitToSpec_iff_isClosedImmersion m hm).mpr this
+
+/-- **Quotients by overgroups of a line stabilizer of a transitive action are proper.** Let the
+rational points of a reduced group `G` carry the line `k ∙ m` onto every line of `M`. If `Q` is a
+closed subgroup containing the stabilizer of `k ∙ m`, then every projective orbit representing
+`G/Q` is proper over the base field. -/
+theorem isProper_projectiveOrbitToSpec_of_le_stabilizerHopfIdeal_of_forall_exists_span_eq
+    [_root_.IsReduced H] (m : M) (hm : Module.IsUnimodular k m)
+    (htrans : ∀ v : M, v ≠ 0 →
+      ∃ g : WithConv (H →ₐ[k] k), k ∙ basePointsRepresentation M g m = k ∙ v)
+    {J : HopfIdeal k H} (hJ : J ≤ (k ∙ m).stabilizerHopfIdeal H)
+    {M' : Type u} [AddCommGroup M'] [Module k M'] [Comodule k H M'] [Module.Finite k M']
+    {m' : M'} {hm' : Module.IsUnimodular k m'}
+    (e : CommHopfAlgCat.fppfHomogeneousQuotient H J ≅
+      projectiveOrbitPointsSheaf (H := H) m' hm') :
+    IsProper (projectiveOrbitToSpec (H := H) m' hm') := by
+  have := isProper_projectiveOrbitToSpec_of_forall_exists_span_eq m hm htrans
+  exact isProper_projectiveOrbitToSpec_of_le hJ (fppfHomogeneousQuotientIsoLineOrbitPoints m hm) e
 
 end TauCeti.Comodule

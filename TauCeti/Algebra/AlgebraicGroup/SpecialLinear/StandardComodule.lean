@@ -34,13 +34,12 @@ theory.
   matrix of `SL_n`; `map_antipode_coefficientMatrix` identifies its antipode with the adjugate,
   and `antipode_coefficientMatrix_zero_zero` and its siblings spell this out for `SL₂`.
 * `TauCeti.SpecialLinear.ofConv_coefficientMatrix`: a point evaluates the coefficient matrix to
-  its matrix, and `ofConv_matrixCoefficient_single` evaluates a matrix coefficient at a standard
-  basis vector to a functional applied to a column.
+  its matrix.
 * `TauCeti.SpecialLinear.isFaithful_standardComodule`: the standard representation is faithful.
 * `TauCeti.SpecialLinear.mulVec_mem`: a standard subcomodule is stable under every determinant-one
   matrix.
-* `TauCeti.SpecialLinear.exists_specialLinearGroup_mulVec`: over a field, in rank at least two,
-  determinant-one matrices act transitively on nonzero vectors.
+* `TauCeti.SpecialLinear.exists_specialLinearGroup_mulVec`: for `m ≥ 2`, the determinant-one
+  matrices act transitively on the nonzero vectors of `k^m`.
 * `TauCeti.SpecialLinear.instIsSimpleOrderSubcomodule`: over a field, the standard comodule is
   simple in every positive rank.
 
@@ -207,22 +206,6 @@ theorem ofConv_coefficientMatrix (g : WithConv (coordinateHopfAlgebra R n →ₐ
     coefficientMatrix_basisFun, GeneralLinear.pointsMulEquiv_apply,
     GeneralLinear.pointToGeneralLinear_apply, CommHopfAlgCat.quotientPointsHom_apply_apply]
   simp
-
-variable {R n} in
-/-- A point of `SL_n` evaluates the matrix coefficient of a functional `φ` at the standard basis
-vector `eⱼ` to `φ` applied to the `j`-th column of its matrix. -/
-theorem ofConv_matrixCoefficient_single (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A))
-    (φ : Module.Dual R (Fin n → R)) (j : Fin n) :
-    g.ofConv (Comodule.matrixCoefficient (C := coordinateHopfAlgebra R n) φ (Pi.single j 1)) =
-      ∑ i, algebraMap R A (φ (Pi.single i 1)) *
-        (pointsMulEquiv (R := R) (A := A) n g : Matrix (Fin n) (Fin n) A) i j := by
-  -- Expand `φ` in the coordinate functionals, whose matrix coefficients are the generic matrix.
-  conv_lhs => rw [← (Pi.basisFun R (Fin n)).sum_dual_apply_smul_coord φ]
-  rw [← Comodule.matrixCoefficientBilinear_apply_apply, map_sum, LinearMap.sum_apply, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_smul, LinearMap.smul_apply, Comodule.matrixCoefficientBilinear_apply_apply,
-    map_smul, Algebra.smul_def, ← Pi.basisFun_apply R (Fin n) j,
-    ← Comodule.coefficientMatrix_apply, ofConv_coefficientMatrix, Pi.basisFun_apply]
 
 end PointAction
 

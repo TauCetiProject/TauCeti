@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Quiver.Path.Vertices
+public import Mathlib.Combinatorics.Quiver.Symmetric
 import Mathlib.Data.List.Chain
 import Mathlib.Data.List.Nodup
 
@@ -17,13 +18,21 @@ list of `p` or of `q`, since the common meeting vertex ends `p` and starts `q`; 
 vertex lies on `p.comp q` (`Quiver.Path.junction_mem_vertices_comp`). Concatenating
 the arrows between consecutive entries of a list of vertices builds a path with that vertex list
 (`Quiver.Path.exists_vertices_eq_of_isChain`), and conversely consecutive vertices of a path are
-joined by an arrow (`Quiver.Path.isChain_vertices`).
+joined by an arrow (`Quiver.Path.isChain_vertices`). Reversing a path reverses its vertex list.
 
 A path without repeated vertices splits in at most one way through a given vertex
 (`Quiver.Path.comp_inj_of_nodup`), and its two pieces share only that vertex
 (`Quiver.Path.eq_of_mem_vertices_of_mem_vertices`). Every path through a vertex satisfying a
 predicate splits through such a vertex `v` so that no vertex of the second piece other than `v`
 satisfies the predicate (`Quiver.Path.exists_eq_comp_and_forall_not_of_mem_vertices`).
+
+Finally, two paths whose vertex lists have equal images under maps to a common type have endpoints
+with equal images (`Quiver.Path.map_end_eq_of_map_vertices_eq`), and such an equality for paths
+ending in arrows splits into one for the prefixes and one for the final vertices
+(`Quiver.Path.map_vertices_cons_eq_iff`). These two lemmas support the mapped-vertex weight
+argument of `Mei/Combinatorics/Quiver/Path.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
+commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
 -/
 
 public section
@@ -44,6 +53,15 @@ theorem mem_vertices_comp {a b c : V} (p : Path a b) (q : Path b c) {v : V} :
   · exact .inl hv
   · exact .inr q.start_mem_vertices
   · exact .inr hv
+
+/-- Reversing the direction of a path reverses the order of its vertices. -/
+@[simp]
+theorem vertices_reverse [HasReverse V] {a b : V} (p : Path a b) :
+    p.reverse.vertices = p.vertices.reverse := by
+  induction p with
+  | nil => simp
+  | cons p e ih =>
+    simp [Path.reverse, ih, List.concat_eq_append]
 
 /-- **Paths from chains of arrows.** A list of vertices in which each entry is joined to the next by
 an arrow is the vertex list of a path starting at its first entry. -/
@@ -136,5 +154,24 @@ theorem exists_eq_comp_and_forall_not_of_mem_vertices (P : V → Prop) {a b : V}
     refine ⟨v, p₁, p₂.cons e, rfl, hv, fun u hu huv ↦ ?_⟩
     rcases (mem_vertices_cons p₂ e).1 hu with hu | rfl
     exacts [hlast u hu huv, hd]
+
+/-- If two paths, possibly in different quivers, have vertex lists with equal images, then
+their endpoints have equal images. -/
+theorem map_end_eq_of_map_vertices_eq {W X : Type*} [Quiver W] {φ : V → X} {ψ : W → X}
+    {a b : V} {a' b' : W} {p : Path a b} {q : Path a' b'}
+    (h : p.vertices.map φ = q.vertices.map ψ) : φ b = ψ b' := by
+  have hlast := congrArg List.getLast? h
+  rw [List.getLast?_map, List.getLast?_map, List.getLast?_eq_some_getLast p.vertices_ne_nil,
+    List.getLast?_eq_some_getLast q.vertices_ne_nil, vertices_getLast, vertices_getLast] at hlast
+  exact Option.some.inj hlast
+
+/-- Two paths ending in arrows have vertex lists with equal images exactly when their
+prefixes do and their final vertices have equal images. -/
+theorem map_vertices_cons_eq_iff {W X : Type*} [Quiver W] (φ : V → X) (ψ : W → X)
+    {a b c : V} {a' b' c' : W} (p : Path a b) (e : b ⟶ c) (q : Path a' b') (e' : b' ⟶ c') :
+    (p.cons e).vertices.map φ = (q.cons e').vertices.map ψ ↔
+      p.vertices.map φ = q.vertices.map ψ ∧ φ c = ψ c' := by
+  simp only [vertices_cons, List.concat_eq_append, List.map_append, List.map_cons, List.map_nil,
+    List.append_singleton_inj]
 
 end Quiver.Path
