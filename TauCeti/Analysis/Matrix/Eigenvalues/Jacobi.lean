@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Multiplicity
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
 # Simple eigenvalues of Jacobi matrices
@@ -101,7 +102,7 @@ theorem eval_charpoly_jacobiMatrix_eq_zero_iff_exists_polynomial {R : Type*} [Co
       ring
     · rw [coeff_eq_zero_of_natDegree_lt (show p.natDegree < i by omega)]
       ring
-  rw [Matrix.eval_charpoly, ← Matrix.exists_mulVec_eq_zero_iff]
+  rw [← IsRoot.def, Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul]
   constructor
   · rintro ⟨v, hv, hJv⟩
     set p : R[X] := ∑ j : Fin (m + 1), C (v j) * X ^ (j : ℕ) with hp
@@ -115,10 +116,8 @@ theorem eval_charpoly_jacobiMatrix_eq_zero_iff_exists_polynomial {R : Type*} [Co
     ext k
     rcases le_or_gt k m with hk | hk
     · have := congrFun hJv ⟨k, by omega⟩
-      rw [Matrix.sub_mulVec, ← hcoeff, Pi.sub_apply, hmulVec hdeg] at this
-      simp only [Matrix.scalar_apply, Matrix.mulVec_diagonal, Pi.zero_apply] at this
-      rw [coeff_C_mul]
-      linear_combination -this
+      rw [← hcoeff, hmulVec hdeg] at this
+      rw [coeff_C_mul, this, Pi.smul_apply, smul_eq_mul]
     · rw [coeff_C_mul, coeff_eq_zero_of_natDegree_lt (hdeg.trans_lt hk),
         coeff_eq_zero_of_natDegree_lt ((hdegE hdeg).trans_lt hk), mul_zero]
   · rintro ⟨p, hp0, hdeg, hEp⟩
@@ -127,8 +126,7 @@ theorem eval_charpoly_jacobiMatrix_eq_zero_iff_exists_polynomial {R : Type*} [Co
       rcases le_or_gt k m with hk | hk
       · simpa using congrFun h0 ⟨k, by omega⟩
       · simp [coeff_eq_zero_of_natDegree_lt (hdeg.trans_lt hk)]
-    · rw [Matrix.sub_mulVec, Pi.sub_apply, hmulVec hdeg, hEp]
-      simp [coeff_C_mul]
+    · rw [hmulVec hdeg, hEp, coeff_C_mul, Pi.smul_apply, smul_eq_mul]
 
 end TauCeti
 

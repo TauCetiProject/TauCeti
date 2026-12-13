@@ -573,9 +573,7 @@ private theorem coeff_lamePolynomialOperator_comp_one_sub_zero (R : ℝ[X]) :
   rw [lamePolynomialOperator_comp_one_sub]
   simp only [coeff_add, coeff_sub, coeff_C_mul, coeff_X_pow_mul', coeff_derivative, lameDiag,
     lameSuperdiag]
-  simp only [nonpos_iff_eq_zero, OfNat.ofNat_ne_zero, ↓reduceIte, one_ne_zero, mul_zero, mul_one,
-    sub_self, add_zero, zero_add, CharP.cast_eq_zero]
-  ring
+  grind
 
 /-- The coefficient of `ηⁱ⁺¹` in `lamePolynomialOperator` in the variable `η = 1 − ξ` is
 `cᵢ₊₁ rᵢ + bᵢ₊₁ rᵢ₊₁ + aᵢ₊₁ rᵢ₊₂`. -/
@@ -586,16 +584,7 @@ private theorem coeff_lamePolynomialOperator_comp_one_sub_succ (R : ℝ[X]) (i :
   rw [lamePolynomialOperator_comp_one_sub]
   simp only [coeff_add, coeff_sub, coeff_C_mul, coeff_X_pow_mul', coeff_derivative, lameDiag,
     lameSuperdiag, lameSubdiag]
-  rcases i with _ | _ | i
-  · simp only [zero_add, Nat.not_ofNat_le_one, ↓reduceIte, le_refl, tsub_self, Nat.reduceAdd,
-      Nat.cast_one, CharP.cast_eq_zero, mul_zero]
-    ring
-  · simp only [zero_add, Nat.reduceAdd, Nat.reduceLeDiff, ↓reduceIte, le_refl, tsub_self,
-      Nat.one_le_ofNat, Nat.add_one_sub_one, Nat.cast_one, Nat.cast_ofNat, CharP.cast_eq_zero]
-    ring
-  · simp only [le_add_iff_nonneg_left, zero_le, ↓reduceIte, show i + 1 + 1 + 1 - 3 = i by omega,
-      show i + 1 + 1 + 1 - 2 = i + 1 by omega, add_tsub_cancel_right, Nat.cast_add, Nat.cast_one]
-    ring
+  rcases i with _ | _ | i <;> grind
 
 /-- For `ν = n = 2m + t` the entry `c_{m+1}` vanishes. -/
 private theorem lameSubdiag_eq_zero {n m : ℕ} (hm : 2 * m + lameTypeDegree s c d = n) :
@@ -719,8 +708,8 @@ theorem IsLamePolynomial.exists_eq_smul (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) {n : 
     ∃ a : ℝ, Q = a • P := by
   have hLP := Module.End.mem_eigenspace_iff.1 ((isLamePolynomial_iff hk).1 hP).2.1
   have hLQ := Module.End.mem_eigenspace_iff.1 ((isLamePolynomial_iff hk).1 hQ).2.1
+  have hPdeg := hP.two_mul_natDegree_add_lameTypeDegree
   have hdeg : Q.natDegree = P.natDegree := by
-    have := hP.two_mul_natDegree_add_lameTypeDegree
     have := hQ.two_mul_natDegree_add_lameTypeDegree
     omega
   have hPlc : P.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hP.ne_zero
@@ -731,9 +720,7 @@ theorem IsLamePolynomial.exists_eq_smul (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) {n : 
   have hD : D = 0 := by
     by_contra hD
     have hDdeg := two_mul_natDegree_add_lameTypeDegree_of_lamePolynomialOperator_eq hk₀ hD hLD
-    have hDdeg' : D.natDegree = P.natDegree := by
-      have := hP.two_mul_natDegree_add_lameTypeDegree
-      omega
+    have hDdeg' : D.natDegree = P.natDegree := by omega
     refine hD (leadingCoeff_eq_zero.1 ?_)
     rw [leadingCoeff, hDdeg']
     simp only [D, coeff_sub, smul_eq_C_mul, coeff_C_mul]
