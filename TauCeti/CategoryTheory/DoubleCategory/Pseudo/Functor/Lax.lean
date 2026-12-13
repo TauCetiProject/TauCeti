@@ -150,31 +150,68 @@ theorem mapComp_naturality_globular_right (F : LaxDoubleFunctor D E) {a b c : D}
   simpa only [Globular.whiskerLeft_def, PrelaxDoubleFunctor.mapGlobular_cellId] using
     F.mapComp_naturality_globular (cellId m) β
 
-private theorem toLaxFunctor_map₂_leftUnitor (F : LaxDoubleFunctor D E) {a b : D}
+/-- Preservation of the inverse left unitor, expressed using the lax comparisons. -/
+theorem mapUnit_left_inv (F : LaxDoubleFunctor D E) {a b : D}
     (m : Loose a b) :
-    F.mapGlobular (leftUnitorInv m) =
-      Globular.comp (leftUnitorInv (F.mapLoose m))
-        (Globular.comp ((F.mapUnit a).whiskerRight (F.mapLoose m))
-          (F.mapComp (looseId a) m)) := by
-  rw [Globular.comp_def, ← leftUnitorIso_inv (F.mapLoose m), eq_comm,
+    Globular.comp (leftUnitorInv (F.mapLoose m))
+      (Globular.comp ((F.mapUnit a).whiskerRight (F.mapLoose m))
+        (F.mapComp (looseId a) m)) =
+      F.mapGlobular (leftUnitorInv m) := by
+  rw [Globular.comp_def, ← leftUnitorIso_inv (F.mapLoose m),
     CellIso.inv_vcomp_eq_iff]
   rw [← leftUnitorIso_inv m, ← PrelaxDoubleFunctor.mapGlobularIso_inv]
   rw [CellIso.eq_vcomp_inv_iff]
   simpa only [PrelaxDoubleFunctor.mapGlobularIso_hom, leftUnitorIso_hom,
     ← Globular.comp_def, Globular.comp_assoc] using F.mapUnit_left m
 
-private theorem toLaxFunctor_map₂_rightUnitor (F : LaxDoubleFunctor D E) {a b : D}
+/-- Preservation of the inverse right unitor, expressed using the lax comparisons. -/
+theorem mapUnit_right_inv (F : LaxDoubleFunctor D E) {a b : D}
     (m : Loose a b) :
-    F.mapGlobular (rightUnitorInv m) =
-      Globular.comp (rightUnitorInv (F.mapLoose m))
-        (Globular.comp (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit b))
-          (F.mapComp m (looseId b))) := by
-  rw [Globular.comp_def, ← rightUnitorIso_inv (F.mapLoose m), eq_comm,
+    Globular.comp (rightUnitorInv (F.mapLoose m))
+      (Globular.comp (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit b))
+        (F.mapComp m (looseId b))) =
+      F.mapGlobular (rightUnitorInv m) := by
+  rw [Globular.comp_def, ← rightUnitorIso_inv (F.mapLoose m),
     CellIso.inv_vcomp_eq_iff]
   rw [← rightUnitorIso_inv m, ← PrelaxDoubleFunctor.mapGlobularIso_inv]
   rw [CellIso.eq_vcomp_inv_iff]
   simpa only [PrelaxDoubleFunctor.mapGlobularIso_hom, rightUnitorIso_hom,
     ← Globular.comp_def, Globular.comp_assoc] using F.mapUnit_right m
+
+/-- Unit coherence with the mapped identity frames retained. -/
+theorem mapUnit_left_cell (F : LaxDoubleFunctor D E) {c d : D} (n : Loose c d) :
+    vcomp (Globular.whiskerRight (F.mapUnit c) (F.mapLoose n))
+      (vcomp (F.mapComp (looseId c) n) (F.mapCell (leftUnitor n))
+        (Category.id_comp (F.map (𝟙 c))) (Category.id_comp (F.map (𝟙 d))))
+      (Category.id_comp (F.map (𝟙 c))) (Category.id_comp (F.map (𝟙 d))) =
+      Cell.cast (leftUnitor (F.mapLoose n)) (F.map_id c).symm (F.map_id d).symm := by
+  rw [F.mapCell_globular (leftUnitor n), PseudoDoubleCategory.vcomp_cast_right,
+    ← PseudoDoubleCategory.cast_vcomp (α := F.mapComp (looseId c) n)
+      (hf₁ := Category.id_comp _) (hg₁ := Category.id_comp _)
+      (hf₂ := (F.map_id c).symm) (hg₂ := (F.map_id d).symm),
+    PseudoDoubleCategory.vcomp_cast_right,
+    ← PseudoDoubleCategory.cast_vcomp (α := Globular.whiskerRight (F.mapUnit c) (F.mapLoose n))
+      (hf₁ := Category.id_comp _) (hg₁ := Category.id_comp _)
+      (hf₂ := (F.map_id c).symm) (hg₂ := (F.map_id d).symm),
+    ← Globular.comp_def, ← Globular.comp_def, F.mapUnit_left n]
+
+/-- Unit coherence with the mapped identity frames retained. -/
+theorem mapUnit_right_cell (F : LaxDoubleFunctor D E) {a d : D} (m : Loose a d) :
+    vcomp (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit d))
+      (vcomp (F.mapComp m (looseId d)) (F.mapCell (rightUnitor m))
+        (Category.id_comp (F.map (𝟙 a))) (Category.id_comp (F.map (𝟙 d))))
+      (Category.id_comp (F.map (𝟙 a))) (Category.id_comp (F.map (𝟙 d))) =
+      Cell.cast (rightUnitor (F.mapLoose m)) (F.map_id a).symm (F.map_id d).symm := by
+  rw [F.mapCell_globular (rightUnitor m), PseudoDoubleCategory.vcomp_cast_right,
+    ← PseudoDoubleCategory.cast_vcomp (α := F.mapComp m (looseId d))
+      (hf₁ := Category.id_comp _) (hg₁ := Category.id_comp _)
+      (hf₂ := (F.map_id a).symm) (hg₂ := (F.map_id d).symm),
+    PseudoDoubleCategory.vcomp_cast_right,
+    ← PseudoDoubleCategory.cast_vcomp
+      (α := Globular.whiskerLeft (F.mapLoose m) (F.mapUnit d))
+      (hf₁ := Category.id_comp _) (hg₁ := Category.id_comp _)
+      (hf₂ := (F.map_id a).symm) (hg₂ := (F.map_id d).symm),
+    ← Globular.comp_def, ← Globular.comp_def, F.mapUnit_right m]
 
 /-- The lax functor between loose bicategories induced by a lax double functor. -/
 -- The body is exposed so `obj`, `map`, `mapId`, and `mapComp` compute definitionally.
@@ -195,13 +232,13 @@ private theorem toLaxFunctor_map₂_rightUnitor (F : LaxDoubleFunctor D E) {a b 
   map₂_leftUnitor {a b} m := by
     -- Compute the designated LooseBicat and PrelaxFunctor operations in the dependent
     -- comparison-cell types; id_def/comp_def cannot rewrite that type with a well-typed motive.
-    convert toLaxFunctor_map₂_leftUnitor F m using 1 <;>
+    convert (F.mapUnit_left_inv m).symm using 1 <;>
       (simp [LooseBicat.leftUnitor_inv, LooseBicat.comp₂_def,
         -LooseBicat.hom_id_def, -LooseBicat.hom_comp_def]; rfl)
   map₂_rightUnitor {a b} m := by
     -- Compute the designated LooseBicat and PrelaxFunctor operations in the dependent
     -- comparison-cell types; id_def/comp_def cannot rewrite that type with a well-typed motive.
-    convert toLaxFunctor_map₂_rightUnitor F m using 1 <;>
+    convert (F.mapUnit_right_inv m).symm using 1 <;>
       (simp [LooseBicat.rightUnitor_inv, LooseBicat.comp₂_def,
         -LooseBicat.hom_id_def, -LooseBicat.hom_comp_def]; rfl)
 

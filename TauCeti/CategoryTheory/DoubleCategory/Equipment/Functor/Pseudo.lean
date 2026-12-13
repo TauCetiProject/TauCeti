@@ -120,8 +120,8 @@ instance isStronglyCocartesian_mapLooseArrow_map [IsEquipment D] [IsEquipment E]
       (F.toPrelaxDoubleFunctor.mapLooseArrow.map φ) :=
   F.toOplax.isStronglyCocartesian_mapLooseArrow_map u φ
 
-/-- Opfibration morphism instance on `(PseudoDoubleCategory.srcTgt _).op` induced by a pseudo
-double functor between equipments. -/
+/-- Fibration morphism instance on `(PseudoDoubleCategory.srcTgt _).op`, equivalently an
+opfibration morphism on `PseudoDoubleCategory.srcTgt _`, induced by a pseudo double functor. -/
 instance isStronglyCartesian_mapLooseArrow_op_map [IsEquipment D] [IsEquipment E]
     (F : PseudoDoubleFunctor D E) {R S : (D × D)ᵒᵖ} {X Y : (LooseArrow.{u₁, v₁, w₁, x₁} D)ᵒᵖ}
     (u : R ⟶ S) (φ : X ⟶ Y) [(PseudoDoubleCategory.srcTgt D).op.IsStronglyCartesian u φ] :
@@ -207,36 +207,23 @@ theorem id_restrictIso (D : Type u₁) [Category.{v₁} D]
     [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D] [IsEquipment D] {a b c d : D}
     (f : a ⟶ c) (n : Loose c d) (g : b ⟶ d) :
     (PseudoDoubleFunctor.id D).restrictIso f n g = CellIso.refl (IsEquipment.restrict f n g) := by
-  refine CellIso.ext_hom (IsCartesianCell.vcomp_ext (IsEquipment.restrictCell f n g)
-    (Category.id_comp f) (Category.id_comp g) ?_)
-  have h := restrictIso_hom_vcomp_restrictCell (PseudoDoubleFunctor.id D) f n g
-  dsimp only [PseudoDoubleFunctor.id, PrelaxDoubleFunctor.id, Functor.id] at h ⊢
-  rw [h, CellIso.refl_hom, PseudoDoubleCategory.id_vcomp]
+  -- The comparison endpoints depend on the entire functor, so transport with HEq.
+  exact eq_of_heq ((congrArg
+    (fun H : LaxDoubleFunctor D D ↦
+      HEq (H.restrictIso f n g) (CellIso.refl (IsEquipment.restrict f n g)))
+    (id_toLax (D := D))).mpr (heq_of_eq (LaxDoubleFunctor.id_restrictIso D f n g)))
 
 theorem comp_restrictIso_hom (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K)
     {a b c d : D} (f : a ⟶ c) (n : Loose c d) (g : b ⟶ d) :
     ((F.comp G).restrictIso f n g).hom =
       Globular.comp (G.mapGlobular (F.restrictIso f n g).hom)
         (G.restrictIso (F.map f) (F.mapLoose n) (F.map g)).hom := by
-  refine IsCartesianCell.vcomp_ext
-    (IsEquipment.restrictCell (G.map (F.map f)) (G.mapLoose (F.mapLoose n)) (G.map (F.map g)))
-    (Category.id_comp (G.map (F.map f))) (Category.id_comp (G.map (F.map g))) ?_
-  have hl := restrictIso_hom_vcomp_restrictCell (F.comp G) f n g
-  have hr : vcomp (Globular.comp (G.mapGlobular (F.restrictIso f n g).hom)
-        (G.restrictIso (F.map f) (F.mapLoose n) (F.map g)).hom)
-      (IsEquipment.restrictCell (G.map (F.map f)) (G.mapLoose (F.mapLoose n)) (G.map (F.map g)))
-      (Category.id_comp (G.map (F.map f))) (Category.id_comp (G.map (F.map g))) =
-      G.mapCell (F.mapCell (IsEquipment.restrictCell f n g)) := by
-    rw [Globular.comp_def,
-      PseudoDoubleCategory.vcomp_assoc (G.mapGlobular (F.restrictIso f n g).hom)
-        (G.restrictIso (F.map f) (F.mapLoose n) (F.map g)).hom
-        (IsEquipment.restrictCell (G.map (F.map f)) (G.mapLoose (F.mapLoose n)) (G.map (F.map g)))
-        (f₁₂ := 𝟙 _) (g₁₂ := 𝟙 _) (f₂₃ := G.map (F.map f)) (g₂₃ := G.map (F.map g)),
-      restrictIso_hom_vcomp_restrictCell, PrelaxDoubleFunctor.mapGlobular_def,
-      PseudoDoubleCategory.vcomp_cast_left,
-      ← G.mapCell_vcomp (hf := Category.id_comp (F.map f)) (hg := Category.id_comp (F.map g)),
-      restrictIso_hom_vcomp_restrictCell]
-  exact hl.trans hr.symm
+  -- HEq transport keeps the dependent loose-arrow endpoints attached to H.
+  exact eq_of_heq ((congrArg
+    (fun H : LaxDoubleFunctor D K ↦ HEq (H.restrictIso f n g).hom
+      (Globular.comp (G.mapGlobular (F.restrictIso f n g).hom)
+        (G.restrictIso (F.map f) (F.mapLoose n) (F.map g)).hom))
+    (comp_toLax F G)).mpr (heq_of_eq (F.toLax.comp_restrictIso_hom G.toLax f n g)))
 
 /-- Canonical globular isomorphism comparing `F.mapLoose (IsEquipment.extend f m g)` with
 `IsEquipment.extend (F.map f) (F.mapLoose m) (F.map g)`. -/
@@ -304,35 +291,23 @@ theorem id_extendIso (D : Type u₁) [Category.{v₁} D]
     [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D] [IsEquipment D] {a b c d : D}
     (f : a ⟶ c) (m : Loose a b) (g : b ⟶ d) :
     (PseudoDoubleFunctor.id D).extendIso f m g = CellIso.refl (IsEquipment.extend f m g) := by
-  refine CellIso.ext_hom (IsOpcartesianCell.vcomp_ext (IsEquipment.extendCell f m g)
-    (Category.comp_id f) (Category.comp_id g) ?_)
-  have h := mapCell_vcomp_extendIso_hom (PseudoDoubleFunctor.id D) f m g
-  dsimp only [PseudoDoubleFunctor.id, PrelaxDoubleFunctor.id, Functor.id] at h ⊢
-  rw [h, CellIso.refl_hom, PseudoDoubleCategory.vcomp_id]
+  -- The comparison endpoints depend on the entire functor, so transport with HEq.
+  exact eq_of_heq ((congrArg
+    (fun H : OplaxDoubleFunctor D D ↦
+      HEq (H.extendIso f m g) (CellIso.refl (IsEquipment.extend f m g)))
+    (id_toOplax (D := D))).mpr (heq_of_eq (OplaxDoubleFunctor.id_extendIso D f m g)))
 
 theorem comp_extendIso_hom (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K)
     {a b c d : D} (f : a ⟶ c) (m : Loose a b) (g : b ⟶ d) :
     ((F.comp G).extendIso f m g).hom =
       Globular.comp (G.mapGlobular (F.extendIso f m g).hom)
         (G.extendIso (F.map f) (F.mapLoose m) (F.map g)).hom := by
-  refine IsOpcartesianCell.vcomp_ext
-    (G.mapCell (F.mapCell (IsEquipment.extendCell f m g)))
-    (Category.comp_id (G.map (F.map f))) (Category.comp_id (G.map (F.map g))) ?_
-  have hl := mapCell_vcomp_extendIso_hom (F.comp G) f m g
-  have hr : vcomp (G.mapCell (F.mapCell (IsEquipment.extendCell f m g)))
+  -- HEq transport keeps the dependent loose-arrow endpoints attached to H.
+  exact eq_of_heq ((congrArg
+    (fun H : OplaxDoubleFunctor D K ↦ HEq (H.extendIso f m g).hom
       (Globular.comp (G.mapGlobular (F.extendIso f m g).hom)
-        (G.extendIso (F.map f) (F.mapLoose m) (F.map g)).hom)
-      (Category.comp_id (G.map (F.map f))) (Category.comp_id (G.map (F.map g))) =
-      IsEquipment.extendCell (G.map (F.map f)) (G.mapLoose (F.mapLoose m)) (G.map (F.map g)) := by
-    rw [Globular.comp_def,
-      ← PseudoDoubleCategory.vcomp_assoc (G.mapCell (F.mapCell (IsEquipment.extendCell f m g)))
-        (G.mapGlobular (F.extendIso f m g).hom)
-        (G.extendIso (F.map f) (F.mapLoose m) (F.map g)).hom
-        (f₁₂ := G.map (F.map f)) (g₁₂ := G.map (F.map g)),
-      PrelaxDoubleFunctor.mapGlobular_def, PseudoDoubleCategory.vcomp_cast_right,
-      ← G.mapCell_vcomp (hf := Category.comp_id (F.map f)) (hg := Category.comp_id (F.map g)),
-      mapCell_vcomp_extendIso_hom, mapCell_vcomp_extendIso_hom]
-  exact hl.trans hr.symm
+        (G.extendIso (F.map f) (F.mapLoose m) (F.map g)).hom))
+    (comp_toOplax F G)).mpr (heq_of_eq (F.toOplax.comp_extendIso_hom G.toOplax f m g)))
 
 end Comparisons
 

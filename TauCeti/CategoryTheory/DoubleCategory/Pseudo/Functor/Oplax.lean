@@ -105,6 +105,72 @@ variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, 
   {K : Type u₃} [Category.{v₃} K] [PseudoDoubleCategory.{u₃, v₃, w₃, x₃} K]
   {L : Type u₄} [Category.{v₄} L] [PseudoDoubleCategory.{u₄, v₄, w₄, x₄} L]
 
+/-- Inverse left unitor coherence for the oplax comparisons. -/
+theorem mapGlobular_leftUnitorInv_vcomp (F : OplaxDoubleFunctor D E) {a b : D}
+    (m : Loose a b) :
+    Globular.comp (F.mapGlobular (leftUnitorInv m))
+        (Globular.comp (F.mapComp (looseId a) m)
+          (Globular.whiskerRight (F.mapUnit a) (F.mapLoose m))) =
+      leftUnitorInv (F.mapLoose m) := by
+  rw [Globular.comp_def, ← leftUnitorIso_inv m, ← PrelaxDoubleFunctor.mapGlobularIso_inv,
+    CellIso.inv_vcomp_eq_iff, ← leftUnitorIso_inv (F.mapLoose m), CellIso.eq_vcomp_inv_iff]
+  simpa only [PrelaxDoubleFunctor.mapGlobularIso_hom, leftUnitorIso_hom,
+    ← Globular.comp_def, Globular.comp_assoc] using F.mapUnit_left m
+
+/-- Inverse right unitor coherence for the oplax comparisons. -/
+theorem mapGlobular_rightUnitorInv_vcomp (F : OplaxDoubleFunctor D E) {a b : D}
+    (m : Loose a b) :
+    Globular.comp (F.mapGlobular (rightUnitorInv m))
+        (Globular.comp (F.mapComp m (looseId b))
+          (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit b))) =
+      rightUnitorInv (F.mapLoose m) := by
+  rw [Globular.comp_def, ← rightUnitorIso_inv m, ← PrelaxDoubleFunctor.mapGlobularIso_inv,
+    CellIso.inv_vcomp_eq_iff, ← rightUnitorIso_inv (F.mapLoose m), CellIso.eq_vcomp_inv_iff]
+  simpa only [PrelaxDoubleFunctor.mapGlobularIso_hom, rightUnitorIso_hom,
+    ← Globular.comp_def, Globular.comp_assoc] using F.mapUnit_right m
+
+/-- Inverse left unitor coherence with the mapped identity frames retained. -/
+theorem mapCell_leftUnitorInv_vcomp_mapUnit (F : OplaxDoubleFunctor D E) {a b : D}
+    (m : Loose a b) :
+    vcomp (vcomp (F.mapCell (leftUnitorInv m)) (F.mapComp (looseId a) m)
+        (Category.comp_id (F.map (𝟙 a))) (Category.comp_id (F.map (𝟙 b))))
+      (Globular.whiskerRight (F.mapUnit a) (F.mapLoose m))
+      (Category.comp_id (F.map (𝟙 a))) (Category.comp_id (F.map (𝟙 b))) =
+      Cell.cast (leftUnitorInv (F.mapLoose m)) (F.map_id a).symm (F.map_id b).symm := by
+  rw [F.mapCell_globular (leftUnitorInv m), PseudoDoubleCategory.vcomp_cast_left,
+    ← PseudoDoubleCategory.cast_vcomp (α := F.mapGlobular (leftUnitorInv m))
+      (hf₁ := Category.comp_id _) (hg₁ := Category.comp_id _)
+      (hf₂ := (F.map_id a).symm) (hg₂ := (F.map_id b).symm),
+    PseudoDoubleCategory.vcomp_cast_left,
+    ← PseudoDoubleCategory.cast_vcomp
+      (α := vcomp (F.mapGlobular (leftUnitorInv m)) (F.mapComp (looseId a) m)
+        (Category.id_comp _) (Category.id_comp _))
+      (hf₁ := Category.id_comp _) (hg₁ := Category.id_comp _)
+      (hf₂ := (F.map_id a).symm) (hg₂ := (F.map_id b).symm),
+    ← Globular.comp_def, ← Globular.comp_def, Globular.comp_assoc,
+    mapGlobular_leftUnitorInv_vcomp]
+
+/-- Inverse right unitor coherence with the mapped identity frames retained. -/
+theorem mapCell_rightUnitorInv_vcomp_mapUnit (F : OplaxDoubleFunctor D E) {a b : D}
+    (m : Loose a b) :
+    vcomp (vcomp (F.mapCell (rightUnitorInv m)) (F.mapComp m (looseId b))
+        (Category.comp_id (F.map (𝟙 a))) (Category.comp_id (F.map (𝟙 b))))
+      (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit b))
+      (Category.comp_id (F.map (𝟙 a))) (Category.comp_id (F.map (𝟙 b))) =
+      Cell.cast (rightUnitorInv (F.mapLoose m)) (F.map_id a).symm (F.map_id b).symm := by
+  rw [F.mapCell_globular (rightUnitorInv m), PseudoDoubleCategory.vcomp_cast_left,
+    ← PseudoDoubleCategory.cast_vcomp (α := F.mapGlobular (rightUnitorInv m))
+      (hf₁ := Category.comp_id _) (hg₁ := Category.comp_id _)
+      (hf₂ := (F.map_id a).symm) (hg₂ := (F.map_id b).symm),
+    PseudoDoubleCategory.vcomp_cast_left,
+    ← PseudoDoubleCategory.cast_vcomp
+      (α := vcomp (F.mapGlobular (rightUnitorInv m)) (F.mapComp m (looseId b))
+        (Category.id_comp _) (Category.id_comp _))
+      (hf₁ := Category.id_comp _) (hg₁ := Category.id_comp _)
+      (hf₂ := (F.map_id a).symm) (hg₂ := (F.map_id b).symm),
+    ← Globular.comp_def, ← Globular.comp_def, Globular.comp_assoc,
+    mapGlobular_rightUnitorInv_vcomp]
+
 /-- Two oplax double functors are equal when their underlying prelax double functors agree and
 their unit and composition comparison cells are heterogeneously equal. -/
 theorem hext {F G : OplaxDoubleFunctor D E}

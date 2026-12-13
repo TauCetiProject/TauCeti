@@ -1223,6 +1223,27 @@ theorem restrictIsoExtendConjoint_inv {a c : D} (f : a ⟶ c) :
   unfold restrictIsoExtendConjoint
   rw [GlobularIso.trans_inv (conjointIsoRestrict f).symm (conjointIsoExtend f), CellIso.symm_inv]
 
+/-- Transport of the universal cell along equal tight frames. -/
+theorem eqToIso_restrict_hom_vcomp_restrictCell {a b c d : D}
+    {f₁ f₂ : a ⟶ c} {g₁ g₂ : b ⟶ d} (hf : f₁ = f₂) (hg : g₁ = g₂) (n : Loose c d) :
+    vcomp (GlobularIso.eqToIso (by rw [hf, hg])).hom (IsEquipment.restrictCell f₂ n g₂)
+        (by rw [Iso.refl_hom, Category.id_comp, hf])
+        (by rw [Iso.refl_hom, Category.id_comp, hg]) =
+      IsEquipment.restrictCell f₁ n g₁ := by
+  subst hf hg
+  simp [GlobularIso.eqToIso_rfl]
+
+/-- Transport of the universal cell along equal tight frames. -/
+theorem extendCell_vcomp_eqToIso_extend_hom {a b c d : D}
+    {f₁ f₂ : a ⟶ c} {g₁ g₂ : b ⟶ d} (hf : f₁ = f₂) (hg : g₁ = g₂) (m : Loose a b) :
+    vcomp (IsEquipment.extendCell f₁ m g₁)
+        (GlobularIso.eqToIso (by rw [hf, hg])).hom
+        (by rw [Iso.refl_hom, Category.comp_id, hf])
+        (by rw [Iso.refl_hom, Category.comp_id, hg]) =
+      IsEquipment.extendCell f₂ m g₂ := by
+  subst hf hg
+  simp [GlobularIso.eqToIso_rfl]
+
 end IsEquipment
 
 end TauCeti

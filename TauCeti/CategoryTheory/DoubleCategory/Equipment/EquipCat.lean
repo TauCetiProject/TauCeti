@@ -25,6 +25,9 @@ The strict forgetful 2-functors `EquipCat.forget`, `EquipCatLax.forget`, and
 (indeed identities on hom-categories), as are the strict comparison 2-functors
 `EquipCat.toLax` and `EquipCat.toOplax`.
 
+The comparison 2-functors are adapted from `DblCat.toLax` and `DblCat.toOplax`,
+restricted to the full sub-2-categories of equipments.
+
 ## References
 
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
@@ -224,14 +227,10 @@ instance homCategory (D E : EquipCatLax.{u, v, w, x}) : Category (D ⟶ E) :=
 transformations. -/
 instance enrichedCategory :
     EnrichedCategory Cat.{max u v w x, max u v w x} EquipCatLax.{u, v, w, x} where
-  Hom D E := Cat.of (LaxDoubleFunctor D E)
-  id D := (Cat.fromChosenTerminalEquiv.symm (LaxDoubleFunctor.id D)).toCatHom
-  comp _ _ _ :=
-    ({ obj p := p.1.comp p.2
-       map f := LaxTightTrans.hcomp f.1 f.2
-       map_id p := by simp [LaxTightTrans.hcomp_def]
-       map_comp f g := LaxTightTrans.hcomp_comp f.1 g.1 f.2 g.2 } :
-      LaxDoubleFunctor _ _ × LaxDoubleFunctor _ _ ⥤ LaxDoubleFunctor _ _).toCatHom
+  Hom D E := DblCatLax.enrichedCategory.Hom ⟨D.toEquipCat.toDblCat⟩ ⟨E.toEquipCat.toDblCat⟩
+  id D := DblCatLax.enrichedCategory.id ⟨D.toEquipCat.toDblCat⟩
+  comp D E K := DblCatLax.enrichedCategory.comp
+    ⟨D.toEquipCat.toDblCat⟩ ⟨E.toEquipCat.toDblCat⟩ ⟨K.toEquipCat.toDblCat⟩
   id_comp D E := DblCatLax.enrichedCategory.id_comp ⟨D.toEquipCat.toDblCat⟩ ⟨E.toEquipCat.toDblCat⟩
   comp_id D E := DblCatLax.enrichedCategory.comp_id ⟨D.toEquipCat.toDblCat⟩ ⟨E.toEquipCat.toDblCat⟩
   assoc D E K L := DblCatLax.enrichedCategory.assoc
@@ -369,14 +368,10 @@ instance homCategory (D E : EquipCatOplax.{u, v, w, x}) : Category (D ⟶ E) :=
 transformations. -/
 instance enrichedCategory :
     EnrichedCategory Cat.{max u v w x, max u v w x} EquipCatOplax.{u, v, w, x} where
-  Hom D E := Cat.of (OplaxDoubleFunctor D E)
-  id D := (Cat.fromChosenTerminalEquiv.symm (OplaxDoubleFunctor.id D)).toCatHom
-  comp _ _ _ :=
-    ({ obj p := p.1.comp p.2
-       map f := OplaxTightTrans.hcomp f.1 f.2
-       map_id p := by simp [OplaxTightTrans.hcomp_def]
-       map_comp f g := OplaxTightTrans.hcomp_comp f.1 g.1 f.2 g.2 } :
-      OplaxDoubleFunctor _ _ × OplaxDoubleFunctor _ _ ⥤ OplaxDoubleFunctor _ _).toCatHom
+  Hom D E := DblCatOplax.enrichedCategory.Hom ⟨D.toEquipCat.toDblCat⟩ ⟨E.toEquipCat.toDblCat⟩
+  id D := DblCatOplax.enrichedCategory.id ⟨D.toEquipCat.toDblCat⟩
+  comp D E K := DblCatOplax.enrichedCategory.comp
+    ⟨D.toEquipCat.toDblCat⟩ ⟨E.toEquipCat.toDblCat⟩ ⟨K.toEquipCat.toDblCat⟩
   id_comp D E :=
     DblCatOplax.enrichedCategory.id_comp ⟨D.toEquipCat.toDblCat⟩ ⟨E.toEquipCat.toDblCat⟩
   comp_id D E :=
