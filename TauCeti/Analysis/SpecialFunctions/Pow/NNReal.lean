@@ -535,6 +535,40 @@ theorem le_rpow_add (x : ℝ≥0∞) (y z : ℝ) : x ^ y * x ^ z ≤ x ^ (y + z)
     simp
   exact (rpow_add _ _ hx0 hxtop).ge
 
+/-- A scalar weighted-power comparison. If `Q = P - γ` and the powers of `r` cancel,
+`α Q + β γ = 0`, moving the weights onto `y`, `z` and `c` bounds
+`c ^ γ / γ * y ^ (-γ) * y ^ (P - 1) * z`. The inequality includes `y = 0` and `y = ∞`. -/
+theorem ofReal_mul_rpow_neg_mul_le {r α β γ P Q c : ℝ} (hr : 0 < r) (hγ : 0 < γ)
+    (hQP : Q = P - γ) (hcancel : α * Q + β * γ = 0) (hc : 0 ≤ c) (y z : ℝ≥0∞) :
+    ENNReal.ofReal (c ^ γ / γ) * y ^ (-γ) * (y ^ (P - 1) * z) ≤
+      ENNReal.ofReal γ⁻¹ * ((ENNReal.ofReal (r ^ α) * y) ^ (Q - 1) * (ENNReal.ofReal (r ^ α) * z) *
+        (ENNReal.ofReal (r ^ β) * ENNReal.ofReal c) ^ γ) := by
+  have hr0 : ENNReal.ofReal r ≠ 0 := (ofReal_pos.2 hr).ne'
+  have hra0 : ENNReal.ofReal (r ^ α) ≠ 0 := (ofReal_pos.2 (Real.rpow_pos_of_pos hr _)).ne'
+  have hexp : -γ + (P - 1) = Q - 1 := by rw [hQP]; ring
+  have hrpow : ENNReal.ofReal r ^ (α * (Q - 1)) * ENNReal.ofReal r ^ α *
+      ENNReal.ofReal r ^ (β * γ) = 1 := by
+    rw [← rpow_add _ _ hr0 ofReal_ne_top, ← rpow_add _ _ hr0 ofReal_ne_top]
+    have he : α * (Q - 1) + α + β * γ = 0 := by linear_combination hcancel
+    simp only [he, rpow_zero]
+  have hy : y ^ (-γ) * y ^ (P - 1) ≤ y ^ (Q - 1) :=
+    hexp ▸ le_rpow_add y (-γ) (P - 1)
+  have hsplit : (ENNReal.ofReal (r ^ α) * y) ^ (Q - 1) =
+      ENNReal.ofReal (r ^ α) ^ (Q - 1) * y ^ (Q - 1) := by
+    simpa only [mul_comm] using
+      mul_rpow_of_ne_zero_of_ne_top y hra0 ofReal_ne_top (Q - 1)
+  rw [hsplit]
+  simp only [mul_rpow_of_nonneg _ _ hγ.le, ← ofReal_rpow_of_pos hr,
+    ← rpow_mul, div_eq_mul_inv, ofReal_mul (Real.rpow_nonneg hc _),
+    ← ofReal_rpow_of_nonneg hc hγ.le]
+  calc _ = ENNReal.ofReal γ⁻¹ * ENNReal.ofReal c ^ γ * (y ^ (-γ) * y ^ (P - 1)) * z := by ring
+    _ ≤ ENNReal.ofReal γ⁻¹ * ENNReal.ofReal c ^ γ * y ^ (Q - 1) * z :=
+      mul_le_mul' (mul_le_mul_right hy _) le_rfl
+    _ = ENNReal.ofReal γ⁻¹ * ENNReal.ofReal c ^ γ * y ^ (Q - 1) * z *
+        (ENNReal.ofReal r ^ (α * (Q - 1)) * ENNReal.ofReal r ^ α * ENNReal.ofReal r ^ (β * γ)) := by
+      rw [hrpow, mul_one]
+    _ = _ := by ring
+
 /-- Scaling the factors of `a ^ p * b ^ q` by `F⁻¹` and `G⁻¹` scales it by `(F ^ p * G ^ q)⁻¹`,
 for finite `F` and `G` and nonnegative exponents. -/
 theorem inv_mul_rpow_mul_inv_mul_rpow {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)

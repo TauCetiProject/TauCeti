@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.ExponentialPartition
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Hardy
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 import TauCeti.MeasureTheory.Measure.Haar.MultHaar.HeightIntegral
@@ -34,7 +35,7 @@ For unequal exponents let `0 < θ < 1`, `1 ≤ p₀ < ∞`, `1 ≤ p₁ ≤ ∞`
 `p₁ = ∞`, and whenever `p ≥ (1 - θ)⁻¹`. A mean representation `u` of `x` then gives
 `‖x‖_{θ,p} ≤ 2 θ ^ (θ - 1) (1 - θ) ^ (-θ) ‖t ^ (-θ) u‖_{L^{p₀}(X₀)} ^ (1 - θ)
 ‖t ^ (1 - θ) u‖_{L^{p₁}(X₁)} ^ θ`
-(`TauCeti.CompatibleCouple.IsMeanRepresentation.kMethodENorm_le_rpow_mul_rpow`), so the
+(`TauCeti.CompatibleCouple.IsMeanRepresentation.kMethodENorm_le_mul_rpow_mul_rpow`), so the
 `K`-method norm is at most `2 max(θ⁻¹, (1 - θ)⁻¹)` times the second mean with exponents `p₀` and
 `p₁` (`TauCeti.CompatibleCouple.kMethodENorm_le_secondMean_of_one_le_mul`), and elements of finite
 second mean lie in `(X₀, X₁)_{θ,p}`
@@ -50,7 +51,7 @@ For unequal exponents the split point depends on `t`. With the prefix integrals
 `s` with `t b(s) ≤ a(s)` gives `K(t, x) ≤ 2 a(s)`. There need not be a first such `s`, so the
 split approaches from above the supremum `s'` of the scales `s > 0` with `a(s) < t b(s)`, where
 the right-continuity of `a` gives `K(t, x) ≤ 2 a(s')`
-(`TauCeti.rpow_le_setLIntegral_of_le_two_mul`). Writing `a(s') ^ p` as an integral of
+(`TauCeti.rpow_le_mul_setLIntegral_of_le_two_mul`). Writing `a(s') ^ p` as an integral of
 `a ^ (p - 1)` and exchanging the integrals in `t` and `r`
 (`TauCeti.lintegral_rpow_mul_setLIntegral_le`) bound `‖x‖_{θ,p} ^ p` by
 `2 ^ p θ⁻¹ ∫ (r ^ (-θ) a(r)) ^ (Q - 1) r ^ (-θ) ‖u(r)‖_{X₀} (r ^ (1 - θ) b(r)) ^ (θ p) dr / r`
@@ -210,7 +211,7 @@ theorem secondMeanDomain_eq_kMethod (hθ : θ ∈ Ioo 0 1) {p : ℝ≥0∞} (hp 
 
 /-! ### Unequal exponents -/
 
-/-- The constant of `IsMeanRepresentation.kMethodENorm_le_rpow_mul_rpow`: with `Q = (1 - θ) P`,
+/-- The constant of `IsMeanRepresentation.kMethodENorm_le_mul_rpow_mul_rpow`: with `Q = (1 - θ) P`,
 both sides are `2 ^ P θ ^ (-Q) (1 - θ) ^ (-θ P) α ^ Q β ^ (θ P)`. -/
 private theorem two_rpow_mul_mul_eq_rpow {θ α β P Q : ℝ} (hθ : θ ∈ Ioo 0 1) (hα : 0 < α)
     (hβ : 0 < β) (hP : 0 < P) (hQP : Q = (1 - θ) * P) :
@@ -226,14 +227,11 @@ private theorem two_rpow_mul_mul_eq_rpow {θ α β P Q : ℝ} (hθ : θ ∈ Ioo 
     have hR : (2 * θ ^ (θ - 1) * (1 - θ) ^ (-θ) * α ^ (1 - θ) * β ^ θ) ^ P =
         2 ^ P * (θ ^ Q)⁻¹ * ((1 - θ) ^ (θ * P))⁻¹ * α ^ Q * β ^ (θ * P) := by
       have hexp_θ : (θ - 1) * P = -Q := by rw [hQP]; ring
-      rw [Real.mul_rpow (by positivity) (by positivity), Real.mul_rpow (by positivity)
-        (by positivity), Real.mul_rpow (by positivity) (by positivity),
-        Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul hθ0.le,
-        ← Real.rpow_mul hθ1'.le, ← Real.rpow_mul hα.le, ← Real.rpow_mul hβ.le, hexp_θ, ← hQP,
-        Real.rpow_neg hθ0.le, neg_mul, Real.rpow_neg hθ1'.le]
-    rw [hR, Real.mul_rpow (inv_nonneg.2 hθ0.le) hα.le, Real.inv_rpow hθ0.le,
-      Real.mul_rpow (inv_nonneg.2 hθ1'.le) hβ.le, Real.inv_rpow hθ1'.le,
-      Real.rpow_sub_one hθ0.ne', Real.rpow_sub_one hα.ne']
+      simp (disch := positivity) only [Real.mul_rpow, ← Real.rpow_mul hθ0.le,
+        ← Real.rpow_mul hθ1'.le, ← Real.rpow_mul hα.le, ← Real.rpow_mul hβ.le,
+        hexp_θ, ← hQP, Real.rpow_neg, Real.inv_rpow]
+    rw [hR]
+    simp (disch := positivity) only [Real.mul_rpow, Real.inv_rpow, Real.rpow_sub_one]
     field_simp
   -- Lift `hreal` to `ℝ≥0∞`, splitting the coercions of products and powers on both sides.
   have h := congrArg ENNReal.ofReal hreal
@@ -258,18 +256,28 @@ private theorem IsMeanRepresentation.eNorm_rpow_neg_mul_kFunctional_rpow_le
         (∫⁻ v in Ioc 0 r, ‖C.interFst (u v)‖ₑ ∂multHaar) ^ (P - 1) * ‖C.interFst (u r)‖ₑ
           ∂multHaar) := by
   have hPpos : 0 < P := by linarith
-  rw [eNorm_mul, Real.eNorm_of_nonneg (Real.rpow_nonneg ht.le _),
+  have hexp : -θ * P = -(θ * P) := by ring
+  simp only [eNorm_mul, Real.eNorm_of_nonneg (Real.rpow_nonneg ht.le _),
     Real.eNorm_of_nonneg (kFunctional_nonneg ht.le), ENNReal.mul_rpow_of_nonneg _ _ hPpos.le,
-    ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg ht.le _) hPpos.le, ← Real.rpow_mul ht.le,
-    neg_mul, mul_left_comm]
+    ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg ht.le _) hPpos.le,
+    ← Real.rpow_mul ht.le, hexp]
+  rw [mul_left_comm]
+  have hlim : Tendsto (fun s ↦ ENNReal.ofReal t *
+      ∫⁻ r in Ici s, ‖C.interSnd (u r)‖ₑ ∂multHaar) atTop (𝓝 0) := by
+    simpa only [mul_zero] using
+      ENNReal.Tendsto.const_mul hb0 (Or.inr ENNReal.ofReal_ne_top)
+  obtain ⟨S, hS0, hSs₁, hS⟩ :=
+    ((eventually_gt_atTop 0).and ((eventually_ge_atTop s₁).and
+      (hlim.eventually (gt_mem_nhds (pos_iff_ne_zero.2 hs₁))))).exists
   -- Splitting at any `s > 0` with `t b(s) ≤ a(s)` gives `K(t, x) ≤ 2 a(s)`.
-  refine mul_le_mul_right (rpow_le_setLIntegral_of_le_two_mul
+  refine mul_le_mul_right (rpow_le_mul_setLIntegral_of_le_two_mul
     (C.interFst.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable).eNorm
-    (antitone_setLIntegral_Ici _) hb0 hP hfin hs₁ fun s _ hs ↦ ?_) _
+    (antitone_setLIntegral_Ici _) hP.le
+    ⟨S, hS0, hfin S, hS.le.trans (monotone_setLIntegral_Ioc _ _ hSs₁)⟩ fun s _ hs ↦ ?_) _
   exact (hu.ofReal_kFunctional_le_prefix_add_tail ht s).trans
     ((add_le_add le_rfl hs).trans_eq (two_mul _).symm)
 
-/-- The exponents of `IsMeanRepresentation.kMethodENorm_le_rpow_mul_rpow`: if
+/-- The exponents of `IsMeanRepresentation.kMethodENorm_le_mul_rpow_mul_rpow`: if
 `1 / p = (1 - θ) / p₀ + θ / p₁` and `(1 - θ) p ≥ 1` with `0 < θ < 1`, then `p` is finite,
 `p > 1`, and `(1 - θ) p / p₀ + θ p / p₁ = 1`. -/
 private theorem one_lt_toReal_and_eq_one {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p₁ p : ℝ≥0∞}
@@ -320,20 +328,20 @@ private theorem IsMeanRepresentation.kMethodENorm_rpow_le (hu : C.IsMeanRepresen
   have hB : C.meanENormSnd θ p₁ u =
       eLpNorm (fun r ↦ ENNReal.ofReal (r ^ (1 - θ)) * ψ₁ r) p₁ multHaar :=
     meanENormSnd_eq_eLpNorm_eNorm θ p₁ u
-  have hfin := setLIntegral_Ioc_multHaar_ne_top hψ₀ hθ0 hp₀ (hA ▸ hAtop)
+  have hfin := setLIntegral_Ioc_multHaar_ne_top hθ0 hp₀ (hA ▸ hAtop)
   have hψ0 : ¬ψ₀ =ᵐ[multHaar] 0 := fun h ↦ hA0 (by
     rw [hA, ← eLpNorm_zero (ε := ℝ≥0∞) (p := p₀) (μ := multHaar)]
     exact eLpNorm_congr_ae (h.mono fun r hr ↦ by simp [hr]))
   obtain ⟨s₁, hs₁⟩ := exists_setLIntegral_Ioc_multHaar_ne_zero hψ₀ hψ0
   set b : ℝ → ℝ≥0∞ := fun s ↦ ∫⁻ r in Ici s, ψ₁ r ∂multHaar
   have hbfin (r : ℝ) (hr : 0 < r) : b r ≠ ⊤ :=
-    setLIntegral_Ici_multHaar_ne_top hψ₁ hθ1' hp₁ (hB ▸ hBtop) hr
+    setLIntegral_Ici_multHaar_ne_top hθ1' hp₁ (hB ▸ hBtop) hr
   have hb0 : Tendsto b atTop (𝓝 0) :=
     multHaar.tendsto_setLIntegral_Ici_atTop (fun _ ↦ measurableSet_Ici) ψ₁ ⟨1, hbfin 1 one_pos⟩
   -- Integrate the balanced bound in `t`, exchange the integrals, and apply Hölder and Hardy.
-  rw [kMethodENorm_def, eLpNorm_eq_eLpNorm' (ENNReal.toReal_pos_iff.1 hPpos).1.ne' hptop
-    (aestronglyMeasurable_rpow_neg_mul_kFunctional θ x), ← hPdef,
-    ← lintegral_rpow_eNorm_eq_rpow_eLpNorm' hPpos, hA, hB]
+  rw [kMethodENorm_def, ← lintegral_rpow_enorm_eq_eLpNorm_rpow
+    (ENNReal.toReal_pos_iff.1 hPpos).1.ne' hptop
+    (aestronglyMeasurable_rpow_neg_mul_kFunctional θ x), ← hPdef, hA, hB]
   calc ∫⁻ t, ‖t ^ (-θ) * C.kFunctional t x‖ₑ ^ P ∂multHaar
       ≤ ∫⁻ t, 2 ^ P * ENNReal.ofReal P * (ENNReal.ofReal (t ^ (-(θ * P))) *
           ∫⁻ r in {r | 0 < r ∧ ∫⁻ v in Ioc 0 r, ψ₀ v ∂multHaar < ENNReal.ofReal t * b r},
@@ -347,7 +355,7 @@ private theorem IsMeanRepresentation.kMethodENorm_rpow_le (hu : C.IsMeanRepresen
         lintegral_const_mul' _ _ (ENNReal.mul_ne_top
           (ENNReal.rpow_ne_top_of_nonneg hPpos.le ENNReal.ofNat_ne_top) ENNReal.ofReal_ne_top)
     _ ≤ _ := mul_le_mul_right ((lintegral_rpow_mul_setLIntegral_le hψ₀ hθ0
-          (antitone_setLIntegral_Ici ψ₁).measurable hbfin hP1 hpθ rfl).trans (mul_le_mul_right
+          (antitone_setLIntegral_Ici ψ₁).measurable hP1 rfl).trans (mul_le_mul_right
             (lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_mul_setLIntegral_Ici_rpow_le hθ0 hθ1'
               hp₀ hp₀top hp₁ hψ₀ hψ₁ hpθ (by positivity) hQP₀) _)) _
 
@@ -357,7 +365,7 @@ then
 `‖x‖_{θ,p} ≤ 2 θ ^ (θ - 1) (1 - θ) ^ (-θ) ‖t ^ (-θ) u‖_{L^{p₀}(X₀)} ^ (1 - θ)
 ‖t ^ (1 - θ) u‖_{L^{p₁}(X₁)} ^ θ`.
 The condition `(1 - θ) p ≥ 1` holds for instance when `p₁ = ∞`, or when `p ≥ (1 - θ)⁻¹`. -/
-theorem IsMeanRepresentation.kMethodENorm_le_rpow_mul_rpow (hu : C.IsMeanRepresentation u x)
+theorem IsMeanRepresentation.kMethodENorm_le_mul_rpow_mul_rpow (hu : C.IsMeanRepresentation u x)
     {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p₁ p : ℝ≥0∞} (hp₀ : 1 ≤ p₀) (hp₀top : p₀ ≠ ⊤) (hp₁ : 1 ≤ p₁)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (hpθ : 1 ≤ (1 - θ) * p.toReal) :
@@ -422,7 +430,7 @@ theorem kMethodENorm_le_secondMean_of_one_le_mul {θ : ℝ} (hθ : θ ∈ Ioo 0 
     (zero_lt_one.trans_le hp₁).ne', ENNReal.mul_iInf_of_ne hm' ENNReal.ofReal_ne_top]
   refine le_iInf fun u ↦ ?_
   rw [ENNReal.mul_iInf_of_ne hm' ENNReal.ofReal_ne_top]
-  refine le_iInf fun hu ↦ (hu.kMethodENorm_le_rpow_mul_rpow ⟨hθ0, hθ1⟩ hp₀ hp₀top hp₁ hp
+  refine le_iInf fun hu ↦ (hu.kMethodENorm_le_mul_rpow_mul_rpow ⟨hθ0, hθ1⟩ hp₀ hp₀top hp₁ hp
     hpθ).trans ?_
   rw [mul_assoc (ENNReal.ofReal _)]
   exact mul_le_mul_left (ENNReal.ofReal_le_ofReal hconst) _

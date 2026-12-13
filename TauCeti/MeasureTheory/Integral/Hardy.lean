@@ -65,18 +65,14 @@ optimality of the constant `p / (p - 1)` in Doob's maximal inequality reduces.
 * `TauCeti.hardy_tail_rpow_weight_le`: its tail form.
 * `TauCeti.hardy_rpow_weight_sharp`, `TauCeti.hardy_tail_rpow_weight_sharp`: their constants
   cannot be lowered.
-* `TauCeti.setLIntegral_Ioc_multHaar_ne_top`: for `θ > 0`, `1 ≤ p ≤ ∞` and an almost everywhere
-  measurable `ψ`, the prefix integral `a(s) = ∫₀ˢ ψ(r) dr / r` is finite when
+* `TauCeti.setLIntegral_Ioc_multHaar_ne_top`: for `θ > 0` and `1 ≤ p ≤ ∞`, the prefix integral
+  `a(s) = ∫₀ˢ ψ(r) dr / r` is finite when
   `‖r ^ (-θ) ψ‖_{L^p(dr / r)}` is.
 * `TauCeti.setLIntegral_Ici_multHaar_ne_top`: likewise the tail integral
   `b(s) = ∫ₛ^∞ ψ(r) dr / r`, `s > 0`, is finite when `‖r ^ θ ψ‖_{L^p(dr / r)}` is.
-* `TauCeti.lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_le`: for `θ > 0`, `1 ≤ p < ∞` and an
-  almost everywhere measurable `ψ`, Hölder's inequality and the prefix inequality bound
-  `∫ (r ^ (-θ) a(r)) ^ (p - 1) r ^ (-θ) ψ(r) dr / r` by `θ ^ (1 - p)` times the `p`-th power of
-  `‖r ^ (-θ) ψ‖_{L^p(dr / r)}`.
-* `TauCeti.lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_mul_setLIntegral_Ici_rpow_le`: its
-  form with a power of a weighted tail integral as a third factor, through Hölder's inequality with
-  three factors and both Hardy inequalities.
+* `TauCeti.lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_mul_setLIntegral_Ici_rpow_le`:
+  Hölder's inequality with three factors and both Hardy inequalities bound a product involving
+  powers of a weighted prefix integral and a weighted tail integral.
 
 ## References
 
@@ -442,10 +438,8 @@ theorem hardy_tail_rpow_weight_sharp {p ε : ℝ} (hp : 0 < p) (hε : 1 - p⁻¹
 private theorem exists_mem_Icc_ne_top_of_ae_ofReal_rpow_mul_lt_top {a b c : ℝ} (ha : 0 < a)
     (hab : a < b) {f : ℝ → ℝ≥0∞} (h : ∀ᵐ t ∂multHaar, ENNReal.ofReal (t ^ c) * f t < ⊤) :
     ∃ t ∈ Icc a b, f t ≠ ⊤ := by
-  have hpos : multHaar (Icc a b) ≠ 0 := by
-    rw [multHaar_Icc ha hab.le, Ne, ENNReal.ofReal_eq_zero, sub_nonpos, not_le]
-    exact Real.log_lt_log ha hab
-  obtain ⟨t, ht_mem, ht⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae hpos (ae_restrict_of_ae h)
+  obtain ⟨t, ht_mem, ht⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae
+    (multHaar_Icc_pos ha hab).ne' (ae_restrict_of_ae h)
   refine ⟨t, ht_mem, fun hft ↦ ?_⟩
   simp only [hft, ENNReal.mul_top (ENNReal.ofReal_pos.2
     (Real.rpow_pos_of_pos (ha.trans_le ht_mem.1) _)).ne', lt_self_iff_false] at ht
@@ -453,9 +447,12 @@ private theorem exists_mem_Icc_ne_top_of_ae_ofReal_rpow_mul_lt_top {a b c : ℝ}
 /-- The prefix integrals `a(s) = ∫₀ˢ ψ(r) dr / r` are finite when `‖r ^ (-θ) ψ‖_{L^p(dr / r)}` is,
 for `θ > 0` and `1 ≤ p ≤ ∞`. -/
 theorem setLIntegral_Ioc_multHaar_ne_top {θ : ℝ} {ψ : ℝ → ℝ≥0∞}
-    (hψ : AEMeasurable ψ multHaar) (hθ : 0 < θ) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hθ : 0 < θ) {p : ℝ≥0∞} (hp : 1 ≤ p)
     (hA : eLpNorm (fun r ↦ ENNReal.ofReal (r ^ (-θ)) * ψ r) p multHaar ≠ ⊤) (s : ℝ) :
     ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ ⊤ := by
+  have hψ := (aestronglyMeasurable_volume_Ioi_iff_multHaar.1
+    ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul (-θ)).2
+      (aestronglyMeasurable_of_eLpNorm_ne_top hA))).aemeasurable
   -- By the prefix Hardy inequality `r ↦ r ^ (-θ) a(r)` is finite almost everywhere, so `a` is
   -- finite at some `t ∈ [m, m + 1]`, `m = max s 1`; as `a` is monotone, `a s ≤ a t < ⊤`.
   obtain ⟨t, ht_mem, ht⟩ := exists_mem_Icc_ne_top_of_ae_ofReal_rpow_mul_lt_top
@@ -469,9 +466,12 @@ theorem setLIntegral_Ioc_multHaar_ne_top {θ : ℝ} {ψ : ℝ → ℝ≥0∞}
 /-- The tail integrals `b(s) = ∫ₛ^∞ ψ(r) dr / r`, `s > 0`, are finite when
 `‖r ^ θ ψ‖_{L^p(dr / r)}` is, for `θ > 0` and `1 ≤ p ≤ ∞`. -/
 theorem setLIntegral_Ici_multHaar_ne_top {θ : ℝ} {ψ : ℝ → ℝ≥0∞}
-    (hψ : AEMeasurable ψ multHaar) (hθ : 0 < θ) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hθ : 0 < θ) {p : ℝ≥0∞} (hp : 1 ≤ p)
     (hB : eLpNorm (fun r ↦ ENNReal.ofReal (r ^ θ) * ψ r) p multHaar ≠ ⊤) {s : ℝ} (hs : 0 < s) :
     ∫⁻ r in Ici s, ψ r ∂multHaar ≠ ⊤ := by
+  have hψ := (aestronglyMeasurable_volume_Ioi_iff_multHaar.1
+    ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul θ).2
+      (aestronglyMeasurable_of_eLpNorm_ne_top hB))).aemeasurable
   -- By the tail Hardy inequality `r ↦ r ^ θ b(r)` is finite almost everywhere, so `b` is finite
   -- at some `t ∈ [s / 2, s]`; as `b` is antitone, `b s ≤ b t < ⊤`.
   obtain ⟨t, ht_mem, ht⟩ := exists_mem_Icc_ne_top_of_ae_ofReal_rpow_mul_lt_top
@@ -513,20 +513,5 @@ theorem lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_mul_setLIntegral_Ici_rp
   exact h.trans (mul_le_mul' (mul_le_mul_left (ENNReal.rpow_le_rpow
     (eLpNorm_rpow_neg_mul_setLIntegral_Ioc_multHaar_le hθ hp hψ) (by linarith)) _)
     (ENNReal.rpow_le_rpow (eLpNorm_rpow_mul_setLIntegral_Ici_multHaar_le hη hq hφ) hγ))
-
-/-- **Hölder and Hardy for prefix integrals.** For `θ > 0` and `1 ≤ p < ∞`, with
-`a(r) = ∫₀ʳ ψ(v) dv / v` and `A = ‖r ^ (-θ) ψ‖_{L^p(dr / r)}`,
-`∫ (r ^ (-θ) a(r)) ^ (p - 1) r ^ (-θ) ψ(r) dr / r ≤ (θ⁻¹ A) ^ (p - 1) A`. -/
-theorem lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_le {θ : ℝ} (hθ : 0 < θ) {p : ℝ≥0∞}
-    (hp : 1 ≤ p) (hptop : p ≠ ⊤) {ψ : ℝ → ℝ≥0∞} (hψ : AEMeasurable ψ multHaar) :
-    ∫⁻ r, (ENNReal.ofReal (r ^ (-θ)) * ∫⁻ v in Ioc 0 r, ψ v ∂multHaar) ^ (p.toReal - 1) *
-        (ENNReal.ofReal (r ^ (-θ)) * ψ r) ∂multHaar ≤
-      (ENNReal.ofReal θ⁻¹ * eLpNorm (fun r ↦ ENNReal.ofReal (r ^ (-θ)) * ψ r) p multHaar) ^
-          (p.toReal - 1) * eLpNorm (fun r ↦ ENNReal.ofReal (r ^ (-θ)) * ψ r) p multHaar := by
-  -- The case `γ = 0` of the three-factor bound, with a vanishing tail integrand.
-  have hP : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hptop hp
-  simpa using lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_mul_setLIntegral_Ici_rpow_le hθ
-    one_pos hp hptop le_rfl hψ (aemeasurable_const (b := (0 : ℝ≥0∞))) hP le_rfl (q := 1)
-    (by simp [div_self (by linarith : p.toReal ≠ 0)])
 
 end TauCeti
