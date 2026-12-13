@@ -58,6 +58,8 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   `ProbabilityTheory.Kernel.Invariant.smul`, `ProbabilityTheory.Kernel.Invariant.add`:
   invariance under `Kernel.id` and closure of `κ`-invariant measures under `0`, scalar
   multiples, and binary sums.
+* `ProbabilityTheory.Kernel.IsReversible.smul`: detailed balance passes to scalar multiples of
+  the measure.
 * `ProbabilityTheory.Kernel.invariant_const`: a probability measure is invariant under the
   constant kernel with that measure as its rows.
 * `ProbabilityTheory.Kernel.invariant_iff_of_apply_eq_smul_dirac_add_smul`: a kernel that
@@ -139,6 +141,13 @@ theorem Invariant.add {κ : Kernel α α} {μ ν : Measure α}
     (hμ : κ.Invariant μ) (hν : κ.Invariant ν) :
     κ.Invariant (μ + ν) := by
   rw [Invariant, Measure.comp_add, hμ.def, hν.def]
+
+/-- Detailed balance with respect to `π` gives detailed balance with respect to every scalar
+multiple of `π`, in particular with respect to a normalization of `π`. -/
+theorem IsReversible.smul {κ : Kernel α α} {π : Measure α} (h : κ.IsReversible π) (c : ℝ≥0∞) :
+    κ.IsReversible (c • π) := fun A B hA hB ↦ by
+  rw [Measure.restrict_smul, Measure.restrict_smul, lintegral_smul_measure,
+    lintegral_smul_measure, h hA hB]
 
 /-- A kernel `η` that stays put with weight `a` and otherwise moves by `κ` with weight `b`, where
 `a + b = 1` and `b ≠ 0`, has the same finite invariant measures as `κ`. For `a = b = 1 / 2`,
