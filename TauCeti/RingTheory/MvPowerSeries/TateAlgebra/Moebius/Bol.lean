@@ -165,9 +165,9 @@ theorem iterate_restrictedPDeriv_moebiusDenom_pow_mul_restrictedAnalyticSubst
     rw [mk_monomial_eq_algebraMap_mul_prod, Finsupp.prod_pow,
       ← Finset.prod_erase_mul Finset.univ _ (Finset.mem_univ i), ← mul_assoc]
     apply bol_mul_X_pow hi h
-    rw [Derivation.leibniz, restrictedPDeriv_prod_erase_pow_eq_zero]
+    rw [Derivation.leibniz, Derivation.apply_prod_pow_eq_zero]
     · simp
-    · exact fun _ hj ↦ restrictedPDeriv_X_of_ne hj
+    · exact fun _ hj ↦ restrictedPDeriv_X_of_ne (Finset.ne_of_mem_erase hj)
 
 end Substitution
 
@@ -273,6 +273,7 @@ theorem iterate_restrictedPDeriv_moebiusAutomorphyFactor_slash [NormOneClass R]
     (moebiusAutomorphyFactor_subst m γ i) (u := ∏ j ∈ Finset.univ.erase i,
       moebiusDenom j (γ j : Matrix (Fin 2) (Fin 2) R) ^ m j) ?_ ?_ f
   · rw [moebiusAutomorphyFactor_factor, Finset.prod_erase_mul _ _ (Finset.mem_univ i)]
-  · exact restrictedPDeriv_prod_erase_pow_eq_zero fun _ hj ↦ restrictedPDeriv_moebiusDenom_of_ne hj
+  · exact (restrictedPDeriv i).apply_prod_pow_eq_zero fun _ hj ↦
+      restrictedPDeriv_moebiusDenom_of_ne (Finset.ne_of_mem_erase hj)
 
 end TauCeti.MvPowerSeries

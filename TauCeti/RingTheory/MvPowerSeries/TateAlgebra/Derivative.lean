@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.MvPowerSeries.HasseDeriv.GaussNorm
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Affine
-import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Partial derivatives of restricted power series and the chain rule
@@ -116,15 +115,6 @@ theorem norm_restrictedPDeriv_le (i : σ) (f : IsRestricted.subring (R := R) c) 
 theorem continuous_restrictedPDeriv (i : σ) :
     Continuous (restrictedPDeriv (R := R) (c := c) i) :=
   AddMonoidHomClass.continuous_of_bound _ _ (norm_restrictedPDeriv_le i)
-
-/-- If `∂ᵢ` kills each `f j` for `j ≠ i`, it kills any product of powers of those series. -/
-theorem restrictedPDeriv_prod_erase_pow_eq_zero [Fintype σ] [DecidableEq σ] {i : σ}
-    {f : σ → IsRestricted.subring (R := R) c} {e : σ → ℕ}
-    (h : ∀ j, j ≠ i → restrictedPDeriv i (f j) = 0) :
-    restrictedPDeriv i (∏ j ∈ Finset.univ.erase i, f j ^ e j) = 0 := by
-  rw [Derivation.leibniz_prod]
-  exact Finset.sum_eq_zero fun j hj ↦ by
-    simp [Derivation.leibniz_pow, h j (Finset.ne_of_mem_erase hj)]
 
 end PDeriv
 
