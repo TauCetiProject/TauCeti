@@ -93,6 +93,16 @@ def cubicalSerreSpectralSequenceFirstPageXIsoSigma (k q : ℕ) (pq : ℤ × ℤ)
   (singularCubicalSpectralSequencePageXIso R (monotone_preimageSkeleton (C := C) p) 2 le_rfl
       pq).symm ≪≫ serreSpectralSequenceFirstPageXIsoSigma C hp R k q pq hb ha
 
+variable (C) in
+/-- The first-page map first compares with simplicial chains and then takes the simplicial
+cell decomposition. -/
+lemma cubicalSerreSpectralSequenceFirstPageXIsoSigma_hom (k q : ℕ) (pq : ℤ × ℤ)
+    (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -(q + k : ℕ)) :
+    (cubicalSerreSpectralSequenceFirstPageXIsoSigma C R hp k q pq hb ha).hom =
+      (singularCubicalSpectralSequencePageXIso R (monotone_preimageSkeleton (C := C) p) 2 le_rfl
+        pq).inv ≫ (serreSpectralSequenceFirstPageXIsoSigma C hp R k q pq hb ha).hom :=
+  (rfl)
+
 end TopCat
 
 end TauCeti
