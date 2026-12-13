@@ -28,6 +28,8 @@ The file also records how real linear combinations convert to `ℝ≥0∞` via `
   and `b`.
 * `ENNReal.mul_mul_pow_le_mul_div_pow_mul`: a coefficient bound absorbs division by a finite
   positive factor in a natural power.
+* `ENNReal.one_le_of_le_mul_left`: a factor `a` with `b ≤ a * b` for a finite nonzero `b` is at
+  least `1`.
 * `ENNReal.eq_zero_of_forall_le_mul`: a quantity bounded by a fixed finite multiple of every
   positive `ε` vanishes.
 * `ENNReal.mul_le_mul_sq_add_inv_mul_sq`: Young's inequality `x y ≤ k x² + k⁻¹ y²` for every
@@ -117,6 +119,11 @@ theorem mul_mul_pow_le_mul_div_pow_mul (V : ℝ≥0∞) {c a r : ℝ≥0∞} {C 
       ac_rfl
     _ = (c * (C : ℝ≥0∞) ^ n) * ((r / (C : ℝ≥0∞)) ^ n * V) := by ac_rfl
     _ ≤ _ := mul_le_mul_left hca _
+
+/-- A factor `a` with `b ≤ a * b` for some finite nonzero `b` is at least `1`. -/
+theorem one_le_of_le_mul_left {a b : ℝ≥0∞} (hb₀ : b ≠ 0) (hb : b ≠ ∞) (h : b ≤ a * b) :
+    1 ≤ a :=
+  (ENNReal.mul_le_mul_iff_left hb₀ hb).1 (by rwa [one_mul])
 
 /-- If `x ≤ C * ε` for every nonzero `ε` and a finite constant `C`, then `x = 0`. -/
 theorem eq_zero_of_forall_le_mul {x C : ℝ≥0∞} (hC : C ≠ ∞) (h : ∀ ε ≠ 0, x ≤ C * ε) :

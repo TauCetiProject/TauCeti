@@ -84,11 +84,9 @@ private theorem star_mul_apply_of_conjPlace_ne {a y : 𝔸ᶠ[E]} (ha : star a =
     (hy : ∀ v : HeightOneSpectrum (𝓞 E), v.conjPlace ≠ v →
       y v = if WellOrderingRel v v.conjPlace then a v else 1)
     {w : HeightOneSpectrum (𝓞 E)} (h : w.conjPlace ≠ w) : (star y * y) w = a w := by
-  have h' : w.conjPlace.conjPlace ≠ w.conjPlace := by
-    rw [HeightOneSpectrum.conjPlace_conjPlace]
-    exact Ne.symm h
   rw [FiniteAdeleRing.mul_apply, star_apply_eq_adicCompletionCongr
-    (HeightOneSpectrum.valuation_complexConj w), hy w h, hy _ h',
+    (HeightOneSpectrum.valuation_complexConj w), hy w h,
+    hy _ (HeightOneSpectrum.conjPlace_conjPlace_ne h),
     HeightOneSpectrum.conjPlace_conjPlace]
   rcases trichotomous_of WellOrderingRel w w.conjPlace with hr | heq | hr
   · rw [ite_eq_left hr, ite_eq_right (asymm hr), map_one, one_mul]

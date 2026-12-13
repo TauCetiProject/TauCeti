@@ -1046,10 +1046,6 @@ variable [DecidableEq V]
 private def pairWeights (x y : G.Dart) : Matrix G.Dart G.Dart k :=
   Matrix.single x y 1 + Matrix.single y x 1
 
-private theorem pairWeights_isSymm (x y : G.Dart) :
-    (pairWeights x y : Matrix G.Dart G.Dart k).IsSymm := by
-  simp only [Matrix.IsSymm, pairWeights, Matrix.transpose_add, Matrix.transpose_single, add_comm]
-
 private theorem pairWeights_apply_eq_zero_of_snd_ne {x y : G.Dart} (h : x.snd = y.snd)
     {d e : G.Dart} (hde : d.snd ≠ e.snd) : (pairWeights x y : Matrix G.Dart G.Dart k) d e = 0 := by
   rw [pairWeights, Matrix.add_apply, single_apply_eq_zero_of_snd_ne h _ hde,

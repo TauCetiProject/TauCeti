@@ -32,7 +32,7 @@ variable {R H A : Type*} [CommRing R] [Semiring H] [Bialgebra R H]
 @[implicit_reducible]
 noncomputable def quotient (I : Ideal A) [I.IsTwoSided]
     (hI : ∀ a ∈ I, Comodule.coact (R := R) (C := H) a ∈
-      I.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H)) :
+      I.map (S := A ⊗[R] H) (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H)) :
     ComoduleAlgebra R H (A ⧸ I) := by
   let N : Subcomodule R H A :=
     { carrier := I.restrictScalars R
@@ -60,7 +60,7 @@ noncomputable def quotient (I : Ideal A) [I.IsTwoSided]
 @[simp]
 theorem quotient_coact_mk (I : Ideal A) [I.IsTwoSided]
     (hI : ∀ a ∈ I, Comodule.coact (R := R) (C := H) a ∈
-      I.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H)) (a : A) :
+      I.map (S := A ⊗[R] H) (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H)) (a : A) :
     letI := quotient I hI
     Comodule.coact (R := R) (C := H) (Ideal.Quotient.mk I a) =
       Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R I) (AlgHom.id R H)
@@ -72,7 +72,7 @@ theorem quotient_coact_mk (I : Ideal A) [I.IsTwoSided]
 @[simp]
 theorem quotient_coactAlgHom_comp_mk (I : Ideal A) [I.IsTwoSided]
     (hI : ∀ a ∈ I, Comodule.coact (R := R) (C := H) a ∈
-      I.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H)) :
+      I.map (S := A ⊗[R] H) (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H)) :
     letI := quotient I hI
     (coactAlgHom R H (A ⧸ I)).comp (Ideal.Quotient.mkₐ R I) =
       (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R I) (AlgHom.id R H)).comp
