@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Algebra.Lie.Character
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Cyclic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Decomposition
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Subalgebra
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Cyclic
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Domain
+import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Embedding
 import TauCeti.Algebra.Lie.Subalgebra.Character
 import TauCeti.Algebra.Module.Submodule.FilteredIntersection
 import TauCeti.Data.Finsupp.MapDomain
@@ -53,6 +55,12 @@ vectors of a complement of the intersection. Their span is finite-dimensional, s
 
 ## Main results
 
+* `LieAlgebra.LieCharacter.cyclicEquivOfIsCompl`: the induced cyclic module is equivalent
+  over `U(A)` to `U(A)` for Lie subalgebras `A` and `B` that are complementary in `L` as
+  `R`-submodules and each free as an `R`-module.
+* `LieAlgebra.LieCharacter.pow_toEnd_cyclicGenerator_ne_zero_of_isCompl`: over a ring with no
+  zero divisors, powers of a nonzero element of `A` do not kill the induced cyclic generator.
+
 * `TauCeti.UniversalEnvelopingAlgebra.span_range_ι_sub_algebraMap_ne_top_of_isCompl`: over a
   nontrivial commutative ring, if `B` has a complement and both are free, the left ideal generated
   by `ι x - χ x` is proper.
@@ -65,9 +73,6 @@ vectors of a complement of the intersection. Their span is finite-dimensional, s
 * `TauCeti.UniversalEnvelopingAlgebra.map_mem_span_range_ι_sub_algebraMap_iff_of_isCompl`: if the
   Lie subalgebra `A` is a complement of `B` and both are free, an element of `U(A)` lies in the left
   ideal only if it is zero.
-* `UniversalEnvelopingAlgebra.universalEnvelopingEquivCyclicModule`: under the same
-  hypotheses, `y ↦ y · 1` is a linear equivalence from `U(A)` onto the induced module, which is
-  therefore a free `U(A)`-module of rank one.
 * `TauCeti.UniversalEnvelopingAlgebra.ι_sub_algebraMap_mem_span_range_ι_sub_algebraMap_iff`:
   over a field, `ι x - a` lies in the left ideal exactly when `x` lies in `B` and `a = χ x`.
 * `LieAlgebra.LieCharacter.pbwFiltration_le_span_pbwMonomial_sup`: modulo the left ideal
@@ -395,6 +400,66 @@ theorem map_mem_span_range_ι_sub_algebraMap_iff_of_isCompl {A : LieSubalgebra R
     characterForm_eq_zero_of_mem_span B hAB _ _ χ α hy, map_zero, Finsupp.zero_apply]
 
 variable {B} in
+/-- For Lie subalgebras `A` and `B` that are complementary in `L` as `R`-submodules and each free
+as an `R`-module, the cyclic module induced by a character of `B` is linearly equivalent to `U(A)`,
+by sending `y` to its action on the cyclic generator. -/
+noncomputable def _root_.LieAlgebra.LieCharacter.cyclicEquivOfIsCompl
+    {A : LieSubalgebra R L} (hAB : IsCompl (A : Submodule R L) (B : Submodule R L))
+    [Module.Free R A] [Module.Free R B] (J : Submodule U U)
+    (hJ : J = Submodule.span U (Set.range fun x : B ↦
+      _root_.UniversalEnvelopingAlgebra.ι R (x : L) - algebraMap R U (χ x))) :
+    _root_.UniversalEnvelopingAlgebra R A ≃ₗ[_root_.UniversalEnvelopingAlgebra R A]
+      CyclicModule J :=
+  LinearEquiv.ofBijective (LinearMap.toSpanSingleton _ _ (cyclicGenerator J))
+    ⟨(injective_iff_map_eq_zero _).mpr fun y hy ↦ by
+      rw [LinearMap.toSpanSingleton_apply, LieSubalgebra.smul_cyclicModule, smul_cyclicGenerator,
+        cyclicMk_eq_zero_iff, hJ] at hy
+      exact (map_mem_span_range_ι_sub_algebraMap_iff_of_isCompl χ hAB).mp hy,
+    fun m ↦ by
+      obtain ⟨u, rfl⟩ := cyclicMk_surjective J m
+      obtain ⟨y, hy⟩ := exists_sub_map_mem_span_range_ι_sub_algebraMap χ hAB.codisjoint.eq_top u
+      rw [← hJ, ← cyclicMk_eq_iff] at hy
+      refine ⟨y, ?_⟩
+      rw [LinearMap.toSpanSingleton_apply, LieSubalgebra.smul_cyclicModule, smul_cyclicGenerator,
+        hy]⟩
+
+variable {B} in
+/-- The PBW equivalence sends `y` to `y` acting on the cyclic generator. -/
+@[simp]
+theorem _root_.LieAlgebra.LieCharacter.cyclicEquivOfIsCompl_apply {A : LieSubalgebra R L}
+    (hAB : IsCompl (A : Submodule R L) (B : Submodule R L))
+    [Module.Free R A] [Module.Free R B] (J : Submodule U U)
+    (hJ : J = Submodule.span U (Set.range fun x : B ↦
+      _root_.UniversalEnvelopingAlgebra.ι R (x : L) - algebraMap R U (χ x)))
+    (y : _root_.UniversalEnvelopingAlgebra R A) :
+    χ.cyclicEquivOfIsCompl hAB J hJ y = map R A.incl y • cyclicGenerator J := by
+  rw [← LieSubalgebra.smul_cyclicModule, ← LinearMap.toSpanSingleton_apply]
+  exact LinearEquiv.ofBijective_apply _ _
+
+variable {B} in
+/-- Powers of a nonzero element of `A` act nontrivially on the generator of a character-induced
+cyclic module, when `A` and `B` are complementary in `L` as `R`-submodules, each free as an
+`R`-module, and `R` has no zero divisors. This generalizes the proof of the finite-type
+`TauCeti.pow_toEnd_vermaGenerator_ne_zero` in `TauCeti.Algebra.Lie.HighestWeight.Verma`. -/
+theorem _root_.LieAlgebra.LieCharacter.pow_toEnd_cyclicGenerator_ne_zero_of_isCompl
+    [NoZeroDivisors R] {A : LieSubalgebra R L}
+    (hAB : IsCompl (A : Submodule R L) (B : Submodule R L))
+    [Module.Free R A] [Module.Free R B] (J : Submodule U U)
+    (hJ : J = Submodule.span U (Set.range fun x : B ↦
+      _root_.UniversalEnvelopingAlgebra.ι R (x : L) - algebraMap R U (χ x)))
+    {f : L} (hf : f ∈ A) (hf0 : f ≠ 0) (k : ℕ) :
+    ((LieModule.toEnd R L (CyclicModule J) f) ^ k) (cyclicGenerator J) ≠ 0 := by
+  have key : ((LieModule.toEnd R L (CyclicModule J) f) ^ k) (cyclicGenerator J) =
+      χ.cyclicEquivOfIsCompl hAB J hJ
+        ((_root_.UniversalEnvelopingAlgebra.ι R (⟨f, hf⟩ : A)) ^ k) := by
+    simp only [χ.cyclicEquivOfIsCompl_apply, map_pow, map_ι, LieSubalgebra.coe_incl,
+      ← representation_cyclicModule_apply, representation_ι]
+  rw [key, LinearEquiv.map_ne_zero_iff]
+  refine pow_ne_zero _ fun h ↦ hf0 ?_
+  have := ι_injective R A (h.trans (map_zero _).symm)
+  simpa using congrArg Subtype.val this
+
+variable {B} in
 /-- **Degree-one elements of the induced relations.** If the Lie subalgebra `B` has a complement
 and both are free, then `ι x - a` lies in the left ideal generated by the elements `ι y - χ y`, for
 `y : B`, exactly when `x` lies in `B` and `a = χ x`. In the induced module `U(L) ⊗_{U(B)} R_χ`
@@ -494,49 +559,6 @@ theorem span_range_ι_sub_algebraMap_ne_top_of_isCompl [Nontrivial R] {A : Submo
   let _ : LinearOrder (Module.Free.ChooseBasisIndex R B) := IsWellOrder.linearOrder WellOrderingRel
   exact span_range_ι_sub_algebraMap_ne_top_of_basis B hA (Module.Free.chooseBasis R A)
     (Module.Free.chooseBasis R B) χ
-
-variable {B} in
-/-- **The induced module is a free `U(A)`-module of rank one on its canonical generator.** Let the
-Lie subalgebra `A` be a complement of `B`, both free, and let `J` be the left ideal of `U(L)`
-generated by the elements `ι x - χ x`, for `x : B`. Then the map `U(A) → U(L) ⧸ J`,
-`y ↦ y · 1`, is a linear equivalence onto the cyclic module of `J`, the induced module
-`U(L) ⊗_{U(B)} R_χ`. Its value is
-`UniversalEnvelopingAlgebra.universalEnvelopingEquivCyclicModule_apply`. The left ideal
-is a parameter, given with its presentation `hJ`, so that a left ideal defined by other
-generators, such as a Verma ideal, can be used as it is. -/
-noncomputable def _root_.UniversalEnvelopingAlgebra.universalEnvelopingEquivCyclicModule
-    {A : LieSubalgebra R L}
-    (hAB : IsCompl (A : Submodule R L) (B : Submodule R L)) [Module.Free R A] [Module.Free R B]
-    {J : Submodule U U} (hJ : J = Submodule.span U (Set.range fun x : B ↦
-      _root_.UniversalEnvelopingAlgebra.ι R (x : L) - algebraMap R U (χ x))) :
-    _root_.UniversalEnvelopingAlgebra R A ≃ₗ[R] CyclicModule J :=
-  LinearEquiv.ofBijective
-    (((cyclicMk J).restrictScalars R).comp (map R A.incl).toLinearMap)
-    ⟨(injective_iff_map_eq_zero _).mpr fun y hy ↦ by
-      rw [LinearMap.comp_apply, LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply,
-        cyclicMk_eq_zero_iff, hJ] at hy
-      exact (map_mem_span_range_ι_sub_algebraMap_iff_of_isCompl χ hAB).mp hy,
-    fun m ↦ by
-      obtain ⟨u, rfl⟩ := cyclicMk_surjective J m
-      obtain ⟨y, hy⟩ := exists_sub_map_mem_span_range_ι_sub_algebraMap χ hAB.sup_eq_top u
-      rw [← hJ, ← cyclicMk_eq_iff] at hy
-      exact ⟨y, hy.symm⟩⟩
-
-variable {B} in
-/-- The equivalence `U(A) ≃ U(L) ⧸ J` sends `y` to `y · 1`, the image of `y` in `U(L)` acting on
-the canonical generator. -/
-@[simp]
-theorem _root_.UniversalEnvelopingAlgebra.universalEnvelopingEquivCyclicModule_apply
-    {A : LieSubalgebra R L}
-    (hAB : IsCompl (A : Submodule R L) (B : Submodule R L)) [Module.Free R A] [Module.Free R B]
-    {J : Submodule U U} (hJ : J = Submodule.span U (Set.range fun x : B ↦
-      _root_.UniversalEnvelopingAlgebra.ι R (x : L) - algebraMap R U (χ x)))
-    (y : _root_.UniversalEnvelopingAlgebra R A) :
-    _root_.UniversalEnvelopingAlgebra.universalEnvelopingEquivCyclicModule χ hAB hJ y =
-      map R A.incl y • cyclicGenerator J := by
-  rw [smul_cyclicGenerator]
-  -- The forward map is `cyclicMk` after the induced map `U(A) → U(L)`, composed as linear maps.
-  exact LinearEquiv.ofBijective_apply _ _
 
 end Free
 

@@ -14,7 +14,9 @@ A subfunctor equal to the range of a monomorphism is isomorphic to its source
 (`CategoryTheory.Subfunctor.isoOfRangeEq`); in particular pulling a subfunctor `U` back to a
 subfunctor `G` gives `G ⊓ U` (`CategoryTheory.Subfunctor.preimageιIso`), and the preimage of a
 subfunctor along an isomorphism is isomorphic to it. The range of the inclusion of two subfunctors
-is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`). Preimages commute with intersections
+is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`). Image and preimage form a Galois
+connection (`CategoryTheory.Subfunctor.gc_image_preimage`), so preimages are monotone
+(`CategoryTheory.Subfunctor.preimage_mono`). Preimages commute with intersections
 (`CategoryTheory.Subfunctor.preimage_inf`), the preimage of a subfunctor under its own inclusion is
 everything (`CategoryTheory.Subfunctor.preimage_ι_self`), and inside `A` the intersection `A ⊓ B`
 is the preimage of `B` (`CategoryTheory.Subfunctor.preimage_ι_inf`).
@@ -90,6 +92,16 @@ theorem range_homOfLe {A B : Subfunctor F} (h : A ≤ B) : range (homOfLe h) = A
 theorem preimage_inf (A B : Subfunctor F) (p : F' ⟶ F) :
     (A ⊓ B).preimage p = A.preimage p ⊓ B.preimage p :=
   rfl
+
+/-- Image and preimage of subfunctors along `p : F' ⟶ F` form a Galois connection. -/
+theorem gc_image_preimage (p : F' ⟶ F) :
+    GaloisConnection (fun A : Subfunctor F' ↦ A.image p) (fun B : Subfunctor F ↦ B.preimage p) :=
+  fun A B ↦ image_le_iff A p B
+
+/-- Preimage of subfunctors along `p : F' ⟶ F` is monotone. -/
+theorem preimage_mono (A : Subfunctor F) {B : Subfunctor F} (h : A ≤ B) (p : F' ⟶ F) :
+    A.preimage p ≤ B.preimage p :=
+  (gc_image_preimage p).monotone_u h
 
 /-- The preimage of a subfunctor under its own inclusion is everything. -/
 @[simp]

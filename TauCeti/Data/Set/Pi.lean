@@ -14,6 +14,9 @@ For a family `x` and a set `s` of indices, the box `s.pi fun i ↦ {x i}` consis
 that agree with `x` on `s`. Agreement on `s` is symmetric, and two families that agree on `s`
 have the same box over `s`.
 
+A property of arbitrary functions can be checked on functions factoring through a fixed map
+and functions with a value outside that map's range.
+
 ## Main statements
 
 * `Set.mem_pi_singleton_comm`: `y` agrees with `x` on `s` exactly when `x` agrees with `y` on `s`.
@@ -56,3 +59,18 @@ theorem pi_compl_singleton_eq_range_update [DecidableEq ι] (x : ∀ i, α i) (i
   exact forall₂_congr fun _ _ ↦ eq_comm
 
 end Set
+
+namespace Function
+
+/-- To prove a property of every function, it suffices to treat functions factoring through
+`f` and functions with a value outside the range of `f`. -/
+theorem forall_of_comp_of_exists_notMem_range {ι α β : Type*} (f : α → β)
+    {p : (ι → β) → Prop} (hcomp : ∀ j, p (f ∘ j))
+    (hnot : ∀ i, (∃ r, i r ∉ Set.range f) → p i) (i : ι → β) : p i := by
+  by_cases hi : ∃ r, i r ∉ Set.range f
+  · exact hnot i hi
+  · obtain ⟨j, rfl⟩ := Set.range_subset_range_iff_exists_comp.mp
+      (Set.range_subset_iff.mpr (not_exists_not.mp hi))
+    exact hcomp j
+
+end Function

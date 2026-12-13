@@ -1,0 +1,128 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.Tree.Plane.LocallyFinite
+import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
+public import Mathlib.Topology.LocallyConstant.Basic
+
+/-!
+# Truncation and the local topology
+
+This module characterizes convergence of locally finite plane trees by their finite truncations,
+proves that every truncation is locally constant and every truncation cylinder is clopen, and
+exhibits the range of the truncation cylinders as a countable topological basis. No topology
+instance is installed on finite plane trees.
+
+## Main statements
+
+* `TauCeti.LocallyFiniteTree.tendsto_nhds_iff_truncate`: convergence along an arbitrary filter is
+  eventual agreement of the truncations at every fixed height. Specializing the filter to `atTop`
+  gives the sequence formulation.
+* `TauCeti.LocallyFiniteTree.isLocallyConstant_truncate`: truncation is locally constant. Hence
+  `IsLocallyConstant.continuous` makes it continuous into `PlaneTree Unit` with any topology,
+  including the discrete one.
+* `TauCeti.LocallyFiniteTree.isClopen_setOf_truncate_eq`: every truncation cylinder
+  `{T | T.truncate h = t}` is clopen.
+* `TauCeti.LocallyFiniteTree.hasBasis_nhds_truncate`: the cylinders of trees whose truncations at
+  a finite height agree with those of `S` form a neighborhood basis at `S`.
+* `TauCeti.LocallyFiniteTree.countable_and_isTopologicalBasis_range_setOf_truncate_eq`: the range
+  of the truncation cylinders `{T | T.truncate p.1 = p.2}` over `p : ℕ × PlaneTree Unit` is
+  countable and forms a topological basis.
+
+## References
+
+* S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
+  condensation*, Probab. Surveys 9 (2012), Lemma 6.2, p. 19.
+* R. Abraham, J.-F. Delmas, *An introduction to Galton–Watson trees and their local limits*,
+  arXiv:1506.05571, §2.1, (8)–(9) and the following convergence paragraph, p. 5.
+-/
+
+public section
+
+namespace TauCeti.LocallyFiniteTree
+
+open Filter Topology
+open scoped Topology
+
+private theorem eventually_truncate_eq_of_tendsto {ι : Type*} {l : Filter ι}
+    {T : ι → LocallyFiniteTree} {S : LocallyFiniteTree} (hT : Tendsto T l (𝓝 S)) (h : ℕ) :
+    ∀ᶠ i in l, (T i).truncate h = S.truncate h := by
+  have hval (u : List ℕ) : ∀ᶠ i in l, (T i).val u = S.val u :=
+    tendsto_nhds_iff_val.1 hT u
+  filter_upwards [(S.truncate h).vertices.toFinset.eventually_all.2 fun u _ ↦ hval u] with i hi
+  apply truncate_eq_of_val_eq_on_isVertex
+  intro u hu hlen
+  exact hi u (by simp [hu, Nat.le_of_lt hlen])
+
+/-- Convergence for the local topology is eventual agreement of the truncations at every fixed
+height. The arbitrary-filter form gives the sequence statement by specialization to `atTop`. -/
+theorem tendsto_nhds_iff_truncate {ι : Type*} {l : Filter ι} {T : ι → LocallyFiniteTree}
+    {S : LocallyFiniteTree} :
+    Tendsto T l (𝓝 S) ↔ ∀ h : ℕ, ∀ᶠ i in l, (T i).truncate h = S.truncate h := by
+  constructor
+  · exact fun hT h ↦ eventually_truncate_eq_of_tendsto hT h
+  · intro htr
+    rw [tendsto_nhds_iff_val]
+    intro u
+    filter_upwards [htr (u.length + 1)] with i hi
+    exact truncate_eq_truncate_iff.1 hi u (Nat.lt_succ_self _)
+
+/-- Truncation at a fixed height is locally constant for the local topology. Each fiber
+`{T : LocallyFiniteTree | T.truncate h = t}` is open, so `truncate h` is continuous for any topology
+on `PlaneTree Unit`. -/
+theorem isLocallyConstant_truncate (h : ℕ) : IsLocallyConstant (truncate h) := by
+  rw [IsLocallyConstant.iff_eventually_eq]
+  intro S
+  exact tendsto_nhds_iff_truncate.1 tendsto_id h
+
+/-- For every `h : ℕ` and `t : PlaneTree Unit`, the cylinder
+`{T : LocallyFiniteTree | T.truncate h = t}` is clopen for the local topology. -/
+theorem isClopen_setOf_truncate_eq (h : ℕ) (t : PlaneTree Unit) :
+    IsClopen {T : LocallyFiniteTree | T.truncate h = t} :=
+  (isLocallyConstant_truncate h).isClopen_fiber t
+
+/-- The centered truncation cylinders `{T | T.truncate h = S.truncate h}`, indexed by the finite
+cutoff `h : ℕ`, form a basis of the neighborhood filter at `S`. -/
+theorem hasBasis_nhds_truncate (S : LocallyFiniteTree) :
+    (𝓝 S).HasBasis (fun _ : ℕ ↦ True)
+      (fun h ↦ {T : LocallyFiniteTree | T.truncate h = S.truncate h}) := by
+  rw [Filter.hasBasis_iff]
+  intro U
+  constructor
+  · intro hU
+    by_contra! hno
+    have hcyl (h : ℕ) : ∃ T : LocallyFiniteTree, T.truncate h = S.truncate h ∧ T ∉ U := by
+      have hns : ¬{T : LocallyFiniteTree | T.truncate h = S.truncate h} ⊆ U := hno h trivial
+      simpa only [Set.not_subset, Set.mem_ofPred_eq] using hns
+    choose T htr hTU using hcyl
+    have hlim : Tendsto T atTop (𝓝 S) := tendsto_nhds_iff_truncate.2 fun h ↦ by
+      filter_upwards [eventually_ge_atTop h] with k hk
+      exact truncate_eq_truncate_of_le hk (htr k)
+    have hev : ∀ᶠ k in atTop, T k ∈ U := hlim hU
+    obtain ⟨k, hk⟩ := hev.exists
+    exact hTU k hk
+  · rintro ⟨h, -, hsub⟩
+    exact mem_of_superset
+      ((isClopen_setOf_truncate_eq h (S.truncate h)).isOpen.mem_nhds (by rfl)) hsub
+
+/-- The range of the cylinders `{T : LocallyFiniteTree | T.truncate p.1 = p.2}`, indexed by
+`p : ℕ × PlaneTree Unit`, is countable and forms a topological basis for the local topology. -/
+theorem countable_and_isTopologicalBasis_range_setOf_truncate_eq :
+    (Set.range fun p : ℕ × PlaneTree Unit ↦
+      {T : LocallyFiniteTree | T.truncate p.1 = p.2}).Countable ∧
+    TopologicalSpace.IsTopologicalBasis (Set.range fun p : ℕ × PlaneTree Unit ↦
+      {T : LocallyFiniteTree | T.truncate p.1 = p.2}) := by
+  refine ⟨Set.countable_range _, ?_⟩
+  apply TopologicalSpace.isTopologicalBasis_of_isOpen_of_nhds
+  · rintro _ ⟨⟨h, t⟩, rfl⟩
+    exact (isClopen_setOf_truncate_eq h t).isOpen
+  · intro S U hSU hU
+    obtain ⟨h, -, hsub⟩ := (hasBasis_nhds_truncate S).mem_iff.1 (hU.mem_nhds hSU)
+    exact ⟨{T : LocallyFiniteTree | T.truncate h = S.truncate h},
+      ⟨⟨h, S.truncate h⟩, rfl⟩, rfl, hsub⟩
+
+end TauCeti.LocallyFiniteTree

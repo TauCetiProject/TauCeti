@@ -140,6 +140,17 @@ namespace TauCeti
 
 namespace intervalIntegral
 
+open Filter in
+/-- If `f` is not interval integrable on `a..b` with `a ≤ b`, then its primitive from `a`
+is eventually zero at positive infinity. -/
+theorem eventually_integral_eq_zero_of_not_intervalIntegrable {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {a b : ℝ} (hab : a ≤ b)
+    (h : ¬IntervalIntegrable f volume a b) : ∀ᶠ x in atTop, ∫ t in a..x, f t = 0 := by
+  filter_upwards [eventually_ge_atTop b] with x hx
+  exact intervalIntegral.integral_undef fun hi ↦ h (hi.mono_set
+    (uIcc_subset_uIcc_left (mem_uIcc_of_le hab hx)))
+
+
 /-- For a real weight of constant weak sign almost everywhere on the interval, replacing the
 weight by its absolute value preserves the norm of the integral. -/
 theorem norm_integral_smul_eq_norm_integral_abs_smul {E : Type*} [NormedAddCommGroup E]

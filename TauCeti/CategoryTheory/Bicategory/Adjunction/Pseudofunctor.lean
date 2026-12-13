@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Mate
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Adj
+import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
 # Pseudofunctors and composition of specified adjunctions
@@ -17,9 +18,16 @@ via `CategoryTheory.Pseudofunctor.mapEquivalence`. The equations here compare th
 and counits, rather than only the left and right adjoints. They apply in particular to the
 singleton inclusion of a represented path bicategory. The file also records functoriality of
 `mapAdjunction` along identity and composite pseudofunctors (`id_mapAdjunction`,
-`comp_mapAdjunction`), heterogeneous congruence (`mapAdjunction_congr_heq`), and the
-corresponding `StrictPseudofunctor` versions (`id_mapAdjunction`, `comp_mapAdjunction`,
-`mapAdjunction_congr_heq`, `mapAdjunction_unit_heq`, `mapAdjunction_counit_heq`).
+`comp_mapAdjunction`), commuting-square adjunction naturality
+(`mapAdjunction_mapAdjunction_heq_of_comp_eq`), heterogeneous congruence
+(`mapAdjunction_congr_heq`), and the corresponding `StrictlyUnitaryPseudofunctor`
+(`mapAdjunction_id_heq`) and `StrictPseudofunctor` (`id_mapAdjunction`, `comp_mapAdjunction`,
+`mapAdjunction_congr_heq`, `mapAdjunction_unit_heq`, `mapAdjunction_counit_heq`,
+`mapAdjunction_comp_heq`) versions. Pseudofunctors and strict `2`-functors also preserve
+horizontal and vertical pasting of left-adjoint squares
+(`Pseudofunctor.map₂_leftAdjointSquare_hcomp`, `Pseudofunctor.map₂_leftAdjointSquare_vcomp`,
+`StrictPseudofunctor.map₂_leftAdjointSquare_hcomp_heq`,
+`StrictPseudofunctor.map₂_leftAdjointSquare_vcomp_heq`).
 
 ## References
 
@@ -33,7 +41,7 @@ the two comparison maps on adjoints are conjugate, with the right-adjoint map re
 
 public section
 
-universe w₁ w₂ w₃ v₁ v₂ v₃ u₁ u₂ u₃
+universe w₁ w₂ w₃ w₄ v₁ v₂ v₃ v₄ u₁ u₂ u₃ u₄
 
 namespace CategoryTheory.Pseudofunctor
 
@@ -248,6 +256,93 @@ theorem mapEquivalence_adj {a b : B} (e : a ≌ b) :
     (F.mapEquivalence e).adj = F.mapAdjunction e.adj := by
   ext <;> rfl
 
+/-- Mapping heterogeneously equal adjoint equivalences across equal endpoints along a
+pseudofunctor yields heterogeneously equal adjoint equivalences. -/
+theorem mapEquivalence_congr_heq {a₁ a₂ b₁ b₂ : B} (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {e₁ : a₁ ≌ b₁} {e₂ : a₂ ≌ b₂} (h : HEq e₁ e₂) :
+    HEq (F.mapEquivalence e₁) (F.mapEquivalence e₂) := by
+  subst ha hb
+  cases eq_of_heq h
+  exact HEq.rfl
+
+end CategoryTheory.Pseudofunctor
+
+namespace CategoryTheory.StrictlyUnitaryPseudofunctor
+
+open Bicategory
+
+variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
+  {C : Type u₂} [Bicategory.{w₂, v₂} C]
+
+/-- Mapping the identity adjunction along a strictly unitary pseudofunctor agrees
+heterogeneously with the identity adjunction on the image object. -/
+theorem mapAdjunction_id_heq (F : StrictlyUnitaryPseudofunctor B C) (a : B) :
+    HEq (F.mapAdjunction (Adjunction.id a)) (Adjunction.id (F.obj a)) := by
+  have hu := F.toPseudofunctor.mapAdjunction_id_unit a
+  simp only [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso] at hu
+  exact Adjunction.heq_of_eqToIso (F.map_id a) (F.map_id a) hu
+
+end CategoryTheory.StrictlyUnitaryPseudofunctor
+
+namespace CategoryTheory.Pseudofunctor
+
+open Bicategory
+
+/-- In a strictly commuting square of pseudofunctors `F₁.comp H = G.comp F₂`, mapping a
+specified adjunction along `F₁` then `H` is heterogeneously equal to mapping it along `G`
+then `F₂`. -/
+theorem mapAdjunction_mapAdjunction_heq_of_comp_eq
+    {B₁ : Type u₁} [Bicategory.{w₁, v₁} B₁] {C₁ : Type u₂} [Bicategory.{w₂, v₂} C₁]
+    {B₂ : Type u₃} [Bicategory.{w₃, v₃} B₂] {C₂ : Type u₄} [Bicategory.{w₄, v₄} C₂]
+    {F₁ : B₁ ⥤ᵖ C₁} {F₂ : B₂ ⥤ᵖ C₂} {G : B₁ ⥤ᵖ B₂} {H : C₁ ⥤ᵖ C₂}
+    (hsq : F₁.comp H = G.comp F₂)
+    {a b : B₁} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    HEq (H.mapAdjunction (F₁.mapAdjunction adj))
+      (F₂.mapAdjunction (G.mapAdjunction adj)) := by
+  rw [← F₁.comp_mapAdjunction H adj, ← G.comp_mapAdjunction F₂ adj]
+  exact congr_arg_heq (fun K : B₁ ⥤ᵖ C₂ ↦ K.mapAdjunction adj) hsq
+
+section SquarePasting
+
+variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
+  {C : Type u₂} [Bicategory.{w₂, v₂} C]
+
+/-- A pseudofunctor preserves horizontal pasting of left-adjoint squares up to its composition
+comparisons. -/
+theorem map₂_leftAdjointSquare_hcomp (F : B ⥤ᵖ C)
+    {a b c d e f : B} {g : a ⟶ d} {h : b ⟶ e} {k : c ⟶ f}
+    {l₁ : a ⟶ b} {l₂ : d ⟶ e} {l₃ : b ⟶ c} {l₄ : e ⟶ f}
+    (α : g ≫ l₂ ⟶ l₁ ≫ h) (β : h ≫ l₄ ⟶ l₃ ≫ k) :
+    F.map₂ (leftAdjointSquare.hcomp α β) =
+      (F.mapComp g (l₂ ≫ l₄)).hom ≫ F.map g ◁ (F.mapComp l₂ l₄).hom ≫
+        leftAdjointSquare.hcomp
+          ((F.mapComp g l₂).inv ≫ F.map₂ α ≫ (F.mapComp l₁ h).hom)
+          ((F.mapComp h l₄).inv ≫ F.map₂ β ≫ (F.mapComp l₃ k).hom) ≫
+        (F.mapComp l₁ l₃).inv ▷ F.map k ≫ (F.mapComp (l₁ ≫ l₃) k).inv := by
+  simp only [leftAdjointSquare.hcomp, PrelaxFunctor.map₂_comp,
+    Pseudofunctor.map₂_whisker_left, Pseudofunctor.map₂_whisker_right,
+    Pseudofunctor.map₂_associator, Pseudofunctor.map₂_associator_inv,
+    whiskerLeft_comp, comp_whiskerRight, Category.assoc, Iso.inv_hom_id_assoc]
+
+/-- A pseudofunctor preserves vertical pasting of left-adjoint squares up to its composition
+comparisons. -/
+theorem map₂_leftAdjointSquare_vcomp (F : B ⥤ᵖ C)
+    {a b c d e f : B} {g₁ : a ⟶ c} {g₂ : c ⟶ e} {h₁ : b ⟶ d} {h₂ : d ⟶ f}
+    {l₁ : a ⟶ b} {l₂ : c ⟶ d} {l₃ : e ⟶ f}
+    (α : g₁ ≫ l₂ ⟶ l₁ ≫ h₁) (β : g₂ ≫ l₃ ⟶ l₂ ≫ h₂) :
+    F.map₂ (leftAdjointSquare.vcomp α β) =
+      (F.mapComp (g₁ ≫ g₂) l₃).hom ≫ (F.mapComp g₁ g₂).hom ▷ F.map l₃ ≫
+        leftAdjointSquare.vcomp
+          ((F.mapComp g₁ l₂).inv ≫ F.map₂ α ≫ (F.mapComp l₁ h₁).hom)
+          ((F.mapComp g₂ l₃).inv ≫ F.map₂ β ≫ (F.mapComp l₂ h₂).hom) ≫
+        F.map l₁ ◁ (F.mapComp h₁ h₂).inv ≫ (F.mapComp l₁ (h₁ ≫ h₂)).inv := by
+  simp only [leftAdjointSquare.vcomp, PrelaxFunctor.map₂_comp,
+    Pseudofunctor.map₂_whisker_left, Pseudofunctor.map₂_whisker_right,
+    Pseudofunctor.map₂_associator, Pseudofunctor.map₂_associator_inv,
+    whiskerLeft_comp, comp_whiskerRight, Category.assoc, Iso.inv_hom_id_assoc]
+
+end SquarePasting
+
 end CategoryTheory.Pseudofunctor
 
 namespace CategoryTheory.StrictPseudofunctor
@@ -294,6 +389,57 @@ theorem mapAdjunction_counit_heq (F : StrictPseudofunctor B C)
     {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
     HEq (F.mapAdjunction adj).counit (F.map₂ adj.counit) := by
   rw [StrictPseudofunctor.mapAdjunction_counit']
+  exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+
+/-- Mapping a composite of specified adjunctions along a strict `2`-functor agrees
+heterogeneously with composing the mapped adjunctions. -/
+theorem mapAdjunction_comp_heq (F : StrictPseudofunctor B C)
+    {a b c : B} {f₁ : a ⟶ b} {g₁ : b ⟶ a} {f₂ : b ⟶ c} {g₂ : c ⟶ b}
+    (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) :
+    HEq (F.mapAdjunction (adj₁.comp adj₂))
+      ((F.mapAdjunction adj₁).comp (F.mapAdjunction adj₂)) := by
+  have hu := F.toPseudofunctor.mapAdjunction_comp_unit adj₁ adj₂
+  simp only [StrictPseudofunctor.mapComp_eq_eqToIso] at hu
+  exact Adjunction.heq_of_eqToIso (F.map_comp f₁ f₂) (F.map_comp g₂ g₁) hu
+
+/-- A strict `2`-functor preserves horizontal pasting of left-adjoint squares up to heterogeneous
+equality. -/
+theorem map₂_leftAdjointSquare_hcomp_heq (F : StrictPseudofunctor B C)
+    {a b c d e f : B} {g : a ⟶ d} {h : b ⟶ e} {k : c ⟶ f}
+    {l₁ : a ⟶ b} {l₂ : d ⟶ e} {l₃ : b ⟶ c} {l₄ : e ⟶ f}
+    (α : g ≫ l₂ ⟶ l₁ ≫ h) (β : h ≫ l₄ ⟶ l₃ ≫ k)
+    {α' : F.map g ≫ F.map l₂ ⟶ F.map l₁ ≫ F.map h}
+    {β' : F.map h ≫ F.map l₄ ⟶ F.map l₃ ≫ F.map k}
+    (hα : HEq (F.map₂ α) α') (hβ : HEq (F.map₂ β) β') :
+    HEq (F.map₂ (leftAdjointSquare.hcomp α β)) (leftAdjointSquare.hcomp α' β') := by
+  have hsq := F.toPseudofunctor.map₂_leftAdjointSquare_hcomp α β
+  simp only [F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv,
+    whiskerLeft_eqToHom, eqToHom_whiskerRight, eqToHom_trans_assoc, eqToHom_trans] at hsq
+  have hα' : eqToHom (F.map_comp g l₂).symm ≫ F.map₂ α ≫ eqToHom (F.map_comp l₁ h) = α' :=
+    eq_of_heq ((eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans hα))
+  have hβ' : eqToHom (F.map_comp h l₄).symm ≫ F.map₂ β ≫ eqToHom (F.map_comp l₃ k) = β' :=
+    eq_of_heq ((eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans hβ))
+  rw [hsq, hα', hβ']
+  exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+
+/-- A strict `2`-functor preserves vertical pasting of left-adjoint squares up to heterogeneous
+equality. -/
+theorem map₂_leftAdjointSquare_vcomp_heq (F : StrictPseudofunctor B C)
+    {a b c d e f : B} {g₁ : a ⟶ c} {g₂ : c ⟶ e} {h₁ : b ⟶ d} {h₂ : d ⟶ f}
+    {l₁ : a ⟶ b} {l₂ : c ⟶ d} {l₃ : e ⟶ f}
+    (α : g₁ ≫ l₂ ⟶ l₁ ≫ h₁) (β : g₂ ≫ l₃ ⟶ l₂ ≫ h₂)
+    {α' : F.map g₁ ≫ F.map l₂ ⟶ F.map l₁ ≫ F.map h₁}
+    {β' : F.map g₂ ≫ F.map l₃ ⟶ F.map l₂ ≫ F.map h₂}
+    (hα : HEq (F.map₂ α) α') (hβ : HEq (F.map₂ β) β') :
+    HEq (F.map₂ (leftAdjointSquare.vcomp α β)) (leftAdjointSquare.vcomp α' β') := by
+  have hsq := F.toPseudofunctor.map₂_leftAdjointSquare_vcomp α β
+  simp only [F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv,
+    whiskerLeft_eqToHom, eqToHom_whiskerRight, eqToHom_trans_assoc, eqToHom_trans] at hsq
+  have hα' : eqToHom (F.map_comp g₁ l₂).symm ≫ F.map₂ α ≫ eqToHom (F.map_comp l₁ h₁) = α' :=
+    eq_of_heq ((eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans hα))
+  have hβ' : eqToHom (F.map_comp g₂ l₃).symm ≫ F.map₂ β ≫ eqToHom (F.map_comp l₂ h₂) = β' :=
+    eq_of_heq ((eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans hβ))
+  rw [hsq, hα', hβ']
   exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
 
 end CategoryTheory.StrictPseudofunctor

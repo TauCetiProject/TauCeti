@@ -633,7 +633,7 @@ noncomputable def liftNoncomm (g : R →+* K) (hg : IsUnit (g x)) : S →+* K :=
 @[simp]
 theorem liftNoncomm_eq (g : R →+* K) (hg : IsUnit (g x)) (a : R) :
     liftNoncomm x g hg (algebraMap R S a) = g a := by
-  rw [liftNoncomm, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  rw [liftNoncomm, RingHom.comp_apply, RingEquiv.coe_toRingHom,
     AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes]
   exact OreLocalization.universalHom_commutes g _ _
 

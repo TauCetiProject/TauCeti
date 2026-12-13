@@ -166,6 +166,38 @@ theorem IsWeightedHomogeneous.firstDividedDifference {Q : MvPolynomial (Fin 2) R
       _ = (d 0 - 1 - r + r + 1) * a + d 1 * b := by rw [hpow]
       _ = _ := by ring
 
+/-- The first divided difference commutes with taking weighted homogeneous components, up to
+the shift by the weight of the first variable: the component of weight `n` of the divided
+difference comes from the component of weight `n + a`. -/
+theorem firstDividedDifference_weightedHomogeneousComponent {a b n : ℕ}
+    (Q : MvPolynomial (Fin 2) R) :
+    firstDividedDifference (weightedHomogeneousComponent ![a, b] (n + a) Q) =
+      weightedHomogeneousComponent ![a, a, b] n (firstDividedDifference Q) := by
+  induction Q using induction_on' with
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | monomial m c =>
+    set W := Finsupp.weight ![a, b] m
+    have hm : (monomial m c).IsWeightedHomogeneous ![a, b] W :=
+      isWeightedHomogeneous_monomial _ _ _ rfl
+    by_cases hm0 : m 0 = 0
+    · -- Without the first variable the divided difference vanishes.
+      have hz : firstDividedDifference (monomial m c) = 0 := by
+        simp [firstDividedDifference_monomial, hm0]
+      rw [hz, map_zero]
+      by_cases hW : n + a = W
+      · rw [hW, hm.weightedHomogeneousComponent_same, hz]
+      · rw [hm.weightedHomogeneousComponent_ne _ hW, map_zero]
+    · have ha : a ≤ W := by
+        simpa using Finsupp.le_weight_of_ne_zero' ![a, b] (s := 0) hm0
+      have hm' := hm
+      rw [← Nat.sub_add_cancel ha] at hm'
+      have hd := IsWeightedHomogeneous.firstDividedDifference (n := W - a) hm'
+      by_cases hW : n + a = W
+      · have hn : n = W - a := by omega
+        rw [hW, hm.weightedHomogeneousComponent_same, hn, hd.weightedHomogeneousComponent_same]
+      · rw [hm.weightedHomogeneousComponent_ne _ hW, map_zero,
+          hd.weightedHomogeneousComponent_ne _ (by omega)]
+
 /-- Dividing a first-variable difference lowers its weight bound by the weight of that
 variable. The two copies of the first variable have the same weight; zero weights and
 arbitrary commutative coefficient semirings are allowed. -/
@@ -191,6 +223,24 @@ theorem firstDividedDifference_mem_weightFiltration {u v n : ℕ}
   have ha' := Finset.mem_range.mp ha
   have he : m 0 - 1 - a + a + 1 = m 0 := by omega
   exact Or.inl (by nlinarith)
+
+/-- The first divided difference is symmetric in its first two variables `u,u'`. -/
+@[simp]
+theorem rename_swap_firstDividedDifference (Q : MvPolynomial (Fin 2) R) :
+    rename (Equiv.swap (0 : Fin 3) 1) (firstDividedDifference Q) = firstDividedDifference Q := by
+  induction Q using induction_on' with
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | monomial m c =>
+    rw [firstDividedDifference_monomial]
+    simp only [map_mul, map_sum, map_pow, rename_C, rename_X, Equiv.swap_apply_left,
+      Equiv.swap_apply_right,
+      Equiv.swap_apply_of_ne_of_ne (by decide : (2 : Fin 3) ≠ 0) (by decide : (2 : Fin 3) ≠ 1)]
+    congr 1
+    rw [← Finset.sum_range_reflect]
+    refine Finset.sum_congr rfl fun a ha => ?_
+    have ha' := Finset.mem_range.mp ha
+    have hreflect : m 0 - 1 - (m 0 - 1 - a) = a := by omega
+    rw [mul_comm, hreflect]
 
 /-- Rescaling the first variable multiplies its divided difference by the same scalar.
 Both copies of the first variable in the target must be rescaled together. -/

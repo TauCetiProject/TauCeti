@@ -84,7 +84,7 @@ theorem memLp_two_of_tendstoInMeasure_gridExponential [NeBot l]
     (hT : ∀ k, (τ k (N k) : ℝ) - τ k 0 ≤ T) {Z : Ω → ℝ}
     (hZ : TendstoInMeasure P (fun k ↦ gridExponential (τ k) (θ k) W (N k)) l Z) :
     MemLp Z 2 P := by
-  exact memLp_iff.2 <|
+  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
     (hW.eLpNorm_two_le_of_tendstoInMeasure_gridExponential hτ hθ hK hT hZ).trans_lt
       (by finiteness)
 

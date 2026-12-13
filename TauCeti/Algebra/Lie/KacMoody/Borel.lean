@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.Character
 public import TauCeti.Algebra.Lie.KacMoody.Triangular
 public import TauCeti.Algebra.Lie.Subalgebra.Complement
+public import TauCeti.Algebra.Lie.Subalgebra.Character
 import TauCeti.Algebra.Lie.Subalgebra.LieSpan
 
 /-!
@@ -18,18 +18,20 @@ Lie subalgebra `𝔟⁺ = 𝔥 + n⁺`. The triangular decomposition makes `n⁻
 and makes `𝔥` and `n⁺` complementary inside `𝔟⁺`. These are the two decompositions used by
 PBW to factor the enveloping algebra and construct induced highest-weight modules.
 
-Since `[𝔟⁺, 𝔟⁺] ⊆ n⁺`, a linear form `λ` on the realization `H` gives the character
-`TauCeti.KacMoody.borelCharacter` of `𝔟⁺`, which reads `λ` off the Cartan component and kills
-`n⁺`. Verma modules are induced from these characters. The form `λ` has to descend to the Cartan
-subalgebra, the image of `H`: this asks that `λ` vanish on the kernel of
-`TauCeti.KacMoody.cartanElement`, which is automatic for a generalized Cartan matrix, where that
-map is injective (`TauCeti.KacMoody.cartanElement_injective`).
+Since `⁅𝔟⁺, 𝔟⁺⁆ ⊆ n⁺`, every functional `λ` on the Cartan space `H` gives a character
+`TauCeti.KacMoody.borelCharacter` of `𝔟⁺`, `cartanElement R x + n ↦ λ(x)` for `x ∈ H` and
+`n ∈ n⁺`, whenever `λ` vanishes on the kernel of `H → 𝔥`; the kernel condition makes the value
+independent of the chosen preimage `x`. The kernel condition holds for every weight for a
+generalized Cartan matrix, by `TauCeti.KacMoody.cartanElement_injective`. This is the character of
+the one-dimensional `𝔟⁺`-module from which the Verma module of highest weight `λ` is induced.
 
-The construction works over every field and for every integer matrix admitting a realization;
-it needs neither a finite-dimensional algebra nor a nonsingular Cartan matrix.
+The Borel subalgebra construction works over every field and for every integer matrix admitting
+a realization; it needs neither a finite-dimensional algebra nor a nonsingular Cartan matrix.
 
 The sum construction follows the finite-type Borel construction in
 `TauCeti.Algebra.Lie.Weights.Borel`, using the generator relations in place of finite root theory.
+The derived-bracket lemma and character construction, including their Cartan and positive
+evaluations, follow `TauCeti.borelCharacter` and its supporting derived-bracket lemma there.
 
 ## References
 
@@ -56,25 +58,12 @@ theorem lie_mem_positiveSubalgebra_of_mem_cartanSubalgebra
   rw [lie_cartanElement_positiveGenerator]
   exact Submodule.smul_mem _ _ (subset_lieSpan ⟨i, rfl⟩)
 
-private theorem lie_mem_cartan_sup_positive {x y : PresentedLieAlgebra R}
-    (hx : x ∈ (cartanSubalgebra R).toSubmodule ⊔ (positiveSubalgebra R).toSubmodule)
-    (hy : y ∈ (cartanSubalgebra R).toSubmodule ⊔ (positiveSubalgebra R).toSubmodule) :
-    ⁅x, y⁆ ∈ (cartanSubalgebra R).toSubmodule ⊔ (positiveSubalgebra R).toSubmodule := by
-  obtain ⟨h, hh, p, hp, rfl⟩ := Submodule.mem_sup.1 hx
-  obtain ⟨k, hk, q, hq, rfl⟩ := Submodule.mem_sup.1 hy
-  rw [add_lie, lie_add, lie_add]
-  exact add_mem
-    (add_mem (Submodule.mem_sup_left ((cartanSubalgebra R).lie_mem hh hk))
-      (Submodule.mem_sup_right (lie_mem_positiveSubalgebra_of_mem_cartanSubalgebra R hh hq)))
-    (add_mem (Submodule.mem_sup_right (by
-      rw [← lie_skew]
-      exact neg_mem (lie_mem_positiveSubalgebra_of_mem_cartanSubalgebra R hk hp)))
-      (Submodule.mem_sup_right ((positiveSubalgebra R).lie_mem hp hq)))
-
 /-- The positive Borel subalgebra `𝔟⁺ = 𝔥 + n⁺` of the full presentation. -/
 noncomputable def borelSubalgebra : LieSubalgebra K (PresentedLieAlgebra R) where
   __ := (cartanSubalgebra R).toSubmodule ⊔ (positiveSubalgebra R).toSubmodule
-  lie_mem' := lie_mem_cartan_sup_positive R
+  lie_mem' hx hy := Submodule.mem_sup_right
+    ((positiveSubalgebra R).lie_mem_of_mem_sup_of_mem_sup (cartanSubalgebra R)
+      (fun _ hx _ hy ↦ lie_mem_positiveSubalgebra_of_mem_cartanSubalgebra R hx hy) hx hy)
 
 /-- The Borel subalgebra is the vector-space sum of its Cartan and positive parts. -/
 @[simp]
@@ -115,20 +104,6 @@ theorem lie_mem_positiveSubalgebra_of_mem_borelSubalgebra
   exact add_mem (lie_mem_positiveSubalgebra_of_mem_cartanSubalgebra R hh hy)
     ((positiveSubalgebra R).lie_mem hp hy)
 
-/-- The bracket of two elements of the Borel subalgebra lies in the positive subalgebra. -/
-theorem lie_mem_positiveSubalgebra_of_mem_borelSubalgebra_of_mem_borelSubalgebra
-    {x y : PresentedLieAlgebra R} (hx : x ∈ borelSubalgebra R) (hy : y ∈ borelSubalgebra R) :
-    ⁅x, y⁆ ∈ positiveSubalgebra R := by
-  obtain ⟨h, hh, p, hp, rfl⟩ := (mem_borelSubalgebra_iff R).1 hy
-  rw [lie_add]
-  refine add_mem ?_ (lie_mem_positiveSubalgebra_of_mem_borelSubalgebra R hx hp)
-  obtain ⟨h', hh', p', hp', rfl⟩ := (mem_borelSubalgebra_iff R).1 hx
-  obtain ⟨a, rfl⟩ := (mem_cartanSubalgebra_iff R).1 hh
-  obtain ⟨b, rfl⟩ := (mem_cartanSubalgebra_iff R).1 hh'
-  rw [add_lie, lie_cartanElement_cartanElement, zero_add, ← lie_skew]
-  exact neg_mem (lie_mem_positiveSubalgebra_of_mem_cartanSubalgebra R
-    (cartanElement_mem_cartanSubalgebra R a) hp')
-
 /-- The negative subalgebra and the positive Borel subalgebra are complementary as subspaces. -/
 theorem isCompl_negativeSubalgebra_borelSubalgebra :
     IsCompl (negativeSubalgebra R).toSubmodule (borelSubalgebra R).toSubmodule := by
@@ -148,68 +123,93 @@ theorem isCompl_cartanSubalgebra_positiveSubalgebra_ofLe :
     (disjoint_positiveSubalgebra_cartanSubalgebra R).symm
     (borelSubalgebra_toSubmodule R).symm
 
-/-! ## The Borel character of a weight -/
+/-- Every Cartan element lies in the positive Borel subalgebra. -/
+@[simp]
+theorem cartanElement_mem_borelSubalgebra (x : H) : cartanElement R x ∈ borelSubalgebra R :=
+  cartanSubalgebra_le_borelSubalgebra R (cartanElement_mem_cartanSubalgebra R x)
+
+/-- Every raising generator lies in the positive Borel subalgebra. -/
+@[simp]
+theorem positiveGenerator_mem_borelSubalgebra (i : I) :
+    positiveGenerator R i ∈ borelSubalgebra R :=
+  positiveSubalgebra_le_borelSubalgebra R (positiveGenerator_mem_positiveSubalgebra R i)
+
+/-- The bracket of two elements of the positive Borel subalgebra lies in `n⁺`. -/
+theorem lie_mem_positiveSubalgebra_of_mem_borelSubalgebra_of_mem_borelSubalgebra
+    {x y : PresentedLieAlgebra R} (hx : x ∈ borelSubalgebra R) (hy : y ∈ borelSubalgebra R) :
+    ⁅x, y⁆ ∈ positiveSubalgebra R := by
+  rw [← LieSubalgebra.mem_toSubmodule, borelSubalgebra_toSubmodule] at hx hy
+  exact (positiveSubalgebra R).lie_mem_of_mem_sup_of_mem_sup (cartanSubalgebra R)
+    (fun _ hx _ hy ↦ lie_mem_positiveSubalgebra_of_mem_cartanSubalgebra R hx hy) hx hy
+
+/-! ### The Borel character of a weight -/
 
 section BorelCharacter
 
-open LieAlgebra
-
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable {R} {lam : Module.Dual K H}
+variable {R} (lam : Module.Dual K H)
+  (hker : LinearMap.ker (cartanElement R) ≤ LinearMap.ker lam)
 
-/-- The linear form on the Cartan subalgebra sending `cartanElement R x` to `lam x`, for a form
-`lam` vanishing on the kernel of `TauCeti.KacMoody.cartanElement`. -/
-private noncomputable def cartanWeight
-    (hlam : LinearMap.ker (cartanElement R) ≤ LinearMap.ker lam) : cartanSubalgebra R →ₗ[K] K :=
-  (LinearMap.ker (cartanElement R)).liftQ lam hlam ∘ₗ
-    (cartanElement R).quotKerEquivRange.symm.toLinearMap ∘ₗ
-      (LinearEquiv.ofEq _ _ (cartanSubalgebra_toSubmodule R)).toLinearMap
+/-- The character `cartanElement R x + n ↦ λ(x)` of the positive Borel subalgebra, for `x ∈ H`,
+`n ∈ n⁺` and a weight `λ` vanishing on the kernel of the Cartan map; the kernel condition makes the
+value independent of the chosen preimage `x`. It evaluates `λ` on Cartan elements and vanishes on
+the positive subalgebra. -/
+noncomputable def borelCharacter : LieAlgebra.LieCharacter K (borelSubalgebra R) :=
+  (borelSubalgebra R).restrictCharacter
+    ((cartanElement R).rangeRestrict.liftOfSurjective (cartanElement R).surjective_rangeRestrict
+        ⟨lam, by simpa only [LinearMap.ker_rangeRestrict] using hker⟩ ∘ₗ
+      (LinearEquiv.ofEq _ _ (cartanSubalgebra_toSubmodule R)).toLinearMap ∘ₗ
+        (LinearMap.fst K _ _ ∘ₗ LinearMap.snd K _ _) ∘ₗ (triangularEquiv R).symm.toLinearMap)
+    (by
+      intro x hx y hy
+      have h := lie_mem_positiveSubalgebra_of_mem_borelSubalgebra_of_mem_borelSubalgebra R hx hy
+      simp [triangularEquiv_symm_coe_positive R ⟨_, h⟩])
 
-private theorem cartanWeight_apply (hlam : LinearMap.ker (cartanElement R) ≤ LinearMap.ker lam)
-    (x : H) :
-    cartanWeight hlam ⟨cartanElement R x, cartanElement_mem_cartanSubalgebra R x⟩ = lam x := by
-  have hx : LinearEquiv.ofEq _ _ (cartanSubalgebra_toSubmodule R)
-      ⟨cartanElement R x, cartanElement_mem_cartanSubalgebra R x⟩ =
-        ⟨cartanElement R x, LinearMap.mem_range_self _ x⟩ :=
-    Subtype.ext (LinearEquiv.coe_ofEq_apply _ _)
-  simp only [cartanWeight, LinearMap.coe_comp, Function.comp_apply,
-    LinearEquiv.coe_toLinearMap, hx, LinearMap.quotKerEquivRange_symm_apply_image,
-    Submodule.mkQ_apply, Submodule.liftQ_apply]
+/-- The Borel character evaluates the descended weight on the Cartan component. -/
+theorem borelCharacter_apply (x : borelSubalgebra R) :
+    borelCharacter lam hker x =
+      (cartanElement R).rangeRestrict.liftOfSurjective (cartanElement R).surjective_rangeRestrict
+        ⟨lam, by simpa only [LinearMap.ker_rangeRestrict] using hker⟩
+        (LinearEquiv.ofEq _ _ (cartanSubalgebra_toSubmodule R)
+          ((triangularEquiv R).symm x).snd.fst) := by
+  simp only [borelCharacter, LieSubalgebra.restrictCharacter_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearMap.fst_apply, LinearMap.snd_apply]
 
-/-- **The Borel character of weight `lam`**: the character of the Borel subalgebra
-`𝔟⁺ = 𝔥 ⊕ n⁺` that sends `cartanElement R x + p`, for `p ∈ n⁺`, to `lam x`. It is a character
-because `[𝔟⁺, 𝔟⁺] ⊆ n⁺`. It needs `lam` to vanish on the kernel of
-`TauCeti.KacMoody.cartanElement`, so as to descend to the Cartan subalgebra. -/
-noncomputable def borelCharacter (hlam : LinearMap.ker (cartanElement R) ≤ LinearMap.ker lam) :
-    LieCharacter K (borelSubalgebra R) where
-  toLinearMap := cartanWeight hlam ∘ₗ LinearMap.fst K _ _ ∘ₗ LinearMap.snd K _ _ ∘ₗ
-    (triangularEquiv R).symm.toLinearMap ∘ₗ (borelSubalgebra R).incl.toLinearMap
-  map_lie' {x y} := by
-    rw [LieRing.of_associative_ring_bracket, mul_comm, sub_self]
-    have hxy := lie_mem_positiveSubalgebra_of_mem_borelSubalgebra_of_mem_borelSubalgebra R
-      x.property y.property
-    simp [triangularEquiv_symm_coe_positive R ⟨⁅(x : PresentedLieAlgebra R), y⁆, hxy⟩]
-
-/-- The Borel character reads `lam` off the Cartan component of the triangular decomposition. -/
-private theorem borelCharacter_apply
-    (hlam : LinearMap.ker (cartanElement R) ≤ LinearMap.ker lam) (x : borelSubalgebra R) :
-    borelCharacter hlam x = cartanWeight hlam ((triangularEquiv R).symm x).2.1 :=
-  (rfl)
-
-variable (hlam : LinearMap.ker (cartanElement R) ≤ LinearMap.ker lam)
-
-/-- The Borel character of weight `lam` sends `cartanElement R x` to `lam x`. -/
+/-- The Borel character takes the value `λ(x)` on the Cartan element of `x`. -/
 @[simp]
 theorem borelCharacter_apply_cartanElement (x : H) :
-    borelCharacter hlam ⟨cartanElement R x,
-      cartanSubalgebra_le_borelSubalgebra R (cartanElement_mem_cartanSubalgebra R x)⟩ = lam x := by
-  simp only [borelCharacter_apply, triangularEquiv_symm_cartanElement, cartanWeight_apply]
+    borelCharacter lam hker ⟨cartanElement R x, cartanElement_mem_borelSubalgebra R x⟩ = lam x := by
+  rw [borelCharacter_apply]
+  simp only [triangularEquiv_symm_cartanElement]
+  have he : LinearEquiv.ofEq _ _ (cartanSubalgebra_toSubmodule R)
+      (⟨cartanElement R x, cartanElement_mem_cartanSubalgebra R x⟩ : cartanSubalgebra R) =
+        (cartanElement R).rangeRestrict x := by
+    apply Subtype.ext
+    simp
+  rw [he, LinearMap.equivOfSurjective_apply]
 
-/-- The Borel character of weight `lam` vanishes on the positive subalgebra. -/
+/-- The Borel character vanishes on the positive subalgebra. -/
+@[simp]
 theorem borelCharacter_apply_of_mem_positiveSubalgebra {x : borelSubalgebra R}
-    (hx : (x : PresentedLieAlgebra R) ∈ positiveSubalgebra R) : borelCharacter hlam x = 0 := by
-  rw [borelCharacter_apply, triangularEquiv_symm_coe_positive R ⟨x, hx⟩, map_zero]
+    (hx : (x : PresentedLieAlgebra R) ∈ positiveSubalgebra R) : borelCharacter lam hker x = 0 := by
+  simp [borelCharacter_apply, triangularEquiv_symm_coe_positive R ⟨_, hx⟩]
+
+/-- **The Borel character of `h + n`** is `λ(x)`, for the Cartan element `h` of `x ∈ H` and `n` in
+the positive subalgebra. -/
+@[simp]
+theorem borelCharacter_apply_cartanElement_add {x : H} {n : PresentedLieAlgebra R}
+    (hn : n ∈ positiveSubalgebra R) :
+    borelCharacter lam hker ⟨cartanElement R x + n, add_mem (cartanElement_mem_borelSubalgebra R x)
+      (positiveSubalgebra_le_borelSubalgebra R hn)⟩ = lam x := by
+  have hsplit : (⟨cartanElement R x + n, add_mem (cartanElement_mem_borelSubalgebra R x)
+      (positiveSubalgebra_le_borelSubalgebra R hn)⟩ : borelSubalgebra R) =
+      ⟨cartanElement R x, cartanElement_mem_borelSubalgebra R x⟩ +
+        ⟨n, positiveSubalgebra_le_borelSubalgebra R hn⟩ := by
+    apply Subtype.ext
+    simp
+  rw [hsplit, map_add, borelCharacter_apply_cartanElement,
+    borelCharacter_apply_of_mem_positiveSubalgebra lam hker hn, add_zero]
 
 end BorelCharacter
 

@@ -84,7 +84,7 @@ def CutsOutLocus (X : CommAlgCat.{w} k ⥤ Type w')
     (P : ∀ (K : CommAlgCat.{w} k), X.obj K → Prop) {R : CommAlgCat.{w} k}
     (x : X.obj R) {ι : Type v} (f : ι → R) : Prop :=
   ∀ (C : CommAlgCat.{w} k) (α : R ⟶ C),
-    Ideal.span (Set.range f) ≤ RingHom.ker α.hom ↔ P C (X.map α x)
+    Ideal.span (Set.range f) ≤ RingHom.ker (α.hom : R →+* C) ↔ P C (X.map α x)
 
 /-- Characterization of `CutsOutLocus` in terms of coordinatewise vanishing of the equations. -/
 lemma cutsOutLocus_iff {X : CommAlgCat.{w} k ⥤ Type w'}
@@ -115,18 +115,18 @@ lemma CutsOutLocus.preimage_fieldLocus_not {X : CommAlgCat.{w} k ⥤ Type (max v
   have h_left : ⟨φ⟩ ∈ ((X.fieldLocus fun K y ↦ ¬ P K y).preimage
       (uliftCoyonedaEquiv.symm x)).obj C ↔
       ∀ (K : CommAlgCat.{w} k) (ψ : C ⟶ K), IsField K →
-        ¬ Ideal.span (Set.range g) ≤ RingHom.ker (φ ≫ ψ).hom := by
+        ¬ Ideal.span (Set.range g) ≤ RingHom.ker ((φ ≫ ψ).hom : R →+* K) := by
     simp only [Subfunctor.preimage_obj, Set.mem_preimage, mem_fieldLocus_iff,
       uliftCoyonedaEquiv_symm_apply_app x C, TypeCat.ofHom_apply, ← Functor.map_comp_apply,
       ← h _ _]
   have h_right : ⟨φ⟩ ∈ ((unimodular.{u, v, w} k ι).preimage
       (uliftCoyonedaEquiv.symm g)).obj C ↔
-      (Ideal.span (Set.range g)).map φ.hom = ⊤ := by
+      (Ideal.span (Set.range g)).map (φ.hom : R →+* C) = ⊤ := by
     -- Retype `g` along `opOp_comp_affineSpaceFunctor_obj` so `uliftCoyonedaEquiv_symm_apply_app`
     -- applies directly.
     let g' : (opOp (CommAlgCat.{w} k) ⋙ affineSpaceFunctor.{u, v, w} k ι).obj R := g
     rw [Subfunctor.preimage_obj, Set.mem_preimage, uliftCoyonedaEquiv_symm_apply_app g' C]
-    simp only [TypeCat.ofHom_apply, Ideal.map_span, ← Set.range_comp]
+    simp only [TypeCat.ofHom_apply, Ideal.map_span, RingHom.coe_coe, ← Set.range_comp]
     exact mem_unimodular_iff k (v := φ.hom ∘ g)
   rw [h_left, h_right, Ideal.map_eq_top_iff_forall_isField_not_le_ker]
 

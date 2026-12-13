@@ -29,13 +29,11 @@ public section
 
 open TauCeti.CompletedGroup (projection)
 
-universe u
-
 namespace TauCeti
 
 namespace PositiveDegrees
 
-variable {N : Type*} {L : Type u} [AddCommMonoid N] [DecidableEq N]
+variable {N L : Type*} [AddCommMonoid N] [DecidableEq N]
   [LieRing L] [LieAlgebra ℚ L] (d e p : PositiveDegrees N) (ℒ : N → Submodule ℚ L)
   [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ] [IsPositiveGrading e ℒ]
   [IsPositiveGrading p ℒ]
@@ -170,7 +168,7 @@ end PositiveDegrees
 
 namespace GradedLieHom
 
-variable {N M : Type*} {L L' : Type u} [AddCommMonoid N] [AddCommMonoid M]
+variable {N M L L' : Type*} [AddCommMonoid N] [AddCommMonoid M]
   [DecidableEq N] [DecidableEq M] [LieRing L] [LieRing L'] [LieAlgebra ℚ L] [LieAlgebra ℚ L']
   {d e : PositiveDegrees N} {d' e' : PositiveDegrees M}
   {ℒ : N → Submodule ℚ L} {ℳ : M → Submodule ℚ L'}

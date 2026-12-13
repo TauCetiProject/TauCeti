@@ -69,9 +69,7 @@ The same relative Poincaré--Birkhoff--Witt input gives more than nonvanishing. 
 `L = n⁻ ⊕ 𝔟` (`TauCeti.isCompl_negativeNilradical_borelSubalgebra`), `U(L)` is a free right
 `U(𝔟)`-module on the ordered monomials in a basis of `n⁻`, and the induced module `M(lam)` is
 therefore a free `U(n⁻)`-module of rank one on `v_lam`: the map `U(n⁻) → M(lam)`, `y ↦ y · v_lam`,
-is a linear equivalence (`TauCeti.universalEnvelopingEquivVermaModule`), the case of the Borel
-character of the freeness of induced modules
-`UniversalEnvelopingAlgebra.universalEnvelopingEquivCyclicModule`. Through the PBW basis of
+is a linear equivalence (`TauCeti.universalEnvelopingEquivVermaModule`). Through the PBW basis of
 `U(n⁻)` this is the input for computing the weight multiplicities of `M(lam)`.
 
 ## Main definitions
@@ -337,9 +335,10 @@ the map `U(n⁻) → U(L)` induced by the inclusion of the negative nilradical. 
 `TauCeti.universalEnvelopingEquivVermaModule_apply`, and it intertwines left multiplication on
 `U(n⁻)` with the action on `M(lam)` (`TauCeti.universalEnvelopingEquivVermaModule_mul`). -/
 noncomputable def universalEnvelopingEquivVermaModule :
-    _root_.UniversalEnvelopingAlgebra K (negativeNilradical H b) ≃ₗ[K] VermaModule b lam :=
-  UniversalEnvelopingAlgebra.universalEnvelopingEquivCyclicModule (borelCharacter H b lam)
-    (isCompl_negativeNilradical_borelSubalgebra H b)
+    _root_.UniversalEnvelopingAlgebra K (negativeNilradical H b)
+      ≃ₗ[_root_.UniversalEnvelopingAlgebra K (negativeNilradical H b)] VermaModule b lam :=
+  LieAlgebra.LieCharacter.cyclicEquivOfIsCompl (borelCharacter H b lam)
+    (isCompl_negativeNilradical_borelSubalgebra H b) _
     (vermaIdeal_eq_span_range_ι_sub_algebraMap b lam)
 
 /-- The equivalence `U(n⁻) ≃ M(lam)` sends `y` to `y · v_lam`. -/
@@ -347,8 +346,8 @@ noncomputable def universalEnvelopingEquivVermaModule :
 theorem universalEnvelopingEquivVermaModule_apply
     (y : _root_.UniversalEnvelopingAlgebra K (negativeNilradical H b)) :
     universalEnvelopingEquivVermaModule b lam y =
-      UniversalEnvelopingAlgebra.map K (negativeNilradical H b).incl y • vermaGenerator b lam :=
-  UniversalEnvelopingAlgebra.universalEnvelopingEquivCyclicModule_apply _ _ _ y
+      UniversalEnvelopingAlgebra.map K (negativeNilradical H b).incl y • vermaGenerator b lam := by
+  rw [universalEnvelopingEquivVermaModule, LieAlgebra.LieCharacter.cyclicEquivOfIsCompl_apply]
 
 /-- The equivalence `U(n⁻) ≃ M(lam)` sends `1` to the canonical generator `v_lam`. -/
 theorem universalEnvelopingEquivVermaModule_one :
@@ -369,21 +368,10 @@ nilradical, `f^k · v_lam ≠ 0` in `M(lam)` for every `k`. Through the freeness
 vector is the image of `(ι f)^k`, which is nonzero because `U(n⁻)` is a domain containing `n⁻`, by
 Poincaré--Birkhoff--Witt. -/
 theorem pow_toEnd_vermaGenerator_ne_zero {f : L} (hf : f ∈ negativeNilradical H b) (hf0 : f ≠ 0)
-    (k : ℕ) : ((toEnd K L (VermaModule b lam) f) ^ k) (vermaGenerator b lam) ≠ 0 := by
-  have key : ((toEnd K L (VermaModule b lam) f) ^ k) (vermaGenerator b lam) =
-      universalEnvelopingEquivVermaModule b lam
-        ((_root_.UniversalEnvelopingAlgebra.ι K (⟨f, hf⟩ : negativeNilradical H b)) ^ k) := by
-    rw [universalEnvelopingEquivVermaModule_apply, map_pow, UniversalEnvelopingAlgebra.map_ι]
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ', mul_apply_eq_comp, ih, pow_succ', mul_smul, LieSubalgebra.coe_incl,
-        cyclicModule_ι_smul, toEnd_apply_apply]
-  rw [key, LinearEquiv.map_ne_zero_iff]
-  refine pow_ne_zero _ fun h ↦ hf0 ?_
-  have := UniversalEnvelopingAlgebra.ι_injective K (negativeNilradical H b)
-    (h.trans (map_zero _).symm)
-  simpa using congrArg Subtype.val this
+    (k : ℕ) : ((toEnd K L (VermaModule b lam) f) ^ k) (vermaGenerator b lam) ≠ 0 :=
+  (borelCharacter H b lam).pow_toEnd_cyclicGenerator_ne_zero_of_isCompl
+    (isCompl_negativeNilradical_borelSubalgebra H b) _
+    (vermaIdeal_eq_span_range_ι_sub_algebraMap b lam) hf hf0 k
 
 /-- **The irreducible quotient `L(lam)`**: the quotient of the Verma module by the maximal
 submodule of `TauCeti/Algebra/Lie/HighestWeight/Maximal.lean`. The carrier is a definition with
