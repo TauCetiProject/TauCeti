@@ -11,15 +11,16 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Principa
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion.Conjugation
 
 /-!
-# Real Sobolev realizations of real operators and their canonical orientations
+# Real Sobolev realizations of real operators and their almost complex structures
 
 Let `E → M` and `E' → M` be smooth real vector bundles over a manifold modelled on `ℝⁿ`. A real
 operator `D : Γ(E) → Γ(E')` whose complexification is a classical pseudodifferential operator of
 order `m` acts between the real Sobolev spaces `H^s(M; E) → H^q(M; E')`, `q ≤ s - m`, the fixed
 points of conjugation in the Sobolev spaces of the complexified bundles
 (`TauCeti.sectionChartRealSobolevExtension`). This file equips those spaces with the almost complex
-structures of bundle maps, identifies the realizations which intertwine them, and builds the
-canonical orientations of real elliptic operators.
+structures of bundle maps, identifies the realizations which intertwine them, and shows that
+realizations with the same principal part differ by compact operators: the data from which the
+canonical orientations of real elliptic operators are built.
 
 * **Almost complex structures.** A real operator `K : Γ(E) → Γ(E)` whose complexification has
   order `0`, such as a bundle map, with `K ∘ K = -1` on smooth sections, extends to
@@ -42,15 +43,13 @@ canonical orientations of real elliptic operators.
   Fredholm operator and that of `B` a compact perturbation of it, so the determinant line of the
   realization of `B` carries the canonical orientation, the complex orientation of the realization
   of `A` transported along the segment between them
-  (`TauCeti.sectionChartRealSobolevCanonicalOrientation`).
+  (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`).
 
 ## Main definitions
 
 * `TauCeti.sectionChartSobolevComplexStructure`, `TauCeti.sectionChartRealSobolevComplexStructure`:
   the almost complex structures of `H^s(M; ℂ ⊗ E)` and `H^s(M; E)` given by a bundle map `K` with
   `K ∘ K = -1`.
-* `TauCeti.sectionChartRealSobolevCanonicalOrientation`: the canonical orientation of the real
-  realization of a compact perturbation of a complex-linear elliptic operator.
 
 ## Main results
 
@@ -306,6 +305,28 @@ theorem isComplexLinearMap_sectionChartRealSobolevExtension
   exact DFunLike.congr_fun (sectionChartSobolevExtension_comp_eq_comp he ψ t ρ hρ b he' φ t' χ hχ
     b' hD hK hK' hDK hψ hρψ hφ hχφ hq) x.val
 
+/-- **Real-linear extensions with the same principal part differ by a compact operator.** Let `A`
+and `B` be real operators `Γ(E) → Γ(E')` whose complexifications have order `m` and differ by an
+operator of order `m' < m`. The extensions of their complexifications to
+`H^s(M; ℂ ⊗ E) → H^q(M; ℂ ⊗ E')`, `q ≤ s - m`, read as real-linear maps, differ by a compact
+operator (`TauCeti.isCompactOperator_sectionChartSobolevExtension_sub_of_mem`). -/
+theorem isCompactOperator_restrictScalars_sectionChartSobolevExtension_sub_of_mem
+    {A B : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E'⟯}
+    (hA : complexifyLinearMap A ∈ sectionClassicalPseudodifferentialOperators m)
+    (hB : complexifyLinearMap B ∈ sectionClassicalPseudodifferentialOperators m)
+    {m' : ℝ} (hBA : complexifyLinearMap B - complexifyLinearMap A ∈
+      sectionClassicalPseudodifferentialOperators m') (hm : m' < m)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (hq : q ≤ s - m) :
+    IsCompactOperator ⇑((sectionChartSobolevExtension he ψ (fun i ↦ (t i).complexification) ρ hρ b
+        he' φ (fun j ↦ (t' j).complexification) χ hχ b' (complexifyLinearMap B) s
+          q).restrictScalars ℝ -
+      (sectionChartSobolevExtension he ψ (fun i ↦ (t i).complexification) ρ hρ b
+        he' φ (fun j ↦ (t' j).complexification) χ hχ b' (complexifyLinearMap A) s
+          q).restrictScalars ℝ) := by
+  rw [← ContinuousLinearMap.restrictScalars_sub, ContinuousLinearMap.coe_restrictScalars']
+  exact isCompactOperator_sectionChartSobolevExtension_sub_of_mem hB hA hBA hm hψ hρψ hq
+
 /-- **Real realizations with the same principal part differ by a compact operator.** Let `A` and
 `B` be real operators `Γ(E) → Γ(E')` whose complexifications have order `m` and differ by an
 operator of order `m' < m`. Their real realizations `H^s(M; E) → H^(s - m)(M; E')` differ by a
@@ -329,13 +350,8 @@ theorem isCompactOperator_sectionChartRealSobolevExtension_sub
           (le_refl (s - m)))) := by
   -- The difference of the real realizations is the restriction of the difference of the
   -- extensions, which is compact.
-  have hK : IsCompactOperator ⇑((sectionChartSobolevExtension he ψ (fun i ↦ (t i).complexification)
-      ρ hρ b he' φ (fun j ↦ (t' j).complexification) χ hχ b' (complexifyLinearMap B) s
-        (s - m)).restrictScalars ℝ -
-      (sectionChartSobolevExtension he ψ (fun i ↦ (t i).complexification) ρ hρ b
-        he' φ (fun j ↦ (t' j).complexification) χ hχ b' (complexifyLinearMap A) s
-          (s - m)).restrictScalars ℝ) :=
-    isCompactOperator_sectionChartSobolevExtension_sub_of_mem hB hA hBA hm hψ hρψ le_rfl
+  have hK := isCompactOperator_restrictScalars_sectionChartSobolevExtension_sub_of_mem he ψ t ρ hρ b
+    he' φ t' χ hχ b' hA hB hBA hm hψ hρψ (le_refl (s - m))
   refine (congrArg IsCompactOperator (funext fun x ↦ Subtype.ext ?_)).mp
     (hK.restrictEigenspace_sub
       (sectionChartSobolevExtension_comp_sectionChartSobolevConj he ψ t ρ hρ b he' φ t' χ hχ b' hb
@@ -345,98 +361,6 @@ theorem isCompactOperator_sectionChartRealSobolevExtension_sub
         hb' (complexifyLinearMap_conjEquiv B)
         (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hB hψ hρψ le_rfl)) 1)
   simp [coe_sectionChartRealSobolevExtension_apply]
-
-/-! ### The canonical orientation -/
-
-/-- **The canonical orientation of a real elliptic operator** on a compact manifold. Let `A` and
-`B` be real operators `Γ(E) → Γ(E')` whose complexifications are classical pseudodifferential
-operators of order `m`, with `A` elliptic and `B - A` of order `m' < m`, and let `K`, `K'` be real
-operators of `E` and `E'` whose complexifications have order `0` (such as bundle maps), squaring to
-`-1`, with `A ∘ K = K' ∘ A`. The real realization
-`H^s(M; E) → H^(s - m)(M; E')` of `A` is a Fredholm operator intertwining the almost complex
-structures of `K` and `K'`, and that of `B` differs from it by a compact operator. This is the
-canonical orientation of the determinant line of the real realization of `B`
-(`TauCeti.sectionChartRealSobolevExtension`): the complex orientation of the realization of `A`
-transported along the segment of Fredholm operators between them
-(`TauCeti.IsComplexLinearMap.restrictEigenspaceOneCanonicalDetLineOrientation`, for the conjugations
-of the complexified Sobolev spaces, whose fixed points are the real Sobolev spaces). -/
-def sectionChartRealSobolevCanonicalOrientation [CompactSpace M]
-    {A B : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E'⟯}
-    (hA : complexifyLinearMap A ∈ sectionClassicalPseudodifferentialOperators m)
-    (hAe : IsSectionClassicalElliptic m (complexifyLinearMap A))
-    (hB : complexifyLinearMap B ∈ sectionClassicalPseudodifferentialOperators m)
-    {m' : ℝ} (hBA : complexifyLinearMap B - complexifyLinearMap A ∈
-      sectionClassicalPseudodifferentialOperators m') (hm : m' < m)
-    (hK : complexifyLinearMap K ∈ sectionClassicalPseudodifferentialOperators 0)
-    (hKK : K ∘ₗ K = -LinearMap.id)
-    (hK' : complexifyLinearMap K' ∈ sectionClassicalPseudodifferentialOperators 0)
-    (hKK' : K' ∘ₗ K' = -LinearMap.id) (hAK : A ∘ₗ K = K' ∘ₗ A)
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
-    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
-    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (s : ℝ) :=
-  (isComplexLinearMap_sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hA hK hKK
-      hK' hKK' hAK hψ hρψ hφ hχφ le_rfl).restrictEigenspaceOneCanonicalDetLineOrientation
-    (sectionChartSobolevConj_involutive he ψ t ρ hρ b hb s)
-    (sectionChartSobolevConj_involutive he' φ t' χ hχ b' hb' (s - m))
-    (sectionChartSobolevConj_sectionChartSobolevExtension_complexifyLinearMap he ψ t ρ hρ b hb
-      hK hψ hρψ s)
-    (sectionChartSobolevConj_sectionChartSobolevExtension_complexifyLinearMap he' φ t' χ hχ b'
-      hb' hK' hφ hχφ (s - m))
-    (ContinuousLinearMap.isFredholm_restrictScalars_real_iff.2
-      (hAe.isFredholm_sectionChartSobolevExtension hA hψ hρψ hφ hχφ s))
-    (by
-      rw [← ContinuousLinearMap.restrictScalars_sub, ContinuousLinearMap.coe_restrictScalars']
-      exact isCompactOperator_sectionChartSobolevExtension_sub_of_mem hB hA hBA hm hψ hρψ
-        le_rfl)
-    (sectionChartSobolevExtension_comp_sectionChartSobolevConj he ψ t ρ hρ b he' φ t' χ hχ b' hb
-      hb' (complexifyLinearMap_conjEquiv A)
-      (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hA hψ hρψ le_rfl))
-    (sectionChartSobolevExtension_comp_sectionChartSobolevConj he ψ t ρ hρ b he' φ t' χ hχ b' hb
-      hb' (complexifyLinearMap_conjEquiv B)
-      (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hB hψ hρψ le_rfl))
-
-/-- The canonical orientation of the real realization of `B` is the canonical orientation of the
-restriction of the extension of `B` to the fixed points of conjugation
-(`TauCeti.IsComplexLinearMap.restrictEigenspaceOneCanonicalDetLineOrientation`). -/
-theorem sectionChartRealSobolevCanonicalOrientation_def [CompactSpace M]
-    {A B : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E'⟯}
-    (hA : complexifyLinearMap A ∈ sectionClassicalPseudodifferentialOperators m)
-    (hAe : IsSectionClassicalElliptic m (complexifyLinearMap A))
-    (hB : complexifyLinearMap B ∈ sectionClassicalPseudodifferentialOperators m)
-    {m' : ℝ} (hBA : complexifyLinearMap B - complexifyLinearMap A ∈
-      sectionClassicalPseudodifferentialOperators m') (hm : m' < m)
-    (hK : complexifyLinearMap K ∈ sectionClassicalPseudodifferentialOperators 0)
-    (hKK : K ∘ₗ K = -LinearMap.id)
-    (hK' : complexifyLinearMap K' ∈ sectionClassicalPseudodifferentialOperators 0)
-    (hKK' : K' ∘ₗ K' = -LinearMap.id) (hAK : A ∘ₗ K = K' ∘ₗ A)
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
-    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
-    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (s : ℝ) :
-    sectionChartRealSobolevCanonicalOrientation he ψ t ρ hρ b hb he' φ t' χ hχ b' hb' hA hAe hB hBA
-        hm hK hKK hK' hKK' hAK hψ hρψ hφ hχφ s =
-      (isComplexLinearMap_sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hA hK hKK
-          hK' hKK' hAK hψ hρψ hφ hχφ le_rfl).restrictEigenspaceOneCanonicalDetLineOrientation
-        (sectionChartSobolevConj_involutive he ψ t ρ hρ b hb s)
-        (sectionChartSobolevConj_involutive he' φ t' χ hχ b' hb' (s - m))
-        (sectionChartSobolevConj_sectionChartSobolevExtension_complexifyLinearMap he ψ t ρ hρ b hb
-          hK hψ hρψ s)
-        (sectionChartSobolevConj_sectionChartSobolevExtension_complexifyLinearMap he' φ t' χ hχ b'
-          hb' hK' hφ hχφ (s - m))
-        (ContinuousLinearMap.isFredholm_restrictScalars_real_iff.2
-          (hAe.isFredholm_sectionChartSobolevExtension hA hψ hρψ hφ hχφ s))
-        (by
-          rw [← ContinuousLinearMap.restrictScalars_sub, ContinuousLinearMap.coe_restrictScalars']
-          exact isCompactOperator_sectionChartSobolevExtension_sub_of_mem hB hA hBA hm hψ hρψ
-            le_rfl)
-        (sectionChartSobolevExtension_comp_sectionChartSobolevConj he ψ t ρ hρ b he' φ t' χ hχ b' hb
-          hb' (complexifyLinearMap_conjEquiv A)
-          (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hA hψ hρψ le_rfl))
-        (sectionChartSobolevExtension_comp_sectionChartSobolevConj he ψ t ρ hρ b he' φ t' χ hχ b' hb
-          hb' (complexifyLinearMap_conjEquiv B)
-          (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hB hψ hρψ le_rfl)) :=
-  (rfl)
 
 end Realization
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Index
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Real
-public import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType.Section
 
 /-!
 # The canonical orientation of `δ₀` transported from `δ_ω`
@@ -25,9 +24,9 @@ real Sobolev spaces of the two bundles.
   `TauCeti.SeibergWitten.deformationTargetSectionComplexStructure`), commute with multiplication by
   smooth functions, so they are differential operators of order `0`, bundle maps
   (`TauCeti.SeibergWitten.deformationTargetSectionComplexStructure_mem_differentialOperators_zero`
-  for `J′`).
-  The operator `δ_ω` intertwines them
-  (`TauCeti.SeibergWitten.isComplexLinearMap_deformationHomotopyCoordSection_one`).
+  for `J′`), and the operator `δ_ω` intertwines them
+  (`TauCeti.SeibergWitten.isComplexLinearMap_deformationHomotopySection_one`), all on sections for
+  any model.
 * **The realizations.** Every `δ_t` is elliptic of order `1`, so its complexification extends to a
   Fredholm operator `H^s → H^(s - 1)` of the complexified bundles, which commutes with
   conjugation. Its restriction to the fixed points of conjugation is the real realization
@@ -42,7 +41,8 @@ real Sobolev spaces of the two bundles.
 * **The canonical orientation.** The determinant line of the realization of `δ₀` therefore carries
   the canonical orientation (`TauCeti.SeibergWitten.asdDeformationCanonicalOrientation`): the
   complex orientation of the realization of `δ_ω`, transported along the segment of Fredholm
-  operators from it to the realization of `δ₀`.
+  operators from it to the realization of `δ₀`
+  (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`).
 
 The path `δ_t` is read here on the section spaces of the model `ℝⁿ`
 (`TauCeti.SeibergWitten.deformationHomotopyCoordSection`), the spaces on which the Sobolev
@@ -50,7 +50,6 @@ spaces of sections are built.
 
 ## Main definitions
 
-* `TauCeti.SeibergWitten.deformationTargetSectionComplexStructure`: `J′` on smooth sections.
 * `TauCeti.SeibergWitten.deformationHomotopyRealSobolev`: the real Sobolev realization of `δ_t`.
 * `TauCeti.SeibergWitten.asdDeformationCanonicalOrientation`: the canonical orientation of the
   realization of `δ₀`.
@@ -105,43 +104,6 @@ local notation "Γ⁰⁺" => Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n);
   (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x) ×ᵇ
     (fun x ↦ selfDualSubspace o x)⟯
 
-/-! ### Taubes's complex structure on smooth sections -/
-
-/-- **Taubes's almost complex structure `J′` on smooth sections** of `Λ⁰ T*M ⊕ Λ⁺`
-(`TauCeti.SeibergWitten.deformationTargetComplexStructure`). -/
-def deformationTargetSectionComplexStructure : AlmostComplexStructure Γ⁰⁺ :=
-  (deformationTargetComplexStructure o J hJo).transport (deformationTargetSectionEquiv o)
-
-/-- `J′` on sections acts at every point `x` by `deformationComplexStructure` of `J_x` on
-`ℝ × Λ²`. -/
-theorem deformationTargetFiberEval_deformationTargetSectionComplexStructure_apply (q : Γ⁰⁺)
-    (x : M) :
-    (letI := o.fact_finrank_tangentSpace x
-     deformationTargetFiberEval o x (deformationTargetSectionComplexStructure o J hJo q x) =
-      deformationComplexStructure (J.almostComplexStructureAt x)
-        (deformationTargetFiberEval o x (q x))) := by
-  obtain ⟨p, rfl⟩ := (deformationTargetSectionEquiv o).surjective q
-  simpa [deformationTargetSectionComplexStructure] using
-    deformationTargetComplexStructure_apply_eq o J hJo p x
-
-/-- `J′` on sections commutes with multiplication by smooth functions: it is a bundle map. -/
-theorem deformationTargetSectionComplexStructure_smul (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
-    (q : Γ⁰⁺) :
-    deformationTargetSectionComplexStructure o J hJo (f • q) =
-      f • deformationTargetSectionComplexStructure o J hJo q := by
-  ext1 x
-  apply deformationTargetFiberEval_injective o x
-  rw [deformationTargetFiberEval_deformationTargetSectionComplexStructure_apply,
-    ContMDiffSection.smul_apply, ContMDiffSection.smul_apply, map_smul, map_smul, map_smul,
-    deformationTargetFiberEval_deformationTargetSectionComplexStructure_apply]
-
-/-- `J′` on sections is a differential operator of order `0`, a bundle map. -/
-theorem deformationTargetSectionComplexStructure_mem_differentialOperators_zero :
-    (deformationTargetSectionComplexStructure o J hJo).toLinearMap ∈
-      differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ Γ⁰⁺ Γ⁰⁺ 0 :=
-  TauCeti.mem_differentialOperators_zero_iff.2
-    (deformationTargetSectionComplexStructure_smul o J hJo)
-
 /-! ### The path `δ_t` on sections of the model -/
 
 /-- **`δ_t` on the smooth sections of a manifold modelled on `ℝⁿ`**: the operator
@@ -166,13 +128,8 @@ theorem deformationHomotopyCoordSection_apply (t : ℝ) (u : Γ¹) :
 theorem isComplexLinearMap_deformationHomotopyCoordSection_one :
     IsComplexLinearMap J.covectorSectionComplexStructure
       (deformationTargetSectionComplexStructure o J hJo)
-      (deformationHomotopyCoordSection o J hJo 1) := by
-  refine (isComplexLinearMap_iff_apply _ _ _).2 fun u ↦ ?_
-  have h := (isComplexLinearMap_iff_apply _ _ _).1
-    (isComplexLinearMap_complexDeformationOperator o J hJo)
-    ((SmoothBundleForm.toContMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) ℝ (Trivial M ℝ) 1).symm u)
-  simpa [deformationOperatorSection_apply, J.covectorSectionComplexStructure_apply,
-    deformationTargetSectionComplexStructure] using congrArg (deformationTargetSectionEquiv o) h
+      (deformationHomotopyCoordSection o J hJo 1) :=
+  isComplexLinearMap_deformationHomotopySection_one o J hJo
 
 variable [T2Space M]
 
@@ -316,20 +273,14 @@ theorem isComplexLinearMap_deformationHomotopyRealSobolev_one (s : ℝ) :
 realization `H^s → H^(s - 1)` of `δ_ω`, for the almost complex structures of `J₁` and `J′`,
 transported to the determinant line of the realization of `δ₀` along the segment of Fredholm
 operators between them, which is the realization of the path `δ_t` run from `t = 1` to `t = 0`
-(`TauCeti.sectionChartRealSobolevCanonicalOrientation`). -/
+(`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`). -/
 @[expose] def asdDeformationCanonicalOrientation (s : ℝ) :=
-  sectionChartRealSobolevCanonicalOrientation he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb'
-    (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo 1)
-    (isSectionClassicalElliptic_complexifyLinearMap_deformationHomotopyCoordSection o J hJo 1)
-    (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo 0)
-    (complexifyLinearMap_deformationHomotopyCoordSection_sub_mem o J hJo 1 0) zero_lt_one
-    (complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators_zero
-      J.covectorSectionComplexStructure_mem_differentialOperators_zero)
-    J.covectorSectionComplexStructure.square_neg
-    (complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators_zero
-      (deformationTargetSectionComplexStructure_mem_differentialOperators_zero o J hJo))
-    (deformationTargetSectionComplexStructure o J hJo).square_neg
-    (isComplexLinearMap_deformationHomotopyCoordSection_one o J hJo) hψ hρψ hφ hχφ s
+  (isComplexLinearMap_deformationHomotopyRealSobolev_one o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b'
+      hb' hψ hρψ hφ hχφ s).canonicalDetLineOrientation
+    (isFredholm_deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ
+      hφ hχφ 1 s)
+    (isCompactOperator_deformationHomotopyRealSobolev_sub o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b'
+      hb' hψ hρψ 1 0 s)
 
 end SeibergWitten
 
