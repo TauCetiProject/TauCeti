@@ -804,37 +804,16 @@ theorem exists_equivalence_hom_eq_iff_of_isPreFibered (F : D ⟶ E)
             ((F.toFunctor.prod F.toFunctor).map u)
             (F.toPrelaxDoubleFunctor.mapLooseArrow.map φ)) ∧
         ∀ a b : D, (F.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence := by
-  rw [DblCat.exists_equivalence_hom_eq_iff_nonempty_compatibleEquivalences F]
-  have hfib : Nonempty (CompatibleEquivalences F) ↔
-      ∃ (e₀ : CategoryTheory.Equivalence D E) (_ : e₀.functor = F.toFunctor)
-        (e : CategoryTheory.Functor.CompatibleEquivalence
-          (PseudoDoubleCategory.srcTgt D) (PseudoDoubleCategory.srcTgt E) (e₀.prod e₀)),
-        e.equiv.functor = F.toPrelaxDoubleFunctor.mapLooseArrow :=
-    ⟨fun ⟨C⟩ => ⟨C.tight, C.tight_functor, C.toFiberCompatibleEquivalence, by
-        rw [CompatibleEquivalences.toFiberCompatibleEquivalence_equiv, C.looseArrow_functor]⟩,
-      fun ⟨e₀, ht, e, hl⟩ =>
-        ⟨CompatibleEquivalences.ofFiberCompatibleEquivalence e₀ ht e hl⟩⟩
-  rw [hfib]
   constructor
-  · rintro ⟨e₀, ht, e, hl⟩
-    have hprod : (e₀.prod e₀).functor = F.toFunctor.prod F.toFunctor := by
-      rw [CategoryTheory.Equivalence.prod_functor, ht]
-    have w : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ PseudoDoubleCategory.srcTgt E =
-        PseudoDoubleCategory.srcTgt D ⋙ (e₀.prod e₀).functor := by
-      rw [hprod]
-      exact F.toPrelaxDoubleFunctor.mapLooseArrow_comp_srcTgt
-    obtain ⟨hcart, hsq⟩ :=
-      (CategoryTheory.Functor.CompatibleEquivalence.exists_compatibleEquivalence_over_iff w).mp
-        ⟨e, hl⟩
-    refine ⟨ht ▸ e₀.isEquivalence_functor, fun u φ _ => ?_, fun a b => ?_⟩
-    · rw [← hprod]
-      exact hcart u φ
-    · exact (PrelaxDoubleFunctor.isEquivalence_mapSquare_iff_isEquivalence_mapHomFunctor
-        F.toPrelaxDoubleFunctor a b).mp
-        (CategoryTheory.Functor.Fiber.isEquivalence_mapSquare_of_eq rfl hprod (a, b) (hsq (a, b)))
+  · rintro ⟨e, rfl⟩
+    refine ⟨e.toTight.isEquivalence_functor, fun u φ _ => ?_, e.isEquivalence_mapHomFunctor⟩
+    have hcart := e.toCompatibleEquivalences.toFiberCompatibleEquivalence.isCartesian_map u φ
+    rwa [CompatibleEquivalences.toFiberCompatibleEquivalence_equiv,
+      e.toCompatibleEquivalences_looseArrow, e.toLooseArrow_functor,
+      e.toCompatibleEquivalences_tight, CategoryTheory.Equivalence.prod_functor,
+      e.toTight_functor] at hcart
   · rintro ⟨hF, hcart, hhom⟩
     let e₀ : CategoryTheory.Equivalence D E := F.toFunctor.asEquivalence
-    have he₀ : e₀.functor = F.toFunctor := rfl
     have hprod : (e₀.prod e₀).functor = F.toFunctor.prod F.toFunctor :=
       CategoryTheory.Equivalence.prod_functor e₀ e₀
     have w : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ PseudoDoubleCategory.srcTgt E =
@@ -846,6 +825,7 @@ theorem exists_equivalence_hom_eq_iff_of_isPreFibered (F : D ⟶ E)
         ⟨fun u φ _ => by rw [hprod]; exact hcart u φ,
           fun ⟨a, b⟩ => (PrelaxDoubleFunctor.isEquivalence_mapSquare_iff_isEquivalence_mapHomFunctor
             F.toPrelaxDoubleFunctor a b).mpr (hhom a b)⟩
-    exact ⟨e₀, he₀, e, he⟩
+    exact (exists_equivalence_hom_eq_iff_nonempty_compatibleEquivalences F).mpr
+      ⟨CompatibleEquivalences.ofFiberCompatibleEquivalence e₀ rfl e he⟩
 
 end TauCeti.DblCat

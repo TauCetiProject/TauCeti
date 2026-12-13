@@ -241,17 +241,10 @@ theorem mapHomFunctor_map {a b : D} {m n : LooseHom a b} (α : m ⟶ n) :
 theorem looseHomToFiber_comp_mapSquare (a b : D) :
     LooseArrow.looseHomToFiber a b ⋙
         CategoryTheory.Functor.Fiber.mapSquare F.mapLooseArrow_comp_srcTgt (a, b) =
-      F.mapHomFunctor a b ⋙ LooseArrow.looseHomToFiber (F.obj a) (F.obj b) := by
-  refine CategoryTheory.Functor.ext (fun _ => rfl) fun {m n} α =>
-    CategoryTheory.Functor.Fiber.hom_ext ?_
-  simp only [CategoryTheory.Functor.comp_map, CategoryTheory.Functor.map_comp,
-    CategoryTheory.Functor.Fiber.fiberInclusion_map_mapSquare_map, eqToHom_map]
-  refine (conj_eqToHom_iff_heq' _ _ rfl rfl).mpr (heq_of_eq ?_)
-  simp only [LooseArrow.looseHomToFiber, PrelaxDoubleFunctor.mapLooseArrow_map,
-    PrelaxDoubleFunctor.mapHomFunctor_map]
-  refine LooseArrow.Hom.ext' (F.map_id a) (F.map_id b) ?_
-  rw [PrelaxDoubleFunctor.mapGlobular_def]
-  exact (Cell.cast_heq (F.mapCell α) (F.map_id a) (F.map_id b)).symm
+      F.mapHomFunctor a b ⋙ LooseArrow.looseHomToFiber (F.obj a) (F.obj b) :=
+  CategoryTheory.Functor.hext (fun _ => rfl) fun _ _ α =>
+    LooseArrow.fiber_hom_hext rfl rfl (heq_of_eq (F.map_id a)) (heq_of_eq (F.map_id b))
+      (Cell.cast_heq (F.mapCell α) (F.map_id a) (F.map_id b)).symm
 
 /-- The fiber functor `Functor.Fiber.mapSquare` of `F.mapLooseArrow` over `(a, b)` is an
 equivalence iff `F.mapHomFunctor a b : LooseHom a b ⥤ LooseHom (F.obj a) (F.obj b)` is an

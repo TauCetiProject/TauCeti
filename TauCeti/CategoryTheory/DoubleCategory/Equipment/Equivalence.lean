@@ -243,12 +243,9 @@ iff `F.toFunctor` is an equivalence of categories and every hom-category functor
 theorem exists_equivalence_hom_eq_iff {D E : EquipCat.{u, v, w, x}} (F : D ⟶ E) :
     (∃ e : Bicategory.Equivalence D E, e.hom = F) ↔
       F.toFunctor.IsEquivalence ∧
-        ∀ a b : D, (F.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence := by
-  have h : (∃ e : Bicategory.Equivalence D E, e.hom = F) ↔
-      ∃ e : Bicategory.Equivalence D.toDblCat E.toDblCat, e.hom = F :=
-    ⟨fun ⟨e, he⟩ => ⟨equivalenceEquivDblCat D E e, he⟩,
-      fun ⟨e, he⟩ => ⟨(equivalenceEquivDblCat D E).symm e, he⟩⟩
-  exact h.trans (DblCat.exists_equivalence_hom_eq_iff_of_isEquipment F)
+        ∀ a b : D, (F.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence :=
+  ((equivalenceEquivDblCat D E).exists_congr_left (p := fun e => e.hom = F)).trans
+    (DblCat.exists_equivalence_hom_eq_iff_of_isEquipment F)
 
 end EquipCat
 
