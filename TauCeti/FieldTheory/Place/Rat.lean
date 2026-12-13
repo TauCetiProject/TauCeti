@@ -13,11 +13,14 @@ import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 /-!
 # Places of the rational numbers
 
-Mathlib's Ostrowski theorem `Rat.AbsoluteValue.equiv_real_or_padic` gives a parametrization
-of the places of ℚ by `Option Nat.Primes`, with the real place at `none`.
-At a prime number, only the real place and the corresponding finite place contribute
-to a product formula. The tests below use the arbitrary representative of a place,
-so they also apply when grouping absolute values by their restriction to ℚ.
+This file defines the real place `realPlace` and the finite places `padicPlace p` of ℚ.
+
+* `eq_realPlace_or_eq_padicPlace` deduces the classification of places from Mathlib's
+  Ostrowski theorem for absolute values, `Rat.AbsoluteValue.equiv_real_or_padic`.
+* `rep_prime_ne_one_iff` shows that the representative `v.rep` takes a prime `p` to a
+  value different from one exactly when `v` is `realPlace` or `padicPlace p`.
+* `ratPlaceEquiv : Option Nat.Primes ≃ Place ℚ` sends `none` to the real place and
+  gives the `Countable` and `Infinite` instances for `Place ℚ`.
 -/
 
 public section
@@ -83,12 +86,12 @@ theorem isArchimedean_iff_eq_realPlace {v : Place ℚ} : v.IsArchimedean ↔ v =
 
 variable {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
 
-/-- At the real place every prime has value greater than one. -/
+/-- At the real place every natural number greater than one has value greater than one. -/
 @[simp]
-theorem one_lt_realPlace_rep_prime (p : ℕ) [Fact p.Prime] : 1 < realPlace.rep p := by
+theorem one_lt_realPlace_rep_natCast {n : ℕ} (hn : 1 < n) : 1 < realPlace.rep n := by
   apply isEquiv_rep_realPlace.one_lt_iff.2
   rw [real_eq_abs, Nat.abs_cast]
-  exact_mod_cast (Fact.out : p.Prime).one_lt
+  exact_mod_cast hn
 
 /-- At the `p`-adic place, `p` has value less than one. -/
 @[simp]
@@ -116,20 +119,22 @@ theorem padicPlace_inj : padicPlace p = padicPlace q ↔ p = q := by
 theorem rep_prime_lt_one_iff {v : Place ℚ} : v.rep p < 1 ↔ v = padicPlace p := by
   refine ⟨fun h ↦ ?_, by rintro rfl; exact padicPlace_rep_self_lt_one p⟩
   rcases v.eq_realPlace_or_eq_padicPlace with rfl | ⟨q, hq, rfl⟩
-  · exact absurd h (one_lt_realPlace_rep_prime p).not_gt
+  · exact absurd h (one_lt_realPlace_rep_natCast (Fact.out : p.Prime).one_lt).not_gt
   · exact padicPlace_inj.2 (by_contra fun hne ↦ h.ne (padicPlace_rep_eq_one_of_ne hne))
 
-/-- The only place where a prime has value greater than one is the real place. -/
-theorem one_lt_rep_prime_iff {v : Place ℚ} : 1 < v.rep p ↔ v = realPlace := by
-  refine ⟨fun h ↦ ?_, by rintro rfl; exact one_lt_realPlace_rep_prime p⟩
+/-- A natural number greater than one has value greater than one precisely at the real place. -/
+theorem one_lt_rep_natCast_iff {v : Place ℚ} {n : ℕ} (hn : 1 < n) :
+    1 < v.rep n ↔ v = realPlace := by
+  refine ⟨fun h ↦ ?_, by rintro rfl; exact one_lt_realPlace_rep_natCast hn⟩
   apply isArchimedean_iff_eq_realPlace.1
   apply isArchimedean_iff.2
-  exact fun hv ↦ h.not_ge (AbsoluteValue.isNonarchimedean_iff_forall_natCast_le_one.1 hv p)
+  exact fun hv ↦ h.not_ge (AbsoluteValue.isNonarchimedean_iff_forall_natCast_le_one.1 hv n)
 
 /-- The two places contributing to the product formula at a prime. -/
 theorem rep_prime_ne_one_iff {v : Place ℚ} :
     v.rep p ≠ 1 ↔ v = realPlace ∨ v = padicPlace p := by
-  rw [ne_iff_lt_or_gt, rep_prime_lt_one_iff, one_lt_rep_prime_iff, or_comm]
+  rw [ne_iff_lt_or_gt, rep_prime_lt_one_iff,
+    one_lt_rep_natCast_iff (Fact.out : p.Prime).one_lt, or_comm]
 
 local instance (p : Nat.Primes) : Fact p.val.Prime := ⟨p.property⟩
 
