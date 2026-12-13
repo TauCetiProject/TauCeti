@@ -538,14 +538,6 @@ lemma restrictFiberPullbackInv_app {D : Type*} [Category* D]
     (restrictFiberPullbackInv F ψ l).app a = 𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩) :=
   rfl
 
--- Transport the naturality cell of an identity comparison. For the two directions
--- of fiber restriction, just one of the endpoints changes at a time.
-private lemma cast_unitor_comparison {X Y : B} {u v w : X ⟶ Y} (hv : u = v) (hw : u = w) :
-    cast (by subst hv hw; rfl) (ρ_ u ≪≫ (λ_ u).symm) =
-      ρ_ v ≪≫ eqToIso (hv.symm.trans hw) ≪≫ (λ_ w).symm := by
-  subst hv hw
-  simp
-
 /-- The naturality isomorphisms of `restrictFiberPullback` are induced by
 `restrictFiber_comp_prod_map` and the unitors. -/
 @[simp]
@@ -556,7 +548,7 @@ lemma restrictFiberPullback_naturality {D : Type*} [Category* D]
       ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l f) ≪≫ (λ_ _).symm :=
   (pullbackCompOfEqInv_naturality (Prod.sectR l D) (ψ.prod (𝟭 D))
     (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F f).trans
-      (cast_unitor_comparison rfl (restrictFiber_comp_prod_map F ψ l f))
+      (cast_rightUnitor_trans_leftUnitor_symm rfl (restrictFiber_comp_prod_map F ψ l f))
 
 /-- The naturality isomorphisms of `restrictFiberPullbackInv` are induced by
 `(restrictFiber_comp_prod_map).symm` and the unitors. -/
@@ -568,7 +560,7 @@ lemma restrictFiberPullbackInv_naturality {D : Type*} [Category* D]
       ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l f).symm ≪≫ (λ_ _).symm :=
   (pullbackCompOfEqHom_naturality (Prod.sectR l D) (ψ.prod (𝟭 D))
     (Prod.sectR (ψ.obj l) D) (Prod.sectR_comp_prod_id_eq ψ l) F f).trans
-      (cast_unitor_comparison (restrictFiber_comp_prod_map F ψ l f) rfl)
+      (cast_rightUnitor_trans_leftUnitor_symm (restrictFiber_comp_prod_map F ψ l f) rfl)
 
 @[simp]
 lemma restrictFiberPullbackEquiv_hom {D : Type*} [Category* D]
