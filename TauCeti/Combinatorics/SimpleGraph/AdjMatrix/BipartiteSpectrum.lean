@@ -142,7 +142,7 @@ gives `r * ∑ x = ∑ A x ≥ 0` with `∑ x > 0`. -/
 private lemma nonneg_of_pos_eigenvector (hV : Nonempty V) {r : ℝ} {x : V → ℝ}
     (hx : ∀ v, 0 < x v) (hAx : G.adjMatrix ℝ *ᵥ x = r • x) : 0 ≤ r := by
   classical
-  haveI := hV
+  have : Nonempty V := hV
   have hsum : ∑ v, (G.adjMatrix ℝ *ᵥ x) v = r * ∑ v, x v := by
     rw [hAx, Finset.mul_sum]
     exact Finset.sum_congr rfl fun v _ ↦ by rw [Pi.smul_apply, smul_eq_mul]
@@ -170,7 +170,6 @@ private lemma mul_abs_le_adjMatrix_mulVec_abs {r : ℝ} {z : V → ℝ}
     _ ≤ ∑ w ∈ G.neighborFinset v, |z w| := Finset.abs_sum_le_sum_abs _ _
     _ = (G.adjMatrix ℝ *ᵥ fun u ↦ |z u|) v := by
         rw [adjMatrix_mulVec_apply]
-        exact Finset.sum_congr rfl fun w _ ↦ rfl
 
 omit [DecidableEq V] in
 /-- Weighted row-sum identity: pairing `A y` against the Perron eigenvector `x`
@@ -189,9 +188,9 @@ private lemma sum_mul_adjMatrix_mulVec {r : ℝ} {x : V → ℝ}
     apply Finset.sum_congr rfl
     intro v _
     by_cases h : G.Adj v w
-    · rw [if_pos h, if_pos h.symm]
+    · rw [ite_eq_left h, ite_eq_left h.symm]
       exact mul_comm _ _
-    · rw [if_neg h, if_neg (fun h' ↦ h h'.symm)]
+    · rw [ite_eq_right h, ite_eq_right (fun h' ↦ h h'.symm)]
       simp only [mul_zero]
   calc ∑ v, x v * (G.adjMatrix ℝ *ᵥ y) v
       = ∑ v, x v * ∑ w ∈ G.neighborFinset v, y w := by
@@ -331,7 +330,7 @@ inequality on each row forces `sign z` to be a proper two-colouring. -/
 theorem isBipartite_iff_neg_mem_spectrum (hG : G.Connected) {r : ℝ} {x : V → ℝ}
     (hx : ∀ v, 0 < x v) (hAx : G.adjMatrix ℝ *ᵥ x = r • x) :
     G.IsBipartite ↔ -r ∈ spectrum ℝ (G.adjMatrix ℝ) := by
-  haveI : Nonempty V := hG.nonempty
+  have : Nonempty V := hG.nonempty
   constructor
   · intro hb
     exact mem_spectrum_neg_of_isBipartite hG.nonempty hb hx hAx
@@ -355,11 +354,11 @@ theorem isBipartite_iff_neg_mem_spectrum (hG : G.Connected) {r : ℝ} {x : V →
     change (if 0 < z v then (0 : Fin 2) else 1) ≠ (if 0 < z w then 0 else 1)
     rcases lt_trichotomy (z v) 0 with hv | hv | hv
     · have hw : 0 < z w := (sign_opposite_of_adj hz hr hAy hz0' hvw.symm).2 hv
-      rw [if_neg (not_lt.2 hv.le), if_pos hw]
+      rw [ite_eq_right (not_lt.2 hv.le), ite_eq_left hw]
       decide
     · exact absurd hv (hz0' v)
     · have hw : z w < 0 := (sign_opposite_of_adj hz hr hAy hz0' hvw).1 hv
-      rw [if_pos hv, if_neg (not_lt.2 hw.le)]
+      rw [ite_eq_left hv, ite_eq_right (not_lt.2 hw.le)]
       decide
 
 end SimpleGraph
