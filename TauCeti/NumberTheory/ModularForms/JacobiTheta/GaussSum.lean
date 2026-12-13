@@ -62,13 +62,14 @@ private theorem cexp_add_int_mul_two_pi_I (x : ℂ) (k : ℤ) :
     cexp (x + k * (2 * π * I)) = cexp x := by
   rw [Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
 
-/-- Splitting `θ(2/N + δ)` into the residue classes of `n` modulo `N`: on the class of `r` the
-factor `e^{πi n² · 2/N}` is the constant `e^{2πi r²/N}`, and the remaining shifted theta series
-in `T = N²δ` is transformed by the functional equation. -/
-private theorem jacobiTheta_two_div_add (N : ℕ) [NeZero N] {δ : ℂ} (hδ : 0 < δ.im) :
-    jacobiTheta (2 / N + δ) = 1 / (-I * (N ^ 2 * δ)) ^ (1 / 2 : ℂ) *
-      ∑ r : Fin N, cexp (2 * π * I * (r : ℕ) ^ 2 / N) *
-        jacobiTheta₂ ((r : ℕ) / N) (-1 / (N ^ 2 * δ)) := by
+/-- For `0 < im δ`, the series for `θ(2/N + δ)` converges to a finite sum over the residue
+classes of `n` modulo `N`. On the class of `r` the factor `e^{πi n² · 2/N}` is the constant
+`e^{2πi r²/N}`. The functional equation transforms the shifted theta series in `T = N²δ`. -/
+private theorem hasSum_jacobiTheta_two_div_add (N : ℕ) [NeZero N] {δ : ℂ} (hδ : 0 < δ.im) :
+    HasSum (fun n : ℤ ↦ jacobiTheta₂_term n 0 (2 / N + δ))
+      (1 / (-I * (N ^ 2 * δ)) ^ (1 / 2 : ℂ) *
+        ∑ r : Fin N, cexp (2 * π * I * (r : ℕ) ^ 2 / N) *
+          jacobiTheta₂ ((r : ℕ) / N) (-1 / (N ^ 2 * δ))) := by
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
   have hδ0 : δ ≠ 0 := fun h ↦ by simp [h] at hδ
   set T : ℂ := N ^ 2 * δ with hT
@@ -76,8 +77,8 @@ private theorem jacobiTheta_two_div_add (N : ℕ) [NeZero N] {δ : ℂ} (hδ : 0
   have hτ : 0 < (2 / (N : ℂ) + δ).im := by
     rw [add_im, ← ofReal_natCast, ← ofReal_ofNat, ← ofReal_div, ofReal_im, zero_add]
     exact hδ
-  rw [jacobiTheta_eq_jacobiTheta₂, jacobiTheta₂,
-    ((summable_jacobiTheta₂_term_iff _ _).2 hτ).tsum_int_eq_sum_fin_tsum N, Finset.mul_sum]
+  have hs := (summable_jacobiTheta₂_term_iff 0 _).2 hτ
+  rw [hs.hasSum_iff, hs.tsum_int_eq_sum_fin_tsum N, Finset.mul_sum]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   set a : ℂ := (r : ℕ) / N with ha
   -- Each residue class is a shifted theta series in `T`, to which the functional equation applies.
@@ -195,36 +196,42 @@ private theorem im_sub_pos_and_sq_mul_sub_eq (N : ℕ) [NeZero N] {Y : ℝ} (hY 
     field_simp
     ring
 
-/-- The two expansions of `θ(τ)` at `τ = -1 / (iY - N/2)`, equated. The square roots arising
-from the two functional equations combine to the constant `(1 + i)√N`. -/
-private theorem sum_mul_jacobiTheta₂_eq (N : ℕ) [NeZero N] {Y : ℝ} (hY : 0 < Y) :
+/-- Equate the two expansions of `θ(τ)` at `τ = -1 / (iY - N/2)`. The two square roots
+combine to `(1 + i)√N`. Both sides vanish for `N = 0` or `Y ≤ 0`. -/
+private theorem sum_mul_jacobiTheta₂_eq (N : ℕ) (Y : ℝ) :
     ∑ r : Fin N, cexp (2 * π * I * (r : ℕ) ^ 2 / N) *
         jacobiTheta₂ ((r : ℕ) / N) (1 / (2 * N) + I / (4 * Y)) =
       √N * (1 + I) * (cexp (-π * I * N / 2) * jacobiTheta (I / Y) +
         (1 - cexp (-π * I * N / 2)) / 2 * jacobiTheta (I / (4 * Y))) := by
-  have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne N))
-  -- Proof structure: with `u = Y + iN/2` and `s = √u`, take `τ = i/u`. The first expansion
-  -- (`jacobiTheta_two_div_add`) writes `θ(τ)` through the Gauss sum with the factor
-  -- `1 / √(-iN²(τ - 2/N)) = s / ((1 + i)√(NY))`; the second (the functional equation at `τ`,
-  -- then `jacobiTheta_sub_natCast_div_two` and `jacobiTheta_I_mul`) writes it as
-  -- `s · θ(iY - N/2)`. Both square roots are identified by squaring.
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  have : NeZero N := ⟨hN⟩
+  rcases le_or_gt Y 0 with hY | hY
+  · have h1 : (I / Y).im ≤ 0 := by simpa using hY
+    have h4 : (I / (4 * Y)).im ≤ 0 := by
+      rw [← ofReal_ofNat, ← ofReal_mul, div_ofReal_im, I_im, one_div, inv_nonpos]
+      exact mul_nonpos_of_nonneg_of_nonpos (by norm_num) hY
+    have hτ : (1 / (2 * (N : ℂ)) + I / (4 * Y)).im ≤ 0 := by
+      rw [add_im, show (1 / (2 * (N : ℂ))).im = 0 by simp, zero_add]
+      exact h4
+    simp only [jacobiTheta_eq_jacobiTheta₂, jacobiTheta₂_undef _ hτ, jacobiTheta₂_undef _ h1,
+      jacobiTheta₂_undef _ h4, mul_zero, add_zero, Finset.sum_const_zero]
+  have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
+  -- With `s = √u`, the residue classes give the factor `s / ((1 + i)√(NY))`, while the
+  -- functional equation at `τ = i/u` gives `s · θ(iY - N/2)`.
   set u : ℂ := Y + I * (N / 2) with hu
-  have hure : u.re = Y := by simp [hu]
-  have huim : u.im = N / 2 := by simp [hu]
-  have huslit : u ∈ slitPlane := Or.inl (by rw [hure]; exact hY)
+  have huslit : u ∈ slitPlane := Or.inl (by simpa [hu] using hY)
   set s : ℂ := Complex.sqrt u
   have hs2 : s ^ 2 = u := Complex.sq_sqrt u
   have hsre : 0 < s.re := (Complex.sqrt_re_pos_iff u).2 huslit
-  have hsim : 0 ≤ s.im := Complex.sqrt_im_nonneg (by rw [huim]; positivity)
+  have hsim : 0 ≤ s.im := Complex.sqrt_im_nonneg (by
+    simpa [hu] using (show 0 ≤ (N : ℝ) / 2 by positivity))
   have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hsre
-  -- The point `τ = i / u` has `-1 / τ = iY - N/2`, and `τ - 2/N` scaled by `N²` is `-2NY / u`.
   set τ : ℂ := I / u with hτ
   obtain ⟨hδim, hT, hTinv⟩ := im_sub_pos_and_sq_mul_sub_eq N hY hu hτ
-  -- The first expansion.
-  have hA := jacobiTheta_two_div_add N hδim
-  rw [add_sub_cancel, hTinv,
+  have hA := (hasSum_jacobiTheta_two_div_add N hδim).tsum_eq
+  rw [← jacobiTheta₂, ← jacobiTheta_eq_jacobiTheta₂, add_sub_cancel, hTinv,
     cpow_one_div_two_neg_I_mul_sq_mul_sub hNpos hY hs2 hsre hsim hT] at hA
-  -- The second expansion.
   have hF := jacobiTheta_eq_mul_jacobiTheta_I_mul_sub hu hτ
     (cpow_one_div_two_neg_I_mul_eq_inv hs2 hsre hτ)
   have hB := jacobiTheta_sub_natCast_div_two N (τ := I * Y)
@@ -257,9 +264,6 @@ private theorem tendsto_I_div_nhdsGT_zero (c : ℝ) (hc : 0 < c) :
 `∑_{r < N} e^{2πi r²/N} = (1 + i)/2 · (1 + (-i)^N) · √N`. -/
 theorem sum_range_cexp_two_pi_I_sq_div (N : ℕ) :
     ∑ r ∈ Finset.range N, cexp (2 * π * I * r ^ 2 / N) = (1 + I) / 2 * (1 + (-I) ^ N) * √N := by
-  rcases eq_or_ne N 0 with rfl | hN
-  · simp
-  have : NeZero N := ⟨hN⟩
   set ω : ℂ := cexp (-π * I * N / 2) with hω
   have hω' : ω = (-I) ^ N := by
     rw [hω, ← exp_neg_pi_div_two_mul_I, ← Complex.exp_natCast_mul]
@@ -292,8 +296,7 @@ theorem sum_range_cexp_two_pi_I_sq_div (N : ℕ) :
     congr 3
     push_cast
     field_simp
-  have heq := tendsto_nhds_unique (hL.congr' (eventually_nhdsWithin_of_forall (s := Set.Ioi 0)
-    fun _ hY ↦ sum_mul_jacobiTheta₂_eq N hY)) hR
+  have heq := tendsto_nhds_unique (hL.congr (sum_mul_jacobiTheta₂_eq N)) hR
   rw [← Fin.sum_univ_eq_sum_range (fun r ↦ cexp (2 * π * I * r ^ 2 / N))]
   simp only [mul_one] at heq
   rw [heq, ← hω']
