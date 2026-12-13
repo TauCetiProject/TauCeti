@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Basic
 public import TauCeti.Topology.Sheaves.Cech.Colimit
 public import TauCeti.Topology.Sheaves.Cech.ConstantSection
+import TauCeti.CategoryTheory.Limits.Lattice
 
 /-!
 # From Alexander–Spanier cohomology to Čech cohomology
@@ -106,6 +107,13 @@ variable {X : TopCat.{u}} {R : Type u} [Ring R] (A : ModuleCat.{u} R)
 
 /-! ### Locally zero functions on point-neighbourhood covers -/
 
+/-- A point lies in the intersection `V (a 0) ∩ ⋯ ∩ V (a n)` of members of a point cover iff it
+lies in each of them. -/
+private lemma mem_pi_opens_iff {n : ℕ} (V : PointOpenCover X) (a : Fin (n + 1) → X) {y : X} :
+    y ∈ (∏ᶜ fun j ↦ V.opens (a j) : Opens X) ↔ ∀ j, y ∈ V.opens (a j) := by
+  rw [CompleteLattice.finite_product_eq_finset_univ_inf, ← SetLike.mem_coe, Opens.coe_finset_inf]
+  simp
+
 /-- **The coordinate cochain of a locally zero function dies on a smaller cover.** Let `X` be a
 paracompact normal space and `φ` a locally zero function on `(n + 1)`-tuples of points of `X`.
 Then inside every point-neighbourhood cover `U` there is a point-neighbourhood cover `V`,
@@ -127,7 +135,7 @@ theorem exists_cechConstantCochain_eq_zero_of_isLocallyZero [ParacompactSpace X]
   refine ⟨V, fun x ↦ (hVU x).2, (TauCeti.Topology.cechConstantCochain_eq_zero_iff _ _).2
     fun a ⟨y, hy⟩ ↦ hφN (r (a 0)) a fun j ↦ ?_⟩
   -- a common point `y` of the members `V (a j)` puts every `a j` into `v (r (a 0)) ⊆ N (r (a 0))`
-  have hya (j : Fin (n + 1)) : y ∈ V.opens (a j) := leOfHom (Pi.π (fun j ↦ V.opens (a j)) j) hy
+  have hya := (mem_pi_opens_iff V a).1 hy
   exact interior_subset (hvN _ (hVV (a j) y (a 0) (hya j) (hya 0)))
 
 /-- **Alexander–Spanier cocycles give Čech cocycles.** Let `X` be a paracompact normal space and
@@ -151,94 +159,70 @@ theorem exists_d_cechConstantCochain_eq_zero [ParacompactSpace X] [NormalSpace X
 
 /-! ### Čech classes of coordinate cochains -/
 
+/-- The constant sheaf `A_X`, as a presheaf of modules on the opens of `X`. -/
+private abbrev constPresheaf (X : TopCat.{u}) : (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R :=
+  ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj
+
+/-- The Čech complex `Č(W; A_X)` of the constant sheaf on the point cover `W`. -/
+private abbrev cechCx (W : PointOpenCover X) : CochainComplex (ModuleCat.{u} R) ℕ :=
+  (cechComplexFunctor W.opens).obj (constPresheaf A X)
+
 /-- The functions on `(n + 1)`-tuples of points whose coordinate cochain on the point cover `W` is
 a Čech cocycle of the constant sheaf. -/
 private def cechCocycleFunctions (W : PointOpenCover X) (n : ℕ) :
-    Submodule R ((Fin (n + 1) → X) → A) where
-  carrier := {φ | (((cechComplexFunctor W.opens).obj
-    ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj).d n
-      (n + 1)).hom (cechConstantCochain W.opens A n φ) = 0}
-  add_mem' {φ ψ} hφ hψ := by
-    rw [Set.mem_ofPred_eq] at hφ hψ ⊢
-    rw [map_add, map_add, hφ, hψ, add_zero]
-  zero_mem' := by rw [Set.mem_ofPred_eq, map_zero, map_zero]
-  smul_mem' r φ hφ := by
-    rw [Set.mem_ofPred_eq] at hφ ⊢
-    rw [map_smul, map_smul, hφ, smul_zero]
-
-/-- Membership in `cechCocycleFunctions`, unfolded. -/
-private lemma mem_cechCocycleFunctions_iff {W : PointOpenCover X} {n : ℕ}
-    {φ : (Fin (n + 1) → X) → A} :
-    φ ∈ cechCocycleFunctions A W n ↔ (((cechComplexFunctor W.opens).obj
-      ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj).d n
-        (n + 1)).hom (cechConstantCochain W.opens A n φ) = 0 :=
-  Iff.rfl
+    Submodule R ((Fin (n + 1) → X) → A) :=
+  LinearMap.ker (((cechCx A W).d n (n + 1)).hom ∘ₗ cechConstantCochain W.opens A n)
 
 /-- The coordinate cochain of a function in `cechCocycleFunctions` is a Čech cocycle. -/
 private lemma d_cechConstantCochain_of_mem {W : PointOpenCover X} {n : ℕ}
     (φ : cechCocycleFunctions A W n) :
-    ((((cechComplexFunctor W.opens).obj
-      ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj).d n
-        (n + 1)).hom ((cechConstantCochain W.opens A n ∘ₗ Submodule.subtype _) φ)) = 0 :=
-  φ.property
+    ((cechCx A W).d n (n + 1)).hom ((cechConstantCochain W.opens A n ∘ₗ Submodule.subtype _) φ) =
+      0 :=
+  LinearMap.mem_ker.1 φ.property
 
 /-- The class in the Čech cohomology of the point cover `W` of the coordinate cocycle of a
 function. -/
 private def coverClass (W : PointOpenCover X) (n : ℕ) :
-    cechCocycleFunctions A W n →ₗ[R] ((cechComplexFunctor W.opens).obj
-      ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj).homology n :=
-  ((cechComplexFunctor W.opens).obj
-    ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj
-      ).moduleCatHomologyClass (m := n + 1) (by simp)
-        (cechConstantCochain W.opens A n ∘ₗ Submodule.subtype _) (d_cechConstantCochain_of_mem A)
+    cechCocycleFunctions A W n →ₗ[R] (cechCx A W).homology n :=
+  (cechCx A W).moduleCatHomologyClass (m := n + 1) (by simp)
+    (cechConstantCochain W.opens A n ∘ₗ Submodule.subtype _) (d_cechConstantCochain_of_mem A)
 
 /-- The class on the cover of a coordinate cocycle, as a class of the Čech complex. -/
 private lemma coverClass_apply (W : PointOpenCover X) {n : ℕ} (φ : cechCocycleFunctions A W n) :
     coverClass A W n φ =
-      ((cechComplexFunctor W.opens).obj
-        ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj
-          ).moduleCatHomologyClass (m := n + 1) (by simp)
-            (cechConstantCochain W.opens A n ∘ₗ Submodule.subtype _)
-            (d_cechConstantCochain_of_mem A) φ :=
+      (cechCx A W).moduleCatHomologyClass (m := n + 1) (by simp)
+        (cechConstantCochain W.opens A n ∘ₗ Submodule.subtype _)
+        (d_cechConstantCochain_of_mem A) φ :=
   (rfl)
 
 /-- The class in the Čech cohomology of `X` of the coordinate cocycle of a function on the point
 cover `W`. -/
 private def cechClass (W : PointOpenCover X) (n : ℕ) :
-    cechCocycleFunctions A W n →ₗ[R] (TauCeti.Topology.cechCohomology X (ModuleCat.{u} R) n).obj
-      ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj :=
+    cechCocycleFunctions A W n →ₗ[R]
+      (TauCeti.Topology.cechCohomology X (ModuleCat.{u} R) n).obj (constPresheaf A X) :=
   ((cechCohomologyι PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n W).app
-      ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj).hom ∘ₗ
-    coverClass A W n
+      (constPresheaf A X)).hom ∘ₗ coverClass A W n
 
 /-- The Čech class of a coordinate cocycle is the image of its class on the cover. -/
 private lemma cechClass_apply (W : PointOpenCover X) {n : ℕ} (φ : cechCocycleFunctions A W n) :
     cechClass A W n φ =
       ((cechCohomologyι PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n W).app
-        ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj).hom
-        (coverClass A W n φ) :=
+        (constPresheaf A X)).hom (coverClass A W n φ) :=
   (rfl)
 
-/-- The refinement of a point cover `W` by a point cover `V` with `V x ⊆ W x`, with the identity
-as the map of indices. -/
-private def refinementOfLE {V W : PointOpenCover X} (hVW : ∀ x, V.opens x ≤ W.opens x) :
-    V.toFormalCoproduct ⟶ W.toFormalCoproduct :=
-  ⟨id, fun x ↦ homOfLE (hVW x)⟩
-
 /-- Passing to a point cover `V` with `V x ⊆ W x` does not change coordinate cochains. -/
-private lemma cechComplexMap_refinementOfLE_cechConstantCochain {V W : PointOpenCover X}
+private lemma cechComplexMap_homOfOpensLE_cechConstantCochain {V W : PointOpenCover X}
     (hVW : ∀ x, V.opens x ≤ W.opens x) {n : ℕ} (φ : (Fin (n + 1) → X) → A) :
-    ((cechComplexMap ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj
-        (refinementOfLE hVW)).f n).hom (cechConstantCochain W.opens A n φ) =
-      cechConstantCochain V.opens A n φ :=
-  TauCeti.Topology.cechComplexMap_f_cechConstantCochain _ _ _ φ
+    ((cechComplexMap (constPresheaf A X) (PointOpenCover.homOfOpensLE hVW)).f n).hom
+      (cechConstantCochain W.opens A n φ) = cechConstantCochain V.opens A n φ := by
+  simp
 
 /-- A coordinate cocycle on `W` is a coordinate cocycle on every `V` with `V x ⊆ W x`. -/
 private lemma cechCocycleFunctions_mono {V W : PointOpenCover X}
     (hVW : ∀ x, V.opens x ≤ W.opens x) (n : ℕ) :
     cechCocycleFunctions A W n ≤ cechCocycleFunctions A V n := fun φ hφ ↦ by
-  rw [mem_cechCocycleFunctions_iff] at hφ ⊢
-  rw [← cechComplexMap_refinementOfLE_cechConstantCochain A hVW,
+  rw [cechCocycleFunctions, LinearMap.mem_ker, LinearMap.comp_apply] at hφ ⊢
+  rw [← cechComplexMap_homOfOpensLE_cechConstantCochain A hVW,
     HomologicalComplex.Hom.comm_apply, hφ, map_zero]
 
 /-- The refinement map from `W` to a point cover `V` with `V x ⊆ W x` carries the class of a
@@ -246,12 +230,12 @@ coordinate cocycle on `W` to its class on `V`. -/
 private lemma homologyMap_coverClass {V W : PointOpenCover X} (hVW : ∀ x, V.opens x ≤ W.opens x)
     {n : ℕ} (φ : cechCocycleFunctions A W n) :
     HomologicalComplex.homologyMap
-        (cechComplexMap ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj
-          (refinementOfLE hVW)) n (coverClass A W n φ) =
+        (cechComplexMap (constPresheaf A X) (PointOpenCover.homOfOpensLE hVW)) n
+        (coverClass A W n φ) =
       coverClass A V n (Submodule.inclusion (cechCocycleFunctions_mono A hVW n) φ) :=
   HomologicalComplex.homologyMap_moduleCatHomologyClass _ _ (d_cechConstantCochain_of_mem A) _ _
     (d_cechConstantCochain_of_mem A) _
-    (fun z ↦ cechComplexMap_refinementOfLE_cechConstantCochain A hVW z.val) φ
+    (fun z ↦ cechComplexMap_homOfOpensLE_cechConstantCochain A hVW z.val) φ
 
 /-- The Čech class of a coordinate cocycle does not change on passing to a point cover `V` with
 `V x ⊆ W x`. -/
@@ -261,8 +245,8 @@ private lemma cechClass_of_le {V W : PointOpenCover X} (hVW : ∀ x, V.opens x �
       cechClass A W n φ := by
   -- the structure maps of the colimit are compatible with the refinement map
   have hι := TauCeti.CategoryTheory.homologyMap_cechComplexMap_comp_cechCohomologyι_app
-    PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n ⟨refinementOfLE hVW⟩ (refinementOfLE hVW)
-      ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj
+    PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n (PointOpenCover.le_of_opens_le hVW)
+      (PointOpenCover.homOfOpensLE hVW) (constPresheaf A X)
   exact (congrArg _ (homologyMap_coverClass A hVW φ)).symm.trans congr(($hι).hom _)
 
 /-- Two point covers on which a function is a coordinate cocycle give it the same Čech class: both
@@ -278,21 +262,14 @@ private lemma cechClass_eq_cechClass {n : ℕ} {φ : (Fin (n + 1) → X) → A} 
 /-! ### The comparison map -/
 
 /-- The functions on `(n + 1)`-tuples of points whose Alexander–Spanier class is a cocycle. -/
-private def cocycleFunctions (n : ℕ) : Submodule R ((Fin (n + 1) → X) → A) where
-  carrier := {φ | ((cochainComplex R X A).d n (n + 1)).hom (cochainClass R X A n φ) = 0}
-  add_mem' {φ ψ} hφ hψ := by
-    rw [Set.mem_ofPred_eq] at hφ hψ ⊢
-    rw [map_add, map_add, hφ, hψ, add_zero]
-  zero_mem' := by rw [Set.mem_ofPred_eq, map_zero, map_zero]
-  smul_mem' r φ hφ := by
-    rw [Set.mem_ofPred_eq] at hφ ⊢
-    rw [map_smul, map_smul, hφ, smul_zero]
+private def cocycleFunctions (n : ℕ) : Submodule R ((Fin (n + 1) → X) → A) :=
+  LinearMap.ker (((cochainComplex R X A).d n (n + 1)).hom ∘ₗ cochainClass R X A n)
 
 /-- The Alexander–Spanier class of a cocycle function is a cocycle. -/
 private lemma d_cochainClass_of_mem {n : ℕ} (φ : cocycleFunctions A (X := X) n) :
     ((cochainComplex R X A).d n (n + 1)).hom ((cochainClass R X A n ∘ₗ Submodule.subtype _) φ) =
       0 :=
-  φ.property
+  LinearMap.mem_ker.1 φ.property
 
 /-- The Alexander–Spanier cohomology class of a cocycle function. -/
 private def cocycleClass (n : ℕ) : cocycleFunctions A (X := X) n →ₗ[R] cohomology R X A n :=
@@ -310,23 +287,23 @@ private lemma cocycleClass_apply {n : ℕ} (φ : cocycleFunctions A (X := X) n) 
 private lemma cocycleClass_surjective (n : ℕ) : Function.Surjective (cocycleClass A (X := X) n) :=
   HomologicalComplex.moduleCatHomologyClass_surjective _ _ _ _ fun x hx ↦ by
     obtain ⟨φ, rfl⟩ := cochainClass_surjective n x
-    exact ⟨⟨φ, hx⟩, rfl⟩
+    exact ⟨⟨φ, LinearMap.mem_ker.2 hx⟩, rfl⟩
 
 variable [ParacompactSpace X] [NormalSpace X]
 
 /-- A point cover on which a cocycle function is a coordinate cocycle. -/
 private def cocycleCover {n : ℕ} (φ : cocycleFunctions A (X := X) n) : PointOpenCover X :=
-  (exists_d_cechConstantCochain_eq_zero A φ.property default).choose
+  (exists_d_cechConstantCochain_eq_zero A (d_cochainClass_of_mem A φ) default).choose
 
 /-- A cocycle function is a coordinate cocycle on its cover `cocycleCover`. -/
 private lemma mem_cechCocycleFunctions_cocycleCover {n : ℕ} (φ : cocycleFunctions A (X := X) n) :
     φ.val ∈ cechCocycleFunctions A (cocycleCover A φ) n :=
-  (exists_d_cechConstantCochain_eq_zero A φ.property default).choose_spec.2
+  LinearMap.mem_ker.2
+    (exists_d_cechConstantCochain_eq_zero A (d_cochainClass_of_mem A φ) default).choose_spec.2
 
 /-- The Čech class of a cocycle function, on the point cover `cocycleCover`. -/
 private def toCechFun {n : ℕ} (φ : cocycleFunctions A (X := X) n) :
-    (TauCeti.Topology.cechCohomology X (ModuleCat.{u} R) n).obj
-      ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj :=
+    (TauCeti.Topology.cechCohomology X (ModuleCat.{u} R) n).obj (constPresheaf A X) :=
   cechClass A (cocycleCover A φ) n ⟨φ, mem_cechCocycleFunctions_cocycleCover A φ⟩
 
 /-- The Čech class of a cocycle function may be computed on any point cover on which it is a
@@ -337,8 +314,7 @@ private lemma toCechFun_eq {n : ℕ} (φ : cocycleFunctions A (X := X) n) {W : P
 
 /-- The Čech class of cocycle functions, as a linear map. -/
 private def toCechAux (n : ℕ) : cocycleFunctions A (X := X) n →ₗ[R]
-    (TauCeti.Topology.cechCohomology X (ModuleCat.{u} R) n).obj
-      ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj where
+    (TauCeti.Topology.cechCohomology X (ModuleCat.{u} R) n).obj (constPresheaf A X) where
   toFun := toCechFun A
   map_add' φ ψ := by
     -- compute all three classes on the intersection of the covers of `φ` and `ψ`
@@ -350,12 +326,31 @@ private def toCechAux (n : ℕ) : cocycleFunctions A (X := X) n →ₗ[R]
       (fun x ↦ (PointOpenCover.inter_opens _ _ x).le.trans inf_le_right) n
       (mem_cechCocycleFunctions_cocycleCover A ψ)
     rw [toCechFun_eq A _ (add_mem hφ hψ), toCechFun_eq A _ hφ, toCechFun_eq A _ hψ, ← map_add]
-    rfl
+    exact congrArg _ (Subtype.ext (Submodule.coe_add φ ψ))
   map_smul' r φ := by
     have hφ := mem_cechCocycleFunctions_cocycleCover A φ
     rw [toCechFun_eq A _ (Submodule.smul_mem _ r hφ), toCechFun_eq A _ hφ, RingHom.id_apply,
       ← map_smul]
-    rfl
+    exact congrArg _ (Subtype.ext (Submodule.coe_smul r φ))
+
+/-- `toCechAux` is the Čech class `toCechFun`. -/
+private lemma toCechAux_apply {n : ℕ} (φ : cocycleFunctions A (X := X) n) :
+    toCechAux A n φ = toCechFun A φ :=
+  (rfl)
+
+/-- The Čech class of a cocycle function vanishes when, on some point cover `V` inside its cover
+`cocycleCover`, its coordinate cocycle is a Čech coboundary. -/
+private lemma toCechAux_eq_zero {n p : ℕ} (hp : (ComplexShape.up ℕ).prev n = p)
+    (φ : cocycleFunctions A (X := X) n) {V : PointOpenCover X}
+    (hV : ∀ x, V.opens x ≤ (cocycleCover A φ).opens x)
+    (h : ∃ y, (cechCx A V).d p n y = cechConstantCochain V.opens A n φ) :
+    toCechAux A n φ = 0 := by
+  have hφV := cechCocycleFunctions_mono A hV n (mem_cechCocycleFunctions_cocycleCover A φ)
+  have h0 : coverClass A V n ⟨φ, hφV⟩ = 0 := by
+    rw [coverClass_apply, HomologicalComplex.moduleCatHomologyClass_eq_zero_iff _ _ _ _ hp]
+    exact h
+  rw [toCechAux_apply, toCechFun_eq A φ hφV, cechClass_apply, h0]
+  exact map_zero _
 
 /-- The Čech class of a cocycle function whose Alexander–Spanier class vanishes is zero: the
 function is a coboundary up to a locally zero function, so on a smaller cover its coordinate
@@ -375,13 +370,7 @@ private lemma ker_cocycleClass_le (n : ℕ) :
       rfl
     obtain ⟨V, hV, hφV⟩ := exists_cechConstantCochain_eq_zero_of_isLocallyZero A
       (cochainClass_eq_zero_iff.1 hφ0) (cocycleCover A φ)
-    have hφ' := cechCocycleFunctions_mono A hV 0 (mem_cechCocycleFunctions_cocycleCover A φ)
-    rw [toCechAux, LinearMap.coe_mk, AddHom.coe_mk, toCechFun_eq A φ hφ', cechClass_apply,
-      coverClass_apply,
-      (HomologicalComplex.moduleCatHomologyClass_eq_zero_iff _ _ _ _
-        CochainComplex.prev_nat_zero _).2 ⟨0, ?_⟩]
-    · exact map_zero _
-    · rw [map_zero, LinearMap.comp_apply, Submodule.subtype_apply, hφV]
+    exact toCechAux_eq_zero A CochainComplex.prev_nat_zero φ hV ⟨0, by rw [map_zero, hφV]⟩
   · -- in degree `k + 1`, `φ` is the coboundary of some `ψ` up to a locally zero function
     rw [cocycleClass_apply, HomologicalComplex.moduleCatHomologyClass_eq_zero_iff _ _ _ _
       (CochainComplex.prev_nat_succ k)] at hφ
@@ -391,14 +380,10 @@ private lemma ker_cocycleClass_le (n : ℕ) :
       cochainClass_eq_cochainClass_iff] at hy
     obtain ⟨V, hV, hφV⟩ :=
       exists_cechConstantCochain_eq_zero_of_isLocallyZero A hy (cocycleCover A φ)
-    have hφ' := cechCocycleFunctions_mono A hV (k + 1) (mem_cechCocycleFunctions_cocycleCover A φ)
-    rw [toCechAux, LinearMap.coe_mk, AddHom.coe_mk, toCechFun_eq A φ hφ', cechClass_apply,
-      coverClass_apply,
-      (HomologicalComplex.moduleCatHomologyClass_eq_zero_iff _ _ _ _
-        (CochainComplex.prev_nat_succ k) _).2 ⟨cechConstantCochain V.opens A k ψ, ?_⟩]
-    · exact map_zero _
-    · rw [TauCeti.Topology.cechComplexFunctor_obj_d_cechConstantCochain, LinearMap.comp_apply,
-        Submodule.subtype_apply, ← sub_eq_zero, ← map_sub, hφV]
+    refine toCechAux_eq_zero A (CochainComplex.prev_nat_succ k) φ hV
+      ⟨cechConstantCochain V.opens A k ψ, ?_⟩
+    rw [TauCeti.Topology.cechComplexFunctor_obj_d_cechConstantCochain, ← sub_eq_zero, ← map_sub,
+      hφV]
 
 /-- **The comparison map from Alexander–Spanier to Čech cohomology.** On a paracompact normal
 space `X`, the map `H^n(X; A) ⟶ H^n_Č(X; A_X)` from the Alexander–Spanier cohomology with
@@ -434,7 +419,8 @@ theorem cohomologyToCech_homologyπ {n : ℕ} (φ : (Fin (n + 1) → X) → A)
             ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj
               ).moduleCatCyclesMk (cechConstantCochain W.opens A n φ) (n + 1) (by simp) hW)) := by
   have h := (LinearMap.equivOfSurjective_apply (cocycleClass_surjective A n)
-    (ker_cocycleClass_le A n) (m := ⟨φ, hφ⟩)).trans (toCechFun_eq A ⟨φ, hφ⟩ hW)
+    (ker_cocycleClass_le A n) (m := ⟨φ, LinearMap.mem_ker.2 hφ⟩)).trans
+      (toCechFun_eq A ⟨φ, LinearMap.mem_ker.2 hφ⟩ (LinearMap.mem_ker.2 hW))
   rw [cocycleClass_apply, HomologicalComplex.moduleCatHomologyClass_apply, cechClass_apply,
     coverClass_apply, HomologicalComplex.moduleCatHomologyClass_apply] at h
   exact h
@@ -457,8 +443,7 @@ theorem injective_cohomologyToCech_zero :
   -- hence on some finer cover `k`, and then on the cover `V = k ∩ cocycleCover A φ`
   obtain ⟨k, f, g, hk⟩ := Concrete.colimit_exists_of_rep_eq
     ((TauCeti.CategoryTheory.cechCohomologyDiagram (ModuleCat.{u} R)
-      PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) 0).flip.obj
-        ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj)
+      PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) 0).flip.obj (constPresheaf A X))
     (i := cocycleCover A φ) (j := cocycleCover A φ)
     (coverClass A (cocycleCover A φ) 0 ⟨φ, hW⟩) 0 (h0.trans (map_zero _).symm)
   let V := k.inter (cocycleCover A φ)
@@ -467,14 +452,12 @@ theorem injective_cohomologyToCech_zero :
   have hV : coverClass A V 0 (Submodule.inclusion (cechCocycleFunctions_mono A hVW 0) ⟨φ, hW⟩) =
       0 := by
     have hk' := congrArg (((TauCeti.CategoryTheory.cechCohomologyDiagram (ModuleCat.{u} R)
-      PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) 0).flip.obj
-        ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj).map
-          (homOfLE (k.le_inter_left (cocycleCover A φ)))).hom hk
+      PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) 0).flip.obj (constPresheaf A X)).map
+        (homOfLE (k.le_inter_left (cocycleCover A φ)))).hom hk
     rw [map_zero, map_zero] at hk'
     rw [← homologyMap_coverClass A hVW, ← TauCeti.CategoryTheory.cechCohomologyDiagram_flip_obj_map
-      PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) 0
-      ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj
-      (f ≫ homOfLE (k.le_inter_left _)) (refinementOfLE hVW), Functor.map_comp]
+      PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) 0 (constPresheaf A X)
+      (f ≫ homOfLE (k.le_inter_left _)) (PointOpenCover.homOfOpensLE hVW), Functor.map_comp]
     exact hk'
   -- in degree `0` a coboundary vanishes, so every coordinate `φ (fun _ ↦ x)` vanishes
   rw [coverClass_apply, HomologicalComplex.moduleCatHomologyClass_eq_zero_iff _ _ _ _
@@ -484,9 +467,7 @@ theorem injective_cohomologyToCech_zero :
   have hφV : cechConstantCochain V.opens A 0 φ.val = 0 := hy.symm.trans (by simp)
   have hφ : φ = 0 := Subtype.ext <| funext fun a ↦
     (TauCeti.Topology.cechConstantCochain_eq_zero_iff _ _).1 hφV a
-      ⟨a 0, (leOfHom (Pi.lift fun j ↦ homOfLE (le_of_eq (congrArg (fun i ↦ V.opens (a i))
-        (Fin.ext (by have := j.isLt; omega)))) : V.opens (a 0) ⟶ ∏ᶜ fun j ↦ V.opens (a j)))
-          (V.mem_opens (a 0))⟩
+      ⟨a 0, (mem_pi_opens_iff V a).2 fun j ↦ Fin.fin_one_eq_zero j ▸ V.mem_opens (a 0)⟩
   rw [hφ, map_zero]
 
 end TauCeti.AlexanderSpanier
