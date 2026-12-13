@@ -10,6 +10,7 @@ public import TauCeti.NumericalAnalysis.ConservationLaws.GridFunction
 import Mathlib.Analysis.Normed.Group.Real
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
+import TauCeti.Algebra.Order.Pi
 
 /-!
 # Contractive and total variation diminishing schemes
@@ -103,9 +104,10 @@ theorem conservativeUpdate_mem_Icc_of_monotoneOn {m M : ℝ}
   · simpa using hmono (fun _ _ ↦ ⟨le_rfl, hm⟩) hpi (fun i ↦ (hv i).1) j
   · simpa using hmono hpi (fun _ _ ↦ ⟨hm, le_rfl⟩) (fun i ↦ (hv i).2) j
 
-/-- **Crandall–Tartar.** A conservative update with locally Lipschitz flux that is monotone on
-the data with values in `[m, M]` is an `ℓ¹` contraction there. -/
-theorem isL1ContractiveOn_of_monotoneOn (hF : LocallyLipschitz F) {m M : ℝ}
+/-- **Crandall–Tartar.** A conservative update monotone on data with values in `[m, M]` is an
+`ℓ¹` contraction there if the flux is locally Lipschitz on the corresponding stencil box. -/
+theorem isL1ContractiveOn_of_monotoneOn {m M : ℝ}
+    (hF : LocallyLipschitzOn (univ.pi fun _ ↦ Icc m M) F)
     (hmono : MonotoneOn (conservativeUpdate p q F μ) (univ.pi fun _ ↦ Icc m M)) :
     IsL1ContractiveOn (conservativeUpdate p q F μ) (Icc m M) := by
   intro v w hv hw
@@ -114,7 +116,7 @@ theorem isL1ContractiveOn_of_monotoneOn (hF : LocallyLipschitz F) {m M : ℝ}
   · exact htop ▸ le_top
   have hs : Summable fun j ↦ |v j - w j| := by
     simpa only [Real.norm_eq_abs] using tsum_eNorm_ne_top_iff_summable_norm.1 htop
-  obtain ⟨K, hK⟩ := hF.locallyLipschitzOn.exists_lipschitzOnWith_of_compact
+  obtain ⟨K, hK⟩ := hF.exists_lipschitzOnWith_of_compact
     (isCompact_univ_pi fun _ ↦ isCompact_Icc)
   have hsup (j : ℤ) : (v ⊔ w) j ∈ Icc m M := ⟨le_sup_of_le_left (hv j).1, sup_le (hv j).2 (hw j).2⟩
   have hinf (j : ℤ) : (v ⊓ w) j ∈ Icc m M := ⟨le_inf (hv j).1 (hw j).1, inf_le_left.trans (hv j).2⟩
@@ -123,13 +125,7 @@ theorem isL1ContractiveOn_of_monotoneOn (hF : LocallyLipschitz F) {m M : ℝ}
   have hsum := hasSum_conservativeUpdate_sub (μ := μ) hK hsup hinf
     (hs.abs.congr fun j ↦ by rw [Real.norm_eq_abs, hdiff])
   simp only [hdiff] at hsum
-  have hpi {u : ℤ → ℝ} (hu : ∀ j, u j ∈ Icc m M) : u ∈ univ.pi fun _ ↦ Icc m M := fun j _ ↦ hu j
-  have hle (j : ℤ) : |S v j - S w j| ≤ S (v ⊔ w) j - S (v ⊓ w) j := by
-    have h₁ := hmono (hpi hv) (hpi hsup) le_sup_left j
-    have h₂ := hmono (hpi hw) (hpi hsup) le_sup_right j
-    have h₃ := hmono (hpi hinf) (hpi hv) inf_le_left j
-    have h₄ := hmono (hpi hinf) (hpi hw) inf_le_right j
-    exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
+  have hle := hmono.abs_apply_sub_le hv hw
   calc ∑' j, ‖S v j - S w j‖ₑ ≤ ∑' j, ENNReal.ofReal (S (v ⊔ w) j - S (v ⊓ w) j) :=
         tsum_le_tsum fun j ↦ by
           rw [Real.eNorm_eq_ofReal_abs]
@@ -161,9 +157,9 @@ theorem isMonotonicityPreservingOn_of_isTVDOn (hF : Continuous F) {I : Set ℝ}
   obtain ⟨A, B, hA, hB⟩ := exists_tendsto_of_gridTV_ne_top htop
   have hS := hT v hv
   have hA' := tendsto_conservativeUpdate (μ := μ)
-    (fun c ↦ tendsto_atBot_add_const_right _ c tendsto_id) hF hA
+    (fun c ↦ tendsto_atBot_add_const_right _ c tendsto_id) hF.continuousAt hA
   have hB' := tendsto_conservativeUpdate (μ := μ)
-    (fun c ↦ tendsto_atTop_add_const_right _ c tendsto_id) hF hB
+    (fun c ↦ tendsto_atTop_add_const_right _ c tendsto_id) hF.continuousAt hB
   refine ⟨fun hmono ↦ monotone_of_gridTV_le hA' hB' ?_, fun hanti ↦ ?_⟩
   · exact hS.trans (gridTV_eq_of_monotone hmono hA hB).le
   · -- apply the monotone case to `-v` and `-S v`, which have the variations of `v` and `S v`

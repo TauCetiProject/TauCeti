@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Module
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -194,14 +195,6 @@ section Conservation
 
 variable {p q : ℕ}
 
-/-- The sup norm of the stencil `v (j - p), …, v (j + q)` is at most the sum of the norms of its
-entries. -/
-private theorem norm_stencil_le {E : Type*} [SeminormedAddCommGroup E] (v : ℤ → E) (j : ℤ) :
-    ‖fun i : Fin (p + q + 1) ↦ v (j - p + i)‖ ≤ ∑ i : Fin (p + q + 1), ‖v (j - p + i)‖ :=
-  (pi_norm_le_iff_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)).2 fun i ↦
-    Finset.single_le_sum (f := fun i : Fin (p + q + 1) ↦ ‖v (j - p + i)‖)
-      (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ i)
-
 -- Keep the analytic estimate and its limiting flux together, so both public conservation
 -- results use the same stencil convergence and injectivity argument.
 private theorem numericalFlux_summable_sub_and_tendsto
@@ -216,7 +209,8 @@ private theorem numericalFlux_summable_sub_and_tendsto
   have hs : Summable s := summable_sum fun i _ ↦
     hv.comp_injective fun _ _ h ↦ by simpa using h
   have hs' : Summable fun j ↦ s (j - 1) := hs.comp_injective (sub_left_injective (b := (1 : ℤ)))
-  have hnorm (j : ℤ) : ‖fun i : Fin (p + q + 1) ↦ v (j - p + i)‖ ≤ s j := norm_stencil_le v j
+  have hnorm (j : ℤ) : ‖fun i : Fin (p + q + 1) ↦ v (j - p + i)‖ ≤ s j :=
+    (PiLp.norm_toLp _).symm.le.trans (PiLp.norm_le_sum_norm _)
   have hW : Tendsto (fun j : ℤ ↦ fun i : Fin (p + q + 1) ↦ v (j - p + i))
       cofinite (𝓝 0) :=
     tendsto_pi_nhds.2 fun _ ↦
@@ -295,7 +289,8 @@ theorem hasSum_conservativeUpdate_sub {F : (Fin (p + q + 1) → ℝ) → ℝ} {�
     simp only [g, t, numericalFlux_def]
     have h := hF.norm_sub_le (x := fun i ↦ v (j - p + i)) (y := fun i ↦ w (j - p + i))
       (fun i _ ↦ hv _) (fun i _ ↦ hw _)
-    exact h.trans (mul_le_mul_of_nonneg_left (norm_stencil_le (v - w) j) K.coe_nonneg)
+    refine h.trans (mul_le_mul_of_nonneg_left ?_ K.coe_nonneg)
+    exact (PiLp.norm_toLp _).symm.le.trans (PiLp.norm_le_sum_norm _)
   have hlim := hg.tendsto_cofinite_zero
   rw [Int.cofinite_eq, tendsto_sup] at hlim
   have hd := (hg.sub (hg.comp_injective (sub_left_injective (b := (1 : ℤ))))).hasSum_int_sub_sub_one
@@ -307,18 +302,17 @@ theorem hasSum_conservativeUpdate_sub {F : (Fin (p + q + 1) → ℝ) → ℝ} {�
   simp only [conservativeUpdate_def, g]
   ring
 
-/-- For a continuous real flux, the conservative update has the limits of the data along every
-filter `l` on `ℤ` that is invariant under translation, in particular at `±∞`. -/
+/-- If the flux is continuous at the constant state `B`, the conservative update preserves the
+limit `B` along any translation-invariant filter on `ℤ`, in particular at `±∞`. -/
 theorem tendsto_conservativeUpdate {F : (Fin (p + q + 1) → ℝ) → ℝ} {μ : ℝ} {l : Filter ℤ}
-    (hl : ∀ c : ℤ, Tendsto (· + c) l l) (hF : Continuous F) {v : ℤ → ℝ} {B : ℝ}
-    (hv : Tendsto v l (𝓝 B)) : Tendsto (conservativeUpdate p q F μ v) l (𝓝 B) := by
+    (hl : ∀ c : ℤ, Tendsto (· + c) l l) {B : ℝ} (hF : ContinuousAt F fun _ ↦ B)
+    {v : ℤ → ℝ} (hv : Tendsto v l (𝓝 B)) : Tendsto (conservativeUpdate p q F μ v) l (𝓝 B) := by
   have hst (c : ℤ) : Tendsto (fun j ↦ fun i : Fin (p + q + 1) ↦ v (j + c - p + i)) l
       (𝓝 fun _ ↦ B) :=
     tendsto_pi_nhds.2 fun i ↦ ((hv.comp (hl (c - p + i))).congr fun j ↦ by
       simp only [Function.comp_apply]
       ring_nf)
-  have h := hv.sub ((((hF.tendsto _).comp (hst 0)).sub ((hF.tendsto _).comp (hst (-1)))).const_mul
-    μ)
+  have h := hv.sub (((hF.tendsto.comp (hst 0)).sub (hF.tendsto.comp (hst (-1)))).const_mul μ)
   rw [sub_self, mul_zero, sub_zero] at h
   refine h.congr fun j ↦ ?_
   simp only [conservativeUpdate_def, numericalFlux_def, Function.comp_apply, add_zero,
