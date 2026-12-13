@@ -88,7 +88,7 @@ theorem hasDerivAt_deriv_gaussPotential (hd : d ≠ 2) (hr : r ≠ 0) :
   filter_upwards [eventually_ne_nhds hr] with s hs
   exact (hasDerivAt_gaussPotential hd hs).deriv
 
-variable {m ℓ : ℝ} in
+variable {m ℓ : ℝ}
 
 /-- A circular orbit of radius `r` is an equilibrium of the radial motion exactly when
 `ℓ² = m k r^{4-d}`. -/
