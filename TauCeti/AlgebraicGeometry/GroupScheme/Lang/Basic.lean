@@ -176,8 +176,6 @@ instance mono_langKernelι : Mono (langKernelι k a ha G) :=
 
 /-- The kernel of the Lang map is commutative. -/
 instance isCommMonObj_langKernel : IsCommMonObj (langKernel k a ha G).X :=
-  -- the group object underlying `G` in `Grp (Over S)` has the same carrier `G.X`
-  have : IsCommMonObj ((CommGrp.forget₂Grp _).obj G).X := inferInstanceAs (IsCommMonObj G.X)
   isCommMonObj_kernel _
 
 /-- **The kernel of the Lang map is the fibre of the Lang map over the unit section.** -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.FlatBoundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
+public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.PDE.DirichletProblem
@@ -130,10 +131,18 @@ derivatives enter the rest of the argument, which is why a `C^{1,1}` boundary su
   `u ∈ H^{m+3}(Ω)`. The global `H^{m+2}` estimate follows from regularity by the closed graph
   theorem (`TauCeti.Wkp.exists_norm_le_of_forall_exists_value_ae_eq`), which bounds
   `‖u‖_{H^{m+2}}` by `‖u‖_{H¹} + ‖F‖_{W^{m,2}}`, and Gårding's inequality removes the gradient of
-  `u`. Its constant depends on the coefficients themselves, not only on bounds for them.
+  `u`. Its constant depends on the coefficients themselves, not only on bounds for them. For the
+principal equation `-∂ᵢ(aⁱʲ ∂ⱼu) = F`, the estimate with a constant depending only on `λ`, `Λ`
+and bounds on the derivatives of `a` is in
+`TauCeti.Analysis.PDE.Regularity.CurvedBoundary.HigherOrderEstimate`, built on the two chart steps
+below.
 
 ## Main declarations
 
+* `TauCeti.PDE.exists_ball_and_isChangeOfVariables_inf_ball`: a straightening chart cut down to a
+  ball about a point of the closed flat side.
+* `TauCeti.PDE.exists_value_eq_value_restrictL_of_push`: a bounded operator carrying `W^{k,2}`
+  regularity on the flat side of a chart back to a neighbourhood of a boundary point.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_locallyLipschitz_fderiv_graph`:
   local `H²` regularity near a `C^{1,1}` boundary portion on which the solution vanishes.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph`: `H²`
@@ -193,7 +202,7 @@ operator from `W^{k,2}` to `W^{k,2}` on every open set lying in a compact subset
 mapping `Ω ∩ O` back into `Ω'`. On the open neighbourhood `V = U ∩ Ψ⁻¹ B(y₀, r / 2)` of `Φ y₀`
 there is a bounded operator `T` from `W^{k,2}(Ω' ∩ B(y₀, r / 2))` to `W^{k,2}(Ω ∩ V)` such that
 whenever `w''` has the value `u ∘ Φ`, `T w''` has the value of `u`. -/
-private theorem exists_value_eq_value_restrictL_of_push {k : ℕ}
+theorem exists_value_eq_value_restrictL_of_push {k : ℕ}
     {U' U O Ω' : Opens (EuclideanSpace ℝ ι)} {Φ Ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
     {L : ℝ} (hΦ : Wkp.IsChangeOfVariables 1 U' U Φ L 1)
     (hΨ : Wkp.IsChangeOfVariables 1 U U' Ψ L 1)
@@ -251,7 +260,7 @@ part of `U'` in an open set `H` onto `Ω ∩ U`. Let `y₀ ∈ U'` lie in the cl
 `Φ y₀ ∈ W`. Then there is a closed ball `closedBall y₀ r ⊆ U' ∩ Φ⁻¹ W` whose open ball meets `H`,
 and on `O = U ∩ Ψ⁻¹ B(y₀, r) ⊆ W`, into which `Φ` maps `B(y₀, r)`, the maps `Φ` and `Ψ` restrict to
 mutually inverse changes of variables between `H ∩ B(y₀, r)` and `Ω ∩ O`. -/
-private theorem exists_ball_and_isChangeOfVariables_inf_ball
+theorem exists_ball_and_isChangeOfVariables_inf_ball
     {U' U H : Opens (EuclideanSpace ℝ ι)} {Φ Ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {L : ℝ}
     (hΦ : Wkp.IsChangeOfVariables 1 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 1 U U' Ψ L 1)
     (hΨΦ : ∀ x, Ψ (Φ x) = x) (hΦΨ : ∀ y, Φ (Ψ y) = y) (hΦc : Continuous Φ)
@@ -438,13 +447,12 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_locallyLipschitz_f
   have hγ1 : ContDiff ℝ 1 γ := contDiff_one_iff_fderiv.2 ⟨hγ, hDγ.continuous⟩
   obtain ⟨U', U, L, ν, c₀, hΦ, hΨ, hν, himage, hx₀U', hx₀H, hΦx₀⟩ :=
     exists_isChangeOfVariables_halfSpace_of_contDiff_graph le_rfl hh₀ hr₀ hγ0 hγ1 hgraph
+  -- `Φ = e⁻¹ ∘ G⁻¹ ∘ e` is a homeomorphism with inverse `Ψ`.
+  let χ := (e.toHomeomorph.trans (graphFlattening γ hγ.continuous).symm).trans e.symm.toHomeomorph
   have h := exists_lowerOrder_eq_restrictL_of_isChangeOfVariables hΦ hΨ
     (locallyLipschitz_fderiv_graphFlattening_conj hγ hDγ).locallyLipschitzOn
-    (fun x => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (fun y => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (e.symm.continuous.comp ((graphFlattening γ hγ.continuous).symm.continuous.comp e.continuous))
-    (e.symm.continuous.comp ((graphFlattening γ hγ.continuous).continuous.comp e.continuous)) hν
-    himage hx₀U' hx₀H (by rwa [hΦx₀]) ha hK hb hc hu hu0
+    χ.symm_apply_apply χ.apply_symm_apply χ.continuous χ.symm.continuous hν himage hx₀U' hx₀H
+    (by rwa [hΦx₀]) ha hK hb hc hu hu0
   rwa [hΦx₀] at h
 
 /-- **The flat side of a straightening chart, uniformly in the coefficient.** Let `Φ` and `Ψ` be
@@ -626,14 +634,13 @@ theorem exists_lowerOrder_eq_restrictL_and_norm_le_of_locallyLipschitz_fderiv_gr
   have hγ1 : ContDiff ℝ 1 γ := contDiff_one_iff_fderiv.2 ⟨hγ, hDγ.continuous⟩
   obtain ⟨U', U, L, ν, c₀, hΦ, hΨ, hν, himage, hx₀U', hx₀H, hΦx₀⟩ :=
     exists_isChangeOfVariables_halfSpace_of_contDiff_graph le_rfl hh₀ hr₀ hγ0 hγ1 hgraph
+  -- `Φ = e⁻¹ ∘ G⁻¹ ∘ e` is a homeomorphism with inverse `Ψ`.
+  let χ := (e.toHomeomorph.trans (graphFlattening γ hγ.continuous).symm).trans e.symm.toHomeomorph
   have h := exists_lowerOrder_eq_restrictL_and_norm_le_of_isChangeOfVariables (mu := mu) (W := W)
     hΦ hΨ
     (locallyLipschitz_fderiv_graphFlattening_conj hγ hDγ).locallyLipschitzOn
-    (fun x => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (fun y => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (e.symm.continuous.comp ((graphFlattening γ hγ.continuous).symm.continuous.comp e.continuous))
-    (e.symm.continuous.comp ((graphFlattening γ hγ.continuous).continuous.comp e.continuous)) hν
-    himage hx₀U' hx₀H (by rwa [hΦx₀]) lam Lam K
+    χ.symm_apply_apply χ.apply_symm_apply χ.continuous χ.symm.continuous hν himage hx₀U' hx₀H
+    (by rwa [hΦx₀]) lam Lam K
   rwa [hΦx₀] at h
 
 end Local
@@ -643,7 +650,7 @@ end Local
 /-- The arithmetic step of the global estimates: a bound `X ≤ C (U + A)` by the `H¹` norm `U` of a
 solution and the norm `A` of its forcing, together with Gårding's bound `U ≤ 2 / λ (A + κ B)` by its
 `L²` norm `B`, gives the bound `X ≤ C (1 + 2 / λ + 2 κ / λ) (B + A)`. -/
-private theorem le_mul_add_of_le_mul_add_of_le_div_mul {X U A B C lam κ : ℝ} (hC : 0 ≤ C)
+theorem le_mul_add_of_le_mul_add_of_le_div_mul {X U A B C lam κ : ℝ} (hC : 0 ≤ C)
     (hlam : 0 < lam) (hκ : 0 ≤ κ) (hA : 0 ≤ A) (hB : 0 ≤ B) (hX : X ≤ C * (U + A))
     (hU : U ≤ 2 / lam * (A + κ * B)) : X ≤ C * (1 + 2 / lam + 2 * κ / lam) * (B + A) :=
   calc X ≤ C * (2 / lam * (A + κ * B) + A) := hX.trans (by gcongr)
@@ -771,25 +778,20 @@ private theorem exists_lowerOrder_eq_and_norm_le_of_locallyLipschitz_fderiv_grap
         (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
           ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
         ∃ w : Wkp mu Omega 2 2, Wkp.lowerOrder 1 w = u ∧ ‖w‖ ≤ C * (‖f‖ + ‖u‖) := by
-  choose V hxV C hC hest using fun x (hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ ι))) =>
+  choose V hxV C _ hest using fun x (hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ ι))) =>
     exists_lowerOrder_eq_restrictL_and_norm_le_of_mem_closure (mu := mu) hbdry hx lam Lam K
-  -- Finitely many of the neighbourhoods cover the compact set `closure Ω`.
-  obtain ⟨t, ht⟩ := hΩ.isCompact_closure.elim_nhds_subcover' (fun x hx => (V x hx : Set _))
-    fun x hx => (V x hx).isOpen.mem_nhds (hxV x hx)
-  have hcov : Omega ≤ ⨆ i : t, Omega ⊓ V i.val.val i.val.property := fun y hy => by
-    obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (ht (subset_closure hy))
-    exact Opens.mem_iSup.2 ⟨⟨x, hxt⟩, Opens.mem_inf.2 ⟨hy, hyx⟩⟩
-  refine ⟨∑ i : t, C i.val.val i.val.property, Finset.sum_nonneg fun i _ => hC _ _,
-    fun {a} ha hK {f u} hu0 hu => ?_⟩
-  -- The local pieces, glued along the finite cover.
-  choose w hwl hwn using fun i : t => hest _ i.val.property ha hK hu0 hu
-  obtain ⟨v, hv, hvn⟩ := Wkp.exists_lowerOrder_eq_restrictL_of_forall_lowerOrder_eq_restrictL
-    le_rfl (fun _ => inf_le_left) hcov (k := 1) u w fun i => by
-      rw [Wkp.restrictL_one]
-      exact hwl i
-  refine ⟨v, hv.trans (Wkp.restrictL_self 1 u), hvn.trans ?_⟩
-  rw [Finset.sum_mul]
-  exact Finset.sum_le_sum fun i _ => hwn i
+  -- The local pieces glue along a finite subcover of the compact set `closure Ω`.
+  obtain ⟨C', hC'⟩ := Wkp.exists_forall_exists_value_ae_eq_and_norm_le_of_isCompact (mu := mu)
+    (p := 2) hΩ.isCompact_closure subset_closure 2 hxV C
+  refine ⟨max C' 0, le_max_right _ _, fun {a} ha hK {f u} hu0 hu => ?_⟩
+  obtain ⟨v, hv, hvn⟩ := hC' (W1p.value u) (‖f‖ + ‖u‖) fun x hx => by
+    obtain ⟨w, hwl, hwn⟩ := hest x hx ha hK hu0 hu
+    refine ⟨w, ?_, hwn⟩
+    rw [← Wkp.value_lowerOrder_one, hwl]
+    exact W1p.value_restrictL_ae inf_le_left u
+  refine ⟨v, W1p.ext_value ?_, hvn.trans (by gcongr; exact le_max_left _ _)⟩
+  rw [Wkp.value_lowerOrder_one]
+  exact Lp.ext hv
 
 /-- **The global `H²` estimate up to a `C^{1,1}` boundary, in terms of the `H¹` norm.** Let `Ω` be
 a bounded open set with `C^{1,1}` boundary, described as in
@@ -1048,12 +1050,11 @@ theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_of_contDiff_graph (m
   obtain ⟨U', U, L, ν, c₀, hΦ, hΨ, hν, himage, hx₀U', hx₀H, hΦx₀⟩ :=
     exists_isChangeOfVariables_halfSpace_of_contDiff_graph (by omega) hh₀ hr₀ hγ0
       (by exact_mod_cast hγ : ContDiff ℝ (m + 2 : ℕ) γ) hgraph
+  -- `Φ = e⁻¹ ∘ G⁻¹ ∘ e` is a homeomorphism with inverse `Ψ`.
+  let χ := (e.toHomeomorph.trans (graphFlattening γ hγ.continuous).symm).trans e.symm.toHomeomorph
   have h := exists_value_eq_value_restrictL_of_isChangeOfVariables m hΦ hΨ
-    (fun x => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (fun y => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (e.symm.continuous.comp ((graphFlattening γ _).symm.continuous.comp e.continuous))
-    (e.symm.continuous.comp ((graphFlattening γ _).continuous.comp e.continuous)) hν himage
-    hx₀U' hx₀H (by rwa [hΦx₀]) ha hdiff hu hu0
+    χ.symm_apply_apply χ.apply_symm_apply χ.continuous χ.symm.continuous hν himage hx₀U' hx₀H
+    (by rwa [hΦx₀]) ha hdiff hu hu0
   rwa [hΦx₀] at h
 
 /-- `H^{m+2}` regularity up to a `C^{m+2}` boundary for the principal equation `-∂ᵢ(aⁱʲ ∂ⱼu) = F`,

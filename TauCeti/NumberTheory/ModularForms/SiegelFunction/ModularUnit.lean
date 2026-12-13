@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Invariant
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Basic
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Asymptotics
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Congruence
 import TauCeti.Algebra.BigOperators.ZPow
@@ -417,7 +418,7 @@ open Classical in
 def siegelMeromorphicFunction (N : ℕ) [NeZero N] (s : Finset ι) (a : ι → Fin 2 → ℤ)
     (m : ι → ℤ) : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient :=
   if h : IsSiegelUnitData N s a m then
-    meromorphicFunctionOfGammaInvariant
+    (Gamma N).meromorphicFunctionOfInvariant
       (fun τ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i)
       (mdifferentiable_prod_siegelFunction h.not_dvd)
       (fun _ hγ τ ↦ prod_siegelFunction_div_zpow_smul_of_mem_Gamma s a m h.dvd_sum_sq₀
@@ -433,7 +434,7 @@ theorem siegelMeromorphicFunction_ofQuotient_mk (h : IsSiegelUnitData N s a m) (
     siegelMeromorphicFunction N s a m (ofQuotient (Quotient.mk _ τ)) =
       (∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i : ℂ) := by
   rw [siegelMeromorphicFunction, dite_eq_left_of_eq_true (eq_true h),
-    meromorphicFunctionOfGammaInvariant_ofQuotient_mk]
+    Subgroup.meromorphicFunctionOfInvariant_ofQuotient_mk]
 
 /-- The finite part of the Siegel modular unit at the orbit of `τ` is
 `∏ g_{aᵢ/N}(τ)^{mᵢ}`. -/

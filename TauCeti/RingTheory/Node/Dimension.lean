@@ -52,10 +52,11 @@ primality hypothesis holds for instance for `a = πⁿ` with `π ∈ 𝔪_R` and
 (`TauCeti.isPrime_map_quotient_X_mul_X_sub_C_pow_iff`). -/
 theorem ringKrullDim_localization_quotient_X_mul_X_sub_C (a : R)
     [(((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-      (NodeAlgebra.mk a)).IsPrime] :
+      (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)).IsPrime] :
     ringKrullDim (Localization.AtPrime
       (((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-        (NodeAlgebra.mk a))) = ringKrullDim R + 1 := by
+        (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a))) =
+      ringKrullDim R + 1 := by
   let 𝔪 := (maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)
   let B := Localization.AtPrime 𝔪
   let f := algebraMap (MvPolynomial (Fin 2) R) B (X 0 * X 1 - C a)
@@ -81,10 +82,10 @@ variable [IsDomain R] [IsDiscreteValuationRing R]
 and both coordinates has Krull dimension two. -/
 theorem ringKrullDim_localization_quotient_X_mul_X_sub_C_of_isDiscreteValuationRing (a : R)
     [(((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-      (NodeAlgebra.mk a)).IsPrime] :
+      (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)).IsPrime] :
     ringKrullDim (Localization.AtPrime
       (((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-        (NodeAlgebra.mk a))) = 2 := by
+        (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a))) = 2 := by
   rw [ringKrullDim_localization_quotient_X_mul_X_sub_C a,
     IsDiscreteValuationRing.ringKrullDim_eq_one]
   norm_num
