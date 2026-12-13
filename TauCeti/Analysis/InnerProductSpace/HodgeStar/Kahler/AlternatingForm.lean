@@ -127,8 +127,11 @@ private theorem coe_formLefschetzPow (j k : ℕ) :
       alternatingFormEquiv V (k + 2 * j) ∘ J.lefschetzPow j k ∘ (alternatingFormEquiv V k).symm :=
   funext fun _ ↦ LinearEquiv.arrowCongr_apply _ _ _ _
 
-/-- The form of `ωʲ ∈ ⋀²ʲ V` is the wedge power `ωʲ` of the Kähler form. -/
-private theorem alternatingFormEquiv_kahlerFormPow (j : ℕ) :
+/-- The form of the power `ωʲ ∈ ⋀²ʲ V` of the Kähler two-vector
+(`TauCeti.AlmostComplexStructure.kahlerFormPow`) is the wedge power `ωʲ` of the Kähler two-form,
+the power from which the normalized Kähler power
+`TauCeti.AlmostComplexStructure.kahlerPowerForm` is built. -/
+theorem alternatingFormEquiv_kahlerFormPow (j : ℕ) :
     alternatingFormEquiv V (2 * j) (J.kahlerFormPow j) =
       (alternatingFormEquiv V 2 J.kahlerForm).wedgePow j := by
   induction j with
