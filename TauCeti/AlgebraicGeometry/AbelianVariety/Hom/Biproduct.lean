@@ -82,13 +82,12 @@ projections of the product. -/
 @[simp] lemma piBicone_ι (j : J) :
     (piBicone R f).ι j = (homLinearEquiv _ _).symm (CoefficientHom.ofHom R (piι f j)) := (rfl)
 
-/-- With coefficients, a finite product of abelian varieties is a biproduct of its factors.
-
-The proof unfolds `AbelianVariety.WithCoefficients.piBicone` by definitional equality: its
-projections and inclusions are the images of the native ones, whose composites and identity are
-computed by `AbelianVariety.WithCoefficients.homLinearEquiv_symm_ofHom_comp` and
-`AbelianVariety.WithCoefficients.homLinearEquiv_symm_ofHom_id`. -/
+/-- With coefficients, a finite product of abelian varieties is a biproduct of its factors:
+the composites of the projections with the inclusions sum to the identity of the product. -/
 def isBilimitPiBicone : (piBicone R f).IsBilimit :=
+  -- `piBicone` unfolds by definitional equality: its projections and inclusions are the images
+  -- of the native ones, whose composites and identity are computed by
+  -- `homLinearEquiv_symm_ofHom_comp` and `homLinearEquiv_symm_ofHom_id`.
   isBilimitOfTotal _ <|
     (Finset.sum_congr rfl fun _ _ ↦ homLinearEquiv_symm_ofHom_comp _ _).trans <|
       (map_sum (homLinearEquiv _ _).symm _ _).symm.trans <| by
@@ -153,11 +152,10 @@ the second projection of the product. -/
       (homLinearEquiv _ _).symm (CoefficientHom.ofHom R (lift 1 (𝟙 B))) :=
   (rfl)
 
-/-- With coefficients, the product of two abelian varieties is a biproduct.
-
-As for `AbelianVariety.WithCoefficients.isBilimitPiBicone`, the proof unfolds
-`AbelianVariety.WithCoefficients.prodBinaryBicone` by definitional equality. -/
+/-- With coefficients, the product of two abelian varieties is a biproduct: the composites
+`fst ≫ inl` and `snd ≫ inr` sum to the identity of the product. -/
 def isBilimitProdBinaryBicone : (prodBinaryBicone R A B).IsBilimit :=
+  -- As for `isBilimitPiBicone`, `prodBinaryBicone` unfolds by definitional equality.
   isBinaryBilimitOfTotal _ <|
     (congrArg₂ (· + ·) (homLinearEquiv_symm_ofHom_comp _ _)
       (homLinearEquiv_symm_ofHom_comp _ _)).trans <|
