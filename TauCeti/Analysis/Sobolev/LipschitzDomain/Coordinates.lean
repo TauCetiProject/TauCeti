@@ -21,9 +21,10 @@ function `γ` such that, for every `z` whose translate `L (z - x)` lies in the c
 
 On `ℝⁿ⁺¹` the vertical direction of the classical definition is the last coordinate and the
 graph is a function of the first `n` coordinates. Composing with the isometry
-`EuclideanSpace.lastInitEquiv` that splits off the last coordinate turns the coordinate form into
-exactly this statement, with `L` a linear isometry of `ℝⁿ⁺¹` itself. So `Set.IsLipschitzDomain`,
-modelled on `ℝⁿ`, is the classical notion of a Lipschitz domain in `ℝⁿ⁺¹`.
+`EuclideanSpace.snocLinearIsometryEquiv`, which appends the last coordinate, turns the coordinate
+form into exactly this statement, with `L` a linear isometry of `ℝⁿ⁺¹` itself. So
+`Set.IsLipschitzDomain`, modelled on `ℝⁿ`, is the classical notion of a Lipschitz domain in
+`ℝⁿ⁺¹`.
 
 ## Main declarations
 
@@ -101,15 +102,18 @@ theorem isLipschitzDomain_euclideanSpace_iff {n : ℕ} {Ω : Set (EuclideanSpace
   refine forall₂_congr fun x _ => ⟨fun ⟨L, r, h, K, γ, hr, hh, hγ, hmem⟩ => ?_,
     fun ⟨e, r, h, K, γ, hr, hh, hγ, hmem⟩ => ?_⟩
   · -- Undo the splitting of the last coordinate on the model space.
-    refine ⟨L.trans (EuclideanSpace.lastInitEquiv n).symm, r, h, K, γ, hr, hh, hγ, fun z => ?_⟩
+    refine ⟨L.trans (EuclideanSpace.snocLinearIsometryEquiv n), r, h, K, γ, hr, hh, hγ,
+      fun z => ?_⟩
     have hsnd : (WithLp.toLp 2 fun i : Fin n =>
-        (EuclideanSpace.lastInitEquiv n).symm (L (z - x)) i.castSucc) = (L (z - x)).snd := by
+        EuclideanSpace.snocLinearIsometryEquiv n (L (z - x)) i.castSucc) = (L (z - x)).snd := by
       ext i
-      simp only [EuclideanSpace.lastInitEquiv_symm_apply_castSucc]
+      simp only [EuclideanSpace.snocLinearIsometryEquiv_apply_castSucc]
     simpa only [LinearIsometryEquiv.trans_apply, hsnd,
-      EuclideanSpace.lastInitEquiv_symm_apply_last] using hmem z
-  · refine ⟨e.trans (EuclideanSpace.lastInitEquiv n), r, h, K, γ, hr, hh, hγ, fun z => ?_⟩
-    simpa only [LinearIsometryEquiv.trans_apply, EuclideanSpace.lastInitEquiv_apply_fst,
-      EuclideanSpace.lastInitEquiv_apply_snd] using hmem z
+      EuclideanSpace.snocLinearIsometryEquiv_apply_last] using hmem z
+  · refine ⟨e.trans (EuclideanSpace.snocLinearIsometryEquiv n).symm, r, h, K, γ, hr, hh, hγ,
+      fun z => ?_⟩
+    simpa only [LinearIsometryEquiv.trans_apply,
+      EuclideanSpace.snocLinearIsometryEquiv_symm_apply_fst,
+      EuclideanSpace.snocLinearIsometryEquiv_symm_apply_snd] using hmem z
 
 end Set
