@@ -28,8 +28,8 @@ derivative is needed.
 A monotone function needs no differentiability hypothesis at all once it maps null sets to null
 sets: then `∫_{range f} g = ∫ f' · g ∘ f` for every `g : ℝ → [0, ∞]`
 (`MeasureTheory.setLIntegral_range_eq_lintegral_deriv_mul_of_monotone`), since `f` is
-differentiable almost everywhere and maps the null set where it is not to a null set. Lipschitz
-surjections satisfy this, with `∫ g = ∫ f' · g ∘ f`
+differentiable almost everywhere and maps the null set where it is not to a null set. Monotone
+Lipschitz surjections satisfy this, with `∫ g = ∫ f' · g ∘ f`
 (`MeasureTheory.lintegral_eq_lintegral_deriv_mul_of_monotone`).
 
 If moreover `f` runs on `[t₁, t₂]` from one of `a`, `b` to the other while staying strictly

@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
-import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 
 /-!
 # Lebesgue integrals of the derivative of a monotone function
@@ -69,10 +67,9 @@ theorem Monotone.lintegral_exp_mul_deriv_le (hf : Monotone f) (hc : ∀ u, c ≤
   have hg : Measurable g := by fun_prop
   -- `e ^ (-η u) = ∫_u^∞ η e ^ (-η v) dv`
   have hexp (u : ℝ) : ENNReal.ofReal (Real.exp (-η * u)) = ∫⁻ v in Ioi u, g v := by
-    rw [← ofReal_integral_eq_lintegral_ofReal
-      ((integrableOn_exp_mul_Ioi (neg_lt_zero.2 hη) u).const_mul η)
-      (Eventually.of_forall fun v ↦ by positivity), integral_const_mul,
-      integral_exp_mul_Ioi (neg_lt_zero.2 hη)]
+    simp only [g, ENNReal.ofReal_mul hη.le]
+    rw [lintegral_const_mul _ (by fun_prop), TauCeti.lintegral_Ioi_ofReal_exp_mul
+      (neg_lt_zero.2 hη) u, ← ENNReal.ofReal_mul hη.le]
     congr 1
     field_simp
   -- exchange the order of integration in `∫∫_{u < v} f'(u) g(v) dv du`

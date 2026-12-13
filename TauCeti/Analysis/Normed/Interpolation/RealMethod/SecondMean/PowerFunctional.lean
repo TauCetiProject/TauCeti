@@ -85,8 +85,7 @@ variable {C : CompatibleCouple 𝕜 X₀ X₁ V} {a b s t : ℝ} {x : C.SumSpace
 
 private instance (x : C.SumSpace) :
     Nonempty {d : X₀ × X₁ // C.fstToSum d.1 + C.sndToSum d.2 = x} :=
-  let ⟨x₀, x₁, h⟩ := C.exists_fstToSum_add_sndToSum_eq x
-  ⟨⟨(x₀, x₁), h⟩⟩
+  nonempty_decomposition x
 
 private theorem bddBelow_powerK (ht : 0 ≤ t) :
     BddBelow (range fun d : {d : X₀ × X₁ // C.fstToSum d.1 + C.sndToSum d.2 = x} ↦
@@ -265,8 +264,8 @@ private theorem lintegral_kFunctional_rpow_le [T1Space V] (hx : x ≠ 0) {θ P�
           ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity)
             (by positivity)]
         congr 1
+        simp only [F] at hF ⊢
         field_simp
-        rfl
     _ ≤ ENNReal.ofReal (2 ^ P * P₁⁻¹) *
           (∫⁻ u, ENNReal.ofReal (Real.exp (-(θ * P / P₁) * u) * F u)) +
             ENNReal.ofReal (2 ^ P * (P₀⁻¹ - P₁⁻¹)) * (ENNReal.ofReal (θ * P / P₁) *
@@ -413,7 +412,7 @@ theorem IsMeanRepresentation.kMethodENorm_rpow_le (hu : C.IsMeanRepresentation u
     C.kMethodENorm θ p x ^ p.toReal ≤
       2 ^ p.toReal * ((ENNReal.ofReal θ⁻¹ * C.meanENormFst θ p₀ u) ^ p₀.toReal +
         (ENNReal.ofReal (1 - θ)⁻¹ * C.meanENormSnd θ p₁ u) ^ p₁.toReal) := by
-  have hP : 1 ≤ p.toReal := one_le_toReal_of_inv_eq hp₀ hle hp₁ hθ hp
+  have hP : 1 ≤ p.toReal := one_le_toReal_of_inv_eq hp₀ (hp₀.trans hle) (.inr hp₁) hθ hp
   have hp0 : p ≠ 0 := (ENNReal.toReal_pos_iff.1 (zero_lt_one.trans_le hP)).1.ne'
   have hp_top : p ≠ ∞ := (ENNReal.toReal_pos_iff.1 (zero_lt_one.trans_le hP)).2.ne
   have hp₀_top : p₀ ≠ ∞ := ne_top_of_le_ne_top hp₁ hle
@@ -465,7 +464,7 @@ private theorem IsMeanRepresentation.kMethodENorm_le_four (hu : C.IsMeanRepresen
     (h₀ : ENNReal.ofReal θ⁻¹ * C.meanENormFst θ p₀ u ≤ 1)
     (h₁ : ENNReal.ofReal (1 - θ)⁻¹ * C.meanENormSnd θ p₁ u ≤ 1) :
     C.kMethodENorm θ p x ≤ 4 := by
-  have hP : 1 ≤ p.toReal := one_le_toReal_of_inv_eq hp₀ hle hp₁ hθ hp
+  have hP : 1 ≤ p.toReal := one_le_toReal_of_inv_eq hp₀ (hp₀.trans hle) (.inr hp₁) hθ hp
   have hP0 : 0 < p.toReal := zero_lt_one.trans_le hP
   -- `K ^ p ≤ 2 ^ p · 2`, so `K ≤ 2 · 2 ^ (1 / p) ≤ 4`
   have h2 : C.kMethodENorm θ p x ^ p.toReal ≤ 2 ^ p.toReal * 2 := by

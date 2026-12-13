@@ -36,15 +36,6 @@ namespace Monotone
 
 variable {F : ℝ → ℝ} {a δ : ℝ}
 
-/-- If `F(u') ≤ e ^ (u' - u) F(u)` for `u ≤ u'`, then `log F(u') ≤ log F(u) + (u' - u)`. -/
-private theorem log_le_log_add_sub (hFpos : ∀ u, 0 < F u)
-    (hFle : ∀ u u', u ≤ u' → F u' ≤ Real.exp (u' - u) * F u) {u u' : ℝ} (h : u ≤ u') :
-    Real.log (F u') ≤ Real.log (F u) + (u' - u) :=
-  calc Real.log (F u') ≤ Real.log (Real.exp (u' - u) * F u) :=
-        Real.log_le_log (hFpos u') (hFle u u' h)
-    _ = Real.log (F u) + (u' - u) := by
-        rw [Real.log_mul (Real.exp_pos _).ne' (hFpos u).ne', Real.log_exp, add_comm]
-
 /-- For a positive monotone `F` and `a, δ ≥ 0`, the map `u ↦ a u + δ log F(u)` is monotone. -/
 theorem mul_add_mul_log (hF : Monotone F) (hFpos : ∀ u, 0 < F u) (ha : 0 ≤ a) (hδ : 0 ≤ δ) :
     Monotone fun u ↦ a * u + δ * Real.log (F u) := fun u u' h ↦ by
@@ -64,7 +55,10 @@ theorem lipschitzWith_mul_add_mul_log (hF : Monotone F) (hFpos : ∀ u, 0 < F u)
     exact this u' u (le_of_not_ge h)
   rw [abs_of_nonneg (sub_nonneg.2 (hF.mul_add_mul_log hFpos ha hδ h)),
     abs_of_nonneg (sub_nonneg.2 h)]
-  nlinarith [mul_le_mul_of_nonneg_left (log_le_log_add_sub hFpos hFle h) hδ]
+  -- `log F(u) ≤ log F(u') + (u - u')`, the logarithmic form of the growth bound
+  have hlog : Real.log (F u) ≤ Real.log (F u') + (u - u') := (Real.log_le_iff_le_exp (hFpos u)).2
+    (by rw [Real.exp_add, Real.exp_log (hFpos u'), mul_comm]; exact hFle u' u h)
+  nlinarith [mul_le_mul_of_nonneg_left hlog hδ]
 
 /-- For a positive monotone `F` with `F(u') ≤ e ^ (u' - u) F(u)` for `u ≤ u'`, `a > 0` and
 `δ ≥ 0`, the map `u ↦ a u + δ log F(u)` is onto. -/
