@@ -119,6 +119,7 @@ theorem seminormalCharacter_mul_seminormalCentralIdempotent (μ ν : n.Partition
 
 open Classical in
 /-- The value of a seminormal character on a central shape idempotent. -/
+@[simp]
 theorem seminormalCharacter_seminormalCentralIdempotent (μ ν : n.Partition) :
     seminormalCharacter hn μ (seminormalCentralIdempotent hn ν) =
       if μ = ν then (standardCount (YoungDiagram.ofPartition μ) : K) else 0 := by

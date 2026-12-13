@@ -640,6 +640,7 @@ theorem seminormalCentralIdempotent_mul
   (completeOrthogonalIdempotents_seminormalCentralIdempotent hn).toOrthogonalIdempotents.mul_eq μ ν
 
 /-- The central shape idempotent is the sum of the path idempotents of its shape. -/
+@[simp]
 theorem sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent
     (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
     (μ : n.Partition) :
