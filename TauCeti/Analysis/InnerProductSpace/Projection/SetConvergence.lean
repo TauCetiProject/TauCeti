@@ -12,7 +12,7 @@ public import TauCeti.Topology.MetricSpace.SetConvergence
 # Kuratowski convergence through nearest points
 
 In a proper real inner product space, in particular a finite-dimensional one, convergence
-of nonempty closed sets to a nonempty closed convex set can be tested by projecting each
+of eventually nonempty closed sets to a nonempty closed convex set can be tested by projecting each
 point of the ambient space. Convexity of the limit makes its nearest points unique.
 The approximating sets may have ties.
 
@@ -51,23 +51,23 @@ theorem isKuratowskiLimit_iff_tendsto_metricProj
   · exact fun h ↦ isKuratowskiLimit_of_tendsto_nearestPoints hD fun x ↦
       ⟨_, _, hp x, hD.metricProj_mem_nearestPoints hDn x, h x⟩
 
-/-- **Nearest-point criterion.** Nonempty closed sets converge in the sense of Kuratowski to a
-nonempty closed convex set `D` exactly when, for every `x`, every choice of points nearest to
-`x` converges to the point of `D` nearest to `x`. -/
+/-- **Nearest-point criterion.** Eventually nonempty closed sets converge in the sense of
+Kuratowski to a nonempty closed convex set `D` exactly when, for every `x`, every family `p` with
+`p i` eventually nearest to `x` in `C i` converges to the point of `D` nearest to `x`. -/
 theorem isKuratowskiLimit_iff_tendsto_nearestPoints
-    (hC : ∀ i, IsClosed (C i) ∧ (C i).Nonempty)
+    (hC : ∀ᶠ i in l, IsClosed (C i) ∧ (C i).Nonempty)
     (hD : IsClosed D) (hDc : Convex ℝ D) (hDn : D.Nonempty) :
     IsKuratowskiLimit l C D ↔ ∀ (x : E) (p : ι → E) (q : E),
-      (∀ i, p i ∈ nearestPoints (C i) x) → q ∈ nearestPoints D x → Tendsto p l (𝓝 q) := by
+      (∀ᶠ i in l, p i ∈ nearestPoints (C i) x) → q ∈ nearestPoints D x → Tendsto p l (𝓝 q) := by
   constructor
   · intro h x p q hp hq
     have huniq := nearestPoints_eq_singleton_metricProj hDn hD.isComplete hDc x
     rw [huniq, mem_singleton_iff] at hq
     rw [hq]
-    exact h.tendsto_of_mem_nearestPoints (Eventually.of_forall hp) huniq
+    exact h.tendsto_of_mem_nearestPoints hp huniq
   · intro h
-    refine (isKuratowskiLimit_iff_tendsto_metricProj (Eventually.of_forall hC) hD hDc hDn).2
-      fun x ↦ h x _ _ (fun i ↦ ?_) (hD.metricProj_mem_nearestPoints hDn x)
-    exact (hC i).1.metricProj_mem_nearestPoints (hC i).2 x
+    refine (isKuratowskiLimit_iff_tendsto_metricProj hC hD hDc hDn).2 fun x ↦
+      h x _ _ ?_ (hD.metricProj_mem_nearestPoints hDn x)
+    exact hC.mono fun _ hi ↦ hi.1.metricProj_mem_nearestPoints hi.2 x
 
 end TauCeti

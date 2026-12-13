@@ -11,7 +11,6 @@ public import TauCeti.Topology.Sets.OuterInnerLimit
 
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.Order.LiminfLimsup
-import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Painlevé–Kuratowski convergence through distance functions
@@ -195,12 +194,9 @@ theorem isKuratowskiLimit_of_tendsto_nearestPoints [PseudoMetricSpace X] (hD : I
     IsKuratowskiLimit l C D := by
   refine isKuratowskiLimit_of_tendsto_infEDist hD fun x ↦ ?_
   obtain ⟨p, q, hp, hq, hpq⟩ := h x
-  obtain ⟨hqD, hdist⟩ := mem_nearestPoints_iff.1 hq
-  rw [(infEDist_eq_ofReal_iff ⟨q, hqD⟩ dist_nonneg).2 hdist.symm]
+  rw [infEDist_eq_ofReal_dist_of_mem_nearestPoints hq]
   refine (ENNReal.tendsto_ofReal (tendsto_const_nhds.dist hpq)).congr' ?_
-  filter_upwards [hp] with i hi
-  obtain ⟨hiC, hi'⟩ := mem_nearestPoints_iff.1 hi
-  exact ((infEDist_eq_ofReal_iff ⟨p i, hiC⟩ dist_nonneg).2 hi'.symm).symm
+  exact hp.mono fun _ hi ↦ (infEDist_eq_ofReal_dist_of_mem_nearestPoints hi).symm
 
 section ProperSpace
 
@@ -240,13 +236,15 @@ points to `x` in the approximating sets converges to `q`. -/
 theorem IsKuratowskiLimit.tendsto_of_mem_nearestPoints (h : IsKuratowskiLimit l C D)
     {x q : X} {p : ι → X} (hp : ∀ᶠ i in l, p i ∈ nearestPoints (C i) x)
     (hq : nearestPoints D x = {q}) : Tendsto p l (𝓝 q) := by
-  have hqD := nearestPoints_subset D x (eq_singleton_iff_unique_mem.1 hq).1
+  have hq' := (eq_singleton_iff_unique_mem.1 hq).1
   have hd : Tendsto (fun i ↦ dist x (p i)) l (𝓝 (infDist x D)) := by
-    rw [infDist]
-    refine ((ENNReal.tendsto_toReal (infEDist_ne_top ⟨q, hqD⟩)).comp
-      (h.tendsto_infEDist x)).congr' ?_
-    filter_upwards [hp] with i hi
-    simpa only [Function.comp_apply, infDist] using (mem_nearestPoints_iff.1 hi).2.symm
+    have he : Tendsto (fun i ↦ ENNReal.ofReal (dist x (p i))) l (𝓝 (infEDist x D)) :=
+      (h.tendsto_infEDist x).congr' (hp.mono fun _ hi ↦
+        infEDist_eq_ofReal_dist_of_mem_nearestPoints hi)
+    rw [infEDist_eq_ofReal_dist_of_mem_nearestPoints hq'] at he
+    rw [← (mem_nearestPoints_iff.1 hq').2]
+    simpa only [Function.comp_def, ENNReal.toReal_ofReal dist_nonneg] using
+      (ENNReal.tendsto_toReal ENNReal.ofReal_ne_top).comp he
   -- A compact ball traps the nearest points. Each cluster point realizes the limiting distance.
   obtain ⟨r, hr⟩ := exists_gt (infDist x D)
   refine (isCompact_closedBall x r).tendsto_nhds_of_unique_mapClusterPt
