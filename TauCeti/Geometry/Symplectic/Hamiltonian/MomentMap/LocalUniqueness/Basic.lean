@@ -175,7 +175,7 @@ private theorem eval₂_mfderiv_eq
         (Φ.mdifferentiableAt (by simp) hx), hev.mvfderiv_eq,
       mvfderiv_comp_apply x (weightReindex e).differentiableAt.mdifferentiableAt
         (c₁.mdifferentiableAt (by simp) hx₁), mvfderiv_eq_fderiv_apply,
-      ContinuousLinearEquiv.fderiv, mvfderiv_apply_eq_mfderiv_apply]
+      ContinuousLinearEquiv.fderiv, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
     -- The tangent spaces of a normed space are the space itself.
     rfl
   rw [hω₂ _ hy, hd, hd, stdSymplecticForm_weightReindex, hω₁ x hx₁]

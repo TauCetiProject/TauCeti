@@ -171,16 +171,17 @@ theorem waveFrontSet_subset_of_forall_apply_eq_complexPairing_mul (φ ψ : 𝓓(
     ext χ
     -- The test function `ψ χ` on the whole space.
     let g : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ) := TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM
-      (TestFunction.smulLeftCLM' ψ.contDiff (TestFunction.monoCLM ℝ χ))
+      (TestFunction.smulLeftCLM _ _ _ ⇑ψ (TestFunction.monoCLM ℝ χ))
     have hg (y : CoordinateSpace n) : g y = ((ψ y * χ y : ℝ) : ℂ) := by
-      simp [g, TestFunction.monoCLM_apply, show Ω ≤ ⊤ from le_top]
+      simp [g, ψ.contDiff, TestFunction.monoCLM_apply, show Ω ≤ ⊤ from le_top]
     simp only [restrictCLM_apply, smulLeftCLM_apply, transposeDistribution_apply, D',
       complexPairing_cutoffCLM]
     refine (hX χ (g.hasCompactSupport.toSchwartzMap g.contDiff) _ (by simpa using hg)
       fun y ↦ ?_).symm
     rw [TestFunction.cutoffCLM_apply, quantizeTestFunctionCLM_apply,
       quantizeSchwartzValue_kernelCutoff_smulLeft _ hφc _ _ fun hy z hz ↦ hχ₀1 _
-        (subset_tsupport _ (by simpa using hy)) _ (subset_tsupport _ fun h ↦ hz (by simp [h])),
+        (subset_tsupport _ (by simpa using hy)) _
+        (subset_tsupport _ fun h ↦ hz (by simp [h, ψ.contDiff])),
       smul_eq_mul]
     rcases eq_or_ne (φ y) 0 with hy | hy
     · simp [hy]
@@ -191,15 +192,13 @@ theorem waveFrontSet_subset_of_forall_apply_eq_complexPairing_mul (φ ψ : 𝓓(
     simp only [D', restrictCLM_apply, cutoffCLM_apply, smulLeftCLM_apply]
     congr 1
     ext y
-    simp [TestFunction.monoCLM_apply, show Ω ≤ ⊤ from le_top]
+    simp [φ₁.contDiff, TestFunction.monoCLM_apply, show Ω ≤ ⊤ from le_top]
   rintro ⟨y, ξ⟩ h
-  rw [mem_waveFrontSet_iff] at h ⊢
-  obtain ⟨hy, hξ, hns⟩ := h
-  refine ⟨hy, hξ, fun hs ↦ hns ?_⟩
+  obtain ⟨hy, hξ, hns⟩ := mem_waveFrontSet_iff.1 h
+  refine mem_waveFrontSet_iff.2 ⟨hy, hξ, fun hs ↦ hns ?_⟩
   rw [← hX', isMicrolocallySmoothAt_restrictCLM_iff le_top hy]
   refine IsMicrolocallySmoothAt.smulLeftCLM ?_ _
-  refine .of_waveFrontSet_subset (waveFrontSet_transposeDistribution_subset hc D') (mem_univ y)
-    hξ ?_
+  refine .of_waveFrontSet_subset (waveFrontSet_transposeDistribution_subset hc D') trivial hξ ?_
   rw [← isMicrolocallySmoothAt_restrictCLM_iff (Ω' := Ω) le_top hy, hD']
   exact hs.smulLeftCLM _
 

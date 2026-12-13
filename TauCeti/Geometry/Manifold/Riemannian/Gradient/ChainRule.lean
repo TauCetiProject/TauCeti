@@ -193,18 +193,16 @@ theorem inner_mgradient_mfderiv_eq_zero_of_eventuallyEq_const
     {ι : S → M} {c : ℝ} (z : S) (v : TangentSpace J z)
     (hlevel : f ∘ ι =ᶠ[𝓝 z] fun _ ↦ c) :
     inner ℝ (mgradient I f (ι z)) (mfderiv J I ι z v) = 0 := by
-  rw [inner_mgradient, mvfderiv_apply_eq_mfderiv_apply]
+  rw [inner_mgradient, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   by_cases hf : MDifferentiableAt I 𝓘(ℝ) f (ι z)
   · by_cases hι : MDifferentiableAt J I ι z
     · have h := congrArg (fun L ↦ L v) (mfderiv_comp z hf hι)
       rw [hlevel.mfderiv_eq, mfderiv_const] at h
+      -- The identification `NormedSpace.fromTangentSpace` of the tangent space of `ℝ` is the
+      -- identity.
       exact h.symm
     · simp only [mfderiv_zero_of_not_mdifferentiableAt hι, zero_apply, map_zero]
-      -- `mvfderiv` identifies the scalar tangent space with ℝ.
-      rfl
-  · simp only [mfderiv_zero_of_not_mdifferentiableAt hf, zero_apply]
-    -- `mvfderiv` identifies the scalar tangent space with ℝ.
-    rfl
+  · simp only [mfderiv_zero_of_not_mdifferentiableAt hf, zero_apply, map_zero]
 
 
 end TauCeti.Manifold

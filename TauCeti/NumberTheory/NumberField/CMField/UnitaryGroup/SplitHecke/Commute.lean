@@ -31,6 +31,9 @@ Hecke operators (`Representation.splitHeckeOperator`) of a representation `ρ` o
 * `Representation.doubleCosetOperator_comp_ofSplitPlace_apply_comm`
 * `Representation.exists_splitHeckeOperator_apply_eq_doubleCosetOperator_of_pair_eq`
 * `Representation.splitHeckeOperator_apply_splitHeckeOperator_apply_comm`
+* `Representation.commute_splitHeckeOperatorRestrict`: the operators `T_{w,j}` restricted to the
+  vectors of a level `K` that contains `K_w` and is integral at `w` and `conj w`
+  (`Representation.splitHeckeOperatorRestrict`) commute.
 
 ## References
 
@@ -155,5 +158,19 @@ theorem splitHeckeOperator_apply_splitHeckeOperator_apply_comm {u : HeightOneSpe
       rwa [← Set.mem_preimage (f := conjPlace), preimage_conjPlace_pair]
     exact LinearMap.congr_fun (commute_splitHeckeOperator_of_disjoint ρ hw hu
       (Set.disjoint_insert_right.2 ⟨hwu, Set.disjoint_singleton_right.2 hwu'⟩) i j).eq v
+
+variable {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
+
+/-- The split Hecke operators at two split places commute on the vectors of a level `K` that
+contains `K_w` and `K_u` and is integral at `w`, `conj w`, `u` and `conj u`. -/
+theorem commute_splitHeckeOperatorRestrict {u : HeightOneSpectrum (𝓞 E)} (hu : u.conjPlace ≠ u)
+    (hKw : sphericalSubgroup E (Fin n) w hw ≤ K) (hK : K ≤ integralOn E (Fin n) {w, w.conjPlace})
+    (hKu : sphericalSubgroup E (Fin n) u hu ≤ K) (hK' : K ≤ integralOn E (Fin n) {u, u.conjPlace})
+    (i j : ℕ) :
+    Commute (ρ.splitHeckeOperatorRestrict hw hKw hK i)
+      (ρ.splitHeckeOperatorRestrict hu hKu hK' j) :=
+  LinearMap.ext fun v ↦ Subtype.ext <| by
+    simpa using splitHeckeOperator_apply_splitHeckeOperator_apply_comm hw hu
+      (weightSpace_le_splitSphericalVectors_of_sphericalSubgroup_le hw hKw v.property) i j
 
 end Representation
