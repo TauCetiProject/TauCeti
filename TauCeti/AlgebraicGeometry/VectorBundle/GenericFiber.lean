@@ -306,17 +306,6 @@ theorem pullbackSectionsLE_genericPoint_injective (E : FiniteLocallyFreeSheaf X)
     ((X.fromSpecStalk (genericPoint X)).appLE_injective_of_isDominant U ⊤
       (Scheme.fromSpecStalk_preimage_eq_top hη).ge)
 
-private theorem genericPoint_appLE (U : X.Opens) [Nonempty U] :
-    (X.fromSpecStalk (genericPoint X)).appLE U ⊤
-        (Scheme.fromSpecStalk_preimage_eq_top (Scheme.genericPoint_mem U)).ge =
-      X.germToFunctionField U ≫ (Scheme.ΓSpecIso X.functionField).inv := by
-  have hη : genericPoint X ∈ (𝟙 X : X ⟶ X) ⁻¹ᵁ U := Scheme.genericPoint_mem U
-  have hpre : ⊤ ≤ (X.fromSpecStalk (genericPoint X) ≫ 𝟙 X) ⁻¹ᵁ U := by
-    rw [Category.comp_id, Scheme.fromSpecStalk_preimage_eq_top (Scheme.genericPoint_mem U)]
-  have h := (𝟙 X : X ⟶ X).fromSpecStalk_comp_appLE hη hpre
-  simp only [Category.comp_id, Scheme.Hom.id_app] at h
-  exact h.trans (Category.id_comp _)
-
 /-- The canonical map from sections of a finite locally free sheaf `E` over a nonempty open `U`
 into the generic fiber `E_η`, semilinear over `X.germToFunctionField U : Γ(X, U) →+* k(X)`. -/
 def sectionsToGenericFiber (E : FiniteLocallyFreeSheaf X) (U : X.Opens) [Nonempty U] :
@@ -332,7 +321,7 @@ def sectionsToGenericFiber (E : FiniteLocallyFreeSheaf X) (U : X.Opens) [Nonempt
     have hpre : j ⁻¹ᵁ U = ⊤ := Scheme.fromSpecStalk_preimage_eq_top (Scheme.genericPoint_mem U)
     have hr : (j.appLE U ⊤ hpre.ge).hom r =
         (Scheme.ΓSpecIso X.functionField).inv ((X.germToFunctionField U).hom r) :=
-      ConcreteCategory.congr_hom (genericPoint_appLE U) r
+      ConcreteCategory.congr_hom (X.fromSpecStalk_genericPoint_appLE U) r
     rw [(j.pullbackSectionsLE E.obj U ⊤ hpre.ge).map_smulₛₗ r s, hr,
       Scheme.Modules.moduleSpecΓAddEquiv_symm_smul, map_smul]
 
@@ -412,7 +401,7 @@ theorem isBaseChange_sectionsToGenericFiber (E : FiniteLocallyFreeSheaf X) (U : 
   have heΓ (k : X.functionField) : e k = (Scheme.ΓSpecIso X.functionField).inv k :=
     DFunLike.congr_fun (Scheme.ΓSpecIso X.functionField).symm.commRingCatIsoToRingEquiv_toRingHom k
   have he (r : Γ(X, U)) : (j.appLE U ⊤ hpre).hom r = e ((X.germToFunctionField U).hom r) :=
-    ConcreteCategory.congr_hom (genericPoint_appLE U) r
+    ConcreteCategory.congr_hom (X.fromSpecStalk_genericPoint_appLE U) r
   let eR : X.functionField ≃ₗ[Γ(X, U)] Γ(Spec X.functionField, ⊤) :=
     e.toAddEquiv.toLinearEquiv fun r k ↦ by
       -- Expose the ring equivalence so that `map_mul` applies.

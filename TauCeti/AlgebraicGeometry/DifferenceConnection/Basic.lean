@@ -648,15 +648,6 @@ theorem genericFiberEquivalence_inverse_map_hom
   dsimp only [genericFiberEquivalence]
   exact (genericFiberFunctor σ).map_preimage _
 
-/-- On morphisms, applying `genericFiberFunctor` to `(genericFiberEquivalence σ).inverse.map f`
-conjugates `f` by the counit basis isomorphisms. -/
-theorem genericFiberFunctor_map_genericFiberEquivalence_inverse_map
-    {M N : (FrobeniusModuleCat.isFiniteProjective σ.hom.functionFieldMap.hom).FullSubcategory}
-    (f : M ⟶ N) :
-    (genericFiberFunctor σ).map ((genericFiberEquivalence σ).inverse.map f) =
-      (ofFrobeniusModuleCounitIso σ M).hom ≫ f ≫ (ofFrobeniusModuleCounitIso σ N).inv :=
-  genericFiberEquivalence_inverse_map_hom f
-
 /-- The quasi-inverse of `genericFiberEquivalence` realizes a difference module `M` on a trivial
 bundle of rank `dim M`. -/
 theorem genericFiberEquivalence_inverse_obj_bundle
