@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Ba
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.M
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Equation
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Transformation
 
 /-!
 # The Whittaker function `W_{κ,μ}`
