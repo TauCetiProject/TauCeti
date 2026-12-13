@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
 public import TauCeti.MeasureTheory.Measure.DyadicLevel
 public import TauCeti.Probability.Process.Filtration.Comp
+public import TauCeti.Probability.Martingale.Transform.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Finite fair-bit filtrations
@@ -34,21 +36,24 @@ namespace TauCeti
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {r : ℕ → Ω → Bool}
 
-/-- Finite independence and fairness through a horizon give uniform laws for all shorter
-prefixes. Bits after the horizon are unrestricted. -/
-theorem measure_bitPrefix_preimage_singleton_of_finite {N : ℕ}
-    (hind : iIndepFun (fun i : Fin N ↦ r i) μ)
-    (hfair : ∀ i < N, ∀ b, μ (r i ⁻¹' {b}) = 2⁻¹)
-    {j : ℕ} (hj : j ≤ N) (e : Fin j → Bool) :
-    μ (bitPrefix r j ⁻¹' {e}) = 2⁻¹ ^ j := by
-  have hpre : bitPrefix r j ⁻¹' {e} =
-      ⋂ i ∈ (Finset.univ : Finset (Fin j)), r i ⁻¹' {e i} := by
-    ext ω
-    simp [funext_iff]
-  have hindj : iIndepFun (fun i : Fin j ↦ r i) μ := by
-    simpa only [Fin.val_castLE] using hind.precomp (Fin.castLE_injective hj)
-  rw [hpre, hindj.measure_inter_preimage_eq_mul _ fun _ _ ↦ measurableSet_singleton _]
-  simp [hfair, fun i : Fin j ↦ lt_of_lt_of_le i.isLt hj]
+/-- The coordinates before the horizon of a uniform Boolean word are independent. -/
+theorem iIndepFun_finiteWordBits (n : ℕ) :
+    iIndepFun (fun i : Fin n ↦ finiteWordBits n i)
+      (uniformOn (univ : Set (Fin n → Bool))) := by
+  have hrval (i : Fin n) : finiteWordBits n i = Function.eval i :=
+    funext fun ω ↦ finiteWordBits_apply i.isLt ω
+  simp_rw [hrval, Probability.uniformOn_univ_pi]
+  exact iIndepFun_pi (X := fun _ ↦ id) (fun _ ↦ aemeasurable_id)
+
+/-- Each coordinate before the horizon of a uniform Boolean word is fair. -/
+theorem uniformOn_finiteWordBits_preimage_singleton {n k : ℕ} (hk : k < n) (b : Bool) :
+    uniformOn (univ : Set (Fin n → Bool)) (finiteWordBits n k ⁻¹' {b}) = 2⁻¹ := by
+  have hrval : finiteWordBits n k = Function.eval (⟨k, hk⟩ : Fin n) :=
+    funext fun ω ↦ finiteWordBits_apply hk ω
+  rw [hrval, Probability.uniformOn_univ_pi,
+    (measurePreserving_eval (fun _ : Fin n ↦ uniformOn (univ : Set Bool))
+      ⟨k, hk⟩).measure_preimage (measurableSet_singleton b).nullMeasurableSet, uniformOn_univ]
+  simp
 
 /-- A uniformly distributed bit prefix generates a dyadic level, with its prefix fibers
 as the equal-mass cells. -/
@@ -114,5 +119,26 @@ theorem martingale_paleyWalshProcess_min {E : Type*} [NormedAddCommGroup E]
     exact .of_forall fun ω ↦ (congrFun (condExp_of_stronglyMeasurable (μ := μ)
       (((binaryFiltration hr).comp Nat.mono_cast).le j) hadpj
       (integrable_paleyWalshProcess hr x v _)) ω).symm
+
+omit [MeasurableSpace Ω] in
+/-- A deterministic scalar transform of a stopped zero-start Paley–Walsh path at its
+horizon multiplies each path coefficient by the corresponding scalar. -/
+theorem scalarTransform_paleyWalshProcess_min {𝕜 E : Type*} [Semiring 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] (r : ℕ → Ω → Bool)
+    (v : (k : ℕ) → (Fin k → Bool) → E) (c : ℕ → 𝕜) (n : ℕ) :
+    scalarTransform (fun j _ ↦ c (j - 1))
+      (fun j : ℕ ↦ paleyWalshProcess r (0 : E) v ((min j n : ℕ) : ℤ)) n =
+      paleyWalshProcess r 0 (fun k e ↦ c k • v k e) n := by
+  funext ω
+  simp only [scalarTransform_apply, zero_min, Nat.cast_zero]
+  rw [paleyWalshProcess_of_nonpos (r := r) (x := (0 : E))
+    (v := v) (j := 0) le_rfl, smul_zero, zero_add]
+  conv_rhs => rw [paleyWalshProcess_apply, Int.toNat_natCast, zero_add]
+  apply Finset.sum_congr rfl
+  intro k hk
+  have hkn := Finset.mem_range.mp hk
+  rw [Nat.min_eq_left (by omega : k + 1 ≤ n), Nat.min_eq_left hkn.le,
+    Nat.cast_add_one]
+  simp [paleyWalshIncrement_apply, smul_ite]
 
 end TauCeti
