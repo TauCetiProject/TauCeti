@@ -168,13 +168,14 @@ theorem integral_mul_comp_eq_sum_integral_discFamilyMollification_mul (b : Modul
   have hexp (x : X × ℂ) : φ x * Θ (F x) ![fderiv ℝ F x (0, 1), fderiv ℝ F x (0, I)] =
       ∑ s : Fin 2 → κ, b.repr (fderiv ℝ F x (0, 1)) (s 0) * b.repr (fderiv ℝ F x (0, I)) (s 1) *
         φ x * Θ (F x) (fun i ↦ b (s i)) := by
-    -- Evaluate `Θ (F x)` as the underlying multilinear map to expand it in coordinates.
-    rw [show Θ (F x) ![fderiv ℝ F x (0, 1), fderiv ℝ F x (0, I)] =
-        (Θ (F x)).toMultilinearMap ![fderiv ℝ F x (0, 1), fderiv ℝ F x (0, I)] from rfl,
-      MultilinearMap.apply_eq_sum_prod_repr_smul _ fun _ ↦ b, Finset.mul_sum]
+    -- Expand the underlying multilinear map of `Θ (F x)` in coordinates.
+    have h := (Θ (F x)).toMultilinearMap.apply_eq_sum_prod_repr_smul (fun _ ↦ b)
+      ![fderiv ℝ F x (0, 1), fderiv ℝ F x (0, I)]
+    simp only [ContinuousMultilinearMap.coe_coe,
+      ContinuousAlternatingMap.coe_toContinuousMultilinearMap] at h
+    rw [h, Finset.mul_sum]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, smul_eq_mul]
-    rw [show (Θ (F x)).toMultilinearMap (fun i ↦ b (s i)) = Θ (F x) (fun i ↦ b (s i)) from rfl]
     ring
   simp_rw [hexp]
   refine integral_finsetSum _ fun s _ ↦ ?_

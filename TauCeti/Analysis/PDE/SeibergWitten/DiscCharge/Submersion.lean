@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.DiscMollification.Subme
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
+import TauCeti.Topology.Discrete
 
 /-!
 # Stabilization of the disc charges along a submersive family of discs
@@ -23,13 +24,15 @@ follows by averaging over the translated discs `σ + p`
 (`TauCeti.SeibergWitten.exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq`).
 
 This file proves the stabilization for an arbitrary family of discs `σ_p = F (p, ·)` through `σ`,
-indexed by parameters `p` in a finite-dimensional space `X`, that is a submersion on an open set
-`Ω ⊆ X × ℂ`: the form in which Taubes moves a disc of a manifold by the flows of finitely many
-vector fields spanning the tangent spaces along it. The hypotheses are:
+indexed by parameters `p` in a finite-dimensional space `X`, that is smooth and a submersion on an
+open set `Ω ⊆ X × ℂ`: the form in which Taubes moves a disc of a manifold by the flows of finitely
+many vector fields spanning the tangent spaces along it. Outside `Ω` the family need not be smooth,
+so the results apply chart by chart. The hypotheses are:
 
 * a weight `ρ` of integral one on parameters and a cutoff `ψ` on the source plane, equal to `1` on
   the closed disc `D` of the charge, with `supp ρ × supp ψ` inside `Ω`;
-* a preconnected set `S` of parameters containing `supp ρ` and the parameter `p₀` of `σ`;
+* a preconnected set `S` of parameters containing `supp ρ` and the parameter `p₀` of `σ`, whose
+  discs `σ_p` are `C²` and depend continuously on `p` along the boundary circle;
 * a **vacuum collar**: eventually along `l`, for every `p ∈ S`, every point of `supp ψ` outside the
   open disc is mapped by `σ_p` into the vacuum region, where `χ = 1` near `|αₖ|²`;
 * convergence of the coefficients `Θₖ(y)(v, w)` as distributions.
@@ -80,23 +83,22 @@ pairing `∫ ψ(z) Θ(σ z)(∂ₛσ z, ∂ₜσ z) dz` of the cutoff current `�
 charge `∫_D σ^* Θ`. -/
 private theorem integral_mul_cutoffCurrent_eq_setIntegral {α : E → ℂ}
     {b : E → E [⋀^Fin 1]→L[ℝ] ℝ} {z₀ : ℂ} {r : ℝ} (hα : ContDiff ℝ 2 α) (hχ₀ : χ =ᶠ[𝓝 0] 0)
-    (hF : Differentiable ℝ F) {ψ : ℂ → ℝ} (hψ : ∀ z ∈ Metric.closedBall z₀ r, ψ z = 1) {p : X}
+    {ψ : ℂ → ℝ} (hψ : ∀ z ∈ Metric.closedBall z₀ r, ψ z = 1) {p : X}
+    (hF : ∀ z ∈ tsupport ψ, DifferentiableAt ℝ F (p, z))
     (hvac : ∀ z ∈ tsupport ψ, r ≤ dist z z₀ → χ =ᶠ[𝓝 (normSq (α (F (p, z))))] 1) :
     ∫ z : ℂ, ψ z * cutoffCurrent χ b α (F (p, z))
         ![fderiv ℝ F (p, z) (0, 1), fderiv ℝ F (p, z) (0, I)] =
       ∫ z in Metric.closedBall z₀ r,
         (cutoffCurrent χ b α (F (p, z))).compContinuousLinearMap
           (fderiv ℝ (fun z ↦ F (p, z)) z) ![1, I] := by
-  have hd (z : ℂ) : fderiv ℝ (fun z ↦ F (p, z)) z =
-      (fderiv ℝ F (p, z)).comp (ContinuousLinearMap.inr ℝ X ℂ) :=
-    fderiv_slice_right (hF (p, z))
-  simp_rw [compContinuousLinearMap_apply_vecCons_two, hd, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.inr_apply]
   rw [← integral_indicator Metric.isClosed_closedBall.measurableSet]
   refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
   dsimp only
   by_cases hz : z ∈ Metric.closedBall z₀ r
-  · rw [indicator_of_mem hz, hψ z hz, one_mul]
+  · have hzψ : z ∈ tsupport ψ := subset_tsupport _ (by rw [Function.mem_support, hψ z hz]; simp)
+    rw [indicator_of_mem hz, hψ z hz, one_mul, compContinuousLinearMap_apply_vecCons_two,
+      fderiv_slice_right (hF z hzψ), ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply, ContinuousLinearMap.inr_apply]
   rw [indicator_of_notMem hz]
   by_cases hzψ : z ∈ tsupport ψ
   · -- On the collar the cutoff current vanishes.
@@ -104,6 +106,13 @@ private theorem integral_mul_cutoffCurrent_eq_setIntegral {α : E → ℂ}
     rw [cutoffCurrent_eq_zero hα.contDiffAt (ne_zero_of_cutoff_eq_one hχ₀ hv.eq_of_nhds) hv]
     simp
   · rw [image_eq_zero_of_notMem_tsupport hzψ, zero_mul]
+
+omit [NormedAddCommGroup X] [NormedSpace ℝ X] in
+/-- The cutoff current of a pair with `α` of class `C²` and `b` of class `C¹` is continuous. -/
+private theorem continuous_cutoffCurrent {α : E → ℂ} {b : E → E [⋀^Fin 1]→L[ℝ] ℝ}
+    (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b) (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) :
+    Continuous (cutoffCurrent χ b α) :=
+  (contDiff_cutoffCurrent (m := 0) (n := 1) hα hb hχ hχ₀ (by norm_num)).continuous
 
 variable [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μX : Measure X} [μX.IsAddHaarMeasure] {ν : Measure E}
@@ -117,9 +126,11 @@ omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] [FiniteDimensi
 `F (p₀, ·)`, as their smoothed pairings, and this charge is `2π` times an integer. -/
 private theorem eventually_forall_integral_mul_cutoffCurrent_eq (hr : 0 ≤ r)
     (hα : ∀ k, ContDiff ℝ 2 (α k)) (hb : ∀ k, ContDiff ℝ 1 (b k)) (hχ : ContDiff ℝ 1 χ)
-    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hF : ContDiff ℝ ∞ F) (ρ : 𝓓(U, ℝ)) (ψ : 𝓓(O, ℝ))
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hF : ContDiffOn ℝ ∞ F Ω) (hUO : (U : Set X) ×ˢ (O : Set ℂ) ⊆ Ω)
+    (ρ : 𝓓(U, ℝ)) (ψ : 𝓓(O, ℝ))
     (hψ : ∀ z ∈ Metric.closedBall z₀ r, ψ z = 1) (hS : IsPreconnected S) (hρS : tsupport ρ ⊆ S)
-    (hp₀ : p₀ ∈ S)
+    (hp₀ : p₀ ∈ S) (hσ : ∀ p ∈ S, ContDiff ℝ 2 fun z ↦ F (p, z))
+    (hσc : ContinuousOn F (S ×ˢ Metric.sphere z₀ r))
     (hvac : ∀ᶠ k in l, ∀ p ∈ S, ∀ z ∈ tsupport ψ, r ≤ dist z z₀ →
       χ =ᶠ[𝓝 (normSq (α k (F (p, z))))] 1) :
     ∀ᶠ k in l, (∀ p ∈ tsupport ρ, ∫ z : ℂ, ψ z * cutoffCurrent χ (b k) (α k) (F (p, z))
@@ -130,12 +141,11 @@ private theorem eventually_forall_integral_mul_cutoffCurrent_eq (hr : 0 ≤ r)
       ∃ n : ℤ, ∫ z in Metric.closedBall z₀ r,
         (cutoffCurrent χ (b k) (α k) (F (p₀, z))).compContinuousLinearMap
           (fderiv ℝ (fun z ↦ F (p₀, z)) z) ![1, I] = 2 * π * n := by
-  have hF1 : Differentiable ℝ F := hF.differentiable (by simp)
-  -- The discs of the family are smooth, and jointly continuous.
-  have hσ (p : X) : ContDiff ℝ 2 fun z ↦ F (p, z) :=
-    (hF.comp (contDiff_const.prodMk contDiff_id)).of_le (by simp)
-  have hσc : ContinuousOn (Function.uncurry fun p z ↦ F (p, z)) (S ×ˢ Metric.sphere z₀ r) :=
-    (hF.continuous.comp (continuous_fst.prodMk continuous_snd)).continuousOn
+  -- Over `supp ρ × supp ψ ⊆ Ω` the family is differentiable.
+  have hF1 {p : X} (hp : p ∈ tsupport ρ) (z : ℂ) (hz : z ∈ tsupport ψ) :
+      DifferentiableAt ℝ F (p, z) :=
+    (hF.differentiableOn (by simp)).differentiableAt
+      (Ω.isOpen.mem_nhds (hUO ⟨ρ.tsupport_subset hp, ψ.tsupport_subset hz⟩))
   -- The boundary circle lies in the support of `ψ`, so in the collar.
   have hcirc (θ : ℝ) : circleMap z₀ r θ ∈ tsupport ψ ∧ r ≤ dist (circleMap z₀ r θ) z₀ := by
     have hmem := circleMap_mem_sphere z₀ hr θ
@@ -147,29 +157,31 @@ private theorem eventually_forall_integral_mul_cutoffCurrent_eq (hr : 0 ≤ r)
       χ (normSq (α k ((fun p z ↦ F (p, z)) p (circleMap z₀ r θ)))) = 1 :=
     (hk p hp _ (hcirc θ).1 (hcirc θ).2).eq_of_nhds
   refine ⟨fun p hp ↦ ?_, ?_⟩
-  · rw [integral_mul_cutoffCurrent_eq_setIntegral (hα k) hχ₀ hF1 hψ (hk p (hρS hp))]
+  · rw [integral_mul_cutoffCurrent_eq_setIntegral (hα k) hχ₀ hψ (hF1 hp) (hk p (hρS hp))]
     exact integral_cutoffCurrent_comp_closedBall_eq_of_continuousOn hS hr (hα k) (hb k) hχ hχ₀
-      (fun p _ ↦ hσ p) hσc hbd (hρS hp) hp₀
+      hσ hσc hbd (hρS hp) hp₀
   · obtain ⟨n, -, hn⟩ := exists_int_integral_cutoffCurrent_comp_closedBall hr (hα k) (hb k) hχ
-      hχ₀ (hσ p₀) (hbd p₀ hp₀)
+      hχ₀ (hσ p₀ hp₀) (hbd p₀ hp₀)
     exact ⟨n, hn⟩
 
 /-- **Stabilization of the disc charges along a submersive family.** Let `F : X × ℂ → E` be a
-smooth family of discs through `σ = F (p₀, ·)`, submersive on an open set `Ω ⊆ X × ℂ`. Let `ρ` be a
-weight of integral one on an open set `U` of parameters and `ψ` a cutoff on an open set `O ⊆ ℂ`,
-equal to `1` on the closed disc `D` of radius `r` about `z₀`, with `U × O ⊆ Ω`, and let `S` be a
-preconnected set of parameters containing `p₀` and the support of `ρ`. Suppose that eventually
+family of discs through `σ = F (p₀, ·)`, smooth and submersive on an open set `Ω ⊆ X × ℂ`. Let `ρ`
+be a weight of integral one on an open set `U` of parameters and `ψ` a cutoff on an open set
+`O ⊆ ℂ`, equal to `1` on the closed disc `D` of radius `r` about `z₀`, with `U × O ⊆ Ω`, and let `S`
+be a preconnected set of parameters containing `p₀` and the support of `ρ`, whose discs `F (p, ·)`
+are `C²` and with `F` continuous on `S × ∂D`. Suppose that eventually
 along `l` every disc `F (p, ·)`, `p ∈ S`, maps the points of `supp ψ` outside the open disc into the
 vacuum region, where `χ = 1` near `|αₖ|²`, and that the coefficients of the cutoff currents `Θₖ`
 converge as distributions. Then the integer charges of `σ` are eventually constant: there is an
 integer `n` with `∫_D σ^* Θₖ = 2π n` eventually along `l`. -/
 theorem exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq_of_submersion
     (hα : ∀ k, ContDiff ℝ 2 (α k)) (hb : ∀ k, ContDiff ℝ 1 (b k))
-    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hF : ContDiff ℝ ∞ F)
+    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hF : ContDiffOn ℝ ∞ F Ω)
     (hsurj : ∀ x ∈ Ω, Function.Surjective (fderiv ℝ F x))
     (hUO : (U : Set X) ×ˢ (O : Set ℂ) ⊆ Ω) (ρ : 𝓓(U, ℝ)) (ψ : 𝓓(O, ℝ)) (hρ₁ : ∫ p, ρ p ∂μX = 1)
     (hψ : ∀ z ∈ Metric.closedBall z₀ r, ψ z = 1) (hS : IsPreconnected S) (hρS : tsupport ρ ⊆ S)
-    (hp₀ : p₀ ∈ S)
+    (hp₀ : p₀ ∈ S) (hσ : ∀ p ∈ S, ContDiff ℝ 2 fun z ↦ F (p, z))
+    (hσc : ContinuousOn F (S ×ˢ Metric.sphere z₀ r))
     (hvac : ∀ᶠ k in l, ∀ p ∈ S, ∀ z ∈ tsupport ψ, r ≤ dist z z₀ →
       χ =ᶠ[𝓝 (normSq (α k (F (p, z))))] 1)
     (hlim : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → ∀ m : Fin 2 → E,
@@ -180,12 +192,10 @@ theorem exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq_of_subme
   -- A disc of negative radius is empty and carries the charge `0`.
   rcases lt_or_ge r 0 with hr | hr
   · exact ⟨0, Eventually.of_forall fun k ↦ by simp [Metric.closedBall_eq_empty.2 hr]⟩
-  have h := eventually_forall_integral_mul_cutoffCurrent_eq hr hα hb hχ hχ₀ hF ρ ψ hψ hS hρS hp₀
-    hvac
-  exact exists_int_eventually_eq_mul_of_discFamily (μX := μX) (Ω' := ⊤) hF.contDiffOn
-    (fun _ _ ↦ trivial) hsurj
-    (fun k ↦ (contDiff_cutoffCurrent (m := 0) (n := 1) (hα k) (hb k) hχ hχ₀
-      (by norm_num)).continuous.continuousOn)
+  have h := eventually_forall_integral_mul_cutoffCurrent_eq hr hα hb hχ hχ₀ hF hUO ρ ψ hψ hS hρS
+    hp₀ hσ hσc hvac
+  exact exists_int_eventually_eq_mul_of_discFamily (μX := μX) (Ω' := ⊤) hF (fun _ _ ↦ trivial)
+    hsurj (fun k ↦ (continuous_cutoffCurrent (hα k) (hb k) hχ hχ₀).continuousOn)
     (fun φ m ↦ hlim φ φ.contDiff φ.hasCompactSupport m) hUO ρ ψ hρ₁ (h.mono fun _ hk ↦ hk.1)
     (h.mono fun _ hk ↦ hk.2)
 
@@ -196,11 +206,12 @@ the coefficients of the cutoff currents `Θₖ` tend to `0` as distributions. Th
 charges of `σ = F (p₀, ·)` are eventually `0`. -/
 theorem eventually_integral_cutoffCurrent_comp_closedBall_eq_zero_of_submersion
     (hα : ∀ k, ContDiff ℝ 2 (α k)) (hb : ∀ k, ContDiff ℝ 1 (b k))
-    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hF : ContDiff ℝ ∞ F)
+    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hF : ContDiffOn ℝ ∞ F Ω)
     (hsurj : ∀ x ∈ Ω, Function.Surjective (fderiv ℝ F x))
     (hUO : (U : Set X) ×ˢ (O : Set ℂ) ⊆ Ω) (ρ : 𝓓(U, ℝ)) (ψ : 𝓓(O, ℝ)) (hρ₁ : ∫ p, ρ p ∂μX = 1)
     (hψ : ∀ z ∈ Metric.closedBall z₀ r, ψ z = 1) (hS : IsPreconnected S) (hρS : tsupport ρ ⊆ S)
-    (hp₀ : p₀ ∈ S)
+    (hp₀ : p₀ ∈ S) (hσ : ∀ p ∈ S, ContDiff ℝ 2 fun z ↦ F (p, z))
+    (hσc : ContinuousOn F (S ×ˢ Metric.sphere z₀ r))
     (hvac : ∀ᶠ k in l, ∀ p ∈ S, ∀ z ∈ tsupport ψ, r ≤ dist z z₀ →
       χ =ᶠ[𝓝 (normSq (α k (F (p, z))))] 1)
     (hlim : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → ∀ m : Fin 2 → E,
@@ -212,19 +223,17 @@ theorem eventually_integral_cutoffCurrent_comp_closedBall_eq_zero_of_submersion
   · exact Eventually.of_forall fun k ↦ by simp [Metric.closedBall_eq_empty.2 hr]
   rcases l.eq_or_neBot with rfl | _
   · exact eventually_bot
-  have h := eventually_forall_integral_mul_cutoffCurrent_eq hr hα hb hχ hχ₀ hF ρ ψ hψ hS hρS hp₀
-    hvac
-  obtain ⟨n, hn⟩ := exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq_of_submersion
-    (μX := μX) (ν := ν) hα hb hχ hχ₀ hF hsurj hUO ρ ψ hρ₁ hψ hS hρS hp₀ hvac
-    fun φ hφ hφc m ↦ ⟨0, hlim φ hφ hφc m⟩
+  have h := eventually_forall_integral_mul_cutoffCurrent_eq hr hα hb hχ hχ₀ hF hUO ρ ψ hψ hS hρS
+    hp₀ hσ hσc hvac
   -- The charges are pairings with the mollified disc, so they tend to `0`.
   have hc := tendsto_sum_discFamilyMollification_of_forall_eq (μX := μX) (Ω' := ⊤)
-    (hF := hF.contDiffOn) (hFΩ := fun _ _ ↦ trivial) (hsurj := hsurj) (Module.finBasis ℝ E)
-    (fun k ↦ (contDiff_cutoffCurrent (m := 0) (n := 1) (hα k) (hb k) hχ hχ₀
-      (by norm_num)).continuous.continuousOn) (L := 0)
+    (hF := hF) (hFΩ := fun _ _ ↦ trivial) (hsurj := hsurj) (Module.finBasis ℝ E)
+    (fun k ↦ (continuous_cutoffCurrent (hα k) (hb k) hχ hχ₀).continuousOn) (L := 0)
     (fun φ m ↦ hlim φ φ.contDiff φ.hasCompactSupport m) hUO ρ ψ hρ₁ (h.mono fun _ hk ↦ hk.1)
   simp only [Pi.zero_apply, Finset.sum_const_zero] at hc
-  -- An eventually constant family tending to `0` is eventually `0`.
+  -- Quantized charges tending to `0` are eventually one multiple of `2π`, which must be `0`.
+  obtain ⟨n, hn⟩ := Tendsto.exists_eventually_eq_mul_intCast Real.two_pi_pos hc
+    (h.mono fun _ hk ↦ hk.2)
   have hn0 : 2 * π * (n : ℝ) = 0 :=
     tendsto_nhds_unique (tendsto_const_nhds.congr' (hn.mono fun k hk ↦ hk.symm)) hc
   filter_upwards [hn] with k hk
