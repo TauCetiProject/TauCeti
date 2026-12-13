@@ -263,6 +263,12 @@ def restrictTrivialObjIso (f : X ⟶ Y) [IsOpenImmersion f] :
     (Scheme.Modules.restrictFunctor f).obj (trivial Y).obj ≅ (trivial X).obj :=
   (Scheme.Modules.restrictFunctorIsoPullback f).app _ ≪≫ pullbackTrivialObjIso f
 
+/-- The comparison `𝒪_Y|_X ≅ 𝒪_X` is the comparison `Scheme.Modules.restrictFunctorIsoPullback f`
+of restriction with pullback, followed by `pullbackTrivialObjIso f`. -/
+lemma restrictTrivialObjIso_def (f : X ⟶ Y) [IsOpenImmersion f] :
+    restrictTrivialObjIso f =
+      (Scheme.Modules.restrictFunctorIsoPullback f).app _ ≪≫ pullbackTrivialObjIso f := (rfl)
+
 end InvertibleSheaf
 
 end

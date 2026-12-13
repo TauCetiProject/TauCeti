@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Cohomology
 import TauCeti.AlgebraicGeometry.Cohomology.Clopen
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
 import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 
@@ -26,9 +27,8 @@ This file proves:
 
 * `AlgebraicGeometry.Scheme.finiteDimensional_cohomology_trivial_of_prestableFamily`: the
   cohomology `Hⁿ(X, 𝒪_X)` of a prestable curve over any field is finite-dimensional, so that the
-  genus `X.genus K = dim_K H¹(X, 𝒪_X)` of a possibly reducible prestable curve is defined. The
-  blowup `X^ν` is a finite disjoint union of proper integral curves, whose cohomology is
-  finite-dimensional, and finiteness descends along the finite modification `ν`.
+  genus `X.genus K = dim_K H¹(X, 𝒪_X)` of a possibly reducible prestable curve is defined. This
+  is finiteness of coherent cohomology on the proper scheme `X`.
 * `AlgebraicGeometry.Scheme.genus_add_card_vertex_dualGraph`: over an algebraically closed
   field, the **genus formula with `δ`-invariant**
 
@@ -71,46 +71,13 @@ through the blowup morphism. -/
 private abbrev blowupOver : (X.singularLocus K).blowup.Over (Spec (.of K)) :=
   ⟨(X.singularLocus K).blowupToBase ≫ X ↘ Spec (.of K)⟩
 
-/-- The cohomology of the structure sheaf of the blowup is finite-dimensional: it is the product
-of the cohomologies of its finitely many components. -/
-private theorem finiteDimensional_cohomology_blowup (n : ℕ) :
-    let := X.blowupOver K
-    FiniteDimensional K
-      (Cohomology (InvertibleSheaf.trivial (X.singularLocus K).blowup).obj n) := by
-  intro
-  have := (X.finite_irreducibleComponents_blowup_singularLocus (K := K)).to_subtype
-  have := Fintype.ofFinite (irreducibleComponents (X.singularLocus K).blowup)
-  -- the cohomology of the blowup is the product of the cohomologies of its components
-  refine @Module.Finite.equiv _ _ _ _ _ _ _ _ ?_ (cohomologyClopenCoverLinearEquiv _ K
-    (X.iSup_blowupComponent K) (X.pairwise_disjoint_blowupComponent K) _ n).symm
-  exact Module.Finite.pi (h := fun v ↦ Module.Finite.equiv
-    (Modules.cohomologyBaseLinearEquivOfIso K
-      (InvertibleSheaf.restrictTrivialObjIso (X.blowupComponent v).ι) n).symm)
-
 /-- **The cohomology of the structure sheaf of a prestable curve is finite-dimensional**, over any
 field and whether or not the curve is irreducible, so that its arithmetic genus
-`X.genus K = dim_K H¹(X, 𝒪_X)` is defined. -/
+`X.genus K = dim_K H¹(X, 𝒪_X)` is defined. A prestable curve is proper, so this is finiteness of
+coherent cohomology on proper schemes. -/
 instance finiteDimensional_cohomology_trivial_of_prestableFamily (n : ℕ) :
-    FiniteDimensional K (Cohomology (InvertibleSheaf.trivial X).obj n) := by
-  let := X.blowupOver K
-  have hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K)) :=
-    PrestableFamily.atWorstNodalOfRelativeDimensionOne
-  have : IsReduced X := hnodal.isReduced
-  have : Surjective (X.singularLocus K).blowupToBase :=
-    X.surjective_blowupToBase_singularLocus hnodal
-  have : IsFinite (X.singularLocus K).blowupToBase := X.isFinite_blowupToBase_singularLocus hnodal
-  have : IsModification (X.singularLocus K).blowupToBase :=
-    X.isModification_blowupToBase_singularLocus hnodal
-  have : IsSchemeTheoreticallyDominant (X.singularLocus K).blowupToBase := .of_isDominant _
-  have : (X.singularLocus K).blowupToBase.IsOver (Spec (.of K)) := ⟨rfl⟩
-  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of K))
-  have hdim : topologicalKrullDim X ≤ 1 :=
-    ((familyOfCurves_iff_of_field (X ↘ Spec (.of K))).mp inferInstance).2
-  have : FiniteDimensional K
-      (Cohomology (InvertibleSheaf.trivial (X.singularLocus K).blowup).obj n) :=
-    X.finiteDimensional_cohomology_blowup n
-  exact Modules.finiteDimensional_cohomology_trivial_of_isModification K hdim
-    (X.singularLocus K).blowupToBase n
+    FiniteDimensional K (Cohomology (InvertibleSheaf.trivial X).obj n) :=
+  Modules.finite_cohomology_of_isProper K (InvertibleSheaf.trivial X).obj n
 
 variable {ι : Type v} (p : ι → (X ↘ Spec (.of K)).smoothLocus)
 
@@ -162,9 +129,11 @@ theorem genus_add_card_vertex_dualGraph [IsAlgClosed K] :
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of K))
   have hdim : topologicalKrullDim X ≤ 1 :=
     ((familyOfCurves_iff_of_field (X ↘ Spec (.of K))).mp inferInstance).2
+  -- the blowup is proper over `K`, being finite over the proper curve `X`
+  have : IsProper ((X.singularLocus K).blowup ↘ Spec (.of K)) := inferInstanceAs (IsProper (_ ≫ _))
   have (n : ℕ) : FiniteDimensional K
       (Cohomology (InvertibleSheaf.trivial (X.singularLocus K).blowup).obj n) :=
-    X.finiteDimensional_cohomology_blowup n
+    Modules.finite_cohomology_of_isProper K _ n
   have : Nonempty X := (X ↘ Spec (.of K)).surjective.nonempty
   have hχ := Modules.eulerCharBelow_trivial_eq_add_of_isModification K hdim
     (X.singularLocus K).blowupToBase
