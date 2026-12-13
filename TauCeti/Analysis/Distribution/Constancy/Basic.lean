@@ -165,12 +165,12 @@ theorem lineDerivOp_ofFun_const (μ : Measure E) [μ.IsAddLeftInvariant] (c : F)
   let ψ := TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ c) φ
   have hd : ∫ x, ∂_{v} ψ x ∂μ = 0 := by
     simpa only [TestFunction.lineDerivOp_apply] using ψ.integral_lineDeriv_eq_zero (μ := μ) le_top v
-  rw [show ∂_{v} ψ = TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ c)
-    (∂_{v} φ) from TestFunction.lineDerivCLM_postcompCLM _ _ _] at hd
   simp only [lineDerivOp_apply_apply, map_neg, zero_apply, neg_eq_zero, ofFun_apply_eq_ite,
     ite_eq_right_iff]
   intro _
-  simpa [TestFunction.postcompCLM_apply] using hd
+  simpa only [ψ, TestFunction.lineDerivOp_eq_lineDerivCLM ℝ,
+    TestFunction.lineDerivCLM_postcompCLM, TestFunction.postcompCLM_apply, Function.comp_apply,
+    ContinuousLinearMap.toSpanSingleton_apply] using hd
 
 /-- On a connected nonempty open domain, vanishing of all directional derivatives characterizes
 the distributions given by integration against a constant, which is then unique. -/

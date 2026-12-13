@@ -173,12 +173,18 @@ theorem toCompactlySupportedContinuousMap_injective :
     rw [← coe_extendZero_toCompactlySupportedContinuousMap φ,
       ← coe_extendZero_toCompactlySupportedContinuousMap ψ, h]
 
+/-- Two test functions are equal if and only if their restrictions to `Ω` agree. -/
+@[simp]
+theorem toCompactlySupportedContinuousMap_inj (φ ψ : 𝓓^{n}(Ω, F)) :
+    φ.toCompactlySupportedContinuousMap = ψ.toCompactlySupportedContinuousMap ↔ φ = ψ :=
+  toCompactlySupportedContinuousMap_injective.eq_iff
+
 /-- The restriction of a test function to `Ω` is zero if and only if the test function is zero. -/
 @[simp]
 theorem toCompactlySupportedContinuousMap_eq_zero (φ : 𝓓^{n}(Ω, F)) :
     φ.toCompactlySupportedContinuousMap = 0 ↔ φ = 0 := by
   simpa only [toCompactlySupportedContinuousMap_zero] using
-    (toCompactlySupportedContinuousMap_injective (Ω := Ω) (F := F) (n := n)).eq_iff (b := 0)
+    toCompactlySupportedContinuousMap_inj φ 0
 
 end ToCompactlySupported
 
