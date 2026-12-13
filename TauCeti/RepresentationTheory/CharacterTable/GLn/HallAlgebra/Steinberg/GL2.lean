@@ -59,8 +59,10 @@ theorem steinbergClassFunction_one_eq_ofFDRep_GL2Steinberg :
   rw [steinbergClassFunction_def]
   simp only [Submodule.coe_sum, Finset.sum_apply, Submodule.coe_smul_of_tower, Pi.smul_apply,
     smul_eq_mul, Subgroup.indClassFunction_apply, ClassFunction.ofFDRep_apply]
+  -- Fold the trivial character induced from `P s`, evaluated at `g`, into `f s` to match `hcuts`.
   change (∑ s, (-1 : ℂ) ^ (1 - s.card) * f s) = _
   rw [hcuts]
+  -- Unfold `f` to expose `P {0}` and `P ∅` for the Borel and whole-group rewrites.
   change (P {0}).indClassFun 1 g - (P ∅).indClassFun 1 g = _
   rw [hB, hempty, htop, hborel]
   ring
