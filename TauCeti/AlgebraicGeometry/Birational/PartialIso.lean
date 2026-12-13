@@ -94,12 +94,15 @@ theorem toRationalMap_symm_comp_comp [IrreducibleSpace X] [IrreducibleSpace Y] {
 @[simp]
 theorem symm_symm (φ : X.PartialIso Y) : φ.symm.symm = φ := rfl
 
+/-- The partial map of a partial isomorphism over `S` is an `S`-partial map. -/
+theorem IsOver.toPartialMap {S : Scheme.{u}} {sX : X ⟶ S} {sY : Y ⟶ S} {φ : X.PartialIso Y}
+    (hφ : φ.IsOver sX sY) : φ.toPartialMap.IsOver sX sY :=
+  ⟨(Category.assoc _ _ _).trans hφ⟩
+
 /-- The rational map of a partial isomorphism over `S` is an `S`-rational map. -/
 theorem IsOver.toRationalMap {S : Scheme.{u}} {sX : X ⟶ S} {sY : Y ⟶ S} {φ : X.PartialIso Y}
     (hφ : φ.IsOver sX sY) : φ.toRationalMap.IsOver sX sY :=
-  -- `φ.toPartialMap.domain` is `φ.source` and `φ.toPartialMap.hom` is `φ.iso.hom ≫ φ.target.ι`
-  -- by definition, so `hφ` gives the condition up to associativity, applied as a term
-  have : φ.toPartialMap.IsOver sX sY := ⟨(Category.assoc _ _ _).trans hφ⟩
+  have := hφ.toPartialMap
   inferInstance
 
 /-- A left inverse `g` of the rational map of a partial isomorphism `φ` is the rational map of

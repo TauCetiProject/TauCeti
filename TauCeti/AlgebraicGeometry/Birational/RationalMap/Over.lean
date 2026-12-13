@@ -21,8 +21,14 @@ even though `Y` need not be absolutely separated.
 This file defines the relative domain of definition `RationalMap.domainOver sX sY f` as the
 supremum of domains of `S`-partial maps representing `f`, and glues them into the canonical
 `S`-partial map `RationalMap.toPartialMapOver`. When `S` is separated and `X` is reduced, every
-partial map representing an `S`-rational map is automatically over `S`, so `domainOver` and
-`toPartialMapOver` recover `RationalMap.domain` and `RationalMap.toPartialMap`.
+partial map representing an `S`-rational map is automatically over `S`, so `domainOver` recovers
+`RationalMap.domain`. If `Y` is also separated, `toPartialMapOver` recovers
+`RationalMap.toPartialMap`.
+
+The construction and proofs are adapted from Mathlib's `RationalMap.domain`,
+`RationalMap.openCoverDomain`, `RationalMap.toPartialMap`, and
+`PartialMap.toPartialMap_toRationalMap_restrict` in
+`Mathlib.AlgebraicGeometry.Birational.RationalMap`, using compatibility over `S`.
 
 ## Main definitions
 
@@ -119,7 +125,8 @@ theorem RationalMap.domainOver_eq_domain [IsReduced X] [S.IsSeparated] (sX : X �
 
 /-- The rational map of an `S`-morphism has relative domain of definition `⊤`. -/
 @[simp]
-theorem Hom.domainOver_toRationalMap {g : X ⟶ Y} {sX : X ⟶ S} {sY : Y ⟶ S} (hg : g ≫ sY = sX) :
+theorem Hom.domainOver_toRationalMap (g : X ⟶ Y) {sX : X ⟶ S} {sY : Y ⟶ S}
+    (hg : g ≫ sY = sX) :
     g.toRationalMap.domainOver sX sY = ⊤ :=
   have := g.isOver_toPartialMap hg
   top_le_iff.mp (g.toPartialMap.le_domainOver_toRationalMap sX sY)
@@ -198,8 +205,8 @@ private theorem toPartialMapOver_compat [IsReduced X] {sX : X ⟶ S} {sY : Y ⟶
         simp only [Category.assoc]
     _ = _ := by
         rw [h1, heq, ← h2]
-        simp only [Category.assoc]
-        rfl
+        -- The local morphisms fU and fV are the two open-cover inclusions.
+        simp only [Category.assoc, fU, fV]
 
 private noncomputable def toPartialMapOverHom [IsReduced X] {sX : X ⟶ S} {sY : Y ⟶ S}
     [IsSeparated sY] (f : X ⤏ Y) : (f.domainOver sX sY).toScheme ⟶ Y :=
@@ -302,8 +309,7 @@ theorem RationalMap.toRationalMap_toPartialMapOver [IsReduced X] (sX : X ⟶ S) 
 theorem RationalMap.fromFunctionField_toPartialMapOver [IsIntegral X] (sX : X ⟶ S) (sY : Y ⟶ S)
     [IsSeparated sY] (f : X ⤏ Y) [f.IsOver sX sY] :
     (f.toPartialMapOver sX sY).fromFunctionField = f.fromFunctionField := by
-  conv_rhs => rw [← f.toRationalMap_toPartialMapOver sX sY]
-  rfl
+  rw [← RationalMap.fromFunctionField_toRationalMap, f.toRationalMap_toPartialMapOver sX sY]
 
 /-- When `Y` and `S` are separated, `f.toPartialMapOver sX sY` equals Mathlib's
 `f.toPartialMap`. -/
