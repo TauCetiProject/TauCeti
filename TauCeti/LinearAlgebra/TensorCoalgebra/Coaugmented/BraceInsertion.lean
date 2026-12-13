@@ -42,6 +42,11 @@ The multi-brace built from these insertions is in
   its graded Taylor expansion.
 * `TauCeti.TensorWords.braceInsertion_pair_cons_cons_one`: the Koszul sign of two operations on
   two letters.
+* `TauCeti.TensorWords.map_koszulTwist_comp_braceInsertion`: inserting operations homogeneous of
+  the degrees of their twist parameters commutes with the letterwise Koszul twists up to sign.
+* `TauCeti.TensorWords.reducedProjection_comp_braceInsertion` and
+  `TauCeti.TensorWords.restrictReduced_comp_restrictReduced_braceInsertion`: insertions preserve the
+  words of positive length.
 
 ## References
 
@@ -400,6 +405,117 @@ theorem braceInsertion_pair_cons_cons_one (g h : ReducedTensorWords R M →ₗ[R
     rw [cons_one, reducedProjection_reducedInclusion]
   simp [braceInsertion_cons_cons, deconcatenation_cons, map_cons, hproj,
     G.koszulTwist_eq_negOnePow_smul hx]
+
+/-! ### Koszul twists and words of positive length -/
+
+/-- Koszul twists of letters compose by adding their parameters. -/
+private theorem koszulTwist_koszulTwist_apply (a b : ℤ) (y : M) :
+    G.koszulTwist a (G.koszulTwist b y) = G.koszulTwist (a + b) y := by
+  rw [← LinearMap.comp_apply, InternalGrading.koszulTwist_comp]
+
+/-- Prepending a signed letter to a signed word multiplies the signs. -/
+private theorem cons_smul_smul (u u' : ℤˣ) (y : M) (z : TensorWords R M) :
+    cons R M (u • y) (u' • z) = (u * u') • cons R M y z := by
+  simp only [map_zsmul_unit, LinearMap.smul_apply, mul_smul]
+  rw [smul_comm]
+
+variable {G} in
+/-- A Taylor map homogeneous of degree `p` commutes with the Koszul twist of parameter `a` up to
+the sign `(-1)^(a p)`. -/
+private theorem koszulTwist_apply_reducedProjection {g : ReducedTensorWords R M →ₗ[R] M}
+    {p : ℤ} (hg : LinearMap.IsHomogeneous g (ReducedTensorWords.gradedPiece G) G.piece p)
+    (a : ℤ) (z : TensorWords R M) :
+    G.koszulTwist a (g (reducedProjection R M z)) =
+      (a * p).negOnePow • g (reducedProjection R M (map (G.koszulTwist a) z)) := by
+  have h : LinearMap.IsHomogeneous (g ∘ₗ reducedProjection R M) (grading G).piece G.piece p := by
+    simpa using hg.comp (isHomogeneous_reducedProjection G)
+  rw [← LinearMap.comp_apply g, h.koszulTwist_apply a z, koszulTwist_grading, Units.smul_def,
+    Int.cast_smul_eq_zsmul, LinearMap.comp_apply]
+
+variable {G} in
+/-- **Inserting homogeneous operations commutes with the letterwise Koszul twists**, up to the
+sign `(-1)^(a (q₁ + ⋯ + qᵣ))`, when each operation `gᵢ` is homogeneous of degree equal to its twist
+parameter `qᵢ`: twisting the result by `a` passes `a` through each inserted operation. -/
+theorem map_koszulTwist_comp_braceInsertion {L : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ)}
+    (hL : ∀ P ∈ L, LinearMap.IsHomogeneous P.1 (ReducedTensorWords.gradedPiece G) G.piece P.2)
+    (a : ℤ) :
+    map (G.koszulTwist a) ∘ₗ braceInsertion G L =
+      (a * (L.map Prod.snd).sum).negOnePow • (braceInsertion G L ∘ₗ map (G.koszulTwist a)) := by
+  induction L with
+  | nil => simp
+  | cons P L ih =>
+    obtain ⟨g, q⟩ := P
+    have hg := hL (g, q) List.mem_cons_self
+    have ih := ih fun P hP ↦ hL P (List.mem_cons_of_mem _ hP)
+    refine linearMap_ext_cons' (by simp) fun x w hw ↦ ?_
+    simp only [LinearMap.comp_apply, LinearMap.smul_apply] at hw ⊢
+    -- The words in which `x` opens the block of `g`, as a map of the cuts of the rest.
+    have key : map (G.koszulTwist a) ∘ₗ TensorProduct.lift ((cons R M).compl₁₂
+          (g ∘ₗ reducedProjection R M ∘ₗ map (G.koszulTwist (L.map Prod.snd).sum) ∘ₗ cons R M x)
+          (braceInsertion G L)) =
+        (a * ((g, q) :: L |>.map Prod.snd).sum).negOnePow • (TensorProduct.lift ((cons R M).compl₁₂
+          (g ∘ₗ reducedProjection R M ∘ₗ map (G.koszulTwist (L.map Prod.snd).sum) ∘ₗ
+            cons R M (G.koszulTwist a x)) (braceInsertion G L)) ∘ₗ
+          TensorProduct.map (map (G.koszulTwist a)) (map (G.koszulTwist a))) := by
+      refine TensorProduct.ext' fun u v ↦ ?_
+      have hv := LinearMap.congr_fun ih v
+      simp only [LinearMap.comp_apply, LinearMap.smul_apply] at hv
+      simp only [LinearMap.comp_apply, LinearMap.smul_apply, TensorProduct.map_tmul,
+        TensorProduct.lift.tmul, LinearMap.compl₁₂_apply, map_cons, hv,
+        koszulTwist_apply_reducedProjection hg, cons_smul_smul, koszulTwist_koszulTwist_apply,
+        map_koszulTwist_map_koszulTwist, add_comm a]
+      congr 1
+      simp only [List.map_cons, List.sum_cons, ← Int.negOnePow_add]
+      ring_nf
+    rw [map_cons, braceInsertion_cons_cons, braceInsertion_cons_cons, map_add, map_cons, hw,
+      ← LinearMap.comp_apply (deconcatenation R M), deconcatenation_natural,
+      ← LinearMap.comp_apply (map _), key, smul_add]
+    congr 1
+    rw [← one_smul ℤˣ (G.koszulTwist a _), cons_smul_smul, one_mul,
+      koszulTwist_koszulTwist_apply, koszulTwist_koszulTwist_apply, add_comm a]
+
+/-- Inserting operations into a word of positive length leaves no empty word. -/
+@[simp]
+theorem counit_braceInsertion_reducedInclusion
+    (L : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ)) (w : ReducedTensorWords R M) :
+    counit R M (braceInsertion G L (reducedInclusion R M w)) = 0 := by
+  rcases L with _ | ⟨⟨g, q⟩, L⟩
+  · simp
+  · exact counit_braceInsertion_cons G g q L _
+
+/-- Inserting operations preserves the words of positive length. -/
+@[simp]
+theorem reducedInclusion_reducedProjection_braceInsertion_reducedInclusion
+    (L : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ)) (w : ReducedTensorWords R M) :
+    reducedInclusion R M (reducedProjection R M (braceInsertion G L (reducedInclusion R M w))) =
+      braceInsertion G L (reducedInclusion R M w) := by
+  have h := reducedInclusion_reducedProjection_add_algebraMap_counit R M
+    (braceInsertion G L (reducedInclusion R M w))
+  rwa [counit_braceInsertion_reducedInclusion, map_zero, add_zero] at h
+
+/-- The positive-length part of an insertion only depends on the positive-length part of the
+word. -/
+theorem reducedProjection_comp_braceInsertion
+    (L : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ)) :
+    reducedProjection R M ∘ₗ braceInsertion G L =
+      restrictReduced (braceInsertion G L) ∘ₗ reducedProjection R M := by
+  refine LinearMap.ext fun w ↦ ?_
+  have h₁ : reducedProjection R M (braceInsertion G L 1) = 0 := by
+    rcases L with _ | ⟨⟨g, q⟩, L⟩ <;> simp
+  conv_lhs => rw [← reducedInclusion_reducedProjection_add_algebraMap_counit R M w]
+  simp [Algebra.algebraMap_eq_smul_one, h₁]
+
+/-- Restricting to the words of positive length is compatible with composing after an
+insertion. -/
+theorem restrictReduced_comp_restrictReduced_braceInsertion
+    (Φ : TensorWords R M →ₗ[R] TensorWords R M)
+    (L : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ)) :
+    restrictReduced Φ ∘ₗ restrictReduced (braceInsertion G L) =
+      restrictReduced (Φ ∘ₗ braceInsertion G L) :=
+  LinearMap.ext fun w ↦ by
+    rw [LinearMap.comp_apply, restrictReduced_apply Φ, restrictReduced_apply,
+      reducedInclusion_reducedProjection_braceInsertion_reducedInclusion, restrictReduced_apply,
+      LinearMap.comp_apply]
 
 end TensorWords
 
