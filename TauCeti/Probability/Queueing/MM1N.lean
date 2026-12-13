@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Geometric
 public import TauCeti.LinearAlgebra.Matrix.BirthDeath
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # The single-server queue with a finite waiting room
@@ -131,11 +132,15 @@ theorem sum_mul_mm1nLaw (hρ : 0 ≤ ρ) (hρ1 : ρ ≠ 1) (N : ℕ) :
     refine sum_congr rfl fun n hn => ?_
     rw [mm1nLaw_of_ne_one hρ1 (Nat.lt_succ_iff.1 (mem_range.1 hn))]
     ring
-  -- `(1 - ρ) ∑ n ρ ^ n + (N + 1) ρ ^ (N + 1) = ρ ∑_(k ≤ N) ρ ^ k`, from Mathlib's weighted sum
-  have key := sum_range_mul_geometric_add ρ (N + 1)
-  rw [← Finset.Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range, Nat.add_sub_cancel] at key
-  simp_rw [← mul_assoc, ← sum_mul, add_comm 1, pow_succ, ← sum_mul] at key
-  push_cast at key
+  -- Mathlib's weighted geometric sum, with the sum over `Icc 1 (N + 1)` shifted to `range`
+  have key : (1 - ρ) * ∑ n ∈ range (N + 1), (n : ℝ) * ρ ^ n + (N + 1) * ρ ^ (N + 1) =
+      ρ * ∑ k ∈ range (N + 1), ρ ^ k := by
+    have hI : ∑ k ∈ Icc 1 (N + 1), ρ ^ k = ρ * ∑ k ∈ range (N + 1), ρ ^ k := by
+      rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range, Nat.add_sub_cancel, mul_sum]
+      exact sum_congr rfl fun k _ => by ring
+    rw [← hI, ← sum_range_mul_geometric_add, mul_sum, Nat.cast_add_one]
+    congr 1
+    exact sum_congr rfl fun k _ => by ring
   rw [hsum]
   field_simp
   linear_combination (1 - ρ) * key + ρ * mul_neg_geom_sum ρ (N + 1)
@@ -198,10 +203,9 @@ theorem tendsto_mm1nLaw_of_one_le (hρ : 1 ≤ ρ) (n : ℕ) :
 theorem sum_mul_mm1nLaw_one (N : ℕ) :
     ∑ n ∈ range (N + 1), (n : ℝ) * mm1nLaw N 1 n = N / 2 := by
   rw [sum_congr rfl fun n hn => by rw [mm1nLaw_one (Nat.lt_succ_iff.1 (mem_range.1 hn))],
-    ← sum_mul, ← Nat.cast_sum]
-  have h := sum_range_id_mul_two (N + 1)
-  rw [Nat.add_sub_cancel] at h
-  have h' : ((∑ i ∈ range (N + 1), i : ℕ) : ℝ) * 2 = ((N : ℝ) + 1) * N := by exact_mod_cast h
+    ← sum_mul]
+  have h' := sum_range_natCast_mul_two (R := ℝ) (N + 1)
+  push_cast at h'
   field_simp
   linear_combination h'
 
