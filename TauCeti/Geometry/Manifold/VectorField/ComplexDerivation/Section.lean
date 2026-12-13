@@ -145,8 +145,7 @@ theorem liftBaseChange_mvfderiv_complexDerivationEquivSmoothComplexVectorField
         (complexDerivationEquivSmoothComplexVectorField δ x) = δ f x := by
   conv_rhs => rw [← δ.complexify_re_add_I_smul_complexify_im]
   -- Keep `complexify` and `mvfderiv` folded so that the pointwise formula can fire.
-  simp [← Derivation.mvfderiv_vectorField_eq_complexify, -Derivation.complexify_apply,
-    -mvfderiv_apply_eq_mfderiv_apply]
+  simp [← Derivation.mvfderiv_vectorField_eq_complexify, -Derivation.complexify_apply]
 
 /-- A complex derivation `δ` corresponds to the complex vector field `Z` exactly when it
 differentiates every complex-valued smooth function along `Z`: `δ f x = (df_x)_ℂ (Z x)`. -/

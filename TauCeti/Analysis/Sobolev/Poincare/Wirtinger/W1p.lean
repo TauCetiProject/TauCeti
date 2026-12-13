@@ -697,7 +697,7 @@ theorem W1p.eq_zero_of_gradient_eq_zero [Nontrivial E] (hp : p ≠ ∞) {u : W1p
     (by simpa using isPreconnected_univ) hu
   simp only [Opens.coe_top, Measure.restrict_univ] at hc
   have hc0 : c = 0 := by
-    refine ((memLp_const_iff (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne' hp).1
+    refine ((memLp_const_iff hp).1
       ((W1p.memLp_value u).ae_eq hc)).resolve_right ?_
     rw [measure_univ_of_isAddLeftInvariant]
     exact lt_irrefl _

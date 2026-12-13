@@ -104,10 +104,13 @@ theorem exists_contDiffOn_continuousOn_closure_laplacian_eq {α : ℝ≥0} (hα 
     (hLp 2)
   -- De Giorgi's theorem: the precise representative `w` of the weak solution is Hölder
   -- continuous on `closure Ω`.
-  obtain ⟨β, C, hβ, -, -, hDG⟩ := exists_holderOnWith_preciseRepresentative_of_memLp
-    (ι := Fin (n + 1)) (mu := volume) (lam := 1) (Lam := 1) (r := n + 2)
-    (by exact_mod_cast (show 1 < n + 2 by omega))
-    (by simp only [Fintype.card_fin]; push_cast; linarith)
+  have hr : 1 < (n + 2 : ℝ≥0) := by exact_mod_cast (show 1 < n + 2 by omega)
+  have hrn : (Fintype.card (Fin (n + 1)) : ℝ) < 2 * (n + 2 : ℝ≥0) := by
+    simp only [Fintype.card_fin]; push_cast; linarith
+  obtain ⟨β₀, hβ₀, -, hDG⟩ := exists_holderOnWith_preciseRepresentative_of_memLp
+    (ι := Fin (n + 1)) (mu := volume) (lam := 1) (Lam := 1)
+  obtain ⟨β, hβ, hββ₀, hβr⟩ := exists_pos_lt_and_lt_two_sub_div hβ₀ (Nat.cast_nonneg _) hrn
+  obtain ⟨C, -, hDG⟩ := hDG hr hrn hβ hββ₀ hβr.le
   have hwc : ContinuousOn (preciseRepresentative volume (W1p.value (u : W1p volume B 2)))
       (closure Ω) :=
     (hDG (uniformlyEllipticOn_const_one_one _) aestronglyMeasurable_const (hLp _) hu' one_pos

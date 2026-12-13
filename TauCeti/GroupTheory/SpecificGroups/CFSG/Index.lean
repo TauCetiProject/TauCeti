@@ -528,6 +528,28 @@ root-datum Frobenius. -/
 theorem fieldOrder_pos (d : LieTypeIndex) : 0 < d.fieldOrder :=
   Nat.zero_lt_one.trans d.one_lt_fieldOrder
 
+/-- **An in-range index of rank one has field order at least four.** Rank one occurs only in the
+family `A₁(q)`, whose standard range excludes `q = 2` and `q = 3`. -/
+theorem InStandardRange.four_le_fieldOrder_of_rank_eq_one {d : LieTypeIndex}
+    (hd : d.InStandardRange) (hr : d.dynkinType.rank = 1) : 4 ≤ d.fieldOrder := by
+  cases d <;>
+    simp only [inStandardRange_iff, dynkinType, DynkinType.rank, fieldOrder] at hd hr ⊢ <;>
+    omega
+
+/-- **An in-range index of Dynkin type `B₂` or `G₂` does not have field order two.** These are
+the families `B₂(q)` and `G₂(q)`, whose standard ranges exclude `q = 2`, the Suzuki family, of
+field order `2 ^ (2 * m + 1)` with `m ≥ 1`, and the Ree family of type `G₂`, of odd field
+order. -/
+theorem InStandardRange.fieldOrder_ne_two_of_dynkinType_eq_B_two_or_eq_G2 {d : LieTypeIndex}
+    (hd : d.InStandardRange) (ht : d.dynkinType = .B 2 ∨ d.dynkinType = .G2) :
+    d.fieldOrder ≠ 2 := by
+  cases d <;> simp only [inStandardRange_iff, dynkinType, fieldOrder, reduceCtorEq, or_self,
+    or_false, false_or, DynkinType.B.injEq] at hd ht ⊢
+  case B n q => exact fun h => hd.2 ⟨ht, h⟩
+  case G2 q => omega
+  case suzuki m => have := Nat.lt_pow_self (n := 2 * m + 1) (a := 2) (by norm_num); omega
+  case reeG2 m => have := Nat.lt_pow_self (n := 2 * m + 1) (a := 3) (by norm_num); omega
+
 /-- The Frobenius parameter as a positive natural number, packaging `one_lt_fieldOrder`. This is
 the form taken by the later constructions that scale by `q` and need it to be positive. -/
 def fieldOrderPNat (d : LieTypeIndex) : ℕ+ :=

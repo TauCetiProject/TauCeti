@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Homogenization by a linear form
@@ -37,16 +38,13 @@ theorem exists_isHomogeneous_sub_one_dvd_sub {σ R : Type*} [CommRing R] {N : �
     {F : MvPolynomial σ R} (hF : F.IsHomogeneous 1) (p : MvPolynomial σ R)
     (hp : p.totalDegree ≤ N) :
     ∃ G : MvPolynomial σ R, G.IsHomogeneous N ∧ F - 1 ∣ G - p := by
-  -- Multiply the homogeneous component of degree `d` of `p` by `F ^ (N - d)` and add up.
-  let G : MvPolynomial σ R :=
-    ∑ d ∈ .range (p.totalDegree + 1), F ^ (N - d) * homogeneousComponent d p
-  refine ⟨G, IsHomogeneous.sum _ _ N fun d hd ↦ ?_, ?_⟩
-  · have h_le : d ≤ N := (Finset.mem_range_succ_iff.1 hd).trans hp
-    simpa [h_le] using (hF.pow (N - d)).mul (p.homogeneousComponent_isHomogeneous d)
-  · have h_sub : G - p =
-        ∑ d ∈ .range (p.totalDegree + 1), (F ^ (N - d) - 1) * homogeneousComponent d p := by
-      simp only [G, sub_mul, one_mul, Finset.sum_sub_distrib, sum_homogeneousComponent]
-    rw [h_sub]
-    exact Finset.dvd_sum fun d _ ↦ (sub_one_dvd_pow_sub_one F (N - d)).mul_right _
+  refine ⟨p.homogenizeWith F N, isHomogeneous_homogenizeWith hF, ?_⟩
+  -- modulo `F - 1`, `F` becomes `1`, and the homogenization becomes `p` again
+  have hF1 : Ideal.Quotient.mkₐ R (Ideal.span {F - 1}) F = 1 := by
+    rw [← map_one (Ideal.Quotient.mkₐ R (Ideal.span {F - 1})), Ideal.Quotient.mkₐ_eq_mk,
+      Ideal.Quotient.eq]
+    exact Ideal.subset_span rfl
+  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq, ← Ideal.Quotient.mkₐ_eq_mk R]
+  exact apply_homogenizeWith_eq_of_map_eq_one _ hF1 hp
 
 end TauCeti
