@@ -32,47 +32,47 @@ namespace PseudoDoubleFunctor
 variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
   {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
 
-/-- For a pseudo double functor, the lax and oplax companion-preservation constructions agree. -/
-theorem toLax_mapCompanion_eq_toOplax_mapCompanion (F : PseudoDoubleFunctor D E)
-    {a b : D} {f : a ⟶ b} (C : Companion f) :
-    F.toLax.mapCompanion C = F.toOplax.mapCompanion C := by
-  refine Companion.ext_of_unit rfl (heq_of_eq ?_)
-  simp only [LaxDoubleFunctor.mapCompanion_unit, OplaxDoubleFunctor.mapCompanion_unit,
-    toLax_mapUnit, toOplax_mapUnitIso, CellIso.symm_inv]
-  -- `toLax` and `toOplax` share the same underlying `PrelaxDoubleFunctor` definitionally; the
-  -- remaining frame equalities agree by proof irrelevance.
-  rfl
-
-/-- For a pseudo double functor, the lax and oplax conjoint-preservation constructions agree. -/
-theorem toLax_mapConjoint_eq_toOplax_mapConjoint (F : PseudoDoubleFunctor D E)
-    {a b : D} {f : a ⟶ b} (C : Conjoint f) :
-    F.toLax.mapConjoint C = F.toOplax.mapConjoint C := by
-  refine Conjoint.ext_of_unit rfl (heq_of_eq ?_)
-  simp only [LaxDoubleFunctor.mapConjoint_unit, OplaxDoubleFunctor.mapConjoint_unit,
-    toLax_mapUnit, toOplax_mapUnitIso, CellIso.symm_inv]
-  -- `toLax` and `toOplax` share the same underlying `PrelaxDoubleFunctor` definitionally; the
-  -- remaining frame equalities agree by proof irrelevance.
-  rfl
-
 /-- A pseudo double functor preserves companions of tight arrows (via `F.toLax`). -/
 noncomputable abbrev mapCompanion (F : PseudoDoubleFunctor D E)
     {a b : D} {f : a ⟶ b} (C : Companion f) : Companion (F.map f) :=
   F.toLax.mapCompanion C
 
-theorem mapCompanion_eq_toOplax (F : PseudoDoubleFunctor D E)
+/-- For a pseudo double functor, `F.mapCompanion C` (defined via `F.toLax`) agrees with the
+oplax construction `F.toOplax.mapCompanion C`. -/
+theorem mapCompanion_eq_toOplax_mapCompanion (F : PseudoDoubleFunctor D E)
     {a b : D} {f : a ⟶ b} (C : Companion f) :
-    F.mapCompanion C = F.toOplax.mapCompanion C :=
-  F.toLax_mapCompanion_eq_toOplax_mapCompanion C
+    F.mapCompanion C = F.toOplax.mapCompanion C := by
+  refine Companion.ext_of_unit
+    (eq_of_heq (congr_arg_heq (fun K : PrelaxDoubleFunctor D E => K.mapLoose C.loose)
+      (F.toLax_toPrelaxDoubleFunctor.trans F.toOplax_toPrelaxDoubleFunctor.symm))) ?_
+  simp only [mapCompanion, LaxDoubleFunctor.mapCompanion_unit,
+    OplaxDoubleFunctor.mapCompanion_unit, toLax_mapUnit, toOplax_mapUnitIso,
+    CellIso.symm_inv]
+  exact PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl rfl rfl rfl rfl HEq.rfl
+    (congr_arg_heq (fun K : PrelaxDoubleFunctor D E => K.mapCell C.unit)
+      (F.toLax_toPrelaxDoubleFunctor.trans F.toOplax_toPrelaxDoubleFunctor.symm))
+    _ _ _ _
 
 /-- A pseudo double functor preserves conjoints of tight arrows (via `F.toLax`). -/
 noncomputable abbrev mapConjoint (F : PseudoDoubleFunctor D E)
     {a b : D} {f : a ⟶ b} (C : Conjoint f) : Conjoint (F.map f) :=
   F.toLax.mapConjoint C
 
-theorem mapConjoint_eq_toOplax (F : PseudoDoubleFunctor D E)
+/-- For a pseudo double functor, `F.mapConjoint C` (defined via `F.toLax`) agrees with the
+oplax construction `F.toOplax.mapConjoint C`. -/
+theorem mapConjoint_eq_toOplax_mapConjoint (F : PseudoDoubleFunctor D E)
     {a b : D} {f : a ⟶ b} (C : Conjoint f) :
-    F.mapConjoint C = F.toOplax.mapConjoint C :=
-  F.toLax_mapConjoint_eq_toOplax_mapConjoint C
+    F.mapConjoint C = F.toOplax.mapConjoint C := by
+  refine Conjoint.ext_of_unit
+    (eq_of_heq (congr_arg_heq (fun K : PrelaxDoubleFunctor D E => K.mapLoose C.loose)
+      (F.toLax_toPrelaxDoubleFunctor.trans F.toOplax_toPrelaxDoubleFunctor.symm))) ?_
+  simp only [mapConjoint, LaxDoubleFunctor.mapConjoint_unit,
+    OplaxDoubleFunctor.mapConjoint_unit, toLax_mapUnit, toOplax_mapUnitIso,
+    CellIso.symm_inv]
+  exact PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl rfl rfl rfl rfl HEq.rfl
+    (congr_arg_heq (fun K : PrelaxDoubleFunctor D E => K.mapCell C.unit)
+      (F.toLax_toPrelaxDoubleFunctor.trans F.toOplax_toPrelaxDoubleFunctor.symm))
+    _ _ _ _
 
 end PseudoDoubleFunctor
 

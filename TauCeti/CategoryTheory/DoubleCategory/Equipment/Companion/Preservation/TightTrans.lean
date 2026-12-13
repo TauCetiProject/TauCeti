@@ -89,29 +89,9 @@ theorem mapCompanion_unit_vcomp_appLoose_vcomp_counit {F G : LaxDoubleFunctor D 
     vcomp (vcomp (F.mapCompanion C).unit (τ.appLoose C.loose)
         (Category.id_comp (τ.app a)) (τ.naturality f))
       (G.mapCompanion C).counit rfl (Category.comp_id _) =
-      unitCell (τ.app a ≫ G.map f) := by
-  calc
-    vcomp (vcomp (F.mapCompanion C).unit (τ.appLoose C.loose)
-        (Category.id_comp (τ.app a)) (τ.naturality f))
-      (G.mapCompanion C).counit rfl (Category.comp_id _)
-      = vcomp (F.mapCompanion C).unit
-          (vcomp (τ.appLoose C.loose) (G.mapCompanion C).counit rfl (Category.comp_id (τ.app b)))
-          (Category.id_comp _) (τ.naturality f) :=
-        PseudoDoubleCategory.vcomp_assoc (F.mapCompanion C).unit (τ.appLoose C.loose)
-          (G.mapCompanion C).counit (f₂₃ := τ.app a ≫ G.map f) (g₂₃ := τ.app b)
-    _ = vcomp (F.mapCompanion C).unit
-          (vcomp (F.mapCompanion C).counit (unitCell (τ.app b))
-            (τ.naturality f) (Category.id_comp (τ.app b)))
-          (Category.id_comp _) (τ.naturality f) :=
-        congrArg (vcomp (F.mapCompanion C).unit · _ _) (τ.appLoose_vcomp_mapCompanion_counit C)
-    _ = vcomp (vcomp (F.mapCompanion C).unit (F.mapCompanion C).counit
-            (Category.id_comp _) (Category.comp_id _))
-          (unitCell (τ.app b)) (τ.naturality f) (τ.naturality f) :=
-        (PseudoDoubleCategory.vcomp_assoc (F.mapCompanion C).unit (F.mapCompanion C).counit
-          (unitCell (τ.app b)) (f₁₂ := F.map f) (g₁₂ := F.map f)).symm
-    _ = unitCell (τ.app a ≫ G.map f) := by
-        rw [(F.mapCompanion C).unit_vcomp_counit,
-          PseudoDoubleCategory.unitCell_comp (F.map f) (τ.app b) (τ.naturality f)]
+      unitCell (τ.app a ≫ G.map f) :=
+  Companion.unit_vcomp_vcomp_counit_of_counit (F.mapCompanion C) (G.mapCompanion C)
+    (τ.naturality f) (τ.appLoose C.loose) (τ.appLoose_vcomp_mapCompanion_counit C)
 
 /-- Under `slideCompanionEquiv`, the loose component `τ.appLoose C.loose` of a lax tight
 transformation corresponds to the canonical isomorphism comparing `(F.mapCompanion C).comp Tb`
@@ -205,29 +185,9 @@ theorem mapConjoint_unit_vcomp_appLoose_vcomp_counit {F G : LaxDoubleFunctor D E
     vcomp (vcomp (F.mapConjoint C).unit (τ.appLoose C.loose)
         (τ.naturality f) (Category.id_comp (τ.app a)))
       (G.mapConjoint C).counit (Category.comp_id _) rfl =
-      unitCell (τ.app a ≫ G.map f) := by
-  calc
-    vcomp (vcomp (F.mapConjoint C).unit (τ.appLoose C.loose)
-        (τ.naturality f) (Category.id_comp (τ.app a)))
-      (G.mapConjoint C).counit (Category.comp_id _) rfl
-      = vcomp (F.mapConjoint C).unit
-          (vcomp (τ.appLoose C.loose) (G.mapConjoint C).counit (Category.comp_id (τ.app b)) rfl)
-          (τ.naturality f) (Category.id_comp _) :=
-        PseudoDoubleCategory.vcomp_assoc (F.mapConjoint C).unit (τ.appLoose C.loose)
-          (G.mapConjoint C).counit (f₂₃ := τ.app b) (g₂₃ := τ.app a ≫ G.map f)
-    _ = vcomp (F.mapConjoint C).unit
-          (vcomp (F.mapConjoint C).counit (unitCell (τ.app b))
-            (Category.id_comp (τ.app b)) (τ.naturality f))
-          (τ.naturality f) (Category.id_comp _) :=
-        congrArg (vcomp (F.mapConjoint C).unit · _ _) (τ.appLoose_vcomp_mapConjoint_counit C)
-    _ = vcomp (vcomp (F.mapConjoint C).unit (F.mapConjoint C).counit
-            (Category.comp_id _) (Category.id_comp _))
-          (unitCell (τ.app b)) (τ.naturality f) (τ.naturality f) :=
-        (PseudoDoubleCategory.vcomp_assoc (F.mapConjoint C).unit (F.mapConjoint C).counit
-          (unitCell (τ.app b)) (f₁₂ := F.map f) (g₁₂ := F.map f)).symm
-    _ = unitCell (τ.app a ≫ G.map f) := by
-        rw [(F.mapConjoint C).unit_vcomp_counit,
-          PseudoDoubleCategory.unitCell_comp (F.map f) (τ.app b) (τ.naturality f)]
+      unitCell (τ.app a ≫ G.map f) :=
+  Conjoint.unit_vcomp_vcomp_counit_of_counit (F.mapConjoint C) (G.mapConjoint C)
+    (τ.naturality f) (τ.appLoose C.loose) (τ.appLoose_vcomp_mapConjoint_counit C)
 
 /-- Under `slideConjointEquiv`, the loose component `τ.appLoose C.loose` of a lax tight
 transformation corresponds to the canonical isomorphism comparing `(F.mapConjoint C).comp Tb`
@@ -328,29 +288,9 @@ theorem mapCompanion_unit_vcomp_appLoose_vcomp_counit {F G : OplaxDoubleFunctor 
     vcomp (vcomp (F.mapCompanion C).unit (τ.appLoose C.loose)
         (Category.id_comp (τ.app a)) (τ.naturality f))
       (G.mapCompanion C).counit rfl (Category.comp_id _) =
-      unitCell (τ.app a ≫ G.map f) := by
-  calc
-    vcomp (vcomp (F.mapCompanion C).unit (τ.appLoose C.loose)
-        (Category.id_comp (τ.app a)) (τ.naturality f))
-      (G.mapCompanion C).counit rfl (Category.comp_id _)
-      = vcomp (F.mapCompanion C).unit
-          (vcomp (τ.appLoose C.loose) (G.mapCompanion C).counit rfl (Category.comp_id (τ.app b)))
-          (Category.id_comp _) (τ.naturality f) :=
-        PseudoDoubleCategory.vcomp_assoc (F.mapCompanion C).unit (τ.appLoose C.loose)
-          (G.mapCompanion C).counit (f₂₃ := τ.app a ≫ G.map f) (g₂₃ := τ.app b)
-    _ = vcomp (F.mapCompanion C).unit
-          (vcomp (F.mapCompanion C).counit (unitCell (τ.app b))
-            (τ.naturality f) (Category.id_comp (τ.app b)))
-          (Category.id_comp _) (τ.naturality f) :=
-        congrArg (vcomp (F.mapCompanion C).unit · _ _) (τ.appLoose_vcomp_mapCompanion_counit C)
-    _ = vcomp (vcomp (F.mapCompanion C).unit (F.mapCompanion C).counit
-            (Category.id_comp _) (Category.comp_id _))
-          (unitCell (τ.app b)) (τ.naturality f) (τ.naturality f) :=
-        (PseudoDoubleCategory.vcomp_assoc (F.mapCompanion C).unit (F.mapCompanion C).counit
-          (unitCell (τ.app b)) (f₁₂ := F.map f) (g₁₂ := F.map f)).symm
-    _ = unitCell (τ.app a ≫ G.map f) := by
-        rw [(F.mapCompanion C).unit_vcomp_counit,
-          PseudoDoubleCategory.unitCell_comp (F.map f) (τ.app b) (τ.naturality f)]
+      unitCell (τ.app a ≫ G.map f) :=
+  Companion.unit_vcomp_vcomp_counit_of_counit (F.mapCompanion C) (G.mapCompanion C)
+    (τ.naturality f) (τ.appLoose C.loose) (τ.appLoose_vcomp_mapCompanion_counit C)
 
 /-- Under `slideCompanionEquiv`, the loose component `τ.appLoose C.loose` of an oplax tight
 transformation corresponds to the canonical isomorphism comparing `(F.mapCompanion C).comp Tb`
@@ -444,29 +384,9 @@ theorem mapConjoint_unit_vcomp_appLoose_vcomp_counit {F G : OplaxDoubleFunctor D
     vcomp (vcomp (F.mapConjoint C).unit (τ.appLoose C.loose)
         (τ.naturality f) (Category.id_comp (τ.app a)))
       (G.mapConjoint C).counit (Category.comp_id _) rfl =
-      unitCell (τ.app a ≫ G.map f) := by
-  calc
-    vcomp (vcomp (F.mapConjoint C).unit (τ.appLoose C.loose)
-        (τ.naturality f) (Category.id_comp (τ.app a)))
-      (G.mapConjoint C).counit (Category.comp_id _) rfl
-      = vcomp (F.mapConjoint C).unit
-          (vcomp (τ.appLoose C.loose) (G.mapConjoint C).counit (Category.comp_id (τ.app b)) rfl)
-          (τ.naturality f) (Category.id_comp _) :=
-        PseudoDoubleCategory.vcomp_assoc (F.mapConjoint C).unit (τ.appLoose C.loose)
-          (G.mapConjoint C).counit (f₂₃ := τ.app b) (g₂₃ := τ.app a ≫ G.map f)
-    _ = vcomp (F.mapConjoint C).unit
-          (vcomp (F.mapConjoint C).counit (unitCell (τ.app b))
-            (Category.id_comp (τ.app b)) (τ.naturality f))
-          (τ.naturality f) (Category.id_comp _) :=
-        congrArg (vcomp (F.mapConjoint C).unit · _ _) (τ.appLoose_vcomp_mapConjoint_counit C)
-    _ = vcomp (vcomp (F.mapConjoint C).unit (F.mapConjoint C).counit
-            (Category.comp_id _) (Category.id_comp _))
-          (unitCell (τ.app b)) (τ.naturality f) (τ.naturality f) :=
-        (PseudoDoubleCategory.vcomp_assoc (F.mapConjoint C).unit (F.mapConjoint C).counit
-          (unitCell (τ.app b)) (f₁₂ := F.map f) (g₁₂ := F.map f)).symm
-    _ = unitCell (τ.app a ≫ G.map f) := by
-        rw [(F.mapConjoint C).unit_vcomp_counit,
-          PseudoDoubleCategory.unitCell_comp (F.map f) (τ.app b) (τ.naturality f)]
+      unitCell (τ.app a ≫ G.map f) :=
+  Conjoint.unit_vcomp_vcomp_counit_of_counit (F.mapConjoint C) (G.mapConjoint C)
+    (τ.naturality f) (τ.appLoose C.loose) (τ.appLoose_vcomp_mapConjoint_counit C)
 
 /-- Under `slideConjointEquiv`, the loose component `τ.appLoose C.loose` of an oplax tight
 transformation corresponds to the canonical isomorphism comparing `(F.mapConjoint C).comp Tb`

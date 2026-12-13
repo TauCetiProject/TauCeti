@@ -503,6 +503,63 @@ theorem rightUnitorInv_comp_whiskerLeft_mapUnitIso_inv
     ← Globular.id_def, Globular.whiskerLeft_id, Globular.comp_id] at h3
   simpa only [rightUnitorIso_inv] using h3
 
+/-- Pull `F.mapComp m n` past `rightUnitorInv m` and `hcomp (cellId m) α`, absorbing
+`(F.mapUnitIso b).inv` into `F.mapCell α`. -/
+theorem mapCell_rightUnitorInv_vcomp_hcomp_cellId_vcomp_mapComp
+    (F : OplaxDoubleFunctor D E) [F.IsNormal]
+    {a b c : D} {m : Loose a b} {n : Loose b c} {g : b ⟶ c}
+    (α : Cell (looseId b) n (𝟙 b) g) :
+    vcomp (F.mapCell (rightUnitorInv m))
+        (vcomp (F.mapCell (hcomp (cellId m) α)) (F.mapComp m n)
+          (Category.comp_id _) (Category.comp_id _))
+        (by rw [← F.map_comp, Category.id_comp]) (by rw [← F.map_comp, Category.id_comp]) =
+      (vcomp (rightUnitorInv (F.mapLoose m))
+        (hcomp (cellId (F.mapLoose m))
+          (vcomp (F.mapUnitIso b).inv (F.mapCell α)
+            ((Category.id_comp _).trans (F.map_id b)) (Category.id_comp _)))
+        (Category.id_comp _) (Category.id_comp _)).cast (F.map_id a).symm rfl := by
+  rw [F.mapCell_globular (rightUnitorInv m), PseudoDoubleCategory.vcomp_cast_left,
+    F.mapComp_naturality (cellId m) α,
+    PseudoDoubleCategory.vcomp_assoc_globular_left,
+    PseudoDoubleCategory.vcomp_eq_of_globular _ _ _ _
+      (F.rightUnitorInv_comp_whiskerLeft_mapUnitIso_inv m).symm,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_left, F.mapCell_id, Globular.whiskerLeft_def]
+  have hi := PseudoDoubleCategory.vcomp_hcomp_cellId_cast_left (q := F.mapLoose m)
+    (F.mapUnitIso b).inv (F.mapCell α) rfl rfl (F.map_id a).symm (F.map_id b).symm
+    (Category.id_comp _) (Category.id_comp _)
+  simp only [Cell.cast_rfl] at hi
+  rw [hi, PseudoDoubleCategory.vcomp_cast_right, Cell.eq_cast_iff_heq]
+  exact PseudoDoubleCategory.vcomp_heq_vcomp _ _ _ _ _ _
+
+/-- Pull `F.mapComp n m` past `leftUnitorInv m` and `hcomp α (cellId m)`, absorbing
+`(F.mapUnitIso b).inv` into `F.mapCell α`. -/
+theorem mapCell_leftUnitorInv_vcomp_hcomp_cellId_vcomp_mapComp
+    (F : OplaxDoubleFunctor D E) [F.IsNormal]
+    {a b c : D} {m : Loose b a} {n : Loose c b} {g : b ⟶ c}
+    (α : Cell (looseId b) n g (𝟙 b)) :
+    vcomp (F.mapCell (leftUnitorInv m))
+        (vcomp (F.mapCell (hcomp α (cellId m))) (F.mapComp n m)
+          (Category.comp_id _) (Category.comp_id _))
+        (by rw [← F.map_comp, Category.id_comp]) (by rw [← F.map_comp, Category.id_comp]) =
+      (vcomp (leftUnitorInv (F.mapLoose m))
+        (hcomp
+          (vcomp (F.mapUnitIso b).inv (F.mapCell α)
+            (Category.id_comp _) ((Category.id_comp _).trans (F.map_id b)))
+          (cellId (F.mapLoose m)))
+        (Category.id_comp _) (Category.id_comp _)).cast rfl (F.map_id a).symm := by
+  rw [F.mapCell_globular (leftUnitorInv m), PseudoDoubleCategory.vcomp_cast_left,
+    F.mapComp_naturality α (cellId m),
+    PseudoDoubleCategory.vcomp_assoc_globular_left,
+    PseudoDoubleCategory.vcomp_eq_of_globular _ _ _ _
+      (F.leftUnitorInv_comp_whiskerRight_mapUnitIso_inv m).symm,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_left, F.mapCell_id, Globular.whiskerRight_def]
+  have hi := PseudoDoubleCategory.vcomp_hcomp_cellId_cast_right (q := F.mapLoose m)
+    (F.mapUnitIso b).inv (F.mapCell α) rfl rfl (F.map_id b).symm (F.map_id a).symm
+    (Category.id_comp _) (Category.id_comp _)
+  simp only [Cell.cast_rfl] at hi
+  rw [hi, PseudoDoubleCategory.vcomp_cast_right, Cell.eq_cast_iff_heq]
+  exact PseudoDoubleCategory.vcomp_heq_vcomp _ _ _ _ _ _
+
 /-! ### Comparison natural transformations on loose-arrow categories -/
 
 /- In the comparison proofs below, the tight-frame goals from LooseArrow.Hom.ext' need dsimp only

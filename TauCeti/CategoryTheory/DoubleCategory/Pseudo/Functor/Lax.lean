@@ -477,7 +477,7 @@ theorem mapUnitIso_inv_naturality (F : LaxDoubleFunctor D E) [F.IsNormal] {a c :
   GlobularIso.inv_naturality (F.mapUnitIso a) (F.mapUnitIso c) _ _ (by simp)
 
 /-- Right-unit coherence for a normal lax double functor, canceling the unit comparison on the
-left via `(F.mapUnitIso b).inv`. -/
+right via `(F.mapUnitIso b).inv`. -/
 theorem whiskerLeft_mapUnitIso_inv_comp_rightUnitor
     (F : LaxDoubleFunctor D E) [F.IsNormal] {a b : D} (m : Loose a b) :
     Globular.comp (Globular.whiskerLeft (F.mapLoose m) (F.mapUnitIso b).inv)
@@ -503,6 +503,65 @@ theorem whiskerRight_mapUnitIso_inv_comp_leftUnitor
     Globular.comp_def (F.mapUnitIso a).inv, CellIso.inv_hom_id, ← Globular.id_def,
     Globular.id_whiskerRight, Globular.id_comp] at h
   exact h.symm
+
+/-- Pull `F.mapComp m n` past `hcomp α (cellId n)` and `leftUnitor n`, absorbing
+`(F.mapUnitIso b).inv` into `F.mapCell α`. -/
+theorem mapComp_vcomp_mapCell_hcomp_cellId_vcomp_leftUnitor
+    (F : LaxDoubleFunctor D E) [F.IsNormal]
+    {a b c : D} {m : Loose a b} {n : Loose b c} {f : a ⟶ b}
+    (α : Cell m (looseId b) f (𝟙 b)) :
+    vcomp (F.mapComp m n)
+        (F.mapCell (vcomp (hcomp α (cellId n)) (leftUnitor n)
+          (Category.comp_id _) (Category.comp_id _)))
+        (Category.id_comp _) (Category.id_comp _) =
+      (vcomp
+        (hcomp
+          (vcomp (F.mapCell α) (F.mapUnitIso b).inv
+            (Category.comp_id _) ((Category.comp_id _).trans (F.map_id b)))
+          (cellId (F.mapLoose n)))
+        (leftUnitor (F.mapLoose n))
+        (Category.comp_id _) (Category.comp_id _)).cast rfl (F.map_id c).symm := by
+  rw [F.mapCell_vcomp, F.mapCell_globular (leftUnitor n), PseudoDoubleCategory.vcomp_cast_right,
+    ← PseudoDoubleCategory.vcomp_vcomp_globular, ← F.mapComp_naturality α (cellId n),
+    PseudoDoubleCategory.vcomp_vcomp_globular,
+    PseudoDoubleCategory.vcomp_eq_of_globular _ _ _ _
+      (F.whiskerRight_mapUnitIso_inv_comp_leftUnitor n).symm,
+    ← PseudoDoubleCategory.vcomp_vcomp_globular, F.mapCell_id, Globular.whiskerRight_def]
+  have hi := PseudoDoubleCategory.vcomp_hcomp_cellId_cast_right (q := F.mapLoose n)
+    (F.mapCell α) (F.mapUnitIso b).inv (F.map_id b).symm (F.map_id c).symm rfl rfl
+    (Category.comp_id _) (Category.comp_id _)
+  simp only [Cell.cast_rfl] at hi
+  rw [hi, PseudoDoubleCategory.vcomp_cast_left, Cell.eq_cast_iff_heq]
+  exact PseudoDoubleCategory.vcomp_heq_vcomp _ _ _ _ _ _
+
+/-- Pull `F.mapComp n m` past `hcomp (cellId n) α` and `rightUnitor n`, absorbing
+`(F.mapUnitIso b).inv` into `F.mapCell α`. -/
+theorem mapComp_vcomp_mapCell_hcomp_cellId_vcomp_rightUnitor
+    (F : LaxDoubleFunctor D E) [F.IsNormal]
+    {a b c : D} {n : Loose c b} {m : Loose b a} {f : a ⟶ b}
+    (α : Cell m (looseId b) (𝟙 b) f) :
+    vcomp (F.mapComp n m)
+        (F.mapCell (vcomp (hcomp (cellId n) α) (rightUnitor n)
+          (Category.comp_id _) (Category.comp_id _)))
+        (Category.id_comp _) (Category.id_comp _) =
+      (vcomp
+        (hcomp (cellId (F.mapLoose n))
+          (vcomp (F.mapCell α) (F.mapUnitIso b).inv
+            ((Category.comp_id _).trans (F.map_id b)) (Category.comp_id _)))
+        (rightUnitor (F.mapLoose n))
+        (Category.comp_id _) (Category.comp_id _)).cast (F.map_id c).symm rfl := by
+  rw [F.mapCell_vcomp, F.mapCell_globular (rightUnitor n), PseudoDoubleCategory.vcomp_cast_right,
+    ← PseudoDoubleCategory.vcomp_vcomp_globular, ← F.mapComp_naturality (cellId n) α,
+    PseudoDoubleCategory.vcomp_vcomp_globular,
+    PseudoDoubleCategory.vcomp_eq_of_globular _ _ _ _
+      (F.whiskerLeft_mapUnitIso_inv_comp_rightUnitor n).symm,
+    ← PseudoDoubleCategory.vcomp_vcomp_globular, F.mapCell_id, Globular.whiskerLeft_def]
+  have hi := PseudoDoubleCategory.vcomp_hcomp_cellId_cast_left (q := F.mapLoose n)
+    (F.mapCell α) (F.mapUnitIso b).inv (F.map_id c).symm (F.map_id b).symm rfl rfl
+    (Category.comp_id _) (Category.comp_id _)
+  simp only [Cell.cast_rfl] at hi
+  rw [hi, PseudoDoubleCategory.vcomp_cast_left, Cell.eq_cast_iff_heq]
+  exact PseudoDoubleCategory.vcomp_heq_vcomp _ _ _ _ _ _
 
 /-! ### Comparison natural transformations on loose-arrow categories -/
 
