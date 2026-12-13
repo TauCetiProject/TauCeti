@@ -115,7 +115,7 @@ end Eval
 
 section Unit
 
-variable [CommRing k] [TopologicalSpace k] [IsTopologicalSemiring k] [DecidableEq Φ]
+variable [CommSemiring k] [TopologicalSpace k] [IsTopologicalSemiring k] [DecidableEq Φ]
 
 /-- **A member equal to `1` on a fiber.** If every `z a τ` is invertible and `w` lies in the dual
 Weyl module of a degree `d ∈ D` with `w y` a unit, then on the fiber of `z` through `a` the
@@ -126,14 +126,14 @@ theorem exists_evalMulLeft_eq_one (z : C(X, Φ → Matrix (Fin N) (Fin N) k))
     {w : MvPolynomial (Σ _ : Φ, Fin N × Fin n) k} (hw : w ∈ multiDualWeylModule k (fun _ ↦ N) d)
     (hyw : IsUnit (MvPolynomial.eval (fun p ↦ y p.1 p.2.1 p.2.2) w)) :
     ∃ u ∈ z.evalMulLeftSubmodule y D, ∀ x, z x = z a → u x = 1 := by
-  let F := Matrix.prodMvPolynomialMulLeft (fun τ ↦ (z a τ)⁻¹) w
+  let F := Matrix.prodMvPolynomialMulLeft (fun τ ↦ (↑(hz τ).unit⁻¹ : Matrix (Fin N) (Fin N) k)) w
   have hF : F ∈ ⨆ d ∈ D, multiDualWeylModule k (fun _ ↦ N) d :=
     Submodule.mem_iSup_of_mem d <| Submodule.mem_iSup_of_mem hd <|
       DualWeylModule.prodMvPolynomialMulLeft_mem_multiDualWeylModule _ hw
   refine ⟨(↑hyw.unit⁻¹ : k) • z.evalMulLeft y F,
     Submodule.smul_mem _ _ (evalMulLeft_mem_evalMulLeftSubmodule hF), fun x hx ↦ ?_⟩
-  have hinv : (fun τ ↦ (z a τ)⁻¹ * z a τ) = fun _ ↦ 1 :=
-    funext fun τ ↦ Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).1 (hz τ))
+  have hinv : (fun τ ↦ (↑(hz τ).unit⁻¹ : Matrix (Fin N) (Fin N) k) * z a τ) = fun _ ↦ 1 :=
+    funext fun τ ↦ (hz τ).val_inv_mul
   -- on the fiber, `(z a)⁻¹ * z x = 1`, so `F` is carried back to `w`
   have hw' : Matrix.prodMvPolynomialMulLeft (z x) F = w := by
     rw [← AlgHom.comp_apply, ← Matrix.prodMvPolynomialMulLeft_mul, hx]
