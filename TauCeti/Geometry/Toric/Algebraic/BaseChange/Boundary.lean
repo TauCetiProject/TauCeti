@@ -203,6 +203,23 @@ theorem Fan.boundaryStratum_def (J : Finset Φ.Ray) :
     Φ.boundaryStratum R J = ⨆ ρ ∈ J, Φ.rayIdealSheaf R ρ :=
   (rfl)
 
+/-- The boundary stratum indexed by the empty set is the zero ideal sheaf. -/
+@[simp]
+theorem Fan.boundaryStratum_empty : Φ.boundaryStratum R ∅ = ⊥ := by
+  rw [Fan.boundaryStratum_def, ← Finset.sup_eq_iSup, Finset.sup_empty]
+
+/-- The boundary stratum indexed by a singleton is its ray ideal sheaf. -/
+@[simp]
+theorem Fan.boundaryStratum_singleton (ρ : Φ.Ray) :
+    Φ.boundaryStratum R {ρ} = Φ.rayIdealSheaf R ρ := by
+  rw [Fan.boundaryStratum_def, Finset.iSup_singleton]
+
+/-- The boundary stratum indexed by two rays is the supremum of their ray ideal sheaves. -/
+@[simp]
+theorem Fan.boundaryStratum_pair [DecidableEq Φ.Ray] (ρ τ : Φ.Ray) :
+    Φ.boundaryStratum R {ρ, τ} = Φ.rayIdealSheaf R ρ ⊔ Φ.rayIdealSheaf R τ := by
+  rw [Fan.boundaryStratum_def, Finset.iSup_insert, Finset.iSup_singleton]
+
 /-- Every ray ideal sheaf in `J` lies below the boundary stratum `boundaryStratum R J`. -/
 theorem Fan.rayIdealSheaf_le_boundaryStratum {J : Finset Φ.Ray} {ρ : Φ.Ray} (hρ : ρ ∈ J) :
     Φ.rayIdealSheaf R ρ ≤ Φ.boundaryStratum R J := by

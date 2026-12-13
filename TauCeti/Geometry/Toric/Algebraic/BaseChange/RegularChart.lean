@@ -401,10 +401,13 @@ theorem regularAlgebraicChart_generator [Fintype (ToricRay σ)] :
       (regularChartRingEquiv K hi hσ hb).symm
         (boundaryMonomial K (ToricRay σ) (Fin l →₀ ℤ)) := by
   refine (SmoothPair.AlgebraicChart.generator_eq_prod _).trans ?_
-  change ∏ j : Fin r, (regularAlgebraicChart K hi hσ hb e).boundaryCoord j = _
-  simp_rw [regularAlgebraicChart_boundaryCoord, ← regularChartCoord_X_castLE K hi hσ hb e]
-  rw [← map_prod]
-  exact regularChartCoord_prod_X_castLE K hi hσ hb e
+  calc
+    _ = ∏ j : Fin r, (regularAlgebraicChart K hi hσ hb e).boundaryCoord j :=
+      (Fin.prod_congr' _ (regularAlgebraicChart_r K hi hσ hb e).symm).symm
+    _ = _ := by
+      simp_rw [regularAlgebraicChart_boundaryCoord, ← regularChartCoord_X_castLE K hi hσ hb e]
+      rw [← map_prod]
+      exact regularChartCoord_prod_X_castLE K hi hσ hb e
 
 /-- The `j`-th boundary coordinate of `regularAlgebraicChart` generates the ray ideal of `e j`. -/
 theorem ideal_span_regularAlgebraicChart_boundaryCoord [Fintype (ToricRay σ)] (j : Fin r) :
