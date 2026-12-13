@@ -17,11 +17,14 @@ It holds for all parameters on the logarithmic plane, and supplies the polynomia
 with `a - b + 1` a nonpositive integer. The identity follows from the symmetry of the
 bracket off the integers and continuity in `b`. On the principal branch it reads
 `U(a, b, z) = z^{1 - b} U(a - b + 1, 2 - b, z)` for every `z ≠ 0`
-(`Complex.kummerU_eq_cpow_mul_kummerU`).
+(`Complex.kummerU_eq_cpow_mul_kummerU`). Combined with `U(0, b, z) = 1` it gives the elementary
+case `U(a, a + 1, z) = z^{-a}` (DLMF 13.6.4, `Complex.kummerULog_add_one`,
+`Complex.kummerU_add_one`).
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, 13.2.40, <https://dlmf.nist.gov/13.2.E40>.
+* NIST Digital Library of Mathematical Functions, 13.2.40, <https://dlmf.nist.gov/13.2.E40>,
+  and 13.6.4, <https://dlmf.nist.gov/13.6.E4>.
 -/
 
 public section
@@ -64,5 +67,20 @@ theorem kummerU_eq_cpow_mul_kummerU (a b : ℂ) {z : ℂ} (hz : z ≠ 0) :
     kummerU a b z = z ^ (1 - b) * kummerU (a - b + 1) (2 - b) z := by
   rw [kummerU_def, kummerU_def, kummerULog_eq_exp_mul_kummerULog_sub_add_one_two_sub,
     cpow_def_of_ne_zero hz, mul_comm (log z)]
+
+/-- The elementary case `U(a, a + 1, exp w) = exp (-a w)` on the logarithmic plane, at every
+parameter (DLMF 13.6.4). -/
+@[simp]
+theorem kummerULog_add_one (a w : ℂ) : kummerULog a (a + 1) w = exp (-(a * w)) := by
+  rw [kummerULog_eq_exp_mul_kummerULog_sub_add_one_two_sub, show a - (a + 1) + 1 = 0 by ring,
+    kummerULog_zero_left, mul_one]
+  congr 1
+  ring
+
+/-- **DLMF 13.6.4**: `U(a, a + 1, z) = z ^ (-a)` on the principal branch, for `z ≠ 0` and every
+`a`. -/
+@[simp]
+theorem kummerU_add_one (a : ℂ) {z : ℂ} (hz : z ≠ 0) : kummerU a (a + 1) z = z ^ (-a) := by
+  rw [kummerU_def, kummerULog_add_one, cpow_def_of_ne_zero hz, mul_neg, mul_comm]
 
 end Complex
