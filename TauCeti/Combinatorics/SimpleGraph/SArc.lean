@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.Combinatorics.SimpleGraph.Backtracking
 public import TauCeti.Combinatorics.SimpleGraph.Transitive
 import Mathlib.Data.Fin.VecNotation
+import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.Combinatorics.SimpleGraph.WalkFrom
 
 /-!
@@ -51,8 +52,6 @@ but not arc-transitive.
 * `SimpleGraph.isSArcTransitive_zero_iff`, `SimpleGraph.isSArcTransitive_one_iff` and their
   conjunction `SimpleGraph.isSArcTransitive_zero_iff_and_one_iff`: `0`-arc-transitivity is
   vertex-transitivity and `1`-arc-transitivity is arc-transitivity.
-* `SimpleGraph.neighborSet_nontrivial_iff_one_lt_degree`: a vertex has at least two neighbours
-  exactly when its degree exceeds `1`.
 * `SimpleGraph.IsSArcTransitive.of_succ_of_nontrivial`: if every vertex has at least two
   neighbours, `(s + 1)`-arc-transitivity implies `s`-arc-transitivity.
 * `SimpleGraph.IsSArcTransitive.of_succ`: the same for a locally finite graph in which every
@@ -232,12 +231,6 @@ theorem IsSArc.exists_isSArc_snoc (ha : G.IsSArc s a)
   have hi' : i = ⟨s - 1, by omega⟩ := Fin.ext (by dsimp only; omega)
   rw [hi']
   exact hne.symm
-
-/-- A vertex has at least two neighbours exactly when its degree exceeds `1`. -/
-theorem neighborSet_nontrivial_iff_one_lt_degree (v : V) [Fintype (G.neighborSet v)] :
-    (G.neighborSet v).Nontrivial ↔ 1 < G.degree v := by
-  rw [← card_neighborFinset_eq_degree, Finset.one_lt_card_iff_nontrivial, ← Finset.nontrivial_coe,
-    coe_neighborFinset]
 
 /-- If every vertex has at least two neighbours, an `(s + 1)`-arc-transitive graph is
 `s`-arc-transitive. -/
