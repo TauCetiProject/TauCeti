@@ -16,7 +16,10 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 This file proves two bounds on the number of nodal domains of an eigenvector of the Laplacian
 of a finite simple graph: the strong nodal domain theorem of Davies, Leydold and Stadler, and
-Fiedler's nodal domain theorem.
+Fiedler's nodal domain theorem. It also defines the *weak* nodal domains of Davies, Leydold
+and Stadler (`SimpleGraph.IsWeakNodalDomain`): the maximal connected vertex sets on which a
+vector takes no two values of opposite strict signs, with their characteristic API
+(`SimpleGraph.isWeakNodalDomain_iff`).
 
 ## The strong nodal domain theorem
 
@@ -63,7 +66,7 @@ components are below `θ`.
 ## References
 
 * E. B. Davies, J. Leydold and P. F. Stadler, *Discrete nodal domain theorems*, Linear Algebra
-  Appl. 336 (2001), 51–60, Theorem 2 (the strong part) and Lemma 1.
+  Appl. 336 (2001), 51–60, Definition 1, Theorem 2 (the strong and weak parts), Lemma 1 and §4.
 * M. Fiedler, *A property of eigenvectors of nonnegative symmetric matrices and its application
   to graph theory*, Czechoslovak Math. J. 25 (1975), 619–633.
 * D. A. Spielman, *Spectral and Algebraic Graph Theory*, draft of April 2, 2025, Theorem 24.5.1
@@ -343,7 +346,10 @@ private theorem exists_dotProduct_mulVec_neg
   · simp only [not_exists, not_and, not_lt] at h
     exact exists_dotProduct_mulVec_neg_of_forall_le hθ c h
 
-/-- **Fiedler's nodal domain theorem.** If `L ψ = θ ψ` for the Laplacian `L` of `G`, with
+/-- **Fiedler's nodal domain theorem. It also defines the *weak* nodal domains of Davies, Leydold
+and Stadler (`SimpleGraph.IsWeakNodalDomain`): the maximal connected vertex sets on which a
+vector takes no two values of opposite strict signs, with their characteristic API
+(`SimpleGraph.isWeakNodalDomain_iff`).** If `L ψ = θ ψ` for the Laplacian `L` of `G`, with
 `θ > 0`, and `t ≤ 0`, then the subgraph induced on `{v | t ≤ ψ v}` has at most as many connected
 components as there are Laplacian eigenvalues below `θ`, counted with multiplicity. -/
 theorem card_connectedComponent_induce_le (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) (hθ : 0 < θ)
@@ -381,5 +387,51 @@ theorem card_connectedComponent_induce_le (hψ : G.lapMatrix ℝ *ᵥ ψ = θ �
   rwa [Nat.card_eq_fintype_card, lapEigenvalues_def]
 
 end Fiedler
+
+section WeakNodalDomain
+
+variable {ψ : V → ℝ} {D E : Set V}
+
+/-- **A weak nodal domain of `ψ`** (Davies, Leydold and Stadler, Definition 1): a set of
+vertices maximal among those that induce a connected subgraph and on which `ψ` takes no two
+values of opposite strict signs. Unlike a strong nodal domain, a weak nodal domain may contain
+vertices where `ψ` vanishes, and two weak nodal domains may meet at such vertices. -/
+def IsWeakNodalDomain (ψ : V → ℝ) (D : Set V) : Prop :=
+  Maximal (fun D : Set V => (G.induce D).Connected ∧ ∀ x ∈ D, ∀ y ∈ D, 0 ≤ ψ x * ψ y) D
+
+/-- A weak nodal domain induces a connected subgraph. -/
+theorem IsWeakNodalDomain.connected (hD : G.IsWeakNodalDomain ψ D) : (G.induce D).Connected :=
+  hD.1.1
+
+/-- On a weak nodal domain, `ψ` takes no two values of opposite strict signs. -/
+theorem IsWeakNodalDomain.mul_nonneg_of_mem (hD : G.IsWeakNodalDomain ψ D) {x y : V}
+    (hx : x ∈ D) (hy : y ∈ D) : 0 ≤ ψ x * ψ y :=
+  hD.1.2 x hx y hy
+
+/-- **Maximality of a weak nodal domain**: a connected, sign-consistent set containing a weak
+nodal domain is that domain. -/
+theorem IsWeakNodalDomain.eq_of_subset (hD : G.IsWeakNodalDomain ψ D)
+    (hEconn : (G.induce E).Connected) (hEsign : ∀ x ∈ E, ∀ y ∈ E, 0 ≤ ψ x * ψ y)
+    (hsub : D ⊆ E) : E = D :=
+  Set.Subset.antisymm (hD.2 ⟨hEconn, hEsign⟩ hsub) hsub
+
+/-- **Characterization of weak nodal domains**: `D` is a weak nodal domain of `ψ` if and only
+if it induces a connected subgraph, `ψ` takes no two values of opposite strict signs on it,
+and it is maximal with these two properties. -/
+theorem isWeakNodalDomain_iff :
+    G.IsWeakNodalDomain ψ D ↔
+      (G.induce D).Connected ∧ (∀ x ∈ D, ∀ y ∈ D, 0 ≤ ψ x * ψ y) ∧
+        ∀ E : Set V, (G.induce E).Connected → (∀ x ∈ E, ∀ y ∈ E, 0 ≤ ψ x * ψ y) →
+          D ⊆ E → E ⊆ D := by
+  constructor
+  · intro hD
+    exact ⟨hD.connected, fun x hx y hy => hD.mul_nonneg_of_mem hx hy,
+      fun E hEconn hEsign hsub => (hD.eq_of_subset hEconn hEsign hsub).le⟩
+  · rintro ⟨hconn, hsign, hmax⟩
+    refine ⟨⟨hconn, hsign⟩, ?_⟩
+    intro E hE hsub
+    exact hmax E hE.1 hE.2 hsub
+
+end WeakNodalDomain
 
 end SimpleGraph
