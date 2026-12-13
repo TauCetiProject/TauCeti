@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Basic
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Finsupp.Indicator
 import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Basic
 
 /-!
 # Formal threshold slope factorization of skew Laurent operators
@@ -468,48 +469,29 @@ theorem newtonSlopeMultiplicity_eq_of_left_mul_of_newtonFace_eq_singleton
         (add_comm _ _))
     hQs hQf hRs hRf
 
-private def shiftU (K : Type*) [Ring K] [MulSemiringAction (Multiplicative ℤ) K] (d : ℤ) :
-    (SkewMonoidAlgebra K (Multiplicative ℤ))ˣ :=
-  (of K (Multiplicative ℤ)).toHomUnits (ofAdd d)
-
-@[simp]
-private theorem coe_shiftU (d : ℤ) :
-    (shiftU K d : SkewMonoidAlgebra K (Multiplicative ℤ)) = single (ofAdd d) 1 := rfl
-
-@[simp]
-private theorem coe_shiftU_inv (d : ℤ) :
-    (↑((shiftU K d)⁻¹) : SkewMonoidAlgebra K (Multiplicative ℤ)) = single (ofAdd (-d)) 1 := by
-  rw [shiftU, ← MonoidHom.map_inv, MonoidHom.coe_toHomUnits, of_apply, ofAdd_neg]
-
-private def invReverseEquiv (K : Type*) [Ring K]
-    [MulSemiringAction (Multiplicative ℤ) K] :
-    SkewMonoidAlgebra K (Multiplicative ℤ) ≃ SkewMonoidAlgebra K (Multiplicative ℤ) :=
-  @RingEquiv.toEquiv _ _ _ (reverseMul (Multiplicative ℤ) K) _ _
-    (invReverse (G := Multiplicative ℤ) K)
-
-private theorem invReverse_injective :
-    Function.Injective (invReverse (G := Multiplicative ℤ) K) :=
-  (invReverseEquiv K).injective
-
 private def leftFactorEquiv (K : Type*) [Ring K] [MulSemiringAction (Multiplicative ℤ) K]
     (d : ℤ) :
     SkewMonoidAlgebra K (Multiplicative ℤ) × SkewMonoidAlgebra K (Multiplicative ℤ) ≃
       SkewMonoidAlgebra K (Multiplicative ℤ) × SkewMonoidAlgebra K (Multiplicative ℤ) :=
   Equiv.prodCongr
-    ((Units.mulRight (shiftU K d)⁻¹).trans (invReverseEquiv K))
-    ((Units.mulLeft (shiftU K d)).trans (invReverseEquiv K))
+    ((Units.mulRight (shiftUnit K ^ d)⁻¹).trans
+      (@RingEquiv.toEquiv _ _ _ (reverseMul (Multiplicative ℤ) K) _ _
+        (invReverse (G := Multiplicative ℤ) K)))
+    ((Units.mulLeft (shiftUnit K ^ d)).trans
+      (@RingEquiv.toEquiv _ _ _ (reverseMul (Multiplicative ℤ) K) _ _
+        (invReverse (G := Multiplicative ℤ) K)))
 
 private theorem leftFactorEquiv_apply (d : ℤ)
     (p : SkewMonoidAlgebra K (Multiplicative ℤ) × SkewMonoidAlgebra K (Multiplicative ℤ)) :
     leftFactorEquiv K d p =
-      (invReverse (G := Multiplicative ℤ) K (p.1 * ↑((shiftU K d)⁻¹)),
-        invReverse (G := Multiplicative ℤ) K (↑(shiftU K d) * p.2)) :=
+      (invReverse (G := Multiplicative ℤ) K (p.1 * ↑((shiftUnit K ^ d)⁻¹)),
+        invReverse (G := Multiplicative ℤ) K (↑(shiftUnit K ^ d) * p.2)) :=
   rfl
 
 private theorem leftFactorEquiv_fst_coeff (d i : ℤ)
     (p : SkewMonoidAlgebra K (Multiplicative ℤ) × SkewMonoidAlgebra K (Multiplicative ℤ)) :
     (leftFactorEquiv K d p).1.coeff (ofAdd i) = p.1.coeff (ofAdd (d - i)) := by
-  rw [leftFactorEquiv_apply, coeff_invReverse, ← ofAdd_neg, coe_shiftU_inv,
+  rw [leftFactorEquiv_apply, coeff_invReverse, ← ofAdd_neg, ← zpow_neg, coe_shiftUnit_zpow,
     coeff_mul_single_ofAdd, smul_one, mul_one, toAdd_ofAdd]
   congr 2
   ring
@@ -517,7 +499,7 @@ private theorem leftFactorEquiv_fst_coeff (d i : ℤ)
 private theorem leftFactorEquiv_snd_coeff (d i : ℤ)
     (p : SkewMonoidAlgebra K (Multiplicative ℤ) × SkewMonoidAlgebra K (Multiplicative ℤ)) :
     (leftFactorEquiv K d p).2.coeff (ofAdd i) = ofAdd d • p.2.coeff (ofAdd (-(i + d))) := by
-  rw [leftFactorEquiv_apply, coeff_invReverse, ← ofAdd_neg, coe_shiftU,
+  rw [leftFactorEquiv_apply, coeff_invReverse, ← ofAdd_neg, coe_shiftUnit_zpow,
     coeff_single_mul_ofAdd, toAdd_ofAdd, one_mul]
   congr 3
   ring
@@ -563,7 +545,7 @@ private theorem leftFactorEquiv_fst_face_iff
     p.1.newtonFace v γ = {d} ↔ (leftFactorEquiv K d p).1.newtonFace v (-γ) = {0} := by
   have hf : (leftFactorEquiv K d p).1.newtonFace v (-γ) =
       (fun x : ℤ ↦ -(x + -d)) '' p.1.newtonFace v γ := by
-    rw [leftFactorEquiv_apply, newtonFace_invReverse, neg_neg, coe_shiftU_inv,
+    rw [leftFactorEquiv_apply, newtonFace_invReverse, neg_neg, ← zpow_neg, coe_shiftUnit_zpow,
       newtonFace_mul_single hv _ _ _ (v.ne_top_iff.mpr one_ne_zero), toAdd_ofAdd, Set.image_image]
   have hinj : Function.Injective (fun x : ℤ ↦ -(x + -d)) := fun _ _ h ↦ by dsimp only at h; omega
   have h0_eq : ({0} : Set ℤ) = (fun x : ℤ ↦ -(x + -d)) '' {d} := by simp [Set.image_singleton]
@@ -577,7 +559,7 @@ private theorem leftFactorEquiv_snd_face_iff
     p.2.newtonFace v γ = {0} ↔ (leftFactorEquiv K d p).2.newtonFace v (-γ) = {-d} := by
   have hf : (leftFactorEquiv K d p).2.newtonFace v (-γ) =
       (fun x : ℤ ↦ -(x + d)) '' p.2.newtonFace v γ := by
-    rw [leftFactorEquiv_apply, newtonFace_invReverse, neg_neg, coe_shiftU,
+    rw [leftFactorEquiv_apply, newtonFace_invReverse, neg_neg, coe_shiftUnit_zpow,
       newtonFace_single_mul hv _ _ _ (v.ne_top_iff.mpr one_ne_zero), toAdd_ofAdd, Set.image_image]
   have hinj : Function.Injective (fun x : ℤ ↦ -(x + d)) := fun _ _ h ↦ by dsimp only at h; omega
   have hd_eq : ({-d} : Set ℤ) = (fun x : ℤ ↦ -(x + d)) '' {0} := by simp [Set.image_singleton]
@@ -599,7 +581,9 @@ private theorem leftFactorEquiv_spec_iff
       (∀ i : ℤ, -d < i → (leftFactorEquiv K d p).2.coeff (ofAdd i) = 0) ∧
       (leftFactorEquiv K d p).2.coeff (ofAdd (-d)) = 1 ∧
       (leftFactorEquiv K d p).2.newtonFace v (-γ) = {-d}) := by
-  rw [leftFactorEquiv_mul, invReverse_injective.eq_iff,
+  rw [leftFactorEquiv_mul,
+    (@RingEquiv.injective _ _ _ (reverseMul (Multiplicative ℤ) K) _ _
+      (invReverse (G := Multiplicative ℤ) K)).eq_iff,
     ← leftFactorEquiv_fst_supp_iff d p, ← leftFactorEquiv_fst_face_iff hv γ d p,
     ← leftFactorEquiv_snd_supp_iff d p, ← leftFactorEquiv_snd_coeff_iff d p,
     ← leftFactorEquiv_snd_face_iff hv γ d p]
