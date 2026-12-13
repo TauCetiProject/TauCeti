@@ -319,15 +319,22 @@ theorem isDeterminantal_determinantalEnsemble (hφm : ∀ i, Measurable (φ i))
       ((Matrix.of (finiteRankKernel φ)).submatrix y y).det))]
     simp only [Pi.one_apply, one_mul]
 
-/-- **Finite projection processes exist.** For a measurable orthonormal family `φ` of
-square-integrable functions indexed by any finite type, the projection kernel `finiteRankKernel φ`
-is the kernel of a determinantal law on point measures: the law of `∑ᵢ δ_{xᵢ}` under the labelled
-determinantal ensemble of `φ`, after enumerating the generators. -/
+/-- **Finite projection processes exist.** For a measurable family `φ` indexed by any finite type
+and orthonormal in `L²(μ)`, the projection kernel `finiteRankKernel φ` is the kernel of a
+determinantal law on point measures: the law of `∑ᵢ δ_{xᵢ}` under the labelled determinantal
+ensemble of `φ`, after enumerating the generators. Square integrability of each `φᵢ` follows from
+its diagonal orthonormality integral being `1`. -/
 theorem exists_isDeterminantal_finiteRankKernel {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {φ : ι → S → 𝕜} (hφm : ∀ i, Measurable (φ i)) (hφ : ∀ i, MemLp (φ i) 2 μ)
+    {φ : ι → S → 𝕜} (hφm : ∀ i, Measurable (φ i))
     (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0) :
     ∃ L : Measure (PointMeasure S), IsProbabilityMeasure L ∧
       IsDeterminantal L id (finiteRankKernel φ) μ := by
+  -- A diagonal integral equal to `1` forces `φ i * star (φ i) = ‖φ i‖²` to be integrable.
+  have hφ (i : ι) : MemLp (φ i) 2 μ := by
+    have hint : Integrable (fun x ↦ φ i x * star (φ i x)) μ :=
+      Integrable.of_integral_ne_zero (by simpa using (horth i i).trans_ne (by simp))
+    rw [memLp_two_iff_integrable_sq_norm (hφm i).aestronglyMeasurable]
+    exact hint.norm.congr (.of_forall fun x ↦ by simp [sq])
   let e := (Fintype.equivFin ι).symm
   have hK : finiteRankKernel (φ ∘ e) = finiteRankKernel φ := by
     funext x y

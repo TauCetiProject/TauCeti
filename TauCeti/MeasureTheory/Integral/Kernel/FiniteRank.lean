@@ -105,6 +105,15 @@ theorem posSemidef_finiteRankKernel [Ring 𝕜] [PartialOrder 𝕜] [StarRing �
   rw [matrix_finiteRankKernel_eq_mul_conjTranspose]
   exact Matrix.posSemidef_self_mul_conjTranspose _
 
+/-- An evaluation matrix of a finite rank kernel at more points than generating functions is
+singular: it factors through the evaluation matrix of the family. -/
+theorem det_finiteRankKernel_eq_zero_of_card_lt [CommRing 𝕜] [StarRing 𝕜] {κ : Type*}
+    [Fintype κ] [DecidableEq κ] (φ : ι → E → 𝕜) (x : κ → E)
+    (h : Fintype.card ι < Fintype.card κ) :
+    det (Matrix.of fun i j ↦ finiteRankKernel φ (x i) (x j)) = 0 := by
+  rw [matrix_finiteRankKernel_eq_mul_conjTranspose]
+  exact det_mul_eq_zero_of_card_lt _ _ h
+
 section RCLike
 
 variable [RCLike 𝕜]
@@ -157,14 +166,6 @@ theorem det_finiteRankKernel [DecidableEq ι] (φ : ι → E → 𝕜) (x : ι �
     Matrix.det_conjTranspose, Matrix.det_transpose]
   simpa only [starRingEnd_apply, RCLike.ofReal_pow] using
     RCLike.mul_conj (det (Matrix.of fun i j ↦ φ i (x j)))
-
-/-- An evaluation matrix of a finite rank kernel at more points than generating functions is
-singular: it factors through the evaluation matrix of the family. -/
-theorem det_finiteRankKernel_eq_zero_of_card_lt {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (φ : ι → E → 𝕜) (x : κ → E) (h : Fintype.card ι < Fintype.card κ) :
-    det (Matrix.of fun i j ↦ finiteRankKernel φ (x i) (x j)) = 0 := by
-  rw [matrix_finiteRankKernel_eq_mul_conjTranspose]
-  exact det_mul_eq_zero_of_card_lt _ _ h
 
 /-- Measurable functions give a jointly measurable finite rank kernel. -/
 theorem measurable_finiteRankKernel [MeasurableSpace E] {φ : ι → E → 𝕜}
