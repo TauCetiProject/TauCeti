@@ -71,20 +71,20 @@ private theorem integral_mul_fderiv_fderiv_sub_apply_mul [DecidableEq ι]
         x i * (f x * fderiv ℝ g x (EuclideanSpace.single i 1))) ∂stdGaussian (EuclideanSpace ℝ ι) =
       -∫ x, fderiv ℝ f x (EuclideanSpace.single i 1) * fderiv ℝ g x (EuclideanSpace.single i 1)
         ∂stdGaussian (EuclideanSpace ℝ ι) := by
-  set e : EuclideanSpace ℝ ι := EuclideanSpace.single i 1
+  set e : EuclideanSpace ℝ ι := EuclideanSpace.single i 1 with he
   have hdg : Differentiable ℝ (fun x ↦ fderiv ℝ g x e) := fun x ↦
     (hg x).clm_apply (differentiableAt_const _)
   -- The product rule for the derivative of `f ∂ᵢ g` along `eᵢ`.
   have hprod (x : EuclideanSpace ℝ ι) : fderiv ℝ (fun y ↦ f y * fderiv ℝ g y e) x e =
       fderiv ℝ f x e * fderiv ℝ g x e + f x * fderiv ℝ (fderiv ℝ g) x e e := by
     rw [fderiv_fun_mul (hf x) (hdg x), fderiv_clm_apply (hg x) (differentiableAt_const _)]
-    simp
+    simp only [fderiv_fun_const, Pi.zero_apply, ContinuousLinearMap.comp_zero, zero_add, add_apply,
+      smul_apply, ContinuousLinearMap.flip_apply, smul_eq_mul]
     ring
   -- Stein's identity `∫ xᵢ h dγ = ∫ ∂ᵢ h dγ` for `γ = N(0, I)`, with `h = f ∂ᵢ g`.
   have hstein := integral_sub_mul_eq_mul_integral_fderiv_multivariateGaussian (v := 1)
     zero_le_one (θ := 0) (f := fun y ↦ f y * fderiv ℝ g y e) (hf.mul hdg) i
-  have he : EuclideanSpace.single i 1 = e := rfl
-  simp only [one_smul, multivariateGaussian_zero_one, PiLp.zero_apply, sub_zero, one_mul, he,
+  simp only [one_smul, multivariateGaussian_zero_one, PiLp.zero_apply, sub_zero, one_mul, ← he,
     hprod] at hstein
   rw [integral_sub hA hB, hstein hB (hC.add hA), integral_add hC hA]
   ring
@@ -105,17 +105,6 @@ private theorem integrable_mul_fderiv_fderiv_apply [DecidableEq ι] {f g : Eucli
   set γ := stdGaussian (EuclideanSpace ℝ ι)
   set e : EuclideanSpace ℝ ι := EuclideanSpace.single i 1
   have he : ‖e‖ = 1 := EuclideanSpace.orthonormal_single.1 i
-  have hint {h : EuclideanSpace ℝ ι → ℝ} (hh : AEStronglyMeasurable h γ) {C : ℝ} {m : ℕ}
-      (hC : ∀ x, ‖h x‖ ≤ C * (1 + ‖x‖) ^ m) : Integrable h γ :=
-    memLp_one_iff_integrable.1
-      (IsGaussian.hasGaussianLaw_id.memLp_comp_of_norm_le (g := h) hh hC ENNReal.one_ne_top)
-  have hmul {u v : EuclideanSpace ℝ ι → ℝ} {C D : ℝ} {m n : ℕ}
-      (hu : ∀ x, ‖u x‖ ≤ C * (1 + ‖x‖) ^ m) (hv : ∀ x, ‖v x‖ ≤ D * (1 + ‖x‖) ^ n)
-      (x : EuclideanSpace ℝ ι) : ‖u x * v x‖ ≤ C * D * (1 + ‖x‖) ^ (m + n) := by
-    rw [norm_mul, pow_add]
-    calc ‖u x‖ * ‖v x‖ ≤ C * (1 + ‖x‖) ^ m * (D * (1 + ‖x‖) ^ n) :=
-          mul_le_mul (hu x) (hv x) (norm_nonneg _) ((norm_nonneg _).trans (hu x))
-      _ = C * D * ((1 + ‖x‖) ^ m * (1 + ‖x‖) ^ n) := by ring
   -- Polynomial bounds on `f`, on `xᵢ` and on the derivatives of `f` and `g` along `eᵢ`.
   have hg2 (x : EuclideanSpace ℝ ι) : ‖fderiv ℝ (fderiv ℝ g) x‖ ≤ C₂ * (1 + ‖x‖) ^ m₂ := by
     rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
@@ -139,10 +128,15 @@ private theorem integrable_mul_fderiv_fderiv_apply [DecidableEq ι] {f g : Eucli
   have hmd2g : AEStronglyMeasurable (fun x ↦ fderiv ℝ (fderiv ℝ g) x e e) γ :=
     ((ContinuousLinearMap.apply ℝ ℝ e).continuous.measurable.comp
       (measurable_fderiv_apply_const ℝ (fderiv ℝ g) e)).aestronglyMeasurable
-  exact ⟨hint (hmf.mul hmd2g) (hmul hf0 hd2g),
-    hint ((PiLp.continuous_apply 2 _ i).aestronglyMeasurable.mul (hmf.mul hmdg))
-      (hmul hx (hmul hf0 hdg)),
-    hint ((measurable_fderiv_apply_const ℝ f e).aestronglyMeasurable.mul hmdg) (hmul hdf hdg)⟩
+  exact ⟨IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow (hmf.mul hmd2g)
+      (TauCeti.norm_mul_le_mul_one_add_norm_pow_add hf0 hd2g),
+    IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
+      ((PiLp.continuous_apply 2 _ i).aestronglyMeasurable.mul (hmf.mul hmdg))
+      (TauCeti.norm_mul_le_mul_one_add_norm_pow_add hx
+        (TauCeti.norm_mul_le_mul_one_add_norm_pow_add hf0 hdg)),
+    IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
+      ((measurable_fderiv_apply_const ℝ f e).aestronglyMeasurable.mul hmdg)
+      (TauCeti.norm_mul_le_mul_one_add_norm_pow_add hdf hdg)⟩
 
 /-- **The Dirichlet form of the Ornstein–Uhlenbeck generator.** Let `f` be differentiable with
 `‖Df(x)‖ ≤ C₁ (1 + ‖x‖) ^ m₁`, and let `g` have a differentiable derivative with
