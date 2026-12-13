@@ -89,29 +89,8 @@ theorem projectivePlane_cut_dependence :
       (Matrix.detRowAlternating : (Fin 2 → ℤ) [⋀^Fin 2]→ₗ[ℤ] ℤ).cutAreaSum 1
         (fun j ↦ (Pi.single 0 (1 : ℤ) + Pi.single 1 1 : ZMod 3 → ℤ) j •
           projectivePlane j) = -1 := by
-  let w : ZMod 3 → Fin 2 → ℤ :=
-    fun j ↦ (Pi.single 0 (1 : ℤ) + Pi.single 1 1 : ZMod 3 → ℤ) j • projectivePlane j
-  have hw0 : w 0 = projectivePlane 0 := by simp [w]
-  have hw1 : w 1 = projectivePlane 1 := by simp [w]
-  have hw2 : w 2 = 0 := by simp [w, (by decide : (2 : ZMod 3) ≠ 0), (by decide : (2 : ZMod 3) ≠ 1)]
-  have h0 : (Matrix.detRowAlternating : (Fin 2 → ℤ) [⋀^Fin 2]→ₗ[ℤ] ℤ).cutAreaSum 0 w = 1 := by
-    have h1 : (1 : Fin 3) = Fin.succ 0 := rfl
-    have h2 : (2 : Fin 3) = Fin.last 2 := rfl
-    rw [AlternatingMap.cutAreaSum_def, Fin.sum_univ_three, Fin.sum_Ioi_zero, h1,
-      Fin.sum_Ioi_succ, Fin.sum_Ioi_zero, Fin.sum_univ_two, Fin.sum_univ_one, h2, ← Fin.top_eq_last,
-      Finset.Ioi_top]
-    simp +decide [hw0, hw1, hw2, Matrix.detRowAlternating_fin_two]
-  have hshift := (Matrix.detRowAlternating : (Fin 2 → ℤ) [⋀^Fin 2]→ₗ[ℤ] ℤ).cutAreaSum_shift 0 w
-  have hsum : ∑ j : ZMod 3, w j = projectivePlane 0 + projectivePlane 1 := by
-    rw [TauCeti.sum_eq_sum_range_zmod_vadd w 0, Finset.sum_range_succ, Finset.sum_range_succ,
-      Finset.sum_range_one]
-    simp [hw0, hw1, hw2]
-  rw [vadd_eq_add, add_zero, h0, hsum, hw0,
-    Matrix.detRowAlternating.map_vecCons_add_right, Matrix.detRowAlternating.map_vecCons_self,
-    zero_add] at hshift
-  have h01 := projectivePlane.det_succ 0
-  rw [vadd_eq_add, add_zero] at h01
-  rw [h01, smul_eq_mul] at hshift
-  exact ⟨h0, by linarith⟩
+  constructor <;>
+    simp +decide [AlternatingMap.cutAreaSum_def, ← Finset.filter_lt_eq_Ioi, Finset.sum_filter,
+      Fin.sum_univ_three, Matrix.detRowAlternating_fin_two, Pi.single_apply, vadd_eq_add]
 
 end TauCeti.Toric.RayCycle

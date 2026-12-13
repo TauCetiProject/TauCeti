@@ -12,6 +12,7 @@ public import Mathlib.Order.Interval.Finset.Fin
 
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.Data.ZMod.Torsor
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 
 /-!
@@ -172,10 +173,7 @@ variable {R N P : Type*} [Semiring R] [AddCommMonoid N] [Module R N] [AddCommGro
 theorem cutAreaSum_shift [Fintype ι] (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) (w : ι → N) :
     ω.cutAreaSum ((1 : ZMod n) +ᵥ i₀) w - ω.cutAreaSum i₀ w =
       (-2 : ℤ) • ω ![w i₀, ∑ j : ι, w j] := by
-  have : NeZero n := ⟨by
-    rintro rfl
-    have := Finite.of_equiv ι (Equiv.vaddConst i₀).symm
-    exact not_finite (ZMod 0)⟩
+  have := TauCeti.neZero_of_finite_zmod_torsor i₀
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
   rw [ω.cutAreaSum_shift_succ i₀ w, TauCeti.sum_eq_sum_range_zmod_vadd w i₀, Finset.sum_range,
     ω.map_vecCons_sum_right]

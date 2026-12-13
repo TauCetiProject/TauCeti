@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FreeModule.Basic
-public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 
@@ -39,8 +39,8 @@ for instance when the vectors `v j` span `N` rationally, the class group has ran
 * `TauCeti.Toric.ClassGroup.lift` and `TauCeti.Toric.ClassGroup.hom_ext`: the universal property
   of the class group as the cokernel of the character map.
 * `TauCeti.Toric.ClassGroup.equivOfEq`: equal families of vectors have the same class group.
-* `TauCeti.Toric.finite_classGroup`: for a finite family of vectors, the class group is finitely
-  generated.
+* For a finite family of vectors, Mathlib's finiteness instances make the class group a finitely
+  generated `ℤ`-module.
 * `TauCeti.Toric.finrank_classGroup_add_finrank`: for an injective character map, the class group
   has rank `#ι - rank N`.
 
@@ -66,8 +66,7 @@ def characterDivisor : (N →+ ℤ) →ₗ[ℤ] (ι → ℤ) :=
 /-- The coefficient of the divisor of a character `u` at `j` is `u (v j)`. -/
 @[simp]
 theorem characterDivisor_apply (u : N →+ ℤ) (j : ι) : characterDivisor v u j = u (v j) := by
-  rw [characterDivisor, LinearMap.pi_apply, AddMonoidHom.coe_toIntLinearMap,
-    AddMonoidHom.eval, AddMonoidHom.flip_apply, AddMonoidHom.id_apply]
+  simp [characterDivisor]
 
 /-- The class group of a family of ray vectors `v`: the integer coefficients of invariant divisors
 modulo the coefficients of the divisors of characters. -/
@@ -163,11 +162,6 @@ divisors. -/
 theorem ClassGroup.equivOfEq_symm_divisorClass {w : ι → N} (h : v = w) (a : ι → ℤ) :
     (ClassGroup.equivOfEq h).symm (divisorClass w a) = divisorClass v a := by
   rw [(ClassGroup.equivOfEq h).symm_apply_eq, ClassGroup.equivOfEq_divisorClass]
-
-/-- The class group of a finite family of ray vectors is a finitely generated `ℤ`-module. -/
-theorem finite_classGroup [Finite ι] : Module.Finite ℤ (ClassGroup v) := by
-  have := Fintype.ofFinite ι
-  infer_instance
 
 /-- If the divisor of a character determines the character, the class group has rank the number
 of vectors minus the rank of the lattice. -/

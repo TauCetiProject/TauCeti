@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
 
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.Data.ZMod.Torsor
 import TauCeti.LinearAlgebra.Alternating.TopDegree
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 
@@ -213,12 +214,9 @@ theorem anticanonicalClass_def (u : RayCycle ω n ι) :
 theorem anticanonicalClass_eq_sum_rayDivisorClass (u : RayCycle ω n ι) [Fintype ι] :
     u.anticanonicalClass = ∑ j : ι, u.rayDivisorClass j := by
   classical
-  have hsingle (j : ι) : (Finsupp.single j (1 : ℤ) : ι → ℤ) = Pi.single j 1 := by
-    ext k
-    simp [Finsupp.single_apply, Pi.single_apply, eq_comm]
   rw [anticanonicalClass_def, ← Finset.univ_sum_single (1 : ι → ℤ), map_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [rayDivisorClass_def, hsingle, Pi.one_apply]
+  rw [rayDivisorClass_def, Finsupp.coe_single, Pi.one_apply]
 
 /-- The intersection-degree vector `(H · D_j)_j` of an invariant divisor `a : ι → ℤ`, given at
 `j` by `a_{j-1} + a_{j+1} - c_j a_j`. -/
@@ -373,18 +371,13 @@ theorem isSymm_classIntersectionForm (u : RayCycle ω n ι) [Fintype ι] [Module
   obtain ⟨b, rfl⟩ := divisorClass_surjective H₂
   simpa only [classIntersectionForm_divisorClass] using u.isSymm_divisorIntersectionForm.eq a b
 
-private theorem coe_finsupp_single_one [DecidableEq ι] (j : ι) :
-    (Finsupp.single j (1 : ℤ) : ι → ℤ) = Pi.single j 1 := by
-  ext k
-  simp [Finsupp.single_apply, Pi.single_apply, eq_comm]
-
 /-- Pairing a class with the boundary class `[D_j]` reads off its `j`-th intersection degree. -/
 theorem classIntersectionForm_rayDivisorClass_right (u : RayCycle ω n ι) [Fintype ι]
     [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) (H : ClassGroup u.ray) (j : ι) :
     u.classIntersectionForm hN H (u.rayDivisorClass j) = u.classDegree hN H j := by
   classical
   obtain ⟨a, rfl⟩ := divisorClass_surjective H
-  rw [rayDivisorClass_def, coe_finsupp_single_one, classIntersectionForm_divisorClass,
+  rw [rayDivisorClass_def, Finsupp.coe_single, classIntersectionForm_divisorClass,
     divisorIntersectionForm_single_right, classDegree_divisorClass]
 
 /-- The self-intersection of a boundary class is `[D_j]² = -c_j`. -/
@@ -393,7 +386,7 @@ theorem classIntersectionForm_rayDivisorClass_self (u : RayCycle ω n ι) [Finty
     [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) (j : ι) :
     u.classIntersectionForm hN (u.rayDivisorClass j) (u.rayDivisorClass j) = -u.wallCoeff j := by
   classical
-  rw [rayDivisorClass_def, coe_finsupp_single_one, classIntersectionForm_divisorClass,
+  rw [rayDivisorClass_def, Finsupp.coe_single, classIntersectionForm_divisorClass,
     divisorIntersectionForm_single_self]
 
 /-- Adjacent boundary classes meet once: `[D_j] · [D_{j+1}] = 1`. -/
@@ -403,7 +396,7 @@ theorem classIntersectionForm_rayDivisorClass_succ (u : RayCycle ω n ι) [Finty
     u.classIntersectionForm hN (u.rayDivisorClass j)
       (u.rayDivisorClass ((1 : ZMod n) +ᵥ j)) = 1 := by
   classical
-  rw [rayDivisorClass_def, rayDivisorClass_def, coe_finsupp_single_one, coe_finsupp_single_one,
+  rw [rayDivisorClass_def, rayDivisorClass_def, Finsupp.coe_single, Finsupp.coe_single,
     classIntersectionForm_divisorClass, divisorIntersectionForm_single_succ]
 
 /-- Adjacent boundary classes meet once: `[D_j] · [D_{j-1}] = 1`. -/
@@ -413,7 +406,7 @@ theorem classIntersectionForm_rayDivisorClass_pred (u : RayCycle ω n ι) [Finty
     u.classIntersectionForm hN (u.rayDivisorClass j)
       (u.rayDivisorClass ((-1 : ZMod n) +ᵥ j)) = 1 := by
   classical
-  rw [rayDivisorClass_def, rayDivisorClass_def, coe_finsupp_single_one, coe_finsupp_single_one,
+  rw [rayDivisorClass_def, rayDivisorClass_def, Finsupp.coe_single, Finsupp.coe_single,
     classIntersectionForm_divisorClass, divisorIntersectionForm_single_pred]
 
 /-- Boundary classes that are neither equal nor adjacent have intersection number zero. -/
@@ -422,7 +415,7 @@ theorem classIntersectionForm_rayDivisorClass_of_ne (u : RayCycle ω n ι) [Fint
     (h1 : j ≠ (1 : ZMod n) +ᵥ i) (h2 : j ≠ (-1 : ZMod n) +ᵥ i) :
     u.classIntersectionForm hN (u.rayDivisorClass i) (u.rayDivisorClass j) = 0 := by
   classical
-  rw [rayDivisorClass_def, rayDivisorClass_def, coe_finsupp_single_one, coe_finsupp_single_one,
+  rw [rayDivisorClass_def, rayDivisorClass_def, Finsupp.coe_single, Finsupp.coe_single,
     classIntersectionForm_divisorClass, u.divisorIntersectionForm_single_of_ne h0 h1 h2]
 
 /-- The self-intersection of the anticanonical class is `K² = ∑_j (2 - c_j)`. -/
@@ -596,16 +589,14 @@ theorem isTorsionFree_classGroup (u : RayCycle ω n ι) [Module.Free ℤ N]
   (u.classDegree_injective hN).moduleIsTorsionFree _ (map_smul _)
 
 /-- The class group of a ray cycle is a finitely generated `ℤ`-module. -/
-theorem finite_classGroup (u : RayCycle ω n ι) : Module.Finite ℤ (ClassGroup u.ray) := by
-  obtain ⟨i₀⟩ := (inferInstance : Nonempty ι)
-  have := Finite.of_equiv (ZMod n) (Equiv.vaddConst i₀)
-  exact Toric.finite_classGroup
+instance finite_classGroup (u : RayCycle ω n ι) : Module.Finite ℤ (ClassGroup u.ray) := by
+  have := TauCeti.finite_zmod_torsor ι (n := n)
+  infer_instance
 
 /-- The class group of a ray cycle is a free `ℤ`-module. -/
 theorem free_classGroup (u : RayCycle ω n ι) [Module.Free ℤ N]
     (hN : Module.finrank ℤ N = 2) : Module.Free ℤ (ClassGroup u.ray) :=
   have := u.isTorsionFree_classGroup hN
-  have := u.finite_classGroup
   inferInstance
 
 /-- On a rank-two lattice, the character divisor map of a ray cycle is injective. -/
@@ -626,7 +617,7 @@ theorem characterDivisor_injective (u : RayCycle ω n ι) [Module.Free ℤ N]
 theorem finrank_classGroup (u : RayCycle ω n ι) [Module.Free ℤ N]
     (hN : Module.finrank ℤ N = 2) : Module.finrank ℤ (ClassGroup u.ray) + 2 = n := by
   obtain ⟨i₀⟩ := (inferInstance : Nonempty ι)
-  have := Finite.of_equiv (ZMod n) (Equiv.vaddConst i₀)
+  have := TauCeti.finite_zmod_torsor ι (n := n)
   have := Module.finite_of_finrank_eq_succ hN
   have h := Toric.finrank_classGroup_add_finrank (u.characterDivisor_injective hN)
   rwa [hN, ← Nat.card_congr (Equiv.vaddConst i₀), Nat.card_zmod] at h
@@ -636,7 +627,6 @@ theorem finrank_classGroup (u : RayCycle ω n ι) [Module.Free ℤ N]
 noncomputable def classGroupLattice (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ N]
     (hN : Module.finrank ℤ N = 2) : IntegralLattice (ℚ ⊗[ℤ] ClassGroup u.ray) :=
   let _ := u.free_classGroup hN
-  let _ := u.finite_classGroup
   IntegralLattice.ofIntegralForm (u.classIntersectionForm hN) (u.isSymm_classIntersectionForm hN)
 
 /-- The form of `classGroupLattice` is the rationalization of the intersection form. -/
@@ -645,7 +635,6 @@ theorem classGroupLattice_form (u : RayCycle ω n ι) [Fintype ι] [Module.Free 
     (hN : Module.finrank ℤ N = 2) :
     (u.classGroupLattice hN).form = (u.classIntersectionForm hN).baseChange ℚ := by
   let _ := u.free_classGroup hN
-  let _ := u.finite_classGroup
   exact IntegralLattice.ofIntegralForm_form _ _
 
 /-- The carrier of `classGroupLattice` consists exactly of the unit pure tensors `1 ⊗ₜ H`. -/
@@ -654,7 +643,6 @@ theorem mem_classGroupLattice_carrier_iff (u : RayCycle ω n ι) [Fintype ι] [M
     (hN : Module.finrank ℤ N = 2) (x : ℚ ⊗[ℤ] ClassGroup u.ray) :
     x ∈ (u.classGroupLattice hN).carrier ↔ ∃ H : ClassGroup u.ray, 1 ⊗ₜ[ℤ] H = x := by
   let _ := u.free_classGroup hN
-  let _ := u.finite_classGroup
   exact IntegralLattice.mem_ofIntegralForm_carrier_iff _ _ x
 
 /-- The canonical identification of `ClassGroup u.ray` with the carrier of `classGroupLattice`. -/
@@ -662,7 +650,6 @@ noncomputable def classGroupLatticeCarrierEquiv (u : RayCycle ω n ι) [Fintype 
     [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) :
     ClassGroup u.ray ≃ₗ[ℤ] u.classGroupLattice hN :=
   let _ := u.free_classGroup hN
-  let _ := u.finite_classGroup
   IntegralLattice.ofIntegralForm.carrierEquiv _ _
 
 /-- The carrier equivalence sends a divisor class `H` to the unit pure tensor `1 ⊗ₜ H`. -/
@@ -671,7 +658,6 @@ theorem coe_classGroupLatticeCarrierEquiv_apply (u : RayCycle ω n ι) [Fintype 
     [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) (H : ClassGroup u.ray) :
     (u.classGroupLatticeCarrierEquiv hN H : ℚ ⊗[ℤ] ClassGroup u.ray) = 1 ⊗ₜ[ℤ] H := by
   let _ := u.free_classGroup hN
-  let _ := u.finite_classGroup
   exact IntegralLattice.ofIntegralForm.coe_carrierEquiv_apply _ _ H
 
 /-- The inverse carrier equivalence recovers a divisor class from its unit pure tensor. -/
@@ -681,7 +667,6 @@ theorem classGroupLatticeCarrierEquiv_symm_tmul (u : RayCycle ω n ι) [Fintype 
     (h : (1 : ℚ) ⊗ₜ[ℤ] H ∈ (u.classGroupLattice hN).carrier) :
     (u.classGroupLatticeCarrierEquiv hN).symm ⟨1 ⊗ₜ[ℤ] H, h⟩ = H := by
   let _ := u.free_classGroup hN
-  let _ := u.finite_classGroup
   exact IntegralLattice.ofIntegralForm.carrierEquiv_symm_tmul _ _ H h
 
 /-- Under the carrier equivalence, the integral form of `classGroupLattice` is
@@ -693,7 +678,6 @@ theorem integralForm_classGroupLatticeCarrierEquiv (u : RayCycle ω n ι) [Finty
         (u.classGroupLatticeCarrierEquiv hN H₁) (u.classGroupLatticeCarrierEquiv hN H₂) =
       u.classIntersectionForm hN H₁ H₂ := by
   let _ := u.free_classGroup hN
-  let _ := u.finite_classGroup
   exact IntegralLattice.ofIntegralForm.integralForm_carrierEquiv _ _ H₁ H₂
 
 end ExactSequence
