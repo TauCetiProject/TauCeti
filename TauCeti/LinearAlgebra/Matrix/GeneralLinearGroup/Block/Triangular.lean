@@ -172,11 +172,10 @@ theorem conj_mem_unitriangularSubgroup {u d : GL n R} (hd : d ∈ blockTriangula
         simp only [Units.val_mul, Matrix.mul_apply, Finset.sum_mul, h_term]
     _ = (1 : Matrix n n R) i j := by simp
 
-
-/-- **Unitriangular reduction.** Let `n - 1` strictly raise the level `lev` (its entry `(i, l)`
-vanishes unless `lev i < lev l`), and let `f (q a) + a ∈ A` for every `a`. Then some block upper
-unitriangular `r` over `R` makes every entry of `n * f(r)` equal to `0`, `1` or an element of
-`A`. -/
+/-- **Unitriangular reduction.** Let `N - 1` strictly raise the level `lev` (its entry `(i, l)`
+vanishes unless `lev i < lev l`), and let `q a` shift every `a : S` into `A`, in the sense that
+`f (q a) + a ∈ A`. Then some block upper unitriangular matrix `r` over `R` makes every entry of
+`N * r.map f` lie in `{0, 1} ∪ A`. -/
 theorem exists_mem_unitriangularSubgroup_mul_map_apply_mem {S : Type*} [CommRing S] (f : R →+* S)
     {A : Set S} {q : S → R} (hq : ∀ a, f (q a) + a ∈ A) {N : Matrix n n S}
     (hN : ∀ i l, ¬lev i < lev l → (N - 1) i l = 0) :
@@ -219,7 +218,8 @@ theorem exists_mem_unitriangularSubgroup_mul_map_apply_mem {S : Type*} [CommRing
       refine Finset.sum_eq_zero fun l _ ↦ ?_
       beta_reduce
       by_cases hl : lev i < lev l
-      · rw [Matrix.map_apply, hZ_le (h.trans hl.le), one_apply_ne (by grind), map_zero, mul_zero]
+      · have hlk : l ≠ k := fun hlk ↦ (h.trans_lt hl).ne (congrArg lev hlk).symm
+        rw [Matrix.map_apply, hZ_le (h.trans hl.le), one_apply_ne hlk, map_zero, mul_zero]
       · rw [hN i l hl, zero_mul]
     rw [h_zero, add_zero]
     by_cases hik : i = k
