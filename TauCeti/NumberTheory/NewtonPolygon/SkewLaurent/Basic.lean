@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
 public import Mathlib.RingTheory.Valuation.Basic
+public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Support
 public import TauCeti.Algebra.SkewMonoidAlgebra.Reversal
 public import TauCeti.Analysis.Convex.Sequence.Int.Basic

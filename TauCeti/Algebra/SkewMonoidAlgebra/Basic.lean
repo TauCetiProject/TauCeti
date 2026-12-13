@@ -14,10 +14,9 @@ This file records `SkewMonoidAlgebra.liftNCRingHom_single`, the value of the rin
 `SkewMonoidAlgebra.liftNCRingHom f g h : SkewMonoidAlgebra k G →+* R` on `single a b`. It is the
 skew counterpart of Mathlib's `MonoidAlgebra.liftNCRingHom_single`.
 
-It also provides ring-homomorphism extensionality with an arbitrary target semiring,
+It also provides ring-homomorphism extensionality with an arbitrary target semiring and
 coefficient-support filtering (`SkewMonoidAlgebra.filter`,
-`SkewMonoidAlgebra.filter_add_filter_not`), and a single-term convolution evaluation lemma
-(`SkewMonoidAlgebra.coeff_mul_eq_of_forall_ne`).
+`SkewMonoidAlgebra.filter_add_filter_not`).
 -/
 
 public section
@@ -66,18 +65,5 @@ theorem filter_add_filter_not {k G : Type*} [AddCommMonoid k] (p : G → Prop) [
   apply coeffAddEquiv.injective
   rw [map_add, coeffAddEquiv_apply, coeffAddEquiv_apply, coeffAddEquiv_apply]
   exact Finsupp.filter_add_filter_not f.coeff p
-
-/-- If every other convolution term vanishes at `a * b`, the `(a * b)`-coefficient of `f * g`
-equals the single contribution from exponent `a` in `f` and `b` in `g`. -/
-theorem coeff_mul_eq_of_forall_ne {k G : Type*} [Semiring k] [Group G] [MulSemiringAction G k]
-    {f g : SkewMonoidAlgebra k G} {a b : G}
-    (h : ∀ x ∈ f.support, x ≠ a → g.coeff (x⁻¹ * (a * b)) = 0) :
-    (f * g).coeff (a * b) = f.coeff a * (a • g.coeff b) := by
-  classical
-  rw [coeff_mul_left, Finsupp.sum]
-  have hz : ∀ x ∈ f.coeff.support, x ≠ a → f.coeff x * (x • g.coeff (x⁻¹ * (a * b))) = 0 :=
-    fun x hx hxa ↦ by rw [h x hx hxa, smul_zero, mul_zero]
-  rw [Finset.sum_eq_single a hz (fun ha ↦ by rw [Finsupp.notMem_support_iff.mp ha, zero_mul]),
-    inv_mul_cancel_left]
 
 end SkewMonoidAlgebra
