@@ -332,7 +332,7 @@ distributions.** For `1 ≤ p < ∞` its domain is `{f ∈ Lᵖ : Δf ∈ Lᵖ}`
 distributional Laplacian lies in `Lᵖ`, and it sends such `f` to `Δf`. -/
 theorem generator_heatSemigroup_eq_weakLaplacianLp (hp : p ≠ ∞) :
     (heatSemigroup (E := E) (F := F) hp).generator = weakLaplacianLp E F p := by
-  have hres := (heatSemigroup (E := E) (F := F) hp).mem_resolventSet_generator one_pos
+  have hres := (heatSemigroup (E := E) (F := F) hp).mem_continuousResolventSet_generator one_pos
   refine LinearPMap.eq_of_le_of_smul_sub_surjective_of_injective (lambda := (1 : ℝ)) ?_
     (LinearPMap.smul_sub_bijective hres).surjective (smul_sub_weakLaplacianLp_injective one_pos)
   refine LinearPMap.le_of_le_graph fun fg hfg => ?_
