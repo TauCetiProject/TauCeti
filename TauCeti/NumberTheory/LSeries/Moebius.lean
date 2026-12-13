@@ -33,7 +33,7 @@ gives the real identity `∑ |μ(n)| n^(-σ) = ζ(σ)/ζ(2σ)`.
 
 For a positive integer `N`, `TauCeti.tsum_coprime_nat_rpow_eq` expresses the real zeta series
 restricted to indices coprime to `N` by a finite Möbius sum times the unrestricted series.
-At exponent two, `TauCeti.tsum_coprime_moebius_div_sq` gives
+At exponent two, `TauCeti.tsum_coprimeMoebiusTerm_eq` gives
 `∑_{(d,q)=1} μ(d)/d² = (6/π²) ∏_{p∣q} (1 - p⁻²)⁻¹` for positive `q`.
 This uses Mathlib's principal-character formula
 `DirichletCharacter.LFunctionTrivChar_eq_mul_riemannZeta` and `riemannZeta_two`.
@@ -252,7 +252,7 @@ theorem abs_tsum_coprimeMoebiusTerm_le (q : ℕ) :
 
 /-- At exponent two, the Möbius series over integers coprime to a positive modulus equals
 `6 / π²` times the reciprocal Euler factors at primes dividing the modulus. -/
-theorem tsum_coprime_moebius_div_sq (q : ℕ) (hq : 0 < q) :
+theorem tsum_coprimeMoebiusTerm_eq (q : ℕ) (hq : 0 < q) :
     (∑' d : ℕ, coprimeMoebiusTerm q d) =
       (6 / Real.pi ^ 2) * ∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)⁻¹ := by
   let : NeZero q := ⟨hq.ne'⟩
