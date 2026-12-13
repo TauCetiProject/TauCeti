@@ -106,6 +106,22 @@ theorem coe_symmetricTensorMap_apply (d : ℕ) (x : homogeneousSubmodule (R := R
     (symmetricTensorMap R M d x : ⨂[R]^d M) = toTensorPower d x :=
   (rfl)
 
+/-- A divided power maps to the diagonal symmetric tensor with coefficient one. -/
+@[simp]
+theorem symmetricTensorMap_dp (d : ℕ) (x : M) :
+    symmetricTensorMap R M d ⟨dp R d x, dp_mem_homogeneousSubmodule d x⟩ =
+      ⟨tprod R (fun _ ↦ x), TensorPower.tprod_const_mem_symmetricTensors x⟩ := by
+  apply Subtype.ext
+  simp
+
+/-- Forgetting symmetry recovers the ordinary tensor-power comparison. -/
+@[simp]
+theorem subtype_comp_symmetricTensorMap (d : ℕ) :
+    (TensorPower.symmetricTensors R M d).subtype ∘ₗ symmetricTensorMap R M d =
+      toTensorPower d := by
+  ext x
+  exact coe_symmetricTensorMap_apply d x
+
 /-- The comparison with symmetric tensors is natural: it intertwines the map induced by a linear
 map `f` on homogeneous divided powers with the map `f` induces on symmetric tensors. -/
 theorem symmetricTensorMap_comp_mapHomogeneousSubmodule {N : Type*} [AddCommMonoid N]
