@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.SimplicialCategory.SimplicialObject
-public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Composition
 
 /-!
@@ -26,11 +24,6 @@ universe u
 
 namespace SSet
 
-/-- Composition of simplicial maps agrees with the composition obtained by currying. -/
-lemma eComp_eq_comp (X Y Z : SSet.{u}) : eComp SSet X Y Z = MonoidalClosed.comp X Y Z := by
-  apply (eq_curry_iff (compTranspose X Y Z) (eComp SSet X Y Z)).2
-  rfl
-
 variable {S : SSet.{u}}
 
 namespace ihomOver
@@ -44,15 +37,25 @@ noncomputable instance enrichedCategoryOver (S : SSet.{u}) :
   comp_id X Y := comp_id X.hom Y.hom
   assoc W X Y Z := assoc W.hom X.hom Y.hom Z.hom
 
+end ihomOver
+
+end SSet
+
+namespace CategoryTheory.Over
+
+open SSet SSet.ihomOver
+
+variable {S : SSet.{u}}
+
 /-- Arrows in the slice correspond to global elements of its relative function complexes. -/
 noncomputable def overHomEquiv (X Y : Over S) :
     (X ⟶ Y) ≃ (𝟙_ SSet ⟶ (ihomOver Y.hom X.hom : SSet)) :=
-  (show (X ⟶ Y) ≃ {g : X.left ⟶ Y.left // g ≫ Y.hom = X.hom} from
+  let arrows : (X ⟶ Y) ≃ {g : X.left ⟶ Y.left // g ≫ Y.hom = X.hom} :=
     { toFun f := ⟨f.left, f.w⟩
       invFun f := Over.homMk f.val f.property
       left_inv _ := Over.homMk_eta _ _
-      right_inv _ := Subtype.ext rfl }).trans
-    (obj₀Equiv.symm.trans (unitHomEquiv _).symm)
+      right_inv _ := Subtype.ext rfl }
+  arrows.trans (obj₀Equiv.symm.trans (unitHomEquiv _).symm)
 
 lemma overHomEquiv_ι {X Y : Over S} (f : X ⟶ Y) :
     overHomEquiv X Y f ≫ (ihomOver Y.hom X.hom).ι = eHomEquiv SSet f.left := by
@@ -85,11 +88,20 @@ noncomputable instance simplicialCategoryOver (S : SSet.{u}) : SimplicialCategor
 /-- The mapping spaces of the slice are relative function complexes. -/
 lemma sHom_eq (X Y : Over S) : sHom X Y = (ihomOver Y.hom X.hom : SSet) := rfl
 
+end CategoryTheory.Over
+
+namespace SSet.ihomOver
+
+open CategoryTheory.Over
+
+variable {S : SSet.{u}}
+
 /-- The vertex in the mapping space associated to a morphism in the slice is its underlying
 map of simplicial sets, equipped with the commuting triangle. -/
 @[simp]
 lemma obj₀Equiv_homEquiv' {X Y : Over S} (f : X ⟶ Y) :
     dsimp% obj₀Equiv (p := Y.hom) (f := X.hom) (homEquiv' X Y f) = ⟨f.left, f.w⟩ := by
+  -- The slice instance defines homEquiv' by applying unitHomEquiv to overHomEquiv.
   change obj₀Equiv (unitHomEquiv _ (overHomEquiv X Y f)) = _
   rw [overHomEquiv, Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply,
     Equiv.apply_symm_apply]
@@ -104,9 +116,9 @@ noncomputable def forget (S : SSet.{u}) : EnrichedFunctor SSet (Over S) SSet.{u}
   map_comp X Y Z := eComp_ι X Y Z
 
 /-- The simplicial forgetful functor acts on arrows by the ordinary forgetful functor. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma eHomEquiv_forget_map {X Y : Over S} (f : X ⟶ Y) :
-    eHomEquiv SSet f ≫ (forget S).map X Y = eHomEquiv SSet f.left :=
+    eHomEquiv SSet f ≫ (ihomOver Y.hom X.hom).ι = eHomEquiv SSet f.left :=
   overHomEquiv_ι f
 
 /-- Taking fibres at a vertex of the base is a simplicial functor. -/
@@ -120,18 +132,17 @@ noncomputable def fiberFunctor (s : S _⦋0⦌) : EnrichedFunctor SSet (Over S) 
     exact comp_evalFiber X.hom Y.hom Z.hom s
 
 /-- On arrows the simplicial fibre functor gives the usual restriction to fibres. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma eHomEquiv_fiberFunctor_map {X Y : Over S} (f : X ⟶ Y) (s : S _⦋0⦌) :
-    eHomEquiv SSet f ≫ (fiberFunctor s).map X Y =
+    eHomEquiv SSet f ≫ evalFiber X.hom Y.hom s =
       eHomEquiv SSet (fiber.map f.left f.w s) := by
   apply (unitHomEquiv _).injective
   rw [unitHomEquiv_comp]
   apply (ihomObj₀Equiv _ _).injective
+  -- At the unit, slice arrows are vertices via homEquiv' and absolute arrows via curry'.
   change ihomObj₀Equiv _ _ ((evalFiber X.hom Y.hom s).app _ (homEquiv' X Y f)) =
     ihomObj₀Equiv _ _ (unitHomEquiv _ (curry' (fiber.map f.left f.w s)))
   rw [ihomObj₀Equiv_evalFiber_app, obj₀Equiv_homEquiv', ihomObj₀Equiv_unitHomEquiv,
     uncurry'_curry']
 
-end ihomOver
-
-end SSet
+end SSet.ihomOver
