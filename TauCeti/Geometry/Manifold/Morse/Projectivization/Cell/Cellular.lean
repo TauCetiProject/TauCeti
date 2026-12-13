@@ -34,15 +34,16 @@ sublevel pair (`TauCeti.projectiveMomentSkeletonPairMap`).
 as a map of pairs `(D^{2m}, S^{2m-1}) → ({f ≤ m + ε}, {f ≤ m - ε})`
 (`TauCeti.projectiveMomentCellPairMap`), factors through this map: it is the characteristic map
 `TauCeti.characteristicPairMap` of the unique `2m`-cell of `X`, read on the Euclidean disc through
-a homeomorphism of pairs, followed by the inclusion of the skeletal pair. For `0 < ε < 1/2` the
-first induces an isomorphism on `H_{2m}`, since it is homotopic to the Morse characteristic map
-of the chart at `[eₘ]` (`TauCeti.isIso_singularHomologyMap_projectiveMomentCellPairMap`); so
-does the characteristic map of the CW structure
+a homeomorphism of pairs, followed by the inclusion of the skeletal pair. For `0 < ε < 1/2`
+`TauCeti.projectiveMomentCellPairMap` induces an isomorphism on `H_{2m}`, since it is homotopic to
+the Morse characteristic map of the chart at `[eₘ]`
+(`TauCeti.isIso_singularHomologyMap_projectiveMomentCellPairMap`); so does the characteristic map
+of the CW structure
 (`TauCeti.isIso_singularHomologyMap_characteristicPairMap`). Hence so does the inclusion of the
 skeletal pair. In the other degrees both relative homologies vanish: the skeletal pair has its
 only cells in dimension `2m` (`TauCeti.isZero_singularHomology_skeletonPair_of_ne`), and the
 sublevel pair has the single critical point `[eₘ]` of index `2m` in its band
-(`TauCeti.isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap`). So the inclusion
+(`TauCeti.isZero_singularHomology_sublevelPair_projectiveMomentFunction_of_ne`). So the inclusion
 induces isomorphisms `Hₖ(X^{2m}, X^{2m-1}; R) ≅ Hₖ({f ≤ m + ε}, {f ≤ m - ε}; R)` in every degree
 (`TauCeti.isIso_singularHomologyMap_projectiveMomentSkeletonPairMap`); in degree `2m` it identifies
 the cellular chain group of the CW structure with the Morse relative homology of the critical level.
@@ -143,16 +144,17 @@ private def cellDiskHomeomorph (m : Fin (n + 1)) :
         (ComplexProjectiveSpace n)) (2 * m) ↦ closedBall (0 : Fin (2 * m) → ℝ) 1)
       continuous_invFun := continuous_sigma fun _ ↦ continuous_id }
 
-/-- The apply lemma of `cellDiskHomeomorph`: its disc coordinate is the radial rescaling of the
-real coordinates of the point of `ℂᵐ`. It holds by definition, as for
-`TauCeti.coe_diskHomeomorphClosedBall_apply`. `simp` with `Homeomorph.trans_apply` cannot prove it:
-`TopCat.disk` is the universe lift `ULift (closedBall 0 1)` only after unfolding the semireducible
-`TopCat.disk`, so the composite is not type correct at reducible transparency and the pattern of
-`Homeomorph.trans_apply` does not match. The later proofs use this lemma instead of unfolding. -/
+/-- The disc coordinate of `cellDiskHomeomorph m w` is the radial rescaling of the real
+coordinates of the point `w` of `ℂᵐ`. -/
 private theorem coe_cellDiskHomeomorph_snd (m : Fin (n + 1)) (w : TopCat.disk.{0} (2 * m)) :
     ((cellDiskHomeomorph m w).2 : Fin (2 * m) → ℝ) =
       (complexEuclideanRealCoords rfl).unitBallHomeomorph
         ((complexEuclideanRealLinearIsometryEquiv m).symm w.down) :=
+  -- This holds by definition, as for `TauCeti.coe_diskHomeomorphClosedBall_apply`. `simp` with
+  -- `Homeomorph.trans_apply` cannot prove it: `TopCat.disk` is the universe lift
+  -- `ULift (closedBall 0 1)` only after unfolding the semireducible `TopCat.disk`, so the composite
+  -- is not type correct at reducible transparency and the pattern of `Homeomorph.trans_apply` does
+  -- not match. The later proofs use this lemma instead of unfolding.
   (rfl)
 
 /-- The homeomorphism `cellDiskHomeomorph` carries the boundary sphere onto the boundary spheres. -/
@@ -210,8 +212,8 @@ the moment function `f` with the standard weights on `ℂℙⁿ` and `0 < ε < 1
 CW structure into the sublevel pair `({f ≤ m + ε}, {f ≤ m - ε})` induces isomorphisms
 `Hₖ(X^{2m}, X^{2m-1}; R) ≅ Hₖ({f ≤ m + ε}, {f ≤ m - ε}; R)` on relative singular homology in every
 degree `k`, with coefficients in any abelian category with coproducts. In degree `2m` the source is
-the cellular chain group `TauCeti.cellularChainGroup`: crossing the critical level `m` adds to
-the homology of the sublevels exactly the cellular chains of the `2m`-cell. -/
+the cellular chain group `TauCeti.cellularChainGroup`, so the relative homology of the sublevel
+pair across the level `m` is the cellular chain group of the `2m`-cell. -/
 theorem isIso_singularHomologyMap_projectiveMomentSkeletonPairMap (m : Fin (n + 1)) {ε : ℝ}
     (hε : 0 < ε) (hε₁ : 2 * ε < 1) {A : Type v} [Category.{w} A] [Abelian A]
     [HasCoproducts.{0} A] (R : A) (k : ℕ) :
@@ -227,22 +229,7 @@ theorem isIso_singularHomologyMap_projectiveMomentSkeletonPairMap (m : Fin (n + 
       rw [← TopPair.singularHomologyMapIso_hom]
       infer_instance
     rwa [isIso_comp_left_iff, isIso_comp_left_iff] at hP
-  · refine (isZero_singularHomology_skeletonPair_of_ne _ R hk).isIso ?_ _
-    have hball : closedBall 0 √(2 * ε) ⊆ (projectiveMomentCellChart m).target :=
-      closedBall_subset_projectiveMomentCellChart_target m
-        ((Real.sqrt_lt' one_pos).2 (by simpa using hε₁))
-    have h := isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap (ι := Unit)
-      (contMDiff_projectiveMomentFunction _) (fun _ ↦ projectiveMomentCellChart m)
-      Subsingleton.pairwise (k := fun _ ↦ 2 * m) (fun _ ↦ Nat.mul_le_mul_left 2 m.is_le) hε
-      (fun _ ↦ hball)
-      (fun _ _ hy ↦ projectiveMomentFunction_eq_of_mem_projectiveMomentCellChart_source m hy)
-      (isClosed_Icc.preimage (continuous_projectiveMomentFunction _)).isCompact
-      (fun x hx ↦ mem_iUnion.2
-        ⟨(), criticalPoints_inter_preimage_Icc_subset_projectiveMomentCellChart_source m hε₁ hx⟩)
-      R k
-    -- No chart has index `k`, so the coproduct over the charts of index `k` is zero.
-    have : IsEmpty {_i : Unit // 2 * (m : ℕ) = k} := ⟨fun i ↦ hk i.property.symm⟩
-    exact ((IsZero.iff_id_eq_zero _).2 (Sigma.hom_ext _ _ isEmptyElim)).of_iso
-      (@asIso _ _ _ _ _ h).symm
+  · exact (isZero_singularHomology_skeletonPair_of_ne _ R hk).isIso
+      (isZero_singularHomology_sublevelPair_projectiveMomentFunction_of_ne m hε hε₁ R hk) _
 
 end TauCeti
