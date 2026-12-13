@@ -9,11 +9,11 @@ public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Topology.Order.LocalExtr
 
 /-!
-# Local extrema
+# Local extrema, superlevel sets and touching functions
 
-At a point of the level `u x = t`, membership in the closure of `{y | t < u y}` means exactly
-that `u` has no local maximum at `x` (`TauCeti.mem_closure_setOf_lt_iff_not_isLocalMax`). This gives
-criteria for the closure and frontier of a strict superlevel set over any linearly ordered target
+For a function into a total preorder, `x` lies in the closure of `{y | u x < u y}` exactly when
+`u` has no local maximum at `x` (`TauCeti.mem_closure_setOf_lt_iff_not_isLocalMax`). For a linearly
+ordered target this gives criteria for the closure and frontier of a strict superlevel set
 (`TauCeti.closure_setOf_lt_eq_iff` and `TauCeti.frontier_setOf_lt_eq_iff`).
 
 If `(x, s)` minimizes `q` over `K × S` and `x` lies in the interior of `K`, then `x` is a local
@@ -21,7 +21,8 @@ minimum of `y ↦ q y (γ y)` for every local section `γ` of `S` through `s`
 (`TauCeti.isLocalMin_of_isMinOn_prod`). This is how a lower envelope `x ↦ min_{s ∈ S} q x s`,
 which is in general not differentiable, is tested by smooth functions at its minimum.
 
-We also turn upper and lower contact into local extrema of a difference.
+Upper and lower contact give local extrema of a difference. For instance, if `u ≤ φ` near `x`
+and `φ x = u x`, then `u - φ` has a local maximum at `x` (`TauCeti.isLocalMax_sub_of_eventuallyLE`).
 -/
 
 public section

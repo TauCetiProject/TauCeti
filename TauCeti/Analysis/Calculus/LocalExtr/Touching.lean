@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.LocalExtr.LineDeriv
+import TauCeti.Topology.Order.LocalExtr
 
 /-!
 # Fermat's rule and touching functions
@@ -47,6 +48,5 @@ theorem IsLocalMax.hasFDerivAt_eq_zero' (h : IsLocalMax g x) (hg : HasFDerivAt g
 derivatives at `x` agree: `g - φ` has a local maximum at `x`. -/
 theorem HasFDerivAt.eq_of_eventuallyLE (hg : HasFDerivAt g g' x) (hφ : HasFDerivAt φ φ' x)
     (hle : g ≤ᶠ[𝓝 x] φ) (heq : g x = φ x) : g' = φ' := by
-  have hmax : IsLocalMax (fun y ↦ g y - φ y) x :=
-    hle.mono fun y hy ↦ by simpa [heq] using hy
+  have hmax := TauCeti.isLocalMax_sub_of_eventuallyLE heq.symm hle
   exact sub_eq_zero.mp (hmax.hasFDerivAt_eq_zero' (hg.sub hφ))
