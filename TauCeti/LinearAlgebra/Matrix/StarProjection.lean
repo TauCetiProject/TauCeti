@@ -35,6 +35,8 @@ projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplic
 * `IsStarProjection.exists_isStarProjection_matrix_map_eq`: along an injective star ring
   homomorphism, a matrix projection with entries in its range is the image of a matrix projection.
 * `Matrix.isStarProjection_comp_iff`: flattening preserves and reflects matrix projections.
+* `Matrix.isStarProjection_mul_of_mul_mul_eq_self`: for an inner inverse `D` of `A`
+  (`A D A = A`), the product `A D` is a star projection when it is self-adjoint.
 * `Matrix.conjTranspose_mul_eq_zero_of_mul_eq_zero` and
   `Matrix.mul_conjTranspose_eq_zero_of_mul_eq_zero`: if `a * b = 0` and `a` (respectively `b`)
   is self-adjoint, then rectangular matrices with columns (respectively rows) in the ranges of
@@ -153,6 +155,14 @@ theorem mul_conjTranspose_eq_zero_of_mul_eq_zero {k l : Type*} {a b : Matrix m m
     Matrix.mul_assoc v, hab, Matrix.mul_zero, Matrix.zero_mul]
 
 end NonUnitalSemiring
+
+/-- If `D` is an inner inverse of `A` (`A D A = A`) and `A D` is self-adjoint, then `A D` is a
+star projection. -/
+theorem isStarProjection_mul_of_mul_mul_eq_self [Semiring R] [StarRing R] {A : Matrix m n R}
+    {D : Matrix n m R} (h : A * D * A = A) (hAD : IsSelfAdjoint (A * D)) :
+    IsStarProjection (A * D) where
+  isIdempotentElem := by rw [IsIdempotentElem, ← Matrix.mul_assoc, h]
+  isSelfAdjoint := hAD
 
 /-- Over a star-ordered ring, the diagonal entries of a matrix projection are nonnegative. -/
 theorem _root_.IsStarProjection.diag_nonneg [NonUnitalSemiring R] [PartialOrder R] [StarRing R]

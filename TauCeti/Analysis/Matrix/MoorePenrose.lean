@@ -9,6 +9,8 @@ public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Matrix.EuclideanLin.Projection
 import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.StarProjection
 
 /-!
 # The Moore–Penrose inverse of a matrix
@@ -43,10 +45,6 @@ inverse-Wishart matrix.
   and `Matrix.moorePenroseInverse_eq_inv`: it is involutive, commutes with the conjugate
   transpose, and is the inverse of an invertible square matrix.
 * `Matrix.moorePenroseInverse_conjTranspose_mul_self_mul_conjTranspose`: `A⁺ = (Aᴴ A)⁺ Aᴴ`.
-* `Matrix.rank_mul_eq_left_of_mul_mul_eq_self`,
-  `Matrix.isStarProjection_mul_of_mul_mul_eq_self`: for an inner inverse `D` of `A`
-  (`A D A = A`), the product `A D` has the rank of `A`, and it is a star projection when it is
-  self-adjoint.
 * `Matrix.isStarProjection_mul_moorePenroseInverse`, `Matrix.rank_mul_moorePenroseInverse`: `A A⁺`
   is a star projection, and it has the rank of `A`.
 * `Matrix.mul_moorePenroseInverse_eq_rangeProj`: `A A⁺` is the orthogonal projector onto the
@@ -70,27 +68,6 @@ public section
 noncomputable section
 
 namespace Matrix
-
-section InnerInverse
-
-variable {R : Type*} {m n : Type*} [Fintype m] [Fintype n]
-
-/-- If `D` is an inner inverse of `A` (`A D A = A`), then `A D` has the rank of `A`. -/
-theorem rank_mul_eq_left_of_mul_mul_eq_self [CommSemiring R] [StrongRankCondition R]
-    {A : Matrix m n R} {D : Matrix n m R} (h : A * D * A = A) : (A * D).rank = A.rank := by
-  refine (rank_mul_le_left _ _).antisymm ?_
-  conv_lhs => rw [← h]
-  exact rank_mul_le_left _ _
-
-/-- If `D` is an inner inverse of `A` (`A D A = A`) and `A D` is self-adjoint, then `A D` is a
-star projection. -/
-theorem isStarProjection_mul_of_mul_mul_eq_self [Semiring R] [StarRing R] {A : Matrix m n R}
-    {D : Matrix n m R} (h : A * D * A = A) (hAD : IsSelfAdjoint (A * D)) :
-    IsStarProjection (A * D) where
-  isIdempotentElem := by rw [IsIdempotentElem, ← Matrix.mul_assoc, h]
-  isSelfAdjoint := hAD
-
-end InnerInverse
 
 variable {𝕜 : Type*} [RCLike 𝕜] {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n]
   [DecidableEq n]

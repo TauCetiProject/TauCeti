@@ -12,7 +12,8 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.LinearAlgebra.Matrix.Bilinear
+import TauCeti.Algebra.Star.Projection.Commute
+import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
 # Critical points of the square loss of a linear autoencoder
@@ -70,20 +71,6 @@ open scoped Matrix.Norms.Frobenius
 
 variable {n p : ℕ} {ι : Type*} [Fintype ι]
 
-/-- Matrix multiplication as a continuous bilinear map under the Frobenius norm. -/
-private noncomputable def mulCLM (k l r : Type*) [Fintype k] [Fintype l] [Fintype r] :
-    Matrix k l ℝ →L[ℝ] Matrix l r ℝ →L[ℝ] Matrix k r ℝ :=
-  (mulLinearMap ℝ).mkContinuous₂ 1 fun A B => by
-    rw [one_mul]
-    exact frobenius_norm_mul A B
-
-/-- Right multiplication by `X` as a continuous linear map under the Frobenius norm. -/
-private noncomputable def mulRightCLM {k l r : Type*} [Fintype k] [Fintype l] [Fintype r]
-    (X : Matrix l r ℝ) : Matrix k l ℝ →L[ℝ] Matrix k r ℝ :=
-  ((mulLinearMap ℝ).flip X).mkContinuous ‖X‖ fun A => by
-    rw [mul_comm]
-    exact frobenius_norm_mul A X
-
 /-- The loss is differentiable at `q`, and its Fréchet derivative is given by the trace
 formula. -/
 private theorem differentiableAt_linearAutoencoderLoss_and_fderiv (X : Matrix (Fin n) ι ℝ)
@@ -91,9 +78,10 @@ private theorem differentiableAt_linearAutoencoderLoss_and_fderiv (X : Matrix (F
     DifferentiableAt ℝ (linearAutoencoderLoss X) q ∧
       ∀ d, fderiv ℝ (linearAutoencoderLoss X) q d =
         -2 * ((d.2 * q.1 + q.2 * d.1) * X * (X - q.2 * q.1 * X)ᴴ).trace := by
-  have hBA := (mulCLM (Fin n) (Fin p) (Fin n)).hasFDerivAt_of_bilinear (hasFDerivAt_snd (p := q))
-    (hasFDerivAt_fst (p := q))
-  have h := ((((mulRightCLM X).hasFDerivAt.comp q hBA).const_sub X).norm_sq).congr_of_eventuallyEq
+  have hBA := (frobeniusMulCLM ℝ (l := Fin n) (m := Fin p) (n := Fin n)).hasFDerivAt_of_bilinear
+    (hasFDerivAt_snd (p := q)) (hasFDerivAt_fst (p := q))
+  have h := ((((frobeniusMulRightCLM X).hasFDerivAt.comp q hBA).const_sub X).norm_sq
+    ).congr_of_eventuallyEq
     (Filter.Eventually.of_forall fun y => linearAutoencoderLoss_eq_frobenius_norm_sq X y)
   refine ⟨h.differentiableAt, fun d => (DFunLike.congr_fun h.fderiv d).trans ?_⟩
   -- The derivative is `2 ⟪R, -(B dA + dB A) X⟫` with `R = X - B A X`.
@@ -197,18 +185,6 @@ theorem isLinearAutoencoderCriticalPoint_iff_hasFDerivAt {X : Matrix (Fin n) ι 
   isLinearAutoencoderCriticalPoint_iff_fderiv_eq_zero.trans
     ⟨fun h => h ▸ hasFDerivAt_linearAutoencoderLoss X q, fun h => h.fderiv⟩
 
-/-- For a self-adjoint `S` and a star projection `P`, `P` commutes with `S` exactly when
-`(1 - P) S P = 0`. -/
-private theorem mul_comm_iff_one_sub_mul_mul_eq_zero {R : Type*} [Ring R] [StarRing R]
-    {P S : R} (hP : IsStarProjection P) (hS : IsSelfAdjoint S) :
-    P * S = S * P ↔ (1 - P) * S * P = 0 := by
-  refine ⟨fun h => by rw [mul_assoc, ← h, ← mul_assoc, hP.one_sub_mul_self, zero_mul],
-    fun h => ?_⟩
-  have hSP : S * P = P * S * P := by
-    rwa [sub_mul, sub_mul, one_mul, sub_eq_zero] at h
-  exact (IsSelfAdjoint.commute_of_mul_eq_isSelfAdjoint S P _ hS hP.isSelfAdjoint
-    (hS.conjugate_self hP.isSelfAdjoint) hSP).eq.symm
-
 /-- At a critical point `(A, B)` the network sends the data `X` to `P X`, with `P = rangeProj B`
 the orthogonal projection onto the column space of `B`. -/
 theorem IsLinearAutoencoderCriticalPoint.mul_mul_eq_rangeProj_mul {X : Matrix (Fin n) ι ℝ}
@@ -249,7 +225,7 @@ theorem IsLinearAutoencoderCriticalPoint.rangeProj_mul_comm {X : Matrix (Fin n) 
       congrArg (· * Bᴴ) h₂
   have hQX : X - P * X = (1 - P) * X := by rw [Matrix.sub_mul, Matrix.one_mul]
   rw [hX, conjTranspose_mul, hPh, hQX] at h
-  refine (mul_comm_iff_one_sub_mul_mul_eq_zero (isStarProjection_rangeProj B)
+  refine ((isStarProjection_rangeProj B).mul_comm_iff_one_sub_mul_mul_eq_zero
     (isHermitian_mul_conjTranspose_self X).isSelfAdjoint).2 ?_
   simpa only [Matrix.mul_assoc] using h
 
@@ -289,7 +265,7 @@ theorem exists_isLinearAutoencoderCriticalPoint_of_isStarProjection {X : Matrix 
   have hres : (X - P * X) * Xᴴ = (1 - P) * (X * Xᴴ) := by
     simp only [Matrix.sub_mul, Matrix.one_mul, Matrix.mul_assoc]
   have hSP : (1 - P) * (X * Xᴴ) * P = 0 :=
-    (mul_comm_iff_one_sub_mul_mul_eq_zero hP
+    (hP.mul_comm_iff_one_sub_mul_mul_eq_zero
       (isHermitian_mul_conjTranspose_self X).isSelfAdjoint).1 hPX
   refine ⟨(R * P, P * L), isLinearAutoencoderCriticalPoint_iff.2 ⟨?_, ?_⟩, hBA⟩
   · dsimp only

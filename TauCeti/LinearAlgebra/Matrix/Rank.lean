@@ -49,6 +49,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   to the independent rows of a matrix `A`, with complementary sizes, the kernel of `A` is the span
   of `x`.
 * `Matrix.rank_map`: the rank is unchanged by a homomorphism of fields applied to the entries.
+* `Matrix.rank_mul_eq_left_of_mul_mul_eq_self`: for an inner inverse `D` of `A` (`A D A = A`),
+  the product `A D` has the rank of `A`.
 * `Matrix.ker_mulVecLin_transpose_mul_diagonal_mul` and
   `Matrix.rank_transpose_mul_diagonal_mul`: positive diagonal weights preserve the kernel and
   rank of a Gram matrix over a linearly ordered ring and field, respectively.
@@ -530,6 +532,14 @@ theorem rank_left_factor_eq {ι : Type*} [Fintype ι]
     _ ≤ L.rank := rank_mul_le_left L C
 
 end ExactRankFactorization
+
+/-- If `D` is an inner inverse of `A` (`A D A = A`), then `A D` has the rank of `A`. -/
+theorem rank_mul_eq_left_of_mul_mul_eq_self {R m n : Type*} [CommSemiring R]
+    [StrongRankCondition R] [Fintype m] [Fintype n] {A : Matrix m n R} {D : Matrix n m R}
+    (h : A * D * A = A) : (A * D).rank = A.rank := by
+  refine (rank_mul_le_left _ _).antisymm ?_
+  conv_lhs => rw [← h]
+  exact rank_mul_le_left _ _
 
 /-- Over a commutative semiring with the strong rank condition, the cardinal rank of a finite sum of
 outer products `vecMulVec (u i) (v i)` is at most the number of terms, with no finiteness assumption
