@@ -10,7 +10,8 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Doctrinal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Oplax
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Bicategory.InducedBicategory
-import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
+import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 import TauCeti.CategoryTheory.Category.Cat
 
 /-!
@@ -341,48 +342,6 @@ theorem mapPrelaxAdjunction_counit {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) :
         eqToHom (mapPrelax_id (C := D)) :=
   PrelaxAdjunction.ofPrelaxTightTrans_counit ..
 
-theorem mapPrelaxAdjunction_unit_appLoose_hom {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
-    {a b : SpanDbl C} (m : Loose a b) :
-    FramedHom.hom ((mapPrelaxAdjunction adj).unit.appLoose m) = adj.unit.app m.apex := by
-  rw [mapPrelaxAdjunction, PrelaxAdjunction.ofPrelaxTightTrans_unit]
-  exact mapPrelaxUnit_appLoose_hom adj m
-
-theorem mapPrelaxAdjunction_counit_appLoose_hom {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
-    {c d : SpanDbl D} (n : Loose c d) :
-    FramedHom.hom ((mapPrelaxAdjunction adj).counit.appLoose n) = adj.counit.app n.apex := by
-  rw [mapPrelaxAdjunction, PrelaxAdjunction.ofPrelaxTightTrans_counit]
-  exact mapPrelaxCounit_appLoose_hom adj n
-
-omit [HasPullbacks C] [HasPullbacks D] in
-private theorem map_comp_counit_comp_eq_map {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
-    {W X : C} {Y : D} (k : W ⟶ R.obj Y) (p : Y ⟶ L.obj X) (q : W ⟶ X)
-    (h : k ≫ R.map p = q ≫ adj.unit.app X) :
-    L.map k ≫ adj.counit.app Y ≫ p = L.map q := by
-  have hnat : adj.counit.app Y ≫ p = L.map (R.map p) ≫ adj.counit.app (L.obj X) :=
-    (adj.counit.naturality p).symm
-  rw [hnat, ← L.map_comp_assoc, h, L.map_comp_assoc, adj.left_triangle_components,
-    Category.comp_id]
-
-private theorem mapOplax_mapComp_hom_πₗ (F : C ⥤ D) {a b c : SpanDbl C}
-    (m : Loose a b) (n : Loose b c) :
-    FramedHom.hom ((mapOplax F).mapComp m n) ≫
-        SpanBicat.πₗ (X := ⟨F.obj a.of⟩) (Y := ⟨F.obj b.of⟩) (Z := ⟨F.obj c.of⟩)
-          ((mapOplax F).mapLoose m) ((mapOplax F).mapLoose n) =
-      F.map (SpanBicat.πₗ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n) := by
-  rw [mapOplax_mapComp_hom]
-  exact SpanBicat.mapComp_hom_πₗ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
-    (Wₗ := ⊤) (Wᵣ := ⊤) (Wₗ' := ⊤) (Wᵣ' := ⊤) F le_top le_top m n
-
-private theorem mapOplax_mapComp_hom_πᵣ (F : C ⥤ D) {a b c : SpanDbl C}
-    (m : Loose a b) (n : Loose b c) :
-    FramedHom.hom ((mapOplax F).mapComp m n) ≫
-        SpanBicat.πᵣ (X := ⟨F.obj a.of⟩) (Y := ⟨F.obj b.of⟩) (Z := ⟨F.obj c.of⟩)
-          ((mapOplax F).mapLoose m) ((mapOplax F).mapLoose n) =
-      F.map (SpanBicat.πᵣ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩) m n) := by
-  rw [mapOplax_mapComp_hom]
-  exact SpanBicat.mapComp_hom_πᵣ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨c.of⟩)
-    (Wₗ := ⊤) (Wᵣ := ⊤) (Wₗ' := ⊤) (Wᵣ' := ⊤) F le_top le_top m n
-
 private theorem mateEquiv_symm_app_cell_hom {A B : Type*} [Category A] [Category B]
     {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
     {L₁ : A ⥤ B} {R₁ : B ⥤ A} (adj₁ : L₁ ⊣ R₁)
@@ -478,8 +437,10 @@ private theorem mate_mapComp_proj_aux {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R
   refine hOplax.trans ?_
   rw [mateEquiv_mapCompNatTrans_cell_hom]
   dsimp only [PrelaxDoubleFunctor.mapComposablePair]
-  refine (map_comp_counit_comp_eq_map adj _ _ _ ?_).symm.trans (Category.assoc _ _ _).symm
-  exact (Category.assoc _ _ _).trans ((congrArg _ hPseudo).trans hHcomp)
+  have h := adj.homEquiv_naturality_right_square q (adj.unit.app Z) _ p
+    ((Category.assoc _ _ _).trans ((congrArg _ hPseudo).trans hHcomp)).symm
+  rw [Adjunction.homEquiv_symm_unit, Category.comp_id] at h
+  exact h
 
 private theorem mateEquiv_mapCompNatTrans_aux {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
     [PreservesLimitsOfShape WalkingCospan R] :
@@ -506,16 +467,28 @@ private theorem mateEquiv_mapCompNatTrans_aux {L : C ⥤ D} {R : D ⥤ C} (adj :
     (cell_heq_of_hom_eq rfl rfl hleft hright (heq_of_eq ?_))
   apply SpanBicat.comp_hom_ext_apex
     (X := ⟨L.obj X.left.of⟩) (Y := ⟨L.obj X.mid.of⟩) (Z := ⟨L.obj X.right.of⟩)
-  · refine mate_mapComp_proj_aux adj X _ _ _
-      (mapOplax_mapComp_hom_πₗ L X.fstLoose X.sndLoose)
+  · refine mate_mapComp_proj_aux adj X _ _
+      (SpanBicat.πₗ (X := ⟨X.left.of⟩) (Y := ⟨X.mid.of⟩) (Z := ⟨X.right.of⟩)
+        X.fstLoose X.sndLoose) ?_
       (mapPseudo_mapComp_hom_hom_πₗ R ((mapOplax L).mapLoose X.fstLoose)
         ((mapOplax L).mapLoose X.sndLoose)) ?_
-    refine (hcomp_hom_πₗ _ _).trans (congrArg _ (mapPrelaxAdjunction_unit_appLoose_hom adj _))
-  · refine mate_mapComp_proj_aux adj X _ _ _
-      (mapOplax_mapComp_hom_πᵣ L X.fstLoose X.sndLoose)
+    · rw [mapOplax_mapComp_hom]
+      exact SpanBicat.mapComp_hom_πₗ (X := ⟨X.left.of⟩) (Y := ⟨X.mid.of⟩) (Z := ⟨X.right.of⟩)
+        (Wₗ := ⊤) (Wᵣ := ⊤) (Wₗ' := ⊤) (Wᵣ' := ⊤) L le_top le_top X.fstLoose X.sndLoose
+    · refine (hcomp_hom_πₗ _ _).trans (congrArg _ ?_)
+      rw [PrelaxAdjunction.unit_appLoose]
+      exact (cell_cast_hom _ _ _).trans (mapPrelaxAdjunction_adj₁_unit_app_cell_hom adj _)
+  · refine mate_mapComp_proj_aux adj X _ _
+      (SpanBicat.πᵣ (X := ⟨X.left.of⟩) (Y := ⟨X.mid.of⟩) (Z := ⟨X.right.of⟩)
+        X.fstLoose X.sndLoose) ?_
       (mapPseudo_mapComp_hom_hom_πᵣ R ((mapOplax L).mapLoose X.fstLoose)
         ((mapOplax L).mapLoose X.sndLoose)) ?_
-    refine (hcomp_hom_πᵣ _ _).trans (congrArg _ (mapPrelaxAdjunction_unit_appLoose_hom adj _))
+    · rw [mapOplax_mapComp_hom]
+      exact SpanBicat.mapComp_hom_πᵣ (X := ⟨X.left.of⟩) (Y := ⟨X.mid.of⟩) (Z := ⟨X.right.of⟩)
+        (Wₗ := ⊤) (Wᵣ := ⊤) (Wₗ' := ⊤) (Wᵣ' := ⊤) L le_top le_top X.fstLoose X.sndLoose
+    · refine (hcomp_hom_πᵣ _ _).trans (congrArg _ ?_)
+      rw [PrelaxAdjunction.unit_appLoose]
+      exact (cell_cast_hom _ _ _).trans (mapPrelaxAdjunction_adj₁_unit_app_cell_hom adj _)
 
 /-- An ordinary adjunction `L ⊣ R` induces an oplax–lax adjunction between `mapOplax L` and
 `(mapPseudo R).toLax` (using that the right adjoint `R` preserves pullbacks). -/
@@ -654,25 +627,17 @@ theorem toOplax_mapAdjunction_mapPseudoAdjunction_heq {L : C ⥤ D} {R : D ⥤ C
       HEq A₁.unit A₂.unit → HEq A₁ A₂ := by
     rintro _ _ _ _ rfl rfl A₁ A₂ hu
     exact heq_of_eq (Bicategory.Adjunction.ext_of_unit (eq_of_heq hu))
-  have hToOplax : ∀ {D' E' : DblCat.{u, v, max u v, v}} {F₁ F₂ G₁ G₂ : D' ⟶ E'}
-      (_ : F₁ = F₂) (_ : G₁ = G₂) {τ : F₁ ⟶ G₁} {σ : F₂ ⟶ G₂},
-      HEq τ σ → HEq (PseudoDoubleFunctor.tightTransToOplax τ)
-        (PseudoDoubleFunctor.tightTransToOplax σ) := by
-    rintro D' E' _ _ _ _ rfl rfl τ σ h; cases eq_of_heq h; exact HEq.rfl
   refine hAdj (mapPseudo_toOplax L) (mapPseudo_toOplax R) ?_
-  have h1 : HEq (DblCat.toOplax.mapAdjunction (mapPseudoAdjunction adj)).unit
-      (PseudoDoubleFunctor.tightTransToOplax (mapPseudoAdjunction adj).unit) := by
-    rw [StrictPseudofunctor.mapAdjunction_unit', DblCat.toOplax_map₂]
-    exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
   have h2 : HEq (mapPseudoAdjunction adj).unit (mapPseudoNatTrans adj.unit) := by
     rw [mapPseudoAdjunction_unit]
     exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
-  have h4 : HEq (mapNatTrans adj.unit) (mapOplaxAdjunction adj).unit := by
-    rw [mapOplaxAdjunction_unit]
-    exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm
-  exact h1.trans <|
-    (hToOplax (mapPseudo_id (C := C)).symm (mapPseudo_comp L R).symm h2).trans <|
-    (tightTransToOplax_mapPseudoNatTrans_heq adj.unit).trans h4
+  have h3 := DblCat.toOplax.toPrelaxFunctorStruct.map₂_congr_heq rfl rfl
+    (heq_of_eq (mapPseudo_id (C := C)).symm) (heq_of_eq (mapPseudo_comp L R).symm) h2
+  have h4 := ((toDblCatOplax.{u, v}).mapAdjunction_unit_heq (inducedCatAdj adj)).symm
+  rw [toDblCatOplax_map₂] at h4
+  exact (DblCat.toOplax.mapAdjunction_unit_heq (mapPseudoAdjunction adj)).trans <|
+    h3.trans <| (heq_of_eq (DblCat.toOplax_map₂ _)).trans <|
+      (tightTransToOplax_mapPseudoNatTrans_heq adj.unit).trans h4
 
 end PseudoAdjunction
 

@@ -356,11 +356,10 @@ theorem mapPseudoNatTrans_whiskerLeft (F : C ⥤ D) {G H : D ⥤ E} (α : G ⟶ 
     (mapNatTrans_whiskerLeft F α)
   rw [PseudoDoubleFunctor.whiskerLeft_toPrelaxTightTrans,
     OplaxTightTrans.whiskerLeft_toPrelaxTightTrans, mapPseudoNatTrans_toPrelaxTightTrans]
-  have h : ∀ {F₁ F₂ : PrelaxDoubleFunctor (SpanDbl C) (SpanDbl D)} (_ : F₁ = F₂)
-      (τ : (mapOplax G).toPrelaxDoubleFunctor ⟶ (mapOplax H).toPrelaxDoubleFunctor),
-      HEq (PrelaxTightTrans.whiskerLeft F₁ τ) (PrelaxTightTrans.whiskerLeft F₂ τ) := by
-    rintro _ _ rfl _; exact HEq.rfl
-  exact h (by simp) _
+  exact congr_arg_heq
+    (fun K : PrelaxDoubleFunctor (SpanDbl C) (SpanDbl D) ↦
+      PrelaxTightTrans.whiskerLeft K (mapNatTrans α).toPrelaxTightTrans)
+    (by simp)
 
 /-- Right whiskering of natural transformations between pullback-preserving functors corresponds
 to right whiskering of pseudo span tight transformations. -/
@@ -379,11 +378,10 @@ theorem mapPseudoNatTrans_whiskerRight {F G : C ⥤ D} (α : F ⟶ G) (H : D ⥤
     (mapNatTrans_whiskerRight α H)
   rw [PseudoDoubleFunctor.whiskerRight_toPrelaxTightTrans,
     OplaxTightTrans.whiskerRight_toPrelaxTightTrans, mapPseudoNatTrans_toPrelaxTightTrans]
-  have h : ∀ {H₁ H₂ : PrelaxDoubleFunctor (SpanDbl D) (SpanDbl E)} (_ : H₁ = H₂)
-      (τ : (mapOplax F).toPrelaxDoubleFunctor ⟶ (mapOplax G).toPrelaxDoubleFunctor),
-      HEq (PrelaxTightTrans.whiskerRight τ H₁) (PrelaxTightTrans.whiskerRight τ H₂) := by
-    rintro _ _ rfl _; exact HEq.rfl
-  exact h (by simp) _
+  exact congr_arg_heq
+    (fun K : PrelaxDoubleFunctor (SpanDbl D) (SpanDbl E) ↦
+      PrelaxTightTrans.whiskerRight (mapNatTrans α).toPrelaxTightTrans K)
+    (by simp)
 
 end Whiskering
 
