@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.RescaledNorm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
 import TauCeti.Analysis.Sobolev.Semiclassical.TameProduct
+import TauCeti.Topology.Algebra.Support.Bilinear
 
 /-!
 # The quadratic estimate of the flat Seiberg–Witten nonlinearity in the rescaled norms
@@ -849,13 +850,6 @@ section Norms
 variable {B S T : Type*} [NormedAddCommGroup B] [NormedSpace ℝ B] [NormedAddCommGroup S]
   [NormedSpace ℝ S] [NormedAddCommGroup T] [NormedSpace ℝ T]
 
-/-- A continuous bilinear map applied pointwise to a compactly supported first factor is
-compactly supported. -/
-private theorem hasCompactSupport_apply_apply_of_left {X : Type*} [TopologicalSpace X]
-    (L : B →L[ℝ] S →L[ℝ] T) {f : X → B} (hf : HasCompactSupport f) (g : X → S) :
-    HasCompactSupport fun x ↦ L (f x) (g x) :=
-  hf.mono fun x hx hfx ↦ hx (by simp [hfx])
-
 /-- `h² (h ‖b‖_{k,h} + ‖ζ‖_{k,h}) ≤ 3 √(k + 1) ‖(b, ζ)‖_(E_(r,k))` on the four-space. -/
 private theorem sq_mul_add_semiclassicalSobolevNorm_le (k : ℕ) (hh : 0 < h) (b : V → B)
     (ζ : V → S) :
@@ -1055,7 +1049,7 @@ theorem exists_sqrt_rescaledTargetNormSq_flatDirac_const_sub_flatDirac_const_le_
   -- estimate bounds each term.
   have hc₁ := contDiff_cliffordMulL ((hb₁.sub hb₂).const_smul h) hζ₁
   have hc₁c : HasCompactSupport fun x ↦ cliffordMulL o ρ ((h • (b₁ - b₂)) x) (ζ₁ x) :=
-    hasCompactSupport_apply_apply_of_left _ ((hb₁c.sub hb₂c).smul_left (f := fun _ ↦ h)) ζ₁
+    ((hb₁c.sub hb₂c).smul_left (f := fun _ ↦ h)).clm_apply_apply_left _ ζ₁
   rw [flatDirac_const_sub_flatDirac_const_eq]
   refine (semiclassicalSobolevNorm_add_le hc₁ (contDiff_cliffordMulL (hb₂.const_smul h)
     (hζ₁.sub hζ₂)) (fun i hi ↦ hc₁.memLp_iteratedFDeriv_of_hasCompactSupport
@@ -1146,7 +1140,7 @@ theorem exists_sqrt_rescaledTargetNormSq_flatPhysicalSection_sub_flatDeformation
         (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₂ x) : ⋀[ℝ]^2 V)) 2 := by
     have hq' : HasCompactSupport
         fun x ↦ quadraticTwoFormPolarL o ρ hkl ((ζ₁ - ζ₂) x) ((ζ₁ + ζ₂) x) :=
-      hasCompactSupport_apply_apply_of_left _ (hζ₁c.sub hζ₂c) (ζ₁ + ζ₂)
+      (hζ₁c.sub hζ₂c).clm_apply_apply_left _ (ζ₁ + ζ₂)
     have hq'' : ContDiff ℝ k ((4⁻¹ : ℝ) •
         fun x ↦ quadraticTwoFormPolarL o ρ hkl ((ζ₁ - ζ₂) x) ((ζ₁ + ζ₂) x)) :=
       (contDiff_quadraticTwoFormPolarL hkl (hζ₁.sub hζ₂) (hζ₁.add hζ₂)).const_smul (4⁻¹ : ℝ)
@@ -1217,9 +1211,9 @@ theorem exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_add_sub_le_tam
   refine (sqrt_rescaledTargetNormSq_rows_le hh hA hD₁
     (contDiff_cliffordMulL (hv.const_smul h) hδζ)
     (fun i hi ↦ hA.memLp_iteratedFDeriv_of_hasCompactSupport (by exact_mod_cast hi)
-      (hasCompactSupport_apply_apply_of_left _ hδζc w))
+      (hδζc.clm_apply_apply_left _ w))
     (fun i hi ↦ hD₁.memLp_iteratedFDeriv_of_hasCompactSupport (by exact_mod_cast hi)
-      (hasCompactSupport_apply_apply_of_left _ (hδbc.smul_left (f := fun _ ↦ h)) w))).trans ?_
+      ((hδbc.smul_left (f := fun _ ↦ h)).clm_apply_apply_left _ w))).trans ?_
   -- Each row by the tame product estimate: a sup size times a norm of order `k`.
   have hsδb := mul_nonneg hh.le (semiclassicalSobolevNorm_nonneg k hh.le δb)
   have hsv := mul_nonneg hh.le (semiclassicalSobolevNorm_nonneg k hh.le v)
