@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Divisible.LocalizationAtPrime
-public import TauCeti.GroupTheory.Divisible.RatModule
 public import TauCeti.RingTheory.AdicCompletion.Regular.Basis
 import TauCeti.RingTheory.AdicCompletion.Basic
 
@@ -36,20 +35,6 @@ open AdicCompletion Function Submodule
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {p : ℕ}
   (hp : p.Prime) (hR : ∀ n : ℕ, n.Coprime p → IsUnit (n : R))
-
-namespace TauCeti
-
-include hp hR in
-/-- For a module over a `ℤ_(p)`-algebra, bijectivity of multiplication by `p` gives a rational
-vector-space structure. -/
-theorem nonempty_ratModule_of_bijective_smul_prime (hM : Bijective fun x : M ↦ (p : R) • x) :
-    Nonempty (Module ℚ M) := by
-  have h := fun {n : ℕ} (hn : n ≠ 0) ↦ bijective_nsmul_of_bijective_smul_prime hp hR hM hn
-  let : DivisibleBy M ℕ := divisibleByOfSMulRightSurj M ℕ fun hn ↦ (h hn).surjective
-  have : HasUniqueDiv M := hasUniqueDiv_iff_isSMulRegular.mpr fun _ hn ↦ (h hn).injective
-  exact nonempty_ratModule M
-
-end TauCeti
 
 open TauCeti TauCeti.AddCommGroup
 

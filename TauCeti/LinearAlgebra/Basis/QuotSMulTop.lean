@@ -26,17 +26,6 @@ open Function Submodule
 variable {R M N ι : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] {I : Ideal R} {r : R}
 
-/-- Bijectivity modulo a principal ideal can be tested on the quotient by the action of its
-generator. -/
-theorem QuotSMulTop.map_bijective_iff_mapQSMulTop (r : R) (f : N →ₗ[R] M) :
-    Bijective (QuotSMulTop.map r f) ↔ Bijective ((Ideal.span {r}).mapQSMulTop f) := by
-  have h := congrArg DFunLike.coe (QuotSMulTop.map_comp_quotEquivOfEq r f)
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    LinearMap.coe_restrictScalars] at h
-  rw [← Bijective.of_comp_iff _ (LinearEquiv.bijective
-    (quotEquivOfEq _ _ (ideal_span_singleton_smul r (⊤ : Submodule R N)))), h,
-    Bijective.of_comp_iff' (LinearEquiv.bijective _)]
-
 namespace Module.Basis
 
 variable (b : Module.Basis ι (R ⧸ I) (M ⧸ (I • ⊤ : Submodule R M)))

@@ -45,16 +45,26 @@ variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] {I : Ideal 
   (v : ι → M) (hv : ∀ i, Submodule.Quotient.mk (v i) = b i)
   (hI : I = Ideal.span {r}) (hr : IsSMulRegular M r)
 
+include hI hr in
+/-- A map taking generators to lifts of a basis modulo an `M`-regular element induces an
+isomorphism on completions. -/
+theorem bijective_adicCompletion_map_of_lift {N : Type*} [AddCommGroup N] [Module R N]
+    {c : ι → N} (hc : span R (Set.range c) = ⊤) {f : N →ₗ[R] M}
+    (hf : ∀ i, Submodule.Quotient.mk (f (c i)) = b i) :
+    Bijective (AdicCompletion.map I f) := by
+  rw [hI]
+  apply hr.bijective_adicCompletion_map
+  rw [QuotSMulTop.map_bijective_iff_mapQSMulTop, ← hI]
+  exact b.bijective_mapQSMulTop_of_lift hc hf
+
 include hv hI hr in
 /-- The inclusion of the span of the lifts induces an isomorphism on completions, even for
 an infinite residue basis. -/
 theorem bijective_adicCompletion_map_span :
     Bijective (AdicCompletion.map I (span R (Set.range v)).subtype) := by
-  rw [hI]
-  apply hr.bijective_adicCompletion_map
-  rw [QuotSMulTop.map_bijective_iff_mapQSMulTop, ← hI]
   have hmem : ∀ i, v i ∈ span R (Set.range v) := fun i ↦ subset_span (Set.mem_range_self i)
-  exact b.bijective_mapQSMulTop_of_lift ((span_range_subtype_eq_top_iff _ hmem).mpr rfl) hv
+  exact b.bijective_adicCompletion_map_of_lift hI hr
+    ((span_range_subtype_eq_top_iff _ hmem).mpr rfl) hv
 
 section
 
@@ -102,11 +112,8 @@ noncomputable def liftAdicCompletion :
     Module.Basis ι (AdicCompletion I R) (AdicCompletion I M) := by
   classical
   letI := Fintype.ofFinite ι
-  have hf : Bijective (AdicCompletion.map I (Fintype.linearCombination R v)) := by
-    rw [hI]
-    apply hr.bijective_adicCompletion_map
-    rw [QuotSMulTop.map_bijective_iff_mapQSMulTop, ← hI]
-    exact b.bijective_mapQSMulTop_of_lift (Pi.basisFun R ι).span_eq
+  have hf : Bijective (AdicCompletion.map I (Fintype.linearCombination R v)) :=
+    b.bijective_adicCompletion_map_of_lift hI hr (Pi.basisFun R ι).span_eq
       (fun i ↦ by simp [Fintype.linearCombination_apply_single, hv])
   exact (Pi.basisFun (AdicCompletion I R) ι).map
     ((piEquivOfFintype I (fun _ : ι ↦ R)).symm.trans (LinearEquiv.ofBijective _ hf))
@@ -117,25 +124,14 @@ theorem liftAdicCompletion_apply (i : ι) :
     b.liftAdicCompletion v hv hI hr i = of I M (v i) := by
   classical
   let := Fintype.ofFinite ι
-  have h : (piEquivOfFintype I (fun _ : ι ↦ R)).symm (Pi.single i 1) =
-      of I (ι → R) (Pi.single i 1) := by
-    rw [LinearEquiv.symm_apply_eq]
-    funext j
-    rw [piEquivOfFintype_apply, pi_of]
-    by_cases hij : j = i
-    · subst j
-      simp only [Pi.single_eq_same]
-      have hone := map_one (algebraMap R (AdicCompletion I R))
-      rw [AdicCompletion.algebraMap_apply, map_one] at hone
-      exact hone.symm
-    · simp [Pi.single_eq_of_ne hij]
-  -- Completion of the scalar module carries both the completion action and multiplication.
-  -- Apply the basis formula before comparing the two actions on the standard vectors.
+  -- The completion action and multiplication on the completed ring give different instances
+  -- on the product, so apply the basis and standard vector formulas explicitly.
   unfold liftAdicCompletion
   refine (Module.Basis.map_apply _ _ _).trans ?_
   rw [Pi.basisFun_apply]
-  refine (congrArg (AdicCompletion.map I (Fintype.linearCombination R v)) h).trans ?_
-  rw [map_of, Fintype.linearCombination_apply_single, one_smul]
+  refine (congrArg (AdicCompletion.map I (Fintype.linearCombination R v))
+    (piEquivOfFintype_symm_single I i)).trans ?_
+  simp [map_of, Fintype.linearCombination_apply_single]
 
 /-- Coordinates on the completion reduce to the coordinates in the lifted basis at level `n`. -/
 @[simp]
