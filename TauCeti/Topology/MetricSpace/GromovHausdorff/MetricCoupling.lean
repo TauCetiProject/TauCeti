@@ -80,8 +80,28 @@ private theorem correspondenceCross_def (C : Set (X × Y)) (η : ℝ≥0∞) :
 private theorem edist_edist_le_two_mul_of_distortion_le {C : Set (X × Y)} {η : ℝ≥0∞}
     (hη : distortion C ≤ 2 * η) (p q : C) :
     edist (edist p.val.1 q.val.1) (edist p.val.2 q.val.2) ≤ 2 * η := by
-  rw [edist_edist_edist_eq_edist_dist, edist_dist, Real.dist_eq]
+  rw [← ofReal_abs_dist_sub_dist_eq_edist_edist]
   exact distortion_le_iff.1 hη p.val p.property q.val q.property
+
+/-- Two cross terms bound a within-carrier distance when the related distances differ by at most
+`2 * η`. -/
+private theorem edist_le_add_add_of_edist_le_add_two_mul {A B : Type*}
+    [PseudoEMetricSpace A] [PseudoEMetricSpace B] {η : ℝ≥0∞}
+    (a a' p₁ q₁ : A) (b p₂ q₂ : B) (h : edist p₁ q₁ ≤ edist p₂ q₂ + 2 * η) :
+    edist a a' ≤ (edist a p₁ + η + edist p₂ b) + (edist a' q₁ + η + edist q₂ b) := by
+  calc
+    edist a a' ≤ edist a p₁ + (edist p₁ q₁ + edist q₁ a') :=
+      (edist_triangle a p₁ a').trans (by
+        gcongr
+        exact edist_triangle p₁ q₁ a')
+    _ ≤ edist a p₁ + (edist p₂ q₂ + 2 * η + edist q₁ a') := by
+      gcongr
+    _ ≤ edist a p₁ + (edist p₂ b + edist q₂ b + 2 * η + edist q₁ a') := by
+      gcongr
+      simpa only [edist_comm b q₂] using edist_triangle p₂ b q₂
+    _ = (edist a p₁ + η + edist p₂ b) + (edist a' q₁ + η + edist q₂ b) := by
+      rw [two_mul, edist_comm q₁ a']
+      ac_rfl
 
 /-- Moving the left point changes the correspondence coupling by at most the distance moved. -/
 private theorem correspondenceCross_le_edist_add_left (C : Set (X × Y)) (η : ℝ≥0∞)
@@ -120,22 +140,7 @@ private theorem edist_le_correspondenceCross_add {C : Set (X × Y)} {η : ℝ≥
   refine le_iInf fun q ↦ ?_
   have hpq := (ENNReal.edist_le_iff_le_add_right _ _ _).1
     (edist_edist_le_two_mul_of_distortion_le hη p q)
-  calc
-    edist x x' ≤ edist x p.val.1 + (edist p.val.1 q.val.1 + edist q.val.1 x') :=
-      (edist_triangle x p.val.1 x').trans (by
-        gcongr
-        exact edist_triangle p.val.1 q.val.1 x')
-    _ ≤ edist x p.val.1 + (edist p.val.2 q.val.2 + 2 * η + edist q.val.1 x') := by
-      gcongr
-      exact hpq.1
-    _ ≤ edist x p.val.1 +
-        (edist p.val.2 y + edist q.val.2 y + 2 * η + edist q.val.1 x') := by
-      gcongr
-      simpa only [edist_comm y q.val.2] using edist_triangle p.val.2 y q.val.2
-    _ = (edist x p.val.1 + η + edist p.val.2 y) +
-        (edist x' q.val.1 + η + edist q.val.2 y) := by
-      rw [two_mul, edist_comm q.val.1 x']
-      ac_rfl
+  exact edist_le_add_add_of_edist_le_add_two_mul x x' p.val.1 q.val.1 y p.val.2 q.val.2 hpq.1
 
 /-- Related pairs bound a within-`Y` distance by two correspondence cross distances. -/
 private theorem edist_le_correspondenceCross_add_right {C : Set (X × Y)} {η : ℝ≥0∞}
@@ -149,20 +154,13 @@ private theorem edist_le_correspondenceCross_add_right {C : Set (X × Y)} {η : 
   have hpq := (ENNReal.edist_le_iff_le_add_right _ _ _).1
     (edist_edist_le_two_mul_of_distortion_le hη p q)
   calc
-    edist y y' ≤ edist y p.val.2 + (edist p.val.2 q.val.2 + edist q.val.2 y') :=
-      (edist_triangle y p.val.2 y').trans (by
-        gcongr
-        exact edist_triangle p.val.2 q.val.2 y')
-    _ ≤ edist y p.val.2 + (edist p.val.1 q.val.1 + 2 * η + edist q.val.2 y') := by
-      gcongr
-      exact hpq.2
-    _ ≤ edist y p.val.2 +
-        (edist x p.val.1 + edist x q.val.1 + 2 * η + edist q.val.2 y') := by
-      gcongr
-      simpa only [edist_comm p.val.1 x] using edist_triangle p.val.1 x q.val.1
+    edist y y' ≤ (edist y p.val.2 + η + edist p.val.1 x) +
+        (edist y' q.val.2 + η + edist q.val.1 x) :=
+      edist_le_add_add_of_edist_le_add_two_mul y y' p.val.2 q.val.2 x p.val.1 q.val.1 hpq.2
     _ = (edist x p.val.1 + η + edist p.val.2 y) +
         (edist x q.val.1 + η + edist q.val.2 y') := by
-      rw [two_mul, edist_comm y p.val.2]
+      rw [edist_comm y p.val.2, edist_comm y' q.val.2, edist_comm p.val.1 x,
+        edist_comm q.val.1 x]
       ac_rfl
 
 /-- The infimum associated with a relation of bounded distortion is a metric coupling. -/
@@ -223,7 +221,7 @@ theorem isCorrespondence_and_distortion_le_two_mul_of_hausdorffEDist_lt
   · calc
       ENNReal.ofReal |dist p.1 q.1 - dist p.2 q.2| =
           edist (edist p.1 q.1) (edist p.2 q.2) := by
-        rw [edist_edist_edist_eq_edist_dist, edist_dist, Real.dist_eq]
+        rw [ofReal_abs_dist_sub_dist_eq_edist_edist]
       _ ≤ f p.1 p.2 + f q.1 q.2 := hf.edist_edist_le_add p.1 q.1 p.2 q.2
       _ ≤ r + r := add_le_add hp.le hq.le
       _ = 2 * r := (two_mul r).symm

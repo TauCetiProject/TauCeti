@@ -92,4 +92,11 @@ theorem edist_edist_edist_eq_edist_dist {A B : Type*} [PseudoMetricSpace A] [Pse
   rw [← coe_nnreal_ennreal_nnDist x x', ← coe_nnreal_ennreal_nnDist y y', ENNReal.edist_coe]
   simpa only [coe_nnDist] using (NNReal.isometry_coe (nnDist x x') (nnDist y y')).symm
 
+/-- The extended distance between two extended distances is the extended absolute difference of
+the corresponding real distances. -/
+theorem ofReal_abs_dist_sub_dist_eq_edist_edist {X Y : Type*}
+    [PseudoMetricSpace X] [PseudoMetricSpace Y] (x x' : X) (y y' : Y) :
+    ENNReal.ofReal |dist x x' - dist y y'| = edist (edist x x') (edist y y') := by
+  rw [edist_edist_edist_eq_edist_dist, edist_dist, Real.dist_eq]
+
 end TauCeti
