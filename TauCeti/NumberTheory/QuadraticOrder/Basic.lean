@@ -14,11 +14,11 @@ import TauCeti.Data.Int.DivMod
 /-!
 # Integral orders in rational quadratic algebras
 
-For an integer `D ≡ 0, 1 mod 4`, the element `(D + ω)/2` in
-`QuadraticAlgebra ℚ D 0` satisfies an integral quadratic relation. Its generated subalgebra
-has the integral basis `1, (D + ω)/2`, whose trace-pairing discriminant is `D`. The basis
-spans the rational quadratic algebra. This construction applies to both square and nonsquare
-parameters; it does not require an ambient field.
+Write `√D` for the formal generator of `QuadraticAlgebra ℚ D 0`, so that `(√D)² = D`.
+For an integer `D ≡ 0, 1 mod 4`, the element `g = (D + √D)/2` satisfies
+`g² = (D - D²)/4 + Dg`. The order `ℤ[g]` has integral basis `1, g` with trace-pairing
+discriminant `D` and spans the rational quadratic algebra. This includes the split algebra
+for nonzero squares and the dual numbers for `D = 0`.
 
 The embedding `lift` factors the integral model `QuadraticAlgebra ℤ ((D - D²)/4) D` through its
 base change to `ℚ` (`QuadraticAlgebra.baseChange`) followed by the rational change of generator
@@ -112,10 +112,10 @@ theorem lift_apply (z : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) :
 @[simp] theorem norm_lift (z : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) :
     QuadraticAlgebra.norm (lift D hD z) = (z.norm : ℚ) := by
   rw [lift_eq_equiv_algebraMap]
-  simpa using (QuadraticAlgebra.norm_algHom
-    (integralModelToSquareRootModelAlgEquiv D hD).toAlgHom
-    (integralModelToSquareRootModelAlgEquiv D hD).injective _).trans
-    (QuadraticAlgebra.Int.norm_algebraMap_eq z)
+  let e := integralModelToSquareRootModelAlgEquiv D hD
+  simpa only [AlgEquiv.toAlgHom_apply] using
+    (QuadraticAlgebra.norm_algHom e.toAlgHom e.injective _).trans
+      (QuadraticAlgebra.Int.norm_algebraMap_eq z)
 
 /-- The half-integral generator satisfies the defining integral relation. -/
 theorem generator_mul_generator :
@@ -124,11 +124,9 @@ theorem generator_mul_generator :
     (QuadraticAlgebra.omega_mul_omega_eq_add (R := ℤ) (a := (D - D ^ 2) / 4) (b := D))
 
 /-- The integral-model embedding `lift D hD` is injective. -/
-theorem lift_injective : Function.Injective (lift D hD) := by
-  intro z w h
-  simp only [lift, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.restrictScalars_apply] at h
-  exact QuadraticAlgebra.baseChange_injective ℚ _ _
-    ((integralModelToSquareRootModelAlgEquiv D hD).injective h)
+theorem lift_injective : Function.Injective (lift D hD) :=
+  (integralModelToSquareRootModelAlgEquiv D hD).injective.comp
+    (QuadraticAlgebra.baseChange_injective ℚ ((D - D ^ 2) / 4) D)
 
 /-- The actual integral order as a subalgebra of the quadratic algebra. -/
 def toSubalgebra : Subalgebra ℤ (QuadraticAlgebra ℚ (D : ℚ) 0) := (lift D hD).range
