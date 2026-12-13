@@ -34,6 +34,7 @@ difference `f x - f x₀` to the coordinates.
   the baseline, or on which `f` does not depend, has Shapley value zero.
 * `TauCeti.shapleyValue_baselineGame_symm`: the exchange of the input and the baseline negates
   the Shapley values.
+* `TauCeti.shapleyValue_baselineGame_of_pair`: the Shapley value for two coordinates.
 
 ## References
 
@@ -73,6 +74,20 @@ theorem baselineGame_empty (f : (∀ i, α i) → ℝ) (x x₀ : ∀ i, α i) :
 theorem baselineGame_insert (f : (∀ i, α i) → ℝ) (x x₀ : ∀ i, α i) (i : ι) (S : Finset ι) :
     baselineGame f x x₀ (insert i S) = f (update (S.piecewise x x₀) i (x i)) - f x₀ := by
   rw [baselineGame_apply, piecewise_insert]
+
+/-- The baseline game is additive in the function. -/
+@[simp]
+theorem baselineGame_add (f g : (∀ i, α i) → ℝ) (x x₀ : ∀ i, α i) :
+    baselineGame (f + g) x x₀ = baselineGame f x x₀ + baselineGame g x x₀ := by
+  ext S
+  simp only [baselineGame_apply, Pi.add_apply, add_sub_add_comm]
+
+/-- The baseline game is homogeneous in the function. -/
+@[simp]
+theorem baselineGame_smul (c : ℝ) (f : (∀ i, α i) → ℝ) (x x₀ : ∀ i, α i) :
+    baselineGame (c • f) x x₀ = c • baselineGame f x x₀ := by
+  ext S
+  simp only [baselineGame_apply, Pi.smul_apply, smul_eq_mul, mul_sub]
 
 end DecidableEq
 
@@ -145,5 +160,15 @@ theorem shapleyValue_baselineGame_symm (f : (∀ i, α i) → ℝ) (x x₀ : ∀
     ext S
     rw [baselineGame_symm, Pi.neg_apply, neg_sub]
   rw [h, shapleyValue_neg, shapleyValue_fun_sub_compl]
+
+/-- For two coordinates `i ≠ j`, the Shapley value of `i` in the baseline game is the average of
+the change of `f` when the coordinate `i` moves from the baseline to the input, with the
+coordinate `j` at the baseline and with the coordinate `j` at the input. -/
+theorem shapleyValue_baselineGame_of_pair (f : (∀ i, α i) → ℝ) (x x₀ : ∀ i, α i) {i j : ι}
+    (hij : i ≠ j) (hu : (univ : Finset ι) = {i, j}) :
+    shapleyValue (baselineGame f x x₀) i =
+      ((f (update x₀ i (x i)) - f x₀) + (f x - f (update x₀ j (x j)))) / 2 := by
+  rw [shapleyValue_of_pair _ hij hu, ← hu, baselineGame_univ, baselineGame_empty, sub_zero]
+  simp only [baselineGame_apply, piecewise_singleton, sub_sub_sub_cancel_right]
 
 end TauCeti
