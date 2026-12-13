@@ -268,6 +268,22 @@ def gradedCornerRestrictScalarsIso :
         ext x
         rfl
 
+/-- The components of the corner change-of-scalars comparison are the linear equivalences
+`gradedCornerRestrictScalarsLinearEquiv`. -/
+@[simp]
+theorem gradedCornerRestrictScalarsIso_hom_app_hom (M : GradedModuleCat.{v} ℬ) :
+    ((he.gradedCornerRestrictScalarsIso he₀ he' f hf heq).hom.app M).hom =
+      (he.gradedCornerRestrictScalarsLinearEquiv he₀ he' f hf heq M).toLinearMap :=
+  (rfl)
+
+/-- The inverse components of the corner change-of-scalars comparison are the inverse linear
+equivalences. -/
+@[simp]
+theorem gradedCornerRestrictScalarsIso_inv_app_hom (M : GradedModuleCat.{v} ℬ) :
+    ((he.gradedCornerRestrictScalarsIso he₀ he' f hf heq).inv.app M).hom =
+      (he.gradedCornerRestrictScalarsLinearEquiv he₀ he' f hf heq M).symm.toLinearMap :=
+  (rfl)
+
 end ChangeScalars
 
 end IsIdempotentElem

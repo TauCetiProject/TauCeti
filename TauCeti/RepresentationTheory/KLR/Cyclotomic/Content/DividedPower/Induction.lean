@@ -129,52 +129,6 @@ theorem gradedDividedPowerInductionFunctorCompToModuleCatIso_inv_app_hom
 
 /-! ### Frobenius reciprocity with normalized restriction -/
 
-/-- The right adjoint of shifted corner induction, as normalized divided-power restriction
-with the compensating shift. The underlying vectors are unchanged. -/
-private def dividedPowerRightAdjointObjLinearEquiv
-    (M : GradedModuleCat.{v} (contentGradedPiece P Λ
-      (n := β.degree + (Finsupp.single i m).degree) (β + Finsupp.single i m))) :
-    (restrictScalars (𝒜 := contentGradedPiece P Λ (n := β.degree) β)
-      (contentDividedPowerInductionMap P Λ β i m)
-      (fun _ _ hx ↦ contentDividedPowerInductionMap_mem_grading P Λ β i m hx)).obj
-      ((isIdempotentElem_contentDividedPowerConcatIdempotent P Λ β i m).gradedCornerObj
-        (contentDividedPowerConcatIdempotent_mem_contentGradedPiece P Λ β i m)
-        (M.shiftObj (-((A.symmetrizer i : ℤ) * m.choose 2)))) ≃ₗ[
-      (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner]
-      ((gradedDividedPowerRestriction P Λ β i m).obj M).shiftObj
-        (-((A.symmetrizer i : ℤ) * (m * (1 - A.corootPairing Λ β i) + 2 * m.choose 2))) := by
-  let g := (IsIdempotentElem.gradedCornerRestrictScalarsLinearEquiv
-      (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m)
-      (dividedPowerConcatIdempotent_mem_gradedPiece P Λ β i m)
-      (isIdempotentElem_contentDividedPowerConcatIdempotent P Λ β i m)
-      ((isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom k
-        (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m)))
-      (fun _ _ ha ↦ compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ _ ha)
-      rfl (M.shiftObj (-((A.symmetrizer i : ℤ) * m.choose 2)))).symm
-  exact
-    { toFun := fun x ↦ g x
-      invFun := fun y ↦ g.symm y
-      map_add' := fun x y ↦ g.map_add x y
-      left_inv := fun x ↦ g.symm_apply_apply x
-      right_inv := fun y ↦ g.apply_symm_apply y
-      map_smul' := fun a x ↦ g.map_smul (dividedPowerInitialBlockMap P Λ β i m a) x }
-
-omit [Fact P.IsHomogeneous] in
-private theorem gradedDividedPowerRestrictionInclusion_dividedPowerRightAdjointObjLinearEquiv_apply
-    (M : GradedModuleCat.{v} (contentGradedPiece P Λ
-      (n := β.degree + (Finsupp.single i m).degree) (β + Finsupp.single i m))) (x) :
-    gradedDividedPowerRestrictionInclusion P Λ β i m M
-      (dividedPowerRightAdjointObjLinearEquiv P Λ β i m M x) = x.val := by
-  rw [gradedDividedPowerRestrictionInclusion_apply]
-  exact IsIdempotentElem.coe_gradedCornerRestrictScalarsLinearEquiv_symm_apply
-    (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m)
-    (dividedPowerConcatIdempotent_mem_gradedPiece P Λ β i m)
-    (isIdempotentElem_contentDividedPowerConcatIdempotent P Λ β i m)
-    ((isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom k
-      (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m)))
-    (fun _ _ ha ↦ compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ _ ha)
-    rfl (M.shiftObj (-((A.symmetrizer i : ℤ) * m.choose 2))) x
-
 private def dividedPowerRightAdjointIso :
     (shiftFunctor (-((A.symmetrizer i : ℤ) * m.choose 2)) ⋙
       (isIdempotentElem_contentDividedPowerConcatIdempotent P Λ β i m).gradedCornerFunctor
@@ -184,7 +138,8 @@ private def dividedPowerRightAdjointIso :
     gradedDividedPowerRestriction.{v} P Λ β i m ⋙
       shiftFunctor (-((A.symmetrizer i : ℤ) *
         (m * (1 - A.corootPairing Λ β i) + 2 * m.choose 2))) :=
-  NatIso.ofComponents (fun M ↦ isoMk (dividedPowerRightAdjointObjLinearEquiv P Λ β i m M)
+  -- Shifts change only gradings, so the unnormalized comparison at `M` is the component.
+  NatIso.ofComponents (fun M ↦ isoMk (gradedDividedPowerRestrictionLinearEquiv P Λ β i m M)
     fun p x ↦ by
       have hsource := (IsIdempotentElem.mem_gradedCornerObj_piece_iff
         (isIdempotentElem_contentDividedPowerConcatIdempotent P Λ β i m)
@@ -194,11 +149,11 @@ private def dividedPowerRightAdjointIso :
       have htarget := (mem_shiftObj_piece_iff
         ((gradedDividedPowerRestriction P Λ β i m).obj M)
         (-((A.symmetrizer i : ℤ) * (m * (1 - A.corootPairing Λ β i) + 2 * m.choose 2))) p
-        (dividedPowerRightAdjointObjLinearEquiv P Λ β i m M x)).trans
+        (gradedDividedPowerRestrictionLinearEquiv P Λ β i m M x)).trans
           (mem_gradedDividedPowerRestriction_obj_piece_iff P Λ β i m M _)
       -- The comparison keeps vectors, and the two normalizations cancel in the degree.
       have heq (d : ℤ) := congrArg (fun y : M ↦ y ∈ M.grading.piece d)
-        (gradedDividedPowerRestrictionInclusion_dividedPowerRightAdjointObjLinearEquiv_apply
+        (gradedDividedPowerRestrictionInclusion_gradedDividedPowerRestrictionLinearEquiv
           P Λ β i m M x)
       refine hsource.trans ((htarget.trans (Iff.of_eq (heq _))).trans ?_).symm
       have hdegree :
@@ -213,7 +168,7 @@ private def dividedPowerRightAdjointIso :
           hom_shiftFunctor_map]
         calc
           _ = _ :=
-            gradedDividedPowerRestrictionInclusion_dividedPowerRightAdjointObjLinearEquiv_apply
+            gradedDividedPowerRestrictionInclusion_gradedDividedPowerRestrictionLinearEquiv
             P Λ β i m Y _
           _ = _ := congrArg Subtype.val
             (restrictScalars_map_hom_apply (contentDividedPowerInductionMap P Λ β i m)
@@ -223,7 +178,7 @@ private def dividedPowerRightAdjointIso :
             (contentDividedPowerConcatIdempotent_mem_contentGradedPiece P Λ β i m)
             ((shiftFunctor (-((A.symmetrizer i : ℤ) * m.choose 2))).map f) x
           _ = _ := congrArg f.hom
-            (gradedDividedPowerRestrictionInclusion_dividedPowerRightAdjointObjLinearEquiv_apply
+            (gradedDividedPowerRestrictionInclusion_gradedDividedPowerRestrictionLinearEquiv
           P Λ β i m X x).symm
           _ = _ := (gradedDividedPowerRestrictionInclusion_map P Λ β i m X f _).symm
 
@@ -266,8 +221,8 @@ theorem gradedDividedPowerRestrictionInclusion_gradedDividedPowerInductionAdjunc
     Category.id_comp, dividedPowerRightAdjointIso, NatIso.ofComponents_hom_app]
   -- The remaining component is `isoMk` of the unchanged-vector comparison.
   change gradedDividedPowerRestrictionInclusion P Λ β i m M
-    (dividedPowerRightAdjointObjLinearEquiv P Λ β i m M _) = _
-  refine (gradedDividedPowerRestrictionInclusion_dividedPowerRightAdjointObjLinearEquiv_apply
+    (gradedDividedPowerRestrictionLinearEquiv P Λ β i m M _) = _
+  refine (gradedDividedPowerRestrictionInclusion_gradedDividedPowerRestrictionLinearEquiv
     P Λ β i m M _).trans ?_
   rw [Adjunction.comp_homEquiv, Equiv.trans_apply,
     IsIdempotentElem.coe_gradedInductionAdjunction_homEquiv_apply,
@@ -297,10 +252,7 @@ theorem gradedDividedPowerInductionAdjunction_homEquiv_symm_apply_tmul
     NatIso.ofComponents_inv_app]
   congr 1
   -- `isoMk` uses the inverse linear equivalence on its inverse component.
-  change Subtype.val ((dividedPowerRightAdjointObjLinearEquiv P Λ β i m M).symm (g.hom x)) = _
-  have h := gradedDividedPowerRestrictionInclusion_dividedPowerRightAdjointObjLinearEquiv_apply
-    P Λ β i m M ((dividedPowerRightAdjointObjLinearEquiv P Λ β i m M).symm (g.hom x))
-  simpa only [LinearEquiv.apply_symm_apply] using h.symm
+  exact coe_gradedDividedPowerRestrictionLinearEquiv_symm_apply P Λ β i m M (g.hom x)
 
 end Evaluation
 
