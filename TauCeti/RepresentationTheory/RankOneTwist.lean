@@ -43,8 +43,8 @@ sending `v` into the `κ`-eigenvectors of `P`.
 * `Representation.linHomEquivCharTwist_apply_eq_smul`: changing the coordinate multiplies the
   evaluation by the coordinate of the new vector.
 * `Representation.linHomEquivCharTwist_comp_compRight`: evaluation is natural in `P`.
-* `Representation.mem_linHom_invariants_iff`: an invariant of `Hom(V, P)` is a map sending `v`
-  to a `κ`-eigenvector.
+* `Representation.mem_linHom_invariants_iff_rankOneCharacter_smul`: an invariant of `Hom(V, P)`
+  is a map sending `v` to a `κ`-eigenvector.
 
 ## References
 
@@ -144,8 +144,8 @@ theorem rankOneCharacter_smul (rho : Representation k G V) (e : V ≃ₗ[k] k)
 theorem rankOneCharacter_eq_rankOneCharacter (rho : Representation k G V) (e e' : V ≃ₗ[k] k) :
     rankOneCharacter rho e = rankOneCharacter rho e' := by
   ext g
-  rw [rankOneCharacter_apply, rankOneCharacter_smul rho e' g, map_smul,
-    LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one]
+  rw [rankOneCharacter_apply, rankOneCharacter_smul rho e' g]
+  simp
 
 end Monoid
 
@@ -226,8 +226,7 @@ a linear map `f : V → P` is `κ(g⁻¹) • σ g (f v)`, where `κ` is the ran
 theorem linHom_apply_apply_symm_one (rho : Representation k G V) (sigma : Representation k G P)
     (e : V ≃ₗ[k] k) (g : G) (f : V →ₗ[k] P) :
     linHom rho sigma g f (e.symm 1) = rankOneCharacter rho e g⁻¹ • sigma g (f (e.symm 1)) := by
-  rw [linHom_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    rankOneCharacter_smul rho e g⁻¹, map_smul, map_smul]
+  simp only [linHom_apply, LinearMap.comp_apply, rankOneCharacter_smul rho e g⁻¹, map_smul]
 
 /-- **Evaluation at a basis vector untwists `Hom(V, P)`.** For a rank-one representation `V` of
 character `κ` and a coordinate `e : V ≃ k`, evaluation at the vector `e.symm 1` is an equivalence
@@ -238,9 +237,7 @@ def linHomEquivCharTwist (rho : Representation k G V) (sigma : Representation k 
     (linHom rho sigma).Equiv (charTwist (rankOneCharacter rho e).toHomUnits⁻¹ sigma) :=
   .mk e.rankOneHomEquiv.symm fun g ↦ by
     ext f
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      e.rankOneHomEquiv_symm_apply, e.rankOneHomEquiv_symm_apply, linHom_apply_apply_symm_one,
-      charTwist_apply_apply, MonoidHom.inv_apply, ← map_inv, MonoidHom.coe_toHomUnits]
+    simp [linHom_apply_apply_symm_one, ← map_inv, -linHom_apply, -rankOneCharacter_apply]
 
 /-- Evaluation at the vector with coordinate `1`. -/
 @[simp]
@@ -300,10 +297,9 @@ theorem mem_linHom_invariants_iff_rankOneCharacter_smul (rho : Representation k 
     f ∈ (linHom rho sigma).invariants ↔
       ∀ g, sigma g (f (e.symm 1)) = rankOneCharacter rho e g • f (e.symm 1) := by
   simp only [mem_invariants, e.linearMap_ext_iff, linHom_apply_apply_symm_one]
-  refine forall_congr' fun g ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · conv_rhs => rw [← h]
-    rw [smul_smul, ← map_mul, mul_inv_cancel, (rankOneCharacter rho e).map_one, one_smul]
-  · rw [h, smul_smul, ← map_mul, inv_mul_cancel, (rankOneCharacter rho e).map_one, one_smul]
+  refine forall_congr' fun g ↦ ?_
+  rw [← MonoidHom.coe_toHomUnits, map_inv, ← MonoidHom.coe_toHomUnits]
+  exact inv_smul_eq_iff (G := kˣ)
 
 end Representation
 

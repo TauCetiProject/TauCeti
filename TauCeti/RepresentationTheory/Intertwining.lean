@@ -289,13 +289,17 @@ theorem compRight_apply (u : IntertwiningMap σ σ') (ρ : Representation A G V)
 
 /-- Postcomposition with the identity is the identity. -/
 @[simp]
-theorem compRight_id (ρ : Representation A G V) : (id σ).compRight ρ = id (linHom ρ σ) :=
-  (rfl)
+theorem compRight_id (ρ : Representation A G V) :
+    (id σ).compRight ρ = id (linHom ρ σ) := by
+  ext φ v
+  simp
 
 /-- Postcomposition with a composite is the composite of the postcompositions. -/
 theorem compRight_comp (u' : IntertwiningMap σ' σ'') (u : IntertwiningMap σ σ')
-    (ρ : Representation A G V) : (u'.comp u).compRight ρ = (u'.compRight ρ).comp (u.compRight ρ) :=
-  (rfl)
+    (ρ : Representation A G V) :
+    (u'.comp u).compRight ρ = (u'.compRight ρ).comp (u.compRight ρ) := by
+  ext φ v
+  simp
 
 end compRight
 
