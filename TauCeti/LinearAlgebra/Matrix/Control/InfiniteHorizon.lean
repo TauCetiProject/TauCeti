@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Control.Regulator
+public import TauCeti.LinearAlgebra.Matrix.Control.Regulator.Basic
 public import TauCeti.LinearAlgebra.Matrix.Control.ValueIteration
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic

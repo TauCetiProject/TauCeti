@@ -85,8 +85,11 @@ So are both partial traces of a continuously varying matrix on a product index.
 
 A matrix-valued function converges exactly when each of its entries does
 (`Matrix.tendsto_iff_tendsto_apply`), and exactly when its products with all column vectors do
-(`Matrix.tendsto_iff_forall_tendsto_mulVec`). In particular, Gram matrices of sesquilinear forms in
-any pair of finite bases converge exactly when the forms converge on all pairs of basis vectors
+(`Matrix.tendsto_iff_forall_tendsto_mulVec`). For symmetric matrices over a commutative ring
+with continuous subtraction and invertible `2`, convergence of all quadratic forms suffices
+by polarization (`Matrix.exists_tendsto_of_forall_tendsto_dotProduct_mulVec`).
+Gram matrices of sesquilinear forms in any pair of finite bases converge exactly when the
+forms converge on all pairs of basis vectors
 (`LinearMap.tendsto_toMatrix₂_iff`). Square matrices tending to a matrix with nonzero determinant
 eventually have nonzero determinant (`Filter.Tendsto.eventually_matrix_det_ne_zero`), and over an
 ordered ring the matrices close to the identity have `det (1 + Q) > 0`

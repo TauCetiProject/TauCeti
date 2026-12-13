@@ -48,7 +48,8 @@ where `P'` is the control Riccati map of `P`, `K` its gain and `M = R + Bᵀ P B
 
 * `Matrix.riccatiMap_eq_mixed_closedLoop` and `Matrix.riccatiMap_sub_eq_closedLoop`
   express a Riccati step and a difference of two steps in terms of the closed loops.
-
+  With the same gain on both sides, `Matrix.riccatiMap_eq_closedLoop` also covers
+  singular gain denominators.
 * `Matrix.dotProduct_mulVec_add_eq_riccatiMap_add`: the completion of the square for one step.
 * `TauCeti.lqrCost_eq_add_sum`: the cost is `x₀ᵀ P 0 x₀` plus a sum of squares weighted by the
   `M k`.
@@ -133,9 +134,9 @@ theorem PosSemidef.isUnit_add_transpose_mul_mul (hP : P.PosSemidef) (hR : R.PosD
 /-- A mixed closed-loop expression: the left gain `F` can be chosen independently.
 Setting it to the optimal gain gives the usual discrete Lyapunov identity. -/
 theorem riccatiMap_eq_mixed_closedLoop (hM : IsUnit (R + Bᵀ * P * B)) (F : Matrix m n ℝ) :
-    let K := lqrGain A B R P
-    riccatiMap Aᵀ Bᵀ Q R P = (A + B * F)ᵀ * P * (A + B * K) + Fᵀ * R * K + Q := by
-  intro K
+    riccatiMap Aᵀ Bᵀ Q R P =
+      (A + B * F)ᵀ * P * (A + B * lqrGain A B R P) + Fᵀ * R * lqrGain A B R P + Q := by
+  set K := lqrGain A B R P
   have hz : Bᵀ * P * (A + B * K) + R * K = 0 := by
     have h : (R + Bᵀ * P * B) * K = -(Bᵀ * P * A) := mul_lqrGain hM
     rw [Matrix.add_mul, Matrix.mul_assoc (Bᵀ * P)] at h
@@ -151,8 +152,9 @@ theorem riccatiMap_eq_mixed_closedLoop (hM : IsUnit (R + Bᵀ * P * B)) (F : Mat
 /-- Using the regulator gain on both sides of the closed-loop identity requires no
 invertibility: a singular denominator gives the zero gain. -/
 theorem riccatiMap_eq_closedLoop :
-    let K := lqrGain A B R P
-    riccatiMap Aᵀ Bᵀ Q R P = (A + B * K)ᵀ * P * (A + B * K) + Kᵀ * R * K + Q := by
+    riccatiMap Aᵀ Bᵀ Q R P =
+      (A + B * lqrGain A B R P)ᵀ * P * (A + B * lqrGain A B R P) +
+        (lqrGain A B R P)ᵀ * R * lqrGain A B R P + Q := by
   by_cases hu : IsUnit (R + Bᵀ * P * B)
   · exact riccatiMap_eq_mixed_closedLoop hu _
   have hn := mt (isUnit_iff_isUnit_det _).mpr hu

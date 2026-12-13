@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.SpectralPower
-public import TauCeti.LinearAlgebra.Matrix.Control.Regulator
+public import TauCeti.LinearAlgebra.Matrix.Control.Regulator.Basic
 public import TauCeti.LinearAlgebra.Matrix.Control.ValueIteration
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Matrix.Normed
@@ -18,6 +18,7 @@ import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -31,7 +32,8 @@ Taking it to be the gain for a second weight gives the exact difference formula
 
 This implies uniqueness among stabilizing fixed points without definiteness assumptions.
 For `Q = Cᵀ C`, detectability and a positive definite control weight imply that every
-positive semidefinite fixed point is stabilizing. An eigenvector with eigenvalue outside
+positive semidefinite fixed point is stabilizing
+(`Matrix.isTopologicallyNilpotent_add_mul_lqrGain`). An eigenvector with eigenvalue outside
 the open unit disk would be annihilated by both the gain and the output matrix, contradicting
 stability of the observer.
 
@@ -137,37 +139,46 @@ private theorem observer_spectrum {K : Matrix m n ℝ} {F : Matrix p n ℝ}
     ← mulVec_mulVec, hk, hz, mulVec_zero, add_zero] at h ⊢
   exact h
 
-/-- If a stable observer exists, the gain of any positive semidefinite solution
-of the discrete regulator equation is stabilizing. The observer is given by its
-dual feedback gain `F`, with the spectral condition on `Aᵀ + Cᵀ F`. -/
+/-- For state weight `Cᵀ C` and positive definite input weight `R`, suppose the powers of
+`Aᵀ + Cᵀ F` tend to zero for some `F`. Then the closed loop of every positive semidefinite
+fixed point has all its eigenvalues in the open unit disk. -/
 theorem norm_lt_one_of_mem_spectrum_add_mul_lqrGain (hP : P.PosSemidef) (hR : R.PosDef)
-    (hd : ∃ F : Matrix p n ℝ, ∀ μ ∈ spectrum ℂ ((Aᵀ + Cᵀ * F).map Complex.ofReal), ‖μ‖ < 1)
+    (hd : ∃ F : Matrix p n ℝ, IsTopologicallyNilpotent (Aᵀ + Cᵀ * F))
     (hp : riccatiMap Aᵀ Bᵀ (Cᵀ * C) R P = P) :
     ∀ μ ∈ spectrum ℂ ((A + B * lqrGain A B R P).map Complex.ofReal), ‖μ‖ < 1 := by
   obtain ⟨F, hf⟩ := hd
+  have hspec := (isTopologicallyNilpotent_iff_forall_mem_spectrum_norm_lt_one _).mp
+    ((isTopologicallyNilpotent_map_ofReal_iff _).mpr hf)
   let K := lqrGain A B R P
   have he : P = (A + B * K)ᵀ * P * (A + B * K) + Kᵀ * R * K + Cᵀ * C :=
-    hp.symm.trans (riccatiMap_eq_mixed_closedLoop (hP.isUnit_add_transpose_mul_mul hR B) K)
+    hp.symm.trans riccatiMap_eq_closedLoop
   intro μ hμ
   by_contra! hm
   obtain ⟨v, hv, h⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hμ
   obtain ⟨hk, hz⟩ := vanishing_of_stein hP.map_ofReal hR.map_ofReal (complex_stein he) h hm
-  exact hm.not_gt (hf μ (observer_spectrum hv h hk hz))
+  exact hm.not_gt (hspec μ (observer_spectrum hv h hk hz))
+
+/-- For state weight `Cᵀ C` and positive definite input weight `R`, a stable observer
+ensures that the closed-loop powers tend to zero for every positive semidefinite
+solution of the discrete regulator equation. -/
+theorem isTopologicallyNilpotent_add_mul_lqrGain (hP : P.PosSemidef) (hR : R.PosDef)
+    (hd : ∃ F : Matrix p n ℝ, IsTopologicallyNilpotent (Aᵀ + Cᵀ * F))
+    (hp : riccatiMap Aᵀ Bᵀ (Cᵀ * C) R P = P) :
+    IsTopologicallyNilpotent (A + B * lqrGain A B R P) :=
+  (isTopologicallyNilpotent_map_ofReal_iff _).mp
+    ((isTopologicallyNilpotent_iff_forall_mem_spectrum_norm_lt_one _).mpr
+      (norm_lt_one_of_mem_spectrum_add_mul_lqrGain hP hR hd hp))
 
 /-- Under detectability there is at most one positive semidefinite solution.
 Here the state weight is `Cᵀ C` and the input weight `R` is positive definite. -/
 theorem eq_of_posSemidef_riccatiMap (hP : P.PosSemidef) (hS : S.PosSemidef) (hR : R.PosDef)
-    (hd : ∃ F : Matrix p n ℝ, ∀ μ ∈ spectrum ℂ ((Aᵀ + Cᵀ * F).map Complex.ofReal), ‖μ‖ < 1)
+    (hd : ∃ F : Matrix p n ℝ, IsTopologicallyNilpotent (Aᵀ + Cᵀ * F))
     (hp : riccatiMap Aᵀ Bᵀ (Cᵀ * C) R P = P)
     (hs : riccatiMap Aᵀ Bᵀ (Cᵀ * C) R S = S) : P = S :=
   eq_of_stabilizing_riccatiMap hS.isHermitian.isSymm hR.isHermitian.isSymm
     (hP.isUnit_add_transpose_mul_mul hR B) (hS.isUnit_add_transpose_mul_mul hR B) hp hs
-    ((isTopologicallyNilpotent_map_ofReal_iff _).mp
-      ((isTopologicallyNilpotent_iff_forall_mem_spectrum_norm_lt_one _).mpr
-        (norm_lt_one_of_mem_spectrum_add_mul_lqrGain hP hR hd hp)))
-    ((isTopologicallyNilpotent_map_ofReal_iff _).mp
-      ((isTopologicallyNilpotent_iff_forall_mem_spectrum_norm_lt_one _).mpr
-        (norm_lt_one_of_mem_spectrum_add_mul_lqrGain hS hR hd hs)))
+    (isTopologicallyNilpotent_add_mul_lqrGain hP hR hd hp)
+    (isTopologicallyNilpotent_add_mul_lqrGain hS hR hd hs)
 
 omit [DecidableEq n] in
 private theorem policy_bound (hS : S.PosSemidef) (hR : R.PosDef)
@@ -194,21 +205,15 @@ fixed closed loop. The fixed point need not be positive semidefinite. -/
 theorem dotProduct_mulVec_riccatiMap_iterate_sub_le (hQ : Q.PosSemidef) (hR : R.PosDef)
     (hS : S.PosSemidef) (hp : riccatiMap Aᵀ Bᵀ Q R P = P)
     (j : ℕ) (x : n → ℝ) :
-    let y := (A + B * lqrGain A B R P) ^ j *ᵥ x
     x ⬝ᵥ (riccatiMap Aᵀ Bᵀ Q R)^[j] S *ᵥ x - x ⬝ᵥ P *ᵥ x ≤
-      y ⬝ᵥ S *ᵥ y - y ⬝ᵥ P *ᵥ y := by
+      ((A + B * lqrGain A B R P) ^ j *ᵥ x) ⬝ᵥ S *ᵥ ((A + B * lqrGain A B R P) ^ j *ᵥ x) -
+      ((A + B * lqrGain A B R P) ^ j *ᵥ x) ⬝ᵥ P *ᵥ ((A + B * lqrGain A B R P) ^ j *ᵥ x) := by
   induction j generalizing x with
   | zero => simp
   | succ j ih =>
     simp only [Function.iterate_succ_apply', pow_succ, ← mulVec_mulVec]
     exact (policy_bound (hS.riccatiMap_iterate hQ hR.posSemidef Aᵀ Bᵀ j) hR hp x).trans
       (ih _)
-
-omit [DecidableEq n] in
-private theorem dotProduct_mulVec_le_of_sub_posSemidef {M N : Matrix n n ℝ}
-    (h : (M - N).PosSemidef) (x : n → ℝ) : x ⬝ᵥ N *ᵥ x ≤ x ⬝ᵥ M *ᵥ x := by
-  simpa only [star_trivial, sub_mulVec, dotProduct_sub, sub_nonneg] using
-    h.dotProduct_mulVec_nonneg x
 
 omit [DecidableEq n] in
 private theorem zero_limit_of_fixed (hQ : Q.PosSemidef) (hR : R.PosDef)
@@ -220,13 +225,13 @@ private theorem zero_limit_of_fixed (hQ : Q.PosSemidef) (hR : R.PosDef)
   have hm : Monotone (fun j => x ⬝ᵥ (riccatiMap Aᵀ Bᵀ Q R)^[j] 0 *ᵥ x) := by
     refine monotone_nat_of_le_succ fun j => ?_
     have hj := riccatiMap_iterate_zero_succ_sub_posSemidef (A := Aᵀ) (C := Bᵀ) hQ hR j
-    exact dotProduct_mulVec_le_of_sub_posSemidef hj x
+    simpa only [star_trivial] using hj.dotProduct_mulVec_le_of_sub x
   refine ⟨_, tendsto_atTop_ciSup hm ⟨x ⬝ᵥ P *ᵥ x, ?_⟩⟩
   rintro _ ⟨j, rfl⟩
   have hj := riccatiMap_iterate_sub_posSemidef (A := Aᵀ) (C := Bᵀ) hQ hR PosSemidef.zero
     (P' := P) (by simpa using hP) j
   rw [Function.iterate_fixed hp] at hj
-  exact dotProduct_mulVec_le_of_sub_posSemidef hj x
+  simpa only [star_trivial] using hj.dotProduct_mulVec_le_of_sub x
 
 private theorem squeeze_quadratic (hQ : Q.PosSemidef) (hR : R.PosDef)
     (hS : S.PosSemidef)
@@ -253,7 +258,7 @@ private theorem squeeze_quadratic (hQ : Q.PosSemidef) (hR : R.PosDef)
     rw [Function.comp_apply]
     have hj := riccatiMap_iterate_sub_posSemidef (A := Aᵀ) (C := Bᵀ) hQ hR PosSemidef.zero
       (P' := S) (by simpa using hS) j
-    exact dotProduct_mulVec_le_of_sub_posSemidef hj x
+    simpa only [star_trivial] using hj.dotProduct_mulVec_le_of_sub x
   · exact fun j => sub_le_iff_le_add.mp
       (dotProduct_mulVec_riccatiMap_iterate_sub_le hQ hR hS hp j x)
 
@@ -262,7 +267,7 @@ solution and a stable observer, the Riccati iterates tend to that solution. No s
 stabilizing feedback witness is necessary. -/
 theorem tendsto_riccatiMap_iterate_of_detectable (hP : P.PosSemidef) (hS : S.PosSemidef)
     (hR : R.PosDef)
-    (hd : ∃ F : Matrix p n ℝ, ∀ μ ∈ spectrum ℂ ((Aᵀ + Cᵀ * F).map Complex.ofReal), ‖μ‖ < 1)
+    (hd : ∃ F : Matrix p n ℝ, IsTopologicallyNilpotent (Aᵀ + Cᵀ * F))
     (hp : riccatiMap Aᵀ Bᵀ (Cᵀ * C) R P = P) :
     Tendsto (fun j => (riccatiMap Aᵀ Bᵀ (Cᵀ * C) R)^[j] S) atTop (𝓝 P) := by
   have hQ : (Cᵀ * C).PosSemidef := by
@@ -270,9 +275,7 @@ theorem tendsto_riccatiMap_iterate_of_detectable (hP : P.PosSemidef) (hS : S.Pos
   obtain ⟨D, hd₀⟩ := zero_limit_of_fixed hQ hR hP hp
   obtain ⟨hD, hfix, _⟩ := dare_of_tendsto hQ hR hd₀
   obtain rfl := eq_of_posSemidef_riccatiMap hD hP hR hd hfix hp
-  have hl := (isTopologicallyNilpotent_map_ofReal_iff _).mp
-      ((isTopologicallyNilpotent_iff_forall_mem_spectrum_norm_lt_one _).mpr
-        (norm_lt_one_of_mem_spectrum_add_mul_lqrGain hP hR hd hp))
+  have hl := isTopologicallyNilpotent_add_mul_lqrGain hP hR hd hp
   let V := fun j => (riccatiMap Aᵀ Bᵀ (Cᵀ * C) R)^[j] S
   have hv (j) : (V j).PosSemidef := hS.riccatiMap_iterate hQ hR.posSemidef Aᵀ Bᵀ j
   obtain ⟨X, hx⟩ := exists_tendsto_of_forall_tendsto_dotProduct_mulVec (V := V)
