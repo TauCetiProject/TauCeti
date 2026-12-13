@@ -124,10 +124,9 @@ theorem ising_update_true_sub_ising_update_false [DecidableEq V] (x : V → Bool
       -(1 / 2) * (spin y ⬝ᵥ (G.adjMatrix ℝ *ᵥ spin y)) := by
     rw [ising_neg_half_smul_adjMatrix, dotProduct]
     simp only [neighborSum_eq_adjMatrix_mulVec]
-  rw [hU, hU, ht, Matrix.mulVec_sub, Matrix.mulVec_smul, dotProduct_sub, sub_dotProduct,
-    sub_dotProduct, dotProduct_smul, smul_dotProduct, smul_dotProduct, dotProduct_smul, hfe, hef,
-    hee]
-  simp only [smul_eq_mul]
+  rw [hU, hU, ht]
+  simp only [Matrix.mulVec_sub, Matrix.mulVec_smul, dotProduct_sub, sub_dotProduct,
+    dotProduct_smul, smul_dotProduct, smul_eq_mul, hfe, hef, hee]
   ring
 
 end SimpleGraph
