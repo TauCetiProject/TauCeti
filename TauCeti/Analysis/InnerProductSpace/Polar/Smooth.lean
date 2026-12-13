@@ -54,7 +54,7 @@ theorem contDiffOn_modulus {n : ℕ∞ω} :
     ContDiffOn ℝ n (modulus : (V →L[𝕜] W) → V →L[𝕜] V) {T | Function.Injective T} := by
   -- The Gram operator `T† T`, a composition of `𝕜`-linear maps, is real-quadratic in `T`.
   have hgram : ContDiff ℝ n fun T : V →L[𝕜] W ↦ T† ∘L T := by
-    simpa using (((compL 𝕜 V W V).bilinearRestrictScalars ℝ).contDiff.comp
+    simpa using (((compL 𝕜 V W V).bilinearRestrictScalars ℝ ℝ).contDiff.comp
       adjointRealCLM.contDiff).clm_apply contDiff_id
   -- The real algebra structure underlying `restrict_scalars`, with its operator norm.
   let : NormedAlgebra ℝ (V →L[𝕜] V) := { algebra with norm_smul_le := norm_smul_le }
@@ -72,7 +72,7 @@ theorem contDiffOn_polarFactor {n : ℕ∞ω} :
     obtain ⟨u, hu⟩ := isUnit_modulus_iff_injective.2 hT
     exact ((hu ▸ (contDiffAt_ringInverse 𝕜 u).restrict_scalars ℝ).comp_contDiffWithinAt T
       (contDiffOn_modulus T hT))
-  refine ((((compL 𝕜 V V W).bilinearRestrictScalars ℝ).contDiff.comp_contDiffOn
+  refine ((((compL 𝕜 V V W).bilinearRestrictScalars ℝ ℝ).contDiff.comp_contDiffOn
     contDiffOn_id).clm_apply hinv).congr fun T hT ↦ ?_
   simp [polarFactor_eq_comp_inverse T (isUnit_modulus_iff_injective.2 hT)]
 
@@ -106,8 +106,9 @@ theorem contDiffOn_rpow_comp_polarFactor_comp_rpow {n : ℕ∞ω} {S : Set X} {K
   have hcomp : ∀ {P : X → W →L[ℂ] W} {Q : X → V →L[ℂ] W} {R : X → V →L[ℂ] V},
       ContDiffOn ℝ n P S → ContDiffOn ℝ n Q S → ContDiffOn ℝ n R S →
         ContDiffOn ℝ n (fun q ↦ P q ∘L Q q ∘L R q) S := fun hP hQ hR ↦ by
-    simpa using (((compL ℂ V W W).bilinearRestrictScalars ℝ).contDiff.comp_contDiffOn hP).clm_apply
-      ((((compL ℂ V V W).bilinearRestrictScalars ℝ).contDiff.comp_contDiffOn hQ).clm_apply hR)
+    simpa using
+      (((compL ℂ V W W).bilinearRestrictScalars ℝ ℝ).contDiff.comp_contDiffOn hP).clm_apply
+        ((((compL ℂ V V W).bilinearRestrictScalars ℝ ℝ).contDiff.comp_contDiffOn hQ).clm_apply hR)
   exact hcomp (hpow' _) (contDiffOn_polarFactor.comp (hcomp (hpow' _) hB (hpow _)) hinj) (hpow _)
 
 end Frame

@@ -183,7 +183,7 @@ completion of `R[q]` induced by the identity sends the image of `x` at `g` to it
 theorem mapₐ_id_toAdicCompletion {g : R[X]} (hg : ∃ h ∈ cycloIndex R S, g ∣ h) (hfg : f ∣ g)
     (x : CycloCompletion R S) :
     AdicCompletion.mapₐ (AlgHom.id R R[X])
-        (by rwa [Ideal.comap_idₐ, Ideal.span_singleton_le_span_singleton])
+        (by rwa [AlgHom.id_toRingHom, Ideal.comap_id, Ideal.span_singleton_le_span_singleton])
         (toAdicCompletion hg x) =
       toAdicCompletion (hg.imp fun _ h ↦ ⟨h.1, hfg.trans h.2⟩) x :=
   AdicCompletion.ext_evalₐ fun k ↦ by
@@ -332,7 +332,7 @@ noncomputable def orderAdicTransition {m n : ℕ} (h : m ∣ n) :
     AdicCompletion (Ideal.span {(X ^ n - 1 : R[X])}) R[X] →ₐ[R]
       AdicCompletion (Ideal.span {(X ^ m - 1 : R[X])}) R[X] :=
   AdicCompletion.mapₐ (AlgHom.id R R[X]) <| by
-    rw [Ideal.comap_idₐ, Ideal.span_singleton_le_span_singleton]
+    rw [AlgHom.id_toRingHom, Ideal.comap_id, Ideal.span_singleton_le_span_singleton]
     exact dvd_pow_sub_one_of_dvd h
 
 variable {R} {l m n : ℕ}
@@ -340,7 +340,7 @@ variable {R} {l m n : ℕ}
 /-- The transition is the map of completions induced by the identity of `R[q]`. -/
 theorem orderAdicTransition_def (h : m ∣ n) :
     orderAdicTransition R h = AdicCompletion.mapₐ (AlgHom.id R R[X]) (by
-      rw [Ideal.comap_idₐ, Ideal.span_singleton_le_span_singleton]
+      rw [AlgHom.id_toRingHom, Ideal.comap_id, Ideal.span_singleton_le_span_singleton]
       exact dvd_pow_sub_one_of_dvd h) := by
   rw [orderAdicTransition]
 
