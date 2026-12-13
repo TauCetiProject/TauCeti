@@ -152,16 +152,19 @@ private theorem filter_le_max'_eq_part :
 omit hm₁ hm₂ hx hne hmin₁ hmin₂ in
 /-- The Möbius function at the partition of `s` cut along a subset `T ⊆ s` is the product of the
 values on the two lattices of noncrossing partitions on `T` and `s \ T`. -/
-private theorem mu_bot_splitPartition {T : Finset α} (hTs : T ⊆ s)
+private theorem mu_bot_splitPartition {R : Type*} [NonAssocRing R] {T : Finset α} (hTs : T ⊆ s)
     (hconv : ∀ a ∈ T, ∀ c ∈ T, ∀ b ∈ s, a < b → b < c → b ∈ T) :
-    mu 𝕜 ⊥ (⟨splitPartition s T, isNoncrossing_splitPartition hconv⟩ :
+    mu R ⊥ (⟨splitPartition s T, isNoncrossing_splitPartition hconv⟩ :
         NoncrossingPartition s) =
-      mu 𝕜 (⊥ : NoncrossingPartition T) ⊤ * mu 𝕜 (⊥ : NoncrossingPartition (s \ T)) ⊤ := by
-  have hμ₀ : mu 𝕜 (⊥ : NoncrossingPartition (∅ : Finset α)) ⊤ = 1 := by
+      mu R (⊥ : NoncrossingPartition T) ⊤ * mu R (⊥ : NoncrossingPartition (s \ T)) ⊤ := by
+  -- Compute the product in the integers, where multiplication commutes.
+  simp only [← map_mu (Int.castRingHom R) (map_one _), ← map_mul]
+  refine congrArg (Int.castRingHom R) ?_
+  have hμ₀ : mu ℤ (⊥ : NoncrossingPartition (∅ : Finset α)) ⊤ = 1 := by
     rw [Subsingleton.elim (⊤ : NoncrossingPartition (∅ : Finset α)) ⊥, mu_self]
   -- The empty block contributes 1, so we can multiply over both candidate blocks.
   rw [mu_bot_eq_prod_mu, parts_splitPartition, inf_eq_right.2 hTs, Finset.bot_eq_empty,
-    prod_erase _ (f := fun B => mu 𝕜 (⊥ : NoncrossingPartition B) ⊤) hμ₀]
+    prod_erase _ (f := fun B => mu ℤ (⊥ : NoncrossingPartition B) ⊤) hμ₀]
   by_cases h : T = s \ T
   · -- Disjoint blocks coincide only when both are empty.
     have hd : Disjoint T (s \ T) := disjoint_sdiff_self_right
@@ -172,18 +175,16 @@ private theorem mu_bot_splitPartition {T : Finset α} (hTs : T ⊆ s)
   · exact prod_pair h
 
 omit hm₁ hm₂ hx hne hmin₁ hmin₂ in
-/-- Let `m₁ < m₂` be the two first positions of `s`. Removing the partition into one part, the
-noncrossing partitions whose join with the part `{m₁, m₂}` is the partition into one part are the
-partitions into the positions of `s` other than `m₁` up to some `y` and the remaining positions;
-summing `μ(⊥, x)` over them gives a sum over `y` of products of Möbius functions of smaller
-lattices. -/
-private theorem sum_erase_top_mu_bot (hpair : {m₁, m₂} ⊆ s) (hmin₁ : ∀ z ∈ s, m₁ ≤ z)
-    (hm₂ : m₂ ∈ s.erase m₁) (hmin₂ : ∀ z ∈ s.erase m₁, m₂ ≤ z) :
+/-- Let `m₁ < m₂` be the first two positions of `s`. Sum over the proper partitions whose
+join with the pair partition is top by splitting off each initial segment of `s.erase m₁`
+that contains `m₂`. -/
+private theorem sum_erase_top_eq_sum_splitPartition {M : Type*} [AddCommMonoid M]
+    (hpair : {m₁, m₂} ⊆ s) (hmin₁ : ∀ z ∈ s, m₁ ≤ z) (hm₂ : m₂ ∈ s.erase m₁)
+    (hmin₂ : ∀ z ∈ s.erase m₁, m₂ ≤ z) (g : NoncrossingPartition s → M) :
     ∑ x ∈ ({x | x ⊔ ⟨pairPartition s m₁ m₂ hpair, isNoncrossing_pairPartition hpair⟩ = ⊤} :
-        Finset (NoncrossingPartition s)).erase ⊤,
-      mu 𝕜 ⊥ x =
-    ∑ y ∈ s.erase m₁, mu 𝕜 (⊥ : NoncrossingPartition {z ∈ s.erase m₁ | z ≤ y}) ⊤ *
-      mu 𝕜 (⊥ : NoncrossingPartition (s \ {z ∈ s.erase m₁ | z ≤ y})) ⊤ := by
+        Finset (NoncrossingPartition s)).erase ⊤, g x =
+    ∑ y ∈ s.erase m₁, g ⟨splitPartition s _,
+      isNoncrossing_splitPartition (Finset.convex_filter_erase_le hmin₁ y)⟩ := by
   have hm₁ : m₁ ∈ s := hpair (mem_insert_self _ _)
   have hm₂s := mem_of_mem_erase hm₂
   have hle : m₁ ≤ m₂ := hmin₁ m₂ hm₂s
@@ -207,7 +208,7 @@ private theorem sum_erase_top_mu_bot (hpair : {m₁, m₂} ⊆ s) (hmin₁ : ∀
     (fun y _ => ⟨splitPartition s _,
       isNoncrossing_splitPartition (Finset.convex_filter_erase_le hmin₁ y)⟩)
     (fun x _ => (x.val.part m₂).max' ⟨m₂, x.val.mem_part_self.2 hm₂s⟩)
-    (fun y hy => ?_) (fun x hx => ?_) (fun y hy => ?_) (fun x hx => ?_) (fun y _ => ?_)
+    (fun y hy => ?_) (fun x hx => ?_) (fun y hy => ?_) (fun x hx => ?_) (fun _ _ => rfl)
   · -- The split partition joins with the atom to the top, and is not the top itself.
     exact splitPartition_mem_erase_top_sup_pairPartition hpair
       (Finset.convex_filter_erase_le hmin₁ y) (hm₂C hy) (hm₁C y)
@@ -232,8 +233,6 @@ private theorem sum_erase_top_mu_bot (hpair : {m₁, m₂} ⊆ s) (hmin₁ : ∀
         ← x.val.part_eq_sdiff_part hu hne,
         (x.val.mem_part_iff_part_eq_part hz hm₁).1
           ((mem_union.1 (hu.symm ▸ hz)).resolve_right hzC)]
-  · -- The Möbius function at the split partition is a product over its two parts.
-    exact (mu_bot_splitPartition (hCs y) (Finset.convex_filter_erase_le hmin₁ y)).symm
 
 end Recurrence
 
@@ -250,15 +249,10 @@ private theorem mu_bot_top_int (s : Finset α) :
       catalan_zero, Nat.cast_one, one_mul]
   obtain ⟨k, hk⟩ : ∃ k, #s = k + 2 := ⟨#s - 2, by omega⟩
   -- The two first positions `m₁ < m₂` of `s`.
-  obtain ⟨m₁, hm₁, hmin₁⟩ : ∃ m ∈ s, ∀ z ∈ s, m ≤ z :=
-    have hs : s.Nonempty := card_pos.1 (by omega)
-    ⟨s.min' hs, min'_mem s hs, fun z hz => min'_le s z hz⟩
+  obtain ⟨m₁, hm₁, hmin₁⟩ := s.exists_min_image (fun x => x) (card_pos.1 (by omega))
   have hcard : #(s.erase m₁) = k + 1 := by rw [card_erase_of_mem hm₁, hk]; rfl
-  obtain ⟨m₂, hm₂, hmin₂⟩ : ∃ m ∈ s.erase m₁, ∀ z ∈ s.erase m₁, m ≤ z :=
-    have ht : (s.erase m₁).Nonempty := card_pos.1 (by omega)
-    ⟨_, min'_mem _ ht, fun z hz => min'_le _ z hz⟩
-  have hpair : {m₁, m₂} ⊆ s :=
-    insert_subset hm₁ (singleton_subset_iff.2 (mem_of_mem_erase hm₂))
+  obtain ⟨m₂, hm₂, hmin₂⟩ := (s.erase m₁).exists_min_image (fun x => x) (card_pos.1 (by omega))
+  have hpair := insert_subset hm₁ (singleton_subset_iff.2 (mem_of_mem_erase hm₂))
   -- Weisner's theorem at the atom joining `m₁` and `m₂`.
   have hW := sum_filter_sup_eq_mu_eq_zero (𝕜 := ℤ)
     (a := (⟨_, isNoncrossing_pairPartition hpair⟩ : NoncrossingPartition s)) (d := ⊤)
@@ -266,13 +260,17 @@ private theorem mu_bot_top_int (s : Finset α) :
       simpa only [coe_bot] using congrArg Subtype.val (le_bot_iff.1 h)
   have htop : (⊤ : NoncrossingPartition s) ∈ ({x | x ⊔ ⟨pairPartition s _ _ hpair,
       isNoncrossing_pairPartition hpair⟩ = ⊤} : Finset (NoncrossingPartition s)) := by simp
-  rw [Icc_bot_top, ← add_sum_erase _ _ htop, sum_erase_top_mu_bot hpair hmin₁ hm₂ hmin₂] at hW
+  rw [Icc_bot_top, ← add_sum_erase _ _ htop,
+    sum_erase_top_eq_sum_splitPartition hpair hmin₁ hm₂ hmin₂] at hW
   -- By induction, each summand is a product of signed Catalan numbers.
   have hterm (y : α) (hy : y ∈ s.erase m₁) :
-      mu ℤ (⊥ : NoncrossingPartition {z ∈ s.erase m₁ | z ≤ y}) ⊤ *
-        mu ℤ (⊥ : NoncrossingPartition (s \ {z ∈ s.erase m₁ | z ≤ y})) ⊤ =
+      mu ℤ ⊥ (⟨splitPartition s _,
+        isNoncrossing_splitPartition (Finset.convex_filter_erase_le hmin₁ y)⟩ :
+          NoncrossingPartition s) =
       (-1) ^ #{z ∈ s.erase m₁ | z < y} * catalan #{z ∈ s.erase m₁ | z < y} *
         ((-1) ^ #{z ∈ s.erase m₁ | y < z} * catalan #{z ∈ s.erase m₁ | y < z}) := by
+    rw [mu_bot_splitPartition ((filter_subset _ _).trans (erase_subset _ _))
+      (Finset.convex_filter_erase_le hmin₁ y)]
     have hle : #{z ∈ s.erase m₁ | z ≤ y} = #{z ∈ s.erase m₁ | z < y} + 1 := by
       rw [← card_insert_of_notMem (by simp : y ∉ {z ∈ s.erase m₁ | z < y})]
       congr 1
