@@ -75,7 +75,7 @@ theorem prod_map_add_eq_pow_mul {K : Type*} [Semifield K] (a : Multiset K) {w : 
   rw [← Multiset.prod_replicate, ← Multiset.map_const', ← Multiset.prod_map_mul]
   congr 1
   refine Multiset.map_congr rfl fun x _ => ?_
-  rw [mul_add, mul_one, mul_left_comm, mul_inv_cancel₀ hw, mul_one]
+  field_simp
 
 end Multiset
 
@@ -97,7 +97,9 @@ theorem prod_sub_pow_eq_pow_sum_mul_prod_one_sub_mul_inv_pow {ι K : Type*} [Fie
     ∏ i ∈ s, (w - f i) ^ n i = w ^ (∑ i ∈ s, n i) * ∏ i ∈ s, (1 - f i * w⁻¹) ^ n i := by
   rw [← prod_pow_eq_pow_sum, ← prod_mul_distrib]
   refine prod_congr rfl fun i _ ↦ ?_
-  rw [← mul_pow, mul_sub, mul_one, mul_left_comm, mul_inv_cancel₀ hw, mul_one]
+  rw [← mul_pow]
+  congr 1
+  field_simp
 
 /-- The increments `a * u + (k * a + a / 2) * a * X` of the quadratic
 `t ↦ t * u + t ^ 2 * X / 2` along the grid `k * a` sum, over `k < n`, to the increment
