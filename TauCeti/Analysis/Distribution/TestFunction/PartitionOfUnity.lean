@@ -113,13 +113,19 @@ noncomputable def cutoffCLM (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω
             ext x : 1
             simp [ContDiffMapSupportedIn.structureMapCLM_apply, hf] }
       ofSupportedInCLM 𝕜 (K := K') (fun _ hx ↦ hχU ⟨hx.2, hKΩ hx.1⟩) ∘L M)
-    (fun _ _ _ ↦ rfl)
+    (fun _ _ _ ↦ by
+      ext x
+      simp only [coe_ofSupportedIn, coe_mk, ContinuousLinearMap.comp_apply,
+        ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
+      -- Evaluate the inclusion from `K ∩ tsupport χ` and the product on that compact set.
+      symm
+      erw [coe_ofSupportedInCLM, coe_ofSupportedIn, ContDiffMapSupportedIn.coe_of_support_subset,
+        Pi.smul_apply])
 
 @[simp]
 theorem cutoffCLM_apply (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω ⊆ U) (φ : 𝓓^{n}(Ω, F))
     (x : E) : cutoffCLM hχ hχU φ x = χ x • φ x := by
-  -- Unfold the unexported body here to recover the pointwise formula passed to `limitCLM`.
-  exact rfl
+  rw [cutoffCLM, limitCLM_apply, coe_mk]
 
 /-- Multiplying by a cutoff does not enlarge the support of a test function. -/
 theorem tsupport_cutoffCLM_subset (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω ⊆ U)

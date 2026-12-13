@@ -52,7 +52,7 @@ theorem exists_complexCutoffPullback_mul_eq_and_disjoint
     (W := {y | ψ y = 1}) hφψ
   exact ⟨χ, hχφ,
     complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset he
-      fun _ hy ↦ subset_of_mem_nhdsSet hψχ hy,
+      fun _ hy ↦ Set.mem_ofPred.1 (subset_of_mem_nhdsSet hψχ hy),
     (disjoint_tsupport_complexCutoffPullback_one_sub he hψχ).symm⟩
 
 omit [ChartedSpace E M] [T2Space M] in
@@ -84,6 +84,6 @@ theorem exists_disjoint_tsupport_schwartzMap {φ χ θ : 𝓓(⟨e.target, e.ope
   refine Disjoint.mono_left (tsupport_comp_subset Complex.ofReal_zero _)
     (TauCeti.disjoint_tsupport_iff_eventuallyEq.2 ?_)
   filter_upwards [hχχ₂] with y hy
-  simp [hκs, show χ y = 1 from hy]
+  simp [hκs, Set.mem_ofPred.1 hy]
 
 end OpenPartialHomeomorph
