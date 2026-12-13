@@ -160,7 +160,7 @@ theorem exists_isCycle_mem_range_galActionHom_of_irreducible_map (hf : f.Monic)
     (hdeg : 2 ≤ f.natDegree) (p : ℕ) [Fact p.Prime]
     (hirr : Irreducible (f.map (Int.castRingHom (ZMod p)))) :
     ∃ σ ∈ (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ).range,
-      σ.IsCycle ∧ σ.support = Finset.univ := by
+      σ.IsCycle ∧ σ.supportFinset = Finset.univ := by
   have hp : ¬ (p : ℤ) ∣ f.discr :=
     (hf.separable_map_zmod_iff_not_dvd_discr p).mp (PerfectField.separable_of_irreducible hirr)
   obtain ⟨σ, hσG, hσ⟩ := exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees hf p hp
@@ -277,7 +277,7 @@ theorem surjective_galActionHom_of_factorDegrees (hf : f.Monic)
   obtain ⟨τ, hτG, hτ⟩ := exists_isSwap_mem_range_galActionHom hf r hr htwo hodd
   -- A transposition moves two roots, so the degree is at least two; degree two is prime.
   have h2 : 2 ≤ f.natDegree := by
-    rw [← hcard, Nat.card_eq_fintype_card, ← card_support_eq_two.mpr hτ]
+    rw [← hcard, Nat.card_eq_fintype_card, ← card_supportFinset_eq_two.mpr hτ]
     exact Finset.card_le_univ _
   rcases h2.eq_or_lt with h2 | h3
   · exact surjective_galActionHom_of_prime_natDegree hf hirr (h2 ▸ Nat.prime_two) r hr htwo hodd

@@ -18,7 +18,8 @@ and the intersection of its image with the kernel of the second. Iterating the r
 length bound controls power torsion by the first torsion layer, even when the ambient module
 has infinite length. For a scalar `r` on a module of finite length, the kernel `M[r]` and the
 cokernel `M ⧸ rM` of multiplication by `r` have the same length
-(`TauCeti.length_quotSMulTop_eq_length_torsionBy`).
+(`TauCeti.length_quotSMulTop_eq_length_torsionBy`). Two comparisons of quotient lengths along a
+linear map are also recorded: by a preimage, and modulo torsion along a surjection.
 
 The scalar-power estimate is used in the length argument for the minus part of the wild
 kernel in Levent Alpöge's Riemann hypothesis formalization (`UpperTheory.V.Odd.StickBound`,
@@ -48,6 +49,14 @@ theorem length_ker_comp_le (f : M →ₗ[R] N) (g : N →ₗ[R] P) :
     Module.length R (ker (g ∘ₗ f)) ≤ Module.length R (ker f) + Module.length R (ker g) := by
   rw [f.length_ker_comp g]
   exact add_le_add le_rfl (Submodule.length_mono inf_le_left)
+
+/-- If `p` is the preimage of `q` under `f`, then `M ⧸ p` is no longer than `N ⧸ q`. -/
+theorem length_quotient_le_of_comap_eq (f : M →ₗ[R] N) {p : Submodule R M}
+    {q : Submodule R N} (h : q.comap f = p) :
+    Module.length R (M ⧸ p) ≤ Module.length R (N ⧸ q) := by
+  subst h
+  exact Module.length_le_of_injective (Submodule.mapQ _ _ f le_rfl)
+    (ker_eq_bot.1 (by rw [Submodule.ker_mapQ, Submodule.mkQ_map_self]))
 
 end LinearMap
 
@@ -86,6 +95,16 @@ theorem length_le_mul_length_torsionBy_of_le {R M : Type*}
     (hP : P ≤ torsionBy R M (a ^ n)) :
     Module.length R P ≤ n * Module.length R (torsionBy R M a) :=
   (length_mono hP).trans (length_torsionBy_pow_le a n)
+
+/-- If `f` is surjective and `C' • f x = 0` implies `C • x = 0`, then `M` modulo its
+`C`-torsion is no longer than `N` modulo its `C'`-torsion. -/
+theorem length_quotient_torsionBy_le_of_surjective {R M N : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {f : M →ₗ[R] N}
+    (hf : Function.Surjective f) {C C' : R} (h : ∀ x, C' • f x = 0 → C • x = 0) :
+    Module.length R (M ⧸ torsionBy R M C) ≤ Module.length R (N ⧸ torsionBy R N C') := by
+  rw [← f.length_quotient_comap_of_surjective hf (torsionBy R N C')]
+  exact TauCeti.length_quotient_anti fun x hx ↦
+    (mem_torsionBy_iff _ _).2 (h x ((mem_torsionBy_iff _ _).1 (mem_comap.1 hx)))
 
 end Submodule
 

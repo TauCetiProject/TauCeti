@@ -171,7 +171,7 @@ theorem mkA_surjective : Function.Surjective (mkA R I) :=
   Ideal.Quotient.mk_surjective
 
 @[simp]
-theorem ker_mkA : RingHom.ker (mkA R I) = I :=
+theorem ker_mkA : RingHom.ker (mkA R I : A →+* A ⧸ I) = I :=
   Ideal.Quotient.mkₐ_ker R I
 
 variable {R} [Semiring B] [TopologicalSpace B] [Algebra R B]
@@ -219,13 +219,13 @@ theorem continuous_quotientKerAlgEquivOfSurjective (f : A →A[R] B)
     (hf : Function.Surjective f) :
     Continuous (Ideal.quotientKerAlgEquivOfSurjective (f := (f : A →ₐ[R] B)) hf) := by
   have h : ⇑(Ideal.quotientKerAlgEquivOfSurjective (f := (f : A →ₐ[R] B)) hf) =
-      ⇑(Ideal.Quotient.liftA (RingHom.ker f) f fun _ ↦ id) := by
+      ⇑(Ideal.Quotient.liftA (RingHom.ker (f : A →+* B)) f fun _ ↦ id) := by
     funext x
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
     rw [Ideal.quotientKerAlgEquivOfSurjective_mk]
     exact (Ideal.Quotient.liftA_mk _ f _ a).symm
   rw [h]
-  exact (Ideal.Quotient.liftA (RingHom.ker f) f fun _ ↦ id).continuous
+  exact (Ideal.Quotient.liftA (RingHom.ker (f : A →+* B)) f fun _ ↦ id).continuous
 
 end ContinuousAlgHom
 
@@ -234,8 +234,8 @@ namespace RingHom
 /-- The kernel of a continuous ring homomorphism into a `T₁` semiring is closed. -/
 theorem isClosed_ker {R S F : Type*} [Semiring R] [TopologicalSpace R] [Semiring S]
     [TopologicalSpace S] [T1Space S] [FunLike F R S] [RingHomClass F R S] {f : F}
-    (hf : Continuous f) : IsClosed (ker f : Set R) :=
-  ker_eq f ▸ isClosed_singleton.preimage hf
+    (hf : Continuous f) : IsClosed (ker (f : R →+* S) : Set R) :=
+  ker_eq (f : R →+* S) ▸ isClosed_singleton.preimage hf
 
 /-- A homomorphism with dense range induces a map with dense range on ideal quotients. -/
 theorem denseRange_quotientMap {A B : Type*} [CommRing A] [CommRing B]

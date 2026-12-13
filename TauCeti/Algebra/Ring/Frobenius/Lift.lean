@@ -9,7 +9,8 @@ public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Data.Nat.Factorization.Defs
 
 import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.NumberTheory.Basic
+import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.RingTheory.Ideal.Span
 import Mathlib.NumberTheory.Multiplicity
 
 /-!

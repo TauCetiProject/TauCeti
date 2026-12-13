@@ -86,7 +86,7 @@ theorem exists_isRieszDerivOf_iff_eHomogeneousSobolevNorm_ne_top
     (f : Lp F 2 (volume : Measure E)) (s : ℝ) :
     (∃ g, IsRieszDerivOf f s g) ↔ eHomogeneousSobolevNorm f s ≠ ∞ := by
   rw [exists_isRieszDerivOf_iff, eHomogeneousSobolevNorm_def]
-  exact ⟨fun h ↦ h.eLpNorm_ne_top, fun h ↦ memLp_iff.2 h.lt_top⟩
+  exact ⟨fun h ↦ h.eLpNorm_ne_top, fun h ↦ (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 h.lt_top⟩
 
 /-- At nonnegative order the domain of the `L²` Riesz derivative is `H^{s,2}`. -/
 theorem exists_isRieszDerivOf_iff_memSobolev (f : Lp F 2 (volume : Measure E))
@@ -214,7 +214,7 @@ theorem isRieszDerivOf_toLp (f : 𝓢(E, ℂ)) {s : ℝ}
       (f.coeFn_fourierInv_rieszDeriv_symbol_toLp hs).symm)
   rw [Lp.isRieszDerivOf_iff, h, fourier_fourierInv_eq, toLp_fourier_eq]
   filter_upwards [(f.memLp_rieszDeriv_symbol_smul_fourier hs).coeFn_toLp,
-    (𝓕 f).coeFn_toLp 2] with ξ h₁ h₂
+    (𝓕 f).coeFn_toLp (p := 2) two_ne_zero] with ξ h₁ h₂
   rw [h₁, h₂]
 
 /-- **Plancherel's theorem for Riesz derivatives.** The `L²` norm of the inverse Fourier
@@ -226,7 +226,7 @@ theorem eLpNorm_rieszDeriv_two (f : 𝓢(E, ℂ)) {s : ℝ}
   have h := (f.isRieszDerivOf_toLp hs).eNorm_eq
   rw [Lp.eNorm_toLp, Lp.eHomogeneousSobolevNorm_def, toLp_fourier_eq] at h
   refine h.trans (eLpNorm_congr_ae ?_)
-  filter_upwards [(𝓕 f).coeFn_toLp 2] with ξ hξ
+  filter_upwards [(𝓕 f).coeFn_toLp (p := 2) two_ne_zero] with ξ hξ
   rw [hξ]
 
 end SchwartzMap

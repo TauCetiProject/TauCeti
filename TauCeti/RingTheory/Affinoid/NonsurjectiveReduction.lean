@@ -236,15 +236,16 @@ variable [CompleteSpace K]
 quotient, `S / ϖ` is power-bounded because its square is `T`, so `U ↦ S / ϖ` extends to an
 algebra map `K⟨U⟩ → K⟨T, S⟩ ⧸ (S² - ϖ² T)` through which the quotient map factors. -/
 theorem ker_restrictedSquareSubst (hϖ0 : ϖ ≠ 0) :
-    RingHom.ker (restrictedSquareSubst ϖ hϖ) =
+    RingHom.ker (restrictedSquareSubst ϖ hϖ : Tate (Fin 2) →+* Tate (Fin 1)) =
       Ideal.span {(⟨X 1, isRestricted_X _ 1⟩ : Tate (Fin 2)) ^ 2 -
         ϖ ^ 2 • ⟨X 0, isRestricted_X _ 0⟩} := by
   set I := Ideal.span {(⟨X 1, isRestricted_X _ 1⟩ : Tate (Fin 2)) ^ 2 -
     ϖ ^ 2 • ⟨X 0, isRestricted_X _ 0⟩}
   refine le_antisymm (fun F hF ↦ ?_) ((Ideal.span_le).mpr ?_)
   swap
-  · rw [Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker, map_sub, map_pow, map_smul,
-      restrictedSquareSubst_X_one, restrictedSquareSubst_X_zero, smul_pow, sub_self]
+  · rw [Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, map_sub,
+      map_pow, map_smul, restrictedSquareSubst_X_one, restrictedSquareSubst_X_zero, smul_pow,
+      sub_self]
   have hB := (isAffinoidAlgebra_tate (K := K) (σ := Fin 2)).quotient I
   set π := Ideal.Quotient.mkₐ K I
   set x := ϖ⁻¹ • π ⟨X 1, isRestricted_X _ 1⟩
@@ -270,7 +271,7 @@ theorem ker_restrictedSquareSubst (hϖ0 : ϖ ≠ 0) :
     fin_cases i
     · simp [ψ, hx]
     · simp [ψ, x, smul_smul, mul_inv_cancel₀ hϖ0]
-  rw [RingHom.mem_ker] at hF
+  rw [RingHom.mem_ker, RingHom.coe_coe] at hF
   have h := congr($hψ F)
   rw [AlgHom.comp_apply, hF, map_zero] at h
   exact Ideal.Quotient.eq_zero_iff_mem.mp h.symm

@@ -51,10 +51,11 @@ theorem irreducible_map_of_isIntegrallyClosedIn (hex : IsIntegrallyClosedIn k F)
     Irreducible (φ.map (algebraMap k L)) := by
   let f : MvPolynomial (Fin 2) k →ₐ[k] F := MvPolynomial.aeval ![x, y]
   let g := Algebra.TensorProduct.map (AlgHom.id k L) f.rangeRestrict
-  have hker : RingHom.ker g = Ideal.span {(1 : L) ⊗ₜ[k] φ} := by
+  have hker : RingHom.ker (g : L ⊗[k] MvPolynomial (Fin 2) k →+* L ⊗[k] f.range) =
+      Ideal.span {(1 : L) ⊗ₜ[k] φ} := by
     rw [Algebra.TensorProduct.lTensor_ker _ f.rangeRestrict_surjective, AlgHom.ker_rangeRestrict,
       ker_aeval_eq_span_singleton_of_irreducible hφ hx h, Ideal.map_span, Set.image_singleton,
-      Algebra.TensorProduct.includeRight_apply]
+      Algebra.TensorProduct.includeRightRingHom_apply]
   have : IsDomain (F ⊗[k] L) := isDomain_tensorProduct_of_isIntegrallyClosedIn hex L
   have : IsDomain (L ⊗[k] F) :=
     (Algebra.TensorProduct.comm k F L).toMulEquiv.isDomain_iff.mp inferInstance
@@ -70,7 +71,7 @@ theorem irreducible_map_of_isIntegrallyClosedIn (hex : IsIntegrallyClosedIn k F)
         (MvPolynomial.algebraTensorAlgEquiv k L).injective]
       simpa using
         (MvPolynomial.map_injective (algebraMap k L) (algebraMap k L).injective).ne hφ.ne_zero)).mp
-      (hker ▸ RingHom.ker_isPrime g)
+      (hker ▸ RingHom.ker_isPrime _)
   rw [← MulEquiv.prime_iff (MvPolynomial.algebraTensorAlgEquiv k L),
     MvPolynomial.algebraTensorAlgEquiv_tmul, one_smul] at hp
   exact hp.irreducible

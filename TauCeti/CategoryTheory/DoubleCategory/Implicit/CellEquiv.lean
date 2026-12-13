@@ -248,7 +248,7 @@ private theorem hGenerator_heq_of_hMap_heq (F : ImplicitDoubleFunctor D E)
     {a b : O} (f : @Quiver.Hom O H a b) :
     F.hGenerator f ≍ f := by
   have h := (heq_of_eq (F.hMap_toPath f).symm).trans (hhMap (@Quiver.Hom.toPath O H a b f))
-  exact @Quiver.Hom.heq_of_toPath_heq O H _ _ _ _ (hobj a) (hobj b) _ _ h
+  exact (@Quiver.Hom.toPath_heq_iff O H _ _ _ _ (hobj a) (hobj b) _ _).mp h
 
 private theorem preservesHorizontalRepresentation_of_heq
     (G F : ImplicitDoubleFunctor D E) {R : D.HorizontalRepresentation}
