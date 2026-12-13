@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Coxeter
-public import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
 import Mathlib.Algebra.Group.Pointwise.Set.Card
+import TauCeti.GroupTheory.Coxeter.Length
 
 /-!
 # Real roots and inversion sets of a Cartan realization
@@ -21,7 +21,8 @@ For an integral matrix over a field of characteristic zero, the only multiples o
 `β` that are again real roots are `±β`. For a generalized Cartan matrix, every real root lies in
 `Q₊` or in `-Q₊`, and the simple reflection `sᵢ` permutes the positive real roots other than `αᵢ`.
 
-The *inversion set* of `w ∈ W` is the set of positive real roots `β` with `w(β)` negative.
+The *inversion set* of `w ∈ W` is the set of positive real roots `β` with `w(β)` negative; its
+negation is the set of negative real roots that `w` makes positive.
 Along a length-increasing step `w → w sᵢ` it grows by the single root `αᵢ` and is otherwise
 transported by `sᵢ`. Consequently the inversion set of `w` is finite and has exactly `ℓ(w)`
 elements, even when `W` is infinite, and it is read off from any reduced word for `w`.
@@ -36,6 +37,8 @@ here: this file depends only on the realization and its Weyl group.
 
 ## Main results
 
+* `TauCeti.CartanRealization.mem_neg_inversionSet_iff`: `-N(w)` is the set of negative real
+  roots `β` with `w(β)` positive.
 * `TauCeti.CartanRealization.eq_one_or_eq_neg_one_of_smul_mem_realRoots`: if `β` and `c • β` are
   real roots then `c = ±1`.
 * `TauCeti.CartanRealization.mem_posRootCone_or_neg_mem_posRootCone_of_mem_realRoots`: every real
@@ -111,6 +114,13 @@ theorem neg_mem_realRoots_iff {β : Dual K H} : -β ∈ R.realRoots hA ↔ β �
     simpa using h _ hβ, h β⟩
   rintro _ ⟨w, i, rfl⟩
   exact ⟨w * R.weylSimple hA i, i, by rw [mul_smul, weylSimple_smul_root_self, smul_neg]⟩
+
+/-- The negated inversion set `-N(w)` consists of the negative real roots `β` such that `w(β)` is
+positive. -/
+theorem mem_neg_inversionSet_iff (w : R.weylGroup hA) {β : Dual K H} :
+    β ∈ -R.inversionSet hA w ↔
+      β ∈ R.realRoots hA ∧ -β ∈ R.posRootCone ∧ w • β ∈ R.posRootCone := by
+  simp only [Set.mem_neg, mem_inversionSet_iff, neg_mem_realRoots_iff, smul_neg, neg_neg]
 
 /-- Real roots are nonzero. -/
 theorem ne_zero_of_mem_realRoots {β : Dual K H} (hβ : β ∈ R.realRoots hA) : β ≠ 0 := by
@@ -280,32 +290,23 @@ private theorem finite_inversionSet_and_ncard_eq (w : W) :
     (R.inversionSet _ w).Finite ∧
       (R.inversionSet _ w).ncard = R.weylLength (diag_map_intCast hdiag) w := by
   classical
-  induction hn : R.weylLength (diag_map_intCast hdiag) w using Nat.strong_induction_on
-    generalizing w with
-  | ind n ih =>
-    by_cases hw : w = 1
-    · subst hw
-      simp [← hn]
-    -- Peel off a right descent `w = v sᵢ` with `ℓ(v) < ℓ(w)` and `v(αᵢ) ∈ Q₊`.
-    obtain ⟨i, hi⟩ := (R.weylCoxeterSystem hdiag hoff hzero).exists_rightDescent_of_ne_one hw
-    rw [CoxeterSystem.IsRightDescent, weylCoxeterSystem_length, weylCoxeterSystem_length,
-      weylCoxeterSystem_simple] at hi
-    set v := w * s i with hv_def
+  induction w using (R.weylCoxeterSystem hdiag hoff hzero).induction_on_rightDescent with
+  | one => simp
+  | step w i hi ih =>
+    -- Peel off the right descent `w = v sᵢ`, with `ℓ(w) = ℓ(v) + 1` and `v(αᵢ) ∈ Q₊`.
+    have hlen := (R.weylCoxeterSystem hdiag hoff hzero).isRightDescent_iff.mp hi
+    rw [weylCoxeterSystem_length, weylCoxeterSystem_length, weylCoxeterSystem_simple] at hlen
+    rw [weylCoxeterSystem_simple] at ih
+    have hv : (w * s i) • R.root i ∈ R.posRootCone := by
+      rw [mul_smul, weylSimple_smul_root_self, smul_neg, weylGroup_smul_def]
+      exact (R.weylLength_mul_weylSimple_lt_iff hdiag hoff hzero w i).mp (by omega)
+    set v := w * s i
     have hvw : v * s i = w := by simp [v, mul_assoc]
-    have hv : v • R.root i ∈ R.posRootCone := by
-      have := (R.weylLength_mul_weylSimple_lt_iff hdiag hoff hzero w i).mp hi
-      rwa [hv_def, mul_smul, weylSimple_smul_root_self, smul_neg,
-        weylGroup_smul_def]
-    have hlen : R.weylLength (diag_map_intCast hdiag) w =
-        R.weylLength (diag_map_intCast hdiag) v + 1 := by
-      rw [← hvw]
-      exact (R.weylLength_mul_weylSimple_eq_add_one_iff hdiag hoff hzero v i).mpr
-        (by rwa [weylGroup_smul_def] at hv)
-    obtain ⟨hfin, hcard⟩ := ih _ (hn ▸ hi) v rfl
+    obtain ⟨hfin, hcard⟩ := ih
     rw [← hvw, R.inversionSet_mul_weylSimple hdiag hoff hzero hv]
     refine ⟨hfin.smul_set.insert _, ?_⟩
     rw [Set.ncard_insert_of_notMem (R.root_notMem_weylSimple_smul_inversionSet hdiag v i)
-      hfin.smul_set, Set.ncard_smul_set, hcard, ← hn, hlen]
+      hfin.smul_set, Set.ncard_smul_set, hcard, hvw, ← hlen]
 
 include hoff hzero in
 /-- The inversion set of every element of the Weyl group is finite, even when `W` is infinite. -/
