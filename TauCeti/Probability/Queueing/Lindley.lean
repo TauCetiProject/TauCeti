@@ -107,9 +107,9 @@ theorem lindley_left_mono [AddRightMono α] (ξ : ℕ → α) (n : ℕ) :
 
 end SemilatticeSup
 
-section OrderedAddCommMonoid
+section OrderedAddCommMonoidSup
 
-variable [AddCommMonoid α] [LinearOrder α] [IsOrderedAddMonoid α]
+variable [AddCommMonoid α] [SemilatticeSup α] [IsOrderedAddMonoid α]
 
 /-- The Lindley recursion lies above the walk started at the initial value. -/
 theorem add_sum_range_le_lindley (w : α) (ξ : ℕ → α) (n : ℕ) :
@@ -118,7 +118,13 @@ theorem add_sum_range_le_lindley (w : α) (ξ : ℕ → α) (n : ℕ) :
   | zero => simp
   | succ n ih =>
     rw [sum_range_succ, ← add_assoc, lindley_succ]
-    exact le_max_of_le_left (add_le_add_left ih _)
+    exact le_sup_of_le_left (add_le_add_left ih _)
+
+end OrderedAddCommMonoidSup
+
+section OrderedAddCommMonoid
+
+variable [AddCommMonoid α] [LinearOrder α] [IsOrderedAddMonoid α]
 
 /-- The Lindley recursion started at `0` is the maximum over `0 ≤ k ≤ n` of the sums
 `ξ k + ... + ξ (n - 1)` (the empty sum, `k = n`, is `0`). -/
@@ -213,27 +219,9 @@ theorem lindley_succ_eq_zero_of_lt {w : α} {ξ : ℕ → α} {n : ℕ}
 
 end AddCommGroup
 
-section OrderedAddCommGroup
+section OrderedAddCommGroupSup
 
-variable [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α]
-
-/-- One step of the regulator `lindley w ξ n - (w + S n)` of the Lindley recursion adds
-`max (-y) 0` with `y = lindley w ξ n + ξ n`. -/
-theorem lindley_succ_sub_add_sum_range (w : α) (ξ : ℕ → α) (n : ℕ) :
-    lindley w ξ (n + 1) - (w + ∑ i ∈ range (n + 1), ξ i) =
-      lindley w ξ n - (w + ∑ i ∈ range n, ξ i) + max (-(lindley w ξ n + ξ n)) 0 := by
-  have hmax : max (lindley w ξ n + ξ n) 0 =
-      lindley w ξ n + ξ n + max (-(lindley w ξ n + ξ n)) 0 := by
-    rw [← max_add_add_left, add_neg_cancel, add_zero, max_comm]
-  rw [lindley_succ, hmax, sum_range_succ]
-  abel
-
-/-- The regulator `lindley w ξ n - (w + S n)` of the Lindley recursion is nondecreasing. -/
-theorem monotone_lindley_sub_add_sum_range (w : α) (ξ : ℕ → α) :
-    Monotone fun n ↦ lindley w ξ n - (w + ∑ i ∈ range n, ξ i) := by
-  refine monotone_nat_of_le_succ fun n ↦ ?_
-  rw [lindley_succ_sub_add_sum_range]
-  exact le_add_of_nonneg_right (le_max_right _ _)
+variable [AddCommGroup α] [SemilatticeSup α] [IsOrderedAddMonoid α]
 
 /-- Uniqueness in the discrete Skorokhod problem: if `z n = w + S n + l n` with `z ≥ 0`,
 `l 0 = 0`, `l` nondecreasing and `l` increasing only at times when `z` is `0`, then `z` is the
@@ -256,11 +244,35 @@ theorem eq_lindley_of_skorokhod {w : α} {ξ : ℕ → α} {z l : ℕ → α}
         rw [eq_neg_of_add_eq_zero_left hz1]
         exact neg_neg_of_pos (sub_pos.mpr hlt)
       rw [hcompl n hlt]
-      exact (max_eq_right hneg.le).symm
+      exact (sup_eq_right.mpr hneg.le).symm
     · have hy : z (n + 1) = z n + ξ n := by
         rw [hstep, heq, sub_self, add_zero]
       rw [← hy]
-      exact (max_eq_left (hz0 (n + 1))).symm
+      exact (sup_eq_left.mpr (hz0 (n + 1))).symm
+
+end OrderedAddCommGroupSup
+
+section OrderedAddCommGroup
+
+variable [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α]
+
+/-- One step of the regulator `lindley w ξ n - (w + S n)` of the Lindley recursion adds
+`max (-y) 0` with `y = lindley w ξ n + ξ n`. -/
+theorem lindley_succ_sub_add_sum_range (w : α) (ξ : ℕ → α) (n : ℕ) :
+    lindley w ξ (n + 1) - (w + ∑ i ∈ range (n + 1), ξ i) =
+      lindley w ξ n - (w + ∑ i ∈ range n, ξ i) + max (-(lindley w ξ n + ξ n)) 0 := by
+  have hmax : max (lindley w ξ n + ξ n) 0 =
+      lindley w ξ n + ξ n + max (-(lindley w ξ n + ξ n)) 0 := by
+    rw [← max_add_add_left, add_neg_cancel, add_zero, max_comm]
+  rw [lindley_succ, hmax, sum_range_succ]
+  abel
+
+/-- The regulator `lindley w ξ n - (w + S n)` of the Lindley recursion is nondecreasing. -/
+theorem monotone_lindley_sub_add_sum_range (w : α) (ξ : ℕ → α) :
+    Monotone fun n ↦ lindley w ξ n - (w + ∑ i ∈ range n, ξ i) := by
+  refine monotone_nat_of_le_succ fun n ↦ ?_
+  rw [lindley_succ_sub_add_sum_range]
+  exact le_add_of_nonneg_right (le_max_right _ _)
 
 /-- **The discrete Skorokhod problem.** Let `w ≥ 0` and write `x n = w + ξ 0 + ... + ξ (n - 1)`.
 The Lindley recursion solves the reflection problem for `x`: it is nonnegative, and the regulator
