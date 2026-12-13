@@ -10,11 +10,11 @@ public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 /-!
 # Sums of powers of partition parts and column squares
 
-For any partition `μ` of `n`, the sum of the squares of its parts exceeds `n` by twice the sum of
-`x.choose 2` over its parts `x` (`Nat.Partition.sum_sq_parts_eq_add_two_mul_sum_choose_two`);
-applied to the conjugate partition `μ'`, this expresses `∑ⱼ (μ'ⱼ)²` as `n` plus twice the number of
-pairs of cells in a common column
-(`Nat.Partition.sum_sq_conjugate_parts_eq_add_two_mul_sum_choose_two`).
+For any partition `μ` of `n`, the sum of the squares of its parts equals `n` plus twice the sum of
+`x.choose 2` over its parts `x` (`Nat.Partition.sum_sq_parts_eq_add_two_mul_sum_choose_two`).
+Applied to the conjugate partition `μ'`, this expresses `∑ⱼ (μ'ⱼ)²` as `n` plus twice the number of
+pairs of cells in a common column. The first `m` columns suffice exactly when at most one part
+exceeds `m` (`Nat.Partition.sum_sq_conjugate_parts_eq_add_two_mul_sum_choose_two_iff`).
 
 More generally, for every exponent `k`:
 * when `k ≠ 1`, `∑ᵢ μᵢᵏ = n` holds exactly for the finest partition `(1ⁿ)`
@@ -49,7 +49,7 @@ variable {n : ℕ} (μ : n.Partition)
 
 /-! ### Sums of powers of parts -/
 
-/-- The sum of the squares of the parts of a partition of `n` exceeds `n` by twice the sum of
+/-- The sum of the squares of the parts of a partition of `n` equals `n` plus twice the sum of
 `x.choose 2` over its parts `x`. -/
 theorem sum_sq_parts_eq_add_two_mul_sum_choose_two :
     (μ.parts.map (· ^ 2)).sum = n + 2 * (μ.parts.map (·.choose 2)).sum := by
@@ -100,8 +100,7 @@ private theorem two_pow_add_lt_pow_add_two {x k : ℕ} (hx : 2 < x) (hk : 1 < k)
   omega
 
 /-- Away from the finest partition `(1ⁿ)`, for every positive exponent `k`, the sum of the `k`-th
-powers of the parts of a partition of `n` exceeds `n` by at least `2 ^ k - 2`, written additively
-as `n + 2 ^ k ≤ ∑ᵢ μᵢᵏ + 2`. -/
+powers of the parts of a partition of `n` satisfies `n + 2 ^ k ≤ ∑ᵢ μᵢᵏ + 2`. -/
 theorem add_two_pow_le_sum_pow_parts_add_two {k : ℕ} (hk : k ≠ 0)
     (h : μ ≠ TauCeti.Nat.Partition.ones n) :
     n + 2 ^ k ≤ (μ.parts.map (· ^ k)).sum + 2 := by
@@ -127,12 +126,9 @@ theorem sum_pow_parts_add_two_eq_iff {k : ℕ} (hk : k ≠ 1) :
   constructor
   · intro h
     have hne : μ ≠ TauCeti.Nat.Partition.ones n := by
-      rintro rfl
-      have h1 := (sum_pow_parts_eq_self_iff (TauCeti.Nat.Partition.ones n) hk).mpr rfl
-      rcases eq_or_ne k 0 with rfl | hk0
-      · omega
-      · have := lt_self_pow₀ Nat.one_lt_two (by omega : 1 < k)
-        omega
+      intro hones
+      rw [(sum_pow_parts_eq_self_iff μ hk).mpr hones, Nat.add_left_cancel_iff] at h
+      exact hk (Nat.pow_right_injective (le_refl 2) (by simpa using h.symm))
     obtain ⟨x, s, hx2, hs⟩ := exists_cons_of_ne_ones μ hne
     let ν : s.sum.Partition := ⟨s, fun hy => μ.parts_pos (by simp [hs, hy]), rfl⟩
     have hsum : x + s.sum = n := by simpa [hs] using μ.parts_sum
@@ -163,22 +159,36 @@ theorem sum_pow_parts_add_two_eq_iff {k : ℕ} (hk : k ≠ 1) :
 
 /-! ### Sums of powers of conjugate parts -/
 
-/-- **Column squares and pairs of cells.** The sum of the squares of the column lengths of a
-partition of `n` exceeds `n` by twice the number of pairs of cells in a common column, where
-column `k` has one cell for each part larger than `k`. The bound `m` may exceed every part. -/
-theorem sum_sq_conjugate_parts_eq_add_two_mul_sum_choose_two {m : ℕ}
-    (hm : ∀ i ∈ μ.parts, i ≤ m) :
+/-- **Column squares and pairs of cells.** The excess of the sum of squared column lengths over
+`n` is twice the number of pairs of cells in a common column. Counting only the first `m` columns
+gives the full count exactly when at most one row extends beyond them. -/
+theorem sum_sq_conjugate_parts_eq_add_two_mul_sum_choose_two_iff (m : ℕ) :
     (μ.conjugate.parts.map (· ^ 2)).sum =
-      n + 2 * ∑ k ∈ range m, (μ.parts.filter (k < ·)).card.choose 2 := by
+        n + 2 * ∑ k ∈ range m, (μ.parts.filter (k < ·)).card.choose 2 ↔
+      (μ.parts.filter (m < ·)).card ≤ 1 := by
+  -- Count through a bound on all parts, then isolate the omitted columns.
+  have hbound : ∀ i ∈ μ.parts, i ≤ m + (n + 1) :=
+    fun _ hi => (le_of_mem_parts hi).trans (by omega)
   rw [sum_sq_parts_eq_add_two_mul_sum_choose_two,
-    μ.sum_map_conjugate_parts (·.choose 2) rfl hm]
+    μ.sum_map_conjugate_parts (·.choose 2) rfl hbound, sum_range_add,
+    Nat.add_left_cancel_iff, Nat.mul_right_inj two_ne_zero, add_eq_left,
+    sum_eq_zero_iff]
+  constructor
+  · intro h
+    have hzero := h 0 (mem_range.mpr (Nat.succ_pos n))
+    rw [Nat.add_zero, Nat.choose_eq_zero_iff] at hzero
+    exact Nat.le_of_lt_succ hzero
+  · intro h k _
+    apply Nat.choose_eq_zero_of_lt
+    exact Nat.lt_succ_of_le ((Multiset.card_le_card
+      (μ.parts.monotone_filter_right fun _ hi => lt_of_le_of_lt (Nat.le_add_right m k) hi)).trans h)
 
 /-- **The regular Jordan type.** For every exponent `k ≠ 1`, the sum of the `k`-th powers of the
 parts of the conjugate partition equals `n` exactly for the one-row partition `(n)`. -/
 theorem sum_pow_conjugate_parts_eq_self_iff {k : ℕ} (hk : k ≠ 1) :
     (μ.conjugate.parts.map (· ^ k)).sum = n ↔ μ = indiscrete n := by
-  rw [sum_pow_parts_eq_self_iff _ hk, ← TauCeti.Nat.Partition.conjugate_indiscrete,
-    conjugate_injective.eq_iff]
+  rw [sum_pow_parts_eq_self_iff _ hk, Function.Involutive.eq_iff conjugate_conjugate,
+    TauCeti.Nat.Partition.conjugate_ones]
 
 /-- **The gap above the regular Jordan type.** Away from the one-row partition, for every positive
 exponent `k`, the sum of the `k`-th powers of the parts of the conjugate partition satisfies
@@ -187,7 +197,7 @@ theorem add_two_pow_le_sum_pow_conjugate_parts_add_two {k : ℕ} (hk : k ≠ 0)
     (h : μ ≠ indiscrete n) :
     n + 2 ^ k ≤ (μ.conjugate.parts.map (· ^ k)).sum + 2 :=
   add_two_pow_le_sum_pow_parts_add_two μ.conjugate hk fun hc =>
-    h (conjugate_injective (hc.trans (TauCeti.Nat.Partition.conjugate_indiscrete n).symm))
+    h (by rw [← conjugate_conjugate μ, hc, TauCeti.Nat.Partition.conjugate_ones])
 
 /-- **The subregular Jordan type.** For every exponent `k ≠ 1`, the sum of the `k`-th powers of
 the parts of the conjugate partition satisfies `∑ⱼ (μ'ⱼ)ᵏ + 2 = n + 2 ^ k` exactly for the

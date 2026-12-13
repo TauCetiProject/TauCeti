@@ -177,8 +177,9 @@ theorem finrank_range_ad_sl_add_card_add_two_le
   omega
 
 /-- **The subregular nilpotent orbit in `sl n`.** When the size of the matrices is nonzero in
-`K`, the tangent space `[sl n K, x]` of a nilpotent `x` has dimension `n² - n - 2`, two less than
-in the regular case, exactly when the Jordan partition of `x` is `(n - 1, 1)`. -/
+`K`, the tangent space `[sl n K, x]` of a nilpotent `x` has dimension two less than in the regular
+case exactly when the Jordan partition of `x` is `(n - 1, 1)`. Neither condition holds for
+`n < 2`. -/
 theorem finrank_range_ad_sl_add_card_add_two_eq_iff (hn : (Fintype.card n : K) ≠ 0)
     (x : SpecialLinear.sl n K) (hx : IsNilpotent (toLinAlgEquiv' (x : Matrix n n K))) :
     finrank K (LinearMap.range (ad K (SpecialLinear.sl n K) x)) + Fintype.card n + 2 =

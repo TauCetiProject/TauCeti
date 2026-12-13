@@ -193,10 +193,6 @@ theorem conjugate_eq_self_iff {n : ℕ} {μ : n.Partition} :
   rw [← YoungDiagram.ofPartition_conjugate]
   exact YoungDiagram.ofPartition_injective.eq_iff.symm
 
-/-- Conjugation of partitions is injective. -/
-theorem conjugate_injective {n : ℕ} : Function.Injective (conjugate (n := n)) :=
-  Function.Involutive.injective conjugate_conjugate
-
 /-- The parts of the conjugate partition are the row lengths of the transposed diagram. -/
 @[simp]
 theorem conjugate_parts {n : ℕ} (μ : n.Partition) :
@@ -393,6 +389,7 @@ theorem _root_.Nat.Partition.conjugate_parts_eq_cons_two_replicate_one_iff {n : 
   | m + 2 =>
     rw [Nat.add_sub_cancel, Nat.add_sub_cancel (m + 1) 1, ← singletonSecondRow_parts,
       ← conjugate_parts_singletonSecondRow, ← _root_.Nat.Partition.ext_iff,
-      ← _root_.Nat.Partition.ext_iff, _root_.Nat.Partition.conjugate_injective.eq_iff]
+      ← _root_.Nat.Partition.ext_iff,
+      (Function.Involutive.injective _root_.Nat.Partition.conjugate_conjugate).eq_iff]
 
 end TauCeti.Nat.Partition

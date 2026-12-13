@@ -172,8 +172,9 @@ theorem topologicalKrullDim_range_projectiveOrbitMap_add_add_two_le
   omega
 
 /-- **The subregular nilpotent orbit in `GLₙ`.** Over an algebraically closed field of
-characteristic zero, the adjoint orbit of a nilpotent matrix has dimension `n² - n - 2`, two less
-than the regular orbit, exactly when its Jordan partition is `(n - 1, 1)`. -/
+characteristic zero, the adjoint orbit of a nilpotent matrix has dimension two less than the
+regular orbit exactly when its Jordan partition is `(n - 1, 1)`. Neither condition holds for
+`n < 2`. -/
 theorem topologicalKrullDim_range_projectiveOrbitMap_add_add_two_eq_iff
     (x : Module.Dual k (Bialgebra.CotangentSpace k (coordinateHopfAlgebra k n)))
     (hx : IsNilpotent (toLinAlgEquiv' (cotangentDualMatrixEquiv x))) :
