@@ -211,6 +211,11 @@ theorem smul_sub_mul_weylSimple_smul (v : R.weylGroup hA) (i : I) (lam : Dual K 
     v • lam - (v * R.weylSimple hA i) • lam = lam (R.coroot i) • (v • R.root i) := by
   simp [mul_smul, Subgroup.smul_def, coe_weylSimple, simpleReflection_apply]
 
+/-- The simple reflection `sᵢ` sends `αᵢ` to `-αᵢ`. -/
+@[simp]
+theorem weylSimple_smul_root_self (i : I) : R.weylSimple hA i • R.root i = -R.root i := by
+  rw [Subgroup.smul_def, coe_weylSimple, LinearEquiv.smul_def, simpleReflection_root_self]
+
 @[simp]
 theorem weylSimple_mul_self (i : I) :
     R.weylSimple hA i * R.weylSimple hA i = 1 :=
