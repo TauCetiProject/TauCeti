@@ -266,6 +266,16 @@ theorem tensorObjSingleObjOpIso_hom_tmul (P : ModuleCat.{v} Aᵐᵒᵖᵐᵒᵖ)
   erw [ModCat.tensorObjSwapIso_inv_tmul, tensorObjSingleObjIso_hom_tmul]
   exact BalancedTensorProduct.reverseEquiv_tmul ℤ A (restrictScalars_opOp_smul A P) m p
 
+/-- The inverse comparison sends a balanced pure tensor to the coend pure tensor at the
+unique object. -/
+@[simp↓]
+theorem tensorObjSingleObjOpIso_inv_tmul (P : ModuleCat.{v} Aᵐᵒᵖᵐᵒᵖ) (M : ModuleCat.{v} Aᵐᵒᵖ)
+    (p : P) (m : M) :
+    (tensorObjSingleObjOpIso A P M).inv (BalancedTensorProduct.tmul ℤ Aᵐᵒᵖ p m) =
+      ModCat.tmul (Opposite.op (SingleObj.star Aᵐᵒᵖ)) p m := by
+  rw [← tensorObjSingleObjOpIso_hom_tmul A P M (Opposite.op (SingleObj.star Aᵐᵒᵖ)) p m]
+  exact Iso.hom_inv_id_apply _ _
+
 /-- Comparing the tensor products commutes with applying module maps in both factors. -/
 theorem tensorObjSingleObjOpIso_naturality {P P' : ModuleCat.{v} Aᵐᵒᵖᵐᵒᵖ}
     {M M' : ModuleCat.{v} Aᵐᵒᵖ} (f : P ⟶ P') (g : M ⟶ M') :
