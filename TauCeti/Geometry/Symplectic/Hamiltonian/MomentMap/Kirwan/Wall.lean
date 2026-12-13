@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.BalancedProduct
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.CrossSection
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Subgroup
 
 /-!

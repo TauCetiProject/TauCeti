@@ -65,9 +65,10 @@ cross-section along the sum `⨆ i ∈ s, P_i` of the root planes of the roots `
 element of `G_p` (`TauCeti.IsRootPlaneDecomposition.inv_mul_mem_stabilizer_of_smul_eq_smul`). That
 sum of root planes is `𝔪_p` (`TauCeti.IsRootPlaneDecomposition.range_ad_eq_biSup`), so these
 fibres lie in `Y_p` (`mem_kirillovOpens_range_ad_and_apply_mem_dualAnnihilator_of_apply_eq`, in the
-namespace `TauCeti.SmoothTwoForm.IsMomentMap`); the resulting identification of
-`G ×_{G_p} Y_p` with the part of `M` over the open star of `p` is in
-`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Wall`.
+namespace `TauCeti.SmoothTwoForm.IsMomentMap`). The resulting identification of
+`G ×_{G_p} Y_p⁺` with the part of `M` over the open star of `p`, where `Y_p⁺` is the set of points
+of `Y_p` that some `k ∈ G_p` carries over the part of the closed chamber in the open star of `p`,
+is in `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Wall`.
 
 ## Main definitions
 
