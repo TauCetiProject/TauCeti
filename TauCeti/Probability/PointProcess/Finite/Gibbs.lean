@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.PointProcess.Finite.Papangelou
 public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 public import TauCeti.Probability.PointProcess.Gibbs.LocalEnergy
 import TauCeti.Probability.PointProcess.Finite.Normalisability
@@ -170,14 +171,22 @@ theorem gibbsWeight_eq_zero_iff {β : ℝ} {H : Finset S → WithTop ℝ} {x : F
   rw [← NNReal.coe_eq_zero, coe_gibbsWeight, boltzmann_eq_zero_iff, and_comm]
 
 omit [MeasurableSpace S] in
-/-- For a hereditary energy, removing a point preserves nonzero Boltzmann weight. -/
-theorem IsHereditaryEnergy.gibbsWeight_erase_ne_zero [DecidableEq S]
-    {H : Finset S → WithTop ℝ} (hH : IsHereditaryEnergy H) {β : ℝ} {x : Finset S}
-    (hx : gibbsWeight β H x ≠ 0) (ξ : S) : gibbsWeight β H (x.erase ξ) ≠ 0 := by
-  intro hzero
-  obtain ⟨herase, hβ⟩ := gibbsWeight_eq_zero_iff.mp hzero
-  have hfinite : H x ≠ ⊤ := fun htop ↦ hx (gibbsWeight_of_eq_top htop hβ)
-  exact isHereditaryEnergy_iff.mp hH x ξ hfinite herase
+/-- The Boltzmann weight of a hereditary energy is hereditary at every inverse temperature. -/
+theorem IsHereditaryEnergy.isHereditary_gibbsWeight {H : Finset S → WithTop ℝ}
+    (hH : IsHereditaryEnergy H) (β : ℝ) : IsHereditary (gibbsWeight β H) := by
+  classical
+  apply isHereditary_def.mpr
+  intro x y hyx hx hzero
+  obtain ⟨hy, hβ⟩ := gibbsWeight_eq_zero_iff.mp hzero
+  suffices H y ≠ ⊤ from this hy
+  rw [← Finset.sdiff_sdiff_eq_self hyx]
+  induction x \ y using Finset.induction_on with
+  | empty =>
+    rw [Finset.sdiff_empty]
+    exact fun htop ↦ hx (gibbsWeight_of_eq_top htop hβ)
+  | insert ξ s _ ih =>
+    rw [Finset.sdiff_insert]
+    exact isHereditaryEnergy_iff.mp hH _ ξ ih
 
 omit [MeasurableSpace S] in
 /-- The weight of a finite energy value `a` is `e^{-β a}`. -/
