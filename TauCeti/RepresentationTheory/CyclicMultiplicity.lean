@@ -63,7 +63,7 @@ theorem finrank_linearMap_quotSpanSingleton_le (V : Type*) [AddCommGroup V] [Mod
   exact (univ.prod_sq_le_prod_tsub_sq_add (fun i ↦ k i + 1) α).trans
     (Nat.add_le_add_right h _)
 
-/-- A single rank estimate on a translated orthant controls the entire family of
+/-- Rank estimates for every weight `k ≥ α` control the entire family of
 cyclic multiplicities by the proper-face coefficients `2 α i` at the facets
 omitting `i`. The bound can be taken over any linearly ordered commutative ring. -/
 theorem isProperFaceBound_finrank_linearMap_quotSpanSingleton
@@ -80,9 +80,9 @@ theorem isProperFaceBound_finrank_linearMap_quotSpanSingleton
   rw [abs_of_nonneg (Nat.cast_nonneg _), properFaceSum_sum]
   refine (Nat.mono_cast
     (finrank_linearMap_quotSpanSingleton_le K (V k) δ k α (hdim k) (hrank k))).trans_eq ?_
-  rw [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_sum, mul_sum]
+  push_cast [mul_sum]
   refine sum_congr rfl fun i _ ↦ ?_
   rw [properFaceSum_single, ite_eq_right (erase_ne_self.mpr (mem_univ i))]
-  simp [Nat.cast_prod, mul_assoc]
+  simp [mul_assoc]
 
 end TauCeti

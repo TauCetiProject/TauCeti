@@ -21,6 +21,8 @@ import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
   `f : M →ₗ[R] N` into a finite-rank module `N` (`Module.rank R N < Cardinal.aleph0`) whose range
   has full rank (`Module.rank R (LinearMap.range f) = Module.rank R N`) has torsion cokernel, i.e.,
   every `n : N` has a nonzero `R`-multiple in `LinearMap.range f`.
+* `LinearMap.finrank_range_lcomp`: if `f` has finite-dimensional range, the range of
+  precomposition `lcomp K U f` has dimension `finrank K (range f) * finrank K U`.
 -/
 
 public section

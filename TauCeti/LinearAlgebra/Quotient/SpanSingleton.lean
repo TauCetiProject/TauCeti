@@ -19,10 +19,14 @@ Followed by the projection `A ⧸ A (f * g) → A ⧸ A g`, it gives an exact se
 `A ⧸ A f → A ⧸ A (f * g) → A ⧸ A g → 0`. Finiteness properties of cyclic modules `A ⧸ A f`
 therefore pass to products.
 
+Evaluation at the class of one identifies `(A ⧸ A δ) →ₗ[A] V` with the kernel of the action
+of `δ` on `V`.
+
 ## Main definitions
 
 * `Submodule.quotSpanSingletonMulRight`: the map `A ⧸ A f → A ⧸ A (f * g)` induced by right
   multiplication by `g`.
+* `Submodule.quotSpanSingletonLinearMapEquivKer`: the evaluation equivalence for `A ⧸ A δ`.
 
 ## Main results
 
@@ -84,8 +88,7 @@ auxiliary scalars `K`. -/
 def quotSpanSingletonLinearMapEquivKer (δ : A) :
     ((A ⧸ span A {δ}) →ₗ[A] V) ≃ₗ[K] LinearMap.ker (DistribSMul.toLinearMap K V δ) where
   toFun f := ⟨f (Quotient.mk 1), by
-    rw [LinearMap.mem_ker, DistribSMul.toLinearMap_apply, ← map_smul, ← Quotient.mk_smul,
-      smul_eq_mul, mul_one, (Quotient.mk_eq_zero _).2 (mem_span_singleton_self δ), map_zero]⟩
+    simp [← map_smul, ← Quotient.mk_smul, (Quotient.mk_eq_zero _).2 (mem_span_singleton_self δ)]⟩
   invFun v := (span A {δ}).liftQ (LinearMap.toSpanSingleton A V v.val) (by
     rw [span_singleton_le_iff_mem, LinearMap.mem_ker, LinearMap.toSpanSingleton_apply]
     exact v.property)
