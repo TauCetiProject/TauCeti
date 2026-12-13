@@ -86,6 +86,44 @@ public section
 
 namespace TauCeti
 
+/-- **Integer lifts of homogeneous multilinear families.** Let `φ : G → ℤ` and `ψ : S → ℤ` be an
+integer lift, with `φ(l) = 1` and `ψ(g · s) = ψ(s) - φ(g)`, and let `c` be a degree with
+`φ(c) = 0`. A multilinear map `F` of `n` algebra inputs into the linear maps `M → M'` which sends
+inputs of degrees `g₁, …, gₙ` and `s` to the degree `(g₁ ⋯ gₙ)⁻¹ · l^m · c⁻¹ · s` raises the lifted
+degree by `-m`. The operations of type `A` modules have `c = 1` and `m = n - 1`, the components of
+homogeneous morphisms `m = n`, and those of homogeneous homotopies `m = n + 1`. -/
+private theorem apply_mem_coarsenGrading {R A M M' : Type*} [CommRing R] [AddCommGroup A]
+    [Module R A] [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] {G : Type*}
+    [Group G] {S : Type*} [MulAction G S] {Ag : G → Submodule R A} {Mg : S → Submodule R M}
+    {Mg' : S → Submodule R M'} {l c : G} (φ : G →* Multiplicative ℤ) (ψ : S → ℤ)
+    (hl : φ l = Multiplicative.ofAdd 1) (hψ : ∀ (g : G) (s : S), ψ (g • s) = ψ s - (φ g).toAdd)
+    (hc : φ c = 1) {n : ℕ} (F : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) (M →ₗ[R] M'))
+    (m : ℤ)
+    (hF : ∀ (g : Fin n → G) (a : Fin n → A) (s : S) (x : M), (∀ i, a i ∈ Ag (g i)) →
+      x ∈ Mg s → F a x ∈ Mg' ((List.ofFn g).prod⁻¹ • l ^ m • c⁻¹ • s))
+    {e : Fin n → ℤ} {a : Fin n → A} {p : ℤ} {x : M}
+    (ha : ∀ i, a i ∈ coarsenGrading Ag (fun g ↦ (φ g).toAdd) (e i))
+    (hx : x ∈ coarsenGrading Mg ψ p) :
+    F a x ∈ coarsenGrading Mg' ψ (p + ∑ i, e i - m) := by
+  -- The module input: reduce to a homogeneous element `y` of a degree `s` over `p`.
+  have hle : coarsenGrading Mg ψ p ≤ (coarsenGrading Mg' ψ (p + ∑ i, e i - m)).comap
+      ((LinearMap.applyₗ (R := R)).flip (F a)) := by
+    refine coarsenGrading_le_iff.2 fun s hs y hy ↦ ?_
+    rw [Submodule.mem_comap, LinearMap.flip_apply, LinearMap.applyₗ_apply_apply]
+    -- The algebra inputs lie in the coarsened pieces; by multilinearity it suffices to treat
+    -- homogeneous inputs `b i ∈ Ag (g i)`.
+    refine ((LinearMap.applyₗ (R := R) y).compMultilinearMap
+      F).map_mem_of_mem_coarsenGrading ha fun g b hg hbg ↦ ?_
+    rw [LinearMap.compMultilinearMap_apply, LinearMap.applyₗ_apply_apply]
+    -- The lift of the degree `(g₁ ⋯ gₙ)⁻¹ · l^m · c⁻¹ · s` is `ψ(s) + φ(g₁) + ⋯ + φ(gₙ) - m`.
+    have hdeg : ψ ((List.ofFn g).prod⁻¹ • l ^ m • c⁻¹ • s) = p + ∑ i, e i - m := by
+      rw [hψ, hψ, hψ, ← hs, ← Finset.sum_congr rfl fun i _ ↦ hg i]
+      simp [hl, hc, map_list_prod, List.prod_ofFn, toAdd_prod]
+      ring
+    exact hdeg ▸ le_coarsenGrading Mg' ψ _ (hF g b s y hbg hy)
+  have hx' := hle hx
+  rwa [Submodule.mem_comap, LinearMap.flip_apply, LinearMap.applyₗ_apply_apply] at hx'
+
 namespace UngradedAInfinityRightModule
 
 variable {R A M : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M] [Module R M]
@@ -93,16 +131,6 @@ variable {R A M : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M] [M
   {Mg : S → Submodule R M} {d : A →ₗ[R] A} {l : G} {Mm : UngradedAInfinityRightModule d M}
 
 namespace IsGraded
-
-/-- The lift of the degree `(g₁ ⋯ gₙ)⁻¹ · l^{n-1} · s` of `m_{n+1}(m, a₁, …, aₙ)` is
-`ψ(s) + φ(g₁) + ⋯ + φ(gₙ) + 1 - n`. -/
-private theorem lift_smul_smul (φ : G →* Multiplicative ℤ) (ψ : S → ℤ)
-    (hl : φ l = Multiplicative.ofAdd 1) (hψ : ∀ (g : G) (s : S), ψ (g • s) = ψ s - (φ g).toAdd)
-    {n : ℕ} (g : Fin n → G) (s : S) :
-    ψ ((List.ofFn g).prod⁻¹ • l ^ ((n : ℤ) - 1) • s) = ψ s + ∑ i, (φ (g i)).toAdd + (1 - n) := by
-  rw [hψ, hψ]
-  simp [hl, map_list_prod, List.prod_ofFn, toAdd_prod]
-  ring
 
 /-- **A graded type `A` module is integer graded by an integer lift of its grading.** Let `φ` be
 a homomorphism `G → ℤ` with `φ(l) = 1` and `ψ : S → ℤ` a map with `ψ(g · s) = ψ(s) - φ(g)`. Then
@@ -115,21 +143,10 @@ theorem isIntGraded_coarsenGrading (hMm : Mm.IsGraded Ag Mg l) (φ : G →* Mult
     Mm.IsIntGraded (coarsenGrading Ag fun g ↦ (φ g).toAdd) (coarsenGrading Mg ψ) := by
   rw [isIntGraded_iff]
   intro n e a p x ha hx
-  -- The module input: reduce to a homogeneous element `y` of a degree `s` over `p`.
-  have hle : coarsenGrading Mg ψ p ≤ (coarsenGrading Mg ψ (p + ∑ i, e i + (1 - n))).comap
-      ((LinearMap.applyₗ (R := R)).flip (Mm.act n a)) := by
-    refine coarsenGrading_le_iff.2 fun s hs y hy ↦ ?_
-    rw [Submodule.mem_comap, LinearMap.flip_apply, LinearMap.applyₗ_apply_apply]
-    -- The algebra inputs lie in the coarsened pieces; by multilinearity it suffices to treat
-    -- homogeneous inputs `b i ∈ Ag (g i)`.
-    refine ((LinearMap.applyₗ (R := R) y).compMultilinearMap
-      (Mm.act n)).map_mem_of_mem_coarsenGrading ha fun g b hg hbg ↦ ?_
-    rw [LinearMap.compMultilinearMap_apply, LinearMap.applyₗ_apply_apply]
-    have hdeg := lift_smul_smul φ ψ hl hψ g s
-    rw [hs, Finset.sum_congr rfl fun i _ ↦ hg i] at hdeg
-    exact hdeg ▸ le_coarsenGrading Mg ψ _ (hMm.act_mem hbg hy)
-  have hx' := hle hx
-  rwa [Submodule.mem_comap, LinearMap.flip_apply, LinearMap.applyₗ_apply_apply] at hx'
+  convert apply_mem_coarsenGrading φ ψ hl hψ (map_one φ) (Mm.act n) ((n : ℤ) - 1)
+    (fun g b s y hb hy ↦ by simpa only [inv_one, one_smul] using hMm.act_mem hb hy) ha hx
+    using 2
+  ring
 
 variable [CharP R 2] [DecidableEq S] {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜]
   [DirectSum.Decomposition 𝒜]
@@ -189,17 +206,6 @@ variable {R A M M' : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M]
   {l c : G} {Mm : UngradedAInfinityRightModule d M} {Mm' : UngradedAInfinityRightModule d M'}
   {f : UngradedAInfinityRightModuleHom Mm Mm'}
 
-/-- The lift of the degree `(g₁ ⋯ gₙ)⁻¹ · l^m · c⁻¹ · s` is `ψ(s) + φ(g₁) + ⋯ + φ(gₙ) - m` when
-`φ(c) = 0`. The components of homogeneous morphisms have `m = n` and those of homogeneous
-homotopies `m = n + 1`. -/
-private theorem lift_smul_pow_smul_inv_smul (φ : G →* Multiplicative ℤ) (ψ : S → ℤ)
-    (hl : φ l = Multiplicative.ofAdd 1) (hψ : ∀ (g : G) (s : S), ψ (g • s) = ψ s - (φ g).toAdd)
-    (hc : φ c = 1) {n : ℕ} (g : Fin n → G) (m : ℕ) (s : S) :
-    ψ ((List.ofFn g).prod⁻¹ • l ^ m • c⁻¹ • s) = ψ s + ∑ i, (φ (g i)).toAdd - m := by
-  rw [hψ, hψ, hψ]
-  simp [hl, hc, map_list_prod, List.prod_ofFn, toAdd_prod]
-  ring
-
 namespace IsHomogeneous
 
 /-- **A homogeneous morphism of graded type `A` modules is integer graded by an integer lift.** Let
@@ -211,24 +217,9 @@ theorem isIntGraded_coarsenGrading (hf : f.IsHomogeneous Ag Mg Mg' l c)
     (φ : G →* Multiplicative ℤ) (ψ : S → ℤ) (hl : φ l = Multiplicative.ofAdd 1)
     (hψ : ∀ (g : G) (s : S), ψ (g • s) = ψ s - (φ g).toAdd) (hc : φ c = 1) :
     f.IsIntGraded (coarsenGrading Ag fun g ↦ (φ g).toAdd) (coarsenGrading Mg ψ)
-      (coarsenGrading Mg' ψ) := by
-  rw [isIntGraded_iff]
-  intro n e a p x ha hx
-  -- The module input: reduce to a homogeneous element `y` of a degree `s` over `p`.
-  have hle : coarsenGrading Mg ψ p ≤ (coarsenGrading Mg' ψ (p + ∑ i, e i - n)).comap
-      ((LinearMap.applyₗ (R := R)).flip (f.map n a)) := by
-    refine coarsenGrading_le_iff.2 fun s hs y hy ↦ ?_
-    rw [Submodule.mem_comap, LinearMap.flip_apply, LinearMap.applyₗ_apply_apply]
-    -- The algebra inputs lie in the coarsened pieces; by multilinearity it suffices to treat
-    -- homogeneous inputs `b i ∈ Ag (g i)`.
-    refine ((LinearMap.applyₗ (R := R) y).compMultilinearMap
-      (f.map n)).map_mem_of_mem_coarsenGrading ha fun g b hg hbg ↦ ?_
-    rw [LinearMap.compMultilinearMap_apply, LinearMap.applyₗ_apply_apply]
-    have hdeg := lift_smul_pow_smul_inv_smul φ ψ hl hψ hc g n s
-    rw [hs, Finset.sum_congr rfl fun i _ ↦ hg i] at hdeg
-    exact hdeg ▸ le_coarsenGrading Mg' ψ _ (hf.map_mem hbg hy)
-  have hx' := hle hx
-  rwa [Submodule.mem_comap, LinearMap.flip_apply, LinearMap.applyₗ_apply_apply] at hx'
+      (coarsenGrading Mg' ψ) := isIntGraded_iff.2 fun n _ _ _ _ ha hx ↦
+  apply_mem_coarsenGrading φ ψ hl hψ hc (f.map n) n
+    (fun _ _ _ _ hb hy ↦ by simpa only [zpow_natCast] using hf.map_mem hb hy) ha hx
 
 variable [CharP R 2] [DecidableEq S] {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜]
   [DirectSum.Decomposition 𝒜]
@@ -283,23 +274,10 @@ theorem isIntGraded_coarsenGrading (hH : H.IsHomogeneous Ag Mg Mg' l c)
     (φ : G →* Multiplicative ℤ) (ψ : S → ℤ) (hl : φ l = Multiplicative.ofAdd 1)
     (hψ : ∀ (g : G) (s : S), ψ (g • s) = ψ s - (φ g).toAdd) (hc : φ c = 1) :
     H.IsIntGraded (coarsenGrading Ag fun g ↦ (φ g).toAdd) (coarsenGrading Mg ψ)
-      (coarsenGrading Mg' ψ) := by
-  rw [Homotopy.isIntGraded_iff]
-  intro n e a p x ha hx
-  -- The module input: reduce to a homogeneous element `y` of a degree `s` over `p`.
-  have hle : coarsenGrading Mg ψ p ≤ (coarsenGrading Mg' ψ (p + ∑ i, e i - n - 1)).comap
-      ((LinearMap.applyₗ (R := R)).flip (H.map n a)) := by
-    refine coarsenGrading_le_iff.2 fun s hs y hy ↦ ?_
-    rw [Submodule.mem_comap, LinearMap.flip_apply, LinearMap.applyₗ_apply_apply]
-    -- By multilinearity it suffices to treat homogeneous inputs `b i ∈ Ag (g i)`.
-    refine ((LinearMap.applyₗ (R := R) y).compMultilinearMap
-      (H.map n)).map_mem_of_mem_coarsenGrading ha fun g b hg hbg ↦ ?_
-    rw [LinearMap.compMultilinearMap_apply, LinearMap.applyₗ_apply_apply]
-    have hdeg := lift_smul_pow_smul_inv_smul φ ψ hl hψ hc g (n + 1) s
-    rw [hs, Finset.sum_congr rfl fun i _ ↦ hg i, Nat.cast_add, Nat.cast_one, ← sub_sub] at hdeg
-    exact hdeg ▸ le_coarsenGrading Mg' ψ _ (hH.map_mem hbg hy)
-  have hx' := hle hx
-  rwa [Submodule.mem_comap, LinearMap.flip_apply, LinearMap.applyₗ_apply_apply] at hx'
+      (coarsenGrading Mg' ψ) := Homotopy.isIntGraded_iff.2 fun n _ _ _ _ ha hx ↦ by
+  simpa only [Nat.cast_add, Nat.cast_one, sub_add_eq_sub_sub] using
+    apply_mem_coarsenGrading φ ψ hl hψ hc (H.map n) ((n + 1 : ℕ) : ℤ)
+      (fun _ _ _ _ hb hy ↦ by simpa only [zpow_natCast] using hH.map_mem hb hy) ha hx
 
 variable [CharP R 2] [DecidableEq S] {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜]
   [DirectSum.Decomposition 𝒜]

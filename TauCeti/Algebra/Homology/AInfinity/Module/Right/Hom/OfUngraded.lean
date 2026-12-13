@@ -157,21 +157,6 @@ theorem isIntGraded_id [CharP R 2] : (id Mm).IsIntGraded 𝒜 ℳ ℳ := by
     rw [id_map_add_one]
     exact zero_mem _
 
-/-- A sum over `Fin n` splits into the sums over its first `k` and its last `n - k` indices. -/
-private theorem sum_fin_eq_add {n : ℕ} (e : Fin n → ℤ) {k : ℕ} (hk : k ≤ n) :
-    ∑ i, e i = ∑ i : Fin k, e ⟨i, by omega⟩ + ∑ i : Fin (n - k), e ⟨k + i, by omega⟩ := by
-  let e' : ℕ → ℤ := fun i ↦ if h : i < n then e ⟨i, h⟩ else 0
-  have h0 : ∑ i, e i = ∑ i ∈ Finset.range n, e' i := by
-    rw [← Fin.sum_univ_eq_sum_range]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [e']
-  have h1 : ∑ i : Fin k, e ⟨i, by omega⟩ = ∑ i ∈ Finset.range k, e' i := by
-    rw [← Fin.sum_univ_eq_sum_range]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [e', show (i : ℕ) < n by omega]
-  have h2 : ∑ i : Fin (n - k), e ⟨k + i, by omega⟩ = ∑ i ∈ Finset.range (n - k), e' (k + i) := by
-    rw [← Fin.sum_univ_eq_sum_range (fun i ↦ e' (k + i))]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [e', show k + (i : ℕ) < n by omega]
-  rw [h0, h1, h2, ← Finset.sum_range_add, Nat.add_sub_cancel' hk]
-
 /-- The composite of integer graded morphisms is integer graded: the component `(g ∘ f)_{n+1}` is a
 sum of terms `g_{j+1}(f_{i+1}(x, a₁, …, aᵢ), aᵢ₊₁, …, aₙ)` of degree
 `(p + e₁ + ⋯ + eᵢ - i) + eᵢ₊₁ + ⋯ + eₙ - j`. -/
@@ -184,8 +169,12 @@ theorem IsIntGraded.comp [CharP R 2] (hg : g.IsIntGraded 𝒜 ℳ' ℳ'') (hf : 
     (fun i ↦ ha _) (hf.map_mem (e := fun i : Fin k ↦ e ⟨i, by have := i.isLt; omega⟩)
       (fun i ↦ ha _) hx)
   have hk : (k : ℕ) ≤ n := Nat.le_of_lt_succ k.isLt
+  -- Split the degrees into those of the first `k` inputs and those of the last `n - k`.
+  have hs : ∑ i, e i = ∑ i : Fin k, e ⟨i, by omega⟩ + ∑ i : Fin (n - k), e ⟨k + i, by omega⟩ := by
+    rw [← Fin.sum_congr' e (Nat.add_sub_cancel' hk), Fin.sum_univ_add]
+    rfl
   convert h using 2
-  rw [sum_fin_eq_add e hk]
+  rw [hs]
   push_cast [Nat.cast_sub hk]
   ring
 
@@ -466,6 +455,7 @@ theorem toGradedHomotopy_symm (H : Homotopy f g) (hH : H.IsIntGraded 𝒜 G.piec
     neg_eq_self_of_charTwo R]
 
 /-- **The construction preserves concatenation of homotopies.** -/
+@[simp]
 theorem toGradedHomotopy_trans {k : UngradedAInfinityRightModuleHom Mm Mm'}
     (hk : k.IsIntGraded 𝒜 G.piece G'.piece) (H : Homotopy f g) (H' : Homotopy g k)
     (hH : H.IsIntGraded 𝒜 G.piece G'.piece) (hH' : H'.IsIntGraded 𝒜 G.piece G'.piece) :
