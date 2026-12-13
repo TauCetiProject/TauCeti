@@ -25,7 +25,7 @@ by `g₁` and by `g₂`.
 
 ## Attribution
 
-This identity is used to port `New.weilMultiplier_fromBlocks` and `New.Space.omega_boxProd` from
+This identity is used to port `New.Space.omega_boxProd` from
 `src/Lib/Weil/Construction/ProductsAndTransport.lean` of the community Riemann Hypothesis
 repository (https://github.com/leanprover-community/riemann-hypothesis, revision bc0e48a9c6,
 Apache 2.0), which descends from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0,
