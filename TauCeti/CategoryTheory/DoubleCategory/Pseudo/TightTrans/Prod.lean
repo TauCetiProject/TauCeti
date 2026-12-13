@@ -22,8 +22,8 @@ laws, yielding an isomorphism of categories
 ## References
 
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
-  **20** (2008), no. 18, 650–738 ([arXiv:0706.1286](https://arxiv.org/abs/0706.1286)),
-  Definition 6.15 and Proposition 6.17.
+  **20** (2008), no. 18, 650–738; [arXiv:0706.1286v2](https://arxiv.org/abs/0706.1286v2),
+  Definition 6.15 and Proposition 6.17 (arXiv numbering).
 * M. Grandis and R. Paré, *Limits in double categories*, Cahiers de Topologie et Géométrie
   Différentielle Catégoriques **40** (1999), no. 3, 162–220, §1.
 -/
