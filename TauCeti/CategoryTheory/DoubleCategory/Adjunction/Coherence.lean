@@ -208,29 +208,6 @@ theorem rebracketHorizontalIso_trans {a b : FreeBicategory B} {f f' f'' : a ⟶ 
     horizontalEvaluation_rebracketHorizontalIso, horizontalEvaluation_rebracketHorizontalIso]
   exact congrArg Iso.hom (Prefunctor.rebracketIso_trans (Prefunctor.id B) hf hf')
 
-/-- Evaluating the horizontal paste of two singleton horizontal globular cells computes to
-horizontal composition of their evaluated 2-cells in `B`. -/
-private theorem horizontalEvaluation_hCompHom_toPath {a b c : B}
-    {f f' : a ⟶ b} {g g' : b ⟶ c}
-    (σ : (⟨f.toPath⟩ : (leftAdjointDoubleCategory B).HorizontalGlobular a b) ⟶ ⟨f'.toPath⟩)
-    (τ : (⟨g.toPath⟩ : (leftAdjointDoubleCategory B).HorizontalGlobular b c) ⟶ ⟨g'.toPath⟩) :
-    (horizontalEvaluation B a c).map ((leftAdjointDoubleCategory B).hCompHom σ τ) =
-      (horizontalEvaluation B a b).map σ ▷ g ≫ f' ◁ (horizontalEvaluation B b c).map τ := by
-  have h := (horizontalPathEvaluation B).map_hCompHom σ τ
-  have he : Path.evalComp f.toPath g.toPath = Iso.refl (f ≫ g) :=
-    (Path.evalComp_toPath f.toPath g).trans (Path.evalCons_cons Path.nil f g)
-  have he' : Path.evalComp f'.toPath g'.toPath = Iso.refl (f' ≫ g') :=
-    (Path.evalComp_toPath f'.toPath g').trans (Path.evalCons_cons Path.nil f' g')
-  dsimp only [horizontalPathEvaluation] at h
-  rw [he, he', Iso.refl_hom, Iso.refl_inv] at h
-  -- Unfold `horizontalEvaluation.obj` so `Category.id_comp` / `comp_id` match `f` and `g'`.
-  change _ = 𝟙 (f ≫ g) ≫
-    (horizontalEvaluation B a b).map σ ▷ g ≫ f' ◁ (horizontalEvaluation B b c).map τ ≫
-      𝟙 (f' ≫ g') at h
-  -- `horizontalEvaluation.obj` is reducible only at default transparency.
-  erw [Category.id_comp, Category.comp_id] at h
-  exact h
-
 /-- Rebracketing adjacent formal composites is the horizontal paste of their comparisons,
 conjugated by the binary horizontal representation isomorphisms. -/
 theorem rebracketHorizontalIso_comp {a b c : FreeBicategory B}
