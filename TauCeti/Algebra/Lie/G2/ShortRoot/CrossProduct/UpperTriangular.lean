@@ -16,14 +16,16 @@ and `i` is the output. Upper-triangular matrices preserve the associated filtrat
 Their diagonal parts therefore preserve the cross product whenever the matrices do.
 
 This gives the diagonal equations needed to separate an upper-triangular carrier point
-into its weight-torus and upper-unitriangular factors. The statement does not require
-invertibility, a field, or a characteristic restriction.
+into its weight-torus and upper-unitriangular factors. This statement about diagonal parts does
+not require invertibility, a field, or a characteristic restriction.
 
-Conversely, a matrix preserving the cross product is upper triangular as soon as its first two
-columns are: the weight basis vectors `e₀`, `e₁`, `e₂` span the kernel of the cross product with
-`e₀`, and the products `e₀ × e₃`, `e₀ × e₄`, `e₀ × e₅` are multiples of `e₀`, `e₁`, `e₂`. This
-identifies the upper-triangular automorphisms with the stabilizer of the flag formed by the line
-of `e₀` and the plane of `e₀` and `e₁`.
+The converse criterion does need a hypothesis on `2`. When `2` is regular in `R`, a matrix
+preserving the cross product is upper triangular as soon as its first column is a regular
+multiple of `e₀` and its second column lies in the span of `e₀` and `e₁`: the weight basis vectors
+`e₀`, `e₁`, `e₂` then span the kernel of the cross product with `e₀`, and the products `e₀ × e₃`,
+`e₀ × e₄`, `e₀ × e₅` are multiples of `e₀`, `e₁`, `e₂`. In other words, when `2` is regular, a
+matrix preserving the cross product that stabilizes the flag formed by the line of `e₀` and the
+plane of `e₀` and `e₁`, and whose entry at `(0, 0)` is regular, is upper triangular.
 
 The cross-product table and normalization are those of
 `TauCeti.Algebra.Lie.G2.ShortRoot.CrossProduct.Basic`.
@@ -32,9 +34,9 @@ The cross-product table and normalization are those of
 
 * `TauCeti.G2ShortRoot.preservesG2Cross_diagonal_of_isUpperTriangular`: the diagonal part of an
   upper-triangular matrix preserving the cross product preserves it.
-* `Matrix.PreservesG2Cross.isUpperTriangular_of_apply_zero_eq_zero`: a matrix preserving the
-  cross product whose first column is a regular multiple of `e₀` and whose second column lies in
-  the span of `e₀` and `e₁` is upper triangular.
+* `Matrix.PreservesG2Cross.isUpperTriangular_of_apply_zero_eq_zero`: when `2` is regular, a
+  matrix preserving the cross product whose first column is a regular multiple of `e₀` and whose
+  second column lies in the span of `e₀` and `e₁` is upper triangular.
 -/
 
 public section
@@ -127,8 +129,9 @@ private theorem cross_zero_entry {g : Matrix (Fin 7) (Fin 7) R} (h : PreservesG2
   have h' := congrFun (congrFun ((preservesG2Cross_def g).mp h 0) i) j
   simpa [Matrix.mul_apply, Fin.sum_univ_seven, h0, mul_assoc, mul_add] using h'
 
-/-- A matrix preserving the cross product whose first column is a regular multiple of `e₀` maps
-`e₁` and `e₂` into the kernel of the cross product with `e₀`, the span of `e₀`, `e₁` and `e₂`. -/
+/-- When `2` is regular, a matrix preserving the cross product whose first column is a regular
+multiple of `e₀` maps `e₁` and `e₂` into the kernel of the cross product with `e₀`, the span of
+`e₀`, `e₁` and `e₂`. -/
 private theorem apply_one_apply_two_eq_zero {g : Matrix (Fin 7) (Fin 7) R}
     (h : PreservesG2Cross g) (h2 : IsRegular (2 : R)) (h00 : IsRegular (g 0 0))
     (h0 : ∀ i, i ≠ 0 → g i 0 = 0) :
@@ -154,9 +157,10 @@ private theorem apply_one_apply_two_eq_zero {g : Matrix (Fin 7) (Fin 7) R}
   · linear_combination e22
   · linear_combination e32
 
-/-- A matrix preserving the cross product whose first column is a regular multiple of `e₀` and
-whose second column lies in the span of `e₀` and `e₁` has upper-triangular columns `3`, `4` and
-`5`: the products `e₀ × e₃`, `e₀ × e₄` and `e₀ × e₅` are multiples of `e₀`, `e₁` and `e₂`. -/
+/-- When `2` is regular, a matrix preserving the cross product whose first column is a regular
+multiple of `e₀` and whose second column lies in the span of `e₀` and `e₁` has upper-triangular
+columns `3`, `4` and `5`: the products `e₀ × e₃`, `e₀ × e₄` and `e₀ × e₅` are multiples of `e₀`,
+`e₁` and `e₂`. -/
 private theorem apply_three_apply_four_apply_five_eq_zero {g : Matrix (Fin 7) (Fin 7) R}
     (h : PreservesG2Cross g) (h2 : IsRegular (2 : R)) (h00 : IsRegular (g 0 0))
     (h0 : ∀ i, i ≠ 0 → g i 0 = 0) (h21 : g 2 1 = 0) :
@@ -179,9 +183,10 @@ private theorem apply_three_apply_four_apply_five_eq_zero {g : Matrix (Fin 7) (F
   · linear_combination e35
 
 /-- **A matrix preserving the cross product is upper triangular as soon as its first two columns
-are.** If the first column of a matrix preserving the type-`G₂` cross product is a regular
-multiple of the weight basis vector `e₀` and its second column lies in the span of `e₀` and `e₁`,
-then the matrix is upper triangular. -/
+are, when `2` is regular.** Over a commutative ring in which `2` is regular, if the first column
+of a matrix preserving the type-`G₂` cross product is a regular multiple of the weight basis
+vector `e₀` and its second column lies in the span of `e₀` and `e₁`, then the matrix is upper
+triangular. -/
 theorem _root_.Matrix.PreservesG2Cross.isUpperTriangular_of_apply_zero_eq_zero
     {g : Matrix (Fin 7) (Fin 7) R} (h : PreservesG2Cross g) (h2 : IsRegular (2 : R))
     (h00 : IsRegular (g 0 0)) (h0 : ∀ i, i ≠ 0 → g i 0 = 0) (h21 : g 2 1 = 0) :

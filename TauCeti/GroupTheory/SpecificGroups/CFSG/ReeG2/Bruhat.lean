@@ -28,22 +28,22 @@ The matrices of `G` act on a space of dimension seven, and `B` consists of the u
 ones. The proof reads everything off the first column `v` of a matrix `g` of `G`.
 
 * If the last entry of `v` vanishes then `g` lies in `B`
-  (`TauCeti.ReeG2LieIndex.mem_fixedBorelSubgroup_iff_apply_six_zero`). This is the statement that
-  `B` is the stabilizer of a line; it rests on the criterion
+  (`TauCeti.ReeG2LieIndex.mem_fixedBorelSubgroup_iff_apply_six_zero_eq_zero`). This is the
+  statement that `B` is the stabilizer of a line; it rests on the criterion
   `TauCeti.G2ShortRoot.isUpperTriangular_of_g2SpecialIsogeny_map_eq` for the matrices that
   preserve the cross product and are fixed by the twisted special isogeny.
 * Otherwise some unipotent element `u` clears the entries of the first column of `u g` at the
   indices `3`, `4` and `5`, and then that column is a multiple of the last basis vector
-  (`TauCeti.G2ShortRoot.apply_zero_eq_zero_of_apply_six_zero_ne_zero`). The Weyl representative
-  reverses the rows, so `n u g` lies in `B`.
+  (`TauCeti.G2ShortRoot.apply_zero_eq_zero_of_g2SpecialIsogeny_map_eq_of_apply_six_zero_ne_zero`).
+  The Weyl representative reverses the rows, so `n u g` lies in `B`.
 
 Uniqueness comes from the fact that `n B n⁻¹` meets the unipotent subgroup trivially. No
 comparison with a different group realization is used.
 
 ## Main results
 
-* `TauCeti.ReeG2LieIndex.mem_fixedBorelSubgroup_iff_apply_six_zero`: a Steinberg fixed point lies
-  in the Borel subgroup exactly when the last entry of its first column vanishes.
+* `TauCeti.ReeG2LieIndex.mem_fixedBorelSubgroup_iff_apply_six_zero_eq_zero`: a Steinberg fixed
+  point lies in the Borel subgroup exactly when the last entry of its first column vanishes.
 * `TauCeti.ReeG2LieIndex.exists_eq_fixedUnipotent_mul_fixedWeylRepresentative_mul` and
   `TauCeti.ReeG2LieIndex.fixedUnipotent_mul_fixedWeylRepresentative_mul_inj`: the normal form
   `u(x, y, z) n b` of the elements outside the Borel subgroup, and its uniqueness.
@@ -82,7 +82,7 @@ private theorem two_ne_zero_closure : (2 : d.val.Closure) ≠ 0 :=
 /-- **A Steinberg fixed point lies in the Borel subgroup of the Ree group exactly when the last
 entry of the first column of its matrix vanishes**: the Borel subgroup is the stabilizer of the
 line spanned by the first basis vector. -/
-theorem mem_fixedBorelSubgroup_iff_apply_six_zero (g : d.FixedPoints) :
+theorem mem_fixedBorelSubgroup_iff_apply_six_zero_eq_zero (g : d.FixedPoints) :
     g ∈ d.fixedBorelSubgroup ↔
       (((g : d.AmbientGroup) : GL (Fin 7) d.val.Closure) :
         Matrix (Fin 7) (Fin 7) d.val.Closure) 6 0 = 0 := by
@@ -117,38 +117,39 @@ indices `3`, `4` and `5`, and then that column is a multiple of the last basis v
 private theorem exists_fixedWeylRepresentative_mul_fixedUnipotent_mul_mem {g : d.FixedPoints}
     (hg : g ∉ d.fixedBorelSubgroup) :
     ∃ x y z, d.fixedWeylRepresentative * d.fixedUnipotent x y z * g ∈ d.fixedBorelSubgroup := by
-  rw [mem_fixedBorelSubgroup_iff_apply_six_zero] at hg
+  rw [mem_fixedBorelSubgroup_iff_apply_six_zero_eq_zero] at hg
   -- The first column of the matrix, with entries in the field with `q` elements.
-  let v (i : Fin 7) : d.val.fixedField := ⟨_, d.coe_apply_mem_fixedField g i 0⟩
-  have hv : (v 6 : d.val.Closure) ≠ 0 := hg
+  obtain ⟨v, hv⟩ : ∃ v : Fin 7 → d.val.fixedField, ∀ i, (v i : d.val.Closure) =
+      (((g : d.AmbientGroup) : GL (Fin 7) d.val.Closure) :
+        Matrix (Fin 7) (Fin 7) d.val.Closure) i 0 :=
+    ⟨fun i ↦ ⟨_, d.coe_apply_mem_fixedField g i 0⟩, fun _ ↦ rfl⟩
+  have hv6 : (v 6 : d.val.Closure) ≠ 0 := (hv 6).trans_ne hg
   -- Parameters clearing the entries of the first column at the indices `3`, `4` and `5`.
   let x : d.val.fixedField := -(v 5 / v 6)
-  let s : d.val.fixedField := x ^ 3 ^ (d.toSuzukiReeIndex.halfExponent + 1)
-  let y : d.val.fixedField := x * s + (v 4 + s * v 5) / v 6
+  let y : d.val.fixedField :=
+    x * x ^ 3 ^ (d.toSuzukiReeIndex.halfExponent + 1) +
+      (v 4 + x ^ 3 ^ (d.toSuzukiReeIndex.halfExponent + 1) * v 5) / v 6
   let z : d.val.fixedField := -((v 3 + x * v 4 + y * v 5) / v 6)
   refine ⟨x, y, z, ?_⟩
   obtain ⟨h3, h4, h5, h6⟩ := d.coe_fixedUnipotent_mul_apply_zero x y z g
   -- The Weyl representative moves the first entry of the first column to the last place.
-  rw [mul_assoc, mem_fixedBorelSubgroup_iff_apply_six_zero, coe_fixedWeylRepresentative_mul_apply,
-    mul_eq_zero]
-  refine Or.inr (apply_zero_eq_zero_of_apply_six_zero_ne_zero d.two_ne_zero_closure
-    (RingHom.injective _) (preservesG2Cross_of_mem_points (Subtype.property _))
-    (d.g2SpecialIsogeny_map_coe _) ?_ ?_ ?_ ?_ (by decide))
-  · rw [h3]
-    change (v 3 : d.val.Closure) + x * v 4 + y * v 5 + z * v 6 = 0
+  rw [mul_assoc, mem_fixedBorelSubgroup_iff_apply_six_zero_eq_zero,
+    coe_fixedWeylRepresentative_mul_apply, mul_eq_zero]
+  refine Or.inr (apply_zero_eq_zero_of_g2SpecialIsogeny_map_eq_of_apply_six_zero_ne_zero
+    d.two_ne_zero_closure (RingHom.injective _)
+    (preservesG2Cross_of_mem_points (Subtype.property _)) (d.g2SpecialIsogeny_map_coe _)
+    ?_ ?_ ?_ ?_ (by decide))
+  · rw [h3, ← hv 3, ← hv 4, ← hv 5, ← hv 6]
     simp only [z]
     push_cast
     field_simp
     ring
-  · rw [h4]
-    change (v 4 : d.val.Closure) + (s : d.val.fixedField) * v 5 +
-      ((x : d.val.Closure) * s - y) * v 6 = 0
+  · rw [h4, ← hv 4, ← hv 5, ← hv 6]
     simp only [y]
     push_cast
     field_simp
     ring
-  · rw [h5]
-    change (v 5 : d.val.Closure) + x * v 6 = 0
+  · rw [h5, ← hv 5, ← hv 6]
     simp only [x]
     push_cast
     field_simp
@@ -237,12 +238,12 @@ theorem natCard_fixedPoints :
     Sum.elim (↑) fun p ↦ d.fixedUnipotent p.1.1 p.1.2.1 p.1.2.2 * d.fixedWeylRepresentative * p.2
   have he : Function.Bijective e := by
     refine ⟨?_, fun g ↦ ?_⟩
-    · rintro (b | ⟨p, b⟩) (b' | ⟨p', b'⟩) h
+    · rintro (b | ⟨p, b⟩) (b' | ⟨p', b'⟩) h <;> simp only [e, Sum.elim_inl, Sum.elim_inr] at h
       · exact congrArg Sum.inl (Subtype.ext h)
-      · exact absurd b.property ((show (b : d.FixedPoints) = _ from h) ▸
+      · exact absurd b.property (h ▸
           d.fixedUnipotent_mul_fixedWeylRepresentative_mul_notMem_fixedBorelSubgroup _ _ _
             b'.property)
-      · exact absurd b'.property ((show _ = (b' : d.FixedPoints) from h) ▸
+      · exact absurd b'.property (h ▸
           d.fixedUnipotent_mul_fixedWeylRepresentative_mul_notMem_fixedBorelSubgroup _ _ _
             b.property)
       · obtain ⟨⟨h1, h2, h3⟩, h4⟩ :=

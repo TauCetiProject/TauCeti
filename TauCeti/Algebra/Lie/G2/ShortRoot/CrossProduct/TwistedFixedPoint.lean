@@ -46,9 +46,9 @@ statements follow from these fourteen relations by elimination.
 
 * `TauCeti.G2ShortRoot.isUpperTriangular_of_g2SpecialIsogeny_map_eq`: an invertible fixed point
   whose entry at `(6, 0)` vanishes is upper triangular.
-* `TauCeti.G2ShortRoot.apply_zero_eq_zero_of_apply_six_zero_ne_zero`: the first column of a fixed
-  point whose entries at `(3, 0)`, `(4, 0)` and `(5, 0)` vanish and whose entry at `(6, 0)` does
-  not is a multiple of `e₆`.
+* `TauCeti.G2ShortRoot.apply_zero_eq_zero_of_g2SpecialIsogeny_map_eq_of_apply_six_zero_ne_zero`:
+  the first column of a fixed point whose entries at `(3, 0)`, `(4, 0)` and `(5, 0)` vanish and
+  whose entry at `(6, 0)` does not is a multiple of `e₆`.
 
 ## References
 
@@ -193,8 +193,9 @@ theorem isUpperTriangular_of_g2SpecialIsogeny_map_eq (h2 : (2 : R) ≠ 0) {φ : 
 `g` preserve the type-`G₂` cross product and be fixed by the special isogeny twisted by an
 injective endomorphism `φ`. If the entries of the first column of `g` at the indices `3`, `4` and
 `5` vanish and its last entry does not, then all its other entries vanish. -/
-theorem apply_zero_eq_zero_of_apply_six_zero_ne_zero (h2 : (2 : R) ≠ 0) {φ : R →+* R}
-    (hφ : Function.Injective φ) {g : Matrix (Fin 7) (Fin 7) R} (hX : PreservesG2Cross g)
+theorem apply_zero_eq_zero_of_g2SpecialIsogeny_map_eq_of_apply_six_zero_ne_zero (h2 : (2 : R) ≠ 0)
+    {φ : R →+* R} (hφ : Function.Injective φ) {g : Matrix (Fin 7) (Fin 7) R}
+    (hX : PreservesG2Cross g)
     (hS : g2SpecialIsogeny (g.map φ) = g) (h3 : g 3 0 = 0) (h4 : g 4 0 = 0) (h5 : g 5 0 = 0)
     (h6 : g 6 0 ≠ 0) {i : Fin 7} (hi : i ≠ 6) : g i 0 = 0 := by
   obtain ⟨-, -, x2, x3, -, -, -⟩ := cross_columns_zero_one (IsRegular.of_ne_zero h2) hX
