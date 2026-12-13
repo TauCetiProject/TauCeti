@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.TransferInstance
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Algebra.Ring.TransferInstance
@@ -12,6 +13,7 @@ public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
+public import TauCeti.Analysis.Normed.Ring.UnitsZPow
 
 /-!
 # The free Banach ring on a unit of prescribed norm
@@ -25,14 +27,14 @@ commutative ring in which the Laurent polynomials are dense. It contains `A` iso
 For `r = 1/2` this is the ring `A((T))_{1/2}` that Scholze uses to make every Banach ring
 analytic up to an arc-cover: for `r < 1`, `T` is a topologically nilpotent unit.
 
-The ring `A((T))_r` is the free complete normed ring over `A` on a unit `T` with `‖T‖ ≤ r` and
-`‖T⁻¹‖ ≤ r⁻¹`: a contractive ring map `g : A → B` to a complete normed commutative ring and a
-unit `u` of `B` with `‖u‖ ≤ r` and `‖u⁻¹‖ ≤ r⁻¹` extend uniquely to a continuous ring map
-`TauCeti.WeightedLaurentSeries.lift g u` sending `T` to `u`, and that map is contractive. The two
-bounds on `u` are needed: every contractive ring map out of `A((T))_r` sends `T` to such a unit
-when `‖1‖ ≤ 1` in `A`. Unlike the supremum of the `‖aₙ‖ rⁿ`, the sum norm is submultiplicative
-over archimedean `A` as well; for `A = ℂ` and `r = 1/2`, the element `1 + 2T` has supremum norm
-`1` while its square `1 + 4T + 4T²` has supremum norm `2`.
+When `‖1‖ ≤ 1` in `A`, the ring `A((T))_r` is the free complete normed ring over `A` on a unit `T`
+with `‖T‖ ≤ r` and `‖T⁻¹‖ ≤ r⁻¹`: a contractive ring map `g : A → B` to a complete normed
+commutative ring and a unit `u` of `B` with `‖u‖ ≤ r` and `‖u⁻¹‖ ≤ r⁻¹` extend uniquely to a
+continuous ring map `TauCeti.WeightedLaurentSeries.lift g u` sending `T` to `u`, and that map is
+contractive. The two bounds on `u` are needed: every contractive ring map out of `A((T))_r` sends
+`T` to such a unit when `‖1‖ ≤ 1` in `A`. Unlike the supremum of the `‖aₙ‖ rⁿ`, the sum norm is
+submultiplicative over archimedean `A` as well; for `A = ℂ` and `r = 1/2`, the element `1 + 2T`
+has supremum norm `1` while its square `1 + 4T + 4T²` has supremum norm `2`.
 
 ## Main definitions
 
@@ -42,7 +44,8 @@ over archimedean `A` as well; for `A = ℂ` and `r = 1/2`, the element `1 + 2T` 
 * `TauCeti.WeightedLaurentSeries A r`: the completion `A((T))_r`, and
   `TauCeti.WeightedLaurentSeries.ofLaurentPolynomial` the dense ring map from `A[T;T⁻¹]`.
 * `TauCeti.WeightedLaurentSeries.C` and `TauCeti.WeightedLaurentSeries.T`: the structure map
-  and the unit `T`.
+  and the unit `T`; `C` is the `algebraMap` of the `A`-algebra `A((T))_r`
+  (`TauCeti.WeightedLaurentSeries.algebraMap_eq`).
 * `TauCeti.WeightedLaurentSeries.lift`: the universal contractive ring map out of `A((T))_r`.
 * `TauCeti.WeightedLaurentSeries.map`: the functoriality in contractive maps `A → B`.
 
@@ -60,8 +63,8 @@ over archimedean `A` as well; for `A = ℂ` and `r = 1/2`, the element `1 + 2T` 
   `TauCeti.WeightedLaurentSeries.norm_lift_le` and `TauCeti.WeightedLaurentSeries.eq_lift`: the
   universal property.
 * `TauCeti.WeightedLaurentSeries.norm_apply_T_le` and
-  `TauCeti.WeightedLaurentSeries.norm_apply_T_inv_le`: conversely, a contractive ring map sends `T`
-  to a unit with `‖u‖ ≤ r` and `‖u⁻¹‖ ≤ r⁻¹`.
+  `TauCeti.WeightedLaurentSeries.norm_apply_T_inv_le`: conversely, if `‖1‖ ≤ 1` in `A`, a
+  contractive ring map sends `T` to a unit with `‖u‖ ≤ r` and `‖u⁻¹‖ ≤ r⁻¹`.
 * `TauCeti.WeightedLaurentSeries.map_id`, `TauCeti.WeightedLaurentSeries.map_comp` and
   `TauCeti.WeightedLaurentSeries.map_eq_lift`: functoriality, and its description through the
   universal property.
@@ -113,23 +116,13 @@ private theorem sumNorm_add_le (f g : A[T;T⁻¹]) :
   rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, ← add_mul]
   exact mul_le_mul_of_nonneg_right (norm_add_le _ _) (zpow_pos Fact.out n).le
 
-private theorem sumNorm_sum_le {ι : Type*} (s : Finset ι) (f : ι → A[T;T⁻¹]) :
-    sumNorm A r (∑ i ∈ s, f i) ≤ ∑ i ∈ s, sumNorm A r (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [sumNorm]
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (sumNorm_add_le _ _).trans (add_le_add le_rfl ih)
-
 private theorem sumNorm_mul_le (f g : A[T;T⁻¹]) :
     sumNorm A r (f * g) ≤ sumNorm A r f * sumNorm A r g := by
-  have hfg : f * g = ∑ m ∈ f.coeff.support, ∑ n ∈ g.coeff.support,
-      AddMonoidAlgebra.single (m + n) (f.coeff m * g.coeff n) :=
-    AddMonoidAlgebra.mul_def f g
-  rw [hfg, show sumNorm A r f * sumNorm A r g = _ from Finset.sum_mul_sum _ _ _ _]
-  refine (sumNorm_sum_le _ _).trans (Finset.sum_le_sum fun m _ ↦
-    (sumNorm_sum_le _ _).trans (Finset.sum_le_sum fun n _ ↦ ?_))
+  have h0 : sumNorm A r 0 ≤ 0 := by simp [sumNorm]
+  simp only [AddMonoidAlgebra.mul_def, Finsupp.sum]
+  conv_rhs => rw [sumNorm, sumNorm, Finset.sum_mul_sum]
+  refine (Finset.le_sum_of_subadditive _ h0 sumNorm_add_le _ _).trans (Finset.sum_le_sum fun m _ ↦
+    (Finset.le_sum_of_subadditive _ h0 sumNorm_add_le _ _).trans (Finset.sum_le_sum fun n _ ↦ ?_))
   rw [sumNorm_single, zpow_add₀ (Fact.out : 0 < r).ne', mul_mul_mul_comm]
   exact mul_le_mul_of_nonneg_right (norm_mul_le _ _)
     (mul_pos (zpow_pos Fact.out m) (zpow_pos Fact.out n)).le
@@ -182,17 +175,6 @@ theorem norm_le_laurentSumSeminorm {E F : Type*} [SeminormedAddCommGroup E]
   rw [LaurentPolynomial.single_eq_C_mul_T]
   exact hφ _ n
 
-omit [Fact (0 < r)] in
-/-- The powers of a unit `u` with `‖u‖ ≤ r` and `‖u⁻¹‖ ≤ r⁻¹` satisfy `‖uⁿ‖ ≤ rⁿ` for `n ≠ 0`. -/
-private theorem norm_units_zpow_le {B : Type*} [SeminormedRing B] {u : Bˣ} (hu : ‖(u : B)‖ ≤ r)
-    (hu' : ‖((u⁻¹ : Bˣ) : B)‖ ≤ r⁻¹) {n : ℤ} (hn : n ≠ 0) : ‖((u ^ n : Bˣ) : B)‖ ≤ r ^ n := by
-  rcases n with k | k
-  · have hk : 0 < k := Nat.pos_of_ne_zero (by rintro rfl; exact hn rfl)
-    rw [Int.ofNat_eq_natCast, zpow_natCast, zpow_natCast, Units.val_pow_eq_pow_val]
-    exact (norm_pow_le' _ hk).trans (pow_le_pow_left₀ (norm_nonneg _) hu k)
-  · rw [zpow_negSucc, zpow_negSucc, ← inv_pow, ← inv_pow, Units.val_pow_eq_pow_val]
-    exact (norm_pow_le' _ k.succ_pos).trans (pow_le_pow_left₀ (norm_nonneg _) hu' _)
-
 /-- **Evaluation is bounded by the weighted sum seminorm.** If `g : A → B` is contractive and `u`
 is a unit of `B` with `‖u‖ ≤ r` and `‖u⁻¹‖ ≤ r⁻¹`, evaluating a Laurent polynomial along `g` at
 `u` does not increase the weighted sum seminorm. -/
@@ -203,7 +185,7 @@ theorem norm_eval₂_le_laurentSumSeminorm {B : Type*} [SeminormedCommRing B] {g
   rw [LaurentPolynomial.eval₂_C_mul_T]
   rcases eq_or_ne n 0 with rfl | hn
   · simpa using hg a
-  · exact (norm_mul_le _ _).trans (mul_le_mul (hg a) (norm_units_zpow_le hu hu' hn)
+  · exact (norm_mul_le _ _).trans (mul_le_mul (hg a) (Units.norm_zpow_le hu hu' hn)
       (norm_nonneg _) (norm_nonneg a))
 
 /-- A contractive ring map `g : A → B` induces a map of Laurent polynomials that does not increase
@@ -226,6 +208,7 @@ section Polynomial
 /-- The Laurent polynomials over `A` equipped with the weighted sum norm
 `‖∑ₙ aₙ Tⁿ‖ = ∑ₙ ‖aₙ‖ rⁿ` (`TauCeti.laurentSumSeminorm`), a seminormed commutative ring for
 `r > 0`. Its completion is `TauCeti.WeightedLaurentSeries A r`. -/
+@[ext]
 structure WeightedLaurentPolynomial (A : Type*) [SeminormedCommRing A] (r : ℝ) where
   /-- Regard a Laurent polynomial as an element of `TauCeti.WeightedLaurentPolynomial A r`. -/
   ofLaurent ::
@@ -254,7 +237,102 @@ noncomputable instance [Fact (0 < r)] : SeminormedCommRing (WeightedLaurentPolyn
   { SeminormedRing.induced (WeightedLaurentPolynomial A r) A[T;T⁻¹] (equiv A r) with
     mul_comm := mul_comm }
 
+/-- The `A`-algebra structure of the Laurent polynomials. -/
+noncomputable instance : Algebra A (WeightedLaurentPolynomial A r) :=
+  Equiv.algebra A { toFun := toLaurent, invFun := ofLaurent }
+
+/-- Scalar multiplication by `a : A` is multiplication by the constant `a`, hence uniformly
+continuous for the weighted sum norm. -/
+instance [Fact (0 < r)] : UniformContinuousConstSMul A (WeightedLaurentPolynomial A r) :=
+  ⟨fun a ↦ by
+    simp only [Algebra.smul_def]
+    exact uniformContinuous_const_smul (algebraMap A (WeightedLaurentPolynomial A r) a)⟩
+
 variable {A r}
+
+/-- `toLaurent` is a left inverse of `ofLaurent`. -/
+@[simp]
+theorem toLaurent_ofLaurent (f : A[T;T⁻¹]) :
+    (ofLaurent f : WeightedLaurentPolynomial A r).toLaurent = f :=
+  rfl
+
+/-- `ofLaurent` is a left inverse of `toLaurent`. -/
+@[simp]
+theorem ofLaurent_toLaurent (x : WeightedLaurentPolynomial A r) : ofLaurent x.toLaurent = x :=
+  rfl
+
+/-- `toLaurent` preserves `0`. -/
+@[simp]
+theorem toLaurent_zero : (0 : WeightedLaurentPolynomial A r).toLaurent = 0 :=
+  rfl
+
+/-- `toLaurent` preserves `1`. -/
+@[simp]
+theorem toLaurent_one : (1 : WeightedLaurentPolynomial A r).toLaurent = 1 :=
+  rfl
+
+/-- `toLaurent` preserves addition. -/
+@[simp]
+theorem toLaurent_add (x y : WeightedLaurentPolynomial A r) :
+    (x + y).toLaurent = x.toLaurent + y.toLaurent :=
+  rfl
+
+/-- `toLaurent` preserves multiplication. -/
+@[simp]
+theorem toLaurent_mul (x y : WeightedLaurentPolynomial A r) :
+    (x * y).toLaurent = x.toLaurent * y.toLaurent :=
+  rfl
+
+/-- `toLaurent` preserves negation. -/
+@[simp]
+theorem toLaurent_neg (x : WeightedLaurentPolynomial A r) : (-x).toLaurent = -x.toLaurent :=
+  rfl
+
+/-- `toLaurent` preserves subtraction. -/
+@[simp]
+theorem toLaurent_sub (x y : WeightedLaurentPolynomial A r) :
+    (x - y).toLaurent = x.toLaurent - y.toLaurent :=
+  rfl
+
+/-- `ofLaurent` preserves `0`. -/
+@[simp]
+theorem ofLaurent_zero : (ofLaurent 0 : WeightedLaurentPolynomial A r) = 0 :=
+  rfl
+
+/-- `ofLaurent` preserves `1`. -/
+@[simp]
+theorem ofLaurent_one : (ofLaurent 1 : WeightedLaurentPolynomial A r) = 1 :=
+  rfl
+
+/-- `ofLaurent` preserves addition. -/
+@[simp]
+theorem ofLaurent_add (f g : A[T;T⁻¹]) :
+    (ofLaurent (f + g) : WeightedLaurentPolynomial A r) = ofLaurent f + ofLaurent g :=
+  rfl
+
+/-- `ofLaurent` preserves multiplication. -/
+@[simp]
+theorem ofLaurent_mul (f g : A[T;T⁻¹]) :
+    (ofLaurent (f * g) : WeightedLaurentPolynomial A r) = ofLaurent f * ofLaurent g :=
+  rfl
+
+/-- `ofLaurent` preserves negation. -/
+@[simp]
+theorem ofLaurent_neg (f : A[T;T⁻¹]) :
+    (ofLaurent (-f) : WeightedLaurentPolynomial A r) = -ofLaurent f :=
+  rfl
+
+/-- `ofLaurent` preserves subtraction. -/
+@[simp]
+theorem ofLaurent_sub (f g : A[T;T⁻¹]) :
+    (ofLaurent (f - g) : WeightedLaurentPolynomial A r) = ofLaurent f - ofLaurent g :=
+  rfl
+
+/-- The algebra map of the Laurent polynomials is the constant polynomial map. -/
+@[simp]
+theorem toLaurent_algebraMap (a : A) :
+    (algebraMap A (WeightedLaurentPolynomial A r) a).toLaurent = LaurentPolynomial.C a :=
+  rfl
 
 /-- `TauCeti.WeightedLaurentPolynomial.equiv` is the underlying Laurent polynomial. -/
 @[simp]
@@ -332,6 +410,11 @@ noncomputable def T : (WeightedLaurentSeries A r)ˣ :=
 
 variable {A r}
 
+/-- `TauCeti.WeightedLaurentSeries.C` is the algebra map of the `A`-algebra `A((T))_r`. -/
+@[simp]
+theorem algebraMap_eq : algebraMap A (WeightedLaurentSeries A r) = C A r :=
+  (rfl)
+
 /-- Constant Laurent polynomials map to the image of `TauCeti.WeightedLaurentSeries.C`. -/
 @[simp]
 theorem ofLaurentPolynomial_C (a : A) :
@@ -365,6 +448,7 @@ theorem norm_C (a : A) : ‖C A r a‖ = ‖a‖ := by
   simpa using norm_C_mul_T_zpow (r := r) a 0
 
 /-- The powers of `T` have norm `‖Tⁿ‖ = ‖1‖ rⁿ`. -/
+@[simp]
 theorem norm_T_zpow (n : ℤ) :
     ‖((T A r ^ n : (WeightedLaurentSeries A r)ˣ) : WeightedLaurentSeries A r)‖ =
       ‖(1 : A)‖ * r ^ n := by
@@ -482,7 +566,7 @@ theorem norm_apply_T_le {B : Type*} [SeminormedRing B] (φ : WeightedLaurentSeri
     (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) (h1 : ‖(1 : A)‖ ≤ 1) : ‖φ (T A r)‖ ≤ r := by
   have h := norm_T_zpow (A := A) (r := r) 1
   rw [zpow_one, zpow_one] at h
-  exact (hφ _).trans (h ▸ mul_le_of_le_one_left (Fact.out : 0 < r).le h1)
+  exact (hφ _).trans (h.trans_le (mul_le_of_le_one_left (Fact.out : 0 < r).le h1))
 
 /-- **Bounds on the image of `T⁻¹`.** If `‖1‖ ≤ 1` in `A`, every contractive ring map out of
 `A((T))_r` sends `T⁻¹` to an element of norm at most `r⁻¹`. -/
@@ -490,7 +574,7 @@ theorem norm_apply_T_inv_le {B : Type*} [SeminormedRing B] (φ : WeightedLaurent
     (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) (h1 : ‖(1 : A)‖ ≤ 1) : ‖φ ↑(T A r)⁻¹‖ ≤ r⁻¹ := by
   have h := norm_T_zpow (A := A) (r := r) (-1)
   rw [zpow_neg_one, zpow_neg_one] at h
-  exact (hφ _).trans (h ▸ mul_le_of_le_one_left (inv_pos.2 (Fact.out : 0 < r)).le h1)
+  exact (hφ _).trans (h.trans_le (mul_le_of_le_one_left (inv_pos.2 (Fact.out : 0 < r)).le h1))
 
 section Map
 
