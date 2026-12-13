@@ -155,6 +155,15 @@ theorem apply_inverse_apply (x : M) (φ : TangentSpace I x →L[ℝ] ℝ) (w : T
     g x ((g x).inverse φ) w = φ w := by
   rw [(hg.isInvertible x).self_apply_inverse]
 
+/-- Pairing a covector with the sharp of a second covector is symmetric. -/
+theorem apply_inverse_apply_comm (x : M) (φ ψ : TangentSpace I x →L[ℝ] ℝ) :
+    φ ((g x).inverse ψ) = ψ ((g x).inverse φ) := by
+  calc
+    φ ((g x).inverse ψ) = g x ((g x).inverse φ) ((g x).inverse ψ) :=
+      (hg.apply_inverse_apply x φ _).symm
+    _ = g x ((g x).inverse ψ) ((g x).inverse φ) := g.apply_comm x _ _
+    _ = ψ ((g x).inverse φ) := hg.apply_inverse_apply x ψ _
+
 /-- For a strong metric, a vector is the sharp of a covector exactly when contraction with the
 metric gives that covector. -/
 theorem eq_inverse_apply_iff (x : M) (v : TangentSpace I x) (φ : TangentSpace I x →L[ℝ] ℝ) :

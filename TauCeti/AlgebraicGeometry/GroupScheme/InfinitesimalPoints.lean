@@ -106,6 +106,14 @@ theorem mem_infinitesimalPoints_iff_left {y : Over.mk t ⟶ G} :
     (Over.homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ t) ⟶ Over.mk t)]
   exact ⟨fun h ↦ congr(($h).left), fun h ↦ Over.OverMorphism.ext h⟩
 
+/-- The quotient of two points is infinitesimal for `ψ` exactly when the two points have the same
+restriction along `Spec.map ψ`. -/
+theorem div_mem_infinitesimalPoints_iff {y z : Over.mk t ⟶ G} :
+    y / z ∈ infinitesimalPoints G ψ t ↔
+      (Over.homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ t) ⟶ Over.mk t) ≫ y =
+        (Over.homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ t) ⟶ Over.mk t) ≫ z := by
+  rw [mem_infinitesimalPoints_iff, GrpObj.comp_div, div_eq_one]
+
 end Group
 
 variable {G} {ψ : C ⟶ C'} {t : Spec C ⟶ S}

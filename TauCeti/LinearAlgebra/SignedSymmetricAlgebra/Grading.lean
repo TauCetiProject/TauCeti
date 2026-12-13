@@ -47,7 +47,7 @@ variable (G : InternalGrading R V ι)
 
 /-- The Koszul relation ideal is homogeneous for tensor input degree. -/
 theorem isHomogeneous_ker_quotient :
-    (RingHom.ker (quotient G)).IsHomogeneous (tensorAlgebraPiece G) := by
+    (RingHom.ker (quotient G : _ →+* SignedSym G)).IsHomogeneous (tensorAlgebraPiece G) := by
   apply RingQuot.isHomogeneous_ker_mkAlgHom
   intro a b hab
   cases hab with

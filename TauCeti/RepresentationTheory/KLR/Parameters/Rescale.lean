@@ -54,7 +54,7 @@ is needed, even at disconnected colours. -/
 def rescale (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ) : Parameters A k where
   t i j h := κ i j h * κ j i h.symm * P.t i j h * (μ i)⁻¹ ^ edgeDegree A i j
   t_symm i j h hz := by
-    have hz' := (A.zero_comm i j).mp hz
+    have hz' := (A.isGeneralizedCartan.zero_comm i j).mp hz
     simp only [(edgeDegree_eq_zero_iff A h).2 hz,
       (edgeDegree_eq_zero_iff A h.symm).2 hz', pow_zero, mul_one]
     rw [P.t_symm i j h hz, mul_comm (κ i j h) (κ j i h.symm)]
@@ -269,7 +269,7 @@ end Scale
 polynomials are `Q' i j = (t i j * t j i)⁻¹ Q i j` (`Q_primed`). -/
 def primed : Parameters A k where
   t i j h := (P.t j i h.symm)⁻¹
-  t_symm i j h hz := by rw [P.t_symm j i h.symm ((A.zero_comm i j).mp hz)]
+  t_symm i j h hz := by rw [P.t_symm j i h.symm ((A.isGeneralizedCartan.zero_comm i j).mp hz)]
   s i j h p q := ((P.t i j h * P.t j i h.symm)⁻¹ : kˣ) * P.s i j h p q
   s_symm i j h p q := by rw [P.s_symm i j h p q, mul_comm (P.t i j h)]
 

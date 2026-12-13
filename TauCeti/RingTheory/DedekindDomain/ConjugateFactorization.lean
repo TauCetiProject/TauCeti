@@ -50,8 +50,7 @@ namespace TauCeti
 
 open UniqueFactorizationMonoid
 
-variable {R F : Type*} [CommRing R] [IsDedekindDomain R] [FunLike F R R] [RingHomClass F R R]
-  {σ : F} {S : Finset (Ideal R)}
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] {σ : R →+* R} {S : Finset (Ideal R)}
 
 /-- **The conjugate factorizations of a product of paired primes.** If a ring endomorphism `σ`
 acts involutively on a finite set `S` of nonzero primes, then the ideals `A` with
