@@ -59,11 +59,11 @@ open scoped ENNReal InnerProductSpace
 
 namespace TauCeti
 
-variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-  {ι : V →L[ℝ] H} {A : V →L[ℝ] StrongDual ℝ V} {S : Submodule ℝ V} {k : ℝ}
-
 namespace PDE
+
+variable {V H : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+  [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
+  {ι : V →L[ℝ] H} {A : V →L[ℝ] StrongDual ℝ V} {S : Submodule ℝ V} {k : ℝ}
 
 /-- The Ritz projections `Ru (n k)` of a strong solution `u` at the times `n k` solve the backward
 Euler method with forcing `f((n + 1) k) + k⁻¹ (ι (Ru((n + 1) k) - Ru(n k)) - k ι u'((n + 1) k))`.
@@ -90,6 +90,10 @@ theorem IsStrongSolution.isThetaSchemeSolution_one_of_isRitzProjection {f : ℝ 
 end PDE
 
 open PDE
+
+variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  {ι : V →L[ℝ] H} {A : V →L[ℝ] StrongDual ℝ V} {S : Submodule ℝ V} {k : ℝ}
 
 /-- The defect of the Ritz projections in one backward Euler step from `a` to `a + k` is
 bounded by the integrated Ritz defect of `u'` and `k` times the integral of `‖u2‖`. -/
