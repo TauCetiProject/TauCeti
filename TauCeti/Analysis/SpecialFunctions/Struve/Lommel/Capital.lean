@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Y
 public import TauCeti.Analysis.SpecialFunctions.Struve.Lommel.Basic
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Calculus.DSlope.Analytic
@@ -150,8 +149,9 @@ private theorem lommelNumerator_neg_natCast (n : ℕ) (b : ℂ) {z : ℂ} (hz : 
   have h2 : b + 1 + n = b - -n + 1 := by ring
   have hp : (z / 2) ^ (b - -n) = (z / 2) ^ (-n + b) * (z / 2) ^ (2 * n) := by
     rw [← cpow_natCast, ← cpow_add _ _ hz2]
+    congr 1
     push_cast
-    ring_nf
+    ring
   have hc : cos (-(n : ℂ) * π) = (-1) ^ n := by
     have h := cos_int_mul_pi n
     push_cast at h
@@ -166,8 +166,8 @@ private theorem lommelNumerator_neg_natCast (n : ℕ) (b : ℂ) {z : ℂ} (hz : 
 `Y_{−ν}`. -/
 private theorem lommelNumerator_comm (a b z : ℂ) :
     lommelNumerator a b z = lommelNumerator b a z := by
-  have hs : sin (b * π) = sin (a * π + (b - a) * π) := by ring_nf
-  have hc : cos (b * π) = cos (a * π + (b - a) * π) := by ring_nf
+  have hs : sin (b * π) = sin (a * π + (b - a) * π) := by congr 1; ring
+  have hc : cos (b * π) = cos (a * π + (b - a) * π) := by congr 1; ring
   rw [lommelNumerator, lommelNumerator, lommelKernel_comm, show a - b = -(b - a) by ring,
     besselJ_neg_left, besselY_neg_left, hs, hc, sin_add, cos_add]
   linear_combination (cos (a * π) * besselJ (b - a) z + sin (a * π) * besselY (b - a) z) *
@@ -200,31 +200,16 @@ theorem lommelCapitalS_neg (μ ν z : ℂ) : lommelCapitalS μ (-ν) z = lommelC
 
 open scoped Classical in
 /-- Near any `μ₀`, `1/Γ(½(μ + c))` is `(μ − μ₀)^m q(μ)` with `q` analytic and nonzero at `μ₀`,
-where `m = 1` if `½(μ₀ + c)` is a pole of `Γ` and `m = 0` otherwise. -/
+where `m = 1` if `½(μ₀ + c)` is a pole of `Γ` and `m = 0` otherwise: the simple zeros of `1/Γ`
+(`Complex.exists_inv_Gamma_eq_sub_pow_mul`) at `s = ½(μ + c)`. -/
 private theorem exists_inv_Gamma_eq_pow_mul (c μ₀ : ℂ) : ∃ q : ℂ → ℂ, AnalyticAt ℂ q μ₀ ∧
     q μ₀ ≠ 0 ∧ ∀ μ, (Gamma ((μ + c) / 2))⁻¹ =
       (μ - μ₀) ^ (if ∃ n : ℕ, (μ₀ + c) / 2 = -n then 1 else 0) * q μ := by
-  split_ifs with h
-  · obtain ⟨n, hn⟩ := h
-    refine ⟨fun μ => (ascPochhammer ℂ n).eval ((μ + c) / 2) *
-      (Gamma ((μ + c) / 2 + (n + 1 : ℕ)))⁻¹ / 2, ?_, ?_, fun μ => ?_⟩
-    · refine Differentiable.analyticAt (Differentiable.div_const (Differentiable.mul ?_ ?_) _) _
-      · exact (Polynomial.differentiable (ascPochhammer ℂ n)).comp (by fun_prop)
-      · exact differentiable_one_div_Gamma.comp (by fun_prop)
-    · have h1 : -(n : ℂ) + (n + 1 : ℕ) = 1 := by push_cast; ring
-      have h2 : (descPochhammer ℂ n).eval (n : ℂ) ≠ 0 := by
-        rw [descPochhammer_eval_eq_descFactorial, Nat.descFactorial_self]
-        exact_mod_cast n.factorial_ne_zero
-      simp only [hn, h1, Gamma_one, inv_one, mul_one, ascPochhammer_eval_neg_eq_descPochhammer]
-      exact div_ne_zero (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)) h2) two_ne_zero
-    · have h1 : (μ + c) / 2 + n = (μ - μ₀) / 2 := by linear_combination hn
-      rw [inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast _ (n + 1),
-        ascPochhammer_succ_eval, h1]
-      ring
-  · simp only [not_exists] at h
-    refine ⟨fun μ => (Gamma ((μ + c) / 2))⁻¹,
-      (differentiable_one_div_Gamma.comp (by fun_prop)).analyticAt _,
-      inv_ne_zero (Gamma_ne_zero h), fun μ => by simp⟩
+  obtain ⟨q, hq, hq0, h⟩ := exists_inv_Gamma_eq_sub_pow_mul ((μ₀ + c) / 2)
+  refine ⟨fun μ => 2⁻¹ ^ (if ∃ n : ℕ, (μ₀ + c) / 2 = -n then 1 else 0) * q ((μ + c) / 2),
+    ((hq.comp (by fun_prop)).const_mul _).analyticAt μ₀,
+    mul_ne_zero (pow_ne_zero _ (by norm_num)) hq0, fun μ => ?_⟩
+  rw [h, show (μ + c) / 2 - (μ₀ + c) / 2 = (μ - μ₀) * 2⁻¹ by ring, mul_pow, mul_assoc]
 
 /-- `μ − ν = −(2n + 1)` exactly when `a = ½(μ − ν + 1) = −n`, and `1/Γ(a)` vanishes there. -/
 private theorem inv_Gamma_eq_zero_of_sub {μ ν : ℂ} {n : ℕ} (h : μ - ν = -(2 * n + 1)) :
@@ -482,24 +467,15 @@ private theorem lommelCapitalSFormula_ode {μ ν : ℂ} (h₁ : ∀ n : ℕ, μ 
     funext w
     rw [lommelCapitalSFormula]
     ring
-  have hJ : deriv^[2] (besselJ ν) z + deriv (besselJ ν) z / z +
-      (1 - ν ^ 2 / z ^ 2) * besselJ ν z = 0 := by
-    have h := besselJ_ode ν hz
-    field_simp
-    linear_combination h
-  have hY : deriv^[2] (besselY ν) z + deriv (besselY ν) z / z +
-      (1 - ν ^ 2 / z ^ 2) * besselY ν z = 0 := by
-    have h := besselY_ode ν hz
-    field_simp
-    linear_combination h
-  rw [hF, lommelOperator_add
+  rw [hF, besselOperator_add_const_mul
     (f := fun w => lommelSmallS μ ν w +
       2 ^ (μ - 1) * Gamma ((μ - ν + 1) / 2) * Gamma ((μ + ν + 1) / 2) *
         sin ((μ - ν) * π / 2) * besselJ ν w)
     ((analyticAt_lommelSmallS μ ν hz).add (analyticAt_const.mul (analyticAt_besselJ ν hz)))
     (analyticOnNhd_besselY ν z hz),
-    lommelOperator_add (analyticAt_lommelSmallS μ ν hz) (analyticAt_besselJ ν hz),
-    lommelSmallS_ode h₁ h₂ hz, hJ, hY]
+    besselOperator_add_const_mul (analyticAt_lommelSmallS μ ν hz) (analyticAt_besselJ ν hz),
+    lommelSmallS_ode h₁ h₂ hz, bessel_ode_div_sq hz0 (besselJ_ode ν hz),
+    bessel_ode_div_sq hz0 (besselY_ode ν hz)]
   ring
 
 /-- Lommel's equation (DLMF 11.9.1) for `S_{μ,ν}`, at all parameters: on the slit plane,
