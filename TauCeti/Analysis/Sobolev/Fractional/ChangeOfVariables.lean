@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Topology.EMetricSpace.Rpow
 
 /-!
 # Bi-Lipschitz changes of variables in fractional Sobolev spaces
@@ -41,22 +42,15 @@ open TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] (e : OpenPartialHomeomorph E E) {K : ℝ≥0}
 
-/-- The two pushforward bounds for the fractional Sobolev graph. For `K ≥ 1` and
-`q = d + sp ≥ 0`, their factors are `K^d` on values and `K^(q + 2d)` on differences. -/
-theorem map_volume_and_slobodeckijMeasure_le (he : LipschitzOnWith K e e.source)
+/-- The Gagliardo measure pushed forward by a bi-Lipschitz chart is dominated by a multiple
+of the target Gagliardo measure. For `K ≥ 1` and `q = d + sp ≥ 0`, the factor is `K^(q + 2d)`. -/
+theorem map_slobodeckijMeasure_le (he : LipschitzOnWith K e e.source)
     (hi : LipschitzOnWith K e.symm e.target) (s : ℝ) (p : ℝ≥0∞) :
-    (volume.restrict e.source).map e ≤ (K : ℝ≥0∞) ^ finrank ℝ E • volume.restrict e.target ∧
     (slobodeckijMeasure (volume.restrict e.source) s p).map (Prod.map e e) ≤
       ((↑(max K 1) : ℝ≥0∞) ^ |(finrank ℝ E : ℝ) + s * p.toReal| *
         ((K : ℝ≥0∞) ^ finrank ℝ E) ^ 2) • slobodeckijMeasure (volume.restrict e.target) s p := by
   have hm := e.continuousOn.aemeasurable (μ := volume) e.open_source.measurableSet
-  have hv : (volume.restrict e.source).map e ≤
-      (K : ℝ≥0∞) ^ finrank ℝ E • volume.restrict e.target := by
-    have hi' : LipschitzOnWith K e.symm (e '' e.source) := e.image_source_eq_target.symm ▸ hi
-    simpa only [InnerProductSpace.euclideanHausdorffMeasure_eq_volume, e.image_source_eq_target]
-      using hi'.map_restrict_euclideanHausdorffMeasure_le_smul_of_leftInvOn e.leftInvOn
-        e.continuousOn (finrank ℝ E) e.open_source.measurableSet.nullMeasurableSet
-  refine ⟨hv, ?_⟩
+  have hv := e.map_restrict_volume_le_smul hi
   let μ := volume.restrict e.source
   let ν := volume.restrict e.target
   let q := (finrank ℝ E : ℝ) + s * p.toReal
@@ -70,34 +64,16 @@ theorem map_volume_and_slobodeckijMeasure_le (he : LipschitzOnWith K e e.source)
   have hw : w ≤ᵐ[μ.prod μ] A • (w ∘ Prod.map e e) := by
     have hx : ∀ᵐ x ∂μ, x ∈ e.source := ae_restrict_mem e.open_source.measurableSet
     filter_upwards [Measure.ae_prod_fst_and_snd hx hx] with z hz
-    -- Positive kernel exponents use the forward bound, negative ones the inverse bound.
-    simp only [w, A, Pi.smul_apply, smul_eq_mul, Function.comp_apply, Prod.map_fst, Prod.map_snd,
-      ← eDist_eq_eNorm_sub]
-    rcases le_total 0 q with hq | hq
-    · rw [abs_of_nonneg hq]
-      have h := ENNReal.rpow_le_rpow ((he.weaken (le_max_left K 1)) hz.1 hz.2) hq
-      rw [ENNReal.mul_rpow_of_nonneg _ _ hq] at h
-      have h₀ : 0 < (↑(max K 1) : ℝ≥0∞) ^ q := ENNReal.rpow_pos_of_nonneg (by positivity) hq
-      have ht : (↑(max K 1) : ℝ≥0∞) ^ q ≠ ∞ := by finiteness
-      have hiq := ENNReal.inv_le_inv.mpr h
-      rw [ENNReal.mul_inv (.inl h₀.ne') (.inl ht)] at hiq
-      exact (ENNReal.mul_inv_cancel_left h₀.ne' ht).symm.le.trans (mul_le_mul_right hiq _)
-    · have h := (hi.weaken (le_max_left K 1)) (e.map_source hz.1) (e.map_source hz.2)
-      rw [e.left_inv hz.1, e.left_inv hz.2] at h
-      rw [abs_of_nonpos hq, ← ENNReal.rpow_neg, ← ENNReal.rpow_neg,
-        ← ENNReal.mul_rpow_of_nonneg _ _ (neg_nonneg.mpr hq)]
-      exact ENNReal.rpow_le_rpow h (neg_nonneg.mpr hq)
+    simpa only [w, A, Pi.smul_apply, smul_eq_mul, Function.comp_apply, Prod.map_fst, Prod.map_snd,
+      ← eDist_eq_eNorm_sub] using e.inv_edist_rpow_le he hi q hz.1 hz.2
+  have hprod := hm.prodMap hm
   rw [slobodeckijMeasure_def, slobodeckijMeasure_def]
-  refine (Measure.map_mono_of_aemeasurable (withDensity_mono hw)
-    ((hm.prodMap hm).mono_ac (withDensity_absolutelyContinuous _ _))).trans ?_
+  refine (Measure.map_mono_of_aemeasurable (withDensity_mono hw) (hprod.withDensity _)).trans ?_
   rw [withDensity_smul' A _ (ENNReal.rpow_ne_top_of_nonneg (abs_nonneg _) ENNReal.coe_ne_top),
-    Measure.map_smul _ ((hm.prodMap hm).mono_ac (withDensity_absolutelyContinuous _ _)),
-    Measure.map_withDensity_comp (hm.prodMap hm) (by unfold w; fun_prop), ← smul_smul,
+    Measure.map_smul _ (hprod.withDensity _),
+    Measure.map_withDensity_comp hprod (by unfold w; fun_prop), ← smul_smul,
     ← withDensity_smul_measure (B ^ 2)]
   gcongr
-  exact Measure.le_iff.2 fun t ht => by
-    rw [withDensity_apply _ ht, withDensity_apply _ ht]
-    exact lintegral_mono' (Measure.restrict_mono le_rfl hp) le_rfl
 
 end OpenPartialHomeomorph
 
@@ -110,7 +86,7 @@ variable {𝕜 X E : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpa
 private theorem prodMap_aemeasurable {φ : E → F} (hm : AEMeasurable φ μ) :
     AEMeasurable (Prod.map φ φ) (slobodeckijMeasure μ s p) := by
   rw [slobodeckijMeasure_def]
-  exact (hm.prodMap hm).mono_ac (withDensity_absolutelyContinuous _ _)
+  exact (hm.prodMap hm).withDensity _
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] {ν : Measure F} [Fact (1 ≤ p)]
 
@@ -130,10 +106,7 @@ private theorem comp_mem_graph {φ : E → F} {C D : ℝ≥0∞}
   simp only [mem_slobodeckijGraph_iff, ContinuousLinearMap.withLpProdMap_apply,
     WithLp.toLp_fst, WithLp.toLp_snd]
   refine (hg.trans hsub).trans ?_
-  have hac : slobodeckijMeasure μ s p ≪ μ.prod μ := by
-    rw [slobodeckijMeasure_def]
-    exact withDensity_absolutelyContinuous _ _
-  filter_upwards [hac.ae_le (Measure.ae_prod_fst_and_snd hf hf)] with z hz
+  filter_upwards [ae_slobodeckijMeasure_fst_and_snd hf] with z hz
   exact congrArg₂ (· - ·) hz.1.symm hz.2.symm
 
 section Comp
@@ -190,10 +163,10 @@ variable (𝕜 X s p) in
 private def pullback : FractionalSobolev 𝕜 X (volume.restrict e.target) s p →L[𝕜]
     FractionalSobolev 𝕜 X (volume.restrict e.source) s p :=
   compOfMapLeSmul 𝕜 X (e.continuousOn.aemeasurable e.open_source.measurableSet)
-    (by finiteness) (by finiteness) (e.map_volume_and_slobodeckijMeasure_le he hi s p).1
-    (e.map_volume_and_slobodeckijMeasure_le he hi s p).2
+    (by finiteness) (by finiteness) (e.map_restrict_volume_le_smul hi)
+    (e.map_slobodeckijMeasure_le he hi s p)
 
-private theorem toLp_pullback_ae (u : FractionalSobolev 𝕜 X (volume.restrict e.target) s p) :
+private theorem coeFn_toLp_pullback (u : FractionalSobolev 𝕜 X (volume.restrict e.target) s p) :
     toLp 𝕜 X _ s p (e.pullback he hi 𝕜 X s p u) =ᵐ[volume.restrict e.source]
       (toLp 𝕜 X _ s p u) ∘ e := by
   rw [pullback, toLp_compOfMapLeSmul]
@@ -203,9 +176,9 @@ private theorem pullback_symm_pullback (u : FractionalSobolev 𝕜 X (volume.res
     e.symm.pullback hi he 𝕜 X s p (e.pullback he hi 𝕜 X s p u) = u := by
   have h := QuasiMeasurePreserving.of_map_le_smul
     (e.symm.continuousOn.aemeasurable e.open_target.measurableSet)
-    (e.symm.map_volume_and_slobodeckijMeasure_le hi he s p).1
-  refine FractionalSobolev.ext (Lp.ext ((e.symm.toLp_pullback_ae hi he _).trans
-    ((h.ae_eq_comp (e.toLp_pullback_ae he hi u)).trans ?_)))
+    (e.symm.map_restrict_volume_le_smul he)
+  refine FractionalSobolev.ext (Lp.ext ((e.symm.coeFn_toLp_pullback hi he _).trans
+    ((h.ae_eq_comp (e.coeFn_toLp_pullback he hi u)).trans ?_)))
   filter_upwards [ae_restrict_mem e.open_target.measurableSet] with x hx
   exact congrArg (toLp 𝕜 X _ s p u) (e.right_inv hx)
 
@@ -224,22 +197,24 @@ variable (𝕜 X s p) in
 @[simp]
 theorem fractionalSobolevEquiv_symm :
     (e.fractionalSobolevEquiv he hi 𝕜 X s p).symm = e.symm.fractionalSobolevEquiv hi he 𝕜 X s p :=
+  -- `ofContinuousLinearMap` stores the two pullbacks, and `e.symm.symm` is definitionally `e`.
   (rfl)
 
 /-- On the graph the change of variables acts by the two dominated pullbacks. -/
 theorem fractionalSobolevEquiv_apply (u : FractionalSobolev 𝕜 X (volume.restrict e.target) s p) :
     e.fractionalSobolevEquiv he hi 𝕜 X s p u =
       compOfMapLeSmul 𝕜 X (e.continuousOn.aemeasurable e.open_source.measurableSet)
-        (by finiteness) (by finiteness) (e.map_volume_and_slobodeckijMeasure_le he hi s p).1
-        (e.map_volume_and_slobodeckijMeasure_le he hi s p).2 u :=
+        (by finiteness) (by finiteness) (e.map_restrict_volume_le_smul hi)
+        (e.map_slobodeckijMeasure_le he hi s p) u :=
   (rfl)
 
 /-- The value of the pullback is `u ∘ e` almost everywhere on the source. -/
-theorem toLp_fractionalSobolevEquiv_ae (u : FractionalSobolev 𝕜 X (volume.restrict e.target) s p) :
+theorem coeFn_toLp_fractionalSobolevEquiv
+    (u : FractionalSobolev 𝕜 X (volume.restrict e.target) s p) :
     toLp 𝕜 X _ s p (e.fractionalSobolevEquiv he hi 𝕜 X s p u) =ᵐ[volume.restrict e.source]
       (toLp 𝕜 X _ s p u) ∘ e := by
-  rw [fractionalSobolevEquiv_apply]
-  simpa only [pullback] using e.toLp_pullback_ae he hi u
+  rw [fractionalSobolevEquiv_apply, toLp_compOfMapLeSmul]
+  exact Lp.coeFn_compOfMapLeSmul _ _ _ _
 
 /-- Quantitative change of variables. Both this equivalence and its inverse are bounded
 in terms of the dimension, order, exponent and common Lipschitz constant alone. -/
