@@ -130,17 +130,17 @@ theorem dist_le_of_mem_treeSegment {a b x : T} (hx : x ∈ treeSegment a b) :
   linarith [dist_nonneg (x := x) (y := b)]
 
 /-- If `x ∈ [[a, b]]`, then `[[a, x]] ⊆ [[a, b]]`; this holds in every metric space. -/
-theorem treeSegment_subset_treeSegment {a b x : T} (hx : x ∈ treeSegment a b) :
+theorem treeSegment_subset_treeSegment_right {a b x : T} (hx : x ∈ treeSegment a b) :
     treeSegment a x ⊆ treeSegment a b := fun y hy => by
   rw [mem_treeSegment] at hx hy ⊢
   linarith [dist_triangle a y b, dist_triangle y x b]
 
 /-- If `x ∈ [[a, b]]`, then `[[x, b]] ⊆ [[a, b]]`; this holds in every metric space. -/
-theorem treeSegment_subset_treeSegment_right {a b x : T} (hx : x ∈ treeSegment a b) :
+theorem treeSegment_subset_treeSegment_left {a b x : T} (hx : x ∈ treeSegment a b) :
     treeSegment x b ⊆ treeSegment a b := by
   rw [treeSegment_comm x, treeSegment_comm a]
   rw [treeSegment_comm] at hx
-  exact treeSegment_subset_treeSegment hx
+  exact treeSegment_subset_treeSegment_right hx
 
 /-- If `[[ρ, a]] ∩ [[ρ, b]] = [[ρ, c]]`, then `[[a, c]]` and `[[c, b]]` meet only at `c`; this
 holds in every metric space. -/
@@ -151,8 +151,8 @@ theorem treeSegment_inter_treeSegment_eq_singleton {ρ a b c : T}
   refine Subset.antisymm (fun x hx => ?_) (by simp)
   have hxa : x ∈ treeSegment c a := treeSegment_comm a c ▸ hx.1
   -- `x ∈ [[ρ, c]]` and `x ∈ [[c, a]]` with `c ∈ [[ρ, a]]` force `x = c`
-  have hρ : x ∈ treeSegment ρ c := h ▸ ⟨treeSegment_subset_treeSegment_right hc.1 hxa,
-    treeSegment_subset_treeSegment_right hc.2 hx.2⟩
+  have hρ : x ∈ treeSegment ρ c := h ▸ ⟨treeSegment_subset_treeSegment_left hc.1 hxa,
+    treeSegment_subset_treeSegment_left hc.2 hx.2⟩
   have hca := hc.1
   rw [mem_treeSegment] at hρ hxa hca
   rw [mem_singleton_iff, ← dist_le_zero]
@@ -221,25 +221,19 @@ private theorem eq_iso {a b : T} {f : Icc (0 : ℝ) (dist a b) → T} (hf : Isom
   (hT.existsUnique_isometry a b).unique ⟨hf, hf0, hf1⟩ (hT.iso_spec a b)
 
 /-- The segment from `a` to `b` parametrized by arclength, extended to `ℝ` by constants. -/
-private noncomputable def geod (a b : T) (s : ℝ) : T :=
-  hT.iso a b (projIcc 0 (dist a b) dist_nonneg s)
+private noncomputable def geod (a b : T) : ℝ → T :=
+  IccExtend dist_nonneg (hT.iso a b)
 
-private theorem geod_zero (a b : T) : hT.geod a b 0 = a := by
-  rw [geod, projIcc_left]
-  exact (hT.iso_spec a b).2.1
+private theorem geod_zero (a b : T) : hT.geod a b 0 = a :=
+  (IccExtend_left _ _).trans (hT.iso_spec a b).2.1
 
-private theorem geod_dist (a b : T) : hT.geod a b (dist a b) = b := by
-  rw [geod, projIcc_right]
-  exact (hT.iso_spec a b).2.2
-
-private theorem geod_eq_iso {a b : T} {s : ℝ} (hs : s ∈ Icc 0 (dist a b)) :
-    hT.geod a b s = hT.iso a b ⟨s, hs⟩ := by
-  rw [geod, projIcc_of_mem _ hs]
+private theorem geod_dist (a b : T) : hT.geod a b (dist a b) = b :=
+  (IccExtend_right _ _).trans (hT.iso_spec a b).2.2
 
 private theorem dist_geod {a b : T} {s t : ℝ} (hs : s ∈ Icc 0 (dist a b))
     (ht : t ∈ Icc 0 (dist a b)) : dist (hT.geod a b s) (hT.geod a b t) = |s - t| := by
-  rw [hT.geod_eq_iso hs, hT.geod_eq_iso ht, (hT.iso_spec a b).1.dist_eq, Subtype.dist_eq,
-    Real.dist_eq]
+  rw [geod, IccExtend_of_mem _ _ hs, IccExtend_of_mem _ _ ht, (hT.iso_spec a b).1.dist_eq,
+    Subtype.dist_eq, Real.dist_eq]
 
 private theorem dist_geod_left {a b : T} {s : ℝ} (hs : s ∈ Icc 0 (dist a b)) :
     dist a (hT.geod a b s) = s := by
@@ -251,9 +245,6 @@ private theorem dist_geod_right {a b : T} {s : ℝ} (hs : s ∈ Icc 0 (dist a b)
   have h := hT.dist_geod hs (right_mem_Icc.2 dist_nonneg)
   rwa [hT.geod_dist, abs_of_nonpos (by linarith [hs.2]), neg_sub] at h
 
-private theorem continuous_geod (a b : T) : Continuous (hT.geod a b) :=
-  (hT.iso_spec a b).1.continuous.comp continuous_projIcc
-
 /-- An isometric parametrization of `[0, d(a, b)]` from `a` to `b` is the chosen one. -/
 private theorem eqOn_geod {a b : T} {φ : ℝ → T} (h0 : φ 0 = a) (h1 : φ (dist a b) = b)
     (hφ : ∀ s ∈ Icc 0 (dist a b), ∀ t ∈ Icc 0 (dist a b), dist (φ s) (φ t) = |s - t|) :
@@ -263,7 +254,7 @@ private theorem eqOn_geod {a b : T} {φ : ℝ → T} (h0 : φ 0 = a) (h1 : φ (d
       rw [hφ x x.property y y.property, Subtype.dist_eq, Real.dist_eq]
   have := hT.eq_iso hg h0 h1
   intro s hs
-  rw [hT.geod_eq_iso hs, ← this]
+  rw [geod, IccExtend_of_mem _ _ hs, ← this]
 
 /-- Concatenating the segments from `a` to `x` and from `x` to `b`, for `x` between `a` and
 `b`, gives the segment from `a` to `b`; in particular it passes through `x` at time `d(a, x)`. -/
@@ -327,18 +318,22 @@ theorem range_eq_treeSegment {a b : T} {f : Icc (0 : ℝ) (dist a b) → T} (hf 
   rw [hT.eq_iso hf hf0 hf1]
   refine Subset.antisymm ?_ fun x hx => ?_
   · rintro _ ⟨s, rfl⟩
-    rw [← hT.geod_eq_iso s.property, mem_treeSegment, hT.dist_geod_left s.property,
-      hT.dist_geod_right s.property]
+    have h₁ := hT.dist_geod_left s.property
+    have h₂ := hT.dist_geod_right s.property
+    rw [geod, IccExtend_of_mem _ _ s.property] at h₁ h₂
+    rw [mem_treeSegment, h₁, h₂]
     ring
   · have hmem : dist a x ∈ Icc 0 (dist a b) := ⟨dist_nonneg, dist_le_of_mem_treeSegment hx⟩
-    exact ⟨⟨dist a x, hmem⟩, by rw [← hT.geod_eq_iso hmem, hT.geod_dist_of_mem hx]⟩
+    exact ⟨⟨dist a x, hmem⟩, by
+      rw [← IccExtend_of_mem dist_nonneg (hT.iso a b) hmem]
+      exact hT.geod_dist_of_mem hx⟩
 
 private theorem range_iso (a b : T) : range (hT.iso a b) = treeSegment a b :=
   hT.range_eq_treeSegment (hT.iso_spec a b).1 (hT.iso_spec a b).2.1 (hT.iso_spec a b).2.2
 
 private theorem geod_mem_treeSegment {a b : T} {s : ℝ} (hs : s ∈ Icc 0 (dist a b)) :
     hT.geod a b s ∈ treeSegment a b := by
-  rw [← hT.range_iso a b, hT.geod_eq_iso hs]
+  rw [← hT.range_iso a b, geod, IccExtend_of_mem _ _ hs]
   exact mem_range_self _
 
 /-- Two points `c, w` of `[[a, x]]` with `d(a, c) ≤ d(a, w)` satisfy `c ∈ [[a, w]]`: the segment
@@ -361,7 +356,8 @@ theorem mem_treeSegment_of_dist_le {a x c w : T} (hc : c ∈ treeSegment a x)
 `t ↦ γ(t d(a, b))`. -/
 private noncomputable def segPath (a b : T) : Path a b where
   toFun t := hT.geod a b ((t : ℝ) * dist a b)
-  continuous_toFun := (hT.continuous_geod a b).comp (by fun_prop)
+  continuous_toFun :=
+    (continuous_IccExtend_iff.2 (hT.iso_spec a b).1.continuous).comp (by fun_prop)
   source' := by simp [hT.geod_zero]
   target' := by simp [hT.geod_dist]
 
@@ -447,7 +443,8 @@ theorem existsUnique_treeSegment_inter (ρ a b : T) :
   set M := min (dist ρ a) (dist ρ b)
   set A := {s ∈ Icc 0 M | hT.geod ρ a s = hT.geod ρ b s}
   have hAc : IsClosed A :=
-    isClosed_Icc.inter (isClosed_eq (hT.continuous_geod ρ a) (hT.continuous_geod ρ b))
+    isClosed_Icc.inter (isClosed_eq (continuous_IccExtend_iff.2 (hT.iso_spec ρ a).1.continuous)
+      (continuous_IccExtend_iff.2 (hT.iso_spec ρ b).1.continuous))
   have hA0 : (0 : ℝ) ∈ A :=
     ⟨left_mem_Icc.2 (le_min dist_nonneg dist_nonneg), by rw [hT.geod_zero, hT.geod_zero]⟩
   have hAb : BddAbove A := ⟨M, fun s hs => hs.1.2⟩
@@ -460,7 +457,8 @@ theorem existsUnique_treeSegment_inter (ρ a b : T) :
     exact hT.geod_mem_treeSegment hmb
   have heq : treeSegment ρ a ∩ treeSegment ρ b = treeSegment ρ (hT.geod ρ a (sSup A)) := by
     refine Subset.antisymm (fun x hx => hT.mem_treeSegment_of_dist_le hx.1 hca ?_)
-      fun x hx => ⟨treeSegment_subset_treeSegment hca hx, treeSegment_subset_treeSegment hcb hx⟩
+      fun x hx => ⟨treeSegment_subset_treeSegment_right hca hx,
+        treeSegment_subset_treeSegment_right hcb hx⟩
     -- `d(ρ, x)` lies in `A`, so it is at most `sup A = d(ρ, c)`
     rw [hT.dist_geod_left hma]
     refine le_csSup hAb ⟨⟨dist_nonneg, le_min (dist_le_of_mem_treeSegment hx.1)
@@ -492,7 +490,7 @@ private theorem mem_treeSegment_of_dist_lt {a x y c : T} (hc : c ∈ treeSegment
   obtain ⟨w, hw, -⟩ := hT.existsUnique_treeSegment_inter a x y
   have hw' : w ∈ treeSegment a x ∩ treeSegment a y := hw ▸ right_mem_treeSegment a w
   have hd := hT.dist_eq_of_treeSegment_inter_eq hw
-  refine treeSegment_subset_treeSegment hw'.2 (hT.mem_treeSegment_of_dist_le hc hw'.1 ?_)
+  refine treeSegment_subset_treeSegment_right hw'.2 (hT.mem_treeSegment_of_dist_le hc hw'.1 ?_)
   have hwy := hw'.2
   rw [mem_treeSegment] at hc hwy
   linarith [dist_nonneg (x := w) (y := y)]
