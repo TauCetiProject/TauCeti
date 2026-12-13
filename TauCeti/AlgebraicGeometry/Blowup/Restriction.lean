@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
 public import TauCeti.AlgebraicGeometry.Blowup.AwayFromCenter
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Regular
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.Restrict
 
@@ -112,5 +113,28 @@ theorem eq_comp_inv_blowupToBase_restrict_compl_support {Y : Scheme.{u}}
   have H := (isPullback_morphismRestrict I.blowupToBase I.support.compl).flip
   have e := (asIso (I.blowupToBase ∣_ I.support.compl)).eq_comp_inv.mpr (H.lift_snd l g h)
   rw [← H.lift_fst l g h, e, Category.assoc, asIso_inv]
+
+/-- If an ideal sheaf `I` is regular of codimension zero, then the preimage of `V(I)ᶜ` under the
+blowup morphism is all of `Bl_I X`. -/
+theorem preimage_compl_support_blowupToBase_eq_top (hI : I.IsLocallyRegular 0) :
+    I.blowupToBase ⁻¹ᵁ I.support.compl = ⊤ := by
+  refine top_unique fun z _ ↦ ?_
+  by_contra hz
+  have hzS : I.blowupToBase z ∈ I.support := by
+    by_contra h
+    exact hz (I.blowupToBase.mem_preimage.mpr h)
+  obtain ⟨U, hzU, rs, hlen, -, hIU⟩ := (isLocallyRegular_iff.mp hI) (I.blowupToBase z) hzS
+  obtain rfl : rs = [] := List.length_eq_zero_iff.mp hlen
+  have hU : IsAffineOpen U.val := U.property
+  have hz' : z ∈ (I.blowupChart hU).opensRange := by
+    rw [I.opensRange_blowupChart]
+    exact I.blowupToBase.mem_preimage.mpr hzU
+  obtain ⟨q, rfl⟩ := hz'
+  have hspan : Ideal.span (Set.range (Fin.elim0 : Fin 0 → Γ(X, U))) = I.ideal U := by
+    simpa [Ideal.ofList] using hIU.symm
+  have hq := (iSup_opensRange_affineBlowupι hspan).symm ▸
+    (Opens.mem_top q : q ∈ (⊤ : (Proj (reesAlgebra.grade (I.ideal U))).Opens))
+  obtain ⟨i, -⟩ := Opens.mem_iSup.mp hq
+  exact i.elim0
 
 end AlgebraicGeometry.Scheme.IdealSheafData

@@ -6,22 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
-public import TauCeti.AlgebraicGeometry.Blowup.Picard
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Regular
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Ramification
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Ramification
 
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
-import TauCeti.AlgebraicGeometry.Blowup.Smooth
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
-import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.Data.List.OfFn
 import TauCeti.RingTheory.Ideal.AffineBlowup.Jacobian
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
-# The ramification ideal and canonical bundle of a blowup
+# The ramification ideal of a blowup
 
 For an ideal sheaf `I` of a scheme `X` over `Spec R` whose blowup morphism `Bl_I X ⟶ X` has a
 cotangent cokernel of finite type, we compare the ramification ideal of the blowup morphism with a
@@ -36,9 +31,6 @@ power of the exceptional ideal `I.comap I.blowupToBase`.
 * `ramificationIdealSheaf_blowupToBase_of_isLocallyRegular`: on a locally Noetherian scheme, if
   `I` is locally regular of codimension `c`, then
   `ramificationIdealSheaf R I.blowupToBase = (I.comap I.blowupToBase) ^ (c - 1)`.
-* `canonicalBundleIsoPullbackTensorDualExceptionalPow`, `mk_canonicalBundle_blowup`: when `X` and
-  `Bl_I X` are smooth of relative dimension `n` over `Spec R`, the canonical bundle of `Bl_I X` is
-  the pullback of `ω_X` twisted by `(c - 1)E`.
 
 Adapted from [QPainleve (Apache-2.0)][QPainleve].
 
@@ -87,12 +79,11 @@ theorem comap_ramificationIdealSheaf_affineBlowupι_blowupChart {U : X.Opens}
       (by simpa [Ideal.ofList] using hI)
   have hj : j ≫ I.blowupToBase = Spec.map (CommRingCat.ofHom
       (algebraMap Γ(X, U) ((I.ideal ⟨U, hU⟩).affineBlowup a S))) ≫ hU.fromSpec := by
-    rw [Category.assoc, blowupChart_blowupToBase, ← Category.assoc, toSpecCoeff_reesAlgebra,
-      affineBlowupι_toSpecZero]
+    rw [Category.assoc, blowupChart_blowupToBase, affineBlowupι_toSpecCoeff_assoc]
   rw [comap_ramificationIdealSheaf_eq_ofIdealTop_fittingIdeal R I.blowupToBase ⟨U, hU⟩ j hj,
-    (I.ideal ⟨U, hU⟩).fittingIdeal_kaehlerDifferential_affineBlowup_eq_map_pow S hI h,
-    Ideal.map_pow, ofIdealTop_pow, ← comap_affineBlowupι_blowupChart (I := I) (L := I) hU S ha,
-    ← comap_pow]
+    (I.ideal ⟨U, hU⟩).fittingIdeal_kaehlerDifferential_affineBlowup_eq_map_pow S hI h]
+  simp only [comap_pow, Ideal.map_pow, ofIdealTop_pow]
+  rw [comap_affineBlowupι_blowupChart (I := I) (L := I) hU S ha]
 
 /-- On an open of the blowup lying over the complement of the center, the ramification ideal
 coincides with every power of the exceptional ideal: both are the unit ideal there. -/
@@ -138,10 +129,7 @@ private lemma ramificationIdealSheaf_blowupToBase_succ_chart [IsLocallyNoetheria
   have hz := (iSup_opensRange_affineBlowupι hs).symm ▸
     (Opens.mem_top z : z ∈ (⊤ : (Proj (reesAlgebra.grade (I.ideal U))).Opens))
   obtain ⟨i, q, rfl⟩ := Opens.mem_iSup.mp hz
-  have hperm : (List.ofFn s).Perm (s i :: List.ofFn (s ∘ i.succAbove)) := by
-    have hs' : List.ofFn s = List.ofFn (i.insertNth (s i) (s ∘ i.succAbove)) :=
-      congrArg List.ofFn (Fin.insertNth_eq_iff.mpr ⟨rfl, rfl⟩).symm
-    exact hs' ▸ List.ofFn_insertNth_perm i (s i) (s ∘ i.succAbove)
+  have hperm := List.ofFn_perm_cons_succAbove s i
   exact ⟨_, j i, IsOpenImmersion.comp _ _, ⟨q, rfl⟩,
     I.comap_ramificationIdealSheaf_affineBlowupι_blowupChart R hU
       (hperm.symm.ideal_ofList_eq.trans hof) (hreg i)⟩
@@ -174,61 +162,5 @@ theorem ramificationIdealSheaf_blowupToBase_of_isLocallyRegular [IsLocallyNoethe
   let cov : I.blowup.OpenCover := Scheme.Cover.mkOfCovers I.blowup
     (fun y ↦ Spec (B y)) g (fun y ↦ (hy y).elim fun z hz ↦ ⟨y, z, hz⟩) hg
   exact ext_of_comap_openCover cov hJ
-
-section CanonicalBundle
-
-variable (n : ℕ) [SmoothOfRelativeDimension n (X ↘ Spec (.of R))]
-  [SmoothOfRelativeDimension n (I.blowup ↘ Spec (.of R))] [IsLocallyNoetherian X]
-
-/-- **The canonical bundle formula for a regular-center blowup.** When `X` and `Bl_I X` are smooth
-of relative dimension `n` over `Spec R` and `I` is locally regular of codimension `c`, the
-canonical bundle `ω_{Bl_I X/R}` is isomorphic to `π^* ω_{X/R} ⊗ 𝒪((c - 1) E)`. -/
-noncomputable def canonicalBundleIsoPullbackTensorDualExceptionalPow {c : ℕ}
-    (hI : I.IsLocallyRegular c) :
-    haveI := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of R))
-    haveI := SmoothOfRelativeDimension.smooth n (I.blowup ↘ Spec (.of R))
-    haveI hPow : ((I.comap I.blowupToBase) ^ (c - 1)).IsEffectiveCartier :=
-      TauCeti.isEffectiveCartier_pow I.isEffectiveCartier_comap_blowupToBase (c - 1)
-    (I.blowup.canonicalBundle R n).obj ≅
-      (InvertibleSheaf.tensorProduct
-        ((InvertibleSheaf.pullback I.blowupToBase).obj (X.canonicalBundle R n))
-        (InvertibleSheaf.dual hPow.toInvertibleSheaf)).obj := by
-  have := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of R))
-  have := SmoothOfRelativeDimension.smooth n (I.blowup ↘ Spec (.of R))
-  let hPow := TauCeti.isEffectiveCartier_pow I.isEffectiveCartier_comap_blowupToBase (c - 1)
-  have hEq := I.ramificationIdealSheaf_blowupToBase_of_isLocallyRegular R hI
-  have hram : (ramificationIdealSheaf R I.blowupToBase).IsEffectiveCartier := hEq ▸ hPow
-  have heqInv : hram.toInvertibleSheaf = hPow.toInvertibleSheaf := by
-    ext1
-    exact hram.toInvertibleSheaf_obj.trans
-      ((congrArg Scheme.IdealSheafData.sheaf hEq).trans hPow.toInvertibleSheaf_obj.symm)
-  exact canonicalBundleIsoPullbackTensorDualRamificationIdeal R I.blowupToBase n hram ≪≫
-    eqToIso (congrArg (fun L ↦ (InvertibleSheaf.tensorProduct
-      ((InvertibleSheaf.pullback I.blowupToBase).obj (X.canonicalBundle R n))
-      (InvertibleSheaf.dual L)).obj) heqInv)
-
-/-- **The Picard-group canonical bundle formula for a regular-center blowup.** Under the hypotheses
-of `canonicalBundleIsoPullbackTensorDualExceptionalPow`,
-`[ω_{Bl_I X/R}] = π^* [ω_{X/R}] · [𝒪(E)]^{c - 1}` in `Pic(Bl_I X)`. -/
-theorem mk_canonicalBundle_blowup {c : ℕ} (hI : I.IsLocallyRegular c) :
-    haveI := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of R))
-    haveI := SmoothOfRelativeDimension.smooth n (I.blowup ↘ Spec (.of R))
-    LineBundleClass.mk (I.blowup.canonicalBundle R n) =
-      LineBundleClass.pullback I.blowupToBase (LineBundleClass.mk (X.canonicalBundle R n)) *
-        I.blowupExceptionalClass ^ (c - 1) := by
-  have := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of R))
-  have := SmoothOfRelativeDimension.smooth n (I.blowup ↘ Spec (.of R))
-  let hPow := TauCeti.isEffectiveCartier_pow I.isEffectiveCartier_comap_blowupToBase (c - 1)
-  have hEq := I.ramificationIdealSheaf_blowupToBase_of_isLocallyRegular R hI
-  have hram : (ramificationIdealSheaf R I.blowupToBase).IsEffectiveCartier := hEq ▸ hPow
-  rw [mk_canonicalBundle_eq_pullback_mul_inv_ramification R I.blowupToBase n hram]
-  have hmk : LineBundleClass.mk hram.toInvertibleSheaf =
-      LineBundleClass.mk hPow.toInvertibleSheaf :=
-    LineBundleClass.mk_eq_mk_iff.mpr ⟨eqToIso (by
-      rw [hram.toInvertibleSheaf_obj, hPow.toInvertibleSheaf_obj, hEq])⟩
-  rw [hmk, LineBundleClass.mk_toInvertibleSheaf_pow I.isEffectiveCartier_comap_blowupToBase,
-    ← inv_pow, ← blowupExceptionalClass_def]
-
-end CanonicalBundle
 
 end AlgebraicGeometry.Scheme.IdealSheafData

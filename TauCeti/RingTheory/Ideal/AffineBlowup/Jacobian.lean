@@ -8,9 +8,11 @@ module
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Presentation
 public import TauCeti.RingTheory.Kaehler.Hypersurface
 
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.RingTheory.Kaehler.Polynomial
 import TauCeti.RingTheory.FittingIdeal.BaseChange
-import TauCeti.RingTheory.Regular.RegularSequence
+import TauCeti.RingTheory.FittingIdeal.Determinant
+import TauCeti.RingTheory.FittingIdeal.Matrix
 
 /-!
 # Jacobian ideal of an affine blowup chart
@@ -47,8 +49,7 @@ theorem fittingIdeal_kaehlerDifferential_affineBlowup_eq_map_pow
   have : Algebra.FiniteType A ((ofList (a :: List.ofFn g)).affineBlowup a S) :=
     finiteType_affineBlowup_of_span_eq (List.finite_toSet (a :: List.ofFn g))
       (by simp [ofList])
-  let B := (ofList (a :: List.ofFn g)).affineBlowup a S
-  let e := mvPolynomialQuotEquivAffineBlowup S h
+  let e := TauCeti.mvPolynomialQuotEquivAffineBlowup S h
   let f : Fin m → MvPolynomial (Fin m) A := fun i ↦ C a * X i - C (g i)
   let b := KaehlerDifferential.mvPolynomialBasis A (Fin m)
   let M : Matrix (Fin m) (Fin m) (MvPolynomial (Fin m) A) :=
@@ -57,39 +58,33 @@ theorem fittingIdeal_kaehlerDifferential_affineBlowup_eq_map_pow
       (1 : Matrix (Fin m) (Fin m) (MvPolynomial (Fin m) A)) := Matrix.ext fun i j ↦ by
     simp [M, f, b, Matrix.one_apply, Finsupp.single_apply, eq_comm, Algebra.smul_def,
       algebraMap_eq]
-  have hcard : Fintype.card (Fin m) - 0 = m := by simp
   have hspan : span (Set.range fun rc : (Fin (Fintype.card (Fin m) - 0) → Fin m) ×
         (Fin (Fintype.card (Fin m) - 0) → Fin m) ↦ (M.submatrix rc.1 rc.2).det) =
       span {C a ^ m} := by
-    refine le_antisymm (span_le.mpr ?_) ((span_singleton_le_iff_mem _).mpr ?_)
-    · rintro _ ⟨rc, rfl⟩
-      have hsub : M.submatrix rc.1 rc.2 = (C a : MvPolynomial (Fin m) A) •
-          ((1 : Matrix (Fin m) (Fin m) (MvPolynomial (Fin m) A)).submatrix rc.1 rc.2) := by
-        ext1 i j; simp [hM]
-      have hpow : Fintype.card (Fin (Fintype.card (Fin m) - 0)) = m := by simp
-      dsimp only
-      rw [hsub, Matrix.det_smul, hpow]
-      exact mul_mem_right _ _ (subset_span rfl)
-    · refine subset_span ⟨(Fin.cast hcard, Fin.cast hcard), ?_⟩
-      have hsub : M.submatrix (Fin.cast hcard) (Fin.cast hcard) =
-          (C a : MvPolynomial (Fin m) A) • 1 := by
-        ext1 i j; simp [hM, Matrix.one_apply, Fin.ext_iff]
-      dsimp only
-      rw [hsub, Matrix.det_smul, Matrix.det_one, mul_one, Fintype.card_fin, hcard]
+    nontriviality (MvPolynomial (Fin m) A)
+    have hcard : Module.finrank (MvPolynomial (Fin m) A) (Fin m → MvPolynomial (Fin m) A) =
+        Fintype.card (Fin m) := Module.finrank_fintype_fun_eq_card (MvPolynomial (Fin m) A)
+    rw [← Matrix.minorsIdeal_range_eq_span_det_submatrix, Nat.sub_zero,
+      ← hcard, LinearMap.minorsIdeal_range_finrank_eq_span_det,
+      Matrix.det_mulVecLin, hM, Matrix.det_smul, Matrix.det_one, mul_one, Fintype.card_fin]
   have hFitting : TauCeti.fittingIdeal (MvPolynomial (Fin m) A ⧸ span (Set.range f))
       Ω[(MvPolynomial (Fin m) A ⧸ span (Set.range f))⁄A] 0 =
       span {Quotient.mk (span (Set.range f)) (C a ^ m)} := by
-    rw [TauCeti.fittingIdeal_kaehlerDifferential_quotient_span_range (K := A) f b 0,
-      show (Matrix.of fun i j ↦ b.coord i (KaehlerDifferential.D A _ (f j))) = M from rfl,
-      hspan, map_span, Set.image_singleton]
+    rw [TauCeti.fittingIdeal_kaehlerDifferential_quotient_span_range (K := A) f b 0]
+    -- The matrix in the quotient presentation is the derivative matrix M.
+    change (span _).map (Quotient.mk (span (Set.range f))) = _
+    rw [hspan, map_span, Set.image_singleton]
   have ha : a ∈ ofList (a :: List.ofFn g) := by
     rw [ofList_cons]
     exact mem_sup_left (subset_span rfl)
   dsimp only
   rw [TauCeti.fittingIdeal_kaehlerDifferential_eq_map_algEquiv e 0, hFitting,
     map_algebraMap_affineBlowup (S := S) ha, span_singleton_pow, map_span, Set.image_singleton]
-  simp only [RingHom.coe_coe, map_pow]
-  change span {e (algebraMap A _ a) ^ m} = span {algebraMap A B a ^ m}
-  rw [e.commutes]
+  -- Identify the ring homomorphism in the ideal map with the chart algebra equivalence.
+  change span {e (Quotient.mk (span (Set.range f)) (C a ^ m))} = _
+  have hC : Quotient.mk (span (Set.range f)) (C a) =
+      algebraMap A (MvPolynomial (Fin m) A ⧸ span (Set.range f)) a :=
+    (IsScalarTower.algebraMap_apply A (MvPolynomial (Fin m) A) _ a).symm
+  rw [map_pow, map_pow, hC, e.commutes]
 
 end Ideal

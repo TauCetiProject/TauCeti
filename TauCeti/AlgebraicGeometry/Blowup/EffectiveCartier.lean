@@ -97,6 +97,15 @@ theorem isEffectiveCartier_comap_blowupToBase : (I.comap I.blowupToBase).IsEffec
   · rw [comap_blowupChart_comap_blowupToBase, ← affineBlowupExceptionalIdeal_def]
     exact isEffectiveCartier_affineBlowupExceptionalIdeal (I.ideal ⟨U, hU⟩)
 
+/-- The class of the line bundle of the exceptional divisor on the blowup of an ideal. -/
+def blowupExceptionalClass : LineBundleClass I.blowup :=
+  (LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf)⁻¹
+
+/-- The class of the exceptional divisor is the inverse of the class of its ideal. -/
+theorem blowupExceptionalClass_def :
+    I.blowupExceptionalClass =
+      (LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf)⁻¹ := (rfl)
+
 /-- **Pullback of an effective Cartier divisor along an arbitrary blowup.** For any scheme `X`,
 any ideal sheaf `I`, and any effective Cartier divisor `D` on `X`, the inverse image
 `D.comap I.blowupToBase` on `Bl_I X` is again an effective Cartier divisor. No flatness,

@@ -198,6 +198,44 @@ lemma map_surjective {f : R →+* S} (hf : Function.Surjective f) {p : R[X]} {q 
 lemma ker_mk (p : R[X]) : RingHom.ker (mk p) = Ideal.span {p} :=
   Ideal.mk_ker
 
+private theorem map_span_pair_C_mul_X_sub_C (a b : R) :
+    (Ideal.span {a, b}).map (of (C a * X - C b)) =
+      Ideal.span {of (C a * X - C b) a} := by
+  let f := C a * X - C b
+  have hb : of f b = of f a * root f := by
+    have h := eval₂_root f
+    dsimp only [f] at h ⊢
+    rw [eval₂_sub, eval₂_mul, eval₂_C, eval₂_X, eval₂_C, sub_eq_zero] at h
+    exact h.symm
+  rw [Ideal.map_span, Set.image_pair, Ideal.span_insert, sup_eq_left]
+  rw [Ideal.span_singleton_le_iff_mem, hb]
+  exact Ideal.mul_mem_right _ _ (Ideal.subset_span rfl)
+
+private theorem map_C_mul_X_sub_C_mod_span_pair (a b : R) :
+    (C a * X - C b).map (Ideal.Quotient.mk (Ideal.span {a, b})) = 0 := by
+  have ha : Ideal.Quotient.mk (Ideal.span {a, b}) a = 0 :=
+    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (by simp))
+  have hb : Ideal.Quotient.mk (Ideal.span {a, b}) b = 0 :=
+    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (by simp))
+  simp [ha, hb]
+
+/-- Reducing `R[X] ⧸ (a X - b)` modulo `a` gives the polynomial ring over `R ⧸ (a, b)`. -/
+noncomputable def quotSpanEquivPolynomial (a b : R) :
+    (AdjoinRoot (C a * X - C b) ⧸ Ideal.span {of (C a * X - C b) a}) ≃ₐ[R]
+      (R ⧸ Ideal.span {a, b})[X] :=
+  (Ideal.quotientEquivAlgOfEq R (map_span_pair_C_mul_X_sub_C a b).symm).trans
+    ((quotEquivQuotMap _ (Ideal.span {a, b})).trans
+      ((Ideal.quotientEquivAlgOfEq R (by rw [map_C_mul_X_sub_C_mod_span_pair,
+        Ideal.span_singleton_zero])).trans (AlgEquiv.quotientBot R _)))
+
+/-- The reduction modulo `a` in `R[X] ⧸ (a X - b)` reduces each coefficient modulo `(a, b)`. -/
+@[simp]
+theorem quotSpanEquivPolynomial_mk (a b : R) (p : R[X]) :
+    quotSpanEquivPolynomial a b (Ideal.Quotient.mk _ (mk _ p)) =
+      p.map (Ideal.Quotient.mk (Ideal.span {a, b})) := by
+  simp only [quotSpanEquivPolynomial, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
+    quotEquivQuotMap_apply_mk, AlgEquiv.quotientBot_mk]
+
 /-- Along a surjective base homomorphism `f`, the kernel of `AdjoinRoot p → AdjoinRoot (p.map f)`
 is the extension of the kernel of `f`. -/
 lemma ker_map_map_of_surjective {f : R →+* S} (hf : Function.Surjective f) (p : R[X]) :

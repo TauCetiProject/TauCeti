@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.Regular.RegularSequence
 
 import Mathlib.RingTheory.Regular.Flat
+import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.Data.List.OfFn
 import TauCeti.RingTheory.Regular.Localization
@@ -181,22 +182,14 @@ theorem IsLocallyRegular.exists_ofList_eq_ideal [IsLocallyNoetherian Y]
   obtain ⟨U, hyU, rs, hlen, hreg, hIU⟩ := hI y hy
   have hU := U.property
   have : IsNoetherianRing Γ(Y, U) := IsLocallyNoetherian.component_noetherian U
-  let s₀ : Fin (m + 1) → Γ(Y, U) := fun i ↦ rs[i.cast hlen.symm]
+  let s₀ : Fin (m + 1) → Γ(Y, U) := fun i ↦ rs.get (i.cast hlen.symm)
   have hof : List.ofFn s₀ = rs :=
-    List.ext_getElem (by simp [hlen]) fun i hi _ ↦ by
-      simp only [List.getElem_ofFn, s₀]; rfl
-  have hP (f : Γ(Y, U)) (hf : f ∈ I.ideal U) : f ∈ (hU.primeIdealOf ⟨y, hyU⟩).asIdeal := by
-    have h := (I.mem_support_iff_of_mem hyU).mp hy
-    rw [Scheme.mem_zeroLocus_iff] at h
-    simpa [hU.mem_basicOpen_iff_notMem_primeIdealOf ⟨y, hyU⟩] using h f hf
-  have hperm (i : Fin (m + 1)) : rs.Perm (s₀ i :: List.ofFn (s₀ ∘ i.succAbove)) := by
-    have heq : List.ofFn (i.insertNth (s₀ i) (s₀ ∘ i.succAbove)) = rs := by
-      rw [show i.insertNth (s₀ i) (s₀ ∘ i.succAbove) = s₀ from
-        Fin.insertNth_eq_iff.mpr ⟨rfl, rfl⟩, hof]
-    exact heq ▸ List.ofFn_insertNth_perm i (s₀ i) (s₀ ∘ i.succAbove)
-  choose r hr hswap using fun i ↦ hreg.toIsWeaklyRegular.exists_notMem_of_perm (hperm i)
-    (hU.primeIdealOf ⟨y, hyU⟩).asIdeal fun f hf ↦
-      hP f (hIU.symm ▸ Ideal.subset_span (Set.mem_ofPred_eq.mpr hf))
+    (List.ofFn_congr hlen rs.get).symm.trans (List.ofFn_get rs)
+  have hP := (I.mem_support_iff_ideal_le_primeIdealOf U hyU).mp hy
+  choose r hr hswap using fun i ↦
+    hreg.toIsWeaklyRegular.exists_notMem_of_perm (hof ▸ List.ofFn_perm_cons_succAbove s₀ i)
+      (hU.primeIdealOf ⟨y, hyU⟩).asIdeal fun f hf ↦
+        hP (hIU.symm ▸ Ideal.subset_span (Set.mem_ofPred_eq.mpr hf))
   let R : Γ(Y, U) := ∏ i : Fin (m + 1), r i
   have hR : R ∉ (hU.primeIdealOf ⟨y, hyU⟩).asIdeal := by
     rw [(hU.primeIdealOf ⟨y, hyU⟩).isPrime.prod_mem_iff]
@@ -208,11 +201,13 @@ theorem IsLocallyRegular.exists_ofList_eq_ideal [IsLocallyNoetherian Y]
     (Scheme.algebraMap_section_basicOpen R).symm
   refine ⟨Y.affineBasicOpen R, (hU.mem_basicOpen_iff_notMem_primeIdealOf ⟨y, hyU⟩ R).mpr hR,
     f ∘ s₀, ?_, fun i ↦ ?_⟩
-  · change Ideal.ofList (List.ofFn (f ∘ s₀)) = I.ideal (Y.affineBasicOpen R)
+  · -- The affine basic open has underlying open `Y.basicOpen R`.
+    change Ideal.ofList (List.ofFn (f ∘ s₀)) = I.ideal (Y.affineBasicOpen R)
     rw [← List.map_ofFn, ← Ideal.map_ofList, hof, ← hIU, ← hmap, I.map_ideal_basicOpen U R]
   · have hu : IsUnit (f (r i)) := isUnit_of_dvd_unit
       (map_dvd f (Finset.dvd_prod_of_mem _ (Finset.mem_univ i)))
       (IsLocalization.Away.algebraMap_isUnit R)
+    -- Use the section ring on the underlying basic open for the localization instance.
     change IsWeaklyRegular Γ(Y, Y.basicOpen R) (f (s₀ i) :: List.ofFn (f ∘ s₀ ∘ i.succAbove))
     simpa only [List.map_cons, List.map_ofFn, Function.comp_def] using hswap i (.powers R) _ hu
 

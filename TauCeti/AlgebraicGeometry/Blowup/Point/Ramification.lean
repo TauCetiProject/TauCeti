@@ -15,9 +15,10 @@ import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 # The Jacobian ideal of a point blowup
 
 The ramification ideal of the blowup of a closed point with a `d`-dimensional regular local ring
-is the `(d - 1)`-st power of the exceptional ideal. The ideal of such a point is regular of
-codimension `d` (`Scheme.IdealSheafData.isLocallyRegular_vanishingIdeal_closure_singleton`), so this
-is a case of `Scheme.IdealSheafData.ramificationIdealSheaf_blowupToBase_of_isLocallyRegular`. This
+on a locally Noetherian scheme is the `(d - 1)`-st power of the exceptional ideal. The ideal of such
+a point is regular of codimension `d`
+(`Scheme.IdealSheafData.isLocallyRegular_vanishingIdeal_closure_singleton`), so this is a case of
+`Scheme.IdealSheafData.ramificationIdealSheaf_blowupToBase_of_isLocallyRegular`. This
 computes the ideal that contributes the exceptional term `(d - 1) E` to the canonical bundle
 formula on smooth varieties.
 
@@ -42,7 +43,8 @@ variable {X : Scheme.{u}} {p : X}
 local notation "Iₚ" => vanishingIdeal (Closeds.mk (closure (Set.singleton p)) isClosed_closure)
 
 /-- The ramification ideal of the blowup of a closed point with a `d`-dimensional regular local
-ring is the `(d - 1)`-st power of the pullback of the ideal of the point. -/
+ring on a locally Noetherian scheme is the `(d - 1)`-st power of the pullback of the ideal of
+the point. -/
 theorem ramificationIdealSheaf_blowupToBase_vanishingIdeal_closure_singleton
     (R : Type u) [CommRing R] [X.Over (Spec (.of R))] [IsLocallyNoetherian X]
     (hp : IsClosed ({p} : Set X)) [IsRegularLocalRing (X.presheaf.stalk p)]

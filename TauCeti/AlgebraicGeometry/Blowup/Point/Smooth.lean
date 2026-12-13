@@ -48,8 +48,8 @@ theorem smoothOfRelativeDimension_blowupToBase_comp_of_closedPoint
   have : IsRegularLocalRing (X.presheaf.stalk x) := isRegularLocalRing_stalk_of_smooth f x
   have hdim := ((smoothOfRelativeDimension_iff_ringKrullDim_stalk_eq f n).mp inferInstance).2 x hx
   have hI : I.IsLocallyRegular n := by
-    rw [show I = IdealSheafData.vanishingIdeal ⟨closure {x}, isClosed_closure⟩ from
-      X.ker_fromSpecResidueField_eq_vanishingIdeal x]
+    dsimp only [I]
+    rw [X.ker_fromSpecResidueField_eq_vanishingIdeal]
     exact IdealSheafData.isLocallyRegular_vanishingIdeal_closure_singleton hx hdim
   have : IsClosedImmersion (X.fromSpecResidueField x) :=
     isClosed_singleton_iff_isClosedImmersion.mp hx
@@ -57,6 +57,6 @@ theorem smoothOfRelativeDimension_blowupToBase_comp_of_closedPoint
     rw [← MorphismProperty.cancel_left_of_respectsIso (P := @SmoothOfRelativeDimension 0)
       (X.fromSpecResidueField x).toImage, ← Category.assoc, Scheme.Hom.toImage_imageι]
     exact inferInstance
-  exact IdealSheafData.smoothOfRelativeDimension_blowupToBase_comp f hI (Nat.zero_add n)
+  exact f.smoothOfRelativeDimension_blowupToBase_comp hI (Nat.zero_add n)
 
 end AlgebraicGeometry.Scheme.Hom
