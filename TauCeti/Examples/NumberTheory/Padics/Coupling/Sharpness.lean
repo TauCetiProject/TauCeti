@@ -12,8 +12,9 @@ import TauCeti.NumberTheory.Padics.Coupling.Sharpness
 
 At residue characteristic three, use one derivative at the first source and three at the
 second. The source multidegree is `(3, 9)`, the partner multidegree is `(1, 3)`, and the
-factorial is `6`. This factor has norm strictly less than one. The preceding residue calculation
-uses multiplicities one and two and allows an arbitrary integral factor.
+factorial is `6`. The distinguished scale is `-1`. The factorial has norm strictly less than one.
+The preceding residue calculation uses multiplicities one and two and allows an arbitrary
+integral factor.
 -/
 
 open MvPowerSeries Finsupp TauCeti Function IsLocalRing
@@ -48,7 +49,7 @@ example {K I : Type*} [NormedField K] [IsUltrametricDist K] [CharZero K] [Fintyp
     (hF : F = W.map (Subring.unitClosedBall K).subtype * (PowerSeries.exp K).subst
       (κ • (couplingSum (Φ := Bool) (c := Unit) 3 ({1} : Set ℕ) (fun _ i ↦ i) l).map
         (Subring.unitClosedBall K).subtype))
-    (δ : I → K) (i₀ : I) (hδ : δ i₀ = 1)
+    (δ : I → K) (i₀ : I) (hδ : δ i₀ = -1)
     (hU : ∏ i : I, rescale (fun _ : Bool × Unit ↦ δ i) F =
       U.map (Subring.unitClosedBall K).subtype) :
     let α := single (false, ()) 3 + single (true, ()) 9
@@ -67,7 +68,7 @@ example {K I : Type*} [NormedField K] [IsUltrametricDist K] [CharZero K] [Fintyp
   have h := hf.norm_factorial_mul_coeff_prod_copySubst_couplingSum (p := 3)
     (S := ({1} : Set ℕ)) (pr := fun _ i ↦ i) (l := l)
     (by decide : 1 < 3) hp (by decide : 0 ∉ ({1} : Set ℕ)) s () (fun i ↦ j i.val) (fun _ _ ↦ hl)
-    κ hκ W U hW F hF δ i₀ hδ hU
+    κ hκ W U hW F hF δ i₀ (by simp [hδ]) hU
   dsimp only at h
   have hj : ∑ i : s, j i.val = 4 := by rw [Finset.sum_coe_sort s j]; simp [s, j]
   have ha : ∑ i : s, j i.val • single (i.val, ()) (3 ^ 1) = α := by
