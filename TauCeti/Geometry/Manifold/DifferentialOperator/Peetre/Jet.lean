@@ -119,7 +119,8 @@ theorem exists_apply_eq_apply_jet
   -- At `x ∈ K`, the map `s ↦ (P s) x` kills the kernel of the surjective map `s ↦ jʳs(x)`, so it
   -- factors through it.
   have hker : ∀ x ∈ K, ker (jetLinearMap I F V r x) ≤ ker (proj x ∘ₗ P) := fun x hx s hs ↦ by
-    have h := hr x hx s 0 (by rw [← jetLinearMap_apply, hs, ContMDiffSection.coe_zero, jet_zero])
+    have h := hr x hx s 0 (by
+      rw [← jetLinearMap_apply, LinearMap.mem_ker.1 hs, ContMDiffSection.coe_zero, jet_zero])
     rw [map_zero, Pi.zero_apply] at h
     simpa using h
   choose! A hA using fun x (hx : x ∈ K) ↦
