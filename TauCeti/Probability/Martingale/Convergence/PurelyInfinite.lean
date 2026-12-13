@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.OnCover
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 -- `TauCeti.Probability.Martingale.MaximalInequality.Weighted` is imported privately: it supplies
 -- Doob's first-crossing inequality `TauCeti.mul_measure_lt_iSup_le_setLIntegral`, used only in a
 -- proof.
@@ -376,22 +377,9 @@ each of its levels `f n` lies at `L¹` distance at least `‖∫ u‖` from ever
 theorem eNorm_integral_le_eLpNorm_sub (hf : MartingaleOnCover f ℱ μ)
     (hS : ∀ A, MeasurableSet[⨅ j, ℱ j] A → μ A = 0 ∨ μ A = ∞) {a : ι}
     (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (n : ι) (u : Ω → E) :
-    ‖∫ ω, u ω ∂μ‖ₑ ≤ eLpNorm (u - f n) 1 μ := by
-  by_cases hu : Integrable u μ
-  · by_cases hfn : Integrable (f n) μ
-    · -- Both are integrable and `∫ f n = 0`, so `∫ u = ∫ (u - f n)`.
-      have h : ∫ ω, u ω ∂μ = ∫ ω, (u - f n) ω ∂μ := by
-        rw [Pi.sub_def, integral_sub hu hfn, hf.integral_eq_zero_of_forall_le_ae_eq hS ha n,
-          sub_zero]
-      rw [h]
-      exact (eNorm_integral_le_lintegral_eNorm _).trans lintegral_eNorm_le_eLpNorm_one
-    · -- Otherwise `u - f n` is not integrable, so its `L¹` norm is infinite.
-      have hdiff : ¬Integrable (u - f n) μ := fun h ↦ hfn (by simpa using hu.sub h)
-      rw [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_pos zero_lt_one, not_lt,
-        top_le_iff] at hdiff
-      rw [hdiff]
-      exact le_top
-  · simp [integral_undef hu]
+    ‖∫ ω, u ω ∂μ‖ₑ ≤ eLpNorm (u - f n) 1 μ :=
+  MeasureTheory.eNorm_integral_le_eLpNorm_sub_of_integral_eq_zero
+    (hf.integral_eq_zero_of_forall_le_ae_eq hS ha n)
 
 end MartingaleOnCover
 
