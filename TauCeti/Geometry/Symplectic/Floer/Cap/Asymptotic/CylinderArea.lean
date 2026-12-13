@@ -53,16 +53,6 @@ public section
 open Set Real Function MeasureTheory Filter CategoryTheory AlgebraicTopology HomotopyGroup
 open scoped Topology _root_.Manifold
 
-namespace TauCeti
-
-/-- A map of the plane of period one in its second coordinate agrees on the two edges `t = 0` and
-`t = 1` of the strip `ℝ × [0, 1]`, so its loops `t ↦ u(s, t)` are closed. -/
-theorem apply_mk_zero_eq_apply_mk_one {X : Type*} {u : ℝ × ℝ → X}
-    (hup : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z) (s : ℝ) : u (s, 0) = u (s, 1) := by
-  simpa only [zero_add] using (hup (s, 0)).symm
-
-end TauCeti
-
 namespace TauCeti.Floer.SphericalCapClass
 
 -- `ω` names the area homomorphism here, so the `ContDiff` scope, whose notation includes `ω`, is
@@ -131,9 +121,7 @@ private theorem tendsto_rectangleIntegral_area_transportAlong_transportAlong_sub
     (-T, 0) (T, 1) 0
   dsimp only at hrefl hadd ⊢
   rw [neg_zero] at hrefl
-  rw [hrefl, ← hadd]
-  simp only [rectangleIntegral_def]
-  rw [intervalIntegral.integral_symm (a := -T) (b := 0)]
+  rw [hrefl, ← hadd, rectangleIntegral_symm_fst σ u (-T) 0 0 1]
   abel
 
 /-- **The area of a cap class lifted along a cylinder, as a limit.** Let `u` be a smooth map of
