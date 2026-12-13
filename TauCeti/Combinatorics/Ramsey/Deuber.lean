@@ -48,6 +48,7 @@ the other generators.
 * `TauCeti.isMPCRowMonoBound_iff_mpcRowMonoNumber_le`: for finitely many colours and `c ≥ 1`,
   `IsMPCRowMonoBound m p c κ n` holds exactly when `mpcRowMonoNumber m p c κ ≤ n`.
 * `TauCeti.mpcRowMonoNumber_one`: `mpcRowMonoNumber 1 p c κ = c` for nonempty `κ`.
+* `TauCeti.mpcRowMonoNumber_zero_left`: `mpcRowMonoNumber (m + 1) 0 c κ = c` for nonempty `κ`.
 * `TauCeti.mpcRowMonoNumber_succ_le`:
   `mpcRowMonoNumber (m + 1) p c κ ≤ c * vdWNumber (2 * m * p * mpcRowMonoNumber m p c κ + 1) κ`.
 
@@ -174,7 +175,7 @@ private lemma exists_eq_of_mem_mpcRow_cons_succ {y : Fin m → ℤ}
 
 /-- For `p = 0` and `c ≥ 1`, each row of the constant generators `1` is `{c}`, so `c` is a
 row-monochromatic `(m, 0, c)` bound. -/
-private lemma isMPCRowMonoBound_zero_left_self (hc : 1 ≤ c) (m : ℕ) (κ : Type*) :
+theorem isMPCRowMonoBound_zero_left (hc : 1 ≤ c) (m : ℕ) (κ : Type*) :
     IsMPCRowMonoBound m 0 c κ c := by
   refine isMPCRowMonoBound_iff.2 fun _ ↦ ⟨fun _ ↦ 1, fun z hz ↦ ?_, fun j z hz z' hz' ↦ ?_⟩
   · obtain ⟨j, hj⟩ := mem_mpcSet.1 hz
@@ -183,6 +184,17 @@ private lemma isMPCRowMonoBound_zero_left_self (hc : 1 ≤ c) (m : ℕ) (κ : Ty
     exact ⟨by exact_mod_cast hc, le_rfl⟩
   · rw [mpcRow_zero_left, Set.mem_singleton_iff] at hz hz'
     rw [hz, hz']
+
+/-- For nonempty `κ` and `m ≥ 1`, the row-monochromatic `(m, 0, c)` number is `c`. -/
+@[simp]
+theorem mpcRowMonoNumber_zero_left [Nonempty κ] (m c : ℕ) :
+    mpcRowMonoNumber (m + 1) 0 c κ = c := by
+  rcases Nat.eq_zero_or_pos c with rfl | hc
+  · exact mpcRowMonoNumber_succ_zero m 0 κ
+  have hb := isMPCRowMonoBound_zero_left hc (m + 1) κ
+  refine le_antisymm hb.mpcRowMonoNumber_le ?_
+  rw [mpcRowMonoNumber_eq_sInf]
+  exact le_csInf ⟨c, hb⟩ fun n hn ↦ (IsMPCRowMonoBound.mem_Icc hn).2
 
 /-- **The step of Deuber's construction.** For `c ≥ 1`, a row-monochromatic `(m, p, c)` bound `M`
 and a van der Waerden bound `W` for progressions of length `2 m p M + 1` give the
@@ -194,7 +206,7 @@ theorem IsMPCRowMonoBound.succ (hc : 1 ≤ c) (hM : IsMPCRowMonoBound m p c κ M
   have ha := Finset.mem_Icc.1 (hmem 0 (by omega))
   rcases Nat.eq_zero_or_pos p with rfl | hp
   · exact isMPCRowMonoBound_iff.1
-      ((isMPCRowMonoBound_zero_left_self hc _ κ).mono (Nat.le_mul_of_pos_right c (by omega))) χ
+      ((isMPCRowMonoBound_zero_left hc _ κ).mono (Nat.le_mul_of_pos_right c (by omega))) χ
   obtain ⟨y, hy, hyχ⟩ := isMPCRowMonoBound_iff.1 hM fun t ↦ χ (c * e * t)
   have h2N : 2 * m * p * M = 2 * (m * p * M) := by ring
   rw [h2N] at hmem hχ
@@ -313,8 +325,7 @@ theorem mpcRowMonoNumber_succ_le (m p c : ℕ) :
   rcases m with _ | m
   · simp
   rcases Nat.eq_zero_or_pos p with rfl | hp
-  · simpa using
-      (isMPCRowMonoBound_zero_left_self hc (m + 1 + 1) κ).mpcRowMonoNumber_le
+  · simp
   have hS : {n | IsMPCRowMonoBound (m + 2) p c κ n} = ∅ :=
     Set.eq_empty_of_forall_notMem fun _ hn ↦ not_isMPCRowMonoBound_of_infinite hp hn
   rw [mpcRowMonoNumber_eq_sInf, hS, Nat.sInf_empty]
