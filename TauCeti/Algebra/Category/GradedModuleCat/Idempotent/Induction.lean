@@ -391,8 +391,7 @@ def gradedInductionAdjunction :
           (adjunctionHomEquivInvFun he he₀ φ hφ h).hom
             (((he.gradedInductionFunctor he₀ φ hφ).map g).hom _)
         rw [gradedInductionFunctor_map_hom_tmul, adjunctionHomEquivInvFun_apply_tmul,
-          adjunctionHomEquivInvFun_apply_tmul]
-        rfl)
+          adjunctionHomEquivInvFun_apply_tmul, GradedModuleCat.hom_comp, LinearMap.comp_apply])
       homEquiv_naturality_right f h := hom_ext (LinearMap.ext fun n ↦ Subtype.ext <|
         (coe_adjunctionHomEquivToFun_apply he he₀ φ hφ (f ≫ h) n).trans <|
           (congrArg h.hom (coe_adjunctionHomEquivToFun_apply he he₀ φ hφ f n).symm).trans

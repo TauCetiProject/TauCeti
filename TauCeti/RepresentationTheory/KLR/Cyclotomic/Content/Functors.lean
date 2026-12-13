@@ -463,7 +463,9 @@ private def gradedCornerRestrictionLinearEquiv :
         exact concatIdempotent_smul_gradedRestrictionInclusion P Λ β ν M y)⟩
   map_add' _ _ := gradedRestriction_ext P Λ β ν M (by
     simp only [map_add, gradedRestrictionInclusion_gradedRestrictionMk]
-    rfl)
+    -- The carrier is the corner submodule seen through the composite functor, so `simp` cannot
+    -- match `Submodule.coe_add` syntactically; apply it up to unfolding the composite.
+    exact Submodule.coe_add _ _)
   map_smul' a x := gradedRestriction_ext P Λ β ν M (by
     rw [gradedRestrictionInclusion_gradedRestrictionMk, RingHom.id_apply,
       gradedRestrictionInclusion_smul, gradedRestrictionInclusion_gradedRestrictionMk,
@@ -514,8 +516,11 @@ def gradedCornerFunctorCompRestrictScalarsIso :
     fun _ ↦ GradedModuleCat.hom_ext (LinearMap.ext fun _ ↦ gradedRestriction_ext P Λ β ν _ (by
       simp only [GradedModuleCat.hom_comp, LinearMap.comp_apply, isoMk_hom_hom,
         LinearEquiv.coe_toLinearMap, gradedRestrictionInclusion_map,
-        gradedRestrictionInclusion_gradedCornerRestrictionLinearEquiv]
-      rfl))
+        gradedRestrictionInclusion_gradedCornerRestrictionLinearEquiv, Functor.comp_map]
+      -- Restriction of scalars keeps the underlying map (`restrictScalars_map_hom_apply`), but its
+      -- argument type is stated through the composite functor, so `simp` cannot rewrite with it.
+      exact IsIdempotentElem.coe_gradedCornerFunctor_map_hom_apply _
+        (contentConcatIdempotent_mem_contentGradedPiece P Λ β ν) _ _))
 
 variable {M} in
 /-- The comparison `gradedCornerFunctorCompRestrictScalarsIso` keeps underlying vectors. Not
