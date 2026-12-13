@@ -135,25 +135,21 @@ theorem inner_designCol_sub_eq_zero (hrun : IsOMPRun A y n S x) {k : ℕ} (hk : 
   | zero => simp [hrun.support_zero] at hj
   | succ k =>
     obtain ⟨_, -, -, hsupp, hmin⟩ := hrun.exists_step hk
-    let K : Submodule ℝ (EuclideanSpace ℝ m) := ℝ ∙ A.designCol j
+    let L := ContinuousLinearMap.toSpanSingleton ℝ (A.designCol j)
     let r := y - toEuclideanLin A (x (k + 1))
-    have hbd : BddBelow (Set.range fun w : K ↦ ‖r - w‖) :=
-      ⟨0, by rintro _ ⟨w, rfl⟩; exact norm_nonneg _⟩
-    have hmin' : ‖r - 0‖ = ⨅ w : K, ‖r - w‖ := by
-      refine le_antisymm (le_ciInf fun ⟨w, hw⟩ ↦ ?_) ?_
-      · obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 hw
-        -- Compare with the supported competitor `x (k + 1) + t eⱼ`.
-        set z : EuclideanSpace ℝ ι := x (k + 1) + t • EuclideanSpace.single j 1 with hz_def
-        have hz : ∀ l ∉ S (k + 1), z l = 0 := by
-          intro l hl
-          have hlj : l ≠ j := fun h ↦ hl (h ▸ hj)
-          simp [hz_def, hsupp l hl, hlj]
-        have hAz : y - toEuclideanLin A z = r - t • A.designCol j := by
-          rw [hz_def, map_add, map_smul, toEuclideanLin_single_one, sub_add_eq_sub_sub]
-        simpa only [sub_zero] using hAz ▸ hmin z hz
-      · exact ciInf_le hbd (⟨0, K.zero_mem⟩ : K)
-    have horth := (K.norm_eq_iInf_iff_real_inner_eq_zero K.zero_mem).1 hmin'
-    simpa [real_inner_comm] using horth (A.designCol j) (Submodule.mem_span_singleton_self _)
+    have hmin' : ∀ t : ℝ, ‖r - L 0‖ ≤ ‖r - L t‖ := fun t ↦ by
+      -- Compare with the supported competitor `x (k + 1) + t eⱼ`.
+      set z : EuclideanSpace ℝ ι := x (k + 1) + t • EuclideanSpace.single j 1 with hz_def
+      have hz : ∀ l ∉ S (k + 1), z l = 0 := by
+        intro l hl
+        have hlj : l ≠ j := fun h ↦ hl (h ▸ hj)
+        simp [hz_def, hsupp l hl, hlj]
+      have hAz : y - toEuclideanLin A z = r - L t := by
+        rw [hz_def, map_add, map_smul, toEuclideanLin_single_one, sub_add_eq_sub_sub,
+          ContinuousLinearMap.toSpanSingleton_apply]
+      simpa only [map_zero, sub_zero] using hAz ▸ hmin z hz
+    have h := (L.forall_norm_sub_apply_le_iff_adjoint_apply_sub_eq_zero r 0).1 hmin'
+    simpa [L, ContinuousLinearMap.adjoint_toSpanSingleton] using h
 
 end IsOMPRun
 
