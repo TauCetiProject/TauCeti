@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Telescoping
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.Analysis.Normed.Interpolation.Exponent
 import TauCeti.Analysis.SpecialFunctions.Log.Floor
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
-import TauCeti.Topology.Order.IntegerLevels
+import TauCeti.Order.Filter.AtTopBot.IntSequence
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # The second mean is bounded by the `K`-method norm

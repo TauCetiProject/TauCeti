@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Periodic
+public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.MonotoneConvergence
@@ -76,6 +77,10 @@ A continuous antiperiodic function, `f (x + c) = -f x`, vanishes somewhere on `[
 every `a`, `Function.Antiperiodic.exists_mem_uIcc_eq_zero`. A continuous function on the subtype
 `[a, b]` whose values at `p ≤ q` have a nonpositive product vanishes somewhere in `[p, q]`,
 `Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos`.
+
+A continuous `G : ℝ → ℝ` whose difference quotients lie between two positive constants `μ ≤ P`
+takes every integer value `n` at a point `s n`, and consecutive points are at least `1 / P` apart,
+`Continuous.exists_eq_intCast_of_slope_mem_Icc`.
 -/
 
 public section
@@ -493,3 +498,40 @@ theorem Set.EqOn.image_uIcc_subset_image {α δ X : Type*} [ConditionallyComplet
     Γ '' uIcc (θ a) (θ b) ⊆ γ '' uIcc a b := by
   rw [h.image_eq, image_comp]
   exact image_mono (intermediate_value_uIcc hθ)
+
+/-- A continuous `G : ℝ → ℝ` whose difference quotients lie in `[μ, P]`, `0 < μ`, takes every
+integer value `n` at a point `s n`, and consecutive points are at least `1 / P` apart. -/
+theorem Continuous.exists_eq_intCast_of_slope_mem_Icc {G : ℝ → ℝ} (hG : Continuous G) {μ P : ℝ}
+    (hμ : 0 < μ)
+    (hslope : ∀ s s', s ≤ s' → μ * (s' - s) ≤ G s' - G s ∧ G s' - G s ≤ P * (s' - s)) :
+    ∃ s : ℤ → ℝ, (∀ n : ℤ, G (s n) = n) ∧ ∀ n : ℤ, s n + P⁻¹ ≤ s (n + 1) := by
+  have htop : Tendsto G atTop atTop := by
+    refine tendsto_atTop_mono' atTop ((eventually_ge_atTop 0).mono fun s hs ↦ ?_)
+      (tendsto_atTop_add_const_left _ (G 0) (tendsto_id.const_mul_atTop hμ))
+    have := (hslope 0 s hs).1
+    simp only [id, sub_zero] at this ⊢
+    linarith
+  have hbot : Tendsto G atBot atBot := by
+    refine tendsto_atBot_mono' atBot ((eventually_le_atBot 0).mono fun s hs ↦ ?_)
+      (tendsto_atBot_add_const_left _ (G 0) (tendsto_id.const_mul_atBot hμ))
+    have := (hslope s 0 hs).1
+    simp only [id, zero_sub] at this ⊢
+    linarith
+  choose s hs using fun n : ℤ ↦ hG.surjective htop hbot n
+  refine ⟨s, hs, fun n ↦ ?_⟩
+  have hμP : μ ≤ P := by
+    have := hslope 0 1 zero_le_one
+    simp only [sub_zero, mul_one] at this
+    linarith
+  have h1 : G (s (n + 1)) - G (s n) = 1 := by
+    rw [hs, hs]
+    push_cast
+    ring
+  have hle : s n ≤ s (n + 1) := by
+    by_contra! hlt
+    have := (hslope _ _ hlt.le).1
+    nlinarith
+  have := (hslope _ _ hle).2
+  rw [h1] at this
+  rw [← le_sub_iff_add_le', inv_le_iff_one_le_mul₀ (hμ.trans_le hμP), mul_comm]
+  exact this

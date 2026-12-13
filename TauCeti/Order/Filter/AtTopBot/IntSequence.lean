@@ -5,17 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Instances.Real.Lemmas
-public import Mathlib.Topology.Order.IntermediateValue
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Order.Filter.AtTopBot.Defs
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Order.Filter.AtTopBot.Tendsto
 import Mathlib.Order.SuccPred.Int
 import Mathlib.Order.SuccPred.IntervalSucc
+import Mathlib.Tactic.Linarith
 
 /-!
-# Integer levels of functions with controlled slope
-
-A continuous function `G : ℝ → ℝ` whose difference quotients lie between two positive constants
-`μ ≤ P` takes every integer value `n` at a point `s n`, and consecutive points are at least `1 / P`
-apart (`Continuous.exists_eq_intCast_of_slope_mem_Icc`).
+# Integer-indexed sequences with spaced terms
 
 A sequence `s : ℤ → ℝ` whose consecutive terms are at least `δ > 0` apart is strictly increasing
 and tends to `±∞` at `±∞`, and the intervals `[f (s n), f (s n + δ))` are pairwise disjoint for
@@ -23,8 +22,6 @@ every monotone `f`.
 
 ## Main results
 
-* `Continuous.exists_eq_intCast_of_slope_mem_Icc`: the integer level points of a continuous
-  function with difference quotients in `[μ, P]`, `0 < μ`, are at least `1 / P` apart.
 * `TauCeti.strictMono_of_add_le_succ`, `TauCeti.tendsto_atTop_of_add_le_succ`,
   `TauCeti.tendsto_atBot_of_add_le_succ`: a sequence with `s n + δ ≤ s (n + 1)`, `δ > 0`, is
   strictly increasing and unbounded in both directions.
@@ -35,43 +32,6 @@ every monotone `f`.
 public section
 
 open Filter Set
-
-/-- A continuous `G : ℝ → ℝ` whose difference quotients lie in `[μ, P]`, `0 < μ`, takes every
-integer value `n` at a point `s n`, and consecutive points are at least `1 / P` apart. -/
-theorem Continuous.exists_eq_intCast_of_slope_mem_Icc {G : ℝ → ℝ} (hG : Continuous G) {μ P : ℝ}
-    (hμ : 0 < μ)
-    (hslope : ∀ s s', s ≤ s' → μ * (s' - s) ≤ G s' - G s ∧ G s' - G s ≤ P * (s' - s)) :
-    ∃ s : ℤ → ℝ, (∀ n : ℤ, G (s n) = n) ∧ ∀ n : ℤ, s n + P⁻¹ ≤ s (n + 1) := by
-  have htop : Tendsto G atTop atTop := by
-    refine tendsto_atTop_mono' atTop ((eventually_ge_atTop 0).mono fun s hs ↦ ?_)
-      (tendsto_atTop_add_const_left _ (G 0) (tendsto_id.const_mul_atTop hμ))
-    have := (hslope 0 s hs).1
-    simp only [id, sub_zero] at this ⊢
-    linarith
-  have hbot : Tendsto G atBot atBot := by
-    refine tendsto_atBot_mono' atBot ((eventually_le_atBot 0).mono fun s hs ↦ ?_)
-      (tendsto_atBot_add_const_left _ (G 0) (tendsto_id.const_mul_atBot hμ))
-    have := (hslope s 0 hs).1
-    simp only [id, zero_sub] at this ⊢
-    linarith
-  choose s hs using fun n : ℤ ↦ hG.surjective htop hbot n
-  refine ⟨s, hs, fun n ↦ ?_⟩
-  have hμP : μ ≤ P := by
-    have := hslope 0 1 zero_le_one
-    simp only [sub_zero, mul_one] at this
-    linarith
-  have h1 : G (s (n + 1)) - G (s n) = 1 := by
-    rw [hs, hs]
-    push_cast
-    ring
-  have hle : s n ≤ s (n + 1) := by
-    by_contra! hlt
-    have := (hslope _ _ hlt.le).1
-    nlinarith
-  have := (hslope _ _ hle).2
-  rw [h1] at this
-  rw [← le_sub_iff_add_le', inv_le_iff_one_le_mul₀ (hμ.trans_le hμP), mul_comm]
-  exact this
 
 namespace TauCeti
 
