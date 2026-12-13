@@ -159,20 +159,10 @@ theorem loopClass_eq_loopClass_torusLoop_of_lift_of_sub_eq (R : Type) [Ring R] {
       continuous_toFun := by fun_prop
       source' := by ext i; simp
       target' := by rw [hx]; ext i; simp }
-  -- Conjugation does not change the homology class: it is the change of base point along `q`.
-  have hconj : loopClass R (X := TopCat.of (∀ i, AddCircle (p i))) (q.trans (γ.trans q.symm)) =
-      loopClass R (X := TopCat.of (∀ i, AddCircle (p i))) γ := by
-    have h := hurewicz₁_fundamentalGroupMulEquivOfPath (R := R)
-      (X := TopCat.of (∀ i, AddCircle (p i))) q.symm
-      (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ))
-    rw [FundamentalGroup.fundamentalGroupMulEquivOfPath_apply] at h
-    dsimp only at h
-    rw [← Path.Homotopic.Quotient.mk_symm, ← Path.Homotopic.Quotient.mk_trans,
-      ← Path.Homotopic.Quotient.mk_trans, hurewicz₁_mk, hurewicz₁_mk, Path.symm_symm] at h
-    exact Multiplicative.ofAdd.injective h
+  -- Conjugation does not change the homology class.
+  rw [← loopClass_trans_trans_symm (X := TopCat.of (∀ i, AddCircle (p i))) q γ]
   -- The conjugated loop is based at `0` and lifts to the path from `0` to `L 0`, on along `L`,
   -- and back by `L 0`, ending at `L 1 - L 0`.
-  rw [← hconj]
   let Lp : Path (L 0) (L 1) := ⟨L, rfl, rfl⟩
   refine loopClass_eq_loopClass_torusLoop_of_lift R
     (((Path.segment 0 (L 0)).trans (Lp.trans (Path.segment (L 1) (L 1 - L 0)))).cast rfl

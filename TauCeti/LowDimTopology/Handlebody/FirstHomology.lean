@@ -82,47 +82,13 @@ variable {g : ℕ}
 
 /-! ### The holes and the loops around them -/
 
-variable (g) in
-/-- The centre `2k + 1 - g` of the `k`-th hole of `TauCeti.planarSurface g`. -/
-private def holeCenter (k : Fin g) : ℂ := ((2 * k + 1 - g : ℝ) : ℂ)
-
-/-- The centres of two distinct holes are at distance at least `2`. -/
-private theorem two_le_norm_holeCenter_sub {j k : Fin g} (hjk : j ≠ k) :
-    2 ≤ ‖holeCenter g k - holeCenter g j‖ := by
-  have h : (j : ℕ) ≠ k := Fin.val_injective.ne hjk
-  rw [holeCenter, holeCenter, ← ofReal_sub, norm_real, Real.norm_eq_abs]
-  rcases h.lt_or_gt with h | h
-  · have h' : (j : ℝ) + 1 ≤ k := by exact_mod_cast h
-    rw [abs_of_nonneg (by linarith)]
-    linarith
-  · have h' : (k : ℝ) + 1 ≤ j := by exact_mod_cast h
-    rw [abs_of_nonpos (by linarith)]
-    linarith
-
-/-- A point at distance at most `1` from the centre of a hole lies in the planar surface when it is
-at distance at least `1 / 2` from that centre. -/
-private theorem add_mem_planarSurface (k : Fin g) {u : ℂ} (hu₁ : ‖u‖ ≤ 1) (hu₂ : 2⁻¹ ≤ ‖u‖) :
-    holeCenter g k + u ∈ planarSurface g := by
-  rw [mem_planarSurface]
-  refine ⟨?_, fun j ↦ ?_⟩
-  · have hk : ((k : ℕ) : ℝ) + 1 ≤ g := by exact_mod_cast k.isLt
-    have hc : ‖holeCenter g k‖ ≤ g - 1 := by
-      rw [holeCenter, norm_real, Real.norm_eq_abs, abs_le]
-      constructor <;> linarith
-    linarith [norm_add_le (holeCenter g k) u]
-  · rw [show ((2 * j + 1 - g : ℝ) : ℂ) = holeCenter g j from (rfl)]
-    rcases eq_or_ne j k with rfl | hjk
-    · simpa using hu₂
-    · have h := two_le_norm_holeCenter_sub hjk
-      have := norm_sub_norm_le (holeCenter g k - holeCenter g j) (-u)
-      rw [sub_neg_eq_add, sub_add_eq_add_sub, norm_neg] at this
-      linarith
+open planarSurface
 
 /-- The circle of radius `1` about the centre `2k + 1 - g` of the `k`-th hole of the handlebody of
 genus `g`, at height `h`: the point `u` of the unit circle goes to `(2k + 1 - g + u, h)`. -/
 def handlebodyHoleCircle (k : Fin g) (h : Icc (-1 : ℝ) 1) : C(Circle, handlebody g) where
-  toFun u := ⟨(holeCenter g k + u, h), mem_handlebody.2
-    ⟨add_mem_planarSurface k (by simp) (by norm_num), h.property⟩⟩
+  toFun u := ⟨((holeCenter g k : ℂ) + u, h), mem_handlebody.2
+    ⟨holeCenter_add_mem_planarSurface k (by simp) (by norm_num), h.property⟩⟩
   continuous_toFun := by fun_prop
 
 @[simp]
@@ -145,11 +111,6 @@ theorem coe_handlebodyHoleLoop_apply (k : Fin g) (h : Icc (-1 : ℝ) 1) (t : uni
 
 /-! ### The angles about the centres of the holes -/
 
-/-- A point of the planar surface is not the centre of a hole. -/
-private theorem sub_holeCenter_ne_zero {z : ℂ} (hz : z ∈ planarSurface g) (j : Fin g) :
-    z - holeCenter g j ≠ 0 :=
-  norm_pos_iff.1 (lt_of_lt_of_le (by norm_num) ((mem_planarSurface.1 hz).2 j))
-
 variable (g) in
 /-- The angles of a point of the handlebody seen from the centres of its `g` holes: the `j`-th
 coordinate of the image of `(z, s)` is the argument of `z - (2j + 1 - g)` modulo `2π`, a point of
@@ -157,7 +118,8 @@ the circle `AddCircle (2π)` (`Real.Angle`). -/
 def handlebodyHoleAngles : C(handlebody g, Fin g → AddCircle (2 * π)) where
   toFun x j := (arg ((x : ℂ × ℝ).1 - holeCenter g j) : Real.Angle)
   continuous_toFun := continuous_pi fun j ↦ continuous_iff_continuousAt.2 fun x ↦
-    (continuousAt_arg_coe_angle (sub_holeCenter_ne_zero (mem_handlebody.1 x.property).1 j)).comp
+    (continuousAt_arg_coe_angle
+      (sub_ne_zero.2 (ne_holeCenter_of_mem_planarSurface (mem_handlebody.1 x.property).1 j))).comp
       (f := fun x : handlebody g ↦ (x : ℂ × ℝ).1 - holeCenter g j) (by fun_prop)
 
 @[simp]
@@ -165,18 +127,13 @@ theorem handlebodyHoleAngles_apply (x : handlebody g) (j : Fin g) :
     handlebodyHoleAngles g x j = (arg ((x : ℂ × ℝ).1 - ((2 * j + 1 - g : ℝ) : ℂ)) : Real.Angle) :=
   (rfl)
 
-/-- The difference of the centres of two distinct holes is nonzero. -/
-private theorem holeCenter_sub_ne_zero {j k : Fin g} (hjk : j ≠ k) :
-    holeCenter g k - holeCenter g j ≠ 0 :=
-  norm_pos_iff.1 (lt_of_lt_of_le (by norm_num) (two_le_norm_holeCenter_sub hjk))
-
 /-- Seen from the centre of another hole, the circle of radius `1` about the centre of the `k`-th
 hole stays in a half-plane: `1 + e^{iθ} / (c_k - c_j)` has positive real part, since
 `‖c_k - c_j‖ ≥ 2`. -/
 private theorem re_one_add_exp_div_pos {j k : Fin g} (hjk : j ≠ k) (θ : ℝ) :
-    0 < (1 + exp (θ * I) / (holeCenter g k - holeCenter g j)).re := by
-  have h2 := two_le_norm_holeCenter_sub hjk
-  have hnorm : ‖exp (θ * I) / (holeCenter g k - holeCenter g j)‖ ≤ 2⁻¹ := by
+    0 < (1 + exp (θ * I) / ((holeCenter g k : ℂ) - holeCenter g j)).re := by
+  have h2 := two_le_norm_holeCenter_sub hjk.symm
+  have hnorm : ‖exp (θ * I) / ((holeCenter g k : ℂ) - holeCenter g j)‖ ≤ 2⁻¹ := by
     rw [norm_div, norm_exp_ofReal_mul_I, div_le_iff₀ (by linarith)]
     linarith
   have := (abs_le.1 ((abs_re_le_norm _).trans hnorm)).1
@@ -194,7 +151,7 @@ private theorem exists_lift_handlebodyHoleAngles_holeLoop (k : Fin g) (h : Icc (
         fun j ↦ (L t j : AddCircle (2 * π))) ∧
       L 1 - L 0 = fun j ↦ ((Pi.single k 1 : Fin g → ℤ) j : ℝ) * (2 * π) := by
   -- The difference `a j` of the two centres and the point `w j t = 1 + e^{2πit} / a j`.
-  set a : Fin g → ℂ := fun j ↦ holeCenter g k - holeCenter g j with ha
+  set a : Fin g → ℂ := fun j ↦ (holeCenter g k : ℂ) - holeCenter g j with ha
   set w : Fin g → ℝ → ℂ := fun j t ↦ 1 + exp ((2 * π * t : ℝ) * I) / a j with hw
   -- The lift: `2πt` about the own centre, `arg (a j) + arg (w j t)` about the others.
   let L : C(unitInterval, Fin g → ℝ) :=
@@ -214,17 +171,18 @@ private theorem exists_lift_handlebodyHoleAngles_holeLoop (k : Fin g) (h : Icc (
     · subst hjk
       rw [add_sub_cancel_left, arg_exp_mul_I]
       exact Real.Angle.coe_toIocMod _ _
-    · -- `a j + e^{2πit} = a j * w j t`
+    · have ha0 : a j ≠ 0 := sub_ne_zero.2 (injective_holeCenter.ne hjk).symm
+      -- `a j + e^{2πit} = a j * w j t`
       have hmul : ((2 * k + 1 - g : ℝ) : ℂ) + exp ((2 * π * t : ℝ) * I) -
           ((2 * j + 1 - g : ℝ) : ℂ) = a j * w j t := by
-        rw [hw, mul_add, mul_one, mul_div_cancel₀ _ (holeCenter_sub_ne_zero hjk), ha]
+        rw [hw, mul_add, mul_one, mul_div_cancel₀ _ ha0, ha]
         simp only [holeCenter]
         ring
       have hw0 : w j t ≠ 0 := fun h0 ↦ by
         have hre : 0 < (w j t).re := re_one_add_exp_div_pos hjk _
         rw [h0, zero_re] at hre
         exact lt_irrefl _ hre
-      rw [hmul, arg_mul_coe_angle (holeCenter_sub_ne_zero hjk) hw0]
+      rw [hmul, arg_mul_coe_angle ha0 hw0]
       exact (Real.Angle.coe_add _ _).symm
   · simp only [Pi.sub_apply, L, ContinuousMap.coe_mk, Set.Icc.coe_one, Set.Icc.coe_zero]
     split_ifs with hjk
@@ -301,6 +259,9 @@ theorem handlebodyFirstHomologyEquiv_apply
 
 /-- The class of the loop around the `k`-th hole of the handlebody, at any height, corresponds to
 the `k`-th basis vector of `ℤᵍ`. -/
+-- Not a simp lemma: `simp` rewrites the homology module in the implicit type arguments of the
+-- left-hand side through `ShortComplex.moduleCatLeftHomologyData_H`, so the `simpNF` linter rejects
+-- it.
 theorem handlebodyFirstHomologyEquiv_holeLoop (k : Fin g) (h : Icc (-1 : ℝ) 1) :
     handlebodyFirstHomologyEquiv g (H₁AddEquivHomology ℤ (TopCat.of (handlebody g))
       (loopClass ℤ (X := TopCat.of (handlebody g)) (handlebodyHoleLoop k h))) = Pi.single k 1 :=
@@ -336,21 +297,13 @@ theorem finrank_handlebodyFirstHomology :
 
 /-! ### The longitudes on the boundary surface -/
 
-/-- A point of the handlebody at height `1` lies on its boundary surface. -/
-private theorem mem_frontier_handlebody_of_snd_eq_one {y : handlebody g}
-    (hy : (y : ℂ × ℝ).2 = 1) : (y : ℂ × ℝ) ∈ frontier (handlebody g) := by
-  have h : (y : ℂ × ℝ) ∈ frontier (planarSurface g ×ˢ Icc (-1 : ℝ) 1) := by
-    rw [frontier_prod_eq, frontier_Icc (by norm_num : (-1 : ℝ) ≤ 1)]
-    exact .inl ⟨subset_closure (mem_handlebody.1 y.property).1, by simp [hy]⟩
-  rwa [← (Set.ext fun _ ↦ mem_handlebody : handlebody g = planarSurface g ×ˢ Icc (-1 : ℝ) 1)]
-    at h
-
 /-- The circle of radius `1` about the centre of the `k`-th hole of the handlebody of genus `g`,
 at height `1`, as a map to the boundary surface of the handlebody, its frontier in `ℂ × ℝ`. -/
 def handlebodyLongitudeCircle (k : Fin g) :
     C(Circle, {y : handlebody g | (y : ℂ × ℝ) ∈ frontier (handlebody g)}) where
   toFun u := ⟨handlebodyHoleCircle k ⟨1, by norm_num, le_rfl⟩ u,
-    mem_frontier_handlebody_of_snd_eq_one rfl⟩
+    mem_frontier_handlebody_of_abs_eq_one
+      (holeCenter_add_mem_planarSurface k (by simp) (by norm_num)) abs_one⟩
   continuous_toFun := (map_continuous _).subtype_mk _
 
 /-- The longitude around the `k`-th hole of the handlebody of genus `g`: the loop around the

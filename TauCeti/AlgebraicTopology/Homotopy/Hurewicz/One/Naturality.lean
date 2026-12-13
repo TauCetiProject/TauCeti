@@ -29,6 +29,8 @@ in an arbitrary universe `u` and the coefficients in any ring `R : Type u`.
   isomorphism of path-connected spaces.
 * `TauCeti.HurewiczOne.homologyMap_hurewiczHomologyAddEquiv_mapOfEq`: the same for a map carrying
   the base point to a prescribed base point of the target.
+* `TauCeti.HurewiczOne.loopClass_trans_trans_symm`: conjugating a loop by a path does not change
+  its homology class.
 * `TauCeti.HurewiczOne.hurewicz₁_fundamentalGroupMulEquivOfPath`: the Hurewicz map is invariant
   under the change of base point along a path.
 * `ContinuousMap.singularHomologyMap_one_surjective` and
@@ -127,6 +129,18 @@ theorem homologyMap_hurewiczHomologyAddEquiv_mapOfEq [PathConnectedSpace X]
   subst h
   rw [FundamentalGroup.mapOfEq_rfl, homologyMap_hurewiczHomologyAddEquiv]
 
+/-- Conjugating a loop by a path does not change its homology class: the loop `q γ q⁻¹` is
+homologous to `γ`. -/
+theorem loopClass_trans_trans_symm {x y : X} (q : Path y x) (γ : Path x x) :
+    loopClass R (q.trans (γ.trans q.symm)) = loopClass R γ := by
+  refine (loopClass_eq_iff _ _).2 ?_
+  have h₁ := pathChain_add_sub_trans_mem_boundaries₁ R q (γ.trans q.symm)
+  have h₂ := pathChain_add_sub_trans_mem_boundaries₁ R γ q.symm
+  have h₃ := pathChain_add_symm_mem_boundaries₁ R q
+  have := add_mem (sub_mem (neg_mem h₁) h₂) h₃
+  convert this using 1
+  abel
+
 /-- **Independence of the base point**: the Hurewicz map is invariant under the change of base
 point along a path. -/
 -- Not a simp lemma: `FundamentalGroup.fundamentalGroupMulEquivOfPath_apply` is a simp lemma and
@@ -142,15 +156,9 @@ theorem hurewicz₁_fundamentalGroupMulEquivOfPath {x x' : X} (p : Path x x')
   rw [← Path.Homotopic.Quotient.mk_symm,
     ← Path.Homotopic.Quotient.mk_trans, ← Path.Homotopic.Quotient.mk_trans, hurewicz₁_mk,
     hurewicz₁_mk]
-  congr 1
-  refine (loopClass_eq_iff _ _).2 ?_
-  have h₁ := pathChain_add_sub_trans_mem_boundaries₁ R p.symm (γ.trans p)
-  have h₂ := pathChain_add_sub_trans_mem_boundaries₁ R γ p
-  have h₃ := pathChain_add_symm_mem_boundaries₁ R p.symm
-  rw [Path.symm_symm] at h₃
-  have := add_mem (sub_mem (neg_mem h₁) h₂) h₃
-  convert this using 1
-  abel
+  have h := loopClass_trans_trans_symm (R := R) p.symm γ
+  rw [Path.symm_symm] at h
+  rw [h]
 
 /-- Changing the base point along a path does not change the singular homology class supplied
 by the degree-one Hurewicz isomorphism. -/
