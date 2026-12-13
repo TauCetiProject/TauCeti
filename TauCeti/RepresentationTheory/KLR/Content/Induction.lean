@@ -340,7 +340,9 @@ theorem coe_inductionSequenceEquiv_tmul {i : Fin n → I} {j : Fin m → I}
   rw [inductionSequenceEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
     IsIdempotentElem.Induction.coe_spanSingletonEquiv_tmul]
 
-/-- `P(i) ∘ P(j) ≅ P(ij)` sends `a ⊗ (e(i) ⊗ e(j))` to `a e(ij)`. -/
+/-- `P(i) ∘ P(j) ≅ P(ij)` sends `a ⊗ (e(i) ⊗ e(j))` to `a e(ij)`. Its priority is above that of
+`coe_inductionSequenceEquiv_tmul`, so `simp` evaluates the generator all the way to `a e(ij)`. -/
+@[simp high]
 theorem coe_inductionSequenceEquiv_tmul_spanSingletonGenerator {i : Fin n → I} {j : Fin m → I}
     (hi : content i = β) (hj : content j = ν)
     (a : (isIdempotentElem_contentIdempotent (P := P) (n := n + m) (β + ν)).Corner) :
