@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
+public import TauCeti.CategoryTheory.FiberedCategory.Fiber
 public import Mathlib.CategoryTheory.Bicategory.Functor.Prelax
 
 /-!
@@ -20,6 +21,8 @@ preserving tight identities and tight composition of cells.
 * `TauCeti.PrelaxDoubleFunctor`: tight-functorial maps of pseudo double categories, with induced
   functors on loose-arrow categories (`mapLooseArrow`), composable pairs (`mapComposablePair`),
   composable triples (`mapComposableTriple`), and globular hom-categories (`mapHomFunctor`),
+  equivalence between fiber functors of `mapLooseArrow` and `mapHomFunctor`
+  (`looseHomToFiber_comp_mapSquare`, `isEquivalence_mapSquare_iff_isEquivalence_mapHomFunctor`),
   preservation of invertible cells (`mapCellIso`, `mapGlobularIso`, `isIsoCell_mapCell`), and the
   induced prelax functor `toPrelaxFunctor : PrelaxFunctor (LooseBicat D) (LooseBicat E)`.
 * `TauCeti.PrelaxDoubleFunctor.ofLooseArrow`: reconstruction of a prelax double functor from a
@@ -232,6 +235,51 @@ theorem mapHomFunctor_obj (a b : D) (m : LooseHom a b) :
 @[simp]
 theorem mapHomFunctor_map {a b : D} {m n : LooseHom a b} (α : m ⟶ n) :
     (F.mapHomFunctor a b).map α = F.mapGlobular α := (rfl)
+
+/-- `LooseArrow.looseHomToFiber` intertwines the fiber functor `Fiber.mapSquare` of
+`F.mapLooseArrow` over `(a, b)` with `F.mapHomFunctor a b`. -/
+theorem looseHomToFiber_comp_mapSquare (a b : D) :
+    LooseArrow.looseHomToFiber a b ⋙
+        CategoryTheory.Functor.Fiber.mapSquare F.mapLooseArrow_comp_srcTgt (a, b) =
+      F.mapHomFunctor a b ⋙ LooseArrow.looseHomToFiber (F.obj a) (F.obj b) := by
+  refine CategoryTheory.Functor.ext (fun _ => rfl) fun {m n} α =>
+    CategoryTheory.Functor.Fiber.hom_ext ?_
+  simp only [CategoryTheory.Functor.comp_map, CategoryTheory.Functor.map_comp,
+    CategoryTheory.Functor.Fiber.fiberInclusion_map_mapSquare_map, eqToHom_map]
+  refine (conj_eqToHom_iff_heq' _ _ rfl rfl).mpr (heq_of_eq ?_)
+  simp only [LooseArrow.looseHomToFiber, PrelaxDoubleFunctor.mapLooseArrow_map,
+    PrelaxDoubleFunctor.mapHomFunctor_map]
+  refine LooseArrow.Hom.ext' (F.map_id a) (F.map_id b) ?_
+  rw [PrelaxDoubleFunctor.mapGlobular_def]
+  exact (Cell.cast_heq (F.mapCell α) (F.map_id a) (F.map_id b)).symm
+
+/-- The fiber functor `Functor.Fiber.mapSquare` of `F.mapLooseArrow` over `(a, b)` is an
+equivalence iff `F.mapHomFunctor a b : LooseHom a b ⥤ LooseHom (F.obj a) (F.obj b)` is an
+equivalence. -/
+theorem isEquivalence_mapSquare_iff_isEquivalence_mapHomFunctor (a b : D) :
+    (CategoryTheory.Functor.Fiber.mapSquare F.mapLooseArrow_comp_srcTgt (a, b)).IsEquivalence ↔
+      (F.mapHomFunctor a b).IsEquivalence := by
+  have h1 : (LooseArrow.looseHomToFiber a b).IsEquivalence := by
+    rw [← LooseArrow.fiberEquivLooseHom_inverse a b]
+    infer_instance
+  have h2 : (LooseArrow.looseHomToFiber (F.obj a) (F.obj b)).IsEquivalence := by
+    rw [← LooseArrow.fiberEquivLooseHom_inverse (F.obj a) (F.obj b)]
+    infer_instance
+  constructor
+  · intro _
+    have hcomp : (F.mapHomFunctor a b ⋙
+        LooseArrow.looseHomToFiber (F.obj a) (F.obj b)).IsEquivalence := by
+      rw [← F.looseHomToFiber_comp_mapSquare a b]
+      infer_instance
+    exact CategoryTheory.Functor.isEquivalence_of_comp_right (F.mapHomFunctor a b)
+      (LooseArrow.looseHomToFiber (F.obj a) (F.obj b))
+  · intro _
+    have hcomp : (LooseArrow.looseHomToFiber a b ⋙
+        Functor.Fiber.mapSquare F.mapLooseArrow_comp_srcTgt (a, b)).IsEquivalence := by
+      rw [F.looseHomToFiber_comp_mapSquare a b]
+      infer_instance
+    exact CategoryTheory.Functor.isEquivalence_of_comp_left (LooseArrow.looseHomToFiber a b)
+      (CategoryTheory.Functor.Fiber.mapSquare F.mapLooseArrow_comp_srcTgt (a, b))
 
 /-- A prelax double functor preserves invertible cells. -/
 def mapCellIso {a b c d : D} {m : Loose a b} {n : Loose c d} {e₁ : a ≅ c} {e₂ : b ≅ d}

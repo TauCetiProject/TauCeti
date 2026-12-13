@@ -27,8 +27,9 @@ Corollary 7.9]):
 2. `NonEquipment.ExtraLoose` modifies `TwoObjects` by adding one non-identity loose arrow on `right`
    with no cells to or from the identity loose arrow. The inclusion `ExtraLoose.fromTerminal` of
    the terminal double category at `left` is an equivalence on tight categories and on every
-   globular hom-category `LooseHom a b`, yet does not extend to an equivalence in `DblCat`
-   because `ExtraLoose` is not an equipment (`srcTgt ExtraLoose` is not an isofibration).
+   globular hom-category `LooseHom a b`, yet does not extend to an equivalence in `DblCat`, since
+   the extra loose arrow on `right` is not in the essential image of `mapLooseArrow`; this is
+   possible because `ExtraLoose` is not an equipment (`srcTgt ExtraLoose` is not an isofibration).
 
 ## References
 
@@ -322,8 +323,6 @@ instance : PseudoDoubleCategory ExtraLoose where
   triangle _ _ := Subsingleton.elim _ _
 
 /-- Include the terminal pseudo double category into `ExtraLoose` at `left`. -/
--- Exposed so `obj`, `mapLoose`, and `mapCell` reduce in the counterexample proofs.
-@[expose]
 def fromTerminal :
     PseudoDoubleFunctor.{0, 0, 0, 0, 0, 0, 0, 0} (Discrete PUnit.{1}) ExtraLoose where
   toFunctor := Functor.fromPUnit left
@@ -341,12 +340,6 @@ def fromTerminal :
 
 @[simp]
 theorem fromTerminal_toFunctor : fromTerminal.toFunctor = Functor.fromPUnit left := (rfl)
-
-theorem fromTerminal_obj (a : Discrete PUnit.{1}) : fromTerminal.obj a = left := (rfl)
-
-@[simp]
-theorem fromTerminal_mapLoose {a b : Discrete PUnit.{1}} (m : Loose a b) :
-    fromTerminal.mapLoose m = looseId left := (rfl)
 
 /-- The tight functor of `ExtraLoose.fromTerminal` is an equivalence of categories. -/
 theorem isEquivalence_fromTerminal_toFunctor : fromTerminal.toFunctor.IsEquivalence :=
@@ -406,7 +399,8 @@ theorem not_exists_equivalence_fromTerminal :
   rw [hX] at hval
   exact Bool.false_ne_true hval
 
-/-- `ExtraLoose` has no companion for the crossing isomorphism `left ≅ right`. -/
+/-- The source–target functor of `ExtraLoose` is not an isofibration, since the isomorphism
+`left ≅ right` has no companion. -/
 theorem not_isIsofibration_srcTgt : ¬ (PseudoDoubleCategory.srcTgt ExtraLoose).IsIsofibration := by
   rw [isIsofibration_srcTgt_iff_nonempty_companion_iso]
   intro h
