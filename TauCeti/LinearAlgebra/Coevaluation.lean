@@ -11,14 +11,16 @@ public import Mathlib.LinearAlgebra.Coevaluation
 # Dinaturality of coevaluation
 
 For a finite projective module `M` over a commutative semiring `R`, the identity endomorphism
-determines a canonical element `TensorProduct.coevaluationTensor R M` of `M ⊗ M*`. In a finite
-basis it is `∑ i, b i ⊗ b^i`. Over a field, `coevaluation_apply_one_eq_coevaluationTensor`
-identifies Mathlib's `coevaluation K V 1` with this basis-independent tensor.
+determines a canonical element `TauCeti.coevaluationTensor R M` of `M ⊗ M*`. For a finite
+basis `b`, `b.coevaluationTensor_eq_sum` expresses it as `∑ i, b i ⊗ b^i`. Over a field,
+`TauCeti.coevaluation_apply_one_eq_coevaluationTensor` identifies Mathlib's `coevaluation K V 1`
+with this basis-independent tensor.
 
 For a linear map `f : M → N` between such modules, applying `f` on the vector factor at `M`
 equals applying its transpose on the dual factor at `N` (`LinearMap.rTensor_coevaluationTensor`).
-Both tensors correspond to `f` under the identification `N ⊗ M* ≃ Hom(M, N)`. This is the
-dinaturality used to prove invariance under the contragredient action of a Hopf algebra.
+After `TensorProduct.comm` swaps the factors to `M* ⊗ N`, `dualTensorHomEquiv` sends both
+tensors to `f`. This dinaturality proves invariance under the contragredient action of a
+Hopf algebra.
 -/
 
 public section
@@ -31,19 +33,21 @@ variable (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module R M]
   [Module.Finite R M] [Module.Projective R M]
 
 /-- The tensor corresponding to the identity endomorphism, with the vector factor first. -/
-noncomputable def TensorProduct.coevaluationTensor : M ⊗[R] Module.Dual R M :=
+noncomputable def TauCeti.coevaluationTensor : M ⊗[R] Module.Dual R M :=
   TensorProduct.comm R _ _ ((dualTensorHomEquiv R M M).symm LinearMap.id)
+
+open TauCeti
 
 /-- Contracting the dual factor of the coevaluation tensor recovers the identity. -/
 @[simp]
-theorem dualTensorHom_comm_coevaluationTensor :
+theorem TauCeti.dualTensorHom_comm_coevaluationTensor :
     dualTensorHom R M M (TensorProduct.comm R _ _ (coevaluationTensor R M)) = LinearMap.id := by
   simp [coevaluationTensor]
 
 variable {R M}
 
 /-- In any finite basis, the coevaluation tensor pairs each vector with its coordinate map. -/
-theorem TensorProduct.coevaluationTensor_eq_sum {ι : Type*} [Fintype ι] (b : Module.Basis ι R M) :
+theorem Module.Basis.coevaluationTensor_eq_sum {ι : Type*} [Fintype ι] (b : Module.Basis ι R M) :
     coevaluationTensor R M = ∑ i, b i ⊗ₜ[R] b.coord i := by
   apply (TensorProduct.comm R M (Module.Dual R M)).injective
   apply dualTensorHom_bijective.1
@@ -68,11 +72,11 @@ theorem LinearMap.rTensor_coevaluationTensor {N : Type*} [AddCommMonoid N] [Modu
 end FiniteProjective
 
 /-- Mathlib's coevaluation sends `1` to the tensor corresponding to the identity on `V`. -/
-theorem coevaluation_apply_one_eq_coevaluationTensor (K V : Type*) [Field K] [AddCommGroup V]
-    [Module K V] [FiniteDimensional K V] :
-    coevaluation K V 1 = coevaluationTensor K V :=
+theorem TauCeti.coevaluation_apply_one_eq_coevaluationTensor (K V : Type*) [Field K]
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] :
+    coevaluation K V 1 = TauCeti.coevaluationTensor K V :=
   (coevaluation_apply_one K V).trans
-    (coevaluationTensor_eq_sum (Module.Basis.ofVectorSpace K V)).symm
+    (Module.Basis.ofVectorSpace K V).coevaluationTensor_eq_sum.symm
 
 variable {K : Type*} [Field K] {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
   {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
@@ -84,5 +88,5 @@ theorem LinearMap.rTensor_comp_coevaluation (f : V →ₗ[K] W) :
     f.rTensor (Module.Dual K V) ∘ₗ coevaluation K V =
       f.dualMap.lTensor W ∘ₗ coevaluation K W := by
   apply LinearMap.ext_ring
-  simp only [LinearMap.comp_apply, coevaluation_apply_one_eq_coevaluationTensor]
+  simp only [LinearMap.comp_apply, TauCeti.coevaluation_apply_one_eq_coevaluationTensor]
   exact f.rTensor_coevaluationTensor

@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
-public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 public import TauCeti.LinearAlgebra.Coevaluation
+public import TauCeti.LinearAlgebra.Dual.UnitEvaluation
 
 /-!
 # Contragredient Hopf algebra representations
@@ -39,9 +39,9 @@ On a reflexive module, `TauCeti.BialgebraModule.unitEvalEquiv` is the comparison
 `m ↦ (φ ↦ φ(g m))` with the double contragredient, as an `H`-linear equivalence, when the unit
 `g` implements `S²`.
 
-The construction uses Mathlib's `Module.Dual.transpose`, `Module.evalEquiv`, `dualTensorHomEquiv`
-and `LinearMap.GeneralLinearGroup.generalLinearEquiv`. The dual and double-dual conventions are
-those of Kassel, *Quantum Groups*, Chapter XIV.
+The construction uses Mathlib's `Module.Dual.transpose` and `dualTensorHomEquiv`, together with
+the comparison from `TauCeti.LinearAlgebra.Dual.UnitEvaluation`. The dual and double-dual
+conventions are those of Kassel, *Quantum Groups*, Chapter XIV.
 -/
 
 public noncomputable section
@@ -79,31 +79,6 @@ theorem hopfDual_hopfDual_eval (ρ : H →ₐ[R] Module.End R V) (a : H) (v : V)
 
 end HopfDual
 
-section UnitEval
-
-variable {R H V : Type*} [CommSemiring R] [Semiring H] [Algebra R H]
-  [AddCommMonoid V] [Module R V] [Module.IsReflexive R V]
-
-/-- Evaluation after the action of a unit. When the unit implements the square of the
-antipode of a Hopf algebra, this is the intertwining equivalence with the double contragredient. -/
-def unitEvalEquiv (ρ : H →ₐ[R] Module.End R V) (g : Hˣ) :
-    V ≃ₗ[R] Dual R (Dual R V) :=
-  (LinearMap.GeneralLinearGroup.generalLinearEquiv R V (Units.map ρ.toMonoidHom g)).trans
-    (Module.evalEquiv R V)
-
-/-- The double-dual comparison sends `v` to the functional `φ ↦ φ(gv)`. -/
-@[simp]
-theorem unitEvalEquiv_apply (ρ : H →ₐ[R] Module.End R V) (g : Hˣ) (v : V)
-    (φ : Dual R V) : ρ.unitEvalEquiv g v φ = φ (ρ (g : H) v) := (rfl)
-
-/-- The inverse comparison evaluates the double functional, then acts by `g⁻¹`. -/
-@[simp]
-theorem unitEvalEquiv_symm_apply (ρ : H →ₐ[R] Module.End R V) (g : Hˣ)
-    (Φ : Dual R (Dual R V)) :
-    (ρ.unitEvalEquiv g).symm Φ = ρ (↑g⁻¹ : H) ((Module.evalEquiv R V).symm Φ) := (rfl)
-
-end UnitEval
-
 /-- If `S²(a) = g a g⁻¹`, the double-dual comparison intertwines the action of `a` with its
 double contragredient action. -/
 theorem unitEvalEquiv_intertwines {R H V : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
@@ -128,16 +103,6 @@ theorem hopfDual_intertwines {R H V W : Type*} [CommSemiring R] [Semiring H] [Ho
     (hf : ∀ v : V, f (ρ (antipode R a) v) = σ (antipode R a) (f v)) (φ : Dual R W) :
     f.dualMap (σ.hopfDual a φ) = ρ.hopfDual a (f.dualMap φ) := by
   ext v
-  simp [hf]
-
-/-- Evaluation after a fixed unit is natural in maps intertwining that unit's action. -/
-theorem unitEvalEquiv_natural {R H V W : Type*} [CommSemiring R] [Semiring H] [Algebra R H]
-    [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
-    [Module.IsReflexive R V] [Module.IsReflexive R W]
-    {ρ : H →ₐ[R] Module.End R V} {σ : H →ₐ[R] Module.End R W} (f : V →ₗ[R] W) (g : Hˣ) (v : V)
-    (hf : f (ρ (g : H) v) = σ (g : H) (f v)) :
-    f.dualMap.dualMap (ρ.unitEvalEquiv g v) = σ.unitEvalEquiv g (f v) := by
-  ext φ
   simp [hf]
 
 end LinearMap
@@ -199,6 +164,10 @@ theorem Dual.ext {R H M : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
 /-- The contragredient module is finite over the base when the native dual is. -/
 instance [Module.Finite R (Module.Dual R M)] : Module.Finite R (Dual R H M) :=
   Module.Finite.equiv (dualEquiv R H M).symm
+
+/-- The contragredient is projective over the base when the native dual is. -/
+instance [Module.Projective R (Module.Dual R M)] : Module.Projective R (Dual R H M) :=
+  Module.Projective.of_equiv (dualEquiv R H M).symm
 
 end Action
 
@@ -344,13 +313,12 @@ end UnitEvaluation
 
 section Coevaluation
 
-open TensorProduct (coevaluationTensor)
-
 variable [Semiring H] [HopfAlgebra R H] [Module H M] [IsScalarTower R H M]
   [Module.Projective R M] [Module.Finite R M]
 
-/-- The canonical tensor in `M ⊗ M*` corresponding to `id` under `dualTensorHomEquiv`,
-transported into the coproduct tensor product with the contragredient. -/
+/-- The coevaluation tensor transported into the coproduct tensor product with the
+contragredient. Swapping its native factors with `TensorProduct.comm` gives the tensor
+in `M* ⊗ M` that `dualTensorHomEquiv` sends to `id`. -/
 private noncomputable def coevalVec : Tensor R H M (Dual R H M) :=
   (tensorEquiv R H M (Dual R H M)).symm
     (TensorProduct.map LinearMap.id (dualEquiv R H M).symm.toLinearMap
@@ -379,7 +347,7 @@ private theorem tensorPairAction_map_dualEquiv_symm (a b : H)
 private theorem smul_coevalVec (h : H) :
     h • coevalVec R H M = Coalgebra.counit (R := R) h • coevalVec R H M := by
   -- Under the native identification, the action of `t : H ⊗ H` on the canonical tensor is the
-  -- action of `mul' ((1 ⊗ S) t)` on its vector factor, by dinaturality of `dualTensorHomEquiv`.
+  -- action of `mul' ((1 ⊗ S) t)` on its vector factor, by dinaturality of coevaluation.
   have key (t : H ⊗[R] H) :
       tensorPairAction R M (Dual R H M) t
           (TensorProduct.map LinearMap.id (dualEquiv R H M).symm.toLinearMap
@@ -414,15 +382,16 @@ private theorem dualCoevalAux_smul (h : H) (r : Trivial R H) :
     smul_smul, mul_comm]
 
 /-- The coevaluation `r ↦ r • c` of a finite projective module into the coproduct tensor product
-with its contragredient, where `c` is the canonical tensor corresponding to `id` under
-`dualTensorHomEquiv`. It is `H`-linear by the antipode identity `h₁ S(h₂) = ε(h) 1` and
-dinaturality of `dualTensorHomEquiv`. -/
+with its contragredient. After `TensorProduct.comm` swaps the native factors of `c`,
+`dualTensorHomEquiv` sends it to `id`. The antipode identity `h₁ S(h₂) = ε(h) 1` and
+dinaturality of coevaluation give `H`-linearity. -/
 noncomputable def dualCoeval : Trivial R H →ₗ[H] Tensor R H M (Dual R H M) where
   __ := dualCoevalAux R H M
   map_smul' := dualCoevalAux_smul R H M
 
-/-- Coevaluation sends `r` to `r` times the canonical tensor corresponding to `id` under
-`dualTensorHomEquiv`, under the identification with the native tensor product and dual. -/
+/-- On the native tensor product, coevaluation sends `r` to `r` times
+`TauCeti.coevaluationTensor R M`. After swapping the factors with `TensorProduct.comm`,
+`dualTensorHomEquiv` sends this multiple to `r • id`. -/
 theorem dualCoeval_apply (r : Trivial R H) :
     dualCoeval R H M r =
       (tensorEquiv R H M (Dual R H M)).symm
@@ -476,7 +445,7 @@ theorem dualCoeval_apply_eq_sum {ι : Type*} [Fintype ι] (b : Module.Basis ι R
     dualCoeval R H M r =
       ∑ i : ι,
         tmul R H (trivialEquiv R H r • b i) ((dualEquiv R H M).symm (b.coord i)) := by
-  rw [dualCoeval_apply, TensorProduct.coevaluationTensor_eq_sum b]
+  rw [dualCoeval_apply, b.coevaluationTensor_eq_sum]
   simp [Finset.smul_sum, TensorProduct.smul_tmul']
 
 /-- **First zigzag identity.** Coevaluation on the right of a functional, followed by
