@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Parametric
 import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Topology.FiberBundle.Separation
-import TauCeti.Topology.VectorBundle.ZeroSection
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.ZeroSectionCompl
 
 /-!
 # Nondegeneracy of closed orbits is an open condition in families of vector fields
@@ -93,8 +93,6 @@ of closed orbits in the window.
   parameters for which these closed orbits are nondegenerate form an open set.
 * `TauCeti.eventually_forall_mapsTo_velocity_mem_flowOf_ne`: the absence of such closed orbits
   persists as well.
-* `TauCeti.exists_isCompact_forall_ne_zero_iff_exists_mem`: the nonzero tangent vectors of a
-  σ-compact manifold are a countable union of compact sets.
 * `TauCeti.isGδ_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_param`: on a σ-compact
   manifold, the parameters for which every nonstationary closed orbit is nondegenerate form a `Gδ`
   set.
@@ -596,22 +594,6 @@ theorem isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivati
   isOpen_iff_mem_nhds.2 fun _ ha ↦
     eventually_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative hv hK hL ha
 
-omit hv [T2Space M] [BoundarylessManifold I M] in
-/-- **The nonzero tangent vectors of a σ-compact manifold form a σ-compact set.** On a σ-compact
-manifold modelled on a finite-dimensional real space, there are countably many compact sets `L n`
-of tangent vectors whose union is the set of nonzero tangent vectors. -/
-theorem exists_isCompact_forall_ne_zero_iff_exists_mem [SigmaCompactSpace M] :
-    ∃ L : ℕ → Set (TangentBundle I M), (∀ n, IsCompact (L n)) ∧
-      ∀ x (w : TangentSpace I x), w ≠ 0 ↔ ∃ n, (⟨x, w⟩ : TangentBundle I M) ∈ L n := by
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  have : SecondCountableTopology H := I.secondCountableTopology
-  have : SecondCountableTopology M := ChartedSpace.secondCountable_of_sigmaCompact H M
-  obtain ⟨L, hLc, hL⟩ := isSigmaCompact_zeroSectionCompl E (TangentSpace (M := M) I)
-  refine ⟨L, hLc, fun x w ↦ ?_⟩
-  rw [← mem_iUnion (s := L), hL]
-  exact (mem_zeroSectionCompl (F := E) (E := TangentSpace (M := M) I) (v := ⟨x, w⟩)).symm
-
 /-- **Nondegeneracy of all nonstationary closed orbits is a `Gδ` condition on the parameter.** Let
 `v` be a jointly `C¹` family of vector fields on a σ-compact manifold `M`, which need not be
 compact. The parameters `a` such that every closed orbit of `v a` through a point `x` with
@@ -629,7 +611,7 @@ theorem isGδ_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_param [Sig
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   -- The nonzero tangent vectors are σ-compact, and `M` has a compact exhaustion.
-  obtain ⟨L, hLc, hL⟩ := exists_isCompact_forall_ne_zero_iff_exists_mem (I := I) (M := M)
+  obtain ⟨L, hLc, hL⟩ := TangentBundle.exists_isCompact_ne_zero_iff_exists_mem (I := I) (M := M)
   let K := CompactExhaustion.choice M
   have hset : {a | ∀ x, v a x ≠ 0 → ∀ t > 0, (t, x) ∈ flowDomain (v a) →
       flowOf (v a) t x = x → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧
