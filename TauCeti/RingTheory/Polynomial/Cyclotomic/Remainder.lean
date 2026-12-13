@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.NumberTheory.Divisors
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Resultant
+public import TauCeti.RingTheory.Polynomial.Resultant.Remainder
 import Mathlib.FieldTheory.Separable
 import TauCeti.Algebra.Polynomial.XPow.SubOne
 
@@ -38,6 +40,15 @@ Both hypotheses are needed. Over `ZMod 4`, where `2` is a zero divisor, the clas
 `g(1) - g(-1)` is even for every `g ∈ ℤ[q]`, so no class has remainder `1` modulo `q - 1` and `0`
 modulo `q + 1`.
 
+The *remainder matrix* of `E_N` (`TauCeti.simultaneousRemainderMatrix`) is the coefficient matrix of
+the remainders of the powers `q ^ k`, `k < N`, modulo the `Φ_m`. Its rows `(m, j)` run through the
+positive divisors `m` of `N` in increasing order, then through `j < φ(m)`. Iterating the
+two-polynomial determinant theorem `Polynomial.det_remainderMatrix` over the factors `Φ_m`, its
+determinant is `∏_{d < e} Res(Φ_e, Φ_d)` over the pairs of positive divisors of `N`, over every
+commutative ring. Over `ℤ`, the resultants of cyclotomic polynomials give the second determinant
+factor `D_2(N) = |det|`: a pair with `e / d = p ^ a`, `a > 0`, contributes `p ^ φ(d)`, and every
+other pair contributes `1`. For `N = 1, …, 8`, `D_2(N)` is `1, 2, 3, 8, 5, 72, 7, 128`.
+
 ## Main results
 
 * `TauCeti.simultaneousRemainder`: the simultaneous remainder map `E_N`, an `R`-algebra map.
@@ -46,11 +57,16 @@ modulo `q + 1`.
 * `TauCeti.simultaneousRemainder_injective`: `E_N` is injective if `N` is not a zero divisor.
 * `TauCeti.simultaneousRemainder_surjective`, `TauCeti.simultaneousRemainder_bijective`: `E_N`
   is surjective, hence bijective, if `N` is a unit.
+* `TauCeti.simultaneousRemainderMatrix`, `TauCeti.simultaneousRemainderMatrix_apply`: the
+  remainder matrix of `E_N` and its entries.
+* `TauCeti.det_simultaneousRemainderMatrix`: its determinant is `∏_{d < e} Res(Φ_e, Φ_d)`.
+* `TauCeti.natAbs_det_simultaneousRemainderMatrix`: over `ℤ`,
+  `D_2(N) = ∏_{d < e} cycloAdjIndex e d ^ φ(gcd(e, d))`.
 
 ## References
 
 * S. Garoufalidis, P. Scholze, C. Wheeler, D. Zagier, *The Habiro ring of a number field*,
-  arXiv:2412.04241v2, §5.1, p. 61.
+  arXiv:2412.04241v2, §5.1, pp. 61–62, and Proposition 5.1, (314)–(315), p. 62.
 -/
 
 public section
@@ -149,5 +165,51 @@ theorem simultaneousRemainder_surjective (hN : IsUnit (N : R)) :
 theorem simultaneousRemainder_bijective (hN : IsUnit (N : R)) :
     Function.Bijective (simultaneousRemainder R N) :=
   ⟨simultaneousRemainder_injective hN.isRegular.left, simultaneousRemainder_surjective hN⟩
+
+/-! ### The remainder matrix of `E_N` -/
+
+variable (R N) in
+/-- **The remainder matrix of `E_N`**, over any commutative ring: the coefficient matrix of the
+remainders of the powers of `q` modulo the cyclotomic factors `Φ_m`, `m ∣ N`, of `q ^ N - 1`, at
+the degree bounds `φ(m)`. Its columns are the powers `q ^ k`, `k < N`, in increasing `k`. Its rows
+are the pairs `(m, j)` of a positive divisor `m` of `N` and `j < φ(m)`, in increasing `m` and then
+increasing `j`, labelled by `Polynomial.listRemainderLabels Nat.totient N.divisors.sort`; the row
+`(m, j)` holds the coefficients of `q ^ j` in the remainders modulo `Φ_m`. -/
+noncomputable def simultaneousRemainderMatrix : Matrix (Fin N) (Fin N) R :=
+  have h : (N.divisors.sort.map Nat.totient).sum = N := by
+    rw [← Multiset.sum_coe, ← Multiset.map_coe, Finset.sort_eq, ← Finset.sum_eq_multiset_sum,
+      Nat.sum_totient]
+  Matrix.reindex (finCongr h) (finCongr h)
+    (listRemainderMatrix (cyclotomic · R) Nat.totient N.divisors.sort)
+
+/-- The row `(m, j)` of the remainder matrix of `E_N` holds the coefficients of `q ^ j` in the
+remainders modulo `Φ_m`. -/
+theorem simultaneousRemainderMatrix_apply {r : Fin N} {m j : ℕ}
+    (h : (listRemainderLabels Nat.totient N.divisors.sort)[(r : ℕ)]? = some (m, j)) (k : Fin N) :
+    simultaneousRemainderMatrix R N r k = (X ^ (k : ℕ) %ₘ cyclotomic m R).coeff j := by
+  rw [simultaneousRemainderMatrix, Matrix.reindex_apply, Matrix.submatrix_apply,
+    listRemainderMatrix_apply _ _ (by simpa using h)]
+  simp
+
+/-- **The determinant of the remainder matrix of `E_N`** is the product of the resultants
+`Res(Φ_e, Φ_d)` over the pairs `d < e` of positive divisors of `N`, over every commutative
+ring. -/
+theorem det_simultaneousRemainderMatrix :
+    (simultaneousRemainderMatrix R N).det =
+      ∏ d ∈ N.divisors, ∏ e ∈ N.divisors with d < e,
+        (cyclotomic e R).resultant (cyclotomic d R) := by
+  nontriviality R
+  rw [simultaneousRemainderMatrix, Matrix.det_reindex_self,
+    det_listRemainderMatrix (Finset.sortedLT_sort _) (fun m _ ↦ cyclotomic.monic m R)
+      (fun m _ ↦ natDegree_cyclotomic m R), Finset.sort_toFinset]
+
+/-- **The second determinant factor `D_2(N)`.** Over `ℤ`, the absolute determinant of the
+remainder matrix of `E_N` is the product, over the pairs `d < e` of positive divisors of `N`, of
+`|Res(Φ_e, Φ_d)| = cycloAdjIndex e d ^ φ(gcd(e, d))`: a pair with `e / d = p ^ a`, `a > 0`,
+contributes `p ^ φ(d)`, and every other pair contributes `1`. -/
+theorem natAbs_det_simultaneousRemainderMatrix :
+    (simultaneousRemainderMatrix ℤ N).det.natAbs =
+      ∏ d ∈ N.divisors, ∏ e ∈ N.divisors with d < e, cycloAdjIndex e d ^ (e.gcd d).totient := by
+  simp [det_simultaneousRemainderMatrix, Int.natAbs_prod, natAbs_resultant_cyclotomic]
 
 end TauCeti
