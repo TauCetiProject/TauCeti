@@ -371,9 +371,10 @@ private noncomputable def commonKernelBaseChangeCarrierIso :
 
 private instance : IsMonHom (commonKernelBaseChangeCarrierIso b hg).hom :=
   -- the base change of a homomorphism is a homomorphism for the base-changed group laws
-  @isMonHom_commonKernelLift _ _ _ _ _ _ _ _ _
-    (Functor.map.instIsMonHom (F := Over.pullback b) (f := commonKernelι f))
-    (pullback_map_commonKernelι_comp b hg)
+  have : IsMonHom (N := ((Over.pullback b).mapGrp.obj G).X)
+      ((Over.pullback b).map (commonKernelι f)) :=
+    Functor.map.instIsMonHom (F := Over.pullback b) (f := commonKernelι f)
+  isMonHom_commonKernelLift _ (pullback_map_commonKernelι_comp b hg)
 
 /-- **Formation of the common kernel commutes with base change.** For `b : T ⟶ S` and a family
 `g` whose members are the base changes of the members of `f`, the canonical isomorphism from the

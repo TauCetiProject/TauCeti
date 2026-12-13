@@ -437,6 +437,30 @@ private theorem baseChange_action_asHom_hom_hom_hom (a : O) :
   congrArg (fun h ↦ h.hom.hom.hom)
     (Functor.mapEndRingHom_apply_asHom (Over.pullback b).mapCommGrp G (ρ a))
 
+/-- The endomorphisms by which the elements of `s` act on the base change of `G` for the
+base-changed action, as homomorphisms between base changes of the group scheme underlying `G`:
+the family whose common kernel is the kernel of `s` for the base-changed action. -/
+private noncomputable def baseChangeTorsionFamily (s : Set O) (a : s) :
+    (Over.pullback b).mapGrp.obj ((CommGrp.forget₂Grp (Over S)).obj G) ⟶
+      (Over.pullback b).mapGrp.obj ((CommGrp.forget₂Grp (Over S)).obj G) :=
+  (CommGrp.forget₂Grp (Over T)).map
+    ((((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ) a).asHom
+
+omit [IsSeparated G.X.hom] in
+/-- The members of `baseChangeTorsionFamily` are the base changes of the members of the family
+whose common kernel is `G[s]`. -/
+private theorem baseChangeTorsionFamily_hom_hom (s : Set O) (a : s) :
+    (baseChangeTorsionFamily ρ b s a).hom.hom =
+      (Over.pullback b).map ((CommGrp.forget₂Grp (Over S)).map (ρ a).asHom).hom.hom :=
+  baseChange_action_asHom_hom_hom_hom ρ b a
+
+/-- The kernels of the base-changed family are closed, its common target being separated. This is
+stated on `baseChangeTorsionFamily`, whose source and target are given by `mapGrp`, since instance
+search does not identify them with the objects of `mapCommGrp` in the type of the family. -/
+private instance (s : Set O) (a : s) :
+    IsClosedImmersion (kernel.ι (baseChangeTorsionFamily ρ b s a)).hom.hom.left :=
+  isClosedImmersion_kernel_ι_hom_hom_left _
+
 /-- **Formation of the kernel of a set of elements commutes with base change.** For
 `b : T ⟶ S`, the canonical isomorphism from the base change of `G[s]` to the kernel of `s` for
 the base-changed action `((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ` of `O` on the
@@ -444,14 +468,7 @@ base change of `G`. For a left ideal `𝔞` this is `(G[𝔞])_T ≅ G_T[𝔞]`.
 noncomputable def torsionBySetBaseChangeIso (s : Set O) :
     (Over.pullback b).mapGrp.obj (torsionBySet ρ s) ≅
       torsionBySet (((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ) s :=
-  -- the kernels of the base-changed family are closed, its common target being separated; the
-  -- instance is supplied by hand since the family is stated on `mapCommGrp` and the comparison on
-  -- `mapGrp`, whose objects agree only up to unfolding
-  @commonKernelBaseChangeIso _ _ _ _ _ _ _ b
-    (fun a : s ↦ (CommGrp.forget₂Grp (Over T)).map
-      ((((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ) a).asHom)
-    (fun a ↦ baseChange_action_asHom_hom_hom_hom ρ b a)
-    (fun _ ↦ isClosedImmersion_kernel_ι_hom_hom_left _)
+  commonKernelBaseChangeIso b (baseChangeTorsionFamily_hom_hom ρ b s)
 
 /-- The base-change comparison for the kernel of `s` carries the inclusion of the kernel of `s`
 in the base change of `G` to the base change of the inclusion of `G[s]`. -/
@@ -460,8 +477,7 @@ theorem torsionBySetBaseChangeIso_hom_hom_hom_torsionBySetι (s : Set O) :
     (torsionBySetBaseChangeIso ρ b s).hom.hom.hom ≫
         torsionBySetι (((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ) s =
       (Over.pullback b).map (torsionBySetι ρ s) :=
-  @commonKernelBaseChangeIso_hom_hom_hom_ι _ _ _ _ _ _ _ b _ _
-    (fun _ ↦ isClosedImmersion_kernel_ι_hom_hom_left _)
+  commonKernelBaseChangeIso_hom_hom_hom_ι b (baseChangeTorsionFamily_hom_hom ρ b s)
 
 /-- The inverse base-change comparison for the kernel of `s` carries the base change of the
 inclusion of `G[s]` to the inclusion of the kernel of `s` in the base change of `G`. -/
@@ -469,8 +485,7 @@ inclusion of `G[s]` to the inclusion of the kernel of `s` in the base change of 
 theorem torsionBySetBaseChangeIso_inv_hom_hom_torsionBySetι (s : Set O) :
     (torsionBySetBaseChangeIso ρ b s).inv.hom.hom ≫ (Over.pullback b).map (torsionBySetι ρ s) =
       torsionBySetι (((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ) s :=
-  @commonKernelBaseChangeIso_inv_hom_hom_ι _ _ _ _ _ _ _ b _ _
-    (fun _ ↦ isClosedImmersion_kernel_ι_hom_hom_left _)
+  commonKernelBaseChangeIso_inv_hom_hom_ι b (baseChangeTorsionFamily_hom_hom ρ b s)
 
 /-- **The base-change comparison is `O`-linear.** If right multiplication by `c` preserves the
 left ideal `𝔞`, the comparison `(G[𝔞])_T ≅ G_T[𝔞]` intertwines the base change of the restriction
