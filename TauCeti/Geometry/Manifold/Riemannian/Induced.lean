@@ -105,11 +105,12 @@ theorem immersionMetric_eq_inducedRiemannianMetric {f : M → F}
     immersionMetric f (fun x ↦ injective_mvfderiv_iff.1 (hinj x)) =
       ⟨(inducedRiemannianMetric f hf hinj).toRiemannianMetric⟩ :=
   RiemannianBundle.ext fun x v w ↦ by
-    rw [immersionMetric_g, RiemannianMetric.pullback_inner, ← mvfderiv_apply_eq_mfderiv_apply,
-      ← mvfderiv_apply_eq_mfderiv_apply]
-    -- On both sides the inner product of `F` is applied to `mvfderiv I f x v` and
-    -- `mvfderiv I f x w`: on the left through the flat metric of `F`, whose fibres are `F`, and on
-    -- the right through `toRiemannianMetric`, which keeps the inner products of the `C^n` metric.
+    rw [immersionMetric_g, RiemannianMetric.pullback_inner]
+    -- On both sides the inner product of `F` is applied to the derivatives of `f` at `v` and `w`:
+    -- on the left to `mfderiv`, through the flat metric of `F`, whose fibres are `F`; on the right
+    -- to `mvfderiv`, through `toRiemannianMetric`, which keeps the inner products of the `C^n`
+    -- metric. The two derivatives agree up to the canonical identification
+    -- `NormedSpace.fromTangentSpace`, which is definitionally the identity.
     exact (inducedRiemannianMetric_inner f hf hinj x v w).symm
 
 end TauCeti
