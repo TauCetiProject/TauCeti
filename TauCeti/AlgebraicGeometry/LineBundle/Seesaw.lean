@@ -499,11 +499,7 @@ theorem pullback_ι_eq_one_of_isAffineOpen [IsReduced S] [IsLocallyNoetherian S]
 /-- **The seesaw principle.** Let `π : X ⟶ S` be proper and flat with geometrically integral
 fibres over a reduced locally Noetherian base, and let `e` be a section of `π`. A line-bundle class
 on `X` that is trivial on every geometric fibre of `π` is pulled back from `S`, namely from its
-restriction along `e`.
-
-Here `π_* 𝒪_X = 𝒪_S`
-(`Scheme.Hom.isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected`), so the
-trivializations given by the affine seesaw over the affine opens of `S` glue. -/
+restriction along `e`. -/
 theorem eq_pullback_of_geometrically_fiberwise_trivial [IsReduced S] [IsLocallyNoetherian S]
     (π : X ⟶ S) [IsProper π] [Flat π] [GeometricallyIntegral π] {e : S ⟶ X} (he : e ≫ π = 𝟙 S)
     (c : LineBundleClass X)
