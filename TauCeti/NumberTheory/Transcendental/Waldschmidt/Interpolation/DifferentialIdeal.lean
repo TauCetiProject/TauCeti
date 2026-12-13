@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Multiplicity
 public import TauCeti.RingTheory.MvPolynomial.OrderAt
 import TauCeti.Algebra.MvPolynomial.Equiv
-import TauCeti.Algebra.MvPolynomial.PDeriv
 import Mathlib.Algebra.Group.Pointwise.Set.Basic
 
 /-!
@@ -47,6 +46,11 @@ section Translation
 
 variable {R : Type*} [CommRing R]
 
+/-- The torus coordinate of a sum of grid indices is the product of their torus coordinates. -/
+private theorem prod_zpow_add {G ι : Type*} [CommGroup G] [Fintype ι] (α : ι → G)
+    (s t : ι → ℤ) : ∏ j, α j ^ (s + t) j = (∏ j, α j ^ s j) * ∏ j, α j ^ t j := by
+  simp [zpow_add, Finset.prod_mul_distrib]
+
 /-- Pullback by translation by `(s · y, α^s)` in the additive group times the torus.
 It sends `zᵢ` to `zᵢ + (s · y)ᵢ` and `Y` to `α^s Y`. -/
 noncomputable def waldschmidtTranslate (α : Fin (n + 1) → Rˣ)
@@ -82,13 +86,11 @@ theorem waldschmidtTranslate_add (α : Fin (n + 1) → Rˣ)
     (b : Fin (n + 1) → R) (s t : Fin (n + 1) → ℤ) :
     waldschmidtTranslate α b (s + t) =
       (waldschmidtTranslate α b t).comp (waldschmidtTranslate α b s) := by
-  have hprod : (∏ j, α j ^ (s + t) j) = (∏ j, α j ^ s j) * ∏ j, α j ^ t j := by
-    simp [zpow_add, Finset.prod_mul_distrib]
   ext i : 1
   cases i with
   | none =>
-    simp only [AlgHom.comp_apply, waldschmidtTranslate_X_none, map_mul, algHom_C, algebraMap_eq]
-    rw [hprod, Units.val_mul, map_mul, mul_assoc]
+    simp only [AlgHom.comp_apply, waldschmidtTranslate_X_none, map_mul, algHom_C, algebraMap_eq,
+      prod_zpow_add, Units.val_mul, mul_assoc]
   | some i => simp [waldschmidtPoint_add, add_comm, add_left_comm]
 
 /-- Translation cannot annihilate a nonzero polynomial. -/
@@ -103,7 +105,7 @@ theorem waldschmidtTranslate_injective (α : Fin (n + 1) → Rˣ)
   exact hleft.injective
 
 /-- The invariant direction commutes with every grid translation. -/
-theorem waldschmidtDerivation_translate (α : Fin (n + 1) → Rˣ)
+theorem waldschmidtDerivation_waldschmidtTranslate (α : Fin (n + 1) → Rˣ)
     (b : Fin (n + 1) → R) (s : Fin (n + 1) → ℤ)
     (F : MvPolynomial (Option (Fin (n + 1))) R) :
     waldschmidtDerivation (waldschmidtTranslate α b s F) =
@@ -115,24 +117,25 @@ theorem waldschmidtDerivation_translate (α : Fin (n + 1) → Rˣ)
     | none =>
       simp only [waldschmidtTranslate_X_none, Derivation.leibniz, derivation_C,
         waldschmidtDerivation_X_none, smul_eq_mul, mul_zero, add_zero]
-    | some i =>
-      simp only [waldschmidtTranslate_X_some, waldschmidtDerivation_apply, map_add,
-        pderiv_X, pderiv_C, Pi.single_apply, Option.some.injEq, reduceCtorEq,
-        ite_false, mul_zero, add_zero, apply_ite, map_one, map_zero]
-      split_ifs <;> rfl
+    | some i => by_cases hi : i = 0 <;> simp [waldschmidtDerivation_X_some, hi]
   induction F using MvPolynomial.induction_on with
   | C a => simp
   | add F G hF hG => simp_all
   | mul_X F i hF => simp [Derivation.leibniz, hF, hX]
 
+/-- The invariant direction and a grid translation commute as functions. -/
+theorem commute_waldschmidtDerivation_waldschmidtTranslate (α : Fin (n + 1) → Rˣ)
+    (b : Fin (n + 1) → R) (s : Fin (n + 1) → ℤ) :
+    Function.Commute waldschmidtDerivation (waldschmidtTranslate α b s) :=
+  waldschmidtDerivation_waldschmidtTranslate α b s
+
 /-- Iterated invariant derivatives commute with grid translations. -/
-theorem iterate_waldschmidtDerivation_translate (α : Fin (n + 1) → Rˣ)
+theorem iterate_waldschmidtDerivation_waldschmidtTranslate (α : Fin (n + 1) → Rˣ)
     (b : Fin (n + 1) → R) (s : Fin (n + 1) → ℤ) (k : ℕ)
     (F : MvPolynomial (Option (Fin (n + 1))) R) :
     waldschmidtDerivation^[k] (waldschmidtTranslate α b s F) =
       waldschmidtTranslate α b s (waldschmidtDerivation^[k] F) :=
-  (show Function.Commute waldschmidtDerivation (waldschmidtTranslate α b s) from
-    waldschmidtDerivation_translate α b s).iterate_left k F
+  (commute_waldschmidtDerivation_waldschmidtTranslate α b s).iterate_left k F
 
 /-- Evaluating a translated polynomial at a grid point adds the grid indices. -/
 theorem eval_waldschmidtTranslate (α : Fin (n + 1) → Rˣ)
@@ -144,8 +147,9 @@ theorem eval_waldschmidtTranslate (α : Fin (n + 1) → Rˣ)
   have h : (aeval (fun i ↦ i.elim (↑(∏ j, α j ^ t j) : R) (waldschmidtPoint b t))).comp
       (waldschmidtTranslate α b s) =
       aeval (fun i ↦ i.elim (↑(∏ j, α j ^ (s + t) j) : R) (waldschmidtPoint b (s + t))) := by
+    rw [prod_zpow_add]
     ext i : 1
-    cases i <;> simp [zpow_add, Finset.prod_mul_distrib, waldschmidtPoint_add, add_comm]
+    cases i <;> simp [waldschmidtPoint_add, add_comm]
   exact AlgHom.congr_fun h F
 
 /-- On the coefficient of `Yᵏ`, group translation is the additive Taylor shift
@@ -173,51 +177,10 @@ theorem totalDegree_coeff_optionEquivLeft_waldschmidtTranslate_le (α : Fin (n +
   rw [coeff_optionEquivLeft_waldschmidtTranslate, ← smul_eq_C_mul]
   exact (totalDegree_smul_le _ _).trans (totalDegree_taylor_le _ _)
 
-/-- The invariant direction acts on the coefficient of `Yᵏ` as `∂/∂z₀ + k`. -/
-@[simp]
-theorem _root_.MvPolynomial.coeff_optionEquivLeft_waldschmidtDerivation
-    (F : MvPolynomial (Option (Fin (n + 1))) R) (k : ℕ) :
-    (optionEquivLeft R _ (waldschmidtDerivation F)).coeff k =
-      pderiv 0 ((optionEquivLeft R _ F).coeff k) +
-        k • (optionEquivLeft R _ F).coeff k := by
-  induction F using MvPolynomial.induction_on generalizing k with
-  | C a => cases k <;> simp
-  | add F G hF hG =>
-    simp only [map_add, Polynomial.coeff_add, hF, hG, nsmul_add]
-    abel
-  | mul_X F i hF =>
-    cases i with
-    | none =>
-      cases k with
-      | zero => simp [Derivation.leibniz]
-      | succ k =>
-        simp [Derivation.leibniz, hF]
-        ring
-    | some i =>
-      have hXi : waldschmidtDerivation (X (some i) :
-          MvPolynomial (Option (Fin (n + 1))) R) = if i = 0 then 1 else 0 := by
-        simp [waldschmidtDerivation_apply, pderiv_X, Pi.single_apply, eq_comm]
-      by_cases hi : i = 0
-      · subst i
-        simp [Derivation.leibniz, hXi, Polynomial.coeff_mul_C, hF, smul_eq_mul]
-        ring
-      · simp [Derivation.leibniz, hXi, Polynomial.coeff_mul_C, hF, pderiv_X,
-          smul_eq_mul, hi]
-        ring
-
-/-- Invariant differentiation preserves the additive degree bound on every torus coefficient. -/
-theorem _root_.MvPolynomial.totalDegree_coeff_optionEquivLeft_waldschmidtDerivation_le
-    (F : MvPolynomial (Option (Fin (n + 1))) R) (k : ℕ) :
-    ((optionEquivLeft R _ (waldschmidtDerivation F)).coeff k).totalDegree ≤
-      ((optionEquivLeft R _ F).coeff k).totalDegree := by
-  rw [coeff_optionEquivLeft_waldschmidtDerivation]
-  exact (totalDegree_add _ _).trans (max_le
-    ((totalDegree_pderiv_le _ _).trans (Nat.sub_le _ _)) (totalDegree_smul_le _ _))
-
 /-- Every differential translate has the same additive coefficient-degree bound as `F`.
 This bounds the generators used in the multiplicity ideal, rather than arbitrary elements
 of that ideal, whose degrees can grow on multiplication. -/
-theorem totalDegree_coeff_optionEquivLeft_waldschmidtTranslate_iterate_le
+theorem totalDegree_coeff_optionEquivLeft_waldschmidtTranslate_iterate_waldschmidtDerivation_le
     (α : Fin (n + 1) → Rˣ)
     (b : Fin (n + 1) → R) (s : Fin (n + 1) → ℤ)
     (F : MvPolynomial (Option (Fin (n + 1))) R) (j k : ℕ) :
@@ -232,7 +195,7 @@ theorem totalDegree_coeff_optionEquivLeft_waldschmidtTranslate_iterate_le
     exact (totalDegree_coeff_optionEquivLeft_waldschmidtDerivation_le _ _).trans ih
 
 /-- Differential translation does not raise the degree in the torus coordinate. -/
-theorem degreeOf_waldschmidtTranslate_iterate_none_le (α : Fin (n + 1) → Rˣ)
+theorem degreeOf_none_waldschmidtTranslate_iterate_waldschmidtDerivation_le (α : Fin (n + 1) → Rˣ)
     (b : Fin (n + 1) → R) (s : Fin (n + 1) → ℤ)
     (F : MvPolynomial (Option (Fin (n + 1))) R) (j : ℕ) :
     (waldschmidtTranslate α b s (waldschmidtDerivation^[j] F)).degreeOf none ≤
@@ -257,6 +220,15 @@ noncomputable def waldschmidtDifferentialTranslateIdeal (α : Fin (n + 1) → R�
     (b : Fin (n + 1) → R) (F : MvPolynomial (Option (Fin (n + 1))) R)
     (A : Set (Fin (n + 1) → ℤ)) (N : ℕ) : Ideal (MvPolynomial (Option (Fin (n + 1))) R) :=
   Ideal.span {Q | ∃ s ∈ A, ∃ k ≤ N, Q = waldschmidtTranslate α b s (waldschmidtDerivation^[k] F)}
+
+/-- Each translate `γ(s)^* D^k F` with `s ∈ A` and `k ≤ N` lies in the
+differential-translation ideal. -/
+theorem waldschmidtTranslate_iterate_mem_waldschmidtDifferentialTranslateIdeal
+    (α : Fin (n + 1) → Rˣ) (b : Fin (n + 1) → R) (F : MvPolynomial (Option (Fin (n + 1))) R)
+    {A : Set (Fin (n + 1) → ℤ)} {s : Fin (n + 1) → ℤ} (hs : s ∈ A) {N k : ℕ} (hk : k ≤ N) :
+    waldschmidtTranslate α b s (waldschmidtDerivation^[k] F) ∈
+      waldschmidtDifferentialTranslateIdeal α b F A N :=
+  Ideal.subset_span ⟨s, hs, k, hk, rfl⟩
 
 /-- To contain the differential-translation ideal is to contain all its generators. -/
 theorem waldschmidtDifferentialTranslateIdeal_le_iff (α : Fin (n + 1) → Rˣ)
@@ -305,9 +277,8 @@ theorem waldschmidtDifferentialTranslateIdeal_ne_bot (α : Fin (n + 1) → Rˣ)
     waldschmidtDifferentialTranslateIdeal α b F A N ≠ ⊥ := by
   obtain ⟨s, hs⟩ := hA
   intro h
-  have hm : waldschmidtTranslate α b s (waldschmidtDerivation^[0] F) ∈
-      waldschmidtDifferentialTranslateIdeal α b F A N :=
-    Ideal.subset_span ⟨s, hs, 0, Nat.zero_le _, rfl⟩
+  have hm := waldschmidtTranslate_iterate_mem_waldschmidtDifferentialTranslateIdeal α b F hs
+    (Nat.zero_le N)
   rw [h, Ideal.mem_bot] at hm
   exact hF ((waldschmidtTranslate_injective α b s).eq_iff.mp (by simpa using hm))
 
@@ -327,7 +298,7 @@ section Jets
 variable {K : Type*} [Field K] [CharZero K]
 
 /-- Translation transports the entire directional vanishing condition to the translated point. -/
-theorem waldschmidtDerivation_curveJet_translate_eq_zero_iff (α : Fin (n + 1) → Kˣ)
+theorem waldschmidtDerivation_curveJet_waldschmidtTranslate_eq_zero_iff (α : Fin (n + 1) → Kˣ)
     (b : Fin (n + 1) → K) (s t : Fin (n + 1) → ℤ) (N : ℕ)
     (F : MvPolynomial (Option (Fin (n + 1))) K) :
     waldschmidtDerivation.curveJet
@@ -336,7 +307,7 @@ theorem waldschmidtDerivation_curveJet_translate_eq_zero_iff (α : Fin (n + 1) �
       waldschmidtDerivation.curveJet
         (aeval (fun i ↦ i.elim (↑(∏ j, α j ^ (s + t) j) : K)
           (waldschmidtPoint b (s + t)))) N F = 0 := by
-  simp only [Derivation.curveJet_eq_zero_iff, iterate_waldschmidtDerivation_translate,
+  simp only [Derivation.curveJet_eq_zero_iff, iterate_waldschmidtDerivation_waldschmidtTranslate,
     aeval_eq_eval, eval_waldschmidtTranslate]
 
 /-- Differentiating up to order `N` and translating by `A` consumes at most `N` units
@@ -355,7 +326,8 @@ theorem waldschmidtDifferentialTranslateIdeal_le_ker_curveJet (α : Fin (n + 1) 
   rw [waldschmidtDifferentialTranslateIdeal_le_iff]
   intro s hs k hk
   rw [RingHom.mem_ker, RingHom.coe_coe,
-    waldschmidtDerivation_curveJet_translate_eq_zero_iff, Derivation.curveJet_eq_zero_iff]
+    waldschmidtDerivation_curveJet_waldschmidtTranslate_eq_zero_iff,
+    Derivation.curveJet_eq_zero_iff]
   intro j hj
   have h := (Derivation.curveJet_eq_zero_iff _ _ _ _).mp (hF s hs) (j + k) (by omega)
   simpa only [Function.iterate_add_apply] using h
