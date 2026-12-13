@@ -79,9 +79,11 @@ theorem AlternativeLaws.mulOpposite {R : Type*} [Mul R] (hR : AlternativeLaws R)
   intro x y
   refine ⟨?_, ?_⟩
   · apply MulOpposite.unop_injective
-    simpa [MulOpposite.unop_mul] using (hR x.unop y.unop).2.symm
+    simp only [MulOpposite.unop_mul]
+    exact (hR x.unop y.unop).2.symm
   · apply MulOpposite.unop_injective
-    simpa [MulOpposite.unop_mul] using (hR x.unop y.unop).1.symm
+    simp only [MulOpposite.unop_mul]
+    exact (hR x.unop y.unop).1.symm
 
 /-- The **associative nucleus** of a magma `R` is the set of elements `n` that associate with
 every pair of elements of `R` in all three positions. -/
@@ -281,7 +283,9 @@ theorem moufang_right (hR : AlternativeLaws R) (x y z : R) :
     x * (y * z * y) = x * y * z * y := by
   have h := hR.mulOpposite.moufang_left (MulOpposite.op y) (MulOpposite.op z) (MulOpposite.op x)
   apply MulOpposite.op_injective
-  simpa [← MulOpposite.op_mul, (hR.flexible y z).symm] using h
+  rw [hR.flexible y z]
+  simp only [MulOpposite.op_mul]
+  exact h
 
 /-- **The middle Moufang identity**: `x * y * (z * x) = x * (y * z) * x`. -/
 theorem moufang_middle (hR : AlternativeLaws R) (x y z : R) :

@@ -194,8 +194,11 @@ theorem mul_assoc_of_mem_adjoin {a b c : CayleyDickson ℍ[R]}
       smul_mem' := fun r {w} hw => by
         rw [← one_mul w, ← smul_mul_assoc]
         exact (Subring.closure S).mul_mem (Subring.subset_closure (Or.inl (hsmul r))) hw }
-  have hle : NonUnitalAlgebra.adjoin R {1, x, y} ≤ A := by
-    refine NonUnitalAlgebra.adjoin_le fun z hz => ?_
+  have hA : (A : Set (CayleyDickson ℍ[R])) = Subring.closure S := rfl
+  have hle : (NonUnitalAlgebra.adjoin R {1, x, y} : Set (CayleyDickson ℍ[R])) ⊆
+      Subring.closure S := by
+    rw [← hA]
+    refine SetLike.coe_subset_coe.2 (NonUnitalAlgebra.adjoin_le fun z hz => ?_)
     rcases hz with rfl | rfl | rfl
     · exact Subring.subset_closure (Or.inl one_mem_associativeNucleus)
     · exact Subring.subset_closure (Or.inr (by simp))

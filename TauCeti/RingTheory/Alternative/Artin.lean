@@ -173,6 +173,8 @@ private lemma step_mid_nucleus (hR : AlternativeLaws R) {a b : R} {D d₂ : ℕ}
     obtain ⟨u', v', hu', hv', huv⟩ := isMonomial_split_right ihD j hi hj (by omega) hu hv
     have hu'deg : IsMonomial (associativeNucleus R ∪ {a, b}) (d₂ - 2) u' :=
       (show i + j - 1 = d₂ - 2 by omega) ▸ hu'
+    have htm₃ : IsMonomial (associativeNucleus R ∪ {a, b}) 2 (t * m₃) :=
+      .mul Nat.one_pos Nat.one_pos (.base (Or.inl ht)) (.base (Or.inr hm₃))
     rcases mem_nucleus_or_eq_of_mem_union_pair hm₁ hm₃ hne hv' with hvN | hv1 | hv3
     · have hst : u' * v' * t = u' * (v' * t) := (mem_associativeNucleus.1 ht u' v').2.2
       have hv't : IsMonomial (associativeNucleus R ∪ {a, b}) 1 (v' * t) :=
@@ -182,17 +184,14 @@ private lemma step_mid_nucleus (hR : AlternativeLaws R) {a b : R} {D d₂ : ℕ}
         (.base (Or.inr hm₃)) (by omega)
     · rw [huv, hv1, associator_mul_middle_of_mem_associativeNucleus ht]
       exact hR.associator_mul_self_middle_of_eq_zero <|
-        ihD hu'deg (.base (Or.inr hm₁)) (.mul Nat.one_pos Nat.one_pos (.base (Or.inl ht))
-          (.base (Or.inr hm₃))) (by omega)
+        ihD hu'deg (.base (Or.inr hm₁)) htm₃ (by omega)
     · rw [huv, hv3, associator_mul_middle_of_mem_associativeNucleus ht]
       have hlin :=
         hR.mul_associator_add_mul_associator_add_associator_mul_middle_eq_zero m₁ u' m₃ (t * m₃)
       have h0₁ : associator u' m₃ (t * m₃) = 0 :=
-        ihD hu'deg (.base (Or.inr hm₃)) (.mul Nat.one_pos Nat.one_pos (.base (Or.inl ht))
-          (.base (Or.inr hm₃))) (by omega)
+        ihD hu'deg (.base (Or.inr hm₃)) htm₃ (by omega)
       have h0₂ : associator u' m₁ (t * m₃) = 0 :=
-        ihD hu'deg (.base (Or.inr hm₁)) (.mul Nat.one_pos Nat.one_pos (.base (Or.inl ht))
-          (.base (Or.inr hm₃))) (by omega)
+        ihD hu'deg (.base (Or.inr hm₁)) htm₃ (by omega)
       have h0₃ : associator m₃ (u' * m₁) (t * m₃) = 0 :=
         hR.associator_mul_right_outer_of_mem_associativeNucleus ht m₃ (u' * m₁)
       rw [h0₁, h0₂, h0₃] at hlin
@@ -290,8 +289,11 @@ theorem artin_subring {R : Type*} [NonAssocRing R] (hR : AlternativeLaws R) (a b
   let B : Subring R :=
     { NonUnitalSubring.closure S with
       one_mem' := NonUnitalSubring.subset_closure (Or.inl one_mem_associativeNucleus) }
-  have hle : Subring.closure S ≤ B :=
-    Subring.closure_le.2 fun w hw => NonUnitalSubring.subset_closure hw
+  have hB : (B : Set R) = NonUnitalSubring.closure S := rfl
+  have hle : (Subring.closure S : Set R) ⊆ NonUnitalSubring.closure S := by
+    rw [← hB]
+    exact SetLike.coe_subset_coe.2
+      (Subring.closure_le.2 fun w hw => NonUnitalSubring.subset_closure hw)
   exact artin hR a b (hle hx) (hle hy) (hle hz)
 
 end Artin
@@ -366,7 +368,9 @@ theorem artin_zorn_of_noZeroDivisors {R : Type*} [NonAssocRing R] [Finite R] [No
   refine ⟨hassoc, ?_⟩
   rcases subsingleton_or_nontrivial R with hsub | hnontriv
   · intro x y; exact Subsingleton.elim _ _
-  · let : Ring R := { (inferInstance : NonAssocRing R) with mul_assoc := hassoc }
+  · -- The local `Ring R` instance reuses the existing `NonAssocRing R` multiplication
+    -- definitionally, so `(Finite.isDomain_to_isField R).mul_comm` gives commutativity for it.
+    let : Ring R := { (inferInstance : NonAssocRing R) with mul_assoc := hassoc }
     have : IsDomain R := NoZeroDivisors.to_isDomain R
     exact (Finite.isDomain_to_isField R).mul_comm
 
