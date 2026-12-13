@@ -18,13 +18,13 @@ parameter of an algebraic automorphic representation, and from which the archime
 its `L`-functions are made:
 
 * the dimension, with `dim 1 = dim e = 1` and `dim I_w = 2`, a ring homomorphism to `ℤ`;
-* the determinant, with `det 1 = 1`, `det e = e` and `det I_w = e ^ (w + 1)`, sending sums to
+* the determinant, with `det 1 = 1`, `det e = e` and `det I_w = e ^ (|w| + 1)`, sending sums to
   products; its values are the one-dimensional classes `1` and `e`;
 * the Γ-factor `Γ(s, -)`, extended multiplicatively along sums from `Γ(s, 1) = Γ_ℝ(s)`,
-  `Γ(s, e) = Γ_ℝ(s + 1)` and `Γ(s, I_w) = Γ_ℂ(s + w / 2)`, with `Γ_ℝ` and `Γ_ℂ` Mathlib's
+  `Γ(s, e) = Γ_ℝ(s + 1)` and `Γ(s, I_w) = Γ_ℂ(s + |w| / 2)`, with `Γ_ℝ` and `Γ_ℂ` Mathlib's
   `Complex.Gammaℝ` and `Complex.Gammaℂ` (the latter including the factor `2`);
 * the ε-factor, extended multiplicatively along sums from `ε(1) = 1`, `ε(e) = i` and
-  `ε(I_w) = i ^ (w + 1)`.
+  `ε(I_w) = i ^ (|w| + 1)`.
 
 The determinant and the ε-factor are additive characters of `K∞`. The Γ-factor of a virtual
 representation is a product of integer powers of Gamma values; it sends sums to products away
@@ -65,17 +65,6 @@ open LaurentPolynomial Complex Module
 
 namespace TauCeti.ClassFieldTheory.RealWeilRepRing
 
-private theorem coe_toPNat'_natAbs {w : ℤ} (hw : w ≠ 0) : (w.natAbs.toPNat' : ℕ) = w.natAbs :=
-  PNat.toPNat'_coe (Int.natAbs_pos.2 hw)
-
-private theorem basis_ind_natAbs {w : ℤ} (hw : w ≠ 0) : basis (.ind w.natAbs.toPNat') = ind w := by
-  rw [basis_ind, coe_toPNat'_natAbs hw, Int.natCast_natAbs, ind_abs]
-
-private theorem basis_mem_effectiveCone (i : Irr) : basis i ∈ effectiveCone :=
-  mem_effectiveCone_iff.2 fun j ↦ by
-    rw [Basis.repr_self, Finsupp.single_apply]
-    split_ifs <;> simp
-
 /-! ### Dimension -/
 
 /-- The dimension of a virtual representation, the value of its character at the identity:
@@ -100,7 +89,7 @@ theorem dim_ind (w : ℤ) : dim (ind w) = 2 := by
 /-! ### Determinant -/
 
 /-- The exponent `k(x)` with `det x = e ^ k(x)` and `ε(x) = i ^ k(x)`: it is `0` on `1`, `1` on
-`e` and `w + 1` on `I_w`. -/
+`e` and `|w| + 1` on `I_w`. -/
 private def exponent : RealWeilRepRing →ₗ[ℤ] ℤ :=
   basis.constr ℤ fun
     | .one => 0
@@ -117,7 +106,7 @@ private theorem exponent_ind (w : ℤ) : exponent (ind w) = w.natAbs + 1 := by
   rcases eq_or_ne w 0 with rfl | hw
   · simp [ind_zero, exponent_one, exponent_sign]
   · rw [← basis_ind_natAbs hw, exponent, Basis.constr_basis]
-    simp [coe_toPNat'_natAbs hw]
+    simp [hw]
 
 /-- `e` as a unit of `K∞`; it is its own inverse. -/
 private def signUnit : RealWeilRepRingˣ :=
@@ -126,9 +115,11 @@ private def signUnit : RealWeilRepRingˣ :=
 private theorem val_signUnit : (signUnit : RealWeilRepRing) = sign :=
   rfl
 
-private theorem signUnit_zpow_two : signUnit ^ (2 : ℤ) = 1 := by
-  rw [zpow_ofNat]
-  exact Units.ext (by rw [Units.val_pow_eq_pow_val, val_signUnit, sq, sign_mul_self, Units.val_one])
+private theorem signUnit_inv : signUnit⁻¹ = signUnit :=
+  rfl
+
+private theorem signUnit_zpow_two : signUnit ^ (2 : ℤ) = 1 :=
+  Units.ext (by simp [val_signUnit])
 
 private theorem signUnit_zpow_eq_one_iff (k : ℤ) : signUnit ^ k = 1 ↔ Even k := by
   obtain ⟨n, rfl | rfl⟩ := Int.even_or_odd' k
@@ -138,7 +129,7 @@ private theorem signUnit_zpow_eq_one_iff (k : ℤ) : signUnit ^ k = 1 ↔ Even k
     rw [← val_signUnit, h, Units.val_one]
 
 /-- The determinant of a virtual representation: `det 1 = 1`, `det e = e` and
-`det I_w = e ^ (w + 1)`, extended to `K∞` by sending sums to products. Its values are the
+`det I_w = e ^ (|w| + 1)`, extended to `K∞` by sending sums to products. Its values are the
 one-dimensional classes `1` and `e` (`det_eq_one_or_eq_sign`). -/
 def det : AddChar RealWeilRepRing RealWeilRepRing where
   toFun x := ((signUnit ^ exponent x : RealWeilRepRingˣ) : RealWeilRepRing)
@@ -168,19 +159,17 @@ theorem det_ind (w : ℤ) : det (ind w) = sign ^ (w.natAbs + 1) := by
 /-- `det I_w = 1` for odd `w`. -/
 theorem det_ind_of_odd {w : ℤ} (hw : Odd w) : det (ind w) = 1 := by
   obtain ⟨n, hn⟩ := Int.natAbs_odd.2 hw
-  rw [det_ind, hn, show 2 * n + 1 + 1 = 2 * (n + 1) by ring, pow_mul, sq, sign_mul_self, one_pow]
+  simp [hn, pow_succ, pow_mul]
 
 /-- `det I_w = e` for even `w`. -/
 theorem det_ind_of_even {w : ℤ} (hw : Even w) : det (ind w) = sign := by
   obtain ⟨n, hn⟩ := Int.natAbs_even.2 hw
-  rw [det_ind, hn, ← two_mul, pow_succ, pow_mul, sq, sign_mul_self, one_pow, one_mul]
+  simp [hn, ← two_mul, pow_succ, pow_mul]
 
 /-- A virtual representation and its negative have the same determinant. -/
 @[simp]
 theorem det_neg (x : RealWeilRepRing) : det (-x) = det x := by
-  have h : signUnit⁻¹ = signUnit := inv_eq_of_mul_eq_one_right <| Units.ext <| by
-    rw [Units.val_mul, val_signUnit, sign_mul_self, Units.val_one]
-  rw [det_apply, det_apply, map_neg, zpow_neg, ← inv_zpow, h]
+  rw [det_apply, det_apply, map_neg, zpow_neg, ← inv_zpow, signUnit_inv]
 
 /-- Every determinant is one of the one-dimensional classes `1` and `e`. -/
 theorem det_eq_one_or_eq_sign (x : RealWeilRepRing) : det x = 1 ∨ det x = sign := by
@@ -190,14 +179,14 @@ theorem det_eq_one_or_eq_sign (x : RealWeilRepRing) : det x = 1 ∨ det x = sign
 /-! ### The Γ-factor -/
 
 /-- The Γ-factors of the irreducible classes: `Γ_ℝ(s)` for `1`, `Γ_ℝ(s + 1)` for `e` and
-`Γ_ℂ(s + w / 2)` for `I_w`. -/
+`Γ_ℂ(s + w / 2)` for `I_w` with `w ≥ 1`. -/
 private def irrGammaFactor (s : ℂ) : Irr → ℂ
   | .one => Gammaℝ s
   | .sign => Gammaℝ (s + 1)
   | .ind w => Gammaℂ (s + (w : ℕ) / 2)
 
 /-- The archimedean Γ-factor `Γ(s, x)`, extended from `Γ(s, 1) = Γ_ℝ(s)`, `Γ(s, e) = Γ_ℝ(s + 1)`
-and `Γ(s, I_w) = Γ_ℂ(s + w / 2)` by sending sums to products: the product of the Γ-factors of the
+and `Γ(s, I_w) = Γ_ℂ(s + |w| / 2)` by sending sums to products: the product of the Γ-factors of the
 basis classes raised to the coefficients of `x`. It is multiplicative along sums wherever no
 Gamma factor has a pole (`gammaFactor_add`), and for genuine representations everywhere
 (`gammaFactor_add_of_mem_effectiveCone`). -/
@@ -262,17 +251,21 @@ theorem gammaFactor_add_of_mem_effectiveCone {x y : RealWeilRepRing} (hx : x ∈
   gammaFactor_add_of_forall fun i ↦
     .inr ⟨mem_effectiveCone_iff.1 hx i, mem_effectiveCone_iff.1 hy i⟩
 
+/-- `Γ(s, 1 + e) = Γ_ℝ(s) Γ_ℝ(s + 1) = Γ_ℂ(s)`, by the duplication formula. This is the Γ-factor
+of `I₀ = 1 + e`. -/
+@[simp]
+theorem gammaFactor_one_add_sign (s : ℂ) : gammaFactor (1 + sign) s = Gammaℂ s := by
+  rw [gammaFactor_add_of_mem_effectiveCone one_mem_effectiveCone sign_mem_effectiveCone,
+    gammaFactor_one, gammaFactor_sign, Gammaℝ_mul_Gammaℝ_add_one]
+
 /-- `Γ(s, I_w) = Γ_ℂ(s + |w| / 2)` for every integer `w`. For `w = 0` this is the duplication
-formula `Γ(s, 1 + e) = Γ_ℝ(s) Γ_ℝ(s + 1) = Γ_ℂ(s)`. -/
+formula `Γ(s, 1 + e) = Γ_ℝ(s) Γ_ℝ(s + 1) = Γ_ℂ(s)` (`gammaFactor_one_add_sign`). -/
 @[simp]
 theorem gammaFactor_ind (w : ℤ) (s : ℂ) : gammaFactor (ind w) s = Gammaℂ (s + w.natAbs / 2) := by
   rcases eq_or_ne w 0 with rfl | hw
-  · rw [ind_zero, gammaFactor_add_of_mem_effectiveCone (by simpa using basis_mem_effectiveCone .one)
-      (by simpa using basis_mem_effectiveCone .sign), gammaFactor_one, gammaFactor_sign,
-      Gammaℝ_mul_Gammaℝ_add_one]
-    simp
+  · simp
   · rw [← basis_ind_natAbs hw, gammaFactor_basis]
-    simp [irrGammaFactor, coe_toPNat'_natAbs hw]
+    simp [irrGammaFactor, hw]
 
 private theorem gammaℝ_add_half_ne_zero {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n / 2) (m : ℕ) :
     Gammaℝ (s + m / 2) ≠ 0 := by
@@ -306,7 +299,7 @@ theorem gammaFactor_add {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n / 2) (x y : RealWe
 
 /-! ### The ε-factor -/
 
-/-- The archimedean ε-factor: `ε(1) = 1`, `ε(e) = i` and `ε(I_w) = i ^ (w + 1)`, extended to
+/-- The archimedean ε-factor: `ε(1) = 1`, `ε(e) = i` and `ε(I_w) = i ^ (|w| + 1)`, extended to
 `K∞` by sending sums to products. -/
 def epsilonFactor : AddChar RealWeilRepRing ℂ where
   toFun x := I ^ exponent x
@@ -331,16 +324,18 @@ theorem epsilonFactor_sign : epsilonFactor sign = I := by
 theorem epsilonFactor_ind (w : ℤ) : epsilonFactor (ind w) = I ^ (w.natAbs + 1) := by
   rw [epsilonFactor_apply, exponent_ind, ← Nat.cast_succ, zpow_natCast]
 
+private theorem epsilonFactor_pow (x : RealWeilRepRing) (n : ℕ) :
+    epsilonFactor x ^ n = (I ^ n) ^ exponent x := by
+  rw [epsilonFactor_apply, ← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast]
+
 /-- Every ε-factor is a fourth root of unity. -/
 theorem epsilonFactor_pow_four (x : RealWeilRepRing) : epsilonFactor x ^ 4 = 1 := by
-  rw [epsilonFactor_apply, ← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, Nat.cast_ofNat,
-    zpow_ofNat, I_pow_four, one_zpow]
+  rw [epsilonFactor_pow, I_pow_four, one_zpow]
 
 /-- `ε(x)` is `±1` exactly when `det x = 1`; otherwise `det x = e` and `ε(x)` is `±i`. -/
 theorem epsilonFactor_sq_eq_one_iff (x : RealWeilRepRing) :
     epsilonFactor x ^ 2 = 1 ↔ det x = 1 := by
-  rw [epsilonFactor_apply, det_apply, Units.val_eq_one, signUnit_zpow_eq_one_iff,
-    ← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, Nat.cast_ofNat, zpow_ofNat, I_sq]
+  rw [epsilonFactor_pow, det_apply, Units.val_eq_one, signUnit_zpow_eq_one_iff, I_sq]
   obtain ⟨n, h | h⟩ := Int.even_or_odd' (exponent x)
   · simp [h, zpow_mul]
   · rw [h, zpow_add_one₀ (neg_ne_zero.2 one_ne_zero), zpow_mul]
