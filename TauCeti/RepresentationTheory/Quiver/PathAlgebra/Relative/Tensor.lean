@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.TensorAlgebra.Relative.Basic
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.OfArrows
 public import TauCeti.RingTheory.Idempotents.Combination
-import Mathlib.Algebra.BigOperators.Pi
 import TauCeti.Algebra.Group.Pi.Lemmas
 
 /-
@@ -106,10 +105,8 @@ variable {k Q} in
 
 /-- The coordinate of a finite sum is the sum of the corresponding coordinates. -/
 @[simp] theorem coord_sum [AddCommMonoid k] {ι : Type*} (s : Finset ι) (f : ι → V) (a : J) :
-    coord k Q (∑ i ∈ s, f i) a = ∑ i ∈ s, coord k Q (f i) a := by
-  induction s using Finset.cons_induction with
-  | empty => simp only [Finset.sum_empty, coord_zero]
-  | cons i s hi ih => simp only [Finset.sum_cons, coord_add, ih]
+    coord k Q (∑ i ∈ s, f i) a = ∑ i ∈ s, coord k Q (f i) a :=
+  Finset.sum_apply a s f
 
 /-- Negation of an arrow vector negates each coordinate. -/
 @[simp] theorem coord_neg [AddCommGroup k] (x : V) (a : J) :
@@ -124,7 +121,7 @@ def arrow [Zero k] [One k] (a : J) : V :=
   letI := Classical.decEq J
   Pi.single a 1
 
-/-- Each arrow vector has exactly its indicated coordinate equal to one. -/
+/-- The indicated coordinate is one and every other coordinate is zero. -/
 @[simp] theorem coord_arrow [Zero k] [One k] [DecidableEq (Σ a b : Q, a ⟶ b)] (a b : J) :
     coord k Q (arrow k Q a) b = if b = a then 1 else 0 := by
   by_cases h : b = a <;> simp [coord, arrow, h]
@@ -161,10 +158,9 @@ def coordEquiv : V ≃ₗ[k] (J → k) := LinearEquiv.refl k (J → k)
 /-- Each arrow vector is reconstructed by summing its coordinates along the arrow generators. -/
 theorem sum_coord_smul_arrow [Fintype (Σ a b : Q, a ⟶ b)] (x : V) :
     ∑ a : J, coord k Q x a • arrow k Q a = x := by
-  apply ArrowBimodule.ext
-  intro b
-  simp only [coord_sum, coord_ground_smul, coord_arrow, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+  refine ArrowBimodule.ext fun b ↦ ?_
+  simpa only [coord_sum, coord_ground_smul, coord_arrow, Finset.sum_apply, Pi.smul_apply,
+    smul_eq_mul, Pi.single_apply] using congrFun (pi_eq_sum_univ' (coord k Q x)).symm b
 
 instance : Module S V :=
   letI : Module S (J → k) := Module.compHom (J → k) <|

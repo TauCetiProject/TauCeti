@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Homology.DG.Bimodule.DegreeZero
 public import TauCeti.Algebra.Homology.DG.Bimodule.Monoid
 public import TauCeti.Algebra.Homology.DG.Bimodule.TensorProduct.Coproducts
 public import TauCeti.CategoryTheory.Monoidal.TensorAlgebra.Lift
-import Mathlib.Algebra.Algebra.Opposite
 import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.RingTheory.FreeRing
 

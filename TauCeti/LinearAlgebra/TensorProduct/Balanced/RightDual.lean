@@ -75,6 +75,10 @@ theorem op_smul_apply (s : S) (f : BimoduleRightDual S V) (v : V) :
 /-- The left action on values commutes with the right action on arguments. -/
 theorem smulCommClass : SMulCommClass S Sᵐᵒᵖ (BimoduleRightDual S V) := ⟨fun _ _ _ ↦ rfl⟩
 
+/-- Precomposition commutes with every pointwise scalar action on right-linear forms. -/
+theorem rightSMulCommClass (R : Type*) [DistribSMul R S] [SMulCommClass Sᵐᵒᵖ R S] :
+    SMulCommClass Sᵐᵒᵖ R (BimoduleRightDual S V) := ⟨fun _ _ _ ↦ rfl⟩
+
 end Actions
 
 section ScalarTower
@@ -490,7 +494,7 @@ theorem tensorBimoduleEquiv_tmul_tmul (f : D W) (g : D V) (v : V) (w : W) :
 end Tensor
 
 attribute [scoped instance 1100] rightModule rightSMul
-attribute [scoped instance] smulCommClass rightIsScalarTower
+attribute [scoped instance] smulCommClass rightSMulCommClass rightIsScalarTower
 
 end BimoduleRightDual
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
-public import Mathlib.LinearAlgebra.Pi
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Algebra.Group.Pi.Lemmas
 
@@ -22,6 +21,9 @@ For the coordinate idempotents of the vertex algebra, the component of the right
 dual from one vertex to another is the scalar dual of the reversed component of the
 original bimodule. The identification evaluates a right form at the original right
 vertex; its inverse extends by the two endpoint projections.
+
+Open the scope `TauCeti.PiBimodule` to infer commutation with ground scalars from the
+right scalar tower and the commuting vertex actions. The left action may be twisted.
 -/
 
 public section
@@ -41,13 +43,27 @@ local notation "ε" => (fun i : I ↦ (Pi.single i (1 : k) : I → k))
 /-- Classical equality for the vertex coordinates. -/
 local instance vertexComponentsDecidableEq : DecidableEq I := Classical.decEq I
 
+namespace PiBimodule
+
+/-- Ground scalars act through the right vertex action, so they commute with the left action. -/
+scoped instance (priority := 100) leftSMulCommClass [Monoid k] (M : Type*) [SMul k M]
+    [SMul (I → k) M] [MulAction (I → k)ᵐᵒᵖ M] [IsScalarTower k (I → k)ᵐᵒᵖ M]
+    [SMulCommClass (I → k) (I → k)ᵐᵒᵖ M] : SMulCommClass S k M where
+  smul_comm s c x := by
+    rw [← smul_one_smul Sᵐᵒᵖ c x, smul_comm s, smul_one_smul]
+
+/-- For the opposite vertex algebra, left multiplication by a ground scalar on
+coefficients commutes with the right vertex action. -/
+scoped instance (priority := 100) rightSMulCommClass [Monoid k] (M : Type*) [SMul k M]
+    [MulAction (I → k)ᵐᵒᵖ M] [IsScalarTower k (I → k)ᵐᵒᵖ M] : SMulCommClass Sᵐᵒᵖ k M where
+  smul_comm s c x := by
+    rw [← smul_one_smul Sᵐᵒᵖ c x, ← mul_smul, mul_smul_one, smul_assoc]
+
 section Components
 
 variable [Semiring k] (M : Type*) [AddCommMonoid M] [Module k M]
   [Module (I → k) M] [Module (I → k)ᵐᵒᵖ M]
   [SMulCommClass (I → k) k M] [SMulCommClass (I → k)ᵐᵒᵖ k M]
-
-namespace PiBimodule
 
 /-- Vectors fixed by the left idempotent at the target and the right idempotent at the source. -/
 def vertexComponent (i j : I) : Submodule k M where
@@ -93,6 +109,11 @@ def projectVertex (i j : I) : M →ₗ[k] vertexComponent k I M i j where
   apply Subtype.ext
   rw [coe_projectVertex, x.property.2, x.property.1]
 
+end Components
+
+variable [Semiring k] (M : Type*) [AddCommMonoid M] [Module k M]
+  [Module (I → k) M] [Module (I → k)ᵐᵒᵖ M] [SMulCommClass (I → k) (I → k)ᵐᵒᵖ M]
+
 /-- The right action on the compressed vector uses only its source coordinate. -/
 theorem projectVertex_op_smul [IsScalarTower k (I → k)ᵐᵒᵖ M] (i j : I) (s : Sᵐᵒᵖ) (x : M) :
     projectVertex k I M i j (s • x) = s.unop j • projectVertex k I M i j x := by
@@ -106,13 +127,11 @@ theorem projectVertex_op_smul [IsScalarTower k (I → k)ᵐᵒᵖ M] (i j : I) (
 
 end PiBimodule
 
-end Components
-
 section Dual
 
 variable [CommSemiring k] (M : Type*) [AddCommMonoid M] [Module k M]
   [Module (I → k) M] [Module (I → k)ᵐᵒᵖ M]
-  [IsScalarTower k (I → k) M] [IsScalarTower k (I → k)ᵐᵒᵖ M]
+  [IsScalarTower k (I → k)ᵐᵒᵖ M]
 
 namespace BimoduleRightDual
 

@@ -14,7 +14,6 @@ public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Relative.ArrowDual
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Relative.DegreeTwo
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Quadratic.Dual
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Dual.Pi
-import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Module.Bimodule
 
 /-!

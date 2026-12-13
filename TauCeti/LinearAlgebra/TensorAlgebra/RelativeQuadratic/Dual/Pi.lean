@@ -11,7 +11,6 @@ The trace criterion adapts stage 12 of the unpublished
 module
 
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Dual.Basic
-import Mathlib.Algebra.BigOperators.Pi
 
 /-!
 # Quadratic orthogonality over a finite product ring

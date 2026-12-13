@@ -84,7 +84,7 @@ theorem dualPathAlgebraEquiv_symm_op (x : P) :
         ((pathAlgebraEquiv k Q).symm x)).unop := by
   simp [dualPathAlgebraEquiv, reversedFree]
 
--- These inverse rules run before native arrows and forward images are normalized.
+-- Match the base before its forward image expands into a sum of vertex idempotents.
 /-- The inverse free comparison preserves vertex coefficients. -/
 @[simp↓ 1100] theorem dualPathAlgebraEquiv_symm_op_base (s : S) :
     (dualPathAlgebraEquiv k Q).symm
@@ -94,12 +94,12 @@ theorem dualPathAlgebraEquiv_symm_op (x : P) :
   simp only [AlgEquiv.apply_symm_apply, dualPathAlgebraEquiv_base]
 
 /-- The inverse free comparison sends an arrow vector to its dual-coordinate generator. -/
-@[simp↓ 1100] theorem dualPathAlgebraEquiv_symm_op_ι (x : V) :
-    (dualPathAlgebraEquiv k Q).symm
-        (op (pathAlgebraEquiv k Q (RelativeTensorAlgebra.ι k S V x))) =
+@[simp] theorem dualPathAlgebraEquiv_symm_op_arrowToPathAlgebra (x : V) :
+    (dualPathAlgebraEquiv k Q).symm (op (arrowToPathAlgebra k Q x)) =
       RelativeTensorAlgebra.ι k S D ((e).symm x) := by
   apply (dualPathAlgebraEquiv k Q).injective
-  simp only [AlgEquiv.apply_symm_apply, dualPathAlgebraEquiv_ι, LinearEquiv.apply_symm_apply]
+  simp only [AlgEquiv.apply_symm_apply, dualPathAlgebraEquiv_ι, LinearEquiv.apply_symm_apply,
+    pathAlgebraEquiv_ι_apply]
 
 /-- The inverse free comparison sends a native arrow to its reversed dual generator. -/
 @[simp↓ 1100] theorem dualPathAlgebraEquiv_symm_op_ofArrow {i j : Q} (a : i ⟶ j) :
@@ -197,6 +197,23 @@ def quadraticDualEquiv (R : RelativeQuadraticAlgebra.Relations k S V) :
     quadraticDualEquiv k Q R (RelativeQuadraticAlgebra.mk _ x) =
       quadraticDualMk k Q (pathRelations k Q R) (dualPathAlgebraEquiv k Q x) :=
   toNativeDual_mk k Q R x
+
+/-- The quotient comparison sends base coefficients to their classes in the opposite path algebra
+quotient. -/
+@[simp] theorem quadraticDualEquiv_base (R : RelativeQuadraticAlgebra.Relations k S V) (s : S) :
+    quadraticDualEquiv k Q R
+        (RelativeQuadraticAlgebra.base (RelativeQuadraticAlgebra.orthogonal R) s) =
+      quadraticDualMk k Q (pathRelations k Q R)
+        (op (pathAlgebraEquiv k Q (RelativeTensorAlgebra.base k S V s))) := by
+  rw [← RelativeQuadraticAlgebra.mk_base, quadraticDualEquiv_mk, dualPathAlgebraEquiv_base]
+
+/-- The quotient comparison sends a dual generator to the class of its reversed arrow vector. -/
+@[simp] theorem quadraticDualEquiv_ι (R : RelativeQuadraticAlgebra.Relations k S V) (f : D) :
+    quadraticDualEquiv k Q R
+        (RelativeQuadraticAlgebra.ι (RelativeQuadraticAlgebra.orthogonal R) f) =
+      quadraticDualMk k Q (pathRelations k Q R) (op (arrowToPathAlgebra k Q (e f))) := by
+  rw [← RelativeQuadraticAlgebra.mk_ι, quadraticDualEquiv_mk, dualPathAlgebraEquiv_ι,
+    pathAlgebraEquiv_ι_apply]
 
 /-- The inverse quotient comparison is induced by the inverse reversed free path map. -/
 @[simp↓] theorem quadraticDualEquiv_symm_mk (R : RelativeQuadraticAlgebra.Relations k S V)
