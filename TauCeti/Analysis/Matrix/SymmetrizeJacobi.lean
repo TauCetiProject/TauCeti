@@ -24,8 +24,8 @@ and at `(k + 1, k)`. In particular it is symmetric.
 
 ## Main statements
 
-* `TauCeti.jacobiSymmetrizer_succ_eq_sign_mul`: the ratio `d_{k+1} / d_k` is
-  `sign(a_k) √(c_{k+1} / a_k)`.
+* `TauCeti.jacobiSymmetrizer_succ_eq_sign_mul`: the recursion in the sign form,
+  `d_{k+1} = d_k sign(a_k) √(c_{k+1} / a_k)`.
 * `TauCeti.jacobiSymmetrizer_ne_zero`: the scaling `d_k` is nonzero.
 * `TauCeti.diagonal_inv_mul_jacobiMatrix_mul_diagonal`: the conjugation formula.
 * `TauCeti.isSymm_jacobiMatrix_sqrt_mul`: the Jacobi matrix of the conjugation formula is
@@ -58,7 +58,7 @@ theorem jacobiSymmetrizer_zero (a c : ℕ → ℝ) : jacobiSymmetrizer a c 0 = 1
 theorem jacobiSymmetrizer_succ (a c : ℕ → ℝ) (k : ℕ) :
     jacobiSymmetrizer a c (k + 1) = jacobiSymmetrizer a c k * (√(a k * c (k + 1)) / a k) := rfl
 
-/-- The ratio `d_{k+1} / d_k` is `sign(a_k) √(c_{k+1} / a_k)`. -/
+/-- The recursion in the sign form: `d_{k+1} = d_k sign(a_k) √(c_{k+1} / a_k)`. -/
 theorem jacobiSymmetrizer_succ_eq_sign_mul (a c : ℕ → ℝ) (k : ℕ) :
     jacobiSymmetrizer a c (k + 1) =
       jacobiSymmetrizer a c k * (SignType.sign (a k) * √(c (k + 1) / a k)) := by
