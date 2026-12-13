@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.OrthogonalPolynomials.Basic
-public import TauCeti.Analysis.SpecialFunctions.Jacobi.Orthogonality
+public import TauCeti.Analysis.OrthogonalPolynomials.Jacobi
 import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 
 /-!
@@ -32,11 +31,9 @@ at degree `1`.
 
 ## Main statements
 
-* `Polynomial.isOrthogonalityMeasure_jacobiMeasure`: the Jacobi measure is an orthogonality
-  measure for `-1 < α`, `-1 < β`.
 * `Polynomial.monic_jacobiMeasure`: its monic orthogonal polynomials are
   `C (Pₙ^{(α,β)}).leadingCoeff⁻¹ * Pₙ^{(α,β)}`.
-* `Polynomial.pairing_monic_self_jacobiMeasure`: their squared norms are `hₙ / kₙ²`, with
+* `Polynomial.normSq_monic_jacobiMeasure`: their squared norms are `hₙ / kₙ²`, with
   `hₙ = Polynomial.jacobiNormSq α β n` and `kₙ` the leading coefficient of `Pₙ^{(α,β)}`.
 * `Polynomial.derivative_monic_jacobiMeasure`: `(pₙ₊₁^{α,β})' = (n + 1) pₙ^{α+1,β+1}`.
 * `Polynomial.pairing_derivative_monic_jacobiMeasure`: the norms of the derivatives.
@@ -53,25 +50,11 @@ at degree `1`.
 
 public section
 
-open MeasureTheory ProbabilityTheory Real Set TauCeti.OrthogonalPolynomials
+open TauCeti.OrthogonalPolynomials
 
 namespace Polynomial
 
 variable {α β : ℝ}
-
-/-- **The Jacobi measure is an orthogonality measure** for `-1 < α` and `-1 < β`: every moment is
-finite and the support is infinite. For `α ≤ -1` or `β ≤ -1` the measure is infinite,
-so already the moment `∫ 1` diverges. -/
-theorem isOrthogonalityMeasure_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) :
-    IsOrthogonalityMeasure (jacobiMeasure α β) := by
-  refine ⟨fun n => by simpa using integrable_eval_jacobiMeasure hα hβ (X ^ n), ?_⟩
-  rw [jacobiMeasure_def]
-  refine (isOrthogonalityMeasure_withDensity ?_ fun n => ?_).support_infinite
-  · rw [integral_jacobiWeight hα hβ]
-    exact mul_pos (rpow_pos_of_pos two_pos _) (beta_pos (by linarith) (by linarith))
-  · have hb : Integrable (fun x : ℝ => |x| ^ n) (jacobiMeasure α β) := by
-      simpa using (integrable_eval_jacobiMeasure hα hβ (X ^ n)).abs
-    simpa only [smul_eq_mul, mul_comm] using integrable_jacobiMeasure_iff.1 hb
 
 /-- **The monic Jacobi polynomials.** For `-1 < α` and `-1 < β`, the monic orthogonal polynomials
 of the Jacobi measure are the Jacobi polynomials divided by their leading coefficients,
@@ -91,11 +74,11 @@ theorem monic_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) (n : ℕ) :
 /-- **The norms of the monic Jacobi polynomials.** For `-1 < α` and `-1 < β`, the squared norm of
 `pₙ^{α,β}` in `L²(jacobiMeasure α β)` is `hₙ / kₙ²`, where `hₙ = Polynomial.jacobiNormSq α β n`
 is the squared norm of `Pₙ^{(α,β)}` and `kₙ` its leading coefficient. -/
-theorem pairing_monic_self_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) (n : ℕ) :
-    pairing (jacobiMeasure α β) (monic (jacobiMeasure α β) n) (monic (jacobiMeasure α β) n) =
+theorem normSq_monic_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) (n : ℕ) :
+    normSq (jacobiMeasure α β) (monic (jacobiMeasure α β)) n =
       jacobiNormSq α β n / (jacobi α β n).leadingCoeff ^ 2 := by
-  rw [monic_jacobiMeasure hα hβ, pairing_C_mul_left, pairing_C_mul_right, pairing_def,
-    integral_jacobi_mul_jacobi_jacobiMeasure hα hβ, ite_eq_left rfl]
+  rw [normSq_def, monic_jacobiMeasure hα hβ, pairing_C_mul_left, pairing_C_mul_right,
+    ← normSq_def, normSq_jacobi hα hβ]
   field_simp
 
 /-- The derivative of `pₙ₊₁^{α,β}` as a multiple of `Pₙ^{(α+1,β+1)}`, from the derivative relation
@@ -145,8 +128,8 @@ theorem pairing_derivative_monic_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) (
     (by linarith [m.cast_nonneg (α := ℝ)])
   have hL := leadingCoeff_jacobi_ne_zero_real (by linarith : -2 < α + β) (m + 1)
   rw [derivative_monic_jacobiMeasure_eq hα hβ, pairing_C_mul_left, pairing_C_mul_right,
-    pairing_def, integral_jacobi_mul_jacobi_jacobiMeasure (by linarith) (by linarith),
-    ite_eq_left rfl, pairing_monic_self_jacobiMeasure hα hβ]
+    ← normSq_def, normSq_jacobi (by linarith) (by linarith), ← normSq_def,
+    normSq_monic_jacobiMeasure hα hβ]
   push_cast
   field_simp
   linear_combination ((m : ℝ) + α + β + 2) * hN
