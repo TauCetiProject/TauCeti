@@ -457,9 +457,12 @@ theorem sum_divisors_filter_sq_dvd_moebius_eq_ite [Ring R] (n : ℕ) :
 
 /-- The Möbius sum over square divisors of a nonzero `n` is its squarefree indicator
 when the cutoff `L` contains every `d` with `d ^ 2 ∣ n`. -/
-theorem sum_range_filter_sq_dvd_moebius_eq_ite [Ring R] {n L : ℕ} (hn : n ≠ 0)
+theorem sum_range_filter_sq_dvd_moebius_eq_ite [Ring R] {n L : ℕ}
     (hL : ∀ d : ℕ, d ^ 2 ∣ n → d ≤ L) :
     ∑ d ∈ range (L + 1) with d ^ 2 ∣ n, (μ d : R) = if Squarefree n then 1 else 0 := by
+  have hn : n ≠ 0 := by
+    rintro rfl
+    exact Nat.not_succ_le_self L (hL (L + 1) (dvd_zero _))
   have hfilter : {d ∈ range (L + 1) | d ^ 2 ∣ n} = {d ∈ n.divisors | d ^ 2 ∣ n} := by
     ext d
     simp only [mem_filter, mem_range, Nat.mem_divisors]

@@ -92,8 +92,7 @@ private theorem abs_squarefree_card_sub_div_mul_sum_le {q a : ℕ} (ha : a.Copri
       _ = ∑ n ∈ S, ∑ d ∈ D, (if d ^ 2 ∣ n then (ArithmeticFunction.moebius d : ℝ) else 0) := by
         refine Finset.sum_congr rfl fun n hn => ?_
         rw [← Finset.sum_filter]
-        exact (ArithmeticFunction.sum_range_filter_sq_dvd_moebius_eq_ite
-          (mem_residueInterval hX₀ |>.mp hn).1.ne' (hDvd n hn)).symm
+        exact (ArithmeticFunction.sum_range_filter_sq_dvd_moebius_eq_ite (hDvd n hn)).symm
       _ = ∑ d ∈ D, ∑ n ∈ S, (if d ^ 2 ∣ n then (ArithmeticFunction.moebius d : ℝ) else 0) :=
         Finset.sum_comm
       _ = _ := by
