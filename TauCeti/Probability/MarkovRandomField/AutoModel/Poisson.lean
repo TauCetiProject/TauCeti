@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.MarkovRandomField.AutoModel.Basic
-import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Series
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
@@ -95,12 +94,6 @@ private theorem exp_mul_add_neg_log_factorial (a : ℝ) (n : ℕ) :
   rw [← sub_eq_add_neg, Real.exp_sub, Real.exp_log (by positivity), mul_comm,
     Real.exp_natCast_mul]
 
-/-- The exponential series in `ℝ≥0∞`: for `r ≥ 0`, `∑_n r^n / n! = e^r`. -/
-private theorem tsum_ofReal_pow_div_factorial {r : ℝ} (hr : 0 ≤ r) :
-    ∑' n : ℕ, ENNReal.ofReal (r ^ n / n !) = ENNReal.ofReal (Real.exp r) := by
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun n ↦ by positivity) (Real.summable_pow_div_factorial _),
-    Real.exp_eq_exp_ℝ, (NormedSpace.expSeries_div_hasSum_exp r).tsum_eq]
-
 /-- If `β_{ij} + β_{ji} ≤ 0` for all `i ≠ j`, the auto-Poisson weight is at most the product of
 the unnormalized Poisson weights `(e^{α_i})^{x_i} / x_i!`. -/
 theorem autoPoissonWeight_le_prod (α : S → ℝ) {β : S → S → ℝ}
@@ -143,7 +136,9 @@ theorem tsum_autoPoissonWeight_ne_top (α : S → ℝ) {β : S → S → ℝ}
     rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ by positivity]
     exact ENNReal.ofReal_le_ofReal (autoPoissonWeight_le_prod α hβ x)
   refine ne_top_of_le_ne_top (ENNReal.prod_ne_top fun i _ ↦ ?_) hle
-  rw [tsum_ofReal_pow_div_factorial (Real.exp_pos _).le]
+  simp only [ENNReal.ofReal_div_of_pos (Nat.cast_pos.2 (Nat.factorial_pos _)),
+    ENNReal.ofReal_pow (Real.exp_pos _).le, ENNReal.ofReal_natCast,
+    ENNReal.tsum_ofReal_pow_div_factorial (Real.exp_pos _).le]
   exact ENNReal.ofReal_ne_top
 
 /-- The exponent `(α_i + α_j) k + ((β_{ij} + β_{ji}) / 2) k² - 2 log k!` of the auto-Poisson
@@ -242,10 +237,13 @@ theorem fullConditional_autoPoisson (α : S → ℝ) {β : S → S → ℝ} (hβ
   simp only [autoPoissonWeight_def]
   rw [fullConditional_autoModel (E := fun _ ↦ ℕ) _ α hβ, lintegral_count, poissonMeasure_singleton,
     Real.coe_toNNReal _ hr0.le]
-  simp only [exp_mul_add_neg_log_factorial, ← hr, tsum_ofReal_pow_div_factorial hr0.le]
-  rw [← ENNReal.ofReal_div_of_pos (Real.exp_pos _), Real.exp_neg]
-  congr 1
-  field_simp
+  simp only [exp_mul_add_neg_log_factorial, ← hr,
+    ENNReal.ofReal_div_of_pos (Nat.cast_pos.2 (Nat.factorial_pos _)), ENNReal.ofReal_pow hr0.le,
+    ENNReal.ofReal_natCast, ENNReal.tsum_ofReal_pow_div_factorial hr0.le]
+  rw [ENNReal.ofReal_mul (Real.exp_pos _).le, ENNReal.ofReal_pow hr0.le, Real.exp_neg,
+    ENNReal.ofReal_inv_of_pos (Real.exp_pos _)]
+  simp only [div_eq_mul_inv]
+  ring
 
 /-- **Poisson full conditional laws.** For symmetric `β`, the law on `ℕ` with density the full
 conditional at the site `i` of the auto-Poisson weight, with respect to the counting measure, is
