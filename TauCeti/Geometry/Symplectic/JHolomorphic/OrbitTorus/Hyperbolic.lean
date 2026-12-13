@@ -1184,10 +1184,12 @@ theorem torusTwistSign_const_eq_orbitTorusTwistSign {a c : ℝ} (hp : 1 < p) (hp
   · -- For `c = 0` also `a = 0`, and the loop is complex linear.
     obtain rfl : a = 0 := pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm (by simpa using hca)
       (sq_nonneg a))
-    simpa [constLoopReturn_def] using torusTwistSign_eq_orbitTorusTwistSign_of_complexLinear A
+    have key := torusTwistSign_eq_orbitTorusTwistSign_of_complexLinear A
       (ν := fun _ ↦ ((0 : ℝ) : ℂ)) (μ := fun _ ↦ ((0 : ℝ) : ℂ)) contMDiff_const contMDiff_const
       (fun _ ↦ Complex.ofReal_zero) hp hp_top hℓ hd (fun _ ↦ inner_constLoop 0 0) contDiff_const
       (fun _ ↦ rfl) (fun _ w ↦ constLoop_apply 0 0 w) one_pos one_pos 0 e he₁' he₂' χ
+    rw [pow_one, ← constLoopReturn_def] at key
+    exact key
   · exact torusTwistSign_const_eq_orbitTorusTwistSign_of_abs_le A (abs_le_of_sq_le_sq hca hc.le) hc
       hp hp_top hℓ hd he₁ he₂ χ h₀
 
