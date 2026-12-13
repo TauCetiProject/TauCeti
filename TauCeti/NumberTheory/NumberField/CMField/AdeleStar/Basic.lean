@@ -78,6 +78,12 @@ infinite adeles only needs `E` to be an algebraic CM field.
   the conjugate of that of `a`.
 * `IsDedekindDomain.FiniteAdeleRing.unitsProj_star_eq_one_iff`: the corresponding criterion
   for a conjugate finite idele to have component `1` at a place, via `coe_unitsProj_apply`.
+* `IsDedekindDomain.FiniteAdeleRing.unitsProj_unitsOfAdicCompletion_div_star_of_ne`,
+  `IsDedekindDomain.FiniteAdeleRing.unitsOfAdicCompletion_div_star_mem_sIntegralUnits`,
+  `IsDedekindDomain.FiniteAdeleRing.unitsOfAdicCompletion_div_star_mem_integralUnits`: for
+  `x ∈ E_vˣ` embedded as the finite idele `ι_v(x)` concentrated at `v`, the norm-one idele
+  `ι_v(x) / star ι_v(x)` has component `1` away from `v` and `conj v`, and is an integral unit
+  when `x` is a unit.
 * `IsDedekindDomain.finiteAdeleExtension_star`: extension of finite adeles commutes with star.
 * `RingEquiv.finiteAdeleEquiv_star`: transport of finite adeles along an
   isomorphism of CM fields commutes with conjugation.
@@ -348,6 +354,34 @@ theorem unitsProj_star_eq_one_iff
   have hv := h v.conjPlace
   rw [HeightOneSpectrum.conjPlace_conjPlace] at hv
   exact hv
+
+/-- The finite idele `ι_v(x) / star ι_v(x)` has component `1` at every place other than `v` and
+`conj v`. -/
+@[simp]
+theorem unitsProj_unitsOfAdicCompletion_div_star_of_ne {v w : HeightOneSpectrum (𝓞 E)}
+    (hv : w ≠ v) (hc : w ≠ v.conjPlace) (x : (v.adicCompletion E)ˣ) :
+    unitsProj E w (unitsOfAdicCompletion E v x / star (unitsOfAdicCompletion E v x)) = 1 := by
+  have hc' : w.conjPlace ≠ v := fun h ↦ hc (by rw [← h, HeightOneSpectrum.conjPlace_conjPlace])
+  rw [map_div, unitsProj_unitsOfAdicCompletion_of_ne hv,
+    unitsProj_star_eq_one_iff.mpr (unitsProj_unitsOfAdicCompletion_of_ne hc' x), div_one]
+
+/-- The finite idele `ι_v(x) / star ι_v(x)` is a unit off `{v, conj v}`. -/
+theorem unitsOfAdicCompletion_div_star_mem_sIntegralUnits {v : HeightOneSpectrum (𝓞 E)}
+    (x : (v.adicCompletion E)ˣ) :
+    unitsOfAdicCompletion E v x / star (unitsOfAdicCompletion E v x) ∈
+      sIntegralUnits (𝓞 E) E {v, v.conjPlace} := by
+  refine mem_sIntegralUnits_iff.mpr fun w hw ↦ ?_
+  rw [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hw
+  rw [← coe_unitsProj_apply, unitsProj_unitsOfAdicCompletion_div_star_of_ne hw.1 hw.2,
+    Units.val_one, map_one]
+
+/-- If `x ∈ E_vˣ` is a unit of the valuation ring, the finite idele `ι_v(x) / star ι_v(x)` is an
+everywhere-integral unit. -/
+theorem unitsOfAdicCompletion_div_star_mem_integralUnits {v : HeightOneSpectrum (𝓞 E)}
+    {x : (v.adicCompletion E)ˣ} (hx : Valued.v (x : v.adicCompletion E) = 1) :
+    unitsOfAdicCompletion E v x / star (unitsOfAdicCompletion E v x) ∈ integralUnits (𝓞 E) E :=
+  have h := unitsOfAdicCompletion_mem_integralUnits_iff.mpr hx
+  div_mem h (star_mem_integralUnits_iff.mpr h)
 
 /-- The diagonal embedding of a CM field in its finite adeles commutes with conjugation. As
 `star_eq_complexConj` makes `complexConj E` the `simp` normal form of conjugation on `E` and
