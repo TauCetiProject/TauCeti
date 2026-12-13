@@ -9,6 +9,7 @@ public import Mathlib.Probability.Process.Filtration
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.Probability.Martingale.Basic
+public import TauCeti.Probability.Process.Filtration.Comap
 
 /-!
 # Finite Lᵖ martingale difference sequences
@@ -17,7 +18,8 @@ public import Mathlib.Probability.Martingale.Basic
 sequence in a Banach space over a σ-finite filtration. Local integrability and zero integral
 are tested on finite-measure events at the preceding level, so the differences need not be
 globally integrable.
-Continuous real linear maps between Banach spaces preserve these conditions.
+Continuous real linear maps between Banach spaces preserve these conditions, as do
+measure-preserving maps when the filtration is pulled back.
 
 ## References
 
@@ -90,5 +92,33 @@ theorem _root_.MeasureTheory.Martingale.lpDifferences [SigmaFiniteFiltration μ 
   simp only [Pi.sub_apply]
   rw [integral_sub ((hf.integrable (i + 1)).integrableOn) (hf.integrable i).integrableOn,
     hf.setIntegral_eq i.val.le_succ hA, sub_self]
+
+/-- Pulling back a finite Lᵖ difference sequence along a measure-preserving map preserves
+adaptedness, Lᵖ membership and local centering for the pullback filtration. -/
+theorem LpDifferences.comap_of_measurePreserving {Ω' : Type*} [MeasurableSpace Ω']
+    {μ' : Measure Ω'} {f : Ω' → Ω} (hd : LpDifferences μ F p d)
+    (hf : MeasurePreserving f μ' μ) :
+    LpDifferences μ' (F.comap hf.measurable) p (fun i ↦ d i ∘ f) := by
+  let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
+  let : SigmaFiniteFiltration μ' (F.comap hf.measurable) :=
+    hd.sigmaFiniteFiltration.comap_of_measurePreserving hf
+  rw [lpDifferences_iff] at hd ⊢
+  intro i
+  refine ⟨?_, (hd i).2.1.comp_measurePreserving hf, ?_⟩
+  · rw [Filtration.comap_apply]
+    obtain ⟨g, hg, heq⟩ := (hd i).1
+    exact ⟨g ∘ f, hg.comp_measurable (comap_measurable f),
+      hf.quasiMeasurePreserving.ae_eq_comp heq⟩
+  · intro A hA hμA
+    rw [Filtration.comap_apply] at hA
+    obtain ⟨B, hB, rfl⟩ := hA
+    have hB' : MeasurableSet B := F.le i.val B hB
+    rw [hf.measure_preimage hB'.nullMeasurableSet] at hμA
+    obtain ⟨hint, hzero⟩ := (hd i).2.2 B hB hμA
+    refine ⟨(hf.restrict_preimage hB').integrable_comp_of_integrable hint, ?_⟩
+    have hmap := setIntegral_map hB'
+      (hf.map_eq.symm ▸ (hd i).2.1.aestronglyMeasurable) hf.aemeasurable
+    rw [hf.map_eq] at hmap
+    exact hmap.symm.trans hzero
 
 end TauCeti
