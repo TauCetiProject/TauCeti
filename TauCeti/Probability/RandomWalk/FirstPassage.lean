@@ -65,8 +65,7 @@ private theorem exists_partialSum_eq_one {ω : Ω} (hξ : ∀ i, ξ i ω ≤ 1) 
 theorem IsSimpleRandomWalk.aemeasurable_hittingAfter (h : IsSimpleRandomWalk P ξ) (s : Set ℤ)
     (n : ℕ) : AEMeasurable (fun ω ↦ Function.hittingAfter (partialSum ξ · ω) s n) P :=
   aemeasurable_hittingAfter_of_isClosed
-    (fun _ ↦ aestronglyMeasurable_partialSum fun i _ ↦
-      (h.hasLaw i).aemeasurable.aestronglyMeasurable)
+    (fun k ↦ (h.aemeasurable_partialSum k).aestronglyMeasurable)
     (ae_of_all _ fun _ ↦ continuous_of_discreteTopology) (isClosed_discrete s) n
 
 /-- The simple random walk is at `x` at time `n` with probability `0` when `n + x` is odd. -/
@@ -124,9 +123,7 @@ theorem IsSimpleRandomWalk.ae_hittingAfter_ne_top (h : IsSimpleRandomWalk P ξ) 
       rw [show {ω | ∃ k ≤ 2 * m, 1 ≤ partialSum ξ k ω} =
           ⋃ k, ⋃ (_ : k ≤ 2 * m), partialSum ξ k ⁻¹' Set.Ici 1 by ext; simp]
       exact .iUnion fun k ↦ .iUnion fun _ ↦
-        (aestronglyMeasurable_partialSum (n := k) fun i _ ↦
-          (h.hasLaw i).aemeasurable.aestronglyMeasurable).aemeasurable.nullMeasurable
-          (MeasurableSet.of_discrete (s := Set.Ici 1))
+        (h.aemeasurable_partialSum k).nullMeasurable (MeasurableSet.of_discrete (s := Set.Ici 1))
     calc
       _ ≤ P {ω | ∃ k ≤ 2 * m, 1 ≤ partialSum ξ k ω}ᶜ := by
         refine measure_mono_ae (hstep.mono fun ω hω hτ hA ↦ ?_)
