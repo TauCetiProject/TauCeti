@@ -36,15 +36,11 @@ theorem not_computablePred_mem_image_two_mul {A : Set ℕ} (hA : ¬ComputablePre
       ((mul_right_injective₀ two_ne_zero).mem_set_image).symm⟩ h
 
 /-- The set of even numbers is computable. -/
-theorem computablePred_mem_setOf_even : ComputablePred (· ∈ {n : ℕ | Even n}) := by
-  have h : PrimrecPred fun n : ℕ => n % 2 = 0 :=
-    PrimrecRel.comp Primrec.eq (Primrec.nat_mod.comp Primrec.id (Primrec.const 2))
-      (Primrec.const 0)
-  obtain ⟨_, h⟩ := (funext fun n => propext Nat.even_iff : (· ∈ {n : ℕ | Even n}) = _) ▸ h
-  exact ⟨_, h.to_comp⟩
+theorem computablePred_mem_setOf_even : ComputablePred (· ∈ {n : ℕ | Even n}) :=
+  (Primrec.eq.comp (Primrec.nat_mod.comp Primrec.id (Primrec.const 2))
+    (Primrec.const 0)).computablePred.of_eq fun _ => Nat.even_iff.symm
 
-/-- The doubles of the elements of the halting set `(∅ : Set ℕ).jump` are a noncomputable subset
-of the computable set of even numbers. -/
+/-- The doubles of the elements of the halting set `(∅ : Set ℕ).jump` are even numbers. -/
 theorem image_two_mul_jump_empty_subset_setOf_even :
     (2 * ·) '' (∅ : Set ℕ).jump ⊆ {n : ℕ | Even n} := by
   rintro _ ⟨x, -, rfl⟩
