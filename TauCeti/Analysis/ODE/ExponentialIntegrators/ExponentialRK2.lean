@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.ExponentialIntegrators.ExponentialEuler
 public import TauCeti.Analysis.ODE.RungeKutta.Embedded
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Calculus.Taylor.LinearInterpolation
 
 /-!
@@ -141,12 +141,9 @@ theorem expRK2Step_one [CompleteSpace E] (F : ℝ → E → E) (t : ℝ) (u : E)
     expRK2Step (fun _ _ ↦ (1 : E →L[ℝ] E)) (fun _ ↦ 1) F t u h =
       u + (h / 2) • (F t u + F (t + h) (u + h • F t u)) := by
   have hint : ∫ r in t..t + h, (r - t) / h = h / 2 := by
-    rw [intervalIntegral.integral_div, integral_comp_sub_right (fun r ↦ r), add_sub_cancel_left,
-      sub_self, integral_id]
-    rcases eq_or_ne h 0 with rfl | hh
-    · simp
-    · field_simp
-      ring
+    rw [show (fun r ↦ (r - t) / h) = fun r ↦ h⁻¹ * (r - t) + 0 by funext r; ring,
+      integral_mul_sub_add, add_sub_cancel_left, zero_mul, add_zero, sq, ← mul_assoc,
+      inv_mul_mul_self]
   simp only [expRK2Step_def, expEulerStep_one, one_apply_eq_self, one_smul]
   rw [intervalIntegral.integral_smul_const, hint]
   module
@@ -223,6 +220,18 @@ theorem oneStepDefect_expRK2Increment_eq_integral (hU : IsEvolutionFamily U)
   rw [hU.oneStepDefect_expRK2Increment, hx.sub_expRK2Step_eq hU hb hat hh hc, sub_self,
     map_zero, zero_add]
 
+/-- The integral of the quadratic `(r - t) (t + h - r)` vanishing at both ends of the step
+`[t, t + h]` is `h ^ 3 / 6`. -/
+private theorem integral_sub_mul_sub (t h : ℝ) :
+    ∫ r in t..t + h, (r - t) * (t + h - r) = h ^ 3 / 6 := by
+  have hpoly : ∀ r, (r - t) * (t + h - r) = (h * (r - t) + 0) - (r - t) ^ 2 := fun r ↦ by ring
+  simp_rw [hpoly]
+  rw [integral_sub ((by fun_prop : Continuous fun r : ℝ ↦ h * (r - t) + 0).intervalIntegrable _ _)
+      ((by fun_prop : Continuous fun r : ℝ ↦ (r - t) ^ 2).intervalIntegrable _ _),
+    integral_mul_sub_add, integral_comp_sub_right (fun r ↦ r ^ 2), add_sub_cancel_left, sub_self,
+    integral_pow]
+  ring
+
 /-- The integrand of the defect of the second-order exponential Runge–Kutta method, split into
 the linear interpolation error of `g r = F r (x r)` and the error of a predictor `v` of
 `x (t + h)`, propagated through the `L`-Lipschitz map `F (t + h)`. -/
@@ -276,16 +285,15 @@ theorem norm_oneStepDefect_expRK2Increment_le {M ω B : ℝ} {L M₂ M₃ : ℝ�
       (r - t) / h * (L * ‖x (t + h) - v‖)) =
         M₃ * h ^ 3 / 12 + L * ‖x (t + h) - v‖ * h / 2 := by
     have hpoly : ∀ r, M₃ * (r - t) * (t + h - r) / 2 + (r - t) / h * (L * ‖x (t + h) - v‖) =
-        (M₃ * h / 2 + L * ‖x (t + h) - v‖ / h) * (r - t) - M₃ / 2 * (r - t) ^ 2 :=
+        M₃ / 2 * ((r - t) * (t + h - r)) + (L * ‖x (t + h) - v‖ / h * (r - t) + 0) :=
       fun r ↦ by ring
     simp_rw [hpoly]
-    rw [integral_sub ((by fun_prop : Continuous fun r : ℝ ↦
-        (M₃ * h / 2 + L * ‖x (t + h) - v‖ / h) * (r - t)).intervalIntegrable _ _)
-        ((by fun_prop : Continuous fun r : ℝ ↦ M₃ / 2 * (r - t) ^ 2).intervalIntegrable _ _),
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-      integral_comp_sub_right (fun r ↦ r),
-      integral_comp_sub_right (fun r ↦ r ^ 2)]
-    simp only [add_sub_cancel_left, sub_self, integral_id, integral_pow]
+    rw [integral_add ((by fun_prop : Continuous fun r : ℝ ↦
+        M₃ / 2 * ((r - t) * (t + h - r))).intervalIntegrable _ _)
+        ((by fun_prop : Continuous fun r : ℝ ↦
+          L * ‖x (t + h) - v‖ / h * (r - t) + 0).intervalIntegrable _ _),
+      intervalIntegral.integral_const_mul, integral_sub_mul_sub, integral_mul_sub_add,
+      add_sub_cancel_left]
     field_simp
     ring
   rw [hx.oneStepDefect_expRK2Increment_eq_integral hU hb hat hh hc]
