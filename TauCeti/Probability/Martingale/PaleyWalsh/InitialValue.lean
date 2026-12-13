@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
+public import TauCeti.Probability.Martingale.PaleyWalsh.Cube
+public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
+import TauCeti.Probability.Independence.FairBits
 
 /-!
 # Absorbing the initial value of a Paley–Walsh process
@@ -24,6 +26,9 @@ bound by `C` times the untransformed terminal Lᵖ seminorm for transforms on ze
 paths also holds for transforms that include the initial value, with exactly the same `C`.
 The deterministic coefficients may lie in any fixed set, including the unit sphere or closed
 unit disk, and the bound equivalence only requires shift-invariance of the finite prefix laws.
+
+On uniform finite cubes the same symmetrization preserves both the terminal seminorm and
+the randomized seminorm, when the original initial value is randomized as a separate term.
 
 ## References
 
@@ -120,6 +125,27 @@ theorem eLpNorm_paleyWalshProcess_symmetrized [SeminormedAddCommGroup E]
         (ae_of_all μ fun ω ↦ by rw [paleyWalshProcess_symmetrized]; split <;> simp)
     _ = _ := eLpNorm_paleyWalshProcess_eq_of_identDistrib_bitPrefix x v n p (by simpa using hlaw)
 
+/-- Absorbing the initial value preserves the terminal seminorm on finite uniform cubes,
+including at zero and infinite exponents. -/
+@[simp]
+theorem eLpNorm_paleyWalshCube_symmetrized [SeminormedAddCommGroup E]
+    (x : E) (v : (n : ℕ) → (Fin n → Bool) → E) (n : ℕ) (p : ℝ≥0∞) :
+    eLpNorm (paleyWalshCube 0 (paleyWalshSymmetrizedAmplitudes x v) (n + 1)) p
+        (uniformOn Set.univ) =
+      eLpNorm (paleyWalshCube x v n) p (uniformOn Set.univ) := by
+  obtain ⟨Ω, m, μ, r, hr, hind, hfair, _⟩ := exists_independent_fair_bits ℕ
+  have hlaw : IdentDistrib (bitPrefix (fun k ↦ r (k + 1)) n) (bitPrefix r n) μ μ := by
+    refine ⟨(measurable_bitPrefix (fun k ↦ hr (k + 1))).aemeasurable,
+      (measurable_bitPrefix (fun k ↦ hr k)).aemeasurable, ?_⟩
+    rw [map_bitPrefix_eq_uniformOn (fun k ↦ hr (k + 1))
+      (hind.precomp Nat.succ_injective) (fun k ↦ hfair (k + 1)),
+      map_bitPrefix_eq_uniformOn hr hind hfair]
+  have h := eLpNorm_paleyWalshProcess_symmetrized x v n p
+    (measurable_bitPrefix (fun k ↦ hr k)).aemeasurable hlaw
+  rw [← Nat.cast_add_one] at h
+  rwa [eLpNorm_paleyWalshProcess_eq_cube_of_independent hr hind hfair,
+    eLpNorm_paleyWalshProcess_eq_cube_of_independent hr hind hfair] at h
+
 /-- Absorbing the initial value commutes with applying scalar coefficients, with the
 initial coefficient occupying the new first position. -/
 theorem paleyWalshSymmetrizedAmplitudes_smul {𝕂 F : Type*} [AddGroup F]
@@ -131,6 +157,47 @@ theorem paleyWalshSymmetrizedAmplitudes_smul {𝕂 F : Type*} [AddGroup F]
   cases k <;> simp only [paleyWalshSymmetrizedAmplitudes_zero,
     paleyWalshSymmetrizedAmplitudes_succ]
   split <;> simp
+
+/-- Randomizing all increments of the symmetrized path has the same seminorm as
+independently randomizing the original initial value and all its increments. -/
+@[simp]
+theorem rademacherELpNorm_paleyWalsh_symmetrized [SeminormedAddCommGroup E]
+    (x : E) (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) (p : ℝ≥0∞) :
+    rademacherELpNorm
+        (fun i : Fin (n + 1) ↦ paleyWalshIncrement (finiteWordBits (n + 1))
+          (paleyWalshSymmetrizedAmplitudes x v) i) p (uniformOn Set.univ) =
+      rademacherELpNorm
+        (Fin.cons (fun _ : Fin n → Bool ↦ x)
+          (fun i : Fin n ↦ paleyWalshIncrement (finiteWordBits n) v i)) p
+        (uniformOn Set.univ) := by
+  rw [rademacherELpNorm_def, rademacherELpNorm_def]
+  apply congrArg (fun f ↦ eLpNorm f p (uniformOn Set.univ))
+  funext ε
+  let c (k : ℕ) : ℤˣ := if hk : k < n + 1 then ε ⟨k, hk⟩ else 1
+  have hc (i : Fin (n + 1)) : c i = ε i := dite_eq_left i.isLt
+  have hleft : (fun ω ↦ ∑ i : Fin (n + 1), ε i •
+      paleyWalshIncrement (finiteWordBits (n + 1))
+        (paleyWalshSymmetrizedAmplitudes x v) i ω) =
+      paleyWalshCube 0
+        (fun k a ↦ c k • paleyWalshSymmetrizedAmplitudes x v k a) (n + 1) := by
+    rw [paleyWalshCube_zero_smul_eq_sum]
+    simp only [hc]
+  have hright : (fun ω : Fin n → Bool ↦ ∑ i : Fin (n + 1), ε i •
+      (Fin.cons (α := fun _ : Fin (n + 1) ↦ (Fin n → Bool) → E)
+        (fun _ ↦ x) (fun i : Fin n ↦ paleyWalshIncrement (finiteWordBits n) v i) i) ω) =
+      paleyWalshCube (c 0 • x) (fun k a ↦ c (k + 1) • v k a) n := by
+    have hcube : paleyWalshCube (c 0 • x) (fun k a ↦ c (k + 1) • v k a) n =
+        (fun ω ↦ c 0 • x + paleyWalshCube 0 (fun k a ↦ c (k + 1) • v k a) n ω) := by
+      ext ω
+      simp only [paleyWalshCube_apply, zero_add]
+    rw [hcube, paleyWalshCube_zero_smul_eq_sum]
+    funext ω
+    simp only [Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
+    have hc0 : c 0 = ε 0 := hc 0
+    have hcs (i : Fin n) : c (i + 1) = ε i.succ := hc i.succ
+    simp only [hc0, hcs]
+  rw [hleft, hright, ← paleyWalshSymmetrizedAmplitudes_smul]
+  exact eLpNorm_paleyWalshCube_symmetrized _ _ _ _
 
 section Scalar
 

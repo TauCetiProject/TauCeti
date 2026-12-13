@@ -22,7 +22,8 @@ summands and an s-finite original measure, this is exactly the seminorm on the p
 Fixed sign changes preserve this quantity. Uniform upper bounds on the signed sums,
 and, for `p ≠ 0`, uniform lower bounds in multiplied form, pass to the randomized seminorm. These
 facts compare deterministic and randomized martingale transform tests without changing
-their one-sided constants.
+their one-sided constants. Adding a zero first term preserves the randomized seminorm;
+for `p ≥ 1`, suppressing an arbitrary first term decreases it.
 
 The sign-cube construction extends `TauCeti.rademacherMoment` to function families and
 extended seminorms. Fixed-sign invariance follows the reindexing argument of
@@ -172,6 +173,53 @@ theorem rademacherELpNorm_units_smul (δ : ι → ℤˣ) :
         AEStronglyMeasurable (fun ε : ι → ℤˣ ↦
           eLpNorm (fun ω ↦ ∑ i, ε i • d i ω) p μ) (uniformOn Set.univ))
       ((Equiv.mulRight δ).measurePreserving_uniformOn_univ .of_discrete) (p := p))
+
+/-- Adding a zero as the first member of a finite family leaves its randomized seminorm
+unchanged, at every extended exponent. -/
+@[simp]
+theorem rademacherELpNorm_fin_cons_zero {n : ℕ} (d : Fin n → Ω → E) :
+    rademacherELpNorm (Fin.cons 0 d) p μ = rademacherELpNorm d p μ := by
+  have htail : MeasurePreserving (Fin.tail : (Fin (n + 1) → ℤˣ) → (Fin n → ℤˣ))
+      (uniformOn Set.univ) (uniformOn Set.univ) := by
+    rw [Probability.uniformOn_univ_pi, Probability.uniformOn_univ_pi]
+    simpa [Function.comp_def, MeasurableEquiv.piFinSuccAbove] using
+      (measurePreserving_snd (μ := uniformOn (Set.univ : Set ℤˣ))).comp
+        (measurePreserving_piFinSuccAbove
+          (fun _ : Fin (n + 1) ↦ uniformOn (Set.univ : Set ℤˣ)) 0)
+  simpa only [rademacherELpNorm_def, Function.comp_def, Fin.sum_univ_succ,
+    Fin.cons_zero, Fin.cons_succ, Pi.zero_apply, smul_zero, zero_add, Fin.tail] using
+    (eLpNorm_comp_measurePreserving
+      (.of_discrete : AEStronglyMeasurable
+        (fun ε : Fin n → ℤˣ ↦ eLpNorm (fun ω ↦ ∑ i, ε i • d i ω) p μ)
+        (uniformOn Set.univ)) htail (p := p))
+
+/-- Suppressing the first member of a finite family decreases its randomized seminorm
+for `1 ≤ p`, without any integrability or finiteness assumption on the underlying measure. -/
+theorem rademacherELpNorm_le_fin_cons {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {n : ℕ} (d : Fin n → Ω → F) (x : Ω → F) (hp : 1 ≤ p) :
+    rademacherELpNorm d p μ ≤ rademacherELpNorm (Fin.cons x d) p μ := by
+  let u : Fin (n + 1) → Ω → F := Fin.cons x d
+  let δ : Fin (n + 1) → ℤˣ := Fin.cons (-1) (fun _ ↦ 1)
+  let z : Fin (n + 1) → Ω → F := fun i ω ↦ δ i • u i ω
+  have hz : rademacherELpNorm z p μ = rademacherELpNorm u p μ :=
+    rademacherELpNorm_units_smul u p μ δ
+  have hsum : u + z =
+      fun i ω ↦ (2 : ℝ) • (Fin.cons (0 : Ω → F) d : Fin (n + 1) → Ω → F) i ω := by
+    funext i ω
+    refine Fin.cases ?_ (fun j ↦ ?_) i
+    · simp [u, z, δ]
+    · simp [u, z, δ, two_smul ℝ]
+  have hle : (2 : ℝ≥0∞) * rademacherELpNorm d p μ ≤
+      2 * rademacherELpNorm u p μ := by
+    calc
+      _ = rademacherELpNorm (u + z) p μ := by
+        rw [hsum, rademacherELpNorm_const_smul, rademacherELpNorm_fin_cons_zero]
+        norm_num [Real.eNorm_eq_ofReal_abs]
+      _ ≤ rademacherELpNorm u p μ + rademacherELpNorm z p μ :=
+        rademacherELpNorm_add_le u p μ z hp
+      _ = _ := by rw [hz, two_mul]
+  exact (ENNReal.mul_le_mul_iff_right (by norm_num : (2 : ℝ≥0∞) ≠ 0)
+    (by norm_num)).mp hle
 
 /-- A common upper bound for all signed sums bounds their randomized seminorm. -/
 theorem rademacherELpNorm_le {K : ℝ≥0∞}
