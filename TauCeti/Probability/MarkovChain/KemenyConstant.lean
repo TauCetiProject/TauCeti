@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Basic.Complex.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Algebra.Order.BigOperators.Group.Multiset
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.Probability.Kernel.Matrix.Charpoly
 import TauCeti.Probability.Kernel.Matrix.Determinant
@@ -110,17 +111,8 @@ theorem trace_fundamentalMatrix_eq_sum_roots (κ : Kernel S S) [IsMarkovKernel �
   have hunit : IsUnit M := isUnit_one_sub_transitionMatrix_add_stationaryMatrix (κ := κ) π
   have hroots_sub :
       ((P - Q).charpoly.map (algebraMap ℝ ℂ)).roots =
-        0 ::ₘ (P.charpoly.map (algebraMap ℝ ℂ)).roots.erase 1 := by
-    have hmap := congrArg (Polynomial.map (algebraMap ℝ ℂ)) (charpoly_sub_stationaryMatrix κ π)
-    simp only [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_one] at hmap
-    have hr := congrArg Polynomial.roots hmap
-    rw [← map_one C,
-      roots_mul (mul_ne_zero (monic_X_sub_C (1 : ℂ)).ne_zero
-        ((Matrix.charpoly_monic _).map _).ne_zero),
-      roots_mul (mul_ne_zero X_ne_zero ((Matrix.charpoly_monic _).map _).ne_zero),
-      roots_X_sub_C, roots_X, Multiset.singleton_add, Multiset.singleton_add] at hr
-    simpa [Multiset.erase_cons_head, Multiset.erase_cons_tail _ (zero_ne_one (α := ℂ))] using
-      congrArg (fun s : Multiset ℂ ↦ s.erase 1) hr
+        0 ::ₘ (P.charpoly.map (algebraMap ℝ ℂ)).roots.erase 1 :=
+    roots_charpoly_sub_stationaryMatrix κ π
   have hroots_M :
       (M.charpoly.map (algebraMap ℝ ℂ)).roots =
         1 ::ₘ ((P.charpoly.map (algebraMap ℝ ℂ)).roots.erase 1).map (fun z ↦ 1 - z) := by
@@ -152,21 +144,6 @@ theorem trace_fundamentalMatrix_eq_sum_roots (κ : Kernel S S) [IsMarkovKernel �
   have htrace_Q : Q.trace = 1 := by simp [Matrix.trace, Q]
   rw [fundamentalMatrix_def, Matrix.trace_sub, Complex.ofReal_sub, htrace_inv, htrace_Q]
   simp
-
-/-- If `f ≤ g` pointwise on a multiset `s`, then `(s.map f).sum = (s.map g).sum` if and only if
-`f x = g x` for every `x ∈ s`. -/
-private theorem multiset_sum_map_eq_iff_of_le {α : Type*} {s : Multiset α} {f g : α → ℝ}
-    (hle : ∀ x ∈ s, f x ≤ g x) :
-    (s.map f).sum = (s.map g).sum ↔ ∀ x ∈ s, f x = g x := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons a s ih =>
-    simp only [Multiset.map_cons, Multiset.sum_cons, Multiset.mem_cons, forall_eq_or_imp]
-    have ha := hle a (Multiset.mem_cons_self a s)
-    have hs : (s.map f).sum ≤ (s.map g).sum :=
-      Multiset.sum_map_le_sum_map _ _ fun x hx ↦ hle x (Multiset.mem_cons_of_mem hx)
-    have ih' := ih fun x hx ↦ hle x (Multiset.mem_cons_of_mem hx)
-    exact ⟨fun h ↦ ⟨by linarith, ih'.mp (by linarith)⟩, fun ⟨h1, h2⟩ ↦ by rw [ih'.mpr h2, h1]⟩
 
 /-- **Hunter's lower bound on Kemeny's constant.** For an irreducible Markov kernel `κ` on a finite
 state space `S` and any probability measure `π`, `((Fintype.card S : ℝ) - 1) / 2 ≤ Z.trace`, with
@@ -204,7 +181,7 @@ theorem card_sub_one_div_two_le_trace (κ : Kernel S S) [IsMarkovKernel κ]
   refine ⟨by rw [hcard_cast, htrace_re]; exact Multiset.sum_map_le_sum_map _ _ (hre · · |>.1), ?_⟩
   rw [hcard_cast, htrace_re, ← abs_det_transitionMatrix_eq_one_iff,
     abs_det_transitionMatrix_eq_one_iff_forall_norm_eq_one,
-    multiset_sum_map_eq_iff_of_le (fun z hz ↦ (hre z hz).1)]
+    Multiset.sum_map_eq_iff_of_le (fun z hz ↦ (hre z hz).1)]
   refine ⟨fun heq z hz ↦ ?_, fun hall z hz ↦
     (hre z hz).2.mpr (hall z (Multiset.mem_of_mem_erase hz))⟩
   by_cases hz1 : z = 1

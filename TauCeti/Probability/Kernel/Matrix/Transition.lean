@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Kernel.Invariance
 
 /-!
@@ -497,21 +498,9 @@ theorem transitionMatrix_eq_permMatrix_of_forall_apply_singleton_eq_one [Decidab
     (κ : Kernel S S) [IsMarkovKernel κ] {σ : Equiv.Perm S} (hσ : ∀ x, κ x {σ x} = 1) :
     κ.transitionMatrix = σ.permMatrix ℝ := by
   ext x y
-  rw [transitionMatrix_apply, measureReal_def, Equiv.Perm.permMatrix,
-    PEquiv.toMatrix_toPEquiv_apply]
-  by_cases hy : y = σ x
-  · subst hy
-    simp [hσ x]
-  · have hzero : κ x {y} = 0 := by
-      have hle : κ x {σ x} + κ x {y} ≤ 1 := by
-        calc κ x {σ x} + κ x {y} = κ x ({σ x} ∪ {y}) :=
-              (measure_union (Set.disjoint_singleton.mpr (Ne.symm hy))
-                (measurableSet_singleton y)).symm
-          _ ≤ κ x Set.univ := measure_mono (Set.subset_univ _)
-          _ = 1 := measure_univ
-      rw [hσ x] at hle
-      exact le_antisymm
-        (ENNReal.le_of_add_le_add_left ENNReal.one_ne_top (by simpa using hle)) bot_le
-    simp [hzero, hy]
+  rw [transitionMatrix_apply, measureReal_def,
+    Measure.eq_dirac_of_measure_singleton_eq_one (hσ x), Measure.dirac_apply,
+    Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_apply]
+  by_cases hy : y = σ x <;> simp [hy, eq_comm]
 
 end ProbabilityTheory.Kernel

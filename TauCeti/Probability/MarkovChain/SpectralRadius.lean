@@ -12,7 +12,6 @@ public import TauCeti.Probability.MarkovChain.Mixing
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Probability.Kernel.Matrix.Charpoly
-import TauCeti.LinearAlgebra.Matrix.Stochastic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.MarkovChain.FundamentalMatrix
 import TauCeti.Probability.MarkovChain.RelaxationTime

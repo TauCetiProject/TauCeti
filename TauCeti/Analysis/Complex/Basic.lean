@@ -114,6 +114,9 @@ The real coordinates `equivRealProdCLM : ℂ ≃L[ℝ] ℝ × ℝ` do not increa
 disc of radius `r` about `equivRealProdCLM.symm z₀` into the square `B_r(z₀)` of `ℝ × ℝ`
 (`Complex.dist_equivRealProdCLM_le`).
 
+For any `z ≠ 1` in the closed unit disc (`‖z‖ ≤ 1`), `1 / 2 ≤ Re ((1 - z)⁻¹)`, with equality if
+and only if `‖z‖ = 1` (`Complex.one_half_le_re_inv_one_sub`).
+
 A point of the closed disc of centre `c` and radius `ρ` has real part in `[c.re - ρ, c.re + ρ]`
 (`Complex.re_mem_Icc_of_norm_sub_le`, and `Complex.re_mem_Icc_of_normSq_sub_le` for the disc
 written as `normSq (w - c) ≤ ρ ^ 2` with `0 ≤ ρ`). Two complex numbers whose real parts have the
@@ -1041,6 +1044,22 @@ theorem re_ofReal_add_mul_pos {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) {t : ℝ}
 theorem ofReal_add_mul_mem_slitPlane {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) {t : ℝ}
     (ht : t ∈ Set.Icc (0 : ℝ) 1) : (x : ℂ) + t * y ∈ slitPlane :=
   mem_slitPlane_iff.mpr (Or.inl (re_ofReal_add_mul_pos hy ht))
+
+/-- Every complex number `z ≠ 1` in the closed unit disk satisfies `1 / 2 ≤ Re ((1 - z)⁻¹)`, with
+equality if and only if `‖z‖ = 1`. -/
+theorem one_half_le_re_inv_one_sub {z : ℂ} (hle : ‖z‖ ≤ 1) (hz1 : z ≠ 1) :
+    (1 / 2 : ℝ) ≤ ((1 - z)⁻¹).re ∧ ((1 / 2 : ℝ) = ((1 - z)⁻¹).re ↔ ‖z‖ = 1) := by
+  have hns : normSq z ≤ 1 := by
+    rw [normSq_eq_norm_sq]; nlinarith [norm_nonneg z]
+  have hpos : 0 < normSq (1 - z) := normSq_pos.mpr (sub_ne_zero.mpr hz1.symm)
+  refine ⟨?_, ?_⟩
+  · rw [inv_re, sub_re, one_re, div_le_div_iff₀ two_pos hpos, one_mul]
+    simp only [normSq_apply, sub_re, one_re, sub_im, one_im, zero_sub] at hns ⊢
+    nlinarith
+  · rw [inv_re, sub_re, one_re, eq_comm, div_eq_div_iff hpos.ne' two_ne_zero, one_mul,
+      ← sq_eq_sq₀ (norm_nonneg z) zero_le_one, one_pow, ← normSq_eq_norm_sq]
+    simp only [normSq_apply, sub_re, one_re, sub_im, one_im, zero_sub]
+    constructor <;> intro h <;> linarith
 
 end Complex
 

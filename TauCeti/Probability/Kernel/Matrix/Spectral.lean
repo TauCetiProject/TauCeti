@@ -9,6 +9,7 @@ public import TauCeti.Probability.Kernel.Matrix.Transition
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectral.Eigenbasis
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Stochastic
@@ -260,24 +261,26 @@ theorem norm_le_one_of_mem_spectrum [DecidableEq S] {κ : Kernel S S} [IsMarkovK
   exact Matrix.norm_le_of_mulVec_le_smul (transitionMatrix_nonneg κ) (v := fun _ ↦ 1)
     (fun _ ↦ one_pos) (by simp) hv hzv
 
-/-- Every complex number `z ≠ 1` in the closed unit disk satisfies `1 / 2 ≤ Re ((1 - z)⁻¹)`, with
-equality if and only if `‖z‖ = 1`. -/
-theorem one_half_le_re_inv_one_sub {z : ℂ} (hle : ‖z‖ ≤ 1) (hz1 : z ≠ 1) :
-    (1 / 2 : ℝ) ≤ ((1 - z)⁻¹).re ∧ ((1 / 2 : ℝ) = ((1 - z)⁻¹).re ↔ ‖z‖ = 1) := by
-  have hns : Complex.normSq z ≤ 1 := by
-    rw [Complex.normSq_eq_norm_sq]; nlinarith [norm_nonneg z]
-  have hpos : 0 < Complex.normSq (1 - z) := Complex.normSq_pos.mpr (sub_ne_zero.mpr hz1.symm)
-  refine ⟨?_, ?_⟩
-  · rw [Complex.inv_re, Complex.sub_re, Complex.one_re, div_le_div_iff₀ two_pos hpos, one_mul]
-    simp only [Complex.normSq_apply, Complex.sub_re, Complex.one_re, Complex.sub_im,
-      Complex.one_im, zero_sub] at hns ⊢
-    nlinarith
-  · rw [Complex.inv_re, Complex.sub_re, Complex.one_re, eq_comm,
-      div_eq_div_iff hpos.ne' two_ne_zero, one_mul, ← sq_eq_sq₀ (norm_nonneg z) zero_le_one,
-      one_pow, ← Complex.normSq_eq_norm_sq]
-    simp only [Complex.normSq_apply, Complex.sub_re, Complex.one_re, Complex.sub_im,
-      Complex.one_im, zero_sub]
-    constructor <;> intro h <;> linarith
+omit [MeasurableSpace S] [MeasurableSingletonClass S] in
+/-- Every complex characteristic root of a real row-stochastic matrix has modulus at most `1`. -/
+theorem _root_.Matrix.norm_le_one_of_mem_roots_charpoly_of_mem_rowStochastic [DecidableEq S]
+    {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) {z : ℂ}
+    (hz : z ∈ (P.charpoly.map (algebraMap ℝ ℂ)).roots) : ‖z‖ ≤ 1 := by
+  have hmem : z ∈ spectrum ℂ (P.map (algebraMap ℝ ℂ)) := by
+    rw [Matrix.mem_spectrum_iff_isRoot_charpoly, Matrix.charpoly_map]
+    exact Polynomial.isRoot_of_mem_roots hz
+  obtain ⟨v, hv, hzv⟩ := Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.1 hmem
+  rw [Complex.coe_algebraMap] at hzv
+  refine Matrix.norm_le_of_mulVec_le_smul (fun _ _ ↦ Matrix.nonneg_of_mem_rowStochastic hP)
+    (v := fun _ ↦ 1) (fun _ ↦ one_pos) (fun x ↦ ?_) hv hzv
+  simp [Matrix.mulVec, dotProduct, Matrix.sum_row_of_mem_rowStochastic hP x]
+
+/-- Every complex characteristic root of the transition matrix of a Markov kernel has modulus
+at most `1`. -/
+theorem norm_le_one_of_mem_roots_charpoly [DecidableEq S] {κ : Kernel S S} [IsMarkovKernel κ]
+    {z : ℂ} (hz : z ∈ (κ.transitionMatrix.charpoly.map (algebraMap ℝ ℂ)).roots) : ‖z‖ ≤ 1 :=
+  Matrix.norm_le_one_of_mem_roots_charpoly_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic
+    hz
 
 /-- Every complex characteristic root `z ≠ 1` of a finite Markov kernel satisfies
 `1 / 2 ≤ Re ((1 - z)⁻¹)`, with equality if and only if `‖z‖ = 1`. -/
@@ -285,10 +288,6 @@ theorem one_half_le_re_inv_one_sub_of_mem_roots_charpoly [DecidableEq S] (κ : K
     [IsMarkovKernel κ] {z : ℂ}
     (hz : z ∈ (κ.transitionMatrix.charpoly.map (algebraMap ℝ ℂ)).roots) (hz1 : z ≠ 1) :
     (1 / 2 : ℝ) ≤ ((1 - z)⁻¹).re ∧ ((1 / 2 : ℝ) = ((1 - z)⁻¹).re ↔ ‖z‖ = 1) :=
-  one_half_le_re_inv_one_sub
-    (norm_le_one_of_mem_spectrum (κ := κ) <| by
-      rw [Matrix.mem_spectrum_iff_isRoot_charpoly, Matrix.charpoly_map]
-      exact Polynomial.isRoot_of_mem_roots hz)
-    hz1
+  Complex.one_half_le_re_inv_one_sub (norm_le_one_of_mem_roots_charpoly hz) hz1
 
 end ProbabilityTheory.Kernel

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Probability.Kernel.Matrix.Transition
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOne
 
 /-!
@@ -43,5 +45,23 @@ theorem charpoly_sub_stationaryMatrix (κ : Kernel S S) [IsMarkovKernel κ]
   have h := Matrix.charpoly_add_vecMulVec_of_mulVec_eq_smul hu v
   rw [← hsub, hdot, add_neg_cancel, map_one, C_0, sub_zero] at h
   exact h
+
+/-- For a Markov kernel `κ` and any probability measure `π`, the complex characteristic roots of
+`P - Π` are `0` together with the complex characteristic roots of `P` with one copy of `1`
+removed. -/
+theorem roots_charpoly_sub_stationaryMatrix (κ : Kernel S S) [IsMarkovKernel κ]
+    (π : Measure S) [IsProbabilityMeasure π] :
+    ((κ.transitionMatrix - π.stationaryMatrix).charpoly.map (algebraMap ℝ ℂ)).roots =
+      0 ::ₘ (κ.transitionMatrix.charpoly.map (algebraMap ℝ ℂ)).roots.erase 1 := by
+  have hmap := congrArg (Polynomial.map (algebraMap ℝ ℂ)) (charpoly_sub_stationaryMatrix κ π)
+  simp only [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_one] at hmap
+  have hr := congrArg Polynomial.roots hmap
+  rw [← map_one C,
+    roots_mul (mul_ne_zero (monic_X_sub_C (1 : ℂ)).ne_zero
+      ((Matrix.charpoly_monic _).map _).ne_zero),
+    roots_mul (mul_ne_zero X_ne_zero ((Matrix.charpoly_monic _).map _).ne_zero),
+    roots_X_sub_C, roots_X, Multiset.singleton_add, Multiset.singleton_add] at hr
+  simpa [Multiset.erase_cons_head, Multiset.erase_cons_tail _ (zero_ne_one (α := ℂ))] using
+    congrArg (fun s : Multiset ℂ ↦ s.erase 1) hr
 
 end ProbabilityTheory.Kernel
