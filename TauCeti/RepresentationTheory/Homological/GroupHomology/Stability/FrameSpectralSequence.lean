@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Affine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Permutation
@@ -27,10 +26,10 @@ file identifies its first page and the range in which its abutment vanishes.
 
 * **The first page.** For `p ≤ n`, `GL_n(R)` acts transitively on `F_p`
   (`TauCeti.isPretransitive_frameSystem`), and the stabiliser of the standard frame
-  `(e₁, …, e_p)` (`TauCeti.standardFrame`) is the affine group `A_{n-p,p}(R)` of block matrices
-  `(g 0; u 1)` (`TauCeti.stabilizerStandardFrameEquivAffineGroup`). By Shapiro's lemma
-  `E¹_(p,q) ≅ H_q(A_{n-p,p}(R), k)` (`TauCeti.frameSpectralSequenceFirstPageXIso`). For `p > n`
-  there are no frames with `p` columns over a nontrivial ring, and `E¹_(p,q) = 0`
+  `(e₁, …, e_p)` (`TauCeti.standardUnimodularFrame`) is the affine group `A_{n-p,p}(R)` of block
+  matrices `(g 0; u 1)` (`TauCeti.stabilizerStandardUnimodularFrameEquivAffineGroup`). By Shapiro's
+  lemma `E¹_(p,q) ≅ H_q(A_{n-p,p}(R), k)` (`TauCeti.frameSpectralSequenceFirstPageXIso`). For
+  `p > n` there are no frames with `p` columns over a nontrivial ring, and `E¹_(p,q) = 0`
   (`TauCeti.isZero_frameSpectralSequenceFirstPageX_of_lt`).
 * **The abutment.** If moreover every residue field of `R` is infinite, the frame complex is
   exact in every degree `p < n` (`TauCeti.frameSystem_chainComplex_exactAt_of_lt`), so the
@@ -43,9 +42,6 @@ The Nesterenko–Suslin property, that `g ↦ diag(g, 1)` induces isomorphisms
 
 ## Main definitions
 
-* `TauCeti.standardFrame`: the standard frame `(e₁, …, e_p)` of `Rⁿ`, as a frame of the complex.
-* `TauCeti.stabilizerStandardFrameEquivAffineGroup`: its stabiliser is the affine group
-  `A_{n-p,p}(R)`.
 * `TauCeti.groupHomologyFrameSystemIso`: Shapiro's lemma, `H_q(GL_n(R), k[F_p]) ≅
   H_q(A_{n-p,p}(R), k)`.
 * `TauCeti.frameSpectralSequenceFirstPageXIso`: the first page, `E¹_(p,q) ≅ H_q(A_{n-p,p}(R), k)`.
@@ -77,46 +73,6 @@ namespace TauCeti
 
 universe u
 
-section Frames
-
-variable (R : Type*) [CommRing R]
-
-/-- The **standard frame** `(e₁, …, e_p)` of `Rⁿ`, `p ≤ n`: the first `p` columns of the identity
-matrix, as a frame of the complex of unimodular frames. -/
-def standardFrame {p n : ℕ} (h : p ≤ n) : (frameSystem R (Fin n)).carrier p :=
-  ⟨(1 : Matrix (Fin n) (Fin n) R).submatrix id (Fin.castLE h), by
-    simpa using submatrix_one_mem_unimodularFrames (R := R) (Fin.castLE_injective h)⟩
-
-@[simp]
-theorem coe_standardFrame {p n : ℕ} (h : p ≤ n) :
-    (standardFrame R h : Matrix (Fin n) (Fin p) R) =
-      (1 : Matrix (Fin n) (Fin n) R).submatrix id (Fin.castLE h) :=
-  (rfl)
-
-/-- The stabiliser in `GL_n(R)` of the standard frame `(e₁, …, e_p)` is isomorphic to the affine
-group `A_{n-p,p}(R)` of the block matrices `(g 0; u 1)`, by reindexing along
-`Fin n ≃ Fin (n - p) ⊕ Fin p`. -/
-def stabilizerStandardFrameEquivAffineGroup {p n : ℕ} (h : p ≤ n) :
-    stabilizer (GL (Fin n) R) (standardFrame R h) ≃* affineGroup R (Fin (n - p)) (Fin p) :=
-  (MulEquiv.subgroupCongr (stabilizer_frameSystem _)).trans
-    (stabilizerCastLEEquivAffineGroup R h)
-
-@[simp]
-theorem coe_stabilizerStandardFrameEquivAffineGroup_apply {p n : ℕ} (h : p ≤ n)
-    (g : stabilizer (GL (Fin n) R) (standardFrame R h)) :
-    (stabilizerStandardFrameEquivAffineGroup R h g : GL (Fin (n - p) ⊕ Fin p) R) =
-      (finSubSumEquiv h).reindexGL R g :=
-  coe_stabilizerCastLEEquivAffineGroup_apply h _
-
-@[simp]
-theorem coe_stabilizerStandardFrameEquivAffineGroup_symm_apply {p n : ℕ} (h : p ≤ n)
-    (M : affineGroup R (Fin (n - p)) (Fin p)) :
-    ((stabilizerStandardFrameEquivAffineGroup R h).symm M : GL (Fin n) R) =
-      (finSubSumEquiv h).symm.reindexGL R M :=
-  coe_stabilizerCastLEEquivAffineGroup_symm_apply h M
-
-end Frames
-
 variable (k R : Type u) [CommRing k] [CommRing R]
 
 /-- **Shapiro's lemma for the frames of a semilocal ring.** Over a commutative ring with finitely
@@ -128,9 +84,9 @@ inclusion of the stabiliser and by `r ↦ r • [e₁, …, e_p]`
 def groupHomologyFrameSystemIso [Finite (MaximalSpectrum R)] {p n : ℕ} (h : p ≤ n) (q : ℕ) :
     groupHomology (Rep.ofMulAction k (GL (Fin n) R) ((frameSystem R (Fin n)).carrier p)) q ≅
       groupHomology (Rep.trivial k (affineGroup R (Fin (n - p)) (Fin p)) k) q :=
-  groupHomology.ofMulActionStabilizerIso (standardFrame R h) q ≪≫
-    groupHomology.mapIso (stabilizerStandardFrameEquivAffineGroup R h) (LinearEquiv.refl k k)
-      (fun _ ↦ by ext; simp) q
+  groupHomology.ofMulActionStabilizerIso (standardUnimodularFrame R h) q ≪≫
+    groupHomology.mapIso (stabilizerStandardUnimodularFrameEquivAffineGroup R h)
+      (LinearEquiv.refl k k) (fun _ ↦ by ext; simp) q
 
 /-- The inverse of Shapiro's isomorphism for the frames is the map induced by the identification
 of the affine group with the stabiliser of the standard frame, followed by the map induced by the
@@ -139,10 +95,10 @@ inclusion of the stabiliser and by `r ↦ r • [e₁, …, e_p]`. -/
 theorem groupHomologyFrameSystemIso_inv [Finite (MaximalSpectrum R)] {p n : ℕ} (h : p ≤ n)
     (q : ℕ) :
     (groupHomologyFrameSystemIso k R h q).inv =
-      groupHomology.map ((stabilizerStandardFrameEquivAffineGroup R h).symm : _ →* _)
+      groupHomology.map ((stabilizerStandardUnimodularFrameEquivAffineGroup R h).symm : _ →* _)
           (Rep.isIntertwiningMap_trivial k _).toRes q ≫
-        groupHomology.map (stabilizer (GL (Fin n) R) (standardFrame R h)).subtype
-          (stabilizerSingleHom k _ (standardFrame R h)) q := by
+        groupHomology.map (stabilizer (GL (Fin n) R) (standardUnimodularFrame R h)).subtype
+          (stabilizerSingleHom k _ (standardUnimodularFrame R h)) q := by
   rw [groupHomologyFrameSystemIso, Iso.trans_inv, groupHomology.ofMulActionStabilizerIso_inv]
   simp only [groupHomology.mapIso]
   congr 2
