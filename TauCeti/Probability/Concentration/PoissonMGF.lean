@@ -195,26 +195,25 @@ theorem mgf_sum_le_prod_of_cylinder [IsFiniteMeasure μ] {ι : Type*} {X : ι �
           rw [Real.norm_eq_abs, abs_le]; exact ⟨by linarith [hω.1], hω.2⟩)
   have hprod (t : ℝ) (ht : 0 ≤ t) :
       mgf (fun ω ↦ ∑ i ∈ s, X i ω) μ t ≤ ∏ i ∈ s, (1 + q i * (exp t - 1)) := by
-    set u := exp t - 1
     calc mgf (fun ω ↦ ∑ i ∈ s, X i ω) μ t
-        ≤ ∫ ω, ∑ T ∈ s.powerset, u ^ T.card * ∏ i ∈ T, X i ω ∂μ := by
+        ≤ ∫ ω, ∑ T ∈ s.powerset, (exp t - 1) ^ T.card * ∏ i ∈ T, X i ω ∂μ := by
           rw [mgf]
           refine integral_mono_ae (hint t)
             (integrable_finsetSum _ fun T hT ↦ (hintT T hT).const_mul _) ?_
           filter_upwards [hall] with ω hω
-          -- `exp (t X i) ≤ 1 + u X i`, then expand the product of the `1 + u X i`.
-          have h : exp (t * ∑ i ∈ s, X i ω) ≤ ∏ i ∈ s, (1 + u * X i ω) := by
+          -- `exp (t X i) ≤ 1 + (e^t - 1) X i`, then expand the product.
+          have h : exp (t * ∑ i ∈ s, X i ω) ≤ ∏ i ∈ s, (1 + (exp t - 1) * X i ω) := by
             rw [Finset.mul_sum, exp_sum]
             exact Finset.prod_le_prod₀ (fun _ _ ↦ (exp_pos _).le) fun i hi ↦ by
               linarith [exp_mul_le_one_sub_mul (hω i hi) t]
           simpa only [Finset.prod_one_add, Finset.prod_mul_distrib, Finset.prod_const] using h
-      _ = ∑ T ∈ s.powerset, u ^ T.card * ∫ ω, ∏ i ∈ T, X i ω ∂μ := by
+      _ = ∑ T ∈ s.powerset, (exp t - 1) ^ T.card * ∫ ω, ∏ i ∈ T, X i ω ∂μ := by
           rw [integral_finsetSum _ fun T hT ↦ (hintT T hT).const_mul _]
           simp_rw [integral_const_mul]
-      _ ≤ ∑ T ∈ s.powerset, u ^ T.card * ∏ i ∈ T, q i :=
+      _ ≤ ∑ T ∈ s.powerset, (exp t - 1) ^ T.card * ∏ i ∈ T, q i :=
           Finset.sum_le_sum fun T hT ↦ mul_le_mul_of_nonneg_left
             (hcyl T (Finset.mem_powerset.1 hT)) (pow_nonneg (sub_nonneg.2 (one_le_exp ht)) _)
-      _ = ∏ i ∈ s, (1 + q i * u) := by
+      _ = ∏ i ∈ s, (1 + q i * (exp t - 1)) := by
           simp only [mul_comm (q _), Finset.prod_one_add, Finset.prod_mul_distrib,
             Finset.prod_const]
   -- The condition at `T = {i}` gives `0 ≤ E X i ≤ q i`.
