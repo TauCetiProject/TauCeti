@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
+public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Basic
@@ -19,11 +20,12 @@ public import Mathlib.NumberTheory.Real.Irrational
 # Rational cuspidal expansions and deficient places
 
 This file formalizes the actual integral-weight vector-valued forms and coefficient-growth
-witnesses in ModularFormsPartII, section 8.5.  The vector-form predicate retains all three
+witnesses in ModularFormsPartII, sections 7.3 and 8.5.  `IsVectorValuedForm` includes the two
+representation conditions `rho (-1) = 1` and semisimplicity of `rho T`, as well as all three
 analytic requirements: componentwise holomorphy, the full representation law, and at-most
-exponential growth after every modular translate.  Rational cuspidality is expressed using the
-native `UpperHalfPlane.qExpansion`; in particular, it is not a predicate on an unrelated formal
-power series.
+exponential growth after every modular translate.  Rational cuspidality is expressed using
+the native `UpperHalfPlane.qExpansion`; in particular, it is not a predicate on an unrelated
+formal power series.
 
 Finite deficient places use Mathlib's normalized finite absolute values.  Infinite deficient
 places use the usual absolute value represented by `NumberField.InfinitePlace`, never its
@@ -40,10 +42,15 @@ namespace TauCeti
 /-! ## Actual integral-weight vector-valued modular forms -/
 
 /-- A function `F : ℍ → ℂⁿ` is an actual integral-weight vector-valued modular form for
-`rho` when its components are holomorphic, satisfy the full covariance law, and have at most
-exponential growth after every modular translate. -/
-structure IsIntegralWeightVectorForm {n : ℕ} (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ)
+`rho`.  Besides the analytic conditions, the representation is trivial on `-I` and its
+translation matrix has an eigenbasis, i.e. is semisimple over `ℂ`. -/
+structure IsVectorValuedForm {n : ℕ} (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ)
     (k : ℤ) (F : ℍ → Fin n → ℂ) : Prop where
+  /-- The representation factors through `PSL₂(ℤ)`. -/
+  neg_one : rho (-1) = 1
+  /-- The translation matrix is semisimple over `ℂ`, expressed by an eigenbasis. -/
+  semisimple_T : ∃ b : Module.Basis (Fin n) ℂ (Fin n → ℂ),
+    ∀ i, ∃ mu : ℂ, rho ModularGroup.T *ᵥ b i = mu • b i
   /-- Every component is holomorphic on the upper half-plane. -/
   holo : ∀ j, MDiff fun tau ↦ F tau j
   /-- The full-group weight-`k` covariance law for `rho`. -/
@@ -54,10 +61,15 @@ structure IsIntegralWeightVectorForm {n : ℕ} (rho : SL(2, ℤ) →* Matrix (Fi
     (fun tau ↦ ((fun z ↦ F z j) ∣[k] gamma) tau) =O[atImInfty]
       fun tau ↦ Real.exp (C * tau.im)
 
-/-- The zero function is an actual vector-valued modular form in every integral weight. -/
-theorem isIntegralWeightVectorForm_zero {n : ℕ}
-    (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (k : ℤ) :
-    IsIntegralWeightVectorForm rho k (fun _ _ ↦ 0) where
+/-- The zero function is an actual vector-valued modular form for every admissible carrier. -/
+theorem isVectorValuedForm_zero {n : ℕ}
+    (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (k : ℤ)
+    (hneg : rho (-1) = 1)
+    (hsemi : ∃ b : Module.Basis (Fin n) ℂ (Fin n → ℂ),
+      ∀ i, ∃ mu : ℂ, rho ModularGroup.T *ᵥ b i = mu • b i) :
+    IsVectorValuedForm rho k (fun _ _ ↦ 0) where
+  neg_one := hneg
+  semisimple_T := hsemi
   holo _ := mdifferentiable_const
   slash_eq gamma _ := by
     rw [show (fun _ : ℍ ↦ (0 : ℂ)) = 0 by rfl]
@@ -71,11 +83,13 @@ theorem isIntegralWeightVectorForm_zero {n : ℕ}
     exact Asymptotics.isBigO_zero _ _⟩
 
 /-- Addition preserves all three defining conditions of actual vector-valued modular forms. -/
-theorem IsIntegralWeightVectorForm.add {n : ℕ}
+theorem IsVectorValuedForm.add {n : ℕ}
     {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
-    {F G : ℍ → Fin n → ℂ} (hF : IsIntegralWeightVectorForm rho k F)
-    (hG : IsIntegralWeightVectorForm rho k G) :
-    IsIntegralWeightVectorForm rho k (fun tau j ↦ F tau j + G tau j) where
+    {F G : ℍ → Fin n → ℂ} (hF : IsVectorValuedForm rho k F)
+    (hG : IsVectorValuedForm rho k G) :
+    IsVectorValuedForm rho k (fun tau j ↦ F tau j + G tau j) where
+  neg_one := hF.neg_one
+  semisimple_T := hF.semisimple_T
   holo j := (hF.holo j).add (hG.holo j)
   slash_eq gamma j := by
     rw [show (fun tau ↦ F tau j + G tau j) =
@@ -94,10 +108,12 @@ theorem IsIntegralWeightVectorForm.add {n : ℕ}
 
 /-- Scalar multiplication preserves all three defining conditions of an actual vector-valued
 modular form. -/
-theorem IsIntegralWeightVectorForm.smul {n : ℕ}
+theorem IsVectorValuedForm.smul {n : ℕ}
     {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ} {F : ℍ → Fin n → ℂ}
-    (hF : IsIntegralWeightVectorForm rho k F) (c : ℂ) :
-    IsIntegralWeightVectorForm rho k (fun tau j ↦ c • F tau j) where
+    (hF : IsVectorValuedForm rho k F) (c : ℂ) :
+    IsVectorValuedForm rho k (fun tau j ↦ c • F tau j) where
+  neg_one := hF.neg_one
+  semisimple_T := hF.semisimple_T
   holo j := by
     change MDiff (c • fun tau ↦ F tau j)
     exact (hF.holo j).const_smul c
@@ -305,19 +321,31 @@ theorem HasCuspidalExpansionOver.linearCombination_lcm {K : Type*} [Field K] {n 
 def IsRationalCuspidalVectorForm {K : Type*} [Field K] {n : ℕ}
     (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (iota : K →+* ℂ) (k : ℤ)
     (F : ℍ → Fin n → ℂ) : Prop :=
-  IsIntegralWeightVectorForm rho k F ∧
+  IsVectorValuedForm rho k F ∧
     ∃ (h : ℕ) (a : Fin n → ℕ → K), HasCuspidalExpansionOver iota F h a
+
+/-- Build a rational cuspidal vector-valued form from its actual modular-form carrier and one
+native cuspidal expansion. -/
+theorem IsRationalCuspidalVectorForm.mk {K : Type*} [Field K] {n : ℕ}
+    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ} {k : ℤ}
+    {F : ℍ → Fin n → ℂ} (hF : IsVectorValuedForm rho k F) {h : ℕ}
+    {a : Fin n → ℕ → K} (ha : HasCuspidalExpansionOver iota F h a) :
+    IsRationalCuspidalVectorForm rho iota k F :=
+  ⟨hF, h, a, ha⟩
 
 /-- The `K`-subspace `S_k(rho; K)` of actual vector-valued forms with native rational cuspidal
 expansions.  The scalar action on complex values is the one induced by `iota`. -/
 def rationalCuspidalFormSubmodule {K : Type*} [Field K] {n : ℕ}
-    (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (iota : K →+* ℂ) (k : ℤ) :
+    (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (iota : K →+* ℂ) (k : ℤ)
+    (hneg : rho (-1) = 1)
+    (hsemi : ∃ b : Module.Basis (Fin n) ℂ (Fin n → ℂ),
+      ∀ i, ∃ mu : ℂ, rho ModularGroup.T *ᵥ b i = mu • b i) :
     letI : Algebra K ℂ := iota.toAlgebra
     Submodule K (ℍ → Fin n → ℂ) := by
   letI : Algebra K ℂ := iota.toAlgebra
   exact
     { carrier := {F | IsRationalCuspidalVectorForm rho iota k F}
-      zero_mem' := ⟨isIntegralWeightVectorForm_zero rho k,
+      zero_mem' := ⟨isVectorValuedForm_zero rho k hneg hsemi,
         ⟨1, 0, hasCuspidalExpansionOver_zero iota⟩⟩
       add_mem' := by
         rintro F G ⟨hF, h, a, ha⟩ ⟨hG, g, b, hb⟩
@@ -332,9 +360,12 @@ def rationalCuspidalFormSubmodule {K : Type*} [Field K] {n : ℕ}
 
 theorem mem_rationalCuspidalFormSubmodule_iff {K : Type*} [Field K] {n : ℕ}
     (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (iota : K →+* ℂ) (k : ℤ)
+    (hneg : rho (-1) = 1)
+    (hsemi : ∃ b : Module.Basis (Fin n) ℂ (Fin n → ℂ),
+      ∀ i, ∃ mu : ℂ, rho ModularGroup.T *ᵥ b i = mu • b i)
     (F : ℍ → Fin n → ℂ) :
     letI : Algebra K ℂ := iota.toAlgebra
-    F ∈ rationalCuspidalFormSubmodule rho iota k ↔
+    F ∈ rationalCuspidalFormSubmodule rho iota k hneg hsemi ↔
       IsRationalCuspidalVectorForm rho iota k F := by
   dsimp [rationalCuspidalFormSubmodule]
   change IsRationalCuspidalVectorForm rho iota k F ↔ _
@@ -361,7 +392,7 @@ theorem HasCuspidalExpansionOver.slash_isZeroAtImInfty {K : Type*} [Field K] {n 
     {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
     {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → ℕ → K}
     (ha : HasCuspidalExpansionOver iota F h a)
-    (hF : IsIntegralWeightVectorForm rho k F) (gamma : SL(2, ℤ)) (j : Fin n) :
+    (hF : IsVectorValuedForm rho k F) (gamma : SL(2, ℤ)) (j : Fin n) :
     IsZeroAtImInfty ((vectorComponent F j) ∣[k] gamma) := by
   rw [hF.slash_eq gamma j]
   change Tendsto (fun tau ↦ ∑ x, rho gamma j x * F tau x) atImInfty (𝓝 0)
@@ -384,7 +415,7 @@ then each coordinate is a genuine native cusp form for that subgroup. -/
     {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
     {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → ℕ → K}
     (ha : HasCuspidalExpansionOver iota F h a)
-    (hF : IsIntegralWeightVectorForm rho k F) (N : ℕ) [NeZero N]
+    (hF : IsVectorValuedForm rho k F) (N : ℕ) [NeZero N]
     (hkernel : ∀ gamma ∈ CongruenceSubgroup.Gamma N, rho gamma = 1) (j : Fin n) :
     CuspForm (CongruenceSubgroup.Gamma N) k where
   toFun := vectorComponent F j
@@ -405,7 +436,7 @@ theorem coordinateCuspForm_apply {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
     {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → ℕ → K}
     (ha : HasCuspidalExpansionOver iota F h a)
-    (hF : IsIntegralWeightVectorForm rho k F) (N : ℕ) [NeZero N]
+    (hF : IsVectorValuedForm rho k F) (N : ℕ) [NeZero N]
     (hkernel : ∀ gamma ∈ CongruenceSubgroup.Gamma N, rho gamma = 1)
     (j : Fin n) (tau : ℍ) :
     coordinateCuspForm ha hF N hkernel j tau = F tau j := rfl
@@ -415,7 +446,7 @@ theorem coordinateCuspForm_qExpansion_coeff {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
     {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → ℕ → K}
     (ha : HasCuspidalExpansionOver iota F h a)
-    (hF : IsIntegralWeightVectorForm rho k F) (N : ℕ) [NeZero N]
+    (hF : IsVectorValuedForm rho k F) (N : ℕ) [NeZero N]
     (hkernel : ∀ gamma ∈ CongruenceSubgroup.Gamma N, rho gamma = 1)
     (j : Fin n) (m : ℕ) :
     (qExpansion (h : ℝ) (coordinateCuspForm ha hF N hkernel j)).coeff m = iota (a j m) :=
@@ -639,25 +670,24 @@ theorem FinitePlaceCoefficientUnbounded.mul {K : Type*} [Field K] [NumberField K
   simpa [mul_comm] using (div_lt_iff₀ hvc).mp hCm
 
 /-- A finite-place unbounded sequence transports along a field embedding when a supplied
-positive-power normalization identifies the old norm with a positive power of the new norm. -/
+power normalization identifies the old norm with a power of the new norm.  The normalization
+at zero forces the exponent to be positive. -/
 theorem FinitePlaceCoefficientUnbounded.map_of_pow_eq
     {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
     {v : FinitePlace K} {w : FinitePlace L} (phi : K →+* L) {a : ℕ → K}
     (ha : FinitePlaceCoefficientUnbounded v a) {e : ℕ}
-    (hnorm : ∀ x, (w (phi x)) ^ e = v x) :
+    (hnorm : ∀ x, w (phi x) = (v x) ^ e) :
     FinitePlaceCoefficientUnbounded w (fun m ↦ phi (a m)) := by
   have he : 0 < e := by
     by_contra he
     have he0 : e = 0 := Nat.eq_zero_of_not_pos he
     simpa [he0] using hnorm 0
   intro C
-  by_cases hC : 0 ≤ C
-  · obtain ⟨m, hm, hCm⟩ := ha (C ^ e)
-    refine ⟨m, hm, ?_⟩
-    rw [← hnorm] at hCm
-    exact (pow_lt_pow_iff_left₀ hC (apply_nonneg w _) he.ne').mp hCm
-  · obtain ⟨m, hm, _⟩ := ha 0
-    refine ⟨m, hm, lt_of_lt_of_le (lt_of_not_ge hC) (apply_nonneg w _)⟩
+  obtain ⟨m, hm, hCm⟩ := ha (max C 1)
+  refine ⟨m, hm, ?_⟩
+  rw [hnorm]
+  exact (lt_of_le_of_lt (le_max_left C 1) hCm).trans_le
+    (le_self_pow₀ (le_of_lt ((le_max_right C 1).trans_lt hCm)) he.ne')
 
 /-- A coefficient sequence violates the weight-`k` archimedean threshold at the usual absolute
 value `v`.  The place is applied exactly once; this is not the square of its modulus. -/
@@ -719,7 +749,7 @@ structure FiniteDeficiencyWitness {K : Type*} [Field K] [NumberField K] {n : ℕ
   weight : ℤ
   /-- The vector-valued modular form exhibiting the deficiency. -/
   form : ℍ → Fin n → ℂ
-  isForm : IsIntegralWeightVectorForm rho weight form
+  isForm : IsVectorValuedForm rho weight form
   /-- The period used by the cuspidal expansion. -/
   period : ℕ
   /-- The coefficients of the cuspidal expansion. -/
@@ -738,7 +768,7 @@ structure InfiniteDeficiencyWitness {K : Type*} [Field K] [NumberField K] {n : �
   weight : ℤ
   /-- The vector-valued modular form exhibiting the deficiency. -/
   form : ℍ → Fin n → ℂ
-  isForm : IsIntegralWeightVectorForm rho weight form
+  isForm : IsVectorValuedForm rho weight form
   /-- The period used by the cuspidal expansion. -/
   period : ℕ
   /-- The coefficients of the cuspidal expansion. -/
@@ -811,14 +841,15 @@ def InfiniteDeficiencyWitness.smul {K : Type*} [Field K] [NumberField K] {n : �
   unbounded := w.unbounded.mul hc
 
 /-- Transport a finite deficiency witness to an extension field using an explicitly supplied
-positive-power normalization comparison between the two finite places. -/
+power normalization comparison between the two finite places.  Its exponent is automatically
+positive by evaluating the comparison at zero. -/
 def FiniteDeficiencyWitness.mapOfPowEq
     {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] {n : ℕ}
     {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ}
     {iotaK : K →+* ℂ} {iotaL : L →+* ℂ} {v : FinitePlace K} {w : FinitePlace L}
     (u : FiniteDeficiencyWitness rho iotaK v) (phi : K →+* L)
     (hcompat : iotaL.comp phi = iotaK) (e : ℕ)
-    (hnorm : ∀ x, (w (phi x)) ^ e = v x) :
+    (hnorm : ∀ x, w (phi x) = (v x) ^ e) :
     FiniteDeficiencyWitness rho iotaL w where
   weight := u.weight
   form := u.form
