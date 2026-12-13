@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -200,6 +200,53 @@ variable [DecidableEq κ]
 /-- The Čech complex of Laurent polynomials for the cover of the standard charts. -/
 abbrev complex : CochainComplex AddCommGrpCat.{u} ℕ :=
   (cechComplexFunctor (coordCover κ)).obj (presheaf (R := R) (κ := κ) m)
+
+variable {S : Type u} [Ring S]
+
+/-- An additive map on coefficients takes Laurent polynomials over each chart to Laurent
+polynomials with the same permitted exponents over the new coefficient ring. -/
+def mapCoefficientsPresheaf (f : R →+ S) :
+    presheaf (R := R) (κ := κ) m ⟶ presheaf (R := S) m where
+  app W :=
+    let exponents := chartExponents m (ofDual W.unop)
+    AddCommGrpCat.ofHom (((Finsupp.mapRange.addMonoidHom f).comp
+      (Finsupp.supported R R exponents).subtype.toAddMonoidHom).codRestrict
+        (Finsupp.supported S S exponents) fun x ↦
+      (Finsupp.mem_supported S _).2 fun _ hi ↦
+        (Finsupp.mem_supported R _).1 x.property
+          (Finsupp.support_mapRange (hf := map_zero f) hi))
+  naturality _ _ _ := AddCommGrpCat.ext fun _ ↦ Subtype.ext rfl
+
+omit [DecidableEq κ] in
+/-- Changing coefficients on a chart acts coefficientwise. -/
+@[simp]
+theorem val_mapCoefficientsPresheaf_app (f : R →+ S) (W : ((Finset κ)ᵒᵈ)ᵒᵖ)
+    (x : (presheaf (R := R) m).obj W) :
+    ((mapCoefficientsPresheaf m f).app W x).val = Finsupp.mapRange f (map_zero f) x.val :=
+  (rfl)
+
+/-- The map of Laurent Čech complexes induced by changing coefficients on every chart. -/
+def mapCoefficients (f : R →+ S) :
+    complex (R := R) (κ := κ) m ⟶ complex (R := S) (κ := κ) m :=
+  (cechComplexFunctor (coordCover κ)).map (mapCoefficientsPresheaf m (κ := κ) f)
+
+/-- The coefficient map on the Laurent complex is the Čech functor applied to the coefficient
+map on chart sections. -/
+theorem mapCoefficients_def (f : R →+ S) :
+    mapCoefficients m (κ := κ) f =
+      (cechComplexFunctor (coordCover κ)).map (mapCoefficientsPresheaf m (κ := κ) f) :=
+  (rfl)
+
+/-- Changing coefficients commutes with taking the component on a chart intersection. -/
+@[reassoc]
+theorem mapCoefficients_f_π (f : R →+ S) (q : ℕ) (a : Fin (q + 1) → κ) :
+    (mapCoefficients m (κ := κ) f).f q ≫
+        Pi.π (fun a : Fin (q + 1) → κ ↦
+          (presheaf (R := S) m).obj (op (∏ᶜ fun j ↦ coordCover κ (a j)))) a =
+      Pi.π (fun a : Fin (q + 1) → κ ↦
+          (presheaf (R := R) m).obj (op (∏ᶜ fun j ↦ coordCover κ (a j)))) a ≫
+        (mapCoefficientsPresheaf m f).app (op (∏ᶜ fun j ↦ coordCover κ (a j))) :=
+  cechComplexFunctor_map_f_π _ _ _ q a
 
 /-- The factor indexed by `a` of a Čech cochain of Laurent polynomials. -/
 private abbrev cechπ {q : ℕ} (a : Fin (q + 1) → κ) :
@@ -703,10 +750,10 @@ def topHomologyIso : (complex (R := R) (κ := κ) m).homology (n + 1) ≅
 
 /-- A map of Laurent Čech complexes compatible with the top coefficients induces the
 corresponding coefficient map on top homology. -/
-private lemma topHomologyIso_hom_naturality {m' : ℤ}
-    (f : complex (R := R) (κ := κ) m ⟶ complex m')
+private lemma topHomologyIso_hom_naturality {S : Type u} [Ring S] {m' : ℤ}
+    (f : complex (R := R) (κ := κ) m ⟶ complex (R := S) (κ := κ) m')
     (ρ : AddCommGrpCat.of (negativeExponents κ m →₀ R) ⟶
-      AddCommGrpCat.of (negativeExponents κ m' →₀ R))
+      AddCommGrpCat.of (negativeExponents κ m' →₀ S))
     (hco : f.f (n + 1) ≫ topCoefficient m' e = topCoefficient m e ≫ ρ) :
     HomologicalComplex.homologyMap f (n + 1) ≫ (topHomologyIso m' e).hom =
       (topHomologyIso m e).hom ≫ ρ := by
@@ -719,6 +766,30 @@ private lemma topHomologyIso_hom_naturality {m' : ℤ}
   simp only [topHomologyIso, ← Category.assoc, ← HomologicalComplex.homologyMap_comp, hcomm]
   simp only [HomologicalComplex.homologyMap_comp, Category.assoc,
     HomologicalComplex.singleObjHomologySelfIso_hom_naturality]
+
+/-- On top Laurent Čech homology, changing coefficients acts on the Laurent monomials with every
+exponent negative by the given additive map on coefficients. -/
+theorem topHomologyIso_hom_mapCoefficients {S : Type u} [Ring S] (f : R →+ S)
+    (x : (complex (R := R) (κ := κ) m).homology (n + 1)) :
+    (topHomologyIso m e).hom
+        (HomologicalComplex.homologyMap (mapCoefficients m (κ := κ) f) (n + 1) x) =
+      Finsupp.mapRange f (map_zero f) ((topHomologyIso m e).hom x) := by
+  let ρ : AddCommGrpCat.of (negativeExponents κ m →₀ R) ⟶
+      AddCommGrpCat.of (negativeExponents κ m →₀ S) :=
+    AddCommGrpCat.ofHom (Finsupp.mapRange.addMonoidHom f)
+  have hco : (mapCoefficients m (κ := κ) f).f (n + 1) ≫ topCoefficient (R := S) m e =
+      topCoefficient (R := R) m e ≫ ρ := by
+    refine AddCommGrpCat.ext fun y ↦ ?_
+    apply Finsupp.ext
+    intro a
+    have h := ConcreteCategory.congr_hom (mapCoefficients_f_π m f (n + 1) e.symm) y
+    have hρ : (topCoefficient m e ≫ ρ) y a = f ((cechπ m e.symm y).val (a : κ → ℤ)) := by
+      calc
+        _ = f (topCoefficient m e y a) := Finsupp.mapRange_apply (hf := map_zero f)
+        _ = _ := congrArg (fun w ↦ f (w a)) (topCoefficient_apply m e y)
+    refine (congrArg (fun z ↦ z.val (a : κ → ℤ)) h).trans ?_
+    exact (Finsupp.mapRange_apply (f := f) (hf := map_zero f) (a := (a : κ → ℤ))).trans hρ.symm
+  exact ConcreteCategory.congr_hom (topHomologyIso_hom_naturality m e _ ρ hco) x
 
 /-- Taking the top Laurent coefficients commutes with scalar multiplication. -/
 lemma topHomologyIso_hom_smul (r : R)
