@@ -9,6 +9,7 @@ public import TauCeti.Probability.Kernel.PMF
 public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Kernel.Composition.Power
 
@@ -41,6 +42,14 @@ averaging operator `f ↦ (x ↦ ∫ y, f y ∂κ x)` a contraction of every `L^
 and it preserves `μ`-integrals: `∫ x, ∫ y, f y ∂κ x ∂μ = ∫ x, f x ∂μ`. A measurable map that
 sends the rows of `κ` to the rows of a kernel `η` sends `κ`-invariant measures to `η`-invariant
 measures.
+
+For a finite kernel, detailed balance is symmetry of the two-time law `π ⊗ₘ κ` under exchanging
+the coordinates. It therefore holds in integral form: pairing `f` with the `κ`-average of `g` under
+`π` is symmetric in `f` and `g`, both for nonnegative measurable functions and, for a Markov
+kernel, for functions in `L²(π)`. Consequently a reversible kernel acts on laws with a density with
+respect to `π` by averaging the density. Conversely, a kernel given by a jointly measurable density
+with respect to `π` that is symmetric in its two arguments is reversible, and the identity kernel is
+reversible for every measure.
 
 On a finite space, a finite invariant measure also satisfies the balance equation in real masses,
 `∑ x, π.real {x} * (κ x).real {y} = π.real {y}`. Summed against weights `w` on the target
@@ -80,6 +89,16 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   symmetry of the two-time law under exchanging coordinates.
 * `ProbabilityTheory.Kernel.isReversible_iff_on_disjoint`: detailed balance can be checked on
   disjoint measurable sets.
+* `ProbabilityTheory.Kernel.isReversible_id`: the identity kernel is reversible for every
+  measure.
+* `ProbabilityTheory.Kernel.isReversible_of_eq_withDensity`: a kernel with a jointly measurable
+  symmetric density with respect to `π` is reversible for `π`.
+* `ProbabilityTheory.Kernel.IsReversible.lintegral_mul_lintegral_comm` and
+  `ProbabilityTheory.Kernel.IsReversible.integral_mul_integral_comm`: detailed balance in integral
+  form, for nonnegative measurable functions and for functions in `L²(π)`.
+* `ProbabilityTheory.Kernel.IsReversible.bind_withDensity` and
+  `ProbabilityTheory.Kernel.IsReversible.bind_withDensity_ofReal`: a reversible kernel acts on laws
+  with a density with respect to `π` by averaging the density.
 * `ProbabilityTheory.Kernel.Invariant.compProd_prod_compl_comm`: for an invariant finite measure
   `π` of a Markov kernel `κ`, the edge measure `π ⊗ₘ κ` gives the transitions out of a measurable
   set the same mass as the transitions into it.
@@ -116,6 +135,13 @@ variable {α : Type*} [MeasurableSpace α]
 @[simp]
 theorem Invariant.id (μ : Measure α) : Kernel.id.Invariant μ :=
   Measure.id_comp
+
+/-- The identity kernel is reversible for every measure. -/
+theorem isReversible_id (π : Measure α) : (Kernel.id : Kernel α α).IsReversible π := by
+  intro A B hA hB
+  simp only [Kernel.id_apply, Measure.dirac_apply' _ hB, Measure.dirac_apply' _ hA,
+    lintegral_indicator_one hB, lintegral_indicator_one hA, Measure.restrict_apply hA,
+    Measure.restrict_apply hB, Set.inter_comm]
 
 /-- The zero measure is invariant under every kernel. -/
 @[simp]
@@ -173,6 +199,109 @@ theorem isReversible_iff_map_swap_compProd_eq {κ : Kernel α α} [IsFiniteKerne
   rw [Measure.map_apply measurable_swap (hA.prod hB), Set.preimage_swap_prod,
     Measure.compProd_apply_prod hB hA, Measure.compProd_apply_prod hA hB, eq_comm]
 
+section Reversible
+
+variable {κ : Kernel α α} [IsFiniteKernel κ] {π : Measure α} [IsFiniteMeasure π]
+
+/-- Exchanging the coordinates preserves the two-time law `π ⊗ₘ κ` of a finite kernel reversible
+for a finite measure `π`. -/
+theorem IsReversible.measurePreserving_swap (h : κ.IsReversible π) :
+    MeasurePreserving Prod.swap (π ⊗ₘ κ) (π ⊗ₘ κ) :=
+  ⟨measurable_swap, isReversible_iff_map_swap_compProd_eq.1 h⟩
+
+/-- **Detailed balance in integral form.** For a finite kernel reversible for a finite measure `π`,
+pairing `f` with the `κ`-average of `g` under `π` is symmetric in the nonnegative measurable
+functions `f` and `g`. -/
+theorem IsReversible.lintegral_mul_lintegral_comm (h : κ.IsReversible π)
+    {f g : α → ℝ≥0∞} (hf : Measurable f) (hg : Measurable g) :
+    ∫⁻ x, f x * ∫⁻ y, g y ∂κ x ∂π = ∫⁻ x, g x * ∫⁻ y, f y ∂κ x ∂π := by
+  -- Both sides are integrals against the two-time law `π ⊗ₘ κ`, which is invariant under swapping
+  -- the coordinates.
+  have key {u v : α → ℝ≥0∞} (hu : Measurable u) (hv : Measurable v) :
+      ∫⁻ x, u x * ∫⁻ y, v y ∂κ x ∂π = ∫⁻ p, u p.1 * v p.2 ∂(π ⊗ₘ κ) := by
+    rw [Measure.lintegral_compProd (by fun_prop)]
+    simp_rw [lintegral_const_mul _ hv]
+  rw [key hf hg, key hg hf, ← h.measurePreserving_swap.lintegral_comp (by fun_prop)]
+  simp_rw [Prod.fst_swap, Prod.snd_swap, mul_comm]
+
+/-- A finite kernel reversible for a finite measure `π` sends the law with density `d` with respect
+to `π` to the law whose density is the `κ`-average `x ↦ ∫⁻ y, d y ∂κ x` of `d`. -/
+theorem IsReversible.bind_withDensity (h : κ.IsReversible π) {d : α → ℝ≥0∞}
+    (hd : Measurable d) :
+    (π.withDensity d).bind κ = π.withDensity fun x ↦ ∫⁻ y, d y ∂κ x := by
+  ext s hs
+  have hind : Measurable (s.indicator (1 : α → ℝ≥0∞)) := measurable_one.indicator hs
+  have hκs (x : α) : κ x s = ∫⁻ y, s.indicator 1 y ∂κ x := by
+    rw [lintegral_indicator_one hs]
+  rw [Measure.bind_apply hs κ.aemeasurable, withDensity_apply _ hs,
+    lintegral_withDensity_eq_lintegral_mul _ hd (κ.measurable_coe hs)]
+  calc ∫⁻ x, (d * fun x ↦ κ x s) x ∂π = ∫⁻ x, d x * ∫⁻ y, s.indicator 1 y ∂κ x ∂π :=
+        lintegral_congr fun x ↦ by rw [Pi.mul_apply, hκs]
+    _ = ∫⁻ x, s.indicator 1 x * ∫⁻ y, d y ∂κ x ∂π := h.lintegral_mul_lintegral_comm hd hind
+    _ = ∫⁻ x in s, ∫⁻ y, d y ∂κ x ∂π := by
+        rw [← lintegral_indicator hs]
+        exact lintegral_congr fun x ↦ by by_cases hx : x ∈ s <;> simp [hx]
+
+end Reversible
+
+section ReversibleMarkov
+
+variable {κ : Kernel α α} [IsMarkovKernel κ] {π : Measure α} [IsFiniteMeasure π]
+
+/-- A Markov kernel reversible for a finite measure `π` sends the law with an integrable density
+`h ≥ 0` with respect to `π` to the law whose density is the `κ`-average `x ↦ ∫ y, h y ∂κ x`. -/
+theorem IsReversible.bind_withDensity_ofReal (hκ : κ.IsReversible π)
+    {h : α → ℝ} (h0 : 0 ≤ h) (hint : Integrable h π) :
+    (π.withDensity fun x ↦ ENNReal.ofReal (h x)).bind κ =
+      π.withDensity fun x ↦ ENNReal.ofReal (∫ y, h y ∂κ x) := by
+  -- Pass to a measurable version `h'` of `h`, apply `IsReversible.bind_withDensity`, and compare
+  -- the two averages at `π`-almost every point.
+  have hm : Measurable (hint.aemeasurable.mk h) := hint.aemeasurable.measurable_mk
+  have hh' : h =ᵐ[π] hint.aemeasurable.mk h := hint.aemeasurable.ae_eq_mk
+  set h' := hint.aemeasurable.mk h
+  have hd : Measurable fun y ↦ ENNReal.ofReal (h' y) := ENNReal.measurable_ofReal.comp hm
+  have hinv : π.bind κ = π := hκ.invariant.def
+  have hof : (fun x ↦ ENNReal.ofReal (h x)) =ᵐ[π] fun x ↦ ENNReal.ofReal (h' x) :=
+    hh'.mono fun _ hx ↦ congrArg ENNReal.ofReal hx
+  rw [MeasureTheory.withDensity_congr_ae hof, hκ.bind_withDensity hd]
+  refine MeasureTheory.withDensity_congr_ae ?_
+  -- By invariance, `h = h'` holds `κ x`-almost everywhere for `π`-almost every `x`.
+  have hae : ∀ᵐ x ∂π, h =ᵐ[κ x] h' := Measure.ae_ae_of_ae_comp (by rwa [hinv])
+  -- Again by invariance, the averages of `h'` are finite at `π`-almost every point.
+  have hfin : ∀ᵐ x ∂π, ∫⁻ y, ENNReal.ofReal (h' y) ∂κ x < ∞ := by
+    refine ae_lt_top hd.lintegral_kernel ?_
+    rw [← Measure.lintegral_bind κ.aemeasurable (by rw [hinv]; exact hd.aemeasurable), hinv,
+      ← lintegral_congr_ae hof]
+    exact hint.lintegral_lt_top.ne
+  filter_upwards [hae, hfin] with x hx hxfin
+  have hxof : (fun y ↦ ENNReal.ofReal (h y)) =ᵐ[κ x] fun y ↦ ENNReal.ofReal (h' y) :=
+    hx.mono fun _ hy ↦ congrArg ENNReal.ofReal hy
+  rw [integral_eq_lintegral_of_nonneg_ae (.of_forall h0)
+      (hm.aestronglyMeasurable.congr hx.symm),
+    lintegral_congr_ae hxof, ENNReal.ofReal_toReal hxfin.ne]
+
+/-- **Symmetry on `L²`.** For a Markov kernel reversible for a finite measure `π`, the averaging
+operator `f ↦ (x ↦ ∫ y, f y ∂κ x)` is symmetric on `L²(π)`. -/
+theorem IsReversible.integral_mul_integral_comm (h : κ.IsReversible π)
+    {f g : α → ℝ} (hf : MemLp f 2 π) (hg : MemLp g 2 π) :
+    ∫ x, f x * ∫ y, g y ∂κ x ∂π = ∫ x, g x * ∫ y, f y ∂κ x ∂π := by
+  -- Both sides are integrals against the two-time law `π ⊗ₘ κ`, whose marginals are both `π`, so
+  -- that the integrands are products of two `L²` functions.
+  have key {u v : α → ℝ} (hu : MemLp u 2 π) (hv : MemLp v 2 π) :
+      ∫ x, u x * ∫ y, v y ∂κ x ∂π = ∫ p, u p.1 * v p.2 ∂(π ⊗ₘ κ) := by
+    have hu' : MemLp (fun p : α × α ↦ u p.1) 2 (π ⊗ₘ κ) :=
+      MemLp.comp_of_map (by rwa [← Measure.fst, Measure.fst_compProd]) measurable_fst.aemeasurable
+    have hv' : MemLp (fun p : α × α ↦ v p.2) 2 (π ⊗ₘ κ) :=
+      MemLp.comp_of_map (by rwa [← Measure.snd, Measure.snd_compProd, h.invariant.def])
+        measurable_snd.aemeasurable
+    rw [Measure.integral_compProd (f := fun p : α × α ↦ u p.1 * v p.2) (hu'.integrable_mul hv')]
+    simp_rw [integral_const_mul]
+  rw [key hf hg, key hg hf,
+    ← h.measurePreserving_swap.integral_comp MeasurableEquiv.prodComm.measurableEmbedding]
+  simp_rw [Prod.fst_swap, Prod.snd_swap, mul_comm]
+
+end ReversibleMarkov
+
 section Integral
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {κ : Kernel α α} {μ : Measure α}
@@ -220,6 +349,18 @@ theorem isReversible_iff_on_disjoint {κ : Kernel α α} {π : Measure α} :
     h (hA.inter hB) (hB.diff hA) hIB, h (hA.diff hB) (hA.inter hB) hAI,
     h (hA.diff hB) (hB.diff hA) hAB]
   ac_rfl
+
+/-- A kernel given by a jointly measurable density `k x` with respect to an s-finite measure `π`
+is reversible for `π` when the density is symmetric, `k x y = k y x`. -/
+theorem isReversible_of_eq_withDensity {κ : Kernel α α} {π : Measure α} [SFinite π]
+    {k : α → α → ℝ≥0∞} (hk : Measurable (Function.uncurry k))
+    (hκ : ∀ x, κ x = π.withDensity (k x)) (hsymm : ∀ x y, k x y = k y x) :
+    κ.IsReversible π := by
+  intro A B hA hB
+  simp_rw [hκ, withDensity_apply _ hB, withDensity_apply _ hA]
+  rw [lintegral_lintegral_swap (hk.aemeasurable.mono_ac
+    (Measure.prod_mono (Measure.restrict_le_self) (Measure.restrict_le_self)).absolutelyContinuous)]
+  exact lintegral_congr fun y ↦ lintegral_congr fun x ↦ hsymm x y
 
 /-- For an invariant finite measure `π` of a Markov kernel `κ`, the edge measure `π ⊗ₘ κ` gives
 the transitions out of a measurable set `A` the same mass as the transitions into it. -/

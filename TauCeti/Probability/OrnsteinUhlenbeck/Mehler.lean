@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Kernel.Reversibility
 public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
 
 import TauCeti.Probability.Distributions.Gaussian.HeatKernel
