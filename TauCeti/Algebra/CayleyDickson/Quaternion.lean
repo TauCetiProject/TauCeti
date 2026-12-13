@@ -313,9 +313,10 @@ theorem trace_lmul_adjoint (a : CayleyDickson ℍ[R]) :
   rw [star_mul, star_star, ← trace_mul_assoc x (star y) a]
   exact (trace_mul_cycle x (star y) a).symm
 
-/-- **Conformal left multiplication**: `trace (a * x * star (a * y)) = normSq a * trace (x * star y)`.
-Left multiplication by `a` scales all trace pairings by `normSq a`, the polarized form
-of the composition law `normSq_mul`. -/
+/-- **Conformal left multiplication**:
+`trace (a * x * star (a * y)) = normSq a * trace (x * star y)`.
+Left multiplication by `a` scales all trace pairings by `normSq a`,
+the polarized form of the composition law `normSq_mul`. -/
 theorem trace_lmul_conformal (a : CayleyDickson ℍ[R]) :
     trace (a * x * star (a * y)) = normSq a * trace (x * star y) := by
   have pol_ax := normSq_add_eq_add_trace_mul_star (a * x) (a * y)
