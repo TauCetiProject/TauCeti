@@ -257,14 +257,16 @@ private theorem exists_dualDivFrobenius (φ : W.submodule.dualFiltration I) :
 (`TauCeti.RelativeDisplayFrame.Window.dualFrobenius_apply_divFrobenius`). -/
 noncomputable def dualFrobenius : Dual S P →ₛₗ[(F.frobenius : S →+* S)] Dual S P where
   toFun φ := (W.exists_dualFrobenius φ).choose
+  -- the left sides are rewritten by `rw`: their coercion is at `P →ₗ[S] S` rather than at
+  -- `Dual S P`, so the reducible matching of `simp` does not find the specification there
   map_add' φ ψ := W.linearMap_ext_divFrobenius fun x ↦ by
-    rw [LinearMap.add_apply, (W.exists_dualFrobenius _).choose_spec,
-      (W.exists_dualFrobenius φ).choose_spec, (W.exists_dualFrobenius ψ).choose_spec,
-      LinearMap.add_apply, map_add]
+    have hs (φ : Dual S P) := (W.exists_dualFrobenius φ).choose_spec x
+    rw [hs]
+    simp only [LinearMap.add_apply, hs, map_add]
   map_smul' c φ := W.linearMap_ext_divFrobenius fun x ↦ by
-    rw [LinearMap.smul_apply, (W.exists_dualFrobenius _).choose_spec,
-      (W.exists_dualFrobenius φ).choose_spec, LinearMap.smul_apply, smul_eq_mul, map_mul,
-      smul_eq_mul, AlgHom.coe_toRingHom]
+    have hs (φ : Dual S P) := (W.exists_dualFrobenius φ).choose_spec x
+    rw [hs]
+    simp only [LinearMap.smul_apply, hs, smul_eq_mul, map_mul, AlgHom.coe_toRingHom]
 
 /-- `(F^∨ φ) (F₁ x) = σ (φ x)` for `x ∈ Q`; this determines `F^∨ φ`. -/
 @[simp]
@@ -364,8 +366,7 @@ theorem span_range_dualDivFrobenius : span S (Set.range W.dualDivFrobenius) = �
   obtain ⟨n, b, s, hb⟩ := TauCeti.exists_sum_dual_smul_eq (R := S) (M := P)
   have hL (j : Fin n) :
       s j ∘ₗ D.T.projection D.L D.isCompl.symm ∈ W.submodule.dualFiltration I :=
-    D.dual.L_le <| D.dual_L ▸ (mem_dualAnnihilator _).2 fun x hx ↦ by
-      simp [projection_apply_of_mem_right D.isCompl.symm hx]
+    D.dual.L_le <| D.dual_L ▸ comp_projection_mem_dualAnnihilator _ _ D.isCompl.symm _
   have hψ (ψ : Dual S P) : ψ = ∑ j, ψ (W.normalFrobenius D (b j)) •
       (W.dualDivFrobenius ⟨_, hL j⟩ + W.dualFrobenius (s j ∘ₗ D.L.projection D.T D.isCompl)) := by
     -- both sides are compared on the image of `Ψ`, in normal coordinates

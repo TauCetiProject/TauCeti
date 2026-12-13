@@ -399,8 +399,8 @@ private theorem mem_smul_dualAnnihilator_T [Module.Finite S M] [Module.Projectiv
       ← hb (D.L.projection D.T D.isCompl x)]
     simp [mul_comm]
   rw [this]
-  refine sum_mem fun j _ ↦ smul_mem_smul (hI _) ((mem_dualAnnihilator _).2 fun x hx ↦ ?_)
-  simp [projection_apply_of_mem_right D.isCompl hx]
+  exact sum_mem fun j _ ↦
+    smul_mem_smul (hI _) (comp_projection_mem_dualAnnihilator _ _ D.isCompl _)
 
 /-- **The dual normal decomposition.** For `M` finite projective, a normal decomposition
 `M = L ⊕ T`, `M₁ = L ⊕ I T` gives the normal decomposition `M^* = L^⊥ ⊕ T^⊥`,
@@ -414,12 +414,10 @@ def dual [Module.Finite S M] [Module.Projective S M] :
   isCompl := isCompl_dualAnnihilator _ _ D.isCompl
   eq_sup := by
     refine le_antisymm (fun φ hφ ↦ ?_) (sup_le (fun φ hφ x hx ↦ ?_) ?_)
-    · rw [← φ.comp_id, ← projection_add_projection_eq_id D.isCompl.symm, LinearMap.comp_add]
-      refine add_mem_sup ((mem_dualAnnihilator _).2 fun x hx ↦ ?_)
-        (D.mem_smul_dualAnnihilator_T ((mem_dualAnnihilator _).2 fun x hx ↦ ?_) fun x ↦
-          hφ _ (D.L_le (projection_apply_mem _ x)))
-      · simp [projection_apply_of_mem_right D.isCompl.symm hx]
-      · simp [projection_apply_of_mem_right D.isCompl hx]
+    · rw [← comp_projection_add_comp_projection _ _ D.isCompl.symm φ]
+      exact add_mem_sup (comp_projection_mem_dualAnnihilator _ _ D.isCompl.symm φ)
+        (D.mem_smul_dualAnnihilator_T (comp_projection_mem_dualAnnihilator _ _ D.isCompl φ)
+          fun x ↦ hφ _ (D.L_le (projection_apply_mem _ x)))
     · obtain ⟨l, hl, y, hy, rfl⟩ := mem_sup.1 (D.eq_sup_smul_top ▸ hx)
       rw [map_add, (mem_dualAnnihilator φ).1 hφ l hl, zero_add]
       exact (smul_le (P := Submodule.comap φ I)).2
@@ -444,8 +442,7 @@ theorem mem_iff_forall_mem_dualFiltration [Module.Finite S M] [Module.Projective
   -- which lies in `I T` since `sⱼ ∘ π_T ∈ L^⊥ ⊆ M₁^∨`
   obtain ⟨n, b, s, hb⟩ := TauCeti.exists_sum_dual_smul_eq (R := S) (M := M)
   have hs (j : Fin n) : s j (D.T.projection D.L D.isCompl.symm x) ∈ I :=
-    h _ <| D.dual.L_le <| D.dual_L ▸ (mem_dualAnnihilator (s j ∘ₗ _)).2 fun y hy ↦ by
-      simp [projection_apply_of_mem_right D.isCompl.symm hy]
+    h _ <| D.dual.L_le <| D.dual_L ▸ comp_projection_mem_dualAnnihilator _ _ D.isCompl.symm _
   rw [← projection_projection D.isCompl.symm x,
     ← hb (D.T.projection D.L D.isCompl.symm x), map_sum]
   exact sum_mem fun j _ ↦ by
