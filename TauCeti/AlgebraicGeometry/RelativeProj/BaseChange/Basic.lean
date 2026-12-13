@@ -43,6 +43,9 @@ sheaf.
   pairs cover the relative Proj of the pulled-back algebra.
 * `GradedQuasicoherentAlgebra.isPullback_relativeProjPullbackHom`: relative Proj commutes with
   arbitrary base change.
+* `GradedQuasicoherentAlgebra.relativeProjToBase_preimage_le_relativeProjPullbackHom_preimage`:
+  the preimage of an open `V ≤ g⁻¹ U` in the relative Proj of the pulled-back algebra lies in the
+  preimage of the preimage of `U` in the relative Proj of `A`.
 
 ## References
 
@@ -326,6 +329,17 @@ theorem relativeProjPullbackHom_relativeProjToBase :
     relativeProjPullbackHom A g ≫ A.obj.relativeProjToBase =
       ((pullback g).obj A).obj.relativeProjToBase ≫ g :=
   (A.isPullback_relativeProjPullbackHom g).w.symm
+
+/-- The preimage in the relative `Proj` of `g^* A` of an open `V ≤ g⁻¹ U` lies in the preimage of
+the preimage of `U` in the relative `Proj` of `A`. -/
+theorem relativeProjToBase_preimage_le_relativeProjPullbackHom_preimage {V : X.Opens}
+    {U : Y.Opens} (hV : V ≤ g ⁻¹ᵁ U) :
+    ((pullback g).obj A).obj.relativeProjToBase ⁻¹ᵁ V ≤
+      relativeProjPullbackHom A g ⁻¹ᵁ A.obj.relativeProjToBase ⁻¹ᵁ U := by
+  intro x hx
+  have hx' : g (((pullback g).obj A).obj.relativeProjToBase x) ∈ U := hV hx
+  rwa [← Scheme.Hom.comp_apply, ← relativeProjPullbackHom_relativeProjToBase,
+    Scheme.Hom.comp_apply] at hx'
 
 end
 

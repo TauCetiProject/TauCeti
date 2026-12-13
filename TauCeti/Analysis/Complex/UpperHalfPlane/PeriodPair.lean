@@ -47,7 +47,10 @@ multiplier orders, see `TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homot
 
 ## Main results
 
-* `UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair`: for `q = e^(2π i z)`, the map
+* `UpperHalfPlane.weierstrassP_periodPair_div_eq_val`: the division value
+  `℘((b₀ z + b₁) / N; ℤ z + ℤ)` depends only on `b ∈ ℤ²` modulo `N`.
+* `UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair`,
+  `UpperHalfPlane.exists_cexp_eq_zpow_iff_mem_lattice_periodPair`: for `q = e^(2π i z)`, the map
   `x ↦ e^(2π i x)` carries exactly the lattice `ℤ z + ℤ` into `q^ℤ`.
 * `UpperHalfPlane.intCast_mul_smul_add_intCast`: the lattice points of `γ z` in terms of those
   of `z`.
@@ -116,6 +119,22 @@ lemma intCast_mul_add_intCast_mem_lattice_periodPair (z : ℍ) (m n : ℤ) :
     (m : ℂ) * z + n ∈ z.periodPair.lattice :=
   mem_lattice.mpr ⟨m, n, by simp⟩
 
+/-- **The division values of `℘` depend only on the residue class.** For `b ∈ ℤ²`, the value
+`℘((b₀ z + b₁) / N; ℤ z + ℤ)` is the value at the least nonnegative residues of `b` modulo `N`:
+the two division points differ by a lattice vector. For `N = 0` both sides are `℘(0)`. -/
+theorem weierstrassP_periodPair_div_eq_val {N : ℕ} (b : Fin 2 → ℤ) (z : ℍ) :
+    ℘[z.periodPair] (((b 0 : ℂ) * z + b 1) / N) =
+      ℘[z.periodPair] (((b 0 : ZMod N).val * (z : ℂ) + (b 1 : ZMod N).val) / N) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  have : NeZero N := ⟨hN⟩
+  have h := z.periodPair.div_mem_lattice_of_intCast_eq_zero (N := N)
+    (m := b 0 - (b 0 : ZMod N).val) (n := b 1 - (b 1 : ZMod N).val) (by simp) (by simp)
+  rw [← z.periodPair.weierstrassP_sub_coe (((b 0 : ℂ) * z + b 1) / N) ⟨_, h⟩]
+  congr 1
+  push_cast [periodPair_ω₁, periodPair_ω₂]
+  ring
+
 /-- **The lattice `ℤ z + ℤ` and the powers of `q`**: with `q = e^(2π i z)` and `t = e^(2π i x)`,
 the unit `t` is an integer power of `q` exactly when `x ∈ ℤ z + ℤ`. -/
 theorem mem_zpowers_iff_mem_lattice_periodPair (z : ℍ) {x : ℂ} {q t : ℂˣ}
@@ -137,6 +156,26 @@ theorem mem_zpowers_iff_mem_lattice_periodPair (z : ℍ) {x : ℂ} {q t : ℂˣ}
       show 2 * π * Complex.I * (m * (z : ℂ) + n * 1) =
         m * (2 * π * Complex.I * z) + n * (2 * π * Complex.I) by ring, Complex.exp_add,
       Complex.exp_int_mul_two_pi_mul_I, mul_one]
+
+/-- `e^(2π i x)` is an integer power of `q = e^(2π i z)` exactly when `x ∈ ℤ z + ℤ`: the form of
+`UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair` for complex numbers. -/
+theorem exists_cexp_eq_zpow_iff_mem_lattice_periodPair (z : ℍ) (x : ℂ) :
+    (∃ k : ℤ, cexp (2 * π * I * x) = cexp (2 * π * I * z) ^ k) ↔ x ∈ z.periodPair.lattice := by
+  rw [← mem_zpowers_iff_mem_lattice_periodPair z (q := Units.mk0 _ (exp_ne_zero (2 * π * I * z)))
+    (t := Units.mk0 _ (exp_ne_zero (2 * π * I * x))) rfl rfl, Subgroup.mem_zpowers_iff]
+  exact exists_congr fun k ↦ ⟨fun h ↦ Units.ext (by simp [h]),
+    fun h ↦ by simpa using (congrArg Units.val h).symm⟩
+
+/-- Two logarithmic parameters for the same multiplicative shift give the same normalized
+period lattice. -/
+theorem lattice_periodPair_eq_of_exp_two_pi_I_eq {τ τ' : ℍ}
+    (h : cexp (2 * π * I * τ) = cexp (2 * π * I * τ')) :
+    τ.periodPair.lattice = τ'.periodPair.lattice := by
+  ext x
+  let q := Units.mk0 _ (exp_ne_zero (2 * π * I * τ))
+  let t := Units.mk0 _ (exp_ne_zero (2 * π * I * x))
+  exact (mem_zpowers_iff_mem_lattice_periodPair τ (q := q) (t := t) rfl rfl).symm.trans
+    (mem_zpowers_iff_mem_lattice_periodPair τ' (q := q) (t := t) h rfl)
 
 /-- Every class of `ℂˣ / q^ℤ` is represented by an exponential `e^(2π i x)`. -/
 private lemma surjective_mk_comp_expTwoPiIMulHom (q : ℂˣ) :
@@ -490,6 +529,12 @@ lemma im_ω₁_div_ω₂_ne_zero : (L.ω₁ / L.ω₂).im ≠ 0 := by
     rw [one_smul, Complex.real_smul, Complex.ofReal_neg, hr, neg_mul,
       div_mul_cancel₀ _ L.ω₂_ne_zero, add_neg_cancel])
   exact one_ne_zero hs
+
+/-- The ratio of the two periods, taken the other way round, is not real. -/
+lemma im_ω₂_div_ω₁_ne_zero : (L.ω₂ / L.ω₁).im ≠ 0 := by
+  rw [← inv_div, Complex.inv_im, neg_div, neg_ne_zero]
+  exact div_ne_zero L.im_ω₁_div_ω₂_ne_zero
+    (Complex.normSq_pos.mpr (div_ne_zero L.ω₁_ne_zero L.ω₂_ne_zero)).ne'
 
 /-- **Every lattice is homothetic to `ℤ τ + ℤ`** for some `τ` in the upper half-plane: take
 `τ = ω₁ / ω₂` or `τ = ω₂ / ω₁`, whichever has positive imaginary part. -/

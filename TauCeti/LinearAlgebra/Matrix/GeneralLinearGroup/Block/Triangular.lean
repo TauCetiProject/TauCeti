@@ -11,6 +11,9 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.LDU
+public import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+public import TauCeti.Algebra.Module.Submodule.Pointwise
+public import TauCeti.Data.Set.BoolIndicator
 
 /-!
 # Block triangular, unitriangular, Levi, and parahoric subgroups of `GL n R`
@@ -34,6 +37,8 @@ standard subgroups of `GL n R` cut out by entry conditions.
 
 ## Main results
 
+* `TauCeti.comap_generalLinearGroupMap_unitriangularSubgroup`: along an injective ring
+  homomorphism, a matrix is block upper unitriangular exactly when its image is.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
 * `TauCeti.conj_mem_unitriangularSubgroup`: block upper triangular matrices normalize the block
@@ -54,6 +59,11 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
   Levi and parahoric subgroups are all of `GL n R`.
+* `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`: `g ∈ GL n R` maps the vectors with coordinates
+  in `I` on `s` into those with coordinates in `I` on `t` exactly when `g_{ab} ∈ I` for `a ∈ t`,
+  `b ∉ s` (the case of `Matrix.map_mulVecLin_pi_le_pi_iff` for a square invertible matrix).
+* `TauCeti.parahoricSubgroup_eq_stabilizer_pi`: the parahoric subgroup modulo `I` of the labelling
+  `i ↦ decide (i ∉ s)` is the stabilizer of the vectors whose coordinates in `s` lie in `I`.
 
 ## References
 
@@ -129,6 +139,18 @@ theorem unitriangularSubgroup_le_blockTriangularGroup :
     unitriangularSubgroup lev R ≤ blockTriangularGroup R lev :=
   fun _ h ↦ mem_blockTriangularGroup_iff.2 h.blockTriangular
 
+/-- Along an injective ring homomorphism `f`, an invertible matrix is block upper unitriangular
+exactly when its image under `f` is: the preimage of the block upper unitriangular subgroup is the
+block upper unitriangular subgroup. -/
+theorem comap_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing S] {f : R →+* S}
+    (hf : Function.Injective f) :
+    (unitriangularSubgroup lev S).comap (GeneralLinearGroup.map f) =
+      unitriangularSubgroup lev R := by
+  ext g
+  simp only [Subgroup.mem_comap, mem_unitriangularSubgroup, blockUnitriangular_iff,
+    GeneralLinearGroup.map_apply, BlockTriangular, Matrix.map_apply,
+    ← Matrix.map_one f (map_zero f) (map_one f), map_eq_zero_iff f hf, hf.eq_iff]
+
 variable {lev}
 
 /-- If `d` is block upper triangular and `u` is block upper unitriangular for `lev`, then
@@ -169,6 +191,13 @@ def leviSubgroup (R : Type*) [CommRing R] : Subgroup (GL n R) :=
 
 @[simp] theorem mem_leviSubgroup {g : GL n R} :
     g ∈ leviSubgroup τ R ↔ ∀ i j : n, τ i ≠ τ j → (g : Matrix n n R) i j = 0 := .rfl
+
+variable {τ} in
+/-- The Levi subgroup is closed under transposition. -/
+theorem transpose_mem_leviSubgroup {g : GL n R} (hg : g ∈ leviSubgroup τ R) :
+    (Matrix.GeneralLinearGroup.transposeMulEquiv n g).unop ∈ leviSubgroup τ R :=
+  (mem_leviSubgroup τ).mpr fun i j hij ↦ by
+    simpa using (mem_leviSubgroup τ).mp hg j i (Ne.symm hij)
 
 /-- The preimage modulo an ideal `I` of the block lower triangular subgroup for a labelling `τ`:
 the invertible matrices whose entry `(i, j)` lies in `I` whenever `τ i < τ j`. For the ring of
@@ -234,7 +263,7 @@ theorem blockTriangularGroup_inf_leviSubgroup_le {β γ : Type*} [LinearOrder β
 
 /-- Every invertible diagonal matrix lies in `leviSubgroup τ R`. -/
 theorem diagGL_mem_leviSubgroup (t : n → Rˣ) :
-    diagGL t ∈ leviSubgroup τ R :=
+    GeneralLinearGroup.diagonal t ∈ leviSubgroup τ R :=
   (mem_leviSubgroup τ).mpr fun _ _ hij ↦ by simp [ne_of_apply_ne τ hij]
 
 /-- For a constant labelling, the Levi subgroup is all of `GL n R`. -/
@@ -250,5 +279,69 @@ theorem parahoricSubgroup_const [LinearOrder α] (c : α) (I : Ideal R) :
   eq_top_iff.mpr fun _ _ ↦ (mem_parahoricSubgroup _ I).2 fun _ _ h ↦ (lt_irrefl c h).elim
 
 end Parahoric
+
+end TauCeti
+
+/-! ### Two-block parahoric subgroups as stabilizers
+
+For a set `s` of indices and an ideal `I`, write `L_s(I) = Submodule.pi s (fun _ ↦ I)` for the
+module of vectors in `Rⁿ` whose coordinates in `s` lie in `I`. The parahoric subgroup modulo `I`
+of the labelling that is `false` on `s` and `true` off `s` is the stabilizer of `L_s(I)`; for
+`s = {b | b < r}` and the maximal ideal `𝔪` of `W` this is the description of `P_{τ_r}(W)`
+(`TauCeti.GeneralLinear.parahoricSubgroup_twoBlockLabel_eq_stabilizer`) as the stabilizer of
+`{v ∈ Wᵏ : v_b ∈ 𝔪 for b < r}` in the docstring of `New.ParahoricCosets` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). An earlier
+Tau Ceti proof over a discrete valuation ring, by reduction to the residue field, is
+`mem_stabilizer_standardResidueSubspace_iff` in Tau Ceti PR #51046 by sqrt-of-2; the proof here
+is direct, for any commutative ring and ideal. -/
+
+namespace Matrix
+
+variable {R n : Type*} [CommSemiring R] [Fintype n]
+
+namespace GeneralLinearGroup
+
+open scoped Pointwise
+
+variable [DecidableEq n]
+
+/-- `g • L_s(I) ≤ L_t(I)` exactly when `g_{ab} ∈ I` for `a ∈ t` and `b ∉ s`, where `L_s(I)` is the
+module of vectors whose coordinates in `s` lie in `I`. -/
+theorem smul_pi_le_pi_iff (g : GL n R) {s t : Set n} {I : Ideal R} :
+    g • Submodule.pi s (fun _ ↦ (I : Submodule R R)) ≤
+        Submodule.pi t (fun _ ↦ (I : Submodule R R)) ↔
+      ∀ a ∈ t, ∀ b ∉ s, (g : Matrix n n R) a b ∈ I := by
+  rw [← map_mulVecLin_pi_le_pi_iff]
+  -- `g • N` is the image of `N` under `v ↦ g *ᵥ v`.
+  convert Iff.rfl using 2
+  ext x
+  simp [Submodule.mem_smul_pointwise_iff_exists, Units.smul_def, Matrix.smul_eq_mulVec]
+
+end GeneralLinearGroup
+
+end Matrix
+
+namespace TauCeti
+
+open scoped Pointwise
+
+variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+
+/-- The parahoric subgroup modulo `I` of the labelling that is `false` on `s` and `true` off `s`
+is the stabilizer of the module of vectors whose coordinates in `s` lie in `I`. -/
+theorem parahoricSubgroup_eq_stabilizer_pi {s : Set n} [DecidablePred (· ∈ s)] {I : Ideal R} :
+    parahoricSubgroup (fun i ↦ decide (i ∉ s)) I =
+      MulAction.stabilizer (GL n R) (Submodule.pi s fun _ ↦ (I : Submodule R R)) := by
+  have key (g : GL n R) : g ∈ parahoricSubgroup (fun i ↦ decide (i ∉ s)) I ↔
+      g • Submodule.pi s (fun _ ↦ (I : Submodule R R)) ≤
+        Submodule.pi s (fun _ ↦ (I : Submodule R R)) := by
+    rw [mem_parahoricSubgroup, Matrix.GeneralLinearGroup.smul_pi_le_pi_iff]
+    exact ⟨fun h a ha b hb ↦ h a b (decide_notMem_lt_decide_notMem_iff.mpr ⟨ha, hb⟩),
+      fun h a b hab ↦ h a (decide_notMem_lt_decide_notMem_iff.mp hab).1 b
+        (decide_notMem_lt_decide_notMem_iff.mp hab).2⟩
+  ext g
+  refine (key g).trans ⟨fun h ↦ Submodule.mem_stabilizer_iff_smul_le.mpr
+    ⟨h, (key g⁻¹).mp (inv_mem ((key g).mpr h))⟩,
+    fun h ↦ (Submodule.mem_stabilizer_iff_smul_le.mp h).1⟩
 
 end TauCeti

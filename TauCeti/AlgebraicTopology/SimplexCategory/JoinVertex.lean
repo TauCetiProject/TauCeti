@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.SimplexCategory.Basic
 public import TauCeti.AlgebraicTopology.SimplexCategory.OrdinalSum
-public import Mathlib.AlgebraicTopology.SimplexCategory.Rev
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
 
 /-!
@@ -34,6 +34,22 @@ simplicial object containing right mapping spaces and slices of simplicial sets.
 * `SimplexCategory.joinVertexInl`, `SimplexCategory.joinVertexInr`: the inclusion of `m` and of
   the final vertex into `m ⋆ ⦋0⦌`.
 * `SimplexCategory.vertexJoin`: the endofunctor `⦋n⦌ ↦ ⦋0⦌ ⋆ ⦋n⦌ = ⦋n + 1⦌` of `SimplexCategory`.
+* `SimplexCategory.joinVertexCollapse e`: for a simplex `e : ⦋n⦌ ⟶ ⦋1⦌` of `Δ[1]`, the self-map
+  of `⦋n⦌ ⋆ ⦋0⦌` fixing the final vertex and the vertices `i` with `e i = 0`, and sending the
+  other vertices to the final vertex.
+* `SimplexCategory.vertexJoinCollapse e`: its reversal, the self-map of `⦋0⦌ ⋆ ⦋n⦌` fixing the
+  initial vertex and the vertices `i` with `e i = 1`, and sending the other vertices to the
+  initial vertex.
+
+## Main results
+
+* `SimplexCategory.hom_ext_castSucc_last`, `SimplexCategory.hom_ext_zero_succ`: a map out of
+  `⦋m.len + 1⦌` is determined by its values on the vertices of `m` and on the final, respectively
+  initial, vertex.
+* `SimplexCategory.joinVertexCollapse_comp_joinVertex_map`,
+  `SimplexCategory.vertexJoinCollapse_comp_vertexJoin_map`: the collapses are natural in the
+  simplex `e`; at the constant simplices they are the identity or factor through the joined
+  vertex (`SimplexCategory.joinVertexCollapse_const_zero` and its siblings).
 
 ## References
 
@@ -245,38 +261,6 @@ theorem vertexJoin_map_σ {n : ℕ} (i : Fin (n + 1)) :
   cases j using Fin.cases with
   | zero => exact (vertexJoin_map_zero (σ i)).trans (Fin.predAbove_right_zero (i := i.succ)).symm
   | succ j => exact (vertexJoin_map_succ (σ i) j).trans (Fin.succ_predAbove_succ i j).symm
-
-/-- Reversal takes a constant ordinal map to the constant map at the reversed vertex. -/
-lemma rev_map_const (m n : SimplexCategory) (i : Fin (n.len + 1)) :
-    rev.map (const m n i) = const m n i.rev := by
-  -- Both sides evaluate to the same constant vertex function.
-  ext j : 3
-  rfl
-
-/-- The retraction `i ↦ min i j` of a finite ordinal onto its initial segment through `j`. -/
-def minRetraction {m : SimplexCategory} (j : Fin (m.len + 1)) : m ⟶ m :=
-  Hom.mk ⟨fun i ↦ min i j, fun _ _ h ↦ min_le_min_right j h⟩
-
-/-- The vertex map of the initial-segment retraction is minimum with its endpoint. -/
-@[simp]
-lemma minRetraction_apply {m : SimplexCategory} (j i : Fin (m.len + 1)) :
-    (minRetraction j).toOrderHom i = min i j :=
-  (rfl)
-
-/-- The retraction `i ↦ max i j` of a finite ordinal onto its final segment starting at `j`. -/
-def maxRetraction {m : SimplexCategory} (j : Fin (m.len + 1)) : m ⟶ m :=
-  rev.map (minRetraction j.rev)
-
-/-- The final-segment retraction is obtained by reversing the initial-segment retraction. -/
-lemma maxRetraction_def {m : SimplexCategory} (j : Fin (m.len + 1)) :
-    maxRetraction j = rev.map (minRetraction j.rev) :=
-  (rfl)
-
-/-- The vertex map of the final-segment retraction is maximum with its endpoint. -/
-@[simp]
-lemma maxRetraction_apply {m : SimplexCategory} (j i : Fin (m.len + 1)) :
-    (maxRetraction j).toOrderHom i = max i j := by
-  simp only [maxRetraction, rev_map_apply, minRetraction_apply, Fin.rev_anti.map_min, Fin.rev_rev]
 
 /-- The monotone self-map of `Fin (n + 2)` attached to a simplex `e : ⦋n⦌ ⟶ ⦋1⦌` of `Δ[1]`: it
 fixes the `i < n + 1` with `e i = 0` and sends the other elements to the last one. -/

@@ -47,6 +47,12 @@ path-connected fibre:
 * a class has time period `0` exactly when it comes from the fibre
   (`TauCeti.SmoothMappingTorus.intTimePeriodHom_eq_zero_iff_mem_range`), because the kernel of the
   Wang connecting morphism is the image of the fibre and the augmentation `H₀(M) → ℤ` is injective;
+* so `N` is injective exactly when `1 - φ_*` maps onto `H₁(M; ℤ)`, the image of the fibre being
+  that of the coinvariants of the monodromy
+  (`TauCeti.SmoothMappingTorus.intTimePeriodHom_injective_iff_range_eq_top`); when `H₁(M; ℤ)` is
+  free of finite rank, this means `det (1 - φ_*) = ±1`
+  (`TauCeti.SmoothMappingTorus.intTimePeriodHom_injective_iff_isUnit_det`), and then `N` is an
+  isomorphism `H₁(Y_φ; ℤ) ≅ ℤ`;
 * if moreover `H₁(M; ℤ)` is free of finite rank and `det (1 - φ_*) ≠ 0` on it, so that
   `b₁(Y_φ) = 1`, the kernel of `N` is exactly the torsion of `H₁(Y_φ; ℤ)`
   (`TauCeti.SmoothMappingTorus.intTimePeriodHom_eq_zero_iff`), by the computation of the kernel of
@@ -94,6 +100,10 @@ the one of `TauCeti.AlgebraicTopology.Singular.MappingTorus.CircleProduct`, read
   period is onto `ℤ`.
 * `TauCeti.SmoothMappingTorus.intTimePeriodHom_eq_zero_iff_mem_range`: for a path-connected fibre,
   a class has time period zero exactly when it comes from the fibre.
+* `TauCeti.SmoothMappingTorus.intTimePeriodHom_injective_iff_range_eq_top`,
+  `TauCeti.SmoothMappingTorus.intTimePeriodHom_injective_iff_isUnit_det`: for a path-connected
+  fibre, the time period is injective exactly when `1 - φ_*` is onto, which for `H₁(M; ℤ)` free of
+  finite rank means `det (1 - φ_*) = ±1`.
 * `TauCeti.SmoothMappingTorus.intTimePeriodHom_eq_zero_iff`: when `b₁(Y_φ) = 1`, a class has time
   period zero exactly when it has finite order.
 * `TauCeti.SmoothMappingTorus.singularCohomologyMap_proj_angularClass`: `[dt] = proj^* θ`.
@@ -387,6 +397,39 @@ theorem intTimePeriodHom_fiberCoinvariantsMap
     intTimePeriodHom φ (fiberCoinvariantsMap φ ℤ 1 c) = 0 := by
   induction c using Submodule.Quotient.induction_on with
   | H z => rw [fiberCoinvariantsMap_mk, intTimePeriodHom_singularHomologyMap_fiberInclusion]
+
+/-- **The time period is injective exactly when the monodromy has no coinvariants.** For a
+path-connected fibre, `N : H₁(Y_φ; ℤ) → ℤ` is injective if and only if `1 - φ_*` maps onto
+`H₁(M; ℤ)`: the kernel of `N` is the image of the fibre, which is the image of the coinvariants
+`H₁(M; ℤ) ⧸ (1 - φ_*)` under an injective map. -/
+theorem intTimePeriodHom_injective_iff_range_eq_top [PathConnectedSpace M] :
+    Function.Injective (intTimePeriodHom φ) ↔
+      LinearMap.range (LinearMap.id - ContinuousMap.singularHomologyMap ℤ 1 ⟨φ, φ.continuous⟩) =
+        ⊤ := by
+  rw [LinearMap.range_eq_top]
+  constructor
+  · -- A coinvariant class maps to a class of time period zero, hence to zero.
+    refine fun hinj z ↦ LinearMap.mem_range.1 <| (Submodule.Quotient.mk_eq_zero _).1 <|
+      fiberCoinvariantsMap_injective φ ℤ 1 <| hinj ?_
+    rw [intTimePeriodHom_fiberCoinvariantsMap, map_zero, map_zero]
+  · -- A class of time period zero comes from the fibre, so from the zero coinvariant class.
+    refine fun hsurj ↦ (injective_iff_map_eq_zero _).2 fun c hc ↦ ?_
+    obtain ⟨z, rfl⟩ := (intTimePeriodHom_eq_zero_iff_mem_range φ c).1 hc
+    rw [← fiberCoinvariantsMap_mk,
+      (Submodule.Quotient.mk_eq_zero _).2 (LinearMap.mem_range.2 (hsurj z)), map_zero]
+
+/-- **The time period is injective exactly when `det (1 - φ_*) = ±1`.** For a path-connected fibre
+with `H₁(M; ℤ)` free of finite rank, `N : H₁(Y_φ; ℤ) → ℤ` is injective, so an isomorphism onto `ℤ`
+(`TauCeti.SmoothMappingTorus.intTimePeriodHom_surjective`), if and only if `det (1 - φ_*)` is a unit
+of `ℤ`. This is the case `b₁(Y_φ) = 1` with `H₁(Y_φ; ℤ)` torsion-free. -/
+theorem intTimePeriodHom_injective_iff_isUnit_det [PathConnectedSpace M]
+    [Module.Free ℤ (((singularChains ℤ).obj (TopCat.of M)).homology 1)]
+    [Module.Finite ℤ (((singularChains ℤ).obj (TopCat.of M)).homology 1)] :
+    Function.Injective (intTimePeriodHom φ) ↔
+      IsUnit (LinearMap.id - ContinuousMap.singularHomologyMap ℤ 1 ⟨φ, φ.continuous⟩).det := by
+  rw [intTimePeriodHom_injective_iff_range_eq_top, LinearMap.range_eq_top,
+    ← LinearMap.isUnit_iff_isUnit_det, Module.End.isUnit_iff]
+  exact ⟨OrzechProperty.bijective_of_surjective_endomorphism _, Function.Bijective.surjective⟩
 
 variable [PathConnectedSpace M]
   [Module.Free ℤ (((singularChains ℤ).obj (TopCat.of M)).homology 1)]

@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.UnitCompatibility
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Away
 
-import Mathlib.FieldTheory.AlgebraicClosure
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.PrincipalFinite
 
 /-!
@@ -316,14 +315,9 @@ theorem IsAlgebraic.isAlgebraic_idealCharacter {χ : HeckeCharacter K} (hχ : χ
         fun w _ ↦ isTotallyPositive_iff.mp hpos w.val w.property)
     rw [← hI, map_pow] at h
     simpa only [Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val] using h
-  -- The embedding monomial lies in the algebraic closure of the rationals.
-  have hmono : (n.embeddingCharacter x : ℂ) ∈ algebraicClosure ℚ ℂ := by
-    rw [AlgebraicInfinityType.coe_embeddingCharacter_apply]
-    refine prod_mem fun σ _ ↦ zpow_mem ?_ _
-    exact mem_algebraicClosure_iff.mpr
-      ((_root_.IsAlgebraic.algHom σ.toRatAlgHom) ((NumberField.isAlgebraic K).isAlgebraic (x : K)))
-  have halg : _root_.IsAlgebraic ℚ ((n.embeddingCharacter x : ℂ)⁻¹) :=
-    mem_algebraicClosure_iff.mp (inv_mem hmono)
+  have halg : _root_.IsAlgebraic ℚ ((n.embeddingCharacter x : ℂ)⁻¹) := by
+    simpa only [map_inv, Units.val_inv_eq_inv_val] using
+      n.isAlgebraic_embeddingCharacter_apply x⁻¹
   exact _root_.IsAlgebraic.of_pow hN (hpower.symm ▸ halg)
 
 end HeckeCharacter

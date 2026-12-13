@@ -118,6 +118,7 @@ star-convex about every negative real, hence connected.
   `TauCeti.forall_natCast_add_mem_slitPlane_iff`,
   `TauCeti.ofReal_add_mem_slitPlane_of_mem_union`, `TauCeti.ofReal_add_ofReal_div_mem_slitPlane`
 * `TauCeti.ofReal_mem_slitPlane_union_zero`, `TauCeti.mem_slitPlane_union_zero_iff`
+* `TauCeti.mem_slitPlane_of_re_nonneg_of_ne_zero`
 * `TauCeti.ne_neg_natCast_of_mem_slitPlane`, `TauCeti.natCast_add_ne_zero_of_mem_slitPlane`
 * `TauCeti.exists_pos_forall_mem_ball_mul_one_add_le_norm_add`,
   `TauCeti.exists_pos_forall_mem_mul_one_add_le_norm_add_of_isCompact`
@@ -404,6 +405,11 @@ theorem mem_slitPlane_union_zero_iff {z : ℂ} :
     Set.mem_singleton_iff, lt_iff_le_and_ne]
   tauto
 
+/-- Every nonzero point in the closed right half-plane lies in the slit plane. -/
+theorem mem_slitPlane_of_re_nonneg_of_ne_zero {z : ℂ} (hz : 0 ≤ z.re) (hz₀ : z ≠ 0) :
+    z ∈ slitPlane :=
+  (mem_slitPlane_union_zero_iff.mpr (Or.inl hz)).resolve_right (mt Set.mem_singleton_iff.mp hz₀)
+
 /-- A point of the slit plane is never a nonpositive integer. -/
 theorem ne_neg_natCast_of_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) (n : ℕ) :
     z ≠ -(n : ℂ) := by
@@ -654,6 +660,18 @@ theorem starConvex_zero_setOf_one_sub_mem_slitPlane :
 theorem isPreconnected_setOf_one_sub_mem_slitPlane :
     IsPreconnected {z : ℂ | 1 - z ∈ slitPlane} :=
   (starConvex_zero_setOf_one_sub_mem_slitPlane.isPathConnected (by simp)).isConnected.isPreconnected
+
+/-- The slit disk `slitPlane ∩ Metric.ball 0 r` is preconnected: it is star-convex about `r / 2`. -/
+theorem isPreconnected_slitPlane_inter_ball (r : ℝ) :
+    IsPreconnected (slitPlane ∩ Metric.ball (0 : ℂ) r) := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [Metric.ball_eq_empty.mpr hr, Set.inter_empty]
+    exact isPreconnected_empty
+  have hx : ((r / 2 : ℝ) : ℂ) ∈ slitPlane ∩ Metric.ball 0 r :=
+    ⟨ofReal_mem_slitPlane.mpr (by positivity), by
+      rw [mem_ball_zero_iff, norm_real, Real.norm_of_nonneg (by positivity)]; linarith⟩
+  exact (((starConvex_ofReal_slitPlane (by positivity)).inter
+    ((convex_ball 0 r).starConvex hx.2)).isPathConnected hx).isConnected.isPreconnected
 
 /-- Identity theorem on the principal cut plane: two functions analytic on
 `{w : ℂ | 1 - w ∈ slitPlane}` that agree on the open unit disc agree on the whole cut plane. -/

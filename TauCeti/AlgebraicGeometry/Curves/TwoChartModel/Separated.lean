@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Basic
 public import TauCeti.AlgebraicGeometry.Gluing.Separated
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.IsPushout
 
 /-!
 # The two-chart model of a function field is separated
@@ -19,7 +20,7 @@ separated scheme.
 
 The two charts meet exactly in `Spec 𝒪_{x, x⁻¹}`
 (`TauCeti.AlgebraicGeometry.twoChartModel.isPullback`), so by the gluing criterion
-`AlgebraicGeometry.IsSeparated.pushout_desc_iff` it suffices that `Spec 𝒪_{x, x⁻¹}` is a closed
+`AlgebraicGeometry.IsSeparated.pushout_desc_specMap` it suffices that `Spec 𝒪_{x, x⁻¹}` is a closed
 subscheme of `Spec (𝒪_x ⊗_k 𝒪_{x⁻¹})`, that is, that `𝒪_x ⊗_k 𝒪_{x⁻¹} → 𝒪_{x, x⁻¹}` is
 surjective. It is: `𝒪_{x, x⁻¹}` is the localization of `𝒪_x` away from `x`
 (`TauCeti.exists_pow_mul_mem_holomorphyRing`), so every `z ∈ 𝒪_{x, x⁻¹}` is `(xⁿ z) · (x⁻¹)ⁿ` with
@@ -67,39 +68,6 @@ private theorem lift_surjective :
   refine ⟨.tmul k ⟨_, hn⟩ (⟨x⁻¹, mem_holomorphyRing_iff.mpr fun _ hP ↦ hP⟩ ^ n), Subtype.ext ?_⟩
   simp [mul_right_comm _ (z : F), mul_inv_cancel₀ (pow_ne_zero n hx)]
 
-include hF hx in
-/-- The overlap of the two charts is a closed subscheme of their product over `k`. -/
-private theorem isClosedImmersion_lift
-    (h : Spec.map (CommRingCat.ofHom (finiteChartRestriction (k := k) x).toRingHom) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap k
-          (holomorphyRing {P : Place k F | x ∈ P.integers}))) =
-      Spec.map (CommRingCat.ofHom (infinityChartRestriction (k := k) x).toRingHom) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap k
-          (holomorphyRing {P : Place k F | x⁻¹ ∈ P.integers})))) :
-    IsClosedImmersion (pullback.lift _ _ h) := by
-  -- Through `Spec 𝒪_x ×_k Spec 𝒪_{x⁻¹} ≅ Spec (𝒪_x ⊗_k 𝒪_{x⁻¹})`, the overlap map is
-  -- `Spec` of the multiplication `𝒪_x ⊗_k 𝒪_{x⁻¹} → 𝒪_{x, x⁻¹}`.
-  have e : pullback.lift _ _ h =
-      Spec.map (CommRingCat.ofHom (Algebra.TensorProduct.lift (finiteChartRestriction (k := k) x)
-        (infinityChartRestriction (k := k) x) fun _ _ ↦ .all _ _).toRingHom) ≫
-        (pullbackSpecIso k _ _).inv := by
-    apply pullback.hom_ext
-    · simp only [AlgHom.toRingHom_eq_coe, Category.assoc, limit.lift_π, PullbackCone.mk_pt,
-        PullbackCone.mk_π_app, pullbackSpecIso_inv_fst, ← Spec.map_comp]
-      congr 1
-      ext
-      simp
-    · simp only [AlgHom.toRingHom_eq_coe, Category.assoc, limit.lift_π, PullbackCone.mk_pt,
-        PullbackCone.mk_π_app, pullbackSpecIso_inv_snd, ← Spec.map_comp]
-      congr 1
-      ext
-      simp
-  rw [e]
-  have := IsClosedImmersion.spec_of_surjective
-    (CommRingCat.ofHom (Algebra.TensorProduct.lift (finiteChartRestriction (k := k) x)
-      (infinityChartRestriction (k := k) x) fun _ _ ↦ .all _ _).toRingHom) (lift_surjective hF hx)
-  infer_instance
-
 /-- **The two-chart model of a function field is separated.** By Mathlib's instances, every
 morphism out of it, in particular its structure morphism to `Spec k`, is then separated. -/
 instance : (twoChartModel hF hx).IsSeparated := by
@@ -115,14 +83,9 @@ instance : (twoChartModel hF hx).IsSeparated := by
       AlgHom.comp_algebraMap]
   -- Work through the canonical pushout isomorphism, without unfolding the model's definition.
   have he : (twoChartModel hF hx ↘ Spec (.of k)) =
-      (isPushout hF hx).isoPushout.hom ≫ pushout.desc f g h := by
-    apply (isPushout hF hx).hom_ext
-    · rw [← Category.assoc, IsPushout.inl_isoPushout_hom, pushout.inl_desc]
-      exact ιFinite_over hF hx
-    · rw [← Category.assoc, IsPushout.inr_isoPushout_hom, pushout.inr_desc]
-      exact ιInfinity_over hF hx
-  have : IsSeparated (pushout.desc f g h) :=
-    (IsSeparated.pushout_desc_iff _ _ f g h).mpr (isClosedImmersion_lift hF hx h)
+      (isPushout hF hx).isoPushout.hom ≫ pushout.desc f g h :=
+    (isPushout hF hx).eq_isoPushout_hom_comp_desc (ιFinite_over hF hx) (ιInfinity_over hF hx) h
+  have := IsSeparated.pushout_desc_specMap _ _ (lift_surjective hF hx) h
   have : IsSeparated (twoChartModel hF hx ↘ Spec (.of k)) := by
     rw [he]
     infer_instance
