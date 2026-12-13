@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Convex.Intrinsic
 public import Mathlib.Analysis.Convex.SimplicialComplex.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
+import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Analysis.Convex.Intrinsic
 import TauCeti.Analysis.Convex.OpenSimplex
+import TauCeti.Topology.Frontier
 
 /-!
 # The open simplex carrying a point of a geometric simplicial complex
@@ -21,6 +23,10 @@ simplex of exactly one face of `K`, classically called its *carrier*
 simplex lies in the open simplex of one of the faces of that simplex
 (`Geometry.SimplicialComplex.exists_mem_faces_subset_mem_intrinsicInterior`), and two faces whose
 open simplices meet are equal (`Geometry.SimplicialComplex.eq_of_mem_intrinsicInterior`).
+
+Consequently, if every frontier point of a set `B` is a vertex of `K`, then every open simplex of
+`K` lies in `B` or in its complement
+(`Geometry.SimplicialComplex.intrinsicInterior_subset_or_subset_compl_of_frontier_subset_vertices`).
 
 This is the cell structure through which two complexes with a common underlying space are compared
 in `TauCeti.Analysis.Convex.SimplicialComplex.CommonSubdivision.Basic`.
@@ -35,6 +41,8 @@ in `TauCeti.Analysis.Convex.SimplicialComplex.CommonSubdivision.Basic`.
   simplices.
 * `Geometry.SimplicialComplex.existsUnique_mem_intrinsicInterior`: every point of `|K|` lies in
   the open simplex of exactly one face.
+* `Geometry.SimplicialComplex.intrinsicInterior_subset_or_subset_compl_of_frontier_subset_vertices`:
+  a complex whose vertices include the frontier of a set `B` is compatible with `B`.
 
 ## References
 
@@ -88,25 +96,27 @@ theorem intrinsicFrontier_convexHull_subset_iUnion (hs : s ∈ K.faces) :
   exact mem_iUnion₂.2 ⟨t, ht, mem_iUnion.2 ⟨⟨fun h => hx.2 (h ▸ hxt),
     convexHull_mono (Finset.coe_subset.2 hts)⟩, intrinsicInterior_subset hxt⟩⟩
 
+/-- If a point of the relative interior of a face belongs to another closed face, then the
+first face's vertices are contained in the second face's vertices. -/
+theorem subset_of_mem_intrinsicInterior_of_mem_convexHull (hs : s ∈ K.faces) (ht : t ∈ K.faces)
+    (hxs : x ∈ intrinsicInterior ℝ (convexHull ℝ (s : Set E)))
+    (hxt : x ∈ convexHull ℝ (t : Set E)) : s ⊆ t := by
+  have hst := K.inter_subset_convexHull hs ht ⟨intrinsicInterior_subset hxs, hxt⟩
+  rw [← Finset.setOfPred_mem, ← Subtype.range_coe_subtype] at hxs
+  have h := (K.indep hs).eq_univ_of_mem_intrinsicInterior_convexHull hxs
+    (s := {y | (y : E) ∈ t}) (by convert hst using 2; ext; simp [and_comm])
+  intro y hy
+  have hy' : (⟨y, hy⟩ : s) ∈ {y : s | (y : E) ∈ t} := h ▸ mem_univ _
+  simpa using hy'
+
 /-- **The open simplices of a complex are disjoint.** A point lies in the intrinsic interior of
 at most one simplex of a geometric simplicial complex. -/
 theorem eq_of_mem_intrinsicInterior (hs : s ∈ K.faces) (ht : t ∈ K.faces)
     (hxs : x ∈ intrinsicInterior ℝ (convexHull ℝ (s : Set E)))
-    (hxt : x ∈ intrinsicInterior ℝ (convexHull ℝ (t : Set E))) : s = t := by
-  -- A point of the open simplex of `s` lying in the simplex of `t` forces `s ⊆ t`.
-  have key : ∀ {s t : Finset E}, s ∈ K.faces → t ∈ K.faces →
-      x ∈ intrinsicInterior ℝ (convexHull ℝ (s : Set E)) →
-      x ∈ intrinsicInterior ℝ (convexHull ℝ (t : Set E)) → s ⊆ t := by
-    intro s t hs ht hxs hxt
-    have hst := K.inter_subset_convexHull hs ht
-      ⟨intrinsicInterior_subset hxs, intrinsicInterior_subset hxt⟩
-    rw [← Finset.setOfPred_mem, ← Subtype.range_coe_subtype] at hxs
-    have h := (K.indep hs).eq_univ_of_mem_intrinsicInterior_convexHull hxs
-      (s := {y | (y : E) ∈ t}) (by convert hst using 2; ext; simp [and_comm])
-    intro y hy
-    have hy' : (⟨y, hy⟩ : s) ∈ {y : s | (y : E) ∈ t} := h ▸ mem_univ _
-    simpa using hy'
-  exact (key hs ht hxs hxt).antisymm (key ht hs hxt hxs)
+    (hxt : x ∈ intrinsicInterior ℝ (convexHull ℝ (t : Set E))) : s = t :=
+  (subset_of_mem_intrinsicInterior_of_mem_convexHull hs ht hxs
+    (intrinsicInterior_subset hxt)).antisymm
+    (subset_of_mem_intrinsicInterior_of_mem_convexHull ht hs hxt (intrinsicInterior_subset hxs))
 
 /-- Distinct faces of a geometric simplicial complex have disjoint open simplices. -/
 theorem pairwise_disjoint_intrinsicInterior (K : SimplicialComplex ℝ E) :
@@ -132,5 +142,23 @@ theorem existsUnique_mem_intrinsicInterior (hx : x ∈ K.space) :
   obtain ⟨s, hs, hxs⟩ := mem_space_iff.1 hx
   obtain ⟨t, ht, -, hxt⟩ := exists_mem_faces_subset_mem_intrinsicInterior hs hxs
   exact ⟨t, ⟨ht, hxt⟩, fun u ⟨hu, hxu⟩ => eq_of_mem_intrinsicInterior hu ht hxu hxt⟩
+
+/-- **Compatibility from vertices.** If every frontier point of a set `B` is a vertex of a
+geometric simplicial complex `K`, then every open simplex of `K` lies in `B` or in its complement.
+An open simplex through a vertex is that vertex, and every other open simplex is a connected set
+missing the frontier of `B`. -/
+theorem intrinsicInterior_subset_or_subset_compl_of_frontier_subset_vertices {B : Set E}
+    (hB : frontier B ⊆ K.vertices) (hs : s ∈ K.faces) :
+    intrinsicInterior ℝ (convexHull ℝ (s : Set E)) ⊆ B ∨
+      intrinsicInterior ℝ (convexHull ℝ (s : Set E)) ⊆ Bᶜ := by
+  by_cases h : Disjoint (intrinsicInterior ℝ (convexHull ℝ (s : Set E))) (frontier B)
+  · exact ((convex_convexHull ℝ _).intrinsicInterior.isPreconnected
+      |>.subset_interior_or_subset_compl_closure h).imp (·.trans interior_subset)
+        (·.trans (compl_subset_compl.2 subset_closure))
+  · obtain ⟨x, hxs, hxB⟩ := not_disjoint_iff.1 h
+    obtain rfl : s = {x} := eq_of_mem_intrinsicInterior hs (hB hxB) hxs (by simp)
+    by_cases hx : x ∈ B
+    · exact .inl (by simpa using hx)
+    · exact .inr (by simpa using hx)
 
 end Geometry.SimplicialComplex

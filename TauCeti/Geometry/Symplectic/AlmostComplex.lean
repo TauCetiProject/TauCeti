@@ -58,6 +58,8 @@ on tangent fibers rather than restating the linear algebra.
 * `TauCeti.AlmostComplexStructure.restrict`: the restriction of `J` to a `J`-invariant subspace.
 * `TauCeti.AlmostComplexStructure.restrictEigenspace`: the restriction of `J` to an eigenspace of an
   endomorphism commuting with it.
+* `TauCeti.AlmostComplexStructure.ofEigenspace`: the almost complex structure on an eigenspace of
+  an endomorphism induced by a commuting endomorphism squaring to `-1` there.
 * `TauCeti.AlmostComplexStructure.involutive_comp_of_commute`: the composite `σ = J K` of commuting
   almost complex structures is an involution, and on its `-1`- and `1`-eigenspaces `K = J` and
   `K = -J` (`TauCeti.AlmostComplexStructure.restrictEigenspace_neg_one_eq_of_commute`,
@@ -400,6 +402,25 @@ theorem coe_restrictEigenspace_apply (J : AlmostComplexStructure V) {σ : Module
     (hσ : ∀ x, σ (J x) = J (σ x)) (μ : ℝ) (x : Module.End.eigenspace σ μ) :
     (J.restrictEigenspace hσ μ x : V) = J x :=
   J.coe_restrict_apply _ _ x
+
+/-- An endomorphism `K` commuting with an endomorphism `σ` preserves the eigenspaces of `σ`; if
+`K` squares to `-1` on the `μ`-eigenspace, its restriction there is an almost complex structure. -/
+def ofEigenspace {σ K : Module.End ℝ V} (hσ : ∀ x, σ (K x) = K (σ x)) (μ : ℝ)
+    (hK : ∀ x, σ x = μ • x → K (K x) = -x) :
+    AlmostComplexStructure (Module.End.eigenspace σ μ) where
+  toLinearMap := K.restrict fun x hx ↦ by
+    rw [Module.End.mem_eigenspace_iff] at hx ⊢
+    rw [hσ, hx, map_smul]
+  square_neg := by
+    ext x
+    simpa using hK x (Module.End.mem_eigenspace_iff.1 x.property)
+
+/-- The almost complex structure induced by `K` on an eigenspace acts as `K`. -/
+@[simp]
+theorem coe_ofEigenspace_apply {σ K : Module.End ℝ V} (hσ : ∀ x, σ (K x) = K (σ x)) (μ : ℝ)
+    (hK : ∀ x, σ x = μ • x → K (K x) = -x) (x : Module.End.eigenspace σ μ) :
+    (ofEigenspace hσ μ hK x : V) = K x :=
+  (rfl)
 
 section Commute
 

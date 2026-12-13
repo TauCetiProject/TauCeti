@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Bounds
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
+import Mathlib.Algebra.QuadraticDiscriminant
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import TauCeti.Analysis.Normed.Operator.Basic
@@ -28,9 +29,18 @@ again, with constant `c / (‖N‖ + 1)²`
 operators form an open set (`ContinuousLinearMap.isOpen_setOf_coercive`).
 For complex operators the same argument applied to a scalar shift bounds the
 real part of every spectral value below by the coercivity constant.
+For a positive invertible operator, the product of its quadratic form and its inverse
+quadratic form at a vector is at least the fourth power of its norm
+(`ContinuousLinearMap.norm_pow_four_le_re_inner_mul_re_inner_ringInverse`).
 
 These facts supply the invertibility and spectral half-plane steps in
 Lyapunov arguments comparing positive spectral subspaces.
+
+For an operator `T` on a real Hilbert space, quadratic-form bounds confine the real spectrum:
+`a ‖v‖² ≤ ⟪T v, v⟫` gives `spectrum ℝ T ⊆ [a, ∞)`
+(`ContinuousLinearMap.spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner`) and
+`⟪T v, v⟫ ≤ b ‖v‖²` gives `spectrum ℝ T ⊆ (-∞, b]`
+(`ContinuousLinearMap.spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq`).
 
 For an operator on a real inner product space, the form `⟪S (A v), v⟫` of `S` against `A` is
 bounded by `‖S‖ ‖A‖ ‖v‖²` (`ContinuousLinearMap.abs_inner_apply_apply_le`), a consequence of the
@@ -147,6 +157,26 @@ theorem mul_norm_sq_le_re_inner_inverse_apply [CompleteSpace E] (N : E →L[𝕜
     _ = c * ‖u‖ ^ 2 * (‖(e : E →L[𝕜] E)‖ + 1) ^ 2 := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right (hcoer u) (by positivity)
 
+/-- The product of the quadratic forms of a positive invertible operator and its inverse
+at a vector is at least the fourth power of the norm of that vector. -/
+theorem norm_pow_four_le_re_inner_mul_re_inner_ringInverse (B : E →L[𝕜] E)
+    (hB : B.IsPositive) (hunit : IsUnit B) (u : E) :
+    ‖u‖ ^ 4 ≤ RCLike.re ⟪B u, u⟫_𝕜 * RCLike.re ⟪Ring.inverse B u, u⟫_𝕜 := by
+  let x := Ring.inverse B u
+  have hx : B x = u := apply_ringInverse_apply hunit u
+  have hcross : ⟪B u, x⟫_𝕜 = ⟪u, u⟫_𝕜 := by rw [hB.inner_left_eq_inner_right, hx]
+  -- Nonnegativity along the line through the inverse image gives a quadratic
+  -- with nonpositive discriminant.
+  have hd : discrim (RCLike.re ⟪x, u⟫_𝕜) (-2 * ‖u‖ ^ 2) (RCLike.re ⟪B u, u⟫_𝕜) ≤ 0 := by
+    refine discrim_le_zero fun t => ?_
+    have h := hB.re_inner_nonneg_left ((t : 𝕜) • x - u)
+    simp only [map_sub, map_smul, inner_sub_left, inner_sub_right, hx, hcross,
+      inner_smul_real_left, inner_smul_real_right, RCLike.smul_re,
+      inner_self_eq_norm_sq, inner_re_symm u x] at h
+    nlinarith only [h]
+  unfold discrim at hd
+  nlinarith only [hd]
+
 /-- Conjugating a Lyapunov identity by an inverse self-adjoint square root gives the
 Hermitian part of the similar operator. -/
 theorem conj_add_star_of_lyapunov [CompleteSpace E]
@@ -245,6 +275,31 @@ theorem neg_mul_norm_sq_le_inner_sub (S A D : F →L[ℝ] F) (v : F) :
   have h₂ := le_of_abs_le (D.abs_re_inner_map_self_le_opNorm v)
   rw [RCLike.re_to_real] at h₂
   linarith
+
+/-- A lower bound `a ‖v‖² ≤ ⟪T v, v⟫` for the quadratic form of an operator `T` on a real Hilbert
+space confines the spectrum of `T` to `[a, ∞)`. Self-adjointness is not needed. -/
+theorem spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner [CompleteSpace F] (T : F →L[ℝ] F)
+    {a : ℝ} (h : ∀ v, a * ‖v‖ ^ 2 ≤ ⟪T v, v⟫_ℝ) : spectrum ℝ T ⊆ Set.Ici a := by
+  intro c hc
+  by_contra hnot
+  have hunit : IsUnit (T - algebraMap ℝ (F →L[ℝ] F) c) :=
+    isUnit_of_coercive _ (sub_pos.2 (not_le.1 hnot)) fun v ↦ by
+      rw [RCLike.re_to_real, sub_apply, Algebra.algebraMap_eq_smul_one, smul_apply,
+        one_apply_eq_self, inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq,
+        sub_mul]
+      exact sub_le_sub_right (h v) _
+  exact spectrum.mem_iff.1 hc (IsUnit.sub_iff.1 hunit)
+
+/-- An upper bound `⟪T v, v⟫ ≤ b ‖v‖²` for the quadratic form of an operator `T` on a real Hilbert
+space confines the spectrum of `T` to `(-∞, b]`. Self-adjointness is not needed. -/
+theorem spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq [CompleteSpace F] (T : F →L[ℝ] F)
+    {b : ℝ} (h : ∀ v, ⟪T v, v⟫_ℝ ≤ b * ‖v‖ ^ 2) : spectrum ℝ T ⊆ Set.Iic b := by
+  intro c hc
+  by_contra hnot
+  refine spectrum.mem_iff.1 hc (isUnit_of_coercive _ (sub_pos.2 (not_le.1 hnot)) fun v ↦ ?_)
+  rw [RCLike.re_to_real, sub_apply, Algebra.algebraMap_eq_smul_one, smul_apply,
+    one_apply_eq_self, inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, sub_mul]
+  exact sub_le_sub_left (h v) _
 
 end Real
 

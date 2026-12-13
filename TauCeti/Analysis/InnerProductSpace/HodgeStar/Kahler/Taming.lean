@@ -98,6 +98,10 @@ estimates above, applied to `⋆ξ_T`, hold with the wedge pairing:
 `TauCeti.AlmostComplexStructure` like the other results here), and the absorbed form
 `integral_norm_le_mul_integral_wedge_add_mul_div_of_integral_infDist_hodgeStar_le`. These are the
 forms in which the integral of `T ∧ Ω` can be replaced by its topological value `k m area(C)`.
+For a family `Tᵢ` whose pairing is at most `P` and whose cone defect is at most
+`εᵢ + δᵢ ∫ ‖ξ_(Tᵢ)‖` with `εᵢ, δᵢ → 0`, the absorbed form gives eventually
+`∫ ‖ξ_(Tᵢ)‖ ≤ 2 (K P + (K B + c₀)) / c₀`, a bound depending on the family only through `P`
+(`eventually_integral_norm_le_of_integral_infDist_hodgeStar_le`).
 When `J` has a positively oriented unitary frame, the Hodge star moreover preserves the cone of
 positive `(1,1)`-forms (`TauCeti.AlmostComplexStructure.infDist_hodgeStar_positiveCone`), and the
 cone defect may be read on `ξ_T` itself, the representation in which the cone defect of the cutoff
@@ -485,6 +489,50 @@ theorem integral_norm_le_mul_integral_wedge_add_mul_div_of_integral_infDist_hodg
     (by simpa only [inner_hodgeStar_eq_wedge hkl hb] using hP) hD
     (by simpa only [o.norm_hodgeStar] using hDle) hδ
   simpa only [o.norm_hodgeStar, inner_hodgeStar_eq_wedge hkl hb] using h
+
+open Filter Topology in
+include hkl hb in
+/-- **Mass absorption along a family.** Under the hypotheses of
+`mul_integral_norm_le_mul_integral_wedge_add_mul_integral_infDist_hodgeStar`, with `c₀ > 0`,
+`K ≥ 0` and `B ≥ 0`, let `Tᵢ` be fields of two-forms, indexed along a filter, whose wedge pairing
+with `Ω` is eventually at most `P`, and whose cone defect is eventually at most
+`εᵢ + δᵢ ∫ ‖ξ_(Tᵢ)‖`, with `εᵢ → 0` and `δᵢ → 0`. Then eventually
+
+`∫ ‖ξ_(Tᵢ)‖ ≤ 2 (K P + (K B + c₀)) / c₀`.
+
+The bound depends on the family only through `P`. -/
+theorem eventually_integral_norm_le_of_integral_infDist_hodgeStar_le {ι : Type*} {l : Filter ι}
+    {T : ι → X → V [⋀^Fin 2]→L[ℝ] ℝ} {ε δ : ι → ℝ} {P : ℝ} (hc₀ : 0 < c₀) (hK₀ : 0 ≤ K)
+    (hB₀ : 0 ≤ B) (hΩ : ∀ᵐ x ∂μ, ∀ v, c₀ * ‖v‖ ^ 2 ≤ Ω x ![v, J x v])
+    (hK : ∀ᵐ x ∂μ, ∀ v, ‖J x v‖ ≤ K * ‖v‖)
+    (hB : ∀ᵐ x ∂μ, ‖(alternatingFormEquiv V 2).symm (Ω x)‖ ≤ B)
+    (hT : ∀ᶠ i in l, Integrable (fun x ↦ ‖(alternatingFormEquiv V 2).symm (T i x)‖) μ)
+    (hP : ∀ᶠ i in l, Integrable (fun x ↦ (T i x).wedge (Ω x) b) μ)
+    (hPle : ∀ᶠ i in l, ∫ x, (T i x).wedge (Ω x) b ∂μ ≤ P)
+    (hD : ∀ᶠ i in l, Integrable (fun x ↦ infDist (o.hodgeStar hkl
+      ((alternatingFormEquiv V 2).symm (T i x))) ((J x).complexLineCone : Set (⋀[ℝ]^2 V))) μ)
+    (hDle : ∀ᶠ i in l, ∫ x, infDist (o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (T i x)))
+        ((J x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ ≤
+      ε i + δ i * ∫ x, ‖(alternatingFormEquiv V 2).symm (T i x)‖ ∂μ)
+    (hε : Tendsto ε l (𝓝 0)) (hδ : Tendsto δ l (𝓝 0)) :
+    ∀ᶠ i in l, ∫ x, ‖(alternatingFormEquiv V 2).symm (T i x)‖ ∂μ ≤
+      2 * (K * P + (K * B + c₀)) / c₀ := by
+  have hA : 0 ≤ K * B + c₀ := by positivity
+  -- Eventually `εᵢ ≤ 1` and the absorbed multiple `(K B + c₀) δᵢ` of the mass is at most `c₀ / 2`.
+  have hδ' : ∀ᶠ i in l, (K * B + c₀) * δ i ≤ c₀ / 2 := by
+    have h := hδ.const_mul (K * B + c₀)
+    rw [mul_zero] at h
+    exact h.eventually (ge_mem_nhds (by positivity))
+  filter_upwards [hT, hP, hPle, hD, hDle, hδ', hε.eventually (ge_mem_nhds one_pos)]
+    with i hTi hPi hPlei hDi hDlei hδi hεi
+  have h := integral_norm_le_mul_integral_wedge_add_mul_div_of_integral_infDist_hodgeStar_le hkl hb
+    hc₀.le hΩ hK hA hB hTi hPi hDi hDlei (by linarith)
+  set M := ∫ x, ‖(alternatingFormEquiv V 2).symm (T i x)‖ ∂μ
+  have hM₀ : 0 ≤ M := integral_nonneg fun _ ↦ norm_nonneg _
+  rw [le_div_iff₀ (by linarith)] at h
+  rw [le_div_iff₀ hc₀]
+  nlinarith [mul_le_mul_of_nonneg_left hPlei hK₀, mul_le_mul_of_nonneg_left hεi hA,
+    mul_le_mul_of_nonneg_left hδi hM₀]
 
 omit [FiniteDimensional ℝ V] [Fact (finrank ℝ V = 4)] in
 /-- An almost complex structure with a unitary frame is orthogonal, so `K = 1` bounds it. -/

@@ -75,7 +75,7 @@ measure, including for the two-point sphere in dimension one. -/
 theorem hasPDF_uniformSphereMeasure (hX : HasLaw X (uniformSphereMeasure E) P) :
     HasPDF X P (volume : Measure E).toSphere := by
   rw [uniformSphereMeasure_eq_withDensity] at hX
-  exact hasPDF_of_hasLaw_withDensity measurable_const.aemeasurable hX
+  exact hX.hasPDF measurable_const.aemeasurable
 
 /-- The canonical density of a uniform sphere-valued random variable is the constant reciprocal
 surface area, almost everywhere with respect to surface measure. -/
@@ -84,6 +84,6 @@ theorem pdf_uniformSphereMeasure (hX : HasLaw X (uniformSphereMeasure E) P) :
       fun _ ↦ ENNReal.ofReal (Real.Gamma ((Module.finrank ℝ E : ℝ) / 2) /
         (2 * Real.pi ^ ((Module.finrank ℝ E : ℝ) / 2))) := by
   rw [uniformSphereMeasure_eq_withDensity] at hX
-  exact pdf_eq_of_hasLaw_withDensity measurable_const.aemeasurable hX
+  exact hX.pdf_eq measurable_const.aemeasurable
 
 end ProbabilityTheory.HasLaw

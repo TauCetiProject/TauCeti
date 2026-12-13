@@ -33,6 +33,9 @@ range of `f`.
   along an injective map is surjective.
 * `Function.extend_const_eq_mulSingle`, `Function.extend_const_eq_single`: extending a constant
   family from a unique index type yields `Pi.mulSingle` / `Pi.single`.
+* `Function.update_mul_mulSingle_self`, `Function.update_mul_mulSingle_of_ne`,
+  `Function.update_mul_mulSingle_eq_update_mul` and their additive versions: how `Function.update`
+  interacts with multiplying by a one-point family.
 * `Function.Involutive.add_self_comp_apply_eq`, `Function.Involutive.sub_self_comp_apply_eq_neg`:
   for an involution `σ`, `c + c ∘ σ` is `σ`-even and `c - c ∘ σ` is `σ`-odd.
 -/
@@ -100,6 +103,36 @@ theorem Function.extend_const_eq_mulSingle {κ ι α : Type*} [Unique κ] [Decid
     Function.extend f (fun _ ↦ x) 1 = Pi.mulSingle (f default) x := by
   rw [← Subsingleton.pi_mulSingle_eq default x,
     (Function.injective_of_subsingleton f).extend_mulSingle]
+
+namespace Function
+
+variable {ι M : Type*} [DecidableEq ι] [MulOneClass M]
+
+/-- Updating `f * Pi.mulSingle i b` at `i` forgets the one-point family. -/
+@[to_additive (attr := simp) /-- Updating `f + Pi.single i b` at `i` forgets the one-point
+family. -/]
+theorem update_mul_mulSingle_self (f : ι → M) (i : ι) (b x : M) :
+    update (f * Pi.mulSingle i b) i x = update f i x := by
+  funext j
+  rcases eq_or_ne j i with rfl | h <;> simp [*]
+
+/-- Multiplying by a one-point family at `j` commutes with updating at another index `i`. -/
+@[to_additive /-- Adding a one-point family at `j` commutes with updating at another index
+`i`. -/]
+theorem update_mul_mulSingle_of_ne (f : ι → M) {i j : ι} (h : j ≠ i) (b x : M) :
+    update (f * Pi.mulSingle j b) i x = update f i x * Pi.mulSingle j b := by
+  funext k
+  rcases eq_or_ne k i with rfl | hk <;> simp [*, Pi.mulSingle_apply, h.symm]
+
+/-- Multiplying an update at `i` by a one-point family at `i` multiplies the updated value. -/
+@[to_additive (attr := simp) /-- Adding a one-point family at `i` to an update at `i` adds to
+the updated value. -/]
+theorem update_mul_mulSingle_eq_update_mul (f : ι → M) (i : ι) (x b : M) :
+    update f i x * Pi.mulSingle i b = update f i (x * b) := by
+  funext j
+  rcases eq_or_ne j i with rfl | h <;> simp [*]
+
+end Function
 
 namespace Function.Involutive
 

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -49,7 +50,9 @@ is the integrability that Abelian arguments against `log log t` need, as in Mert
 Near the origin, for `R < c`, every power of the radial profile `log log (c / r)` is integrable on
 `(0, R)`, since `|log log (c / r)|` grows at most like `|log r|`, and so is
 `(r (log (c / r))^p)⁻¹` for `p > 1`, the derivative of `r ↦ ((p - 1) (log (c / r))^(p - 1))⁻¹`,
-which is continuous on `[0, R]`. Against the planar polar weight `r dr` these give the radial
+which is continuous on `[0, R]`. For `p ≤ 1` and `0 < R < c` it is not integrable on `(0, R)`:
+near the origin it dominates `(r log (c / r))⁻¹`, the derivative of `-log log (c / r)`, and
+`log log (c / r) → ∞` as `r → 0⁺`. Against the planar polar weight `r dr` these give the radial
 integrals behind the unbounded `W^{1,2}` functions `log log (c / ‖z‖)` of the plane: the square
 of the profile and the square of its derivative `-(r log (c / r))⁻¹`. These functions are
 not essentially bounded: for `c ≠ 0`, on any normed group and against a measure positive on
@@ -65,6 +68,11 @@ For a real measure, a finite second moment implies integrability of `log (x² + 
 For a finite measure, that logarithmic moment suffices for integrability of the regularized
 kernel `log (x² + t²) / 2` at nonzero height. Taking the absolute-value pushforward of a real
 measure preserves integrability and the integral of the real logarithm.
+
+The pair logarithm `log |x - y|` is symmetric, so its integrability and integral against
+`μ ⊗ ν` and `ν ⊗ μ` agree. Against `ρ ⊗ ρ` for a nonnegative combination `ρ = a • μ + b • ν` it
+is integrable when it is against `μ ⊗ μ`, `ν ⊗ ν` and `μ ⊗ ν`, and its integral is then the
+quadratic form in `a` and `b` with these three integrals as coefficients.
 
 A continuous nowhere-vanishing function `g` on a second-countable space with `g → 1` at infinity
 has integrable logarithm whenever `1 - g` is integrable, since `|log g| ≤ 2 |1 - g|` where
@@ -85,6 +93,9 @@ has integrable logarithm whenever `1 - g` is integrable, since `|log g| ≤ 2 |1
 * `TauCeti.integrableOn_log_log_const_div_pow`: `(log log (c / r))^k` is integrable on `(0, R)`.
 * `TauCeti.integrableOn_inv_mul_log_const_div_rpow`: `(r (log (c / r))^p)⁻¹`, `p > 1`, is
   integrable on `(0, R)`.
+* `TauCeti.not_integrableOn_inv_mul_log_const_div_rpow`,
+  `TauCeti.integrableOn_inv_mul_log_const_div_rpow_iff`: for `0 < R < c` it is integrable on
+  `(0, R)` exactly when `p > 1`.
 * `TauCeti.integrableOn_mul_log_log_const_div_pow`,
   `TauCeti.integrableOn_mul_inv_mul_log_const_div_sq`: the planar radial integrands
   `r (log log (c / r))^k` and `r (r log (c / r))⁻²` are integrable on `(0, R)`.
@@ -100,8 +111,16 @@ has integrable logarithm whenever `1 - g` is integrable, since `|log g| ≤ 2 |1
   integrates the regularized logarithmic kernel at each nonzero height.
 * `MeasureTheory.Measure.integrable_log_map_abs_iff`, `MeasureTheory.Measure.integral_log_map_abs`:
   integrability and the integral of `Real.log` are invariant under the absolute-value pushforward.
+* `MeasureTheory.integral_log_abs_sub_prod_swap`,
+  `MeasureTheory.integrable_log_abs_sub_prod_swap_iff`: the pair logarithm is symmetric under
+  swapping the factors of a product measure.
+* `MeasureTheory.integrable_log_abs_sub_smul_add_smul_prod`,
+  `MeasureTheory.integral_log_abs_sub_smul_add_smul_prod`: the pair logarithm against the square
+  of a combination `a • μ + b • ν`, as a quadratic form in `a` and `b`.
 * `TauCeti.integrable_log_of_integrable_one_sub`: a continuous nowhere-vanishing `g` with `g → 1`
   at infinity and `1 - g` integrable has integrable `log g`.
+* `Real.intervalIntegrable_log_abs_cos_sub_cos`: `θ ↦ log |cos φ - cos θ|` is interval
+  integrable, as the logarithm of the norm of a real-analytic function.
 
 ## References
 
@@ -146,6 +165,85 @@ theorem integrable_log_sq_add_one (h : Integrable (fun x : ℝ ↦ x ^ 2) μ) :
   have hnonneg := Real.log_nonneg (le_add_of_nonneg_left (sq_nonneg x))
   rw [Real.norm_of_nonneg hnonneg, Real.norm_of_nonneg (sq_nonneg x)]
   linarith
+
+/-- A finite first moment implies integrability of the nonnegative logarithm `log (1 + |x|)`. -/
+theorem integrable_log_one_add_abs (h : Integrable (fun x : ℝ ↦ x) μ) :
+    Integrable (fun x ↦ Real.log (1 + |x|)) μ := by
+  refine h.mono ((Real.measurable_log.comp (by fun_prop)).aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ ?_)
+  have hle := Real.log_le_sub_one_of_pos (by positivity : 0 < 1 + |x|)
+  have hnonneg := Real.log_nonneg (le_add_of_nonneg_right (abs_nonneg x))
+  rw [Real.norm_of_nonneg hnonneg, Real.norm_eq_abs]
+  linarith
+
+section PairLogarithm
+
+open scoped NNReal
+
+variable {ν : Measure ℝ}
+
+/-- The pair logarithm `log |x - y|` has the same integral against `ν ⊗ μ` as against `μ ⊗ ν`. -/
+theorem integral_log_abs_sub_prod_swap [SFinite μ] [SFinite ν] :
+    ∫ z : ℝ × ℝ, Real.log |z.1 - z.2| ∂ν.prod μ = ∫ z : ℝ × ℝ, Real.log |z.1 - z.2| ∂μ.prod ν := by
+  rw [← integral_prod_swap]
+  refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
+  simp only [Prod.fst_swap, Prod.snd_swap]
+  rw [abs_sub_comm]
+
+/-- The pair logarithm `log |x - y|` is integrable against `ν ⊗ μ` exactly when it is
+integrable against `μ ⊗ ν`. -/
+theorem integrable_log_abs_sub_prod_swap_iff [SFinite μ] [SFinite ν] :
+    Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (ν.prod μ) ↔
+      Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod ν) := by
+  rw [← integrable_swap_iff]
+  refine integrable_congr (ae_of_all _ fun z ↦ ?_)
+  simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap]
+  rw [abs_sub_comm]
+
+/-- For measures `μ` and `ν` on `ℝ` whose pair logarithms are integrable against `μ ⊗ μ`,
+`ν ⊗ ν` and `μ ⊗ ν`, the pair logarithm is integrable against `ρ ⊗ ρ` for every nonnegative
+combination `ρ = a • μ + b • ν`. -/
+theorem integrable_log_abs_sub_smul_add_smul_prod [SFinite μ] [SFinite ν]
+    (hμ : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod μ))
+    (hν : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (ν.prod ν))
+    (hμν : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod ν)) (a b : ℝ≥0) :
+    Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) ((a • μ + b • ν).prod (a • μ + b • ν)) := by
+  have hνμ := integrable_log_abs_sub_prod_swap_iff.2 hμν
+  simp only [Measure.add_prod, Measure.prod_add, Measure.prod_smul_left, Measure.prod_smul_right]
+  exact ((hμ.smul_measure_nnreal.add_measure
+    hνμ.smul_measure_nnreal).smul_measure_nnreal).add_measure
+      ((hμν.smul_measure_nnreal.add_measure hν.smul_measure_nnreal).smul_measure_nnreal)
+
+/-- **The logarithmic energy of a combination.** For measures `μ` and `ν` on `ℝ` whose pair
+logarithms are integrable against `μ ⊗ μ`, `ν ⊗ ν` and `μ ⊗ ν`, the double integral of
+`log |x - y|` against `ρ ⊗ ρ` for `ρ = a • μ + b • ν` is the quadratic form
+`a² ∫∫ log |x - y| dμ dμ + 2 a b ∫∫ log |x - y| dμ dν + b² ∫∫ log |x - y| dν dν`. -/
+theorem integral_log_abs_sub_smul_add_smul_prod [SFinite μ] [SFinite ν]
+    (hμ : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod μ))
+    (hν : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (ν.prod ν))
+    (hμν : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod ν)) (a b : ℝ≥0) :
+    ∫ z, Real.log |z.1 - z.2| ∂(a • μ + b • ν).prod (a • μ + b • ν) =
+      a ^ 2 * (∫ z, Real.log |z.1 - z.2| ∂μ.prod μ) +
+        2 * a * b * (∫ z, Real.log |z.1 - z.2| ∂μ.prod ν) +
+          b ^ 2 * ∫ z, Real.log |z.1 - z.2| ∂ν.prod ν := by
+  set f : ℝ × ℝ → ℝ := fun z ↦ Real.log |z.1 - z.2|
+  have hνμ := integrable_log_abs_sub_prod_swap_iff.2 hμν
+  -- The square of the combination, grouped by the second factor.
+  have hprod : (a • μ + b • ν).prod (a • μ + b • ν) =
+      a • (a • μ.prod μ + b • ν.prod μ) + b • (a • μ.prod ν + b • ν.prod ν) := by
+    simp only [Measure.add_prod, Measure.prod_add, Measure.prod_smul_left,
+      Measure.prod_smul_right]
+  -- The integral against a nonnegative combination of two measures.
+  have hcomb {κ₁ κ₂ : Measure (ℝ × ℝ)} (h₁ : Integrable f κ₁) (h₂ : Integrable f κ₂)
+      (c d : ℝ≥0) : ∫ z, f z ∂(c • κ₁ + d • κ₂) = c * ∫ z, f z ∂κ₁ + d * ∫ z, f z ∂κ₂ := by
+    rw [integral_add_measure h₁.smul_measure_nnreal h₂.smul_measure_nnreal]
+    simp only [integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
+  rw [hprod, hcomb (hμ.smul_measure_nnreal.add_measure hνμ.smul_measure_nnreal)
+      (hμν.smul_measure_nnreal.add_measure hν.smul_measure_nnreal),
+    hcomb hμ hνμ, hcomb hμν hν, integral_log_abs_sub_prod_swap (μ := μ) (ν := ν)]
+  ring
+
+end PairLogarithm
 
 variable [IsFiniteMeasure μ]
 
@@ -453,6 +551,61 @@ theorem integrableOn_inv_mul_log_const_div_rpow {c R p : ℝ} (hR : R < c) (hp :
     inv_nonneg.2 (mul_nonneg hr.1.le (Real.rpow_nonneg (Real.log_div_pos hr.1
       (hr.2.trans hR)).le _))).mono_set Set.Ioo_subset_Ioc_self
 
+open _root_.Set _root_.Asymptotics in
+open scoped _root_.Interval in
+/-- For `0 < R < c` and `p ≤ 1` the function `(r (log (c / r))^p)⁻¹` is not integrable on
+`(0, R)`. Near the origin `log (c / r) ≥ 1`, so it dominates `(r log (c / r))⁻¹`, which is minus
+the derivative of `log log (c / r)`, and `log log (c / r) → ∞` as `r → 0⁺`. -/
+theorem not_integrableOn_inv_mul_log_const_div_rpow {c R p : ℝ} (hR0 : 0 < R) (hR : R < c)
+    (hp : p ≤ 1) :
+    ¬ IntegrableOn (fun r : ℝ => (r * Real.log (c / r) ^ p)⁻¹) (Ioo 0 R) := by
+  intro hint
+  have hc : 0 < c := hR0.trans hR
+  set R' := min R (c / Real.exp 1)
+  have hR'0 : 0 < R' := lt_min hR0 (div_pos hc (Real.exp_pos 1))
+  have hR'R : R' ≤ R := min_le_left _ _
+  -- On `(0, R']` the logarithm `log (c / r)` is at least `1`.
+  have hL : ∀ r ∈ Ioc 0 R', 1 ≤ Real.log (c / r) := by
+    rintro r ⟨h0, hr⟩
+    rw [Real.le_log_iff_exp_le (div_pos hc h0), le_div_iff₀ h0, mul_comm,
+      ← le_div_iff₀ (Real.exp_pos 1)]
+    exact hr.trans (min_le_right _ _)
+  -- So `(r log (c / r))⁻¹ ≤ (r (log (c / r))^p)⁻¹` there, and the former is integrable.
+  have h1 : IntervalIntegrable (fun r : ℝ => (r * Real.log (c / r))⁻¹) volume 0 R' := by
+    rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hR'0.le]
+    refine (hint.mono_set (Ioo_subset_Ioo_right hR'R)).mono'
+      (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+    refine ae_restrict_of_forall_mem measurableSet_Ioo fun r hr => ?_
+    have hLr := hL r (Ioo_subset_Ioc_self hr)
+    have hpos : 0 < r * Real.log (c / r) ^ p := mul_pos hr.1 (by positivity)
+    rw [Real.norm_of_nonneg (inv_nonneg.2 (mul_nonneg hr.1.le (by linarith)))]
+    refine inv_anti₀ hpos (mul_le_mul_of_nonneg_left ?_ hr.1.le)
+    simpa using Real.rpow_le_rpow_of_exponent_le hLr hp
+  have hI : [[(0 : ℝ), R']] \ {0} = Ioc 0 R' := by rw [uIcc_of_le hR'0.le, Icc_sdiff_left]
+  -- On `(0, R']`, `log log (c / r)` has derivative `-(r log (c / r))⁻¹`.
+  have hderiv : ∀ᶠ r in 𝓝[[[0, R']] \ {0}] (0 : ℝ),
+      HasDerivAt (fun s ↦ Real.log (Real.log (c / s))) (-(r * Real.log (c / r))⁻¹) r := by
+    rw [hI]
+    filter_upwards [self_mem_nhdsWithin] with r ⟨hr0, hr⟩
+    exact Real.hasDerivAt_log_log_const_div hr0.ne' (hr.trans_lt (hR'R.trans_lt hR)).ne
+      (by linarith)
+  refine not_intervalIntegrable_of_tendsto_norm_atTop_of_deriv_isBigO_within_sdiff_singleton
+    (f := fun s ↦ Real.log (Real.log (c / s))) hR'0.ne left_mem_uIcc
+    (hderiv.mono fun r hr ↦ hr.differentiableAt) ?_ ?_ h1
+  · refine tendsto_norm_atTop_atTop.comp
+      ((Real.tendsto_log_log_const_div_nhdsNE_zero hc.ne').mono_left (nhdsWithin_mono _ ?_))
+    rw [hI]
+    exact fun r hr ↦ hr.1.ne'
+  · exact ((isBigO_refl _ _).neg_left).congr' (hderiv.mono fun r hr ↦ hr.deriv.symm)
+      EventuallyEq.rfl
+
+/-- **Integrability of `(r (log (c / r))^p)⁻¹` near the origin.** For `0 < R < c` the function
+`(r (log (c / r))^p)⁻¹` is integrable on `(0, R)` exactly when `p > 1`. -/
+theorem integrableOn_inv_mul_log_const_div_rpow_iff {c R p : ℝ} (hR0 : 0 < R) (hR : R < c) :
+    IntegrableOn (fun r : ℝ => (r * Real.log (c / r) ^ p)⁻¹) (Set.Ioo 0 R) ↔ 1 < p :=
+  ⟨fun h => not_le.1 fun hp => not_integrableOn_inv_mul_log_const_div_rpow hR0 hR hp h,
+    integrableOn_inv_mul_log_const_div_rpow hR⟩
+
 /-- For `R < c` and every `k`, the planar radial integrand `r (log log (c / r))^k` is integrable
 on `(0, R)`. This is the radial form of integrability of the `k`-th power of `log log (c / ‖z‖)`
 on a disc of radius `R` about the singularity. -/
@@ -552,3 +705,15 @@ theorem integrable_log_of_integrable_one_sub {X : Type*} [TopologicalSpace X]
   constructor <;> linarith [neg_abs_le (1 - g x), le_abs_self (1 - g x)]
 
 end TauCeti
+
+namespace Real
+
+/-- `θ ↦ log |cos φ - cos θ|` is integrable on every interval: it is the logarithm of the norm of
+the real-analytic function `θ ↦ cos φ - cos θ`. -/
+theorem intervalIntegrable_log_abs_cos_sub_cos (φ : ℝ) {a b : ℝ} :
+    IntervalIntegrable (fun θ ↦ log |cos φ - cos θ|) MeasureTheory.volume a b := by
+  have hf : MeromorphicOn (fun θ ↦ cos φ - cos θ) (Set.uIcc a b) :=
+    AnalyticOnNhd.meromorphicOn fun θ _ ↦ analyticAt_const.sub analyticAt_cos
+  simpa only [Real.norm_eq_abs] using hf.intervalIntegrable_log_norm
+
+end Real

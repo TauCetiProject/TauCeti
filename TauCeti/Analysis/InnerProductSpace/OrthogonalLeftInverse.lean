@@ -52,6 +52,9 @@ classes, and `R` inverts an injective elliptic operator on its range.
   `ContinuousLinearMap.orthogonalLeftInverse_apply_eq_zero`: `R` is a left inverse of `L` and
   vanishes on the orthogonal complement of the range.
 * `ContinuousLinearMap.eq_orthogonalLeftInverse`: these two properties characterize it.
+* `ContinuousLinearMap.orthogonalLeftInverse_apply_of_apply_eq`: linear equivalences of the
+  sources and linear isometry equivalences of the targets that intertwine two operators intertwine
+  their orthogonal left inverses.
 * `ContinuousLinearMap.ker_orthogonalLeftInverse`: the kernel of `R` is the orthogonal complement
   of the range of `L`.
 * `ContinuousLinearMap.comp_orthogonalLeftInverse_eq_starProjection`,
@@ -275,6 +278,23 @@ theorem id_sub_comp_orthogonalLeftInverse_eq_starProjection_orthogonal
   rw [comp_orthogonalLeftInverse_eq_starProjection h, Submodule.starProjection_orthogonal]
 
 omit h
+
+/-- **The orthogonal left inverse is equivariant.** If a linear equivalence `Λ` of the sources and
+a linear isometry equivalence `G` of the targets intertwine `L` and `L'`, `L' ∘ Λ = G ∘ L`, then
+they intertwine the orthogonal left inverses: `L'⁺ ∘ G = Λ ∘ L⁺`. -/
+theorem orthogonalLeftInverse_apply_of_apply_eq {E' F' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] [NormedAddCommGroup F'] [InnerProductSpace 𝕜 F'] [CompleteSpace F']
+    {L' : E' →L[𝕜] F'} (hL : L.HasLeftInverse) (hL' : L'.HasLeftInverse) (Λ : E ≃ₗ[𝕜] E')
+    (G : F ≃ₗᵢ[𝕜] F') (hΛ : ∀ v, L' (Λ v) = G (L v)) (f : F) :
+    L'.orthogonalLeftInverse (G f) = Λ (L.orthogonalLeftInverse f) := by
+  have hsplit : G f =
+      L' (Λ (L.orthogonalLeftInverse f)) + G (f - L (L.orthogonalLeftInverse f)) := by
+    rw [hΛ, ← map_add, add_sub_cancel]
+  rw [hsplit, map_add, orthogonalLeftInverse_apply_self hL',
+    orthogonalLeftInverse_apply_eq_zero hL' fun x ↦ ?_, add_zero]
+  obtain ⟨y, rfl⟩ := Λ.surjective x
+  rw [hΛ, LinearIsometryEquiv.inner_map_map,
+    inner_apply_sub_apply_orthogonalLeftInverse_eq_zero hL]
 
 /-- **Operators with closed range into a Hilbert space have continuous left inverses.** An
 injective operator with closed range from a Banach space into a Hilbert space has a continuous

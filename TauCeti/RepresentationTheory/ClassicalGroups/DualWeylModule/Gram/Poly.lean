@@ -34,6 +34,8 @@ This map realizes the Weyl lattice inside the dual Weyl lattice:
 * `TauCeti.DualWeylModule.gramPoly_injective` and `TauCeti.DualWeylModule.range_gramPoly`:
   `P` is injective over every torsion-free commutative ring (`[IsAddTorsionFree R]`) and maps onto
   `dualWeylModule R N (fun s : Fin n ↦ μ.rowLen s)` over every field of characteristic zero.
+* `TauCeti.DualWeylModule.gramPoly_single_highestWeight`: `P` sends the highest-weight basis vector
+  to the highest-weight bideterminant.
 
 ## Provenance
 
@@ -175,6 +177,19 @@ theorem range_gramPoly {K : Type*} [Field K] [CharZero K] (hμ : μ.colLen 0 ≤
     refine ⟨ξ, ?_⟩
     rw [gramPoly_apply, ← mulVecLin_apply, hξ]
     simp
+
+/-- The Gram polynomial of the highest-weight basis vector is the highest-weight
+bideterminant. -/
+@[simp]
+theorem gramPoly_single_highestWeight [DecidableEq (BoundedSSYT N μ)] (hN : μ.colLen 0 ≤ N)
+    (hμ : μ.colLen 0 ≤ n) :
+    gramPoly R N μ hμ (Pi.single (BoundedSSYT.highestWeight μ hN) 1) =
+      bideterminant R μ hμ (ssytFilling (BoundedSSYT.highestWeight μ hN)) := by
+  have hcol : gramMatrix R N μ *ᵥ Pi.single (BoundedSSYT.highestWeight μ hN) 1 =
+      Pi.single (BoundedSSYT.highestWeight μ hN) 1 := by
+    rw [mulVec_single_one, col_gramMatrix_highestWeight]
+  rw [gramPoly_apply, hcol]
+  simp [Pi.single_apply]
 
 end DualWeylModule
 

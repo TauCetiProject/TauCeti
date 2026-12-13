@@ -449,17 +449,9 @@ private theorem twistedCohomologyCoefficientMap_thomPairSignLocalSystemIsoOfFibe
     ((LocalCoefficientSystem.pullback
       (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).obj (signLocalSystem F E R hι))
     (eqToHom (thomPairSignLocalSystem_def hι).symm) n) u
-  -- The inner composite passes through `thomPairSignLocalSystem F E' R hι`, a coefficient system
-  -- on `TopCat.of (TotalSpace F E')`, which `simp` does not split as a system on
-  -- `(thomPair F E').fst`; it is split by `hsplit` instead.
-  have hsplit := ConcreteCategory.congr_hom (TopPair.twistedCohomologyCoefficientMap_comp
-    (thomPair F E') R (ModuleCat.of R R) (eqToHom (thomPairSignLocalSystem_def (E := E') hι).symm)
-    (thomPairSignLocalSystemIsoOfFiberwise R hι hφ).inv n)
-    (TopPair.twistedCohomologyMap R (ModuleCat.of R R)
-      (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ) (thomPairSignLocalSystem F E R hι) n u)
   simp only [TopPair.twistedCohomologyCoefficientMap_comp, ConcreteCategory.comp_apply]
-    at hnat hcl hsplit
-  rw [← hsplit, hnat]
+    at hnat hcl
+  rw [hnat]
   exact hcl
 
 /-- **Naturality of the homology Thom map with orientation-twisted coefficients.** Let

@@ -35,6 +35,10 @@ the defining predicates.
   (additive: `Pairwise.hasSum_indicator_apply`, `Pairwise.tsum_indicator_apply_mem`): at any
   point, such a product (sum) converges unconditionally, and its value is one (zero) or one of
   the factors (summands).
+* `tprod_subtype_int_le`, `tsum_subtype_int_le`: a product (sum) over the integers up to `n` is
+  the product (sum) over `ℕ` of the factors (summands) at `n - i`.
+* `tprod_ite_and_eq`, `tsum_ite_and_eq`: a product (sum) of the terms selected by `p ∧ b = x`
+  is the term at `x` if `p` holds, and one (zero) otherwise.
 * `hasProd_union_leftCoset`, `hasSum_union_leftAddCoset`: a product (sum) over the union of a
   subgroup `s` and a left coset `g • s` (`g +ᵥ s`) with `g ∉ s`, computed coset by coset.
 * `hasProd_quotient_of_le`, `hasSum_quotient_of_le`: regroup a product (sum) over a subgroup
@@ -89,6 +93,18 @@ theorem tprod_subtype_ite {α β : Type*} [CommMonoid β] [TopologicalSpace β]
   refine tprod_congr fun x ↦ ?_
   by_cases h : p x.val <;> simp [Set.mulIndicator, h]
 
+/-- A product of the factors selected by `p ∧ b = x` is the factor at `x` if `p` holds, and `1`
+otherwise. -/
+@[to_additive /-- A sum of the summands selected by `p ∧ b = x` is the summand at `x` if `p`
+holds, and `0` otherwise. -/]
+theorem tprod_ite_and_eq {α β : Type*} [CommMonoid α] [TopologicalSpace α] {p : Prop}
+    [Decidable p] {x : β} [∀ b, Decidable (p ∧ b = x)] (f : β → α) :
+    (∏' b, if p ∧ b = x then f b else 1) = if p then f x else 1 := by
+  by_cases hp : p
+  · rw [tprod_eq_mulSingle x fun b hb ↦ by simp [hb]]
+    simp [hp]
+  · simp [hp]
+
 open scoped Pointwise in
 /-- A product over the union of a subgroup `s` and its left coset `g • s`, for `g ∉ s`, is the
 product over `s` times the product over the coset, the latter indexed by `s` through `x ↦ g * x`. -/
@@ -125,6 +141,21 @@ theorem hasProd_quotient_of_le {G α : Type*} [Group G] [CommMonoid α] [Topolog
     Subgroup.subgroupOfEquivOfLe_apply_coe h l
   simp only [e, Function.comp_apply, Subgroup.groupEquivQuotientProdSubgroup_symm_apply,
     Subgroup.coe_mul, hl]
+
+/-- A product over the integers up to `n` is the product over `ℕ` of the factors counted
+backwards from `n`. -/
+@[to_additive /-- A sum over the integers up to `n` is the sum over `ℕ` of the summands counted
+backwards from `n`. -/]
+theorem tprod_subtype_int_le {α : Type*} [CommMonoid α] [TopologicalSpace α] (f : ℤ → α)
+    (n : ℤ) : ∏' j : {k : ℤ // k ≤ n}, f j = ∏' i : ℕ, f (n - i) :=
+  -- `i ↦ n - i` identifies `ℕ` with the integers up to `n`.
+  (Equiv.tprod_eq (α := α)
+    ({ toFun i := ⟨n - i, by omega⟩
+       invFun j := (n - j).toNat
+       left_inv i := by simp
+       right_inv j := Subtype.ext (by have := j.property; simp; omega) } :
+      ℕ ≃ {k : ℤ // k ≤ n})
+    fun j ↦ f j).symm
 
 end TauCeti
 

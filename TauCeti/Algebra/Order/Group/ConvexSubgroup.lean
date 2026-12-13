@@ -212,6 +212,11 @@ theorem bot_toSubgroup : (⊥ : ConvexSubgroup Γ).toSubgroup = ⊥ :=
 theorem top_toSubgroup : (⊤ : ConvexSubgroup Γ).toSubgroup = ⊤ :=
   rfl
 
+/-- The quotient by a convex subgroup is nontrivial exactly when the subgroup is proper. -/
+theorem nontrivial_quotient_iff_ne_top {H : ConvexSubgroup Γ} :
+    Nontrivial (Γ ⧸ H.toSubgroup) ↔ H ≠ ⊤ := by
+  rw [QuotientGroup.nontrivial_iff, Ne, ← top_toSubgroup, toSubgroup_inj]
+
 /-- If `γ ∉ H` and `1 ≤ γ`, then no element above `γ` lies in `H`. -/
 theorem notMem_of_notMem_of_one_le_le (H : ConvexSubgroup Γ)
     {γ : Γ} (hγ : γ ∉ H) (hγ1 : 1 ≤ γ) {x : Γ} (hγx : γ ≤ x) : x ∉ H :=
@@ -324,7 +329,7 @@ theorem mem_closure_of_nonempty_of_mul_mem_of_one_le {S : Set Γ} (hne : S.Nonem
           { carrier := {y | ∃ g ∈ S, g⁻¹ ≤ y ∧ y ≤ g}
             one_mem' := by
               obtain ⟨g, hg⟩ := hne
-              exact ⟨g, hg, inv_le_one'.mpr (hge g hg), hge g hg⟩
+              exact ⟨g, hg, inv_le_one.mpr (hge g hg), hge g hg⟩
             mul_mem' := fun {a b} ⟨g, hg, hga, hag⟩ ⟨h, hh, hhb, hbh⟩ ↦
               ⟨g * h, hmul g hg h hh, by rw [mul_inv]; exact mul_le_mul' hga hhb,
                 mul_le_mul' hag hbh⟩
@@ -337,9 +342,9 @@ theorem mem_closure_of_nonempty_of_mul_mem_of_one_le {S : Set Γ} (hne : S.Nonem
           refine ⟨g * h, hmul g hg h hh, ?_, ?_⟩
           · refine le_trans ?_ (hgp.trans hz.1)
             rw [mul_inv]
-            exact mul_le_of_le_one_right' (inv_le_one'.mpr (hge h hh))
+            exact mul_le_of_le_one_right' (inv_le_one.mpr (hge h hh))
           · exact (hz.2.trans hqh).trans (le_mul_of_one_le_left' (hge g hg)) }
-    exact (closure_le (H := B)).mpr (fun g hg ↦ ⟨g, hg, (inv_le_one'.mpr (hge g hg)).trans
+    exact (closure_le (H := B)).mpr (fun g hg ↦ ⟨g, hg, (inv_le_one.mpr (hge g hg)).trans
       (hge g hg), le_rfl⟩) hx
   · exact (closure S).convex (inv_mem (subset_closure S hg)) (subset_closure S hg) hgx hxg
 
@@ -383,10 +388,10 @@ protected theorem le_total (H₁ H₂ : ConvexSubgroup Γ) : H₁ ≤ H₂ ∨ H
   have hainv : a⁻¹ ∉ H₂ := inv_mem_iff.not.mpr haH₂
   rcases le_total a 1 with ha | ha
   · have hab : a < b := H₂.lt_of_notMem_of_le_one haH₂ ha hb
-    have hba : b < a⁻¹ := H₂.lt_of_notMem_of_one_le hainv (one_le_inv'.mpr ha) hb
+    have hba : b < a⁻¹ := H₂.lt_of_notMem_of_one_le hainv (one_le_inv.mpr ha) hb
     exact H₁.convex haH₁ (inv_mem haH₁) hab.le hba.le
   · have hba : b < a := H₂.lt_of_notMem_of_one_le haH₂ ha hb
-    have hab : a⁻¹ < b := H₂.lt_of_notMem_of_le_one hainv (inv_le_one'.mpr ha) hb
+    have hab : a⁻¹ < b := H₂.lt_of_notMem_of_le_one hainv (inv_le_one.mpr ha) hb
     exact H₁.convex (inv_mem haH₁) haH₁ hab.le hba.le
 
 noncomputable instance : LinearOrder (ConvexSubgroup Γ) :=
@@ -475,9 +480,9 @@ private noncomputable def archimedeanBall (y : Γ) : ConvexSubgroup Γ where
     obtain ⟨n, hn⟩ := hb
     refine ⟨max m n, mabs_le.mpr ⟨?_, ?_⟩⟩
     · exact ((mabs_le.mp hm).1.trans hx.1).trans'
-        (inv_le_inv' (pow_le_pow_right' (one_le_mabs y) (le_max_left m n)))
+        (inv_le_inv (pow_le_pow_right (one_le_mabs y) (le_max_left m n)))
     · exact (hx.2.trans (mabs_le.mp hn).2).trans
-        (pow_le_pow_right' (one_le_mabs y) (le_max_right m n))
+        (pow_le_pow_right (one_le_mabs y) (le_max_right m n))
 
 /-- The underlying subgroup of `archimedeanBall y` is Mathlib's closed ball subgroup at the
 archimedean class of `y`. -/
@@ -587,7 +592,7 @@ private theorem ordConnected_leftRel_fiber (H : ConvexSubgroup Γ) :
   have hy' : y⁻¹ * b ∈ H.toSubgroup := QuotientGroup.eq.mp hy
   have hz' : z⁻¹ * b ∈ H.toSubgroup :=
     mem_toSubgroup.mpr (H.convex (mem_toSubgroup.mp hy') (mem_toSubgroup.mp hx')
-      (mul_le_mul_left (inv_le_inv' hz.2) b) (mul_le_mul_left (inv_le_inv' hz.1) b))
+      (mul_le_mul_left (inv_le_inv hz.2) b) (mul_le_mul_left (inv_le_inv hz.1) b))
   exact QuotientGroup.eq.mpr hz'
 
 variable (H : ConvexSubgroup Γ)
@@ -650,12 +655,8 @@ of `γ` is different from `1`.
 Together with `mulArchimedean_quotient_maxAvoid`, this is the elementary ordered-group input to
 the fact that a valuation with a nonzero cofinal value is microbial. -/
 theorem nontrivial_quotient_maxAvoid {γ : Γ} (hγ : γ ≠ 1) :
-    Nontrivial (Γ ⧸ (maxAvoid hγ).toSubgroup) := by
-  apply QuotientGroup.nontrivial_iff.mpr
-  intro htop
-  apply notMem_maxAvoid hγ
-  rw [← mem_toSubgroup, htop]
-  exact Subgroup.mem_top γ
+    Nontrivial (Γ ⧸ (maxAvoid hγ).toSubgroup) :=
+  nontrivial_quotient_iff_ne_top.mpr fun htop ↦ notMem_maxAvoid hγ (htop ▸ mem_top)
 
 /-- If `γ` generates the whole group as a convex subgroup, the quotient by the largest convex
 subgroup avoiding `γ` is archimedean. Equivalently, it has height at most one. -/

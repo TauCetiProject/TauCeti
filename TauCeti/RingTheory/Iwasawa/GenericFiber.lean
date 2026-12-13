@@ -185,7 +185,9 @@ theorem map_charPoly_eq_charpoly (hM : Module.IsTorsion O⟦X⟧ M) [Module.Fini
     refine LinearMap.ext fun x ↦ funext fun j ↦ ?_
     obtain ⟨q, hq⟩ := Ideal.Quotient.mk_surjective (x j)
     -- The quotient map is an `O⟦X⟧`-algebra map, so it commutes with multiplication by `X`.
-    simpa [← hq, ← map_mul] using (map_smul (Ideal.Quotient.mkₐ O⟦X⟧ _) (X : O⟦X⟧) q).symm
+    simp only [Algebra.lsmul_coe, Pi.smul_apply, Algebra.coe_lmul_eq_mul, LinearMap.coe_piMap,
+      Pi.map_apply, LinearMap.mul_apply_apply, ← hq, ← map_mul]
+    exact (map_smul (Ideal.Quotient.mkₐ O⟦X⟧ _) (X : O⟦X⟧) q).symm
   rw [← e.charpoly_conj, hconj, LinearMap.charpoly_baseChange, hpi, LinearMap.charpoly_piMap, hchar]
   simp only [fun j ↦ (hW j).charpoly_lmul_mk_X]
 
