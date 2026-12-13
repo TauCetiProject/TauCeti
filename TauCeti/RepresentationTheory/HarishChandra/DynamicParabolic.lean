@@ -34,7 +34,9 @@ For `G` reductive over `𝔽_q` these are the Harish-Chandra functors of the fin
 
 The adjunction itself is `Rep.harishChandraResIndAdjunction`; the instance it needs is
 `(TauCeti.Cocharacter.isPGroup_ker_limitToLevi l p).invertibleCard hp`. The theorems below record
-that it applies.
+that it applies. They are the case `P = P(l)(A)`, `π` the limit homomorphism, of
+`Rep.isLeftAdjoint_harishChandraRes` and `Rep.isRightAdjoint_harishChandraInd`, which hold for
+every finite-index subgroup and surjection whose kernel is finite of order a unit in `Λ`.
 
 ## Main declarations
 
@@ -65,31 +67,22 @@ variable {R H : Type u} {A : Type w} [Field R] [CommRing H] [_root_.HopfAlgebra 
 /-- **Harish-Chandra restriction is a left adjoint.** For a cocharacter `l` of an affine group of
 finite type over a field, a finite commutative algebra `A` of prime characteristic `p` and a
 commutative ring `Λ` in which `p` is invertible, Harish-Chandra restriction from `G(A)` to the
-Levi subgroup `Z(l)(A)` of the dynamic parabolic `P(l)(A)` is left adjoint to Harish-Chandra
-induction, by `Rep.harishChandraResIndAdjunction`. -/
+Levi subgroup `Z(l)(A)` of the dynamic parabolic `P(l)(A)` is a left adjoint. Its right adjoint is
+Harish-Chandra induction, by `Rep.harishChandraResIndAdjunction`. -/
 theorem isLeftAdjoint_harishChandraRes_limitToLevi (hp : IsUnit (p : Λ)) :
     (Rep.harishChandraRes.{t} Λ (parabolic A l) (limitToLevi A l)
-      (limitToLevi_surjective A l)).IsLeftAdjoint := by
-  classical
-  let _ : Fintype (limitToLevi A l).ker := Fintype.ofFinite _
-  let _ : Invertible (Fintype.card (limitToLevi A l).ker : Λ) :=
-    (isPGroup_ker_limitToLevi l p).invertibleCard hp
-  exact (Rep.harishChandraResIndAdjunction.{t} Λ (parabolic A l) (limitToLevi A l)
-    (limitToLevi_surjective A l)).isLeftAdjoint
+      (limitToLevi_surjective A l)).IsLeftAdjoint :=
+  Rep.isLeftAdjoint_harishChandraRes Λ _ _ _ ((isPGroup_ker_limitToLevi l p).isUnit_natCard hp)
 
 /-- **Harish-Chandra induction is a right adjoint.** For a cocharacter `l` of an affine group of
 finite type over a field, a finite commutative algebra `A` of prime characteristic `p` and a
 commutative ring `Λ` in which `p` is invertible, Harish-Chandra induction from the Levi subgroup
-`Z(l)(A)` of the dynamic parabolic `P(l)(A)` to `G(A)` is right adjoint to Harish-Chandra
-restriction, by `Rep.harishChandraResIndAdjunction`. It is a left adjoint for every coefficient
-ring, by `Rep.harishChandraIndResAdjunction`. -/
+`Z(l)(A)` of the dynamic parabolic `P(l)(A)` to `G(A)` is a right adjoint. Its left adjoint is
+Harish-Chandra restriction, by `Rep.harishChandraResIndAdjunction`. It is a left adjoint for every
+coefficient ring, by `Rep.harishChandraIndResAdjunction`. -/
 theorem isRightAdjoint_harishChandraInd_limitToLevi (hp : IsUnit (p : Λ)) :
-    (Rep.harishChandraInd.{t} Λ (parabolic A l) (limitToLevi A l)).IsRightAdjoint := by
-  classical
-  let _ : Fintype (limitToLevi A l).ker := Fintype.ofFinite _
-  let _ : Invertible (Fintype.card (limitToLevi A l).ker : Λ) :=
-    (isPGroup_ker_limitToLevi l p).invertibleCard hp
-  exact (Rep.harishChandraResIndAdjunction.{t} Λ (parabolic A l) (limitToLevi A l)
-    (limitToLevi_surjective A l)).isRightAdjoint
+    (Rep.harishChandraInd.{t} Λ (parabolic A l) (limitToLevi A l)).IsRightAdjoint :=
+  Rep.isRightAdjoint_harishChandraInd Λ _ _ (limitToLevi_surjective A l)
+    ((isPGroup_ker_limitToLevi l p).isUnit_natCard hp)
 
 end TauCeti.Cocharacter
