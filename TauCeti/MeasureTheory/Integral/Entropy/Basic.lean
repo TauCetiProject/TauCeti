@@ -72,13 +72,12 @@ theorem tendsto_entropy_of_dominated {α ι : Type*} {mα : MeasurableSpace α}
       Filter.Tendsto (fun n ↦ ∫ x, F n x * Real.log (F n x) ∂μ) l
         (𝓝 (∫ x, f x * Real.log (f x) ∂μ)) :=
     tendsto_integral_filter_of_dominated_convergence
-      (fun x ↦ 1 + ‖bound x * Real.log (bound x)‖)
+      (fun x ↦ ‖bound x * Real.log (bound x)‖ + 1)
       (hF_meas.mono fun _ hn ↦ Real.continuous_mul_log.comp_aestronglyMeasurable hn)
       ((hF_nonneg.and hF_le).mono fun _ ⟨h0, hle⟩ ↦
         (h0.and hle).mono fun _ ⟨hx0, hxle⟩ ↦ by
-          simpa only [Real.norm_eq_abs] using
-            TauCeti.abs_mul_log_le_one_add_abs_mul_log hx0 hxle)
-      ((integrable_const 1).add hbound_log.norm)
+          exact Real.norm_mul_log_le_of_abs_le (by rwa [abs_of_nonneg hx0]))
+      (hbound_log.norm.add (integrable_const 1))
       (hlim.mono fun _ hx ↦ Real.continuous_mul_log.continuousAt.tendsto.comp hx)
   simp_rw [entropy_def]
   exact hlim_log.sub (Real.continuous_mul_log.continuousAt.tendsto.comp hlim_int)

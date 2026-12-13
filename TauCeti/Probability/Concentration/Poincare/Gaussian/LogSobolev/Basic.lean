@@ -212,9 +212,10 @@ private theorem hasDerivAt_integral_gaussianInterp_mul_log (hg : ContDiff ℝ 1 
     (x₀ := θ) (bound := fun x ↦ CΦ * (L * (|x| + ∫ y, |y| ∂γ))) (s := Set.univ) Filter.univ_mem
     (.of_forall fun t ↦ (Real.continuous_mul_log.comp (hP_cont t)).aestronglyMeasurable)
     (Integrable.of_bound (Real.continuous_mul_log.comp (hP_cont θ)).aestronglyMeasurable
-      (1 + |M * log M|) <| ae_of_all _ fun x ↦ (Real.norm_eq_abs _).trans_le <|
-        TauCeti.abs_mul_log_le_one_add_abs_mul_log (hP_pos θ x).le
-          (gaussianInterp_mem_Icc hg hε hlo hhi θ x).2)
+      (‖M * log M‖ + 1) <| ae_of_all _ fun x ↦
+        Real.norm_mul_log_le_of_abs_le (by
+          rw [abs_of_pos (hP_pos θ x)]
+          exact (gaussianInterp_mem_Icc hg hε hlo hhi θ x).2))
     (hprod_int.integral_prod_left.aestronglyMeasurable.congr (ae_of_all _ hfub_pt))
     (ae_of_all _ fun x t _ ↦ by
       rw [Real.norm_eq_abs, abs_mul]
