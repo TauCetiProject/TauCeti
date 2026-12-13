@@ -11,7 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.Calculus.FDeriv.Norm
-import TauCeti.Analysis.SpecialFunctions.Log.SumExp
+import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Exp
 

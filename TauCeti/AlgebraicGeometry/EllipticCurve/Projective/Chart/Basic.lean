@@ -110,12 +110,13 @@ private theorem aevalChartRing_dehomogenize (p : MvPolynomial (Fin 3) R) :
 /-- The dehomogenized ring `R[Y₀, Y₁] ⧸ (W|_{Xᵢ = 1})` maps to the chart ring by
 `Yⱼ ↦ X_{i.succAbove j}`. -/
 private noncomputable def dehomogenizeToChartRing :
-    (MvPolynomial (Fin 2) R ⧸ W'.homogeneousIdeal.toIdeal.map (TauCeti.dehomogenize i)) →ₐ[R]
+    (MvPolynomial (Fin 2) R ⧸ W'.homogeneousIdeal.toIdeal.map
+      (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) i))) →ₐ[R]
       W'.ChartRing i :=
   Ideal.Quotient.liftₐ _ (W'.aevalChartRing i) fun p hp ↦ by
     refine RingHom.mem_ker.mp (Ideal.map_le_iff_le_comap.mpr (fun q hq ↦ ?_) hp)
-    rw [Ideal.mem_comap, RingHom.mem_ker, aevalChartRing_dehomogenize,
-      Ideal.Quotient.eq_zero_iff_mem]
+    rw [Ideal.mem_comap, RingHom.coe_coe, RingHom.mem_ker, AlgHom.toRingHom_eq_coe,
+      RingHom.coe_coe, aevalChartRing_dehomogenize, Ideal.Quotient.eq_zero_iff_mem]
     exact Ideal.span_mono (Set.singleton_subset_iff.mpr ⟨0, rfl⟩ :
       {W'.polynomial} ⊆ Set.range (W'.chartRelation i)) hq
 
@@ -126,7 +127,8 @@ private theorem dehomogenizeToChartRing_mk (p : MvPolynomial (Fin 2) R) :
 /-- Setting `Xᵢ = 1`: the chart ring maps to the dehomogenized ring `R[Y₀, Y₁] ⧸ (W|_{Xᵢ = 1})`. -/
 private noncomputable def chartRingToDehomogenize :
     W'.ChartRing i →ₐ[R]
-      MvPolynomial (Fin 2) R ⧸ W'.homogeneousIdeal.toIdeal.map (TauCeti.dehomogenize i) :=
+      MvPolynomial (Fin 2) R ⧸ W'.homogeneousIdeal.toIdeal.map
+        (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) i)) :=
   Ideal.Quotient.liftₐ _ ((Ideal.Quotient.mkₐ R _).comp (TauCeti.dehomogenize i)) fun p hp ↦ by
     refine RingHom.mem_ker.mp (Ideal.span_le.mpr ?_ hp)
     rintro _ ⟨k, rfl⟩
@@ -144,7 +146,8 @@ private theorem chartRingToDehomogenize_mk (p : MvPolynomial (Fin 3) R) :
 /-- Setting `Xᵢ = 1` identifies the dehomogenized ring `R[Y₀, Y₁] ⧸ (W|_{Xᵢ = 1})` with the chart
 ring `R[X₀, X₁, X₂] ⧸ (W, Xᵢ - 1)`. -/
 private noncomputable def dehomogenizeEquivChartRing :
-    (MvPolynomial (Fin 2) R ⧸ W'.homogeneousIdeal.toIdeal.map (TauCeti.dehomogenize i)) ≃ₐ[R]
+    (MvPolynomial (Fin 2) R ⧸ W'.homogeneousIdeal.toIdeal.map
+      (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) i))) ≃ₐ[R]
       W'.ChartRing i :=
   AlgEquiv.ofAlgHom (W'.dehomogenizeToChartRing i) (W'.chartRingToDehomogenize i)
     (Ideal.Quotient.algHom_ext R <| AlgHom.ext fun p ↦ by
