@@ -291,10 +291,8 @@ theorem range_chamberMap [MulAction G M]
   refine ⟨?_, ?_⟩
   · -- `Ad*_g (μ x) = B p` is the value of `μ` at `g • x`.
     rintro ⟨x, rfl⟩
-    obtain ⟨g, hg⟩ := (Representation.orbitRel_apply _).mp
-      ((coadjointRepresentation ℝ I G).orbitRel.symm
-        (hD.orbitRel_chamberMap hT hB hsep hF ht hX (μ := μ) x))
-    exact ⟨g • x, by rw [hμ, hg]⟩
+    obtain ⟨g, hg⟩ := hD.exists_apply_smul_eq_chamberMap hT hB hsep hF ht hX hμ x
+    exact ⟨g • x, hg⟩
   · rintro ⟨x, hx⟩
     exact ⟨x, (hD.chamberMap_eq_iff hT hB hsep hF ht hX).mpr
       (hx ▸ (coadjointRepresentation ℝ I G).orbitRel.refl _)⟩

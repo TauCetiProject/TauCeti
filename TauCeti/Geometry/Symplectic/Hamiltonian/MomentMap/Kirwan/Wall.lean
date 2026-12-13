@@ -20,7 +20,8 @@ and a coadjoint-equivariant moment map `μ`, with chamber map `μ₊ : M → C`
 
 Fix a point `p ∈ t`, for instance on a wall of `C`. Its **open star** is the set of `q ∈ t` with
 `α_i(q) ≠ 0` whenever `α_i(p) ≠ 0`. Its trace on `C` is the union of the open faces of `C` whose
-closure contains `p`; for regular `p` it is the open chamber `C°`. Let `G_p` be the coadjoint
+vanishing roots all vanish at `p`: for `p ∈ C` these are the open faces of `C` whose closure
+contains `p`, and for regular `p` the trace is the open chamber `C°`. Let `G_p` be the coadjoint
 stabilizer of `B p`, and `Y_p = {x ∈ kirillovOpens 𝔪_p | μ(x) ∈ 𝔪_p°}` the symplectic
 cross-section along the image `𝔪_p = ⁅p, 𝔤⁆` of `ad p`, on which `G_p` acts and for which
 `G ×_{G_p} Y_p → M`, `[g, y] ↦ g • y`, is a local diffeomorphism
@@ -40,12 +41,13 @@ For regular `p`, where `G_p = T`, this is the analogue of the principal cross-se
   (`injOn_liftRightTranslation_crossSection_range_ad`).
 * **The image.** The translates of `Y_p⁺` are exactly the points over the open star of `p`
   (`setOf_exists_smul_crossSection_range_ad_eq`), an open set
-  (`isOpen_setOf_forall_apply_chamberMap_ne_zero`).
+  (`isOpen_setOf_forall_apply_chamberMap_ne_zero`, in
+  `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.CrossSection`).
 * **Openness of `Y_p⁺`.** A point `y ∈ Y_p` with `μ(y) = B q` need not lie in `Y_p⁺`, since `q`
   may lie in another Weyl chamber, so `Y_p⁺` is not cut out of `Y_p` by a condition on `μ` alone.
   It is open nonetheless: since `G` is compact, elements `g` with `μ(g • y) = B μ₊(y)` accumulate,
   as `y` tends to `y₀ ∈ Y_p⁺`, only at points of `G_p`, and the local injectivity of the action map
-  at `[1, y₀]` then puts them in `G_p`.
+  at `[1, y₀]` then puts them in `G_p` (`isOpen_setOf_exists_mem_stabilizer_apply_smul_eq`).
 * **The identification.** Hence the action map is a `G`-equivariant diffeomorphism from
   `G ×_{G_p} Y_p⁺` onto `μ₊⁻¹(star p)`
   (`exists_partialDiffeomorph_liftRightTranslation_crossSection_range_ad`).
@@ -60,10 +62,11 @@ chamber.
 
 All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
-* `isOpen_setOf_forall_apply_chamberMap_ne_zero`: `μ₊⁻¹(star p)` is open.
 * `injOn_liftRightTranslation_crossSection_range_ad`: the action map is injective on
   `G ×_{G_p} Y_p⁺`.
 * `setOf_exists_smul_crossSection_range_ad_eq`: `G • Y_p⁺ = μ₊⁻¹(star p)`.
+* `isOpen_setOf_exists_mem_stabilizer_apply_smul_eq`: `Y_p⁺` is open in `Y_p` when the action map
+  `G ×_{G_p} Y_p → M` is locally injective.
 * `exists_partialDiffeomorph_liftRightTranslation_crossSection_range_ad`: the `G`-equivariant
   diffeomorphism `G ×_{G_p} Y_p⁺ ≅ μ₊⁻¹(star p)`.
 
@@ -104,26 +107,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
     (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
       BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
   {X : t} (hX : ∀ i, α i X ≠ 0) (p : t)
-
-/-! ### The open star of `p` -/
-
-/-- **The points over the open star of `p` form an open set.** For a continuous map `μ` into `𝔤*`
-with its module topology, the points `x` with `α_i(μ₊ x) ≠ 0` whenever `α_i(p) ≠ 0` form an open
-set. -/
-theorem isOpen_setOf_forall_apply_chamberMap_ne_zero {M : Type*} [TopologicalSpace M]
-    {μ : M → Dual ℝ (GroupLieAlgebra I G)} [TopologicalSpace (Dual ℝ (GroupLieAlgebra I G))]
-    [IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G))] (hμ : Continuous μ) :
-    IsOpen {x | ∀ i, α i p ≠ 0 →
-      α i ((hD.chamberMap hT hB hsep hF ht hX μ x : closedChamber α X) : t) ≠ 0} := by
-  have hs : IsOpen {q : t | ∀ i, α i p ≠ 0 → α i q ≠ 0} := by
-    simp only [ofPred_forall]
-    refine isOpen_iInter_of_finite fun i ↦ ?_
-    by_cases hi : α i p = 0
-    · simp [hi]
-    · simpa [hi] using
-        isOpen_ne_fun (LinearMap.continuous_of_finiteDimensional (α i)) continuous_const
-  exact hs.preimage
-    (continuous_subtypeVal.comp (hD.continuous_chamberMap hT hB hsep hF ht hX hμ))
 
 /-! ### The cross-section at `p` -/
 
@@ -202,8 +185,9 @@ theorem setOf_exists_smul_crossSection_range_ad_eq :
 include hD hB in
 omit [I.Boundaryless] [T2Space G] [CompactSpace G] [ConnectedSpace G] [IsMulCommutative T]
   [FiniteDimensional ℝ E'] in
-/-- For `z` in the cross-section `Y_p` over the open star of `p`, a translate `c z • z` with
-`μ(c z • z) = B (μ₊ z)` is again a point of `Y_p`. -/
+/-- Let `c : M → G` and `μp : M → t` satisfy `μ(c x • x) = B (μp x)` for every `x`. For every
+point `z` of the cross-section `Y_p` along the image of `ad p` there is a point `y` of `Y_p` with
+`y = c z • z` whenever `μp z` lies in the open star of `p`. -/
 private theorem exists_coe_eq_smul_crossSection_range_ad {μp : M → t} {c : M → G}
     (hc : ∀ x, μ (c x • x) = B (μp x))
     (z : {x : M //
@@ -275,12 +259,14 @@ private theorem eventually_mem_stabilizer_of_tendsto
       x ∈ h.kirillovOpens (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)) ∧
         μ x ∈ (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)).dualAnnihilator}))
     |>.continuous
-  have h₁ : ∀ᶠ z in U.toFilter,
-      BalancedProduct.mk _ (Subgroup.toRightTranslation _ (c (Subtype.val z))⁻¹) (d z) ∈ N := by
-    refine ((hmk.tendsto _).comp (hcg.inv.prodMk_nhds hdt)) (hNo.mem_nhds ?_)
-    convert hN₀ using 1
-    rw [← mk_toRightTranslation_mul, inv_mul_cancel]
-    congr 1
+  -- The limit `[g₀⁻¹, g₀ • z₀]` of `[(c z)⁻¹, d z]` is `[1, z₀]` by the balancing relation.
+  have hlim : Tendsto (fun z ↦ BalancedProduct.mk ((coadjointRepresentation ℝ I G).stabilizer (B p))
+        (((coadjointRepresentation ℝ I G).stabilizer (B p)).toRightTranslation (c z.val)⁻¹) (d z))
+      U.toFilter (𝓝 (BalancedProduct.mk ((coadjointRepresentation ℝ I G).stabilizer (B p))
+        (((coadjointRepresentation ℝ I G).stabilizer (B p)).toRightTranslation 1) z₀)) := by
+    have := (hmk.tendsto _).comp (hcg.inv.prodMk_nhds hdt)
+    rwa [← mk_toRightTranslation_mul, inv_mul_cancel] at this
+  have h₁ := hlim (hNo.mem_nhds hN₀)
   have h₂ : ∀ᶠ z in U.toFilter, BalancedProduct.mk _ (Subgroup.toRightTranslation _ 1) z ∈ N :=
     ((hmk.comp (continuous_const.prodMk continuous_id)).tendsto z₀).mono_left hU
       (hNo.mem_nhds hN₀)
@@ -298,7 +284,7 @@ omit [FiniteDimensional ℝ E'] in
 is when it is a local diffeomorphism, the points `y` of the cross-section `Y_p` along the image of
 `ad p` with `μ(k • y) = B q` for some `k ∈ G_p` and some point `q` of the closed Weyl chamber in the
 open star of `p` form an open subset of `Y_p`. -/
-private theorem isOpen_setOf_exists_mem_stabilizer_apply_smul_eq
+theorem isOpen_setOf_exists_mem_stabilizer_apply_smul_eq
     [TopologicalSpace (Dual ℝ (GroupLieAlgebra I G))]
     [IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G))]
     (hinj :
@@ -328,7 +314,7 @@ private theorem isOpen_setOf_exists_mem_stabilizer_apply_smul_eq
   obtain ⟨g₀, -, hg₀⟩ :=
     isCompact_univ.ultrafilter_le_nhds (U.map fun z ↦ c (Subtype.val z)) (by simp)
   rw [Ultrafilter.coe_map] at hg₀
-  have hcg : Tendsto _ _ (𝓝 g₀) := hg₀
+  have hcg : Tendsto (fun z ↦ c (Subtype.val z)) U.toFilter (𝓝 g₀) := tendsto_map.mono_right hg₀
   -- The limit `g₀ • z₀` of the points `c z • z` lies over the chamber, so `g₀ ∈ G_p`.
   have hg₀z₀ : μ (g₀ • (z₀ : M)) = B q₀ := by
     have := (hD.isClosed_setOf_apply_eq_chamberMap hT hB hsep hF ht hX h.continuous).mem_of_tendsto
