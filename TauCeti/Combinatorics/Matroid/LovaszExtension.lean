@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Matroid.MaxWeightBase
 public import TauCeti.Combinatorics.Optimization.LovaszExtension
-import TauCeti.Combinatorics.Matroid.Rank.MaxWeightBase
 
 /-!
 # The weight of a base of maximum weight as a Lovász extension
