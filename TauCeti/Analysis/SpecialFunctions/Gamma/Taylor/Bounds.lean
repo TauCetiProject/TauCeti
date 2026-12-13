@@ -73,14 +73,13 @@ theorem deriv_digamma_one_sub_deriv_digamma_one_add_le {s : ℝ} (hs : 0 ≤ s) 
 theorem log_Gamma_one_add_ge {t : ℝ} (ht : 0 ≤ t) :
     -eulerMascheroniConstant * t + π ^ 2 / 6 * t ^ 2 / 2 - 4 / 9 * t ^ 3 ≤
       log (Gamma (1 + t)) := by
-  have hreg {s : ℝ} (hs : 0 ≤ s) : ∀ m : ℕ, 1 + s ≠ -(m : ℝ) := fun m h ↦ by
-    linarith [m.cast_nonneg (α := ℝ)]
   -- `g` is the derivative of the difference `h` of both sides; `g' ≥ 0` by the Lipschitz bound.
   set g : ℝ → ℝ := fun s ↦ digamma (1 + s) + eulerMascheroniConstant - π ^ 2 / 6 * s +
     4 / 3 * s ^ 2
   have hgd (s : ℝ) (hs : 0 ≤ s) :
       HasDerivAt g (deriv digamma (1 + s) - π ^ 2 / 6 + 8 / 3 * s) s := by
-    have h1 := (differentiableAt_digamma (hreg hs)).hasDerivAt.comp_const_add 1 s
+    have h1 := (differentiableAt_digamma
+      (ne_neg_natCast_of_pos (add_pos_of_pos_of_nonneg one_pos hs))).hasDerivAt.comp_const_add 1 s
     have h2 := ((h1.add_const eulerMascheroniConstant).sub
       ((hasDerivAt_id s).const_mul (π ^ 2 / 6))).add (((hasDerivAt_id s).pow 2).const_mul (4 / 3))
     exact h2.congr_deriv (by simp; ring)
@@ -97,7 +96,8 @@ theorem log_Gamma_one_add_ge {t : ℝ} (ht : 0 ≤ t) :
   set h : ℝ → ℝ := fun s ↦ log (Gamma (1 + s)) -
     (-eulerMascheroniConstant * s + π ^ 2 / 6 * s ^ 2 / 2 - 4 / 9 * s ^ 3)
   have hhd (s : ℝ) (hs : 0 ≤ s) : HasDerivAt h (g s) s := by
-    have h1 := (hasDerivAt_log_Gamma (hreg hs)).comp_const_add 1 s
+    have h1 := (hasDerivAt_log_Gamma
+      (ne_neg_natCast_of_pos (add_pos_of_pos_of_nonneg one_pos hs))).comp_const_add 1 s
     have h2 := h1.sub ((((hasDerivAt_id s).const_mul (-eulerMascheroniConstant)).add
       (((hasDerivAt_id s).pow 2).const_mul (π ^ 2 / 6) |>.div_const 2)).sub
       (((hasDerivAt_id s).pow 3).const_mul (4 / 9)))
@@ -114,13 +114,12 @@ theorem log_Gamma_one_add_ge {t : ℝ} (ht : 0 ≤ t) :
 `γ r + π² r² / 12 ≤ log Γ(1 - r)` for `0 ≤ r < 1`. -/
 theorem log_Gamma_one_sub_ge {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
     eulerMascheroniConstant * r + π ^ 2 / 6 * r ^ 2 / 2 ≤ log (Gamma (1 - r)) := by
-  have hreg {s : ℝ} (hs : s < 1) : ∀ m : ℕ, 1 - s ≠ -(m : ℝ) := fun m h ↦ by
-    linarith [m.cast_nonneg (α := ℝ)]
   -- `k₁` is the derivative of the difference `k` of both sides; `k₁' ≥ 0` as `ψ′` decreases.
   set k₁ : ℝ → ℝ := fun s ↦ -digamma (1 - s) - eulerMascheroniConstant - π ^ 2 / 6 * s
   have hk₁d (s : ℝ) (hs : s ∈ Ico (0 : ℝ) 1) :
       HasDerivAt k₁ (deriv digamma (1 - s) - π ^ 2 / 6) s := by
-    have h1 := (differentiableAt_digamma (hreg hs.2)).hasDerivAt.comp_const_sub 1 s
+    have h1 := (differentiableAt_digamma
+      (ne_neg_natCast_of_pos (sub_pos.mpr hs.2))).hasDerivAt.comp_const_sub 1 s
     have h2 := (h1.neg.sub_const eulerMascheroniConstant).sub
       ((hasDerivAt_id s).const_mul (π ^ 2 / 6))
     exact h2.congr_deriv (by simp)
@@ -138,7 +137,8 @@ theorem log_Gamma_one_sub_ge {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
   set k : ℝ → ℝ := fun s ↦ log (Gamma (1 - s)) -
     (eulerMascheroniConstant * s + π ^ 2 / 6 * s ^ 2 / 2)
   have hkd (s : ℝ) (hs : s ∈ Ico (0 : ℝ) 1) : HasDerivAt k (k₁ s) s := by
-    have h1 := (hasDerivAt_log_Gamma (hreg hs.2)).comp_const_sub 1 s
+    have h1 := (hasDerivAt_log_Gamma
+      (ne_neg_natCast_of_pos (sub_pos.mpr hs.2))).comp_const_sub 1 s
     have h2 := h1.sub (((hasDerivAt_id s).const_mul eulerMascheroniConstant).add
       (((hasDerivAt_id s).pow 2).const_mul (π ^ 2 / 6) |>.div_const 2))
     exact h2.congr_deriv (by simp [k₁]; ring)
