@@ -28,6 +28,9 @@ identity of `|X|` is homotopic to `g ∘ |f|` for some `g : |Y| ⟶ |X|`. Taking
 `|f| ∘ g` and the identity of `|Y|` become homotopic after composing with `|f|`, hence are
 homotopic.
 
+The intermediate construction `SSet.toTopHomotopyEquivOfHomotopyUnit` uses only the chosen map
+into the singular complex and the two homotopies to the adjunction units.
+
 Anodyne extensions are monomorphisms and weak homotopy equivalences
 (`SSet.anodyneExtensions.isWeakHomotopyEquivalence`), so they are trivial cofibrations of the
 Kan–Quillen model structure
@@ -51,6 +54,43 @@ namespace SSet
 
 variable {X Y : SSet.{u}}
 
+section
+
+variable (f : X ⟶ Y) (g : Y ⟶ TopCat.toSSet.obj |X|)
+
+/-- A map into the singular complex of the source realization encodes an inverse to
+the realized map when both composites are homotopic to the respective adjunction units. -/
+noncomputable def toTopHomotopyEquivOfHomotopyUnit
+    (hX : Nonempty (Homotopy (f ≫ g) (sSetTopAdj.unit.app X)))
+    (hY : Nonempty (Homotopy (g ≫ TopCat.toSSet.map (toTop.map f)) (sSetTopAdj.unit.app Y))) :
+    ContinuousMap.HomotopyEquiv |X| |Y| where
+  toFun := (toTop.map f).hom
+  invFun := ((sSetTopAdj.homEquiv Y |X|).symm g).hom
+  left_inv := by
+    have H := (nonempty_homotopy_iff_homotopic_homEquiv_symm _ _).1 hX
+    rwa [Adjunction.homEquiv_naturality_left_symm, Adjunction.homEquiv_symm_unit,
+      TopCat.hom_comp, TopCat.hom_id] at H
+  right_inv := by
+    have H := (nonempty_homotopy_iff_homotopic_homEquiv_symm _ _).1 hY
+    rwa [Adjunction.homEquiv_naturality_right_symm, Adjunction.homEquiv_symm_unit,
+      TopCat.hom_comp, TopCat.hom_id] at H
+
+variable (hX : Nonempty (Homotopy (f ≫ g) (sSetTopAdj.unit.app X)))
+  (hY : Nonempty (Homotopy (g ≫ TopCat.toSSet.map (toTop.map f)) (sSetTopAdj.unit.app Y)))
+
+@[simp]
+lemma toTopHomotopyEquivOfHomotopyUnit_toFun :
+    (toTopHomotopyEquivOfHomotopyUnit f g hX hY).toFun = (toTop.map f).hom :=
+  (rfl)
+
+@[simp]
+lemma toTopHomotopyEquivOfHomotopyUnit_invFun :
+    (toTopHomotopyEquivOfHomotopyUnit f g hX hY).invFun =
+      ((sSetTopAdj.homEquiv Y |X|).symm g).hom :=
+  (rfl)
+
+end
+
 namespace IsWeakHomotopyEquivalence
 
 variable (f : X ⟶ Y) [IsWeakHomotopyEquivalence f]
@@ -65,24 +105,14 @@ private lemma exists_homotopy_unit :
 /-- The realization of a weak homotopy equivalence `f : X ⟶ Y` is a homotopy equivalence. Its
 homotopy inverse `|Y| ⟶ |X|` is adjoint to a map `h : Y ⟶ Sing |X|` such that `f ≫ h` is
 homotopic to the unit `X ⟶ Sing |X|` of the realization–singular adjunction. -/
-noncomputable def toTopHomotopyEquiv : ContinuousMap.HomotopyEquiv |X| |Y| where
-  toFun := (toTop.map f).hom
-  invFun := ((sSetTopAdj.homEquiv Y |X|).symm (exists_homotopy_unit f).choose).hom
-  left_inv := by
-    have H := (nonempty_homotopy_iff_homotopic_homEquiv_symm _ _).1
-      (exists_homotopy_unit f).choose_spec
-    rwa [Adjunction.homEquiv_naturality_left_symm, Adjunction.homEquiv_symm_unit,
-      TopCat.hom_comp, TopCat.hom_id] at H
-  right_inv := by
-    obtain ⟨H⟩ := (exists_homotopy_unit f).choose_spec
-    -- Writing `g` for the homotopy inverse, the maps `Y ⟶ Sing |Y|` adjoint to `|f| ∘ g` and to
-    -- the identity of `|Y|` become homotopic after precomposition with `f`, by composing with
-    -- `Sing |f|` and using the naturality of the unit.
-    have H' := H.postcomp (TopCat.toSSet.map (toTop.map f))
-    rw [Category.assoc, sSetTopAdj.unit_naturality] at H'
-    have H'' := (nonempty_homotopy_iff_homotopic_homEquiv_symm _ _).1 (nonempty_homotopy f ⟨H'⟩)
-    rwa [Adjunction.homEquiv_naturality_right_symm, Adjunction.homEquiv_symm_unit,
-      TopCat.hom_comp, TopCat.hom_id] at H''
+noncomputable def toTopHomotopyEquiv : ContinuousMap.HomotopyEquiv |X| |Y| :=
+  toTopHomotopyEquivOfHomotopyUnit f (exists_homotopy_unit f).choose
+    (exists_homotopy_unit f).choose_spec (by
+      apply nonempty_homotopy f
+      obtain ⟨H⟩ := (exists_homotopy_unit f).choose_spec
+      have H' := H.postcomp (TopCat.toSSet.map (toTop.map f))
+      rw [Category.assoc, sSetTopAdj.unit_naturality] at H'
+      exact ⟨H'⟩)
 
 /-- The realization of a weak homotopy equivalence `f` is a homotopy equivalence with underlying
 map `|f|`. -/
