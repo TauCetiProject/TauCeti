@@ -15,7 +15,7 @@ import Mathlib.Topology.Order.Compact
 The Hamiltonian of a control problem `P` is `H(x, p) = sup_{u ∈ U} (-p(f(x, u)) - L(x, u))` for a
 state `x ∈ ℝⁿ` and a continuous linear form `p` on `ℝⁿ`. We prove the Hamiltonian estimates: the
 supremum is attained when `U` is compact and nonempty and `f(x, ·)` and `L(x, ·)` are continuous
-on `U`; `|H(x, p) - H(x, q)| ≤ M_f ‖p - q‖` when `‖f(x, ·)‖ ≤ M_f` on `U`; and
+on `U`; `|H(x, p) - H(x, q)| ≤ M_f ‖p - q‖` when `U` is nonempty and `‖f(x, ·)‖ ≤ M_f` on `U`; and
 `|H(x, p) - H(y, p)| ≤ (K_f ‖p‖ + K_L) ‖x - y‖ ≤ max(K_f, K_L) ‖x - y‖ (1 + ‖p‖)` when `f(·, u)`
 and `L(·, u)` are `K_f`- and `K_L`-Lipschitz for every `u ∈ U`.
 
@@ -30,7 +30,7 @@ The two estimates hold without any boundedness of the set whose supremum is take
 
 * `TauCeti.ControlProblem.isGreatest_hamiltonian`: the supremum is attained.
 * `TauCeti.ControlProblem.abs_hamiltonian_sub_hamiltonian_le_mul_norm_sub`:
-  `|H(x, p) - H(x, q)| ≤ M_f ‖p - q‖`.
+  `|H(x, p) - H(x, q)| ≤ M_f ‖p - q‖` if `U` is nonempty and `‖f(x, ·)‖ ≤ M_f` on `U`.
 * `TauCeti.ControlProblem.abs_hamiltonian_sub_hamiltonian_le` and
   `TauCeti.ControlProblem.abs_hamiltonian_sub_hamiltonian_le_max_mul`:
   `|H(x, p) - H(y, p)| ≤ (K_f ‖p‖ + K_L) ‖x - y‖ ≤ max(K_f, K_L) ‖x - y‖ (1 + ‖p‖)`.
@@ -65,16 +65,17 @@ noncomputable def hamiltonian (x : EuclideanSpace ℝ (Fin n))
 
 variable {P} {x : EuclideanSpace ℝ (Fin n)} {Mf : ℝ} {Kf KL : ℝ≥0}
 
-/-- The Hamiltonian is the supremum of the signed costs over the control set. -/
+/-- `H(x, p)` is the supremum of `-p(f(x, u)) - L(x, u)` over `u ∈ U`. -/
 theorem hamiltonian_def (p : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) :
     P.hamiltonian x p = sSup ((fun u ↦ -p (P.f x u) - P.L x u) '' P.U) := (rfl)
 
-/-- A common upper bound on the control values bounds the Hamiltonian. -/
+/-- If `U` is nonempty and `-p(f(x, u)) - L(x, u) ≤ c` for every `u ∈ U`, then `H(x, p) ≤ c`. -/
 theorem hamiltonian_le {p : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ} {c : ℝ} (hne : P.U.Nonempty)
     (hc : ∀ u ∈ P.U, -p (P.f x u) - P.L x u ≤ c) : P.hamiltonian x p ≤ c :=
   csSup_le (hne.image _) (forall_mem_image.2 hc)
 
-/-- When the control values are bounded above, each is at most the Hamiltonian. -/
+/-- If the quantities `-p(f(x, u)) - L(x, u)` for `u ∈ U` are bounded above, each is at most
+`H(x, p)`. -/
 theorem le_hamiltonian {p : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ}
     (hb : BddAbove ((fun u ↦ -p (P.f x u) - P.L x u) '' P.U))
     {u : EuclideanSpace ℝ (Fin m)} (hu : u ∈ P.U) : -p (P.f x u) - P.L x u ≤ P.hamiltonian x p :=
