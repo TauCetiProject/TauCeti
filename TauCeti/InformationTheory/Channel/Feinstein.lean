@@ -73,10 +73,26 @@ private def IsDecodingFamily [DecidableEq X] (V : X → Y → ℝ) (E : X → Fi
   ∀ y ∈ U, y ∈ E (d y) ∧ θ ≤ ∑ y' ∈ U with d y' = d y, V (d y) y'
 
 omit [Fintype X] [Fintype Y] in
+/-- In the extension of a decoding family by the unused part of `E x`, the decoding set of `z` is
+the old one, together with the unused part of `E x` if `z = x`. -/
+private theorem sum_filter_union_sdiff [DecidableEq X] [DecidableEq Y] (V : X → Y → ℝ)
+    (E : X → Finset Y) (U : Finset Y) (d : Y → X) (x z : X) :
+    ∑ y ∈ U ∪ E x with (if y ∈ U then d y else x) = z, V z y =
+      ∑ y ∈ U with d y = z, V z y + if x = z then ∑ y ∈ E x \ U, V z y else 0 := by
+  rw [← union_sdiff_self_eq_union, filter_union,
+    sum_union (disjoint_filter_filter disjoint_sdiff),
+    filter_congr (q := fun y => d y = z) fun y hy => by simp [hy]]
+  congr 1
+  split_ifs with hxz
+  · exact sum_congr (filter_true_of_mem fun y hy => by simp [(mem_sdiff.1 hy).2, hxz])
+      fun _ _ => rfl
+  · rw [filter_false_of_mem fun y hy => by simp [(mem_sdiff.1 hy).2, hxz], sum_empty]
+
+omit [Fintype X] [Fintype Y] in
 /-- If some `x` still gives mass at least `θ > 0` to the unused part of `E x`, a valid family
 extends to a valid family with more used outputs. -/
 private theorem IsDecodingFamily.exists_card_lt [DecidableEq X] [DecidableEq Y] {V : X → Y → ℝ}
-    (hV : ∀ x y, 0 ≤ V x y) {E : X → Finset Y} {θ : ℝ} (hθ : 0 < θ) {U : Finset Y} {d : Y → X}
+    {E : X → Finset Y} {θ : ℝ} (hθ : 0 < θ) {U : Finset Y} {d : Y → X}
     (hU : IsDecodingFamily V E θ U d) {x : X} (hx : θ ≤ ∑ y ∈ E x \ U, V x y) :
     ∃ U' d', IsDecodingFamily V E θ U' d' ∧ U.card < U'.card := by
   have hne : (E x \ U).Nonempty := by
@@ -88,15 +104,23 @@ private theorem IsDecodingFamily.exists_card_lt [DecidableEq X] [DecidableEq Y] 
     · obtain ⟨hyE, hmass⟩ := hU y hyU
       refine ⟨by simpa [hyU] using hyE, ?_⟩
       simp only [hyU, ite_true]
-      refine hmass.trans (sum_le_sum_of_subset_of_nonneg (fun y' hy' => ?_) fun _ _ _ => hV _ _)
-      obtain ⟨hy'U, hy'd⟩ := mem_filter.1 hy'
-      exact mem_filter.2 ⟨mem_union_left _ hy'U, by simpa [hy'U] using hy'd⟩
+      rw [sum_filter_union_sdiff]
+      have : 0 ≤ if x = d y then ∑ y' ∈ E x \ U, V (d y) y' else 0 := by
+        split_ifs with h
+        · subst h
+          linarith
+        · exact le_rfl
+      linarith
     · have hyE : y ∈ E x := (mem_union.1 hy).resolve_left hyU
       refine ⟨by simpa [hyU] using hyE, ?_⟩
       simp only [hyU, ite_false]
-      refine hx.trans (sum_le_sum_of_subset_of_nonneg (fun y' hy' => ?_) fun _ _ _ => hV _ _)
-      obtain ⟨hy'E, hy'U⟩ := mem_sdiff.1 hy'
-      exact mem_filter.2 ⟨mem_union_right _ hy'E, by simp [hy'U]⟩
+      rw [sum_filter_union_sdiff, ite_eq_left (rfl : x = x)]
+      have : 0 ≤ ∑ y' ∈ U with d y' = x, V x y' := by
+        rcases (U.filter fun y' => d y' = x).eq_empty_or_nonempty with h | ⟨y'', hy''⟩
+        · rw [h, sum_empty]
+        · obtain ⟨hy''U, rfl⟩ := mem_filter.1 hy''
+          exact hθ.le.trans (hU y'' hy''U).2
+      linarith
   · obtain ⟨y, hy⟩ := hne
     exact card_lt_card ⟨subset_union_left, fun h => (mem_sdiff.1 hy).2 (h (mem_union_right _
       (mem_sdiff.1 hy).1))⟩
@@ -105,8 +129,8 @@ omit [Fintype X] [Fintype Y] in
 /-- A valid family that no codeword extends: every `x` gives mass less than `θ` to the unused
 part of `E x`. -/
 private theorem exists_isDecodingFamily [Finite X] [Finite Y] [Nonempty X] [DecidableEq X]
-    [DecidableEq Y] {V : X → Y → ℝ} (hV : ∀ x y, 0 ≤ V x y) (E : X → Finset Y) {θ : ℝ}
-    (hθ : 0 < θ) : ∃ U d, IsDecodingFamily V E θ U d ∧ ∀ x, ∑ y ∈ E x \ U, V x y < θ := by
+    [DecidableEq Y] (V : X → Y → ℝ) (E : X → Finset Y) {θ : ℝ} (hθ : 0 < θ) :
+    ∃ U d, IsDecodingFamily V E θ U d ∧ ∀ x, ∑ y ∈ E x \ U, V x y < θ := by
   classical
   have := Fintype.ofFinite X
   have := Fintype.ofFinite Y
@@ -115,7 +139,7 @@ private theorem exists_isDecodingFamily [Finite X] [Finite Y] [Nonempty X] [Deci
     (fun t => t.1.card) ⟨(∅, fun _ => Classical.arbitrary X),
       mem_filter.2 ⟨mem_univ _, fun y hy => absurd hy (notMem_empty y)⟩⟩
   refine ⟨t.1, t.2, (mem_filter.1 ht).2, fun x => lt_of_not_ge fun hx => ?_⟩
-  obtain ⟨U', d', hU', hcard⟩ := (mem_filter.1 ht).2.exists_card_lt hV hθ hx
+  obtain ⟨U', d', hU', hcard⟩ := (mem_filter.1 ht).2.exists_card_lt hθ hx
   exact (hmax (U', d') (mem_filter.2 ⟨mem_univ _, hU'⟩)).not_gt hcard
 
 /-- Each output of the row `V x` has a small information density, or lies in the unused part
@@ -198,7 +222,7 @@ theorem exists_errorProb_le_sum {p : X → ℝ} (hp : ∀ x, 0 ≤ p x) (hp1 : �
   rcases le_or_gt (1 - (P + M / γ)) 0 with hθ | hθ
   · exact ⟨⟨fun _ => x₀, fun _ => ⟨0, hM⟩⟩, fun m => (ChannelCode.errorProb_le_one hV _ m).trans
       (by linarith)⟩
-  obtain ⟨U, d, hU, hstop⟩ := exists_isDecodingFamily hV.nonneg (goodOutputs p V γ) hθ
+  obtain ⟨U, d, hU, hstop⟩ := exists_isDecodingFamily V (goodOutputs p V γ) hθ
   have hcount := one_le_of_isDecodingFamily hp hp1 hV hγ hU hstop
   rw [← hP, div_eq_mul_inv] at hcount
   have hcard : M ≤ (U.image d).card := by
