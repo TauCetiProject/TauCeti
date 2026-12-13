@@ -850,8 +850,10 @@ section Norms
 variable {B S T : Type*} [NormedAddCommGroup B] [NormedSpace ℝ B] [NormedAddCommGroup S]
   [NormedSpace ℝ S] [NormedAddCommGroup T] [NormedSpace ℝ T]
 
-/-- `h² (h ‖b‖_{k,h} + ‖ζ‖_{k,h}) ≤ 3 √(k + 1) ‖(b, ζ)‖_(E_(r,k))` on the four-space. -/
-private theorem sq_mul_add_semiclassicalSobolevNorm_le (k : ℕ) (hh : 0 < h) (b : V → B)
+/-- **The combined semiclassical size of an increment against its rescaled norm on the
+four-space.** For `N(b, ζ) = h ‖b‖_{k,h} + ‖ζ‖_{k,h}`, the size that the tame product estimates
+produce, `h² N(b, ζ) ≤ 3 √(k + 1) ‖(b, ζ)‖_(E_(r,k))`. -/
+theorem sq_mul_add_semiclassicalSobolevNorm_le (k : ℕ) (hh : 0 < h) (b : V → B)
     (ζ : V → S) :
     h ^ 2 * (h * semiclassicalSobolevNorm k h b + semiclassicalSobolevNorm k h ζ) ≤
       3 * √(k + 1) * √(rescaledFieldNormSq k h b ζ) := by
@@ -864,7 +866,7 @@ private theorem sq_mul_add_semiclassicalSobolevNorm_le (k : ℕ) (hh : 0 < h) (b
 nonnegative, then `‖y‖_(F_(r,k)) ≤ 3 √(k + 1) C₀ (M ‖x₁ - x₂‖_(E_(r,k)) +
 δM (‖x₁‖_(E_(r,k)) + ‖x₂‖_(E_(r,k))))` for `xᵢ = (bᵢ, ζᵢ)`: the target norm supplies the factor
 `h²` that each norm of order `k` needs, so no power of `h` is left over. -/
-private theorem sqrt_rescaledTargetNormSq_le_of_le_tame {k : ℕ} {C₀ M δM : ℝ} (hC₀ : 0 ≤ C₀)
+theorem sqrt_rescaledTargetNormSq_le_of_le_tame {k : ℕ} {C₀ M δM : ℝ} (hC₀ : 0 ≤ C₀)
     (hM : 0 ≤ M) (hδM : 0 ≤ δM) (hh : 0 < h) {y : V → T} {b₁ b₂ : V → B} {ζ₁ ζ₂ : V → S}
     (hy : semiclassicalSobolevNorm k h y ≤
       C₀ * (M * (h * semiclassicalSobolevNorm k h (b₁ - b₂) +
@@ -895,7 +897,7 @@ private theorem sqrt_rescaledTargetNormSq_le_of_le_tame {k : ℕ} {C₀ M δM : 
 and `h ‖δb‖_{k,h} + ‖δζ‖_{k,h}`, then
 `‖y‖_(F_(r,k)) ≤ 3 √(k + 1) C₀ ((h ‖δb‖_∞ + ‖δζ‖_∞) ‖(v, w)‖_(E_(r,k)) +
 ‖(δb, δζ)‖_(E_(r,k)) (h ‖v‖_∞ + ‖w‖_∞))`. -/
-private theorem sqrt_rescaledTargetNormSq_le_of_le_tame_mul {k : ℕ} {C₀ a b c d : ℝ}
+theorem sqrt_rescaledTargetNormSq_le_of_le_tame_mul {k : ℕ} {C₀ a b c d : ℝ}
     (hC₀ : 0 ≤ C₀) (hh : 0 < h) {y : V → T} {δb v : V → B} {δζ w : V → S}
     (hy : semiclassicalSobolevNorm k h y ≤ C₀ * (a * b + c * d)) (hb : 0 ≤ b) (hd : 0 ≤ d)
     (ha : a ≤ h * lpNorm δb ∞ volume + lpNorm δζ ∞ volume)
