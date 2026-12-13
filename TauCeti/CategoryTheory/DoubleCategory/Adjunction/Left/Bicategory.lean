@@ -313,8 +313,11 @@ theorem horizontalEvaluation_hCompHom_toPath {B : Type u} [Bicategory.{w, v} B]
       (Quiver.Path.evalCons_cons Quiver.Path.nil f' g')
   refine h.trans ?_
   rw [hfg, hfg']
-  simp only [horizontalPathEvaluation, Iso.refl_hom, Iso.refl_inv, Quiver.Path.eval_toPath]
-  exact (Category.id_comp _).trans (congrArg₂ (· ≫ ·) rfl (Category.comp_id _))
+  let α : f ≫ g ⟶ f' ≫ g := (horizontalEvaluation B a b).map σf ▷ g
+  let β : f' ≫ g ⟶ f' ≫ g' := f' ◁ (horizontalEvaluation B b c).map σg
+  -- Align evaluated singleton-path endpoints so `simp` cancels the identity factors.
+  change 𝟙 (f ≫ g) ≫ α ≫ β ≫ 𝟙 (f' ≫ g') = α ≫ β
+  simp
 
 /-- Evaluating the horizontal pasting of two horizontal globular isomorphisms between singleton
 paths, conjugated by the binary horizontal representation isomorphisms, yields the horizontal
@@ -333,15 +336,11 @@ theorem horizontalEvaluation_mapIso_mulIso_symm_hCompIso_mulIso {B : Type u} [Bi
   simp only [Functor.mapIso_hom, Iso.trans_hom, Iso.symm_hom, Functor.map_comp,
     horizontalRepresentation_mulIso_inv, horizontalRepresentation_mulIso_hom, hCompIso_hom,
     horizontalEvaluation_hCompHom_toPath]
-  -- Unfold `horizontalEvaluation.obj` and `horizontalRepresentation.mul` to align endpoints.
-  change 𝟙 (f ≫ g) ≫
-      ((horizontalEvaluation B a b).map ef.hom ▷ g ≫
-        f' ◁ (horizontalEvaluation B b c).map eg.hom) ≫
-      𝟙 (f' ≫ g') =
-    (horizontalEvaluation B a b).map ef.hom ▷ g ≫
-      f' ◁ (horizontalEvaluation B b c).map eg.hom
-  simp only [Category.id_comp]
-  exact Category.comp_id _
+  let α : f ≫ g ⟶ f' ≫ g' :=
+    (horizontalEvaluation B a b).map ef.hom ▷ g ≫ f' ◁ (horizontalEvaluation B b c).map eg.hom
+  -- Align evaluated singleton-path endpoints so `simp` cancels the identity factors.
+  change 𝟙 (f ≫ g) ≫ α ≫ 𝟙 (f' ≫ g') = α
+  simp
 
 /-- Evaluating the recursive horizontal representation isomorphism gives the equality
 isomorphism identifying the evaluated path with its representative. -/

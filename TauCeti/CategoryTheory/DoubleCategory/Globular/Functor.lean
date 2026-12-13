@@ -142,12 +142,18 @@ theorem horizontalGlobularFunctor_mapIso_hCompIso (F : StrictDoubleFunctor D₁ 
           ((F.horizontalGlobularFunctor b c).mapIso eq) ≪≫
         ((F.horizontalCompComparison a b c).app (⟨p'⟩, ⟨q'⟩)).symm := by
   apply Iso.ext
-  -- `horizontalGlobularFunctor` and `hCompFunctor` are semireducible,
-  -- so `erw` aligns `hCompIso_hom` and `hCompHom_def`.
-  erw [Functor.mapIso_hom, hCompIso_hom, hCompHom_def, Iso.trans_hom, Iso.trans_hom,
-    Iso.symm_hom, hCompIso_hom, hCompHom_def]
-  exact (NatIso.naturality_2 (F.horizontalCompComparison a b c)
-    ((ep.hom, eq.hom) : (⟨p⟩, ⟨q⟩) ⟶ (⟨p'⟩, ⟨q'⟩))).symm
+  apply HorizontalGlobular.hom_ext
+  let ep' : D₂.HorizontalIso (F.hMap p) (F.hMap p') := (F.horizontalGlobularFunctor a b).mapIso ep
+  let eq' : D₂.HorizontalIso (F.hMap q) (F.hMap q') := (F.horizontalGlobularFunctor b c).mapIso eq
+  -- Align the mapped globular isomorphism endpoints with `F.hMap` before rewriting on cells.
+  change ((F.horizontalGlobularFunctor a c).map (D₁.hCompIso ep eq).hom).cell =
+    (eqToHom (HorizontalGlobular.ext (F.hMap_comp p q)) ≫
+      (D₂.hCompIso ep' eq').hom ≫
+      eqToHom (HorizontalGlobular.ext (F.hMap_comp p' q')).symm).cell
+  rw [HorizontalGlobular.eqToHom_comp_eqToHom_cell, D₂.hCompIso_hom_cell]
+  simp only [ep', eq', horizontalGlobularFunctor_map_cell, hCompIso_hom_cell, Functor.mapIso_hom,
+    map_hComp, hComp_cast_cast, Cell.cast_cast]
+  exact eq_of_heq ((Cell.cast_heq ..).trans (Cell.cast_heq ..).symm)
 
 /-- Applying a strict double functor's vertical globular action to a pasted vertical globular
 isomorphism equals pasting the mapped isomorphisms, conjugated by `verticalCompComparison`. -/
@@ -172,9 +178,13 @@ theorem horizontalGlobularFunctor_mapIso_hCompIso_heq (F : StrictDoubleFunctor D
   rw [F.horizontalGlobularFunctor_mapIso_hCompIso ep eq]
   refine Iso.hext _ _ (HorizontalGlobular.ext (F.hMap_comp p q))
     (HorizontalGlobular.ext (F.hMap_comp p' q')) ?_
-  -- `horizontalGlobularFunctor` and `hCompFunctor` are semireducible, so `erw` aligns endpoints.
-  erw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Iso.app_hom, Iso.app_inv,
-    F.horizontalCompComparison_hom_app, F.horizontalCompComparison_inv_app]
+  -- Reduce the comparison endpoints to `eqToHom` before cancelling by heterogeneous equality.
+  change eqToHom (HorizontalGlobular.ext (F.hMap_comp p q)) ≫
+      (D₂.hCompIso ((F.horizontalGlobularFunctor a b).mapIso ep)
+        ((F.horizontalGlobularFunctor b c).mapIso eq)).hom ≫
+      eqToHom (HorizontalGlobular.ext (F.hMap_comp p' q')).symm ≍
+    (D₂.hCompIso ((F.horizontalGlobularFunctor a b).mapIso ep)
+      ((F.horizontalGlobularFunctor b c).mapIso eq)).hom
   exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
 
 /-- Applying a strict double functor's vertical globular action to a pasted vertical globular

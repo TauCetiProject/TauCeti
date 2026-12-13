@@ -193,11 +193,8 @@ theorem rebracketHorizontalIso_refl {a b : FreeBicategory B} (f : a ⟶ b) :
     rebracketHorizontalIso (B := B) (f := f) rfl = Iso.refl _ := by
   apply (horizontalEvaluation B ((Prefunctor.id B).obj a)
     ((Prefunctor.id B).obj b)).mapIso_injective
-  exact (horizontalEvaluation_rebracketHorizontalIso (B := B) (f := f) rfl).trans
-    ((Prefunctor.rebracketIso_refl (Prefunctor.id B) f).trans
-      (Functor.mapIso_refl
-        (horizontalEvaluation B ((Prefunctor.id B).obj a) ((Prefunctor.id B).obj b))
-        ⟨(FreeBicategory.liftHom (Prefunctor.id B) f).toPath⟩).symm)
+  simp
+  rfl
 
 /-- Reversing a formal path equality reverses the lifted horizontal rebracketing isomorphism. -/
 theorem rebracketHorizontalIso_symm {a b : FreeBicategory B} {f f' : a ⟶ b}
@@ -205,10 +202,8 @@ theorem rebracketHorizontalIso_symm {a b : FreeBicategory B} {f f' : a ⟶ b}
     rebracketHorizontalIso hf.symm = (rebracketHorizontalIso hf).symm := by
   apply (horizontalEvaluation B ((Prefunctor.id B).obj a)
     ((Prefunctor.id B).obj b)).mapIso_injective
-  exact (horizontalEvaluation_rebracketHorizontalIso hf.symm).trans
-    ((Prefunctor.rebracketIso_symm (Prefunctor.id B) hf).trans
-      ((congrArg Iso.symm (horizontalEvaluation_rebracketHorizontalIso hf).symm).trans
-        (Functor.mapIso_symm _ _).symm))
+  simp only [Functor.mapIso_symm, horizontalEvaluation_rebracketHorizontalIso]
+  exact Prefunctor.rebracketIso_symm (Prefunctor.id B) hf
 
 /-- Consecutive horizontal rebracketings compose to the comparison of the composite equality. -/
 @[simp]
@@ -219,11 +214,8 @@ theorem rebracketHorizontalIso_trans {a b : FreeBicategory B} {f f' f'' : a ⟶ 
       rebracketHorizontalIso (hf.trans hf') := by
   apply (horizontalEvaluation B ((Prefunctor.id B).obj a)
     ((Prefunctor.id B).obj b)).mapIso_injective
-  exact (Functor.mapIso_trans _ _ _).trans
-    ((congrArg₂ (· ≪≫ ·) (horizontalEvaluation_rebracketHorizontalIso hf)
-        (horizontalEvaluation_rebracketHorizontalIso hf')).trans
-      ((Prefunctor.rebracketIso_trans (Prefunctor.id B) hf hf').trans
-        (horizontalEvaluation_rebracketHorizontalIso (hf.trans hf')).symm))
+  simp only [Functor.mapIso_trans, horizontalEvaluation_rebracketHorizontalIso]
+  exact Prefunctor.rebracketIso_trans (Prefunctor.id B) hf hf'
 
 /-- Horizontal rebracketing of adjacent formal composites is the horizontal paste of their
 comparisons, conjugated by the binary horizontal representation isomorphisms. -/
@@ -243,13 +235,13 @@ theorem rebracketHorizontalIso_comp {a b c : FreeBicategory B}
         (FreeBicategory.liftHom (Prefunctor.id B) g') := by
   apply (horizontalEvaluation B ((Prefunctor.id B).obj a)
     ((Prefunctor.id B).obj c)).mapIso_injective
-  exact (horizontalEvaluation_rebracketHorizontalIso _).trans
-    ((Prefunctor.rebracketIso_comp (Prefunctor.id B) hf hg).trans
-      ((congrArg₂ (fun x y ↦ whiskerRightIso x _ ≪≫ whiskerLeftIso _ y)
-          (horizontalEvaluation_rebracketHorizontalIso hf).symm
-          (horizontalEvaluation_rebracketHorizontalIso hg).symm).trans
-        (horizontalEvaluation_mapIso_mulIso_symm_hCompIso_mulIso
-          (rebracketHorizontalIso hf) (rebracketHorizontalIso hg)).symm))
+  have hcomp := horizontalEvaluation_mapIso_mulIso_symm_hCompIso_mulIso
+    (rebracketHorizontalIso hf) (rebracketHorizontalIso hg)
+  rw [horizontalEvaluation_rebracketHorizontalIso,
+    horizontalEvaluation_rebracketHorizontalIso] at hcomp
+  rw [horizontalEvaluation_rebracketHorizontalIso,
+    Prefunctor.rebracketIso_comp (Prefunctor.id B) hf hg]
+  exact hcomp.symm
 
 /-- Every formal coherence isomorphism lifts to the singleton image of its evaluated
 `2`-isomorphism. -/
@@ -262,12 +254,11 @@ theorem rebracketHorizontalIso_eq_map₂Iso {a b : FreeBicategory B} {f f' : a �
   apply Iso.ext
   apply (horizontalEvaluation B ((Prefunctor.id B).obj a)
     ((Prefunctor.id B).obj b)).map_injective
-  have he := congrArg Iso.hom (Prefunctor.rebracketIso_eq_map₂Iso (Prefunctor.id B) e)
-  exact (horizontalEvaluation_map_rebracketHorizontalIso_hom _).trans
-    (he.trans ((generatorEvaluation_generatorInclusion_map₂ B
-      ((FreeBicategory.lift (Prefunctor.id B)).map₂Iso e).hom).symm.trans
-      (generatorEvaluation_map₂
-        ((generatorInclusion B).map₂ ((FreeBicategory.lift (Prefunctor.id B)).map₂Iso e).hom))))
+  rw [horizontalEvaluation_map_rebracketHorizontalIso_hom,
+    congrArg Iso.hom (Prefunctor.rebracketIso_eq_map₂Iso (Prefunctor.id B) e),
+    ← generatorEvaluation_generatorInclusion_map₂ B
+      ((FreeBicategory.lift (Prefunctor.id B)).map₂Iso e).hom]
+  exact generatorEvaluation_map₂ _
 
 /-- Reassociating three formal composites lifts to the singleton image of the horizontal
 generator associator. -/
