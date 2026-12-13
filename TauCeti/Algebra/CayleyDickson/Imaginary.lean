@@ -355,6 +355,24 @@ theorem normSq_cross {u v : CayleyDickson ℍ[R]} (hu : u ∈ imaginary R) (hv :
   simp
   ring
 
+/-! ### Cross-product Leibniz rule -/
+
+/-- **Cross-product Leibniz rule.** Any `R`-linear endomorphism satisfying the Leibniz rule
+preserves the cross product: `D(x × y) = D(x) × y + x × D(y)`.
+
+This is a formal consequence of `R`-linearity and the Leibniz rule; no octonion-specific
+identities are needed.
+
+**Reference:** R. D. Schafer, *An Introduction to Nonassociative Algebras*, §3.1,
+eq. (3.1) (the Leibniz rule for derivations of nonassociative algebras). -/
+theorem leibniz_cross (D : Module.End R (CayleyDickson ℍ[R]))
+    (hD : ∀ x y : CayleyDickson ℍ[R], D (x * y) = D x * y + x * D y)
+    (x y : CayleyDickson ℍ[R]) :
+    D (cross x y) = cross (D x) y + cross x (D y) := by
+  simp only [cross_apply, map_smul, map_sub, hD x y, hD y x]
+  rw [smul_sub, smul_sub, smul_add, smul_add]
+  module
+
 end Invertible
 
 end CommRing
