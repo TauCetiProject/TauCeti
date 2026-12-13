@@ -38,11 +38,6 @@ namespace TauCeti
 variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [T2Space X] [MeasurableSpace X]
   [BorelSpace X]
 
-omit [CompactSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X] in
-private theorem continuousMap_zero_eval (x : X) : (0 : C(X, ℝ)) x = 0 := by
-  exact (ContinuousMap.evalCLM_apply ℝ x (0 : C(X, ℝ))).symm.trans
-    (map_zero (ContinuousMap.evalCLM ℝ x))
-
 section IntegralBounds
 
 variable {ν : Measure X} [IsFiniteMeasure ν]
@@ -205,7 +200,7 @@ private theorem exists_small_superlevel {L : ℕ} (hL : 0 < L)
     intro s t hst
     refine Set.disjoint_left.2 fun x hxs hxt => ?_
     have h := congrArg (fun f : C(X, ℝ) => f x) (hvdis hst)
-    simp only [ContinuousMap.inf_apply, continuousMap_zero_eval] at h
+    simp only [ContinuousMap.inf_apply, zero_apply] at h
     have : (1 / 4 : ℝ) ≤ min (v s x) (v t x) := le_min hxs hxt
     linarith
   -- some `D t` has small `ν_ρ`-measure
@@ -347,7 +342,7 @@ omit [CompactSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X] in
 private theorem inf_eq_zero_of_pointwise (f g : C(X, ℝ)) (hf : 0 ≤ f) (hg : 0 ≤ g)
     (h : ∀ x, f x = 0 ∨ g x = 0) : f ⊓ g = 0 := by
   ext x
-  rw [ContinuousMap.inf_apply, continuousMap_zero_eval]
+  rw [ContinuousMap.inf_apply, zero_apply]
   rcases h x with h' | h'
   · rw [h']
     exact min_eq_left (hg x)
