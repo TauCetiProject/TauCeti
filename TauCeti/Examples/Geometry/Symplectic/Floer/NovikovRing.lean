@@ -12,10 +12,11 @@ public import TauCeti.RingTheory.NovikovSeries.Flat
 public import TauCeti.RingTheory.NovikovSeries.TopologicalRing
 
 /-!
-# Checks for the integral Floer Novikov ring
+# Checks for the Floer Novikov ring
 
-The integral Floer Novikov ring `Λ_ℤ` is flat over `ℤ` (`TauCeti.NovikovSeries.flat`), so singular
-homology with coefficients in `Λ_ℤ` is `Λ_ℤ ⊗[ℤ] Hₙ(X; ℤ)`. This is the readout
+The flatness and homology readout checks are the integral ones. The integral Floer Novikov ring
+`Λ_ℤ` is flat over `ℤ` (`TauCeti.NovikovSeries.flat`), so singular homology with coefficients in
+`Λ_ℤ` is `Λ_ℤ ⊗[ℤ] Hₙ(X; ℤ)`. This is the readout
 `H_{i+n}(X; Λ_ℤ) ≅ H_{i+n}(X; ℤ) ⊗ Λ_ℤ` of the completed `c₁`-zero PSS comparison of
 Barraud–Damian–Humilière–Oancea over the integers.
 
@@ -91,8 +92,8 @@ example (hγ : Floer.PeriodGroup.area ω c γ = 1) :
   simpa using ringInverse_one_sub_single (N := -Floer.PeriodGroup.area ω c) (g := -γ)
     (by simp [hγ]) (1 : R)
 
-/-- `1 - t` is a unit of the Floer Novikov ring, with inverse `-∑ₖ t⁻⁽ᵏ⁺¹⁾`, although the
-geometric series `∑ₖ tᵏ` diverges. -/
+/-- `1 - t` is a unit of the Floer Novikov ring, with inverse `-∑ₖ t⁻⁽ᵏ⁺¹⁾`, although over
+nontrivial coefficients the geometric series `∑ₖ tᵏ` diverges. -/
 example (hγ : Floer.PeriodGroup.area ω c γ = 1) :
     Ring.inverse (1 - single γ 1 : Floer.NovikovRing R ω c) =
       -∑' k : ℕ, single ((k + 1) • -γ) 1 := by

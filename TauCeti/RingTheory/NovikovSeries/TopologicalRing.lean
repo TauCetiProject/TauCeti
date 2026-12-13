@@ -100,7 +100,9 @@ ring that is a field is a topological field (`TauCeti.NovikovSeries.continuousIn
   geometric series `∑ aⁿ` lies in the nonnegative subring and `1 - a` is a unit there.
 * `TauCeti.NovikovSeries.summable_single_nsmul_pow_iff`: the monomial geometric series
   `∑ₖ rᵏ e^(k • g)` converges exactly when `N g > 0` or `r` is nilpotent.
-* `TauCeti.NovikovSeries.isUnit_one_sub_single_of_neg` and
+* `TauCeti.NovikovSeries.one_sub_single_mul_neg_tsum`,
+  `TauCeti.NovikovSeries.neg_tsum_mul_one_sub_single`,
+  `TauCeti.NovikovSeries.isUnit_one_sub_single_of_neg` and
   `TauCeti.NovikovSeries.ringInverse_one_sub_single_of_neg`: for `N g < 0` and a unit `u`, the
   series `1 - u e^g` is a unit, with inverse `-∑ₖ u⁻⁽ᵏ⁺¹⁾ e^((k + 1) • -g)`.
 * `TauCeti.NovikovSeries.support_coe_sub_one_subset` and
@@ -794,22 +796,26 @@ private theorem one_sub_single_eq_of_units (g : H) (u : Rˣ) :
   rw [sub_mul, one_mul, single_mul_single, neg_add_cancel, Units.inv_mul, single_zero_one,
     neg_sub]
 
-/-- The inverse `-∑ₖ u⁻⁽ᵏ⁺¹⁾ e^((k + 1) • -g)` of `1 - u e^g`, for `N g < 0`, as a two-sided
-inverse. -/
-private theorem one_sub_single_mul_neg_tsum {g : H} (hg : N g < 0) (u : Rˣ) :
+/-- **Inverse of `1 - u e^g` for a negative period**, left inverse identity: for `N g < 0` and a
+unit `u`, `(1 - u e^g) * -∑ₖ u⁻⁽ᵏ⁺¹⁾ e^((k + 1) • -g) = 1`. For `N g > 0` the inverse is instead the
+geometric series `∑ₖ uᵏ e^(k • g)` (`TauCeti.NovikovSeries.one_sub_single_mul_tsum`). -/
+theorem one_sub_single_mul_neg_tsum {g : H} (hg : N g < 0) (u : Rˣ) :
     (1 - single g (u : R) : NovikovSeries R H N) *
-        -∑' k : ℕ, single ((k + 1) • -g) ((↑u⁻¹ : R) ^ (k + 1)) = 1 ∧
-      (-∑' k : ℕ, single ((k + 1) • -g) ((↑u⁻¹ : R) ^ (k + 1))) *
-        (1 - single g (u : R) : NovikovSeries R H N) = 1 := by
-  have hg' : 0 < N (-g) := by simpa using hg
+        -∑' k : ℕ, single ((k + 1) • -g) ((↑u⁻¹ : R) ^ (k + 1)) = 1 := by
   have hgu : (single g (u : R) : NovikovSeries R H N) * single (-g) (↑u⁻¹ : R) = 1 := by
     rw [single_mul_single, add_neg_cancel, Units.mul_inv, single_zero_one]
-  rw [← single_neg_mul_tsum hg, one_sub_single_eq_of_units]
-  constructor
-  · rw [neg_mul_neg, mul_assoc, ← mul_assoc (single g _), hgu, one_mul,
-      one_sub_single_mul_tsum hg']
-  · rw [neg_mul_neg, mul_assoc, ← mul_assoc (∑' k : ℕ, _), tsum_mul_one_sub_single hg', one_mul,
-      single_mul_single, neg_add_cancel, Units.inv_mul, single_zero_one]
+  rw [← single_neg_mul_tsum hg, one_sub_single_eq_of_units, neg_mul_neg, mul_assoc,
+    ← mul_assoc (single g _), hgu, one_mul, one_sub_single_mul_tsum (by simpa using hg)]
+
+/-- **Inverse of `1 - u e^g` for a negative period**, right inverse identity: for `N g < 0` and a
+unit `u`, `(-∑ₖ u⁻⁽ᵏ⁺¹⁾ e^((k + 1) • -g)) * (1 - u e^g) = 1`. For `N g > 0` the inverse is instead
+the geometric series `∑ₖ uᵏ e^(k • g)` (`TauCeti.NovikovSeries.tsum_mul_one_sub_single`). -/
+theorem neg_tsum_mul_one_sub_single {g : H} (hg : N g < 0) (u : Rˣ) :
+    (-∑' k : ℕ, single ((k + 1) • -g) ((↑u⁻¹ : R) ^ (k + 1))) *
+        (1 - single g (u : R) : NovikovSeries R H N) = 1 := by
+  rw [← single_neg_mul_tsum hg, one_sub_single_eq_of_units, neg_mul_neg, mul_assoc,
+    ← mul_assoc (∑' k : ℕ, _), tsum_mul_one_sub_single (by simpa using hg), one_mul,
+    single_mul_single, neg_add_cancel, Units.inv_mul, single_zero_one]
 
 /-- **`1 - u e^g` is a unit also for a negative period.** For `N g < 0` and a unit `u` of nontrivial
 coefficients, the geometric series `∑ₖ uᵏ e^(k • g)` diverges
@@ -817,7 +823,7 @@ coefficients, the geometric series `∑ₖ uᵏ e^(k • g)` diverges
 through the geometric series of the monomial `u⁻¹ e^(-g)` of positive period. -/
 theorem isUnit_one_sub_single_of_neg {g : H} (hg : N g < 0) (u : Rˣ) :
     IsUnit (1 - single g (u : R) : NovikovSeries R H N) :=
-  ⟨⟨_, _, (one_sub_single_mul_neg_tsum hg u).1, (one_sub_single_mul_neg_tsum hg u).2⟩, rfl⟩
+  ⟨⟨_, _, one_sub_single_mul_neg_tsum hg u, neg_tsum_mul_one_sub_single hg u⟩, rfl⟩
 
 /-- **The inverse of `1 - u e^g` for a negative period** is
 `-∑ₖ u⁻⁽ᵏ⁺¹⁾ e^((k + 1) • -g) = -u⁻¹ e^(-g) - u⁻² e^(-2g) - ⋯`, for `N g < 0` and a unit `u`: the
@@ -827,7 +833,7 @@ theorem ringInverse_one_sub_single_of_neg {g : H} (hg : N g < 0) (u : Rˣ) :
     Ring.inverse (1 - single g (u : R) : NovikovSeries R H N) =
       -∑' k : ℕ, single ((k + 1) • -g) ((↑u⁻¹ : R) ^ (k + 1)) := by
   simpa using (Ring.inverse_mul_eq_iff_eq_mul _ 1 _ (isUnit_one_sub_single_of_neg hg u)).2
-    (one_sub_single_mul_neg_tsum hg u).1.symm
+    (one_sub_single_mul_neg_tsum hg u).symm
 
 end AddGroup
 
