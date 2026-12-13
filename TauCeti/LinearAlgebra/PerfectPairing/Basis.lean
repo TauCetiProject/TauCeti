@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -241,15 +242,13 @@ theorem eq_sum_apply_smul {K V W ι : Type*} [Field K] [AddCommGroup V] [Module 
     (h : ∀ i j, B (v i) (w j) = if i = j then 1 else 0)
     (hcard : Fintype.card ι = Module.finrank K V) (u : V) :
     u = ∑ i, B u (w i) • v i := by
-  have hv : LinearIndependent K v := by
-    refine Fintype.linearIndependent_iff.mpr fun g hg j ↦ ?_
-    simpa [h] using congrArg (B.flip (w j)) hg
+  have hv := LinearIndependent.of_pairwise_dual_eq_zero_one v (fun j ↦ B.flip (w j))
+    (fun i j hij ↦ by simp [h, hij.symm]) (fun i ↦ by simp [h])
   let b := basisOfLinearIndependentOfCardEqFinrank' v hv hcard
   have hb (i : ι) : b i = v i := by simp [b]
-  have hrepr (j : ι) : B u (w j) = b.repr u j := by
-    conv_lhs => rw [← b.sum_repr u]
-    simp [hb, h]
-  simpa [hb, hrepr] using (b.sum_repr u).symm
+  have hcoord (j : ι) : b.coord j = B.flip (w j) :=
+    b.ext fun i ↦ by rw [Basis.coord_apply, Basis.repr_self_apply]; simp [hb, h]
+  simpa [hb, ← Basis.coord_apply, hcoord] using (b.sum_repr u).symm
 
 end LinearMap
 
