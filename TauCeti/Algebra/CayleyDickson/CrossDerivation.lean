@@ -33,6 +33,8 @@ used by the Chevalley-group G₂ construction in `TauCeti.Algebra.Lie.G2.ShortRo
 
 open scoped Quaternion
 
+public section
+
 namespace TauCeti.CayleyDickson
 
 variable {R : Type*} [CommRing R] [Invertible (2 : R)]
