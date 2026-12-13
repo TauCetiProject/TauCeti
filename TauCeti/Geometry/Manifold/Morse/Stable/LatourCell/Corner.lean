@@ -142,30 +142,6 @@ private theorem continuousOn_cornerReading (hfc : Continuous f)
 
 end Reading
 
-/-! ### Upper level points on orbits -/
-
-/-- **The upper level point of `y` lies on the orbit of `y`.** -/
-private theorem exists_upperLevelPoint_eq_flow (a : ℝ) (y : M) :
-    ∃ s, hX.upperLevelPoint a y = hX.flow s y := by
-  obtain ⟨s, hs⟩ := hX.exists_flow_upperLevelPoint_eq a y
-  have hm := congrArg (hX.flow (-s)) hs
-  rw [Flow.map_neg_apply_map] at hm
-  exact ⟨-s, hm⟩
-
-/-- **The upper level point of a point of `W^u(p) ∩ W^s(q)` lies in `W^u(p) ∩ W^s(q)`.** -/
-private theorem upperLevelPoint_mem_unstableSet_inter_stableSet {p q y : M}
-    (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) (a : ℝ) :
-    hX.upperLevelPoint a y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q := by
-  obtain ⟨s, hs⟩ := hX.exists_upperLevelPoint_eq_flow a y
-  exact hs ▸ hX.flow.isInvariant_unstableSet_inter_stableSet _ _ s hy
-
-/-- **The upper level point of `y` lies in `W^s(q)` exactly when `y` does.** -/
-private theorem upperLevelPoint_mem_stableSet_iff {q : M} (a : ℝ) (y : M) :
-    hX.upperLevelPoint a y ∈ hX.flow.stableSet q ↔ y ∈ hX.flow.stableSet q := by
-  obtain ⟨s, hs⟩ := hX.exists_upperLevelPoint_eq_flow a y
-  rw [hs]
-  exact Flow.apply_mem_stableSet_iff _ _
-
 section Stop
 
 variable {hX} (hf : IsMorse 𝓘(ℝ, E) f) {x r : M} (hdense : Ioo (f r) (f x) ⊆ closure (range c))
