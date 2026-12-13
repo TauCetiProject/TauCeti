@@ -63,7 +63,8 @@ theorem exists_mul_self_notMem_realSobolevFunctions_one (hE : finrank ℝ E = 2)
     (by omega)
   -- The value of `u ∈ W^{1,2}(E)` is in `H¹` by Calderón's identification.
   have hf := Wkp.value_mem_realSobolevFunctions hp1 hp_top (k := 1) u
-  rw [Nat.cast_one, Wkp.value_one] at hf
+  have e : Wkp.value 1 u = W1p.value u := Wkp.value_one u
+  rw [Nat.cast_one, e] at hf
   -- If its square were in `H¹`, it would be the value of an element of `W^{1,2}(E)`.
   refine ⟨W1p.value u, hf, fun hff ↦ hu ?_⟩
   obtain ⟨w, hw⟩ := exists_w1p_value_ae_eq_of_mem_realSobolevFunctions hp1 hp_top le_rfl hff
