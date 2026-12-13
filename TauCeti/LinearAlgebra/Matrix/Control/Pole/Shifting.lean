@@ -24,13 +24,15 @@ leave the span. This forces the span to contain the input range and be invariant
 `B v` generates exactly the reachable subspace, even when the original pair is not
 controllable. For a controllable pair, single-input pole placement now applies.
 
-For the converse, only two polynomials are needed in positive dimension `N`: `X ^ N` and
+The converse works over any commutative ring. In positive dimension `N` it uses just `X ^ N` and
 `X ^ N + 1`. By Cayley–Hamilton, the corresponding closed-loop matrices have `N`th powers
 `0` and `-1`. Their difference has image in the reachable subspace, which is therefore full.
 
 ## Main results
 
 * `Matrix.exists_feedback_reachableSubspace_replicateCol`: Heymann's single-input reduction.
+* `Matrix.isControllable_of_forall_exists_charpoly`: pole assignment implies controllability
+  over any commutative ring.
 * `Matrix.isControllable_iff_forall_exists_charpoly`: the pole-shifting theorem over any field.
 
 ## References
@@ -89,9 +91,11 @@ private theorem reachableSubspace_le_span_trajectory {K : Type*} [CommRing K]
   have hA : A *ᵥ x (Fin.last k) ∈ W := by simpa using hlast 0
   have hB (u) : B *ᵥ u ∈ W := by simpa using W.sub_mem (hlast u) hA
   refine reachableSubspace_le hB ?_
-  suffices h : W ≤ W.comap A.mulVecLin from fun _ hx ↦ h hx
+  suffices h : W ≤ W.comap A.mulVecLin from fun _ hx ↦ by
+    simpa only [Submodule.mem_comap, mulVecLin_apply] using h hx
   apply Submodule.span_le.mpr
   rintro _ ⟨i, rfl⟩
+  rw [SetLike.mem_coe, Submodule.mem_comap, mulVecLin_apply]
   induction i using Fin.lastCases with
   | last => exact hA
   | cast i =>
@@ -130,24 +134,39 @@ theorem exists_feedback_reachableSubspace_replicateCol {K : Type*} [Field K]
     rw [hx]
     have h := mulVec_mem_reachableSubspace (A := A + B * F)
       (B := replicateCol Unit (B *ᵥ v)) (Pi.single () 1)
-    rw [mulVec_single_one] at h
-    exact h
+    have hcol : (replicateCol Unit (B *ᵥ v)).col () = B *ᵥ v := by
+      ext i
+      rw [col_apply, replicateCol_apply]
+    simpa only [SetLike.mem_coe, mulVec_single_one, hcol] using h
   | succ i ih =>
     have h := mulVec_mem_reachableSubspace_of_mem ih
     rw [add_mulVec, ← mulVec_mulVec, hF, hu] at h
     exact h
 
-/-- Powers of any two feedback matrices induce the same map modulo the reachable subspace. -/
-private theorem feedback_pow_sub_mem_reachableSubspace {R : Type*} [CommRing R]
+/-- If feedback can assign every monic characteristic polynomial of the state dimension,
+the pair is controllable. This implication holds over any commutative ring. -/
+theorem isControllable_of_forall_exists_charpoly {R : Type*} [CommRing R]
     (A : Matrix n n R) (B : Matrix n m R)
-    (F G : Matrix m n R) (k : ℕ) (x : n → R) :
-    (A + B * F) ^ k *ᵥ x - (A + B * G) ^ k *ᵥ x ∈ reachableSubspace A B := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', pow_succ', ← mulVec_mulVec, ← mulVec_mulVec, add_mulVec, add_mulVec,
-      add_sub_add_comm, ← mulVec_sub, ← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_sub]
-    exact add_mem (mulVec_mem_reachableSubspace_of_mem ih) (mulVec_mem_reachableSubspace _)
+    (h : ∀ χ : R[X], χ.Monic → χ.natDegree = Fintype.card n →
+      ∃ F : Matrix m n R, (A + B * F).charpoly = χ) :
+    IsControllable A B := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · exact (isControllable_iff _ _).mpr (Subsingleton.elim _ _)
+  rcases isEmpty_or_nonempty n with hn | hn
+  · exact isControllable_of_isEmpty
+  -- Cayley–Hamilton makes the two powers differ by the identity.
+  let N := Fintype.card n
+  have hN : N ≠ 0 := Fintype.card_ne_zero
+  obtain ⟨F, hF⟩ := h (X ^ N) (monic_X_pow N) (natDegree_X_pow N)
+  obtain ⟨G, hG⟩ := h _ (monic_X_pow_add_C 1 hN) natDegree_X_pow_add_C
+  have hp : (A + B * F) ^ N = 0 := by
+    simpa only [hF, map_pow, aeval_X] using aeval_self_charpoly (A + B * F)
+  have hq : (A + B * G) ^ N = -1 := by
+    simpa only [eq_neg_iff_add_eq_zero, hG, map_add, map_pow, aeval_X, map_one] using
+      aeval_self_charpoly (A + B * G)
+  refine (isControllable_iff _ _).mpr (Submodule.eq_top_iff'.mpr fun x ↦ ?_)
+  simpa only [hp, hq, zero_mulVec, neg_mulVec, one_mulVec, sub_neg_eq_add, zero_add] using
+    feedback_pow_sub_mem_reachableSubspace A B F G N x
 
 /-- **The pole-shifting theorem.** A pair is controllable if and only if state feedback
 can assign any monic characteristic polynomial of the state dimension. -/
@@ -155,36 +174,21 @@ theorem isControllable_iff_forall_exists_charpoly {K : Type*} [Field K]
     (A : Matrix n n K) (B : Matrix n m K) :
     IsControllable A B ↔ ∀ χ : K[X], χ.Monic → χ.natDegree = Fintype.card n →
       ∃ F : Matrix m n K, (A + B * F).charpoly = χ := by
-  constructor
-  · intro hc χ hχ hd
-    -- Reduce to one input, unless there is no input direction at all.
-    obtain ⟨F, v, hF⟩ : ∃ (F : Matrix m n K) (v : m → K),
-        IsControllable (A + B * F) (replicateCol Unit (B *ᵥ v)) := by
-      by_cases hB : ∀ v, B *ᵥ v = 0
-      · have hbot : reachableSubspace A B ≤ ⊥ :=
-          reachableSubspace_le (fun u ↦ by simp [hB]) (by simp)
-        rw [(isControllable_iff A B).mp hc] at hbot
-        exact ⟨0, 0, (isControllable_iff _ _).mpr (top_unique (hbot.trans bot_le))⟩
-      push Not at hB
-      obtain ⟨v, hv⟩ := hB
-      obtain ⟨F, hF⟩ := exists_feedback_reachableSubspace_replicateCol A hv
-      exact ⟨F, v, (isControllable_iff _ _).mpr (hF.trans ((isControllable_iff _ _).mp hc))⟩
-    obtain ⟨f, hf, _⟩ := existsUnique_charpoly_add_vecMulVec _ _ hF χ hχ hd
-    exact ⟨F + vecMulVec v f, by rw [Matrix.mul_add, mul_vecMulVec, ← add_assoc, hf]⟩
-  · intro h
-    rcases isEmpty_or_nonempty n with hn | hn
-    · exact isControllable_of_isEmpty
-    -- Two polynomials suffice. Cayley–Hamilton makes the two powers differ by the identity.
-    let N := Fintype.card n
-    have hN : N ≠ 0 := Fintype.card_ne_zero
-    obtain ⟨F, hF⟩ := h (X ^ N) (monic_X_pow N) (natDegree_X_pow N)
-    obtain ⟨G, hG⟩ := h _ (monic_X_pow_add_C 1 hN) natDegree_X_pow_add_C
-    have hp := aeval_self_charpoly (A + B * F)
-    have hq := aeval_self_charpoly (A + B * G)
-    rw [hF, map_pow, aeval_X] at hp
-    rw [hG, map_add, map_pow, aeval_X, map_one, map_one, ← eq_neg_iff_add_eq_zero] at hq
-    refine (isControllable_iff _ _).mpr (Submodule.eq_top_iff'.mpr fun x ↦ ?_)
-    simpa only [hp, hq, zero_mulVec, neg_mulVec, one_mulVec, sub_neg_eq_add, zero_add] using
-      feedback_pow_sub_mem_reachableSubspace A B F G N x
+  refine ⟨?_, isControllable_of_forall_exists_charpoly A B⟩
+  intro hc χ hχ hd
+  -- Reduce to one input, unless there is no input direction at all.
+  obtain ⟨F, v, hF⟩ : ∃ (F : Matrix m n K) (v : m → K),
+      IsControllable (A + B * F) (replicateCol Unit (B *ᵥ v)) := by
+    by_cases hB : ∀ v, B *ᵥ v = 0
+    · have hbot : reachableSubspace A B ≤ ⊥ :=
+        reachableSubspace_le (fun u ↦ by simp [hB]) (by simp)
+      rw [(isControllable_iff A B).mp hc] at hbot
+      exact ⟨0, 0, (isControllable_iff _ _).mpr (top_unique (hbot.trans bot_le))⟩
+    push Not at hB
+    obtain ⟨v, hv⟩ := hB
+    obtain ⟨F, hF⟩ := exists_feedback_reachableSubspace_replicateCol A hv
+    exact ⟨F, v, (isControllable_iff _ _).mpr (hF.trans ((isControllable_iff _ _).mp hc))⟩
+  obtain ⟨f, hf, _⟩ := existsUnique_charpoly_add_vecMulVec _ _ hF χ hχ hd
+  exact ⟨F + vecMulVec v f, by rw [Matrix.mul_add, mul_vecMulVec, ← add_assoc, hf]⟩
 
 end Matrix
