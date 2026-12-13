@@ -171,17 +171,11 @@ private theorem ofConjointLeft_comparison_vcomp_desc (F : OplaxDoubleFunctor D E
       (by simp : F.map (𝟙 c) ≫ 𝟙 (F.obj c) = 𝟙 (F.obj c))
       (by simp : F.map (𝟙 b) ≫ 𝟙 (F.obj b) = 𝟙 (F.obj b)) =
       cellId (F.mapLoose E_D.loose) := by
-    have hself : vcomp (hcomp Cf.counit E_D.cell) (leftUnitor E_D.loose)
-        (Category.comp_id (𝟙 c)) (Category.comp_id (𝟙 b)) = cellId E_D.loose := by
-      have hd : E_D.desc E_D.cell (Category.comp_id f) (Category.id_comp (𝟙 b)) =
-          vcomp (hcomp Cf.counit E_D.cell) (leftUnitor E_D.loose)
-            (Category.comp_id (𝟙 c)) (Category.comp_id (𝟙 b)) := by
-        rw [Extension.ofConjointLeft_desc, PseudoDoubleCategory.unitCell_id,
-          PseudoDoubleCategory.vcomp_id]
-      exact hd.symm.trans (Extension.desc_self E_D)
     simpa only [F.mapCell_globular, PseudoDoubleCategory.vcomp_cast_left,
       ← Globular.comp_def, F.mapGlobular_comp] using
-      (congrArg F.mapGlobular hself).trans (F.mapGlobular_cellId E_D.loose)
+      (congrArg F.mapGlobular
+        (Extension.ofConjointLeft_hcomp_counit_cell_vcomp_leftUnitor Cf m)).trans
+        (F.mapGlobular_cellId E_D.loose)
   refine (Globular.comp_def _ _).trans ?_
   exact h1.trans h2
 
@@ -315,17 +309,11 @@ private theorem ofCompanionRight_comparison_vcomp_desc (F : OplaxDoubleFunctor D
       (by simp : F.map (𝟙 a) ≫ 𝟙 (F.obj a) = 𝟙 (F.obj a))
       (by simp : F.map (𝟙 d) ≫ 𝟙 (F.obj d) = 𝟙 (F.obj d)) =
       cellId (F.mapLoose E_D.loose) := by
-    have hself : vcomp (hcomp E_D.cell Cg.counit) (rightUnitor E_D.loose)
-        (Category.comp_id (𝟙 a)) (Category.comp_id (𝟙 d)) = cellId E_D.loose := by
-      have hd : E_D.desc E_D.cell (Category.id_comp (𝟙 a)) (Category.comp_id g) =
-          vcomp (hcomp E_D.cell Cg.counit) (rightUnitor E_D.loose)
-            (Category.comp_id (𝟙 a)) (Category.comp_id (𝟙 d)) := by
-        rw [Extension.ofCompanionRight_desc, PseudoDoubleCategory.unitCell_id,
-          PseudoDoubleCategory.vcomp_id]
-      exact hd.symm.trans (Extension.desc_self E_D)
     simpa only [F.mapCell_globular, PseudoDoubleCategory.vcomp_cast_left,
       ← Globular.comp_def, F.mapGlobular_comp] using
-      (congrArg F.mapGlobular hself).trans (F.mapGlobular_cellId E_D.loose)
+      (congrArg F.mapGlobular
+        (Extension.ofCompanionRight_hcomp_cell_counit_vcomp_rightUnitor m Cg)).trans
+        (F.mapGlobular_cellId E_D.loose)
   refine (Globular.comp_def _ _).trans ?_
   exact h1.trans h2
 
