@@ -75,6 +75,12 @@ theorem complementaryWeight_ne_zero {τ : ℝ} (hτ : ∀ m : ℤ, τ ≠ m) (n 
     (Gamma_ne_zero fun m h ↦ hτ (n - m - 1) (by push_cast; linarith))
     (Gamma_ne_zero fun m h ↦ hτ (m - n) (by push_cast; linarith))
 
+/-- A point of `(-1, 0)` is not an integer. -/
+private theorem ne_intCast_of_mem_Ioo_neg_one_zero {τ : ℝ} (hτ : τ ∈ Set.Ioo (-1) 0) :
+    ∀ m : ℤ, τ ≠ m := by
+  simpa only [neg_neg] using
+    neg_ne_intCast_of_mem_Ioo_zero_one (δ := -τ) ⟨by linarith [hτ.2], by linarith [hτ.1]⟩
+
 /-- **Evenness.** For `τ` not an integer, `w(-n) = w(n)`. -/
 theorem complementaryWeight_neg {τ : ℝ} (hτ : ∀ m : ℤ, τ ≠ m) (n : ℤ) :
     complementaryWeight τ (-n) = complementaryWeight τ n := by
@@ -89,6 +95,7 @@ theorem complementaryWeight_neg {τ : ℝ} (hτ : ∀ m : ℤ, τ ≠ m) (n : �
   have hB := complementaryWeight_ne_zero hτ n
   rw [complementaryWeight_def, div_ne_zero_iff] at hA hB
   rw [complementaryWeight_def, complementaryWeight_def, div_eq_div_iff hA.2 hB.2]
+  -- the reflected arguments `1 - a`, `1 - b` are the Gamma arguments of `w(-n)`
   rw [show 1 - (τ - n + 1) = -τ - ((-n : ℤ) : ℝ) by push_cast; ring,
     show 1 - (-τ - n) = τ - ((-n : ℤ) : ℝ) + 1 by push_cast; ring] at key
   linear_combination -key
@@ -98,9 +105,12 @@ theorem complementaryWeight_neg {τ : ℝ} (hτ : ∀ m : ℤ, τ ≠ m) (n : �
 or in its denominator). -/
 theorem complementaryWeight_add_one (τ : ℝ) (n : ℤ) :
     complementaryWeight τ (n + 1) = (n + 1 + τ) / (n - τ) * complementaryWeight τ n := by
+  -- write the Gamma arguments of `w(n + 1)` as `τ - n` and `-τ - n - 1`, the arguments that the
+  -- recurrence `Γ(x + 1) = x Γ(x)` relates to those of `w(n)`
   rw [complementaryWeight_def, complementaryWeight_def,
     show τ - ((n + 1 : ℤ) : ℝ) + 1 = τ - n by push_cast; ring,
     show -τ - ((n + 1 : ℤ) : ℝ) = -τ - n - 1 by push_cast; ring]
+  -- in the two exceptional cases a Gamma argument is `0` and the rational factor vanishes too
   rcases eq_or_ne (τ - n) 0 with h₁ | h₁
   · rw [h₁, Gamma_zero, zero_div, show (n : ℝ) - τ = 0 by linarith, div_zero, zero_mul]
   rcases eq_or_ne (-τ - n - 1) 0 with h₂ | h₂
@@ -119,6 +129,7 @@ theorem complementaryWeight_add_one (τ : ℝ) (n : ℤ) :
 
 /-- At `τ = -1/2` all weights equal `1`. -/
 theorem complementaryWeight_neg_one_half (n : ℤ) : complementaryWeight (-1 / 2) n = 1 := by
+  -- at `τ = -1/2` the two Gamma arguments coincide
   rw [complementaryWeight_def, show (-1 / 2 : ℝ) - n + 1 = -(-1 / 2) - n by ring]
   refine div_self (Gamma_ne_zero fun m h ↦ ?_)
   have h' : ((2 * (n - m) : ℤ) : ℝ) = ((1 : ℤ) : ℝ) := by push_cast; linarith
@@ -130,9 +141,7 @@ at `τ = -1/2` they all equal `1`. -/
 theorem complementaryWeight_pos (τ : ℝ) (hτ : τ ∈ Set.Ioo (-1) 0) (n : ℤ) :
     0 < complementaryWeight τ n ∧ complementaryWeight τ (-n) = complementaryWeight τ n ∧
       complementaryWeight (-1 / 2) n = 1 := by
-  have hnot : ∀ m : ℤ, τ ≠ m := by
-    simpa only [neg_neg] using
-      neg_ne_intCast_of_mem_Ioo_zero_one (δ := -τ) ⟨by linarith [hτ.2], by linarith [hτ.1]⟩
+  have hnot := ne_intCast_of_mem_Ioo_neg_one_zero hτ
   -- at `-m`, `m ∈ ℕ`, both Gamma arguments `τ + m + 1` and `m - τ` are positive
   have key (m : ℕ) : 0 < complementaryWeight τ (-m) := by
     rw [complementaryWeight_def]
@@ -163,12 +172,11 @@ theorem complementaryWeight_ratio (τ : ℝ) (hτ : τ ∈ Set.Ioo (-1) 0) (j : 
     let ν := -(2 * τ + 1)
     complementaryWeight τ j / complementaryWeight τ 0 =
       ∏ k ∈ Finset.Icc 1 j, (2 * (k : ℝ) - 1 - ν) / (2 * (k : ℝ) - 1 + ν) := by
-  have hnot : ∀ m : ℤ, τ ≠ m := by
-    simpa only [neg_neg] using
-      neg_ne_intCast_of_mem_Ioo_zero_one (δ := -τ) ⟨by linarith [hτ.2], by linarith [hτ.1]⟩
+  have hnot := ne_intCast_of_mem_Ioo_neg_one_zero hτ
   dsimp only
   rw [complementaryWeight_div_complementaryWeight_zero hnot]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
+  -- factor `2` out of numerator and denominator and cancel it
   rw [show 2 * (k : ℝ) - 1 - -(2 * τ + 1) = 2 * (k + τ) by ring,
     show 2 * (k : ℝ) - 1 + -(2 * τ + 1) = 2 * (k - 1 - τ) by ring, mul_div_mul_left _ _ two_ne_zero]
 
