@@ -21,10 +21,9 @@ quasicategories marked at the equivalences.
 
 ## Main results
 
-* `hasLiftingProperty_lastEdgeHornι_succ_iff`, `hasLiftingProperty_lastEdgeHornι_zero_iff`
-  and `hasLiftingProperty_spineMarkedToSharp_iff` interpret three lifting conditions as
-  Cartesianity of marked edges, existence of marked lifts, and closure under composition
-  over marked edges.
+* `hasLiftingProperty_lastEdgeHornι_succ_iff` and `hasLiftingProperty_lastEdgeHornι_zero_iff`
+  interpret the last horn conditions as Cartesianity of marked edges and existence of
+  marked lifts.
 * `cartesianFibration_hom_of_rlp_markedAnodyneExtensions` gives the underlying Cartesian
   fibration over a sharp base.
 * `mem_marked_iff_isCartesian_and_map` characterizes the markings over an arbitrary base,
@@ -64,15 +63,13 @@ theorem hasLiftingProperty_lastEdgeHornι_succ_iff (p : X ⟶ Y) :
   · intro H x y e he
     apply SSet.Edge.isCartesian_of_hornFilling_last
     intro n σ₀ τ hσ₀ hτ
-    let l := SSet.horn.edge.{u} (n + 2) (Fin.last (n + 2)) (Fin.last (n + 1)).castSucc
-      (Fin.last (n + 2)) (Fin.le_last _) (by simp)
     let a : lastEdgeHorn (n + 1) ⟶ X := ofEdgesHom σ₀ (by
       intro z hz
-      obtain rfl : z = l := Subtype.ext hz
+      obtain rfl : z = lastEdgeHornEdge n := Subtype.ext hz
       exact hσ₀.symm ▸ he)
     let b : lastEdgeSimplex (n + 1) ⟶ Y := ofEdgesHom τ (by
       rintro _ rfl
-      have h := congr(($hτ).app _ l)
+      have h := congr(($hτ).app _ (lastEdgeHornEdge n))
       rw [NatTrans.comp_app_apply, hσ₀] at h
       exact h ▸ map_mem_marked p he)
     have := H n
@@ -83,11 +80,10 @@ theorem hasLiftingProperty_lastEdgeHornι_succ_iff (p : X ⟶ Y) :
       by simpa only [b, hom_comp, ofEdgesHom_hom] using congrArg Hom.hom sq.fac_right⟩
   · intro H n
     refine ⟨fun {a b} sq ↦ ?_⟩
-    let l := SSet.horn.edge.{u} (n + 2) (Fin.last (n + 2)) (Fin.last (n + 1)).castSucc
-      (Fin.last (n + 2)) (Fin.le_last _) (by simp)
-    have hl := map_mem_marked a (e := l) (Or.inr rfl)
-    obtain ⟨σ, hσ, hτ⟩ := (H (SSet.Edge.mk' (a.hom.app _ l)) hl).exists_lift_horn_last
-      a.hom rfl b.hom (by simpa using congrArg Hom.hom sq.w)
+    have hl := map_mem_marked a (lastEdgeHornEdge_mem_marked n)
+    have hc := H (SSet.Edge.mk' (a.hom.app _ (lastEdgeHornEdge n))) hl
+    obtain ⟨σ, hσ, hτ⟩ := hc.exists_lift_horn_last a.hom rfl b.hom
+      (by simpa using congrArg Hom.hom sq.w)
     let f : lastEdgeSimplex (n + 1) ⟶ X := ofEdgesHom σ (by
       rintro _ rfl
       rw [← hσ] at hl
@@ -102,23 +98,12 @@ theorem isCartesian_of_mem_marked (hp : markedAnodyneExtensions.rlp p)
   (hasLiftingProperty_lastEdgeHornι_succ_iff p).1
     (fun n ↦ hp _ (markedAnodyneGenerators_le _ (.lastEdgeHorn (n + 1)))) e he
 
-private lemma mem_marked_const {K : SSet.{u}} (y : X.toSSet _⦋0⦌) (z : K _⦋1⦌) :
-    (SSet.const (X := K) y).app _ z ∈ X.marked := by
-  rw [← SSet.yonedaEquiv.apply_symm_apply z, ← SSet.yonedaEquiv_comp, SSet.comp_const,
-    ← SSet.σ_zero_eq_yonedaEquiv_const]
-  exact X.σ_mem_marked y
-
 private lemma lastEdgeSimplex_zero_iff (a : Δ[1] ⟶ X.toSSet) :
     (∀ z ∈ ({(SSet.stdSimplex.edge 1 (Fin.last 0).castSucc (Fin.last 1)
       (Fin.le_last _))} : Set (Δ[1] _⦋1⦌)), a.app _ z ∈ X.marked) ↔
       SSet.yonedaEquiv a ∈ X.marked := by
-  rw [Set.forall_mem_singleton]
-  let z := SSet.stdSimplex.edge.{u} 1 (Fin.last 0).castSucc (Fin.last 1) (Fin.le_last _)
-  have hz : SSet.stdSimplex.objEquiv z = 𝟙 ⦋1⦌ := by ext i; fin_cases i <;> rfl
-  change a.app _ z ∈ X.marked ↔ _
-  rw [← SSet.yonedaEquiv.symm_apply_apply a, SSet.yonedaEquiv_symm_app, hz, op_id,
-    CategoryTheory.Functor.map_id, Equiv.apply_symm_apply]
-  rfl
+  rw [Set.forall_mem_singleton, stdSimplex_edge_last_one_eq,
+    ← SSet.yonedaEquiv_comp, Category.id_comp]
 
 /-- Lifting against the one-dimensional last-edge horn means every marked edge of the
 base has a marked lift with prescribed target. -/
@@ -135,6 +120,8 @@ theorem hasLiftingProperty_lastEdgeHornι_zero_iff (p : X ⟶ Y) :
     have sq : CommSq a (lastEdgeHornι 0) p b := by
       refine ⟨hom_ext ?_⟩
       simp only [hom_comp, a, b, lastEdgeHornι_hom, ofEdgesHom_hom]
+      -- The marked horn uses `Fin.last 1`. Express its index as `1`
+      -- to use the formula for the one-dimensional horn inclusion.
       change SSet.const y ≫ p.hom = Λ[1, 1].ι ≫ SSet.yonedaEquiv.symm e.edge
       rw [SSet.horn_one_ι_eq_const, SSet.const_comp, SSet.const_comp,
         SSet.Edge.yonedaEquiv_symm_edge_app_one]
@@ -163,63 +150,14 @@ theorem hasLiftingProperty_lastEdgeHornι_zero_iff (p : X ⟶ Y) :
     refine ⟨⟨{ l := l, fac_left := hom_ext ?_, fac_right := hom_ext ?_ }⟩⟩
     · simp only [hom_comp, lastEdgeHornι_hom, l, ofEdgesHom_hom]
       have := SSet.horn.isIso_ι_one (1 : Fin 2) 0 (by decide)
+      -- Use the same numeric horn index as the isomorphism of its unique face.
       change Λ[1, 1].ι ≫ SSet.yonedaEquiv.symm f.edge = a.hom
       rw [← cancel_epi (SSet.horn.ι 1 0 (by decide)), SSet.horn.ι_ι_assoc,
         SSet.stdSimplex.δ_comp_yonedaEquiv_symm, f.tgt_eq]
       exact SSet.yonedaEquiv.symm_apply_apply _
-    · change p.hom.app _ f.edge = SSet.yonedaEquiv b.hom at he
-      simp only [hom_comp, l, ofEdgesHom_hom, SSet.yonedaEquiv_symm_comp, he,
+    · have hmap : p.hom.app _ f.edge = SSet.yonedaEquiv b.hom := he
+      simp only [hom_comp, l, ofEdgesHom_hom, SSet.yonedaEquiv_symm_comp, hmap,
         Equiv.symm_apply_apply]
-
-private lemma mem_marked_of_faces (a : Δ[2] ⟶ X.toSSet)
-    (h : ∀ i, X.toSSet.δ i (SSet.yonedaEquiv a) ∈ X.marked)
-    (z : Δ[2] _⦋1⦌) : a.app _ z ∈ X.marked := by
-  rw [← SSet.yonedaEquiv.symm_apply_apply a, SSet.yonedaEquiv_symm_app]
-  obtain h₀ | h₁ | h₂ | ⟨k, hk⟩ :=
-    SimplexCategory.eq_of_one_to_two' (SSet.stdSimplex.objEquiv z)
-  · rw [h₀]; exact h 0
-  · rw [h₁]; exact h 1
-  · rw [h₂]; exact h 2
-  · have hconst : ⦋1⦌.const ⦋2⦌ k = SimplexCategory.σ 0 ≫ ⦋0⦌.const ⦋2⦌ k := by
-      ext i
-      rfl
-    rw [hk, hconst, op_comp, Functor.map_comp]
-    exact X.σ_mem_marked _
-
-/-- Lifting against the marked spine means composites of marked edges are marked
-whenever the composite itself has marked image in the base. -/
-theorem hasLiftingProperty_spineMarkedToSharp_iff (p : X ⟶ Y) :
-    HasLiftingProperty spineMarkedToSharp p ↔ ∀ σ : X.toSSet _⦋2⦌,
-      X.toSSet.δ 2 σ ∈ X.marked → X.toSSet.δ 0 σ ∈ X.marked →
-      p.hom.app _ (X.toSSet.δ 1 σ) ∈ Y.marked → X.toSSet.δ 1 σ ∈ X.marked := by
-  rw [hasLiftingProperty_iff_of_hom_eq_id spineMarkedToSharp spineMarkedToSharp_hom]
-  constructor
-  · intro H σ h₂ h₀ h₁
-    let a : spineMarked ⟶ X := ofEdgesHom (SSet.yonedaEquiv.symm σ) (by
-      rintro _ (rfl | rfl) <;>
-        simpa [← SSet.yonedaEquiv_comp, SSet.stdSimplex.δ_comp_yonedaEquiv_symm])
-    have hm (i : Fin 3) : Y.toSSet.δ i (SSet.yonedaEquiv (a.hom ≫ p.hom)) ∈ Y.marked := by
-      rw [SSet.yonedaEquiv_comp, ← SSet.δ_naturality_apply]
-      simp only [a, ofEdgesHom_hom, Equiv.apply_symm_apply]
-      fin_cases i
-      · exact map_mem_marked p h₀
-      · exact h₁
-      · exact map_mem_marked p h₂
-    simpa [a, ← SSet.yonedaEquiv_comp, SSet.stdSimplex.δ_comp_yonedaEquiv_symm] using
-      H a (mem_marked_of_faces _ hm) (SSet.yonedaEquiv (SSet.stdSimplex.δ 1))
-  · intro H a ha
-    have h₀ := map_mem_marked a (e := SSet.yonedaEquiv (SSet.stdSimplex.δ 0))
-      (Or.inr (Or.inr rfl))
-    have h₂ := map_mem_marked a (e := SSet.yonedaEquiv (SSet.stdSimplex.δ 2))
-      (Or.inr (Or.inl rfl))
-    have h₁ := ha (SSet.yonedaEquiv (SSet.stdSimplex.δ 1))
-    simp only [← SSet.yonedaEquiv_comp, SSet.stdSimplex.yonedaEquiv_δ_comp] at h₀ h₁ h₂
-    apply mem_marked_of_faces a.hom
-    intro i
-    fin_cases i
-    · exact h₀
-    · exact H _ h₂ h₀ h₁
-    · exact h₂
 
 /-- The underlying map of a marked fibration over a sharply marked simplicial set is a
 Cartesian fibration, even if the base is not a quasicategory. -/
@@ -244,10 +182,7 @@ private lemma mem_marked_of_isEquivalence_op_fiber (hp : markedAnodyneExtensions
   have ha (z : K.op _⦋1⦌) : p.hom.app _ (a.app _ z) ∈ Y.marked := by
     let w : F.toSSet _⦋1⦌ := F.toSSet.core.ι.app _ (K.opObjEquiv z)
     have h := congr(($(fiber.ι_comp (opFunctor.map p.hom) s)).app _ w)
-    have hσ : (SSet.const (X := F.toSSet) s).app _ w = Y.toSSet.op.σ 0 s := by
-      rw [← yonedaEquiv.apply_symm_apply w, ← yonedaEquiv_comp, comp_const,
-        σ_zero_eq_yonedaEquiv_const]
-    rw [hσ] at h
+    rw [SSet.const_app_one, Edge.id_edge] at h
     have h' := congrArg Y.toSSet.opObjEquiv h
     rw [← show Y.toSSet.σ 0 (Y.toSSet.opObjEquiv s) =
       Y.toSSet.opObjEquiv (Y.toSSet.op.σ 0 s) from σ_opObjEquiv _ 0 s] at h'
@@ -261,8 +196,7 @@ private lemma mem_marked_of_isEquivalence_op_fiber (hp : markedAnodyneExtensions
   exact h
 
 /-- A map lifting against the marked anodyne extensions marks exactly the Cartesian
-edges whose image in the base is marked. In the converse direction, compare a given
-Cartesian edge with a marked lift using the core of the fiber over its source. -/
+edges whose image in the base is marked. -/
 theorem mem_marked_iff_isCartesian_and_map (hp : markedAnodyneExtensions.rlp p)
     {x y : X.toSSet _⦋0⦌} (e : Edge x y) :
     e.edge ∈ X.marked ↔ e.IsCartesian p.hom ∧ p.hom.app _ e.edge ∈ Y.marked := by
@@ -278,7 +212,8 @@ theorem mem_marked_iff_isCartesian_and_map (hp : markedAnodyneExtensions.rlp p)
       (Edge.opEquiv u).IsCoCartesian q := by
     rw [Edge.isCoCartesian_iff_isCartesian_opEquiv]
     exact .of_isPullback sq (hu.of_edge_eq (by
-      rw [Edge.map_edge, Edge.opEquiv_edge, Edge.opEquiv_edge]; rfl))
+      rw [Edge.map_edge, Edge.opEquiv_edge, Edge.opEquiv_edge]
+      simp))
   have heq' : q.app _ (Edge.opEquiv e).edge = q.app _ (Edge.opEquiv f).edge := by
     rw [Edge.opEquiv_edge, Edge.opEquiv_edge]
     exact congrArg Y.toSSet.opObjEquiv.symm heq.symm
@@ -312,6 +247,14 @@ theorem mem_marked_iff_isCartesian {S : SSet.{u}} {p : X ⟶ sharp.obj S}
   exact and_iff_left (mem_sharp_marked _)
 
 open CartesianMonoidalCategory
+
+/-- In a fibrant marked simplicial set, every marked edge is an equivalence. -/
+lemma isEquivalence_of_mem_marked (hX : markedAnodyneExtensions.rlp (toUnit X))
+    {x₀ x₁ : X.toSSet _⦋0⦌} (e : SSet.Edge x₀ x₁) (he : e.edge ∈ X.marked) :
+    e.IsEquivalence := by
+  have := quasicategory_of_rlp_markedAnodyneExtensions hX
+  exact (Edge.isEquivalence_iff_isCartesian e _ (isTerminalTensorUnit.isTerminalObj forget)).2
+    (isCartesian_of_mem_marked hX e he)
 
 /-- Fibrant marked simplicial sets are exactly quasicategories marked at the equivalences
 (HTT Proposition 3.1.4.1 over a point). -/
