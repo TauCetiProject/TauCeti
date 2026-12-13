@@ -16,6 +16,11 @@ associative and unital, including the units and counits. Consequently its bicate
 of adjunctions is strict as well. This permits specified adjunctions to serve as
 vertical arrows in strict double categories.
 
+The equalities `Adj.id_comp`, `Adj.comp_id` and `Adj.assoc` of adjunction arrows are also
+stated without heterogeneous equality, as equalities of specified adjunctions transported by
+`Adjunction.ofEq` along the corresponding equalities of the adjoints (`Adj.assoc_adj` and its
+companions), so that their units and counits can be compared directly.
+
 `TauCeti.Bicategory.adjunctionCategory` supplies this category explicitly on the
 original object type, independently of its category of ambient arrows.
 
@@ -31,6 +36,14 @@ namespace CategoryTheory.Bicategory.Adj
 open scoped Bicategory
 
 variable {B : Type u} [Bicategory.{w, v} B]
+
+/-- Equal specified adjunction arrows have equal specified adjunctions once the first is
+transported along the equalities of the adjoints: their units and counits agree up to the
+induced equality 2-cells. -/
+theorem Hom.ofEq_adj_of_eq {a b : B} {F G : Hom a b} (e : F = G) (hl : F.l = G.l)
+    (hr : F.r = G.r) : F.adj.ofEq hl hr = G.adj := by
+  subst e
+  ext <;> simp
 
 variable [Bicategory.Strict B] {a b c d : Adj B}
 
@@ -74,6 +87,39 @@ theorem assoc (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) : (f ≫ g) ≫ h = f �
   · simp only [comp_adj, Adjunction.comp, Adjunction.compCounit_eq, comp_l, comp_r]
     simp [Bicategory.Strict.rightUnitor_eqToIso, Bicategory.Strict.associator_eqToIso,
       comp_whiskerLeft, whiskerRight_comp, whisker_assoc, whiskerLeft_comp, Category.assoc]
+
+/-- Composing with an identity on the source, then transporting along the unit laws of the
+adjoints, recovers the specified adjunction, including its unit and counit. -/
+theorem id_comp_adj (f : a ⟶ b) :
+    (𝟙 a ≫ f).adj.ofEq (Bicategory.Strict.id_comp f.l) (Bicategory.Strict.comp_id f.r) =
+      f.adj :=
+  Hom.ofEq_adj_of_eq (id_comp f) _ _
+
+/-- Composing with an identity on the target, then transporting along the unit laws of the
+adjoints, recovers the specified adjunction, including its unit and counit. -/
+theorem comp_id_adj (f : a ⟶ b) :
+    (f ≫ 𝟙 b).adj.ofEq (Bicategory.Strict.comp_id f.l) (Bicategory.Strict.id_comp f.r) =
+      f.adj :=
+  Hom.ofEq_adj_of_eq (comp_id f) _ _
+
+/-- The two parenthesized composites of three specified adjunctions have the same specified
+adjunction, transported along the reassociations of the left adjoints and of the right
+adjoints, which compose in reverse order. -/
+theorem assoc_adj (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    ((f ≫ g) ≫ h).adj.ofEq (Bicategory.Strict.assoc f.l g.l h.l)
+        (Bicategory.Strict.assoc h.r g.r f.r).symm = (f ≫ g ≫ h).adj :=
+  Hom.ofEq_adj_of_eq (assoc f g h) _ _
+
+/-- For three specified adjunctions, the two parenthesized composites have equal units and
+counits, up to the equality 2-cells reassociating their left and right adjoints. -/
+example (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    ((f ≫ g) ≫ h).adj.unit ≫ eqToHom (congrArg₂ (· ≫ ·) (Bicategory.Strict.assoc f.l g.l h.l)
+        (Bicategory.Strict.assoc h.r g.r f.r).symm) = (f ≫ g ≫ h).adj.unit ∧
+      eqToHom (congrArg₂ (· ≫ ·) (Bicategory.Strict.assoc h.r g.r f.r).symm
+          (Bicategory.Strict.assoc f.l g.l h.l)).symm ≫ ((f ≫ g) ≫ h).adj.counit =
+        (f ≫ g ≫ h).adj.counit :=
+  ⟨(Adjunction.ofEq_unit _ _ _).symm.trans (congrArg Adjunction.unit (assoc_adj f g h)),
+    (Adjunction.ofEq_counit _ _ _).symm.trans (congrArg Adjunction.counit (assoc_adj f g h))⟩
 
 /-- The bicategory of specified adjunctions in a strict bicategory is strict. In particular,
 its coherence maps are equality isomorphisms on the full adjunction structures. -/
