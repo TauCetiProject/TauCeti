@@ -18,7 +18,7 @@ public section
 
 open Topology
 
-namespace ChartedSpace
+namespace Topology.IsOpenEmbedding
 
 variable {H X Y : Type*} [TopologicalSpace H] [TopologicalSpace X] [ChartedSpace H X]
   [TopologicalSpace Y] [ChartedSpace H Y] {e : X → Y} {x : X}
@@ -42,4 +42,4 @@ theorem comp_chartAt_symm_of_eq_lift_openEmbedding {A : Sort*} (f : Y → A) :
   let : Nonempty H := ⟨chartAt H x x⟩
   rw [h, OpenPartialHomeomorph.lift_openEmbedding_symm, Function.comp_assoc]
 
-end ChartedSpace
+end Topology.IsOpenEmbedding

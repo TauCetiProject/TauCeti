@@ -5,16 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.RiemannSurface.Meromorphic
-import TauCeti.Geometry.Manifold.ChartedSpace.OpenEmbedding
+public import TauCeti.Analysis.Complex.RiemannSurface.Meromorphic.OpenEmbedding
 
 /-!
 # Meromorphy on a disjoint union
 
-When an open embedding lifts the preferred chart at a point, both the coordinate
-representative of a function and the point at which it is read agree with those for the
-restriction. In particular, on a disjoint union one can compute meromorphy and order at an
-injected point on the corresponding summand, without any compatibility assumption on the atlas.
+Meromorphy and order at an injected point can be computed on the corresponding summand.
 -/
 
 public section
@@ -26,60 +22,34 @@ namespace TauCeti.RiemannSurface
 variable {X Y : Type*} [TopologicalSpace X] [ChartedSpace ℂ X]
   [TopologicalSpace Y] [ChartedSpace ℂ Y]
 
-section OpenEmbedding
-
-variable {e : X → Y} {x : X}
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : Y → E}
-
-/-- Restriction along an open embedding preserves and reflects meromorphy at a point
-whose preferred chart lifts to the preferred chart at its image. -/
-theorem meromorphicAt_iff_of_chartAt_eq_lift_openEmbedding (he : IsOpenEmbedding e)
-    (h : chartAt ℂ (e x) = (chartAt ℂ x).lift_openEmbedding he) :
-    MeromorphicAt f (e x) ↔ MeromorphicAt (f ∘ e) x := by
-  rw [meromorphicAt_def, meromorphicAt_def,
-    ChartedSpace.comp_chartAt_symm_of_eq_lift_openEmbedding he h f,
-    ChartedSpace.chartAt_apply_of_eq_lift_openEmbedding he h]
-
-/-- Restriction along an open embedding preserves the order at a point whose preferred
-chart lifts to the preferred chart at its image. -/
-theorem meromorphicOrderAt_eq_of_chartAt_eq_lift_openEmbedding (he : IsOpenEmbedding e)
-    (h : chartAt ℂ (e x) = (chartAt ℂ x).lift_openEmbedding he) :
-    meromorphicOrderAt f (e x) = meromorphicOrderAt (f ∘ e) x := by
-  rw [meromorphicOrderAt_def, meromorphicOrderAt_def,
-    ChartedSpace.comp_chartAt_symm_of_eq_lift_openEmbedding he h f,
-    ChartedSpace.chartAt_apply_of_eq_lift_openEmbedding he h]
-
-end OpenEmbedding
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : X ⊕ Y → E}
 
 /-- Meromorphy on the left summand is meromorphy of the restriction to it. -/
 @[simp]
 theorem meromorphicAt_sum_inl_iff {x : X} :
     MeromorphicAt f (.inl x) ↔ MeromorphicAt (f ∘ Sum.inl) x :=
-  meromorphicAt_iff_of_chartAt_eq_lift_openEmbedding IsOpenEmbedding.inl
+  IsOpenEmbedding.inl.meromorphicAt_iff_of_chartAt_eq_lift_openEmbedding
     (ChartedSpace.sum_chartAt_inl x)
 
 /-- Meromorphy on the right summand is meromorphy of the restriction to it. -/
 @[simp]
 theorem meromorphicAt_sum_inr_iff {y : Y} :
     MeromorphicAt f (.inr y) ↔ MeromorphicAt (f ∘ Sum.inr) y :=
-  meromorphicAt_iff_of_chartAt_eq_lift_openEmbedding IsOpenEmbedding.inr
+  IsOpenEmbedding.inr.meromorphicAt_iff_of_chartAt_eq_lift_openEmbedding
     (ChartedSpace.sum_chartAt_inr y)
 
 /-- Restricting to the left summand preserves the order at each of its points. -/
 @[simp]
 theorem meromorphicOrderAt_sum_inl {x : X} :
     meromorphicOrderAt f (.inl x) = meromorphicOrderAt (f ∘ Sum.inl) x :=
-  meromorphicOrderAt_eq_of_chartAt_eq_lift_openEmbedding IsOpenEmbedding.inl
+  IsOpenEmbedding.inl.meromorphicOrderAt_eq_of_chartAt_eq_lift_openEmbedding
     (ChartedSpace.sum_chartAt_inl x)
 
 /-- Restricting to the right summand preserves the order at each of its points. -/
 @[simp]
 theorem meromorphicOrderAt_sum_inr {y : Y} :
     meromorphicOrderAt f (.inr y) = meromorphicOrderAt (f ∘ Sum.inr) y :=
-  meromorphicOrderAt_eq_of_chartAt_eq_lift_openEmbedding IsOpenEmbedding.inr
+  IsOpenEmbedding.inr.meromorphicOrderAt_eq_of_chartAt_eq_lift_openEmbedding
     (ChartedSpace.sum_chartAt_inr y)
 
 end TauCeti.RiemannSurface

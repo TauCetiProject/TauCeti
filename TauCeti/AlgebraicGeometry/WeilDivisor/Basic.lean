@@ -279,11 +279,6 @@ lemma pullback_eq_zero_iff {f : X → Y} (hf : Function.Injective f) {D : WeilDi
     rw [← coeff_eq_apply, ← coeff_pullback hf, h, coeff_zero]
   · exact fun h ↦ ext fun x ↦ by rw [coeff_pullback, coeff_zero, coeff_eq_apply, h]
 
-/-- An injection missing the support of a divisor pulls it back to zero. -/
-lemma pullback_eq_zero_of_eq_zero {f : X → Y} (hf : Function.Injective f) {D : WeilDivisor Y}
-    (hD : ∀ x, D (f x) = 0) : pullback hf D = 0 :=
-  (pullback_eq_zero_iff hf).mpr hD
-
 /-- A point lies in the support of a pulled-back divisor exactly when its image lies in the
 support of the divisor. -/
 @[simp high, grind =]

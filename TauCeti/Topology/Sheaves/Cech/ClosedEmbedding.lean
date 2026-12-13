@@ -183,6 +183,15 @@ theorem cechCohomologyPushforwardIsoOfSheaf_naturality {Q' : TopCat.Sheaf A X}
   rw [cechCohomologyPushforwardIsoOfSheaf_hom, cechCohomologyPushforwardIsoOfSheaf_hom]
   exact TopCat.Hom.cechCohomologyPullback_naturality f n (𝟙 _) (𝟙 _) _ γ (by simp)
 
+/-- The inverse of the closed-embedding comparison is natural in the coefficient sheaf. -/
+@[reassoc]
+theorem cechCohomologyPushforwardIsoOfSheaf_inv_naturality {Q' : TopCat.Sheaf A X}
+    (γ : Q.obj ⟶ Q'.obj) :
+    (cechCohomology X A n).map γ ≫ (cechCohomologyPushforwardIsoOfSheaf hf hr n Q').inv =
+      (cechCohomologyPushforwardIsoOfSheaf hf hr n Q).inv ≫
+        (cechCohomology Y A n).map ((TopCat.Presheaf.pushforward A f).map γ) :=
+  (CommSq.vert_inv ⟨cechCohomologyPushforwardIsoOfSheaf_naturality hf hr n Q γ⟩).w
+
 end Sheaf
 
 end TauCeti.Topology
