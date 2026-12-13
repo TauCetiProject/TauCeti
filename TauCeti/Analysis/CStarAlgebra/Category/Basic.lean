@@ -42,8 +42,9 @@ is stated as `f ≫ dagger f = g ≫ dagger g` for an endomorphism `g` of `X`; i
   `TauCeti.CStarCategory.not_isZero_iff_norm_id_eq_one`: zero-object vs nonzero identity norms,
   together with norm formulas for unitary arrows.
 * `TauCeti.CStarCategory.norm_comp_sq_of_dagger_comp_eq_smul_id` and
-  `TauCeti.CStarCategory.norm_comp_sq_of_comp_dagger_eq_smul_id`: composing with a scalar
-  multiple `c` of an isometry or coisometry multiplies squared norms by `‖c‖`.
+  `TauCeti.CStarCategory.norm_comp_sq_of_comp_dagger_eq_smul_id`: composing with an arrow `u`
+  with `dagger u ≫ u = c • 𝟙` (respectively `u ≫ dagger u = c • 𝟙`) multiplies squared norms
+  by `‖c‖`.
 * `CategoryTheory.End.instCStarAlgebra`: each endomorphism algebra `End X` is a unital
   C*-algebra, with Mathlib's operator-order multiplication and the dagger as star.
 * `CategoryTheory.End.nonneg_iff`: the positive elements of `End X` are exactly the composites

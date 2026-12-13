@@ -9,7 +9,6 @@ public import TauCeti.Analysis.CStarAlgebra.Category.Basic
 public import TauCeti.CategoryTheory.Dagger.Standard
 import TauCeti.Analysis.CStarAlgebra.Category.Order
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
-import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 import TauCeti.CategoryTheory.Monoidal.Rigid.Simple
 
 /-!
@@ -203,20 +202,15 @@ theorem IsStandard.isUnitary_rightDualIso_hom {P : ExactPairing X Y} (hP : P.IsS
   · have hY := isZero_right_of_isZero_left (Y := Y) hzero
     have hY' := isZero_right_of_isZero_left (Y := Y') hzero
     exact (isUnitary_iff _).2 ⟨hY.eq_of_src _ _, hY'.eq_of_src _ _⟩
-  have h₁ := norm_coevaluation_sq_eq_norm_rightDualIso_hom_sq_mul P Q hX
-  have h₂ := norm_evaluation_sq_eq_norm_rightDualIso_hom_sq_mul P Q hX
-  rw [hP.norm_coevaluation_eq_norm_evaluation] at h₁
-  rw [← hQ.norm_coevaluation_eq_norm_evaluation] at h₂
   have hQ0 : 0 < ‖η_ X Y'‖ ^ 2 := pow_pos (lt_of_le_of_ne (CStarCategory.norm_nonneg _)
     (Ne.symm (mt CStarCategory.norm_eq_zero.1 (coevaluation_ne_zero (Y := Y') hzero)))) 2
-  -- Both squared norms are rescaled by `t = ‖T‖ ^ 2`, so `t ^ 2 = 1` and hence `t = 1`.
+  -- The standard cups of `P` and `Q` have equal norms, and transport rescales by `‖T‖ ^ 2`.
+  have hPQ : ‖η_ X Y‖ ^ 2 = ‖η_ X Y'‖ ^ 2 := by
+    rw [hP.norm_coevaluation_sq_eq Q hX, ← hQ.norm_coevaluation_eq_norm_evaluation, ← sq]
   have hT : ‖(rightDualIso P Q).hom‖ ^ 2 = 1 := by
-    have h : (‖(rightDualIso P Q).hom‖ ^ 2) ^ 2 = 1 := by
-      have h₃ : ‖η_ X Y'‖ ^ 2 = (‖(rightDualIso P Q).hom‖ ^ 2) ^ 2 * ‖η_ X Y'‖ ^ 2 := by
-        conv_lhs => rw [h₁, h₂]
-        ring
-      nlinarith
-    nlinarith [sq_nonneg ‖(rightDualIso P Q).hom‖]
+    have h := norm_coevaluation_sq_eq_norm_rightDualIso_hom_sq_mul P Q hX
+    rw [hPQ] at h
+    exact (mul_eq_right₀ hQ0.ne').1 h.symm
   have hT' : (‖(rightDualIso P Q).hom‖ : ℂ) ^ 2 = 1 := by exact_mod_cast hT
   refine (isUnitary_iff _).2 ⟨?_, ?_⟩
   · rw [rightDualIso_hom_comp_dagger P Q hX, hT', one_smul]

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Dagger.Basic
 public import TauCeti.CategoryTheory.Dagger.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Rescale
@@ -65,8 +64,8 @@ theorem IsStandard.of_isUnitary_rightDualIso_hom {P : ExactPairing X Y} (hP : P.
     (Q : ExactPairing X Y') (hT : IsUnitary (rightDualIso P Q).hom) : Q.IsStandard := by
   -- The evaluation of `Q` is that of `P` after the dagger of the comparison.
   have hε : dagger (rightDualIso P Q).hom ▷ X ≫ ε_ X Y = ε_ X Y' := by
-    rw [← rightDualIso_hom_whiskerRight_evaluation P Q, ← comp_whiskerRight_assoc,
-      hT.dagger_hom_id, id_whiskerRight, Category.id_comp]
+    rw [(rightDualIso P Q).dagger_hom_eq_inv_of_isUnitary hT,
+      rightDualIso_inv_whiskerRight_evaluation P Q]
   intro f
   rw [← coevaluation_comp_whiskerLeft_rightDualIso_hom P Q, ← hε]
   generalize (rightDualIso P Q).hom = T at hT ⊢
