@@ -7,9 +7,12 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Algebra.Module.LinearMap.Rat
+import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Archimedean coordinates in a framed hermitian space
@@ -18,8 +21,8 @@ The inverse archimedean frame of a framed hermitian space `V` turns an infinite 
 into complex coordinates `V.adeleCoords z`, one for each index and infinite place, with the
 Euclidean norm on all of them together. A rational vector `y` has the archimedean coordinates
 `V.archCoords y` of its diagonal image, and its length `V.vectorLength y` is their norm. The
-coordinates are additive and determine the rational vector, so the length is a norm on rational
-vectors, and it bounds every single coordinate and the coordinates at every single infinite place.
+coordinates define a rational linear map with dense image and determine the rational vector, so
+the length is a norm on rational vectors and bounds the coordinates at each infinite place.
 When the archimedean frame is the identity, the coordinates of `y` are the images
 `w.embedding (y i)` (`TauCeti.FramedHermitianSpace.archCoords_apply_eq_embedding`).
 
@@ -105,6 +108,58 @@ theorem archCoords_add (y z : ι → E) : V.archCoords (y + z) = V.archCoords y 
   ext ⟨i, w⟩
   simp only [PiLp.add_apply, archCoords_apply, h, mulVec_add, Pi.add_apply,
     InfiniteAdeleRing.add_apply, map_add]
+
+/-- The unscaled archimedean coordinates as a rational linear map. -/
+def archCoordsLinearMap : (ι → E) →ₗ[ℚ] EuclideanSpace ℂ (ι × InfinitePlace E) :=
+  AddMonoidHom.toRatLinearMap
+    { toFun := V.archCoords
+      map_zero' := V.archCoords_zero
+      map_add' := V.archCoords_add }
+
+/-- The rational linear map gives the unscaled coordinates. -/
+@[simp] theorem archCoordsLinearMap_apply (x : ι → E) :
+    V.archCoordsLinearMap x = V.archCoords x := by
+  rw [archCoordsLinearMap, AddMonoidHom.coe_toRatLinearMap]
+  rfl
+
+/-- The rational points are dense in the unscaled archimedean coordinates. -/
+theorem denseRange_archCoordsLinearMap : DenseRange V.archCoordsLinearMap := by
+  let A := V.frame.1
+  have hsurj : Function.Surjective V.adeleCoords := by
+    intro u
+    have h (i : ι) (w : InfinitePlace E) : ∃ z : w.Completion,
+        InfinitePlace.Completion.extensionEmbedding w z = u (i, w) :=
+      InfinitePlace.Completion.surjective_extensionEmbedding_of_isComplex
+        ((inferInstance : IsTotallyComplex E).isComplex w) _
+    choose z hz using h
+    refine ⟨(A : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ z, ?_⟩
+    ext ⟨i, w⟩
+    simp [A, mulVec_mulVec, hz]
+  have hcont : Continuous V.adeleCoords := by
+    unfold adeleCoords
+    refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun ⟨i, w⟩ ↦ ?_)
+    exact (InfinitePlace.Completion.isometry_extensionEmbedding w).continuous.comp
+      ((continuous_apply w).comp ((continuous_apply i).comp
+        (continuous_const.matrix_mulVec continuous_id)))
+  have hcomp : ⇑V.archCoordsLinearMap =
+      V.adeleCoords ∘ Pi.map (fun _ : ι ↦ algebraMap E (InfiniteAdeleRing E)) := by
+    funext x
+    have hx : Pi.map (fun _ : ι ↦ algebraMap E (InfiniteAdeleRing E)) x =
+        algebraMap E (InfiniteAdeleRing E) ∘ x :=
+      funext fun i ↦ by rw [Pi.map_apply, Function.comp_apply]
+    rw [V.archCoordsLinearMap_apply, V.archCoords_eq_adeleCoords, Function.comp_apply, hx]
+  rw [hcomp]
+  exact hsurj.denseRange.comp
+    (DenseRange.piMap fun _ : ι ↦ InfiniteAdeleRing.denseRange_algebraMap E) hcont
+
+/-- A rationally spanning submodule has full real span in the unscaled archimedean
+coordinates. -/
+theorem span_map_archCoordsLinearMap_eq_top (L : Submodule ℤ (ι → E))
+    (hL : Submodule.span ℚ (L : Set (ι → E)) = ⊤) :
+    Submodule.span ℝ (L.map (V.archCoordsLinearMap.restrictScalars ℤ) :
+      Set (EuclideanSpace ℂ (ι × InfinitePlace E))) = ⊤ := by
+  simpa only [Submodule.map_coe, LinearMap.coe_restrictScalars] using
+    V.denseRange_archCoordsLinearMap.span_image_eq_top (𝕜 := ℝ) hL
 
 /-- Negating a vector negates its archimedean coordinates. -/
 @[simp]
