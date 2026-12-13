@@ -23,16 +23,23 @@ namespace TauCeti
 
 open semilinearGroup
 
+/-- The order of the semilinear group of a nonzero space over a division ring is
+the product of the orders of the scalar automorphism group and the linear group. -/
+theorem natCard_semilinearGroup_eq_mul (K : Type*) [DivisionRing K] (V : Type*)
+    [AddCommGroup V] [Module K V] [Nontrivial V] :
+    Nat.card (semilinearGroup K V) = Nat.card (RingAut K) * Nat.card (V ≃ₗ[K] V) := by
+  rw [← Subgroup.card_ker_mul_card_of_surjective (companion_surjective (K := K) (V := V)),
+    ker_companion, mul_comm]
+  congr 1
+  exact Nat.card_congr ((Subgroup.subgroupOfEquivOfLe
+    (range_linearToInt_le_semilinearGroup K V)).trans
+      (MonoidHom.ofInjective (linearToInt_injective K V)).symm).toEquiv
+
 /-- Over a field of order `p ^ e` the order of the semilinear group of a nonzero
 space is `e` times the order of its linear group. -/
 theorem natCard_semilinearGroup (K : Type*) [Field K] (V : Type*) [AddCommGroup V]
     [Module K V] [Nontrivial V] {p e : ℕ} (hp : p.Prime) (hK : Nat.card K = p ^ e) :
     Nat.card (semilinearGroup K V) = e * Nat.card (V ≃ₗ[K] V) := by
-  rw [← Subgroup.card_ker_mul_card_of_surjective (companion_surjective (K := K) (V := V)),
-    FiniteField.natCard_ringAut K hp hK, ker_companion, mul_comm]
-  congr 1
-  exact Nat.card_congr ((Subgroup.subgroupOfEquivOfLe
-    (range_linearToInt_le_semilinearGroup K V)).trans
-      (MonoidHom.ofInjective (linearToInt_injective K V)).symm).toEquiv
+  rw [natCard_semilinearGroup_eq_mul, FiniteField.natCard_ringAut K hp hK]
 
 end TauCeti

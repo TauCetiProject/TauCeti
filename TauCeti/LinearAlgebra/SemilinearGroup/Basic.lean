@@ -99,7 +99,7 @@ noncomputable def companion : semilinearGroup K V →* RingAut K where
       (Classical.choose_spec f.property _ _)
 
 /-- The companion describes how a semilinear map acts on scalar multiples. -/
-theorem map_smul (f : semilinearGroup K V) (c : K) (v : V) :
+@[simp] theorem map_smul (f : semilinearGroup K V) (c : K) (v : V) :
     f.val (c • v) = companion K V f c • f.val v :=
   Classical.choose_spec f.property c v
 
@@ -163,7 +163,7 @@ omit [Nontrivial V] in
   intro c v
   apply b.repr.injective
   ext i
-  simp [_root_.map_smul]
+  simp [-semilinearGroup.map_smul, _root_.map_smul]
 
 /-- Every scalar automorphism occurs as a companion. -/
 theorem companion_surjective : Function.Surjective (companion K V) :=
