@@ -192,6 +192,40 @@ theorem integral_eq_integral_prod [β.IsVacuum μ e] [β₁.IsVacuum μ₁ e₁]
     ∫ x, f x ∂μ = ∫ x : W₁ × W₂, f (S.equiv x) ∂μ₁.prod μ₂ :=
   (S.measurePreserving_equiv.integral_comp' (f := S.equiv.toMeasurableEquiv) f).symm
 
+/-- The cocycle of a multiplier that is a product along an orthogonal sum is the product of the
+cocycles of the factors: if `g` acts on `W` as `(π₁ g, π₂ g)` on `W₁ × W₂` and
+`Δ g = Δ₁ (π₁ g) * Δ₂ (π₂ g)`, then `c g h = c₁ (π₁ g) (π₁ h) * c₂ (π₂ g) (π₂ h)`. -/
+theorem cocycle_eq_mul [β.IsVacuum μ e] [β₁.IsVacuum μ₁ e₁] [β₂.IsVacuum μ₂ e₂]
+    {G G₁ G₂ : Type*} [Group G] [TopologicalSpace G] [DistribMulAction G W] [Group G₁]
+    [TopologicalSpace G₁] [DistribMulAction G₁ W₁] [Group G₂] [TopologicalSpace G₂]
+    [DistribMulAction G₂ W₂] (Δ : β.Multiplier μ G) (Δ₁ : β₁.Multiplier μ₁ G₁)
+    (Δ₂ : β₂.Multiplier μ₂ G₂) (π₁ : G →* G₁) (π₂ : G →* G₂)
+    (hΔ : ∀ g, Δ g = Δ₁ (π₁ g) * Δ₂ (π₂ g))
+    (h_smul : ∀ (g : G) (x : W₁ × W₂), g • S.equiv x = S.equiv (π₁ g • x.1, π₂ g • x.2))
+    (g h : G) :
+    Δ.cocycle e g h = Δ₁.cocycle e₁ (π₁ g) (π₁ h) * Δ₂.cocycle e₂ (π₂ g) (π₂ h) := by
+  let F₁ (a c : W₁) : ℂ :=
+    e₁ (π₁ h • a) * e₁ ((π₁ g * π₁ h) • c) * β₁ a c * e₁ (a + c)
+  let F₂ (b d : W₂) : ℂ :=
+    e₂ (π₂ h • b) * e₂ ((π₂ g * π₂ h) • d) * β₂ b d * e₂ (b + d)
+  have h_split (x y : W₁ × W₂) :
+      e (h • S.equiv x) * e ((g * h) • S.equiv y) * β (S.equiv x) (S.equiv y) *
+        e (S.equiv x + S.equiv y) = F₁ x.1 y.1 * F₂ x.2 y.2 := by
+    simp only [F₁, F₂, h_smul, ← map_add, S.vacuum_equiv, S.apply_equiv_equiv, map_mul,
+      Prod.fst_add, Prod.snd_add]
+    ring
+  -- Both integrals over `W` become integrals over `W₁ × W₂` of products, which split.
+  have h_int : ∫ x, ∫ y, e (h • x) * e ((g * h) • y) * β x y * e (x + y) ∂μ ∂μ =
+      (∫ a, ∫ c, F₁ a c ∂μ₁ ∂μ₁) * ∫ b, ∫ d, F₂ b d ∂μ₂ ∂μ₂ := by
+    rw [S.integral_eq_integral_prod (μ₁ := μ₁) (μ₂ := μ₂), ← integral_prod_mul]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    dsimp only
+    rw [S.integral_eq_integral_prod (μ₁ := μ₁) (μ₂ := μ₂), ← integral_prod_mul]
+    exact integral_congr_ae (.of_forall fun y ↦ h_split x y)
+  rw [Multiplier.cocycle_def, Multiplier.cocycle_def, Multiplier.cocycle_def, h_int, hΔ g, hΔ h,
+    hΔ (g * h)⁻¹, map_inv, map_inv, map_mul, map_mul]
+  ring
+
 end Haar
 
 /-! ### The tensor product -/
