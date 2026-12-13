@@ -27,6 +27,9 @@ gives Hermite's criterion for permutation polynomials.
 
 * `Polynomial.isPermutationPolynomial_modByMonic_iff`: `f` is a permutation polynomial of `K`
   exactly when `f %ₘ (X ^ q - X)` is.
+* `Polynomial.eval_modByMonic_X_pow_fintypeCard_sub_X`: `f %ₘ (X ^ q - X)` and `f` agree on `K`.
+* `Polynomial.isPermutationPolynomial_modByMonic_fintypeCard_iff`: the reduction with
+  `Fintype.card K`.
 * `Polynomial.sum_eval_eq_neg_coeff_modByMonic`: `∑ c, g(c)` is minus the coefficient of
   `X ^ (q - 1)` in `g %ₘ (X ^ q - X)`.
 * `Polynomial.isPermutationPolynomial_iff_hermite`: Hermite's criterion. `f` is a permutation
@@ -98,9 +101,7 @@ theorem isPermutationPolynomial_modByMonic_fintypeCard_iff {f : K[X]} :
 theorem sum_eval_eq_neg_coeff_modByMonic (g : K[X]) :
     ∑ c, g.eval c = -(g %ₘ (X ^ Fintype.card K - X)).coeff (Fintype.card K - 1) := by
   have hq := Fintype.one_lt_card (α := K)
-  have h : ∀ c, (g %ₘ (X ^ Fintype.card K - X)).eval c = g.eval c := by
-    simpa only [Nat.card_eq_fintype_card] using eval_modByMonic_X_pow_card_sub_X g
-  simp_rw [← h]
+  simp_rw [← eval_modByMonic_X_pow_fintypeCard_sub_X g]
   have := natDegree_modByMonic_X_pow_sub_X_lt g (Fintype.one_lt_card (α := K))
   exact TauCeti.FiniteField.sum_eval_of_natDegree_lt (by omega)
 
