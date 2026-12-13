@@ -28,7 +28,7 @@ probability at most `α` (`measureReal_certifyFailure_le`). The same bound holds
 selected from a second, independent sample (`measureReal_prod_certifyFailure_le`), by Fubini's
 theorem. The independence is needed: if no class is strictly the most probable at `x` and the
 class is read off the single estimation sample itself, the procedure at a level `α ∈ (1 / 2, 1)`
-returns a false certificate with probability one (`measureReal_certifyFailure_apply_zero`).
+returns a false certificate with probability one (`measureReal_certifyFailure_self_eq_one`).
 Finally, for `σ ≥ 0` and `α ∈ [0, 1)` every returned radius is at most
 `σ Φ⁻¹ (α ^ (1 / N))`, the radius after `N` hits in `N` samples
 (`mul_quantile_cpLower_hitCount_le`). Some radius is returned for some classifier and samples
@@ -49,7 +49,7 @@ returned radius (`isGreatest_mul_quantile_cpLower_hitCount`).
   has probability at most `α`.
 * `TauCeti.Probability.RandomizedSmoothing.measureReal_prod_certifyFailure_le`: the same, with
   the class selected from an independent sample.
-* `TauCeti.Probability.RandomizedSmoothing.measureReal_certifyFailure_apply_zero`: without that
+* `TauCeti.Probability.RandomizedSmoothing.measureReal_certifyFailure_self_eq_one`: without that
   independence, a false certificate can have probability one.
 * `TauCeti.Probability.RandomizedSmoothing.isGreatest_mul_quantile_cpLower_hitCount`: for
   `σ ≥ 0`, `α ∈ [0, 1)`, `N ≥ 1` and `α ^ (1 / N) > 1 / 2`, the greatest radius the procedure
@@ -345,7 +345,7 @@ is strictly the most probable at `x`. Read the class `A = C (x + σ • ω 0)` o
 estimation sample `ω` itself. Then that sample is a hit, the Clopper–Pearson bound is `α`, and
 for `α ∈ (1 / 2, 1)` the procedure returns the positive radius `σ Φ⁻¹ α`. No class is certified
 at a positive radius, so every sample lies in the failure event. -/
-theorem mem_certifyFailure_apply_zero (hσ : 0 < σ) (hα : α ∈ Ioo (1 / 2) 1)
+theorem mem_certifyFailure_self (hσ : 0 < σ) (hα : α ∈ Ioo (1 / 2) 1)
     (hC : ∀ c, ∃ d ≠ c, classProb σ C c x ≤ classProb σ C d x) (ω : Fin 1 → E) :
     ω ∈ certifyFailure σ C x (C (x + σ • ω 0)) α 1 := by
   have hq : cpLower α 1 (hitCount σ C x (C (x + σ • ω 0)) ω) = α := by
@@ -368,12 +368,12 @@ strictly the most probable at `x` and the class is read off the single estimatio
 procedure at a level `α ∈ (1 / 2, 1)` returns a false certificate with probability one, which
 exceeds `α`. Compare `measureReal_prod_certifyFailure_le`, where the class is selected from an
 independent sample. -/
-theorem measureReal_certifyFailure_apply_zero (hσ : 0 < σ) (hα : α ∈ Ioo (1 / 2) 1)
+theorem measureReal_certifyFailure_self_eq_one (hσ : 0 < σ) (hα : α ∈ Ioo (1 / 2) 1)
     (hC : ∀ c, ∃ d ≠ c, classProb σ C c x ≤ classProb σ C d x) :
     (Measure.pi fun _ : Fin 1 => stdGaussian E).real
       {ω | ω ∈ certifyFailure σ C x (C (x + σ • ω 0)) α 1} = 1 := by
   have h : {ω : Fin 1 → E | ω ∈ certifyFailure σ C x (C (x + σ • ω 0)) α 1} = univ :=
-    eq_univ_of_forall (mem_certifyFailure_apply_zero hσ hα hC)
+    eq_univ_of_forall (mem_certifyFailure_self hσ hα hC)
   rw [h, probReal_univ]
 
 end TauCeti.Probability.RandomizedSmoothing

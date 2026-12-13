@@ -145,7 +145,7 @@ example {σ : ℝ} (hσ : 0 < σ) {u : E} (hu : ‖u‖ = 1) (x : E) {C : E → 
     rw [Fin.sum_univ_two, h0] at this
     exact Fin.forall_fin_two.2 ⟨h0, by linarith⟩
   -- At a tie no class is strictly the most probable.
-  refine measureReal_certifyFailure_apply_zero hσ ⟨by norm_num, by norm_num⟩ fun c => ?_
+  refine measureReal_certifyFailure_self_eq_one hσ ⟨by norm_num, by norm_num⟩ fun c => ?_
   obtain ⟨d, hd⟩ := exists_ne c
   exact ⟨d, hd, (htie c).trans_le (htie d).ge⟩
 
