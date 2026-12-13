@@ -160,8 +160,7 @@ theorem mem_besselRationalPoints_iff {g : adelicUnitaryGroup E s} :
 /-- The rational points of the adelic Bessel group form a discrete subgroup of `G(s)`, as `Γ_V`
 does. -/
 instance discreteTopology_besselRationalPoints : DiscreteTopology (V.besselRationalPoints Y) :=
-  DiscreteTopology.of_continuous_injective
-    (f := Subgroup.inclusion (V.besselRationalPoints_le_rationalPoints Y))
-    (continuous_subtypeVal.subtype_mk _) (Subgroup.inclusion_injective _)
+  DiscreteTopology.of_subset V.discreteTopology_rationalPoints
+    (V.besselRationalPoints_le_rationalPoints Y)
 
 end TauCeti.FramedHermitianSpace

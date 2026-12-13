@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
+public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
@@ -271,23 +272,22 @@ variable [Ring R] [StarRing R] [Fintype ι] [DecidableEq ι] [Fintype X] {J : Ma
 /-- The **unitary group in graded coordinates**: reindexing along the identification of a grading
 `Y` of `J` is an isomorphism from `U(J)` onto the unitary group of the graded Gram matrix. -/
 def unitaryGroupEquiv : unitaryGroupOf J ≃* unitaryGroupOf (gradedGram X m N) :=
-  ((Y.indexEquiv.reindexGL R).subgroupMap (unitaryGroupOf J)).trans <| MulEquiv.subgroupCongr <| by
+  TauCeti.Subgroup.congrOfMapEq (Y.indexEquiv.reindexGL R) <| by
     rw [Equiv.map_reindexGL_unitaryGroupOf, reindex_apply, Y.submatrix_gram]
 
 /-- In graded coordinates the matrix of `g` is reindexed along the identification. -/
 @[simp] theorem coe_unitaryGroupEquiv (g : unitaryGroupOf J) :
     ((Y.unitaryGroupEquiv g : GL (X ⊕ Fin m) R) : Matrix (X ⊕ Fin m) (X ⊕ Fin m) R) =
-      ((g : GL ι R) : Matrix ι ι R).submatrix Y.indexEquiv.symm Y.indexEquiv.symm :=
-  -- `subgroupCongr` and `subgroupMap` keep the underlying element, which is `reindexGL` of `g`.
-  Equiv.coe_reindexGL _ _ _
+      ((g : GL ι R) : Matrix ι ι R).submatrix Y.indexEquiv.symm Y.indexEquiv.symm := by
+  rw [unitaryGroupEquiv, TauCeti.Subgroup.coe_congrOfMapEq_apply, Equiv.coe_reindexGL]
 
 /-- Back from graded coordinates, the matrix of `h` is reindexed along the identification. -/
 @[simp] theorem coe_unitaryGroupEquiv_symm (h : unitaryGroupOf (gradedGram X m N)) :
     ((Y.unitaryGroupEquiv.symm h : GL ι R) : Matrix ι ι R) =
       ((h : GL (X ⊕ Fin m) R) : Matrix (X ⊕ Fin m) (X ⊕ Fin m) R).submatrix Y.indexEquiv
         Y.indexEquiv := by
-  rw [← Y.unitaryGroupEquiv.apply_symm_apply h, coe_unitaryGroupEquiv, submatrix_submatrix,
-    Equiv.symm_comp_self, submatrix_id_id, MulEquiv.symm_apply_apply]
+  rw [unitaryGroupEquiv, TauCeti.Subgroup.coe_congrOfMapEq_symm_apply, Equiv.reindexGL_symm,
+    Equiv.coe_reindexGL, Equiv.symm_symm]
 
 end Unitary
 
