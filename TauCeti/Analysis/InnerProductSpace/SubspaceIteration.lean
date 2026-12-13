@@ -205,11 +205,7 @@ theorem directedProjectionGap_map_pow_mul_sqrt_le {𝕜 E ι : Type*} [RCLike �
   swap
   · -- Every eigenvalue is dominant, so `U` is the whole space and every directed gap vanishes.
     simp only [not_exists, not_lt] at hsmall
-    have hU : T.dominantSubspace α = ⊤ := by
-      refine eq_top_iff.2 fun x _ ↦ ?_
-      have hx : (T.dominantSubspace α).starProjection x = x := b.repr.injective (PiLp.ext fun i ↦
-        by simp [b.repr_starProjection_dominantSubspace_apply_of_eigenbasis hbd, hsmall i])
-      exact hx ▸ (T.dominantSubspace α).starProjection_apply_mem x
+    have hU : T.dominantSubspace α = ⊤ := b.dominantSubspace_eq_top_of_eigenbasis hbd hsmall
     have h0 (Z : Submodule 𝕜 E) : Z.directedProjectionGap (T.dominantSubspace α) = 0 :=
       (Z.directedProjectionGap_eq_zero_iff _).2 (hU ▸ le_top)
     simp [h0]
