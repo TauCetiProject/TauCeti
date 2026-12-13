@@ -28,8 +28,9 @@ the recentred chart `c + φ'_∞` of the output, is Fredholm of index
 `ind D_u = CZ(H'_0, y_0) + CZ(H'_1, y_1) + CZ(H'_∞, y_∞) - n`
 
 at every member `c` (in the namespace `TauCeti.SymplecticForm`,
-`isFredholm_and_index_exchangePerturbation_eq_sum_orbitConleyZehnderIndex_sub`). This is the index
-of a pair of pants with the same orbits at its ends
+`isFredholm_floerConformalSobolevOperator_exchangePerturbation_of_comp_positiveEndChart_eq` and
+`index_floerConformalSobolevOperator_exchangePerturbation_eq_sum_orbitConleyZehnderIndex_sub`).
+This is the index of a pair of pants with the same orbits at its ends
 (`TauCeti.SymplecticForm.`
 `isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_sub`), which
 the operator along every member of the family shares
@@ -37,13 +38,16 @@ the operator along every member of the family shares
 the map `u ∘ Φ_c`, for the map `Φ_c` of `TauCeti.Floer.exchangeMap`, which is the identity near the
 input ends and the translation by `c` far out on the output end, is such a pair of pants.
 
-The structures `J` are `ω`-tame and `C¹` everywhere, `ω`-compatible over the whole of `S`, and
+For the index, the structures `J` are `ω`-tame everywhere, `C¹` and `ω`-compatible over `S`, and
 equal to the complex structure `i` far out on the ends, as the comparison of the members of the
 family requires.
 
 ## Main results
 
-* `isFredholm_and_index_exchangePerturbation_eq_sum_orbitConleyZehnderIndex_sub`,
+* `isFredholm_floerConformalSobolevOperator_exchangePerturbation_of_comp_positiveEndChart_eq`,
+  in the namespace `TauCeti.SymplecticForm`: the Fredholm property at every member of the
+  input-exchange family, along a map whose ends are orbits.
+* `index_floerConformalSobolevOperator_exchangePerturbation_eq_sum_orbitConleyZehnderIndex_sub`,
   in the namespace `TauCeti.SymplecticForm`: the index formula at every member of the
   input-exchange family.
 
@@ -123,22 +127,22 @@ private theorem isComplexLinearMap_perturbedFDeriv_exchangePerturbation_add
     (Ks := fun w x ↦ exchangePerturbation H c (equivRealProdCLM.symm (w + (c, 0))) x 1)
     (Kt := fun w x ↦ exchangePerturbation H c (equivRealProdCLM.symm (w + (c, 0))) x I)
     (u := fun w ↦ u (w + (c, 0))) hH hHd hT hJr
-    (fun w _ hw ↦ by
-      have hK := exchangePerturbation_add_eq_of_one_lt_fst_positiveEndCoord (H := H) hc₀ hc₁
-        (by linarith : 1 < (positiveEndCoord inf w).1)
-      exact ⟨funext fun x ↦ by rw [hK], funext fun x ↦ by rw [hK]⟩)
+    (fun w _ hw ↦ exchangePerturbation_add_components_eq_of_one_lt_fst_positiveEndCoord hc₀ hc₁
+      (by linarith))
     hy hur hz hzT (hu.comp z (differentiableAt_id.add_const _))
   -- `h` is the Floer equation of the translated map and data, which the translation law turns
   -- into the equation at `z + (c, 0)`.
   rw [← perturbedFDeriv_comp_add_right]
   exact h
 
-/-- **The operator along a member is Fredholm when the ends of the map are orbits.** For
-`0 ≤ c ≤ 1`, structures `J` that are `C¹` and `ω`-compatible along a `C¹` map `u` on `S`, and equal
-to `i` far out on the input ends and on the output end recentred at `c`, where `u` runs along the
-orbits `y_q`, the realization of the linearized Floer operator of `J` and `K_c` along `u` is
-Fredholm. -/
-private theorem isFredholm_exchangePerturbation_of_comp_positiveEndChart_eq
+/-- **The operator along a member is Fredholm when the ends of the map are orbits.** Let `H_q` be
+period-one, jointly `C³` Hamiltonians whose end Hamiltonians `H'_q` have globally Lipschitz vector
+fields and nondegenerate one-periodic orbits `y_q`. For `0 ≤ c ≤ 1`, structures `J` that are `C¹`
+and `ω`-compatible along a `C¹` map `u` on `S`, and equal to `i` beyond the height `R` of the input
+ends and of the output end recentred at `c`, where `u` runs along the orbits `y_q`, the realization
+`D_u : W^{1,2}_0(S, F) → L²(S, F)` of the linearized Floer operator of `J` and
+`K_c = TauCeti.Floer.exchangePerturbation H c` along `u` is Fredholm. -/
+theorem isFredholm_floerConformalSobolevOperator_exchangePerturbation_of_comp_positiveEndChart_eq
     {H : Puncture → ℝ → F → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContDiff ℝ 3 (uncurry (H q))) {Λ : Puncture → ℝ≥0}
     (hX : ∀ q, LipschitzWith (Λ q) ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
@@ -196,10 +200,8 @@ private theorem isFredholm_exchangePerturbation_of_comp_positiveEndChart_eq
     (fun q hq z hz hzT ↦ isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq
       (ω := imInnerSymplecticForm F) (Je := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
       hH hHd h2T (fun ζ hζ ↦ hJr q hq ζ (hRT.trans hζ))
-      (fun w _ hw ↦ by
-        have hK := exchangePerturbation_eq_of_pos_fst_positiveEndCoord (H := H) hc₀ hc₁ hq
-          (by linarith : 0 < (positiveEndCoord q w).1)
-        exact ⟨funext fun x ↦ by rw [hK], funext fun x ↦ by rw [hK]⟩)
+      (fun w _ hw ↦ exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord hc₀ hc₁ hq
+        (by linarith))
       (hy q) (fun ζ hζ ↦ hur q hq ζ (hRT.trans hζ)) hz (by linarith) (huS z hz))
     (fun z hzT ↦ isComplexLinearMap_perturbedFDeriv_exchangePerturbation_add hH hHd hc₀ hc₁
       (hy inf) h2T (fun ζ hζ ↦ hJr_inf ζ (hRT.trans hζ)) (fun ζ hζ ↦ hur_inf ζ (hRT.trans hζ))
@@ -212,19 +214,21 @@ ends.** Let `F` be a finite-dimensional complex inner product space of complex d
 the symplectic form `ω = Im ⟪·, ·⟫`, and let `H_q` be period-one, jointly `C³` Hamiltonians on the
 three ends `q` of the pair of pants `S = ℂ ∖ {0, 1}`, whose end Hamiltonians `H'_q`, read in the
 positive end charts, have globally Lipschitz vector fields and nondegenerate one-periodic orbits
-`y_q`. For `0 ≤ c ≤ 1`, let `J` be `ω`-tame and `C¹` structures, `ω`-compatible on `S`, and `u` a
-`C³` map on `S`, such that beyond the height `R` of the input ends `J` is the complex structure `i`
-and `u ∘ φ'_q = y_q`, and beyond the height `R` of the output end recentred at `c`, in the chart
-`c + φ'_∞`, `J` is `i` and `u ∘ (c + φ'_∞) = y_∞`. Then the realization
+`y_q`. For `0 ≤ c ≤ 1`, let `J` be `ω`-tame structures that are `C¹` and `ω`-compatible on `S`,
+and `u` a `C³` map on `S`, such that beyond the height `R` of the input ends `J` is the complex
+structure `i` and `u ∘ φ'_q = y_q`, and beyond the height `R` of the output end recentred at `c`,
+in the chart `c + φ'_∞`, `J` is `i` and `u ∘ (c + φ'_∞) = y_∞`. Then the realization
 `D_u : W^{1,2}_0(S, F) → L²(S, F)` of the linearized Floer operator of `J` and the member
-`K_c = TauCeti.Floer.exchangePerturbation H c` of the input-exchange family along `u` is Fredholm,
-of index
+`K_c = TauCeti.Floer.exchangePerturbation H c` of the input-exchange family along `u`, which is
+Fredholm
+(`isFredholm_floerConformalSobolevOperator_exchangePerturbation_of_comp_positiveEndChart_eq`),
+has index
 
 `ind D_u = CZ(H'_0, y_0) + CZ(H'_1, y_1) + CZ(H'_∞, y_∞) - n`,
 
 the index of a pair of pants with the same orbits at its ends
 (`isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_sub`). -/
-theorem isFredholm_and_index_exchangePerturbation_eq_sum_orbitConleyZehnderIndex_sub
+theorem index_floerConformalSobolevOperator_exchangePerturbation_eq_sum_orbitConleyZehnderIndex_sub
     {H : Puncture → ℝ → F → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContDiff ℝ 3 (uncurry (H q))) {Λ : Puncture → ℝ≥0}
     (hX : ∀ q, LipschitzWith (Λ q) ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
@@ -249,10 +253,6 @@ theorem isFredholm_and_index_exchangePerturbation_eq_sum_orbitConleyZehnderIndex
     (hu : ContDiffOn ℝ 3 u thricePuncturedSphereReal)
     (hur : ∀ q, q ≠ inf → ∀ ζ : ℝ × ℝ, R ≤ ζ.1 → u (positiveEndChart q ζ) = y q ζ.2)
     (hur_inf : ∀ ζ : ℝ × ℝ, R ≤ ζ.1 → u (positiveEndChart inf ζ + (c, 0)) = y inf ζ.2) :
-    ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
-      cylindricalWeight (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x I) u).IsFredholm ∧
     (((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap)
       (fun z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x 1)
@@ -285,8 +285,9 @@ theorem isFredholm_and_index_exchangePerturbation_eq_sum_orbitConleyZehnderIndex
     hX hy hyp hnd (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (R := T)
     (fun _ _ ↦ contDiffAt_const) (fun _ _ ↦ hi.tames) (fun _ _ _ _ ↦ rfl) (fun _ _ _ ↦ hi) hu₀
     hu₀r hKs₀ hKt₀ (fun _ _ _ _ ↦ ⟨rfl, rfl⟩)).2
-  obtain ⟨hF₀, hux₀, hδ₀⟩ := pairOfPants_end_of_comp_positiveEndChart_eq hH hHs₂ hy h2T
-    (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) (hu₀.of_le (by norm_num)) hu₀r
+  obtain ⟨hF₀, hux₀, hδ₀⟩ :=
+    isComplexLinearMap_perturbedFDeriv_and_tendstoUniformlyOn_of_comp_positiveEndChart_eq hH hHs₂
+      hy h2T (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) (hu₀.of_le (by norm_num)) hu₀r
   -- Near the input ends `u₀` is `u`, and far out on the output end it is `u` translated by `c`.
   have huu (q : Puncture) (hq : q ≠ inf) (z : ℝ × ℝ) (_ : z ∈ thricePuncturedSphereReal)
       (hz : T + 1 ≤ (positiveEndCoord q z).1) : u z = u₀ z := by
@@ -305,8 +306,7 @@ theorem isFredholm_and_index_exchangePerturbation_eq_sum_orbitConleyZehnderIndex
     hF₀ hux₀ hδ₀ (fun q hq ζ hζ ↦ hJr q hq ζ (by linarith)) (fun ζ hζ ↦ hJr_inf ζ (by linarith))
     hJ hJt hJc (fun z hz ↦ hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)) huu
     huu_inf
-  refine ⟨isFredholm_exchangePerturbation_of_comp_positiveEndChart_eq hH hHs hX hy hyp hnd hc₀
-    hc₁ (fun z hz ↦ hJ z hz (u z)) (fun z hz ↦ hJc z hz (u z)) hJr hJr_inf (hu.of_le (by norm_num))
-    hur hur_inf, by rw [hind]; exact hind₀⟩
+  rw [hind]
+  exact hind₀
 
 end TauCeti.SymplecticForm

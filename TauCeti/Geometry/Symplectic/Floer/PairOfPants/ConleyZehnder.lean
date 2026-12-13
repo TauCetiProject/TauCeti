@@ -113,8 +113,9 @@ perturbation of `H` beyond the height `T ≥ 2` of every end, and let `u` be `C�
 complex structure `i` on the ends, `u` solves the Floer equation beyond `T + 1`, and its loops
 converge to the orbits with slice defects tending to zero: the end hypotheses of the Fredholm
 theory of the pair-of-pants operator. -/
-theorem pairOfPants_end_of_comp_positiveEndChart_eq {H : Puncture → ℝ → F → ℝ}
-    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q)))
+theorem isComplexLinearMap_perturbedFDeriv_and_tendstoUniformlyOn_of_comp_positiveEndChart_eq
+    {H : Puncture → ℝ → F → ℝ} (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q)))
     {x : Puncture → ℝ → F}
     (hx : ∀ q t, HasDerivAt (x q)
       ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t) (x q t)) t)
@@ -176,8 +177,9 @@ private theorem isFredholm_and_memLp_of_comp_positiveEndChart_eq {H : Puncture �
   have hHs₂ (q : Puncture) : ContDiff ℝ 2 (uncurry (H q)) := (hHs q).of_le (by norm_num)
   have hi : (imInnerSymplecticForm F).Compatible (AlmostComplexStructure.ofComplexModule F) :=
     imInnerSymplecticForm_compatible
-  obtain ⟨hF, hux', hδ⟩ := pairOfPants_end_of_comp_positiveEndChart_eq hH hHs₂ hx hT
-    (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) hu hux
+  obtain ⟨hF, hux', hδ⟩ :=
+    isComplexLinearMap_perturbedFDeriv_and_tendstoUniformlyOn_of_comp_positiveEndChart_eq hH hHs₂
+      hx hT (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) hu hux
   have hu₁ (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : ContDiffAt ℝ 1 u z :=
     hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)
   exact ⟨isFredholm_floerConformalSobolevOperator_pairOfPants _ imInnerSymplecticForm_apply hH
@@ -274,9 +276,11 @@ private theorem index_pairOfPantsContinuationPerturbation_eq_of_comp_positiveEnd
     imInnerSymplecticForm_compatible
   have hT' : 2 ≤ max T (2 + ∑ r, |L r|) := hT.trans (le_max_left _ _)
   -- Beyond the height `2 + ∑_q |L_q|` the datum with continuation necks is that of `H`.
-  obtain ⟨hF, hwx', hδ⟩ := pairOfPants_end_of_comp_positiveEndChart_eq hH hHs₂ hx hT'
-    (fun q _ _ hz ↦ pairOfPantsContinuationPerturbation_components_eq (le_max_right _ _) q hz) hw
-    (fun q ζ hζ ↦ hwx q ζ ((le_max_left _ _).trans hζ))
+  obtain ⟨hF, hwx', hδ⟩ :=
+    isComplexLinearMap_perturbedFDeriv_and_tendstoUniformlyOn_of_comp_positiveEndChart_eq hH hHs₂
+      hx hT'
+      (fun q _ _ hz ↦ pairOfPantsContinuationPerturbation_components_eq (le_max_right _ _) q hz)
+      hw (fun q ζ hζ ↦ hwx q ζ ((le_max_left _ _).trans hζ))
   exact
     index_floerConformalSobolevOperator_pairOfPantsContinuationPerturbation_eq_of_pairOfPants_data _
     imInnerSymplecticForm_apply hG hH hGs hHs L hX hx hxp hnd
@@ -613,8 +617,9 @@ private theorem index_eq_of_comp_positiveEndChart_eq {H : Puncture → ℝ → F
   have hHs₂ (q : Puncture) : ContDiff ℝ 2 (uncurry (H q)) := (hHs q).of_le (by norm_num)
   have hi : (imInnerSymplecticForm F).Compatible (AlmostComplexStructure.ofComplexModule F) :=
     imInnerSymplecticForm_compatible
-  obtain ⟨hFw', hwy', hδw⟩ := pairOfPants_end_of_comp_positiveEndChart_eq hH hHs₂ hy hT
-    (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) (hw.of_le (by norm_num)) hwy
+  obtain ⟨hFw', hwy', hδw⟩ :=
+    isComplexLinearMap_perturbedFDeriv_and_tendstoUniformlyOn_of_comp_positiveEndChart_eq hH hHs₂
+      hy hT (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) (hw.of_le (by norm_num)) hwy
   -- Beyond the height `max R T + 1` of every end the maps `u` and `w` agree.
   have huw (q : Puncture) (z : ℝ × ℝ) (_ : z ∈ thricePuncturedSphereReal)
       (hzR : max R T + 1 ≤ (positiveEndCoord q z).1) : u z = w z := by
@@ -681,8 +686,9 @@ private theorem isFredholm_and_index_eq_of_comp_positiveEndChart_eq {H : Punctur
     imInnerSymplecticForm_compatible
   have hT : 2 ≤ max R 2 := le_max_right _ _
   have hur' (q : Puncture) (ζ : ℝ × ℝ) (hζ : max R 2 ≤ ζ.1) := hur q ζ ((le_max_left _ _).trans hζ)
-  obtain ⟨hFu, huy, hδu⟩ := pairOfPants_end_of_comp_positiveEndChart_eq hH hHs₂ hy hT
-    (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) (hu.of_le (by norm_num)) hur'
+  obtain ⟨hFu, huy, hδu⟩ :=
+    isComplexLinearMap_perturbedFDeriv_and_tendstoUniformlyOn_of_comp_positiveEndChart_eq hH hHs₂
+      hy hT (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) (hu.of_le (by norm_num)) hur'
   have hFi := (isFredholm_and_memLp_of_comp_positiveEndChart_eq hH hHs hX hy hyp hnd
     (hu.of_le (by norm_num)) hT hur').1
   -- The structure `J` is `i` on the ends, so it is compatible with `ω` along `u` on all of `S`.
