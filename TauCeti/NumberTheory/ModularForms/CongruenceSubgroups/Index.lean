@@ -40,6 +40,8 @@ The count by primitive determinant-N representatives uses Xiangmiao Yin’s form
 * `CongruenceSubgroup.Gamma0_four_index`: `[SL₂(ℤ) : Γ₀(4)] = 6`.
 * `CongruenceSubgroup.Gamma0_index_dvd_of_dvd`: `M ∣ N` implies
   `[SL₂(ℤ) : Γ₀(M)] ∣ [SL₂(ℤ) : Γ₀(N)]`.
+* `CongruenceSubgroup.relIndex_eq_index_of_Gamma_le`: for coprime `M` and `N`, a subgroup
+  containing `Γ(M)` has the same index in any subgroup containing `Γ(N)` as in `SL₂(ℤ)`.
 * `CongruenceSubgroup.Gamma0_relIndex_Gamma0_of_coprime`: for coprime `a` and `b`,
   `[Γ₀(b) : Γ₀(a) ⊓ Γ₀(b)] = [SL₂(ℤ) : Γ₀(a)]`.
 * `CongruenceSubgroup.Gamma0_index_mul_of_coprime`: the index of `Γ₀` is multiplicative in the
@@ -256,31 +258,42 @@ theorem Gamma0_index_dvd_of_dvd {M N : ℕ} (h : M ∣ N) : (Gamma0 M).index ∣
 
 /-! ### The index of `Γ₀(N)` at every level -/
 
-/-- For coprime levels `a` and `b`, `Γ₀(a)` has the same index in `Γ₀(b)` as in `SL₂(ℤ)`:
-`[Γ₀(b) : Γ₀(a) ⊓ Γ₀(b)] = [SL₂(ℤ) : Γ₀(a)]`. -/
-theorem Gamma0_relIndex_Gamma0_of_coprime {a b : ℕ} (hab : Nat.Coprime a b) :
-    (Gamma0 a).relIndex (Gamma0 b) = (Gamma0 a).index := by
-  -- a zero level forces the other level to be `1`, where `Γ₀(1) = ⊤`
-  rcases eq_or_ne a 0 with rfl | ha
-  · obtain rfl := Nat.coprime_zero_left _ |>.mp hab
-    simp
-  have : NeZero a := ⟨ha⟩
-  -- `Γ(a) ⊔ Γ(b) = Γ(1) = ⊤` and `Γ(a) ≤ Γ₀(a)`, so `Γ₀(a)` and `Γ(b)` generate everything
-  have hsup : Gamma0 a ⊔ Gamma b = ⊤ := top_unique <| by
-    rw [← Gamma_one_top, ← hab.gcd_eq_one, Gamma_gcd_eq_sup]
-    exact sup_le_sup_right (Gamma_le_Gamma0 a) _
-  have hΓ : (Gamma0 a).relIndex (Gamma b) = (Gamma0 a).index := by
+/-- A subgroup containing `Γ(M)` has the same index in every subgroup containing `Γ(N)`, for
+coprime `M` and `N`, as in `SL₂(ℤ)`: `[B : K ⊓ B] = [SL₂(ℤ) : K]`. -/
+theorem relIndex_eq_index_of_Gamma_le {M N : ℕ} (hMN : Nat.Coprime M N)
+    {K B : Subgroup SL(2, ℤ)} (hK : Gamma M ≤ K) (hB : Gamma N ≤ B) :
+    K.relIndex B = K.index := by
+  -- a zero level forces the other level to be `1`, where `Γ(1) = ⊤`
+  rcases eq_or_ne M 0 with rfl | hM
+  · obtain rfl := Nat.coprime_zero_left _ |>.mp hMN
+    rw [Gamma_one_top, top_le_iff] at hB
+    rw [hB, Subgroup.relIndex_top_right]
+  have : NeZero M := ⟨hM⟩
+  have : K.FiniteIndex :=
+    have := (Gamma_is_cong_sub M).finiteIndex
+    Subgroup.finiteIndex_of_le hK
+  -- `Γ(M) ⊔ Γ(N) = Γ(1) = ⊤` and `Γ(M) ≤ K`, so `K` and `Γ(N)` generate everything
+  have hsup : K ⊔ Gamma N = ⊤ := top_unique <| by
+    rw [← Gamma_one_top, ← hMN.gcd_eq_one, Gamma_gcd_eq_sup]
+    exact sup_le_sup_right hK _
+  have hΓ : K.relIndex (Gamma N) = K.index := by
     rw [← Subgroup.relIndex_sup_of_le_normalizer Subgroup.le_normalizer_of_normal, hsup,
       Subgroup.relIndex_top_right]
-  have hne : (Gamma0 a).relIndex ⊤ ≠ 0 := by
+  have hne : K.relIndex ⊤ ≠ 0 := by
     rw [Subgroup.relIndex_top_right]
     exact Subgroup.FiniteIndex.index_ne_zero
   refine le_antisymm ?_ ?_
   · rw [← Subgroup.relIndex_top_right]
     exact Subgroup.relIndex_le_of_le_right le_top hne
   · rw [← hΓ]
-    exact Subgroup.relIndex_le_of_le_right (Gamma_le_Gamma0 b)
+    exact Subgroup.relIndex_le_of_le_right hB
       (Subgroup.relIndex_ne_zero_trans hne (by simp))
+
+/-- For coprime levels `a` and `b`, `Γ₀(a)` has the same index in `Γ₀(b)` as in `SL₂(ℤ)`:
+`[Γ₀(b) : Γ₀(a) ⊓ Γ₀(b)] = [SL₂(ℤ) : Γ₀(a)]`. -/
+theorem Gamma0_relIndex_Gamma0_of_coprime {a b : ℕ} (hab : Nat.Coprime a b) :
+    (Gamma0 a).relIndex (Gamma0 b) = (Gamma0 a).index :=
+  relIndex_eq_index_of_Gamma_le hab (Gamma_le_Gamma0 a) (Gamma_le_Gamma0 b)
 
 /-- **The index of `Γ₀` is multiplicative in the level.** For coprime `a` and `b`,
 `[SL₂(ℤ) : Γ₀(a b)] = [SL₂(ℤ) : Γ₀(a)] · [SL₂(ℤ) : Γ₀(b)]`. -/
