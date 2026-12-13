@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 public import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
+import Mathlib.Order.Preorder.Finite
 
 /-!
 # The nonvanishing locus of a section of an invertible sheaf
@@ -547,6 +548,68 @@ theorem mem_nonvanishingLocus_iff_pullbackSectionsLE_ne_zero {U : X.Opens} (s : 
   -- bundled `IsLocalRing.ResidueField (X.presheaf.stalk x)`, with its field and algebra structures
   -- inherited from it, and Mathlib has no lemma rewriting one into the other.
   rfl
+
+/-- A line bundle has a section generating at all points of a finite discrete subset
+of an affine open. -/
+private theorem exists_subset_nonvanishingLocus_of_finite_of_isDiscrete
+    {X : Scheme.{u}} (M : X.Modules)
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    {U : X.Opens} (hU : IsAffineOpen U) {F : Set X} (hF : F.Finite) (hD : _root_.IsDiscrete F)
+    (hFU : F ⊆ U) :
+    ∃ s : Γ(M, U), F ⊆ M.nonvanishingLocus s := by
+  classical
+  let +nondep : Finite F := hF.to_subtype
+  let +nondep := Fintype.ofFinite F
+  have isolate (x : F) : ∃ a : Γ(X, U), x.val ∈ X.basicOpen a ∧
+      ∀ y : F, y.val ∈ X.basicOpen a → y = x := by
+    obtain ⟨W, hW, hWF⟩ := isDiscrete_iff_forall_mem_exists_isOpen.mp hD x.val x.property
+    have hxWF : x.val ∈ W ∩ F := by rw [hWF]; exact Set.mem_singleton _
+    obtain ⟨a, ha, hx⟩ := hU.exists_basicOpen_le (V := ⟨W, hW⟩) ⟨x.val, hxWF.1⟩
+      (hFU x.property)
+    refine ⟨a, hx, fun y hy ↦ Subtype.ext ?_⟩
+    have hy' : y.val ∈ W ∩ F := ⟨ha hy, y.property⟩
+    rw [hWF] at hy'
+    exact Set.mem_singleton_iff.mp hy'
+  choose a ha hax using isolate
+  choose b hb using fun x : F ↦ M.exists_mem_nonvanishingLocus_of_isAffineOpen hU
+    (hFU x.property)
+  refine ⟨∑ x : F, a x • b x, fun x hx ↦ ?_⟩
+  let p : F := ⟨x, hx⟩
+  let eval := (X.fromSpecResidueField x).pullbackSectionsLE M U ⊤
+    (fromSpecResidueField_preimage_eq_top x (hFU hx)).ge
+  have hnonzero (s : Γ(M, U)) :
+      x ∈ M.nonvanishingLocus s ↔ eval s ≠ 0 :=
+    M.mem_nonvanishingLocus_iff_pullbackSectionsLE_ne_zero s (hFU hx)
+  apply (hnonzero _).2
+  rw [map_sum, Finset.sum_eq_single p]
+  · rw [← hnonzero, nonvanishingLocus_smul]
+    exact ⟨ha p, hb p⟩
+  · intro y _ hyp
+    by_contra he
+    have hm := (hnonzero _).mpr he
+    rw [nonvanishingLocus_smul] at hm
+    exact hyp (hax y p hm.1).symm
+  · simp
+
+variable (M) in
+/-- A line bundle has a section generating at all points of a finite subset of an affine open. -/
+theorem exists_subset_nonvanishingLocus_of_finite {U : X.Opens} (hU : IsAffineOpen U)
+    {F : Set X} (hF : F.Finite) (hFU : F ⊆ U) :
+    ∃ s : Γ(M, U), F ⊆ M.nonvanishingLocus s := by
+  let := specializationOrder X
+  let C : Set X := {x | Minimal (· ∈ F) x}
+  have hCF : C ⊆ F := fun _ hx ↦ hx.prop
+  have hC : C.Finite := hF.subset hCF
+  have : T1Space C := t1Space_iff_specializes_imp_eq.mpr fun x y h ↦
+    Subtype.ext (x.property.eq_of_ge y.property.prop (h.map continuous_subtypeVal))
+  have : Finite C := hC.to_subtype
+  have hD : _root_.IsDiscrete C :=
+    isDiscrete_iff_discreteTopology.mpr inferInstance
+  obtain ⟨s, hs⟩ := exists_subset_nonvanishingLocus_of_finite_of_isDiscrete M hU hC hD
+    (hCF.trans hFU)
+  refine ⟨s, fun x hx ↦ ?_⟩
+  obtain ⟨y, hyx, hy⟩ := Set.Finite.exists_le_maximal (α := Xᵒᵈ) hF hx
+  exact Specializes.mem_open hyx (M.nonvanishingLocus s).isOpen (hs hy)
 
 /-- **Generation survives subtracting a section vanishing at the point.** If `s` generates the
 stalk of an invertible sheaf at `x` and `t` does not, then `s - t` generates the stalk at `x`. -/
