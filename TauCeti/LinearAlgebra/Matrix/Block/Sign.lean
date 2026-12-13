@@ -8,8 +8,8 @@ module
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
-public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 public import Mathlib.LinearAlgebra.UnitaryGroup
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
 /-!
 # Block diagonal matrices for the sign blocks of a sign vector
@@ -17,8 +17,8 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 Let `ε : ι → ℤˣ` be a sign vector. Its sign blocks partition `ι` into the indices of sign `1` and
 the others. This file builds the block diagonal matrix for this partition from its two blocks,
 `TauCeti.signBlocks ε a b`, with `a` indexed by `{i // ε i = 1}` and `b` by `{i // ¬ε i = 1}`,
-and records how the construction interacts with products, adjoints, determinants, unitarity,
-triangularity for an order and the diagonal characters `TauCeti.diagChar`. Over `ℂ`, these are
+and records how the construction interacts with products, adjoints, determinants, unitarity and
+triangularity for an order. Over `ℂ`, these are
 the matrices commuting with `diag ε`, the setting of the indefinite unitary group `U(ε)`.
 
 ## Main definitions and results
@@ -32,17 +32,18 @@ the matrices commuting with `diag ε`, the setting of the indefinite unitary gro
   unitarity act block by block.
 * `TauCeti.blockTriangular_signBlocks_iff`: `signBlocks ε a b` is triangular for an order `o`
   exactly when both blocks are triangular for the restrictions of `o`.
-* `TauCeti.diagChar_signBlocks`: the diagonal character splits over the two blocks.
-* `TauCeti.signBlocksGL ε`: the injective block diagonal homomorphism `GL_p × GL_q → GL ι`.
+* `TauCeti.signBlocksGL ε`: the injective block diagonal homomorphism `GL_p × GL_q → GL ι`;
+  `TauCeti.mem_range_signBlocksGL_iff` says that its range consists of the invertible matrices
+  whose entries vanish at indices of different signs.
 
 ## Provenance
 
 Adapted from `New.signBlocks` and its lemmas (`New.signBlocks_mul`, `New.det_signBlocks`,
-`New.conjTranspose_signBlocks`, `New.signBlocks_apply`, `New.isBorelMatrix_signBlocks`,
-`New.diagChar_signBlocks`) in `src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean` of
-[lsernau/grh-lean][grh] at `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). There the entries
-are complex; here the statements hold over any ring, and triangularity is an `iff` for
-`Matrix.BlockTriangular` rather than an implication for invertible triangular matrices.
+`New.conjTranspose_signBlocks`, `New.signBlocks_apply`, `New.isBorelMatrix_signBlocks`) in
+`src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean` of [lsernau/grh-lean][grh] at
+`72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). There the entries are complex; here the
+statements hold over any ring, and triangularity is an `iff` for `Matrix.BlockTriangular` rather
+than an implication for invertible triangular matrices.
 
 [grh]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean
 -/
@@ -193,25 +194,14 @@ theorem blockTriangular_signBlocks_iff [Zero R] {α : Type*} [LT α] {o : ι →
     split_ifs
     exacts [ha hij, rfl, rfl, hb hij]
 
-/-- The diagonal character of a block diagonal matrix is the product of those of its blocks. -/
-@[simp]
-theorem diagChar_signBlocks [Fintype ι] {L : Type*} [DivisionCommMonoid L] [Zero L] (w : ι → ℤ)
-    (a : Matrix {i // ε i = 1} {i // ε i = 1} L) (b : Matrix {i // ¬ε i = 1} {i // ¬ε i = 1} L) :
-    diagChar w (signBlocks ε a b) =
-      diagChar (fun i : {i // ε i = 1} ↦ w i) a * diagChar (fun i : {i // ¬ε i = 1} ↦ w i) b := by
-  rw [diagChar_def, diagChar_def, diagChar_def,
-    ← Fintype.prod_subtype_mul_prod_subtype (ε · = 1) fun i ↦ signBlocks ε a b i i ^ w i]
-  simp only [signBlocks_apply_pos_pos, signBlocks_apply_neg_neg]
-
 /-- A block diagonal matrix is unitary exactly when both of its blocks are unitary. -/
 @[simp]
 theorem signBlocks_mem_unitary_iff [Fintype ι] [DecidableEq ι] [Semiring R] [StarRing R] :
     signBlocks ε a b ∈ unitary (Matrix ι ι R) ↔
       a ∈ unitary (Matrix {i // ε i = 1} {i // ε i = 1} R) ∧
         b ∈ unitary (Matrix {i // ¬ε i = 1} {i // ¬ε i = 1} R) := by
-  simp only [Unitary.mem_iff, star_eq_conjTranspose, conjTranspose_signBlocks, signBlocks_mul]
-  rw [← signBlocks_one (ε := ε), signBlocks_inj, signBlocks_inj]
-  exact and_and_and_comm
+  simpa only [signBlocks_def] using reindex_fromBlocks_zero_zero_mem_unitary_iff (α := R)
+    (Equiv.sumCompl (ε · = 1)) (A := a) (B := b)
 
 end Matrix
 
@@ -239,6 +229,24 @@ theorem coe_signBlocksGL (g : GL {i // ε i = 1} R × GL {i // ¬ε i = 1} R) :
 /-- The block diagonal homomorphism is injective. -/
 theorem signBlocksGL_injective : Function.Injective (signBlocksGL ε R) :=
   (Equiv.reindexGL _ R).injective.comp fromBlocksGL_injective
+
+/-- An invertible matrix lies in the range of the block diagonal homomorphism exactly when its
+entries vanish at indices of different signs. -/
+theorem mem_range_signBlocksGL_iff {g : GL ι R} :
+    g ∈ (signBlocksGL ε R).range ↔ ∀ i j, ε i ≠ ε j → (g : Matrix ι ι R) i j = 0 := by
+  refine ⟨?_, fun hg ↦ ?_⟩
+  · rintro ⟨h, rfl⟩ i j hij
+    rw [coe_signBlocksGL]
+    exact signBlocks_apply_of_ne hij
+  set e := Equiv.reindexGL (Equiv.sumCompl (ε · = 1)) R
+  have h₁₂ : (e.symm g).val.toBlocks₁₂ = 0 := by
+    ext i j
+    simpa [e, toBlocks₁₂] using hg i j fun h ↦ j.property (h ▸ i.property)
+  have h₂₁ : (e.symm g).val.toBlocks₂₁ = 0 := by
+    ext i j
+    simpa [e, toBlocks₂₁] using hg i j fun h ↦ i.property (h ▸ j.property)
+  obtain ⟨h, hh⟩ := mem_range_fromBlocksGL_iff.2 ⟨h₁₂, h₂₁⟩
+  exact ⟨h, (congrArg e hh).trans (e.apply_symm_apply g)⟩
 
 end Ring
 

@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.Topology.Bases
 public import Mathlib.MeasureTheory.Integral.Prod
-public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 
 /-!
 # `K_ε` is the product of the unitary groups of the two sign blocks
@@ -59,29 +58,9 @@ unitary. -/
 theorem signBlocksGL_mem_maxCompact_iff {g : GL {i // ε i = 1} ℂ × GL {i // ¬ε i = 1} ℂ} :
     signBlocksGL ε ℂ g ∈ maxCompact ε ↔
       g.1 ∈ maxCompact (1 : {i // ε i = 1} → ℤˣ) ∧ g.2 ∈ maxCompact (1 : {i // ¬ε i = 1} → ℤˣ) := by
-  rw [mem_maxCompact_one_iff, mem_maxCompact_one_iff, ← signBlocks_mem_unitary_iff,
-    ← coe_signBlocksGL, ← mem_unitarySubgroup_GL_iff_mem_unitaryGroup, mem_maxCompact_iff,
-    and_iff_right_iff_imp]
-  -- A unitary matrix commuting with `diag ε` preserves the form `diag ε`.
-  intro hg
-  have hcomm : Commute (signBlocks ε (g.1 : Matrix _ _ ℂ) g.2) (signMatrix ε) :=
-    mem_blockDiagonalSubalgebra.1 (signBlocks_mem_blockDiagonalSubalgebra _ _)
-  rw [mem_unitarySubgroup_GL_iff_mem_unitaryGroup, coe_signBlocksGL] at hg
-  rw [mem_unitaryGroupOf_iff, coe_signBlocksGL]
-  exact (commute_unitary_iff_star_left_conjugate hg).1 hcomm
-
-/-- A block diagonal invertible matrix lies in `U(ε)` exactly when both of its blocks are
-unitary. -/
-@[simp]
-theorem signBlocksGL_mem_unitaryGroup_iff {g : GL {i // ε i = 1} ℂ × GL {i // ¬ε i = 1} ℂ} :
-    signBlocksGL ε ℂ g ∈ unitaryGroup ε ↔
-      (g.1 : Matrix {i // ε i = 1} {i // ε i = 1} ℂ) ∈ unitary (Matrix _ _ ℂ) ∧
-        (g.2 : Matrix {i // ¬ε i = 1} {i // ¬ε i = 1} ℂ) ∈ unitary (Matrix _ _ ℂ) := by
-  rw [← mem_maxCompact_one_iff, ← mem_maxCompact_one_iff, ← signBlocksGL_mem_maxCompact_iff]
-  refine ⟨fun hg ↦ (mem_maxCompact_iff_mem_blockDiagonalSubalgebra ε hg).2 ?_,
-    fun hg ↦ maxCompact_le_unitaryGroup ε hg⟩
-  rw [coe_signBlocksGL]
-  exact signBlocks_mem_blockDiagonalSubalgebra _ _
+  rw [mem_maxCompact_iff, signBlocksGL_mem_unitaryGroup_iff,
+    mem_unitarySubgroup_GL_iff_mem_unitaryGroup, coe_signBlocksGL, signBlocks_mem_unitary_iff,
+    and_self, mem_maxCompact_one_iff, mem_maxCompact_one_iff]
 
 variable (ε) in
 /-- The block diagonal homomorphism `K_1 × K_1 → K_ε` for the sign blocks of `ε`. -/
@@ -125,23 +104,20 @@ noncomputable def signBlocksEquiv :
     (continuous_signBlocksHom.homeoOfEquivCompactToT2
       (f := Equiv.ofBijective _ signBlocksHom_bijective)).symm.continuous
 
-/-- The matrix of `signBlocksEquiv ε (u, v)` is the block diagonal matrix with blocks `u` and
-`v`. -/
+/-- The invertible matrix `signBlocksEquiv ε (u, v)` is `signBlocksGL ε ℂ (u, v)`; its matrix is
+the block diagonal matrix with blocks `u` and `v` (`TauCeti.coe_signBlocksGL`). -/
 @[simp]
 theorem coe_signBlocksEquiv
     (g : maxCompact (1 : {i // ε i = 1} → ℤˣ) × maxCompact (1 : {i // ¬ε i = 1} → ℤˣ)) :
-    ((signBlocksEquiv ε g : GL ι ℂ) : Matrix ι ι ℂ) =
-      signBlocks ε ((g.1 : GL {i // ε i = 1} ℂ) : Matrix _ _ ℂ)
-        ((g.2 : GL {i // ¬ε i = 1} ℂ) : Matrix _ _ ℂ) := by
-  change ((signBlocksGL ε ℂ ((g.1 : GL _ ℂ), (g.2 : GL _ ℂ)) : GL ι ℂ) : Matrix ι ι ℂ) = _
-  exact coe_signBlocksGL _
+    (signBlocksEquiv ε g : GL ι ℂ) = signBlocksGL ε ℂ ((g.1 : GL _ ℂ), (g.2 : GL _ ℂ)) :=
+  (rfl)
 
 /-- The blocks of `(signBlocksEquiv ε).symm k` are the diagonal blocks of `k`. -/
 @[simp]
 theorem coe_signBlocksEquiv_symm_fst (k : maxCompact ε) :
     ((((signBlocksEquiv ε).symm k).1 : GL {i // ε i = 1} ℂ) : Matrix _ _ ℂ) =
       ((k : GL ι ℂ) : Matrix ι ι ℂ).toBlock (ε · = 1) (ε · = 1) := by
-  conv_rhs => rw [← (signBlocksEquiv ε).apply_symm_apply k, coe_signBlocksEquiv]
+  conv_rhs => rw [← (signBlocksEquiv ε).apply_symm_apply k, coe_signBlocksEquiv, coe_signBlocksGL]
   simp
 
 /-- The blocks of `(signBlocksEquiv ε).symm k` are the diagonal blocks of `k`. -/
@@ -149,7 +125,7 @@ theorem coe_signBlocksEquiv_symm_fst (k : maxCompact ε) :
 theorem coe_signBlocksEquiv_symm_snd (k : maxCompact ε) :
     ((((signBlocksEquiv ε).symm k).2 : GL {i // ¬ε i = 1} ℂ) : Matrix _ _ ℂ) =
       ((k : GL ι ℂ) : Matrix ι ι ℂ).toBlock (¬ε · = 1) (¬ε · = 1) := by
-  conv_rhs => rw [← (signBlocksEquiv ε).apply_symm_apply k, coe_signBlocksEquiv]
+  conv_rhs => rw [← (signBlocksEquiv ε).apply_symm_apply k, coe_signBlocksEquiv, coe_signBlocksGL]
   simp
 
 /-- The isomorphism `K_1 × K_1 ≃ₜ* K_ε` carries the product of the Haar probability measures of

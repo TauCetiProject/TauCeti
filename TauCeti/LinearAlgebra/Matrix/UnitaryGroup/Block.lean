@@ -82,9 +82,9 @@ namespace Matrix
 
 section Unitary
 
-section Ring
+section Semiring
 
-variable {α : Type*} [Ring α] [StarRing α]
+variable {α : Type*} [Semiring α] [StarRing α]
 
 /-- The block-diagonal matrix `diag(A, B)` is unitary exactly when both blocks are unitary. -/
 theorem fromBlocks_zero_zero_mem_unitary_iff {l n : Type*} [Fintype l] [DecidableEq l]
@@ -104,6 +104,12 @@ theorem reindex_fromBlocks_zero_zero_mem_unitary_iff {l n p : Type*} [Fintype l]
     reindex e e (fromBlocks A 0 0 B) ∈ unitary (Matrix p p α) ↔
       A ∈ unitary (Matrix l l α) ∧ B ∈ unitary (Matrix n n α) := by
   rw [reindex_apply, submatrix_equiv_mem_unitary, fromBlocks_zero_zero_mem_unitary_iff]
+
+end Semiring
+
+section Ring
+
+variable {α : Type*} [Ring α] [StarRing α]
 
 section PartialIsometry
 

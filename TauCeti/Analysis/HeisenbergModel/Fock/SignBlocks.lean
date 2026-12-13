@@ -27,6 +27,8 @@ are computed one block at a time.
   are exactly the matrices `signBlocks ε a b`.
 * `TauCeti.Fock.exists_signBlocksGL_eq`: an invertible block diagonal matrix is
   `signBlocksGL ε ℂ g` for a pair `g` of invertible blocks.
+* `TauCeti.Fock.signBlocksGL_mem_unitaryGroup_iff`: `signBlocksGL ε ℂ g` lies in `U(ε)` exactly
+  when both blocks of `g` are unitary.
 
 ## Provenance
 
@@ -64,17 +66,22 @@ theorem signBlocks_mem_blockDiagonalSubalgebra
 /-- An invertible matrix commuting with `diag ε` is the block diagonal matrix of two invertible
 blocks. -/
 theorem exists_signBlocksGL_eq {g : GL ι ℂ} (hg : (g : Matrix ι ι ℂ) ∈ blockDiagonalSubalgebra ε) :
-    ∃ h, signBlocksGL ε ℂ h = g := by
-  obtain ⟨a, b, hab⟩ := mem_blockDiagonalSubalgebra_iff_exists_signBlocks.1 hg
-  let g' := (Equiv.reindexGL (Equiv.sumCompl (ε · = 1)) ℂ).symm g
-  have hg' : (g' : Matrix _ _ ℂ) = fromBlocks a 0 0 b := by
-    rw [← (reindex (Equiv.sumCompl (ε · = 1)) (Equiv.sumCompl (ε · = 1))).injective.eq_iff,
-      ← signBlocks_def, hab]
-    simp [g']
-  obtain ⟨h, hh⟩ := (mem_range_fromBlocksGL_iff (g := g')).2 (by rw [hg']; simp)
-  have hblocks := congrArg Units.val hh
-  rw [coe_fromBlocksGL, hg', fromBlocks_inj] at hblocks
-  refine ⟨h, Units.ext ?_⟩
-  rw [coe_signBlocksGL, hblocks.1, hblocks.2.2.2, hab]
+    ∃ h, signBlocksGL ε ℂ h = g :=
+  mem_range_signBlocksGL_iff.2 (mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1 hg)
+
+/-- A block diagonal invertible matrix lies in `U(ε)` exactly when both of its blocks are
+unitary. -/
+@[simp]
+theorem signBlocksGL_mem_unitaryGroup_iff {g : GL {i // ε i = 1} ℂ × GL {i // ¬ε i = 1} ℂ} :
+    signBlocksGL ε ℂ g ∈ unitaryGroup ε ↔
+      (g.1 : Matrix {i // ε i = 1} {i // ε i = 1} ℂ) ∈ unitary (Matrix _ _ ℂ) ∧
+        (g.2 : Matrix {i // ¬ε i = 1} {i // ¬ε i = 1} ℂ) ∈ unitary (Matrix _ _ ℂ) := by
+  -- A matrix commuting with `diag ε` preserves the form `diag ε` exactly when it is unitary.
+  have hcomm : Commute (signBlocksGL ε ℂ g : Matrix ι ι ℂ) (signMatrix ε) := by
+    rw [coe_signBlocksGL]
+    exact mem_blockDiagonalSubalgebra.1 (signBlocks_mem_blockDiagonalSubalgebra _ _)
+  rw [← signBlocks_mem_unitary_iff, ← coe_signBlocksGL]
+  exact ⟨fun hg ↦ (mem_unitary_iff_commute_of_mem_unitaryGroupOf isUnit_signMatrix hg).2 hcomm,
+    fun hg ↦ mem_unitaryGroupOf_iff.2 ((commute_unitary_iff_star_left_conjugate hg).1 hcomm)⟩
 
 end TauCeti.Fock
