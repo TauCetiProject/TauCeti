@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Jet.Higher
 public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetric
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # Affine fibers of jet truncation in bundle coordinates
@@ -179,13 +180,8 @@ theorem mapLinear_comp {z : E''} (h : E' → E) (k : E'' → E') (g : E' × F �
     (hg : DifferentiableAt 𝕜 g (k z, value j)) (hl : DifferentiableAt 𝕜 l (z, g (k z, value j))) :
     (mapLinear k l (map h g j)).comp (mapLinear h g j) =
       mapLinear (h ∘ k) (fun p : E'' × F ↦ l (p.1, g (k p.1, p.2))) j := by
-  have hkg := hg.hasFDerivAt.comp (f := fun p : E'' × F ↦ (k p.1, p.2)) (z, value j)
-    ((hk.hasFDerivAt.comp (f := Prod.fst) (z, value j) hasFDerivAt_fst).prodMk hasFDerivAt_snd)
-  have hd := (hl.hasFDerivAt.comp (f := fun p : E'' × F ↦ (p.1, g (k p.1, p.2)))
-    (z, value j) (hasFDerivAt_fst.prodMk hkg)).fderiv
-  dsimp only [Function.comp_def] at hd
   ext A v
-  simp [hd, fderiv_comp z hh hk]
+  simp [fderiv_comp z hh hk, (hk.hasFDerivAt.fiberComp hg.hasFDerivAt hl.hasFDerivAt).fderiv]
 
 /-- Smoothness at the common field value suffices to transform the coordinates of any lift. -/
 theorem coordinates_map_val (hh : ContDiffAt 𝕜 ∞ h y) (hg : ContDiffAt 𝕜 ∞ g (y, value j₀))
