@@ -37,7 +37,7 @@ is the whole space, and this value is `ω_0 = 1`.
 
 ## Main results
 
-* `TauCeti.image_motion_affineFlat`, `TauCeti.image_affineIsometryEquiv_affineFlat`: the image of
+* `TauCeti.image_motion_affineFlat`, `AffineIsometryEquiv.image_affineFlat`: the image of
   an affine flat under a rigid motion or an affine isometry, in the parameters.
 * `TauCeti.measurePreserving_flatMeasure_motion`: a rigid motion acts on the parameters of the
   flats by a map that preserves the flat measure.
@@ -138,7 +138,7 @@ theorem image_motion_affineFlat (h g : Matrix.orthogonalGroup (Fin d) ℝ)
 /-- An affine isometry `f` of `ℝ^d` carries the affine flat with parameters `(ϑ, y)` to the affine
 flat with parameters `(A ϑ, y + π((A ϑ)⁻¹ f(0)))`, where `A` is the orthogonal matrix of the linear
 part of `f` and `π` keeps the coordinates `i ≥ k`. -/
-theorem image_affineIsometryEquiv_affineFlat
+theorem _root_.AffineIsometryEquiv.image_affineFlat
     (f : EuclideanSpace ℝ (Fin d) ≃ᵃⁱ[ℝ] EuclideanSpace ℝ (Fin d))
     (g : Matrix.orthogonalGroup (Fin d) ℝ) (y : {i : Fin d // k ≤ i.val} → ℝ) :
     f '' affineFlat k g y =
@@ -148,7 +148,7 @@ theorem image_affineIsometryEquiv_affineFlat
             (f 0)).ofLp i.val) := by
   have h := image_motion_affineFlat
     (Matrix.UnitaryGroup.ofLinearIsometryEquiv f.linearIsometryEquiv) g (f 0) y
-  rwa [motion_ofLinearIsometryEquiv] at h
+  rwa [f.motion_ofLinearIsometryEquiv] at h
 
 /-- The coordinate flat `L_k + y` meets the closed ball of radius `r` about `0` if and only if
 the Euclidean norm of `y` is at most `r`: the point of the flat nearest to `0` has the
@@ -260,7 +260,7 @@ theorem flatMeasure_spec (d k : ℕ) :
       flatMeasure d k {p | (affineFlat k p.1 p.2 ∩ closedBall 0 1).Nonempty} =
         unitBallVolume (d - k) :=
   ⟨fun f ↦ ⟨_, measurePreserving_flatMeasure_motion _ (f 0),
-    fun p ↦ (image_affineIsometryEquiv_affineFlat f p.1 p.2).symm⟩,
+    fun p ↦ (f.image_affineFlat p.1 p.2).symm⟩,
     flatMeasure_setOf_affineFlat_inter_closedBall_nonempty d k⟩
 
 end TauCeti
