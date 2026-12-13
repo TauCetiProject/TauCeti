@@ -15,6 +15,7 @@ import TauCeti.Basic.ENNReal.Real
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.PosPart
 import TauCeti.MeasureTheory.Integral.Average.FirstMoment
@@ -516,74 +517,89 @@ private theorem exists_mem_ball_le_toReal_eLpNorm_mul {p ρ : ℝ} (hp : 0 < p) 
   set L := eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball z ρ))
   have hV0 : volume (ball z ρ) ≠ 0 := (measure_ball_pos volume z hρ).ne'
   have hVtop : volume (ball z ρ) ≠ ∞ := measure_ball_lt_top.ne
+  have hV : 0 < (volume (ball z ρ)).toReal := ENNReal.toReal_pos hV0 hVtop
   obtain ⟨w, hw, hle⟩ := exists_mem_enorm_rpow_mul_le_eLpNorm_rpow hp
     measurableSet_ball.nullMeasurableSet hV0 hVtop
     (hū.aemeasurable measurableSet_ball).aestronglyMeasurable
   have hreal : ū w ^ p * (volume (ball z ρ)).toReal ≤ L.toReal ^ p := by
-    have := ENNReal.toReal_mono (ENNReal.rpow_ne_top_of_nonneg hp.le hfin) hle
-    rwa [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow, toReal_eNorm,
-      Real.norm_of_nonneg (hnonneg w hw)] at this
-  refine ⟨w, hw, ?_⟩
-  have hV : 0 < (volume (ball z ρ)).toReal := ENNReal.toReal_pos hV0 hVtop
-  rw [← Real.rpow_le_rpow_iff (hnonneg w hw) (by positivity) hp,
-    Real.mul_rpow ENNReal.toReal_nonneg (by positivity), ← Real.rpow_mul hV.le,
-    div_mul_cancel₀ _ hp.ne', Real.rpow_neg_one, le_mul_inv_iff₀ hV]
-  exact hreal
+    simpa [← ENNReal.toReal_rpow, abs_of_nonneg (hnonneg w hw)] using
+      ENNReal.toReal_mono (ENNReal.rpow_ne_top_of_nonneg hp.le hfin) hle
+  refine ⟨w, hw, (Real.rpow_le_rpow_iff (hnonneg w hw) (by positivity) hp).1 ?_⟩
+  rw [Real.mul_rpow ENNReal.toReal_nonneg (by positivity), ← Real.rpow_mul hV.le,
+    div_mul_cancel₀ _ hp.ne', Real.rpow_neg_one]
+  exact (le_mul_inv_iff₀ hV).2 hreal
+
+/-- The radius `R / (32 √n)` of the small balls of the Harnack chain on `B(c, R)`. -/
+private def chainRadius (ι : Type*) [Fintype ι] (R : ℝ) : ℝ := R / (32 * √(Fintype.card ι))
 
 omit [DecidableEq ι] in
-/-- For `ρ = R / (32 √n)`, the factor `|B(z, ρ)|^(-1/p)` is
-`|B(0, 1)|^(-1/p) (32 √n)^(n/p) R^(-n/p)`. -/
-private theorem toReal_volume_ball_rpow_neg_one_div [Nonempty ι] {p R : ℝ} (hR : 0 < R)
+/-- The chain radius of a positive radius is positive. -/
+private theorem chainRadius_pos [Nonempty ι] {R : ℝ} (hR : 0 < R) : 0 < chainRadius ι R := by
+  have : 0 < √(Fintype.card ι : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
+  rw [chainRadius]
+  positivity
+
+omit [DecidableEq ι] in
+/-- The chain radius `R / (32 √n)` is at most `R / 32`. -/
+private theorem chainRadius_le [Nonempty ι] {R : ℝ} (hR : 0 ≤ R) : chainRadius ι R ≤ R / 32 :=
+  div_le_div_of_nonneg_left hR (by norm_num) (le_mul_of_one_le_right (by norm_num)
+    (Real.one_le_sqrt.2 (Nat.one_le_cast.2 (Fintype.card_pos (α := ι)))))
+
+omit [DecidableEq ι] in
+/-- The factor `|B(z, ρ)|^(-1/p)` for `ρ = R / (32 √n)` scales as `R^(-n/p)`. -/
+private theorem toReal_volume_ball_chainRadius_rpow {p R : ℝ} (hR : 0 < R)
     (z : EuclideanSpace ℝ ι) :
-    (volume (ball z (R / 2 / (16 * √(Fintype.card ι))))).toReal ^ (-1 / p) =
-      (volume (ball (0 : EuclideanSpace ℝ ι) 1)).toReal ^ (-1 / p) *
-        (32 * √(Fintype.card ι)) ^ ((Fintype.card ι : ℝ) / p) *
+    (volume (ball z (chainRadius ι R))).toReal ^ (-1 / p) =
+      (volume (ball (0 : EuclideanSpace ℝ ι) (chainRadius ι 1))).toReal ^ (-1 / p) *
         R ^ (-(Fintype.card ι : ℝ) / p) := by
-  set n : ℝ := (Fintype.card ι : ℝ)
-  have hs : 0 < 32 * √n := by
-    have : 0 < √n := Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
-    positivity
-  have hρ : R / 2 / (16 * √n) = R / (32 * √n) := by
-    rw [div_div]
-    ring_nf
-  rw [hρ, Measure.addHaar_ball_of_pos _ _ (div_pos hR hs), finrank_euclideanSpace,
-    ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
-    Real.mul_rpow (by positivity) ENNReal.toReal_nonneg, ← Real.rpow_natCast,
-    ← Real.rpow_mul (by positivity), Real.div_rpow hR.le hs.le,
-    show (Fintype.card ι : ℝ) * (-1 / p) = -(n / p) by ring, Real.rpow_neg hs.le, neg_div]
-  field_simp
+  rw [show chainRadius ι R = R * chainRadius ι 1 by simp only [chainRadius]; ring,
+    Measure.addHaar_ball_mul_of_pos _ _ hR, finrank_euclideanSpace, ENNReal.toReal_mul,
+    ENNReal.toReal_ofReal (by positivity), Real.mul_rpow (by positivity) ENNReal.toReal_nonneg,
+    ← Real.rpow_natCast_mul hR.le]
+  ring_nf
+
+/-- The constant of one link of the Harnack chain on `B(c, R)`, depending only on `n`, `p` and
+the constant `K` of the bound on the small balls. -/
+private def linkConst (ι : Type*) [Fintype ι] (p K : ℝ) : ℝ :=
+  K * ((volume (ball (0 : EuclideanSpace ℝ ι) (chainRadius ι 1))).toReal ^ (-1 / p) + 1) + 1
 
 omit [DecidableEq ι] in
-/-- **One link of the chain.** Let `ρ = R / (32 √n)` and suppose that
-`‖ū‖_{Lᵖ(B(z, ρ))} ≤ K R^(n/p) (ū(w) + T)` for every `z ∈ closedBall c R` and every
-`w ∈ B(z, R / 8)`. Then the normalised norms `R^(-n/p) ‖ū‖_{Lᵖ(B(z, ρ))}` at two centres of
-`closedBall c R` at distance at most `R / 16` are comparable, with a constant depending only on
-`n`, `p` and `K`: a point of `B(z', ρ)` where `ū` is at most its `Lᵖ` mean lies in `B(z, R / 8)`. -/
+/-- The link constant is at least `1`. -/
+private theorem one_le_linkConst {p K : ℝ} (hK : 0 ≤ K) : 1 ≤ linkConst ι p K := by
+  rw [linkConst]
+  exact le_add_of_nonneg_left (by positivity)
+
+omit [DecidableEq ι] in
+/-- The hypothesis of the Harnack chain on `B(c, R)`: for every `z ∈ closedBall c R` and every
+`w ∈ B(z, R / 8)`, `‖ū‖_{Lᵖ(B(z, ρ))} ≤ K R^(n/p) (ū(w) + T)`, where `ρ = R / (32 √n)`. -/
+private def SmallBallBound (p K R T : ℝ) (c : EuclideanSpace ℝ ι)
+    (ū : EuclideanSpace ℝ ι → ℝ) : Prop :=
+  ∀ z ∈ closedBall c R, ∀ w ∈ ball z (R / 8),
+    eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball z (chainRadius ι R))) ≤
+      ENNReal.ofReal (K * R ^ ((Fintype.card ι : ℝ) / p) * (ū w + T))
+
+omit [DecidableEq ι] in
+/-- **One link of the chain.** Under `SmallBallBound p K R T c ū`, the normalised norms
+`R^(-n/p) ‖ū‖_{Lᵖ(B(z, ρ))}`, `ρ = R / (32 √n)`, at two centres of `closedBall c R` at distance
+at most `R / 16` are comparable, with the constant `linkConst ι p K`: a point of `B(z', ρ)` where
+`ū` is at most its `Lᵖ` mean lies in `B(z, R / 8)`. -/
 private theorem le_mul_add_of_forall_eLpNorm_ball_le [Nonempty ι] {p K R T : ℝ} (hp : 0 < p)
     (hK : 0 ≤ K) (hR : 0 < R) (hT : 0 ≤ T) {c : EuclideanSpace ℝ ι}
     {ū : EuclideanSpace ℝ ι → ℝ} (hū : ContinuousOn ū (ball c (2 * R)))
-    (hnonneg : ∀ x ∈ ball c (2 * R), 0 ≤ ū x)
-    (H : ∀ z ∈ closedBall c R, ∀ w ∈ ball z (R / 8),
-      eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball z (R / 2 / (16 * √(Fintype.card ι))))) ≤
-        ENNReal.ofReal (K * R ^ ((Fintype.card ι : ℝ) / p) * (ū w + T)))
+    (hnonneg : ∀ x ∈ ball c (2 * R), 0 ≤ ū x) (H : SmallBallBound p K R T c ū)
     {z z' : EuclideanSpace ℝ ι} (hz : z ∈ closedBall c R) (hz' : z' ∈ closedBall c R)
     (hzz' : dist z z' ≤ R / 16) :
-    R ^ (-(Fintype.card ι : ℝ) / p) * (eLpNorm ū (ENNReal.ofReal p)
-        (volume.restrict (ball z (R / 2 / (16 * √(Fintype.card ι)))))).toReal ≤
-      (K * ((volume (ball (0 : EuclideanSpace ℝ ι) 1)).toReal ^ (-1 / p) *
-        (32 * √(Fintype.card ι)) ^ ((Fintype.card ι : ℝ) / p) + 1) + 1) *
-        (R ^ (-(Fintype.card ι : ℝ) / p) * (eLpNorm ū (ENNReal.ofReal p)
-          (volume.restrict (ball z' (R / 2 / (16 * √(Fintype.card ι)))))).toReal + T) := by
+    R ^ (-(Fintype.card ι : ℝ) / p) *
+        (eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball z (chainRadius ι R)))).toReal ≤
+      linkConst ι p K * (R ^ (-(Fintype.card ι : ℝ) / p) *
+        (eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball z' (chainRadius ι R)))).toReal +
+          T) := by
   set n : ℝ := (Fintype.card ι : ℝ)
-  set ρ := R / 2 / (16 * √n)
-  set D := (volume (ball (0 : EuclideanSpace ℝ ι) 1)).toReal ^ (-1 / p) * (32 * √n) ^ (n / p)
+  set ρ := chainRadius ι R
+  set D := (volume (ball (0 : EuclideanSpace ℝ ι) (chainRadius ι 1))).toReal ^ (-1 / p)
   set G' := (eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball z' ρ))).toReal
-  have hsqrt : 1 ≤ √n := Real.one_le_sqrt.2 (Nat.one_le_cast.2 Fintype.card_pos)
-  have hρ : 0 < ρ := by positivity
-  have hρR : ρ ≤ R / 32 := by
-    simp only [ρ]
-    rw [div_div]
-    exact div_le_div_of_nonneg_left hR.le (by norm_num) (by nlinarith)
+  have hρ : 0 < ρ := chainRadius_pos hR
+  have hρR : ρ ≤ R / 32 := chainRadius_le hR.le
   have hsub : ball z' ρ ⊆ ball c (2 * R) := fun x hx ↦ by
     rw [mem_ball] at hx ⊢
     rw [mem_closedBall] at hz'
@@ -593,7 +609,7 @@ private theorem le_mul_add_of_forall_eLpNorm_ball_le [Nonempty ι] {p K R T : �
     ne_top_of_le_ne_top ENNReal.ofReal_ne_top (H z' hz' z' (mem_ball_self (by positivity)))
   obtain ⟨w, hw, hwle⟩ := exists_mem_ball_le_toReal_eLpNorm_mul hp hρ (hū.mono hsub)
     (fun x hx ↦ hnonneg x (hsub hx)) hfin
-  rw [toReal_volume_ball_rpow_neg_one_div hR] at hwle
+  rw [toReal_volume_ball_chainRadius_rpow hR] at hwle
   have hwz : w ∈ ball z (R / 8) := by
     rw [mem_ball] at hw ⊢
     linarith [dist_triangle w z' z, dist_comm z z']
@@ -615,105 +631,71 @@ private theorem le_mul_add_of_forall_eLpNorm_ball_le [Nonempty ι] {p K R T : �
 omit [DecidableEq ι] in
 /-- **Covering the ball.** Let `J` be a finite set with `closedBall 0 1` covered by the balls
 `B(j, 1 / (32 √n))`, `j ∈ J`. If `‖ū‖_{Lᵖ}` is at most `B` on each ball `B(c + R j, ρ)`,
-`ρ = R / (32 √n)`, then it is at most `|J|^(1/p) B` on `B(c, R)`. -/
-private theorem eLpNorm_ball_le_card_rpow_mul [Nonempty ι] {p R : ℝ} (hp : 0 < p) (hR : 0 < R)
+`ρ = R / (32 √n)`, then it is at most `|J|^(1/p) B` on `B(c, R)`
+(`MeasureTheory.eLpNorm_restrict_le_card_rpow_mul_of_subset_biUnion`). -/
+private theorem eLpNorm_ball_le_card_rpow_mul {p R : ℝ} (hp : 0 < p) (hR : 0 < R)
     {J : Finset (EuclideanSpace ℝ ι)}
-    (hcov : closedBall (0 : EuclideanSpace ℝ ι) 1 ⊆ ⋃ j ∈ J, ball j (1 / (32 * √(Fintype.card ι))))
-    {c : EuclideanSpace ℝ ι} {ū : EuclideanSpace ℝ ι → ℝ} (hū : ContinuousOn ū (ball c R))
-    {B : ℝ≥0∞} (hB : ∀ j ∈ J, eLpNorm ū (ENNReal.ofReal p)
-      (volume.restrict (ball (c + R • j) (R / 2 / (16 * √(Fintype.card ι))))) ≤ B) :
+    (hcov : closedBall (0 : EuclideanSpace ℝ ι) 1 ⊆ ⋃ j ∈ J, ball j (chainRadius ι 1))
+    {c : EuclideanSpace ℝ ι} {ū : EuclideanSpace ℝ ι → ℝ} {B : ℝ≥0∞}
+    (hB : ∀ j ∈ J, eLpNorm ū (ENNReal.ofReal p)
+      (volume.restrict (ball (c + R • j) (chainRadius ι R))) ≤ B) :
     eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball c R)) ≤ (J.card : ℝ≥0∞) ^ (1 / p) * B := by
-  set n : ℝ := (Fintype.card ι : ℝ)
-  set ρ := R / 2 / (16 * √n)
-  have hs : 0 < √n := Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
   -- `B(c, R)` is covered by the balls `B(c + R j, ρ)`.
-  have hsub : ball c R ⊆ ⋃ j : J, ball (c + R • (j : EuclideanSpace ℝ ι)) ρ := fun x hx ↦ by
+  have hsub : ball c R ⊆ ⋃ j ∈ J, ball (c + R • j) (chainRadius ι R) := fun x hx ↦ by
     have hx' : R⁻¹ • (x - c) ∈ closedBall (0 : EuclideanSpace ℝ ι) 1 := by
       rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hR.le),
         ← dist_eq_norm, inv_mul_le_one₀ hR]
       exact (mem_ball.1 hx).le
     obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.1 (hcov hx')
-    refine mem_iUnion.2 ⟨⟨j, hj⟩, ?_⟩
+    refine mem_iUnion₂.2 ⟨j, hj, ?_⟩
     have heq : x - (c + R • j) = R • (R⁻¹ • (x - c) - j) := by
       rw [smul_sub, smul_inv_smul₀ hR.ne']
       abel
     rw [mem_ball, dist_eq_norm, heq, norm_smul, Real.norm_of_nonneg hR.le, ← dist_eq_norm]
-    calc R * dist (R⁻¹ • (x - c)) j < R * (1 / (32 * √n)) := by gcongr; exact mem_ball.1 hxj
-      _ = ρ := by
-        simp only [ρ]
-        field_simp
-        ring
-  have hp' : (ENNReal.ofReal p).toReal = p := ENNReal.toReal_ofReal hp.le
-  refine eLpNorm_le_of_lintegral_rpow_le (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top
-    (hū.aemeasurable measurableSet_ball).aestronglyMeasurable ?_
-  rw [hp', ENNReal.mul_rpow_of_nonneg _ _ hp.le, ← ENNReal.rpow_mul, one_div_mul_cancel hp.ne',
-    ENNReal.rpow_one]
-  calc ∫⁻ x in ball c R, ‖ū x‖ₑ ^ p
-      ≤ ∫⁻ x in ⋃ j : J, ball (c + R • (j : EuclideanSpace ℝ ι)) ρ, ‖ū x‖ₑ ^ p :=
-        lintegral_mono_set hsub
-    _ ≤ ∑' j : J, ∫⁻ x in ball (c + R • (j : EuclideanSpace ℝ ι)) ρ, ‖ū x‖ₑ ^ p :=
-        lintegral_iUnion_le _ _
-    _ = ∑ j : J, ∫⁻ x in ball (c + R • (j : EuclideanSpace ℝ ι)) ρ, ‖ū x‖ₑ ^ p := tsum_fintype _
-    _ ≤ ∑ _j : J, B ^ p := by
-        refine Finset.sum_le_sum fun j _ ↦ ?_
-        have h := lintegral_rpow_enorm_le_rpow_eLpNorm (μ := volume.restrict
-          (ball (c + R • (j : EuclideanSpace ℝ ι)) ρ)) (p := p.toNNReal) (by simpa using hp) ū
-        rw [Real.coe_toNNReal p hp.le] at h
-        exact h.trans (ENNReal.rpow_le_rpow (hB j j.property) hp.le)
-    _ = (J.card : ℝ≥0∞) * B ^ p := by simp
+    calc R * dist (R⁻¹ • (x - c)) j < R * chainRadius ι 1 := by gcongr; exact mem_ball.1 hxj
+      _ = chainRadius ι R := by simp only [chainRadius]; ring
+  simpa only [ENNReal.toReal_ofReal hp.le] using
+    eLpNorm_restrict_le_card_rpow_mul_of_subset_biUnion ū hsub hB
 
 omit [DecidableEq ι] in
-/-- **The Harnack chain.** Under the hypothesis of `le_mul_add_of_forall_eLpNorm_ball_le`, the
-`Lᵖ` norm of `ū` on every ball `B(z, R / (32 √n))` with `z ∈ closedBall c R` is at most
-`R^(n/p) M (ū(y) + T)` for every `y ∈ closedBall c R`, with `M` depending only on `n`, `p` and
-`K`: two points of `closedBall c R` are joined by a chain of `32` links of length `R / 16`. -/
+/-- **The Harnack chain.** Under `SmallBallBound p K R T c ū`, the `Lᵖ` norm of `ū` on every ball
+`B(z, R / (32 √n))` with `z ∈ closedBall c R` is at most `R^(n/p) M (ū(y) + T)` for every
+`y ∈ closedBall c R`, with `M` depending only on `n`, `p` and `K`: two points of `closedBall c R`
+are joined by a chain of `32` links of length `R / 16`. -/
 private theorem eLpNorm_ball_le_of_forall_eLpNorm_ball_le [Nonempty ι] {p K R T : ℝ} (hp : 0 < p)
     (hK : 0 ≤ K) (hR : 0 < R) (hT : 0 ≤ T) {c : EuclideanSpace ℝ ι}
     {ū : EuclideanSpace ℝ ι → ℝ} (hū : ContinuousOn ū (ball c (2 * R)))
-    (hnonneg : ∀ x ∈ ball c (2 * R), 0 ≤ ū x)
-    (H : ∀ z ∈ closedBall c R, ∀ w ∈ ball z (R / 8),
-      eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball z (R / 2 / (16 * √(Fintype.card ι))))) ≤
-        ENNReal.ofReal (K * R ^ ((Fintype.card ι : ℝ) / p) * (ū w + T)))
+    (hnonneg : ∀ x ∈ ball c (2 * R), 0 ≤ ū x) (H : SmallBallBound p K R T c ū)
     {y z : EuclideanSpace ℝ ι} (hy : y ∈ closedBall c R) (hz : z ∈ closedBall c R) :
-    eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball z (R / 2 / (16 * √(Fintype.card ι))))) ≤
+    eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball z (chainRadius ι R))) ≤
       ENNReal.ofReal (R ^ ((Fintype.card ι : ℝ) / p) *
-        ((K * ((volume (ball (0 : EuclideanSpace ℝ ι) 1)).toReal ^ (-1 / p) *
-          (32 * √(Fintype.card ι)) ^ ((Fintype.card ι : ℝ) / p) + 1) + 1) ^ 32 * (K + 32) *
-          (ū y + T))) := by
+        (linkConst ι p K ^ 32 * (K + 32) * (ū y + T))) := by
+  set n : ℝ := (Fintype.card ι : ℝ)
   have huy : 0 ≤ ū y := hnonneg y (closedBall_subset_ball (by linarith) hy)
-  have hRn : R ^ ((Fintype.card ι : ℝ) / p) * R ^ (-(Fintype.card ι : ℝ) / p) = 1 := by
+  have hC₁ : 1 ≤ linkConst ι p K := one_le_linkConst hK
+  have hRn : R ^ (n / p) * R ^ (-n / p) = 1 := by
     rw [← Real.rpow_add hR, neg_div, add_neg_cancel, Real.rpow_zero]
-  have hC₁ : 1 ≤ K * ((volume (ball (0 : EuclideanSpace ℝ ι) 1)).toReal ^ (-1 / p) *
-      (32 * √(Fintype.card ι)) ^ ((Fintype.card ι : ℝ) / p) + 1) + 1 := by
-    have : 0 ≤ K * ((volume (ball (0 : EuclideanSpace ℝ ι) 1)).toReal ^ (-1 / p) *
-      (32 * √(Fintype.card ι)) ^ ((Fintype.card ι : ℝ) / p) + 1) := by positivity
-    linarith
   have hzy : dist z y ≤ (32 : ℕ) * (R / 16) := by
     push_cast
     linarith [dist_triangle_right z y c, mem_closedBall.1 hz, mem_closedBall.1 hy]
   -- The chain from `z` to `y`, and the hypothesis at `y` itself.
   have h := Convex.le_pow_mul_add_mul_of_dist_le_mul (convex_closedBall c R)
-    (g := fun x ↦ R ^ (-(Fintype.card ι : ℝ) / p) * (eLpNorm ū (ENNReal.ofReal p)
-      (volume.restrict (ball x (R / 2 / (16 * √(Fintype.card ι)))))).toReal)
+    (g := fun x ↦ R ^ (-n / p) *
+      (eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball x (chainRadius ι R)))).toReal)
     hC₁ hT (fun x hx w hw hxw ↦ le_mul_add_of_forall_eLpNorm_ball_le hp hK hR hT hū hnonneg H
       hx hw hxw) 32 hz hy hzy
   have hy₀ := mul_le_mul_of_nonneg_left (ENNReal.toReal_le_of_le_ofReal (by positivity)
-    (H y hy y (mem_ball_self (by positivity)))) (Real.rpow_nonneg hR.le
-      (-(Fintype.card ι : ℝ) / p))
-  rw [show R ^ (-(Fintype.card ι : ℝ) / p) * (K * R ^ ((Fintype.card ι : ℝ) / p) * (ū y + T)) =
-    K * (ū y + T) * (R ^ ((Fintype.card ι : ℝ) / p) * R ^ (-(Fintype.card ι : ℝ) / p)) by ring,
-    hRn, mul_one] at hy₀
+    (H y hy y (mem_ball_self (by positivity)))) (Real.rpow_nonneg hR.le (-n / p))
+  rw [show R ^ (-n / p) * (K * R ^ (n / p) * (ū y + T)) =
+    K * (ū y + T) * (R ^ (n / p) * R ^ (-n / p)) by ring, hRn, mul_one] at hy₀
   simp only [Nat.cast_ofNat] at h
   rw [← ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
     (H z hz z (mem_ball_self (by positivity))))]
   refine ENNReal.ofReal_le_ofReal ?_
-  have : 0 ≤ (K * ((volume (ball (0 : EuclideanSpace ℝ ι) 1)).toReal ^ (-1 / p) *
-      (32 * √(Fintype.card ι)) ^ ((Fintype.card ι : ℝ) / p) + 1) + 1) ^ 32 := by positivity
-  calc (eLpNorm ū (ENNReal.ofReal p)
-        (volume.restrict (ball z (R / 2 / (16 * √(Fintype.card ι)))))).toReal
-      = R ^ ((Fintype.card ι : ℝ) / p) * (R ^ (-(Fintype.card ι : ℝ) / p) *
-          (eLpNorm ū (ENNReal.ofReal p)
-            (volume.restrict (ball z (R / 2 / (16 * √(Fintype.card ι)))))).toReal) := by
+  have : 0 ≤ linkConst ι p K ^ 32 := pow_nonneg (zero_le_one.trans hC₁) _
+  calc (eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball z (chainRadius ι R)))).toReal
+      = R ^ (n / p) * (R ^ (-n / p) *
+          (eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball z (chainRadius ι R)))).toReal) := by
         rw [← mul_assoc, hRn, one_mul]
     _ ≤ _ := by
         rw [mul_assoc _ (K + 32)]
@@ -725,7 +707,7 @@ omit [DecidableEq ι] in
 /-- **From small balls to the concentric ball.** For `p > 0` and `K ≥ 0` there is `C > 0`,
 depending only on `n`, `p` and `K`, with the following property. Let `ū ≥ 0` be continuous on
 `B(c, 2 R)`, and suppose that `‖ū‖_{Lᵖ(B(z, R / (32 √n)))} ≤ K R^(n/p) (ū(w) + T)` for every
-`z ∈ closedBall c R` and every `w ∈ B(z, R / 8)`. Then
+`z ∈ closedBall c R` and every `w ∈ B(z, R / 8)` (`SmallBallBound p K R T c ū`). Then
 `‖ū‖_{Lᵖ(B(c, R))} ≤ C R^(n/p) (ū(y) + T)` for every `y ∈ closedBall c R`: the small balls are
 controlled by Harnack chains (`eLpNorm_ball_le_of_forall_eLpNorm_ball_le`), and finitely many of
 them, their number depending only on `n`, cover `B(c, R)`. -/
@@ -733,18 +715,13 @@ private theorem exists_eLpNorm_ball_le_of_forall_eLpNorm_ball_le [Nonempty ι] {
     (hp : 0 < p) (hK : 0 ≤ K) :
     ∃ C : ℝ, 0 < C ∧ ∀ ⦃R T : ℝ⦄ ⦃c : EuclideanSpace ℝ ι⦄ ⦃ū : EuclideanSpace ℝ ι → ℝ⦄,
       0 < R → 0 ≤ T → ContinuousOn ū (ball c (2 * R)) → (∀ x ∈ ball c (2 * R), 0 ≤ ū x) →
-      (∀ z ∈ closedBall c R, ∀ w ∈ ball z (R / 8), eLpNorm ū (ENNReal.ofReal p)
-          (volume.restrict (ball z (R / 2 / (16 * √(Fintype.card ι))))) ≤
-        ENNReal.ofReal (K * R ^ ((Fintype.card ι : ℝ) / p) * (ū w + T))) →
+      SmallBallBound p K R T c ū →
       ∀ y ∈ closedBall c R, eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball c R)) ≤
         ENNReal.ofReal (C * R ^ ((Fintype.card ι : ℝ) / p) * (ū y + T)) := by
-  have : 0 < √(Fintype.card ι : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
   obtain ⟨J, hJ, hcov⟩ := (isCompact_closedBall (0 : EuclideanSpace ℝ ι) 1).elim_nhds_subcover
-    (fun j ↦ ball j (1 / (32 * √(Fintype.card ι)))) fun j _ ↦ ball_mem_nhds j (by positivity)
-  refine ⟨((J.card : ℝ) + 1) ^ (1 / p) *
-    ((K * ((volume (ball (0 : EuclideanSpace ℝ ι) 1)).toReal ^ (-1 / p) *
-      (32 * √(Fintype.card ι)) ^ ((Fintype.card ι : ℝ) / p) + 1) + 1) ^ 32 * (K + 32)),
-    by positivity, ?_⟩
+    (fun j ↦ ball j (chainRadius ι 1)) fun j _ ↦ ball_mem_nhds j (chainRadius_pos one_pos)
+  have hC₁ : 0 < linkConst ι p K := zero_lt_one.trans_le (one_le_linkConst hK)
+  refine ⟨((J.card : ℝ) + 1) ^ (1 / p) * (linkConst ι p K ^ 32 * (K + 32)), by positivity, ?_⟩
   intro R T c ū hR hT hū hnonneg H y hy
   have huy : 0 ≤ ū y := hnonneg y (closedBall_subset_ball (by linarith) hy)
   -- The centres `c + R j`, `j ∈ J`, lie in `closedBall c R`.
@@ -752,9 +729,8 @@ private theorem exists_eLpNorm_ball_le_of_forall_eLpNorm_ball_le [Nonempty ι] {
     have := mem_closedBall_zero_iff.1 (hJ j hj)
     rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hR.le]
     nlinarith
-  refine (eLpNorm_ball_le_card_rpow_mul hp hR hcov (hū.mono (ball_subset_ball (by linarith)))
-    fun j hj ↦ eLpNorm_ball_le_of_forall_eLpNorm_ball_le hp hK hR hT hū hnonneg H hy
-      (hcenter j hj)).trans ?_
+  refine (eLpNorm_ball_le_card_rpow_mul hp hR hcov fun j hj ↦
+    eLpNorm_ball_le_of_forall_eLpNorm_ball_le hp hK hR hT hū hnonneg H hy (hcenter j hj)).trans ?_
   rw [← ENNReal.ofReal_natCast, ENNReal.ofReal_rpow_of_nonneg (Nat.cast_nonneg _) (by positivity),
     ← ENNReal.ofReal_mul (by positivity)]
   refine ENNReal.ofReal_le_ofReal ?_
@@ -819,6 +795,7 @@ theorem exists_eLpNorm_ball_le_mul_rpow_mul_add_eLpNorm_posPart_of_wkp
     linarith [dist_triangle x z c, mem_closedBall.1 hx, mem_closedBall.1 hz]
   have hball := ball_subset_closedBall.trans hsub
   have huw : 0 ≤ ū w := hnonneg w (hball (ball_subset_ball (by linarith) hw))
+  rw [show chainRadius ι R = R / 2 / (16 * √(Fintype.card ι)) by simp only [chainRadius]; ring]
   refine (H u (hsub.trans hΩ) (ha.mono_set hball) hLam hcont hū (fun x hx ↦ hnonneg x (hsub hx))
     (ae_restrict_of_ae_restrict_of_subset hball hsuper) w
     (by rwa [div_div, show (2 : ℝ) * 4 = 8 by norm_num])).trans ?_
