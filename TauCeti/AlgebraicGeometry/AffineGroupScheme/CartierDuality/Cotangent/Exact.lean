@@ -63,10 +63,9 @@ theorem exact_cotangentSpaceFunctor_map {i : H' ⟶ H} {π : H ⟶ H''}
       ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
         R).rightOp.inverse.map i.op).hom) :
     Function.Exact ((cotangentSpaceFunctor R).map π.op).hom
-      ((cotangentSpaceFunctor R).map i.op).hom :=
-  -- The conormal maps are `Bialgebra.cotangentSpaceMap` of the coordinate maps by definition
-  -- (`cotangentSpaceFunctor_map`, whose object identifications are `rfl`).
-  h.exact_cotangentSpaceMap
+      ((cotangentSpaceFunctor R).map i.op).hom := by
+  rw [cotangentSpaceFunctor_map_hom, cotangentSpaceFunctor_map_hom]
+  exact h.exact_cotangentSpaceMap
 
 /-- A closed immersion `i : H' ⟶ H` of finite locally free commutative groups over `Spec R`,
 one whose coordinate map is surjective, induces a surjection `ω_H → ω_{H'}` of conormal
@@ -75,8 +74,8 @@ theorem cotangentSpaceFunctor_map_surjective {i : H' ⟶ H}
     (hi : Function.Surjective
       ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
         R).rightOp.inverse.map i.op).hom.hom) :
-    Function.Surjective ((cotangentSpaceFunctor R).map i.op).hom :=
-  -- As above, the conormal map is `Bialgebra.cotangentSpaceMap` of the coordinate map.
-  Bialgebra.cotangentSpaceMap_surjective hi
+    Function.Surjective ((cotangentSpaceFunctor R).map i.op).hom := by
+  rw [cotangentSpaceFunctor_map_hom]
+  exact Bialgebra.cotangentSpaceMap_surjective hi
 
 end TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat

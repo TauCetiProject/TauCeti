@@ -67,6 +67,17 @@ lemma cotangentSpaceFunctor_map {R : Type u} [CommRing R]
               R).rightOp.inverse.map f))) ≫
         eqToHom (cotangentSpaceFunctor_obj H).symm := (rfl)
 
+/-- The underlying linear map of the conormal map is `Bialgebra.cotangentSpaceMap` of the pullback
+of coordinate Hopf algebras; the object identifications of `cotangentSpaceFunctor_map` are
+definitional. -/
+lemma cotangentSpaceFunctor_map_hom {R : Type u} [CommRing R]
+    {G H : (FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R))ᵒᵖ} (f : G ⟶ H) :
+    ((cotangentSpaceFunctor R).map f).hom =
+      Bialgebra.cotangentSpaceMap
+        (FiniteLocallyFreeBicommutativeHopfAlgCat.toBialgHom ((
+          finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+            R).rightOp.inverse.map f)) := (rfl)
+
 /-- The conormal map sends the cotangent class of a coordinate to the cotangent class of
 its pullback. The `simp↓` rule fires before simplification expands the coordinate Hopf
 algebra of the source. -/
