@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Topology.MetricSpace.Polish
 import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.MeasureTheory.Constructions.Polish.Analytic
 
