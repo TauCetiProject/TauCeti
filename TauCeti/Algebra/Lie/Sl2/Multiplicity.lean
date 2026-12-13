@@ -69,18 +69,11 @@ theorem isotypicMultiplicity_add_finrank_eigenspace (n : ℕ) :
           (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).eigenspace ((n : K) + 2)) =
       finrank K ((toEnd K (SpecialLinear.sl (Fin 2) K) M
         (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).eigenspace (n : K)) := by
-  have hdom : IsDominantIntegral (slTwoPositiveBase K) (slTwoWeight (n : K)) := by
-    rw [isDominantIntegral_iff_forall_coroot', slTwoPositiveBase_support]
-    rintro i hi
-    rw [Finset.mem_singleton.mp hi, coroot'_slTwoRootIndex, slTwoWeight_slTwoCartanGenerator]
-    exact ⟨n, rfl⟩
   obtain ⟨φ⟩ := nonempty_lieModuleEquiv_irreducibleQuotient (K := K) (n := n)
   have key := coeff_formalCharacter_mul_weylDenominator_eq_isotypicMultiplicity (M := M)
-    (slTwoPositiveBase K) hdom
-  rw [← isotypicMultiplicity_eq_of_lieModuleEquiv_type φ, weylDenominator_slTwoPositiveBase,
-    mul_sub, mul_one, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
-    AddMonoidAlgebra.coeff_mul_single_apply, ← sub_eq_add_neg, ← slTwoWeight_sub, sub_neg_eq_add,
-    formalCharacter_coeff_slTwoWeight, formalCharacter_coeff_slTwoWeight, mul_one] at key
+    (slTwoPositiveBase K) (isDominantIntegral_slTwoWeight_natCast n)
+  rw [← isotypicMultiplicity_eq_of_lieModuleEquiv_type φ,
+    coeff_formalCharacter_mul_weylDenominator_slTwoWeight] at key
   omega
 
 /-- Summing `TauCeti.Sl2Std.isotypicMultiplicity_add_finrank_eigenspace` along
