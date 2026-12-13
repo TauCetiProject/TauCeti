@@ -18,6 +18,7 @@ the same slice integral on their common domain.
 
 ## Main declarations
 
+* `MeasureTheory.eLpNorm_integral_prod_left_le'`: the weighted bound for a finite factor.
 * `MeasureTheory.Lp.averageProduct`: the bounded linear averaging map.
 * `MeasureTheory.Lp.coeFn_averageProduct`: its slice integral formula.
 * `MeasureTheory.Lp.opNorm_averageProduct_le`: the averaging operator is a contraction.
@@ -50,27 +51,47 @@ private theorem ae_integral_map_prodMk [SFinite ν] {f : α × β → E}
 private theorem map_prodMk_univ (x : α) : ν.map (Prod.mk x) Set.univ = ν Set.univ := by
   rw [Measure.map_apply measurable_prodMk_left MeasurableSet.univ, Set.preimage_univ]
 
+/-- Integrating along a finite second factor bounds the `Lᵖ` seminorm by the product
+seminorm times the factor `ν Set.univ ^ (1 - p.toReal⁻¹)`. -/
+theorem eLpNorm_integral_prod_left_le' [IsFiniteMeasure ν] (hp : 1 ≤ p) (f : α × β → E) :
+    eLpNorm (fun x ↦ ∫ y, f (x, y) ∂ν) p μ ≤
+      ν Set.univ ^ (1 - p.toReal⁻¹) * eLpNorm f p (μ.prod ν) := by
+  by_cases hf : AEStronglyMeasurable f (μ.prod ν)
+  · rw [← eLpNorm_congr_ae (ae_integral_map_prodMk hf), Measure.prod_eq_of_sfinite]
+    have hν := ENNReal.coe_toNNReal (measure_ne_top ν Set.univ)
+    simpa only [hν] using
+      Measure.eLpNorm_integral_bind_le (f := f) (c := (ν Set.univ).toNNReal) hp
+        Measurable.map_prodMk_left.aemeasurable (.of_forall fun x ↦ by
+          rw [map_prodMk_univ, hν])
+  · rcases eq_or_ne ν 0 with rfl | hν
+    · have hzero : (fun x ↦ ∫ y, f (x, y) ∂(0 : Measure β)) = (0 : α → E) :=
+        funext fun x ↦ by rw [integral_zero_measure, Pi.zero_apply]
+      rw [hzero, eLpNorm_zero]
+      exact zero_le
+    · have hmass : 0 < ν Set.univ := pos_iff_ne_zero.mpr (Measure.measure_univ_ne_zero.mpr hν)
+      rw [eLpNorm_of_not_aestronglyMeasurable hf,
+        ENNReal.mul_top (ENNReal.rpow_pos hmass (measure_ne_top ν Set.univ)).ne']
+      exact le_top
+
 /-- Integrating along a finite second factor preserves membership in `Lᵖ` for `1 ≤ p`. -/
 theorem MemLp.integral_prod_left [IsFiniteMeasure ν] (hp : 1 ≤ p)
     {f : α × β → E} (hf : MemLp f p (μ.prod ν)) :
     MemLp (fun x ↦ ∫ y, f (x, y) ∂ν) p μ := by
-  apply (memLp_congr_ae (ae_integral_map_prodMk hf.aestronglyMeasurable)).1
-  rw [Measure.prod_eq_of_sfinite] at hf
-  refine Measure.memLp_integral_bind (c := (ν Set.univ).toNNReal) hp
-    Measurable.map_prodMk_left.aemeasurable (.of_forall fun x ↦ ?_) hf
-  rw [map_prodMk_univ, ENNReal.coe_toNNReal (measure_ne_top ν Set.univ)]
+  have hexp : 0 ≤ 1 - p.toReal⁻¹ := by
+    rcases eq_or_ne p ∞ with rfl | hp_top
+    · simp
+    · exact sub_nonneg.2 (inv_le_one_of_one_le₀ (by simpa using ENNReal.toReal_mono hp_top hp))
+  exact memLp_iff.mpr <| (eLpNorm_integral_prod_left_le' hp f).trans_lt <|
+    ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg hexp (measure_ne_top ν Set.univ))
+      hf.eLpNorm_lt_top
 
 variable [IsProbabilityMeasure ν]
 
 /-- Integrating the probability factor contracts the `Lᵖ` seminorm for `1 ≤ p`. -/
-theorem eLpNorm_integral_prod_left_le (hp : 1 ≤ p) {f : α × β → E}
-    (hf : AEStronglyMeasurable f (μ.prod ν)) :
+theorem eLpNorm_integral_prod_left_le (hp : 1 ≤ p) (f : α × β → E) :
     eLpNorm (fun x ↦ ∫ y, f (x, y) ∂ν) p μ ≤ eLpNorm f p (μ.prod ν) := by
-  rw [← eLpNorm_congr_ae (ae_integral_map_prodMk hf), Measure.prod_eq_of_sfinite]
-  simpa only [ENNReal.coe_one, ENNReal.one_rpow, one_mul] using
-    Measure.eLpNorm_integral_bind_le (f := f) (c := 1) hp
-      Measurable.map_prodMk_left.aemeasurable (.of_forall fun x ↦ by
-        rw [map_prodMk_univ, measure_univ, ENNReal.coe_one])
+  simpa only [measure_univ, ENNReal.one_rpow, one_mul] using
+    eLpNorm_integral_prod_left_le' (μ := μ) (ν := ν) hp f
 
 variable [Fact (1 ≤ p)]
 
@@ -78,7 +99,7 @@ private theorem norm_toLp_integral_prod_left_le (f : Lp E p (μ.prod ν)) :
     ‖((Lp.memLp f).integral_prod_left Fact.out).toLp (fun x ↦ ∫ y, f (x, y) ∂ν)‖ ≤ ‖f‖ := by
   rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (MemLp.coeFn_toLp _)]
   exact ENNReal.toReal_mono (Lp.memLp f).eLpNorm_lt_top.ne
-    (eLpNorm_integral_prod_left_le Fact.out (Lp.memLp f).aestronglyMeasurable)
+    (eLpNorm_integral_prod_left_le Fact.out f)
 
 variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
 
