@@ -104,6 +104,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `IsMorseSmaleTree.bijective_morseTreeComparison`: the comparison map is an isomorphism at every
   rigid tree of Morse–Smale data.
+* `exists_morseTreeSign_eq_and_map_eq`, `morseTreeSign_eq_of_map_eq`: where the comparison map is
+  an isomorphism, the sign is the unit by which it carries one orientation to the other.
 * `IsMorseSmaleTree.morseTreeSign_eq_one_or_eq_neg_one`: rigid trees have sign `±1`.
 * `IsMorseSmaleTree.intCast_signedMorseTreeCount`: the signed count of a finite rigid tree slice
   reduces modulo two to its number of points.
@@ -384,6 +386,42 @@ theorem morseTreeSign_of_bijective
               φq.finrank_negativeWeight_fun (φr.finrank_negativeWeight_fun_prod φs)) then 1
       else -1 :=
   Orientation.linearMapSign_of_bijective h
+
+/-- **The sign as a unit.** Where the comparison map is an isomorphism, it carries the standard
+orientation of the line of signed lengths followed by `o₀` to the ordered product orientation
+`o₁ × o₂ × o₃`, reindexed, scaled by a unit sign `u`, and the sign of the tree is `u`. -/
+theorem exists_morseTreeSign_eq_and_map_eq
+    (h : Bijective (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x)) :
+    ∃ u : ℤˣ, hX₀.morseTreeSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hind x = u ∧
+      Orientation.map _
+          (LinearEquiv.ofBijective
+            (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x).toLinearMap h)
+          ((Module.Basis.singleton (Fin 1) ℝ).orientation.prod o₀ (Module.finrank_self ℝ)
+            φp.finrank_negativeWeight_fun) =
+        Units.map (Int.castRingHom ℝ).toMonoidHom u •
+          Orientation.reindex ℝ _ (finCongr (by omega))
+            (o₁.prod (o₂.prod o₃ φr.finrank_negativeWeight_fun φs.finrank_negativeWeight_fun)
+              φq.finrank_negativeWeight_fun (φr.finrank_negativeWeight_fun_prod φs)) :=
+  Orientation.exists_linearMapSign_eq_and_map_eq (card_fin_eq_finrank_prod φq φr φs hind) h
+
+/-- **Reading off the sign.** If a linear equivalence `L` agrees with the comparison map and
+carries the standard orientation of the line of signed lengths followed by `o₀` to the ordered
+product orientation `o₁ × o₂ × o₃`, reindexed, scaled by a unit sign `u`, the sign of the tree is
+`u`. -/
+theorem morseTreeSign_eq_of_map_eq
+    (L : (ℝ × ({i // φp.weight i < 0} → ℝ)) ≃ₗ[ℝ]
+      ({i // φq.weight i < 0} → ℝ) × ({i // φr.weight i < 0} → ℝ) ×
+        ({i // φs.weight i < 0} → ℝ))
+    (hL : ∀ w, L w = hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x w) {u : ℤˣ}
+    (hu : Orientation.map _ L
+        ((Module.Basis.singleton (Fin 1) ℝ).orientation.prod o₀ (Module.finrank_self ℝ)
+          φp.finrank_negativeWeight_fun) =
+      Units.map (Int.castRingHom ℝ).toMonoidHom u •
+        Orientation.reindex ℝ _ (finCongr (by omega))
+          (o₁.prod (o₂.prod o₃ φr.finrank_negativeWeight_fun φs.finrank_negativeWeight_fun)
+            φq.finrank_negativeWeight_fun (φr.finrank_negativeWeight_fun_prod φs))) :
+    hX₀.morseTreeSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hind x = u :=
+  Orientation.linearMapSign_eq_of_map_eq L hL hu
 
 /-- **Reversing the orientation of the root reverses the sign.** -/
 @[simp]
