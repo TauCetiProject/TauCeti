@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Diffeomorphism.Group
-public import TauCeti.Geometry.Manifold.ContMDiff.Holder.CompPositiveOrder
+public import TauCeti.Geometry.Manifold.ContMDiff.Holder.Comp.PositiveOrder
 public import TauCeti.Geometry.Manifold.Diffeomorph.Holder
 
 /-!
