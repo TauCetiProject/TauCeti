@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.KacMoody.RootSpace
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
+import TauCeti.Algebra.Lie.Weights.Eigenvector
 
 /-!
 # Weight spaces and highest-weight modules of a Kac–Moody algebra
@@ -146,11 +147,11 @@ theorem pow_toEnd_negativeGenerator_mem_weightSpace {μ : Module.Dual K H} {m : 
     (hm : m ∈ weightSpace R M μ) (i : I) (n : ℕ) :
     (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) m ∈
       weightSpace R M (μ - n • R.root i) := by
-  induction n with
-  | zero => simpa using hm
-  | succ n ih =>
-    rw [pow_succ', mul_apply_eq_comp, toEnd_apply_apply, succ_nsmul, ← sub_sub]
-    exact lie_negativeGenerator_mem_weightSpace ih i
+  rw [mem_weightSpace_iff] at hm ⊢
+  intro x
+  simpa [LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, sub_eq_add_neg] using
+    lie_pow_toEnd_eq_smul (c := -R.root i x) (f := negativeGenerator R i) (hm x)
+      (by simpa only [neg_smul] using lie_cartanElement_negativeGenerator R x i) n
 
 /-- A raising generator `eⱼ` with `j ≠ i` commutes with the powers of `fᵢ`. -/
 theorem lie_positiveGenerator_pow_toEnd_negativeGenerator_of_ne {i j : I} (hji : j ≠ i) (m : M)
@@ -158,11 +159,12 @@ theorem lie_positiveGenerator_pow_toEnd_negativeGenerator_of_ne {i j : I} (hji :
     ⁅positiveGenerator R j, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) m⁆ =
       (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n)
         ⁅positiveGenerator R j, m⁆ := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    simp only [pow_succ', mul_apply_eq_comp, toEnd_apply_apply]
-    rw [leibniz_lie, lie_positiveGenerator_negativeGenerator_of_ne R hji, zero_lie, zero_add, ih]
+  let : LieRing (Module.End K M) := LieRing.ofAssociativeRing
+  have hc : Commute (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R j))
+      (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i)) := by
+    rw [commute_iff_lie_eq, ← LieHom.map_lie,
+      lie_positiveGenerator_negativeGenerator_of_ne R hji, map_zero]
+  exact LinearMap.congr_fun (hc.pow_right n).eq m
 
 /-! ## The rank-one computation -/
 
