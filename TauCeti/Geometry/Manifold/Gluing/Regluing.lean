@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 public import TauCeti.Geometry.Manifold.Gluing.PartialDiffeomorph
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
+import TauCeti.Topology.MetricSpace.SublevelImage
 
 /-!
 # Cutting out a closed set and regluing
@@ -161,25 +162,6 @@ theorem coe_regluingPartialDiffeomorph_symm_apply {y : Y} (hy : y ∈ U) :
   rw [← he]
   exact e.left_inv hq
 
-omit [TopologicalSpace Y] in
-/-- Off a neighbourhood of the zeros of a radius function, the regluing map stays away from every
-point outside `C`: if `ι` is injective on the closed sublevel `{dist (p y) b₀ ≤ ε}`, `ε > 0`, and
-sends the zeros of `p` into `C`, then every `x ∉ C` has some `0 < δ ≤ ε` with
-`x ∉ ι {dist (p y) b₀ ≤ δ}`. -/
-private theorem exists_notMem_image_closedBall {B : Type*} [MetricSpace B] {b₀ : B} {p : Y → B}
-    (hYC : ∀ y, p y = b₀ → ι y ∈ C) {ε : ℝ} (hε : 0 < ε)
-    (hιK : InjOn ι (p ⁻¹' closedBall b₀ ε)) {x : M} (hx : x ∉ C) :
-    ∃ δ, 0 < δ ∧ δ ≤ ε ∧ x ∉ ι '' (p ⁻¹' closedBall b₀ δ) := by
-  by_contra! h
-  -- `x = ι y₀` with `y₀` in the `ε`-sublevel; injectivity puts `y₀` in every smaller sublevel.
-  obtain ⟨y₀, hy₀, rfl⟩ := h ε hε le_rfl
-  refine hx (hYC y₀ (dist_le_zero.1 (le_of_forall_pos_le_add fun δ hδ ↦ ?_)))
-  obtain ⟨y, hy, hyx⟩ := h (min δ ε) (lt_min hδ hε) (min_le_right _ _)
-  have hyε : y ∈ p ⁻¹' closedBall b₀ ε :=
-    closedBall_subset_closedBall (min_le_right _ _) hy
-  rw [← hιK hyε hy₀ hyx, zero_add]
-  exact (mem_closedBall.1 hy).trans (min_le_left _ _)
-
 /-- **The regluing map has closed graph.** Let `p : Y → B` and `p_Q : Q → B` be continuous maps to
 a metric space with `p (G q) = p_Q q` on `V`, such that `p_Q` takes the value `b₀` off `V` and `ι`
 sends the zeros of `p` into `C`. If `M` is Hausdorff, `ι` is continuous, and some closed sublevel
@@ -211,7 +193,7 @@ theorem isClosed_graphOn_regluingPartialDiffeomorph [T2Space M] (hιc : Continuo
     exact disjoint_left.1 hW (hgraph.2 ▸ hq'W₁) hx'W₂
   · -- Off `V`, `p_Q q = b₀`. Near `q` the identified points of `M` lie in the image of a small
     -- compact sublevel of `p`, which is closed and misses `x`.
-    obtain ⟨δ, hδ, hδε, hxδ⟩ := exists_notMem_image_closedBall C hYC hε hιK x.property
+    obtain ⟨δ, hδ, hδε, hxδ⟩ := exists_notMem_image_preimage_closedBall hYC hε hιK x.property
     have hKδ : IsClosed (ι '' (p ⁻¹' closedBall b₀ δ)) :=
       ((hK.of_isClosed_subset (isClosed_closedBall.preimage hp)
         (preimage_mono (closedBall_subset_closedBall hδε))).image hιc).isClosed
