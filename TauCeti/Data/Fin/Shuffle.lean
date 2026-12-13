@@ -157,6 +157,7 @@ theorem sum_finShuffles_image_comp_inl (F : Finset (Fin (m + n)) → β) :
     fun _ _ ↦ rfl
 
 /-- There are `(m + n).choose m` shuffles of `m` and `n` letters. -/
+@[simp]
 theorem card_finShuffles : #(finShuffles m n) = (m + n).choose m := by
   have h := sum_finShuffles_image_comp_inl (m := m) (n := n) (fun _ ↦ (1 : ℕ))
   simp only [sum_const, smul_eq_mul, mul_one] at h
@@ -186,8 +187,8 @@ theorem exists_sumCongr_trans_finSumEquivOfFinset (ρ : Fin m ⊕ Fin n ≃ Fin 
     exact ⟨j, by simp [← hj]⟩
   obtain ⟨⟨α, γ⟩, h⟩ := Perm.mem_sumCongrHom_range_of_perm_mapsTo_inl hmaps
   refine ⟨α, γ, ?_⟩
-  rw [Perm.sumCongrHom_apply] at h
-  rw [show sumCongr α γ = ρ.trans e.symm from h]
+  rw [Perm.sumCongrHom_apply, Perm.sumCongr] at h
+  rw [h]
   ext x
   simp
 
