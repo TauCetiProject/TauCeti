@@ -187,6 +187,12 @@ theorem compactSupportCechCohomologyExtendByZero_naturality
   have h₁ : φ.hom ≫ (sheafToPresheaf _ A).map ((U.extendByZeroCompSheafRestrictIso A).inv.app G) =
       (sheafToPresheaf _ A).map ((U.extendByZeroCompSheafRestrictIso A).inv.app F) ≫
         Functor.whiskerLeft U.isOpenEmbedding.isOpenMap.functor.op ((U.extendByZero A).map φ).hom :=
+    -- the naturality square of the unit, mapped to presheaves. Its right factor is
+    -- `(U.sheafRestrict.map ((U.extendByZero A).map φ)).hom`, which is by definition the
+    -- whiskering above: `Opens.sheafRestrict` is `Functor.sheafPushforwardContinuous` along
+    -- `U.isOpenEmbedding.isOpenMap.functor`, and Mathlib only states this componentwise
+    -- (`TopologicalSpace.Opens.sheafRestrict_map_hom_app`), not for the whole transformation.
+    -- This is also the form `compactSupportCechCohomologyExtend_naturality` takes below.
     congrArg (sheafToPresheaf _ A).map ((U.extendByZeroCompSheafRestrictIso A).inv.naturality φ)
   exact ((compactSupportCechCohomology _ A n).map_comp_assoc _ _ _).symm.trans <|
     (congrArg (fun ψ ↦ (compactSupportCechCohomology _ A n).map ψ ≫
