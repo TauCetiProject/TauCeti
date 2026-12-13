@@ -112,10 +112,8 @@ theorem self_comp_dagger_eq_norm_sq_smul_id (f : X ⟶ Y)
 theorem dagger_comp_self_eq_norm_sq_smul_id (f : X ⟶ Y)
     (hY : Function.Surjective (algebraMap ℂ (End Y))) :
     dagger f ≫ f = (‖f‖ : ℂ) ^ 2 • 𝟙 Y := by
-  have h := congrArg End.asHom
-    (eq_algebraMap_norm_of_nonneg (End.dagger_comp_self_nonneg f) (hY _))
-  simpa only [End.algebraMap_asHom, End.norm_of, CStarCategory.norm_dagger_comp_self,
-    Complex.ofReal_pow] using h
+  simpa only [dagger_dagger, CStarCategory.norm_dagger] using
+    self_comp_dagger_eq_norm_sq_smul_id (dagger f) hY
 
 end ScalarEnd
 

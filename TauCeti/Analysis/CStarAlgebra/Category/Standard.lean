@@ -155,30 +155,22 @@ comparison `T = rightDualIso P Q` to that of `Q` multiplies its squared norm by 
 theorem norm_coevaluation_sq_eq_norm_rightDualIso_hom_sq_mul (P : ExactPairing X Y)
     (Q : ExactPairing X Y') (hX : Function.Surjective (algebraMap ℂ (End X))) :
     ‖η_ X Y'‖ ^ 2 = ‖(rightDualIso P Q).hom‖ ^ 2 * ‖η_ X Y‖ ^ 2 := by
-  calc
-    _ = ‖η_ X Y' ≫ dagger (η_ X Y')‖ := (CStarCategory.norm_self_comp_dagger _).symm
-    _ = ‖η_ X Y ≫ X ◁ ((rightDualIso P Q).hom ≫ dagger (rightDualIso P Q).hom) ≫
-        dagger (η_ X Y)‖ := by
-      rw [← coevaluation_comp_whiskerLeft_rightDualIso_hom P Q]
-      simp
-    _ = _ := by
-      rw [rightDualIso_hom_comp_dagger P Q hX]
-      simp [CStarCategory.norm_smul, CStarCategory.norm_self_comp_dagger]
+  rw [← coevaluation_comp_whiskerLeft_rightDualIso_hom P Q,
+    CStarCategory.norm_comp_sq_of_comp_dagger_eq_smul_id (c := (‖(rightDualIso P Q).hom‖ : ℂ) ^ 2)
+      (by rw [dagger_whiskerLeft, ← whiskerLeft_comp, rightDualIso_hom_comp_dagger P Q hX,
+        MonoidalLinear.whiskerLeft_smul, whiskerLeft_id])]
+  simp
 
 /-- For an object `X` with scalar endomorphisms, transporting the evaluation of `Q` along the
 comparison `T = rightDualIso P Q` to that of `P` multiplies its squared norm by `‖T‖ ^ 2`. -/
 theorem norm_evaluation_sq_eq_norm_rightDualIso_hom_sq_mul (P : ExactPairing X Y)
     (Q : ExactPairing X Y') (hX : Function.Surjective (algebraMap ℂ (End X))) :
     ‖ε_ X Y‖ ^ 2 = ‖(rightDualIso P Q).hom‖ ^ 2 * ‖ε_ X Y'‖ ^ 2 := by
-  calc
-    _ = ‖dagger (ε_ X Y) ≫ ε_ X Y‖ := (CStarCategory.norm_dagger_comp_self _).symm
-    _ = ‖dagger (ε_ X Y') ≫ (dagger (rightDualIso P Q).hom ≫ (rightDualIso P Q).hom) ▷ X ≫
-        ε_ X Y'‖ := by
-      rw [← rightDualIso_hom_whiskerRight_evaluation P Q]
-      simp
-    _ = _ := by
-      rw [dagger_comp_rightDualIso_hom P Q hX]
-      simp [CStarCategory.norm_smul, CStarCategory.norm_dagger_comp_self]
+  rw [← rightDualIso_hom_whiskerRight_evaluation P Q,
+    CStarCategory.norm_comp_sq_of_dagger_comp_eq_smul_id (c := (‖(rightDualIso P Q).hom‖ : ℂ) ^ 2)
+      (by rw [dagger_whiskerRight, ← comp_whiskerRight, dagger_comp_rightDualIso_hom P Q hX,
+        MonoidalLinear.smul_whiskerRight, id_whiskerRight])]
+  simp
 
 /-- For an object with scalar endomorphisms, the product of the norms of the two cups is the same
 for every solution of the conjugate equations. -/
