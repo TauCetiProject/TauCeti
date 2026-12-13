@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.CosetDecomposition
 public import TauCeti.Topology.LocallyConstant.CompactSupport
 import Mathlib.Data.Set.Pointwise.Support
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.Topology.Algebra.Group.Neighborhood
 
@@ -50,7 +51,8 @@ compactly supported function on the whole adelic vector space whenever the local
 outside `S` are compact (`hasCompactSupport_indicator_integralBox_compl`). The two
 complementary boxes `integralBox S` and `integralBox Sᶜ` intersect in the integral lattice
 `piIntegralAdeles R K ι` (`coe_integralBox_inter_coe_integralBox_compl`), and `projectPlaces S`
-maps into `integralBox Sᶜ` (`projectPlaces_mem_integralBox_compl`).
+maps into `integralBox Sᶜ` (`projectPlaces_mem_integralBox_compl`). A matrix with entries in the
+integral finite adeles maps `integralBox S` into itself (`Matrix.mulVec_mem_integralBox`).
 
 The definitions, expansion and criterion follow `New.IsSchwartzBruhat`, `New.integralBox`,
 `New.IsSchwartzBruhat.eq_sum_cosetIndicator` and `New.IsSchwartzBruhat.mem_of_cosets`, while the
@@ -107,6 +109,16 @@ theorem mem_integralBox_iff_forall_mem (S : Set (HeightOneSpectrum R))
   · simpa [hv] using h v hv
   · simp [hv]
 
+/-- A matrix with entries in the integral finite adeles keeps the vectors integral at `S`. -/
+theorem _root_.Matrix.mulVec_mem_integralBox {m : Type*} [Finite m] [Fintype ι]
+    {M : Matrix m ι (FiniteAdeleRing R K)} (hM : ∀ i j, M i j ∈ integralAdeles R K)
+    {S : Set (HeightOneSpectrum R)} {x : ι → FiniteAdeleRing R K} (hx : x ∈ integralBox S) :
+    M.mulVec x ∈ integralBox S := by
+  rw [mem_integralBox_iff, projectPlaces_eq_smul] at hx ⊢
+  intro i
+  rw [← Matrix.mulVec_smul]
+  exact Matrix.mulVec_apply_mem hM hx i
+
 /-- The integral box over the empty set of places is the whole space. -/
 @[simp]
 theorem coe_integralBox_empty :
@@ -134,6 +146,11 @@ theorem coe_integralBox_univ :
 theorem mem_integralBox_univ (x : ι → FiniteAdeleRing R K) :
     x ∈ integralBox (Set.univ : Set (HeightOneSpectrum R)) ↔ x ∈ piIntegralAdeles R K ι := by
   simp [mem_integralBox_iff, mem_piIntegralAdeles, projectPlaces_eq_smul]
+
+/-- A vector of integral adeles lies in the box `B_S`. -/
+theorem coe_mem_integralBox (S : Set (HeightOneSpectrum R)) (z : ι → integralAdeles R K) :
+    (fun i ↦ (z i : FiniteAdeleRing R K)) ∈ integralBox S :=
+  (mem_integralBox_iff_forall_mem _ _).2 fun i v _ ↦ mem_integralAdeles.1 (z i).property v
 
 /-- Projecting onto `S` lands in `integralBox T` if and only if the vector lies in
 `integralBox (S ∩ T)`. -/

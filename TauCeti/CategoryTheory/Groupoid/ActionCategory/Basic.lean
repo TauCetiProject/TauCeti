@@ -49,6 +49,8 @@ orbits of the action.
   (`CategoryTheory.ActionCategory.toEnd_stabilizerMulEquivAut`), with transport along arrows
   (`CategoryTheory.ActionCategory.autMulEquivOfIso_stabilizerMulEquivAut`), and with fully faithful
   functors (`CategoryTheory.ActionCategory.stabilizerMulEquivAutOfFullyFaithful`).
+* `CategoryTheory.ActionCategory.stabilizerMulEquivAutInducedCategory`: in the pullback of the
+  action groupoid along a map `σ`, the automorphism group of `y` is the stabilizer of `σ y`.
 * `CategoryTheory.ActionCategory.stabilizerMulEquivVertexGroupMulOpposite`: the stabilizer is the
   opposite of the vertex group.
 * `CategoryTheory.ActionCategory.stabilizer_eq_bot_of_faithful`: if `G ⋉ X` has a faithful functor
@@ -218,6 +220,37 @@ theorem coe_stabilizerMulEquivAutOfFullyFaithful_symm_apply {C : Type*} [Categor
     simp
   simpa [g] using congrArg (fun f ↦ (f.hom : G))
     ((F.preimage_map _).symm.trans (congrArg F.preimage hmap))
+
+variable (G) in
+/-- **The isotropy groups of a pullback of the action groupoid are stabilizers.** For a map
+`σ : Y → X`, the pullback of `G ⋉ X` along `σ` is the induced category on `Y`, whose arrows from
+`y` to `y'` are the `g ∈ G` with `g • σ y = σ y'`. The automorphism group of `y` there is the
+stabilizer of `σ y`, an automorphism being sent to its label. Every element of the stabilizer is
+kept, including one acting trivially on all of `X`. -/
+noncomputable def stabilizerMulEquivAutInducedCategory {Y : Type*} (σ : Y → X) (y : Y) :
+    stabilizer G (σ y) ≃*
+      Aut (C := InducedCategory (ActionCategory G X) fun y ↦ objEquiv G X (σ y)) y :=
+  (stabilizerMulEquivAut G (σ y)).trans
+    ((fullyFaithfulInducedFunctor fun y ↦ objEquiv G X (σ y)).autMulEquivOfFullyFaithful y).symm
+
+/-- The automorphism corresponding to an element of the stabilizer is labelled by it. -/
+@[simp]
+theorem stabilizerMulEquivAutInducedCategory_apply_asIso_hom_hom_hom {Y : Type*} (σ : Y → X)
+    (y : Y) (g : stabilizer G (σ y)) :
+    (stabilizerMulEquivAutInducedCategory G σ y g).asIso.hom.hom.hom = g := (rfl)
+
+/-- The inverse of the automorphism corresponding to an element of the stabilizer is labelled by
+its inverse. -/
+@[simp]
+theorem stabilizerMulEquivAutInducedCategory_apply_asIso_inv_hom_hom {Y : Type*} (σ : Y → X)
+    (y : Y) (g : stabilizer G (σ y)) :
+    (stabilizerMulEquivAutInducedCategory G σ y g).asIso.inv.hom.hom = (g : G)⁻¹ := (rfl)
+
+/-- The element of the stabilizer corresponding to an automorphism is its label. -/
+@[simp]
+theorem coe_stabilizerMulEquivAutInducedCategory_symm_apply {Y : Type*} (σ : Y → X) (y : Y)
+    (e : Aut (C := InducedCategory (ActionCategory G X) fun y ↦ objEquiv G X (σ y)) y) :
+    ((stabilizerMulEquivAutInducedCategory G σ y).symm e : G) = e.asIso.hom.hom.hom := (rfl)
 
 variable (G)
 

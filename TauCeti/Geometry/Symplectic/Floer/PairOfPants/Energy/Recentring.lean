@@ -84,7 +84,6 @@ with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
   `TauCeti.SmoothTwoForm.integral_hamiltonianCurvature_image_exchangeMap`), and integrability
   transfers along `Φ_c` (`TauCeti.Floer.integrableOn_image_exchangeMap_iff`,
   `TauCeti.Floer.integrableOn_of_integrableOn_image_exchangeMap`,
-  `TauCeti.SmoothTwoForm.integrableOn_area_comp_exchangeMap`,
   `TauCeti.SmoothTwoForm.floerEnergyDensity_comp_exchangeMap`,
   `TauCeti.SmoothTwoForm.integrableOn_hamiltonianCurvature_image_exchangeMap`).
 
@@ -922,21 +921,23 @@ theorem integral_area_image_exchangeMap (ω : SmoothTwoForm I M) (hc : |c| ≤ 1
     (fun w _ ↦ det_fderiv_exchangeMap_nonneg hc w)
     (fun _ hw ↦ mdifferentiableAt_exchangeMap hc hu (hsS hw))
 
-/-- **Integrability of the symplectic area transfers along `Φ_c`.** If the symplectic area density
-of a map `u` which is `C¹` on `S` is integrable over `S`, then so is that of `u ∘ Φ_c`. -/
-theorem integrableOn_area_comp_exchangeMap (ω : SmoothTwoForm I M) (hc : |c| ≤ 1)
-    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
-    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) :
-    IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω ((u ∘ exchangeMap c) z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ exchangeMap c) z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ exchangeMap c) z stdComplexLineImag) : ℝ))
-      thricePuncturedSphereReal :=
-  integrableOn_of_integrableOn_image_exchangeMap hc isOpen_thricePuncturedSphereReal.measurableSet
-    (by rwa [image_exchangeMap_thricePuncturedSphereReal hc]) fun w hw ↦
-      ω.eval₂_mfderiv_comp_stdComplexLine ((contDiff_exchangeMap c).differentiable two_ne_zero w)
-        (mdifferentiableAt_exchangeMap hc hu hw)
+/-- **Integrability of the symplectic area density transfers along `Φ_c`.** The symplectic area
+density of `u` is integrable over the image under `Φ_c` of a measurable part `s` of `S` if and
+only if that of `u ∘ Φ_c` is integrable over `s`. -/
+theorem integrableOn_area_image_exchangeMap_iff (ω : SmoothTwoForm I M) (hc : |c| ≤ 1)
+    {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {s : Set (ℝ × ℝ)}
+    (hs : MeasurableSet s) (hsS : s ⊆ thricePuncturedSphereReal) :
+    IntegrableOn (fun z ↦
+        (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) (exchangeMap c '' s) ↔
+      IntegrableOn (fun z ↦
+        (SmoothBundleForm.eval₂ ω ((u ∘ exchangeMap c) z)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ exchangeMap c) z stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ exchangeMap c) z stdComplexLineImag) : ℝ)) s :=
+  integrableOn_image_exchangeMap_iff hc hs fun w hw ↦ ω.eval₂_mfderiv_comp_stdComplexLine
+    ((contDiff_exchangeMap c).differentiable two_ne_zero w)
+    (mdifferentiableAt_exchangeMap hc hu (hsS hw))
 
 /-- **Integrated curvature is invariant under `Φ_c`.** For a datum `K₁` which is `C¹` over `S`
 and whose pullback along `Φ_c` is `K₀`, the integrated curvature of `K₁` along `u` over the image

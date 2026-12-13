@@ -147,7 +147,7 @@ variable [IsLocalRing A]
 
 /-- The kernel of the pointing map `ψ : A →ₐ[R] L` is the maximal ideal of `A`. -/
 theorem ker_eq_maximalIdeal (ψ : A →ₐ[R] L) [h : IsHenselization ψ] :
-    RingHom.ker ψ = maximalIdeal A :=
+    RingHom.ker (ψ : A →+* L) = maximalIdeal A :=
   IsLocalRing.ker_eq_maximalIdeal ψ.toRingHom h.surjective
 
 /-- The maximal ideal of `A` contracts in `R` to the prime ideal `ker (R → L)` determined by the

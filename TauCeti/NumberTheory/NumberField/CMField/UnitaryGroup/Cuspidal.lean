@@ -174,7 +174,7 @@ theorem IsCuspidalAt.convIndicator_mul {R : Type*} [Semiring R]
   induction b using MonoidAlgebra.induction_linear with
   | zero => simp
   | add b b' hb hb' =>
-    simpa only [add_mul, map_add, Submodule.coe_add, LocallyConstant.coe_add] using hb.add hb'
+    simpa only [add_mul, map_add, Submodule.coe_add, FunLike.coe_add] using hb.add hb'
   | single g c =>
     -- `(c g * a) ⋆ 1_U` is `c` times the left translate `x ↦ (a ⋆ 1_U) (g⁻¹ * x)`.
     convert (ha.comp_mul_left g⁻¹).map (AddMonoidHom.mulLeft c) using 1
