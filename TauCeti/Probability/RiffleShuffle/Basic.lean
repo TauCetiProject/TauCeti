@@ -28,6 +28,8 @@ The permutations `Equiv.Perm (Fin n)` carry a measurable structure given by inst
 
 ## Main statements
 
+* `TauCeti.Probability.isProbabilityMeasure_riffleShuffle`: for `q ≠ 0`, the `q`-shuffle is a
+  probability measure.
 * `TauCeti.Probability.riffleShuffle_mconv`: the convolution of the `a`-shuffle and the
   `b`-shuffle is the `a * b`-shuffle, for all `a` and `b`.
 
@@ -66,6 +68,12 @@ standardization. -/
 theorem riffleShuffle_eq_map_uniformOn (q n : ℕ) [MeasurableSpace (Equiv.Perm (Fin n))] :
     riffleShuffle q n = (uniformOn (Set.univ : Set (Fin n → Fin q))).map standardize := by
   rw [riffleShuffle_def, ← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset]
+
+/-- For `q ≠ 0`, the `q`-shuffle is a probability measure. -/
+instance isProbabilityMeasure_riffleShuffle (q n : ℕ) [NeZero q]
+    [MeasurableSpace (Equiv.Perm (Fin n))] : IsProbabilityMeasure (riffleShuffle q n) := by
+  rw [riffleShuffle_eq_map_uniformOn]
+  infer_instance
 
 /-- For `n ≠ 0` there is no word of length `n` on the empty alphabet `Fin 0`, so the `0`-shuffle
 of `n` cards is the zero measure. -/
@@ -110,15 +118,15 @@ private theorem standardize_wordsProdEquiv (a b : ℕ) (p : (Fin n → Fin a) ×
 
 /-- **Shuffles compose by multiplying the number of piles.** The convolution of the `a`-shuffle
 and the `b`-shuffle is the `a * b`-shuffle. -/
-theorem riffleShuffle_mconv [MeasurableSpace (Equiv.Perm (Fin n))]
-    [MeasurableSingletonClass (Equiv.Perm (Fin n))] (a b : ℕ) :
+theorem riffleShuffle_mconv (a b n : ℕ) [MeasurableSpace (Equiv.Perm (Fin n))]
+    [MeasurableMul₂ (Equiv.Perm (Fin n))] :
     riffleShuffle a n ∗ₘ riffleShuffle b n = riffleShuffle (a * b) n := by
   have hcomp : (fun p : Equiv.Perm (Fin n) × Equiv.Perm (Fin n) ↦ p.1 * p.2) ∘
       Prod.map standardize standardize = standardize ∘ wordsProdEquiv a b n :=
     funext fun p ↦ (standardize_wordsProdEquiv a b p).symm
   rw [riffleShuffle_eq_map_uniformOn, riffleShuffle_eq_map_uniformOn,
     riffleShuffle_eq_map_uniformOn, Measure.mconv, Measure.map_prod_map _ _ .of_discrete
-      .of_discrete, Measure.map_map .of_discrete .of_discrete, ← uniformOn_univ_prod, hcomp,
+      .of_discrete, Measure.map_map measurable_mul .of_discrete, ← uniformOn_univ_prod, hcomp,
     ← Measure.map_map .of_discrete .of_discrete, Equiv.map_uniformOn_univ]
 
 end TauCeti.Probability
