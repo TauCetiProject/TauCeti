@@ -46,17 +46,19 @@ many measurable functions which separate the points of a standard Borel space ge
 
 ## Main statements
 
-* `TauCeti.unitaryAntiunitary.eq_of_grade_eq_of_forall_inner_eq`,
-  `TauCeti.ProjectiveUnitaryAntiunitary.eq_of_grade_eq_of_forall_coeffProd_eq` and
-  `TauCeti.ProjectiveUnitary.eq_of_forall_coeffProd_eq`: these functions separate points.
-* `TauCeti.unitaryAntiunitary.measurableSpace_eq_comap_grade_sup_iSup_comap_inner`,
-  `TauCeti.ProjectiveUnitaryAntiunitary.measurableSpace_eq_comap_grade_sup_iSup_comap_coeffProd`
-  and `TauCeti.ProjectiveUnitary.measurableSpace_eq_iSup_comap_coeffProd`: the
-  coefficient descriptions of the three Borel σ-algebras.
-* `TauCeti.unitaryAntiunitary.measurable_iff_measurable_grade_and_inner`,
-  `TauCeti.ProjectiveUnitaryAntiunitary.measurable_iff_measurable_grade_and_coeffProd`
-  and `TauCeti.ProjectiveUnitary.measurable_iff_forall_measurable_coeffProd`: the
-  corresponding criteria for maps from a measurable space.
+In the namespaces `TauCeti.unitaryAntiunitary`, `TauCeti.ProjectiveUnitaryAntiunitary` and
+`TauCeti.ProjectiveUnitary` respectively:
+
+* `eq_of_grade_eq_of_forall_inner_eq`, `eq_of_grade_eq_of_forall_coeffProd_eq` and
+  `eq_of_forall_coeffProd_eq`: these functions separate points.
+* `measurableSpace_eq_comap_grade_sup_iSup_comap_inner_of_dense`,
+  `measurableSpace_eq_comap_grade_sup_iSup_comap_coeffProd_of_dense` and
+  `measurableSpace_eq_iSup_comap_coeffProd_of_dense`: the coefficient descriptions of the three
+  Borel σ-algebras.
+* `measurable_iff_measurable_grade_and_forall_measurable_inner_of_dense`,
+  `measurable_iff_measurable_grade_and_forall_measurable_coeffProd_of_dense` and
+  `measurable_iff_forall_measurable_coeffProd_of_dense`: the corresponding criteria for maps from
+  a measurable space.
 
 ## References
 
@@ -70,10 +72,43 @@ public section
 
 noncomputable section
 
+universe u
+
 open MeasurableSpace Topology TopologicalSpace
 open scoped InnerProductSpace ComplexConjugate
 
 namespace TauCeti
+
+/-! ### Auxiliary lemmas -/
+
+/-- A normed complex space containing a countable family with dense complex span is separable. -/
+private theorem separableSpace_of_dense_span {H ι : Type*} [NormedAddCommGroup H]
+    [NormedSpace ℂ H] [Countable ι] {d : ι → H}
+    (hd : Dense (Submodule.span ℂ (Set.range d) : Set H)) : SeparableSpace H :=
+  isSeparable_univ_iff.1 <| (Set.countable_range d).isSeparable.span.closure.mono hd.closure_eq.ge
+
+/-- `TauCeti.measurableSpace_eq_iSup_comap_of_separatesPoints` with one extra coordinate: if a
+measurable map `g` and a countable family `f` of measurable maps into countably separated spaces
+together separate the points of a standard Borel space, they generate its σ-algebra. -/
+private theorem measurableSpace_eq_comap_sup_iSup_comap_of_separatesPoints {α κ : Type*}
+    {γ δ : Type u} [m : MeasurableSpace α] [StandardBorelSpace α] [Countable κ]
+    [MeasurableSpace γ] [CountablySeparated γ] [MeasurableSpace δ] [CountablySeparated δ]
+    {g : α → γ} {f : κ → α → δ} (hg : Measurable g) (hf : ∀ k, Measurable (f k))
+    (hsep : ∀ ⦃x y : α⦄, g x = g y → (∀ k, f k x = f k y) → x = y) :
+    m = MeasurableSpace.comap g inferInstance ⊔ ⨆ k, MeasurableSpace.comap (f k) inferInstance := by
+  -- Adjoin `g` to the family `f` as the coordinate indexed by `none`.
+  let β (o : Option κ) : Type u := o.elim γ fun _ ↦ δ
+  let F : ∀ o, α → β o := fun o ↦ o.rec g f
+  let _ (o : Option κ) : MeasurableSpace (β o) := match o with
+    | none => (inferInstance : MeasurableSpace γ)
+    | some _ => (inferInstance : MeasurableSpace δ)
+  have _ (o : Option κ) : CountablySeparated (β o) := match o with
+    | none => (inferInstance : CountablySeparated γ)
+    | some _ => (inferInstance : CountablySeparated δ)
+  rw [measurableSpace_eq_iSup_comap_of_separatesPoints (f := F) (fun o ↦ o.rec hg hf)
+    fun x y h ↦ hsep (h none) fun k ↦ h (some k), iSup_option]
+  -- The coordinates and σ-algebras at `none` and `some k` reduce to those of `g` and `f k`.
+  rfl
 
 /-! ### The unitary–antiunitary group -/
 
@@ -125,10 +160,7 @@ theorem eq_of_grade_eq_of_forall_inner_eq {ι : Type*} {d : ι → H}
     rw [range_ofLinearIsometryEquiv, MonoidHom.mem_ker, map_mul, map_inv, hgr, inv_mul_cancel]
   have hUd (j : ι) : U (d j) = d j := by
     have := congr(($hU : H ≃ₗᵢ[ℝ] H) (d j))
-    simp only [coe_ofLinearIsometryEquiv] at this
-    rw [this, Subgroup.coe_mul, Subgroup.coe_inv, LinearIsometryEquiv.coe_mul,
-      Function.comp_apply, happly, LinearIsometryEquiv.coe_inv,
-      LinearIsometryEquiv.symm_apply_apply]
+    simpa [happly] using this
   have hU1 : U = 1 := LinearIsometryEquiv.toContinuousLinearEquiv_injective <|
     ContinuousLinearEquiv.coe_inj.1 <| ContinuousLinearMap.ext_on hd <| by
       rintro _ ⟨j, rfl⟩
@@ -141,36 +173,31 @@ variable [CompleteSpace H]
 /-- **Coefficient description of the Borel σ-algebra of `UA(H)`**: for a countable family `d`
 whose complex span is dense, it is generated by the grade and the matrix coefficients
 `g ↦ ⟪d i, g (d j)⟫`. -/
-theorem measurableSpace_eq_comap_grade_sup_iSup_comap_inner
+theorem measurableSpace_eq_comap_grade_sup_iSup_comap_inner_of_dense
     {ι : Type*} [Countable ι]
     {d : ι → H} (hd : Dense (Submodule.span ℂ (Set.range d) : Set H)) :
     (instMeasurableSpace : MeasurableSpace (unitaryAntiunitary H)) =
       MeasurableSpace.comap (grade H) inferInstance ⊔ ⨆ (i : ι) (j : ι),
         MeasurableSpace.comap (fun g : unitaryAntiunitary H ↦ ⟪d i, (g : H ≃ₗᵢ[ℝ] H) (d j)⟫_ℂ)
           inferInstance := by
-  have : SeparableSpace H := isSeparable_univ_iff.1 <|
-    hd.closure_eq ▸ ((Set.countable_range d).isSeparable.span (R := ℂ)).closure
-  have : MeasurableSingletonClass (Multiplicative (ZMod 2)) := ⟨fun _ ↦ measurableSet_top⟩
-  have hF : MeasurableEmbedding fun g : unitaryAntiunitary H ↦
-      (grade H g, fun p : ι × ι ↦ ⟪d p.1, (g : H ≃ₗᵢ[ℝ] H) (d p.2)⟫_ℂ) :=
-    (measurable_grade.prodMk (Measurable.of_eval fun p ↦ measurable_inner_apply _ _))
-      |>.measurableEmbedding fun g g' hgg' ↦ eq_of_grade_eq_of_forall_inner_eq hd
-        congr(($hgg').1) fun i j ↦ congr(($hgg').2 (i, j))
-  rw [← hF.comap_eq, Prod.instMeasurableSpace, MeasurableSpace.prod, MeasurableSpace.pi,
-    comap_sup]
-  simp only [comap_iSup, comap_comp, Function.comp_def, iSup_prod]
+  have := separableSpace_of_dense_span hd
+  have := measurableSpace_eq_comap_sup_iSup_comap_of_separatesPoints (κ := ι × ι)
+    (f := fun p (g : unitaryAntiunitary H) ↦ ⟪d p.1, (g : H ≃ₗᵢ[ℝ] H) (d p.2)⟫_ℂ) measurable_grade
+    (fun _ ↦ measurable_inner_apply _ _)
+    fun g g' hgr h ↦ eq_of_grade_eq_of_forall_inner_eq hd hgr fun i j ↦ h (i, j)
+  simpa only [iSup_prod] using this
 
 /-- **Coefficient criterion for measurability into `UA(H)`**: for a countable family `d` whose
 complex span is dense, a map `φ : X → UA(H)` is measurable exactly when its grade and its matrix
 coefficients `x ↦ ⟪d i, φ x (d j)⟫` are. -/
-theorem measurable_iff_measurable_grade_and_inner
+theorem measurable_iff_measurable_grade_and_forall_measurable_inner_of_dense
     {X ι : Type*} [MeasurableSpace X] [Countable ι] {d : ι → H}
     (hd : Dense (Submodule.span ℂ (Set.range d) : Set H)) {φ : X → unitaryAntiunitary H} :
     Measurable φ ↔ Measurable (fun x ↦ grade H (φ x)) ∧
       ∀ i j, Measurable fun x ↦ ⟪d i, (φ x : H ≃ₗᵢ[ℝ] H) (d j)⟫_ℂ := by
   refine ⟨fun hφ ↦ ⟨measurable_grade.comp hφ, fun i j ↦ (measurable_inner_apply _ _).comp hφ⟩,
     fun h ↦ ?_⟩
-  rw [measurable_iff_comap_le, measurableSpace_eq_comap_grade_sup_iSup_comap_inner hd]
+  rw [measurable_iff_comap_le, measurableSpace_eq_comap_grade_sup_iSup_comap_inner_of_dense hd]
   simp_rw [comap_sup, comap_iSup, sup_le_iff, iSup_le_iff, comap_comp, Function.comp_def,
     ← measurable_iff_comap_le]
   exact h
@@ -226,8 +253,8 @@ theorem measurable_coeffProd (ξ η ξ' η' : H) : Measurable (coeffProd (H := H
 /-- The grade `PUA(H) → ℤ/2` is measurable. -/
 @[fun_prop]
 theorem measurable_grade : Measurable (grade H) :=
-  measurable_from_quotient.2 <| (funext grade_mk :
-    grade H ∘ ((↑) : unitaryAntiunitary H → _) = _) ▸ unitaryAntiunitary.measurable_grade
+  measurable_from_quotient.2 <| by
+    simpa only [Function.comp_def, grade_mk] using unitaryAntiunitary.measurable_grade (H := H)
 
 /-- An element of `PUA(H)` is determined by its grade and by the coefficient products
 `coeffProd (d i) (d j) (d k) (d l)` along a family `d` whose complex span is dense. -/
@@ -247,9 +274,7 @@ theorem eq_of_grade_eq_of_forall_coeffProd_eq {ι : Type*} {d : ι → H}
   simp only [ha, hb] at h
   -- The diagonal products give `‖a k l‖ = ‖b k l‖`.
   have hnorm (k l : ι) : ‖a k l‖ = ‖b k l‖ := by
-    have := h k l k l
-    rwa [Complex.mul_conj, Complex.mul_conj, Complex.ofReal_inj, Complex.normSq_eq_norm_sq,
-      Complex.normSq_eq_norm_sq, sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)] at this
+    simpa [Complex.mul_conj'] using congrArg norm (h k l k l)
   by_cases h0 : ∀ k l, a k l = 0
   · -- All coefficients of `g`, hence of `g'`, vanish.
     congr 1
@@ -279,28 +304,23 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 whose complex span is dense, the quotient σ-algebra of `PUA(H)`, which is its Borel σ-algebra, is
 generated by the grade and the phase-invariant coefficient products
 `[g] ↦ ⟪d i, g (d j)⟫ * conj ⟪d k, g (d l)⟫`. -/
-theorem measurableSpace_eq_comap_grade_sup_iSup_comap_coeffProd
+theorem measurableSpace_eq_comap_grade_sup_iSup_comap_coeffProd_of_dense
     {ι : Type*} [Countable ι]
     {d : ι → H} (hd : Dense (Submodule.span ℂ (Set.range d) : Set H)) :
     (inferInstance : MeasurableSpace (ProjectiveUnitaryAntiunitary H)) =
       MeasurableSpace.comap (grade H) inferInstance ⊔ ⨆ (i : ι) (j : ι) (k : ι) (l : ι),
         MeasurableSpace.comap (coeffProd (d i) (d j) (d k) (d l)) inferInstance := by
-  have : SeparableSpace H := isSeparable_univ_iff.1 <|
-    hd.closure_eq ▸ ((Set.countable_range d).isSeparable.span (R := ℂ)).closure
-  have : MeasurableSingletonClass (Multiplicative (ZMod 2)) := ⟨fun _ ↦ measurableSet_top⟩
-  have hF : MeasurableEmbedding fun p : ProjectiveUnitaryAntiunitary H ↦
-      (grade H p, fun q : ι × ι × ι × ι ↦ coeffProd (d q.1) (d q.2.1) (d q.2.2.1) (d q.2.2.2) p) :=
-    (measurable_grade.prodMk (Measurable.of_eval fun q ↦ measurable_coeffProd _ _ _ _))
-      |>.measurableEmbedding fun p p' hpp' ↦ eq_of_grade_eq_of_forall_coeffProd_eq hd
-        congr(($hpp').1) fun i j k l ↦ congr(($hpp').2 (i, j, k, l))
-  rw [← hF.comap_eq, Prod.instMeasurableSpace, MeasurableSpace.prod, MeasurableSpace.pi,
-    comap_sup]
-  simp only [comap_iSup, comap_comp, Function.comp_def, iSup_prod]
+  have := separableSpace_of_dense_span hd
+  have := measurableSpace_eq_comap_sup_iSup_comap_of_separatesPoints (κ := ι × ι × ι × ι)
+    (f := fun q ↦ coeffProd (d q.1) (d q.2.1) (d q.2.2.1) (d q.2.2.2)) measurable_grade
+    (fun _ ↦ measurable_coeffProd _ _ _ _)
+    fun p p' hgr h ↦ eq_of_grade_eq_of_forall_coeffProd_eq hd hgr fun i j k l ↦ h (i, j, k, l)
+  simpa only [iSup_prod] using this
 
 /-- **Coefficient criterion for measurability into `PUA(H)`**: for a countable family `d` whose
 complex span is dense, a map `φ : X → PUA(H)` is measurable exactly when its grade and its
 coefficient products `x ↦ coeffProd (d i) (d j) (d k) (d l) (φ x)` are. -/
-theorem measurable_iff_measurable_grade_and_coeffProd
+theorem measurable_iff_measurable_grade_and_forall_measurable_coeffProd_of_dense
     {X ι : Type*} [MeasurableSpace X] [Countable ι] {d : ι → H}
     (hd : Dense (Submodule.span ℂ (Set.range d) : Set H))
     {φ : X → ProjectiveUnitaryAntiunitary H} :
@@ -309,7 +329,7 @@ theorem measurable_iff_measurable_grade_and_coeffProd
   refine ⟨fun hφ ↦ ⟨measurable_grade.comp hφ,
     fun i j k l ↦ (measurable_coeffProd _ _ _ _).comp hφ⟩, fun h ↦ ?_⟩
   refine measurable_iff_comap_le.2 <|
-    (comap_mono (measurableSpace_eq_comap_grade_sup_iSup_comap_coeffProd hd).le).trans ?_
+    (comap_mono (measurableSpace_eq_comap_grade_sup_iSup_comap_coeffProd_of_dense hd).le).trans ?_
   simp_rw [comap_sup, comap_iSup, sup_le_iff, iSup_le_iff, comap_comp, Function.comp_def,
     ← measurable_iff_comap_le]
   exact h
@@ -328,9 +348,16 @@ def coeffProd (ξ η ξ' η' : H) (p : ProjectiveUnitary H) : ℂ :=
   ProjectiveUnitaryAntiunitary.coeffProd ξ η ξ' η' (toProjectiveUnitaryAntiunitary H p)
 
 @[simp]
+theorem _root_.TauCeti.ProjectiveUnitaryAntiunitary.coeffProd_toProjectiveUnitaryAntiunitary
+    (ξ η ξ' η' : H) (p : ProjectiveUnitary H) :
+    ProjectiveUnitaryAntiunitary.coeffProd ξ η ξ' η' (toProjectiveUnitaryAntiunitary H p) =
+      coeffProd ξ η ξ' η' p :=
+  (rfl)
+
+@[simp]
 theorem coeffProd_mk (ξ η ξ' η' : H) (u : StrongUnitary ℂ H) :
     coeffProd ξ η ξ' η' (u : ProjectiveUnitary H) = ⟪ξ, u η⟫_ℂ * conj ⟪ξ', u η'⟫_ℂ := by
-  simp [coeffProd, toProjectiveUnitaryAntiunitary_mk]
+  simp [← ProjectiveUnitaryAntiunitary.coeffProd_toProjectiveUnitaryAntiunitary]
 
 @[fun_prop]
 theorem continuous_coeffProd (ξ η ξ' η' : H) : Continuous (coeffProd (H := H) ξ η ξ' η') :=
@@ -339,8 +366,9 @@ theorem continuous_coeffProd (ξ η ξ' η' : H) : Continuous (coeffProd (H := H
 
 @[fun_prop]
 theorem measurable_coeffProd (ξ η ξ' η' : H) : Measurable (coeffProd (H := H) ξ η ξ' η') :=
-  measurable_from_quotient.2 <| (funext (coeffProd_mk ξ η ξ' η') :
-    coeffProd ξ η ξ' η' ∘ ((↑) : StrongUnitary ℂ H → _) = _) ▸ by fun_prop
+  measurable_from_quotient.2 <| by
+    simp only [Function.comp_def, coeffProd_mk]
+    fun_prop
 
 /-- An element of `PU(H)` is determined by its coefficient products
 `coeffProd (d i) (d j) (d k) (d l)` along a family `d` whose complex span is dense. -/
@@ -349,19 +377,20 @@ theorem eq_of_forall_coeffProd_eq {ι : Type*} {d : ι → H}
     (h : ∀ i j k l, coeffProd (d i) (d j) (d k) (d l) p = coeffProd (d i) (d j) (d k) (d l) q) :
     p = q :=
   toProjectiveUnitaryAntiunitary_injective <|
-    ProjectiveUnitaryAntiunitary.eq_of_grade_eq_of_forall_coeffProd_eq hd (by simp) h
+    ProjectiveUnitaryAntiunitary.eq_of_grade_eq_of_forall_coeffProd_eq hd (by simp)
+      fun i j k l ↦ by
+        simp only [ProjectiveUnitaryAntiunitary.coeffProd_toProjectiveUnitaryAntiunitary, h]
 
 /-- **Coefficient description of the Borel σ-algebra of `PU(H)`**: for a countable family `d`
 whose complex span is dense, the quotient σ-algebra of `PU(H)`, which is its Borel σ-algebra, is
 generated by the phase-invariant coefficient products
 `[u] ↦ ⟪d i, u (d j)⟫ * conj ⟪d k, u (d l)⟫`. -/
-theorem measurableSpace_eq_iSup_comap_coeffProd {ι : Type*} [Countable ι]
+theorem measurableSpace_eq_iSup_comap_coeffProd_of_dense {ι : Type*} [Countable ι]
     {d : ι → H}
     (hd : Dense (Submodule.span ℂ (Set.range d) : Set H)) :
     (inferInstance : MeasurableSpace (ProjectiveUnitary H)) = ⨆ (i : ι) (j : ι) (k : ι) (l : ι),
       MeasurableSpace.comap (coeffProd (d i) (d j) (d k) (d l)) inferInstance := by
-  have : SeparableSpace H := isSeparable_univ_iff.1 <|
-    hd.closure_eq ▸ ((Set.countable_range d).isSeparable.span (R := ℂ)).closure
+  have := separableSpace_of_dense_span hd
   have := measurableSpace_eq_iSup_comap_of_separatesPoints (α := ProjectiveUnitary H)
     (ι := ι × ι × ι × ι) (β := fun _ ↦ ℂ)
     (f := fun q ↦ coeffProd (d q.1) (d q.2.1) (d q.2.2.1) (d q.2.2.2))
@@ -372,13 +401,13 @@ theorem measurableSpace_eq_iSup_comap_coeffProd {ι : Type*} [Countable ι]
 /-- **Coefficient criterion for measurability into `PU(H)`**: for a countable family `d` whose
 complex span is dense, a map `φ : X → PU(H)` is measurable exactly when its coefficient products
 `x ↦ coeffProd (d i) (d j) (d k) (d l) (φ x)` are. -/
-theorem measurable_iff_forall_measurable_coeffProd
+theorem measurable_iff_forall_measurable_coeffProd_of_dense
     {X ι : Type*} [MeasurableSpace X] [Countable ι] {d : ι → H}
     (hd : Dense (Submodule.span ℂ (Set.range d) : Set H)) {φ : X → ProjectiveUnitary H} :
     Measurable φ ↔ ∀ i j k l, Measurable fun x ↦ coeffProd (d i) (d j) (d k) (d l) (φ x) := by
   refine ⟨fun hφ i j k l ↦ (measurable_coeffProd _ _ _ _).comp hφ, fun h ↦ ?_⟩
   refine measurable_iff_comap_le.2 <|
-    (comap_mono (measurableSpace_eq_iSup_comap_coeffProd hd).le).trans ?_
+    (comap_mono (measurableSpace_eq_iSup_comap_coeffProd_of_dense hd).le).trans ?_
   simp_rw [comap_iSup, iSup_le_iff, comap_comp, Function.comp_def, ← measurable_iff_comap_le]
   exact h
 
