@@ -40,6 +40,9 @@ on `Γ`, extended by zero off its subgroup; only its restriction to `C_Γ(S_i)` 
 * `TauCeti.glaubermanStep_mem_irreducibleCharacters` and
   `TauCeti.eqOn_of_eqOn_glaubermanStep`: one step takes irreducible characters to irreducible
   characters, injectively.
+* `TauCeti.GroupCompositionSeries.glaubermanStage_apply_of_notMem` and
+  `TauCeti.GroupCompositionSeries.glaubermanStage_eq_of_eqOn`: each stage `θ_i` vanishes off
+  `C_Γ(S_i)`, so stages are determined by their values on `C_Γ(S_i)`.
 * `TauCeti.GroupCompositionSeries.glaubermanLift_injOn`: `Λ` is injective on the irreducible
   characters of `C_Γ(S)`.
 
@@ -61,11 +64,11 @@ variable {k Γ S : Type*} [Field k] [Group Γ] [Group S] [MulDistribMulAction S 
 /-- **One step of Glauberman's composition-series construction.** For subgroups `U ≤ T` of `S`
 with `U` normal in `T`, the quotient `T ⧸ U` acts on `C_Γ(U)` with fixed subgroup `C_Γ(T)`. For
 a function `μ` on `Γ`, this is the inverse cyclic correspondent, for `T ⧸ U` acting on `C_Γ(U)`,
-of the restriction of `μ` to `C_Γ(T)`, extended by zero to `Γ`. When moreover `T ⧸ U` is cyclic,
-`T` is finite of order coprime to `|Γ|`, `Γ` is finite, `k` is algebraically closed of
+of the restriction of `μ` to `C_Γ(T)`, extended by zero to `Γ`. When moreover `U ≤ T`, `T ⧸ U`
+is cyclic, `T` is finite of order coprime to `|Γ|`, `Γ` is finite, `k` is algebraically closed of
 characteristic zero and the restriction of `μ` to `C_Γ(T)` is an irreducible character, its
-restriction to `C_Γ(U)` is the `T ⧸ U`-invariant irreducible character whose cyclic correspondent
-is that restriction (`TauCeti.glaubermanStep_mem_irreducibleCharacters`). -/
+restriction to `C_Γ(U)` is an irreducible character of `C_Γ(U)`
+(`TauCeti.glaubermanStep_mem_irreducibleCharacters`). -/
 noncomputable def glaubermanStep (U T : Subgroup S) [(U.subgroupOf T).Normal] (μ : Γ → k) :
     Γ → k :=
   Function.extend (fun x : FixedPoints.subgroup (U.subgroupOf T) Γ ↦ (x : Γ))
@@ -87,6 +90,22 @@ theorem glaubermanStep_apply_coe (U T : Subgroup S) [(U.subgroupOf T).Normal] (�
 theorem glaubermanStep_apply_of_notMem (U T : Subgroup S) [(U.subgroupOf T).Normal] (μ : Γ → k)
     {x : Γ} (hx : x ∉ FixedPoints.subgroup (U.subgroupOf T) Γ) : glaubermanStep U T μ x = 0 :=
   Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
+
+/-- For `U ≤ T`, on `C_Γ(U)` the step is the inverse cyclic correspondent of the restriction
+of `μ`. -/
+theorem glaubermanStep_apply_of_mem_fixedPoints {U T : Subgroup S} [(U.subgroupOf T).Normal]
+    (hUT : U ≤ T) (μ : Γ → k) {x : Γ} (hx : x ∈ FixedPoints.subgroup U Γ) :
+    glaubermanStep U T μ x = cyclicCorrespondentInv (T ⧸ U.subgroupOf T)
+      (fun t ↦ μ ((t : FixedPoints.subgroup (U.subgroupOf T) Γ) : Γ))
+      (⟨x, by rwa [FixedPoints.subgroup_subgroupOf hUT]⟩ :
+        FixedPoints.subgroup (U.subgroupOf T) Γ) :=
+  glaubermanStep_apply_coe U T μ ⟨x, _⟩
+
+/-- For `U ≤ T`, the step vanishes off `C_Γ(U)`. -/
+theorem glaubermanStep_apply_of_notMem_fixedPoints {U T : Subgroup S} [(U.subgroupOf T).Normal]
+    (hUT : U ≤ T) (μ : Γ → k) {x : Γ} (hx : x ∉ FixedPoints.subgroup U Γ) :
+    glaubermanStep U T μ x = 0 :=
+  glaubermanStep_apply_of_notMem U T μ (by rwa [FixedPoints.subgroup_subgroupOf hUT])
 
 /-- The restriction to `C_Γ(T)` of `μ`, read on the fixed points of `T ⧸ U` in `C_Γ(U)`, is an
 irreducible character there when it is one of `C_Γ(T)`. -/
@@ -128,7 +147,6 @@ theorem glaubermanStage_zero (θ : FixedPoints.subgroup S Γ → k) :
   (rfl)
 
 /-- The stage at the top of the series is `θ`, extended by zero to `Γ`. -/
-@[simp]
 theorem glaubermanStage_last (θ : FixedPoints.subgroup S Γ → k) :
     s.glaubermanStage θ (Fin.last s.length) =
       Function.extend (fun x : FixedPoints.subgroup S Γ ↦ (x : Γ)) θ 0 :=
@@ -152,10 +170,39 @@ private theorem fixedPoints_subgroup_apply_zero :
   rw [s.apply_zero, FixedPoints.subgroup_bot]
 
 /-- The stage at the top of the series restricts to `θ` on `C_Γ(S)`. -/
-private theorem glaubermanStage_last_apply (θ : FixedPoints.subgroup S Γ → k)
+@[simp]
+theorem glaubermanStage_last_apply (θ : FixedPoints.subgroup S Γ → k)
     (x : FixedPoints.subgroup S Γ) : s.glaubermanStage θ (Fin.last s.length) x = θ x := by
   rw [glaubermanStage_last]
   exact Subtype.val_injective.extend_apply _ _ x
+
+/-- The stage at the top of the series vanishes off `C_Γ(S)`. -/
+theorem glaubermanStage_last_apply_of_notMem (θ : FixedPoints.subgroup S Γ → k) {x : Γ}
+    (hx : x ∉ FixedPoints.subgroup S Γ) : s.glaubermanStage θ (Fin.last s.length) x = 0 := by
+  rw [glaubermanStage_last]
+  exact Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
+
+/-- Every stage vanishes off its subgroup: the stage at `S_i` is zero off `C_Γ(S_i)`. -/
+theorem glaubermanStage_apply_of_notMem (θ : FixedPoints.subgroup S Γ → k)
+    (i : Fin (s.length + 1)) {x : Γ} (hx : x ∉ FixedPoints.subgroup (s i) Γ) :
+    s.glaubermanStage θ i x = 0 := by
+  induction i using Fin.lastCases with
+  | last =>
+    rw [s.fixedPoints_subgroup_apply_last] at hx
+    exact s.glaubermanStage_last_apply_of_notMem θ hx
+  | cast i =>
+    rw [glaubermanStage_castSucc]
+    exact glaubermanStep_apply_of_notMem_fixedPoints (s.step i).lt.le _ hx
+
+/-- Two stages at `S_i` are equal as soon as they agree on `C_Γ(S_i)`, since both vanish off
+it. -/
+theorem glaubermanStage_eq_of_eqOn {θ η : FixedPoints.subgroup S Γ → k} {i : Fin (s.length + 1)}
+    (h : Set.EqOn (s.glaubermanStage θ i) (s.glaubermanStage η i) (FixedPoints.subgroup (s i) Γ)) :
+    s.glaubermanStage θ i = s.glaubermanStage η i := by
+  funext x
+  by_cases hx : x ∈ FixedPoints.subgroup (s i) Γ
+  · exact h hx
+  · rw [s.glaubermanStage_apply_of_notMem θ i hx, s.glaubermanStage_apply_of_notMem η i hx]
 
 end GroupCompositionSeries
 
