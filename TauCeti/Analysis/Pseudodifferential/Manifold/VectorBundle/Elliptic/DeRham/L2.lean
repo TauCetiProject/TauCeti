@@ -240,10 +240,10 @@ section Top
 
 variable (hk : k + 1 + 0 = m)
 
-/-- **The `L²` Hodge Laplacian of top forms extends the Hodge Laplacian of smooth sections.** On an
-oriented Riemannian manifold of dimension `m = k + 1`, the class in `L²Ωᵏ⁺¹(M)` of a smooth section
-`s` of the bundle of top forms lies in the domain of `(d*_w)† d*_w`, which sends it to the class of
-`Δ s = d d* s`. -/
+/-- **The `L²` Hodge Laplacian of top forms extends the Hodge Laplacian of smooth sections.** On a
+compact oriented Riemannian manifold of dimension `m = k + 1`, the class in `L²Ωᵏ⁺¹(M)` of a smooth
+section `s` of the bundle of top forms lies in the domain of `(d*_w)† d*_w`, which sends it to the
+class of `Δ s = d d* s`. -/
 theorem toLp_mem_graph_adjointComp_weakCodifferential
     (s : Cₛ^∞⟮I₀; CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
       fun x : M ↦ TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] ℝ⟯) :
