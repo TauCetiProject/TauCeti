@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Pullback
-public import Mathlib.Basic.Countable.Small
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
+public import Mathlib.Logic.Small.Basic
 
-import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.Limits
 import Mathlib.CategoryTheory.Adjunction.Unique
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
-import Mathlib.CategoryTheory.Limits.Shapes.Biproducts
+import Mathlib.CategoryTheory.Limits.Shapes.Products
 import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 
@@ -29,10 +28,10 @@ presheaf of `S`-modules `F` to the presheaf whose sections over `V` are the copr
 component of `inv φ`. Smallness ensures that this coproduct exists in the chosen universe,
 so we can index it directly by arrows into `U`.
 
-Since coproducts in module categories are exact (`AB4`), this left adjoint
-`PresheafOfModules.pullback φ` preserves finite limits; when the hom-types `X ⟶ U` are finite (in
-particular, when `C` is a preorder or `U` is subterminal), finite coproducts coincide with finite
-products and the pullback preserves all `v`-small limits.
+Coproducts of modules are exact (`AB4`), so this left adjoint
+`PresheafOfModules.pullback φ` preserves finite limits. On a preorder site, sheafification
+then gives exact extension by zero for sheaves of modules, so restriction to `Over U` preserves
+injective sheaves of modules. See `TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero`.
 
 ## Main declarations
 
@@ -40,8 +39,6 @@ products and the pullback preserves all `v`-small limits.
   to `Over U` in arbitrary module universes `v` for which `X ⟶ U` is `v`-small.
 * `PresheafOfModules.preservesFiniteLimits_pullback_over`: left exactness of the pullback from
   `Over U`.
-* `PresheafOfModules.preservesLimitsOfSize_pullback_over`: preservation of all `v`-small limits when
-  each `X ⟶ U` is finite.
 
 ## References
 
@@ -66,9 +63,9 @@ variable {C : Type u₁} [Category.{v₁} C] (U : C)
 private abbrev overObj {V : C} (h : V ⟶ U) : (Over U)ᵒᵖ := op (Over.mk h)
 
 /-- The morphism in the opposite slice induced by precomposition with `f.unop`. -/
-private def overHom {V W : Cᵒᵖ} (f : V ⟶ W) (h : V.unop ⟶ U) :
-    overObj U h ⟶ overObj U (f.unop ≫ h) :=
-  (Over.homMk (U := Over.mk (f.unop ≫ h)) (V := Over.mk h) f.unop rfl).op
+private def overHom {V W : Cᵒᵖ} (f : V ⟶ W) (h : V.unop ⟶ U) {k : W.unop ⟶ U}
+    (e : f.unop ≫ h = k) : overObj U h ⟶ overObj U k :=
+  (Over.homMk f.unop e : Over.mk k ⟶ Over.mk h).op
 
 variable {U} {R : Cᵒᵖ ⥤ RingCat.{w}} {S : (Over U)ᵒᵖ ⥤ RingCat.{w}}
   (φ : S ⟶ (Over.forget U).op ⋙ R) [IsIso φ]
@@ -78,81 +75,62 @@ private abbrev summand (F : PresheafOfModules.{v} S) {V : Cᵒᵖ} (h : V.unop �
     ModuleCat.{v} (R.obj V) :=
   (ModuleCat.restrictScalars ((inv φ).app (overObj U h)).hom).obj (F.obj (overObj U h))
 
-private lemma eqToHom_summand_apply (F : PresheafOfModules.{v} S) {V : Cᵒᵖ}
-    {h₁ h₂ : V.unop ⟶ U} (e : h₁ = h₂) (x : summand φ F h₁) :
-    (eqToHom (congrArg (summand φ F) e)).hom x =
-      (F.map (eqToHom (congrArg (overObj U) e))).hom x := by
-  subst e
-  simp only [eqToHom_refl, ModuleCat.hom_id, LinearMap.id_coe, id_eq, F.map_id,
-    ModuleCat.restrictScalarsId'_inv_app]
-  rfl
-
-/-- The component of the restriction map on the `h`-th summand. -/
+/-- Restriction on one summand. Specifying the target index lets identity and composition
+land in the desired summand without transporting module elements along equalities. -/
 private def summandMap (F : PresheafOfModules.{v} S) {V W : Cᵒᵖ} (f : V ⟶ W)
-    (h : V.unop ⟶ U) :
-    summand φ F h ⟶
-      (ModuleCat.restrictScalars (R.map f).hom).obj (summand φ F (f.unop ≫ h)) :=
-  (ModuleCat.restrictScalars ((inv φ).app (overObj U h)).hom).map (F.map (overHom U f h)) ≫
+    (h : V.unop ⟶ U) {k : W.unop ⟶ U} (e : f.unop ≫ h = k) :
+    summand φ F h ⟶ (ModuleCat.restrictScalars (R.map f).hom).obj (summand φ F k) :=
+  (ModuleCat.restrictScalars ((inv φ).app (overObj U h)).hom).map (F.map (overHom U f h e)) ≫
     (ModuleCat.restrictScalarsComp'App ((inv φ).app (overObj U h)).hom
-      (S.map (overHom U f h)).hom _ rfl _).inv ≫
-    (ModuleCat.restrictScalarsComp'App (R.map f).hom
-      ((inv φ).app (overObj U (f.unop ≫ h))).hom _
-      (congrArg RingCat.Hom.hom ((inv φ).naturality (overHom U f h)).symm) _).hom
+      (S.map (overHom U f h e)).hom _ rfl _).inv ≫
+    (ModuleCat.restrictScalarsComp'App (R.map f).hom ((inv φ).app (overObj U k)).hom _
+      (congrArg RingCat.Hom.hom ((inv φ).naturality (overHom U f h e)).symm) _).hom
 
 private lemma summandMap_hom_apply (F : PresheafOfModules.{v} S) {V W : Cᵒᵖ} (f : V ⟶ W)
-    (h : V.unop ⟶ U) (x : summand φ F h) :
-    (summandMap φ F f h).hom x = (F.map (overHom U f h)).hom x :=
+    (h : V.unop ⟶ U) {k : W.unop ⟶ U} (e : f.unop ≫ h = k) (x : summand φ F h) :
+    (summandMap φ F f h e).hom x = (F.map (overHom U f h e)).hom x :=
   rfl
 
-private lemma summandMap_id (F : PresheafOfModules.{v} S) {V : Cᵒᵖ}
-    (h : V.unop ⟶ U) :
-    summandMap φ F (𝟙 V) h ≫
-      (ModuleCat.restrictScalars (R.map (𝟙 V)).hom).map
-        (eqToHom (congrArg (summand φ F) (Category.id_comp h))) =
+private lemma summandMap_id (F : PresheafOfModules.{v} S) {V : Cᵒᵖ} (h : V.unop ⟶ U) :
+    summandMap φ F (𝟙 V) h (Category.id_comp h) =
       (ModuleCat.restrictScalarsId'App (R.map (𝟙 V)).hom
         (congrArg RingCat.Hom.hom (R.map_id V)) _).inv := by
-  have heq : overHom U (𝟙 V) h ≫ eqToHom (congrArg (overObj U) (Category.id_comp h)) =
-      𝟙 (overObj U h) := by
+  have heq : overHom U (𝟙 V) h (Category.id_comp h) = 𝟙 (overObj U h) := by
     apply Quiver.Hom.unop_inj
-    apply Over.OverMorphism.ext
-    simp [overHom]
+    exact Over.homMk_eta (𝟙 (Over.mk h)) (Category.id_comp h)
   refine ModuleCat.hom_ext (LinearMap.ext fun (x : summand φ F h) ↦ ?_)
-  exact (eqToHom_summand_apply φ F (Category.id_comp h) ((F.map (overHom U (𝟙 V) h)).hom x)).trans
-    ((F.map_comp_apply _ _ x).symm.trans ((F.congr_map_apply heq x).trans (by
-      simp only [F.map_id, ModuleCat.restrictScalarsId'_inv_app]
-      rfl)))
+  rw [summandMap_hom_apply, heq, F.map_id, ModuleCat.restrictScalarsId'_inv_app]
+  exact (ModuleCat.restrictScalarsId'App_inv_apply _ _ (F.obj (overObj U h)) x).trans
+    (ModuleCat.restrictScalarsId'App_inv_apply _ _ (summand φ F h) x).symm
 
 private lemma summandMap_comp (F : PresheafOfModules.{v} S) {V W Z : Cᵒᵖ}
     (f : V ⟶ W) (g : W ⟶ Z) (h : V.unop ⟶ U) :
-    summandMap φ F (f ≫ g) h ≫
-      (ModuleCat.restrictScalars (R.map (f ≫ g)).hom).map
-        (eqToHom (congrArg (summand φ F) (Category.assoc g.unop f.unop h))) =
-      summandMap φ F f h ≫
+    summandMap φ F (f ≫ g) h unop_comp_assoc =
+      summandMap φ F f h rfl ≫
         (ModuleCat.restrictScalars (R.map f).hom).map
-          (summandMap φ F g (f.unop ≫ h)) ≫
+          (summandMap φ F g (f.unop ≫ h) rfl) ≫
         (ModuleCat.restrictScalarsComp'App (R.map f).hom (R.map g).hom (R.map (f ≫ g)).hom
           (congrArg RingCat.Hom.hom (R.map_comp f g)) _).inv := by
-  have heq : overHom U (f ≫ g) h ≫ eqToHom (congrArg (overObj U) (Category.assoc g.unop f.unop h)) =
-      overHom U f h ≫ overHom U g (f.unop ≫ h) := by
+  have heq : overHom U (f ≫ g) h unop_comp_assoc =
+      overHom U f h rfl ≫ overHom U g (f.unop ≫ h) rfl := by
     apply Quiver.Hom.unop_inj
-    apply Over.OverMorphism.ext
-    simp [overHom]
+    exact Over.homMk_comp (U := Over.mk (g.unop ≫ f.unop ≫ h)) (V := Over.mk (f.unop ≫ h))
+      (W := Over.mk h) g.unop f.unop rfl rfl
   refine ModuleCat.hom_ext (LinearMap.ext fun (x : summand φ F h) ↦ ?_)
-  exact (eqToHom_summand_apply φ F (Category.assoc g.unop f.unop h)
-    ((F.map (overHom U (f ≫ g) h)).hom x)).trans
-    ((F.map_comp_apply _ _ x).symm.trans ((F.congr_map_apply heq x).trans (F.map_comp_apply _ _ x)))
+  rw [summandMap_hom_apply, heq]
+  exact F.map_comp_apply _ _ x
 
 @[reassoc]
 private lemma summandMap_naturality {F G : PresheafOfModules.{v} S} (α : F ⟶ G)
     {V W : Cᵒᵖ} (f : V ⟶ W) (h : V.unop ⟶ U) :
-    summandMap φ F f h ≫
+    summandMap φ F f h rfl ≫
       (ModuleCat.restrictScalars (R.map f).hom).map
         ((ModuleCat.restrictScalars ((inv φ).app (overObj U (f.unop ≫ h))).hom).map
           (α.app (overObj U (f.unop ≫ h)))) =
       (ModuleCat.restrictScalars ((inv φ).app (overObj U h)).hom).map (α.app (overObj U h)) ≫
-        summandMap φ G f h := by
+        summandMap φ G f h rfl := by
   refine ModuleCat.hom_ext (LinearMap.ext fun (x : summand φ F h) ↦ ?_)
-  exact PresheafOfModules.naturality_apply α (overHom U f h) x
+  exact PresheafOfModules.naturality_apply α (overHom U f h rfl) x
 
 /-- Transport an element to its summand and restrict the scalars back along `φ`. -/
 private def restrictObjMap (F : PresheafOfModules.{v} S) (X : (Over U)ᵒᵖ) :
@@ -194,24 +172,20 @@ private def diagramFunctor (V : Cᵒᵖ) :
     PresheafOfModules.{v} S ⥤ Discrete (V.unop ⟶ U) ⥤ ModuleCat.{v} (R.obj V) :=
   Functor.pi' (summandFunctor φ V) ⋙ (piEquivalenceFunctorDiscrete _ _).functor
 
-private instance diagramFunctor_preservesLimitsOfSize (V : Cᵒᵖ) :
-    PreservesLimitsOfSize.{v, v} (diagramFunctor.{v} φ V) :=
-  preservesLimits_of_evaluation _ fun h ↦ by
+private instance diagramFunctor_preservesFiniteLimits (V : Cᵒᵖ) :
+    PreservesFiniteLimits (diagramFunctor.{v} φ V) :=
+  preservesFiniteLimits_of_evaluation _ fun h ↦ by
     have e : diagramFunctor φ V ⋙ (CategoryTheory.evaluation _ _).obj h ≅
         summandFunctor φ V h.as :=
       Functor.associator _ _ _ ≪≫
         Functor.isoWhiskerLeft _ (piEquivalenceFunctorDiscreteCompEvaluationIso _ h.as) ≪≫
         Functor.pi'CompEval (summandFunctor φ V) h.as
-    have : PreservesLimitsOfSize.{v, v} (summandFunctor φ V h.as) := by
+    -- Restriction along the component of inv φ is an equivalence by
+    -- ModuleCat.restrictScalars_isEquivalence_of_isIso.
+    have : PreservesFiniteLimits (summandFunctor.{v} φ V h.as) := by
       unfold summandFunctor
       infer_instance
-    exact preservesLimits_of_natIso e.symm
-
-private instance diagramFunctor_preservesFiniteLimits (V : Cᵒᵖ) :
-    PreservesFiniteLimits (diagramFunctor.{v} φ V) :=
-  PreservesLimitsOfSize.preservesFiniteLimits.{v, v} _
-
-section
+    exact preservesFiniteLimits_of_natIso e.symm
 
 variable [∀ X : C, Small.{v} (X ⟶ U)]
 
@@ -222,24 +196,28 @@ private abbrev obj (F : PresheafOfModules.{v} S) (V : Cᵒᵖ) : ModuleCat.{v} (
 private def map (F : PresheafOfModules.{v} S) {V W : Cᵒᵖ} (f : V ⟶ W) :
     obj φ F V ⟶ (ModuleCat.restrictScalars (R.map f).hom).obj (obj φ F W) :=
   Limits.Sigma.desc fun h ↦
-    summandMap φ F f h ≫
+    summandMap φ F f h rfl ≫
       (ModuleCat.restrictScalars (R.map f).hom).map (Limits.Sigma.ι (summand φ F) (f.unop ≫ h))
+
+-- As in the fixed-coefficient construction in TauCeti.CategoryTheory.Sites.Over.Extension,
+-- substitute the target index here for use in identity, composition and naturality proofs.
+private lemma ι_map (F : PresheafOfModules.{v} S) {V W : Cᵒᵖ} (f : V ⟶ W)
+    (h : V.unop ⟶ U) {k : W.unop ⟶ U} (e : f.unop ≫ h = k) :
+    Limits.Sigma.ι (summand φ F) h ≫ map φ F f =
+      summandMap φ F f h e ≫
+        (ModuleCat.restrictScalars (R.map f).hom).map (Limits.Sigma.ι (summand φ F) k) := by
+  subst k
+  exact Limits.Sigma.ι_comp_desc _ _
 
 /-- Extension by zero of a presheaf of modules from `Over U` to `C`. -/
 private def presheaf (F : PresheafOfModules.{v} S) : PresheafOfModules.{v} R where
   obj := obj φ F
   map := map φ F
   map_id V := Limits.Sigma.hom_ext _ _ fun h ↦ by
-    have e : (𝟙 V).unop ≫ h = h := Category.id_comp h
-    rw [map, Limits.Sigma.ι_comp_desc,
-      ← Limits.Sigma.eqToHom_comp_ι (summand φ F) e.symm,
-      (ModuleCat.restrictScalars _).map_comp, ← Category.assoc, summandMap_id,
+    rw [ι_map φ F (𝟙 V) h (Category.id_comp h), summandMap_id,
       ← ModuleCat.restrictScalarsId'App_inv_naturality, ModuleCat.restrictScalarsId'_inv_app]
   map_comp {V W Z} f g := Limits.Sigma.hom_ext _ _ fun h ↦ by
-    have e : (f ≫ g).unop ≫ h = g.unop ≫ f.unop ≫ h := unop_comp_assoc
-    rw [map, Limits.Sigma.ι_comp_desc,
-      ← Limits.Sigma.eqToHom_comp_ι (summand φ F) e.symm,
-      (ModuleCat.restrictScalars _).map_comp, ← Category.assoc, summandMap_comp]
+    rw [ι_map φ F (f ≫ g) h unop_comp_assoc, summandMap_comp]
     simp only [map, Category.assoc, Limits.Sigma.ι_comp_desc_assoc, ← Functor.map_comp_assoc,
       Limits.Sigma.ι_comp_desc, ModuleCat.restrictScalarsComp'_inv_app]
     rw [← ModuleCat.restrictScalarsComp'App_inv_naturality]
@@ -294,42 +272,21 @@ private def restrictHom {F : PresheafOfModules.{v} S} {M : PresheafOfModules.{v}
         (Limits.Sigma.ι (summand φ F (V := op X.unop.left)) X.unop.hom ≫
           α.app (op X.unop.left))
   naturality {X Y} f := by
-    have hf : f.unop.left ≫ X.unop.hom = Y.unop.hom := Over.w f.unop
-    have h1 : overHom U ((Over.forget U).op.map f) X.unop.hom ≫
-        eqToHom (congrArg (overObj U) hf) = f := by
-      apply Quiver.Hom.unop_inj
-      apply Over.OverMorphism.ext
-      simp [overHom]
-    have hdesc : Limits.Sigma.ι (summand φ F (V := op X.unop.left)) X.unop.hom ≫
-        map φ F ((Over.forget U).op.map f) =
-        summandMap φ F ((Over.forget U).op.map f) X.unop.hom ≫
-          (ModuleCat.restrictScalars (R.map ((Over.forget U).op.map f)).hom).map
-            (eqToHom (congrArg (summand φ F (V := op Y.unop.left)) hf)) ≫
-          (ModuleCat.restrictScalars (R.map ((Over.forget U).op.map f)).hom).map
-            (Limits.Sigma.ι (summand φ F (V := op Y.unop.left)) Y.unop.hom) := by
-      rw [← (ModuleCat.restrictScalars _).map_comp,
-        Limits.Sigma.eqToHom_comp_ι (summand φ F (V := op Y.unop.left)) hf.symm]
-      exact Limits.Sigma.ι_comp_desc _ _
+    have hf : overHom U ((Over.forget U).op.map f) X.unop.hom (Over.w f.unop) = f :=
+      Quiver.Hom.unop_inj (Over.homMk_eta f.unop (Over.w f.unop))
+    have hdesc := ι_map φ F ((Over.forget U).op.map f) X.unop.hom (Over.w f.unop)
     refine ModuleCat.hom_ext (LinearMap.ext fun (x : F.obj X) ↦ ?_)
-    let y : summand φ F (V := op X.unop.left) X.unop.hom :=
-      (restrictObjMap φ F X).hom x
+    let y : summand φ F (V := op X.unop.left) X.unop.hom := (restrictObjMap φ F X).hom x
     have hnat := PresheafOfModules.naturality_apply α ((Over.forget U).op.map f)
       ((Limits.Sigma.ι (summand φ F (V := op X.unop.left)) X.unop.hom).hom y)
     have hdesc_apply := congrArg (fun k ↦ k.hom y) hdesc
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, summandMap_hom_apply] at hdesc_apply
-    have hmap : (map φ F ((Over.forget U).op.map f)).hom
-        ((Limits.Sigma.ι (summand φ F (V := op X.unop.left)) X.unop.hom).hom y) =
-        (Limits.Sigma.ι (summand φ F (V := op Y.unop.left)) Y.unop.hom).hom
-          ((restrictObjMap φ F Y).hom ((F.map f).hom x)) := by
-      have heq : (eqToHom (congrArg (summand φ F (V := op Y.unop.left)) hf)).hom
-          ((F.map (overHom U ((Over.forget U).op.map f) X.unop.hom)).hom
-            ((restrictObjMap φ F X).hom x)) =
-          (restrictObjMap φ F Y).hom ((F.map f).hom x) := by
-        simp only [restrictObjMap_hom_apply]
-        exact (eqToHom_summand_apply φ F (V := op Y.unop.left) hf _).trans
-          ((F.map_comp_apply _ _ x).symm.trans (F.congr_map_apply h1 x))
-      exact hdesc_apply.trans
-        (congrArg (Limits.Sigma.ι (summand φ F (V := op Y.unop.left)) Y.unop.hom).hom heq)
+    have heq : (F.map f).hom y = (restrictObjMap φ F Y).hom ((F.map f).hom x) :=
+      (congrArg (F.map f).hom (restrictObjMap_hom_apply φ F X x)).trans
+        (restrictObjMap_hom_apply φ F Y _).symm
+    have hmap := hdesc_apply.trans
+      (congrArg (Limits.Sigma.ι (summand φ F (V := op Y.unop.left)) Y.unop.hom).hom
+        ((F.congr_map_apply hf y).trans heq))
     exact (congrArg (α.app (op Y.unop.left)).hom hmap).symm.trans hnat
 
 @[simp]
@@ -364,8 +321,8 @@ private def extendHom {F : PresheafOfModules.{v} S} {M : PresheafOfModules.{v} R
     refine ModuleCat.hom_ext (LinearMap.ext fun (x : summand φ F h) ↦ ?_)
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, summandMap_hom_apply]
     refine (extendSummand_hom_apply φ β (f.unop ≫ h)
-      ((F.map (overHom U f h)).hom x)).trans ?_
-    exact (PresheafOfModules.naturality_apply β (overHom U f h) x).trans
+      ((F.map (overHom U f h rfl)).hom x)).trans ?_
+    exact (PresheafOfModules.naturality_apply β (overHom U f h rfl) x).trans
       (congrArg (M.map f).hom (extendSummand_hom_apply φ β h x).symm)
 
 @[simp]
@@ -415,9 +372,10 @@ private def adjunction : functor.{v} φ ⊣ PresheafOfModules.pushforward.{v} φ
 /-- Evaluating extension by zero at `V` is taking the coproduct of `diagramFunctor φ V`. -/
 private def evaluationIsoColim (V : Cᵒᵖ) :
     functor.{v} φ ⋙ PresheafOfModules.evaluation R V ≅ diagramFunctor φ V ⋙ colim :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦ by
-    simp only [Iso.refl_hom]
-    exact (Category.comp_id _).trans (Category.id_comp _).symm
+  -- At V the object and morphism formulas are exactly Sigma.functor applied to the
+  -- family of summand functors. Mathlib identifies this coproduct with the discrete colimit.
+  Functor.isoWhiskerLeft (Functor.pi' (summandFunctor φ V))
+    (piEquivalenceFunctorDiscreteCompColim _).symm ≪≫ (Functor.associator _ _ _).symm
 
 private instance evaluation_preservesFiniteLimits (V : Cᵒᵖ) :
     PreservesFiniteLimits (functor.{v} φ ⋙ PresheafOfModules.evaluation R V) :=
@@ -428,25 +386,6 @@ private instance preservesFiniteLimits_functor : PreservesFiniteLimits (functor.
     { preservesLimit {_K} :=
         { preserves hc := ⟨PresheafOfModules.evaluationJointlyReflectsLimits _ _
             fun V ↦ isLimitOfPreserves (functor.{v} φ ⋙ PresheafOfModules.evaluation R V) hc⟩ } }
-
-end
-
-private lemma preservesLimitsOfSize_functor [∀ X : C, Finite (X ⟶ U)] :
-    PreservesLimitsOfSize.{v, v} (functor.{v} φ) where
-  preservesLimitsOfShape {J} _ :=
-    { preservesLimit {_K} :=
-        { preserves hc := ⟨PresheafOfModules.evaluationJointlyReflectsLimits _ _ fun V ↦ by
-            have : HasFiniteBiproducts (ModuleCat.{v} (R.obj V)) :=
-              Abelian.hasFiniteBiproducts
-            have : PreservesLimitsOfShape J
-                (colim (J := Discrete (V.unop ⟶ U))
-                  (C := ModuleCat.{v} (R.obj V))) :=
-              preservesLimitsOfShape_of_natIso
-                (HasBiproductsOfShape.colimIsoLim (J := V.unop ⟶ U)
-                  (C := ModuleCat.{v} (R.obj V))).symm
-            have : PreservesLimitsOfShape J (functor.{v} φ ⋙ PresheafOfModules.evaluation R V) :=
-              preservesLimitsOfShape_of_natIso (evaluationIsoColim.{v} φ V).symm
-            exact isLimitOfPreserves (functor.{v} φ ⋙ PresheafOfModules.evaluation R V) hc⟩ } }
 
 end ExtensionByZero
 
@@ -466,15 +405,6 @@ limits. Together with its left adjoint structure, this makes extension by zero e
 instance preservesFiniteLimits_pullback_over [∀ X : C, Small.{v} (X ⟶ U)] :
     PreservesFiniteLimits (PresheafOfModules.pullback.{v} φ) :=
   preservesFiniteLimits_of_natIso
-    ((ExtensionByZero.adjunction.{v} φ).leftAdjointUniq
-      (PresheafOfModules.pullbackPushforwardAdjunction.{v} φ))
-
-/-- When each hom-type `X ⟶ U` is finite (for example in a preorder or for a subterminal `U`),
-extension by zero from `Over U` preserves all `v`-small limits. -/
-instance preservesLimitsOfSize_pullback_over [∀ X : C, Finite (X ⟶ U)] :
-    PreservesLimitsOfSize.{v, v} (PresheafOfModules.pullback.{v} φ) := by
-  have := ExtensionByZero.preservesLimitsOfSize_functor.{v} φ
-  exact preservesLimits_of_natIso
     ((ExtensionByZero.adjunction.{v} φ).leftAdjointUniq
       (PresheafOfModules.pullbackPushforwardAdjunction.{v} φ))
 
