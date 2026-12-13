@@ -108,9 +108,9 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
   `TauCeti.besselSimpleRootSum_eq_zero_of_mem_besselH`: `σ` is additive on `S` and vanishes on `H`.
 * `TauCeti.trace_besselTraceMatrix_mul`: `tr(C u) = σ(u) + star σ(u⁻¹)` for every `u ∈ G_T`, and
   `TauCeti.trace_besselTraceMatrix_mul_of_mem_besselS`: `tr(C s) = σ(s) - star σ(s)` on `S`.
-* `TauCeti.mem_partialUnitriangularSubgroup_of_coe_eq_map`, `TauCeti.mem_besselS_of_coe_eq_map`,
-  `TauCeti.besselSimpleRootSum_eq_of_coe_eq_map`: `Q_l`, `S` and `σ` are compatible with
-  entrywise ring maps.
+* `TauCeti.mem_partialUnitriangularSubgroup_of_coe_eq_map`,
+  `TauCeti.besselSimpleRootSum_eq_of_coe_eq_map`: `Q_l` (in particular `S`) and `σ` are compatible
+  with entrywise ring maps.
 
 ## References
 
@@ -147,6 +147,8 @@ The compatibility with ring maps follows `New.Filling.ratToFin_mem_besselU_iff` 
 `New.Filling.simpleRootSum_ratToAdelic` in the file
 `grh/src/New/Spanning/Unfolding/BesselLevelStructure.lean` of grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, generalised to `Q_l` and arbitrary ring maps.
+The ring-map lemmas are adapted from
+[Tau Ceti PR #51784](https://github.com/TauCetiProject/TauCeti/pull/51784) by sqrt-of-2.
 For the Bruhat decomposition and the Bessel data of a pair of unitary groups compare
 * V. Platonov and A. Rapinchuk, *Algebraic groups and number theory* (1994), §7.1;
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
@@ -1469,14 +1471,6 @@ theorem mem_partialUnitriangularSubgroup_of_coe_eq_map {l : ℕ}
   refine mem_partialUnitriangularSubgroup.mpr fun i j hji hj ↦ ?_
   rw [hmat, Matrix.map_apply, mem_partialUnitriangularSubgroup.mp hγ i j hji hj]
   simp [Matrix.one_apply]
-
-/-- An isometry whose matrix is the entrywise image of a Bessel element under a ring map is a
-Bessel element. -/
-theorem mem_besselS_of_coe_eq_map
-    (hmat : ((u : GL (BesselIndex ϱ κ) S) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) S) =
-      ((γ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).map f)
-    (hγ : γ ∈ besselS ϱ T) : u ∈ besselS ϱ T' :=
-  mem_partialUnitriangularSubgroup_of_coe_eq_map hmat hγ
 
 /-- The simple-root sum of an isometry whose matrix is the entrywise image of that of `γ` under a
 ring map is the image of the simple-root sum of `γ`. -/

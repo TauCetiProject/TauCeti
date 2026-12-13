@@ -18,8 +18,9 @@ level `g` the quotient of the simple-root sum by `g` is integral
 quotient of the difference of the simple-root sums of two Bessel elements that agree modulo the
 level after conjugation (`TauCeti.inv_mul_sub_besselSimpleRootSum_mem_of_conj_congruent`).
 Together with the compatibility of `besselS` and the simple-root sum with entrywise ring maps
-(`TauCeti.mem_besselS_of_coe_eq_map`, `TauCeti.besselSimpleRootSum_eq_of_coe_eq_map`), these let
-the same simple-root sum be compared across a ring map and a level.
+(`TauCeti.mem_partialUnitriangularSubgroup_of_coe_eq_map`, which applies to `besselS`, and
+`TauCeti.besselSimpleRootSum_eq_of_coe_eq_map`), these let the same simple-root sum be compared
+across a ring map and a level.
 
 ## References
 
