@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Divisors
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Cofinal
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
+public import TauCeti.RingTheory.Polynomial.AdicCompletion
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.AdicCompletion
 import TauCeti.Algebra.Group.Pow
 import TauCeti.RingTheory.AdicCompletion.Algebra
@@ -48,9 +49,9 @@ hypothesis on `R` is needed.
 
 Coefficient change along a ring homomorphism `φ : R →+* R'` maps the `(f)`-adic completion of
 `R[q]` to the `(f')`-adic completion of `R'[q]` through `Polynomial.map φ` whenever `f' ∣ f.map φ`
-(`TauCeti.CycloCompletion.adicCompletionMap`), for instance for `f = f' = q ^ m - 1`. It commutes
-with the maps from the cyclotomic completions and with the transitions, so it acts coordinatewise on
-the order-adic limit (`TauCeti.CycloCompletion.OrderAdicLimit.map`), and the order-adic presentation
+(`Polynomial.adicCompletionMap`), for instance for `f = f' = q ^ m - 1`. It commutes with the maps
+from the cyclotomic completions and with the transitions, so it acts coordinatewise on the
+order-adic limit (`TauCeti.CycloCompletion.OrderAdicLimit.map`), and the order-adic presentation
 commutes with coefficient change (`TauCeti.CycloCompletion.orderAdicEquiv_map`).
 
 ## Main definitions
@@ -63,8 +64,6 @@ commutes with coefficient change (`TauCeti.CycloCompletion.orderAdicEquiv_map`).
   divisors of a positive `m` with the `(q ^ m - 1)`-adic completion of `R[q]`.
 * `TauCeti.CycloCompletion.orderAdicTransition R h`: for `m ∣ n`, the transition from the
   `(q ^ n - 1)`-adic to the `(q ^ m - 1)`-adic completion.
-* `TauCeti.CycloCompletion.adicCompletionMap φ h`: for `f' ∣ f.map φ`, coefficient change along
-  `φ : R →+* R'` from the `(f)`-adic completion of `R[q]` to the `(f')`-adic completion of `R'[q]`.
 * `TauCeti.CycloCompletion.orderAdicCompatSubalgebra R` and its type
   `TauCeti.CycloCompletion.OrderAdicLimit R`: the order-adic limit, with its coordinates
   `OrderAdicLimit.proj m`, the map `OrderAdicLimit.lift φ hφ` induced by algebra maps `φ m`
@@ -107,12 +106,6 @@ commutes with coefficient change (`TauCeti.CycloCompletion.orderAdicEquiv_map`).
   the image at `q ^ n - 1` to the image at `q ^ m - 1`.
 * `TauCeti.CycloCompletion.orderAdicTransition_divisorsAdicEquiv`: for `m ∣ n` with `0 < n`, the
   transition corresponds to the restriction from the divisors of `n` to those of `m`.
-* `TauCeti.CycloCompletion.adicCompletionMap_of`,
-  `TauCeti.CycloCompletion.evalₐ_adicCompletionMap`,
-  `TauCeti.CycloCompletion.continuous_adicCompletionMap`,
-  `TauCeti.CycloCompletion.adicCompletionMap_id`,
-  `TauCeti.CycloCompletion.adicCompletionMap_adicCompletionMap`: the polynomial equation,
-  residues, continuity, identity and composition of coefficient change on the adic completions.
 * `TauCeti.CycloCompletion.adicCompletionMap_toAdicCompletion`,
   `TauCeti.CycloCompletion.orderAdicTransition_adicCompletionMap`,
   `TauCeti.CycloCompletion.adicCompletionMap_divisorsAdicEquiv`: coefficient change commutes with
@@ -436,67 +429,11 @@ theorem orderAdicTransition_divisorsAdicEquiv (h : m ∣ n) (hn : 0 < n)
 
 end Transition
 
-/-! ### Coefficient change on the adic completions -/
+/-! ### Coefficient change on the order-adic completions -/
 
 section CoefficientChange
 
-variable {R R' R'' : Type*} [CommRing R] [CommRing R'] [CommRing R''] {f : R[X]} {f' : R'[X]}
-
-/-- Coefficient change on adic completions of polynomial rings: for `φ : R →+* R'` and
-`f' ∣ f.map φ`, the map from the `(f)`-adic completion of `R[q]` to the `(f')`-adic completion of
-`R'[q]` induced by `Polynomial.map φ`. -/
-noncomputable def adicCompletionMap (φ : R →+* R') (h : f' ∣ f.map φ) :
-    AdicCompletion (Ideal.span {f}) R[X] →+* AdicCompletion (Ideal.span {f'}) R'[X] :=
-  (AdicCompletion.mapₐ (mapRingHom φ).toIntAlgHom <| by
-    rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, Ideal.mem_span_singleton]
-    simpa using h).toRingHom
-
-/-- The polynomial equation of coefficient change. -/
-@[simp]
-theorem adicCompletionMap_of (φ : R →+* R') (h : f' ∣ f.map φ) (p : R[X]) :
-    adicCompletionMap φ h (AdicCompletion.of _ _ p) = AdicCompletion.of _ _ (p.map φ) := by
-  simp [adicCompletionMap]
-
-/-- The coordinate equation of coefficient change: modulo `(f') ^ k`, it is the map
-`R[q] ⧸ (f) ^ k → R'[q] ⧸ (f') ^ k` induced by `Polynomial.map φ`. -/
-theorem evalₐ_adicCompletionMap (φ : R →+* R') (h : f' ∣ f.map φ) (k : ℕ)
-    (z : AdicCompletion (Ideal.span {f}) R[X]) :
-    AdicCompletion.evalₐ _ k (adicCompletionMap φ h z) =
-      Ideal.quotientMap _ (mapRingHom φ) (by
-        rw [Ideal.span_singleton_pow, Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem,
-          Ideal.mem_comap, Ideal.mem_span_singleton]
-        simpa using pow_dvd_pow_of_dvd h k) (AdicCompletion.evalₐ _ k z) := by
-  obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ _ k z)
-  simp [adicCompletionMap, AdicCompletion.evalₐ_mapₐ, ← hp]
-
-/-- Coefficient change is continuous for the adic topologies of the extended ideals. -/
-theorem continuous_adicCompletionMap (φ : R →+* R') (h : f' ∣ f.map φ) :
-    @Continuous _ _
-      ((Ideal.span {f}).map
-        (algebraMap R[X] (AdicCompletion (Ideal.span {f}) R[X]))).adicTopology
-      ((Ideal.span {f'}).map
-        (algebraMap R'[X] (AdicCompletion (Ideal.span {f'}) R'[X]))).adicTopology
-      (adicCompletionMap φ h) :=
-  AdicCompletion.continuous_mapₐ _ _
-
-/-- Coefficient change along the identity is the identity. -/
-@[simp]
-theorem adicCompletionMap_id (h : f ∣ f.map (RingHom.id R)) :
-    adicCompletionMap (RingHom.id R) h = RingHom.id _ :=
-  RingHom.ext fun z ↦ AdicCompletion.ext_evalₐ fun k ↦ by
-    obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ _ k z)
-    simp [evalₐ_adicCompletionMap, ← hp]
-
-/-- Coefficient changes compose. -/
-@[simp]
-theorem adicCompletionMap_adicCompletionMap (ψ : R' →+* R'') (φ : R →+* R') {f'' : R''[X]}
-    (h₂ : f'' ∣ f'.map ψ) (h₁ : f' ∣ f.map φ) (z : AdicCompletion (Ideal.span {f}) R[X]) :
-    adicCompletionMap ψ h₂ (adicCompletionMap φ h₁ z) =
-      adicCompletionMap (ψ.comp φ)
-        (h₂.trans (by simpa [Polynomial.map_map] using Polynomial.map_dvd ψ h₁)) z :=
-  AdicCompletion.ext_evalₐ fun k ↦ by
-    obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ _ k z)
-    simp [evalₐ_adicCompletionMap, ← hp, Polynomial.map_map]
+variable {R R' : Type*} [CommRing R] [CommRing R'] {f : R[X]} {f' : R'[X]}
 
 /-- For `f' ∣ f.map φ`, coefficient change maps the image of `x` in the `(f)`-adic completion of
 `R[q]` to the image of its coefficient change in the `(f')`-adic completion of `R'[q]`. -/
@@ -516,10 +453,7 @@ theorem adicCompletionMap_toAdicCompletion (φ : R →+* R') (h : f' ∣ f.map �
     rw [evalₐ_adicCompletionMap, evalₐ_toAdicCompletion _ (g := ⟨g ^ k, pow_mem hg k⟩)
         (pow_dvd_pow_of_dvd hfg k), evalₐ_toAdicCompletion _ (g := ⟨_, hgk⟩) hfgk,
       proj_map φ (f := ⟨g ^ k, pow_mem hg k⟩) (f' := ⟨_, hgk⟩) dvd_rfl, ← hp]
-    simp only [AdjoinRoot.map, AdjoinRoot.lift_mk, AdjoinRoot.algHomOfDvd_mk, powQuotEquiv_mk,
-      Ideal.quotientMap_mk, coe_mapRingHom]
-    rw [← Polynomial.eval₂_map, ← AdjoinRoot.algebraMap_eq, ← aeval_def, AdjoinRoot.aeval_eq,
-      AdjoinRoot.algHomOfDvd_mk, powQuotEquiv_mk]
+    simp [AdjoinRoot.map_mk, AdjoinRoot.algHomOfDvd_mk, powQuotEquiv_mk, Ideal.quotientMap_mk]
 
 /-- Coefficient change commutes with the transitions between the order-adic completions. -/
 theorem orderAdicTransition_adicCompletionMap (φ : R →+* R') {m n : ℕ} (h : m ∣ n)
