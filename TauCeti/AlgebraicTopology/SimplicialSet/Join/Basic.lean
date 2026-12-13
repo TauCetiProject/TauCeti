@@ -585,6 +585,27 @@ lemma exists_comp_inr_eq_iff {F : X ⟶ join K L} :
     (∃ a : X ⟶ L, a ≫ inr K L = F) ↔ F ≫ π K L = const (stdSimplex.const 1 1 _) := by
   rw [← range_le_joinFiber_iff, ← range_inr, Subcomplex.exists_comp_eq_iff_range_le]
 
+/-- If a map over the interval is monic on both ends of a join, it is monic. -/
+lemma mono_of_mono_inl_of_mono_inr (a : join X Y ⟶ Z) (p : Z ⟶ Δ[1])
+    (hp : a ≫ p = π X Y) (hl : Mono (inl X Y ≫ a)) (hr : Mono (inr X Y ≫ a)) :
+    Mono a where
+  right_cancellation {T} f g h := by
+    have e : f ≫ π X Y = g ≫ π X Y := by rw [← hp, ← Category.assoc, h, Category.assoc]
+    refine hom_ext_joinFiber fun i ↦ ?_
+    have cancel {D U : SSet.{u}} (ι : D ⟶ T) (k : U ⟶ join X Y) [Mono (k ≫ a)]
+        (hf : ∃ f', f' ≫ k = ι ≫ f) (hg : ∃ g', g' ≫ k = ι ≫ g) :
+        ι ≫ f = ι ≫ g := by
+      obtain ⟨f', hf⟩ := hf
+      obtain ⟨g', hg⟩ := hg
+      have h' : f' = g' := (cancel_mono (k ≫ a)).1 (by
+        rw [← Category.assoc, hf, ← Category.assoc, hg, Category.assoc, h, Category.assoc])
+      exact hf.symm.trans (h' ▸ hg)
+    fin_cases i
+    · exact cancel _ (inl X Y) (exists_comp_inl_eq_iff.2 (by simp))
+        (exists_comp_inl_eq_iff.2 (by simp [← e]))
+    · exact cancel _ (inr X Y) (exists_comp_inr_eq_iff.2 (by simp))
+        (exists_comp_inr_eq_iff.2 (by simp [← e]))
+
 @[reassoc (attr := simp)]
 lemma inl_map (f : K ⟶ K') (g : L ⟶ L') : inl K L ≫ map f g = f ≫ inl K' L' := by
   apply homEquiv.injective

@@ -302,6 +302,12 @@ lemma lift_const_comp_opIso_inv (X : SSet.{w}) (i : Fin 2) :
     ext j
     fin_cases i <;> rfl
 
+/-- A simplex in a product is the pairing of the two representing maps. -/
+lemma exists_yonedaEquiv_lift_eq {U V : SSet.{w}} {d : ℕ} (x : (U ⊗ V) _⦋d⦌) :
+    ∃ (a : Δ[d] ⟶ U) (b : Δ[d] ⟶ V), yonedaEquiv (lift a b) = x := by
+  obtain ⟨g, rfl⟩ := yonedaEquiv.surjective x
+  exact ⟨g ≫ fst _ _, g ≫ snd _ _, by simp⟩
+
 end SSet
 
 namespace SSet.Homotopy
@@ -579,6 +585,16 @@ lemma op_h (H : SSet.Homotopy f g) :
 end SSet.Homotopy
 
 namespace SSet
+
+/-- An edge determines a homotopy between the corresponding maps out of a point. -/
+@[simps! h]
+noncomputable def Homotopy.ofEdge {X : SSet.{w}} {f g : Δ[0] ⟶ X}
+    (e : Edge (yonedaEquiv f) (yonedaEquiv g)) : Homotopy f g := by
+  refine .mk' (snd _ _ ≫ yonedaEquiv.symm e.edge) ?_ ?_
+  · rw [ι₀_snd_assoc, const_comp, e.yonedaEquiv_symm_edge_app_zero]
+    exact yonedaEquiv.injective (yonedaEquiv_const _)
+  · rw [ι₁_snd_assoc, const_comp, e.yonedaEquiv_symm_edge_app_one]
+    exact yonedaEquiv.injective (yonedaEquiv_const _)
 
 section MappingSpace
 
