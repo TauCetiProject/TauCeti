@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.BoundedCoefficients
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.OfType
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IdealCharacter
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
