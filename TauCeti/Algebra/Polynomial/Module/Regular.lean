@@ -23,6 +23,8 @@ torsion-freeness assumption on `M` (`PolynomialModule.isSMulRegular_of_isSMulReg
 * `PolynomialModule.isSMulRegular_iff`: McCoy's theorem for polynomial modules.
 * `PolynomialModule.isSMulRegular_of_isSMulRegular_leadingCoeff`: a polynomial whose leading
   coefficient is `M`-regular acts injectively on `PolynomialModule R M`.
+* `PolynomialModule.isSMulRegular_of_monic`: a monic polynomial acts injectively on
+  `PolynomialModule R M`.
 
 ## Implementation notes
 
@@ -100,5 +102,12 @@ theorem isSMulRegular_iff {f : R[X]} :
 theorem isSMulRegular_of_isSMulRegular_leadingCoeff {f : R[X]}
     (hf : IsSMulRegular M f.leadingCoeff) : IsSMulRegular (PolynomialModule R M) f :=
   isSMulRegular_iff.2 fun _ hm ↦ hf.right_eq_zero_of_smul (hm _)
+
+/-- A monic polynomial acts injectively on `PolynomialModule R M`. -/
+theorem isSMulRegular_of_monic {f : R[X]} (hf : f.Monic) :
+    IsSMulRegular (PolynomialModule R M) f :=
+  isSMulRegular_of_isSMulRegular_leadingCoeff <| by
+    rw [hf.leadingCoeff]
+    exact .one M
 
 end PolynomialModule

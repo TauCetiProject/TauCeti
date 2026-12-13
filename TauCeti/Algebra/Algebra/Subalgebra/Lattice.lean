@@ -63,6 +63,7 @@ a subalgebra by its nonzerodivisors.
 * `Submodule.smul_mem_of_mem_adjoin`: an `R`-submodule stable under the action of `s` is stable
   under the action of `Algebra.adjoin R s`.
 * `Subalgebra.isMulCommutative_bot`: the instance `IsMulCommutative (⊥ : Subalgebra R A)`.
+* `Subalgebra.mem_bot_subring`: the bottom subalgebra over a subring consists of its elements.
 * `Subalgebra.dvd_saturation_of_coe_dvd`: in a commutative semiring without zero divisors, ambient
   divisibility descends to the saturation of a subalgebra by its nonzerodivisors.
 
@@ -179,6 +180,12 @@ instance isMulCommutative_bot : IsMulCommutative (⊥ : Subalgebra R A) :=
   Algebra.adjoin_empty R A ▸ Algebra.isMulCommutative_adjoin R (by simp)
 
 end Subalgebra
+
+/-- The bottom subalgebra over a subring consists of the elements of that subring. -/
+@[simp]
+theorem Subalgebra.mem_bot_subring {A : Type*} [CommRing A] {R : Subring A} {x : A} :
+    x ∈ (⊥ : Subalgebra R A) ↔ x ∈ R := by
+  rw [← Subalgebra.mem_toSubring, Algebra.toSubring_bot]
 
 /-- In a commutative semiring without zero divisors, divisibility in the ambient semiring descends
 to divisibility in the saturation of a subalgebra by its nonzerodivisors. -/

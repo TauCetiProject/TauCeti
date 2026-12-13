@@ -78,6 +78,15 @@ theorem orderedProdEval_Q_eq_add_smul_of_cartan_eq_neg_one {i j : I} (hij : A.ca
     (fun h0 => by simp [(A.isGeneralizedCartan.zero_comm i j).mpr h0] at hij)]
   simp [hdeg, hq, C_mul_X_pow_eq_monomial, C_mul_X_eq_monomial]
 
+/-- Exchanging both the colours of `Q` and its two arguments leaves its evaluation unchanged, in
+any algebra, provided the two arguments commute. -/
+theorem orderedProdEval_Q_swap {u v : B} (h : Commute u v) (i j : I) :
+    orderedProdEval ![u, v] (P.Q j i) = orderedProdEval ![v, u] (P.Q i j) := by
+  rw [← P.rename_swap_Q i j, orderedProdEval_rename_of_pairwise_commute
+    (fun r s _ => by
+      fin_cases r <;> fin_cases s <;> first | exact Commute.refl _ | exact h | exact h.symm)]
+  exact congrArg (fun x => orderedProdEval x _) (funext fun s => by fin_cases s <;> rfl)
+
 end Parameters
 
 namespace QuiverHeckeAlgebra
@@ -274,6 +283,11 @@ theorem commute_e_orderedProdEval {m : ℕ} (i : Fin n → I) (σ : Fin m → Fi
     rw [map_add]
     exact hp.add_right hq
 
+/-- Sequence idempotents commute with polynomials in the dots. -/
+theorem commute_e_orderedProdEval_y (i : Fin n → I) (p : MvPolynomial (Fin n) k) :
+    Commute (e (P := P) i) (orderedProdEval y p) :=
+  commute_e_orderedProdEval i id p
+
 /-- A crossing exchanges the two adjacent colours of a sequence idempotent. -/
 theorem psi_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
     psi (P := P) r * e (P := P) i =
@@ -323,6 +337,18 @@ theorem aevalOfCommute_y (p : MvPolynomial (Fin n) k) :
 theorem orderedProdEval_y_mul (p q : MvPolynomial (Fin n) k) :
     orderedProdEval (y (P := P)) (p * q) = orderedProdEval y p * orderedProdEval y q :=
   orderedProdEval_mul_of_pairwise_commute (fun a b _ => commute_y a b) p q
+
+/-- Evaluating a renamed polynomial at the dots evaluates it at the renamed dots. -/
+theorem orderedProdEval_y_rename {m : ℕ} (σ : Fin m → Fin n) (p : MvPolynomial (Fin m) k) :
+    orderedProdEval (y (P := P)) (rename σ p) = orderedProdEval (y ∘ σ) p :=
+  orderedProdEval_rename_of_pairwise_commute (fun _ _ _ => commute_y _ _) σ p
+
+/-- A dot multiplies a dot monomial by the corresponding variable. -/
+theorem y_mul_orderedProdEval_monomial (s : Fin n) (a : Fin n →₀ ℕ) :
+    y (P := P) s * orderedProdEval y (monomial a (1 : k)) =
+      orderedProdEval y (monomial (Finsupp.single s 1 + a) (1 : k)) := by
+  rw [← orderedProdEval_X (R := k) (y (P := P)) s, ← orderedProdEval_y_mul, X,
+    monomial_mul_monomial, one_mul]
 
 /-- A crossing commutes with dots on the other strands. -/
 theorem commute_psi_y (r : Fin (n - 1)) (s : Fin n)

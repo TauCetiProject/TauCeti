@@ -107,6 +107,16 @@ theorem measure_abs_ge_lt_top (T : LevyTriplet) {r : ℝ} (hr : 0 < r) :
     ((mul_le_mul_right (measure_mono hsub) _).trans
       (mul_meas_ge_le_lintegral₀ (by fun_prop) _))) hpos
 
+/-- Every Lévy measure is σ-finite, since it is finite away from zero and has no atom there. -/
+instance : SigmaFinite T.levyMeasure := by
+  refine ⟨⟨⟨fun n ↦ {0} ∪ {x | 1 / (n + 1 : ℝ) ≤ |x|}, fun _ ↦ trivial, fun n ↦ ?_, ?_⟩⟩⟩
+  · exact measure_union_lt_top (by simp [T.measure_zero]) (T.measure_abs_ge_lt_top (by positivity))
+  · refine Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr ?_
+    by_cases hx : x = 0
+    · exact ⟨0, Or.inl hx⟩
+    obtain ⟨n, hn⟩ := exists_nat_one_div_lt (abs_pos.mpr hx)
+    exact ⟨n, Or.inr hn.le⟩
+
 /-- The triplet `(b, σ², ν|_s)`: the Lévy measure of `T` restricted to `s`, with the same drift
 and Gaussian variance. -/
 def restrict (T : LevyTriplet) (s : Set ℝ) : LevyTriplet where

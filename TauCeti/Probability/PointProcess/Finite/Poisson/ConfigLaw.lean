@@ -489,6 +489,12 @@ theorem poissonConfigLaw_congr {μ ν : Measure S} {W : Set S} (h : μ.restrict 
   have hW : μ W = ν W := by rw [← Measure.restrict_apply_self, h, Measure.restrict_apply_self]
   simp only [poissonConfigLaw_def, hW, h]
 
+/-- Restricting the intensity to `W` and taking the whole space as window gives the same
+configuration law as observing the original intensity on `W`. -/
+@[simp] theorem poissonConfigLaw_restrict_univ (μ : Measure S) (W : Set S) :
+    poissonConfigLaw (μ.restrict W) Set.univ = poissonConfigLaw μ W := by
+  simp [poissonConfigLaw_def]
+
 /-- The mass of the empty configuration is the negative exponential of the window mass. -/
 theorem poissonConfigLaw_singleton_empty (μ : Measure S) (W : Set S) :
     poissonConfigLaw μ W {∅} = ENNReal.expNeg (μ W) := by

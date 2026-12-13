@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Cone
+public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Lattice
 
@@ -108,6 +109,20 @@ theorem root_mem_posRootCone (i : I) : R.root i ∈ R.posRootCone :=
 theorem mem_posRootCone_iff [Fintype I] {φ : Dual K H} :
     φ ∈ R.posRootCone ↔ ∃ c : I → ℕ, ∑ i, c i • R.root i = φ :=
   Submodule.mem_span_range_iff_exists_fun ℕ
+
+/-- An element of the root lattice is an integral combination of the simple roots, written with
+coefficients in `K`. -/
+theorem exists_linearCombination_intCast_eq {φ : Dual K H} (hφ : φ ∈ R.rootLattice) :
+    ∃ f : I →₀ ℤ,
+      Finsupp.linearCombination K R.root (f.mapRange (Int.cast : ℤ → K) Int.cast_zero) = φ :=
+  Finsupp.exists_linearCombination_mapRange_algebraMap_eq hφ
+
+/-- An element of the positive root cone is a nonnegative integral combination of the simple roots,
+written with coefficients in `K`. -/
+theorem exists_linearCombination_natCast_eq {φ : Dual K H} (hφ : φ ∈ R.posRootCone) :
+    ∃ f : I →₀ ℕ,
+      Finsupp.linearCombination K R.root (f.mapRange (Nat.cast : ℕ → K) Nat.cast_zero) = φ :=
+  Finsupp.exists_linearCombination_mapRange_algebraMap_eq hφ
 
 /-- The positive root cone lies in the root lattice. -/
 theorem posRootCone_le_rootLattice : R.posRootCone ≤ R.rootLattice.restrictScalars ℕ :=
