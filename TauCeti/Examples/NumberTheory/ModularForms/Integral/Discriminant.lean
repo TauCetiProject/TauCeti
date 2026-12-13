@@ -209,7 +209,7 @@ example :
     simpa using nsmul_mem hp 23
   have hexp : qExpansion 23 etaTwentyThree =
       expand 23 (by decide) (qExpansion 1 etaTwentyThree) :=
-    _root_.CuspForm.qExpansion_natCast_eq_expand etaTwentyThree
+    ModularFormClass.qExpansion_natCast_eq_expand (m := 23) etaTwentyThree hp
   dsimp only
   rw [CuspForm.qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace
     etaTwentyThree_mem_cuspFormCharSpace u (by norm_num) h23, hu, hexp]

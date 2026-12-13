@@ -794,7 +794,10 @@ theorem exists_qExpansion_diamondOpCusp_eq_map (f : CuspForm ((Gamma1 N).map (ma
       PowerSeries.map (σ : ℂ →+* ℂ) (qExpansion N (diamondOpCusp k e f)) := by
     rw [coe_diamondOpCusp k e γ hγ, coe_diamondOpCusp k e γ' hγ', coe_ofSlashInvariant, ← hF]
     exact hG γ γ' h
-  rw [qExpansion_natCast_eq_expand, qExpansion_natCast_eq_expand, PowerSeries.map_expand] at hexp
+  have hper := one_mem_strictPeriods_Gamma1_map N
+  rw [ModularFormClass.qExpansion_natCast_eq_expand (m := N) (diamondOpCusp k e g) hper,
+    ModularFormClass.qExpansion_natCast_eq_expand (m := N) (diamondOpCusp k e f) hper,
+    PowerSeries.map_expand] at hexp
   ext n
   simpa only [PowerSeries.coeff_expand_mul] using congrArg (PowerSeries.coeff (N * n)) hexp
 
