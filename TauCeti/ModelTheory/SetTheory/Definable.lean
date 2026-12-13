@@ -7,7 +7,6 @@ module
 
 public import TauCeti.ModelTheory.Definability.Basic
 public import TauCeti.ModelTheory.SetTheory.Pair
-public import TauCeti.SetTheory.ZFC.Basic
 
 /-!
 # Closure of a transitive model of ZF under definable operations

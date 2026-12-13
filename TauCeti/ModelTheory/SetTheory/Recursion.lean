@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.SetTheory.Definable
+public import TauCeti.SetTheory.ZFC.Basic
 
 /-!
 # `∈`-recursion in a transitive model of ZF
