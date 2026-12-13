@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Basic
-public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.Algebra.Homology.DieudonneComplex.Strict.Basic
 
 /-!
@@ -37,8 +36,6 @@ complex (Bhatt–Lurie–Mathew, §§2.6–2.7):
 
 ## Main definitions
 
-* `TauCeti.DieudonneComplex.Saturated` and `TauCeti.DieudonneComplex.Strict`: the full
-  subcategories of saturated and of strict Dieudonné complexes.
 * `TauCeti.DieudonneComplex.IsSaturated.completionDesc`: the factorization
   `W(M) ⟶ N` of a morphism `f : M ⟶ N` to a strict Dieudonné complex.
 * `TauCeti.DieudonneComplex.IsSaturated.completionHomEquiv`: for `N` strict, precomposition with
@@ -55,12 +52,17 @@ complex (Bhatt–Lurie–Mathew, §§2.6–2.7):
   `TauCeti.DieudonneComplex.IsSaturated.completionV`.
 * `TauCeti.DieudonneComplex.IsSaturated.ker_completionEval_f`: the kernel of `π_r` in degree `n`
   is `Nʳ W(M)ⁿ`.
+* `TauCeti.DieudonneComplex.IsSaturated.exists_sub_toCompletion_mem`: every element of `W(M)ⁿ` is
+  congruent to an element of `ρ_M(Mⁿ)` modulo `Nʳ W(M)ⁿ`.
 * `TauCeti.DieudonneComplex.IsSaturated.isIso_verschiebungQuotientMap_toCompletion`:
   `W_r(ρ_M) : W_r(M) ⟶ W_r(W(M))` is an isomorphism.
 * `TauCeti.DieudonneComplex.IsSaturated.isStrict_completion`: `W(M)` is strict.
 * `TauCeti.DieudonneComplex.IsSaturated.toCompletion_comp_completionDesc` and
   `TauCeti.DieudonneComplex.IsSaturated.completion_hom_ext_of_isStrict`: the universal property
   of `ρ_M` among morphisms to strict Dieudonné complexes.
+* `TauCeti.DieudonneComplex.strictCompletionAdjunction_unit_app_hom` and
+  `TauCeti.DieudonneComplex.strictCompletionAdjunction_counit_app_hom`: the unit of the adjunction
+  is `ρ_M`, and its counit is the factorization of the identity through `ρ_N`.
 * `TauCeti.DieudonneComplex.IsSaturated.comp_toCompletion_eq_of_toCompletion_comp_eq`: for a
   saturated `N`, morphisms `W(M) ⟶ N` agreeing on `ρ_M(M)` agree after `ρ_N`.
 
@@ -291,8 +293,9 @@ lemma completionEval_f_apply_eq_iff {r : ℕ} {n : ℤ} {x y : hM.completion.X n
       x - y ∈ hM.isSaturated_completion.verschiebungFiltration r n := by
   rw [← sub_eq_zero, ← map_sub, completionEval_f_apply_eq_zero_iff]
 
-/-- Every `x ∈ W(M)ⁿ` is congruent to an element `ρ_M m` modulo `Nʳ W(M)ⁿ`. -/
-private lemma exists_sub_toCompletion_mem (r : ℕ) {n : ℤ} (x : hM.completion.X n) :
+/-- Every `x ∈ W(M)ⁿ` is congruent to an element `ρ_M m` modulo `Nʳ W(M)ⁿ`, that is,
+`W(M)ⁿ = ρ_M(Mⁿ) + ker π_r`. -/
+lemma exists_sub_toCompletion_mem (r : ℕ) {n : ℤ} (x : hM.completion.X n) :
     ∃ m : M.X n, x - (hM.toCompletion.hom.f n).hom m ∈
       hM.isSaturated_completion.verschiebungFiltration r n := by
   obtain ⟨m, hm⟩ :=
@@ -303,20 +306,22 @@ private lemma exists_sub_toCompletion_mem (r : ℕ) {n : ℤ} (x : hM.completion
 (Bhatt–Lurie–Mathew, Proposition 2.7.5). -/
 instance isIso_verschiebungQuotientMap_toCompletion (r : ℕ) :
     IsIso (hM.verschiebungQuotientMap hM.isSaturated_completion hM.toCompletion r) := by
-  refine @HomologicalComplex.Hom.isIso_of_components _ _ _ _ _ _ _ _ fun n ↦
-    (ConcreteCategory.isIso_iff_bijective _).2 ⟨?_, fun y ↦ ?_⟩
-  · rw [injective_iff_map_eq_zero]
-    intro y hy
-    obtain ⟨m, rfl⟩ := hM.toVerschiebungQuotient_f_surjective r n y
-    rw [verschiebungQuotientMap_f_apply, toVerschiebungQuotient_f_apply_eq_zero_iff,
-      ← completionEval_f_apply_eq_zero_iff, completionEval_f_toCompletion_f_apply] at hy
-    exact hy
-  · obtain ⟨x, rfl⟩ := hM.isSaturated_completion.toVerschiebungQuotient_f_surjective r n y
-    obtain ⟨m, hm⟩ := hM.exists_sub_toCompletion_mem r x
-    exact ⟨((hM.toVerschiebungQuotient r).f n).hom m, by
-      rw [verschiebungQuotientMap_f_apply, toVerschiebungQuotient_f_apply_eq_iff, ← neg_mem_iff,
-        neg_sub]
-      exact hm⟩
+  have (n : ℤ) : IsIso ((hM.verschiebungQuotientMap hM.isSaturated_completion
+      hM.toCompletion r).f n) := by
+    refine (ConcreteCategory.isIso_iff_bijective _).2 ⟨?_, fun y ↦ ?_⟩
+    · rw [injective_iff_map_eq_zero]
+      intro y hy
+      obtain ⟨m, rfl⟩ := hM.toVerschiebungQuotient_f_surjective r n y
+      rw [verschiebungQuotientMap_f_apply, toVerschiebungQuotient_f_apply_eq_zero_iff,
+        ← completionEval_f_apply_eq_zero_iff, completionEval_f_toCompletion_f_apply] at hy
+      exact hy
+    · obtain ⟨x, rfl⟩ := hM.isSaturated_completion.toVerschiebungQuotient_f_surjective r n y
+      obtain ⟨m, hm⟩ := hM.exists_sub_toCompletion_mem r x
+      exact ⟨((hM.toVerschiebungQuotient r).f n).hom m, by
+        rw [verschiebungQuotientMap_f_apply, toVerschiebungQuotient_f_apply_eq_iff, ← neg_mem_iff,
+          neg_sub]
+        exact hm⟩
+  exact HomologicalComplex.Hom.isIso_of_components _
 
 /-- The completion `W(M)` of a saturated Dieudonné complex is strict (Bhatt–Lurie–Mathew,
 Corollary 2.7.6). -/
@@ -420,18 +425,6 @@ section Adjunction
 
 variable (p)
 
-/-- The full subcategory of saturated Dieudonné complexes. -/
-abbrev Saturated : Type (u + 1) :=
-  ObjectProperty.FullSubcategory (IsSaturated (M := ·) : ObjectProperty (DieudonneComplex.{u} p))
-
-/-- The full subcategory of strict Dieudonné complexes. -/
-abbrev Strict : Type (u + 1) :=
-  ObjectProperty.FullSubcategory (IsStrict (M := ·) : ObjectProperty (DieudonneComplex.{u} p))
-
-/-- The inclusion of strict Dieudonné complexes into saturated ones. -/
-abbrev strictToSaturated : Strict.{u} p ⥤ Saturated.{u} p :=
-  ObjectProperty.ιOfLE fun _ h ↦ h.isSaturated
-
 /-- The strict completion functor `M ↦ W(M)` from saturated to strict Dieudonné complexes. -/
 @[expose, simps! obj_obj map_hom]
 noncomputable def strictCompletion : Saturated.{u} p ⥤ Strict.{u} p where
@@ -445,19 +438,19 @@ noncomputable def strictCompletion : Saturated.{u} p ⥤ Strict.{u} p where
     exact IsSaturated.completionMap_comp _ _ _ f.hom g.hom
 
 /-- The strict completion is left adjoint to the inclusion of strict Dieudonné complexes into
-saturated ones (Bhatt–Lurie–Mathew, Corollary 2.7.8): the hom-set bijection is precomposition
-with `ρ_M`. -/
+saturated ones (Bhatt–Lurie–Mathew, Corollary 2.7.8): the hom-set bijection is
+`TauCeti.DieudonneComplex.IsSaturated.completionHomEquiv`, precomposition with `ρ_M`. -/
 noncomputable def strictCompletionAdjunction : strictCompletion p ⊣ strictToSaturated p :=
   Adjunction.mkOfHomEquiv
     { homEquiv M N :=
-        { toFun g := ObjectProperty.homMk (M.property.toCompletion ≫ g.hom)
-          invFun f := ObjectProperty.homMk (M.property.completionDesc N.property f.hom)
+        { toFun g := ObjectProperty.homMk (M.property.completionHomEquiv N.property g.hom)
+          invFun f := ObjectProperty.homMk ((M.property.completionHomEquiv N.property).symm f.hom)
           left_inv g := by
             ext1
-            exact M.property.completionDesc_toCompletion_comp N.property g.hom
+            exact (M.property.completionHomEquiv N.property).symm_apply_apply g.hom
           right_inv f := by
             ext1
-            exact M.property.toCompletion_comp_completionDesc N.property f.hom }
+            exact (M.property.completionHomEquiv N.property).apply_symm_apply f.hom }
       homEquiv_naturality_left_symm {M M' N} f g := by
         ext1
         -- Both sides are `f ≫ g` after precomposition with `ρ_M`.
@@ -466,17 +459,36 @@ noncomputable def strictCompletionAdjunction : strictCompletion p ⊣ strictToSa
           ((M.property.toCompletion_comp_completionMap_assoc M'.property f.hom _).trans
             (congrArg (f.hom ≫ ·)
               (M'.property.toCompletion_comp_completionDesc N.property g.hom))).symm
-      homEquiv_naturality_right f g := by
+      homEquiv_naturality_right {M _ N'} f g := by
         ext1
-        exact (Category.assoc _ _ _).symm }
+        -- The goal is `ρ_M ≫ (f ≫ g) = (ρ_M ≫ f) ≫ g`, by `completionHomEquiv_apply`. The
+        -- object `((strictCompletion p).obj M).obj` is `W(M)` only after unfolding the exposed
+        -- `strictCompletion`, so `rw` cannot use these lemmas and the step is closed by `exact`.
+        exact (M.property.completionHomEquiv_apply N'.property _).trans
+          (Category.assoc _ _ _).symm }
 
 variable {p}
 
 /-- The unit of the strict completion adjunction at `M` is `ρ_M : M ⟶ W(M)`. -/
 @[simp]
 lemma strictCompletionAdjunction_unit_app_hom (M : Saturated.{u} p) :
-    ((strictCompletionAdjunction p).unit.app M).hom = M.property.toCompletion :=
-  Category.comp_id _
+    ((strictCompletionAdjunction p).unit.app M).hom = M.property.toCompletion := by
+  simp only [strictCompletionAdjunction, Adjunction.mkOfHomEquiv_unit_app, Equiv.coe_fn_mk,
+    ObjectProperty.homMk_hom, ObjectProperty.FullSubcategory.id_hom]
+  -- The unit is `ρ_M ≫ 𝟙 W(M)`; the identity is on `((strictCompletion p).obj M).obj`, which is
+  -- `W(M)` by the exposed definition of `strictCompletion`.
+  exact (M.property.completionHomEquiv_apply _ _).trans (Category.comp_id _)
+
+/-- The counit of the strict completion adjunction at a strict `N` is the factorization
+`W(N) ⟶ N` of the identity through `ρ_N`, that is, `ρ_N⁻¹`. -/
+@[simp]
+lemma strictCompletionAdjunction_counit_app_hom (N : Strict.{u} p) :
+    ((strictCompletionAdjunction p).counit.app N).hom =
+      N.property.isSaturated.completionDesc N.property (𝟙 _) := by
+  simp only [strictCompletionAdjunction, Adjunction.mkOfHomEquiv_counit_app,
+    Equiv.symm_mk, Equiv.coe_fn_mk, ObjectProperty.FullSubcategory.id_hom,
+    IsSaturated.completionHomEquiv_symm_apply]
+  exact ObjectProperty.homMk_hom _
 
 end Adjunction
 

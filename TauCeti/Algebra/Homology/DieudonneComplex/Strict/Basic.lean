@@ -32,6 +32,8 @@ it is strict iff `A` is moreover `p`-adically complete.
 ## Main definitions
 
 * `TauCeti.DieudonneComplex.IsStrict`: strictness of a Dieudonné complex.
+* `TauCeti.DieudonneComplex.Strict`: the full subcategory of strict Dieudonné complexes, and
+  `TauCeti.DieudonneComplex.strictToSaturated`: its inclusion into saturated ones.
 
 ## Main results
 
@@ -152,6 +154,18 @@ lemma IsStrict.of_iso (hM : M.IsStrict) (e : M ≅ N) : N.IsStrict := by
     rw [IsSaturated.toCompletion_comp_completionMap, Iso.inv_hom_id_assoc]
   rw [hN.isStrict_iff, h]
   infer_instance
+
+variable (p)
+
+/-- The full subcategory of strict Dieudonné complexes. -/
+abbrev Strict : Type (u + 1) :=
+  ObjectProperty.FullSubcategory (IsStrict (M := ·) : ObjectProperty (DieudonneComplex.{u} p))
+
+/-- The inclusion of strict Dieudonné complexes into saturated ones. -/
+abbrev strictToSaturated : Strict.{u} p ⥤ Saturated.{u} p :=
+  ObjectProperty.ιOfLE fun _ h ↦ h.isSaturated
+
+variable {p}
 
 section DegreeZero
 
