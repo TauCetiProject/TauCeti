@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # UMD bounds under isomorphisms
@@ -33,6 +32,56 @@ noncomputable section
 open MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 
+namespace TauCeti.UMD
+
+variable {𝕜 E G : Type*} [NormedField 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- A linear map with two-sided norm bounds pulls back a cube bound with the
+product of the two comparison constants. Continuity need not be assumed separately. -/
+theorem CubeBound.of_norm_bounds {p : ℝ≥0∞} {A B C : ℝ≥0}
+    (h : CubeBound 𝕜 G p C) (T : E →ₗ[𝕜] G)
+    (hlo : ∀ x, ‖x‖ ≤ A * ‖T x‖) (hhi : ∀ x, ‖T x‖ ≤ B * ‖x‖) :
+    CubeBound 𝕜 E p (A * C * B) := by
+  rw [cubeBound_iff]
+  intro n v c hc
+  have hm (a : (k : ℕ) → (Fin k → Bool) → E) :
+      (fun e ↦ T (paleyWalshCube 0 a n e)) =
+        paleyWalshCube 0 (fun k e ↦ T (a k e)) n := by
+    ext e
+    simp only [map_paleyWalshCube, map_zero]
+  have htest := cubeBound_iff.mp h n (fun k e ↦ T (v k e)) c hc
+  simp_rw [← T.map_smul] at htest
+  calc
+    _ ≤ (A : ℝ≥0∞) * eLpNorm (fun e ↦ T
+        (paleyWalshCube 0 (fun k a ↦ c k • v k a) n e)) p (uniformOn Set.univ) := by
+      exact
+        eLpNorm_le_mul_eLpNorm_of_ae_le_mul'
+          (f := paleyWalshCube 0 (fun k a ↦ c k • v k a) n)
+          (g := fun e ↦ T (paleyWalshCube 0 (fun k a ↦ c k • v k a) n e))
+          (c := A) (.of_discrete)
+          (.of_forall fun e ↦ by
+            simp only [eNorm_eq_nnNorm]
+            exact_mod_cast hlo (paleyWalshCube 0 (fun k a ↦ c k • v k a) n e)) p
+    _ ≤ (A : ℝ≥0∞) * (C * eLpNorm (fun e ↦ T (paleyWalshCube 0 v n e))
+        p (uniformOn Set.univ)) := by
+      rw [hm, hm]
+      gcongr
+    _ ≤ (A : ℝ≥0∞) * (C * (B * eLpNorm (paleyWalshCube 0 v n)
+        p (uniformOn Set.univ))) := by
+      gcongr
+      exact
+        eLpNorm_le_mul_eLpNorm_of_ae_le_mul'
+          (f := fun e ↦ T (paleyWalshCube 0 v n e)) (g := paleyWalshCube 0 v n)
+          (c := B) (.of_discrete)
+          (.of_forall fun e ↦ by
+            simp only [eNorm_eq_nnNorm]
+            exact_mod_cast hhi (paleyWalshCube 0 v n e)) p
+    _ = _ := by simp [mul_assoc]
+
+end TauCeti.UMD
+
 namespace ContinuousLinearEquiv
 
 open TauCeti TauCeti.UMD
@@ -45,32 +94,10 @@ variable {𝕜 E G : Type*} [NontriviallyNormedField 𝕜]
 the product of the norms of the equivalence and its inverse. -/
 theorem cubeBound (T : E ≃L[𝕜] G) {p : ℝ≥0∞} {C : ℝ≥0} (h : CubeBound 𝕜 E p C) :
     CubeBound 𝕜 G p (‖T.toContinuousLinearMap‖₊ * C * ‖T.symm.toContinuousLinearMap‖₊) := by
-  apply cubeBound_iff.mpr
-  intro n v c hc
-  have hmap (a : (k : ℕ) → (Fin k → Bool) → G) :
-      (fun e ↦ T (paleyWalshCube 0 (fun k b ↦ T.symm (a k b)) n e)) =
-        paleyWalshCube 0 a n := by
-    funext e
-    simp only [map_paleyWalshCube, map_zero, apply_symm_apply]
-  have htest := cubeBound_iff.mp h n (fun k b ↦ T.symm (v k b)) c hc
-  simp_rw [← T.symm.map_smul] at htest
-  calc
-    _ = eLpNorm (fun e ↦ T (paleyWalshCube 0
-        (fun k b ↦ T.symm (c k • v k b)) n e)) p (uniformOn Set.univ) := by rw [hmap]
-    _ ≤ ‖T.toContinuousLinearMap‖ₑ * eLpNorm (paleyWalshCube 0
-        (fun k b ↦ T.symm (c k • v k b)) n) p (uniformOn Set.univ) :=
-      T.toContinuousLinearMap.eLpNorm_comp_le
-    _ ≤ ‖T.toContinuousLinearMap‖ₑ *
-        (C * eLpNorm (paleyWalshCube 0 (fun k b ↦ T.symm (v k b)) n)
-          p (uniformOn Set.univ)) := by gcongr
-    _ ≤ ‖T.toContinuousLinearMap‖ₑ *
-        (C * (‖T.symm.toContinuousLinearMap‖ₑ *
-          eLpNorm (paleyWalshCube 0 v n) p (uniformOn Set.univ))) := by
-      gcongr
-      simpa only [map_paleyWalshCube, T.symm.toContinuousLinearMap.map_zero, coe_apply] using
-        (T.symm.toContinuousLinearMap.eLpNorm_comp_le
-          (u := paleyWalshCube 0 v n) (p := p) (μ := uniformOn Set.univ))
-    _ = _ := by simp [eNorm_eq_nnNorm, mul_assoc]
+  exact h.of_norm_bounds T.symm.toLinearEquiv.toLinearMap
+    (fun x ↦ by simpa using
+      T.toContinuousLinearMap.le_opNorm (T.symm x))
+    (fun x ↦ T.symm.toContinuousLinearMap.le_opNorm x)
 
 /-- The optimal cube constant increases by at most the distortion of a continuous linear
 equivalence. The estimate includes infinite constants and zero-seminorm spaces. -/

@@ -366,4 +366,23 @@ theorem norm_restrictOfZeroOnComplRange (he : IsInducing e) (g : C₀(Y, E))
 
 end Normed
 
+section NormedSpace
+
+variable (𝕜 : Type*) {X Y E : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+  [R1Space Y] [Semiring 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
+  [ContinuousConstSMul 𝕜 E] {e : X → Y}
+
+/-- Extension by zero along an open embedding as a linear isometry. -/
+noncomputable def extendZeroₗᵢ (he : IsOpenEmbedding e) : C₀(X, E) →ₗᵢ[𝕜] C₀(Y, E) where
+  toFun := extendZero he
+  map_add' := extendZero_add he
+  map_smul' := extendZero_smul he
+  norm_map' := norm_extendZero he
+
+/-- The linear isometry for extension by zero agrees with `extendZero`. -/
+@[simp] theorem extendZeroₗᵢ_apply (he : IsOpenEmbedding e) (f : C₀(X, E)) :
+    extendZeroₗᵢ 𝕜 he f = extendZero he f := (rfl)
+
+end NormedSpace
+
 end ZeroAtInftyContinuousMap

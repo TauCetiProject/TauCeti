@@ -39,18 +39,29 @@ open scoped ENNReal NNReal Real
 
 namespace TauCeti.UMD
 
-variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedSpace ℝ E] {p : ℝ≥0∞} {C : ℝ≥0}
 
-/-- A complex-phase cube bound restricts to a real-sign cube bound with the same constant,
-at every exponent, for any compatible real action. -/
-theorem CubeBound.real [IsScalarTower ℝ ℂ E] (h : CubeBound ℂ E p C) :
+/-- A phase cube bound over a real or complex scalar field restricts to a real-sign cube
+bound with the same constant, at every exponent, for any compatible real action. -/
+theorem CubeBound.real [IsScalarTower ℝ 𝕜 E] (h : CubeBound 𝕜 E p C) :
     CubeBound ℝ E p C := by
   rw [cubeBound_iff] at h ⊢
   intro n v c hc
-  simpa only [RCLike.real_smul_eq_coe_smul (K := ℂ) (E := E),
-    RCLike.ofReal_eq_complex_ofReal] using
-    h n v (fun k ↦ (c k : ℂ)) (fun k ↦ by simpa using hc k)
+  simpa only [RCLike.real_smul_eq_coe_smul (K := 𝕜) (E := E)] using
+    h n v (fun k ↦ (RCLike.ofReal (c k) : 𝕜)) (fun k ↦ by simpa using hc k)
+
+/-- Restricting real or complex scalars to real scalars cannot increase the optimal cube
+constant. -/
+theorem beta_real_le [IsScalarTower ℝ 𝕜 E] : beta ℝ E p ≤ beta 𝕜 E p :=
+  le_beta_iff.mpr fun _ h ↦ h.real.beta_le
+
+end TauCeti.UMD
+
+namespace TauCeti.UMD
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+  [NormedSpace ℝ E] {p : ℝ≥0∞} {C : ℝ≥0}
 
 /-- A real-sign cube bound gives a complex-phase cube bound at cost `π / 2`, for
 `1 ≤ p ≤ ∞`. No completeness or nonzero-fibre hypothesis is needed. -/
@@ -81,10 +92,6 @@ theorem CubeBound.complex (h : CubeBound ℝ E p C) (hp : 1 ≤ p) :
   simp only [hnorm] at htest
   simpa [ENNReal.coe_nnreal_eq (NNReal.pi / 2)] using htest
 
-/-- Restricting a complex space to real scalars cannot increase its optimal cube constant. -/
-theorem beta_real_le_complex [IsScalarTower ℝ ℂ E] : beta ℝ E p ≤ beta ℂ E p :=
-  le_beta_iff.mpr fun _ h ↦ h.real.beta_le
-
 /-- The optimal complex-phase cube constant is at most `π / 2` times the real-sign
 constant, for `1 ≤ p ≤ ∞`. This also holds when the real constant is infinite. -/
 theorem beta_complex_le_pi_div_two_mul_real (hp : 1 ≤ p) :
@@ -102,7 +109,7 @@ on its underlying real space, for `1 ≤ p ≤ ∞`. -/
     beta ℂ E p ≠ ∞ ↔ beta ℝ E p ≠ ∞ := by
   constructor
   · intro h
-    exact ne_top_of_le_ne_top h beta_real_le_complex
+    exact ne_top_of_le_ne_top h beta_real_le
   · intro h
     exact ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top h)
       (beta_complex_le_pi_div_two_mul_real hp)
