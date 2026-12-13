@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Defs
-public import TauCeti.Combinatorics.Network.WeightedDistance
+public import TauCeti.Combinatorics.Network.WeightedDistance.Basic
 
 import Mathlib.Algebra.Order.Group.Unbundled.Basic
 import Mathlib.Data.Set.Finite.Lemmas

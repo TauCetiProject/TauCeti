@@ -34,6 +34,8 @@ orthogonal below `l` and lets only the second vector `ω'` vary within the class
 ## Main results
 
 * `TauCeti.IsShortFrom.isStableBelow`: a short vector orthogonal below `l` is stable in `Y^(l)`.
+* `TauCeti.IsShortFrom.mul_left`: `σ ω` is short from `σ g` and `σ g'` if `ω` is short from `g`
+  and `g'`.
 * `TauCeti.IsStableBelow.mono`, `TauCeti.stableProducts_mono`: monotonicity in the close pairs;
   `TauCeti.zero_mem_stableProducts`: `0 ∈ 𝔡_a(x, y)` when `(0, 0)` is a close pair.
 * `TauCeti.IsStableBelow.inv_mulVec`, `TauCeti.stableProducts_mul_left`: an isometry `h` of the
@@ -99,6 +101,17 @@ theorem mem_stableProducts_iff {a : ℕ} {x y : GL ι A} {c : A} :
 theorem IsShortFrom.isStableBelow {l : ℕ} {g g' : GL ι A} {ω : ι → A} (h : IsShortFrom C g g' ω)
     (hω : ∀ b < l, star (e b) ⬝ᵥ J *ᵥ ω = 0) : IsStableBelow J e C l g g' ω :=
   ⟨hω, ω, by simp, h⟩
+
+omit [StarRing A] in
+/-- If `ω` is short from `g` and `g'`, then `σ ω` is short from `σ g` and `σ g'`. -/
+theorem IsShortFrom.mul_left {g g' : GL ι A} {ω : ι → A} (h : IsShortFrom C g g' ω)
+    (σ : GL ι A) : IsShortFrom C (σ * g) (σ * g') ((σ : Matrix ι ι A) *ᵥ ω) := by
+  -- `(σ k)⁻¹ σ ω = k⁻¹ ω`
+  have key (k : GL ι A) : (((σ * k)⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ ((σ : Matrix ι ι A) *ᵥ ω) =
+      ((k⁻¹ : GL ι A) : Matrix ι ι A) *ᵥ ω := by
+    rw [_root_.mul_inv_rev, Units.val_mul, ← mulVec_mulVec, GeneralLinearGroup.inv_mulVec_mulVec]
+  rw [isShortFrom_iff, key, key]
+  exact isShortFrom_iff.1 h
 
 /-- Stability is monotone in the set of close pairs. -/
 theorem IsStableBelow.mono {C' : Set ((ι → A) × (ι → A))} (hC : C ⊆ C') {l : ℕ}

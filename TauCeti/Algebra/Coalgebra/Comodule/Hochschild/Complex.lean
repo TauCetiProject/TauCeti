@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
-public import TauCeti.Algebra.Coalgebra.Comodule.Fixed
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Basic
 public import TauCeti.AlgebraicTopology.SimplexCategory.GeneratorsRelations
 import Mathlib.Tactic.Module

@@ -102,7 +102,7 @@ noncomputable def IsDistinguished.polynomialQuotientEquiv
       (PowerSeries.IsRestricted.subring (R := R) c ⧸
         Ideal.span {polynomialToRestricted c p}) := by
   have hmap : Ideal.span {p} ≤
-      (Ideal.span {polynomialToRestricted c p}).comap (polynomialToRestricted c) :=
+      (Ideal.span {polynomialToRestricted c p}).comap (polynomialToRestricted (R := R) c) :=
     Ideal.span_le.mpr fun a ha ↦ by
       simp only [Set.mem_singleton_iff] at ha
       subst a
@@ -239,9 +239,12 @@ theorem IsDistinguished.map_comap_polynomialToRestricted
     (hf : IsDistinguished c s (f : PowerSeries R)) (hc : 0 < c)
     (hu : IsUnit ((f : PowerSeries R).coeff s))
     {I : Ideal (PowerSeries.IsRestricted.subring (R := R) c)} (hfI : f ∈ I) :
-    (I.comap (polynomialToRestricted c)).map (polynomialToRestricted c) = I := by
+    (I.comap (polynomialToRestricted (R := R) c)).map
+      (polynomialToRestricted (R := R) c : Polynomial R →+* _) = I := by
   refine le_antisymm Ideal.map_comap_le fun x hx ↦ ?_
-  set J := (I.comap (polynomialToRestricted c)).map (polynomialToRestricted c)
+  set J : Ideal (PowerSeries.IsRestricted.subring (R := R) c) :=
+    (I.comap (polynomialToRestricted (R := R) c)).map
+      (polynomialToRestricted (R := R) c : Polynomial R →+* _)
   -- `f` is a unit multiple of a monic polynomial `p`, which lies in `I`.
   obtain ⟨e, p, he, -, hmul⟩ := hf.exists_isUnit_isMonicOfDegree_mul_eq hu hc f.property
   have hfp : e * polynomialToRestricted c p = f := Subtype.ext (by simpa using hmul)
@@ -254,7 +257,7 @@ theorem IsDistinguished.map_comap_polynomialToRestricted
   have hrI : r ∈ I := eq_sub_of_add_eq' hqr ▸ I.sub_mem hx (I.mul_mem_left q hfI)
   rw [← hqr, ← polynomialToRestricted_trunc_eq_of_coeff_eq_zero r hr]
   refine J.add_mem (J.mul_mem_left q hfJ) (Ideal.mem_map_of_mem _ (Ideal.mem_comap.mpr ?_))
-  rwa [polynomialToRestricted_trunc_eq_of_coeff_eq_zero r hr]
+  rwa [RingHom.coe_coe, polynomialToRestricted_trunc_eq_of_coeff_eq_zero r hr]
 
 end Complete
 

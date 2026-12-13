@@ -113,6 +113,23 @@ lemma higherDirectImagePresheafToSheaf_app (n : ℕ) (M : X.Modules) :
           ((f.higherDirectImagePresheafSheafificationIso n).hom.app M) :=
   (rfl)
 
+/-- After forgetting the module structure, the map from the cohomology presheaf to the
+higher direct image becomes an isomorphism under sheafification. -/
+theorem higherDirectImagePresheafToSheaf_mem_W (q : ℕ) (M : X.Modules) :
+    (Opens.grothendieckTopology Y).W
+      ((PresheafOfModules.toPresheaf Y.ringCatSheaf.obj).map
+        ((f.higherDirectImagePresheafToSheaf q).app M)) := by
+  rw [f.higherDirectImagePresheafToSheaf_app, Functor.map_comp,
+    PresheafOfModules.toPresheaf_map_sheafificationAdjunction_unit_app]
+  refine (Opens.grothendieckTopology Y).W.comp_mem _ _
+    ((Opens.grothendieckTopology Y).W_toSheafify _) ?_
+  let F := SheafOfModules.forget Y.ringCatSheaf ⋙
+    PresheafOfModules.restrictScalars (𝟙 Y.ringCatSheaf.obj)
+  let G := PresheafOfModules.toPresheaf Y.ringCatSheaf.obj
+  let a := presheafToSheaf (Opens.grothendieckTopology Y) AddCommGrpCat.{u}
+  let e := (F ⋙ G ⋙ a).mapIso ((f.higherDirectImagePresheafSheafificationIso q).app M)
+  exact ((Opens.grothendieckTopology Y).W_iff _).mpr (inferInstance : IsIso e.hom)
+
 /-- Maps out of `Rⁿ f_* M` are determined by their restrictions to the presheaf
 `V ↦ Hⁿ(f⁻¹ V, M)` along `higherDirectImagePresheafToSheaf`. -/
 lemma higherDirectImagePresheafToSheaf_hom_ext {n : ℕ} {M : X.Modules} {S : Y.Modules}
@@ -242,5 +259,16 @@ lemma higherDirectImagePresheafToPresheafIso_inv_app_cohomologyOnMap {M N : X.Mo
     ((f.higherDirectImagePresheafToPresheafIso M n).inv.app (.op V) x)
   simp only [Iso.inv_hom_id_app_apply] at h₁ ⊢
   exact h₁.symm
+
+/-- Sheafifying a cohomology class commutes with changing its coefficients. -/
+lemma higherDirectImage_map_app_presheafToSheaf {M N : X.Modules}
+    (a : M ⟶ N) (q : ℕ) (U : Y.Opens)
+    (x : ((f.higherDirectImagePresheaf q).obj M).obj (.op U)) :
+    ((f.higherDirectImage q).map a).app U
+      (((f.higherDirectImagePresheafToSheaf q).app M).app (.op U) x) =
+      ((f.higherDirectImagePresheafToSheaf q).app N).app (.op U)
+        (((f.higherDirectImagePresheaf q).map a).app (.op U) x) :=
+  (ConcreteCategory.congr_hom (congrArg (fun φ ↦ φ.app (.op U))
+    ((f.higherDirectImagePresheafToSheaf q).naturality a)) x).symm
 
 end AlgebraicGeometry.Scheme.Hom

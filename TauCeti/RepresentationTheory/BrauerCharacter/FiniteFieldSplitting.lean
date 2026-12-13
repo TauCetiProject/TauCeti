@@ -40,6 +40,8 @@ commutative, also `ψ (a • v) = a • ψ v`; since `ψ` is injective and `M �
 
 * `TauCeti.finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity`: every simple `k[G]`-module has
   a one-dimensional endomorphism ring.
+* `TauCeti.finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity_of_injective`: the same
+  conclusion for simple modules over a finite group `H` with an injective homomorphism into `G`.
 * `TauCeti.scalarSchur_of_finite_of_hasEnoughRootsOfUnity`: every simple finite-dimensional
   representation of `G` over `k` has a one-dimensional endomorphism space, in the form of the
   hypothesis of `TauCeti.finrank_end_eq_one_of_scalarSchur`.
@@ -115,6 +117,28 @@ theorem finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity (p : ℕ) [Fact p.
   rw [← IsGalois.card_aut_eq_finrank]
   exact Nat.card_eq_one_iff_unique.2
     ⟨⟨fun σ τ ↦ AlgEquiv.ext fun a ↦ (haut σ a).trans (haut τ a).symm⟩, ⟨1⟩⟩
+
+variable {H : Type*} [Group H] [Finite H]
+
+omit [Finite G] in
+/-- **Splitting passes to subgroups.** Let `k` be a finite field of
+characteristic `p` containing a primitive `m`-th root of unity, where the
+order of every `p`-regular element of the finite group `G` divides `m`. Then
+for every subgroup of `G`, in the form of a finite group `H` with an injective
+homomorphism `φ : H →* G`, every simple `k[H]`-module has a one-dimensional
+endomorphism ring. -/
+theorem finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity_of_injective
+    (p : ℕ) [Fact p.Prime] [CharP k p] [HasEnoughRootsOfUnity k m]
+    (hdvd : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m)
+    (φ : H →* G) (hφ : Function.Injective φ)
+    [AddCommGroup M] [Module k[H] M] [Module k M] [IsScalarTower k k[H] M]
+    [IsSimpleModule k[H] M] :
+    Module.finrank k (Module.End k[H] M) = 1 := by
+  -- The `p`-regular elements of `H` map to `p`-regular elements of `G` of the
+  -- same order, so the divisibility hypothesis descends along `φ`.
+  refine finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity (m := m) p fun h hh ↦ ?_
+  have e : orderOf (φ h) = orderOf h := orderOf_injective φ hφ h
+  exact e ▸ hdvd (φ h) (e ▸ hh)
 
 open CategoryTheory in
 /-- **Finite fields with enough roots of unity are splitting fields.** Let `k` be a finite field
