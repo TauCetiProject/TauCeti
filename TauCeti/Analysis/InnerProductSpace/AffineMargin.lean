@@ -151,15 +151,8 @@ difference of the convex hulls of the points labelled `1` and `-1`. -/
 private theorem convexHull_range_sub_eq (x : ι → E) (y : ι → ℝ) :
     convexHull ℝ (range fun k : {i // y i = 1} × {j // y j = -1} => x k.1 - x k.2) =
       convexHull ℝ (x '' {i | y i = 1}) - convexHull ℝ (x '' {i | y i = -1}) := by
-  have hrange : (range fun k : {i // y i = 1} × {j // y j = -1} => x k.1 - x k.2) =
-      x '' {i | y i = 1} - x '' {i | y i = -1} := by
-    ext z
-    constructor
-    · rintro ⟨⟨⟨i, hi⟩, ⟨j, hj⟩⟩, rfl⟩
-      exact Set.sub_mem_sub (mem_image_of_mem x hi) (mem_image_of_mem x hj)
-    · rintro ⟨_, ⟨i, hi, rfl⟩, _, ⟨j, hj, rfl⟩, rfl⟩
-      exact ⟨(⟨i, hi⟩, ⟨j, hj⟩), rfl⟩
-  rw [hrange, convexHull_sub]
+  rw [← convexHull_sub, ← image2_sub, image2_image_left, image2_image_right, image2_eq_range]
+  rfl
 
 /-- Twice the affine margin of `(w, b)` is at most the margin of `w` on the differences
 `x i - x j`, `i` labelled `1` and `j` labelled `-1`. -/
