@@ -956,12 +956,8 @@ theorem card_filter_forall_mem_part_le : #{x ∈ s | ∀ y ∈ P.part x, y ≤ x
 
 /-- A finite partition of a finite set in a linear order has as many parts as there are points
 that are the least point of their part. -/
-theorem card_filter_forall_mem_part_ge : #{x ∈ s | ∀ y ∈ P.part x, x ≤ y} = #P.parts := by
-  refine P.card_filter_eq_card_parts fun B hB => ?_
-  have hne := P.nonempty_of_mem_parts hB
-  refine ⟨B.min' hne, ⟨B.min'_mem hne, fun y hy => ?_⟩, fun x ⟨hxB, hx⟩ => ?_⟩
-  · exact B.min'_le y (P.part_eq_of_mem hB (B.min'_mem hne) ▸ hy)
-  · exact le_antisymm (hx _ (P.part_eq_of_mem hB hxB ▸ B.min'_mem hne)) (B.min'_le x hxB)
+theorem card_filter_forall_mem_part_ge : #{x ∈ s | ∀ y ∈ P.part x, x ≤ y} = #P.parts :=
+  @card_filter_forall_mem_part_le αᵒᵈ inferInstance s P
 
 end LinearOrder
 

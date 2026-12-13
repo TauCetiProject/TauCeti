@@ -15,10 +15,12 @@ import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Tactic.Ring
 
 /-!
-# Cell-size bounds for finite equipartitions
+# Finite equipartitions and partitions with prescribed cell sizes
 
-This file collects elementary upper and lower bounds on cell sizes and within-cell pair counts of a
-finite equipartition `P : Finpartition s` (`Finpartition.IsEquipartition`):
+## Bounds for a given equipartition
+
+Suppose `P : Finpartition s` is an equipartition, so the sizes of its cells differ by at most one.
+The following bounds use `Finpartition.IsEquipartition` to control cell sizes and pair counts.
 
 * `Finpartition.IsEquipartition.sum_card_mul_sub_one_le` and
   `Finpartition.IsEquipartition.cast_sum_card_mul_sub_one_le`: the total number of ordered distinct
@@ -33,10 +35,17 @@ finite equipartition `P : Finpartition s` (`Finpartition.IsEquipartition`):
 * `Finpartition.IsEquipartition.le_mul_card_part_of_sup_mul_le`: if `#s` is at least `k` times the
   supremum of `⌈a / g j⌉₊` over `j ≤ k`, then `a ≤ g t * #C` for every cell `C ∈ P.parts` and every
   `t ≤ k` with `0 < g t`.
-* `Finpartition.exists_card_parts_le_card_le`: every finite set has a partition into at most `k`
-  parts of size at most `#s / k + 1` (for `k ≠ 0`).
-* `Finpartition.exists_forall_card_eq_of_dvd`: a finite set can be partitioned into parts of
-  size `m` whenever `m` divides its cardinality.
+
+## Constructing a partition
+
+Starting with a finite set `s`, one can bound both the number and size of the parts or prescribe
+their common size.
+
+* For `k ≠ 0`, `Finpartition.exists_card_parts_le_card_le` gives at most `k` parts, each of size
+  at most `#s / k + 1`. The construction uses `Finpartition.exists_equipartition_card_eq` when
+  `k ≤ #s` and the partition into singletons otherwise.
+* When `m` divides `#s`, `Finpartition.exists_forall_card_eq_of_dvd` gives parts of size exactly
+  `m`. The construction uses `Finpartition.equitabilise` with zero parts of size `m + 1`.
 -/
 
 public section
