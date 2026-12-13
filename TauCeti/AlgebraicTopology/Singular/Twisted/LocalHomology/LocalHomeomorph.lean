@@ -274,6 +274,16 @@ def twistedLocalHomologyIsoOfIsLocalHomeomorph (hπ : IsLocalHomeomorph π) (x :
   have he : x ∈ e.source ∧ ⇑π = e := Classical.choose_spec (hπ x)
   isoOfOpen L e.open_source (isOpenEmbedding_incl_comp he.2) he.1 k
 
+/-- The isomorphism of `π` at `x` is `isoOfOpen` on the source of the chart of `π` at `x` chosen in
+its definition. -/
+private lemma twistedLocalHomologyIsoOfIsLocalHomeomorph_eq_isoOfOpen (hπ : IsLocalHomeomorph π)
+    (x : M) (k : ℕ) :
+    L.twistedLocalHomologyIsoOfIsLocalHomeomorph hπ x k =
+      isoOfOpen L (Classical.choose (hπ x)).open_source
+        (isOpenEmbedding_incl_comp (Classical.choose_spec (hπ x)).2)
+        (Classical.choose_spec (hπ x)).1 k :=
+  rfl
+
 /-- **The local homology isomorphism of a local homeomorphism, along an open embedding.** For an
 open embedding `j : W ⟶ M` such that `j ≫ π` is an open embedding, the excision isomorphism of `j`
 at `w` followed by the isomorphism of `π` at `j w` is the excision isomorphism of `j ≫ π` at `w`,
@@ -288,9 +298,9 @@ theorem
       (TopPair.ofSubset ({w}ᶜ : Set W)).twistedHomologyCoefficientMap
           (eqToHom (pullback_obj_comp j.hom π.hom L).symm) k ≫
         (L.twistedLocalHomologyIsoOfIsOpenEmbedding hπj w k).hom := by
-  rw [twistedLocalHomologyIsoOfIsOpenEmbedding_hom, twistedLocalHomologyIsoOfIsOpenEmbedding_hom]
-  exact twistedLocalHomologyMap_comp_isoOfOpen_hom L (Classical.choose (hπ (j w))).open_source _ hj
-    hπj _ k
+  rw [twistedLocalHomologyIsoOfIsOpenEmbedding_hom, twistedLocalHomologyIsoOfIsOpenEmbedding_hom,
+    twistedLocalHomologyIsoOfIsLocalHomeomorph_eq_isoOfOpen,
+    twistedLocalHomologyMap_comp_isoOfOpen_hom L _ _ hj hπj, mapOfEq]
 
 /-- The forward map of the isomorphism of `π` at `y = j w`, after a map with identified coefficients
 induced by an open embedding `j` with `j ≫ π` an open embedding. -/
@@ -303,9 +313,9 @@ private lemma mapOfEq_comp_twistedLocalHomologyIsoOfIsLocalHomeomorph_hom {W : T
     mapOfEq j e h k ≫ (L.twistedLocalHomologyIsoOfIsLocalHomeomorph hπ y k).hom =
       mapOfEq (j ≫ π) (e.trans (pullback_obj_comp j.hom π.hom L).symm) h' k := by
   subst hy
-  exact (Category.assoc _ _ _).trans ((_ ≫= twistedLocalHomologyMap_comp_isoOfOpen_hom L
-    (Classical.choose (hπ (j w))).open_source _ hj hπj _ k).trans
-      (twistedHomologyCoefficientMap_eqToHom_comp_mapOfEq _ _ _ _ k))
+  rw [mapOfEq, Category.assoc, twistedLocalHomologyIsoOfIsLocalHomeomorph_eq_isoOfOpen,
+    twistedLocalHomologyMap_comp_isoOfOpen_hom L _ _ hj hπj,
+    twistedHomologyCoefficientMap_eqToHom_comp_mapOfEq]
 
 /-- **The local homology isomorphism of a local homeomorphism on a chosen neighbourhood.** On an
 open set `S ∋ x` on which `π` is an open embedding, the isomorphism of `π` is the inverse of

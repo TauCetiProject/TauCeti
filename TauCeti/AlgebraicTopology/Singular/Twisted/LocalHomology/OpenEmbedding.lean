@@ -77,6 +77,26 @@ private abbrev complPairMap (j : M ⟶ N) {S : Set M} {T : Set N} (h : j ⁻¹' 
   have hj : MapsTo j Sᶜ Tᶜ := fun _ hx hxT ↦ hx (h hxT)
   TopPair.ofHom j (TopCat.ofHom ⟨hj.restrict, j.hom.continuous.restrict hj⟩)
 
+/-- The coefficient map that `TopPair.twistedHomologyMap_comp_of_comp_eq` produces for a composite
+of the maps of pairs `complPairMap` is the `eqToHom` of any identification of the iterated pullback
+with the pullback along the composite. -/
+private lemma fstPullbackCompIso_inv_comp_eqToHom {j : M ⟶ N} {j' : N ⟶ P} {j'' : M ⟶ P}
+    {S : Set M} {T : Set N} {W : Set P} (h : j ⁻¹' T ⊆ S) (h' : j' ⁻¹' W ⊆ T)
+    (h'' : j'' ⁻¹' W ⊆ S) (hw : complPairMap j h ≫ complPairMap j' h' = complPairMap j'' h'')
+    (K : LocalCoefficientSystem.{u, v, max v w} R P)
+    (e : (pullback j.hom).obj ((pullback j'.hom).obj K) = (pullback j''.hom).obj K) :
+    (TopPair.fstPullbackCompIso (complPairMap j h) (complPairMap j' h') K).inv ≫
+        eqToHom (congrArg (fun φ : TopPair.ofSubset Sᶜ ⟶ TopPair.ofSubset Wᶜ ↦
+          (pullback (TopPair.Hom.fst φ).hom).obj K) hw) =
+      eqToHom e := by
+  ext x : 2
+  -- The ambient space of the pair is `M` only up to unfolding, so the components are identified by
+  -- unification rather than by rewriting.
+  refine (NatTrans.comp_app _ _ x).trans ?_
+  refine ((TopPair.fstPullbackCompIso_inv_app (complPairMap j h) (complPairMap j' h') K x =≫
+    _).trans (Category.id_comp _)).trans ?_
+  exact (eqToHom_app _ x).trans (eqToHom_app e x).symm
+
 variable (L : LocalCoefficientSystem.{u, v, max v w} R N)
 
 /-- **The map of local homology with local coefficients** induced by a continuous map
@@ -127,11 +147,7 @@ theorem twistedLocalHomologyMap_comp (K : LocalCoefficientSystem.{u, v, max v w}
   rw [twistedLocalHomologyMap, twistedLocalHomologyMap, twistedLocalHomologyMap]
   refine (TopPair.twistedHomologyMap_comp_of_comp_eq _ _ K hw k).trans ?_
   congr 2
-  ext x : 2
-  -- Both coefficient maps are identities of the same fibre of `K`, written as `eqToHom`s between
-  -- fibres that agree only up to unfolding the pullbacks.
-  erw [TopPair.fstPullbackCompIso_inv_app, eqToHom_app]
-  rfl
+  exact fstPullbackCompIso_inv_comp_eqToHom _ _ _ hw K _
 
 /-- **Naturality of the maps of twisted local homology in the coefficients.** A morphism
 `η : L ⟶ L'` of local systems on `N` commutes with the maps induced by `j`, acting on the source
@@ -173,19 +189,14 @@ theorem twistedHomologyComplRestriction_comp_twistedLocalHomologyMap (j : M ⟶ 
   rw [twistedHomologyComplRestriction_def, twistedLocalHomologyMap, twistedLocalHomologyMap]
   refine (Category.assoc _ _ _).trans
     ((_ ≫= TopPair.twistedHomologyMap_comp_of_comp_eq _ _ L hw k).trans ?_)
-  -- What is left is a composite of coefficient maps, which is the identity of `j*L`.
+  rw [fstPullbackCompIso_inv_comp_eqToHom _ _ _ hw L (pullback_obj_id M _),
+    pullbackIdIso_inv_app_eq_eqToHom]
+  -- What is left is a composite of two `eqToHom` coefficient maps, which is the identity.
   refine (TopPair.twistedHomologyCoefficientMap_comp_assoc _ _ _ _ _ _).symm.trans
     ((?_ =≫ _).trans (Category.id_comp _))
-  refine (congrArg (fun φ ↦ (TopPair.ofSubset S'ᶜ).twistedHomologyCoefficientMap φ k) ?_).trans
-    (TopPair.twistedHomologyCoefficientMap_id _ _ k)
-  ext x : 2
-  -- The ambient space of `TopPair.ofSubset S'ᶜ` is `M` only up to unfolding, so the components are
-  -- identified by unification rather than by rewriting.
-  refine (NatTrans.comp_app _ _ x).trans ((pullbackIdIso_inv_app_app M _ x =≫ _).trans
-    ((Category.id_comp _).trans ((NatTrans.comp_app _ _ x).trans
-      (((TopPair.fstPullbackCompIso_inv_app (complPairMap (𝟙 M) hS) (complPairMap j h) L x =≫
-        _).trans (Category.id_comp _)).trans ?_))))
-  exact (eqToHom_app _ x).trans (eqToHom_refl _ _)
+  exact (congrArg (fun φ ↦ (TopPair.ofSubset S'ᶜ).twistedHomologyCoefficientMap φ k)
+    ((eqToHom_trans _ _).trans (eqToHom_refl _ _))).trans
+      (TopPair.twistedHomologyCoefficientMap_id _ _ k)
 
 end Map
 
