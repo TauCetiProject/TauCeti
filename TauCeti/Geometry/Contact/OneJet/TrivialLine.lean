@@ -251,7 +251,8 @@ private theorem mpullback_trivialLineFlatDiffeomorph_apply
     have hc := mfderiv_comp_apply j mdifferentiableAt_snd hΦ v
     rw [mfderiv_snd] at hc
     refine hc.symm.trans ?_
-    rw [Function.comp_def, hval, ← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_snd_fst_trivial_apply]
+    rw [Function.comp_def, hval, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      mvfderiv_snd_fst_trivial_apply, NormedSpace.fromTangentSpace_symm_apply]
   rw [SmoothForm.mpullback_apply_one, SmoothForm.contactization_apply,
     CotangentBundle.liouvilleForm_apply, cartanForm_trivial_apply]
   simp only [Manifold.tangentSpaceProdEquiv_apply, Matrix.cons_val_fin_one,
