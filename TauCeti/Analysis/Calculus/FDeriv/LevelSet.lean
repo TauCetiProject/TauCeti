@@ -8,8 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Order.IntermediateValue
-import TauCeti.Analysis.Calculus.FDeriv.Basic
-import TauCeti.Analysis.Calculus.LocalExtr.Touching
+import TauCeti.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Topology.Order.LocalExtr
 
 /-!
@@ -41,9 +40,9 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [Conti
 closed and the derivative is nonzero everywhere on the level `{x | u x = t}`. -/
 theorem IsClosed.closure_setOfPred_lt_eq_of_fderiv_ne_zero (hclosed : IsClosed {x | t ≤ u x})
     (hreg : ∀ x, u x = t → fderiv ℝ u x ≠ 0) :
-    closure {x | t < u x} = {x | t ≤ u x} := by
-  refine closure_setOfPred_lt_eq_iff.2 ⟨hclosed, fun x hx hmax ↦ hreg x hx ?_⟩
-  exact hmax.hasFDerivAt_eq_zero' (differentiableAt_of_fderiv_ne_zero (hreg x hx)).hasFDerivAt
+    closure {x | t < u x} = {x | t ≤ u x} :=
+  closure_setOfPred_lt_eq_iff.2 ⟨hclosed, fun x hx hmax ↦
+    hreg x hx (IsLocalExtr.fderiv_eq_zero' (.inr hmax))⟩
 
 /-- The frontier of a strict superlevel set is its level set if `{x | t < u x}` is open,
 `{x | t ≤ u x}` is closed, and the derivative is nonzero everywhere on the level

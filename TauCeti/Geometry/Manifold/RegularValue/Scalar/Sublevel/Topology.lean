@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Topology.Order.LocalExtr
 
 /-!
 # The topology of sublevels at a regular value
@@ -82,14 +83,11 @@ strict sublevel `{f < c}` of a continuous function at a regular value `c` is the
 hence a critical point. -/
 theorem IsRegularValue.closure_setOfPred_lt (hreg : IsRegularValue I 𝓘(ℝ) f c)
     (hf : Continuous f) : closure {x | f x < c} = {x | f x ≤ c} := by
-  refine (closure_lt_subset_le hf continuous_const).antisymm fun x (hx : f x ≤ c) ↦ ?_
-  refine hx.lt_or_eq.elim (fun h ↦ subset_closure h) fun hxc ↦ ?_
-  by_contra hcl
-  rw [mem_closure_iff_frequently, not_frequently] at hcl
-  refine isRegularPoint_iff_notMem_criticalPoints.1 (hreg.isRegularPoint hxc)
-    (IsLocalMin.mem_criticalPoints ?_ BoundarylessManifold.isInteriorPoint)
-  filter_upwards [hcl] with y (hy : ¬ f y < c)
-  exact hxc.trans_le (not_lt.1 hy)
+  have hclosed : IsClosed {x | f x ≤ c} := isClosed_le hf continuous_const
+  refine (closure_setOfPred_lt_eq_iff (u := OrderDual.toDual ∘ f) (t := OrderDual.toDual c)).2
+    ⟨hclosed, fun x hxc hmin ↦ ?_⟩
+  exact isRegularPoint_iff_notMem_criticalPoints.1 (hreg.isRegularPoint hxc)
+    (IsLocalMin.mem_criticalPoints hmin BoundarylessManifold.isInteriorPoint)
 
 /-- **The frontier of a regular sublevel is the level.** On a boundaryless manifold, the frontier
 of the sublevel `{f ≤ c}` of a continuous function at a regular value `c` is the level
