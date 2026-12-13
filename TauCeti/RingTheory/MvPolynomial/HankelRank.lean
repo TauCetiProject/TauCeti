@@ -55,11 +55,8 @@ variable {ι : Type*}
 `(p, q) ↦ L (p * q)` on the polynomials of total degree at most `n`. -/
 def hankelForm (L : MvPolynomial ι ℝ →ₗ[ℝ] ℝ) (n : ℕ) :
     restrictTotalDegree ι ℝ n →ₗ[ℝ] Module.Dual ℝ (restrictTotalDegree ι ℝ n) :=
-  LinearMap.mk₂ ℝ (fun p q ↦ L ((p : MvPolynomial ι ℝ) * q))
-    (fun p p' q ↦ by simp [add_mul])
-    (fun c p q ↦ by simp)
-    (fun p q q' ↦ by simp [mul_add])
-    (fun c p q ↦ by simp)
+  ((LinearMap.mul ℝ (MvPolynomial ι ℝ)).compr₂ L).domRestrict₁₂
+    (restrictTotalDegree ι ℝ n) (restrictTotalDegree ι ℝ n)
 
 /-- The rank of a linear functional `L` in degree `n`: the `Module.finrank` of the range of its
 Hankel form. When that range is finite-dimensional (always so for finitely many variables `ι`),
@@ -124,7 +121,7 @@ theorem hankelRank_le_card_and_eq_iff (L : MvPolynomial ι ℝ →ₗ[ℝ] ℝ) 
     -- Nonzero weights keep the evaluations independent, so `T` is onto.
     have hT : LinearMap.range T = ⊤ := LinearMap.range_eq_top.2 <|
       (hli.units_smul fun x ↦ Units.mk0 (w x) (hw x x.property)).pi_surjective
-    rw [hankelRank_def, hH, LinearMap.range_comp, hT, Submodule.map_top,
+    rw [hankelRank_def, hH, LinearMap.range_comp_of_range_eq_top E hT,
       LinearMap.finrank_range_of_inj hinj]
     simp
 
