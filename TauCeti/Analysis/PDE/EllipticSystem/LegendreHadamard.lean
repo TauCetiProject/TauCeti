@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.ConditionNumber
 public import TauCeti.Analysis.PDE.Ellipticity.SymmetricPart
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The Legendre and Legendre–Hadamard conditions for elliptic systems
@@ -154,42 +155,17 @@ end Symbol
 
 section Legendre
 
-variable [CommSemiring R]
-
-/-- The rank-one matrix `ζ ⊗ η` has `|ζ ⊗ η|² = |ζ|² |η|²`. -/
-theorem dotProduct_rankOne_self [Fintype ι] [Fintype κ] (ζ : κ → R) (η : ι → R) :
-    (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (fun q : κ × ι => ζ q.1 * η q.2) =
-      (∑ i, ζ i ^ 2) * ∑ α, η α ^ 2 := by
-  simp only [dotProduct, Fintype.sum_prod_type, Finset.sum_mul_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
-
-/-- With at most one component, every matrix `ξ : κ × ι → R` has rank at most one. -/
-private theorem exists_eq_rankOne_of_subsingleton_left [Subsingleton κ] (ξ : κ × ι → R) :
-    ∃ (ζ : κ → R) (η : ι → R), ξ = fun q => ζ q.1 * η q.2 := by
-  rcases isEmpty_or_nonempty κ with hκ | hκ
-  · exact ⟨0, 0, funext fun q ↦ isEmptyElim q.1⟩
-  · obtain ⟨i₀⟩ := hκ
-    refine ⟨1, fun α => ξ (i₀, α), funext fun q ↦ ?_⟩
-    rw [Pi.one_apply, one_mul, ← Subsingleton.elim q.1 i₀]
-
-/-- In one variable, every matrix `ξ : κ × ι → R` has rank at most one. -/
-private theorem exists_eq_rankOne_of_subsingleton_right [Subsingleton ι] (ξ : κ × ι → R) :
-    ∃ (ζ : κ → R) (η : ι → R), ξ = fun q => ζ q.1 * η q.2 := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · exact ⟨0, 0, funext fun q ↦ isEmptyElim q.2⟩
-  · obtain ⟨α₀⟩ := hι
-    refine ⟨fun i => ξ (i, α₀), 1, funext fun q ↦ ?_⟩
-    rw [Pi.one_apply, mul_one, ← Subsingleton.elim q.2 α₀]
-
-variable [Fintype ι] [Fintype κ] [LE R]
+variable [Fintype ι] [Fintype κ] [CommSemiring R] [LE R]
 
 /-- The **Legendre condition** implies the **Legendre–Hadamard condition** with the same
-constant, since `|ζ ⊗ η| = |ζ| |η|`. -/
+constant, since `|ζ ⊗ η| = |ζ| |η|` (`Matrix.mul_dotProduct_mul`). -/
 theorem legendreHadamard_of_legendre {A : Matrix (κ × ι) (κ × ι) R} {lam : R}
     (hA : ∀ ξ : κ × ι → R, lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) (ζ : κ → R) (η : ι → R) :
     lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
       (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2) := by
-  simpa only [dotProduct_rankOne_self, mul_assoc] using hA fun q => ζ q.1 * η q.2
+  have h := hA fun q => ζ q.1 * η q.2
+  rw [mul_dotProduct_mul] at h
+  simpa only [dotProduct, ← sq, mul_assoc] using h
 
 private theorem legendre_iff_legendreHadamard_of_exists_rankOne {A : Matrix (κ × ι) (κ × ι) R}
     {lam : R} (h : ∀ ξ : κ × ι → R, ∃ (ζ : κ → R) (η : ι → R), ξ = fun q => ζ q.1 * η q.2) :
@@ -198,7 +174,8 @@ private theorem legendre_iff_legendreHadamard_of_exists_rankOne {A : Matrix (κ 
         (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2) := by
   refine ⟨legendreHadamard_of_legendre, fun hA ξ ↦ ?_⟩
   obtain ⟨ζ, η, rfl⟩ := h ξ
-  simpa only [dotProduct_rankOne_self, mul_assoc] using hA ζ η
+  rw [mul_dotProduct_mul]
+  simpa only [dotProduct, ← sq, mul_assoc] using hA ζ η
 
 /-- For a **scalar equation** (`N = 1`, or no unknowns at all) the Legendre and
 Legendre–Hadamard conditions coincide. -/
@@ -279,11 +256,18 @@ theorem posSemidef_coefficientSymmetricPart_systemSymbol_sub_iff [DecidableEq κ
     (coefficientSymmetricPart_isSymm _).sub (isSymm_one.smul (lam * ∑ α, η α ^ 2))
   rw [posSemidef_iff_dotProduct_mulVec, and_iff_right hsymm]
   refine forall_congr' fun ζ ↦ ?_
-  rw [star_trivial, sub_mulVec, dotProduct_sub, dotProduct_coefficientSymmetricPart_mulVec,
-    dotProduct_systemSymbol_mulVec, smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul,
-    sub_nonneg]
-  simp only [dotProduct, ← sq]
-  rw [mul_right_comm]
+  have hid : ζ ⬝ᵥ (((lam * ∑ α, η α ^ 2) • 1 : Matrix κ κ ℝ) *ᵥ ζ) =
+      lam * (∑ i, ζ i ^ 2) * ∑ α, η α ^ 2 := by
+    simp only [smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul]
+    simp only [dotProduct, sq]
+    ring
+  simp only [star_trivial, sub_mulVec, dotProduct_sub, hid, sub_nonneg,
+    dotProduct_coefficientSymmetricPart_mulVec, dotProduct_systemSymbol_mulVec]
+
+/-- The Legendre–Hadamard constant `λ |η|²` of the symbol is positive for `λ > 0` and `η ≠ 0`. -/
+private theorem mul_sum_sq_pos {lam : ℝ} (hlam : 0 < lam) {η : ι → ℝ} (hη : η ≠ 0) :
+    0 < lam * ∑ α, η α ^ 2 :=
+  mul_pos hlam (by simpa only [Real.norm_eq_abs, sq_abs] using sum_norm_sq_pos hη)
 
 /-- Under the **Legendre–Hadamard condition** with a positive constant, the symbol `A(η)` is
 invertible at every nonzero covector `η`. -/
@@ -293,7 +277,7 @@ theorem isUnit_systemSymbol [DecidableEq κ] {A : Matrix (κ × ι) (κ × ι) �
       (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2))
     (hη : η ≠ 0) : IsUnit (systemSymbol A η) :=
   isUnit_of_quadratic_lower_bound
-    (mul_pos hlam (by simpa using sum_norm_sq_pos hη : 0 < ∑ α, η α ^ 2))
+    (mul_sum_sq_pos hlam hη)
     (mul_norm_sq_le_dotProduct_systemSymbol_mulVec hA)
 
 open scoped Matrix.Norms.L2Operator in
@@ -307,7 +291,7 @@ theorem l2_opNorm_inv_systemSymbol_le [DecidableEq κ] {A : Matrix (κ × ι) (�
   rcases eq_or_ne η 0 with rfl | hη
   · simp
   exact l2_opNorm_inv_le_inv_of_le_dotProduct_mulVec
-    (mul_pos hlam (by simpa using sum_norm_sq_pos hη : 0 < ∑ α, η α ^ 2))
+    (mul_sum_sq_pos hlam hη)
     (mul_norm_sq_le_dotProduct_systemSymbol_mulVec hA)
 
 end Real

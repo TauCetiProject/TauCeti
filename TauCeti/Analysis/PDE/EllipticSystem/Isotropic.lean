@@ -140,7 +140,8 @@ theorem dotProduct_isotropicTensor_mulVec [NeZero (2 : R)] (lam mu : R) (ξ : ι
     simp only [mul_ite, mul_one, mul_zero, mul_add, add_mul, ite_mul, zero_mul,
       Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Finset.sum_ite_irrel,
       Finset.sum_const_zero, Finset.mul_sum, mul_left_comm, sq, Finset.sum_mul, add_left_inj]
-    exact Finset.sum_comm
+    refine Finset.sum_comm.trans (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ ?_)
+    ring
   have hpt (q : ι × ι) :
       2 * ((ξ q + ξ q.swap) / 2) ^ 2 = (ξ q ^ 2 + ξ q.swap ^ 2) / 2 + ξ q * ξ q.swap := by
     field_simp

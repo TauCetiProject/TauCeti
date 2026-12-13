@@ -79,6 +79,9 @@ linearly ordered commutative ring yields the entrywise bound
   is the cardinality of the intersection of their finsets.
 * `Matrix.mul_dotProduct_mul`: the dot product of two product vectors on `m × n` factors as the
   product of the dot products on `m` and `n`.
+* `Matrix.exists_eq_rankOne_of_subsingleton_left`,
+  `Matrix.exists_eq_rankOne_of_subsingleton_right`: when one factor of `m × n` is a
+  subsingleton, every vector on `m × n` is a product vector.
 * `TauCeti.dotProduct_pos`: the dot product of a strictly positive vector with a nonzero
   nonnegative vector is strictly positive.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
@@ -192,6 +195,28 @@ theorem mul_dotProduct_mul {R : Type*} [CommSemiring R] (a c : m → R) (b d : n
     (fun p : m × n ↦ a p.1 * b p.2) ⬝ᵥ (fun p ↦ c p.1 * d p.2) = (a ⬝ᵥ c) * (b ⬝ᵥ d) := by
   simp only [dotProduct, Fintype.sum_prod_type, Finset.sum_mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_mul_mul_comm _ _ _ _
+
+omit [Fintype m] [Fintype n] in
+/-- With a subsingleton first factor, every vector `ξ : m × n → R` is a product vector
+`fun p ↦ a p.1 * b p.2`, that is a flattened rank-one matrix. -/
+theorem exists_eq_rankOne_of_subsingleton_left {R : Type*} [MulZeroOneClass R]
+    [Subsingleton m] (ξ : m × n → R) : ∃ (a : m → R) (b : n → R), ξ = fun p ↦ a p.1 * b p.2 := by
+  rcases isEmpty_or_nonempty m with hm | hm
+  · exact ⟨0, 0, funext fun p ↦ isEmptyElim p.1⟩
+  · obtain ⟨i₀⟩ := hm
+    refine ⟨1, fun j ↦ ξ (i₀, j), funext fun p ↦ ?_⟩
+    rw [Pi.one_apply, one_mul, ← Subsingleton.elim p.1 i₀]
+
+omit [Fintype m] [Fintype n] in
+/-- With a subsingleton second factor, every vector `ξ : m × n → R` is a product vector
+`fun p ↦ a p.1 * b p.2`, that is a flattened rank-one matrix. -/
+theorem exists_eq_rankOne_of_subsingleton_right {R : Type*} [MulZeroOneClass R]
+    [Subsingleton n] (ξ : m × n → R) : ∃ (a : m → R) (b : n → R), ξ = fun p ↦ a p.1 * b p.2 := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · exact ⟨0, 0, funext fun p ↦ isEmptyElim p.2⟩
+  · obtain ⟨j₀⟩ := hn
+    refine ⟨fun i ↦ ξ (i, j₀), 1, funext fun p ↦ ?_⟩
+    rw [Pi.one_apply, mul_one, ← Subsingleton.elim p.2 j₀]
 
 omit [Fintype m] [Fintype n] in
 /-- **Relabelling the indices preserves the matrix pairing**: for relabellings `e₁ : I₁ ≃ J₁` and

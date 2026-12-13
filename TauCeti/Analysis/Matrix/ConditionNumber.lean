@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Normed.Ring.StableSequence
+import TauCeti.Analysis.InnerProductSpace.Coercive
 
 /-!
 # The spectral condition number of a matrix
@@ -91,10 +92,8 @@ theorem l2_opNorm_inv_le_inv_of_le_dotProduct_mulVec {A : Matrix n n ℝ} {c : �
   rcases isEmpty_or_nonempty n with hn | hn
   · simp [LinearMap.minimalStretch_of_subsingleton, hc.le]
   refine inv_anti₀ hc ((LinearMap.le_minimalStretch_iff _).mpr fun ξ ↦ ?_)
-  have h := (hA ξ).trans_eq (inner_toEuclideanLin_toLp_eq_dotProduct_mulVec A ξ.ofLp).symm
-  have hcs := (h.trans (real_inner_le_norm _ _)).trans_eq (mul_comm _ _)
-  rcases (norm_nonneg ξ).eq_or_lt with h0 | h0
-  · simp [← h0, norm_nonneg]
-  · nlinarith
+  exact (toEuclideanLin A).toContinuousLinearMap.mul_norm_le_norm_apply_of_coercive
+    (fun z ↦ by simpa [real_inner_comm] using
+      (hA z).trans_eq (inner_toEuclideanLin_toLp_eq_dotProduct_mulVec A z.ofLp).symm) ξ
 
 end Matrix
