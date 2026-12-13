@@ -62,8 +62,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`: `g ∈ GL n R` maps the vectors with coordinates
   in `I` on `s` into those with coordinates in `I` on `t` exactly when `g_{ab} ∈ I` for `a ∈ t`,
   `b ∉ s` (the case of `Matrix.map_mulVecLin_pi_le_pi_iff` for a square invertible matrix).
-* `RingHom.exists_mem_unitriangularSubgroup_mul_map_apply_mem`: a block upper unitriangular `r`
-  moves every entry of `N * r.map f`, for `N - 1` raising the level, into `{0, 1} ∪ A`.
+* `RingHom.exists_mem_unitriangularSubgroup_mul_map_apply_mem`: if `N - 1` is strictly block
+  upper triangular and every `a : S` is moved into `A` by adding an element of the image of `f`,
+  some block upper unitriangular `r` puts every entry of `N * r.map f` in `{0, 1} ∪ A`.
 * `TauCeti.parahoricSubgroup_eq_stabilizer_pi`: the parahoric subgroup modulo `I` of the labelling
   `i ↦ decide (i ∉ s)` is the stabilizer of the vectors whose coordinates in `s` lie in `I`.
 
