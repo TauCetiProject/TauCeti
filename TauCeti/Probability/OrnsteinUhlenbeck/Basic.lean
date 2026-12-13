@@ -235,8 +235,10 @@ theorem eLpNorm_ouSemigroup_le_eLpNorm {t : ℝ} (ht : 0 ≤ t) (f : EuclideanSp
 itself, for every `1 ≤ p ≤ ∞`. -/
 theorem memLp_ouSemigroup {t : ℝ} (ht : 0 ≤ t) {f : EuclideanSpace ℝ ι → ℝ} {p : ℝ≥0∞}
     (hp : 1 ≤ p) (hf : MemLp f p (stdGaussian (EuclideanSpace ℝ ι))) :
-    MemLp (ouSemigroup t f) p (stdGaussian (EuclideanSpace ℝ ι)) :=
-  (eLpNorm_ouSemigroup_le_eLpNorm ht f hp).trans_lt hf
+    MemLp (ouSemigroup t f) p (stdGaussian (EuclideanSpace ℝ ι)) := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  exact (memLp_iff_eLpNorm_of_ne_zero hp0).2 ((eLpNorm_ouSemigroup_le_eLpNorm ht f hp).trans_lt
+    ((memLp_iff_eLpNorm_of_ne_zero hp0).1 hf))
 
 /-- Linear functions are eigenfunctions of the Ornstein–Uhlenbeck semigroup with eigenvalue
 `e^(-t)`, at every real time `t`. -/

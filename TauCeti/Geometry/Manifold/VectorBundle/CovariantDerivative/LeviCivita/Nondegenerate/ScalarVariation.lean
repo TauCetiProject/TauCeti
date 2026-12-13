@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Non
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Family
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.InnerProductSpace.Trace.Inverse
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trace
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
@@ -396,20 +397,11 @@ theorem hasDerivAt_scalarCurvature_sum (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
   let G : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ := g.metric (c t) x
   have hG (u v : TangentSpace I x) : G u v = inner ℝ u v :=
     g.metric_apply_eq_inner_of_apply_eq_inner hg x u v
-  have hinv : G.IsInvertible := (g.metric (c t)).isStrong.isInvertible x
-  -- The tangent fibre and model give the same contraction, a metric trace of `h ∘ g⁻¹ ∘ Ric`.
-  calc
-    _ = traceCLM ℝ (TangentSpace I x) (G.inverse ∘L (h ∘L (G.inverse ∘L Ric))) := rfl
-    _ = ∑ i, h (G.inverse (Ric (b i))) (b i) := by
-      rw [G.traceCLM_inverse_comp_eq_metricTrace hG, LinearMap.BilinMap.metricTrace_eq_sum _ b]
-      simp only [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.comp_apply]
-    _ = ∑ i, ∑ j, h (b i) (b j) * Ric (b i) (b j) := by
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [← b.sum_repr' (G.inverse (Ric (b i)))]
-      simp only [map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [real_inner_comm, ← hG, hinv.self_apply_inverse, mul_comm]
-      exact congrArg (· * _) (g.variation_apply_comm _ _ x (b j) (b i))
+  -- The tangent fibre and model space have the same underlying vector space.
+  change traceCLM ℝ (TangentSpace I x) (G.inverse ∘L (h ∘L (G.inverse ∘L Ric))) =
+    ∑ i, ∑ j, h (b i) (b j) * Ric (b i) (b j)
+  exact G.traceCLM_inverse_comp_comp_inverse_comp_eq_sum_mul hG h
+    (g.variation_apply_comm _ _ x) Ric b
 
 /-- **The first variation of scalar curvature along a parallel variation.** In the setting of
 `hasDerivAt_scalarCurvature`, if the first variation `h` is parallel near `x`, then the derivative

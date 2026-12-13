@@ -141,7 +141,7 @@ theorem coe_realUnitsCharacter_apply_of_pos (s : ℂ) (ε : ZMod 2) {x : ℝˣ} 
 contributes absolute value `1`. -/
 theorem norm_coe_realUnitsCharacter_apply (s : ℂ) (ε : ZMod 2) (x : ℝˣ) :
     ‖(realUnitsCharacter s ε x : ℂ)‖ = |(x : ℝ)| ^ s.re := by
-  rw [realUnitsCharacter, ContinuousMonoidHom.mul_apply, Units.val_mul, norm_mul,
+  rw [realUnitsCharacter, mul_apply, Units.val_mul, norm_mul,
     norm_coe_normCpowCharacter_apply]
   rcases lt_or_gt_of_ne x.ne_zero with h | h <;> simp [h]
 
@@ -292,7 +292,7 @@ theorem coe_complexUnitsCharacter_apply_of_pos_of_coe_eq_ofReal (s : ℂ) (k : �
 character contributes absolute value `1`. -/
 theorem norm_coe_complexUnitsCharacter_apply (s : ℂ) (k : ℤ) (z : ℂˣ) :
     ‖(complexUnitsCharacter s k z : ℂ)‖ = ‖(z : ℂ)‖ ^ s.re := by
-  rw [complexUnitsCharacter, ContinuousMonoidHom.mul_apply, Units.val_mul, norm_mul,
+  rw [complexUnitsCharacter, mul_apply, Units.val_mul, norm_mul,
     norm_coe_normCpowCharacter_apply]
   simp [z.ne_zero]
 
@@ -527,7 +527,7 @@ theorem coe_realUnitsCharacter_sub_val_apply (s : ℂ) (ε : ZMod 2) (x : ℝˣ)
   have hε : ε = ((-(ε.val : ℤ) : ℤ) : ZMod 2) + 0 := by
     rw [add_zero, Int.cast_neg, Int.cast_natCast, ZMod.natCast_zmod_val, ZMod.neg_eq_self_mod_two]
   have hs : s - ε.val = ((-(ε.val : ℤ) : ℤ) : ℂ) + s := by push_cast; ring
-  rw [hs, hε, realUnitsCharacter_add, ← hε, ContinuousMonoidHom.mul_apply, Units.val_mul,
+  rw [hs, hε, realUnitsCharacter_add, ← hε, mul_apply, Units.val_mul,
     coe_realUnitsCharacter_intCast]
   simp
 
@@ -567,7 +567,7 @@ theorem coe_complexUnitsCharacter_two_mul_sub_apply (a b : ℕ) (s : ℂ) (z : �
   have hs : 2 * s - (a + b) = ((-(a : ℤ) + -(b : ℤ) : ℤ) : ℂ) + 2 * s := by push_cast; ring
   have hk : (b : ℤ) - a = (-(a : ℤ) - -(b : ℤ)) + 0 := by ring
   have hz : 0 < normSq (z : ℂ) := normSq_pos.2 z.ne_zero
-  rw [hs, hk, complexUnitsCharacter_add, ContinuousMonoidHom.mul_apply, Units.val_mul,
+  rw [hs, hk, complexUnitsCharacter_add, mul_apply, Units.val_mul,
     coe_complexUnitsCharacter_intCast, ← realUnitsCharacter_map_normSq s 0,
     coe_realUnitsCharacter_apply]
   simp [abs_of_pos hz]
