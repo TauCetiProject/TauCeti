@@ -34,9 +34,11 @@ along it in coordinates, and proves that its vector fields commute.
 * `Module.Basis.mvfderiv_localFrame_trivializationAt_eq_fderivWithin`: differentiating a
   normed-space-valued map along a coordinate-frame vector equals taking the directional Fréchet
   derivative within `range I` of its coordinate expression.
-* `TauCeti.Manifold.mlieBracket_symm_trivializationAt` and
+* `TauCeti.Manifold.mlieBracket_symm_trivializationAt`,
+  `TauCeti.Manifold.mlieBracket_extend_extend_self` and
   `TauCeti.Manifold.mlieBracket_localFrame_trivializationAt`: vector fields with constant
-  coordinates commute, and so does the coordinate frame.
+  coordinates commute, in particular the extensions of two tangent vectors at their base point,
+  and so does the coordinate frame.
 * `TauCeti.Manifold.exists_eventually_sum_smul_mvfderiv_eq`: near every point of a real manifold,
   globally smooth cut-offs of the coordinate frame and of the coordinate functions of a chart are
   dual to each other, so every covector `ξ` is `∑ j, ξ (X j) du_j`.
@@ -192,6 +194,16 @@ theorem mlieBracket_symm_trivializationAt (x₀ : M) (hx : x ∈ (extChartAt I x
   mlieBracket_eq_zero_of_eqOn_mpullbackWithin x₀ hx v w
     (eqOn_symm_trivializationAt_mpullbackWithin x₀ v)
     (eqOn_symm_trivializationAt_mpullbackWithin x₀ w)
+
+/-- **Extensions of tangent vectors commute at their base point.** The extensions
+`FiberBundle.extend E v` and `FiberBundle.extend E w` of two tangent vectors at `x`, the vector
+fields with constant coordinates `v` and `w` in the chart at `x`, have vanishing Lie bracket at
+`x`. -/
+theorem mlieBracket_extend_extend_self (v w : TangentSpace I x) :
+    mlieBracket I (FiberBundle.extend E v : Π y : M, TangentSpace I y)
+      (FiberBundle.extend E w : Π y : M, TangentSpace I y) x = 0 := by
+  rw [extend_eq_trivializationAt_symm v, extend_eq_trivializationAt_symm w]
+  exact mlieBracket_symm_trivializationAt (I := I) x (mem_extChartAt_source x) v w
 
 /-- **The coordinate frame of a chart commutes.**  The local frame that a basis of the model space
 induces through the canonical tangent-bundle trivialization at `x₀` has vanishing Lie brackets on
