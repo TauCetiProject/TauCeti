@@ -78,7 +78,7 @@ theorem toFractionalIdeal_le_one_iff (x : 𝔸ᶠ[R, K]ˣ) :
     have hv := (adicOrd_nonneg_iff x v).mpr (h v)
     rw [Units.val_zpow_eq_zpow_val, coe_unitOfPrime,
       ← Int.toNat_of_nonneg hv, zpow_natCast]
-    exact pow_le_one' FractionalIdeal.coeIdeal_le_one _
+    exact pow_le_one FractionalIdeal.coeIdeal_le_one _
 
 /-- **Membership in the fractional ideal of a finite idele.** An element `a` of `K` lies in the
 fractional ideal of `x` exactly when `x_v⁻¹ a` is integral at every finite place, that is, when

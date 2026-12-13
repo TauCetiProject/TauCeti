@@ -10,7 +10,6 @@ public import Mathlib.Topology.Connected.TotallyDisconnected
 public import Mathlib.Topology.LocallyConstant.Algebra
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import TauCeti.Topology.LocallyConstant.IsApply
 
 /-!
 # Exact interpolation by a point-separating algebra of locally constant functions

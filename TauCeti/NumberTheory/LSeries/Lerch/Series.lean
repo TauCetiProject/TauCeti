@@ -22,6 +22,7 @@ import TauCeti.Analysis.Complex.Periodic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecificLimits.Normed
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # The Lerch transcendent: power series, compact convergence, and boundary summability
