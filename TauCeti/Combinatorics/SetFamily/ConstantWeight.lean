@@ -75,11 +75,13 @@ theorem card_filter_powersetCard_card_sdiff_le_eq_sum
     and_iff_right_of_imp fun h ↦ h ▸ hj'
   simpa only [heq] using card_filter_powersetCard_card_sdiff_eq_choose_mul_choose hst hs j
 
-/-- A k-subset of t with at least m elements of s contains an m-subset of s ∩ t.
-Counting all extensions of those m-subsets gives this upper bound. -/
+/-- At most `(s ∩ t).card.choose m * (t.card - m).choose (k - m)` of the k-subsets of t
+have at least m elements of s. -/
 theorem card_filter_powersetCard_le_card_inter_le_mul_choose (t s : Finset α) (k m : ℕ) :
     ((t.powersetCard k).filter fun a ↦ m ≤ (a ∩ s).card).card ≤
       (s ∩ t).card.choose m * (t.card - m).choose (k - m) := by
+  -- Each such k-subset contains an m-subset of s ∩ t; count the k-subsets of t that extend
+  -- each of these m-subsets.
   let extensions := fun u : Finset α ↦ (t.powersetCard k).filter (u ⊆ ·)
   have hsub : ((t.powersetCard k).filter fun a ↦ m ≤ (a ∩ s).card) ⊆
       ((s ∩ t).powersetCard m).biUnion extensions := by
@@ -100,8 +102,8 @@ theorem card_filter_powersetCard_le_card_inter_le_mul_choose (t s : Finset α) (
       omega
   · rw [card_powersetCard]
 
-/-- Any k-subset at most k - m replacements from s has at least m elements of s, so the
-bound `card_filter_powersetCard_le_card_inter_le_mul_choose` applies. -/
+/-- The ball of radius k - m around a k-subset s, in the replacement distance, contains at
+most `k.choose m * (t.card - m).choose (k - m)` of the k-subsets of t. -/
 theorem card_filter_powersetCard_card_sdiff_le_mul_choose (hs : s.card = k) (hm : m ≤ k) :
     ((t.powersetCard k).filter fun a ↦ (a \ s).card ≤ k - m).card ≤
       k.choose m * (t.card - m).choose (k - m) := by
