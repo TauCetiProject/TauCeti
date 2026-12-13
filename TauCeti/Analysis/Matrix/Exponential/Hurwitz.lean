@@ -12,21 +12,17 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Normed.Algebra.Exponential.Spectrum
 
 /-!
-# Hurwitz stability of real matrices
+# Hurwitz stability and decay of the matrix exponential
 
 A real matrix `A` is Hurwitz when all its complex eigenvalues lie in the open left half-plane.
 The complex spectrum matters: the generator of a plane rotation has eigenvalues `±i` and no
 real eigenvalues, yet its exponential does not decay.
 
-For the system `x' = A x`, the solution operator `exp (t • A)` tends to zero as `t → +∞` exactly
-when `A` is Hurwitz. We apply the spectral criterion in a complex Banach algebra to the
+For the system `x' = A x`, `Matrix.isHurwitz_iff_tendsto_exp` states that the solution operator
+`exp (t • A)` tends to zero as `t → +∞` exactly when `A` is Hurwitz.
+We apply the spectral criterion in a complex Banach algebra to the
 complexification of `A`, which preserves the matrix exponential and the Euclidean operator norm.
 This also covers matrices with nontrivial Jordan blocks.
-
-## Main results
-
-* `Matrix.isHurwitz_iff_isPositivelyStable_neg`: `A` is Hurwitz iff `-A` is positively stable.
-* `Matrix.isHurwitz_iff_tendsto_exp`: `A` is Hurwitz iff `exp (t • A)` tends to zero.
 
 ## References
 
@@ -40,21 +36,6 @@ open Filter Topology NormedSpace
 namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- A real square matrix is *Hurwitz* if every complex eigenvalue has negative real part. -/
-def IsHurwitz (A : Matrix n n ℝ) : Prop :=
-  ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), μ.re < 0
-
-/-- The spectral condition for a real matrix to be Hurwitz. -/
-theorem isHurwitz_iff {A : Matrix n n ℝ} :
-    A.IsHurwitz ↔ ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), μ.re < 0 :=
-  Iff.rfl
-
-/-- A real matrix is Hurwitz precisely when its negative is positively stable. -/
-theorem isHurwitz_iff_isPositivelyStable_neg {A : Matrix n n ℝ} :
-    A.IsHurwitz ↔ (-A).IsPositivelyStable := by
-  rw [isHurwitz_iff, isPositivelyStable_iff, Matrix.map_neg _ (map_neg _), ← spectrum.neg_eq]
-  simp [Set.mem_neg]
 
 open scoped Matrix.Norms.L2Operator in
 /-- A real matrix `A` is Hurwitz if and only if `exp (t • A)` tends to zero as `t → +∞`. -/
