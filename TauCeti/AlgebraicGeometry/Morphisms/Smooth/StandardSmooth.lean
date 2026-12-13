@@ -37,6 +37,8 @@ relative dimension `n` over the terminal scheme.
 * `AlgebraicGeometry.Scheme.Hom.locally_isStandardSmoothOfRelativeDimension_sections`: for
   `f : X ⟶ Spec R` smooth of relative dimension `n`, the sections over every affine open of `X`
   form a locally standard smooth `R`-algebra of relative dimension `n`.
+* `SmoothOfRelativeDimension.specMap_mvPolynomial`: the spectrum of a polynomial ring is
+  smooth over the coefficient ring, of relative dimension the number of variables.
 * `SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension_appLE_top`, in Mathlib's
   `AlgebraicGeometry` namespace: standard smooth charts whose ring map starts at the global
   sections of the affine target.
@@ -120,6 +122,16 @@ end AlgebraicGeometry.Scheme.Hom
 namespace AlgebraicGeometry.SmoothOfRelativeDimension
 
 universe u v
+
+/-- For a finite variable type `ι`, the spectrum of `MvPolynomial ι R` over `Spec R` is
+smooth of relative dimension `Nat.card ι`. -/
+theorem specMap_mvPolynomial (R : Type (max u v)) [CommRing R] (ι : Type v) [Finite ι] :
+    SmoothOfRelativeDimension (Nat.card ι)
+      (Spec.map (CommRingCat.ofHom (algebraMap R (MvPolynomial ι R)))) := by
+  rw [HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension (Nat.card ι))]
+  exact RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso _
+    ((RingHom.isStandardSmoothOfRelativeDimension_algebraMap _).mpr
+      (Algebra.IsStandardSmoothOfRelativeDimension.mvPolynomial R ι))
 
 /-- Smoothness of fixed relative dimension is local on the source. -/
 instance {n : ℕ} : IsZariskiLocalAtSource (@SmoothOfRelativeDimension.{u} n) :=

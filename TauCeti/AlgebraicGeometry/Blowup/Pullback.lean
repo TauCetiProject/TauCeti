@@ -59,6 +59,12 @@ closure of the inverse image of `Z ∖ V(I)` is in
   `AlgebraicGeometry.Scheme.IdealSheafData.isPullback_blowupMapOfEq_of_flat` gives the
   cartesian square for `blowupMapOfEq` when the source centre is only propositionally equal
   to the inverse-image centre.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isIso_blowupBaseChangeHom_of_forall_exists`:
+  the comparison is an isomorphism whenever the Rees algebra comparison is injective on
+  suitable affine charts.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isPullback_blowupMap_of_isIso` and
+  `AlgebraicGeometry.Scheme.IdealSheafData.isPullback_blowupMapOfEq_of_isIso`: an isomorphic
+  comparison gives a cartesian blowup square.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isClosedImmersion_blowupMap`: for a closed immersion
   `g`, the morphism of blowups `Bl_{I.comap g} X' ⟶ Bl_I X` is a closed immersion;
   `AlgebraicGeometry.Scheme.IdealSheafData.isOpenImmersion_blowupMap`: for an open immersion `g`
@@ -371,32 +377,6 @@ theorem comap_blowupLift_comap_blowupToBase (hg : (I.comap g).IsEffectiveCartier
 
 /-! ### The comparison is a closed immersion -/
 
-/-- The comparison of affine blowups `Proj S[J't] ⟶ Spec S ×_{Spec R} Proj R[Jt]`, for an
-ideal `J'` of `S` equal to the extension of the ideal `J` of `R`: a closed immersion over
-`Spec S`. -/
-private theorem exists_isClosedImmersion_reesAlgebra {R S : CommRingCat.{u}} (φ : R ⟶ S)
-    (J : Ideal R) (J' : Ideal S) (hJ : J.map φ.hom = J') :
-    ∃ c : Proj (reesAlgebra.grade J') ⟶
-        pullback (Proj.toSpecCoeff (reesAlgebra.grade J)) (Spec.map φ),
-      IsClosedImmersion c ∧ c ≫ pullback.snd _ _ = Proj.toSpecCoeff (reesAlgebra.grade J') := by
-  subst hJ
-  let := φ.hom.toAlgebra
-  -- with this algebra structure `algebraMap R S` is `φ.hom` by definition
-  -- (`RingHom.algebraMap_toAlgebra`), and `CommRingCat.ofHom φ.hom` is `φ` by definition
-  -- (`CommRingCat.ofHom_hom`), so the affine comparison has exactly the required type
-  exact ⟨affineBlowupBaseChangeHom J S, inferInstance, affineBlowupBaseChangeHom_snd J S⟩
-
-private theorem exists_isIso_reesAlgebra {R S : CommRingCat.{u}} (φ : R ⟶ S)
-    (J : Ideal R) (J' : Ideal S) (hJ : J.map φ.hom = J')
-    (hinj : letI : Algebra R S := φ.hom.toAlgebra
-      Function.Injective (reesAlgebra.baseChangeHom J S)) :
-    ∃ c : Proj (reesAlgebra.grade J') ⟶
-        pullback (Proj.toSpecCoeff (reesAlgebra.grade J)) (Spec.map φ),
-      IsIso c ∧ c ≫ pullback.snd _ _ = Proj.toSpecCoeff (reesAlgebra.grade J') := by
-  subst hJ; let := φ.hom.toAlgebra
-  exact ⟨affineBlowupBaseChangeHom J S, isIso_affineBlowupBaseChangeHom_of_injective J S hinj,
-    affineBlowupBaseChangeHom_snd J S⟩
-
 /-- Over affine opens `U` of `X` and `U'` of `X'` with `g(U') ⊆ U`, the comparison of blowups is
 the base change of an affine blowup comparison `c` along an open immersion whose image contains
 the preimage of `U'`. -/
@@ -441,26 +421,43 @@ private theorem exists_isPullback_blowupBaseChangeHom_of_comparison {U : X.Opens
     obtain ⟨q, rfl⟩ := hp
     exact ⟨hbot.isoPullback.inv q, by rw [← Scheme.Hom.comp_apply, hbot.isoPullback_inv_fst]⟩
 
-/-- **The blowup of the inverse image of the centre is a closed subscheme of the base change of
-the blowup**: for every morphism `g : X' ⟶ X`, the comparison
-`Bl_{I.comap g} X' ⟶ X' ×_X Bl_I X` is a closed immersion. -/
-instance isClosedImmersion_blowupBaseChangeHom :
-    IsClosedImmersion (I.blowupBaseChangeHom g) := by
-  refine IsZariskiLocalAtTarget.of_forall_exists_morphismRestrict fun p ↦ ?_
-  obtain ⟨U, hU, hpU, -⟩ := exists_isAffineOpen_mem_and_subset
-    (TopologicalSpace.Opens.mem_top (g (pullback.fst g I.blowupToBase p)))
-  obtain ⟨U', hU', hpU', hU'U⟩ :=
-    exists_isAffineOpen_mem_and_subset ((Scheme.Hom.mem_preimage g).mpr hpU)
-  obtain ⟨c, hc, hcs⟩ := exists_isClosedImmersion_reesAlgebra (g.appLE U U' hU'U)
-    (I.ideal ⟨U, hU⟩) _ (I.ideal_comap_of_le g ⟨U, hU⟩ ⟨U', hU'⟩ hU'U).symm
+private theorem morphismProperty_blowupBaseChangeHom_of_forall_exists
+    (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtTarget P]
+    (h : ∀ p : X', ∃ (U : X.Opens) (hU : IsAffineOpen U) (U' : X'.Opens) (_ : IsAffineOpen U')
+      (e : U' ≤ g ⁻¹ᵁ U), p ∈ U' ∧
+        letI : Algebra Γ(X, U) Γ(X', U') := (g.appLE U U' e).hom.toAlgebra
+        P (affineBlowupBaseChangeHom (I.ideal ⟨U, hU⟩) Γ(X', U'))) :
+    P (I.blowupBaseChangeHom g) := by
+  refine IsZariskiLocalAtTarget.of_forall_exists_morphismRestrict (P := P) fun p ↦ ?_
+  obtain ⟨U, hU, U', hU', e, hpU', hP⟩ := h (pullback.fst g I.blowupToBase p)
+  let := (g.appLE U U' e).hom.toAlgebra
+  obtain ⟨c, hc, hcs⟩ : ∃ c : Proj (reesAlgebra.grade ((I.comap g).ideal ⟨U', hU'⟩)) ⟶
+      pullback (Proj.toSpecCoeff (reesAlgebra.grade (I.ideal ⟨U, hU⟩)))
+        (Spec.map (g.appLE U U' e)),
+      P c ∧ c ≫ pullback.snd _ _ =
+        Proj.toSpecCoeff (reesAlgebra.grade ((I.comap g).ideal ⟨U', hU'⟩)) := by
+    rw [I.ideal_comap_of_le g ⟨U, hU⟩ ⟨U', hU'⟩ e]
+    exact ⟨affineBlowupBaseChangeHom _ _, hP, affineBlowupBaseChangeHom_snd _ _⟩
   obtain ⟨b, _, hbc, hb⟩ :=
-    I.exists_isPullback_blowupBaseChangeHom_of_comparison g hU hU' hU'U c hcs
+    I.exists_isPullback_blowupBaseChangeHom_of_comparison g hU hU' e c hcs
   refine ⟨b.opensRange,
     Scheme.Hom.mem_opensRange.mpr (Set.mem_range.mp (hb (Set.mem_preimage.mpr hpU'))), ?_⟩
   refine (MorphismProperty.arrow_mk_iso_iff _ (morphismRestrictOpensRange _ b)).mpr ?_
   refine (MorphismProperty.arrow_mk_iso_iff _ (Arrow.isoMk hbc.isoPullback (Iso.refl _) ?_)).mp hc
   rw [Iso.refl_hom, Category.comp_id]
   exact hbc.isoPullback_hom_snd
+
+/-- **The blowup of the inverse image of the centre is a closed subscheme of the base change of
+the blowup**: for every morphism `g : X' ⟶ X`, the comparison
+`Bl_{I.comap g} X' ⟶ X' ×_X Bl_I X` is a closed immersion. -/
+instance isClosedImmersion_blowupBaseChangeHom :
+    IsClosedImmersion (I.blowupBaseChangeHom g) := by
+  refine I.morphismProperty_blowupBaseChangeHom_of_forall_exists g (@IsClosedImmersion) fun p ↦ ?_
+  obtain ⟨U, hU, hpU, -⟩ := exists_isAffineOpen_mem_and_subset
+    (TopologicalSpace.Opens.mem_top (g p))
+  obtain ⟨U', hU', hpU', hU'U⟩ :=
+    exists_isAffineOpen_mem_and_subset ((Scheme.Hom.mem_preimage g).mpr hpU)
+  exact ⟨U, hU, U', hU', hU'U, hpU', inferInstance⟩
 
 /-- **Local criterion for arbitrary blowup base change**: the comparison
 `Bl_{I.comap g} X' ⟶ X' ×_X Bl_I X` is an isomorphism whenever every point of `X'` has an affine
@@ -473,20 +470,11 @@ theorem isIso_blowupBaseChangeHom_of_forall_exists
         Function.Injective (reesAlgebra.baseChangeHom (I.ideal ⟨U, hU⟩) Γ(X', U'))) :
     IsIso (I.blowupBaseChangeHom g) := by
   rw [← MorphismProperty.isomorphisms.iff]
-  refine IsZariskiLocalAtTarget.of_forall_exists_morphismRestrict
-    (P := MorphismProperty.isomorphisms Scheme) fun p ↦ ?_
-  obtain ⟨U, hU, U', hU', hU'U, hpU', hinj⟩ := h (pullback.fst g I.blowupToBase p)
-  obtain ⟨c, hc, hcs⟩ := exists_isIso_reesAlgebra (g.appLE U U' hU'U)
-    (I.ideal ⟨U, hU⟩) _ (I.ideal_comap_of_le g ⟨U, hU⟩ ⟨U', hU'⟩ hU'U).symm hinj
-  obtain ⟨b, _, hbc, hb⟩ :=
-    I.exists_isPullback_blowupBaseChangeHom_of_comparison g hU hU' hU'U c hcs
-  refine ⟨b.opensRange,
-    Scheme.Hom.mem_opensRange.mpr (Set.mem_range.mp (hb (Set.mem_preimage.mpr hpU'))), ?_⟩
-  refine (MorphismProperty.arrow_mk_iso_iff _ (morphismRestrictOpensRange _ b)).mpr ?_
-  refine (MorphismProperty.arrow_mk_iso_iff _ (Arrow.isoMk hbc.isoPullback (Iso.refl _) ?_)).mp
-    ((MorphismProperty.isomorphisms.iff _).mpr hc)
-  rw [Iso.refl_hom, Category.comp_id]
-  exact hbc.isoPullback_hom_snd
+  refine I.morphismProperty_blowupBaseChangeHom_of_forall_exists g _ fun p ↦ ?_
+  obtain ⟨U, hU, U', hU', e, hpU', hinj⟩ := h p
+  let := (g.appLE U U' e).hom.toAlgebra
+  exact ⟨U, hU, U', hU', e, hpU', (MorphismProperty.isomorphisms.iff _).mpr
+    (isIso_affineBlowupBaseChangeHom_of_injective _ _ hinj)⟩
 
 /-- **The blowup of a closed subscheme is a closed subscheme of the blowup**: for a closed
 immersion `g : X' ⟶ X`, the morphism of blowups `Bl_{I.comap g} X' ⟶ Bl_I X` is a closed

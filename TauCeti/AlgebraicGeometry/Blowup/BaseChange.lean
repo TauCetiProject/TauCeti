@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ClosedImmersion
 public import TauCeti.RingTheory.ReesAlgebra.BaseChange
 
 /-!
-# Blowing up affine schemes commutes with flat base change
+# Base change of blowups of affine schemes
 
 Let `I` be an ideal of a commutative ring `R` and let `S` be an `R`-algebra, with extended ideal
 `IS = I.map (algebraMap R S)`. The blowup of `Spec R` along `V(I)` is `Proj R[It]`, with structure
@@ -44,6 +44,9 @@ is finite étale of rank `dim_κ (κ ⊗[A] A[I/a])`.
 * `TauCeti.AlgebraicGeometry.affineBlowupBaseChangeHom_snd`: the comparison lies over `Spec S`.
 * `TauCeti.AlgebraicGeometry.isClosedImmersion_affineBlowupBaseChangeHom`: the comparison is a
   closed immersion.
+* `TauCeti.AlgebraicGeometry.isIso_affineBlowupBaseChangeHom_of_injective` and
+  `TauCeti.AlgebraicGeometry.isPullback_affineBlowup_of_injective`: injectivity of the Rees
+  algebra comparison gives an isomorphism of blowups and a cartesian square.
 * `TauCeti.AlgebraicGeometry.isIso_affineBlowupBaseChangeHom`: for flat `S`, it is an isomorphism.
 * `TauCeti.AlgebraicGeometry.isPullback_affineBlowup_of_flat`: for flat `S`, the square formed by
   the two blowups over `Spec S ⟶ Spec R` is cartesian.

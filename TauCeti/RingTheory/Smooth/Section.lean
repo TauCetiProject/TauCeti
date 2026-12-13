@@ -118,6 +118,7 @@ theorem exists_etale_mvPolynomial_smul_ker_le {A B : Type*} [CommRing A] [CommRi
       (MvPolynomial.algHom_ext fun i ↦ by simp)
   let g : MvPolynomial (Fin d) A →ₐ[A] B := g₀.comp τ.toAlgHom
   have hg : g.toRingHom.Etale := by
+    -- The ring-hom composition lemma requires all three rings in a common universe.
     rw [RingHom.etale_iff_formallyUnramified_and_smooth]
     have hg₀' := (RingHom.etale_iff_formallyUnramified_and_smooth _).mp hg₀
     have hτ := (RingHom.etale_iff_formallyUnramified_and_smooth _).mp

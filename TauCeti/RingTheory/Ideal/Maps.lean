@@ -296,6 +296,20 @@ theorem map_eq_span_singleton_of_isUnit {B B' : Type*} [CommSemiring B] [Semirin
   have := mem_map_of_mem f (h (Submodule.smul_mem_pointwise_smul i r I hi))
   rwa [map_span, Set.image_singleton, smul_eq_mul, map_mul, unit_mul_mem_iff_mem _ hr] at this
 
+open scoped Pointwise in
+/-- If `K` maps to the kernel of `σ` under `φ`, and the image of `I` under `g` contains
+`r • K` and is killed by `σ ∘ φ`, then `I` and `K` have equal extensions along `φ ∘ g` and
+`φ`, respectively, provided `φ r` is a unit. -/
+theorem map_eq_map_of_isUnit_of_smul_le {P A B C : Type*} [CommRing P] [CommRing A]
+    [CommRing B] [CommRing C] (g : P →+* A) (φ : A →+* B) (σ : B →+* C)
+    (I : Ideal P) (K : Ideal A) {r : A} (hr : IsUnit (φ r)) (hle : r • K ≤ I.map g)
+    (hK : K.map φ = RingHom.ker σ) (hσ : I ≤ Ideal.comap (σ.comp (φ.comp g)) ⊥) :
+    K.map φ = I.map (φ.comp g) := by
+  refine le_antisymm (map_le_iff_le_comap.mpr fun a ha ↦ ?_)
+    (hK ▸ map_le_iff_le_comap.mpr hσ)
+  have := mem_map_of_mem φ (hle (Submodule.smul_mem_pointwise_smul a r K ha))
+  rwa [map_map, smul_eq_mul, map_mul, unit_mul_mem_iff_mem _ hr] at this
+
 /-- An ideal extended along a ring homomorphism into a finite product equals the product of its
 component extensions. -/
 theorem map_eq_pi_of_map_evalRingHom {ι : Type*} [Finite ι] {A : Type*} {R : ι → Type*}
