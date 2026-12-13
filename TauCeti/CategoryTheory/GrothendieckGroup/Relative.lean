@@ -299,9 +299,12 @@ lemma tripleBiprodReflIso_inv_snd (S S' : C) :
 @[simp]
 lemma tripleBiprod_refl_iso (A B : C) :
     (tripleBiprod T ⟨A, A, Iso.refl _⟩ ⟨B, B, Iso.refl _⟩).iso = Iso.refl _ := by
-  have h := (tripleBiprodReflIso (T := T) A B).hom.w
-  erw [T.map_id, Category.comp_id, Category.comp_id] at h
-  exact Iso.ext h.symm
+  have := preservesBinaryBiproducts_of_preservesBiproducts T
+  refine Iso.ext (Functor.map_biprod_hom_ext ?_ ?_)
+  · exact (tripleBiprod_iso_hom_map_fst _ _).trans
+      ((Category.comp_id _).trans (Category.id_comp _).symm)
+  · exact (tripleBiprod_iso_hom_map_snd _ _).trans
+      ((Category.comp_id _).trans (Category.id_comp _).symm)
 
 /-- Adding `(S, id, S)` and then `(S', id, S')` is adding `(S ⊞ S', id, S ⊞ S')`. -/
 noncomputable def tripleBiprodReflAssoc (x : T ⊡ T) (S S' : C) :
@@ -312,12 +315,16 @@ noncomputable def tripleBiprodReflAssoc (x : T ⊡ T) (S S' : C) :
 @[simp]
 lemma tripleBiprodReflAssoc_hom_fst (x : T ⊡ T) (S S' : C) :
     (tripleBiprodReflAssoc x S S').hom.fst = (biprod.associator x.fst S S').hom := by
+  -- The ends of this statement are `tripleBiprod` objects, equal to the biproducts only after
+  -- unfolding, so `rw` and `simp` cannot rewrite it; `change` states the unfolded composite.
   change (biprod.associator x.fst S S').hom ≫ biprod.map (𝟙 x.fst) (𝟙 (S ⊞ S')) = _
   ext <;> simp
 
 @[simp]
 lemma tripleBiprodReflAssoc_inv_fst (x : T ⊡ T) (S S' : C) :
     (tripleBiprodReflAssoc x S S').inv.fst = (biprod.associator x.fst S S').inv := by
+  -- The ends of this statement are `tripleBiprod` objects, equal to the biproducts only after
+  -- unfolding, so `rw` and `simp` cannot rewrite it; `change` states the unfolded composite.
   change biprod.map (inv (𝟙 x.fst)) (inv (𝟙 (S ⊞ S'))) ≫
     (biprod.associator x.fst S S').inv = _
   ext <;> simp
@@ -325,12 +332,16 @@ lemma tripleBiprodReflAssoc_inv_fst (x : T ⊡ T) (S S' : C) :
 @[simp]
 lemma tripleBiprodReflAssoc_hom_snd (x : T ⊡ T) (S S' : C) :
     (tripleBiprodReflAssoc x S S').hom.snd = (biprod.associator x.snd S S').hom := by
+  -- The ends of this statement are `tripleBiprod` objects, equal to the biproducts only after
+  -- unfolding, so `rw` and `simp` cannot rewrite it; `change` states the unfolded composite.
   change (biprod.associator x.snd S S').hom ≫ biprod.map (𝟙 x.snd) (𝟙 (S ⊞ S')) = _
   ext <;> simp
 
 @[simp]
 lemma tripleBiprodReflAssoc_inv_snd (x : T ⊡ T) (S S' : C) :
     (tripleBiprodReflAssoc x S S').inv.snd = (biprod.associator x.snd S S').inv := by
+  -- The ends of this statement are `tripleBiprod` objects, equal to the biproducts only after
+  -- unfolding, so `rw` and `simp` cannot rewrite it; `change` states the unfolded composite.
   change biprod.map (inv (𝟙 x.snd)) (inv (𝟙 (S ⊞ S'))) ≫
     (biprod.associator x.snd S S').inv = _
   ext <;> simp
@@ -353,6 +364,8 @@ lemma tripleBiprodReflSwap_inv_fst (x : T ⊡ T) (S S' : C) :
     (tripleBiprodReflSwap x S S').inv.fst = (biprod.associator x.fst S' S).hom ≫
       biprod.map (𝟙 x.fst) (biprod.braiding S S').inv ≫
         (biprod.associator x.fst S S').inv := by
+  -- The ends of this statement are `tripleBiprod` objects, equal to the biproducts only after
+  -- unfolding, so `rw` and `simp` cannot rewrite it; `change` states the unfolded composite.
   change ((biprod.associator x.fst S' S).hom ≫ biprod.map (inv (𝟙 x.fst))
     (inv (biprod.braiding S S').hom)) ≫ (biprod.associator x.fst S S').inv = _
   simp only [IsIso.inv_id, IsIso.Iso.inv_hom, Category.assoc]
@@ -368,6 +381,8 @@ lemma tripleBiprodReflSwap_inv_snd (x : T ⊡ T) (S S' : C) :
     (tripleBiprodReflSwap x S S').inv.snd = (biprod.associator x.snd S' S).hom ≫
       biprod.map (𝟙 x.snd) (biprod.braiding S S').inv ≫
         (biprod.associator x.snd S S').inv := by
+  -- The ends of this statement are `tripleBiprod` objects, equal to the biproducts only after
+  -- unfolding, so `rw` and `simp` cannot rewrite it; `change` states the unfolded composite.
   change ((biprod.associator x.snd S' S).hom ≫ biprod.map (inv (𝟙 x.snd))
     (inv (biprod.braiding S S').hom)) ≫ (biprod.associator x.snd S S').inv = _
   simp only [IsIso.inv_id, IsIso.Iso.inv_hom, Category.assoc]
@@ -398,6 +413,8 @@ lemma tripleBiprodTripleBiprodTripleBiprodComm_inv_fst (a b c d : T ⊡ T) :
           biprod.map (biprod.braiding b.fst c.fst).inv (𝟙 d.fst) ≫
           (biprod.associator b.fst c.fst d.fst).hom) ≫
         (biprod.associator a.fst b.fst (c.fst ⊞ d.fst)).inv := by
+  -- The ends of this statement are `tripleBiprod` objects, equal to the biproducts only after
+  -- unfolding, so `rw` and `simp` cannot rewrite it; `change` states the unfolded composite.
   change ((biprod.associator a.fst c.fst (b.fst ⊞ d.fst)).hom ≫ biprod.map (inv (𝟙 a.fst))
     (inv ((biprod.associator b.fst c.fst d.fst).symm ≪≫
       biprod.mapIso (biprod.braiding b.fst c.fst) (Iso.refl d.fst) ≪≫
@@ -423,6 +440,8 @@ lemma tripleBiprodTripleBiprodTripleBiprodComm_inv_snd (a b c d : T ⊡ T) :
           biprod.map (biprod.braiding b.snd c.snd).inv (𝟙 d.snd) ≫
           (biprod.associator b.snd c.snd d.snd).hom) ≫
         (biprod.associator a.snd b.snd (c.snd ⊞ d.snd)).inv := by
+  -- The ends of this statement are `tripleBiprod` objects, equal to the biproducts only after
+  -- unfolding, so `rw` and `simp` cannot rewrite it; `change` states the unfolded composite.
   change ((biprod.associator a.snd c.snd (b.snd ⊞ d.snd)).hom ≫ biprod.map (inv (𝟙 a.snd))
     (inv ((biprod.associator b.snd c.snd d.snd).symm ≪≫
       biprod.mapIso (biprod.braiding b.snd c.snd) (Iso.refl d.snd) ≪≫
