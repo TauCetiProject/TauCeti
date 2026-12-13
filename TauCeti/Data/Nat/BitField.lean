@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Order.Group.Unbundled.Int
 public import Mathlib.Data.Nat.Bitwise
 
 /-!
@@ -36,6 +37,8 @@ what makes the fields usable as a mutable array inside a computation checked by 
 * `Nat.bitField_setBitField`: reading after writing returns the written value at the written
   index, and the old contents everywhere else.
 * `Nat.bitField_lt`: a field of width `w` is less than `2 ^ w`.
+* `Nat.abs_bitField_sub_le`: a field of width `w` holding a signed integer plus an offset `c`
+  with `2 ^ w ≤ 2 * c` gives an integer of absolute value at most `c`.
 * `Nat.bitField_or`, `Nat.bitField_and`: a field of a bitwise disjunction or conjunction is the
   disjunction or conjunction of the fields.
 * `Nat.bitField_div_two_pow_mul`: dividing by `2 ^ (w * i)` drops the lowest `i` fields.
@@ -69,6 +72,15 @@ def setBitField (w M i v : ℕ) : ℕ :=
 
 theorem bitField_lt (w M i : ℕ) : bitField w M i < 2 ^ w :=
   mod_lt _ (Nat.two_pow_pos w)
+
+/-- A field of width `w` that stores a signed integer plus an offset `c` with `2 ^ w ≤ 2 * c`
+gives an integer of absolute value at most `c`. With `c = 2 ^ (w - 1)` this is the usual way of
+storing the integers from `-c` to `c - 1` in a table. -/
+theorem abs_bitField_sub_le {w : ℕ} {c : ℤ} (hc : 2 ^ w ≤ 2 * c) (M i : ℕ) :
+    |(bitField w M i : ℤ) - c| ≤ c := by
+  have h : (bitField w M i : ℤ) < 2 ^ w := mod_cast bitField_lt w M i
+  rw [abs_le']
+  omega
 
 @[simp]
 theorem bitField_zero (w i : ℕ) : bitField w 0 i = 0 := by
