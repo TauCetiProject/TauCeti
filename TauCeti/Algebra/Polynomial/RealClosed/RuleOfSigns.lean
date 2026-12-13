@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Polynomial.RuleOfSigns
+public import TauCeti.Algebra.Polynomial.Coeff.SignVariations
+public import TauCeti.Algebra.Polynomial.RuleOfSigns.Parity
 public import TauCeti.Algebra.Polynomial.RealClosed.Sign
 
 /-! # Descartes' rule of signs over a real closed field

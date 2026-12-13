@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.RuleOfSigns
+public import TauCeti.Algebra.Polynomial.Coeff.List
 public import TauCeti.Data.List.SignVariations
 
 /-!
@@ -14,6 +15,11 @@ public import TauCeti.Data.List.SignVariations
 The number of sign variations of a polynomial depends only on the signs of its coefficients
 (`Polynomial.signVariations_congr`), and a polynomial with nonnegative coefficients has none
 (`Polynomial.signVariations_eq_zero_of_forall_coeff_nonneg`).
+
+The first and last nonzero entries of `Polynomial.coeffList` have the signs of the leading
+and trailing coefficients (`Polynomial.firstSign_coeffList`, `Polynomial.lastSign_coeffList`).
+Thus the number of sign variations is even exactly when those coefficient signs agree
+(`Polynomial.even_signVariations_iff_sign_trailingCoeff_eq_sign_leadingCoeff`).
 -/
 
 public section
@@ -53,6 +59,32 @@ theorem signVariations_eq_zero_of_forall_coeff_nonneg {p : R[X]} (h : ∀ k, 0 �
   exact List.signVariations_eq_zero_of_forall_nonneg fun x hx ↦ by
     obtain ⟨k, -, rfl⟩ := List.mem_map.mp hx
     exact h k
+
+/-- The first nonzero entry of the coefficient list of a polynomial, read from the top, is its
+leading coefficient, so the list has the leading sign of `leadingCoeff`. -/
+@[simp]
+theorem firstSign_coeffList (f : R[X]) :
+    f.coeffList.firstSign = SignType.sign f.leadingCoeff := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp
+  obtain ⟨l, hl⟩ := coeffList_eq_cons_leadingCoeff hf
+  rw [hl, List.firstSign_cons_of_ne_zero _ (leadingCoeff_ne_zero.mpr hf)]
+
+/-- The last nonzero entry of the coefficient list of a polynomial, read from the top, is its
+lowest nonzero coefficient, so the list has the trailing sign of `trailingCoeff`. -/
+@[simp]
+theorem lastSign_coeffList (f : R[X]) :
+    f.coeffList.lastSign = SignType.sign f.trailingCoeff := by
+  rw [← List.firstSign_reverse, reverse_coeffList]
+  simp [List.firstSign_append, List.firstSign_eq_zero_iff, firstSign_coeffList,
+    reverse_leadingCoeff]
+
+/-- **Parity of the sign variations.** A polynomial has an even number of sign variations in its
+coefficients exactly when its lowest nonzero and its leading coefficient have the same sign. -/
+theorem even_signVariations_iff_sign_trailingCoeff_eq_sign_leadingCoeff (f : R[X]) :
+    Even f.signVariations ↔ SignType.sign f.trailingCoeff = SignType.sign f.leadingCoeff := by
+  rw [signVariations, List.even_signVariations_iff_firstSign_eq_lastSign, firstSign_coeffList,
+    lastSign_coeffList, eq_comm]
 
 end Semiring
 
