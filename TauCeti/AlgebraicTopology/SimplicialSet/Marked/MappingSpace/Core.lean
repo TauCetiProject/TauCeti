@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Marked.MappingSpace
+public import TauCeti.AlgebraicTopology.SimplicialSet.Marked.MappingSpace.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
@@ -63,6 +63,8 @@ noncomputable def mapFlat.toIhom : (mapFlat X).obj Y ⟶ (ihom X.toSSet).obj Y.t
     apply (ihomObjEquiv X.toSSet Y.toSSet).injective
     simp only [ConcreteCategory.comp_apply, ConcreteCategory.hom_ofHom, TypeCat.Fun.coe_mk,
       Equiv.apply_symm_apply]
+    -- The simplex indices of the components are written using `unop.len`.
+    -- Unfold those indices to match the operator lemmas on standard simplices.
     erw [← Quiver.Hom.op_unop f, objEquiv_map, ihomObjEquiv_map,
       (ihomObjEquiv X.toSSet Y.toSSet).apply_symm_apply, hom_comp, whiskerRight_hom, flat_map_hom]
     exact (BraidedCategory.braiding_naturality_right_assoc X.toSSet (stdSimplex.map f.unop)
@@ -97,12 +99,12 @@ lemma mapFlat.mem_range_toIhom_iff {n : ℕ} (a : ((ihom X.toSSet).obj Y.toSSet)
   · intro h
     let f : flat.obj Δ[n] ⊗ X ⟶ Y :=
       ⟨(β_ _ _).hom ≫ ihomObjEquiv _ _ a, by
-        rintro ⟨e, x⟩ ⟨⟨v, hv⟩, hx⟩
-        change Δ[n].σ 0 v = e at hv
-        subst e
+        rintro ⟨e, x⟩ ⟨he, hx⟩
+        obtain ⟨v, rfl⟩ := (mem_flat_marked_iff (X := Δ[n])).1 he
         exact h v x hx⟩
     refine ⟨objEquiv.symm f, (ihomObjEquiv X.toSSet Y.toSSet).injective ?_⟩
     rw [ihomObjEquiv_toIhom_app, Equiv.apply_symm_apply]
+    -- Project the underlying map of the marked morphism just constructed.
     change (β_ X.toSSet Δ[n]).hom ≫ (β_ Δ[n] X.toSSet).hom ≫ ihomObjEquiv _ _ a = _
     simp
 
@@ -122,22 +124,27 @@ theorem mapFlat.range_toIhom :
     have H := (mem_range_toIhom_iff _).1 (ha i) (stdSimplex.objEquiv.symm (𝟙 ⦋0⦌)) e he
     rw [ihomObjEquiv_map, NatTrans.comp_app_apply] at H
     have hv : (stdSimplex.map i).app _ (stdSimplex.objEquiv.symm (𝟙 ⦋0⦌)) = v := by
-      change stdSimplex.objEquiv.symm (𝟙 ⦋0⦌ ≫ i) = v
-      rw [Category.id_comp, Equiv.symm_apply_apply]
+      rw [← stdSimplex.objEquiv_symm_comp, Category.id_comp, Equiv.symm_apply_apply]
+    -- On pairs of simplices, left whiskering acts on the second coordinate.
     change (ihomObjEquiv _ _ a).app _ (e, (stdSimplex.map i).app _
       (Δ[0].σ 0 (stdSimplex.objEquiv.symm (𝟙 ⦋0⦌)))) ∈ Y.marked at H
     rwa [σ_naturality_apply, hv] at H
 
+/-- The flat mapping space is isomorphic to the full subcategory on marked maps. -/
+noncomputable def mapFlat.isoFullSubcategory :
+    (mapFlat X).obj Y ≅ (fullEnhancedSubcategory ((ihom X.toSSet).obj Y.toSSet)
+      (fun v ↦ v ∈ Set.range ((toIhom X Y).app (Opposite.op ⦋0⦌))) : SSet) :=
+  asIso (Subcomplex.toRange (toIhom X Y)) ≪≫ Subcomplex.eqToIso range_toIhom
+
 instance mapFlat.quasicategory [Quasicategory Y.toSSet] :
-    Quasicategory ((mapFlat X).obj Y) := by
-  exact quasicategory_of_iso (asIso (Subcomplex.toRange (toIhom X Y)) ≪≫
-    Subcomplex.eqToIso range_toIhom)
+    Quasicategory ((mapFlat X).obj Y) :=
+  quasicategory_of_iso (isoFullSubcategory (X := X) (Y := Y))
 
 /-- An equivalence in the functor category between maps preserving marked edges
 is also an equivalence in the flat mapping space. -/
 theorem mapFlat.isEquivalence_map_toIhom_iff {x y : ((mapFlat X).obj Y) _⦋0⦌}
     (e : Edge x y) : (e.map (toIhom X Y)).IsEquivalence ↔ e.IsEquivalence := by
-  let i := asIso (Subcomplex.toRange (toIhom X Y)) ≪≫ Subcomplex.eqToIso range_toIhom
+  let i := isoFullSubcategory (X := X) (Y := Y)
   refine ⟨fun h ↦ ?_, fun h ↦ h.map _⟩
   have he : (e.map i.hom).IsEquivalence := by
     apply (Edge.isEquivalence_map_fullEnhancedSubcategory_ι_iff _ _).1
@@ -163,6 +170,8 @@ track of that vertex. -/
 lemma mapFlat.evalAt_toIhom_app (φ : ((mapFlat X).obj Y) _⦋1⦌) (x : X.toSSet _⦋0⦌) :
     (evalAt x Y.toSSet).app _ ((toIhom X Y).app _ φ) =
       (objEquiv φ).hom.app _ (SSet.yonedaEquiv (𝟙 Δ[1]), X.toSSet.σ 0 x) := by
+  -- Evaluation is expressed on the underlying tensor, whose flat simplex
+  -- factor reduces to the standard simplex. Its braiding interchanges coordinates.
   erw [← (ihomObjEquiv X.toSSet Y.toSSet).symm_apply_apply ((toIhom X Y).app _ φ),
     ihomObjEquiv_toIhom_app, ihomObjEquiv_symm_apply, ← SSet.yonedaEquiv_comp,
     curry_evalAt, SSet.yonedaEquiv_comp,
@@ -184,8 +193,10 @@ theorem mapFlat.mem_core_iff [Quasicategory Y.toSSet] {n : ℕ}
   apply Edge.isEquivalence_iff_of_edge_eq
   rw [Edge.map_edge, Edge.map_edge, Edge.mk'_edge, Edge.mk'_edge, evalAt_toIhom_app,
     objEquiv_map, hom_comp, whiskerRight_hom, flat_map_hom]
-  change (objEquiv φ).hom.app _ (stdSimplex.objEquiv.symm (𝟙 ⦋1⦌ ≫ f), X.toSSet.σ 0 x) = _
-  rw [Category.id_comp]
+  -- The right whiskering acts on the first coordinate of the pair.
+  change (objEquiv φ).hom.app _ ((stdSimplex.map f).app _
+    (stdSimplex.objEquiv.symm (𝟙 ⦋1⦌)), X.toSSet.σ 0 x) = _
+  rw [← stdSimplex.objEquiv_symm_comp, Category.id_comp]
 
 /-- A flat simplex admits a sharp marking precisely when every pair of a parameter
 edge and a marked source edge has marked image. -/
@@ -202,10 +213,16 @@ theorem mem_range_mapSharpToMapFlat_iff {n : ℕ} (φ : ((mapFlat X).obj Y) _⦋
     refine ⟨mapSharp.objEquiv.symm ψ, mapFlat.objEquiv.injective ?_⟩
     rw [mapFlat.objEquiv_mapSharpToMapFlat, Equiv.apply_symm_apply]
     apply hom_ext
+    -- The underlying tensors have the same first coordinate after forgetting
+    -- the flat and sharp markings on Δ[n].
     erw [hom_comp, whiskerRight_hom, flatToSharp_app_hom, id_whiskerRight, Category.id_comp]
 
+/-- A marking consists precisely of the equivalences of the underlying simplicial set. -/
+def MarkedAtEquivalences (Y : MarkedSSet.{u}) : Prop :=
+  ∀ ⦃y y' : Y.toSSet _⦋0⦌⦄ (e : Edge y y'), e.edge ∈ Y.marked ↔ e.IsEquivalence
+
 private lemma mem_marked_diagonal [Quasicategory Y.toSSet] {n : ℕ}
-    (hY : ∀ ⦃y y' : Y.toSSet _⦋0⦌⦄ (e : Edge y y'), e.edge ∈ Y.marked ↔ e.IsEquivalence)
+    (hY : Y.MarkedAtEquivalences)
     (φ : ((mapFlat X).obj Y) _⦋n⦌)
     (hφ : φ ∈ ((mapFlat X).obj Y).core.obj _)
     (a : Δ[n] _⦋1⦌) (e : X.toSSet _⦋1⦌) (he : e ∈ X.marked) :
@@ -237,7 +254,7 @@ private lemma mem_marked_diagonal [Quasicategory Y.toSSet] {n : ℕ}
 /-- The sharp mapping space into a quasicategory marked at its equivalences is the
 core of the flat mapping space (HTT Remark 3.1.3.1). -/
 theorem range_mapSharpToMapFlat [Quasicategory Y.toSSet]
-    (hY : ∀ ⦃y y' : Y.toSSet _⦋0⦌⦄ (e : Edge y y'), e.edge ∈ Y.marked ↔ e.IsEquivalence) :
+    (hY : Y.MarkedAtEquivalences) :
     Subcomplex.range ((mapSharpToMapFlat X).app Y) = ((mapFlat X).obj Y).core := by
   ext ⟨⟨n⟩⟩ φ
   rw [mem_range_mapSharpToMapFlat_iff]
@@ -248,21 +265,21 @@ theorem range_mapSharpToMapFlat [Quasicategory Y.toSSet]
 /-- The sharp mapping space is canonically isomorphic to the core of the flat
 mapping space for a quasicategory marked at its equivalences. -/
 noncomputable def mapSharp.coreIso [Quasicategory Y.toSSet]
-    (hY : ∀ ⦃y y' : Y.toSSet _⦋0⦌⦄ (e : Edge y y'), e.edge ∈ Y.marked ↔ e.IsEquivalence) :
+    (hY : Y.MarkedAtEquivalences) :
     (mapSharp X).obj Y ≅ (((mapFlat X).obj Y).core : SSet) :=
   asIso (Subcomplex.toRange ((mapSharpToMapFlat X).app Y)) ≪≫
     Subcomplex.eqToIso (range_mapSharpToMapFlat hY)
 
 @[reassoc (attr := simp)]
 lemma mapSharp.coreIso_hom_ι [Quasicategory Y.toSSet]
-    (hY : ∀ ⦃y y' : Y.toSSet _⦋0⦌⦄ (e : Edge y y'), e.edge ∈ Y.marked ↔ e.IsEquivalence) :
+    (hY : Y.MarkedAtEquivalences) :
     (coreIso (X := X) hY).hom ≫ ((mapFlat X).obj Y).core.ι = (mapSharpToMapFlat X).app Y :=
   (rfl)
 
 open HomotopicalAlgebra SSet.modelCategoryQuillen in
 /-- The sharp mapping space into a quasicategory marked at its equivalences is Kan. -/
 theorem mapSharp.kanComplex [Quasicategory Y.toSSet]
-    (hY : ∀ ⦃y y' : Y.toSSet _⦋0⦌⦄ (e : Edge y y'), e.edge ∈ Y.marked ↔ e.IsEquivalence) :
+    (hY : Y.MarkedAtEquivalences) :
     KanComplex ((mapSharp X).obj Y) :=
   isFibrant_of_fibration (coreIso (X := X) hY).hom
 

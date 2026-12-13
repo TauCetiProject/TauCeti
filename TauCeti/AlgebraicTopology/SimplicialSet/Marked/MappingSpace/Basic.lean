@@ -88,9 +88,16 @@ variable {X} {Y Y' : MarkedSSet.{u}}
 namespace mapFlat
 
 /-- The `n`-simplices of `Map♭(X, Y)` are the morphisms `Δ[n]♭ × X ⟶ Y`. -/
-@[expose]
 def objEquiv {n : ℕ} : ((mapFlat X).obj Y) _⦋n⦌ ≃ (flat.obj Δ[n] ⊗ X ⟶ Y) :=
   Equiv.ulift
+
+lemma objEquiv_apply {n : ℕ} (φ : ((mapFlat X).obj Y) _⦋n⦌) :
+    objEquiv φ = φ.down :=
+  (rfl)
+
+lemma objEquiv_symm_apply {n : ℕ} (f : flat.obj Δ[n] ⊗ X ⟶ Y) :
+    objEquiv.symm f = ULift.up f :=
+  (rfl)
 
 /-- The simplicial operators of `Map♭(X, Y)` act by precomposition. -/
 @[simp]
@@ -120,9 +127,16 @@ end mapFlat
 namespace mapSharp
 
 /-- The `n`-simplices of `Map♯(X, Y)` are the morphisms `Δ[n]♯ × X ⟶ Y`. -/
-@[expose]
 def objEquiv {n : ℕ} : ((mapSharp X).obj Y) _⦋n⦌ ≃ (sharp.obj Δ[n] ⊗ X ⟶ Y) :=
   Equiv.ulift
+
+lemma objEquiv_apply {n : ℕ} (φ : ((mapSharp X).obj Y) _⦋n⦌) :
+    objEquiv φ = φ.down :=
+  (rfl)
+
+lemma objEquiv_symm_apply {n : ℕ} (f : sharp.obj Δ[n] ⊗ X ⟶ Y) :
+    objEquiv.symm f = ULift.up f :=
+  (rfl)
 
 /-- The simplicial operators of `Map♯(X, Y)` act by precomposition. -/
 @[simp]
