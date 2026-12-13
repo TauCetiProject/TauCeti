@@ -300,29 +300,32 @@ theorem finMultiplier_cutGL_mul_cutGL_one_sub {e : 𝔸ᶠ[E]} (he : IsIdempoten
       W.finMultiplier (he.cutGL g₁) * W.finMultiplier (he.one_sub.cutGL g₂) := by
   simp only [finMultiplier, glMultiplier_cutGL_mul_cutGL_one_sub, map_mul, Units.val_mul]
 
-/-- **Multiplicativity along complementary supports.** Let `S` be a set of finite places stable
-under conjugation. For `x ∈ G_f` supported on `S` and `y ∈ G_f` supported on the complement of `S`,
+/-- **Multiplicativity along complementary supports.** Let `S` be a set of finite places. For
+`x ∈ G_f` supported on `S` and `y ∈ G_f` supported on the complement of `S`,
 `Δ_f(x y) = Δ_f(x) Δ_f(y)`. -/
 theorem finMultiplier_mul_of_mem_supportedOn_compl {S : Set (HeightOneSpectrum (𝓞 E))}
-    (hS : conjPlace ⁻¹' S = S) {x y : finiteAdelicUnitaryGroup E n}
+    {x y : finiteAdelicUnitaryGroup E n}
     (hx : x ∈ finiteAdelicUnitaryGroup.supportedOn E n S)
     (hy : y ∈ finiteAdelicUnitaryGroup.supportedOn E n Sᶜ) :
     W.finMultiplier ((x : GL n 𝔸ᶠ[E]) * (y : GL n 𝔸ᶠ[E])) =
       W.finMultiplier (x : GL n 𝔸ᶠ[E]) * W.finMultiplier (y : GL n 𝔸ᶠ[E]) := by
   have he := isIdempotentElem_indicatorOne (K := E) S
-  have hSc : conjPlace ⁻¹' Sᶜ = Sᶜ := by rw [Set.preimage_compl, hS]
-  -- `x` and `y` are their own cuts along `e_S` and `e_{Sᶜ} = 1 - e_S`
-  have hx' := (finiteAdelicUnitaryGroup.coe_cut S hS x).symm.trans
-    (congrArg Subtype.val ((finiteAdelicUnitaryGroup.cut_eq_self_iff hS).2 hx))
-  have hy' := (finiteAdelicUnitaryGroup.coe_cut Sᶜ hSc y).symm.trans
-    (congrArg Subtype.val ((finiteAdelicUnitaryGroup.cut_eq_self_iff hSc).2 hy))
-  have h_cut {f f' : 𝔸ᶠ[E]} (hf : IsIdempotentElem f) (hf' : IsIdempotentElem f') (h : f = f') :
-      hf.cutGL (y : GL n 𝔸ᶠ[E]) = hf'.cutGL y := by
-    subst h
-    rfl -- the two proofs of idempotence are equal
+  -- an element supported on `T` is its own cut along `f` when `f` is `1` on `T` and `0` off it
+  have h_cut {T : Set (HeightOneSpectrum (𝓞 E))} {z : finiteAdelicUnitaryGroup E n}
+      (hz : z ∈ finiteAdelicUnitaryGroup.supportedOn E n T) {f : 𝔸ᶠ[E]} (hf : IsIdempotentElem f)
+      (hf₁ : ∀ v ∈ T, f v = 1) (hf₀ : ∀ v ∉ T, f v = 0) : hf.cutGL (z : GL n 𝔸ᶠ[E]) = z := by
+    refine Units.ext <| Matrix.ext fun i j ↦ FiniteAdeleRing.ext E fun v ↦ ?_
+    rw [IsIdempotentElem.val_cutGL]
+    by_cases hv : v ∈ T
+    · simp [hf₁ v hv]
+    · have hzv := congrArg (fun g : GL n (v.adicCompletion E) ↦ g.val i j)
+        ((finiteAdelicUnitaryGroup.mem_supportedOn_iff.1 hz) v hv)
+      simp only [finiteAdelicUnitaryGroup.proj_apply, Units.val_one] at hzv
+      simp [hf₀ v hv, hzv, Matrix.one_apply, apply_ite (fun a : 𝔸ᶠ[E] ↦ a v)]
   have h := W.finMultiplier_cutGL_mul_cutGL_one_sub he (x : GL n 𝔸ᶠ[E]) (y : GL n 𝔸ᶠ[E])
-  rwa [hx', h_cut he.one_sub (isIdempotentElem_indicatorOne Sᶜ) (one_sub_indicatorOne S), hy']
-    at h
+  rwa [h_cut hx he (fun _ ↦ indicatorOne_apply_of_mem) (fun _ ↦ indicatorOne_apply_of_notMem),
+    h_cut hy he.one_sub (fun _ hv ↦ by rw [one_sub_indicatorOne, indicatorOne_apply_of_mem hv])
+      (fun _ hv ↦ by rw [one_sub_indicatorOne, indicatorOne_apply_of_notMem hv])] at h
 
 /-- **The finite multiplier of an element supported on `S ∪ conj S`.** Let `S` be a set of finite
 places disjoint from its conjugate `conj S`, and let `g ∈ G_f` be `1` outside `S ∪ conj S`. Then

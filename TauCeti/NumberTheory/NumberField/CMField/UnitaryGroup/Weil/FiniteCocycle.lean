@@ -488,7 +488,7 @@ theorem exists_unitaryFinMultiplier_cocycle_mul_eq_sum_mul_cut {S : Set (HeightO
   have hab : a * b = g := cut_mul_cut_compl hS g
   have hΔ {x : finiteAdelicUnitaryGroup E n} (hx : x ∈ supportedOn E n S) :
       W.finMultiplier (x * b).val = W.finMultiplier x.val * W.finMultiplier b.val :=
-    W.finMultiplier_mul_of_mem_supportedOn_compl hS hx (cut_mem_supportedOn hSc g)
+    W.finMultiplier_mul_of_mem_supportedOn_compl hx (cut_mem_supportedOn hSc g)
   have hgs : g * s = a * s * b := by
     rw [← hab, mul_assoc, mul_assoc, (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left
       (cut_mem_supportedOn hSc g) hs).eq]
