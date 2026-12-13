@@ -69,7 +69,8 @@ normalization of the valuation of `E`.
 * `TauCeti.isNumericallyNoncriticalTriangulineParameter_iff_of_weight_eq`: the condition for a
   tuple with prescribed integral weights.
 * `TauCeti.isNumericallyNoncriticalTriangulineParameter_iff_of_subsingleton`: in rank at most one
-  only the number of embeddings and the integrality of the weights are tested.
+  only the number of embeddings, the continuity of the characters and the integrality of the
+  weights are tested.
 * `TauCeti.isNumericallyNoncriticalTriangulineParameter_mul_algebraicCharacter_iff`: the
   condition for `δ_i = χ_i ∏_τ τ ^ (-k_{τ,i})` with smooth `χ_i` is the system of Weil–Deligne
   valuation inequalities.
