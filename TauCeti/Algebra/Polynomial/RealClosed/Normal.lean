@@ -156,7 +156,7 @@ theorem signVariations_eq_zero_of_forall_re_nonpos {T : R[X]}
   by_cases hT : T = 0
   · simp [hT, signVariations_zero]
   obtain ⟨T', hT', hTT', hroots⟩ :=
-    exists_monic_eq_C_leadingCoeff_mul (algebraMap R (QuadraticAlgebra R (-1) 0)) hT
+    exists_monic_eq_C_leadingCoeff_mul (algebraMap R (QuadraticAlgebra R (-1) 0)) T
   rw [hTT', signVariations_C_mul _ (leadingCoeff_ne_zero.2 hT)]
   exact signVariations_eq_zero_of_forall_coeff_nonneg
     (coeff_nonneg_of_forall_re_nonpos hT' (hroots ▸ h))
@@ -217,7 +217,7 @@ theorem signVariations_eq_countP_not_mem_sector {T : R[X]}
     rw [hrootsT, Multiset.countP_cons_of_pos (p := fun x => x ∉ sector) _ hyB] at h1
     have : 0 < (A.map ι).roots.countP (· ∉ sector) := Multiset.countP_pos.2 ⟨z, hz, hzB⟩
     omega
-  obtain ⟨A', hA', hAA', hrootsA⟩ := exists_monic_eq_C_leadingCoeff_mul ι hA
+  obtain ⟨A', hA', hAA', hrootsA⟩ := exists_monic_eq_C_leadingCoeff_mul ι A
   rw [← hTA, hAA', mul_left_comm, signVariations_C_mul _ (leadingCoeff_ne_zero.2 hA)]
   exact (isNormal_of_forall_mem_sector hA' (hrootsA ▸ hAB)).signVariations_X_sub_C_mul hr
 

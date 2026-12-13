@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Polynomial.RuleOfSigns
+public import Mathlib.Algebra.Polynomial.RuleOfSigns
 import Mathlib.Data.Int.Interval
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.IntervalCases
