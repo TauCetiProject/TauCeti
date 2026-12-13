@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteLocal
 public import TauCeti.NumberTheory.GaloisRepresentation.FromU1
-import TauCeti.NumberTheory.NumberField.CMField.SplitIdele
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
@@ -23,18 +22,19 @@ is the inertia group `I_A`; these identifications are not formalized here (see t
 notes), and the results below are stated for the images. The idele `ι_v(x) / star ι_v(x)` is
 supported at `v` and `conj v`, so a character `χ : G_E → C` that comes from `U(1)` for `S`, `I`
 (`TauCeti.GaloisRep.IsFromU1`) is trivial on the Artin symbol of `ι_v(x)` in two cases: when
-`v ∈ S`, and when `x` is a unit and `v` lies outside `I ∪ conj I`. As the global Artin symbol of
-`ι_v(x)` is the image of the local one, this gives:
+`v ∈ S ∪ conj S`, and when `x` is a unit and `v` lies outside `I ∪ conj I`. As the global Artin
+symbol of `ι_v(x)` is the image of the local one, this gives:
 
-* `χ` is trivial on the image of `G_{E_v}` when `v ∈ S`. Here `χ` is locally constant and the
-  local Artin symbols are dense in `G_{E_v}^ab`, so every fibre of `χ` on the image meets them.
+* `χ` is trivial on the image of `G_{E_v}` when `v ∈ S ∪ conj S`. Here `χ` is locally constant
+  and the local Artin symbols are dense in `G_{E_v}^ab`, so every fibre of `χ` on the image meets
+  them.
 * `χ` is trivial on the image of the inertia subgroup of `G_{E_v}` when `v ∉ I ∪ conj I`, since
   the elements of inertia represent the Artin symbols of units.
 
 ## Main results
 
-* `TauCeti.GaloisRep.IsFromU1.apply_absoluteGaloisGroupMap_eq_one`: for `v ∈ S`, `χ` is trivial
-  on the image of `G_{E_v}` in `G_E`.
+* `TauCeti.GaloisRep.IsFromU1.apply_absoluteGaloisGroupMap_eq_one`: for `v ∈ S ∪ conj S`, `χ` is
+  trivial on the image of `G_{E_v}` in `G_E`.
 * `TauCeti.GaloisRep.IsFromU1.apply_absoluteGaloisGroupMap_eq_one_of_mem_inertiaSubgroup`: for
   `v ∉ I ∪ conj I`, `χ` is trivial on the image of the inertia subgroup of `G_{E_v}`.
 
@@ -94,9 +94,10 @@ theorem apply_absoluteGaloisGroupMap_eq_one_of_mk_eq_geometricArtinMap (h : IsFr
       v τ hσ).symm
 
 /-- **A character that comes from `U(1)` is trivial on the decomposition groups above `S`.** For
-`v ∈ S` and an embedding `τ` of separable closures `Eˢ → E_vˢ`, a character `χ` that comes from
-`U(1)` for `S`, `I` is trivial on the image of `G_{E_v}` in `G_E`. -/
-theorem apply_absoluteGaloisGroupMap_eq_one (h : IsFromU1 S I χ) (hv : v ∈ S)
+`v ∈ S ∪ conj S` and an embedding `τ` of separable closures `Eˢ → E_vˢ`, a character `χ` that
+comes from `U(1)` for `S`, `I` is trivial on the image of `G_{E_v}` in `G_E`. -/
+theorem apply_absoluteGaloisGroupMap_eq_one (h : IsFromU1 S I χ)
+    (hv : v ∈ S ∪ HeightOneSpectrum.conjPlace ⁻¹' S)
     (τ : SeparableClosure E →ₐ[E] SeparableClosure (v.adicCompletion E))
     (σ : Field.absoluteGaloisGroup (v.adicCompletion E)) :
     χ ((absoluteGaloisGroupRestrictEquiv E).symm
@@ -114,8 +115,8 @@ theorem apply_absoluteGaloisGroupMap_eq_one (h : IsFromU1 S I χ) (hv : v ∈ S)
   rw [Set.mem_ofPred_eq, Function.comp_apply] at hσ'
   rw [← hσ']
   have hsub : ({v, v.conjPlace} : Set _) ⊆ S ∪ HeightOneSpectrum.conjPlace ⁻¹' S :=
-    Set.insert_subset (Or.inl hv) (Set.singleton_subset_iff.mpr
-      (Or.inr (by rwa [Set.mem_preimage, HeightOneSpectrum.conjPlace_conjPlace])))
+    Set.insert_subset hv (Set.singleton_subset_iff.mpr (hv.symm.imp id
+      fun h ↦ by rwa [Set.mem_preimage, HeightOneSpectrum.conjPlace_conjPlace]))
   refine h.apply_absoluteGaloisGroupMap_eq_one_of_mk_eq_geometricArtinMap τ
     (sIntegralUnits_mono _ _ hsub (unitsOfAdicCompletion_div_star_mem_sIntegralUnits x))
     (fun w ⟨_, hw⟩ ↦ ?_) hx
