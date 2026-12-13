@@ -20,6 +20,8 @@ rewritten directly.
 * `Fin.apply_cast_eq_apply_cast`: reading `x` at equal indices through casts gives the same value.
 * `Fin.heq_apply`: a length-dependent family respects equal lengths and numerical indices.
 * `Fin.castLE_eq_castAdd`: `Fin.castLE` on an element below `q` agrees with `Fin.castAdd`.
+* `Fin.eq_castLE_or_eq_addNat`: an index of `Fin (n + k)` is one of the first `k`, cast with
+  `Fin.castLE`, or the shift by `k` of an index of `Fin n`.
 -/
 
 public section
@@ -40,6 +42,14 @@ theorem apply_cast_eq_apply_cast {ι α : Sort*} {f : ι → ℕ} (x : ∀ i, Fi
 theorem castLE_eq_castAdd {m q n : ℕ} (h : m ≤ q + n) (b : Fin q) (hb : b.val < m) :
     Fin.castLE h ⟨b.val, hb⟩ = Fin.castAdd n b :=
   Fin.ext (by simp)
+
+/-- Every index of `Fin (n + k)` is either one of the first `k`, cast with `Fin.castLE`, or the
+shift `i.addNat k` of an index `i : Fin n`. -/
+theorem eq_castLE_or_eq_addNat {n k : ℕ} (j : Fin (n + k)) :
+    (∃ i : Fin k, j = Fin.castLE (Nat.le_add_left k n) i) ∨ ∃ i : Fin n, j = i.addNat k := by
+  by_cases h : (j : ℕ) < k
+  · exact .inl ⟨⟨j, h⟩, Fin.ext rfl⟩
+  · exact .inr ⟨⟨j - k, by omega⟩, Fin.ext (by simp; omega)⟩
 
 /-- A family indexed by finite ordinals respects equal lengths and equal numerical indices,
 including when its result type depends on the length. -/

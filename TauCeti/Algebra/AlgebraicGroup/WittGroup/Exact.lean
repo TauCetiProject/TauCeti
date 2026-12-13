@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.WittGroup.Transition
+import TauCeti.Data.Fin.Cast
 import TauCeti.RingTheory.MvPolynomial.Flat
 import TauCeti.RingTheory.MvPolynomial.Expand
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
@@ -43,17 +44,11 @@ flat map raising only the last `n` coordinates to the `p^m`-th power.
 
 ## Main declarations
 
-* `TauCeti.WittGroup.iterateVerschiebung`: the iterated Verschiebung `v^k : W_n → W_{n+k}`; on
-  points it is `TruncatedWittVector.iterateVerschiebung`
-  (`TauCeti.WittGroup.toAdd_pointsMulEquiv_mapDomain_iterateVerschiebung`).
-* `TauCeti.WittGroup.frobeniusKernelIterateVerschiebung`: its restriction
-  `v^k : W_n^m → W_{n+k}^m`.
 * `TauCeti.WittGroup.kernelHopfIdeal_truncation_toIdeal`: the kernel of the truncation is cut out
   by the first coordinates.
 * `TauCeti.WittGroup.faithfullyFlat_truncation`,
-  `TauCeti.WittGroup.faithfullyFlat_iterateFrobenius`,
-  `TauCeti.WittGroup.faithfullyFlat_frobeniusKernelTruncation`: the quotient maps are faithfully
-  flat.
+  `TauCeti.WittGroup.faithfullyFlat_frobeniusKernelTruncation`: the truncations are faithfully
+  flat; for the Frobenius this is `TauCeti.WittGroup.faithfullyFlat_iterateFrobenius`.
 * `TauCeti.WittGroup.isShortExact_truncation_iterateVerschiebung`,
   `TauCeti.WittGroup.isShortExact_frobeniusKernelTruncation_frobeniusKernelIterateVerschiebung`,
   `TauCeti.WittGroup.isShortExact_frobeniusKernelIterateFrobenius_frobeniusKernelInclusion`:
@@ -78,159 +73,10 @@ namespace TauCeti
 
 namespace WittGroup
 
-universe u v
+universe u
 
 variable (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R]
 
-/-- Every index of `Fin (n + k)` is either one of the first `k`, or the shift by `k` of an index
-of `Fin n`. -/
-private theorem fin_castLE_or_addNat {n k : ℕ} (j : Fin (n + k)) :
-    (∃ i : Fin k, j = Fin.castLE (Nat.le_add_left k n) i) ∨ ∃ i : Fin n, j = i.addNat k := by
-  by_cases h : (j : ℕ) < k
-  · exact .inl ⟨⟨j, h⟩, Fin.ext rfl⟩
-  · exact .inr ⟨⟨j - k, by omega⟩, Fin.ext (by simp; omega)⟩
-
-/-- The ring map underlying the quotient morphism of a Hopf ideal is the quotient map. -/
-private theorem coe_hom_mkQuotient {H : _root_.CommHopfAlgCat.{u} R} (I : HopfIdeal R H) :
-    ((mkQuotient H I).hom : H →+* quotient H I) = Ideal.Quotient.mk I.toIdeal :=
-  RingHom.ext fun x ↦ by rw [RingHom.coe_coe, mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk]
-
-section IterateVerschiebung
-
-variable (n : ℕ)
-
-/-- **The iterated Verschiebung `v^k : W_n → W_{n+k}`** of Witt vector groups, as a morphism of
-coordinate Hopf algebras from `W_{n+k}` to `W_n`: the composite of `k` Verschiebungs
-`TauCeti.WittGroup.verschiebung`. It sends the first `k` coordinates of `W_{n+k}` to `0` and the
-coordinate `X_{i+k}` to `X_i`; on `A`-points it is the iterated Verschiebung
-`(a_0, …, a_{n-1}) ↦ (0, …, 0, a_0, …, a_{n-1})` of truncated Witt vectors
-(`TauCeti.WittGroup.toAdd_pointsMulEquiv_mapDomain_iterateVerschiebung`). -/
-def iterateVerschiebung :
-    (k : ℕ) → (coordinateHopfAlgebra p (n + k) R ⟶ coordinateHopfAlgebra p n R)
-  | 0 => 𝟙 _
-  | k + 1 => verschiebung p R (n + k) ≫ iterateVerschiebung k
-
-/-- The iterated Verschiebung with `0` iterations is the identity. -/
-@[simp]
-theorem iterateVerschiebung_zero : iterateVerschiebung p R n 0 = 𝟙 _ :=
-  (rfl)
-
-/-- One more iteration first applies the Verschiebung at the current length. -/
-theorem iterateVerschiebung_succ (k : ℕ) :
-    iterateVerschiebung p R n (k + 1) = verschiebung p R (n + k) ≫ iterateVerschiebung p R n k :=
-  (rfl)
-
-/-- The iterated Verschiebung `v^k` kills the first `k` coordinates of `W_{n+k}`. -/
-@[simp]
-theorem iterateVerschiebung_hom_X_castLE (k : ℕ) (i : Fin k) :
-    (iterateVerschiebung p R n k).hom
-        (coordinateAlgEquiv p (n + k) R (X (Fin.castLE (Nat.le_add_left k n) i))) = 0 := by
-  induction k with
-  | zero => exact i.elim0
-  | succ k ih =>
-    rw [iterateVerschiebung_succ, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
-    cases i using Fin.cases with
-    | zero =>
-      have h : (Fin.castLE (Nat.le_add_left (k + 1) n) 0 : Fin (n + k + 1)) = 0 := Fin.ext rfl
-      rw [h]
-      exact (congrArg _ (verschiebung_hom_X_zero p R (n + k))).trans (map_zero _)
-    | succ i =>
-      have h : (Fin.castLE (Nat.le_add_left (k + 1) n) i.succ : Fin (n + k + 1)) =
-          (Fin.castLE (Nat.le_add_left k n) i).succ := Fin.ext rfl
-      rw [h]
-      exact (congrArg _ (verschiebung_hom_X_succ p R (n + k) _)).trans (ih i)
-
-/-- The iterated Verschiebung `v^k` sends the coordinate `X_{i+k}` of `W_{n+k}` to the
-coordinate `X_i` of `W_n`. -/
-@[simp]
-theorem iterateVerschiebung_hom_X_addNat (k : ℕ) (i : Fin n) :
-    (iterateVerschiebung p R n k).hom (coordinateAlgEquiv p (n + k) R (X (i.addNat k))) =
-      coordinateAlgEquiv p n R (X i) := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [iterateVerschiebung_succ, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
-    have h : (i.addNat (k + 1) : Fin (n + k + 1)) = (i.addNat k).succ :=
-      Fin.ext (Nat.add_assoc _ _ _).symm
-    rw [h]
-    exact (congrArg _ (verschiebung_hom_X_succ p R (n + k) _)).trans ih
-
-/-- **The iterated Verschiebung on points.** On an `A`-point of `W_n`, the iterated Verschiebung
-`v^k : W_n → W_{n+k}` is the iterated Verschiebung of truncated Witt vectors.
-
-This is not a `simp` lemma: the `@[simp]` lemma `BialgHom.mapDomain_apply` already rewrites its
-left-hand side. -/
-theorem toAdd_pointsMulEquiv_mapDomain_iterateVerschiebung {A : Type v} [CommRing A]
-    [Algebra R A] (k : ℕ) (F : WithConv (coordinateHopfAlgebra p n R →ₐ[R] A)) :
-    (pointsMulEquiv (BialgHom.mapDomain (iterateVerschiebung p R n k).hom F)).toAdd =
-      TruncatedWittVector.iterateVerschiebung n k (pointsMulEquiv F).toAdd := by
-  ext j
-  obtain ⟨i, rfl⟩ | ⟨i, rfl⟩ := fin_castLE_or_addNat j
-  · rw [TruncatedWittVector.iterateVerschiebung_coeff_of_lt _ _ _ _ i.isLt]
-    simp
-  · simp
-
-/-- The section `X_i ↦ X_{i+k}` of the coordinate map of the iterated Verschiebung. -/
-private def iterateVerschiebungSection (k : ℕ) :
-    coordinateHopfAlgebra p n R →ₐ[R] coordinateHopfAlgebra p (n + k) R :=
-  (aeval fun i ↦ coordinateAlgEquiv p (n + k) R (X (i.addNat k))).comp
-    (coordinateAlgEquiv p n R).symm.toAlgHom
-
-private theorem iterateVerschiebungSection_X (k : ℕ) (i : Fin n) :
-    iterateVerschiebungSection p R n k (coordinateAlgEquiv p n R (X i)) =
-      coordinateAlgEquiv p (n + k) R (X (i.addNat k)) := by
-  simp [iterateVerschiebungSection]
-
-private theorem iterateVerschiebung_hom_comp_iterateVerschiebungSection (k : ℕ) :
-    ((iterateVerschiebung p R n k).hom :
-        coordinateHopfAlgebra p (n + k) R →ₐ[R] coordinateHopfAlgebra p n R).comp
-        (iterateVerschiebungSection p R n k) = AlgHom.id R _ :=
-  coordinateHopfAlgebra_algHom_ext p n R fun i ↦ by simp [iterateVerschiebungSection_X]
-
-/-- The coordinate map of the iterated Verschiebung `v^k : W_n → W_{n+k}` is surjective: `v^k` is
-a closed immersion. -/
-theorem iterateVerschiebung_surjective (k : ℕ) :
-    Function.Surjective (iterateVerschiebung p R n k).hom := fun y ↦
-  ⟨iterateVerschiebungSection p R n k y,
-    AlgHom.congr_fun (iterateVerschiebung_hom_comp_iterateVerschiebungSection p R n k) y⟩
-
-/-- The ideal of `W_{n+k}` generated by its first `k` coordinates, which cuts out the image of
-the iterated Verschiebung `v^k : W_n → W_{n+k}`. -/
-private abbrev firstCoordinatesIdeal (k : ℕ) : Ideal (coordinateHopfAlgebra p (n + k) R) :=
-  Ideal.span (Set.range fun i : Fin k ↦
-    coordinateAlgEquiv p (n + k) R (X (Fin.castLE (Nat.le_add_left k n) i)))
-
-/-- Modulo the first `k` coordinates, every function on `W_{n+k}` agrees with its image under the
-iterated Verschiebung followed by the section `X_i ↦ X_{i+k}`. -/
-private theorem sub_iterateVerschiebungSection_mem (k : ℕ) (a : coordinateHopfAlgebra p (n + k) R) :
-    a - iterateVerschiebungSection p R n k ((iterateVerschiebung p R n k).hom a) ∈
-      firstCoordinatesIdeal p R n k := by
-  have h : (Ideal.Quotient.mkₐ R (firstCoordinatesIdeal p R n k)).comp
-        ((iterateVerschiebungSection p R n k).comp (iterateVerschiebung p R n k).hom.toAlgHom) =
-      Ideal.Quotient.mkₐ R (firstCoordinatesIdeal p R n k) := by
-    refine coordinateHopfAlgebra_algHom_ext p (n + k) R fun j ↦ ?_
-    obtain ⟨i, rfl⟩ | ⟨i, rfl⟩ := fin_castLE_or_addNat j
-    · simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, iterateVerschiebung_hom_X_castLE,
-        map_zero]
-      rw [eq_comm, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
-      exact Ideal.subset_span ⟨i, rfl⟩
-    · simp [iterateVerschiebungSection_X]
-  rw [← Ideal.Quotient.eq]
-  simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, Ideal.Quotient.mkₐ_eq_mk] using
-    (AlgHom.congr_fun h a).symm
-
-/-- The kernel of the coordinate map of the iterated Verschiebung `v^k : W_n → W_{n+k}` is
-generated by the first `k` coordinates of `W_{n+k}`. -/
-private theorem ker_iterateVerschiebung (k : ℕ) :
-    RingHom.ker (iterateVerschiebung p R n k).hom.toAlgHom.toRingHom =
-      firstCoordinatesIdeal p R n k := by
-  refine le_antisymm (fun a ha ↦ ?_) (Ideal.span_le.mpr ?_)
-  · have ha : (iterateVerschiebung p R n k).hom a = 0 := ha
-    simpa [ha] using sub_iterateVerschiebungSection_mem p R n k a
-  · rintro _ ⟨i, rfl⟩
-    exact iterateVerschiebung_hom_X_castLE p R n k i
-
-end IterateVerschiebung
 
 section Truncation
 
@@ -352,28 +198,6 @@ section Frobenius
 
 variable [CharP R p]
 
-/-- The iterated Frobenius `F^m` of `W_n` commutes with the iterated Verschiebung:
-`F^m ∘ v^k = v^k ∘ F^m`. -/
-@[reassoc]
-theorem iterateFrobenius_comp_iterateVerschiebung (n k m : ℕ) :
-    iterateFrobenius p (n + k) R m ≫ iterateVerschiebung p R n k =
-      iterateVerschiebung p R n k ≫ iterateFrobenius p n R m :=
-  coordinateHopfAlgebra_hom_ext p (n + k) R fun j ↦ by
-    obtain ⟨i, rfl⟩ | ⟨i, rfl⟩ := fin_castLE_or_addNat j <;>
-      simp [Fact.out (p := p.Prime) |>.ne_zero]
-
-/-- **The iterated Frobenius `F^m : W_n → W_n` is faithfully flat** over a base of characteristic
-`p`: its coordinate map `X_i ↦ X_i^{p^m}` makes the polynomial ring a free module over itself. -/
-theorem faithfullyFlat_iterateFrobenius (n m : ℕ) :
-    (iterateFrobenius p n R m).hom.toAlgHom.toRingHom.FaithfullyFlat := by
-  have he : (iterateFrobenius p n R m).hom.toAlgHom = (coordinateAlgEquiv p n R).toAlgHom.comp
-      ((expand (p ^ m)).comp (coordinateAlgEquiv p n R).symm.toAlgHom) :=
-    coordinateHopfAlgebra_algHom_ext p n R fun i ↦ by simp
-  rw [he]
-  exact ((RingHom.FaithfullyFlat.of_bijective (coordinateAlgEquiv p n R).symm.bijective).comp
-    (TauCeti.MvPolynomial.faithfullyFlat_expand (pow_pos (Fact.out : p.Prime).pos m))).comp
-    (.of_bijective (coordinateAlgEquiv p n R).bijective)
-
 /-- **The Frobenius short exact sequence of finite Witt groups**
 `0 → W_n^k → W_n^{m+k} → W_n^m → 0`: the inclusion `i : W_n^k ↪ W_n^{m+k}` identifies `W_n^k`
 with the scheme-theoretic kernel of the faithfully flat Frobenius `f : W_n^{m+k} → W_n^m`
@@ -390,110 +214,57 @@ theorem isShortExact_frobeniusKernelIterateFrobenius_frobeniusKernelInclusion (n
       -- Both sides map along the ring map of `F^k`, coerced directly and through `toAlgHom`.
       rfl
     convert RingHom.FaithfullyFlat.isStableUnderBaseChange.quotientMap_of_eq_map _ hJ
-      (hJ ▸ Ideal.le_comap_map) (faithfullyFlat_iterateFrobenius p R n k) using 1
+      (hJ ▸ Ideal.le_comap_map) (faithfullyFlat_iterateFrobenius p n R k) using 1
     ext x
-    have h := congrArg (fun f ↦ f.hom x)
-      (mkQuotient_comp_frobeniusKernelIterateFrobenius p R n m k)
-    simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at h
-    rw [mkQuotient_apply, mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk,
-      Ideal.Quotient.mkₐ_eq_mk] at h
-    rw [RingHom.comp_apply, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      BialgHom.coe_toAlgHom, h, Ideal.quotientMap_mk, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      BialgHom.coe_toAlgHom]
+    simpa using frobeniusKernelIterateFrobenius_hom_mk p R n m k x
   surjective := frobeniusKernelInclusion_surjective p R n _
   ker_eq := by
-    have hK : kernelHopfIdeal (frobeniusKernelIterateFrobenius p R n m k) =
-        (kernelHopfIdeal (iterateFrobenius p n R k)).map (mkQuotient _ _).hom := by
-      rw [← kernelHopfIdeal_comp_of_surjective (mkQuotient _ _) (mkQuotient_surjective _ _),
-        mkQuotient_comp_frobeniusKernelIterateFrobenius, kernelHopfIdeal_comp]
+    -- The kernel of `i` is the image of the ideal of `W_n^k` in `W_n^{m+k}`, and so is the
+    -- kernel Hopf ideal of `f`.
     ext x
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-    rw [hK, HopfIdeal.map_toIdeal, coe_hom_mkQuotient, Ideal.mem_quotient_iff_mem
-      (HopfIdeal.toIdeal_le_toIdeal.mpr
-        (kernelHopfIdeal_iterateFrobenius_antitone p n R (Nat.le_add_left k m)))]
-    have h := congrArg (fun f ↦ f.hom a)
-      (mkQuotient_comp_frobeniusKernelInclusion p R n (Nat.le_add_left k m))
-    simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at h
-    rw [mkQuotient_apply, mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk,
-      Ideal.Quotient.mkₐ_eq_mk] at h
-    rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom, h,
-      Ideal.Quotient.eq_zero_iff_mem, HopfIdeal.mem_toIdeal]
-
-/-- **The iterated Verschiebung `v^k : W_n^m → W_{n+k}^m`** of finite Witt groups: the
-restriction of `TauCeti.WittGroup.iterateVerschiebung`, as a morphism of coordinate Hopf algebras
-from `W_{n+k}^m` to `W_n^m`
-(`TauCeti.WittGroup.mkQuotient_comp_frobeniusKernelIterateVerschiebung`). -/
-def frobeniusKernelIterateVerschiebung (n k m : ℕ) :
-    frobeniusKernelHopfAlgebra p (n + k) R m ⟶ frobeniusKernelHopfAlgebra p n R m :=
-  quotientMap _ _ (iterateVerschiebung p R n k) <| by
-    rw [← kernelHopfIdeal_comp, iterateFrobenius_comp_iterateVerschiebung]
-    exact kernelHopfIdeal_comp_le _ _
-
-/-- The iterated Verschiebung of finite Witt groups is the restriction of the iterated
-Verschiebung of Witt groups: `ι ∘ v^k = v^k ∘ ι` for the inclusions `ι : W_n^m ↪ W_n`. -/
-@[reassoc (attr := simp)]
-theorem mkQuotient_comp_frobeniusKernelIterateVerschiebung (n k m : ℕ) :
-    mkQuotient _ _ ≫ frobeniusKernelIterateVerschiebung p R n k m =
-      iterateVerschiebung p R n k ≫ mkQuotient _ _ :=
-  mkQuotient_comp_quotientMap _ _ _ _
-
-/-- The coordinate map of the iterated Verschiebung `v^k : W_n^m → W_{n+k}^m` of finite Witt
-groups is surjective: it is a closed immersion. -/
-theorem frobeniusKernelIterateVerschiebung_surjective (n k m : ℕ) :
-    Function.Surjective (frobeniusKernelIterateVerschiebung p R n k m).hom :=
-  quotientMap_surjective _ _ _ _ (iterateVerschiebung_surjective p R n k)
+    rw [kernelHopfIdeal_eq_map_of_comp_eq _ (mkQuotient_surjective _ _)
+        (mkQuotient_comp_frobeniusKernelIterateFrobenius p R n m k), hom_mkQuotient,
+      ← kerOfSurjective_quotientMapOfLe _
+        (kernelHopfIdeal_iterateFrobenius_antitone p n R (Nat.le_add_left k m)),
+      HopfIdeal.mem_toIdeal, HopfIdeal.mem_kerOfSurjective, RingHom.mem_ker]
+    simpa using congrArg (· = 0) (frobeniusKernelInclusion_hom_mk p R n (Nat.le_add_left k m) a)
 
 /-- A function on `W_{n+k}` is sent by `v^k` into the ideal of `W_n^m` exactly when it lies in the
 ideal generated by the first `k` coordinates and the ideal of `W_{n+k}^m`. -/
 private theorem iterateVerschiebung_hom_mem_iff (n k m : ℕ)
     (a : coordinateHopfAlgebra p (n + k) R) :
     (iterateVerschiebung p R n k).hom a ∈ (kernelHopfIdeal (iterateFrobenius p n R m)).toIdeal ↔
-      a ∈ firstCoordinatesIdeal p R n k ⊔
+      a ∈ Ideal.span (Set.range fun i : Fin k ↦
+          coordinateAlgEquiv p (n + k) R (X (Fin.castLE (Nat.le_add_left k n) i))) ⊔
         (kernelHopfIdeal (iterateFrobenius p (n + k) R m)).toIdeal := by
-  rw [kernelHopfIdeal_iterateFrobenius_toIdeal, kernelHopfIdeal_iterateFrobenius_toIdeal]
-  constructor
-  · intro ha
-    -- The section `X_i ↦ X_{i+k}` maps the ideal of `W_n^m` into that of `W_{n+k}^m`.
-    have hs : Ideal.map (iterateVerschiebungSection p R n k)
-        (Ideal.span (Set.range fun i ↦ coordinateAlgEquiv p n R (X i) ^ p ^ m)) ≤
-          Ideal.span (Set.range fun j ↦ coordinateAlgEquiv p (n + k) R (X j) ^ p ^ m) := by
-      rw [Ideal.map_span, Ideal.span_le]
-      rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-      exact Ideal.subset_span ⟨i.addNat k, by simp [iterateVerschiebungSection_X]⟩
-    simpa using add_mem (Ideal.mem_sup_left (sub_iterateVerschiebungSection_mem p R n k a))
-      (Ideal.mem_sup_right (hs (Ideal.mem_map_of_mem _ ha)))
-  · intro ha
-    refine Ideal.mem_comap.mp ((sup_le (fun b hb ↦ ?_) ?_ : _ ≤ Ideal.comap
-      (iterateVerschiebung p R n k).hom.toAlgHom.toRingHom _) ha)
-    · rw [← ker_iterateVerschiebung, RingHom.mem_ker] at hb
-      rw [Ideal.mem_comap, hb]
-      exact zero_mem _
-    · rw [Ideal.span_le]
-      rintro _ ⟨j, rfl⟩
-      obtain ⟨i, rfl⟩ | ⟨i, rfl⟩ := fin_castLE_or_addNat j
-      · simp [Fact.out (p := p.Prime) |>.ne_zero]
-      · exact Ideal.subset_span ⟨i, by simp⟩
+  have hv : Function.Surjective (iterateVerschiebung p R n k).hom.toAlgHom.toRingHom :=
+    iterateVerschiebung_surjective p R n k
+  -- `v^k` maps the ideal of `W_{n+k}^m` onto that of `W_n^m`, since `F^m ∘ v^k = v^k ∘ F^m`.
+  have hJ : (kernelHopfIdeal (iterateFrobenius p n R m)).toIdeal =
+      (kernelHopfIdeal (iterateFrobenius p (n + k) R m)).toIdeal.map
+        (iterateVerschiebung p R n k).hom.toAlgHom.toRingHom := by
+    rw [kernelHopfIdeal_eq_map_of_comp_eq (iterateVerschiebung p R n k) hv
+      (iterateFrobenius_comp_iterateVerschiebung p R k m).symm, HopfIdeal.map_toIdeal]
+    -- Both sides map along the ring map of `v^k`, coerced directly and through `toAlgHom`.
+    rfl
+  -- The kernel of `v^k` is generated by the first `k` coordinates.
+  rw [hJ, ← ker_iterateVerschiebung, sup_comm, ← Ideal.comap_map_of_surjective' _ hv]
+  exact Ideal.mem_comap.symm
 
 /-- The kernel of the coordinate map of `v^k : W_n^m → W_{n+k}^m` is the kernel Hopf ideal of the
 truncation `r : W_{n+k}^m → W_k^m`. -/
 private theorem ker_frobeniusKernelIterateVerschiebung (n k m : ℕ) :
     RingHom.ker (frobeniusKernelIterateVerschiebung p R n k m).hom.toAlgHom.toRingHom =
       (kernelHopfIdeal (frobeniusKernelTruncation p R (Nat.le_add_left k n) m)).toIdeal := by
-  have hK : kernelHopfIdeal (frobeniusKernelTruncation p R (Nat.le_add_left k n) m) =
-      (kernelHopfIdeal (truncation p R (Nat.le_add_left k n))).map (mkQuotient _ _).hom := by
-    rw [← kernelHopfIdeal_comp_of_surjective (mkQuotient _ _) (mkQuotient_surjective _ _),
-      mkQuotient_comp_frobeniusKernelTruncation, kernelHopfIdeal_comp]
   ext x
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-  have h := congrArg (fun f ↦ f.hom a)
-    (mkQuotient_comp_frobeniusKernelIterateVerschiebung p R n k m)
-  simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at h
-  rw [mkQuotient_apply, mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk,
-    Ideal.Quotient.mkₐ_eq_mk] at h
-  rw [hK, HopfIdeal.map_toIdeal, coe_hom_mkQuotient, Ideal.mem_quotient_iff_mem_sup,
-    RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom, h,
-    Ideal.Quotient.eq_zero_iff_mem, kernelHopfIdeal_truncation_toIdeal,
-    iterateVerschiebung_hom_mem_iff]
+  rw [kernelHopfIdeal_eq_map_of_comp_eq _ (mkQuotient_surjective _ _)
+      (mkQuotient_comp_frobeniusKernelTruncation p R (Nat.le_add_left k n) m),
+    HopfIdeal.map_toIdeal, coe_hom_mkQuotient, Ideal.mem_quotient_iff_mem_sup,
+    kernelHopfIdeal_truncation_toIdeal, ← iterateVerschiebung_hom_mem_iff, RingHom.mem_ker,
+    ← Ideal.Quotient.eq_zero_iff_mem, ← frobeniusKernelIterateVerschiebung_hom_mk]
+  simp
 
 /-- The ideal of `W_{n+k}` generated by the `p^m`-th powers of the first `k` coordinates and by
 the last `n` coordinates; the truncation identifies the subscheme it cuts out with `W_k^m`. -/
@@ -511,7 +282,7 @@ private theorem kernelHopfIdeal_iterateFrobenius_eq_map_truncationIdeal (n k m :
   ext y
   constructor
   · rintro ⟨j, rfl⟩
-    obtain ⟨i, rfl⟩ | ⟨i, rfl⟩ := fin_castLE_or_addNat j
+    obtain ⟨i, rfl⟩ | ⟨i, rfl⟩ := Fin.eq_castLE_or_eq_addNat j
     · exact ⟨_, .inl ⟨i, rfl⟩, by simp [partialFrobenius_X_castLE]⟩
     · exact ⟨_, .inr ⟨i, rfl⟩, by simp [partialFrobenius_X_addNat]⟩
   · rintro ⟨_, ⟨i, rfl⟩ | ⟨i, rfl⟩, rfl⟩
@@ -550,7 +321,7 @@ private theorem bijective_quotientMapₐ_truncation (n k m : ℕ) :
     Ideal.Quotient.algHom_ext R (coordinateHopfAlgebra_algHom_ext p k R fun i ↦ by simp [β, ρ', ρ])
   have h₂ : β.comp ρ' = AlgHom.id R _ := by
     refine Ideal.Quotient.algHom_ext R (coordinateHopfAlgebra_algHom_ext p (n + k) R fun j ↦ ?_)
-    obtain ⟨i, rfl⟩ | ⟨i, rfl⟩ := fin_castLE_or_addNat j
+    obtain ⟨i, rfl⟩ | ⟨i, rfl⟩ := Fin.eq_castLE_or_eq_addNat j
     · simp [β, ρ', ρ]
     · have h0 : ρ (coordinateAlgEquiv p (n + k) R (X (i.addNat k))) = 0 := by simp [ρ]
       simp only [β, ρ', AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.quotient_map_mkₐ, h0,
@@ -577,15 +348,9 @@ theorem faithfullyFlat_frobeniusKernelTruncation (n k m : ℕ) :
   convert (RingHom.FaithfullyFlat.of_bijective
     (bijective_quotientMapₐ_truncation p R n k m)).comp hψ using 1
   ext x
-  have h := congrArg (fun f ↦ f.hom x)
-    (mkQuotient_comp_frobeniusKernelTruncation p R (Nat.le_add_left k n) m)
-  simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at h
-  rw [mkQuotient_apply, mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk,
-    Ideal.Quotient.mkₐ_eq_mk] at h
-  rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom, h]
-  simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk, Ideal.quotientMap_mk]
-  exact congrArg _ (AlgHom.congr_fun hψr x).symm
+  simpa using (frobeniusKernelTruncation_hom_mk p R (Nat.le_add_left k n) m x).trans
+    (congrArg (Ideal.Quotient.mk (kernelHopfIdeal (iterateFrobenius p (n + k) R m)).toIdeal)
+      (AlgHom.congr_fun hψr x).symm)
 
 /-- **The truncation short exact sequence of finite Witt groups**
 `0 → W_n^m → W_{n+k}^m → W_k^m → 0`: the iterated Verschiebung `v^k : W_n^m → W_{n+k}^m`

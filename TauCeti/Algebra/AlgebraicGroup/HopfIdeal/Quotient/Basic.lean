@@ -151,6 +151,11 @@ lemma mkQuotient_apply
     (mkQuotient H I).hom h = Ideal.Quotient.mkₐ R I.toIdeal h := by
   rw [hom_mkQuotient, Bialgebra.Quotient.mkBialgHom_apply, Ideal.Quotient.mkₐ_eq_mk]
 
+/-- The ring map underlying the quotient morphism is the ideal quotient map. -/
+lemma coe_hom_mkQuotient (H : _root_.CommHopfAlgCat.{v} R) (I : HopfIdeal R H) :
+    ((mkQuotient H I).hom : H →+* quotient H I) = Ideal.Quotient.mk I.toIdeal :=
+  RingHom.ext fun x ↦ by rw [RingHom.coe_coe, mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk]
+
 /-- The linear map underlying the quotient morphism is the ideal quotient map. -/
 lemma mkQuotient_toLinearMap
     (H : _root_.CommHopfAlgCat.{v} R) (I : HopfIdeal R H) :

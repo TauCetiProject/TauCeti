@@ -126,6 +126,14 @@ theorem kernelHopfIdeal_comp_of_surjective (f : H ⟶ K)
   rw [kernelHopfIdeal_comp, kernelHopfIdeal_eq_augmentation_of_surjective f hf,
     ← kernelHopfIdeal_def]
 
+/-- If `s ≫ g = f ≫ t` with `s` surjective, the kernel Hopf ideal of `g` is the extension of
+that of `f` along `t`. For instance, the kernel of a morphism `quotient H I ⟶ quotient K J`
+induced by `f : H ⟶ K` is the image of the kernel of `f` in `quotient K J`. -/
+theorem kernelHopfIdeal_eq_map_of_comp_eq {H' L : _root_.CommHopfAlgCat.{v} R} (s : H ⟶ H')
+    (hs : Function.Surjective s.hom) {f : H ⟶ K} {g : H' ⟶ L} {t : K ⟶ L}
+    (h : s ≫ g = f ≫ t) : kernelHopfIdeal g = (kernelHopfIdeal f).map t.hom := by
+  rw [← kernelHopfIdeal_comp_of_surjective s hs, h, kernelHopfIdeal_comp]
+
 /-- The difference between a morphism value and the counit-unit value lies in the kernel
 Hopf ideal. -/
 private theorem sub_algebraMap_counit_mem_kernelHopfIdeal (f : H ⟶ K) (h : H) :

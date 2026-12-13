@@ -8,9 +8,12 @@ module
 public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.WittGroup.Basic
 public import TauCeti.RingTheory.WittVector.Truncated.Basic
+import TauCeti.RingTheory.MvPolynomial.Expand
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # The Frobenius of the Witt vector group `W_n` and the finite Witt groups `W_n^m`
@@ -40,6 +43,8 @@ contravariant Dieudonné module of a finite unipotent group scheme.
   (`TauCeti.WittGroup.iterateFrobenius_hom_X`), with `F^0 = id`
   (`TauCeti.WittGroup.iterateFrobenius_zero`) and `F^{m+k} = F^m ∘ F^k`
   (`TauCeti.WittGroup.iterateFrobenius_add`).
+* `TauCeti.WittGroup.faithfullyFlat_iterateFrobenius`: `F^m` is faithfully flat, since its
+  coordinate map is `MvPolynomial.expand (p ^ m)`.
 * `TauCeti.WittGroup.coeff_toAdd_pointsMulEquiv_mapDomain_iterateFrobenius`: on `A`-points, `F^m`
   raises every Witt coordinate to its `p^m`-th power; for `A` of exponential characteristic `p`
   it is the map induced on Witt vectors by the iterated Frobenius of `A`
@@ -151,6 +156,18 @@ theorem iterateFrobenius_comm (m k : ℕ) :
     iterateFrobenius p n R m ≫ iterateFrobenius p n R k =
       iterateFrobenius p n R k ≫ iterateFrobenius p n R m := by
   rw [← iterateFrobenius_add, ← iterateFrobenius_add, add_comm]
+
+/-- **The iterated Frobenius `F^m : W_n → W_n` is faithfully flat** over a base of characteristic
+`p`: its coordinate map `X_i ↦ X_i^{p^m}` makes the polynomial ring a free module over itself. -/
+theorem faithfullyFlat_iterateFrobenius (m : ℕ) :
+    (iterateFrobenius p n R m).hom.toAlgHom.toRingHom.FaithfullyFlat := by
+  have he : (iterateFrobenius p n R m).hom.toAlgHom = (coordinateAlgEquiv p n R).toAlgHom.comp
+      ((expand (p ^ m)).comp (coordinateAlgEquiv p n R).symm.toAlgHom) :=
+    coordinateHopfAlgebra_algHom_ext p n R fun i ↦ by simp
+  rw [he]
+  exact ((RingHom.FaithfullyFlat.of_bijective (coordinateAlgEquiv p n R).symm.bijective).comp
+    (TauCeti.MvPolynomial.faithfullyFlat_expand (pow_pos (Fact.out : p.Prime).pos m))).comp
+    (.of_bijective (coordinateAlgEquiv p n R).bijective)
 
 section Points
 
