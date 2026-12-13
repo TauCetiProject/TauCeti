@@ -111,8 +111,9 @@ theorem apply_eq_neg_smul_of_anticommute {𝕜 E G : Type*} [Ring 𝕜] [AddComm
 /-- **An operator has no proper extension on which a shift stays injective.** If `A ≤ B`,
 `lambda • I - A` maps `D(A)` onto `E` and `lambda • I - B` is injective on `D(B)`, then `A = B`.
 
-Unlike `LinearPMap.eq_of_le_of_mem_resolventSet`, no continuity or bounded inverse is required,
-so it applies when injectivity of `lambda • I - B` is all that is known about the extension. -/
+Unlike `LinearPMap.eq_of_le_of_mem_continuousResolventSet`, no continuity or bounded inverse is
+required, so it applies when injectivity of `lambda • I - B` is all that is known about the
+extension. -/
 theorem eq_of_le_of_smul_sub_surjective_of_injective {A B : E →ₗ.[R] E} {lambda : R}
     (hAB : A ≤ B) (hA : Function.Surjective fun x : A.domain => lambda • (x : E) - A x)
     (hB : Function.Injective fun x : B.domain => lambda • (x : E) - B x) : A = B := by

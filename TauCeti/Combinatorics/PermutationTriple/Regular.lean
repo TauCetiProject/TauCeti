@@ -97,9 +97,9 @@ theorem IsRegular.isCancelSMul (ht : t.IsRegular) : IsCancelSMul t.monodromyGrou
 /-- In a regular triple, an element of the monodromy group other than the identity moves every
 sheet, since the monodromy group acts freely. -/
 theorem IsRegular.support_eq_univ_of_mem_monodromyGroup (ht : t.IsRegular) {σ : Perm (Fin n)}
-    (hσ : σ ∈ t.monodromyGroup) (hne : σ ≠ 1) : σ.support = Finset.univ := by
+    (hσ : σ ∈ t.monodromyGroup) (hne : σ ≠ 1) : σ.supportFinset = Finset.univ := by
   have := ht.isCancelSMul
-  refine Finset.eq_univ_of_forall fun i => Perm.mem_support.2 fun hi => hne ?_
+  refine Finset.eq_univ_of_forall fun i => Perm.mem_supportFinset_iff.2 fun hi => hne ?_
   have hg : (⟨σ, hσ⟩ : t.monodromyGroup) • i = (1 : t.monodromyGroup) • i := by
     rw [one_smul, Subgroup.smul_def, Perm.smul_def]
     exact hi

@@ -172,7 +172,7 @@ lemma π_singularChainFiltrationCokernelIso_hom {a b : ℤ} (hab : X a ⊆ X b) 
       (chainFiltrationIso ((singularChainComplexFunctor A).obj R) X b).hom ≫
         extendMap ((TopPair.ofInclusion hab).singularChainComplexπ R)
           ComplexShape.embeddingDownNat :=
-  (π_chainFiltrationCokernelIso_hom_assoc _ hab _).trans <| (Category.assoc _ _ _).trans <|
+  (π_chainFiltrationCokernelIso_hom_assoc _ hab _).trans <|
     congrArg (_ ≫ ·) (extendMap_π_comp_cokernelSingularChainComplexIso_hom R _)
 
 /-- The quotient `F_b / F_a` of two stages of the filtration of singular chains has vanishing
@@ -210,7 +210,7 @@ private lemma π_cokernelFiltrationFunctorMapIso_hom {a b : ℤ} (f : (a : EInt)
               (hX (WithBotTop.coe_le_coe.mp (leOfHom f)))).singularChainComplexπ R)
               ComplexShape.embeddingDownNat :=
   (π_chainFiltrationCokernelFiltrationFunctorMapIso_hom_assoc _ hX f _).trans <|
-    congrArg (_ ≫ _ ≫ ·) <| (Category.assoc _ _ _).trans <|
+    congrArg (_ ≫ _ ≫ ·) <|
       congrArg (_ ≫ ·) (extendMap_π_comp_cokernelSingularChainComplexIso_hom R _)
 
 /-- **The spectral object of a filtered space.** For an increasing family `X : ℤ → Set Y` of
@@ -540,7 +540,7 @@ private def gradedShortComplexHom : gradedShortComplex R hX q ⟶ tripleShortCom
     erw [ofLE_comp_chainFiltrationIso_hom_assoc ((singularChainComplexFunctor A).obj R)
       (hX (by lia : q ≤ q + 1))]
     exact congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans <|
-      (congrArg (_ ≫ ·) (extendMap_π_comp_innerToTotal R hX q)).trans (Category.assoc _ _ _).symm)
+      congrArg (_ ≫ ·) (extendMap_π_comp_innerToTotal R hX q))
   comm₂₃ := by
     unfold gradedShortComplex
     refine (cancel_epi (cokernel.π _)).1 ?_
