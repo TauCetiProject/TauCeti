@@ -253,8 +253,12 @@ private lemma ι_map_apply (F : PresheafOfModules.{v} S) {X Y : (Over U)ᵒᵖ} 
       (Limits.Sigma.ι (summand φ F (V := op Y.unop.left)) Y.unop.hom).hom ((F.map f).hom x) := by
   have hf : overHom U ((Over.forget U).op.map f) X.unop.hom (Over.w f.unop) = f :=
     Quiver.Hom.unop_inj (Over.homMk_eta f.unop (Over.w f.unop))
-  erw [← ModuleCat.comp_apply, ι_map φ F _ _ (Over.w f.unop), ModuleCat.comp_apply,
-    ModuleCat.restrictScalars.map_apply, summandMap_hom_apply φ F, hf]
+  have h := ι_map φ F ((Over.forget U).op.map f) X.unop.hom (Over.w f.unop)
+  refine (ConcreteCategory.congr_hom h x).trans ?_
+  refine (ModuleCat.restrictScalars.map_apply _ _ _).trans ?_
+  exact congrArg (Limits.Sigma.ι (summand φ F (V := op Y.unop.left)) Y.unop.hom).hom
+    ((summandMap_hom_apply φ F ((Over.forget U).op.map f) X.unop.hom (Over.w f.unop) x).trans
+      (F.congr_map_apply hf x))
 
 /-- Restrict a morphism to the summand indexed by the structure map of `X`. -/
 private def restrictApp {F : PresheafOfModules.{v} S} {M : PresheafOfModules.{v} R}
@@ -268,9 +272,8 @@ private lemma restrictApp_hom_apply {F : PresheafOfModules.{v} S} {M : PresheafO
     (α : presheaf φ F ⟶ M) (X : (Over U)ᵒᵖ) (x : F.obj X) :
     (restrictApp φ α X).hom x = (α.app (op X.unop.left)).hom
       ((Limits.Sigma.ι (summand φ F (V := op X.unop.left)) X.unop.hom).hom x) := by
-  unfold restrictApp
-  erw [ModuleCat.comp_apply, ModuleCat.restrictScalars.map_apply, ModuleCat.comp_apply,
-    restrictObjMap_hom_apply φ F X]
+  simp only [restrictApp, ModuleCat.hom_comp, LinearMap.comp_apply, restrictObjMap_hom_apply]
+  exact ModuleCat.restrictScalars.map_apply _ _ _
 
 private def restrictHom {F : PresheafOfModules.{v} S} {M : PresheafOfModules.{v} R}
     (α : presheaf φ F ⟶ M) :
@@ -278,9 +281,11 @@ private def restrictHom {F : PresheafOfModules.{v} S} {M : PresheafOfModules.{v}
   app := restrictApp φ α
   naturality {X Y} f := by
     refine ConcreteCategory.hom_ext _ _ fun (x : F.obj X) ↦ ?_
-    erw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.restrictScalars.map_apply,
-      pushforward_obj_map_apply, restrictApp_hom_apply φ α Y, restrictApp_hom_apply φ α X,
-      ← ι_map_apply φ F f x]
+    -- Restriction of scalars leaves the underlying function unchanged.
+    change (restrictApp φ α Y).hom ((F.map f).hom x) =
+      (((PresheafOfModules.pushforward φ).obj M).map f).hom ((restrictApp φ α X).hom x)
+    refine (restrictApp_hom_apply φ α Y ((F.map f).hom x)).trans ?_
+    rw [pushforward_obj_map_apply, restrictApp_hom_apply, ← ι_map_apply φ F f x]
     exact PresheafOfModules.naturality_apply α ((Over.forget U).op.map f) _
 
 @[simp]
