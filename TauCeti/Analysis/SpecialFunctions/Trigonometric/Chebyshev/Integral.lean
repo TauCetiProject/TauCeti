@@ -45,8 +45,7 @@ theorem integral_chebyshevT (k : ℕ) :
     ∫ x in (-1 : ℝ)..1, (Chebyshev.T ℝ k).eval x =
       if Even k then 2 / (1 - (k : ℝ) ^ 2) else 0 := by
   have hneg (j : ℕ) : (Chebyshev.T ℝ j).eval (-1) = (-1) ^ j := by
-    have h := Chebyshev.T_real_cos π j
-    rwa [cos_pi, Int.cast_natCast, cos_nat_mul_pi] at h
+    rw [Chebyshev.T_eval_neg_one, Int.cast_negOnePow_natCast]
   match k with
   | 0 => norm_num
   | 1 => norm_num [integral_id]
