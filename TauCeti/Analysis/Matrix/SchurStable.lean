@@ -44,8 +44,10 @@ theorem isSchurStable_iff :
 /-- A real matrix is Schur stable if and only if its powers tend to zero. -/
 theorem isSchurStable_iff_isTopologicallyNilpotent :
     A.IsSchurStable ↔ IsTopologicallyNilpotent A := by
-  rw [isSchurStable_iff, isTopologicallyNilpotent_iff_spectralRadius_map_lt_one]
-  exact (TauCeti.spectralRadius_lt_one_iff_of_isCompact (finite_spectrum _).isCompact).symm
+  rw [isSchurStable_iff, Complex.coe_algebraMap,
+    isTopologicallyNilpotent_iff_spectralRadius_map_lt_one,
+    TauCeti.spectralRadius_lt_iff_of_isCompact one_pos (finite_spectrum _).isCompact]
+  simp [← ofReal_norm]
 
 /-- The powers of a Schur stable matrix tend to zero. -/
 theorem IsSchurStable.isTopologicallyNilpotent (hA : A.IsSchurStable) :
