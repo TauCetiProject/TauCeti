@@ -12,21 +12,21 @@ import TauCeti.Topology.Algebra.Group.Units
 /-!
 # The Levi factor of the adelic Bessel group
 
-For a hermitian space `V = (J, x)` with an adelic frame over a CM field `E` and a grading `Y` of
-`J` with `X`-block, the `X`-block of the graded coordinates projects the adelic Bessel group
-`R(𝔸) ⊆ G(s)` onto `G(1) = U(X)(𝔸)`, with continuous section `a ↦ x⁻¹ diag(a, 1) x`.
+For `V = (J, x)` (Gram matrix `J`, adelic frame `x`, signs `s`) over a CM field `E` and a grading
+`Y` of `J` with `X`-block, the `X`-block of the graded coordinates is a continuous projection `p` of
+`R(𝔸) ⊆ G(s)` onto `G(1) = U(X)(𝔸)`, with continuous section `σ : a ↦ x⁻¹ diag(a, 1) x`.
 
 ## Main definitions
 
 * `TauCeti.FramedHermitianSpace.besselLevi`: the Levi projection `p : R(𝔸) →* G(1)`.
-* `TauCeti.FramedHermitianSpace.besselLeviSection`: its section `G(1) →* G(s)`.
+* `TauCeti.FramedHermitianSpace.besselLeviSection`: its section `σ : G(1) →* G(s)`.
 
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.isClosed_besselGroup`: `R(𝔸)` is closed in `G(s)`.
 * `TauCeti.FramedHermitianSpace.besselLevi_besselLeviSection`: `p` retracts the section.
 * `TauCeti.FramedHermitianSpace.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent`:
-  `r · s(p(r))⁻¹` is unipotent in the graded coordinates.
+  `r · σ(p(r))⁻¹` is unipotent in the graded coordinates.
 
 ## Attribution
 
@@ -181,7 +181,7 @@ theorem besselLevi_besselLeviSection (a : adelicUnitaryGroup E (1 : X → ℤˣ)
     V.besselLevi Y ⟨V.besselLeviSection Y a, V.besselLeviSection_mem_besselGroup Y a⟩ = a := by
   refine (adelicUnitaryGroup.prodEquiv E 1).injective (Prod.ext ?_ ?_) <;> ext : 3 <;> simp
 
-/-- For `r ∈ R(𝔸)`, the graded coordinates of `r · s(p(r))⁻¹` are unipotent at both places. -/
+/-- For `N ≠ 0` and `r ∈ R(𝔸)`, the graded coordinates of `r · σ(p(r))⁻¹` are unipotent. -/
 theorem mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent (hN : N ≠ 0)
     (r : V.besselGroup Y) :
     V.infiniteGradedCoords Y (r * (V.besselLeviSection Y (V.besselLevi Y r))⁻¹) ∈
