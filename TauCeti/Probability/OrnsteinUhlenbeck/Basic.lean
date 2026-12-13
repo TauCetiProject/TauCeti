@@ -9,6 +9,8 @@ public import TauCeti.Probability.DenoisingDiffusion.NoiseKernel
 public import TauCeti.Probability.Kernel.Invariance
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 
 /-!
@@ -39,6 +41,9 @@ assume `0 ≤ t`.
   `ouKernel s ∘ₖ ouKernel t = ouKernel (s + t)` for `s, t ≥ 0`, with `ouKernel 0 = Kernel.id`.
 * `TauCeti.Probability.invariant_ouKernel`: the standard Gaussian law is invariant.
 * `TauCeti.Probability.ouSemigroup_eq_integral_stdGaussian`: Mehler's form of the semigroup.
+* `TauCeti.Probability.continuous_ouSemigroup_apply`: for a continuous `g` of at most polynomial
+  growth, `t ↦ P_t g x` is continuous; the domination uses
+  `TauCeti.Probability.one_add_norm_exp_neg_smul_add_sqrt_smul_le`.
 * `TauCeti.Probability.ouSemigroup_ouSemigroup`: the semigroup law on functions.
 * `TauCeti.Probability.ouSemigroup_mono`, `TauCeti.Probability.ouSemigroup_const`: the semigroup
   is positive and fixes constants.
@@ -148,6 +153,43 @@ theorem ouSemigroup_eq_integral_stdGaussian (t : ℝ) (f : EuclideanSpace ℝ ι
   · -- With nonzero noise, the affine map `z ↦ e^(-t) • x + σ • z` is a homeomorphism.
     exact ((Homeomorph.smulOfNeZero _ hσ).trans
       (Homeomorph.addLeft (Real.exp (-t) • x))).measurableEmbedding.integral_map f
+
+/-- Along the Mehler path `s ↦ e^(-s) • x + σ_s • z`, `σ_s = √(1 - e^(-2s)) ≤ 1`, the polynomial
+weight `1 + ‖·‖` splits into a weight in `x` times a weight in `z`. -/
+theorem one_add_norm_exp_neg_smul_add_sqrt_smul_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (s : ℝ) (x z : E) :
+    1 + ‖Real.exp (-s) • x + √(1 - Real.exp (-2 * s)) • z‖ ≤
+      (1 + Real.exp (-s) * ‖x‖) * (1 + ‖z‖) := by
+  refine (one_add_norm_add_le _ _).trans ?_
+  rw [norm_smul, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le,
+    Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+  gcongr
+  exact mul_le_of_le_one_left (norm_nonneg z)
+    (Real.sqrt_le_one.2 (by linarith [Real.exp_pos (-2 * s)]))
+
+/-- **Continuity in time of the Ornstein–Uhlenbeck semigroup.** If `g` is continuous and
+`‖g y‖ ≤ D (1 + ‖y‖) ^ k` for every `y`, then `t ↦ P_t g x` is continuous on `ℝ`. -/
+theorem continuous_ouSemigroup_apply {g : EuclideanSpace ℝ ι → ℝ} (hg : Continuous g) {D : ℝ}
+    {k : ℕ} (hgD : ∀ y, ‖g y‖ ≤ D * (1 + ‖y‖) ^ k) (x : EuclideanSpace ℝ ι) :
+    Continuous fun t ↦ ouSemigroup t g x := by
+  have hD : 0 ≤ D := by simpa using (norm_nonneg _).trans (hgD 0)
+  simp_rw [ouSemigroup_eq_integral_stdGaussian]
+  refine continuous_iff_continuousAt.2 fun t₀ ↦ ?_
+  -- Near `t₀` the signal level `e^(-t)` stays below `R = e^(1 - t₀)` and the noise level `σ_t`
+  -- below `1`, so the integrand is dominated by a polynomial weight in `z`.
+  set R := Real.exp (1 - t₀)
+  refine continuousAt_of_dominated (bound := fun z ↦ D * (1 + R * ‖x‖) ^ k * (1 + ‖z‖) ^ k)
+    (.of_forall fun t ↦ (hg.comp (by fun_prop)).aestronglyMeasurable) ?_
+    (IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow (by fun_prop)
+      fun z ↦ by rw [Real.norm_of_nonneg (by positivity)])
+    (.of_forall fun z ↦ (hg.comp (by fun_prop)).continuousAt)
+  filter_upwards [Ioi_mem_nhds (show t₀ - 1 < t₀ by linarith)] with t ht
+  refine .of_forall fun z ↦ (hgD _).trans ?_
+  rw [mul_assoc, ← mul_pow]
+  gcongr
+  refine (one_add_norm_exp_neg_smul_add_sqrt_smul_le t x z).trans ?_
+  gcongr
+  exact Real.exp_le_exp.2 (by linarith [Set.mem_Ioi.1 ht])
 
 /-- For `t ≤ 0` the Ornstein–Uhlenbeck semigroup is the rescaling `f ↦ f (e^(-t) • ·)`. -/
 theorem ouSemigroup_of_nonpos {t : ℝ} (ht : t ≤ 0) (f : EuclideanSpace ℝ ι → ℝ)

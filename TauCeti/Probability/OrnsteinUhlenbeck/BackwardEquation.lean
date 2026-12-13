@@ -13,7 +13,6 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
-import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
@@ -23,9 +22,9 @@ import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariat
 Let `f` be a `C²` function on `EuclideanSpace ℝ ι` whose second derivative grows at most
 polynomially, `‖D²f(x)‖ ≤ C (1 + ‖x‖) ^ m`. This file proves Kolmogorov's backward equation for
 the Ornstein–Uhlenbeck semigroup: at every time `t ≥ 0` the function `t ↦ P_t f x` has derivative
-`P_t (L f) x` (a right derivative at `t = 0`), where `L f = Δ f - ⟪x, ∇ f⟫` is the
-Ornstein–Uhlenbeck generator. Since `P_0` is the identity, the right derivative at `t = 0` is
-`L f x`.
+`P_t (L f) x` within `[0, ∞)` (a two-sided derivative for `t > 0`, a right derivative at `t = 0`),
+where `L f = Δ f - ⟪x, ∇ f⟫` is the Ornstein–Uhlenbeck generator. Since `P_0` is the identity,
+the right derivative at `t = 0` is `L f x`.
 
 For `t > 0` write `P_s f x = ∫ f (ρ_s x + σ_s z) dγ(z)` with `ρ_s = e^(-s)` and
 `σ_s = √(1 - e^(-2s))`, and differentiate under the integral sign: the derivative is
@@ -40,12 +39,10 @@ For `t < 0` the backward equation fails: there `P_t f x = f (e^(-t) • x)`.
 
 ## Main statements
 
-* `TauCeti.Probability.continuous_ouSemigroup_apply`: for a continuous `g` of at most polynomial
-  growth, `t ↦ P_t g x` is continuous.
 * `TauCeti.Probability.hasDerivAt_ouSemigroup`: for `t > 0`, `t ↦ P_t f x` has derivative
   `P_t (L f) x`.
 * `TauCeti.Probability.hasDerivWithinAt_ouSemigroup`: for `t ≥ 0`, the same derivative within
-  `[t, ∞)`; at `t = 0` it is the right derivative `P_0 (L f) x = L f x`.
+  `[0, ∞)`; at `t = 0` it is the right derivative `P_0 (L f) x = L f x`.
 
 ## References
 
@@ -62,44 +59,6 @@ open MeasureTheory ProbabilityTheory Filter Topology Set InnerProductSpace Lapla
 namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
-
-/-- Along the Mehler path `s ↦ e^(-s) • x + σ_s • z`, `σ_s = √(1 - e^(-2s)) ≤ 1`, the polynomial
-weight `1 + ‖·‖` splits into a weight in `x` times a weight in `z`. -/
-private theorem one_add_norm_mehlerPath_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (s : ℝ) (x z : E) :
-    1 + ‖Real.exp (-s) • x + √(1 - Real.exp (-2 * s)) • z‖ ≤
-      (1 + Real.exp (-s) * ‖x‖) * (1 + ‖z‖) := by
-  have h := norm_add_le (Real.exp (-s) • x) (√(1 - Real.exp (-2 * s)) • z)
-  rw [norm_smul, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le,
-    Real.norm_of_nonneg (Real.sqrt_nonneg _)] at h
-  have hσ : √(1 - Real.exp (-2 * s)) * ‖z‖ ≤ ‖z‖ := mul_le_of_le_one_left (norm_nonneg z)
-    ((Real.sqrt_le_sqrt (by linarith [Real.exp_pos (-2 * s)])).trans_eq Real.sqrt_one)
-  nlinarith [mul_nonneg (mul_nonneg (Real.exp_pos (-s)).le (norm_nonneg x)) (norm_nonneg z)]
-
-/-- **Continuity in time of the Ornstein–Uhlenbeck semigroup.** If `g` is continuous and
-`‖g y‖ ≤ D (1 + ‖y‖) ^ k` for every `y`, then `t ↦ P_t g x` is continuous on `ℝ`. -/
-theorem continuous_ouSemigroup_apply {g : EuclideanSpace ℝ ι → ℝ} (hg : Continuous g) {D : ℝ}
-    {k : ℕ} (hgD : ∀ y, ‖g y‖ ≤ D * (1 + ‖y‖) ^ k) (x : EuclideanSpace ℝ ι) :
-    Continuous fun t ↦ ouSemigroup t g x := by
-  have hD : 0 ≤ D := by simpa using (norm_nonneg _).trans (hgD 0)
-  simp_rw [ouSemigroup_eq_integral_stdGaussian]
-  refine continuous_iff_continuousAt.2 fun t₀ ↦ ?_
-  -- Near `t₀` the signal level `e^(-t)` stays below `R = e^(1 - t₀)` and the noise level `σ_t`
-  -- below `1`, so the integrand is dominated by a polynomial weight in `z`.
-  set R := Real.exp (1 - t₀)
-  refine continuousAt_of_dominated (bound := fun z ↦ D * (1 + R * ‖x‖) ^ k * (1 + ‖z‖) ^ k)
-    (.of_forall fun t ↦ (hg.comp (by fun_prop)).aestronglyMeasurable) ?_ ?_
-    (.of_forall fun z ↦ (hg.comp (by fun_prop)).continuousAt)
-  · filter_upwards [Ioi_mem_nhds (show t₀ - 1 < t₀ by linarith)] with t ht
-    refine .of_forall fun z ↦ (hgD _).trans ?_
-    rw [mul_assoc, ← mul_pow]
-    gcongr
-    refine (one_add_norm_mehlerPath_le t x z).trans ?_
-    gcongr
-    exact Real.exp_le_exp.2 (by linarith [mem_Ioi.1 ht])
-  · exact memLp_one_iff_integrable.1 (IsGaussian.hasGaussianLaw_id.memLp_comp_of_norm_le
-      (g := fun z : EuclideanSpace ℝ ι ↦ D * (1 + R * ‖x‖) ^ k * (1 + ‖z‖) ^ k)
-      (by fun_prop) (fun z ↦ by rw [Real.norm_of_nonneg (by positivity)]) ENNReal.one_ne_top)
 
 /-- The velocity of the Mehler path `s ↦ e^(-s) • x + σ_s • z`, `σ_s = √(1 - e^(-2s))`, at a time
 `s > 0`. -/
@@ -154,13 +113,12 @@ private theorem hasDerivAt_integral_mehler {f : EuclideanSpace ℝ ι → ℝ} (
   -- Along the Mehler path, a polynomial weight in the point is a polynomial weight in `z`.
   have hpath {s : ℝ} (hs : s ∈ Ioi (t / 2)) (z : EuclideanSpace ℝ ι) :
       1 + ‖Real.exp (-s) • x + √(1 - Real.exp (-2 * s)) • z‖ ≤ (1 + ‖x‖) * (1 + ‖z‖) := by
-    refine (one_add_norm_mehlerPath_le s x z).trans ?_
+    refine (one_add_norm_exp_neg_smul_add_sqrt_smul_le s x z).trans ?_
     gcongr
     exact mul_le_of_le_one_left (norm_nonneg x) (Real.exp_le_one_iff.2 (by linarith [mem_Ioi.1 hs]))
   have hint {g : EuclideanSpace ℝ ι → ℝ} (hg : Continuous g) {D : ℝ} {k : ℕ}
       (h : ∀ z, ‖g z‖ ≤ D * (1 + ‖z‖) ^ k) : Integrable g (stdGaussian (EuclideanSpace ℝ ι)) :=
-    memLp_one_iff_integrable.1 (IsGaussian.hasGaussianLaw_id.memLp_comp_of_norm_le
-      hg.aestronglyMeasurable h ENNReal.one_ne_top)
+    IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow hg.aestronglyMeasurable h
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (x₀ := t)
     (F' := fun s z ↦ fderiv ℝ f (Real.exp (-s) • x + √(1 - Real.exp (-2 * s)) • z)
       ((-Real.exp (-s)) • x + (Real.exp (-2 * s) / √(1 - Real.exp (-2 * s))) • z))
@@ -209,8 +167,7 @@ private theorem integral_ouKernel_fderiv_eq_ouSemigroup_ouGenerator {f : Euclide
   have hDf : Continuous (fderiv ℝ f) := hf.continuous_fderiv two_ne_zero
   have hint {g : EuclideanSpace ℝ ι → ℝ} (hg : Continuous g) {D : ℝ} {k : ℕ}
       (h : ∀ y, ‖g y‖ ≤ D * (1 + ‖y‖) ^ k) : Integrable g N :=
-    memLp_one_iff_integrable.1 (IsGaussian.hasGaussianLaw_id.memLp_comp_of_norm_le
-      hg.aestronglyMeasurable h ENNReal.one_ne_top)
+    IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow hg.aestronglyMeasurable h
   -- The integrands below have polynomial growth, so they are integrable for `N`.
   have hcen (y : EuclideanSpace ℝ ι) : ‖y - ρ • x‖ * ‖fderiv ℝ f y‖ ≤
       C₁ * (1 + ‖ρ • x‖) * (1 + ‖y‖) ^ (m₁ + 1) := by
@@ -281,34 +238,13 @@ private theorem integral_fderiv_mehler_eq_ouSemigroup_ouGenerator {f : Euclidean
   set H := fun y ↦ -ρ * fderiv ℝ f y x + e / v * fderiv ℝ f y (y - ρ • x)
   exact ((ouSemigroup_def t H x).symm.trans (ouSemigroup_eq_integral_stdGaussian t H x)).symm
 
-/-- The Ornstein–Uhlenbeck generator of a function whose first and second derivatives grow at most
-polynomially grows at most polynomially. -/
-private theorem norm_ouGenerator_le {f : EuclideanSpace ℝ ι → ℝ} {C₁ C₂ : ℝ} {m : ℕ}
-    (hf₁ : ∀ y, ‖fderiv ℝ f y‖ ≤ C₁ * (1 + ‖y‖) ^ (m + 1))
-    (hf₂ : ∀ y, ‖iteratedFDeriv ℝ 2 f y‖ ≤ C₂ * (1 + ‖y‖) ^ m) (y : EuclideanSpace ℝ ι) :
-    ‖ouGenerator f y‖ ≤
-      (Module.finrank ℝ (EuclideanSpace ℝ ι) * C₂ + C₁) * (1 + ‖y‖) ^ (m + 2) := by
-  have hC₁ : 0 ≤ C₁ := by simpa using (norm_nonneg _).trans (hf₁ 0)
-  have hC₂ : 0 ≤ C₂ := by simpa using (norm_nonneg _).trans (hf₂ 0)
-  have hy : 1 ≤ 1 + ‖y‖ := le_add_of_nonneg_right (norm_nonneg y)
-  have hΔ := (norm_laplacian_le_norm_iteratedFDeriv_two f y).trans
-    (mul_le_mul_of_nonneg_left (hf₂ y) (Nat.cast_nonneg _))
-  have hD : ‖fderiv ℝ f y y‖ ≤ C₁ * (1 + ‖y‖) ^ (m + 1) * ‖y‖ :=
-    ((fderiv ℝ f y).le_opNorm y).trans (by gcongr; exact hf₁ y)
-  have h₁ : (1 + ‖y‖) ^ m ≤ (1 + ‖y‖) ^ (m + 2) := pow_le_pow_right₀ hy (by omega)
-  have h₂ : (1 + ‖y‖) ^ (m + 1) * ‖y‖ ≤ (1 + ‖y‖) ^ (m + 2) := by
-    rw [pow_succ _ (m + 1)]
-    gcongr
-    linarith
-  rw [ouGenerator_eq_laplacian_sub_fderiv]
-  refine (norm_sub_le _ _).trans ?_
-  calc _ ≤ Module.finrank ℝ (EuclideanSpace ℝ ι) * C₂ * (1 + ‖y‖) ^ m +
-        C₁ * ((1 + ‖y‖) ^ (m + 1) * ‖y‖) := by
-        rw [← mul_assoc C₁]
-        exact add_le_add (hΔ.trans_eq (mul_assoc _ _ _).symm) hD
-    _ ≤ Module.finrank ℝ (EuclideanSpace ℝ ι) * C₂ * (1 + ‖y‖) ^ (m + 2) +
-        C₁ * (1 + ‖y‖) ^ (m + 2) := by gcongr
-    _ = _ := by ring
+/-- A polynomial growth bound on `D²f` gives one on `Df`, with one more power. -/
+private theorem norm_fderiv_le_of_norm_iteratedFDeriv_two_le {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : ContDiff ℝ 2 f) {C : ℝ} {m : ℕ}
+    (hf₂ : ∀ y, ‖iteratedFDeriv ℝ 2 f y‖ ≤ C * (1 + ‖y‖) ^ m) (y : EuclideanSpace ℝ ι) :
+    ‖fderiv ℝ f y‖ ≤ (‖fderiv ℝ f 0‖ + C) * (1 + ‖y‖) ^ (m + 1) :=
+  ((hf.fderiv_right (m := 1) le_rfl).differentiable one_ne_zero).norm_le_mul_one_add_norm_pow_succ
+    (fun y ↦ by rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]; exact hf₂ y) y
 
 /-- **The backward equation of the Ornstein–Uhlenbeck semigroup at positive times.** If `f` is
 `C²` and `‖D²f(y)‖ ≤ C (1 + ‖y‖) ^ m` for every `y`, then for `t > 0` the function `s ↦ P_s f x`
@@ -317,10 +253,7 @@ theorem hasDerivAt_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : ContDif
     {m : ℕ} (hf₂ : ∀ y, ‖iteratedFDeriv ℝ 2 f y‖ ≤ C * (1 + ‖y‖) ^ m) {t : ℝ} (ht : 0 < t)
     (x : EuclideanSpace ℝ ι) :
     HasDerivAt (fun s ↦ ouSemigroup s f x) (ouSemigroup t (ouGenerator f) x) t := by
-  have hf₁ := ((hf.fderiv_right (m := 1) le_rfl).differentiable
-    one_ne_zero).norm_le_mul_one_add_norm_pow_succ fun y ↦ by
-      rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
-      exact hf₂ y
+  have hf₁ := norm_fderiv_le_of_norm_iteratedFDeriv_two_le hf hf₂
   rw [← integral_fderiv_mehler_eq_ouSemigroup_ouGenerator hf hf₁ hf₂ ht x]
   simp_rw [ouSemigroup_eq_integral_stdGaussian]
   exact hasDerivAt_integral_mehler (hf.differentiable two_ne_zero)
@@ -328,31 +261,25 @@ theorem hasDerivAt_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : ContDif
 
 /-- **The backward equation of the Ornstein–Uhlenbeck semigroup.** If `f` is `C²` and
 `‖D²f(y)‖ ≤ C (1 + ‖y‖) ^ m` for every `y`, then for `t ≥ 0` the function `s ↦ P_s f x` has
-derivative `P_t (L f) x` at `t` within `[t, ∞)`. At `t = 0` this is the right derivative
-`L f x`. -/
+derivative `P_t (L f) x` at `t` within `[0, ∞)`. For `t > 0` this is the two-sided derivative,
+and at `t = 0` it is the right derivative `L f x`. -/
 theorem hasDerivWithinAt_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : ContDiff ℝ 2 f)
     {C : ℝ} {m : ℕ} (hf₂ : ∀ y, ‖iteratedFDeriv ℝ 2 f y‖ ≤ C * (1 + ‖y‖) ^ m) {t : ℝ}
     (ht : 0 ≤ t) (x : EuclideanSpace ℝ ι) :
-    HasDerivWithinAt (fun s ↦ ouSemigroup s f x) (ouSemigroup t (ouGenerator f) x) (Ici t) t := by
+    HasDerivWithinAt (fun s ↦ ouSemigroup s f x) (ouSemigroup t (ouGenerator f) x) (Ici 0) t := by
   rcases ht.lt_or_eq with ht | rfl
   · exact (hasDerivAt_ouSemigroup hf hf₂ ht x).hasDerivWithinAt
   -- At `t = 0`, the derivative on `(0, ∞)` extends to a right derivative, since `s ↦ P_s f x`
   -- and `s ↦ P_s (L f) x` are continuous: `f` and `L f` grow at most polynomially.
-  have hf₁ := ((hf.fderiv_right (m := 1) le_rfl).differentiable
-    one_ne_zero).norm_le_mul_one_add_norm_pow_succ fun y ↦ by
-      rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
-      exact hf₂ y
-  have hL : Continuous (ouGenerator f) := by
-    rw [show ouGenerator f = fun y ↦ Δ f y - fderiv ℝ f y y from
-      funext (ouGenerator_eq_laplacian_sub_fderiv f)]
-    exact hf.continuous_laplacian.sub ((hf.continuous_fderiv two_ne_zero).clm_apply continuous_id)
+  have hf₁ := norm_fderiv_le_of_norm_iteratedFDeriv_two_le hf hf₂
   have hd (s : ℝ) (hs : s ∈ Ioi 0) := hasDerivAt_ouSemigroup hf hf₂ hs x
   refine hasDerivWithinAt_Ici_of_tendsto_deriv
     (fun s hs ↦ (hd s hs).differentiableAt.differentiableWithinAt)
     (continuous_ouSemigroup_apply hf.continuous
       ((hf.differentiable two_ne_zero).norm_le_mul_one_add_norm_pow_succ hf₁) x).continuousWithinAt
     self_mem_nhdsWithin ?_
-  exact (((continuous_ouSemigroup_apply hL (norm_ouGenerator_le hf₁ hf₂) x).tendsto 0).mono_left
-    nhdsWithin_le_nhds).congr' (eventually_nhdsWithin_of_forall fun s hs ↦ (hd s hs).deriv.symm)
+  exact (((continuous_ouSemigroup_apply hf.continuous_ouGenerator (norm_ouGenerator_le hf₁ hf₂)
+    x).tendsto 0).mono_left nhdsWithin_le_nhds).congr'
+      (eventually_nhdsWithin_of_forall fun s hs ↦ (hd s hs).deriv.symm)
 
 end TauCeti.Probability
