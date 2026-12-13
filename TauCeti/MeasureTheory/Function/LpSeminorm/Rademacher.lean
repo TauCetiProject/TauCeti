@@ -183,6 +183,27 @@ theorem rademacherELpNorm_le {K : ℝ≥0∞}
     StronglyMeasurable.of_discrete.aestronglyMeasurable
     (Filter.Eventually.of_forall fun ε ↦ by simpa using h ε)
 
+/-- The randomized seminorm is at most the sum of the individual seminorms for `1 ≤ p`. -/
+theorem rademacherELpNorm_le_sum {F : Type*} [SeminormedAddCommGroup F]
+    (d : ι → Ω → F) (p : ℝ≥0∞) (μ : Measure Ω) (hp : 1 ≤ p) :
+    rademacherELpNorm d p μ ≤ ∑ i, eLpNorm (d i) p μ := by
+  apply rademacherELpNorm_le
+  intro ε
+  have hsum : eLpNorm (fun ω ↦ ∑ i, ε i • d i ω) p μ ≤
+      ∑ i, eLpNorm (fun ω ↦ ε i • d i ω) p μ := by
+    simpa only [Finset.sum_fn] using
+      eLpNorm_sum_le (μ := μ) (f := fun i ω ↦ ε i • d i ω) (s := Finset.univ) hp
+  refine hsum.trans_eq ?_
+  apply Finset.sum_congr rfl
+  intro i _
+  rcases Int.units_eq_one_or (ε i) with h | h <;>
+    simp only [h, Units.smul_def, Units.val_one, Units.val_neg, neg_smul, one_smul]
+  by_cases hd : AEStronglyMeasurable (d i) μ
+  · exact eLpNorm_congr_eNorm_ae hd.neg hd (.of_forall fun _ ↦ eNorm_neg _)
+  · have hneg : ¬ AEStronglyMeasurable (fun ω ↦ -d i ω) μ := fun h ↦
+      hd (h.neg.congr (.of_forall fun ω ↦ neg_neg (d i ω)))
+    rw [eLpNorm_of_not_aestronglyMeasurable hneg, eLpNorm_of_not_aestronglyMeasurable hd]
+
 /-- A common lower bound in multiplied form passes to randomization. The exponent is
 nonzero so the seminorm of a constant on the sign probability space is that constant. -/
 theorem le_mul_rademacherELpNorm {K C : ℝ≥0∞} (hp : p ≠ 0)
