@@ -108,19 +108,15 @@ theorem infiniteAdeleOfReal_apply (a : ℝ) (w : InfinitePlace K) :
   -- `RingHom.pi` evaluates componentwise.
   (rfl)
 
-/-- The component of a real infinite adele at `w`, read in `ℂ` through `w`, is the real number. -/
-theorem extensionEmbedding_infiniteAdeleOfReal (a : ℝ) (w : InfinitePlace K) :
-    InfinitePlace.Completion.extensionEmbedding w (infiniteAdeleOfReal K a w) = a := by
-  rw [infiniteAdeleOfReal_apply, InfinitePlace.Completion.extensionEmbedding_ofReal]
-
 /-- **An infinite adele is the real infinite adele of `a`** exactly when each of its components,
 read in `ℂ`, is `a`. -/
 theorem eq_infiniteAdeleOfReal_iff {z : InfiniteAdeleRing K} {a : ℝ} :
     z = infiniteAdeleOfReal K a ↔ ∀ w, infiniteAdeleToComplex K w z = a := by
-  refine ⟨fun h w ↦ by rw [h, infiniteAdeleToComplex_apply,
-    extensionEmbedding_infiniteAdeleOfReal], fun h ↦ funext fun w ↦ ?_⟩
+  refine ⟨fun h w ↦ by simp only [h, infiniteAdeleToComplex_apply, infiniteAdeleOfReal_apply,
+    InfinitePlace.Completion.extensionEmbedding_ofReal], fun h ↦ funext fun w ↦ ?_⟩
   apply (InfinitePlace.Completion.isometry_extensionEmbedding w).injective
-  rw [← infiniteAdeleToComplex_apply, h, extensionEmbedding_infiniteAdeleOfReal]
+  rw [← infiniteAdeleToComplex_apply, h, infiniteAdeleOfReal_apply,
+    InfinitePlace.Completion.extensionEmbedding_ofReal]
 
 /-- The real infinite adeles depend continuously on the real number. -/
 @[continuity, fun_prop]

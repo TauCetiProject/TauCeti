@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.CMType.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.CMField.ConjCompletion
 public import TauCeti.NumberTheory.NumberField.CMField.FractionalIdeal
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 
@@ -658,7 +657,8 @@ theorem _root_.TauCeti.star_infiniteAdeleOfReal (a : ℝ) :
     star (TauCeti.infiniteAdeleOfReal E a) = TauCeti.infiniteAdeleOfReal E a := by
   refine TauCeti.eq_infiniteAdeleOfReal_iff.2 fun w ↦ ?_
   rw [TauCeti.infiniteAdeleToComplex_star, TauCeti.infiniteAdeleToComplex_apply,
-    TauCeti.extensionEmbedding_infiniteAdeleOfReal, Complex.star_def, Complex.conj_ofReal]
+    TauCeti.infiniteAdeleOfReal_apply, InfinitePlace.Completion.extensionEmbedding_ofReal,
+    Complex.star_def, Complex.conj_ofReal]
 
 /-- Read in `ℂ` at an infinite place, the star (conjugate transpose) of a square matrix over `E_∞`
 is the star of its image. -/

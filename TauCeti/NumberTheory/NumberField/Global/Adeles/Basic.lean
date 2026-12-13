@@ -8,7 +8,6 @@ module
 public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
-public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 public import TauCeti.Topology.Homeomorph.Pi
 
@@ -467,8 +466,9 @@ theorem invSqrtTwo_eq_infiniteAdeleOfReal : invSqrtTwo E = infiniteAdeleOfReal E
 `1/√2`. -/
 @[simp]
 theorem extensionEmbedding_invSqrtTwo (w : InfinitePlace E) :
-    InfinitePlace.Completion.extensionEmbedding w (invSqrtTwo E w) = ((√2)⁻¹ : ℝ) :=
-  extensionEmbedding_infiniteAdeleOfReal (√2)⁻¹ w
+    InfinitePlace.Completion.extensionEmbedding w (invSqrtTwo E w) = ((√2)⁻¹ : ℝ) := by
+  rw [invSqrtTwo_eq_infiniteAdeleOfReal, infiniteAdeleOfReal_apply,
+    InfinitePlace.Completion.extensionEmbedding_ofReal]
 
 /-- **`2 · r · r = 1`** for the infinite adele `r = 1/√2`. -/
 theorem two_mul_invSqrtTwo_mul_self : 2 * (invSqrtTwo E * invSqrtTwo E) = 1 := by
