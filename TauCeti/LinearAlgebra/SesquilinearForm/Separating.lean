@@ -36,9 +36,8 @@ target.
   form on a finite-dimensional space.
 * `LinearMap.bijective_of_apply_self_ne_zero`: on a finite-dimensional space, a form definite off
   the origin is a bijection onto the dual.
-* `LinearMap.SeparatingLeft.exists_forall_apply_eq` and
-  `LinearMap.SeparatingRight.exists_forall_apply_eq`: through a separating bilinear pairing over a
-  field, prescribed pairings with any finite linearly independent family are realized.
+* `LinearMap.SeparatingLeft.exists_forall_apply_eq`: a left-separating bilinear pairing over a
+  field realizes prescribed values on any finite linearly independent family.
 * `LinearMap.SeparatingLeft.exists_apply_eq_zero_and_apply_ne_zero_and_apply_ne_zero`: through a
   left-separating form, some vector pairs to zero with `u` and nontrivially with two given vectors
   that are not multiples of `u`.
@@ -149,17 +148,6 @@ theorem SeparatingLeft.exists_forall_apply_eq {K V W : Type*}
     ∃ w : W, ∀ i, B (v i) w = c i := by
   obtain ⟨w, hw⟩ := (hv.map' B (separatingLeft_iff_ker_eq_bot.mp hB)).pi_surjective c
   exact ⟨w, fun i ↦ by simpa only [LinearMap.pi_apply, Function.comp_apply] using congrFun hw i⟩
-
-/-- **Prescribing finitely many pairings through a right-separating pairing.** Over a field, let
-`B` pair `V` with `W` and separate the vectors of `W`. For any finite linearly independent family
-`w` in `W` and any scalars `c`, there is `v ∈ V` with `B v (w i) = c i` for all `i`. No
-finite-dimensionality of `V` or `W` is needed. -/
-theorem SeparatingRight.exists_forall_apply_eq {K V W : Type*}
-    [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
-    {B : V →ₗ[K] W →ₗ[K] K} (hB : B.SeparatingRight) {ι : Type*} [Finite ι]
-    {w : ι → W} (hw : LinearIndependent K w) (c : ι → K) :
-    ∃ v : V, ∀ i, B v (w i) = c i :=
-  (flip_separatingLeft.mpr hB).exists_forall_apply_eq hw c
 
 /-- **A vector orthogonal to `u` and to neither of two vectors off the line of `u`.** Over a
 field, let `B` pair `V` with `W` and separate the vectors of `V`. If neither `x` nor `y` is a

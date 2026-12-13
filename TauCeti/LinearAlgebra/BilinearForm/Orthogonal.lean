@@ -16,6 +16,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Orthogonal complements of bilinear forms
@@ -503,10 +504,10 @@ submodule to its orthogonal complement for a reflexive form. -/
 theorem map_dualAnnihilator_toPerfPair_symm (B : LinearMap.BilinForm K V) [B.IsPerfPair]
     (hB : B.IsRefl) (S : Submodule K V) :
     S.dualAnnihilator.map B.toPerfPair.symm.toLinearMap = B.orthogonal S := by
-  ext x
-  simp only [Submodule.mem_map_equiv, LinearEquiv.symm_symm, Submodule.mem_dualAnnihilator,
-    toPerfPair_apply, mem_orthogonal_iff]
-  exact forall₂_congr fun y _ ↦ hB.eq_iff
+  rw [Submodule.map_equiv_eq_comap_symm, LinearEquiv.symm_symm]
+  -- The forward equivalence of a perfect pairing is the form itself.
+  exact (Submodule.comap_dualAnnihilator_eq_orthogonalBilin B.flip S).trans
+    (LinearMap.IsRefl.orthogonalBilin_flip hB S)
 
 end LinearMap.BilinForm
 
@@ -594,13 +595,17 @@ theorem isPerfPair_restrict_of_isCompl_orthogonal
   refine LinearMap.IsPerfPair.flip <|
     LinearMap.IsPerfPair.of_bijective (LinearMap.flip (B.restrict S)) ⟨?_, ?_⟩
   · exact (restrict_separatingRight_iff_disjoint_orthogonal.mpr hS.disjoint).flip_injective
-  · intro f
-    -- Extend by zero, represent by a vector, then discard its orthogonal component.
-    obtain ⟨x, hx⟩ := LinearMap.IsPerfPair.bijective_right B |>.surjective
-      (f ∘ₗ S.projectionOnto _ hS)
-    obtain ⟨s, t, hs, ht, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.mp hS.codisjoint x
-    refine ⟨⟨s, hs⟩, LinearMap.ext fun u ↦ ?_⟩
-    simpa [ht u u.property] using LinearMap.congr_fun hx u
+  · let F := S.dualRestrict.comp (LinearMap.flip B)
+    have hF : Function.Surjective F :=
+      (LinearMap.surjective_comp_subtype_of_isComplemented (M := R) ⟨_, hS⟩).comp
+        (LinearMap.IsPerfPair.bijective_right B).surjective
+    have hker : LinearMap.ker F = B.orthogonal S := by
+      rw [LinearMap.ker_comp, Submodule.dualRestrict_ker_eq_dualAnnihilator]
+      exact Submodule.comap_dualAnnihilator_eq_orthogonalBilin B S
+    -- Restricting F to S gives the flipped restricted form.
+    change Function.Surjective (F.domRestrict S)
+    rw [LinearMap.surjective_domRestrict_iff hF, hker]
+    exact hS.codisjoint
 
 /-- Adjoining an orthogonal summand to an internal orthogonal decomposition of its complement
 gives an internal orthogonal decomposition of the ambient module. -/

@@ -13,6 +13,7 @@ import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.LinearIndependent.Fin
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Restrict
@@ -518,20 +519,21 @@ private theorem exists_singular_pair_of_plane {Q : QuadraticForm K V} {e f : V}
   obtain ⟨hes₁, hfs₁⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (hUW hs₁)
   obtain ⟨hes₂, hfs₂⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (hUW hs₂)
   rw [polarBilin_apply_apply] at hes₁ hfs₁ hes₂ hfs₂
-  have hfe : polar Q f e = 1 := by rw [polar_comm, hef]
   refine ⟨s₁, s₂, hes₁, hfs₁, hes₂, hfs₂, hU.apply_eq_zero hs₁, hU.apply_eq_zero hs₂,
-    hU.polar_eq_zero hs₁ hs₂, Fintype.linearIndependent_iff.mpr fun g hg ↦ ?_⟩
-  simp only [Fin.sum_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons] at hg
-  have h1 := congrArg (polar Q e) hg
-  have h2 := congrArg (polar Q f) hg
-  simp only [polar_add_right, polar_smul_right, polar_self_eq_zero_of_charTwo, hef, hfe, hes₁, hes₂,
-    hfs₁, hfs₂, polar_zero_right, smul_eq_mul, mul_zero, mul_one, zero_add, add_zero] at h1 h2
-  rw [h1, h2, zero_smul, zero_smul, zero_add, zero_add] at hg
-  obtain ⟨h3, h4⟩ := LinearIndependent.pair_iff.mp hli₂ (g 2) (g 3) hg
-  intro i
-  fin_cases i
-  exacts [h2, h1, h3, h4]
+    hU.polar_eq_zero hs₁ hs₂, ?_⟩
+  have hfe := polarBilin_apply_eq_one_of_polar_eq_one hef
+  have htuple : ![e, f, s₁, s₂] = Fin.append ![e, f] ![s₁, s₂] := by
+    funext i
+    fin_cases i <;> rfl
+  rw [htuple]
+  refine linearIndependent_fin_append.mpr
+    ⟨LinearMap.BilinForm.IsAlt.linearIndependent_pair_of_apply_eq_one Q.isAlt_polarBilin hfe,
+      hli₂, ?_⟩
+  rw [Matrix.range_cons_cons_empty, Matrix.range_cons_cons_empty]
+  have hcompl := LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal Q.isAlt_polarBilin hfe
+  have hspan : Submodule.span K {s₁, s₂} ≤ U :=
+    Submodule.span_le.mpr (Set.insert_subset hs₁ (Set.singleton_subset_iff.mpr hs₂))
+  exact hcompl.disjoint.mono_right (hspan.trans hUW)
 
 omit [CharP K 2] in
 /-- Singular hyperbolic partners `s₁', s₂'` of `s₁, s₂` in the polar orthogonal complement of the
