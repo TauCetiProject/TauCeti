@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Straightening
+import TauCeti.Combinatorics.Young.RowStandardTableau.Dominance
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # The standard basis of the Specht module
@@ -35,13 +39,11 @@ that order do the work.
   (`TauCeti.StandardYoungTableau.rowIndex_injective`), since a standard tableau writes the labels
   of each row in increasing order.
 
-Dominance is only a partial order (antisymmetric up to equality of tabloids,
-`TauCeti.YoungTableau.TabloidDominates.antisymm`), so the maximum is taken along a numerical
-weight private to this file, the sum of all the counts in the range where they can differ:
-dominance makes it larger, and a dominating tableau of no greater weight has every count equal,
-which pins the rows down.  Taking the standard tableau of largest weight among those with a nonzero
-coefficient, its tabloid can occur in no other standard polytabloid of the combination, and its
-coefficient is the coefficient of that tabloid in the combination, hence zero.
+With standard tabloids as rows and standard polytabloids as columns, an entry `(S, T)` vanishes
+unless `S ≤ T` in the dominance order on standard tableaux. Each diagonal entry is one, so this
+square minor has determinant one over any commutative ring. Applying its inverse to the standard
+tabloid coefficients of a vector recovers the coefficients of any combination of standard
+polytabloids, proving linear independence without a spanning assumption.
 
 ## Spanning: the straightening algorithm
 
@@ -56,6 +58,10 @@ definition, so the standard ones already do.
 * `TauCeti.YoungTableau.TabloidDominates.antisymm`: dominance both ways is equality of tabloids.
 * `TauCeti.YoungTableau.tabloidDominates_relabel_of_mem_colSubgroup`: a column permutation of a
   standard tableau lowers its tabloid.
+* `TauCeti.det_standardPolytabloidMatrix`: the standard tabloid coefficient minor has determinant
+  one.
+* `TauCeti.standardPolytabloidCoords`: the linear map recovering standard polytabloid coefficients
+  from the ambient tabloid module.
 * `TauCeti.linearIndependent_polytabloid`: the standard polytabloids are linearly independent over
   any commutative ring.
 * `TauCeti.spechtSubrepresentation_eq_span_standard`: the standard polytabloids span the Specht
@@ -97,31 +103,6 @@ theorem TabloidDominates.antisymm {t u : YoungTableau μ} (h : TabloidDominates 
   tabloid_eq_iff_rowIndex_eq.mpr
     (rowIndex_eq_of_rowCount_eq fun m _ i _ ↦ le_antisymm (tabloidDominates_iff.mp h' m i)
       (tabloidDominates_iff.mp h m i))
-
-/-- A numerical refinement of dominance: the total of all the counts that can differ.  Dominance
-increases it, and a dominating tableau of no greater weight has the same rows
-(`rowIndex_eq_of_tabloidDominates`). -/
-private def rowWeight (t : YoungTableau μ) : ℕ :=
-  ∑ m ∈ Finset.range (μ.card + 1), ∑ i ∈ Finset.range (μ.colLen 0), rowCount t m i
-
-private theorem rowWeight_congr {t u : YoungTableau μ} (h : rowIndex t = rowIndex u) :
-    rowWeight t = rowWeight u := by
-  refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun i _ ↦ rowCount_congr h m i
-
-private theorem rowWeight_le_of_tabloidDominates {t u : YoungTableau μ} (h : TabloidDominates t u) :
-    rowWeight u ≤ rowWeight t :=
-  Finset.sum_le_sum fun m _ ↦ Finset.sum_le_sum fun i _ ↦ tabloidDominates_iff.mp h m i
-
-/-- **Dominance with no gain of weight is equality of tabloids.** -/
-private theorem rowIndex_eq_of_tabloidDominates {t u : YoungTableau μ} (h : TabloidDominates t u)
-    (hw : rowWeight t ≤ rowWeight u) : rowIndex u = rowIndex t := by
-  have hinner := (Finset.sum_eq_sum_iff_of_le
-    fun m (_ : m ∈ Finset.range (μ.card + 1)) ↦
-      Finset.sum_le_sum fun i _ ↦ tabloidDominates_iff.mp h m i).mp
-      (le_antisymm (rowWeight_le_of_tabloidDominates h) hw)
-  refine rowIndex_eq_of_rowCount_eq fun m hm i hi ↦ ?_
-  exact (Finset.sum_eq_sum_iff_of_le fun i _ ↦ tabloidDominates_iff.mp h m i).mp
-    (hinner m (Finset.mem_range.mpr (Nat.lt_succ_of_le hm))) i (Finset.mem_range.mpr hi)
 
 /-! ### A column permutation lowers the tabloid of a standard tableau -/
 
@@ -206,50 +187,77 @@ theorem tabloidDominates_relabel_of_mem_colSubgroup (T : StandardYoungTableau μ
     refine ⟨hy, le_of_lt (lt_of_lt_of_le ?_ hx.2)⟩
     exact (T.lt_iff_rowIndex_lt (hy.trans hx.1.symm)).mp hlt
 
+/-- The polytabloid of a standard tableau is supported on the tabloids it dominates. -/
+theorem polytabloid_coeff_eq_zero_of_not_tabloidDominates {R : Type*} [CommRing R]
+    (T : StandardYoungTableau μ) {u : YoungTableau μ} (h : ¬ TabloidDominates T.toTableau u) :
+    (polytabloid (R := R) T.toTableau).coeff (tabloid u) = 0 := by
+  refine polytabloid_coeff_eq_zero_of_forall_ne _ fun q hq hqu ↦ h ?_
+  exact (tabloidDominates_congr rfl ((tabloid_relabel q T.toTableau).trans hqu)).mp
+    (tabloidDominates_relabel_of_mem_colSubgroup T hq)
+
 end YoungTableau
 
-/-! ### Linear independence of the standard polytabloids -/
+/-! ### The standard tabloid minor and polytabloid coordinates -/
 
 open YoungTableau
+open scoped Matrix
+
+section
+
+variable (R : Type*) [CommRing R] (μ : YoungDiagram)
+
+/-- The square minor of the polytabloid expansion with rows indexed by standard tabloids and
+columns indexed by standard polytabloids. -/
+noncomputable def standardPolytabloidMatrix :
+    Matrix (StandardYoungTableau μ) (StandardYoungTableau μ) R :=
+  Matrix.of fun S T ↦ (polytabloid (R := R) T.toTableau).coeff (tabloid S.toTableau)
+
+/-- The `(S, T)` entry is the coefficient of the tabloid of `S` in the polytabloid of `T`. -/
+@[simp]
+theorem standardPolytabloidMatrix_apply (S T : StandardYoungTableau μ) :
+    standardPolytabloidMatrix R μ S T = (polytabloid (R := R) T.toTableau).coeff
+      (tabloid S.toTableau) :=
+  rfl
+
+/-- The standard tabloid minor is unitriangular for dominance, hence has determinant one. -/
+@[simp]
+theorem det_standardPolytabloidMatrix : (standardPolytabloidMatrix R μ).det = 1 := by
+  rw [← Matrix.det_transpose]
+  refine (Matrix.det_eq_prod_diag_of_apply_eq_zero_of_not_le
+    (N := (standardPolytabloidMatrix R μ)ᵀ) ?_).trans ?_
+  · intro T S h
+    exact polytabloid_coeff_eq_zero_of_not_tabloidDominates T
+      (fun hdom ↦ h (StandardYoungTableau.le_iff_tabloidDominates.mpr hdom))
+  · simp
+
+/-- Recover the coefficients of a combination of standard polytabloids by applying the inverse
+minor to its standard tabloid coefficients. This map is defined on the entire permutation module. -/
+noncomputable def standardPolytabloidCoords :
+    (permutationModule (R := R) (shapePartition μ)).V →ₗ[R] (StandardYoungTableau μ → R) :=
+  (standardPolytabloidMatrix R μ)⁻¹.mulVecLin ∘ₗ LinearMap.pi fun S ↦
+    (permutationModuleBasis (R := R) (shapePartition μ)).coord (tabloid S.toTableau)
+
+/-- Only the coefficients of the standard tabloids of `v` enter the coordinate formula. -/
+theorem standardPolytabloidCoords_apply (v : (permutationModule (R := R) (shapePartition μ)).V) :
+    standardPolytabloidCoords R μ v =
+      (standardPolytabloidMatrix R μ)⁻¹ *ᵥ fun S ↦ v.coeff (tabloid S.toTableau) :=
+  rfl
+
+/-- The recovered coordinate vector of a standard polytabloid is the corresponding unit vector. -/
+@[simp]
+theorem standardPolytabloidCoords_polytabloid (T : StandardYoungTableau μ) :
+    standardPolytabloidCoords R μ (polytabloid (R := R) T.toTableau) = Pi.single T 1 := by
+  change (standardPolytabloidMatrix R μ)⁻¹ *ᵥ (standardPolytabloidMatrix R μ).col T = _
+  rw [← Matrix.mulVec_single_one, Matrix.nonsing_inv_mulVec_mulVec (by simp)]
+
+end
 
 /-- **The standard polytabloids are linearly independent over any commutative ring.** -/
 theorem linearIndependent_polytabloid {R : Type*} [CommRing R] (μ : YoungDiagram) :
     LinearIndependent R fun T : StandardYoungTableau μ ↦ polytabloid (R := R) T.toTableau := by
-  classical
-  rw [linearIndependent_iff']
-  intro s g hsum T₁ hT₁
-  by_contra hg
-  obtain ⟨T₀, hT₀, hmax⟩ := Finset.exists_max_image (s.filter fun T ↦ g T ≠ 0)
-    (fun T ↦ rowWeight T.toTableau) ⟨T₁, Finset.mem_filter.mpr ⟨hT₁, hg⟩⟩
-  obtain ⟨hT₀s, hg₀⟩ := Finset.mem_filter.mp hT₀
-  -- no other standard polytabloid of the combination reaches the tabloid of `T₀`
-  have hzero : ∀ T ∈ s, T ≠ T₀ →
-      (g T • polytabloid (R := R) T.toTableau).coeff (tabloid T₀.toTableau) = 0 := by
-    intro T hTs hTne
-    rcases eq_or_ne (g T) 0 with h0 | h0
-    · simp [h0]
-    have hvanish : (polytabloid (R := R) T.toTableau).coeff (tabloid T₀.toTableau) = 0 := by
-      refine polytabloid_coeff_eq_zero_of_forall_ne _ fun q hq hcontra ↦ hTne ?_
-      have hdom : TabloidDominates T.toTableau (relabel q T.toTableau) :=
-        tabloidDominates_relabel_of_mem_colSubgroup T hq
-      have hrow : rowIndex (relabel q T.toTableau) = rowIndex T₀.toTableau := by
-        rw [← tabloid_eq_iff_rowIndex_eq, tabloid_relabel, hcontra]
-      have hw : rowWeight T.toTableau ≤ rowWeight (relabel q T.toTableau) := by
-        rw [rowWeight_congr hrow]
-        exact hmax T (Finset.mem_filter.mpr ⟨hTs, h0⟩)
-      exact StandardYoungTableau.rowIndex_injective μ
-        ((rowIndex_eq_of_tabloidDominates hdom hw).symm.trans hrow)
-    simp [hvanish]
-  -- so the coefficient of that tabloid in the combination is the coefficient of `T₀`
-  have hcoeff : (∑ T ∈ s, g T • polytabloid (R := R) T.toTableau).coeff (tabloid T₀.toTableau) =
-    0 := by
-    rw [hsum]
-    simp
-  rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
-    Finset.sum_eq_single_of_mem T₀ hT₀s hzero] at hcoeff
-  simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, polytabloid_coeff_tabloid,
-    smul_eq_mul, mul_one] at hcoeff
-  exact hg₀ hcoeff
+  apply LinearIndependent.of_comp (standardPolytabloidCoords R μ)
+  simpa only [Function.comp_def, standardPolytabloidCoords_polytabloid] using
+    Pi.linearIndependent_single_one (StandardYoungTableau μ) R
 
 
 /-! ### The standard basis of the Specht module -/
