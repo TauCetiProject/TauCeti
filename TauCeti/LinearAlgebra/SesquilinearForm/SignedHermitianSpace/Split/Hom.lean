@@ -16,9 +16,11 @@ the split algebra acts separately on the two idempotent summands. By biduality i
 are a pair of ordinary linear maps `A : M → N` and `B : N → M`, acting by
 `(x, ℓ) ↦ (A x, ℓ ∘ B)`. For spaces of the same sign, the adjoint exchanges the two maps.
 
-This gives the Hom model of the split unitary Friedberg–Jacquet symmetric representation.
-Changing coordinates by isometries `g` at the target and `h` at the source acts on the pair by
-`(g A h⁻¹, h B g⁻¹)`.
+These are the Hom coordinates for the split case of the unitary Friedberg–Jacquet symmetric
+representation. Let `g` and `h` be linear automorphisms of the first summands `N` and `M`,
+respectively. The inverse of `TauCeti.SignedHermitianSpace.splitIsometryGroupEquiv` lifts
+`g` and `h⁻¹` to isometries. Postcomposing with the former and precomposing with the latter
+sends `(A, B)` to `(g A h⁻¹, h B g⁻¹)`.
 
 ## References
 
