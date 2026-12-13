@@ -42,6 +42,8 @@ has rank `q` when the coefficient ring is nontrivial.
 ## Main definitions
 
 * `TauCeti.WeierstrassForm B A`: the data of a Weierstrass form of the pencil `λ B + A`.
+* `TauCeti.WeierstrassForm.transpose`: the transposed Weierstrass form, of the pencil
+  `λ Bᵀ + Aᵀ`.
 
 ## Main results
 
@@ -156,6 +158,29 @@ theorem nonempty_weierstrassForm [Field K] {B A : Matrix (Fin n) (Fin n) K}
 namespace WeierstrassForm
 
 variable [CommRing K] {B A : Matrix (Fin n) (Fin n) K} (W : WeierstrassForm B A)
+
+/-- The transpose of a Weierstrass form: from `P B Q = diag (1, N)` and `P A Q = diag (C, 1)`,
+`Qᵀ Bᵀ Pᵀ = diag (1, Nᵀ)` and `Qᵀ Aᵀ Pᵀ = diag (Cᵀ, 1)`, a Weierstrass form of the transposed
+pencil `λ Bᵀ + Aᵀ`. -/
+def transpose : WeierstrassForm Bᵀ Aᵀ where
+  r := W.r
+  q := W.q
+  e := W.e
+  P := W.Qᵀ
+  Q := W.Pᵀ
+  C := W.Cᵀ
+  N := W.Nᵀ
+  isUnit_det_P := by rw [det_transpose]; exact W.isUnit_det_Q
+  isUnit_det_Q := by rw [det_transpose]; exact W.isUnit_det_P
+  isNilpotent_N := by
+    obtain ⟨k, hk⟩ := W.isNilpotent_N
+    exact ⟨k, by rw [← transpose_pow, hk, transpose_zero]⟩
+  eq_B := by
+    rw [← transpose_mul, ← transpose_mul, ← Matrix.mul_assoc, W.eq_B, transpose_reindex,
+      fromBlocks_transpose, transpose_one, transpose_zero, transpose_zero]
+  eq_A := by
+    rw [← transpose_mul, ← transpose_mul, ← Matrix.mul_assoc, W.eq_A, transpose_reindex,
+      fromBlocks_transpose, transpose_one, transpose_zero, transpose_zero]
 
 /-! ### The pencil in the coordinates of a Weierstrass form
 
