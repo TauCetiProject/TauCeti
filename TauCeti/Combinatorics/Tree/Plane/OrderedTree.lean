@@ -24,13 +24,12 @@ namespace TauCeti.PlaneTree
 
 private def toOrderedTree : PlaneTree Unit → OrderedTree :=
   PlaneTree.rec' fun _ ts ih =>
-    OrderedTree.node ts.length (fun i => ih (ts.get i) (List.get_mem ts i))
+    OrderedTree.node ts.length (fun i => ih ts[i] (List.getElem_mem i.isLt))
 
 private theorem toOrderedTree_node (ts : List (PlaneTree Unit)) :
     toOrderedTree (.node () ts) =
       OrderedTree.node ts.length (fun i => toOrderedTree ts[i]) := by
-  rw [toOrderedTree, PlaneTree.rec'_node]
-  congr 1
+  simp only [toOrderedTree, PlaneTree.rec'_node]
 
 private def ofOrderedTree : OrderedTree → PlaneTree Unit
   | .node _ ch => .node () (List.ofFn fun i => ofOrderedTree (ch i))
@@ -69,8 +68,9 @@ def equivOrderedTree : PlaneTree Unit ≃ OrderedTree where
       rw [ofOrderedTree_node, toOrderedTree_node]
       apply node_congr_cast List.length_ofFn
       intro i
-      change toOrderedTree ((List.ofFn fun i => ofOrderedTree (ch i)).get i) = _
-      simpa only [List.get_ofFn] using ih (Fin.cast List.length_ofFn i)
+      obtain ⟨i, hi⟩ := i
+      simpa only [Fin.getElem_fin, List.getElem_ofFn, Fin.cast_mk] using
+        ih (Fin.cast List.length_ofFn ⟨i, hi⟩)
 
 /-- The forward map sends the ordered child list to the family with the same `Fin` indices. -/
 @[simp] theorem equivOrderedTree_node (ts : List (PlaneTree Unit)) :
