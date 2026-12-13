@@ -31,7 +31,8 @@ for quotients), and each lemma `Nat.prod_…` or `TauCeti.prod_…` has an addit
 or `TauCeti.sum_…`.
 
 `Nat.prod_divisors_filter_dvd` reindexes divisors divisible by a fixed `m ∣ n` as `m` times
-the divisors of `n / m`.
+the divisors of `n / m`, and `Nat.divisors_two_mul_filter_odd` identifies the odd divisors of
+`2 m` with those of `m`.
 
 For `n ≠ 0`, `Nat.prod_divisorsAntidiagonal_ite_dvd` regroups a product over the factor pairs
 `(a, b)` of `n`, restricted to `a ∣ m`, as a product over the divisors of `gcd(m, n)`.
@@ -52,6 +53,11 @@ pairing each divisor `d > √n` with `n / d`.
 
 `Nat.card_divisors_mul_le` is the submultiplicativity `τ(a b) ≤ τ(a) τ(b)` of the number of
 divisors, for all `a` and `b`.
+
+`Nat.coe_divisors_subset_setOf_pos` states that the divisors of `n` are positive, as an inclusion
+of sets.
+
+`Nat.mul_add_one_eq_iff` solves `m (k + 1) = N` for `N ≠ 0`: `m` divides `N` and `k = N / m - 1`.
 
 `Nat.le_div_two_of_mem_properDivisors` bounds a proper divisor of `n` by `n / 2`. Hence
 `Nat.pow_sub_two_mul_pow_div_two_le_of_le_sum_divisors`: if `q ^ n ≤ 1 + ∑_{d ∣ n} f d` and
@@ -113,6 +119,15 @@ theorem prod_divisors_filter_dvd {m n : ℕ} (h : m ∣ n) (f : ℕ → M) :
     exact ⟨Nat.dvd_of_mul_dvd_mul_left hm hdk, right_ne_zero_of_mul hn⟩
   · exact Nat.mul_div_cancel_left d hm
   · exact Nat.mul_div_cancel' (Finset.mem_filter.mp hd).2
+
+/-- The odd divisors of `2 m` are the odd divisors of `m`. -/
+theorem divisors_two_mul_filter_odd (m : ℕ) :
+    {d ∈ (2 * m).divisors | Odd d} = {d ∈ m.divisors | Odd d} := by
+  ext d
+  simp only [Finset.mem_filter, mem_divisors, mul_ne_zero_iff, ne_eq, OfNat.ofNat_ne_zero,
+    not_false_eq_true, true_and, and_congr_left_iff]
+  intro hd _
+  exact ⟨(coprime_two_right.mpr hd).dvd_of_dvd_mul_left, (·.mul_left 2)⟩
 
 /-- The product over the divisors `d` of `N` of `f d` restricted to `a = N + d`. -/
 @[to_additive /-- The sum over the divisors `d` of `N` of `f d` restricted to `a = N + d`. -/]
@@ -207,6 +222,21 @@ theorem divisorsAntidiagonal_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
   rw [← pow_add] at hmul
   exact Finset.mem_map.mpr ⟨(i, j),
     Finset.mem_antidiagonal.mpr (Nat.pow_right_injective hp.one_lt hmul), rfl⟩
+
+/-- The divisors of `n` are positive. -/
+theorem coe_divisors_subset_setOf_pos (n : ℕ) : (n.divisors : Set ℕ) ⊆ {d | 0 < d} :=
+  fun _ hd ↦ pos_of_mem_divisors hd
+
+/-- For `N ≠ 0`, `m (k + 1) = N` exactly when `m` divides `N` and `k = N / m - 1`. -/
+theorem mul_add_one_eq_iff {m k N : ℕ} (hN : N ≠ 0) :
+    m * (k + 1) = N ↔ m ∣ N ∧ k = N / m - 1 := by
+  refine ⟨?_, ?_⟩
+  · rintro rfl
+    rw [Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero (left_ne_zero_of_mul hN)), Nat.add_sub_cancel]
+    exact ⟨dvd_mul_right _ _, rfl⟩
+  · rintro ⟨⟨c, rfl⟩, rfl⟩
+    rw [Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero (left_ne_zero_of_mul hN)),
+      Nat.sub_add_cancel (Nat.pos_of_ne_zero (right_ne_zero_of_mul hN))]
 
 /-- A proper divisor of `n` is at most `n / 2`. -/
 theorem le_div_two_of_mem_properDivisors {n d : ℕ} (hd : d ∈ n.properDivisors) :

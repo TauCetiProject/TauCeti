@@ -61,7 +61,9 @@ common compact support, are statements about this map.
 * `BesselPotentialSpace.continuous_toLp`: the `Lᵖ` function `J^s u` depends continuously on `u`.
 * `BesselPotentialSpace.continuous_toDistr`: `H^{s,p}(E, G)` embeds continuously in `𝓢'(E, G)`.
 * `BesselPotentialSpace.toDistr_real_smul`: the real action on `H^{s,p}(E, G)` obtained from its
-  complex structure acts on the underlying tempered distribution.
+  complex structure acts on the underlying tempered distribution, and
+  `BesselPotentialSpace.real_smul_eq_coe_smul`: Mathlib's direct real action is the restriction of
+  the complex one.
 * `BesselPotentialSpace.continuous_of_continuous_toDistr`: the closed graph criterion for linear
   maps into `H^{s,p}`.
 * `BesselPotentialSpace.mapCLM`: the restriction `H^{s,p}(E, G) →L[ℂ] H^{r,q}(E, G')` of an
@@ -78,7 +80,9 @@ common compact support, are statements about this map.
   characterised by `BesselPotentialSpace.toTemperedDistribution_inclusionLp` and
   `BesselPotentialSpace.inclusionLp_eq_iff`, and injective
   (`BesselPotentialSpace.inclusionLp_injective`; a.e. form
-  `BesselPotentialSpace.ext_of_ae_eq_inclusionLp`). Its normal forms are
+  `BesselPotentialSpace.ext_of_ae_eq_inclusionLp`, and
+  `BesselPotentialSpace.eq_zero_iff_of_inclusionLp_ae_eq` for an element whose `Lᵖ` function is
+  continuous). Its normal forms are
   `BesselPotentialSpace.toLp_inclusion`, `BesselPotentialSpace.inclusionLp_zero`,
   `BesselPotentialSpace.inclusionLp_inclusion`, `BesselPotentialSpace.inclusionLp_copy` and
   `BesselPotentialSpace.inclusionLp_toBesselPotentialSpaceCLM`.
@@ -117,7 +121,11 @@ common compact support, are statements about this map.
 * `BesselPotentialSpace.norm_integral_le_norm_inclusion_ofLp`,
   `BesselPotentialSpace.norm_inclusion_ofLp_of_norm_integral_eq`: the `L¹` norm of `J^{-δ} f`.
 * `BesselPotentialSpace.coeFn_fourier_toLp_inclusion`: for `p = 2`, on the Fourier side the
-  inclusion `H^s ⊆ H^r` is multiplication by `⟨ξ⟩ ^ (r - s)`.
+  inclusion `H^s ⊆ H^r` is multiplication by `⟨ξ⟩ ^ (r - s)`, and conversely
+  `BesselPotentialSpace.toDistr_eq_of_fourier_toLp_ae_eq`: elements of `H^s` and `H^t` whose
+  weighted Fourier transforms differ by the weight `⟨ξ⟩ ^ (t - s)` are the same distribution;
+  `BesselPotentialSpace.ext_of_fourier_toLp_ae_eq` and
+  `BesselPotentialSpace.norm_le_of_fourier_toLp` compare elements of `H^s` on the Fourier side.
 * `BesselPotentialSpace.norm_le_of_toDistr_eq_fourierMultiplierCLM`: for `p = 2`, the norm bound
   `‖v‖ ≤ C ‖u‖` when `v ∈ H^r` is the image of `u ∈ H^s` under a Fourier multiplier with symbol
   bounded by `C ⟨ξ⟩ ^ (s - r)`.
@@ -160,6 +168,12 @@ theorem toDistr_real_smul (a : ℝ) (u : H^{s, p}(E, G)) :
     (@HSMul.hSMul ℝ _ _ (@instHSMul _ _ (Module.complexToReal H^{s, p}(E, G)).toSMul) a u).toDistr =
       a • u.toDistr :=
   (rfl)
+
+/-- The real action on `H^{s,p}(E, G)` is the restriction of the complex one. -/
+theorem real_smul_eq_coe_smul (a : ℝ) (u : H^{s, p}(E, G)) : a • u = (a : ℂ) • u :=
+  -- `a • u` is Mathlib's direct real action, which `rw [← Complex.coe_smul]` does not match (see
+  -- `BesselPotentialSpace.toDistr_real_smul`); the term unifies the two actions.
+  (Complex.coe_smul a u).symm
 
 /-- **Closed graph criterion.** A real-linear map `L` from a Banach space into `H^{s,p}(E, G)` is
 continuous as soon as `x ↦ (L x).toDistr` is continuous into the tempered distributions. -/
@@ -268,6 +282,19 @@ theorem inclusionLp_injective (hs : 0 ≤ s) :
 theorem ext_of_ae_eq_inclusionLp (hs : 0 ≤ s) {u v : H^{s, p}(E, G)}
     (huv : inclusionLp hs u =ᵐ[volume] inclusionLp hs v) : u = v :=
   inclusionLp_injective hs (Lp.ext huv)
+
+/-- An element of `H^{s,p}`, `0 ≤ s`, whose `Lᵖ` function is almost everywhere a continuous
+function `g` vanishes exactly when `g` does. -/
+theorem eq_zero_iff_of_inclusionLp_ae_eq (hs : 0 ≤ s) {u : H^{s, p}(E, G)} {g : E → G}
+    (hg : Continuous g) (hu : inclusionLp hs u =ᵐ[volume] g) : u = 0 ↔ g = 0 := by
+  constructor
+  · rintro rfl
+    rw [map_zero] at hu
+    exact Measure.eq_of_ae_eq (hu.symm.trans (Lp.coeFn_zero _ _ _)) hg continuous_zero
+  · rintro rfl
+    refine ext_of_ae_eq_inclusionLp hs ?_
+    rw [map_zero]
+    exact hu.trans (Lp.coeFn_zero _ _ _).symm
 
 /-- Elements of Bessel-potential spaces of nonnegative orders, of possibly different orders and
 exponents, have the same tempered distribution exactly when their `Lᵖ` functions agree almost
@@ -632,6 +659,37 @@ theorem coeFn_fourier_toLp_inclusion (h : r ≤ s) (u : H^{s}(E, F)) :
     ⇑(𝓕 (inclusion h u).toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume]
       fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((r - s) / 2) : ℝ) : ℂ) • 𝓕 u.toLp ξ :=
   fourier_toLp_ae_eq_of_toDistr_eq (toDistr_inclusion h u).symm
+
+/-- Two elements of `Hˢ` whose weighted Fourier transforms agree almost everywhere are equal. -/
+theorem ext_of_fourier_toLp_ae_eq {u v : H^{s}(E, F)}
+    (h : ⇑(𝓕 u.toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume]
+      ⇑(𝓕 v.toLp : Lp F 2 (volume : Measure E))) : u = v :=
+  injective_toLp E F s 2 ((Lp.fourierTransformₗᵢ E F).injective (Lp.ext h))
+
+/-- **Norms on the Fourier side.** If the weighted Fourier transform of `v ∈ Hʳ` is pointwise at
+most `C` times that of `u ∈ Hˢ`, then `‖v‖ ≤ C ‖u‖`. -/
+theorem norm_le_of_fourier_toLp {F' : Type*} [NormedAddCommGroup F'] [InnerProductSpace ℂ F']
+    [CompleteSpace F'] {u : H^{s}(E, F)} {v : H^{r}(E, F')} {C : ℝ}
+    (h : ∀ᵐ ξ, ‖(𝓕 v.toLp : Lp F' 2 (volume : Measure E)) ξ‖ ≤
+      C * ‖(𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ‖) :
+    ‖v‖ ≤ C * ‖u‖ := by
+  rw [← norm_toLp_eq, ← norm_toLp_eq u, ← Lp.norm_fourier_eq, ← Lp.norm_fourier_eq u.toLp]
+  exact Lp.norm_le_mul_norm_of_ae_le_mul h
+
+/-- **Equal distributions from the Fourier side.** If the weighted Fourier transforms of `u ∈ Hˢ`
+and `v ∈ Hᵗ` are related by the weight `⟨ξ⟩ ^ (t - s)`, then `u` and `v` are the same tempered
+distribution. This is the converse of `BesselPotentialSpace.fourier_toLp_ae_eq_of_toDistr_eq`. -/
+theorem toDistr_eq_of_fourier_toLp_ae_eq {t : ℝ} {u : H^{s}(E, F)} {v : H^{t}(E, F)}
+    (h : ⇑(𝓕 v.toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume] fun ξ ↦
+      (((1 + ‖ξ‖ ^ 2) ^ ((t - s) / 2) : ℝ) : ℂ) • (𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ) :
+    u.toDistr = v.toDistr := by
+  have huv : inclusion (min_le_left s t) u = inclusion (min_le_right s t) v := by
+    refine ext_of_fourier_toLp_ae_eq ?_
+    filter_upwards [coeFn_fourier_toLp_inclusion (min_le_left s t) u,
+      coeFn_fourier_toLp_inclusion (min_le_right s t) v, h] with ξ h₁ h₂ h₃
+    rw [h₁, h₂, h₃, smul_smul, ← Complex.ofReal_mul, ← Real.rpow_add (by positivity),
+      show (min s t - t) / 2 + (t - s) / 2 = (min s t - s) / 2 by ring]
+  rw [← toDistr_inclusion (min_le_left s t) u, huv, toDistr_inclusion]
 
 /-- **Fourier multipliers between the Hilbert Bessel-potential spaces.** Let `g` be a symbol of
 temperate growth with `‖g ξ‖ ⟨ξ⟩ ^ r ≤ C ⟨ξ⟩ ^ s` for every frequency `ξ`, where

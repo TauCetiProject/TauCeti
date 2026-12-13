@@ -53,12 +53,16 @@ decomposition of `GL_ι(A)` into block triangular matrices times `GL_ι(R)`.
 * `Subring.IsValuationPair.exists_blockTriangular_mul`,
   `Subring.IsValuationPair.exists_mul_blockTriangular`: some `W : GL ι R` makes `W * M`, and
   some `k : GL ι R` makes `M * k`, block triangular for a given weight.
+* `Subring.IsValuationPair.exists_mul_apply_mem_and_mul_mul_eq_one`: a matrix `P` with a left
+  inverse over `A` has `P * U` primitive (entries in `R` and a left inverse over `R`) for some
+  `U : GL κ A`.
 
 ## References
 
 * The folder `grh` of <https://github.com/lsernau/grh-lean> at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, `Lib/General/LinearAlgebra/HermiteForm.lean`
-  (`New.IsValuationPair.hermite` and `New.IsValuationPair.exists_mul_clear_cols`).
+  (`New.IsValuationPair.hermite`, `New.IsValuationPair.exists_mul_clear_cols` and
+  `New.IsValuationPair.exists_isPrimitiveMatrix_mul`).
 * J. Tits, *Reductive groups over local fields*, in *Automorphic forms, representations and
   L-functions*, Proc. Sympos. Pure Math. 33 (1979), §3.3.2, for the Iwasawa decomposition.
 * N. Bourbaki, *Commutative Algebra*, Chapter VI (valuation rings and finitely generated ideals).
@@ -244,5 +248,44 @@ theorem IsValuationPair.exists_mul_blockTriangular (hR : R.IsValuationPair) {α 
   rw [hk]
   rw [← transpose_transpose M, ← transpose_mul]
   exact hW.transpose
+
+omit [DecidableEq ι] in
+/-- **Primitive bases over a valuation pair.** For a valuation pair `R ⊆ A`, a matrix `P` with a
+left inverse over `A` becomes primitive after a change of basis: for some `U : GL κ A`, the matrix
+`P * U` has entries in `R` and a left inverse with entries in `R`. -/
+theorem IsValuationPair.exists_mul_apply_mem_and_mul_mul_eq_one (hR : R.IsValuationPair)
+    {κ : Type*} [Fintype κ] [DecidableEq κ] {P : Matrix ι κ A} {L : Matrix κ ι A} (hL : L * P = 1) :
+    ∃ (U : GL κ A) (N : Matrix κ ι A), (∀ i j, (P * U.val) i j ∈ R) ∧ (∀ j i, N j i ∈ R) ∧
+      N * (P * U.val) = 1 := by
+  classical
+  -- Some `W : GL R` reduces `[P; 0]` to `[0; S]`; then `U = S⁻¹` works.
+  obtain ⟨W, -, hW⟩ := hR.exists_blockTriangular_and_eq_zero_off_range (fromRows P 0)
+    (Function.Embedding.inr (α := ι) (β := κ)) fun _ ↦ (0 : ℕ)
+  set w := (GeneralLinearGroup.map R.subtype W).val
+  set w' := (GeneralLinearGroup.map R.subtype W⁻¹).val
+  have hww : w' * w = 1 := by
+    have h : GeneralLinearGroup.map R.subtype W⁻¹ * GeneralLinearGroup.map R.subtype W = 1 := by
+      simp
+    simpa only [Units.val_mul, Units.val_one] using congrArg Units.val h
+  let N : Matrix κ ι A := of fun c i ↦ w (.inr c) (.inl i)
+  let V : Matrix ι κ A := of fun i c ↦ w' (.inl i) (.inr c)
+  have hwQ : w * fromRows P 0 = fromRows 0 (N * P) := by
+    ext (a | c) j
+    · simpa using hW (.inl a) (by simp) j
+    · simp [N, Matrix.mul_apply, Fintype.sum_sum_type]
+  -- Then `P = V * S` for `S = N * P`, so `S` is invertible with inverse `L * V`.
+  have hPVS : P = V * (N * P) := by
+    have h := congrArg (w' * ·) hwQ
+    simp only [← Matrix.mul_assoc, hww, Matrix.one_mul] at h
+    ext i j
+    simpa [V, Matrix.mul_apply, Fintype.sum_sum_type] using congrArg (fun M ↦ M (.inl i) j) h
+  have hSU : L * V * (N * P) = 1 := by rw [Matrix.mul_assoc, ← hPVS, hL]
+  have hPU : P * (L * V) = V := by
+    rw [hPVS, Matrix.mul_assoc, mul_eq_one_comm.1 hSU, Matrix.mul_one]
+  refine ⟨⟨L * V, N * P, hSU, mul_eq_one_comm.1 hSU⟩, N, fun i j ↦ ?_, fun j i ↦ by simp [N, w],
+    ?_⟩ <;> simp only [hPU]
+  · simp [V, w']
+  · rw [← hPU, ← Matrix.mul_assoc]
+    exact mul_eq_one_comm.1 hSU
 
 end Subring

@@ -68,6 +68,8 @@ and `nonneg_of_discrim_le_zero` then propagates the conclusion to every `(x, y)`
   coefficients bounded in absolute value by its discriminant.
 * `TauCeti.vieta_formula_quadratic_of_ne`: Vieta's formulas `a (x + y) = -b`, `a x y = c` for two
   distinct roots of a not necessarily monic quadratic.
+* `Int.exists_dvd_sq_add_mul_sub_iff`: the monic quadratic `x² + b x − c` has a root modulo `n`
+  exactly when its discriminant `b² + 4 c` is a square modulo `4 n`.
 * `TauCeti.not_dvd_two_mul_mul_add_of_not_dvd_discrim`: a root modulo `p` of a quadratic whose
   discriminant is not divisible by `p` is simple, that is `p ∤ 2 a x + b`;
   `TauCeti.not_dvd_two_mul_add_of_not_dvd_sq_add_four_mul` is the case of the monic quadratic
@@ -343,6 +345,28 @@ theorem Int.abs_le_discrim_of_mul_pos_of_mul_neg {a b c : ℤ} (h₁ : 0 < a * c
     nlinarith [mul_nonneg hs' hd, sq_nonneg (a - c)]
   rw [abs_of_pos ha, abs_of_pos hc, abs_of_neg (by omega : b < 0)]
   omega
+
+/-- **A monic integral quadratic has a root modulo `n` exactly when its discriminant is a square
+modulo `4 n`.** The quadratic `x² + b x − c` has discriminant `b² + 4 c`, and it has a root modulo
+`n` if and only if `b² + 4 c ≡ s² (mod 4 n)` for some integer `s`. -/
+theorem Int.exists_dvd_sq_add_mul_sub_iff {n b c : ℤ} :
+    (∃ x, n ∣ x ^ 2 + b * x - c) ↔ ∃ s, 4 * n ∣ s ^ 2 - (b ^ 2 + 4 * c) := by
+  -- A root `x` gives `s = 2 x + b`; conversely `s ≡ b (mod 2)` and `x = (s - b) / 2` is a root.
+  constructor
+  · rintro ⟨x, hx⟩
+    refine ⟨2 * x + b, ?_⟩
+    rw [show (2 * x + b) ^ 2 - (b ^ 2 + 4 * c) = 4 * (x ^ 2 + b * x - c) by ring]
+    exact mul_dvd_mul_left 4 hx
+  · rintro ⟨s, k, hk⟩
+    have h2 : (2 : ℤ) ∣ (s - b) * (s + b) :=
+      ⟨2 * n * k + 2 * c, by linear_combination hk⟩
+    obtain ⟨t, ht⟩ : (2 : ℤ) ∣ s - b := by
+      rcases Int.even_mul.mp (even_iff_two_dvd.mpr h2) with h | h
+      · exact even_iff_two_dvd.mp h
+      · rw [show s - b = s + b - 2 * b by ring]
+        exact dvd_sub (even_iff_two_dvd.mp h) (dvd_mul_right 2 b)
+    refine ⟨t, k, mul_left_cancel₀ (four_ne_zero (α := ℤ)) ?_⟩
+    linear_combination hk - (s + b + 2 * t) * ht
 
 namespace TauCeti
 

@@ -42,6 +42,10 @@ compatibilities behind the extension of triangulated functors to idempotent comp
 * The instance `((functorExtension₂ C D).obj F).CommShift A` for a functor `F` commuting with the
   shifts, and, when `D` is idempotent complete and `A` is a group, the instances
   `(toKaroubiEquivalence D).inverse.CommShift A` and `((functorExtension C D).obj F).CommShift A`.
+* For a fully faithful functor `F` commuting with the shifts whose essential image is dense up to
+  retracts, `CommShift` instances for the functor and the inverse of the induced equivalence
+  `hF.karoubiEquivalence h : Karoubi C ≌ Karoubi D`, and the instance
+  `(hF.karoubiEquivalence h).CommShift A`.
 
 ## Main results
 
@@ -360,5 +364,28 @@ theorem functorExtension_commShiftIso_inv_app (a : A') (P : Karoubi C) :
 end IsIdempotentComplete
 
 end FunctorExtension
+
+section KaroubiEquivalence
+
+variable {A' : Type*} [AddGroup A'] [HasShift C A'] [HasShift D A'] {F : C ⥤ D}
+  [F.CommShift A'] (hF : F.FullyFaithful) (h : F.essImage.retractClosure = ⊤)
+
+/-- The equivalence `hF.karoubiEquivalence h : Karoubi C ≌ Karoubi D` induced by a fully faithful
+functor `F` commuting with the shifts commutes with the shifts: its functor is the extension of
+`F`. -/
+noncomputable instance instCommShiftKaroubiEquivalenceFunctor :
+    (hF.karoubiEquivalence h).functor.CommShift A' :=
+  inferInstanceAs (((functorExtension₂ C D).obj F).CommShift A')
+
+/-- The inverse of `hF.karoubiEquivalence h` carries the commutation isomorphisms with the shifts
+that are compatible with those of the extension of `F`. -/
+noncomputable instance instCommShiftKaroubiEquivalenceInverse :
+    (hF.karoubiEquivalence h).inverse.CommShift A' :=
+  (hF.karoubiEquivalence h).commShiftInverse A'
+
+instance : (hF.karoubiEquivalence h).CommShift A' :=
+  (hF.karoubiEquivalence h).commShift_of_functor A'
+
+end KaroubiEquivalence
 
 end CategoryTheory.Idempotents

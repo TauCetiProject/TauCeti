@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.Limits
 import Mathlib.CategoryTheory.Comma.Arrow
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Whiskering
-import TauCeti.CategoryTheory.Comma.Over.Pullback
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 
 /-!
@@ -38,6 +38,8 @@ The arrow comparisons also identify successive base changes and base-changed dia
   under isomorphism passes from an iterated pullback to the pullback along the composite.
 * `CategoryTheory.MorphismProperty.overPullbackMap_comp_iff`: an isomorphism-invariant
   property holds for successive base changes exactly when it holds for the composite.
+* `CategoryTheory.MorphismProperty.exists_overPullback_comp_iff`: existence of a morphism
+  satisfying the property is equivalent for composite and successive base changes.
 * `CategoryTheory.MorphismProperty.overPullbackMap_comp`: base change of an over-category
   morphism along `b` passes the property to base change along `a ≫ b`.
 * `CategoryTheory.MorphismProperty.overPullback_diagonal_iff`: the base change of a diagonal
@@ -89,6 +91,37 @@ theorem overPullbackMap_comp_eq_iff {S T U : C} (P : MorphismProperty C) [P.Resp
       P ((Over.pullback d).map f).left :=
   P.arrow_mk_iso_iff (Arrow.isoOfNatIso
     (Functor.isoWhiskerRight (Over.pullbackCompIsoOfEq h) (Over.forget U)) (Arrow.mk f))
+
+private theorem over_iso_comp_iff (P : MorphismProperty C) [P.RespectsIso] {S : C}
+    {A B A' B' : Over S} (eA : A' ≅ A) (eB : B' ≅ B) (f : A ⟶ B) :
+    P (eA.hom ≫ f ≫ eB.inv).left ↔ P f.left := by
+  simp only [Over.comp_left, P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso]
+
+/-- Transport from composite to successive base change preserves and reflects a property
+that respects isomorphisms. -/
+theorem overPullback_comp_hom_iff (P : MorphismProperty C) [P.RespectsIso]
+    {S T U : C} {a : U ⟶ T} {b : T ⟶ S} {d : U ⟶ S} [HasPullbacksAlong a] [HasPullbacksAlong b]
+    [HasPullbacksAlong d] (h : a ≫ b = d) {A B : Over S}
+    (u : (Over.pullback d).obj A ⟶ (Over.pullback d).obj B) :
+    P ((Over.pullbackCompIsoOfEq h).hom.app A ≫
+      u ≫ (Over.pullbackCompIsoOfEq h).inv.app B).left ↔ P u.left := by
+  let e := Over.pullbackCompIsoOfEq h
+  exact P.over_iso_comp_iff (e.app A) (e.app B) u
+
+/-- A morphism with an isomorphism-invariant property between two composite base changes
+exists exactly when one exists between the corresponding successive base changes. -/
+theorem exists_overPullback_comp_iff (P : MorphismProperty C) [P.RespectsIso]
+    {S T U : C} {a : U ⟶ T} {b : T ⟶ S} {d : U ⟶ S} [HasPullbacksAlong a] [HasPullbacksAlong b]
+    [HasPullbacksAlong d] (h : a ≫ b = d) {A B : Over S} :
+    (∃ u : (Over.pullback d).obj A ⟶ (Over.pullback d).obj B, P u.left) ↔
+      ∃ v : (Over.pullback b ⋙ Over.pullback a).obj A ⟶
+        (Over.pullback b ⋙ Over.pullback a).obj B, P v.left := by
+  let e := Over.pullbackCompIsoOfEq h
+  constructor
+  · rintro ⟨u, hu⟩
+    exact ⟨_, (P.overPullback_comp_hom_iff h u).2 hu⟩
+  · rintro ⟨v, hv⟩
+    exact ⟨_, (P.over_iso_comp_iff (e.app A).symm (e.app B).symm v).2 hv⟩
 
 /-- An isomorphism-invariant property of an over-category morphism holds after successive
 base changes exactly when it holds after base change along their composite. -/

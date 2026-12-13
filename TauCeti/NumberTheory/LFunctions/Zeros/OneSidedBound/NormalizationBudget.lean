@@ -54,8 +54,8 @@ theorem log_inverseGainFactor_le_of_le_allowedLoss (d : ℕ) [Fact d.Prime] (N :
       _ ≤ _ := sum_allowedLoss_mul_log_le d (S.map e) hb hscale hm hN
   have hprimes := (smallNonsplitPrimes d X).sum_insert_prime_log_le_theta_add_log N
     (fun p hp ↦ Nat.cast_le.mpr (mem_smallNonsplitPrimes.mp hp).1.le)
-  have hround := (log_inverseGainFactor_sub_mem_Icc S gain loss).2
-  simp only [sub_mul, sum_sub_distrib] at hround
-  linarith only [hbudget, hprimes, hround]
+  rw [add_assoc (-(∑ p ∈ S, gain p * Real.log p.val) + _)]
+  exact S.log_inverseGainFactor_le_of_subset gain loss Subset.rfl
+    (fun _ hp h ↦ (h hp).elim) hbudget hprimes
 
 end TauCeti.OneSidedBound

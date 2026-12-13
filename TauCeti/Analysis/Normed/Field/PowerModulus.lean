@@ -67,6 +67,11 @@ theorem const [Norm 𝕜] (N : ι → ℕ+) (a : 𝕜) : HasNormUpToPower N (fun
 
 variable {c c' : ι → 𝕜} {f f' : ι → ℝ}
 
+/-- Taking the pointwise absolute value of the modulus preserves `HasNormUpToPower`. -/
+theorem abs [Norm 𝕜] (h : HasNormUpToPower N c f) : HasNormUpToPower N c (fun i ↦ |f i|) := by
+  obtain ⟨C, k, hk⟩ := hasNormUpToPower_iff.mp h
+  exact hasNormUpToPower_iff.mpr ⟨C, k, by simpa only [sq_abs] using hk⟩
+
 /-- The moduli of pointwise products multiply, with the exponents adding. -/
 theorem mul [Norm 𝕜] [Mul 𝕜] [NormMulClass 𝕜]
     (h : HasNormUpToPower N c f) (h' : HasNormUpToPower N c' f') :

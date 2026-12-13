@@ -225,7 +225,7 @@ theorem isometry_starAlgHom : Isometry I.starAlgHom :=
 theorem range_starAlgHom :
     NonUnitalStarAlgHom.range I.starAlgHom = I.toNonUnitalStarSubalgebra := by
   ext a
-  simp [NonUnitalStarAlgHom.mem_range]
+  simp
 
 @[simp]
 theorem ker_starAlgHom : TwoSidedIdeal.ker I.starAlgHom = ⊥ := by

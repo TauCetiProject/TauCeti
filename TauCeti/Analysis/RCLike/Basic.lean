@@ -12,9 +12,11 @@ public import Mathlib.Analysis.RCLike.Basic
 
 ## Main results
 
+* `RCLike.norm_natCast_inv_lt_one`: for a natural number `n > 1`, `‖(n : K)⁻¹‖ < 1`.
 * `RCLike.re_eq_self_of_im_eq_zero`: a scalar with zero imaginary part equals its real part.
 * `RCLike.re_eq_self_of_nonneg`: a nonnegative scalar equals its real part.
 * `RCLike.re_eq_norm`: a scalar has real part equal to its norm exactly when it is nonnegative.
+* `RCLike.exists_ofReal_mul_self_eq_of_pos`: a positive scalar is the square of a positive real.
 * `TauCeti.RCLike.mul_conj_eq_one_iff`: a scalar times its conjugate is `1` exactly when it has
   norm `1`.
 * `TauCeti.RCLike.mem_unitary_iff_norm_eq_one`: a scalar is unitary exactly when it has norm `1`.
@@ -91,6 +93,11 @@ theorem norm_I_le_one : ‖(I : K)‖ ≤ 1 := by
   rw [norm_I]
   split_ifs <;> norm_num
 
+/-- For a natural number `n > 1`, the scalar `(n : K)⁻¹` has norm less than `1`. -/
+theorem norm_natCast_inv_lt_one {n : ℕ} (hn : 1 < n) : ‖(n : K)⁻¹‖ < 1 := by
+  rw [norm_inv, norm_natCast]
+  exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hn)
+
 /-- A scalar with zero imaginary part is the image of its real part. -/
 theorem re_eq_self_of_im_eq_zero {z : K} (h : im z = 0) : (re z : K) = z :=
   conj_eq_iff_re.mp (conj_eq_iff_im.mpr h)
@@ -110,6 +117,13 @@ theorem re_eq_norm {z : K} : re z = ‖z‖ ↔ 0 ≤ z := by
   refine ⟨fun h => ?_, fun hz => (congrArg re (norm_of_nonneg' hz)).symm.trans (ofReal_re _)⟩
   rw [norm_le_re_iff_eq_norm.1 h.ge]
   exact ofReal_nonneg.2 (norm_nonneg z)
+
+/-- A positive scalar in an `RCLike` field is the square of a positive real number. -/
+theorem exists_ofReal_mul_self_eq_of_pos {z : K} (hz : 0 < z) :
+    ∃ c : ℝ, 0 < c ∧ (c : K) * (c : K) = z := by
+  have hre := (pos_iff.mp hz).1
+  refine ⟨√(re z), Real.sqrt_pos.2 hre, ?_⟩
+  rw [← ofReal_mul, Real.mul_self_sqrt hre.le, re_eq_self_of_nonneg hz.le]
 
 end ComplexOrder
 

@@ -23,9 +23,10 @@ consists of the chains all of whose monomials have degree `a`. The bigrading
 `GridDiagram.componentAlexanderChainMinusGrading` are all of this form.
 
 This file proves once, for an arbitrary degree function, that these pieces make `GC⁻` an internal
-direct sum, and gives the two closure criteria every such grading uses: the unblocked differential
-and multiplication by a monomial send homogeneous chains to homogeneous chains as soon as they move
-the degree of every monomial generator by the same map of degrees. It also records finite
+direct sum, and gives the two closure criteria every such grading uses: maps given by a matrix of
+polynomial coefficients, such as the unblocked differential, and multiplication by a monomial send
+homogeneous chains to homogeneous chains as soon as they move the degree of every monomial
+generator by the same map of degrees. It also records finite
 generation and bases of pieces supported on prescribed degree sets.
 
 ## Main definitions
@@ -51,6 +52,9 @@ generation and bases of pieces supported on prescribed degree sets.
   moves the degree of homogeneous chains as it moves the degree of each monomial generator.
   Multiplication by a variable also reflects homogeneity when it moves degrees injectively
   (`TauCeti.GridChainMinus.X_smul_mem_monomialDegreePiece_iff`).
+* `TauCeti.GridChainMinus.matrixMap_mem_monomialDegreePiece`: a map given by a matrix of
+  polynomial coefficients moves the degree of homogeneous chains as multiplication by the monomials
+  of its coefficients moves the degree of each monomial generator.
 * `TauCeti.GridChainMinus.support_decompose_monomialDegreeGrading_subset`: every monomial of a
   homogeneous component of a chain is a monomial of the chain.
 * `TauCeti.GridChainMinus.finite_state_exponent_of_sub_degree_eq`,
@@ -245,6 +249,24 @@ theorem monomial_smul_mem_monomialDegreePiece (d : Fin n →₀ ℕ) (b : R) {φ
   obtain ⟨b, hb, e, he, rfl⟩ := Finset.mem_add.mp (MvPolynomial.support_mul _ _ hf)
   rw [Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hb), hφ, hc z e he]
 
+/-- A map `f` of `GC⁻` with matrix coefficients `M`, so that `f c` has coefficient
+`∑ₓ c x * M x y` at `y`, sends chains homogeneous of degree `a` to chains homogeneous of degree
+`φ a` when multiplying each monomial generator `V^e · x` by a monomial of `M x y` and passing to `y`
+moves its degree by `φ`. -/
+theorem matrixMap_mem_monomialDegreePiece
+    {M : GridState n → GridState n → MvPolynomial (Fin n) R}
+    {f : GridChainMinus R n → GridChainMinus R n} (hf : ∀ c y, f c y = c.sum fun x p => p * M x y)
+    {φ : ι → ι} (hφ : ∀ x y, ∀ w ∈ (M x y).support, ∀ e, deg y (e + w) = φ (deg x e)) {a : ι}
+    {c : GridChainMinus R n} (hc : c ∈ monomialDegreePiece R deg a) :
+    f c ∈ monomialDegreePiece R deg (φ a) := by
+  classical
+  rw [mem_monomialDegreePiece] at hc ⊢
+  intro z g hg
+  rw [hf, Finsupp.sum] at hg
+  obtain ⟨w, -, hgw⟩ := Finset.mem_biUnion.mp (MvPolynomial.support_sum hg)
+  obtain ⟨e, he, d, hd, rfl⟩ := Finset.mem_add.mp (MvPolynomial.support_mul _ _ hgw)
+  rw [hφ w z d hd e, hc w e he]
+
 /-- Multiplying by the variable `V_i` reflects homogeneity as well as moving the degree, when it
 moves the degree of every monomial generator by an injective map `φ`. -/
 theorem X_smul_mem_monomialDegreePiece_iff (i : Fin n) {φ : ι → ι} (hφinj : Function.Injective φ)
@@ -384,14 +406,14 @@ theorem sub_two_mul_degree_add_left (v : ℤ × ℤ) (d e : Fin n →₀ ℕ) :
 
 /-- With each variable of bidegree `(-2, -1)`, multiplying `V^e` by the squarefree monomial
 `∏_{c ∈ S} V_c` and passing from a state of bidegree `v` to one of bidegree `w` lowers the bidegree
-by `(1, 0)` when `w` lies `(2 |S| - 1, |S|)` above `v`. This is the shape of a rectangle counted by
-the unblocked differential. -/
-theorem sub_two_mul_degree_add_sum_single {v w : ℤ × ℤ} {S : Finset (Fin n)}
-    (hM : w.fst - 2 * (S.card : ℤ) = v.fst - 1) (hA : w.snd - (S.card : ℤ) = v.snd)
+by `δ` when `w` lies `(2 |S|, |S|) - δ` above `v`. This is the shape of a rectangle counted by the
+unblocked differential (`δ = (1, 0)`) or by an `X`-marking homotopy (`δ = (1, 1)`). -/
+theorem sub_two_mul_degree_add_sum_single {v w : ℤ × ℤ} (δ : ℤ × ℤ) {S : Finset (Fin n)}
+    (hM : w.fst - 2 * (S.card : ℤ) = v.fst - δ.fst) (hA : w.snd - (S.card : ℤ) = v.snd - δ.snd)
     (e : Fin n →₀ ℕ) :
     w - (2 * ((e + ∑ c ∈ S, Finsupp.single c 1).degree : ℤ),
         ((e + ∑ c ∈ S, Finsupp.single c 1).degree : ℤ)) =
-      v - (2 * (e.degree : ℤ), (e.degree : ℤ)) - (1, 0) := by
+      v - (2 * (e.degree : ℤ), (e.degree : ℤ)) - δ := by
   have hsum : ((e + ∑ c ∈ S, Finsupp.single (M := ℕ) c 1).degree : ℤ) =
       (e.degree : ℤ) + (S.card : ℤ) := by
     rw [map_add, map_sum]
@@ -420,15 +442,12 @@ theorem unblockedDifferential_mem_monomialDegreePiece {φ : ι → ι}
     (hφ : ∀ x y : GridState n, ∀ r ∈ G.unblockedRectangles x y, ∀ e,
       deg y (e + ∑ c ∈ G.OColumns r.toGridRectangle, Finsupp.single c 1) = φ (deg x e))
     {a : ι} {c : GridChainMinus R n} (hc : c ∈ monomialDegreePiece R deg a) :
-    G.unblockedDifferential R c ∈ monomialDegreePiece R deg (φ a) := by
-  classical
-  rw [mem_monomialDegreePiece] at hc ⊢
-  intro z f hf
-  rw [unblockedDifferential_apply_apply, Finsupp.sum] at hf
-  obtain ⟨w, -, hfw⟩ := Finset.mem_biUnion.mp (MvPolynomial.support_sum hf)
-  obtain ⟨e, he, d, hd, rfl⟩ := Finset.mem_add.mp (MvPolynomial.support_mul _ _ hfw)
-  obtain ⟨r, hr, rfl⟩ := G.exists_mem_unblockedRectangles_of_mem_support_unblockedCoefficient R hd
-  rw [hφ w z r hr e, hc w e he]
+    G.unblockedDifferential R c ∈ monomialDegreePiece R deg (φ a) :=
+  matrixMap_mem_monomialDegreePiece (G.unblockedDifferential_apply_apply R)
+    (fun x y _ hw e ↦ by
+      obtain ⟨r, hr, rfl⟩ :=
+        G.exists_mem_unblockedRectangles_of_mem_support_unblockedCoefficient R hw
+      exact hφ x y r hr e) hc
 
 end GridDiagram
 

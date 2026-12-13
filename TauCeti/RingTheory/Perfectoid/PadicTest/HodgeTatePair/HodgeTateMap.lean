@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.CommAlgCat.HodgePair
+public import TauCeti.Algebra.Category.CommAlgCat.HodgePair.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.Weighted.Basic
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.ContractionPow
 
@@ -277,9 +277,7 @@ theorem toHodgePairExteriorHom_app_apply (ψ : k →+* Localization.Away (p : R)
 theorem whiskerLeft_moduleScalarAction_comp_toHodgePairExteriorHom
     (ψ : k →+* Localization.Away (p : R)) (t : k) :
     (toHodgePair p R ψ).whiskerLeft
-        (Functor.moduleScalarAction
-          (TauCeti.CommAlgCat.HodgePair.exteriorAlg ⋙
-            forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) t).asHom ≫
+        (TauCeti.CommAlgCat.HodgePair.exteriorAction t).asHom ≫
         toHodgePairExteriorHom p R ψ =
       toHodgePairExteriorHom p R ψ ≫
         exteriorScalarEnd (genericScalar ψ t) (genericRingMap_genericScalar ψ t) := by
@@ -293,10 +291,8 @@ theorem whiskerLeft_moduleScalarAction_comp_toHodgePairExteriorHom
   -- `toHodgePairExteriorHom_app_apply` and `algebraMap_smul` syntactically.
   let : Algebra k P.GenericRing := (P.test.genericStructureMap.comp ψ).toAlgebra
   let y : ExteriorAlgebra P.GenericRing (ULift.{u} (Fin P.rank) → P.GenericRing) := x
-  have hsmul : ((Functor.moduleScalarAction
-      (TauCeti.CommAlgCat.HodgePair.exteriorAlg ⋙
-        forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) t).asHom.app ((toHodgePair p R ψ).obj P)) y =
-      t • y :=
+  have hsmul : ((TauCeti.CommAlgCat.HodgePair.exteriorAction t).asHom.app
+      ((toHodgePair p R ψ).obj P)) y = t • y :=
     Functor.moduleScalarAction_app_apply
       (TauCeti.CommAlgCat.HodgePair.exteriorAlg ⋙ forget₂ (AlgCat.{u} k) (ModuleCat.{u} k))
       t ((toHodgePair p R ψ).obj P) y
@@ -426,11 +422,7 @@ theorem hodgeTateMap_comp_mk₀ (ψ : k →+* Localization.Away (p : R))
       TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp q) :
     hodgeTateMap.{t, w} ψ toSqZero N h q
         (x.comp
-          (Ext.mk₀
-            (Functor.moduleScalarAction
-              (TauCeti.CommAlgCat.HodgePair.exteriorAlg ⋙
-                forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) t).asHom)
-          (add_zero q)) =
+          (Ext.mk₀ (TauCeti.CommAlgCat.HodgePair.exteriorAction t).asHom) (add_zero q)) =
       TotalExt.comp (hodgeTateMap.{t, w} ψ toSqZero N h q x)
         (TotalExt.mk₀
           (genericScalarEnd (genericScalar ψ t) (genericRingMap_genericScalar ψ t))) := by

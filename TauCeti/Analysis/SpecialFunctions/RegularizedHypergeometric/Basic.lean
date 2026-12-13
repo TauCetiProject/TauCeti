@@ -37,8 +37,9 @@ an everywhere convergent power series with coefficients
 `(a + b + n - 1)_n / (n! Γ(a + n) Γ(b + n))`, valid without pole exclusions on `a` or `b`.
 For real `b` and real `y` the value is real, given by the real series `∑ yⁿ / (n! Γ(b + n))`;
 it is jointly continuous in `(b, y)` and has derivative `₀F₁(; b + 1; y)` in `y`.
-Conjugating both `b` and `z` conjugates the value, so for real `b` the function commutes with
-complex conjugation. For `y ≥ 0` all terms after the first are nonnegative when `b > -1`, so
+Conjugating all the parameters and the argument conjugates the value of
+`regularizedHGFun a b`, so for real `b` the function `₀F₁(; b; ·)` commutes with complex
+conjugation. For `y ≥ 0` all terms after the first are nonnegative when `b > -1`, so
 `₀F₁(; b; y) ≥ 1 / Γ(b)`, which is positive when `b > 0`.
 For general parameter multisets, an upper parameter `-n` makes every coefficient of index greater
 than `n` vanish, so the series terminates and the function is a polynomial of degree at most `n`,
@@ -93,6 +94,8 @@ with no condition on the lower parameters.
   Kummer function `𝐌(1, b, z) = ∑ zⁿ / Γ(b + n)`) and `Complex.regularizedHGFunCoeff_one_pair`.
 * `Complex.hasSum_regularizedHGFun_one_pair` — the series
   `∑ₖ (−1)ᵏ (z/2)^{2k} / (Γ(k + b₁) Γ(k + b₂))` of `𝐅₁₂(b₁, b₂; −z²/4)`.
+* `Complex.hasSum_prod_Gamma_mul_regularizedHGFun_one_left` — at regular lower parameters,
+  `(∏ⱼ Γ(bⱼ)) 𝐅(1; 𝐛; z) = ∑ₙ zⁿ / ∏ⱼ (bⱼ)ₙ`.
 * `Complex.regularizedHGFunCoeff_map_ofReal`, `Complex.regularizedHGFun_ofReal_im` — at real
   parameters the coefficients are real, and so is the function at real arguments.
 * `Complex.sum_regularizedHGFunCoeff_zero_singleton_mul` and
@@ -104,8 +107,10 @@ with no condition on the lower parameters.
   of the Bessel functions `J_ν` and `I_ν`.
 * `Complex.hasSum_regularizedHGFun_zero_singleton_ofReal_re` — the real series of `₀F₁` at real
   arguments, with Cauchy product `Complex.hasSum_regularizedHGFun_zero_singleton_ofReal_re_mul`.
-* `Complex.regularizedHGFun_zero_singleton_conj` — `₀F₁(; conj b; conj z) = conj ₀F₁(; b; z)`,
-  and `Complex.regularizedHGFun_zero_ofReal_singleton_conj` for real `b`.
+* `Complex.regularizedHGFunCoeff_map_conj`, `Complex.regularizedHGFun_map_conj` — conjugating
+  all the parameters and the argument conjugates the coefficients and the function; the case
+  `Complex.regularizedHGFun_zero_singleton_conj` is `₀F₁(; conj b; conj z) = conj ₀F₁(; b; z)`,
+  and `Complex.regularizedHGFun_zero_ofReal_singleton_conj` covers real `b`.
 * `Complex.inv_Gamma_le_regularizedHGFun_zero_singleton_ofReal_re`,
   `Complex.regularizedHGFun_zero_singleton_ofReal_re_pos` — for `y ≥ 0`, `₀F₁(; b; y) ≥ 1 / Γ(b)`
   when `b > -1`, and `₀F₁(; b; y) > 0` when `b > 0`.
@@ -638,6 +643,27 @@ theorem hasSum_regularizedHGFun_one_pair (b₁ b₂ z : ℂ) :
   rw [harg, mul_pow, ← pow_mul, add_comm b₁, add_comm b₂]
   field_simp
 
+/-- At regular lower parameters, none a pole of `Γ`, the series with upper parameter `1` in its
+unregularized form: `(∏ⱼ Γ(bⱼ)) 𝐅(1; 𝐛; z) = ∑ₙ zⁿ / ∏ⱼ (bⱼ)ₙ`, for every `z`, when there is at
+least one lower parameter. -/
+theorem hasSum_prod_Gamma_mul_regularizedHGFun_one_left {b : Multiset ℂ} (hb : 1 ≤ b.card)
+    (hreg : ∀ c ∈ b, ∀ m : ℕ, c ≠ -m) (z : ℂ) :
+    HasSum (fun n : ℕ => z ^ n / (b.map fun c => (ascPochhammer ℂ n).eval c).prod)
+      ((b.map Gamma).prod * regularizedHGFun {1} b z) := by
+  have hΓ : (b.map Gamma).prod ≠ 0 :=
+    Multiset.prod_ne_zero fun h => by
+      obtain ⟨c, hc, h0⟩ := Multiset.mem_map.1 h
+      exact Gamma_ne_zero (hreg c hc) h0
+  refine ((hasSum_regularizedHGFun (by simpa using hb) z).mul_left _).congr_fun fun n => ?_
+  -- `Γ(bⱼ + n) = (bⱼ)ₙ Γ(bⱼ)` factor by factor
+  have hp : (b.map (Gamma <| · + n)).prod =
+      (b.map fun c => (ascPochhammer ℂ n).eval c).prod * (b.map Gamma).prod := by
+    rw [← Multiset.prod_map_mul]
+    exact congrArg _ (Multiset.map_congr rfl fun c hc =>
+      Gamma_add_natCast_eq_ascPochhammer_eval_mul (hreg c hc) n)
+  rw [regularizedHGFunCoeff_one_left, hp, mul_inv, div_eq_mul_inv]
+  field_simp
+
 /-- The complex-valued `₀F₁` series at real parameters and arguments sums to its regularized
 hypergeometric value. -/
 theorem hasSum_ofReal_regularizedHGFun_zero_singleton (b y : ℝ) :
@@ -691,6 +717,28 @@ theorem hasSum_regularizedHGFun_zero_singleton_ofReal_re (b y : ℝ) :
   simpa only [ofReal_re] using hasSum_re (hasSum_ofReal_regularizedHGFun_zero_singleton b y)
 
 open scoped ComplexConjugate in
+/-- The coefficients of the regularized hypergeometric series commute with complex conjugation
+of all the parameters. -/
+theorem regularizedHGFunCoeff_map_conj (a b : Multiset ℂ) (n : ℕ) :
+    regularizedHGFunCoeff (a.map conj) (b.map conj) n = conj (regularizedHGFunCoeff a b n) := by
+  simp only [regularizedHGFunCoeff, map_div₀, map_mul, map_natCast, map_multiset_prod,
+    Multiset.map_map, Function.comp_def]
+  congr 2
+  · refine Multiset.map_congr rfl fun x _ => ?_
+    rw [← Polynomial.eval_map_apply, ascPochhammer_map]
+  · refine congrArg _ (Multiset.map_congr rfl fun x _ => ?_)
+    rw [← Gamma_conj, map_add, map_natCast]
+
+open scoped ComplexConjugate in
+/-- The regularized hypergeometric function commutes with complex conjugation of the parameters
+and the argument together, at every argument: where the series diverges both sides are the junk
+value `0`. -/
+theorem regularizedHGFun_map_conj (a b : Multiset ℂ) (z : ℂ) :
+    regularizedHGFun (a.map conj) (b.map conj) (conj z) = conj (regularizedHGFun a b z) := by
+  simp only [regularizedHGFun_eq_tsum, conj_tsum, map_mul, map_pow,
+    regularizedHGFunCoeff_map_conj]
+
+open scoped ComplexConjugate in
 /-- `₀F₁(; b; z)` commutes with complex conjugation of the parameter and the argument together:
 `₀F₁(; conj b; conj z) = conj ₀F₁(; b; z)`.
 
@@ -698,10 +746,7 @@ Adapted from `regularized0F1_conj` in the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Bessel/Basic/RegularizedSeries.lean`. -/
 theorem regularizedHGFun_zero_singleton_conj (b z : ℂ) :
     regularizedHGFun 0 {conj b} (conj z) = conj (regularizedHGFun 0 {b} z) := by
-  refine (hasSum_regularizedHGFun (a := 0) (b := {conj b}) (by simp) (conj z)).unique ?_
-  refine (hasSum_conj'.2 (hasSum_regularizedHGFun (a := 0) (b := {b}) (by simp) z)).congr_fun
-    fun n => ?_
-  simp [← Gamma_conj]
+  simpa using regularizedHGFun_map_conj 0 {b} z
 
 open scoped ComplexConjugate in
 /-- For a real parameter `b`, `₀F₁(; b; z)` commutes with complex conjugation:

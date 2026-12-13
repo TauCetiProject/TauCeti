@@ -1,0 +1,245 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Etale.Proper.Slice.InvariantForm
+public import TauCeti.Geometry.Manifold.GroupAction.Slice.Cover
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
+import TauCeti.Geometry.Lie.Subgroup.Stabilizer
+import TauCeti.Geometry.Symplectic.Manifold.SliceChart
+
+/-!
+# The reduced symplectic form on the slice presentation of a locally free level
+
+Let a Lie group `G` act smoothly by symplectomorphisms on a symplectic manifold `(M, σ)`, with
+coadjoint-equivariant moment map `μ : M → 𝔤*`, let `c` be a regular value of `μ`, and let the
+coadjoint stabilizer `G_c` act on the level `Z = μ⁻¹(c)`
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.levelSubMulAction`), a smooth manifold with
+inclusion `i : Z → M`. When `G_c` acts on `Z` only locally freely, with finite but possibly
+nontrivial and possibly ineffective stabilizers, the reduced space `Z / G_c` is an orbifold. It is
+presented by an étale groupoid built from slices: for a map `s : X → Z` whose slice map
+`(g, x) ↦ g • s x` is a local diffeomorphism `G_c × X → Z`, the pullback of the action groupoid
+`G_c ⋉ Z` along `s`, `CategoryTheory.InducedCategory (ActionCategory G_c Z) s`, has the points of
+`X` as objects and the elements `g ∈ G_c` with `g • s x = s y` as arrows from `x` to `y`. For a
+proper action it is a proper étale Lie groupoid
+(`CategoryTheory.InducedCategory.isProperEtaleGroupoid_of_isLocalDiffeomorph_smul`), and when the
+slices meet every orbit its orbit space is `Z / G_c`. Every element of `G_c` carrying one slice
+point to another is an arrow, including those acting trivially on the slices.
+
+This file puts the reduced symplectic form on this presentation: it is the level form pulled back
+to the slices, `(i ∘ s)^* σ` on `X`.
+
+* **Slices exist.** If every point of `Z` has a discrete stabilizer in `G`, then `G_c` acts
+  locally freely on `Z`, and countably many slices `s : Σ z : S, U z → Z`, modelled on any space
+  of dimension `dim Z - dim G_c`, sweep out `Z`: their slice map is a local diffeomorphism and
+  every orbit meets their image
+  (`exists_isLocalDiffeomorph_smul_sigma_of_discreteTopology_stabilizer`).
+* **Arrow invariance.** For every such `s`, the form `(i ∘ s)^* σ` is an invariant form of the
+  slice presentation: its pullbacks along the source and the target of the arrows agree
+  (`mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul`). The level form is invariant under
+  `G_c` and vanishes on the orbit directions of `G_c`, so it does not see the varying labels of the
+  arrows (`CategoryTheory.InducedCategory.mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul`).
+* **Closedness and nondegeneracy.** The form `(i ∘ s)^* σ` is a symplectic form on `X`
+  (`isSymplectic_mpullback_of_isLocalDiffeomorph_smul`): it is closed because `σ` is, and
+  nondegenerate because the null directions of the level form are exactly the orbit directions of
+  `G_c` (`ker_bilinFormAt_mpullback_coe_levelSubMulAction`), to which the slices are transverse.
+
+All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`. No freeness
+of `G_c` on the level and no quotient manifold is used. A single slice through a locally free
+point, with the linear action of its finite stabilizer, is the orbifold chart
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_slice_isSymplectic_mpullback`; the
+presentation here glues all such charts at once, through all the arrows between them.
+
+## Main results
+
+* `exists_isLocalDiffeomorph_smul_sigma_of_discreteTopology_stabilizer`: countably many slices
+  sweep out a level with discrete stabilizers.
+* `mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul`: the level form on the slices is an
+  invariant form of the slice presentation.
+* `isSymplectic_mpullback_of_isLocalDiffeomorph_smul`: it is symplectic.
+
+## References
+
+* A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
+  Springer, 2001, Section 24.5 (reduction at values with finite stabilizers, and orbifolds).
+* E. Lerman and S. Tolman, *Hamiltonian torus actions on symplectic orbifolds and toric
+  varieties*, Trans. Amer. Math. Soc. 349 (1997), 4201–4230, Section 2 (symplectic reduction at
+  values where the action is locally free).
+* I. Moerdijk, *Orbifolds as groupoids: an introduction*, Section 2 (the étale groupoid of a
+  locally free proper action, built from slices).
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Module Set TopologicalSpace
+open scoped Manifold ContDiff
+
+namespace TauCeti
+
+namespace SmoothTwoForm
+
+namespace IsEquivariantMomentMap
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
+  [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+  {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
+  {c : Module.Dual ℝ (GroupLieAlgebra I G)} {n : ℕ}
+  (h : σ.IsEquivariantMomentMap μ)
+  (hreg : ∀ x, μ x = c → Function.Surjective (h.differential x))
+  (hn : finrank ℝ E' - finrank ℝ (GroupLieAlgebra I G) = n)
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  (d : Lie.EmbeddedLieSubgroupData I ((Lie.coadjointRepresentation ℝ I G).stabilizer c) F)
+
+/-! ### Slices of a locally free level -/
+
+/-- **Countably many slices sweep out a locally free level.** Let `c` be a regular value of the
+equivariant moment map `μ` on a Hausdorff second countable manifold, give the coadjoint
+stabilizer `G_c` the Lie group structure `d`, and suppose every point of the level `μ⁻¹(c)` has a
+discrete stabilizer in `G`. For any model space `F'` with `dim F' + dim G_c = dim μ⁻¹(c)` there
+are a countable set `S` of points of the level, open sets `U z ⊆ F'` for `z ∈ S` and a map `s` from
+the disjoint union `Σ z : S, U z` to the level such that the slice map `(g, x) ↦ g • s x` is a
+smooth local diffeomorphism `G_c × (Σ z : S, U z) → μ⁻¹(c)` and every point of the level is
+`g • s x` for some `g ∈ G_c` and `x`. -/
+theorem exists_isLocalDiffeomorph_smul_sigma_of_discreteTopology_stabilizer [T2Space M]
+    [SecondCountableTopology M]
+    (hfree : ∀ z : h.levelSubMulAction c, DiscreteTopology (MulAction.stabilizer G (z : M)))
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+    (hF' : finrank ℝ F' + finrank ℝ F = n) :
+    letI := d.chartedSpace
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    haveI := d.lieGroup
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
+      (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
+    ∃ (S : Set (h.levelSubMulAction c)) (_ : S.Countable) (U : S → Opens F')
+      (s : (Σ z : S, U z) → h.levelSubMulAction c),
+      IsLocalDiffeomorph (𝓘(ℝ, F).prod 𝓘(ℝ, F')) 𝓘(ℝ, Fin n → ℝ) ∞
+          (fun p : (Lie.coadjointRepresentation ℝ I G).stabilizer c × (Σ z : S, U z) ↦
+            p.1 • s p.2) ∧
+        ∀ y, ∃ g : (Lie.coadjointRepresentation ℝ I G).stabilizer c, ∃ x, g • s x = y := by
+  let := d.chartedSpace
+  have := d.finiteDimensional
+  have := d.lieGroup
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  have := h.isManifold_levelSubMulAction hreg hn
+  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
+    (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : SecondCountableTopology (h.levelSubMulAction c) :=
+    Topology.IsInducing.subtypeVal.secondCountableTopology
+  -- `G_c` has the dimension of its model `F`, and the level that of `Fin n → ℝ`.
+  have hdim : finrank ℝ F' + finrank ℝ F = finrank ℝ (Fin n → ℝ) := by
+    rw [Module.finrank_fin_fun, hF']
+  -- A discrete stabilizer in `G` is a discrete stabilizer in `G_c`, whose isotropy algebra is
+  -- therefore trivial.
+  exact exists_isLocalDiffeomorph_smul_sigma_of_isotropy_eq_bot (I := 𝓘(ℝ, F))
+    (fun z ↦ (Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot (I := 𝓘(ℝ, F))
+      (I' := 𝓘(ℝ, Fin n → ℝ))).1 ((h.discreteTopology_stabilizer_levelSubMulAction_iff z).2
+        (hfree z))) hdim
+
+/-! ### The level form on the slice presentation -/
+
+variable {EX HX X : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX]
+  {J : ModelWithCorners ℝ EX HX} [TopologicalSpace X] [ChartedSpace HX X] [IsManifold J ∞ X]
+  {s : X → h.levelSubMulAction c}
+
+/-- **The level form is an invariant form of the slice presentation.** Let `G` preserve `σ`, let
+`c` be a regular value of the equivariant moment map `μ`, give the coadjoint stabilizer `G_c` the
+Lie group structure `d`, and let `s : X → μ⁻¹(c)` have slice map `(g, x) ↦ g • s x` a smooth local
+diffeomorphism `G_c × X → μ⁻¹(c)`. Give the total arrows of the pullback of `G_c ⋉ μ⁻¹(c)` along
+`s` the charts of `X` pulled back along the source. Then the level form pulled back to the
+slices, `(i ∘ s)^* σ` for the inclusion `i` of the level, is an invariant form of this
+presentation: its pullbacks along the source and the target of the arrows agree. -/
+theorem mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
+    letI := d.chartedSpace
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    haveI := d.lieGroup
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
+      (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
+    haveI := topologicalGroup_of_lieGroup 𝓘(ℝ, F) ∞
+      (G := (Lie.coadjointRepresentation ℝ I G).stabilizer c)
+    ∀ hs : IsLocalDiffeomorph (𝓘(ℝ, F).prod J) 𝓘(ℝ, Fin n → ℝ) ∞
+        (fun p : (Lie.coadjointRepresentation ℝ I G).stabilizer c × X ↦ p.1 • s p.2),
+      letI := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+        hs.isLocalHomeomorph).chartedSpaceComap (H := HX)
+      letI : IsManifold J ∞ (Quiver.Total (InducedCategory
+          (ActionCategory ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+            (h.levelSubMulAction c)) fun x : X ↦ ActionCategory.objEquiv _ _ (s x))) :=
+        (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+          hs.isLocalHomeomorph).isManifold_chartedSpaceComap
+      SmoothForm.mpullback (fun x ↦ (s x : M))
+          ((h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff.comp
+            (contMDiff_of_contMDiff_smul_slice hs.contMDiff)) σ ∈
+        TauCeti.Quiver.invariantForms J J
+          ((InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+            hs.isLocalHomeomorph).contMDiff_chartedSpaceComap)
+          (InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul hs) ℝ 2 := by
+  let := d.chartedSpace
+  have := d.finiteDimensional
+  have := d.lieGroup
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  have := h.isManifold_levelSubMulAction hreg hn
+  have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
+  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal hemb
+  have := topologicalGroup_of_lieGroup 𝓘(ℝ, F) ∞
+    (G := (Lie.coadjointRepresentation ℝ I G).stabilizer c)
+  intro hs
+  -- `(i ∘ s)^* σ` is `s^* (i^* σ)`, and the level form `i^* σ` is `G_c`-invariant and vanishes on
+  -- the orbit directions of `G_c`.
+  have key := InducedCategory.mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul hs
+    (h.mpullback_smul_mpullback_coe_levelSubMulAction hreg hn d hG)
+    (h.mpullback_coe_levelSubMulAction_apply_eq_zero_of_mem_orbitTangent hreg hn d)
+  rwa [SmoothForm.mpullback_mpullback] at key
+
+/-- **The level form is symplectic on the slices.** Let `σ` be symplectic, let `c` be a regular
+value of the equivariant moment map `μ`, give the coadjoint stabilizer `G_c` the Lie group
+structure `d`, and let `s : X → μ⁻¹(c)` be a map from a boundaryless manifold `X` whose slice map
+`(g, x) ↦ g • s x` is a smooth local diffeomorphism `G_c × X → μ⁻¹(c)`. Then the level form pulled
+back to the slices, `(i ∘ s)^* σ` for the inclusion `i` of the level, is a symplectic form on
+`X`. -/
+theorem isSymplectic_mpullback_of_isLocalDiffeomorph_smul [CompleteSpace EX]
+    [BoundarylessManifold J X] (hσ : σ.IsSymplectic) :
+    letI := d.chartedSpace
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    haveI := d.lieGroup
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
+      (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
+    ∀ hs : IsLocalDiffeomorph (𝓘(ℝ, F).prod J) 𝓘(ℝ, Fin n → ℝ) ∞
+        (fun p : (Lie.coadjointRepresentation ℝ I G).stabilizer c × X ↦ p.1 • s p.2),
+      IsSymplectic (SmoothForm.mpullback (fun x ↦ (s x : M))
+        ((h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff.comp
+          (contMDiff_of_contMDiff_smul_slice hs.contMDiff)) σ) := by
+  let := d.chartedSpace
+  have := d.finiteDimensional
+  have := d.lieGroup
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  have := h.isManifold_levelSubMulAction hreg hn
+  have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
+  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal hemb
+  intro hs
+  -- The null directions of the level form are the orbit directions of `G_c`.
+  exact SmoothTwoForm.isSymplectic_mpullback_of_isLocalDiffeomorph_smul hemb.contMDiff σ
+    hσ.isClosed (fun y ↦ h.ker_bilinFormAt_mpullback_coe_levelSubMulAction hreg hn d y
+      (hσ.isNondegenerate.nondegenerate_bilinFormAt (y : M))) hs
+
+end IsEquivariantMomentMap
+
+end SmoothTwoForm
+
+end TauCeti
