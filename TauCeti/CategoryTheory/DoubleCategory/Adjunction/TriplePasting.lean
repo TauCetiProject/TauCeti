@@ -112,6 +112,7 @@ theorem hComp_hComp_left {a b c d x y z w : B}
   -- `rightAdjointDoubleCategory.Cell` unfolds to a bicategorical 2-cell at `default` transparency.
   erw [rightAdjointSquare.vcomp_whiskerLeft_left]
   simp only [whiskerLeft_comp, comp_whiskerRight, Category.assoc]
+  -- `edgeComp (pathCategory B _)` is definitionally `Path.comp` in the outer comparison.
   rfl
 
 /-- Right-associated triple horizontal pasting in `rightAdjointDoubleCategory B` expands with
@@ -133,6 +134,7 @@ theorem hComp_hComp_right {a b c d x y z w : B}
   -- `rightAdjointDoubleCategory.Cell` unfolds to a bicategorical 2-cell at `default` transparency.
   erw [rightAdjointSquare.vcomp_whiskerLeft_right]
   simp only [whiskerLeft_comp, comp_whiskerRight, Category.assoc]
+  -- `edgeComp (pathCategory B _)` is definitionally `Path.comp` in the outer comparison.
   rfl
 
 /-- Taking mates sends a left-associated triple horizontal pasting to right-adjoint triple pasting
@@ -301,6 +303,7 @@ theorem vComp_vComp_left {a b c d x y z w : B}
   -- `rightAdjointDoubleCategory.Cell` unfolds to a bicategorical 2-cell at `default` transparency.
   erw [rightAdjointSquare.hcomp_whiskerRight_left]
   simp only [comp_whiskerRight, whiskerLeft_comp, Category.assoc]
+  -- `edgeComp (pathCategory B _)` is definitionally `Path.comp` in the outer comparison.
   rfl
 
 /-- Right-associated triple vertical pasting in `rightAdjointDoubleCategory B` expands with the
@@ -326,6 +329,7 @@ theorem vComp_vComp_right {a b c d x y z w : B}
   -- `rightAdjointDoubleCategory.Cell` unfolds to a bicategorical 2-cell at `default` transparency.
   erw [rightAdjointSquare.hcomp_whiskerRight_right]
   simp only [comp_whiskerRight, whiskerLeft_comp, Category.assoc]
+  -- `edgeComp (pathCategory B _)` is definitionally `Path.comp` in the outer comparison.
   rfl
 
 /-- Taking mates sends a left-associated triple vertical pasting to right-adjoint triple pasting
@@ -443,6 +447,8 @@ theorem cellEquiv_representation_hComp_assoc {a b c d x y z w : B}
           (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ t)
           ((representation B).hComp α ((representation B).hComp β γ)) ≫
         l.l ◁ (α_ p' q' r').inv := by
+  -- `erw` unfolds `(representation B).horizontal.mul p q` to `p ≫ q`
+  -- when matching the nested square boundaries.
   erw [cellEquiv_representation_hComp, cellEquiv_representation_hComp,
     cellEquiv_representation_hComp, cellEquiv_representation_hComp]
   exact leftAdjointSquare.vcomp_assoc _ _ _
@@ -471,6 +477,8 @@ theorem cellEquiv_representation_vComp_assoc {a b c d x y z w : B}
             (Adj.Hom.mk (l'.adj.comp (m'.adj.comp n'.adj))))
           ((representation B).vComp α ((representation B).vComp β γ)) ≫
         (α_ l.l m.l n.l).inv ▷ t := by
+  -- `erw` unfolds represented vertical multiplication to `Adj.Hom.mk` of the
+  -- composite adjunction before matching the singleton cell boundaries.
   erw [cellEquiv_representation_vComp ((representation B).vComp α β) γ,
     cellEquiv_representation_vComp α β,
     cellEquiv_representation_vComp α ((representation B).vComp β γ),
@@ -529,6 +537,8 @@ theorem mates_map_representation_hComp_assoc {a b c d x y z w : B}
         (representation B).hComp ((matesDoubleIso B).hom.map α)
           ((representation B).hComp ((matesDoubleIso B).hom.map β) ((matesDoubleIso B).hom.map γ)) ≫
         (α_ p' q' r').inv ▷ t.r := by
+  -- The mates functor is definitionally the identity on objects; `erw` unfolds
+  -- its object map to match the boundaries of the inner represented composite.
   erw [mates_map_representation_hComp, mates_map_representation_hComp]
   exact representation_hComp_assoc _ _ _
 
@@ -549,6 +559,8 @@ theorem mates_map_representation_vComp_assoc {a b c d x y z w : B}
         (representation B).vComp ((matesDoubleIso B).hom.map α)
           ((representation B).vComp ((matesDoubleIso B).hom.map β) ((matesDoubleIso B).hom.map γ)) ≫
         t ◁ (α_ n'.r m'.r l'.r).hom := by
+  -- The mates functor is definitionally the identity on objects; `erw` unfolds
+  -- its object map to match the boundaries of the inner represented composite.
   erw [mates_map_representation_vComp, mates_map_representation_vComp]
   exact representation_vComp_assoc _ _ _
 

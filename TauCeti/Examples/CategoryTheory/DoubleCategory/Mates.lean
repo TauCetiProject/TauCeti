@@ -462,9 +462,18 @@ theorem freeLoop_tripleHComp_concatenation_mates
     (Quiver.Path.evalComp_toPath loop.toPath loop).trans
       (Quiver.Path.evalCons_cons Quiver.Path.nil loop loop)
   -- Normalize the two `evalComp` comparisons on `[loop]` and `[loop, loop]`.
-  erw [he, he', Iso.refl_hom, Iso.refl_inv, CategoryTheory.Bicategory.whiskerLeft_id,
-    Category.comp_id, Category.id_comp]
-  rfl
+  erw [he, he']
+  let δ : idAdj.r ≫ (loop ≫ loop ≫ loop) ⟶ (loop ≫ loop ≫ loop) ≫ idAdj.r :=
+    CategoryTheory.Bicategory.rightAdjointSquare.vcomp
+      ((matesDoubleIso FreeLoop).hom.map α)
+      (CategoryTheory.Bicategory.rightAdjointSquare.vcomp
+        ((matesDoubleIso FreeLoop).hom.map β) ((matesDoubleIso FreeLoop).hom.map γ))
+  -- Singleton path evaluations compute to `loop` and `idAdj`; expose these endpoints
+  -- together so simplification need not transport the intervening dependent cells.
+  change idAdj.r ◁ ((α_ loop loop loop).hom ≫ loop ◁ 𝟙 (loop ≫ loop)) ≫
+    δ ≫ (loop ◁ 𝟙 (loop ≫ loop) ≫ (α_ loop loop loop).inv) ▷ idAdj.r =
+      idAdj.r ◁ (α_ loop loop loop).hom ≫ δ ≫ (α_ loop loop loop).inv ▷ idAdj.r
+  simp only [CategoryTheory.Bicategory.whiskerLeft_id, Category.comp_id, Category.id_comp]
 
 /-- Right-associated triple vertical pasting on `[idAdj]` in `FreeLoop` respects the non-strict
 reversed right-adjoint concatenation comparison under taking mates. -/
@@ -497,8 +506,19 @@ theorem freeLoop_tripleVComp_concatenation_mates
   -- Rewrite the `[idAdj, idAdj]` comparison via `evalAdjunctionComp_toPath_toPath` first.
   erw [Quiver.Path.evalAdjunctionComp_toPath_toPath, hhom, hinv]
   dsimp only [Adj.rIso, Iso.refl_hom, Iso.refl_inv]
-  erw [Adj.id_τr, CategoryTheory.Bicategory.id_whiskerRight, Category.comp_id, Category.id_comp]
-  rfl
+  simp only [Adj.id_τr]
+  let δ : ((idAdj.r ≫ idAdj.r) ≫ idAdj.r) ≫ loop ⟶
+      loop ≫ ((idAdj.r ≫ idAdj.r) ≫ idAdj.r) :=
+    CategoryTheory.Bicategory.rightAdjointSquare.hcomp
+      ((matesDoubleIso FreeLoop).hom.map α)
+      (CategoryTheory.Bicategory.rightAdjointSquare.hcomp
+        ((matesDoubleIso FreeLoop).hom.map β) ((matesDoubleIso FreeLoop).hom.map γ))
+  -- Normalize singleton evaluations together: rewriting just one endpoint would require
+  -- transporting the intervening dependent cells. The composite evaluates to `idAdj.r ≫ idAdj.r`.
+  change ((α_ idAdj.r idAdj.r idAdj.r).inv ≫ 𝟙 (idAdj.r ≫ idAdj.r) ▷ idAdj.r) ▷ loop ≫
+    δ ≫ loop ◁ (𝟙 (idAdj.r ≫ idAdj.r) ▷ idAdj.r ≫ (α_ idAdj.r idAdj.r idAdj.r).hom) =
+      (α_ idAdj.r idAdj.r idAdj.r).inv ▷ loop ≫ δ ≫ loop ◁ (α_ idAdj.r idAdj.r idAdj.r).hom
+  simp only [CategoryTheory.Bicategory.id_whiskerRight, Category.comp_id, Category.id_comp]
 
 -- Taking mates sends left-associated represented triple horizontal pasting on `loop` to the
 -- ambient-associator-conjugated right-associated represented triple pasting in `FreeLoop`.
