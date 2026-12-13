@@ -15,8 +15,8 @@ on both sides. For `0 < p`, `0 ≤ C` and `0 ≤ A`, the factor `S ^ (1 - 1/p)` 
 `S ≤ C ^ p A`. For `S > 0` divide by `S ^ (1 - 1/p)` to get `S ^ (1/p) ≤ C A ^ (1/p)` and raise
 both sides to the power `p`; for `S ≤ 0` the conclusion holds because its right side is
 nonnegative. This is the closing step of Hardy-type inequalities proved through Hölder's
-inequality, such as `TauCeti.sum_range_hardy_le`. It is the real-valued, raised-to-the-power form
-of `ENNReal.rpow_one_sub_le_of_le_mul_rpow`.
+inequality, such as `TauCeti.sum_range_hardy_weighted_le`. It is the real-valued,
+raised-to-the-power form of `ENNReal.rpow_one_sub_le_of_le_mul_rpow`.
 
 The same absorption holds strictly in `ℝ≥0∞`, with no sign conditions: if
 `S < C (A ^ (1/p) S ^ (1 - 1/p))`, then `S < C ^ p A`. This closes the duality proof of Copson's

@@ -81,7 +81,7 @@ private theorem rpow_tsum_hardy_lt {p q : ℝ} (hpq : p.HolderConjugate q) {u : 
           Real.rpow_rpow_inv hpq.nonneg hpq.symm.ne_zero]
 
 /-- **Copson's inequality.** For `p ≥ 1` and every sequence `a` in `ℝ≥0∞`, the tails satisfy
-`∑ₙ (∑_{k ≥ n} a k) ^ p ≤ p ^ p ∑ₙ ((n + 1) aₙ) ^ p`, with equality for `p = 1`. -/
+`∑ₙ (∑_{k ≥ n} a k) ^ p ≤ p ^ p ∑ₙ ((n + 1) aₙ) ^ p`. -/
 theorem tsum_copson_le {p : ℝ} (hp : 1 ≤ p) (a : ℕ → ℝ≥0∞) :
     ∑' n : ℕ, (∑' k, a (n + k)) ^ p ≤
       ENNReal.ofReal (p ^ p) * ∑' n : ℕ, (((n : ℝ≥0∞) + 1) * a n) ^ p := by
