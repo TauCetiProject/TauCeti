@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Li.Pa
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.WeilForm
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.ZeroFreeRegion
 
 /-!
 # Weil's form at the truncated Li kernels

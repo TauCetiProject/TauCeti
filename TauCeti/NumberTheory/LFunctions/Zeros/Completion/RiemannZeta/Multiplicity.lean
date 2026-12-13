@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.CriticalLine
 import TauCeti.Analysis.Complex.GrowthOrder.Zero.Summability
 import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Growth
 import TauCeti.NumberTheory.LFunctions.Zeros.Divisor
-import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.RiemannZeta
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
@@ -51,8 +50,6 @@ are summable over `ℂ`.
   `TauCeti.LFunctions.tsum_zetaZeroMult_smul_one_sub_conj`: reindexing a sum over the zeros by
   the reflection `ρ ↦ 1 - conj ρ`.
 * `TauCeti.LFunctions.re_mem_Ioo_of_zetaZeroMult_ne_zero`: the zeros lie in `0 < Re ρ < 1`.
-* `TauCeti.LFunctions.exists_div_log_le_re_of_zetaZeroMult_ne_zero`: the zero-free region on both
-  sides of the critical strip, for the points of positive zero multiplicity.
 * `Bornology.IsBounded.finite_inter_support_zetaZeroMult`: finitely many zeros in a bounded set.
 * `TauCeti.LFunctions.zetaZerosWithinHeight`: the distinct zeros in a closed ordinate window.
 * `TauCeti.LFunctions.sum_zetaZerosWithinHeight_eq_finsum`: the multiplicity-weighted sum over
@@ -252,25 +249,6 @@ theorem tsum_zetaZeroMult_smul_one_sub_conj {M : Type*} [AddCommMonoid M] [Topol
   have h : Function.Involutive fun ρ : ℂ ↦ 1 - conj ρ := fun ρ ↦ by simp
   simpa only [Function.Involutive.coe_toPerm, zetaZeroMult_one_sub_conj] using
     (h.toPerm _).tsum_eq fun ρ ↦ zetaZeroMult ρ • f ρ
-
-/-! ### The zero-free region -/
-
-/-- **The zero-free region on both sides of the critical strip.** There is `c > 0` such that every
-point `ρ` of positive zero multiplicity satisfies
-`c / log (|Im ρ| + 3) ≤ Re ρ ≤ 1 - c / log (|Im ρ| + 3)`. -/
-theorem exists_div_log_le_re_of_zetaZeroMult_ne_zero :
-    ∃ c : ℝ, 0 < c ∧ ∀ ρ : ℂ, zetaZeroMult ρ ≠ 0 →
-      c / Real.log (|ρ.im| + 3) ≤ ρ.re ∧ ρ.re ≤ 1 - c / Real.log (|ρ.im| + 3) := by
-  obtain ⟨c, hc, hζ⟩ := riemannZeta_zeroFreeRegion
-  have hre {ρ : ℂ} (hρ : zetaZeroMult ρ ≠ 0) : ρ.re < 1 - c / Real.log (|ρ.im| + 3) := by
-    obtain ⟨h0, -, h1⟩ := zetaZeroMult_ne_zero_iff_riemannZeta_eq_zero.mp hρ
-    by_contra h
-    exact hζ ρ h1 (not_lt.mp h) h0
-  refine ⟨c, hc, fun ρ hρ ↦ ⟨?_, (hre hρ).le⟩⟩
-  -- The left bound is the right bound at the reflected zero `1 - ρ`.
-  have h := hre (ρ := 1 - ρ) (by rwa [zetaZeroMult_one_sub])
-  simp only [sub_re, one_re, sub_im, one_im, zero_sub, abs_neg] at h
-  linarith
 
 /-! ### Summability -/
 
