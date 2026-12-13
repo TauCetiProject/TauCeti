@@ -233,7 +233,7 @@ theorem increasingConvexOrderLE_of_integral_max_sub_le [IsProbabilityMeasure μ]
   refine le_of_tendsto_of_tendsto' (hφ.tendsto_integral_comp_max_atBot hφμ)
     (hφ.tendsto_integral_comp_max_atBot hφν) fun a ↦ ?_
   have hfin : ∫⁻ x, ENNReal.ofReal (φ (max x a) - φ a) ∂ν ≠ ∞ :=
-    ((hφ.integrable_comp_max hφν _).sub (integrable_const _)).lintegral_lt_top.ne
+    ((hφν.comp_max _).sub (integrable_const _)).lintegral_lt_top.ne
   rw [hφ.integral_comp_max_eq hφμ, hφ.integral_comp_max_eq hφν]
   exact (add_le_add_iff_left _).2 (ENNReal.toReal_mono hfin
     (lintegral_comp_max_sub_le_of_lintegral_max_sub_le hlin hφ hφc _))

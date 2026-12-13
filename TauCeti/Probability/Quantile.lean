@@ -124,6 +124,8 @@ makes the monotone rearrangement of two real laws a transport plan between them.
 * `MeasureTheory.Measure.setIntegral_quantile_eq_integral` — the average of the quantile function
   over the levels is the mean, with integrability characterized by
   `MeasureTheory.Measure.integrableOn_quantile_iff`;
+* `MeasureTheory.Measure.setIntegral_comp_quantile` — more generally, integrals through the
+  quantile function: `∫_(0,1) f (Q(u)) du = ∫ f dμ` for a real probability law `μ`;
 * `MeasureTheory.Measure.quantile_map_volume_Ioo_ae` — conversely, the law of a monotone function
   of a uniform variable has that function as its quantile function, almost everywhere;
 * `MeasureTheory.Measure.cdf_map_eq_volume_restrict` — the probability integral transform for an
