@@ -36,7 +36,7 @@ def ratOneOne : RealSplitting ℚ 1 1 where
     (QuaternionAlgebra.map 1 0 1 (Rat.castHom ℝ) (map_one _) (map_zero _) (by simp))
   splitting_coe x := by
     ext i j
-    simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
       AlgEquiv.coe_toRingEquiv]
     rw [QuaternionAlgebra.oneEquivMatrix_apply]
     fin_cases i <;> fin_cases j <;> simp [Matrix.algebraMap_eq_diagonal]
@@ -46,7 +46,7 @@ theorem ratOneOne_splitting_apply (q : ℍ[ℚ,1,1]) :
     ratOneOne.splitting q =
       !![(q.re : ℝ) + q.imI, (q.imJ : ℝ) + q.imK; (q.imJ : ℝ) - q.imK, (q.re : ℝ) - q.imI] := by
   simp only [ratOneOne, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
+    RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]
   rw [QuaternionAlgebra.oneEquivMatrix_apply]
   simp
 

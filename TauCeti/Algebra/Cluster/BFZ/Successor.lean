@@ -48,6 +48,11 @@ theorem successor_eq_some_iff {u v : w.BfzVertex} :
     rw [← hn, ← hc] at hv
     exact h hv
 
+/-- A successor is at a positive level. -/
+theorem level_pos_of_successor_eq_some {u v : w.BfzVertex} (h : u.successor = some v) :
+    0 < v.level :=
+  (successor_eq_some_iff.mp h).2 ▸ Nat.succ_pos u.level
+
 @[simp]
 theorem successor_eq_none_iff (v : w.BfzVertex) :
     v.successor = none ↔ v.level = w.bfzColorCount v.color := by
@@ -151,6 +156,15 @@ end BfzVertex
 
 /-- The column index type of the extended BFZ exchange matrix. -/
 abbrev BfzExchangeable (w : List (I ⊕ I)) := {v : w.BfzVertex // v.IsExchangeable}
+
+/-- The canonical embedding of exchangeable vertices into all vertices of a double word. -/
+def bfzExchangeableEmb (w : List (I ⊕ I)) : w.BfzExchangeable ↪ w.BfzVertex :=
+  Function.Embedding.subtype _
+
+@[simp]
+theorem bfzExchangeableEmb_apply (w : List (I ⊕ I)) (v : w.BfzExchangeable) :
+    w.bfzExchangeableEmb v = v.val :=
+  (rfl)
 
 /-- The prefix length distinguishes exchangeable vertices. -/
 theorem bfzExchangeable_wordPrefix_length_injective (w : List (I ⊕ I)) :

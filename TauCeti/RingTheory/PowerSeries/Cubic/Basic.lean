@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Derivative
+public import TauCeti.RingTheory.PowerSeries.Subst.Subring
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Hensel
 
@@ -16,8 +17,9 @@ On the cubic `y² + axy = x³ + x`, the coordinate `x` is a unique formal series
 near `(0, 0)`, over any commutative coefficient ring. It begins with the term `y²`.
 The construction commutes with passage to a larger coefficient ring and substitution of
 any series with zero constant term. In particular, if `a` belongs to a valuation ring,
-the formal coordinate `x` is an integral series in `y`. Along a parametrisation with
-`y' = 1 + 3x² - ay`, the coordinate `x` satisfies `x' = 2y + ax`
+the formal coordinate `x` is an integral series in `y`; for any subring `𝒪` containing
+`a`, `x` lies in `PowerSeries.substSubring 𝒪 y` (`TauCeti.mem_substSubring_of_cubic_series`).
+Along a parametrisation with `y' = 1 + 3x² - ay`, the coordinate `x` satisfies `x' = 2y + ax`
 (`TauCeti.derivative_eq_of_cubic_series`).
 
 This is the simple-root form of Hensel's lemma applied to the cubic in `x`. The coordinate
@@ -90,6 +92,14 @@ theorem _root_.RingHom.exists_map_subst_eq_of_cubic_series {S : Type*} [CommRing
   exact constantCoeff_subst_eq_zero hy _ (by
     rw [← coeff_zero_eq_constantCoeff_apply, coeff_map,
       coeff_zero_eq_constantCoeff_apply, hf, map_zero])
+
+/-- If `a` lies in a subring `𝒪` and `x, y` with zero constant terms lie on the cubic
+`y² + axy = x³ + x`, then `x` is a series in `y` with coefficients in `𝒪`. -/
+theorem mem_substSubring_of_cubic_series {𝒪 : Subring R} {a : R} (ha : a ∈ 𝒪) {x y : R⟦X⟧}
+    (hx : constantCoeff x = 0) (hy : constantCoeff y = 0)
+    (h : y ^ 2 + C a * x * y = x ^ 3 + x) : x ∈ substSubring 𝒪 y hy := by
+  obtain ⟨f, -, -, hf⟩ := 𝒪.subtype.exists_map_subst_eq_of_cubic_series ⟨a, ha⟩ hx hy h
+  exact mem_substSubring_iff.2 ⟨f, hf⟩
 
 /-- The linear coefficient of the `x` coordinate vanishes at the origin of the cubic. -/
 theorem coeff_one_eq_zero_of_cubic_series {a : R} {x y : R⟦X⟧}

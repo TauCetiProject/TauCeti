@@ -8,14 +8,16 @@ module
 public import Mathlib.Data.Nat.Choose.Basic
 
 /-!
-# Monotonicity of `C(a + b, a)` in both arguments
+# Monotonicity of binomial and multichoose coefficients
 
 Mathlib's `Nat.choose_le_choose` says that `C(n, k)` grows with `n`. This file records that
-`C(a + b, a)` grows with both `a` and `b`.
+`C(a + b, a)` grows with both `a` and `b`, and that `n.multichoose k` grows strictly with
+`k` when `2 ≤ n`.
 
 ## Main results
 
 * `Nat.choose_add_le_choose_add`: `C(a + b, a) ≤ C(c + d, c)` for `a ≤ c` and `b ≤ d`.
+* `Nat.multichoose_lt_multichoose_succ`: `n.multichoose k < n.multichoose (k + 1)` for `2 ≤ n`.
 -/
 
 public section
@@ -29,5 +31,12 @@ theorem choose_add_le_choose_add {a b c d : ℕ} (hac : a ≤ c) (hbd : b ≤ d)
     _ = (a + d).choose d := choose_symm_add
     _ ≤ (c + d).choose d := choose_le_choose d (Nat.add_le_add_right hac d)
     _ = (c + d).choose c := choose_symm_add.symm
+
+/-- With at least two available elements, the number of multisets strictly increases with size. -/
+theorem multichoose_lt_multichoose_succ {n : ℕ} (hn : 2 ≤ n) (k : ℕ) :
+    n.multichoose k < n.multichoose (k + 1) := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
+  rw [multichoose_succ_succ (m + 1) k, multichoose_eq (m + 1) (k + 1)]
+  exact Nat.lt_add_of_pos_left (choose_pos (by omega))
 
 end Nat

@@ -86,6 +86,9 @@ determinant of its matrix in these bases times the exterior product of `b'`
   is not finite, by the `finrank = 0` convention).
 * `TauCeti.instInvertibleDetLine`: the determinant line of a finite free module is an invertible
   module.
+* `TauCeti.ι_mul_coe_detLine_eq_zero`: a vector times an element of `det M` vanishes in the
+  exterior algebra of a finite free module `M`, and so do their images under any linear map
+  (`TauCeti.map_ι_mul_map_coe_detLine_eq_zero`).
 * `TauCeti.exists_detLine_coe_eq_ιMulti`: an exterior product of `dim V` vectors, counted through
   any `n = dim V`, is an element of `det V`; over a field, for independent vectors it is a nonzero
   element at which some functional is `1` (`TauCeti.exists_detLine_coe_eq_ιMulti_and_apply_eq_one`).
@@ -192,6 +195,25 @@ against its dual: `det V ⊗ (det V)^* ≃ R` (`Module.Invertible.linearEquiv`).
 instance instInvertibleDetLine [Module.Free R V] [Module.Finite R V] :
     Module.Invertible R (detLine R V) :=
   exteriorPower.invertible_of_rankAtStalk_eq fun p ↦ by simp
+
+/-- A vector times an element of the top exterior power `det M` of a finite free module vanishes in
+the exterior algebra of `M`, since it lies in the exterior power of degree `dim M + 1`. -/
+theorem ι_mul_coe_detLine_eq_zero {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [Module.Free R M] [Module.Finite R M] (m : M) (a : detLine R M) :
+    ExteriorAlgebra.ι R m * (a : ExteriorAlgebra R M) = 0 := by
+  have hmem : ExteriorAlgebra.ι R m * (a : ExteriorAlgebra R M) ∈ ⋀[R]^(1 + finrank R M) M :=
+    SetLike.GradedMul.mul_mem (ExteriorAlgebra.ι_mem_exteriorPower_one m) a.property
+  exact congrArg Subtype.val
+    (exteriorPower.eq_zero_of_finrank_lt _ (by omega) ⟨_, hmem⟩ : (⟨_, hmem⟩ : ⋀[R]^_ M) = 0)
+
+/-- The images under a linear map `φ : M → N` of a vector and of an element of the top exterior
+power `det M` of a finite free module multiply to zero in the exterior algebra of `N`. -/
+theorem map_ι_mul_map_coe_detLine_eq_zero {R M N : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [Module.Free R M] [Module.Finite R M] [AddCommGroup N] [Module R N]
+    (φ : M →ₗ[R] N) (m : M) (a : detLine R M) :
+    ExteriorAlgebra.map φ (ExteriorAlgebra.ι R m) *
+      ExteriorAlgebra.map φ (a : ExteriorAlgebra R M) = 0 := by
+  rw [← map_mul, ι_mul_coe_detLine_eq_zero, map_zero]
 
 namespace exteriorPower
 

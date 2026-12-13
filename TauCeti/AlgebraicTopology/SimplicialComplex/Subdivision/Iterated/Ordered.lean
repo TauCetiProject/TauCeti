@@ -42,7 +42,13 @@ need. It comes with
   (`TauCeti.OrderedSimplicialChain.iteratedSubdivision`), which is carried by `b_r`: every cell
   occurring in `Sd^r c` is mapped by `b_r` into the closed simplex of `c`
   (`AbstractSimplicialComplex.`
-  `support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph_subset`).
+  `support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph_subset`). The vertices of `K`
+  carrying weight in the image of a point are those carrying weight in the images of the vertices
+  of its support (`AbstractSimplicialComplex.`
+  `mem_support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph`),
+  and `b_r` does not lower dimension: the images of the vertices of a face of `sd^r K` carry weight
+  on at least as many vertices of `K` (`AbstractSimplicialComplex.`
+  `card_le_card_biUnion_support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph`).
 
 The unordered iterated subdivision `AbstractSimplicialComplex.iteratedBarycentricSubdivision` has
 the same faces level by level: the relabelling
@@ -547,5 +553,79 @@ theorem support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph_subse
     obtain ⟨e, he, hd⟩ := OrderedSimplicialChain.exists_mem_support_of_mem_support_subdivision hd
     rw [orderedIteratedBarycentricSubdivisionRealizationHomeomorph_succ_apply]
     exact ih he (support_orderedBarycentricSubdivisionRealizationHomeomorph_subset _ e hd hx)
+
+/-! ### The supports of the images under the canonical homeomorphism -/
+
+/-- A vertex `v` of `K` carries positive weight in the image of a point `x` of `|sd^r K|` under the
+canonical homeomorphism `b_r : |sd^r K| ≃ₜ |K|` exactly when it carries positive weight in the
+image of a vertex of `sd^r K` carrying positive weight in `x`. -/
+theorem mem_support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph (r : ℕ)
+    (x : Realization (K.orderedIteratedBarycentricSubdivision r).2) {v : α} :
+    v ∈ (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r x : α →₀ ℝ).support ↔
+      ∃ p ∈ x.val.support, v ∈ (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r
+        (vertex _ p) : α →₀ ℝ).support := by
+  -- `b_r x` is a combination with positive weights of the images of the vertices, which have
+  -- nonnegative coordinates.
+  have hnn : ∀ p ∈ x.val.support, 0 ≤ (x.val p •
+      (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r (vertex _ p) : α →₀ ℝ)) v :=
+    fun p _ ↦ mul_nonneg (Realization.nonneg _ x p) (Realization.nonneg _ _ v)
+  rw [Finsupp.mem_support_iff, orderedIteratedBarycentricSubdivisionRealizationHomeomorph_apply,
+    Finsupp.linearCombination_apply, Finsupp.sum, Finsupp.finsetSum_apply, Ne,
+    Finset.sum_eq_zero_iff_of_nonneg hnn]
+  simp only [not_forall, Finsupp.smul_apply, smul_eq_mul, mul_eq_zero, not_or,
+    Finsupp.mem_support_iff, exists_prop]
+  grind
+
+/-- The canonical homeomorphism `b_0` is the identity, so the image of a vertex `p` of
+`sd^0 K = K` has positive weight exactly on `p`. -/
+@[simp]
+theorem support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph_zero_vertex
+    (p : (K.orderedIteratedBarycentricSubdivision 0).1) :
+    (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph 0
+      (vertex (K.orderedIteratedBarycentricSubdivision 0).2 p) : α →₀ ℝ).support = {p} :=
+  -- `sd^0 K` is `K` only up to unfolding the tower, so the vertex is read as a vertex of `K`.
+  (congrArg (fun y : Realization K ↦ (y : α →₀ ℝ).support)
+    (orderedIteratedBarycentricSubdivisionRealizationHomeomorph_zero_apply K _)).trans
+      (support_vertex K p)
+
+/-- The image under `b_(r + 1)` of a vertex `p` of `sd^(r + 1) K`, a face of `sd^r K`, has positive
+weight exactly on the vertices of `K` carrying positive weight in the image under `b_r` of a vertex
+of that face. -/
+theorem mem_support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph_succ_vertex
+    (r : ℕ) (p : LinearExtension (TauCeti.SetLike.Face
+      (K.orderedIteratedBarycentricSubdivision r).2.toPreAbstractSimplicialComplex)) {v : α} :
+    v ∈ (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph (r + 1)
+        (vertex _ p) : α →₀ ℝ).support ↔
+      ∃ q ∈ subdivisionFace (K.orderedIteratedBarycentricSubdivision r).2 p,
+        v ∈ (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r
+          (vertex _ q) : α →₀ ℝ).support :=
+  -- `b_(r + 1) = b_r ∘ b_1`, and `b_1` sends the vertex `p` to the barycenter of its face.
+  (mem_support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph K r
+    (orderedBarycentricSubdivisionRealizationHomeomorph _
+      (vertex (orderedBarycentricSubdivision _) p))).trans (by simp [subdivisionFace_def])
+
+/-- **The canonical homeomorphism `b_r` does not lower dimension.** The images under
+`b_r : |sd^r K| ≃ₜ |K|` of the vertices of a face `s` of `sd^r K` together carry positive weight
+on at least as many vertices of `K` as `s` has. -/
+theorem card_le_card_biUnion_support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph
+    (r : ℕ) {s : Finset (K.orderedIteratedBarycentricSubdivision r).1}
+    (hs : s ∈ (K.orderedIteratedBarycentricSubdivision r).2) :
+    s.card ≤ (s.biUnion fun p ↦ (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r
+      (vertex _ p) : α →₀ ℝ).support).card := by
+  induction r with
+  | zero =>
+    simp only [support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph_zero_vertex]
+    exact (congrArg Finset.card (Finset.biUnion_singleton_eq_self (s := s))).ge
+  | succ r ih =>
+    set L := (K.orderedIteratedBarycentricSubdivision r).2
+    -- The largest vertex `m` of `s` is a face of `sd^r K` with at least as many vertices as `s`,
+    -- and the images of the vertices of `m` carry weight on vertices of the images of `s`.
+    have hne : s.Nonempty := ((mem_orderedBarycentricSubdivision_iff L).mp hs).1
+    refine (card_le_card_subdivisionFace_max' L hs hne).trans
+      ((ih (subdivisionFace_mem L (s.max' hne))).trans (Finset.card_le_card fun v hv ↦ ?_))
+    obtain ⟨q, hq, hv⟩ := Finset.mem_biUnion.mp hv
+    exact Finset.mem_biUnion.mpr ⟨s.max' hne, s.max'_mem hne,
+      (mem_support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph_succ_vertex K r _).2
+        ⟨q, hq, hv⟩⟩
 
 end AbstractSimplicialComplex
