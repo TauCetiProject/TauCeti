@@ -31,9 +31,9 @@ The **finite multiplier** of `g ∈ GL_n(𝔸_f)` is `Δ_f(g) = χ_𝔸(det u)` 
 `NumberField.FiniteAdeleRing.glMultiplier g ∈ 𝔸_f^× / Ô^×`. It satisfies
 `Δ_f(g⁻¹) = χ_𝔸(det g) Δ_f(g)` and `|Δ_f(g)|² = [Ôⁿ : Ôⁿ ∩ g⁻¹Ôⁿ]`; conjugating the entries of
 `g`, or replacing `g` by its conjugate transpose `g*`, conjugates `Δ_f(g)`. For `k`, `k' ∈ GL_n(Ô)`
-and `d` diagonal, `Δ_f(k d k') = ∏ᵢ χ_𝔸(δᵢ)` with `δᵢ Ô = Ô ∩ dᵢ⁻¹ Ô`, and `Δ_f` is
-multiplicative on block-diagonal matrices and on products of matrices that are `1` along
-complementary idempotents of `𝔸_f`.
+and `d` diagonal, `Δ_f(k d k') = ∏ᵢ χ_𝔸(δᵢ)` with `δᵢ Ô = Ô ∩ dᵢ⁻¹ Ô`, and `Δ_f` is invariant
+under reindexing, multiplicative on block-diagonal matrices and on products of matrices that are
+`1` along complementary idempotents of `𝔸_f`.
 
 On the finite unitary group `G_f` (`TauCeti.finiteAdelicUnitaryGroup`), where `g⁻¹ = g*`:
 
@@ -70,12 +70,13 @@ elements supported at a set of places.
   `TauCeti.WeilData.finMultiplier_transpose`,
   `TauCeti.WeilData.finMultiplier_map_star`, `TauCeti.WeilData.finMultiplier_star`,
   `TauCeti.WeilData.finMultiplier_integralGL_mul_diagGL_mul_integralGL`,
-  `TauCeti.WeilData.finMultiplier_fromBlocksGL`,
+  `TauCeti.WeilData.finMultiplier_reindexGL`, `TauCeti.WeilData.finMultiplier_fromBlocksGL`,
   `TauCeti.WeilData.finMultiplier_cutGL_mul_cutGL_one_sub`: the laws on `GL_n(𝔸_f)`.
 * `TauCeti.WeilData.finMultiplier_inv_of_mem`, `TauCeti.WeilData.finMultiplier_coe_inv`,
   `TauCeti.WeilData.finMultiplier_eq_one_of_mem`,
   `TauCeti.WeilData.norm_finMultiplier_sq_eq_relIndexLattice`,
   `TauCeti.WeilData.finitePart_upsilon_det_mul_finMultiplier`,
+  `TauCeti.WeilData.finMultiplier_mul_of_mem_supportedOn_compl`,
   `TauCeti.WeilData.finMultiplier_eq_of_mem_supportedOn`: the laws on `G_f`.
 * `TauCeti.WeilData.finMultiplier_div_nonneg_of_mem_supportedOn`: for `S` disjoint from `conj S`
   and `a`, `s` supported on `S ∪ conj S`, `Δ_f(a) / Δ_f(a s) / Δ_f(s⁻¹)` is a nonnegative real.
@@ -110,6 +111,11 @@ the source evaluates its multiplier at a uniformizer place by place; here the cu
 saturating matrix of `g` is saturating for `g`, so `Δ_f(g) = χ_𝔸(δ)` for a finite idele `δ`
 concentrated at `w`, and `χ_𝔸` is `-r` at a uniformizer of `E_w` by
 `HeckeCharacter.IsSplitting.finiteComponent_apply_eq_neg_one`.
+
+`finMultiplier_mul_of_mem_supportedOn_compl` is the step `h_mul` of
+`New.stdLattice.mem_cocycleRadical` in `src/Lib/Weil/Construction/FiniteCocycle.lean` of the same
+repository and commit, proved there through `New.glMultiplier_mul_of_map_evalAt_eq_one`; here it
+follows from `finMultiplier_cutGL_mul_cutGL_one_sub`.
 -/
 
 public section
@@ -220,7 +226,7 @@ theorem finMultiplier_integralGL_mul_diagGL_mul_integralGL
     (hδ : ∀ i, Submodule.span (integralAdeles (𝓞 E) E) {(δ i : 𝔸ᶠ[E])} =
       Submodule.span (integralAdeles (𝓞 E) E) {1} ⊓
         Submodule.span (integralAdeles (𝓞 E) E) {(((d i)⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E])}) :
-    W.finMultiplier (integralGL E n k * TauCeti.diagGL d * integralGL E n k') =
+    W.finMultiplier (integralGL E n k * GeneralLinearGroup.diagonal d * integralGL E n k') =
         ∏ i, (W.adelicChar.finitePart (δ i) : ℂ) := by
   simp only [finMultiplier, integralGL_def, glMultiplier_map_mul_diagGL_mul_map k k' hδ, map_prod,
     Units.coe_prod, QuotientGroup.lift_mk, ContinuousMonoidHom.coe_toMonoidHom,
@@ -231,6 +237,12 @@ theorem finMultiplier_fromBlocksGL {m : Type*} [Fintype m] [DecidableEq m] (g₁
     (g₂ : GL m 𝔸ᶠ[E]) :
     W.finMultiplier (TauCeti.fromBlocksGL (g₁, g₂)) = W.finMultiplier g₁ * W.finMultiplier g₂ := by
   simp only [finMultiplier, glMultiplier_fromBlocksGL, map_mul, Units.val_mul]
+
+/-- **Invariance under reindexing.** -/
+@[simp]
+theorem finMultiplier_reindexGL {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
+    (g : GL n 𝔸ᶠ[E]) : W.finMultiplier (e.reindexGL 𝔸ᶠ[E] g) = W.finMultiplier g := by
+  simp only [finMultiplier, glMultiplier_reindexGL]
 
 /-! ### The finite multiplier on the finite unitary group -/
 
@@ -294,6 +306,22 @@ theorem finMultiplier_cutGL_mul_cutGL_one_sub {e : 𝔸ᶠ[E]} (he : IsIdempoten
       W.finMultiplier (he.cutGL g₁) * W.finMultiplier (he.one_sub.cutGL g₂) := by
   simp only [finMultiplier, glMultiplier_cutGL_mul_cutGL_one_sub, map_mul, Units.val_mul]
 
+/-- **Multiplicativity along complementary supports.** Let `S` be a set of finite places. For
+`x ∈ G_f` supported on `S` and `y ∈ G_f` supported on the complement of `S`,
+`Δ_f(x y) = Δ_f(x) Δ_f(y)`. -/
+theorem finMultiplier_mul_of_mem_supportedOn_compl {S : Set (HeightOneSpectrum (𝓞 E))}
+    {x y : finiteAdelicUnitaryGroup E n}
+    (hx : x ∈ finiteAdelicUnitaryGroup.supportedOn E n S)
+    (hy : y ∈ finiteAdelicUnitaryGroup.supportedOn E n Sᶜ) :
+    W.finMultiplier ((x : GL n 𝔸ᶠ[E]) * (y : GL n 𝔸ᶠ[E])) =
+      W.finMultiplier (x : GL n 𝔸ᶠ[E]) * W.finMultiplier (y : GL n 𝔸ᶠ[E]) := by
+  have h := W.finMultiplier_cutGL_mul_cutGL_one_sub (isIdempotentElem_indicatorOne S)
+    (x : GL n 𝔸ᶠ[E]) (y : GL n 𝔸ᶠ[E])
+  -- `x` and `y` are their own cuts along `e_S` and `1 - e_S = e_{Sᶜ}`
+  simpa only [one_sub_indicatorOne,
+    finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn hx,
+    finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn hy] using h
+
 /-- **The finite multiplier of an element supported on `S ∪ conj S`.** Let `S` be a set of finite
 places disjoint from its conjugate `conj S`, and let `g ∈ G_f` be `1` outside `S ∪ conj S`. Then
 `Δ_f(g) = |Δ_f(a)|² conj χ_𝔸(det a)`, where `a ∈ GL_n(𝔸_f)` is `g` at the places of `S` and `1`
@@ -312,9 +340,7 @@ theorem finMultiplier_eq_of_mem_supportedOn {S : Set (HeightOneSpectrum (𝓞 E)
     subst h
     rfl -- the two proofs of idempotence are equal
   -- `g` is its own cut along `S ∪ conj S`, whose indicator is `e + conj e`.
-  have hT := Function.Involutive.preimage_union_preimage HeightOneSpectrum.conjPlace_conjPlace S
-  have hg' := congrArg Subtype.val ((finiteAdelicUnitaryGroup.cut_eq_self_iff hT).2 hg)
-  rw [finiteAdelicUnitaryGroup.coe_cut] at hg'
+  have hg' := finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn hg
   have h_ee : e * star e = 0 := by
     rw [star_indicatorOne, indicatorOne_mul_indicatorOne_of_disjoint hS]
   -- The cut `b` of `g` along `1 - e` is `(a⁻¹)*`: both are the cut of `g` along `conj e`.
@@ -432,11 +458,9 @@ theorem exists_finMultiplier_eq_neg_pow {w : HeightOneSpectrum (𝓞 E)} (hw : w
     (hg : g ∈ finiteAdelicUnitaryGroup.supportedOn E n {w}) :
     ∃ k : ℕ, W.finMultiplier (g : GL n 𝔸ᶠ[E]) = (-(r : ℂ)) ^ k := by
   have he := isIdempotentElem_indicatorOne (K := E) {w}
-  have hS : conjPlace ⁻¹' {w} = {w} := by simpa [hw] using preimage_conjPlace_pair w
   -- `g` is its own cut along `w`, so the cut along `w` of a saturating matrix of `g` is one too
   have hg' : he.cutGL (g : GL n 𝔸ᶠ[E]) = g :=
-    (finiteAdelicUnitaryGroup.coe_cut {w} hS g).symm.trans
-      (congrArg Subtype.val ((finiteAdelicUnitaryGroup.cut_eq_self_iff hS).2 hg))
+    finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn hg
   obtain ⟨u, hu⟩ := exists_isSaturating (g : GL n 𝔸ᶠ[E])
   have h_one : IsSaturating (integralAdeles (𝓞 E) E) (1 : GL n 𝔸ᶠ[E]) 1 :=
     isSaturating_one_of_mem (by rw [Units.val_one]; exact one_mem _)

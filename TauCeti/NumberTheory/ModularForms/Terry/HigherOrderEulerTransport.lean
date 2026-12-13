@@ -126,7 +126,7 @@ theorem serreJets_comp_principalLogLift {U : Set ℂ} (hU : IsOpen U)
   intro j
   induction j with
   | zero =>
-      intro q hq
+      intro q _
       simp [eulerSerreIter, hJ0]
   | succ j ih =>
       intro q hq
@@ -264,7 +264,7 @@ theorem eulerSerreIter_eq_sum_on {U : Set ℂ} (hU : IsOpen U) (k : ℤ) {e y : 
   intro j
   induction j with
   | zero =>
-      intro q hq
+      intro q _
       simp [eulerSerreIter, eulerSerreCoeff]
   | succ j ih =>
       intro q hq

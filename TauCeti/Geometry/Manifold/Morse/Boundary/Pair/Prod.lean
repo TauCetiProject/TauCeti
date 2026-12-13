@@ -363,26 +363,15 @@ theorem morseChainProdEquiv_comp_signedPairMap :
       TensorProduct.map (hX₀.signedPairMap hX₁ 𝔬₀ 𝔬₁ hf₁ R)
           (hY₀.signedPairMap hY₁ 𝔬₀' 𝔬₁' hg₁ R) ∘ₗ
         (morseChainProdEquiv f₀ g₀ R hX₀.mdifferentiable hY₀.mdifferentiable).toLinearMap := by
-  -- Compare both sides on the basis vectors, coefficient by coefficient after returning to the
-  -- chains of the separated sum.
-  refine Finsupp.lhom_ext' fun P ↦ LinearMap.ext_ring ?_
-  obtain ⟨⟨p₁, p₂⟩, rfl⟩ := (criticalPointsCompFstAddCompSndEquiv f₀ g₀ hX₀.mdifferentiable
-    hY₀.mdifferentiable).symm.surjective P
-  refine (morseChainProdEquiv f₁ g₁ R hX₁.mdifferentiable hY₁.mdifferentiable).symm.injective
-    (Finsupp.ext fun Q ↦ ?_)
-  obtain ⟨⟨q₁, q₂⟩, rfl⟩ := (criticalPointsCompFstAddCompSndEquiv f₁ g₁ hX₁.mdifferentiable
-    hY₁.mdifferentiable).symm.surjective Q
+  -- The coefficients of the signed pair map of the product split as products.
+  rw [morseChainProdEquiv_def, morseChainProdEquiv_def]
+  refine domLCongr_trans_finsuppTensorFinsupp'_symm_comp_eq_map _ _ _ _ _ fun p₁ q₁ p₂ q₂ ↦ ?_
   -- As for the coefficients, the signed pair map of the product is evaluated through `Eq.trans`
   -- rather than `rw`.
-  refine (congrArg (fun c ↦ c
-      ((criticalPointsCompFstAddCompSndEquiv f₁ g₁ hX₁.mdifferentiable hY₁.mdifferentiable).symm
-        (q₁, q₂)))
-    ((morseChainProdEquiv f₁ g₁ R _ _).symm_apply_apply _)).trans <|
-    (signedPairMap_single_apply (hX₀ := hX₀.prod hY₀)
-      (hf₁.comp_fst_add_comp_snd_chartedSpaceProd hg₁) _ _ _).trans ?_
-  rw [one_mul, signedPairCoeff_prod hX₀ hX₁ hY₀ hY₁ hf₀ hg₀]
-  simp [morseChainProdEquiv_def, finsuppTensorFinsupp'_symm_single_eq_tmul_single_one,
-    finsuppTensorFinsupp'_apply_apply]
+  refine (signedPairMap_single_apply (hX₀ := hX₀.prod hY₀)
+    (hf₁.comp_fst_add_comp_snd_chartedSpaceProd hg₁) _ _ _).trans ?_
+  rw [signedPairMap_single_apply, signedPairMap_single_apply, one_mul, one_mul, one_mul,
+    signedPairCoeff_prod hX₀ hX₁ hY₀ hY₁ hf₀ hg₀, Int.cast_mul]
 
 /-- **The signed pair map of a product on a cross product of chains.** For the product orientation
 data and any commutative ring `R`, the signed pair map of the product fields sends the chain

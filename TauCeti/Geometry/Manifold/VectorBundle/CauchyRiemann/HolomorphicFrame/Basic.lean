@@ -412,7 +412,8 @@ private theorem apply_exp_smul_localFrame_one_eq_zero (x₀ : M) {G : ℂ → �
     -- its model `ℂ`, before applying the chain rule to the displayed composition.
     change mvfderiv 𝓘(ℝ, ℂ) (H ∘ φ) y (L w) = _
     rw [mvfderiv_comp_apply_of_differentiableAt hhy hφ,
-      mvfderiv_apply_eq_mfderiv_apply, φ.right_inv hz]
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      φ.right_inv hz]
     exact congrArg (fderiv ℝ H z)
       congr($(mfderiv_extChartAt_comp_mfderivWithin_extChartAt_symm (I := 𝓘(ℝ, ℂ)) hz) w)
   have hdI : mvfderiv 𝓘(ℝ, ℂ) f y (ofComplexManifold ℂ M y (L (1 : ℂ))) =

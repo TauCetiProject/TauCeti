@@ -33,8 +33,9 @@ the single-valued part of `E₁` and `ln z` its branching.
 * `TauCeti.differentiable_expIntegralEin`, `TauCeti.hasDerivAt_expIntegralEin`,
   `TauCeti.hasDerivAt_expIntegralEin_zero`: `Ein` is entire, with `Ein′(z) = (1 − e^{−z})/z` for
   `z ≠ 0` and `Ein′(0) = 1`.
-* `TauCeti.expIntegralEin_conj`, `TauCeti.expIntegralEin_ofReal`: `Ein(conj z)` is the conjugate of
-  `Ein(z)`, and `Ein` is real on the real axis.
+* `TauCeti.expIntegralEin_conj`, `TauCeti.expIntegralEin_ofReal`,
+  `TauCeti.ofReal_re_expIntegralEin`: `Ein(conj z)` is the conjugate of `Ein(z)`, and `Ein` is real
+  on the real axis.
 * `TauCeti.expIntegralE_one`: `E₁(z) = Ein(z) − ln z − γ` on `slitPlane` (DLMF 6.2.4).
 * `TauCeti.expIntegralELog_one`: `E₁(e^w) = Ein(e^w) − w − γ` on the logarithmic plane
   (DLMF 6.4.1), with `TauCeti.expIntegralELog_one_add_pi_mul_I` and
@@ -234,6 +235,10 @@ theorem expIntegralEin_ofReal (x : ℝ) :
 @[simp]
 theorem expIntegralEin_ofReal_im (x : ℝ) : (expIntegralEin x).im = 0 := by
   rw [expIntegralEin_ofReal, Complex.ofReal_im]
+
+/-- `Ein(x)` is the real number `(Ein(x)).re` for real `x`. -/
+theorem ofReal_re_expIntegralEin (x : ℝ) : ((expIntegralEin x).re : ℂ) = expIntegralEin x := by
+  rw [expIntegralEin_ofReal, Complex.ofReal_re]
 
 /-! ### The exponential integral `E₁` -/
 

@@ -72,9 +72,9 @@ rather than a finite ambient group, so the counting lemma that derived it is unn
 `AddMonoidHom.ker_eq_bot_iff`), its `nsmulAddMonoidHom_range_prod` and `nsmulAddMonoidHom_ker_prod`
 (`AddMonoidHom.range_prodMap` and `AddMonoidHom.ker_prodMap`, which apply via
 `nsmulAddMonoidHom_prod` from `TauCeti.Algebra.Group.Prod`), and its `Subgroup.fg_of_commGroup_fg`
-and `Group.fg_of_fg_ker_of_fg_range` (both in `TauCeti/GroupTheory/Finiteness.lean`). Its
-`Module.rank_eq_zero_of_finite` is replaced by Mathlib's `Module.IsTorsion.rank_eq_zero` applied
-to `isAddTorsion_of_finite`.
+and `Group.fg_of_fg_ker_of_fg_range` (Mathlib's `CommGroup.isMulFG_subgroup` and
+`IsMulFG.of_ker_le`). Its `Module.rank_eq_zero_of_finite` is replaced by Mathlib's
+`Module.IsTorsion.rank_eq_zero` applied to `isAddTorsion_of_finite`.
 -/
 
 public section
