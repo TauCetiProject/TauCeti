@@ -117,23 +117,24 @@ theorem hasCompactSupport_petermichlTruncationError : HasCompactSupport petermic
       · exact le_abs.mpr (Or.inr (by linarith))
       · exact le_abs.mpr (Or.inl hx.le))
 
-/-- The cutoff error is an integrable scalar kernel. -/
-theorem integrable_petermichlTruncationError : Integrable petermichlTruncationError := by
-  obtain ⟨C, hC⟩ := continuous_petermichlCorrelation.bounded_above_of_compact_support
-    hasCompactSupport_petermichlCorrelation
-  apply memLp_one_iff_integrable.mp
-  apply hasCompactSupport_petermichlTruncationError.memLp_of_bound
-    measurable_petermichlTruncationError.aestronglyMeasurable (max C 0)
-  filter_upwards with x
+/-- The cutoff error is uniformly bounded by the maximum norm of the correlation. -/
+theorem norm_petermichlTruncationError_le (x : ℝ) : ‖petermichlTruncationError x‖ ≤ 3 / 4 := by
   rw [petermichlTruncationError_apply]
   split_ifs
   · by_cases hx : x = 0
-    · simp [hx]
+    · norm_num [hx]
     rw [norm_div, Real.norm_eq_abs]
     apply (div_le_iff₀ (abs_pos.mpr hx)).mpr
     exact (intervalIntegral.norm_integral_le_of_norm_le_const
-      (C := max C 0) (fun t _ ↦ (hC t).trans (le_max_left _ _))).trans_eq (by simp)
-  · simp
+      (C := 3 / 4) (fun t _ ↦ norm_petermichlCorrelation_le t)).trans_eq (by simp)
+  · norm_num
+
+/-- The cutoff error is an integrable scalar kernel. -/
+theorem integrable_petermichlTruncationError : Integrable petermichlTruncationError := by
+  apply memLp_one_iff_integrable.mp
+  exact hasCompactSupport_petermichlTruncationError.memLp_of_bound
+    measurable_petermichlTruncationError.aestronglyMeasurable (3 / 4)
+    (.of_forall norm_petermichlTruncationError_le)
 
 /-- The cutoff error kernel has integral zero. -/
 @[simp] theorem integral_petermichlTruncationError : ∫ x, petermichlTruncationError x = 0 := by
