@@ -136,6 +136,32 @@ theorem dividedPowerIdempotent_two :
     val_cornerNilHeckeEquiv_symm_d]
   simp only [mul_neg, (hc.comm _).eq, mul_assoc, (isIdempotentElem_e P 2 _).eq]
 
+/-- **Transporting a nilHecke splitting into the corner.** Elements `gₐ ∈ NHₙeₙ` and `tₐ` with
+`tₐ g_b = δ_(ab) eₙ` and `∑ₐ gₐ tₐ = 1` are carried by `e(cⁿ) Rₙ e(cⁿ) ≅ NHₙ` to elements of
+`Rₙ` with `Gₐ e(c^(n)) = Gₐ`, `Tₐ G_b = δ_(ab) e(c^(n))` and `∑ₐ Gₐ Tₐ = e(cⁿ)`. -/
+theorem val_cornerNilHeckeEquiv_symm_mul_eq_ite_and_sum_mul_eq {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {g t : ι → NilHeckeAlgebra k n}
+    (hg : ∀ a, g a * NilHeckeAlgebra.dividedPowerIdempotent k n = g a)
+    (htg : ∀ a b, t a * g b = if a = b then NilHeckeAlgebra.dividedPowerIdempotent k n else 0)
+    (hgt : ∑ a, g a * t a = 1) :
+    (∀ a, ((cornerNilHeckeEquiv P n c).symm (g a)).val * dividedPowerIdempotent P n c =
+      ((cornerNilHeckeEquiv P n c).symm (g a)).val) ∧
+    (∀ a b, ((cornerNilHeckeEquiv P n c).symm (t a)).val *
+      ((cornerNilHeckeEquiv P n c).symm (g b)).val =
+        if a = b then dividedPowerIdempotent P n c else 0) ∧
+    ∑ a, ((cornerNilHeckeEquiv P n c).symm (g a)).val *
+      ((cornerNilHeckeEquiv P n c).symm (t a)).val = e fun _ => c := by
+  refine ⟨fun a => ?_, fun a b => ?_, ?_⟩
+  · rw [dividedPowerIdempotent_def, ← val_cornerNilHeckeEquiv_symm_mul, hg]
+  · rw [← val_cornerNilHeckeEquiv_symm_mul, htg]
+    split_ifs
+    · exact (dividedPowerIdempotent_def P n c).symm
+    · rw [map_zero, IsIdempotentElem.Corner.val_zero]
+  · have h := congrArg (fun z => (isIdempotentElem_e P n fun _ => c).cornerValLinearMap (R := k)
+      ((cornerNilHeckeEquiv P n c).symm z)) hgt
+    simpa only [map_sum, val_cornerNilHeckeEquiv_symm_mul,
+      IsIdempotentElem.cornerValLinearMap_apply, map_one, IsIdempotentElem.Corner.val_one] using h
+
 /-- **The divided-power decomposition of `e(cⁿ)`.** There are elements `gₐ ∈ Rₙ e(c^(n))` and
 `tₐ ∈ Rₙ e(cⁿ)`, indexed by the `n!` Artin exponents, with `tₐ g_b = δ_(ab) e(c^(n))` and
 `∑ₐ gₐ tₐ = e(cⁿ)`. Thus `e(cⁿ)` is the sum of the `n!` orthogonal idempotents `gₐ tₐ`, each
@@ -149,21 +175,11 @@ theorem exists_mul_eq_ite_and_sum_mul_eq_e :
   -- The decomposition of the regular nilHecke module, read as elements of `NHₙ`.
   obtain ⟨g, t, hg, -, htg, hgt⟩ := exists_mul_eq_ite_and_sum_mul_eq_of_linearEquiv
     IsIdempotentElem.one (NilHeckeAlgebra.isIdempotentElem_dividedPowerIdempotent k n)
-    (((LinearEquiv.ofEq _ _ Ideal.span_singleton_one).trans Submodule.topEquiv).trans
+    ((LinearEquiv.ofTop _ Ideal.span_singleton_one).trans
       (NilHeckeAlgebra.regularModuleEquivDividedPower k n))
   -- Transport them into the corner `e(cⁿ) Rₙ e(cⁿ)`.
-  refine ⟨fun a => ((cornerNilHeckeEquiv P n c).symm (g a)).val,
-    fun a => ((cornerNilHeckeEquiv P n c).symm (t a)).val, fun a => ?_,
-    fun a => IsIdempotentElem.corner_val_mul _ _, fun a b => ?_, ?_⟩
-  · rw [dividedPowerIdempotent_def, ← val_cornerNilHeckeEquiv_symm_mul, hg]
-  · rw [← val_cornerNilHeckeEquiv_symm_mul, htg]
-    split_ifs
-    · exact (dividedPowerIdempotent_def P n c).symm
-    · rw [map_zero, IsIdempotentElem.Corner.val_zero]
-  · have h := congrArg (fun z => (isIdempotentElem_e P n fun _ => c).cornerValLinearMap (R := k)
-      ((cornerNilHeckeEquiv P n c).symm z)) hgt
-    simpa only [map_sum, val_cornerNilHeckeEquiv_symm_mul,
-      IsIdempotentElem.cornerValLinearMap_apply, map_one, IsIdempotentElem.Corner.val_one] using h
+  obtain ⟨hG, hTG, hGT⟩ := val_cornerNilHeckeEquiv_symm_mul_eq_ite_and_sum_mul_eq P n c hg htg hgt
+  exact ⟨_, _, hG, fun a => IsIdempotentElem.corner_val_mul _ _, hTG, hGT⟩
 
 section Map
 

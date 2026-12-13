@@ -26,7 +26,9 @@ class of `c` is trivial exactly when, for every algebraically closed field `Ω` 
 (`TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_pullback_mul_eq`). On a group scheme this says
 that the kernel `K(c)` of the Mumford map contains every geometric point exactly when it contains
 every point over every test scheme
-(`TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_mem_pairingKernel`).
+(`TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_geometricPoint_mem_pairingKernel`). Over an
+algebraically closed field `K`, the `K`-points alone suffice
+(`TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_pullback_mulLeft`).
 
 Over an arbitrary base `S`, the translation-invariant rigidified Picard functor `Pic⁰` of a proper
 monoid scheme `G` with geometrically integral fibres is defined by triviality of the Mumford class
@@ -47,8 +49,9 @@ restriction along `x ↦ (x, 1)`, which is trivial.
 
 * `TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_pullback_mul_eq`: the Mumford class of `c`
   is trivial exactly when `c` is invariant under translation by every geometric point.
-* `TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_mem_pairingKernel`: on a group scheme, the
-  Mumford class of `c` is trivial exactly when every geometric point lies in `K(c)`.
+* `TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_geometricPoint_mem_pairingKernel`: on a
+  group scheme, the Mumford class of `c` is trivial exactly when every geometric point lies in
+  `K(c)`.
 * `TauCeti.GroupScheme.mem_rigidifiedPicardZeroSubgroup_iff_forall_pullback_mul_eq`: over any base,
   `Pic⁰` consists of the rigidified classes invariant under geometric translations on every
   geometric fibre.
@@ -144,8 +147,8 @@ theorem mumfordClass_eq_one_iff_forall_pullback_mul_eq [IsProper G.hom]
 field `K`, for instance an abelian variety. The Mumford class of a line-bundle class `c` on `G` is
 trivial, equivalently every point of `G` over every test scheme lies in the kernel `K(c)` of the
 Mumford map, exactly when every geometric point of `G` lies in `K(c)`. -/
-theorem mumfordClass_eq_one_iff_forall_mem_pairingKernel {G : Over (Spec (.of K))} [GrpObj G]
-    [IsProper G.hom] [GeometricallyIntegral G.hom] {c : LineBundleClass G.left} :
+theorem mumfordClass_eq_one_iff_forall_geometricPoint_mem_pairingKernel {G : Over (Spec (.of K))}
+    [GrpObj G] [IsProper G.hom] [GeometricallyIntegral G.hom] {c : LineBundleClass G.left} :
     mumfordClass G c = 1 ↔ ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω]
       (t : Spec (.of Ω) ⟶ Spec (.of K)) (a : Over.mk t ⟶ G),
       a ∈ LineBundleClass.pairingKernel c (Over.mk t) := by
