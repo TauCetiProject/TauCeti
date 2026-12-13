@@ -38,7 +38,8 @@ Write `λ_x` for evaluation at `x` and `M[ker λ_x]` for the `x`-eigenspace
 at `x`. For an endomorphism, killing each eigenspace `M[ker λ_x]` with `x ∉ Z` is the same as
 killing the part of `M` on all of them together, the torsion of the functions supported on `Z`,
 as soon as `A` separates the points of a finite `X`: a nonzero multiple of each element of the
-latter lies in the sum of the former (`Subalgebra.exists_ne_zero_smul_mem_iSup_torsionBySet`).
+latter lies in the sum of the former (`Subalgebra.exists_ne_zero_smul_mem_iSup_torsionBySet`,
+`Subalgebra.torsionBySet_supportedIdeal_le_ker_of_forall`).
 
 ## Main definitions
 
@@ -64,6 +65,8 @@ latter lies in the sum of the former (`Subalgebra.exists_ne_zero_smul_mem_iSup_t
 * `Subalgebra.exists_ne_zero_smul_mem_iSup_torsionBySet`: for `A` separating the points of a
   finite `X`, a nonzero multiple of an element killed by the functions supported on `S` lies in
   the sum of the eigenspaces of the points off `S`.
+* `Subalgebra.torsionBySet_supportedIdeal_le_ker_of_forall`: an endomorphism killing the
+  eigenspaces of the points off `S` kills the torsion of the functions supported on `S`.
 * `Subalgebra.smul_eq_apply_smul_of_mem_torsionBySet`: an element of `A` acts on the
   `x`-eigenspace by its value at `x`.
 * `Subalgebra.length_quot_annihilators_le_sum_rank_mul_relCongruence_add` and
@@ -399,6 +402,20 @@ theorem exists_ne_zero_smul_mem_iSup_torsionBySet [Finite X] [IsDomain O]
         (by simpa using he y) (torsionBySet_supportedIdeal_empty (A := A) (M := M) ▸
           Submodule.mem_top))))
 
+/-- If `A` separates the points of the finite type `X` and an `A`-linear endomorphism `α` of the
+`O`-torsion-free module `M` kills the eigenspace `M[ker λ_x]` for every `x ∉ S`, then `α` kills
+the torsion of the functions supported on `S`. -/
+theorem torsionBySet_supportedIdeal_le_ker_of_forall [Finite X] [IsDomain O]
+    [Module.IsTorsionFree O M] (hsep : (A : Set (X → O)).SeparatesPoints) {S : Set X}
+    {α : Module.End A M}
+    (hkill : ∀ x ∉ S, torsionBySet A M {f : A | (f : X → O) x = 0} ≤ LinearMap.ker α) :
+    torsionBySet A M (A.supportedIdeal S) ≤ LinearMap.ker α := fun m hm ↦ by
+  -- a nonzero multiple of `m` lies in the sum of the eigenspaces off `S`, which `α` kills
+  obtain ⟨c, hc, hcm⟩ := exists_ne_zero_smul_mem_iSup_torsionBySet hsep hm
+  have h : α (c • m) = 0 := iSup₂_le hkill hcm
+  rw [LinearMap.map_smul_of_tower] at h
+  exact LinearMap.mem_ker.mpr ((IsSMulRegular.of_ne_zero hc) (h.trans (smul_zero c).symm))
+
 variable [IsDedekindDomain O] [Module.Finite O M] [Module.IsTorsionFree O M]
 
 /-- One step of the filtration by support: inserting `x` into `S` loses, in the image in `M ⧸ P`,
@@ -564,16 +581,9 @@ theorem length_quot_annihilators_le_sum_rank_mul_relCongruence_add [Finite X]
             ((Submodule.torsionBySet A M {f : A | (f : X → O) π = 0}).restrictScalars O) : ℕ∞) *
           (Module.length O (O ⧸ A.relCongruenceIdeal Z π) +
             Module.length O (O ⧸ Ideal.span {a})) := by
-  refine length_quot_annihilators_le_sum_rank_mul_relCongruence_add_of_le_ker Z' Z α a
-    (fun m hm ↦ ?_) hact
-  -- a nonzero multiple of `m` lies in the sum of the eigenspaces of `Z \ Z'`, which `α` kills
-  obtain ⟨c, hc, hcm⟩ := exists_ne_zero_smul_mem_iSup_torsionBySet hsep hm
-  have hle : (⨆ (y) (_ : y ∉ ((Z : Set X) \ Z')ᶜ),
-      torsionBySet A M {f : A | (f : X → O) y = 0}) ≤ LinearMap.ker α := iSup₂_le fun x hx ↦
-    hkill x (Set.notMem_compl_iff.mp hx).1 (Set.notMem_compl_iff.mp hx).2
-  have h : α (c • m) = 0 := hle hcm
-  rw [LinearMap.map_smul_of_tower] at h
-  exact LinearMap.mem_ker.mpr ((IsSMulRegular.of_ne_zero hc) (h.trans (smul_zero c).symm))
+  exact length_quot_annihilators_le_sum_rank_mul_relCongruence_add_of_le_ker Z' Z α a
+    (torsionBySet_supportedIdeal_le_ker_of_forall hsep fun x hx ↦
+      hkill x (Set.notMem_compl_iff.mp hx).1 (Set.notMem_compl_iff.mp hx).2) hact
 
 /-- For a finite torsion-free module over a Dedekind domain with an action of a subalgebra of
 functions, the relative congruence quotient has length at most the sum of the pointwise relative
@@ -656,13 +666,8 @@ theorem length_quot_annihilators_le_sum_rank_mul_of_endomorphisms [Finite X]
         (Module.finrank O
             ((Submodule.torsionBySet A M {f : A | (f : X → O) π = 0}).restrictScalars O) : ℕ∞) *
           Module.length O (O ⧸ Ideal.span {a π}) := by
-  refine length_quot_annihilators_le_sum_rank_mul_of_endomorphisms_of_le_ker S α a
-    (fun π hπ m hm ↦ ?_) hact
-  -- a nonzero multiple of `m` lies in the sum of the eigenspaces off `S`, which `α π` kills
-  obtain ⟨c, hc, hcm⟩ := exists_ne_zero_smul_mem_iSup_torsionBySet hsep hm
-  have h : α π (c • m) = 0 := iSup₂_le (fun x hx ↦ hkill π hπ x hx) hcm
-  rw [LinearMap.map_smul_of_tower] at h
-  exact LinearMap.mem_ker.mpr ((IsSMulRegular.of_ne_zero hc) (h.trans (smul_zero c).symm))
+  exact length_quot_annihilators_le_sum_rank_mul_of_endomorphisms_of_le_ker S α a
+    (fun π hπ ↦ torsionBySet_supportedIdeal_le_ker_of_forall hsep (hkill π hπ)) hact
 
 end Ring
 
