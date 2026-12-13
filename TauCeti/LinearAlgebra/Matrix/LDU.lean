@@ -133,6 +133,12 @@ theorem BlockUnitriangular.apply_of_eq (h : M.BlockUnitriangular b) {i j : m} (h
     M i j = (1 : Matrix m m R) i j :=
   h.2 hij
 
+/-- Each diagonal block of a block unitriangular matrix is the identity matrix. -/
+theorem BlockUnitriangular.toSquareBlock_eq_one (h : M.BlockUnitriangular b) (a : α) :
+    M.toSquareBlock b a = 1 := by
+  rw [← Matrix.toSquareBlock_one b a]
+  exact Matrix.ext fun i j ↦ h.apply_of_eq (i.property.trans j.property.symm)
+
 @[simp]
 theorem blockUnitriangular_one {α : Type*} [Preorder α] {b : m → α} :
     (1 : Matrix m m R).BlockUnitriangular b :=

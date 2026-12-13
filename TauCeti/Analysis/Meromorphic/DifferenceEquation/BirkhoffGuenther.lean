@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.Matrix.DegreeComponent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
+import TauCeti.LinearAlgebra.Matrix.RaisesDegree
 import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
@@ -143,17 +144,6 @@ theorem IsBirkhoffGuenther.isUnit [Fintype ι] [DecidableEq ι] {μ : ι → ℤ
     (fun _ _ h ↦ hA.apply_of_eq h), ← Matrix.isUnit_iff_isUnit_det]
   exact isUnit_scaleRowsBySlope μ C
 
-private theorem toSlopeBlock_mul {R : Type*} [CommRing R] [Fintype ι] {μ : ι → ℤ}
-    (m k n : ℤ) (A B : Matrix ι ι R)
-    (h : ∀ a b t, μ a = m → μ b = n → μ t ≠ k → A a t * B t b = 0) :
-    (A * B).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) =
-      A.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = k) *
-        B.toBlock (fun i ↦ μ i = k) (fun j ↦ μ j = n) := by
-  rw [Matrix.toBlock_mul_eq_add _ (fun t ↦ μ t = k), add_eq_left]
-  refine Matrix.ext fun i j ↦ ?_
-  rw [Matrix.mul_apply, Matrix.zero_apply]
-  exact Finset.sum_eq_zero fun (t : {t // μ t ≠ k}) _ ↦ h i j t i.property j.property t.property
-
 private theorem toSquareBlock_eq_smul_of_apply_eq {μ : ι → ℤ} {C : Matrix ι ι 𝕜}
     {A : Matrix ι ι K} (m : ℤ)
     (hA : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C i j) :
@@ -163,17 +153,6 @@ private theorem toSquareBlock_eq_smul_of_apply_eq {μ : ι → ℤ} {C : Matrix 
   simp only [Matrix.toSquareBlock_def, Matrix.toBlock_apply,
     hA _ _ (i.property.trans j.property.symm), scaleRowsBySlope_apply, i.property,
     Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, Algebra.smul_def (R := 𝕜), mul_comm]
-
-private theorem toSquareBlock_levi_conj [Fintype ι] {μ : ι → ℤ} (m : ℤ)
-    (D C E : Matrix ι ι 𝕜) (hD : ∀ i j, μ i ≠ μ j → D i j = 0)
-    (hE : ∀ i j, μ i ≠ μ j → E i j = 0) :
-    (D * C * E).toSquareBlock μ m =
-      D.toSquareBlock μ m * C.toSquareBlock μ m * E.toSquareBlock μ m := by
-  have he := toSlopeBlock_mul (μ := μ) m m m (D * C) E fun a b t _ hb ht ↦ by
-    rw [hE t b (by simpa only [hb] using ht), mul_zero]
-  have hd := toSlopeBlock_mul (μ := μ) m m m D C fun a b t ha _ ht ↦ by
-    rw [hD a t (by simpa only [ha] using ht.symm), zero_mul]
-  simpa only [Matrix.toSquareBlock_def, hd] using he
 
 /-- Conjugation by a Levi element `D ∈ leviSubgroup μ 𝕜` preserves Birkhoff–Guenther normal
 forms. -/
@@ -195,7 +174,7 @@ theorem IsBirkhoffGuenther.conj_levi [Fintype ι] [DecidableEq ι] {μ : ι → 
     rw [hD_bt.toSquareBlock_mul hA.1, toSquareBlock_eq_smul_of_apply_eq (μ i)
       (fun _ _ h ↦ hA.apply_of_eq h), Matrix.mul_smul, Matrix.smul_mul,
       Matrix.map_toSquareBlock, Matrix.map_toSquareBlock, ← Matrix.map_mul, ← Matrix.map_mul,
-      ← toSquareBlock_levi_conj (μ i) _ C _ hD_off hDi_off] at hblock
+      ← toSquareBlock_mul_mul_of_blockDiagonal (μ i) _ C _ hD_off hDi_off] at hblock
     simpa only [Matrix.toSquareBlock_def, Matrix.toBlock_apply, Matrix.smul_apply, Matrix.map_apply,
       scaleRowsBySlope_apply, smul_eq_mul, Algebra.smul_def (R := 𝕜), mul_comm] using
       congrFun (congrFun hblock ⟨i, rfl⟩) ⟨j, hij.symm⟩
@@ -285,32 +264,51 @@ private theorem bgNormalizeTarget_blockDiffOp (q : 𝕜ˣ) {m n : ℤ} (hmn : m 
         (Matrix.GeneralLinearGroup.kroneckerHom
           ((Matrix.GeneralLinearGroup.transposeMulEquiv β B⁻¹).unop, A)).val X.vec := by
   have hgap : ((n - m).toNat : ℤ) = n - m := by omega
-  rw [bgNormalizeTarget_apply, zpow_smul_blockDiffOp, ← hgap, zpow_natCast,
-    Matrix.sub_mul, Matrix.mul_assoc (X.map _), ← Matrix.map_mul, B.mul_inv,
-    Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one, Matrix.smul_mul, Matrix.vec_sub,
-    Matrix.vec_smul, Matrix.vec_map, ← Matrix.transpose_transpose (B⁻¹.val.map (algebraMap 𝕜 K)),
-    ← Matrix.kronecker_mulVec_vec, ← Matrix.transpose_map, ← Matrix.map_kronecker]
-  rw [Matrix.GeneralLinearGroup.coe_kroneckerHom,
-    Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv]
-  ext i
-  simp [Matrix.mulVec, dotProduct, Algebra.smul_def, hmn.le]
+  have hshift : coordinate (0 : 𝕜) ^ (n - m) = coordinate (0 : 𝕜) ^ (n - m).toNat := by
+    exact (congrArg (fun k : ℤ ↦ coordinate (0 : 𝕜) ^ k) hgap.symm).trans (zpow_natCast _ _)
+  have hcancel :
+      (X.map (rescale q) * B.val.map (algebraMap 𝕜 K)) * B⁻¹.val.map (algebraMap 𝕜 K) =
+        X.map (rescale q) := by
+    rw [Matrix.mul_assoc, ← Matrix.map_mul, B.mul_inv]
+    simp [Matrix.map_one _ (map_zero _) (map_one _)]
+  have hvec :
+      ((Matrix.GeneralLinearGroup.kroneckerHom
+        ((Matrix.GeneralLinearGroup.transposeMulEquiv β B⁻¹).unop, A)).val.map
+        (algebraMap 𝕜 K)) *ᵥ X.vec =
+        (A.val.map (algebraMap 𝕜 K) * X * B⁻¹.val.map (algebraMap 𝕜 K)).vec := by
+    simp only [Matrix.GeneralLinearGroup.coe_kroneckerHom,
+      Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv, Matrix.map_kronecker,
+      Matrix.transpose_map, Matrix.kronecker_mulVec_vec, Matrix.transpose_transpose]
+  rw [bgNormalizeTarget_apply, zpow_smul_blockDiffOp]
+  simp only [Matrix.sub_mul, hcancel, Matrix.smul_mul, Matrix.vec_sub, Matrix.vec_smul,
+    ← hvec, hshift, Matrix.vec_map]
+  funext i
+  simp [Matrix.mulVec, dotProduct, Algebra.smul_def]
 
 omit [Fintype α] [DecidableEq α] in
 private theorem bgNormalizeTarget_neg_blockLaurentPolyToGerm (m n : ℤ) (B : GL β 𝕜)
     (u : Fin (n - m).toNat → Matrix α β 𝕜) :
     bgNormalizeTarget n B (-blockLaurentPolyToGerm m n u) =
       polynomialDegreeLTToGerm (n - m).toNat (bgNormalizeDomain (n - m).toNat B u) := by
-  rw [bgNormalizeTarget_apply, blockLaurentPolyToGerm_apply, ← Finset.sum_neg_distrib,
-    Finset.smul_sum, Matrix.sum_mul]
-  funext ⟨j, i⟩
-  rw [polynomialDegreeLTToGerm_apply, Matrix.vec, Matrix.sum_apply]
-  refine Finset.sum_congr rfl fun r _ ↦ ?_
-  have hpow : coordinate (0 : 𝕜) ^ n * coordinate (0 : 𝕜) ^ ((r : ℤ) - n) =
-      coordinate (0 : 𝕜) ^ (r : ℕ) := by
-    rw [← zpow_add₀ (coordinate_ne_zero (0 : 𝕜)), add_comm n, sub_add_cancel, zpow_natCast]
-  rw [← smul_neg, smul_smul, hpow, Matrix.smul_mul, ← Matrix.map_neg _ (map_neg _),
-    ← Matrix.map_mul, Matrix.neg_mul, bgNormalizeDomain_apply]
-  simp [Matrix.vec, Algebra.smul_def, mul_comm]
+  have hterm (r : Fin (n - m).toNat) :
+      (coordinate (0 : 𝕜) ^ n •
+        -(coordinate (0 : 𝕜) ^ ((r : ℤ) - n) • (u r).map (algebraMap 𝕜 K)) *
+          B⁻¹.val.map (algebraMap 𝕜 K)).vec =
+        coordinate (0 : 𝕜) ^ (r : ℕ) • ((-(u r * B⁻¹.val)).map (algebraMap 𝕜 K)).vec := by
+    have hpow : coordinate (0 : 𝕜) ^ n * coordinate (0 : 𝕜) ^ ((r : ℤ) - n) =
+        coordinate (0 : 𝕜) ^ (r : ℕ) := by
+      rw [← zpow_add₀ (coordinate_ne_zero (0 : 𝕜)), add_comm n, sub_add_cancel, zpow_natCast]
+    have hmap : (-(u r * B⁻¹.val)).map (algebraMap 𝕜 K) =
+        -((u r).map (algebraMap 𝕜 K) * B⁻¹.val.map (algebraMap 𝕜 K)) := by
+      rw [Matrix.map_neg _ (map_neg _), Matrix.map_mul]
+    simp only [← smul_neg, smul_smul, hpow, Matrix.smul_mul, Matrix.neg_mul,
+      hmap, Matrix.vec_smul]
+  funext i
+  simp only [bgNormalizeTarget_apply, blockLaurentPolyToGerm_apply, ← Finset.sum_neg_distrib,
+    Finset.smul_sum, Matrix.sum_mul, Matrix.vec_sum, Finset.sum_apply, hterm,
+    polynomialDegreeLTToGerm_apply, bgNormalizeDomain_apply, Pi.smul_apply, Matrix.vec_map,
+    Function.comp_apply, smul_eq_mul]
+  exact Finset.sum_congr rfl fun _ _ ↦ by rw [Algebra.smul_def, mul_comm]
 
 private theorem blockDiffOp_injective (q : 𝕜ˣ) {m n : ℤ} (hmn : m < n)
     (A : GL α 𝕜) (B : GL β 𝕜) :
@@ -403,43 +401,6 @@ private theorem diffBlock_apply (μ : ι → ℤ) (m n : ℤ) (M₁ M₂ : Matri
     (a : {a // μ a = m}) (b : {b // μ b = n}) :
     diffBlock μ m n M₁ M₂ a b = M₁ a.val b.val - M₂ a.val b.val := (rfl)
 
-omit [DecidableEq ι] in
-private theorem mul_apply_eq_zero_of_gap_lt {μ : ι → ℤ} {A B : Matrix ι ι K}
-    {d e : ℤ} (hA : ∀ i j, μ j - μ i < d → A i j = 0)
-    (hB : ∀ i j, μ j - μ i < e → B i j = 0) {i j : ι} (h : μ j - μ i < d + e) :
-    (A * B) i j = 0 := by
-  rw [Matrix.mul_apply]
-  refine Finset.sum_eq_zero fun k _ ↦ ?_
-  by_cases hk : μ k - μ i < d
-  · rw [hA i k hk, zero_mul]
-  · rw [hB k j (by omega), mul_zero]
-
-omit [DecidableEq ι] in
-private theorem toSlopeBlock_mul_right {μ : ι → ℤ} (m n : ℤ) {D B : Matrix ι ι K}
-    (hD : ∀ i j, μ j - μ i < n - m → D i j = 0) (hB : B.BlockTriangular μ) :
-    (D * B).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) =
-      D.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) * B.toSquareBlock μ n := by
-  refine toSlopeBlock_mul m n n D B fun a b t ha hb ht ↦ ?_
-  rcases lt_or_gt_of_ne ht with ht | ht
-  · rw [hD a t (by omega), zero_mul]
-  · rw [hB (by omega : μ b < μ t), mul_zero]
-
-omit [DecidableEq ι] in
-private theorem toSlopeBlock_mul_left {μ : ι → ℤ} (m n : ℤ) {A D : Matrix ι ι K}
-    (hA : A.BlockTriangular μ) (hD : ∀ i j, μ j - μ i < n - m → D i j = 0) :
-    (A * D).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) =
-      A.toSquareBlock μ m * D.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) := by
-  refine toSlopeBlock_mul m m n A D fun a b t ha hb ht ↦ ?_
-  rcases lt_or_gt_of_ne ht with ht | ht
-  · rw [hA (by omega : μ t < μ a), zero_mul]
-  · rw [hD t b (by omega), mul_zero]
-
-omit [Fintype ι] in
-private theorem toSquareBlock_eq_one_of_blockUnitriangular {μ : ι → ℤ} {G : Matrix ι ι K}
-    (hG : G.BlockUnitriangular μ) (m : ℤ) : G.toSquareBlock μ m = 1 := by
-  rw [← Matrix.toSquareBlock_one μ m]
-  exact Matrix.ext fun i j ↦ hG.apply_of_eq (i.property.trans j.property.symm)
-
 private theorem toSquareBlock_scaleRowsBySlope {μ : ι → ℤ} {C : GL ι 𝕜}
     (hC : C ∈ leviSubgroup μ 𝕜) (m : ℤ) {A : Matrix ι ι K}
     (hA : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) :
@@ -461,29 +422,26 @@ private theorem bg_step_le_eq (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜} (h
       ((scaleRowsBySlope μ C.val + (U + ΔU)) * (G + ΔG)) i j := by
   have hA0_tri : (scaleRowsBySlope μ C.val + U).BlockTriangular μ :=
     (blockTriangular_scaleRowsBySlope_of_mem_leviSubgroup hC).add hU_tri.blockTriangular
-  have hG' (a b : ι) (h : μ b - μ a < (N + 1 : ℤ)) : ΔG a b = 0 :=
-    hΔG_supp a b (by omega)
-  have hU (a b : ι) (h : μ b - μ a < (N + 1 : ℤ)) : ΔU a b = 0 :=
-    hΔU_supp a b (by omega)
-  have hMap (a b : ι) (h : μ b - μ a < (N + 1 : ℤ)) : (ΔG.map (rescale q)) a b = 0 := by
-    rw [Matrix.map_apply, hG' a b h, map_zero]
-  have hΔGA := mul_apply_eq_zero_of_gap_lt hMap (fun a b h ↦ hA_tri (i := a) (j := b) (by omega))
-    (i := i) (j := j) (e := 0) (by omega)
-  have hA0ΔG := mul_apply_eq_zero_of_gap_lt (fun a b h ↦ hA0_tri (i := a) (j := b) (by omega)) hG'
-    (i := i) (j := j) (d := 0) (by omega)
-  have hΔUG := mul_apply_eq_zero_of_gap_lt hU
-    (fun a b h ↦ hG_uni.blockTriangular (i := a) (j := b) (by omega))
-    (i := i) (j := j) (e := 0) (by omega)
-  have hΔUΔG := mul_apply_eq_zero_of_gap_lt hU hG' (i := i) (j := j) (by omega)
+  have hdeg {M : Matrix ι ι K} (hM : ∀ a b, μ b - μ a ≠ (N + 1 : ℤ) → M a b = 0) :
+      RaisesDegree (fun a ↦ -μ a) (N + 1) M := by
+    rw [raisesDegree_iff]
+    exact fun a b hab ↦ le_of_not_gt fun h ↦ hab (hM a b (by omega))
+  have htri {M : Matrix ι ι K} (hM : M.BlockTriangular μ) :
+      RaisesDegree (fun a ↦ -μ a) 0 M := by
+    rw [raisesDegree_zero_iff_blockTriangular]
+    exact fun _ _ hab ↦ hM (neg_lt_neg_iff.mp (OrderDual.toDual_lt_toDual.mp hab))
+  have hG' := hdeg hΔG_supp
+  have hU' := hdeg hΔU_supp
+  have hMap : RaisesDegree (fun a ↦ -μ a) (N + 1) (ΔG.map (rescale q)) := by
+    rw [raisesDegree_iff] at hG' ⊢
+    exact fun a b hab ↦ hG' a b fun h ↦ hab (by simp [h])
+  have hΔGA := (hMap.mul (htri hA_tri)).apply_eq_zero (r := i) (s := j) (by omega)
+  have hA0ΔG := ((htri hA0_tri).mul hG').apply_eq_zero (r := i) (s := j) (by omega)
+  have hΔUG := (hU'.mul (htri hG_uni.blockTriangular)).apply_eq_zero (r := i) (s := j) (by omega)
+  have hΔUΔG := (hU'.mul hG').apply_eq_zero (r := i) (s := j) (by omega)
   have hexp := bg_step_expand q (scaleRowsBySlope μ C.val) A G U ΔG ΔU i j
   rw [h_eq, sub_self, hΔGA, hA0ΔG, hΔUG, hΔUΔG] at hexp
   exact sub_eq_zero.mp (by simpa using hexp)
-
-omit [Fintype ι] [DecidableEq ι] in
-private theorem ofGradeBlocks_zero_of_gap_lt {μ : ι → ℤ} (d : ℤ)
-    (X : (m : ℤ) → Matrix {i // μ i = m} {j // μ j = m + d} K) (i j : ι)
-    (h : μ j - μ i < d) : ofGradeBlocks μ μ d X i j = 0 :=
-  ofGradeBlocks_apply_of_ne μ μ d X (ne_of_lt h)
 
 private theorem bg_step_gap_eq [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
     {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C ∈ leviSubgroup μ 𝕜) {A G U : Matrix ι ι K}
@@ -514,22 +472,25 @@ private theorem bg_step_gap_eq [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : �
       (scaleRowsBySlope μ C.val + U) a b = scaleRowsBySlope μ C.val a b :=
     fun a b h ↦ by rw [Matrix.add_apply, hU_tri h.ge, add_zero]
   have hg (a b : ι) (h : μ b - μ a < n - m) : ΔG a b = 0 :=
-    ofGradeBlocks_zero_of_gap_lt _ _ a b (hgap ▸ h)
+    ofGradeBlocks_apply_of_ne μ μ _ _ (ne_of_lt (hgap ▸ h))
   have hu (a b : ι) (h : μ b - μ a < n - m) : ΔU a b = 0 :=
-    ofGradeBlocks_zero_of_gap_lt _ _ a b (hgap ▸ h)
+    ofGradeBlocks_apply_of_ne μ μ _ _ (ne_of_lt (hgap ▸ h))
   have hgmap (a b : ι) (h : μ b - μ a < n - m) : (ΔG.map (rescale q)) a b = 0 := by
     rw [Matrix.map_apply, hg a b h, map_zero]
-  have left := toSlopeBlock_mul_right m n hgmap hA_tri
+  have left := hA_tri.toBlock_mul_of_left_support m n hgmap
   have hmap : (ΔG.map (rescale q)).toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n) =
       (ΔG.toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n)).map (rescale q) :=
     Matrix.submatrix_map _ _ _ _
   rw [toSquareBlock_scaleRowsBySlope hC n hA_diag, hmap, ofGradeBlocks_toBlock] at left
-  have right := toSlopeBlock_mul_left m n hA₀ hg
+  have right := hA₀.toBlock_mul_of_right_support m n hg
   rw [toSquareBlock_scaleRowsBySlope hC m hA₀diag, ofGradeBlocks_toBlock] at right
-  have unit := toSlopeBlock_mul_right m n hu hG_uni.blockTriangular
-  rw [toSquareBlock_eq_one_of_blockUnitriangular hG_uni, Matrix.mul_one] at unit
-  have hΔUΔG := mul_apply_eq_zero_of_gap_lt hu hg (i := i) (j := j)
-    (by rw [hgap]; omega)
+  have unit := hG_uni.blockTriangular.toBlock_mul_of_left_support m n hu
+  rw [hG_uni.toSquareBlock_eq_one, Matrix.mul_one] at unit
+  have hdeg {M : Matrix ι ι K} (hM : ∀ a b, μ b - μ a < n - m → M a b = 0) :
+      RaisesDegree (fun a ↦ -μ a) (n - m) M := by
+    rw [raisesDegree_iff]
+    exact fun a b hab ↦ le_of_not_gt fun h ↦ hab (hM a b (by omega))
+  have hΔUΔG := ((hdeg hu).mul (hdeg hg)).apply_eq_zero (r := i) (s := j) (by rw [hgap]; omega)
   have hblock := congrArg (fun M ↦ M ⟨i, rfl⟩ ⟨j, by omega⟩) (hsol (μ i))
   rw [blockBirkhoffGuentherSplitting_apply] at hblock
   simp only [blockDiffOp_apply, Matrix.sub_apply, Matrix.toBlock_apply] at hblock
@@ -651,11 +612,11 @@ private theorem bg_diff_block_eq (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜}
   have hmap : ((G₁ - G₂).map (rescale q)).toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n) =
       ((G₁ - G₂).toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n)).map (rescale q) :=
     Matrix.submatrix_map _ _ _ _
-  have hl := toSlopeBlock_mul_right m n hgmap hA_tri
-  have hr := toSlopeBlock_mul_left m n hA₁_tri hg
-  have hu := toSlopeBlock_mul_right m n ha hG₂.blockTriangular
+  have hl := hA_tri.toBlock_mul_of_left_support m n hgmap
+  have hr := hA₁_tri.toBlock_mul_of_right_support m n hg
+  have hu := hG₂.blockTriangular.toBlock_mul_of_left_support m n ha
   rw [hadd, hl, hr, hu, toSquareBlock_scaleRowsBySlope hC n hA_diag, hmap,
-    toSquareBlock_scaleRowsBySlope hC m hA₁_diag, toSquareBlock_eq_one_of_blockUnitriangular hG₂,
+    toSquareBlock_scaleRowsBySlope hC m hA₁_diag, hG₂.toSquareBlock_eq_one,
     Matrix.mul_one] at hblock
   dsimp only [n] at hblock
   simpa only [blockDiffOp_apply, diffBlock, sub_eq_zero, sub_eq_iff_eq_add', add_zero] using hblock
@@ -780,8 +741,8 @@ private theorem target_triangular_and_diagonal_of_gauge (q : 𝕜ˣ) {μ : ι �
     rw [he, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hG.isUnit_det, Matrix.mul_one]
   refine ⟨hb ▸ (hGmap.blockTriangular.mul hA).mul hG.inv.blockTriangular, fun m ↦ ?_⟩
   rw [hb, (hGmap.blockTriangular.mul hA).toSquareBlock_mul hG.inv.blockTriangular,
-    hGmap.blockTriangular.toSquareBlock_mul hA, toSquareBlock_eq_one_of_blockUnitriangular hGmap,
-    toSquareBlock_eq_one_of_blockUnitriangular hG.inv, Matrix.one_mul, Matrix.mul_one]
+    hGmap.blockTriangular.toSquareBlock_mul hA, hGmap.toSquareBlock_eq_one,
+    hG.inv.toSquareBlock_eq_one, Matrix.one_mul, Matrix.mul_one]
 
 /-- From a block upper triangular source with the graded diagonal blocks of a Levi element,
 there is at most one block upper unitriangular gauge to a fixed target for any unit dilation. -/
