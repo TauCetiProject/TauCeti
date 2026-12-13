@@ -331,7 +331,7 @@ instance instZero [AddCommMonoid G] : Zero (AddContent G C) where
       empty' := rfl
       sUnion' := by simp }
 
-@[simp] theorem zero_apply [AddCommMonoid G] (s : Set α) :
+theorem zero_apply [AddCommMonoid G] (s : Set α) :
     (0 : AddContent G C) s = 0 := (rfl)
 
 instance instAdd [AddCommMonoid G] : Add (AddContent G C) where
@@ -343,10 +343,10 @@ instance instAdd [AddCommMonoid G] : Add (AddContent G C) where
           Finset.sum_add_distrib] }
 
 /-- Addition of contents is pointwise. -/
-@[simp] theorem add_apply [AddCommMonoid G] (m n : AddContent G C) (s : Set α) :
+theorem add_apply [AddCommMonoid G] (m n : AddContent G C) (s : Set α) :
     (m + n) s = m s + n s := by rfl
 
-instance instSMulNat [AddCommMonoid G] : SMul ℕ (AddContent G C) where
+instance instSMul {R : Type*} [AddCommMonoid G] [DistribSMul R G] : SMul R (AddContent G C) where
   smul n m :=
     { toFun := fun s => n • m s
       empty' := by simp
@@ -356,8 +356,9 @@ instance instSMulNat [AddCommMonoid G] : SMul ℕ (AddContent G C) where
 instance instAddCommMonoid [AddCommMonoid G] : AddCommMonoid (AddContent G C) :=
   DFunLike.coe_injective.addCommMonoid DFunLike.coe rfl (fun _ _ => rfl) (fun _ _ => rfl)
 
-@[simp] theorem nsmul_apply [AddCommMonoid G] (n : ℕ) (m : AddContent G C) (s : Set α) :
-    (n • m) s = n • m s := (rfl)
+/-- Scalar multiplication of contents is pointwise. -/
+theorem smul_apply {R : Type*} [AddCommMonoid G] [DistribSMul R G]
+    (r : R) (m : AddContent G C) (s : Set α) : (r • m) s = r • m s := (rfl)
 
 instance instNeg [AddCommGroup G] : Neg (AddContent G C) where
   neg m :=
@@ -367,30 +368,46 @@ instance instNeg [AddCommGroup G] : Neg (AddContent G C) where
         rw [addContent_sUnion (m := m) hI hd hu, Finset.sum_neg_distrib] }
 
 /-- Negation of contents is pointwise. -/
-@[simp] theorem neg_apply [AddCommGroup G] (m : AddContent G C) (s : Set α) :
+theorem neg_apply [AddCommGroup G] (m : AddContent G C) (s : Set α) :
     (-m) s = -m s := by rfl
 
 instance instSub [AddCommGroup G] : Sub (AddContent G C) where
   sub m n := m + -n
 
-@[simp] theorem sub_apply [AddCommGroup G] (m n : AddContent G C) (s : Set α) :
+theorem sub_apply [AddCommGroup G] (m n : AddContent G C) (s : Set α) :
     (m - n) s = m s - n s := by
   rw [sub_eq_add_neg]
   rfl
-
-instance instSMulInt [AddCommGroup G] : SMul ℤ (AddContent G C) where
-  smul n m :=
-    { toFun := fun s => n • m s
-      empty' := by simp
-      sUnion' := fun I hI hd hu => by
-        rw [addContent_sUnion (m := m) hI hd hu, Finset.smul_sum] }
 
 instance instAddCommGroup [AddCommGroup G] : AddCommGroup (AddContent G C) :=
   DFunLike.coe_injective.addCommGroup DFunLike.coe rfl (fun _ _ => rfl) (fun _ => rfl)
     (fun m n => funext (sub_apply m n)) (fun _ _ => rfl) (fun _ _ => rfl)
 
-@[simp] theorem zsmul_apply [AddCommGroup G] (n : ℤ) (m : AddContent G C) (s : Set α) :
-    (n • m) s = n • m s := (rfl)
+/-- The zero content coerces to the zero function. -/
+@[simp, norm_cast] theorem coe_zero [AddCommMonoid G] :
+    ⇑(0 : AddContent G C) = (0 : Set α → G) := (rfl)
+
+/-- Addition of contents coerces to addition of functions. -/
+@[simp, norm_cast] theorem coe_add [AddCommMonoid G] (m n : AddContent G C) :
+    ⇑(m + n) = ⇑m + ⇑n := (rfl)
+
+/-- Negation of contents coerces to negation of functions. -/
+@[simp, norm_cast] theorem coe_neg [AddCommGroup G] (m : AddContent G C) :
+    ⇑(-m) = -⇑m := (rfl)
+
+/-- Subtraction of contents coerces to subtraction of functions. -/
+@[simp, norm_cast] theorem coe_sub [AddCommGroup G] (m n : AddContent G C) :
+    ⇑(m - n) = ⇑m - ⇑n := funext (sub_apply m n)
+
+/-- Scalar multiplication of contents coerces to scalar multiplication of functions. -/
+@[simp, norm_cast] theorem coe_smul {R : Type*} [AddCommMonoid G] [DistribSMul R G]
+    (r : R) (m : AddContent G C) : ⇑(r • m) = r • ⇑m := (rfl)
+
+instance instModule {R : Type*} [Semiring R] [AddCommMonoid G] [Module R G] :
+    Module R (AddContent G C) :=
+  DFunLike.coe_injective.module R
+    ({ toFun := DFunLike.coe, map_zero' := coe_zero, map_add' := coe_add } :
+      AddContent G C →+ (Set α → G)) coe_smul
 
 end Operations
 

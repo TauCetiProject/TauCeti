@@ -100,7 +100,7 @@ theorem apply_le_of_abs_apply_le (hB : ∀ S, |lam S| ≤ B) (S : Set α) :
     lam S ≤ B :=
   (le_abs_self _).trans (hB S)
 
-/-- A uniform absolute bound gives a bounded range for the positive variation. -/
+/-- A uniform absolute bound bounds the range of the content from above. -/
 theorem bddAbove_range_of_abs_apply_le (hB : ∀ S, |lam S| ≤ B) :
     BddAbove (range lam) :=
   ⟨B, by rintro _ ⟨S, rfl⟩; exact apply_le_of_abs_apply_le lam hB S⟩
@@ -153,7 +153,7 @@ noncomputable def totalVariation (hB : BddAbove (range fun S => |lam S|)) :
     negativeVariation lam (bddAbove_range_neg_of_abs_bddAbove_range lam hB)
 
 /-- Evaluate the total variation as the sum of the two suprema over subsets. -/
-@[simp] theorem totalVariation_apply (hB : BddAbove (range fun S => |lam S|)) (A : Set α) :
+theorem totalVariation_apply (hB : BddAbove (range fun S => |lam S|)) (A : Set α) :
     totalVariation lam hB A = sSup (lam '' {S | S ⊆ A}) + sSup ((-lam) '' {S | S ⊆ A}) := by
   rw [totalVariation, add_apply, positiveVariation_apply, negativeVariation_apply]
 

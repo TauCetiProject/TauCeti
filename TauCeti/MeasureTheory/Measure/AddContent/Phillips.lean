@@ -187,22 +187,18 @@ theorem rosenthal_lemma (N₀ : ℕ → ℕ) (hN₀ : StrictMono N₀) {ε : ℝ
   have hE : ∀ i, E (i + 1) = ⟨e' i (E i), he' i (E i)⟩ := fun i => rfl
   have hsub : ∀ i, range (E (i + 1)).val ⊆ range (E i).val := fun i => by
     rw [hE]; exact hrange i (E i)
-  have hsub' : ∀ i j, i ≤ j → range (E j).val ⊆ range (E i).val := by
-    intro i j hij
-    induction hij with
-    | refl => exact le_rfl
-    | step _ ih => exact (hsub _).trans ih
+  have hsub' : Antitone fun i => range (E i).val := antitone_nat_of_succ_le hsub
   have hnE : ∀ i, n i ∈ range (E i).val := fun i => hc i (E i)
   -- later points lie in the set chosen at step `i`
   have hlater : ∀ i j, i < j → n j ∈ range (E (i + 1)).val := fun i j hij =>
-    hsub' (i + 1) j hij (hnE j)
+    hsub' hij (hnE j)
   have hmono : StrictMono n := by
     intro i j hij
     obtain ⟨k, hk⟩ := hlater i j hij
     rw [hE] at hk
     rw [← hk]; exact hgt i (E i) k
   refine ⟨n, hmono, fun x ⟨i, hi⟩ => by
-    rw [← hi]; exact hsub' 0 i (Nat.zero_le _) (hnE i), fun i => ?_⟩
+    rw [← hi]; exact hsub' (Nat.zero_le _) (hnE i), fun i => ?_⟩
   -- earlier points: each is small
   have hearly : ∀ j < i, μ (n i) {n j} < ε / 2 ^ (j + 2) := by
     intro j hj
