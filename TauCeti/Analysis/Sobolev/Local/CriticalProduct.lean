@@ -305,21 +305,31 @@ theorem exists_w1p_not_exists_w1p_value_ae_eq_mul (hd : 2 ≤ finrank ℝ E)
   have hinv := inv_finrank_le_half hd
   set α : ℝ := (1 - (finrank ℝ E : ℝ)⁻¹) / 2 with hαdef
   have hα0 : 0 < α := by rw [hαdef]; linarith
+  -- On `ball 0 (3/4)`, `u_α` is the value of an element `v` of `W^{1,d}`.
   have hu := memW1pLoc_neg_log_norm_rpow (μ := μ) hd (α := α) (by rw [hαdef]; linarith) le_rfl
-  -- Cut `u_α` off by a bump `χ`, `1` on `closedBall 0 (1/4)` and vanishing off `ball 0 (1/2)`.
+  obtain ⟨D, hD, -⟩ := hu.exists_hasWeakFDerivOn
+  obtain ⟨v, hv, -⟩ := hu.exists_w1p hD (W := ⟨ball (0 : E) (3 / 4), isOpen_ball⟩)
+    isCompact_closure_ball
+    (closure_ball_subset_closedBall.trans (closedBall_subset_ball (by norm_num)))
+  -- Cut it off by a bump `χ`, equal to `1` on `closedBall 0 (1/4)`, vanishing off `ball 0 (1/2)`.
   let χ : ContDiffBump (0 : E) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
-  obtain ⟨u, hu'⟩ := hu.exists_w1p_value_ae_eq_mul (ENNReal.natCast_ne_top _) χ.contDiff
-    χ.hasCompactSupport (by rw [χ.tsupport_eq]; exact closedBall_subset_ball (by norm_num))
+  have hts : tsupport χ ⊆ ball (0 : E) (3 / 4) := by
+    rw [χ.tsupport_eq]
+    exact closedBall_subset_ball (by norm_num)
+  obtain ⟨u, hu', -⟩ := W1p.exists_top_value_gradient_ae_eq_mul_sub_const
+    (ENNReal.natCast_ne_top _) v χ.contDiff χ.hasCompactSupport hts 0
   refine ⟨u, fun ⟨w, hw⟩ ↦ ?_⟩
   -- Near the origin, the square of `u` is `u_(2α)`, so `u_(2α)` would be in `W^{1,d}_loc` there.
   have hsq : W1p.value w =ᵐ[μ.restrict (ball (0 : E) (1 / 4))]
       fun x ↦ (-Real.log ‖x‖) ^ (α + α) := by
     filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae hw,
-      ae_restrict_of_ae hu'] with x hx hwx hux
+      ae_restrict_of_ae hu', ae_restrict_of_ae ((ae_restrict_iff' measurableSet_ball).1 hv)]
+      with x hx hwx hux hvx
     have hx1 : x ∈ closedBall (0 : E) (1 / 4) := ball_subset_closedBall hx
     have hL : 0 ≤ -Real.log ‖x‖ := neg_nonneg.2 (Real.log_nonpos (norm_nonneg x)
       ((mem_closedBall_zero_iff.1 hx1).trans (by norm_num)))
-    rw [hwx, hux, χ.one_of_mem_closedBall hx1, Real.rpow_add' hL (by linarith)]
+    rw [hwx, hux, hvx (closedBall_subset_ball (by norm_num) hx1), χ.one_of_mem_closedBall hx1,
+      Real.rpow_add' hL (by linarith)]
     ring
   refine not_memW1pLoc_neg_log_norm_rpow (μ := μ) (Ω := ⟨ball (0 : E) (1 / 4), isOpen_ball⟩)
     (α := α + α) (mem_ball_self (by norm_num)) (by linarith : 0 < α + α).ne'
