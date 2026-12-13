@@ -253,7 +253,7 @@ theorem exists_conjugate_section (h : L.IsNormalizedPointed t a₁) (σ : ℂ �
     obtain ⟨g, hg, hs, hv⟩ := ih
     refine ⟨σ c • g, Submodule.smul_mem _ _ hg, ?_, by simp [hv, mul_left_comm]⟩
     rw [taylorSeries_const_smul _ (hdiff' hg), taylorSeries_const_smul _ (hdiff hf), map_mul,
-      PowerSeries.map_C, hs, mul_left_comm, RingEquiv.coe_toRingHom]
+      PowerSeries.map_C, hs, mul_left_comm, RingHom.coe_coe]
 
 end PeriodPair.IsNormalizedPointed
 
@@ -315,7 +315,7 @@ theorem exists_conjugate_isogeny_sections (hC : L.IsCMLattice d t a₁) (hD : M.
     rw [taylorSeries_mul (hA_d.analyticAt 0) (((hM 1 0 0).analyticAt 0).pow 2),
       taylorSeries_mul ((hM 0 1 0).analyticAt 0) ((hB_d.analyticAt 0).pow 2),
       taylorSeries_pow ((hM 1 0 0).analyticAt 0), taylorSeries_pow (hB_d.analyticAt 0)]
-    simp only [hA_ser, hB_ser, hcomp, ← RingEquiv.coe_toRingHom σ]
+    simp only [hA_ser, hB_ser, hcomp, ← RingHom.coe_coe σ]
     simp only [hD.isNormalizedPointed.taylorSeries_monomialSection_eq_pow_mul_map σ hD', map_mul,
       map_pow, PowerSeries.rescale_map]
     ring

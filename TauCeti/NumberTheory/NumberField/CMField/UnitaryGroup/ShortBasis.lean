@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SuccessiveMinima
 
 /-!

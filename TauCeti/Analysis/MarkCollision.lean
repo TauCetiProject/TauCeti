@@ -66,9 +66,25 @@ level, `(ε n)⁻¹ • (z k n - c n)`.
   (`TendstoLocallyUniformlyOn.exists_strictMono_tendstoLocallyUniformly_comp_add_mul_smul`). The
   ghost is a rescaling of the original maps at a mark by the product of the two scales.
 
-The marks that leave a level through infinity but still converge to the bubbling point below lie
-in the neck between the two levels; placing them, on ghost components in the neck, needs the
-estimates on the necks and is not treated here.
+**Marks in a neck.** The marks that leave a level through infinity but still converge to the
+bubbling point below lie in the neck between the two levels, the annuli `K εₙ ≤ ‖w - sₙ‖ ≤ r`
+around the centres `sₙ` of the level, of scales `εₙ`. Where the neck estimates hold, that is, for
+every `η > 0` some such neck is eventually mapped into the `η`-neighbourhood of the node `p`, the
+neck is placed as follows.
+
+* The maps converge to `p` uniformly on annuli `aₙ ≤ ‖w - sₙ‖ ≤ bₙ` with `aₙ / εₙ → ∞` and
+  `bₙ → 0` (`TauCeti.eventually_forall_dist_lt_of_neck`). So a mark in the neck has images
+  converging to `p` (`TauCeti.tendsto_comp_of_neck`).
+* Read at any intermediate scale `τₙ`, with `τₙ / εₙ → ∞` and `τₙ → 0`, the maps converge to the
+  constant map at `p`, locally uniformly off `0`
+  (`TauCeti.tendstoLocallyUniformlyOn_comp_add_smul_of_neck`): a constant ghost component with
+  nodes at `0`, towards the level, and at infinity, towards the level below.
+* Finitely many marks in the neck, rescaled at the centres by their spread, converge along a
+  subsequence to points of the closed unit ball, at least one on the unit sphere, and the spread is
+  then such an intermediate scale
+  (`TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_comp_add_smul_of_neck`). So the marks sit
+  on a stable ghost component in the neck. Marks whose limit is `0` lie deeper in the neck, where
+  the construction repeats.
 
 ## Main results
 
@@ -84,6 +100,9 @@ estimates on the necks and is not treated here.
   the bubble tree converge, along a subsequence, in the one-point compactification of its domain.
 * `TendstoLocallyUniformlyOn.exists_strictMono_tendstoLocallyUniformly_comp_add_mul_smul`: the
   ghost component at marks colliding on a level of the bubble tree.
+* `TauCeti.tendsto_comp_of_neck`: a mark in a neck has images converging to the node.
+* `TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_comp_add_smul_of_neck`: the ghost component
+  carrying the marks in a neck.
 
 ## References
 
@@ -308,3 +327,148 @@ theorem exists_strictMono_tendstoLocallyUniformly_comp_add_mul_smul [ProperSpace
     rw [smul_add, ← add_assoc, hy, smul_smul]
 
 end TendstoLocallyUniformlyOn
+
+namespace TauCeti
+
+/-! ### Marks in a neck between two levels -/
+
+section Neck
+
+variable {X : Type*} [PseudoMetricSpace X] {v : ι → E → X} {s : ι → E} {ε : ι → ℝ} {p : X}
+
+/-- **A neck maps close to its node, on every annulus well inside it.** Suppose that the maps `v n`
+send the necks `K εₙ ≤ ‖w - sₙ‖ ≤ r` around centres `sₙ` close to a point `p`: for every `η > 0`
+there are `K` and `r > 0` with `dist (v n w) p < η` on that neck, eventually. Let annuli
+`aₙ ≤ ‖w - sₙ‖ ≤ bₙ` have inner radii much larger than the scales, `aₙ / εₙ → ∞`, and outer radii
+`bₙ → 0`. Then `v n` converges to `p` uniformly on these annuli. -/
+theorem eventually_forall_dist_lt_of_neck
+    (hneck : ∀ η > 0, ∃ K r, 0 < r ∧ ∀ᶠ n in l, ∀ w, K * ε n ≤ ‖w - s n‖ → ‖w - s n‖ ≤ r →
+      dist (v n w) p < η)
+    (hε : ∀ᶠ n in l, 0 < ε n) {a b : ι → ℝ} (ha : Tendsto (fun n ↦ a n / ε n) l atTop)
+    (hb : Tendsto b l (𝓝 0)) {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ n in l, ∀ w, a n ≤ ‖w - s n‖ → ‖w - s n‖ ≤ b n → dist (v n w) p < η := by
+  obtain ⟨K, r, hr, h⟩ := hneck η hη
+  filter_upwards [h, hε, ha.eventually_ge_atTop K, hb.eventually (gt_mem_nhds hr)]
+    with n hn hεn hKa hbr w haw hwb
+  exact hn w (((le_div_iff₀ hεn).1 hKa).trans haw) (hwb.trans hbr.le)
+
+variable [NormedSpace ℝ E]
+
+/-- **A mark in a neck converges to its node.** Under the neck hypothesis of
+`TauCeti.eventually_forall_dist_lt_of_neck`, let marks `zₙ` leave the level of scale `εₙ` around
+`sₙ` through its point at infinity, `εₙ⁻¹ • (zₙ - sₙ) → ∞`, while `zₙ - sₙ → 0`, so that they
+stay in the neck. Then their images `v n zₙ` converge to `p`. -/
+theorem tendsto_comp_of_neck
+    (hneck : ∀ η > 0, ∃ K r, 0 < r ∧ ∀ᶠ n in l, ∀ w, K * ε n ≤ ‖w - s n‖ → ‖w - s n‖ ≤ r →
+      dist (v n w) p < η)
+    (hε : ∀ᶠ n in l, 0 < ε n) {z : ι → E}
+    (hz : Tendsto (fun n ↦ (ε n)⁻¹ • (z n - s n)) l (cobounded E))
+    (hz₀ : Tendsto (fun n ↦ z n - s n) l (𝓝 0)) :
+    Tendsto (fun n ↦ v n (z n)) l (𝓝 p) := by
+  have ha : Tendsto (fun n ↦ ‖z n - s n‖ / ε n) l atTop := by
+    refine (tendsto_norm_cobounded_atTop.comp hz).congr' ?_
+    filter_upwards [hε] with n hn
+    simp [norm_smul, abs_of_pos hn, div_eq_inv_mul]
+  refine Metric.tendsto_nhds.2 fun η hη ↦ ?_
+  filter_upwards [eventually_forall_dist_lt_of_neck hneck hε ha (by simpa using hz₀.norm) hη]
+    with n hn using hn (z n) le_rfl le_rfl
+
+/-- **The ghost component in a neck.** Under the neck hypothesis of
+`TauCeti.eventually_forall_dist_lt_of_neck`, let `τₙ` be intermediate scales, much larger than
+`εₙ`, `τₙ / εₙ → ∞`, and tending to `0`. Then the maps rescaled at the centres by these scales,
+`w ↦ v n (sₙ + τₙ • w)`, converge to the constant map at `p`, locally uniformly off `0`. So the
+neck, read at any intermediate scale, is a constant component with its nodes at `0`, towards the
+level of scale `εₙ`, and at infinity, towards the level below. -/
+theorem tendstoLocallyUniformlyOn_comp_add_smul_of_neck
+    (hneck : ∀ η > 0, ∃ K r, 0 < r ∧ ∀ᶠ n in l, ∀ w, K * ε n ≤ ‖w - s n‖ → ‖w - s n‖ ≤ r →
+      dist (v n w) p < η)
+    (hε : ∀ᶠ n in l, 0 < ε n) {τ : ι → ℝ} (hτε : Tendsto (fun n ↦ τ n / ε n) l atTop)
+    (hτ : Tendsto τ l (𝓝 0)) :
+    TendstoLocallyUniformlyOn (fun n w ↦ v n (s n + τ n • w)) (fun _ ↦ p) l {0}ᶜ := by
+  refine Metric.tendstoLocallyUniformlyOn_iff.2 fun η hη w₀ hw₀ ↦ ?_
+  have hw₀' : 0 < ‖w₀‖ := norm_pos_iff.2 hw₀
+  -- Near `w₀`, the rescaled points lie on the annuli `‖w₀‖ τₙ / 2 ≤ ‖w - sₙ‖ ≤ 2 ‖w₀‖ τₙ`.
+  have hopen : IsOpen {w : E | ‖w₀‖ / 2 < ‖w‖ ∧ ‖w‖ < 2 * ‖w₀‖} :=
+    (isOpen_lt continuous_const continuous_norm).inter (isOpen_lt continuous_norm continuous_const)
+  refine ⟨_, mem_nhdsWithin_of_mem_nhds (hopen.mem_nhds ⟨by linarith, by linarith⟩), ?_⟩
+  have hτpos : ∀ᶠ n in l, 0 < τ n := by
+    filter_upwards [hε, hτε.eventually_gt_atTop 0] with n hn hτn
+    exact (div_pos_iff_of_pos_right hn).1 hτn
+  have ha : Tendsto (fun n ↦ ‖w₀‖ / 2 * τ n / ε n) l atTop := by
+    simpa only [mul_div_assoc] using hτε.const_mul_atTop (by positivity : 0 < ‖w₀‖ / 2)
+  have hb : Tendsto (fun n ↦ 2 * ‖w₀‖ * τ n) l (𝓝 0) := by
+    simpa using hτ.const_mul (2 * ‖w₀‖)
+  filter_upwards [eventually_forall_dist_lt_of_neck hneck hε ha hb hη, hτpos] with n hn hτn w hw
+  have hnorm : ‖s n + τ n • w - s n‖ = τ n * ‖w‖ := by
+    rw [add_sub_cancel_left, norm_smul_of_nonneg hτn.le]
+  rw [dist_comm]
+  refine hn _ ?_ ?_ <;> rw [hnorm] <;> nlinarith [hw.1, hw.2]
+
+/-- **The marks in a neck lie on a ghost component.** Under the neck hypothesis of
+`TauCeti.eventually_forall_dist_lt_of_neck`, along a sequence, let finitely many marks `z k n` of a
+proper (for instance finite dimensional) domain lie in the neck: `εₙ⁻¹ • (z k n - sₙ) → ∞` and
+`z k n - sₙ → 0` for every `k`. Then there are a subsequence and scales `τₙ > 0` along it, tending
+to `0` with `τₙ / εₙ → ∞`, such that
+
+* the marks rescaled at the centres by these scales, `τₙ⁻¹ • (z k n - sₙ)`, converge to points
+  `ζ k` of the closed unit ball, with `‖ζ k‖ = 1` for some `k`;
+* the maps rescaled in the same way, `w ↦ v n (sₙ + τₙ • w)`, converge to the constant map at `p`,
+  locally uniformly off `0` (`TauCeti.tendstoLocallyUniformlyOn_comp_add_smul_of_neck`).
+
+So the marks sit on a constant ghost component in the neck, with nodes at `0` and at infinity and
+at least one mark away from both. A mark with `ζ k ≠ 0` lies on it at `ζ k`, with images
+converging to `p`; marks with `ζ k = 0` lie deeper in the neck, where the construction repeats;
+marks colliding at a point `ζ k ≠ 0` are separated by a ghost component there
+(`TendstoLocallyUniformlyOn.exists_strictMono_tendstoLocallyUniformly_comp_add_mul_smul`). -/
+theorem exists_strictMono_tendstoLocallyUniformlyOn_comp_add_smul_of_neck [ProperSpace E]
+    {v : ℕ → E → X} {s : ℕ → E} {ε : ℕ → ℝ}
+    (hneck : ∀ η > 0, ∃ K r, 0 < r ∧ ∀ᶠ n in atTop, ∀ w, K * ε n ≤ ‖w - s n‖ → ‖w - s n‖ ≤ r →
+      dist (v n w) p < η)
+    (hε : ∀ᶠ n in atTop, 0 < ε n) {κ : Type*} [Finite κ] [Nonempty κ] {z : κ → ℕ → E}
+    (hz : ∀ k, Tendsto (fun n ↦ (ε n)⁻¹ • (z k n - s n)) atTop (cobounded E))
+    (hz₀ : ∀ k, Tendsto (fun n ↦ z k n - s n) atTop (𝓝 0)) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ τ : ℕ → ℝ, (∀ n, 0 < τ n) ∧ Tendsto τ atTop (𝓝 0) ∧
+      Tendsto (fun n ↦ τ n / ε (φ n)) atTop atTop ∧
+      ∃ ζ : κ → E, (∀ k, ‖ζ k‖ ≤ 1) ∧ (∃ k, ‖ζ k‖ = 1) ∧
+        (∀ k, Tendsto (fun n ↦ (τ n)⁻¹ • (z k (φ n) - s (φ n))) atTop (𝓝 (ζ k))) ∧
+        TendstoLocallyUniformlyOn (fun n w ↦ v (φ n) (s (φ n) + τ n • w)) (fun _ ↦ p) atTop
+          {0}ᶜ := by
+  obtain ⟨k₁⟩ := ‹Nonempty κ›
+  -- From some index `N` on, the mark `z k₁ n` differs from the centre `sₙ`.
+  obtain ⟨N, hN⟩ := eventually_atTop.1 ((hz k₁).eventually (eventually_ne_cobounded 0))
+  have hne (n : ℕ) : z k₁ (n + N) - s (n + N) ≠ 0 := fun h ↦
+    hN (n + N) (Nat.le_add_left N n) (by rw [h, smul_zero])
+  -- Rescale the marks at the centres by their spread, with the centre itself as the mark `none`.
+  obtain ⟨τ, hτ, hτ0, φ, hφ, ζ, hζ₀, hζ, ⟨o, ho⟩, hlim⟩ :=
+    exists_strictMono_tendsto_smul_sub (z₀ := (0 : E)) (k₀ := none) (k₁ := some k₁)
+      (z := fun o n ↦ Option.elim o 0 fun k ↦ z k (n + N) - s (n + N))
+      (fun o ↦ o.casesOn tendsto_const_nhds fun k ↦ (hz₀ k).comp (tendsto_add_atTop_nat N))
+      hne
+  have hlim' (k : κ) :
+      Tendsto (fun n ↦ (τ (φ n))⁻¹ • (z k (φ n + N) - s (φ n + N))) atTop (𝓝 (ζ (some k))) := by
+    simpa using hlim (some k)
+  have hψ : StrictMono fun n ↦ φ n + N := fun _ _ h ↦ Nat.add_lt_add_right (hφ h) N
+  -- The mark attaining the unit sphere is not the centre, and its distance to the centre is much
+  -- larger than `εₙ`, so the spread is too.
+  obtain ⟨k₂, rfl⟩ : ∃ k, o = some k := by
+    cases o with
+    | none => rw [hζ₀, norm_zero] at ho; exact absurd ho zero_ne_one
+    | some k => exact ⟨k, rfl⟩
+  have hεψ : ∀ᶠ n in atTop, 0 < ε (φ n + N) := hψ.tendsto_atTop.eventually hε
+  have hτε : Tendsto (fun n ↦ τ (φ n) / ε (φ n + N)) atTop atTop := by
+    refine (tendsto_atTop_iff_of_tendsto_div_nhds_one ?_).1
+      (tendsto_norm_cobounded_atTop.comp ((hz k₂).comp hψ.tendsto_atTop))
+    refine ((hlim' k₂).norm.congr' ?_).trans (by rw [ho])
+    filter_upwards [hεψ] with n hn
+    simp only [comp_apply, norm_smul, norm_inv, Real.norm_of_nonneg (hτ _).le,
+      Real.norm_of_nonneg hn.le]
+    field_simp [(hτ (φ n)).ne']
+  refine ⟨_, hψ, fun n ↦ τ (φ n), fun n ↦ hτ _, hτ0.comp hφ.tendsto_atTop, hτε,
+    fun k ↦ ζ (some k), fun k ↦ hζ _, ⟨k₂, ho⟩, hlim', ?_⟩
+  exact tendstoLocallyUniformlyOn_comp_add_smul_of_neck
+    (fun η hη ↦ (hneck η hη).imp fun K ⟨r, hr, h⟩ ↦ ⟨r, hr, hψ.tendsto_atTop.eventually h⟩)
+    hεψ hτε (hτ0.comp hφ.tendsto_atTop)
+
+end Neck
+
+end TauCeti

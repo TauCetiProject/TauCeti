@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
+import TauCeti.Algebra.Ring.SpectralIdempotent
+import TauCeti.RingTheory.Artinian.Module
 import TauCeti.LinearAlgebra.Matrix.Charpoly.LinearMap
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Ideal.Quotient.Defs
@@ -92,24 +94,14 @@ theorem IsArtinianRing.isLocalRing_of_forall_isIdempotentElem [IsArtinianRing S]
   refine IsLocalRing.of_isUnit_or_isUnit_one_sub_self fun s ↦ ?_
   -- The descending chain `s ^ n • S` stabilizes, so `s ^ (m + 1) * y = s ^ m` for some `m ≥ 1`;
   -- then `s ^ m * y ^ m` is an idempotent, which is `0` (so `s` is nilpotent) or `1`.
-  obtain ⟨n, y, hy⟩ := IsArtinian.exists_pow_succ_smul_dvd s (1 : S)
-  simp only [smul_eq_mul, mul_one, Nat.succ_eq_add_one] at hy
+  obtain ⟨n, y, hm⟩ := IsArtinianRing.exists_pow_add_two_mul_eq_pow_succ s
   set m := n + 1
-  have hm : s ^ (m + 1) * y = s ^ m :=
-    calc s ^ (m + 1) * y = s * (s ^ (n + 1) * y) := by simp only [m]; ring
-      _ = s ^ m := by rw [hy, pow_succ']
-  have hpow : ∀ k, s ^ (m + k) * y ^ k = s ^ m := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      calc s ^ (m + (k + 1)) * y ^ (k + 1) = s ^ (m + 1) * y * (s ^ k * y ^ k) := by ring
-        _ = s ^ (m + k) * y ^ k := by rw [hm]; ring
-        _ = s ^ m := ih
+  have hpow (k : ℕ) : s ^ (m + k) * y ^ k = s ^ m := by
+    simpa only [mul_pow, ← mul_assoc, ← pow_add] using
+      TauCeti.pow_mul_mul_pow_of_pow_succ_mul_eq hm k
   have hidem : IsIdempotentElem (s ^ m * y ^ m) := by
-    rw [IsIdempotentElem]
-    calc s ^ m * y ^ m * (s ^ m * y ^ m) = s ^ (m + m) * y ^ m * y ^ m := by ring
-      _ = s ^ m * y ^ m := by rw [hpow]
+    simpa only [mul_pow] using
+      (Commute.all s y).isIdempotentElem_mul_pow_of_pow_succ_mul_eq hm
   rcases h _ hidem with h0 | h1
   · right
     refine IsNilpotent.isUnit_one_sub ⟨m, ?_⟩
