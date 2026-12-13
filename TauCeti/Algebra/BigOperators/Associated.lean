@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Associated
+import TauCeti.Algebra.Prime.Basic
 import TauCeti.Algebra.Regular.Basic
 
 /-!
@@ -75,19 +76,6 @@ theorem Prime.dvd_of_dvd_finsetProd_mul {ι M : Type*} [CommMonoidWithZero M]
     {p : M} (hp : Prime p) {s : Finset ι} {f : ι → M} (hndvd : ∀ j ∈ s, ¬ p ∣ f j)
     {y : M} (h : p ∣ (∏ j ∈ s, f j) * y) : p ∣ y :=
   (hp.dvd_or_dvd h).resolve_left (hp.not_dvd_finsetProd hndvd)
-
-/-- A left-regular prime `p` not dividing `a` cancels `a` from `p ^ n ∣ a * b`. This is
-`Prime.pow_dvd_of_dvd_mul_left` with left-regularity of `p` in place of global cancellation. -/
-theorem Prime.pow_dvd_of_dvd_mul_left_of_isLeftRegular {M : Type*} [CommMonoidWithZero M]
-    {p a b : M} (hp : Prime p) (hreg : IsLeftRegular p) (n : ℕ) (h : ¬ p ∣ a)
-    (h' : p ^ n ∣ a * b) : p ^ n ∣ b := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    obtain ⟨c, rfl⟩ := ih (dvd_trans (pow_dvd_pow p n.le_succ) h')
-    rw [pow_succ]
-    refine mul_dvd_mul_left _ ((hp.dvd_or_dvd ?_).resolve_left h)
-    rwa [← (hreg.pow n).dvd_cancel_left, ← pow_succ, mul_left_comm]
 
 namespace Finset
 
