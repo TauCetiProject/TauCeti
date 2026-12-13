@@ -1,0 +1,251 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.RCLike.Basic
+import Mathlib.Analysis.Calculus.Deriv.Pi
+import TauCeti.Analysis.Analytic.Hadamard
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Smul
+import TauCeti.Analysis.Calculus.Hadamard.Basic
+
+/-!
+# Type-A Dunkl operators on functions
+
+For smooth `f` the reflection term `(f(x) - f(sᵢⱼ x)) / (xᵢ - xⱼ)` has a removable singularity:
+on the reflecting hyperplane its value is the difference of two partial derivatives.
+`TauCeti.swapDividedDiff` includes this value, so that `TauCeti.dunklFun` can be
+iterated without deleting the hyperplanes from the domain.
+
+* `ContDiffOn.dunklFun` gives the real `Cᵐ⁺¹ → Cᵐ` mapping property, including `m = ∞`.
+* `AnalyticOnNhd.dunklFun` gives the analytic mapping property, in particular on complex
+  domains. Neither result requires the segment between a point and its reflection to stay
+  inside the domain.
+* `TauCeti.dunklFun_mul_of_invariant` gives the product rule with a symmetric factor.
+
+For the operator and its normalization see M. Rösler, *Dunkl operators: theory and
+applications*, §2. We use `ContDiff.contDiff_hadamardFactor_uncurry_of_succ` locally
+in the smooth case and `AnalyticAt.exists_eventuallyEq_smul` in the analytic case.
+-/
+
+public section
+
+noncomputable section
+
+open Filter Set Topology
+
+namespace TauCeti
+
+variable {ι 𝕜 : Type*} [DecidableEq ι] [NontriviallyNormedField 𝕜]
+  {i j : ι} {f g : (ι → 𝕜) → 𝕜} {x : ι → 𝕜}
+
+open Classical in
+/-- The divided difference for the transposition `(i j)`, with the directional derivative
+along `eᵢ - eⱼ` on the reflecting hyperplane. -/
+def swapDividedDiff (i j : ι) (f : (ι → 𝕜) → 𝕜) (x : ι → 𝕜) : 𝕜 :=
+  if x i = x j then fderiv 𝕜 f x (Pi.single i 1 - Pi.single j 1)
+  else (f x - f (x ∘ Equiv.swap i j)) / (x i - x j)
+
+/-- On the reflecting hyperplane the quotient is the difference of partial derivatives. -/
+@[simp]
+theorem swapDividedDiff_of_eq (h : x i = x j) :
+    swapDividedDiff i j f x = fderiv 𝕜 f x (Pi.single i 1 - Pi.single j 1) := by
+  simp [swapDividedDiff, h]
+
+/-- Away from the reflecting hyperplane this is the ordinary quotient. -/
+theorem swapDividedDiff_of_ne (h : x i ≠ x j) :
+    swapDividedDiff i j f x = (f x - f (x ∘ Equiv.swap i j)) / (x i - x j) := by
+  simp [swapDividedDiff, h]
+
+/-- The identity transposition contributes zero. -/
+@[simp]
+theorem swapDividedDiff_self (i : ι) (f : (ι → 𝕜) → 𝕜) : swapDividedDiff i i f = 0 := by
+  ext x
+  simp [swapDividedDiff]
+
+/-- Multiplication by the coordinate difference recovers the reflection numerator everywhere. -/
+theorem sub_mul_swapDividedDiff (i j : ι) (f : (ι → 𝕜) → 𝕜) (x : ι → 𝕜) :
+    (x i - x j) * swapDividedDiff i j f x = f x - f (x ∘ Equiv.swap i j) := by
+  by_cases h : x i = x j
+  · have hs : x ∘ Equiv.swap i j = x := funext (Equiv.apply_swap_eq_self h)
+    simp [hs, h]
+  · rw [swapDividedDiff_of_ne h, mul_div_cancel₀ _ (sub_ne_zero.mpr h)]
+
+/-- Any continuous local factor of the reflection numerator agrees with the extended
+quotient. At a collision it suffices to differentiate the factorization in coordinate `i`. -/
+theorem swapDividedDiff_eq_of_eventuallyEq (hij : i ≠ j) (hf : DifferentiableAt 𝕜 f x)
+    (hg : ContinuousAt g x)
+    (he : ∀ᶠ y in 𝓝 x, f y - f (y ∘ Equiv.swap i j) = (y i - y j) * g y) :
+    swapDividedDiff i j f x = g x := by
+  by_cases hx : x i = x j
+  · have hs : x ∘ Equiv.swap i j = x := funext (Equiv.apply_swap_eq_self hx)
+    -- Compare the two coordinate slices through the collision.
+    have hf' (l : ι) : HasFDerivAt f (fderiv 𝕜 f x) (Function.update x l (x l)) := by
+      rw [Function.update_eq_self]
+      exact hf.hasFDerivAt
+    have hd (l : ι) := (hf' l).comp (x l) (hasDerivAt_update x l (x l)).hasFDerivAt
+    have hj := hd j
+    rw [← hx] at hj
+    have hn := (hd i).fun_sub hj
+    have ht := (hasDerivAt_update x i (x i)).hasFDerivAt.continuousAt.tendsto
+    rw [Function.update_eq_self] at ht
+    have hg' : ContinuousAt (fun t ↦ g (Function.update x i t)) (x i) := by
+      simpa only [ContinuousAt, Function.update_eq_self, Function.comp_def] using hg.tendsto.comp ht
+    have hp := ((hasFDerivAt_id (𝕜 := 𝕜) (x i)).sub_const (x i)).smul_of_eq_zero hg'
+      (sub_self _)
+    have hu := hn.unique (hp.congr_of_eventuallyEq (by
+      filter_upwards [ht.eventually he] with t ht'
+      simpa [Function.update_comp_equiv, hs, hij.symm, ← hx] using ht'))
+    rw [swapDividedDiff_of_eq hx, map_sub]
+    simpa using DFunLike.congr_fun hu 1
+  · rw [swapDividedDiff_of_ne hx, he.self_of_nhds, mul_div_cancel_left₀ _ (sub_ne_zero.mpr hx)]
+
+variable [Fintype ι]
+
+/-- Divided differences of analytic functions are analytic, including at a collision.
+Only analyticity at the two points in the transposition orbit is needed. -/
+theorem _root_.AnalyticAt.swapDividedDiff {K : Type*} [RCLike K] {F : (ι → K) → K}
+    {z : ι → K} (hf : AnalyticAt K F z) (hs : AnalyticAt K F (z ∘ Equiv.swap i j)) :
+    AnalyticAt K (swapDividedDiff i j F) z := by
+  by_cases hij : i = j
+  · subst j
+    simp only [swapDividedDiff_self]
+    exact analyticAt_const
+  have ha (l : ι) : AnalyticAt K (fun y : ι → K ↦ y l) z :=
+    (ContinuousLinearMap.proj l : (ι → K) →L[K] K).analyticAt z
+  have hσ : AnalyticAt K (fun y : ι → K ↦ y ∘ Equiv.swap i j) z :=
+    analyticAt_pi_iff.mpr fun l ↦ ha (Equiv.swap i j l)
+  have hδ := (ha i).fun_sub (ha j)
+  have hδ' : fderiv K (fun y : ι → K ↦ y i - y j) z ≠ 0 := by
+    rw [((hasFDerivAt_apply (𝕜 := K) i z).fun_sub (hasFDerivAt_apply j z)).fderiv]
+    intro h
+    simpa [Pi.single_eq_of_ne (Ne.symm hij)] using DFunLike.congr_fun h (Pi.single i 1)
+  obtain ⟨G, hG, he⟩ := (hf.fun_sub (hs.comp_of_eq hσ rfl)).exists_eventuallyEq_smul hδ hδ' <|
+    .of_forall fun y hy ↦ by
+      rw [Function.comp_apply, ← sub_mul_swapDividedDiff, hy, zero_mul]
+  apply hG.congr
+  filter_upwards [hf.eventually_analyticAt, hG.eventually_analyticAt,
+    eventually_eventually_nhds.mpr he] with y hy hGy hey
+  exact (swapDividedDiff_eq_of_eventuallyEq hij hy.differentiableAt hGy.continuousAt hey).symm
+
+/-- A real divided difference loses at most one derivative on an open set preserved
+by the transposition. The order `m` may be infinite. -/
+theorem _root_.ContDiffOn.swapDividedDiff {m : ℕ∞} {U : Set (ι → ℝ)} {F : (ι → ℝ) → ℝ}
+    (hf : ContDiffOn ℝ (m + 1) F U) (hU : IsOpen U)
+    (hs : MapsTo (fun y ↦ y ∘ Equiv.swap i j) U U) :
+    ContDiffOn ℝ m (swapDividedDiff i j F) U := by
+  have hσ : ContDiff ℝ m (fun y : ι → ℝ ↦ y ∘ Equiv.swap i j) :=
+    contDiff_pi.mpr fun l ↦ contDiff_apply _ _ (Equiv.swap i j l)
+  intro z hz
+  have hδ : ContDiff ℝ m (fun y : ι → ℝ ↦ y i - y j) := by fun_prop
+  by_cases h : z i = z j
+  · -- Localize before integrating: the segment joining two arbitrary orbit points may exit U.
+    obtain ⟨G, hG, -, he⟩ := hf.exists_contDiff_eventuallyEq_of_finiteDimensional (hU.mem_nhds hz)
+    have hfix (y : ι → ℝ) (hy : y i = y j) : y ∘ Equiv.swap i j = y :=
+      funext (Equiv.apply_swap_eq_self hy)
+    have ht := hσ.continuous.tendsto z
+    rw [hfix z h] at ht
+    have H := (ContDiff.contDiff_hadamardFactor_uncurry_of_succ m G hG).comp
+      (hσ.prodMk contDiff_id)
+    have H' := H.clm_apply (contDiff_const (c := Pi.single i 1 - Pi.single j 1))
+    refine (H'.contDiffAt.congr_of_eventuallyEq ?_).contDiffWithinAt
+    filter_upwards [he.eventuallyEq_nhds, ht.eventually he] with y hy hsy
+    by_cases hy' : y i = y j
+    · simp only [swapDividedDiff_of_eq hy', Function.comp_apply, id_eq, hfix y hy',
+        hadamardFactor_self, hy.fderiv_eq]
+    · have hv : y - y ∘ Equiv.swap i j = (y i - y j) • (Pi.single i 1 - Pi.single j 1) := by
+        funext l
+        simp [Pi.single_apply, Equiv.swap_apply_def]
+        split_ifs <;> grind
+      have hG₁ : ContDiff ℝ 1 G := hG.of_le (by exact_mod_cast le_add_self)
+      simp only [swapDividedDiff_of_ne hy', ← hy.self_of_nhds, ← hsy, Function.comp_apply, id_eq]
+      rw [ContDiff.sub_eq_hadamardFactor_apply G hG₁, hv, map_smul, smul_eq_mul,
+        mul_div_cancel_left₀ _ (sub_ne_zero.mpr hy')]
+  · have hF : ContDiffOn ℝ m F U := hf.of_le le_self_add
+    have hn := (hF.sub (hF.comp hσ.contDiffOn hs)).contDiffAt (hU.mem_nhds hz)
+    refine ((hn.div hδ.contDiffAt (sub_ne_zero.mpr h)).congr_of_eventuallyEq ?_).contDiffWithinAt
+    filter_upwards [hδ.continuous.continuousAt.eventually_ne (sub_ne_zero.mpr h)] with y hy
+    exact swapDividedDiff_of_ne (sub_ne_zero.mp hy)
+
+/-- The type-A Dunkl operator with multiplicity `k`. The `j = i` summand vanishes. -/
+def dunklFun (k : 𝕜) (i : ι) (f : (ι → 𝕜) → 𝕜) (x : ι → 𝕜) : 𝕜 :=
+  fderiv 𝕜 f x (Pi.single i 1) + k * ∑ j, swapDividedDiff i j f x
+
+/-- The partial derivative and the regularized reflection sum defining `dunklFun`. -/
+theorem dunklFun_apply (k : 𝕜) (i : ι) (f : (ι → 𝕜) → 𝕜) (x : ι → 𝕜) :
+    dunklFun k i f x = fderiv 𝕜 f x (Pi.single i 1) + k * ∑ j, swapDividedDiff i j f x :=
+  (rfl)
+
+/-- At multiplicity zero the Dunkl operator is the ordinary partial derivative. -/
+@[simp]
+theorem dunklFun_zero (i : ι) (f : (ι → 𝕜) → 𝕜) (x : ι → 𝕜) :
+    dunklFun 0 i f x = fderiv 𝕜 f x (Pi.single i 1) := by
+  simp [dunklFun_apply]
+
+/-- The Dunkl operator is additive at points of differentiability. -/
+theorem dunklFun_add (k : 𝕜) (i : ι) (hf : DifferentiableAt 𝕜 f x)
+    (hg : DifferentiableAt 𝕜 g x) :
+    dunklFun k i (f + g) x = dunklFun k i f x + dunklFun k i g x := by
+  have hr (j : ι) : swapDividedDiff i j (f + g) x =
+      swapDividedDiff i j f x + swapDividedDiff i j g x := by
+    by_cases h : x i = x j
+    · simp [swapDividedDiff_of_eq h, fderiv_add hf hg]
+    · simp only [swapDividedDiff_of_ne h, Pi.add_apply, ← add_div, add_sub_add_comm]
+  simp [dunklFun_apply, fderiv_add hf hg, hr, Finset.sum_add_distrib, mul_add, add_add_add_comm]
+
+/-- Scalar multiplication commutes with the Dunkl operator, even for the totalized derivative. -/
+theorem dunklFun_smul (k : 𝕜) (i : ι) (c : 𝕜) (f : (ι → 𝕜) → 𝕜) :
+    dunklFun k i (c • f) = c • dunklFun k i f := by
+  funext y
+  have hr (j : ι) : swapDividedDiff i j (c • f) y = c * swapDividedDiff i j f y := by
+    by_cases h : y i = y j
+    · simp [swapDividedDiff_of_eq h, fderiv_const_smul_field]
+    · simp [swapDividedDiff_of_ne h, ← mul_div_assoc, mul_sub]
+  simp [dunklFun_apply, fderiv_const_smul_field, hr, ← Finset.mul_sum, mul_add, mul_left_comm]
+
+/-- The real Dunkl operator takes `Cᵐ⁺¹` functions to `Cᵐ` functions on an invariant open set. -/
+theorem _root_.ContDiffOn.dunklFun {m : ℕ∞} {U : Set (ι → ℝ)} {F : (ι → ℝ) → ℝ}
+    (hf : ContDiffOn ℝ (m + 1) F U) (hU : IsOpen U) (k : ℝ) (i : ι)
+    (hs : ∀ j, MapsTo (fun y ↦ y ∘ Equiv.swap i j) U U) :
+    ContDiffOn ℝ m (dunklFun k i F) U := by
+  have hd := hf.fderiv_of_isOpen hU (m := m) le_rfl
+  unfold TauCeti.dunklFun
+  exact (hd.clm_apply contDiffOn_const).add (contDiffOn_const.mul
+    (ContDiffOn.sum fun j _ ↦ hf.swapDividedDiff hU (hs j)))
+
+/-- The Dunkl operator preserves analyticity on a permutation-invariant set, in particular
+holomorphy on an invariant complex open set. -/
+theorem _root_.AnalyticOnNhd.dunklFun {K : Type*} [RCLike K] {U : Set (ι → K)}
+    {F : (ι → K) → K} (hf : AnalyticOnNhd K F U) (k : K) (i : ι)
+    (hs : ∀ j, MapsTo (fun y ↦ y ∘ Equiv.swap i j) U U) :
+    AnalyticOnNhd K (dunklFun k i F) U := by
+  intro z hz
+  have hd := ((ContinuousLinearMap.apply K K (Pi.single i (1 : K))).analyticAt _).comp
+    (hf z hz).fderiv
+  have hr := Finset.univ.analyticAt_fun_sum (f := fun j ↦ swapDividedDiff i j F)
+    fun j _ ↦ (hf z hz).swapDividedDiff (hf _ (hs j hz))
+  exact hd.fun_add (analyticAt_const.fun_mul hr)
+
+/-- The product rule when the first factor is invariant under the transpositions through
+`i` near `x`. The ordinary partial derivative acts on that factor. -/
+theorem dunklFun_mul_of_invariant (k : 𝕜) (i : ι) (hf : DifferentiableAt 𝕜 f x)
+    (hg : DifferentiableAt 𝕜 g x)
+    (hs : ∀ j, (fun y ↦ f (y ∘ Equiv.swap i j)) =ᶠ[𝓝 x] f) :
+    dunklFun k i (f * g) x = f x * dunklFun k i g x + g x * fderiv 𝕜 f x (Pi.single i 1) := by
+  have hr (j : ι) : swapDividedDiff i j (f * g) x = f x * swapDividedDiff i j g x := by
+    by_cases h : x i = x j
+    · have hfix : x ∘ Equiv.swap i j = x := funext (Equiv.apply_swap_eq_self h)
+      have he := fderiv_comp_perm_apply_single (𝕜 := 𝕜) (hs j) i 1
+      rw [hfix, Equiv.swap_apply_left] at he
+      simp [swapDividedDiff_of_eq h, fderiv_mul hf hg, he, mul_sub]
+    · simp only [swapDividedDiff_of_ne h, Pi.mul_apply, (hs j).eq_of_nhds,
+        ← mul_div_assoc, mul_sub]
+  simp [dunklFun_apply, fderiv_mul hf hg, hr, ← Finset.mul_sum]
+  ring
+
+end TauCeti
