@@ -166,7 +166,6 @@ private theorem infEDist_le_of_iterate {F : X → Set G} {g : X → G} {x₀ x :
     infEDist x {x' | y - g x' ∈ F x'} ≤ κ' * infEDist y {y' | y' - g x ∈ F x} := by
   set D := infEDist y {y' | y' - g x ∈ F x}
   set S := {x' | y - g x' ∈ F x'}
-  have hκ' : (0 : ℝ) ≤ κ' := κ'.coe_nonneg
   -- Every `t` above the residual and below `a / (2 L)` bounds the distance by `L t`.
   have key : ∀ t, D < ENNReal.ofReal t → t ≤ a / (2 * L) →
       infEDist x S ≤ ENNReal.ofReal (L * t) := by
@@ -196,8 +195,7 @@ private theorem infEDist_le_of_iterate {F : X → Set G} {g : X → G} {x₀ x :
           (by rw [mul_div_cancel₀ _ hL.ne']))).trans_eq (ENNReal.ofReal_toReal hc')
     · calc ENNReal.ofReal (L * D.toReal) ≤ ENNReal.ofReal (κ' * D.toReal) :=
             ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right hLκ.le ENNReal.toReal_nonneg)
-        _ = κ' * D := by
-          rw [ENNReal.ofReal_mul hκ', ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_toReal hDtop]
+        _ = κ' * D := by simp [ENNReal.ofReal_mul, hDtop]
   · -- A large residual: iterate from `x₀`, whose residual is `dist y (g x₀ + y₀)`.
     have hLa : L * (a / (4 * L)) = a / 4 := by field_simp
     obtain ⟨x', hx', hxx'⟩ := hit x₀ (a / (4 * L)) ⟨y₀, hy₀, by
@@ -206,8 +204,9 @@ private theorem infEDist_le_of_iterate {F : X → Set G} {g : X → G} {x₀ x :
     calc infEDist x S ≤ ENNReal.ofReal (a / 2) := (infEDist_le_edist_of_mem (s := S) hx').trans
           (by rw [edist_dist]; exact ENNReal.ofReal_le_ofReal hxx'')
       _ ≤ κ' * ENNReal.ofReal (a / (2 * L)) := by
-          rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul hκ']
-          refine ENNReal.ofReal_le_ofReal ?_
+          -- The real bound `a / 2 ≤ κ' (a / (2 L))`, from `L < κ'`, converted once.
+          refine (ENNReal.ofReal_le_ofReal (q := κ' * (a / (2 * L))) ?_).trans_eq
+            (by simp [ENNReal.ofReal_mul])
           rw [mul_div_assoc', le_div_iff₀ (by positivity)]
           nlinarith
       _ ≤ κ' * D := by gcongr
@@ -235,8 +234,7 @@ private theorem exists_lt_constants {κ μ κ' : ℝ} (hκμ : κ * μ < 1)
     have hc : ContinuousAt (fun ε : ℝ ↦ μ * (κ + ε) + ε) 0 := by fun_prop
     refine hc.eventually (gt_mem_nhds ?_)
     simpa [mul_comm μ] using hκμ
-  obtain ⟨ε, ⟨hε1, hε2⟩, hε⟩ := (((h1.and h2).filter_mono nhdsWithin_le_nhds).and
-    (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
+  obtain ⟨ε, hε, hε1, hε2⟩ := (h1.and h2).exists_gt
   exact ⟨κ + ε, μ * (κ + ε) + ε, lt_add_of_pos_right _ hε, lt_add_of_pos_right _ hε, hε2, hε1⟩
 
 /-- **Lyusternik–Graves perturbation theorem.** If `F` is metrically regular at `x₀` for `y₀`
@@ -313,9 +311,10 @@ theorem ContinuousLinearMap.NonlinearRightInverse.metricallyRegularAt {A : E →
   have hmem : p.1 + A' (p.2 - A p.1) ∈ {x | p.2 ∈ ({A x} : Set F)} := by simp
   rw [infEDist_singleton]
   refine (infEDist_le_edist_of_mem hmem).trans ?_
-  rw [edist_dist, edist_dist, dist_self_add_right, ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_mul A'.nnNorm.coe_nonneg, dist_eq_norm]
-  exact ENNReal.ofReal_le_ofReal (A'.bound _)
+  -- The bound of `A'` in real form, converted once to extended distances.
+  rw [edist_dist]
+  refine ENNReal.ofReal_le_of_le_toReal ?_
+  simpa [edist_dist, dist_eq_norm] using A'.bound _
 
 namespace TauCeti
 
@@ -334,11 +333,10 @@ theorem metricallyRegularAt_of_hasStrictFDerivAt [CompleteSpace E] {f : E → F}
       fun_prop (disch := simp)
     exact (h1.eventually (gt_mem_nhds (by simp))).and
       (h2.eventually (gt_mem_nhds (by simpa using NNReal.coe_lt_coe.2 hκ)))
-  obtain ⟨μ, ⟨hcμ, hcμκ⟩, hμ⟩ := ((hev.filter_mono nhdsWithin_le_nhds).and
-    (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
-  lift μ to ℝ≥0 using le_of_lt hμ
+  obtain ⟨μ, hμ, hcμ, hcμκ⟩ := hev.exists_gt
+  lift μ to ℝ≥0 using hμ.le
   have hcμ' : c * μ < 1 := by exact_mod_cast hcμ
-  obtain ⟨s, hs, hfs⟩ := hf.approximates_deriv_on_nhds (Or.inr (NNReal.coe_pos.1 (mem_Ioi.1 hμ)))
+  obtain ⟨s, hs, hfs⟩ := hf.approximates_deriv_on_nhds (Or.inr (NNReal.coe_pos.1 hμ))
   have hcl : ∃ r > 0,
       IsClosed ({p : E × F | p.2 ∈ ({A p.1} : Set F)} ∩ closedBall (x₀, A x₀) r) :=
     ⟨1, one_pos, (isClosed_eq continuous_snd (A.continuous.comp continuous_fst)).inter
