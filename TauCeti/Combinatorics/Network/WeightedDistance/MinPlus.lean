@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.AddGroupWithTop
 public import Mathlib.Algebra.Tropical.BigOperators
 public import Mathlib.Data.Matrix.Mul
 public import TauCeti.Combinatorics.Network.WeightedDistance.Basic
@@ -86,7 +85,7 @@ when there is none. -/
 theorem untrop_arcMatrix_apply (w : Assignment Q R) (u v : V) :
     untrop (arcMatrix w u v) = Finset.univ.inf fun e : Q u v ↦ ((w e : R) : WithTop R) := by
   rw [arcMatrix_apply, Finset.untrop_sum']
-  rfl
+  simp only [Function.comp_def, untrop_trop]
 
 /-- An entry of the min-plus matrix is the least element of the set made of `⊤` and the weights of
 the arrows between its indices. -/
@@ -220,13 +219,8 @@ theorem isDist_untrop_one_add_arcMatrix_pow (w : Assignment Q R) {s : V}
   rintro _ (rfl | ⟨p, rfl⟩)
   · exact le_top
   -- Every walk weighs at least as much as a path, which has fewer arrows than there are vertices.
-  obtain ⟨p', hp', hle⟩ := @Quiver.Path.exists_nodup_addWeight_le V R ⟨Q⟩ _ _ _ _
-    (fun {_ _} e ↦ w e) _ _ p fun v hv c ↦ by
-      obtain ⟨p₁, -, -⟩ := @Quiver.Path.exists_eq_comp_of_mem_vertices V ⟨Q⟩ _ _ p _ hv
-      exact hw v ⟨p₁⟩ c
-  have hlen : ArrowWalk.length p' ≤ k :=
-    (Nat.le_sub_one_of_lt (ArrowWalk.IsPath.length_lt_card ((ArrowWalk.isPath_def p').2 hp'))).trans
-      hk
+  obtain ⟨p', hp', hle⟩ := exists_isPath_walkWeight_le w (fun v c hsv _ ↦ hw v hsv c) p
+  have hlen : ArrowWalk.length p' ≤ k := (Nat.le_sub_one_of_lt hp'.length_lt_card).trans hk
   exact (h.2 (Set.mem_insert_of_mem _ ⟨p', hlen, rfl⟩)).trans (WithTop.coe_le_coe.2 hle)
 
 /-- For a conservative weight on `n` vertices, the `(s, t)` entry of `(1 + arcMatrix w) ^ (n - 1)`
