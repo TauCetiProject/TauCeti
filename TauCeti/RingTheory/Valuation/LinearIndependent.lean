@@ -7,7 +7,9 @@ module
 
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.Basic
+public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -32,10 +34,18 @@ family `e` for `v i`, then `e` is linearly independent over `K`: in a relation, 
 coefficient dividing all the others in `O`, and the summand `e k` dominates for `v k`. This is how
 the number of extensions of a valuation to a finite extension is bounded by the degree.
 
+Residues give a third criterion. If `vL` extends `vK` and the residues of elements `y i` of the
+valuation ring of `vL` are linearly independent over the residue field of `vK`, then the `y i`
+behave like an orthonormal family: a combination `∑ cᵢ yᵢ` has the value of its largest
+coefficient, so the `y i` are linearly independent. This is how the residue degree of an extension
+is bounded by its degree.
+
 ## Main results
 
 * `Valuation.linearIndependent_of_map_smul_ne`: a family whose nonzero scalar multiples have
   nonzero valuations, distinct for different members, is linearly independent.
+* `Valuation.map_smul_ne_of_quotient_valueGroup`: nonzero scalar multiples of elements with
+  valuations in distinct cosets of the base value group have distinct valuations.
 * `Valuation.linearIndependent_of_quotient_valueGroup` and
   `Valuation.exists_linearIndependent_quotient_valueGroup`: elements with valuations in distinct
   cosets of the base value group are linearly independent, and on a division ring a family
@@ -43,6 +53,11 @@ the number of extensions of a valuation to a finite extension is bounded by the 
 * `Valuation.linearIndependent_of_map_lt`: a family in which each member strictly dominates the
   others for its own valuation, the valuations being bounded on a common valuation subring of the
   scalars, is linearly independent.
+* `Valuation.HasExtension.map_sum_smul_eq_sup`: if the residues of the `y i ∈ L₀` with `i ∈ s`
+  are linearly independent over the residue field of `K`, then `vL (∑ i ∈ s, c i • y i)` is the
+  largest of the values `vL (c i)`.
+* `Valuation.HasExtension.linearIndependent_of_linearIndependent_residue`: such `y i` are linearly
+  independent over `K`.
 
 ## References
 
@@ -126,6 +141,32 @@ section QuotientValueGroup
 variable {K L Γ : Type*} [Field K] [Ring L] [Algebra K L]
   [LinearOrderedCommGroupWithZero Γ] (w : Valuation L Γ)
 
+/-- **Scalar multiples of elements with valuations in distinct cosets have distinct valuations.**
+If `e i ∈ L` has nonzero valuation `g i` and the classes of `g i` modulo
+`(w.comap (algebraMap K L)).valueGroup` are pairwise distinct, then `w (a • e i) ≠ w (b • e j)`
+for `i ≠ j` and nonzero `a b : K`. -/
+theorem map_smul_ne_of_quotient_valueGroup {ι : Type*} {e : ι → L} {g : ι → w.valueGroup}
+    (hg : ∀ i, w (e i) = ((g i : Γˣ) : Γ))
+    (hinj : Function.Injective fun i ↦
+      QuotientGroup.mk
+        (s := ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) (g i))
+    {i j : ι} (hij : i ≠ j) {a b : K} (ha : a ≠ 0) (hb : b ≠ 0) : w (a • e i) ≠ w (b • e j) := by
+  intro heq
+  have hne (c : K) (hc : c ≠ 0) : w (algebraMap K L c) ≠ 0 :=
+    ((hc.isUnit.map (algebraMap K L)).map w).ne_zero
+  have hmem (c : K) (hc : c ≠ 0) :
+      Units.mk0 (w (algebraMap K L c)) (hne c hc) ∈ (w.comap (algebraMap K L)).valueGroup :=
+    mem_valueGroup _ ⟨c, by rw [coe_toMonoidWithZeroHom, comap_apply, Units.val_mk0]⟩
+  set ua := Units.mk0 (w (algebraMap K L a)) (hne a ha)
+  set ub := Units.mk0 (w (algebraMap K L b)) (hne b hb)
+  have hu : ua * (g i : Γˣ) = ub * (g j : Γˣ) :=
+    Units.ext <| by simpa [ua, ub, Algebra.smul_def, map_mul, hg] using heq
+  have hrel : ((g i : Γˣ))⁻¹ * (g j : Γˣ) = ua * ub⁻¹ := by
+    rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, mul_comm (g i : Γˣ) ua, hu, mul_right_comm,
+      mul_inv_cancel, one_mul]
+  exact hij (hinj (QuotientGroup.eq.mpr
+    (by simpa [Subgroup.mem_subgroupOf, hrel] using mul_mem (hmem a ha) (inv_mem (hmem b hb)))))
+
 /-- **Elements with valuations in distinct cosets of the base value group are linearly
 independent.** If `e i ∈ L` has nonzero valuation `g i` and the classes of `g i` modulo
 `(w.comap (algebraMap K L)).valueGroup` are pairwise distinct, then `e` is `K`-linearly
@@ -136,23 +177,10 @@ theorem linearIndependent_of_quotient_valueGroup {ι : Type*} {e : ι → L} {g 
       QuotientGroup.mk
         (s := ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) (g i)) :
     LinearIndependent K e := by
-  have hne (c : K) (hc : c ≠ 0) : w (algebraMap K L c) ≠ 0 :=
-    ((hc.isUnit.map (algebraMap K L)).map w).ne_zero
-  refine w.linearIndependent_of_map_smul_ne (fun i a ha ↦ ?_) fun i j hij a b ha hb heq ↦ ?_
-  · rw [Algebra.smul_def, map_mul, hg]
-    exact mul_ne_zero (hne a ha) (Units.ne_zero _)
-  · have hmem (c : K) (hc : c ≠ 0) :
-        Units.mk0 (w (algebraMap K L c)) (hne c hc) ∈ (w.comap (algebraMap K L)).valueGroup :=
-      mem_valueGroup _ ⟨c, by rw [coe_toMonoidWithZeroHom, comap_apply, Units.val_mk0]⟩
-    set ua := Units.mk0 (w (algebraMap K L a)) (hne a ha)
-    set ub := Units.mk0 (w (algebraMap K L b)) (hne b hb)
-    have hu : ua * (g i : Γˣ) = ub * (g j : Γˣ) :=
-      Units.ext <| by simpa [ua, ub, Algebra.smul_def, map_mul, hg] using heq
-    have hrel : ((g i : Γˣ))⁻¹ * (g j : Γˣ) = ua * ub⁻¹ := by
-      rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, mul_comm (g i : Γˣ) ua, hu, mul_right_comm,
-        mul_inv_cancel, one_mul]
-    exact hij (hinj (QuotientGroup.eq.mpr
-      (by simpa [Subgroup.mem_subgroupOf, hrel] using mul_mem (hmem a ha) (inv_mem (hmem b hb)))))
+  refine w.linearIndependent_of_map_smul_ne (fun i a ha ↦ ?_) fun i j hij a b ha hb ↦
+    w.map_smul_ne_of_quotient_valueGroup hg hinj hij ha hb
+  rw [Algebra.smul_def, map_mul, hg]
+  exact mul_ne_zero (((ha.isUnit.map (algebraMap K L)).map w).ne_zero) (Units.ne_zero _)
 
 end QuotientValueGroup
 
@@ -181,5 +209,75 @@ theorem exists_linearIndependent_quotient_valueGroup :
 end DivisionRing
 
 end Valuation
+
+namespace Valuation.HasExtension
+
+section Residue
+
+variable {K L Γ₀ Γ₁ : Type*} [Field K] [Field L] [Algebra K L]
+  [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₁]
+  (vK : Valuation K Γ₀) (vL : Valuation L Γ₁) [vK.HasExtension vL]
+
+local notation "K₀" => vK.valuationSubring
+local notation "L₀" => vL.valuationSubring
+
+open IsLocalRing
+
+/-- **Residually independent elements are orthonormal.** If the residues of the `y i ∈ L₀` with
+`i ∈ s` are linearly independent over the residue field of `K`, then a combination
+`∑ i ∈ s, c i • y i` with coefficients in `K` has the largest of the values `vL (c i)`. -/
+theorem map_sum_smul_eq_sup {ι : Type*} {y : ι → L₀} {s : Finset ι}
+    (hy : LinearIndepOn (ResidueField K₀) (fun i ↦ residue L₀ (y i)) (s : Set ι)) (c : ι → K) :
+    vL (∑ i ∈ s, c i • (y i : L)) = s.sup fun i ↦ vL (algebraMap K L (c i)) := by
+  classical
+  refine le_antisymm (vL.map_sum_le fun i hi ↦ ?_) ?_
+  · rw [Algebra.smul_def, map_mul]
+    exact (mul_le_of_le_one_right' ((vL.mem_valuationSubring_iff _).1 (y i).property)).trans
+      (Finset.le_sup (f := fun i ↦ vL (algebraMap K L (c i))) hi)
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp [bot_eq_zero]
+  obtain ⟨j, hj, hsup⟩ := Finset.exists_mem_eq_sup s hs fun i ↦ vL (algebraMap K L (c i))
+  rw [hsup]
+  rcases eq_or_ne (c j) 0 with hcj | hcj
+  · simp [hcj]
+  -- Divided by `c j`, the coefficients lie in `K₀` and the one at `j` is `1`.
+  have hle (i) (hi : i ∈ s) : vK (c i / c j) ≤ 1 := by
+    rw [map_div₀, div_le_one₀ ((vK.pos_iff).2 hcj), ← val_map_le_iff vK vL, ← hsup]
+    exact Finset.le_sup (f := fun i ↦ vL (algebraMap K L (c i))) hi
+  let a : ι → K₀ := fun i ↦
+    if h : vK (c i / c j) ≤ 1 then ⟨c i / c j, (vK.mem_valuationSubring_iff _).2 h⟩ else 0
+  have ha (i) (hi : i ∈ s) : (a i : K) = c i / c j := by simp only [a, hle i hi, ↓reduceDIte]
+  let r : L₀ := ∑ i ∈ s, algebraMap K₀ L₀ (a i) * y i
+  have hr : ∑ i ∈ s, c i • (y i : L) = algebraMap K L (c j) * r := by
+    push_cast [r, coe_algebraMap_valuationSubring_eq, Finset.mul_sum, Algebra.smul_def]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [ha i hi, ← mul_assoc, ← map_mul, mul_div_cancel₀ _ hcj]
+  -- The residue of `r` is a combination of the residues of the `y i` with coefficient `1` at `j`.
+  have hres : residue L₀ r = ∑ i ∈ s, residue K₀ (a i) • residue L₀ (y i) := by
+    simp only [r, map_sum, map_mul, Algebra.smul_def, ResidueField.algebraMap_residue]
+  have hr1 : vL (r : L) = 1 := by
+    refine le_antisymm ((vL.mem_valuationSubring_iff _).1 r.property) (not_lt.1 fun hlt ↦ ?_)
+    have h0 : residue L₀ r = 0 := (residue_eq_zero_iff r).2 (vL.mem_maximalIdeal_iff.2 hlt)
+    have haj : residue K₀ (a j) = 0 := linearIndepOn_finset_iff.1 hy _ (hres ▸ h0) j hj
+    rw [show a j = 1 from Subtype.ext ((ha j hj).trans (div_self hcj)), map_one] at haj
+    exact one_ne_zero haj
+  rw [hr, map_mul, hr1, mul_one]
+
+/-- **Residually independent elements are linearly independent.** If the residues of `y i ∈ L₀`
+are linearly independent over the residue field of `K`, then the `y i` are linearly independent
+over `K`. -/
+theorem linearIndependent_of_linearIndependent_residue {ι : Type*} {y : ι → L₀}
+    (hy : LinearIndependent (ResidueField K₀) fun i ↦ residue L₀ (y i)) :
+    LinearIndependent K fun i ↦ (y i : L) := by
+  rw [linearIndependent_iff']
+  intro s c hc i hi
+  have h := map_sum_smul_eq_sup vK vL (hy.linearIndepOn s) c
+  rw [hc, map_zero] at h
+  have hci := (Finset.le_sup (f := fun i ↦ vL (algebraMap K L (c i))) hi).trans h.ge
+  simpa using hci
+
+end Residue
+
+end Valuation.HasExtension
 
 end

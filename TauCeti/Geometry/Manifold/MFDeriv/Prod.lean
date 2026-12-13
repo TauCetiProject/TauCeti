@@ -712,18 +712,18 @@ theorem MDifferentiableAt.mfderiv_apply_inl_eq_of_eventuallyEq {τ : M × M' →
 /-- The differentials of two families inverse to each other at each parameter: if
 `ψ x (φ x y) = y` for all `x` and `y`, then the differential of `(x, w) ↦ ψ x w` at
 `(x, φ x y)` undoes that of `(x, y) ↦ φ x y` at `(x, y)`, keeping the parameter direction `μ`. -/
-theorem MDifferentiableAt.mfderiv_uncurry_apply_mfderiv_uncurry_apply {φ ψ : M → M' → M'}
-    {w : M'} (hψ : MDifferentiableAt (I.prod I') I' (Function.uncurry ψ) (x, w))
-    (hφ : MDifferentiableAt (I.prod I') I' (Function.uncurry φ) (x, y))
+theorem MDifferentiableAt.mfderiv_uncurry_apply_mfderiv_uncurry_apply {φ : M → M' → N}
+    {ψ : M → N → M'} {w : N} (hψ : MDifferentiableAt (I.prod J) I' (Function.uncurry ψ) (x, w))
+    (hφ : MDifferentiableAt (I.prod I') J (Function.uncurry φ) (x, y))
     (hψφ : ∀ x y, ψ x (φ x y) = y) (hw : φ x y = w) (μ : TangentSpace I x)
     (v : TangentSpace I' y) :
-    mfderiv (I.prod I') I' (Function.uncurry ψ) (x, w)
-      (μ, mfderiv (I.prod I') I' (Function.uncurry φ) (x, y) (μ, v)) = v := by
+    mfderiv (I.prod J) I' (Function.uncurry ψ) (x, w)
+      (μ, mfderiv (I.prod I') J (Function.uncurry φ) (x, y) (μ, v)) = v := by
   subst hw
   -- `uncurry ψ ∘ (x, y) ↦ (x, φ x y)` is the second projection; compare their derivatives.
-  have hG : HasMFDerivAt (I.prod I') (I.prod I') (fun p : M × M' ↦ (p.1, φ p.1 p.2)) (x, y)
+  have hG : HasMFDerivAt (I.prod I') (I.prod J) (fun p : M × M' ↦ (p.1, φ p.1 p.2)) (x, y)
       ((ContinuousLinearMap.fst 𝕜 (TangentSpace I x) (TangentSpace I' y)).prod
-        (mfderiv (I.prod I') I' (Function.uncurry φ) (x, y))) :=
+        (mfderiv (I.prod I') J (Function.uncurry φ) (x, y))) :=
     (hasMFDerivAt_fst _).prodMk hφ.hasMFDerivAt
   have hc := hψ.hasMFDerivAt.comp (x, y) hG
   rw [show Function.uncurry ψ ∘ (fun p : M × M' ↦ (p.1, φ p.1 p.2)) = Prod.snd from

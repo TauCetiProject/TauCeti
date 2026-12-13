@@ -49,6 +49,8 @@ of degree two to `1`, is not graded and is not covered here.
 ## Main results
 
 * `TauCeti.GradedModuleCat.tmul_mem_extendScalarsObj_piece`: `b ⊗ₜ m` has degree `|b| + |m|`.
+* `TauCeti.GradedModuleCat.extendScalarsObj_piece_eq_bot_of_lt`: extension to a nonnegatively
+  graded algebra preserves a lower bound on degrees.
 * `TauCeti.GradedModuleCat.extendScalars_hom_ext`: morphisms out of `B ⊗[A] M` are determined
   by their values on the tensors `1 ⊗ₜ m`.
 * `TauCeti.GradedModuleCat.mem_extendScalarsObj_shiftObj_piece_iff`: shifting `M` by `n` shifts
@@ -142,6 +144,19 @@ theorem extendScalarsObj_piece_le_of_add_eq {d : ℤ} {C : Submodule k (B ⊗[A]
   haveI := InternalGrading.gradedSMul_ofDecomposition_of_algebraMap_mem hf
   (InternalGrading.ofDecomposition ℬ).tensorProductOver_piece_le_of_add_eq 𝒜 M.grading
     fun p q hpq b hb m hm ↦ h p q hpq b (by rwa [InternalGrading.ofDecomposition_piece] at hb) m hm
+
+/-- Extending scalars to a nonnegatively graded algebra preserves a lower bound on degrees. -/
+theorem extendScalarsObj_piece_eq_bot_of_lt (hℬ : ∀ p < 0, ℬ p = ⊥)
+    {b : ℤ} (hM : ∀ p < b, M.grading.piece p = ⊥) (d : ℤ) (hd : d < b) :
+    (extendScalarsObj hf M).grading.piece d = ⊥ := by
+  apply bot_unique
+  refine extendScalarsObj_piece_le_of_add_eq hf M ?_
+  intro p q hpq x hx m hm
+  by_cases hp : p < 0
+  · have hx0 : x = 0 := by simpa [hℬ p hp] using hx
+    simp [hx0]
+  · have hm0 : m = 0 := by simpa [hM q (by omega)] using hm
+    simp [hm0]
 
 /-- **Extension of scalars** of graded modules along a homomorphism `A → B` sending each `𝒜ᵢ`
 into `ℬᵢ`: the functor `M ↦ B ⊗[A] M`, with the total-degree grading.
