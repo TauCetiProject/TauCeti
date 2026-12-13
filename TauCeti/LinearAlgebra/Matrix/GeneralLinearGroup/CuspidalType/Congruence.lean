@@ -16,7 +16,7 @@ import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import Mathlib.RingTheory.Ideal.Quotient.Index
-import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Matrix.Charpoly.InvariantSubmodule
 import TauCeti.LinearAlgebra.Matrix.Charpoly.ResidueField
 import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -135,12 +135,14 @@ theorem isCuspidalType_congruenceTraceHom [IsDedekindDomain R] {M : Type*} [AddC
       simp only [mul_assoc]
     have hxr : x * r * ((1 - e) * b * e * Y).trace - x = x * -i := by
       linear_combination x * hri
-    rw [GeneralLinearGroup.congruenceTraceHom_apply, ne_eq, ofAdd_eq_one, ← ne_eq, hg,
-      add_sub_cancel_left, htr]
-    convert hux using 2
-    refine Ideal.Quotient.eq.mpr ?_
-    rw [hxr, pow_two]
-    exact Ideal.mul_mem_mul hx (neg_mem hi)
+    -- Modulo `𝔭 ^ 2` the trace is the class of `x`, at which `u` does not vanish.
+    have hq : Ideal.Quotient.mk (𝔭 ^ 2) (x * r * ((1 - e) * b * e * Y).trace) =
+        Ideal.Quotient.mk (𝔭 ^ 2) x := by
+      refine Ideal.Quotient.eq.mpr ?_
+      rw [hxr, pow_two]
+      exact Ideal.mul_mem_mul hx (neg_mem hi)
+    rwa [GeneralLinearGroup.congruenceTraceHom_apply, ne_eq, ofAdd_eq_one, ← ne_eq, hg,
+      add_sub_cancel_left, htr, hq]
 
 /-- **Existence of cuspidal types.** Let `R` be a Dedekind domain with fraction field `K` and
 `𝔭 ≠ ⊥` a prime ideal with finite residue field. The principal congruence subgroup
@@ -181,7 +183,9 @@ theorem exists_isCuspidalType [IsDedekindDomain R] {𝔭 : Ideal R} [𝔭.IsPrim
       refine Polynomial.Monic.irreducible_of_irreducible_map (IsLocalRing.residue (R ⧸ 𝔭)) _
         (charpoly_monic b₀) ?_
       rwa [← charpoly_map]
-    · simpa [u, Units.ext_iff] using hψ
+    · rwa [MonoidHom.coe_toAdditiveRight, Function.comp_apply, Function.comp_apply, ne_eq,
+        ofMul_eq_zero, ← Units.val_eq_one, MonoidHom.coe_toHomUnits,
+        AddChar.toMonoidHom_apply, toAdd_ofAdd]
   · rw [MonoidHom.comp_apply, GeneralLinearGroup.congruenceTraceHom_eq_one_of_mem_ker_sq 𝔭 b u k hk,
       map_one]
 

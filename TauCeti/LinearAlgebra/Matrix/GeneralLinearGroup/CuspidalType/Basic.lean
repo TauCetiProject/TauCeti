@@ -83,13 +83,16 @@ theorem isCuspidalType_iff_mul_eq {χ : J →* M} :
           ((j : GL n R) : Matrix n n R).map (algebraMap R K) - 1 ∧
         (((j : GL n R) : Matrix n n R).map (algebraMap R K) - 1) * ε = 0 ∧ χ j ≠ 1 := by
   refine forall₄_congr fun ε hε _ _ ↦ exists_congr fun j ↦ ?_
-  set A := ((j : GL n R) : Matrix n n R).map (algebraMap R K)
-  rw [← and_assoc]
-  refine and_congr_left' ⟨?_, fun ⟨h₁, h₂⟩ ↦ ⟨A - 1, ?_⟩⟩
-  · rintro ⟨Y, hY⟩
-    rw [hY, add_sub_cancel_left]
-    exact mem_upperBlocks_iff.mp (hε.mul_mul_one_sub_mem_upperBlocks (k := R) Y)
-  · rw [mul_sub, mul_one, h₁, h₂, sub_zero, add_sub_cancel]
+  -- The image `g` of `j` among the units of `M_n(K)` lies in the range of `hε.radicalHom`.
+  set g := Units.map ((algebraMap R K).mapMatrix (m := n) : Matrix n n R →* Matrix n n K)
+    (j : GL n R)
+  have hg : (g : Matrix n n K) = ((j : GL n R) : Matrix n n R).map (algebraMap R K) := by
+    rw [Units.coe_map, MonoidHom.coe_ofClass, RingHom.mapMatrix_apply]
+  rw [← and_assoc, ← hg, ← mem_upperBlocks_iff (k := R), ← hε.mem_range_radicalHom_iff,
+    MonoidHom.mem_range]
+  refine and_congr_left' ⟨fun ⟨Y, hY⟩ ↦ ⟨.ofAdd Y, Units.ext ?_⟩, fun ⟨y, hy⟩ ↦ ⟨y.toAdd, ?_⟩⟩
+  · rw [hε.coe_radicalHom, toAdd_ofAdd, hY]
+  · rw [← hy, hε.coe_radicalHom]
 
 /-- If the composite of `χ` with a homomorphism `f` is a cuspidal type, so is `χ`. -/
 theorem IsCuspidalType.of_comp {χ : J →* M} {f : M →* N} (h : IsCuspidalType K (f.comp χ)) :
@@ -112,6 +115,6 @@ theorem IsCuspidalType.of_comp_inclusion {J' : Subgroup (GL n R)} (hJ : J ≤ J'
     (h : IsCuspidalType K (χ.comp (Subgroup.inclusion hJ))) : IsCuspidalType K χ :=
   fun ε hε h₀ h₁ ↦
     let ⟨j, hj, hχ⟩ := h ε hε h₀ h₁
-    ⟨Subgroup.inclusion hJ j, hj, hχ⟩
+    ⟨Subgroup.inclusion hJ j, by rwa [Subgroup.coe_inclusion], by rwa [MonoidHom.comp_apply] at hχ⟩
 
 end TauCeti

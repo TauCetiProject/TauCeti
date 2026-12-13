@@ -9,9 +9,8 @@ public import Mathlib.Algebra.Group.Idempotent
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.LinearAlgebra.Matrix.Adjugate
+import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.LinearAlgebra.Matrix.ToLin
-import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Submodule.Primitive
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
@@ -62,11 +61,9 @@ theorem eq_zero_of_matrix_map_eq_zero [IsDomain R] {S : Type*} [CommRing S] [Non
   classical
   have hdet : (1 - e).det ≠ 0 := fun h0 ↦ by
     simpa [RingHom.map_det, Matrix.map_sub, h] using congrArg f h0
-  have h1 : (1 - e).det • e = 0 :=
-    calc (1 - e).det • e = e * ((1 - e) * (1 - e).adjugate) := by
-          rw [mul_adjugate, mul_smul_comm, mul_one]
-      _ = 0 := by rw [← mul_assoc, he.mul_one_sub_self, zero_mul]
-  exact (smul_eq_zero.mp h1).resolve_left hdet
+  -- Each row of `e` is killed by `1 - e`, whose determinant is nonzero.
+  refine ext_row fun i ↦ eq_zero_of_vecMul_eq_zero hdet ?_
+  rw [← row_mul_eq_vecMul_row, he.mul_one_sub_self, row_zero, Pi.zero_apply]
 
 variable [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 
@@ -81,17 +78,18 @@ theorem exists_isIdempotentElem_matrix_map {ε : Matrix n n K} (hε : IsIdempote
   -- has a complement, and `e` is the matrix of the projection `P` onto it.
   let φ : (n → R) →ₗ[R] (n → K) :=
     ((ε - 1).mulVecLin.restrictScalars R) ∘ₗ LinearMap.compLeft (Algebra.linearMap R K) n
-  have hφ (v : n → R) : φ v = (ε - 1) *ᵥ (algebraMap R K ∘ v) := (rfl)
+  have hφ (v : n → R) : φ v = (ε - 1) *ᵥ (algebraMap R K ∘ v) := by
+    simp only [φ, LinearMap.comp_apply, LinearMap.restrictScalars_apply, mulVecLin_apply]
+    refine congrArg ((ε - 1) *ᵥ ·) (funext fun i ↦ ?_)
+    rw [LinearMap.compLeft_apply, Algebra.coe_linearMap]
   have hmap (M : Matrix n n R) (v : n → R) :
       M.map (algebraMap R K) *ᵥ (algebraMap R K ∘ v) = algebraMap R K ∘ (M *ᵥ v) :=
     funext fun i ↦ (RingHom.map_mulVec _ M v i).symm
   have hsingle (j : n) : algebraMap R K ∘ Pi.single j 1 = Pi.single j 1 := by
     ext i
     by_cases h : i = j <;> simp [h]
-  have hS : Module.IsTorsionFree R ((n → R) ⧸ LinearMap.ker φ) := by
-    refine Submodule.isTorsionFree_quotient_iff.mpr fun c z hc hz ↦ ?_
-    rw [LinearMap.mem_ker, map_smul] at hz
-    exact (smul_eq_zero.mp hz).resolve_left hc.ne_zero
+  have hS : Module.IsTorsionFree R ((n → R) ⧸ LinearMap.ker φ) :=
+    φ.quotKerEquivRange.injective.moduleIsTorsionFree _ (map_smul φ.quotKerEquivRange)
   obtain ⟨T, hT⟩ := (Submodule.exists_isCompl_iff_isTorsionFree_quotient _).mpr hS
   set P := (LinearMap.ker φ).projection T hT
   have he (v : n → R) : LinearMap.toMatrix' P *ᵥ v = P v := LinearMap.toMatrix'_mulVec P v
