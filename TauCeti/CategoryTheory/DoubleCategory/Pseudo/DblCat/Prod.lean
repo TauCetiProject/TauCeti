@@ -176,15 +176,63 @@ theorem diagTerminalEquivalence_hom :
 theorem diagTerminalEquivalence_inv :
     diagTerminalEquivalence.{u, w, x}.inv = fst terminal.{u, w, x} terminal.{u, w, x} := (rfl)
 
+/-- Composing `fst terminal terminal` with `diag terminal` is the identity on
+`prod terminal terminal`. -/
+theorem fst_comp_diag_terminal :
+    fst terminal.{u, w, x} terminal.{u, w, x} ≫ diag terminal.{u, w, x} =
+      𝟙 (prod terminal.{u, w, x} terminal.{u, w, x}) :=
+  (StrictPseudoDoubleFunctor.comp_toPseudoDoubleFunctor _ _).symm.trans <|
+    (congrArg StrictPseudoDoubleFunctor.toPseudoDoubleFunctor
+      diagTerminalIso.{u, w, x}.inv_hom_id).trans
+      StrictPseudoDoubleFunctor.id_toPseudoDoubleFunctor
+
 /-- `fst terminal terminal` is right adjoint to `diag terminal` in `DblCat`. -/
 def diagTerminalRightAdj :
     diag terminal.{u, w, x} ⊣ fst terminal.{u, w, x} terminal.{u, w, x} :=
   diagTerminalEquivalence.adj
 
+@[simp]
+theorem diagTerminalRightAdj_unit :
+    diagTerminalRightAdj.{u, w, x}.unit =
+      eqToHom (diag_comp_fst terminal.{u, w, x}).symm := by
+  simp only [diagTerminalRightAdj, diagTerminalEquivalence,
+    Bicategory.Equivalence.adj_unit, PseudoDoubleIso.toDoubleEquivalence_unit, eqToIso.hom]
+  -- Both sides are `eqToHom` between definitionally equal composites.
+  rfl
+
+@[simp]
+theorem diagTerminalRightAdj_counit :
+    diagTerminalRightAdj.{u, w, x}.counit =
+      eqToHom fst_comp_diag_terminal.{u, w, x} := by
+  simp only [diagTerminalRightAdj, diagTerminalEquivalence,
+    Bicategory.Equivalence.adj_counit, PseudoDoubleIso.toDoubleEquivalence_counit, eqToIso.hom]
+  -- Both sides are `eqToHom` between definitionally equal composites.
+  rfl
+
 /-- `fst terminal terminal` is left adjoint to `diag terminal` in `DblCat`. -/
 def diagTerminalLeftAdj :
     fst terminal.{u, w, x} terminal.{u, w, x} ⊣ diag terminal.{u, w, x} :=
   diagTerminalEquivalence.symm.adj
+
+@[simp]
+theorem diagTerminalLeftAdj_unit :
+    diagTerminalLeftAdj.{u, w, x}.unit =
+      eqToHom fst_comp_diag_terminal.{u, w, x}.symm := by
+  rw [diagTerminalLeftAdj, Bicategory.Equivalence.adj_unit, Bicategory.Equivalence.symm_unit,
+    Iso.symm_hom]
+  simp only [diagTerminalEquivalence, PseudoDoubleIso.toDoubleEquivalence_counit, eqToIso.inv]
+  -- Both sides are `eqToHom` between definitionally equal composites.
+  rfl
+
+@[simp]
+theorem diagTerminalLeftAdj_counit :
+    diagTerminalLeftAdj.{u, w, x}.counit =
+      eqToHom (diag_comp_fst terminal.{u, w, x}) := by
+  rw [diagTerminalLeftAdj, Bicategory.Equivalence.adj_counit, Bicategory.Equivalence.symm_counit,
+    Iso.symm_hom]
+  simp only [diagTerminalEquivalence, PseudoDoubleIso.toDoubleEquivalence_unit, eqToIso.inv]
+  -- Both sides are `eqToHom` between definitionally equal composites.
+  rfl
 
 theorem fst_terminal_eq_toTerminal :
     fst terminal.{u, w, x} terminal.{u, w, x} =

@@ -414,45 +414,6 @@ theorem prod'_comp_fst_snd (H : PseudoDoubleFunctor K (D × E)) :
     rw [prod'_mapComp_hom]
     exact Prod.ext (comp_fst_mapComp_hom H m n) (comp_snd_mapComp_hom H m n)
 
-@[simp]
-theorem comp_prod' (H : PseudoDoubleFunctor L K) (F : PseudoDoubleFunctor K D)
-    (G : PseudoDoubleFunctor K E) :
-    H.comp (F.prod' G) = (H.comp F).prod' (H.comp G) := by
-  refine PseudoDoubleFunctor.hext (PrelaxDoubleFunctor.comp_prod' _ _ _)
-    (fun a ↦ heq_of_eq ?_) (fun m n ↦ heq_of_eq ?_)
-  · apply CellIso.ext_hom
-    rw [comp_mapUnit, CellIso.trans_hom, PrelaxDoubleFunctor.mapGlobularIso_hom]
-    have hg : (F.prod' G).mapGlobular (H.mapUnit a).hom =
-        (F.mapGlobular (H.mapUnit a).hom, G.mapGlobular (H.mapUnit a).hom) :=
-      PrelaxDoubleFunctor.prod'_mapGlobular F.toPrelaxDoubleFunctor G.toPrelaxDoubleFunctor _
-    apply PseudoDoubleCategory.Prod.cell_ext
-    · rw [PseudoDoubleCategory.Prod.vcomp_fst, congrArg Prod.fst hg, prod'_mapUnit_hom,
-        prod'_mapUnit_hom, comp_mapUnit H F, CellIso.trans_hom,
-        PrelaxDoubleFunctor.mapGlobularIso_hom]
-      -- Both sides now differ only by projecting a pair of comparison cells.
-      rfl
-    · rw [PseudoDoubleCategory.Prod.vcomp_snd, congrArg Prod.snd hg, prod'_mapUnit_hom,
-        prod'_mapUnit_hom, comp_mapUnit H G, CellIso.trans_hom,
-        PrelaxDoubleFunctor.mapGlobularIso_hom]
-      -- Both sides now differ only by projecting a pair of comparison cells.
-      rfl
-  · apply CellIso.ext_hom
-    rw [comp_mapComp, CellIso.trans_hom, PrelaxDoubleFunctor.mapGlobularIso_hom]
-    have hg : (F.prod' G).mapGlobular (H.mapComp m n).hom =
-        (F.mapGlobular (H.mapComp m n).hom, G.mapGlobular (H.mapComp m n).hom) :=
-      PrelaxDoubleFunctor.prod'_mapGlobular F.toPrelaxDoubleFunctor G.toPrelaxDoubleFunctor _
-    apply PseudoDoubleCategory.Prod.cell_ext
-    · rw [PseudoDoubleCategory.Prod.vcomp_fst, congrArg Prod.fst hg, prod'_mapComp_hom,
-        prod'_mapComp_hom, comp_mapComp H F, CellIso.trans_hom,
-        PrelaxDoubleFunctor.mapGlobularIso_hom]
-      -- Both sides now differ only by projecting a pair of comparison cells.
-      rfl
-    · rw [PseudoDoubleCategory.Prod.vcomp_snd, congrArg Prod.snd hg, prod'_mapComp_hom,
-        prod'_mapComp_hom, comp_mapComp H G, CellIso.trans_hom,
-        PrelaxDoubleFunctor.mapGlobularIso_hom]
-      -- Both sides now differ only by projecting a pair of comparison cells.
-      rfl
-
 /-- Two pseudo double functors into `D × E` agree if their composites with `fst` and `snd`
 agree. -/
 theorem prod_ext {H₁ H₂ : PseudoDoubleFunctor K (D × E)}
@@ -469,6 +430,12 @@ theorem prod_ext {H₁ H₂ : PseudoDoubleFunctor K (D × E)}
           (H₂.comp (StrictPseudoDoubleFunctor.snd D E).toPseudoDoubleFunctor) := by
         rw [h₁, h₂]
     _ = H₂ := prod'_comp_fst_snd H₂
+
+@[simp]
+theorem comp_prod' (H : PseudoDoubleFunctor L K) (F : PseudoDoubleFunctor K D)
+    (G : PseudoDoubleFunctor K E) :
+    H.comp (F.prod' G) = (H.comp F).prod' (H.comp G) := by
+  apply prod_ext <;> simp only [comp_assoc, prod'_comp_fst, prod'_comp_snd]
 
 end PseudoDoubleFunctor
 
