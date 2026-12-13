@@ -11,7 +11,6 @@ public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Category.Cat
 public import TauCeti.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Discrete.Basic
-import Mathlib.CategoryTheory.Bicategory.Adjunction.Cat
 import Mathlib.CategoryTheory.Equivalence
 
 /-!
@@ -56,13 +55,10 @@ equivalences, for an arbitrary source bicategory. Specializing `StrongTrans.equi
 the chosen component quasi-inverses, units, and counits gives
 `StrongTrans.equivalenceOfIsEquivalence`. Its inverse naturality satisfies compatibility with
 those counits; the component equations allow callers to use the equivalence without unfolding
-its construction. Conversely, an adjoint equivalence in `Cat` directly yields an equivalence of
-categories with the same functor, inverse, unit, and counit
-(`Bicategory.Equivalence.toEquivalence`), and the components of an equivalence in the bicategory
-of pseudofunctors into `Cat` form equivalences of categories
-(`Bicategory.Equivalence.appEquivalence`), so its component functors and those of its inverse are
-equivalences of categories (`Bicategory.Equivalence.isEquivalence_hom_app`,
-`Bicategory.Equivalence.isEquivalence_inv_app`).
+its construction. Conversely, the components of an equivalence in the bicategory of
+pseudofunctors into `Cat` form equivalences of categories (`Bicategory.Equivalence.appEquivalence`),
+so its component functors and those of its inverse are equivalences of categories
+(`Bicategory.Equivalence.isEquivalence_hom_app`, `Bicategory.Equivalence.isEquivalence_inv_app`).
 -/
 
 public section
@@ -500,21 +496,6 @@ end CategoryTheory.Pseudofunctor.StrongTrans
 namespace CategoryTheory.Bicategory.Equivalence
 
 open Pseudofunctor.StrongTrans
-
-/-- An adjoint equivalence in `Cat` yields an equivalence of categories with the same functor,
-inverse, unit, and counit (without adjointifying). -/
--- Exposed because Lean 4's `module` system requires `@[expose]` for `@[simps]` and to state the
--- dependent `unitIso`/`counitIso` projections (whose types mention `functor` and `inverse`)
--- without casts, as in `appEquivalence` below.
-@[expose, simps]
-def toEquivalence {C D : Cat.{v, w}} (e : Bicategory.Equivalence C D) :
-    (C : Type w) ≌ D where
-  functor := e.hom.toFunctor
-  inverse := e.inv.toFunctor
-  unitIso := Cat.Hom.toNatIso e.unit
-  counitIso := Cat.Hom.toNatIso e.counit
-  functor_unitIso_comp := by
-    exact (CategoryTheory.Adjunction.ofCat e.adj).left_triangle_components
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {F G : B ⥤ᵖ Cat.{v, w}}
 

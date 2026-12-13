@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
-public import TauCeti.CategoryTheory.Bicategory.Strict.Pseudofunctor
 
 /-!
 # Adjoints in locally discrete bicategories
