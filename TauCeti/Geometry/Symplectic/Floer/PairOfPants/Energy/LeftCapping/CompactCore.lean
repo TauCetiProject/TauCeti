@@ -647,16 +647,11 @@ theorem neg_add_sum_add_le_action_add_action_sub_action_of_cappedExchangePerturb
             (by decide) (fun t ↦ tendsto_comp_exchangeMap_comp_endChart (by decide) (hγ₁ t))
             (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf (hγ t))) κ₁)
           -ᵥ κ) := by
-  have hE := integrableOn_floerEnergyDensity_cappedExchangePerturbation_add_of_isComplexLinearMap
-    hω hH hHs hL hc₀ hc₁ hδs hδt hD hU hDU hU₃ hcore hs ht (hu.of_le (by simp)) hA hγ₀ hγ₁ hγ hJ
-    hfloer
-  have hid :=
-    integral_floerEnergyDensity_cappedExchangePerturbation_add_eq_action_add_action_sub_action
-      hω hH hHs hL hc₀ hc₁ hδs hδt hD hU hDU hU₃ hcore hs ht hu hE hA hγ₀ hγ₁
-      hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv ha₀ ha₁ ha
-      hc₀' hc₁' h₀₁ h₀ h₁ hc' κ₀ κ₁ κ
-  have hR := (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_cappedExchangePerturbation_add_le
-    hH hHs hB hL hc₀ hc₁ hD.isClosed hU hDU hU₃ hcore hs ht hC₀ hC thricePuncturedSphereReal)).1
+  have hT :=
+    integral_floerEnergyDensity_cappedExchangePerturbation_add_le_action_add_action_sub_action_add
+      hω hH hHs hB hL hc₀ hc₁ hδs hδt hD hU hDU hU₃ hcore hs ht hu hA hC₀ hC hγ₀ hγ₁ hγ hξ₀ hξp₀
+      hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv ha₀ ha₁ ha hc₀' hc₁' h₀₁ h₀
+      h₁ hc' κ₀ κ₁ κ hJ hfloer
   have hpos := setIntegral_nonneg (μ := volume) isOpen_thricePuncturedSphereReal.measurableSet
     fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   linarith
