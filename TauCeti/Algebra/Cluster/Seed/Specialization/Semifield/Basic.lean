@@ -445,19 +445,10 @@ theorem clusterAlgebraHomOfSemifieldHom_comp
       clusterAlgebraHomOfSemifieldHom sP sR (χ.comp φ) hstateP hsR
         (by simpa [Function.comp_def] using hstateR) S := by
   refine RingHom.ext fun x ↦ Subtype.ext ?_
-  rw [RingHom.comp_apply]
-  refine (val_clusterAlgebraHomOfCoefficientMap_eq_ambient _ _ _ _ sQ sR hstateQ hstateR _ S
-    _).trans ?_
-  rw [specializeClusterAlgebraAmbient_apply_eq_specializeChart]
-  refine (congrArg (specializeChart _ sQ sR S)
-    (Subtype.ext ((Subalgebra.coe_inclusion _ _).trans
-      (val_clusterAlgebraHomOfCoefficientMap_eq_ambient _ _ _ _ sP sQ hstateP hstateQ _ S x)) :
-      Subalgebra.inclusion (sQ.clusterAlgebra_le_chartAlgebra_of_commRing S) _ =
-      ⟨specializeClusterAlgebraAmbient _ sP sQ S _ x,
-        specializeClusterAlgebraAmbient_mem_chartAlgebra _ sP sQ S _ x⟩)).trans ?_
-  rw [specializeChart_specializeClusterAlgebraAmbient,
-    ← MonoidAlgebra.mapDomainRingHom_comp, ← CoefficientSemifieldHom.toMonoidHom_comp]
-  exact (val_clusterAlgebraHomOfCoefficientMap_eq_ambient _ _ _ _ sP sR hstateP _ _ S x).symm
+  simp only [RingHom.comp_apply, val_clusterAlgebraHomOfSemifieldHom,
+    laurentChartExpansion_inclusion_clusterAlgebraHomOfSemifieldHom,
+    CoefficientSemifieldHom.toMonoidHom_comp, MonoidAlgebra.mapDomainRingHom_comp,
+    AddMonoidAlgebra.mapRingHom_comp]
 
 /-- Re-rooting `sP` and `sQ` along matching mutation words commutes with
 `clusterAlgebraHomOfSemifieldHom`: the map built from the re-rooted seeds `tP`, `tQ` (with their
@@ -716,17 +707,9 @@ theorem val_clusterAlgebraHomOfRealization_comp_homOfSemifieldHom_apply
     refine RingHom.ext fun r ↦ ?_
     simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
       MonoidAlgebra.mapDomainRingHom_apply, MonoidAlgebra.lift_mapDomain, MonoidHom.comp_assoc]
-  refine (val_clusterAlgebraHomOfCoefficientMap_eq_ambient _ _ _ _ sQ sCQ hstateQ _
-    (fun {w _} _ ↦ hsCQ.exists_isMutationWord haCQ w) S _).trans ?_
-  rw [specializeClusterAlgebraAmbient_apply_eq_specializeChart]
-  refine (congrArg (specializeChart _ sQ sCQ S)
-    (Subtype.ext ((Subalgebra.coe_inclusion _ _).trans
-      (val_clusterAlgebraHomOfCoefficientMap_eq_ambient _ _ _ _ sP sQ hstateP hstateQ _ S x)) :
-      Subalgebra.inclusion (sQ.clusterAlgebra_le_chartAlgebra_of_commRing S) _ =
-      ⟨specializeClusterAlgebraAmbient _ sP sQ S _ x,
-        specializeClusterAlgebraAmbient_mem_chartAlgebra _ sP sQ S _ x⟩)).trans ?_
-  rw [specializeChart_specializeClusterAlgebraAmbient, hcoeff,
-    specializeClusterAlgebraAmbient_apply, hchart, val_clusterAlgebraHomOfRealization]
+  simp only [val_clusterAlgebraHomOfRealization,
+    laurentChartExpansion_inclusion_clusterAlgebraHomOfSemifieldHom,
+    ← hcoeff, AddMonoidAlgebra.mapRingHom_comp, RingHom.comp_apply, hchart]
 
 end GeneralRealization
 

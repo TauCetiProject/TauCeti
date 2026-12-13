@@ -163,6 +163,9 @@ theorem IsMutationWord.laurentChart_normalizedLaurent
     (h : s.IsMutationWord w t) (j : K) :
     s.laurentChart (B.normalizedLaurent y w j) =
       (t.chart.monomial (Finsupp.single j 1) : F) := by
+  -- The realization theorem uses `Ring.toIntAlgebra` on its coefficient ring `C`.
+  -- Here `C = MonoidAlgebra ℤ P`, so the locally elaborated `lift` uses `MonoidAlgebra.algebra`.
+  -- The unique `ℤ`-algebra structure identifies these instances before rewriting by `hlift`.
   have hinst : Ring.toIntAlgebra (MonoidAlgebra ℤ P) = MonoidAlgebra.algebra :=
     Subsingleton.elim _ _
   have hlift :
