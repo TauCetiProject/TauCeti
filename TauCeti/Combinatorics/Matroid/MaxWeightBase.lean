@@ -50,7 +50,9 @@ on the ground set the base of maximum weight is unique.
   of every upper set of weights in a basis of that preimage.
 * `Matroid.IsMaxWeightBase.encard_inter_preimage_eq_eRk`,
   `Matroid.IsMaxWeightBase.encard_inter_preimage_singleton_add_eRk_preimage_Ioi`: the number of
-  elements of a base of maximum weight with weight in an upper set, or of weight `r`, as ranks.
+  elements of a base of maximum weight with weight in an upper set is the rank of the preimage
+  of that set, and the number of elements of weight `r` plus the rank of the elements of weight
+  greater than `r` is the rank of the elements of weight at least `r`.
 * `Matroid.IsMaxWeightBase.encard_inter_preimage_singleton_eq`: two bases of maximum weight have
   the same number of elements of each weight.
 * `Matroid.IsMaxWeightBase.eq_of_injOn`: uniqueness for a weight injective on the ground set.
