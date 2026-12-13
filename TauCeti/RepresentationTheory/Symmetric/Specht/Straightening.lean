@@ -207,9 +207,8 @@ private theorem induction_on_col_inversions {P : YoungTableau μ → Prop}
     by_cases hinc : ∀ (i k j : ℕ) (hik : i < k) (hk : (k, j) ∈ μ),
         t ⟨(i, j), μ.up_left_mem hik.le le_rfl hk⟩ < t ⟨(k, j), hk⟩
     · let u : RowStandardTableau μ.transpose :=
-        ⟨transpose t, fun {j i k} hik hk => by
-          simpa only [transpose_apply, YoungDiagram.transposeCellsEquiv_apply, Prod.swap,
-            Fin.cast_lt_cast] using hinc i k j hik (YoungDiagram.mem_transpose.mp hk)⟩
+        ⟨transpose t, fun {j i k} hik hk => (transpose_apply_lt_transpose_apply_iff t).mpr
+          (hinc i k j hik (YoungDiagram.mem_transpose.mp hk))⟩
       exact hsorted t (congrArg RowStandardTableau.toTableau
         ((rowStandardize_toTableau u).symm.trans ht))
     · push Not at hinc
@@ -256,15 +255,12 @@ theorem garnir_induction {P : YoungTableau μ → Prop}
     exact hstd T
   | hstep s j i hc hinv ih =>
     refine induction_on_col_inversions hswap fun u hu => ?_
-    have hentry (c : ↥μ.transpose.cells) :
-        s c = Fin.cast (YoungDiagram.card_transpose μ).symm (u (μ.transposeCellsEquiv c)) := by
-      rw [← RowStandardTableau.toTableau_apply, ← hu, transpose_apply]
-    refine hgarnir u ?_ i j (YoungDiagram.mem_transpose.mp hc) ?_ ?_
+    have reflect_lt {c d : ↥μ.transpose.cells} (h : s c < s d) :=
+      (transpose_apply_lt_transpose_apply_iff u (c := c) (d := d)).mp (by
+        simpa only [hu, RowStandardTableau.toTableau_apply] using h)
+    refine hgarnir u ?_ i j (YoungDiagram.mem_transpose.mp hc) (reflect_lt hinv) ?_
     · intro r k c hrk hcell
-      simpa only [hentry, YoungDiagram.transposeCellsEquiv_apply, Prod.swap, Fin.cast_lt_cast]
-        using s.row_strict (i := c) hrk (YoungDiagram.mem_transpose.mpr hcell)
-    · simpa only [hentry, YoungDiagram.transposeCellsEquiv_apply, Prod.swap, Fin.cast_lt_cast]
-        using hinv
+      exact reflect_lt (s.row_strict (i := c) hrk (YoungDiagram.mem_transpose.mpr hcell))
     · intro σ hfix hcol
       let τ := (finCongr (YoungDiagram.card_transpose μ).symm).permCongr σ
       have heq : rowStandardize (transpose (relabel σ u)) = τ • s := by
