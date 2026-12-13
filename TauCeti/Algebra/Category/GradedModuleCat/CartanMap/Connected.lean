@@ -32,6 +32,8 @@ for algebras that are not finite-dimensional and to which
 
 * `TauCeti.span_singleton_laurentK0_projective_gradedIdempotentProjective_one_eq_top`: the
   singleton `{[A]}` spans `K₀^gr(proj A)` over `ℤ[q,q⁻¹]`.
+* `TauCeti.finrank_gradedPositiveMulQuotient_one`: the residue field `A / A₊` is
+  one-dimensional.
 * `TauCeti.connectedProjectiveBasis` and `TauCeti.connectedProjectiveBasis_apply`: the basis `[A]`
   of `K₀^gr(proj A)` over `ℤ[q,q⁻¹]`.
 * `TauCeti.connectedProjectiveBasis_repr`: the coordinate in this basis is the graded
@@ -95,21 +97,23 @@ theorem span_singleton_laurentK0_projective_gradedIdempotentProjective_one_eq_to
   | add x y hx hy => simpa using G.add_mem hx hy
   | neg x hx => simpa using G.neg_mem hx
 
-omit h₀ in
-/-- The residue field `A / A₊` of a connected graded algebra is one-dimensional. -/
-private theorem finrank_gradedPositiveMulQuotient_one [Nontrivial A]
-    (hspan : 𝒜 0 ≤ Submodule.span k (Set.range fun _ : Unit => (1 : A))) :
+/-- The residue field `A / A₊` of a nontrivial connected graded algebra is one-dimensional. -/
+theorem finrank_gradedPositiveMulQuotient_one [Nontrivial A] :
     Module.finrank k (gradedPositiveMulQuotient 𝒜 (SetLike.one_mem_graded 𝒜)) = 1 :=
   finrank_gradedIdempotentHead (I := Unit) (e := fun _ => (1 : A)) hneg
     (CompleteOrthogonalIdempotents.unique_iff.2 rfl).toOrthogonalIdempotents
-    (fun _ => SetLike.one_mem_graded 𝒜) hspan () one_ne_zero
+    (fun _ => SetLike.one_mem_graded 𝒜) (by rwa [Set.range_const]) () one_ne_zero
 
-omit h₀ in
+/-- The residue field `A / A₊` of a nontrivial connected graded algebra is finite-dimensional, so
+its graded Hom-dimension functional `TauCeti.gradedHomShiftCoordinate` is defined. -/
+theorem finite_gradedPositiveMulQuotient_one [Nontrivial A] :
+    Module.Finite k (gradedPositiveMulQuotient 𝒜 (SetLike.one_mem_graded 𝒜)) :=
+  Module.finite_of_finrank_eq_succ (finrank_gradedPositiveMulQuotient_one hneg h₀)
+
 /-- The graded Hom-dimension functional of the residue field `A / A₊` takes the value `1` on the
 class `[A]`. -/
-private theorem gradedHomShiftCoordinate_of_gradedIdempotentProjective_one [Nontrivial A]
-    (hspan : 𝒜 0 ≤ Submodule.span k (Set.range fun _ : Unit => (1 : A)))
-    [Module.Finite k (gradedPositiveMulQuotient 𝒜 (SetLike.one_mem_graded 𝒜))] :
+private theorem gradedHomShiftCoordinate_of_gradedIdempotentProjective_one [Nontrivial A] :
+    haveI := finite_gradedPositiveMulQuotient_one hneg h₀
     gradedHomShiftCoordinate (gradedPositiveMulQuotient 𝒜 (SetLike.one_mem_graded 𝒜))
         (LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
           (gradedIdempotentProjective IsIdempotentElem.one (SetLike.one_mem_graded 𝒜))) = 1 := by
@@ -120,16 +124,9 @@ private theorem gradedHomShiftCoordinate_of_gradedIdempotentProjective_one [Nont
   split_ifs with hp
   · subst hp
     rw [gradedPositiveMulQuotient_piece_zero_eq_top hneg IsIdempotentElem.one, finrank_top,
-      finrank_gradedPositiveMulQuotient_one hneg hspan, Nat.cast_one]
+      finrank_gradedPositiveMulQuotient_one hneg h₀, Nat.cast_one]
   · rw [gradedPositiveMulQuotient_piece_eq_bot hneg IsIdempotentElem.one _ hp, finrank_bot,
       Nat.cast_zero]
-
-/-- The residue field `A / A₊` of a nontrivial connected graded algebra is finite-dimensional, so
-its graded Hom-dimension functional `TauCeti.gradedHomShiftCoordinate` is defined. -/
-theorem finite_gradedPositiveMulQuotient_one [Nontrivial A] :
-    Module.Finite k (gradedPositiveMulQuotient 𝒜 (SetLike.one_mem_graded 𝒜)) :=
-  Module.finite_of_finrank_eq_succ
-    (finrank_gradedPositiveMulQuotient_one hneg (by rwa [Set.range_const]))
 
 /-- The class `[A]` is linearly independent over `ℤ[q,q⁻¹]`: the graded Hom-dimension functional
 of the residue field `A / A₊` takes the value `1` on it. -/
@@ -137,15 +134,13 @@ private theorem linearIndependent_gradedIdempotentProjective_one [Nontrivial A] 
     LinearIndependent (LaurentPolynomial ℤ) fun _ : Unit =>
       LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
         (gradedIdempotentProjective IsIdempotentElem.one (SetLike.one_mem_graded 𝒜)) := by
-  have hspan : 𝒜 0 ≤ Submodule.span k (Set.range fun _ : Unit => (1 : A)) := by
-    rwa [Set.range_const]
   have := finite_gradedPositiveMulQuotient_one hneg h₀
   refine LinearIndependent.of_comp
     (gradedHomShiftCoordinate (gradedPositiveMulQuotient 𝒜 (SetLike.one_mem_graded 𝒜))) ?_
   convert (Module.Basis.singleton Unit (LaurentPolynomial ℤ)).linearIndependent using 1
   funext i
   rw [Function.comp_apply, Module.Basis.singleton_apply]
-  exact gradedHomShiftCoordinate_of_gradedIdempotentProjective_one hneg hspan
+  exact gradedHomShiftCoordinate_of_gradedIdempotentProjective_one hneg h₀
 
 /-- **The basis `[A]` of `K₀^gr(proj A)`** over `ℤ[q,q⁻¹]`, for a nontrivial nonnegatively graded
 algebra over a field whose degree-zero piece is `k · 1`. The algebra need not be
@@ -171,18 +166,17 @@ theorem connectedProjectiveBasis_apply [Nontrivial A] (i : Unit) :
 `TauCeti.gradedHomShiftCoordinate` of the residue field `A / A₊`: the Betti coefficients of a
 class are its graded multiplicities of maps to the shifts of `A / A₊`. -/
 theorem connectedProjectiveBasis_repr [Nontrivial A]
-    [Module.Finite k (gradedPositiveMulQuotient 𝒜 (SetLike.one_mem_graded 𝒜))]
     (x : LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)) (i : Unit) :
+    haveI := finite_gradedPositiveMulQuotient_one hneg h₀
     (connectedProjectiveBasis hneg h₀).repr x i =
       gradedHomShiftCoordinate (gradedPositiveMulQuotient 𝒜 (SetLike.one_mem_graded 𝒜)) x := by
-  have hspan : 𝒜 0 ≤ Submodule.span k (Set.range fun _ : Unit => (1 : A)) := by
-    rwa [Set.range_const]
+  have := finite_gradedPositiveMulQuotient_one hneg h₀
   have hfun : ((connectedProjectiveBasis hneg h₀).coord i) =
       gradedHomShiftCoordinate (gradedPositiveMulQuotient 𝒜 (SetLike.one_mem_graded 𝒜)) :=
     (connectedProjectiveBasis hneg h₀).ext fun j => by
       rw [Module.Basis.coord_apply, Module.Basis.repr_self, Subsingleton.elim j i,
         Finsupp.single_eq_same, connectedProjectiveBasis_apply,
-        gradedHomShiftCoordinate_of_gradedIdempotentProjective_one hneg hspan]
+        gradedHomShiftCoordinate_of_gradedIdempotentProjective_one hneg h₀]
   exact LinearMap.congr_fun hfun x
 
 end TauCeti

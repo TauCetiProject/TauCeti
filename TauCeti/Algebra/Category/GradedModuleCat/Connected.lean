@@ -104,7 +104,7 @@ private theorem span_range_mk_freeGenerator_eq_top {I : Type uA} (d : I → ℤ)
 /-- **Finitely generated graded projectives over a connected graded algebra are graded free.**
 If `A` is nonnegatively graded with degree-zero piece `k · 1`, a finitely generated graded module
 `P` whose underlying module is projective is isomorphic to a graded free module `⨁ⱼ A{dⱼ}` on
-finitely many generators. The generators are homogeneous lifts of a basis of `P / A₊P`. -/
+finitely many generators. -/
 theorem GradedModuleCat.exists_nonempty_iso_free (P : GradedModuleCat.{uA} 𝒜)
     [Module.Finite A P] [Module.Projective A P] :
     ∃ (I : Type uA) (_ : Fintype I) (d : I → ℤ), Nonempty (P ≅ GradedModuleCat.free 𝒜 d) := by

@@ -80,11 +80,15 @@ theorem polynomialProjectiveBasis_apply (i : Unit) :
           (SetLike.one_mem_graded (Polynomial.degreeGrade k))) :=
   connectedProjectiveBasis_apply _ _ i
 
+/-- The residue field `k = k[x]/(x)` of the polynomial ring is finite-dimensional. -/
+instance : Module.Finite k (gradedPositiveMulQuotient (Polynomial.degreeGrade k)
+    (SetLike.one_mem_graded (Polynomial.degreeGrade k))) :=
+  finite_gradedPositiveMulQuotient_one (fun _ => Polynomial.degreeGrade_eq_bot_of_neg)
+    (Polynomial.degreeGrade_zero_eq_span_one (k := k)).le
+
 /-- The coordinate of `TauCeti.polynomialProjectiveBasis` is the graded Hom-dimension functional
 of the residue field `k = k[x]/(x)`. -/
 theorem polynomialProjectiveBasis_repr
-    [Module.Finite k (gradedPositiveMulQuotient (Polynomial.degreeGrade k)
-      (SetLike.one_mem_graded (Polynomial.degreeGrade k)))]
     (x : LaurentK0.{u} (gradedFiniteProjectiveModulesExactStructure (Polynomial.degreeGrade k)))
     (i : Unit) :
     (polynomialProjectiveBasis k).repr x i =
