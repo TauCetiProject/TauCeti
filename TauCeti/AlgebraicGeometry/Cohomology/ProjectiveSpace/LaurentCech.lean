@@ -701,6 +701,25 @@ def topHomologyIso : (complex (R := R) (κ := κ) m).homology (n + 1) ≅
       ← HomologicalComplex.homologyMap_comp, fromTop_comp_toTop,
       HomologicalComplex.homologyMap_id, Category.id_comp, Iso.inv_hom_id]
 
+/-- A map of Laurent Čech complexes compatible with the top coefficients induces the
+corresponding coefficient map on top homology. -/
+private lemma topHomologyIso_hom_naturality {m' : ℤ}
+    (f : complex (R := R) (κ := κ) m ⟶ complex m')
+    (ρ : AddCommGrpCat.of (negativeExponents κ m →₀ R) ⟶
+      AddCommGrpCat.of (negativeExponents κ m' →₀ R))
+    (hco : f.f (n + 1) ≫ topCoefficient m' e = topCoefficient m e ≫ ρ) :
+    HomologicalComplex.homologyMap f (n + 1) ≫ (topHomologyIso m' e).hom =
+      (topHomologyIso m e).hom ≫ ρ := by
+  have hcomm : f ≫ toTop m' e = toTop m e ≫
+      (HomologicalComplex.single _ (ComplexShape.up ℕ) (n + 1)).map ρ := by
+    ext : 1
+    simp only [HomologicalComplex.comp_f, toTop, HomologicalComplex.mkHomToSingle_f,
+      HomologicalComplex.single_map_f_self, Category.assoc, Iso.inv_hom_id_assoc,
+      reassoc_of% hco]
+  simp only [topHomologyIso, ← Category.assoc, ← HomologicalComplex.homologyMap_comp, hcomm]
+  simp only [HomologicalComplex.homologyMap_comp, Category.assoc,
+    HomologicalComplex.singleObjHomologySelfIso_hom_naturality]
+
 /-- Taking the top Laurent coefficients commutes with scalar multiplication. -/
 lemma topHomologyIso_hom_smul (r : R)
     (y : (complex (R := R) (κ := κ) m).homology (n + 1)) :
@@ -717,19 +736,7 @@ lemma topHomologyIso_hom_smul (r : R)
       (cechComplexFunctor_map_f_π (coordCover κ) (presheaf (R := R) (κ := κ) m)
         (smul (κ := κ) m r) (n + 1) e.symm) x)).trans ?_
     exact map_smul (negPart (R := R) (κ := κ) m) r _
-  have hcomm : (cechComplexFunctor (coordCover κ)).map (smul m r) ≫ toTop m e =
-      toTop m e ≫ (HomologicalComplex.single _ (ComplexShape.up ℕ) (n + 1)).map ρ := by
-    ext : 1
-    simp only [HomologicalComplex.comp_f, toTop, HomologicalComplex.mkHomToSingle_f,
-      HomologicalComplex.single_map_f_self, Category.assoc, Iso.inv_hom_id_assoc,
-      reassoc_of% hco]
-  have h : HomologicalComplex.homologyMap
-      ((cechComplexFunctor (coordCover κ)).map (smul m r)) (n + 1) ≫
-        (topHomologyIso m e).hom = (topHomologyIso m e).hom ≫ ρ := by
-    simp only [topHomologyIso, ← Category.assoc, ← HomologicalComplex.homologyMap_comp, hcomm]
-    simp only [HomologicalComplex.homologyMap_comp, Category.assoc,
-      HomologicalComplex.singleObjHomologySelfIso_hom_naturality]
-  exact ConcreteCategory.congr_hom h y
+  exact ConcreteCategory.congr_hom (topHomologyIso_hom_naturality m e _ ρ hco) y
 
 end TopDegree
 

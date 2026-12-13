@@ -54,6 +54,12 @@ derivatives multiplies a Sobolev function in estimates that must be invariant un
 as interior regularity estimates on balls whose constants depend only on dimensionless combinations
 of the coefficient bounds and the radius.
 
+The same induction controls division by a factor bounded below: if `w ≥ λ > 0` and `z = v w`, then
+the seminorms of `v` are bounded by those of `z` divided by `λ`, with a constant depending only on
+the dimension, the order and a bound for `|w|_{i,∞} / λ`
+(`TauCeti.Wkp.exists_forall_seminorm_le_of_value_ae_eq_mul_of_le`). Each derivative `∂ᵢv` is the
+quotient of `∂ᵢz - v ∂ᵢw` by `w`, one order lower.
+
 ## Main declarations
 
 * `TauCeti.Wkp.hasWeakLineDerivOn_value_mul_top`: the weak Leibniz rule for the product of a
@@ -61,7 +67,10 @@ of the coefficient bounds and the radius.
 * `TauCeti.Wkp.exists_value_ae_eq_mul_top`: the product of an element of `W^{k,p}(Ω)` and one of
   `W^{k,∞}(Ω)` lies in `W^{k,p}(Ω)`; for `p = ∞`, `W^{k,∞}(Ω)` is closed under multiplication.
 * `TauCeti.Wkp.seminorm_le_pow_mul_sum_choose_mul_of_value_ae_eq_mul`: the Leibniz estimate for
-  the seminorms of such a product.
+  the seminorms of such a product, and `TauCeti.Wkp.seminorm_le_of_value_ae_eq_mul`, its form for
+  constant bounds.
+* `TauCeti.Wkp.exists_forall_seminorm_le_of_value_ae_eq_mul_of_le`: the seminorm estimate for
+  division by a factor bounded below.
 * `TauCeti.Wkp.mulTopL`: multiplication on `W^{k,∞}(Ω)` as a bounded bilinear map, characterized
   by `TauCeti.Wkp.value_mulTopL_ae` and `TauCeti.Wkp.eq_mulTopL_iff`.
 * `TauCeti.Wkp.mulTopL_comm`, `TauCeti.Wkp.mulTopL_assoc`: the product is commutative and
@@ -88,6 +97,23 @@ open Filter MeasureTheory TopologicalSpace
 open scoped ENNReal Topology InnerProductSpace
 
 namespace TauCeti
+
+/-- The sums of the Leibniz estimate with constant bounds: for `l ≤ k`, `n, Y ≥ 0` and any `j`,
+`n ^ (l + j) ∑_{s ≤ l} (l choose s) X Y ≤ (n + 1) ^ (k + j) 2 ^ k |X| Y`. -/
+theorem pow_mul_sum_choose_mul_le {n X Y : ℝ} (hn : 0 ≤ n) (hY : 0 ≤ Y) {j l k : ℕ}
+    (hl : l ≤ k) :
+    n ^ (l + j) * ∑ s ∈ Finset.range (l + 1), (l.choose s : ℝ) * X * Y ≤
+      (n + 1) ^ (k + j) * 2 ^ k * |X| * Y := by
+  rw [← Finset.sum_mul, ← Finset.sum_mul, ← Nat.cast_sum, Nat.sum_range_choose, Nat.cast_pow,
+    Nat.cast_ofNat]
+  have hpow : n ^ (l + j) * 2 ^ l ≤ (n + 1) ^ (k + j) * 2 ^ k :=
+    mul_le_mul ((pow_le_pow_left₀ hn (by linarith) _).trans
+      (pow_le_pow_right₀ (by linarith) (by omega))) (pow_le_pow_right₀ one_le_two hl)
+      (by positivity) (by positivity)
+  calc n ^ (l + j) * (2 ^ l * X * Y) = n ^ (l + j) * 2 ^ l * X * Y := by ring
+    _ ≤ n ^ (l + j) * 2 ^ l * |X| * Y :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (le_abs_self X) (by positivity)) hY
+    _ ≤ _ := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hpow (abs_nonneg X)) hY
 
 namespace Wkp
 
@@ -263,6 +289,138 @@ theorem seminorm_le_pow_mul_sum_choose_mul_of_value_ae_eq_mul {k j : ℕ} (hj : 
     exact hA i hi
   · rw [seminorm_toOrderL]
     exact hB i hi
+
+/-- **The Leibniz estimate with constant bounds.** Let `z ∈ W^{k,p}(Ω)` be the product of
+`u ∈ W^{k,p}(Ω)` and `w ∈ W^{k,∞}(Ω)`. For `j ≤ k`, if the seminorms of `w` and `u` of every order
+`i ≤ j` are at most `X` and `Y ≥ 0`, then in dimension `n`,
+`|z|_{j,p} ≤ (n + 1) ^ k 2 ^ k |X| Y`. -/
+theorem seminorm_le_of_value_ae_eq_mul {k j : ℕ} (hj : j ≤ k) {u : Wkp mu Omega p k}
+    {w : Wkp mu Omega ∞ k} {z : Wkp mu Omega p k} {X Y : ℝ}
+    (hz : (value k z : E → ℝ) =ᵐ[mu.restrict Omega] fun x => value k u x * value k w x)
+    (hw : ∀ i (hi : i ≤ j), seminorm k i (hi.trans hj) w ≤ X)
+    (hu : ∀ i (hi : i ≤ j), seminorm k i (hi.trans hj) u ≤ Y) (hY : 0 ≤ Y) :
+    seminorm k j hj z ≤ ((Module.finrank ℝ E : ℝ) + 1) ^ k * 2 ^ k * |X| * Y :=
+  (seminorm_le_pow_mul_sum_choose_mul_of_value_ae_eq_mul hj hz (A := fun _ => X)
+    (B := fun _ => Y) hw hu).trans (pow_mul_sum_choose_mul_le (j := 0) (Nat.cast_nonneg _) hY hj)
+
+/-! ### Dividing by a factor bounded below -/
+
+/-- At the level of values, dividing by a factor at least `λ > 0` divides the `Lᵖ` norm by at
+most `λ`. -/
+private theorem norm_value_le_inv_mul_of_value_ae_eq_mul {i m l : ℕ} {v : Wkp mu Omega p i}
+    {w : Wkp mu Omega ∞ m} {z : Wkp mu Omega p l} {lam : ℝ} (hlam : 0 < lam)
+    (hz : (value l z : E → ℝ) =ᵐ[mu.restrict Omega] fun x => value i v x * value m w x)
+    (hw : ∀ᵐ x ∂mu.restrict Omega, lam ≤ value m w x) :
+    ‖value i v‖ ≤ lam⁻¹ * ‖value l z‖ := by
+  refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
+  filter_upwards [hz, hw] with x hzx hwx
+  rw [hzx, norm_mul, Real.norm_of_nonneg (hlam.le.trans hwx), le_inv_mul_iff₀ hlam, mul_comm lam]
+  exact mul_le_mul_of_nonneg_left hwx (norm_nonneg (value i v x))
+
+/-- The step of the division estimate: let `z = v w` at order `k + 1`, with the bounds of
+`TauCeti.Wkp.exists_forall_seminorm_le_of_value_ae_eq_mul_of_le`, let the seminorms of `v` of
+order at most `k` be at most `C B` with `C ≥ 0`, and let division by `w` be controlled at order
+`k` with constant `C`. Then for `‖d‖ ≤ 1`, `∂_d v` is the quotient of `∂_d z - v ∂_d w` by `w`,
+and `|∂_d v|_{k,p} ≤ C B (1 + (n + 1) ^ k 2 ^ k |M| C)`. -/
+private theorem seminorm_lineDerivL_le_of_value_ae_eq_mul {k : ℕ} {M C lam B : ℝ} (hC : 0 ≤ C)
+    (hB : 0 ≤ B) (hlam : 0 < lam) {v z : Wkp mu Omega p (k + 1)} {w : Wkp mu Omega ∞ (k + 1)}
+    (hz : (value (k + 1) z : E → ℝ) =ᵐ[mu.restrict Omega]
+      fun x => value (k + 1) v x * value (k + 1) w x)
+    (hwM : ∀ i (hi : i ≤ k + 1), 1 ≤ i → seminorm (k + 1) i hi w ≤ M * lam)
+    (hzB : ∀ i (hi : i ≤ k + 1), seminorm (k + 1) i hi z ≤ B * lam)
+    (hlow : ∀ j (hj : j ≤ k), seminorm k j hj (lowerOrder k v) ≤ C * B)
+    (hdiv : ∀ ⦃v' z' : Wkp mu Omega p k⦄ ⦃B₀ : ℝ⦄, (value k z' : E → ℝ) =ᵐ[mu.restrict Omega]
+        (fun x => value k v' x * value k (lowerOrder k w) x) →
+      (∀ i (hi : i ≤ k), seminorm k i hi z' ≤ B₀ * lam) → seminorm k k le_rfl v' ≤ C * B₀)
+    {d : E} (hd : ‖d‖ ≤ 1) :
+    seminorm k k le_rfl (lineDerivL d k v) ≤
+      C * (B * (1 + ((Module.finrank ℝ E : ℝ) + 1) ^ k * 2 ^ k * |M| * C)) := by
+  obtain ⟨z₁, hz₁⟩ := exists_value_ae_eq_mul_top k (lineDerivL d k v) (lowerOrder k w)
+  obtain ⟨z₂, hz₂⟩ := exists_value_ae_eq_mul_top k (lowerOrder k v) (lineDerivL d k w)
+  have hL := lineDerivL_eq_add_of_value_ae_eq_mul hz d hz₁ hz₂
+  refine hdiv hz₁ fun l hl => ?_
+  -- `|z₁|_l ≤ |∂_d z|_l + |v ∂_d w|_l`, and the Leibniz estimate bounds the second term.
+  have hz₂l := seminorm_le_of_value_ae_eq_mul hl hz₂ (X := M * lam) (Y := C * B)
+    (fun s hs => (seminorm_lineDerivL_le d _ w).trans
+      ((mul_le_of_le_one_left (apply_nonneg _ _) hd).trans (hwM _ _ (by omega))))
+    (fun s hs => hlow s _) (mul_nonneg hC hB)
+  rw [abs_mul, abs_of_pos hlam] at hz₂l
+  have hz₁l : seminorm k l hl z₁ ≤ seminorm k l hl (lineDerivL d k z) + seminorm k l hl z₂ := by
+    rw [show z₁ = lineDerivL d k z - z₂ by rw [hL, add_sub_cancel_right]]
+    exact map_sub_le_add _ _ _
+  have hdz := (seminorm_lineDerivL_le d hl z).trans
+    ((mul_le_of_le_one_left (apply_nonneg _ _) hd).trans (hzB _ _))
+  calc seminorm k l hl z₁ ≤ B * lam +
+        ((Module.finrank ℝ E : ℝ) + 1) ^ k * 2 ^ k * (|M| * lam) * (C * B) :=
+        hz₁l.trans (add_le_add hdz hz₂l)
+    _ = B * (1 + ((Module.finrank ℝ E : ℝ) + 1) ^ k * 2 ^ k * |M| * C) * lam := by ring
+
+/-- **Dividing by a factor bounded below, with the Sobolev seminorms.** Fix the order `k` and a
+bound `M`. There is a constant `C`, depending only on the dimension `n`, on `k` and on `M`, with
+the following property. Let `v ∈ W^{k,p}(Ω)`, let `w ∈ W^{k,∞}(Ω)` with `λ ≤ w` almost everywhere
+on `Ω` for some `λ > 0`, and let `z ∈ W^{k,p}(Ω)` be their product, with value `v w`. If
+`|w|_{i,∞} ≤ M λ` for `1 ≤ i ≤ k` and `|z|_{i,p} ≤ B λ` for `i ≤ k`, then
+
+`|v|_{j,p} ≤ C B` for every `j ≤ k`.
+
+The constant does not depend on `Ω`, on `p`, on `λ` or on `w` beyond these bounds, and every
+quantity has the scaling of `(w, z) ↦ (w, z) / λ`. This is the quantitative form of the
+membership `v ∈ W^{k,p}(Ω)` given by `TauCeti.Wkp.exists_value_eq_of_value_ae_eq_mul`; here that
+membership is assumed. The proof is an induction on `k`: by the Leibniz rule, each derivative
+`∂ᵢv` is again a quotient, of `∂ᵢz - v ∂ᵢw` by `w`, one order lower. -/
+theorem exists_forall_seminorm_le_of_value_ae_eq_mul_of_le (k : ℕ) (M : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (mu : Measure E) [mu.IsAddHaarMeasure] (Omega : Opens E) (p : ℝ≥0∞)
+      [Fact (1 ≤ p)] ⦃v z : Wkp mu Omega p k⦄ ⦃w : Wkp mu Omega ∞ k⦄ ⦃lam B : ℝ⦄, 0 < lam →
+      (value k z : E → ℝ) =ᵐ[mu.restrict Omega] (fun x => value k v x * value k w x) →
+      (∀ᵐ x ∂mu.restrict Omega, lam ≤ value k w x) →
+      (∀ i (hi : i ≤ k), 1 ≤ i → seminorm k i hi w ≤ M * lam) →
+      (∀ i (hi : i ≤ k), seminorm k i hi z ≤ B * lam) →
+      ∀ j (hj : j ≤ k), seminorm k j hj v ≤ C * B := by
+  induction k with
+  | zero =>
+    refine ⟨1, zero_le_one, fun mu _ Omega p _ v z w lam B hlam hz hw _ hzB j hj => ?_⟩
+    obtain rfl : j = 0 := Nat.le_zero.1 hj
+    have hz0 := hzB 0 le_rfl
+    rw [seminorm_zero_apply] at hz0 ⊢
+    refine (norm_value_le_inv_mul_of_value_ae_eq_mul hlam hz hw).trans ?_
+    rw [one_mul, inv_mul_le_iff₀ hlam, mul_comm]
+    exact hz0
+  | succ k ih =>
+    obtain ⟨C, hC, h⟩ := ih
+    set n : ℝ := (Module.finrank ℝ E : ℝ)
+    have hn : 0 ≤ n := Nat.cast_nonneg _
+    set B' : ℝ := 1 + (n + 1) ^ k * 2 ^ k * |M| * C
+    have hB' : 0 ≤ B' := add_nonneg zero_le_one (mul_nonneg (by positivity) hC)
+    have hnCB' : 0 ≤ n * C * B' := mul_nonneg (mul_nonneg hn hC) hB'
+    refine ⟨C + n * C * B', add_nonneg hC hnCB', ?_⟩
+    intro mu _ Omega p _ v z w lam B hlam hz hw hwM hzB
+    have hB : 0 ≤ B := nonneg_of_mul_nonneg_left ((apply_nonneg _ _).trans (hzB 0 (by omega))) hlam
+    have hwl : ∀ᵐ x ∂mu.restrict Omega, lam ≤ value k (lowerOrder k w) x := by
+      rwa [← value_succ]
+    -- The seminorms of order at most `k`, from the induction hypothesis one order lower.
+    have hlow : ∀ j (hj : j ≤ k), seminorm k j hj (lowerOrder k v) ≤ C * B :=
+      h mu Omega p hlam (by simpa only [← value_succ] using hz) hwl
+        (fun i hi hi1 => (seminorm_lowerOrder hi w).trans_le (hwM i _ hi1))
+        (fun i hi => (seminorm_lowerOrder hi z).trans_le (hzB i _))
+    intro j hj
+    rcases Nat.lt_or_ge j (k + 1) with hjk | hjk
+    · rw [← seminorm_lowerOrder (Nat.le_of_lt_succ hjk)]
+      exact (hlow j _).trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right hnCB') hB)
+    obtain rfl : j = k + 1 := le_antisymm hj hjk
+    set b := stdOrthonormalBasis ℝ E
+    -- Each derivative `∂ᵢv` is the quotient of `∂ᵢz - v ∂ᵢw` by `w`, of order `k`.
+    have hd : ∀ i, seminorm k k le_rfl (lineDerivL (b i) k v) ≤ C * (B * B') := fun i =>
+      seminorm_lineDerivL_le_of_value_ae_eq_mul hC hB hlam hz hwM hzB hlow
+        (fun _ _ _ hz' hzB' => h mu Omega p hlam hz' hwl
+          (fun l hl hl1 => (seminorm_lowerOrder hl w).trans_le (hwM l _ hl1)) hzB' k le_rfl)
+        (b.norm_eq_one i).le
+    calc seminorm (k + 1) (k + 1) hj v ≤ ∑ i, seminorm k k le_rfl (lineDerivL (b i) k v) :=
+          seminorm_succ_self_le_sum_seminorm_lineDerivL b k v
+      _ ≤ ∑ _i : Fin (Module.finrank ℝ E), C * (B * B') := Finset.sum_le_sum fun i _ => hd i
+      _ = n * C * B' * B := by
+          simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, n]
+          ring
+      _ ≤ (C + n * C * B') * B := mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hC) hB
 
 /-! ### Multiplication as a bounded bilinear map -/
 

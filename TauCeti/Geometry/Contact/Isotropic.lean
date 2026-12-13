@@ -39,8 +39,9 @@ dimension `2 n + 1` is a smooth isotropic immersion from a manifold of dimension
 largest dimension allowed. A **Legendrian embedding** (`TauCeti.IsLegendrianEmbedding`) is
 moreover a topological embedding, so that it parametrizes an embedded Legendrian submanifold;
 the image of a Legendrian immersion may have self-intersections.
-The tangent image of a Legendrian immersion at every point is its own Levi orthogonal in the
-contact hyperplane
+The tangent image of a Legendrian immersion at every point is isotropic
+(`TauCeti.IsLegendrianImmersion.distributionLeviForm_mfderiv_eq_zero`), and is its own Levi
+orthogonal in the contact hyperplane
 (`TauCeti.IsLegendrianImmersion.mem_range_mfderiv_of_distributionLeviForm_eq_zero`), the contact
 counterpart of the maximality of Lagrangian subspaces. Both notions are unchanged by
 reparametrizing the source (`TauCeti.isLegendrianImmersion_comp_diffeomorph_iff`) and are
@@ -52,8 +53,9 @@ transported by contactomorphisms (`TauCeti.isLegendrianImmersion_diffeomorph_com
   for isotropic maps into a contact manifold with injective differential at some point.
 * `TauCeti.IsLegendrianImmersion`, `TauCeti.IsLegendrianEmbedding`: Legendrian immersions and
   embeddings.
-* `TauCeti.IsLegendrianImmersion.mem_range_mfderiv_of_distributionLeviForm_eq_zero`: the tangent
-  images of a Legendrian immersion are maximal isotropic for the Levi form.
+* `TauCeti.IsLegendrianImmersion.distributionLeviForm_mfderiv_eq_zero`,
+  `TauCeti.IsLegendrianImmersion.mem_range_mfderiv_of_distributionLeviForm_eq_zero`: the tangent
+  images of a Legendrian immersion are isotropic, and maximal isotropic, for the Levi form.
 * `TauCeti.isLegendrianImmersion_comp_diffeomorph_iff`,
   `TauCeti.isLegendrianImmersion_diffeomorph_comp_iff`: invariance under reparametrization and
   transport by contactomorphisms, with their embedding counterparts.
@@ -189,6 +191,17 @@ theorem isLegendrianImmersion_iff_finrank_le [IsManifold J 2 N] [Nonempty N] {n 
   exact hfD.two_mul_finrank_add_one_le (hD.of_le hn) le_rfl
     ((hf.contMDiff y).of_le (by simp)) (hf.mfderiv_injective (by simp) y)
 
+/-- **The tangent images of a Legendrian immersion are isotropic.** The Levi form of the contact
+structure vanishes on the tangent image `df_y(T_y N)`. -/
+theorem IsLegendrianImmersion.distributionLeviForm_mfderiv_eq_zero [IsManifold J 2 N]
+    (h : IsLegendrianImmersion J D f) (y : N) (v w : TangentSpace J y) :
+    distributionLeviForm D (f y) ⟨_, h.isHorizontalMap.mfderiv_mem y v⟩
+      ⟨_, h.isHorizontalMap.mfderiv_mem y w⟩ = 0 := by
+  have : IsManifold I (1 + 1) M := .of_le (n := 2) (by norm_num)
+  have : Nonempty M := ⟨f y⟩
+  have hD := h.isContactDistribution
+  exact h.isHorizontalMap.distributionLeviForm_eq_zero hD.isContMDiffDistribution
+    hD.finrank_sub_one_add_one le_rfl ((h.isImmersion.contMDiff y).of_le (by simp)) v w
 
 /-- **The tangent images of a Legendrian immersion are maximal isotropic.** A vector of the contact
 hyperplane at `f y` which is Levi-orthogonal to the tangent image `df_y(T_y N)` lies in it. This is
@@ -198,16 +211,12 @@ theorem IsLegendrianImmersion.mem_range_mfderiv_of_distributionLeviForm_eq_zero
     (ha : ∀ u, distributionLeviForm D (f y) a ⟨_, h.isHorizontalMap.mfderiv_mem y u⟩ = 0) :
     a.val ∈ LinearMap.range (mfderiv J I f y).toLinearMap := by
   have : FiniteDimensional ℝ (TangentSpace I (f y)) := inferInstanceAs (FiniteDimensional ℝ E)
-  have : IsManifold I (1 + 1) M := .of_le (n := 2) (by norm_num)
   have hD := h.isContactDistribution
-  have : Nonempty M := ⟨f y⟩
-  have hk := hD.finrank_sub_one_add_one
   -- The tangent image, as a subspace of the contact hyperplane.
   set W := (LinearMap.range (mfderiv J I f y).toLinearMap).comap (D (f y)).subtype
   have hW : ∀ u ∈ W, ∀ u' ∈ W, distributionLeviForm D (f y) u u' = 0 := by
     rintro ⟨_, hu⟩ ⟨v, rfl⟩ ⟨_, hu'⟩ ⟨w, rfl⟩
-    exact h.isHorizontalMap.distributionLeviForm_eq_zero hD.isContMDiffDistribution hk le_rfl
-      ((h.isImmersion.contMDiff y).of_le (by simp)) v w
+    exact h.distributionLeviForm_mfderiv_eq_zero y v w
   have hWf : finrank ℝ W = finrank ℝ E' := by
     rw [LinearEquiv.finrank_eq
         (Submodule.comapSubtypeEquivOfLe (h.isHorizontalMap.range_mfderiv_le y)),

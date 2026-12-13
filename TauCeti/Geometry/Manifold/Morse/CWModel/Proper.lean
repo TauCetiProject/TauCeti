@@ -73,7 +73,8 @@ stage.
 * `TauCeti.IsMorse.exists_cwComplex_subcomplex_homotopyEquiv_of_manifoldMorseIndex_le` and
   `TauCeti.IsMorse.exists_cwComplex_homotopyEquiv_of_manifoldMorseIndex_le`: when every critical
   point of `f` has Morse index at most `d`, the CW homotopy model (and its sublevel-compatible
-  subcomplex exhaustion) is finite-dimensional and has no cells in dimensions strictly above `d`.
+  subcomplex exhaustion) is finite-dimensional and has no cells in dimensions strictly above `d`,
+  still with its cells labelled by the critical points and with Morse cells.
 * `TauCeti.IsMorse.exists_finite_cwComplex_homotopyEquiv_of_isProperMap` and
   `TauCeti.IsMorse.finiteCWType_of_isProperMap`: when `f` has finitely many critical points, the
   CW model is finite, still with Morse cells, and the manifold has finite CW type.
@@ -338,38 +339,42 @@ theorem IsMorse.exists_cwComplex_subcomplex_homotopyEquiv (hf : IsMorse I f) (hp
 /-- **Index-bounded sublevel-compatible CW exhaustion of a proper Morse function.** If `f` is a
 proper, bounded-below Morse function on a boundaryless manifold `M` whose critical points all have
 Morse index at most `d`, then the sublevel-compatible CW exhaustion of
-`IsMorse.exists_cwComplex_subcomplex_homotopyEquiv` is finite-dimensional and has no cells in
-dimensions strictly above `d`, globally or in any stage subcomplex `W k`. -/
+`IsMorse.exists_cwComplex_subcomplex_homotopyEquiv`, with its labelling `e` of the cells by the
+critical points and the Morse cell of each critical point, is finite-dimensional and has no cells
+in dimensions strictly above `d`, globally or in any stage subcomplex `W k`. -/
 theorem IsMorse.exists_cwComplex_subcomplex_homotopyEquiv_of_manifoldMorseIndex_le
     (hf : IsMorse I f) (hp : IsProperMap f) (hbdd : BddBelow (range f)) {d : ℕ}
     (hidx : ∀ x ∈ criticalPoints I f, manifoldMorseIndex I f x ≤ d) :
     ∃ (a : ℕ → ℝ) (X : Type u) (_ : TopologicalSpace X) (_ : T2Space X)
       (_ : CWComplex (univ : Set X)) (W : ℕ → Subcomplex (univ : Set X))
-      (h : X ≃ₕ M) (hW : ∀ k, (W k : Set X) ≃ₕ {x | f x ≤ a k}),
+      (h : X ≃ₕ M) (hW : ∀ k, (W k : Set X) ≃ₕ {x | f x ≤ a k})
+      (e : ∀ m, cell (univ : Set X) m ≃
+        ↥{x ∈ criticalPoints I f | manifoldMorseIndex I f x = m}),
       StrictMono a ∧ Tendsto a atTop atTop ∧ (∀ x, a 0 < f x) ∧
       (∀ k, IsRegularValue I 𝓘(ℝ) f (a k)) ∧
       Monotone W ∧ (W 0 : Set X) = ∅ ∧ (⋃ k, (W k : Set X)) = univ ∧
       (∀ k, RelCWComplex.Finite (W k : Set X)) ∧
       RelCWComplex.FiniteDimensional (univ : Set X) ∧
+      (∀ K : Set X, IsCompact K → ∃ k, K ⊆ W k) ∧
       (∀ k (w : (W k : Set X)), (hW k w : M) = h w) ∧
       (∀ k, MapsTo h.symm {x | f x ≤ a k} (W k)) ∧
-      (∀ m, Nonempty (cell (univ : Set X) m ≃
-        ↥{x ∈ criticalPoints I f | manifoldMorseIndex I f x = m})) ∧
+      (∀ k m j, j ∈ (W k).I m ↔ f (e m j) ≤ a k) ∧
       (∀ k m, Nonempty (cell (W k : Set X) m ≃
         ↥{x ∈ criticalPoints I f ∩ f ⁻¹' Iic (a k) | manifoldMorseIndex I f x = m})) ∧
+      (∀ p (hp : p ∈ criticalPoints I f), IsMorseCell I f h p ((e _).symm ⟨p, hp, rfl⟩)) ∧
       (∀ m, d < m → IsEmpty (cell (univ : Set X) m)) ∧
       ∀ k m, d < m → IsEmpty (cell (W k : Set X) m) := by
   obtain ⟨a, X, instTop, instT2, instCW, W, h, hW, e, hmono, htop, ha0, hreg, hWmono, hW0, hWuniv,
-      hWfin, -, hhW, hsymm, -, hWcell, -⟩ :=
+      hWfin, hcpt, hhW, hsymm, hI, hWcell, hM⟩ :=
     hf.exists_cwComplex_subcomplex_homotopyEquiv hp hbdd
   have hempty (m : ℕ) (hm : d < m) : IsEmpty (cell (univ : Set X) m) :=
     (e m).isEmpty_congr.2 ⟨fun x ↦ ((x.property.2 ▸ hidx x.val x.property.1).trans_lt hm).false⟩
   have hWempty (k m : ℕ) (hm : d < m) : IsEmpty (cell (W k : Set X) m) :=
     (hWcell k m).some.isEmpty_congr.2 ⟨fun x ↦ ((x.property.2 ▸ hidx x.val x.property.1.1).trans_lt
         hm).false⟩
-  exact ⟨a, X, instTop, instT2, instCW, W, h, hW, hmono, htop, ha0, hreg, hWmono, hW0, hWuniv,
-    hWfin, RelCWComplex.finiteDimensional_of_isEmpty_cell_gt (univ : Set X) hempty, hhW, hsymm,
-    fun m ↦ ⟨e m⟩, hWcell, hempty, hWempty⟩
+  exact ⟨a, X, instTop, instT2, instCW, W, h, hW, e, hmono, htop, ha0, hreg, hWmono, hW0, hWuniv,
+    hWfin, RelCWComplex.finiteDimensional_of_isEmpty_cell_gt (univ : Set X) hempty, hcpt, hhW,
+    hsymm, hI, hWcell, hM, hempty, hWempty⟩
 
 /-- Finite-dimensional core of `TauCeti.IsMorse.exists_cwComplex_homotopyEquiv`. -/
 private theorem IsMorse.exists_cwComplex_homotopyEquiv_of_finiteDimensional (hf : IsMorse I f)
@@ -386,19 +391,20 @@ private theorem IsMorse.exists_cwComplex_homotopyEquiv_of_finiteDimensional (hf 
 function on a boundaryless manifold `M` whose critical points all have Morse index at most `d`,
 then `M` is homotopy equivalent to a finite-dimensional Hausdorff CW complex `X` whose `m`-cells
 correspond to the critical points of `f` of index `m`, with no cells in dimensions strictly above
-`d`. -/
+`d`. The cell of each critical point `p` is a Morse cell at `p` for the homotopy equivalence
+`X ≃ₕ M` (`TauCeti.IsMorseCell`). -/
 theorem IsMorse.exists_cwComplex_homotopyEquiv_of_manifoldMorseIndex_le (hf : IsMorse I f)
     (hp : IsProperMap f) (hbdd : BddBelow (range f)) {d : ℕ}
     (hidx : ∀ x ∈ criticalPoints I f, manifoldMorseIndex I f x ≤ d) :
-    ∃ (X : Type u) (_ : TopologicalSpace X) (_ : T2Space X) (_ : CWComplex (univ : Set X)),
-      RelCWComplex.FiniteDimensional (univ : Set X) ∧ Nonempty (M ≃ₕ X) ∧
-      (∀ m, Nonempty (cell (univ : Set X) m ≃
-        ↥{x ∈ criticalPoints I f | manifoldMorseIndex I f x = m})) ∧
+    ∃ (X : Type u) (_ : TopologicalSpace X) (_ : T2Space X) (_ : CWComplex (univ : Set X))
+      (H : X ≃ₕ M) (e : ∀ m, cell (univ : Set X) m ≃
+        ↥{x ∈ criticalPoints I f | manifoldMorseIndex I f x = m}),
+      RelCWComplex.FiniteDimensional (univ : Set X) ∧
+      (∀ p (hp : p ∈ criticalPoints I f), IsMorseCell I f H p ((e _).symm ⟨p, hp, rfl⟩)) ∧
       ∀ m, d < m → IsEmpty (cell (univ : Set X) m) := by
-  obtain ⟨_, X, instTop, instT2, instCW, _, h, _, -, -, -, -, -, -, -, -, hfd, -, -, hcell, -,
-      hempty, -⟩ :=
+  obtain ⟨-, X, _, _, _, -, H, -, e, -, -, -, -, -, -, -, -, hfd, -, -, -, -, -, hM, hempty, -⟩ :=
     hf.exists_cwComplex_subcomplex_homotopyEquiv_of_manifoldMorseIndex_le hp hbdd hidx
-  exact ⟨X, instTop, instT2, instCW, hfd, ⟨h.symm⟩, hcell, hempty⟩
+  exact ⟨X, _, ‹_›, ‹_›, H, e, hfd, hM, hempty⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- **The CW model of a proper Morse function** (Milnor, *Morse Theory*, Theorem 3.5). Let `f` be

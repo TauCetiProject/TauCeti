@@ -14,21 +14,28 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 /-!
 # Basic facts about quotient modules
 
-A surjective linear map `f : M → M₂` sending `p` into `q` induces a surjective map
-`M ⧸ p → M₂ ⧸ q`, and the induced map is injective exactly when `f⁻¹(q) ≤ p`. The quotient by a
-submodule is torsion-free exactly when the submodule is saturated, that is, contains every element
-of which it contains a multiple by a regular scalar. A linear map that vanishes at every `v` with
-`Φ v ∈ N` vanishes on the inverse image `Φ⁻¹(N)`, and so descends through the quotient by that
-inverse image. A scalar `p` kills the quotient of `V` by `Φ⁻¹(N)` as soon as `Φ` sends every
-multiple `p • v` into `N`. When the image of `W` under `d` and `S` span the target and `W` has the
-dimension of the quotient by `S`, the onto map `W → N ⧸ S` is injective, so `0` is the only vector
-of `W` sent into `S`.
+A surjective linear map `f : M → M₂` sending `p` into `q` induces a surjective map `M ⧸ p → M₂ ⧸ q`,
+and the induced map is injective exactly when `f⁻¹(q) ≤ p`. A linear map `f` inducing a map `c` on
+quotients sends `p` into `q`, its quotient map is `c`, and `p = f⁻¹(q)` when `c` is injective. The
+quotient by a submodule is torsion-free exactly when the submodule is saturated, that is, contains
+every element of which it contains a multiple by a regular scalar. A linear map that vanishes at
+every `v` with `Φ v ∈ N` vanishes on the inverse image `Φ⁻¹(N)`, and so descends through the
+quotient by that inverse image. A scalar `p` kills the quotient of `V` by `Φ⁻¹(N)` as soon as `Φ`
+sends every multiple `p • v` into `N`. When the image of `W` under `d` and `S` span the target and
+`W` has the dimension of the quotient by `S`, the onto map `W → N ⧸ S` is injective, so `0` is the
+only vector of `W` sent into `S`. In general the vectors of `W` sent into `S` form its kernel, of
+dimension `dim W - dim (N ⧸ S)`. A spanning family of a vector space has a subfamily whose images
+form a basis of the quotient by any submodule.
 
 ## Main results
 
 * `Submodule.mapQ_surjective`: induced maps on quotients preserve surjectivity.
 * `Submodule.mapQ_injective_iff`: the map `M ⧸ p → M₂ ⧸ q` induced by `f` is injective exactly
   when `f⁻¹(q) ≤ p`.
+* `Submodule.le_comap_of_mkQ_apply_eq`, `Submodule.mapQ_eq_of_mkQ_apply_eq`,
+  `Submodule.eq_comap_of_mkQ_apply_eq_of_injective`: a linear map `f` inducing
+  `c : M ⧸ p → M₂ ⧸ q` sends `p` into `q` with quotient map `c`, and `p = f⁻¹(q)` when `c` is
+  injective.
 * `Submodule.isTorsionFree_quotient_iff`: a submodule has torsion-free quotient if and only if
   it is saturated.
 * `Submodule.isTorsionFree_quotient_comap`: pulling back a submodule with torsion-free quotient
@@ -37,15 +44,25 @@ of `W` sent into `S`.
   followed by the quotient by `S`, is onto when the image of `W` and `S` span the target.
 * `Submodule.eq_zero_of_map_sup_eq_top_of_finrank_eq`: if moreover `W` has the dimension of the
   quotient by `S`, then `0` is the only vector of `W` sent into `S`.
+* `Submodule.finrank_inf_comap_add_finrank_quotient_of_map_sup_eq_top`: when the image of `W`
+  and `S` span the target, the vectors of `W` sent into `S` have dimension
+  `dim W - dim (N ⧸ S)`.
+* `Submodule.exists_linearIndependent_mkQ`: a spanning family has a subfamily whose images form a
+  basis of the quotient by a given submodule.
 * `LinearMap.quotientComapEquivOfSupEqTop`: a linear map `f` whose range spans the target together
   with `W` induces an isomorphism `M ⧸ f⁻¹(W) ≃ N ⧸ W`.
 * `Submodule.comap_le_ker`: a linear map vanishing at the `v` with `Φ v ∈ N` vanishes on
   `Φ⁻¹(N)`.
 * `Submodule.smul_quotient_comap_eq_zero`: if `Φ (p • v) ∈ N` for all `v`, then `p` kills
   `V ⧸ Φ⁻¹(N)`.
+* `Submodule.commute_mapQ`, `Submodule.mapQ_sub_algebraMap`: commuting endomorphisms preserving
+  `p` induce commuting endomorphisms of `M ⧸ p`, and `T - c` induces the endomorphism induced by
+  `T`, minus `c`.
 -/
 
 public section
+
+universe u
 
 namespace Submodule
 
@@ -64,6 +81,32 @@ under `f` lies in `p`. -/
 theorem mapQ_injective_iff (f : M →ₛₗ[τ₁₂] M₂) (h : p ≤ comap f q) :
     Function.Injective (p.mapQ q f h) ↔ comap f q ≤ p := by
   rw [← LinearMap.ker_eq_bot, ker_mapQ, ← le_bot_iff, map_le_iff_le_comap, comap_bot, ker_mkQ]
+
+variable {p q} in
+/-- A linear map `f` inducing a map `c : M ⧸ p → M₂ ⧸ q` on quotients, in the sense that
+`q.mkQ (f v) = c (p.mkQ v)` for all `v`, sends `p` into `q`. -/
+theorem le_comap_of_mkQ_apply_eq {f : M →ₛₗ[τ₁₂] M₂} {c : (M ⧸ p) →ₛₗ[τ₁₂] M₂ ⧸ q}
+    (h : ∀ v, q.mkQ (f v) = c (p.mkQ v)) : p ≤ comap f q := fun v hv ↦ by
+  rw [mem_comap, ← Quotient.mk_eq_zero, ← mkQ_apply, h, mkQ_apply, (Quotient.mk_eq_zero p).2 hv,
+    map_zero]
+
+variable {p q} in
+/-- A linear map `f` inducing a map `c : M ⧸ p → M₂ ⧸ q` on quotients, in the sense that
+`q.mkQ (f v) = c (p.mkQ v)` for all `v`, has `c` as its quotient map. -/
+theorem mapQ_eq_of_mkQ_apply_eq {f : M →ₛₗ[τ₁₂] M₂} {c : (M ⧸ p) →ₛₗ[τ₁₂] M₂ ⧸ q}
+    (h : ∀ v, q.mkQ (f v) = c (p.mkQ v)) (hle : p ≤ comap f q) : p.mapQ q f hle = c :=
+  linearMap_qext _ (LinearMap.ext h)
+
+variable {p q} in
+/-- If moreover the map `c` induced on quotients is injective, then `p` is exactly the inverse
+image of `q` under `f`. -/
+theorem eq_comap_of_mkQ_apply_eq_of_injective {f : M →ₛₗ[τ₁₂] M₂}
+    {c : (M ⧸ p) →ₛₗ[τ₁₂] M₂ ⧸ q} (h : ∀ v, q.mkQ (f v) = c (p.mkQ v))
+    (hc : Function.Injective c) : p = comap f q :=
+  (le_comap_of_mkQ_apply_eq h).antisymm fun v hv ↦ by
+    rw [← Quotient.mk_eq_zero, ← mkQ_apply]
+    refine hc ?_
+    rw [← h, map_zero, mkQ_apply, (Quotient.mk_eq_zero q).2 hv]
 
 /-- The quotient by a submodule is torsion-free if and only if the submodule contains every
 element of which it contains a multiple by a regular scalar. Over a domain the regular scalars
@@ -104,6 +147,36 @@ theorem eq_zero_of_map_sup_eq_top_of_finrank_eq {K V N : Type*} [DivisionRing K]
   have hv0 : (S.mkQ ∘ₗ d ∘ₗ W.subtype) ⟨v, hv⟩ = 0 := by
     simpa [Quotient.mk_eq_zero] using hdv
   exact congrArg Subtype.val (hinj (hv0.trans (map_zero _).symm))
+
+/-- If the image of a finite-dimensional `W` under `d` and `S` span the target, then the vectors
+of `W` that `d` sends into `S` form a subspace of dimension `dim W - dim (N ⧸ S)`: it is the kernel
+of the onto map `W → N ⧸ S` of `surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top`. -/
+theorem finrank_inf_comap_add_finrank_quotient_of_map_sup_eq_top {K V N : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] [AddCommGroup N] [Module K N] {d : V →ₗ[K] N}
+    {W : Submodule K V} {S : Submodule K N} [FiniteDimensional K W] (h : W.map d ⊔ S = ⊤) :
+    Module.finrank K ↥(W ⊓ S.comap d) + Module.finrank K (N ⧸ S) = Module.finrank K W := by
+  set g : W →ₗ[K] N ⧸ S := S.mkQ ∘ₗ d ∘ₗ W.subtype
+  have hker : (LinearMap.ker g).map W.subtype = W ⊓ S.comap d := by
+    have hkerg : LinearMap.ker g = (S.comap d).comap W.subtype := by
+      ext v
+      simp [g, Quotient.mk_eq_zero]
+    rw [hkerg, map_comap_subtype]
+  have hrn := LinearMap.finrank_range_add_finrank_ker g
+  rw [LinearMap.range_eq_top.2 (surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top h), finrank_top,
+    ← finrank_map_subtype_eq, hker] at hrn
+  rw [← hrn, add_comm]
+
+/-- A family `v` spanning a vector space `V` has a subfamily `v ∘ a`, with `a` injective, whose
+images in the quotient `V ⧸ W` by any submodule `W` are linearly independent and span the quotient,
+that is, form a basis of it. -/
+theorem exists_linearIndependent_mkQ {K V : Type*} {ι : Type u} [DivisionRing K] [AddCommGroup V]
+    [Module K V] (W : Submodule K V) {v : ι → V} (hv : span K (Set.range v) = ⊤) :
+    ∃ (κ : Type u) (a : κ → ι), Function.Injective a ∧ LinearIndependent K (W.mkQ ∘ v ∘ a) ∧
+      span K (Set.range (W.mkQ ∘ v ∘ a)) = ⊤ := by
+  obtain ⟨κ, a, ha, hspan, hli⟩ := exists_linearIndependent' K (W.mkQ ∘ v)
+  refine ⟨κ, a, ha, hli, ?_⟩
+  rw [← Function.comp_assoc, hspan]
+  simp [Set.range_comp, span_image, hv]
 
 end Submodule
 
@@ -154,5 +227,30 @@ theorem smul_quotient_comap_eq_zero {p : O} (hpN : ∀ v, Φ (p • v) ∈ N)
   obtain ⟨v, rfl⟩ := ((N.restrictScalars O).comap Φ).mkQ_surjective q
   rw [← map_smul, mkQ_apply, Quotient.mk_eq_zero]
   simpa using hpN v
+
+end Submodule
+
+namespace Submodule
+
+section End
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] {p : Submodule R M}
+
+/-- Commuting endomorphisms preserving `p` induce commuting endomorphisms of `M ⧸ p`. -/
+theorem commute_mapQ {f g : Module.End R M} (hf : p ≤ p.comap f) (hg : p ≤ p.comap g)
+    (hfg : Commute f g) : Commute (p.mapQ p f hf) (p.mapQ p g hg) :=
+  linearMap_qext _ <| LinearMap.ext fun x ↦ by
+    simpa using congrArg (Quotient.mk (p := p)) (LinearMap.congr_fun hfg.eq x)
+
+end End
+
+/-- The endomorphism of `M ⧸ p` induced by `T - c` is the one induced by `T`, minus `c`. -/
+theorem mapQ_sub_algebraMap {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    {p : Submodule R M} {T : Module.End R M} (hT : p ≤ p.comap T) (c : R)
+    {hc : p ≤ p.comap (T - algebraMap R (Module.End R M) c)} :
+    p.mapQ p (T - algebraMap R (Module.End R M) c) hc =
+      p.mapQ p T hT - algebraMap R (Module.End R (M ⧸ p)) c :=
+  linearMap_qext _ <| LinearMap.ext fun x ↦ by
+    simp [Module.algebraMap_end_apply, Quotient.mk_smul]
 
 end Submodule

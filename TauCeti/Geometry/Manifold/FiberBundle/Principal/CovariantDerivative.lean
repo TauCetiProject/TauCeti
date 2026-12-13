@@ -176,7 +176,7 @@ theorem mextDeriv_apply_rightFundamentalVectorField
     mextDeriv ξ.val x ![rightFundamentalVectorField (IB.prod IG) ζ x] = -β ζ (ξ.val x 0) := by
   have : T2Space G := IG.t2Space_of_lieGroup ∞
   rw [← mextDerivₗ_apply (I := IB.prod IG) 0 ξ, mextDerivₗ_zero_apply,
-    mvfderiv_apply_eq_mfderiv_apply]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   set f : ManifoldTotalSpace G P → EG := fun y ↦ ξ.val y 0 with hf
   -- The orbit `γ : u ↦ x · exp(u ζ)` is an integral curve of `ζ♯` through `x`.
   set γ : ℝ → ManifoldTotalSpace G P := fun u ↦ op (mulInvariantExp (u • ζ)) • x with hγdef
@@ -198,10 +198,7 @@ theorem mextDeriv_apply_rightFundamentalVectorField
   have hfγ : f ∘ γ = fun u ↦
       Lie.tangentAd (I := IG) (mulInvariantExp (I := IG) (G := G) (u • -ζ)) (f x) := by
     funext u
-    have h := hξ.apply_mfderiv_op_smul (mulInvariantExp (u • ζ)) x 0
-    rw [show (fun i : Fin 0 ↦ mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦
-        op (mulInvariantExp (I := IG) (G := G) (u • ζ)) • y) x ((0 : Fin 0 → _) i)) = 0 from
-      Subsingleton.elim _ _] at h
+    have h := hξ.apply_op_smul_zero (mulInvariantExp (u • ζ)) x
     simp only [comp_apply, hγdef, hf]
     rw [h, smul_neg, mulInvariantExp_neg]
     exact (Lie.tangentAd_apply _ _).symm
@@ -388,7 +385,7 @@ theorem hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul
   refine ((had.add hmc).congr_deriv ?_).congr_of_eventuallyEq
     (.of_forall fun t ↦ sub_eq_iff_eq_add.1 (hsplit t))
   rw [gaugeCovariantDeriv_val, ← mextDerivₗ_apply (I := IB.prod IG) 0 ξ, mextDerivₗ_zero_apply,
-    mvfderiv_apply_eq_mfderiv_apply]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact add_comm _ _
 
 omit [IB.Boundaryless] in

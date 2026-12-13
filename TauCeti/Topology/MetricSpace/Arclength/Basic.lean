@@ -21,7 +21,18 @@ whose length interval is a singleton.
 For curves injective on the interior of their parameter interval, cumulative variation induces
 an increasing homeomorphism between the original parameter interval and the length interval.
 This includes injective arcs and simple closed curves.
-On its length interval, the factor is Mathlib's `naturalParameterization`.
+On its length interval, the factor is Mathlib's `naturalParameterization`. For any curve of
+locally bounded variation on a set `s`, the natural parameterization is `1`-Lipschitz on the image
+of `s` under cumulative variation, where it has unit speed
+(`LocallyBoundedVariationOn.lipschitzOnWith_naturalParameterization`), since a curve of constant
+speed is Lipschitz (`HasConstantSpeedOnWith.lipschitzOnWith`). For a curve continuous on `[a, b]`
+that image is the length interval, on which the natural parameterization is therefore
+`1`-Lipschitz, hence continuous (`ContinuousOn.lipschitzOnWith_naturalParameterization`,
+`ContinuousOn.continuousOn_naturalParameterization`). Where every point of a
+set `T` is the cumulative variation of a point of `t ⊆ s`, the natural parameterization is, on `T`,
+the curve composed with `Function.invFunOn` of cumulative variation on `t`, which picks for each
+point of `T` a preimage in `t`; cumulative variation need not be injective on `t`
+(`LocallyBoundedVariationOn.eqOn_naturalParameterization_comp_invFunOn`).
 
 Without injectivity, the variation clock `t ↦ variationOnFromTo γ (Icc a b) a t + (t - a)` is
 still strictly increasing and maps `[a, b]` onto `[0, L + (b - a)]`, where `L` is the length of
@@ -40,7 +51,23 @@ parameter is justified by the bounded-variation hypothesis.
 public section
 
 open Set
-open scoped ENNReal
+open scoped ENNReal NNReal
+
+/-- A curve with constant speed is Lipschitz with that speed as its Lipschitz constant. -/
+theorem HasConstantSpeedOnWith.lipschitzOnWith {E : Type*} [PseudoEMetricSpace E]
+    {f : ℝ → E} {s : Set ℝ} {l : ℝ≥0} (hf : HasConstantSpeedOnWith f s l) :
+    LipschitzOnWith l f s := by
+  intro x hx y hy
+  wlog hxy : x ≤ y generalizing x y
+  · simpa only [edist_comm] using this hy hx (le_of_not_ge hxy)
+  have hdist := eVariationOn.edist_le f (s := s ∩ Icc x y)
+    ⟨hx, le_rfl, hxy⟩ ⟨hy, hxy, le_rfl⟩
+  rw [hf hx hy] at hdist
+  have hmul : ENNReal.ofReal ((l : ℝ) * (y - x)) =
+      (l : ENNReal) * ENNReal.ofReal (y - x) := by
+    exact (ENNReal.ofReal_mul l.prop).trans (by simp)
+  simpa only [edist_dist, Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr hxy), neg_sub]
+    using hdist.trans_eq hmul
 
 /-- The natural parameterization of a curve of locally bounded variation on `s` recovers the
 curve at the cumulative variation of each point of `s`. -/
@@ -49,6 +76,14 @@ theorem LocallyBoundedVariationOn.naturalParameterization_variationOnFromTo {α 
     (hf : LocallyBoundedVariationOn f s) {a b : α} (ha : a ∈ s) (hb : b ∈ s) :
     naturalParameterization f s a (variationOnFromTo f s a b) = f b :=
   edist_eq_zero.mp (edist_naturalParameterization_eq_zero hf ha hb)
+
+/-- The natural parameterization of a curve of locally bounded variation on `s` is `1`-Lipschitz on
+the set of cumulative variations from a base point `a ∈ s`, on which it has unit speed. -/
+theorem LocallyBoundedVariationOn.lipschitzOnWith_naturalParameterization {α E : Type*}
+    [LinearOrder α] [PseudoEMetricSpace E] {f : α → E} {s : Set α}
+    (hf : LocallyBoundedVariationOn f s) {a : α} (ha : a ∈ s) :
+    LipschitzOnWith 1 (naturalParameterization f s a) (variationOnFromTo f s a '' s) :=
+  (has_unit_speed_naturalParameterization f hf ha).lipschitzOnWith
 
 /-- The natural parameterization of a curve of locally bounded variation has the same trace
 when restricted to the set of cumulative variations from a base point. -/
@@ -67,6 +102,20 @@ theorem LocallyBoundedVariationOn.naturalParameterization_zero {α E : Type*}
     (hf : LocallyBoundedVariationOn f s) {a : α} (ha : a ∈ s) :
     naturalParameterization f s a 0 = f a := by
   simpa only [variationOnFromTo.self] using hf.naturalParameterization_variationOnFromTo ha ha
+
+/-- Where every point of `T` is the cumulative variation from `a ∈ s` of a point of `t ⊆ s`, the
+natural parameterization of a curve of locally bounded variation on `s` is, on `T`, the curve
+composed with `Function.invFunOn` of cumulative variation on `t`, which picks for each point of `T`
+a preimage in `t`. Cumulative variation need not be injective on `t`: on a pause of the curve the
+chosen preimage may differ from the original parameter, but the curve takes the same value there. -/
+theorem LocallyBoundedVariationOn.eqOn_naturalParameterization_comp_invFunOn {α E : Type*}
+    [LinearOrder α] [Nonempty α] [TopologicalSpace E] [WeakEMetricSpace E] {f : α → E}
+    {s t : Set α} (hf : LocallyBoundedVariationOn f s) {a : α} (ha : a ∈ s) (hts : t ⊆ s)
+    {T : Set ℝ} (hsurj : SurjOn (variationOnFromTo f s a) t T) :
+    EqOn (naturalParameterization f s a) (f ∘ Function.invFunOn (variationOnFromTo f s a) t) T :=
+  fun σ hσ ↦ by
+    conv_lhs => rw [← hsurj.rightInvOn_invFunOn hσ]
+    exact hf.naturalParameterization_variationOnFromTo ha (hts (hsurj.mapsTo_invFunOn hσ))
 
 namespace BoundedVariationOn
 
@@ -165,6 +214,34 @@ theorem eqOn_naturalParameterization (hγ : BoundedVariationOn γ (Icc a b))
   exact (hg ht).trans <| .symm <|
     hγ.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo (left_mem_Icc.2 hab) ht
 
+/-- The natural parameterization of a curve continuous on `[a, b]` is `1`-Lipschitz on its length
+interval. When the curve has unbounded variation on `[a, b]` or `b < a`, the length interval is the
+point `0`. -/
+theorem _root_.ContinuousOn.lipschitzOnWith_naturalParameterization
+    (hcont : ContinuousOn γ (Icc a b)) :
+    LipschitzOnWith 1 (naturalParameterization γ (Icc a b) a)
+      (Icc 0 (eVariationOn γ (Icc a b)).toReal) := by
+  by_cases h : BoundedVariationOn γ (Icc a b) ∧ a ≤ b
+  · rw [← h.1.image_variationOnFromTo_Icc hcont h.2]
+    exact h.1.locallyBoundedVariationOn.lipschitzOnWith_naturalParameterization
+      (left_mem_Icc.2 h.2)
+  have hL : (eVariationOn γ (Icc a b)).toReal = 0 := by
+    rcases not_and_or.1 h with hγ | hba
+    · rw [BoundedVariationOn, not_ne_iff] at hγ
+      rw [hγ, ENNReal.toReal_top]
+    · rw [eVariationOn.subsingleton γ (by simp [Icc_eq_empty hba]), ENNReal.toReal_zero]
+  rw [hL, Icc_self]
+  intro x hx y hy
+  simp [mem_singleton_iff.1 hx, mem_singleton_iff.1 hy]
+
+/-- The natural parameterization of a curve continuous on `[a, b]` is continuous on its length
+interval, being `1`-Lipschitz there (`ContinuousOn.lipschitzOnWith_naturalParameterization`). -/
+theorem _root_.ContinuousOn.continuousOn_naturalParameterization
+    (hcont : ContinuousOn γ (Icc a b)) :
+    ContinuousOn (naturalParameterization γ (Icc a b) a)
+      (Icc 0 (eVariationOn γ (Icc a b)).toReal) :=
+  hcont.lipschitzOnWith_naturalParameterization.continuousOn
+
 /-- The natural parameterization of a continuous rectifiable curve traces, on its length
 interval, the same set as the curve on its parameter interval. -/
 theorem image_naturalParameterization_Icc (hγ : BoundedVariationOn γ (Icc a b))
@@ -173,6 +250,15 @@ theorem image_naturalParameterization_Icc (hγ : BoundedVariationOn γ (Icc a b)
       γ '' Icc a b := by
   rw [← hγ.image_variationOnFromTo_Icc hcont hab]
   exact hγ.locallyBoundedVariationOn.image_naturalParameterization (left_mem_Icc.2 hab)
+
+/-- The natural parameterization of a continuous rectifiable curve traces, on its length
+interval written as `[[0, L]]`, the same set as the curve on `[[a, b]]`. -/
+theorem image_naturalParameterization_uIcc (hγ : BoundedVariationOn γ (Icc a b))
+    (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
+    naturalParameterization γ (Icc a b) a '' uIcc 0 (eVariationOn γ (Icc a b)).toReal =
+      γ '' uIcc a b := by
+  rw [uIcc_of_le ENNReal.toReal_nonneg, uIcc_of_le hab]
+  exact hγ.image_naturalParameterization_Icc hcont hab
 
 /-- The natural parameterization of a continuous rectifiable curve has unit speed on its length
 interval. -/

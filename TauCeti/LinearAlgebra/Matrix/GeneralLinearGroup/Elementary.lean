@@ -222,7 +222,7 @@ theorem elementarySubgroup_le_commutator (hn : 3 ≤ Fintype.card n) :
 `eᵢⱼ(c)` is `eᵢⱼ((a - 1) c)`, over any ring. So `eᵢⱼ(c)` is a single commutator as soon as `c` is
 a multiple `(a - 1) b` for a unit `a`. -/
 theorem commutatorElement_diagGL_mulSingle_transvectionUnit (hij : i ≠ j) (a : Aˣ) (c : A) :
-    ⁅diagGL (Pi.mulSingle i a), transvectionUnit hij c⁆ =
+    ⁅GeneralLinearGroup.diagonal (Pi.mulSingle i a), transvectionUnit hij c⁆ =
       transvectionUnit hij (((a : A) - 1) * c) := by
   rw [commutatorElement_def, diagGL_mul_transvectionUnit_mul_inv, Pi.mulSingle_eq_same,
     Pi.mulSingle_eq_of_ne hij.symm, inv_one, Units.val_one, mul_one, transvectionUnit_inv,
@@ -236,7 +236,7 @@ theorem elementarySubgroup_le_commutator_of_isUnit_sub_one (a : Aˣ) (ha : IsUni
   obtain ⟨u, hu⟩ := ha
   refine elementarySubgroup_le_iff.2 fun i j hij c ↦ ?_
   have hc : transvectionUnit hij c =
-      ⁅diagGL (Pi.mulSingle i a), transvectionUnit hij (↑u⁻¹ * c)⁆ := by
+      ⁅GeneralLinearGroup.diagonal (Pi.mulSingle i a), transvectionUnit hij (↑u⁻¹ * c)⁆ := by
     rw [commutatorElement_diagGL_mulSingle_transvectionUnit, ← hu, Units.mul_inv_cancel_left]
   rw [hc, commutator_def]
   exact Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)

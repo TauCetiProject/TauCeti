@@ -20,6 +20,7 @@ import TauCeti.GroupTheory.GroupAction.Free
 `MulActionHom.toRepRes` linearly extends a map equivariant along a monoid homomorphism
 to a morphism of permutation representations with restricted target action. It respects
 identity and composition. `Rep.ofMulAction_hom_ext` tests morphism equality on basis vectors.
+The permutation representation on an empty set is zero (`Rep.isZero_ofMulAction_of_isEmpty`).
 
 For a monoid `G`, equivariantly equivalent `G`-sets carry equivalent permutation
 representations, and the permutation representation on a disjoint union is the product of
@@ -84,6 +85,11 @@ theorem ofMulAction_hom_ext {k G X : Type*} [Ring k] [Monoid G] [MulAction G X]
   apply Rep.hom_ext
   apply Representation.IntertwiningMap.ext
   exact MonoidAlgebra.lhom_ext' fun x => LinearMap.ext_ring (h x)
+
+/-- The permutation representation on an empty set is zero. -/
+theorem isZero_ofMulAction_of_isEmpty {k G X : Type*} [Ring k] [Monoid G] [MulAction G X]
+    [IsEmpty X] : Limits.IsZero (ofMulAction k G X) :=
+  (isZero_iff _).2 ⟨fun _ _ ↦ MonoidAlgebra.ext (Subsingleton.elim _ _)⟩
 
 end Rep
 

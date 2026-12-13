@@ -11,6 +11,7 @@ public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
@@ -22,12 +23,14 @@ reference measure forward by the statistic preserves the parameter space and the
 partition function, and gives the law of the statistic under each tilt. On the natural parameter
 space, integrability and a vanishing Bochner integral under the law are integrability and a
 vanishing Bochner integral of the exponentially weighted observable under the reference measure;
-for integrable observables the former is a zero mean. In a minimal family the log partition
-function is strictly midpoint convex on the natural parameter space
+for integrable observables the former is a zero mean. The log partition function is convex on the
+natural parameter space (`TauCeti.convexOn_logPartition`), by Hölder's inequality for the weights
+`exp (a ⟪η, T x⟫) = (exp ⟪η, T x⟫) ^ a`. In a minimal family it is strictly midpoint convex
 (`TauCeti.IsMinimalExponentialFamily.logPartition_midpoint_lt`), by the equality case of the
 Cauchy–Schwarz inequality. For a real statistic, integrals under the law are reference integrals
 divided by the moment-generating function, and off the interior of the natural parameter space the
-family vanishes at parameters arbitrarily close by.
+family vanishes at parameters arbitrarily close by. Changing the natural parameter is an
+exponential tilt by the parameter difference (`TauCeti.exponentialFamilyMeasure_eq_tilted`).
 
 ## References
 
@@ -76,6 +79,17 @@ def exponentialFamilyMeasure (ν : Measure X) (T : X → E) (η : E) : Measure X
 
 theorem exponentialFamilyMeasure_def (ν : Measure X) (T : X → E) (η : E) :
     exponentialFamilyMeasure ν T η = ν.tilted (fun x ↦ ⟪η, T x⟫) := (rfl)
+
+/-- **Change of natural parameter.** The exponential family at any parameter `p` is the family at
+a parameter `p₁` of the natural parameter space tilted by `⟪p - p₁, T ·⟫`. -/
+theorem exponentialFamilyMeasure_eq_tilted {p₁ : E}
+    (hp₁ : p₁ ∈ naturalParameterSpace ν T) (p : E) :
+    exponentialFamilyMeasure ν T p =
+      (exponentialFamilyMeasure ν T p₁).tilted fun x ↦ ⟪p - p₁, T x⟫ := by
+  rw [exponentialFamilyMeasure_def, exponentialFamilyMeasure_def,
+    tilted_tilted (mem_naturalParameterSpace.1 hp₁)]
+  congr 1 with x
+  rw [Pi.add_apply, inner_sub_left, add_sub_cancel]
 
 /-- The integral of a real observable under an exponential-family measure is its weighted
 reference integral divided by the normalizing integral. -/
@@ -239,6 +253,29 @@ theorem IsMinimalExponentialFamily.logPartition_midpoint_lt (hmin : IsMinimalExp
   simp only [logPartition_def]
   push_cast at hlog
   linarith
+
+/-- **Convexity of the log partition function:** the log partition function is convex on the
+natural parameter space. -/
+theorem convexOn_logPartition (ν : Measure X) (T : X → E) :
+    ConvexOn ℝ (naturalParameterSpace ν T) (logPartition ν T) := by
+  refine ⟨convex_naturalParameterSpace ν T, fun η hη ζ hζ a b ha hb hab ↦ ?_⟩
+  obtain rfl | _ := eq_zero_or_neZero ν
+  · simp
+  have hc := convex_naturalParameterSpace ν T hη hζ ha hb hab
+  rw [mem_naturalParameterSpace] at hη hζ hc
+  have hηpos := integral_exp_pos hη
+  have hζpos := integral_exp_pos hζ
+  -- Hölder's inequality for the weights
+  have key : ∫ x, exp ⟪a • η + b • ζ, T x⟫ ∂ν ≤
+      (∫ x, exp ⟪η, T x⟫ ∂ν) ^ a * (∫ x, exp ⟪ζ, T x⟫ ∂ν) ^ b := by
+    have hnn (θ : E) : 0 ≤ᵐ[ν] fun x ↦ exp ⟪θ, T x⟫ := ae_of_all _ fun x ↦ (exp_pos _).le
+    refine le_of_eq_of_le (integral_congr_ae (ae_of_all _ fun x ↦ ?_))
+      (integral_rpow_mul_rpow_le (hnn η) (hnn ζ) hη hζ ha hb hab)
+    simp only [← exp_mul, ← exp_add, inner_add_left, real_inner_smul_left]
+    ring_nf
+  have hlog := log_le_log (integral_exp_pos hc) key
+  rw [log_mul (by positivity) (by positivity), log_rpow hηpos, log_rpow hζpos] at hlog
+  simpa only [logPartition_def, smul_eq_mul] using hlog
 
 /-- For a real statistic, the integral of a real observable under an exponential-family measure
 is its weighted reference integral divided by the moment-generating function. -/

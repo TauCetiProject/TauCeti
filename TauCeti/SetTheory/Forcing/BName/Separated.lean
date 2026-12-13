@@ -65,7 +65,7 @@ open FirstOrder Language BoundedFormula Set
 
 namespace BName
 
-variable {B : Type v} [Order.Frame B] {x x' y y' : BName.{v, w} B}
+variable {B : Type v} [Order.Frame B]
 
 /-- The equivalence relation on names identifying two names when their Boolean equality is `⊤`.
 It is not an instance, so that `≈` on names is not fixed to this relation: names also have
@@ -76,24 +76,6 @@ def separatedSetoid : Setoid (BName.{v, w} B) where
     { refl := eqVal_self
       symm := fun {x y} h ↦ (eqVal_comm y x).trans h
       trans := fun {x y z} h₁ h₂ ↦ top_le_iff.1 <| by simpa [h₁, h₂] using eqVal_trans x y z }
-
-/-- Boolean equality is unchanged when both names are replaced by names with Boolean equality `⊤`
-to them. -/
-theorem eqVal_eq_of_eqVal_eq_top (hx : eqVal x x' = ⊤) (hy : eqVal y y' = ⊤) :
-    eqVal x y = eqVal x' y' := by
-  have key {x x' y y' : BName.{v, w} B} (hx : eqVal x x' = ⊤) (hy : eqVal y y' = ⊤) :
-      eqVal x y ≤ eqVal x' y' := by
-    simpa [hx, hy] using eqVal_congr x x' y y'
-  exact le_antisymm (key hx hy) (key ((eqVal_comm _ _).trans hx) ((eqVal_comm _ _).trans hy))
-
-/-- Boolean membership is unchanged when both names are replaced by names with Boolean equality
-`⊤` to them. -/
-theorem memVal_eq_of_eqVal_eq_top (hx : eqVal x x' = ⊤) (hy : eqVal y y' = ⊤) :
-    memVal x y = memVal x' y' := by
-  have key {x x' y y' : BName.{v, w} B} (hx : eqVal x x' = ⊤) (hy : eqVal y y' = ⊤) :
-      memVal x y ≤ memVal x' y' := by
-    simpa [hx, hy] using memVal_congr x x' y y'
-  exact le_antisymm (key hx hy) (key ((eqVal_comm _ _).trans hx) ((eqVal_comm _ _).trans hy))
 
 end BName
 
@@ -236,44 +218,6 @@ noncomputable def truth {n : ℕ} (φ : Language.set.BoundedFormula α n) (v : �
 
 variable {S} {v : α → S} {xs : Fin n → S}
 
-/-- The Boolean values of a formula over two sets of names with the same separated names agree at
-assignments with the same separated names. -/
-private theorem truth_eq_truth_of_mk_eq {D D' : Set (BName.{v, w} B)} (hD : MapsTo mk D S)
-    (hS : SurjOn mk D S) (hD' : MapsTo mk D' S) (hS' : SurjOn mk D' S)
-    (φ : Language.set.BoundedFormula α n) {v : α → D} {v' : α → D'} {xs : Fin n → D}
-    {xs' : Fin n → D'} (hv : ∀ a, mk (v a).val = mk (v' a).val)
-    (hxs : ∀ i, mk (xs i).val = mk (xs' i).val) :
-    BName.truth D φ v xs = BName.truth D' φ v' xs' := by
-  have hsum {m : ℕ} {ys : Fin m → D} {ys' : Fin m → D'}
-      (hys : ∀ i, mk (ys i).val = mk (ys' i).val) (x : α ⊕ Fin m) :
-      BName.eqVal (Sum.elim v ys x).val (Sum.elim v' ys' x).val = ⊤ := by
-    cases x with
-    | inl a => exact mk_eq_mk.1 (hv a)
-    | inr i => exact mk_eq_mk.1 (hys i)
-  induction φ with
-  | falsum => simp only [BName.truth_falsum]
-  | equal =>
-    rw [BName.truth_equal, BName.truth_equal]
-    exact BName.eqVal_eq_of_eqVal_eq_top (hsum hxs _) (hsum hxs _)
-  | @rel _ l R _ =>
-    obtain rfl : l = 2 := by cases R; rfl
-    rw [BName.truth_rel, BName.truth_rel]
-    exact BName.memVal_eq_of_eqVal_eq_top (hsum hxs _) (hsum hxs _)
-  | imp _ _ ih₁ ih₂ => rw [BName.truth_imp, BName.truth_imp, ih₁ hxs, ih₂ hxs]
-  | all φ ih =>
-    have hsnoc {d : D} {d' : D'} (h : mk d.val = mk d'.val) (i : Fin (_ + 1)) :
-        mk (Fin.snoc (α := fun _ ↦ D) xs d i).val =
-          mk (Fin.snoc (α := fun _ ↦ D') xs' d' i).val := by
-      induction i using Fin.lastCases with
-      | last => simpa only [Fin.snoc_last] using h
-      | cast i => simpa only [Fin.snoc_castSucc] using hxs i
-    rw [BName.truth_all, BName.truth_all]
-    refine le_antisymm (le_iInf fun d' ↦ ?_) (le_iInf fun d ↦ ?_)
-    · obtain ⟨d, hd, h⟩ := hS (hD' d'.property)
-      exact (iInf_le _ ⟨d, hd⟩).trans_eq (ih (hsnoc h))
-    · obtain ⟨d', hd', h⟩ := hS' (hD d.property)
-      exact (iInf_le _ ⟨d', hd'⟩).trans_eq (ih (hsnoc h.symm)).symm
-
 /-- **Descent of the Boolean values of formulas.** Let `D` be a set of names whose separated names
 are exactly the members of `S`. Then the Boolean value over `S` of a formula at the separated names
 of an assignment in `D` is the Boolean value over `D` at that assignment. In particular this holds
@@ -281,8 +225,10 @@ for `S` the image of `D`, and for `D` the preimage of `S`. -/
 theorem truth_restrict {D : Set (BName.{v, w} B)} (hD : MapsTo mk D S) (hS : SurjOn mk D S)
     (φ : Language.set.BoundedFormula α n) (v : α → D) (xs : Fin n → D) :
     truth S φ (hD.restrict mk D S ∘ v) (hD.restrict mk D S ∘ xs) = BName.truth D φ v xs :=
-  truth_eq_truth_of_mk_eq (mapsTo_preimage mk S) mk_surjective.surjOn_preimage hD hS φ
-    (fun _ ↦ mk_out S _) fun _ ↦ mk_out S _
+  BName.truth_eq_truth_of_eqVal_eq_top
+    (fun _ hx ↦ (hS hx).imp fun _ ⟨hy, h⟩ ↦ ⟨hy, mk_eq_mk.1 h.symm⟩)
+    (fun y hy ↦ ⟨y, hD hy, BName.eqVal_self y⟩) φ (fun _ ↦ mk_eq_mk.1 (mk_out S _))
+    fun _ ↦ mk_eq_mk.1 (mk_out S _)
 
 /-- Every assignment of separated names in `S` is the assignment of the separated names of an
 assignment of names whose separated names lie in `S`. -/

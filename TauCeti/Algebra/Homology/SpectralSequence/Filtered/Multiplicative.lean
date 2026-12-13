@@ -19,8 +19,10 @@ differential `d₁ : E₁^{s,n} → E₁^{s+1,n+1}` (`CochainComplex.SubmoduleFi
 the second page `E₂^{s,n} = ker d₁ / im d₁` (`CochainComplex.SubmoduleFiltration.secondPage`) are
 constructed in `TauCeti.Algebra.Homology.SpectralSequence.Filtered.SubmoduleFiltration`, and every
 page `E_r^{s,n}` (`CochainComplex.SubmoduleFiltration.page`) is constructed from almost cycles in
-`TauCeti.Algebra.Homology.SpectralSequence.Filtered.AlmostCycle`; as noted there, they are not
-compared with `CochainComplex.spectralSequence`. This file constructs their products.
+`TauCeti.Algebra.Homology.SpectralSequence.Filtered.AlmostCycle`, and their objects are identified
+with those of `CochainComplex.spectralSequence` in
+`TauCeti.Algebra.Homology.SpectralSequence.Filtered.AlmostCycle.Comparison`. This file constructs
+their products.
 
 Now let `K₁`, `K₂`, `K₀` be three filtered complexes and `μ : K₁ × K₂ → K₀` a family of bilinear
 products obeying the Leibniz rule `d (μ a b) = μ (d a) b + (-1)ᵖ μ a (d b)`, as for the products of

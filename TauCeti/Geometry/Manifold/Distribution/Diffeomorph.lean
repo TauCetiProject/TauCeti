@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Transport of distributions through diffeomorphisms
@@ -38,10 +39,15 @@ In particular the restriction of a `C^m` distribution to an open subset, its pul
 inclusion, is `C^m` (`TauCeti.IsContMDiffDistribution.comap_mfderiv_subtypeVal`), and a map
 carrying `D` onto `D'` restricts to one carrying the restriction of `D` onto that of `D'`
 (`TauCeti.mem_comap_mfderiv_subtypeVal_iff_of_comp_eq`).
+The differential of a local diffeomorphism `f` at `x` carries `D x` onto `D' (f x)` exactly when
+`D x` is the preimage of `D' (f x)` (`IsLocalDiffeomorphAt.map_mfderiv_eq`,
+`IsLocalDiffeomorphAt.eq_comap_mfderiv_of_map_mfderiv_eq`).
 When `D x` is the preimage of `D' (f x)` under the differential of a local diffeomorphism `f` at
 `x`, the differential restricts to a linear equivalence `D x ≃ D' (f x)`
 (`IsLocalDiffeomorphAt.mfderivRestrictEquiv`) and induces one of normal spaces
-`T_x M ⧸ D x ≃ T_(f x) N ⧸ D' (f x)` (`IsLocalDiffeomorphAt.mfderivQuotientEquiv`).
+`T_x M ⧸ D x ≃ T_(f x) N ⧸ D' (f x)` (`IsLocalDiffeomorphAt.mfderivQuotientEquiv`); any linear
+map of normal spaces acting as `[v] ↦ [df_x v]` is therefore injective
+(`IsLocalDiffeomorphAt.injective_of_mkQ_mfderiv_eq`).
 Such pullbacks compose (`IsLocalDiffeomorphAt.eventually_eq_comap_mfderiv_comp`), and so do the
 two equivalences (`IsLocalDiffeomorphAt.mfderivRestrictEquiv_trans`,
 `IsLocalDiffeomorphAt.mfderivQuotientEquiv_trans`).
@@ -295,6 +301,13 @@ theorem map_mfderiv_eq (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0)
   rw [hD]
   exact Submodule.map_comap_eq_of_surjective (hf.isInvertible_mfderiv hn).surjective _
 
+/-- Conversely, `D x` is the preimage of `D' (f x)` under the differential of a local
+diffeomorphism `f` at `x` when this differential carries `D x` onto `D' (f x)`. -/
+theorem eq_comap_mfderiv_of_map_mfderiv_eq (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0)
+    (hD : (D x).map (mfderiv I J f x).toLinearMap = D' (f x)) :
+    D x = (D' (f x)).comap (mfderiv I J f x).toLinearMap := by
+  rw [← hD, Submodule.comap_map_eq_of_injective (hf.isInvertible_mfderiv hn).injective]
+
 /-- The differential of a local diffeomorphism `f` at `x`, restricted to a linear equivalence
 `D x ≃ D' (f x)` when `D x` is the preimage of `D' (f x)`. -/
 def mfderivRestrictEquiv (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0)
@@ -342,6 +355,20 @@ theorem coe_mfderivQuotientEquiv (hf : IsLocalDiffeomorphAt I J n f x) (hn : n �
       (D x).mapQ (D' (f x)) (mfderiv I J f x).toLinearMap hD.le := by
   ext u
   simp
+
+/-- The differential of a local diffeomorphism `f` at `x` carrying `D x` onto `D' (f x)` induces
+an injective map `c` of normal spaces, `[v] ↦ [df_x v]`. The map `c` is any linear map with this
+action on classes, and its target point is read as any `y` equal to `f x`, to avoid transporting
+tangent spaces along the equality. -/
+theorem injective_of_mkQ_mfderiv_eq (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0)
+    (hD : (D x).map (mfderiv I J f x).toLinearMap = D' (f x)) {y : N} (hy : f x = y)
+    {c : (TangentSpace I x ⧸ D x) →ₗ[𝕜] TangentSpace J y ⧸ D' y}
+    (hc : ∀ v, (D' y).mkQ (mfderiv I J f x v) = c ((D x).mkQ v)) : Function.Injective c := by
+  subst hy
+  -- `c` is the quotient map of `df_x`, and `D x` is the full preimage of `D' (f x)`.
+  have hcomap := hf.eq_comap_mfderiv_of_map_mfderiv_eq hn hD
+  rw [← Submodule.mapQ_eq_of_mkQ_apply_eq hc hcomap.le]
+  exact (Submodule.mapQ_injective_iff _ _ _ hcomap.le).2 hcomap.ge
 
 section Comp
 

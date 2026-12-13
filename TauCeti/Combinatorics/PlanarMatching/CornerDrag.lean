@@ -122,9 +122,6 @@ private theorem contractFn_insFn_succ_nested {N : ℕ} (G : PlanarMatching N) {c
   rw [← hx, hX, h.eq_cast, pv_cast_eq, pv_cast_eq]
   exact ⟨rfl, ite_eq_right hne⟩
 
-private theorem cup_matching : cup.matching = nested 1 :=
-  eq_of_pv_eq (by rw [pv_cup_eq, pv_nested_eq])
-
 
 /-! ### Inverse rotation of partner functions -/
 

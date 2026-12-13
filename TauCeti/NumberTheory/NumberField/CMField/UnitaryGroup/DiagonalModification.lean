@@ -57,9 +57,9 @@ def diagonalModification (S : Finset (HeightOneSpectrum (𝓞 E))) (a : ℚˣ) (
     finiteAdelicUnitaryGroup E ι := by
   let u := diagonalModificationIdele S a
   let z := u * (star u)⁻¹
-  refine ⟨diagGL (fun i ↦ if i = l then z else 1),
+  refine ⟨GeneralLinearGroup.diagonal (fun i ↦ if i = l then z else 1),
     mem_unitarySubgroup_GL_iff_mem_unitaryGroup.mpr ?_⟩
-  rw [diagGL_coe, Matrix.diagonal_mem_unitary, Pi.mem_unitary_iff]
+  rw [GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_mem_unitary, Pi.mem_unitary_iff]
   intro i
   split_ifs
   · apply z.isUnit.mem_unitary_of_star_mul_self
@@ -84,7 +84,8 @@ theorem coe_proj_diagonalModification (S : Finset (HeightOneSpectrum (𝓞 E))) 
     rw [star_apply_eq_adicCompletionCongr hw, diagonalModificationIdele_apply]
     split_ifs <;> simp
   ext i j
-  rw [proj_apply, diagonalModification, diagGL_apply, Matrix.diagonal_apply]
+  rw [proj_apply, diagonalModification, GeneralLinearGroup.coe_diagonal_apply_apply,
+      Matrix.diagonal_apply]
   by_cases hij : i = j
   · rw [ite_eq_left hij, ite_eq_left hij]
     by_cases hi : i = l

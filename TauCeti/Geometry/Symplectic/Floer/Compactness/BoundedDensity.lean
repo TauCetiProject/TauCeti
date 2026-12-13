@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Analysis.Calculus.Equicontinuity
+import TauCeti.Analysis.Calculus.FDeriv.CircleMap
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.Compactness.Compact
@@ -29,11 +31,25 @@ respect to `e`: `c ‖d e v‖² ≤ ω(v, J v)` for a constant `c > 0`.
   `d e (X_{K_t})` of the Hamiltonian vector fields are at most `B`, then at a solution
   `‖d (e ∘ u)‖ ≤ 2 (√(ρ / c) + B)`, where `ρ = ω(∂ₛu - X_{K_s}, ∂ₜu - X_{K_t})` is the Floer energy
   density (`TauCeti.SmoothTwoForm.IsNondegenerate.norm_fderiv_comp_le`). Writing
-  `a = ∂ₛu - X_{K_s}`, the Floer equation says `∂ₜu - X_{K_t} = J a`, and `ρ = ω(a, J a)` bounds
+  `a = ∂ₛu - X_{K_s}`, the Floer equation says `∂ₜu - X_{K_t} = J a`, and `ρ = ω(a, J a)`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.floerEnergyDensity_eq_symplecticFormAt`) bounds
   both `c ‖d e a‖²` and `c ‖d e (J a)‖² ≤ ω(J a, J J a) = ρ`.
 * **Lipschitz bounds where the energy density is bounded.** On a convex set where the density is at
   most `A`, the map `e ∘ u` is Lipschitz with constant `2 (√(A / c) + B)`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.lipschitzOnWith_comp_of_floerEnergyDensity_le`).
+* **Annuli of bounded energy density have bounded image.** If `ρ ≤ A` on an annulus
+  `t₁ ≤ |w - w₀| ≤ t₂` of the complex coordinate `w` of `ℝ × ℝ` (`Complex.equivRealProdCLM`), any
+  two of its points have images within `2 (√(A / c) + B) (π t₂ + (t₂ - t₁))` through `e`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.dist_le_of_floerEnergyDensity_le_annulus`).
+* **Circles of small scaled energy density have small image.** If `|w - w₀|² ρ ≤ η` on the circle
+  `|w - w₀| = t`, any two of its points have images within `2π (√(η / c) + B t)` through `e`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.dist_le_of_sq_mul_floerEnergyDensity_le_circle`). This
+  bounds the images of the circles of the necks in bubbling. The same bound on an annulus
+  `t₁ ≤ |w - w₀| ≤ t₂`, `t₁ > 0`, gives images within `2 (√(η / c) / t₁ + B) (π t₂ + (t₂ - t₁))`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.dist_le_of_sq_mul_floerEnergyDensity_le_annulus`),
+  which is small on the collars of bounded modulus of a neck. The energy density is nonnegative
+  where the structures are uniformly tame with respect to `e`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.floerEnergyDensity_nonneg_of_mul_sq_le`).
 * **Compactness where the energy density is bounded.** A sequence of solutions on an open set
   `Ω` of the domain with values in a compact set `K ⊆ M`, on which `e` is injective, and with
   energy densities bounded on every compact subset of `Ω`, has a subsequence converging locally
@@ -98,8 +114,8 @@ theorem IsNondegenerate.norm_fderiv_comp_le (hω : ω.IsNondegenerate)
   have him : ω.perturbedMFDeriv Ks Kt u z stdComplexLineImag = J a := by
     simpa only [ContinuousLinearMap.coe_coe] using h.apply_stdComplexLineImag
   -- The energy density is `ω(a, J a)`, and it also equals `ω(J a, J (J a))`.
-  have hρ : ω.floerEnergyDensity Ks Kt u z = σ a (J a) := by
-    rw [floerEnergyDensity_def, him, IsNondegenerate.symplecticFormAt_apply]
+  have hρ : ω.floerEnergyDensity Ks Kt u z = σ a (J a) :=
+    hω.floerEnergyDensity_eq_symplecticFormAt h
   have hρ' : ω.floerEnergyDensity Ks Kt u z = σ (J a) (J (J a)) := by
     rw [hρ, AlmostComplexStructure.apply_apply, ← σ.neg_eq (J a) a]
     simp
@@ -167,6 +183,147 @@ theorem IsNondegenerate.lipschitzOnWith_comp_of_floerEnergyDensity_le (hω : ω.
   · rw [← NNReal.coe_le_coe, coe_nnNorm]
     exact (hω.norm_fderiv_comp_le_of_floerEnergyDensity_le hc (he z hz) (hu z hz) (hJc z hz)
       (hBs z hz) (hBt z hz) (hfloer z hz) (hρ z hz)).trans (Real.le_coe_toNNReal _)
+
+/-- **Uniform tameness through `e` makes the energy density nonnegative.** If `u` solves the Floer
+equation `(du - X_K)^{0,1} = 0` at `z` for a structure `J` on `T_(u z) M` with
+`c ‖d e v‖² ≤ ω(v, J v)` for some `c ≥ 0`, then the Floer energy density of `u` at `z`, which is
+`ω(a, J a)` for `a = ∂ₛu - X_{K_s}`, is nonnegative. -/
+theorem IsNondegenerate.floerEnergyDensity_nonneg_of_mul_sq_le (hω : ω.IsNondegenerate)
+    {J : AlmostComplexStructure (TangentSpace I (u z))} {c : ℝ} (hc : 0 ≤ c)
+    (hJc : ∀ v, c * ‖mvfderiv I e (u z) v‖ ^ 2 ≤ hω.symplecticFormAt (u z) v (J v))
+    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap) :
+    0 ≤ ω.floerEnergyDensity Ks Kt u z :=
+  hω.floerEnergyDensity_eq_symplecticFormAt h ▸ (mul_nonneg hc (sq_nonneg _)).trans (hJc _)
+
+open Complex in
+open scoped Real in
+/-- **An annulus of bounded energy density has bounded image.** Let `u` be `C¹` and solve the
+Floer equation `(du - X_K)^{0,1} = 0` for `J(z, u)` on an open set `U ⊆ ℝ × ℝ` containing the
+annulus `t₁ ≤ |w - w₀| ≤ t₂`, read in the complex coordinate. Let `e : M → F` be differentiable
+at the points of `u(U)`, with the structures uniformly tame with respect to `e` along `u`,
+`c ‖d e v‖² ≤ ω(v, J v)` with `c > 0`, and the pushforwards `d e (X_{K_s})`, `d e (X_{K_t})` at most
+`B` along `u`. If the Floer energy density is at most `A` on the annulus, then any two of its
+points have images within `2 (√(A / c) + B) (π t₂ + (t₂ - t₁))` of each other through `e`. -/
+theorem IsNondegenerate.dist_le_of_floerEnergyDensity_le_annulus (hω : ω.IsNondegenerate)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {U : Set (ℝ × ℝ)}
+    (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap)
+    (he : ∀ z ∈ U, MDifferentiableAt I 𝓘(ℝ, F) e (u z)) {c B : ℝ} (hc : 0 < c)
+    (hJc : ∀ z ∈ U, ∀ v,
+      c * ‖mvfderiv I e (u z) v‖ ^ 2 ≤ hω.symplecticFormAt (u z) v (J z (u z) v))
+    (hBs : ∀ z ∈ U, ‖mvfderiv I e (u z) (ω.hamiltonianVectorField (Ks z) (u z))‖ ≤ B)
+    (hBt : ∀ z ∈ U, ‖mvfderiv I e (u z) (ω.hamiltonianVectorField (Kt z) (u z))‖ ≤ B)
+    {w₀ : ℂ} {t₁ t₂ A : ℝ}
+    (hAU : ∀ w ∈ {w : ℂ | t₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t₂}, equivRealProdCLM w ∈ U)
+    (hρ : ∀ w ∈ {w : ℂ | t₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t₂},
+      ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) ≤ A)
+    {z z' : ℂ} (hz : z ∈ {w : ℂ | t₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t₂})
+    (hz' : z' ∈ {w : ℂ | t₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t₂}) :
+    dist (e (u (equivRealProdCLM z))) (e (u (equivRealProdCLM z'))) ≤
+      2 * (√(A / c) + B) * (π * t₂ + (t₂ - t₁)) := by
+  set L' : ℂ ≃L[ℝ] ℝ × ℝ := equivRealProdCLM
+  have hL'1 : ‖(L' : ℂ →L[ℝ] ℝ × ℝ)‖ ≤ 1 :=
+    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun w ↦ by
+      have h := norm_le_norm_equivRealProdCLM_symm (L' w)
+      rw [L'.symm_apply_apply] at h
+      rwa [one_mul, ContinuousLinearEquiv.coe_coe]
+  have hud {w : ℂ} (hw : w ∈ {w : ℂ | t₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t₂}) :=
+    (hu.mdifferentiableOn one_ne_zero).mdifferentiableAt (hU.mem_nhds (hAU w hw))
+  -- On the annulus `ρ ≤ A` bounds the derivative of `e ∘ u ∘ L'`.
+  have hfd (w : ℂ) (hw₁ : t₁ ≤ ‖w - w₀‖) (hw₂ : ‖w - w₀‖ ≤ t₂) :
+      ‖fderiv ℝ ((e ∘ u) ∘ L') w‖ ≤ 2 * (√(A / c) + B) := by
+    have hwU := hAU w ⟨hw₁, hw₂⟩
+    rw [L'.comp_right_fderiv]
+    refine ((ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_of_le_one_right (norm_nonneg _) hL'1)).trans ?_
+    exact hω.norm_fderiv_comp_le_of_floerEnergyDensity_le hc (he _ hwU) (hud ⟨hw₁, hw₂⟩)
+      (hJc _ hwU) (hBs _ hwU) (hBt _ hwU) (hfl _ hwU) (hρ w ⟨hw₁, hw₂⟩)
+  rw [dist_eq_norm]
+  exact norm_sub_le_of_norm_fderiv_le_annulus (u := (e ∘ u) ∘ L')
+    (fun w hw₁ hw₂ ↦ (mdifferentiableAt_iff_differentiableAt.1
+      ((he _ (hAU w ⟨hw₁, hw₂⟩)).comp _ (hud ⟨hw₁, hw₂⟩))).comp w L'.differentiableAt)
+    hfd hz hz'
+
+open Complex in
+open scoped Real in
+/-- **A circle of small scaled energy density has small image.** Let `u` be `C¹` and solve the
+Floer equation `(du - X_K)^{0,1} = 0` for `J(z, u)` on an open set `U ⊆ ℝ × ℝ` containing the
+circle `|w - w₀| = t`, `t > 0`, read in the complex coordinate. Let `e : M → F` be differentiable
+at the points of `u(U)`, with the structures uniformly tame with respect to `e` along `u`,
+`c ‖d e v‖² ≤ ω(v, J v)` with `c > 0`, and the pushforwards `d e (X_{K_s})`, `d e (X_{K_t})` at most
+`B` along `u`. If `|w - w₀|² ρ(w) ≤ η` on the circle, for the Floer energy density `ρ`, then any two
+points of the circle have images within `2π (√(η / c) + B t)` of each other through `e`. -/
+theorem IsNondegenerate.dist_le_of_sq_mul_floerEnergyDensity_le_circle (hω : ω.IsNondegenerate)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {U : Set (ℝ × ℝ)}
+    (hU : IsOpen U)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap)
+    (he : ∀ z ∈ U, MDifferentiableAt I 𝓘(ℝ, F) e (u z)) {c B : ℝ} (hc : 0 < c)
+    (hJc : ∀ z ∈ U, ∀ v,
+      c * ‖mvfderiv I e (u z) v‖ ^ 2 ≤ hω.symplecticFormAt (u z) v (J z (u z) v))
+    (hBs : ∀ z ∈ U, ‖mvfderiv I e (u z) (ω.hamiltonianVectorField (Ks z) (u z))‖ ≤ B)
+    (hBt : ∀ z ∈ U, ‖mvfderiv I e (u z) (ω.hamiltonianVectorField (Kt z) (u z))‖ ≤ B)
+    {w₀ : ℂ} {t η : ℝ} (ht : 0 < t) (hcU : ∀ w : ℂ, ‖w - w₀‖ = t → equivRealProdCLM w ∈ U)
+    (hη : ∀ w : ℂ, ‖w - w₀‖ = t →
+      ‖w - w₀‖ ^ 2 * ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) ≤ η)
+    {z z' : ℂ} (hz : ‖z - w₀‖ = t) (hz' : ‖z' - w₀‖ = t) :
+    dist (e (u (equivRealProdCLM z))) (e (u (equivRealProdCLM z'))) ≤
+      2 * π * (√(η / c) + B * t) := by
+  -- On the circle `ρ ≤ η / t²`, and the circle is the annulus `t ≤ |w - w₀| ≤ t`.
+  have hρη (w : ℂ) (hw : w ∈ {w : ℂ | t ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t}) :
+      ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) ≤ η / t ^ 2 := by
+    have hwt : ‖w - w₀‖ = t := le_antisymm hw.2 hw.1
+    rw [le_div_iff₀ (by positivity), mul_comm, ← hwt]
+    exact hη w hwt
+  refine (hω.dist_le_of_floerEnergyDensity_le_annulus hU hu hfl he hc hJc hBs hBt
+    (fun w hw ↦ hcU w (le_antisymm hw.2 hw.1)) hρη ⟨hz.ge, hz.le⟩ ⟨hz'.ge, hz'.le⟩).trans_eq ?_
+  rw [show η / t ^ 2 / c = η / c / t ^ 2 by ring, Real.sqrt_div' _ (sq_nonneg t),
+    Real.sqrt_sq ht.le]
+  field_simp
+  ring
+
+open Complex in
+open scoped Real in
+/-- **An annulus of small scaled energy density has small image.** Let `u` be `C¹` and solve the
+Floer equation `(du - X_K)^{0,1} = 0` for structures `J(z, u)` on an open set
+`U ⊆ ℝ × ℝ` containing the annulus `t₁ ≤ |w - w₀| ≤ t₂`, `t₁ > 0`, read in the complex coordinate.
+Under the hypotheses on `e`, `c` and `B` of
+`TauCeti.SmoothTwoForm.IsNondegenerate.dist_le_of_sq_mul_floerEnergyDensity_le_circle`, if
+`|w - w₀|² ρ(w) ≤ η` on the annulus, for the Floer energy density `ρ`, then any two of its points
+have images within `2 (√(η / c) / t₁ + B) (π t₂ + (t₂ - t₁))` of each other through `e`. On an
+annulus of bounded modulus `t₂ / t₁` this is a multiple of `√(η / c) + B t₁`. -/
+theorem IsNondegenerate.dist_le_of_sq_mul_floerEnergyDensity_le_annulus (hω : ω.IsNondegenerate)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {U : Set (ℝ × ℝ)}
+    (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap)
+    (he : ∀ z ∈ U, MDifferentiableAt I 𝓘(ℝ, F) e (u z)) {c B : ℝ} (hc : 0 < c)
+    (hJc : ∀ z ∈ U, ∀ v,
+      c * ‖mvfderiv I e (u z) v‖ ^ 2 ≤ hω.symplecticFormAt (u z) v (J z (u z) v))
+    (hBs : ∀ z ∈ U, ‖mvfderiv I e (u z) (ω.hamiltonianVectorField (Ks z) (u z))‖ ≤ B)
+    (hBt : ∀ z ∈ U, ‖mvfderiv I e (u z) (ω.hamiltonianVectorField (Kt z) (u z))‖ ≤ B)
+    {w₀ : ℂ} {t₁ t₂ η : ℝ} (ht₁ : 0 < t₁)
+    (hAU : ∀ w ∈ {w : ℂ | t₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t₂}, equivRealProdCLM w ∈ U)
+    (hη : ∀ w ∈ {w : ℂ | t₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t₂},
+      ‖w - w₀‖ ^ 2 * ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) ≤ η)
+    {z z' : ℂ} (hz : z ∈ {w : ℂ | t₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t₂})
+    (hz' : z' ∈ {w : ℂ | t₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t₂}) :
+    dist (e (u (equivRealProdCLM z))) (e (u (equivRealProdCLM z'))) ≤
+      2 * (√(η / c) / t₁ + B) * (π * t₂ + (t₂ - t₁)) := by
+  -- On the annulus `ρ ≤ η / t₁²`, since `ρ ≥ 0` by uniform tameness.
+  have hρη (w : ℂ) (hw : w ∈ {w : ℂ | t₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t₂}) :
+      ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) ≤ η / t₁ ^ 2 := by
+    have hwU := hAU w hw
+    rw [le_div_iff₀ (by positivity), mul_comm]
+    exact (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ ht₁.le hw.1 2)
+      (hω.floerEnergyDensity_nonneg_of_mul_sq_le hc.le (hJc _ hwU) (hfl _ hwU))).trans (hη w hw)
+  refine (hω.dist_le_of_floerEnergyDensity_le_annulus hU hu hfl he hc hJc hBs hBt hAU hρη hz
+    hz').trans_eq ?_
+  rw [show η / t₁ ^ 2 / c = η / c / t₁ ^ 2 by ring, Real.sqrt_div' _ (sq_nonneg t₁),
+    Real.sqrt_sq ht₁.le]
 
 /-- **Floer solutions in a manifold converge where their energy density is bounded.** Let `uₙ`
 solve the Floer equation `(du - X_{Kₙ})^{0,1} = 0` on an open set `Ω ⊆ ℝ × ℝ`, for perturbations

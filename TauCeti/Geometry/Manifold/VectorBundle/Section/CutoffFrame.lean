@@ -56,7 +56,10 @@ Conversely, cut-off frames recover sections: if `tᵢ` are finitely many trivial
 functions supported in their base sets with `∑ᵢ gᵢ² = 1` wherever a section `h` does not vanish,
 and `(bⱼ)` a basis of the model fibre, then `h = ∑ᵢ ∑ⱼ gᵢ bⱼ*(tᵢ h) · gᵢ tᵢ⁻¹ bⱼ`
 (`ContMDiffSection.eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection`). This is what composes the
-matrices of two operators.
+matrices of two operators. A single vector `v` of the fibre over `x` has the same expansion
+(`Bundle.Trivialization.eq_sum_sum_smul_coord_smul_cutoffFrameSection_apply`); in one
+trivialization alone it gives `gᵢ(x)² v`
+(`Bundle.Trivialization.sum_smul_coord_smul_cutoffFrameSection_apply`).
 
 Cut-off frames also change frames. Where a cutoff `ρ` equals `1` inside the base set of a second
 trivialization `t₀`, a cut-off frame coefficient is a combination of the coefficients in `t₀`
@@ -103,7 +106,9 @@ readings of functions (`OpenPartialHomeomorph.eq_zero_of_forall_cutoffPushforwar
 When the fibres carry norms varying continuously (`TauCeti.ContinuousFiberNorm`), cut-off frame
 coefficients and fibre norms are comparable. Over the compact support of `ρ`, the coefficient
 `ρ ℓ(t u)` is bounded by a constant times the fibre norm of `u`, pointwise
-(`Bundle.Trivialization.exists_norm_cutoffFrameCoeff_apply_le`) and in `Lᵖ(μ)`
+(`Bundle.Trivialization.exists_norm_cutoffFrameCoeff_apply_le`, from the same bound for cut-off
+coordinates over any `RCLike` field in `TauCeti.Topology.VectorBundle.Riemannian.Hermitian`) and
+in `Lᵖ(μ)`
 (`Bundle.Trivialization.exists_eLpNorm_cutoffFrameCoeff_le`). Conversely, on a compact manifold
 the `Lᵖ(μ)` norm of the fibre norm of a section is bounded by those of finitely many of its cut-off
 frame coefficients (`TauCeti.exists_eLpNorm_le_sum_eLpNorm_cutoffFrameCoeff`).
@@ -324,21 +329,21 @@ theorem contMDiffOn_continuousLinearMapAt_symmL (t' : Trivialization W (π W F))
   rw [t'.continuousLinearMapAt_apply_of_mem ℂ hb.2, t.symmL_apply (R := ℂ) hb.1,
     ContinuousLinearEquiv.coe_coe, t.coordChangeL_apply (R := ℝ) t' hb w]
 
-/-- In one trivialization `t`, with the same function `g` cutting off the frame and the
-coefficients, the cut-off frame sections `g t⁻¹ bⱼ` multiplied by the cut-off frame coefficients
-`g bⱼ*(t h)` add up to `g² h`. -/
-private theorem sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply_sq [FiniteDimensional ℂ W]
+/-- **A vector in a cut-off frame.** In one trivialization `t`, with the same function `g` cutting
+off the frame and the coefficients, the cut-off frame vectors `g(x) tₓ⁻¹ bⱼ` multiplied by the
+coefficients `g(x) bⱼ*(tₓ v)` of a vector `v` of the fibre over `x` add up to `g(x)² v`. -/
+theorem sum_smul_coord_smul_cutoffFrameSection_apply [FiniteDimensional ℂ W]
     (g : C^n⟮I, M; ℝ⟯) (hg : tsupport g ⊆ t.baseSet) {κ : Type*} [Fintype κ]
-    (b : Module.Basis κ ℂ W) (h : Cₛ^n⟮I; W, F⟯) (x : M) :
-    ∑ j, t.cutoffFrameCoeff g hg (b.coord j).toContinuousLinearMap h x •
-      t.cutoffFrameSection g hg (b j) x = ((g x ^ 2 : ℝ) : ℂ) • h x := by
+    (b : Module.Basis κ ℂ W) {x : M} (v : F x) :
+    ∑ j, (g x • (b.coord j).toContinuousLinearMap (t.continuousLinearMapAt ℂ x v)) •
+      t.cutoffFrameSection g hg (b j) x = ((g x ^ 2 : ℝ) : ℂ) • v := by
   by_cases hx : x ∈ t.baseSet
   · -- On the base set, `t⁻¹ₓ` is linear over `ℝ` and over `ℂ`, and the real and complex actions
-    -- of `g x` on the model fibre agree, so each term is `t⁻¹ₓ (g x ^ 2 • bⱼ*(tₓ h) • bⱼ)`.
-    have hterm (j : κ) : t.cutoffFrameCoeff g hg (b.coord j).toContinuousLinearMap h x •
-        t.cutoffFrameSection g hg (b j) x = t.symmL ℂ x (((g x ^ 2 : ℝ) : ℂ) •
-          (b.coord j).toContinuousLinearMap (t.continuousLinearMapAt ℂ x (h x)) • b j) := by
-      rw [cutoffFrameCoeff_apply, t.cutoffFrameSection_apply_eq_symmL g hg _ hx, ← map_smul]
+    -- of `g x` on the model fibre agree, so each term is `t⁻¹ₓ (g x ^ 2 • bⱼ*(tₓ v) • bⱼ)`.
+    have hterm (j : κ) : (g x • (b.coord j).toContinuousLinearMap (t.continuousLinearMapAt ℂ x v))
+        • t.cutoffFrameSection g hg (b j) x = t.symmL ℂ x (((g x ^ 2 : ℝ) : ℂ) •
+          (b.coord j).toContinuousLinearMap (t.continuousLinearMapAt ℂ x v) • b j) := by
+      rw [t.cutoffFrameSection_apply_eq_symmL g hg _ hx, ← map_smul]
       congr 1
       simp only [smul_smul, Complex.real_smul, Complex.ofReal_pow]
       congr 1
@@ -432,6 +437,29 @@ theorem smul_eq_sum_smul_cutoffFrameSection_add [FiniteDimensional ℂ W] (ρ : 
 
 end Coeff
 
+/-- **Expansion of a vector in cut-off frames.** Let `tᵢ` be finitely many trivializations of a
+complex vector bundle `F` in its atlas and `gᵢ` real `C^n` functions supported in their base sets,
+and let `(bⱼ)` be a basis of the model fibre with coordinate functionals `bⱼ*`. If `∑ᵢ gᵢ(x)² = 1`
+unless the vector `v` of the fibre over `x` vanishes, then `v` is the sum of the cut-off frame
+vectors `gᵢ(x) tᵢ,ₓ⁻¹ bⱼ` multiplied by the coefficients `gᵢ(x) bⱼ*(tᵢ,ₓ v)`. -/
+theorem eq_sum_sum_smul_coord_smul_cutoffFrameSection_apply
+    {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} [TopologicalSpace HM]
+    {I : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] {n : ℕ∞ω}
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+    {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
+    [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
+    [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle n W F I]
+    {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (t : ι → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (t i)]
+    (g : ι → C^n⟮I, M; ℝ⟯) (hg : ∀ i, tsupport (g i) ⊆ (t i).baseSet) (b : Module.Basis κ ℂ W)
+    {x : M} (v : F x) (hv : v ≠ 0 → ∑ i, g i x ^ 2 = 1) :
+    v = ∑ i, ∑ j, (g i x • (b.coord j).toContinuousLinearMap ((t i).continuousLinearMapAt ℂ x v)) •
+      (t i).cutoffFrameSection (g i) (hg i) (b j) x := by
+  simp only [sum_smul_coord_smul_cutoffFrameSection_apply, ← Finset.sum_smul]
+  by_cases hx : v = 0
+  · simp [hx]
+  rw [← Complex.ofReal_sum, hv hx, Complex.ofReal_one, one_smul]
+
 /-- **Expansion of a section in cut-off frames.** Let `tᵢ` be finitely many trivializations of a
 complex vector bundle `F` in its atlas and `gᵢ` real `C^n` functions supported in their base sets,
 and let `(bⱼ)` be a basis of the model fibre with coordinate functionals `bⱼ*`. If `∑ᵢ gᵢ² = 1` at
@@ -452,11 +480,8 @@ theorem _root_.ContMDiffSection.eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection
       (t i).cutoffFrameSection (g i) (hg i) (b j) := by
   ext x
   simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
-    ContMDiffSection.smul_apply_of_normedAlgebra,
-    sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply_sq, ← Finset.sum_smul]
-  by_cases hx : h x = 0
-  · simp [hx]
-  rw [← Complex.ofReal_sum, hh x hx, Complex.ofReal_one, one_smul]
+    ContMDiffSection.smul_apply_of_normedAlgebra, cutoffFrameCoeff_apply]
+  exact eq_sum_sum_smul_coord_smul_cutoffFrameSection_apply t g hg b (h x) (hh x)
 
 section Compact
 
@@ -873,21 +898,11 @@ theorem _root_.Bundle.Trivialization.exists_norm_cutoffFrameCoeff_apply_le
     (hρ : tsupport ρ ⊆ t.baseSet) (hρc : HasCompactSupport ρ) (ℓ : V →L[ℂ] ℂ) :
     ∃ D : ℝ≥0, ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M),
       ‖t.cutoffFrameCoeff ρ hρ ℓ u x‖ ≤ D * ‖u x‖ := by
-  obtain ⟨_, C', hC'⟩ := t.exists_norm_symm_le_and_norm_le_of_isCompact ℂ hρc hρ
-  obtain ⟨A, hA⟩ := ρ.contMDiff.continuous.bounded_above_of_compact_support hρc
-  refine ⟨A.toNNReal * ‖ℓ‖₊ * C', fun u x ↦ ?_⟩
+  obtain ⟨D, hD⟩ :=
+    t.exists_norm_mul_norm_continuousLinearMapAt_le ρ.contMDiff.continuous hρc hρ ℓ
+  refine ⟨D, fun u x ↦ ?_⟩
   rw [Trivialization.cutoffFrameCoeff_apply, norm_smul]
-  by_cases hx : x ∈ tsupport ρ
-  · have h1 := (hC' x hx (t.continuousLinearMapAt ℂ x (u x))).2
-    rw [← t.symmL_apply (R := ℂ) (hρ hx), t.symmL_continuousLinearMapAt (hρ hx)] at h1
-    calc ‖ρ x‖ * ‖ℓ (t.continuousLinearMapAt ℂ x (u x))‖
-        ≤ A.toNNReal * (‖ℓ‖ * ‖t.continuousLinearMapAt ℂ x (u x)‖) :=
-          mul_le_mul ((hA x).trans A.le_coe_toNNReal) (ℓ.le_opNorm _) (norm_nonneg _)
-            (NNReal.coe_nonneg _)
-      _ ≤ A.toNNReal * (‖ℓ‖ * (C' * ‖u x‖)) := by gcongr
-      _ = _ := by push_cast; ring
-  · rw [image_eq_zero_of_notMem_tsupport hx, norm_zero, zero_mul]
-    positivity
+  exact hD x (u x)
 
 /-- Over the support of `ρ`, assumed compact, the `Lᵖ(μ)` norm of the cut-off frame coefficient
 `ρ ℓ(t u)` of a section `u` is bounded by a constant times the `Lᵖ(μ)` norm of the fibre norm of

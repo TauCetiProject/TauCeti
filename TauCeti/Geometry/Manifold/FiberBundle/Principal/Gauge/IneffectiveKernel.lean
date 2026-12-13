@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Component
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
+import TauCeti.Geometry.Manifold.FiberBundle.LocallyConnected
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
-import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # The ineffective kernel of the gauge action on connections
@@ -19,7 +20,10 @@ Let `P → B` be a smooth principal `G`-bundle. Its gauge group acts on the conn
 by pullback, `A ↦ Φ_u^* A = Ad(u⁻¹) A + u^* θ`
 (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_apply_sub_mpullback_apply`). The
 **ineffective kernel** of this action (`TauCeti.PrincipalBundle.gaugeIneffectiveKernel`) is the
-normal subgroup of the gauge functions fixing every connection form.
+normal subgroup of the gauge functions fixing every connection form: the intersection of the
+**stabilizers** `TauCeti.PrincipalBundle.gaugeStabilizer A` of the connection forms `A`, the
+subgroups of gauge functions `u` with `Φ_u^* A = A`. It is normal because stabilizers along a
+gauge orbit are conjugate (`TauCeti.PrincipalBundle.mem_gaugeStabilizer_mpullback_gaugeMap_iff`).
 
 Over a Hausdorff σ-compact finite-dimensional base of positive dimension, it consists exactly of
 the locally constant gauge functions
@@ -79,7 +83,7 @@ locally constant.
 ## Main definitions
 
 * `TauCeti.PrincipalBundle.gaugeIneffectiveKernel`: the subgroup of gauge functions fixing every
-  connection form.
+  connection form, the intersection of their stabilizers.
 * `TauCeti.PrincipalBundle.evalGaugeIneffectiveKernel`: evaluation of the ineffective kernel at a
   point, a homomorphism to `C_G(G⁰)`.
 * `TauCeti.PrincipalBundle.gaugeIneffectiveKernelEquivCentralizer`: evaluation at a point as an
@@ -140,43 +144,41 @@ variable {B G : Type*} [Group G] {P : B → Type*} [TopologicalSpace (TotalSpace
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [ChartedSpace HG G]
   [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
 
+/-! ### The ineffective kernel -/
+
 variable (G P IB IG) in
 /-- The **ineffective kernel** of the gauge action on connections: the gauge functions `u` with
-`Φ_u^* A = A` for every connection form `A`. -/
-def gaugeIneffectiveKernel : Subgroup (gaugeGroup G P IB IG) where
-  carrier := {u | ∀ A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1, IsConnectionForm A →
-    SmoothForm.mpullback (gaugeMap u)
-      (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) A = A}
-  one_mem' {A} _ := mpullback_gaugeMap_one A
-  mul_mem' {u v} hu hv A hA :=
-    (mpullback_gaugeMap_mul u.property (contMDiff_of_mem_gaugeGroup v.property) A).trans
-      (by rw [hu A hA, hv A hA])
-  inv_mem' {u} hu A hA := by
-    conv_lhs => rw [← hu A hA]
-    exact mpullback_gaugeMap_inv_mpullback_gaugeMap u A
+`Φ_u^* A = A` for every connection form `A`, the intersection of their stabilizers. -/
+def gaugeIneffectiveKernel : Subgroup (gaugeGroup G P IB IG) :=
+  ⨅ (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (_ : IsConnectionForm A),
+    gaugeStabilizer A
 
 /-- A gauge function lies in the ineffective kernel exactly when it fixes every connection form. -/
 theorem mem_gaugeIneffectiveKernel_iff {u : gaugeGroup G P IB IG} :
     u ∈ gaugeIneffectiveKernel G P IB IG ↔
       ∀ A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1, IsConnectionForm A →
         SmoothForm.mpullback (gaugeMap u)
-          (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) A = A :=
-  Iff.rfl
+          (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) A = A := by
+  simp only [gaugeIneffectiveKernel, Subgroup.mem_iInf, mem_gaugeStabilizer_iff]
+
+/-- The ineffective kernel fixes every connection form. -/
+theorem gaugeIneffectiveKernel_le_gaugeStabilizer
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A) :
+    gaugeIneffectiveKernel G P IB IG ≤ gaugeStabilizer A :=
+  iInf₂_le A hA
 
 /-- **The ineffective kernel is normal**: it is the kernel of an action, since the gauge
-transforms `Φ_v^* A` of connection forms are again connection forms. -/
+transforms `Φ_v^* A` of connection forms are again connection forms, and stabilizers along a
+gauge orbit are conjugate. -/
 instance gaugeIneffectiveKernel_normal : (gaugeIneffectiveKernel G P IB IG).Normal where
-  conj_mem u hu v A hA :=
-    -- `Φ_{v u v⁻¹}^* A = Φ_{v⁻¹}^* (Φ_u^* (Φ_v^* A)) = Φ_{v⁻¹}^* (Φ_v^* A) = A`.
-    (mpullback_gaugeMap_mul (v * u).property (contMDiff_of_mem_gaugeGroup v⁻¹.property) A).trans <|
-      (congrArg _ ((mpullback_gaugeMap_mul v.property (contMDiff_of_mem_gaugeGroup u.property)
-        A).trans (hu _ (hA.mpullback_gaugeMap v.property)))).trans
-      (mpullback_gaugeMap_inv_mpullback_gaugeMap v A)
+  conj_mem _ hu v := mem_gaugeIneffectiveKernel_iff.2 fun _ hA ↦
+    mem_gaugeStabilizer_iff.1 <| mem_gaugeStabilizer_mpullback_gaugeMap_iff.1 <|
+      gaugeIneffectiveKernel_le_gaugeStabilizer (hA.mpullback_gaugeMap v.property) hu
 
 /-- **A locally constant gauge function lies in the ineffective kernel.** -/
 theorem mem_gaugeIneffectiveKernel_of_isLocallyConstant [FiniteDimensional ℝ EG]
     {u : gaugeGroup G P IB IG} (hu : IsLocallyConstant (u : ManifoldTotalSpace G P → G)) :
-    u ∈ gaugeIneffectiveKernel G P IB IG := fun _ hA ↦
+    u ∈ gaugeIneffectiveKernel G P IB IG := mem_gaugeIneffectiveKernel_iff.2 fun _ hA ↦
   hA.mpullback_gaugeMap_eq_self_of_isLocallyConstant u.property hu
 
 /-- **The ineffective kernel of a discrete structure group is the whole gauge group**: every
@@ -193,7 +195,8 @@ connections**: the connection forms take values in the zero space. Unlike
 `G` nor a finite-dimensional model. -/
 theorem gaugeIneffectiveKernel_eq_top_of_subsingleton [Subsingleton EG] :
     gaugeIneffectiveKernel G P IB IG = ⊤ :=
-  eq_top_iff.2 fun _ _ _ _ ↦ SmoothBundleForm.ext_eval₁ fun _ _ ↦ Subsingleton.elim _ _
+  eq_top_iff.2 fun _ _ ↦ mem_gaugeIneffectiveKernel_iff.2 fun _ _ ↦
+    SmoothBundleForm.ext_eval₁ fun _ _ ↦ Subsingleton.elim _ _
 
 /-! ### Locally constant gauge functions and the component stabilizer -/
 
@@ -212,29 +215,18 @@ theorem exists_mem_gaugeGroup_isLocallyConstant_apply_eq [ContinuousMul G] [Prec
     {x₀ : ManifoldTotalSpace G P} {c : G}
     (hc : c ∈ Subgroup.centralizer (componentStabilizer G x₀)) :
     ∃ u ∈ gaugeGroup G P IB IG, IsLocallyConstant u ∧ u x₀ = c := by
-  have : LocallyConnectedSpace (ManifoldTotalSpace G P) :=
-    have := (IB.prod IG).locallyPathConnectedSpace_of_chartedSpace (ManifoldTotalSpace G P)
-    inferInstance
-  choose a ha using fun y ↦ exists_op_smul_mem_connectedComponent x₀ y
-  -- The value `b c b⁻¹` does not depend on the element `b` carrying `y` into the component of `x₀`.
-  have key {y : ManifoldTotalSpace G P} {b : G} (hb : op b • y ∈ connectedComponent x₀) :
-      a y * c * (a y)⁻¹ = b * c * b⁻¹ := by
-    have hk : (a y)⁻¹ * b ∈ componentStabilizer G x₀ :=
-      mem_componentStabilizer_of_mem_connectedComponent (ha y)
-        (by simpa [smul_smul, ← op_mul] using hb)
-    have hcomm := Subgroup.mem_centralizer_iff.mp hc _ hk
-    calc a y * c * (a y)⁻¹ = a y * ((a y)⁻¹ * b * c * ((a y)⁻¹ * b)⁻¹) * (a y)⁻¹ := by
-          rw [hcomm]; group
-      _ = b * c * b⁻¹ := by group
-  have hlc : IsLocallyConstant fun y ↦ a y * c * (a y)⁻¹ :=
-    (IsLocallyConstant.iff_eventually_eq _).2 fun y ↦
-      Filter.eventually_of_mem ((isOpen_connectedComponent.preimage
-        (continuous_const_smul (op (a y)))).mem_nhds (ha y)) fun _ hy ↦ key hy
-  refine ⟨_, mem_gaugeGroup_iff.2 ⟨hlc.contMDiff, fun g y ↦ ?_⟩, hlc, ?_⟩
-  · rw [key (y := op g • y) (b := g⁻¹ * a y)
-      (by simpa [smul_smul, ← op_mul] using ha y)]
+  have := ManifoldTotalSpace.locallyConnectedSpace G P IB IG
+  -- `b c b⁻¹` only depends on `b` up to right multiplication by the component stabilizer.
+  obtain ⟨u, hlc, hu⟩ := exists_isLocallyConstant_apply_eq_of_op_smul_mem_connectedComponent
+    (F := fun b ↦ b * c * b⁻¹) fun b b' hk ↦ by
+      have hcomm := Subgroup.mem_centralizer_iff.mp hc _ hk
+      calc b * c * b⁻¹ = b * (b⁻¹ * b' * c * (b⁻¹ * b')⁻¹) * b⁻¹ := by rw [hcomm]; group
+        _ = b' * c * b'⁻¹ := by group
+  refine ⟨u, mem_gaugeGroup_iff.2 ⟨hlc.contMDiff, fun g y ↦ ?_⟩, hlc, ?_⟩
+  · obtain ⟨a, ha⟩ := exists_op_smul_mem_connectedComponent x₀ y
+    rw [hu _ (g⁻¹ * a) (by simpa [smul_smul, ← op_mul] using ha), hu y a ha]
     group
-  · simpa using key (y := x₀) (b := 1) (by simpa using mem_connectedComponent)
+  · simpa using hu x₀ 1 (by simpa using mem_connectedComponent)
 
 section PositiveDimension
 
@@ -284,6 +276,7 @@ theorem mem_gaugeIneffectiveKernel_iff_isLocallyConstant [Nontrivial EB] [Finite
     {u : gaugeGroup G P IB IG} :
     u ∈ gaugeIneffectiveKernel G P IB IG ↔ IsLocallyConstant (u : ManifoldTotalSpace G P → G) := by
   refine ⟨fun hu ↦ ?_, mem_gaugeIneffectiveKernel_of_isLocallyConstant⟩
+  rw [mem_gaugeIneffectiveKernel_iff] at hu
   obtain ⟨A, hA⟩ := exists_isConnectionForm (IB := IB) (IG := IG) (G := G) (P := P)
   have hu' := contMDiff_of_mem_gaugeGroup u.property
   rw [← mpullback_leftMaurerCartanForm_eq_zero_iff hu']

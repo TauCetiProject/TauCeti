@@ -30,7 +30,9 @@ and `Equiv.iterate_symm_apply_iterate_apply` with the coercions of `A ≃ₐ[R] 
 The remaining lemmas relate the action of an algebra automorphism on one factor to its action
 on a product or quotient with a fixed cancellable factor. An automorphism negating a nonzero
 element is nontrivial when multiplication by `2` is injective. An automorphism multiplying an
-element by a fixed factor `c` multiplies it by `cᵏ` under its `k`-th power. Finally, compatible
+element by a fixed factor `c` multiplies it by `cᵏ` under its `k`-th power, so when the element is
+cancellable, the order of `c` divides the order of the automorphism
+(`AlgEquiv.orderOf_dvd_orderOf_of_apply_eq_mul`). Finally, compatible
 ring equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` induce a group isomorphism
 `RingEquiv.algAutCongr : (L ≃ₐ[K] L) ≃* (L' ≃ₐ[K'] L')` by conjugation.
 -/
@@ -107,6 +109,14 @@ theorem pow_apply_eq_mul_pow (σ : A ≃ₐ[R] A) {u c : A} (hc : σ c = c) (h :
   induction k with
   | zero => simp
   | succ k ih => simp only [pow_succ', mul_apply, ih, map_mul, map_pow, h, hc, mul_assoc]
+
+/-- If an automorphism `σ` multiplies a left-cancellable `u` by a factor `c` that it fixes, then the
+order of `c` divides the order of `σ`: `σ ^ orderOf σ = 1` multiplies `u` by `c ^ orderOf σ`. -/
+theorem orderOf_dvd_orderOf_of_apply_eq_mul (σ : A ≃ₐ[R] A) {u c : A} (hu : IsLeftRegular u)
+    (hc : σ c = c) (h : σ u = u * c) : orderOf c ∣ orderOf σ := by
+  -- `σ ^ orderOf σ = 1` fixes `u`, and multiplies it by `c ^ orderOf σ`
+  refine orderOf_dvd_of_pow_eq_one (hu.mul_left_eq_self_iff.1 ?_)
+  rw [← σ.pow_apply_eq_mul_pow hc h, pow_orderOf_eq_one, one_apply]
 
 /-- A group homomorphism `f` into the algebra endomorphisms, lifted to the units and then to the
 algebra automorphisms through `AlgEquiv.algHomUnitsEquiv`, still acts by `f`: the automorphism

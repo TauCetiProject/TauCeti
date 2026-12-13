@@ -36,7 +36,7 @@ Consequently, for `1 ≤ p < ∞`, an independent Gaussian family `g` of this ki
 centered with a common variance `v ≠ 0` or standard proper complex, spans an isometric copy of
 `ℓ²` (a zero-variance family is zero, so its span is trivial): the map sending the `i`-th unit
 vector to `c⁻¹ • g i` extends to a linear isometry from `ℓ²(ι, 𝕜)` onto the closed linear span of
-the family, for `𝕜 = ℝ` and `𝕜 = ℂ`. The isometry is `TauCeti.lpTwoSummation`. Such Gaussian
+the family, for `𝕜 = ℝ` and `𝕜 = ℂ`. The isometry is `TauCeti.lpSummation` at `q = 2`. Such Gaussian
 spans are the standard device for transferring estimates for scalar operators to Hilbert-valued
 functions.
 
@@ -235,8 +235,8 @@ theorem exists_linearIsometry_lpTwo_gaussianReal [Fact (1 ≤ p)] [DecidableEq �
   have hc := toReal_eLpNorm_id_gaussianReal_pos 0 hv hp₀ hp
   -- Over `ℝ`, `‖a i‖ ^ 2 = a i ^ 2`, and `RCLike.ofReal` is the identity, so the unit-vector
   -- clause of the general statement is the stated one.
-  exact exists_linearIsometry_lpTwo_of_norm_sum_smul (𝕜 := ℝ) g hc fun s a ↦ by
-    simp only [Real.norm_eq_abs, sq_abs]
+  exact exists_linearIsometry_lp_of_norm_sum_smul (𝕜 := ℝ) g hc fun s a ↦ by
+    simp only [ENNReal.toReal_ofNat, Real.rpow_two, ← Real.sqrt_eq_rpow, Real.norm_eq_abs, sq_abs]
     exact norm_sum_smul_gaussianReal g hInd hLaw s a
 
 /-- **The complex Gaussian span is isometric to `ℓ²`.** Let `1 ≤ p < ∞` and let `g` be an
@@ -254,7 +254,8 @@ theorem exists_linearIsometry_lpTwo_properComplexGaussianScalar [Fact (1 ≤ p)]
   have hc := toReal_eLpNorm_id_properComplexGaussianScalar_pos
     (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
   -- `RCLike.ofReal` on `ℂ` is the coercion `ℝ → ℂ`, so the general statement applies verbatim.
-  exact exists_linearIsometry_lpTwo_of_norm_sum_smul (𝕜 := ℂ) g hc
-    (norm_sum_smul_properComplexGaussianScalar g hInd hLaw)
+  exact exists_linearIsometry_lp_of_norm_sum_smul (𝕜 := ℂ) g hc fun s a ↦ by
+    simp only [ENNReal.toReal_ofNat, Real.rpow_two, ← Real.sqrt_eq_rpow]
+    exact norm_sum_smul_properComplexGaussianScalar g hInd hLaw s a
 
 end TauCeti.Probability

@@ -48,9 +48,10 @@ nondegeneracy it is linear and satisfies the Leibniz rule: for differentiable `f
 Hamiltonian vector fields `X` and `Y`, `X + Y` is one of `f + g` and `f • Y + g • X` one of `f * g`
 (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.add`,
 `TauCeti.SmoothTwoForm.IsHamiltonianVectorField.mul`), while `c • X` is one of `c • f` for every
-`f` (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.const_smul`). For a fiberwise nondegenerate
-form, whose flat maps are injective but need not be surjective in infinite dimension, a function
-has at most one Hamiltonian vector field
+`f` (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.const_smul`) and `X` is one of `c • f` for
+the form `c • σ` (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.smul_form`). For a fiberwise
+nondegenerate form, whose flat maps are injective but need not be surjective in infinite
+dimension, a function has at most one Hamiltonian vector field
 (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.unique`), and its zeros are the critical points
 of the function (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.apply_eq_zero_iff`).
 
@@ -78,6 +79,7 @@ first variation of action functionals are in
   finite-dimensional form `TauCeti.SmoothTwoForm.IsNondegenerate.isHamiltonianVectorField_iff_eq`.
 * `TauCeti.SmoothTwoForm.IsHamiltonianVectorField.add`,
   `TauCeti.SmoothTwoForm.IsHamiltonianVectorField.const_smul`,
+  `TauCeti.SmoothTwoForm.IsHamiltonianVectorField.smul_form`,
   `TauCeti.SmoothTwoForm.IsHamiltonianVectorField.mul`: linearity and the Leibniz rule of the
   predicate, with no nondegeneracy.
 * `TauCeti.SmoothTwoForm.IsHamiltonianVectorField.unique`,
@@ -209,6 +211,13 @@ is a Hamiltonian vector field of `c • f`. No differentiability is needed. -/
 theorem const_smul (hX : σ.IsHamiltonianVectorField f X) (c : ℝ) :
     σ.IsHamiltonianVectorField (c • f) (c • X) := fun x v ↦ by
   rw [Pi.smul_apply, SmoothBundleForm.eval₂_smul_left, hX, mvfderiv_const_smul_field, smul_apply]
+
+/-- **Rescaling the form rescales the Hamiltonian.** If `X` is a Hamiltonian vector field of `f`
+for `σ`, then it is a Hamiltonian vector field of `c • f` for `c • σ`. No differentiability is
+needed. -/
+theorem smul_form (hX : σ.IsHamiltonianVectorField f X) (c : ℝ) :
+    (c • σ).IsHamiltonianVectorField (c • f) X := fun x v ↦ by
+  rw [SmoothForm.eval₂_smul, hX, mvfderiv_const_smul_field, smul_apply]
 
 /-- If `X` is a Hamiltonian vector field of `f`, then `-X` is a Hamiltonian vector field of `-f`.
 No differentiability is needed. -/

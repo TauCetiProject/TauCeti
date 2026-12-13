@@ -21,7 +21,10 @@ For a field `𝕜` and natural numbers `r N`, `TauCeti.finiteGrassmannian 𝕜 r
 `Submodule 𝕜 (Fin N → 𝕜)`. A frame is a linearly independent `r`-tuple of vectors of
 `Fin N → 𝕜`; frames form the subspace `TauCeti.finiteFullRankFrame 𝕜 r N` of
 `Fin r → Fin N → 𝕜`. Taking spans gives `TauCeti.finiteGrassmannian.frameSpan`, and the
-Grassmannian carries the quotient topology of this map.
+Grassmannian carries the quotient topology of this map. The span of a frame is the range of its
+linear combinations (`TauCeti.finiteGrassmannian.coe_frameSpan_eq_range_linearCombination`), and
+an injective linear map `A : 𝕜ʳ → 𝕜ᴺ` has the frame `TauCeti.finiteFullRankFrame.ofInjective`,
+whose linear combinations recover `A`.
 
 Viewing a frame as the `r × N` matrix whose rows are its vectors, the general linear group
 `GL (Fin r) 𝕜` acts on frames by left multiplication, which replaces the frame by another
@@ -109,6 +112,25 @@ instance [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜] :
     exact ((continuous_apply i : Continuous fun p : Fin r → Fin N → 𝕜 => p i).comp
       continuous_subtypeVal).const_smul ((A : Matrix (Fin r) (Fin r) 𝕜) j i)
 
+/-- The frame of an injective linear map `A : 𝕜ʳ → 𝕜ᴺ`: the images of the standard basis. -/
+noncomputable def ofInjective (A : (Fin r → 𝕜) →ₗ[𝕜] Fin N → 𝕜) (hA : Function.Injective A) :
+    finiteFullRankFrame 𝕜 r N :=
+  ⟨A ∘ Pi.basisFun 𝕜 (Fin r),
+    (Pi.basisFun 𝕜 (Fin r)).linearIndependent.map' A (LinearMap.ker_eq_bot.2 hA)⟩
+
+/-- The `i`th vector of the frame of an injective linear map `A` is the image under `A` of the
+`i`th standard basis vector. -/
+@[simp]
+theorem coe_ofInjective_apply {A : (Fin r → 𝕜) →ₗ[𝕜] Fin N → 𝕜} (hA : Function.Injective A)
+    (i : Fin r) : (ofInjective A hA).val i = A (Pi.single i 1) :=
+  congrArg A (Pi.basisFun_apply 𝕜 (Fin r) i)
+
+/-- The linear combinations of the frame of an injective linear map `A` recover `A`. -/
+@[simp]
+theorem linearCombination_ofInjective {A : (Fin r → 𝕜) →ₗ[𝕜] Fin N → 𝕜}
+    (hA : Function.Injective A) : Fintype.linearCombination 𝕜 (ofInjective A hA).val = A :=
+  (Pi.basisFun 𝕜 (Fin r)).ext fun i ↦ by simp
+
 end finiteFullRankFrame
 
 namespace finiteGrassmannian
@@ -121,6 +143,12 @@ noncomputable def frameSpan (f : finiteFullRankFrame 𝕜 r N) : finiteGrassmann
 
 @[simp] theorem coe_frameSpan (f : finiteFullRankFrame 𝕜 r N) :
     (frameSpan f : Submodule 𝕜 (Fin N → 𝕜)) = Submodule.span 𝕜 (range f.val) := (rfl)
+
+/-- The span of a frame is the range of its linear combinations. -/
+theorem coe_frameSpan_eq_range_linearCombination (f : finiteFullRankFrame 𝕜 r N) :
+    (frameSpan f : Submodule 𝕜 (Fin N → 𝕜)) =
+      LinearMap.range (Fintype.linearCombination 𝕜 f.val) := by
+  rw [Fintype.range_linearCombination, coe_frameSpan]
 
 /-- Every `r`-dimensional subspace is spanned by a frame. -/
 theorem frameSpan_surjective :

@@ -37,18 +37,24 @@ uniformizer `t` with `g • t = ι (χ(j g)) * t` (as in `B_dR⁺ ⊂ B_dR`), an
   `x - algebraMap R K (ι a) ∈ S` for some `a ∈ K_Γ`.
 * `TauCeti.PadicComplex.forall_smul_eq_iff_exists_eq_algebraMap`: `x ∈ K` is `Γ`-invariant iff it
   lies in the image of `K_Γ`.
+* `TauCeti.PadicComplex.exists_finiteDimensional_eq_algebraMap_mul_of_eventually_mul_smul_eq`:
+  a ratio `a / b` (`b ≠ 0`) fixed near `1` in `Gal(PadicAlgCl p / ℚ_p)` is the image
+  `algebraMap R K (ι α)` of some `α` in a finite extension `E / ℚ_p`.
 
 ## Provenance
 
 Adapted from `New.Period.exists_mem_localFieldOf_of_forall_smul_eq`,
-`New.Period.BdR.exists_sub_mem_of_smul_sub_mem`, and `New.Period.BdR.exists_eq_of_forall_smul_eq`
-(`src/Lib/PadicHodge/TateSen.lean`) in grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0,
-Copyright 2026 Anthropic, PBC).
+`New.Period.BdR.exists_sub_mem_of_smul_sub_mem`, `New.Period.BdR.exists_eq_of_forall_smul_eq`
+(`src/Lib/PadicHodge/TateSen.lean`), and `New.Period.Bmax.exists_witt_ratio`
+(`src/Lib/PadicHodge/Crystalline/FixedRatios.lean`) in grh-lean
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 ## References
 
 * J. Tate, *p-divisible groups*, Local Fields (Driebergen, 1966), Springer, 1967, §3.
-* J.-M. Fontaine, *Le corps des périodes p-adiques*, Astérisque **223** (1994), §1.5.
+* J.-M. Fontaine, *Le corps des périodes p-adiques*, Astérisque 223 (1994), 59–111, §1.5.
+* O. Brinon and B. Conrad, *CMI Summer School notes on p-adic Hodge theory* (2009).
 -/
 
 public section
@@ -240,5 +246,48 @@ theorem forall_smul_eq_iff_exists_eq_algebraMap {x : K} :
       rw [hx, hmap, hι_smul, (IntermediateField.mem_fixedField_iff _ _).mp ha (j g) ⟨g, rfl⟩]⟩
 
 end DeRhamInvariants
+
+/-- In a de Rham-type DVR `R` with fraction field `K`, if `b ≠ 0` and `b * g • a = g • b * a` for
+all `g` near `1` in `Gal(PadicAlgCl p / ℚ_p)`, then `a = algebraMap R K (ι α) * b` for some `α` in
+a finite extension `E / ℚ_p`. -/
+theorem exists_finiteDimensional_eq_algebraMap_mul_of_eventually_mul_smul_eq
+    {p : ℕ} [Fact p.Prime] {R K : Type*}
+    [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Field K] [Algebra R K]
+    [IsFractionRing R K] [MulSemiringAction (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) R]
+    [MulSemiringAction (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) K]
+    (hmap : ∀ (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (r : R),
+      g • algebraMap R K r = algebraMap R K (g • r))
+    (θ : R →+* ℂ_[p])
+    (hθ_smul : ∀ (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (r : R), θ (g • r) = g • θ r)
+    (ι : PadicAlgCl p →+* R) (hθ_ι : ∀ a : PadicAlgCl p, θ (ι a) = (a : ℂ_[p]))
+    (hι_smul : ∀ (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (a : PadicAlgCl p), g • ι a = ι (g a))
+    {t : R} (ht : Irreducible t)
+    (ht_smul : ∀ g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p, g • t = ι (algebraMap ℚ_[p] (PadicAlgCl p)
+      ((cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv : ℤ_[p]) : ℚ_[p])) * t)
+    {a b : K} (hb : b ≠ 0)
+    (h_ratio : ∀ᶠ g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p in 𝓝 1, b * g • a = g • b * a) :
+    ∃ (E : IntermediateField ℚ_[p] (PadicAlgCl p)),
+      FiniteDimensional ℚ_[p] E ∧ ∃ α ∈ E, a = algebraMap R K (ι α) * b := by
+  obtain ⟨E, hE_fin, hE⟩ := (krullTopology_mem_nhds_one_iff ℚ_[p] (PadicAlgCl p) _).mp h_ratio
+  have hopen : Set.range E.fixingSubgroup.subtype ∈
+      𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) := by
+    rw [Subgroup.coe_subtype, Subtype.range_coe]
+    exact (IntermediateField.fixingSubgroup_isOpen E).mem_nhds E.fixingSubgroup.one_mem
+  have hfix : ∀ g : E.fixingSubgroup, g • (a / b) = a / b := fun g ↦ by
+    have hgb : g • b ≠ 0 := by
+      simpa only [Subgroup.smul_def, smul_zero] using
+        (MulAction.injective (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)).ne hb
+    have hg : b * (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) • a =
+        (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) • b * a := hE g.property
+    rw [smul_div₀', div_eq_div_iff hgb hb]
+    simp only [Subgroup.smul_def]
+    grind
+  obtain ⟨α, hα, hα_eq⟩ := (forall_smul_eq_iff_exists_eq_algebraMap E.fixingSubgroup.subtype hopen
+    (fun g r ↦ by simpa only [Subgroup.smul_def] using hmap g r) θ
+    (fun g r ↦ by simpa only [Subgroup.smul_def, Subgroup.coe_subtype] using hθ_smul g r) ι hθ_ι
+    (fun g a ↦ by simpa only [Subgroup.smul_def, Subgroup.coe_subtype] using hι_smul g a) ht
+    (fun g ↦ by simpa only [Subgroup.smul_def, Subgroup.coe_subtype] using ht_smul g)).mp hfix
+  rw [Subgroup.range_subtype, InfiniteGalois.fixedField_fixingSubgroup E] at hα
+  exact ⟨E, hE_fin, α, hα, (div_eq_iff hb).mp hα_eq⟩
 
 end TauCeti.PadicComplex

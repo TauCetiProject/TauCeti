@@ -32,6 +32,7 @@ column `t` (an elementary transvection, undone on `U`) gives a second factorizat
 ## Main definitions
 
 * `Matrix.leadingBlock A k hk`: the leading principal block of order `k ≤ n` of `A`.
+* `Matrix.trailingBlock A k`: the trailing principal block of order `n - k` of `A`.
 * `Matrix.IsLU A L U`: `L` is unit lower triangular, `U` is upper triangular and `L * U = A`.
 
 ## Main results
@@ -97,6 +98,14 @@ theorem leadingBlock_self (A : Matrix (Fin n) (Fin n) α) : A.leadingBlock n le_
   ext i j
   simp
 
+/-- A leading principal block of a leading principal block is the corresponding leading principal
+block of the original matrix. -/
+@[simp]
+theorem leadingBlock_leadingBlock (A : Matrix (Fin n) (Fin n) α) {k m : ℕ}
+    (hk : k ≤ n) (hm : m ≤ k) :
+    (A.leadingBlock k hk).leadingBlock m hm = A.leadingBlock m (hm.trans hk) := by
+  simp only [leadingBlock_eq_submatrix, submatrix_submatrix, Fin.castLE_comp_castLE]
+
 @[simp]
 theorem leadingBlock_transpose (A : Matrix (Fin n) (Fin n) α) (k : ℕ) (hk : k ≤ n) :
     Aᵀ.leadingBlock k hk = (A.leadingBlock k hk)ᵀ :=
@@ -148,6 +157,43 @@ theorem leadingBlock_mul_of_isUpperTriangular [NonUnitalNonAssocSemiring α]
     by_contra fun hl ↦ h (hB (castLE_lt_of_notMem_range hk hl j))
 
 end LeadingBlock
+
+section TrailingBlock
+
+variable {α : Type*} {n : ℕ}
+
+/-- The trailing principal block of order `n - k` of a square matrix indexed by `Fin n`: the
+submatrix on its last `n - k` rows and columns. -/
+def trailingBlock (A : Matrix (Fin n) (Fin n) α) (k : ℕ) :
+    Matrix (Fin (n - k)) (Fin (n - k)) α :=
+  A.submatrix (fun i ↦ ⟨k + i, by omega⟩) (fun i ↦ ⟨k + i, by omega⟩)
+
+/-- The defining formula of `trailingBlock`. -/
+theorem trailingBlock_def (A : Matrix (Fin n) (Fin n) α) (k : ℕ) :
+    A.trailingBlock k = A.submatrix (fun i : Fin (n - k) ↦ ⟨k + i, by omega⟩)
+      (fun i : Fin (n - k) ↦ ⟨k + i, by omega⟩) :=
+  (rfl)
+
+/-- The entries of the trailing block. -/
+@[simp]
+theorem trailingBlock_apply (A : Matrix (Fin n) (Fin n) α) (k : ℕ) (i j : Fin (n - k)) :
+    A.trailingBlock k i j = A ⟨k + i, by omega⟩ ⟨k + j, by omega⟩ :=
+  (rfl)
+
+/-- The trailing block of the transpose is the transpose of the trailing block. -/
+@[simp]
+theorem trailingBlock_transpose (A : Matrix (Fin n) (Fin n) α) (k : ℕ) :
+    Aᵀ.trailingBlock k = (A.trailingBlock k)ᵀ :=
+  (rfl)
+
+/-- The trailing block of the conjugate transpose is the conjugate transpose of the trailing
+block. -/
+@[simp]
+theorem trailingBlock_conjTranspose [Star α] (A : Matrix (Fin n) (Fin n) α) (k : ℕ) :
+    Aᴴ.trailingBlock k = (A.trailingBlock k)ᴴ :=
+  (rfl)
+
+end TrailingBlock
 
 /-! ### LU factorizations -/
 

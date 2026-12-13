@@ -142,6 +142,26 @@ theorem evalFundamentalClass_id_singularCohomologyMap (f : C(N, X))
       o.evalFundamentalClass hn M f c := by
   simpa using (o.evalFundamentalClass_comp hn M f (ContinuousMap.id N) c).symm
 
+/-- **Naturality of the pairing for the image of a relative class**,
+`⟨f^* [c], [N]⟩ = ⟨[c], f_*[N]⟩` for the image `[c] ∈ Hⁿ(X; M)` of `c ∈ Hⁿ(X, A; M)`: the case of
+`TauCeti.HomologicalOrientation.evalFundamentalClass_id_singularCohomologyMap` stated through
+`TopPair.singularCohomologyπ`, so that it can be rewritten with. -/
+theorem evalFundamentalClass_id_singularCohomologyMap_singularCohomologyπ {A : Set X}
+    (f : C(N, X))
+    (c : (TopPair.ofSubset (X := TopCat.of X) A).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ M n) :
+    o.evalFundamentalClass hn M (ContinuousMap.id N)
+        (TopCat.singularCohomologyMap (TopCat.ofHom f) n
+          ((TopPair.ofSubset (X := TopCat.of X) A).singularCohomologyπ
+            (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ M n c)) =
+      o.evalFundamentalClass hn M f
+        ((TopPair.ofSubset (X := TopCat.of X) A).singularCohomologyπ
+          (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ M n c) :=
+  -- Term mode: the image of `c` lies in the cohomology of the ambient space of `(X, A)`, which
+  -- is `TopCat.of X` only after unfolding, so the general lemma cannot be rewritten with here;
+  -- stated through `TopPair.singularCohomologyπ`, this one can.
+  o.evalFundamentalClass_id_singularCohomologyMap hn M f _
+
 /-- **The pairing for classes on chains with coefficients in `ℤ`.** For a class `v ∈ Hⁿ(X; M)`
 built on singular chains with coefficients in `ℤ` rather than `ULift ℤ`, evaluating `v` on
 `f_*[N]` after changing the chain coefficients along `ULift ℤ ≅ ℤ` is the Kronecker pairing

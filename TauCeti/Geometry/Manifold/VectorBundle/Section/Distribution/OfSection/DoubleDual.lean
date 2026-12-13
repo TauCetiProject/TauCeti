@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.DualDensityTest
 
 /-!
@@ -24,6 +25,11 @@ continuous linear functional `TauCeti.BundleTest.ofSectionApplyCLM φ` on the bu
 pairing is continuous in each variable, the separate continuity that the Schwartz kernel theorem
 asks of a bilinear map on bundle tests
 (`LinearMap.existsUnique_schwartzKernel_externalTensor_of_continuous`).
+
+On continuous sections `ofSection` is injective
+(`TauCeti.BundleDistribution.ofSection_injective_of_continuous`). Applied to the dual-density
+bundle, this says that a dual-density test `φ` is determined by its pairings `u ↦ ∫ φ (u)` with the
+bundle tests (`TauCeti.BundleTest.ofSectionApplyCLM_injective`).
 -/
 
 public section
@@ -34,6 +40,8 @@ open Bundle
 open scoped Manifold ContDiff
 
 namespace TauCeti
+
+section
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -70,5 +78,38 @@ def BundleTest.ofSectionApplyCLM (φ : DualDensityTest I M F V) : BundleTest I F
 theorem BundleTest.ofSectionApplyCLM_apply (φ : DualDensityTest I M F V) (u : BundleTest I F V) :
     BundleTest.ofSectionApplyCLM φ u = BundleDistribution.ofSection I F (⇑u) φ :=
   (BundleDistribution.ofSection_apply_eq_ofSection_doubleDualEquiv_symm u φ).symm
+
+end
+
+variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  [SigmaCompactSpace M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+
+/-- **A dual-density test is determined by its pairings with the bundle tests**: if
+`∫ φ (u) = ∫ ψ (u)` for every bundle test `u` of `V`, then `φ = ψ`. Through the identification of
+the bundle tests of `V` with the dual-density tests of `Hom(V, |Λ|)`
+(`TauCeti.DualDensityTest.doubleDualEquiv`), the hypothesis says that `φ` and `ψ`, as continuous
+sections of `Hom(V, |Λ|)`, have the same distributional section. -/
+theorem BundleTest.ofSectionApplyCLM_injective :
+    Function.Injective (BundleTest.ofSectionApplyCLM (I := I) (F := F) (V := V)) := by
+  intro φ ψ h
+  have h' : BundleDistribution.ofSection I (F →L[ℝ] ℝ) ⇑φ =
+      BundleDistribution.ofSection I (F →L[ℝ] ℝ) ⇑ψ := by
+    refine DFunLike.ext _ _ fun χ ↦ ?_
+    -- The pairing of `φ` with `u` is the distributional section of `φ` at the test of `u`.
+    have key (φ : DualDensityTest I M F V) (u : BundleTest I F V) :
+        BundleTest.ofSectionApplyCLM φ u = BundleDistribution.ofSection I (F →L[ℝ] ℝ) ⇑φ
+          (DualDensityTest.doubleDualEquiv.symm u) :=
+      (BundleTest.ofSectionApplyCLM_apply φ u).trans
+        (BundleDistribution.ofSection_apply_eq_ofSection_doubleDualEquiv_symm u φ)
+    have hχ := DFunLike.congr_fun h (DualDensityTest.doubleDualEquiv χ)
+    rwa [key, key, ContinuousLinearEquiv.symm_apply_apply] at hχ
+  exact BundleTest.ext fun x ↦ congrFun (BundleDistribution.ofSection_injective_of_continuous
+    φ.contMDiff.continuous ψ.contMDiff.continuous h') x
 
 end TauCeti

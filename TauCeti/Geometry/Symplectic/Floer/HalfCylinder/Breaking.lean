@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity
-import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
+import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Rotation
@@ -36,7 +36,9 @@ translation invariance of the data
 (`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_add_right`), and its energy
 over the half-strip `[b - Rₖ, ∞) × [0, 1)` is that of `uₖ` over `[b, ∞) × [0, 1)`
 (`TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_cylindrical_comp_add_right`, as Lebesgue
-measure is invariant under translations). The half-cylinders `s ≥ b - Rₖ` exhaust the cylinder, so
+measure is invariant under translations); together these are
+`TauCeti.SmoothTwoForm.isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_right`.
+The half-cylinders `s ≥ b - Rₖ` exhaust the cylinder, so
 compactness, `C¹` convergence and energy accounting for Floer solutions on such half-cylinders
 (`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_translates_of_ends_Ici`)
 give the limit and bound its energy, and the limit orbit theorems for Floer cylinders
@@ -47,7 +49,8 @@ counterpart at `+∞`) its orbits. All of these are in the namespace
 The compactness theorem asks for maps smooth on the whole cylinder, while the ends of punctured
 domains, read in end coordinates, are only smooth on a half-cylinder `s > a`. Reparametrizing `s`
 by a smooth `θ` with values in `(a, ∞)` which is the identity beyond some `m < b` gives maps
-`uₖ(θ(s), t)`, smooth on the whole cylinder, which agree with the `uₖ` for `s > m`. Their
+`uₖ(θ(s), t)`, smooth on the whole cylinder, which agree with the `uₖ` for `s > m`
+(`TauCeti.exists_contMDiff_periodic_eq_of_contMDiffOn_Ioi_prod`). Their
 translates by `(Rₖ, 0)` have the same germs as those of the `uₖ` near every point eventually, so
 they have the same limit, bubbling points and energies.
 
@@ -89,40 +92,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- **A translate of a Floer half-cylinder is a Floer half-cylinder.** Let `u` be a map of period
-one in `t` solving the Floer equation for `H_t dt` and `J_t` on the half-cylinder `s ≥ b`, with
-integrable energy density over the half-strip `[b, ∞) × [0, 1)` and energy at most `E₀` there.
-Then its translate `w ↦ u(w + (R, 0))` solves the same equation on the half-cylinder `s ≥ b - R`,
-with integrable energy density over `[b - R, ∞) × [0, 1)` and energy at most `E₀` there. -/
-private theorem floer_and_integrableOn_and_setIntegral_le_comp_add {u : ℝ × ℝ → M} {b R E₀ : ℝ}
-    (hfl : ∀ z, b ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap)
-    (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u) (Ici b ×ˢ Ico 0 1))
-    (hE : ∫ z in Ici b ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z ≤ E₀) :
-    (∀ z, b - R ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (J z.2 (u (z + (R, 0))))
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (R, 0))) z).toLinearMap) ∧
-      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) fun w ↦ u (w + (R, 0)))
-        (Ici (b - R) ×ˢ Ico 0 1) ∧
-      ∫ z in Ici (b - R) ×ˢ Ico 0 1,
-        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (R, 0))) z ≤ E₀ := by
-  -- The translation by `(R, 0)` carries the half-strip `[b - R, ∞) × [0, 1)` onto
-  -- `[b, ∞) × [0, 1)`.
-  have hpre : (· + ((R, 0) : ℝ × ℝ)) ⁻¹' (Ici b ×ˢ Ico 0 1) = Ici (b - R) ×ˢ Ico 0 1 := by
-    ext ⟨s, t⟩
-    simp
-  refine ⟨fun z hz ↦ ?_, ?_, ?_⟩
-  · -- The data take the same value at `z` and at `z + (R, 0)`.
-    have ht : (z + ((R, 0) : ℝ × ℝ)).2 = z.2 := by simp
-    have h := hfl (z + (R, 0)) (by simp only [Prod.fst_add]; linarith)
-    rw [ht] at h
-    exact SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_add_right ω rfl (by simp) h
-  · rw [← hpre]
-    exact (ω.integrableOn_floerEnergyDensity_cylindrical_comp_add_right_iff H u R _).2 hint
-  · rw [← hpre]
-    exact (ω.setIntegral_floerEnergyDensity_cylindrical_comp_add_right H u R _).trans_le hE
 
 /-- The case of `exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ici` for
 maps smooth on the whole cylinder. -/
@@ -175,8 +144,13 @@ private theorem
   refine ⟨δ, hδ, fun b u R E₀ hR hu hper hfl hint hE ↦ ?_⟩
   -- The translates solve the equation on the half-cylinders `s ≥ b - Rₖ`, which exhaust the
   -- cylinder, with energy at most `E₀` over the half-strips.
-  have hend (k : ℕ) := floer_and_integrableOn_and_setIntegral_le_comp_add (R := R k) (hfl k)
-    (hint k) (hE k)
+  have hend (k : ℕ) :=
+    ω.isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_right
+      (U := {z | b ≤ z.1}) (c := R k) (hfl k) (hint k) (hE k)
+  have hpre (k : ℕ) :
+      (· + ((R k, 0) : ℝ × ℝ)) ⁻¹' (Ici b ×ˢ Ico 0 1) = Ici (b - R k) ×ˢ Ico 0 1 := by
+    ext ⟨s, t⟩
+    simp
   have hσ : Tendsto (fun k ↦ b - R k) atTop atBot := tendsto_atBot_add_const_left _ b
     (tendsto_neg_atTop_atBot.comp hR) |>.congr fun k ↦ (sub_eq_add_neg _ _).symm
   obtain ⟨φ, Z, v, m, hφ, hZ, hcard, hconc, -, hvC1, hvper, hconv, hpt, hdconv, hvfl, hvint, hδm,
@@ -184,7 +158,10 @@ private theorem
     h1 hσ (u := fun k w ↦ u k (w + (R k, 0)))
       (fun k ↦ (hu k).comp (contDiff_id.add contDiff_const).contMDiff)
       (fun k s t ↦ by simpa using hper k (s + R k) t)
-      (fun k ↦ (hend k).1) (fun k ↦ (hend k).2.1) fun k ↦ (hend k).2.2
+      (fun k z hz ↦ (hend k).1 z (by
+        simp only [mem_preimage, mem_ofPred_eq, Prod.fst_add]
+        linarith))
+      (fun k ↦ hpre k ▸ (hend k).2.1) fun k ↦ hpre k ▸ (hend k).2.2
   -- The masses at the bubbling points are nonnegative, so the energy of `v` is at most `E₀`.
   exact ⟨φ, Z, v, hφ, hZ, hcard, hconc, hvC1, hvper, hconv, hpt, hdconv, hvfl, hvint,
     (le_add_of_nonneg_right (Finset.sum_nonneg fun z hz ↦ hδ.le.trans (hδm z hz))).trans hmE⟩
@@ -194,10 +171,9 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 point `y` with `m < y.1 + R`. -/
 private theorem eventuallyEq_comp_add_of_lt {X : Type*} {u u' : ℝ × ℝ → X} {m : ℝ}
     (h : ∀ z, m < z.1 → u' z = u z) {R : ℝ} {y : ℝ × ℝ} (hy : m < y.1 + R) :
-    (fun w ↦ u' (w + (R, 0))) =ᶠ[𝓝 y] fun w ↦ u (w + (R, 0)) := by
-  filter_upwards [(continuous_fst.tendsto y).eventually (lt_mem_nhds (sub_lt_iff_lt_add.2 hy))]
-    with w hw
-  exact h _ (by simp only [Prod.fst_add]; linarith)
+    (fun w ↦ u' (w + (R, 0))) =ᶠ[𝓝 y] fun w ↦ u (w + (R, 0)) :=
+  eventuallyEq_nhds_of_forall_lt_fst (m := m - R)
+    (fun w hw ↦ h _ (by simp only [Prod.fst_add]; linarith)) (sub_lt_iff_lt_add.2 hy)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- If `u'ₖ` agrees with `uₖ` for `s > m` and `Rₖ → ∞`, then near every point the translates of
@@ -270,25 +246,18 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ic
     exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ici_of_contMDiff hω hH
       hHper hJ hJt hJper he he_inj
   refine ⟨δ, hδ, fun a b u R E₀ hR hab hu hper hfl hint hE ↦ ?_⟩
-  -- Reparametrize `s` by `θ`, which takes values in `(a, ∞)` and is the identity beyond `m < b`.
-  obtain ⟨m₁, m, ham₁, hm, hmb⟩ : ∃ m₁ m, a < m₁ ∧ m₁ < m ∧ m < b :=
-    ⟨(2 * a + b) / 3, (a + 2 * b) / 3, by linarith, by linarith, by linarith⟩
-  set θ := smoothLowerTruncation m₁ m
-  set u' : ℕ → ℝ × ℝ → M := fun k z ↦ u k (θ z.1, z.2)
-  have hu' (k : ℕ) (z : ℝ × ℝ) (hz : m < z.1) : u' k z = u k z := by
-    simp only [u', θ, smoothLowerTruncation_of_right_le hm hz.le]
-  have hgerm (k : ℕ) (z : ℝ × ℝ) (hz : b ≤ z.1) : u' k =ᶠ[𝓝 z] u k := by
-    filter_upwards [(continuous_fst.tendsto z).eventually (lt_mem_nhds (hmb.trans_le hz))]
-      with w hw using hu' k w hw
+  -- Smooth maps on the whole cylinder which agree with the `uₖ` beyond a level `m < b`.
+  obtain ⟨m, ham, hmb⟩ := exists_between hab
+  choose u' hu'C hper' hu' using fun k ↦
+    exists_contMDiff_periodic_eq_of_contMDiffOn_Ioi_prod ham (hu k) (hper k)
+  have hgerm (k : ℕ) (z : ℝ × ℝ) (hz : b ≤ z.1) : u' k =ᶠ[𝓝 z] u k :=
+    eventuallyEq_nhds_of_forall_lt_fst (hu' k) (hmb.trans_le hz)
   have hρ (k : ℕ) : EqOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k))
       (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u' k)) (Ici b ×ˢ Ico 0 1) :=
     fun z hz ↦ (ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hgerm k z hz.1)).symm
   have hmeas : MeasurableSet (Ici b ×ˢ Ico (0 : ℝ) 1) := measurableSet_Ici.prod measurableSet_Ico
   obtain ⟨φ, Z, v, hφ, hZ, hcard, hconc, hvC1, hvper, hconv, hpt, hdconv, hvfl, hvint, hvE⟩ :=
-    h1 hR (b := b) (u := u') (fun k ↦ (hu k).comp_contMDiff
-        (((contDiff_smoothLowerTruncation m₁ m).comp contDiff_fst).prodMk contDiff_snd).contMDiff
-          fun z ↦ ⟨ham₁.trans_le (le_smoothLowerTruncation hm.le _), mem_univ _⟩)
-      (fun k s t ↦ hper k (θ s) t)
+    h1 hR (b := b) (u := u') hu'C hper'
       (fun k z hz ↦ ω.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _ (hgerm k z hz)
         (by simpa only [(hgerm k z hz).eq_of_nhds] using hfl k z hz))
       (fun k ↦ (hint k).congr_fun (hρ k) hmeas)

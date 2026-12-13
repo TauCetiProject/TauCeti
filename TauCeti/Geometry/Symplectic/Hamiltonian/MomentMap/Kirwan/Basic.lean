@@ -31,7 +31,8 @@ file develops the map and its basic properties, which hold for every coadjoint-e
   their values lie in one coadjoint orbit (`chamberMap_eq_chamberMap_iff`).
 * **Continuity.** `μ₊` is continuous when `μ` is (`continuous_chamberMap`), since it is the
   composite of `μ`, the quotient map and the inverse of the chamber homeomorphism
-  (`chamberMap_eq_chamberCoadjointOrbitHomeomorph_symm`).
+  (`chamberMap_eq_chamberCoadjointOrbitHomeomorph_symm`). So the points `x` at which `μ x` is the
+  covector `B (μ₊ x)` form a closed set (`isClosed_setOf_apply_eq_chamberMap`).
 * **Invariance and image.** If `G` acts on `M` and `μ (g • x) = Ad*_g (μ x)`, as for an equivariant
   moment map (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.apply_smul`), then `μ₊` is invariant
   (`chamberMap_smul`), and its image is the set of points of `C` whose covectors are values of `μ`
@@ -69,6 +70,7 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`, except the one written 
 * `chamberMap_eq_iff`, `orbitRel_chamberMap`: characterization of `μ₊`.
 * `chamberMap_eq_chamberMap_iff`: the fibres of `μ₊` are the preimages of coadjoint orbits.
 * `continuous_chamberMap`: `μ₊` is continuous.
+* `isClosed_setOf_apply_eq_chamberMap`: the points `x` with `μ x = B (μ₊ x)` form a closed set.
 * `chamberMap_smul`, `range_chamberMap`: for an equivariant map, `μ₊` is invariant and its image
   is `μ(M) ∩ t*₊`.
 * `preimage_chamberMap_singleton`, `isPreconnected_preimage_chamberMap_singleton`: the fibres of
@@ -239,6 +241,24 @@ theorem continuous_chamberMap [TopologicalSpace M]
     (μ := μ))]
   exact (hD.chamberCoadjointOrbitHomeomorph hT hB hsep hF ht hX).symm.continuous.comp
     (continuous_quot_mk.comp hμ)
+
+/-- The points at which `μ` is the covector of its chamber map form a closed set, for a continuous
+map `μ` into `𝔤*` with its module topology. -/
+theorem isClosed_setOf_apply_eq_chamberMap [TopologicalSpace M]
+    [TopologicalSpace (Dual ℝ (GroupLieAlgebra I G))]
+    [IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G))] (hμ : Continuous μ) :
+    IsClosed {y | μ y = B (hD.chamberMap hT hB hsep hF ht hX μ y : t)} := by
+  -- Compare in the continuous dual, where the two sides are continuous.
+  let e : Dual ℝ (GroupLieAlgebra I G) ≃ₗ[ℝ] StrongDual ℝ E :=
+    LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)
+  have he : Continuous e := IsModuleTopology.continuous_of_linearMap e.toLinearMap
+  have hBc : Continuous fun p : t ↦ e (B p) :=
+    LinearMap.continuous_of_finiteDimensional (e.toLinearMap ∘ₗ B ∘ₗ t.subtype)
+  convert isClosed_eq (he.comp hμ)
+    (hBc.comp (continuous_subtypeVal.comp (hD.continuous_chamberMap hT hB hsep hF ht hX hμ)))
+    using 1
+  ext y
+  exact e.injective.eq_iff.symm
 
 /-- **The chamber map of an equivariant map is invariant.** If `μ (g • x) = Ad*_g (μ x)`, then
 `μ₊ (g • x) = μ₊ x`. -/

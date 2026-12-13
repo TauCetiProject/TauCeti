@@ -41,7 +41,8 @@ results go up only.
 ## Main definitions
 
 * `TauCeti.scaleGL d`: the diagonal element `!![d, 0; 0, 1]` of `GL(2, ℝ)`, a value of
-  `TauCeti.diagGL` (from `TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale`).
+  `Matrix.GeneralLinearGroup.diagonal` (from
+  `TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale`).
 * `TauCeti.conjScale`: the entry rearrangement `(a, b; d c, e) ↦ (a, d b; c, e)` on an integral
   matrix whose lower-left entry is `d * c`, realizing conjugation by `diag(d, 1)` when `d ≠ 0`
   (from `Degeneracy.ConjScale`).
@@ -476,6 +477,12 @@ lemma finrank_map_levelRaiseₗ [𝒢.HasDetOne] [𝒢'.HasDetOne] {d : ℕ} [Ne
 lemma levelRaise_one_apply [𝒢'.HasDetOne] (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL 1)⁻¹ • 𝒢)
     (f : CuspForm 𝒢 k) (τ : ℍ) : levelRaise 1 h f τ = f τ := by
   simp
+
+/-- `V₁ f` has the `q`-expansion of `f`, the two being the same function. -/
+lemma _root_.CuspForm.qExpansion_levelRaise_one [𝒢'.HasDetOne]
+    (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL 1)⁻¹ • 𝒢) (f : CuspForm 𝒢 k) :
+    qExpansion 1 (levelRaise 1 h f) = qExpansion 1 f :=
+  congrArg (qExpansion 1) (funext (levelRaise_one_apply h f))
 
 /-- **`V₁` is the restriction map, as forms.** The pointwise statement of
 `TauCeti.CuspForm.levelRaise_one_apply`, packaged as an equality of cusp forms: at `d = 1` the
