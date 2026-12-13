@@ -56,6 +56,12 @@ theorem norm_designCol_sq (X : Matrix m ι ℝ) (j : ι) : ‖X.designCol j‖ ^
   rw [EuclideanSpace.real_norm_sq_eq]
   simp
 
+/-- The inner product of the `j`-th and `k`-th columns of `X` is the `(j, k)` entry of the Gram
+matrix `Xᵀ X`. -/
+theorem inner_designCol_designCol (X : Matrix m ι ℝ) (j k : ι) :
+    ⟪X.designCol j, X.designCol k⟫ = (Xᵀ * X) j k := by
+  simp [PiLp.inner_apply, Matrix.mul_apply, mul_comm]
+
 /-- The inner product of the `j`-th column of `X` with `ε` is the `j`-th coordinate of `Xᵀε`. -/
 theorem inner_designCol [DecidableEq m] (X : Matrix m ι ℝ) (j : ι) (ε : EuclideanSpace ℝ m) :
     ⟪X.designCol j, ε⟫ = toEuclideanLin Xᵀ ε j := by
