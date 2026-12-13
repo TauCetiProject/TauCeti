@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Probability.LargeDeviations.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-import Mathlib.Data.EReal.Inv
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Data.EReal.Operations
 
@@ -157,38 +155,19 @@ function over a closed set `F`, the measure of `F` is eventually at most `exp (-
 threshold `c` may be negative. No goodness of the rate function is needed. -/
 theorem HasLDP.eventually_measure_le_of_lt_biInf (h : HasLDP l ε μ I) {F : Set X}
     (hF : IsClosed F) {c : ℝ} (hc : (c : EReal) < ((⨅ x ∈ F, I x : ℝ≥0∞) : EReal)) :
-    ∀ᶠ i in l, μ i F ≤ ENNReal.ofReal (Real.exp (-c / ε i)) := by
-  have hlt : limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i F)) l <
-      ((-c : ℝ) : EReal) := by
-    refine (h.upper_bound _ hF).trans_lt ?_
-    rwa [EReal.coe_neg, EReal.neg_lt_neg_iff]
-  filter_upwards [eventually_lt_of_limsup_lt hlt, h.eventually_pos] with i hi hεi
-  have hεi' : (0 : EReal) < ((ε i : ℝ) : EReal) := by exact_mod_cast hεi
-  -- Divide the exponent by the inverse speed.
-  have hlog : ENNReal.log (μ i F) ≤ ENNReal.log (ENNReal.ofReal (Real.exp (-c / ε i))) := by
-    rw [← EReal.exp_coe, EReal.log_exp, EReal.coe_div,
-      EReal.le_div_iff_mul_le hεi' (EReal.coe_ne_top _), mul_comm]
-    exact hi.le
-  exact ENNReal.log_le_log_iff.1 hlog
+    ∀ᶠ i in l, μ i F ≤ ENNReal.ofReal (Real.exp (-c / ε i)) :=
+  ENNReal.eventually_le_ofReal_exp_div_of_limsup_lt
+    ((h.upper_bound _ hF).trans_lt (by rwa [EReal.coe_neg, EReal.neg_lt_neg_iff]))
+    h.eventually_pos
 
 /-- At an inverse speed tending to `0`, the measures of a closed set over which the rate function
 has a positive infimum tend to `0`. No goodness of the rate function is needed. -/
 theorem HasLDP.tendsto_measure_of_biInf_pos (h : HasLDP l ε μ I) (hε : Tendsto ε l (𝓝 0))
     {F : Set X} (hF : IsClosed F) (hpos : 0 < ⨅ x ∈ F, I x) :
-    Tendsto (fun i => μ i F) l (𝓝 0) := by
-  obtain ⟨c, hc0, hc⟩ := EReal.exists_between_coe_real (EReal.coe_ennreal_pos.2 hpos)
-  have hε' : Tendsto (fun i => (ε i : ℝ)) l (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨NNReal.tendsto_coe.2 hε,
-      h.eventually_pos.mono fun i hi => Set.mem_Ioi.2 (NNReal.coe_pos.2 hi)⟩
-  -- The bounds `exp (-c / ε i)` tend to `0`.
-  have hexp : Tendsto (fun i => ENNReal.ofReal (Real.exp (-c / ε i))) l (𝓝 0) := by
-    have hdiv : Tendsto (fun i => -c / (ε i : ℝ)) l atBot := by
-      simpa only [div_eq_mul_inv, Function.comp_def] using
-        (tendsto_inv_nhdsGT_zero.comp hε').const_mul_atTop_of_neg
-          (neg_neg_of_pos (EReal.coe_pos.1 hc0))
-    simpa using ENNReal.tendsto_ofReal (Real.tendsto_exp_atBot.comp hdiv)
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hexp
-    (.of_forall fun _ => bot_le) (h.eventually_measure_le_of_lt_biInf hF hc)
+    Tendsto (fun i => μ i F) l (𝓝 0) :=
+  ENNReal.tendsto_zero_of_limsup_coe_mul_log_lt_zero hε <| (h.upper_bound F hF).trans_lt <| by
+    rw [EReal.neg_lt_comm, neg_zero]
+    exact EReal.coe_ennreal_pos.2 hpos
 
 /-- **Exponential concentration on the zeros of the rate function.** For a large deviation
 principle with a good rate function, the measure of the complement of an open set containing

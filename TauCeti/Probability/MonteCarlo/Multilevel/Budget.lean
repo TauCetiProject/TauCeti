@@ -36,6 +36,8 @@ proves the deterministic form of that theorem, with level ratio `2`.
   `TauCeti.exists_multilevel_sampleBudget_of_gt`: the cost bounds `ε⁻²`, `ε⁻² (log ε)²` and
   `ε ^ (-2 - (γ - β) / α)` in the three regimes `γ < β`, `β = γ`, `β < γ`.
 * `TauCeti.exists_multilevel_sampleBudget`: the complexity theorem, all three regimes at once.
+* `TauCeti.exists_multilevel_sampleBudget_of_bias_eq_zero`: if the bias vanishes at some level,
+  the cost is at most `c₄ ε⁻²`, with no hypothesis on the variances and costs.
 
 The structure of the proof (bias cutoff, rounded optimal allocation, geometric sums in each
 regime) follows lean-NASC (https://github.com/bjbraams/lean-NASC), file
@@ -467,5 +469,38 @@ theorem exists_multilevel_sampleBudget (bias V C : ℕ → ℝ) {α β γ c₁ c
       (by rw [min_eq_left hgt.le] at hαβγ; linarith) hgt hb' hV' hC'
     exact ⟨c₄, hc₄, fun ε hε hεe => by
       simpa only [not_lt.mpr hgt.le, hgt.ne, ↓reduceIte] using h ε hε (hε1 hεe)⟩
+
+/-- **A level without bias.** If the bias vanishes at the level `L`, then for every `ε ∈ (0, 1]`
+some sample sizes `N l ≥ 1` at the levels `l ≤ L` give a mean square error less than `ε ^ 2` at a
+cost at most `c₄ ε⁻²`. Nothing is assumed about the variances `V` and the costs `C`: the constant
+`c₄` depends on their values at the levels `l ≤ L`. -/
+theorem exists_multilevel_sampleBudget_of_bias_eq_zero (bias V C : ℕ → ℝ) {L : ℕ}
+    (hL : bias L = 0) :
+    ∃ c₄ > 0, ∀ ε : ℝ, 0 < ε → ε ≤ 1 →
+      ∃ N : ℕ → ℕ, (∀ l ≤ L, 1 ≤ N l) ∧
+        bias L ^ 2 + ∑ l ∈ range (L + 1), V l / N l < ε ^ 2 ∧
+        ∑ l ∈ range (L + 1), (N l : ℝ) * C l ≤ c₄ * ε ^ (-2 : ℝ) := by
+  set K := ∑ l ∈ range (L + 1), (|V l| + |C l|)
+  have hK0 : 0 ≤ K := sum_nonneg fun _ _ => by positivity
+  have hle (l : ℕ) (hl : l ≤ L) : |V l| + |C l| ≤ K :=
+    single_le_sum (f := fun l => |V l| + |C l|) (fun _ _ => by positivity)
+      (mem_range.mpr (Nat.lt_succ_of_le hl))
+  have hVK (l : ℕ) (hl : l ≤ L) : V l ≤ K * (2 : ℝ) ^ (-0 * (l : ℝ)) := by
+    rw [neg_zero, zero_mul, rpow_zero, mul_one]
+    exact ((le_abs_self _).trans (le_add_of_nonneg_right (abs_nonneg _))).trans (hle l hl)
+  have hCK (l : ℕ) (hl : l ≤ L) : C l ≤ K * (2 : ℝ) ^ (0 * (l : ℝ)) := by
+    rw [zero_mul, rpow_zero, mul_one]
+    exact ((le_abs_self _).trans (le_add_of_nonneg_left (abs_nonneg _))).trans (hle l hl)
+  refine ⟨K * (L + 1) + 4 * (K * (L + 1)) ^ 2 + 1, by positivity, fun ε hε hε1 => ?_⟩
+  obtain ⟨N, hN, hvar, hcost⟩ := exists_multilevel_sampleSizes V C hε L hVK hCK
+  refine ⟨N, hN, ?_, hcost.trans ?_⟩
+  · rw [hL]
+    linarith [sq_pos_of_pos hε]
+  · have hx : 1 ≤ (ε ^ 2)⁻¹ := (one_le_inv₀ (by positivity)).mpr (pow_le_one₀ hε.le hε1)
+    have hKL : 0 ≤ K * (L + 1) := by positivity
+    simp only [zero_mul, sub_self, zero_div, rpow_zero, sum_const, card_range, nsmul_eq_mul,
+      mul_one, Nat.cast_add, Nat.cast_one]
+    rw [rpow_neg hε.le, rpow_two, div_eq_mul_inv]
+    nlinarith [mul_le_mul_of_nonneg_left hx hKL, sq_nonneg (K * (L + 1))]
 
 end TauCeti
