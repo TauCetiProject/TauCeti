@@ -99,7 +99,7 @@ theorem exists_pos_forall_le_sphereIntegral_parametric [CompactSpace M] [T2Space
   have huw (z : ℂ) : u z = u (Complex.equivRealProdCLM.symm (Complex.equivRealProdCLM z)) := by
     rw [ContinuousLinearEquiv.symm_apply_apply]
   have hws : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 fun y ↦ u (Complex.equivRealProdCLM.symm y) :=
-    contMDiff_of_forall_eq (hu.of_le (by norm_cast)) huw
+    contMDiff_of_onePoint_of_forall_eq (hu.of_le (by norm_cast)) huw
   have hCR := hhol.mfderiv_coe_equivRealProdCLM_symm_stdComplexLineImag
   -- The plane is dense in the Riemann sphere, so `w` is not constant.
   have hne :

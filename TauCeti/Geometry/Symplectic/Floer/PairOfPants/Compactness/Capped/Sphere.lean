@@ -109,7 +109,8 @@ theorem integral_floerEnergyDensity_cappedComparisonPerturbation_eq_sphereIntegr
           (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x Complex.I)
           z (u z) := by
-  have hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u := (contMDiff_of_forall_eq hv huv).of_le (by simp)
+  have hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u :=
+    (contMDiff_of_onePoint_of_forall_eq hv huv).of_le (by simp)
   rw [hω.integral_floerEnergyDensity_cappedComparisonPerturbation hH hHs R hu
       ((hω.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff hH hHs R hu).2
         (integrable_eval₂_mfderiv_of_forall_eq hv huv))
@@ -159,7 +160,8 @@ theorem neg_two_mul_sum_le_sphereIntegral_of_cappedComparisonPerturbation
         u z).toLinearMap) :
     -(2 * ∑ q, B q) ≤ sphereIntegral ω.val (v ∞)
       (HomotopyGroup.map ⟨v, hv.continuous⟩ rfl ⟦riemannSphereSquare⟧) := by
-  have hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u := (contMDiff_of_forall_eq hv huv).of_le (by simp)
+  have hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u :=
+    (contMDiff_of_onePoint_of_forall_eq hv huv).of_le (by simp)
   rw [sphereIntegral_eq_integral_eval₂_of_forall_eq hωc hv huv]
   exact hω.neg_two_mul_sum_le_integral_eval₂_of_cappedComparisonPerturbation hH hHs hB hR hu hJ
     hfloer ((hω.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff hH hHs R hu).2

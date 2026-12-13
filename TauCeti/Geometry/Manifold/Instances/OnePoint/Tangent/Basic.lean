@@ -36,7 +36,7 @@ Riemann sphere into a manifold is `Cⁿ` exactly when its restriction to the pla
 expression `v ∘ invChart.symm` in the inverted chart is at `0`, the coordinate of `∞`
 (`TauCeti.contMDiff_onePoint_iff`). In particular the restriction of a `Cⁿ` map of the Riemann
 sphere to the plane, read in the real coordinates `ℝ × ℝ`, is `Cⁿ`
-(`TauCeti.contMDiff_of_forall_eq`).
+(`TauCeti.contMDiff_of_onePoint_of_forall_eq`).
 -/
 
 public section
@@ -160,7 +160,7 @@ theorem contMDiff_onePoint_iff {n : WithTop ℕ∞} :
 
 /-- The restriction to the plane of a `Cⁿ` map `v` of the Riemann sphere, read in the real
 coordinates `Complex.equivRealProdCLM` as a map `u` of `ℝ × ℝ`, is `Cⁿ`. -/
-theorem contMDiff_of_forall_eq {n : WithTop ℕ∞} {u : ℝ × ℝ → M}
+theorem contMDiff_of_onePoint_of_forall_eq {n : WithTop ℕ∞} {u : ℝ × ℝ → M}
     (hv : ContMDiff 𝓘(ℝ, ℂ) I n v) (huv : ∀ z : ℂ, v z = u (Complex.equivRealProdCLM z)) :
     ContMDiff 𝓘(ℝ, ℝ × ℝ) I n u := by
   have hu : u = fun y ↦ v (Complex.equivRealProdCLM.symm y) :=
