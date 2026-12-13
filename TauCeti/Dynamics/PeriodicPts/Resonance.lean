@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.Dynamics.PeriodicPts.FDeriv
 import TauCeti.Logic.Function.Iterate
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
 import TauCeti.Topology.Homotopy.Homotopic.Iterate
 
@@ -75,8 +76,12 @@ forces `sign det (1 + Q') = sign det (1 + Q)`
 `n ≥ 3`, the points of the orbits are not fixed by `φ₁^[2]`, so `p₀` and `p₁` are also the only
 points of `U` fixed by `φ₀^[2]` and `φ₁^[2]`, and the index of `φ_τ^[2]` gives
 `sign det (1 + P₁) = sign det (1 + P₀)`
-(`ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_add_eq`). For `n = 2` the fixed point
-passes through the eigenvalue `-1`, and this sign may change.
+(`ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_add_eq`). For `n = 2` this argument
+does not apply, since the orbit points are then fixed by `φ₁^[2]`, but none is needed: as
+`det (1 - P ^ 2) = det (1 - P) det (1 + P)`, the index of the `n`-th iterates already gives
+`sign det (1 + P₁) = sign det (1 + P₀)`, through
+`ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_sub_pow_eq` and
+`ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_sub_eq`.
 
 ## Main definitions
 
@@ -402,19 +407,15 @@ theorem sign_det_one_sub_pow_comp_pow_eq_add_mul (hH : H.IsResonantBifurcation U
       SignType.sign (1 - (P₁ ^ n) ∘L (P₁ ^ n)).det +
         n * (SignType.sign (1 - Q ∘L Q).det + SignType.sign (1 - Q' ∘L Q').det) := by
   -- `φ^[2 n]` has derivative `Pⁿ Pⁿ = P²ⁿ` at a fixed point and `Q Q` at `q`.
-  have hpow (P : E →L[ℝ] E) : P ^ (2 * n) = (P ^ n) ∘L (P ^ n) := by
-    rw [two_mul, pow_add, ContinuousLinearMap.mul_def]
-  have hsq {x : E} {X : E →L[ℝ] E} (hX : HasFDerivAt φ₁^[n] X x) (hx : φ₁^[n] x = x) :
-      HasFDerivAt φ₁^[2 * n] (X ∘L X) x := by
-    rw [two_mul, iterate_add]
-    exact hX.comp_self_of_apply_eq hx
-  rw [← hpow, ← hpow]
+  rw [← P₀.pow_two_mul_eq_comp] at hP₀'
+  rw [← P₁.pow_two_mul_eq_comp] at hP₁'
+  rw [← P₀.pow_two_mul_eq_comp, ← P₁.pow_two_mul_eq_comp]
   exact hH.sign_det_one_sub_pow_eq_add_mul_of_dvd (dvd_mul_left n 2) hK
     ((setOf_mem_and_iterate_mul_eq h₀).trans hH.setOf_left)
     ((setOf_mem_and_iterate_mul_eq h₁).trans hH.setOf_right) hP₀ hP₁
-    (hsq hQ (hH.minimalPeriod_eq ▸ iterate_minimalPeriod))
-    (hsq hQ' (hH.minimalPeriod_eq' ▸ iterate_minimalPeriod)) hd hd' (hpow P₀ ▸ hP₀')
-    (hpow P₁ ▸ hP₁') hQd hQd'
+    (hQ.iterate_two_mul_of_iterate (hH.minimalPeriod_eq ▸ iterate_minimalPeriod))
+    (hQ'.iterate_two_mul_of_iterate (hH.minimalPeriod_eq' ▸ iterate_minimalPeriod)) hd hd' hP₀'
+    hP₁' hQd hQd'
 
 /-- The sign arithmetic of the `2 n`-th iterates at a resonant bifurcation: if
 `A = B + n (a b + (-a) b')` for nonzero signs and `n ≥ 2`, then `b' = b`. -/
@@ -463,8 +464,10 @@ fixed points, with `1 - P₀ P₀` and `1 - P₁ P₁` invertible, have
 `sign det (1 + P₁) = sign det (1 + P₀)`. Then `p₀` and `p₁` are also the only points of `U` fixed
 by `φ₀^[2]` and `φ₁^[2]`, since the points of the two orbits have least period `n ≥ 3`, so the
 index of `φ_τ^[2]` gives `sign det (1 - P₁ P₁) = sign det (1 - P₀ P₀)`, and
-`det (1 - P P) = det (1 - P) det (1 + P)`. For `n = 2` the conclusion fails in general: there the
-fixed point passes through the eigenvalue `-1`, and `det (1 + P)` may change sign. -/
+`det (1 - P P) = det (1 - P) det (1 + P)`. For `n = 2` the same conclusion follows instead from
+`ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_sub_pow_eq` and
+`ContinuousMap.Homotopy.IsResonantBifurcation.sign_det_one_sub_eq`, since
+`det (1 - P ^ 2) = det (1 - P) det (1 + P)`. -/
 theorem sign_det_one_add_eq (hH : H.IsResonantBifurcation U n p₀ p₁ q q') (hn : 3 ≤ n)
     (hK : IsCompact {p : unitInterval × U | (fun z ↦ H (p.1, z))^[2 * n] p.2 = p.2})
     (h₀ : ∀ z ∈ U, φ₀^[2 * n] z = z → φ₀^[n] z = z)
@@ -495,16 +498,15 @@ theorem sign_det_one_add_eq (hH : H.IsResonantBifurcation U n p₀ p₁ q q') (h
     · exact (hper hH.minimalPeriod_eq i h2).elim
     · exact (hper hH.minimalPeriod_eq' i h2).elim
   -- The index of `φ_τ^[2]` gives `sign det (1 - P₁ P₁) = sign det (1 - P₀ P₀)`.
-  have hpow (P : E →L[ℝ] E) : P ^ 2 = P ∘L P := by rw [pow_two, ContinuousLinearMap.mul_def]
   have h₂ := (H.iterate 2).sign_det_one_sub_eq_of_isCompact hK
     (fun p hp ↦ (IsPeriodicPt.mul_const (by rwa [iterate_apply] at hp :
-      (fun z ↦ H (p.1, z))^[2] p.2 = p.2) n).eq) hset₀ hset₁ (hP₀.iterate hH.apply_left 2)
-    (hP₁.iterate hH.apply_right 2) (hpow P₀ ▸ hP₀') (hpow P₁ ▸ hP₁')
+      (fun z ↦ H (p.1, z))^[2] p.2 = p.2) n).eq) hset₀ hset₁
+    (hP₀.comp_self_of_apply_eq hH.apply_left) (hP₁.comp_self_of_apply_eq hH.apply_right) hP₀' hP₁'
   -- The fixed point keeps the sign of `det (1 - P)`, by the index of `φ_τ`.
   have h₁' := hH.sign_det_one_sub_eq hP₀ hP₁
     (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀')
     (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁')
-  rw [hpow, hpow, ContinuousLinearMap.det_one_sub_comp_self,
+  rw [ContinuousLinearMap.det_one_sub_comp_self,
     ContinuousLinearMap.det_one_sub_comp_self, sign_mul, sign_mul, h₁'] at h₂
   exact mul_left_cancel₀ (sign_ne_zero.2
     (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀')) h₂

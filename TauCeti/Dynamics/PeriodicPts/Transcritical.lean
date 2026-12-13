@@ -14,6 +14,7 @@ import TauCeti.Data.SignType.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 import TauCeti.Logic.Function.Iterate
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
 
 /-!
@@ -274,14 +275,11 @@ private theorem fixedPointIndex_iterate_comp_iterate (φ : C(E, E)) (hm : 1 < m)
   have hcomp : (⟨φ^[m], φ.continuous.iterate m⟩ : C(E, E)).comp ⟨φ^[m], φ.continuous.iterate m⟩ =
       ⟨φ^[2 * m], φ.continuous.iterate _⟩ :=
     ContinuousMap.ext fun z ↦ by simp [two_mul, iterate_add_apply]
-  have hP₂ : P ^ (2 * m) = (P ^ m) ∘L (P ^ m) := by
-    rw [two_mul, pow_add, ContinuousLinearMap.mul_def]
-  have hQ₂ : HasFDerivAt φ^[2 * m] (Q ∘L Q) q := by
-    rw [two_mul, iterate_add]
-    exact hQ.comp_self_of_apply_eq (hq ▸ iterate_minimalPeriod)
-  rw [hcomp, ← hP₂]
+  rw [← P.pow_two_mul_eq_comp] at hP' ⊢
+  rw [hcomp]
   exact fixedPointIndex_iterate_eq_sign_det_add_mul φ hm (dvd_mul_left m 2) hp hq
-    ((setOf_mem_and_iterate_mul_eq h).trans hU) hP hφ hQ₂ (hP₂ ▸ hP') hQ'
+    ((setOf_mem_and_iterate_mul_eq h).trans hU) hP hφ
+    (hQ.iterate_two_mul_of_iterate (hq ▸ iterate_minimalPeriod)) hP' hQ'
 
 /-- **The index identity at a transcritical resonance, for the iterates `φ_τ^[2 m]`.** Suppose
 moreover that the points `(τ, z)` of `[0, 1] × U` fixed by the square `z ↦ H (τ, H (τ, z))` of the

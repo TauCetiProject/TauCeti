@@ -35,14 +35,15 @@ of `det (1 + Q)`, but the index of the `2 m`-th iterate, which counts the double
 does: when the fixed points of the `2 m`-th iterates form a compact set along the homotopy and, at
 both ends, every point fixed by the `2 m`-th iterate is fixed by the `m`-th, it gives
 `sgn det (1 + Q₁) = sgn det (1 + Q₀)`
-(`ContinuousMap.Homotopy.IsTranscritical.sign_det_one_add_eq`). This covers `m = 2` as well. For
-`m ≥ 3` the same signs are also expected to be positive on both sides close to the bifurcation,
-for another reason (not formalized here): there `Q` is close to `Pᵐ` for a return map `P` of the
-fixed point whose eigenvalues are two distinct conjugate primitive `m`-th roots of unity, so `P` is
-diagonalizable over `ℂ` and `Pᵐ = 1`, and `det (1 + Q) > 0` for every `Q` close to the identity
-(`Matrix.eventually_det_one_add_pos`). So the torus of the orbit
-keeps all four of its labels, and the weighted count is unchanged when it is replaced by the torus
-of the orbit after the crossing (`TauCeti.configurationCount_insert_eq_insert_of_isTranscritical`).
+(`ContinuousMap.Homotopy.IsTranscritical.sign_det_one_add_eq`). This covers `m = 2` as well. So
+the torus of the orbit keeps all four of its labels, and the weighted count is unchanged when it is
+replaced by the torus of the orbit after the crossing
+(`TauCeti.configurationCount_insert_eq_insert_of_isTranscritical`). For `m ≥ 3` the signs of
+`det (1 + Q)` are moreover expected to be positive on both sides close to the bifurcation, for
+another reason (not formalized here and not used): there `Q` is close to `Pᵐ` for a return map `P`
+of the fixed point whose eigenvalues are two distinct conjugate primitive `m`-th roots of unity, so
+`P` is diagonalizable over `ℂ` and `Pᵐ = 1`, and `det (1 + Q) > 0` for every `Q` close to the
+identity (`Matrix.eventually_det_one_add_pos`).
 The torus of the fixed point is not treated here: the index only shows that the fixed point keeps
 the sign of `det (1 - Pᵐ)` (`ContinuousMap.Homotopy.IsTranscritical.sign_det_one_sub_pow_eq`).
 For `m ≥ 3` it generically stays elliptic, of label `(+, 0)` and local series `1 / (1 - t)`, but
