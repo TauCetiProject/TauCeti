@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Order.Group.DimensionGroup.OrderIdeal
 public import TauCeti.Analysis.Normed.Order.OrderUnit
-public import TauCeti.Algebra.Order.Group.LatticeBounds
+public import TauCeti.Algebra.Order.Group.Lattice
 import TauCeti.Algebra.Order.Module.Lattice
 
 /-!
