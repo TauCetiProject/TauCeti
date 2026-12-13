@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.ComplexContraction
+public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.ComplexContraction.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Complexification
 public import TauCeti.LinearAlgebra.ExteriorPower.AlmostComplexType
 public import TauCeti.RingTheory.KoszulComplex.LieMap
@@ -106,8 +106,8 @@ theorem complexWedgeLeft_mem_typeSubmodule_add_one_left {f : Module.End ℝ V} {
     {x : ℂ ⊗[ℝ] ⋀[ℝ]^n V} (hx : x ∈ typeSubmodule n f p q) :
     complexWedgeLeft n θ x ∈ typeSubmodule (n + 1) f (p + 1) q := by
   by_cases h : p + q = n
-  · rw [mem_typeSubmodule h, ← Module.End.mem_eigenspace_iff] at hx
-    rw [mem_typeSubmodule (by omega), ← Module.End.mem_eigenspace_iff]
+  · rw [typeSubmodule_eq_eigenspace h] at hx
+    rw [typeSubmodule_eq_eigenspace (by omega)]
     convert complexWedgeLeft_mem_eigenspace_lieMap hθ hx using 2
     push_cast
     ring
@@ -122,8 +122,8 @@ theorem complexWedgeLeft_mem_typeSubmodule_add_one_right {f : Module.End ℝ V} 
     {x : ℂ ⊗[ℝ] ⋀[ℝ]^n V} (hx : x ∈ typeSubmodule n f p q) :
     complexWedgeLeft n θ x ∈ typeSubmodule (n + 1) f p (q + 1) := by
   by_cases h : p + q = n
-  · rw [mem_typeSubmodule h, ← Module.End.mem_eigenspace_iff] at hx
-    rw [mem_typeSubmodule (by omega), ← Module.End.mem_eigenspace_iff]
+  · rw [typeSubmodule_eq_eigenspace h] at hx
+    rw [typeSubmodule_eq_eigenspace (by omega)]
     convert complexWedgeLeft_mem_eigenspace_lieMap hθ hx using 2
     push_cast
     ring
@@ -149,7 +149,7 @@ theorem lieMap_baseChange_complexContraction {f : V →ₗ[ℝ] V}
     | tmul d y =>
       have hφ : innerₗ V u ∘ₗ f = -innerₗ V (f u) :=
         LinearMap.ext fun w ↦ by simp [hf]
-      simp [lieMap_koszulDifferential, hφ, koszulDifferential_neg, TensorProduct.tmul_add,
+      simp [lieMap_koszulDifferential, hφ, TensorProduct.tmul_add,
         sub_eq_add_neg, TensorProduct.smul_tmul']
 
 /-- If `θ` is a `w`-eigenvector of the complexification of a skew-adjoint endomorphism `f` and
@@ -174,8 +174,8 @@ theorem complexContraction_mem_typeSubmodule_of_add_one_left {f : V →ₗ[ℝ] 
     {y : ℂ ⊗[ℝ] ⋀[ℝ]^(n + 1) V} (hy : y ∈ typeSubmodule (n + 1) f (p + 1) q) :
     complexContraction n θ y ∈ typeSubmodule n f p q := by
   by_cases h : p + q = n
-  · rw [mem_typeSubmodule (by omega), ← Module.End.mem_eigenspace_iff] at hy
-    rw [mem_typeSubmodule h, ← Module.End.mem_eigenspace_iff]
+  · rw [typeSubmodule_eq_eigenspace (by omega)] at hy
+    rw [typeSubmodule_eq_eigenspace h]
     convert complexContraction_mem_eigenspace_lieMap hf hθ hy using 2
     simp only [Complex.conj_I]
     push_cast
@@ -192,8 +192,8 @@ theorem complexContraction_mem_typeSubmodule_of_add_one_right {f : V →ₗ[ℝ]
     {y : ℂ ⊗[ℝ] ⋀[ℝ]^(n + 1) V} (hy : y ∈ typeSubmodule (n + 1) f p (q + 1)) :
     complexContraction n θ y ∈ typeSubmodule n f p q := by
   by_cases h : p + q = n
-  · rw [mem_typeSubmodule (by omega), ← Module.End.mem_eigenspace_iff] at hy
-    rw [mem_typeSubmodule h, ← Module.End.mem_eigenspace_iff]
+  · rw [typeSubmodule_eq_eigenspace (by omega)] at hy
+    rw [typeSubmodule_eq_eigenspace h]
     convert complexContraction_mem_eigenspace_lieMap hf hθ hy using 2
     simp only [map_neg, Complex.conj_I]
     push_cast

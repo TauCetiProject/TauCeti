@@ -136,6 +136,7 @@ theorem complexContraction_tmul (n : ℕ) (c : ℂ) (u : V) :
 
 /-- Conjugating the coefficients commutes with exterior multiplication:
 `conj (θ ∧ x) = conj θ ∧ conj x`. -/
+@[simp]
 theorem tmulConj_complexWedgeLeft (n : ℕ) (θ : ℂ ⊗[ℝ] V) (x : ℂ ⊗[ℝ] ⋀[ℝ]^n V) :
     tmulConj _ (complexWedgeLeft n θ x) = complexWedgeLeft n (tmulConj V θ) (tmulConj _ x) := by
   induction θ using TensorProduct.inductionOn with
@@ -144,6 +145,7 @@ theorem tmulConj_complexWedgeLeft (n : ℕ) (θ : ℂ ⊗[ℝ] V) (x : ℂ ⊗[�
 
 /-- Conjugating the coefficients commutes with contraction:
 `conj (i_θ y) = i_{conj θ} (conj y)`. -/
+@[simp]
 theorem tmulConj_complexContraction (n : ℕ) (θ : ℂ ⊗[ℝ] V) (y : ℂ ⊗[ℝ] ⋀[ℝ]^(n + 1) V) :
     tmulConj _ (complexContraction n θ y) =
       complexContraction n (tmulConj V θ) (tmulConj _ y) := by

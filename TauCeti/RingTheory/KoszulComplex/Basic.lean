@@ -136,6 +136,7 @@ theorem koszulDifferentialₗ_apply (n : ℕ) : koszulDifferentialₗ R M n φ =
   (rfl)
 
 /-- The Koszul differential of `-φ` is the negative of that of `φ`. -/
+@[simp]
 theorem koszulDifferential_neg (n : ℕ) :
     koszulDifferential (-φ) n = -koszulDifferential φ n :=
   map_neg (koszulDifferentialₗ R M n) φ
