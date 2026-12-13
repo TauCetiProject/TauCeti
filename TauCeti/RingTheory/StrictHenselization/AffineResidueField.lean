@@ -47,7 +47,9 @@ private theorem exists_toTarget_eq_algebraMap_residueField
       (IsScalarTower.toAlgHom R (Localization.AtPrime p) p.ResidueField) :=
     (IsLocalization.algHom_subsingleton p.primeCompl).elim _ _
   obtain ⟨x, rfl⟩ := residue_surjective k
-  exact ⟨f x, DFunLike.congr_fun hcomp x⟩
+  refine ⟨f x, ?_⟩
+  simpa only [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply,
+    IsLocalRing.ResidueField.algebraMap_eq] using DFunLike.congr_fun hcomp x
 
 /-- For a commutative target algebra separable over `κ(p)`, every element of the target
 comes from a pointed étale neighbourhood. -/
@@ -69,14 +71,16 @@ theorem toTarget_surjective_of_residueField (p : Ideal R) [p.IsPrime]
     rw [← monicOfCoeff_coeff hm rfl, Polynomial.map_monicOfCoeff]
     simp only [Polynomial.map_monicOfCoeff, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hcoef]
   have hroot : g.eval₂ B.point.toRingHom a = 0 := by
-    rw [← eval_map, hmap, eval_map]
+    rw [← eval_map, hmap, eval_map_algebraMap]
     exact minpoly.aeval K a
   have hderiv : IsUnit (g.derivative.eval₂ B.point.toRingHom a) := by
     -- Evaluating the Bézout identity at the root gives a unit in any target ring.
     have hsep : IsCoprime f f.derivative := Algebra.IsSeparable.isSeparable K a
-    rw [← eval_map, ← derivative_map, hmap, derivative_map, eval_map, ← aeval_def,
-      ← isCoprime_zero_left, ← minpoly.aeval K a]
-    exact hsep.map (aeval a).toRingHom
+    have h := hsep.map (aeval a).toRingHom
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, f, minpoly.aeval,
+      isCoprime_zero_left] at h
+    rw [← eval_map, ← derivative_map, hmap, derivative_map, eval_map_algebraMap]
+    exact h
   obtain ⟨C, _, y, _, hy⟩ := B.exists_refinement_isRoot g a hroot hderiv
   exact ⟨stage R Ω C y, by rw [toTarget_stage_apply, hy]⟩
 
