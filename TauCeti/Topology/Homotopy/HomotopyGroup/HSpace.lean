@@ -22,8 +22,8 @@ trivially on the image under `g` of every homotopy class at `y`
 For an H-space `X` with multiplication `μ` and unit `e`, take `F = μ` and `x = y = z = e`. The
 restrictions `μ(·, e)` and `μ(e, ·)` are homotopic to the identity relative to `e`, so they induce
 the identity on the homotopy groups at `e`. Therefore the fundamental group at `e` acts trivially on
-every homotopy group at `e` (`TauCeti.HSpace.fundamentalGroup_smul_eq_self`). Only the two unit
-homotopies enter: neither homotopy associativity nor homotopy inverses are used.
+every homotopy group at `e` (`TauCeti.HSpace.fundamentalGroup_smul_eq_self`). This holds for every
+`HSpace`, a structure with no associativity or inverse axioms.
 
 A path-connected H-space is therefore an abelian space (`TauCeti.IsAbelianSpace.of_hSpace`). This
 covers the path-connected topological groups, which are H-spaces through their multiplication
@@ -81,8 +81,7 @@ theorem mapOfEq_smul_map_eq_self (F : C(X × Y, Z)) {f : C(X, Z)} {g : C(Y, Z)} 
         (congrArg (fun w ↦ F (p t, w)) (_root_.GenLoop.boundary l s hs)).trans (hf (p t)) })).symm
 
 /-- **The fundamental group of an H-space acts trivially at the unit.** In an H-space `X` with
-unit `e`, every element of `π₁(X, e)` acts trivially on every homotopy group at `e`. Only the unit
-homotopies are used, not homotopy associativity or homotopy inverses. -/
+unit `e`, every element of `π₁(X, e)` acts trivially on every homotopy group at `e`. -/
 theorem HSpace.fundamentalGroup_smul_eq_self [HSpace X] (γ : FundamentalGroup X HSpace.e)
     (a : HomotopyGroup N X HSpace.e) : γ • a = a := by
   have h₁ : FundamentalGroup.mapOfEq (HSpace.hmul.comp ((ContinuousMap.id X).prodMk

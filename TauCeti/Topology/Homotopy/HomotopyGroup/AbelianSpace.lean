@@ -40,9 +40,6 @@ Simply connected spaces are abelian (`TauCeti.IsAbelianSpace.of_simplyConnectedS
 
 ## Main results
 
-* `TauCeti.homotopyGroupEquivOfPath_smul`: base-point change along a path is equivariant for the
-  isomorphism of fundamental groups induced by the path.
-* `TauCeti.smul_eq_self_of_joined`: triviality of the action passes along paths.
 * `TauCeti.isAbelianSpace_iff_forall_smul_eq_self`: in a path-connected space it suffices to
   check one base point.
 * `TauCeti.isAbelianSpace_iff_forall_homotopic`: abelian means `n`-simple for every `n ≥ 1`.
@@ -63,39 +60,7 @@ namespace TauCeti
 
 open scoped Topology.Homotopy
 
-variable {N : Type*} [Fintype N] {X : Type*} [TopologicalSpace X] {x y : X}
-
-/-! ### Change of base point -/
-
-/-- **Change of base point is equivariant.** Transport of homotopy classes along a path `p` from
-`x` to `y` carries the action of a loop class `γ` at `x` to the action at `y` of its image under
-the isomorphism of fundamental groups induced by `p`, the class of the loop that runs back along
-`p`, around `γ` and forward along `p`. -/
-theorem homotopyGroupEquivOfPath_smul (p : Path x y) (γ : FundamentalGroup X x)
-    (a : HomotopyGroup N X x) :
-    homotopyGroupEquivOfPath p (γ • a) =
-      FundamentalGroup.fundamentalGroupMulEquivOfPath p γ • homotopyGroupEquivOfPath p a := by
-  -- `fundamentalGroupMulEquivOfPath p` conjugates by the class of `p`, whose inverse in the
-  -- fundamental groupoid is the class of the reversed path, and composition is concatenation
-  have hγ : (FundamentalGroup.fundamentalGroupMulEquivOfPath p γ).toPath =
-      (Path.Homotopic.Quotient.mk p.symm).trans (γ.toPath.trans (.mk p)) :=
-    rfl
-  have ha : homotopyGroupTransport p.symm (homotopyGroupTransport p a) = a := by
-    simpa using (homotopyGroupEquivOfPath (N := N) p).symm_apply_apply a
-  rw [homotopyGroupEquivOfPath_apply, homotopyGroupEquivOfPath_apply, fundamentalGroup_smul_def,
-    fundamentalGroup_smul_def, hγ, homotopyGroupTransportQuotient_trans,
-    homotopyGroupTransportQuotient_trans, homotopyGroupTransportQuotient_mk,
-    homotopyGroupTransportQuotient_mk, Function.comp_apply, Function.comp_apply, ha]
-
-/-- **Triviality of the action passes along paths.** If the fundamental group at `x` acts
-trivially on the homotopy group indexed by `N` at `x`, then the fundamental group at any point `y`
-joined to `x` acts trivially on the homotopy group indexed by `N` at `y`. -/
-theorem smul_eq_self_of_joined (h : Joined x y)
-    (H : ∀ (γ : FundamentalGroup X x) (a : HomotopyGroup N X x), γ • a = a)
-    (δ : FundamentalGroup X y) (b : HomotopyGroup N X y) : δ • b = b := by
-  obtain ⟨p⟩ := h
-  rw [← (FundamentalGroup.fundamentalGroupMulEquivOfPath p).apply_symm_apply δ,
-    ← (homotopyGroupEquivOfPath p).apply_symm_apply b, ← homotopyGroupEquivOfPath_smul, H]
+variable {X : Type*} [TopologicalSpace X] {x : X}
 
 /-! ### Abelian spaces -/
 
