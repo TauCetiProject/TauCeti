@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
@@ -13,6 +14,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.RingTheory.LocalRing.Length
 
 /-!
 # Ideal sheaves of residue-field points
@@ -22,6 +24,8 @@ this gives the ideal of a reduced point, and its pullback along a closed subsche
 the point is the corresponding residue-field ideal on that subscheme. For a closed point,
 containment in a power of its ideal can be checked at its stalk
 (`IdealSheafData.le_vanishingIdeal_closure_singleton_pow_iff`).
+When the support consists of finitely many closed points, an open neighbourhood isolates
+each point and the corresponding stalk quotient has finite length.
 
 Adapted from [QPainleve, IdealSheaf/ResidueField](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/ResidueField.lean)
 (Apache-2.0).
@@ -29,7 +33,7 @@ Adapted from [QPainleve, IdealSheaf/ResidueField](https://github.com/q-painleve-
 
 public section
 
-open CategoryTheory TopologicalSpace
+open CategoryTheory IsLocalRing TopologicalSpace
 
 namespace AlgebraicGeometry.Scheme
 
@@ -93,6 +97,71 @@ theorem exists_maximalIdeal_pow_le_stalkIdeal_of_support_subset_singleton
   rw [I.radical.stalkIdeal_eq_map ⟨U, hU⟩ p hpU, IdealSheafData.radical_ideal,
     I.map_radical_ideal_germ ⟨U, hU⟩ p hpU, ← I.stalkIdeal_eq_map ⟨U, hU⟩ p hpU] at h
   exact Ideal.exists_pow_le_of_le_radical_of_fg h (IsNoetherian.noetherian _)
+
+/-- The open neighbourhood of `p` obtained by removing the other points of a finite closed
+support. Restricting to this open isolates the contribution of the stalk at `p`. -/
+noncomputable def supportIsolatingOpen {X : Scheme.{u}} (I : X.IdealSheafData)
+    (hfin : (I.support : Set X).Finite) (hclosed : ∀ q ∈ I.support, IsClosed ({q} : Set X))
+    (p : X) : X.Opens :=
+  ⟨((I.support : Set X) \ {p})ᶜ, by
+    rw [isOpen_compl_iff, ← Set.biUnion_of_singleton ((I.support : Set X) \ {p})]
+    exact hfin.sdiff.isClosed_biUnion fun q hq ↦ hclosed q hq.1⟩
+
+/-- The point singled out by `supportIsolatingOpen` lies in that open. -/
+theorem mem_supportIsolatingOpen {X : Scheme.{u}} (I : X.IdealSheafData)
+    (hfin : (I.support : Set X).Finite) (hclosed : ∀ q ∈ I.support, IsClosed ({q} : Set X))
+    (p : X) : p ∈ supportIsolatingOpen I hfin hclosed p :=
+  fun h ↦ h.2 rfl
+
+/-- On `supportIsolatingOpen`, the ideal sheaf is supported only at the chosen point. -/
+theorem support_comap_supportIsolatingOpen_subset {X : Scheme.{u}} (I : X.IdealSheafData)
+    (hfin : (I.support : Set X).Finite) (hclosed : ∀ q ∈ I.support, IsClosed ({q} : Set X))
+    (p : X) :
+    ((I.comap (supportIsolatingOpen I hfin hclosed p).ι).support :
+        Set (supportIsolatingOpen I hfin hclosed p).toScheme) ⊆
+      {⟨p, mem_supportIsolatingOpen I hfin hclosed p⟩} := by
+  intro x hx
+  rw [support_comap] at hx
+  refine Subtype.ext ?_
+  by_contra hne
+  exact x.property ⟨hx, hne⟩
+
+/-- At every point, an ideal sheaf with finite closed support contains a power of the maximal
+ideal in the stalk, on a locally Noetherian scheme. -/
+theorem exists_maximalIdeal_pow_le_stalkIdeal_of_finite_support
+    {X : Scheme.{u}} [IsLocallyNoetherian X] (I : X.IdealSheafData)
+    (hfin : (I.support : Set X).Finite)
+    (hclosed : ∀ q ∈ I.support, IsClosed ({q} : Set X)) {p : X} :
+    ∃ s : ℕ, maximalIdeal (X.presheaf.stalk p) ^ s ≤ I.stalkIdeal p := by
+  let U := supportIsolatingOpen I hfin hclosed p
+  have : IsLocallyNoetherian U.toScheme := isLocallyNoetherian_of_isOpenImmersion U.ι
+  let pU : U.toScheme := ⟨p, mem_supportIsolatingOpen I hfin hclosed p⟩
+  have : IsNoetherianRing (U.toScheme.presheaf.stalk pU) := inferInstance
+  obtain ⟨s, hs⟩ := (I.comap U.ι).exists_maximalIdeal_pow_le_stalkIdeal_of_support_subset_singleton
+    (support_comap_supportIsolatingOpen_subset I hfin hclosed p)
+  let e := (asIso (U.ι.stalkMap pU)).commRingCatIsoToRingEquiv
+  have hs' : maximalIdeal (X.presheaf.stalk (U.ι pU)) ^ s ≤ I.stalkIdeal (U.ι pU) := by
+    rw [← Ideal.comap_map_of_bijective e.toRingHom e.bijective (I := I.stalkIdeal (U.ι pU)),
+      ← Ideal.comap_map_of_bijective e.toRingHom e.bijective
+        (I := maximalIdeal (X.presheaf.stalk (U.ι pU)) ^ s)]
+    refine Ideal.comap_mono ?_
+    simp only [RingEquiv.toRingHom_eq_coe, Ideal.map_pow, map_ringEquiv_maximalIdeal e]
+    rw [← RingEquiv.toRingHom_eq_coe, ← I.stalkIdeal_comap_of_isIso U.ι pU]
+    exact hs
+  refine ⟨s, ?_⟩
+  convert hs' <;> simp [pU]
+
+/-- An ideal sheaf with finite closed support has finite stalk colength on a locally
+Noetherian scheme. -/
+theorem length_quotient_stalkIdeal_lt_top_of_finite_support {X : Scheme.{u}} [IsLocallyNoetherian X]
+    (I : X.IdealSheafData) (hfin : (I.support : Set X).Finite)
+    (hclosed : ∀ q ∈ I.support, IsClosed ({q} : Set X)) {p : X} :
+    Module.length (X.presheaf.stalk p) (X.presheaf.stalk p ⧸ I.stalkIdeal p) < ⊤ := by
+  obtain ⟨s, hs⟩ := I.exists_maximalIdeal_pow_le_stalkIdeal_of_finite_support hfin hclosed (p := p)
+  have hfinLen : Module.length (X.presheaf.stalk p)
+      (X.presheaf.stalk p ⧸ maximalIdeal (X.presheaf.stalk p) ^ s) < ⊤ :=
+    (Module.length_ne_top_iff.mpr (TauCeti.isFiniteLength_quotient_maximalIdeal_pow s)).lt_top
+  exact (TauCeti.length_quotient_anti hs).trans_lt hfinLen
 
 /-- For a closed point `x`, an ideal sheaf lies in the `r`th power of the ideal sheaf of `x`
 exactly when its stalk ideal at `x` lies in the `r`th power of the maximal ideal of `𝒪_{X,x}`. -/

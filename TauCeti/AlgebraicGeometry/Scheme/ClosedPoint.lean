@@ -11,7 +11,7 @@ public import Mathlib.AlgebraicGeometry.ResidueField
 public import TauCeti.AlgebraicGeometry.ResidueDegree
 
 /-!
-# Residue fields at closed points are finite over global functions
+# Closed points and their residue fields
 
 Let `f : X ⟶ Y` be a morphism locally of finite type to an affine Jacobson scheme, for instance a
 scheme of finite type over a field. The residue field `κ(x)` at a closed point `x` of `X` is a
@@ -20,6 +20,9 @@ at `x` makes `κ(x)` a finite algebra over the global functions of `X`.
 
 This is the finiteness that bounds the jump `dim H⁰(X, 𝒪_X(D + x)) - dim H⁰(X, 𝒪_X(D))` by the
 degree of a closed point `x` of a curve.
+
+A closed point in an open subscheme remains closed in the ambient scheme when the open
+subscheme contains the whole fibre over a closed point of the base.
 
 ## Main declarations
 
@@ -75,6 +78,28 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.residueDegree_ne_zero_of_isClosed
   have : IsFinite (Spec.map (f.residueFieldMap x)) :=
     IsFinite.of_comp _ (Y.fromSpecResidueField (f x))
   exact (f.residueDegree_ne_zero_iff x).mpr ((IsFinite.SpecMap_iff _).mp this)
+
+/-- A point closed in an open subscheme is closed in the ambient scheme if it lies over
+a closed point and the open subscheme contains that entire fibre. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isClosed_singleton_of_openImmersion_fiber
+    {Y Z X : Scheme.{u}} (j : Y ⟶ Z) [IsOpenImmersion j] (bZ : Z ⟶ X) {p : X}
+    (hp : IsClosed ({p} : Set X)) (hrng : ∀ z : Z, bZ z = p → z ∈ Set.range j) {z₀ : Y}
+    (hz₀ : bZ (j z₀) = p) (hclosed₀ : IsClosed ({z₀} : Set Y)) :
+    IsClosed ({j z₀} : Set Z) := by
+  rw [← closure_eq_iff_isClosed]
+  refine Set.Subset.antisymm (fun w hw ↦ ?_) subset_closure
+  have hwb : bZ w = p := by
+    have hmem : bZ w ∈ closure (bZ '' {j z₀}) :=
+      image_closure_subset_closure_image bZ.continuous ⟨w, hw, rfl⟩
+    rw [Set.image_singleton, hz₀, hp.closure_eq] at hmem
+    exact hmem
+  obtain ⟨w₀, rfl⟩ := hrng w hwb
+  have hw₀ : w₀ ∈ closure {z₀} := by
+    rw [j.isOpenEmbedding.isInducing.closure_eq_preimage_closure_image, Set.image_singleton]
+    exact hw
+  rw [hclosed₀.closure_eq, Set.mem_singleton_iff] at hw₀
+  rw [hw₀]
+  exact Set.mem_singleton _
 
 end AlgebraicGeometry
 

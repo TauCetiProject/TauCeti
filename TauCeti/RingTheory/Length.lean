@@ -1214,6 +1214,13 @@ theorem length_quotient_map_of_surjective {A B F : Type*} [Ring A] [Ring B]
   rw [Module.length_quotient, Module.length_quotient,
     ← coheight_comap_of_surjective (ψ : A →+* B) hψ, comap_map_of_surjective' (ψ : A →+* B) hψ I]
 
+/-- Transporting an ideal along a bijective ring homomorphism preserves its quotient length. -/
+theorem length_quotient_map_of_bijective {A B F : Type*} [Ring A] [Ring B]
+    [FunLike F A B] [RingHomClass F A B] (I : Ideal A) {ψ : F} (hψ : Function.Bijective ψ) :
+    Module.length B (B ⧸ I.map (ψ : A →+* B)) = Module.length A (A ⧸ I) := by
+  rw [I.length_quotient_map_of_surjective hψ.surjective,
+    (RingHom.injective_iff_ker_eq_bot (ψ : A →+* B)).mp hψ.injective, sup_bot_eq]
+
 end Ideal
 
 namespace LinearMap

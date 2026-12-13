@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Composition
 public import TauCeti.AlgebraicGeometry.Blowup.Pullback
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 
 /-!
@@ -41,6 +42,8 @@ sheaf (`TauCeti.AlgebraicGeometry.BlowupTower.exists_iso_blowup`).
 
 * `TauCeti.AlgebraicGeometry.BlowupTower.toBase_append`: the projection of a concatenation is the
   composite of the projections.
+* `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.comap_blowupTower`: effective
+  Cartier divisors pull back to effective Cartier divisors along any blowup tower.
 * `TauCeti.AlgebraicGeometry.BlowupTower.isProper_toBase`: over a locally Noetherian base the
   projection is proper.
 * `TauCeti.AlgebraicGeometry.BlowupTower.exists_iso_blowup`: over a quasi-compact locally
@@ -214,3 +217,20 @@ theorem exists_iso_blowup [CompactSpace X] [IsLocallyNoetherian X] (T : BlowupTo
 end BlowupTower
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+open TauCeti.AlgebraicGeometry
+
+/-- The pullback of an effective Cartier divisor along any blowup tower is an effective Cartier
+divisor. -/
+theorem IsEffectiveCartier.comap_blowupTower {n : ℕ} {X Y : Scheme.{u}}
+    {D : X.IdealSheafData} (hD : D.IsEffectiveCartier) (T : BlowupTower X n Y) :
+    (D.comap T.toBase).IsEffectiveCartier := by
+  induction T with
+  | nil => simpa [BlowupTower.toBase_nil] using hD
+  | snoc T I ih =>
+    rw [BlowupTower.toBase_snoc, comap_comp]
+    exact ih.comap_blowupToBase I
+
+end AlgebraicGeometry.Scheme.IdealSheafData

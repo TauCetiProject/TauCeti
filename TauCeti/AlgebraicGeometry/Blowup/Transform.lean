@@ -74,6 +74,16 @@ theorem comap_blowupTransform_blowupMap {P I : X.IdealSheafData} {r : ℕ} (h : 
     (TauCeti.isEffectiveCartier_pow P.isEffectiveCartier_comap_blowupToBase r).locallyPrincipal
     hle _ hE, comap_pow, comap_comap_blowupMap, comap_comap_blowupMap, blowupTransform_def]
 
+/-- The inverse image of a controlled transform along the blowup map for an identified
+source centre is the controlled transform of the inverse-image ideal. -/
+theorem comap_blowupTransform_blowupMapOfEq (g : X' ⟶ X)
+    {P I : X.IdealSheafData} {r : ℕ} (hI : I ≤ P ^ r) {J : X'.IdealSheafData}
+    (h : J = P.comap g) :
+    (P.blowupTransform I r).comap (P.blowupMapOfEq h) = J.blowupTransform (I.comap g) r := by
+  subst h
+  rw [blowupMapOfEq_rfl]
+  exact comap_blowupTransform_blowupMap hI g
+
 /-- **Controlled transforms along Cartier centres.** If `P` is an effective Cartier divisor, the
 blowup along `P` is an isomorphism, and the transform of order `r` of `I` is the inverse image of
 the colon `(I : Pʳ)`. -/
