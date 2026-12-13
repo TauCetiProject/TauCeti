@@ -251,6 +251,12 @@ theorem val_zero : (0 : he.Corner).val = 0 := (rfl)
 @[simp]
 theorem val_add (b c : he.Corner) : (b + c).val = b.val + c.val := (rfl)
 
+/-- The underlying element of a finite sum in the corner is the sum of the underlying elements. -/
+@[simp]
+theorem val_sum {ι : Type*} (s : Finset ι) (f : ι → he.Corner) :
+    (∑ i ∈ s, f i).val = ∑ i ∈ s, (f i).val :=
+  map_sum (⟨⟨Subtype.val, val_zero⟩, val_add⟩ : he.Corner →+ A) f s
+
 /-- The corner `eAe` of a nonzero idempotent `e` is nontrivial, since its unit `e` is nonzero. -/
 theorem nontrivial (he : IsIdempotentElem e) (hne : e ≠ 0) : Nontrivial he.Corner :=
   ⟨1, 0, fun h ↦ hne <| by simpa only [val_one, val_zero] using congrArg Subtype.val h⟩
