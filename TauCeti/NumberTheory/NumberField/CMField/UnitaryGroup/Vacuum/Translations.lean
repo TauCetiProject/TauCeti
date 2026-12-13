@@ -23,13 +23,13 @@ A *translation* is a family `x = (x_j)_{j ≥ 0}` of finite adelic matrices `x_j
 `TauCeti.WeilData.chainTranslate_def`), and the translate by `0` is `vac°`
 (`TauCeti.WeilData.chainTranslate_zero`).
 
-A translation is *admissible for* a set of finite places `S` and a finite adele `a` if the
-projection of every `a • x_j` onto the places outside `S` is an integral vector
-(`TauCeti.WeilData.ChainTranslation.IsAdmissible`), and it is *supported on* `S` if the projection
-of every `x_j` onto the places outside `S` is `0`
-(`TauCeti.WeilData.ChainTranslation.IsSupportedOn`); both are stated with the projection
-`IsDedekindDomain.FiniteAdeleRing.projectPlaces` and the integral vectors
-`IsDedekindDomain.FiniteAdeleRing.piIntegralAdeles`.
+A translation is *admissible for* a set of finite places `S` and a finite adele `a` if every
+`a • x_j` is integral at every place outside `S`
+(`TauCeti.WeilData.ChainTranslation.IsAdmissible`), stated as membership in the integral box
+`IsDedekindDomain.FiniteAdeleRing.integralBox Sᶜ`. It is *supported on* `S` if the projection of
+every `x_j` onto the places outside `S` is `0`
+(`TauCeti.WeilData.ChainTranslation.IsSupportedOn`), stated with the projection
+`IsDedekindDomain.FiniteAdeleRing.projectPlaces`.
 In the application, `a` is the image in `𝔸_f` of a fixed integer of `E`, and `S` is the set of
 places dividing a level `q`.
 
@@ -128,7 +128,7 @@ section Admissible
 variable [∀ j, Finite (X j)]
 
 /-- A translation `x` is **admissible** for a finite adele `a` and a set `S` of finite places if
-every `a • x_j` lies in main's integral box `integralBox Sᶜ`, that is, every entry of every
+every `a • x_j` lies in the integral box `integralBox Sᶜ`, that is, every entry of every
 `a * x_j` is integral at every finite place outside `S`
 (`TauCeti.WeilData.ChainTranslation.isAdmissible_iff_forall`). -/
 def IsAdmissible (a : 𝔸ᶠ[E]) (S : Set (HeightOneSpectrum (𝓞 E))) (x : ChainTranslation E X) :
