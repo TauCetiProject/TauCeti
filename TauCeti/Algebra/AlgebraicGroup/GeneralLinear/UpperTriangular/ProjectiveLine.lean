@@ -22,9 +22,8 @@ algebraically closed field, the representation of `GL_(n+2)/P_({0}ᶜ)` by proje
 representation of `GL₂/B` by the projective line `ℙ¹ = P(k²)`, which is proper over `k`.
 
 Since `B` is a Borel subgroup, the characterization of parabolic subgroups by properness holds
-for `GL₂`: given a projective orbit scheme representing `GL₂/H` for a smooth closed subgroup
-`H`, that scheme is proper over `k` exactly when `H` is parabolic. Such a presentation always
-exists by `HopfIdeal.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints`. In
+for `GL₂`: every scheme representing `GL₂/H` for a smooth closed subgroup `H` is proper over
+`k` exactly when `H` is parabolic. In
 characteristic zero the smoothness hypothesis on `H` is not needed.
 
 These results adapt those of `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Borel.ProjectiveLine`
@@ -39,10 +38,10 @@ All declarations below are in the `TauCeti.GeneralLinear.UpperTriangular` namesp
   line.
 * `projectiveOrbitQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitPoints`: the
   associated quotient projection of schemes is the orbit map of `[e₀]`.
-* `isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed`: given a projective orbit
-  presentation of `GL₂/H` for a smooth closed subgroup `H`, the orbit scheme is proper exactly
-  when `H` is parabolic.
-* `isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed_of_charZero`: the same for every
+* `isProper_overHom_iff_isParabolicOverAlgClosed`: given a scheme
+  presentation of `GL₂/H` for a smooth closed subgroup `H`, the representing scheme is proper
+  exactly when `H` is parabolic.
+* `isProper_overHom_iff_isParabolicOverAlgClosed_of_charZero`: the same for every
   closed subgroup in characteristic zero.
 
 ## References
@@ -116,44 +115,40 @@ theorem projectiveOrbitQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOr
   Comodule.projectiveOrbitQuotientProjection_eq_of_comp_hom _ _ _ _
     (fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoProjectiveOrbitPoints_hom k)
 
-variable {M : Type u} [AddCommGroup M] [Module k M]
-  [Comodule k (GeneralLinear.coordinateHopfAlgebra k 2) M] [Module.Finite k M]
+variable {X : Over (Spec (CommRingCat.of k))}
 
 /-- **Proper is parabolic for `GL₂`.** Over an algebraically closed field, let `H` be a smooth
-closed subgroup of `GL₂`, cut out by `I`. Given an isomorphism `e` from the fppf quotient `GL₂/H`
-to the points of a projective orbit scheme, that orbit scheme is proper over `k` exactly when `H`
-is parabolic. -/
-theorem isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
+closed subgroup of `GL₂`, cut out by `I`. Every scheme representing the fppf quotient `GL₂/H`
+is proper over `k` exactly when `H` is parabolic. -/
+theorem isProper_overHom_iff_isParabolicOverAlgClosed
     (I : HopfIdeal k (GeneralLinear.coordinateHopfAlgebra k 2))
     (hI : smoothCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient
       (FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k 2)) I).obj)
-    {m : M} {hm : IsUnimodular k m}
     (e : CommHopfAlgCat.fppfHomogeneousQuotient (GeneralLinear.coordinateHopfAlgebra k 2) I ≅
-      Comodule.projectiveOrbitPointsSheaf (H := GeneralLinear.coordinateHopfAlgebra k 2) m hm) :
-    IsProper (Comodule.projectiveOrbitToSpec (H := GeneralLinear.coordinateHopfAlgebra k 2) m hm) ↔
-      HopfIdeal.IsParabolicOverAlgClosed k
-        (FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k 2)) I := by
+      CommAlgCat.pointsSheaf X) :
+    IsProper X.hom ↔ HopfIdeal.IsParabolicOverAlgClosed k
+      (FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k 2)) I := by
   let _ : IsReduced (GeneralLinear.coordinateHopfAlgebra k 2) := isReduced_of_smooth k _
+  obtain ⟨M, _, _, _, _, m, hm, ⟨e'⟩⟩ :=
+    I.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints
   have := isProper_projectiveOrbitToSpec (k := k) (Pi.single 0 1 : Fin 2 → k)
     (IsUnit.isUnimodular_pi (i := 0) isUnit_one)
-  exact (isBorelOverAlgClosed_definingHopfIdeal k 2
-    ).isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
-    (fppfHomogeneousQuotientIsoProjectiveOrbitPoints k) I hI e
+  exact (CommHopfAlgCat.isProper_overHom_iff_of_fppfHomogeneousQuotient_iso _ I e e').trans
+    ((isBorelOverAlgClosed_definingHopfIdeal k 2
+      ).isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed
+      (fppfHomogeneousQuotientIsoProjectiveOrbitPoints k) I hI e')
 
 /-- **Proper is parabolic for `GL₂` in characteristic zero.** Over an algebraically closed field
-of characteristic zero, let `H` be any closed subgroup of `GL₂`, cut out by `I`. Given an
-isomorphism `e` from the fppf quotient `GL₂/H` to the points of a projective orbit scheme, that
-orbit scheme is proper over `k` exactly when `H` is parabolic. Cartier's theorem supplies the
-smoothness of `H`. -/
-theorem isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed_of_charZero [CharZero k]
+of characteristic zero, let `H` be any closed subgroup of `GL₂`, cut out by `I`. Every scheme
+representing the fppf quotient `GL₂/H` is proper over `k` exactly when `H` is parabolic.
+Cartier's theorem supplies the smoothness of `H`. -/
+theorem isProper_overHom_iff_isParabolicOverAlgClosed_of_charZero [CharZero k]
     (I : HopfIdeal k (GeneralLinear.coordinateHopfAlgebra k 2))
-    {m : M} {hm : IsUnimodular k m}
     (e : CommHopfAlgCat.fppfHomogeneousQuotient (GeneralLinear.coordinateHopfAlgebra k 2) I ≅
-      Comodule.projectiveOrbitPointsSheaf (H := GeneralLinear.coordinateHopfAlgebra k 2) m hm) :
-    IsProper (Comodule.projectiveOrbitToSpec (H := GeneralLinear.coordinateHopfAlgebra k 2) m hm) ↔
-      HopfIdeal.IsParabolicOverAlgClosed k
-        (FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k 2)) I :=
-  isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed I
+      CommAlgCat.pointsSheaf X) :
+    IsProper X.hom ↔ HopfIdeal.IsParabolicOverAlgClosed k
+      (FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k 2)) I :=
+  isProper_overHom_iff_isParabolicOverAlgClosed I
     (smoothCommHopfAlgProperty_of_charZero k _) e
 
 end TauCeti.GeneralLinear.UpperTriangular

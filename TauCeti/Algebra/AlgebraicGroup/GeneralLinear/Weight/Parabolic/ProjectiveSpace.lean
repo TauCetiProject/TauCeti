@@ -35,10 +35,9 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
   orbit scheme of `[e₀]`, which is all of `ℙ^(n+1)`.
 * `projectiveOrbitQuotientProjection_standardWeightComplZeroIsoProjectiveOrbitPoints`: the
   associated quotient projection of schemes is the orbit map of `[e₀]`.
-* `isProper_projectiveOrbitToSpec_of_le_weightParabolicDefiningHopfIdeal_standardWeight_compl_zero`:
-  given a projective orbit scheme representing `GL_(n+2)/H` for a closed subgroup
-  `H ⊇ P_({0}ᶜ)`, that scheme is proper over `k`. Such a presentation always exists by
-  `HopfIdeal.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints`.
+* `isProper_overHom_of_le_weightParabolicDefiningHopfIdeal_standardWeight_compl_zero`:
+  given a scheme representing `GL_(n+2)/H` for a closed subgroup
+  `H ⊇ P_({0}ᶜ)`, that scheme is proper over `k`.
 
 ## References
 
@@ -108,24 +107,24 @@ theorem projectiveOrbitQuotientProjection_standardWeightComplZeroIsoProjectiveOr
   Comodule.projectiveOrbitQuotientProjection_eq_of_comp_hom _ _ _ _
     (fppfHomogeneousQuotientProjection_comp_standardWeightComplZeroIsoProjectiveOrbitPoints_hom k n)
 
-variable {M : Type u} [AddCommGroup M] [Module k M]
-  [Comodule k (coordinateHopfAlgebra k (n + 2)) M] [Module.Finite k M]
-
 /-- **Quotients of `GL_(n+2)` by overgroups of `P_({0}ᶜ)` are proper.** Over an algebraically
 closed field, let the closed subgroup `H` cut out by `I` contain the maximal standard parabolic
-omitting the first simple reflection. Given an isomorphism `e` from the fppf quotient `GL_(n+2)/H`
-to the points of a projective orbit scheme, that orbit scheme is proper over `k`. -/
+omitting the first simple reflection. Every scheme representing the fppf quotient `GL_(n+2)/H`
+is proper over `k`. -/
 theorem
-    isProper_projectiveOrbitToSpec_of_le_weightParabolicDefiningHopfIdeal_standardWeight_compl_zero
+    isProper_overHom_of_le_weightParabolicDefiningHopfIdeal_standardWeight_compl_zero
     {I : HopfIdeal k (coordinateHopfAlgebra k (n + 2))}
     (hI : I ≤ weightParabolicDefiningHopfIdeal k (standardWeight ({0}ᶜ : Finset (Fin (n + 1)))))
-    {m : M} {hm : IsUnimodular k m}
+    {X : Over (Spec (CommRingCat.of k))}
     (e : CommHopfAlgCat.fppfHomogeneousQuotient (coordinateHopfAlgebra k (n + 2)) I ≅
-      Comodule.projectiveOrbitPointsSheaf (H := coordinateHopfAlgebra k (n + 2)) m hm) :
-    IsProper (Comodule.projectiveOrbitToSpec (H := coordinateHopfAlgebra k (n + 2)) m hm) := by
+      CommAlgCat.pointsSheaf X) : IsProper X.hom := by
+  let _ : IsReduced (coordinateHopfAlgebra k (n + 2)) := isReduced_of_smooth k _
+  obtain ⟨M, _, _, _, _, m, hm, ⟨e'⟩⟩ :=
+    I.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints
   have := isProper_projectiveOrbitToSpec (k := k) (Pi.single 0 1 : Fin (n + 2) → k)
     (IsUnit.isUnimodular_pi (i := 0) isUnit_one)
-  exact Comodule.isProper_projectiveOrbitToSpec_of_le hI
-    (standardWeightComplZeroIsoProjectiveOrbitPoints k n) e
+  have hproper := Comodule.isProper_projectiveOrbitToSpec_of_le hI
+    (standardWeightComplZeroIsoProjectiveOrbitPoints k n) e'
+  exact (CommHopfAlgCat.isProper_overHom_iff_of_fppfHomogeneousQuotient_iso _ I e' e).mp hproper
 
 end TauCeti.GeneralLinear
