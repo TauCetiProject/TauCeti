@@ -271,7 +271,9 @@ theorem eLpNorm_scalarTransform_sub_le_of_norm_le_one {f g : ℕ → Ω → E} (
   have hnorm (j : ℕ) (hj : j ≤ n) (u : Ω → E) :
       eLpNorm (c j • u) p μ ≤ eLpNorm u p μ := by
     rw [eLpNorm_const_smul, eNorm_eq_nnNorm]
-    have he : ‖c j‖₊ ≤ 1 := hc j hj
+    have he : ‖c j‖₊ ≤ 1 := by
+      rw [← NNReal.coe_le_one, coe_nnNorm]
+      exact hc j hj
     calc
       _ ≤ (1 : ℝ≥0∞) * eLpNorm u p μ := mul_le_mul' (by exact_mod_cast he) le_rfl
       _ = _ := one_mul _
