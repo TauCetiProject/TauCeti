@@ -152,8 +152,7 @@ variable {A H}
 
 /-- Let `H` be a subgroup of rational points of `A` in which every point is an `n`-th power of a
 point of `H` for every `n > 0`. Then every point of `H` factors through the identity component of
-the closure of `H`: the rational points of that identity component have finite index in those of
-the closure, and a divisible group has no proper subgroup of finite index. -/
+the closure of `H`. -/
 theorem exists_comp_toOverHom_pointSubgroupClosureIdentityComponentι
     (hH : ∀ x ∈ H, ∀ n : ℕ, 0 < n → ∃ y ∈ H, y ^ n = x)
     {x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver} (hx : x ∈ H) :
@@ -174,11 +173,9 @@ theorem exists_comp_toOverHom_pointSubgroupClosureIdentityComponentι
     refine ⟨r, (cancel_mono i).1 ?_⟩
     simpa only [IsMonHom.monoidHom_apply] using (map_pow (IsMonHom.monoidHom i _) r n).trans hyx
   obtain ⟨r, rfl⟩ := (closureGroup A H).mem_identityComponentPoints_iff.1 hq
-  -- The comparison isomorphism is `Iso.refl`, so its underlying morphism is the identity.
-  exact ⟨r, by
-    simp only [toOverHom_pointSubgroupClosureIdentityComponentι,
-      pointSubgroupClosureIdentityComponentIso, Iso.refl_hom, Grp.id', Mon.id_hom']
-    exact congrArg (r ≫ ·) (Category.id_comp _)⟩
+  refine ⟨r ≫ (A.pointSubgroupClosureIdentityComponentIso H).inv.hom.hom, ?_⟩
+  rw [toOverHom_pointSubgroupClosureIdentityComponentι, Category.assoc,
+    ← Grp.comp_hom_hom_assoc, Iso.inv_hom_id, Grp.id_hom_hom, Category.id_comp, Category.assoc]
 
 /-- Let `H` be a subgroup of rational points of `A` in which every point is an `n`-th power of a
 point of `H` for every `n > 0`. Then the Zariski closure of `H` is connected: it is the image of

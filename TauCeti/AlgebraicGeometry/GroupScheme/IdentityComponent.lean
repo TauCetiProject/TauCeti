@@ -11,7 +11,6 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Geometrically.Connected
 public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
 public import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
-public import Mathlib.GroupTheory.Index
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
@@ -24,11 +23,13 @@ the identity is an open and closed subgroup scheme. Its identity gives a rationa
 the component is geometrically connected. It inherits smoothness and properness from the
 ambient group scheme.
 
-When the group scheme has finitely many connected components, the rational points of the
-identity component form a subgroup of finite index in the rational points
-(`CategoryTheory.Grp.finiteIndex_identityComponentPoints`), since distinct cosets lie in distinct
-components. Hence a rational point that is an `n`-th power of a rational point for every `n > 0`
-lies in the identity component
+Two rational points lie in the same connected component exactly when they lie in the same coset
+of the rational points of the identity component
+(`CategoryTheory.Grp.connectedComponent_pointValue_eq_iff`). Hence, when the group scheme has
+finitely many connected components, the rational points of the identity component form a subgroup
+of finite index in the rational points
+(`CategoryTheory.Grp.finiteIndex_identityComponentPoints`), and a rational point that is an `n`-th
+power of a rational point for every `n > 0` lies in the identity component
 (`CategoryTheory.Grp.mem_identityComponentPoints_of_forall_exists_pow_eq`).
 
 ## References
@@ -247,6 +248,7 @@ theorem mem_identityComponentPoints_iff {p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X
 
 /-- A rational point lies in `G.identityComponentPoints` if and only if its underlying point lies
 in the connected component of the identity point. -/
+@[simp]
 theorem mem_identityComponentPoints_iff_mem_connectedComponent
     {p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X} :
     p ∈ G.identityComponentPoints ↔
@@ -254,35 +256,25 @@ theorem mem_identityComponentPoints_iff_mem_connectedComponent
   G.mem_identityComponentPoints_iff.trans G.exists_comp_identityComponentι_iff
 
 /-- Two rational points lie in the same connected component exactly when they lie in the same
-coset of the rational points of the identity component: left translation by a rational point is a
-homeomorphism of the underlying space. -/
-private theorem connectedComponent_pointValue_eq_iff (p q : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) :
+coset of the rational points of the identity component. -/
+theorem connectedComponent_pointValue_eq_iff (p q : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) :
     connectedComponent (Over.pointValue p) = connectedComponent (Over.pointValue q) ↔
       p⁻¹ * q ∈ G.identityComponentPoints := by
-  rw [mem_identityComponentPoints_iff_mem_connectedComponent, ← Over.pointValue_one]
-  have hp : Over.pointValue (1 : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) =
-      (TauCeti.MonObj.mulLeft p⁻¹).left (Over.pointValue p) := by
-    rw [← Over.pointValue_mul, inv_mul_cancel]
-  constructor
-  · intro h
-    rw [hp, Over.pointValue_mul]
-    exact (TauCeti.MonObj.mulLeft p⁻¹).left.continuous.image_connectedComponent_subset _
-      ⟨_, h ▸ mem_connectedComponent, rfl⟩
-  · intro h
-    have hq : Over.pointValue q = (TauCeti.MonObj.mulLeft p).left (Over.pointValue (p⁻¹ * q)) := by
-      rw [← Over.pointValue_mul, mul_inv_cancel_left]
-    have hp' : Over.pointValue p = (TauCeti.MonObj.mulLeft p).left
-        (Over.pointValue (1 : 𝟙_ (Over (Spec (.of k))) ⟶ G.X)) := by
-      rw [← Over.pointValue_mul, mul_one]
-    refine connectedComponent_eq (hp' ▸ ?_)
-    exact hq ▸ (TauCeti.MonObj.mulLeft p).left.continuous.image_connectedComponent_subset _
-      ⟨_, h, rfl⟩
+  -- Left translation by `p⁻¹` is a homeomorphism sending `p` to `1` and `q` to `p⁻¹ * q`.
+  let e := Scheme.homeoOfIso ((Over.forget _).mapIso (TauCeti.leftTranslation p⁻¹))
+  have he (r : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) :
+      e (Over.pointValue r) = Over.pointValue (p⁻¹ * r) := by
+    rw [Over.pointValue_mul, Scheme.homeoOfIso_apply, Functor.mapIso_hom, Over.forget_map,
+      TauCeti.leftTranslation_hom]
+  rw [mem_identityComponentPoints_iff_mem_connectedComponent, ← Over.pointValue_one,
+    ← connectedComponent_eq_iff_mem, eq_comm, ← e.injective.image_injective.eq_iff,
+    e.image_connectedComponent, e.image_connectedComponent, he, he, inv_mul_cancel]
 
 /-- If `G` has finitely many connected components, the rational points of its identity component
-form a subgroup of finite index in the rational points of `G`: distinct cosets lie in distinct
-connected components. -/
+form a subgroup of finite index in the rational points of `G`. -/
 theorem finiteIndex_identityComponentPoints [Finite (ConnectedComponents G.X.left)] :
     G.identityComponentPoints.FiniteIndex := by
+  -- Distinct cosets lie in distinct connected components.
   let f : (𝟙_ (Over (Spec (.of k))) ⟶ G.X) ⧸ G.identityComponentPoints →
       ConnectedComponents G.X.left :=
     _root_.Quotient.lift (fun p ↦ ConnectedComponents.mk (Over.pointValue p)) fun p q hpq ↦
