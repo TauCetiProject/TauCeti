@@ -74,9 +74,10 @@ theorem toTarget_surjective_of_residueField (p : Ideal R) [p.IsPrime]
     rw [← eval_map, hmap, eval_map_algebraMap]
     exact minpoly.aeval K a
   have hderiv : IsUnit (g.derivative.eval₂ B.point.toRingHom a) := by
+    -- Separability of a means its minimal polynomial f is separable.
+    have hcop := (Polynomial.separable_def f).mp (Algebra.IsSeparable.isSeparable K a)
     -- Evaluating the Bézout identity at the root gives a unit in any target ring.
-    have hsep : IsCoprime f f.derivative := Algebra.IsSeparable.isSeparable K a
-    have h := hsep.map (aeval a).toRingHom
+    have h := hcop.map (aeval a).toRingHom
     simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, f, minpoly.aeval,
       isCoprime_zero_left] at h
     rw [← eval_map, ← derivative_map, hmap, derivative_map, eval_map_algebraMap]
