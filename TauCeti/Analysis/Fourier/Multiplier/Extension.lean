@@ -91,6 +91,10 @@ def toLp : fourierInvLpDomain V X p →ₗ[ℂ] Lp X p (volume : Measure V) wher
 theorem toLp_ae (a : fourierInvLpDomain V X p) :
     (toLp a : V → X) =ᵐ[volume] 𝓕⁻ (a : V → X) := (memLp a).coeFn_toLp
 
+/-- The inverse Fourier domain map sends a datum to the `Lᵖ` class of its inverse transform. -/
+theorem toLp_def (a : fourierInvLpDomain V X p) :
+    toLp a = (memLp a).toLp (𝓕⁻ (a : V → X)) := (rfl)
+
 /-- For a finite exponent, the inverse Fourier image of integrable frequency data is dense
 in Bochner `Lᵖ`. -/
 theorem denseRange_toLp [CompleteSpace X] [Fact (1 ≤ p)] (hp : p ≠ ∞) :
@@ -190,3 +194,35 @@ theorem exists_fourierMultiplier_extension [CompleteSpace X] [CompleteSpace Y] (
 end Extension
 
 end TauCeti
+
+namespace ContinuousLinearMap
+
+variable {V X Y Z : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+  [NormedAddCommGroup X] [NormedSpace ℂ X]
+  [NormedAddCommGroup Y] [NormedSpace ℂ Y]
+  [NormedAddCommGroup Z] [NormedSpace ℂ Z]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- Composing full-core Fourier multiplier realizations composes their symbols on the core,
+provided the intermediate frequency datum is integrable. -/
+theorem comp_apply_of_fourier
+    (S : Lp Y p (volume : Measure V) →L[ℂ] Lp Z p (volume : Measure V))
+    (T : Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V))
+    {m : V → X →L[ℂ] Y} {n : V → Y →L[ℂ] Z}
+    (hT : ∀ (a : V → X) (_ha : Integrable a volume) (hap : MemLp (𝓕⁻ a) p volume),
+      (T (hap.toLp (𝓕⁻ a)) : V → Y) =ᵐ[volume] 𝓕⁻ (fun ξ ↦ m ξ (a ξ)))
+    (hS : ∀ (b : V → Y) (_hb : Integrable b volume) (hbp : MemLp (𝓕⁻ b) p volume),
+      (S (hbp.toLp (𝓕⁻ b)) : V → Z) =ᵐ[volume] 𝓕⁻ (fun ξ ↦ n ξ (b ξ)))
+    (a : V → X) (ha : Integrable a volume) (hap : MemLp (𝓕⁻ a) p volume)
+    (hint : Integrable (fun ξ ↦ m ξ (a ξ)) volume) :
+    (S (T (hap.toLp (𝓕⁻ a))) : V → Z) =ᵐ[volume]
+      𝓕⁻ (fun ξ ↦ n ξ (m ξ (a ξ))) := by
+  have hTa := hT a ha hap
+  have hbp := (Lp.memLp (T (hap.toLp (𝓕⁻ a)))).ae_eq hTa
+  have hclass : T (hap.toLp (𝓕⁻ a)) = hbp.toLp _ :=
+    Lp.ext (hTa.trans hbp.coeFn_toLp.symm)
+  rw [hclass]
+  exact hS _ hint hbp
+
+end ContinuousLinearMap
