@@ -23,6 +23,9 @@ read in `ℝ`, arise as the boundary terms of continuation strips in Floer theor
   integral of `β' s * g s` over `[s₀, s₁]` by the integral of `B` from `β s₀` to `β s₁`
   (`TauCeti.integral_deriv_coe_mul_le_integral`), by
   `TauCeti.intervalIntegral.integral_mul_deriv_le_integral_of_le_comp`.
+* Combining the two, if `β` is a monotone `C¹` curve sitting at `a` for `s ≤ s₀` and at `b` for
+  `s ≥ s₁`, and `g ≤ B ∘ β` on `[s₀, s₁]`, then the integral of `β' s * g s` over `ℝ` is at most
+  `∫ₐᵇ B` (`TauCeti.integral_deriv_coe_mul_le_intervalIntegral`).
 -/
 
 public section
@@ -64,5 +67,23 @@ theorem integral_deriv_coe_mul_le_integral [Fact (a < b)] {β : ℝ → Icc a b}
     (fun _ _ ↦ ((Subtype.mono_coe _).comp hβm).deriv_nonneg)
     ((hg.mul (hβc.continuous_deriv le_rfl)).intervalIntegrable s₀ s₁) hB
     fun s hs ↦ hgB s (Ioo_subset_Icc_self hs)
+
+/-- For a monotone `C¹` curve `β` in `[a, b]` that sits at `a` for `s ≤ s₀` and at `b` for
+`s ≥ s₁`, if `g ≤ B ∘ β` on `[s₀, s₁]`, with `g` continuous and `B` integrable on `[a, b]`, then the
+integral of `β' s * g s` over `ℝ` is at most `∫ₐᵇ B`. -/
+theorem integral_deriv_coe_mul_le_intervalIntegral [Fact (a < b)] {β : ℝ → Icc a b}
+    (hβ : ContMDiff 𝓘(ℝ) (𝓡∂ 1) 1 β) (hβm : Monotone β) {s₀ s₁ : ℝ}
+    (hβ₀ : ∀ s ≤ s₀, (β s : ℝ) = a) (hβ₁ : ∀ s ≥ s₁, (β s : ℝ) = b) {g B : ℝ → ℝ}
+    (hg : Continuous g) (hB : IntervalIntegrable B volume a b)
+    (hgB : ∀ s ∈ Icc s₀ s₁, g s ≤ B (β s)) :
+    ∫ s, deriv (fun σ ↦ (β σ : ℝ)) s * g s ≤ ∫ t in a..b, B t := by
+  -- `β` cannot sit at both `a` and `b`, so the two cutoff times are ordered.
+  have hs : s₀ ≤ s₁ := by
+    by_contra hs
+    exact (Fact.out : a < b).ne ((hβ₀ s₀ le_rfl).symm.trans (hβ₁ s₀ (le_of_not_ge hs)))
+  have h := integral_deriv_coe_mul_le_integral hβ hβm hg hs
+    (by rwa [hβ₀ s₀ le_rfl, hβ₁ s₁ le_rfl]) hgB
+  rwa [hβ₀ s₀ le_rfl, hβ₁ s₁ le_rfl,
+    ← integral_deriv_coe_mul_eq_intervalIntegral hs hβ₀ hβ₁] at h
 
 end TauCeti

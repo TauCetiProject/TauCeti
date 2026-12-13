@@ -253,23 +253,6 @@ theorem
 
 /-! ### Energy bounds -/
 
-/-- For a monotone `C¹` time reparametrization `β` with `β = 0` on `s ≤ a` and `β = 1` on `s ≥ b`,
-if `g ≤ B ∘ β` on `[a, b]` with `B` integrable on `[0, 1]`, then the integral of `β' s * g s` over
-`ℝ` is at most `∫₀¹ B`. -/
-private theorem integral_deriv_coe_mul_le_integral_zero_one {β : ℝ → unitInterval}
-    (hβ : ContMDiff 𝓘(ℝ) (𝓡∂ 1) 1 β) (hβm : Monotone β) {a b : ℝ} (hβ₀ : ∀ s ≤ a, β s = 0)
-    (hβ₁ : ∀ s ≥ b, β s = 1) {g B : ℝ → ℝ} (hg : Continuous g)
-    (hB : IntervalIntegrable B volume 0 1) (hgB : ∀ s ∈ Icc a b, g s ≤ B (β s)) :
-    ∫ s, deriv (fun r ↦ (β r : ℝ)) s * g s ≤ ∫ t in (0 : ℝ)..1, B t := by
-  have hab : a ≤ b := by
-    by_contra hba
-    simpa [hβ₀ b (le_of_not_ge hba)] using hβ₁ b le_rfl
-  have h := integral_deriv_coe_mul_le_integral hβ hβm hg hab
-    (by simpa [hβ₀ a le_rfl, hβ₁ b le_rfl] using hB) hgB
-  rwa [hβ₀ a le_rfl, hβ₁ b le_rfl, Set.Icc.coe_zero, Set.Icc.coe_one,
-    ← integral_deriv_coe_mul_eq_intervalIntegral hab (fun s hs ↦ by simp [hβ₀ s hs])
-      fun s hs ↦ by simp [hβ₁ s hs]] at h
-
 omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] in
 /-- A `C¹` time-dependent Hamiltonian `H_t`, read as a Hamiltonian `H (s, t) = H_t` on the strip. -/
 private theorem contMDiff_uncurry_comp_snd {H : ℝ → M → ℝ}
@@ -404,7 +387,8 @@ theorem lagrangianPathAction_le_lagrangianPathAction_add_of_tendsto_of_movingPri
         ∫ t in (0 : ℝ)..1, B t := by
   -- The boundary term, supported in `[a, b]`, where `β` moves from `0` to `1`, is at most
   -- `∫₀¹ B`.
-  have hbound := integral_deriv_coe_mul_le_integral_zero_one hβ hβm hβ₀ hβ₁
+  have hbound := integral_deriv_coe_mul_le_intervalIntegral hβ hβm
+    (fun s hs ↦ by simp [hβ₀ s hs]) (fun s hs ↦ by simp [hβ₁ s hs])
     (g := fun s ↦ F (f₁ (c₁ s), β s))
     (hF.comp ((hf₁.continuous.comp hc₁.continuous).prodMk hβ.continuous)) hB hFB
   have hn : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
@@ -515,7 +499,8 @@ theorem lintegral_floerEnergyDensity_le_lagrangianPathAction_sub_add_of_movingPr
         hh₀.continuous hk.continuous ((eventually_ge_atTop b).mono hβ₁) hlim₁ hq₀ hq₁)
   -- The boundary term, supported in `[a, b]`, where `β` moves from `0` to `1`, is at most
   -- `∫₀¹ B`.
-  have hbound := integral_deriv_coe_mul_le_integral_zero_one hβ hβm hβ₀ hβ₁ hg hB hFB
+  have hbound := integral_deriv_coe_mul_le_intervalIntegral hβ hβm
+    (fun s hs ↦ by simp [hβ₀ s hs]) (fun s hs ↦ by simp [hβ₁ s hs]) hg hB hFB
   rw [key]
   refine ENNReal.ofReal_le_ofReal ?_
   simp only [Submodule.coe_neg, movingPrimitiveTerm_const, hK,
