@@ -67,6 +67,13 @@ theorem riffleShuffle_eq_map_uniformOn (q n : ℕ) [MeasurableSpace (Equiv.Perm 
     riffleShuffle q n = (uniformOn (Set.univ : Set (Fin n → Fin q))).map standardize := by
   rw [riffleShuffle_def, ← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset]
 
+/-- For `n ≠ 0` there is no word of length `n` on the empty alphabet `Fin 0`, so the `0`-shuffle
+of `n` cards is the zero measure. -/
+theorem riffleShuffle_zero_left [MeasurableSpace (Equiv.Perm (Fin n))] (hn : n ≠ 0) :
+    riffleShuffle 0 n = 0 := by
+  have : NeZero n := ⟨hn⟩
+  rw [riffleShuffle_def, Measure.eq_zero_of_isEmpty (Measure.uniformOfFinset _), Measure.map_zero]
+
 /-- The `q`-shuffle gives a measurable set `s` of permutations the mass
 `#{i | standardize i ∈ s} / q ^ n`. -/
 theorem riffleShuffle_apply [MeasurableSpace (Equiv.Perm (Fin n))] (q : ℕ)
