@@ -146,8 +146,7 @@ theorem chainsMap₂_trivial_hom_apply {H : Type u} [Group H] (f : G →* H)
     (c : G × G →₀ R) :
     (chainsMap₂ f φ).hom c = mapDomain (Prod.map f f) c := by
   have h (n : R) : φ.hom n = n := by
-    rw [← Representation.IntertwiningMap.toLinearMap_apply, ← mul_one n, ← smul_eq_mul, map_smul,
-      Representation.IntertwiningMap.toLinearMap_apply, hφ, smul_eq_mul]
+    simpa [hφ] using map_smul φ.hom n (1 : R)
   ext p
   simp [h]
 

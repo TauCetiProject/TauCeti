@@ -107,6 +107,16 @@ private theorem factorSetFun_rightHom (hS : S.inl.range ≤ Subgroup.center E) (
   rw [mul_assoc (S.inl (d e))⁻¹ e, ← mul_assoc e, hc.eq]
   group
 
+/-- With `e = d(e) σ(π e)` for a central extension, `f(1, 1) * d(inl a) = a`. -/
+private theorem factorSetFun_one_one_mul (hS : S.inl.range ≤ Subgroup.center E) (σ : S.Section)
+    {d : E → A} (hd : ∀ e, e = S.inl (d e) * σ (S.rightHom e)) (a : A) :
+    factorSetFun σ (1, 1) * d (S.inl a) = a := by
+  apply S.inl_injective
+  have hc := Subgroup.mem_center_iff.mp (hS ⟨d (S.inl a), rfl⟩) (σ 1)
+  have ha := hd (S.inl a)
+  rw [S.rightHom_inl] at ha
+  rw [map_mul, inl_factorSetFun, mul_one, mul_inv_cancel_right, hc, ← ha]
+
 private theorem evalFactorSet_mapDomain_rightHom (hS : S.inl.range ≤ Subgroup.center E)
     (σ : S.Section) {d : E → A} (hd : ∀ e, e = S.inl (d e) * σ (S.rightHom e))
     (c : E × E →₀ ℤ) :
@@ -134,7 +144,10 @@ private theorem abelianizationOf_inl_evalFactorSet (σ : S.Section) (c : G × G 
   | single p n =>
     obtain ⟨g, h⟩ := p
     rw [evalFactorSet_single, d₂₁_single]
-    simp [inl_factorSetFun]
+    simp only [map_smul, AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_apply_apply,
+      toMul_ofMul, MonoidHom.coe_comp, Function.comp_apply, inl_factorSetFun, map_mul, map_inv,
+      ofMul_mul, ofMul_inv, smul_add, smul_neg, Representation.trivial_apply, map_add, map_sub,
+      linearCombination_single]
     module
 
 /-- The lift `[σ g | σ h] - [f(g, h) | σ(gh)]` of a `2`-chain of `G` to `E`, where `f` is the
@@ -264,14 +277,7 @@ theorem range_classMap_eq_ker_abelianizationOf_comp_inl (hS : S.inl.range ≤ Su
     refine ⟨H2π _ ⟨_, hz⟩, ?_⟩
     rw [S.classMap_H2π hS σ, map_sub, evalFactorSet_single,
       evalFactorSet_mapDomain_rightHom hS σ hd, hW, linearCombination_single, one_smul, one_smul,
-      sub_neg_eq_add, ← ofMul_mul]
-    -- `f(1, 1) * d(inl a) = a`, read in `E`
-    refine (congrArg Additive.ofMul ?_).trans (ofMul_toMul a)
-    apply S.inl_injective
-    have hc := Subgroup.mem_center_iff.mp (hS ⟨d (S.inl a.toMul), rfl⟩) (σ 1)
-    have ha' := hd (S.inl a.toMul)
-    rw [S.rightHom_inl] at ha'
-    rw [map_mul, inl_factorSetFun, mul_one, mul_inv_cancel_right, hc, ← ha']
+      sub_neg_eq_add, ← ofMul_mul, factorSetFun_one_one_mul hS σ hd, ofMul_toMul]
 
 variable (S) in
 /-- For a central stem extension `1 → A → E → G → 1`, that is one with `A ≤ [E, E]`, the class
