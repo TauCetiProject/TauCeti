@@ -31,6 +31,8 @@ file defines the joint law of input and output, the output law and the informati
 * `TauCeti.isChannel_iff`: `IsChannel W` as the conjunction of its two conditions.
 * `TauCeti.sum_indicator_le_jointMeasure_real`: the sum of the masses `p a * W a b` over a set
   is at most the joint measure of the set, for every measurable structure on `A` and `B`.
+* `TauCeti.jointMeasure_singleton`: with measurable singletons, the joint law gives `(a, b)`
+  the mass `ENNReal.ofReal (p a * W a b)`.
 * `TauCeti.jointMeasure_real_eq_sum`: with measurable singletons and nonnegative masses, the
   joint measure of a set is the sum of the masses over the set.
 * `TauCeti.isProbabilityMeasure_jointMeasure`: for an input law and a channel, the joint law is
@@ -113,6 +115,15 @@ theorem jointMeasure_real_eq_sum [MeasurableSingletonClass A] [MeasurableSinglet
       ENNReal.toReal_ofReal (h x.1 x.2)]
   · rw [Set.indicator_of_notMem hx, Measure.dirac_apply, Set.indicator_of_notMem hx,
       mul_zero, ENNReal.toReal_zero]
+
+/-- With measurable singletons, the joint law gives the point `(a, b)` the mass
+`p a * W a b` (or `0` if this product is negative). -/
+@[simp]
+theorem jointMeasure_singleton [MeasurableSingletonClass A] [MeasurableSingletonClass B]
+    (p : A → ℝ) (W : A → B → ℝ) (x : A × B) :
+    jointMeasure p W {x} = ENNReal.ofReal (p x.1 * W x.1 x.2) := by
+  classical
+  simp [jointMeasure_apply, Set.indicator_apply]
 
 /-- For an input law `p` and a channel `W`, the joint law is a probability measure. -/
 theorem isProbabilityMeasure_jointMeasure {p : A → ℝ} (hp : ∀ a, 0 ≤ p a)
