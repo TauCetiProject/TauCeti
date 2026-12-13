@@ -15,7 +15,7 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import TauCeti.Topology.Algebra.Ring.Basic
+import TauCeti.Topology.Algebra.GroupWithZero.Basic
 
 /-!
 # Shifted Euler operator on `(1 - z)⁻¹` and nonpositive rational forms

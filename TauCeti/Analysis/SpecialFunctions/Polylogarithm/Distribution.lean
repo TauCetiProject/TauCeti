@@ -281,7 +281,7 @@ example : (2 : ℂ) ^ ((-1 : ℤ) - 1) * (polylog (-1) Complex.I + polylog (-1) 
     -(1 / 4 : ℂ) := by
   have hI : Complex.I ^ 2 ≠ (1 : ℂ) := by norm_num [Complex.I_sq]
   rw [← polylog_sq_of_nonpos (by omega) hI, Complex.I_sq]
-  exact polylog_neg_one_neg_one
+  norm_num
 
 -- At the excluded pole `z = 1`, totalised division does not satisfy weight-zero duplication.
 example : polylog 0 ((1 : ℂ) ^ 2) ≠

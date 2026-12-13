@@ -12,12 +12,12 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Analysis.Normed.Operator.Basic
-public import TauCeti.Analysis.Calculus.FDeriv.CompInv
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
+import TauCeti.Analysis.Calculus.FDeriv.CompInv
 import TauCeti.Analysis.Calculus.FDeriv.Adjugate
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.LinearAlgebra.Complex.Module

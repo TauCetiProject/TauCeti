@@ -40,9 +40,7 @@ theorem hasDerivAt_inv_pow (k : ℕ) {x : 𝕜} (hx : x ≠ 0) :
 at `x⁻¹`, also when `u` is not differentiable at `x⁻¹`, where both derivatives are `0`. -/
 theorem deriv_comp_inv (u : 𝕜 → F) {x : 𝕜} (hx : x ≠ 0) :
     deriv (fun y ↦ u y⁻¹) x = (-(x ^ 2)⁻¹) • deriv u x⁻¹ := by
-  have h := (fderiv 𝕜 u x⁻¹).map_smul (-(x ^ 2)⁻¹) 1
-  rw [smul_eq_mul, mul_one] at h
-  rw [← fderiv_apply_one_eq_deriv, fderiv_comp_inv_apply (𝕜 := 𝕜) hx, mul_one, h,
-    fderiv_apply_one_eq_deriv]
+  rw [← fderiv_apply_one_eq_deriv, fderiv_comp_inv_apply (𝕜 := 𝕜) hx, mul_one,
+    fderiv_eq_smul_deriv]
 
 end TauCeti

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 public import TauCeti.RingTheory.Polynomial.Eulerian
 import Mathlib.Analysis.Calculus.Deriv.Add
 import TauCeti.Analysis.SpecialFunctions.Eulerian
-import TauCeti.Topology.Algebra.Ring.Basic
+import TauCeti.Topology.Algebra.GroupWithZero.Basic
 
 /-!
 # Rational formulas for nonpositive polylogarithms
@@ -21,7 +21,7 @@ comes from the Euler operator `z d/dz`. The identity `Aᵣ(1) = r!` gives the ex
 leading coefficient at the pole and shows that no nonpositive weight is continuous at 1.
 These formulas describe the functions on the whole punctured plane, not just on a slit domain.
 The first negative weight gives `polylog_neg_one` (`Li₋₁(z) = z / (1 - z)²`, which checks the Euler
-operator convention) and two rational values of it.
+operator convention).
 
 ## References
 
@@ -114,14 +114,6 @@ vanish. -/
 @[simp] theorem polylog_neg_one (z : ℂ) :
     polylog (-1) z = z / (1 - z) ^ 2 := by
   simpa using polylog_neg_nat_eq_div 1 z
-
-/-- The first negative weight at one half: `Li₋₁(1/2) = 2`. -/
-theorem polylog_neg_one_half : polylog (-1) (1 / 2) = 2 := by
-  norm_num
-
-/-- A signed rational value of the first negative weight. -/
-theorem polylog_neg_one_neg_one : polylog (-1) (-1) = -(1 / 4) := by
-  norm_num
 
 end Polylog
 
