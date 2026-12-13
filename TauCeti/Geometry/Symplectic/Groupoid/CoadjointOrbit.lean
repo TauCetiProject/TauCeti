@@ -173,8 +173,7 @@ cotangent groupoid to the object `Ad*_g c`. -/
 theorem smul_back_objOf (g : G) (c : Module.Dual ℝ (GroupLieAlgebra I G)) :
     g • (objOf I G c).back = (objOf I G (coadjointRepresentation ℝ I G g c)).back := by
   rw [← orbitHom_mk_one, ← orbitHom_mk_eq_smul, orbitHom_mk]
-  -- The object `objOf I G c'` is defined as `CoadjointModule.of c'`.
-  rfl
+  exact ((ActionCategory.objEquiv G _).symm_apply_apply _).symm
 
 /-- **The orbits of the cotangent groupoid are the coadjoint orbits**: there is an arrow of
 `T*G ⇉ 𝔤*` from `c` to `c'` exactly when `c' = Ad*_g c` for some `g ∈ G`. -/

@@ -168,7 +168,7 @@ theorem nonempty_mulEquiv_stabilizer {K : Type*} [Field K] [NeZero (2 : K)] {p :
     rintro rfl
     exact hp (by rw [hc, mul_zero])
   have hq : (c⁻¹ • p) ⬝ᵥ (c⁻¹ • p) = 1 := by
-    rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, hc]
+    simp only [smul_dotProduct, dotProduct_smul, smul_eq_mul, hc]
     field_simp
   obtain ⟨u, hu, hqu⟩ := TauCeti.exists_dotProduct_self_eq_one_dotProduct_eq_zero hq
   have hstab : stabilizer (specialOrthogonalGroup (Fin 3) K) (c⁻¹ • p) =
@@ -180,8 +180,8 @@ theorem nonempty_mulEquiv_stabilizer {K : Type*} [Field K] [NeZero (2 : K)] {p :
   exact ⟨(equivStabilizer hq hu hqu).trans (MulEquiv.subgroupCongr hstab)⟩
 
 /-- **A finite stabilizer of a vector `p` with `p ⬝ᵥ p ≠ 0` in a group of rotations is cyclic**,
-over an integral domain in which `2 ≠ 0`. After passing to an algebraically closed field and
-normalizing `p`, the stabilizer embeds into `SO(2)` (`equivStabilizer`). -/
+over an integral domain in which `2 ≠ 0`. After passing to an algebraically closed field, where
+`p ⬝ᵥ p` is a square, the stabilizer embeds into `SO(2)` (`nonempty_mulEquiv_stabilizer`). -/
 theorem isCyclic_stabilizer [IsDomain R] [NeZero (2 : R)]
     (H : Subgroup (specialOrthogonalGroup (Fin 3) R)) {p : Fin 3 → R} (hp : p ⬝ᵥ p ≠ 0)
     [Finite (stabilizer H p)] : IsCyclic (stabilizer H p) := by
@@ -194,29 +194,24 @@ theorem isCyclic_stabilizer [IsDomain R] [NeZero (2 : R)]
   have hp' : p' ⬝ᵥ p' ≠ 0 := by
     rw [← RingHom.map_dotProduct]
     exact (map_ne_zero_iff φ hφ).mpr hp
-  obtain ⟨c, hc⟩ := IsAlgClosed.exists_pow_nat_eq (p' ⬝ᵥ p')⁻¹ two_pos
-  have hq : (c • p') ⬝ᵥ (c • p') = 1 := by
-    rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← mul_assoc, ← sq, hc,
-      inv_mul_cancel₀ hp']
-  obtain ⟨u, hu, hqu⟩ := TauCeti.exists_dotProduct_self_eq_one_dotProduct_eq_zero hq
-  -- An element of the stabilizer, with entries mapped to `L`, fixes `q`.
+  obtain ⟨c, hc⟩ := IsAlgClosed.exists_pow_nat_eq (p' ⬝ᵥ p') two_pos
+  obtain ⟨e⟩ := nonempty_mulEquiv_stabilizer hp' ⟨c, by rw [← hc, sq]⟩
+  -- An element of the stabilizer, with entries mapped to `L`, fixes `p'`.
   have hfix (g : stabilizer H p) : Matrix.SpecialOrthogonalGroup.map φ (g : H) ∈
-      stabilizer (specialOrthogonalGroup (Fin 3) L) (c • p') := by
+      stabilizer (specialOrthogonalGroup (Fin 3) L) p' := by
     have hg : ((g : H) : Matrix (Fin 3) (Fin 3) R) *ᵥ p = p := by
       rw [← Matrix.SpecialOrthogonalGroup.mem_stabilizer_iff_mulVec_eq_self, mem_stabilizer_iff,
         ← Subgroup.smul_def]
       exact mem_stabilizer_iff.mp g.property
-    rw [Matrix.SpecialOrthogonalGroup.mem_stabilizer_iff_mulVec_eq_self, mulVec_smul,
+    rw [Matrix.SpecialOrthogonalGroup.mem_stabilizer_iff_mulVec_eq_self,
       Matrix.SpecialOrthogonalGroup.coe_map]
-    congr 1
     ext j
     simp only [p', Function.comp_apply, ← RingHom.map_mulVec, hg]
-  let F : stabilizer H p →* stabilizer (specialOrthogonalGroup (Fin 3) L) (c • p') :=
+  let F : stabilizer H p →* stabilizer (specialOrthogonalGroup (Fin 3) L) p' :=
     ((Matrix.SpecialOrthogonalGroup.map φ).comp
       (H.subtype.comp (stabilizer H p).subtype)).codRestrict _ hfix
-  refine isCyclic_of_injective_specialOrthogonalGroup_fin_two
-    ((equivStabilizer hq hu hqu).symm.toMonoidHom.comp F) ?_
-  refine (equivStabilizer hq hu hqu).symm.injective.comp fun g h hgh ↦ ?_
+  refine isCyclic_of_injective_specialOrthogonalGroup_fin_two (e.symm.toMonoidHom.comp F) ?_
+  refine e.symm.injective.comp fun g h hgh ↦ ?_
   exact Subtype.ext <| Subtype.ext <| Matrix.SpecialOrthogonalGroup.map_injective hφ <|
     congrArg Subtype.val hgh
 
