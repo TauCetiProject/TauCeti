@@ -98,27 +98,6 @@ private def neckSweep (q : Puncture) (L μ : ℝ) (z : ℝ × ℝ) : ℝ × ℝ 
   (1 - μ) • endChart q (max (-z.1) (L / 2), z.2) +
     μ • PSSPlane.negative.endLoopMap (plumbedInsertedMap q L id) z
 
-/-- The inserted half of a map is the map composed with the clamped plumbing map. -/
-private theorem plumbedInsertedMap_eq_comp {X : Type*} (u : ℝ × ℝ → X) :
-    plumbedInsertedMap q L u = u ∘ plumbedInsertedMap q L id := by
-  ext z
-  rw [plumbedInsertedMap_apply, Function.comp_apply, plumbedInsertedMap_apply, id]
-
-/-- The clamped plumbing map sends the pole of the plane to the center `c_q`. -/
-private theorem plumbedInsertedMap_id_zero :
-    plumbedInsertedMap q L id 0 = Complex.equivRealProdCLM q.endCenter := by
-  rw [plumbedInsertedMap_apply, id, TauCeti.Complex.realChart_apply, Function.comp_apply, map_zero,
-    plumbingMap_zero, radialClamp_self]
-
-/-- The clamped plumbing map takes values in the closed disc of the middle circle about `c_q`. -/
-private theorem norm_symm_plumbedInsertedMap_id_sub_le (w : ℝ × ℝ) :
-    ‖Complex.equivRealProdCLM.symm (plumbedInsertedMap q L id w) - q.endCenter‖ ≤
-      q.endRadius (L / 2) := by
-  have hab := (q.endRadius_lt_endRadius_iff (x := L / 2 + 1) (y := L / 2)).2 (by linarith)
-  rw [plumbedInsertedMap_apply, id, TauCeti.Complex.equivRealProdCLM_symm_realChart,
-    Function.comp_apply]
-  exact norm_radialClamp_sub_le (q.endRadius_pos _) hab.le _
-
 /-- For `μ ∈ [0, 1]` the deformation stays in the closed disc of the middle circle about `c_q`, a
 convex set containing both of its ends. -/
 private theorem norm_symm_neckSweep_sub_le {μ : ℝ} (hμ₀ : 0 ≤ μ) (hμ₁ : μ ≤ 1) (z : ℝ × ℝ) :
@@ -187,7 +166,8 @@ private theorem tendsto_neckSweep_atBot {r : Puncture} (hq : q ≠ inf) (hr : r 
       (tendsto_neg_atBot_atTop.comp (tendsto_fst (g := 𝓝 t)))).prodMk tendsto_top)
   have hB : Tendsto (PSSPlane.negative.endLoopMap (plumbedInsertedMap q L id)) (atBot ×ˢ 𝓝 t)
       (𝓝 (Complex.equivRealProdCLM q.endCenter)) := by
-    rw [← plumbedInsertedMap_id_zero (L := L)]
+    rw [← id_eq (Complex.equivRealProdCLM q.endCenter),
+      ← plumbedInsertedMap_zero (L := L) (u := id)]
     have hc := continuous_plumbedInsertedMap hq hr hrq hL
       (continuousOn_id (s := {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ r.endCenter}))
     exact PSSPlane.negative.tendsto_endLoopMap_atBot hc.continuousAt _
@@ -271,20 +251,6 @@ end Sweep
 
 namespace RawCap
 
-/-- Transport of the trivial cap along two free homotopies of loops from constant loops at equal
-points to the same loop, agreeing at the times in `(0, 1)`, gives the same raw cap. The two points
-are equal only propositionally. -/
-private theorem transportAlong_id_congr {X : Type*} [TopologicalSpace X] {y y' z : X}
-    {γ : Path z z} (h : y' = y)
-    {F : ContinuousMap.HomotopyWith (Path.refl y).toContinuousMap γ.toContinuousMap
-      fun g ↦ g 0 = g 1}
-    {F' : ContinuousMap.HomotopyWith (Path.refl y').toContinuousMap γ.toContinuousMap
-      fun g ↦ g 0 = g 1}
-    (hF : ∀ ρ t : I, (ρ : ℝ) ∈ Ioo 0 1 → F' (ρ, t) = F (ρ, t)) :
-    transportAlong F' (𝟙 _) = transportAlong F (𝟙 _) := by
-  subst h
-  rw [ContinuousMap.HomotopyWith.ext_of_mem_Ioo hF]
-
 variable {X : Type*} [TopologicalSpace X] {q r : Puncture} {L : ℝ} {u : ℝ × ℝ → X}
 
 /-- **The cap of the inserted plane is the end cylinder over the trivial cap.** Let `u` be a map
@@ -305,12 +271,9 @@ theorem transportAlong_plumbedEndHomotopy_id_eq_plumbedPlaneCap (hq : q ≠ inf)
       hq hL (tendsto_comp_endChart_of_continuousAt (continuousAt_endCenter_of_ne hq hr hrq hu)) :=
     ContinuousMap.HomotopyWith.ext_of_mem_Ioo fun ρ t hρ ↦ by
       rw [h₀ ρ t hρ, plumbedEndHomotopy_apply_of_mem_Ioo _ _ _ _ hρ]
-  -- The plane starts at the image of its pole, which the clamped plumbing map sends to `c_q`.
-  have hpole : plumbedInsertedMap q L u 0 = u (Complex.equivRealProdCLM q.endCenter) := by
-    rw [plumbedInsertedMap_eq_comp, Function.comp_apply, plumbedInsertedMap_id_zero]
   have hΦ₁ : plumbedPlaneCap hu hq hr hrq hL = transportAlong (Φ 1) (𝟙 _) := by
     rw [plumbedPlaneCap_def, PSSPlane.rawCap_def]
-    exact transportAlong_id_congr hpole fun ρ t hρ ↦ by
+    exact transportAlong_id_congr plumbedInsertedMap_zero fun ρ t hρ ↦ by
       rw [h₁ ρ t hρ, PSSPlane.endLoopHomotopy_apply_of_mem_Ioo _ _ _ hρ, PSSPlane.endLoopMap_apply]
   rw [hΦ₁, ← transportAlong_eq_of_continuous Φ hΦ, hΦ₀]
 

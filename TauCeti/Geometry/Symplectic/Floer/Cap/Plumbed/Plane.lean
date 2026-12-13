@@ -151,25 +151,6 @@ theorem continuousOn_plumbedSphere (q : Puncture) (L : ℝ)
       Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} :=
   hu.mono fun _ hz ↦ Puncture.ne_endCenter hz.1 r
 
-/-- A map continuous on the cylinder `ℂ ∖ {c_r}` is continuous on the pair of pants
-`S = ℂ ∖ {0, 1}`. -/
-theorem continuousOn_thricePuncturedSphereReal_of_ne_endCenter
-    (hu : ContinuousOn u {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}) :
-    ContinuousOn u thricePuncturedSphereReal :=
-  hu.mono fun _ hz ↦ ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) r
-
-/-- A map continuous on the cylinder `ℂ ∖ {c_r}`, for an input `r`, is continuous at the center
-`c_q` of the other input `q`. -/
-theorem continuousAt_endCenter_of_ne (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r ≠ q)
-    (hu : ContinuousOn u {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}) :
-    ContinuousAt u (Complex.equivRealProdCLM q.endCenter) := by
-  refine hu.continuousAt (IsOpen.mem_nhds
-    (isOpen_ne_fun Complex.equivRealProdCLM.symm.continuous continuous_const) fun h ↦ ?_)
-  have h₁ := norm_endCenter_sub_endCenter hq hr hrq
-  rw [ContinuousLinearEquiv.symm_apply_apply] at h
-  rw [h, sub_self, norm_zero] at h₁
-  exact zero_ne_one h₁
-
 /-- The real chart of the clamped plumbing map of the inserted half is continuous. -/
 private theorem continuous_realChart_radialClamp_plumbingMap (q : Puncture) (L : ℝ) :
     Continuous (realChart (radialClamp q.endCenter (q.endRadius (L / 2))
