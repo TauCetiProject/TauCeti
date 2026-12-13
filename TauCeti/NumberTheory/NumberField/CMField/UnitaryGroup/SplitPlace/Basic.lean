@@ -42,6 +42,8 @@ Hecke eigenforms on unitary groups are read at split places.
 * `TauCeti.finiteAdelicUnitaryGroup.dualOfSplitPlace E ι w hw`: the homomorphism
   `j_w = ι_w ∘ θ : GL_n(E_w) → G_f` for the inverse transpose `θ(h) = (hᵀ)⁻¹`, whose value at `h`
   has component `(hᵀ)⁻¹` at `w`, the conjugate `σ(h)` at `conj w` and `1` elsewhere.
+* `TauCeti.integralAdelicUnitaryGroup.ofSplitPlace E ι w hw`: the restriction of `ι_w`
+  to `GL_n(𝒪_w)`, with codomain the integral adelic unitary group `K₀`.
 
 ## Main results
 
@@ -59,6 +61,10 @@ Hecke eigenforms on unitary groups are read at split places.
   `supportedOn {w, conj w}` and in `supportedOn {u, conj u}ᶜ` whenever `u ∉ {w, conj w}`.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_mem_integralAdelicUnitaryGroup_iff`:
   `ι_w(g) ∈ K₀` exactly when `g ∈ GL_n(𝒪_w)`.
+* `TauCeti.integralAdelicUnitaryGroup.integralProj_ofSplitPlace_self`,
+  `TauCeti.integralAdelicUnitaryGroup.integralProj_ofSplitPlace_of_ne`: the integral embedding
+  recovers its input at `w` and has component `1` away from `w` and `conj w`.
+* `TauCeti.integralAdelicUnitaryGroup.ofSplitPlace_injective`: the integral embedding is injective.
 * `TauCeti.finiteAdelicUnitaryGroup.commute_ofSplitPlace`: elements trivial at `w` and `conj w`
   commute with the image of `ι_w`.
 * `TauCeti.finiteAdelicUnitaryGroup.commute_ofSplitPlace_of_ne`: embeddings at distinct,
@@ -375,6 +381,40 @@ end finiteAdelicUnitaryGroup
 namespace integralAdelicUnitaryGroup
 
 open finiteAdelicUnitaryGroup
+
+variable (E ι) in
+/-- Embed `GL_n(𝒪_w)` into the integral adelic unitary group at the split pair `w, conj w`. -/
+def ofSplitPlace (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
+    GL ι (w.adicCompletionIntegers E) →* integralAdelicUnitaryGroup E ι :=
+  ((finiteAdelicUnitaryGroup.ofSplitPlace E ι w hw).comp
+    (GeneralLinearGroup.map (w.adicCompletionIntegers E).subtype)).codRestrict _ fun g ↦
+      (ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).2 ⟨g, rfl⟩
+
+/-- The integral split embedding is the finite adelic split embedding after extending scalars. -/
+@[simp] theorem coe_ofSplitPlace (w : HeightOneSpectrum (𝓞 E))
+    (hw : w.conjPlace ≠ w) (g : GL ι (w.adicCompletionIntegers E)) :
+    (ofSplitPlace E ι w hw g : finiteAdelicUnitaryGroup E ι) =
+      finiteAdelicUnitaryGroup.ofSplitPlace E ι w hw
+        (GeneralLinearGroup.map (w.adicCompletionIntegers E).subtype g) := (rfl)
+
+/-- The integral component at the chosen split place recovers the input matrix. -/
+@[simp]
+theorem integralProj_ofSplitPlace_self {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
+    (g : GL ι (w.adicCompletionIntegers E)) :
+    integralProj E ι w (ofSplitPlace E ι w hw g) = g := by
+  rw [integralProj_eq_iff, coe_ofSplitPlace, proj_ofSplitPlace_self]
+
+/-- The integral component away from the split place and its conjugate is `1`. -/
+@[simp]
+theorem integralProj_ofSplitPlace_of_ne {w u : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
+    (hu : u ≠ w) (hu' : u ≠ w.conjPlace) (g : GL ι (w.adicCompletionIntegers E)) :
+    integralProj E ι u (ofSplitPlace E ι w hw g) = 1 := by
+  rw [integralProj_eq_iff, coe_ofSplitPlace, proj_ofSplitPlace_of_ne hw hu hu', map_one]
+
+/-- The integral split-place embedding is injective. -/
+theorem ofSplitPlace_injective (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
+    Function.Injective (ofSplitPlace E ι w hw) :=
+  (Function.LeftInverse.injective (integralProj_ofSplitPlace_self hw))
 
 /-- **Prescribing integral components at places pairwise distinct and non-conjugate.** For any
 family `w` of finite places with `wᵢ ≠ wⱼ` for `i ≠ j` and `conj wᵢ ≠ wⱼ` for all `i, j` (so
