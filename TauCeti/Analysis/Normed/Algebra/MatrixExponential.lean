@@ -568,8 +568,7 @@ theorem exp_mulVec_mem_of_forall_mulVec_mem {M : Matrix l l 𝕜} {W : Submodule
     let := h.some
     have : Nonempty l := i
     have := algebraRat.charZero (Matrix l l 𝕜)
-    exact charZero_of_inj_zero fun k hk ↦
-      (Nat.cast_eq_zero (R := Matrix l l 𝕜)).1 (by rw [← diagonal_natCast, hk, diagonal_zero])
+    exact CharZero.of_module (R := 𝕜) (Matrix l l 𝕜)
   -- The matrices preserving `W` form a closed subalgebra containing `M`.
   let S : Subalgebra 𝕜 (Matrix l l 𝕜) :=
     { carrier := {N | ∀ v ∈ W, N *ᵥ v ∈ W}
