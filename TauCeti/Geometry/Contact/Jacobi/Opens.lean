@@ -88,6 +88,15 @@ variable [Nonempty M] (hD : IsContactDistribution I ∞ D) (U : Opens M) [Nonemp
 
 /-! ### Restriction of sections of the contact line -/
 
+/-- At a point `x` of `U`, the section `[X|_U]` of the restriction `X|_U` of a smooth vector field
+`X` takes the value `[X] x`, read in the contact line of `ξ|_U`. -/
+theorem mkQ_restrictVectorFieldLieHom_apply (X : (LieAlgebroid.tangent I M).Sections) (x : U) :
+    (hD.comap_mfderiv_subtypeVal (by simp) U).mkQ (U.restrictVectorFieldLieHom X) x =
+      (quotientOpensEquiv D x).symm (hD.mkQ X x) := by
+  simp [Manifold.tangentSpaceOpenEquiv_symm_apply]
+  -- The two classes agree: `T_x U` and `T_x M` are the same space `E` by definition.
+  rfl
+
 variable [T2Space M]
 
 /-- **Restriction of the Jacobi Lie algebra to an open subset.** The restriction `s ↦ s|_U` of
@@ -108,9 +117,7 @@ def jacobiLieAlgebraRestrict :
 theorem jacobiLieAlgebraRestrict_eq_mkQ (s : hD.JacobiLieAlgebra) :
     hD.jacobiLieAlgebraRestrict U s = (hD.comap_mfderiv_subtypeVal (by simp) U).mkQ
       (U.restrictVectorFieldLieHom (hD.contactVectorFieldLieEquiv s)) := by
-  rw [jacobiLieAlgebraRestrict, LieHom.comp_apply, LieHom.comp_apply, LieEquiv.coe_toLieHom,
-    LieEquiv.coe_toLieHom, contactVectorFieldLieEquiv_symm_apply,
-    TopologicalSpace.Opens.coe_restrictPreservesDistributionLieHom_apply]
+  simp [jacobiLieAlgebraRestrict]
 
 /-- The restriction of a section `s` of the contact line to an open subset `U` takes, at `x ∈ U`,
 the value `s x`, read in the contact line of `ξ|_U`. -/
@@ -118,10 +125,7 @@ the value `s x`, read in the contact line of `ξ|_U`. -/
 theorem jacobiLieAlgebraRestrict_apply (s : hD.JacobiLieAlgebra) (x : U) :
     hD.jacobiLieAlgebraRestrict U s x = (quotientOpensEquiv D x).symm (s x) := by
   conv_rhs => rw [← mkQ_contactVectorFieldLieEquiv hD s]
-  rw [LinearEquiv.eq_symm_apply, jacobiLieAlgebraRestrict_eq_mkQ, mkQ_apply, mkQ_apply,
-    Submodule.mkQ_apply, Submodule.mkQ_apply, quotientOpensEquiv_mk,
-    TopologicalSpace.Opens.sectionsEquiv_restrictVectorFieldLieHom_apply]
-  exact congrArg Submodule.Quotient.mk (Manifold.tangentSpaceOpenEquiv_symm_apply x _)
+  rw [jacobiLieAlgebraRestrict_eq_mkQ, mkQ_restrictVectorFieldLieHom_apply]
 
 /-- **The restriction of the section of a vector field is the section of its restriction**:
 `[X]|_U = [X|_U]`. -/
@@ -130,10 +134,7 @@ theorem jacobiLieAlgebraRestrict_mkQ (X : (LieAlgebroid.tangent I M).Sections) :
     hD.jacobiLieAlgebraRestrict U (hD.mkQ X) =
       (hD.comap_mfderiv_subtypeVal (by simp) U).mkQ (U.restrictVectorFieldLieHom X) :=
   JacobiLieAlgebra.ext fun x ↦ by
-    rw [jacobiLieAlgebraRestrict_apply, LinearEquiv.symm_apply_eq, mkQ_apply, mkQ_apply,
-      Submodule.mkQ_apply, Submodule.mkQ_apply, quotientOpensEquiv_mk,
-      TopologicalSpace.Opens.sectionsEquiv_restrictVectorFieldLieHom_apply]
-    exact congrArg Submodule.Quotient.mk (Manifold.tangentSpaceOpenEquiv_symm_apply x _).symm
+    rw [jacobiLieAlgebraRestrict_apply, mkQ_restrictVectorFieldLieHom_apply]
 
 /-- **The contact vector field of a restricted section is the restricted contact vector field.**
 For a section `s` of the contact line of `ξ`, the contact vector field `X_{s|_U}` of `ξ|_U` in the
@@ -143,9 +144,8 @@ theorem contactVectorFieldLieEquiv_jacobiLieAlgebraRestrict (s : hD.JacobiLieAlg
     ((hD.comap_mfderiv_subtypeVal (by simp) U).contactVectorFieldLieEquiv
         (hD.jacobiLieAlgebraRestrict U s) : (LieAlgebroid.tangent I U).Sections) =
       U.restrictVectorFieldLieHom (hD.contactVectorFieldLieEquiv s) := by
-  rw [jacobiLieAlgebraRestrict, LieHom.comp_apply, LieHom.comp_apply, LieEquiv.coe_toLieHom,
-    LieEquiv.coe_toLieHom, LieEquiv.apply_symm_apply,
-    TopologicalSpace.Opens.coe_restrictPreservesDistributionLieHom_apply]
+  simp only [jacobiLieAlgebraRestrict, LieHom.comp_apply, LieEquiv.coe_toLieHom,
+    LieEquiv.apply_symm_apply, TopologicalSpace.Opens.coe_restrictPreservesDistributionLieHom_apply]
 
 variable {hD} in
 /-- **A section of the contact line is determined by its restrictions to an open cover.** If two

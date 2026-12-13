@@ -59,7 +59,7 @@ namespace TauCeti
 variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E] [TopologicalSpace H]
   {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I 1 M] [IsManifold I (minSmoothness 𝕜 2) M]
+  [IsManifold I (minSmoothness 𝕜 2) M]
   {D : Π x : M, Submodule 𝕜 (TangentSpace I x)} {X : Π x : M, TangentSpace I x}
 
 open _root_.TauCeti.Manifold in
@@ -119,7 +119,6 @@ theorem restrictVectorFieldLieHom_mem_preservesDistributionLieSubalgebra
     U.restrictVectorFieldLieHom X ∈ preservesDistributionLieSubalgebra I
       (fun x : U ↦ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap) := by
   have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := ∞) (by simp)
-  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   rw [mem_preservesDistributionLieSubalgebra_iff] at hX ⊢
   have h := hX.comap_mfderiv_subtypeVal (U := U)
     (((LieAlgebroid.tangent I M).sectionsEquiv X).contMDiff.of_le (by simp)).contMDiffOn
