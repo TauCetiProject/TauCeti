@@ -475,7 +475,8 @@ theorem dyadicLevel (hF : IsPaleyWalshFiltration μ F r) (j : ℤ) : DyadicLevel
     (fun e ↦ ⟨hg (measurableSet_singleton e), ?_⟩) (pairwise_disjoint_fiber g)
     (Set.eq_univ_of_forall fun ω ↦ Set.mem_iUnion.2 ⟨g ω, rfl⟩) fun A hA ↦ ?_
   · rw [measure_congr (hgb.preimage {e}),
-      measure_bitPrefix_preimage_singleton hF.iIndepFun hF.measure_preimage_singleton]
+      measure_bitPrefix_preimage_singleton (hF.iIndepFun.precomp Fin.val_injective)
+        (fun i _ ↦ hF.measure_preimage_singleton i) (N := j.toNat) le_rfl]
   · -- A set of `F j` agrees a.e. with a set of prefixes, hence with the union of their cells.
     obtain ⟨t, ⟨S, -, rfl⟩, hAt⟩ := hF.exists_ae_eq_comap j A hA
     refine ⟨S, hAt.trans ?_⟩
