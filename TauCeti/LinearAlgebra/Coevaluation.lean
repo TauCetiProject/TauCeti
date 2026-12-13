@@ -45,9 +45,9 @@ variable {R M}
 theorem TensorProduct.coevaluationTensor_eq_sum {ι : Type*} [Fintype ι] (b : Module.Basis ι R M) :
     coevaluationTensor R M = ∑ i, b i ⊗ₜ[R] b.coord i := by
   apply (TensorProduct.comm R M (Module.Dual R M)).injective
-  apply (dualTensorHomEquiv R M M).injective
+  apply dualTensorHom_bijective.1
   ext m
-  simp [coevaluationTensor, b.sum_repr m]
+  simp [b.sum_repr m]
 
 /-- Applying a map to the vector factor of the source coevaluation tensor agrees with
 applying its transpose to the dual factor of the target coevaluation tensor. -/
@@ -55,13 +55,13 @@ theorem LinearMap.rTensor_coevaluationTensor {N : Type*} [AddCommMonoid N] [Modu
     [Module.Finite R N] [Module.Projective R N] (f : M →ₗ[R] N) :
     f.rTensor (Module.Dual R M) (coevaluationTensor R M) =
       f.dualMap.lTensor N (coevaluationTensor R N) := by
-  rw [coevaluationTensor, coevaluationTensor, LinearMap.rTensor_comm, LinearMap.lTensor_comm]
-  congr 1
-  apply (dualTensorHomEquiv R M N).injective
-  rw [← LinearEquiv.coe_toLinearMap, toLinearMap_dualTensorHomEquiv,
-    ← LinearMap.comp_apply, dualTensorHom_comp_lTensor,
-    ← LinearMap.comp_apply, dualTensorHom_comp_rTensor_dualMap]
-  ext
+  -- Under contraction the two tensors give f ∘ id and id ∘ f.
+  apply (TensorProduct.comm R N (Module.Dual R M)).injective
+  rw [← LinearMap.lTensor_comm, ← LinearMap.rTensor_comm]
+  apply dualTensorHom_bijective.1
+  simp only [← LinearMap.comp_apply, dualTensorHom_comp_lTensor,
+    dualTensorHom_comp_rTensor_dualMap]
+  ext m
   simp
 
 end FiniteProjective
