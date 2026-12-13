@@ -276,19 +276,6 @@ theorem integralInnerL_sectionWkpExtension_eq_zero_of_isFormalAdjoint
 
 include hμ
 
-omit [IsContinuousRiemannianBundle W F] in
-/-- The formal adjoint `Q` of an elliptic classical pseudodifferential operator `P` of order `m` is
-an elliptic classical pseudodifferential operator of order `m`. -/
-private theorem mem_and_isSectionClassicalElliptic_of_isFormalAdjoint [CompactSpace M]
-    (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
-    (hF : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
-    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) :
-    Q ∈ sectionClassicalPseudodifferentialOperators m ∧ IsSectionClassicalElliptic m Q :=
-  ⟨mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP
-    (.of_compactSpace Q) hPQ,
-    (isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ hE hF hP (.of_compactSpace Q) hPQ).2 hPe⟩
-
 /-- **Solvability on `W^{k,p}`.** On a compact manifold with a finite measure `μ` having a smooth
 positive density, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of
 order `m` with a formal adjoint `Q` for `μ` and fibre inner products invariant under multiplication
