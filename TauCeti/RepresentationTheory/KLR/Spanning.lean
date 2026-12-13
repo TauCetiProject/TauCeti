@@ -267,15 +267,6 @@ private theorem one_mem_normalSpan : (1 : QuiverHeckeAlgebra P n) ∈ normalSpan
   simpa [monomial_zero', orderedProdEval_C] using
     mem_normalSpan (P := P) (ω := []) le_rfl 0 i
 
-/-! ### Moving idempotents and dots to the right of crossings -/
-
-/-- A dot multiplies a dot monomial by the corresponding variable. -/
-theorem y_mul_orderedProdEval_monomial (s : Fin n) (a : Fin n →₀ ℕ) :
-    y (P := P) s * orderedProdEval y (monomial a (1 : k)) =
-      orderedProdEval y (monomial (Finsupp.single s 1 + a) (1 : k)) := by
-  rw [← orderedProdEval_X (R := k) (y (P := P)) s, ← orderedProdEval_y_mul, X,
-    monomial_mul_monomial, one_mul]
-
 /-! ### Elements preserving every normal-form span -/
 
 variable (P n) in

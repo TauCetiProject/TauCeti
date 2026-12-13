@@ -266,8 +266,9 @@ namespace TauCeti
 variable {k V : Type*} [Ring k] [AddCommGroup V] [Module k V] {F : ℕ → Submodule k V}
 
 /-- For type `A`, the braid hypothesis of `CoxeterSystem.prod_map_apply_mem_of_not_isReduced`
-follows from commutation of distant generators up to one lower index and the length-three braid
-relation of adjacent generators up to two lower indices. -/
+follows from commutation of distant generators up to an error in `F (l + 1)` and the
+length-three braid relation of adjacent generators up to an error in `F (l + 2)`, for inputs in
+`F l`; in both cases the error lies one index below the expected index. -/
 theorem prod_map_braidWord_coxeterMatrixA_apply_sub_mem {m : ℕ} {T : Fin m → Module.End k V}
     (hcomm : ∀ {i j : Fin m}, (i : ℕ) + 2 ≤ j ∨ (j : ℕ) + 2 ≤ i →
       ∀ l, ∀ x ∈ F l, T i (T j x) - T j (T i x) ∈ F (l + 1))
