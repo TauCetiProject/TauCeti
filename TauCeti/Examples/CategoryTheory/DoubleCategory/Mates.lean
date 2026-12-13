@@ -294,23 +294,15 @@ theorem idAdj_comp_comp_ne_comp_comp :
   rw [Adj.comp_l, Adj.comp_l, Adj.comp_l, Adj.comp_l] at hl
   cases hl
 
-private noncomputable def homSize {a b : FreeLoop} : (a ⟶ b) → ℕ :=
-  FreeBicategory.Hom.rec (fun _ ↦ 1) (fun _ ↦ 1) (fun _ _ m n ↦ m + n + 1)
+-- Horizontal left composition with `𝟙 point` in `FreeLoop` is distinct from `loop`, so the
+-- horizontal left unitor cannot degenerate to `𝟙`.
+example : (𝟙 point ≫ loop : point ⟶ point) ≠ loop :=
+  FreeBicategory.Hom.id_comp_ne loop
 
-private theorem homSize_comp {a b c : FreeLoop} (f : a ⟶ b) (g : b ⟶ c) :
-    homSize (f ≫ g) = homSize f + homSize g + 1 := rfl
-
-/-- Horizontal left composition with `𝟙 point` in `FreeLoop` is distinct from `loop`, so the
-horizontal left unitor cannot degenerate to `𝟙`. -/
-theorem loop_id_comp_ne : (𝟙 point ≫ loop : point ⟶ point) ≠ loop := fun h ↦ by
-  have hs := (homSize_comp (𝟙 point) loop).symm.trans (congrArg homSize h)
-  omega
-
-/-- Horizontal right composition with `𝟙 point` in `FreeLoop` is distinct from `loop`, so the
-horizontal right unitor cannot degenerate to `𝟙`. -/
-theorem loop_comp_id_ne : (loop ≫ 𝟙 point : point ⟶ point) ≠ loop := fun h ↦ by
-  have hs := (homSize_comp loop (𝟙 point)).symm.trans (congrArg homSize h)
-  omega
+-- Horizontal right composition with `𝟙 point` in `FreeLoop` is distinct from `loop`, so the
+-- horizontal right unitor cannot degenerate to `𝟙`.
+example : (loop ≫ 𝟙 point : point ⟶ point) ≠ loop :=
+  FreeBicategory.Hom.comp_id_ne loop
 
 /-- Taking mates carries the horizontal left unitor cell of `loop` in `L(FreeLoop)` to that of
 `R(FreeLoop)`. -/
