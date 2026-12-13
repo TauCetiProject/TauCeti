@@ -238,7 +238,8 @@ equivalence of the restrictions intertwines `GL n ℂ`
 (`TauCeti.IsRationalRep.intertwiningMapEquiv`). -/
 theorem nonempty_equiv_of_forall_character_diagGL_eq (hρ : IsRationalRep ρ)
     (hσ : IsRationalRep σ)
-    (h : ∀ t : Fin n → ℂˣ, ρ.character (diagGL t) = σ.character (diagGL t)) :
+    (h : ∀ t : Fin n → ℂˣ, ρ.character (Matrix.GeneralLinearGroup.diagonal t) =
+        σ.character (Matrix.GeneralLinearGroup.diagonal t)) :
     Nonempty (ρ.Equiv σ) := by
   have := hρ.finite
   have := hσ.finite

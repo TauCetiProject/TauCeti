@@ -99,7 +99,7 @@ theorem blockSymbolEntry_eq (i j : Fin 2) :
       simp only [ContinuousMap.coe_mk, matrixSymbol_apply, Matrix.diagonal_apply_eq]
     · rw [ite_eq_right hij]
       ext t
-      simp only [ContinuousMap.coe_mk, ContinuousMap.zero_apply, matrixSymbol_apply,
+      simp only [ContinuousMap.coe_mk, zero_apply, matrixSymbol_apply,
         Matrix.diagonal_apply_ne _ hij]
   rw [h]
   split_ifs <;> simp

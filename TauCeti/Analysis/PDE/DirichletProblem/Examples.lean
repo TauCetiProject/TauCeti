@@ -180,7 +180,7 @@ theorem eq_smul_of_forall_setIntegral_mul_eq_Ioo_zero_one (hc : 0 < c) (hc' : 0 
       ∫ t in Ioo 0 1, c' * W1p.gradient v t * deriv φ t = ∫ t in Ioo 0 1, φ t) :
     v = (c / c') • u := by
   refine W1p.intervalRepresentativeL_injective zero_lt_one (ContinuousMap.ext fun y => ?_)
-  rw [map_smul, ContinuousMap.smul_apply, smul_eq_mul,
+  rw [map_smul, smul_apply, smul_eq_mul,
     intervalRepresentativeL_eq_of_forall_setIntegral_mul_eq hc' hvtr hv,
     intervalRepresentativeL_eq_of_forall_setIntegral_mul_eq hc hutr hu]
   field_simp
