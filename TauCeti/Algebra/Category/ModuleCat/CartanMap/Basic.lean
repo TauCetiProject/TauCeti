@@ -94,8 +94,6 @@ Artinian ring, in the indecomposable-projective and simple bases.
 * `TauCeti.finiteProjectiveModulesExactStructure_eq_split`: the exact structure of the finitely
   generated projectives is the split one, so the comparison from their split `K₀` is injective
   (`TauCeti.fromSplit_finiteProjectiveModules_injective`).
-* `TauCeti.shortExact_map_isFG_ι_iff`: over a noetherian ring, a short complex of finitely
-  generated modules is short exact if and only if its image in all modules is.
 * `TauCeti.finiteModulesExactStructure_eq_abelian`: over a noetherian ring, the exact structure of
   the finitely generated modules is the canonical one of the abelian category `FGModuleCat R`.
 * `TauCeti.finiteModulesExactK0Equiv` and `TauCeti.finiteProjectiveModulesExactK0Equiv`: the
@@ -311,18 +309,6 @@ whose three terms are finitely generated. -/
   (ExactStructure.fullSubcategory_conflation_iff (E := ExactStructure.abelian (ModuleCat.{u} R))
     (P := ModuleCat.isFG R) (isExtensionClosed_finiteModules R) S).trans
     (ExactStructure.abelian_conflation _)
-
-/-- **Short exactness of a complex of finitely generated modules is detected in all
-modules**: over a noetherian ring, a short complex of finitely generated modules is short
-exact if and only if its image under the inclusion into all modules is short exact. -/
-theorem shortExact_map_isFG_ι_iff [IsNoetherianRing R]
-    {C : ShortComplex (FGModuleCat.{v} R)} :
-    (C.map (ModuleCat.isFG R).ι).ShortExact ↔ C.ShortExact :=
-  -- `(ModuleCat.isFG R).ι` is definitionally `forget₂ (FGModuleCat R) (ModuleCat R)`:
-  -- the identification holds by `rfl`, and Mathlib's `shortExact_map_iff` is stated for
-  -- `forget₂`, so it applies to the image under `ι` through this definitional equality.
-  CategoryTheory.ShortExact.shortExact_map_iff
-    (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R))
 
 /-- **Over a noetherian ring, the finitely generated modules carry their abelian exact
 structure**: the exact structure induced from all modules is the canonical exact structure of the

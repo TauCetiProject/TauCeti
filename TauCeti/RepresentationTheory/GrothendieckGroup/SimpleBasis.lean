@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.RingTheory.HopkinsLevitzki
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
+public import TauCeti.Algebra.Category.FGModuleCat.CompositionFactors
 public import TauCeti.RingTheory.CompositionSeries.Additivity
 
 /-!
@@ -37,8 +38,6 @@ the projective/simple coordinates used to express the Cartan map as a matrix.
   Jordan--Hölder multiplicity.
 * `TauCeti.jordanHolderCoordinate_eq_zero_of_not_isSimpleModule`: the coordinate of a module
   that is not simple vanishes.
-* `TauCeti.jordanHolderMultiplicity_eq_add_of_shortExact`: additivity of the multiplicity
-  in a short exact sequence of finitely generated modules.
 * `TauCeti.linearIndependent_exactK0OfFamily`: pairwise nonisomorphic simple classes are
   linearly independent.
 * `TauCeti.span_range_exactK0OfFamily_eq_top`: an exhaustive family of simple classes spans.
@@ -73,21 +72,6 @@ variable {R : Type u} [Ring R] [IsArtinianRing R]
 section Coordinate
 
 variable (R) (S : Type w) [AddCommGroup S] [Module R S]
-
-/-- **Additivity of the Jordan–Hölder multiplicity in a short exact sequence** of finitely
-generated modules over an Artinian ring: `[X₂ : T] = [X₁ : T] + [X₃ : T]`. This is the
-`FGModuleCat` form of `TauCeti.jordanHolderMultiplicity_eq_add_of_exact`. -/
-theorem jordanHolderMultiplicity_eq_add_of_shortExact
-    {C : ShortComplex (FGModuleCat.{v} R)} (hC : C.ShortExact) (T : Type w)
-    [AddCommGroup T] [Module R T] :
-    jordanHolderMultiplicity R C.X₂ T =
-      jordanHolderMultiplicity R C.X₁ T + jordanHolderMultiplicity R C.X₃ T := by
-  have hC' : (C.map (ModuleCat.isFG R).ι).ShortExact :=
-    (shortExact_map_isFG_ι_iff R).mpr hC
-  have hexact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hC'.exact
-  exact jordanHolderMultiplicity_eq_add_of_exact (C.map (ModuleCat.isFG R).ι).f.hom
-    (C.map (ModuleCat.isFG R).ι).g.hom hC'.moduleCat_injective_f
-    hC'.moduleCat_surjective_g hexact
 
 private noncomputable def jordanHolderInvariant :
     ExactK0.AdditiveInvariant (finiteModulesExactStructure R) ℤ where
