@@ -6,6 +6,7 @@ Authors: Kimi
 module
 
 public import TauCeti.MeasureTheory.Measure.UnitIntervalMap
+import Mathlib.Probability.IdentDistrib
 
 /-!
 # Transporting a convergent joint law to the unit interval
@@ -48,6 +49,7 @@ theorem exists_unitInterval_realization_of_tendsto_ae
   let F : Ω → S × (ℕ → S) := fun ω ↦ (Y ω, fun n ↦ X n ω)
   have hF : AEMeasurable F μ := hY.prodMk (AEMeasurable.of_eval hX)
   obtain ⟨f, hf, hfmap⟩ := exists_measurePreserving_from_unitInterval (Measure.map F μ)
+  have hd : ProbabilityTheory.IdentDistrib f F volume μ := ⟨hf.aemeasurable, hF, hfmap⟩
   let Y' : unitInterval → S := fun u ↦ (f u).1
   let X' : ℕ → unitInterval → S := fun n u ↦ (f u).2 n
   have hY' : Measurable Y' := measurable_fst.comp hf
@@ -59,24 +61,17 @@ theorem exists_unitInterval_realization_of_tendsto_ae
     · rfl
     · funext n
       rfl
-  have hmarg (g : S × (ℕ → S) → S) (hg : Measurable g) :
-      Measure.map (g ∘ f) volume = Measure.map (g ∘ F) μ := by
-    rw [← Measure.map_map hg hf, hfmap,
-      AEMeasurable.map_map_of_aemeasurable hg.aemeasurable hF]
   refine ⟨X', Y', hX', hY', ?_, ?_, ?_, ?_⟩
   · rw [hfeq, hfmap]
   · intro n
     have heval : Measurable (fun z : S × (ℕ → S) ↦ z.2 n) :=
       (measurable_pi_apply n).comp measurable_snd
     simpa only [X', F, Function.comp_def] using
-      hmarg (fun z : S × (ℕ → S) ↦ z.2 n) heval
+      (hd.comp heval).map_eq
   · simpa only [Y', F, Function.comp_def] using
-      hmarg (fun z : S × (ℕ → S) ↦ z.1) measurable_fst
-  · apply ae_of_ae_map (μ := volume) (f := f)
-      (p := fun z : S × (ℕ → S) ↦ Tendsto z.2 atTop (𝓝 z.1)) hf.aemeasurable
-    rw [hfmap]
-    apply (ae_map_iff hF ?_).2 hconv
-    exact measurableSet_tendsto_fun
-      (fun n ↦ (measurable_pi_apply n).comp measurable_snd) measurable_fst
+      (hd.comp measurable_fst).map_eq
+  · exact hd.symm.ae_snd
+      (measurableSet_tendsto_fun
+        (fun n ↦ (measurable_pi_apply n).comp measurable_snd) measurable_fst) hconv
 
 end MeasureTheory.Measure
