@@ -481,3 +481,10 @@ theorem atkinLehnerPseudoEigenvalue_atkinLehnerTransform (f : Newform N k) (h : 
       f.atkinLehnerPseudoEigenvalue_mul_atkinLehnerPseudoEigenvalue_atkinLehnerTransform h
 
 end HeckeRing.GL2.Newform
+
+/-! ### Checks -/
+
+/-- At `N = 12` the exact divisors are `1, 3, 4, 12`; `Q = 2` is excluded, since
+`gcd(2, 12 / 2) = 2`. -/
+example : (Nat.divisors 12).filter (· ∥ 12) = {1, 3, 4, 12} ∧ ¬ 2 ∥ 12 := by
+  decide

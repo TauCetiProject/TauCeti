@@ -92,7 +92,7 @@ private theorem unique_complementaryCoefficient (n : ℕ) :
       (fun i : Fin N ↦ (C (X i) : DecorationPolynomial R N 1))
     have hc' := congrArg (fun p ↦ p.coeff (n + 1)) hc
     simp only [Polynomial.coeff_map, RingEquiv.toRingHom_eq_coe,
-      RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv] at hc'
+      RingHom.coe_coe, AlgEquiv.coe_toRingEquiv] at hc'
     rw [hc']
     have he := Polynomial.C.map_chernPolynomial (X : Fin N → MvPolynomial (Fin N) R)
     simp only [uniqueAlgEquiv_apply, eval₂_C, eval₂_X]
@@ -181,7 +181,7 @@ private theorem map_decorationIdeal_single (hN : 0 < N) :
       rw [Set.singleton_subset_iff]
       exact (decorationIdeal_le_iff R N 1 _).mp le_rfl 0
   rw [hi, Ideal.map_span, Set.image_singleton]
-  simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
+  simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]
   rw [unique_decorationRelation R N hN]
   exact Ideal.span_singleton_mul_left_unit
     ((isUnit_one.neg.pow (N + 1)).map Polynomial.C) _

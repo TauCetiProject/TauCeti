@@ -205,10 +205,11 @@ theorem exists_seq_simpleHolding_tendsto_eLpNorm_mul_one_two
     exact (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top two_ne_zero (by simp)
       (hV₂ t).eLpNorm_lt_top).ne
   have hH₁ : MemLp (Function.uncurry H) 1 μ := by
-    rw [memLp_iff, ← hweight (by simp) hD₁.aestronglyMeasurable hH]
+    rw [memLp_iff_eLpNorm_of_ne_zero one_ne_zero,
+      ← hweight (by simp) hD₁.aestronglyMeasurable hH]
     exact hHD₁.eLpNorm_lt_top
   have hH₂ : MemLp (Function.uncurry H) 2 ν := by
-    rw [memLp_iff, ← hweight (by simp) hV hH]
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, ← hweight (by simp) hV hH]
     exact hHV₂.eLpNorm_lt_top
   obtain ⟨n, τ, a, C, hτ₀, hτ, ha, hb, hlim₁, hlim₂⟩ :=
     ℱ.exists_seq_simpleHolding_tendsto_eLpNorm_one_two μ ν hνfin (hzero _) (hzero _) hH₁ hH₂

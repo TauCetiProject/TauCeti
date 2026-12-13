@@ -6,6 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.VectorSpace
 
@@ -98,14 +99,28 @@ theorem riemannCurvatureNorm_prodTangentSpace_of_left_eq_zero
 local notation "gℝ" => ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
   (IB := 𝓘(ℝ)) (n := ∞) (F := ℝ) (V := (TangentSpace 𝓘(ℝ) : ℝ → Type _))
 
+/-- The product with an open subset of the standard real line has the curvature norm of
+the other factor. -/
+@[simp]
+theorem riemannCurvatureNorm_real_restrictOpenTangentSpace_prodTangentSpace
+    (U : TopologicalSpace.Opens ℝ)
+    (g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)) (p : U × M) :
+    ((((riemannianMetricVectorSpace ℝ).ofLE (m := ∞) le_top).restrictOpenTangentSpace
+        U).prodTangentSpace g).riemannCurvatureNorm p =
+      g.riemannCurvatureNorm p.2 := by
+  apply riemannCurvatureNorm_prodTangentSpace_of_left_eq_zero
+  rw [riemannCurvatureNorm_restrictOpenTangentSpace]
+  exact riemannCurvatureNorm_eq_zero_of_toRiemannianMetric_eq _ (by
+    rw [toRiemannianMetric_ofLE, TauCeti.toRiemannianMetric_riemannianMetricVectorSpace])
+    (p.1 : ℝ)
+
 /-- Taking the product with the standard real line preserves the full curvature norm. -/
 @[simp]
 theorem riemannCurvatureNorm_real_prodTangentSpace
     (g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)) (p : ℝ × M) :
     ((gℝ).prodTangentSpace g).riemannCurvatureNorm p = g.riemannCurvatureNorm p.2 := by
   apply riemannCurvatureNorm_prodTangentSpace_of_left_eq_zero
-  rw [(gℝ).riemannCurvatureNorm_eq_of_toRiemannianMetric_eq
-    toRiemannianMetric_ofIsContMDiffRiemannianBundle]
-  exact TauCeti.Manifold.riemannCurvatureNorm_leviCivitaConnection_model_space p.1
+  exact (gℝ).riemannCurvatureNorm_eq_zero_of_toRiemannianMetric_eq
+    toRiemannianMetric_ofIsContMDiffRiemannianBundle p.1
 
 end Bundle.ContMDiffRiemannianMetric

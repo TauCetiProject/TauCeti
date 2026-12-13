@@ -92,7 +92,9 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
 * `DirichletCharacter.changeLevel_mul`: raising the levels of the factors raises their common-level
   product; `DirichletCharacter.changeLevel_mul_eq_mul_changeLevel` expresses this at any common
   multiple of the two levels. `DirichletCharacter.changeLevel_trans_mul_toUnitHom` reads raising
-  a product through an intermediate level on unit homomorphisms.
+  a product through an intermediate level on unit homomorphisms, and
+  `DirichletCharacter.coe_toUnitHom_changeLevel_mul_changeLevel` evaluates the raised product,
+  as a hom on units, at `p` prime to the level.
 * `DirichletCharacter.mul_apply_neg_one`: the common-level product multiplies the values at `-1`.
 * `DirichletCharacter.changeLevel_apply_neg_one`,
   `DirichletCharacter.primitiveCharacter_apply_neg_one`, `DirichletCharacter.even_changeLevel_iff`:
@@ -686,6 +688,16 @@ theorem changeLevel_trans_mul_toUnitHom {R : Type*} [CommMonoidWithZero R] {a b 
     (changeLevel (h₁.trans h) χ₁ * changeLevel (h₂.trans h) χ₂).toUnitHom =
       (changeLevel h₁ χ₁ * changeLevel h₂ χ₂).toUnitHom.comp (ZMod.unitsMap h) := by
   rw [changeLevel_trans χ₁ h₁ h, changeLevel_trans χ₂ h₂ h, ← map_mul, changeLevel_toUnitHom]
+
+/-- At `p` prime to a common multiple `N` of the levels, the product `ψ φ` of two Dirichlet
+characters raised to level `N`, as a hom on units, takes the value `ψ(p) φ(p)`. -/
+theorem coe_toUnitHom_changeLevel_mul_changeLevel {R : Type*} [CommMonoidWithZero R]
+    {u v N p : ℕ} (psi : DirichletCharacter R u) (phi : DirichletCharacter R v) (hu : u ∣ N)
+    (hv : v ∣ N) (hp : p.Coprime N) :
+    (((psi.changeLevel hu * phi.changeLevel hv).toUnitHom (ZMod.unitOfCoprime p hp) : Rˣ) : R) =
+      psi p * phi p := by
+  rw [MulChar.coe_toUnitHom, ZMod.coe_unitOfCoprime, MulChar.mul_apply,
+    changeLevel_natCast_of_coprime hu psi hp, changeLevel_natCast_of_coprime hv phi hp]
 
 /-- Raising the level of a Dirichlet character does not change its value at `-1`. -/
 @[simp]

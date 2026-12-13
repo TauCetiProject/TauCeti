@@ -31,6 +31,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Removable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.MeasureTheory.Function.MemLpLoc
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
+import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -267,6 +268,19 @@ theorem memLp_fderiv_logLogInterior {R : ℝ} (hR : R < 4) (hd : 2 ≤ finrank �
   filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (μ.ae_ne 0)] with x hx hx0
   rw [norm_fderiv_logLogInterior (ball_subset_ball hR.le hx) hx0]
 
+/-- In dimension `d ≥ 2` the mean `r⁻¹ ∫_{B(0, r)} |log log (4 / ‖x‖)|` tends to `0` as `r → 0⁺`:
+by `norm_logLogInterior_le` the function is dominated by `4 ‖x‖ ^ (-1/2)` on the unit ball. -/
+private theorem tendsto_inv_mul_integral_norm_logLogInterior (hd : 2 ≤ finrank ℝ E) :
+    Tendsto (fun r ↦ r⁻¹ * ∫ x in ball (0 : E) r, ‖logLogInterior x‖ ∂μ) (𝓝[>] 0) (𝓝 0) := by
+  have hd2 : (2 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hd
+  refine tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_mul_norm_sub_rpow (C := 4)
+    (s := -(1 / 2 : ℝ)) (by linarith) 0 one_pos
+    (ae_restrict_of_forall_mem measurableSet_ball fun x hx => ?_)
+  rw [zero_sub, norm_neg]
+  rcases eq_or_ne x 0 with rfl | hx0
+  · simp [logLogInterior_def]
+  · exact norm_logLogInterior_le hx0 (mem_ball_zero_iff.1 hx).le
+
 /-- **The classical derivative of `log log (4 / ‖x‖)` is its weak derivative across the
 origin.** In dimension `d ≥ 2`, on the ball `ball 0 4` the function `u(x) = log log (4 / ‖x‖)`,
 which is unbounded at the origin, has its classical derivative as weak derivative. -/
@@ -284,12 +298,7 @@ theorem hasWeakFDerivOn_logLogInterior (hd : 2 ≤ finrank ℝ E) :
       |>.locallyIntegrableOn le_rfl hlc)
     ((memLpLoc_ball_iff.2 fun _ hR => memLp_fderiv_logLogInterior hR hd
       (by exact_mod_cast (show 1 ≤ finrank ℝ E by omega))) |>.locallyIntegrableOn le_rfl hlc)
-    -- Near the origin `|u x| ≤ 4 ‖x‖ ^ (-1/2)`, and `-1/2 > 1 - d`.
-    (tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_rpow (s := -(1 / 2)) (C := 4)
-      (by linarith [show (2 : ℝ) ≤ finrank ℝ E by exact_mod_cast hd]) one_pos <| by
-      filter_upwards [μ.ae_ne 0] with x hx0 hx
-      simpa only [zero_sub, norm_neg] using
-        norm_logLogInterior_le hx0 (mem_ball_zero_iff.1 hx).le)
+    (tendsto_inv_mul_integral_norm_logLogInterior hd)
 
 /-- **`log log (4 / ‖x‖)` is in the local class `W^{1,p}` for `p ≤ d`.** In dimension `d ≥ 2`,
 on the ball `ball 0 4` the function `u(x) = log log (4 / ‖x‖)`, unbounded at the origin, lies in

@@ -41,6 +41,19 @@ theorem apply_eq_det_mul (ω : E [⋀^ι]→L[R] R) (b : Module.Basis ι R E) (v
   simpa only [coe_toAlternatingMap, _root_.smul_apply, smul_eq_mul, mul_comm] using h
 
 omit [Fintype ι] [DecidableEq ι] in
+/-- Proportionality of top-degree forms on a basis extends to every tuple, even when their
+finite index types are identified by an equality of degrees. -/
+theorem apply_comp_fin_cast_eq_mul_of_apply_basis {m n : ℕ} (h : m = n)
+    (α : E [⋀^Fin m]→L[R] R) (ω : E [⋀^Fin n]→L[R] R)
+    (B : Module.Basis (Fin n) R E) (c : R)
+    (hB : α (B ∘ Fin.cast h) = c * ω B) (v : Fin n → E) :
+    α (v ∘ Fin.cast h) = c * ω v := by
+  subst n
+  simp only [Fin.cast_refl, Function.comp_id] at hB ⊢
+  rw [apply_eq_det_mul α B, apply_eq_det_mul ω B, hB]
+  ring
+
+omit [Fintype ι] [DecidableEq ι] in
 /-- Pullback of a top-degree coefficient multiplies by the determinant. -/
 theorem compContinuousLinearMap_apply_basis [Finite ι] (ω : E [⋀^ι]→L[R] R)
     (b : Module.Basis ι R E) (A : E →L[R] E) :

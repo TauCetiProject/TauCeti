@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Arcsine.Basic
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Probability.Distributions.Beta.Symmetric
 
@@ -127,15 +127,15 @@ theorem arcsineMeasure_map_two_mul_sub_one_eq_withDensity :
 /-- An arcsine random variable has a probability density. -/
 theorem hasPDF_of_hasLaw_arcsineMeasure {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → ℝ} (hX : HasLaw X arcsineMeasure P) : HasPDF X P :=
-  hasPDF_of_hasLaw_withDensity measurable_arcsinePDF.aemeasurable
-    (arcsineMeasure_eq_withDensity ▸ hX)
+  HasLaw.hasPDF (arcsineMeasure_eq_withDensity ▸ hX)
+    measurable_arcsinePDF.aemeasurable
 
 /-- The density of an arcsine random variable is the named elementary density. -/
 theorem pdf_eq_arcsinePDF_of_hasLaw_arcsineMeasure {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → ℝ} (hX : HasLaw X arcsineMeasure P) :
     pdf X P =ᵐ[volume] arcsinePDF :=
-  pdf_eq_of_hasLaw_withDensity measurable_arcsinePDF.aemeasurable
-    (arcsineMeasure_eq_withDensity ▸ hX)
+  HasLaw.pdf_eq (arcsineMeasure_eq_withDensity ▸ hX)
+    measurable_arcsinePDF.aemeasurable
 
 /-- The Radon–Nikodym derivative of the arcsine law is its named elementary density. -/
 theorem rnDeriv_arcsineMeasure : arcsineMeasure.rnDeriv volume =ᵐ[volume] arcsinePDF := by

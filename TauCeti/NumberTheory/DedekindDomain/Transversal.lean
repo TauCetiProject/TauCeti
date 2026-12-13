@@ -121,14 +121,14 @@ private theorem exists_transversal_family_of_sdiff_pair (σ : R ≃+* R)
       (IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv σ p) = p) {G' : Finset (Ideal R)}
     (hcard' : 2 ^ ((S \ {p, IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv σ p}).card / 2)
       ≤ G'.card)
-    (hprod' : ∀ A ∈ G', A * Ideal.map σ A =
+    (hprod' : ∀ A ∈ G', A * Ideal.map (σ : R →+* R) A =
       ∏ x ∈ S \ {p, IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv σ p}, x.asIdeal) :
     ∃ G : Finset (Ideal R), 2 ^ (S.card / 2) ≤ G.card ∧
-      ∀ A ∈ G, A * Ideal.map σ A = ∏ x ∈ S, x.asIdeal := by
+      ∀ A ∈ G, A * Ideal.map (σ : R →+* R) A = ∏ x ∈ S, x.asIdeal := by
   set q := IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv σ p with hqdef
   have hpair : ({p, q} : Finset (IsDedekindDomain.HeightOneSpectrum R)) ⊆ S :=
     Finset.insert_subset_iff.mpr ⟨hpS, Finset.singleton_subset_iff.mpr hqS⟩
-  have hqIdeal : q.asIdeal = Ideal.map σ p.asIdeal := by
+  have hqIdeal : q.asIdeal = Ideal.map (σ : R →+* R) p.asIdeal := by
     rw [hqdef]; exact IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv σ p
   -- The product over `S` factors through the conjugate pair we removed.
   have hprodS : ∏ x ∈ S, x.asIdeal
@@ -144,9 +144,9 @@ private theorem exists_transversal_family_of_sdiff_pair (σ : R ≃+* R)
     have hdisj : Disjoint (G'.image (· * p.asIdeal)) (G'.image (· * q.asIdeal)) :=
       disjoint_image_mul_asIdeal hpq (fun A hA hpA =>
         IsDedekindDomain.HeightOneSpectrum.asIdeal_dvd_prod_asIdeal_iff.not.2 hpS'
-          (hprod' A hA ▸ dvd_mul_of_dvd_left hpA (Ideal.map σ A)))
+          (hprod' A hA ▸ dvd_mul_of_dvd_left hpA (Ideal.map (σ : R →+* R) A)))
     exact two_pow_le_card_union_image_mul hdisj hcard' (by omega)
-  · have hmapq : Ideal.map σ q.asIdeal = p.asIdeal := by
+  · have hmapq : Ideal.map (σ : R →+* R) q.asIdeal = p.asIdeal := by
       rw [← IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv σ q]
       exact congr_arg IsDedekindDomain.HeightOneSpectrum.asIdeal hinvol
     exact fun A hA =>
@@ -161,7 +161,7 @@ theorem exists_transversal_family (σ : R ≃+* R) (S : Finset (IsDedekindDomain
         (IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv σ p) = p)
     (hfree : ∀ p ∈ S, IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv σ p ≠ p) :
     ∃ G : Finset (Ideal R), 2 ^ (S.card / 2) ≤ G.card ∧
-      ∀ A ∈ G, A * Ideal.map σ A = ∏ p ∈ S, p.asIdeal := by
+      ∀ A ∈ G, A * Ideal.map (σ : R →+* R) A = ∏ p ∈ S, p.asIdeal := by
   induction S using Finset.strongInduction with
   | _ S ih =>
   rcases S.eq_empty_or_nonempty with rfl | hS
