@@ -37,8 +37,8 @@ example {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] {M : Submonoid R}
     Nonempty (AdicCompletion (Ideal.span {(2 : R)}) R ≃ₐ[R]
       AdicCompletion (Ideal.span {(2 : S)}) S) :=
   ⟨AdicCompletion.equivOfIsLocalization (M := M)
-    (fun _ hm ↦ (Ideal.Quotient.isUnit_mk_iff_forall_notMem (by simpa using h2)).2 fun v hv ↦
-      hM v (hv (Ideal.mem_span_singleton_self 2)) hm)
+    (fun _ hm ↦ (Ideal.Quotient.isUnit_mk_iff_forall_heightOneSpectrum_notMem
+      (by simpa using h2)).2 fun v hv ↦ hM v (hv (Ideal.mem_span_singleton_self 2)) hm)
     (by rw [Ideal.map_span, Set.image_singleton, map_ofNat])⟩
 
 /-- The dyadic completion of `ℤ[1/2]` is the zero ring, not `ℤ[1/2]`: `2` is a unit there. -/
