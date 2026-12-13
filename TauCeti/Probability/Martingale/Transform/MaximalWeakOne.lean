@@ -94,13 +94,17 @@ private theorem stronglyMeasurable_truncation_min {g : ℕ → Ω → E} (hg : S
     (hz : ∀ x, StronglyMeasurable[ℱ 0] fun ω ↦ z ω x)
     (hv : ∀ k < n, ∀ x, StronglyMeasurable[ℱ k] fun ω ↦ v (k + 1) ω x) (j : ℕ) :
     StronglyMeasurable[ℱ j] (truncation z v g (min j n)) := by
-  refine (@StronglyMeasurable.clm_apply_of_forall Ω ℝ E Y (ℱ j) _ _ _ _ _ _
-    ((hg 0).mono (ℱ.mono j.zero_le)) _ fun x ↦ (hz x).mono (ℱ.mono j.zero_le)).add ?_
+  -- Evaluation of an operator field at a vector, both strongly measurable at time `j`.
+  have key {u : Ω → E} {A : Ω → E →L[ℝ] Y} (hu : StronglyMeasurable[ℱ j] u)
+      (hA : ∀ x, StronglyMeasurable[ℱ j] fun ω ↦ A ω x) :
+      StronglyMeasurable[ℱ j] fun ω ↦ A ω (u ω) := by
+    let := ℱ j
+    exact hu.clm_apply_of_forall hA
+  refine (key ((hg 0).mono (ℱ.mono j.zero_le)) fun x ↦ (hz x).mono (ℱ.mono j.zero_le)).add ?_
   refine Finset.stronglyMeasurable_fun_sum _ fun k hk ↦ ?_
   have hk : k < min j n := mem_range.1 hk
   have hkj : k + 1 ≤ j := (lt_min_iff.1 hk).1
-  exact @StronglyMeasurable.clm_apply_of_forall Ω ℝ E Y (ℱ j) _ _ _ _ _ _
-    (((hg (k + 1)).mono (ℱ.mono hkj)).sub ((hg k).mono (ℱ.mono (by omega)))) _
+  exact key (((hg (k + 1)).mono (ℱ.mono hkj)).sub ((hg k).mono (ℱ.mono (by omega))))
     fun x ↦ (hv k (lt_min_iff.1 hk).2 x).mono (ℱ.mono (by omega))
 
 /-- The transform up to time `n` of `g` started at time `j ≤ n` on `A`, that is of
@@ -222,6 +226,7 @@ theorem eLorentzNorm_iSup_transform_le {f : ℕ → Ω → E} (hf : Martingale f
       exact eLorentzNorm_transform_le hg
         (fun x ↦ ((hz x).mono (ℱ.le 0)).aestronglyMeasurable)
         (fun k hk x ↦ ((hv k hk x).mono (ℱ.le k)).aestronglyMeasurable) hvL hq hK
-  simpa using h
+  push_cast at h
+  exact h
 
 end MeasureTheory.Martingale
