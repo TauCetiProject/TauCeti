@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
+import TauCeti.Algebra.Group.Coprime
 import TauCeti.CategoryTheory.Linear.CoprimeKernels
 import TauCeti.CategoryTheory.Preadditive.NSMul
 
@@ -397,16 +398,16 @@ theorem torsionMap_intCast (d n : ℤ) :
 theorem isIso_torsionMap_of_comp_eq_intCast (f : G ⟶ H) (g : H ⟶ G) {d n : ℤ}
     (hfg : f ≫ g = (d : End G).asHom) (hgf : g ≫ f = (d : End H).asHom) (h : IsCoprime d n) :
     IsIso (torsionMap f n) := by
-  obtain ⟨a, b, hab⟩ := h
-  -- Bézout: `d * a ≡ 1` modulo `n`.
-  have hda : d * a = 1 - b * n := by linear_combination hab
-  -- On any `n`-torsion, multiplication by `d` and then by `a` is the identity.
-  have key {X : CommGrp (Over S)} : (𝟙 (torsion X n).X ^ d) ^ a = 𝟙 _ := by
-    rw [← zpow_mul, hda, zpow_sub, zpow_one, zpow_mul, torsion_zpow_eq_one, inv_one,
-      _root_.mul_one]
+  -- A single exponent `a` inverts multiplication by `d` on the `n`-torsion of both `G` and `H`:
+  -- apply the Bézout lemma to the pair of identities in the product of endomorphism groups.
+  obtain ⟨a, ha⟩ := h.exists_zpow_zpow_eq_of_zpow_eq_one
+    (G := ((torsion G n).X ⟶ (torsion G n).X) × ((torsion H n).X ⟶ (torsion H n).X))
+  have key := ha (𝟙 _, 𝟙 _) (Prod.ext (torsion_zpow_eq_one _) (torsion_zpow_eq_one _))
   refine ⟨torsionMap g n ^ a, ?_, ?_⟩
-  · rw [GrpObj.comp_zpow, ← torsionMap_comp, hfg, torsionMap_intCast, key]
-  · rw [GrpObj.zpow_comp, ← torsionMap_comp, hgf, torsionMap_intCast, key]
+  · rw [GrpObj.comp_zpow, ← torsionMap_comp, hfg, torsionMap_intCast]
+    exact congrArg Prod.fst key
+  · rw [GrpObj.zpow_comp, ← torsionMap_comp, hgf, torsionMap_intCast]
+    exact congrArg Prod.snd key
 
 variable (G)
 
