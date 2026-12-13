@@ -299,13 +299,8 @@ theorem affine_of_hhlBeta_eq_zero (hcons : IsConsistentFlux F f) {I J : Set ℝ}
   have hdf : ∀ u ∈ J, HasDerivAt f _ u := fun u hu ↦ hcons.hasDerivAt (hF u hu)
   rcases (interior J).eq_empty_or_nonempty with hK | ⟨u₁, hu₁⟩
   · -- An interval with empty interior has at most one point.
-    have hsub : J.Subsingleton := fun a ha b hb ↦ by
-      by_contra hab
-      rcases lt_or_gt_of_ne hab with h | h
-      · exact (eq_empty_iff_forall_notMem.1 hK) ((a + b) / 2) (interior_mono
-          (hJ.ordConnected.out ha hb) (by rw [interior_Icc]; constructor <;> linarith))
-      · exact (eq_empty_iff_forall_notMem.1 hK) ((a + b) / 2) (interior_mono
-          (hJ.ordConnected.out hb ha) (by rw [interior_Icc]; constructor <;> linarith))
+    have hsub : J.Subsingleton :=
+      Set.not_nontrivial_iff.1 fun h ↦ (hJ.nontrivial_iff_nonempty_interior.1 h).ne_empty hK
     rcases J.eq_empty_or_nonempty with rfl | ⟨u₀, hu₀⟩
     · exact ⟨0, 0, fun u hu ↦ hu.elim⟩
     · exact ⟨0, f u₀, fun u hu ↦ by simp [hsub hu hu₀]⟩
