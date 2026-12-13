@@ -75,8 +75,9 @@ Mathlib's `PrimeSpectrum.preimageOrderIsoFiber` identifies that fibre with `Spec
   Noetherian local ring, preserves the Krull dimension.
 * `TauCeti.ringKrullDim_quotient_map_maximalIdeal_quotient`: dividing the base by an ideal `J`
   with `R ⧸ J` local does not change the closed fibre.
-* `TauCeti.ringKrullDim_eq_quotient_add_of_hasGoingDown`: a local homomorphism satisfying going
-  down with Noetherian target preserves the drop in Krull dimension modulo an ideal.
+* `TauCeti.ringKrullDim_eq_ringKrullDim_quotient_map_add_of_hasGoingDown`: a local homomorphism
+  satisfying going down with Noetherian target preserves the drop in Krull dimension modulo
+  an ideal.
 
 ## References
 
@@ -434,9 +435,10 @@ theorem ringKrullDim_quotient_map_maximalIdeal_quotient [IsLocalRing R] (J : Ide
 open _root_.IsLocalRing in
 /-- A local homomorphism satisfying going down with Noetherian target preserves the drop in
 Krull dimension modulo an ideal. If `dim R = dim (R ⧸ K) + d`, then `dim S = dim (S ⧸ K S) + d`. -/
-theorem ringKrullDim_eq_quotient_add_of_hasGoingDown [IsLocalRing R] [IsLocalRing S]
-    [IsNoetherianRing S] [IsLocalHom (algebraMap R S)] [Algebra.HasGoingDown R S] {K : Ideal R}
-    {d : WithBot ℕ∞} (hdim : ringKrullDim R = ringKrullDim (R ⧸ K) + d) :
+theorem ringKrullDim_eq_ringKrullDim_quotient_map_add_of_hasGoingDown
+    [IsLocalRing R] [IsLocalRing S] [IsNoetherianRing S] [IsLocalHom (algebraMap R S)]
+    [Algebra.HasGoingDown R S] {K : Ideal R} {d : WithBot ℕ∞}
+    (hdim : ringKrullDim R = ringKrullDim (R ⧸ K) + d) :
     ringKrullDim S = ringKrullDim (S ⧸ K.map (algebraMap R S)) + d := by
   have hK : K ≠ ⊤ := by
     rintro rfl

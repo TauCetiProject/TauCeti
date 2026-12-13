@@ -457,7 +457,7 @@ theorem IsTransverse.comap_of_smooth {C : Y.SNCData} (hC : C.IsTransverse) (f : 
   let := (f.stalkMap x).hom.toAlgebra
   have := f.isLocalHom_stalkMap_toAlgebra x
   have : Module.Flat (Y.presheaf.stalk (f x)) (X.presheaf.stalk x) := Flat.stalkMap f x
-  have hX := TauCeti.ringKrullDim_eq_quotient_add_of_hasGoingDown
+  have hX := TauCeti.ringKrullDim_eq_ringKrullDim_quotient_map_add_of_hasGoingDown
     (S := X.presheaf.stalk x) (hC.ringKrullDim_stalk ⟨j, hj⟩ hfxI)
   rw [RingHom.algebraMap_toAlgebra, ← IdealSheafData.stalkIdeal_comap] at hX
   rw [hX, ringKrullDim_eq_of_ringEquiv ((I.comap f).stalkQuotientStalkIdealEquiv y)]
