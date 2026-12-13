@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.Geometry.Manifold.RegularValue
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import TauCeti.Geometry.Lie.Exponential.Matrix.SpecialUnitary
 import TauCeti.Geometry.Manifold.Algebra.CommutatorProduct
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Instances.Unitary.Special.TangentSpace
