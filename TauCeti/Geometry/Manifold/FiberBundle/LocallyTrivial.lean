@@ -141,7 +141,7 @@ theorem euclideanChartedSpaceOfExistsTrivialization_chartAt (z : Z) :
   -- Up to the base point `proj z` of the chart of `B`, which is the base coordinate of `z` in its
   -- own chart, both sides are the composite chart of `ChartedSpace.comp`.
   rw [← chartedSpaceOfExistsTrivialization_chartAt_self_fst h z,
-    ← OpenPartialHomeomorph.prodEuclidean.eq_1, ← prodEuclideanChartedSpace_chartAt]
+    ← OpenPartialHomeomorph.prodEuclidean_eq_trans, ← prodEuclideanChartedSpace_chartAt]
   exact chartAt_comp _ (B × F) z
 
 end Euclidean

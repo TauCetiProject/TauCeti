@@ -52,7 +52,7 @@ variable {𝕜 : Type*} [RCLike 𝕜] {n m : ℕ} {M N : Type*} [TopologicalSpac
 /-- The **product chart** of charts `e` of `M` and `e'` of `N`: the chart `(x, y) ↦ Φ (e x, e' y)`
 of `M × N` on `𝕜ⁿ⁺ᵐ`, for the identification `Φ = EuclideanSpace.finAddEquivProd.symm` of
 `𝕜ⁿ × 𝕜ᵐ` with `𝕜ⁿ⁺ᵐ`. -/
-@[expose] noncomputable def prodEuclidean (e : OpenPartialHomeomorph M (EuclideanSpace 𝕜 (Fin n)))
+noncomputable def prodEuclidean (e : OpenPartialHomeomorph M (EuclideanSpace 𝕜 (Fin n)))
     (e' : OpenPartialHomeomorph N (EuclideanSpace 𝕜 (Fin m))) :
     OpenPartialHomeomorph (M × N) (EuclideanSpace 𝕜 (Fin (n + m))) :=
   (e.prod e').trans
@@ -60,6 +60,14 @@ of `M × N` on `𝕜ⁿ⁺ᵐ`, for the identification `Φ = EuclideanSpace.finA
 
 variable (e : OpenPartialHomeomorph M (EuclideanSpace 𝕜 (Fin n)))
   (e' : OpenPartialHomeomorph N (EuclideanSpace 𝕜 (Fin m)))
+
+/-- The product chart `e.prodEuclidean e'` is the product chart `e.prod e'` followed by
+`EuclideanSpace.finAddEquivProd.symm`. -/
+theorem prodEuclidean_eq_trans :
+    e.prodEuclidean e' =
+      (e.prod e').trans
+        (EuclideanSpace.finAddEquivProd (𝕜 := 𝕜)).symm.toHomeomorph.toOpenPartialHomeomorph :=
+  (rfl)
 
 @[simp, mfld_simps]
 theorem prodEuclidean_apply (p : M × N) :

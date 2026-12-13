@@ -35,6 +35,6 @@ theorem torusChartedSpace_chartAt (x : Circle × Circle) :
     @chartAt _ _ _ _ torusChartedSpace x =
       ((chartAt (EuclideanSpace ℝ (Fin 1)) x.1).prod (chartAt (EuclideanSpace ℝ (Fin 1)) x.2)).trans
         EuclideanSpace.finAddEquivProd.symm.toHomeomorph.toOpenPartialHomeomorph :=
-  prodEuclideanChartedSpace_chartAt x
+  (prodEuclideanChartedSpace_chartAt x).trans (OpenPartialHomeomorph.prodEuclidean_eq_trans _ _)
 
 end TauCeti
