@@ -61,7 +61,9 @@ open CategoryTheory CategoryTheory.Limits
 
 universe uk uA
 
-variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
+section Indecomposable
+
+variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
   {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜]
 
 /-- **The graded projective `A f` of an idempotent primitive in the degree-zero part is
@@ -92,10 +94,9 @@ theorem indecomposable_gradedIdempotentProjective {f : 𝒜 0} (hf : IsPrimitive
   have hfg : f * g = g := by
     rw [← coe_spanSingletonGenerator (f : A), ← hmul, hg]
   have hgg : g * g = g := by
-    have := congrArg (fun ψ => (ψ.hom.hom (spanSingletonGenerator (f : A)) : A)) hφ
-    simp only [ObjectProperty.FullSubcategory.comp_hom, GradedModuleCat.hom_comp, hmul,
-      coe_spanSingletonGenerator, hfg] at this
-    rwa [LinearMap.comp_apply, hmul, hg] at this
+    have := congrArg Subtype.val
+      (LinearMap.congr_fun (isIdempotentElem_hom_hom hφ).eq (spanSingletonGenerator (f : A)))
+    rwa [mul_apply_eq_comp, hmul, hg] at this
   -- Primitivity in `A₀` makes `g` equal to `0` or `f`, and `φ` is right multiplication by `g`.
   rcases hf.eq_zero_or_eq (f := (⟨g, hg₀⟩ : 𝒜 0)) (SetLike.GradeZero.isIdempotentElem_coe.1 hgg)
     (Subtype.ext hfg) (Subtype.ext hgf) with h | h
@@ -107,7 +108,10 @@ theorem indecomposable_gradedIdempotentProjective {f : 𝒜 0} (hf : IsPrimitive
         (mem_span_singleton_iff_mul_eq_self hfi).1 x.property]
     exact .inr (ObjectProperty.hom_ext _ (GradedModuleCat.hom_ext h1))
 
-variable [Module.Finite k A]
+end Indecomposable
+
+variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
+  {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜] [Module.Finite k A]
 
 /-- **Every finite graded indecomposable projective is a shift of `A f`** for an idempotent `f`
 of degree zero that is primitive in the degree-zero part `A₀`, over a finite-dimensional
