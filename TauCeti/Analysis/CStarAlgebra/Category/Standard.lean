@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Category.Basic
 public import TauCeti.CategoryTheory.Dagger.Standard
+import TauCeti.Analysis.CStarAlgebra.Category.Order
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 import TauCeti.CategoryTheory.Monoidal.Rigid.Simple
@@ -135,13 +136,9 @@ two exact pairings of `X` satisfies `T ≫ dagger T = ‖T‖ ^ 2 • 𝟙 Y`. -
 theorem rightDualIso_hom_comp_dagger (P : ExactPairing X Y) (Q : ExactPairing X Y')
     (hX : Function.Surjective (algebraMap ℂ (End X))) :
     (rightDualIso P Q).hom ≫ dagger (rightDualIso P Q).hom =
-      (‖(rightDualIso P Q).hom‖ : ℂ) ^ 2 • 𝟙 Y := by
-  have hY : Function.Surjective (algebraMap ℂ (End Y)) :=
-    TauCeti.surjective_algebraMap_end_left_iff_right.1 hX
-  have h := congrArg End.asHom
-    (eq_algebraMap_norm_of_nonneg (End.self_comp_dagger_nonneg (rightDualIso P Q).hom) (hY _))
-  simpa only [End.algebraMap_asHom, End.norm_of, CStarCategory.norm_self_comp_dagger,
-    Complex.ofReal_pow] using h
+      (‖(rightDualIso P Q).hom‖ : ℂ) ^ 2 • 𝟙 Y :=
+  CStarCategory.self_comp_dagger_eq_norm_sq_smul_id _
+    (TauCeti.surjective_algebraMap_end_left_iff_right.1 hX)
 
 omit [DaggerMonoidalCategory C] in
 /-- For an object `X` with scalar endomorphisms, the comparison `T` between the right duals of
@@ -149,13 +146,9 @@ two exact pairings of `X` satisfies `dagger T ≫ T = ‖T‖ ^ 2 • 𝟙 Y'`. 
 theorem dagger_comp_rightDualIso_hom (P : ExactPairing X Y) (Q : ExactPairing X Y')
     (hX : Function.Surjective (algebraMap ℂ (End X))) :
     dagger (rightDualIso P Q).hom ≫ (rightDualIso P Q).hom =
-      (‖(rightDualIso P Q).hom‖ : ℂ) ^ 2 • 𝟙 Y' := by
-  have hY' : Function.Surjective (algebraMap ℂ (End Y')) :=
-    TauCeti.surjective_algebraMap_end_left_iff_right.1 hX
-  have h := congrArg End.asHom
-    (eq_algebraMap_norm_of_nonneg (End.dagger_comp_self_nonneg (rightDualIso P Q).hom) (hY' _))
-  simpa only [End.algebraMap_asHom, End.norm_of, CStarCategory.norm_dagger_comp_self,
-    Complex.ofReal_pow] using h
+      (‖(rightDualIso P Q).hom‖ : ℂ) ^ 2 • 𝟙 Y' :=
+  CStarCategory.dagger_comp_self_eq_norm_sq_smul_id _
+    (TauCeti.surjective_algebraMap_end_left_iff_right.1 hX)
 
 /-- For an object `X` with scalar endomorphisms, transporting the coevaluation of `P` along the
 comparison `T = rightDualIso P Q` to that of `Q` multiplies its squared norm by `‖T‖ ^ 2`. -/
