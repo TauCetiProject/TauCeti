@@ -92,10 +92,7 @@ theorem dataWeilRep_projOn {S : Set (HeightOneSpectrum (𝓞 E))} {g : adelicUni
     (f : W.spaceOfData s) :
     W.dataWeilRep s h₄ h₇ g (W.projOn s S f) = W.projOn s S (W.dataWeilRep s h₄ h₇ g f) := by
   set T := S ∪ conjPlace ⁻¹' S with hTdef
-  have hT : conjPlace ⁻¹' T = T := by
-    ext w
-    simp only [T, Set.preimage_union, Set.mem_union, Set.mem_preimage, conjPlace_conjPlace]
-    tauto
+  have hT : conjPlace ⁻¹' T = T := Function.Involutive.preimage_union_preimage conjPlace_conjPlace S
   -- on the vectors above `T`, `g_f` acts as its cut `k` along `T`, which lies in `K₀`
   set k := finiteAdelicUnitaryGroup.cut E n T hT (adelicUnitaryGroup.finitePart E s g)
   have hk : k ∈ integralAdelicUnitaryGroup E n :=
@@ -107,19 +104,20 @@ theorem dataWeilRep_projOn {S : Set (HeightOneSpectrum (𝓞 E))} {g : adelicUni
     simp only [projectPlaces_eq_smul, Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec, k,
       finiteAdelicUnitaryGroup.coe_cut, ← mulVec_smul, he.val_cutGL_mulVec_smul]
   -- `k` preserves `Ôⁿ` and the measure
-  have hpre : (k • · : (n → 𝔸ᶠ[E]) → n → 𝔸ᶠ[E]) ⁻¹' (Ôⁿ : Set (n → 𝔸ᶠ[E])) = Ôⁿ :=
-    Set.ext fun y ↦ SetLike.ext_iff.1 (comap_piIntegralAdeles_eq_of_mem_range_integralGL
-      (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hk)) y
+  have hpre : (k • · : (n → 𝔸ᶠ[E]) → n → 𝔸ᶠ[E]) ⁻¹' (Ôⁿ : Set (n → 𝔸ᶠ[E])) = Ôⁿ := by
+    ext y
+    rw [Set.mem_preimage, SetLike.mem_coe, SetLike.mem_coe, Subgroup.smul_def, Units.smul_def,
+      Matrix.smul_eq_mulVec, ← Matrix.mulVecLin_apply, ← LinearMap.toAddMonoidHom_coe,
+      ← AddSubgroup.mem_comap, comap_piIntegralAdeles_eq_of_mem_range_integralGL
+        (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hk)]
   have hmp := finiteAdelicUnitaryGroup.measurePreserving_smul k (finiteVectorMeasure (𝓞 E) E n)
   rw [W.map_projOn (W.dataWeilRep s h₄ h₇ g), projOn_apply, ← hTdef]
   simp_rw [dataWeilRep_finHeisenbergOp, hmove]
   -- `y ↦ k y` is a homeomorphism, with inverse `y ↦ k⁻¹ y`
-  let e : (n → 𝔸ᶠ[E]) ≃ₜ (n → 𝔸ᶠ[E]) :=
-    { toEquiv := MulAction.toPerm k
-      continuous_toFun := finiteAdelicUnitaryGroup.continuous_const_smul k
-      continuous_invFun := finiteAdelicUnitaryGroup.continuous_const_smul k⁻¹ }
+  let : ContinuousConstSMul (finiteAdelicUnitaryGroup E n) (n → 𝔸ᶠ[E]) :=
+    ⟨finiteAdelicUnitaryGroup.continuous_const_smul⟩
   conv_lhs => rw [← hpre]
-  exact hmp.setIntegral_preimage_emb e.measurableEmbedding
+  exact hmp.setIntegral_preimage_emb (Homeomorph.smul (α := n → 𝔸ᶠ[E]) k).measurableEmbedding
     (fun y ↦ W.finHeisenbergOp s (projectPlaces T y) (W.dataWeilRep s h₄ h₇ g f)) _
 
 /-- If `g ∈ G_f` is `1` outside `S ∪ conj S`, then `P^S ω_V(g) vac = (conj Δ_f(g))⁻¹ · vac`. -/
