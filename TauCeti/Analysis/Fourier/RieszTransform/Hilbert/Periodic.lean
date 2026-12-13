@@ -34,7 +34,7 @@ open MeasureTheory
 open AddCircle (haarAddCircle)
 open scoped ENNReal NNReal
 
-namespace TauCeti
+namespace Int
 
 /-- The symbol of the periodic Hilbert transform, with zero constant mode. -/
 def periodicHilbertSymbol (n : ℤ) : ℂ :=
@@ -57,7 +57,16 @@ theorem periodicHilbertSymbol_of_neg {n : ℤ} (hn : n < 0) :
     periodicHilbertSymbol n = Complex.I := by
   simp [periodicHilbertSymbol, hn]
 
-variable {T : ℝ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+end Int
+
+open Int (periodicHilbertSymbol periodicHilbertSymbol_zero periodicHilbertSymbol_of_pos
+  periodicHilbertSymbol_of_neg)
+
+namespace Finset
+
+section
+
+variable {T : ℝ} {E : Type*} [AddCommMonoid E] [SMul ℂ E]
 
 /-- The periodic Hilbert transform of the polynomial with coefficients `c` on `s`. -/
 def periodicHilbertSum (s : Finset ℤ) (c : ℤ → E) (x : AddCircle T) : E :=
@@ -70,9 +79,10 @@ theorem periodicHilbertSum_def (s : Finset ℤ) (c : ℤ → E) :
 
 /-- The periodic Hilbert transform of a polynomial is continuous. -/
 @[fun_prop]
-theorem continuous_periodicHilbertSum (s : Finset ℤ) (c : ℤ → E) :
+theorem continuous_periodicHilbertSum [TopologicalSpace E] [ContinuousAdd E]
+    [ContinuousSMul ℂ E] (s : Finset ℤ) (c : ℤ → E) :
     Continuous (periodicHilbertSum (T := T) s c) :=
-  continuous_sum_fourier_smul s _
+  TauCeti.continuous_sum_fourier_smul s _
 
 /-- The Hilbert transform of the empty polynomial vanishes. -/
 @[simp]
@@ -80,22 +90,31 @@ theorem periodicHilbertSum_empty (c : ℤ → E) : periodicHilbertSum (T := T) �
   ext x
   simp [periodicHilbertSum_def]
 
-/-- The Hilbert transform multiplies a single Fourier mode by its symbol. In particular,
-its constant mode vanishes. -/
+/-- The Hilbert transform multiplies a single Fourier mode by its symbol. -/
 @[simp]
-theorem periodicHilbertSum_singleton (n : ℤ) (c : ℤ → E) :
+theorem _root_.Int.periodicHilbertSum_singleton (n : ℤ) (c : ℤ → E) :
     periodicHilbertSum (T := T) {n} c =
       fun x ↦ AddCircle.fourier n x • periodicHilbertSymbol n • c n := by
   simp [periodicHilbertSum_def]
 
-variable [Fact (0 < T)]
+end
+
+variable {T : ℝ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [Fact (0 < T)]
 
 /-- The Fourier coefficients of the periodic Hilbert sum are the original coefficients
 multiplied by the Hilbert symbol. -/
 theorem fourierCoeff_periodicHilbertSum [CompleteSpace E] (s : Finset ℤ) (c : ℤ → E) :
     AddCircle.fourierCoeff (periodicHilbertSum (T := T) s c) =
       (s : Set ℤ).indicator (fun n ↦ periodicHilbertSymbol n • c n) :=
-  fourierCoeff_sum_fourier_smul s _
+  TauCeti.fourierCoeff_sum_fourier_smul s _
+
+end Finset
+
+open Finset (periodicHilbertSum periodicHilbertSum_def)
+
+namespace TauCeti
+
+variable {T : ℝ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [Fact (0 < T)]
 
 private theorem shifted_hilbert_bound {p : ℝ≥0∞} {C : ℝ≥0}
     (h : ∀ (s : Finset ℤ) (c : ℤ → E),
@@ -110,7 +129,7 @@ private theorem shifted_hilbert_bound {p : ℝ≥0∞} {C : ℝ≥0}
   have hb := h (s.image (fun n ↦ n + k)) (fun n ↦ c (n - k))
   simp only [periodicHilbertSum_def, Finset.sum_image
     (fun _ _ _ _ hab ↦ add_right_cancel hab), add_sub_cancel_right] at hb
-  rwa [eLpNorm_sum_fourier_add_smul, eLpNorm_sum_fourier_add_smul] at hb
+  rwa [Finset.eLpNorm_sum_fourier_add_smul, Finset.eLpNorm_sum_fourier_add_smul] at hb
 
 private theorem symmetric_interval_symbol (N : ℕ) (n : ℤ) :
     (if -(N : ℤ) ≤ n ∧ n ≤ N then (1 : ℂ) else 0) =
