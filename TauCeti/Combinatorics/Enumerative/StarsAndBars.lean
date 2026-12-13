@@ -27,32 +27,28 @@ namespace List
 /-- The natural equivalence between natural-number words of length `n` and sum `m` and functions
 on `Fin n` with the same sum. The forward map is indexed lookup; the inverse is `List.ofFn`. -/
 noncomputable def lengthSumEquivFinSum (n m : ℕ) :
-    {w : List ℕ // w.length = n ∧ w.sum = m} ≃ {P : Fin n → ℕ // ∑ i, P i = m} where
-  toFun w :=
-    ⟨fun i : Fin n => w.val[i.val]'(w.property.1.symm ▸ i.isLt), by
-      calc
-        ∑ i : Fin n, w.val[i.val]'(w.property.1.symm ▸ i.isLt) =
-            (List.ofFn fun i : Fin n => w.val[i.val]'(w.property.1.symm ▸ i.isLt)).sum :=
-          List.sum_ofFn.symm
-        _ = w.val.sum := by
-          congr 1
-          change (List.ofFn fun i : Fin n =>
-            (fun j : Fin w.val.length => w.val[j.val]) (Fin.cast w.property.1.symm i)) = w.val
-          exact (List.ofFn_congr w.property.1
-            (fun j : Fin w.val.length => w.val[j.val])).symm.trans List.ofFn_getElem
-        _ = m := w.property.2⟩
-  invFun f :=
-    ⟨List.ofFn f.val, List.length_ofFn, by simpa only [List.sum_ofFn] using f.property⟩
-  left_inv w := by
-    apply Subtype.ext
-    change (List.ofFn fun i : Fin n =>
-      (fun j : Fin w.val.length => w.val[j.val]) (Fin.cast w.property.1.symm i)) = w.val
-    exact (List.ofFn_congr w.property.1
-      (fun j : Fin w.val.length => w.val[j.val])).symm.trans List.ofFn_getElem
-  right_inv f := by
-    apply Subtype.ext
-    funext i
-    simp only [List.getElem_ofFn]
+    {w : List ℕ // w.length = n ∧ w.sum = m} ≃ {P : Fin n → ℕ // ∑ i, P i = m} :=
+  have ofFn_transport (w : List ℕ) {n : ℕ} (h : w.length = n) :
+      (List.ofFn fun i : Fin n => w[i.val]'(h.symm ▸ i.isLt)) = w := by
+    subst n
+    exact List.ofFn_getElem
+  { toFun w :=
+      ⟨fun i : Fin n => w.val[i.val]'(w.property.1.symm ▸ i.isLt), by
+        calc
+          ∑ i : Fin n, w.val[i.val]'(w.property.1.symm ▸ i.isLt) =
+              (List.ofFn fun i : Fin n => w.val[i.val]'(w.property.1.symm ▸ i.isLt)).sum :=
+            List.sum_ofFn.symm
+          _ = w.val.sum := by rw [ofFn_transport w.val w.property.1]
+          _ = m := w.property.2⟩
+    invFun f :=
+      ⟨List.ofFn f.val, List.length_ofFn, by simpa only [List.sum_ofFn] using f.property⟩
+    left_inv w := by
+      apply Subtype.ext
+      exact ofFn_transport w.val w.property.1
+    right_inv f := by
+      apply Subtype.ext
+      funext i
+      simp only [List.getElem_ofFn] }
 
 /-- The forward projection is indexed lookup, by definition. -/
 @[simp]
