@@ -111,9 +111,7 @@ theorem exists_dist_le_and_le_add_mul_dist {φ : X → EReal} (hφ : LowerSemico
   · exact ⟨x₀, hx₀r, le_rfl, fun w ↦ by simp [hx₀bot]⟩
   rcases eq_or_ne (φ x₀) ⊤ with hx₀ | hx₀
   · refine ⟨x₀, hx₀r, le_rfl, fun w ↦ ?_⟩
-    have hw : φ w = ⊤ := by
-      by_contra hw
-      exact (EReal.add_lt_top hw (EReal.coe_ne_top ε)).ne (top_le_iff.1 (hx₀ ▸ hmin w))
+    have hw : φ w = ⊤ := EReal.add_coe_eq_top_iff.mp (top_le_iff.mp (hx₀ ▸ hmin w))
     exact le_top.trans_eq (by rw [hw, EReal.top_add_coe])
   rcases le_or_gt ε 0 with hε | hε
   · obtain rfl : ε = 0 := by
