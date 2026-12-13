@@ -53,7 +53,7 @@ variable [NormedField 𝕜] [NormedSpace 𝕜 E]
 /-- A deterministic cube bound controls every predictable unimodular transform on the cube,
 with no change in constant. Only coefficients before the terminal depth are constrained.
 The exponent is finite, including zero, and the fibre need not be complete. -/
-theorem CubeBound.eLpNorm_cube_predictable_phase_le (hC : CubeBound 𝕜 E p C)
+theorem CubeBound.eLpNorm_paleyWalshCube_predictable_phase_le (hC : CubeBound 𝕜 E p C)
     (hptop : p ≠ ∞) (n : ℕ)
     (v : (k : ℕ) → (Fin k → Bool) → E)
     (c : (k : ℕ) → (Fin k → Bool) → 𝕜)
@@ -81,7 +81,7 @@ variable [RCLike 𝕜] [NormedSpace 𝕜 E]
 /-- Predictable coefficients in the closed scalar unit disk have the deterministic cube
 bound, over either real or complex scalars. The constant is unchanged and arbitrary nodes
 may be suppressed. Only coefficients before the terminal depth are constrained. -/
-theorem CubeBound.eLpNorm_cube_predictable_le (hC : CubeBound 𝕜 E p C)
+theorem CubeBound.eLpNorm_paleyWalshCube_predictable_le (hC : CubeBound 𝕜 E p C)
     (hp : 1 ≤ p) (hptop : p ≠ ∞) (n : ℕ)
     (v : (k : ℕ) → (Fin k → Bool) → E)
     (a : (k : ℕ) → (Fin k → Bool) → 𝕜)
@@ -93,7 +93,7 @@ theorem CubeBound.eLpNorm_cube_predictable_le (hC : CubeBound 𝕜 E p C)
     (fun _ _ ↦ .of_discrete)
     (fun c hc ↦ by
       simpa only [paleyWalshProcess_finiteWordBits, id_eq] using
-        hC.eLpNorm_cube_predictable_phase_le hptop n v c (fun k _ e ↦ hc k e)) ha
+        hC.eLpNorm_paleyWalshCube_predictable_phase_le hptop n v c (fun k _ e ↦ hc k e)) ha
 
 /-- Predictable contractive cube tests characterize the same admissible constants as
 deterministic phase tests, for every finite exponent at least one. -/
@@ -104,7 +104,7 @@ theorem cubeBound_iff_predictable (hp : 1 ≤ p) (hptop : p ≠ ∞) :
         (∀ k < n, ∀ e, ‖a k e‖ ≤ 1) →
         eLpNorm (paleyWalshCube 0 (fun k e ↦ a k e • v k e) n) p (uniformOn Set.univ) ≤
           C * eLpNorm (paleyWalshCube 0 v n) p (uniformOn Set.univ) :=
-  ⟨fun h ↦ h.eLpNorm_cube_predictable_le hp hptop, fun h ↦
+  ⟨fun h ↦ h.eLpNorm_paleyWalshCube_predictable_le hp hptop, fun h ↦
     cubeBound_iff.mpr fun n v c hc ↦ h n v (fun k _ ↦ c k) (fun k _ _ ↦ (hc k).le)⟩
 
 /-- A uniform finite prefix law transports the predictable contraction estimate from the
@@ -120,12 +120,12 @@ theorem CubeBound.eLpNorm_paleyWalshProcess_predictable_le
       C * eLpNorm (paleyWalshProcess r 0 v n) p μ := by
   rw [eLpNorm_paleyWalshProcess_eq_cube _ _ _ _ hr hlaw,
     eLpNorm_paleyWalshProcess_eq_cube _ _ _ _ hr hlaw]
-  exact hC.eLpNorm_cube_predictable_le hp hptop n v a ha
+  exact hC.eLpNorm_paleyWalshCube_predictable_le hp hptop n v a ha
 
 /-- Predictable contractions also transform the initial value with the same cube bound.
 The initial multiplier is constant and each later multiplier sees only preceding bits.
 The fibre need not be complete, and every finite exponent at least one is allowed. -/
-theorem CubeBound.eLpNorm_cube_predictable_with_initial_le (hC : CubeBound 𝕜 E p C)
+theorem CubeBound.eLpNorm_paleyWalshCube_predictable_with_initial_value_le (hC : CubeBound 𝕜 E p C)
     (hp : 1 ≤ p) (hptop : p ≠ ∞) (n : ℕ) (x : E)
     (v : (k : ℕ) → (Fin k → Bool) → E) {a₀ : 𝕜} (ha₀ : ‖a₀‖ ≤ 1)
     (a : (k : ℕ) → (Fin k → Bool) → 𝕜) (ha : ∀ k < n, ∀ e, ‖a k e‖ ≤ 1) :
@@ -133,16 +133,9 @@ theorem CubeBound.eLpNorm_cube_predictable_with_initial_le (hC : CubeBound 𝕜 
         p (uniformOn Set.univ) ≤
       C * eLpNorm (paleyWalshCube x v n) p (uniformOn Set.univ) := by
   obtain ⟨Ω, m, μ, r, hr, hind, hfair, _⟩ := exists_independent_fair_bits ℕ
-  let b : (k : ℕ) → (Fin k → Bool) → 𝕜
-    | 0, _ => a₀
-    | k + 1, e => a k (Fin.tail e)
-  have hb : ∀ k < n + 1, ∀ e, ‖b k e‖ ≤ 1 := by
-    intro k hk e
-    cases k with
-    | zero => exact ha₀
-    | succ k => exact ha k (by omega) _
   have htest := hC.eLpNorm_paleyWalshProcess_predictable_le hp hptop (n + 1)
-    (paleyWalshSymmetrizedAmplitudes x v) b hb
+    (paleyWalshSymmetrizedAmplitudes x v) (paleyWalshPrependCoeff a₀ a)
+    (norm_paleyWalshPrependCoeff_le ha₀ ha)
     (measurable_bitPrefix (fun i ↦ hr i)).aemeasurable
     (map_bitPrefix_eq_uniformOn hr hind hfair (n + 1))
   have h := (paleyWalshProcess_transform_bound_symmetrized_iff x v n p C a₀ a
@@ -153,7 +146,7 @@ theorem CubeBound.eLpNorm_cube_predictable_with_initial_le (hC : CubeBound 𝕜 
 
 /-- Including the initial value and allowing predictable contractions leaves the admissible
 cube constants unchanged. -/
-theorem cubeBound_iff_predictable_with_initial (hp : 1 ≤ p) (hptop : p ≠ ∞) :
+theorem cubeBound_iff_predictable_with_initial_value (hp : 1 ≤ p) (hptop : p ≠ ∞) :
     CubeBound 𝕜 E p C ↔
       ∀ (n : ℕ) (x : E) (v : (k : ℕ) → (Fin k → Bool) → E)
         (a₀ : 𝕜), ‖a₀‖ ≤ 1 →
@@ -163,7 +156,7 @@ theorem cubeBound_iff_predictable_with_initial (hp : 1 ≤ p) (hptop : p ≠ ∞
             p (uniformOn Set.univ) ≤
           C * eLpNorm (paleyWalshCube x v n) p (uniformOn Set.univ) := by
   refine ⟨fun h n x v _ ha₀ a ha ↦
-    h.eLpNorm_cube_predictable_with_initial_le hp hptop n x v ha₀ a ha, ?_⟩
+    h.eLpNorm_paleyWalshCube_predictable_with_initial_value_le hp hptop n x v ha₀ a ha, ?_⟩
   intro h
   refine cubeBound_iff.mpr fun n v c hc ↦ ?_
   simpa only [smul_zero] using
@@ -171,7 +164,7 @@ theorem cubeBound_iff_predictable_with_initial (hp : 1 ≤ p) (hptop : p ≠ ∞
 
 /-- The initial-value predictable contraction estimate holds on every realization of a
 uniform finite sign cube. The bits outside that prefix need satisfy no law. -/
-theorem CubeBound.eLpNorm_paleyWalshProcess_predictable_with_initial_le
+theorem CubeBound.eLpNorm_paleyWalshProcess_predictable_with_initial_value_le
     {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {r : ℕ → Ω → Bool}
     (hC : CubeBound 𝕜 E p C) (hp : 1 ≤ p) (hptop : p ≠ ∞) (n : ℕ) (x : E)
     (v : (k : ℕ) → (Fin k → Bool) → E) {a₀ : 𝕜} (ha₀ : ‖a₀‖ ≤ 1)
@@ -182,7 +175,7 @@ theorem CubeBound.eLpNorm_paleyWalshProcess_predictable_with_initial_le
       C * eLpNorm (paleyWalshProcess r x v n) p μ := by
   rw [eLpNorm_paleyWalshProcess_eq_cube _ _ _ _ hr hlaw,
     eLpNorm_paleyWalshProcess_eq_cube _ _ _ _ hr hlaw]
-  exact hC.eLpNorm_cube_predictable_with_initial_le hp hptop n x v ha₀ a ha
+  exact hC.eLpNorm_paleyWalshCube_predictable_with_initial_value_le hp hptop n x v ha₀ a ha
 
 end Contractions
 
