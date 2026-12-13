@@ -97,13 +97,13 @@ noncomputable def verschiebung :
     (E.isogenyOfDegree_relativeFrobenius p hS)
 
 /-- Frobenius followed by Verschiebung is multiplication by `p` on the original curve. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem relativeFrobenius_verschiebung :
     E.relativeFrobenius p hS ≫ E.verschiebung p hS = (p : End E.toCommGrp).asHom :=
   GroupScheme.comp_factorisationDual _ _
 
 /-- Verschiebung followed by Frobenius is multiplication by `p` on the twisted curve. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem verschiebung_relativeFrobenius :
     E.verschiebung p hS ≫ E.relativeFrobenius p hS =
       (p : End (E.baseChange (S.frobenius p hS)).toCommGrp).asHom :=
