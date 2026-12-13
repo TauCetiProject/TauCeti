@@ -180,18 +180,15 @@ theorem sum_monoidHom_pow_eq_zero {R : Type*} [CommRing R] [IsDomain R] [Fintype
     simpa using DFunLike.congr_fun h1 a
   simpa using sum_hom_units_eq_zero _ hne
 
-open scoped Classical in
 /-- **Orthogonality for a linear character of a finite cyclic group taking a primitive root.** If
 a linear character `ω` of `A` takes a primitive `|A|`-th root of unity at a generator `a`, then
 `∑_{i < |A|} ω(x)^i` is `|A|` at `x = 1` and zero elsewhere. -/
 theorem sum_range_monoidHom_pow_eq_ite {R : Type*} [CommSemiring R] [IsCancelMulZero R]
-    [Finite A] {a : A} {ω : A →* Rˣ} (hω : IsPrimitiveRoot (ω a : R) (Nat.card A))
+    [Finite A] [DecidableEq A] {a : A} {ω : A →* Rˣ} (hω : IsPrimitiveRoot (ω a : R) (Nat.card A))
     (ha : ∀ x, x ∈ Subgroup.zpowers a) (x : A) :
     ∑ i ∈ Finset.range (Nat.card A), (ω x : R) ^ i = if x = 1 then (Nat.card A : R) else 0 := by
   obtain ⟨j, rfl⟩ : ∃ j : ℕ, a ^ j = x := mem_powers_iff_mem_zpowers.2 (ha x)
-  rw [map_pow, Units.val_pow_eq_pow_val, hω.sum_range_pow_pow_eq, ← orderOf_dvd_iff_pow_eq_one,
-    orderOf_eq_card_of_forall_mem_zpowers ha]
-  -- the two sides differ only in their decidability instances
-  congr
+  rw [map_pow, Units.val_pow_eq_pow_val, hω.sum_range_pow_pow_eq]
+  simp only [← orderOf_dvd_iff_pow_eq_one, orderOf_eq_card_of_forall_mem_zpowers ha]
 
 end IsPrimitiveRoot
