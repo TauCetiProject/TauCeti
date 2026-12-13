@@ -50,12 +50,14 @@ noncomputable section
 
 open CategoryTheory Limits Set Topology
 
+universe u v
+
 namespace TauCeti
 
 namespace TopCat
 
-variable {B : Type} [TopologicalSpace B] [T2Space B] [CWComplex (univ : Set B)] (R : Type)
-  [CommRing R] (β : PathComponentBasepoints B)
+variable {B : Type v} [TopologicalSpace B] [T2Space B] [CWComplex (univ : Set B)] (R : Type u)
+  [Ring R] (β : PathComponentBasepoints B)
 
 /-- **The homology of a CW complex with local coefficients is the direct sum over its path
 components.** For a CW complex that is all of `B`, a basepoint `β c` in each path component `c`
@@ -63,7 +65,7 @@ and a local coefficient system `L` on `B`, the homology of `B` with coefficients
 direct sum of the homologies of the subcomplexes of the path components with the restrictions of
 `L`; all are read relative to their empty bases. -/
 def complexBasePairTwistedHomologyIsoSigma
-    (L : LocalCoefficientSystem.{0, 0, 0} R (_root_.TopCat.of B)) (n : ℕ) :
+    (L : LocalCoefficientSystem.{u, v, v} R (_root_.TopCat.of B)) (n : ℕ) :
     (complexBasePair (univ : Set B)).twistedHomology
         ((LocalCoefficientSystem.pullback ⟨Subtype.val, continuous_subtypeVal⟩).obj L) n ≅
       ∐ fun c : ZerothHomotopy B ↦
@@ -92,7 +94,7 @@ subcomplex `S_c` of `c` into `B`, read through the identifications of the homolo
 of `B` with the homologies of their complexes relative to the empty bases. -/
 @[reassoc (attr := simp)]
 theorem ι_complexBasePairTwistedHomologyIsoSigma_inv
-    (L : LocalCoefficientSystem.{0, 0, 0} R (_root_.TopCat.of B)) (n : ℕ) (c : ZerothHomotopy B) :
+    (L : LocalCoefficientSystem.{u, v, v} R (_root_.TopCat.of B)) (n : ℕ) (c : ZerothHomotopy B) :
     Sigma.ι _ c ≫ (complexBasePairTwistedHomologyIsoSigma R β L n).inv =
       (@asIso _ _ _ _ (TopPair.twistedHomologyπ
         (complexBasePair (CWComplex.pathComponentInSubcomplex univ (β.point c) : Set B)) _ n)
