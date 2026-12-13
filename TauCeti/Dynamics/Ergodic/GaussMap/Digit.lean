@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.ContinuedFractions.Computation.Basic
 public import TauCeti.Dynamics.Ergodic.GaussMap.Basic
 import Mathlib.Algebra.ContinuedFractions.Computation.Approximations
-import Mathlib.Algebra.ContinuedFractions.Computation.TerminatesIffRat
 import TauCeti.Algebra.ContinuedFractions.Euclidean
 public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Convergents
 import TauCeti.NumberTheory.Real.Irrational
@@ -175,9 +174,7 @@ open Real
 digit `n` of `Int.fract v`. -/
 theorem Irrational.partDens_get?_eq_some_gaussDigit_fract {v : ℝ} (hv : Irrational v)
     (n : ℕ) : (of v).partDens.get? n = some (gaussDigit (Int.fract v) n : ℝ) :=
-  partDens_get?_eq_some_gaussDigit_fract_of_not_terminatedAt fun h => by
-    obtain ⟨q, rfl⟩ := (GenContFract.terminates_iff_rat v).1 ⟨n, h⟩
-    exact q.not_irrational hv
+  partDens_get?_eq_some_gaussDigit_fract_of_not_terminatedAt (hv.not_of_terminatedAt n)
 
 /-- For an irrational `x ∈ [0, 1]`, the partial denominator `n` of `GenContFract.of x` is `some`
 of the digit `n` of `x`. -/
