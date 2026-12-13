@@ -106,13 +106,11 @@ theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_mpullback_leftMaurerCartanForm 
       star (O x : Matrix n n 𝕜) *
         mvfderiv IM (fun y ↦ ((O y : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) x v := by
   let IG := 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-  rw [mpullback_apply_one, coe_groupLieAlgebraEquivMatrixLieAlgebra_leftMaurerCartanForm,
-    mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
+  rw [mpullback_apply_one, coe_groupLieAlgebraEquivMatrixLieAlgebra_leftMaurerCartanForm]
   have hval : MDifferentiableAt IG 𝓘(ℝ, Matrix n n 𝕜)
       (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) (O x) :=
     (contMDiff_subtypeVal_subtypeVal G).mdifferentiableAt (by simp)
-  have hc := mfderiv_comp (I := IM) (I' := IG) (I'' := 𝓘(ℝ, Matrix n n 𝕜)) x hval hO
-  exact congrArg (star (O x : Matrix n n 𝕜) * ·) (congrArg (fun T ↦ T v) hc.symm)
+  exact congrArg (star (O x : Matrix n n 𝕜) * ·) (mvfderiv_comp_apply x hval hO v).symm
 
 /-- **Pullback of the left Maurer–Cartan form along `O⁻¹`**: in matrix coordinates,
 `((O⁻¹)^* θ)_x v = -(dO_x v) O(x)⋆`, minus the right Maurer–Cartan form of `O`. -/
