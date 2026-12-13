@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Analysis.Calculus.SegmentIncrement
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Integral.Hardy
 
@@ -81,11 +82,6 @@ theorem enorm_apply_smul_le_lintegral_Ioc (hu : ContDiff ℝ 1 u) (h0 : u 0 = 0)
   calc ‖u (r • ω)‖ₑ = ‖u (r • ω) - u ((0 : ℝ) • ω)‖ₑ := by rw [zero_smul, h0, sub_zero]
     _ ≤ _ := enorm_sub_le_lintegral_fderiv_smul hu hω hr
 
-private theorem ofReal_pow_mul_ofReal_rpow {r a b : ℝ} (hr : 0 < r) (k : ℕ)
-    (h : (k : ℝ) + a = b) :
-    ENNReal.ofReal (r ^ k) * ENNReal.ofReal (r ^ a) = ENNReal.ofReal (r ^ b) := by
-  rw [← ENNReal.ofReal_mul (pow_nonneg hr.le k), ← Real.rpow_natCast, ← Real.rpow_add hr, h]
-
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   [μ.IsAddHaarMeasure]
 
@@ -114,11 +110,10 @@ private theorem hardy_of_forall_ray [Nontrivial E] {p s C : ℝ} (hu : ContDiff 
   refine le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_)
     ((hray ω hω).trans_eq (congrArg _ (setLIntegral_congr_fun measurableSet_Ioi
       fun r (hr : 0 < r) ↦ ?_)))
-  · rw [norm_smul, hω, mul_one, Real.norm_of_nonneg hr.le, mul_left_comm,
-      ofReal_pow_mul_ofReal_rpow (b := (finrank ℝ E : ℝ) - 1 + s - p) hr _
-        (by rw [hcast]; ring)]
-  · rw [norm_smul, hω, mul_one, Real.norm_of_nonneg hr.le, mul_left_comm,
-      ofReal_pow_mul_ofReal_rpow (b := (finrank ℝ E : ℝ) - 1 + s) hr _ (by rw [hcast])]
+  · rw [norm_smul, hω, mul_one, Real.norm_of_nonneg hr.le, mul_left_comm, ← Real.rpow_natCast,
+      ← ENNReal.ofReal_rpow_add hr, hcast, ← add_sub_assoc]
+  · rw [norm_smul, hω, mul_one, Real.norm_of_nonneg hr.le, mul_left_comm, ← Real.rpow_natCast,
+      ← ENNReal.ofReal_rpow_add hr, hcast]
 
 /-- **Hardy's inequality with power weights.** Let `E` be a finite-dimensional real normed space
 of dimension `n` with an additive Haar measure, `p ≥ 1` and `s` real. For a `C¹` function `u`,

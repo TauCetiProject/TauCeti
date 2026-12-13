@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.MeasureTheory.Constructions.HaarToSphere
-public import TauCeti.Analysis.Calculus.Hardy.Radial.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Support
-import Mathlib.Analysis.Calculus.TaylorIntegral
+import TauCeti.Analysis.Inequalities.Hardy.Euclidean
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -22,8 +18,8 @@ compactly supported `C¹` function `ζ` on `E` and `n ≥ 3`,
 
 `((n - 2) / 2)² ∫ |x|⁻² ζ(x)² dx ≤ ∫ |Dζ(x)|² dx`,
 
-with the left side read as an extended integral. In polar coordinates `x = rω` this is the
-weighted radial Hardy inequality on each ray. In dimension at most two the weighted integral
+with the left side read as an extended integral. This is the case `p = 2`, `s = 0` of
+`TauCeti.hardy_fderiv_rpow_weight_le`. In dimension at most two the weighted integral
 is infinite as soon as `ζ(0) ≠ 0`, ruling out any positive Hardy coefficient.
 
 ## Main results
@@ -49,71 +45,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [Nontrivial E]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E] in
-private theorem radial_integral_inv_enorm_sq {ω : E} (hω : ‖ω‖ = 1) {n : ℕ} (hn : 3 ≤ n)
-    {f : ℝ → ℝ} (hf : Continuous f) (hfc : HasCompactSupport f) :
-    ∫⁻ r in Ioi (0 : ℝ),
-      ENNReal.ofReal (r ^ (n - 1)) * (‖r • ω‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (f r ^ 2)) =
-      ENNReal.ofReal (∫ r in Ioi (0 : ℝ), r ^ (n - 3) * f r ^ 2) := by
-  have hA : Integrable (fun r ↦ r ^ (n - 3) * f r ^ 2) := by
-    refine Continuous.integrable_of_hasCompactSupport (by fun_prop) ?_
-    exact (hfc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp)).mul_left
-  rw [ofReal_integral_eq_lintegral_ofReal hA.integrableOn
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun r hr ↦ by
-      have : (0 : ℝ) < r := mem_Ioi.mp hr
-      positivity)]
-  refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
-  have hrω : ‖r • ω‖ₑ = ENNReal.ofReal r := by
-    rw [← ofReal_norm, norm_smul, hω, mul_one, Real.norm_of_nonneg hr.le]
-  have hpow : r ^ (n - 1) = r ^ (n - 3) * r ^ 2 := by
-    rw [← pow_add]; congr 1; omega
-  rw [hrω]
-  have hcancel : r ^ (n - 1) * (r⁻¹ ^ 2 * f r ^ 2) = r ^ (n - 3) * f r ^ 2 := by
-    rw [hpow]
-    field_simp
-  simpa only [ENNReal.ofReal_mul (pow_nonneg hr.le _),
-    ENNReal.ofReal_mul (sq_nonneg _), ENNReal.ofReal_pow (inv_nonneg.mpr hr.le),
-    ENNReal.ofReal_inv_of_pos hr] using
-    congrArg ENNReal.ofReal hcancel
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E] in
-private theorem hardy_ray {ζ : E → ℝ} (hζ : ContDiff ℝ 1 ζ) (hc : HasCompactSupport ζ)
-    {ω : E} (hω : ‖ω‖ = 1) {n : ℕ} (hn : 3 ≤ n) :
-    ENNReal.ofReal ((((n : ℝ) - 2) / 2) ^ 2) * ∫⁻ r in Ioi (0 : ℝ),
-        ENNReal.ofReal (r ^ (n - 1)) * (‖r • ω‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ (r • ω) ^ 2)) ≤
-      ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (n - 1)) *
-        ENNReal.ofReal (‖fderiv ℝ ζ (r • ω)‖ ^ 2) := by
-  set f : ℝ → ℝ := fun r ↦ ζ (r • ω) with hf_def
-  have hω0 : ω ≠ 0 := by rintro rfl; simp at hω
-  have hf : ContDiff ℝ 1 f := hζ.comp (contDiff_id.smul contDiff_const)
-  have hfc : HasCompactSupport f := hc.comp_isClosedEmbedding (isClosedEmbedding_smul_left hω0)
-  have hderiv (r : ℝ) : deriv f r = fderiv ℝ ζ (r • ω) ω := by
-    simpa only [zero_add] using
-      (hζ.differentiable one_ne_zero (0 + r • ω)).deriv_comp_add_smul
-  have hD : Integrable (fun r ↦ r ^ (n - 1) * deriv f r ^ 2) := by
-    have hd : Continuous (fun r ↦ r ^ (n - 1) * deriv f r ^ 2) :=
-      (continuous_id.pow (n - 1)).mul ((hf.continuous_deriv le_rfl).pow 2)
-    exact hd.integrable_of_hasCompactSupport
-      (hfc.deriv.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp)).mul_left
-  have hR : ENNReal.ofReal (∫ r in Ioi (0 : ℝ), r ^ (n - 1) * deriv f r ^ 2) ≤
-      ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (n - 1)) *
-        ENNReal.ofReal (‖fderiv ℝ ζ (r • ω)‖ ^ 2) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hD.integrableOn
-      (ae_restrict_of_forall_mem measurableSet_Ioi fun r hr ↦ by
-        have : (0 : ℝ) < r := mem_Ioi.mp hr
-        positivity)]
-    refine setLIntegral_mono' measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
-    rw [← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ (by positivity))
-    rw [hderiv]
-    have hbound := (fderiv ℝ ζ (r • ω)).le_opNorm ω
-    rw [hω, mul_one] at hbound
-    exact sq_le_sq.mpr (by
-      simpa only [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _)] using hbound)
-  rw [radial_integral_inv_enorm_sq hω hn hf.continuous hfc,
-    ← ENNReal.ofReal_mul (by positivity)]
-  exact (ENNReal.ofReal_le_ofReal (radialHardy hf hfc hn)).trans hR
-
 omit [FiniteDimensional ℝ E] [Nontrivial E] in
 /-- **Hardy's inequality in `ℝⁿ`, `n ≥ 3`.** For a compactly supported `C¹` function `ζ` on a
 finite-dimensional real normed space of dimension `n ≥ 3` and an additive Haar measure,
@@ -126,13 +57,33 @@ theorem ofReal_mul_lintegral_inv_enorm_sq_mul_sq_le (μ : Measure E) [μ.IsAddHa
   have hd : 0 < finrank ℝ E := by omega
   have : FiniteDimensional ℝ E := .of_finrank_pos hd
   have : Nontrivial E := Module.nontrivial_of_finrank_pos hd
-  have hζm : Measurable ζ := hζ.continuous.measurable
-  have hgm : Measurable fun x ↦ ENNReal.ofReal (‖fderiv ℝ ζ x‖ ^ 2) :=
-    ((hζ.continuous_fderiv one_ne_zero).norm.pow 2).measurable.ennreal_ofReal
-  rw [lintegral_eq_lintegral_toSphere_lintegral_Ioi (μ := μ) (by fun_prop),
-    lintegral_eq_lintegral_toSphere_lintegral_Ioi (μ := μ) hgm,
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  exact lintegral_mono fun ω ↦ hardy_ray hζ hc (norm_eq_of_mem_sphere ω) hn
+  have hn' : (3 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hn
+  have h := hardy_fderiv_rpow_weight_le (μ := μ) (p := 2) (s := 0) one_le_two hζ
+    (.inl ⟨by linarith, hc⟩)
+  have hL : ∫⁻ x, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) ∂μ =
+      ∫⁻ x, ‖ζ x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ ((0 : ℝ) - 2)) ∂μ := by
+    refine lintegral_congr_ae ?_
+    filter_upwards [μ.ae_ne 0] with x hx
+    rw [ENNReal.rpow_two, ← ofReal_norm (ζ x), Real.norm_eq_abs,
+      ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs, zero_sub, Real.rpow_neg (norm_nonneg _),
+      Real.rpow_two, ← inv_pow, ENNReal.ofReal_pow (inv_nonneg.2 (norm_nonneg _)),
+      ENNReal.ofReal_inv_of_pos (norm_pos_iff.2 hx), ofReal_norm, mul_comm]
+  have hR : ∫⁻ x, ‖fderiv ℝ ζ x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ (0 : ℝ)) ∂μ =
+      ∫⁻ x, ENNReal.ofReal (‖fderiv ℝ ζ x‖ ^ 2) ∂μ := by
+    refine lintegral_congr fun x ↦ ?_
+    rw [Real.rpow_zero, ENNReal.ofReal_one, mul_one, ENNReal.rpow_two, ← ofReal_norm,
+      ENNReal.ofReal_pow (norm_nonneg _)]
+  have hC : (((finrank ℝ E : ℝ) - 2) / 2) ^ 2 * (2 / |(finrank ℝ E : ℝ) + 0 - 2|) ^ (2 : ℝ) =
+      1 := by
+    have h2 : (0 : ℝ) < finrank ℝ E - 2 := by linarith
+    rw [add_zero, abs_of_pos h2, Real.rpow_two, ← mul_pow, div_mul_div_comm, mul_comm 2,
+      div_self (mul_pos h2 two_pos).ne', one_pow]
+  rw [hL, ← hR]
+  calc _ ≤ ENNReal.ofReal ((((finrank ℝ E : ℝ) - 2) / 2) ^ 2) *
+        (ENNReal.ofReal ((2 / |(finrank ℝ E : ℝ) + 0 - 2|) ^ (2 : ℝ)) *
+          ∫⁻ x, ‖fderiv ℝ ζ x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ (0 : ℝ)) ∂μ) := by gcongr
+    _ = _ := by rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), hC, ENNReal.ofReal_one,
+      one_mul]
 
 private theorem lintegral_inv_enorm_sq_mul_sq_eq_top_of_nontrivial
     (μ : Measure E) [μ.IsAddHaarMeasure]
