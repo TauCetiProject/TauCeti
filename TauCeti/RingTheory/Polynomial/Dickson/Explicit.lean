@@ -126,9 +126,11 @@ variable {R : Type*} [CommRing R]
 private noncomputable def dicksonTerm (a : R) (n i : ℕ) : R[X] :=
   C ((dicksonCoeff n i : R) * (-a) ^ i) * X ^ (n - 2 * i)
 
+/-- The term `dicksonTerm a n i` vanishes for `n < 2 * i`. -/
 private theorem dicksonTerm_eq_zero (a : R) {n i : ℕ} (h : n < 2 * i) : dicksonTerm a n i = 0 := by
   rw [dicksonTerm, dicksonCoeff_eq_zero_of_lt h, Nat.cast_zero, zero_mul, map_zero, zero_mul]
 
+/-- The leading term: `dicksonTerm a n 0 = X ^ n` for `n ≠ 0`. -/
 private theorem dicksonTerm_zero_right (a : R) {n : ℕ} (hn : n ≠ 0) :
     dicksonTerm a n 0 = X ^ n := by
   rw [dicksonTerm, dicksonCoeff_zero_right hn, Nat.cast_one, pow_zero, mul_one, map_one, one_mul,
