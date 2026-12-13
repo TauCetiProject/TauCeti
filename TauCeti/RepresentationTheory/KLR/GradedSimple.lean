@@ -14,6 +14,7 @@ import TauCeti.RingTheory.GradedAlgebra.AlgHom
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 import TauCeti.RingTheory.Polynomial.Vieta
+import TauCeti.RingTheory.TwoSidedIdeal.Homogeneous
 
 /-!
 # Graded simple modules over quiver Hecke algebras are finite
@@ -53,8 +54,8 @@ module-finite by straightening
 (`TauCeti.KLR.QuiverHeckeAlgebra.finite_of_surjective_of_finite_adjoin_y`). A simple graded module
 is cyclic over that image. Neither the polynomial representation nor the basis theorem is used.
 
-For the finiteness up to shift, in a surjective graded image `B` of `Rₙ` the products
-`yᵣ^(nD) e(i) z` with `z` homogeneous span a homogeneous two-sided ideal `J`. It acts by zero on
+For the finiteness up to shift, in a surjective graded image `B` of `Rₙ` the images of the
+homogeneous elements `yᵣ^(nD) e(i)` span a homogeneous two-sided ideal `J`. It acts by zero on
 every graded simple module, and the quotient `B ⧸ J` is finite over `k` by straightening, since
 its dots are nilpotent. Every graded simple module is then a shift of a simple quotient of
 `B ⧸ J`, and these are finitely many up to isomorphism
@@ -270,33 +271,19 @@ theorem finite_of_simple_content (ν : I →₀ ℕ)
 
 /-! ### The dot-power ideal -/
 
-/-- The left ideal of `B` spanned by the products `f (yᵣ^(nD) e(i)) z` with `z` homogeneous. It
-is a homogeneous two-sided ideal for every `f`; when `f` is surjective, it has finite codimension
-and acts by zero on every graded simple module. -/
+/-- The two-sided ideal of `B` spanned by the images `f (yᵣ^(nD) e(i))`. It is homogeneous for
+every `f`; when `f` is surjective, it has finite codimension and acts by zero on every graded
+simple module. -/
 private def dotPowerIdeal : Ideal B :=
-  Ideal.span {x | ∃ (r : Fin n) (i : Fin n → I) (z : B), SetLike.IsHomogeneousElem ℬ z ∧
-    x = f (y r ^ (n * ∏ c, A.symmetrizer c) * e i) * z}
+  (TwoSidedIdeal.span {x | ∃ (r : Fin n) (i : Fin n → I),
+    x = f (y r ^ (n * ∏ c, A.symmetrizer c) * e i)}).asIdeal
 
-private theorem isHomogeneous_dotPowerIdeal : (dotPowerIdeal f).IsHomogeneous ℬ := by
-  refine Ideal.homogeneous_span ℬ _ ?_
-  rintro _ ⟨r, i, z, hz, rfl⟩
-  exact SetLike.IsHomogeneousElem.mul
-    ⟨_, GradedFunLike.map_mem f (y_pow_mul_e_mem_gradedPiece P r i _)⟩ hz
+private theorem isHomogeneous_dotPowerIdeal : (dotPowerIdeal f).IsHomogeneous ℬ :=
+  TwoSidedIdeal.homogeneous_span ℬ fun _ ⟨r, i, hx⟩ ↦
+    hx ▸ ⟨_, GradedFunLike.map_mem f (y_pow_mul_e_mem_gradedPiece P r i _)⟩
 
-/-- The dot-power ideal is two-sided, since the homogeneous elements are closed under products and
-span `B`. -/
-private instance : (dotPowerIdeal f).IsTwoSided where
-  mul_mem_of_left b hx := by
-    classical
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨r, i, z, hz, rfl⟩ := hx
-      rw [← DirectSum.sum_support_decompose ℬ b, Finset.mul_sum]
-      exact sum_mem fun p _ ↦ Ideal.subset_span
-        ⟨r, i, z * _, hz.mul ⟨p, SetLike.coe_mem _⟩, mul_assoc _ _ _⟩
-    | zero => rw [zero_mul]; exact zero_mem _
-    | add x x' _ _ hx hx' => rw [add_mul]; exact add_mem hx hx'
-    | smul a x _ hx => rw [smul_eq_mul, mul_assoc]; exact Ideal.mul_mem_left _ a hx
+private instance : (dotPowerIdeal f).IsTwoSided :=
+  inferInstanceAs (TwoSidedIdeal.span _).asIdeal.IsTwoSided
 
 /-- The quotient of `B` by the dot-power ideal is a finite `k`-module: its dots are nilpotent, so
 straightening applies. -/
@@ -309,19 +296,22 @@ private theorem finite_quotient_dotPowerIdeal (hf : Function.Surjective f) :
   rw [Polynomial.eval₂_X_pow, ← map_pow, ← mul_one (y r ^ _), ← sum_e, Finset.mul_sum, map_sum]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
-  exact Ideal.subset_span ⟨r, i, 1, SetLike.isHomogeneousElem_one ℬ, (mul_one _).symm⟩
+  exact TwoSidedIdeal.mem_asIdeal.2 (TwoSidedIdeal.subset_span ⟨r, i, rfl⟩)
 
 /-- The dot-power ideal acts by zero on every graded simple module. -/
 private theorem smul_eq_zero_of_mem_dotPowerIdeal (hf : Function.Surjective f)
     {M : GradedModuleCat.{u} ℬ} [Simple M] {a : B} (ha : a ∈ dotPowerIdeal f) (x : M) :
     a • x = 0 := by
-  induction ha using Submodule.span_induction with
+  replace ha := TwoSidedIdeal.mem_asIdeal.1 ha
+  induction ha using TwoSidedIdeal.span_induction generalizing x with
   | mem a ha =>
-    obtain ⟨r, i, z, -, rfl⟩ := ha
-    rw [map_mul, mul_smul, mul_smul, y_pow_smul_eq_zero f hf]
+    obtain ⟨r, i, rfl⟩ := ha
+    rw [map_mul, mul_smul, y_pow_smul_eq_zero f hf]
   | zero => exact zero_smul _ x
   | add a b _ _ ha hb => rw [add_smul, ha, hb, add_zero]
-  | smul a b _ hb => rw [smul_eq_mul, mul_smul, hb, smul_zero]
+  | neg a _ ha => rw [neg_smul, ha, neg_zero]
+  | left_absorb a b _ hb => rw [mul_smul, hb, smul_zero]
+  | right_absorb b a _ ha => rw [mul_smul, ha]
 
 end Simple
 
