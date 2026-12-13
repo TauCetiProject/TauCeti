@@ -345,6 +345,12 @@ def mapHomeomorph (φ : X ≃ₜ X') : NonconstantMap Y X ≃ₜ NonconstantMap 
   continuous_toFun := continuous_map _ _
   continuous_invFun := continuous_map _ _
 
+/-- The homeomorphism induced by `φ : X ≃ₜ X'` is change of target along `φ`, so the lemmas about
+`TauCeti.NonconstantMap.map` apply to it. -/
+theorem coe_mapHomeomorph (φ : X ≃ₜ X') :
+    ⇑(mapHomeomorph Y φ) = map φ.toContinuousMap φ.injective :=
+  (rfl)
+
 @[simp]
 theorem mapHomeomorph_apply (φ : X ≃ₜ X') (u : NonconstantMap Y X) (z : Y) :
     mapHomeomorph Y φ u z = φ (u z) :=
@@ -428,6 +434,12 @@ def mapHomeomorph (φ : X ≃ₜ X') : UnparametrizedMap G Y X ≃ₜ Unparametr
     exact congrArg (Quotient.mk _) ((NonconstantMap.mapHomeomorph Y φ).apply_symm_apply u)
   continuous_toFun := continuous_map _ _
   continuous_invFun := continuous_map _ _
+
+/-- The homeomorphism induced by `φ : X ≃ₜ X'` is change of target along `φ`, so the lemmas about
+`TauCeti.UnparametrizedMap.map` apply to it. -/
+theorem coe_mapHomeomorph (φ : X ≃ₜ X') :
+    ⇑(mapHomeomorph G Y φ) = map φ.toContinuousMap φ.injective :=
+  (rfl)
 
 @[simp]
 theorem mapHomeomorph_mk (φ : X ≃ₜ X') (u : NonconstantMap Y X) :
@@ -567,6 +579,12 @@ def mapHomeomorph (φ : X ≃ₜ X') :
       (Prod.ext ((NonconstantMap.mapHomeomorph Y φ).apply_symm_apply p.1) rfl)
   continuous_toFun := continuous_map _ _
   continuous_invFun := continuous_map _ _
+
+/-- The homeomorphism induced by `φ : X ≃ₜ X'` is change of target along `φ`, so the lemmas about
+`TauCeti.MarkedUnparametrizedMap.map` apply to it. -/
+theorem coe_mapHomeomorph (φ : X ≃ₜ X') :
+    ⇑(mapHomeomorph G Y φ) = map φ.toContinuousMap φ.injective :=
+  (rfl)
 
 @[simp]
 theorem mapHomeomorph_mk (φ : X ≃ₜ X') (u : NonconstantMap Y X) (z : Y) :
@@ -785,8 +803,12 @@ leaf through `p` of `Y × M` with the swap `Y × M ≃ₜ M × Y` gives the mark
 @[simp]
 theorem mapHomeomorph_prodComm_horizontalLeaf [Nontrivial Y] {M : Type*} [TopologicalSpace M]
     (p : Y × M) :
-    mapHomeomorph G Y (Homeomorph.prodComm Y M) (horizontalLeaf G p) = verticalLeaf G p.swap :=
-  (rfl)
+    mapHomeomorph G Y (Homeomorph.prodComm Y M) (horizontalLeaf G p) = verticalLeaf G p.swap := by
+  rw [horizontalLeaf_def, verticalLeaf_def, mapHomeomorph_mk]
+  exact congrArg (Quotient.mk _) (Prod.ext (NonconstantMap.ext fun y ↦ by
+    rw [NonconstantMap.mapHomeomorph_apply, NonconstantMap.prodMkLeft_apply,
+      NonconstantMap.prodMkRight_apply, Homeomorph.coe_prodComm, Prod.swap_prod_mk,
+      Prod.fst_swap]) Prod.snd_swap.symm)
 
 /-- **The factor swap exchanges vertical and horizontal leaves.** Composing the marked vertical
 leaf through `p` of `M × Y` with the swap `M × Y ≃ₜ Y × M` gives the marked horizontal leaf
@@ -794,8 +816,12 @@ through `p.swap`. -/
 @[simp]
 theorem mapHomeomorph_prodComm_verticalLeaf [Nontrivial Y] {M : Type*} [TopologicalSpace M]
     (p : M × Y) :
-    mapHomeomorph G Y (Homeomorph.prodComm M Y) (verticalLeaf G p) = horizontalLeaf G p.swap :=
-  (rfl)
+    mapHomeomorph G Y (Homeomorph.prodComm M Y) (verticalLeaf G p) = horizontalLeaf G p.swap := by
+  rw [verticalLeaf_def, horizontalLeaf_def, mapHomeomorph_mk]
+  exact congrArg (Quotient.mk _) (Prod.ext (NonconstantMap.ext fun y ↦ by
+    rw [NonconstantMap.mapHomeomorph_apply, NonconstantMap.prodMkRight_apply,
+      NonconstantMap.prodMkLeft_apply, Homeomorph.coe_prodComm, Prod.swap_prod_mk,
+      Prod.snd_swap]) Prod.fst_swap.symm)
 
 end MarkedUnparametrizedMap
 

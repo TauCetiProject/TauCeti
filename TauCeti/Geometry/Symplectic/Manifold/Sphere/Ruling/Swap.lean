@@ -87,7 +87,8 @@ theorem mapHomeomorph_prodComm_mem_bidegreeMarkedSphereModuli_pullback_iff
   refine and_congr_right fun _ ↦ and_congr ⟨fun h ↦ ?_, fun h ↦ hhol.comp h⟩ ?_
   · simpa only [← comp_assoc, hu] using
       (SmoothAlmostComplexStructure.isPseudoholomorphic_pullback σ J).comp h
-  · rw [hσ]
+  · -- The swap exchanges the components: `Prod.fst ∘ Prod.swap ∘ u = Prod.snd ∘ u` and back.
+    simp only [hσ, comp_def, Prod.fst_swap, Prod.snd_swap]
     exact and_comm
 
 /-- **The swap carries the moduli space of bidegree `(m, n)` onto that of bidegree `(n, m)`.**
