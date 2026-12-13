@@ -35,6 +35,8 @@ for cones and suspensions of C⋆-algebras.
 * `ZeroAtInftyContinuousMap.isometry_extendZero` and `ZeroAtInftyContinuousMap.norm_extendZero`:
   extension by zero is an isometry for pointed pseudometric codomains and preserves the supremum
   norm for seminormed additive commutative group codomains.
+* `ZeroAtInftyContinuousMap.extendZeroₗᵢ`: extension by zero along an open embedding
+  as a linear isometry.
 * `ZeroAtInftyContinuousMap.restrictOfZeroOnComplRange`,
   `ZeroAtInftyContinuousMap.isometry_restrictOfZeroOnComplRange`,
   `ZeroAtInftyContinuousMap.continuous_restrictOfZeroOnComplRange`, and

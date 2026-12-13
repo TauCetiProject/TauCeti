@@ -12,10 +12,10 @@ import Mathlib.Analysis.Normed.Ring.Int
 /-!
 # Real and complex optimal UMD cube constants
 
-For a complex seminormed space, the real-sign cube constant of its underlying real space
-is at most its complex-phase constant. For `1 ≤ p ≤ ∞`, the reverse comparison costs at
-most `π / 2`. Thus finiteness of the optimal cube constant is unchanged by restriction
-of scalars from complex to real.
+For a seminormed space over any real-or-complex (`RCLike`) scalar field, restriction to
+real scalars does not increase the cube constant. For complex spaces and `1 ≤ p ≤ ∞`,
+the reverse comparison costs at most `π / 2`. Thus finiteness of the optimal cube constant
+is unchanged by restriction of scalars from complex to real.
 
 The estimates include infinite optimal constants and zero fibres. They use the deterministic
 complex contraction estimate for Paley–Walsh paths; no comparison of the individual

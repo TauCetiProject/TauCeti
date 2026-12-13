@@ -21,7 +21,7 @@ import Mathlib.Data.Nat.Log
 # Supremum-norm blocks obstruct unconditional martingale differences
 
 The optimal real-sign cube constant of a finite supremum-norm space with `N` coordinates
-is at least `⌊log₂ N⌋ / 2`, at every nonzero exponent. Consequently a normed space containing
+is at least `⌊log₂ N⌋ / 2`, at every nonzero exponent. Consequently a seminormed space containing
 all finite real supremum-norm spaces with uniformly bounded distortion has infinite cube
 constant. Completeness of the ambient space is unnecessary.
 
@@ -54,12 +54,12 @@ theorem CubeBound.div_two_le_of_pow_le_card {ι : Type*} [Fintype ι]
   obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le
     (α := Fin n → Bool) (β := ι) (by simpa using hn)
   let T : ((Fin n → Bool) → ℝ) →ₗᵢ[ℝ] (ι → ℝ) :=
-    { Function.ExtendByZero.linearMap ℝ ℝ e with
-      norm_map' x := (e.injective.factorsThrough x).norm_extend (by simp) }
+    (PiLp.equivₗᵢ (𝕜 := ℝ) _).toLinearIsometry.comp
+      ((LinearIsometry.piLpExtendByZero ∞ ℝ ℝ e).comp
+        (PiLp.equivₗᵢ (𝕜 := ℝ) _).symm.toLinearIsometry)
   apply div_two_le_of_paleyWalsh_sup_bound n (uniformOn Set.univ) hp
   intro v c hc
-  simpa only [paleyWalshProcess_eq_comp_bitPrefix, Int.toNat_natCast,
-    Function.comp_def, bitPrefix_finiteWordBits] using
+  simpa only [paleyWalshProcess_finiteWordBits] using
     cubeBound_iff.mp (h.of_linearIsometry T) n v c hc
 
 /-- The optimal cube constant of a finite real supremum-norm space grows at least
@@ -75,10 +75,10 @@ theorem log_div_two_le_beta_pi {ι : Type*} [Fintype ι] {p : ℝ≥0∞} (hp : 
   simpa only [ENNReal.ofReal_div_of_pos (by norm_num : (0 : ℝ) < 2),
     ENNReal.ofReal_natCast, ENNReal.ofReal_ofNat, ENNReal.ofReal_coe_nnreal] using he
 
-/-- A normed real space containing every finite supremum-norm space with a uniformly
+/-- A seminormed real space containing every finite supremum-norm space with a uniformly
 bounded distortion has no finite cube bound. The embeddings are normalized to be expansive;
 `D` bounds their norms independently of the dimension. -/
-theorem beta_eq_top_of_linfty_blocks {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem beta_eq_top_of_linfty_blocks {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     {p : ℝ≥0∞} (hp : p ≠ 0) (D : ℝ≥0)
     (h : ∀ n : ℕ, ∃ T : (Fin n → ℝ) →ₗ[ℝ] E,
       ∀ x, ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ D * ‖x‖) : beta ℝ E p = ∞ := by
@@ -107,7 +107,7 @@ exponent, over either real or complex scalars. -/
         (fun _ _ ↦ isOpen_discrete _)
     let L : (Fin n → ℝ) →ₗᵢ[ℝ] (Fin n → 𝕜) :=
       { LinearMap.piMap (fun _ ↦ (RCLike.ofRealLI : ℝ →ₗᵢ[ℝ] 𝕜).toLinearMap) with
-        norm_map' x := by simp [Pi.norm_def, LinearMap.piMap, RCLike.ofRealLI_apply] }
+        norm_map' x := by simp [Pi.norm_def, RCLike.ofRealLI_apply] }
     let T := ((ZeroAtInftyContinuousMap.extendZeroₗᵢ ℝ he).comp
       (ZeroAtInftyContinuousMap.equivFunOnFintype ℝ 𝕜).symm.toLinearIsometry).comp L
     refine ⟨T.toLinearMap, fun x ↦ ⟨(T.norm_map x).ge, ?_⟩⟩

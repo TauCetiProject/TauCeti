@@ -615,6 +615,16 @@ theorem paleyWalshProcess_eq_comp_bitPrefix {E : Type*} [AddCommMonoid E] [Neg E
     funext fun _ ↦ by simp
   simp only [paleyWalshIncrement_apply, bitPrefix_apply, hk]
 
+/-- At the length of a finite bit word, the process driven by its coordinates equals
+its cube evaluation. -/
+@[simp]
+theorem paleyWalshProcess_finiteWordBits {E : Type*} [AddCommMonoid E] [Neg E]
+    (x : E) (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ) :
+    paleyWalshProcess (finiteWordBits n) x v n = paleyWalshCube x v n := by
+  ext e
+  simp only [paleyWalshProcess_eq_comp_bitPrefix, Int.toNat_natCast,
+    Function.comp_def, bitPrefix_finiteWordBits]
+
 /-- At natural time `n`, a Paley–Walsh process factors through its first `n` bits. -/
 theorem exists_paleyWalshProcess_natCast_eq_comp_bitPrefix {E : Type*}
     [AddCommMonoid E] [Neg E] (r : ℕ → Ω → Bool) (x : E)
