@@ -127,6 +127,11 @@ theorem subset_of_mem_neighborTraces {A T : Finset V} (hT : T ∈ G.neighborTrac
   obtain ⟨b, hb⟩ := mem_neighborTraces.1 hT
   exact fun a ha ↦ ((hb a).1 ha).1
 
+/-- The trace `{a ∈ A | G.Adj b a}` of a vertex `b` is a neighbourhood trace on `A`. -/
+theorem filter_adj_mem_neighborTraces [DecidableRel G.Adj] (A : Finset V) (b : V) :
+    A.filter (G.Adj b ·) ∈ G.neighborTraces A :=
+  mem_neighborTraces.2 ⟨b, fun _ ↦ Finset.mem_filter⟩
+
 /-- For `s ⊆ A`, the neighbourhood traces on `s` are the intersections of `s` with the
 neighbourhood traces on `A`. -/
 theorem image_inter_neighborTraces [DecidableEq V] {A s : Finset V} (hs : s ⊆ A) :
@@ -142,7 +147,8 @@ theorem image_inter_neighborTraces [DecidableEq V] {A s : Finset V} (hs : s ⊆ 
   · rintro ⟨U, ⟨b, hb⟩, rfl⟩
     exact ⟨b, key b U hb⟩
   · rintro ⟨b, hb⟩
-    refine ⟨A.filter (G.Adj b ·), ⟨b, fun a ↦ Finset.mem_filter⟩, Finset.ext fun a ↦ ?_⟩
+    refine ⟨A.filter (G.Adj b ·), mem_neighborTraces.1 (filter_adj_mem_neighborTraces A b),
+      Finset.ext fun a ↦ ?_⟩
     rw [key b _ (fun a ↦ Finset.mem_filter), hb]
 
 end NeighborTraces
