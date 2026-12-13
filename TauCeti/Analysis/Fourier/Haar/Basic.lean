@@ -60,6 +60,20 @@ theorem integral_haarStep : ∫ x, haarStep x = 0 := by
   · norm_num [integral_indicator_const, Real.volume_real_Ico]
   all_goals exact integrable_indicator_Ico_one _ _
 
+
+/-- The Haar step has absolute value at most one. -/
+theorem norm_haarStep_le (x : ℝ) : ‖haarStep x‖ ≤ 1 := by
+  rw [haarStep_apply]
+  split_ifs <;> norm_num
+
+/-- The Haar step vanishes outside its defining unit interval. -/
+theorem haarStep_eq_zero_of_not_mem {x : ℝ} (hx : x ∉ Set.Ico (0 : ℝ) 1) :
+    haarStep x = 0 := by
+  rw [haarStep_apply]
+  simp only [Set.mem_Ico, not_and] at hx
+  split_ifs <;> grind
+
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The correlation of a shift generator with the Haar step, with the convention
@@ -92,5 +106,16 @@ theorem shiftCorrelation_eq_intervalIntegral {k : ℝ → E} (t : ℝ)
   rw [integral_sub (hiIco 0 (1 / 2) le_rfl (by norm_num))
       (hiIco (1 / 2) 1 (by norm_num) le_rfl),
     hIco 0 (1 / 2) (by norm_num), hIco (1 / 2) 1 (by norm_num)]
+
+/-- The Haar correlation of a unit-cell-supported generator vanishes outside `(-1, 1)`. -/
+theorem shiftCorrelation_eq_zero_of_not_mem {k : ℝ → E}
+    (hk : ∀ t ∉ Ico (0 : ℝ) 1, k t = 0) {t : ℝ} (ht : t ∉ Ioo (-1 : ℝ) 1) :
+    shiftCorrelation k t = 0 := by
+  apply integral_eq_zero_of_ae
+  exact Filter.Eventually.of_forall fun u ↦ by
+    simp only [Pi.zero_apply]
+    by_cases hu : u ∈ Ico (0 : ℝ) 1
+    · rw [hk (t + u) (by simp only [mem_Ico, mem_Ioo] at *; grind), smul_zero]
+    · rw [haarStep_eq_zero_of_not_mem hu, zero_smul]
 
 end TauCeti
