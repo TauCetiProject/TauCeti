@@ -95,12 +95,11 @@ on `(Sⁿ)ʳ⁺¹`, the integral Morse homology of the sum of the height functio
 coefficients in any ring with the strong rank condition such as `ℤ`, has rank the coefficient of
 `tᵏ` in `(1 + tⁿ)ʳ⁺¹`, the rank of the integral homology of `(Sⁿ)ʳ⁺¹`. -/
 theorem finrank_homology_signedMorseComplex_iteratedProd_sphereHeight {R : Type*} [Ring R]
-    [StrongRankCondition R]
-    (hsq : (hX.iteratedProd r).signedMorseBoundary 𝔬 hf R ∘ₗ
-      (hX.iteratedProd r).signedMorseBoundary 𝔬 hf R = 0) (k : ℕ) :
-    finrank R (((hX.iteratedProd r).signedMorseComplex 𝔬 hf R hsq).homology k) =
+    [StrongRankCondition R] (k : ℕ) :
+    finrank R
+        (((hX.isMorseSmale_sphereHeight.iteratedProd r).signedMorseComplex 𝔬 hf R).homology k) =
       ((1 + Polynomial.X ^ n) ^ (r + 1) : ℕ[X]).coeff k := by
-  rw [finrank_homology_signedMorseComplex_of_signedMorseBoundary_eq_zero hsq
+  rw [IsMorseSmale.finrank_homology_signedMorseComplex_of_signedMorseBoundary_eq_zero _
     (signedMorseBoundary_iteratedProd_sphereHeight hX r 𝔬 hf R),
     criticalCount_iteratedProdSum_sphereHeight, ENat.toNat_natCast]
 
@@ -122,12 +121,11 @@ theorem finrank_homology_signedMorseComplex_iteratedProd_sphereHeight_eq_choose
     (𝔬 : MorseOrientation (iteratedProdSum (sphereHeight v) r) (iteratedProdField X r))
     (hf : IsMorse 𝓘(ℝ, IteratedProdModel (EuclideanSpace ℝ (Fin 1)) r)
       (iteratedProdSum (sphereHeight v) r))
-    {R : Type*} [Ring R] [StrongRankCondition R]
-    (hsq : (hX.iteratedProd r).signedMorseBoundary 𝔬 hf R ∘ₗ
-      (hX.iteratedProd r).signedMorseBoundary 𝔬 hf R = 0) (k : ℕ) :
-    finrank R (((hX.iteratedProd r).signedMorseComplex 𝔬 hf R hsq).homology k) =
+    {R : Type*} [Ring R] [StrongRankCondition R] (k : ℕ) :
+    finrank R
+        (((hX.isMorseSmale_sphereHeight.iteratedProd r).signedMorseComplex 𝔬 hf R).homology k) =
       (r + 1).choose k := by
-  rw [finrank_homology_signedMorseComplex_iteratedProd_sphereHeight hX r 𝔬 hf hsq, pow_one,
+  rw [finrank_homology_signedMorseComplex_iteratedProd_sphereHeight hX r 𝔬 hf, pow_one,
     coeff_one_add_X_pow, Nat.cast_id]
 
 end IsAdaptedPseudoGradient

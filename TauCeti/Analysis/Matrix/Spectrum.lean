@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.Analysis.InnerProductSpace.Positive
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Analysis.Matrix.LDL
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
@@ -84,6 +85,9 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
 * `Matrix.IsHermitian.eigenvalues_eq_zero_of_inner_ne_zero` — if the kernel of `B` lies in the
   kernel of a Hermitian `A`, an eigenvector of `B` with eigenvalue zero is orthogonal to every
   eigenvector of `A` with nonzero eigenvalue.
+* `Matrix.IsHermitian.eq_of_forall_inner_ne_zero_imp_eigenvalues_eq` — two Hermitian matrices
+  are equal if pairs from their chosen orthonormal eigenbases with nonzero overlap have equal
+  eigenvalues;
 * `Matrix.PosSemidef.eigenvalues_mul_sum_inv_mul_le_one` — if `0 ≤ A ≤ B`, a unit eigenvector `u`
   of `A` with eigenvalue `a` satisfies `a ⟪u, B⁻¹ u⟫ ≤ 1` for the pseudo-inverse of `B`;
 * `Matrix.IsHermitian.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary` — `Uᴴ B U` is the
@@ -115,6 +119,8 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
 * `Matrix.IsHermitian.prod_comp_eigenvalues` and `Matrix.IsHermitian.sum_comp_eigenvalues` — a
   product or sum of a function over the matrix-indexed eigenvalues is the same over the sorted
   eigenvalues.
+* `Matrix.spectrum_real_diagonal_ofReal`: the real spectrum of the diagonal matrix of real
+  numbers `d i`, read in `𝕜`, is the range of `d`.
 
 ## References
 
@@ -390,6 +396,17 @@ theorem eigenvalues_eq_zero_of_inner_ne_zero (hA : A.IsHermitian) (hB : B.IsHerm
     (hB.eigenvectorBasis j)
   rw [hA.toEuclideanLin_eigenvectorBasis, inner_smul_left] at hsymm
   simpa [toLpLin_apply, hker, hij] using hsymm
+
+/-- Two Hermitian matrices are equal if pairs from their chosen orthonormal eigenbases
+with nonzero overlap have equal eigenvalues. -/
+theorem eq_of_forall_inner_ne_zero_imp_eigenvalues_eq (hA : A.IsHermitian) (hB : B.IsHermitian)
+    (h : ∀ i j, ⟪hA.eigenvectorBasis i, hB.eigenvectorBasis j⟫_𝕜 ≠ 0 →
+      hA.eigenvalues i = hB.eigenvalues j) : A = B := by
+  apply toEuclideanLin.injective
+  exact hA.eigenvectorBasis.linearMap_eq_of_forall_inner_ne_zero_imp_eigenvalues_eq
+    hB.eigenvectorBasis.toBasis hA.toEuclideanLin_eigenvectorBasis
+    hB.toEuclideanLin_eigenvectorBasis
+    fun i j hij ↦ by rw [h i j hij]
 
 end Matrix.IsHermitian
 
@@ -704,3 +721,18 @@ theorem exists_simultaneous_diagonal_real {ι : Type*} [Fintype ι] [DecidableEq
       hOL_mul, hOL]
 
 end Matrix.PosDef
+
+namespace Matrix
+
+variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The real spectrum of a diagonal matrix with real entries, read in `𝕜`, is the set of its
+diagonal entries. -/
+@[simp]
+theorem spectrum_real_diagonal_ofReal (d : ι → ℝ) :
+    spectrum ℝ (diagonal (RCLike.ofReal ∘ d) : Matrix ι ι 𝕜) = Set.range d := by
+  rw [← spectrum.preimage_algebraMap 𝕜, spectrum_diagonal]
+  ext x
+  simp [RCLike.algebraMap_eq_ofReal]
+
+end Matrix

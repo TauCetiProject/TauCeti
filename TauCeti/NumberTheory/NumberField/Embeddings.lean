@@ -34,6 +34,8 @@ to completions.
   embeddings `φ`.
 * `RingHom.finiteDimensional_adjoin_range`: the image of a number field generates a finite
   dimensional subalgebra over any field.
+* `RingHom.finiteDimensional_intermediateFieldAdjoin_range`: the image of a number field in a field
+  extension of `L` generates an intermediate field finite dimensional over `L`.
 * `RingHom.comp_left_bijective`: a ring homomorphism from an algebraically closed field of
   characteristic zero to a field induces a bijection on the embeddings of a number field.
 -/
@@ -117,5 +119,18 @@ theorem finiteDimensional_adjoin_range {L A : Type*} [Field L] [Ring A] [Algebra
   refine Submodule.sum_mem _ fun i _ ↦ ?_
   rw [Rat.smul_def, map_mul, hq, ← Algebra.smul_def]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+
+/-- The image of a number field `K` in a field extension `A` of `L` generates an intermediate field
+finite dimensional over `L`: it is the subalgebra of `RingHom.finiteDimensional_adjoin_range`,
+whose elements are algebraic over `L`. -/
+theorem finiteDimensional_intermediateFieldAdjoin_range {L A : Type*} [Field L] [Field A]
+    [Algebra L A] (σ : K →+* A) :
+    FiniteDimensional L (IntermediateField.adjoin L (Set.range σ)) := by
+  have := σ.finiteDimensional_adjoin_range (L := L)
+  have h (x : A) (hx : x ∈ Set.range σ) : IsAlgebraic L x :=
+    ((Algebra.IsIntegral.isIntegral (R := L)
+      (⟨x, Algebra.subset_adjoin hx⟩ : Algebra.adjoin L (Set.range σ))).map
+        (Algebra.adjoin L (Set.range σ)).val).isAlgebraic
+  rwa [← IntermediateField.adjoin_toSubalgebra_of_isAlgebraic h] at this
 
 end RingHom

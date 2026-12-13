@@ -125,7 +125,6 @@ dimension at most `n`, hence so does `𝔪 ⧸ x 𝔪` over `R ⧸ (x)`, and the
 theorem hasProjectiveDimensionLE_residueField_quotient {R : Type u} [CommRing R]
     [IsLocalRing R] [Small.{v} R] {n : ℕ} {x : R} (hxm : x ∈ maximalIdeal R)
     (hx2 : x ∉ maximalIdeal R ^ 2) (hx : x ∈ nonZeroDivisors R) [IsLocalRing (R ⧸ span {x})]
-    [Small.{v} (R ⧸ span {x})]
     [HasProjectiveDimensionLE (ModuleCat.of R (Shrink.{v} (R ⧸ maximalIdeal R))) (n + 1)] :
     HasProjectiveDimensionLE (ModuleCat.of (R ⧸ span {x})
       (Shrink.{v} ((R ⧸ span {x}) ⧸ maximalIdeal (R ⧸ span {x})))) n := by

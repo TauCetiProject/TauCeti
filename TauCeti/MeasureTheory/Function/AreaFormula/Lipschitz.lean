@@ -10,7 +10,7 @@ import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Analysis.Normed.Lp.ProdLp.Lipschitz
 import TauCeti.Analysis.Normed.Module.RelativeApproximation
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral

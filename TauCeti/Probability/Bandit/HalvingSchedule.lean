@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.Order.Floor.Div
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Logic.Function.DependsOn
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Positivity
@@ -187,6 +189,43 @@ theorem phaseSum_def (a : ι) (u v : ℕ) (ω : ℕ → ι × ℝ) :
 theorem phaseCount_def (a : ι) (u t : ℕ) (ω : ℕ → ι × ℝ) :
     phaseCount a u t ω = #{s ∈ Ico u t | (ω s).1 = a} :=
   (rfl)
+
+/-- A phase sum depends only on the rounds in its interval. -/
+theorem dependsOn_phaseSum (a : ι) (u v : ℕ) :
+    DependsOn (phaseSum a u v) (Set.Ico u v) := by
+  intro ω ω' h
+  apply sum_congr rfl
+  intro s hs
+  rw [h s (mem_Ico.1 hs)]
+
+/-- A phase count depends only on the rounds in its interval. -/
+theorem dependsOn_phaseCount (a : ι) (u v : ℕ) :
+    DependsOn (phaseCount a u v) (Set.Ico u v) := by
+  intro ω ω' h
+  unfold phaseCount
+  congr 1
+  apply filter_congr
+  intro s hs
+  rw [h s (mem_Ico.1 hs)]
+
+/-- Phase sums are measurable functions of the trajectory. -/
+@[fun_prop]
+theorem measurable_phaseSum [MeasurableSpace ι] [MeasurableSingletonClass ι]
+    (a : ι) (u v : ℕ) : Measurable (phaseSum a u v) := by
+  unfold phaseSum
+  exact (Ico u v).measurable_sum fun s _ ↦
+    Measurable.ite ((measurable_fst.comp (measurable_pi_apply s)) (measurableSet_singleton a))
+      (measurable_snd.comp (measurable_pi_apply s)) measurable_const
+
+/-- Phase counts are measurable functions of the trajectory. -/
+@[fun_prop]
+theorem measurable_phaseCount [MeasurableSpace ι] [MeasurableSingletonClass ι]
+    (a : ι) (u v : ℕ) : Measurable (phaseCount a u v) := by
+  unfold phaseCount
+  simp only [card_filter]
+  exact (Ico u v).measurable_sum fun s _ ↦
+    Measurable.ite ((measurable_fst.comp (measurable_pi_apply s)) (measurableSet_singleton a))
+      measurable_const measurable_const
 
 @[simp]
 theorem phaseSum_self (a : ι) (u : ℕ) (ω : ℕ → ι × ℝ) : phaseSum a u u ω = 0 := by

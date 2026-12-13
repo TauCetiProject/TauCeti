@@ -192,9 +192,9 @@ include hact
 
 /-- Associativity makes the regular factor set a closed algebraic two-cochain for the
 specified linear quotient action. -/
-theorem d_vectorFactorSet :
-    Comodule.Cohomology.d R D (Module.Dual R P) 2 (h.vectorFactorSet s hs) = 0 := by
-  apply (Comodule.d_two_eq_zero_iff (Module.Dual R P) _).mpr
+theorem hochschildDifferential_vectorFactorSet :
+    Comodule.hochschildDifferential R D (Module.Dual R P) 2 (h.vectorFactorSet s hs) = 0 := by
+  apply (Comodule.hochschildDifferential_two_eq_zero_iff (Module.Dual R P) _).mpr
   intro A _ _ g j k
   let := MulDistribMulAction.compHom (Multiplicative (A ⊗[R] Module.Dual R P))
     (Comodule.pointsRepresentation (R := R) (H := D) (A := A) (Module.Dual R P)).toMulAut
@@ -225,10 +225,10 @@ theorem factorSetFun_gauge_pointCochain (b : Module.Dual R P ⊗[R] D)
         (fun g ↦ Multiplicative.ofAdd (Comodule.pointCochain (Module.Dual R P) g.ofConv b)))
       (g, j)).toAdd =
         Comodule.pointTwoCochain (Module.Dual R P) g.ofConv j.ofConv
-          (h.vectorFactorSet s hs + Comodule.Cohomology.d R D (Module.Dual R P) 1 b) := by
+          (h.vectorFactorSet s hs + Comodule.hochschildDifferential R D (Module.Dual R P) 1 b) := by
   rw [GroupExtension.Section.factorSetFun_gauge]
   simp only [toAdd_mul, toAdd_inv, toAdd_ofAdd, map_add,
-    Comodule.pointTwoCochain_d_one (Module.Dual R P) g j,
+    Comodule.pointTwoCochain_hochschildDifferential_one (Module.Dual R P) g j,
     pointTwoCochain_vectorFactorSet]
   rw [hact, (h.vectorPointsSection s hs A).rightHom_section g]
   simp only [toAdd_ofAdd]
@@ -236,7 +236,7 @@ theorem factorSetFun_gauge_pointCochain (b : Module.Dual R P ⊗[R] D)
 
 /-- A regular primitive of the factor set corrects the section to a splitting on points. -/
 noncomputable def correctedVectorPointsSplitting (b : Module.Dual R P ⊗[R] D)
-    (hb : Comodule.Cohomology.d R D (Module.Dual R P) 1 b = h.vectorFactorSet s hs)
+    (hb : Comodule.hochschildDifferential R D (Module.Dual R P) 1 b = h.vectorFactorSet s hs)
     (A : CommAlgCat.{u} R) : (h.vectorPointsExtension s hs A).Splitting :=
   GroupExtension.Section.splittingOfFactorSetEqOne
     ((h.vectorPointsSection s hs A).gauge
@@ -250,7 +250,7 @@ noncomputable def correctedVectorPointsSplitting (b : Module.Dual R P ⊗[R] D)
 point of the negative value of the primitive. -/
 @[simp]
 theorem correctedVectorPointsSplitting_apply (b : Module.Dual R P ⊗[R] D)
-    (hb : Comodule.Cohomology.d R D (Module.Dual R P) 1 b = h.vectorFactorSet s hs)
+    (hb : Comodule.hochschildDifferential R D (Module.Dual R P) 1 b = h.vectorFactorSet s hs)
     (A : CommAlgCat.{u} R) (g : WithConv (D →ₐ[R] A)) :
     h.correctedVectorPointsSplitting s hs hact b hb A g =
       (h.vectorPointsExtension s hs A).inl
@@ -262,7 +262,7 @@ theorem correctedVectorPointsSplitting_apply (b : Module.Dual R P ⊗[R] D)
 
 /-- The corrected splitting is natural in the value algebra. -/
 theorem mapValue_correctedVectorPointsSplitting (b : Module.Dual R P ⊗[R] D)
-    (hb : Comodule.Cohomology.d R D (Module.Dual R P) 1 b = h.vectorFactorSet s hs)
+    (hb : Comodule.hochschildDifferential R D (Module.Dual R P) 1 b = h.vectorFactorSet s hs)
     {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (g : WithConv (D →ₐ[R] A)) :
     AlgHom.mapValue φ.hom (h.correctedVectorPointsSplitting s hs hact b hb A g) =
       h.correctedVectorPointsSplitting s hs hact b hb B (AlgHom.mapValue φ.hom g) := by
@@ -273,7 +273,7 @@ theorem mapValue_correctedVectorPointsSplitting (b : Module.Dual R P ⊗[R] D)
 
 /-- The corrected splittings form a natural homomorphism of group-valued point functors. -/
 noncomputable def correctedVectorPointsMap (b : Module.Dual R P ⊗[R] D)
-    (hb : Comodule.Cohomology.d R D (Module.Dual R P) 1 b = h.vectorFactorSet s hs) :
+    (hb : Comodule.hochschildDifferential R D (Module.Dual R P) 1 b = h.vectorFactorSet s hs) :
     HopfAlgebra.pointsFunctor (R := R) (H := D) ⟶
       HopfAlgebra.pointsFunctor (R := R) (H := E) where
   app A := GrpCat.ofHom (h.correctedVectorPointsSplitting s hs hact b hb A).toMonoidHom
@@ -284,7 +284,7 @@ noncomputable def correctedVectorPointsMap (b : Module.Dual R P ⊗[R] D)
 /-- The corrected natural transformation acts by the corrected point-group splitting. -/
 @[simp]
 theorem correctedVectorPointsMap_app_apply (b : Module.Dual R P ⊗[R] D)
-    (hb : Comodule.Cohomology.d R D (Module.Dual R P) 1 b = h.vectorFactorSet s hs)
+    (hb : Comodule.hochschildDifferential R D (Module.Dual R P) 1 b = h.vectorFactorSet s hs)
     (A : CommAlgCat.{u} R) (g : WithConv (D →ₐ[R] A)) :
     (h.correctedVectorPointsMap s hs hact b hb).app A g =
       h.correctedVectorPointsSplitting s hs hact b hb A g := (rfl)
@@ -292,12 +292,13 @@ theorem correctedVectorPointsMap_app_apply (b : Module.Dual R P ⊗[R] D)
 /-- The group-scheme section obtained from the corrected points by full faithfulness,
 expressed contravariantly as a coordinate Hopf-algebra morphism. -/
 noncomputable def correctedVectorSection (b : Module.Dual R P ⊗[R] D)
-    (hb : Comodule.Cohomology.d R D (Module.Dual R P) 1 b = h.vectorFactorSet s hs) : E ⟶ D :=
+    (hb : Comodule.hochschildDifferential R D (Module.Dual R P) 1 b = h.vectorFactorSet s hs) :
+    E ⟶ D :=
   homOfPointsMap (h.correctedVectorPointsMap s hs hact b hb)
 
 /-- The group-scheme section induces the corrected splitting on every value algebra. -/
 theorem mapPointsFunctor_correctedVectorSection (b : Module.Dual R P ⊗[R] D)
-    (hb : Comodule.Cohomology.d R D (Module.Dual R P) 1 b = h.vectorFactorSet s hs) :
+    (hb : Comodule.hochschildDifferential R D (Module.Dual R P) 1 b = h.vectorFactorSet s hs) :
     _root_.CommHopfAlgCat.Hom.mapPointsFunctor (h.correctedVectorSection s hs hact b hb) =
       h.correctedVectorPointsMap s hs hact b hb :=
   mapPointsFunctor_homOfPointsMap _
@@ -305,7 +306,7 @@ theorem mapPointsFunctor_correctedVectorSection (b : Module.Dual R P ⊗[R] D)
 /-- The corrected group-scheme morphism is a section of the quotient morphism. -/
 @[reassoc (attr := simp)]
 theorem comp_correctedVectorSection (b : Module.Dual R P ⊗[R] D)
-    (hb : Comodule.Cohomology.d R D (Module.Dual R P) 1 b = h.vectorFactorSet s hs) :
+    (hb : Comodule.hochschildDifferential R D (Module.Dual R P) 1 b = h.vectorFactorSet s hs) :
     p ≫ h.correctedVectorSection s hs hact b hb = 𝟙 D := by
   apply Quiver.Hom.op_inj
   apply (pointsFunctor (R := R)).map_injective

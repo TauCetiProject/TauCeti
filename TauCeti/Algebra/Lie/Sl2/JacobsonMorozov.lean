@@ -92,7 +92,7 @@ theorem exists_isSl2Triple_of_isNilpotent_ad {e : L} (he : IsNilpotent (ad K L e
   obtain ⟨h, hh, hhe⟩ := exists_mem_range_ad_lie_eq_two_nsmul_of_isNilpotent_ad he
   have := HasUniqueDiv.of_isTorsionFree K L
   obtain ⟨f, hf, -⟩ := existsUnique_isSl2Triple_of_isNilpotent_ad he hhe hh
-    (left_ne_zero_of_lie_eq_nsmul hhe two_ne_zero he0)
+    (left_ne_zero_of_lie_eq_smul hhe two_ne_zero he0)
   exact ⟨h, f, hf⟩
 
 /-- In a Lie algebra with nondegenerate Killing form over a field of characteristic zero, the
@@ -221,7 +221,7 @@ theorem exists_isSl2Triple_iff_sub_mem (t : IsSl2Triple h e f) {h' : L} :
     have := HasUniqueDiv.of_isTorsionFree K L
     obtain ⟨f', hf', -⟩ := existsUnique_isSl2Triple_of_isNilpotent_ad
       (t.isNilpotent_toEnd_e (K := K) (M := L)) hhe hh
-      (left_ne_zero_of_lie_eq_nsmul hhe two_ne_zero t.e_ne_zero)
+      (left_ne_zero_of_lie_eq_smul hhe two_ne_zero t.e_ne_zero)
     exact ⟨f', hf'⟩
 
 variable [LieAlgebra ℚ L]

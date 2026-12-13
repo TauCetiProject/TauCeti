@@ -46,7 +46,7 @@ character are evaluated.
 * `TauCeti.paleyGraph_adj_iff_of_isSquare_neg_one`: when `-1` is a square, `x ~ y` exactly when
   `x ≠ y` and `x - y` is a square.
 * `TauCeti.paleyGraph_eq_top`: for a finite field in which `-1` is not a square, the Paley graph
-  is complete.
+  is complete; `TauCeti.paleyGraph_ne_top`: in odd characteristic with `-1` a square, it is not.
 * `TauCeti.paleyGraph_adj_iff_quadraticChar_eq_one`: in a finite field in which `-1` is a square,
   for instance when `q ≡ 1 (mod 4)`, `x ~ y` exactly when `η(x - y) = 1`.
 * `TauCeti.paleyGraph_isSRGWith`: for `q ≡ 1 (mod 4)`, the Paley graph is strongly regular with
@@ -154,6 +154,15 @@ theorem paleyGraph_eq_top (h : ¬IsSquare (-1 : F)) : paleyGraph F = ⊤ := by
   · exact .inl ((quadraticChar_one_iff_isSquare hne).mp h1)
   · refine .inr ((quadraticChar_one_iff_isSquare (sub_ne_zero.mpr hxy.symm)).mp ?_)
     rw [hneg, h1, neg_neg]
+
+/-- In a finite field of odd characteristic in which `-1` is a square, the Paley graph is not
+complete: a non-square is not adjacent to `0`. -/
+theorem paleyGraph_ne_top (h : IsSquare (-1 : F)) (hF : ringChar F ≠ 2) : paleyGraph F ≠ ⊤ := by
+  have := Fintype.ofFinite F
+  obtain ⟨c, hc⟩ := FiniteField.exists_nonsquare hF
+  refine ne_top_iff_exists_not_adj.2 ⟨c, 0, fun hc₀ ↦ hc (hc₀ ▸ .zero), ?_⟩
+  rw [paleyGraph_adj_iff_of_isSquare_neg_one h]
+  simp [hc]
 
 /-- **Arc-transitivity.** For every finite field, if `u ~ v` and `u' ~ v'` in the Paley graph,
 some automorphism of the Paley graph maps `u` to `u'` and `v` to `v'`. -/

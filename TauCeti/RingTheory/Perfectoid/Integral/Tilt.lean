@@ -366,7 +366,7 @@ theorem isAdicComplete_preTilt_iff {t : PreTilt A p} (ht : t.untilt ∣ (p : A))
   have he : e x = t.untilt := by
     simp [e, x, fontaineTheta_teichmuller]
   have hmap : (span {x}).map (e : _ →+* A) = span {t.untilt} := by
-    rw [Ideal.map_span, Set.image_singleton, RingEquiv.coe_toRingHom, he]
+    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe, he]
   exact hmap ▸ (IsAdicComplete.congr_ringEquiv (span {x}) e).mpr hx
 
 /-- **Generators of `ker θ` are nonzerodivisors** (Bhatt–Morrow–Scholze, *Integral `p`-adic Hodge

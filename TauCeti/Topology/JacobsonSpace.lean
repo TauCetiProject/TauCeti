@@ -24,6 +24,12 @@ closed points.
 Since the closed points of a Jacobson space are dense, the image of the closed points under a
 continuous map has the same closure as the whole image: `Continuous.closure_image_closedPoints`,
 the case of `Continuous.closure_image_of_dense` for the dense set of closed points.
+
+A locally closed subset of a Jacobson space lies in an open set as soon as its closed points do
+(`IsLocallyClosed.subset_iff_inter_closedPoints_subset`). This is how pointwise properties of
+sheaves that hold on open sets, such as the vanishing of a germ, propagate from the closed points.
+In particular, the closed points in each open of a Jacobson space determine inclusion and equality
+of opens.
 -/
 
 public section
@@ -60,3 +66,28 @@ theorem IsLocallyClosed.finite_of_finite_inter_closedPoints {X : Type*} [Topolog
     exact h.isClosed_biUnion fun _ hx ↦ hx.2
   refine h.subset (subset_closure.trans ?_)
   rw [← JacobsonSpace.closure_inter_closedPoints_eq_closure hZ, hc.closure_eq]
+
+/-- **A locally closed subset of a Jacobson space lies in an open set if its closed points do.** -/
+theorem IsLocallyClosed.subset_iff_inter_closedPoints_subset {X : Type*} [TopologicalSpace X]
+    [JacobsonSpace X] {Z V : Set X} (hZ : IsLocallyClosed Z) (hV : IsOpen V) :
+    Z ⊆ V ↔ Z ∩ closedPoints X ⊆ V := by
+  refine ⟨fun h ↦ Set.inter_subset_left.trans h, fun h x hx ↦ ?_⟩
+  by_contra hxV
+  obtain ⟨y, ⟨hyZ, hyV⟩, hyc⟩ := nonempty_inter_closedPoints (Z := Z ∩ Vᶜ) ⟨x, hx, hxV⟩
+    (hZ.inter hV.isClosed_compl.isLocallyClosed)
+  exact hyV (h ⟨hyZ, hyc⟩)
+
+/-- An open in a Jacobson space lies in another open if all its closed points do. -/
+theorem TopologicalSpace.Opens.le_of_forall_closedPoints {X : Type*} [TopologicalSpace X]
+    [JacobsonSpace X] {U V : TopologicalSpace.Opens X}
+    (h : ∀ x : X, IsClosed {x} → x ∈ U → x ∈ V) : U ≤ V :=
+  (U.isOpen.isLocallyClosed.subset_iff_inter_closedPoints_subset V.isOpen).mpr
+    fun x hx ↦ h x (mem_closedPoints_iff.mp hx.2) hx.1
+
+/-- Opens in a Jacobson space are determined by the closed points they contain. -/
+theorem TopologicalSpace.Opens.ext_of_forall_closedPoints {X : Type*} [TopologicalSpace X]
+    [JacobsonSpace X] {U V : TopologicalSpace.Opens X}
+    (h : ∀ x : X, IsClosed {x} → (x ∈ U ↔ x ∈ V)) : U = V :=
+  le_antisymm
+    (le_of_forall_closedPoints fun x hx ↦ (h x hx).mp)
+    (le_of_forall_closedPoints fun x hx ↦ (h x hx).mpr)

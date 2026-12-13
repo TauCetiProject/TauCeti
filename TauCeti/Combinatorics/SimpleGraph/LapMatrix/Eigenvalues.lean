@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
-import Mathlib.Combinatorics.SimpleGraph.Acyclic
+import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
-import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
@@ -83,15 +83,10 @@ theorem rank_lapMatrix_add_card_connectedComponent :
 
 /-- The rank of the Laplacian is at most the number of edges. -/
 theorem rank_lapMatrix_le_card_edgeFinset : (G.lapMatrix ℝ).rank ≤ #G.edgeFinset := by
-  -- A spanning forest `F` has the components of `G` and at most its edges, and a forest on `n`
-  -- vertices with `c` components has `n - c` edges.
-  obtain ⟨F, hFG, hF, hFr⟩ := G.exists_isAcyclic_reachable_eq_le
-  have hF' := hF.ncard_edgeSet_add_card_connectedComponent
-  rw [Nat.card_congr (F.connectedComponentEquivOfReachableEq hFr), Nat.card_eq_fintype_card,
-    Nat.card_eq_fintype_card] at hF'
-  have hE : F.edgeSet.ncard ≤ #G.edgeFinset := by
-    rw [← Set.ncard_coe_finset, coe_edgeFinset]
-    exact Set.ncard_le_ncard (edgeSet_mono hFG) (Set.toFinite _)
+  -- A graph on `n` vertices with `c` components has at least `n - c` edges.
+  have h := G.card_le_ncard_edgeSet_add_card_connectedComponent
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← coe_edgeFinset,
+    Set.ncard_coe_finset] at h
   have := G.rank_lapMatrix_add_card_connectedComponent
   omega
 

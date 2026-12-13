@@ -19,7 +19,7 @@ into the pairing `μ`.
 It also specialises the semilinearity of the paired wedge
 (`TauCeti.SmoothForm.wedgeWith_smul_left_of_map_smul`) to pairings that are bilinear over a normed
 `ℝ`-algebra `𝕜`, for instance complex-bilinear pairings of complex coefficient spaces: the paired
-wedge of rough or smooth forms for the underlying real pairing `μ.bilinearRestrictScalars ℝ` is
+wedge of rough or smooth forms for the underlying real pairing `μ.bilinearRestrictScalars ℝ ℝ` is
 `𝕜`-linear in each factor, for the action of `𝕜` on forms through their coefficients, and `simp`
 moves such scalars out of either factor.
 
@@ -113,8 +113,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
 @[simp]
 theorem wedgeWith_bilinearRestrictScalars_smul_left (μ : F₁ →L[𝕜] F₂ →L[𝕜] F₃) (c : 𝕜)
     (φ : RoughForm I M F₁ k) (ψ : RoughForm I M F₂ l) :
-    (c • φ).wedgeWith (μ.bilinearRestrictScalars ℝ) ψ =
-      c • φ.wedgeWith (μ.bilinearRestrictScalars ℝ) ψ :=
+    (c • φ).wedgeWith (μ.bilinearRestrictScalars ℝ ℝ) ψ =
+      c • φ.wedgeWith (μ.bilinearRestrictScalars ℝ ℝ) ψ :=
   wedgeWith_smul_left_of_map_smul _ (fun a b ↦ by simp) φ ψ
 
 /-- The paired rough-form wedge for a `𝕜`-bilinear pairing is `𝕜`-linear in its second
@@ -122,8 +122,8 @@ factor. -/
 @[simp]
 theorem wedgeWith_bilinearRestrictScalars_smul_right (μ : F₁ →L[𝕜] F₂ →L[𝕜] F₃) (c : 𝕜)
     (φ : RoughForm I M F₁ k) (ψ : RoughForm I M F₂ l) :
-    φ.wedgeWith (μ.bilinearRestrictScalars ℝ) (c • ψ) =
-      c • φ.wedgeWith (μ.bilinearRestrictScalars ℝ) ψ :=
+    φ.wedgeWith (μ.bilinearRestrictScalars ℝ ℝ) (c • ψ) =
+      c • φ.wedgeWith (μ.bilinearRestrictScalars ℝ ℝ) ψ :=
   wedgeWith_smul_right_of_map_smul _ (fun a b ↦ by simp) φ ψ
 
 end RestrictScalars
@@ -197,8 +197,8 @@ forms. -/
 @[simp]
 theorem wedgeWith_bilinearRestrictScalars_smul_left (μ : F₁ →L[𝕜] F₂ →L[𝕜] F₃) (c : 𝕜)
     (φ : SmoothForm I M F₁ k) (ψ : SmoothForm I M F₂ l) :
-    wedgeWith (μ.bilinearRestrictScalars ℝ) (c • φ) ψ =
-      c • wedgeWith (μ.bilinearRestrictScalars ℝ) φ ψ :=
+    wedgeWith (μ.bilinearRestrictScalars ℝ ℝ) (c • φ) ψ =
+      c • wedgeWith (μ.bilinearRestrictScalars ℝ ℝ) φ ψ :=
   Subtype.ext <| by
     simp only [coe_wedgeWith, smul_toRoughForm,
       RoughForm.wedgeWith_bilinearRestrictScalars_smul_left]
@@ -209,8 +209,8 @@ forms. -/
 @[simp]
 theorem wedgeWith_bilinearRestrictScalars_smul_right (μ : F₁ →L[𝕜] F₂ →L[𝕜] F₃) (c : 𝕜)
     (φ : SmoothForm I M F₁ k) (ψ : SmoothForm I M F₂ l) :
-    wedgeWith (μ.bilinearRestrictScalars ℝ) φ (c • ψ) =
-      c • wedgeWith (μ.bilinearRestrictScalars ℝ) φ ψ :=
+    wedgeWith (μ.bilinearRestrictScalars ℝ ℝ) φ (c • ψ) =
+      c • wedgeWith (μ.bilinearRestrictScalars ℝ ℝ) φ ψ :=
   Subtype.ext <| by
     simp only [coe_wedgeWith, smul_toRoughForm,
       RoughForm.wedgeWith_bilinearRestrictScalars_smul_right]

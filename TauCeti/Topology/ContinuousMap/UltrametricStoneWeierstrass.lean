@@ -148,8 +148,8 @@ private lemma exists_mul_norm_le_of_le_on_zeroSet {N : Submodule k C(X, k)}
       obtain ⟨f, hf⟩ := hx
       obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (by positivity : 0 < r / (‖g x‖ + 1)) hf
       refine ⟨f ^ n, ?_⟩
-      simp only [U, mem_preimage, mem_closedBall_zero_iff, ContinuousMap.mul_apply,
-        SubmonoidClass.coe_pow, ContinuousMap.coe_pow, Pi.pow_apply, norm_mul, norm_pow]
+      simp only [U, mem_preimage, mem_closedBall_zero_iff, mul_apply,
+        SubmonoidClass.coe_pow, FunLike.coe_pow, Pi.pow_apply, norm_mul, norm_pow]
       calc
         ‖(f : C(X, k)) x‖ ^ n * ‖g x‖ ≤ r / (‖g x‖ + 1) * ‖g x‖ :=
           mul_le_mul_of_nonneg_right hn.le (norm_nonneg _)
@@ -158,7 +158,7 @@ private lemma exists_mul_norm_le_of_le_on_zeroSet {N : Submodule k C(X, k)}
           nlinarith [norm_nonneg (g x)]
   have h_mono (e f : P) : U f ⊆ U (e * f) := fun x hx ↦ by
     simp only [U, mem_preimage, mem_closedBall_zero_iff, Submonoid.coe_mul, Subring.coe_mul,
-      ContinuousMap.coe_mul, Pi.mul_apply, mul_assoc]
+      FunLike.coe_mul, Pi.mul_apply, mul_assoc]
     rw [norm_mul]
     have he : ‖(e : C(X, k)) x‖ ≤ 1 :=
       (norm_coe_le_norm _ x).trans (mem_boundedMultipliers.1 e.val.property).2
@@ -204,12 +204,12 @@ private lemma eq_on_zeroSet_of_mem_multiplier {N : Submodule k C(X, k)}
         ⟨N.leftOrder.smul_mem
           (N.leftOrder.mul_mem (mem_boundedMultipliers.1 f.val.property).1 hv_mult) _, hw_norm⟩⟩
   have hw_mem : w ∈ m := mem_ideal_of_apply_eq_zero ha (by
-    simp only [w, v, ContinuousMap.smul_apply, ContinuousMap.mul_apply,
-      ContinuousMap.sub_apply, ContinuousMap.const_apply, sub_self, mul_zero, smul_zero])
+    simp only [w, v, smul_apply, mul_apply,
+      sub_apply, ContinuousMap.const_apply, sub_self, mul_zero, smul_zero])
   have hdiff_mem : f.val - w ∈ m := mem_ideal_of_apply_eq_zero hy (by
     have hvne : v y ≠ 0 := norm_pos_iff.1 h_pos
-    simp only [w, AddSubgroupClass.coe_sub, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
-      ContinuousMap.mul_apply, smul_eq_mul]
+    simp only [w, AddSubgroupClass.coe_sub, sub_apply, smul_apply,
+      mul_apply, smul_eq_mul]
     rw [mul_comm ((f : C(X, k)) y), ← mul_assoc, inv_mul_cancel₀ hvne, one_mul, sub_self])
   exact f.property ((m.sub_mem_iff_left hw_mem).mp hdiff_mem)
 
@@ -232,7 +232,7 @@ theorem exists_mem_norm_sub_le_of_eq_on_multiplier_fibers (N : Submodule k C(X, 
       refine ⟨d, hd, fun x hx ↦ ?_⟩
       have hxa : φ x = d x :=
         hφd x fun u hu ↦ eq_on_zeroSet_of_mem_multiplier (m := m) hu hx ha
-      rw [ContinuousMap.sub_apply, hxa, sub_self, norm_zero]
+      rw [sub_apply, hxa, sub_self, norm_zero]
       exact hε.le
     · exact ⟨0, N.zero_mem, fun x hx ↦ (hZ ⟨x, hx⟩).elim⟩
   obtain ⟨d, hd, h_bound⟩ := hd_exists
@@ -299,7 +299,7 @@ theorem submodule_topologicalClosure_eq_top_of_separatesPoints_ultrametric (N : 
     obtain ⟨_, ⟨u, hu, rfl⟩, hux⟩ := hsep hne
     exact hux (hx u hu)
   subst hxa
-  rw [ContinuousMap.smul_apply, smul_eq_mul, mul_assoc, inv_mul_cancel₀ hda, mul_one]
+  rw [smul_apply, smul_eq_mul, mul_assoc, inv_mul_cancel₀ hda, mul_one]
 
 /-- **Kaplansky's ultrametric Stone–Weierstrass theorem for subalgebras.** Every point-separating
 `k`-subalgebra `A` of `C(X, k)` over an ultrametric normed field `k` is dense in `C(X, k)`. -/

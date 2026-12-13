@@ -12,11 +12,12 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.Basic
 /-!
 # Translation by a point of a group object
 
-Let `G` be a group object in a cartesian monoidal category `C`. A global point `x : 𝟙_ C ⟶ G`
-acts on `G` by left translation `y ↦ x * y`. In terms of points with values in an object `Y`, the
-translation sends `f : Y ⟶ G` to the product of the constant point `toUnit Y ≫ x` and `f`. It is
-an automorphism of `G`, with inverse the translation by `x⁻¹`, and a homomorphism of group
-objects `i : H ⟶ G` intertwines translation by `x` on `H` with translation by `x ≫ i` on `G`.
+Let `G` be a monoid object in a cartesian monoidal category `C`. A global point
+`x : 𝟙_ C ⟶ G` acts on `G` by left multiplication `y ↦ x * y`. In terms of points with values in
+an object `Y`, it sends `f : Y ⟶ G` to the product of the constant point `toUnit Y ≫ x` and `f`.
+When `G` is a group object, this left translation is an automorphism of `G`, with inverse the
+translation by `x⁻¹`, and a homomorphism of group objects `i : H ⟶ G` intertwines translation by
+`x` on `H` with translation by `x ≫ i` on `G`.
 
 For a group scheme `G` over `S`, these are the translations of `G` by its `S`-points, which move
 closed subschemes of `G` around; a closed subgroup scheme is stable under translation by its own
@@ -35,6 +36,8 @@ comparison maps, with `F.obj G` carrying the image monoid structure.
 
 ## Main definitions
 
+* `TauCeti.MonObj.mulLeft x`: left multiplication by `x` on a monoid object, as a morphism
+  `G ⟶ G`.
 * `TauCeti.leftTranslation x`: left translation by `x`, as an isomorphism `G ≅ G`.
 * `TauCeti.leftTranslationProd φ`: left translation by a point `φ : Y ⟶ G`, as an isomorphism
   `G ⊗ Y ≅ G ⊗ Y`.
@@ -42,6 +45,11 @@ comparison maps, with `F.obj G` carrying the image monoid structure.
 
 ## Main results
 
+* `TauCeti.MonObj.comp_mulLeft`: left multiplication by `x` sends a point `f` to `x * f`.
+* `TauCeti.MonObj.mulLeft_comp_mulLeft`: left multiplication by `x` and then by `y` is left
+  multiplication by `y * x`.
+* `TauCeti.MonObj.mulLeft_comp`: a homomorphism `i` intertwines left multiplication by `x` with
+  left multiplication by `x ≫ i`.
 * `TauCeti.comp_leftTranslation_hom`: translation by `x` sends a point `f` to `x * f`.
 * `TauCeti.leftTranslation_hom_comp`: a homomorphism `i` intertwines translation by `x` with
   translation by `x ≫ i`.
@@ -67,18 +75,57 @@ namespace TauCeti
 
 universe u v
 
+namespace MonObj
+
+variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] {G : C} [MonObj G]
+
+/-- **Left multiplication** `y ↦ x * y` on a monoid object `G` by a global point
+`x : 𝟙_ C ⟶ G`: the product of the constant point `x` and the identity of `G`. -/
+noncomputable def mulLeft (x : 𝟙_ C ⟶ G) : G ⟶ G :=
+  (toUnit G ≫ x) * 𝟙 G
+
+/-- Left multiplication by `x` is the product of the constant point `x` and the identity of
+`G`. -/
+theorem mulLeft_def (x : 𝟙_ C ⟶ G) : mulLeft x = (toUnit G ≫ x) * 𝟙 G :=
+  (rfl)
+
+/-- Left multiplication by `x` sends a point `f : Y ⟶ G` to `x * f`. -/
+@[reassoc (attr := simp)]
+theorem comp_mulLeft {Y : C} (f : Y ⟶ G) (x : 𝟙_ C ⟶ G) :
+    f ≫ mulLeft x = (toUnit Y ≫ x) * f := by
+  simp [mulLeft_def, CategoryTheory.MonObj.comp_mul]
+
+/-- Left multiplication by the identity point is the identity morphism. -/
+@[simp]
+theorem mulLeft_one : mulLeft (1 : 𝟙_ C ⟶ G) = 𝟙 G := by
+  simp [mulLeft_def, CategoryTheory.MonObj.comp_one]
+
+/-- Multiplying on the left first by `x` and then by `y` is left multiplication by `y * x`. -/
+@[reassoc]
+theorem mulLeft_comp_mulLeft (x y : 𝟙_ C ⟶ G) : mulLeft x ≫ mulLeft y = mulLeft (y * x) := by
+  simp [mulLeft_def, CategoryTheory.MonObj.comp_mul, _root_.mul_assoc]
+
+/-- A homomorphism of monoid objects `i : H ⟶ G` intertwines left multiplication by a point `x`
+of `H` with left multiplication by its image `x ≫ i`. -/
+@[reassoc]
+theorem mulLeft_comp {H : C} [MonObj H] (i : H ⟶ G) [IsMonHom i] (x : 𝟙_ C ⟶ H) :
+    mulLeft x ≫ i = i ≫ mulLeft (x ≫ i) := by
+  simp [mulLeft_def, CategoryTheory.MonObj.mul_comp, CategoryTheory.MonObj.comp_mul]
+
+end MonObj
+
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] {G : C} [GrpObj G]
 
 /-- **Left translation** `y ↦ x * y` on a group object `G` by a global point `x : 𝟙_ C ⟶ G`, as an
 automorphism of `G`. Its inverse is the translation by `x⁻¹`. -/
 noncomputable def leftTranslation (x : 𝟙_ C ⟶ G) : G ≅ G where
-  hom := (toUnit G ≫ x) * 𝟙 G
-  inv := (toUnit G ≫ x⁻¹) * 𝟙 G
-  hom_inv_id := by simp [MonObj.comp_mul, GrpObj.comp_inv, ← _root_.mul_assoc]
-  inv_hom_id := by simp [MonObj.comp_mul, GrpObj.comp_inv, ← _root_.mul_assoc]
+  hom := MonObj.mulLeft x
+  inv := MonObj.mulLeft x⁻¹
+  hom_inv_id := by rw [MonObj.mulLeft_comp_mulLeft, inv_mul_cancel, MonObj.mulLeft_one]
+  inv_hom_id := by rw [MonObj.mulLeft_comp_mulLeft, mul_inv_cancel, MonObj.mulLeft_one]
 
-/-- Translation by `x` is the product of the constant point `x` and the identity of `G`. -/
-theorem leftTranslation_hom (x : 𝟙_ C ⟶ G) : (leftTranslation x).hom = (toUnit G ≫ x) * 𝟙 G :=
+/-- Translation by `x` is left multiplication by `x`. -/
+theorem leftTranslation_hom (x : 𝟙_ C ⟶ G) : (leftTranslation x).hom = MonObj.mulLeft x :=
   (rfl)
 
 /-- The inverse of translation by `x` is translation by `x⁻¹`. -/
@@ -89,20 +136,32 @@ theorem leftTranslation_inv (x : 𝟙_ C ⟶ G) : (leftTranslation x).inv = (lef
 /-- Translation by `x` sends a point `f : Y ⟶ G` to `x * f`. -/
 @[reassoc (attr := simp)]
 theorem comp_leftTranslation_hom {Y : C} (f : Y ⟶ G) (x : 𝟙_ C ⟶ G) :
-    f ≫ (leftTranslation x).hom = (toUnit Y ≫ x) * f := by
-  simp [leftTranslation_hom, MonObj.comp_mul]
+    f ≫ (leftTranslation x).hom = (toUnit Y ≫ x) * f :=
+  MonObj.comp_mulLeft f x
+
+/-- Right translation by a global point acts by multiplication by the corresponding
+constant point. -/
+@[reassoc (attr := simp↓)]
+theorem comp_mulRight_hom {Y : C} (a : Y ⟶ G) (b : 𝟙_ C ⟶ G) :
+    a ≫ (GrpObj.mulRight b).hom = a * (toUnit Y ≫ b) := by
+  simp [GrpObj.mulRight_hom, comp_lift_assoc, Hom.mul_def]
+
+/-- Left translation of a global point by another agrees with right translation of the latter
+by the former. -/
+theorem comp_leftTranslation_hom_eq_comp_mulRight (a b : 𝟙_ C ⟶ G) :
+    b ≫ (leftTranslation a).hom = a ≫ (GrpObj.mulRight b).hom := by
+  simp only [comp_leftTranslation_hom, comp_mulRight_hom, toUnit_unit, Category.id_comp]
 
 /-- Left translation by the identity point is the identity morphism. -/
 @[simp]
-theorem leftTranslation_one_hom : (leftTranslation (1 : 𝟙_ C ⟶ G)).hom = 𝟙 G := by
-  simp [leftTranslation_hom, MonObj.comp_one]
+theorem leftTranslation_one_hom : (leftTranslation (1 : 𝟙_ C ⟶ G)).hom = 𝟙 G :=
+  MonObj.mulLeft_one
 
 /-- Translating first by `x` and then by `y` is translation by `y * x`. -/
 @[reassoc]
 theorem leftTranslation_hom_comp_leftTranslation_hom (x y : 𝟙_ C ⟶ G) :
-    (leftTranslation x).hom ≫ (leftTranslation y).hom = (leftTranslation (y * x)).hom := by
-  rw [comp_leftTranslation_hom]
-  simp [leftTranslation_hom, MonObj.comp_mul, _root_.mul_assoc]
+    (leftTranslation x).hom ≫ (leftTranslation y).hom = (leftTranslation (y * x)).hom :=
+  MonObj.mulLeft_comp_mulLeft x y
 
 /-- The power of left translation by a point is left translation by the corresponding power. -/
 theorem leftTranslation_hom_pow (x : 𝟙_ C ⟶ G) (n : ℕ) :
@@ -118,8 +177,8 @@ theorem leftTranslation_hom_pow (x : 𝟙_ C ⟶ G) (n : ℕ) :
 /-- A homomorphism of group objects `i : H ⟶ G` intertwines translation by a point `x` of `H` with
 translation by its image `x ≫ i`. -/
 theorem leftTranslation_hom_comp {H : C} [GrpObj H] (i : H ⟶ G) [IsMonHom i] (x : 𝟙_ C ⟶ H) :
-    (leftTranslation x).hom ≫ i = i ≫ (leftTranslation (x ≫ i)).hom := by
-  simp [leftTranslation_hom, MonObj.mul_comp, MonObj.comp_mul]
+    (leftTranslation x).hom ≫ i = i ≫ (leftTranslation (x ≫ i)).hom :=
+  MonObj.mulLeft_comp i x
 
 /-! ### Translation by a point with values in an object -/
 

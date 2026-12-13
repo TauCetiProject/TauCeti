@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient.Connection
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Form
-public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Variation
+public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.BasicForm
 
 /-!
 # The Duistermaat–Heckman variation of reduced classes
@@ -41,7 +41,8 @@ one-forms on `P` taking the same constant values on the fundamental vector field
 homotopy operator `η = h (Φ^* σ)`, which is `G`-invariant because `Φ` is equivariant and `σ` is
 invariant, takes the value `η(ξ_P) = -(c₁ - c₀)(ξ)`
 (`TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq_neg`) and satisfies
-`d η = π^* (ω₁ - ω₀)` (`TauCeti.SmoothForm.mpullback_sub_eq_mextDeriv_homotopyOperator`). Their
+`d η = π^* (ω₁ - ω₀)` (`TauCeti.SmoothForm.mpullback_sub_eq_mextDeriv_homotopyOperator`), as
+collected in `TauCeti.SmoothTwoForm.IsMomentMap.exists_mpullback_eq_add_mextDerivₗ`. Their
 difference `η - α` is basic, so it descends to a one-form `γ` on `B`, and `d γ` is the difference of
 the two descended exterior derivatives
 (`ProperSMul.exists_mpullback_quotientMk_eq_sub_and_eq_add_mextDerivₗ`).
@@ -141,48 +142,17 @@ theorem exists_eq_add_add_mextDerivₗ
         ω₁ = ω₀ + F + mextDerivₗ _ 1 γ := by
   let _ := orbitRelQuotientChartedSpace I G I' P
   intro ω₀ ω₁ F h₀ h₁ hF
-  -- The homotopy operator `η = h (Φ^* σ)`, a smooth one-form on `P`.
-  have hθ : IsSmoothForm (I'.prod (𝓡∂ 1)) ∞ (SmoothForm.mpullback Φ hΦ σ).val :=
-    (SmoothForm.mpullback Φ hΦ σ).isSmoothForm
-  let η : SmoothForm I' P ℝ 1 :=
-    ⟨homotopyOperator (SmoothForm.mpullback Φ hΦ σ).val,
-      (IsSmoothForm.homotopyOperator hθ).mem_smoothBundleForms⟩
-  -- `η` is invariant, since `Φ` is equivariant and `σ` is invariant.
-  have hηinv (g : G) : SmoothForm.mpullback (fun p : P ↦ g • p)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) η = η := by
-    have hσg := congrArg Subtype.val (hσinv g)
-    rw [SmoothForm.coe_mpullback] at hσg
-    have hηval : (η : RoughForm I' P ℝ 1) =
-        homotopyOperator (TauCeti.mpullback (I'.prod (𝓡∂ 1)) J Φ σ.val) := by
-      rw [← SmoothForm.coe_mpullback Φ hΦ σ]
-    rw [SmoothForm.coe_mpullback] at hθ
-    refine Subtype.ext ?_
-    rw [SmoothForm.coe_mpullback, hηval]
-    exact mpullback_homotopyOperator_mpullback_of_comp_eq (hΦ.mdifferentiable (by simp))
-      (hθ.of_le (by simp))
-      ((ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') (n := ∞) g).mdifferentiable
-        (by simp))
-      ((ContMDiffSMul.contMDiff_const_smul (I := I) (I' := J) (n := ∞) g).mdifferentiable
-        (by simp))
-      hσg (hΦG g)
-  -- `η` pairs `ξ_P` with `-(c₁ - c₀)(ξ)`, like `α`.
-  have hη (p : P) (ξ : GroupLieAlgebra I G) :
-      η.val p ![fundamentalVectorField I' ξ p] = (-(c₁ - c₀)) ξ :=
-    (h.homotopyOperator_mpullback_apply_eq_neg hΦ hΦμ fun t ↦ by
-      rw [InfinitesimalAction.fundamental_apply]
-      exact mfderiv_fundamentalVectorField_zero_of_map_smul (hΦ.mdifferentiableAt (by simp))
-        ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) p).mdifferentiableAt
-          (by simp)) (fun g ↦ hΦG g p t) ξ).trans
-      (LinearMap.neg_apply _ _).symm
+  -- The invariant one-form `η = h (Φ^* σ)`, which pairs `ξ_P` with `-(c₁ - c₀)(ξ)`, like `α`.
+  obtain ⟨η, hηinv, hη, hΦη⟩ := h.exists_mpullback_eq_add_mextDerivₗ hσ hσinv hΦ hΦμ hΦG
   -- `d η = π^* (ω₁ - ω₀)`, by the homotopy formula.
   have hdη : SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G P))
       (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := P)) (ω₁ - ω₀) =
-        mextDerivₗ I' 1 η :=
-    Subtype.ext ((SmoothForm.mpullback_sub_eq_mextDeriv_homotopyOperator hσ hΦ _ h₀ h₁).trans
-      (mextDerivₗ_apply I' 1 η).symm)
+        mextDerivₗ I' 1 η := by
+    rw [map_sub, h₀, h₁, hΦη, add_sub_cancel_left]
   -- `η - α` descends to `γ`, and `ω₁ - ω₀ = F + d γ`.
   obtain ⟨γ, -, hγ⟩ := exists_mpullback_quotientMk_eq_sub_and_eq_add_mextDerivₗ hαinv hηinv
-    (fun p ξ ↦ (hα p ξ).trans (LinearMap.neg_apply _ _).symm) hη hF hdη
+    (fun p ξ ↦ (hα p ξ).trans (LinearMap.neg_apply _ _).symm)
+    (fun p ξ ↦ (hη p ξ).trans (LinearMap.neg_apply (c₁ - c₀) ξ).symm) hF hdη
   exact ⟨γ, by rw [add_assoc, ← hγ, add_sub_cancel]⟩
 
 /-- **The Duistermaat–Heckman variation of reduced classes.** In the setting of

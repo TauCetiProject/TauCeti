@@ -41,6 +41,8 @@ definition does not centre `X`: statements about fluctuations apply it to `X - E
 * `ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF` and
   `MeasureTheory.MemLp.hasSubgammaMGF_of_ae_le`: sub-Gaussian variables, and centred square
   integrable variables bounded above by `b`, are sub-gamma (the latter with scale `b / 3`);
+* `TauCeti.hasSubgaussianMGF_iff_hasSubgammaMGF`: a variable is sub-Gaussian exactly when it and
+  its negative are sub-gamma with scale parameter `0`;
 * `TauCeti.hasSubgammaMGF_zero_measure` and `TauCeti.hasSubgammaMGF_zero_iff`: `@[simp]` normal
   forms for the zero measure and the zero variable.
 
@@ -165,22 +167,13 @@ private lemma mul_div_add_mul_lt_one (c : ℝ≥0) {w u : ℝ} (hw : 0 < w) (hu 
 `v + c ε = 0` the right-hand side is `1` by the convention `x / 0 = 0`. -/
 theorem measureReal_ge_le (h : HasSubgammaMGF X v c μ) {ε : ℝ} (hε : 0 ≤ ε) :
     μ.real {ω | ε ≤ X ω} ≤ exp (-(ε ^ 2 / (2 * (v + c * ε)))) := by
-  have := h.isFiniteMeasure
-  rcases (show (0 : ℝ) ≤ v + c * ε by positivity).eq_or_lt with hD | hD
-  · rw [← hD, mul_zero, div_zero, neg_zero, exp_zero]
-    exact (measureReal_mono (Set.subset_univ _)).trans h.measureReal_univ_le_one
-  -- Chernoff's bound at `t = ε / (A + c ε)` with `A = v + c ε`, so that
-  -- `1 - c t = A / (A + c ε)`.
-  have ht : 0 ≤ ε / ((v + c * ε) + c * ε) := by positivity
-  refine (h.measureReal_ge_le_exp_add ε ht (mul_div_add_mul_lt_one c hD hε)).trans_eq ?_
-  rw [mul_div_add_mul_eq_one_sub c hD hε, sub_sub_cancel]
-  congr 1
-  -- Eliminate `v = A - c ε` so that `field_simp` sees the denominators `A` and `A + c ε`.
-  generalize hA : (v : ℝ) + c * ε = A at hD ⊢
-  have : 0 < A + c * ε := add_pos_of_pos_of_nonneg hD (by positivity)
-  rw [show (v : ℝ) = A - c * ε by rw [← hA]; ring]
-  field_simp
-  ring
+  -- Optimise Chernoff's bound over `t` as in Bernstein's inequality, with `b = 3 c`.
+  convert le_exp_neg_sq_div_of_forall_le_exp_mul_exp (b := 3 * c) v.coe_nonneg hε fun t ht htc ↦
+    (h.measureReal_ge_le_exp_add ε ht (by linarith)).trans_eq ?_ using 2
+  · ring
+  · rw [← exp_add]
+    congr 1
+    ring
 
 /-- The non-strict form of the first tail bound when the variance factor is positive:
 `P(X ≥ √(2 v t) + c t) ≤ e^{-t}`. -/
@@ -382,6 +375,19 @@ lemma _root_.ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF (h : HasSubgauss
     HasSubgammaMGF X v 0 μ where
   integrable_exp_mul t _ _ := h.integrable_exp_mul t
   mgf_le t _ _ := (h.mgf_le t).trans_eq (by simp)
+
+/-- A variable is sub-Gaussian with variance proxy `v` exactly when it and its negative are
+sub-gamma with variance factor `v` and scale parameter `0`: the sub-gamma condition bounds the
+moment generating function at nonnegative arguments only. -/
+theorem hasSubgaussianMGF_iff_hasSubgammaMGF :
+    HasSubgaussianMGF X v μ ↔ HasSubgammaMGF X v 0 μ ∧ HasSubgammaMGF (-X) v 0 μ := by
+  refine ⟨fun h ↦ ⟨h.hasSubgammaMGF, h.neg.hasSubgammaMGF⟩, fun h ↦ ⟨fun t ↦ ?_, fun t ↦ ?_⟩⟩
+  · rcases le_total 0 t with ht | ht
+    · exact h.1.integrable_exp_mul ht (by simp)
+    · simpa using h.2.integrable_exp_mul (neg_nonneg.2 ht) (by simp)
+  · rcases le_total 0 t with ht | ht
+    · simpa using h.1.mgf_le ht (by simp)
+    · simpa [mgf_neg] using h.2.mgf_le (neg_nonneg.2 ht) (by simp)
 
 /-- **Bernstein's condition for bounded variables**: a centred square integrable variable with
 `X ≤ b` almost surely and `E X² ≤ v` is sub-gamma with variance factor `v` and scale parameter

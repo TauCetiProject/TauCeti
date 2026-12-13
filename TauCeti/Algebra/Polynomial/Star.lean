@@ -16,7 +16,8 @@ Let `R` be a commutative star ring and `A` a star `R`-algebra. The involution of
 value of a polynomial `p` at `a` to the value at `star a` of the polynomial with conjugated
 coefficients (`Polynomial.star_aeval`). In particular a polynomial with self-adjoint
 coefficients takes self-adjoint values at self-adjoint elements, for instance at a hermitian
-matrix. When `γ * star γ = 1` and `aeval γ v * γ = 1`, `Polynomial.star_aeval_eq_aeval_comp`
+matrix; `IsSelfAdjoint.aeval` records this for a coefficient ring with trivial star, such as `ℝ`.
+When `γ * star γ = 1` and `aeval γ v * γ = 1`, `Polynomial.star_aeval_eq_aeval_comp`
 expresses `star (aeval γ f)` as `aeval γ ((f.map (starRingEnd R)).comp v)`.
 
 ## Provenance
@@ -53,3 +54,19 @@ theorem star_aeval_eq_aeval_comp {γ : A} {v : R[X]}
   rw [star_aeval, h_inv, aeval_comp]
 
 end Polynomial
+
+namespace IsSelfAdjoint
+
+variable {R A : Type*} [CommSemiring R] [StarRing R] [TrivialStar R] [Semiring A] [StarRing A]
+  [Algebra R A] [StarModule R A]
+
+/-- A polynomial over a coefficient ring with trivial star (such as `ℝ`), evaluated at a
+self-adjoint element, is self-adjoint. -/
+protected theorem aeval {x : A} (hx : IsSelfAdjoint x) (p : Polynomial R) :
+    IsSelfAdjoint (Polynomial.aeval x p) := by
+  rw [IsSelfAdjoint, Polynomial.star_aeval, hx.star_eq]
+  congr 1
+  ext
+  simp
+
+end IsSelfAdjoint

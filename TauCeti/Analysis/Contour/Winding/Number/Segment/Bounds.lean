@@ -15,9 +15,10 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 # Winding bounds for a straight segment
 
 The winding real part of an oriented segment at a point strictly to its left lies between zero
-and one half. Positivity follows from the imaginary part of the reciprocal kernel; the logarithm
-formula bounds the argument increment by `π`. Affine reparametrization preserves the index
-and reversal negates it away from the segment.
+and one half, and at a point strictly to its right between minus one half and zero. Positivity
+follows from the imaginary part of the reciprocal kernel; the logarithm formula bounds the
+argument increment by `π`. Affine reparametrization preserves the index and reversal negates it
+away from the segment, which gives the bounds on the right.
 -/
 
 public section
@@ -127,6 +128,31 @@ theorem windingNumber_segment_swap {p q z : ℂ} (hz : z ∉ segment ℝ p q) :
   simp only [Function.comp_apply, Complex.real_smul]
   push_cast
   ring
+
+/-- A point strictly right of a directed segment has winding real part between minus one half and
+zero. -/
+theorem windingNumber_segment_re_mem_Ioo_of_im_neg {p q z : ℂ}
+    (hright : ((z - p) / (q - p)).im < 0) :
+    (windingNumber (fun t : ℝ ↦ p + t • (q - p)) 0 1 z).re ∈ Ioo (-(1 / 2)) 0 := by
+  have hv : q - p ≠ 0 := by
+    intro h
+    simp only [h, div_zero, Complex.zero_im] at hright
+    exact hright.false
+  -- The point lies strictly left of the reversed segment, and off the segment.
+  have hleft : 0 < ((z - q) / (p - q)).im := by
+    rw [show (z - q) / (p - q) = 1 - (z - p) / (q - p) by
+      field_simp [hv, sub_ne_zero.2 (sub_ne_zero.1 hv).symm]; ring, Complex.sub_im,
+      Complex.one_im]
+    linarith
+  have hz : z ∉ segment ℝ p q := by
+    rw [segment_eq_image']
+    rintro ⟨t, -, rfl⟩
+    rw [add_sub_cancel_left, Complex.real_smul, mul_div_cancel_right₀ _ hv,
+      Complex.ofReal_im] at hright
+    exact hright.false
+  have hre := windingNumber_segment_re_mem_Ioo hleft
+  rw [windingNumber_segment_swap hz, Complex.neg_re] at hre
+  exact ⟨by linarith [hre.2], by linarith [hre.1]⟩
 
 
 /-- On a nondegenerate cell between `p` and `q`, in either order, where `γ` is affine, the winding

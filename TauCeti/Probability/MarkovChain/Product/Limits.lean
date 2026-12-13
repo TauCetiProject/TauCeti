@@ -45,7 +45,7 @@ This does not require `y` to be transient for `κ`. -/
 theorem summable_sq_pow_comp_apply_singleton_of_parallelComp_return_lt_one
     (ν : Measure α) [IsFiniteMeasure ν] {y : α}
     (hy : markovChainLaw (Measure.dirac (y, y)) (κ ∥ₖ κ)
-      {w | hittingAfter (fun n w => w n) {(y, y)} 1 w ≠ ⊤} < 1) :
+      {w | Function.hittingAfter w {(y, y)} 1 ≠ ⊤} < 1) :
     Summable (fun n : ℕ => (((κ ^ n) ∘ₘ ν).real {y}) ^ 2) := by
   have hgreen : ∑' n : ℕ, (((κ ∥ₖ κ) ^ n) ∘ₘ (ν.prod ν)) {(y, y)} ≠ ⊤ := by
     rw [tsum_pow_comp_apply_singleton, tsum_pow_apply_singleton_self]
@@ -62,7 +62,7 @@ singleton mass at `y` to tend to zero under every finite initial measure. -/
 theorem tendsto_pow_comp_apply_singleton_of_parallelComp_return_lt_one
     (ν : Measure α) [IsFiniteMeasure ν] {y : α}
     (hy : markovChainLaw (Measure.dirac (y, y)) (κ ∥ₖ κ)
-      {w | hittingAfter (fun n w => w n) {(y, y)} 1 w ≠ ⊤} < 1) :
+      {w | Function.hittingAfter w {(y, y)} 1 ≠ ⊤} < 1) :
     Tendsto (fun n : ℕ => ((κ ^ n) ∘ₘ ν).real {y}) atTop (𝓝 0) := by
   have hs := (κ.summable_sq_pow_comp_apply_singleton_of_parallelComp_return_lt_one
     ν hy).tendsto_atTop_zero
@@ -81,7 +81,7 @@ theorem tendsto_measureReal_apply_eq_of_parallelComp_return_lt_one
     {P : Measure Ω} {X : ℕ → Ω → α}
     (hX : HasLaw (fun ω n => X n ω) (markovChainLaw ν κ) P) {y : α}
     (hy : markovChainLaw (Measure.dirac (y, y)) (κ ∥ₖ κ)
-      {w | hittingAfter (fun n w => w n) {(y, y)} 1 w ≠ ⊤} < 1) :
+      {w | Function.hittingAfter w {(y, y)} 1 ≠ ⊤} < 1) :
     Tendsto (fun n : ℕ => P.real {ω | X n ω = y}) atTop (𝓝 0) := by
   have hn : ∀ n, P.real {ω | X n ω = y} = ((κ ^ n) ∘ₘ ν).real {y} := fun n =>
     (eval_markovChainLaw ν κ hX n).measureReal_eq (measurableSet_singleton y)

@@ -21,6 +21,9 @@ Riemann form `E` (`TauCeti.AppellHumbertData`). The **twisted translation** by `
 
 `(T_a f) (z) = exp (-(B (a, z) + B (a, a) / 2)) f (z + a)`.
 
+For instance `(T_(u + u) f) (-u) = f (u)`
+(`TauCeti.AppellHumbertData.twistedTranslate_add_self_apply_neg`).
+
 When `V` is finite-dimensional and `L` is a full lattice, it is the analytic form of the pull-back
 along the translation `t_a` of the torus `V ⧸ L`. The geometric interpretations below assume
 these classical hypotheses; the analytic definitions and results do not require them. It maps
@@ -72,7 +75,9 @@ factors of Birkenhake–Lange, Section 3.1, the multiplier `exp (πi E_B (b x, x
 If `b` satisfies `E (b u, w) + E (u, b w) = E (u, w)` and `E (b l, m)` is an integer for
 `l, m ∈ L` (for instance if `b` maps `L` into itself), then the Heisenberg phase vanishes on `L`:
 `N_l N_m = N_(l + m)` for `l, m ∈ L`
-(`TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate_of_mem`). For every `b`, the
+(`TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate_of_mem`). If instead `b a` lies
+in the dual of `L` and `y - a ∈ L`, then `N_y f = N_a f` for every `f` fixed by `N_(y - a)`
+(`TauCeti.AppellHumbertData.normalizedTranslate_eq_of_sub_mem`). For every `b`, the
 normalised translations are injective (`TauCeti.AppellHumbertData.normalizedTranslate_injective`)
 and, like the twisted translations
 (`TauCeti.AppellHumbertData.differentiable_twistedTranslate`), preserve entire functions
@@ -98,6 +103,7 @@ each `N_l`, `l ∈ L`, acts by `ψ (l)` for a unitary character `ψ` of `L` is a
   Heisenberg law `TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate`.
 * `TauCeti.AppellHumbertData.normalizedTranslate_zero`,
   `TauCeti.AppellHumbertData.normalizedTranslate_normalizedTranslate_of_mem`,
+  `TauCeti.AppellHumbertData.normalizedTranslate_eq_of_sub_mem`,
   `TauCeti.AppellHumbertData.normalizedTranslate_injective`,
   `TauCeti.AppellHumbertData.differentiable_twistedTranslate`,
   `TauCeti.AppellHumbertData.differentiable_normalizedTranslate`.
@@ -135,8 +141,10 @@ same commit. `TauCeti.AppellHumbertData.twistedTranslate_add_two_mul_nsmul_of_me
 `TauCeti.AppellHumbertData.twistedTranslate_comp_zsmul_mem_thetaSpace` are adapted and generalized
 from `New.CMLattice.twistedTranslate_theta_add_two_mul`,
 `New.CMLattice.twistedTranslate_theta_eq_of_isIntegral`, and
-`New.CMLattice.twistedTranslate_theta_comp_intCast_mul_mem` (file
-`grh/src/Lib/CM/ConjugateCurve.lean`), at the same commit.
+`New.CMLattice.twistedTranslate_theta_comp_intCast_mul_mem`, and
+`TauCeti.AppellHumbertData.twistedTranslate_add_self_apply_neg` from
+`New.CMLattice.twistedTranslate_add_self_apply_neg` (file `grh/src/Lib/CM/ConjugateCurve.lean`),
+at the same commit.
 
 ## References
 
@@ -289,8 +297,8 @@ theorem riemannChar_eq_one_iff {a : V} :
 theorem exp_riemannForm_eq_one_of_mem_dualSubmodule {a l : V}
     (ha : a ∈ D.riemannForm.dualSubmodule L) (hl : l ∈ L) :
     Circle.exp (2 * π * D.riemannForm a l) = 1 := by
-  simpa only [riemannChar_apply, _root_.one_apply] using
-    DFunLike.congr_fun (D.riemannChar_eq_one_iff.mpr ha) ⟨l, hl⟩
+  rw [riemannForm_eq_form_riemannForm] at ha ⊢
+  exact D.form.circleExp_riemannForm_eq_one_of_mem_dualSubmodule ha hl
 
 /-! ### Twisted translations -/
 
@@ -314,6 +322,16 @@ theorem twistedTranslate_apply (a : V) (f : V → ℂ) (z : V) :
 theorem twistedTranslate_apply_eq_zero_iff (a : V) (f : V → ℂ) (z : V) :
     D.twistedTranslate a f z = 0 ↔ f (z + a) = 0 := by
   simp [exp_ne_zero]
+
+/-- The twisted translate of any `f` by `u + u` takes the value of `f` at `u` at the point
+`-u`. -/
+theorem twistedTranslate_add_self_apply_neg (f : V → ℂ) (u : V) :
+    D.twistedTranslate (u + u) f (-u) = f u := by
+  have harg : -u + (u + u) = u := by abel
+  have hexp : D.form (u + u) (-u) + D.form (u + u) (u + u) / 2 = 0 := by
+    simp only [map_add, map_neg, _root_.add_apply]
+    ring
+  rw [twistedTranslate_apply, harg, hexp, neg_zero, exp_zero, one_mul]
 
 /-- The twisted translations only depend on the form: data on two lattices with the same form have
 the same twisted translations. -/
@@ -698,6 +716,22 @@ theorem normalizedTranslate_normalizedTranslate_of_mem {b : V →L[ℂ] V}
     rw [D.riemannForm_swap, hn, ← Int.cast_neg]
     exact Circle.exp_two_pi_mul_int (-n)
   rw [D.normalizedTranslate_normalizedTranslate hadj, h1, Circle.coe_one, one_smul]
+
+/-- If `E (b u, w) + E (u, b w) = E (u, w)`, `b a` lies in the dual of `L`, `y - a ∈ L` and `f` is
+fixed by `N_(y - a)`, then `N_y f = N_a f`: by the Heisenberg law
+`N_a N_(y - a) = exp (2πi E (y - a, b a)) N_y`, and the phase is `1`. -/
+theorem normalizedTranslate_eq_of_sub_mem {b : V →L[ℂ] V}
+    (hadj : ∀ u w, D.riemannForm (b u) w + D.riemannForm u (b w) = D.riemannForm u w)
+    {a y : V} (ha : b a ∈ D.riemannForm.dualSubmodule L) (hy : y - a ∈ L) {f : V → ℂ}
+    (hf : D.normalizedTranslate b (y - a) f = f) :
+    D.normalizedTranslate b y f = D.normalizedTranslate b a f := by
+  -- the phase is `exp (2πi E (y - a, b a)) = exp (2πi E (b a, y - a))⁻¹ = 1`
+  have hphase : Circle.exp (2 * π * D.riemannForm (y - a) (b a)) = 1 := by
+    rw [D.riemannForm_swap, mul_neg, Circle.exp_neg,
+      D.exp_riemannForm_eq_one_of_mem_dualSubmodule ha hy, inv_one]
+  have hcomp := D.normalizedTranslate_normalizedTranslate hadj a (y - a) f
+  rw [hf, hphase, add_sub_cancel, Circle.coe_one, one_smul] at hcomp
+  exact hcomp.symm
 
 /-- The normalised translations are injective: `N_x` is a nonzero multiple of `T_x`, and
 `T_(-x)` is a left inverse of `T_x`. -/

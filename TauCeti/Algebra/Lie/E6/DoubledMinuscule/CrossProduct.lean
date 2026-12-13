@@ -385,7 +385,8 @@ theorem preserves_crossProductMatrix_weightTorusPoints (A : Type v) [CommRing A]
     ConstantMultiplication.Preserves ℤ 54 crossProductMatrix
       ((weightTorusPoints A s : Matrix.GeneralLinearGroup (Fin 54) A) :
         Matrix (Fin 54) (Fin 54) A) := by
-  rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe,
+  rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply,
     ConstantMultiplication.preserves_diagonal_iff]
   intro k i j
   by_cases h : matrixWeight i = matrixWeight k + matrixWeight j

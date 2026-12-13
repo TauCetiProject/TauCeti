@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.CubicSection
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.OrderTwoDoubling
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.KleinForm
 import Mathlib.Analysis.Normed.Ring.Ultra
+import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Value
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Topology.Algebra.Valued.NormedValued
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.ValuationIntegrality
@@ -26,12 +29,23 @@ Moreover, projective separation of `(t / 2 ^ j, v)` (`2 ^ j * v ∈ Λ`) implies
 `T_{t / 2 ^ (i + 1)} θ 0` and `T_{t / 2 ^ i} σ 0` have ultrametric norm `1`, whence `x(u)` and
 `y(u)` are integral at every torsion point `u` with `‖ι (T_u θ 0)‖ = 1`, the halving-point nodes
 `x(t / 2 ^ (i + 1))` are pairwise separated by norm `1`, and `‖ι (x'(t / 2 ^ (i + 1)))‖ = 1`.
+The cubic section `G = y θ³`, a root of `G² + a₁ σ² θ G = σ⁶ + σ² θ⁴`, and hence every monomial
+`θ^a (σ²)^b G^c`, have integral torsion values in their degrees
+(`norm_twistedTranslate_cubicSection_zero_le_one`,
+`norm_twistedTranslate_monomialSection_zero_le_one`).
+Through the Klein form `𝔨` (`PeriodPair.kleinForm`), the torsion values of `θ` have
+`|θ[u]| = |𝔨(u + t; Λ)|` for every `u`, and `‖ι θ[u]‖ = ‖ι 𝔨(u + t; Λ)‖` at every torsion point
+`u`, for `ι` into any seminormed ring with multiplicative norm
+(`norm_torsionValue_translatedTheta`, `norm_map_torsionValue_translatedTheta`); both use that
+`𝔨(t; Λ)` is a fourth root of unity (`kleinForm_pow_four`).
 
 ## Provenance
 
 Adapted and generalized from `New.CMLattice.norm_squarePair_two_pow_mul`,
-`New.CMLattice.max_norm_torsionValue`, `New.CMLattice.hasIntegralValues_sigma`, and
-`New.CMLattice.hasIntegralValues_theta` in `grh/src/Lib/CM/Integrality/TorsionValues.lean`, and
+`New.CMLattice.max_norm_torsionValue`, `New.CMLattice.hasIntegralValues_sigma`,
+`New.CMLattice.hasIntegralValues_theta`, `New.CMLattice.hasIntegralValues_translatedYThetaCube`,
+and `New.CMLattice.hasIntegralValues_monomialSection` in
+`grh/src/Lib/CM/Integrality/TorsionValues.lean`, and
 `New.CMLattice.norm_det_squarePair_halvingPoint`,
 `New.CMLattice.norm_torsionValue_theta_halvingPoint`,
 `New.CMLattice.norm_torsionValue_sigma_halvingPoint`,
@@ -151,6 +165,62 @@ theorem norm_twistedTranslate_translatedTheta_zero_le_one (h : L.IsNormalizedPoi
     {u : ℂ} {n : ℕ} (hn : n ≠ 0) (hnu : (n : ℂ) * u ∈ L.lattice) :
     ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0)‖ ≤ 1 :=
   le_of_max_le_right (h.max_norm_twistedTranslate_zero_eq_one ι hdisc hn hnu).le
+
+/-! ### Torsion values of `θ` through Klein forms -/
+
+/-- For a normalised pointed lattice `(Λ, t, a₁)`, the Klein form at `t` is a fourth root of
+unity: `𝔨(t; Λ)⁴ = 1`. -/
+theorem kleinForm_pow_four (h : L.IsNormalizedPointed t a₁) : L.kleinForm t ^ 4 = 1 := by
+  rw [kleinForm_eq_torsionValue_reducedSigma, AppellHumbertData.torsionValue_def,
+    h.twistedTranslate_reducedSigma_zero_pow_four]
+
+/-- **The absolute value of a torsion value of `θ`.** For a normalised pointed lattice
+`(Λ, t, a₁)` and every `u ∈ ℂ`, the torsion value `θ[u]` of `θ = L.translatedTheta t` has
+`|θ[u]| = |𝔨(u + t; Λ)|`, where `𝔨` is the Klein form. -/
+theorem norm_torsionValue_translatedTheta (h : L.IsNormalizedPointed t a₁) (u : ℂ) :
+    ‖(ZLattice.sigmaSignData L.lattice).torsionValue (L.translatedTheta t) u‖ =
+      ‖L.kleinForm (u + t)‖ := by
+  rw [L.torsionValue_translatedTheta, norm_mul, norm_mul, norm_inv,
+    Complex.norm_eq_one_of_pow_eq_one h.kleinForm_pow_four four_ne_zero, inv_one, one_mul,
+    norm_exp]
+  simp
+
+/-- **The absolute value of a torsion value of `θ` at a prime.** For a normalised pointed lattice
+`(Λ, t, a₁)`, a torsion point `u` (`n u ∈ Λ` with `n ≠ 0`) and a ring homomorphism `ι` from `ℂ`
+into a seminormed ring with multiplicative norm, the torsion value `θ[u]` of
+`θ = L.translatedTheta t` has `‖ι θ[u]‖ = ‖ι 𝔨(u + t; Λ)‖`, where `𝔨` is the Klein form. -/
+theorem norm_map_torsionValue_translatedTheta {R : Type*} [SeminormedRing R] [NormMulClass R]
+    (h : L.IsNormalizedPointed t a₁) (ι : ℂ →+* R) {u : ℂ} {n : ℕ} (hn : n ≠ 0)
+    (hnu : (n : ℂ) * u ∈ L.lattice) :
+    ‖ι ((ZLattice.sigmaSignData L.lattice).torsionValue (L.translatedTheta t) u)‖ =
+      ‖ι (L.kleinForm (u + t))‖ := by
+  -- if `‖1‖ = 0`, every norm vanishes; otherwise `‖1‖ = 1`
+  refine norm_eq_norm_of_normOneClass fun _ ↦ ?_
+  -- the images of roots of unity have norm one
+  have hroot {x : ℂ} {k : ℕ} (hk : k ≠ 0) (hx : x ^ k = 1) : ‖ι x‖ = 1 :=
+    TauCeti.norm_eq_one_of_pow_eq_one (by rw [← map_pow, hx, map_one]) hk
+  have hκ : ‖ι (L.kleinForm t)⁻¹‖ = 1 :=
+    hroot four_ne_zero (by rw [inv_pow, h.kleinForm_pow_four, inv_one])
+  -- `2 n E(u, t) = E(n u, 2 t)` is an integer `m`, so the phase is a `4 n`-th root of unity
+  obtain ⟨m, hm⟩ := (ZLattice.sigmaSignData L.lattice).exists_riemannForm_eq_intCast
+    ⟨_, hnu⟩ ⟨_, h.two_mul_mem⟩
+  have hE : (n : ℂ) * u * starRingEnd ℂ (2 * t) = ((2 * n : ℝ) : ℂ) * (u * starRingEnd ℂ t) := by
+    simp only [map_mul, map_ofNat]
+    push_cast
+    ring
+  rw [ZLattice.riemannForm_sigmaSignData_apply, hE, im_ofReal_mul, mul_div_assoc] at hm
+  have hmC : (2 * n : ℂ) *
+      (((u * starRingEnd ℂ t).im / ZLattice.covolume L.lattice : ℝ) : ℂ) = m := by
+    exact_mod_cast hm
+  have hζ : ‖ι (exp (-(Real.pi * I *
+      ((u * starRingEnd ℂ t).im / ZLattice.covolume L.lattice : ℝ))))‖ = 1 := by
+    refine hroot (mul_ne_zero four_ne_zero hn) ?_
+    rw [← exp_natCast_mul, ← exp_int_mul_two_pi_mul_I (-m)]
+    congr 1
+    simp only [Nat.cast_mul, Nat.cast_ofNat, Int.cast_neg]
+    linear_combination (-2 * Real.pi * I) * hmC
+  rw [L.torsionValue_translatedTheta, map_mul, map_mul, norm_mul, norm_mul, hκ, hζ, one_mul,
+    one_mul]
 
 /-! ### Halving points -/
 
@@ -349,5 +419,61 @@ theorem norm_deriv_translatedX_div_two_pow_succ (h : L.IsNormalizedPointed t a�
   simp only [map_mul, map_pow, norm_mul, norm_pow, hθ,
     h.norm_twistedTranslate_reducedSigma_div_two_pow ι hdisc i, one_pow, one_mul] at heq
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp heq.symm
+
+/-! ### Monomial sections -/
+
+/-- If `‖ι a₁ ^ 4 - 64‖ = 1`, then at every torsion point `u` the image under `ι` of the
+degree-`3` torsion value of `G = L.cubicSection t a₁` has norm at most `1`. -/
+theorem norm_twistedTranslate_cubicSection_zero_le_one (h : L.IsNormalizedPointed t a₁)
+    (ι : ℂ →+* K) (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1) {u : ℂ} {n : ℕ} (hn : n ≠ 0)
+    (hnu : (n : ℂ) * u ∈ L.lattice) :
+    ‖ι ((3 • ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.cubicSection t a₁) 0)‖ ≤
+      1 := by
+  set c := (ZLattice.sigmaSignData L.lattice).torsionValue 1 u
+  have hσ : ‖ι (c * L.reducedSigma u)‖ ≤ 1 := by
+    rw [← pow_one c, ← AppellHumbertData.torsionValue_nsmul, one_nsmul,
+      AppellHumbertData.torsionValue_def]
+    exact h.norm_twistedTranslate_reducedSigma_zero_le_one ι hdisc hn hnu
+  have hθ : ‖ι (c * L.translatedTheta t u)‖ ≤ 1 := by
+    rw [← pow_one c, ← AppellHumbertData.torsionValue_nsmul, one_nsmul,
+      AppellHumbertData.torsionValue_def]
+    exact h.norm_twistedTranslate_translatedTheta_zero_le_one ι hdisc hn hnu
+  have ha₁ : ‖ι a₁‖ ≤ 1 := IsUltrametricDist.norm_le_one_of_norm_pow_sub_le_one four_ne_zero
+    hdisc.le (by exact_mod_cast IsUltrametricDist.norm_natCast_le_one K 64)
+  -- the curve equation `G² + a₁ σ² θ G = σ⁶ + σ² θ⁴` at `u`, scaled by `c⁶`
+  have heq := congrArg (fun z ↦ ι (c ^ 6 * z)) (h.cubicSection_sq_add u)
+  simp only [map_mul, map_add, map_pow] at heq
+  rw [← AppellHumbertData.torsionValue_def, AppellHumbertData.torsionValue_nsmul]
+  refine IsUltrametricDist.norm_le_one_of_sq_add_mul_eq
+    (a := ι a₁ * ι (c * L.reducedSigma u) ^ 2 * ι (c * L.translatedTheta t u))
+    (b := ι (c * L.reducedSigma u) ^ 6 + ι (c * L.reducedSigma u) ^ 2 *
+      ι (c * L.translatedTheta t u) ^ 4) ?_ ?_ ?_
+  · simp only [norm_mul, norm_pow]
+    bound
+  · refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_) <;>
+      simp only [norm_mul, norm_pow] <;> bound
+  · simp only [map_mul, map_pow]
+    linear_combination heq
+
+/-- If `‖ι a₁ ^ 4 - 64‖ = 1`, then at every torsion point `u` the image under `ι` of the torsion
+value of the monomial section `θ^a (σ²)^b G^c` in its degree `a + 2b + 3c` has norm at most `1`. -/
+theorem norm_twistedTranslate_monomialSection_zero_le_one (h : L.IsNormalizedPointed t a₁)
+    (ι : ℂ →+* K) (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1) {u : ℂ} {n : ℕ} (hn : n ≠ 0)
+    (hnu : (n : ℂ) * u ∈ L.lattice) (a b c : ℕ) :
+    ‖ι (((a + 2 * b + 3 * c) • ZLattice.sigmaSignData L.lattice).twistedTranslate u
+      (L.monomialSection t a₁ a b c) 0)‖ ≤ 1 := by
+  set D := ZLattice.sigmaSignData L.lattice
+  have hσ := h.norm_twistedTranslate_reducedSigma_zero_le_one ι hdisc hn hnu
+  have hθ := h.norm_twistedTranslate_translatedTheta_zero_le_one ι hdisc hn hnu
+  have hG := h.norm_twistedTranslate_cubicSection_zero_le_one ι hdisc hn hnu
+  rw [← AppellHumbertData.torsionValue_def] at hσ hθ hG ⊢
+  have hD : (a + 2 * b + 3 * c) • D = a • D + b • (2 • D) + c • (3 • D) := by
+    rw [add_nsmul, add_nsmul, mul_nsmul, mul_nsmul]
+  rw [hD, monomialSection_eq_mul_pow, AppellHumbertData.torsionValue_add_mul,
+    AppellHumbertData.torsionValue_add_mul, AppellHumbertData.torsionValue_nsmul_pow,
+    AppellHumbertData.torsionValue_nsmul_pow, AppellHumbertData.torsionValue_nsmul_pow,
+    AppellHumbertData.torsionValue_nsmul_pow]
+  simp only [map_mul, map_pow, norm_mul, norm_pow] at hσ hθ hG ⊢
+  bound
 
 end PeriodPair.IsNormalizedPointed

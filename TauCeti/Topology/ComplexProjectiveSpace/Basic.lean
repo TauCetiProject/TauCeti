@@ -41,6 +41,8 @@ connected as a continuous image of the sphere, and the projection is an open quo
   connected.
 * `TauCeti.ComplexProjectiveSpace.instT2Space`, `instCompactSpace`, `instPathConnectedSpace`:
   `CPⁿ` is a compact, path-connected Hausdorff space.
+* `TauCeti.ComplexProjectiveSpace.instSecondCountableTopology`: `CPⁿ` is second countable, hence
+  metrizable.
 * `TauCeti.ComplexProjectiveSpace.instSubsingletonZero`: `CP⁰` is a point.
 
 ## References
@@ -155,6 +157,11 @@ theorem isOpenQuotientMap_mk : IsOpenQuotientMap (mk n) :=
 @[fun_prop]
 theorem continuous_mk : Continuous (mk n) :=
   (isOpenQuotientMap_mk n).continuous
+
+/-- Complex projective space is second countable, as an open quotient of the unit sphere. Being
+also compact Hausdorff, it is metrizable. -/
+instance instSecondCountableTopology : SecondCountableTopology (ComplexProjectiveSpace n) :=
+  Topology.IsOpenQuotientMap.secondCountableTopology (isOpenQuotientMap_mk n)
 
 /-- The lift of an invariant function is continuous at the class of every unit vector at which the
 function is continuous, because the projection is an open quotient map. -/

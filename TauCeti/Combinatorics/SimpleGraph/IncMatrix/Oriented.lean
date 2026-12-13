@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 public import TauCeti.Combinatorics.Graph.Serre.Cycle.Basis
 public import TauCeti.Combinatorics.SimpleGraph.Dart.Matrix
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Orientation
+import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -21,7 +23,9 @@ the column of a dart `d` from `d.fst` to `d.snd` is `e_{d.fst} - e_{d.snd}`. It 
 of the start and end matrices of the darts (`SimpleGraph.dartFstMatrix`,
 `SimpleGraph.dartSndMatrix`), restricted to the chosen darts.
 
-The Laplacian factors as `L = B Bᵀ` over every ring, whatever the orientation. The transpose
+The Laplacian factors as `L = B Bᵀ` over every ring, whatever the orientation. Each column of `B`
+has one entry `1`, one entry `-1` and zeros elsewhere, so `B` is totally unimodular: its square
+minors are `0`, `1` or `-1`. The transpose
 `Bᵀ` sends a vertex function `f` to its differences `f d.fst - f d.snd` along the chosen darts;
 on the indicator of a vertex set `S` this is the cut vector of `S`, which is `1` on the chosen
 darts leaving `S` and `-1` on those entering it.
@@ -41,6 +45,7 @@ this is `Matrix.mem_range_mulVecLin_transpose_iff` applied to `B`.
 ## Main results
 
 * `SimpleGraph.orientedIncMatrix_mul_transpose`: `B Bᵀ = L`.
+* `SimpleGraph.isTotallyUnimodular_orientedIncMatrix`: `B` is totally unimodular.
 * `SimpleGraph.lapMatrix_eq_sum_edgeLapMatrix`: the ordinary Laplacian over an additive
   commutative group with one is the sum of its edge contributions.
 * `SimpleGraph.transpose_orientedIncMatrix_mulVec_apply`: `(Bᵀ f) d = f d.fst - f d.snd`.
@@ -142,6 +147,14 @@ theorem orientedIncMatrix_apply_eq_zero_iff [NeZero (1 : R)] {x : V} {d : O.carr
   · exact one_ne_zero (h ▸ orientedIncMatrix_apply_fst d).symm
   · exact neg_ne_zero.2 one_ne_zero (h ▸ orientedIncMatrix_apply_snd d).symm
 
+/-- The oriented incidence matrix is preserved by any additive map sending `1` to `1`. -/
+@[simp]
+theorem orientedIncMatrix_map {S F : Type*} [AddGroupWithOne S] [FunLike F R S]
+    [AddMonoidHomClass F R S] [OneHomClass F R S] (f : F) :
+    (G.orientedIncMatrix O R).map f = G.orientedIncMatrix O S := by
+  ext x d
+  simp [orientedIncMatrix_apply, apply_ite f]
+
 end AddGroupWithOne
 
 /-- Each column of the oriented incidence matrix sums to zero. -/
@@ -149,6 +162,15 @@ end AddGroupWithOne
 theorem sum_orientedIncMatrix_apply [Fintype V] {R : Type*} [AddCommGroupWithOne R]
     (d : O.carrier) : ∑ x, G.orientedIncMatrix O R x d = 0 := by
   simp [orientedIncMatrix_apply, sum_sub_distrib]
+
+/-- **The oriented incidence matrix is totally unimodular**, over every commutative ring: each
+column has one entry `1`, one entry `-1` and zeros elsewhere, so every square minor is `0`, `1`
+or `-1`. -/
+theorem isTotallyUnimodular_orientedIncMatrix (R : Type*) [CommRing R] :
+    (G.orientedIncMatrix O R).IsTotallyUnimodular :=
+  isTotallyUnimodular_of_col_eq_indicator_sub_indicator fun d =>
+    ⟨{d.val.fst}, {d.val.snd}, Set.subsingleton_singleton, Set.subsingleton_singleton, fun x => by
+      simp [orientedIncMatrix_apply, Set.indicator, eq_comm]⟩
 
 section NonAssocRing
 

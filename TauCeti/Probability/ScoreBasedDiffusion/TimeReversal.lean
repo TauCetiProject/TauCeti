@@ -810,9 +810,8 @@ private theorem trace_fderiv_reverseFlux {μ₀ : Measure (EuclideanSpace ℝ ι
       (by simp [add_comm])).const_smul (-a)
   have hd2 : HasFDerivAt (fun z ↦ G • ∇ p z) (G • fderiv ℝ (∇ p) y) y :=
     ((hp.gradient_right (m := 1) (by simp)).differentiable one_ne_zero y).hasFDerivAt.const_smul G
-  have hΔ : Δ p y = LinearMap.trace ℝ _ (fderiv ℝ (∇ p) y).toLinearMap := by
-    rw [laplacian_eq_trace_iteratedGradientChain_one, iteratedGradientChain_succ,
-      iteratedGradientChain_zero]
+  have hΔ : Δ p y = LinearMap.trace ℝ _ (fderiv ℝ (∇ p) y).toLinearMap :=
+    laplacian_eq_trace_fderiv_gradient p y
   have hrank : ((fderiv ℝ p y).smulRight y).toLinearMap =
       (fderiv ℝ p y).toLinearMap.smulRight y :=
     LinearMap.ext fun _ ↦ by

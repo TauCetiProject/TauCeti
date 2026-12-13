@@ -189,6 +189,11 @@ instance : MulAction G (NonconstantMap Y X) where
 theorem smul_apply_smul (g : G) (u : NonconstantMap Y X) (z : Y) : (g • u) (g • z) = u z := by
   simp
 
+/-- A reparametrization does not change the image of a map. -/
+@[simp]
+theorem range_smul (g : G) (u : NonconstantMap Y X) : Set.range (g • u) = Set.range u :=
+  Set.ext fun _ ↦ ⟨fun ⟨z, hz⟩ ↦ ⟨g⁻¹ • z, by simpa using hz⟩, fun ⟨z, hz⟩ ↦ ⟨g • z, by simpa⟩⟩
+
 end ContinuousConstSMul
 
 section ContinuousSMul

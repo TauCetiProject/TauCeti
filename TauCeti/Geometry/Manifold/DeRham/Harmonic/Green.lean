@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.HodgeTheorem
+public import TauCeti.LinearAlgebra.End.GroupInverse
+public import TauCeti.LinearAlgebra.LinearMap.GreenOperator
 
 /-!
 # The Green operator and the coexact primitive of an exact form
@@ -31,10 +33,22 @@ and `d*dGφ = (φ - H φ) - dd*Gφ` is closed and coexact, hence zero. This line
 primitives is what Moser's argument uses to turn a path of cohomologous closed forms into a
 time-dependent vector field.
 
+**On sections.** Read on the smooth sections of the form bundles `Λʲ T*M`, as the Hodge Laplacian
+`TauCeti.hodgeLaplacianSection` and the codifferential `TauCeti.codifferentialSection` are, the
+Green operator and the primitive selector are `TauCeti.greenOperatorSection` and
+`TauCeti.primitiveSelectorSection`. There `G` commutes with `Δ`, and `Δ G Δ = Δ` and `G Δ G = G`,
+so `G` is the group inverse `Δ^#` of `Δ` (`TauCeti.groupInverse_hodgeLaplacianSection`). In this
+form the complexification `S_ℂ` of `S` is a classical pseudodifferential operator of order `-1`
+(`complexifyLinearMap_primitiveSelectorSection_mem_sectionClassicalPseudodifferentialOperators`
+in the namespace `TauCeti`, in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge`).
+
 ## Main definitions
 
 * `TauCeti.greenOperator`: the Green operator of the Hodge Laplacian on smooth forms.
 * `TauCeti.primitiveSelector`: the primitive selector `S = d* ∘ G`.
+* `TauCeti.greenOperatorSection`, `TauCeti.primitiveSelectorSection`: the same operators on the
+  smooth sections of the form bundles.
 
 ## Main results
 
@@ -44,11 +58,17 @@ time-dependent vector field.
 * `TauCeti.greenOperator_eq_zero_iff`: `G φ = 0` exactly when `φ` is harmonic.
 * `TauCeti.greenOperator_mextDerivₗ`, `TauCeti.greenOperator_codifferential`: `G` commutes with
   `d` and with `d*`.
+* `TauCeti.toL2Form_greenOperator_mem_orthogonal_harmonicSpace`,
+  `TauCeti.toL2Form_greenOperator_mem_graph_hodgeLaplacian`: the `L²` class of `G φ` is
+  orthogonal to the `L²` harmonic space, and the Hodge Laplacian on `L²` forms sends it to the
+  class of `φ - H φ`; so it is the `L²` solution of the Poisson equation `Δ w = φ - H φ` orthogonal
+  to the harmonic forms.
 * `TauCeti.mextDerivₗ_primitiveSelector_of_mem_closedForms`,
   `TauCeti.mextDerivₗ_primitiveSelector_of_mem_exactForms`: `d (S φ) = φ - H φ` for closed `φ`,
   and `d (S η) = η` for exact `η`.
 * `TauCeti.primitiveSelector_eq_of_mem_coexactForms`: `S η` is the unique coexact primitive of an
   exact form `η`.
+* `TauCeti.groupInverse_hodgeLaplacianSection`: on sections, `G` is the group inverse of `Δ`.
 
 ## References
 
@@ -78,49 +98,17 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 /-! ### The Green operator -/
 
-/-- The Hodge Laplacian, restricted to the forms with zero harmonic projection. -/
-private def hodgeLaplacianKer :
-    LinearMap.ker (harmonicProjection o hkl hkl') →ₗ[ℝ]
-      LinearMap.ker (harmonicProjection o hkl hkl') :=
-  (SmoothForm.hodgeLaplacian o hkl').restrict fun β _ ↦
-    LinearMap.mem_ker.2 (harmonicProjection_hodgeLaplacian o hkl hkl' β)
-
-/-- The Hodge Laplacian is a linear automorphism of the forms with zero harmonic projection. -/
-private theorem bijective_hodgeLaplacianKer :
-    Function.Bijective (hodgeLaplacianKer o hkl hkl') := by
-  refine ⟨(injective_iff_map_eq_zero _).2 fun β hβ ↦ Subtype.ext ?_, fun ψ ↦ ?_⟩
-  · exact eq_zero_of_hodgeLaplacian_eq_zero_of_harmonicProjection_eq_zero o hkl hkl'
-      (congrArg Subtype.val hβ) (LinearMap.mem_ker.1 β.property)
-  · -- A solution `β` of `Δβ = ψ` corrected by its harmonic part `H β`.
-    obtain ⟨β, hβ⟩ : (ψ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) ∈
-        LinearMap.range (SmoothForm.hodgeLaplacian o hkl') := by
-      rw [range_hodgeLaplacian_eq_ker_harmonicProjection o hkl hkl']
-      exact ψ.property
-    refine ⟨⟨β - harmonicProjection o hkl hkl' β, LinearMap.mem_ker.2
-      (harmonicProjection_sub_harmonicProjection o hkl hkl' β)⟩, Subtype.ext ?_⟩
-    simp [hodgeLaplacianKer, hβ]
-
-/-- The Hodge Laplacian as a linear automorphism of the forms with zero harmonic projection. -/
-private def hodgeLaplacianKerEquiv :
-    LinearMap.ker (harmonicProjection o hkl hkl') ≃ₗ[ℝ]
-      LinearMap.ker (harmonicProjection o hkl hkl') :=
-  LinearEquiv.ofBijective _ (bijective_hodgeLaplacianKer o hkl hkl')
-
-/-- The projection `φ ↦ φ - H φ` onto the forms with zero harmonic projection. -/
-private def subHarmonicProjection :
-    SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1) →ₗ[ℝ]
-      LinearMap.ker (harmonicProjection o hkl hkl') :=
-  LinearMap.codRestrict _ (LinearMap.id - (harmonicForms o hkl').subtype ∘ₗ
-    harmonicProjection o hkl hkl') fun φ ↦ LinearMap.mem_ker.2 (by simp)
-
 /-- **The Green operator** of the Hodge Laplacian on smooth `(k + 1)`-forms of a compact oriented
 Riemannian manifold without boundary, in an intermediate degree: `G φ` is the unique smooth form
-with zero harmonic projection and `Δ (G φ) = φ - H φ` (`TauCeti.greenOperator_eq_iff`). -/
+with zero harmonic projection and `Δ (G φ) = φ - H φ` (`TauCeti.greenOperator_eq_iff`). It is the
+Green operator `LinearMap.greenOperator` of `Δ` relative to the harmonic projection. -/
 def greenOperator :
     SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1) →ₗ[ℝ]
       SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1) :=
-  (LinearMap.ker (harmonicProjection o hkl hkl')).subtype ∘ₗ
-    (hodgeLaplacianKerEquiv o hkl hkl').symm.toLinearMap ∘ₗ subHarmonicProjection o hkl hkl'
+  (SmoothForm.hodgeLaplacian o hkl').greenOperator (harmonicProjection o hkl hkl')
+    (fun _ ↦ coe_harmonicProjection_of_mem o hkl hkl')
+    (Submodule.ext fun φ ↦ LinearMap.mem_ker.trans (mem_harmonicForms o hkl' φ).symm)
+    (range_hodgeLaplacian_eq_ker_harmonicProjection o hkl hkl')
 
 /-- **The Green operator inverts the Hodge Laplacian up to the harmonic part**:
 `Δ (G φ) = φ - H φ`. -/
@@ -128,14 +116,13 @@ def greenOperator :
 theorem hodgeLaplacian_greenOperator (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
     SmoothForm.hodgeLaplacian o hkl' (greenOperator o hkl hkl' φ) =
       φ - harmonicProjection o hkl hkl' φ :=
-  congrArg Subtype.val ((hodgeLaplacianKerEquiv o hkl hkl').apply_symm_apply
-    (subHarmonicProjection o hkl hkl' φ))
+  LinearMap.apply_greenOperator _ _ _ _ _ φ
 
 /-- **The Green operator takes values orthogonal to the harmonic forms**: `H (G φ) = 0`. -/
 @[simp]
 theorem harmonicProjection_greenOperator (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
     harmonicProjection o hkl hkl' (greenOperator o hkl hkl' φ) = 0 :=
-  LinearMap.mem_ker.1 (Submodule.coe_mem _)
+  LinearMap.apply_greenOperator_eq_zero _ _ _ _ _ φ
 
 /-- **The Hodge decomposition `φ = H φ + Δ (G φ)`.** -/
 theorem harmonicProjection_add_hodgeLaplacian_greenOperator
@@ -149,33 +136,21 @@ harmonic projection and `Δβ = φ - H φ`. -/
 theorem greenOperator_eq_iff {φ β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)} :
     greenOperator o hkl hkl' φ = β ↔
       harmonicProjection o hkl hkl' β = 0 ∧
-        SmoothForm.hodgeLaplacian o hkl' β = φ - harmonicProjection o hkl hkl' φ := by
-  refine ⟨?_, fun ⟨hH, hΔ⟩ ↦ ?_⟩
-  · rintro rfl
-    exact ⟨harmonicProjection_greenOperator o hkl hkl' φ, hodgeLaplacian_greenOperator o hkl hkl' φ⟩
-  · rw [← sub_eq_zero]
-    refine eq_zero_of_hodgeLaplacian_eq_zero_of_harmonicProjection_eq_zero o hkl hkl' ?_ ?_
-    · rw [map_sub, hodgeLaplacian_greenOperator, hΔ, sub_self]
-    · rw [LinearMap.map_sub, harmonicProjection_greenOperator, hH, sub_self]
+        SmoothForm.hodgeLaplacian o hkl' β = φ - harmonicProjection o hkl hkl' φ :=
+  LinearMap.greenOperator_eq_iff _ _ _ _ _
 
 /-- **The Green operator inverts the Hodge Laplacian on the complement of the harmonic forms**:
 `G (Δ β) = β - H β`. -/
 @[simp]
 theorem greenOperator_hodgeLaplacian (β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
     greenOperator o hkl hkl' (SmoothForm.hodgeLaplacian o hkl' β) =
-      β - harmonicProjection o hkl hkl' β := by
-  refine (greenOperator_eq_iff o hkl hkl').2
-    ⟨harmonicProjection_sub_harmonicProjection o hkl hkl' β, ?_⟩
-  simp
+      β - harmonicProjection o hkl hkl' β :=
+  LinearMap.greenOperator_apply_apply _ _ _ _ _ β
 
 /-- **The Green operator vanishes exactly on the harmonic forms.** -/
 theorem greenOperator_eq_zero_iff {φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)} :
-    greenOperator o hkl hkl' φ = 0 ↔ φ ∈ harmonicForms o hkl' := by
-  rw [greenOperator_eq_iff, map_zero, map_zero]
-  refine ⟨fun ⟨_, h⟩ ↦ ?_, fun hφ ↦ ⟨rfl, ?_⟩⟩
-  · rw [eq_comm, sub_eq_zero] at h
-    exact h ▸ Submodule.coe_mem _
-  · rw [coe_harmonicProjection_of_mem o hkl hkl' hφ, sub_self]
+    greenOperator o hkl hkl' φ = 0 ↔ φ ∈ harmonicForms o hkl' :=
+  LinearMap.greenOperator_eq_zero_iff _ _ _ _ _
 
 /-- The Green operator kills harmonic forms. -/
 @[simp]
@@ -185,16 +160,13 @@ theorem greenOperator_coe (α : harmonicForms o hkl') :
 
 /-- The kernel of the Green operator is the space of harmonic forms. -/
 theorem ker_greenOperator : LinearMap.ker (greenOperator o hkl hkl') = harmonicForms o hkl' :=
-  Submodule.ext fun _ ↦ greenOperator_eq_zero_iff o hkl hkl'
+  LinearMap.ker_greenOperator _ _ _ _ _
 
 /-- The range of the Green operator is the kernel of the harmonic projection, the forms
 orthogonal to all harmonic forms. -/
 theorem range_greenOperator :
-    LinearMap.range (greenOperator o hkl hkl') = LinearMap.ker (harmonicProjection o hkl hkl') := by
-  refine le_antisymm ?_ fun β hβ ↦ ⟨SmoothForm.hodgeLaplacian o hkl' β, ?_⟩
-  · rintro _ ⟨φ, rfl⟩
-    exact harmonicProjection_greenOperator o hkl hkl' φ
-  · simp [LinearMap.mem_ker.1 hβ]
+    LinearMap.range (greenOperator o hkl hkl') = LinearMap.ker (harmonicProjection o hkl hkl') :=
+  LinearMap.range_greenOperator _ _ _ _ _
 
 /-- **The Green operator commutes with the exterior derivative**: `G (dα) = d (G α)`, when both
 `k + 1` and `k + 2` are intermediate degrees. -/
@@ -224,6 +196,53 @@ theorem greenOperator_codifferential {l' : ℕ} (hkl₂ : k + 1 + 1 + 1 + l' = m
     codifferential_eq_zero_of_mem_harmonicForms o hkl (Submodule.coe_mem _)
   rw [SmoothForm.hodgeLaplacian_codifferential o hkl hkl']
   simp [hH]
+
+/-! ### The `L²` class of the Green operator -/
+
+section L2
+
+/-- The `L²` space of forms needs only a continuous metric. -/
+local instance instIsContinuousRiemannianBundleTangentSpaceGreenOperator :
+    IsContinuousRiemannianBundle (CoordinateSpace n)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := CoordinateSpace n)
+    (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
+
+/-- **The `L²` class of `G φ` is orthogonal to the `L²` harmonic space**, since `H (G φ) = 0`. -/
+theorem toL2Form_greenOperator_mem_orthogonal_harmonicSpace
+    (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
+    compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+        (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+          (greenOperator o hkl hkl' φ)) ∈ (L2Form.harmonicSpace o hkl)ᗮ := by
+  rw [← Submodule.starProjection_apply_eq_zero_iff, ← toL2Form_harmonicProjection o hkl hkl',
+    harmonicProjection_greenOperator, ZeroMemClass.coe_zero, map_zero, map_zero]
+
+/-- **The `L²` Hodge Laplacian of the class of `G φ` is the class of `φ - H φ`.** The `L²` class of
+`G φ` lies in the domain of the Hodge Laplacian on `L²` forms (`TauCeti.L2Form.hodgeLaplacian`),
+which sends it to the class of `φ` minus the class of its harmonic projection. -/
+theorem toL2Form_greenOperator_mem_graph_hodgeLaplacian
+    (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
+    (compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+        (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+          (greenOperator o hkl hkl' φ)),
+      compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+          (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1) φ) -
+        compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+          (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+            (harmonicProjection o hkl hkl' φ))) ∈
+      (L2Form.hodgeLaplacian o hkl).graph := by
+  have hΔ : compactlySupportedForms.hodgeLaplacian o hkl'
+      (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+        (greenOperator o hkl hkl' φ)) =
+      compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1) φ -
+        compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+          (harmonicProjection o hkl hkl' φ) :=
+    Subtype.ext (by simp)
+  rw [← map_sub, ← hΔ]
+  exact L2Form.toL2Form_mem_graph_hodgeLaplacian o hkl hkl' _
+
+end L2
 
 /-! ### The primitive selector -/
 
@@ -318,5 +337,97 @@ theorem mextDerivₗ_primitiveSelector_eq_self_iff
   refine ⟨fun h ↦ ?_, mextDerivₗ_primitiveSelector_of_mem_exactForms o hkl hkl'⟩
   rw [exactForms_succ]
   exact ⟨_, h⟩
+
+/-! ### The Green operator and the primitive selector on sections -/
+
+section Section
+
+/-- **The Green operator on sections**: the Green operator `TauCeti.greenOperator` of smooth
+`(k + 1)`-forms, read on the smooth sections of the bundle `Λᵏ⁺¹ T*M`, as the Hodge Laplacian
+`TauCeti.hodgeLaplacianSection` is. -/
+def greenOperatorSection :
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+        fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯ →ₗ[ℝ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+        fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯ :=
+  (SmoothBundleForm.toContMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) ℝ (Trivial M ℝ) (k + 1)).conj
+    (greenOperator o hkl hkl')
+
+/-- The section `G s` is the Green operator of the smooth form `s`. -/
+@[simp]
+theorem ofContMDiffSection_greenOperatorSection
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯) :
+    SmoothBundleForm.ofContMDiffSection (greenOperatorSection o hkl hkl' s) =
+      greenOperator o hkl hkl' (SmoothBundleForm.ofContMDiffSection s) := by
+  simp [greenOperatorSection, LinearEquiv.conj_apply]
+
+/-- **The primitive selector on sections** `S = d* ∘ G`: the primitive selector
+`TauCeti.primitiveSelector` of smooth `(k + 1)`-forms, read on the smooth sections of the form
+bundles. -/
+def primitiveSelectorSection :
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+        fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯ →ₗ[ℝ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ,
+        fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯ :=
+  codifferentialSection o hkl' ∘ₗ greenOperatorSection o hkl hkl'
+
+/-- The primitive selector on sections is `S = d* ∘ G`. -/
+theorem primitiveSelectorSection_def :
+    primitiveSelectorSection o hkl hkl' =
+      codifferentialSection o hkl' ∘ₗ greenOperatorSection o hkl hkl' :=
+  (rfl)
+
+/-- The section `S s` is the primitive selector of the smooth form `s`. -/
+@[simp]
+theorem ofContMDiffSection_primitiveSelectorSection
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯) :
+    SmoothBundleForm.ofContMDiffSection (primitiveSelectorSection o hkl hkl' s) =
+      primitiveSelector o hkl hkl' (SmoothBundleForm.ofContMDiffSection s) := by
+  simp [primitiveSelectorSection, primitiveSelector_apply]
+
+/-- **The Green operator commutes with the Hodge Laplacian** on sections. -/
+theorem commute_hodgeLaplacianSection_greenOperatorSection :
+    Commute (hodgeLaplacianSection o hkl') (greenOperatorSection o hkl hkl') :=
+  LinearMap.ext fun s ↦ SmoothBundleForm.ofContMDiffSection_injective <| by
+    simp [ofContMDiffSection_hodgeLaplacianSection, greenOperator_hodgeLaplacian]
+
+/-- **`Δ G Δ = Δ`** on sections. -/
+theorem hodgeLaplacianSection_comp_greenOperatorSection_comp_hodgeLaplacianSection :
+    hodgeLaplacianSection o hkl' ∘ₗ greenOperatorSection o hkl hkl' ∘ₗ
+      hodgeLaplacianSection o hkl' = hodgeLaplacianSection o hkl' :=
+  LinearMap.ext fun s ↦ SmoothBundleForm.ofContMDiffSection_injective <| by
+    simp [ofContMDiffSection_hodgeLaplacianSection, hodgeLaplacian_harmonicProjection]
+
+/-- **`G Δ G = G`** on sections. -/
+theorem greenOperatorSection_comp_hodgeLaplacianSection_comp_greenOperatorSection :
+    greenOperatorSection o hkl hkl' ∘ₗ hodgeLaplacianSection o hkl' ∘ₗ
+      greenOperatorSection o hkl hkl' = greenOperatorSection o hkl hkl' :=
+  LinearMap.ext fun s ↦ SmoothBundleForm.ofContMDiffSection_injective <| by
+    simp [ofContMDiffSection_hodgeLaplacianSection]
+
+/-- The range and the kernel of the Hodge Laplacian on the smooth sections of `Λᵏ⁺¹ T*M` are
+complementary. -/
+theorem isCompl_range_ker_hodgeLaplacianSection :
+    IsCompl (LinearMap.range (hodgeLaplacianSection o hkl'))
+      (LinearMap.ker (hodgeLaplacianSection o hkl')) := by
+  have hkl : k + 1 + 1 + l = m := by omega
+  exact LinearMap.isCompl_range_ker_of_commute
+    (commute_hodgeLaplacianSection_greenOperatorSection o hkl hkl')
+    (hodgeLaplacianSection_comp_greenOperatorSection_comp_hodgeLaplacianSection o hkl hkl')
+
+/-- **The Green operator is the group inverse of the Hodge Laplacian** on the smooth sections of
+`Λᵏ⁺¹ T*M`: it vanishes on the harmonic sections and inverts `Δ` on its range. -/
+theorem groupInverse_hodgeLaplacianSection
+    (h : IsCompl (LinearMap.range (hodgeLaplacianSection o hkl'))
+      (LinearMap.ker (hodgeLaplacianSection o hkl'))) :
+    (hodgeLaplacianSection o hkl').groupInverse h = greenOperatorSection o hkl hkl' :=
+  LinearMap.groupInverse_eq_of_commute h
+    (commute_hodgeLaplacianSection_greenOperatorSection o hkl hkl')
+    (hodgeLaplacianSection_comp_greenOperatorSection_comp_hodgeLaplacianSection o hkl hkl')
+    (greenOperatorSection_comp_hodgeLaplacianSection_comp_greenOperatorSection o hkl hkl')
+
+end Section
 
 end TauCeti

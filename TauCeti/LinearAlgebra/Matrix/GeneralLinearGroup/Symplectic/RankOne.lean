@@ -20,6 +20,8 @@ inside `GL(2, R)`.
 ## Main declarations
 
 * `TauCeti.JFin_one_eq`: the alternating form `JFin 1` written out.
+* `TauCeti.commute_JFin_one_iff`: the matrices commuting with `JFin 1` are those of the form
+  `!![a, -b; b, a]`.
 * `TauCeti.submatrix_mul_JFin_mul_transpose`: reindexing `M J Mᵀ` along `finSumFinEquiv` gives the
   same product with Mathlib's `Matrix.J`.
 * `Matrix.mul_JFin_one_mul_transpose_eq_det_smul`: a `2 × 2` matrix `M` satisfies
@@ -46,6 +48,16 @@ theorem JFin_one_eq : JFin 1 R = !![0, -1; 1, 0] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [Matrix.J, finSumFinEquiv, Fin.addCases, Matrix.fromBlocks]
+
+variable {R} in
+/-- **A `2 × 2` matrix commutes with `JFin 1 R = !![0, -1; 1, 0]` exactly when it has the form
+`!![a, -b; b, a]`.** -/
+theorem commute_JFin_one_iff {A : Matrix (Fin 2) (Fin 2) R} :
+    Commute A (JFin 1 R) ↔ A 0 1 = -A 1 0 ∧ A 0 0 = A 1 1 := by
+  rw [JFin_one_eq, eta_fin_two A, Commute, SemiconjBy, mul_fin_two, mul_fin_two,
+    EmbeddingLike.apply_eq_iff_eq]
+  simp only [vecCons_inj, of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_fin_one]
+  grind
 
 section JFin
 

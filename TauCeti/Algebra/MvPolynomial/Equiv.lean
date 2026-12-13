@@ -10,6 +10,7 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Eval.Degree
 public import Mathlib.Logic.Equiv.Fin.Rotate
+public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.Data.Finsupp.Fin
 public import TauCeti.Logic.Equiv.Sigma
 import TauCeti.Algebra.MonoidAlgebra.Basic
@@ -47,6 +48,8 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
 * `MvPolynomial.uniqueAlgEquiv_pderiv`, `MvPolynomial.eval_uniqueAlgEquiv`: in one variable,
   `uniqueAlgEquiv` takes the partial derivative to the univariate polynomial derivative and
   evaluation at `x default` to `eval x`.
+* `MvPolynomial.quotientSpanAlgEquivAdjoinRoot`: in one variable, the quotient of
+  `MvPolynomial σ R` by `(f)` is `AdjoinRoot (uniqueAlgEquiv R σ f)`.
 * `MvPolynomial.optionEquivLeft_rename_some`: singling out the variable `none`, a polynomial in
   the remaining variables becomes a constant polynomial.
 * `MvPolynomial.optionEquivLeft_aeval_elim`, `MvPolynomial.coeff_optionEquivLeft_aeval_elim`:
@@ -189,6 +192,26 @@ theorem uniqueAlgEquiv_pderiv {σ : Type*} [Unique σ] (i : σ) (f : MvPolynomia
 theorem eval_uniqueAlgEquiv {σ : Type*} [Unique σ] (x : σ → R) (g : MvPolynomial σ R) :
     Polynomial.eval (x default) (uniqueAlgEquiv R σ g) = eval x g := by
   rw [← MvPolynomial.eval₂_id, ← Polynomial.eval₂_id, eval₂_uniqueAlgEquiv]
+
+/-- In one variable, the quotient of `MvPolynomial σ R` by the ideal `(f)` is
+`AdjoinRoot (uniqueAlgEquiv R σ f)`, transported along `uniqueAlgEquiv`. -/
+noncomputable def quotientSpanAlgEquivAdjoinRoot {R σ : Type*} [CommRing R] [Unique σ]
+    (f : MvPolynomial σ R) :
+    (MvPolynomial σ R ⧸ Ideal.span {f}) ≃ₐ[R] AdjoinRoot (uniqueAlgEquiv R σ f) :=
+  Ideal.quotientEquivAlg _ _ (uniqueAlgEquiv R σ) <| by
+    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe]
+
+/-- `quotientSpanAlgEquivAdjoinRoot` sends the class of `g` to the class of
+`uniqueAlgEquiv R σ g`. -/
+@[simp]
+theorem quotientSpanAlgEquivAdjoinRoot_mk {R σ : Type*} [CommRing R] [Unique σ]
+    (f g : MvPolynomial σ R) :
+    quotientSpanAlgEquivAdjoinRoot f (Ideal.Quotient.mk _ g) =
+      AdjoinRoot.mk _ (uniqueAlgEquiv R σ g) := by
+  rw [quotientSpanAlgEquivAdjoinRoot]
+  -- `AdjoinRoot.mk` is by definition `Ideal.Quotient.mk`; Mathlib has no lemma stating this.
+  change _ = Ideal.Quotient.mk _ (uniqueAlgEquiv R σ g)
+  exact Ideal.quotientEquivAlg_mk ..
 
 section Map
 

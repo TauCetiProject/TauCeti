@@ -71,8 +71,10 @@ identities; `TauCeti.Stokes.differentiableAt_stress_mulVec` and
 `TauCeti.Stokes.differentiableAt_reciprocalFlux` are their pointwise differentiable counterparts.
 `TauCeti.Stokes.continuousOn_velocityGradient`, `TauCeti.Stokes.continuousOn_stress` and
 `TauCeti.Stokes.continuousOn_stress_mulVec` give continuity of the gradient, stress and work
-flux on a set. `TauCeti.Stokes.stress_mulVec_dotProduct` pairs the work flux with an arbitrary
-normal to give the work of the traction.
+flux on a set. `TauCeti.Stokes.fderiv_velocityGradient_apply` computes the derivatives of the
+entries of the velocity gradient as second derivatives of the velocity.
+`TauCeti.Stokes.stress_mulVec_dotProduct` pairs the work flux with an arbitrary normal to give
+the work of the traction.
 
 ## References
 
@@ -357,6 +359,18 @@ theorem differentiableAt_velocityGradient_apply {u : (ι → ℝ) → ι → ℝ
     DifferentiableAt ℝ (fun y => velocityGradient u y i j) x := by
   simp only [velocityGradient_apply]
   exact differentiableAt_pi.1 (hu.clm_apply (differentiableAt_const _)) i
+
+/-- The derivative of the entry `∂ⱼ uᵢ` of the velocity gradient in a direction `v` is the
+second derivative `D²u x (v, eⱼ)` in the `i`-th component, for a velocity twice differentiable at
+`x`. -/
+theorem fderiv_velocityGradient_apply {u : (ι → ℝ) → ι → ℝ} {x : ι → ℝ}
+    (hu : DifferentiableAt ℝ (fderiv ℝ u) x) (i j : ι) (v : ι → ℝ) :
+    fderiv ℝ (fun y => velocityGradient u y i j) x v =
+      fderiv ℝ (fderiv ℝ u) x v (Pi.single j 1) i := by
+  simp only [velocityGradient_apply]
+  rw [fderiv_apply (hu.clm_apply (differentiableAt_const _)) i,
+    fderiv_clm_apply hu (differentiableAt_const _)]
+  simp
 
 /-- The entries of the stress are differentiable at `x` when the velocity is twice differentiable
 and the pressure is differentiable at `x`. -/

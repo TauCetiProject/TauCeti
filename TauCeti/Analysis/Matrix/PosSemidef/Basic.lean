@@ -22,6 +22,8 @@ but do not depend on Tau Ceti's positive-definite-function theory. No Mathlib co
 ## Main declarations
 
 * `Matrix.PosSemidef.re_apply_self_nonneg`: the diagonal entries have nonnegative real part.
+* `Matrix.IsHermitian.det_fin_two`: the determinant of a `2 × 2` Hermitian matrix is the real
+  number `re (A 0 0) * re (A 1 1) - ‖A 0 1‖ ^ 2`.
 * `Matrix.PosSemidef.normSq_le`: scalar Cauchy--Schwarz.
 * `Matrix.PosSemidef.eq_zero_of_apply_self_eq_zero_left` and
   `Matrix.PosSemidef.eq_zero_of_apply_self_eq_zero_right`: zero-diagonal vanishing.
@@ -29,8 +31,11 @@ but do not depend on Tau Ceti's positive-definite-function theory. No Mathlib co
 * `Matrix.PosSemidef.norm_le_of_norm_apply_self_le`: the diagonal bounds every entry.
 * `Matrix.IsHermitian.ofReal_re_det`, `Matrix.PosSemidef.re_det_nonneg`: the determinant of a
   Hermitian matrix is real, and that of a positive-semidefinite matrix has nonnegative real part.
-* `Matrix.posSemidef_iff_of_apply_eq_mul_mul_conj`: over any index type, a congruence by an
-  invertible diagonal matrix times a positive real preserves positive semidefiniteness.
+* `Matrix.posSemidef_iff_of_apply_eq_mul_mul_conj`, `Matrix.posDef_iff_of_apply_eq_mul_mul_conj`:
+  over any index type, a congruence by an invertible diagonal matrix times a positive real
+  preserves positive semidefiniteness and positive definiteness.
+* `Matrix.PosSemidef.of_dotProduct_mulVec_nonneg_of_apply_eq_one`: a Hermitian matrix whose
+  quadratic form is nonnegative on an affine hyperplane `v i = 1` is positive semidefinite.
 * `TauCeti.sub_nonneg_of_posSemidef_hankel`: a positive-semidefinite Hankel sequence bounded above
   does not increase at the first step.
 
@@ -44,6 +49,15 @@ public section
 
 open Matrix
 open scoped ComplexConjugate ComplexOrder
+
+/-- **The determinant of a `2 × 2` Hermitian matrix** is the real number
+`re (A 0 0) * re (A 1 1) - ‖A 0 1‖ ^ 2`. -/
+theorem Matrix.IsHermitian.det_fin_two {𝕜 : Type*} [RCLike 𝕜] {A : Matrix (Fin 2) (Fin 2) 𝕜}
+    (hA : A.IsHermitian) :
+    A.det = ((RCLike.re (A 0 0) * RCLike.re (A 1 1) - ‖A 0 1‖ ^ 2 : ℝ) : 𝕜) := by
+  rw [Matrix.det_fin_two, ← hA.apply 1 0]
+  simp only [RCLike.star_def, RCLike.mul_conj, RCLike.ofReal_sub, RCLike.ofReal_mul,
+    RCLike.ofReal_pow, hA.coe_re_apply_self]
 
 namespace Matrix.PosSemidef
 
@@ -76,21 +90,10 @@ theorem re_apply_self_nonneg {K : α → α → 𝕜} (hK : Matrix.PosSemidef K)
 theorem normSq_le {K : α → α → 𝕜}
     (hK : Matrix.PosSemidef K) (a b : α) :
     RCLike.normSq (K a b) ≤ RCLike.re (K a a) * RCLike.re (K b b) := by
-  have hsymm (x y : α) : conj (K x y) = K y x := by
-    simpa only [starRingEnd_apply] using hK.isHermitian.apply y x
-  let A : Matrix (Fin 2) (Fin 2) 𝕜 := Matrix.of fun i j => K (![a, b] i) (![a, b] j)
-  have hA : A.PosSemidef := finTwo_posSemidef hK a b
-  have hdet : 0 ≤ A.det := Matrix.PosSemidef.det_nonneg hA
-  have hdet_re : 0 ≤ RCLike.re A.det := by
-    simpa using (RCLike.le_iff_re_im.mp hdet).1
-  have hconj : K b a = conj (K a b) := (hsymm a b).symm
-  have haa_im : RCLike.im (K a a) = 0 := RCLike.conj_eq_iff_im.mp (hsymm a a)
-  have hbb_im : RCLike.im (K b b) = 0 := RCLike.conj_eq_iff_im.mp (hsymm b b)
-  have hdet_eval :
-      RCLike.re A.det =
-        RCLike.re (K a a) * RCLike.re (K b b) - RCLike.normSq (K a b) := by
-    simp [A, Matrix.det_fin_two, hconj, RCLike.normSq_apply, haa_im, hbb_im]
-  nlinarith
+  have hA := finTwo_posSemidef hK a b
+  have hdet := (RCLike.nonneg_iff.1 hA.det_nonneg).1
+  rw [hA.isHermitian.det_fin_two, RCLike.ofReal_re] at hdet
+  simpa [RCLike.normSq_eq_def'] using hdet
 
 /-- A zero diagonal entry forces the corresponding row entry to vanish. -/
 theorem eq_zero_of_apply_self_eq_zero_left {K : α → α → 𝕜}
@@ -133,6 +136,18 @@ theorem norm_le_of_norm_apply_self_le {K : α → α → 𝕜} {C : ℝ}
 
 end Matrix.PosSemidef
 
+/-! ## A positive value of a Hermitian quadratic form -/
+
+/-- A Hermitian matrix that is not negative semidefinite has a vector of positive square. -/
+theorem Matrix.IsHermitian.exists_dotProduct_mulVec_pos_of_not_posSemidef_neg
+    {n 𝕜 : Type*} [Fintype n] [RCLike 𝕜] {M : Matrix n n 𝕜} (hM : M.IsHermitian)
+    (hneg : ¬ (-M).PosSemidef) : ∃ v : n → 𝕜, 0 < star v ⬝ᵥ M *ᵥ v := by
+  obtain ⟨v, hv⟩ := not_forall.mp fun h ↦ hneg (PosSemidef.of_dotProduct_mulVec_nonneg hM.neg h)
+  rw [neg_mulVec, dotProduct_neg, neg_nonneg] at hv
+  have him := RCLike.conj_eq_iff_im.mp (hM.star_dotProduct_mulVec_comm v v)
+  exact ⟨v, RCLike.pos_iff.mpr
+    ⟨lt_of_not_ge (fun h ↦ hv (RCLike.nonpos_iff.mpr ⟨h, him⟩)), him⟩⟩
+
 /-! ## The determinant of a Hermitian or positive-semidefinite matrix -/
 
 namespace Matrix
@@ -155,6 +170,29 @@ namespace Matrix
 
 variable {n 𝕜 : Type*} [RCLike 𝕜]
 
+/-- If `N i j = r * (d i * M i j * conj (d j))` with `r > 0`, each finite principal submatrix of
+`N` is the congruence of that of `M` by the diagonal matrix of the `√r * d i`. -/
+private theorem submatrix_eq_diagonal_mul_mul_star_of_apply_eq_mul_mul_conj [DecidableEq n]
+    {M N : Matrix n n 𝕜} {r : ℝ} (hr : 0 < r) {d : n → 𝕜}
+    (h : ∀ i j, N i j = r * (d i * M i j * starRingEnd 𝕜 (d j))) (s : Finset n) :
+    (N.submatrix (↑) (↑) : Matrix s s 𝕜) =
+      diagonal (fun i : s ↦ (Real.sqrt r : 𝕜) * d i) * M.submatrix (↑) (↑) *
+        star (diagonal fun i : s ↦ (Real.sqrt r : 𝕜) * d i) := by
+  have hs : (Real.sqrt r : 𝕜) * Real.sqrt r = r := by
+    rw [← RCLike.ofReal_mul, Real.mul_self_sqrt hr.le]
+  ext i j
+  rw [submatrix_apply, h, star_eq_conjTranspose, diagonal_conjTranspose, mul_diagonal,
+    diagonal_mul, submatrix_apply]
+  simp only [Pi.star_apply, RCLike.star_def, map_mul, RCLike.conj_ofReal]
+  linear_combination (d i * M i j * starRingEnd 𝕜 (d j)) * hs.symm
+
+/-- The diagonal matrix of the `√r * d i`, for `r > 0` and nonzero `d i`, is a unit. -/
+private theorem isUnit_diagonal_sqrt_mul {s : Type*} [Fintype s] [DecidableEq s] {r : ℝ}
+    (hr : 0 < r) {d : s → 𝕜} (hd : ∀ i, d i ≠ 0) :
+    IsUnit (diagonal fun i : s ↦ (Real.sqrt r : 𝕜) * d i) :=
+  isUnit_diagonal.mpr (Pi.isUnit_iff.mpr fun i ↦
+    (mul_ne_zero (RCLike.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hr).ne') (hd i)).isUnit)
+
 /-- If `N i j = r * (d i * M i j * conj (d j))` with `r > 0` and every `d i ≠ 0`, then `N` is
 positive semidefinite exactly when `M` is: `N` is a congruence of `M` by an invertible diagonal
 matrix. -/
@@ -163,22 +201,59 @@ theorem posSemidef_iff_of_apply_eq_mul_mul_conj {M N : Matrix n n 𝕜} {r : ℝ
     (h : ∀ i j, N i j = r * (d i * M i j * starRingEnd 𝕜 (d j))) :
     N.PosSemidef ↔ M.PosSemidef := by
   classical
-  have hs : (Real.sqrt r : 𝕜) * Real.sqrt r = r := by
-    rw [← RCLike.ofReal_mul, Real.mul_self_sqrt hr.le]
-  have hs0 : (Real.sqrt r : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hr).ne'
   rw [posSemidef_iff_submatrix_finset, posSemidef_iff_submatrix_finset (M := M)]
   refine forall_congr' fun s ↦ ?_
-  have hN : (N.submatrix (↑) (↑) : Matrix s s 𝕜) =
-      diagonal (fun i : s ↦ (Real.sqrt r : 𝕜) * d i) * M.submatrix (↑) (↑) *
-        star (diagonal fun i : s ↦ (Real.sqrt r : 𝕜) * d i) := by
-    ext i j
-    rw [submatrix_apply, h, star_eq_conjTranspose, diagonal_conjTranspose, mul_diagonal,
-      diagonal_mul, submatrix_apply]
-    simp only [Pi.star_apply, RCLike.star_def, map_mul, RCLike.conj_ofReal]
-    linear_combination (d i * M i j * starRingEnd 𝕜 (d j)) * hs.symm
-  rw [hN]
-  exact IsUnit.posSemidef_star_right_conjugate_iff
-    (isUnit_diagonal.mpr (Pi.isUnit_iff.mpr fun i ↦ (mul_ne_zero hs0 (hd i)).isUnit))
+  rw [submatrix_eq_diagonal_mul_mul_star_of_apply_eq_mul_mul_conj hr h]
+  exact IsUnit.posSemidef_star_right_conjugate_iff (isUnit_diagonal_sqrt_mul hr fun i : s ↦ hd i)
+
+/-- If `N i j = r * (d i * M i j * conj (d j))` with `r > 0` and every `d i ≠ 0`, then `N` is
+positive definite exactly when `M` is: `N` is a congruence of `M` by an invertible diagonal
+matrix. -/
+theorem posDef_iff_of_apply_eq_mul_mul_conj {M N : Matrix n n 𝕜} {r : ℝ} (hr : 0 < r)
+    {d : n → 𝕜} (hd : ∀ i, d i ≠ 0)
+    (h : ∀ i j, N i j = r * (d i * M i j * starRingEnd 𝕜 (d j))) :
+    N.PosDef ↔ M.PosDef := by
+  classical
+  rw [posDef_iff_submatrix_finset, posDef_iff_submatrix_finset (M := M)]
+  refine forall_congr' fun s ↦ ?_
+  rw [submatrix_eq_diagonal_mul_mul_star_of_apply_eq_mul_mul_conj hr h]
+  exact IsUnit.posDef_star_right_conjugate_iff (isUnit_diagonal_sqrt_mul hr fun i : s ↦ hd i)
+
+end Matrix
+
+/-! ## Positivity on an affine hyperplane -/
+
+namespace Matrix
+
+variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n]
+
+/-- A Hermitian matrix `A` is positive semidefinite as soon as `star v ⬝ᵥ (A *ᵥ v) ≥ 0` for every
+vector `v` on the affine hyperplane `v i = 1`. This is the matrix form of homogenization: the
+quadratic form scales by `conj t * t` with `t = v i`, and the hyperplane `v i = 0` is reached by
+continuity. -/
+theorem PosSemidef.of_dotProduct_mulVec_nonneg_of_apply_eq_one {A : Matrix n n 𝕜}
+    (hA : A.IsHermitian) (i : n) (h : ∀ v : n → 𝕜, v i = 1 → 0 ≤ star v ⬝ᵥ (A *ᵥ v)) :
+    A.PosSemidef := by
+  classical
+  set q : (n → 𝕜) → 𝕜 := fun v ↦ star v ⬝ᵥ (A *ᵥ v)
+  -- Off the hyperplane `v i = 0`, `q v = conj t * t * q (t⁻¹ • v)` with `t = v i`.
+  have hq (v : n → 𝕜) (hv : v i ≠ 0) : 0 ≤ q v := by
+    have hsmul (c : 𝕜) (w : n → 𝕜) : q (c • w) = star c * c * q w := by
+      simp only [q, star_smul, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
+      ring
+    rw [← smul_inv_smul₀ hv v, hsmul]
+    exact mul_nonneg (star_mul_self_nonneg _) (h _ (by simp [inv_mul_cancel₀ hv]))
+  refine .of_dotProduct_mulVec_nonneg hA fun v ↦ ?_
+  -- On the hyperplane, `q v` is a limit of values off it.
+  have hcont : Continuous fun s : 𝕜 ↦ q (Function.update v i s) := by
+    simp only [q]
+    fun_prop
+  have hclosed := isClosed_le (f := fun _ ↦ (0 : 𝕜)) continuous_const hcont
+  have hsub : ({0}ᶜ : Set 𝕜) ⊆ {s | 0 ≤ q (Function.update v i s)} := fun s hs ↦
+    hq _ (by simpa using hs)
+  have := hclosed.closure_subset_iff.2 hsub
+  rw [(dense_compl_singleton (0 : 𝕜)).closure_eq] at this
+  simpa using this (Set.mem_univ (v i))
 
 end Matrix
 

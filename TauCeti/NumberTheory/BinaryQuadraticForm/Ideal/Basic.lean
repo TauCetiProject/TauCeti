@@ -148,6 +148,32 @@ theorem mem_orderIdeal_iff (f : BinaryQuadraticForm ℤ) (D : ℤ)
       ∃ m n : ℤ, m • (f.a : QuadraticAlgebra ℚ (D : ℚ) 0) + n • f.idealGenerator D = z :=
   Submodule.mem_span_pair
 
+/-- **Membership in a form ideal in the basis `1, (D + √D)/2`.** The element
+`m + n (D + √D)/2` lies in the form ideal of `f` exactly when `f.a ∣ m + n (D + f.b)/2`. -/
+theorem smul_one_add_smul_generator_mem_orderIdeal_iff (f : BinaryQuadraticForm ℤ) (D : ℤ)
+    (hf : f.discrim = D) (m n : ℤ) :
+    m • (1 : QuadraticAlgebra ℚ (D : ℚ) 0) + n • QuadraticOrder.generator D ∈
+        f.orderIdeal D hf ↔
+      f.a ∣ m + n * ((D + f.b) / 2) := by
+  rw [mem_orderIdeal_iff, generator_eq_idealGenerator_add f D hf]
+  constructor
+  · rintro ⟨m', n', h⟩
+    obtain rfl : n' = n := by simpa using congrArg QuadraticAlgebra.im h
+    have hre := congrArg QuadraticAlgebra.re h
+    simp only [zsmul_eq_mul, re_add, re_mul, re_intCast, im_intCast, mul_zero, add_zero,
+      idealGenerator_re, mul_one] at hre
+    have hk : (m : ℚ) + n' * (((D + f.b) / 2 : ℤ) : ℚ) = f.a * m' := by linarith
+    exact ⟨m', by exact_mod_cast hk⟩
+  · rintro ⟨t, ht⟩
+    refine ⟨t, n, ?_⟩
+    have htQ : ((m + n * ((D + f.b) / 2) : ℤ) : ℚ) = f.a * t := by exact_mod_cast ht
+    push_cast at htQ
+    ext
+    · simp only [zsmul_eq_mul, re_add, re_mul, re_intCast, im_intCast, mul_zero, add_zero,
+        idealGenerator_re, mul_one]
+      linarith
+    · simp
+
 /-- Restriction to the integers recovers the defining two-generator lattice. -/
 theorem orderIdeal_restrictScalars (f : BinaryQuadraticForm ℤ) (D : ℤ)
     (hf : f.discrim = D) :

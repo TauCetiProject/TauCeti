@@ -284,16 +284,6 @@ private lemma face_comp_capMap_of_ne (hc : FacesBased x c) (k : Fin m) {j : Fin 
           exact ht)
       (.inr (Function.update_self ..))
 
-/-- The reflection of `Iᵐ` in its `i`-th coordinate. -/
-private def reflectMap {m : ℕ} (i : Fin m) : C(Fin m → I, Fin m → I) where
-  toFun z := Function.update z i (σ (z i))
-  continuous_toFun :=
-    continuous_id.update _ (unitInterval.continuous_symm.comp (continuous_apply i))
-
-private lemma reflectMap_apply {m : ℕ} (i : Fin m) (z : Fin m → I) :
-    reflectMap i z = Function.update z i (σ (z i)) :=
-  rfl
-
 private lemma face_comp_reflectMap_self (i : Fin (m + 1)) (t : I) :
     face i t (c.comp (reflectMap i)) = face i (σ t) c := by
   ext y
