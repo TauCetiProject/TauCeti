@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.CompactDual
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.TotalMass
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
