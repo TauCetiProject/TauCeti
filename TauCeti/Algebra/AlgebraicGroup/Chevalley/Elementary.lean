@@ -38,7 +38,8 @@ homomorphisms out of the points that agree on them agree on the elementary subgr
 that also agree on the actual torus agree on the extended elementary subgroup.
 
 A subgroup normalized by the elementary subgroup that contains a root subgroup contains its
-reflections in the simple roots (`rootSubgroupPoints_reflectionPerm_simpleIndex_mem`), because
+reflections in the simple roots (`rootSubgroupPoints_reflectionPerm_simpleIndex_mem`, and parameter
+by parameter `rootSubgroupPoints_reflectionPerm_simpleIndex_mem_of_addSubgroup`), because
 the Weyl elements `n_i(1)` are elementary. Hence such a subgroup contains the elementary subgroup
 as soon as it contains the positive simple root subgroups
 (`elementarySubgroup_le_of_rootSubgroupPoints_simpleIndex_mem`). The same holds parameter by
@@ -146,23 +147,34 @@ section Normalized
 
 variable {A} {N : Subgroup (D.points A)}
 
+/-- **Weyl invariance of a parameter subgroup.** A subgroup normalized by the elementary subgroup
+that contains the root elements `x_γ(a)` for every parameter `a` in an additive subgroup `S`
+contains the root elements `x_{sᵢγ}(a)`, `a ∈ S`, of the reflection of `γ` in every simple root:
+conjugation by the simple Weyl element `n_{αᵢ}(1)` carries `x_γ(±a)` to `x_{sᵢγ}(a)`. -/
+theorem rootSubgroupPoints_reflectionPerm_simpleIndex_mem_of_addSubgroup
+    (hN : D.elementarySubgroup A ≤ Subgroup.normalizer N) (i : Fin t.rank) {γ : Fin t.numRoots}
+    {S : AddSubgroup A} (h : ∀ a ∈ S, D.rootSubgroupPoints γ A (Multiplicative.ofAdd a) ∈ N)
+    {a : A} (ha : a ∈ S) :
+    D.rootSubgroupPoints ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) γ) A
+      (Multiplicative.ofAdd a) ∈ N := by
+  set ε := t.chevalleyWeylSign ht (t.simpleIndex ht i) γ
+  have hsign : ((ε : ℤ) : A) * (((ε : ℤ) : A) * a) = a := by
+    rcases Int.units_eq_one_or ε with hε | hε <;> simp [hε]
+  have hconj := D.weylElement_conj_rootSubgroupPoints i γ A (((ε : ℤ) : A) * a)
+  rw [hsign] at hconj
+  rw [← hconj]
+  exact (Subgroup.mem_normalizer_iff.mp (hN (D.weylElement_mem_elementarySubgroup A _ 1)) _).mp
+    (h _ (by rw [← zsmul_eq_mul]; exact S.zsmul_mem ha _))
+
 /-- **Weyl invariance.** A subgroup normalized by the elementary subgroup that contains the root
 subgroup of `γ` contains the root subgroup of the reflection of `γ` in every simple root. -/
 theorem rootSubgroupPoints_reflectionPerm_simpleIndex_mem
     (hN : D.elementarySubgroup A ≤ Subgroup.normalizer N) (i : Fin t.rank) {γ : Fin t.numRoots}
     (h : ∀ u, D.rootSubgroupPoints γ A u ∈ N) (u : Multiplicative A) :
     D.rootSubgroupPoints
-      ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) γ) A u ∈ N := by
-  have hsign : ((t.chevalleyWeylSign ht (t.simpleIndex ht i) γ : ℤ) : A) *
-      (((t.chevalleyWeylSign ht (t.simpleIndex ht i) γ : ℤ) : A) * u.toAdd) = u.toAdd := by
-    rw [← mul_assoc, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one,
-      Int.cast_one, one_mul]
-  have hconj := D.weylElement_simpleIndex_conj_rootSubgroupPoints γ A i 1
-    (((t.chevalleyWeylSign ht (t.simpleIndex ht i) γ : ℤ) : A) * u.toAdd)
-  rw [one_zpow, Units.val_one, one_mul, hsign, ofAdd_toAdd] at hconj
-  rw [← hconj]
-  exact (Subgroup.mem_normalizer_iff.mp (hN (D.weylElement_mem_elementarySubgroup A _ 1)) _).mp
-    (h _)
+      ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) γ) A u ∈ N :=
+  D.rootSubgroupPoints_reflectionPerm_simpleIndex_mem_of_addSubgroup hN i (S := ⊤)
+    (fun _ _ ↦ h _) (AddSubgroup.mem_top u.toAdd)
 
 /-- **Weyl invariance of root parameters.** A subgroup normalized by the elementary subgroup that
 contains the root elements `x_{αᵢ}(a)` of every simple root with parameter in an additive subgroup
@@ -181,19 +193,8 @@ theorem rootSubgroupPoints_mem_of_simpleIndex_mem
   · obtain ⟨i, rfl⟩ := exists_simpleIndex_eq_of_mem_support hk
     exact h i
   · obtain ⟨i, rfl⟩ := exists_simpleIndex_eq_of_mem_support hj
-    intro a ha
-    set ε : A := ((t.chevalleyWeylSign ht (t.simpleIndex ht i) k : ℤ) : A)
-    have hε : ε * (ε * a) = a := by
-      rw [← mul_assoc, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one,
-        Int.cast_one, one_mul]
-    have hεa : ε * a ∈ S := by
-      rcases Int.units_eq_one_or (t.chevalleyWeylSign ht (t.simpleIndex ht i) k) with h | h <;>
-        simp [ε, h, ha]
-    have hconj := D.weylElement_conj_rootSubgroupPoints i k A (ε * a)
-    rw [hε, t.reflectionPerm_rationalRootSystem ht] at *
-    rw [← hconj]
-    exact (Subgroup.mem_normalizer_iff.mp (hN (D.weylElement_mem_elementarySubgroup A _ 1)) _).mp
-      (hk _ hεa)
+    rw [t.reflectionPerm_rationalRootSystem ht]
+    exact fun a ha ↦ D.rootSubgroupPoints_reflectionPerm_simpleIndex_mem_of_addSubgroup hN i hk ha
 
 /-- A subgroup normalized by the elementary subgroup that contains the positive simple root
 subgroups contains the elementary subgroup. -/
