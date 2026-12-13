@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.FractionalMoment
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Probability.Distributions.BetaGas.PartitionFunction
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal
 
@@ -102,17 +103,12 @@ theorem hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst {β : ℝ}
     have hGhalf : Real.Gamma (β / 2 + 1) ≠ 0 := by
       rw [add_comm]
       exact hGamma.ne'
-    have hpow : (2 : ℝ) ^ (β / 2) * 2 ^ (β / 2) = 2 ^ β := by
-      rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
-      congr 1
-      ring
     have hpowne : (2 : ℝ) ^ (β / 2) ≠ 0 :=
       (Real.rpow_pos_of_pos (by norm_num) _).ne'
     have h := Real.two_rpow_mul_Gamma_div_sqrt_pi_div_Gamma_add_one hG
     rw [show -β / 2 = -(β / 2) by ring, Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 2)] at h
     field_simp [hG, hGhalf, hpi.ne', hpowne] at h ⊢
-    rw [← sq] at hpow
-    rw [hpow] at h
+    rw [Real.rpow_div_two_sq (by norm_num : (0 : ℝ) ≤ 2) β] at h
     linear_combination -h
   have hselberg :
       hermiteBetaSelbergConst β (β * 2 / 2) 2 =
