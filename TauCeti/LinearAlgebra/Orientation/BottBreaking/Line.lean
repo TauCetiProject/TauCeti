@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Orientation.BottBreaking.Basic
 public import TauCeti.LinearAlgebra.Orientation.FiberProduct.Line
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Coefficient transports at broken Morse–Bott trajectories
@@ -36,9 +37,10 @@ At a point, the coefficient form of the trajectory identification
 transports:
 
 * **The fibre of the endpoint map.** Transporting `(κ, τ)` from `o(ker A) × o(T)` to `o(M₁)`
-  and then, with the coefficient of `L × N`, to `o(P)` is `(-1) ^ (dim T · (dim L + dim N))`
-  times the transport of `κ` with the coefficient of `L × N × T`
-  (`TauCeti.orientationLineShortExact_orientationLineShortExact_endpointOfProdMapFst`).
+  and then, with the coefficient of `K × N`, to `o(P)` is `(-1) ^ (dim T · (1 + dim N))` times
+  the transport of `κ` with the coefficient of `K × N × T`
+  (`TauCeti.orientationLineShortExact_orientationLineShortExact_endpointOfProdMapFst`, for any
+  first factor `L` in place of `K`).
 * **The limiting tangent space.** The coefficient of `ker G`, `G = (id × B₂) ∘ A`, the limit of
   the tangent spaces of `𝓜(C, D)` at the broken trajectory, is `(-1) ^ (dim M₂ + 1 +
   dim T · (1 + dim N))` times the coefficient built from the fibre `ker A` of the endpoint map
@@ -111,12 +113,9 @@ theorem orientationLineShortExact_orientationLineShortExact_endpointOfProdMapFst
       (-1 : R) ^ (e * (l + ν)) •
         orientationLineCongrOfMap R (Orientation.reindex K P (finCongr (by omega)))
           (Orientation.reindex_neg _)
+          ((Fintype.card_fin _).trans (finrank_eq_of_surjective_prod_prod A hA hk hl hν he).symm)
           ((Fintype.card_fin _).trans (by
-            rw [← A.finrank_range_add_finrank_ker, range_eq_top.2 hA, finrank_top, finrank_prod,
-              finrank_prod, hk, hl, hν, he]; omega))
-          ((Fintype.card_fin _).trans (by
-            rw [← A.finrank_range_add_finrank_ker, range_eq_top.2 hA, finrank_top, finrank_prod,
-              finrank_prod, hk, hl, hν, he]; omega))
+            rw [finrank_eq_of_surjective_prod_prod A hA hk hl hν he]; omega))
           (orientationLineShortExact R (Submodule.injective_subtype _) (exact_subtype_ker_map A) hA
             hk (by rw [finrank_prod, finrank_prod, hl, hν, he]) κ
             (orientationLineShortExact R
@@ -130,23 +129,20 @@ theorem orientationLineShortExact_orientationLineShortExact_endpointOfProdMapFst
   obtain ⟨oN⟩ := Orientation.nonempty_of_card_eq_finrank ((Fintype.card_fin ν).trans hν.symm)
   obtain ⟨oT⟩ := Orientation.nonempty_of_card_eq_finrank ((Fintype.card_fin e).trans he.symm)
   refine orientationLine_ext ((Fintype.card_fin _).trans (by
-      rw [← A.finrank_range_add_finrank_ker, range_eq_top.2 hA, finrank_top, finrank_prod,
-        finrank_prod, hk, hl, hν, he]; omega))
+      rw [finrank_eq_of_surjective_prod_prod A hA hk hl hν he]; omega))
     (Orientation.shortExact (Submodule.injective_subtype _) (exact_subtype_ker_map _)
       (surjective_prodMap_fst_comp A hA)
       (Orientation.shortExact (Submodule.inclusion_injective _)
         (exact_inclusion_endpointOfProdMapFst A) (surjective_endpointOfProdMapFst A hA) o oT hk he)
       (Orientation.prod oL oN hl hν) (finrank_ker_prodMap_fst_comp_eq A hA hk he)
       (by rw [finrank_prod, hl, hν])) ?_
-  simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul]
-  rw [orientationLineShortExact_apply_shortExact, orientationLineShortExact_apply_shortExact,
-    orientationLineShortExact_inl_snd_apply_prod,
-    Orientation.shortExact_ker_prodMap_fst_shortExact_endpointOfProdMapFst hA o oL oN oT hk hl hν
-      he, orientationLine_apply_neg_one_pow_smul, orientationLineCongrOfMap_apply_map,
+  simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul,
+    orientationLineShortExact_apply_shortExact, orientationLineShortExact_inl_snd_apply_prod]
+  rw [Orientation.shortExact_ker_prodMap_fst_shortExact_endpointOfProdMapFst hA o oL oN oT hk hl hν
+    he]
+  simp only [orientationLine_apply_neg_one_pow_smul, orientationLineCongrOfMap_apply_map,
     orientationLineShortExact_apply_shortExact, orientationLineShortExact_inl_snd_apply_prod,
-    orientationLineShortExact_inl_snd_apply_prod, ← mul_assoc ((-1 : R) ^ _), ← pow_add,
-    ← two_mul, pow_mul]
-  simp only [even_two, Even.neg_pow, one_pow, one_mul]
+    neg_one_pow_mul_neg_one_pow_mul]
   ring
 
 end Endpoint
@@ -187,16 +183,15 @@ theorem smul_orientationLineShortExactLeft_ker_prodMap_comp_eq_orientationLineSh
       orientationLineShortExactLeft R (Submodule.injective_subtype _) (exact_subtype_ker_map _)
         (surjective_comp (surjective_prodMap Function.surjective_id
           (surjective_of_surjective_prod_right hB)) hA)
-        (by
-          rw [finrank_ker_comp_of_surjective _ hA, ← (kerEquivKerIdProdMap K B₂).finrank_eq,
-            finrank_ker_eq_of_surjective_prod hB, hk, hm₂, finrank_self])
+        ((finrank_ker_id_prodMap_comp_eq_of_surjective_prod hA hB hk hm₂).trans
+          (Nat.add_assoc _ _ _))
         (by rw [finrank_prod, finrank_self, hc])
         (orientationLineCongrOfMap R (Orientation.reindex K P (finCongr (by omega)))
-          (Orientation.reindex_neg _) ((Fintype.card_fin _).trans (by
-            rw [← A.finrank_range_add_finrank_ker, range_eq_top.2 hA, finrank_top, finrank_prod,
-              finrank_prod, finrank_self, hk, hν, he]; omega)) ((Fintype.card_fin _).trans (by
-            rw [← A.finrank_range_add_finrank_ker, range_eq_top.2 hA, finrank_top, finrank_prod,
-              finrank_prod, finrank_self, hk, hν, he]; omega)) g)
+          (Orientation.reindex_neg _)
+          ((Fintype.card_fin _).trans (by
+            rw [finrank_eq_of_surjective_prod_prod A hA hk (finrank_self K) hν he]; omega))
+          ((Fintype.card_fin _).trans (by
+            rw [finrank_eq_of_surjective_prod_prod A hA hk (finrank_self K) hν he]; omega)) g)
         (orientationLineShortExact R (LinearMap.inl_injective (R := K) (M := K) (M₂ := Q))
           Function.Exact.inl_snd LinearMap.snd_surjective (finrank_self K) hc
           (orientationLineSelf R K) q) =
@@ -213,11 +208,11 @@ theorem smul_orientationLineShortExactLeft_ker_prodMap_comp_eq_orientationLineSh
               (finrank_ker_prodMap_fst_comp_eq A hA hk he)
               (by rw [finrank_prod, finrank_self, hν])
               (orientationLineCongrOfMap R (Orientation.reindex K P (finCongr (by omega)))
-                (Orientation.reindex_neg _) ((Fintype.card_fin _).trans (by
-            rw [← A.finrank_range_add_finrank_ker, range_eq_top.2 hA, finrank_top, finrank_prod,
-              finrank_prod, finrank_self, hk, hν, he]; omega)) ((Fintype.card_fin _).trans (by
-            rw [← A.finrank_range_add_finrank_ker, range_eq_top.2 hA, finrank_top, finrank_prod,
-              finrank_prod, finrank_self, hk, hν, he]; omega)) g)
+                (Orientation.reindex_neg _)
+                ((Fintype.card_fin _).trans (by
+                  rw [finrank_eq_of_surjective_prod_prod A hA hk (finrank_self K) hν he]; omega))
+                ((Fintype.card_fin _).trans (by
+                  rw [finrank_eq_of_surjective_prod_prod A hA hk (finrank_self K) hν he]; omega)) g)
               (orientationLineShortExact R (LinearMap.inl_injective (R := K) (M := K) (M₂ := N))
                 Function.Exact.inl_snd LinearMap.snd_surjective (finrank_self K) hν
                 (orientationLineSelf R K) n))
@@ -241,35 +236,29 @@ theorem smul_orientationLineShortExactLeft_ker_prodMap_comp_eq_orientationLineSh
                   (orientationLineSelf R K) q))
               (orientationLineSelf R K))) := by
   have hP : finrank K P = k + (1 + (m₂ + (1 + c))) := by
-    rw [← A.finrank_range_add_finrank_ker, range_eq_top.2 hA, finrank_top, finrank_prod,
-      finrank_prod, finrank_self, hk, hν, he]; omega
+    rw [finrank_eq_of_surjective_prod_prod A hA hk (finrank_self K) hν he]; omega
   obtain ⟨op⟩ := Orientation.nonempty_of_card_eq_finrank ((Fintype.card_fin _).trans hP.symm)
   obtain ⟨oq⟩ := Orientation.nonempty_of_card_eq_finrank ((Fintype.card_fin c).trans hc.symm)
-  refine orientationLine_ext ((Fintype.card_fin _).trans (by
-      rw [finrank_ker_comp_of_surjective _ hA, ← (kerEquivKerIdProdMap K B₂).finrank_eq,
-        finrank_ker_eq_of_surjective_prod hB, hk, hm₂, finrank_self]))
+  refine orientationLine_ext ((Fintype.card_fin _).trans
+      ((finrank_ker_id_prodMap_comp_eq_of_surjective_prod hA hB hk hm₂).trans
+        (Nat.add_assoc _ _ _)).symm)
     (Orientation.shortExactLeft (Submodule.injective_subtype _) (exact_subtype_ker_map _)
       (surjective_comp (surjective_prodMap Function.surjective_id
         (surjective_of_surjective_prod_right hB)) hA)
-      (by
-        rw [finrank_ker_comp_of_surjective _ hA, ← (kerEquivKerIdProdMap K B₂).finrank_eq,
-          finrank_ker_eq_of_surjective_prod hB, hk, hm₂, finrank_self])
+      ((finrank_ker_id_prodMap_comp_eq_of_surjective_prod hA hB hk hm₂).trans
+        (Nat.add_assoc _ _ _))
       (by rw [finrank_prod, finrank_self, hc])
       (Orientation.reindex K P (finCongr (by omega)) op)
       ((Basis.singleton (Fin 1) K).orientation.prod oq (finrank_self K) hc)) ?_
-  simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul]
-  rw [orientationLineShortExactLeft_apply_shortExactLeft, orientationLineCongrOfMap_apply_map,
-    orientationLineShortExact_inl_snd_apply_prod,
-    Orientation.shortExactLeft_ker_prodMap_comp_ker_prod_eq_shortExact_endpointOfProdMapFst hA hB
-      op oN oT oq hk hm₂ hν he hc hR, orientationLine_apply_neg_one_pow_smul,
-    orientationLineShortExact_apply_shortExact, orientationLineShortExactLeft_apply_shortExactLeft,
+  simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul,
+    orientationLineShortExactLeft_apply_shortExactLeft, orientationLineCongrOfMap_apply_map,
+    orientationLineShortExact_inl_snd_apply_prod]
+  rw [Orientation.shortExactLeft_ker_prodMap_comp_ker_prod_eq_shortExact_endpointOfProdMapFst hA hB
+    op oN oT oq hk hm₂ hν he hc hR]
+  simp only [orientationLine_apply_neg_one_pow_smul, orientationLineShortExact_apply_shortExact,
     orientationLineShortExactLeft_apply_shortExactLeft, orientationLineCongrOfMap_apply_map,
     orientationLineShortExact_inl_snd_apply_prod, LinearEquiv.orientationLineCongr_apply_map,
-    orientationLineShortExact_apply_shortExact, orientationLineShortExactLeft_apply_shortExactLeft,
-    orientationLineCongrOfMap_apply_map, orientationLineShortExact_inl_snd_apply_prod,
-    orientationLineShortExact_inl_snd_apply_prod, orientationLineSelf_apply_singleton,
-    ← mul_assoc ((-1 : R) ^ _), ← pow_add, ← two_mul, pow_mul]
-  simp only [even_two, Even.neg_pow, one_pow, one_mul]
+    orientationLineSelf_apply_singleton, neg_one_pow_mul_neg_one_pow_mul]
   ring
 
 /-- **The sign of the broken face, for coefficients.** In the setting of
@@ -322,11 +311,11 @@ theorem smul_orientationLineCongrOfMap_transverse_eq_orientationLineFiberProduct
           (finrank_ker_id_prodMap_comp_eq_of_surjective_prod hA hB hk hm₂)
           (by rw [finrank_prod, finrank_self, hc])
           (orientationLineCongrOfMap R (Orientation.reindex K P (finCongr (by omega)))
-            (Orientation.reindex_neg _) ((Fintype.card_fin _).trans (by
-              rw [← A.finrank_range_add_finrank_ker, range_eq_top.2 hA, finrank_top, finrank_prod,
-                finrank_prod, finrank_self, hk, hν, he]; omega)) ((Fintype.card_fin _).trans (by
-              rw [← A.finrank_range_add_finrank_ker, range_eq_top.2 hA, finrank_top, finrank_prod,
-                finrank_prod, finrank_self, hk, hν, he]; omega)) g)
+            (Orientation.reindex_neg _)
+            ((Fintype.card_fin _).trans (by
+              rw [finrank_eq_of_surjective_prod_prod A hA hk (finrank_self K) hν he]; omega))
+            ((Fintype.card_fin _).trans (by
+              rw [finrank_eq_of_surjective_prod_prod A hA hk (finrank_self K) hν he]; omega)) g)
           (orientationLineShortExact R (LinearMap.inl_injective (R := K) (M := K) (M₂ := Q))
             Function.Exact.inl_snd LinearMap.snd_surjective (finrank_self K) hc
             (orientationLineSelf R K) q)) =
@@ -347,11 +336,12 @@ theorem smul_orientationLineCongrOfMap_transverse_eq_orientationLineFiberProduct
                 (finrank_ker_prodMap_fst_comp_eq A hA hk he)
                 (by rw [finrank_prod, finrank_self, hν])
                 (orientationLineCongrOfMap R (Orientation.reindex K P (finCongr (by omega)))
-                  (Orientation.reindex_neg _) ((Fintype.card_fin _).trans (by
-              rw [← A.finrank_range_add_finrank_ker, range_eq_top.2 hA, finrank_top, finrank_prod,
-                finrank_prod, finrank_self, hk, hν, he]; omega)) ((Fintype.card_fin _).trans (by
-              rw [← A.finrank_range_add_finrank_ker, range_eq_top.2 hA, finrank_top, finrank_prod,
-                finrank_prod, finrank_self, hk, hν, he]; omega)) g)
+                  (Orientation.reindex_neg _)
+                  ((Fintype.card_fin _).trans (by
+                    rw [finrank_eq_of_surjective_prod_prod A hA hk (finrank_self K) hν he]; omega))
+                  ((Fintype.card_fin _).trans (by
+                    rw [finrank_eq_of_surjective_prod_prod A hA hk (finrank_self K) hν he]; omega))
+                  g)
                 (orientationLineShortExact R (LinearMap.inl_injective (R := K) (M := K) (M₂ := N))
                   Function.Exact.inl_snd LinearMap.snd_surjective (finrank_self K) hν
                   (orientationLineSelf R K) n))
@@ -369,8 +359,7 @@ theorem smul_orientationLineCongrOfMap_transverse_eq_orientationLineFiberProduct
                   Function.Exact.inl_snd LinearMap.snd_surjective (finrank_self K) hc
                   (orientationLineSelf R K) q)))) := by
   have hP : finrank K P = k + (1 + (m₂ + (1 + c))) := by
-    rw [← A.finrank_range_add_finrank_ker, range_eq_top.2 hA, finrank_top, finrank_prod,
-      finrank_prod, finrank_self, hk, hν, he]; omega
+    rw [finrank_eq_of_surjective_prod_prod A hA hk (finrank_self K) hν he]; omega
   obtain ⟨op⟩ := Orientation.nonempty_of_card_eq_finrank ((Fintype.card_fin _).trans hP.symm)
   obtain ⟨oq⟩ := Orientation.nonempty_of_card_eq_finrank ((Fintype.card_fin c).trans hc.symm)
   refine orientationLine_ext ((Fintype.card_fin _).trans
@@ -387,19 +376,16 @@ theorem smul_orientationLineCongrOfMap_transverse_eq_orientationLineFiberProduct
         (finrank_range_inclusion_ker_id_prodMap_comp_eq hA
           ((ker_prod B₁ B₂).trans_le inf_le_right) hk hm₂)
         (notMem_range_inclusion_ker_id_prodMap_comp A hv.ne)) ?_
-  simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul]
-  rw [orientationLineCongrOfMap_apply_map, orientationLineShortExactLeft_apply_shortExactLeft,
-    orientationLineCongrOfMap_apply_map, orientationLineShortExact_inl_snd_apply_prod,
-    Orientation.transverse_shortExactLeft_ker_prodMap_comp_eq_map_fiberProduct hA hB op oN oT oq
-      hk hm₂ hν he hc hR φ hφ₁ hφ₂ hv, orientationLine_apply_neg_one_pow_smul,
-    LinearEquiv.orientationLineCongr_apply_map, LinearEquiv.orientationLineCongr_apply_map,
-    orientationLineFiberProduct_apply_fiberProduct,
+  simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul, orientationLineCongrOfMap_apply_map,
     orientationLineShortExactLeft_apply_shortExactLeft,
+    orientationLineShortExact_inl_snd_apply_prod]
+  rw [Orientation.transverse_shortExactLeft_ker_prodMap_comp_eq_map_fiberProduct hA hB op oN oT oq
+    hk hm₂ hν he hc hR φ hφ₁ hφ₂ hv]
+  simp only [orientationLine_apply_neg_one_pow_smul, LinearEquiv.orientationLineCongr_apply_map,
+    orientationLineFiberProduct_apply_fiberProduct,
     orientationLineShortExactLeft_apply_shortExactLeft, orientationLineCongrOfMap_apply_map,
-    orientationLineCongrOfMap_apply_map, orientationLineShortExact_inl_snd_apply_prod,
-    orientationLineShortExact_inl_snd_apply_prod, orientationLineShortExact_inl_snd_apply_prod,
-    orientationLineSelf_apply_singleton, ← mul_assoc ((-1 : R) ^ _), ← pow_add, ← two_mul, pow_mul]
-  simp only [even_two, Even.neg_pow, one_pow, one_mul]
+    orientationLineShortExact_inl_snd_apply_prod, orientationLineSelf_apply_singleton,
+    neg_one_pow_mul_neg_one_pow_mul]
   ring
 
 end Broken
