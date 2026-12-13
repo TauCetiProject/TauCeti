@@ -66,7 +66,7 @@ private theorem entry_comm (hT : T.IsHermitian) (i j : Fin n) : T i j = T j i :=
 /-- Symmetry of the bilinear form of a real Hermitian matrix. -/
 private theorem dotProduct_mulVec_comm (hT : T.IsHermitian) (x y : Fin n → ℝ) :
     x ⬝ᵥ (T *ᵥ y) = y ⬝ᵥ (T *ᵥ x) := by
-  simp only [Matrix.dotProduct, Matrix.mulVec, Finset.mul_sum]
+  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
     rw [hT.entry_comm j i]; ring
@@ -85,8 +85,8 @@ theorem dotProduct_mulVec_eq_sum (hT : T.IsHermitian) (x y : Fin n → ℝ) :
   simp only [pow_one] at hxy hx hy
   have hexp : (x + y) ⬝ᵥ (T *ᵥ (x + y)) =
       x ⬝ᵥ (T *ᵥ x) + 2 * (x ⬝ᵥ (T *ᵥ y)) + y ⬝ᵥ (T *ᵥ y) := by
-    rw [Matrix.mulVec_add, Matrix.add_dotProduct,
-      Matrix.dotProduct_add, Matrix.dotProduct_add, hT.dotProduct_mulVec_comm y x]
+    rw [Matrix.mulVec_add, add_dotProduct,
+      dotProduct_add, dotProduct_add, hT.dotProduct_mulVec_comm y x]
     ring
   have hrepr : ∀ j, hT.eigenvectorBasis.repr (WithLp.toLp 2 (x + y)) j =
       hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j +
@@ -118,7 +118,7 @@ private theorem sq_norm_eq_sum (hT : T.IsHermitian) (x : Fin n → ℝ) :
   simp only [pow_zero, one_mul, Matrix.one_mulVec] at h0
   rw [← h0, EuclideanSpace.norm_eq,
     Real.sq_sqrt (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)]
-  simp only [Matrix.dotProduct]
+  simp only [dotProduct]
   exact Finset.sum_congr rfl fun i _ ↦ by
     simp [pow_two, Real.norm_eq_abs]
 
