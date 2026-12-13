@@ -122,9 +122,7 @@ private theorem map_algebraMap_eq (f : A) :
     ((Ideal.span {algebraMap O A ϖ}).map (algebraMap A (Localization.Away f))).map
         (algebraMap (Localization.Away f) (AwayCompletion ϖ f)) =
       Ideal.span {algebraMap O (AwayCompletion ϖ f) ϖ} := by
-  refine (Ideal.map_map _ _).trans ((Ideal.map_span _ _).trans ?_)
-  rw [Set.image_singleton, RingHom.comp_apply, ← IsScalarTower.algebraMap_apply,
-    ← IsScalarTower.algebraMap_apply]
+  simp [Ideal.map_span, ← IsScalarTower.algebraMap_apply]
 
 private theorem fg_map_algebraMap (f : A) :
     ((Ideal.span {algebraMap O A ϖ}).map (algebraMap A (Localization.Away f))).FG :=
@@ -170,11 +168,11 @@ private theorem presentationIdeal_le_ker {π : PolyCompletion ϖ n →ₐ[O] A} 
   refine sup_le (Ideal.map_le_iff_le_comap.mpr fun x hx ↦ ?_) ?_
   · rw [Ideal.mem_comap, RingHom.mem_ker, toAway_renameCastSucc,
       RingHom.mem_ker.mp hx, _root_.map_zero]
-  · rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker, map_sub,
-      map_mul, map_one, sub_eq_zero]
-    simp only [toAway_renameCastSucc, hg, toAway_polyX, awayPoint, Fin.snoc_last]
-    rw [IsScalarTower.algebraMap_apply A (Localization.Away f), ← map_mul,
-      IsLocalization.Away.mul_invSelf, map_one]
+  · simp only [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker,
+      map_sub, map_mul, map_one, sub_eq_zero, toAway_renameCastSucc, hg, toAway_polyX, awayPoint,
+      Fin.snoc_last]
+    rw [IsScalarTower.algebraMap_apply A (Localization.Away f), ← map_mul]
+    simp
 
 /-- The presented algebra `O⟨X₁, …, Xₙ, Y⟩ ⧸ (𝔞, g Y - 1)`. -/
 private abbrev Presented (π : PolyCompletion ϖ n →ₐ[O] A) (g : PolyCompletion ϖ n) : Type _ :=
@@ -205,8 +203,7 @@ private theorem ofPresented_apply {π : PolyCompletion ϖ n →ₐ[O] A}
 private theorem ofPresented_mul_varY {π : PolyCompletion ϖ n →ₐ[O] A}
     (hπ : Function.Surjective π) {f : A} {g : PolyCompletion ϖ n} (hg : π g = f) :
     ofPresented ϖ hπ g f * Ideal.Quotient.mk _ (varY ϖ n) = 1 := by
-  rw [← hg, ofPresented_apply, ← map_mul, ← sub_eq_zero, ← map_one (Ideal.Quotient.mk _),
-    ← map_sub, Ideal.Quotient.eq_zero_iff_mem]
+  rw [← hg, ofPresented_apply, ← map_mul, Ideal.Quotient.mk_eq_one_iff_sub_mem]
   exact Ideal.mem_sup_right (Ideal.mem_span_singleton_self _)
 
 /-- The map `A_f → O⟨X₁, …, Xₙ, Y⟩ ⧸ (𝔞, g Y - 1)` extending `ofPresented`. -/
@@ -224,14 +221,11 @@ private theorem awayToPresented_algebraMap {π : PolyCompletion ϖ n →ₐ[O] A
 private theorem awayToPresented_invSelf {π : PolyCompletion ϖ n →ₐ[O] A}
     (hπ : Function.Surjective π) {f : A} {g : PolyCompletion ϖ n} (hg : π g = f) :
     awayToPresented ϖ hπ hg (IsLocalization.Away.invSelf f) = Ideal.Quotient.mk _ (varY ϖ n) := by
-  have h := ofPresented_mul_varY ϖ hπ hg
-  rw [← awayToPresented_algebraMap ϖ hπ hg] at h
-  calc awayToPresented ϖ hπ hg (IsLocalization.Away.invSelf f)
-      = awayToPresented ϖ hπ hg (algebraMap A _ f * IsLocalization.Away.invSelf f) *
-          Ideal.Quotient.mk _ (varY ϖ n) := by
-        rw [map_mul, mul_comm (awayToPresented ϖ hπ hg _), mul_assoc, h, mul_one]
-    _ = Ideal.Quotient.mk _ (varY ϖ n) := by
-        rw [IsLocalization.Away.mul_invSelf, map_one, one_mul]
+  -- Both sides are inverses of the image of `f`.
+  refine left_inv_eq_right_inv (a := awayToPresented ϖ hπ hg (algebraMap A _ f)) ?_ ?_
+  · rw [← map_mul, mul_comm]
+    simp
+  · simpa [awayToPresented_algebraMap] using ofPresented_mul_varY ϖ hπ hg
 
 variable [IsDomain O] [ValuationRing O] [TopologicalSpace O] [NonarchimedeanRing O]
   [IsCompleteRankOneBase O ϖ]

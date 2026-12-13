@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
+public import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
@@ -121,29 +122,29 @@ noncomputable def quotientPowSMulTopEquiv {S : Type*} [CommRing S] [Algebra R S]
     (AdicCompletion (I.map (algebraMap R S)) S ⧸
         I ^ n • (⊤ : Submodule R (AdicCompletion (I.map (algebraMap R S)) S))) ≃ₗ[R]
       S ⧸ I ^ n • (⊤ : Submodule R S) :=
-  have hJ : (I ^ n).map (algebraMap R (AdicCompletion (I.map (algebraMap R S)) S)) =
-      (I.map (algebraMap R S) ^ n).map
-        (algebraMap S (AdicCompletion (I.map (algebraMap R S)) S)) := by
-    rw [Ideal.map_pow, Ideal.map_pow, Ideal.map_map, ← IsScalarTower.algebraMap_eq]
-  (Submodule.quotEquivOfEq _ _ (by rw [Ideal.smul_top_eq_map, hJ])).trans <|
-    (Submodule.Quotient.restrictScalarsEquiv R _).trans <|
-    ((quotientMapPowAlgEquiv (fg.map (algebraMap R S)) n).toLinearEquiv.restrictScalars R).trans <|
-    (Submodule.Quotient.restrictScalarsEquiv R _).symm.trans <|
-    Submodule.quotEquivOfEq _ _ (by rw [Ideal.smul_top_eq_map, Ideal.map_pow])
+  (Ideal.extendedIdealQuotientEquiv I n).trans <|
+    (Ideal.quotientEquivAlgOfEq R <| by
+      rw [Ideal.map_pow, Ideal.map_algebraMap_map_algebraMap]).toLinearEquiv.trans <|
+    ((quotientMapPowAlgEquiv (fg.map (algebraMap R S)) n).toLinearEquiv.restrictScalars R).trans
+      (Ideal.extendedIdealQuotientEquiv I n).symm
+
+/-- The isomorphism `Ŝ ⧸ I ^ n Ŝ ≃ S ⧸ I ^ n S` sends the class of `x ∈ Ŝ` to its projection
+`S ⧸ (I S) ^ n`, read as a quotient of `R`-modules. -/
+@[simp]
+theorem quotientPowSMulTopEquiv_mk {S : Type*} [CommRing S] [Algebra R S] (fg : I.FG) (n : ℕ)
+    (x : AdicCompletion (I.map (algebraMap R S)) S) :
+    quotientPowSMulTopEquiv fg n (Submodule.Quotient.mk x) =
+      (Ideal.extendedIdealQuotientEquiv I n).symm (evalₐ _ n x) := by
+  simp [quotientPowSMulTopEquiv]
 
 /-- The isomorphism `Ŝ ⧸ I ^ n Ŝ ≃ S ⧸ I ^ n S` sends the class of the image of `s ∈ S` to the
 class of `s`. -/
-@[simp]
 theorem quotientPowSMulTopEquiv_mk_algebraMap {S : Type*} [CommRing S] [Algebra R S] (fg : I.FG)
     (n : ℕ) (s : S) :
     quotientPowSMulTopEquiv fg n
         (Submodule.Quotient.mk (algebraMap S (AdicCompletion (I.map (algebraMap R S)) S) s)) =
       Submodule.Quotient.mk s := by
-  have h : quotientMapPowAlgEquiv (fg.map (algebraMap R S)) n
-      (Submodule.Quotient.mk (algebraMap S (AdicCompletion (I.map (algebraMap R S)) S) s)) =
-        Submodule.Quotient.mk s := by
-    simp
-  simp [quotientPowSMulTopEquiv, -Ideal.Quotient.mk_eq_mk, h]
+  simp
 
 /-- An element of `R` maps into the extension of `I ^ n` to the adic completion if and only if it
 lies in `I ^ n`. -/
@@ -249,15 +250,13 @@ theorem mvPolynomial_algHom_ext {σ T : Type*} [CommRing T] [Algebra R T] {J : I
     (H : ∀ i, g (algebraMap (MvPolynomial σ R) _ (MvPolynomial.X i)) =
       h (algebraMap (MvPolynomial σ R) _ (MvPolynomial.X i))) :
     g = h := by
+  have hC : (algebraMap (MvPolynomial σ R)
+      (AdicCompletion (I.map (MvPolynomial.C (σ := σ))) (MvPolynomial σ R))).comp
+        MvPolynomial.C = algebraMap R _ := by
+    rw [IsScalarTower.algebraMap_eq R (MvPolynomial σ R), MvPolynomial.algebraMap_eq]
   have hle (φ : AdicCompletion (I.map (MvPolynomial.C (σ := σ))) (MvPolynomial σ R) →ₐ[R] T) :
-      (I.map MvPolynomial.C).map (algebraMap (MvPolynomial σ R) _) ≤
-        J.comap φ := by
-    rw [Ideal.map_map, Ideal.map_le_iff_le_comap]
-    intro r hr
-    rw [Ideal.mem_comap, Ideal.mem_comap, RingHom.comp_apply,
-      ← RingHom.congr_fun (MvPolynomial.algebraMap_eq (R := R) (σ := σ)) r,
-      ← IsScalarTower.algebraMap_apply, AlgHom.commutes]
-    exact hJ (Ideal.mem_map_of_mem _ hr)
+      (I.map MvPolynomial.C).map (algebraMap (MvPolynomial σ R) _) ≤ J.comap φ := by
+    rwa [Ideal.map_map, hC, ← Ideal.map_le_iff_le_comap, Ideal.map_map_algebraMap]
   have hX : g.comp (IsScalarTower.toAlgHom R (MvPolynomial σ R) _) =
       h.comp (IsScalarTower.toAlgHom R (MvPolynomial σ R) _) :=
     MvPolynomial.algHom_ext H
