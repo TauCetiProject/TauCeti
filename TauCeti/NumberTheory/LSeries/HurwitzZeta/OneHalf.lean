@@ -24,8 +24,6 @@ multiples of the Riemann zeta function:
   the right side is not the value of the left side, since Mathlib's `riemannZeta 1` is a junk value:
   `log 2` is the limit of `(1 - 2 ^ (1 - s)) ζ(s)` as `s → 1`.
 
-The theta kernel `cosKernel (1 / 2) t = ∑_{n ∈ ℤ} (-1)ⁿ e^{-π n² t}` tends to `0` as `t → 0+`.
-
 ## Main results
 
 * `HurwitzZeta.hurwitzZetaEven_one_half`: `hurwitzZetaEven (1 / 2) s = (2 ^ s - 1) ζ(s)` for
@@ -37,7 +35,7 @@ The theta kernel `cosKernel (1 / 2) t = ∑_{n ∈ ℤ} (-1)ⁿ e^{-π n² t}` t
 
 * NIST *Digital Library of Mathematical Functions*, §25.2 (25.2.3) and §25.11.
 * B. Braams, `lean-DLMF`, `DLMF/Theta/Integrals.lean`
-  <https://github.com/bjbraams/lean-DLMF>, for the limit of the kernel and the value at `s = 1`.
+  <https://github.com/bjbraams/lean-DLMF>, for the value `cosZeta (1 / 2) 1 = -log 2`.
 -/
 
 public section

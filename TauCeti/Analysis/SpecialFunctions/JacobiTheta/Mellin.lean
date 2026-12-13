@@ -94,10 +94,8 @@ theorem jacobiThetaFour_zero_I_mul_ofReal (t : ℝ) :
 Hurwitz pair. -/
 private theorem hurwitzEvenFEPair_k_lt_re (a : UnitAddCircle) {s : ℂ} (hs : 1 < s.re) :
     (hurwitzEvenFEPair a).k < (s / 2).re := by
-  rw [div_ofNat_re]
-  -- the parameter `k` of the even Hurwitz pair is `1 / 2`
-  change (1 / 2 : ℝ) < s.re / 2
-  linarith
+  rw [hurwitzEvenFEPair_k, div_ofNat_re]
+  exact div_lt_div_of_pos_right hs zero_lt_two
 
 /-- **The Mellin transform of `θ₃ - 1`** (DLMF 20.10.2): for `Re s > 1`, the integral
 `∫₀^∞ x^{s-1} (θ₃(0|ix²) - 1) dx` converges absolutely and equals `π^{-s/2} Γ(s/2) ζ(s)`. -/

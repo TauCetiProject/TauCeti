@@ -26,6 +26,10 @@ open Set Filter Topology Asymptotics
 
 namespace HurwitzZeta
 
+/-- The even Hurwitz functional-equation pair has weight `1 / 2` for every residue class. -/
+@[simp] theorem hurwitzEvenFEPair_k (a : UnitAddCircle) :
+    (hurwitzEvenFEPair a).k = 1 / 2 := rfl
+
 /-- Below `1`, the modified even Hurwitz kernel subtracts `x ^ (-1 / 2)` independently of the
 residue class. -/
 theorem hurwitzEvenFEPair_f_modif_of_mem_Ioo (a : UnitAddCircle) {x : ℝ} (hx : x ∈ Ioo 0 1) :
