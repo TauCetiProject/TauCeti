@@ -234,13 +234,9 @@ private theorem ofConv_mul_apply_of_mkQuotient_mem_coinvariants_map {J : HopfIde
   have hn' : CommHopfAlgCat.liftQuotientPoint H J A n hnJ ∈
       CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.quotient H J)
         (I.map (CommHopfAlgCat.mkQuotient H J).hom) A := by
-    rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-    intro y hy
-    obtain ⟨x, hx, rfl⟩ :=
-      (mem_map_iff_of_surjective (CommHopfAlgCat.mkQuotient_surjective H J)).mp hy
-    rw [CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk,
-      CommHopfAlgCat.liftQuotientPoint_mk]
-    exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I A n).mp hn x hx
+    rw [(CommHopfAlgCat.mkQuotient H J).mem_quotientPointsSubgroup_map_iff_of_eq_mkQuotient rfl
+      I A _, CommHopfAlgCat.quotientPointsHom_liftQuotientPoint]
+    exact hn
   have h := ofConv_mul_apply_of_mem_coinvariants hv
     (CommHopfAlgCat.liftQuotientPoint H J A g hgJ) hn'
   rw [CommHopfAlgCat.mkQuotient_apply, ← CommHopfAlgCat.quotientPointsHom_apply_apply,

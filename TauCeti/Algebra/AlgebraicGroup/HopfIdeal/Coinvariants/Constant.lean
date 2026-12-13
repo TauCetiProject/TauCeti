@@ -110,8 +110,10 @@ private theorem IsNormal.tensorComponent_ofConv_conjPoints_mem_coinvariants (hI 
       (Algebra.TensorProduct.map p.ofConv (AlgHom.id k (H ⧸ I.toIdeal))) χ.val
     rw [Algebra.TensorProduct.map_comp_includeLeft,
       Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id] at h₁
-    rw [AlgHom.mapValue_apply, ← h₁]
-    exact (LinearMap.tensorComponent_map ℓ p.ofConv.toLinearMap LinearMap.id w).symm
+    rw [AlgHom.mapValue_apply, ← h₁, ← AlgHom.toLinearMap_apply (Algebra.TensorProduct.map _ _),
+      Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq,
+      AlgHom.toLinearMap_id, LinearMap.tensorComponent_map, LinearMap.comp_id,
+      AlgHom.toLinearMap_apply]
   rw [key, key, map_mul, map_mul, MulAut.mul_apply]
   have hm : AlgHom.mapValue Algebra.TensorProduct.includeLeft
       (CommHopfAlgCat.quotientPointsHom H I A m) =
