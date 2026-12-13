@@ -38,7 +38,9 @@ this file studies it degree by degree.
   `TauCeti.LerayHirschIndex`) to `Extⁿ(Φ S, F)`; `lerayHirsch_apply` recovers the Leray–Hirsch map
   from these parts, and `lerayHirschDeg_lerayHirschDegPrecomp` and
   `lerayHirschDeg_lerayHirschDegConnecting` are their compatibilities with pull-backs and with the
-  connecting maps of short exact sequences.
+  connecting maps of short exact sequences. The pull-backs `lerayHirschDegPrecomp` act summand by
+  summand, so their kernels and ranges are computed summand by summand
+  (`lerayHirschDegPrecomp_eq_zero_iff`, `mem_range_lerayHirschDegPrecomp_iff`).
 * `CategoryTheory.Abelian.TotalExt.isLerayHirschBasis_iff_forall_bijective_lerayHirschDeg`: the
   `θᵢ` form a Leray–Hirsch basis at `S` exactly when every degree-`n` part is bijective.
 * `CategoryTheory.Abelian.TotalExt.lerayHirschDeg_injective_X₃` and
@@ -188,13 +190,18 @@ lemma lerayHirschDegPrecomp_apply (d : I → ℕ) {X Y : C} (α : X ⟶ Y) (n : 
   DirectSum.map_apply _ _ _
 
 omit [DecidableEq I] in
-private lemma degPrecomp_eq_zero_iff {X Y : C} (α : X ⟶ Y) (n : ℕ)
+/-- The pull-back of `a` along `α` vanishes exactly when the pull-back of every summand of `a`
+does. -/
+lemma lerayHirschDegPrecomp_eq_zero_iff {X Y : C} (α : X ⟶ Y) (n : ℕ)
     (a : ⨁ p : LerayHirschIndex d n, Ext.{w} Y L p.val.snd) :
     lerayHirschDegPrecomp d α n a = 0 ↔ ∀ p, (Ext.mk₀ α).comp (a p) (zero_add _) = 0 := by
   simp [DirectSum.ext_iff]
 
 omit [DecidableEq I] in
-private lemma mem_range_degPrecomp_iff {X Y : C} (α : X ⟶ Y) (n : ℕ)
+/-- A family `a` of classes at `X` is a pull-back along `α : X ⟶ Y` exactly when each of its
+summands is: every summand `a p ∈ Extᵐ(X, L)` is `Ext.mk₀ α` composed with some class in
+`Extᵐ(Y, L)`. -/
+lemma mem_range_lerayHirschDegPrecomp_iff {X Y : C} (α : X ⟶ Y) (n : ℕ)
     (a : ⨁ p : LerayHirschIndex d n, Ext.{w} X L p.val.snd) :
     a ∈ Set.range (lerayHirschDegPrecomp d α n) ↔
       ∀ p, ∃ x, (Ext.mk₀ α).comp x (zero_add _) = a p := by
@@ -285,7 +292,7 @@ omit [DecidableEq I] in
 private lemma exact_degPrecomp_degPrecomp {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ) :
     Function.Exact (lerayHirschDegPrecomp (L := L) d S.g n) (lerayHirschDegPrecomp d S.f n) := by
   intro y
-  rw [degPrecomp_eq_zero_iff, mem_range_degPrecomp_iff]
+  rw [lerayHirschDegPrecomp_eq_zero_iff, mem_range_lerayHirschDegPrecomp_iff]
   refine ⟨fun hy p ↦ Ext.contravariant_sequence_exact₂ hS L (y p) (hy p), fun h p ↦ ?_⟩
   obtain ⟨x, hx⟩ := h p
   rw [← hx, Ext.mk₀_comp_mk₀_assoc, S.zero, Ext.mk₀_zero, Ext.zero_comp]
@@ -294,7 +301,7 @@ private lemma exact_degPrecomp_degPrecomp {S : ShortComplex C} (hS : S.ShortExac
 private lemma exact_degPrecomp_degConnecting {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ) :
     Function.Exact (lerayHirschDegPrecomp (L := L) d S.f n) (lerayHirschDegConnecting hS d n) := by
   intro y
-  rw [DirectSum.ext_iff, mem_range_degPrecomp_iff]
+  rw [DirectSum.ext_iff, mem_range_lerayHirschDegPrecomp_iff]
   simp only [DirectSum.zero_apply]
   refine ⟨fun hy p ↦ ?_, fun h p' ↦ ?_⟩
   · have := hy (LerayHirschIndex.shift p)
@@ -313,7 +320,7 @@ private lemma exact_degConnecting_degPrecomp {S : ShortComplex C} (hS : S.ShortE
       (lerayHirschDegPrecomp d S.g (n + 1)) := by
   have := hS.epi_g
   intro y
-  rw [degPrecomp_eq_zero_iff]
+  rw [lerayHirschDegPrecomp_eq_zero_iff]
   refine ⟨fun hy ↦ ?_, ?_⟩
   · -- The components of positive degree of `y` come from the connecting map, and those of
     -- degree `0` vanish.
