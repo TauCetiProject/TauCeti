@@ -37,6 +37,8 @@ For a functor `Y : C ⥤ Type w` corepresented by `A`, natural transformations f
 functor `G` are the elements of `G(A)`
 (`CategoryTheory.Functor.CorepresentableBy.natTransEquiv`). Mathlib states this only for the
 standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts.
+The comparison isomorphism between two corepresenting objects classifies, under the first
+corepresentation, the universal element of the second.
 
 ## Main results
 
@@ -52,6 +54,8 @@ standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts
   with the maps of the presheaves.
 * `CategoryTheory.Functor.CorepresentableBy.natTransEquiv`: the Yoneda lemma for an arbitrary
   corepresentation of a functor to types.
+* `CategoryTheory.Functor.CorepresentableBy.homEquiv_uniqueUpToIso_hom`: the isomorphism between
+  two corepresenting objects classifies the universal element of the second.
 
 ## References
 
@@ -188,6 +192,17 @@ morphism `A ⟶ c`, to the image of `g` under that morphism. -/
 lemma natTransEquiv_symm_apply_app (G : C ⥤ Type w) (g : G.obj A) {c : C} (y : Y.obj c) :
     ((e.natTransEquiv G).symm g).app c y = G.map (e.homEquiv.symm y) g :=
   (rfl)
+
+/-- The isomorphism between two corepresenting objects of `Y` classifies, under the first
+corepresentation, the universal element of the second. -/
+-- top-down (`↓`): bottom-up, `simp` first rewrites the comparison isomorphism by
+-- `uniqueUpToIso_hom` into a coyoneda preimage, after which this lemma no longer matches
+@[simp↓]
+theorem homEquiv_uniqueUpToIso_hom {A' : C} (e' : Y.CorepresentableBy A') :
+    e.homEquiv (e.uniqueUpToIso e').hom = e'.homEquiv (𝟙 A') := by
+  rw [uniqueUpToIso_hom, Coyoneda.fullyFaithful_preimage]
+  -- the preimage under coyoneda is the image of `𝟙 A'` under `e.homEquiv.symm ∘ e'.homEquiv`
+  exact e.homEquiv.apply_symm_apply _
 
 /-- Compatibility of `coyoneda.map φ.op` with the canonical corepresentations of `coyoneda`. -/
 theorem coyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ : B ⟶ X)

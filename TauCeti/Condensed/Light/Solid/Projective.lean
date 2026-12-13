@@ -10,6 +10,8 @@ public import TauCeti.Condensed.Light.Solid.Product
 public import TauCeti.Condensed.Light.Solid.Reflection
 
 import Mathlib.CategoryTheory.Presentable.Adjunction
+import TauCeti.CategoryTheory.Yoneda
+import TauCeti.Condensed.Light.NullSequence.Presentable
 import TauCeti.Condensed.Light.NullSequence.Projective
 
 /-!
@@ -63,9 +65,13 @@ noncomputable def lightSolidPiCorepresentableBy (hR : Function.Surjective (Int.c
 
 /-- The correspondence `lightSolidPiCorepresentableBy` is restriction along the null sequence of
 unit vectors. -/
+-- The codomain is stated in `simp`-normal form, so that `simp` still matches after it has
+-- normalized the codomain `(ι ⋙ coyoneda.obj _).obj M` of the coercion.
+@[simp]
 lemma lightSolidPiCorepresentableBy_homEquiv_apply (hR : Function.Surjective (Int.cast : ℤ → R))
     {M : (IsLightSolid (R := R)).FullSubcategory} (f : lightSolidPi R ⟶ M) :
-    (lightSolidPiCorepresentableBy hR).homEquiv f = nullSeqToPi R ≫ f.hom := (rfl)
+    DFunLike.coe (F := (lightSolidPi R ⟶ M) ≃ (nullSeq R ⟶ M.obj))
+      (lightSolidPiCorepresentableBy hR).homEquiv f = nullSeqToPi R ≫ f.hom := (rfl)
 
 /-- For a quotient `R` of `ℤ`, the light solidification of the null-sequence module is the
 countable product `∏_ℕ R` of discrete copies of `R`. -/
@@ -84,11 +90,9 @@ lemma unit_comp_lightSolidificationNullSeqIso_hom (hR : Function.Surjective (Int
   refine ((Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).homEquiv_unit (nullSeq R)
     (lightSolidPi R) (lightSolidificationNullSeqIso hR).hom).symm.trans ?_
   rw [← Adjunction.corepresentableBy_homEquiv, lightSolidificationNullSeqIso,
-    Functor.CorepresentableBy.uniqueUpToIso_hom, Coyoneda.fullyFaithful_preimage]
-  simp only [ObjectProperty.ι_obj, Adjunction.corepresentableBy_homEquiv, Functor.comp_obj,
-    Functor.flip_obj_obj, yoneda_obj_obj, NatIso.ofComponents_hom_app, TypeCat.hom_ofHom,
-    TypeCat.Fun.coe_mk, Function.comp_apply, Quiver.Hom.unop_op, Equiv.apply_symm_apply]
-  exact (lightSolidPiCorepresentableBy_homEquiv_apply hR _).trans (Category.comp_id _)
+    Functor.CorepresentableBy.homEquiv_uniqueUpToIso_hom,
+    lightSolidPiCorepresentableBy_homEquiv_apply]
+  simp
 
 /-- For a quotient `R` of `ℤ`, the countable product `∏_ℕ R` of discrete copies of `R` is a
 projective light solid module. -/

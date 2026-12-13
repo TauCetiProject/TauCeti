@@ -72,8 +72,8 @@ instance projective_tensorUnit : Projective (𝟙_ (LightCondMod R)) := by
     (CartesianMonoidalCategory.toUnit (LightProfinite.of PUnit.{u + 1}) PUnit.unit)
   let s : 𝟙_ LightProfinite.{u} ⟶ T := CompHausLike.ofHom _ (ContinuousMap.const _ t)
   refine ⟨(lightProfiniteToLightCondSet ⋙ free R).map s ≫ g, ?_⟩
-  rw [Category.assoc, ← h, ← Category.assoc, ← Functor.map_comp,
-    CartesianMonoidalCategory.toUnit_unique (s ≫ π) (𝟙 _), CategoryTheory.Functor.map_id,
-    Category.id_comp]
+  rw [Category.assoc, ← h, ← Functor.map_comp_assoc,
+    CartesianMonoidalCategory.toUnit_unique (s ≫ π) (𝟙 _)]
+  simp
 
 end LightCondensed
