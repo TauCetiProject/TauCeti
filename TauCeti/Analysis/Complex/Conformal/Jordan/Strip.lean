@@ -69,9 +69,10 @@ that assumption: a holomorphic automorphism of the strip fixing both ends is a t
 (`TauCeti.exists_eqOn_add_of_bijOn_strip`), so it preserves each boundary line.
 
 The first existence statement does not say which of the two arcs carries the lower boundary line.
-boundary line is connected, so its image lies in one of the two arcs, and the two lines share out
-the two arcs between them (`TauCeti.image_setOf_im_eq_zero_eq_diff_or`). The reflection
-`z ↦ i - z` of the strip exchanges both the two lines and the two ends, which gives a strip map
+Each boundary line is connected, so its image lies in one of the two arcs, and the two lines share
+out the two arcs between them (`TauCeti.image_setOf_im_eq_zero_eq_diff_or`). The reflection
+`z ↦ i - z` of the strip exchanges both the two lines and the two ends
+(`TauCeti.bijOn_I_sub_closedStrip`, `TauCeti.image_I_sub_setOf_im_eq`), which gives a strip map
 with the lower line on a prescribed arc, running in one of the two directions. Since a strip map
 running from `y` to `x`, composed with this reflection, is a translate of any strip map running
 from `x` to `y`, two strip maps running in opposite directions have their lower lines on different
@@ -193,15 +194,12 @@ private theorem translate_strip {Ω : Set ℂ} {u : ℂ → ℂ} (c : ℝ)
   have hT : BijOn (fun z : ℂ => z + c) {z | z.im ∈ Ioo 0 1} {z | z.im ∈ Ioo 0 1} :=
     ⟨fun z hz => add_ofReal_mem_strip c hz, (add_left_injective _).injOn,
       fun z hz => ⟨z - c, by simpa using hz, by simp⟩⟩
-  have hend (l : Filter ℝ) (hl : Tendsto (fun r : ℝ => r + c) l l) :
-      Tendsto (fun z : ℂ => z + c) (comap re l ⊓ 𝓟 {z | z.im ∈ Ioo 0 1})
-        (comap re l ⊓ 𝓟 {z | z.im ∈ Ioo 0 1}) :=
-    tendsto_inf.mpr ⟨tendsto_comap_iff.mpr (by
-        simpa [comp_def] using hl.comp (tendsto_comap.mono_left inf_le_left)),
-      tendsto_principal.mpr (mem_inf_of_right (mem_principal.mpr fun z hz => hT.mapsTo hz))⟩
+  have hre (z : ℂ) : (z + c).re = z.re + c := by simp
   exact ⟨hu.comp ((differentiable_id.add_const _).differentiableOn) hT.mapsTo, huΩ.comp hT,
-    hux.comp (hend atBot (tendsto_atBot_add_const_right _ _ tendsto_id)),
-    huy.comp (hend atTop (tendsto_atTop_add_const_right _ _ tendsto_id))⟩
+    hux.comp (tendsto_comap_re_inf_principal hre hT.mapsTo
+      (tendsto_atBot_add_const_right _ _ tendsto_id)),
+    huy.comp (tendsto_comap_re_inf_principal hre hT.mapsTo
+      (tendsto_atTop_add_const_right _ _ tendsto_id))⟩
 
 /-- **Uniqueness of strip maps up to translation.** Let `Ω` be a bounded domain whose frontier is a
 Jordan curve, and let `u` and `v` be holomorphic bijections of the open strip `0 < z.im < 1` onto
@@ -272,37 +270,6 @@ theorem exists_eqOn_add_of_continuousOn_strip {Ω : Set ℂ} (hΩb : IsBounded �
   exact hEq
 
 /-! ### The two boundary arcs -/
-
-/-- The reflection `z ↦ I - z` of the plane, which preserves every horizontal strip
-`{z | z.im ∈ S}` with `S` symmetric about `1 / 2`. -/
-private theorem bijOn_I_sub {S : Set ℝ} (hS : ∀ t ∈ S, 1 - t ∈ S) :
-    BijOn (fun z : ℂ => I - z) {z | z.im ∈ S} {z | z.im ∈ S} :=
-  ⟨fun z hz => by simpa using hS _ hz, (sub_right_injective).injOn,
-    fun w hw => ⟨I - w, by simpa using hS _ hw, sub_sub_cancel _ _⟩⟩
-
-private theorem bijOn_I_sub_strip :
-    BijOn (fun z : ℂ => I - z) {z | z.im ∈ Ioo 0 1} {z | z.im ∈ Ioo 0 1} :=
-  bijOn_I_sub fun t ht => ⟨by linarith [ht.2], by linarith [ht.1]⟩
-
-private theorem bijOn_I_sub_closedStrip :
-    BijOn (fun z : ℂ => I - z) {z | z.im ∈ Icc 0 1} {z | z.im ∈ Icc 0 1} :=
-  bijOn_I_sub fun t ht => ⟨by linarith [ht.2], by linarith [ht.1]⟩
-
-/-- The reflection `z ↦ I - z` exchanges the two ends of the strip. -/
-private theorem tendsto_I_sub {S : Set ℂ} (hS : MapsTo (fun z : ℂ => I - z) S S)
-    {l l' : Filter ℝ} (hl : Tendsto Neg.neg l l') :
-    Tendsto (fun z : ℂ => I - z) (comap re l ⊓ 𝓟 S) (comap re l' ⊓ 𝓟 S) :=
-  tendsto_inf.mpr ⟨tendsto_comap_iff.mpr (by
-      simpa [comp_def] using hl.comp (tendsto_comap.mono_left inf_le_left)),
-    tendsto_principal.mpr (mem_inf_of_right (mem_principal.mpr hS))⟩
-
-/-- The reflection `z ↦ I - z` exchanges the two boundary lines of the strip. -/
-private theorem image_I_sub_setOf_im_eq_zero :
-    (fun z : ℂ => I - z) '' {z | z.im = 0} = {z | z.im = 1} := by
-  ext w
-  refine ⟨?_, fun hw => ⟨I - w, by simp_all, sub_sub_cancel _ _⟩⟩
-  rintro ⟨z, hz, rfl⟩
-  simp_all
 
 /-- **The boundary lines of a strip map run along the two arcs of a bigon.** Let `A` and `B` be
 closed sets covering a set `F`, meeting on it exactly at `x` and `y`, neither of which contains it,
@@ -394,15 +361,12 @@ theorem exists_continuousOn_bijOn_strip_image_setOf_im_eq_zero_eq_frontier_diff 
   have hS := bijOn_I_sub_strip
   have hC := bijOn_I_sub_closedStrip
   have hρ : Differentiable ℂ fun z : ℂ => I - z := (differentiable_const _).sub differentiable_id
-  have hρ₀ : (fun z : ℂ => I - z) '' {z | z.im = 1} = {z | z.im = 0} := by
-    rw [← image_I_sub_setOf_im_eq_zero, image_image]
-    simp
   refine ⟨u ∘ fun z => I - z, huc.comp hρ.continuous.continuousOn hC.mapsTo,
     hud.comp hρ.differentiableOn hS.mapsTo, huΩ.comp hS, hucl.comp hC, ?_, ?_,
-    .inr ⟨huy.comp (tendsto_I_sub hC.mapsTo tendsto_neg_atBot_atTop),
-      hux.comp (tendsto_I_sub hC.mapsTo tendsto_neg_atTop_atBot)⟩⟩
-  · rw [image_comp, image_I_sub_setOf_im_eq_zero, h.2]
-  · rw [image_comp, hρ₀, h.1]
+    .inr ⟨huy.comp (tendsto_comap_re_inf_principal (by simp) hC.mapsTo tendsto_neg_atBot_atTop),
+      hux.comp (tendsto_comap_re_inf_principal (by simp) hC.mapsTo tendsto_neg_atTop_atBot)⟩⟩
+  · rw [image_comp, image_I_sub_setOf_im_eq, sub_zero, h.2]
+  · rw [image_comp, image_I_sub_setOf_im_eq, sub_self, h.1]
 
 /-- **The lower arc of a strip map decides its direction.** Let `u` and `v` be holomorphic
 bijections of the open strip onto a domain `Ω`, continuous on the closed strip, where `u` runs from
@@ -430,22 +394,18 @@ theorem image_setOf_im_eq_zero_ne_of_tendsto {Ω : Set ℂ} {u v : ℂ → ℂ}
   have hwcl : BijOn w C (closure Ω \ {x, y}) := hvcl.comp hC
   obtain ⟨c, hc⟩ := exists_eqOn_add_of_bijOn_of_notMem_image huc
     (hvc.comp hρ.continuous.continuousOn hC.mapsTo) hu (hv.comp hρ.differentiableOn hS.mapsTo)
-    huΩ (hvΩ.comp hS) hne hux huy (hvx.comp (tendsto_I_sub hC.mapsTo tendsto_neg_atBot_atTop))
-    (hvy.comp (tendsto_I_sub hC.mapsTo tendsto_neg_atTop_atBot))
+    huΩ (hvΩ.comp hS) hne hux huy
+    (hvx.comp (tendsto_comap_re_inf_principal (by simp) hC.mapsTo tendsto_neg_atBot_atTop))
+    (hvy.comp (tendsto_comap_re_inf_principal (by simp) hC.mapsTo tendsto_neg_atTop_atBot))
     (fun h => (hwcl.image_eq ▸ h).2 (mem_insert _ _))
     (fun h => (hwcl.image_eq ▸ h).2 (mem_insert_of_mem _ rfl))
   have hL₀ : {z : ℂ | z.im = 0} ⊆ C := fun z (hz : z.im = 0) => by simp [C, hz]
   have hL₁ : {z : ℂ | z.im = 1} ⊆ C := fun z (hz : z.im = 1) => by simp [C, hz]
   -- So the lower line of `u` has the image of the upper line of `v`, which misses that of the
   -- lower line of `v`.
-  have hT : (fun z : ℂ => z + c) '' {z | z.im = 0} = {z | z.im = 0} := by
-    ext z
-    refine ⟨?_, fun hz => ⟨z - c, by simpa using hz, by simp⟩⟩
-    rintro ⟨z, hz, rfl⟩
-    simpa using hz
   have hu₀ : u '' {z | z.im = 0} = v '' {z | z.im = 1} := by
-    rw [(hc.mono hL₀).image_eq, ← image_image w (· + c), hT, image_comp,
-      image_I_sub_setOf_im_eq_zero]
+    rw [(hc.mono hL₀).image_eq, ← image_image w (· + c), image_add_ofReal_setOf_im_eq, image_comp,
+      image_I_sub_setOf_im_eq, sub_zero]
   intro h
   have h₁₀ : v '' {z | z.im = 1} = v '' {z | z.im = 0} := hu₀.symm.trans h
   have hmem : v 0 ∈ v '' {z | z.im = 0} ∩ v '' {z | z.im = 1} :=
