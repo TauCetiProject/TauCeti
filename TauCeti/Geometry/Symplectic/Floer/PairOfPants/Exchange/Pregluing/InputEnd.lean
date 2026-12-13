@@ -77,16 +77,21 @@ and `eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_bot
 
 * **The end form for gluing.** For `0 ≤ c ≤ 1`, in the positive end chart `φ'_q`, beyond the
   height `0` the components of `K_c` are those of the pair-of-pants datum
-  (`TauCeti.Floer.exchangePerturbation_components_positiveEndChart_eq_of_pos_fst`), and they are
-  smooth on `S × V` (`TauCeti.Floer.contDiffOn_uncurry_exchangePerturbation`). These are the
-  hypotheses on the Floer data of the uniformly bounded right inverses, the additivity of index and
-  kernel, and the gluing from regular pieces at an end of the pair of pants
+  (`TauCeti.Floer.exchangePerturbation_components_positiveEndChart_eq_of_pos_fst`). This is the
+  end-form hypothesis `hK` of the uniformly bounded right inverses and the additivity of index and
+  kernel at an end of the pair of pants
   (`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`,
   `exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd`,
-  `eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd`,
-  `eventually_finiteDimensional_and_finrank_ker_floerConformalSobolevOperator_preglueEnd` and
-  `exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular` in the namespace
-  `TauCeti.SymplecticForm`), so these theorems apply to `K_c` at its input ends.
+  `eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd` and
+  `eventually_finiteDimensional_and_finrank_ker_floerConformalSobolevOperator_preglueEnd` in the
+  namespace `TauCeti.SymplecticForm`). The gluing from regular pieces at an end,
+  `TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular`,
+  takes `hK` in the coordinate form that
+  `TauCeti.Floer.exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord` supplies, and its
+  smoothness hypotheses `hKsℓ`/`hKtℓ` are supplied by
+  `TauCeti.Floer.contDiffOn_uncurry_exchangePerturbation`. The remaining hypotheses of these
+  theorems on the Floer data, such as the bounds and Lipschitz constants of the derivatives of the
+  zeroth-order term, are not discharged here.
 
 The target is a symplectic vector space.
 
@@ -154,8 +159,9 @@ theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart_inf_add {x : 
 /-- **The input-exchange family in the end chart of an input end.** For `0 ≤ c ≤ 1` and an input
 end `q ≠ ∞`, at every point `φ'_q(ζ)` with `ζ.1 > 0` the components of the member `c` of the family
 are those of the pair-of-pants perturbation. This is the end form, in the positive end chart, that
-the linear and nonlinear gluing theorems at the end `q` of the pair of pants ask of their Floer
-data. -/
+the linear gluing theorems at the end `q` of the pair of pants (right inverse, index and kernel)
+ask of their Floer data. The nonlinear gluing theorem takes the coordinate form instead,
+`exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord`. -/
 theorem exchangePerturbation_components_positiveEndChart_eq_of_pos_fst {M : Type*}
     {H : Puncture → ℝ → M → ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (hq : q ≠ inf) {ζ : ℝ × ℝ}
     (hζ : 0 < ζ.1) :
