@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.ImplicitAtlas.PartialComplex.Absolute
 public import TauCeti.Topology.ImplicitAtlas.VirtualComplex.Basic
+import Mathlib.Data.Finset.Interval
 import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
 
 /-!
@@ -155,9 +156,6 @@ interval diagram of the absolute partial virtual complexes, which are homotopy K
 `≤ d + m_B`, as mapping cones of complexes that are. -/
 theorem isHomotopyKSheaf_absoluteVirtualComplex [T2Space X] [LocallyCompactSpace X]
     (B : Finset A) : (𝒜.absoluteVirtualComplex k hΓ B).IsHomotopyKSheaf := by
-  -- the subsets of `B` are finitely many
-  have : Finite (Set.Iic B) := (B.powerset.finite_toSet.subset fun I hI ↦
-    Finset.mem_coe.2 (Finset.mem_powerset.2 hI)).to_subtype
   refine TopCat.KPresheaf.isHomotopyKSheaf_intervalDiagramTotal _ _
     (fun x ↦
       𝒜.isHomotopyKSheaf_absolutePartialVirtualComplex hΓ x.unop.fst.val x.unop.snd.property)

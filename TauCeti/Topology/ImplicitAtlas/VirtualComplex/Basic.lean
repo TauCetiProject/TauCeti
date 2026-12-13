@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
 public import TauCeti.Algebra.Homology.Embedding.Extend
 public import TauCeti.Topology.ImplicitAtlas.PartialComplex.HomotopyKSheaf
 public import TauCeti.Topology.Sheaves.KSheaf.IntervalDiagram
+import Mathlib.Data.Finset.Interval
 
 /-!
 # The virtual cochain complex of an implicit atlas
@@ -265,9 +266,6 @@ partial virtual complexes, which are homotopy K-sheaves concentrated in the coch
 `≤ d + m_B`. -/
 theorem isHomotopyKSheaf_virtualComplex [T2Space X] [LocallyCompactSpace X] (B : Finset A) :
     (𝒜.virtualComplex k hΓ d B).IsHomotopyKSheaf := by
-  -- the subsets of `B` are finitely many
-  have : Finite (Set.Iic B) := (B.powerset.finite_toSet.subset fun I hI ↦
-    Finset.mem_coe.2 (Finset.mem_powerset.2 hI)).to_subtype
   exact TopCat.KPresheaf.isHomotopyKSheaf_intervalDiagramTotal _ _
     (fun x ↦ 𝒜.isHomotopyKSheaf_partialVirtualComplex hΓ d x.unop.fst.val x.unop.snd.property)
     fun _ _ ↦ isStrictlySupported_invariantChainsFunctor_obj k B _ _
