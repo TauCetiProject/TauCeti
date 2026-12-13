@@ -7,8 +7,8 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.OpenSubfunctor
-import Mathlib.RingTheory.Valuation.LocalSubring
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Functors on rings that are proper over a ring
@@ -27,9 +27,10 @@ Let `Z : CommRingCat ⥤ Type*` be a functor on commutative rings with a map
   `a` to `z`, read in `Z(K)` through the inclusion `O ⊆ K`.
 
 The conditions are modelled on the functor of points of a scheme proper over `Spec D`, whose
-separatedness gives the closed diagonal, and whose universal point would be the point with values
-in the product of the rings of a finite affine open cover, the valuative criterion of properness
-supplying the factorisation through `O`; that example is not treated in this file.
+separatedness gives the closed diagonal; as universal point one can take the point with values in
+the product of the rings of a finite affine open cover, the valuative criterion of properness
+supplying the factorisation through `O`. That example is not proved here. No finiteness condition
+is imposed.
 
 ## Main results
 
@@ -45,7 +46,10 @@ supplying the factorisation through `O`; that example is not treated in this fil
   criterion of properness).
 * `grh-lean`, https://github.com/lsernau/grh-lean, file
   `src/Lib/Cohomology/ProperBaseChange/PlaceSpace.lean` (declaration `New.Variety.IsProperOver`);
-  Apache 2.0, Copyright 2026 Anthropic, PBC. The definition is adapted from this declaration.
+  Apache 2.0, Copyright 2026 Anthropic, PBC. The definition follows the description of this
+  declaration.
+* https://github.com/TauCetiProject/TauCeti/pull/46737 (Dharmavati213): the definition, statements
+  and proofs of this file are taken from its `Proper.lean`.
 -/
 
 public section
@@ -103,15 +107,13 @@ theorem isProperOver_uliftCoyoneda_of_isIntegral {D B : CommRingCat.{u}} (φ : D
   exists_universal_valuative_lift := by
     refine ⟨B, ⟨𝟙 B⟩, fun K _ _ O z hz ↦ ?_⟩
     obtain ⟨ψ : B ⟶ CommRingCat.of K⟩ := z
-    -- The restriction `D ⟶ O` of `φ ≫ ψ`, through which the integrality of `B` is transported.
-    let φ' : D →+* O := (ψ.hom.comp φ.hom).codRestrict O hz
     have hB (b : B) : ψ b ∈ O := by
-      let := φ.hom.toAlgebra
-      have hb : IsIntegral D b := hφ b
-      have hint : IsIntegral O (ψ b) :=
-        hb.map_of_comp_eq φ' ψ.hom (by ext; simp [φ', RingHom.algebraMap_toAlgebra])
-      exact (Subring.isIntegrallyClosed_iff (S := O)).1 inferInstance hint
-    refine ⟨CommRingCat.ofHom (ψ.hom.codRestrict O hB), ULift.ext ?_⟩
-    exact CommRingCat.hom_ext (RingHom.ext fun _ ↦ rfl)
+      -- With this algebra structure `IsIntegral D (ψ b)` unfolds to
+      -- `(ψ.hom.comp φ.hom).IsIntegralElem (ψ b)` (`RingHom.algebraMap_toAlgebra`).
+      let alg := (ψ.hom.comp φ.hom).toAlgebra
+      exact ValuationSubring.isIntegral_iff_forall_algebraMap_mem.1 ((hφ b).map ψ.hom) O
+        fun d ↦ by simpa [alg, RingHom.algebraMap_toAlgebra] using hz d
+    exact ⟨CommRingCat.ofHom (ψ.hom.codRestrict O hB),
+      ULift.ext (CommRingCat.hom_ext (RingHom.ext fun b ↦ by simp))⟩
 
 end CategoryTheory.Functor

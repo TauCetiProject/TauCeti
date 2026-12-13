@@ -20,17 +20,11 @@ It also records that the forgetful functor from commutative `k`-algebras in any 
 commutative rings reflects isomorphisms. Mathlib's `CommAlgCat.reflectsIsomorphisms_forget` covers
 only algebras in the universe of `k`.
 
-Finally, it reads the extension of ideals along morphisms of commutative `k`-algebras through the
-underlying ring maps: along the image under the forgetful functor to commutative rings, and along
-a composite.
-
 ## Main statements
 
 * `CommAlgCat.isScalarTower_toAlgebra_of_comp`: the scalar tower `R → S → T`.
 * `CommAlgCat.reflectsIsomorphisms_forget₂CommRingCat`: the forgetful functor to commutative rings
   reflects isomorphisms.
-* `CommAlgCat.ideal_map_forget₂_map`, `CommAlgCat.ideal_map_comp`: extension of ideals along
-  morphisms of commutative `k`-algebras.
 * `CommAlgCat.Hom.toRingHom_comp`: the ring map of a composite is the composite of the ring maps.
 * `CommAlgCat.forgetSMul`: scaling by `l ∈ k`, a natural endomorphism of `forget (CommAlgCat k)`.
 -/
@@ -67,20 +61,6 @@ instance reflectsIsomorphisms_forget₂CommRingCat :
   reflects f _ :=
     let i := asIso ((forget CommRingCat.{v}).map ((forget₂ (CommAlgCat.{v} k) _).map f))
     (isoMk { f.hom, i.toEquiv with }).isIso_hom
-
-/-! ### Extension of ideals -/
-
-/-- The ring map that the forgetful functor to commutative rings makes of a morphism `f` of
-commutative `k`-algebras extends ideals as `f` does. -/
-lemma ideal_map_forget₂_map (f : R ⟶ S) (I : Ideal R) :
-    I.map ((forget₂ (CommAlgCat.{v} k) CommRingCat.{v}).map f).hom = I.map (f.hom : R →+* S) :=
-  (rfl)
-
-/-- Extending an ideal along a composite of morphisms of commutative `k`-algebras extends it in
-two steps. -/
-lemma ideal_map_comp (f : R ⟶ S) (g : S ⟶ T) (I : Ideal R) :
-    I.map ((f ≫ g).hom : R →+* T) = (I.map (f.hom : R →+* S)).map (g.hom : S →+* T) := by
-  rw [hom_comp, Ideal.map_mapₐ]
 
 /-- The ring map underlying a composite of algebra maps is the composite of the ring maps. -/
 lemma Hom.toRingHom_comp (f : R ⟶ S) (g : S ⟶ T) :
