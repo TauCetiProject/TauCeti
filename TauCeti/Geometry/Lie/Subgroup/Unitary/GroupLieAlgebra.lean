@@ -99,20 +99,22 @@ private def groupLieAlgebraToMatrix :
         (SubmonoidClass.subtype G)).mvfderiv_lie
         ((contMDiff_subtypeVal_subtypeVal G).of_le (by simp)) ξ η }
 
+-- The Lie homomorphism keeps the underlying function of the inclusion derivative.
+private theorem coe_groupLieAlgebraToMatrix :
+    ⇑(groupLieAlgebraToMatrix G) = ⇑G.matrixInclusionDeriv :=
+  rfl
+
 /-- **The Lie algebra isomorphism `GroupLieAlgebra IG G ≃ₗ⁅ℝ⁆ G.matrixLieAlgebra`.** The
 differential at `1` of the matrix inclusion `G → Matrix n n 𝕜` identifies the tangent Lie algebra
 of `G` with `G.matrixLieAlgebra` and its commutator bracket. -/
 def groupLieAlgebraEquivMatrixLieAlgebra :
     GroupLieAlgebra 𝓘(ℝ, G.modelSpace) G ≃ₗ⁅ℝ⁆ G.matrixLieAlgebra :=
   (LieEquiv.ofInjective (groupLieAlgebraToMatrix G) fun ξ η h ↦ by
-    change G.matrixInclusionDeriv ξ = G.matrixInclusionDeriv η at h
-    simp only [matrixInclusionDeriv] at h
+    simp only [coe_groupLieAlgebraToMatrix, matrixInclusionDeriv] at h
     exact injective_mfderiv_subtypeVal_subtypeVal G 1 h).trans <|
     LieEquiv.ofEq _ _ <| by
       have h1 : G.matrixTangentSpace 1 = G.matrixLieAlgebra.toSubmodule := matrixTangentSpace_one
-      rw [LieHom.coe_range]
-      change Set.range G.matrixInclusionDeriv = _
-      rw [matrixInclusionDeriv]
+      rw [LieHom.coe_range, coe_groupLieAlgebraToMatrix, matrixInclusionDeriv]
       have hrange := congrArg (fun S : Submodule ℝ (Matrix n n 𝕜) ↦ (S : Set (Matrix n n 𝕜)))
         (G.range_mvfderiv_subtypeVal_subtypeVal 1)
       simpa only [LinearMap.coe_range, ContinuousLinearMap.coe_coe, h1,
@@ -157,8 +159,10 @@ theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_adjointContinuousLinearMap (g :
           g ξ) : Matrix n n 𝕜) =
       (g : Matrix n n 𝕜) * (G.groupLieAlgebraEquivMatrixLieAlgebra ξ : Matrix n n 𝕜) *
         star (g : Matrix n n 𝕜) := by
-  change G.matrixInclusionDeriv (Lie.adjointContinuousLinearMap (I := 𝓘(ℝ, G.modelSpace)) g ξ) =
-    (g : Matrix n n 𝕜) * G.matrixInclusionDeriv ξ * star (g : Matrix n n 𝕜)
+  -- The rewrite must identify GroupLieAlgebra with its model space and unfold the
+  -- operator-norm topology on matrices to match the topology on G.matrixLieAlgebra.
+  erw [G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply,
+    G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply]
   have h :=
     ((SubmonoidClass.subtype (Matrix.unitaryGroup n 𝕜)).comp
       (SubmonoidClass.subtype G)).mvfderiv_adjointContinuousLinearMap

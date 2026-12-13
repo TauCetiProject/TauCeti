@@ -314,6 +314,7 @@ theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_gaugeCurvature_smoothPotentialF
       hbracket (G.smoothPotentialForm hA hAmem)).trans
       (congrArg (gaugeCurvature (continuousCommutator ℝ (R := Matrix n n 𝕜)))
         (G.mapCoeff_mvfderiv_smoothPotentialForm hA hAmem))
+  -- Fold the bracket and curvature into F so the mapCoeff rewrite below matches hcurv.
   change (G.groupLieAlgebraEquivMatrixLieAlgebra (F.val x ![v, w]) : Matrix n n 𝕜) = _
   rw [G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply,
     ← RoughForm.mapCoeff_apply (F := ModelSpace(G, n, 𝕜)) G.matrixInclusionDeriv F.val x ![v, w],
