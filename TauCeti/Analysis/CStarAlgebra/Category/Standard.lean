@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Category.Basic
 public import TauCeti.CategoryTheory.Dagger.Standard
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
+import TauCeti.CategoryTheory.Monoidal.Rigid.Simple
 
 /-!
 # Standard solutions of the conjugate equations for simple objects
@@ -18,10 +19,39 @@ the evaluation. When `X` and the unit have scalar endomorphisms, standardness is
 equivalent to equality of the two cup norms. A positive rescaling makes any solution standard,
 preserving the product of the original norms.
 
+In a dagger monoidal C*-category, let `P` and `Q` be exact pairings of an object `X` with scalar
+endomorphisms, with right duals `Y` and `Y'`. The comparison `T = rightDualIso P Q` then has
+`T ≫ dagger T` and `dagger T ≫ T` equal to `‖T‖ ^ 2` times the identity, and transporting the
+cups along `T` multiplies their squared norms by `‖T‖ ^ 2`. Consequently:
+
+* the product `‖η‖ * ‖ε‖` of the two cup norms is the same for every solution of the conjugate
+  equations for `X`, and for a standard solution it is `‖η‖ ^ 2`, the intrinsic dimension of `X`;
+* standard solutions are unique up to unitary transport: the comparison between two standard
+  solutions is unitary, and a solution is standard exactly when its comparison with a standard
+  one is unitary.
+
+## Main declarations
+
+* `CategoryTheory.ExactPairing.rightDualIso_hom_comp_dagger`,
+  `CategoryTheory.ExactPairing.dagger_comp_rightDualIso_hom`: the comparison is a scalar multiple
+  of a unitary;
+* `CategoryTheory.ExactPairing.norm_coevaluation_sq_eq_norm_rightDualIso_hom_sq_mul`,
+  `CategoryTheory.ExactPairing.norm_evaluation_sq_eq_norm_rightDualIso_hom_sq_mul`: the effect of
+  transport on the squared cup norms;
+* `CategoryTheory.ExactPairing.norm_coevaluation_mul_norm_evaluation_eq`: the norm product does
+  not depend on the solution;
+* `CategoryTheory.ExactPairing.IsStandard.norm_coevaluation_sq_eq`: a standard solution has
+  squared cup norm equal to the norm product of any solution;
+* `CategoryTheory.ExactPairing.IsStandard.isUnitary_rightDualIso_hom`: uniqueness of standard
+  solutions up to unitary transport;
+* `CategoryTheory.ExactPairing.IsStandard.isStandard_iff_isUnitary_rightDualIso_hom`: the
+  standard solutions are exactly the unitary transports of a given one.
+
 ## References
 
 * R. Longo and J. E. Roberts, *A theory of dimension*, §3.
-* S. Neshveyev and L. Tuset, *Compact Quantum Groups and Their Representation Categories*, §2.2.
+* S. Neshveyev and L. Tuset, *Compact Quantum Groups and Their Representation Categories*, §2.2,
+  Proposition 2.2.13.
 -/
 
 public section
@@ -94,5 +124,127 @@ theorem exists_pos_isStandard_rescale (P : ExactPairing X Y)
   refine ⟨r, hr, (P.isStandard_rescale_iff hUnit hX _).2 ?_⟩
   simp [Complex.norm_real, Real.norm_eq_abs, r, Real.sq_sqrt (div_nonneg hε.le hη.le),
     hη.ne']
+
+section Uniqueness
+
+variable [DaggerMonoidalCategory C] {Y' : C}
+
+omit [DaggerMonoidalCategory C] in
+/-- For an object `X` with scalar endomorphisms, the comparison `T` between the right duals of
+two exact pairings of `X` satisfies `T ≫ dagger T = ‖T‖ ^ 2 • 𝟙 Y`. -/
+theorem rightDualIso_hom_comp_dagger (P : ExactPairing X Y) (Q : ExactPairing X Y')
+    (hX : Function.Surjective (algebraMap ℂ (End X))) :
+    (rightDualIso P Q).hom ≫ dagger (rightDualIso P Q).hom =
+      (‖(rightDualIso P Q).hom‖ : ℂ) ^ 2 • 𝟙 Y := by
+  have hY : Function.Surjective (algebraMap ℂ (End Y)) :=
+    TauCeti.surjective_algebraMap_end_left_iff_right.1 hX
+  have h := congrArg End.asHom
+    (eq_algebraMap_norm_of_nonneg (End.self_comp_dagger_nonneg (rightDualIso P Q).hom) (hY _))
+  simpa only [End.algebraMap_asHom, End.norm_of, CStarCategory.norm_self_comp_dagger,
+    Complex.ofReal_pow] using h
+
+omit [DaggerMonoidalCategory C] in
+/-- For an object `X` with scalar endomorphisms, the comparison `T` between the right duals of
+two exact pairings of `X` satisfies `dagger T ≫ T = ‖T‖ ^ 2 • 𝟙 Y'`. -/
+theorem dagger_comp_rightDualIso_hom (P : ExactPairing X Y) (Q : ExactPairing X Y')
+    (hX : Function.Surjective (algebraMap ℂ (End X))) :
+    dagger (rightDualIso P Q).hom ≫ (rightDualIso P Q).hom =
+      (‖(rightDualIso P Q).hom‖ : ℂ) ^ 2 • 𝟙 Y' := by
+  have hY' : Function.Surjective (algebraMap ℂ (End Y')) :=
+    TauCeti.surjective_algebraMap_end_left_iff_right.1 hX
+  have h := congrArg End.asHom
+    (eq_algebraMap_norm_of_nonneg (End.dagger_comp_self_nonneg (rightDualIso P Q).hom) (hY' _))
+  simpa only [End.algebraMap_asHom, End.norm_of, CStarCategory.norm_dagger_comp_self,
+    Complex.ofReal_pow] using h
+
+/-- For an object `X` with scalar endomorphisms, transporting the coevaluation of `P` along the
+comparison `T = rightDualIso P Q` to that of `Q` multiplies its squared norm by `‖T‖ ^ 2`. -/
+theorem norm_coevaluation_sq_eq_norm_rightDualIso_hom_sq_mul (P : ExactPairing X Y)
+    (Q : ExactPairing X Y') (hX : Function.Surjective (algebraMap ℂ (End X))) :
+    ‖η_ X Y'‖ ^ 2 = ‖(rightDualIso P Q).hom‖ ^ 2 * ‖η_ X Y‖ ^ 2 := by
+  calc
+    _ = ‖η_ X Y' ≫ dagger (η_ X Y')‖ := (CStarCategory.norm_self_comp_dagger _).symm
+    _ = ‖η_ X Y ≫ X ◁ ((rightDualIso P Q).hom ≫ dagger (rightDualIso P Q).hom) ≫
+        dagger (η_ X Y)‖ := by
+      rw [← coevaluation_comp_whiskerLeft_rightDualIso_hom P Q]
+      simp
+    _ = _ := by
+      rw [rightDualIso_hom_comp_dagger P Q hX]
+      simp [CStarCategory.norm_smul, CStarCategory.norm_self_comp_dagger]
+
+/-- For an object `X` with scalar endomorphisms, transporting the evaluation of `Q` along the
+comparison `T = rightDualIso P Q` to that of `P` multiplies its squared norm by `‖T‖ ^ 2`. -/
+theorem norm_evaluation_sq_eq_norm_rightDualIso_hom_sq_mul (P : ExactPairing X Y)
+    (Q : ExactPairing X Y') (hX : Function.Surjective (algebraMap ℂ (End X))) :
+    ‖ε_ X Y‖ ^ 2 = ‖(rightDualIso P Q).hom‖ ^ 2 * ‖ε_ X Y'‖ ^ 2 := by
+  calc
+    _ = ‖dagger (ε_ X Y) ≫ ε_ X Y‖ := (CStarCategory.norm_dagger_comp_self _).symm
+    _ = ‖dagger (ε_ X Y') ≫ (dagger (rightDualIso P Q).hom ≫ (rightDualIso P Q).hom) ▷ X ≫
+        ε_ X Y'‖ := by
+      rw [← rightDualIso_hom_whiskerRight_evaluation P Q]
+      simp
+    _ = _ := by
+      rw [dagger_comp_rightDualIso_hom P Q hX]
+      simp [CStarCategory.norm_smul, CStarCategory.norm_dagger_comp_self]
+
+/-- For an object with scalar endomorphisms, the product of the norms of the two cups is the same
+for every solution of the conjugate equations. -/
+theorem norm_coevaluation_mul_norm_evaluation_eq (P : ExactPairing X Y) (Q : ExactPairing X Y')
+    (hX : Function.Surjective (algebraMap ℂ (End X))) :
+    ‖η_ X Y'‖ * ‖ε_ X Y'‖ = ‖η_ X Y‖ * ‖ε_ X Y‖ := by
+  have h₁ := norm_coevaluation_sq_eq_norm_rightDualIso_hom_sq_mul P Q hX
+  have h₂ := norm_evaluation_sq_eq_norm_rightDualIso_hom_sq_mul P Q hX
+  refine (pow_left_inj₀ (mul_nonneg (CStarCategory.norm_nonneg _) (CStarCategory.norm_nonneg _))
+    (mul_nonneg (CStarCategory.norm_nonneg _) (CStarCategory.norm_nonneg _)) two_ne_zero).1 ?_
+  rw [mul_pow, mul_pow, h₁, h₂]
+  ring
+
+/-- For an object with scalar endomorphisms, the squared cup norm of a standard solution is the
+product of the cup norms of any solution of the conjugate equations. This common value is the
+intrinsic dimension of the object. -/
+theorem IsStandard.norm_coevaluation_sq_eq {P : ExactPairing X Y} (hP : P.IsStandard)
+    (Q : ExactPairing X Y') (hX : Function.Surjective (algebraMap ℂ (End X))) :
+    ‖η_ X Y‖ ^ 2 = ‖η_ X Y'‖ * ‖ε_ X Y'‖ := by
+  rw [norm_coevaluation_mul_norm_evaluation_eq P Q hX, sq,
+    hP.norm_coevaluation_eq_norm_evaluation]
+
+/-- Uniqueness of standard solutions up to unitary transport: for an object with scalar
+endomorphisms, the comparison between the right duals of two standard solutions of the conjugate
+equations is unitary. -/
+theorem IsStandard.isUnitary_rightDualIso_hom {P : ExactPairing X Y} (hP : P.IsStandard)
+    {Q : ExactPairing X Y'} (hQ : Q.IsStandard)
+    (hX : Function.Surjective (algebraMap ℂ (End X))) : IsUnitary (rightDualIso P Q).hom := by
+  by_cases hzero : Limits.IsZero X
+  · have hY := isZero_right_of_isZero_left (Y := Y) hzero
+    have hY' := isZero_right_of_isZero_left (Y := Y') hzero
+    exact (isUnitary_iff _).2 ⟨hY.eq_of_src _ _, hY'.eq_of_src _ _⟩
+  have h₁ := norm_coevaluation_sq_eq_norm_rightDualIso_hom_sq_mul P Q hX
+  have h₂ := norm_evaluation_sq_eq_norm_rightDualIso_hom_sq_mul P Q hX
+  rw [hP.norm_coevaluation_eq_norm_evaluation] at h₁
+  rw [← hQ.norm_coevaluation_eq_norm_evaluation] at h₂
+  have hQ0 : 0 < ‖η_ X Y'‖ ^ 2 := pow_pos (lt_of_le_of_ne (CStarCategory.norm_nonneg _)
+    (Ne.symm (mt CStarCategory.norm_eq_zero.1 (coevaluation_ne_zero (Y := Y') hzero)))) 2
+  -- Both squared norms are rescaled by `t = ‖T‖ ^ 2`, so `t ^ 2 = 1` and hence `t = 1`.
+  have hT : ‖(rightDualIso P Q).hom‖ ^ 2 = 1 := by
+    have h : (‖(rightDualIso P Q).hom‖ ^ 2) ^ 2 = 1 := by
+      have h₃ : ‖η_ X Y'‖ ^ 2 = (‖(rightDualIso P Q).hom‖ ^ 2) ^ 2 * ‖η_ X Y'‖ ^ 2 := by
+        conv_lhs => rw [h₁, h₂]
+        ring
+      nlinarith
+    nlinarith [sq_nonneg ‖(rightDualIso P Q).hom‖]
+  have hT' : (‖(rightDualIso P Q).hom‖ : ℂ) ^ 2 = 1 := by exact_mod_cast hT
+  refine (isUnitary_iff _).2 ⟨?_, ?_⟩
+  · rw [rightDualIso_hom_comp_dagger P Q hX, hT', one_smul]
+  · rw [dagger_comp_rightDualIso_hom P Q hX, hT', one_smul]
+
+/-- For an object with scalar endomorphisms, the standard solutions of the conjugate equations are
+exactly the unitary transports of a given standard solution. -/
+theorem IsStandard.isStandard_iff_isUnitary_rightDualIso_hom {P : ExactPairing X Y}
+    (hP : P.IsStandard) (Q : ExactPairing X Y')
+    (hX : Function.Surjective (algebraMap ℂ (End X))) :
+    Q.IsStandard ↔ IsUnitary (rightDualIso P Q).hom :=
+  ⟨fun hQ ↦ hP.isUnitary_rightDualIso_hom hQ hX, hP.of_isUnitary_rightDualIso_hom Q⟩
+
+end Uniqueness
 
 end CategoryTheory.ExactPairing
