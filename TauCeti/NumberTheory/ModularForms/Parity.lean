@@ -54,6 +54,8 @@ additional to it: there `-1 = 1` in `(ZMod N)ˣ`, so every `χ` has `χ(-1) = 1 
 * `even_changeLevel_inv_mul_changeLevel_of_modFormCharSpace_ne_bot`: the quotient of the
   zero-extended nebentypes of nonzero spaces `M_k(Γ₁(N), χ)` and `M_k(Γ₁(M), ψ)` of the same
   weight, lifted to a common multiple of the levels, is even.
+* `ModularForm.finrank_eq_zero_of_neg_one_mem`, `CuspForm.finrank_eq_zero_of_neg_one_mem`: for
+  `-1 ∈ Γ` the modular forms and the cusp forms of odd weight have dimension `0`.
 * `ModularForm.eq_zero_of_odd_of_dvd_two`: at the levels `N ∣ 2` all of `M_k(Γ₁(N))` vanishes
   in odd weight.
 
@@ -226,6 +228,23 @@ theorem even_changeLevel_inv_mul_changeLevel_of_modFormCharSpace_ne_bot {M L : �
     DirichletCharacter.changeLevel_apply_neg_one, DirichletCharacter.changeLevel_apply_neg_one,
     hpar hχ, hpar hψ]
   exact inv_mul_cancel₀ (zpow_ne_zero k (neg_ne_zero.mpr one_ne_zero))
+
+/-! ### Odd weights with `-1 ∈ Γ` -/
+
+/-- If `-1 ∈ Γ`, the modular forms of odd weight for `Γ` vanish
+(`ModularForm.eq_zero_of_neg_one_mem`), so they span a space of dimension `0`. -/
+theorem ModularForm.finrank_eq_zero_of_neg_one_mem {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.HasDetOne]
+    (hΓ : -1 ∈ Γ) (hk : Odd k) : Module.finrank ℂ (ModularForm Γ k) = 0 :=
+  Module.finrank_eq_zero_of_rank_eq_zero <|
+    rank_zero_iff_forall_zero.mpr (_root_.ModularForm.eq_zero_of_neg_one_mem hΓ hk)
+
+/-- If `-1 ∈ Γ`, the cusp forms of odd weight for `Γ` vanish, so they span a space of
+dimension `0`. -/
+theorem CuspForm.finrank_eq_zero_of_neg_one_mem {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.HasDetOne]
+    (hΓ : -1 ∈ Γ) (hk : Odd k) : Module.finrank ℂ (CuspForm Γ k) = 0 :=
+  Module.finrank_eq_zero_of_rank_eq_zero <| rank_zero_iff_forall_zero.mpr fun _ ↦
+    CuspForm.toModularFormₗ_injective <|
+      (_root_.ModularForm.eq_zero_of_neg_one_mem hΓ hk _).trans (map_zero _).symm
 
 /-! ### The degenerate levels `N ∣ 2` -/
 

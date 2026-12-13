@@ -22,8 +22,6 @@ finite projectives, as required when forming the Auslander–Bridger transpose.
 
 * `TauCeti.exists_sum_dual_smul_eq_self`, `TauCeti.exists_sum_dual_smul_eq`: the dual basis
   lemma, pointwise for projective and uniformly for finite projective modules.
-* `IsIdempotentElem.apply_eq_sum_dual_smul`: for an idempotent endomorphism `f`, such as the
-  projection onto a direct summand, a dual basis expresses `f x` in terms of the vectors `f bⱼ`.
 * `TauCeti.oppositeDual_free`: the opposite dual of a finite free module is free.
 * `TauCeti.oppositeDual_projective`: the opposite dual of a finite projective module is projective.
 * `TauCeti.oppositeDual_finite`: the opposite dual of a finite projective module is finite.
@@ -96,13 +94,3 @@ instance oppositeDual_finite [Module.Projective R M] :
   .of_surjective s (LinearMap.surjective_of_comp_eq_id i s hsi)
 
 end TauCeti
-
-/-- For an idempotent endomorphism `f`, such as the projection onto a direct summand, and a dual
-basis `x = ∑ⱼ φⱼ(x) • bⱼ`, the image `f x` is the combination `∑ⱼ φⱼ(f x) • f bⱼ` of the images of
-the `bⱼ`. -/
-theorem IsIdempotentElem.apply_eq_sum_dual_smul {R M : Type*} [Semiring R] [AddCommMonoid M]
-    [Module R M] {f : Module.End R M} (hf : IsIdempotentElem f) {ι : Type*} [Fintype ι]
-    {b : ι → M} {φ : ι → Module.Dual R M} (hb : ∀ x, ∑ j, φ j x • b j = x) (x : M) :
-    f x = ∑ j, φ j (f x) • f (b j) := by
-  conv_lhs => rw [← hf, mul_apply_eq_comp, ← hb (f x)]
-  simp only [map_sum, map_smul]

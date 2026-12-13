@@ -22,13 +22,13 @@ vanishes on a basis of it (`Submodule.mem_dualAnnihilator_iff_forall_basis`).
 
 For complementary submodules `p` and `q`, over any commutative ring, restriction to `p`
 identifies the annihilator of `q` with the dual of `p`
-(`Submodule.dualAnnihilatorEquivOfIsCompl`); the inverse extends a functional by zero on `q`. The
-annihilators of `p` and `q` are again complementary (`Submodule.isCompl_dualAnnihilator`).
-
-More generally, for an ideal `I`, the *`I`-dual* of a submodule `U` is the submodule of
-functionals sending `U` into `I` (`Submodule.dualToIdeal`); for `I = 0` it is the annihilator of
-`U`. It contains `I M^*` (`Submodule.smul_mem_dualToIdeal`), and the `I`-dual of `I` itself is the
-whole dual of the ring (`Submodule.dualToIdeal_self`).
+(`Submodule.dualAnnihilatorEquivOfIsCompl`); the inverse extends a functional by zero on `q`.
+A functional `φ` is `φ ∘ π_p + φ ∘ π_q` for the projections `π_p` and `π_q`
+(`Submodule.comp_projection_add_comp_projection`), and `φ ∘ π_p` annihilates `q`
+(`Submodule.comp_projection_mem_dualAnnihilator`), so the annihilators of `p` and `q` are
+complementary in the dual
+(`Submodule.isCompl_dualAnnihilator`), as Mathlib's `Subspace.isCompl_dualAnnihilator` says for
+vector spaces.
 
 The dual map `f^* : N^* → M^*` of a linear map `f : M → N` exchanges kernel and cokernel up to
 duality. Over any commutative ring, `ker f^*` is the space of functionals vanishing on `range f`,
@@ -95,53 +95,30 @@ theorem coe_dualAnnihilatorEquivOfIsCompl_symm_apply (h : IsCompl p q) (ψ : Mod
       ((mem_dualAnnihilator _).1 ((dualAnnihilatorEquivOfIsCompl p q h).symm ψ).property x
           x.property).symm).symm
 
-/-- Over a commutative ring, the annihilators of complementary submodules are complementary: a
-functional is the sum of its compositions with the two projections. -/
-theorem isCompl_dualAnnihilator {p q : Submodule R V} (h : IsCompl p q) :
+/-- A linear map is the sum of its composites with the projections onto complementary
+submodules `p` and `q`. -/
+theorem comp_projection_add_comp_projection {W : Type*} [AddCommGroup W] [Module R W]
+    (h : IsCompl p q) (f : V →ₗ[R] W) :
+    f ∘ₗ p.projection q h + f ∘ₗ q.projection p h.symm = f := by
+  rw [← LinearMap.comp_add, projection_add_projection_eq_id, LinearMap.comp_id]
+
+/-- A functional composed with the projection onto `p` along `q` annihilates `q`. -/
+theorem comp_projection_mem_dualAnnihilator (h : IsCompl p q) (φ : Module.Dual R V) :
+    φ ∘ₗ p.projection q h ∈ q.dualAnnihilator :=
+  (mem_dualAnnihilator _).2 fun x hx ↦ by simp [projection_apply_of_mem_right h hx]
+
+/-- Over any commutative ring, the dual annihilators `p^⊥` and `q^⊥` of complementary submodules
+`p` and `q` are complementary in the dual. Mathlib's `Subspace.isCompl_dualAnnihilator` is the case
+of vector spaces. -/
+theorem isCompl_dualAnnihilator (h : IsCompl p q) :
     IsCompl p.dualAnnihilator q.dualAnnihilator := by
-  refine ⟨?_, codisjoint_iff_le_sup.mpr fun φ _ ↦ mem_sup.mpr
-    ⟨φ ∘ₗ q.projection p h.symm, ?_, φ ∘ₗ p.projection q h, ?_, ?_⟩⟩
-  · rw [disjoint_iff, ← dualAnnihilator_sup_eq, h.sup_eq_top, dualAnnihilator_top]
-  · exact (mem_dualAnnihilator _).mpr fun x hx ↦ by
-      simp [(projection_apply_eq_zero_iff h.symm).mpr hx]
-  · exact (mem_dualAnnihilator _).mpr fun x hx ↦ by
-      simp [(projection_apply_eq_zero_iff h).mpr hx]
-  · ext x
-    simp [← map_add, add_comm, projection_add_projection_eq_self]
+  refine ⟨disjoint_iff.2 ?_, codisjoint_iff.2 (eq_top_iff.2 fun φ _ ↦ ?_)⟩
+  · rw [← dualAnnihilator_sup_eq, h.sup_eq_top, dualAnnihilator_top]
+  · rw [← comp_projection_add_comp_projection q p h.symm φ]
+    exact add_mem_sup (comp_projection_mem_dualAnnihilator q p h.symm φ)
+      (comp_projection_mem_dualAnnihilator p q h φ)
 
 end IsCompl
-
-section DualToIdeal
-
-variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-
-/-- The *`I`-dual* `{φ ∈ Hom(M, R) | φ U ⊆ I}` of a submodule `U`: the functionals sending `U` into
-the ideal `I`. For `I = 0` it is `U.dualAnnihilator`. -/
-def dualToIdeal (U : Submodule R M) (I : Ideal R) : Submodule R (Module.Dual R M) where
-  carrier := {φ | ∀ x ∈ U, φ x ∈ I}
-  add_mem' hφ hψ x hx := I.add_mem (hφ x hx) (hψ x hx)
-  zero_mem' _ _ := I.zero_mem
-  smul_mem' a _ hφ x hx := I.mul_mem_left a (hφ x hx)
-
-@[simp]
-theorem mem_dualToIdeal {U : Submodule R M} {I : Ideal R} {φ : Module.Dual R M} :
-    φ ∈ U.dualToIdeal I ↔ ∀ x ∈ U, φ x ∈ I :=
-  Iff.rfl
-
-/-- Every linear form on `R` sends the ideal `I` into itself, since `φ a = a φ 1`. -/
-@[simp]
-theorem dualToIdeal_self (I : Ideal R) : (I : Submodule R R).dualToIdeal I = ⊤ :=
-  eq_top_iff.mpr fun φ _ a ha ↦ by
-    have h := φ.map_smul a 1
-    rw [smul_eq_mul, mul_one, smul_eq_mul] at h
-    exact h ▸ I.mul_mem_right (φ 1) ha
-
-/-- The `I`-dual of `U` contains `I M^*`. -/
-theorem smul_mem_dualToIdeal {U : Submodule R M} {I : Ideal R} {a : R} (ha : a ∈ I)
-    (φ : Module.Dual R M) : a • φ ∈ U.dualToIdeal I :=
-  fun x _ ↦ by simpa using I.mul_mem_right (φ x) ha
-
-end DualToIdeal
 
 variable {k V W : Type*} [Field k] [AddCommGroup V] [Module k V]
   [AddCommGroup W] [Module k W]

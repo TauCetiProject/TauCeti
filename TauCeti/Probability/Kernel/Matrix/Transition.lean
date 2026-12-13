@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Kernel.Matrix.Invariance
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Analysis.Convex.Mul
+import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Probability.Kernel.Invariance
 
@@ -36,7 +37,10 @@ the fundamental matrix of a finite chain.
   (`transitionMatrix_mulVec_apply_le_of_forall_le`,
   `le_transitionMatrix_mulVec_apply_of_forall_le`); for any kernel it is monotone
   (`transitionMatrix_mulVec_mono`). For a Markov kernel it also does not increase squares on
-  average (`transitionMatrix_mulVec_apply_sq_le`).
+  average (`transitionMatrix_mulVec_apply_sq_le`), with equality at `x` exactly when `g` is
+  constant on the states charged from `x` (`transitionMatrix_mulVec_apply_sq_eq_iff`).
+* `ProbabilityTheory.Kernel.sum_range_sub_eq_of_poisson`: a solution `g` of the Poisson equation
+  `g - P g = f - m` telescopes the centred sums of `f` along any sequence of states.
 * `ProbabilityTheory.Kernel.nonpos_of_forall_le_sum_measureReal_mul`: the maximum principle. A
   function that is nonpositive on a set `A` reachable from every state and subharmonic off `A` is
   nonpositive.
@@ -162,6 +166,18 @@ theorem transitionMatrix_mulVec_apply_sq_le (κ : Kernel S S) [IsMarkovKernel κ
       (fun y _ => transitionMatrix_nonneg κ x y) (sum_transitionMatrix_apply κ x)
       (fun y _ => Set.mem_univ (g y))
 
+/-- **The equality case of Jensen's inequality** for one step of a kernel whose row at `x` is a
+probability measure: `(P g x) ^ 2 = P (g ^ 2) x` exactly when `g` takes the value `P g x` at every
+state charged from `x`. -/
+theorem transitionMatrix_mulVec_apply_sq_eq_iff (κ : Kernel S S) (g : S → ℝ) (x : S)
+    [IsProbabilityMeasure (κ x)] :
+    (κ.transitionMatrix *ᵥ g) x ^ 2 = (κ.transitionMatrix *ᵥ fun y => g y ^ 2) x ↔
+      ∀ y, 0 < κ x {y} → g y = (κ.transitionMatrix *ᵥ g) x := by
+  have h := (Even.strictConvexOn_pow even_two two_ne_zero).map_sum_eq_iff' (t := Finset.univ)
+    (w := fun y => (κ x).real {y}) (p := g) (fun y _ => measureReal_nonneg) (by simp)
+    (fun y _ => Set.mem_univ (g y))
+  simpa [transitionMatrix_mulVec_apply, measureReal_ne_zero_iff, pos_iff_ne_zero] using h
+
 /-- If one step of a Markov kernel leaves a function unchanged at a point where it is maximal,
 then the function takes the same value at every state charged from that point. -/
 theorem apply_eq_of_transitionMatrix_mulVec_apply_eq_of_forall_le {κ : Kernel S S}
@@ -179,6 +195,20 @@ theorem apply_eq_of_transitionMatrix_mulVec_apply_eq_of_forall_le {κ : Kernel S
     rw [transitionMatrix_apply, measureReal_def]
     exact ENNReal.toReal_pos hy.ne' (measure_ne_top _ _)
   linarith [(mul_eq_zero.mp hzero).resolve_left hpos.ne']
+
+omit [MeasurableSingletonClass S] in
+/-- **Telescoping by the Poisson equation.** If `g - P g = f - m` for a constant `m`, then along
+any sequence of states `x` the centred sum `∑_(j < n) (f (x j) - m)` is the sum of the increments
+`g (x (j + 1)) - (P g) (x j)` plus the boundary term `g (x 0) - g (x n)`. -/
+theorem sum_range_sub_eq_of_poisson (κ : Kernel S S) {f g : S → ℝ} {m : ℝ}
+    (hg : ∀ x, g x - (κ.transitionMatrix *ᵥ g) x = f x - m) (x : ℕ → S) (n : ℕ) :
+    ∑ j ∈ Finset.range n, (f (x j) - m) =
+      ∑ j ∈ Finset.range n, (g (x (j + 1)) - (κ.transitionMatrix *ᵥ g) (x j)) +
+        (g (x 0) - g (x n)) := by
+  rw [← Finset.sum_range_sub' (fun j => g (x j)), ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [← hg]
+  ring
 
 omit [Fintype S] in
 /-- The identity kernel has the identity transition matrix. -/

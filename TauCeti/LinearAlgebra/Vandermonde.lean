@@ -146,6 +146,8 @@ The index type `α` may be infinite, and then the rank is `n`.
 
 * `TauCeti.abs_det_vandermonde_pow_eq_prod`: the power of the absolute determinant
   as a product over strictly increasing pairs of indices.
+* `TauCeti.prod_Ioi_sub_eq_superFactorial`: the product `∏_{i < j} (j - i)` over `i, j < n` is
+  the superfactorial `sf (n - 1)`.
 * `TauCeti.factorial_mul_sum_det_vandermonde`: **the box-sum identity for Vandermonde
   determinants.**
 * `TauCeti.sum_mul_det_vandermonde_update_sub_one` and `TauCeti.sum_mul_prod_sub_update_sub_one`:
@@ -187,6 +189,9 @@ The index type `α` may be infinite, and then the rank is `n`.
 * `Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde_mul_prod_coeff`: over any commutative
   ring, the determinant of the evaluation matrix of polynomials `p j` with `(p j).natDegree ≤ j`
   is `det (vandermonde v) * ∏ i, (p i).coeff i`.
+* `Matrix.det_eval_mul_eq_prod_coeff_mul_prod_mul_det_vandermonde`: the weighted form
+  `det [pᵢ(vⱼ) g(vⱼ)] = ∏ᵢ (pᵢ).coeff i * ∏ⱼ g(vⱼ) * det (vandermonde v)`, the evaluation
+  determinant of an orthogonal polynomial ensemble.
 * `TauCeti.det_eval_eq_zero_of_card_lt_of_forall_support_subset`: over any commutative ring, an
   evaluation matrix `(Q j).eval (α i)` has zero determinant when a finset `s` of cardinality
   strictly greater than `t.card` indexes polynomials `Q j` each with `support ⊆ t`.
@@ -212,6 +217,18 @@ theorem abs_det_vandermonde_pow_eq_prod {R : Type*} [CommRing R] [LinearOrder R]
     rw [← Fintype.prod_sigma']
     exact (Fintype.prod_equiv e _ _ fun _ ↦ rfl).symm
   rw [h, Finset.abs_prod, Finset.prod_pow]
+
+/-- The product `∏_{i < j} (j - i)` of the differences of the nodes `0, 1, ..., n - 1` is the
+superfactorial `sf (n - 1) = 0! * 1! * ... * (n-1)!`: it is the Vandermonde determinant of these
+nodes (`Matrix.det_vandermonde_id_eq_superFactorial`).  Stated over any commutative ring. -/
+theorem prod_Ioi_sub_eq_superFactorial (R : Type*) [CommRing R] (n : ℕ) :
+    (∏ i : Fin n, ∏ j ∈ Ioi i, ((j : R) - i)) = ((n - 1).superFactorial : R) := by
+  cases n with
+  | zero => simp
+  | succ m =>
+    have h := Matrix.det_vandermonde_id_eq_superFactorial (R := R) m
+    rw [Matrix.det_vandermonde] at h
+    simpa using h
 
 /-! ### The box-sum identity -/
 
@@ -823,6 +840,14 @@ theorem rank_rectVandermonde_one {v : α → K} (hv : Function.Injective v) (n :
     rw [hsurj, finrank_top, finrank_fintype_fun_eq_card, ENat.card_eq_coe_fintype_card,
       min_eq_right (Nat.cast_le.mpr hcard.le)]
 
+/-- A rectangular Vandermonde matrix on distinct points has full row rank when there are at
+least as many columns as points. -/
+theorem rank_rectVandermonde_one_of_card_le [Fintype α] {v : α → K}
+    (hv : Function.Injective v) (hn : Fintype.card α ≤ n) :
+    (rectVandermonde v 1 n).rank = Fintype.card α := by
+  have h := rank_rectVandermonde_one hv n
+  rwa [ENat.card_eq_coe_fintype_card, min_eq_right (Nat.cast_le.mpr hn), Nat.cast_inj] at h
+
 end Matrix
 
 /-- For any family of polynomials `p : Fin n → R[X]` over a commutative ring `R` satisfying
@@ -837,6 +862,22 @@ theorem _root_.Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde_mul_prod_c
     Matrix.det_mul, Matrix.det_of_isUpperTriangular
       (Matrix.matrixOfPolynomials_isUpperTriangular p hdeg)]
   simp only [Matrix.of_apply]
+
+/-- **The weighted evaluation determinant**: for polynomials `p : Fin n → R[X]` over a commutative
+ring with `(p i).natDegree ≤ i` and any weight `g : R → R`, the determinant of
+`[(p i).eval (v j) * g (v j)]` is `∏ i, (p i).coeff i * ∏ j, g (v j) * det (vandermonde v)`. -/
+theorem _root_.Matrix.det_eval_mul_eq_prod_coeff_mul_prod_mul_det_vandermonde {R : Type*}
+    [CommRing R] {n : ℕ} (p : Fin n → Polynomial R) (hp : ∀ i, (p i).natDegree ≤ i) (g : R → R)
+    (v : Fin n → R) :
+    (Matrix.of fun i j : Fin n ↦ (p i).eval (v j) * g (v j)).det =
+      (∏ i, (p i).coeff i) * (∏ j, g (v j)) * (Matrix.vandermonde v).det := by
+  have h := Matrix.det_mul_row (fun j ↦ g (v j))
+    (Matrix.of fun i j : Fin n ↦ (p j).eval (v i)).transpose
+  simp only [Matrix.transpose_apply, Matrix.of_apply] at h
+  simp_rw [mul_comm _ (g _)]
+  rw [h, Matrix.det_transpose,
+    Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde_mul_prod_coeff v p hp]
+  ring
 
 namespace TauCeti
 
