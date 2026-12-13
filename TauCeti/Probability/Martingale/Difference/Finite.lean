@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Filtration
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+public import Mathlib.Probability.Martingale.Basic
 
 /-!
 # Finite Lᵖ martingale difference sequences
@@ -73,5 +74,21 @@ theorem LpDifferences.map [CompleteSpace G] (hd : LpDifferences μ F p d)
   obtain ⟨hint, hzero⟩ := (hd i).2.2 A hA hμA
   refine ⟨T.integrable_comp hint, ?_⟩
   rw [T.integral_comp_comm hint, hzero, map_zero]
+
+/-- The first `n` increments of a martingale form an Lᵖ difference sequence whenever its
+levels through time `n` belong to Lᵖ and its filtration is sigma-finite. -/
+theorem _root_.MeasureTheory.Martingale.lpDifferences [SigmaFiniteFiltration μ F]
+    {f : ℕ → Ω → E} (hf : Martingale f F μ)
+    (hL : ∀ j ≤ n, MemLp (f j) p μ) :
+    LpDifferences μ F p (fun i : Fin n ↦ f (i + 1) - f i) := by
+  rw [lpDifferences_iff]
+  intro i
+  refine ⟨((hf.stronglyAdapted (i + 1)).sub
+    ((hf.stronglyAdapted i).mono (F.mono i.val.le_succ))).aestronglyMeasurable,
+    (hL (i + 1) i.isLt).sub (hL i (Nat.le_of_lt i.isLt)), fun A hA _ ↦ ?_⟩
+  refine ⟨((hf.integrable (i + 1)).sub (hf.integrable i)).integrableOn, ?_⟩
+  simp only [Pi.sub_apply]
+  rw [integral_sub ((hf.integrable (i + 1)).integrableOn) (hf.integrable i).integrableOn,
+    hf.setIntegral_eq i.val.le_succ hA, sub_self]
 
 end TauCeti

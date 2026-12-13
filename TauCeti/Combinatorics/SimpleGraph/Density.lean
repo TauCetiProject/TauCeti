@@ -25,13 +25,17 @@ two finsets splits along the traces of the parts of finite partitions on them. T
 `SimpleGraph` results are specializations to the adjacency relation. Edge densities are invariant
 under relabelling the vertices along an equivalence (`SimpleGraph.edgeDensity_comap_symm`). The
 edge count from `s` to `t` is the sum over `x ∈ s` of the number of points of `t` related to `x`
-(`Rel.card_interedges_eq_sum`), and the edge count of a finset with itself is even
-(`SimpleGraph.even_card_interedges_self`). The edge count of the whole vertex type with itself is
-twice the number of edges (`SimpleGraph.card_interedges_univ_univ`). By Cauchy–Schwarz, the
-deviation of the edge count from `p |s| |t|` is controlled by the deviations of the numbers of
-neighbours in `t` (`SimpleGraph.sq_card_interedges_sub_le`). In the complete graph the
-edge count between `s` and `t` misses from `#s * #t` exactly the diagonal pairs, of which there
-are `#(s ∩ t)` (`SimpleGraph.card_interedges_top_add_card_inter`).
+(`Rel.card_interedges_eq_sum`), the edge count less `c` times the size product is the sum over
+the pairs of the adjacency indicator less `c`
+(`SimpleGraph.card_interedges_sub_mul_card_mul_card`), or the sum over all pairs of vertices of
+that indicator cut down to the pairs
+(`SimpleGraph.card_interedges_sub_mul_card_mul_card_eq_sum_univ`), and the edge count of a finset
+with itself is even (`SimpleGraph.even_card_interedges_self`). The edge count of the whole vertex
+type with itself is twice the number of edges (`SimpleGraph.card_interedges_univ_univ`), and in
+the complete graph the edge count between `s` and `t` misses from `#s * #t` exactly the diagonal
+pairs, of which there are `#(s ∩ t)` (`SimpleGraph.card_interedges_top_add_card_inter`).
+By Cauchy–Schwarz, the deviation of the edge count from `p |s| |t|` is controlled by the
+deviations of the numbers of neighbours in `t` (`SimpleGraph.sq_card_interedges_sub_le`).
 
 For graphs, `SimpleGraph.edgeDensityIcc G s t` bundles the real-valued edge density as an element
 of `Set.Icc (0 : ℝ) 1`, and `SimpleGraph.patternDensity G e s t` is the edge density of `(s, t)` if
@@ -161,6 +165,24 @@ theorem card_interedges_eq_sum (s t : Finset V) :
     #(G.interedges s t) = ∑ x ∈ s, #{y ∈ t | G.Adj x y} :=
   Rel.card_interedges_eq_sum G.Adj s t
 
+/-- The number of ordered adjacent pairs from `s` to `t`, less `c` times the number `#s * #t` of
+all ordered pairs, is the sum over `s ×ˢ t` of the adjacency indicator less `c`. -/
+theorem card_interedges_sub_mul_card_mul_card {R : Type*} [Ring R] (c : R) (s t : Finset V) :
+    (#(G.interedges s t) : R) - c * #s * #t =
+      ∑ x ∈ s, ∑ y ∈ t, ((if G.Adj x y then 1 else 0) - c) := by
+  simp_rw [sum_sub_distrib, card_interedges_eq_sum, Nat.cast_sum, natCast_card_filter, sum_const,
+    nsmul_eq_mul]
+  rw [Nat.cast_comm #t, ← mul_assoc, Nat.cast_comm #s]
+
+/-- The number of ordered adjacent pairs from `s` to `t`, less `c` times the number `#s * #t` of
+all ordered pairs, is the sum over all ordered pairs of vertices of the adjacency indicator less
+`c`, cut down to `s ×ˢ t`. -/
+theorem card_interedges_sub_mul_card_mul_card_eq_sum_univ [Fintype V] [DecidableEq V] {R : Type*}
+    [Ring R] (c : R) (s t : Finset V) :
+    (#(G.interedges s t) : R) - c * #s * #t =
+      ∑ x, ∑ y, if x ∈ s ∧ y ∈ t then (if G.Adj x y then 1 else 0) - c else 0 := by
+  simp_rw [card_interedges_sub_mul_card_mul_card, ite_and, ← ite_sum_zero, Fintype.sum_ite_mem]
+
 /-- Between two singletons, `G.interedges` has cardinality `1` if the vertices are adjacent and `0`
 otherwise. -/
 @[simp]
@@ -201,21 +223,18 @@ theorem card_interedges_univ_univ [Fintype V] :
   rw [card_interedges_eq_sum, ← sum_degrees_eq_twice_card_edges]
   simp_rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
 
-/-- **Cauchy–Schwarz for edge counts.** On a finite vertex type with `n` vertices, the deviation of
-the edge count between `X` and `Y` from `p |X| |Y|` is controlled by the deviations of the numbers
-of neighbours in `Y`: `(e(X, Y) - p |X| |Y|)² ≤ n ∑ x, (|N(x) ∩ Y| - p |Y|)²`. -/
-theorem sq_card_interedges_sub_le [Fintype V] (p : ℝ) (X Y : Finset V) :
+/-- **Cauchy–Schwarz for edge counts.** The deviation of the edge count between `X` and `Y`
+from `p |X| |Y|` is controlled by the deviations of the numbers of neighbours in `Y` over `X`. -/
+theorem sq_card_interedges_sub_le (p : ℝ) (X Y : Finset V) :
     ((#(G.interedges X Y) : ℝ) - p * #X * #Y) ^ 2 ≤
-      Fintype.card V * ∑ x, ((#{y ∈ Y | G.Adj x y} : ℝ) - p * #Y) ^ 2 := by
+      #X * ∑ x ∈ X, ((#{y ∈ Y | G.Adj x y} : ℝ) - p * #Y) ^ 2 := by
   have he : (#(G.interedges X Y) : ℝ) - p * #X * #Y =
       ∑ x ∈ X, ((#{y ∈ Y | G.Adj x y} : ℝ) - p * #Y) := by
     rw [sum_sub_distrib, sum_const, nsmul_eq_mul, card_interedges_eq_sum]
     push_cast
     ring
   rw [he]
-  refine (sq_sum_le_card_mul_sum_sq).trans (mul_le_mul (Nat.cast_le.2 (card_le_univ X))
-    (sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _) (sum_nonneg fun _ _ ↦ sq_nonneg _)
-    (Nat.cast_nonneg _))
+  exact sq_sum_le_card_mul_sum_sq
 
 /-- **Edge counts are invariant under relabelling.** Relabelling the vertices along `e`, the graph
 as `G.comap e.symm` and both finsets by mapping along `e`, leaves the number of edges between them

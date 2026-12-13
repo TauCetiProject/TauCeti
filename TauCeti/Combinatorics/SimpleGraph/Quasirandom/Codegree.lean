@@ -251,6 +251,8 @@ theorem isDisc_of_isCodeg (G : SimpleGraph V) [DecidableRel G.Adj] {p : I} {δ :
     _ (by positivity), show (δ + 2 * √(3 * δ)) * ((Fintype.card V : ℝ) ^ 2) ^ 2 =
       Fintype.card V * ((δ + 2 * √(3 * δ)) * Fintype.card V ^ 3) by ring]
   refine Real.abs_le_sqrt ((G.sq_card_interedges_sub_le p X Y).trans ?_)
-  exact mul_le_mul_of_nonneg_left (h.sum_sq_card_filter_adj_sub_le h₂ Y) hn
+  exact mul_le_mul (Nat.cast_le.2 (card_le_univ X))
+    ((sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _).trans (h.sum_sq_card_filter_adj_sub_le h₂ Y))
+    (sum_nonneg fun _ _ ↦ sq_nonneg _) hn
 
 end SimpleGraph
