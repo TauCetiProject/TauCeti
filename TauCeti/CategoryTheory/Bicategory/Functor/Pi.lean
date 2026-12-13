@@ -107,7 +107,7 @@ def pi : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{max w v', max w u'} :=
       (F i).mapComp'_hom_app_comp_map_mapComp'_hom_app _ _ _ _ _ _
         (congrArg Quiver.Hom.toLoc hfg) (congrArg Quiver.Hom.toLoc hgh)
         (congrArg Quiver.Hom.toLoc hfgh)
-        (by rw [← hfgh, ← hfg, ← hgh, Category.assoc]; rfl) _)
+        (congrArg Quiver.Hom.toLoc (Category.comp_eq_of_comp_eq hfg hgh hfgh)) _)
     (fun _ _ ↦ funext fun i ↦
       (F i).mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ (by simp) _)
     (fun _ _ ↦ funext fun i ↦

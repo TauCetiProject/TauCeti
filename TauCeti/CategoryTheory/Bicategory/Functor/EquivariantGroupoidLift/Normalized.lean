@@ -88,7 +88,7 @@ structure NormalizedTransport (actions : Γ → LocallyDiscrete (SingleObj H) �
     (transport h).map ((transportComp f g fg hfg).hom.app X) ≫
         (transportComp fg h fgh hfgh).hom.app X =
       (transportComp g h gh hgh).hom.app ((transport f).obj X) ≫
-        (transportComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).hom.app X
+        (transportComp f gh fgh (Category.comp_eq_of_comp_eq hfg hgh hfgh)).hom.app X
   /-- Left unitality of the composition isomorphisms. -/
   transportComp_left_unitality {p q : Γ} (g : p ⟶ q) (X : fiber actions p) :
     (transportComp (𝟙 p) g g).hom.app X = (transport g).map ((transportId p).hom.app X)
@@ -284,7 +284,7 @@ lemma transportComp_inv_associativity {p q r s : Γ} (f : p ⟶ q) (g : q ⟶ r)
     (hfgh : fg ≫ h = fgh) (X : fiber actions p) :
     (N.transportComp fg h fgh hfgh).inv.app X ≫ (N.transport h).map
         ((N.transportComp f g fg hfg).inv.app X) =
-      (N.transportComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).inv.app X ≫
+      (N.transportComp f gh fgh (Category.comp_eq_of_comp_eq hfg hgh hfgh)).inv.app X ≫
         (N.transportComp g h gh hgh).inv.app ((N.transport f).obj X) :=
   LocallyDiscrete.inv_associativity_of_hom_associativity
     (fun g h gh hgh ↦ N.transportComp g h gh hgh)
@@ -298,9 +298,9 @@ lemma jointComp_associativity {X Y Z W : Γ × SingleObj H} (f : X ⟶ Y) (g : Y
     (hfgh : fg ≫ h = fgh) (x : fiber actions X.1) :
     (N.jointComp fg h fgh hfgh).hom.app x ≫
         (N.jointFunctor h).map ((N.jointComp f g fg hfg).hom.app x) =
-      (N.jointComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).hom.app x ≫
+      (N.jointComp f gh fgh (Category.comp_eq_of_comp_eq hfg hgh hfgh)).hom.app x ≫
         (N.jointComp g h gh hgh).hom.app ((N.jointFunctor f).obj x) := by
-  have hfgh' : f ≫ gh = fgh := by rw [← hgh, ← Category.assoc, hfg, hfgh]
+  have hfgh' := Category.comp_eq_of_comp_eq hfg hgh hfgh
   simp only [jointComp_hom_app, Functor.comp_map, Functor.map_comp, Category.assoc]
   -- Step 1: commute `κ(fg, c)` past `T_c (E_fg α(a, b))`.
   rw [← Functor.map_comp_assoc (N.transport h.1) ((N.transportCommIso fg.1 h.2).hom.app _),

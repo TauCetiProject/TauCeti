@@ -398,7 +398,7 @@ lemma moduleCatBaseChangeComp_associativity {U : CommAlgCat.{u} k} (f : R ⟶ S)
     (hfgh : fg ≫ h = fgh) (N : ModuleCat.{u} (R ⊗[k] Λ)) :
     (moduleCatBaseChangeComp Λ fg h fgh hfgh).hom.app N ≫
         (moduleCatBaseChange Λ h).map ((moduleCatBaseChangeComp Λ f g fg hfg).hom.app N) =
-      (moduleCatBaseChangeComp Λ f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).hom.app N ≫
+      (moduleCatBaseChangeComp Λ f gh fgh (Category.comp_eq_of_comp_eq hfg hgh hfgh)).hom.app N ≫
         (moduleCatBaseChangeComp Λ g h gh hgh).hom.app ((moduleCatBaseChange Λ f).obj N) :=
   -- Both sides send `1 ⊗ n` to `1 ⊗ (1 ⊗ (1 ⊗ n))`. `simp` would first rewrite the objects
   -- `(F ⋙ G).obj N` in the types of the linear maps to `G.obj (F.obj N)`, after which the

@@ -513,7 +513,8 @@ noncomputable def smallEtalePseudofunctor :
     (fun _ _ _ _ _ _ hfg hgh hfgh V ↦
       Scheme.Hom.smallEtaleBaseChangeComp_associativity _ _ _ _ _ _
         (Quiver.Hom.op_inj hgh).symm (Quiver.Hom.op_inj hfg).symm
-        (by rw [← hfgh, ← hfg, ← hgh, Category.assoc]; rfl) (Quiver.Hom.op_inj hfgh).symm V)
+        (Quiver.Hom.op_inj (Category.comp_eq_of_comp_eq hfg hgh hfgh)).symm
+        (Quiver.Hom.op_inj hfgh).symm V)
     (fun _ V ↦ Scheme.Hom.smallEtaleBaseChangeComp_comp_id _ (by simp) V)
     (fun _ V ↦ Scheme.Hom.smallEtaleBaseChangeComp_id_comp _ (by simp) V)
 

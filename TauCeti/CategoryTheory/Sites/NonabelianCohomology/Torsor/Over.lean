@@ -251,8 +251,8 @@ the pseudofunctor `J.pseudofunctorOver (Type w)` of sheaves on slices
     (fun f ↦ Torsor.overMapPullback f.unop) (fun U ↦ Torsor.overMapPullbackId G U.unop)
     (fun f g fg h ↦ Torsor.overMapPullbackCompSymm G f.unop g.unop fg.unop (by simp [← h]))
     (fun f g h fg gh fgh hfg hgh hfgh P ↦ Torsor.overMapPullbackCompSymm_assoc f.unop g.unop
-      h.unop fg.unop gh.unop fgh.unop (by simp [← hfg]) (by simp [← hgh])
-      (by simp [← hfgh]) (by rw [← hfgh, ← hfg, ← hgh, Category.assoc]; rfl) P)
+      h.unop fg.unop gh.unop fgh.unop (Quiver.Hom.op_inj hfg) (Quiver.Hom.op_inj hgh)
+      (Quiver.Hom.op_inj hfgh) (Quiver.Hom.op_inj (Category.comp_eq_of_comp_eq hfg hgh hfgh)) P)
     (fun f P ↦ Torsor.overMapPullbackCompSymm_comp_id f.unop P)
     (fun f P ↦ Torsor.overMapPullbackCompSymm_id_comp f.unop P)
 

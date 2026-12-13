@@ -175,7 +175,7 @@ lemma actComp_associativity (p : Γ) (a b c ab bc abc : SingleObj.star H ⟶ Sin
     (X : fiber actions p) :
     (actComp actions p ab c abc habc).hom.app X ≫
         (act actions p c).map ((actComp actions p a b ab hab).hom.app X) =
-      (actComp actions p a bc abc (by rw [← hbc, ← Category.assoc, hab, habc])).hom.app X ≫
+      (actComp actions p a bc abc (Category.comp_eq_of_comp_eq hab hbc habc)).hom.app X ≫
         (actComp actions p b c bc hbc).hom.app ((act actions p a).obj X) := by
   have := (actions p).mapComp'₀₂₃_hom_comp_mapComp'_hom_whiskerRight_app a.toLoc b.toLoc c.toLoc
     ab.toLoc bc.toLoc abc.toLoc (by rw [← Quiver.Hom.comp_toLoc, hab])
@@ -448,7 +448,7 @@ lemma jointMapComp_inv_associativity {p q r s : Γ} (f : p ⟶ q) (g : q ⟶ r) 
     (L.jointMap h).map ((L.jointMapComp f g fg hfg).inv.app Y) ≫
         (L.jointMapComp fg h fgh hfgh).inv.app Y =
       (L.jointMapComp g h gh hgh).inv.app ((L.jointMap f).obj Y) ≫
-        (L.jointMapComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).inv.app Y := by
+        (L.jointMapComp f gh fgh (Category.comp_eq_of_comp_eq hfg hgh hfgh)).inv.app Y := by
   have := L.joint.mapComp'_inv_whiskerRight_mapComp'₀₂₃_inv_app
     (f ×ₘ 𝟙 (SingleObj.star H)).toLoc (g ×ₘ 𝟙 (SingleObj.star H)).toLoc
     (h ×ₘ 𝟙 (SingleObj.star H)).toLoc (fg ×ₘ 𝟙 (SingleObj.star H)).toLoc
@@ -467,7 +467,7 @@ lemma transportComp_associativity {p q r s : Γ} (f : p ⟶ q) (g : q ⟶ r) (h 
     (L.transport h).map ((L.transportComp f g fg hfg).hom.app X) ≫
         (L.transportComp fg h fgh hfgh).hom.app X =
       (L.transportComp g h gh hgh).hom.app ((L.transport f).obj X) ≫
-        (L.transportComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).hom.app X := by
+        (L.transportComp f gh fgh (Category.comp_eq_of_comp_eq hfg hgh hfgh)).hom.app X := by
   simp only [transportComp_hom_app, transport, Functor.comp_map, Functor.comp_obj,
     ← Functor.map_comp]
   congr 1

@@ -189,6 +189,7 @@ lemma pullback_comparisonNaturality_hom_app (l : Λ) (a : SingleObj.star H ⟶ S
             (L.jointAct (ψ.obj l) a).obj Y)) ≫
         (L.comparisonNaturality (ψ.obj l) a).hom.app Y := by
   refine ((L.pullback ψ).comparisonNaturality_hom_app l a Y).trans ?_
+  simp only [pullback_comparison, Pseudofunctor.StrongTrans.vcomp_eq_comp]
   refine (Pseudofunctor.StrongTrans.comp_naturality_hom_app
     (Pseudofunctor.restrictFiberPullback L.joint ψ l) (L.comparison (ψ.obj l)) a.toLoc Y).trans ?_
   rw [Pseudofunctor.restrictFiberPullback_naturality]
@@ -209,6 +210,7 @@ lemma pullback_comparisonNaturality_inv_app (l : Λ) (a : SingleObj.star H ⟶ S
           (L.jointAct (ψ.obj l) a).obj Y =
             (L.joint.map (ψ.map (𝟙 l) ×ₘ a).toLoc).toFunctor.obj Y)) := by
   refine ((L.pullback ψ).comparisonNaturality_inv_app l a Y).trans ?_
+  simp only [pullback_comparison, Pseudofunctor.StrongTrans.vcomp_eq_comp]
   refine (Pseudofunctor.StrongTrans.comp_naturality_inv_app
     (Pseudofunctor.restrictFiberPullback L.joint ψ l) (L.comparison (ψ.obj l)) a.toLoc Y).trans ?_
   rw [Pseudofunctor.restrictFiberPullback_naturality]

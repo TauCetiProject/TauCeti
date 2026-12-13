@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Bicategory.Strict.Pseudofunctor
 public import Mathlib.CategoryTheory.Category.Cat
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import TauCeti.CategoryTheory.Aut.Conjugation
+public import TauCeti.CategoryTheory.Category.Basic
 public import TauCeti.CategoryTheory.Endomorphism
 
 import Mathlib.CategoryTheory.Bicategory.Functor.Cat
@@ -307,17 +308,17 @@ lemma inv_associativity_of_hom_associativity
       (hfgh : fg ≫ h = fgh) (x : obj b₀),
       (map h).map ((mapComp f g fg hfg).hom.app x) ≫ (mapComp fg h fgh hfgh).hom.app x =
         (mapComp g h gh hgh).hom.app ((map f).obj x) ≫
-          (mapComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).hom.app x)
+          (mapComp f gh fgh (Category.comp_eq_of_comp_eq hfg hgh hfgh)).hom.app x)
     {b₀ b₁ b₂ b₃ : B₀} (f : b₀ ⟶ b₁) (g : b₁ ⟶ b₂) (h : b₂ ⟶ b₃)
     (fg : b₀ ⟶ b₂) (gh : b₁ ⟶ b₃) (fgh : b₀ ⟶ b₃) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
     (hfgh : fg ≫ h = fgh) (x : obj b₀) :
     (mapComp fg h fgh hfgh).inv.app x ≫ (map h).map ((mapComp f g fg hfg).inv.app x) =
-      (mapComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).inv.app x ≫
+      (mapComp f gh fgh (Category.comp_eq_of_comp_eq hfg hgh hfgh)).inv.app x ≫
         (mapComp g h gh hgh).inv.app ((map f).obj x) := by
   have := congrArg Iso.inv (Iso.ext (associativity f g h fg gh fgh hfg hgh hfgh x) :
     (map h).mapIso ((mapComp f g fg hfg).app x) ≪≫ (mapComp fg h fgh hfgh).app x =
       (mapComp g h gh hgh).app ((map f).obj x) ≪≫
-        (mapComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).app x)
+        (mapComp f gh fgh (Category.comp_eq_of_comp_eq hfg hgh hfgh)).app x)
   simpa using this
 
 variable (map) (mapId : ∀ b : B₀, map (𝟙 b) ≅ 𝟭 (obj b))
@@ -338,15 +339,15 @@ lemma mapComp_associativity_eqToHom
       (fg : b₀ ⟶ b₂) (gh : b₁ ⟶ b₃) (fgh : b₀ ⟶ b₃) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
       (hfgh : fg ≫ h = fgh) (x : obj b₀),
       (mapComp fg h fgh hfgh).hom.app x ≫ (map h).map ((mapComp f g fg hfg).hom.app x) =
-        (mapComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).hom.app x ≫
+        (mapComp f gh fgh (Category.comp_eq_of_comp_eq hfg hgh hfgh)).hom.app x ≫
           (mapComp g h gh hgh).hom.app ((map f).obj x))
     {b₀ b₁ b₂ b₃ : B₀} (f : b₀ ⟶ b₁) (g : b₁ ⟶ b₂) (h : b₂ ⟶ b₃) (fg : b₀ ⟶ b₂)
     (gh : b₁ ⟶ b₃) (fgh fgh' : b₀ ⟶ b₃) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
     (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh') (x : obj b₀) :
     (mapComp fg h fgh hfgh).hom.app x ≫ (map h).map ((mapComp f g fg hfg).hom.app x) ≫
         (mapComp g h gh hgh).inv.app ((map f).obj x) ≫ (mapComp f gh fgh' hfgh').inv.app x =
-      eqToHom (by rw [← hfgh, ← hfgh', ← hfg, ← hgh, Category.assoc]) := by
-  obtain rfl : fgh' = fgh := by rw [← hfgh', ← hfgh, ← hfg, ← hgh, Category.assoc]
+      eqToHom (by rw [← hfgh', Category.comp_eq_of_comp_eq hfg hgh hfgh]) := by
+  obtain rfl : fgh' = fgh := hfgh'.symm.trans (Category.comp_eq_of_comp_eq hfg hgh hfgh)
   rw [← Category.assoc, associativity f g h fg gh fgh' hfg hgh hfgh x]
   simp only [Category.assoc, Iso.hom_inv_id_app_assoc, Iso.hom_inv_id_app, eqToHom_refl]
 
@@ -384,7 +385,7 @@ def mkCatPseudofunctor
       (fg : b₀ ⟶ b₂) (gh : b₁ ⟶ b₃) (fgh : b₀ ⟶ b₃) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
       (hfgh : fg ≫ h = fgh) (x : obj b₀),
       (mapComp fg h fgh hfgh).hom.app x ≫ (map h).map ((mapComp f g fg hfg).hom.app x) =
-        (mapComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).hom.app x ≫
+        (mapComp f gh fgh (Category.comp_eq_of_comp_eq hfg hgh hfgh)).hom.app x ≫
           (mapComp g h gh hgh).hom.app ((map f).obj x))
     (left_unitality : ∀ {b₀ b₁ : B₀} (f : b₀ ⟶ b₁) (x : obj b₀),
       (mapComp (𝟙 b₀) f f (Category.id_comp f)).hom.app x ≫
@@ -433,7 +434,7 @@ variable {mapId mapComp}
     (fg : b₀ ⟶ b₂) (gh : b₁ ⟶ b₃) (fgh : b₀ ⟶ b₃) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
     (hfgh : fg ≫ h = fgh) (x : obj b₀),
     (mapComp fg h fgh hfgh).hom.app x ≫ (map h).map ((mapComp f g fg hfg).hom.app x) =
-      (mapComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).hom.app x ≫
+      (mapComp f gh fgh (Category.comp_eq_of_comp_eq hfg hgh hfgh)).hom.app x ≫
           (mapComp g h gh hgh).hom.app ((map f).obj x)}
   {left_unitality : ∀ {b₀ b₁ : B₀} (f : b₀ ⟶ b₁) (x : obj b₀),
     (mapComp (𝟙 b₀) f f (Category.id_comp f)).hom.app x ≫

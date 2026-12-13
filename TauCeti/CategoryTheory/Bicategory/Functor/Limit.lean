@@ -413,7 +413,7 @@ def limit : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{max w v', max w v' z} :
       exact (D.obj (.mk i)).mapComp'_hom_app_comp_map_mapComp'_hom_app _ _ _ _ _ _
         (congrArg Quiver.Hom.toLoc hfg) (congrArg Quiver.Hom.toLoc hgh)
         (congrArg Quiver.Hom.toLoc hfgh)
-        (by rw [← hfgh, ← hfg, ← hgh, Category.assoc]; rfl) (x.obj i))
+        (congrArg Quiver.Hom.toLoc (Category.comp_eq_of_comp_eq hfg hgh hfgh)) (x.obj i))
     (fun _ x ↦ by
       refine Fiber.hom_ext fun i ↦ ?_
       exact (D.obj (.mk i)).mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _

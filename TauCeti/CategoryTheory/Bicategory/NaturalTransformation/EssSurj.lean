@@ -177,9 +177,9 @@ private lemma associativity {b₀ b₁ b₂ b₃ : B} (f : b₀ ⟶ b₁) (g : b
     (fg : b₀ ⟶ b₂) (gh : b₁ ⟶ b₃) (fgh : b₀ ⟶ b₃) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
     (hfgh : fg ≫ h = fgh) (y : D.obj b₀) :
     (D.mapComp fg h fgh hfgh).hom.app y ≫ (D.map h).map ((D.mapComp f g fg hfg).hom.app y) =
-      (D.mapComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).hom.app y ≫
+      (D.mapComp f gh fgh (Category.comp_eq_of_comp_eq hfg hgh hfgh)).hom.app y ≫
         (D.mapComp g h gh hgh).hom.app ((D.map f).obj y) := by
-  have hfgh' : f ≫ gh = fgh := by rw [← hgh, ← Category.assoc, hfg, hfgh]
+  have hfgh' := Category.comp_eq_of_comp_eq hfg hgh hfgh
   refine NatTrans.congr_app (NatTrans.ext_of_essSurj (D.toObj _)
     (α := (D.mapComp fg h fgh hfgh).hom ≫ Functor.whiskerRight (D.mapComp f g fg hfg).hom (D.map h))
     (β := (D.mapComp f gh fgh hfgh').hom ≫ Functor.whiskerLeft (D.map f) (D.mapComp g h gh hgh).hom)

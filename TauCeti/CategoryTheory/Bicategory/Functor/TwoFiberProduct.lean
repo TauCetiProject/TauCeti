@@ -238,11 +238,11 @@ def twoFiberProduct : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'
       · exact F.mapComp'_hom_app_comp_map_mapComp'_hom_app _ _ _ _ _ _
           (congrArg Quiver.Hom.toLoc hfg) (congrArg Quiver.Hom.toLoc hgh)
           (congrArg Quiver.Hom.toLoc hfgh)
-          (by rw [← hfgh, ← hfg, ← hgh, Category.assoc]; rfl) _
+          (congrArg Quiver.Hom.toLoc (Category.comp_eq_of_comp_eq hfg hgh hfgh)) _
       · exact G.mapComp'_hom_app_comp_map_mapComp'_hom_app _ _ _ _ _ _
           (congrArg Quiver.Hom.toLoc hfg) (congrArg Quiver.Hom.toLoc hgh)
           (congrArg Quiver.Hom.toLoc hfgh)
-          (by rw [← hfgh, ← hfg, ← hgh, Category.assoc]; rfl) _)
+          (congrArg Quiver.Hom.toLoc (Category.comp_eq_of_comp_eq hfg hgh hfgh)) _)
     (fun f x ↦ by
       apply CategoricalPullback.hom_ext
       · exact F.mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ (by simp) _

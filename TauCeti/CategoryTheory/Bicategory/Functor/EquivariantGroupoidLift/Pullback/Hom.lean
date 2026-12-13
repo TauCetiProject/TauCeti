@@ -61,15 +61,9 @@ namespace Hom
       obtain ⟨⟨⟩⟩ := a
       obtain ⟨⟨⟩⟩ := b
       obtain ⟨f⟩ := f
-      simp only [isoApp_hom]
       rw [categoryStruct_comp_naturality_hom]
-      simp only [EquivariantGroupoidLift.pullback_comparison]
-      -- Vertical composition is definitionally categorical composition of strong transformations.
-      erw [categoryStruct_comp_naturality_hom (Pseudofunctor.restrictFiberPullback L.joint ψ l)
-        (L.comparison (ψ.obj l)) f.toLoc,
-        categoryStruct_comp_naturality_hom (Pseudofunctor.restrictFiberPullback L'.joint ψ l)
-          (L'.comparison (ψ.obj l)) f.toLoc]
-      simp only [Pseudofunctor.restrictFiberPullback_naturality,
+      simp only [isoApp_hom, EquivariantGroupoidLift.pullback_comparison, vcomp_eq_comp,
+        categoryStruct_comp_naturality_hom, Pseudofunctor.restrictFiberPullback_naturality,
         Pseudofunctor.restrictFiberPullback_app]
       exact Cat.pasting_rightUnitor_trans_leftUnitor_symm_eqToIso
         (x := ψ.map (𝟙 l)) (y := 𝟙 (ψ.obj l)) (hxy := ψ.map_id l)
