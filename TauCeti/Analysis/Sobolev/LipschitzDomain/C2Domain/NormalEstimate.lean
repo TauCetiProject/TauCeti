@@ -77,9 +77,8 @@ private theorem abs_inner_normalize_sub_le {φ : E → ℝ} {s : Set E} (hs : Co
     have h := hK.holderOnWith.norm_image_sub_sub_le_of_hasFDerivWithinAt
       (fun w hw ↦ (hφ w hw).hasFDerivAt.hasFDerivWithinAt) (x := p.snd) (w := d)
       (hs.segment_subset hp (by simpa [d] using hq))
-    rw [NNReal.coe_one, one_add_one_eq_two, Real.rpow_two, sq, ← mul_assoc, add_sub_cancel,
-      Real.norm_eq_abs] at h
-    exact h
+    -- `h` bounds by `K ‖d‖ ^ (1 + 1)` at `p.snd + d = q.snd`.
+    simpa [d, Real.norm_eq_abs, one_add_one_eq_two, sq, mul_assoc] using h
   have hinner : ⟪u, p - q⟫ = φ q.snd - φ p.snd - fderiv ℝ φ p.snd d := by
     simp only [u, d, WithLp.prod_inner_apply, WithLp.ofLp_fst, WithLp.ofLp_snd, WithLp.sub_fst,
       WithLp.sub_snd]
