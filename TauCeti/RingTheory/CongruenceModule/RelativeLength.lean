@@ -82,8 +82,11 @@ latter lies in the sum of the former (`Subalgebra.exists_ne_zero_smul_mem_iSup_t
 ## References
 
 The bound for a family of endomorphisms is `GlobalTheory.EtaFromCut.congMod_le_of_family` from
-Levent Alpöge's Riemann hypothesis formalization, and the bound by relative congruence ideals
-specializes it. The relative congruence ideal and the coordinate step follow
+Levent Alpöge's Riemann hypothesis formalization. The bound for one endomorphism and its pointwise
+filtration proof follow the length bound and its filtration proof there; the bound by relative
+congruence ideals is its case `Z' = Z`, `α = 1`, and also follows from
+`GlobalTheory.EtaFromCut.congMod_le_of_family` and `Formalism.NG.CongMod` there. The relative
+congruence ideal and the coordinate step follow
 `Formalism.BasicNotions.ccIdeal`, `Formalism.BasicNotions.ccAt`, and
 `GlobalTheory.CutFam.perPoint` there.
 -/
