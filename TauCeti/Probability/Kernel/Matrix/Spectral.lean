@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Kernel.Matrix.Transition
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.InnerProductSpace.Spectral.Eigenbasis
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Stochastic
@@ -257,5 +259,36 @@ theorem norm_le_one_of_mem_spectrum [DecidableEq S] {κ : Kernel S S} [IsMarkovK
   rw [Complex.coe_algebraMap] at hzv
   exact Matrix.norm_le_of_mulVec_le_smul (transitionMatrix_nonneg κ) (v := fun _ ↦ 1)
     (fun _ ↦ one_pos) (by simp) hv hzv
+
+/-- Every complex number `z ≠ 1` in the closed unit disk satisfies `1 / 2 ≤ Re ((1 - z)⁻¹)`, with
+equality if and only if `‖z‖ = 1`. -/
+theorem one_half_le_re_inv_one_sub {z : ℂ} (hle : ‖z‖ ≤ 1) (hz1 : z ≠ 1) :
+    (1 / 2 : ℝ) ≤ ((1 - z)⁻¹).re ∧ ((1 / 2 : ℝ) = ((1 - z)⁻¹).re ↔ ‖z‖ = 1) := by
+  have hns : Complex.normSq z ≤ 1 := by
+    rw [Complex.normSq_eq_norm_sq]; nlinarith [norm_nonneg z]
+  have hpos : 0 < Complex.normSq (1 - z) := Complex.normSq_pos.mpr (sub_ne_zero.mpr hz1.symm)
+  refine ⟨?_, ?_⟩
+  · rw [Complex.inv_re, Complex.sub_re, Complex.one_re, div_le_div_iff₀ two_pos hpos, one_mul]
+    simp only [Complex.normSq_apply, Complex.sub_re, Complex.one_re, Complex.sub_im,
+      Complex.one_im, zero_sub] at hns ⊢
+    nlinarith
+  · rw [Complex.inv_re, Complex.sub_re, Complex.one_re, eq_comm,
+      div_eq_div_iff hpos.ne' two_ne_zero, one_mul, ← sq_eq_sq₀ (norm_nonneg z) zero_le_one,
+      one_pow, ← Complex.normSq_eq_norm_sq]
+    simp only [Complex.normSq_apply, Complex.sub_re, Complex.one_re, Complex.sub_im,
+      Complex.one_im, zero_sub]
+    constructor <;> intro h <;> linarith
+
+/-- Every complex characteristic root `z ≠ 1` of a finite Markov kernel satisfies
+`1 / 2 ≤ Re ((1 - z)⁻¹)`, with equality if and only if `‖z‖ = 1`. -/
+theorem one_half_le_re_inv_one_sub_of_mem_roots_charpoly [DecidableEq S] (κ : Kernel S S)
+    [IsMarkovKernel κ] {z : ℂ}
+    (hz : z ∈ (κ.transitionMatrix.charpoly.map (algebraMap ℝ ℂ)).roots) (hz1 : z ≠ 1) :
+    (1 / 2 : ℝ) ≤ ((1 - z)⁻¹).re ∧ ((1 / 2 : ℝ) = ((1 - z)⁻¹).re ↔ ‖z‖ = 1) :=
+  one_half_le_re_inv_one_sub
+    (norm_le_one_of_mem_spectrum (κ := κ) <| by
+      rw [Matrix.mem_spectrum_iff_isRoot_charpoly, Matrix.charpoly_map]
+      exact Polynomial.isRoot_of_mem_roots hz)
+    hz1
 
 end ProbabilityTheory.Kernel

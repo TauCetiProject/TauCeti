@@ -475,7 +475,6 @@ theorem transitionMatrix_sub_stationaryMatrix_pow [DecidableEq S] (κ : Kernel S
       hπ.stationaryMatrix_mul_transitionMatrix, Measure.stationaryMatrix_mul_self]
     abel
 
-
 /-- The `(x, y)` entry of `P ^ t - Π` is `κ ^ t (x, {y}) - π {y}`. -/
 theorem transitionMatrix_pow_sub_stationaryMatrix_apply [DecidableEq S] (κ : Kernel S S)
     [IsFiniteKernel κ] (π : Measure S) (t : ℕ) (x y : S) :
@@ -490,5 +489,29 @@ theorem transitionMatrix_pow_sub_stationaryMatrix_mulVec_apply [DecidableEq S] (
       ∫ y, f y ∂(κ ^ t) x - ∫ y, f y ∂π := by
   rw [Matrix.sub_mulVec, ← transitionMatrix_pow, transitionMatrix_mulVec,
     Measure.stationaryMatrix_mulVec, Pi.sub_apply]
+
+omit [Fintype S] in
+/-- If a Markov kernel moves deterministically by a permutation `σ`, its transition matrix is the
+permutation matrix of `σ`. -/
+theorem transitionMatrix_eq_permMatrix_of_forall_apply_singleton_eq_one [DecidableEq S]
+    (κ : Kernel S S) [IsMarkovKernel κ] {σ : Equiv.Perm S} (hσ : ∀ x, κ x {σ x} = 1) :
+    κ.transitionMatrix = σ.permMatrix ℝ := by
+  ext x y
+  rw [transitionMatrix_apply, measureReal_def, Equiv.Perm.permMatrix,
+    PEquiv.toMatrix_toPEquiv_apply]
+  by_cases hy : y = σ x
+  · subst hy
+    simp [hσ x]
+  · have hzero : κ x {y} = 0 := by
+      have hle : κ x {σ x} + κ x {y} ≤ 1 := by
+        calc κ x {σ x} + κ x {y} = κ x ({σ x} ∪ {y}) :=
+              (measure_union (Set.disjoint_singleton.mpr (Ne.symm hy))
+                (measurableSet_singleton y)).symm
+          _ ≤ κ x Set.univ := measure_mono (Set.subset_univ _)
+          _ = 1 := measure_univ
+      rw [hσ x] at hle
+      exact le_antisymm
+        (ENNReal.le_of_add_le_add_left ENNReal.one_ne_top (by simpa using hle)) bot_le
+    simp [hzero, hy]
 
 end ProbabilityTheory.Kernel
