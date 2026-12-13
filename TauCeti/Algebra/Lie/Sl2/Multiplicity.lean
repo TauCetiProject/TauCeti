@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Sl2.Character
 public import TauCeti.Algebra.Lie.Sl2.HighestWeight
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.Lie.Sl2.WeightMultiplicity
 import TauCeti.LinearAlgebra.Eigenspace.Finite
 
@@ -130,12 +131,9 @@ theorem finrank_eigenspace_eq_finsum_isotypicMultiplicity (i : ℤ) :
       (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).eigenspace (j : K)) = 0 := by
     rw [hB j hj, finrank_bot]
   -- Telescope `m_n + d_(n+2) = d_n` along `n, n + 2, …` until `d` vanishes.
-  rw [finsum_eq_sum_of_support_subset (s := Finset.range B),
+  rw [finsum_eq_sum_range_of_forall_eq_zero (K := B),
     finrank_eigenspace_eq_sum_add_finrank_eigenspace i.natAbs B, hB _ (by omega), add_zero]
-  intro k hk
-  rw [Function.mem_support] at hk
-  rw [Finset.coe_range, Set.mem_Iio]
-  by_contra hkB
+  intro k hkB
   have := isotypicMultiplicity_add_finrank_eigenspace (K := K) (M := M) (i.natAbs + 2 * k)
   rw [hB _ (by omega)] at this
   omega
