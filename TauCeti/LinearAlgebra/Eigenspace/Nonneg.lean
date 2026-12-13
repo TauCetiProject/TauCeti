@@ -60,6 +60,12 @@ variable {R M : Type*} [CommRing R] [LE R] [AddCommGroup M] [Module R M]
 noncomputable def nonnegEigenspaces (f : End R M) : Submodule R M :=
   ⨆ (μ : R) (_ : 0 ≤ μ), f.eigenspace μ
 
+/-- The sum of the eigenspaces of `f` with non-negative eigenvalue is the supremum of these
+eigenspaces. -/
+theorem nonnegEigenspaces_def (f : End R M) :
+    f.nonnegEigenspaces = ⨆ (μ : R) (_ : 0 ≤ μ), f.eigenspace μ :=
+  (rfl)
+
 /-- The eigenspace of a non-negative eigenvalue lies in the sum of the eigenspaces with
 non-negative eigenvalue. -/
 theorem eigenspace_le_nonnegEigenspaces (f : End R M) {μ : R} (hμ : 0 ≤ μ) :
@@ -155,7 +161,7 @@ theorem mul_mem_nonnegEigenspaces_mulLeft_sub_mulRight [PartialOrder R] [IsOrder
     congrFun (LieAlgebra.ad_eq_lmul_left_sub_lmul_right A) a
   rw [← had] at hx hy ⊢
   refine Submodule.mul_le.1 ?_ x hx y hy
-  simp only [nonnegEigenspaces, Submodule.iSup_mul, Submodule.mul_iSup, iSup_le_iff]
+  simp only [nonnegEigenspaces_def, Submodule.iSup_mul, Submodule.mul_iSup, iSup_le_iff]
   intro ν hν μ hμ
   exact (LieAlgebra.eigenspace_ad_mul_le a μ ν).trans
     (eigenspace_le_nonnegEigenspaces _ (add_nonneg hμ hν))
@@ -185,14 +191,13 @@ theorem inf_nonnegEigenspaces (f : Module.End K V) (p : Submodule K V)
   have hμ (μ : K) : (Module.End.eigenspace (f.restrict hfp) μ).map p.subtype =
       p ⊓ f.eigenspace μ :=
     (inf_genEigenspace f p hfp).symm
-  simp only [Module.End.nonnegEigenspaces, map_iSup, hμ]
-  refine le_antisymm ?_ (iSup₂_le fun μ hμ ↦ inf_le_inf_left p
-    (Module.End.eigenspace_le_nonnegEigenspaces f hμ))
-  -- An element of `p` is a sum of eigenvectors in `p` (`Submodule.inf_iSup_genEigenspace`); those
-  -- with eigenvalue `μ` with `¬ 0 ≤ μ` sum to an element of `f.nonnegEigenspaces` only if `0`.
+  simp only [Module.End.nonnegEigenspaces_def, map_iSup, hμ]
   set P := ⨆ (μ : K) (_ : 0 ≤ μ), p ⊓ f.eigenspace μ
   have hP : P ≤ p ⊓ f.nonnegEigenspaces :=
     iSup₂_le fun μ hμ ↦ inf_le_inf_left p (Module.End.eigenspace_le_nonnegEigenspaces f hμ)
+  refine le_antisymm ?_ hP
+  -- An element of `p` is a sum of eigenvectors in `p` (`Submodule.inf_iSup_genEigenspace`); those
+  -- with eigenvalue `μ` with `¬ 0 ≤ μ` sum to an element of `f.nonnegEigenspaces` only if `0`.
   have hdisj := f.eigenspaces_iSupIndep.disjoint_biSup_biSup
     (disjoint_compl_right (a := {μ : K | 0 ≤ μ}))
   simp only [Set.mem_ofPred_eq, Set.mem_compl_iff] at hdisj
@@ -204,7 +209,7 @@ theorem inf_nonnegEigenspaces (f : Module.End K V) (p : Submodule K V)
     _ = P := by
         rw [sup_inf_assoc_of_le _ hP, sup_eq_left]
         refine (inf_le_inf (iSup₂_mono fun μ _ ↦ inf_le_right) inf_le_right).trans ?_
-        rw [Module.End.nonnegEigenspaces]
+        rw [Module.End.nonnegEigenspaces_def]
         exact hdisj.symm.eq_bot.le.trans bot_le
 
 end Submodule
