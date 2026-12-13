@@ -378,8 +378,9 @@ theorem mem_cuspFormCharSpace_of_qExpansion_diamond_eq_map {k : ℤ} (σ : ℂ �
   have hF : qExpansion 1 F = PowerSeries.map σ (qExpansion 1 f) :=
     qExpansion_eq_map_of_diamondOpCusp_eq_map hd
   have hQ : qExpansion 1 (diamondOpCusp k d F) = qExpansion 1 (σ (χ d : ℂ) • F) := by
-    simpa only [diamondOpCusp_apply_of_mem_cuspFormCharSpace k χ d hf, FunLike.coe_smul,
-      _root_.ModularForm.qExpansion_smul one_pos hper, PowerSeries.map_smul_eq_smul_map, hF]
+    simpa only [CuspForm.qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace hf d one_pos hper,
+      FunLike.coe_smul, _root_.ModularForm.qExpansion_smul one_pos hper,
+      PowerSeries.map_smul_eq_smul_map, hF]
       using hd d
   simp only [diamondOpCuspHom_apply, MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_ofClass]
   exact CuspForm.qExpansion_injective one_pos hper hQ

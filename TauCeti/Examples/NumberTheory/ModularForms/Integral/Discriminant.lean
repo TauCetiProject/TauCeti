@@ -17,7 +17,7 @@ import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
-import TauCeti.NumberTheory.ModularForms.QExpansion.Order
+import TauCeti.RingTheory.PowerSeries.SubringCoeff
 import Mathlib.Tactic.NormNum.LegendreSymbol
 
 /-!
@@ -175,19 +175,21 @@ example :
   rw [h1, h2, h2', h3']
   norm_num
 
+private theorem etaTwentyThree_mem_cuspFormCharSpace :
+    etaTwentyThree ∈ cuspFormCharSpace 1 (etaQuotientChar 23 (fun _ ↦ 1) 1 sum_exponents
+      dvd_sum_divisor_mul_exponents dvd_sum_codivisor_mul_exponents) := by
+  simpa only [etaTwentyThree] using etaQuotientCuspForm_mem_cuspFormCharSpace 23 (fun _ ↦ 1) 1
+    sum_exponents dvd_sum_divisor_mul_exponents dvd_sum_codivisor_mul_exponents etaQuotientOrder_pos
+
 /-- Every diamond translate of `η(z) η(23z)` has integral coefficients at infinity. -/
 theorem etaTwentyThree_mem_diamondIntegral :
     etaTwentyThree ∈ CuspForm.diamondIntegral (Int.castRingHom ℂ).range 23 1 := by
-  have hf := etaQuotientCuspForm_mem_cuspFormCharSpace 23 (fun _ ↦ 1) 1 sum_exponents
-    dvd_sum_divisor_mul_exponents dvd_sum_codivisor_mul_exponents etaQuotientOrder_pos
   refine CuspForm.mem_diamondIntegral_of_mem_cuspFormCharSpace
-    (f := etaTwentyThree) hf ?_ ?_
-  · exact etaQuotientChar_mem _ _ _ _
-  · intro n
-    let P := pentagonalSeries ℤ
-    refine RingHom.mem_range.mpr ⟨coeff n (X * (P * expand 23 (by decide) P)), ?_⟩
-    rw [← coeff_map, qExpansion_etaTwentyThree]
-    simp only [P, map_mul, map_X, map_expand, map_pentagonalSeries]
+    etaTwentyThree_mem_cuspFormCharSpace (etaQuotientChar_mem _ _ _ _) ?_
+  apply (PowerSeries.mem_map_range (Int.castRingHom ℂ)).mp
+  let P := pentagonalSeries ℤ
+  refine ⟨X * (P * expand 23 (by decide) P), ?_⟩
+  simp only [P, map_mul, map_X, map_expand, map_pentagonalSeries, qExpansion_etaTwentyThree]
 
 /-- At period `23`, the diamond translate by `5` starts `-q²³ + q⁴⁶ + ⋯`.
 The level period places the coefficients at multiples of `23`, and the character
@@ -199,14 +201,8 @@ example :
   let u : (ZMod 23)ˣ := ZMod.unitOfCoprime 5 (by decide)
   let χ := etaQuotientChar 23 (fun _ ↦ 1) 1 sum_exponents dvd_sum_divisor_mul_exponents
     dvd_sum_codivisor_mul_exponents
-  have hχ : etaTwentyThree ∈ cuspFormCharSpace 1 χ :=
-    etaQuotientCuspForm_mem_cuspFormCharSpace 23 _ 1 _ _ _ _
   have hu : (χ u : ℂ) = -1 := by
-    rw [etaQuotientChar_apply _ _ _ u (d := 5) (by simp [u]),
-      (by decide : Nat.Prime 23).divisors, Finset.prod_pair (by norm_num)]
-    simp only [Nat.cast_one, Nat.cast_ofNat, zpow_one]
-    rw [kroneckerSym_of_odd (-1) (by decide), kroneckerSym_of_odd 1 (by decide),
-      kroneckerSym_of_odd 23 (by decide)]
+    rw [etaQuotientChar_twentythree_apply u 5 (by simp [u]), kroneckerSym_of_odd (-23) (by decide)]
     norm_num
   have hp := one_mem_strictPeriods_Gamma1_map 23
   have h23 : (23 : ℝ) ∈ ((Gamma1 23).map (mapGL ℝ)).strictPeriods := by
@@ -217,8 +213,8 @@ example :
       (SlashInvariantFormClass.periodic_comp_ofComplex etaTwentyThree hp)
       (ModularFormClass.analyticAt_cuspFunction_zero etaTwentyThree one_pos hp)
   dsimp only
-  rw [CuspForm.qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace hχ u (by norm_num) h23,
-    hu, hexp]
+  rw [CuspForm.qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace
+    etaTwentyThree_mem_cuspFormCharSpace u (by norm_num) h23, hu, hexp]
   obtain ⟨_, h1, h2, _⟩ := qExpansion_etaTwentyThree_coeff
   norm_num [coeff_smul, coeff_expand, h1, h2]
 
@@ -229,7 +225,8 @@ example : 0 < Module.finrank ℤ (CuspForm.diamondIntegral (Int.castRingHom ℂ)
     ⟨etaTwentyThree, etaTwentyThree_mem_diamondIntegral⟩
   have hf : f ≠ 0 := by
     intro h
-    have he : etaTwentyThree = 0 := congrArg Subtype.val h
+    have he : etaTwentyThree = 0 := by
+      simpa only [f, Submodule.coe_zero] using congrArg Subtype.val h
     have h₁ := qExpansion_etaTwentyThree_coeff.2.1
     rw [he, ← CuspForm.qExpansionCoeffₗ_apply one_pos
       (one_mem_strictPeriods_Gamma1_map 23), map_zero] at h₁

@@ -425,6 +425,16 @@ theorem etaQuotientChar_apply {N : ℕ} [NeZero N] {r : ℕ → ℤ} {k : ℤ}
   symb_eq_of_intCast_eq hk h24 h24' (Nat.isCoprime_iff_coprime.mpr (ZMod.val_coe_unit_coprime u))
     (by simp [hd])
 
+/-- The character of `η(z) η(23 z)` at the residue class of `d` is the Kronecker symbol
+`(-23 / d)`. -/
+theorem etaQuotientChar_twentythree_apply (u : (ZMod 23)ˣ) (d : ℤ) (hd : (d : ZMod 23) = u) :
+    (etaQuotientChar 23 (fun _ ↦ 1) 1 (by decide) (by decide) (by decide) u : ℂ) =
+      kroneckerSym (-23) d := by
+  rw [etaQuotientChar_apply _ _ _ u hd, (by decide : Nat.Prime 23).divisors,
+    Finset.prod_pair (by norm_num), show (-23 : ℤ) = -1 * 23 by norm_num,
+    kroneckerSym_mul_left (a := -1) (a' := 23) (by norm_num) (by norm_num)]
+  simp [kroneckerSym_one_left]
+
 /-- The character of an eta quotient takes values in every subring of `ℂ`, including the
 image of `ℤ`. Integer exponents of either sign are allowed. -/
 @[simp high]
@@ -654,17 +664,12 @@ example : ∃ (hk : ∑ _ ∈ (23 : ℕ).divisors, (1 : ℤ) = 2 * 1)
     simp only [hdiv, Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq,
       Nat.cast_one, Nat.cast_ofNat, ho1, ho23]
     norm_num
-  have hχ (u : (ZMod 23)ˣ) (d : ℤ) (hd : (d : ZMod 23) = u) :
-      (etaQuotientChar 23 (fun _ ↦ 1) 1 hk h24 h24' u : ℂ) = kroneckerSym (-23) d := by
-    rw [etaQuotientChar_apply hk h24 h24' u hd, hdiv, Finset.prod_pair (by norm_num),
-      show (-23 : ℤ) = -1 * 23 by norm_num,
-      kroneckerSym_mul_left (a := -1) (a' := 23) (by norm_num) (by norm_num)]
-    simp [kroneckerSym_one_left]
   refine ⟨hk, h24, h24', hord, sum_divisors_twentythree_mul_one,
-    sum_divisors_twentythree_div_mul_one, by rw [hdiv]; norm_num, hχ, ?_,
+    sum_divisors_twentythree_div_mul_one, by rw [hdiv]; norm_num,
+    etaQuotientChar_twentythree_apply, ?_,
     etaQuotientCuspForm_mem_cuspFormCharSpace 23 _ 1 hk h24 h24' hord, by rw [ho1]; norm_num,
     ho23⟩
-  rw [hχ (-1) (-1) (by simp), kroneckerSym_neg_one_right]
+  rw [etaQuotientChar_twentythree_apply (-1) (-1) (by simp), kroneckerSym_neg_one_right]
   norm_num
 
 /-- `η(z) η(11 z)`, with `r_δ = 1` at both divisors of `11`, has `∑_δ δ r_δ = 12`, and the
