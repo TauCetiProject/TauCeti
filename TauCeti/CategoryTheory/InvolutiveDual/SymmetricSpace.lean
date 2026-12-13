@@ -14,30 +14,30 @@ public import TauCeti.CategoryTheory.InvolutiveDual
 /-!
 # Symmetric spaces in a category with duality
 
-A *category with duality* is a category `C` with a contravariant functor `D : Cᵒᵖ ⥤ C` and a
-natural transformation `η : 𝟭 C ⟶ D ∘ D` to the double dual. A *symmetric space* for `(D, η)` is
-an object `X` with an isomorphism `φ : X ≅ D X`, the form, which is symmetric:
-`D(φ) ∘ η_X = φ`. For finitely generated projective modules over a commutative ring `R`, with
-`D = Hom_R(-, R)` and `η` the evaluation map, these are the modules with a nondegenerate
+A *category with duality* is a category `C` with a contravariant functor `F : Cᵒᵖ ⥤ C` and a
+natural transformation `η : 𝟭 C ⟶ F.rightOp ⋙ F` to the double dual. A *symmetric space* for
+`(F, η)` is an object `X` with an isomorphism `φ : X ≅ F X`, the form, which is symmetric:
+`F(φ) ∘ η_X = φ`. For finitely generated projective modules over a commutative ring `R`, with
+`F = Hom_R(-, R)` and `η` the evaluation map, these are the modules with a nondegenerate
 symmetric bilinear form, and the coefficient `-η` gives the skew-symmetric forms instead.
 Symmetric spaces are the objects whose isometry classes generate the Grothendieck–Witt and Witt
 groups of a category with duality.
 
-A map `f : X ⟶ Y` of symmetric spaces preserves the forms when `φ_X = D(f) ∘ φ_Y ∘ f`. With these
+A map `f : X ⟶ Y` of symmetric spaces preserves the forms when `φ_X = F(f) ∘ φ_Y ∘ f`. With these
 maps symmetric spaces form a category (`TauCeti.SymmetricSpace.instCategory`), and its
 isomorphisms are the isometries: by `TauCeti.SymmetricSpace.isoMk`, a form-preserving map whose
 underlying morphism is invertible has a form-preserving inverse, so the forgetful functor reflects
 isomorphisms. Isometry classes of symmetric spaces are the objects of
-`CategoryTheory.Skeleton (SymmetricSpace D η)`, and `CategoryTheory.toSkeleton_eq_toSkeleton_iff`
+`CategoryTheory.Skeleton (SymmetricSpace F η)`, and `CategoryTheory.toSkeleton_eq_toSkeleton_iff`
 says two spaces have the same class exactly when they are isometric.
 
-When `C` is preadditive and `D` is additive, a symmetric space has a negative `-(X, φ) = (X, -φ)`,
+When `C` is preadditive and `F` is additive, a symmetric space has a negative `-(X, φ) = (X, -φ)`,
 and with binary biproducts two spaces have an orthogonal sum on `X ⊞ Y`, whose form is the
 diagonal sum of the two forms. The orthogonal sum is functorial in form-preserving maps,
 commutative and associative up to isometry, has the space on a zero object as a unit up to
 isometry, and commutes with negation. For a strong duality, where `η` is an isomorphism
 satisfying the triangle identity `CategoryTheory.Functor.IsInvolutiveDual`, every object `X` has a
-hyperbolic space on `X ⊞ D X`, whose form pairs `X` with `D X` by evaluation and on which both
+hyperbolic space on `X ⊞ F X`, whose form pairs `X` with `F X` by evaluation and on which both
 summands are totally isotropic.
 
 ## Main definitions
@@ -149,8 +149,7 @@ def isoMk {V W : SymmetricSpace F η} (e : V.carrier ≅ W.carrier)
   hom := ⟨e.hom, he⟩
   inv := ⟨e.inv, by
     rw [← he]
-    simp only [Category.assoc, Iso.inv_hom_id_assoc]
-    rw [← F.map_comp, ← op_comp, e.inv_hom_id, op_id, F.map_id, Category.comp_id]⟩
+    simp [← Functor.map_comp, ← op_comp]⟩
 
 /-- A form-preserving map whose underlying morphism is invertible is an isometry. -/
 instance : (forget F η).ReflectsIsomorphisms where
@@ -223,21 +222,37 @@ single isometry class. -/
 noncomputable def isoZeroOfIsZero (V : SymmetricSpace F η) (hV : IsZero V.carrier) : V ≅ 0 :=
   isoMk (hV.iso (isZero_zero C)) (hV.eq_of_src _ _)
 
-end Zero
+@[simp]
+theorem isoZeroOfIsZero_hom_hom (V : SymmetricSpace F η) (hV : IsZero V.carrier) :
+    (isoZeroOfIsZero V hV).hom.hom = 0 :=
+  hV.eq_of_src _ _
 
-/-- Symmetry of a form, tested after restricting along a morphism: by naturality of `η`,
-`F(φ) ∘ η_Y ∘ f = F(F(f) ∘ φ) ∘ η_X` for `f : X ⟶ Y`. -/
-private theorem comp_app_comp_map {X Y Z : C} (f : X ⟶ Y) (φ : Z ⟶ F.obj (op Y)) :
-    f ≫ η.app Y ≫ F.map φ.op = η.app X ≫ F.map (φ ≫ F.map f.op).op := by
-  have := η.naturality f
-  dsimp at this
-  rw [reassoc_of% this, ← F.map_comp, ← op_comp]
+@[simp]
+theorem isoZeroOfIsZero_inv_hom (V : SymmetricSpace F η) (hV : IsZero V.carrier) :
+    (isoZeroOfIsZero V hV).inv.hom = 0 :=
+  (isZero_zero C).eq_of_src _ _
+
+end Zero
 
 /-! ### Orthogonal sums -/
 
 section OrthogonalSum
 
 variable [Preadditive C] [HasBinaryBiproducts C] [F.Additive]
+
+/-- Restricted to the first summand in the second variable, the diagonal sum of two forms is the
+projection to the first summand followed by the first form. -/
+private theorem desc_comp_map_inl {X Y : C} (φ : X ⟶ F.obj (op X)) (ψ : Y ⟶ F.obj (op Y)) :
+    biprod.desc (φ ≫ F.map biprod.fst.op) (ψ ≫ F.map biprod.snd.op) ≫ F.map biprod.inl.op =
+      biprod.fst ≫ φ := by
+  ext <;> simp [← Functor.map_comp, ← op_comp]
+
+/-- Restricted to the second summand in the second variable, the diagonal sum of two forms is the
+projection to the second summand followed by the second form. -/
+private theorem desc_comp_map_inr {X Y : C} (φ : X ⟶ F.obj (op X)) (ψ : Y ⟶ F.obj (op Y)) :
+    biprod.desc (φ ≫ F.map biprod.fst.op) (ψ ≫ F.map biprod.snd.op) ≫ F.map biprod.inr.op =
+      biprod.snd ≫ ψ := by
+  ext <;> simp [← Functor.map_comp, ← op_comp]
 
 /-- The orthogonal sum of two symmetric spaces: the form on `X ⊞ Y` is the diagonal sum of the
 forms of `X` and `Y`.
@@ -255,15 +270,11 @@ noncomputable abbrev orthogonalSum (V W : SymmetricSpace F η) : SymmetricSpace 
   app_comp_map_form := by
     -- Restricted to either summand in the second variable, the form is the projection to that
     -- summand followed by its form, so symmetry reduces to the symmetry of the summands.
-    have hl : biprod.desc (V.form.hom ≫ F.map biprod.fst.op) (W.form.hom ≫ F.map biprod.snd.op) ≫
-        F.map biprod.inl.op = biprod.fst ≫ V.form.hom := by
-      ext <;> simp [← Functor.map_comp, ← op_comp]
-    have hr : biprod.desc (V.form.hom ≫ F.map biprod.fst.op) (W.form.hom ≫ F.map biprod.snd.op) ≫
-        F.map biprod.inr.op = biprod.snd ≫ W.form.hom := by
-      ext <;> simp [← Functor.map_comp, ← op_comp]
     refine biprod.hom_ext' _ _ ?_ ?_
-    · rw [comp_app_comp_map, hl, biprod.inl_desc, op_comp, F.map_comp, app_comp_map_form_assoc]
-    · rw [comp_app_comp_map, hr, biprod.inr_desc, op_comp, F.map_comp, app_comp_map_form_assoc]
+    · rw [Functor.comp_app_comp_map, desc_comp_map_inl, biprod.inl_desc, op_comp, F.map_comp,
+        app_comp_map_form_assoc]
+    · rw [Functor.comp_app_comp_map, desc_comp_map_inr, biprod.inr_desc, op_comp, F.map_comp,
+        app_comp_map_form_assoc]
 
 variable (V W : SymmetricSpace F η)
 
@@ -287,15 +298,15 @@ theorem inr_orthogonalSum_form_hom :
 space: the two summands are orthogonal. -/
 @[reassoc (attr := simp)]
 theorem orthogonalSum_form_hom_map_inl :
-    (V.orthogonalSum W).form.hom ≫ F.map biprod.inl.op = biprod.fst ≫ V.form.hom := by
-  ext <;> simp [← Functor.map_comp, ← op_comp]
+    (V.orthogonalSum W).form.hom ≫ F.map biprod.inl.op = biprod.fst ≫ V.form.hom :=
+  desc_comp_map_inl _ _
 
 /-- Pairing with the second summand only sees the second coordinate, through the form of the
 second space. -/
 @[reassoc (attr := simp)]
 theorem orthogonalSum_form_hom_map_inr :
-    (V.orthogonalSum W).form.hom ≫ F.map biprod.inr.op = biprod.snd ≫ W.form.hom := by
-  ext <;> simp [← Functor.map_comp, ← op_comp]
+    (V.orthogonalSum W).form.hom ≫ F.map biprod.inr.op = biprod.snd ≫ W.form.hom :=
+  desc_comp_map_inr _ _
 
 /-- The inclusion of the first summand of an orthogonal sum preserves the forms. -/
 noncomputable def inl : V ⟶ V.orthogonalSum W :=
@@ -405,9 +416,25 @@ noncomputable def zeroOrthogonalSum : (0 : SymmetricSpace F η).orthogonalSum V 
     refine biprod.hom_ext' _ _ ((isZero_zero C).eq_of_src _ _) ?_
     simp)
 
+@[simp]
+theorem zeroOrthogonalSum_hom_hom : (zeroOrthogonalSum V).hom.hom = biprod.snd :=
+  (rfl)
+
+@[simp]
+theorem zeroOrthogonalSum_inv_hom : (zeroOrthogonalSum V).inv.hom = biprod.inr :=
+  (rfl)
+
 /-- The zero space is a right unit for the orthogonal sum up to isometry. -/
 noncomputable def orthogonalSumZero : V.orthogonalSum 0 ≅ V :=
   orthogonalSumComm V 0 ≪≫ zeroOrthogonalSum V
+
+@[simp]
+theorem orthogonalSumZero_hom_hom : (orthogonalSumZero V).hom.hom = biprod.fst := by
+  simp [orthogonalSumZero]
+
+@[simp]
+theorem orthogonalSumZero_inv_hom : (orthogonalSumZero V).inv.hom = biprod.inl := by
+  apply biprod.hom_ext <;> simp [orthogonalSumZero]
 
 end Zero
 
@@ -418,6 +445,20 @@ end OrthogonalSum
 section Hyperbolic
 
 variable [Preadditive C] [HasBinaryBiproducts C] [F.Additive] {ε : 𝟭 C ≅ F.rightOp ⋙ F}
+
+/-- Restricted to `X` in the second variable, the hyperbolic form on `X ⊞ F X` is the projection
+to `F X`. -/
+private theorem hyperbolic_desc_comp_map_inl (X : C) :
+    biprod.desc (X := X) (Y := F.obj (op X)) (ε.hom.app X ≫ F.map biprod.snd.op)
+      (F.map biprod.fst.op) ≫ F.map biprod.inl.op = biprod.snd := by
+  ext <;> simp [← Functor.map_comp, ← op_comp]
+
+/-- Restricted to `F X` in the second variable, the hyperbolic form on `X ⊞ F X` is the
+projection to `X` followed by the double-dual map. -/
+private theorem hyperbolic_desc_comp_map_inr (X : C) :
+    biprod.desc (X := X) (Y := F.obj (op X)) (ε.hom.app X ≫ F.map biprod.snd.op)
+      (F.map biprod.fst.op) ≫ F.map biprod.inr.op = biprod.fst ≫ ε.hom.app X := by
+  ext <;> simp [← Functor.map_comp, ← op_comp]
 
 /-- The hyperbolic space of an object `X` for a strong duality: the object `X ⊞ F X` with the
 form pairing `X` with `F X` by evaluation, `(x, ξ) ↦ ((x', ξ') ↦ ξ'(x) + ξ(x'))` for modules.
@@ -439,16 +480,11 @@ noncomputable abbrev hyperbolic (hε : F.IsInvolutiveDual ε) (X : C) : Symmetri
   app_comp_map_form := by
     -- Restricted to `X` in the second variable the form is the projection to `F X`; restricted to
     -- `F X` it is the projection to `X` followed by `ε`, and the triangle identity applies.
-    have hl : biprod.desc (X := X) (Y := F.obj (op X)) (ε.hom.app X ≫ F.map biprod.snd.op)
-        (F.map biprod.fst.op) ≫ F.map biprod.inl.op = biprod.snd := by
-      ext <;> simp [← Functor.map_comp, ← op_comp]
-    have hr : biprod.desc (X := X) (Y := F.obj (op X)) (ε.hom.app X ≫ F.map biprod.snd.op)
-        (F.map biprod.fst.op) ≫ F.map biprod.inr.op = biprod.fst ≫ ε.hom.app X := by
-      ext <;> simp [← Functor.map_comp, ← op_comp]
-    refine biprod.hom_ext' _ _ ?_ ?_ <;> rw [comp_app_comp_map] <;> dsimp only
-    · rw [hl, biprod.inl_desc]
-    · rw [hr, biprod.inr_desc, op_comp, F.map_comp, hε.hom_app_comp_map_hom_app_assoc]
-      rfl
+    refine biprod.hom_ext' _ _ ?_ ?_ <;> rw [Functor.comp_app_comp_map] <;> dsimp only
+    · rw [hyperbolic_desc_comp_map_inl, biprod.inl_desc]
+    · rw [hyperbolic_desc_comp_map_inr, biprod.inr_desc, op_comp, F.map_comp,
+        hε.hom_app_comp_map_hom_app_assoc]
+      simp
 
 variable (hε : F.IsInvolutiveDual ε) (X : C)
 
@@ -472,15 +508,15 @@ theorem inr_hyperbolic_form_hom :
 the form vanishes on `X × X`. -/
 @[reassoc (attr := simp)]
 theorem hyperbolic_form_hom_map_inl :
-    (hyperbolic hε X).form.hom ≫ F.map biprod.inl.op = biprod.snd := by
-  ext <;> simp [← Functor.map_comp, ← op_comp]
+    (hyperbolic hε X).form.hom ≫ F.map biprod.inl.op = biprod.snd :=
+  hyperbolic_desc_comp_map_inl X
 
 /-- Pairing with `F X` only sees the `X` coordinate, through the double-dual map. In particular
 `F X` is totally isotropic. -/
 @[reassoc (attr := simp)]
 theorem hyperbolic_form_hom_map_inr :
-    (hyperbolic hε X).form.hom ≫ F.map biprod.inr.op = biprod.fst ≫ ε.hom.app X := by
-  ext <;> simp [← Functor.map_comp, ← op_comp]
+    (hyperbolic hε X).form.hom ≫ F.map biprod.inr.op = biprod.fst ≫ ε.hom.app X :=
+  hyperbolic_desc_comp_map_inr X
 
 variable {X} in
 /-- An isomorphism `e : X ≅ Y` induces the isometry `e ⊞ F(e⁻¹)` of hyperbolic spaces. -/
@@ -490,9 +526,19 @@ noncomputable def hyperbolicIso {Y : C} (e : X ≅ Y) : hyperbolic hε X ≅ hyp
     · -- Move `e` past the double-dual map by naturality, where it cancels against `F(F(e⁻¹))`.
       simp only [biprod.mapIso_hom, biprod.inl_map_assoc, biprod.inl_desc_assoc,
         biprod.inl_desc, Category.assoc]
-      rw [← F.map_comp, ← op_comp, comp_app_comp_map]
+      rw [← F.map_comp, ← op_comp, Functor.comp_app_comp_map]
       simp [← Functor.map_comp, ← op_comp]
     · simp [← Functor.map_comp, ← op_comp])
+
+@[simp]
+theorem hyperbolicIso_hom_hom {X Y : C} (e : X ≅ Y) :
+    (hyperbolicIso hε e).hom.hom = biprod.map e.hom (F.map e.inv.op) :=
+  (rfl)
+
+@[simp]
+theorem hyperbolicIso_inv_hom {X Y : C} (e : X ≅ Y) :
+    (hyperbolicIso hε e).inv.hom = biprod.map e.inv (F.map e.hom.op) :=
+  (rfl)
 
 end Hyperbolic
 

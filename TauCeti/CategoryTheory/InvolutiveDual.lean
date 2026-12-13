@@ -26,6 +26,8 @@ both directions and both structural isomorphisms compute.
 
 ## Main declarations
 
+* `CategoryTheory.Functor.comp_app_comp_map`: naturality of a double-dual map, in the form
+  used to test symmetry of a form after restricting it along a morphism.
 * `CategoryTheory.Functor.IsInvolutiveDual`: the triangle identity a double-dual isomorphism
   must satisfy, and `CategoryTheory.Functor.IsInvolutiveDual.hom_app_comp_map_hom_app`, the same
   identity for the double-dual isomorphism itself.
@@ -51,17 +53,16 @@ namespace Functor
 abbrev IsInvolutiveDual : Prop :=
   ∀ X : C, F.map (ev.inv.app X).op ≫ ev.inv.app (F.obj (op X)) = 𝟙 (F.obj (op X))
 
-variable {F ev} in
-/-- The triangle identity in terms of the double-dual isomorphism itself rather than its inverse:
-applying `ev` at the dual of `X` and then dualizing `ev` at `X` is the identity. -/
+variable {F} in
+/-- Naturality of a double-dual map `η : 𝟭 C ⟶ F.rightOp ⋙ F`, tested on a morphism `φ` into a
+dual and restricted along `f : X ⟶ Y`: `F(φ) ∘ η_Y ∘ f = F(F(f) ∘ φ) ∘ η_X`. -/
 @[reassoc]
-theorem IsInvolutiveDual.hom_app_comp_map_hom_app (h : IsInvolutiveDual F ev) (X : C) :
-    ev.hom.app (F.obj (op X)) ≫ F.map (ev.hom.app X).op = 𝟙 (F.obj (op X)) := by
-  -- Composing the triangle identity with `ev` identifies `ev` at the dual with `F(ev⁻¹)`.
-  have h' : F.map (ev.inv.app X).op = ev.hom.app (F.obj (op X)) := by
-    simpa using h X =≫ ev.hom.app (F.obj (op X))
-  rw [← h', ← F.map_comp, ← op_comp, Iso.hom_inv_id_app, op_id, F.map_id]
-  rfl
+theorem comp_app_comp_map (η : 𝟭 C ⟶ F.rightOp ⋙ F) {X Y Z : C} (f : X ⟶ Y)
+    (φ : Z ⟶ F.obj (op Y)) :
+    f ≫ η.app Y ≫ F.map φ.op = η.app X ≫ F.map (φ ≫ F.map f.op).op := by
+  have := η.naturality f
+  dsimp at this
+  rw [reassoc_of% this, ← F.map_comp, ← op_comp]
 
 variable (triangle : IsInvolutiveDual F ev)
 
@@ -107,6 +108,16 @@ theorem dualityEquivalence_unitIso_inv_app (X : Cᵒᵖ) :
 theorem dualityEquivalence_counitIso_inv_app (X : C) :
     (dualityEquivalence F ev triangle).counitIso.inv.app X = ev.hom.app X :=
   (rfl)
+
+variable {F ev} in
+/-- The triangle identity in terms of the double-dual isomorphism itself rather than its inverse:
+applying `ev` at the dual of `X` and then dualizing `ev` at `X` is the identity. This is the
+triangle identity `CategoryTheory.Equivalence.counitInv_functor_comp` of
+`CategoryTheory.Functor.dualityEquivalence`. -/
+@[reassoc]
+theorem IsInvolutiveDual.hom_app_comp_map_hom_app (h : IsInvolutiveDual F ev) (X : C) :
+    ev.hom.app (F.obj (op X)) ≫ F.map (ev.hom.app X).op = 𝟙 (F.obj (op X)) :=
+  (dualityEquivalence F ev h).counitInv_functor_comp (op X)
 
 end Functor
 
