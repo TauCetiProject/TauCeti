@@ -33,6 +33,40 @@ section
 
 attribute [local instance] uliftCategory
 
+private theorem uliftMap_comp_eq {C D E : Cat.{v, u}} (F : C ⟶ D) (G : D ⟶ E) :
+    (ULiftHom.down.{v, max u u', v'} ⋙ ULift.downFunctor.{v, u, u'} ⋙
+        (F ≫ G).toFunctor ⋙ ULift.upFunctor.{v, u, u'} ⋙ ULiftHom.up.{v, max u u', v'}).toCatHom =
+      (ULiftHom.down.{v, max u u', v'} ⋙ ULift.downFunctor.{v, u, u'} ⋙
+        F.toFunctor ⋙ ULift.upFunctor.{v, u, u'} ⋙ ULiftHom.up.{v, max u u', v'}).toCatHom ≫
+      (ULiftHom.down.{v, max u u', v'} ⋙ ULift.downFunctor.{v, u, u'} ⋙
+        G.toFunctor ⋙ ULift.upFunctor.{v, u, u'} ⋙ ULiftHom.up.{v, max u u', v'}).toCatHom := by
+  apply Cat.Hom.ext
+  exact Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
+
+private theorem eqToHom_uliftMap_comp_app {C D E : Cat.{v, u}} (F : C ⟶ D) (G : D ⟶ E)
+    (h : (ULiftHom.down.{v, max u u', v'} ⋙ ULift.downFunctor.{v, u, u'} ⋙
+        (F ≫ G).toFunctor ⋙ ULift.upFunctor.{v, u, u'} ⋙ ULiftHom.up.{v, max u u', v'}).toCatHom =
+      (ULiftHom.down.{v, max u u', v'} ⋙ ULift.downFunctor.{v, u, u'} ⋙
+        F.toFunctor ⋙ ULift.upFunctor.{v, u, u'} ⋙ ULiftHom.up.{v, max u u', v'}).toCatHom ≫
+      (ULiftHom.down.{v, max u u', v'} ⋙ ULift.downFunctor.{v, u, u'} ⋙
+        G.toFunctor ⋙ ULift.upFunctor.{v, u, u'} ⋙ ULiftHom.up.{v, max u u', v'}).toCatHom)
+    (X : ULiftHom.{v'} (ULift.{u'} C)) :
+    (eqToHom h).toNatTrans.app X = 𝟙 _ := by
+  rw [Cat.eqToHom_app]
+  exact eqToHom_refl _ rfl
+
+private theorem eqToHom_uliftMap_comp_symm_app {C D E : Cat.{v, u}} (F : C ⟶ D) (G : D ⟶ E)
+    (h : (ULiftHom.down.{v, max u u', v'} ⋙ ULift.downFunctor.{v, u, u'} ⋙
+        F.toFunctor ⋙ ULift.upFunctor.{v, u, u'} ⋙ ULiftHom.up.{v, max u u', v'}).toCatHom ≫
+      (ULiftHom.down.{v, max u u', v'} ⋙ ULift.downFunctor.{v, u, u'} ⋙
+        G.toFunctor ⋙ ULift.upFunctor.{v, u, u'} ⋙ ULiftHom.up.{v, max u u', v'}).toCatHom =
+      (ULiftHom.down.{v, max u u', v'} ⋙ ULift.downFunctor.{v, u, u'} ⋙
+        (F ≫ G).toFunctor ⋙ ULift.upFunctor.{v, u, u'} ⋙ ULiftHom.up.{v, max u u', v'}).toCatHom)
+    (X : ULiftHom.{v'} (ULift.{u'} C)) :
+    (eqToHom h).toNatTrans.app X = 𝟙 _ := by
+  rw [Cat.eqToHom_app]
+  exact eqToHom_refl _ rfl
+
 /-- Universe-lifting strict pseudofunctor on `Cat`, sending `C` to
 `ULiftHom.{v'} (ULift.{u'} C)`. -/
 -- Exposed so `obj`, `map`, and `map₂` reduce to `ULiftHom (ULift C)` and
@@ -52,9 +86,7 @@ def uliftPseudofunctor :
       map_id _ := by
         apply Cat.Hom.ext
         exact Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
-      map_comp _ _ := by
-        apply Cat.Hom.ext
-        exact Functor.hext (fun _ => rfl) (fun _ _ _ => HEq.rfl)
+      map_comp F G := by exact uliftMap_comp_eq F G
       map₂_id _ := by
         apply Cat.Hom₂.ext
         ext
@@ -67,23 +99,13 @@ def uliftPseudofunctor :
         intro _ _
         apply Cat.Hom₂.ext
         ext
-        simp only [NatTrans.toCatHom₂_toNatTrans, Functor.whiskerLeft_app,
-          Functor.whiskerRight_app, Functor.comp_map, Cat.Hom.toNatTrans_comp, NatTrans.comp_app,
-          Cat.eqToHom_app, Cat.whiskerLeft_app]
-        -- `ULiftHom.down ∘ ULiftHom.up`, `ULift.down ∘ ULift.up`, and `Functor.comp` reduce
-        -- definitionally to identities on objects, so both `eqToHom`s reduce to `eqToHom_refl`.
-        erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
-        rfl
+        simp [eqToHom_uliftMap_comp_app, eqToHom_uliftMap_comp_symm_app,
+          -Cat.Hom₂.eqToHom_toNatTrans]
       map₂_whisker_right _ _ := by
         apply Cat.Hom₂.ext
         ext
-        simp only [NatTrans.toCatHom₂_toNatTrans, Functor.whiskerLeft_app,
-          Functor.whiskerRight_app, Functor.comp_map, Cat.Hom.toNatTrans_comp, NatTrans.comp_app,
-          Cat.eqToHom_app, Cat.whiskerRight_app]
-        -- `ULiftHom.down ∘ ULiftHom.up`, `ULift.down ∘ ULift.up`, and `Functor.comp` reduce
-        -- definitionally to identities on objects, so both `eqToHom`s reduce to `eqToHom_refl`.
-        erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
-        rfl
+        simp [eqToHom_uliftMap_comp_app, eqToHom_uliftMap_comp_symm_app,
+          -Cat.Hom₂.eqToHom_toNatTrans]
       map₂_left_unitor _ := by
         apply Cat.Hom₂.ext
         ext

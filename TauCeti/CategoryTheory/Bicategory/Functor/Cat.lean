@@ -34,6 +34,10 @@ cell component at the image of the point, up to boundary equalities.
   arbitrary `fg` equal to `f ≫ 𝟙 _`.
 * `CategoryTheory.Pseudofunctor.map_map_eq_catCenter_app`: if `F.map fg` sends an endomorphism to
   the component of a central element, so does `F.map f` followed by `F.map g`.
+* `CategoryTheory.Pseudofunctor.isoMapOfCommSq_hom_toNatTrans_app` and
+  `CategoryTheory.Pseudofunctor.isoMapOfCommSq_inv_toNatTrans_app`: the object-level
+  components of `F.isoMapOfCommSq sq` for a `Cat`-valued pseudofunctor `F` on a strict
+  bicategory.
 -/
 
 public section
@@ -77,6 +81,36 @@ lemma map_map_eq_catCenter_app {b₀ b₁ b₂ : B} (f : b₀ ⟶ b₁) (g : b�
       z.app ((F.map g).toFunctor.obj ((F.map f).toFunctor.obj x)) := by
   rw [← F.mapComp'_naturality_1 f g fg h c, hc]
   exact z.inv_comp_app_comp_hom ((Cat.Hom.toNatIso (F.mapComp' f g fg h)).app x)
+
+/-- On objects, the forward component of `F.isoMapOfCommSq sq` for a `Cat`-valued pseudofunctor
+`F` on a strict bicategory factors as the inverse composition comparison along `t` and `r`, an
+`eqToHom` along `sq.w`, and the forward composition comparison along `l` and `b`. -/
+lemma isoMapOfCommSq_hom_toNatTrans_app [Strict B] {X₁ X₂ Y₁ Y₂ : B}
+    {t : X₁ ⟶ Y₁} {l : X₁ ⟶ X₂} {r : Y₁ ⟶ Y₂} {b : X₂ ⟶ Y₂}
+    (sq : CommSq t l r b) (x : F.obj X₁) :
+    (F.isoMapOfCommSq sq).hom.toNatTrans.app x =
+      (F.mapComp t r).inv.toNatTrans.app x ≫
+        eqToHom (by rw [sq.w]) ≫
+        (F.mapComp l b).hom.toNatTrans.app x := by
+  dsimp only [Pseudofunctor.isoMapOfCommSq, Pseudofunctor.mapComp']
+  rw [PrelaxFunctor.map₂Iso_eqToIso]
+  simp only [Iso.trans_hom, Iso.symm_hom, Cat.Hom.toNatTrans_comp, NatTrans.comp_app,
+    eqToIso.hom, Cat.Hom₂.eqToHom_toNatTrans, eqToHom_app]
+
+/-- On objects, the inverse component of `F.isoMapOfCommSq sq` for a `Cat`-valued pseudofunctor
+`F` on a strict bicategory factors as the inverse composition comparison along `l` and `b`, an
+`eqToHom` along `sq.w.symm`, and the forward composition comparison along `t` and `r`. -/
+lemma isoMapOfCommSq_inv_toNatTrans_app [Strict B] {X₁ X₂ Y₁ Y₂ : B}
+    {t : X₁ ⟶ Y₁} {l : X₁ ⟶ X₂} {r : Y₁ ⟶ Y₂} {b : X₂ ⟶ Y₂}
+    (sq : CommSq t l r b) (x : F.obj X₁) :
+    (F.isoMapOfCommSq sq).inv.toNatTrans.app x =
+      (F.mapComp l b).inv.toNatTrans.app x ≫
+        eqToHom (by rw [sq.w]) ≫
+        (F.mapComp t r).hom.toNatTrans.app x := by
+  dsimp only [Pseudofunctor.isoMapOfCommSq, Pseudofunctor.mapComp']
+  rw [PrelaxFunctor.map₂Iso_eqToIso]
+  simp only [Iso.trans_inv, Iso.symm_inv, Cat.Hom.toNatTrans_comp, NatTrans.comp_app,
+    eqToIso.inv, Cat.Hom₂.eqToHom_toNatTrans, eqToHom_app, Category.assoc]
 
 end CategoryTheory.Pseudofunctor
 

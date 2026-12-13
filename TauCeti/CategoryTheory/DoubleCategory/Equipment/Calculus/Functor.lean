@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Basic
 public import Mathlib.CategoryTheory.Adjunction.Basic
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp.Basic
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Precomp
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Adjunction.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Basic
+import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Mate
 
 /-!
 # Extension is left adjoint to restriction
@@ -17,7 +21,10 @@ restriction: both sides of its hom-set bijection classify cells with the given t
 The adjunction is characterized by pasting with the extension and restriction cells, so its
 unit and counit can be used without unfolding the chosen companions or conjoints.
 `extensionRestrictionHomEquiv` composes `slideExtensionEquiv` and `slideRestrictionEquiv`,
-and `extensionRestrictionAdjunction` assembles it using `Adjunction.mkOfHomEquiv`.
+`extensionRestrictionAdjunction` assembles it using `Adjunction.mkOfHomEquiv`, and
+`extensionRestrictionAdjunction_eq_comp` factors it as the composite of precomposition and
+postcomposition adjunctions of `Companion.adjunction` up to `Bicategory.associator` in
+`LooseBicat D`.
 Restriction and extension along identity frames are naturally isomorphic to the identity functor.
 
 ## References
@@ -200,6 +207,120 @@ theorem extendCell_vcomp_extensionRestrictionAdjunction_counit_app (n : LooseHom
   erw [extensionRestrictionAdjunction_counit_app,
     extendCell_vcomp_extensionRestrictionHomEquiv_symm, PseudoDoubleCategory.id_vcomp]
   rfl
+
+section AdjunctionFactorization
+
+open CategoryTheory.Bicategory
+
+/-- The extension functor `m ↦ (f^* ⊙ m) ⊙ g_!` is naturally isomorphic to the composite of
+precomposition with `f^*` and postcomposition with `g_!` in `LooseBicat D`. -/
+noncomputable def extendFunctorIsoPrecompPostcomp :
+    extendFunctor f g ≅
+      Bicategory.precomp (B := LooseBicat D) ⟨b⟩ (Conjoint.choose f).loose ⋙
+        Bicategory.postcomp (B := LooseBicat D) ⟨c⟩ (Companion.choose g).loose :=
+  NatIso.ofComponents (fun _ => Iso.refl _) (fun {m m'} α => by
+    dsimp [extendFunctor, extend, Bicategory.precomp, Bicategory.postcomp]
+    rw [extendMap_def]
+    simp [LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
+      Globular.whiskerLeft_def, Globular.whiskerRight_def])
+
+@[simp]
+theorem extendFunctorIsoPrecompPostcomp_hom_app (m : LooseHom a b) :
+    (extendFunctorIsoPrecompPostcomp f g).hom.app m = 𝟙 ((extendFunctor f g).obj m) := (rfl)
+
+@[simp]
+theorem extendFunctorIsoPrecompPostcomp_inv_app (m : LooseHom a b) :
+    (extendFunctorIsoPrecompPostcomp f g).inv.app m = 𝟙 ((extendFunctor f g).obj m) := (rfl)
+
+/-- The restriction functor `n ↦ (f_! ⊙ n) ⊙ g^*` is naturally isomorphic, via the associator of
+`LooseBicat D`, to postcomposition with `g^*` followed by precomposition with `f_!`. -/
+noncomputable def restrictFunctorIsoPostcompPrecomp :
+    restrictFunctor f g ≅
+      Bicategory.postcomp (B := LooseBicat D) ⟨c⟩ (Conjoint.choose g).loose ⋙
+        Bicategory.precomp (B := LooseBicat D) ⟨b⟩ (Companion.choose f).loose :=
+  NatIso.ofComponents
+    (fun n => Bicategory.associator (B := LooseBicat D)
+      (Companion.choose f).loose n (Conjoint.choose g).loose)
+    (fun {n n'} α => by
+      dsimp [restrictFunctor, restrict, Bicategory.precomp, Bicategory.postcomp]
+      rw [restrictMap_def]
+      simpa only [LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
+        Globular.whiskerLeft_def, Globular.whiskerRight_def] using
+        Bicategory.associator_naturality_middle (B := LooseBicat D)
+          (Companion.choose f).loose α (Conjoint.choose g).loose)
+
+@[simp]
+theorem restrictFunctorIsoPostcompPrecomp_hom_app (n : LooseHom c d) :
+    (restrictFunctorIsoPostcompPrecomp f g).hom.app n =
+      (Bicategory.associator (B := LooseBicat D)
+        (Companion.choose f).loose n (Conjoint.choose g).loose).hom := (rfl)
+
+@[simp]
+theorem restrictFunctorIsoPostcompPrecomp_inv_app (n : LooseHom c d) :
+    (restrictFunctorIsoPostcompPrecomp f g).inv.app n =
+      (Bicategory.associator (B := LooseBicat D)
+        (Companion.choose f).loose n (Conjoint.choose g).loose).inv := (rfl)
+
+private theorem extensionRestrictionHomEquiv_eq_comp {m : LooseHom a b} {n : LooseHom c d}
+    (β : Globular (extend f m g) n) :
+    extensionRestrictionHomEquiv f g m n β =
+      ((Companion.choose f).adjunction (Conjoint.choose f)).homEquiv₁.symm
+          (((Companion.choose g).adjunction (Conjoint.choose g)).homEquiv₂ β) ≫
+        (restrictFunctorIsoPostcompPrecomp f g).inv.app n := by
+  let α₀ := (slideExtensionEquiv (Conjoint.choose f) (Companion.choose g)).symm β
+  have h₁ := slideConjointEquiv_eq_homEquiv₂_slideExtensionEquiv
+    (Conjoint.choose f) (Companion.choose g) (Conjoint.choose g) α₀
+  have h₂ := slideConjointEquiv_eq_homEquiv₁_slideRestrictionEquiv_comp_associator
+    (Companion.choose f) (Conjoint.choose f) (Conjoint.choose g) α₀
+  -- `α₀` has `β : Globular (extend f m g) n`, which reduces definitionally to
+  -- `Globular ((Conjoint.choose f).loose ⊙ m ⊙ (Companion.choose g).loose) n`.
+  erw [Equiv.apply_symm_apply] at h₁
+  have h₃ := h₂.symm.trans h₁
+  have h₄ := congrArg (((Companion.choose f).adjunction (Conjoint.choose f)).homEquiv₁.symm) h₃
+  rw [Equiv.symm_apply_apply] at h₄
+  rw [extensionRestrictionHomEquiv_apply]
+  symm
+  refine (LooseHom.comp_def _ _).trans ?_
+  -- `h₄`, `LooseBicat.associator_inv`, and `vcomp_assoc_globular_left` cross the
+  -- `LooseBicat D` 1-morphism / `restrictFunctor` defeqs (`restrictFunctor f g` vs
+  -- `(f_! ⊙ n) ⊙ g^*`).
+  erw [← h₄, restrictFunctorIsoPostcompPrecomp_inv_app, Globular.comp_def,
+    LooseBicat.associator_inv,
+    ← PseudoDoubleCategory.vcomp_assoc_globular_left _ _ _
+      (Category.comp_id (𝟙 a)) (Category.comp_id (𝟙 b))
+      (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)),
+    PseudoDoubleCategory.associator_vcomp_inv, PseudoDoubleCategory.vcomp_id]
+
+/-- The extension–restriction adjunction `∐_{f,g} ⊣ (f, g)^*` equals the composite of the
+precomposition adjunction for `f` and the postcomposition adjunction for `g`, transported along
+`extendFunctorIsoPrecompPostcomp` and `restrictFunctorIsoPostcompPrecomp`. -/
+theorem extensionRestrictionAdjunction_eq_comp :
+    extensionRestrictionAdjunction f g =
+      ((((Companion.choose f).adjunction (Conjoint.choose f)).precomp
+          (B := LooseBicat D) ⟨b⟩).comp
+        (((Companion.choose g).adjunction (Conjoint.choose g)).postcomp
+          (B := LooseBicat D) ⟨c⟩)
+        |>.ofNatIsoLeft (extendFunctorIsoPrecompPostcomp f g).symm
+        |>.ofNatIsoRight (restrictFunctorIsoPostcompPrecomp f g).symm) := by
+  apply CategoryTheory.Adjunction.ext
+  ext m
+  rw [← CategoryTheory.Adjunction.homEquiv_id, ← CategoryTheory.Adjunction.homEquiv_id,
+    extensionRestrictionAdjunction_homEquiv]
+  -- `((extendFunctor f g).obj m)` and `extend f m g` are definitionally equal, as are the
+  -- `LooseBicat D` 1-morphism endpoints of `precomp`/`postcomp`.
+  erw [extensionRestrictionHomEquiv_eq_comp]
+  rw [CategoryTheory.Adjunction.homEquiv_ofNatIsoRight_apply,
+    CategoryTheory.Adjunction.homEquiv_ofNatIsoLeft_apply,
+    CategoryTheory.Adjunction.comp_homEquiv, Equiv.trans_apply, Iso.symm_hom,
+    extendFunctorIsoPrecompPostcomp_inv_app]
+  -- `LooseHom.comp_def` / `Bicategory.Adjunction.postcomp_homEquiv` / `precomp_homEquiv`
+  -- match across `LooseBicat D` 1-morphism / hom-category defeqs, and `rfl` identifies
+  -- `Bicategory.Adjunction.homEquiv₁` / `homEquiv₂` with `(Companion.choose _).adjunction _`.
+  erw [Category.id_comp, Bicategory.Adjunction.postcomp_homEquiv,
+    Bicategory.Adjunction.precomp_homEquiv]
+  rfl
+
+end AdjunctionFactorization
 
 variable (a b)
 

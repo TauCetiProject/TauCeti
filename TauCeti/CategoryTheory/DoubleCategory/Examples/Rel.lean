@@ -707,30 +707,24 @@ def extendRelAdjunction {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (g : Y ⟶ W) :
       left_triangle := Subsingleton.elim _ _
       right_triangle := Subsingleton.elim _ _ }
 
-private theorem companion_choose_loose_eq {X Y : RelDbl.{u}} (f : X ⟶ Y) :
-    (Companion.choose f).loose = graphRel f := by
-  let iso := (Restriction.ofCompanion (Companion.choose f)).uniqueUpToIso
-    (Restriction.ofCompanion (graphRelCompanion f))
-  ext x y
-  exact ⟨fun h => cell_apply iso.hom h, fun h => cell_apply iso.inv h⟩
-
-private theorem conjoint_choose_loose_eq {X Y : RelDbl.{u}} (f : X ⟶ Y) :
-    (Conjoint.choose f).loose = converseGraphRel f := by
-  let iso := (Restriction.ofConjoint (Conjoint.choose f)).uniqueUpToIso
-    (Restriction.ofConjoint (converseGraphRelConjoint f))
-  ext x y
-  exact ⟨fun h => cell_apply iso.hom h, fun h => cell_apply iso.inv h⟩
-
 /-- In `RelDbl`, equipment restriction along `(f, g)` equals `Function.bicompl · f g`. -/
 theorem restrict_eq {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (S : Loose Z W) (g : Y ⟶ W) :
     IsEquipment.restrict f S g = Function.bicompl S f g := by
-  rw [IsEquipment.restrict, companion_choose_loose_eq, conjoint_choose_loose_eq,
+  rw [IsEquipment.restrict,
+    (eq_of_globularIso (Companion.uniqueUpToIso (Companion.choose f) (graphRelCompanion f)) :
+      _ = graphRel f),
+    (eq_of_globularIso (Conjoint.uniqueUpToIso (Conjoint.choose g) (converseGraphRelConjoint g)) :
+      _ = converseGraphRel g),
     graphRel_looseComp_looseComp_converseGraphRel]
 
 /-- In `RelDbl`, equipment extension along `(f, g)` equals `Relation.Map · f g`. -/
 theorem extend_eq {X Y Z W : RelDbl.{u}} (f : X ⟶ Z) (R : Loose X Y) (g : Y ⟶ W) :
     IsEquipment.extend f R g = Relation.Map R f g := by
-  rw [IsEquipment.extend, conjoint_choose_loose_eq, companion_choose_loose_eq,
+  rw [IsEquipment.extend,
+    (eq_of_globularIso (Conjoint.uniqueUpToIso (Conjoint.choose f) (converseGraphRelConjoint f)) :
+      _ = converseGraphRel f),
+    (eq_of_globularIso (Companion.uniqueUpToIso (Companion.choose g) (graphRelCompanion g)) :
+      _ = graphRel g),
     converseGraphRel_looseComp_looseComp_graphRel]
 
 /-- In `RelDbl`, the equipment restriction functor `IsEquipment.restrictFunctor f g` equals the

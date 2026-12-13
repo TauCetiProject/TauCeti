@@ -113,7 +113,7 @@ private theorem associator_vcomp_ofCompanionLeft_vcomp_ofCompanionLeft {a c d e 
   simp only [← PseudoDoubleCategory.interchange (hf := Category.comp_id f)
       (hg := Category.id_comp (𝟙 d)) (hh := Category.id_comp (𝟙 e)),
     PseudoDoubleCategory.id_vcomp]
-  rw [← PseudoDoubleCategory.vcomp_assoc _ _ (leftUnitor n) (f₁₂ := f ≫ u) (g₁₂ := 𝟙 e)]
+  rw [PseudoDoubleCategory.vcomp_assoc_left (f₁₂ := f ≫ u) (g₁₂ := 𝟙 e)]
   simp only [← PseudoDoubleCategory.interchange (hf := Eq.refl (f ≫ u))
       (hg := Category.comp_id (𝟙 d)) (hh := Category.id_comp (𝟙 e)),
     PseudoDoubleCategory.id_vcomp]
@@ -124,12 +124,8 @@ private theorem adjunction_unit_vcomp_ofCompanionLeft_cell {a x : D} {p : a ⟶ 
         (Category.id_comp p) (Category.id_comp (𝟙 a)) =
       P'.unit := by
   rw [Companion.adjunction_unit, Restriction.ofCompanionLeft_cell]
-  rw [PseudoDoubleCategory.vcomp_assoc (rightUnitorInv (looseId a)) (hcomp P.unit P'.unit)
-      (vcomp (hcomp P.counit (cellId P'.loose)) (leftUnitor P'.loose)
-        (Category.comp_id p) (Category.comp_id (𝟙 a)))
-      (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 a) (f₂₃ := p) (g₂₃ := 𝟙 a),
-    ← PseudoDoubleCategory.vcomp_assoc (hcomp P.unit P'.unit) (hcomp P.counit (cellId P'.loose))
-      (leftUnitor P'.loose) (f₁₂ := p) (g₁₂ := 𝟙 a),
+  rw [PseudoDoubleCategory.vcomp_assoc_right_globular_left (rightUnitorInv (looseId a)),
+    PseudoDoubleCategory.vcomp_assoc_left (f₁₂ := p) (g₁₂ := 𝟙 a),
     ← PseudoDoubleCategory.interchange (hf := Category.id_comp p)
       (hg := Category.comp_id p) (hh := Category.comp_id (𝟙 a)),
     P.unit_vcomp_counit, PseudoDoubleCategory.vcomp_id]
@@ -149,13 +145,8 @@ private theorem adjunction_unit_vcomp_ofCompanionLeft_cell {a x : D} {p : a ⟶ 
           (vcomp (leftUnitor (looseId a)) P'.unit (Category.id_comp p) (Category.id_comp (𝟙 a)))
           (Category.id_comp p) (Category.id_comp (𝟙 a)) =
         P'.unit := by
-    refine (PseudoDoubleCategory.vcomp_assoc (rightUnitorInv (looseId a))
-        (leftUnitor (looseId a)) P'.unit (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 a)
-        (hf₁₂ := Category.id_comp (𝟙 a)) (hg₁₂ := Category.id_comp (𝟙 a))
-        (hf₂₃ := Category.id_comp p) (hg₂₃ := Category.id_comp (𝟙 a))
-        (hf := Category.id_comp p) (hg := Category.id_comp (𝟙 a))
-        (hf' := Category.id_comp p) (hg' := Category.id_comp (𝟙 a))).symm.trans ?_
-    rw [← PseudoDoubleCategory.leftUnitorInv_looseId_eq_rightUnitorInv_looseId,
+    rw [← PseudoDoubleCategory.globular_vcomp_vcomp,
+      ← PseudoDoubleCategory.leftUnitorInv_looseId_eq_rightUnitorInv_looseId,
       PseudoDoubleCategory.leftUnitorInv_vcomp, PseudoDoubleCategory.id_vcomp]
   exact hnat.trans hcancel
 
@@ -181,6 +172,7 @@ private theorem commSqCompIso_hom_hcomp_vcomp_ofCompanionLeft {a' a x' x : D}
         (g'' := 𝟙 x) (hf := (Category.id_comp (f ≫ u)).trans s.w.symm)
         (hg := by simp) (hh := Category.id_comp (𝟙 a))).symm.trans ?_
     rw [PseudoDoubleCategory.id_vcomp, Companion.commSqCompIso_hom_vcomp_counit]
+    -- `(H.comp P).loose` reduces definitionally to `H.loose ⊙ P.loose`.
     rfl
   exact (PseudoDoubleCategory.vcomp_vcomp_globular
       (hcomp (Companion.commSqCompIso s H F P U).hom (cellId P'.loose))
@@ -231,24 +223,19 @@ private theorem homEquiv₂_vcomp_ofCompanionLeft_comp_counit_inner {a' a x' x :
   rw [homEquiv₂_vcomp_ofCompanionLeft_comp_counit_mid s H F P P' U,
     ← associator_vcomp_ofCompanionLeft_vcomp_ofCompanionLeft H P P'.loose,
     ← PseudoDoubleCategory.globular_vcomp_vcomp (associatorInv H.loose P.loose P'.loose),
-    PseudoDoubleCategory.associatorInv_vcomp, PseudoDoubleCategory.id_vcomp,
-    ← PseudoDoubleCategory.vcomp_assoc (hcomp (cellId H.loose) (P.adjunction P').unit)
-      (Restriction.ofCompanionLeft H (P.loose ⊙ P'.loose)).cell
-      (Restriction.ofCompanionLeft P P'.loose).cell (f₁₂ := h) (g₁₂ := 𝟙 a)]
-  -- `erw` unfolds `Restriction.ofCompanionLeft.loose` across `vcomp_assoc` and
-  -- `adjunction_unit_vcomp_ofCompanionLeft_cell`.
-  erw [Restriction.hcomp_vcomp_ofCompanionLeft_cell,
-    PseudoDoubleCategory.vcomp_assoc _ (P.adjunction P').unit
-      (Restriction.ofCompanionLeft P P'.loose).cell
-      (f₁₂ := h) (g₁₂ := 𝟙 a) (f₂₃ := p) (g₂₃ := 𝟙 a)
-      (hf₁₂ := Category.comp_id h) (hg₁₂ := Category.comp_id (𝟙 a))
+    PseudoDoubleCategory.associatorInv_vcomp, PseudoDoubleCategory.id_vcomp]
+  -- `erw` unfolds `Restriction.ofCompanionLeft.loose` across `vcomp_assoc_globular_left`,
+  -- `vcomp_assoc_right`, and `adjunction_unit_vcomp_ofCompanionLeft_cell`.
+  erw [PseudoDoubleCategory.vcomp_assoc_globular_left
+      (hcomp (cellId H.loose) (P.adjunction P').unit),
+    Restriction.hcomp_vcomp_ofCompanionLeft_cell,
+    PseudoDoubleCategory.vcomp_assoc_right (f₂₃ := p) (g₂₃ := 𝟙 a)
       (hf₂₃ := Category.id_comp p) (hg₂₃ := Category.id_comp (𝟙 a))
-      (hf := rfl) (hg := Category.id_comp (𝟙 a))
-      (hf' := rfl) (hg' := Category.comp_id (𝟙 a)),
+      (hf := rfl) (hg := Category.comp_id (𝟙 a)),
     adjunction_unit_vcomp_ofCompanionLeft_cell P P',
     Restriction.ofCompanionLeft_looseId_cell H,
-    PseudoDoubleCategory.vcomp_assoc (rightUnitor H.loose) H.counit P'.unit
-      (f₁₂ := h) (g₁₂ := 𝟙 a) (f₂₃ := h ≫ p) (g₂₃ := 𝟙 a)]
+    PseudoDoubleCategory.vcomp_assoc_globular_left (rightUnitor H.loose) H.counit P'.unit
+      rfl (Category.comp_id (𝟙 a)) (Category.id_comp _) (Category.id_comp _)]
 
 private theorem homEquiv₂_vcomp_ofCompanionLeft_comp_counit {a' a x' x : D}
     {h : a' ⟶ a} {f : a' ⟶ x'} {p : a ⟶ x} {u : x' ⟶ x}
@@ -287,6 +274,7 @@ theorem commSqComparison_eq_mateEquiv (s : CommSq h f p u)
         (Companion.commSqCompIso s H F P U).hom = α := by
     rw [Bicategory.mateEquiv_apply]
     simp only [LooseBicat.hom_comp_def, LooseBicat.associator_hom]
+    -- `α` and `β` unfold to the `Globular` cell composite inside `LooseBicat D`.
     rfl
   rw [hme]
   refine (PseudoDoubleCategory.vcomp_globular_vcomp
@@ -295,23 +283,20 @@ theorem commSqComparison_eq_mateEquiv (s : CommSq h f p u)
       (hf := s.w.symm) (hg := rfl)).symm.trans ?_
   refine (congrArg (vcomp · (Restriction.ofCompanionLeft U P'.loose).cell s.w.symm rfl)
       (Extension.ofConjointLeft_cell_vcomp_homEquiv₁ F F' β)).trans ?_
-  refine (PseudoDoubleCategory.vcomp_assoc β
+  refine (PseudoDoubleCategory.vcomp_assoc_right β
       (Restriction.ofCompanionLeft F (U.loose ⊙ P'.loose)).cell
       (Restriction.ofCompanionLeft U P'.loose).cell
-      (f₁₂ := f) (g₁₂ := 𝟙 a) (f₂₃ := f ≫ u) (g₂₃ := 𝟙 a)
-      (hf₁₂ := Category.id_comp f) (hg₁₂ := Category.comp_id (𝟙 a))
-      (hf₂₃ := rfl) (hg₂₃ := Category.comp_id (𝟙 a))
-      (hf := by simp [s.w]) (hg := rfl)
-      (hf' := (Category.id_comp (f ≫ u)).trans s.w.symm) (hg' := rfl)).trans ?_
-  refine (PseudoDoubleCategory.vcomp_assoc
+      (f₂₃ := f ≫ u) (g₂₃ := 𝟙 a)
+      (hf := s.w.symm) (hg := rfl)
+      (hf₂₃ := rfl) (hg₂₃ := Category.id_comp (𝟙 a))).trans ?_
+  dsimp only [β]
+  refine (PseudoDoubleCategory.vcomp_assoc_right
       ((P.adjunction P').homEquiv₂ (Companion.commSqCompIso s H F P U).hom)
       (associator F.loose U.loose P'.loose) _
-      (f₁₂ := 𝟙 a') (g₁₂ := 𝟙 a) (f₂₃ := f ≫ u) (g₂₃ := 𝟙 a)
-      (hf₁₂ := Category.id_comp _) (hg₁₂ := Category.id_comp _)
-      (hf₂₃ := Category.id_comp (f ≫ u)) (hg₂₃ := Category.comp_id (𝟙 a))
-      (hf := (Category.id_comp (f ≫ u)).trans s.w.symm) (hg := rfl)
-      (hf' := (Category.id_comp (f ≫ u)).trans s.w.symm) (hg' := rfl)).trans ?_
-  rw [associator_vcomp_ofCompanionLeft_vcomp_ofCompanionLeft F U P'.loose]
+      (f₂₃ := f ≫ u) (g₂₃ := 𝟙 a)
+      (hf := (Category.id_comp (f ≫ u)).trans s.w.symm) (hg := by simp)
+      (hf₂₃ := Category.id_comp (f ≫ u)) (hg₂₃ := Category.id_comp (𝟙 a))).trans ?_
+  erw [associator_vcomp_ofCompanionLeft_vcomp_ofCompanionLeft F U P'.loose]
   have hc := congrArg (Cell.cast · rfl (Category.id_comp (𝟙 a)).symm)
     (homEquiv₂_vcomp_ofCompanionLeft_comp_counit s H F P P' U)
   -- `((F.adjunction F').homEquiv₂ ...)` and `vcomp` endpoints match `cast_vcomp` on `erw`.
@@ -333,16 +318,18 @@ private theorem conjoint_unit_vcomp_ofCompanionRight_cell {b' b y' : D}
       = vcomp (vcomp K'.unit (rightUnitorInv K'.loose)
             (Category.comp_id k) (Category.comp_id (𝟙 b')))
           (hcomp (cellId K'.loose) G.unit) (Category.comp_id k) (Category.id_comp g) :=
-        (PseudoDoubleCategory.vcomp_assoc K'.unit (rightUnitorInv K'.loose)
-          (hcomp (cellId K'.loose) G.unit) (f₂₃ := 𝟙 b) (g₂₃ := g)).symm
+        PseudoDoubleCategory.vcomp_assoc_globular_middle K'.unit
+          (rightUnitorInv K'.loose) (hcomp (cellId K'.loose) G.unit)
+          (Category.id_comp (𝟙 b)) (Category.id_comp g) (Category.comp_id k) (Category.id_comp g)
     _ = vcomp (rightUnitorInv (looseId b'))
           (vcomp (hcomp K'.unit (unitCell (𝟙 b'))) (hcomp (cellId K'.loose) G.unit)
             (Category.comp_id k) (Category.id_comp g))
           (Category.id_comp k) (Category.id_comp g) := by
         rw [PseudoDoubleCategory.rightUnitorInv_naturality K'.unit]
-        exact PseudoDoubleCategory.vcomp_assoc (rightUnitorInv (looseId b'))
+        exact PseudoDoubleCategory.vcomp_assoc_right_globular_left (rightUnitorInv (looseId b'))
           (hcomp K'.unit (unitCell (𝟙 b'))) (hcomp (cellId K'.loose) G.unit)
-          (f₁₂ := k) (g₁₂ := 𝟙 b')
+          (Category.id_comp k) (Category.id_comp (𝟙 b'))
+          (Category.comp_id k) (Category.id_comp g)
     _ = vcomp (rightUnitorInv (looseId b')) (hcomp K'.unit G.unit)
           (Category.id_comp k) (Category.id_comp g) := by
         rw [PseudoDoubleCategory.unitCell_id,
@@ -361,12 +348,11 @@ private theorem conjoint_unit_vcomp_ofCompanionRight_cell {b' b y' : D}
     _ = vcomp (vcomp G.unit (leftUnitorInv G.loose)
             (Category.id_comp (𝟙 b')) (Category.comp_id g))
           (hcomp K'.unit (cellId G.loose)) (Category.id_comp k) (Category.comp_id g) := by
-        rw [← PseudoDoubleCategory.vcomp_assoc (leftUnitorInv (looseId b'))
-            (hcomp (unitCell (𝟙 b')) G.unit) (hcomp K'.unit (cellId G.loose))
-            (f₁₂ := 𝟙 b') (g₁₂ := g),
+        rw [PseudoDoubleCategory.vcomp_assoc_globular_left,
           PseudoDoubleCategory.leftUnitorInv_naturality G.unit]
-    _ = _ := PseudoDoubleCategory.vcomp_assoc G.unit (leftUnitorInv G.loose)
-          (hcomp K'.unit (cellId G.loose)) (f₂₃ := k) (g₂₃ := 𝟙 y')
+    _ = _ := PseudoDoubleCategory.vcomp_assoc_right_globular_middle G.unit (leftUnitorInv G.loose)
+          (hcomp K'.unit (cellId G.loose)) (Category.comp_id (𝟙 b')) (Category.comp_id g)
+          (Category.id_comp k) (Category.comp_id g)
 
 private theorem ofConjointRight_cell_vcomp_companion_counit {b y' y : D}
     {q : b ⟶ y} {v : y' ⟶ y} (Q : Companion q) (V' : Conjoint v) :
@@ -384,14 +370,11 @@ private theorem ofConjointRight_cell_vcomp_companion_counit {b y' y : D}
           (vcomp (hcomp Q.counit (unitCell (𝟙 y))) (rightUnitor (looseId y))
             (Category.comp_id q) (Category.comp_id (𝟙 y)))
           (Category.id_comp q) (Category.comp_id v) := by
-        rw [PseudoDoubleCategory.vcomp_assoc (hcomp (cellId Q.loose) V'.counit)
-            (rightUnitor Q.loose) Q.counit (f₂₃ := q) (g₂₃ := 𝟙 y),
+        rw [PseudoDoubleCategory.vcomp_assoc_right_globular_middle,
           ← PseudoDoubleCategory.rightUnitor_naturality Q.counit]
     _ = vcomp (hcomp Q.counit V'.counit) (leftUnitor (looseId y))
           (Category.comp_id q) (Category.comp_id v) := by
-        rw [← PseudoDoubleCategory.vcomp_assoc (hcomp (cellId Q.loose) V'.counit)
-            (hcomp Q.counit (unitCell (𝟙 y))) (rightUnitor (looseId y))
-            (f₁₂ := q) (g₁₂ := v),
+        rw [PseudoDoubleCategory.vcomp_assoc_left (f₁₂ := q) (g₁₂ := v),
           PseudoDoubleCategory.unitCell_id,
           ← PseudoDoubleCategory.interchange (hf := Category.id_comp q)
             (hg := Category.comp_id (𝟙 y)) (hh := Category.comp_id v),
@@ -401,17 +384,16 @@ private theorem ofConjointRight_cell_vcomp_companion_counit {b y' y : D}
           (vcomp (hcomp (unitCell (𝟙 y)) V'.counit) (leftUnitor (looseId y))
             (Category.comp_id (𝟙 y)) (Category.comp_id v))
           (Category.comp_id q) (Category.id_comp v) := by
-        rw [← PseudoDoubleCategory.vcomp_assoc (hcomp Q.counit (cellId V'.loose))
-            (hcomp (unitCell (𝟙 y)) V'.counit) (leftUnitor (looseId y))
-            (f₁₂ := q) (g₁₂ := v),
+        rw [PseudoDoubleCategory.vcomp_assoc_left (f₁₂ := q) (g₁₂ := v),
           PseudoDoubleCategory.unitCell_id,
           ← PseudoDoubleCategory.interchange (hf := Category.comp_id q)
             (hg := Category.id_comp (𝟙 y)) (hh := Category.id_comp v),
           PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp]
     _ = _ := by
         rw [PseudoDoubleCategory.leftUnitor_naturality V'.counit]
-        exact (PseudoDoubleCategory.vcomp_assoc (hcomp Q.counit (cellId V'.loose))
-          (leftUnitor V'.loose) V'.counit (f₁₂ := q) (g₁₂ := 𝟙 y')).symm
+        exact PseudoDoubleCategory.vcomp_assoc_globular_middle
+          (hcomp Q.counit (cellId V'.loose)) (leftUnitor V'.loose) V'.counit
+          (Category.id_comp (𝟙 y)) (Category.id_comp v) (Category.comp_id q) (Category.id_comp v)
 
 private theorem ofCompanionRight_cell_vcomp_ofConjointRight_cell_counit {b' b y' y : D}
     {k : b' ⟶ b} {g : b' ⟶ y'} {q : b ⟶ y} {v : y' ⟶ y}
@@ -431,9 +413,8 @@ private theorem ofCompanionRight_cell_vcomp_ofConjointRight_cell_counit {b' b y'
             (Category.id_comp q) (Category.id_comp (𝟙 y')))
           V'.counit (Category.comp_id q) (Category.id_comp v))
         (Category.id_comp q) t.w.symm := by
-  refine (PseudoDoubleCategory.vcomp_assoc (Extension.ofCompanionRight K'.loose G).cell _
-      Q.counit (f₁₂ := 𝟙 b) (g₁₂ := k ≫ q) (f₂₃ := q) (g₂₃ := v)
-      (hg₁₂ := t.w.symm) (hg' := t.w.symm)).trans ?_
+  rw [PseudoDoubleCategory.vcomp_assoc_right (f₂₃ := q) (g₂₃ := v)
+      (hf₂₃ := Category.id_comp q) (hg₂₃ := Category.comp_id v)]
   congr 1
   -- `erw` unfolds `Restriction.ofConjointRight.loose` / `Restriction.ofCompanionLeft.loose`.
   erw [PseudoDoubleCategory.globular_vcomp_vcomp,
@@ -458,41 +439,30 @@ private theorem ofCompanionRight_cell_vcomp_commSqComparison_flip_reduce
           (vcomp G.counit V'.unit rfl rfl)
           (Category.id_comp (g ≫ v)) (by simp))
         V'.counit (congrArg (· ≫ 𝟙 y) t.w.symm |>.trans (Category.comp_id _)) t.w.symm := by
-  refine (PseudoDoubleCategory.vcomp_assoc K'.unit (Extension.ofCompanionRight K'.loose G).cell _
-      (f₁₂ := k) (g₁₂ := g) (f₂₃ := q) (g₂₃ := k ≫ q)
-      (hf₁₂ := Category.comp_id k) (hg₁₂ := Category.id_comp g)
-      (hf₂₃ := Category.id_comp q) (hg₂₃ := t.w.symm)
-      (hf := rfl) (hg := t.w.symm)
-      (hf' := rfl) (hg' := Category.id_comp (k ≫ q))).symm.trans ?_
-  refine (congrArg (vcomp · _ rfl t.w.symm)
-      (conjoint_unit_vcomp_ofCompanionRight_cell K' G)).trans ?_
-  refine (PseudoDoubleCategory.vcomp_assoc G.unit (Extension.ofConjointLeft K' G.loose).cell
+  rw [PseudoDoubleCategory.vcomp_assoc_left (f₁₂ := k) (g₁₂ := g),
+    conjoint_unit_vcomp_ofCompanionRight_cell K' G]
+  refine (PseudoDoubleCategory.vcomp_assoc_right G.unit (Extension.ofConjointLeft K' G.loose).cell
       (vcomp
         (vcomp (commSqComparison t.flip G K' V' Q)
           (Restriction.ofCompanionLeft Q V'.loose).cell
           (Category.id_comp q) (Category.id_comp (𝟙 y')))
         V'.counit (Category.comp_id q) (Category.id_comp v))
       (f₁₂ := k) (g₁₂ := g) (f₂₃ := k ≫ q) (g₂₃ := v)
-      (hf₁₂ := Category.id_comp k) (hg₁₂ := Category.comp_id g)
       (hf₂₃ := rfl) (hg₂₃ := Category.id_comp v)
-      (hf := rfl) (hg := t.w.symm)
-      (hf' := Category.id_comp (k ≫ q)) (hg' := t.w.symm)).trans ?_
-  have h2 := PseudoDoubleCategory.vcomp_assoc (Extension.ofConjointLeft K' G.loose).cell
+      (hf := rfl) (hg := t.w.symm)).trans ?_
+  have h2 := PseudoDoubleCategory.vcomp_assoc_right (Extension.ofConjointLeft K' G.loose).cell
       (vcomp (commSqComparison t.flip G K' V' Q) (Restriction.ofCompanionLeft Q V'.loose).cell
         (Category.id_comp q) (Category.id_comp (𝟙 y')))
       V'.counit (f₁₂ := g ≫ v) (g₁₂ := 𝟙 y' ≫ 𝟙 y') (f₂₃ := q) (g₂₃ := v)
       (hf₁₂ := t.w) (hg₁₂ := rfl)
+      (hf := congrArg (· ≫ 𝟙 y) t.w.symm |>.trans (Category.comp_id _))
+      (hg := (by simp : (𝟙 y' ≫ 𝟙 y') ≫ v = v))
       (hf₂₃ := Category.comp_id q) (hg₂₃ := Category.id_comp v)
-      (hf := congrArg (· ≫ 𝟙 y) t.w.symm |>.trans (Category.comp_id _)) (hg := by simp)
-      (hf' := rfl) (hg' := Category.id_comp v)
   rw [ofConjointLeft_cell_vcomp_commSqComparison_vcomp_ofCompanionLeft_cell t.flip G K' V' Q] at h2
   refine (congrArg (vcomp G.unit · (Category.id_comp (k ≫ q)) t.w.symm) h2.symm).trans ?_
-  exact (PseudoDoubleCategory.vcomp_assoc G.unit (vcomp G.counit V'.unit rfl rfl) V'.counit
-    (f₁₂ := g ≫ v) (g₁₂ := g) (f₂₃ := k ≫ q) (g₂₃ := v)
-    (hf₁₂ := Category.id_comp (g ≫ v)) (hg₁₂ := by simp)
+  exact PseudoDoubleCategory.vcomp_assoc_left G.unit (vcomp G.counit V'.unit rfl rfl) V'.counit
     (hf₂₃ := congrArg (· ≫ 𝟙 y) t.w.symm |>.trans (Category.comp_id _)) (hg₂₃ := by simp)
-    (hf := congrArg (· ≫ 𝟙 y) t.w.symm |>.trans (Category.comp_id _)) (hg := t.w.symm)
-    (hf' := Category.id_comp (k ≫ q)) (hg' := t.w.symm)).symm
+    (hf' := Category.id_comp (k ≫ q)) (hg' := t.w.symm)
 
 /-- Pasting `commSqComparison t.flip` between the right-companion extension cell of `G` and the
 right-conjoint restriction cell of `V'` recovers the vertical composite of `K'.counit` and
@@ -514,24 +484,21 @@ theorem ofCompanionRight_cell_vcomp_commSqComparison_flip_vcomp_ofConjointRight_
             (Category.id_comp q) (Category.comp_id (k ≫ q)))
           rfl (Category.id_comp (k ≫ q)) =
         unitCell (k ≫ q) := by
-    rw [PseudoDoubleCategory.vcomp_assoc K'.counit Q.unit Q.counit
-        (f₁₂ := 𝟙 b) (g₁₂ := k ≫ q) (f₂₃ := q) (g₂₃ := q),
+    rw [PseudoDoubleCategory.vcomp_assoc_right (f₁₂ := 𝟙 b) (g₁₂ := k ≫ q)
+        (f₂₃ := q) (g₂₃ := q),
       Q.unit_vcomp_counit,
-      ← PseudoDoubleCategory.vcomp_assoc K'.unit K'.counit (unitCell q)
-        (f₁₂ := k) (g₁₂ := k),
+      PseudoDoubleCategory.vcomp_assoc_left (f₁₂ := k) (g₁₂ := k) (f₂₃ := q) (g₂₃ := k ≫ q),
       K'.unit_vcomp_counit, PseudoDoubleCategory.unitCell_comp k q rfl]
   rw [hrhs, ofCompanionRight_cell_vcomp_ofConjointRight_cell_counit t G K' V' Q]
   refine (ofCompanionRight_cell_vcomp_commSqComparison_flip_reduce t G K' V' Q).trans ?_
-  rw [← PseudoDoubleCategory.vcomp_assoc G.unit G.counit V'.unit
-      (f₁₂ := g) (g₁₂ := g) (f₂₃ := g ≫ v) (g₂₃ := 𝟙 y' ≫ 𝟙 y')
-      (hf := rfl) (hg := Category.comp_id g)
+  rw [PseudoDoubleCategory.vcomp_assoc_left (f₁₂ := g) (g₁₂ := g)
+      (f₂₃ := g ≫ v) (g₂₃ := 𝟙 y' ≫ 𝟙 y')
+      (hf₁₂ := Category.id_comp g) (hg₁₂ := Category.comp_id g)
       (hf' := Category.id_comp (g ≫ v)) (hg' := by simp),
     G.unit_vcomp_counit,
-    PseudoDoubleCategory.vcomp_assoc (unitCell g) V'.unit V'.counit
-      (f₁₂ := g ≫ v) (g₁₂ := g) (f₂₃ := v) (g₂₃ := v)
+    PseudoDoubleCategory.vcomp_assoc_right (f₁₂ := g ≫ v) (g₁₂ := g) (f₂₃ := v) (g₂₃ := v)
       (hf₁₂ := rfl) (hg₁₂ := Category.comp_id g)
-      (hf := congrArg (· ≫ 𝟙 y) t.w.symm |>.trans (Category.comp_id _)) (hg := t.w.symm)
-      (hf' := t.w.symm) (hg' := t.w.symm),
+      (hf := congrArg (· ≫ 𝟙 y) t.w.symm |>.trans (Category.comp_id _)) (hg := t.w.symm),
     V'.unit_vcomp_counit,
     PseudoDoubleCategory.unitCell_comp g v t.w.symm]
 
@@ -599,18 +566,13 @@ private theorem mateEquiv_beckChevalleyNatTrans_aux
         (Category.comp_id f) (Category.comp_id g))
       (restrictCell u n v) rfl rfl =
     (vcomp (restrictCell h (restrict p n q) k) (restrictCell p n q) rfl rfl).cast s.w t.w := by
-  rw [PseudoDoubleCategory.vcomp_assoc (extendCell f _ g) _ (restrictCell u n v)
-      (f₁₂ := f) (g₁₂ := g) (f₂₃ := u) (g₂₃ := v),
+  rw [PseudoDoubleCategory.vcomp_assoc_right (f₁₂ := f) (g₁₂ := g) (f₂₃ := u) (g₂₃ := v),
     globular_vcomp_vcomp, restrictMap_vcomp_restrictCell,
     ← globular_vcomp_vcomp (beckChevalley s t _),
-    ← PseudoDoubleCategory.vcomp_assoc (extendCell f _ g)
-      (vcomp (beckChevalley s t _) (restrictCell u _ v) (Category.id_comp u) (Category.id_comp v))
-      cou (f₁₂ := h ≫ p) (g₁₂ := k ≫ q) (hf₁₂ := s.w.symm) (hg₁₂ := t.w.symm)
-      (hf := (Category.comp_id _).trans s.w) (hg := (Category.comp_id _).trans t.w),
+    PseudoDoubleCategory.vcomp_assoc_left (f₁₂ := h ≫ p) (g₁₂ := k ≫ q)
+      (hf₁₂ := s.w.symm) (hg₁₂ := t.w.symm),
     extendCell_vcomp_beckChevalley_vcomp_restrictCell,
-    PseudoDoubleCategory.vcomp_assoc (restrictCell h _ k) (extendCell p _ q) cou
-      (f₁₂ := h ≫ p) (g₁₂ := k ≫ q) (hf := (Category.comp_id _).trans s.w)
-      (hg := (Category.comp_id _).trans t.w) (hf' := s.w) (hg' := t.w),
+    PseudoDoubleCategory.vcomp_assoc_right_globular_right,
     hcou]
   exact (PseudoDoubleCategory.cast_vcomp _ _ rfl rfl s.w t.w).symm
 
@@ -632,9 +594,9 @@ theorem mateEquiv_beckChevalleyNatTrans (s : CommSq h f p u) (t : CommSq k g q v
   -- `beckChevalleyNatTrans`.
   erw [extensionRestrictionHomEquiv_eq_iff, beckChevalleyNatTrans_app, LooseHom.comp_def]
   apply IsCartesianCell.vcomp_ext (restrictCell u n v) rfl rfl
-  refine (PseudoDoubleCategory.vcomp_assoc ((restrictCommSqIso s t).hom.app n)
+  refine (PseudoDoubleCategory.vcomp_assoc_right_globular_left ((restrictCommSqIso s t).hom.app n)
       (restrictCell f (restrict u n v) g) (restrictCell u n v)
-      (f₁₂ := f) (g₁₂ := g) (f₂₃ := f ≫ u) (g₂₃ := g ≫ v)).trans ?_
+      (Category.id_comp _) (Category.id_comp _) rfl rfl).trans ?_
   rw [restrictCommSqIso_hom_app_vcomp s t n, restrictFunctor_map]
   exact (mateEquiv_beckChevalleyNatTrans_aux s t n
     ((extensionRestrictionAdjunction p q).counit.app n)
@@ -649,9 +611,7 @@ private theorem mateEquiv_extendCommSqIso_inv_tail
         (extendCell p (extend h (restrict h m k) k) q) rfl rfl)
       (extendMap p q cou) (Category.comp_id _) (Category.comp_id _) =
     vcomp (restrictCell h m k) (extendCell p m q) rfl rfl := by
-  rw [PseudoDoubleCategory.vcomp_assoc (extendCell h (restrict h m k) k)
-      (extendCell p _ q) (extendMap p q cou)
-      (f₁₂ := h ≫ p) (g₁₂ := k ≫ q) (f₂₃ := p) (g₂₃ := q),
+  rw [PseudoDoubleCategory.vcomp_assoc_right_globular_right,
     extendCell_vcomp_extendMap p q cou, ← vcomp_globular_vcomp, hcou]
 
 private theorem mateEquiv_extendCommSqIso_inv_aux
@@ -666,22 +626,13 @@ private theorem mateEquiv_extendCommSqIso_inv_aux
           (Category.comp_id u) (Category.comp_id v))
         s.w.symm t.w.symm =
       vcomp (restrictCell h m k) (extendCell p m q) rfl rfl := by
-  -- `erw` unfolds `Functor.comp_obj` / `extendFunctor_obj` around `vcomp_assoc` on the nested
-  -- cells.
-  erw [← PseudoDoubleCategory.vcomp_assoc
-      (extendCell f (restrict h m k) g) (extendCell u _ v) _
-      (f₁₂ := f ≫ u) (g₁₂ := g ≫ v)
-      (hf := (Category.comp_id _).trans s.w.symm)
-      (hg := (Category.comp_id _).trans t.w.symm)
-      (hf' := s.w.symm) (hg' := t.w.symm),
-    ← PseudoDoubleCategory.vcomp_assoc
-      (vcomp (extendCell f (restrict h m k) g) (extendCell u _ v) rfl rfl)
-      ((extendCommSqIso s t).inv.app (restrict h m k)) (extendMap p q cou)
-      (f₁₂ := f ≫ u) (g₁₂ := g ≫ v)
-      (hf := (Category.comp_id _).trans s.w.symm)
-      (hg := (Category.comp_id _).trans t.w.symm)
-      (hf' := (Category.comp_id _).trans s.w.symm)
-      (hg' := (Category.comp_id _).trans t.w.symm),
+  -- `erw` unfolds `Functor.comp_obj` / `extendFunctor_obj` around `vcomp_assoc_left` and
+  -- `vcomp_assoc_right_globular_middle` on the nested cells.
+  erw [PseudoDoubleCategory.vcomp_assoc_left
+      (f₂₃ := u) (g₂₃ := v) (hf' := s.w.symm) (hg' := t.w.symm),
+    PseudoDoubleCategory.vcomp_assoc_left
+      (hf₁₂ := Category.comp_id _) (hg₁₂ := Category.comp_id _)
+      (hf' := (Category.comp_id _).trans s.w.symm) (hg' := (Category.comp_id _).trans t.w.symm),
     extendCell_vcomp_extendCommSqIso_inv_app, PseudoDoubleCategory.vcomp_cast_left]
   exact mateEquiv_extendCommSqIso_inv_tail h k p q m cou hcou
 
@@ -718,6 +669,7 @@ private theorem extendCell_vcomp_gatherSidesIso_hom (m : Loose a b) :
   let H := Companion.choose h; let K' := Conjoint.choose k
   let F' := Conjoint.choose f; let G := Companion.choose g
   rw [extendCell_eq]
+  -- Unfold `@[expose]` definitions `restrict` / `extend` to expose `hcomp` / unitor layers.
   dsimp only [restrict, extend]
   rw [vcomp_vcomp_globular,
     hcomp_vcomp_gatherSidesIso_hom F'.unit H.loose m K'.loose G.unit,
@@ -730,6 +682,8 @@ private theorem extendCell_vcomp_gatherSidesIso_hom (m : Loose a b) :
     ← PseudoDoubleCategory.interchange (hf := Category.id_comp f) (hg := Category.id_comp (𝟙 a))
       (hh := Category.id_comp (𝟙 b)),
     PseudoDoubleCategory.id_vcomp (cellId m)]
+  -- Fold local abbreviations `H, K', F', G` and match `Extension.ofConjointLeft`/
+  -- `ofCompanionRight`.
   rfl
 
 private theorem gatherSidesIso_inv_vcomp_restrictCell (m : Loose a b) :
@@ -744,6 +698,7 @@ private theorem gatherSidesIso_inv_vcomp_restrictCell (m : Loose a b) :
   let P' := Conjoint.choose p; let Q := Companion.choose q
   let U := Companion.choose u; let V' := Conjoint.choose v
   rw [Restriction.ofCompanionLeft_cell, Restriction.ofConjointRight_cell, restrictCell_eq]
+  -- Unfold `@[expose]` definitions `restrict` / `extend` to expose `hcomp` / unitor layers.
   dsimp only [restrict, extend]
   rw [vcomp_vcomp_globular (hcomp (hcomp U.counit (cellId ((P'.loose ⊙ m) ⊙ Q.loose))) V'.counit)
       (rightUnitor _) (leftUnitor _),
@@ -756,6 +711,7 @@ private theorem gatherSidesIso_inv_vcomp_restrictCell (m : Loose a b) :
     ← PseudoDoubleCategory.interchange (hf := Category.comp_id u) (hg := Category.comp_id (𝟙 a))
       (hh := Category.comp_id (𝟙 b)),
     PseudoDoubleCategory.vcomp_id (cellId m)]
+  -- Fold local abbreviations `P', Q, U, V'` to match the goal statement.
   rfl
 
 private theorem restrictCell_vcomp_extendCell_eq (m : Loose a b) :
@@ -763,6 +719,7 @@ private theorem restrictCell_vcomp_extendCell_eq (m : Loose a b) :
       vcomp (hcomp (hcomp (Companion.choose h).counit (cellId m)) (Conjoint.choose k).counit)
         (hcomp (hcomp (Conjoint.choose p).unit (cellId m)) (Companion.choose q).unit) rfl rfl := by
   rw [restrictCell_eq, extendCell_eq]
+  -- Unfold `@[expose]` definitions `restrict` / `extend` to match the outer unitor composites.
   dsimp only [restrict, extend]
   rw [vcomp_globular_vcomp, vcomp_globular_vcomp,
     ← globular_vcomp_vcomp (leftUnitor m)
@@ -793,19 +750,14 @@ theorem beckChevalley_eq_hcomp (s : CommSq h f p u) (t : CommSq k g q v) (m : Lo
   let P' := Conjoint.choose p; let Q := Companion.choose q
   let U := Companion.choose u; let V' := Conjoint.choose v
   -- First absorb the outer `gatherSidesIso` cells into `extendCell` and `restrictCell`.
-  -- `erw` unfolds `LooseHom` / `Loose` aliases on `restrict` and `extend` across `vcomp_assoc`.
-  erw [PseudoDoubleCategory.vcomp_assoc
-      (vcomp (gatherSidesIso F'.loose H.loose m K'.loose G.loose).hom
-        (hcomp (hcomp (commSqComparison s) (cellId m)) (commSqComparison t.flip))
-        (Category.id_comp _) (Category.id_comp _))
-      (gatherSidesIso U.loose P'.loose m Q.loose V'.loose).inv
-      (restrictCell u (extend p m q) v) (f₁₂ := 𝟙 x') (g₁₂ := 𝟙 y') (f₂₃ := u) (g₂₃ := v),
+  -- `erw` unfolds `LooseHom`/`Loose` aliases on `restrict`/`extend` across `vcomp_assoc_right`/
+  -- `vcomp_assoc_left`.
+  erw [PseudoDoubleCategory.vcomp_assoc_right (f₁₂ := 𝟙 x') (g₁₂ := 𝟙 y')
+      (f₂₃ := u) (g₂₃ := v),
     gatherSidesIso_inv_vcomp_restrictCell,
     vcomp_globular_vcomp,
-    ← PseudoDoubleCategory.vcomp_assoc (extendCell f (restrict h m k) g)
-      (gatherSidesIso F'.loose H.loose m K'.loose G.loose).hom _
-      (f₁₂ := f) (g₁₂ := g) (f₂₃ := u) (g₂₃ := v)
-      (hf := s.w.symm) (hg := t.w.symm) (hf' := s.w.symm) (hg' := t.w.symm),
+    PseudoDoubleCategory.vcomp_assoc_left (f₁₂ := f) (g₁₂ := g)
+      (hf' := s.w.symm) (hg' := t.w.symm),
     extendCell_vcomp_gatherSidesIso_hom]
   -- Next apply interchange twice and reduce the left and right square comparisons.
   -- `erw` reduces `LooseHom` / `Loose` boundary identifications inside `interchange`.

@@ -797,6 +797,40 @@ theorem vcomp_assoc_right_globular_left {a b c d e f : D}
         (Category.id_comp _) (Category.id_comp _) :=
   vcomp_assoc α β γ hl hr _ _ hl' hr' (Category.id_comp _) (Category.id_comp _)
 
+/-- Reassociate a right-nested vertical composite to the left, synthesizing the intermediate
+composite frames by `cat_disch` unless specified. -/
+theorem vcomp_assoc_left {a₀ b₀ a₁ b₁ a₂ b₂ a₃ b₃ : D}
+    {m₀ : Loose a₀ b₀} {m₁ : Loose a₁ b₁} {m₂ : Loose a₂ b₂} {m₃ : Loose a₃ b₃}
+    {f₁ : a₀ ⟶ a₁} {g₁ : b₀ ⟶ b₁} {f₂ : a₁ ⟶ a₂} {g₂ : b₁ ⟶ b₂} {f₃ : a₂ ⟶ a₃} {g₃ : b₂ ⟶ b₃}
+    {f₂₃ : a₁ ⟶ a₃} {g₂₃ : b₁ ⟶ b₃} {f₁₂₃ : a₀ ⟶ a₃} {g₁₂₃ : b₀ ⟶ b₃}
+    (α : Cell m₀ m₁ f₁ g₁) (β : Cell m₁ m₂ f₂ g₂) (γ : Cell m₂ m₃ f₃ g₃)
+    {hf₂₃ : f₂ ≫ f₃ = f₂₃} {hg₂₃ : g₂ ≫ g₃ = g₂₃}
+    {hf' : f₁ ≫ f₂₃ = f₁₂₃} {hg' : g₁ ≫ g₂₃ = g₁₂₃}
+    {f₁₂ : a₀ ⟶ a₂} {g₁₂ : b₀ ⟶ b₂}
+    (hf₁₂ : f₁ ≫ f₂ = f₁₂ := by cat_disch) (hg₁₂ : g₁ ≫ g₂ = g₁₂ := by cat_disch) :
+    vcomp α (vcomp β γ hf₂₃ hg₂₃) hf' hg' =
+      vcomp (vcomp α β hf₁₂ hg₁₂) γ
+        (by rw [← hf₁₂, Category.assoc, hf₂₃, hf'])
+        (by rw [← hg₁₂, Category.assoc, hg₂₃, hg']) :=
+  (vcomp_assoc α β γ hf₁₂ hg₁₂ hf₂₃ hg₂₃ _ _ hf' hg').symm
+
+/-- Reassociate a left-nested vertical composite to the right, synthesizing the intermediate
+composite frames by `cat_disch` unless specified. -/
+theorem vcomp_assoc_right {a₀ b₀ a₁ b₁ a₂ b₂ a₃ b₃ : D}
+    {m₀ : Loose a₀ b₀} {m₁ : Loose a₁ b₁} {m₂ : Loose a₂ b₂} {m₃ : Loose a₃ b₃}
+    {f₁ : a₀ ⟶ a₁} {g₁ : b₀ ⟶ b₁} {f₂ : a₁ ⟶ a₂} {g₂ : b₁ ⟶ b₂} {f₃ : a₂ ⟶ a₃} {g₃ : b₂ ⟶ b₃}
+    {f₁₂ : a₀ ⟶ a₂} {g₁₂ : b₀ ⟶ b₂} {f₁₂₃ : a₀ ⟶ a₃} {g₁₂₃ : b₀ ⟶ b₃}
+    (α : Cell m₀ m₁ f₁ g₁) (β : Cell m₁ m₂ f₂ g₂) (γ : Cell m₂ m₃ f₃ g₃)
+    {hf₁₂ : f₁ ≫ f₂ = f₁₂} {hg₁₂ : g₁ ≫ g₂ = g₁₂}
+    {hf : f₁₂ ≫ f₃ = f₁₂₃} {hg : g₁₂ ≫ g₃ = g₁₂₃}
+    {f₂₃ : a₁ ⟶ a₃} {g₂₃ : b₁ ⟶ b₃}
+    (hf₂₃ : f₂ ≫ f₃ = f₂₃ := by cat_disch) (hg₂₃ : g₂ ≫ g₃ = g₂₃ := by cat_disch) :
+    vcomp (vcomp α β hf₁₂ hg₁₂) γ hf hg =
+      vcomp α (vcomp β γ hf₂₃ hg₂₃)
+        (by rw [← hf₂₃, ← Category.assoc, hf₁₂, hf])
+        (by rw [← hg₂₃, ← Category.assoc, hg₁₂, hg]) :=
+  vcomp_assoc α β γ hf₁₂ hg₁₂ hf₂₃ hg₂₃ hf hg _ _
+
 end Reassociate
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]

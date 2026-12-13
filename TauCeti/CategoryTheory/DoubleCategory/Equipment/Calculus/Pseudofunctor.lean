@@ -5,27 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp.Basic
-public import TauCeti.CategoryTheory.Bicategory.Adjunction.Precomp
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.Functor.ULift
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Comp
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Fiber
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Functor
-public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Adjunction.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.Pseudofunctor
-import TauCeti.CategoryTheory.Bicategory.Strict.Pseudofunctor
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 import TauCeti.CategoryTheory.Category.Cat
-import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Mate
 
 /-!
 # Restriction and extension pseudofunctors
 
 We organize restriction and extension functors in an equipment `D` into pseudofunctors:
-- `IsEquipment.extensionRestrictionAdjunction` factors as the composite of precomposition and
-  postcomposition adjunctions of `Companion.adjunction` up to `Bicategory.associator` in
-  `LooseBicat D`.
 - `IsEquipment.restrictPseudofunctor : LocallyDiscrete (D × D)ᵒᵖ ⥤ᵖ Cat.{x, w}` and
   `IsEquipment.extendPseudofunctor : LocallyDiscrete (D × D) ⥤ᵖ Cat.{x, w}` package the family of
   restriction and extension functors, yielding canonical comparison isomorphisms
@@ -54,120 +47,6 @@ open PseudoDoubleCategory PseudoDoubleCategoryStruct
 namespace IsEquipment
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D] [IsEquipment D]
-
-section AdjunctionFactorization
-
-variable {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
-
-/-- The extension functor `m ↦ (f^* ⊙ m) ⊙ g_!` is naturally isomorphic to the composite of
-precomposition with `f^*` and postcomposition with `g_!` in `LooseBicat D`. -/
-noncomputable def extendFunctorIsoPrecompPostcomp :
-    extendFunctor f g ≅
-      Bicategory.precomp (B := LooseBicat D) ⟨b⟩ (Conjoint.choose f).loose ⋙
-        Bicategory.postcomp (B := LooseBicat D) ⟨c⟩ (Companion.choose g).loose :=
-  NatIso.ofComponents (fun _ => Iso.refl _) (fun {m m'} α => by
-    dsimp [extendFunctor, extend, Bicategory.precomp, Bicategory.postcomp]
-    rw [extendMap_def]
-    simp [LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
-      Globular.whiskerLeft_def, Globular.whiskerRight_def])
-
-@[simp]
-theorem extendFunctorIsoPrecompPostcomp_hom_app (m : LooseHom a b) :
-    (extendFunctorIsoPrecompPostcomp f g).hom.app m = 𝟙 ((extendFunctor f g).obj m) := (rfl)
-
-@[simp]
-theorem extendFunctorIsoPrecompPostcomp_inv_app (m : LooseHom a b) :
-    (extendFunctorIsoPrecompPostcomp f g).inv.app m = 𝟙 ((extendFunctor f g).obj m) := (rfl)
-
-/-- The restriction functor `n ↦ (f_! ⊙ n) ⊙ g^*` is naturally isomorphic, via the associator of
-`LooseBicat D`, to postcomposition with `g^*` followed by precomposition with `f_!`. -/
-noncomputable def restrictFunctorIsoPostcompPrecomp :
-    restrictFunctor f g ≅
-      Bicategory.postcomp (B := LooseBicat D) ⟨c⟩ (Conjoint.choose g).loose ⋙
-        Bicategory.precomp (B := LooseBicat D) ⟨b⟩ (Companion.choose f).loose :=
-  NatIso.ofComponents
-    (fun n => Bicategory.associator (B := LooseBicat D)
-      (Companion.choose f).loose n (Conjoint.choose g).loose)
-    (fun {n n'} α => by
-      dsimp [restrictFunctor, restrict, Bicategory.precomp, Bicategory.postcomp]
-      rw [restrictMap_def]
-      simpa only [LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
-        Globular.whiskerLeft_def, Globular.whiskerRight_def] using
-        Bicategory.associator_naturality_middle (B := LooseBicat D)
-          (Companion.choose f).loose α (Conjoint.choose g).loose)
-
-@[simp]
-theorem restrictFunctorIsoPostcompPrecomp_hom_app (n : LooseHom c d) :
-    (restrictFunctorIsoPostcompPrecomp f g).hom.app n =
-      (Bicategory.associator (B := LooseBicat D)
-        (Companion.choose f).loose n (Conjoint.choose g).loose).hom := (rfl)
-
-@[simp]
-theorem restrictFunctorIsoPostcompPrecomp_inv_app (n : LooseHom c d) :
-    (restrictFunctorIsoPostcompPrecomp f g).inv.app n =
-      (Bicategory.associator (B := LooseBicat D)
-        (Companion.choose f).loose n (Conjoint.choose g).loose).inv := (rfl)
-
-private theorem extensionRestrictionHomEquiv_eq_comp {m : LooseHom a b} {n : LooseHom c d}
-    (β : Globular (extend f m g) n) :
-    extensionRestrictionHomEquiv f g m n β =
-      ((Companion.choose f).adjunction (Conjoint.choose f)).homEquiv₁.symm
-          (((Companion.choose g).adjunction (Conjoint.choose g)).homEquiv₂ β) ≫
-        (restrictFunctorIsoPostcompPrecomp f g).inv.app n := by
-  let α₀ := (slideExtensionEquiv (Conjoint.choose f) (Companion.choose g)).symm β
-  have h₁ := slideConjointEquiv_eq_homEquiv₂_slideExtensionEquiv
-    (Conjoint.choose f) (Companion.choose g) (Conjoint.choose g) α₀
-  have h₂ := slideConjointEquiv_eq_homEquiv₁_slideRestrictionEquiv_comp_associator
-    (Companion.choose f) (Conjoint.choose f) (Conjoint.choose g) α₀
-  -- `α₀` has `β : Globular (extend f m g) n`, which reduces definitionally to
-  -- `Globular ((Conjoint.choose f).loose ⊙ m ⊙ (Companion.choose g).loose) n`.
-  erw [Equiv.apply_symm_apply] at h₁
-  have h₃ := h₂.symm.trans h₁
-  have h₄ := congrArg (((Companion.choose f).adjunction (Conjoint.choose f)).homEquiv₁.symm) h₃
-  rw [Equiv.symm_apply_apply] at h₄
-  rw [extensionRestrictionHomEquiv_apply]
-  symm
-  refine (LooseHom.comp_def _ _).trans ?_
-  -- `h₄`, `LooseBicat.associator_inv`, and `vcomp_assoc_globular_left` cross the
-  -- `LooseBicat D` 1-morphism / `restrictFunctor` defeqs (`restrictFunctor f g` vs
-  -- `(f_! ⊙ n) ⊙ g^*`).
-  erw [← h₄, restrictFunctorIsoPostcompPrecomp_inv_app, Globular.comp_def,
-    LooseBicat.associator_inv,
-    ← PseudoDoubleCategory.vcomp_assoc_globular_left _ _ _
-      (Category.comp_id (𝟙 a)) (Category.comp_id (𝟙 b))
-      (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)),
-    PseudoDoubleCategory.associator_vcomp_inv, PseudoDoubleCategory.vcomp_id]
-
-/-- The extension–restriction adjunction `∐_{f,g} ⊣ (f, g)^*` equals the composite of the
-precomposition adjunction for `f` and the postcomposition adjunction for `g`, transported along
-`extendFunctorIsoPrecompPostcomp` and `restrictFunctorIsoPostcompPrecomp`. -/
-theorem extensionRestrictionAdjunction_eq_comp :
-    extensionRestrictionAdjunction f g =
-      ((((Companion.choose f).adjunction (Conjoint.choose f)).precomp
-          (B := LooseBicat D) ⟨b⟩).comp
-        (((Companion.choose g).adjunction (Conjoint.choose g)).postcomp
-          (B := LooseBicat D) ⟨c⟩)
-        |>.ofNatIsoLeft (extendFunctorIsoPrecompPostcomp f g).symm
-        |>.ofNatIsoRight (restrictFunctorIsoPostcompPrecomp f g).symm) := by
-  apply CategoryTheory.Adjunction.ext
-  ext m
-  rw [← CategoryTheory.Adjunction.homEquiv_id, ← CategoryTheory.Adjunction.homEquiv_id,
-    extensionRestrictionAdjunction_homEquiv]
-  -- `((extendFunctor f g).obj m)` and `extend f m g` are definitionally equal, as are the
-  -- `LooseBicat D` 1-morphism endpoints of `precomp`/`postcomp`.
-  erw [extensionRestrictionHomEquiv_eq_comp]
-  rw [CategoryTheory.Adjunction.homEquiv_ofNatIsoRight_apply,
-    CategoryTheory.Adjunction.homEquiv_ofNatIsoLeft_apply,
-    CategoryTheory.Adjunction.comp_homEquiv, Equiv.trans_apply, Iso.symm_hom,
-    extendFunctorIsoPrecompPostcomp_inv_app]
-  -- `LooseHom.comp_def` / `Bicategory.Adjunction.postcomp_homEquiv` / `precomp_homEquiv`
-  -- match across `LooseBicat D` 1-morphism / hom-category defeqs, and `rfl` identifies
-  -- `Bicategory.Adjunction.homEquiv₁` / `homEquiv₂` with `(Companion.choose _).adjunction _`.
-  erw [Category.id_comp, Bicategory.Adjunction.postcomp_homEquiv,
-    Bicategory.Adjunction.precomp_homEquiv]
-  rfl
-
-end AdjunctionFactorization
 
 section RestrictionPseudofunctor
 
@@ -217,166 +96,178 @@ theorem restrictFunctorCompIso'_hom_app_vcomp {R S T : D × D}
   rw [restrictFunctorCompIso'_eq, restrictFunctorCompIso_hom_app, GlobularIso.toIso_hom]
   exact restrictCompIso_hom_vcomp h.1 f.1 n h.2 f.2
 
-private theorem restrictFunctorCompIso'_hom_app_vcomp_eq {R S T : D × D}
-    (h : T ⟶ S) (f : S ⟶ R) (hf : T ⟶ R) (eq : h ≫ f = hf) (n : LooseHom R.1 R.2) :
-    vcomp ((restrictFunctorCompIso' h f hf eq).hom.app n)
-        (vcomp (restrictCell h.1 (restrict f.1 n f.2) h.2) (restrictCell f.1 n f.2)
-          (congrArg Prod.fst eq) (congrArg Prod.snd eq))
-        (Category.id_comp _) (Category.id_comp _) =
-      restrictCell hf.1 n hf.2 := by
-  subst eq
-  exact restrictFunctorCompIso'_hom_app_vcomp h f (h ≫ f) rfl n
+private theorem eqToHom_vcomp_restrictCell {a b c d : D} {f f' : a ⟶ c} {g g' : b ⟶ d}
+    (hf : f = f') (hg : g = g') (n : LooseHom c d) :
+    vcomp (eqToHom (C := LooseHom a b) (by rw [hf, hg] : restrict f n g = restrict f' n g'))
+      (restrictCell f' n g') (Category.id_comp f') (Category.id_comp g') =
+      (restrictCell f n g).cast hf hg := by
+  subst hf hg
+  simp only [eqToHom_refl, LooseHom.id_def, PseudoDoubleCategoryStruct.Cell.cast_rfl,
+    PseudoDoubleCategory.id_vcomp]
 
-private theorem restrictPseudofunctor_assoc_lhs {R S T U : (D × D)ᵒᵖ}
-    (f : R ⟶ S) (g : S ⟶ T) (h : T ⟶ U)
-    (n : LooseHom R.unop.1 R.unop.2) :
-    vcomp (vcomp (vcomp (vcomp ((restrictFunctorCompIso' h.unop (f ≫ g).unop
-        ((f ≫ g) ≫ h).unop rfl).hom.app n)
-      (restrictMap h.unop.1 h.unop.2
-        ((restrictFunctorCompIso' g.unop f.unop (f ≫ g).unop rfl).hom.app n))
-      (Category.id_comp _) (Category.id_comp _))
-      (restrictCell h.unop.1 (restrict g.unop.1 (restrict f.unop.1 n f.unop.2) g.unop.2)
-        h.unop.2) (Category.id_comp _) (Category.id_comp _))
-      (restrictCell g.unop.1 (restrict f.unop.1 n f.unop.2) g.unop.2) rfl rfl)
-      (restrictCell f.unop.1 n f.unop.2) rfl rfl =
-    (restrictCell ((f ≫ g) ≫ h).unop.1 n ((f ≫ g) ≫ h).unop.2).cast
-      (by simp [Category.assoc]) (by simp [Category.assoc]) := by
-  have hR₁ := restrictFunctorCompIso'_hom_app_vcomp h.unop (f ≫ g).unop
-    ((f ≫ g) ≫ h).unop rfl n
-  have hR₂ := restrictFunctorCompIso'_hom_app_vcomp g.unop f.unop (f ≫ g).unop rfl n
-  -- `vcomp_assoc_*`, `restrictMap_vcomp_restrictCell`, and `hR₂` cross the definitional
-  -- equality between `(restrictFunctor _ _ ⋙ restrictFunctor _ _).obj _` and
-  -- `restrict _ (restrict _ _ _) _`.
-  erw [PseudoDoubleCategory.vcomp_assoc_right_globular_left,
+private theorem restrictCompIso_hom_vcomp_eq {a' a c b' b d : D} (h : a' ⟶ a) (f : a ⟶ c)
+    (n : Loose c d) (k : b' ⟶ b) (g : b ⟶ d) {l₁ l₂ : a' ⟶ c} {r₁ r₂ : b' ⟶ d}
+    (hl₁ : h ≫ f = l₁) (hr₁ : k ≫ g = r₁) (hl₂ : 𝟙 a' ≫ l₁ = l₂) (hr₂ : 𝟙 b' ≫ r₁ = r₂) :
+    vcomp (restrictCompIso h f n k g).hom
+        (vcomp (restrictCell h (restrict f n g) k) (restrictCell f n g) hl₁ hr₁) hl₂ hr₂ =
+      (restrictCell (h ≫ f) n (k ≫ g)).cast
+        (hl₁.trans ((Category.id_comp _).symm.trans hl₂))
+        (hr₁.trans ((Category.id_comp _).symm.trans hr₂)) := by
+  subst hl₁ hr₁
+  obtain rfl : l₂ = h ≫ f := hl₂.symm.trans (Category.id_comp _)
+  obtain rfl : r₂ = k ≫ g := hr₂.symm.trans (Category.id_comp _)
+  simpa only [PseudoDoubleCategoryStruct.Cell.cast_rfl] using
+    restrictCompIso_hom_vcomp h f n k g
+
+private theorem restrictCompIso_comp_id_hom {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
+    (n : LooseHom c d) :
+    Globular.comp (restrictCompIso f (𝟙 c) n g (𝟙 d)).hom
+        (restrictMap f g (restrictCell (𝟙 c) n (𝟙 d))) =
+      eqToHom (C := LooseHom a b) (by rw [Category.comp_id, Category.comp_id] :
+        restrict (f ≫ 𝟙 c) n (g ≫ 𝟙 d) = restrict f n g) := by
+  rw [Globular.comp_def]
+  apply IsCartesianCell.vcomp_ext (restrictCell f n g) (Category.id_comp f) (Category.id_comp g)
+  rw [PseudoDoubleCategory.vcomp_assoc_right_globular_left, restrictMap_vcomp_restrictCell,
+    eqToHom_vcomp_restrictCell (Category.comp_id f) (Category.comp_id g) n,
+    restrictCompIso_hom_vcomp_eq]
+
+private theorem restrictCompIso_id_comp_hom {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
+    (n : LooseHom c d) :
+    Globular.comp (restrictCompIso (𝟙 a) f n (𝟙 b) g).hom
+        (restrictCell (𝟙 a) (restrict f n g) (𝟙 b)) =
+      eqToHom (C := LooseHom a b) (by rw [Category.id_comp, Category.id_comp] :
+        restrict (𝟙 a ≫ f) n (𝟙 b ≫ g) = restrict f n g) := by
+  rw [Globular.comp_def]
+  apply IsCartesianCell.vcomp_ext (restrictCell f n g) (Category.id_comp f) (Category.id_comp g)
+  rw [PseudoDoubleCategory.vcomp_assoc_right_globular_left,
+    eqToHom_vcomp_restrictCell (Category.id_comp f) (Category.id_comp g) n,
+    restrictCompIso_hom_vcomp_eq]
+
+private theorem restrictCompIso_assoc_hom {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
+    (f : a₀ ⟶ a₁) (g : a₁ ⟶ a₂) (h : a₂ ⟶ a₃)
+    (f' : b₀ ⟶ b₁) (g' : b₁ ⟶ b₂) (h' : b₂ ⟶ b₃) (n : LooseHom a₃ b₃) :
+    Globular.comp (restrictCompIso f (g ≫ h) n f' (g' ≫ h')).hom
+        (restrictMap f f' (restrictCompIso g h n g' h').hom) =
+      Globular.comp
+        (eqToHom (C := LooseHom a₀ b₀) (by rw [Category.assoc, Category.assoc] :
+          restrict (f ≫ g ≫ h) n (f' ≫ g' ≫ h') =
+            restrict ((f ≫ g) ≫ h) n ((f' ≫ g') ≫ h')))
+        (Globular.comp (restrictCompIso (f ≫ g) h n (f' ≫ g') h').hom
+          (restrictCompIso f g (restrict h n h') f' g').hom) := by
+  simp only [Globular.comp_def]
+  apply IsCartesianCell.vcomp_ext (restrictCell f (restrict g (restrict h n h') g') f')
+    (Category.id_comp _) (Category.id_comp _)
+  apply IsCartesianCell.vcomp_ext (restrictCell g (restrict h n h') g') rfl rfl
+  apply IsCartesianCell.vcomp_ext (restrictCell h n h') rfl rfl
+  rw [PseudoDoubleCategory.vcomp_assoc_right_globular_left,
     PseudoDoubleCategory.vcomp_assoc_right_globular_left,
     PseudoDoubleCategory.vcomp_assoc_right_globular_left,
-    PseudoDoubleCategory.vcomp_assoc_globular_left _ _ (restrictCell f.unop.1 n f.unop.2),
-    PseudoDoubleCategory.vcomp_assoc_globular_left _ _
-      (restrictCell g.unop.1 (restrict f.unop.1 n f.unop.2) g.unop.2),
+    PseudoDoubleCategory.vcomp_assoc_globular_left _ _ (restrictCell h n h'),
+    PseudoDoubleCategory.vcomp_assoc_globular_left _ _ (restrictCell g (restrict h n h') g'),
     restrictMap_vcomp_restrictCell,
+    PseudoDoubleCategory.vcomp_assoc_right (f₂₃ := g ≫ h) (g₂₃ := g' ≫ h'),
     PseudoDoubleCategory.vcomp_assoc_right_globular_middle,
-    PseudoDoubleCategory.vcomp_assoc _ _ (restrictCell f.unop.1 n f.unop.2)
-      rfl rfl rfl rfl rfl rfl (Category.assoc _ _ _).symm (Category.assoc _ _ _).symm,
-    PseudoDoubleCategory.vcomp_assoc_right_globular_left]
-  have hR₁' := congrArg (Cell.cast (f' := (h.unop.1 ≫ g.unop.1) ≫ f.unop.1)
-    (g' := (h.unop.2 ≫ g.unop.2) ≫ f.unop.2) ·
-    (by simp [Category.assoc]) (by simp [Category.assoc])) hR₁
-  rw [PseudoDoubleCategory.cast_vcomp] at hR₁'
-  have hR₁'' :
-      vcomp ((restrictFunctorCompIso' h.unop (f ≫ g).unop ((f ≫ g) ≫ h).unop rfl).hom.app n)
-        (vcomp (restrictCell h.unop.1 (restrict (f ≫ g).unop.1 n (f ≫ g).unop.2) h.unop.2)
-          (restrictCell (f ≫ g).unop.1 n (f ≫ g).unop.2)
-          (Category.assoc _ _ _).symm (Category.assoc _ _ _).symm)
-        (Category.id_comp _) (Category.id_comp _) =
-      (restrictCell ((f ≫ g) ≫ h).unop.1 n ((f ≫ g) ≫ h).unop.2).cast
-        (by simp [Category.assoc]) (by simp [Category.assoc]) :=
-    (congrArg (fun x => vcomp ((restrictFunctorCompIso' h.unop (f ≫ g).unop
-        ((f ≫ g) ≫ h).unop rfl).hom.app n) x (Category.id_comp _) (Category.id_comp _))
-      (PseudoDoubleCategory.cast_vcomp
-        (restrictCell h.unop.1 (restrict (f ≫ g).unop.1 n (f ≫ g).unop.2) h.unop.2)
-        (restrictCell (f ≫ g).unop.1 n (f ≫ g).unop.2) rfl rfl
-        (Category.assoc _ _ _).symm (Category.assoc _ _ _).symm).symm).trans
-      ((PseudoDoubleCategory.vcomp_cast_right _ _
-        (Category.assoc _ _ _).symm (Category.assoc _ _ _).symm
-        (Category.id_comp _) (Category.id_comp _)).trans hR₁')
-  -- `hR₂` equates `restrictCell _ (restrict _ _ _) _` across `restrictFunctor` /
-  -- `Functor.comp_obj`.
-  erw [hR₂]
-  dsimp only [restrictFunctor, Functor.comp_obj] at hR₁'' ⊢
-  exact hR₁''
+    restrictCompIso_hom_vcomp_eq, PseudoDoubleCategory.vcomp_cast_right,
+    restrictCompIso_hom_vcomp_eq]
+  symm
+  rw [PseudoDoubleCategory.vcomp_assoc_right_globular_left,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_left,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_left,
+    PseudoDoubleCategory.vcomp_assoc_globular_left _ _ (restrictCell h n h'),
+    PseudoDoubleCategory.vcomp_assoc_right_globular_left
+      (restrictCompIso (f ≫ g) h n (f' ≫ g') h').hom,
+    restrictCompIso_hom_vcomp_eq,
+    PseudoDoubleCategory.vcomp_cast_right,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_left,
+    restrictCompIso_hom_vcomp_eq,
+    PseudoDoubleCategory.vcomp_cast_right,
+    eqToHom_vcomp_restrictCell (Category.assoc f g h).symm (Category.assoc f' g' h').symm n]
 
-private theorem restrictPseudofunctor_assoc_rhs {R S T U : (D × D)ᵒᵖ}
-    (f : R ⟶ S) (g : S ⟶ T) (h : T ⟶ U) (hfgh' : f ≫ g ≫ h = (f ≫ g) ≫ h)
+private theorem restrictFunctorCompIso'_hom_app_eq {R S T : D × D}
+    (h : T ⟶ S) (f : S ⟶ R) (hf : T ⟶ R) (eq : h ≫ f = hf) (n : LooseHom R.1 R.2) :
+    (restrictFunctorCompIso' h f hf eq).hom.app n =
+      eqToHom (C := LooseHom T.1 T.2) (by rw [← eq]; rfl :
+        (restrictFunctor hf.1 hf.2).obj n =
+          (restrictFunctor (h.1 ≫ f.1) (h.2 ≫ f.2)).obj n) ≫
+        (restrictCompIso h.1 f.1 n h.2 f.2).hom := by
+  subst eq
+  rw [restrictFunctorCompIso'_eq, restrictFunctorCompIso_hom_app, GlobularIso.toIso_hom]
+  exact (Category.id_comp _).symm.trans
+    (congrArg (· ≫ _) (eqToHom_refl (C := LooseHom T.1 T.2) _ rfl).symm)
+
+private theorem restrictFunctorCompIso'_rfl_hom_app {R S T : D × D}
+    (h : T ⟶ S) (f : S ⟶ R) (n : LooseHom R.1 R.2) :
+    (restrictFunctorCompIso' h f (h ≫ f) rfl).hom.app n =
+      (restrictCompIso h.1 f.1 n h.2 f.2).hom := by
+  rw [restrictFunctorCompIso'_eq, restrictFunctorCompIso_hom_app, GlobularIso.toIso_hom]
+
+private theorem restrictPseudofunctor_assoc {R S T U : (D × D)ᵒᵖ}
+    (f : R ⟶ S) (g : S ⟶ T) (h : T ⟶ U) (fg : R ⟶ T) (gh : S ⟶ U) (fgh : R ⟶ U)
+    (hfg : f ≫ g = fg) (hgh : g ≫ h = gh) (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh)
     (n : LooseHom R.unop.1 R.unop.2) :
-    vcomp (vcomp (vcomp (vcomp ((restrictFunctorCompIso' (g ≫ h).unop f.unop
-        ((f ≫ g) ≫ h).unop (by rw [← hfgh']; rfl)).hom.app n)
-      ((restrictFunctorCompIso' h.unop g.unop (g ≫ h).unop rfl).hom.app
-        ((restrictFunctor f.unop.1 f.unop.2).obj n))
-      (Category.id_comp _) (Category.id_comp _))
-      (restrictCell h.unop.1 (restrict g.unop.1 (restrict f.unop.1 n f.unop.2) g.unop.2)
-        h.unop.2) (Category.id_comp _) (Category.id_comp _))
-      (restrictCell g.unop.1 (restrict f.unop.1 n f.unop.2) g.unop.2) rfl rfl)
-      (restrictCell f.unop.1 n f.unop.2) rfl rfl =
-    (restrictCell ((f ≫ g) ≫ h).unop.1 n ((f ≫ g) ≫ h).unop.2).cast
-      (by simp [Category.assoc]) (by simp [Category.assoc]) := by
-  have hL₁ := restrictFunctorCompIso'_hom_app_vcomp (g ≫ h).unop f.unop
-    ((f ≫ g) ≫ h).unop (by rw [← hfgh']; rfl) n
-  have hL₂ := restrictFunctorCompIso'_hom_app_vcomp h.unop g.unop (g ≫ h).unop rfl
-    (restrict f.unop.1 n f.unop.2)
-  have hL₁' := congrArg (Cell.cast (f' := (h.unop.1 ≫ g.unop.1) ≫ f.unop.1)
-    (g' := (h.unop.2 ≫ g.unop.2) ≫ f.unop.2) ·
-    (by simp [Category.assoc]) (by simp [Category.assoc])) hL₁
-  rw [PseudoDoubleCategory.cast_vcomp] at hL₁'
-  -- Reassociate and cancel via `hL₂`, crossing the `restrictFunctor` / `Functor.comp_obj` defeq.
-  erw [PseudoDoubleCategory.vcomp_assoc_right_globular_left,
-    PseudoDoubleCategory.vcomp_assoc_right_globular_left,
-    PseudoDoubleCategory.vcomp_assoc_right_globular_left,
-    PseudoDoubleCategory.vcomp_assoc_globular_left _ _ (restrictCell f.unop.1 n f.unop.2), hL₂]
-  dsimp only [restrictFunctor]
-  exact hL₁'
+    (restrictFunctorCompIso' gh.unop f.unop fgh.unop
+        (by rw [← hfgh']; rfl)).hom.app n ≫
+      (restrictFunctorCompIso' h.unop g.unop gh.unop
+        (by rw [← hgh]; rfl)).hom.app ((restrictFunctor f.unop.1 f.unop.2).obj n) =
+    (restrictFunctorCompIso' h.unop fg.unop fgh.unop
+        (by rw [← hfgh]; rfl)).hom.app n ≫
+      (restrictFunctor h.unop.1 h.unop.2).map
+        ((restrictFunctorCompIso' g.unop f.unop fg.unop
+          (by rw [← hfg]; rfl)).hom.app n) := by
+  subst hfg hgh hfgh
+  have h1 := restrictFunctorCompIso'_hom_app_eq (g ≫ h).unop f.unop ((f ≫ g) ≫ h).unop
+    (congrArg Quiver.Hom.unop hfgh') n
+  have h2 := restrictFunctorCompIso'_rfl_hom_app h.unop g.unop (restrict f.unop.1 n f.unop.2)
+  have h3 := restrictFunctorCompIso'_rfl_hom_app h.unop (f ≫ g).unop n
+  have h4 := restrictFunctorCompIso'_rfl_hom_app g.unop f.unop n
+  refine (congrArg₂ (· ≫ ·) h1 h2).trans ?_
+  refine (Category.assoc _ _ _).trans ?_
+  refine ((LooseHom.comp_def _ _).trans
+    ((Globular.comp_def _ _).symm.trans
+      (congrArg (Globular.comp _)
+        ((LooseHom.comp_def _ _).trans (Globular.comp_def _ _).symm)))).trans ?_
+  refine (restrictCompIso_assoc_hom h.unop.1 g.unop.1 f.unop.1
+    h.unop.2 g.unop.2 f.unop.2 n).symm.trans ?_
+  refine ((Globular.comp_def _ _).trans (LooseHom.comp_def _ _).symm).trans ?_
+  exact Eq.symm (congrArg₂ (· ≫ ·) h3
+    ((restrictFunctor_map h.unop.1 h.unop.2 _).trans (congrArg _ h4)))
 
 private theorem restrictPseudofunctor_leftUnitality {R S : (D × D)ᵒᵖ} (f : R ⟶ S)
     (hf : 𝟙 R ≫ f = f) (n : LooseHom R.unop.1 R.unop.2) :
     (restrictFunctorCompIso' f.unop (𝟙 R).unop f.unop (congrArg Quiver.Hom.unop hf)).hom.app n ≫
       (restrictFunctor f.unop.1 f.unop.2).map ((restrictFunctorIdIso R.unop.1 R.unop.2).hom.app n) =
     𝟙 ((restrictFunctor f.unop.1 f.unop.2).obj n) := by
-  rcases R with ⟨⟨a, b⟩⟩
-  rcases S with ⟨⟨c, d⟩⟩
-  have h : ∀ (x₁ : a ⟶ a) (x₂ : b ⟶ b) (hx₁ : x₁ = 𝟙 a) (hx₂ : x₂ = 𝟙 b)
-      (hf' : f.unop ≫ ((x₁, x₂) : (a, b) ⟶ (a, b)) = f.unop),
-      (restrictFunctorCompIso' f.unop ((x₁, x₂) : (a, b) ⟶ (a, b)) f.unop hf').hom.app n ≫
-        eqToHom (by rw [hx₁, hx₂]; rfl) ≫
-        (restrictFunctor f.unop.1 f.unop.2).map ((restrictFunctorIdIso a b).hom.app n) =
-      𝟙 ((restrictFunctor f.unop.1 f.unop.2).obj n) := by
-    rintro x₁ x₂ rfl rfl hf'
-    rw [eqToHom_refl, Category.id_comp, restrictFunctor_map, restrictFunctorIdIso_hom_app]
-    refine (LooseHom.comp_def _ _).trans (Eq.trans ?_ (LooseHom.id_def _).symm)
-    apply IsCartesianCell.vcomp_ext (restrictCell f.unop.1 n f.unop.2)
-      (Category.id_comp _) (Category.id_comp _)
-    -- `id_vcomp`, `vcomp_assoc_right_globular_left`, and `restrictMap_vcomp_restrictCell` cross
-    -- `LooseHom.id_def` and the `restrictFunctor` / `Functor.comp_obj` defeq.
-    erw [PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_assoc_right_globular_left,
-      restrictMap_vcomp_restrictCell]
-    dsimp only [restrictFunctor, Functor.comp_obj]
-    exact restrictFunctorCompIso'_hom_app_vcomp_eq f.unop ((𝟙 a, 𝟙 b) : (a, b) ⟶ (a, b))
-      f.unop hf' n
-  have h' := h (𝟙 (Opposite.op (a, b))).unop.1 (𝟙 (Opposite.op (a, b))).unop.2
-    (by simp) (by simp) (congrArg Quiver.Hom.unop hf)
-  rw [eqToHom_refl, Category.id_comp] at h'
-  exact h'
+  have h1 := restrictFunctorCompIso'_hom_app_eq f.unop (𝟙 R).unop f.unop
+    (congrArg Quiver.Hom.unop hf) n
+  have h2 :
+      (restrictFunctor f.unop.1 f.unop.2).map ((restrictFunctorIdIso R.unop.1 R.unop.2).hom.app n) =
+        restrictMap f.unop.1 f.unop.2 (restrictCell (𝟙 R.unop.1) n (𝟙 R.unop.2)) := by
+    rw [restrictFunctor_map, restrictFunctorIdIso_hom_app]
+    rfl
+  refine (congrArg₂ (· ≫ ·) h1 h2).trans ?_
+  refine (Category.assoc _ _ _).trans ?_
+  refine (congrArg (_ ≫ ·) ((LooseHom.comp_def _ _).trans
+    ((Globular.comp_def _ _).symm.trans
+      (restrictCompIso_comp_id_hom f.unop.1 f.unop.2 n)))).trans ?_
+  exact (eqToHom_trans _ _).trans (eqToHom_refl _ rfl)
 
 private theorem restrictPseudofunctor_rightUnitality {R S : (D × D)ᵒᵖ} (f : R ⟶ S)
     (hf : f ≫ 𝟙 S = f) (n : LooseHom R.unop.1 R.unop.2) :
     (restrictFunctorCompIso' (𝟙 S).unop f.unop f.unop (congrArg Quiver.Hom.unop hf)).hom.app n ≫
       (restrictFunctorIdIso S.unop.1 S.unop.2).hom.app ((restrictFunctor f.unop.1 f.unop.2).obj n) =
     𝟙 ((restrictFunctor f.unop.1 f.unop.2).obj n) := by
-  rcases R with ⟨⟨a, b⟩⟩
-  rcases S with ⟨⟨c, d⟩⟩
-  have h : ∀ (x₁ : c ⟶ c) (x₂ : d ⟶ d) (hx₁ : x₁ = 𝟙 c) (hx₂ : x₂ = 𝟙 d)
-      (hf' : ((x₁, x₂) : (c, d) ⟶ (c, d)) ≫ f.unop = f.unop),
-      (restrictFunctorCompIso' ((x₁, x₂) : (c, d) ⟶ (c, d)) f.unop f.unop hf').hom.app n ≫
-        eqToHom (by rw [hx₁, hx₂]; rfl) ≫
-        (restrictFunctorIdIso c d).hom.app ((restrictFunctor f.unop.1 f.unop.2).obj n) =
-      𝟙 ((restrictFunctor f.unop.1 f.unop.2).obj n) := by
-    rintro x₁ x₂ rfl rfl hf'
-    rw [eqToHom_refl]
-    -- `Category.id_comp` reduces across the `(restrictFunctor _ _).obj _` / `Functor.comp_obj`
-    -- defeq.
-    erw [Category.id_comp]
-    rw [restrictFunctorIdIso_hom_app]
-    refine (LooseHom.comp_def _ _).trans (Eq.trans ?_ (LooseHom.id_def _).symm)
-    apply IsCartesianCell.vcomp_ext (restrictCell f.unop.1 n f.unop.2)
-      (Category.id_comp _) (Category.id_comp _)
-    -- `id_vcomp` and `vcomp_assoc_right_globular_left` cross `LooseHom.id_def` and
-    -- `Functor.comp_obj`.
-    erw [PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_assoc_right_globular_left]
-    dsimp only [restrictFunctor, Functor.comp_obj]
-    exact restrictFunctorCompIso'_hom_app_vcomp_eq ((𝟙 c, 𝟙 d) : (c, d) ⟶ (c, d))
-      f.unop f.unop hf' n
-  exact (congrArg (_ ≫ ·)
-    (by rw [eqToHom_refl]; exact (Category.id_comp _).symm)).trans
-    (h (𝟙 (Opposite.op (c, d))).unop.1 (𝟙 (Opposite.op (c, d))).unop.2
-      (by simp) (by simp) (congrArg Quiver.Hom.unop hf))
+  have h1 := restrictFunctorCompIso'_hom_app_eq (𝟙 S).unop f.unop f.unop
+    (congrArg Quiver.Hom.unop hf) n
+  have h2 :
+      (restrictFunctorIdIso S.unop.1 S.unop.2).hom.app ((restrictFunctor f.unop.1 f.unop.2).obj n) =
+        restrictCell (𝟙 S.unop.1) (restrict f.unop.1 n f.unop.2) (𝟙 S.unop.2) :=
+    restrictFunctorIdIso_hom_app S.unop.1 S.unop.2 (restrict f.unop.1 n f.unop.2)
+  refine (congrArg₂ (· ≫ ·) h1 h2).trans ?_
+  refine (Category.assoc _ _ _).trans ?_
+  refine (congrArg (_ ≫ ·) ((LooseHom.comp_def _ _).trans
+    ((Globular.comp_def _ _).symm.trans
+      (restrictCompIso_id_comp_hom f.unop.1 f.unop.2 n)))).trans ?_
+  exact (eqToHom_trans _ _).trans (eqToHom_refl _ rfl)
 
 variable (D) in
 /-- Restriction along tight arrows defines a `Cat`-valued pseudofunctor
@@ -394,17 +285,7 @@ noncomputable def restrictPseudofunctor :
     (fun R => restrictFunctorIdIso R.unop.1 R.unop.2)
     (fun f g fg h => restrictFunctorCompIso' g.unop f.unop fg.unop (by rw [← h]; rfl))
     (fun {R S T U} f g h fg gh fgh hfg hgh hfgh hfgh' n => by
-      subst hfg hgh hfgh
-      rw [restrictFunctor_map]
-      refine (LooseHom.comp_def _ _).trans (Eq.trans ?_ (LooseHom.comp_def _ _).symm)
-      apply IsCartesianCell.vcomp_ext
-        (restrictCell h.unop.1 (restrict g.unop.1 (restrict f.unop.1 n f.unop.2) g.unop.2)
-          h.unop.2) (Category.id_comp _) (Category.id_comp _)
-      apply IsCartesianCell.vcomp_ext
-        (restrictCell g.unop.1 (restrict f.unop.1 n f.unop.2) g.unop.2) rfl rfl
-      apply IsCartesianCell.vcomp_ext (restrictCell f.unop.1 n f.unop.2) rfl rfl
-      exact (restrictPseudofunctor_assoc_lhs f g h n).trans
-        (restrictPseudofunctor_assoc_rhs f g h hfgh' n).symm)
+      exact (restrictPseudofunctor_assoc f g h fg gh fgh hfg hgh hfgh hfgh' n).symm)
     (fun {R S} f hf n => by exact restrictPseudofunctor_leftUnitality f hf n)
     (fun {R S} f hf n => by exact restrictPseudofunctor_rightUnitality f hf n)
 
@@ -434,20 +315,18 @@ theorem restrictPseudofunctor_mapComp_hom_toNatTrans_app {R S T : LocallyDiscret
     (f : R ⟶ S) (g : S ⟶ T) (n : LooseHom R.as.unop.1 R.as.unop.2) :
     ((restrictPseudofunctor D).mapComp f g).hom.toNatTrans.app n =
       (restrictFunctorCompIso g.as.unop.1 f.as.unop.1 g.as.unop.2 f.as.unop.2).hom.app n := by
-  -- `restrictPseudofunctor` is defined via `LocallyDiscrete.mkCatPseudofunctor`, whose `.obj`
-  -- reduces to `LooseHom` only at default transparency.
-  erw [LocallyDiscrete.mkCatPseudofunctor_mapComp_hom_toNatTrans_app,
-    restrictFunctorCompIso'_eq]
+  dsimp only [restrictPseudofunctor]
+  rw [LocallyDiscrete.mkCatPseudofunctor_mapComp_hom_toNatTrans_app]
+  exact congrArg (fun α => NatTrans.app α.hom n) (restrictFunctorCompIso'_eq g.as.unop f.as.unop)
 
 @[simp]
 theorem restrictPseudofunctor_mapComp_inv_toNatTrans_app {R S T : LocallyDiscrete (D × D)ᵒᵖ}
     (f : R ⟶ S) (g : S ⟶ T) (n : LooseHom R.as.unop.1 R.as.unop.2) :
     ((restrictPseudofunctor D).mapComp f g).inv.toNatTrans.app n =
       (restrictFunctorCompIso g.as.unop.1 f.as.unop.1 g.as.unop.2 f.as.unop.2).inv.app n := by
-  -- `restrictPseudofunctor` is defined via `LocallyDiscrete.mkCatPseudofunctor`, whose `.obj`
-  -- reduces to `LooseHom` only at default transparency.
-  erw [LocallyDiscrete.mkCatPseudofunctor_mapComp_inv_toNatTrans_app,
-    restrictFunctorCompIso'_eq]
+  dsimp only [restrictPseudofunctor]
+  rw [LocallyDiscrete.mkCatPseudofunctor_mapComp_inv_toNatTrans_app]
+  exact congrArg (fun α => NatTrans.app α.inv n) (restrictFunctorCompIso'_eq g.as.unop f.as.unop)
 
 /-- Given commutative squares `s : h ≫ p = f ≫ u` and `t : k ≫ q = g ≫ v`, the canonical
 natural isomorphism `(p, q)^* ⋙ (h, k)^* ≅ (u, v)^* ⋙ (f, g)^*`. -/
@@ -464,18 +343,6 @@ noncomputable def restrictCommSqIso {a' a c' c b' b d' d : D}
       CommSq (CategoryTheory.Prod.mkHom p q).op (CategoryTheory.Prod.mkHom u v).op
         (CategoryTheory.Prod.mkHom h k).op (CategoryTheory.Prod.mkHom f g).op).toLoc))
 
-private theorem eqToHom_vcomp_restrictCell {a b c d : D} {f f' : a ⟶ c} {g g' : b ⟶ d}
-    (hf : f = f') (hg : g = g') (n : LooseHom c d) :
-    vcomp (eqToHom (by rw [hf, hg] :
-        (restrictFunctor f g).obj n = (restrictFunctor f' g').obj n))
-      (restrictCell f' n g') (Category.id_comp f') (Category.id_comp g') =
-      (restrictCell f n g).cast hf hg := by
-  subst hf hg
-  simp only [eqToHom_refl, LooseHom.id_def, PseudoDoubleCategoryStruct.Cell.cast_rfl]
-  -- `cellId` lives in `Globular` / `LooseHom`, and `PseudoDoubleCategory.id_vcomp` matches after
-  -- reducing the `restrictFunctor` / `Loose` object alias.
-  erw [PseudoDoubleCategory.id_vcomp]
-
 /-- On components, `(restrictCommSqIso s t).hom` factors as the inverse composition comparison
 along `(h, p)` and `(k, q)`, an `eqToHom` along `s.w` and `t.w`, and the forward composition
 comparison along `(f, u)` and `(g, v)`. -/
@@ -485,12 +352,10 @@ theorem restrictCommSqIso_hom_app {a' a c' c b' b d' d : D}
     (s : CommSq h f p u) (t : CommSq k g q v) (n : LooseHom c d) :
     (restrictCommSqIso s t).hom.app n =
       (restrictFunctorCompIso h p k q).inv.app n ≫
-        eqToHom (by rw [s.w, t.w]) ≫
-        (restrictFunctorCompIso f u g v).hom.app n := by
+        eqToHom (by rw [s.w, t.w]) ≫ (restrictFunctorCompIso f u g v).hom.app n := by
   dsimp only [restrictCommSqIso]
-  -- `(restrictPseudofunctor D).map _` and `.obj _` reduce definitionally to `restrictFunctor`
-  -- and `LooseHom`, so `erw` matches `Pseudofunctor.isoMapOfCommSq_hom_toNatTrans_app` and
-  -- `mapComp`.
+  -- `(restrictPseudofunctor D).map`/`.obj` reduce definitionally to `restrictFunctor`/`LooseHom`,
+  -- so `erw` matches `Pseudofunctor.isoMapOfCommSq_hom_toNatTrans_app` and `mapComp`.
   rw [Cat.Hom.toNatIso_hom]
   erw [Pseudofunctor.isoMapOfCommSq_hom_toNatTrans_app,
     restrictPseudofunctor_mapComp_inv_toNatTrans_app,
@@ -506,17 +371,35 @@ theorem restrictCommSqIso_inv_app {a' a c' c b' b d' d : D}
     (s : CommSq h f p u) (t : CommSq k g q v) (n : LooseHom c d) :
     (restrictCommSqIso s t).inv.app n =
       (restrictFunctorCompIso f u g v).inv.app n ≫
-        eqToHom (by rw [s.w, t.w]) ≫
-        (restrictFunctorCompIso h p k q).hom.app n := by
+        eqToHom (by rw [s.w, t.w]) ≫ (restrictFunctorCompIso h p k q).hom.app n := by
   dsimp only [restrictCommSqIso]
-  -- `(restrictPseudofunctor D).map _` and `.obj _` reduce definitionally to `restrictFunctor`
-  -- and `LooseHom`, so `erw` matches `Pseudofunctor.isoMapOfCommSq_inv_toNatTrans_app` and
-  -- `mapComp`.
+  -- `(restrictPseudofunctor D).map`/`.obj` reduce definitionally to `restrictFunctor`/`LooseHom`,
+  -- so `erw` matches `Pseudofunctor.isoMapOfCommSq_inv_toNatTrans_app` and `mapComp`.
   rw [Cat.Hom.toNatIso_inv]
   erw [Pseudofunctor.isoMapOfCommSq_inv_toNatTrans_app,
     restrictPseudofunctor_mapComp_inv_toNatTrans_app,
     restrictPseudofunctor_mapComp_hom_toNatTrans_app]
   rfl
+
+private theorem restrictCompIso_inv_vcomp_eqToHom_vcomp_hom_vcomp {a' a c' c b' b d' d : D}
+    {h : a' ⟶ a} {f : a' ⟶ c'} {p : a ⟶ c} {u : c' ⟶ c}
+    {k : b' ⟶ b} {g : b' ⟶ d'} {q : b ⟶ d} {v : d' ⟶ d}
+    (s : CommSq h f p u) (t : CommSq k g q v) (n : LooseHom c d) :
+    vcomp (Globular.comp (restrictCompIso h p n k q).inv
+        (Globular.comp (eqToHom (C := LooseHom a' b') (by rw [s.w, t.w] :
+            restrict (h ≫ p) n (k ≫ q) = restrict (f ≫ u) n (g ≫ v)))
+          (restrictCompIso f u n g v).hom))
+        (vcomp (restrictCell f (restrict u n v) g) (restrictCell u n v) rfl rfl)
+        (Category.id_comp _) (Category.id_comp _) =
+      (vcomp (restrictCell h (restrict p n q) k) (restrictCell p n q) rfl rfl).cast s.w t.w := by
+  simp only [Globular.comp_def]
+  rw [PseudoDoubleCategory.vcomp_assoc_right_globular_left,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_left,
+    restrictCompIso_hom_vcomp f u n g v,
+    eqToHom_vcomp_restrictCell s.w t.w n,
+    PseudoDoubleCategory.vcomp_cast_right]
+  exact (PseudoDoubleCategory.cast_vcomp _ _ _ _ s.w t.w).symm.trans
+    (congrArg (Cell.cast · s.w t.w) (restrictCompIso_inv_vcomp h p n k q))
 
 /-- Pasting `(restrictCommSqIso s t).hom` on top of the two-step restriction cells along
 `(f, g)` and `(u, v)` recovers the two-step restriction cells along `(h, k)` and `(p, q)`. -/
@@ -528,17 +411,20 @@ theorem restrictCommSqIso_hom_app_vcomp {a' a c' c b' b d' d : D}
         (vcomp (restrictCell f (restrict u n v) g) (restrictCell u n v) rfl rfl)
         (Category.id_comp _) (Category.id_comp _) =
       (vcomp (restrictCell h (restrict p n q) k) (restrictCell p n q) rfl rfl).cast s.w t.w := by
-  rw [restrictCommSqIso_hom_app, LooseHom.comp_def, LooseHom.comp_def]
-  -- `vcomp_assoc_right_globular_left` and `restrictCompIso_hom_vcomp` cross the
-  -- `restrictFunctor` / `Functor.comp_obj` defeq on `n`.
-  erw [PseudoDoubleCategory.vcomp_assoc_right_globular_left,
-    PseudoDoubleCategory.vcomp_assoc_right_globular_left,
-    restrictFunctorCompIso_hom_app, GlobularIso.toIso_hom, restrictCompIso_hom_vcomp f u n g v,
-    eqToHom_vcomp_restrictCell s.w t.w n,
-    PseudoDoubleCategory.vcomp_cast_right]
-  rw [restrictFunctorCompIso_inv_app, GlobularIso.toIso_inv]
-  exact (PseudoDoubleCategory.cast_vcomp _ _ _ _ s.w t.w).symm.trans
-    (congrArg (Cell.cast · s.w t.w) (restrictCompIso_inv_vcomp h p n k q))
+  have hhom :
+      (restrictCommSqIso s t).hom.app n =
+      Globular.comp (restrictCompIso h p n k q).inv
+        (Globular.comp (eqToHom (C := LooseHom a' b') (by rw [s.w, t.w] :
+            restrict (h ≫ p) n (k ≫ q) = restrict (f ≫ u) n (g ≫ v)))
+          (restrictCompIso f u n g v).hom) := by
+    rw [restrictCommSqIso_hom_app, restrictFunctorCompIso_inv_app, restrictFunctorCompIso_hom_app,
+      GlobularIso.toIso_inv, GlobularIso.toIso_hom]
+    exact (LooseHom.comp_def _ _).trans
+      ((Globular.comp_def _ _).symm.trans
+        (congrArg (Globular.comp (restrictCompIso h p n k q).inv)
+          ((LooseHom.comp_def _ _).trans (Globular.comp_def _ _).symm)))
+  exact (congrArg (vcomp · _ (Category.id_comp _) (Category.id_comp _)) hhom).trans
+    (restrictCompIso_inv_vcomp_eqToHom_vcomp_hom_vcomp s t n)
 
 /-- Pasting `(restrictCommSqIso s t).inv` on top of the two-step restriction cells along
 `(h, k)` and `(p, q)` recovers the two-step restriction cells along `(f, g)` and `(u, v)`. -/
@@ -610,28 +496,114 @@ theorem extendCell_vcomp_extendFunctorCompIso'_hom_app {R S T : D × D}
   rw [extendFunctorCompIso'_eq, extendFunctorCompIso_hom_app, GlobularIso.toIso_hom]
   exact extendCell_vcomp_extendCompIso_hom f.1 h.1 m f.2 h.2
 
-private theorem extendCell_vcomp_extendFunctorCompIso'_hom_app_assoc {R S T : D × D}
-    (f : R ⟶ S) (h : S ⟶ T) (fh : R ⟶ T) (eq : f ≫ h = fh) (m : LooseHom R.1 R.2)
-    {e₁ e₂ : D} {n : LooseHom e₁ e₂} {l' : T.1 ⟶ e₁} {r' : T.2 ⟶ e₂}
-    (γ : Cell ((extendFunctor f.1 f.2 ⋙ extendFunctor h.1 h.2).obj m) n l' r')
-    {l₂₃ : T.1 ⟶ e₁} {r₂₃ : T.2 ⟶ e₂} (hl : 𝟙 T.1 ≫ l' = l₂₃) (hr : 𝟙 T.2 ≫ r' = r₂₃)
-    {l₁₂₃ : R.1 ⟶ e₁} {r₁₂₃ : R.2 ⟶ e₂} (hl' : fh.1 ≫ l₂₃ = l₁₂₃) (hr' : fh.2 ≫ r₂₃ = r₁₂₃) :
-    vcomp (extendCell fh.1 m fh.2)
-        (vcomp ((extendFunctorCompIso' f h fh eq).hom.app m) γ hl hr) hl' hr' =
-      vcomp (vcomp (extendCell f.1 m f.2) (extendCell h.1 (extend f.1 m f.2) h.2) rfl rfl) γ
-        (by subst eq; exact (congrArg ((f ≫ h).1 ≫ ·)
-          (hl.symm.trans (Category.id_comp _))).symm.trans hl')
-        (by subst eq; exact (congrArg ((f ≫ h).2 ≫ ·)
-          (hr.symm.trans (Category.id_comp _))).symm.trans hr') := by
+private theorem extendCell_vcomp_eqToHom {a b c d : D} {f f' : a ⟶ c} {g g' : b ⟶ d}
+    (hf : f = f') (hg : g = g') (m : LooseHom a b) :
+    vcomp (extendCell f m g)
+      (eqToHom (C := LooseHom c d) (by rw [hf, hg] : extend f m g = extend f' m g'))
+      (Category.comp_id f) (Category.comp_id g) =
+      (extendCell f' m g').cast hf.symm hg.symm := by
+  subst hf hg
+  simp only [eqToHom_refl, LooseHom.id_def, PseudoDoubleCategoryStruct.Cell.cast_rfl,
+    PseudoDoubleCategory.vcomp_id]
+
+private theorem extendCell_vcomp_extendCompIso_hom_eq {a c e b d e' : D}
+    (f : a ⟶ c) (h : c ⟶ e) (m : Loose a b) (g : b ⟶ d) (k : d ⟶ e')
+    {l₁ : a ⟶ e} {r₁ : b ⟶ e'} (hl₁ : (f ≫ h) ≫ 𝟙 e = l₁) (hr₁ : (g ≫ k) ≫ 𝟙 e' = r₁) :
+    vcomp (extendCell (f ≫ h) m (g ≫ k)) (extendCompIso f h m g k).hom hl₁ hr₁ =
+      (vcomp (extendCell f m g) (extendCell h (extend f m g) k) rfl rfl).cast
+        ((Category.comp_id _).symm.trans hl₁) ((Category.comp_id _).symm.trans hr₁) := by
+  obtain rfl : l₁ = f ≫ h := hl₁.symm.trans (Category.comp_id _)
+  obtain rfl : r₁ = g ≫ k := hr₁.symm.trans (Category.comp_id _)
+  simpa only [PseudoDoubleCategoryStruct.Cell.cast_rfl] using
+    extendCell_vcomp_extendCompIso_hom f h m g k
+
+private theorem extendCompIso_id_comp_hom {a b c d : D} (f : a ⟶ c) (g : b ⟶ d) (m : LooseHom a b) :
+    Globular.comp (extendCompIso (𝟙 a) f m (𝟙 b) g).hom
+        (extendMap f g (IsOpcartesianCell.desc (extendCell (𝟙 a) m (𝟙 b)) (cellId m)
+          (Category.id_comp _) (Category.id_comp _))) =
+      eqToHom (C := LooseHom c d) (by rw [Category.id_comp, Category.id_comp] :
+        extend (𝟙 a ≫ f) m (𝟙 b ≫ g) = extend f m g) := by
+  have hid := IsOpcartesianCell.vcomp_desc (extendCell (𝟙 a) m (𝟙 b)) (cellId m)
+    (Category.id_comp _) (Category.id_comp _)
+  rw [Globular.comp_def]
+  apply IsOpcartesianCell.vcomp_ext (extendCell (𝟙 a ≫ f) m (𝟙 b ≫ g))
+    (Category.comp_id _) (Category.comp_id _)
+  rw [extendCell_vcomp_eqToHom (Category.id_comp f) (Category.id_comp g) m]
+  symm
+  rw [PseudoDoubleCategory.vcomp_assoc_left (f₁₂ := 𝟙 a ≫ f) (g₁₂ := 𝟙 b ≫ g),
+    extendCell_vcomp_extendCompIso_hom_eq, PseudoDoubleCategory.vcomp_cast_left,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_right, extendCell_vcomp_extendMap,
+    PseudoDoubleCategory.vcomp_assoc_globular_left, hid,
+    ← PseudoDoubleCategory.cast_vcomp _ _ (Category.id_comp f) (Category.id_comp g)
+      (Category.id_comp f).symm (Category.id_comp g).symm,
+    PseudoDoubleCategory.id_vcomp]
+
+private theorem extendCompIso_comp_id_hom {a b c d : D} (f : a ⟶ c) (g : b ⟶ d) (m : LooseHom a b) :
+    Globular.comp (extendCompIso f (𝟙 c) m g (𝟙 d)).hom
+        (IsOpcartesianCell.desc (extendCell (𝟙 c) (extend f m g) (𝟙 d))
+          (cellId (extend f m g)) (Category.id_comp _) (Category.id_comp _)) =
+      eqToHom (C := LooseHom c d) (by rw [Category.comp_id, Category.comp_id] :
+        extend (f ≫ 𝟙 c) m (g ≫ 𝟙 d) = extend f m g) := by
+  have hid := IsOpcartesianCell.vcomp_desc (extendCell (𝟙 c) (extend f m g) (𝟙 d))
+    (cellId (extend f m g)) (Category.id_comp _) (Category.id_comp _)
+  rw [Globular.comp_def]
+  apply IsOpcartesianCell.vcomp_ext (extendCell (f ≫ 𝟙 c) m (g ≫ 𝟙 d))
+    (Category.comp_id _) (Category.comp_id _)
+  rw [extendCell_vcomp_eqToHom (Category.comp_id f) (Category.comp_id g) m]
+  symm
+  rw [PseudoDoubleCategory.vcomp_assoc_left (f₁₂ := f ≫ 𝟙 c) (g₁₂ := g ≫ 𝟙 d),
+    extendCell_vcomp_extendCompIso_hom_eq, PseudoDoubleCategory.vcomp_cast_left,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_right, hid,
+    ← PseudoDoubleCategory.cast_vcomp _ _ (Category.comp_id f) (Category.comp_id g)
+      (Category.comp_id f).symm (Category.comp_id g).symm,
+    PseudoDoubleCategory.vcomp_id]
+
+private theorem extendCompIso_assoc_hom {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃ : D}
+    (f : a₀ ⟶ a₁) (g : a₁ ⟶ a₂) (h : a₂ ⟶ a₃)
+    (f' : b₀ ⟶ b₁) (g' : b₁ ⟶ b₂) (h' : b₂ ⟶ b₃) (m : LooseHom a₀ b₀) :
+    Globular.comp (extendCompIso (f ≫ g) h m (f' ≫ g') h').hom
+        (extendMap h h' (extendCompIso f g m f' g').hom) =
+      Globular.comp
+        (eqToHom (C := LooseHom a₃ b₃) (by rw [Category.assoc, Category.assoc] :
+          extend ((f ≫ g) ≫ h) m ((f' ≫ g') ≫ h') =
+            extend (f ≫ g ≫ h) m (f' ≫ g' ≫ h')))
+        (Globular.comp (extendCompIso f (g ≫ h) m f' (g' ≫ h')).hom
+          (extendCompIso g h (extend f m f') g' h').hom) := by
+  simp only [Globular.comp_def]
+  apply IsOpcartesianCell.vcomp_ext (extendCell ((f ≫ g) ≫ h) m ((f' ≫ g') ≫ h'))
+    (Category.comp_id _) (Category.comp_id _)
+  rw [PseudoDoubleCategory.vcomp_assoc_left (f₁₂ := (f ≫ g) ≫ h) (g₁₂ := (f' ≫ g') ≫ h'),
+    extendCell_vcomp_extendCompIso_hom_eq, PseudoDoubleCategory.vcomp_cast_left,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_right,
+    extendCell_vcomp_extendMap, PseudoDoubleCategory.vcomp_assoc_globular_middle,
+    extendCell_vcomp_extendCompIso_hom_eq, PseudoDoubleCategory.vcomp_cast_left]
+  symm
+  rw [PseudoDoubleCategory.vcomp_assoc_left (f₁₂ := (f ≫ g) ≫ h) (g₁₂ := (f' ≫ g') ≫ h'),
+    extendCell_vcomp_eqToHom (Category.assoc f g h) (Category.assoc f' g' h') m,
+    PseudoDoubleCategory.vcomp_cast_left,
+    PseudoDoubleCategory.vcomp_assoc_left (f₁₂ := f ≫ g ≫ h) (g₁₂ := f' ≫ g' ≫ h'),
+    extendCell_vcomp_extendCompIso_hom_eq, PseudoDoubleCategory.vcomp_cast_left,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_right,
+    extendCell_vcomp_extendCompIso_hom_eq, PseudoDoubleCategory.vcomp_cast_right,
+    PseudoDoubleCategory.vcomp_assoc_left (f₁₂ := f ≫ g) (g₁₂ := f' ≫ g')]
+
+private theorem extendFunctorCompIso'_hom_app_eq {R S T : D × D}
+    (f : R ⟶ S) (h : S ⟶ T) (fh : R ⟶ T) (eq : f ≫ h = fh) (m : LooseHom R.1 R.2) :
+    (extendFunctorCompIso' f h fh eq).hom.app m =
+      eqToHom (C := LooseHom T.1 T.2) (by rw [← eq]; rfl :
+        (extendFunctor fh.1 fh.2).obj m =
+          (extendFunctor (f.1 ≫ h.1) (f.2 ≫ h.2)).obj m) ≫
+        (extendCompIso f.1 h.1 m f.2 h.2).hom := by
   subst eq
-  rw [← PseudoDoubleCategory.vcomp_assoc (extendCell (f ≫ h).1 m (f ≫ h).2)
-    ((extendFunctorCompIso' f h (f ≫ h) rfl).hom.app m) γ
-    (Category.comp_id _) (Category.comp_id _) hl hr
-    (by exact (congrArg ((f ≫ h).1 ≫ ·) (hl.symm.trans (Category.id_comp _))).symm.trans hl')
-    (by exact (congrArg ((f ≫ h).2 ≫ ·) (hr.symm.trans (Category.id_comp _))).symm.trans hr')
-    hl' hr']
-  congr 1
-  exact extendCell_vcomp_extendFunctorCompIso'_hom_app f h (f ≫ h) rfl m
+  rw [extendFunctorCompIso'_eq, extendFunctorCompIso_hom_app, GlobularIso.toIso_hom]
+  exact (Category.id_comp _).symm.trans
+    (congrArg (· ≫ _) (eqToHom_refl (C := LooseHom T.1 T.2) _ rfl).symm)
+
+private theorem extendFunctorCompIso'_rfl_hom_app {R S T : D × D}
+    (f : R ⟶ S) (h : S ⟶ T) (m : LooseHom R.1 R.2) :
+    (extendFunctorCompIso' f h (f ≫ h) rfl).hom.app m =
+      (extendCompIso f.1 h.1 m f.2 h.2).hom := by
+  rw [extendFunctorCompIso'_eq, extendFunctorCompIso_hom_app, GlobularIso.toIso_hom]
 
 private theorem extendPseudofunctor_assoc {R S T U : D × D}
     (f : R ⟶ S) (g : S ⟶ T) (h : T ⟶ U) (fg : R ⟶ T) (gh : S ⟶ U) (fgh : R ⟶ U)
@@ -642,74 +614,54 @@ private theorem extendPseudofunctor_assoc {R S T U : D × D}
       (extendFunctorCompIso' f gh fgh hfgh').hom.app m ≫
         (extendFunctorCompIso' g h gh hgh).hom.app ((extendFunctor f.1 f.2).obj m) := by
   subst hfg hgh hfgh
-  rw [extendFunctor_map]
-  refine (LooseHom.comp_def _ _).trans (Eq.trans ?_ (LooseHom.comp_def _ _).symm)
-  apply IsOpcartesianCell.vcomp_ext (extendCell ((f ≫ g) ≫ h).1 m ((f ≫ g) ≫ h).2)
-    (Category.comp_id _) (Category.comp_id _)
-  -- Reassociate and absorb `extendFunctorCompIso'` on both sides, crossing the
-  -- `(extendFunctor _ _ ⋙ extendFunctor _ _).obj _` / `extend` definitional equality.
-  erw [extendCell_vcomp_extendFunctorCompIso'_hom_app_assoc (f ≫ g) h ((f ≫ g) ≫ h) rfl m _
-    (Category.id_comp _) (Category.id_comp _) (Category.comp_id _) (Category.comp_id _)]
-  erw [extendCell_vcomp_extendFunctorCompIso'_hom_app_assoc f (g ≫ h) ((f ≫ g) ≫ h) hfgh' m _
-    (Category.id_comp _) (Category.id_comp _) (Category.comp_id _) (Category.comp_id _)]
-  erw [PseudoDoubleCategory.vcomp_assoc_right_globular_right, extendCell_vcomp_extendMap,
-    PseudoDoubleCategory.vcomp_assoc_globular_middle]
-  have hL₂ := extendCell_vcomp_extendFunctorCompIso'_hom_app f g (f ≫ g) rfl m
-  have hR₂ := extendCell_vcomp_extendFunctorCompIso'_hom_app g h (g ≫ h) rfl (extend f.1 m f.2)
-  -- `hL₂` and `hR₂` cancel the remaining two-step `extendFunctorCompIso'` components across
-  -- `extendFunctor` / `Functor.comp_obj`.
-  erw [hL₂]
-  symm
-  erw [PseudoDoubleCategory.vcomp_assoc_right_globular_right, hR₂]
-  exact (PseudoDoubleCategory.vcomp_assoc (extendCell f.1 m f.2)
-    (extendCell g.1 (extend f.1 m f.2) g.2)
-    (extendCell h.1 (extend g.1 (extend f.1 m f.2) g.2) h.2)
-    rfl rfl rfl rfl (by simp) (by simp) (by simp) (by simp)).symm
+  have h1 := extendFunctorCompIso'_rfl_hom_app (f ≫ g) h m
+  have h2 := extendFunctorCompIso'_rfl_hom_app f g m
+  have h3 := extendFunctorCompIso'_hom_app_eq f (g ≫ h) ((f ≫ g) ≫ h) hfgh' m
+  have h4 := extendFunctorCompIso'_rfl_hom_app g h (extend f.1 m f.2)
+  refine (congrArg₂ (· ≫ ·) h1 ((extendFunctor_map h.1 h.2 _).trans (congrArg _ h2))).trans ?_
+  refine ((LooseHom.comp_def _ _).trans (Globular.comp_def _ _).symm).trans ?_
+  refine (extendCompIso_assoc_hom f.1 g.1 h.1 f.2 g.2 h.2 m).trans ?_
+  refine (congrArg (Globular.comp _)
+    ((Globular.comp_def _ _).trans (LooseHom.comp_def _ _).symm)).trans ?_
+  refine ((Globular.comp_def _ _).trans (LooseHom.comp_def _ _).symm).trans ?_
+  refine (Category.assoc _ _ _).symm.trans ?_
+  exact Eq.symm (congrArg₂ (· ≫ ·) h3 h4)
 
 private theorem extendPseudofunctor_leftUnitality {R S : D × D} (f : R ⟶ S) (hf : 𝟙 R ≫ f = f)
     (m : LooseHom R.1 R.2) :
     (extendFunctorCompIso' (𝟙 R) f f hf).hom.app m ≫
         (extendFunctor f.1 f.2).map ((extendFunctorIdIso R.1 R.2).symm.hom.app m) =
       𝟙 ((extendFunctor f.1 f.2).obj m) := by
-  have hid : vcomp (extendCell (𝟙 R.1) m (𝟙 R.2)) ((extendFunctorIdIso R.1 R.2).inv.app m)
-      (Category.comp_id _) (Category.comp_id _) = cellId m := by
-    rw [← extendFunctorIdIso_hom_app]
-    exact (LooseHom.comp_def _ _).symm.trans
-      (((extendFunctorIdIso R.1 R.2).hom_inv_id_app m).trans (LooseHom.id_def _))
-  rw [extendFunctor_map, Iso.symm_hom]
-  refine (LooseHom.comp_def _ _).trans (Eq.trans ?_ (LooseHom.id_def _).symm)
-  apply IsOpcartesianCell.vcomp_ext (extendCell f.1 m f.2)
-    (Category.comp_id _) (Category.comp_id _)
-  -- `LooseHom.id_def` and `extendCell_vcomp_extendFunctorCompIso'_hom_app_assoc` cross the
-  -- `extendFunctor` / `Functor.comp_obj` defeq.
-  erw [PseudoDoubleCategory.vcomp_id]
-  erw [extendCell_vcomp_extendFunctorCompIso'_hom_app_assoc (𝟙 R) f f hf m _
-    (Category.id_comp _) (Category.id_comp _) (Category.comp_id _) (Category.comp_id _)]
-  erw [PseudoDoubleCategory.vcomp_assoc_right_globular_right, extendCell_vcomp_extendMap,
-    PseudoDoubleCategory.vcomp_assoc_globular_left, hid, PseudoDoubleCategory.id_vcomp]
-  rfl
+  have h1 := extendFunctorCompIso'_hom_app_eq (𝟙 R) f f hf m
+  have h2 :
+      (extendFunctor f.1 f.2).map ((extendFunctorIdIso R.1 R.2).symm.hom.app m) =
+        extendMap f.1 f.2 ((extendFunctorIdIso R.1 R.2).inv.app m) := by
+    rw [extendFunctor_map, Iso.symm_hom]
+  rw [extendFunctorIdIso_inv_app] at h2
+  refine (congrArg₂ (· ≫ ·) h1 h2).trans ?_
+  refine (Category.assoc _ _ _).trans ?_
+  refine (congrArg (_ ≫ ·) ((LooseHom.comp_def _ _).trans
+    ((Globular.comp_def _ _).symm.trans
+      (extendCompIso_id_comp_hom f.1 f.2 m)))).trans ?_
+  exact (eqToHom_trans _ _).trans (eqToHom_refl _ rfl)
 
 private theorem extendPseudofunctor_rightUnitality {R S : D × D} (f : R ⟶ S) (hf : f ≫ 𝟙 S = f)
     (m : LooseHom R.1 R.2) :
     (extendFunctorCompIso' f (𝟙 S) f hf).hom.app m ≫
         (extendFunctorIdIso S.1 S.2).symm.hom.app ((extendFunctor f.1 f.2).obj m) =
       𝟙 ((extendFunctor f.1 f.2).obj m) := by
-  have hid : vcomp ((extendFunctorIdIso S.1 S.2).hom.app (extend f.1 m f.2))
-      ((extendFunctorIdIso S.1 S.2).inv.app (extend f.1 m f.2))
-      (Category.comp_id _) (Category.comp_id _) = cellId (extend f.1 m f.2) :=
-    (LooseHom.comp_def _ _).symm.trans
-      (((extendFunctorIdIso S.1 S.2).hom_inv_id_app (extend f.1 m f.2)).trans (LooseHom.id_def _))
-  rw [Iso.symm_hom]
-  refine (LooseHom.comp_def _ _).trans (Eq.trans ?_ (LooseHom.id_def _).symm)
-  apply IsOpcartesianCell.vcomp_ext (extendCell f.1 m f.2)
-    (Category.comp_id _) (Category.comp_id _)
-  -- `LooseHom.id_def` and `extendCell_vcomp_extendFunctorCompIso'_hom_app_assoc` cross the
-  -- `extendFunctor` / `Functor.comp_obj` defeq.
-  erw [PseudoDoubleCategory.vcomp_id]
-  erw [extendCell_vcomp_extendFunctorCompIso'_hom_app_assoc f (𝟙 S) f hf m _
-    (Category.id_comp _) (Category.id_comp _) (Category.comp_id _) (Category.comp_id _)]
-  erw [PseudoDoubleCategory.vcomp_assoc_right_globular_right,
-    ← extendFunctorIdIso_hom_app, hid, PseudoDoubleCategory.vcomp_id]
+  have h1 := extendFunctorCompIso'_hom_app_eq f (𝟙 S) f hf m
+  have h2 :
+      (extendFunctorIdIso S.1 S.2).symm.hom.app ((extendFunctor f.1 f.2).obj m) =
+        (extendFunctorIdIso S.1 S.2).inv.app (extend f.1 m f.2) :=
+    (congrArg (fun α => NatTrans.app α _) (Iso.symm_hom _))
+  rw [extendFunctorIdIso_inv_app] at h2
+  refine (congrArg₂ (· ≫ ·) h1 h2).trans ?_
+  refine (Category.assoc _ _ _).trans ?_
+  refine (congrArg (_ ≫ ·) ((LooseHom.comp_def _ _).trans
+    ((Globular.comp_def _ _).symm.trans
+      (extendCompIso_comp_id_hom f.1 f.2 m)))).trans ?_
+  exact (eqToHom_trans _ _).trans (eqToHom_refl _ rfl)
 
 variable (D) in
 /-- Extension along tight arrows defines a `Cat`-valued pseudofunctor
@@ -756,8 +708,7 @@ theorem extendPseudofunctor_mapComp_hom_toNatTrans_app {R S T : LocallyDiscrete 
     ((extendPseudofunctor D).mapComp f g).hom.toNatTrans.app m =
       (extendFunctorCompIso f.as.1 g.as.1 f.as.2 g.as.2).hom.app m := by
   dsimp only [extendPseudofunctor]
-  rw [LocallyDiscrete.mkCatPseudofunctor_mapComp_hom_toNatTrans_app,
-    extendFunctorCompIso'_eq]
+  rw [LocallyDiscrete.mkCatPseudofunctor_mapComp_hom_toNatTrans_app, extendFunctorCompIso'_eq]
 
 @[simp]
 theorem extendPseudofunctor_mapComp_inv_toNatTrans_app {R S T : LocallyDiscrete (D × D)}
@@ -765,8 +716,7 @@ theorem extendPseudofunctor_mapComp_inv_toNatTrans_app {R S T : LocallyDiscrete 
     ((extendPseudofunctor D).mapComp f g).inv.toNatTrans.app m =
       (extendFunctorCompIso f.as.1 g.as.1 f.as.2 g.as.2).inv.app m := by
   dsimp only [extendPseudofunctor]
-  rw [LocallyDiscrete.mkCatPseudofunctor_mapComp_inv_toNatTrans_app,
-    extendFunctorCompIso'_eq]
+  rw [LocallyDiscrete.mkCatPseudofunctor_mapComp_inv_toNatTrans_app, extendFunctorCompIso'_eq]
 
 /-- Given commutative squares `s : h ≫ p = f ≫ u` and `t : k ≫ q = g ≫ v`, the canonical
 natural isomorphism `(h, k)_! ⋙ (p, q)_! ≅ (f, g)_! ⋙ (u, v)_!`. -/
@@ -781,18 +731,6 @@ noncomputable def extendCommSqIso {a' a c' c b' b d' d : D}
       CommSq (CategoryTheory.Prod.mkHom h k) (CategoryTheory.Prod.mkHom f g)
         (CategoryTheory.Prod.mkHom p q) (CategoryTheory.Prod.mkHom u v)).toLoc))
 
-private theorem extendCell_vcomp_eqToHom {a b c d : D} {f f' : a ⟶ c} {g g' : b ⟶ d}
-    (hf : f = f') (hg : g = g') (m : LooseHom a b) :
-    vcomp (extendCell f m g)
-      (eqToHom (by rw [hf, hg] : (extendFunctor f g).obj m = (extendFunctor f' g').obj m))
-      (Category.comp_id f) (Category.comp_id g) =
-      (extendCell f' m g').cast hf.symm hg.symm := by
-  subst hf hg
-  simp only [eqToHom_refl, LooseHom.id_def, PseudoDoubleCategoryStruct.Cell.cast_rfl]
-  -- `cellId` lives in `Globular` / `LooseHom`, and `PseudoDoubleCategory.vcomp_id` matches after
-  -- reducing the `extendFunctor` / `Loose` object alias.
-  erw [PseudoDoubleCategory.vcomp_id]
-
 /-- On components, `(extendCommSqIso s t).hom` factors as the inverse composition comparison
 along `(h, p)` and `(k, q)`, an `eqToHom` along `s.w` and `t.w`, and the forward composition
 comparison along `(f, u)` and `(g, v)`. -/
@@ -802,12 +740,10 @@ theorem extendCommSqIso_hom_app {a' a c' c b' b d' d : D}
     (s : CommSq h f p u) (t : CommSq k g q v) (m : LooseHom a' b') :
     (extendCommSqIso s t).hom.app m =
       (extendFunctorCompIso h p k q).inv.app m ≫
-        eqToHom (by rw [s.w, t.w]) ≫
-        (extendFunctorCompIso f u g v).hom.app m := by
+        eqToHom (by rw [s.w, t.w]) ≫ (extendFunctorCompIso f u g v).hom.app m := by
   dsimp only [extendCommSqIso]
-  -- `(extendPseudofunctor D).map _` and `.obj _` reduce definitionally to `extendFunctor`
-  -- and `LooseHom`, so `erw` matches `Pseudofunctor.isoMapOfCommSq_hom_toNatTrans_app` and
-  -- `mapComp`.
+  -- `(extendPseudofunctor D).map`/`.obj` reduce definitionally to `extendFunctor`/`LooseHom`,
+  -- so `erw` matches `Pseudofunctor.isoMapOfCommSq_hom_toNatTrans_app` and `mapComp`.
   rw [Cat.Hom.toNatIso_hom]
   erw [Pseudofunctor.isoMapOfCommSq_hom_toNatTrans_app,
     extendPseudofunctor_mapComp_inv_toNatTrans_app,
@@ -823,17 +759,36 @@ theorem extendCommSqIso_inv_app {a' a c' c b' b d' d : D}
     (s : CommSq h f p u) (t : CommSq k g q v) (m : LooseHom a' b') :
     (extendCommSqIso s t).inv.app m =
       (extendFunctorCompIso f u g v).inv.app m ≫
-        eqToHom (by rw [s.w, t.w]) ≫
-        (extendFunctorCompIso h p k q).hom.app m := by
+        eqToHom (by rw [s.w, t.w]) ≫ (extendFunctorCompIso h p k q).hom.app m := by
   dsimp only [extendCommSqIso]
-  -- `(extendPseudofunctor D).map _` and `.obj _` reduce definitionally to `extendFunctor`
-  -- and `LooseHom`, so `erw` matches `Pseudofunctor.isoMapOfCommSq_inv_toNatTrans_app` and
-  -- `mapComp`.
+  -- `(extendPseudofunctor D).map`/`.obj` reduce definitionally to `extendFunctor`/`LooseHom`,
+  -- so `erw` matches `Pseudofunctor.isoMapOfCommSq_inv_toNatTrans_app` and `mapComp`.
   rw [Cat.Hom.toNatIso_inv]
   erw [Pseudofunctor.isoMapOfCommSq_inv_toNatTrans_app,
     extendPseudofunctor_mapComp_inv_toNatTrans_app,
     extendPseudofunctor_mapComp_hom_toNatTrans_app]
   rfl
+
+private theorem extendCell_vcomp_extendCompIso_inv_vcomp_eqToHom_vcomp_hom
+    {a' a c' c b' b d' d : D}
+    {h : a' ⟶ a} {f : a' ⟶ c'} {p : a ⟶ c} {u : c' ⟶ c}
+    {k : b' ⟶ b} {g : b' ⟶ d'} {q : b ⟶ d} {v : d' ⟶ d}
+    (s : CommSq h f p u) (t : CommSq k g q v) (m : LooseHom a' b') :
+    vcomp (vcomp (extendCell h m k) (extendCell p (extend h m k) q) rfl rfl)
+        (Globular.comp (extendCompIso h p m k q).inv
+          (Globular.comp (eqToHom (C := LooseHom c d) (by rw [s.w, t.w] :
+              extend (h ≫ p) m (k ≫ q) = extend (f ≫ u) m (g ≫ v)))
+            (extendCompIso f u m g v).hom))
+        (Category.comp_id _) (Category.comp_id _) =
+      (vcomp (extendCell f m g) (extendCell u (extend f m g) v) rfl rfl).cast
+        s.w.symm t.w.symm := by
+  simp only [Globular.comp_def]
+  rw [PseudoDoubleCategory.vcomp_assoc_left (f₁₂ := h ≫ p) (g₁₂ := k ≫ q),
+    extendCell_vcomp_extendCompIso_inv,
+    PseudoDoubleCategory.vcomp_assoc_left (f₁₂ := h ≫ p) (g₁₂ := k ≫ q),
+    extendCell_vcomp_eqToHom s.w t.w m, PseudoDoubleCategory.vcomp_cast_left]
+  exact (PseudoDoubleCategory.cast_vcomp _ _ _ _ s.w.symm t.w.symm).symm.trans
+    (congrArg (Cell.cast · s.w.symm t.w.symm) (extendCell_vcomp_extendCompIso_hom f u m g v))
 
 /-- Pasting the two-step extension cells along `(h, k)` and `(p, q)` on top of
 `(extendCommSqIso s t).hom` recovers the two-step extension cells along `(f, g)` and `(u, v)`. -/
@@ -845,29 +800,20 @@ theorem extendCell_vcomp_extendCommSqIso_hom_app {a' a c' c b' b d' d : D}
         ((extendCommSqIso s t).hom.app m) (Category.comp_id _) (Category.comp_id _) =
       (vcomp (extendCell f m g) (extendCell u (extend f m g) v) rfl rfl).cast
         s.w.symm t.w.symm := by
-  rw [extendCommSqIso_hom_app, LooseHom.comp_def, LooseHom.comp_def]
-  -- `vcomp_assoc` and `extendCell_vcomp_extendCompIso_inv` cross the `extendFunctor` /
-  -- `Functor.comp_obj` defeq without unfolding `extendFunctorCompIso`.
-  erw [← PseudoDoubleCategory.vcomp_assoc
-      (vcomp (extendCell h m k) (extendCell p (extend h m k) q) rfl rfl)
-      ((extendFunctorCompIso h p k q).inv.app m) _
-      (f₁₂ := h ≫ p) (g₁₂ := k ≫ q)
-      (hf₁₂ := Category.comp_id _) (hg₁₂ := Category.comp_id _)
-      (hf₂₃ := Category.id_comp _) (hg₂₃ := Category.id_comp _)
-      (hf := Category.comp_id _) (hg := Category.comp_id _)
-      (hf' := Category.comp_id _) (hg' := Category.comp_id _),
-    extendFunctorCompIso_inv_app, GlobularIso.toIso_inv, extendCell_vcomp_extendCompIso_inv,
-    ← PseudoDoubleCategory.vcomp_assoc (extendCell (h ≫ p) m (k ≫ q))
-      _ ((extendFunctorCompIso f u g v).hom.app m)
-      (f₁₂ := h ≫ p) (g₁₂ := k ≫ q)
-      (hf₁₂ := Category.comp_id _) (hg₁₂ := Category.comp_id _)
-      (hf₂₃ := Category.id_comp _) (hg₂₃ := Category.id_comp _)
-      (hf := Category.comp_id _) (hg := Category.comp_id _)
-      (hf' := Category.comp_id _) (hg' := Category.comp_id _),
-    extendCell_vcomp_eqToHom s.w t.w m, PseudoDoubleCategory.vcomp_cast_left,
-    extendFunctorCompIso_hom_app, GlobularIso.toIso_hom]
-  exact (PseudoDoubleCategory.cast_vcomp _ _ _ _ s.w.symm t.w.symm).symm.trans
-    (congrArg (Cell.cast · s.w.symm t.w.symm) (extendCell_vcomp_extendCompIso_hom f u m g v))
+  have hhom :
+      (extendCommSqIso s t).hom.app m =
+      Globular.comp (extendCompIso h p m k q).inv
+        (Globular.comp (eqToHom (C := LooseHom c d) (by rw [s.w, t.w] :
+            extend (h ≫ p) m (k ≫ q) = extend (f ≫ u) m (g ≫ v)))
+          (extendCompIso f u m g v).hom) := by
+    rw [extendCommSqIso_hom_app, extendFunctorCompIso_inv_app, extendFunctorCompIso_hom_app,
+      GlobularIso.toIso_inv, GlobularIso.toIso_hom]
+    exact (LooseHom.comp_def _ _).trans
+      ((Globular.comp_def _ _).symm.trans
+        (congrArg (Globular.comp (extendCompIso h p m k q).inv)
+          ((LooseHom.comp_def _ _).trans (Globular.comp_def _ _).symm)))
+  exact (congrArg (vcomp _ · (Category.comp_id _) (Category.comp_id _)) hhom).trans
+    (extendCell_vcomp_extendCompIso_inv_vcomp_eqToHom_vcomp_hom s t m)
 
 /-- Pasting the two-step extension cells along `(f, g)` and `(u, v)` on top of
 `(extendCommSqIso s t).inv` recovers the two-step extension cells along `(h, k)` and `(p, q)`. -/
@@ -878,22 +824,15 @@ theorem extendCell_vcomp_extendCommSqIso_inv_app {a' a c' c b' b d' d : D}
     vcomp (vcomp (extendCell f m g) (extendCell u (extend f m g) v) rfl rfl)
         ((extendCommSqIso s t).inv.app m) (Category.comp_id _) (Category.comp_id _) =
       (vcomp (extendCell h m k) (extendCell p (extend h m k) q) rfl rfl).cast s.w t.w := by
-  have hi : ((extendCommSqIso s t).hom.app m) ≫ ((extendCommSqIso s t).inv.app m) = 𝟙 _ := by
-    rw [← NatTrans.comp_app, Iso.hom_inv_id, NatTrans.id_app]
-  have hc := congrArg
-    (vcomp · ((extendCommSqIso s t).inv.app m) (Category.comp_id _) (Category.comp_id _))
-    (extendCell_vcomp_extendCommSqIso_hom_app s t m)
-  dsimp only [extendFunctor, Functor.comp_obj] at hc hi
-  -- `vcomp_vcomp_globular` / `LooseHom.comp_def` / `LooseHom.id_def` match `Globular` / `Loose`
-  -- cells across the `extend` alias on `erw`.
-  erw [vcomp_vcomp_globular, ← LooseHom.comp_def, hi, LooseHom.id_def,
-    PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.vcomp_cast_left] at hc
-  apply (Cell.cast_inj s.w.symm t.w.symm).mp
-  refine (PseudoDoubleCategory.cast_vcomp
-      (vcomp (extendCell f m g) (extendCell u (extend f m g) v) rfl rfl)
-      ((extendCommSqIso s t).inv.app m) (Category.comp_id _) (Category.comp_id _)
-      s.w.symm t.w.symm).trans ?_
-  exact hc.symm.trans ((Cell.cast_cast _ _ _ _ _).trans (Cell.cast_rfl _)).symm
+  have heq : (extendCommSqIso s t).inv.app m =
+      (extendCommSqIso (⟨s.w.symm⟩ : CommSq f h u p)
+        (⟨t.w.symm⟩ : CommSq g k v q)).hom.app m :=
+    (extendCommSqIso_inv_app s t m).trans
+      (extendCommSqIso_hom_app (⟨s.w.symm⟩ : CommSq f h u p)
+        (⟨t.w.symm⟩ : CommSq g k v q) m).symm
+  rw [heq]
+  exact extendCell_vcomp_extendCommSqIso_hom_app (⟨s.w.symm⟩ : CommSq f h u p)
+    (⟨t.w.symm⟩ : CommSq g k v q) m
 
 end ExtensionPseudofunctor
 
@@ -974,58 +913,111 @@ theorem restrictPseudofunctorLift_map_toFunctor {R S : LocallyDiscrete (D × D)�
       ULiftHom.down ⋙ ULift.downFunctor ⋙
         restrictFunctor f.as.unop.1 f.as.unop.2 ⋙ ULift.upFunctor ⋙ ULiftHom.up := (rfl)
 
+private theorem eqToHom_comp_eq {C : Type*} [Category C] {X Y : C}
+    (hX : X = X) (f g : X ⟶ Y) (h : f = g) : eqToHom hX ≫ f = g := by simp [h]
+
+private theorem comp_eqToHom_eq_eqToHom_comp {C : Type*} [Category C] {X Y : C}
+    (hY : Y = Y) (hX : X = X) (f g : X ⟶ Y) (h : f = g) :
+    f ≫ eqToHom hY = eqToHom hX ≫ g := by simp [h]
+
+private theorem eqToHom_comp_eq_comp_eqToHom_map_eqToHom
+    {A B C : Cat} (F₁ : A ⟶ B) (F₂ : B ⟶ C) {X₀ : A} {X : C}
+    (hX : X = X) (hY : (F₁ ≫ F₂).toFunctor.obj X₀ = (F₁ ≫ F₂).toFunctor.obj X₀)
+    (hX₁ : F₁.toFunctor.obj X₀ = F₁.toFunctor.obj X₀)
+    (f g : X ⟶ (F₁ ≫ F₂).toFunctor.obj X₀) (h : f = g) :
+    eqToHom hX ≫ f = g ≫ eqToHom hY ≫ F₂.toFunctor.map (eqToHom hX₁) := by simp [h]
+
+private noncomputable def restrictLiftApp (R : LocallyDiscrete (D × D)ᵒᵖ) :
+    (restrictPseudofunctorLift D).obj R ⟶ (srcTgtCleavage (D := D)).pseudofunctor.obj R :=
+  (ULiftHom.down.{x, max w u, v} ⋙ ULift.downFunctor.{x, w, u} ⋙
+    looseHomToFiber R.as.unop.1 R.as.unop.2).toCatHom
+
+private theorem restrictPseudofunctorLift_map_toFiber {R S : LocallyDiscrete (D × D)ᵒᵖ}
+    (f : R ⟶ S) {X Y : (restrictPseudofunctorLift D).obj R} (α : X ⟶ Y) :
+    (restrictLiftApp (D := D) S).toFunctor.map
+        (((restrictPseudofunctorLift D).map f).toFunctor.map α) =
+      ((srcTgtCleavage (D := D)).pseudofunctor.map f).toFunctor.map
+        ((restrictLiftApp (D := D) R).toFunctor.map α) := by
+  apply Functor.Fiber.hom_ext
+  exact congrArg Fiber.fiberInclusion.map (srcTgtCleavage_pullback_map' f.as.unop _).symm
+
+private theorem restrictPseudofunctorLift_mapId_toFiber
+    (R : LocallyDiscrete (D × D)ᵒᵖ) (X : (restrictPseudofunctorLift D).obj R) :
+    ((srcTgtCleavage (D := D)).pseudofunctor.mapId R).hom.toNatTrans.app
+        ((restrictLiftApp (D := D) R).toFunctor.obj X) =
+      (restrictLiftApp (D := D) R).toFunctor.map
+        (((restrictPseudofunctorLift D).mapId R).hom.toNatTrans.app X) := by
+  rcases R with ⟨⟨⟨a, b⟩⟩⟩
+  let n : LooseHom a b := ULift.downFunctor.{x, w, u}.obj (ULiftHom.down.{x, max w u, v}.obj X)
+  have hlhs :
+      ((srcTgtCleavage (D := D)).pseudofunctor.mapId ⟨Opposite.op (a, b)⟩).hom.toNatTrans.app
+          ((restrictLiftApp (D := D) ⟨Opposite.op (a, b)⟩).toFunctor.obj X) =
+        (looseHomToFiber a b).map ((restrictFunctorIdIso a b).hom.app n) := by
+    rw [Functor.Cleavage.pseudofunctor_mapId, Cat.Hom.isoMk_hom, NatTrans.toCatHom₂_toNatTrans]
+    exact congrArg Iso.hom (srcTgtCleavage_pullbackId_app a b n)
+  have hrhs :
+      (restrictLiftApp (D := D) ⟨Opposite.op (a, b)⟩).toFunctor.map
+          (((restrictPseudofunctorLift D).mapId ⟨Opposite.op (a, b)⟩).hom.toNatTrans.app X) =
+        (looseHomToFiber a b).map ((restrictFunctorIdIso a b).hom.app n) := by
+    have hinner :
+        ((restrictPseudofunctorLift D).mapId ⟨Opposite.op (a, b)⟩).hom.toNatTrans.app X =
+          ULiftHom.up.map (ULift.upFunctor.map ((restrictFunctorIdIso a b).hom.app n)) :=
+      (Cat.comp_uliftPseudofunctor_mapId_hom_toNatTrans_app
+          (restrictPseudofunctor D) ⟨Opposite.op (a, b)⟩ X).trans
+        (congrArg (fun α => ULiftHom.up.map (ULift.upFunctor.map α))
+          (restrictPseudofunctor_mapId_hom_toNatTrans_app ⟨Opposite.op (a, b)⟩ n))
+    exact (congrArg (restrictLiftApp (D := D) ⟨Opposite.op (a, b)⟩).toFunctor.map hinner).trans rfl
+  exact hlhs.trans hrhs.symm
+
+private theorem restrictPseudofunctorLift_mapComp_toFiber
+    {R S T : LocallyDiscrete (D × D)ᵒᵖ} (f : R ⟶ S) (g : S ⟶ T)
+    (X : (restrictPseudofunctorLift D).obj R) :
+    ((srcTgtCleavage (D := D)).pseudofunctor.mapComp f g).hom.toNatTrans.app
+        ((restrictLiftApp (D := D) R).toFunctor.obj X) =
+      (restrictLiftApp (D := D) T).toFunctor.map
+        (((restrictPseudofunctorLift D).mapComp f g).hom.toNatTrans.app X) := by
+  rcases R with ⟨⟨⟨e, f₀⟩⟩⟩; rcases S with ⟨⟨⟨c, d⟩⟩⟩; rcases T with ⟨⟨⟨a, b⟩⟩⟩
+  let n : LooseHom e f₀ := ULift.downFunctor.{x, w, u}.obj (ULiftHom.down.{x, max w u, v}.obj X)
+  have hlhs :
+      ((srcTgtCleavage (D := D)).pseudofunctor.mapComp f g).hom.toNatTrans.app
+          ((restrictLiftApp (D := D) ⟨Opposite.op (e, f₀)⟩).toFunctor.obj X) =
+        (looseHomToFiber a b).map
+          ((restrictFunctorCompIso g.as.unop.1 f.as.unop.1 g.as.unop.2 f.as.unop.2).hom.app n) := by
+    rw [Functor.Cleavage.pseudofunctor_mapComp, Cat.Hom.isoMk_hom, NatTrans.toCatHom₂_toNatTrans]
+    exact congrArg Iso.hom
+      (srcTgtCleavage_pullbackComp_app g.as.unop.1 f.as.unop.1 n g.as.unop.2 f.as.unop.2)
+  have hrhs :
+      (restrictLiftApp (D := D) ⟨Opposite.op (a, b)⟩).toFunctor.map
+          (((restrictPseudofunctorLift D).mapComp f g).hom.toNatTrans.app X) =
+        (looseHomToFiber a b).map
+          ((restrictFunctorCompIso g.as.unop.1 f.as.unop.1 g.as.unop.2 f.as.unop.2).hom.app n) := by
+    have hinner :
+        ((restrictPseudofunctorLift D).mapComp f g).hom.toNatTrans.app X =
+          ULiftHom.up.map (ULift.upFunctor.map
+            ((restrictFunctorCompIso g.as.unop.1 f.as.unop.1 g.as.unop.2 f.as.unop.2).hom.app
+              n)) :=
+      (Cat.comp_uliftPseudofunctor_mapComp_hom_toNatTrans_app
+          (restrictPseudofunctor D) f g X).trans
+        (congrArg (fun α => ULiftHom.up.map (ULift.upFunctor.map α))
+          (restrictPseudofunctor_mapComp_hom_toNatTrans_app f g n))
+    exact (congrArg (restrictLiftApp (D := D) ⟨Opposite.op (a, b)⟩).toFunctor.map hinner).trans rfl
+  exact hlhs.trans hrhs.symm
+
 variable (D) in
 /-- Strong transformation identifying `restrictPseudofunctorLift D` with the pullback
 pseudofunctor of the canonical restriction cleavage `srcTgtCleavage`. -/
 noncomputable def restrictPseudofunctorToSrcTgtCleavage :
-    restrictPseudofunctorLift D ⟶
-      (srcTgtCleavage (D := D)).pseudofunctor :=
+    restrictPseudofunctorLift D ⟶ (srcTgtCleavage (D := D)).pseudofunctor :=
   Pseudofunctor.StrongTrans.mkOfEq
-    (fun R =>
-      (ULiftHom.down.{x, max w u, v} ⋙ ULift.downFunctor.{x, w, u} ⋙
-        looseHomToFiber R.as.unop.1 R.as.unop.2).toCatHom)
-    (fun {R S} _ _ => by
-      rcases R with ⟨⟨⟨c, d⟩⟩⟩
-      rcases S with ⟨⟨⟨a, b⟩⟩⟩
-      rfl)
-    (fun {R S} f {X Y} _ => by
-      rcases R with ⟨⟨⟨c, d⟩⟩⟩
-      rcases S with ⟨⟨⟨a, b⟩⟩⟩
-      apply Functor.Fiber.hom_ext
-      -- `restrictPseudofunctorLift` maps morphisms via `restrictMap` only at default transparency.
-      erw [eqToHom_refl, Category.comp_id, Category.id_comp]
-      exact congrArg Fiber.fiberInclusion.map
-        (srcTgtCleavage_pullback_map' f.as.unop _).symm)
-    (fun R X => by
-      rcases R with ⟨⟨⟨a, b⟩⟩⟩
-      dsimp only
-      let n : LooseHom a b :=
-        ULift.downFunctor.{x, w, u}.obj (ULiftHom.down.{x, max w u, v}.obj X)
-      -- `restrictPseudofunctorLift` and `srcTgtCleavage.pseudofunctor` unfold to `LooseHom`
-      -- and `Fiber` components at default transparency.
-      erw [eqToHom_refl, Category.id_comp, Functor.Cleavage.pseudofunctor_mapId,
-        Cat.Hom.isoMk_hom, NatTrans.toCatHom₂_toNatTrans, ← Iso.app_hom,
-        srcTgtCleavage_pullbackId_app a b n,
-        Cat.comp_uliftPseudofunctor_mapId_hom_toNatTrans_app,
-        restrictPseudofunctor_mapId_hom_toNatTrans_app]
-      rfl)
-    (fun {R S T} f g X => by
-      rcases R with ⟨⟨⟨e, f₀⟩⟩⟩
-      rcases S with ⟨⟨⟨c, d⟩⟩⟩
-      rcases T with ⟨⟨⟨a, b⟩⟩⟩
-      dsimp only
-      let n : LooseHom e f₀ :=
-        ULift.downFunctor.{x, w, u}.obj (ULiftHom.down.{x, max w u, v}.obj X)
-      -- `restrictPseudofunctorLift` and `srcTgtCleavage.pseudofunctor` unfold to `LooseHom`
-      -- and `Fiber` components at default transparency.
-      erw [eqToHom_refl, eqToHom_refl, eqToHom_refl, Functor.map_id,
-        Category.id_comp, Category.comp_id, Category.comp_id,
-        Functor.Cleavage.pseudofunctor_mapComp, Cat.Hom.isoMk_hom,
-        NatTrans.toCatHom₂_toNatTrans, ← Iso.app_hom,
-        srcTgtCleavage_pullbackComp_app g.as.unop.1 f.as.unop.1 n g.as.unop.2 f.as.unop.2,
-        Cat.comp_uliftPseudofunctor_mapComp_hom_toNatTrans_app,
-        restrictPseudofunctor_mapComp_hom_toNatTrans_app]
-      rfl)
+    restrictLiftApp
+    (fun {_ _} _ _ => rfl)
+    (fun {_ _} f {_ _} α => comp_eqToHom_eq_eqToHom_comp _ _ _ _
+      (restrictPseudofunctorLift_map_toFiber f α))
+    (fun R X => eqToHom_comp_eq _ _ _ (restrictPseudofunctorLift_mapId_toFiber R X))
+    (fun {_ _ _} f g X => eqToHom_comp_eq_comp_eqToHom_map_eqToHom
+      ((srcTgtCleavage (D := D)).pseudofunctor.map f)
+      ((srcTgtCleavage (D := D)).pseudofunctor.map g) _ _ _ _ _
+      (restrictPseudofunctorLift_mapComp_toFiber f g X))
 
 /-- On components, `restrictPseudofunctorToSrcTgtCleavage` forgets the universe lifts and embeds
 `LooseHom` into the fiber of `srcTgt D`. -/
@@ -1044,9 +1036,7 @@ theorem restrictPseudofunctorToSrcTgtCleavage_naturality_hom_toNatTrans_app
     ((restrictPseudofunctorToSrcTgtCleavage D).naturality f).hom.toNatTrans.app X =
       eqToHom (by
         simp only [Cat.Hom.comp_toFunctor, restrictPseudofunctorToSrcTgtCleavage_app_toFunctor]
-        rcases R with ⟨⟨⟨c, d⟩⟩⟩
-        rcases S with ⟨⟨⟨a, b⟩⟩⟩
-        rfl) := (rfl)
+        rcases R with ⟨⟨⟨c, d⟩⟩⟩; rcases S with ⟨⟨⟨a, b⟩⟩⟩; rfl) := (rfl)
 
 /-- On objects, the inverse naturality component of `restrictPseudofunctorToSrcTgtCleavage` is an
 `eqToHom`. -/
@@ -1057,9 +1047,7 @@ theorem restrictPseudofunctorToSrcTgtCleavage_naturality_inv_toNatTrans_app
     ((restrictPseudofunctorToSrcTgtCleavage D).naturality f).inv.toNatTrans.app X =
       eqToHom (by
         simp only [Cat.Hom.comp_toFunctor, restrictPseudofunctorToSrcTgtCleavage_app_toFunctor]
-        rcases R with ⟨⟨⟨c, d⟩⟩⟩
-        rcases S with ⟨⟨⟨a, b⟩⟩⟩
-        rfl) := (rfl)
+        rcases R with ⟨⟨⟨c, d⟩⟩⟩; rcases S with ⟨⟨⟨a, b⟩⟩⟩; rfl) := (rfl)
 
 instance isEquivalence_restrictPseudofunctorToSrcTgtCleavage_app
     (R : LocallyDiscrete (D × D)ᵒᵖ) :
@@ -1104,58 +1092,95 @@ theorem extendPseudofunctorLift_map_toFunctor {R S : LocallyDiscrete (D × D)} (
       ULiftHom.down ⋙ ULift.downFunctor ⋙
         extendFunctor f.as.1 f.as.2 ⋙ ULift.upFunctor ⋙ ULiftHom.up := (rfl)
 
+private noncomputable def extendLiftApp (R : LocallyDiscrete (D × D)) :
+    (extendPseudofunctorLift D).obj R ⟶ (srcTgtCocleavage (D := D)).pseudofunctor.obj R :=
+  (ULiftHom.down.{x, max w u, v} ⋙ ULift.downFunctor.{x, w, u} ⋙
+    looseHomToFiber R.as.1 R.as.2).toCatHom
+
+private theorem extendPseudofunctorLift_map_toFiber {R S : LocallyDiscrete (D × D)}
+    (f : R ⟶ S) {X Y : (extendPseudofunctorLift D).obj R} (α : X ⟶ Y) :
+    (extendLiftApp (D := D) S).toFunctor.map
+        (((extendPseudofunctorLift D).map f).toFunctor.map α) =
+      ((srcTgtCocleavage (D := D)).pseudofunctor.map f).toFunctor.map
+        ((extendLiftApp (D := D) R).toFunctor.map α) := by
+  apply Functor.Fiber.hom_ext
+  exact congrArg Fiber.fiberInclusion.map (srcTgtCocleavage_pushforward_map' f.as _).symm
+
+private theorem extendPseudofunctorLift_mapId_toFiber
+    (R : LocallyDiscrete (D × D)) (X : (extendPseudofunctorLift D).obj R) :
+    ((srcTgtCocleavage (D := D)).pseudofunctor.mapId R).hom.toNatTrans.app
+        ((extendLiftApp (D := D) R).toFunctor.obj X) =
+      (extendLiftApp (D := D) R).toFunctor.map
+        (((extendPseudofunctorLift D).mapId R).hom.toNatTrans.app X) := by
+  rcases R with ⟨⟨a, b⟩⟩
+  let m : LooseHom a b := ULift.downFunctor.{x, w, u}.obj (ULiftHom.down.{x, max w u, v}.obj X)
+  have hlhs :
+      ((srcTgtCocleavage (D := D)).pseudofunctor.mapId ⟨(a, b)⟩).hom.toNatTrans.app
+          ((extendLiftApp (D := D) ⟨(a, b)⟩).toFunctor.obj X) =
+        (looseHomToFiber a b).map ((extendFunctorIdIso a b).inv.app m) := by
+    rw [Functor.Cocleavage.pseudofunctor_mapId, Cat.Hom.isoMk_hom, NatTrans.toCatHom₂_toNatTrans]
+    exact congrArg Iso.hom (srcTgtCocleavage_pushforwardId_app a b m)
+  have hrhs :
+      (extendLiftApp (D := D) ⟨(a, b)⟩).toFunctor.map
+          (((extendPseudofunctorLift D).mapId ⟨(a, b)⟩).hom.toNatTrans.app X) =
+        (looseHomToFiber a b).map ((extendFunctorIdIso a b).inv.app m) := by
+    have hinner :
+        ((extendPseudofunctorLift D).mapId ⟨(a, b)⟩).hom.toNatTrans.app X =
+          ULiftHom.up.map (ULift.upFunctor.map ((extendFunctorIdIso a b).inv.app m)) :=
+      (Cat.comp_uliftPseudofunctor_mapId_hom_toNatTrans_app
+          (extendPseudofunctor D) ⟨(a, b)⟩ X).trans
+        (congrArg (fun α => ULiftHom.up.map (ULift.upFunctor.map α))
+          (extendPseudofunctor_mapId_hom_toNatTrans_app ⟨(a, b)⟩ m))
+    exact (congrArg (extendLiftApp (D := D) ⟨(a, b)⟩).toFunctor.map hinner).trans rfl
+  exact hlhs.trans hrhs.symm
+
+private theorem extendPseudofunctorLift_mapComp_toFiber
+    {R S T : LocallyDiscrete (D × D)} (f : R ⟶ S) (g : S ⟶ T)
+    (X : (extendPseudofunctorLift D).obj R) :
+    ((srcTgtCocleavage (D := D)).pseudofunctor.mapComp f g).hom.toNatTrans.app
+        ((extendLiftApp (D := D) R).toFunctor.obj X) =
+      (extendLiftApp (D := D) T).toFunctor.map
+        (((extendPseudofunctorLift D).mapComp f g).hom.toNatTrans.app X) := by
+  rcases R with ⟨⟨a, b⟩⟩; rcases S with ⟨⟨c, d⟩⟩; rcases T with ⟨⟨e, f₀⟩⟩
+  let m : LooseHom a b := ULift.downFunctor.{x, w, u}.obj (ULiftHom.down.{x, max w u, v}.obj X)
+  have hlhs :
+      ((srcTgtCocleavage (D := D)).pseudofunctor.mapComp f g).hom.toNatTrans.app
+          ((extendLiftApp (D := D) ⟨(a, b)⟩).toFunctor.obj X) =
+        (looseHomToFiber e f₀).map
+          ((extendFunctorCompIso f.as.1 g.as.1 f.as.2 g.as.2).hom.app m) := by
+    rw [Functor.Cocleavage.pseudofunctor_mapComp, Cat.Hom.isoMk_hom, NatTrans.toCatHom₂_toNatTrans]
+    exact congrArg Iso.hom (srcTgtCocleavage_pushforwardComp_app f.as.1 g.as.1 m f.as.2 g.as.2)
+  have hrhs :
+      (extendLiftApp (D := D) ⟨(e, f₀)⟩).toFunctor.map
+          (((extendPseudofunctorLift D).mapComp f g).hom.toNatTrans.app X) =
+        (looseHomToFiber e f₀).map
+          ((extendFunctorCompIso f.as.1 g.as.1 f.as.2 g.as.2).hom.app m) := by
+    have hinner :
+        ((extendPseudofunctorLift D).mapComp f g).hom.toNatTrans.app X =
+          ULiftHom.up.map (ULift.upFunctor.map
+            ((extendFunctorCompIso f.as.1 g.as.1 f.as.2 g.as.2).hom.app m)) :=
+      (Cat.comp_uliftPseudofunctor_mapComp_hom_toNatTrans_app
+          (extendPseudofunctor D) f g X).trans
+        (congrArg (fun α => ULiftHom.up.map (ULift.upFunctor.map α))
+          (extendPseudofunctor_mapComp_hom_toNatTrans_app f g m))
+    exact (congrArg (extendLiftApp (D := D) ⟨(e, f₀)⟩).toFunctor.map hinner).trans rfl
+  exact hlhs.trans hrhs.symm
+
 variable (D) in
 /-- Strong transformation identifying `extendPseudofunctorLift D` with the pushforward
 pseudofunctor of the canonical extension cocleavage `srcTgtCocleavage`. -/
 noncomputable def extendPseudofunctorToSrcTgtCocleavage :
-    extendPseudofunctorLift D ⟶
-      (srcTgtCocleavage (D := D)).pseudofunctor :=
+    extendPseudofunctorLift D ⟶ (srcTgtCocleavage (D := D)).pseudofunctor :=
   Pseudofunctor.StrongTrans.mkOfEq
-    (fun R =>
-      (ULiftHom.down.{x, max w u, v} ⋙ ULift.downFunctor.{x, w, u} ⋙
-        looseHomToFiber R.as.1 R.as.2).toCatHom)
-    (fun {R S} _ _ => by
-      rcases R with ⟨⟨a, b⟩⟩
-      rcases S with ⟨⟨c, d⟩⟩
-      rfl)
-    (fun {R S} f {X Y} _ => by
-      rcases R with ⟨⟨a, b⟩⟩
-      rcases S with ⟨⟨c, d⟩⟩
-      apply Functor.Fiber.hom_ext
-      -- `extendPseudofunctorLift` maps morphisms via `extendMap` only at default transparency.
-      erw [eqToHom_refl, Category.comp_id, Category.id_comp]
-      exact congrArg Fiber.fiberInclusion.map
-        (srcTgtCocleavage_pushforward_map' f.as _).symm)
-    (fun R X => by
-      rcases R with ⟨⟨a, b⟩⟩
-      dsimp only
-      let m : LooseHom a b :=
-        ULift.downFunctor.{x, w, u}.obj (ULiftHom.down.{x, max w u, v}.obj X)
-      -- `extendPseudofunctorLift` and `srcTgtCocleavage.pseudofunctor` unfold to `LooseHom`
-      -- and `Fiber` components at default transparency.
-      erw [eqToHom_refl, Category.id_comp, Functor.Cocleavage.pseudofunctor_mapId,
-        Cat.Hom.isoMk_hom, NatTrans.toCatHom₂_toNatTrans, ← Iso.app_hom,
-        srcTgtCocleavage_pushforwardId_app a b m,
-        Cat.comp_uliftPseudofunctor_mapId_hom_toNatTrans_app,
-        extendPseudofunctor_mapId_hom_toNatTrans_app]
-      rfl)
-    (fun {R S T} f g X => by
-      rcases R with ⟨⟨a, b⟩⟩
-      rcases S with ⟨⟨c, d⟩⟩
-      rcases T with ⟨⟨e, f₀⟩⟩
-      dsimp only
-      let m : LooseHom a b :=
-        ULift.downFunctor.{x, w, u}.obj (ULiftHom.down.{x, max w u, v}.obj X)
-      -- `extendPseudofunctorLift` and `srcTgtCocleavage.pseudofunctor` unfold to `LooseHom`
-      -- and `Fiber` components at default transparency.
-      erw [eqToHom_refl, eqToHom_refl, eqToHom_refl, Functor.map_id,
-        Category.id_comp, Category.comp_id, Category.comp_id,
-        Functor.Cocleavage.pseudofunctor_mapComp, Cat.Hom.isoMk_hom,
-        NatTrans.toCatHom₂_toNatTrans, ← Iso.app_hom,
-        srcTgtCocleavage_pushforwardComp_app f.as.1 g.as.1 m f.as.2 g.as.2,
-        Cat.comp_uliftPseudofunctor_mapComp_hom_toNatTrans_app,
-        extendPseudofunctor_mapComp_hom_toNatTrans_app]
-      rfl)
+    extendLiftApp
+    (fun {_ _} _ _ => rfl)
+    (fun {_ _} f {_ _} α => comp_eqToHom_eq_eqToHom_comp _ _ _ _
+      (extendPseudofunctorLift_map_toFiber f α))
+    (fun R X => eqToHom_comp_eq _ _ _ (extendPseudofunctorLift_mapId_toFiber R X))
+    (fun {_ _ _} f g X => eqToHom_comp_eq_comp_eqToHom_map_eqToHom
+      ((srcTgtCocleavage (D := D)).pseudofunctor.map f)
+      ((srcTgtCocleavage (D := D)).pseudofunctor.map g) _ _ _ _ _
+      (extendPseudofunctorLift_mapComp_toFiber f g X))
 
 /-- On components, `extendPseudofunctorToSrcTgtCocleavage` forgets the universe lifts and embeds
 `LooseHom` into the fiber of `srcTgt D`. -/
@@ -1174,9 +1199,7 @@ theorem extendPseudofunctorToSrcTgtCocleavage_naturality_hom_toNatTrans_app
     ((extendPseudofunctorToSrcTgtCocleavage D).naturality f).hom.toNatTrans.app X =
       eqToHom (by
         simp only [Cat.Hom.comp_toFunctor, extendPseudofunctorToSrcTgtCocleavage_app_toFunctor]
-        rcases R with ⟨⟨a, b⟩⟩
-        rcases S with ⟨⟨c, d⟩⟩
-        rfl) := (rfl)
+        rcases R with ⟨⟨a, b⟩⟩; rcases S with ⟨⟨c, d⟩⟩; rfl) := (rfl)
 
 /-- On objects, the inverse naturality component of `extendPseudofunctorToSrcTgtCocleavage` is an
 `eqToHom`. -/
@@ -1187,9 +1210,7 @@ theorem extendPseudofunctorToSrcTgtCocleavage_naturality_inv_toNatTrans_app
     ((extendPseudofunctorToSrcTgtCocleavage D).naturality f).inv.toNatTrans.app X =
       eqToHom (by
         simp only [Cat.Hom.comp_toFunctor, extendPseudofunctorToSrcTgtCocleavage_app_toFunctor]
-        rcases R with ⟨⟨a, b⟩⟩
-        rcases S with ⟨⟨c, d⟩⟩
-        rfl) := (rfl)
+        rcases R with ⟨⟨a, b⟩⟩; rcases S with ⟨⟨c, d⟩⟩; rfl) := (rfl)
 
 instance isEquivalence_extendPseudofunctorToSrcTgtCocleavage_app
     (R : LocallyDiscrete (D × D)) :
