@@ -65,8 +65,8 @@ derived completeness for `Ideal.span s` may be tested on the generators in `s` (
 * `TauCeti.isDerivedComplete_span_iff`, `TauCeti.isDerivedComplete_span_singleton_iff`: `M` is
   derived `(Ideal.span s)`-complete if and only if the telescope map of every `f ∈ s` is bijective.
 * `TauCeti.IsDerivedComplete.ker`, `TauCeti.IsDerivedComplete.quotient_range`,
-  `TauCeti.IsDerivedComplete.of_exact`: kernels, cokernels and extensions of derived complete
-  modules are derived complete.
+  `TauCeti.isDerivedComplete_range`, `TauCeti.IsDerivedComplete.of_exact`: kernels, cokernels,
+  images and extensions of derived complete modules are derived complete.
 * `TauCeti.IsDerivedComplete.pi`: products of derived complete modules are derived complete.
 * `TauCeti.telescope_injective_of_isHausdorff`: injectivity of `telescope M f` on an
   `(f)`-adically Hausdorff module.
@@ -692,5 +692,13 @@ theorem not_isDerivedComplete_finsupp {f : R} (hf : f ∈ nonZeroDivisors R) (hu
   have h₁ : (1 + f * x (k + 1) k) * f ^ k = 0 := by rw [h₀]; ring
   rw [mul_right_mem_nonZeroDivisors_eq_zero_iff (pow_mem hf k)] at h₁
   exact hu (.of_mul_eq_one (-x (k + 1) k) (by linear_combination -h₁))
+
+/-- Images of maps between derived complete modules are derived complete: the range of
+`g : M → N` is the cokernel `M ⧸ ker g` of the inclusion of the derived complete kernel. -/
+theorem isDerivedComplete_range (hM : IsDerivedComplete I M) (hN : IsDerivedComplete I N)
+    (g : M →ₗ[R] N) : IsDerivedComplete I (LinearMap.range g) := by
+  have h := (hM.ker hN g).quotient_range hM (LinearMap.ker g).subtype
+  rw [Submodule.range_subtype] at h
+  exact h.of_linearEquiv g.quotKerEquivRange
 
 end TauCeti
