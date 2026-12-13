@@ -130,11 +130,13 @@ theorem exists_dist_le_and_le_add_mul_dist {φ : X → EReal} (hφ : LowerSemico
   have hx₀S : x₀ ∈ S := le_refl (φ x₀)
   have hcoe (x : S) : ((φ x).toReal : EReal) = φ x :=
     EReal.coe_toReal (ne_top_of_le_ne_top hx₀ x.property) (hbot x)
-  have hψ : LowerSemicontinuous fun x : S ↦ (φ x).toReal := fun x a (ha : a < (φ x).toReal) ↦ by
-    have h := (continuous_subtypeVal.tendsto x).eventually
-      (hφ x a (show (a : EReal) < φ x by rwa [← hcoe, EReal.coe_lt_coe_iff]))
-    exact h.mono fun y (hy : (a : EReal) < φ y) ↦
-      show a < (φ y).toReal by rwa [← hcoe, EReal.coe_lt_coe_iff] at hy
+  -- `EReal.toReal` is not monotone, so the composition lemmas for semicontinuity do not apply;
+  -- unfold the definition, using that `φ` is finite on `S` (`hcoe`).
+  have hψ : LowerSemicontinuous fun x : S ↦ (φ x).toReal := fun x a ha ↦ by
+    beta_reduce at ha ⊢
+    rw [gt_iff_lt, ← EReal.coe_lt_coe_iff, hcoe] at ha
+    filter_upwards [(continuous_subtypeVal.tendsto x).eventually (hφ x a ha)] with y hy
+    rwa [gt_iff_lt, ← EReal.coe_lt_coe_iff, hcoe]
   have hlow (x : S) : (φ x₀).toReal ≤ (φ x).toReal + ε := by
     have h := hmin x
     rwa [← hcoe x, ← hcoe ⟨x₀, hx₀S⟩, ← EReal.coe_add, EReal.coe_le_coe_iff] at h

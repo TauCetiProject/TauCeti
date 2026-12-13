@@ -67,6 +67,23 @@ theorem add_le_of_mem_epsSubdifferential (h : y ∈ epsSubdifferential B ε f x)
     f x + ((B (x' - x) y - ε : ℝ) : EReal) ≤ f x' :=
   h.2.2 x'
 
+/-- A function with an `ε`-subgradient somewhere never takes the value `⊥`: the affine minorant
+through the `ε`-subgradient is real everywhere. -/
+theorem apply_ne_bot_of_mem_epsSubdifferential (h : y ∈ epsSubdifferential B ε f x) (x' : E) :
+    f x' ≠ ⊥ := by
+  intro hx'
+  have h' := add_le_of_mem_epsSubdifferential B h x'
+  rw [hx', le_bot_iff, EReal.add_eq_bot_iff] at h'
+  exact h'.elim (ne_bot_of_mem_epsSubdifferential B h) (EReal.coe_ne_bot _)
+
+/-- An `ε`-subgradient exists only for `0 ≤ ε`. -/
+theorem nonneg_of_mem_epsSubdifferential (h : y ∈ epsSubdifferential B ε f x) : 0 ≤ ε := by
+  have h' := add_le_of_mem_epsSubdifferential B h x
+  rw [← EReal.coe_toReal (ne_top_of_mem_epsSubdifferential B h)
+    (ne_bot_of_mem_epsSubdifferential B h), ← EReal.coe_add, EReal.coe_le_coe_iff, sub_self,
+    map_zero, LinearMap.zero_apply] at h'
+  linarith
+
 /-- The `ε`-subdifferential is empty where the function takes the value `⊥`. -/
 theorem epsSubdifferential_eq_empty_of_eq_bot (h : f x = ⊥) : epsSubdifferential B ε f x = ∅ :=
   Set.eq_empty_of_forall_notMem fun _ hy ↦ ne_bot_of_mem_epsSubdifferential B hy h
@@ -91,6 +108,6 @@ theorem epsSubdifferential_mono (h : ε ≤ ε') :
 /-- For `ε ≥ 0`, every subgradient is an `ε`-subgradient. -/
 theorem subdifferential_subset_epsSubdifferential (h : 0 ≤ ε) :
     subdifferential B f x ⊆ epsSubdifferential B ε f x :=
-  epsSubdifferential_zero B (f := f) (x := x) ▸ epsSubdifferential_mono B h
+  by simpa using epsSubdifferential_mono B (f := f) (x := x) h
 
 end TauCeti

@@ -76,9 +76,7 @@ theorem exists_mem_subdifferential_norm_sub_le {f : E → EReal}
   have h₁ := (mem_subdifferential_coe_iff _ g).1 hu (z + v)
   have h₂ := (mem_subdifferential_coe_iff _ g).1 hu (z - v)
   rw [eq_neg_of_add_eq_zero_right hyu] at h₁ h₂
-  simp only [g, mul_zero, add_zero, add_sub_cancel_left, sub_sub_cancel_left, norm_neg,
-    LinearMap.flip_apply, topDualPairing_apply, map_add, map_sub, map_neg, sub_self, norm_zero,
-    LinearMap.neg_apply, neg_neg] at h₁ h₂
+  simp [g] at h₁ h₂
   rw [sub_apply, Real.norm_eq_abs, abs_le]
   constructor <;> linarith
 
@@ -92,6 +90,8 @@ theorem exists_mem_subdifferential_near [CompleteSpace E] {f : E → EReal}
     {y₀ : StrongDual ℝ E} (hy₀ : y₀ ∈ epsSubdifferential (topDualPairing ℝ E).flip ε f x₀) :
     ∃ x : E, ∃ y : StrongDual ℝ E, y ∈ subdifferential (topDualPairing ℝ E).flip f x ∧
       ‖x - x₀‖ ≤ r ∧ ‖y - y₀‖ ≤ ε / r := by
+  have hbot := apply_ne_bot_of_mem_epsSubdifferential _ hy₀
+  have hε := nonneg_of_mem_epsSubdifferential _ hy₀
   obtain ⟨hx₀bot, hx₀top, hy₀⟩ := (mem_epsSubdifferential_iff _).1 hy₀
   -- `x₀` is an `ε`-minimizer of `φ = f - y₀`.
   set φ : E → EReal := fun x ↦ f x + ((-y₀ x : ℝ) : EReal)
@@ -99,16 +99,6 @@ theorem exists_mem_subdifferential_near [CompleteSpace E] {f : E → EReal}
     hlsc.add' (continuous_coe_real_ereal.comp y₀.continuous.neg).lowerSemicontinuous
       fun x ↦ EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
   obtain ⟨a, ha⟩ : ∃ a : ℝ, f x₀ = a := ⟨_, (EReal.coe_toReal hx₀top hx₀bot).symm⟩
-  -- The `ε`-subgradient inequality gives an affine minorant of `f`, and `ε ≥ 0` at `x₀`.
-  have hbot (x : E) : f x ≠ ⊥ := fun h ↦ by
-    have h' := hy₀ x
-    rw [ha, h, le_bot_iff, ← EReal.coe_add] at h'
-    exact EReal.coe_ne_bot _ h'
-  have hε : 0 ≤ ε := by
-    have h := hy₀ x₀
-    simp only [ha, sub_self, map_zero, LinearMap.zero_apply, ← EReal.coe_add,
-      EReal.coe_le_coe_iff] at h
-    linarith
   have hmin (x : E) : φ x₀ ≤ φ x + ε := by
     rcases eq_or_ne (f x) ⊤ with hx | hx
     · simp [φ, hx]
