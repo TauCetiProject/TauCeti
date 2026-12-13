@@ -7,11 +7,11 @@ module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.OnePoint
 public import TauCeti.NumberTheory.NumberField.Global.Places.Rat
-import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.NumberTheory.Height.Rat
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.InfinitePlace
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+import TauCeti.NumberTheory.Padics.PadicNorm
 
 /-!
 # Rational approximation at the real and p-adic places
@@ -56,22 +56,23 @@ theorem Rat.finite_setOf_mul_prod_onePointApprox_le (S : Finset ℕ) (hS : ∀ p
   let α := Function.extend f (fun p ↦ b p.val) (fun _ ↦ a)
   have hW (p : S) : W (u p).val = w p.val := hf.extend_apply _ _ p
   have hα (p : S) : α (u p).val = b p.val := hf.extend_apply _ _ p
+  have hWInf : W infinitePlace.val = v.val := Function.extend_apply' _ _ _ hoff
+  have hαInf : α infinitePlace.val = a := Function.extend_apply' _ _ _ hoff
   have hinf : ∀ z ∈ ({infinitePlace} : Finset (InfinitePlace ℚ)), (W z.val).LiesOver z.val := by
-    simp only [mem_singleton, forall_eq, W, Function.extend_apply' _ _ _ hoff]
+    simp only [mem_singleton, forall_eq, hWInf]
     exact InfinitePlace.liesOver_iff_comap_eq.mpr (Subsingleton.elim _ _)
   have hfin : ∀ z ∈ S.attach.image u, (W z.val).LiesOver z.val := by
     simp only [forall_mem_image]
     intro p _
-    rw [hW]
-    constructor
-    ext x
-    rw [AbsoluteValue.under_apply, eq_ratCast, hw _ p.property, ← FinitePlace.coe_apply,
-      Nat.Primes.finitePlace_mk_apply]
-  have h := finite_setOf_prod_onePointApprox_le {infinitePlace} (S.attach.image u) W hinf hfin α hκ
-  simp only [prod_singleton, isReal_infinitePlace.mult_eq_one, pow_one, prod_image hu.injOn,
-    hW, hα, eq_ratCast] at h
-  simp only [W, α, Function.extend_apply' _ _ _ hoff] at h
-  simpa only [← prod_attach S] using h
+    have : Fact p.val.Prime := ⟨hS p p.property⟩
+    rw [hW, Nat.Primes.finitePlace_mk_val_eq_padic]
+    exact ((w p).liesOver_padic_iff p).mpr (hw p p.property)
+  refine (finite_setOf_prod_onePointApprox_le_const {infinitePlace} (S.attach.image u)
+    W hinf hfin α hκ 1).subset fun x hx ↦ ?_
+  rw [Set.mem_ofPred_eq, prod_image hu.injOn]
+  simp only [hW, hα, eq_ratCast]
+  rw [prod_attach S (fun p ↦ (w p).onePointApprox x (b p))]
+  simpa [hWInf, hαInf, isReal_infinitePlace.mult_eq_one] using hx
 
 /-- **p-adic Roth theorem for integers** (Bombieri–Gubler 6.2.6). At any extension
 of the p-adic absolute value, only finitely many integers approximate a fixed algebraic
@@ -83,9 +84,7 @@ theorem AbsoluteValue.finite_setOf_apply_sub_intCast_le_rpow (w : AbsoluteValue 
   let v : InfinitePlace F := Classical.arbitrary _
   have hw : ∀ q ∈ ({p} : Finset ℕ), ∀ x : ℚ, w x = padicNorm q x := by
     simp only [mem_singleton, forall_eq]
-    intro x
-    rw [← eq_ratCast (algebraMap ℚ F) x, AbsoluteValue.LiesOver.apply_algebraMap
-      (Rat.AbsoluteValue.padic p), Rat.AbsoluteValue.padic_eq_padicNorm]
+    exact (w.liesOver_padic_iff p).mp inferInstance
   have h := Rat.finite_setOf_mul_prod_onePointApprox_le {p} (by simpa using Fact.out)
     v (fun _ ↦ w) hw ∞ (fun _ ↦ a) (κ := 2 + ε) (by linarith)
   refine ((h.preimage (Int.cast_injective (α := ℚ)).injOn).insert 0).subset ?_
@@ -95,11 +94,10 @@ theorem AbsoluteValue.finite_setOf_apply_sub_intCast_le_rpow (w : AbsoluteValue 
   · exact Or.inl hn₀
   right
   have hn₁ : 1 ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn₀
-  simp only [Set.mem_preimage, Set.mem_ofPred_eq, prod_singleton,
-    AbsoluteValue.onePointApprox_infty, AbsoluteValue.onePointApprox_coe,
-    ← InfinitePlace.coe_apply, InfinitePlace.map_ratCast,
-    ← Rat.norm_cast_real, Real.norm_eq_abs, Rat.cast_intCast, Rat.mulHeight₁_intCast,
-    max_eq_left hn₁, max_eq_right hn₁]
+  have hv : v.val (n : F) = |(n : ℝ)| := by
+    rw [← InfinitePlace.coe_apply, InfinitePlace.map_intCast, Int.norm_eq_abs]
+  suffices |(n : ℝ)|⁻¹ * min 1 (w (n - a)) ≤ |(n : ℝ)| ^ (-(2 + ε)) by
+    simpa [hv, max_eq_left hn₁, max_eq_right hn₁] using this
   calc
     _ ≤ |(n : ℝ)|⁻¹ * |(n : ℝ)| ^ (-1 - ε) := by
       rw [w.map_sub]

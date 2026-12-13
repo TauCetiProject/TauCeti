@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.Rational
-import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.NumberTheory.DiophantineApproximation.Roth.Theorem
 import TauCeti.NumberTheory.NumberField.PlacesOver.FinitePlace
 import TauCeti.NumberTheory.Padics.PadicNorm
 
@@ -54,12 +54,11 @@ private theorem finite_setOf_min_one_mul_prod_ite_le (S T : Finset ℕ) (hS : �
     simp [F, -Complex.ofReal_sub]
   have hex (p : ℕ) (hp : p ∈ S) : ∃ w : AbsoluteValue F ℝ, ∀ x : ℚ, w x = padicNorm p x := by
     let q : Nat.Primes := ⟨p, hS p hp⟩
-    let u := FinitePlace.mk ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm q)
-    obtain ⟨w, hw⟩ := nonempty_setOf_liesOver_finitePlace F u
-    have : w.LiesOver u.val := hw
-    refine ⟨w, fun x ↦ ?_⟩
-    rw [← eq_ratCast (algebraMap ℚ F) x, AbsoluteValue.LiesOver.apply_algebraMap u.val,
-      ← FinitePlace.coe_apply, Nat.Primes.finitePlace_mk_apply]
+    have : Fact p.Prime := ⟨hS p hp⟩
+    obtain ⟨w, hw⟩ := nonempty_setOf_liesOver_finitePlace_mk F
+      ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm q)
+    rw [Set.mem_ofPred_eq, q.finitePlace_mk_val_eq_padic] at hw
+    exact ⟨w, (w.liesOver_padic_iff p).mp hw⟩
   have : Nonempty (AbsoluteValue F ℝ) := ⟨v.val⟩
   choose! w hw using hex
   let b (p : ℕ) : OnePoint F := if p ∈ T then ↑(0 : F) else ∞
@@ -80,7 +79,14 @@ include hα in
 even with the error truncated at one. -/
 theorem finite_setOf_min_one_abs_sub_le_mulHeight₁_rpow_neg {κ : ℝ} (hκ : 2 < κ) :
     {x : ℚ | min 1 |α - x| ≤ mulHeight₁ x ^ (-κ)}.Finite := by
-  simpa using hα.finite_setOf_min_one_mul_prod_ite_le ∅ ∅ (by simp) hκ
+  refine ((finite_setOfPred_mulHeight₁_le ℚ 1).union
+    (hα.finite_setOfPred_abs_sub_le_mulHeight₁_rpow_neg hκ)).subset fun x hx ↦ ?_
+  rw [Set.mem_ofPred_eq, min_le_iff] at hx
+  rcases hx with h | h
+  · exact Or.inl (le_of_not_gt fun hx ↦
+      (Real.rpow_lt_one_of_one_lt_of_neg hx (by linarith : -κ < 0)).not_ge h)
+  · rw [abs_sub_comm] at h
+    exact Or.inr h
 
 include hα in
 /-- **Ridout's theorem**. Given finite sets of primes `S₁` and `S₂`, only finitely many

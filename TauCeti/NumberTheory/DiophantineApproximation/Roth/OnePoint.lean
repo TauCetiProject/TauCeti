@@ -57,11 +57,12 @@ private theorem exists_approxFactor_le_mul_onePointApprox (α : AbsoluteValue K 
   calc
     _ ≤ ∏ a, (C a * f (v a)) ^ m a := by
       refine prod_le_prod₀ (fun a _ ↦ approxFactor_nonneg w b _ a) fun a _ ↦ ?_
-      have ha := pow_le_pow_left₀ (le_min zero_le_one (AbsoluteValue.nonneg _ _))
+      have hfactor : approxFactor Sinf Sfin w b (β - c)⁻¹ a =
+          min 1 (w (v a) (algebraMap K F (β - c)⁻¹ - b (v a))) ^ m a := by
+        cases a <;> simp [v, m]
+      rw [hfactor, map_inv₀, map_sub (algebraMap K F)]
+      exact pow_le_pow_left₀ (le_min zero_le_one (AbsoluteValue.nonneg _ _))
         (hbound a (algebraMap K F β)) (m a)
-      cases a <;> simpa only [approxFactor_inl, approxFactor_inr, map_inv₀, map_sub,
-        v, m, b, f, sPlaceAbsValue_inl, sPlaceAbsValue_inr, sPlaceWeight_inl, sPlaceWeight_inr,
-        pow_one] using ha
     _ = (∏ a, C a ^ m a) * ∏ a, f (v a) ^ m a := by simp only [mul_pow, prod_mul_distrib]
     _ = _ := by
       rw [Fintype.prod_sum_type (fun a ↦ f (v a) ^ m a)]
@@ -110,14 +111,5 @@ theorem finite_setOf_prod_onePointApprox_le_const (hκ : 2 < κ) (C : ℝ) :
       mul_le_mul_of_nonneg_left (hB _ h) (Real.rpow_nonneg hA.le _)
     _ = (A * mulHeight₁ β) ^ (-r) := (Real.mul_rpow hA.le (mulHeight₁_pos β).le).symm
     _ ≤ _ := Real.rpow_le_rpow_of_nonpos (mulHeight₁_pos _) hheight (by linarith)
-
-/-- **Roth's theorem with targets at infinity**. Each target may independently be finite
-or infinite, including at the nonarchimedean places. -/
-theorem finite_setOf_prod_onePointApprox_le (hκ : 2 < κ) :
-    {β : K | (∏ v ∈ Sinf, (w v.val).onePointApprox (algebraMap K F β) (α v.val) ^ v.mult) *
-        ∏ v ∈ Sfin, (w v.val).onePointApprox (algebraMap K F β) (α v.val) ≤
-          mulHeight₁ β ^ (-κ)}.Finite := by
-  simpa only [one_mul] using
-    finite_setOf_prod_onePointApprox_le_const Sinf Sfin w hwInf hwFin α hκ 1
 
 end NumberField
