@@ -60,8 +60,8 @@ so `T` is almost surely finite exactly when some `F_t` is constant with positive
 * `TauCeti.Probability.measure_lt_backwardCoalescenceTime_add_le`,
   `TauCeti.Probability.measureReal_lt_backwardCoalescenceTime_add_le`: the tail of the backward
   coalescence time is submultiplicative.
-* `TauCeti.Probability.measureReal_lt_backwardCoalescenceTime_mul_le`: the geometric tail
-  `P (m t < T) ≤ (1 - P (T ≤ t)) ^ m`.
+* `TauCeti.Probability.measureReal_natCast_mul_lt_backwardCoalescenceTime_le_pow`: the geometric
+  tail `P (m t < T) ≤ (1 - P (T ≤ t)) ^ m`.
 * `TauCeti.Probability.ae_backwardCoalescenceTime_lt_top_iff`: the backward compositions coalesce
   almost surely exactly when some `F_t` is constant with positive probability.
 * `TauCeti.Probability.hasLaw_backwardMap_backwardCoalescenceTime`: the exactness theorem of
@@ -417,7 +417,7 @@ private theorem nullMeasurableSet_backwardCoalescenceTime_le [Countable S]
 
 /-- **Geometric tail of the backward coalescence time**:
 `P (m t < T) ≤ (1 - P (T ≤ t)) ^ m`. -/
-theorem measureReal_lt_backwardCoalescenceTime_mul_le [Countable S]
+theorem measureReal_natCast_mul_lt_backwardCoalescenceTime_le_pow [Countable S]
     [MeasurableSingletonClass S] (hf : Measurable (uncurry f)) (hindep : iIndepFun U P)
     (hlaw : ∀ i, HasLaw (U i) ρ P) (m t : ℕ) :
     P.real {ω | ((m * t : ℕ) : ℕ∞) < backwardCoalescenceTime f (fun i => U i ω)} ≤
