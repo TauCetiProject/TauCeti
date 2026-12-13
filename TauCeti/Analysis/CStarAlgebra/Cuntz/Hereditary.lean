@@ -59,14 +59,11 @@ theorem cuntzLE_of_mem_hereditarySubalgebra {a b : {a : A // 0 ≤ a}}
     have hle : (b * x * b) * star (b * x * b) ≤ ‖z‖ • ((b : A) * b) := by
       have := CStarAlgebra.star_left_conjugate_le_norm_smul (b : A) z hz
       simpa [z, hb.star_eq, star_mul, mul_assoc] using this
-    refine (cuntzLE_star_mul_self_mul_star_self _).trans <|
+    exact (cuntzLE_star_mul_self_mul_star_self _).trans <|
       (CuntzLE.of_le (b := ⟨‖z‖ • ((b : A) * b), smul_nonneg (norm_nonneg z)
-        hb.mul_self_nonneg⟩) hle).trans ?_
-    convert cuntzLE_cfcₙ b (f := fun t ↦ ‖z‖ * (t * t))
-      (fun t _ ↦ mul_nonneg (norm_nonneg z) (mul_self_nonneg t)) (hf0 := by simp)
-      using 2
-    rw [cfcₙ_const_mul ‖z‖ (fun t : ℝ ↦ t * t) (b : A),
-      cfcₙ_mul (fun t : ℝ ↦ t) (fun t : ℝ ↦ t) (b : A), cfcₙ_id' ℝ (b : A)]
+        hb.mul_self_nonneg⟩) hle).trans <|
+      (cuntzLE_smul ⟨(b : A) * b, hb.mul_self_nonneg⟩ (norm_nonneg z)).trans
+        (antisymmRel_cuntzLE_mul_self b).1
   -- Pass to the limit `y⋆ y → a⋆ a = a²` and use `a ≼ a²`.
   refine (antisymmRel_cuntzLE_mul_self a).2.trans ?_
   rw [CStarAlgebra.mem_hereditarySubalgebra, mem_closure_iff_seq_limit] at h
@@ -105,12 +102,11 @@ theorem IsHereditary.cuntzLE_iff {B : NonUnitalStarSubalgebra ℂ A} [IsClosed (
   -- `wₙ = r xₙ c ∈ B` satisfies `wₙ⋆ s wₙ = c (xₙ⋆ b xₙ) c → c a c = a²`.
   let w (n : ℕ) : B := ⟨r * x n * c, hB.mul_mem r.property (x n) c.property⟩
   have hw : Tendsto (fun n ↦ star (w n) * s * w n) atTop (𝓝 ((a : B) * a)) := by
-    have hc : IsSelfAdjoint (c : A) := by
-      simpa using (map_nonneg (NonUnitalStarSubalgebraClass.subtype (R := ℂ) B)
-        (CFC.sqrt_nonneg (a : B))).isSelfAdjoint
-    have hr : IsSelfAdjoint (r : A) := by
-      simpa using (map_nonneg (NonUnitalStarSubalgebraClass.subtype (R := ℂ) B)
-        (CFC.sqrt_nonneg s)).isSelfAdjoint
+    -- Positivity in `B` is positivity in `A`.
+    have hpos {y : B} (hy : 0 ≤ y) : 0 ≤ (y : A) :=
+      map_nonneg (NonUnitalStarSubalgebraClass.subtype (R := ℂ) B) hy
+    have hc : IsSelfAdjoint (c : A) := (hpos (CFC.sqrt_nonneg _)).isSelfAdjoint
+    have hr : IsSelfAdjoint (r : A) := (hpos (CFC.sqrt_nonneg _)).isSelfAdjoint
     have hrsr' : (r : A) * s * r = b := by simpa using congrArg Subtype.val hrsr
     have hcac' : (c : A) * a * c = (a : A) * a := by simpa using congrArg Subtype.val hcac
     have hlim := (hx.const_mul (c : A)).mul_const (c : A)
