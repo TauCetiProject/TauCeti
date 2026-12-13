@@ -69,11 +69,6 @@ namespace Matrix
 variable {K R S : Type*} [Field K] [CommSemiring R] [Algebra K R] [CommSemiring S] [Algebra K S]
   {m n : Type*} [Fintype m] [Fintype n]
 
-private theorem map_mulVec_comp {p q : Type*} [Fintype q] {A B : Type*}
-    [NonAssocSemiring A] [NonAssocSemiring B] (f : A →+* B) (M : Matrix p q A) (v : q → A) :
-    M.map f *ᵥ (f ∘ v) = f ∘ (M *ᵥ v) :=
-  funext fun i ↦ (RingHom.map_mulVec f M v i).symm
-
 section Definition
 
 open scoped Classical in
@@ -111,9 +106,10 @@ theorem scalarOn_mulVec_of_mem_maxGenEigenspace {A : Matrix n n K}
       ((LinearMap.toMatrix' (Module.End.scalarOn A.mulVecLin (Pi.single α 1))).map
           (algebraMap K R)) *ᵥ (algebraMap K R ∘ v) =
         if α = μ then algebraMap K R ∘ v else 0 := by
-    rw [map_mulVec_comp, LinearMap.toMatrix'_mulVec,
+    ext i
+    rw [← RingHom.map_mulVec, LinearMap.toMatrix'_mulVec,
       Module.End.scalarOn_apply hA _ hv, Pi.single_apply, eq_comm (a := μ)]
-    split_ifs <;> (ext i; simp)
+    split_ifs <;> simp
   rw [scalarOn_def, sum_mulVec]
   simp only [smul_mulVec, hterm, smul_ite, smul_zero, Finset.sum_ite_eq', hμ, ↓reduceIte]
 
@@ -306,9 +302,10 @@ theorem mul_scalarOn_of_mul_eq {A : Matrix n n K} {B : Matrix m m K}
     (φ : K → R) :
     P.map (algebraMap K R) * A.scalarOn φ = B.scalarOn φ * P.map (algebraMap K R) := by
   refine eq_of_mulVec_comp_eq_of_iSup_maxGenEigenspace_eq_top hA fun μ v hv ↦ ?_
+  have hPv : P.map (algebraMap K R) *ᵥ (algebraMap K R ∘ v) = algebraMap K R ∘ (P *ᵥ v) :=
+    funext fun i ↦ (RingHom.map_mulVec (algebraMap K R) P v i).symm
   rw [← mulVec_mulVec, ← mulVec_mulVec,
-    scalarOn_mulVec_of_mem_maxGenEigenspace hA φ hv, mulVec_smul,
-    map_mulVec_comp,
+    scalarOn_mulVec_of_mem_maxGenEigenspace hA φ hv, mulVec_smul, hPv,
     scalarOn_mulVec_of_mem_maxGenEigenspace hB φ (mulVec_mem_maxGenEigenspace_of_mul_eq hP hv)]
 
 /-- `Matrix.scalarOn` is equivariant under conjugation by `GL n K`. -/
@@ -377,11 +374,6 @@ theorem scalarOn_scalar [DecidableEq n] (c : K) (φ : K → R) :
   rw [Matrix.scalar_apply, scalarOn_diagonal, Matrix.scalar_apply]
   exact congrArg diagonal (funext fun _ ↦ Function.comp_apply)
 
-private theorem map_fromRows {p a b S T : Type*} (f : S → T)
-    (U : Matrix a p S) (V : Matrix b p S) :
-    (fromRows U V).map f = fromRows (U.map f) (V.map f) := by
-  ext (i | j) k <;> rfl
-
 /-- `Matrix.scalarOn` acts blockwise on block-diagonal matrices. -/
 theorem scalarOn_fromBlocks
     {A : Matrix m m K} {B : Matrix n n K}
@@ -398,9 +390,9 @@ theorem scalarOn_fromBlocks
     simp [inrM, fromBlocks_mul_fromRows]
   have hmul1 := mul_scalarOn_of_mul_eq hA hAB hinl φ
   have hmul2 := mul_scalarOn_of_mul_eq hB hAB hinr φ
-  simp only [inlM, map_fromRows, Matrix.map_one _ (map_zero _) (map_one _),
+  simp only [inlM, fromRows_map, Matrix.map_one _ (map_zero _) (map_one _),
     Matrix.map_zero _ (map_zero _), fromRows_mul, one_mul, Matrix.zero_mul] at hmul1
-  simp only [inrM, map_fromRows, Matrix.map_one _ (map_zero _) (map_one _),
+  simp only [inrM, fromRows_map, Matrix.map_one _ (map_zero _) (map_one _),
     Matrix.map_zero _ (map_zero _), fromRows_mul, one_mul, Matrix.zero_mul] at hmul2
   calc
     (fromBlocks A 0 0 B).scalarOn φ =
