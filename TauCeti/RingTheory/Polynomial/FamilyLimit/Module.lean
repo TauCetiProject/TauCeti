@@ -133,10 +133,6 @@ theorem factor_proj {i j : ι} (hij : g i ∣ g j) (x : PolyFamilyLimitModule g 
 theorem ext {x y : PolyFamilyLimitModule g N} (hxy : ∀ i, proj i x = proj i y) : x = y :=
   Subtype.ext <| funext fun i ↦ by simpa only [proj_apply] using hxy i
 
-/-- The limit of the zero module is zero. -/
-instance [Subsingleton N] : Subsingleton (PolyFamilyLimitModule g N) :=
-  ⟨fun _ _ ↦ ext fun _ ↦ Subsingleton.elim _ _⟩
-
 section liftCompatLinearMap
 
 variable {P : Type*} [AddCommMonoid P] [Module R[X] P]
