@@ -521,12 +521,10 @@ theorem whiskerLeft_mapUnitIso_inv_comp_rightUnitor
     Globular.comp (Globular.whiskerLeft (F.mapLoose m) (F.mapUnitIso b).inv)
         (rightUnitor (F.mapLoose m)) =
       Globular.comp (F.mapComp m (looseId b)) (F.mapGlobular (rightUnitor m)) := by
-  have h := congrArg (Globular.comp (Globular.whiskerLeft (F.mapLoose m) (F.mapUnitIso b).inv))
-    (F.mapUnit_right m)
-  rw [← Globular.comp_assoc, ← Globular.whiskerLeft_comp, ← F.mapUnitIso_hom b,
-    Globular.comp_def (F.mapUnitIso b).inv, CellIso.inv_hom_id, ← Globular.id_def,
-    Globular.whiskerLeft_id, Globular.id_comp] at h
-  exact h.symm
+  rw [Globular.comp_def (Globular.whiskerLeft _ _), Globular.whiskerLeft_def,
+    ← CellIso.refl_inv (F.mapLoose m), ← CellIso.hcomp_inv, CellIso.inv_vcomp_eq_iff]
+  simpa only [CellIso.hcomp_hom, mapUnitIso_hom, CellIso.refl_hom, ← Globular.whiskerLeft_def,
+    ← Globular.comp_def] using (F.mapUnit_right m).symm
 
 /-- Left-unit coherence for a normal lax double functor, canceling the unit comparison on the
 left via `(F.mapUnitIso a).inv`. -/
@@ -535,12 +533,10 @@ theorem whiskerRight_mapUnitIso_inv_comp_leftUnitor
     Globular.comp (Globular.whiskerRight (F.mapUnitIso a).inv (F.mapLoose m))
         (leftUnitor (F.mapLoose m)) =
       Globular.comp (F.mapComp (looseId a) m) (F.mapGlobular (leftUnitor m)) := by
-  have h := congrArg (Globular.comp (Globular.whiskerRight (F.mapUnitIso a).inv (F.mapLoose m)))
-    (F.mapUnit_left m)
-  rw [← Globular.comp_assoc, ← Globular.comp_whiskerRight, ← F.mapUnitIso_hom a,
-    Globular.comp_def (F.mapUnitIso a).inv, CellIso.inv_hom_id, ← Globular.id_def,
-    Globular.id_whiskerRight, Globular.id_comp] at h
-  exact h.symm
+  rw [Globular.comp_def (Globular.whiskerRight _ _), Globular.whiskerRight_def,
+    ← CellIso.refl_inv (F.mapLoose m), ← CellIso.hcomp_inv, CellIso.inv_vcomp_eq_iff]
+  simpa only [CellIso.hcomp_hom, mapUnitIso_hom, CellIso.refl_hom, ← Globular.whiskerRight_def,
+    ← Globular.comp_def] using (F.mapUnit_left m).symm
 
 /-- Pull `F.mapComp m n` past `hcomp α (cellId n)` and `leftUnitor n`, absorbing
 `(F.mapUnitIso b).inv` into `F.mapCell α`. -/

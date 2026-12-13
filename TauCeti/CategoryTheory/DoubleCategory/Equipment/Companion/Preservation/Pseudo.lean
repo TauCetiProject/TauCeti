@@ -42,16 +42,13 @@ oplax construction `F.toOplax.mapCompanion C`. -/
 theorem mapCompanion_eq_toOplax_mapCompanion (F : PseudoDoubleFunctor D E)
     {a b : D} {f : a ⟶ b} (C : Companion f) :
     F.mapCompanion C = F.toOplax.mapCompanion C := by
-  refine Companion.ext_of_unit
-    (eq_of_heq (congr_arg_heq (fun K : PrelaxDoubleFunctor D E => K.mapLoose C.loose)
-      (F.toLax_toPrelaxDoubleFunctor.trans F.toOplax_toPrelaxDoubleFunctor.symm))) ?_
+  -- `toLax` and `toOplax` both extend `F.toPrelaxDoubleFunctor` definitionally
+  -- (`toLax_toPrelaxDoubleFunctor`, `toOplax_toPrelaxDoubleFunctor`).
+  refine Companion.ext_of_unit rfl (heq_of_eq ?_)
   simp only [mapCompanion, LaxDoubleFunctor.mapCompanion_unit,
     OplaxDoubleFunctor.mapCompanion_unit, toLax_mapUnit, toOplax_mapUnitIso,
     CellIso.symm_inv]
-  exact PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl rfl rfl rfl rfl HEq.rfl
-    (congr_arg_heq (fun K : PrelaxDoubleFunctor D E => K.mapCell C.unit)
-      (F.toLax_toPrelaxDoubleFunctor.trans F.toOplax_toPrelaxDoubleFunctor.symm))
-    _ _ _ _
+  dsimp only [toLax, toOplax]
 
 /-- A pseudo double functor preserves conjoints of tight arrows (via `F.toLax`). -/
 noncomputable abbrev mapConjoint (F : PseudoDoubleFunctor D E)
@@ -63,16 +60,13 @@ oplax construction `F.toOplax.mapConjoint C`. -/
 theorem mapConjoint_eq_toOplax_mapConjoint (F : PseudoDoubleFunctor D E)
     {a b : D} {f : a ⟶ b} (C : Conjoint f) :
     F.mapConjoint C = F.toOplax.mapConjoint C := by
-  refine Conjoint.ext_of_unit
-    (eq_of_heq (congr_arg_heq (fun K : PrelaxDoubleFunctor D E => K.mapLoose C.loose)
-      (F.toLax_toPrelaxDoubleFunctor.trans F.toOplax_toPrelaxDoubleFunctor.symm))) ?_
+  -- `toLax` and `toOplax` both extend `F.toPrelaxDoubleFunctor` definitionally
+  -- (`toLax_toPrelaxDoubleFunctor`, `toOplax_toPrelaxDoubleFunctor`).
+  refine Conjoint.ext_of_unit rfl (heq_of_eq ?_)
   simp only [mapConjoint, LaxDoubleFunctor.mapConjoint_unit,
     OplaxDoubleFunctor.mapConjoint_unit, toLax_mapUnit, toOplax_mapUnitIso,
     CellIso.symm_inv]
-  exact PseudoDoubleCategory.vcomp_heq_of_heq rfl rfl rfl rfl rfl rfl rfl HEq.rfl
-    (congr_arg_heq (fun K : PrelaxDoubleFunctor D E => K.mapCell C.unit)
-      (F.toLax_toPrelaxDoubleFunctor.trans F.toOplax_toPrelaxDoubleFunctor.symm))
-    _ _ _ _
+  dsimp only [toLax, toOplax]
 
 end PseudoDoubleFunctor
 

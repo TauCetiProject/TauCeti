@@ -39,11 +39,14 @@ section NatCounterexample
 noncomputable def natMulMon : Mon Type :=
   MonTypeEquivalenceMon.inverse.obj (MonCat.of ℕ)
 
+/-- The underlying type of `natMulMon` is `ℕ`. -/
+@[simp]
+theorem natMulMon_X : natMulMon.X = ℕ := (rfl)
+
 /-- `ℕ` is not isomorphic in `Type` to the monoidal unit `𝟙_ Type`. -/
 theorem isEmpty_natMulMon_iso_tensorUnit : IsEmpty (natMulMon.X ≅ 𝟙_ Type) := by
   refine ⟨fun iso => ?_⟩
-  dsimp only [natMulMon, MonTypeEquivalenceMon.inverse] at iso
-  rw [types_tensorUnit_def] at iso
+  rw [natMulMon_X, types_tensorUnit_def] at iso
   have h01 : iso.hom (0 : ℕ) = iso.hom (1 : ℕ) := Subsingleton.elim _ _
   exact Nat.zero_ne_one ((mono_iff_injective iso.hom).mp inferInstance h01)
 
