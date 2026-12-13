@@ -253,6 +253,29 @@ private noncomputable def indInvIntertwining :
     apply LinearMap.ext
     intro m
     simp only [LinearMap.comp_apply]
+    -- The goal is still the `isIntertwining'` equation in composition form,
+    -- `(indInv φ ∘ₗ (Representation.ind φ _) g) x =
+    --   ((Representation.ofModule' _) g ∘ₗ indInv φ) x`, where the point `x`
+    -- is the generator in its `Coinvariants.mk` / `TensorProduct.mk` form,
+    -- `Coinvariants.mk (tprod ..) ((TensorProduct.mk ..) (single h 1) m)`.
+    -- The `change` below crosses three definitional reductions at once:
+    -- (1) application of a `LinearMap` composition, `(f ∘ₗ g) x = f (g x)`,
+    -- on both sides; (2) folding that generator form into
+    -- `Representation.IndV.mk φ _ h m`, by the abbreviations `IndV` and
+    -- `IndV.mk` (`IndV.mk h = Coinvariants.mk _ ∘ₗ TensorProduct.mk .. (single h 1)`);
+    -- (3) the `Representation.asModule` wrapper on the domain of `indInv φ`:
+    -- `indInv φ` takes `(Representation.ind φ _).asModule`, while the induced
+    -- action acts on `IndV`, and the two types agree only after unfolding
+    -- `asModule`. Ordinary rewriting does not suffice: `rw`/`simp` with
+    -- `LinearMap.comp_apply` cannot cross (3) -- the compositions are not
+    -- type-correct at the implicit transparency rewriting uses (`indInv φ`
+    -- has type `asModule →ₗ[k] _`, not the expected `IndV →ₗ[k] _`), and the
+    -- next rewrite, `Representation.ind_mk`, fails with exactly that
+    -- mismatch; and no lemma states this pointwise form for the
+    -- not-yet-constructed intertwining map (`IntertwiningMap.isIntertwining`
+    -- applies only to a completed `IntertwiningMap`). The `change` is
+    -- therefore the definitional restatement the rest of the proof rewrites
+    -- from, and it depends only on the three reductions listed above.
     change indInv φ ((Representation.ind φ
         (Representation.ofModule' (k := k) (G := H) M)) g
         (Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M) h m)) =
@@ -352,8 +375,20 @@ theorem _root_.MonoidHom.indAsModuleEquivBalancedExtension_mk (h : G) (m : M) :
           ((MonoidAlgebra.single h (1 : k) : k[G]) ⊗ₜ[k] m)) =
       BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k φ)
         (MonoidAlgebra.single h⁻¹ 1) m := by
-  change indInvK0 φ (Representation.IndV.mk φ
-      (Representation.ofModule' (k := k) (G := H) M) h m) = _
+  -- Unfold the equivalence with named rewrites: the definition of
+  -- `MonoidHom.indAsModuleEquivBalancedExtension` (as a
+  -- `LinearEquiv.ofLinearMap` of `indInvK0 φ` and `indFwd φ`), then
+  -- `LinearEquiv.coe_ofLinearMap`, which states that the coercion of an
+  -- `ofLinearMap` equivalence is its forward map. The goal becomes
+  -- `indInvK0 φ (Coinvariants.mk (tprod ..) (single h 1 ⊗ₜ[k] m)) = _`.
+  rw [MonoidHom.indAsModuleEquivBalancedExtension, LinearEquiv.coe_ofLinearMap]
+  -- The remaining identification, of that `Coinvariants.mk` argument with
+  -- the generator `Representation.IndV.mk φ _ h m` in the statement of
+  -- `indInv_mk`, is the abbreviation `IndV.mk` itself
+  -- (`IndV.mk h = Coinvariants.mk _ ∘ₗ TensorProduct.mk .. (single h 1)`):
+  -- it is `rfl` by the abbreviation (compare the `rfl` step `hmk` inside
+  -- `indInv_mk`), no rewrite lemma states it, and `indInv_mk` is applied
+  -- across it by reducible definitional equality.
   exact (indInvK0_apply φ _).trans (indInv_mk φ h m)
 
 /-- The inverse of the identification of the balanced extension with the induced
