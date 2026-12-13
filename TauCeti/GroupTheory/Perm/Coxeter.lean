@@ -535,41 +535,22 @@ theorem permCoxeterSystem_isReduced_finRange :
   rw [CoxeterSystem.IsReduced, permCoxeterSystem_wordProd_finRange,
     permCoxeterSystem_length_finRotate, List.length_finRange]
 
-/-- The descending product of the first `t + 1` adjacent transpositions peels off `s t` on the
-left. -/
-private theorem prod_map_transposition_take_add_one_reverse (t : ℕ) (ht : t < n) :
-    ((((List.finRange (n + 1 - 1)).take (t + 1)).reverse).map transposition).prod =
-      transposition ⟨t, by omega⟩ *
-        ((((List.finRange (n + 1 - 1)).take t).reverse).map transposition).prod := by
-  rw [List.take_add_one, List.getElem?_eq_getElem (by simp; omega), List.getElem_finRange]
-  simp [List.reverse_append]
-
 /-- The descending product `s (t - 1) * ⋯ * s 0` of the first `t` adjacent transpositions sends
 the first letter to `t`. -/
 theorem prod_map_transposition_take_reverse_apply_zero (t : ℕ) (ht : t < n + 1) :
     ((((List.finRange (n + 1 - 1)).take t).reverse).map transposition).prod 0 = ⟨t, ht⟩ := by
-  induction t with
-  | zero => rfl
-  | succ t ih =>
-    rw [prod_map_transposition_take_add_one_reverse t (by omega), Equiv.Perm.mul_apply,
-      ih (by omega)]
-    ext
-    rw [val_transposition_apply]
-    simp
+  rw [← permCoxeterSystem_wordProd, CoxeterSystem.wordProd_reverse, permCoxeterSystem_wordProd,
+    Equiv.Perm.inv_eq_iff_eq, Fin.ext_iff, val_prod_map_transposition_take_finRange (by omega)]
+  simp
 
 /-- The descending product `s (t - 1) * ⋯ * s 0` of the first `t` adjacent transpositions fixes
 the letters beyond `t`. -/
 theorem prod_map_transposition_take_reverse_apply_of_lt (t : ℕ) {s : Fin (n + 1)}
     (hs : t < (s : ℕ)) :
     ((((List.finRange (n + 1 - 1)).take t).reverse).map transposition).prod s = s := by
-  induction t with
-  | zero => rfl
-  | succ t ih =>
-    rw [prod_map_transposition_take_add_one_reverse t (by omega), Equiv.Perm.mul_apply,
-      ih (by omega)]
-    ext
-    rw [val_transposition_apply]
-    split_ifs <;> simp only at * <;> omega
+  rw [← permCoxeterSystem_wordProd, CoxeterSystem.wordProd_reverse, permCoxeterSystem_wordProd,
+    Equiv.Perm.inv_eq_iff_eq, Fin.ext_iff, val_prod_map_transposition_take_finRange (by omega)]
+  split_ifs <;> omega
 
 end TauCeti
 

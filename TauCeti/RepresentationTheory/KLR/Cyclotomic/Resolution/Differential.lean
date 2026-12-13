@@ -132,8 +132,8 @@ theorem crossingPrefix_zero : crossingPrefix P n 0 = 1 := by
 
 /-- The crossing prefix of full length is the crossing word. -/
 @[simp]
-theorem crossingPrefix_self : crossingPrefix P n n = resolutionCrossingWord P n := by
-  rw [← crossingPrefix_mul_tailWord n, tailWord_self, mul_one]
+theorem crossingPrefix_self : crossingPrefix P n n = resolutionCrossingWord P n :=
+  crossingPrefix_of_le n le_rfl
 
 private theorem tailWord_zero : tailWord P n 0 = resolutionCrossingWord P n := by
   rw [← crossingPrefix_mul_tailWord 0, crossingPrefix_zero, one_mul]
