@@ -27,10 +27,10 @@ it.
 
 ## Main results
 
-* `TauCeti.Manifold.ofReal_le_exitTime` and
+* `TauCeti.Manifold.ofReal_le_exitTime`, `TauCeti.Manifold.exitTime_le_iff` and
   `TauCeti.Manifold.exists_isGeodesicCurveOnFrom_Icc_of_ofReal_lt_exitTime`: a geodesic on `[0, T]`
-  bounds the exit time from below, and conversely a geodesic exists on `[0, T]` for every
-  `0 < T < τ`.
+  bounds the exit time from below, the exit time is the least such bound, and conversely a
+  geodesic exists on `[0, T]` for every `0 < T < τ`.
 * `TauCeti.Manifold.exitTime_pos_iff` and `TauCeti.Manifold.exitTime_eq_top_iff`: the exit time is
   positive when some geodesic is defined on a nondegenerate interval `[0, T]`, and infinite when
   one is defined on `[0, T]` for every `T > 0`.
@@ -69,8 +69,8 @@ variable (I) in
 at `0` being taken within `[0, T]`, and `0` when there is none. A geodesic is only required on
 the closed interval, so on a manifold with boundary it may end on the boundary.
 
-Only `T > 0` contribute: a geodesic needs a parameter set with unique derivatives, which
-`[0, T]` is not for `T ≤ 0`, and `ENNReal.ofReal T = 0` there anyway. -/
+Only `T > 0` contribute: for `T < 0` the interval `[0, T]` does not contain `0`, for `T = 0` it
+is a point, which has no unique derivatives, and `ENNReal.ofReal T = 0` there anyway. -/
 def exitTime (z : TangentBundle I M) : ℝ≥0∞ :=
   ⨆ (T : ℝ) (_ : ∃ γ : ℝ → M, IsGeodesicCurveOnFrom I γ (Icc 0 T) z.proj z.snd), ENNReal.ofReal T
 
@@ -85,9 +85,22 @@ variable {z : TangentBundle I M} {γ : ℝ → M} {T : ℝ}
 
 /-- A geodesic on `[0, T]` with initial data `z` bounds the exit time of `z` from below. -/
 theorem ofReal_le_exitTime (h : IsGeodesicCurveOnFrom I γ (Icc 0 T) z.proj z.snd) :
-    ENNReal.ofReal T ≤ exitTime I z :=
-  le_iSup₂_of_le (f := fun (T : ℝ) (_ : ∃ γ : ℝ → M,
-    IsGeodesicCurveOnFrom I γ (Icc 0 T) z.proj z.snd) ↦ ENNReal.ofReal T) T ⟨γ, h⟩ le_rfl
+    ENNReal.ofReal T ≤ exitTime I z := by
+  rw [exitTime_def]
+  exact le_iSup₂_of_le T ⟨γ, h⟩ le_rfl
+
+/-- The exit time is at most `c` exactly when every geodesic with initial data `z` on a
+nondegenerate interval `[0, T]` has `T ≤ c`. -/
+theorem exitTime_le_iff {c : ℝ≥0∞} :
+    exitTime I z ≤ c ↔
+      ∀ T > 0, ∀ γ : ℝ → M, IsGeodesicCurveOnFrom I γ (Icc 0 T) z.proj z.snd →
+        ENNReal.ofReal T ≤ c := by
+  refine ⟨fun h T _ γ hγ ↦ (ofReal_le_exitTime hγ).trans h, fun h ↦ ?_⟩
+  rw [exitTime_def]
+  refine iSup₂_le fun T ⟨γ, hγ⟩ ↦ ?_
+  rcases le_or_gt T 0 with hT | hT
+  · simp [ENNReal.ofReal_of_nonpos hT]
+  · exact h T hT γ hγ
 
 /-- Below the exit time, the geodesic is defined: for `0 < T` with `T < τ(z)` there is a
 geodesic on `[0, T]` with initial data `z`. -/
@@ -152,22 +165,18 @@ private theorem exists_isGeodesicCurveOnFrom_Icc_div_smul {p : M} {v : TangentSp
 by `a`: `τ(x, a v) = τ(x, v) / a`. -/
 theorem exitTime_mk_smul {a : ℝ} (ha : 0 < a) :
     exitTime I (TotalSpace.mk' E z.proj (a • z.snd)) = exitTime I z / ENNReal.ofReal a := by
-  simp only [exitTime_def, ENNReal.iSup_div]
-  refine le_antisymm (iSup₂_le fun T ⟨γ, hγ⟩ ↦ ?_) (iSup₂_le fun T ⟨γ, hγ⟩ ↦ ?_)
-  · -- A geodesic for `a v` on `[0, T]` gives one for `v` on `[0, a T]`.
-    rcases le_or_gt T 0 with hT | hT
-    · simp [ENNReal.ofReal_of_nonpos hT]
+  refine le_antisymm (exitTime_le_iff.2 fun T hT γ hγ ↦ ?_)
+    (ENNReal.div_le_of_le_mul (exitTime_le_iff.2 fun T hT γ hγ ↦ ?_))
+  · -- A geodesic for `a v` on `[0, T]` gives one for `v` on `[0, T a]`.
     have h := exists_isGeodesicCurveOnFrom_Icc_div_smul (inv_pos.2 ha) hT hγ
     rw [smul_smul, inv_mul_cancel₀ ha.ne', one_smul, div_inv_eq_mul] at h
-    refine le_iSup₂_of_le (T * a) ⟨_, h⟩ ?_
-    rw [← ENNReal.ofReal_div_of_pos ha, mul_div_cancel_right₀ _ ha.ne']
+    rw [ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.ofReal_pos.2 ha).ne')
+      (Or.inl ENNReal.ofReal_ne_top), ← ENNReal.ofReal_mul hT.le]
+    exact ofReal_le_exitTime h
   · -- A geodesic for `v` on `[0, T]` gives one for `a v` on `[0, T / a]`.
-    rcases le_or_gt T 0 with hT | hT
-    · simp [ENNReal.ofReal_of_nonpos hT]
-    rw [← ENNReal.ofReal_div_of_pos ha]
-    exact le_iSup₂_of_le (f := fun (T : ℝ) (_ : ∃ γ : ℝ → M,
-      IsGeodesicCurveOnFrom I γ (Icc 0 T) z.proj (a • z.snd)) ↦ ENNReal.ofReal T) (T / a)
-      ⟨_, exists_isGeodesicCurveOnFrom_Icc_div_smul ha hT hγ⟩ le_rfl
+    rw [← div_mul_cancel₀ T ha.ne', ENNReal.ofReal_mul (div_pos hT ha).le]
+    exact mul_le_mul_left
+      (ofReal_le_exitTime (exists_isGeodesicCurveOnFrom_Icc_div_smul ha hT hγ)) _
 
 end TauCeti.Manifold
 
@@ -198,7 +207,7 @@ theorem exitTime_tangentMap (Φ : RiemannianIsometry I J M N) (z : TangentBundle
       fun ⟨γ, h⟩ ↦ ⟨Φ ∘ γ, Φ.isGeodesicCurveOnFrom_comp_iff.2 h⟩⟩
     have hγ' : Φ ∘ Φ.symm ∘ γ' = γ' := funext fun t ↦ Φ.apply_symm_apply (γ' t)
     rwa [hγ']
-  simp only [exitTime_def, tangentMap]
+  simp only [exitTime_def, tangentMap_proj]
   exact iSup_congr fun T ↦ iSup_congr_Prop (key T) fun _ ↦ rfl
 
 end TauCeti.RiemannianIsometry

@@ -16,7 +16,8 @@ regular value `a` of a smooth `f : N → ℝ`, a Riemannian manifold with bounda
 metric. Its exit time `TauCeti.Manifold.exitTime` is defined intrinsically, with the geodesics of
 `D` itself. This file computes it through the geodesic flow of `N`:
 
-* `TauCeti.exitTime_scalarRegularSublevel_eq_iSup`: **the realisation formula**. For `p ∈ D` and
+* `TauCeti.exitTime_scalarRegularSublevel_eq_iSup`: **the realisation formula**, with its pointwise
+  form `TauCeti.exists_isGeodesicCurveOnFrom_scalarRegularSublevel_Icc_iff`. For `p ∈ D` and
   `v ∈ T_p D`, `τ(p, v)` is the supremum of the `T` such that `[0, T]` lies in the maximal interval
   of the geodesic of `N` with initial data `(j p, dj v)` and that geodesic maps `[0, T]` into `D`,
   where `j : D → N` is the inclusion. So `τ` is the time at which the ambient geodesic leaves `D`,
@@ -54,8 +55,10 @@ variable (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hreg : IsRegularValue I 𝓘(ℝ) f
 
 /-- A geodesic of the regular sublevel `D = {f ≤ a}` on `[0, T]`, `T > 0`, with initial data
 `(p, v)` exists exactly when `[0, T]` lies in the maximal interval of the geodesic of `N` with
-initial data `(j p, dj v)` and that geodesic maps `[0, T]` into `D`. -/
-private theorem exists_isGeodesicCurveOnFrom_scalarRegularSublevel_Icc_iff {p : {x | f x ≤ a}}
+initial data `(j p, dj v)` and that geodesic maps `[0, T]` into `D`, where `j : D → N` is the
+inclusion. This is the pointwise form of the realisation formula
+`TauCeti.exitTime_scalarRegularSublevel_eq_iSup`. -/
+theorem exists_isGeodesicCurveOnFrom_scalarRegularSublevel_Icc_iff {p : {x | f x ≤ a}}
     {v : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
       TangentSpace (𝓡∂ (n + 1)) p} {T : ℝ} (hT : 0 < T) :
     letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
