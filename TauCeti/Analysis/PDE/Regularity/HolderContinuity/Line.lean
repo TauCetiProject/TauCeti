@@ -184,8 +184,8 @@ theorem lipschitzOnWith_preciseRepresentative_of_isUniformlyEllipticAE
   obtain ⟨k, hw⟩ := exists_abs_intervalRepresentativeL_restrictL_sub_mem_Icc h ha hu hx hB
   -- The `L²` norm of `u` on the ball bounds the flux, hence the slope `|k| / λ` of `w`.
   have hκ := intervalIntegral.le_sqrt_integral_sq_of_mul_le_abs_sub
-    (W1p.continuous_intervalRepresentativeL_projIcc hx _) hR0 fun y hy z hz hyz =>
-      (hw y hy z hz hyz).1
+    (((W1p.continuous_intervalRepresentativeL_projIcc hx _).pow 2).intervalIntegrable _ _)
+    hR0 fun y hy z hz hyz => (hw y hy z hz hyz).1
   rw [← setIntegral_ball_value_sq_eq_intervalIntegral u hx hB] at hκ
   have hK : |k| / lam ≤
       Lam / lam * √(3 * (∫ x in ball x₀ R, W1p.value u x ^ 2) / (2 * R ^ 3)) := by
