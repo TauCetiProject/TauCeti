@@ -102,6 +102,9 @@ on a single compact set.
   constant near such a member.
 * `IsCompact.ncard_sep_eq_zero_eq_of_isPreconnected`: it is constant over a preconnected set of
   parameters at which all zeros in `K` are nondegenerate.
+* `IsCompact.eventually_encard_inter_preimage_singleton_eq`: the number of solutions of
+  `f x = v` in a part `S` of `K` is locally constant in `v` near a level `y` whose solutions in
+  `S` are nondegenerate, provided `S` contains or misses a neighbourhood of each solution in `K`.
 * `TauCeti.exists_tendsto_inter_preimage_singleton_eq_singleton_of_tendstoContDiffAt`: a
   nondegenerate solution persists, uniquely near the original solution, and converges to it
   along `l`.
@@ -471,3 +474,98 @@ theorem eventually_ncard_inter_preimage_singleton_eq_of_tendstoContDiffAt (hs : 
 end TauCeti
 
 end ConvergingFamilies
+
+section MarkedPreimages
+
+open Filter Set
+open scoped Topology
+
+/-- Counting by a cover: if the solutions of `f t = v` in `S` are covered by pairwise disjoint sets
+`U x`, `x ∈ Z`, contained in `S`, on each of which `f` is injective and takes the value `v`, then
+there are as many solutions as points of `Z`. -/
+private theorem encard_inter_preimage_singleton_eq_of_cover {α β : Type*} {f : α → β}
+    {S Z : Set α} {U : α → Set α} {v : β}
+    (hUS : ∀ x ∈ Z, U x ⊆ S) (hinj : ∀ x ∈ Z, InjOn f (U x)) (hU : Z.PairwiseDisjoint U)
+    (hv : ∀ x ∈ Z, v ∈ f '' U x) (hcov : ∀ t ∈ S, f t = v → ∃ x ∈ Z, t ∈ U x) :
+    (S ∩ f ⁻¹' {v}).encard = Z.encard := by
+  choose! φ hφU hφv using hv
+  have himage : φ '' Z = S ∩ f ⁻¹' {v} := by
+    ext t
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      exact ⟨hUS x hx (hφU x hx), hφv x hx⟩
+    · rintro ⟨htS, htv⟩
+      obtain ⟨x, hxZ, htx⟩ := hcov t htS htv
+      exact ⟨x, hxZ, hinj x hxZ (hφU x hxZ) htx ((hφv x hxZ).trans htv.symm)⟩
+  rw [← himage, InjOn.encard_image fun x hx x' hx' h ↦ by_contra fun hne ↦
+    (hU hx hx' hne).ne_of_mem (hφU x hx) (hφU x' hx') h]
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {K S : Set E} {y : F}
+
+namespace IsCompact
+
+/-- **The number of regular preimages in a marked part of a compact set is locally constant.**
+Let `f` be continuous on the compact set `K` and let `S ⊆ K`. Suppose that every solution `x` of
+`f x = y` in `K` is either an interior point of `S` or an interior point of its complement, and
+that at the solutions in `S` the map `f` is strictly differentiable with invertible derivative.
+Then for `v` near `y` the equation `f x = v` has as many solutions in `S` as `f x = y`, counted
+in `ℕ∞`. -/
+theorem eventually_encard_inter_preimage_singleton_eq (hK : IsCompact K) (hf : ContinuousOn f K)
+    (hSK : S ⊆ K) (hS : ∀ x ∈ K ∩ f ⁻¹' {y}, S ∈ 𝓝 x ∨ Sᶜ ∈ 𝓝 x)
+    (hd : ∀ x ∈ S ∩ f ⁻¹' {y},
+      HasStrictFDerivAt f (fderiv 𝕜 f x) x ∧ (fderiv 𝕜 f x).IsInvertible) :
+    ∀ᶠ v in 𝓝 y, (S ∩ f ⁻¹' {v}).encard = (S ∩ f ⁻¹' {y}).encard := by
+  set Z := S ∩ f ⁻¹' {y}
+  have hSn (x : E) (hx : x ∈ Z) : S ∈ 𝓝 x :=
+    (hS x ⟨hSK hx.1, hx.2⟩).resolve_right fun h ↦ mem_of_mem_nhds h hx.1
+  -- The solutions in `S` are those in the compact set `K \ interior Sᶜ`, hence finitely many.
+  have hZK : Z = (K \ interior Sᶜ) ∩ f ⁻¹' {y} := by
+    ext x
+    refine ⟨fun hx ↦ ⟨⟨hSK hx.1, fun h ↦ interior_subset h hx.1⟩, hx.2⟩, fun hx ↦ ⟨?_, hx.2⟩⟩
+    exact by_contra fun hxS ↦ hx.1.2 (mem_interior_iff_mem_nhds.2
+      ((hS x ⟨hx.1.1, hx.2⟩).resolve_left fun h ↦ hxS (mem_of_mem_nhds h)))
+  have hZ : Z.Finite := by
+    rw [hZK]
+    exact (hK.diff isOpen_interior).finite_inter_preimage_of_isInvertible_fderiv
+      (hf.mono sdiff_subset) fun x hx ↦ (hd x (hZK ▸ hx)).2
+  -- Around each solution in `S`, `f` is injective and maps neighbourhoods onto neighbourhoods
+  -- of `y` (inverse function theorem; the space is complete, being locally compact there).
+  have hW : ∀ x ∈ Z, ∃ W ∈ 𝓝 x, W ⊆ S ∧ InjOn f W ∧ ∀ W' ∈ 𝓝 x, f '' W' ∈ 𝓝 y := by
+    intro x hx
+    obtain ⟨hs, ⟨M, hM⟩⟩ := hd x hx
+    rw [← hM] at hs
+    have : LocallyCompactSpace E :=
+      hK.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_of_superset (hSn x hx) hSK)
+    have : ProperSpace E := .of_locallyCompactSpace 𝕜
+    obtain ⟨W, hW, hinj⟩ := hs.exists_mem_nhds_injOn
+    refine ⟨W ∩ S, inter_mem hW (hSn x hx), inter_subset_right, hinj.mono inter_subset_left,
+      fun W' hW' ↦ ?_⟩
+    rw [← mem_singleton_iff.1 hx.2, ← hs.map_nhds_eq_of_equiv]
+    exact image_mem_map hW'
+  choose! W hWn hWS hWi hWim using hW
+  -- Shrink these neighbourhoods to pairwise disjoint open sets `U x`.
+  obtain ⟨V, hV, hVd⟩ := hZ.t2_separation
+  set U : E → Set E := fun x ↦ interior (W x) ∩ V x
+  have hWU (x : E) : U x ⊆ W x := inter_subset_left.trans interior_subset
+  have hUn (x : E) (hx : x ∈ Z) : U x ∈ 𝓝 x :=
+    inter_mem (interior_mem_nhds.2 (hWn x hx)) ((hV x).2.mem_nhds (hV x).1)
+  -- Off the sets `U x` and the interior of `Sᶜ`, the compact rest of `K` is mapped away from `y`.
+  have hK' : (f '' (K \ (interior Sᶜ ∪ ⋃ x ∈ Z, U x)))ᶜ ∈ 𝓝 y :=
+    ((hK.diff (isOpen_interior.union (isOpen_biUnion fun x _ ↦
+      isOpen_interior.inter (hV x).2))).image_of_continuousOn
+        (hf.mono sdiff_subset)).isClosed.compl_mem_nhds fun ⟨t, ⟨htK, htU⟩, hft⟩ ↦ htU <|
+          (hS t ⟨htK, hft⟩).elim (fun h ↦ .inr (mem_biUnion ⟨mem_of_mem_nhds h, hft⟩
+            (mem_of_mem_nhds (hUn t ⟨mem_of_mem_nhds h, hft⟩))))
+            fun h ↦ .inl (mem_interior_iff_mem_nhds.2 h)
+  filter_upwards [hK', hZ.eventually_all.2 fun x hx ↦ hWim x hx _ (hUn x hx)] with v hvK hvU
+  refine _root_.encard_inter_preimage_singleton_eq_of_cover (fun x hx ↦ (hWU x).trans (hWS x hx))
+    (fun x hx ↦ (hWi x hx).mono (hWU x)) (hVd.mono fun x ↦ inter_subset_right) hvU
+    fun t htS htv ↦ by_contra fun h ↦ hvK ⟨t, ⟨hSK htS, fun h' ↦ h'.elim
+      (fun hi ↦ interior_subset hi htS) fun hU ↦ h ?_⟩, htv⟩
+  simpa only [mem_iUnion, exists_prop] using hU
+
+end IsCompact
+
+end MarkedPreimages
