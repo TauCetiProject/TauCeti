@@ -273,15 +273,9 @@ theorem exists_isHamiltonian_walk_of_ore {G : SimpleGraph V} [Nonempty V]
       simp only [Fintype.card_sum, Fintype.card_unit, hdeg]
       omega
     all_goals simp [H, completeBipartiteGraph_adj] at huv hna
-  obtain ⟨p, hp⟩ := hH.exists_isHamiltonianCycle (Sum.inr ())
-  obtain ⟨a, b, q, hq⟩ := hp.exists_isHamiltonian_walk_induce_ne
-  have hrange (w : V ⊕ Unit) : w ∈ Set.range (Sum.inl : V → V ⊕ Unit) ↔ w ≠ .inr () := by
-    rcases w with v | ⟨⟩ <;> simp
-  let e : G ≃g H.induce {w | w ≠ .inr ()} :=
-    ⟨(Equiv.ofInjective Sum.inl Sum.inl_injective).trans (Equiv.subtypeEquivRight hrange),
-      fun {u v} ↦ by
-        simpa only [induce_adj, Equiv.trans_apply, Equiv.subtypeEquivRight_apply,
-          Equiv.ofInjective_apply] using hadj u v⟩
-  exact ⟨e.symm a, e.symm b, q.map e.symm.toHom, hq.map e.symm.bijective⟩
+  let f : G ↪g H := ⟨Function.Embedding.inl, hadj _ _⟩
+  have hrange : Set.range (Sum.inl : V → V ⊕ Unit) = {Sum.inr ()}ᶜ := by
+    ext (w | ⟨⟩) <;> simp
+  exact f.exists_isHamiltonian_walk_of_range_eq_compl hrange hH
 
 end SimpleGraph

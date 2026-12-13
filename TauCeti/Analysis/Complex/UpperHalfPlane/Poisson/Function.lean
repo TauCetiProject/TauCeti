@@ -40,7 +40,7 @@ times the density of the Poisson measure:
 
 * `TauCeti.upperHalfPlanePoissonIntegralFun`: the Poisson integral `P[h]` of a complex function.
 * `TauCeti.upperHalfPlanePoissonIntegralFun_const`: `P[c] = c` on the upper half-plane.
-* `TauCeti.lpPairing_upperHalfPlanePoissonKernel`: on `L^p` with `1 ≤ p`, `P[h](z)` is the Hölder
+* `Complex.lpPairing_upperHalfPlanePoissonKernel`: on `L^p` with `1 ≤ p`, `P[h](z)` is the Hölder
   pairing of `h` with the Poisson kernel, so it is a continuous linear functional of `h`.
 * `TauCeti.isPoissonFinite_withDensity_inv_norm_sq_of_le`: if `‖h‖ ≥ δ > 0` on `ℝ`, then
   `dx / |h(x)|²` is Poisson-finite.
@@ -111,17 +111,17 @@ theorem upperHalfPlanePoissonIntegralFun_congr_ae {h g : ℝ → ℂ} (hhg : h =
   rw [upperHalfPlanePoissonIntegralFun_def, upperHalfPlanePoissonIntegralFun_def]
   exact integral_congr_ae (hhg.mono fun x hx ↦ congrArg _ hx)
 
-/-- On `L^p` with `1 ≤ p`, the Poisson integral at a point of the upper half-plane is the Hölder
+/-- On `L^p` with `1 ≤ p`, the Poisson integral at a point `z` is the Hölder
 pairing with the Poisson kernel in the conjugate space `L^q`. In particular `h ↦ P[h](z)` is a
 continuous linear functional on `L^p`. -/
-theorem lpPairing_upperHalfPlanePoissonKernel {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    [q.HolderConjugate p] {z : ℂ} (hz : 0 < z.im) (h : Lp ℂ p (volume : Measure ℝ)) :
+theorem _root_.Complex.lpPairing_upperHalfPlanePoissonKernel {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+    [Fact (1 ≤ q)] [q.HolderConjugate p] (z : ℂ) (h : Lp ℂ p (volume : Measure ℝ)) :
     (ContinuousLinearMap.mul ℂ ℂ).lpPairing volume q p
-        ((memLp_upperHalfPlanePoissonKernel_ofReal hz Fact.out).toLp _) h =
+        (z.memLp_upperHalfPlanePoissonKernel_ofReal_of_one_le.toLp _) h =
       upperHalfPlanePoissonIntegralFun h z := by
   rw [ContinuousLinearMap.lpPairing_eq_integral, upperHalfPlanePoissonIntegralFun_def]
   refine integral_congr_ae ?_
-  filter_upwards [(memLp_upperHalfPlanePoissonKernel_ofReal hz (q := q) Fact.out).coeFn_toLp]
+  filter_upwards [(z.memLp_upperHalfPlanePoissonKernel_ofReal_of_one_le (q := q)).coeFn_toLp]
     with x hx
   rw [ContinuousLinearMap.mul_apply', hx, Complex.real_smul]
 

@@ -578,10 +578,10 @@ private theorem exists_hasFPowerSeriesOnBall_nemytskiiPi {F : (Fin n → ℂ) �
         fun k ↦ ?_
       have hprod (α : Fin n → ℕ) : toContinuousMap T hs.out (∏ i, y i ^ α i) x =
           ∏ i, toContinuousMap T hs.out (y i) x ^ α i := by
-        simp only [← coe_toContinuousMapAlgHom T, map_prod, map_pow, ContinuousMap.coe_prod,
-          Finset.prod_apply, ContinuousMap.coe_pow, Pi.pow_apply]
+        simp only [← coe_toContinuousMapAlgHom T, map_prod, map_pow, FunLike.coe_prod,
+          Finset.prod_apply, FunLike.coe_pow, Pi.pow_apply]
       simp only [Function.comp_apply, ContinuousMap.evalCLM_apply, mvSeries_apply_const, map_sum,
-        toContinuousMap_mul, ContinuousMap.mul_apply, hprod]
+        toContinuousMap_mul, mul_apply, hprod]
       simp_rw [mul_comm (toContinuousMap T hs.out (w _) x)]
       rw [← Finset.sum_coe_sort]
       exact hasSum_fintype _
@@ -669,7 +669,7 @@ theorem hasFDerivAt_nemytskiiPi {F : (Fin n → ℂ) → ℂ} {U : Set (Fin n �
   have hsum : fderiv ℂ F ux vx = ∑ i, fderiv ℂ F ux (Pi.single i 1) * vx i := by
     conv_lhs => rw [pi_eq_sum_univ' vx]
     simp [map_sum, map_smul, mul_comm]
-  rw [← h, hsum, FunLike.coe_sum, Finset.sum_apply, map_sum, ContinuousMap.coe_sum,
+  rw [← h, hsum, FunLike.coe_sum, Finset.sum_apply, map_sum, FunLike.coe_sum,
     Finset.sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
