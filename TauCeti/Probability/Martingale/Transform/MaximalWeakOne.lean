@@ -27,8 +27,8 @@ and the maximal truncation is `T★ f = sup_{j ≤ n} ‖Tⱼ f‖`. This file b
 `L¹` in terms of a weak-type bound for the terminal transform `Tₙ`:
 
 * `MeasureTheory.Martingale.eLorentzNorm_iSup_transform_le_of_weak_one`: if
-  `‖Tₙ g‖_{1, ∞} ≤ K ‖g n‖₁` for every martingale `g` on the same filtration, then
-  `‖T★ f‖_{1, ∞} ≤ 48 K ‖f n‖₁`.
+  `‖Tₙ g‖_{1, ∞} ≤ K ‖g n‖₁` for `g = f` and for every martingale `g` on the same filtration
+  with `g 0 = 0`, then `‖T★ f‖_{1, ∞} ≤ 48 K ‖f n‖₁`.
 * `MeasureTheory.Martingale.eLorentzNorm_iSup_transform_le`: if `‖v (k + 1)‖ ≤ L` almost everywhere
   for `k < n` and, for some `1 ≤ q`, `‖Tₙ g‖_{q, ∞} ≤ K ‖g n‖_q` for every martingale `g` on the
   same filtration with `g n ∈ Lᵠ`, then `‖T★ f‖_{1, ∞} ≤ 48 (18 K + 8 L) ‖f n‖₁`. When the
@@ -43,10 +43,12 @@ The first bound is Cotlar's inequality in its weak-type form,
 Its localized hypothesis is the weak `(1, 1)` bound applied to the martingale
 `1_A (f (min k n) - f (min k j))` started at time `j` on a set `A` of level `j`
 (`TauCeti.MartingaleOnCover.indicator_sub_min`): the terminal transform of this martingale is
-`1_A (Tₙ f - Tⱼ f)` and its terminal value is `1_A (f n - f j)`, where `f j = E_j (f n)`. The second
-bound combines the first with the weak `(1, 1)` bound of
-`MeasureTheory.Martingale.eLorentzNorm_transform_le`, obtained from the weak `(q, q)` bound by
-Gundy's decomposition.
+`1_A (Tₙ f - Tⱼ f)` and its terminal value is `1_A (f n - f j)`, where `f j = E_j (f n)`. This
+martingale vanishes at time `0`, so the terminal bound is only needed at `f` and at martingales
+starting at `0`. These are the processes that remain flat before the initial time when the
+window is placed in a filtration indexed by `ℤ`. The second bound combines the first with the
+weak `(1, 1)` bound of `MeasureTheory.Martingale.eLorentzNorm_transform_le`, obtained from the
+weak `(q, q)` bound by Gundy's decomposition.
 
 Adaptedness is stated with everywhere strongly measurable evaluations. Evaluations that are
 only almost everywhere strongly measurable at time `j`, with exceptional sets depending on the
@@ -136,11 +138,11 @@ private theorem truncation_indicator_sub_min (g : ℕ → Ω → E) {j : ℕ} (h
 variable [CompleteSpace E] [SigmaFiniteFiltration μ ℱ]
 
 /-- The localized weak bound for the truncations: a weak `(1, 1)` bound for the transform at time
-`n` controls, on every set `A` of level `j`, the weak `L¹` norm of `1_A (Tₙ f - T_{min j n} f)` by
-`K ∫_A ‖f n - E_j (f n)‖`. -/
+`n` of martingales starting at `0` controls, on every set `A` of level `j`, the weak `L¹` norm of
+`1_A (Tₙ f - T_{min j n} f)` by `K ∫_A ‖f n - E_j (f n)‖`. -/
 private theorem eLorentzNorm_indicator_truncation_sub_le {f : ℕ → Ω → E}
     (hf : Martingale f ℱ μ) {K : ℝ≥0}
-    (hK : ∀ g : ℕ → Ω → E, Martingale g ℱ μ →
+    (hK : ∀ g : ℕ → Ω → E, Martingale g ℱ μ → g 0 = 0 →
       eLorentzNorm (truncation z v g n) 1 ∞ μ ≤ K * eLpNorm (g n) 1 μ)
     (j : ℕ) {A : Set Ω} (hA : MeasurableSet[ℱ j] A) :
     eLorentzNorm (A.indicator fun ω ↦ truncation z v f n ω - truncation z v f (min j n) ω)
@@ -157,7 +159,7 @@ private theorem eLorentzNorm_indicator_truncation_sub_le {f : ℕ → Ω → E}
   have hg : Martingale g ℱ μ :=
     (martingaleOnCover_iff fun k ↦ ((hf.integrable _).sub (hf.integrable _)).indicator
       (ℱ.le j _ hA)).1 (hf.martingaleOnCover.indicator_sub_min hjn hA)
-  have h := hK g hg
+  have h := hK g hg (by simp [g])
   rw [truncation_indicator_sub_min f hjn A] at h
   refine h.trans (mul_le_mul_right (le_of_eq ?_) _)
   -- The terminal value of the test is `1_A (f n - f j)`, and `f j = E_j (f n)`.
@@ -177,23 +179,26 @@ transform at time `n`,
 
 `Tₙ g = z (g 0) + ∑_{k < n} v (k + 1) (g (k + 1) - g k)`,
 
-satisfies `‖Tₙ g‖_{1, ∞} ≤ K ‖g n‖₁` for every martingale `g` on the same filtration, then the
-maximal truncation `T★ f = sup_{j ≤ n} ‖Tⱼ f‖` satisfies `‖T★ f‖_{1, ∞} ≤ 48 K ‖f n‖₁`. -/
+satisfies `‖Tₙ g‖_{1, ∞} ≤ K ‖g n‖₁` for `g = f` and for every martingale `g` on the same
+filtration with `g 0 = 0`, then the maximal truncation `T★ f = sup_{j ≤ n} ‖Tⱼ f‖` satisfies
+`‖T★ f‖_{1, ∞} ≤ 48 K ‖f n‖₁`. -/
 theorem eLorentzNorm_iSup_transform_le_of_weak_one {f : ℕ → Ω → E} (hf : Martingale f ℱ μ)
     (hz : ∀ x, StronglyMeasurable[ℱ 0] fun ω ↦ z ω x)
     (hv : ∀ k < n, ∀ x, StronglyMeasurable[ℱ (k + 1)] fun ω ↦ v (k + 1) ω x) {K : ℝ≥0}
-    (hK : ∀ g : ℕ → Ω → E, Martingale g ℱ μ →
+    (hKf : eLorentzNorm (fun ω ↦ z ω (f 0 ω) + ∑ k ∈ range n, v (k + 1) ω (f (k + 1) ω - f k ω))
+        1 ∞ μ ≤ K * eLpNorm (f n) 1 μ)
+    (hK : ∀ g : ℕ → Ω → E, Martingale g ℱ μ → g 0 = 0 →
       eLorentzNorm (fun ω ↦ z ω (g 0 ω) + ∑ k ∈ range n, v (k + 1) ω (g (k + 1) ω - g k ω))
         1 ∞ μ ≤ K * eLpNorm (g n) 1 μ) :
     eLorentzNorm
         (fun ω ↦ ⨆ j ≤ n, ‖z ω (f 0 ω) + ∑ k ∈ range j, v (k + 1) ω (f (k + 1) ω - f k ω)‖ₑ)
         1 ∞ μ ≤ 48 * K * eLpNorm (f n) 1 μ := by
-  simp only [← truncation_def] at hK
+  simp only [← truncation_def] at hKf hK
   have hT := stronglyMeasurable_truncation_min hf.stronglyAdapted hz hv
   have h := eLorentzNorm_iSup_eNorm_le_mul_eLpNorm_of_localized_weak_bound (F := ℱ)
     (G := truncation z v f n) (T := fun j ↦ truncation z v f (min j n))
     ((min_self n ▸ hT n).mono (ℱ.le n)).aestronglyMeasurable
-    (fun j ↦ (hT j).aestronglyMeasurable) (f n) K (hK f hf)
+    (fun j ↦ (hT j).aestronglyMeasurable) (f n) K hKf
     fun j A hA _ ↦ eLorentzNorm_indicator_truncation_sub_le hf hK j hA
   simp only [iSup_eNorm_truncation_min] at h
   simpa only [truncation] using h
@@ -220,12 +225,14 @@ theorem eLorentzNorm_iSup_transform_le {f : ℕ → Ω → E} (hf : Martingale f
     eLorentzNorm
         (fun ω ↦ ⨆ j ≤ n, ‖z ω (f 0 ω) + ∑ k ∈ range j, v (k + 1) ω (f (k + 1) ω - f k ω)‖ₑ)
         1 ∞ μ ≤ 48 * (18 * K + 8 * L) * eLpNorm (f n) 1 μ := by
-  have h := eLorentzNorm_iSup_transform_le_of_weak_one hf hz hv (K := 18 * K + 8 * L)
-    fun g hg ↦ by
-      push_cast
-      exact eLorentzNorm_transform_le hg
-        (fun x ↦ ((hz x).mono (ℱ.le 0)).aestronglyMeasurable)
-        (fun k hk x ↦ ((hv k hk x).mono (ℱ.le (k + 1))).aestronglyMeasurable) hvL hq hK
+  -- The weak `(1, 1)` bound from Gundy's decomposition, for every martingale on the filtration.
+  have hT (g : ℕ → Ω → E) (hg : Martingale g ℱ μ) :
+      eLorentzNorm (fun ω ↦ z ω (g 0 ω) + ∑ k ∈ range n, v (k + 1) ω (g (k + 1) ω - g k ω))
+        1 ∞ μ ≤ ↑(18 * K + 8 * L) * eLpNorm (g n) 1 μ := by
+    push_cast
+    exact eLorentzNorm_transform_le hg (fun x ↦ ((hz x).mono (ℱ.le 0)).aestronglyMeasurable)
+      (fun k hk x ↦ ((hv k hk x).mono (ℱ.le (k + 1))).aestronglyMeasurable) hvL hq hK
+  have h := eLorentzNorm_iSup_transform_le_of_weak_one hf hz hv (hT f hf) fun g hg _ ↦ hT g hg
   push_cast at h
   exact h
 
