@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Polynomial.Integral
+import TauCeti.LinearAlgebra.Lagrange
 
 /-!
 # Interpolatory quadrature of derivatives and of the first inexact power
@@ -66,12 +67,10 @@ theorem sum_eval_derivative_mul_integral_basis (hvs : Set.InjOn v s) {p : ℝ[X]
 theorem sum_pow_card_mul_integral_basis (hvs : Set.InjOn v s) (a b : ℝ) :
     ∑ i ∈ s, v i ^ #s * ∫ x in a..b, (Lagrange.basis s v i).eval x =
       (∫ x in a..b, x ^ #s) - ∫ x in a..b, (nodal s v).eval x := by
-  -- `X ^ #s - nodal s v` has degree `< #s` and takes the values `v i ^ #s` at the nodes
-  have hdeg : ((X : ℝ[X]) ^ #s).degree = (nodal s v).degree := by
-    rw [degree_X_pow, degree_nodal]
+  -- `X ^ #s - nodal s v` is an interpolant, so it has degree `< #s`
   have hR : ((X : ℝ[X]) ^ #s - nodal s v).degree < #s := by
-    simpa [degree_X_pow] using degree_sub_lt_left hdeg (pow_ne_zero _ X_ne_zero)
-      (by rw [leadingCoeff_X_pow, nodal_monic.leadingCoeff])
+    rw [← interpolate_pow_card hvs]
+    exact degree_interpolate_lt _ hvs
   have hexact := integral_eval_eq_sum_mul_integral_basis hvs hR a b
   simp only [eval_sub, eval_pow, eval_X] at hexact
   rw [← intervalIntegral.integral_sub (intervalIntegral.intervalIntegrable_pow _)
