@@ -46,6 +46,7 @@ because they shift weights differently. No commutator formula is used.
   from the identity by a strictly degree-raising matrix gives a unit when `2` is a unit.
 * `Matrix.RaisesDegree.of_shift`: a matrix shifting weights by `a` raises their degree by
   `degree a`.
+* `Matrix.RaisesDegree.submatrix`: the condition is preserved under reindexing.
 * `TauCeti.Matrix.raisesDegree_list_prod_sub`: the leading-degree congruence for an ordered product.
 * `TauCeti.Matrix.parameters_mem_of_list_prod_mem`: integral recovery inside a subalgebra.
 * `TauCeti.Matrix.list_prod_map_inj_of_raisesDegree`: an ordered product of graded unipotent
@@ -105,6 +106,12 @@ theorem RaisesDegree.of_shift {G : Type*} [AddCommGroup G] {wt : η → G} (degr
     RaisesDegree (degree ∘ wt) (degree a) X := by
   intro r s h
   simp [hX r s h]
+
+/-- Reindexing preserves the degree condition: if `X` raises `deg` by at least `d`, then
+`X.submatrix f f` raises `deg ∘ f` by at least `d`. -/
+theorem RaisesDegree.submatrix (hX : RaisesDegree deg d X) {η' : Type*} (f : η' → η) :
+    RaisesDegree (deg ∘ f) d (X.submatrix f f) :=
+  fun r s hrs ↦ hX (f r) (f s) hrs
 
 end Zero
 
