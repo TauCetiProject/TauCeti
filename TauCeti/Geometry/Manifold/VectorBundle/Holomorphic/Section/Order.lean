@@ -42,14 +42,15 @@ variable {X K F : Type*} [TopologicalSpace X] [NontriviallyNormedField K]
 
 variable [ChartedSpace K X] [∀ z, TopologicalSpace (E z)] [FiberBundle F E]
 
-private theorem analyticOrderAt_sectionChartReading_le (hc : c ∈ IsManifold.maximalAtlas 𝓘(K) ω X)
+private theorem analyticOrderAt_vectorSectionChartReading_le
+    (hc : c ∈ IsManifold.maximalAtlas 𝓘(K) ω X)
     (hc' : c' ∈ IsManifold.maximalAtlas 𝓘(K) ω X)
     (ht : t.toOpenPartialHomeomorph ∈ (contMDiffFiberwiseLinear X F 𝓘(K) ω).maximalAtlas _)
     (ht' : t'.toOpenPartialHomeomorph ∈ (contMDiffFiberwiseLinear X F 𝓘(K) ω).maximalAtlas _)
     (hx : x ∈ c.source) (hx' : x ∈ c'.source) (hxt : x ∈ t.baseSet)
     (hxt' : x ∈ t'.baseSet) (σ : ∀ z, E z) :
-    analyticOrderAt (sectionChartReading c t σ) (c x) ≤
-      analyticOrderAt (sectionChartReading c' t' σ) (c' x) := by
+    analyticOrderAt (vectorSectionChartReading c t σ) (c x) ≤
+      analyticOrderAt (vectorSectionChartReading c' t' σ) (c' x) := by
   let g := c ∘ c'.symm
   let B := fun z ↦ (t.coordChangeL K t' (c'.symm z) : F →L[K] F)
   have hinv := contMDiffAt_symm_of_mem_maximalAtlas hc' (c'.map_source hx')
@@ -59,25 +60,25 @@ private theorem analyticOrderAt_sectionChartReading_le (hc : c ∈ IsManifold.ma
   have hB : AnalyticAt K B (c' x) :=
     ((Trivialization.contMDiffAt_coordChangeL_of_mem_maximalAtlas ht ht'
       (by rwa [c'.left_inv hx']) (by rwa [c'.left_inv hx'])).comp (c' x) hinv).contDiffAt.analyticAt
-  have heq := sectionChartReading_eventuallyEq_coordChangeL_apply K hx hx' hxt hxt' σ
+  have heq := vectorSectionChartReading_eventuallyEq_coordChangeL_apply K hx hx' hxt hxt' σ
   rw [analyticOrderAt_congr heq]
   have hgc : g (c' x) = c x := congrArg c (c'.left_inv hx')
   rw [← hgc]
-  exact (hg.analyticOrderAt_le_comp (sectionChartReading c t σ)).trans
-    (hB.analyticOrderAt_le_clm_apply (sectionChartReading c t σ ∘ g))
+  exact (hg.analyticOrderAt_le_comp (vectorSectionChartReading c t σ)).trans
+    (hB.analyticOrderAt_le_clm_apply (vectorSectionChartReading c t σ ∘ g))
 
 /-- The extended vanishing order of a section over an analytic curve is independent of the
 chosen chart and analytic linear frame at the point. -/
-theorem analyticOrderAt_sectionChartReading_eq (hc : c ∈ IsManifold.maximalAtlas 𝓘(K) ω X)
+theorem analyticOrderAt_vectorSectionChartReading_eq (hc : c ∈ IsManifold.maximalAtlas 𝓘(K) ω X)
     (hc' : c' ∈ IsManifold.maximalAtlas 𝓘(K) ω X)
     (ht : t.toOpenPartialHomeomorph ∈ (contMDiffFiberwiseLinear X F 𝓘(K) ω).maximalAtlas _)
     (ht' : t'.toOpenPartialHomeomorph ∈ (contMDiffFiberwiseLinear X F 𝓘(K) ω).maximalAtlas _)
     (hx : x ∈ c.source) (hx' : x ∈ c'.source) (hxt : x ∈ t.baseSet)
     (hxt' : x ∈ t'.baseSet) (σ : ∀ z, E z) :
-    analyticOrderAt (sectionChartReading c' t' σ) (c' x) =
-      analyticOrderAt (sectionChartReading c t σ) (c x) :=
-  le_antisymm (analyticOrderAt_sectionChartReading_le hc' hc ht' ht hx' hx hxt' hxt σ)
-    (analyticOrderAt_sectionChartReading_le hc hc' ht ht' hx hx' hxt hxt' σ)
+    analyticOrderAt (vectorSectionChartReading c' t' σ) (c' x) =
+      analyticOrderAt (vectorSectionChartReading c t σ) (c x) :=
+  le_antisymm (analyticOrderAt_vectorSectionChartReading_le hc' hc ht' ht hx' hx hxt' hxt σ)
+    (analyticOrderAt_vectorSectionChartReading_le hc hc' ht ht' hx hx' hxt hxt' σ)
 
 end VectorBundle
 
@@ -88,7 +89,7 @@ variable {X : Type*} [TopologicalSpace X]
 /-- The scalar reading of a line-bundle section in a base chart and a bundle trivialization. -/
 def scalarSectionChartReading (c : OpenPartialHomeomorph X ℂ) (t : Trivialization F (π F E))
     (q : F ≃L[ℂ] ℂ) (σ : ∀ z, E z) (z : ℂ) : ℂ :=
-  q (sectionChartReading c t σ z)
+  q (vectorSectionChartReading c t σ z)
 
 /-- The scalar chart reading evaluates the section over the inverse chart point. -/
 theorem scalarSectionChartReading_apply (c : OpenPartialHomeomorph X ℂ)
@@ -136,9 +137,9 @@ theorem scalarSectionChartReading_eventuallyEq_scalarCoordChange_mul {x : X}
     scalarSectionChartReading c' t' q' σ =ᶠ[𝓝 (c' x)] fun z ↦
       t.scalarCoordChange t' q q' (c'.symm z) *
         scalarSectionChartReading c t q σ (c (c'.symm z)) := by
-  filter_upwards [sectionChartReading_eventuallyEq_coordChangeL_apply ℂ hx hx' hxt hxt' σ]
+  filter_upwards [vectorSectionChartReading_eventuallyEq_coordChangeL_apply ℂ hx hx' hxt hxt' σ]
     with z hz
-  change q' (sectionChartReading c' t' σ z) = _ * q (sectionChartReading c t σ _)
+  change q' (vectorSectionChartReading c' t' σ z) = _ * q (vectorSectionChartReading c t σ _)
   rw [hz, t.apply_coordChangeL_eq_scalarCoordChange_mul t' q q']
 
 /-- Changing the holomorphic base chart and the holomorphic line frame preserves the extended
