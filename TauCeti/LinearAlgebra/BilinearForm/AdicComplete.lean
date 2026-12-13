@@ -158,6 +158,7 @@ theorem IsSymm.equivalent_of_dvd_sub (π : R) [IsAdicComplete (Ideal.span {π}) 
   have hψbij : Function.Bijective ψ :=
     ⟨Isometry.injective (B := C') (B' := C) ⟨ψ, hψ⟩
       (separatingLeft_of_toMatrix_mul_eq_smul b hπ hH'), .of_comp hbij.2⟩
-  exact Equivalent.symm ⟨{ LinearEquiv.ofBijective ψ hψbij with map_app' := hψ }⟩
+  refine Equivalent.symm ⟨{ LinearEquiv.ofBijective ψ hψbij with map_app' := fun x y ↦ ?_ }⟩
+  simp only [LinearEquiv.toFun_eq_coe, LinearEquiv.ofBijective_apply, hψ]
 
 end LinearMap.BilinForm

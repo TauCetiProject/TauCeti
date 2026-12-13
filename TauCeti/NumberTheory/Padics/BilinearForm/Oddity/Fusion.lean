@@ -92,7 +92,8 @@ private theorem exists_fusion_pair {M : Type*} [AddCommMonoid M] [Module ℤ_[2]
       (Matrix.toBilin' (Matrix.diagonal
         ![2 ^ k * (a + 2 * b), 2 ^ (k + 1) * (a * b * (a + 2 * b))])) :=
     equivalent_toBilin'_diagonal_fin_two (x := 1) (y := 1) (z := -(2 * b)) (t := a)
-      (by convert ha' using 1; ring) (by rw [h1]; ring) (by rw [h1]; ring) (by rw [h1]; ring)
+      (by simpa only [one_mul, sub_neg_eq_add] using ha')
+      (by rw [h1]; ring) (by rw [h1]; ring) (by rw [h1]; ring)
   obtain ⟨z', hz', hspan⟩ := exists_span_range_eq_of_equivalent_toBilin' (B := B) (v := ![x, y])
     (fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [hxx, hyy, hxy, hyx]) hfuse
   refine ⟨z', hz', ?_⟩

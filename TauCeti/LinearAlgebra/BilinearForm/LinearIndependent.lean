@@ -67,14 +67,15 @@ theorem linearIndependent_of_det_mem_nonZeroDivisors (B : BilinForm R M) {v : ι
     {G : Matrix ι ι R} (hG : ∀ i j, B (v i) (v j) = G i j) (hd : G.det ∈ nonZeroDivisors R) :
     LinearIndependent R v := by
   refine B.linearIndependent_of_nonsingular <| nonsingular_iff_det_mem_nonZeroDivisors.mpr ?_
-  have hmat : (Matrix.of fun i j => B (v i) (v j)) = G := Matrix.ext hG
+  have hmat : (Matrix.of fun i j => B (v i) (v j)) = G := by ext i j; simp [hG]
   rwa [hmat]
 
 /-- A family whose Gram matrix with respect to a bilinear form has nonzero determinant is
 linearly independent. -/
 theorem linearIndependent_of_det_ne_zero [NoZeroDivisors R] (B : BilinForm R M) {c : ι → M}
     (h : (Matrix.of fun x y => B (c x) (c y)).det ≠ 0) : LinearIndependent R c :=
-  B.linearIndependent_of_det_mem_nonZeroDivisors (fun _ _ => rfl) (mem_nonZeroDivisors_of_ne_zero h)
+  B.linearIndependent_of_det_mem_nonZeroDivisors (fun _ _ => by simp)
+    (mem_nonZeroDivisors_of_ne_zero h)
 
 /-- If the Gram matrix of a finite family `v` is `a` times a matrix of unit determinant, with `a` a
 non-zero-divisor, then `v` is linearly independent. -/

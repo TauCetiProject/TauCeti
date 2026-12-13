@@ -322,8 +322,8 @@ theorem IsJordanSplitting.equivalent_restrict_biSup_Ici_of_equivalent [IsDomain 
       2 * π ^ (m - (j + 1) + 1) ∣ D w w := by
     intro w hw
     have e₁ : m - (j + 1) + 1 = m - j := by omega
-    simp only [e₁, Nat.sub_sub_self (show j ≤ m by omega), Nat.sub_le, ↓reduceIte] at hw ⊢
-    exact hDeven j (by omega) heven w hw
+    simp only [e₁, Nat.sub_sub_self (Nat.le_of_succ_le hjm), Nat.sub_le, ↓reduceIte] at hw ⊢
+    exact hDeven j (Nat.le_of_succ_le hjm) heven w hw
   have hlow := hD.equivalent_restrict_biSup_Iic_of_equivalent hD' hDs hDD' hπ h2 hevenD hnextD
   rw [TauCeti.biSup_Iic_ite_tsub_eq_biSup_Icc N hjm,
     TauCeti.biSup_Iic_ite_tsub_eq_biSup_Icc N' hjm] at hlow

@@ -240,7 +240,8 @@ theorem isAlt_toBilin'_transpose_mul_mul {J : Type*} [DecidableEq J] [Fintype J]
     {Λ : Matrix I I R} (hΛ : Λ.toBilin'.IsAlt) (E : Matrix I J R) :
     (Eᵀ * Λ * E).toBilin'.IsAlt := by
   rw [← Matrix.toBilin'_comp]
-  exact fun x ↦ hΛ (E.mulVecLin x)
+  intro x
+  rw [LinearMap.BilinForm.comp_apply, hΛ.self_eq_zero]
 
 /-- Every diagonal entry of an alternating matrix form is zero, over any commutative semiring. -/
 theorem apply_self_eq_zero_of_isAlt_toBilin' {Λ : Matrix I I R}
@@ -375,8 +376,8 @@ theorem _root_.LinearMap.repr_eq_sum_inv_toMatrix₂_mul_apply {R M₁ M₂ ι :
     ext l
     rw [apply_eq_dotProduct_toMatrix₂_mulVec b₁ b₂]
     simp [G, dotProduct, Finsupp.single_apply]
-  change b₂.repr v k = (G⁻¹ *ᵥ (fun l ↦ B (b₁ l) v)) k
-  rw [hG, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hB, Matrix.one_mulVec]
+  let := G.invertibleOfIsUnitDet hB
+  simpa only [Matrix.mulVec_apply_eq_sum] using congrFun (Matrix.inv_mulVec_eq_vec hG).symm k
 
 /-- **Coordinates from pairings.** For a nondegenerate bilinear form `B` over a field and a basis
 `b`, the `k`-th coordinate of a vector `v` is `∑ l, B^(kl) B(b l, v)`, where `B^(kl)` is the
@@ -405,7 +406,9 @@ theorem separatingLeft_of_toMatrix_mul_eq_smul {R M n : Type*} [CommSemiring R] 
   have h1 : (b.repr x) ᵥ* (B.toMatrix b * H) = 0 := by
     rw [← Matrix.vecMul_vecMul, h0, Matrix.zero_vecMul]
   rw [hH, Matrix.vecMul_smul, Matrix.vecMul_one] at h1
-  simpa using mem_nonZeroDivisors_iff_left.mp hc (b.repr x i) (congrFun h1 i)
+  have hi : c * b.repr x i = 0 := by
+    simpa only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using congrFun h1 i
+  simpa using mem_nonZeroDivisors_iff_left.mp hc (b.repr x i) hi
 
 /-- A bilinear form whose Gram matrix in some finite basis has a right inverse up to a
 non-zero-divisor `c` is nondegenerate, over any commutative ring. -/
@@ -820,24 +823,30 @@ private theorem exists_equiv_of_sup_ortho
   let f := Fintype.linearCombination R v
   have hf : LinearMap.range f = Submodule.span R (Set.range v) := Fintype.range_linearCombination ..
   let g := (f.coprod T.subtype).codRestrict P fun z ↦ by
-    rw [hP, ← hf]
+    rw [hP, ← hf, LinearMap.coprod_apply, Submodule.subtype_apply]
     exact Submodule.add_mem_sup (LinearMap.mem_range_self f z.1) z.2.property
-  refine ⟨LinearEquiv.ofBijective g ⟨?_, ?_⟩, fun _ ↦ rfl⟩
-  · rintro ⟨x, t⟩ ⟨y, s⟩ h
-    have he : f x + t.val = f y + s.val := congrArg Subtype.val h
+  have hg (z) : (g z).val = f z.1 + z.2.val := by
+    simp only [g, LinearMap.codRestrict_apply, LinearMap.coprod_apply, Submodule.subtype_apply]
+  have hinj : Function.Injective g := by
+    rintro ⟨x, t⟩ ⟨y, s⟩ h
+    have he : f x + t.val = f y + s.val := by simpa only [hg] using congrArg Subtype.val h
     have hpair (i : ι) (w : ι → R) : B (v i) (f w) = (G *ᵥ w) i := by
-      simp [f, Fintype.linearCombination_apply, map_sum, map_smul, hG, mulVec, dotProduct, mul_comm]
+      simp [f, Fintype.linearCombination_apply, hG, Matrix.mulVec_apply_eq_sum, mul_comm]
     have hxy : x = y := Matrix.mulVec_injective_of_det_mem_nonZeroDivisors hGd <| funext fun i ↦ by
       simpa [map_add, hvt i _ t.property, hvt i _ s.property, hpair] using congrArg (B (v i)) he
     subst y
     -- A module over a ring has additive cancellation even with only an additive monoid instance.
     let := Module.addCommMonoidToAddCommGroup R (M := M)
     exact Prod.ext rfl (Subtype.ext (add_left_cancel he))
-  · intro p
+  have hsurj : Function.Surjective g := by
+    intro p
     have hp : p.val ∈ Submodule.span R (Set.range v) ⊔ T := hP ▸ p.property
     rw [← hf] at hp
     obtain ⟨_, ⟨x, rfl⟩, t, ht, he⟩ := Submodule.mem_sup.mp hp
-    exact ⟨(x, ⟨t, ht⟩), Subtype.ext he⟩
+    exact ⟨(x, ⟨t, ht⟩), Subtype.ext (by simpa only [hg] using he)⟩
+  have hbij : Function.Bijective g := ⟨hinj, hsurj⟩
+  refine ⟨LinearEquiv.ofBijective g hbij, fun z ↦ ?_⟩
+  simp only [LinearEquiv.ofBijective_apply, hg, f]
 
 /-- Adjoining the standard form on `ι → R` leaves the determinant unchanged. Regrouping the
 summands then splits off the Gram determinant of `v`, up to a unit square. -/
@@ -891,8 +900,8 @@ theorem exists_det_toMatrix_eq_unit_sq_mul_det_mul_of_eq_sup {c : R}
     (hP' : P' = Submodule.span R (Set.range v') ⊔ T) (d : Basis ν R P) (d' : Basis ν' R P') :
     ∃ (q : R) (r s : Rˣ), ((B.restrict P).toMatrix d).det = (r : R) ^ 2 * (q * A.det) ∧
       ((B.restrict P').toMatrix d').det = (s : R) ^ 2 * (q * A'.det) := by
-  have hG : ∀ i j, B (v i) (v j) = (c • A) i j := hA
-  have hG' : ∀ i j, B (v' i) (v' j) = (c • A') i j := hA'
+  have hG (i j) : B (v i) (v j) = (c • A) i j := by rw [hA, Matrix.smul_apply, smul_eq_mul]
+  have hG' (i j) : B (v' i) (v' j) = (c • A') i j := by rw [hA', Matrix.smul_apply, smul_eq_mul]
   have hreg {X : Matrix ι ι R} (hX : X.det ∈ nonZeroDivisors R) :
       (c • X).det ∈ nonZeroDivisors R := by
     rw [Matrix.det_smul]
