@@ -19,13 +19,14 @@ is built from a single-site measure `ρ` on `ℝ` and a *coupling* `J : Sym2 V �
 `J_{xy}` for each unordered pair `{x, y}` of sites. The Hamiltonian is
 `H_{V,J}(φ) = -∑_{{x,y}, x ≠ y} J_{xy} φ_x φ_y`, the sum over unordered pairs of distinct sites, so
 the diagonal values `J_{xx}` play no role. The partition function is
-`Z_{V,J}(ρ) = ∫ exp (-H_{V,J}) dρ^{⊗V} ∈ (0, ∞]`, and the finite-volume Gibbs measure
+`Z_{V,J}(ρ) = ∫ exp (-H_{V,J}) dρ^{⊗V} ∈ [0, ∞]`, positive for a nonzero σ-finite `ρ`, and the
+finite-volume Gibbs measure
 `μ_{V,J,ρ} = Z⁻¹ exp (-H_{V,J}) · ρ^{⊗V}` is the exponential tilt of the product measure by `-H`.
 These are the finite-volume φ⁴ and Ising measures when `ρ` is the φ⁴ or the Ising single-site
 measure; correlation inequalities and infinite-volume limits are statements about them.
 
-When `Z` is finite (the triple `(V, J, ρ)` is *stable*) and `ρ` is a probability measure, the Gibbs
-measure is a probability measure; otherwise it is the zero measure. Since
+When `Z` is finite (the triple `(V, J, ρ)` is *stable*) and `ρ` is a nonzero σ-finite measure, the
+Gibbs measure is a probability measure; when `Z = ∞` it is the zero measure. Since
 `-H_{V,J}(φ) ≤ (K / 2) ∑_x φ_x²` whenever every row sum `∑_{y ≠ x} |J_{xy}|` is at most `K`, an
 admissible single-site measure makes every coupling stable, with
 `Z ≤ (∫ exp (K φ² / 2) dρ)^{|V|}`.
@@ -127,8 +128,9 @@ theorem measurable_hamiltonian (J : Sym2 V → ℝ) : Measurable (hamiltonian J)
 theorem hamiltonian_comp_equiv (e : W ≃ V) (J : Sym2 V → ℝ) (φ : V → ℝ) :
     hamiltonian (J ∘ Sym2.map e) (φ ∘ e) = hamiltonian J φ := by
   simp only [hamiltonian_eq_sum_sum, Function.comp_apply, Sym2.map_mk]
-  rw [← e.sum_comp]
-  simp_rw [← e.sum_comp (fun y ↦ if e _ = y then _ else _), e.injective.eq_iff]
+  congr 2
+  refine Fintype.sum_equiv e _ _ fun x ↦ Fintype.sum_equiv e _ _ fun y ↦ ?_
+  simp [e.injective.eq_iff]
 
 /-- If the coupling vanishes between `V₁` and `V₂`, the Hamiltonian on `V₁ ⊕ V₂` is the sum of the
 Hamiltonians on `V₁` and on `V₂`. -/
@@ -211,8 +213,10 @@ theorem partitionFunction_eq_zero_iff :
 /-- The partition function of a nonzero σ-finite single-site measure is positive. -/
 theorem partitionFunction_pos [SigmaFinite ρ] [NeZero ρ] : 0 < partitionFunction J ρ := by
   refine pos_iff_ne_zero.mpr fun h ↦ NeZero.ne ρ ?_
-  have h' := congrArg (· Set.univ) (partitionFunction_eq_zero_iff.mp h)
-  exact (by simpa [Measure.pi_univ] using h' : ρ = 0 ∧ _).1
+  have h' : Measure.pi (fun _ : V ↦ ρ) Set.univ = 0 := by
+    simp [partitionFunction_eq_zero_iff.mp h]
+  obtain ⟨x, -, hx⟩ := prod_eq_zero_iff.mp (Measure.pi_univ (fun _ : V ↦ ρ) ▸ h')
+  exact Measure.measure_univ_eq_zero.mp hx
 
 /-- The triple `(V, J, ρ)` is stable exactly when the Boltzmann weight `exp (-H)` is integrable
 for the product measure. -/
@@ -273,22 +277,28 @@ theorem partitionFunction_of_isEmpty [IsEmpty V] (J : Sym2 V → ℝ) (ρ : Meas
     partitionFunction J ρ = 1 := by
   simp [partitionFunction_def]
 
+omit [DecidableEq V] [DecidableEq W] in
+/-- Relabelling the sites along a bijection `e : W ≃ V` preserves the product measure. -/
+private theorem measurePreserving_comp_equiv [SigmaFinite ρ] (e : W ≃ V) :
+    MeasurePreserving (fun φ : V → ℝ ↦ φ ∘ e) (Measure.pi fun _ : V ↦ ρ)
+      (Measure.pi fun _ : W ↦ ρ) := by
+  have hcoe : ⇑(MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) e).symm = fun φ ↦ φ ∘ e := by
+    funext φ w
+    simp [MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_symm_apply]
+  exact hcoe ▸ (measurePreserving_piCongrLeft (fun _ : V ↦ ρ) e).symm
+
 /-- Relabelling the sites along a bijection `e : W ≃ V` does not change the partition function. -/
 theorem partitionFunction_comp_equiv [SigmaFinite ρ] (e : W ≃ V) (J : Sym2 V → ℝ) :
     partitionFunction (J ∘ Sym2.map e) ρ = partitionFunction J ρ := by
   rw [partitionFunction_def, partitionFunction_def,
-    ← (measurePreserving_piCongrLeft (fun _ : V ↦ ρ) e).lintegral_comp_emb
-      (MeasurableEquiv.measurableEmbedding _)]
-  refine lintegral_congr fun ψ ↦ ?_
-  have hψ : MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) e ψ ∘ e = ψ := funext fun w ↦ by
-    simp [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
-  rw [← hamiltonian_comp_equiv e J, hψ]
+    ← (measurePreserving_comp_equiv e).lintegral_comp (by fun_prop)]
+  simp_rw [hamiltonian_comp_equiv]
 
 /-! ### The Gibbs measure -/
 
 /-- The finite-volume Gibbs measure `μ_{V,J,ρ} = Z⁻¹ exp (-H_{V,J}) · ρ^{⊗V}` on `V → ℝ`: the
 exponential tilt of the product measure `ρ^{⊗V}` by `-H_{V,J}`. It is a probability measure for a
-stable triple and a probability measure `ρ`, and the zero measure when `Z = ∞`. -/
+stable triple and a nonzero σ-finite `ρ`, and the zero measure when `Z = ∞`. -/
 def gibbsMeasure (J : Sym2 V → ℝ) (ρ : Measure ℝ) : Measure (V → ℝ) :=
   (Measure.pi fun _ : V ↦ ρ).tilted fun φ ↦ -hamiltonian J φ
 
@@ -392,15 +402,8 @@ theorem gibbsMeasure_of_isEmpty [IsEmpty V] (J : Sym2 V → ℝ) (ρ : Measure �
 `φ ↦ φ ∘ e` is the Gibbs measure on `W` of the coupling `J ∘ Sym2.map e`. -/
 theorem gibbsMeasure_map_comp_equiv [SigmaFinite ρ] (e : W ≃ V) (J : Sym2 V → ℝ) :
     (gibbsMeasure J ρ).map (fun φ ↦ φ ∘ e) = gibbsMeasure (J ∘ Sym2.map e) ρ := by
-  have hmap : (Measure.pi fun _ : V ↦ ρ).map (fun φ ↦ φ ∘ e) = Measure.pi fun _ : W ↦ ρ := by
-    have hcoe : ⇑(MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) e).symm = fun φ ↦ φ ∘ e := by
-      funext φ w
-      rw [← MeasurableEquiv.piCongrLeft_apply_apply e (β := fun _ ↦ ℝ)
-        ((MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) e).symm φ) w,
-        MeasurableEquiv.apply_symm_apply, Function.comp_apply]
-    rw [← hcoe, (measurePreserving_piCongrLeft (fun _ : V ↦ ρ) e).symm.map_eq]
-  rw [gibbsMeasure_def, gibbsMeasure_def, ← hmap, ← Measure.map_tilted _ (by fun_prop)
-    (by fun_prop)]
+  rw [gibbsMeasure_def, gibbsMeasure_def, ← (measurePreserving_comp_equiv e).map_eq,
+    ← Measure.map_tilted _ (by fun_prop) (by fun_prop)]
   congr 2
   funext φ
   simp [hamiltonian_comp_equiv]
