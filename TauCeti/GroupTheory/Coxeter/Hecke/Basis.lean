@@ -43,6 +43,8 @@ group (`CoxeterMatrix.HeckeAlgebra.finrank_eq_natCard`).
   from the regular representation.
 * `CoxeterMatrix.HeckeAlgebra.basisTw_repr_T_mul` and
   `CoxeterMatrix.HeckeAlgebra.basisTw_repr_mul_T`: the coordinates of a product with a generator.
+* `CoxeterMatrix.HeckeAlgebra.basisTw_repr_inverse_Tw_inv_of_isRightDescent`: the coordinates
+  of `T_(w⁻¹)⁻¹` in terms of those of `T_((w * s i)⁻¹)⁻¹`.
 * `CoxeterMatrix.HeckeAlgebra.regularRep_injective`: the regular representation is faithful.
 * `CoxeterMatrix.HeckeAlgebra.finrank_eq_natCard`: the rank is the order of `W`.
 
@@ -200,6 +202,26 @@ infinite, both sides are `0` by convention.) -/
 theorem finrank_eq_natCard [StrongRankCondition R] :
     Module.finrank R (M.HeckeAlgebra c) = Nat.card W :=
   Module.finrank_eq_nat_card_basis (basisTw c cs)
+
+section Ring
+
+variable {R : Type*} [CommRing R] {c : R} {cs}
+
+open scoped Classical in
+/-- **The coefficient recursion for `T_(w⁻¹)⁻¹`.** At a right descent `s` of `w`, the coefficient
+of `T_u` in `T_(w⁻¹)⁻¹` is the coefficient of `T_(us)` in `T_((ws)⁻¹)⁻¹`, minus `c` times the
+coefficient of `T_u` there when `s` is not a right descent of `u`. -/
+theorem basisTw_repr_inverse_Tw_inv_of_isRightDescent {w : W} {i : B}
+    (h : cs.IsRightDescent w i) (u : W) :
+    (basisTw c cs).repr (Ring.inverse (Tw c cs w⁻¹)) u =
+      (basisTw c cs).repr (Ring.inverse (Tw c cs (w * cs.simple i)⁻¹)) (u * cs.simple i) -
+        if cs.IsRightDescent u i then 0
+        else c * (basisTw c cs).repr (Ring.inverse (Tw c cs (w * cs.simple i)⁻¹)) u := by
+  rw [inverse_Tw_inv_of_isRightDescent h, mul_sub, ← Algebra.commutes, ← Algebra.smul_def,
+    map_sub, Finsupp.sub_apply, basisTw_repr_mul_T, map_smul, Finsupp.smul_apply, smul_eq_mul]
+  split_ifs <;> ring
+
+end Ring
 
 end HeckeAlgebra
 

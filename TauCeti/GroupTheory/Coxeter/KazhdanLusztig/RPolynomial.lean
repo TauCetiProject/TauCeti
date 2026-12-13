@@ -1,0 +1,218 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.RConditions
+public import TauCeti.GroupTheory.Coxeter.Hecke.Basis
+public import Mathlib.Algebra.Polynomial.Expand
+public import Mathlib.Algebra.Polynomial.Laurent
+
+/-!
+# Existence of the R-polynomials
+
+The R-polynomials of a Coxeter system are read off from the inverses of the standard basis
+elements of its Iwahori–Hecke algebra. Over `ℤ[v, v⁻¹]`, with the normalized quadratic relation
+`T_s ^ 2 = (v - v⁻¹) T_s + 1`, write
+`T_(w⁻¹)⁻¹ = Σ_u a(u, w) T_u`. Peeling a right descent `s` of `w` off
+`T_(w⁻¹) = T_s T_((ws)⁻¹)` and using `T_s⁻¹ = T_s - (v - v⁻¹)` gives a recursion for the
+coefficients `a(u, w)` which holds for *every* right descent of `w`
+(`CoxeterMatrix.HeckeAlgebra.basisTw_repr_inverse_Tw_inv_of_isRightDescent`). After the
+rescaling `(-1) ^ (ℓ(u) + ℓ(w)) v ^ (ℓ(w) - ℓ(u)) a(u, w)` it becomes the defining
+recursion of the R-polynomials at `q = v ^ 2`. Since the coefficients are intrinsic to the
+algebra, consistency between different descent choices is automatic: the Coxeter braid
+relations enter only through Matsumoto's theorem, which makes `T_w` well defined.
+
+Induction on the length shows that each rescaled coefficient is the image of a polynomial in
+`q` under the injective substitution `q ↦ v ^ 2`. This defines `TauCeti.rPolynomial`, which
+satisfies `TauCeti.RConditions` (`TauCeti.rConditions_rPolynomial`); with the uniqueness
+already established this gives `TauCeti.existsUnique_rConditions`.
+
+## Main definitions
+
+* `TauCeti.rPolynomial`: the R-polynomials of a Coxeter system.
+
+## Main results
+
+* `TauCeti.basisTw_repr_inverse_Tw_inv`: the coefficients of `T_(w⁻¹)⁻¹` are the
+  R-polynomials, with their sign and power of `v`.
+* `TauCeti.rConditions_rPolynomial`: the R-polynomials satisfy the defining conditions.
+* `TauCeti.existsUnique_rConditions`: exactly one family satisfies them.
+* `TauCeti.RConditions.eq_rPolynomial`: every family satisfying them is `TauCeti.rPolynomial`.
+
+## References
+
+A. Björner and F. Brenti, *Combinatorics of Coxeter Groups*, Springer GTM 231 (2005),
+Theorem 5.1.1 and its proof.
+-/
+
+public section
+
+open Polynomial
+
+namespace TauCeti
+
+open CoxeterMatrix.HeckeAlgebra LaurentPolynomial
+
+variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
+
+/-- The rescaled coefficient `(-1) ^ (ℓ(u) + ℓ(w)) v ^ (ℓ(w) - ℓ(u)) a(u, w)` of `T_u` in
+`T_(w⁻¹)⁻¹`, over `ℤ[v, v⁻¹]` with the normalized parameter `v - v⁻¹`. -/
+private noncomputable def rCoeff (u w : W) : ℤ[T;T⁻¹] :=
+  (-1) ^ (cs.length u + cs.length w) * T ((cs.length w : ℤ) - cs.length u) *
+    (basisTw (T 1 - T (-1)) cs).repr (Ring.inverse (Tw (T 1 - T (-1)) cs w⁻¹)) u
+
+variable {cs}
+
+private theorem rCoeff_one [DecidableEq W] (u : W) : rCoeff cs u 1 = if u = 1 then 1 else 0 := by
+  rw [rCoeff, inv_one, Tw_one, Ring.inverse_one, ← Tw_one _ cs, ← coe_basisTw,
+    Module.Basis.repr_self]
+  by_cases h : u = 1
+  · subst h; simp
+  · simp [h]
+
+private theorem rCoeff_descent {u w : W} {i : B} (hw : cs.IsRightDescent w i)
+    (hu : cs.IsRightDescent u i) :
+    rCoeff cs u w = rCoeff cs (u * cs.simple i) (w * cs.simple i) := by
+  have hwl := cs.isRightDescent_iff.mp hw
+  have hul := cs.isRightDescent_iff.mp hu
+  simp only [rCoeff, basisTw_repr_inverse_Tw_inv_of_isRightDescent hw, hu, ↓reduceIte, sub_zero]
+  rw [← hwl, ← hul]
+  congr 2
+  · ring
+  · congr 1; push_cast; ring
+
+private theorem rCoeff_ascent {u w : W} {i : B} (hw : cs.IsRightDescent w i)
+    (hu : ¬cs.IsRightDescent u i) :
+    rCoeff cs u w = T 2 * rCoeff cs (u * cs.simple i) (w * cs.simple i) +
+      (T 2 - 1) * rCoeff cs u (w * cs.simple i) := by
+  have hwl := cs.isRightDescent_iff.mp hw
+  have hul := cs.not_isRightDescent_iff.mp hu
+  simp only [rCoeff, basisTw_repr_inverse_Tw_inv_of_isRightDescent hw, hu, ↓reduceIte]
+  rw [← hwl, hul]
+  generalize cs.length u = m
+  generalize cs.length (w * cs.simple i) = n
+  generalize (basisTw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs).repr (Ring.inverse (Tw (T 1 - T (-1)) cs
+    (w * cs.simple i)⁻¹)) (u * cs.simple i) = a
+  generalize (basisTw (T 1 - T (-1) : ℤ[T;T⁻¹]) cs).repr (Ring.inverse (Tw (T 1 - T (-1)) cs
+    (w * cs.simple i)⁻¹)) u = b
+  have e₁ : ((n + 1 : ℕ) : ℤ) - m = ((n : ℤ) - m) + 1 := by push_cast; ring
+  have e₂ : (n : ℤ) - ((m + 1 : ℕ) : ℤ) = ((n : ℤ) - m) + -1 := by push_cast; ring
+  have hinv : (T 1 * T (-1) : ℤ[T;T⁻¹]) = 1 := by rw [← T_add]; simp
+  rw [e₁, e₂, T_add, T_add, show (2 : ℤ) = 1 + 1 from rfl, T_add,
+    show m + (n + 1) = m + n + 1 by ring, show m + 1 + n = m + n + 1 by ring, pow_succ]
+  linear_combination (-1 : ℤ[T;T⁻¹]) ^ (m + n) * T ((n : ℤ) - m) *
+    (a * T 1 - T 1 * T 1 * b + b * (T 1 * T 1 - 1)) * hinv
+
+private theorem exists_toLaurent_expand_eq_rCoeff (u w : W) :
+    ∃ p : ℤ[X], toLaurent (expand ℤ 2 p) = rCoeff cs u w := by
+  classical
+  induction w using cs.induction_on_rightDescent generalizing u with
+  | one => exact ⟨if u = 1 then 1 else 0, by rw [rCoeff_one]; split_ifs <;> simp⟩
+  | step w i hi ih =>
+    by_cases hu : cs.IsRightDescent u i
+    · rw [rCoeff_descent hi hu]
+      exact ih _
+    · obtain ⟨p, hp⟩ := ih (u * cs.simple i)
+      obtain ⟨p', hp'⟩ := ih u
+      refine ⟨X * p + (X - 1) * p', ?_⟩
+      rw [rCoeff_ascent hi hu, ← hp, ← hp']
+      simp
+
+variable (cs)
+
+/-- **The R-polynomials** of a Coxeter system. They are defined through the Iwahori–Hecke algebra
+over `ℤ[v, v⁻¹]` with parameter `v - v⁻¹`: the coefficient of `T_u` in `T_(w⁻¹)⁻¹` is
+`(-1) ^ (ℓ(u) + ℓ(w)) v ^ (ℓ(u) - ℓ(w)) R(u, w)(v ^ 2)`
+(`TauCeti.basisTw_repr_inverse_Tw_inv`). They are characterized by `TauCeti.RConditions`
+(`TauCeti.RConditions.eq_rPolynomial`). -/
+noncomputable def rPolynomial (u w : W) : ℤ[X] :=
+  (exists_toLaurent_expand_eq_rCoeff (cs := cs) u w).choose
+
+variable {cs}
+
+private theorem toLaurent_expand_rPolynomial (u w : W) :
+    toLaurent (expand ℤ 2 (rPolynomial cs u w)) = rCoeff cs u w :=
+  (exists_toLaurent_expand_eq_rCoeff u w).choose_spec
+
+private theorem toLaurent_expand_injective :
+    Function.Injective fun p : ℤ[X] ↦ toLaurent (expand ℤ 2 p) :=
+  toLaurent_injective.comp (expand_injective two_pos)
+
+variable (cs)
+
+/-- **The R-polynomials in the Hecke algebra.** Over `ℤ[v, v⁻¹]`, with quadratic relation
+`T_s ^ 2 = (v - v⁻¹) T_s + 1`, the coefficient of `T_u` in `T_(w⁻¹)⁻¹` is
+`(-1) ^ (ℓ(u) + ℓ(w)) v ^ (ℓ(u) - ℓ(w)) R(u, w)(v ^ 2)`. -/
+theorem basisTw_repr_inverse_Tw_inv (u w : W) :
+    (basisTw (T 1 - T (-1)) cs).repr (Ring.inverse (Tw (T 1 - T (-1)) cs w⁻¹)) u =
+      (-1) ^ (cs.length u + cs.length w) * T ((cs.length u : ℤ) - cs.length w) *
+        toLaurent (expand ℤ 2 (rPolynomial cs u w)) := by
+  rw [toLaurent_expand_rPolynomial, rCoeff, ← mul_assoc, ← mul_assoc,
+    mul_comm _ ((-1) ^ _), ← mul_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow,
+    one_mul, ← T_add]
+  simp
+
+/-- **Existence of the R-polynomials**: `TauCeti.rPolynomial` satisfies the defining support,
+normalization and right-descent conditions, for every choice of right descent. -/
+theorem rConditions_rPolynomial : RConditions cs (rPolynomial cs) := by
+  classical
+  have hdesc : ∀ u w i, cs.IsRightDescent w i → cs.IsRightDescent u i →
+      rPolynomial cs u w = rPolynomial cs (u * cs.simple i) (w * cs.simple i) :=
+    fun u w i hw hu ↦ toLaurent_expand_injective <| by
+      simp only [toLaurent_expand_rPolynomial, rCoeff_descent hw hu]
+  have hasc : ∀ u w i, cs.IsRightDescent w i → ¬cs.IsRightDescent u i →
+      rPolynomial cs u w = X * rPolynomial cs (u * cs.simple i) (w * cs.simple i) +
+        (X - 1) * rPolynomial cs u (w * cs.simple i) :=
+    fun u w i hw hu ↦ toLaurent_expand_injective <| by
+      simp [toLaurent_expand_rPolynomial, rCoeff_ascent hw hu]
+  have hone : ∀ u, rPolynomial cs u 1 = if u = 1 then 1 else 0 := fun u ↦
+    toLaurent_expand_injective <| by
+      simp only [toLaurent_expand_rPolynomial, rCoeff_one]; split_ifs <;> simp
+  refine ⟨fun u w huw ↦ ?_, fun w ↦ ?_, hdesc, hasc⟩
+  · induction w using cs.induction_on_rightDescent generalizing u with
+    | one =>
+      have hu : u ≠ 1 := by rintro rfl; exact huw (cs.bruhatLE_refl 1)
+      simp [hone, hu]
+    | step w i hi ih =>
+      have hws : ¬cs.BruhatLE u (w * cs.simple i) := fun h ↦
+        huw (h.trans (cs.bruhatStep_mul_simple_of_isRightDescent i hi).bruhatLE)
+      by_cases hu : cs.IsRightDescent u i
+      · rw [hdesc u w i hi hu, ih]
+        intro h
+        refine huw ?_
+        simpa using h.mul_simple_of_not_isRightDescent i
+          (cs.isRightDescent_iff_not_isRightDescent_mul.mp hi)
+      · rw [hasc u w i hi hu, ih _ hws, ih]
+        · simp
+        · exact fun h ↦ hws ((cs.bruhatStep_mul_simple i
+            (cs.not_isRightDescent_iff.mp hu ▸ Nat.lt_succ_self _)).bruhatLE.trans h)
+  · induction w using cs.induction_on_rightDescent with
+    | one => simp [hone]
+    | step w i hi ih => rw [hdesc w w i hi hi, ih]
+
+/-- **Existence and uniqueness of the R-polynomials**: exactly one family of integer polynomials
+satisfies the support, normalization and right-descent conditions `TauCeti.RConditions`. -/
+theorem existsUnique_rConditions : ∃! R : W → W → ℤ[X], RConditions cs R :=
+  ⟨rPolynomial cs, rConditions_rPolynomial cs, fun _ hR ↦ hR.eq (rConditions_rPolynomial cs)⟩
+
+variable {cs}
+
+/-- The diagonal R-polynomials are one. -/
+@[simp]
+theorem rPolynomial_self (w : W) : rPolynomial cs w w = 1 :=
+  (rConditions_rPolynomial cs).diagonal w
+
+/-- The R-polynomials vanish outside Bruhat order. -/
+theorem rPolynomial_eq_zero_of_not_bruhatLE {u w : W} (h : ¬cs.BruhatLE u w) :
+    rPolynomial cs u w = 0 :=
+  (rConditions_rPolynomial cs).zero_of_not_bruhatLE u w h
+
+/-- Any family satisfying `TauCeti.RConditions` is the family of R-polynomials. -/
+theorem RConditions.eq_rPolynomial {R : W → W → ℤ[X]} (hR : RConditions cs R) :
+    R = rPolynomial cs :=
+  hR.eq (rConditions_rPolynomial cs)
+
+end TauCeti
