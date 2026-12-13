@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Subgroup.Map
-public import TauCeti.GroupTheory.Commutator
+public import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # The commutator map on the central quotient

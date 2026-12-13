@@ -140,7 +140,7 @@ theorem exists_rootMultiplicity_lazardEval_eq_sum (hB : F.IsSquarefreeBasis B)
   have hφ (g : Polynomial (MvPolynomial (Fin n) R)) :
       φ g = (swap g).lazardEval (Polynomial.C ∘ a) := by
     simp only [φ, MonoidWithZeroHom.comp_apply, RingHom.coe_toMonoidWithZeroHom,
-      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
+      RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
       lazardEvalHom_apply]
   have hC (c : MvPolynomial (Fin n) R) : ∃ r : R, φ (Polynomial.C c) = Polynomial.C r := by
     refine ⟨c.lazardEval a, ?_⟩

@@ -7,6 +7,12 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Algebra.Module.LinearMap.Rat
+import Mathlib.Topology.Instances.Matrix
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Archimedean coordinates in a framed hermitian space
@@ -15,8 +21,10 @@ The inverse archimedean frame of a framed hermitian space `V` turns an infinite 
 into complex coordinates `V.adeleCoords z`, one for each index and infinite place, with the
 Euclidean norm on all of them together. A rational vector `y` has the archimedean coordinates
 `V.archCoords y` of its diagonal image, and its length `V.vectorLength y` is their norm. The
-coordinates are additive and determine the rational vector, so the length is a norm on rational
-vectors, and it bounds every single coordinate and the coordinates at every single infinite place.
+coordinates define a rational linear map with dense image and determine the rational vector, so
+the length is a norm on rational vectors and bounds the coordinates at each infinite place.
+When the archimedean frame is the identity, the coordinates of `y` are the images
+`w.embedding (y i)` (`TauCeti.FramedHermitianSpace.archCoords_apply_eq_embedding`).
 
 These are the coordinates in which the first minimum of `V`
 (`TauCeti.FramedHermitianSpace.firstMinimum`) is measured.
@@ -63,6 +71,13 @@ theorem archCoords_apply (y : ι → E) (i : ι) (w : InfinitePlace E) :
         (algebraMap E (InfiniteAdeleRing E) ∘ y)) i w) :=
   (rfl)
 
+/-- If the archimedean component of the frame is the identity, the archimedean coordinates of a
+rational vector are its images under the embeddings `w.embedding`. -/
+theorem archCoords_apply_eq_embedding (hV : V.frame.1 = 1) (y : ι → E) (i : ι)
+    (w : InfinitePlace E) : V.archCoords y (i, w) = w.embedding (y i) := by
+  rw [archCoords_apply, hV, inv_one, Units.val_one, one_mulVec, Function.comp_apply,
+    InfiniteAdeleRing.extensionEmbedding_algebraMap_apply]
+
 /-- The archimedean coordinates of a rational vector at a single infinite place `w`. -/
 def archCoordsAt (w : InfinitePlace E) (y : ι → E) : EuclideanSpace ℂ ι :=
   WithLp.toLp 2 fun i ↦ V.archCoords y (i, w)
@@ -94,11 +109,81 @@ theorem archCoords_add (y z : ι → E) : V.archCoords (y + z) = V.archCoords y 
   simp only [PiLp.add_apply, archCoords_apply, h, mulVec_add, Pi.add_apply,
     InfiniteAdeleRing.add_apply, map_add]
 
+/-- The unscaled archimedean coordinates as a rational linear map. -/
+def archCoordsLinearMap : (ι → E) →ₗ[ℚ] EuclideanSpace ℂ (ι × InfinitePlace E) :=
+  AddMonoidHom.toRatLinearMap
+    { toFun := V.archCoords
+      map_zero' := V.archCoords_zero
+      map_add' := V.archCoords_add }
+
+/-- The rational linear map gives the unscaled coordinates. -/
+@[simp] theorem archCoordsLinearMap_apply (x : ι → E) :
+    V.archCoordsLinearMap x = V.archCoords x := by
+  rw [archCoordsLinearMap, AddMonoidHom.coe_toRatLinearMap]
+  rfl
+
+/-- The rational points are dense in the unscaled archimedean coordinates. -/
+theorem denseRange_archCoordsLinearMap : DenseRange V.archCoordsLinearMap := by
+  let A := V.frame.1
+  have hsurj : Function.Surjective V.adeleCoords := by
+    intro u
+    have h (i : ι) (w : InfinitePlace E) : ∃ z : w.Completion,
+        InfinitePlace.Completion.extensionEmbedding w z = u (i, w) :=
+      InfinitePlace.Completion.surjective_extensionEmbedding_of_isComplex
+        ((inferInstance : IsTotallyComplex E).isComplex w) _
+    choose z hz using h
+    refine ⟨(A : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ z, ?_⟩
+    ext ⟨i, w⟩
+    simp [A, mulVec_mulVec, hz]
+  have hcont : Continuous V.adeleCoords := by
+    unfold adeleCoords
+    refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun ⟨i, w⟩ ↦ ?_)
+    exact (InfinitePlace.Completion.isometry_extensionEmbedding w).continuous.comp
+      ((continuous_apply w).comp ((continuous_apply i).comp
+        (continuous_const.matrix_mulVec continuous_id)))
+  have hcomp : ⇑V.archCoordsLinearMap =
+      V.adeleCoords ∘ Pi.map (fun _ : ι ↦ algebraMap E (InfiniteAdeleRing E)) := by
+    funext x
+    have hx : Pi.map (fun _ : ι ↦ algebraMap E (InfiniteAdeleRing E)) x =
+        algebraMap E (InfiniteAdeleRing E) ∘ x :=
+      funext fun i ↦ by rw [Pi.map_apply, Function.comp_apply]
+    rw [V.archCoordsLinearMap_apply, V.archCoords_eq_adeleCoords, Function.comp_apply, hx]
+  rw [hcomp]
+  exact hsurj.denseRange.comp
+    (DenseRange.piMap fun _ : ι ↦ InfiniteAdeleRing.denseRange_algebraMap E) hcont
+
+/-- A rationally spanning submodule has full real span in the unscaled archimedean
+coordinates. -/
+theorem span_map_archCoordsLinearMap_eq_top (L : Submodule ℤ (ι → E))
+    (hL : Submodule.span ℚ (L : Set (ι → E)) = ⊤) :
+    Submodule.span ℝ (L.map (V.archCoordsLinearMap.restrictScalars ℤ) :
+      Set (EuclideanSpace ℂ (ι × InfinitePlace E))) = ⊤ := by
+  simpa only [Submodule.map_coe, LinearMap.coe_restrictScalars] using
+    V.denseRange_archCoordsLinearMap.span_image_eq_top (𝕜 := ℝ) hL
+
 /-- Negating a vector negates its archimedean coordinates. -/
 @[simp]
 theorem archCoords_neg (y : ι → E) : V.archCoords (-y) = -V.archCoords y := by
   apply eq_neg_of_add_eq_zero_left
   rw [← archCoords_add, neg_add_cancel, archCoords_zero]
+
+/-- Subtraction of rational vectors becomes subtraction in the inverse frame. -/
+@[simp]
+theorem archCoords_sub (y z : ι → E) : V.archCoords (y - z) = V.archCoords y - V.archCoords z := by
+  simp only [sub_eq_add_neg, archCoords_add, archCoords_neg]
+
+/-- Scaling a rational vector scales each archimedean coordinate by the image of the scalar
+at that place. -/
+theorem archCoords_smul_apply (a : E) (y : ι → E) (i : ι) (w : InfinitePlace E) :
+    V.archCoords (a • y) (i, w) =
+      InfinitePlace.Completion.extensionEmbedding w (algebraMap E (InfiniteAdeleRing E) a w) *
+        V.archCoords y (i, w) := by
+  have hy : algebraMap E (InfiniteAdeleRing E) ∘ (a • y) =
+      algebraMap E (InfiniteAdeleRing E) a • (algebraMap E (InfiniteAdeleRing E) ∘ y) := by
+    funext j
+    exact map_mul _ _ _
+  simp only [archCoords_apply, hy, Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul,
+    InfiniteAdeleRing.mul_apply, map_mul]
 
 /-- The zero vector has zero local archimedean coordinates. -/
 @[simp]
@@ -119,6 +204,14 @@ theorem archCoordsAt_neg (w : InfinitePlace E) (y : ι → E) :
     V.archCoordsAt w (-y) = -V.archCoordsAt w y := by
   ext i
   simp [archCoordsAt_apply]
+
+/-- Subtraction of rational vectors becomes subtraction in the inverse frame at each infinite
+place. -/
+@[simp]
+theorem archCoordsAt_sub (w : InfinitePlace E) (y z : ι → E) :
+    V.archCoordsAt w (y - z) = V.archCoordsAt w y - V.archCoordsAt w z := by
+  ext i
+  simp only [archCoordsAt_apply, PiLp.sub_apply, archCoords_sub]
 
 /-- The archimedean coordinates determine the rational vector. -/
 theorem archCoords_injective : Function.Injective V.archCoords := by
@@ -159,6 +252,14 @@ theorem vectorLength_zero : V.vectorLength 0 = 0 := by
 /-- Lengths are nonnegative. -/
 theorem vectorLength_nonneg (y : ι → E) : 0 ≤ V.vectorLength y := norm_nonneg _
 
+/-- In the standard space, every standard basis vector has length `√f`, where `f` is the
+number of infinite places. -/
+@[simp]
+theorem vectorLength_standard_single {κ : Type*} [Fintype κ] [DecidableEq κ] (j : κ) :
+    (standard E κ).vectorLength (Pi.single j 1) = √(Fintype.card (InfinitePlace E) : ℝ) := by
+  rw [← Real.sqrt_sq (vectorLength_nonneg _ _), vectorLength_sq_eq_sum_norm_archCoordsAt_sq]
+  simp [EuclideanSpace.norm_sq_eq, Pi.single_apply, apply_ite (fun z : ℂ ↦ ‖z‖ ^ 2)]
+
 /-- Only the zero vector has length zero. -/
 @[simp]
 theorem vectorLength_eq_zero_iff {y : ι → E} : V.vectorLength y = 0 ↔ y = 0 := by
@@ -178,6 +279,22 @@ theorem vectorLength_add_le (y z : ι → E) :
     V.vectorLength (y + z) ≤ V.vectorLength y + V.vectorLength z := by
   rw [vectorLength_def, archCoords_add]
   exact norm_add_le _ _
+
+/-- A uniform lower bound for the absolute values of a scalar at the infinite places
+bounds the factor by which it scales a vector's length from below. -/
+theorem mul_vectorLength_le_vectorLength_smul (a : E) (y : ι → E) {R : ℝ}
+    (hR : ∀ w : InfinitePlace E, R ≤ w a) :
+    R * V.vectorLength y ≤ V.vectorLength (a • y) := by
+  by_cases h : 0 ≤ R
+  · rw [vectorLength_def, vectorLength_def, ← norm_smul_of_nonneg h]
+    apply PiLp.norm_mono
+    rintro ⟨i, w⟩
+    simpa only [PiLp.smul_apply, norm_smul, Real.norm_of_nonneg h, archCoords_smul_apply,
+      norm_mul, InfinitePlace.Completion.norm_extensionEmbedding,
+      InfiniteAdeleRing.norm_algebraMap_apply] using
+      mul_le_mul_of_nonneg_right (hR w) (norm_nonneg (V.archCoords y (i, w)))
+  · exact (mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge h) (V.vectorLength_nonneg y)).trans
+      (V.vectorLength_nonneg _)
 
 /-- Each local coordinate is bounded by the Euclidean length. -/
 theorem norm_inv_frame_mulVec_apply_le_vectorLength (y : ι → E) (i : ι) (w : InfinitePlace E) :
