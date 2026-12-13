@@ -226,6 +226,13 @@ theorem smul_skewNilCoxeterT_mul_smul_skewNilCoxeterT (u v : W) (a b : A) :
     skewNilCoxeterOperator_mul]
   split_ifs <;> simp
 
+/-- A standard element moves a coefficient through any element, twisting it by its action. -/
+theorem skewNilCoxeterT_mul_smul (u : W) (a : A) (y : cs.skewNilCoxeterAlgebra ρ) :
+    cs.skewNilCoxeterT ρ u * (a • y) = ρ u a • (cs.skewNilCoxeterT ρ u * y) := by
+  apply Subtype.ext
+  simpa only [Subalgebra.coe_mul, coe_smul_skewNilCoxeterAlgebra, coe_skewNilCoxeterT]
+    using cs.skewNilCoxeterOperator_mul_smul ρ u a y.val
+
 /-- Standard elements obey nilCoxeter multiplication. -/
 theorem skewNilCoxeterT_mul (u v : W) :
     cs.skewNilCoxeterT ρ u * cs.skewNilCoxeterT ρ v =

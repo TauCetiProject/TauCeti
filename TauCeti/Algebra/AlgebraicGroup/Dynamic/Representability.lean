@@ -84,7 +84,7 @@ private def negativeCoefficientIdeal (l : H →ₐc[R] LaurentPolynomial R) : Id
 
 private theorem negativeCoefficientIdeal_le_ker_iff
     (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] A)) :
-    negativeCoefficientIdeal l ≤ RingHom.ker g.ofConv ↔ g ∈ parabolic A l := by
+    negativeCoefficientIdeal l ≤ RingHom.ker (g.ofConv : H →+* A) ↔ g ∈ parabolic A l := by
   rw [negativeCoefficientIdeal, Ideal.span_le, mem_parabolic_iff_forall_coeff_conjugate_eq_zero]
   constructor
   · intro hg h n hn
@@ -131,8 +131,9 @@ theorem quotientPointsSubgroup_parabolicDefiningHopfIdeal
   ext g
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
   have hker : (∀ x ∈ parabolicDefiningHopfIdeal l, g.ofConv x = 0) ↔
-      (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker g.ofConv := by
-    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker]
+      (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) := by
+    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker,
+      RingHom.coe_coe]
   rw [hker, parabolicDefiningHopfIdeal_toIdeal]
   exact negativeCoefficientIdeal_le_ker_iff l g
 

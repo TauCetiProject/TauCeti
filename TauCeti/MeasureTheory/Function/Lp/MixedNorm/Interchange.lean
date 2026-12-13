@@ -594,18 +594,16 @@ theorem minkowskiContraction_injective [NormedAlgebra ℝ 𝕜] (hpq : p ≤ q) 
     Function.Injective (minkowskiContraction 𝕜 X μ ν p q) := by
   let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
   have hp : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  have hq0 : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   refine (injective_iff_map_eq_zero (minkowskiContraction 𝕜 X μ ν p q)).2 fun Φ hΦ ↦ ?_
   -- For each finite-measure `A`, the integral of `Φ` over `A` has vanishing set integrals, so it
   -- vanishes; then `Φ` itself has vanishing set integrals.
   have hA (A : Set S) (hA : MeasurableSet A) (hμA : μ A < ∞) : ∫ s in A, Φ s ∂μ = 0 := by
-    refine (Lp.eq_zero_iff_ae_eq_zero).2 <| Lp.ae_eq_zero_of_forall_setIntegral_eq_zero _ hq0 hq
+    refine (Lp.eq_zero_iff_ae_eq_zero).2 <| Lp.ae_eq_zero_of_forall_setIntegral_eq_zero _ hq
       (fun _ _ hνB ↦ integrableOn_Lp_of_measure_ne_top _ Fact.out hνB.ne) fun B hB hνB ↦ ?_
     rw [← setIntegral_setIntegral_minkowskiContraction (𝕜 := 𝕜) hpq hq Φ hA hB hμA.ne hνB.ne, hΦ,
       ← setIntegralLp_apply (𝕜 := ℝ) B hνB, map_zero, ← setIntegralLp_apply (𝕜 := ℝ) A hμA,
       map_zero]
-  exact (Lp.eq_zero_iff_ae_eq_zero).2 <| Lp.ae_eq_zero_of_forall_setIntegral_eq_zero _ hp0 hp
+  exact (Lp.eq_zero_iff_ae_eq_zero).2 <| Lp.ae_eq_zero_of_forall_setIntegral_eq_zero _ hp
     (fun _ _ hμA ↦ integrableOn_Lp_of_measure_ne_top _ Fact.out hμA.ne) hA
 
 variable (𝕜 X μ ν p) in

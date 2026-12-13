@@ -170,7 +170,7 @@ theorem comap_faceAffineChartRingMap_rayChartIdeal (hτσ : τ.IsFaceOf σ) (ρ 
   refine ⟨fun h m hm ↦ hcoeff f m ▸ h (ι m) hm, fun h m hm ↦ ?_⟩
   by_cases hmσ : m.val ∈ dualSemigroup hi σ
   · exact (hcoeff f ⟨m.val, hmσ⟩).trans (h ⟨m.val, hmσ⟩ hm)
-  · simp only [mapDomainAlgHom_apply, mapDomain, coeff_ofCoeff]
+  · simp only [RingHom.coe_coe, mapDomainAlgHom_apply, mapDomain, coeff_ofCoeff]
     refine Finsupp.mapDomain_of_notMem_range _ _ fun ⟨n, hn⟩ ↦ hmσ ?_
     rw [← hn]
     exact n.property
