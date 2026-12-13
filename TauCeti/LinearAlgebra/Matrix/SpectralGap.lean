@@ -10,15 +10,20 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 
-# A spectral gap gives exponential decay of the connected correlation
+# Quadratic-form decay under power iteration for a real symmetric matrix
 
 ## i. Overview
 
-For a real symmetric matrix `T` (a transfer matrix) with eigenvalues `μ_j` and eigen-coordinates
-`c_j = ‖hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j‖`, `x ⬝ Tᵏ x = ∑_j μ_jᵏ c_j²`.
-If the vacuum `i₀` is separated from the rest, `0 ≤ μ_j ≤ λ₁ < μ_{i₀}` for `j ≠ i₀`, then
-the connected part `x ⬝ Tᵏ x - μ_{i₀}ᵏ c_{i₀}²` lies in `[0, λ₁ᵏ (x ⬝ x - c_{i₀}²)]` and
-decays as `exp (-Δ k)` relative to `μ_{i₀}ᵏ`, with the gap `Δ = log (μ_{i₀} / λ₁)`.
+For a real symmetric matrix `T : Matrix (Fin n) (Fin n) ℝ` with eigenvalues `μ_j` and orthonormal
+eigenvector basis `hT.eigenvectorBasis`, writing
+`c_j = ‖hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j‖`, the quadratic form of the power iterate
+`Tᵏ` expands as `x ⬝ᵥ Tᵏ x = ∑_j μ_jᵏ c_j²`.
+If a distinguished eigen-index `i₀` is separated from the remaining spectrum,
+`0 ≤ μ_j ≤ λ₁ < μ_{i₀}` for `j ≠ i₀`, then the orthogonal remainder
+`x ⬝ᵥ Tᵏ x - μ_{i₀}ᵏ c_{i₀}²` lies in `[0, λ₁ᵏ (x ⬝ᵥ x - c_{i₀}²)]` and, relative to `μ_{i₀}ᵏ`,
+is bounded by `exp (-Δ k) (x ⬝ᵥ x) = (λ₁ / μ_{i₀})ᵏ (x ⬝ᵥ x)` with `Δ = log (μ_{i₀} / λ₁)`.
+This is the quadratic-form companion to the orthonormal-eigenbasis power-iteration bound in
+`TauCetiRoadmap/EigenvalueIterations` §2.1.
 
 ## ii. Key results
 
@@ -42,8 +47,8 @@ private lemma dotProduct_pow_mulVec_eq (hT : T.IsHermitian) (m : ℕ) (x : Fin n
   rw [hT.integral_vectorSpectralMeasure] at h
   simpa [mul_comm] using h.symm
 
-/-- **The connected part is between `0` and `λ₁ᵏ ‖x_⊥‖²`**: if every eigenvalue other than the
-vacuum `i₀` lies in `[0, λ₁]`, then
+/-- **The orthogonal remainder lies between `0` and `λ₁ᵏ ‖x_⊥‖²`**: if every eigenvalue other than
+the distinguished index `i₀` lies in `[0, λ₁]`, then
 `0 ≤ x ⬝ Tᵏ x - μ_{i₀}ᵏ c_{i₀}² ≤ λ₁ᵏ (x ⬝ x - c_{i₀}²)`. -/
 theorem connected_bounds (hT : T.IsHermitian) (i0 : Fin n) {l1 : ℝ}
     (hlow : ∀ j, j ≠ i0 → 0 ≤ hT.eigenvalues j ∧ hT.eigenvalues j ≤ l1) (k : ℕ)
@@ -71,9 +76,9 @@ theorem connected_bounds (hT : T.IsHermitian) (i0 : Fin n) {l1 : ℝ}
     have h := hlow j (Finset.ne_of_mem_erase hj)
     exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ h.1 h.2 k) (sq_nonneg _)
 
-/-- **The connected correlation decays exponentially with the gap**: with `0 < λ₁ < μ_{i₀}` and
-`Δ = log (μ_{i₀} / λ₁)`, the connected part of `x ⬝ Tᵏ x`, relative to `μ_{i₀}ᵏ`, is at most
-`exp (-Δ k) (x ⬝ x)`. -/
+/-- **Exponential decay of the orthogonal remainder under power iteration**: with
+`0 < λ₁ < μ_{i₀}` and `Δ = log (μ_{i₀} / λ₁)`, the remainder of `x ⬝ Tᵏ x` after removing the `i₀`
+mode, relative to `μ_{i₀}ᵏ`, is at most `exp (-Δ k) (x ⬝ x) = (λ₁ / μ_{i₀})ᵏ (x ⬝ x)`. -/
 theorem connected_le_exp (hT : T.IsHermitian) (i0 : Fin n) {l1 : ℝ} (hl1 : 0 < l1)
     (hgap : l1 < hT.eigenvalues i0)
     (hlow : ∀ j, j ≠ i0 → 0 ≤ hT.eigenvalues j ∧ hT.eigenvalues j ≤ l1) (k : ℕ)
@@ -102,18 +107,3 @@ theorem connected_le_exp (hT : T.IsHermitian) (i0 : Fin n) {l1 : ℝ} (hl1 : 0 <
         rw [div_pow]; field_simp
 
 end SpectralGap
-
-namespace TauCeti.goldenRatio
-
-/-- Spectral gap `Δ = log (μ / λ₁)` of a real symmetric transfer matrix.
-The scope word is the golden ratio already on main: `SimpleGraph.largestEigenvalue_pathGraph_four`,
-`(pathGraph 4).largestEigenvalue = Real.goldenRatio` (Bors #54850). The discrete-lattice case of
-this gap is `TauCeti.goldenRatio.spectralDiscreteLatticeGap`, which equals `1` at `N = 4`.
-Overlap on Mathlib: `Real.log` and `Matrix.IsHermitian`. The dimensionless square in the
-connected weight is `‖hT.eigenvectorBasis.repr x j‖²`.
-Hypotheses, as in `SpectralGap.connected_le_exp`, rest on the open chain in PhyslibAlpha
-(`CondensedMatter.TightBindingChain`): `0 < λ₁ < μ` and `0 ≤ μⱼ ≤ λ₁` for every other mode. -/
-noncomputable def spectralGap (l1 mu : ℝ) : ℝ :=
-  Real.log (mu / l1)
-
-end TauCeti.goldenRatio
