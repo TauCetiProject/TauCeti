@@ -135,8 +135,7 @@ theorem hasLaw_immigrationKernel_apply (ν ρ : Measure ℕ) [IsProbabilityMeasu
       (fun p : ℕ × ℕ => p.1 + p.2) ∘ Prod.map (fun v : ℕ → ℕ => ∑ i ∈ range x, v i) id := rfl
   rw [h, ← Measure.map_map (by fun_prop) (hmeas.prodMap measurable_id),
     ← Measure.map_prod_map _ _ hmeas measurable_id, hrow.map_eq, Measure.map_id,
-    Measure.immigrationKernel_apply]
-  rfl
+    Measure.immigrationKernel_apply, Measure.conv]
 
 /-! ### Means -/
 
