@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.List.GetD
 public import Mathlib.Data.Nat.ModEq
-public import TauCeti.Data.Nat.BitField
+public import TauCeti.Data.Nat.Bit.Field
 
 /-!
 # Counting with bit planes
@@ -102,32 +102,31 @@ theorem bitPlanesValue_replicate_zero (k i : ℕ) : bitPlanesValue (List.replica
 
 /-! ### Adding a bit mask -/
 
-/-- The loop of `Nat.addBitPlanes`: the planes still to be read, the carry into them, and the
-planes already written, last one first. -/
-@[expose]
-def addBitPlanes.go : List ℕ → ℕ → List ℕ → List ℕ
-  | [], _, acc => acc.reverse
-  | p :: ps, c, acc =>
-    force (Nat.xor p c) fun q ↦ force (Nat.land p c) fun c' ↦ go ps c' (q :: acc)
-
 /-- **The bit planes `ps` with the bit mask `c` added**: the number held at each position grows by
 the bit of `c` at that position, modulo `2 ^ k` for `k` planes
 (`Nat.bitPlanesValue_addBitPlanes`). The mask is added to the first plane by exclusive or, and
 the carry, the conjunction of the two, is added to the remaining planes in the same way
-(`Nat.addBitPlanes_cons`). The loop passes each new plane and each carry through `Nat.force` and
-returns only when it has read every plane, so that the kernel evaluates the result completely
-before it is used. -/
+(`Nat.addBitPlanes_cons`). The right fold over the planes builds a loop, a function of the carry
+into the planes still to be read and of the planes already written, last one first. The loop
+passes each new plane and each carry through `Nat.force` and returns only when it has read every
+plane, so that the kernel evaluates the result completely before it is used. -/
 @[expose]
 def addBitPlanes (ps : List ℕ) (c : ℕ) : List ℕ :=
-  addBitPlanes.go ps c []
+  ps.foldr
+    (fun p loop c acc ↦
+      force (Nat.xor p c) fun q ↦ force (Nat.land p c) fun c' ↦ loop c' (q :: acc))
+    (fun _ acc ↦ acc.reverse) c []
 
-private theorem addBitPlanes_go_eq (ps : List ℕ) (c : ℕ) (acc : List ℕ) :
-    addBitPlanes.go ps c acc = acc.reverse ++ addBitPlanes ps c := by
+/-- The loop of `Nat.addBitPlanes`, started with the planes `acc` already written. -/
+private theorem foldr_addBitPlanes (ps : List ℕ) (c : ℕ) (acc : List ℕ) :
+    ps.foldr
+        (fun p loop c acc ↦
+          force (Nat.xor p c) fun q ↦ force (Nat.land p c) fun c' ↦ loop c' (q :: acc))
+        (fun _ acc ↦ acc.reverse) c acc = acc.reverse ++ addBitPlanes ps c := by
   induction ps generalizing c acc with
-  | nil => simp [addBitPlanes, addBitPlanes.go]
+  | nil => simp [addBitPlanes]
   | cons p ps ih =>
-    rw [addBitPlanes, addBitPlanes.go, addBitPlanes.go, force_eq, force_eq, force_eq, force_eq,
-      ih, ih _ [_]]
+    rw [addBitPlanes, List.foldr_cons, force_eq, force_eq, force_eq, force_eq, ih, ih _ [_]]
     simp
 
 @[simp]
@@ -137,7 +136,7 @@ theorem addBitPlanes_nil (c : ℕ) : addBitPlanes [] c = [] :=
 @[simp]
 theorem addBitPlanes_cons (p : ℕ) (ps : List ℕ) (c : ℕ) :
     addBitPlanes (p :: ps) c = (p ^^^ c) :: addBitPlanes ps (p &&& c) := by
-  rw [addBitPlanes, addBitPlanes.go, force_eq, force_eq, addBitPlanes_go_eq]
+  rw [addBitPlanes, List.foldr_cons, force_eq, force_eq, foldr_addBitPlanes]
   rfl
 
 @[simp]
@@ -167,29 +166,33 @@ theorem bitPlanesValue_addBitPlanes (ps : List ℕ) (c i : ℕ) :
 
 /-! ### The sum of a list of bit masks -/
 
-/-- The loop of `Nat.sumBitPlanes`. It adds the masks one at a time and inspects the planes after
-each addition, so that the kernel evaluates them before it goes on. -/
-@[expose]
-def sumBitPlanes.go : List ℕ → List ℕ → List ℕ
-  | ps, [] => ps
-  | ps, x :: xs =>
-    match addBitPlanes ps x with
-    | [] => []
-    | q :: qs => go (q :: qs) xs
-
 /-- **The sum of the bit masks `xs` in `k` bit planes**: the number held at a position is the
 number of the entries of `xs` that have the bit at that position set, modulo `2 ^ k`
-(`Nat.bitPlanesValue_sumBitPlanes`). -/
+(`Nat.bitPlanesValue_sumBitPlanes`). The right fold over the masks builds a loop, a function of
+the planes holding the sum of the masks already read. The loop adds the masks one at a time
+(`Nat.sumBitPlanes_eq_foldl`) and inspects the planes after each addition, so that the kernel
+evaluates them before it goes on. -/
 @[expose]
 def sumBitPlanes (k : ℕ) (xs : List ℕ) : List ℕ :=
-  sumBitPlanes.go (List.replicate k 0) xs
+  xs.foldr
+    (fun x loop ps ↦
+      match addBitPlanes ps x with
+      | [] => []
+      | q :: qs => loop (q :: qs))
+    id (List.replicate k 0)
 
-private theorem sumBitPlanes_go_eq (ps xs : List ℕ) :
-    sumBitPlanes.go ps xs = xs.foldl addBitPlanes ps := by
+/-- The loop of `Nat.sumBitPlanes`, started with the planes `ps`. -/
+private theorem foldr_sumBitPlanes (xs ps : List ℕ) :
+    xs.foldr
+        (fun x loop ps ↦
+          match addBitPlanes ps x with
+          | [] => []
+          | q :: qs => loop (q :: qs))
+        id ps = xs.foldl addBitPlanes ps := by
   induction xs generalizing ps with
   | nil => rfl
   | cons x xs ih =>
-    rw [sumBitPlanes.go, List.foldl_cons]
+    rw [List.foldr_cons, List.foldl_cons]
     cases h : addBitPlanes ps x with
     | nil =>
       clear ih
@@ -201,7 +204,7 @@ private theorem sumBitPlanes_go_eq (ps xs : List ℕ) :
 /-- The sum of a list of bit masks is obtained by adding them one at a time to planes of zeros. -/
 theorem sumBitPlanes_eq_foldl (k : ℕ) (xs : List ℕ) :
     sumBitPlanes k xs = xs.foldl addBitPlanes (List.replicate k 0) :=
-  sumBitPlanes_go_eq _ xs
+  foldr_sumBitPlanes xs _
 
 @[simp]
 theorem length_sumBitPlanes (k : ℕ) (xs : List ℕ) : (sumBitPlanes k xs).length = k := by

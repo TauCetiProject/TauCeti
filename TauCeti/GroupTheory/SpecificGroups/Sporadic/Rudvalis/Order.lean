@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Rudvalis.Transversal
-import TauCeti.Data.Nat.BitPlanes
+import TauCeti.Data.Nat.Bit.Planes
 import TauCeti.Data.Nat.DeltaSwap
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Chain
@@ -40,6 +40,12 @@ bits. Three facts about the rows, each checked by kernel evaluation, give the bo
 
 By the order formula `Subgroup.prod_ncard_orbit_stabilizerChain_eq_card` the model has at most
 `4060 * 1755 * 1024 * 20 = 145926144000` elements.
+
+The proof follows the plan of the order theorem `TauCeti.Sporadic.card_He` for the Held model,
+in `TauCeti/GroupTheory/SpecificGroups/Sporadic/Held/Order.lean`: a graph that the generators
+preserve, bounds for the basic orbits from sets that the members of the stabilizer chain preserve,
+and the order formula along a base. The lists of neighbours kept there are replaced here by bit
+masks, because a point has `1755` neighbours.
 
 The base points and the twenty points were found by a computer search. They are private
 computation data: only the kernel-checked facts about them enter the proofs, so nothing depends

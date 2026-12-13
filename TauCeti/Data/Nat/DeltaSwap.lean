@@ -5,39 +5,40 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Set.Operations
-public import Mathlib.Order.Interval.Set.Defs
-public import TauCeti.Data.Nat.BitField
+public import TauCeti.Data.Nat.Bit.Field
+public import TauCeti.Data.Nat.Bitwise
 
 /-!
 # Delta swaps: permuting the bits of a natural number
 
 A natural number used as a bit mask stands for a set of positions. To apply a permutation `σ` of
 the positions to such a set one bit at a time costs one step for every position. A *delta swap*
-`Nat.deltaSwap m d x` instead exchanges, in three shifts and a few bitwise operations, the bits
-`i` and `i + d` of `x` for all the positions `i` set in the mask `m` at once, and a permutation of
-`2 ^ k` positions is a composition of `2 * k - 1` delta swaps (a Beneš network), which
-`Nat.deltaSwaps` applies one after another.
+`Nat.deltaSwap m d x` instead works on all the positions `i` set in the mask `m` at once, in three
+shifts and a few bitwise operations: it flips the bits `i` and `i + d` of `x` when they differ
+(`Nat.testBit_deltaSwap`). If no two of the pairs `i`, `i + d` overlap, that is, if `i + d` is
+not in `m` when `i` is, this exchanges the bits `i` and `i + d` for every `i` in `m`
+(`Nat.testBit_deltaSwap_of_testBit_add_eq_false`); for other masks a delta swap need not permute
+the bits. A permutation of `2 ^ k` positions is a composition of `2 * k - 1` delta swaps with such
+masks (a Beneš network), which `Nat.deltaSwaps` applies one after another.
 
 No property of the masks is needed to use such a network. A delta swap commutes with exclusive
-or, and a map `f` with that property is determined by its values at the powers of two: if
-`f (2 ^ i) = 2 ^ σ i` for all `i < n`, with `σ` injective there, then bit `σ i` of `f x` is bit
-`i` of `x` for every `x < 2 ^ n` (`Nat.testBit_apply_of_map_xor`). So a network is known to move
-the bits as `σ` does as soon as it has been evaluated at the `n` powers of two
+or, whatever its mask, and a map `f` with that property is determined by its values at the powers
+of two: if `f (2 ^ i) = 2 ^ σ i` for all `i < n`, with `σ` injective there, then bit `σ i` of
+`f x` is bit `i` of `x` for every `x < 2 ^ n` (`Nat.testBit_apply_of_map_xor`). So a network is
+known to move the bits as `σ` does as soon as it has been evaluated at the `n` powers of two
 (`Nat.testBit_deltaSwaps_of_two_pow`).
 
 ## Main definitions
 
-* `Nat.deltaSwap`: the exchange of the bits `i` and `i + d` for the positions `i` of a mask.
+* `Nat.deltaSwap`: the map flipping the bits `i` and `i + d` that differ, for the positions `i` of
+  a mask; it exchanges these bits when no two of the pairs `i`, `i + d` overlap.
 * `Nat.deltaSwaps`: the composition of a list of delta swaps.
 
 ## Main results
 
-* `Nat.testBit_apply_eq_true_iff_of_map_xor`, `Nat.testBit_apply_of_map_xor`: the bits of the
-  value of a map that commutes with exclusive or and sends powers of two to powers of two.
 * `Nat.testBit_deltaSwap`, `Nat.testBit_deltaSwap_of_testBit_add_eq_false`, `Nat.deltaSwap_xor`:
-  the bits of a delta swap, the exchange of bits that it performs, and its compatibility with
-  exclusive or.
+  the bits of a delta swap, the exchange of bits that it performs when no two of the pairs
+  overlap, and its compatibility with exclusive or.
 * `Nat.testBit_deltaSwaps_of_two_pow`: a composition of delta swaps that sends `2 ^ i` to
   `2 ^ σ i` moves bit `i` to bit `σ i`.
 
@@ -50,84 +51,6 @@ the bits as `σ` does as soon as it has been evaluated at the `n` powers of two
 public section
 
 namespace Nat
-
-/-! ### Maps that commute with exclusive or -/
-
-/-- A map that commutes with exclusive or sends `0` to `0`. -/
-theorem map_zero_of_map_xor {f : ℕ → ℕ} (hf : ∀ x y, f (x ^^^ y) = f x ^^^ f y) : f 0 = 0 := by
-  simpa using hf 0 0
-
-/-- The remainder modulo `2 ^ (n + 1)` is the remainder modulo `2 ^ n` with the bit `n` added. -/
-theorem mod_two_pow_succ_eq_xor (x n : ℕ) :
-    x % 2 ^ (n + 1) = x % 2 ^ n ^^^ bif x.testBit n then 2 ^ n else 0 := by
-  refine eq_of_testBit_eq fun k ↦ ?_
-  rw [testBit_xor, testBit_mod_two_pow, testBit_mod_two_pow]
-  obtain hk | rfl | hk := Nat.lt_trichotomy k n
-  · have hne : n ≠ k := by omega
-    cases x.testBit n <;> simp [hk, Nat.lt_succ_of_lt hk, hne]
-  · cases hn : x.testBit k <;> simp
-  · have hne : n ≠ k := by omega
-    have hk' : ¬k < n + 1 := by omega
-    cases x.testBit n <;> simp [Nat.lt_asymm hk, hk', hne]
-
-/-- **The bits of the value of a map that commutes with exclusive or.** If `f` sends `2 ^ i` to
-`2 ^ σ i` for every `i < n`, with `σ` injective on these `i`, then for `x < 2 ^ n` the bits set in
-`f x` are the images under `σ` of the bits set in `x`. -/
-theorem testBit_apply_eq_true_iff_of_map_xor {f : ℕ → ℕ}
-    (hf : ∀ x y, f (x ^^^ y) = f x ^^^ f y) {σ : ℕ → ℕ} {n : ℕ} (hσ : Set.InjOn σ (Set.Iio n))
-    (h : ∀ i < n, f (2 ^ i) = 2 ^ σ i) {x : ℕ} (hx : x < 2 ^ n) (j : ℕ) :
-    (f x).testBit j = true ↔ ∃ i < n, σ i = j ∧ x.testBit i = true := by
-  induction n generalizing x with
-  | zero =>
-    obtain rfl : x = 0 := by simpa using hx
-    simp [map_zero_of_map_xor hf]
-  | succ n ih =>
-    have ih' := @ih (fun i hi k hk ↦ hσ (Nat.lt_succ_of_lt hi) (Nat.lt_succ_of_lt hk))
-      (fun i hi ↦ h i (Nat.lt_succ_of_lt hi))
-    have hmod := Nat.mod_lt x (Nat.two_pow_pos n)
-    have hxn := mod_two_pow_succ_eq_xor x n
-    rw [Nat.mod_eq_of_lt hx] at hxn
-    cases hn : x.testBit n with
-    | false =>
-      -- the highest bit is not set, so the statement for `n` applies
-      rw [hn, Bool.cond_false, Nat.xor_zero] at hxn
-      rw [ih' (hxn ▸ hmod)]
-      refine exists_congr fun i ↦ ⟨fun hi ↦ ⟨Nat.lt_succ_of_lt hi.1, hi.2⟩, ?_⟩
-      rintro ⟨hi, hij, hxi⟩
-      have hne : i ≠ n := fun e ↦ by simp [e, hn] at hxi
-      exact ⟨by omega, hij, hxi⟩
-    | true =>
-      -- split off the highest bit
-      rw [hn, Bool.cond_true] at hxn
-      have hy := ih' hmod
-      simp only [testBit_mod_two_pow, Bool.and_eq_true, decide_eq_true_eq] at hy
-      have key : (f x).testBit j = ((f (x % 2 ^ n)).testBit j ^^ decide (σ n = j)) := by
-        rw [← testBit_two_pow, ← testBit_xor, ← h n n.lt_succ_self, ← hf, ← hxn]
-      rw [key]
-      by_cases hjn : σ n = j
-      · have hfalse : (f (x % 2 ^ n)).testBit j = false := by
-          rw [Bool.eq_false_iff, Ne, hy]
-          rintro ⟨k, hk, hkj, -, -⟩
-          have := hσ (Nat.lt_succ_of_lt hk) n.lt_succ_self (hkj.trans hjn.symm)
-          omega
-        simpa [hfalse, hjn] using ⟨n, n.lt_succ_self, hjn, hn⟩
-      · rw [decide_eq_false hjn, Bool.xor_false, hy]
-        refine exists_congr fun i ↦ ⟨fun hi ↦ ⟨Nat.lt_succ_of_lt hi.1, hi.2.1, hi.2.2.2⟩, ?_⟩
-        rintro ⟨hi, hij, hxi⟩
-        have hne : i ≠ n := fun e ↦ hjn (e ▸ hij)
-        exact ⟨by omega, hij, by omega, hxi⟩
-
-/-- **A map that commutes with exclusive or permutes bits as it permutes powers of two.** If `f`
-sends `2 ^ i` to `2 ^ σ i` for every `i < n`, with `σ` injective on these `i`, then bit `σ i` of
-`f x` is bit `i` of `x`, for `x < 2 ^ n` and `i < n`. -/
-theorem testBit_apply_of_map_xor {f : ℕ → ℕ} (hf : ∀ x y, f (x ^^^ y) = f x ^^^ f y) {σ : ℕ → ℕ}
-    {n : ℕ} (hσ : Set.InjOn σ (Set.Iio n)) (h : ∀ i < n, f (2 ^ i) = 2 ^ σ i) {x : ℕ}
-    (hx : x < 2 ^ n) {i : ℕ} (hi : i < n) : (f x).testBit (σ i) = x.testBit i := by
-  rw [Bool.eq_iff_iff, testBit_apply_eq_true_iff_of_map_xor hf hσ h hx]
-  constructor
-  · rintro ⟨k, hk, hki, hxk⟩
-    rwa [← hσ hk hi hki]
-  · exact fun hxi ↦ ⟨i, hi, rfl, hxi⟩
 
 /-! ### Delta swaps -/
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Basic
-import TauCeti.Data.Nat.BitField
+import TauCeti.Data.Nat.Bit.Field
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
 
 /-!
