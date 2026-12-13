@@ -32,6 +32,9 @@ products of the coefficients `(f i).coeff (l i)` (`Polynomial.coeff_prod`), as f
 A product of monomials over a list is the monomial of the summed degrees and the ordered product
 of the coefficients.
 
+The coefficient of `Xⁿ` in a sum `∑ e ∈ u, X ^ e` of pairwise distinct monomials is `1` if
+`n ∈ u` and `0` otherwise (`Polynomial.coeff_sum_X_pow`).
+
 This file also groups products of linear factors according to their constant terms, records
 that a sum `∑ j ∈ range N, C (c j) * X ^ (N - j)` has no constant term, bounds by `n` the degree
 of the polynomial `∑_{i ≤ n} fᵢ Xⁱ` with coefficient vector `f : Fin (n + 1) → R`
@@ -91,6 +94,11 @@ theorem natDegree_sum_fin_monomial_le {n : ℕ} (f : Fin (n + 1) → R) :
     (∑ i : Fin (n + 1), monomial i (f i)).natDegree ≤ n :=
   natDegree_sum_le_of_forall_le _ _ fun i _ =>
     (natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp i.isLt)
+
+/-- The coefficient of `X ^ n` in `∑ e ∈ u, X ^ e` is `1` if `n ∈ u` and `0` otherwise. -/
+theorem coeff_sum_X_pow (u : Finset ℕ) (n : ℕ) :
+    (∑ e ∈ u, (X : R[X]) ^ e).coeff n = if n ∈ u then 1 else 0 := by
+  simp only [finsetSum_coeff, coeff_X_pow, sum_ite_eq]
 
 end Semiring
 

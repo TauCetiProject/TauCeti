@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
+import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.NumberTheory.FrobeniusNumber
 
 /-!
@@ -24,8 +25,6 @@ For `j < p`, the exponents `p i + q j` are pairwise distinct, so `A` and `B` hav
 
 ## Main statements
 
-* `Polynomial.coeff_sum_X_pow`: the coefficient of `X^n` in a sum of pairwise distinct monomials
-  `X^e`, `e ∈ u`, is `1` if `n ∈ u` and `0` otherwise.
 * `Polynomial.cyclotomic_mul_mul_X_pow_sub_one`: the product formula
   `Φ_{pq} (X^p - 1) (X^q - 1) = (X^{pq} - 1) (X - 1)` over every ring.
 * `Polynomial.X_pow_mul_cyclotomic_mul_eq_sub`: the decomposition
@@ -46,11 +45,6 @@ public section
 open Finset
 
 namespace Polynomial
-
-/-- The coefficient of `X ^ n` in `∑ e ∈ u, X ^ e` is `1` if `n ∈ u` and `0` otherwise. -/
-theorem coeff_sum_X_pow {R : Type*} [Semiring R] (u : Finset ℕ) (n : ℕ) :
-    (∑ e ∈ u, (X : R[X]) ^ e).coeff n = if n ∈ u then 1 else 0 := by
-  simp only [finsetSum_coeff, coeff_X_pow, sum_ite_eq]
 
 /-- **The product formula for `Φ_{pq}`**: for distinct primes `p` and `q`,
 `Φ_{pq} (X^p - 1) (X^q - 1) = (X^{pq} - 1) (X - 1)` over every ring. -/
