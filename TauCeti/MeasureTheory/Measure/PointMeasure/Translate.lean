@@ -27,8 +27,8 @@ measurable indicator `1_B(y - x)` against a measurable family of finite measures
 
 ## Main definitions
 
-* The `VAdd`, `AddAction` and `MeasurableConstVAdd` instances of `G` on `TauCeti.PointMeasure G`,
-  `x +ᵥ ξ = ξ.map (· - x)`.
+* The `VAdd`, `AddAction`, `MeasurableConstVAdd` and `MeasurableVAdd₂` instances of `G` on
+  `TauCeti.PointMeasure G`, `x +ᵥ ξ = ξ.map (· - x)`.
 
 ## Main results
 
@@ -148,5 +148,10 @@ theorem measurable_vadd_pointMeasure [MeasurableSub₂ G] [SigmaCompactSpace G] 
   simp only [κ, Kernel.restrict_apply, Kernel.coe_mk]
   -- The slice of `{q | q.2 - q.1.1 ∈ B}` at `p` is `(· - p.1) ⁻¹' B` by definition.
   rfl
+
+/-- Translation of point measures is jointly measurable on a σ-compact group with jointly
+measurable subtraction. -/
+instance [MeasurableSub₂ G] [SigmaCompactSpace G] : MeasurableVAdd₂ G (PointMeasure G) :=
+  ⟨measurable_vadd_pointMeasure⟩
 
 end TauCeti
