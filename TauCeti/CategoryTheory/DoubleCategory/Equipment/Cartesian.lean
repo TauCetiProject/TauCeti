@@ -314,6 +314,27 @@ theorem isStronglyCartesian_srcTgt_iff {X Y : LooseArrow.{u, v, w, x} D}
   obtain ⟨rfl, rfl⟩ := (LooseArrow.isHomLift_srcTgt_iff f g ⟨f', g', α⟩).mp inferInstance
   simpa using (isCartesianCell_iff_isStronglyCartesian α).symm
 
+/-- A loose arrow `n : Loose c d` admits a strongly cartesian lift along `(f, g)` for `srcTgt D`
+iff it admits a cartesian cell with frames `(f, g)`. -/
+theorem exists_isStronglyCartesian_srcTgt_iff_exists_isCartesianCell
+    {a b c d : D} (f : a ⟶ c) (n : Loose c d) (g : b ⟶ d) :
+    (∃ (X : LooseArrow.{u, v, w, x} D) (φ : X ⟶ ⟨c, d, n⟩),
+      (PseudoDoubleCategory.srcTgt D).IsStronglyCartesian
+        (CategoryTheory.Prod.mkHom f g) φ) ↔
+      ∃ (m : Loose a b) (α : Cell m n f g), IsCartesianCell α := by
+  constructor
+  · rintro ⟨⟨sx, tx, mx⟩, φ, hφ⟩
+    have : (PseudoDoubleCategory.srcTgt D).IsHomLift (CategoryTheory.Prod.mkHom f g) φ :=
+      hφ.toIsHomLift
+    obtain ⟨hsx, htx⟩ := Prod.mk.inj
+      (IsHomLift.domain_eq (PseudoDoubleCategory.srcTgt D) (CategoryTheory.Prod.mkHom f g) φ)
+    dsimp at hsx htx
+    subst sx tx
+    exact ⟨mx, LooseArrow.cellOfIsHomLift (f := f) (g := g) φ,
+      (isStronglyCartesian_srcTgt_iff φ).mp hφ⟩
+  · rintro ⟨m, α, hα⟩
+    exact ⟨⟨a, b, m⟩, ⟨f, g, α⟩, IsCartesianCell.isStronglyCartesian α⟩
+
 /-- A cell `α : Cell m n f g` is opcartesian iff its morphism `⟨f, g, α⟩` in `LooseArrow D` is
 strongly cocartesian for `PseudoDoubleCategory.srcTgt D`. -/
 theorem isOpcartesianCell_iff_isStronglyCocartesian {a b c d : D} {m : Loose a b} {n : Loose c d}
@@ -646,21 +667,11 @@ theorem isFibered_srcTgt_iff_exists_isCartesianCell :
       ∀ {a b c d : D} (f : a ⟶ c) (n : Loose c d) (g : b ⟶ d),
         ∃ (m : Loose a b) (α : Cell m n f g), IsCartesianCell α := by
   rw [Functor.IsFibered.iff_exists_isStronglyCartesian]
-  constructor
-  · intro h a b c d f n g
-    obtain ⟨⟨sx, tx, mx⟩, φ, hφ⟩ := h ⟨c, d, n⟩ (a, b) (CategoryTheory.Prod.mkHom f g)
-    have : (PseudoDoubleCategory.srcTgt D).IsHomLift (CategoryTheory.Prod.mkHom f g) φ :=
-      hφ.toIsHomLift
-    have hdom := IsHomLift.domain_eq (PseudoDoubleCategory.srcTgt D)
-      (CategoryTheory.Prod.mkHom f g) φ
-    obtain ⟨hsx, htx⟩ := Prod.mk.inj hdom
-    dsimp at hsx htx
-    subst sx tx
-    exact ⟨mx, LooseArrow.cellOfIsHomLift (f := f) (g := g) φ,
-      (isStronglyCartesian_srcTgt_iff φ).mp hφ⟩
-  · intro h ⟨c, d, n⟩ ⟨a, b⟩ ⟨f, g⟩
-    obtain ⟨m, α, hα⟩ := h f n g
-    exact ⟨⟨a, b, m⟩, ⟨f, g, α⟩, IsCartesianCell.isStronglyCartesian α⟩
+  exact ⟨fun h a b c d f n g =>
+      (exists_isStronglyCartesian_srcTgt_iff_exists_isCartesianCell f n g).mp
+        (h ⟨c, d, n⟩ (a, b) (CategoryTheory.Prod.mkHom f g)),
+    fun h ⟨c, d, n⟩ ⟨a, b⟩ ⟨f, g⟩ =>
+      (exists_isStronglyCartesian_srcTgt_iff_exists_isCartesianCell f n g).mpr (h f n g)⟩
 
 /-- `(srcTgt D).op` is a fibration iff every loose arrow admits an opcartesian cell along every
 pair of source tight arrows. -/

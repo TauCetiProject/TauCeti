@@ -64,26 +64,16 @@ theorem isIsofibration_srcTgt_iff_nonempty_restriction_iso :
       ∀ {a b c d : D} (e₁ : a ≅ c) (n : Loose c d) (e₂ : b ≅ d),
         Nonempty (Restriction e₁.hom n e₂.hom) := by
   rw [Functor.IsIsofibration.iff_exists_isStronglyCartesian_iso]
-  constructor
-  · intro h a b c d e₁ n e₂
-    obtain ⟨⟨sx, tx, mx⟩, φ, hφ⟩ := h ⟨c, d, n⟩ (a, b) (e₁.prod e₂)
-    have hhl : (PseudoDoubleCategory.srcTgt D).IsHomLift
-        (CategoryTheory.Prod.mkHom e₁.hom e₂.hom) φ := hφ.toIsHomLift
-    obtain ⟨hsx, htx⟩ := Prod.mk.inj
-      (IsHomLift.domain_eq (PseudoDoubleCategory.srcTgt D)
-        (CategoryTheory.Prod.mkHom e₁.hom e₂.hom) φ)
-    dsimp at hsx htx
-    subst sx tx
-    have hcart :
-        IsCartesianCell (LooseArrow.cellOfIsHomLift (f := e₁.hom) (g := e₂.hom) φ) :=
-      (isStronglyCartesian_srcTgt_iff φ).mp hφ
-    exact ⟨Restriction.ofIsCartesianCell
-      (LooseArrow.cellOfIsHomLift (f := e₁.hom) (g := e₂.hom) φ)⟩
-  · intro h ⟨c, d, n⟩ ⟨a, b⟩ e
-    obtain ⟨R⟩ :=
-      h ((CategoryTheory.Prod.fst D D).mapIso e) n ((CategoryTheory.Prod.snd D D).mapIso e)
-    exact ⟨⟨a, b, R.loose⟩, ⟨((CategoryTheory.Prod.fst D D).mapIso e).hom,
-      ((CategoryTheory.Prod.snd D D).mapIso e).hom, R.cell⟩, R.isCartesianCell.isStronglyCartesian⟩
+  exact ⟨fun h a b c d e₁ n e₂ =>
+      (nonempty_restriction_iff_exists_isCartesianCell e₁.hom n e₂.hom).mpr
+        ((exists_isStronglyCartesian_srcTgt_iff_exists_isCartesianCell e₁.hom n e₂.hom).mp
+          (h ⟨c, d, n⟩ (a, b) (e₁.prod e₂))),
+    fun h ⟨c, d, n⟩ ⟨a, b⟩ e =>
+      (exists_isStronglyCartesian_srcTgt_iff_exists_isCartesianCell
+          ((CategoryTheory.Prod.fst D D).mapIso e).hom n
+          ((CategoryTheory.Prod.snd D D).mapIso e).hom).mpr
+        ((nonempty_restriction_iff_exists_isCartesianCell _ n _).mp
+          (h ((CategoryTheory.Prod.fst D D).mapIso e) n ((CategoryTheory.Prod.snd D D).mapIso e)))⟩
 
 /-- `srcTgt D : LooseArrow D ⥤ D × D` is an isofibration iff every tight isomorphism in `D` has a
 companion. -/
@@ -113,14 +103,6 @@ end Isofibration
 
 section Transport
 
-private theorem retract_hom_eq
-    {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
-    {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
-    (F : D ⥤ E) (G : LaxDoubleFunctor E D) (η : 𝟭 D ≅ F ⋙ G.toFunctor)
-    {a b : D} (f : a ⟶ b) :
-    η.hom.app a ≫ G.map (F.map f) ≫ η.inv.app b = f := by
-  simpa using NatIso.naturality_2 η f
-
 /-- If `D` is a tight retract of `E` via a normal lax double functor `G : LaxDoubleFunctor E D`,
 `E` has companions, and every tight isomorphism in `D` has a companion, then `D` has companions. -/
 theorem HasCompanions.of_retract_normalLax
@@ -133,7 +115,7 @@ theorem HasCompanions.of_retract_normalLax
     obtain ⟨C₁⟩ := hiso (η.app a)
     obtain ⟨C₂⟩ := hiso (η.app b).symm
     let C_GF : Companion (G.map (F.map f)) := G.mapCompanion (Companion.choose (F.map f))
-    exact ⟨(C₁.comp (C_GF.comp C₂)).cast (retract_hom_eq F G η f)⟩
+    exact ⟨(C₁.comp (C_GF.comp C₂)).cast (NatIso.naturality_2 η f)⟩
 
 /-- If `D` is a tight retract of `E` via a normal lax double functor `G : LaxDoubleFunctor E D`,
 `E` has conjoints, and every tight isomorphism in `D` has a conjoint, then `D` has conjoints. -/
@@ -147,7 +129,7 @@ theorem HasConjoints.of_retract_normalLax
     obtain ⟨C₁⟩ := hiso (η.app a)
     obtain ⟨C₂⟩ := hiso (η.app b).symm
     let C_GF : Conjoint (G.map (F.map f)) := G.mapConjoint (Conjoint.choose (F.map f))
-    exact ⟨(C₁.comp (C_GF.comp C₂)).cast (retract_hom_eq F G η f)⟩
+    exact ⟨(C₁.comp (C_GF.comp C₂)).cast (NatIso.naturality_2 η f)⟩
 
 /-- If `D` is a tight retract of an equipment `E` via a normal lax double functor `G`, and every
 tight isomorphism in `D` has a companion, then `D` is an equipment. -/
