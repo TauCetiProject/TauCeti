@@ -255,7 +255,7 @@ themselves. -/
 lemma isOpen_forget₂_iff {V : Subfunctor X} :
     V.IsOpen (forget₂ (CommAlgCat.{u} k) CommRingCat.{u}) ↔
       ∀ ⦃A : CommAlgCat.{u} k⦄ (x : X.obj A), ∃ I : Ideal A, ∀ ⦃B : CommAlgCat.{u} k⦄ (f : A ⟶ B),
-        X.map f x ∈ V.obj B ↔ I.map f.hom = ⊤ :=
+        X.map f x ∈ V.obj B ↔ I.map (f.hom : A →+* B) = ⊤ :=
   Iff.rfl
 
 /-- Open subfunctors of a functor on commutative `k`-algebras that together contain every point
@@ -286,9 +286,9 @@ private lemma mem_iff_map_under_eq_top {a : A}
       V.obj (CommAlgCat.of k (Localization.Away a)))
     {J : Ideal (Localization.Away a)}
     (hJ : ∀ ⦃B : CommAlgCat.{u} k⦄ (g : CommAlgCat.of k (Localization.Away a) ⟶ B),
-      V.toFunctor.map g ⟨_, hπ⟩ ∈ W.obj B ↔ J.map g.hom = ⊤)
+      V.toFunctor.map g ⟨_, hπ⟩ ∈ W.obj B ↔ J.map (g.hom : Localization.Away a →+* B) = ⊤)
     {B : CommAlgCat.{u} k} (f : A ⟶ B) (ha : IsUnit (f a)) (hx : X.map f x ∈ V.obj B) :
-    (⟨X.map f x, hx⟩ : V.toFunctor.obj B) ∈ W.obj B ↔ (J.under A).map f.hom = ⊤ := by
+    (⟨X.map f x, hx⟩ : V.toFunctor.obj B) ∈ W.obj B ↔ (J.under A).map (f.hom : A →+* B) = ⊤ := by
   let g := CommAlgCat.awayLift a f ha
   have hg := CommAlgCat.principalLocalizationMap_awayLift a f ha
   have hgf : (g.hom : Localization.Away a →+* B).comp (algebraMap A (Localization.Away a)) =
@@ -297,9 +297,9 @@ private lemma mem_iff_map_under_eq_top {a : A}
     exact CommAlgCat.awayLift_algebraMap a f ha b
   have hpt : (⟨X.map f x, hx⟩ : V.toFunctor.obj B) = V.toFunctor.map g ⟨_, hπ⟩ :=
     Subtype.ext ((congrArg (fun φ ↦ X.map φ x) hg).symm.trans (Functor.map_comp_apply X _ g x))
-  have hJ' : J.map g.hom = (J.under A).map f.hom := by
+  have hJ' : J.map (g.hom : Localization.Away a →+* B) = (J.under A).map (f.hom : A →+* B) := by
     conv_lhs => rw [← IsLocalization.map_under (Submonoid.powers a) (Localization.Away a) J]
-    rw [← Ideal.map_coe g.hom, Ideal.map_map, hgf, Ideal.map_coe]
+    rw [Ideal.map_map, hgf]
   rw [hpt, hJ g, hJ']
 
 /-- The image of `x` in `X(B')` along `f ≫ q` lies in `V` when its image along `f` does. -/
@@ -326,31 +326,32 @@ private lemma mk_map_comp_mem {B B' : CommAlgCat.{u} k} (f : A ⟶ B) (q : B ⟶
 ideal `⨆ a, (a) · (J a ∩ A)` is sent to the unit ideal of `B`: otherwise it lies in a maximal
 ideal `𝔫`, some `a ∈ I` becomes a unit in the field `B ⧸ 𝔫`, and then so does `J a ∩ A`. -/
 private lemma map_iSup_eq_top_of_mem {I : Ideal A}
-    (hI : ∀ ⦃B : CommAlgCat.{u} k⦄ (f : A ⟶ B), X.map f x ∈ V.obj B ↔ I.map f.hom = ⊤)
+    (hI : ∀ ⦃B : CommAlgCat.{u} k⦄ (f : A ⟶ B), X.map f x ∈ V.obj B ↔ I.map (f.hom : A →+* B) = ⊤)
     {J : ∀ a : I, Ideal (Localization.Away (a : A))}
     (key : ∀ (a : I) ⦃B : CommAlgCat.{u} k⦄ (f : A ⟶ B), IsUnit (f a) →
       ∀ hx : X.map f x ∈ V.obj B, (⟨X.map f x, hx⟩ : V.toFunctor.obj B) ∈ W.obj B ↔
-        ((J a).under A).map f.hom = ⊤)
+        ((J a).under A).map (f.hom : A →+* B) = ⊤)
     {B : CommAlgCat.{u} k} (f : A ⟶ B)
     (hx : X.map f x ∈ V.obj B) (hw : (⟨X.map f x, hx⟩ : V.toFunctor.obj B) ∈ W.obj B) :
-    (⨆ a : I, Ideal.span {(a : A)} * (J a).under A).map f.hom = ⊤ := by
+    (⨆ a : I, Ideal.span {(a : A)} * (J a).under A).map (f.hom : A →+* B) = ⊤ := by
   by_contra hne
   obtain ⟨𝔫, h𝔫, hle⟩ := Ideal.exists_le_maximal _ hne
   let := Ideal.Quotient.field 𝔫
   let q : B ⟶ CommAlgCat.of k (B ⧸ 𝔫) := CommAlgCat.quotientMk 𝔫
   obtain ⟨a, ha⟩ : ∃ a : I, IsUnit ((f ≫ q) a) := by
     by_contra! H
-    have h₀ : I.map (f ≫ q).hom = ⊥ := by
+    have h₀ : I.map ((f ≫ q).hom : A →+* B ⧸ 𝔫) = ⊥ := by
       rw [Ideal.map_eq_bot_iff_le_ker]
       intro b hb
       rw [RingHom.mem_ker]
       by_contra h
       exact H ⟨b, hb⟩ ((isUnit_iff_ne_zero (G₀ := B ⧸ 𝔫)).2 h)
     exact bot_ne_top (h₀.symm.trans ((hI _).1 (map_comp_mem f q hx)))
-  have hT : (Ideal.span {(a : A)} * (J a).under A).map (f ≫ q).hom = ⊤ := by
+  have hT : (Ideal.span {(a : A)} * (J a).under A).map ((f ≫ q).hom : A →+* B ⧸ 𝔫) = ⊤ := by
     rw [Ideal.map_mul, (key a _ ha (map_comp_mem f q hx)).1 (mk_map_comp_mem f q hx hw),
-      Ideal.map_span, Set.image_singleton, Ideal.span_singleton_eq_top.2 ha, Ideal.top_mul]
-  have hle' : (Ideal.span {(a : A)} * (J a).under A).map (f ≫ q).hom ≤ ⊥ := by
+      Ideal.map_span, Set.image_singleton, RingHom.coe_coe, Ideal.span_singleton_eq_top.2 ha,
+      Ideal.top_mul]
+  have hle' : (Ideal.span {(a : A)} * (J a).under A).map ((f ≫ q).hom : A →+* B ⧸ 𝔫) ≤ ⊥ := by
     rw [CommAlgCat.ideal_map_comp, CommAlgCat.ideal_map_quotientMk,
       ← Ideal.map_mk_eq_bot_of_le (le_refl 𝔫)]
     exact Ideal.map_mono ((Ideal.map_mono
@@ -365,11 +366,12 @@ private lemma mem_of_map_iSup_eq_top {I : Ideal A}
     {J : ∀ a : I, Ideal (Localization.Away (a : A))}
     (key : ∀ (a : I) ⦃B : CommAlgCat.{u} k⦄ (f : A ⟶ B), IsUnit (f a) →
       ∀ hx : X.map f x ∈ V.obj B, (⟨X.map f x, hx⟩ : V.toFunctor.obj B) ∈ W.obj B ↔
-        ((J a).under A).map f.hom = ⊤)
+        ((J a).under A).map (f.hom : A →+* B) = ⊤)
     (hW : ∀ ⦃B : CommAlgCat.{u} k⦄ (w : V.toFunctor.obj B), ∃ Iw : Ideal B,
-      ∀ ⦃B' : CommAlgCat.{u} k⦄ (q : B ⟶ B'), V.toFunctor.map q w ∈ W.obj B' ↔ Iw.map q.hom = ⊤)
+      ∀ ⦃B' : CommAlgCat.{u} k⦄ (q : B ⟶ B'),
+        V.toFunctor.map q w ∈ W.obj B' ↔ Iw.map (q.hom : B →+* B') = ⊤)
     {B : CommAlgCat.{u} k} (f : A ⟶ B) (hx : X.map f x ∈ V.obj B)
-    (hf : (⨆ a : I, Ideal.span {(a : A)} * (J a).under A).map f.hom = ⊤) :
+    (hf : (⨆ a : I, Ideal.span {(a : A)} * (J a).under A).map (f.hom : A →+* B) = ⊤) :
     (⟨X.map f x, hx⟩ : V.toFunctor.obj B) ∈ W.obj B := by
   obtain ⟨Iw, hIw⟩ := hW (⟨X.map f x, hx⟩ : V.toFunctor.obj B)
   suffices Iw = ⊤ by simpa [this] using (hIw (𝟙 B)).2
@@ -377,9 +379,11 @@ private lemma mem_of_map_iSup_eq_top {I : Ideal A}
   obtain ⟨𝔫, h𝔫, hle⟩ := Ideal.exists_le_maximal _ hne
   let := Ideal.Quotient.field 𝔫
   let q : B ⟶ CommAlgCat.of k (B ⧸ 𝔫) := CommAlgCat.quotientMk 𝔫
-  have htop : (⨆ a : I, Ideal.span {(a : A)} * (J a).under A).map (f ≫ q).hom = ⊤ := by
+  have htop : (⨆ a : I, Ideal.span {(a : A)} * (J a).under A).map
+      ((f ≫ q).hom : A →+* B ⧸ 𝔫) = ⊤ := by
     rw [CommAlgCat.ideal_map_comp, hf, Ideal.map_top]
-  obtain ⟨a, ha⟩ : ∃ a : I, (Ideal.span {(a : A)} * (J a).under A).map (f ≫ q).hom = ⊤ := by
+  obtain ⟨a, ha⟩ : ∃ a : I,
+      (Ideal.span {(a : A)} * (J a).under A).map ((f ≫ q).hom : A →+* B ⧸ 𝔫) = ⊤ := by
     by_contra! H
     rw [Ideal.map_iSup] at htop
     exact bot_ne_top ((iSup_eq_bot.2 fun a ↦ (Ideal.eq_bot_or_top _).resolve_right (H a)).symm.trans
@@ -408,12 +412,12 @@ theorem IsOpen.image_ι (hV : V.IsOpen (forget₂ (CommAlgCat.{u} k) CommRingCat
   have hπ (a : I) : X.map (CommAlgCat.principalLocalizationMap A (a : A)) x ∈ V.obj _ :=
     (hI _).2 (Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ a.property)
       (by
-        rw [CommAlgCat.principalLocalizationMap_hom_apply]
+        rw [RingHom.coe_coe, CommAlgCat.principalLocalizationMap_hom_apply]
         exact IsLocalization.Away.algebraMap_isUnit (a : A)))
   choose J hJ using fun a : I ↦ hW (⟨_, hπ a⟩ : V.toFunctor.obj _)
   have key : ∀ (a : I) ⦃B : CommAlgCat.{u} k⦄ (f : A ⟶ B), IsUnit (f a) →
       ∀ hx : X.map f x ∈ V.obj B, (⟨X.map f x, hx⟩ : V.toFunctor.obj B) ∈ W.obj B ↔
-        ((J a).under A).map f.hom = ⊤ :=
+        ((J a).under A).map (f.hom : A →+* B) = ⊤ :=
     fun a _ f ha hx ↦ mem_iff_map_under_eq_top (hπ a) (hJ a) f ha hx
   refine ⟨⨆ a : I, Ideal.span {(a : A)} * (J a).under A, fun B f ↦ ?_⟩
   have hTI : (⨆ a : I, Ideal.span {(a : A)} * (J a).under A) ≤ I :=

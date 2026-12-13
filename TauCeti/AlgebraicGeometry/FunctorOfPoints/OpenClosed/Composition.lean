@@ -135,17 +135,15 @@ theorem IsOpenSubfunctor.image_ι {G : Subfunctor F} (hG : IsOpenSubfunctor G)
     {H : Subfunctor G.toFunctor} (hH : IsOpenSubfunctor H) :
     IsOpenSubfunctor (H.image G.ι) := by
   -- Read `H` as a subfunctor of the restriction of `G` to commutative `R`-algebras.
-  let φ : (G.whiskerLeft (opOp _)).toFunctor ⟶ opOp _ ⋙ G.toFunctor :=
-    { app A := TypeCat.ofHom fun w ↦
-        ⟨w.val, (Subfunctor.mem_whiskerLeft_obj_iff _ G _).1 w.property⟩
-      naturality _ _ _ := rfl }
+  let φ := (G.whiskerLeftToFunctorIso (opOp _)).inv
   have hW := ((isOpenSubfunctor_iff_isOpen_whiskerLeft H).1 hH).preimage φ
   have himage : ((H.whiskerLeft (opOp _)).preimage φ).image (G.whiskerLeft (opOp _)).ι =
       (H.image G.ι).whiskerLeft (opOp _) := by
     ext A x
     simp only [Subfunctor.mem_image_ι_obj_iff, Subfunctor.whiskerLeft_obj,
       Subfunctor.preimage_obj, Set.mem_preimage]
-    exact Iff.rfl
+    exact exists_congr fun _ ↦ iff_of_eq (congrArg (· ∈ _)
+      (Subtype.ext (Subfunctor.whiskerLeftToFunctorIso_inv_app_val _ G A _)))
   rw [isOpenSubfunctor_iff_isOpen_whiskerLeft] at hG ⊢
   exact himage ▸ hG.image_ι hW
 

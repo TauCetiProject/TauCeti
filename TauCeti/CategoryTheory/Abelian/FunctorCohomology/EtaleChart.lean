@@ -496,7 +496,7 @@ theorem hasAtlas_of_span_eq_top {s : Set R} (hspan : Ideal.span s = ⊤)
       Set.finite_range _, fun K hK z ↦ ?_⟩
     obtain ⟨r, hr⟩ : ∃ r : (t : Set R), IsUnit ((e.homEquiv.symm z).hom r) := by
       by_contra! H
-      have h₀ : (1 : R) ∈ RingHom.ker (e.homEquiv.symm z).hom := by
+      have h₀ : (1 : R) ∈ RingHom.ker ((e.homEquiv.symm z).hom : R →+* K) := by
         refine Ideal.span_le.2 (fun r hr ↦ ?_) ht
         by_contra h
         obtain ⟨b, hb⟩ := hK.mul_inv_cancel h

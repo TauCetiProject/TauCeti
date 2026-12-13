@@ -52,8 +52,8 @@ lemma hom_quotientMk (I : Ideal A) : (quotientMk I).hom = Ideal.Quotient.mkₐ R
 
 /-- The quotient map `A ⟶ A ⧸ J` extends ideals as `Ideal.Quotient.mk J` does. -/
 lemma ideal_map_quotientMk (I J : Ideal A) :
-    I.map (quotientMk J).hom = I.map (Ideal.Quotient.mk J) := by
-  rw [hom_quotientMk, ← Ideal.map_coe, ← AlgHom.toRingHom_eq_coe, Ideal.Quotient.mkₐ_toRingHom]
+    I.map ((quotientMk J).hom : A →+* A ⧸ J) = I.map (Ideal.Quotient.mk J) := by
+  rw [hom_quotientMk, ← AlgHom.toRingHom_eq_coe, Ideal.Quotient.mkₐ_toRingHom]
 
 /-- The quotient map `A ⟶ A ⧸ I` sends `a` to its class. -/
 lemma quotientMk_apply (I : Ideal A) (a : A) : (quotientMk I).hom a = Ideal.Quotient.mk I a :=
