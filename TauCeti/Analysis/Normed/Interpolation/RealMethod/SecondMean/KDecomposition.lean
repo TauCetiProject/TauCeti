@@ -188,22 +188,19 @@ private theorem exists_exponents (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀) (hp
   have hP : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp_top hp1
   have hP₀ : 1 ≤ p₀.toReal := by simpa using ENNReal.toReal_mono hp₀_top hp₀
   have hP₁ : 1 ≤ p₁.toReal := by simpa using ENNReal.toReal_mono hp₁_top hp₁
-  have hP0 : 0 < p.toReal := zero_lt_one.trans_le hP
   refine ⟨hp1, hp_top, hP, inv_toReal_eq_of_inv_eq hp₀0 hp₁0 hθ' hp, ?_⟩
-  -- the slopes: `(1 - θ) α + θ (α - c) = 1` with `α = P / P₀` forces `α - c = P / P₁`
-  have key := one_sub_mul_div_add_mul_div_eq_one_of_inv_eq hp₀0 hp₁0 hp_top hθ' hp
-  obtain ⟨α, hαdef⟩ : ∃ α, α = p.toReal / p₀.toReal := ⟨_, rfl⟩
-  obtain ⟨c, hcdef⟩ : ∃ c, c = (α - 1) / θ := ⟨_, rfl⟩
-  have hθ0 : θ ≠ 0 := hθ.1.ne'
-  have hc : θ * c = α - 1 := by rw [hcdef]; field_simp
-  have hβ : α - c = p.toReal / p₁.toReal := by
-    refine mul_left_cancel₀ hθ0 ?_
-    rw [mul_sub, hc]
-    linear_combination (θ - 1) * hαdef - key
-  refine ⟨α, c, hc, by rw [hαdef, div_mul_cancel₀ _ (zero_lt_one.trans_le hP₀).ne'],
-    by rw [hβ, div_mul_cancel₀ _ (zero_lt_one.trans_le hP₁).ne'],
-    hαdef ▸ div_pos hP0 (zero_lt_one.trans_le hP₀), hαdef ▸ div_le_self hP0.le hP₀,
-    hβ ▸ div_pos hP0 (zero_lt_one.trans_le hP₁), hβ ▸ div_le_self hP0.le hP₁⟩
+  -- the slopes: `1 / p₀ = α / p` and `1 / p₁ = (α - c) / p` with `α = 1 - θ k`, `c = -k`
+  obtain ⟨k, hk₀, hk₁, h₀, h₁⟩ := exists_inv_eq_ofReal_mul_inv_of_inv_eq hp₀0 hp₁0 hp_top hθ' hp
+  have hmul {q : ℝ≥0∞} {r : ℝ} (hr : 0 ≤ r) (hq : q⁻¹ = ENNReal.ofReal r * p⁻¹)
+      (hQ : 1 ≤ q.toReal) : r * q.toReal = p.toReal := by
+    have h := congrArg ENNReal.toReal hq
+    rw [ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_inv, ENNReal.toReal_ofReal hr] at h
+    calc r * q.toReal = r * p.toReal⁻¹ * q.toReal * p.toReal := by field_simp
+      _ = p.toReal := by rw [← h, inv_mul_cancel₀ (zero_lt_one.trans_le hQ).ne', one_mul]
+  have hα := hmul hk₀ h₀ hP₀
+  have hβ := hmul hk₁ h₁ hP₁
+  have hαc : 1 - θ * k - -k = 1 + (1 - θ) * k := by ring
+  refine ⟨1 - θ * k, -k, by ring, hα, hαc ▸ hβ, ?_, ?_, ?_, ?_⟩ <;> nlinarith
 
 /-- The difference quotients of `s ↦ α s - c log K(e ^ s, x)` lie in `[μ, P]` when
 `μ ≤ α, α - c ≤ P`, since `s ↦ log K(e ^ s, x)` is increasing with difference quotients at most
@@ -226,12 +223,10 @@ private theorem slope_mem_Icc [T1Space V] {α c P μ : ℝ} (hαP : α ≤ P) (h
 private theorem exists_levels [T1Space V] {α c P : ℝ} (hα0 : 0 < α) (hβ0 : 0 < α - c)
     (hαP : α ≤ P) (hβP : α - c ≤ P) (x : C.SumSpace) :
     ∃ s : ℤ → ℝ, (∀ n : ℤ, α * s n - c * Real.log (C.kFunctional (Real.exp (s n)) x) = n) ∧
-      ∀ n : ℤ, s n + P⁻¹ ≤ s (n + 1) := by
-  refine Continuous.exists_eq_intCast_of_slope_mem_Icc
-    (G := fun s ↦ α * s - c * Real.log (C.kFunctional (Real.exp s) x)) ?_ (lt_min hα0 hβ0)
+      ∀ n : ℤ, s n + P⁻¹ ≤ s (n + 1) :=
+  exists_eq_intCast_of_slope_mem_Icc
+    (G := fun s ↦ α * s - c * Real.log (C.kFunctional (Real.exp s) x)) (lt_min hα0 hβ0)
     fun _ _ ↦ slope_mem_Icc hαP hβP (min_le_left _ _) (min_le_right _ _) x
-  exact (continuous_const.mul continuous_id).sub
-    (continuous_const.mul (continuous_log_kFunctional_exp x))
 
 variable (C θ x) in
 /-- `log (e ^ (-θ s) K(e ^ s, x))`, the logarithm of the weighted `K`-functional at `e ^ s`. -/
@@ -455,7 +450,8 @@ theorem secondMean_le_twelve_mul_kMethodENorm (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 
       (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (ENNReal.rpow_lt_top_of_nonneg
         ENNReal.toReal_nonneg hx))).ne)
   obtain ⟨hdecay₀, hdecay₁⟩ := tendsto_fstToSum_of_norm_add_exp_mul_norm_le hθ hp1
-    (lt_top_iff_ne_top.2 hx) (by norm_num) hP0 hspace hab hle
+    (lt_top_iff_ne_top.2 hx) (by norm_num) (tendsto_atTop_of_add_le_succ hP0 hspace)
+    (tendsto_atBot_of_add_le_succ hP0 hspace) hab hle
   have hrep : C.IsMeanRepresentation u x :=
     isMeanRepresentation_comp_floor_log (A := fun n ↦ C.fstToSum (a₀ (Real.exp (s n))))
       (fun n ↦ by simp) hdecay₀ hdecay₁

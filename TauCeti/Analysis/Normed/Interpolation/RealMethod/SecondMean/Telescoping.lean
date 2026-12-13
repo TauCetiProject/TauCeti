@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
 import TauCeti.Analysis.Normed.Interpolation.Exponent
 import TauCeti.Analysis.SpecialFunctions.Log.Floor
-import TauCeti.Order.Filter.AtTopBot.IntSequence
 
 /-!
 # Telescoping mean representations
@@ -26,8 +25,7 @@ mean.
   decompositions `x = aₙ + bₙ`, as elements of the intersection.
 * `TauCeti.CompatibleCouple.tendsto_fstToSum_of_norm_add_exp_mul_norm_le`: for `0 < θ < 1` and
   `x` of finite `K`-method norm, decompositions controlled by the `K`-functional at parameters
-  `e ^ sₙ` with consecutive `sₙ` uniformly apart satisfy `aₙ → x` as `n → ∞` and `aₙ → 0` as
-  `n → -∞`.
+  `e ^ sₙ` with `sₙ → ±∞` as `n → ±∞` satisfy `aₙ → x` as `n → ∞` and `aₙ → 0` as `n → -∞`.
 * `TauCeti.CompatibleCouple.isMeanRepresentation_comp_floor_log`: telescoping sequences give mean
   representations.
 -/
@@ -74,22 +72,20 @@ theorem interSnd_telescopingPiece (hab : ∀ n, C.fstToSum (a n) + C.sndToSum (b
     (n : ℤ) : C.interSnd (telescopingPiece hab n) = b n - b (n + 1) :=
   C.interSnd_apply _
 
-/-- For `0 < θ < 1`, `x` of finite `K`-method norm and parameters `e ^ sₙ` with consecutive `sₙ`
-at least `δ > 0` apart, decompositions `x = aₙ + bₙ` with
+/-- For `0 < θ < 1`, `x` of finite `K`-method norm and parameters `e ^ sₙ` with `sₙ → ±∞` as
+`n → ±∞`, decompositions `x = aₙ + bₙ` with
 `‖aₙ‖ + e ^ sₙ ‖bₙ‖ ≤ c K(e ^ sₙ, x)` satisfy `aₙ → x` as `n → ∞` (since `bₙ → 0` in `X₁`) and
 `aₙ → 0` as `n → -∞` in the sum space. -/
 theorem tendsto_fstToSum_of_norm_add_exp_mul_norm_le [T1Space V] {θ : ℝ} {p : ℝ≥0∞}
     (hθ : θ ∈ Ioo 0 1) (hp : 1 ≤ p) (hx : C.kMethodENorm θ p x < ⊤) {c : ℝ} (hc : 0 ≤ c)
-    {s : ℤ → ℝ} {δ : ℝ} (hδ : 0 < δ) (hsδ : ∀ n, s n + δ ≤ s (n + 1))
+    {s : ℤ → ℝ} (hs_top : Tendsto s atTop atTop) (hs_bot : Tendsto s atBot atBot)
     (hab : ∀ n, C.fstToSum (a n) + C.sndToSum (b n) = x)
     (hle : ∀ n : ℤ, ‖a n‖ + Real.exp (s n) * ‖b n‖ ≤ c * C.kFunctional (Real.exp (s n)) x) :
     Tendsto (fun N : ℕ ↦ C.fstToSum (a N)) atTop (𝓝 x) ∧
       Tendsto (fun N : ℕ ↦ C.fstToSum (a (-N))) atTop (𝓝 0) := by
-  have hs : Tendsto (fun N : ℕ ↦ s N) atTop atTop :=
-    (tendsto_atTop_of_add_le_succ hδ hsδ).comp tendsto_natCast_atTop_atTop
+  have hs : Tendsto (fun N : ℕ ↦ s N) atTop atTop := hs_top.comp tendsto_natCast_atTop_atTop
   have hs' : Tendsto (fun N : ℕ ↦ s (-N)) atTop atBot :=
-    (tendsto_atBot_of_add_le_succ hδ hsδ).comp
-      (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)
+    hs_bot.comp (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)
   -- `K(t, x) ≤ M t ^ θ` for all `t > 0`
   have : Fact (1 ≤ p) := ⟨hp⟩
   set y := KMethodSpace.mk x (mem_kMethod_iff.2 hx)

@@ -39,9 +39,8 @@ We prove the basic properties of `K` from Bergh–Löfström, §3.1:
 * for every `c > 1`, every `u` has near-optimal decompositions `u = a₀(s) + a₁(s)` with
   `‖a₀(s)‖ + s ‖a₁(s)‖ ≤ c K(s, u)` (`exists_decomposition_le_mul`), and such a decomposition
   satisfies `t ‖a₁(s)‖ ≤ c K(t, u)` for `0 < t ≤ s` (`mul_norm_le_mul_kFunctional`);
-* in the exponential scale, `s ↦ log K(e ^ s, u)` is continuous and monotone with difference
-  quotients at most `1` (`continuous_log_kFunctional_exp`, `monotone_log_kFunctional_exp`,
-  `log_kFunctional_exp_le_add`);
+* in the exponential scale, `s ↦ log K(e ^ s, u)` is monotone with difference quotients at most
+  `1` (`monotone_log_kFunctional_exp`, `log_kFunctional_exp_le_add`);
 * every `x` in the intersection has a dyadic decomposition `x = ∑ⱼ uⱼ`, `j ∈ ℤ`, with
   `‖uⱼ‖_{X₀} ≤ 4 K(2 ^ j, x)` and `2 ^ j ‖uⱼ‖_{X₁} ≤ 6 K(2 ^ j, x)`
   (`CompatibleCouple.DyadicDecomposition`, `nonempty_dyadicDecomposition`).
@@ -320,15 +319,6 @@ theorem mul_norm_le_mul_kFunctional {c : ℝ} (hc : 0 ≤ c) (ht : 0 < t) (hts :
   refine le_of_mul_le_mul_left ?_ hs
   nlinarith [mul_le_mul_of_nonneg_left hx ht.le, mul_nonneg ht.le (norm_nonneg x₀),
     mul_le_mul_of_nonneg_left hK hc]
-
-/-- In the exponential scale, `s ↦ log K(e ^ s, u)` is continuous. -/
-theorem continuous_log_kFunctional_exp [T1Space V] (u : C.SumSpace) :
-    Continuous fun s ↦ Real.log (C.kFunctional (Real.exp s) u) := by
-  rcases eq_or_ne u 0 with rfl | hu
-  · simp only [kFunctional_zero (Real.exp_pos _).le, Real.log_zero]
-    exact continuous_const
-  exact ((continuousOn_kFunctional u).comp_continuous Real.continuous_exp Real.exp_pos).log
-    fun s ↦ ((kFunctional_pos_iff (Real.exp_pos s)).2 hu).ne'
 
 /-- In the exponential scale, `s ↦ log K(e ^ s, u)` is monotone. -/
 theorem monotone_log_kFunctional_exp [T1Space V] (u : C.SumSpace) :

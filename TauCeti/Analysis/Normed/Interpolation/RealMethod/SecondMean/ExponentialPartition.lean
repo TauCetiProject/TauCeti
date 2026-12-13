@@ -459,7 +459,8 @@ private theorem secondMean_le_mul_kMethodENorm_of_one_lt [CompleteSpace C.SumSpa
     simp only [u, interSnd_telescopingPiece]
     linarith
   obtain ⟨hdecay₀, hdecay₁⟩ := tendsto_fstToSum_of_norm_add_exp_mul_norm_le
-    (s := fun n : ℤ ↦ (n : ℝ)) hθ hp hx hc0 one_pos (fun n ↦ by push_cast; rfl) hab hle
+    (s := fun n : ℤ ↦ (n : ℝ)) hθ hp hx hc0 tendsto_intCast_atTop_atTop
+    (tendsto_intCast_atBot_iff.2 tendsto_id) hab hle
   exact secondMean_le_of_telescopingPiece hθ hp hp hab hdecay₀ hdecay₁
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hx) h₀ h₁
 
