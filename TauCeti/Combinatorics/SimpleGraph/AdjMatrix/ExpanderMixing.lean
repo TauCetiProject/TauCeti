@@ -9,11 +9,10 @@ public import Mathlib.Combinatorics.SimpleGraph.Density
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.QuadraticDiscriminant
-import TauCeti.Analysis.InnerProductSpace.CourantFischer.Deflation
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Density
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.AlgebraicConnectivity
+import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import TauCeti.Data.Matrix.DotProduct
 
 /-!
@@ -85,29 +84,19 @@ theorem dotProduct_mulVec_adjMatrix_le_secondAdjEigenvalue_mul {d : ℕ}
     (hd : G.IsRegularOfDegree d) {x : V → ℝ} (hx : ∑ v, x v = 0) :
     x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) ≤ G.secondAdjEigenvalue * (x ⬝ᵥ x) := by
   by_cases h2 : 2 ≤ Fintype.card V
-  · have : Nonempty V := Fintype.card_pos_iff.1 (by omega)
-    have hT := isSymmetric_toEuclideanLin_iff.mpr (G.isHermitian_adjMatrix ℝ)
-    have he : G.adjEigenvalues = hT.eigenvalues finrank_euclideanSpace := by
-      rw [adjEigenvalues_def, IsHermitian.eigenvalues₀_eq_eigenvalues]
-    have hd' : hT.eigenvalues finrank_euclideanSpace ⟨0, by omega⟩ = d := by
-      rw [← he, ← hd.largestEigenvalue_eq, largestEigenvalue_def]
-    have h := hT.re_inner_apply_self_le_eigenvalues_one_mul_norm_sq_of_inner_eq_zero
-      finrank_euclideanSpace h2 (v := WithLp.toLp 2 (1 : V → ℝ)) (x := WithLp.toLp 2 x)
-      (fun h ↦ one_ne_zero (congrFun (congrArg WithLp.ofLp h) (Classical.arbitrary V)))
-      (by
-        rw [hd']
-        ext v
-        simp [adjMatrix_mulVec_apply, hd v])
-      (by simp [EuclideanSpace.inner_toLp_toLp, dotProduct_one, hx])
-    have hnx : ‖WithLp.toLp 2 x‖ ^ 2 = x ⬝ᵥ x := by
-      rw [EuclideanSpace.real_norm_sq_eq]
-      simp [dotProduct, sq]
-    rw [RCLike.re_to_real, inner_toEuclideanLin_toLp_eq_dotProduct_mulVec, hnx, ← he] at h
-    rwa [G.secondAdjEigenvalue_eq h2]
-  · -- On at most one vertex a vector with zero sum vanishes.
-    have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.1 (by omega)
-    have hx0 : x = 0 := funext fun v ↦ by rwa [Fintype.sum_subsingleton x v] at hx
-    simp [hx0]
+  · -- `L = d I - A`, and `a(G) = ν_{n-1} = d - θ₂` bounds `xᵀ L x` below on vectors with zero sum.
+    have h := G.algebraicConnectivity_mul_dotProduct_self_le hx
+    have hrev : (⟨Fintype.card V - 2, by omega⟩ : Fin (Fintype.card V)).rev = ⟨1, h2⟩ :=
+      Fin.ext (by simp only [Fin.val_rev]; omega)
+    have hL : x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) = d * (x ⬝ᵥ x) - x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) := by
+      rw [lapMatrix, sub_mulVec, dotProduct_sub]
+      congr 1
+      simp [dotProduct, degMatrix_mulVec_apply, hd.degree_eq, mul_sum, mul_left_comm]
+    rw [G.algebraicConnectivity_of_two_le h2, (hd.lapEigenvalues_eq G _).1, hrev, hL] at h
+    rw [G.secondAdjEigenvalue_eq h2]
+    linarith
+  · simp [show x = 0 from funext fun v ↦
+      eq_of_card_le_one_of_sum_eq (card_univ.trans_le (by omega)) hx v (mem_univ v)]
 
 /-- **The adjacency bilinear form on vectors with zero sum.** In a `d`-regular graph whose
 adjacency eigenvalues `θᵢ` with `i ≥ 2` all satisfy `|θᵢ| ≤ β`, any two vectors `x`, `y` with
@@ -118,10 +107,8 @@ theorem abs_dotProduct_mulVec_adjMatrix_le {d : ℕ} (hd : G.IsRegularOfDegree d
     |x ⬝ᵥ (G.adjMatrix ℝ *ᵥ y)| ≤ β * √((x ⬝ᵥ x) * (y ⬝ᵥ y)) := by
   by_cases h2 : 2 ≤ Fintype.card V
   swap
-  · -- On at most one vertex a vector with zero sum vanishes.
-    have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.1 (by omega)
-    have hx0 : x = 0 := funext fun v ↦ by rwa [Fintype.sum_subsingleton x v] at hx
-    simp [hx0]
+  · simp [show x = 0 from funext fun v ↦
+      eq_of_card_le_one_of_sum_eq (card_univ.trans_le (by omega)) hx v (mem_univ v)]
   have : Nonempty V := Fintype.card_pos_iff.1 (by omega)
   have hβ0 : 0 ≤ β := (abs_nonneg _).trans (hβ ⟨1, h2⟩ one_ne_zero)
   have hnorm (z : V → ℝ) : 0 ≤ z ⬝ᵥ z := by
@@ -184,9 +171,7 @@ theorem abs_card_interedges_sub_le {d : ℕ} (hd : G.IsRegularOfDegree d) {β : 
     field_simp
     ring
   -- `A 𝟙 = d 𝟙`, so the means contribute `d s t / n` and the rest is `c Sᵀ A c T`.
-  have hA1 : G.adjMatrix ℝ *ᵥ 1 = (d : ℝ) • 1 := by
-    ext v
-    simp [adjMatrix_mulVec_apply, hd v]
+  have hA1 : G.adjMatrix ℝ *ᵥ 1 = (d : ℝ) • 1 := hd.adjMatrix_mulVec_one
   have h1A (U : Finset V) :
       (1 : V → ℝ) ⬝ᵥ (G.adjMatrix ℝ *ᵥ (U : Set V).indicator 1) = d * #U := by
     rw [(G.isSymm_adjMatrix (α := ℝ)).dotProduct_mulVec_comm, hA1, dotProduct_smul,

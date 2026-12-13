@@ -65,8 +65,9 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
 * `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_of_one`,
   `SimpleGraph.IsRegularOfDegree.of_one_mul_adjMatrix`: for a `d`-regular graph,
   `A J = J A = d J`, where `J` is the all-ones matrix; equivalently `(A - d I) J = 0`
-  (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`), and every row of `A` sums
-  to `d` (`SimpleGraph.IsRegularOfDegree.sum_adjMatrix_apply`).
+  (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`), every row of `A` sums
+  to `d` (`SimpleGraph.IsRegularOfDegree.sum_adjMatrix_apply`), and the all-ones vector is an
+  eigenvector for `d` (`SimpleGraph.IsRegularOfDegree.adjMatrix_mulVec_one`).
 * `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
   inner dimension.
 * `SimpleGraph.submatrix_adjMatrix_induce`: a principal submatrix of the adjacency matrix is the
@@ -278,6 +279,13 @@ theorem IsRegularOfDegree.sum_adjMatrix_apply [Fintype V] [NonAssocSemiring R] {
     (hd : G.IsRegularOfDegree d) (v : V) : ∑ w, G.adjMatrix R v w = d := by
   simpa [mulVec, dotProduct] using
     adjMatrix_mulVec_const_apply_of_regular (a := (1 : R)) hd (v := v)
+
+/-- For a graph that is regular of degree `d`, the all-ones vector is an eigenvector of the
+adjacency matrix for the eigenvalue `d`: `A 𝟙 = d 𝟙`. -/
+theorem IsRegularOfDegree.adjMatrix_mulVec_one [Fintype V] [NonAssocSemiring R] {d : ℕ}
+    (hd : G.IsRegularOfDegree d) : G.adjMatrix R *ᵥ 1 = (d : R) • 1 := by
+  ext v
+  simpa using adjMatrix_mulVec_const_apply_of_regular (a := (1 : R)) hd (v := v)
 
 /-- For a graph that is regular of degree `d`, `(A - d I) J = 0`, where `J` is the all-ones
 matrix. -/
