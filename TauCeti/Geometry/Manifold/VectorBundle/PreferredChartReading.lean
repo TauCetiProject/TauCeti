@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.VectorBundle.Basic
-public import Mathlib.Geometry.Manifold.ChartedSpace
+public import Mathlib.Geometry.Manifold.VectorBundle.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 
 /-!
 # A section read in the preferred charts
@@ -20,6 +20,8 @@ a point `c` in the preferred manifold chart `φ_c = chartAt E c` and the preferr
 * `TauCeti.preferredChartReading`: the reading of a section in the preferred charts at a point.
 * `TauCeti.preferredChartReading_chartAt`: at the chart coordinate of a point `z` of the chart
   source, the reading is `s z` read in the preferred trivialization.
+* `TauCeti.contMDiffAt_section_iff_contDiffAt_preferredChartReading`: over a normed model space,
+  local regularity of a section is equivalent to regularity of its chart reading.
 * `TauCeti.preferredChartReading_chartAt_self`: for a vector bundle, the reading of a section
   vanishing at `c` vanishes at the chart coordinate of `c`.
 -/
@@ -29,6 +31,7 @@ a point `c` in the preferred manifold chart `φ_c = chartAt E c` and the preferr
 noncomputable section
 
 open Bundle
+open scoped ContDiff Manifold
 
 namespace TauCeti
 
@@ -68,6 +71,22 @@ theorem preferredChartReading_chartAt (s : ∀ x, V x) {c z : M} (hz : z ∈ (ch
   rw [preferredChartReading_apply, (chartAt E c).left_inv hz]
 
 end FiberBundle
+
+section Smoothness
+
+variable {𝕜 E F M : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [TopologicalSpace M] [ChartedSpace E M] {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
+
+/-- A section is `C^n` at a point exactly when its preferred chart reading is `C^n` at the
+corresponding chart coordinate. -/
+theorem contMDiffAt_section_iff_contDiffAt_preferredChartReading {n : ℕ∞ω} {s : ∀ y, V y} {x : M} :
+    ContMDiffAt 𝓘(𝕜, E) (𝓘(𝕜, E).prod 𝓘(𝕜, F)) n (fun y ↦ TotalSpace.mk' F y (s y)) x ↔
+      ContDiffAt 𝕜 n (preferredChartReading E F s x) (chartAt E x x) :=
+  (Bundle.contMDiffAt_section_iff x).trans contMDiffAt_iff_contDiffAt_comp_extChartAt_symm
+
+end Smoothness
 
 section VectorBundle
 

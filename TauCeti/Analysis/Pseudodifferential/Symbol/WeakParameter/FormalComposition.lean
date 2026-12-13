@@ -31,9 +31,12 @@ normalized resolvent `(1 - r p)⁻¹` (`TauCeti.WeakParameterSymbol.normalizedRe
   (`TauCeti.WeakParameterSymbol.coefficient_sharpTerm`).
 * `TauCeti.WeakParameterSymbol.toSymbol_sharpTerm`: at a parameter `r ∈ R` it is the term
   `TauCeti.Symbol.sharpTerm` of the composition expansion of the values `b(r)` and `a(r)`.
-* `TauCeti.WeakParameterSymbol.bddAbove_seminorm_sharpRemainder_toSymbol`: the remainders of the
-  composition expansions of the values of a weakly parameter-dependent symbol with a fixed symbol
-  of compact spatial support are bounded uniformly in the parameter.
+* `TauCeti.WeakParameterSymbol.bddAbove_seminorm_sharpRemainder_toSymbol`,
+  `TauCeti.WeakParameterSymbol.bddAbove_seminorm_sharpRemainder_toSymbol_right`: the remainders
+  of the composition expansions of the values of a weakly parameter-dependent symbol with a fixed
+  symbol of compact spatial support, and of a fixed symbol with the values of a weakly
+  parameter-dependent symbol vanishing outside a compact set, are bounded uniformly in the
+  parameter.
 * `TauCeti.WeakParameterSymbol.iteratedDerivSymbol_sharpTerm`: **Leibniz's rule.** Its `j`-th
   parameter derivative is the sum of the terms `(j choose i) sharpTerm (∂_r^i b) (∂_r^(j - i) a) k`
   of the composition expansions of the parameter derivatives, each of order
@@ -165,6 +168,29 @@ theorem bddAbove_seminorm_sharpRemainder_toSymbol (c : WeakParameterSymbol n R W
     BddAbove (Set.range fun r : R ↦
       Symbol.seminorm K α β ((c.toSymbol r.property).sharpRemainder b hb N)) :=
   Symbol.bddAbove_seminorm_sharpRemainder c.bddAbove_seminorm_toSymbol hb N K α β
+
+/-- **Uniform bounds for the composition remainder, in the right factor.** For a symbol `b` and a
+weakly parameter-dependent symbol `c` vanishing at the positions outside a compact set `L`, the
+remainders `R_N(b, c(r)) = b # c(r) - ∑_{k < N} sharpTerm b c(r) k` of the composition
+expansions of `b` with the values of `c`, symbols of order `m' + m - N`, have every seminorm
+bounded uniformly in the parameter `r ∈ R`. -/
+theorem bddAbove_seminorm_sharpRemainder_toSymbol_right (b : Symbol n W U m')
+    (c : WeakParameterSymbol n R V W d m) {L : TopologicalSpace.Compacts (CoordinateSpace n)}
+    (hcL : ∀ x ∉ L, ∀ ξ, ∀ r ∈ R, c.coefficient (x, ξ) r = 0)
+    (hc : ∀ r : R, (c.toSymbol r.property).HasCompactSpatialSupport) (N : ℕ)
+    (K : TopologicalSpace.Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
+    BddAbove (Set.range fun r : R ↦
+      Symbol.seminorm K α β (b.sharpRemainder (c.toSymbol r.property) (hc r) N)) := by
+  obtain ⟨s, t, C, hC0, hC⟩ := Symbol.exists_seminorm_sharpRemainder_le
+    (U := U) (V := V) (W := W) (m' := m') (m := m) L K N α β
+  choose D hD using fun i : List (Fin n) × List (Fin n) ↦ bddAbove_def.1
+    (c.bddAbove_seminorm_toSymbol L i.1 i.2)
+  refine ⟨C * (∑ i ∈ s, Symbol.seminorm K i.1 i.2 b) * ∑ i ∈ t, D i, ?_⟩
+  rintro _ ⟨r, rfl⟩
+  refine (hC b _ (hc r) fun x hx ξ ↦ by
+    rw [coefficient_toSymbol, hcL x hx ξ r r.property]).trans ?_
+  exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ hD i _ ⟨r, rfl⟩)
+    (mul_nonneg hC0 (Finset.sum_nonneg fun _ _ ↦ apply_nonneg _ _))
 
 /-- **Closed form of the composition terms.** At a parameter `r ∈ R`, `sharpTerm b a k` is
 `((-i)ᵏ / k!) ∑_{|w| = k} ∂_ξ^w b ∘ ∂_x^w a`, the sum over the words `w` of length `k` in the

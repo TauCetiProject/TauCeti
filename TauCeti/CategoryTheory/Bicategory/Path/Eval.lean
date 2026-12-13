@@ -220,6 +220,12 @@ example (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     evalComp f.toPath (g.toPath.cons h) = α_ f g h :=
   evalComp_cons_toPath_cons nil f g h
 
+/-- Splitting two singleton paths evaluates to the identity isomorphism. -/
+-- Not `@[simp]`: `evalComp_toPath` already rewrites the left-hand side to `evalCons f.toPath g`.
+lemma evalComp_toPath_toPath (f : a ⟶ b) (g : b ⟶ c) :
+    evalComp f.toPath g.toPath = Iso.refl (f ≫ g) :=
+  (evalComp_toPath f.toPath g).trans (evalCons_cons nil f g)
+
 /-- Left whiskering of a `2`-morphism between evaluations by a path, conjugated by the
 comparisons `Quiver.Path.evalComp`. -/
 def whiskerLeftEval (p : Path a b) {q q' : Path b c} (θ : q.eval ⟶ q'.eval) :

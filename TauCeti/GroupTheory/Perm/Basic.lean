@@ -85,7 +85,8 @@ order moves some element strictly upward and some element strictly downward
 (`Equiv.Perm.exists_lt_apply_of_ne_one`, `Equiv.Perm.exists_apply_lt_of_ne_one`), and for any two
 distinct elements `i ≠ j` of a linear order, either `σ` or `σ * Equiv.swap i j` preserves their
 order (`Equiv.Perm.lt_or_mul_swap_lt`), with `(σ * Equiv.swap i j)⁻¹ = σ⁻¹ * Equiv.swap (σ i) (σ j)`
-(`Equiv.Perm.mul_swap_inv`).
+(`Equiv.Perm.mul_swap_inv`). A family relabelled along `σ⁻¹` takes at `σ a` its old value at `a`
+(`Equiv.Perm.comp_inv_apply_of_apply_eq`).
 -/
 
 public section
@@ -1004,5 +1005,11 @@ theorem lt_or_mul_swap_lt {α : Type*} [LinearOrder α] (σ : Perm α) {i j : α
 theorem mul_swap_inv {α : Type*} [DecidableEq α] (σ : Perm α) (i j : α) :
     (σ * Equiv.swap i j)⁻¹ = σ⁻¹ * Equiv.swap (σ i) (σ j) := by
   rw [Equiv.mul_swap_eq_swap_mul, mul_inv_rev, Equiv.swap_inv]
+
+/-- Relabelling a family `f` along `σ` moves its value at `a` to `σ a`: if `σ a = b`, then
+`(f ∘ σ⁻¹) b = f a`. -/
+theorem comp_inv_apply_of_apply_eq {α : Type*} {β : Sort*} (f : α → β) {σ : Perm α} {a b : α}
+    (h : σ a = b) : (f ∘ ⇑σ⁻¹) b = f a := by
+  rw [Function.comp_apply, inv_eq_iff_eq.mpr h.symm]
 
 end Equiv.Perm

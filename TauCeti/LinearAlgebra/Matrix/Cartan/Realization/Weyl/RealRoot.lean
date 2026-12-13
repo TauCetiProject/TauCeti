@@ -39,6 +39,7 @@ here: this file depends only on the realization and its Weyl group.
 
 * `TauCeti.CartanRealization.mem_neg_inversionSet_iff`: `-N(w)` is the set of negative real
   roots `β` with `w(β)` positive.
+* `TauCeti.CartanRealization.inversionSet_inv`: `N(w⁻¹) = -w(N(w))`.
 * `TauCeti.CartanRealization.eq_one_or_eq_neg_one_of_smul_mem_realRoots`: if `β` and `c • β` are
   real roots then `c = ±1`.
 * `TauCeti.CartanRealization.mem_posRootCone_or_neg_mem_posRootCone_of_mem_realRoots`: every real
@@ -121,6 +122,14 @@ theorem mem_neg_inversionSet_iff (w : R.weylGroup hA) {β : Dual K H} :
     β ∈ -R.inversionSet hA w ↔
       β ∈ R.realRoots hA ∧ -β ∈ R.posRootCone ∧ w • β ∈ R.posRootCone := by
   simp only [Set.mem_neg, mem_inversionSet_iff, neg_mem_realRoots_iff, smul_neg, neg_neg]
+
+/-- The inversion set of `w⁻¹` is `-w(N(w))`: `β ↦ -w(β)` maps `N(w)` onto `N(w⁻¹)`. -/
+theorem inversionSet_inv (w : R.weylGroup hA) :
+    R.inversionSet hA w⁻¹ = -(w • R.inversionSet hA w) := by
+  ext γ
+  simp only [Set.mem_neg, Set.mem_smul_set_iff_inv_smul_mem, mem_inversionSet_iff, smul_neg,
+    neg_mem_realRoots_iff, smul_mem_realRoots_iff, smul_inv_smul, neg_neg]
+  tauto
 
 /-- Real roots are nonzero. -/
 theorem ne_zero_of_mem_realRoots {β : Dual K H} (hβ : β ∈ R.realRoots hA) : β ≠ 0 := by
