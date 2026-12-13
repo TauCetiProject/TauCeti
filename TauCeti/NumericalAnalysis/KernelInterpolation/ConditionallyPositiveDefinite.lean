@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Data.Finsupp.MapDomain
+import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -28,8 +29,8 @@ For a conditionally positive definite kernel of order `m` and distinct centres `
 which a polynomial of degree `< m` vanishing at every centre is zero, the interpolation problem
 with polynomial augmentation has exactly one solution
 (`TauCeti.existsUnique_augmentedInterpolant`): for every data vector `y` there is exactly one pair
-`(α, p)` with `p` of degree `< m`, `α` annihilating the polynomials of degree `< m`, and
-`∑ⱼ αⱼ K(xᵢ, xⱼ) + p(xᵢ) = yᵢ` for every `i`. The square linear map
+`(α, p)` with `p = 0` when `m = 0` and `p` of degree `< m` otherwise, `α` annihilating the
+polynomials of degree `< m`, and `∑ⱼ αⱼ K(xᵢ, xⱼ) + p(xᵢ) = yᵢ` for every `i`. The square linear map
 `(α, p) ↦ (Aα + Pp, Pᵀα)` is injective, because a null vector has `αᵀAα = -(Pᵀα)(p) = 0`, so
 `α = 0` and then `p = 0` by unisolvence; by dimension count it is bijective. In particular the
 augmented interpolant reproduces the polynomials of degree `< m`
@@ -49,6 +50,8 @@ augmented interpolant reproduces the polynomials of degree `< m`
   `Matrix.PosSemidef`, respectively `Matrix.PosDef`, for a symmetric kernel.
 * `TauCeti.IsCondPosSemidef.mono`, `TauCeti.IsCondPosDef.mono`: order `m` implies order `n ≥ m`.
 * `TauCeti.annihilatesPolynomials_one_iff`: order `1` means `∑ₓ c(x) = 0`.
+* `TauCeti.IsCondPosSemidef.sum_sum_nonneg`, `TauCeti.IsCondPosDef.sum_sum_pos`: the quadratic
+  form at centres indexed by a finite type.
 * `TauCeti.existsUnique_augmentedInterpolant`: unique solvability of the augmented system.
 * `TauCeti.eq_zero_and_eq_of_augmentedInterpolant_eval`: polynomial reproduction.
 
@@ -118,7 +121,7 @@ variable {m n : ℕ} {c : EuclideanSpace ℝ (Fin d) →₀ ℝ}
 
 /-- Every coefficient vector annihilates the polynomials of degree `< 0`: there are none. -/
 @[simp]
-theorem annihilatesPolynomials_zero (c : EuclideanSpace ℝ (Fin d) →₀ ℝ) :
+theorem _root_.Finsupp.annihilatesPolynomials_zero (c : EuclideanSpace ℝ (Fin d) →₀ ℝ) :
     AnnihilatesPolynomials 0 c :=
   fun _ hp ↦ absurd hp (Nat.not_lt_zero _)
 
@@ -197,6 +200,40 @@ theorem IsCondPosDef.isCondPosSemidef (hK : IsCondPosDef m K) : IsCondPosSemidef
   · simp
   · exact (hK c hc0 hc).le
 
+/-- The push-forward along `x` of a family `α` on a finite type annihilates the polynomials of
+degree `< m` when `∑ⱼ αⱼ p(xⱼ) = 0` for every such `p`. -/
+private theorem annihilatesPolynomials_mapDomain {ι : Type*} [Fintype ι]
+    (x : ι → EuclideanSpace ℝ (Fin d)) {α : ι → ℝ}
+    (hann : ∀ p : MvPolynomial (Fin d) ℝ, p.totalDegree < m →
+      ∑ j, α j * eval (⇑(x j)) p = 0) :
+    AnnihilatesPolynomials m ((Finsupp.equivFunOnFinite.symm α).mapDomain x) := fun p hp ↦ by
+  rw [Finsupp.sum_mapDomain_equivFunOnFinite_symm α x (g := fun z a ↦ a * eval (⇑z) p)
+    (by simp) fun _ _ _ ↦ add_mul _ _ _]
+  exact hann p hp
+
+/-- The quadratic form of `K` on the push-forward along `x` of a family `α` on a finite type is
+`∑ᵢ ∑ⱼ αᵢ K(xᵢ, xⱼ) αⱼ`. -/
+private theorem sum_sum_mapDomain {ι : Type*} [Fintype ι] (x : ι → EuclideanSpace ℝ (Fin d))
+    (α : ι → ℝ) :
+    (((Finsupp.equivFunOnFinite.symm α).mapDomain x).sum fun z a ↦
+      ((Finsupp.equivFunOnFinite.symm α).mapDomain x).sum fun w b ↦ a * K z w * b) =
+      ∑ i, ∑ j, α i * K (x i) (x j) * α j := by
+  rw [Finsupp.sum_mapDomain_equivFunOnFinite_symm α x (by simp)
+    fun _ _ _ ↦ by simp only [add_mul, Finsupp.sum_add]]
+  exact Finset.sum_congr rfl fun i _ ↦ Finsupp.sum_mapDomain_equivFunOnFinite_symm α x
+    (g := fun w b ↦ α i * K (x i) w * b) (by simp) fun _ _ _ ↦ by ring
+
+/-- At centres indexed by a finite type, a conditionally positive semidefinite kernel has a
+nonnegative quadratic form on every coefficient family annihilating the polynomials of degree
+`< m`. -/
+theorem IsCondPosSemidef.sum_sum_nonneg (hK : IsCondPosSemidef m K) {ι : Type*} [Fintype ι]
+    (x : ι → EuclideanSpace ℝ (Fin d)) {α : ι → ℝ}
+    (hann : ∀ p : MvPolynomial (Fin d) ℝ, p.totalDegree < m →
+      ∑ j, α j * eval (⇑(x j)) p = 0) :
+    0 ≤ ∑ i, ∑ j, α i * K (x i) (x j) * α j := by
+  rw [← sum_sum_mapDomain]
+  exact hK _ (annihilatesPolynomials_mapDomain x hann)
+
 /-- At distinct centres indexed by a finite type, a conditionally positive definite kernel has
 a positive quadratic form on every nonzero coefficient family annihilating the polynomials of
 degree `< m`. -/
@@ -205,21 +242,11 @@ theorem IsCondPosDef.sum_sum_pos (hK : IsCondPosDef m K) {ι : Type*} [Fintype �
     (hann : ∀ p : MvPolynomial (Fin d) ℝ, p.totalDegree < m →
       ∑ j, α j * eval (⇑(x j)) p = 0) :
     0 < ∑ i, ∑ j, α i * K (x i) (x j) * α j := by
-  set c := (Finsupp.equivFunOnFinite.symm α).mapDomain x
-  have hc0 : c ≠ 0 := fun hc ↦ hα0 <| funext fun j ↦ by
+  have hc0 : (Finsupp.equivFunOnFinite.symm α).mapDomain x ≠ 0 := fun hc ↦ hα0 <| funext fun j ↦ by
     simpa using DFunLike.congr_fun
       (Finsupp.mapDomain_injective hx (hc.trans Finsupp.mapDomain_zero.symm)) j
-  have hc : AnnihilatesPolynomials m c := fun p hp ↦ by
-    rw [Finsupp.sum_mapDomain_equivFunOnFinite_symm α x (g := fun z a ↦ a * eval (⇑z) p)
-      (by simp) fun _ _ _ ↦ add_mul _ _ _]
-    exact hann p hp
-  have hform := hK c hc0 hc
-  rw [Finsupp.sum_mapDomain_equivFunOnFinite_symm α x
-    (g := fun z a ↦ c.sum fun w b ↦ a * K z w * b) (by simp)
-    fun _ _ _ ↦ by simp only [add_mul, Finsupp.sum_add]] at hform
-  rw [Finset.sum_congr rfl fun i _ ↦ Finsupp.sum_mapDomain_equivFunOnFinite_symm α x
-    (g := fun w b ↦ α i * K (x i) w * b) (by simp) fun _ _ _ ↦ by ring] at hform
-  exact hform
+  rw [← sum_sum_mapDomain]
+  exact hK _ hc0 (annihilatesPolynomials_mapDomain x hann)
 
 /-- **Order `0` is positive semidefiniteness.** A symmetric kernel is conditionally positive
 semidefinite of order `0` exactly when it is positive semidefinite as a matrix indexed by `ℝᵈ`. -/
@@ -227,7 +254,7 @@ theorem isCondPosSemidef_zero_iff (hK : ∀ x y, K x y = K y x) :
     IsCondPosSemidef 0 K ↔ Matrix.PosSemidef K := by
   have hherm : Matrix.IsHermitian (K : Matrix _ _ ℝ) :=
     Matrix.IsHermitian.ext fun x y ↦ by simp [hK y x]
-  exact ⟨fun h ↦ ⟨hherm, fun c ↦ by simpa using h c (annihilatesPolynomials_zero c)⟩,
+  exact ⟨fun h ↦ ⟨hherm, fun c ↦ by simpa using h c c.annihilatesPolynomials_zero⟩,
     fun h c _ ↦ by simpa using h.2 c⟩
 
 /-- **Order `0` is positive definiteness.** A symmetric kernel is conditionally positive definite
@@ -236,7 +263,7 @@ theorem isCondPosDef_zero_iff (hK : ∀ x y, K x y = K y x) :
     IsCondPosDef 0 K ↔ Matrix.PosDef K := by
   have hherm : Matrix.IsHermitian (K : Matrix _ _ ℝ) :=
     Matrix.IsHermitian.ext fun x y ↦ by simp [hK y x]
-  exact ⟨fun h ↦ ⟨hherm, fun c hc ↦ by simpa using h c hc (annihilatesPolynomials_zero c)⟩,
+  exact ⟨fun h ↦ ⟨hherm, fun c hc ↦ by simpa using h c hc c.annihilatesPolynomials_zero⟩,
     fun h c hc _ ↦ by simpa using h.2 hc⟩
 
 end Kernel
@@ -247,51 +274,12 @@ section Augmented
 
 variable {m N : ℕ} {x : Fin N → EuclideanSpace ℝ (Fin d)}
 
-/-- The polynomials of total degree `< m`, together with `0` (which is the only one for
-`m = 0`). -/
-private def polyLT (d m : ℕ) : Submodule ℝ (MvPolynomial (Fin d) ℝ) where
-  carrier := {p | p = 0 ∨ p.totalDegree < m}
-  add_mem' {p q} hp hq := by
-    rcases hp with rfl | hp
-    · simpa using hq
-    rcases hq with rfl | hq
-    · simpa using Or.inr hp
-    exact Or.inr ((totalDegree_add p q).trans_lt (max_lt hp hq))
-  zero_mem' := Or.inl rfl
-  smul_mem' a p hp := by
-    rcases hp with rfl | hp
-    · simp
-    · exact Or.inr ((totalDegree_smul_le a p).trans_lt hp)
-
-private theorem mem_polyLT {p : MvPolynomial (Fin d) ℝ} :
-    p ∈ polyLT d m ↔ p = 0 ∨ p.totalDegree < m :=
-  Iff.rfl
-
-/-- On the polynomials of degree `≤ m - 1`, membership in `polyLT d m` is the side condition
-`m = 0 → p = 0`. -/
-private theorem mem_polyLT_iff_of_mem_restrictTotalDegree {p : MvPolynomial (Fin d) ℝ}
-    (hp : p ∈ restrictTotalDegree (Fin d) ℝ (m - 1)) : p ∈ polyLT d m ↔ (m = 0 → p = 0) := by
-  rw [mem_restrictTotalDegree] at hp
-  rw [mem_polyLT]
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp
-  · exact ⟨fun _ h ↦ absurd h hm.ne', fun _ ↦ Or.inr (by omega)⟩
-
-private theorem polyLT_le_restrictTotalDegree :
-    polyLT d m ≤ restrictTotalDegree (Fin d) ℝ (m - 1) := by
-  rintro p (rfl | hp)
-  · exact zero_mem _
-  · rw [mem_restrictTotalDegree]
-    omega
-
-private instance : FiniteDimensional ℝ (polyLT d m) :=
-  Submodule.finiteDimensional_of_le polyLT_le_restrictTotalDegree
-
 /-- The square linear map `(α, p) ↦ (Aα + Pp, Pᵀα)` of the augmented system, with values in
-`(Fin N → ℝ) × Dual (polyLT d m)`. -/
+`(Fin N → ℝ) × Dual (totalDegreeLT (Fin d) ℝ m)`. -/
 private def augmentedMap (K : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ)
     (x : Fin N → EuclideanSpace ℝ (Fin d)) (m : ℕ) :
-    (Fin N → ℝ) × polyLT d m →ₗ[ℝ] (Fin N → ℝ) × Module.Dual ℝ (polyLT d m) where
+    (Fin N → ℝ) × totalDegreeLT (Fin d) ℝ m →ₗ[ℝ]
+      (Fin N → ℝ) × Module.Dual ℝ (totalDegreeLT (Fin d) ℝ m) where
   toFun αp :=
     (fun i ↦ ∑ j, αp.1 j * K (x i) (x j) + eval (⇑(x i)) (αp.2 : MvPolynomial (Fin d) ℝ),
       { toFun q := ∑ j, αp.1 j * eval (⇑(x j)) (q : MvPolynomial (Fin d) ℝ)
@@ -305,13 +293,13 @@ private def augmentedMap (K : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ 
       simp [Finset.mul_sum, mul_add, mul_assoc]
 
 private theorem augmentedMap_apply_fst (K : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ)
-    (αp : (Fin N → ℝ) × polyLT d m) (i : Fin N) :
+    (αp : (Fin N → ℝ) × totalDegreeLT (Fin d) ℝ m) (i : Fin N) :
     (augmentedMap K x m αp).1 i =
       ∑ j, αp.1 j * K (x i) (x j) + eval (⇑(x i)) (αp.2 : MvPolynomial (Fin d) ℝ) :=
   rfl
 
 private theorem augmentedMap_apply_snd (K : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ)
-    (αp : (Fin N → ℝ) × polyLT d m) (q : polyLT d m) :
+    (αp : (Fin N → ℝ) × totalDegreeLT (Fin d) ℝ m) (q : totalDegreeLT (Fin d) ℝ m) :
     (augmentedMap K x m αp).2 q = ∑ j, αp.1 j * eval (⇑(x j)) (q : MvPolynomial (Fin d) ℝ) :=
   rfl
 
@@ -326,13 +314,13 @@ private theorem augmentedMap_injective
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   rintro ⟨α, p⟩ h
   have h1 (i : Fin N) := congr_fun (congr_arg Prod.fst h) i
-  have h2 (q : polyLT d m) := LinearMap.congr_fun (congr_arg Prod.snd h) q
+  have h2 (q : totalDegreeLT (Fin d) ℝ m) := LinearMap.congr_fun (congr_arg Prod.snd h) q
   simp only [augmentedMap_apply_fst, Prod.fst_zero, Pi.zero_apply] at h1
   simp only [augmentedMap_apply_snd, Prod.snd_zero, LinearMap.zero_apply] at h2
   -- `α` is `0`: otherwise conditional positive definiteness contradicts `αᵀAα = -(Pᵀα)(p) = 0`.
   have hα : α = 0 := by
     by_contra hα
-    have hform := hK.sum_sum_pos hx hα fun q hq ↦ h2 ⟨q, Or.inr hq⟩
+    have hform := hK.sum_sum_pos hx hα fun q hq ↦ h2 ⟨q, mem_totalDegreeLT.2 (Or.inr hq)⟩
     have hzero : ∑ i, ∑ j, α i * K (x i) (x j) * α j =
         -∑ i, α i * eval (⇑(x i)) (p : MvPolynomial (Fin d) ℝ) := by
       rw [← Finset.sum_neg_distrib]
@@ -349,15 +337,15 @@ private theorem augmentedMap_injective
   -- Then `p` vanishes at every centre, so `p = 0` by unisolvence.
   simp only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, zero_add] at h1
   refine Prod.ext rfl (Subtype.ext ?_)
-  rcases p.property with hp | hp
+  rcases mem_totalDegreeLT.1 p.property with hp | hp
   · exact hp
   · exact huni _ hp h1
 
 /-- **Interpolation with polynomial augmentation** (Wendland, Theorem 8.21). Let `K` be
 conditionally positive definite of order `m`, and let the distinct centres `x` be unisolvent for
 the polynomials of degree `< m`: such a polynomial vanishing at every centre is `0`. Then for every
-data vector `y` there is exactly one pair `(α, p)`, with `p` of degree `< m` (and `p = 0` for
-`m = 0`) and `α` annihilating the polynomials of degree `< m`, such that
+data vector `y` there is exactly one pair `(α, p)`, with `p = 0` when `m = 0` and `p` of degree
+`< m` otherwise, and `α` annihilating the polynomials of degree `< m`, such that
 `∑ⱼ αⱼ K(xᵢ, xⱼ) + p(xᵢ) = yᵢ` for every `i`. The symmetry of `K` is not needed. -/
 theorem existsUnique_augmentedInterpolant (m : ℕ)
     {K : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ} (hK : IsCondPosDef m K)
@@ -378,22 +366,22 @@ theorem existsUnique_augmentedInterpolant (m : ℕ)
       simp only [Module.finrank_prod, Subspace.dual_finrank_eq])).1 hinj
   obtain ⟨⟨α, s⟩, hs⟩ := hsurj (y, 0)
   have hs1 (i : Fin N) := congr_fun (congr_arg Prod.fst hs) i
-  have hs2 (q : polyLT d m) := LinearMap.congr_fun (congr_arg Prod.snd hs) q
+  have hs2 (q : totalDegreeLT (Fin d) ℝ m) := LinearMap.congr_fun (congr_arg Prod.snd hs) q
   simp only [augmentedMap_apply_fst] at hs1
   simp only [augmentedMap_apply_snd, LinearMap.zero_apply] at hs2
-  have hsR := polyLT_le_restrictTotalDegree s.property
-  refine ⟨(α, ⟨s, hsR⟩), ⟨(mem_polyLT_iff_of_mem_restrictTotalDegree hsR).1 s.property,
-    fun q hq ↦ hs2 ⟨q, Or.inr hq⟩, hs1⟩, ?_⟩
+  have hsR := totalDegreeLT_le_restrictTotalDegree _ _ m s.property
+  refine ⟨(α, ⟨s, hsR⟩), ⟨(mem_totalDegreeLT_iff_of_mem_restrictTotalDegree hsR).1 s.property,
+    fun q hq ↦ hs2 ⟨q, mem_totalDegreeLT.2 (Or.inr hq)⟩, hs1⟩, ?_⟩
   -- Another solution has the same image under the injective square map.
   rintro ⟨β, ⟨r, hrR⟩⟩ ⟨hr0, hβ, hβy⟩
-  have hr := (mem_polyLT_iff_of_mem_restrictTotalDegree hrR).2 hr0
+  have hr := (mem_totalDegreeLT_iff_of_mem_restrictTotalDegree hrR).2 hr0
   have himg : augmentedMap K x m (β, ⟨r, hr⟩) = augmentedMap K x m (α, s) := by
     rw [hs]
     refine Prod.ext (funext fun i ↦ ?_) (LinearMap.ext fun q ↦ ?_)
     · rw [augmentedMap_apply_fst]
       exact hβy i
     · rw [augmentedMap_apply_snd, LinearMap.zero_apply]
-      rcases q.property with hq | hq
+      rcases mem_totalDegreeLT.1 q.property with hq | hq
       · simp [hq]
       · exact hβ _ hq
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (hinj himg)
