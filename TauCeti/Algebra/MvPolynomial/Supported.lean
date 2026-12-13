@@ -164,7 +164,8 @@ theorem restrictVars_eq_zero_iff {p : MvPolynomial σ R} :
   classical
   have hker := span_X_image_eq_ker_aeval_ite_mem (R := R) sᶜ
   simp only [compl_compl] at hker
-  rw [← RingHom.mem_ker, restrictVars_eq_aeval_ite, ← hker, mem_ideal_span_X_image]
+  rw [restrictVars_eq_aeval_ite, ← RingHom.coe_coe, ← RingHom.mem_ker, ← hker,
+    mem_ideal_span_X_image]
   simp only [Set.not_subset, Finset.mem_coe, Finsupp.mem_support_iff, Set.mem_compl_iff]
   exact forall₂_congr fun d _ ↦ ⟨fun ⟨i, his, hi⟩ ↦ ⟨i, hi, his⟩, fun ⟨i, hi, his⟩ ↦ ⟨i, his, hi⟩⟩
 

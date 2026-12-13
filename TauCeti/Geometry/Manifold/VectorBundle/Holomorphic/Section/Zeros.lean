@@ -31,7 +31,7 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
+variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X]
 
 section General
 
@@ -43,10 +43,9 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F
 theorem analyticAt_preferredChartReading {x : X}
     (hσ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) 1 (fun y ↦ TotalSpace.mk' F y (σ y)) x) :
     AnalyticAt ℂ (preferredChartReading ℂ F σ x) (chartAt ℂ x x) := by
-  rw [preferredChartReading_eq_comp]
-  exact analyticAt_comp_chartAt_symm
-    ((contMDiffAt_iff_eventually_mdifferentiableAt one_ne_zero).1
-      ((Bundle.contMDiffAt_section_iff x).1 hσ))
+  exact Complex.analyticAt_iff_eventually_differentiableAt.mpr
+    (((contMDiffAt_section_iff_contDiffAt_preferredChartReading.mp hσ).eventually (by simp)).mono
+      fun _ h ↦ h.differentiableAt_one)
 
 /-- The extended order of the preferred chart reading is positive precisely at a zero of
 a holomorphic section. -/

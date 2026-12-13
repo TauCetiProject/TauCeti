@@ -248,22 +248,27 @@ private theorem surjective_restrictedLift_of_pushout (hsq : χ.comp φ = θ.comp
     (fun a ↦ by simpa [j, Λ, Λ'] using AlgHom.congr_fun hsq a)
     fun i ↦ by simpa [j, Λ, Λ'] using AlgHom.congr_fun hsq (f i)
   -- Maps from `B` and `C` into `Q = B⟨X⟩ ⧸ ker Λ'`, agreeing on `A`.
-  let β := (Ideal.Quotient.mkₐ K (RingHom.ker Λ')).comp
+  let β := (Ideal.Quotient.mkₐ K
+    (RingHom.ker (Λ' : IsRestricted.subring (R := B) (fun _ : Fin k ↦ 1) →+* D))).comp
     (IsScalarTower.toAlgHom K B (IsRestricted.subring (R := B) (fun _ : Fin k ↦ 1)))
   have hker : RingHom.ker Λ.toRingHom ≤
-      RingHom.ker ((Ideal.Quotient.mkₐ K (RingHom.ker Λ')).comp j).toRingHom := fun x hx ↦ by
+      RingHom.ker ((Ideal.Quotient.mkₐ K
+        (RingHom.ker (Λ' : IsRestricted.subring (R := B) (fun _ : Fin k ↦ 1) →+* D))).comp
+          j).toRingHom := fun x hx ↦ by
     rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] at hx ⊢
     rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem,
-      RingHom.mem_ker, ← AlgHom.comp_apply, hj, AlgHom.comp_apply, hx, map_zero]
+      RingHom.mem_ker, RingHom.coe_coe, ← AlgHom.comp_apply, hj, AlgHom.comp_apply, hx, map_zero]
   let γ := Λ.liftOfSurjective hΛ _ hker
-  have hγ (t) : γ (Λ t) = Ideal.Quotient.mk (RingHom.ker Λ') (j t) :=
+  have hγ (t) : γ (Λ t) =
+      Ideal.Quotient.mk (RingHom.ker (Λ' : IsRestricted.subring (R := B) (fun _ : Fin k ↦ 1) →+* D))
+        (j t) :=
     AlgHom.liftOfSurjective_apply _ hΛ _ hker t
   have hβγ : β.comp φ = γ.comp ψ := AlgHom.ext fun a ↦ by
     simp only [AlgHom.comp_apply]
     rw [← hA.restrictedLift_algebraMap hC ψ hf a, hγ]
     simp [β, j]
   -- `ker Λ'`-lifting `δ` back to `D` is the identity, by the uniqueness in the pushout.
-  obtain ⟨δ, ⟨hδχ, hδθ⟩, -⟩ := hpush (hTB.quotient (RingHom.ker Λ')) β γ hβγ
+  obtain ⟨δ, ⟨hδχ, hδθ⟩, -⟩ := hpush (hTB.quotient _) β γ hβγ
   have hid : (Ideal.kerLiftAlg Λ').comp δ = AlgHom.id K D := by
     refine (hpush hD χ θ hsq).unique ⟨?_, ?_⟩ ⟨AlgHom.id_comp χ, AlgHom.id_comp θ⟩
     · rw [AlgHom.comp_assoc, hδχ]

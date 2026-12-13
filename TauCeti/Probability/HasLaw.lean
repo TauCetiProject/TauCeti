@@ -50,13 +50,18 @@ passing to an almost-sure limit along a countably generated nontrivial filter on
 space preserves a common law when the target Borel space has outer closed approximation.
 Nonnegative random variables whose real coercions have a common law are identically distributed.
 
-Finite product laws are characterized by coordinate independence and marginal laws;
-measurable equivalences let these characterizations pass to other representations.
+Finite product laws are characterized by coordinate independence and marginal laws, and the
+common factor of a product law of a random vector under a probability measure is itself a
+probability measure; measurable equivalences let these characterizations pass to other
+representations.
 
 ## Main results
 
 * `TauCeti.Probability.hasLaw_pi_iff` — a finite product law is equivalent to independence
   and the prescribed marginal laws;
+* `ProbabilityTheory.HasLaw.isProbabilityMeasure_of_pi` — if a random vector has the product law
+  `μ ^ ι` of a σ-finite `μ` under a probability measure and `ι` is nonempty, then `μ` is a
+  probability measure;
 * `MeasurableEquiv.hasLaw_map_iff` — laws transport in both directions along a measurable
   equivalence;
 * `ProbabilityTheory.HasLaw.ae` — almost-everywhere properties of a law transfer to any random
@@ -143,6 +148,18 @@ theorem hasLaw_pi_iff {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
     exact ⟨(iIndepFun_iff_hasLaw_pi_pi hentry).2 hX, hentry⟩
   · rintro ⟨hind, hentry⟩
     exact hind.hasLaw_pi hentry
+
+/-- If a random vector has the product law `μ ^ ι` of a σ-finite law `μ` under a probability
+measure and `ι` is nonempty, then `μ` is a probability measure. -/
+theorem _root_.ProbabilityTheory.HasLaw.isProbabilityMeasure_of_pi {Ω ι E : Type*}
+    [MeasurableSpace Ω] [Fintype ι] [Nonempty ι] [MeasurableSpace E] {μ : Measure E}
+    [SigmaFinite μ] {P : Measure Ω} [IsProbabilityMeasure P] {Z : Ω → ι → E}
+    (hZ : HasLaw Z (Measure.pi fun _ : ι ↦ μ) P) : IsProbabilityMeasure μ := by
+  -- `μ univ ^ #ι = 1` forces `μ univ = 1`.
+  have h := (hZ.isProbabilityMeasure_iff.1 ‹_›).measure_univ
+  rw [Measure.pi_univ, Finset.prod_const, Finset.card_univ] at h
+  exact ⟨by rw [← ENNReal.pow_rpow_inv_natCast (Fintype.card_ne_zero (α := ι)) (μ Set.univ), h,
+    ENNReal.one_rpow]⟩
 
 /-- Transport by a measurable equivalence can be undone when identifying a law. -/
 theorem _root_.MeasurableEquiv.hasLaw_map_iff {Ω α β : Type*}

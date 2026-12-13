@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Discrete
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
+public import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
+import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.Topology.Instances.NNReal
 
 /-!
@@ -45,6 +48,8 @@ the principal idele `2` of `ℚ` shows (`TauCeti.AdelicNormOne.norm_diagonal_two
 * `TauCeti.AdelicPoints.isClosed_normOne`, `TauCeti.AdelicPoints.normOne_normal`: it is a closed
   normal subgroup.
 * `TauCeti.AdelicPoints.range_diagonal_le_normOne`: it contains the rational points.
+* `TauCeti.AdelicPoints.rationalSubgroupOfNormOneEquiv` identifies the rational points with
+  their image `TauCeti.AdelicPoints.rationalSubgroupOfNormOne` in the norm-one subgroup.
 * `TauCeti.AdelicPoints.le_normOne_of_isCompact`: it contains every compact subgroup.
 * `TauCeti.AdelicPoints.commutator_le_normOne`: it contains the commutator subgroup.
 * `TauCeti.AdelicPoints.normOne_eq_top`: it is everything when there is no nontrivial rational
@@ -96,6 +101,16 @@ theorem isClosed_normOne : IsClosed (normOne K H : Set (AdelicPoints (𝓞 K) K 
   exact isClosed_singleton.preimage <|
     continuous_ideleNorm.comp (χ.continuous_characterValue (A := AdeleRing (𝓞 K) K))
 
+/-- For an affine group of finite type, the norm-one adelic group is locally compact. -/
+instance locallyCompactSpace_normOne (H : Type*) [CommRing H] [HopfAlgebra K H]
+    [Algebra.FiniteType K H] : LocallyCompactSpace (normOne K H) :=
+  (isClosed_normOne K H).isClosedEmbedding_subtypeVal.locallyCompactSpace
+
+/-- For an affine group of finite type, the norm-one adelic group is second countable. -/
+instance secondCountableTopology_normOne (H : Type*) [CommSemiring H] [HopfAlgebra K H]
+    [Algebra.FiniteType K H] : SecondCountableTopology (normOne K H) :=
+  TopologicalSpace.Subtype.secondCountableTopology _
+
 variable {K H}
 
 /-- **Rational points have norm one.** The value of a rational character at a rational point is a
@@ -113,6 +128,30 @@ variable (K H)
 theorem range_diagonal_le_normOne : (diagonal (𝓞 K) K H).range ≤ normOne K H := by
   rintro _ ⟨g, rfl⟩
   exact diagonal_mem_normOne g
+
+/-- The rational diagonal as a subgroup of the norm-one adelic points. The product formula
+puts every rational point in this subgroup. -/
+noncomputable abbrev rationalSubgroupOfNormOne : Subgroup (normOne K H) :=
+  (diagonal (𝓞 K) K H).range.subgroupOf (normOne K H)
+
+/-- For an affine group of finite type, the rational diagonal in the norm-one group is countable. -/
+instance countable_rationalSubgroupOfNormOne (H : Type*) [CommSemiring H] [HopfAlgebra K H]
+    [Algebra.FiniteType K H] : Countable (rationalSubgroupOfNormOne K H) :=
+  countable_of_Lindelof_of_discrete
+
+/-- The diagonal identifies the rational points with their image in the norm-one group. -/
+noncomputable def rationalSubgroupOfNormOneEquiv :
+    WithConv (H →ₐ[K] K) ≃* rationalSubgroupOfNormOne K H :=
+  (MonoidHom.ofInjective (diagonal_injective (R := 𝓞 K) (K := K) (H := H))).trans
+    (Subgroup.subgroupOfEquivOfLe (range_diagonal_le_normOne K H)).symm
+
+/-- The image of a rational point in the norm-one group is its adelic diagonal. -/
+@[simp]
+theorem coe_rationalSubgroupOfNormOneEquiv (γ : WithConv (H →ₐ[K] K)) :
+    (rationalSubgroupOfNormOneEquiv K H γ : normOne K H) =
+      ⟨diagonal (𝓞 K) K H γ, diagonal_mem_normOne γ⟩ := by
+  apply Subtype.ext
+  simp [rationalSubgroupOfNormOneEquiv, MonoidHom.ofInjective_apply]
 
 variable {K H}
 

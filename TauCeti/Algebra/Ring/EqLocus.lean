@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Algebra.Defs
+public import Mathlib.Algebra.Ring.Action.Group
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 
@@ -27,6 +29,8 @@ infrastructure for the fixed subring `σ.eqLocus (RingHom.id R)`:
   `σ.eqLocus (RingHom.id R)` when `σ ^ p = 1` and `∑ i ∈ range p, (σ ^ i) e = 1`.
 * `RingHom.restrictEqLocus`, `RingHom.coe_restrictEqLocus`: restriction of a commuting ring
   endomorphism `ρ` to `θ.eqLocus (RingHom.id R)`.
+* `MulSemiringAction.algebraMapEqLocus`: when a group action on a `k`-algebra `R` commutes with
+  `k`, the structure map `algebraMap k R` lands in the fixed subring of every group element.
 -/
 
 public section
@@ -113,3 +117,24 @@ theorem coe_restrictEqLocus {R : Type*} [Ring R] (ρ : R →+* R) {θ : R →+* 
   RingHom.coe_restrict_apply _ _ _ _ x
 
 end RingHom
+
+namespace MulSemiringAction
+
+variable {R : Type*} [Ring R] (G : Type*) (k : Type*) [Group G] [CommSemiring k] [Algebra k R]
+  [MulSemiringAction G R] [SMulCommClass G k R]
+
+/-- When the action of a group `G` on a `k`-algebra `R` commutes with `k`, the structure map
+`algebraMap k R` lands in the fixed subring of the ring automorphism defined by any `g : G`. -/
+def algebraMapEqLocus (g : G) :
+    k →+* ((toRingEquiv G R g : R ≃+* R) : R →+* R).eqLocus (RingHom.id R) :=
+  (algebraMap k R).codRestrict _ fun c ↦ RingHom.mem_eqLocus.mpr <| by
+    -- The ring automorphism defined by `g` acts as `g • ·` on elements.
+    change g • algebraMap k R c = algebraMap k R c
+    rw [Algebra.algebraMap_eq_smul_one, smul_comm, smul_one]
+
+@[simp]
+theorem coe_algebraMapEqLocus_apply (g : G) (c : k) :
+    (algebraMapEqLocus (R := R) G k g c : R) = algebraMap k R c :=
+  (rfl)
+
+end MulSemiringAction
