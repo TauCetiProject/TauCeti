@@ -60,7 +60,8 @@ the class shatters the deeper trees.
 * `Set.littlestoneDim_pair_not`: on a nonempty type, a classifier and its negation form a class
   of dimension `1`.
 * `Set.littlestoneDim_univ`: the class of all classifiers on `X` has dimension the number of
-  elements of `X`; on a finite type it attains the bound by `⌊log₂ |H|⌋`
+  elements of `X`; on a finite type, where `⌊log₂ |H|⌋` is also the number of elements of `X`
+  (`Set.natCast_log_ncard_univ`), it attains the bound by `⌊log₂ |H|⌋`
   (`Set.littlestoneDim_univ_eq_log_ncard`).
 * `Set.littlestoneDim_le_one_of_forall_exists_subsingleton`: if at every instance one of the two
   labels is given by at most one member, the dimension is at most `1`.
@@ -260,14 +261,15 @@ theorem littlestoneDim_pair_not [Nonempty X] (h : X → Bool) :
   · rw [Order.one_le_iff_ne_zero, ne_eq, littlestoneDim_eq_zero_iff]
     exact fun hs ↦ hne (hs (mem_insert _ _) (mem_insert_of_mem _ rfl))
 
-/-- On a finite type, `⌊log₂ |H|⌋` for the class `H` of all classifiers is the size of the type. -/
-private theorem natCast_log_ncard_univ [Finite X] :
+/-- On a finite type, `⌊log₂ |H|⌋` for the class `H` of all classifiers is the size of the type:
+there are `2 ^ |X|` classifiers. -/
+theorem natCast_log_ncard_univ [Finite X] :
     (Nat.log 2 (univ : Set (X → Bool)).ncard : ℕ∞) = ENat.card X := by
-  rw [ncard_univ, Nat.card_fun, Nat.card_eq_fintype_card (α := Bool), Fintype.card_bool,
-    Nat.log_pow one_lt_two, ← ENat.toNat_card, ENat.natCast_toNat (ENat.card_lt_top.2 ‹_›).ne]
+  simpa [Nat.card_fun, Nat.log_pow] using ENat.natCast_toNat (ENat.card_lt_top.2 ‹_›).ne
 
 /-- The class of all classifiers on `X` has Littlestone dimension the number of elements of `X`,
 `⊤` when `X` is infinite. -/
+@[simp]
 theorem littlestoneDim_univ : (univ : Set (X → Bool)).littlestoneDim = ENat.card X := by
   refine le_antisymm ?_ (ENat.forall_natCast_le_iff_le.1 fun d hd ↦ ?_)
   · cases finite_or_infinite X

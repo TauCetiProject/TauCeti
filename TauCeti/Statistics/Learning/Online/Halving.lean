@@ -139,8 +139,7 @@ theorem mistakeBound_halvingLearner_univ :
     mistakeBound (halvingLearner univ) (univ : Set (X → Bool)) = ENat.card X := by
   refine le_antisymm ?_ (littlestoneDim_univ.symm.trans_le (littlestoneDim_le_mistakeBound _ _))
   cases finite_or_infinite X
-  · exact (mistakeBound_halvingLearner_le _ (toFinite _)).trans_eq
-      (littlestoneDim_univ_eq_log_ncard.symm.trans littlestoneDim_univ)
+  · exact (mistakeBound_halvingLearner_le _ (toFinite _)).trans_eq natCast_log_ncard_univ
   · simp [ENat.card_eq_top_of_infinite]
 
 end Set
