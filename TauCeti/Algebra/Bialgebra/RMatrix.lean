@@ -191,6 +191,22 @@ theorem includeLeft_mul_map_comul (r : RMatrix k H) (y : H ⊗[k] H) :
       r.comm_comul_mul, one_mul, mul_one]
   | add x y hx hy => rw [map_add, map_add, mul_add, add_mul, hx, hy]
 
+/-- The flip of the first two factors sends the leg `R₁₃` to the leg `R₂₃`. -/
+private theorem map_comm_comp_map_includeLeft {A B C : Type*} [Semiring A] [Algebra k A]
+    [Semiring B] [Algebra k B] [Semiring C] [Algebra k C] :
+    (map (Algebra.TensorProduct.comm k A B).toAlgHom (AlgHom.id k C)).comp
+        (map (includeLeft : A →ₐ[k] A ⊗[k] B) (AlgHom.id k C)) =
+      map (includeRight : A →ₐ[k] B ⊗[k] A) (AlgHom.id k C) := by
+  rw [← map_comp, AlgHom.comp_id, comm_comp_includeLeft]
+
+/-- The flip of the first two factors sends the leg `R₂₃` to the leg `R₁₃`. -/
+private theorem map_comm_comp_map_includeRight {A B C : Type*} [Semiring A] [Algebra k A]
+    [Semiring B] [Algebra k B] [Semiring C] [Algebra k C] :
+    (map (Algebra.TensorProduct.comm k A B).toAlgHom (AlgHom.id k C)).comp
+        (map (includeRight : B →ₐ[k] A ⊗[k] B) (AlgHom.id k C)) =
+      map (includeLeft : B →ₐ[k] B ⊗[k] A) (AlgHom.id k C) := by
+  rw [← map_comp, AlgHom.comp_id, comm_comp_includeRight]
+
 /-- The Yang-Baxter equation `R₁₂ R₁₃ R₂₃ = R₂₃ R₁₃ R₁₂` in `(H ⊗[k] H) ⊗[k] H`. -/
 theorem yang_baxter (r : RMatrix k H) :
     (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H) r.R *
@@ -199,17 +215,9 @@ theorem yang_baxter (r : RMatrix k H) :
       map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) *
         map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) *
         (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H) r.R := by
-  have h₁₃ (z : H ⊗[k] H) :
-      map (Algebra.TensorProduct.comm k H H).toAlgHom (AlgHom.id k H)
-        (map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z) =
-        map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z := by
-    rw [← AlgHom.comp_apply, ← map_comp, AlgHom.comp_id, comm_comp_includeLeft]
-  have h₂₃ (z : H ⊗[k] H) :
-      map (Algebra.TensorProduct.comm k H H).toAlgHom (AlgHom.id k H)
-        (map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z) =
-        map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z := by
-    rw [← AlgHom.comp_apply, ← map_comp, AlgHom.comp_id, comm_comp_includeRight]
-  rw [mul_assoc, ← r.comul_left, r.includeLeft_mul_map_comul, r.comul_left, map_mul, h₁₃, h₂₃]
+  rw [mul_assoc, ← r.comul_left, r.includeLeft_mul_map_comul, r.comul_left, map_mul]
+  exact congrArg₂ (· * ·) (congrArg₂ (· * ·) (AlgHom.congr_fun map_comm_comp_map_includeLeft _)
+    (AlgHom.congr_fun map_comm_comp_map_includeRight _)) rfl
 
 variable (k H) in
 /-- For a cocommutative bialgebra, `1` is an R-matrix. -/
@@ -228,15 +236,36 @@ theorem ofIsCocomm_R [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).R = 1 :=
 
 section Map
 
+/-- A leg map `g ⊗ id` commutes with tensor maps when `g` does. -/
+private theorem map_comp_map_of_comp_eq_left {A B C D E F : Type*} [Semiring A] [Algebra k A]
+    [Semiring B] [Algebra k B] [Semiring C] [Algebra k C] [Semiring D] [Algebra k D]
+    [Semiring E] [Algebra k E] [Semiring F] [Algebra k F] {φ : A →ₐ[k] B} {g : A →ₐ[k] C}
+    {g' : B →ₐ[k] D} {ψ : C →ₐ[k] D} (χ : E →ₐ[k] F) (hg : ψ.comp g = g'.comp φ) :
+    (map g' (AlgHom.id k F)).comp (map φ χ) = (map ψ χ).comp (map g (AlgHom.id k E)) := by
+  rw [← map_comp, ← map_comp, ← hg, AlgHom.id_comp, AlgHom.comp_id]
+
+/-- A leg map `id ⊗ g` commutes with tensor maps when `g` does. -/
+private theorem map_comp_map_of_comp_eq_right {A B C D E F : Type*} [Semiring A] [Algebra k A]
+    [Semiring B] [Algebra k B] [Semiring C] [Algebra k C] [Semiring D] [Algebra k D]
+    [Semiring E] [Algebra k E] [Semiring F] [Algebra k F] {φ : A →ₐ[k] B} {g : A →ₐ[k] C}
+    {g' : B →ₐ[k] D} {ψ : C →ₐ[k] D} (χ : E →ₐ[k] F) (hg : ψ.comp g = g'.comp φ) :
+    (map (AlgHom.id k F) g').comp (map χ φ) = (map χ ψ).comp (map (AlgHom.id k E) g) := by
+  rw [← map_comp, ← map_comp, ← hg, AlgHom.id_comp, AlgHom.comp_id]
+
 variable (r : RMatrix k H) (f : H →ₐc[k] H')
+
+/-- The comultiplication of `H'` at `f h` is `(f ⊗ f) (Δ h)`. -/
+private theorem comulAlgHom_apply_map (h : H) :
+    Bialgebra.comulAlgHom k H' (f h) =
+      map (f : H →ₐ[k] H') (f : H →ₐ[k] H') (Bialgebra.comulAlgHom k H h) :=
+  (AlgHom.congr_fun (BialgHom.map_comp_comulAlgHom f) h).symm
 
 private theorem comm_comul_mul_map (hf : Function.Surjective f) (h' : H') :
     Algebra.TensorProduct.comm k H' H' (Bialgebra.comulAlgHom k H' h') *
         map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.R =
       map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.R * Bialgebra.comulAlgHom k H' h' := by
   obtain ⟨h, rfl⟩ := hf h'
-  rw [← BialgHom.coe_toAlgHom, ← AlgHom.comp_apply, ← BialgHom.map_comp_comulAlgHom,
-    AlgHom.comp_apply, comm_comp_map_apply, ← map_mul, ← map_mul, r.comm_comul_mul]
+  simp only [comulAlgHom_apply_map, comm_comp_map_apply, ← map_mul, r.comm_comul_mul]
 
 private theorem comul_left_map :
     map (Bialgebra.comulAlgHom k H') (AlgHom.id k H')
@@ -246,16 +275,14 @@ private theorem comul_left_map :
         map (includeRight : H' →ₐ[k] H' ⊗[k] H') (AlgHom.id k H')
       (map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.R) := by
   -- Each leg map commutes with `f ⊗ f` up to `(f ⊗ f) ⊗ f`.
-  have hleg (g : H →ₐ[k] H ⊗[k] H) (g' : H' →ₐ[k] H' ⊗[k] H')
-      (hg : (map (f : H →ₐ[k] H') (f : H →ₐ[k] H')).comp g = g'.comp (f : H →ₐ[k] H'))
-      (z : H ⊗[k] H) :
-      map g' (AlgHom.id k H') (map (f : H →ₐ[k] H') (f : H →ₐ[k] H') z) =
-        map (map (f : H →ₐ[k] H') (f : H →ₐ[k] H')) (f : H →ₐ[k] H')
-          (map g (AlgHom.id k H) z) := by
-    rw [← AlgHom.comp_apply, ← AlgHom.comp_apply, ← map_comp, ← map_comp, hg, AlgHom.id_comp,
-      AlgHom.comp_id]
-  rw [hleg _ _ (BialgHom.map_comp_comulAlgHom f), r.comul_left, map_mul,
-    hleg _ _ (map_comp_includeLeft _ _), hleg _ _ (map_comp_includeRight _ _)]
+  rw [← AlgHom.comp_apply,
+    map_comp_map_of_comp_eq_left (f : H →ₐ[k] H') (BialgHom.map_comp_comulAlgHom f),
+    AlgHom.comp_apply, r.comul_left, map_mul]
+  exact congrArg₂ (· * ·)
+    (AlgHom.congr_fun
+      (map_comp_map_of_comp_eq_left (f : H →ₐ[k] H') (map_comp_includeLeft _ _)) _).symm
+    (AlgHom.congr_fun
+      (map_comp_map_of_comp_eq_left (f : H →ₐ[k] H') (map_comp_includeRight _ _)) _).symm
 
 private theorem comul_right_map :
     map (AlgHom.id k H') (Bialgebra.comulAlgHom k H')
@@ -265,16 +292,14 @@ private theorem comul_right_map :
         map (AlgHom.id k H') (includeLeft : H' →ₐ[k] H' ⊗[k] H')
       (map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.R) := by
   -- Each leg map commutes with `f ⊗ f` up to `f ⊗ (f ⊗ f)`.
-  have hleg (g : H →ₐ[k] H ⊗[k] H) (g' : H' →ₐ[k] H' ⊗[k] H')
-      (hg : (map (f : H →ₐ[k] H') (f : H →ₐ[k] H')).comp g = g'.comp (f : H →ₐ[k] H'))
-      (z : H ⊗[k] H) :
-      map (AlgHom.id k H') g' (map (f : H →ₐ[k] H') (f : H →ₐ[k] H') z) =
-        map (f : H →ₐ[k] H') (map (f : H →ₐ[k] H') (f : H →ₐ[k] H'))
-          (map (AlgHom.id k H) g z) := by
-    rw [← AlgHom.comp_apply, ← AlgHom.comp_apply, ← map_comp, ← map_comp, hg, AlgHom.id_comp,
-      AlgHom.comp_id]
-  rw [hleg _ _ (BialgHom.map_comp_comulAlgHom f), r.comul_right, map_mul,
-    hleg _ _ (map_comp_includeRight _ _), hleg _ _ (map_comp_includeLeft _ _)]
+  rw [← AlgHom.comp_apply,
+    map_comp_map_of_comp_eq_right (f : H →ₐ[k] H') (BialgHom.map_comp_comulAlgHom f),
+    AlgHom.comp_apply, r.comul_right, map_mul]
+  exact congrArg₂ (· * ·)
+    (AlgHom.congr_fun
+      (map_comp_map_of_comp_eq_right (f : H →ₐ[k] H') (map_comp_includeRight _ _)) _).symm
+    (AlgHom.congr_fun
+      (map_comp_map_of_comp_eq_right (f : H →ₐ[k] H') (map_comp_includeLeft _ _)) _).symm
 
 /-- The image `(f ⊗ f) R` of an R-matrix `R` of `H` under a surjective bialgebra morphism
 `f : H →ₐc[k] H'`, as an R-matrix of `H'`. A bialgebra equivalence `e` gives
