@@ -188,15 +188,9 @@ theorem IsAcyclic.exists_degree_eq_one_of_ne_bot {V : Type*} {G : SimpleGraph V}
   -- The forest induced on the finitely many non-isolated vertices has a vertex of degree at most
   -- one, and its degrees are those of `G`.
   obtain ⟨w, hw⟩ := (hG.induce G.support).exists_degree_le_one
-  have heq : (G.induce G.support).degree w = G.degree w := by
-    rw [← ncard_neighborSet, ← ncard_neighborSet,
-      ← Set.ncard_image_of_injective _ Subtype.val_injective]
-    congr 1
-    ext x
-    constructor
-    · rintro ⟨y, hy, rfl⟩
-      exact hy
-    · exact fun hx ↦ ⟨⟨x, G.mem_support.mpr ⟨w, hx.symm⟩⟩, hx, rfl⟩
+  have heq : (G.induce G.support).degree w = G.degree w :=
+    (Embedding.degree_eq_of_neighborSet_subset_range (f := Embedding.induce G.support) (v := w)
+      fun x hx ↦ ⟨⟨x, G.mem_support.mpr ⟨w, hx.symm⟩⟩, rfl⟩).symm
   have hpos := (G.degree_pos_iff_mem_support (v := w)).mpr w.property
   exact ⟨w, by omega⟩
 
