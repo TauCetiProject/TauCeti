@@ -26,7 +26,7 @@ it and its conjugate. This file defines the two notions of this bookkeeping.
   `conj P ≠ P`, `χ(γ) = 1`, and `χ` comes from `U(1)` for `T` and `{P}`
   (`TauCeti.GaloisRep.IsAuxPrimeData T P q Q φ γ χ`).
 
-A place of `E^alg` above `P` is a maximal ideal `Q` of the integral closure of `𝓞 E` in `E^alg`
+A place of `E^alg` above `P` is a prime ideal `Q` of the integral closure of `𝓞 E` in `E^alg`
 lying over `P`; its Frobenius elements and inertia group are
 `TauCeti.GaloisRep.IsArithFrobAtIntegralPrime` and `TauCeti.GaloisRep.inertiaGroup`. A tame
 generator at `Q` is `ValuationSubring.IsTameGeneratorAt` at the valuation subring
@@ -56,7 +56,8 @@ generator at `Q` is `ValuationSubring.IsTameGeneratorAt` at the valuation subrin
 ## Implementation notes
 
 `γ` is any tame generator at `Q`, not a chosen one, so the definitions do not depend on a choice.
-That `Q` is maximal is an instance argument, as `Q.valuationSubringAtPrime` needs `Q` prime.
+That `Q` is prime is an instance argument, as `Q.valuationSubringAtPrime` needs it; `Q` is then
+maximal, since it lies over the maximal ideal `P` in an integral extension.
 
 The character takes values in `Multiplicative (ZMod q)`, the commutative monoid in which
 `TauCeti.GaloisRep.IsFromU1` is stated; `χ(γ) = 1 ∈ ℤ/q` reads `χ γ = Multiplicative.ofAdd 1`.
@@ -70,7 +71,7 @@ If `conj P ∈ T`, a character that comes from `U(1)` for `T` and `{P}` is unram
 The notions follow `New.IsAuxiliary`, `New.Selmer.AuxPrimeData` and `New.IsAuxPrimeDataAt` in
 `grh/src/New/Congruences/Selmer/AuxiliaryPrimes.lean`, of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0,
-Copyright 2026 Anthropic, PBC). **Adapted, not copied**: places of `E^alg` are maximal ideals of
+Copyright 2026 Anthropic, PBC). **Adapted, not copied**: places of `E^alg` are prime ideals of
 the integral closure of `𝓞 E`, the Frobenius condition is Tau Ceti's
 `IsArithFrobAtIntegralPrime`, and the chosen tame generator is replaced by the predicate
 `ValuationSubring.IsTameGeneratorAt`.
@@ -143,17 +144,19 @@ theorem disjoint_image_conjPlace [DecidableEq (HeightOneSpectrum (𝓞 E))]
   exact h.conjPlace_notMem_self hw hv
 
 /-- **Adding a place to an auxiliary set.** `insert v I` is auxiliary for `S` if `I` is, `v` has
-prime norm, `v` and `conj v` are not in `S`, `v` is split, `conj v ∉ I`, and `v` is not the
-conjugate of a place of `I`. -/
+prime norm, `v` and `conj v` are not in `S`, `v` is split, and `conj v ∉ I`. -/
 theorem insert [DecidableEq (HeightOneSpectrum (𝓞 E))] (h : IsAuxiliarySet S I) (hvS : v ∉ S)
     (hprime : (Nat.card (𝓞 E ⧸ v.asIdeal)).Prime) (hcS : v.conjPlace ∉ S)
-    (hcv : v.conjPlace ≠ v) (hcI : v.conjPlace ∉ I) (hIv : ∀ w ∈ I, w.conjPlace ≠ v) :
+    (hcv : v.conjPlace ≠ v) (hcI : v.conjPlace ∉ I) :
     IsAuxiliarySet S (insert v I) := by
   intro w hw
   rcases Finset.mem_insert.1 hw with rfl | hw
   · exact ⟨hvS, hprime, by simp [hcv, hcI], hcS⟩
   · obtain ⟨h₁, h₂, h₃, h₄⟩ := h w hw
-    exact ⟨h₁, h₂, by simp [hIv w hw, h₃], h₄⟩
+    have hwv : w.conjPlace ≠ v := by
+      rintro rfl
+      exact hcI (by rwa [w.conjPlace_conjPlace])
+    exact ⟨h₁, h₂, by simp [hwv, h₃], h₄⟩
 
 /-- The empty set is auxiliary for every `S`. -/
 @[simp]
@@ -167,11 +170,11 @@ end IsAuxiliarySet
 /-- **Auxiliary prime data.** For a set `T` of finite places of `E`, a finite place `P` and
 `q : ℕ`, the place `Q` of `E^alg`, the elements `φ`, `γ ∈ G_E` and the character
 `χ : G_E → ℤ/q` are *auxiliary prime data at `P` for `q` relative to `T`* if `χ` comes from `U(1)`
-for `T` and `{P}`, `N P ≡ 1 (mod q)`, `Q` is a maximal ideal over `P`, `φ` is an arithmetic
+for `T` and `{P}`, `N P ≡ 1 (mod q)`, `Q` is a prime ideal over `P`, `φ` is an arithmetic
 Frobenius element at `Q`, `γ` is a tame generator at `Q` with `χ(γ) = 1 ∈ ℤ/q`, `P ∉ T`, and
 `conj P ≠ P`. -/
 structure IsAuxPrimeData (T : Set (HeightOneSpectrum (𝓞 E))) (P : HeightOneSpectrum (𝓞 E))
-    (q : ℕ) (Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))) [Q.IsMaximal]
+    (q : ℕ) (Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))) [Q.IsPrime]
     (φ γ : Field.absoluteGaloisGroup E)
     (χ : Field.absoluteGaloisGroup E →* Multiplicative (ZMod q)) : Prop
     extends IsFromU1 T {P} χ where
@@ -194,7 +197,7 @@ structure IsAuxPrimeData (T : Set (HeightOneSpectrum (𝓞 E))) (P : HeightOneSp
 namespace IsAuxPrimeData
 
 variable {T T' : Set (HeightOneSpectrum (𝓞 E))} {P : HeightOneSpectrum (𝓞 E)} {q : ℕ}
-  {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q.IsMaximal]
+  {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q.IsPrime]
   {φ γ : Field.absoluteGaloisGroup E}
   {χ : Field.absoluteGaloisGroup E →* Multiplicative (ZMod q)}
 
