@@ -109,6 +109,10 @@ theorem neg_S_mul_R : -S * R = T := by
 theorem S_inv_mul_U : S⁻¹ * U = T⁻¹ := by
   simp [U]
 
+/-- Recovering the translation from `U` and `S`: `T = U⁻¹ S`. -/
+theorem U_inv_mul_S : U⁻¹ * S = T := by
+  simp [U]
+
 /-- The product of the two generators gives a conjugate of the square translation. -/
 theorem R_mul_U_inv : R * U⁻¹ = S * T ^ 2 * S⁻¹ := by
   simp [R, U, pow_two, mul_assoc]
@@ -116,6 +120,14 @@ theorem R_mul_U_inv : R * U⁻¹ = S * T ^ 2 * S⁻¹ := by
 /-- The integral reversed triangle product is `-I`, not `I`. -/
 theorem T_mul_S_mul_U : T * S * U = (-1 : SL(2, ℤ)) := by
   decide
+
+/-- The square of `T S` is `U`, with no central sign. -/
+theorem T_mul_S_sq : (T * S) ^ 2 = U :=
+  mul_left_cancel (a := T * S) (by rw [T_mul_S_mul_U, ← pow_succ', T_mul_S_pow_three])
+
+/-- `T S = -U²`, from `T S U = -1` and `U³ = 1`. -/
+theorem T_mul_S_eq_neg_U_sq : T * S = -U ^ 2 := by
+  rw [← mul_one (T * S), ← U_pow_three, pow_succ' U 2, ← mul_assoc, T_mul_S_mul_U, neg_one_mul]
 
 /-- The negative `-U = [[0, 1], [-1, 1]]` of `U` has order six: its cube is `-1`. -/
 @[simp]
@@ -151,6 +163,10 @@ theorem coe_R_sq : (R : PSL(2, ℤ)) ^ 2 = (R : PSL(2, ℤ))⁻¹ :=
 /-- In `PSL(2, ℤ)`, the inverse of the order-three generator `U = S T⁻¹` is `U²`. -/
 theorem coe_U_inv : (U : PSL(2, ℤ))⁻¹ = (U : PSL(2, ℤ)) ^ 2 :=
   inv_eq_of_mul_eq_one_right (by rw [← pow_succ', coe_U_pow_three])
+
+/-- In `PSL(2, ℤ)`, the square of `U⁻¹` is `U`. -/
+theorem coe_U_inv_sq : (U : PSL(2, ℤ))⁻¹ ^ 2 = U := by
+  rw [inv_pow, inv_eq_iff_mul_eq_one, ← pow_succ, coe_U_pow_three]
 
 /-- The triangle relation in the convention with positive cusp translation. -/
 theorem coe_T_mul_coe_S_mul_coe_U : (T : PSL(2, ℤ)) * S * U = 1 := by

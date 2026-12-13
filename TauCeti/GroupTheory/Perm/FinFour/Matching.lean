@@ -94,6 +94,11 @@ theorem symmetricGroupFourMatching_sq (m : Fin 3) : symmetricGroupFourMatching m
   revert m
   decide
 
+/-- The double transposition of each matching is an involutive function on `Fin 4`. -/
+theorem symmetricGroupFourMatching_involutive (m : Fin 3) :
+    Function.Involutive (symmetricGroupFourMatching m) := fun i ↦ by
+  rw [← Perm.mul_apply, ← sq, symmetricGroupFourMatching_sq, Perm.one_apply]
+
 /-- The double transposition of each matching is not the identity. -/
 @[simp]
 theorem symmetricGroupFourMatching_ne_one (m : Fin 3) : symmetricGroupFourMatching m ≠ 1 := by
@@ -123,8 +128,8 @@ theorem cycleType_eq_two_two_iff_exists_symmetricGroupFourMatching {σ : Perm (F
     refine exists_eq_symmetricGroupFourMatching_of_sq_eq_one_of_forall_apply_ne ?_ fun x => ?_
     · rw [← orderOf_dvd_iff_pow_eq_one, ← Perm.lcm_cycleType, hσ]
       simp
-    · rw [← Perm.mem_support,
-        Finset.eq_univ_of_card σ.support (by rw [← Perm.sum_cycleType, hσ]; simp)]
+    · rw [← Perm.mem_supportFinset_iff,
+        Finset.eq_univ_of_card σ.supportFinset (by rw [← Perm.sum_cycleType, hσ]; simp)]
       exact Finset.mem_univ x
   · rintro ⟨m, rfl⟩
     fin_cases m <;> exact Perm.cycleType_swap_mul_swap_of_nodup (by decide)

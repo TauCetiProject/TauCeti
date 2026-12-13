@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Bilinear
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
 
 /-!
@@ -31,6 +33,15 @@ right-separating; no assertion is made about the other side until both quotients
 
 ## Main results
 
+* `TauCeti.leftRadical_zero` and `TauCeti.leftRadical_mul`, with their right-hand analogues: the
+  zero pairing has everything in both radicals, while the multiplication pairing of a unital
+  algebra has both radicals trivial.
+* `TauCeti.leftNumericalQuotientMk_injective_iff` and
+  `TauCeti.rightNumericalQuotientMk_injective_iff`: a numerical quotient map is injective exactly
+  when the pairing is separating on that side.
+* `TauCeti.leftRadical_eq_bot_of_isPerfPair` and
+  `TauCeti.leftNumericalQuotientMk_bijective_of_isPerfPair`, with their right-hand analogues: a
+  perfect pairing has trivial radicals, so both of its numerical quotient maps are bijective.
 * `TauCeti.leftNumericalPairing_separatingLeft` and
   `TauCeti.rightNumericalPairing_separatingRight`: the precise one-sided nondegeneracy results.
 * `TauCeti.numericalPairing_nondegenerate`: the pairing between both quotients has zero left and
@@ -78,6 +89,18 @@ theorem mem_leftRadical_iff (x : L) : x ∈ leftRadical b ↔ ∀ y : M, b x y =
 theorem mem_rightRadical_iff (y : M) : y ∈ rightRadical b ↔ ∀ x : L, b x y = 0 := by
   simp [rightRadical, LinearMap.ext_iff]
 
+/-- Every element lies in the left radical of the zero pairing. -/
+@[simp]
+theorem leftRadical_zero : leftRadical (0 : L →ₛₗ[ρ] M →ₛₗ[σ] P) = ⊤ := by
+  ext x
+  simp
+
+/-- Every element lies in the right radical of the zero pairing. -/
+@[simp]
+theorem rightRadical_zero : rightRadical (0 : L →ₛₗ[ρ] M →ₛₗ[σ] P) = ⊤ := by
+  ext y
+  simp
+
 /-- A sesquilinear map is left-separating exactly when its left radical is trivial. -/
 theorem separatingLeft_iff_leftRadical_eq_bot :
     b.SeparatingLeft ↔ leftRadical b = ⊥ := by
@@ -91,6 +114,45 @@ theorem separatingRight_iff_rightRadical_eq_bot :
   exact LinearMap.separatingRight_iff_flip_ker_eq_bot
 
 end Radicals
+
+section PerfPair
+
+variable [CommSemiring R] [AddCommMonoid L] [Module R L] [AddCommMonoid M] [Module R M]
+variable (b : L →ₗ[R] M →ₗ[R] R) [b.IsPerfPair]
+
+/-- A perfect pairing has trivial left radical. -/
+@[simp]
+theorem leftRadical_eq_bot_of_isPerfPair : leftRadical b = ⊥ :=
+  (separatingLeft_iff_leftRadical_eq_bot b).mp (LinearMap.IsPerfPair.separatingLeft inferInstance)
+
+/-- A perfect pairing has trivial right radical. -/
+@[simp]
+theorem rightRadical_eq_bot_of_isPerfPair : rightRadical b = ⊥ :=
+  (separatingRight_iff_rightRadical_eq_bot b).mp
+    (LinearMap.IsPerfPair.separatingRight inferInstance)
+
+end PerfPair
+
+section Mul
+
+variable (R : Type*) (A : Type*) [CommSemiring R] [NonAssocSemiring A] [Module R A]
+  [SMulCommClass R A A] [IsScalarTower R A A]
+
+/-- The multiplication pairing `(x, y) ↦ x * y` of a unital algebra has trivial left radical,
+since `x * 1 = x`. -/
+@[simp]
+theorem leftRadical_mul : leftRadical (LinearMap.mul R A) = ⊥ :=
+  (Submodule.eq_bot_iff _).mpr fun x hx ↦ by
+    simpa using (mem_leftRadical_iff _ x).mp hx 1
+
+/-- The multiplication pairing `(x, y) ↦ x * y` of a unital algebra has trivial right radical,
+since `1 * y = y`. -/
+@[simp]
+theorem rightRadical_mul : rightRadical (LinearMap.mul R A) = ⊥ :=
+  (Submodule.eq_bot_iff _).mpr fun y hy ↦ by
+    simpa using (mem_rightRadical_iff _ y).mp hy 1
+
+end Mul
 
 section Quotients
 
@@ -157,6 +219,25 @@ right radical. -/
 theorem rightNumericalQuotientMk_eq_zero_iff (y : M) :
     rightNumericalQuotientMk b y = 0 ↔ y ∈ rightRadical b := by
   rw [← LinearMap.mem_ker, ker_rightNumericalQuotientMk]
+
+/-- The left numerical quotient map is injective exactly when the pairing is left-separating. -/
+theorem leftNumericalQuotientMk_injective_iff :
+    Function.Injective (leftNumericalQuotientMk b) ↔ b.SeparatingLeft := by
+  rw [← LinearMap.ker_eq_bot, ker_leftNumericalQuotientMk, separatingLeft_iff_leftRadical_eq_bot]
+
+/-- The right numerical quotient map is injective exactly when the pairing is right-separating. -/
+theorem rightNumericalQuotientMk_injective_iff :
+    Function.Injective (rightNumericalQuotientMk b) ↔ b.SeparatingRight := by
+  rw [← LinearMap.ker_eq_bot, ker_rightNumericalQuotientMk,
+    separatingRight_iff_rightRadical_eq_bot]
+
+/-- The left numerical quotient of the zero pairing is zero. -/
+instance : Subsingleton (LeftNumericalQuotient (0 : L →ₛₗ[ρ] M →ₛₗ[σ] P)) := by
+  rw [Submodule.Quotient.subsingleton_iff, leftRadical_zero]
+
+/-- The right numerical quotient of the zero pairing is zero. -/
+instance : Subsingleton (RightNumericalQuotient (0 : L →ₛₗ[ρ] M →ₛₗ[σ] P)) := by
+  rw [Submodule.Quotient.subsingleton_iff, rightRadical_zero]
 
 /-- Two elements have the same left numerical class exactly when their difference lies in the
 left radical. -/
@@ -283,5 +364,26 @@ theorem rightRadical_numericalPairing : rightRadical (numericalPairing b) = ⊥ 
     (numericalPairing_separatingRight b)
 
 end Quotients
+
+section PerfPairQuotients
+
+variable [CommRing R] [AddCommGroup L] [Module R L] [AddCommGroup M] [Module R M]
+variable (b : L →ₗ[R] M →ₗ[R] R) [b.IsPerfPair]
+
+/-- The left numerical quotient map of a perfect pairing is bijective. -/
+theorem leftNumericalQuotientMk_bijective_of_isPerfPair :
+    Function.Bijective (leftNumericalQuotientMk b) :=
+  ⟨(leftNumericalQuotientMk_injective_iff b).mpr
+      (LinearMap.IsPerfPair.separatingLeft inferInstance),
+    leftNumericalQuotientMk_surjective b⟩
+
+/-- The right numerical quotient map of a perfect pairing is bijective. -/
+theorem rightNumericalQuotientMk_bijective_of_isPerfPair :
+    Function.Bijective (rightNumericalQuotientMk b) :=
+  ⟨(rightNumericalQuotientMk_injective_iff b).mpr
+      (LinearMap.IsPerfPair.separatingRight inferInstance),
+    rightNumericalQuotientMk_surjective b⟩
+
+end PerfPairQuotients
 
 end TauCeti

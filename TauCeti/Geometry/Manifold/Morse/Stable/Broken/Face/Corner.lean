@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Interior
 import TauCeti.Geometry.Manifold.Boundary.Collar.Arc
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 import TauCeti.Topology.OpenPartialHomeomorph.TwoArcs
 
@@ -188,23 +189,15 @@ private theorem exists_arc_left [Countable ι] {x z y : criticalPoints 𝓘(ℝ,
   have := h.discreteTopology_morseBrokenTrajectorySpaceBoundary hc hf hdense hzy.le
   have := h.finite_morseBrokenTrajectorySpace_of_eq_add_one hf (c := c) hxz
   -- Concatenation after the isolated `a` is open on the unbroken trajectories.
-  obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O, hO, huO, hαO⟩ := exists_arc_of_isCollared
-    (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense z y) hzy) hu
-    (Φ := fun v ↦ ⟨hX.morseBrokenTrajectorySpaceComp hc x z y (a, v),
-      hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense _ _ _ _⟩)
-    (((map_continuous _).comp (continuous_const.prodMk continuous_id)).subtype_mk _)
-    (fun v v' hv ↦ (Prod.mk.inj ((hX.injective_morseBrokenTrajectorySpaceComp hc _ _ _)
-      (congrArg Subtype.val hv))).2) fun U hU ↦ by
-      convert (h.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hf hdense
-        x z y).isOpenMap _ ((isOpen_discrete {(⟨a, ha⟩ : ↥(hX.morseBrokenTrajectorySpaceBoundary
-          c x z)ᶜ)}).prod hU) using 1
-      rw [singleton_prod, image_image]
-      exact image_congr fun _ _ ↦ Subtype.ext (by simp only [domRestrict_apply])
-  refine ⟨α, hαc, congrArg Subtype.val hα0, hαi, fun s hs ↦ ?_, hαo, O, hO, huO, ?_⟩
-  · obtain ⟨v, hv, hvs⟩ := hα₁ s hs
-    exact ⟨(a, v), ⟨ha, hv⟩, congrArg Subtype.val hvs⟩
-  · rintro p ⟨⟨a', v⟩, ⟨rfl, hv⟩, hp⟩
-    exact hαO ⟨v, hv, Subtype.ext hp⟩
+  obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O, hO, huO, hαO⟩ := exists_arc_snd_of_isCollared
+    (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense z y) hzy) (map_continuous _)
+    (hX.injective_morseBrokenTrajectorySpaceComp hc _ _ _)
+    (hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense _ _ _)
+    (h.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hf hdense
+      x z y).isOpenMap ha (isOpen_discrete _) hu
+  refine ⟨α, hαc, hα0, hαi, hα₁, hαo, O, hO, huO, fun p hp ↦ ?_⟩
+  obtain ⟨q, hq, hqp⟩ := hαO hp
+  exact Subtype.ext hqp ▸ hq
 
 include h hf hc hdense in
 /-- **The arc of a corner in the face of its last break**, the mirror image of `exists_arc_left`:
@@ -233,23 +226,15 @@ private theorem exists_arc_right [Countable ι] {x z y : criticalPoints 𝓘(ℝ
   have := h.discreteTopology_morseBrokenTrajectorySpaceBoundary hc hf hdense hxz.le
   have := h.finite_morseBrokenTrajectorySpace_of_eq_add_one hf (c := c) hzy
   -- Concatenation before the isolated `b` is open on the unbroken trajectories.
-  obtain ⟨β, hβc, hβ0, hβi, hβ₁, hβo, O, hO, hvO, hβO⟩ := exists_arc_of_isCollared
-    (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense x z) hxz) hv
-    (Φ := fun u ↦ ⟨hX.morseBrokenTrajectorySpaceComp hc x z y (u, b),
-      hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense _ _ _ _⟩)
-    (((map_continuous _).comp (continuous_id.prodMk continuous_const)).subtype_mk _)
-    (fun u u' hu ↦ (Prod.mk.inj ((hX.injective_morseBrokenTrajectorySpaceComp hc _ _ _)
-      (congrArg Subtype.val hu))).1) fun U hU ↦ by
-      convert (h.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hf hdense
-        x z y).isOpenMap _ (hU.prod (isOpen_discrete {(⟨b, hb⟩ :
-          ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ)})) using 1
-      rw [prod_singleton, image_image]
-      exact image_congr fun _ _ ↦ Subtype.ext (by simp only [domRestrict_apply])
-  refine ⟨β, hβc, congrArg Subtype.val hβ0, hβi, fun s hs ↦ ?_, hβo, O, hO, hvO, ?_⟩
-  · obtain ⟨u, hu, hus⟩ := hβ₁ s hs
-    exact ⟨(u, b), ⟨hu, hb⟩, congrArg Subtype.val hus⟩
-  · rintro p ⟨⟨u, b'⟩, ⟨hu, rfl⟩, hp⟩
-    exact hβO ⟨u, hu, Subtype.ext hp⟩
+  obtain ⟨β, hβc, hβ0, hβi, hβ₁, hβo, O, hO, hvO, hβO⟩ := exists_arc_fst_of_isCollared
+    (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense x z) hxz) (map_continuous _)
+    (hX.injective_morseBrokenTrajectorySpaceComp hc _ _ _)
+    (hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense _ _ _)
+    (h.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hf hdense
+      x z y).isOpenMap hb (isOpen_discrete _) hv
+  refine ⟨β, hβc, hβ0, hβi, hβ₁, hβo, O, hO, hvO, fun p hp ↦ ?_⟩
+  obtain ⟨q, hq, hqp⟩ := hβO hp
+  exact Subtype.ext hqp ▸ hq
 
 include h hf hc hdense in
 /-- **Near a corner the boundary lies in the two faces through it.** For a corner
@@ -397,25 +382,10 @@ theorem nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary [Countable ι]
   obtain rfl : d = 1 := by omega
   obtain ⟨C⟩ := h.nonempty_chartedSpace_morseBrokenTrajectorySpaceFaceInterior hf hc hdense
     (x := x) (y := y) (d := 1) fun _ ↦ by omega
-  have hU :=
-    (h.isOpen_morseBrokenTrajectorySpaceFaceInterior hf hc hdense x y).isOpenEmbedding_subtypeVal
-  let e₁ : ℝ ≃ₜ EuclideanSpace ℝ (Fin 1) :=
+  exact nonempty_chartedSpace_of_isOpen_of_homeomorph
     (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm.toHomeomorph
-  have hchart (p : hX.morseBrokenTrajectorySpaceBoundary c x y) :
-      ∃ e : OpenPartialHomeomorph (hX.morseBrokenTrajectorySpaceBoundary c x y)
-        (EuclideanSpace ℝ (Fin 1)), p ∈ e.source := by
-    by_cases hp : p ∈ hX.morseBrokenTrajectorySpaceFaceInterior hc x y
-    · exact ⟨(chartAt (EuclideanSpace ℝ (Fin 1)) (⟨p, hp⟩ :
-        hX.morseBrokenTrajectorySpaceFaceInterior hc x y)).lift_openEmbedding hU,
-        ⟨⟨p, hp⟩, mem_chart_source _ _, rfl⟩⟩
-    · obtain ⟨e, he⟩ := h.exists_openPartialHomeomorph_real_mem_source hf hc hdense h₃ hp
-      exact ⟨e.trans e₁.toOpenPartialHomeomorph, by simpa using he⟩
-  choose e he using hchart
-  exact ⟨{
-    atlas := range e
-    chartAt := e
-    mem_chart_source := he
-    chart_mem_atlas := mem_range_self }⟩
+    (h.isOpen_morseBrokenTrajectorySpaceFaceInterior hf hc hdense x y) fun _ hp ↦
+    h.exists_openPartialHomeomorph_real_mem_source hf hc hdense h₃ hp
 
 end IsMorseSmale
 

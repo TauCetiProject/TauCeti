@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Equivariant
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Equivariant morphisms of schemes representing homogeneous quotients
@@ -77,6 +78,9 @@ No finiteness, smoothness or reducedness hypothesis is imposed on `G`, `P` or `Q
 * `CommHopfAlgCat.isModHom_iff_exists_eq_representedQuotientRightMul`: over an algebraically
   closed field, the equivariant morphisms `X ⟶ Y` are the morphisms `xP ↦ xgQ` with
   `g⁻¹Pg ⊆ Q`.
+* `CommHopfAlgCat.surjective_representedQuotientRightMul` and
+  `CommHopfAlgCat.isProper_hom_of_conjugate_le`: the morphism `xP ↦ xgQ` is surjective, so
+  properness descends from `X` to `Y` whenever `g⁻¹Pg ⊆ Q`.
 
 ## References
 
@@ -671,6 +675,41 @@ theorem isModHom_iff_exists_eq_representedQuotientRightMul {f : X ⟶ Y} :
 
 end AlgClosed
 
+section Proper
+
+variable {I J : HopfIdeal R H} {X Y : Over (Spec (CommRingCat.of R))}
+  {g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)} (h : J.conjugate g ≤ I)
+  (eI : fppfHomogeneousQuotient H I ≅ CommAlgCat.pointsSheaf X)
+  (eJ : fppfHomogeneousQuotient H J ≅ CommAlgCat.pointsSheaf Y)
+
+/-- The morphism `xP ↦ xgQ` of representing schemes induces an fppf locally surjective map of
+points. -/
+instance isLocallySurjective_pointsSheafFunctor_map_representedQuotientRightMul :
+    Sheaf.IsLocallySurjective
+      ((CommAlgCat.pointsSheafFunctor R).map (representedQuotientRightMul H eI eJ g h)) := by
+  rw [pointsSheafFunctor_map_representedQuotientRightMul]
+  have : Sheaf.IsLocallySurjective (fppfHomogeneousQuotientRightMul H g h) :=
+    fppfHomogeneousQuotientRightMul_isLocallySurjective H g h
+  infer_instance
+
+/-- **The morphism `xP ↦ xgQ` of representing schemes is surjective.** -/
+instance surjective_representedQuotientRightMul :
+    Surjective (representedQuotientRightMul H eI eJ g h).left :=
+  CommAlgCat.surjective_of_isLocallySurjective_pointsSheafFunctor_map _
+
+include h eI eJ in
+/-- **Properness descends to quotients by overgroups of a conjugate.** If `g⁻¹Pg ⊆ Q` and `G/P`
+is represented by a scheme proper over `Spec R`, then any scheme representing `G/Q` which is
+separated and locally of finite type over `Spec R` is proper over `Spec R`. For `g = 1` this is
+`CommHopfAlgCat.isProper_hom_of_le`. -/
+theorem isProper_hom_of_conjugate_le [IsProper X.hom] [IsSeparated Y.hom]
+    [LocallyOfFiniteType Y.hom] : IsProper Y.hom := by
+  have : UniversallyClosed ((representedQuotientRightMul H eI eJ g h).left ≫ Y.hom) := by
+    rw [Over.w]
+    infer_instance
+  exact IsProper.of_comp_surjective (representedQuotientRightMul H eI eJ g h).left Y.hom
+
+end Proper
 
 end
 

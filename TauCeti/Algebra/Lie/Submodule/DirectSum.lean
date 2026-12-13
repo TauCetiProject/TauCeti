@@ -142,13 +142,13 @@ whose underlying submodules decompose `M` presents `M` as the direct sum of the 
 modules. -/
 noncomputable def lieModuleEquivOfIsInternal (h : IsInternal fun i ↦ (N i).toSubmodule) :
     (⨁ i, N i) ≃ₗ⁅R,L⁆ M :=
-  TauCeti.LieModuleEquiv.ofBijective (coeLieModuleHom N)
+  LieModuleEquiv.ofBijective (coeLieModuleHom N)
     ((coeLieModuleHom_bijective_iff N).mpr h)
 
 @[simp]
 theorem lieModuleEquivOfIsInternal_apply (h : IsInternal fun i ↦ (N i).toSubmodule)
     (m : ⨁ i, N i) : lieModuleEquivOfIsInternal N h m = coeLieModuleHom N m :=
-  TauCeti.LieModuleEquiv.ofBijective_apply _ _ _
+  LieModuleEquiv.ofBijective_apply _ _ _
 
 /-- The underlying linear equivalence of the internal Lie-module decomposition is the canonical
 equivalence supplied by `DirectSum.IsInternal`. -/

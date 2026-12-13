@@ -22,9 +22,12 @@ The canonical map `(f_* F)_{f(x)} ⟶ F_x` is natural in the presheaf
 (`TopCat.Presheaf.stalkPushforward_naturality`), permitting transport of complexes through the
 stalk comparison for an embedding.
 
-For a presheaf valued in a concrete category whose objects carry a zero preserved by the
-morphisms (such as abelian groups or modules), the stalk at `x` vanishes exactly when every section
-over a neighbourhood of `x` restricts to zero on a smaller neighbourhood of `x`
+For a presheaf valued in a concrete category whose forgetful functor preserves filtered
+colimits, the points at which two sections have the same germ form an open set
+(`TopCat.Presheaf.isOpen_setOf_germ_eq`). For a presheaf valued in a concrete category whose
+objects carry a zero preserved by the morphisms (such as abelian groups or modules), the stalk at
+`x` vanishes exactly when every section over a neighbourhood of `x` restricts to zero on a smaller
+neighbourhood of `x`
 (`TopCat.Presheaf.isZero_stalk_iff`). If a morphism of presheaves valued in a category with zero
 morphisms vanishes on all opens inside `V`, its induced map on stalks vanishes at every point of `V`
 (`TopCat.Presheaf.stalkFunctor_map_eq_zero_of_app_eq_zero`). A sheaf valued in a concrete
@@ -134,6 +137,15 @@ section Concrete
 variable {C : Type*} [Category.{u} C] [HasColimits C] {FC : C → C → Type*} {CC : C → Type u}
   [∀ A B, FunLike (FC A B) (CC A) (CC B)] [ConcreteCategory.{u} C FC]
   [PreservesFilteredColimits (forget C)]
+
+/-- The points at which two sections of a presheaf valued in a concrete category, whose forgetful
+functor preserves filtered colimits, have the same germ form an open set. -/
+theorem isOpen_setOf_germ_eq (P : X.Presheaf C) {U : Opens X} (s t : ToType (P.obj (op U))) :
+    IsOpen {y : X | ∃ hy : y ∈ U, P.germ U y hy s = P.germ U y hy t} := by
+  refine isOpen_iff_forall_mem_open.2 fun y ⟨hy, hst⟩ ↦ ?_
+  obtain ⟨W, hyW, iU, iV, e⟩ := P.germ_eq y hy hy s t hst
+  refine ⟨W, fun z hz ↦ ⟨iU.le hz, ?_⟩, W.isOpen, hyW⟩
+  rw [← P.germ_res_apply iU z hz s, e, Subsingleton.elim iV iU, P.germ_res_apply]
 
 /-- The stalk at `x` of a presheaf valued in a concrete category whose objects carry a zero
 preserved by the morphisms vanishes if and only if every section over a neighbourhood of `x`

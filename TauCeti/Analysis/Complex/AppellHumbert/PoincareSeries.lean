@@ -39,6 +39,13 @@ constant coefficient is `1`; so it is not identically zero.
 
 * `TauCeti.AppellHumbertData.poincareSeries`: the Poincaré series `P_ξ`.
 * `TauCeti.AppellHumbertData.poincareSeries_mem_thetaSpace`: `P_ξ` is a theta function.
+* `TauCeti.AppellHumbertData.IsPositive.exists_norm_semichar_inv_mul_exp_le`: a Gaussian bound
+  for the terms of the Poincaré series deformed by a real linear map `Q` close to the
+  identity.
+* `TauCeti.AppellHumbertData.IsPositive.continuous_poincareSeries`: `P_ξ (y)` is jointly
+  continuous in `ξ` and `y`.
+* `TauCeti.AppellHumbertData.IsPositive.exists_poincareSeries_hermitianPart_ne_zero`: on the
+  diagonal `ξ = (B - B₁) (y, ·)` the Poincaré series does not vanish at some `y`.
 * `TauCeti.AppellHumbertData.IsPositive.exists_mem_thetaSpace_ne_zero`: a positive datum has a
   nonzero theta function.
 
@@ -102,56 +109,60 @@ theorem factor_inv_mul_exp_eq (ξ : V →L[ℂ] ℂ) (y : V) (l : L) :
 /-- Translation law for the Poincaré series: `P_ξ (y + l) = e_l (y) P_ξ (y)` for `l ∈ L`,
 without positivity, finite-dimensionality, or discreteness assumptions. -/
 theorem poincareSeries_add (ξ : V →L[ℂ] ℂ) (y : V) (l : L) :
-    D.poincareSeries ξ (y + l) = D.factor l y * D.poincareSeries ξ y := by
-  have h (m : L) : (D.factor m (y + l))⁻¹ *
-      exp (D.complexBilinearPart (y + l + m) (y + l + m) / 2 + ξ (y + l + m)) =
-        D.factor l y * ((D.factor (m + l) y)⁻¹ *
-          exp (D.complexBilinearPart (y + ↑(m + l)) (y + ↑(m + l)) / 2 + ξ (y + ↑(m + l)))) := by
-    rw [D.factor_cocycle m l y, Submodule.coe_add, add_comm (m : V) l, ← add_assoc]
-    field_simp [D.factor_ne_zero]
-  simp only [poincareSeries_def, h, tsum_mul_left]
-  congr 1
-  exact (Equiv.addRight l).tsum_eq fun m ↦
-    (D.factor m y)⁻¹ * exp (D.complexBilinearPart (y + m) (y + m) / 2 + ξ (y + m))
+    D.poincareSeries ξ (y + l) = D.factor l y * D.poincareSeries ξ y :=
+  D.tsum_factor_inv_mul_add (fun u ↦ exp (D.complexBilinearPart u u / 2 + ξ u)) y l
 
 variable {D}
 
-/-- The terms of the Poincaré series are dominated, uniformly for `y` in a ball, by a Gaussian in
-`l`. -/
-theorem IsPositive.exists_norm_factor_inv_mul_exp_le [FiniteDimensional ℂ V] (hD : D.IsPositive)
-    (ξ : V →L[ℂ] ℂ) (R : ℝ) :
-    ∃ c > 0, ∃ K : ℝ, ∀ y ∈ closedBall (0 : V) R, ∀ l : L,
+/-- On the ball of radius `R`, the real part of `B₁ (y, y) / 2` is at most `‖B₁‖ R² / 2`. -/
+private theorem re_complexBilinearPart_div_two_le {y : V} {R : ℝ} (hy : ‖y‖ ≤ R) :
+    (D.complexBilinearPart y y / 2).re ≤ ‖D.complexBilinearPart‖ * R ^ 2 / 2 := by
+  have hR : 0 ≤ R := (norm_nonneg y).trans hy
+  have := (D.complexBilinearPart y y).re_le_norm.trans (D.complexBilinearPart.le_opNorm₂ y y)
+  rw [div_ofNat_re]
+  nlinarith [norm_nonneg y, norm_nonneg D.complexBilinearPart,
+    mul_le_mul hy hy (norm_nonneg y) hR]
+
+/-- On the ball of radius `R`, the real part of `-(B - B₁) (v, y)` is at most
+`‖B - B₁‖ R ‖v‖`. -/
+private theorem re_neg_hermitianPart_le (v : V) {y : V} {R : ℝ} (hy : ‖y‖ ≤ R) :
+    (-D.hermitianPart v y).re ≤ ‖D.hermitianPart‖ * R * ‖v‖ := by
+  have h0 := (abs_le.mp (abs_re_le_norm (D.hermitianPart v y))).1
+  have h1 := (D.hermitianPart v).le_opNorm y
+  have h2 := D.hermitianPart.le_opNorm v
+  rw [neg_re]
+  calc -(D.hermitianPart v y).re ≤ ‖D.hermitianPart v‖ * ‖y‖ := by linarith
+    _ ≤ (‖D.hermitianPart‖ * ‖v‖) * R := by gcongr
+    _ = _ := by ring
+
+/-- The terms of the Poincaré series are dominated, uniformly for `y` in a ball and for `ξ` of norm
+at most `r`, by a Gaussian `K exp (-c ‖l‖²)` in `l`, where `c` does not depend on `r` and the
+radius. -/
+theorem IsPositive.exists_norm_factor_inv_mul_exp_le [FiniteDimensional ℂ V] (hD : D.IsPositive) :
+    ∃ c > 0, ∀ r R : ℝ, ∃ K : ℝ, ∀ ξ : V →L[ℂ] ℂ, ‖ξ‖ ≤ r → ∀ y ∈ closedBall (0 : V) R, ∀ l : L,
       ‖(D.factor l y)⁻¹ * exp (D.complexBilinearPart (y + l) (y + l) / 2 + ξ (y + l))‖ ≤
         K * Real.exp (-c * ‖(l : V)‖ ^ 2) := by
   obtain ⟨c, hc, hle⟩ := hD.exists_pos_mul_sq_le
-  set A := ‖D.hermitianPart‖ * R + ‖ξ‖
+  refine ⟨π * c / 4, by positivity, fun r R ↦ ?_⟩
+  set A := ‖D.hermitianPart‖ * R + r
   set c' := π * c / 4
   have hc' : 0 < c' := by positivity
-  refine ⟨c', hc', Real.exp (‖D.complexBilinearPart‖ * R ^ 2 / 2 + ‖ξ‖ * R + A ^ 2 / c'),
-    fun y hy l ↦ ?_⟩
+  refine ⟨Real.exp (‖D.complexBilinearPart‖ * R ^ 2 / 2 + r * R + A ^ 2 / c'),
+    fun ξ hξ y hy l ↦ ?_⟩
   have hy' : ‖y‖ ≤ R := by simpa using hy
-  have hR : 0 ≤ R := (norm_nonneg y).trans hy'
+  have hr : 0 ≤ r := (norm_nonneg ξ).trans hξ
   set t := ‖(l : V)‖
   rw [factor_inv_mul_exp_eq, norm_mul, norm_inv, Circle.norm_coe, inv_one, one_mul, norm_exp,
     ← Real.exp_add]
   refine Real.exp_le_exp.mpr ?_
   -- Bound each piece of the real part of the exponent.
-  have h1 : (D.complexBilinearPart y y / 2).re ≤ ‖D.complexBilinearPart‖ * R ^ 2 / 2 := by
-    have := (D.complexBilinearPart y y).re_le_norm.trans (D.complexBilinearPart.le_opNorm₂ y y)
-    rw [div_ofNat_re]
-    nlinarith [norm_nonneg y, norm_nonneg D.complexBilinearPart,
-      mul_le_mul hy' hy' (norm_nonneg y) hR]
-  have h2 : (ξ y).re ≤ ‖ξ‖ * R :=
-    (ξ y).re_le_norm.trans ((ξ.le_opNorm y).trans (by gcongr))
-  have h3 : (-D.hermitianPart l y).re ≤ ‖D.hermitianPart‖ * R * t := by
-    have h0 := (abs_le.mp (abs_re_le_norm (D.hermitianPart l y))).1
-    have h1 := (D.hermitianPart l).le_opNorm y
-    have h2 := D.hermitianPart.le_opNorm (l : V)
-    rw [neg_re]
-    calc -(D.hermitianPart l y).re ≤ ‖D.hermitianPart l‖ * ‖y‖ := by linarith
-      _ ≤ (‖D.hermitianPart‖ * t) * R := by gcongr
-      _ = _ := by ring
-  have h4 : (ξ l).re ≤ ‖ξ‖ * t := (ξ l).re_le_norm.trans (ξ.le_opNorm _)
+  have h1 := re_complexBilinearPart_div_two_le (D := D) hy'
+  have h2 : (ξ y).re ≤ r * R :=
+    (ξ y).re_le_norm.trans ((ξ.le_opNorm y).trans (mul_le_mul hξ hy' (norm_nonneg y) hr))
+  have h3 : (-D.hermitianPart l y).re ≤ ‖D.hermitianPart‖ * R * t :=
+    re_neg_hermitianPart_le (l : V) hy'
+  have h4 : (ξ l).re ≤ r * t :=
+    (ξ l).re_le_norm.trans ((ξ.le_opNorm _).trans (mul_le_mul_of_nonneg_right hξ (norm_nonneg _)))
   have h5 : (D.hermitianPart l l / 2).re ≥ π * c * t ^ 2 / 2 := by
     rw [div_ofNat_re, re_hermitianPart_self]
     have := hle l
@@ -160,11 +171,137 @@ theorem IsPositive.exists_norm_factor_inv_mul_exp_le [FiniteDimensional ℂ V] (
     have : 0 ≤ (c' * t - A / 2) ^ 2 / c' := by positivity
     field_simp at this ⊢
     nlinarith [sq_nonneg (c' * t - A / 2)]
-  have hA : A * t = ‖D.hermitianPart‖ * R * t + ‖ξ‖ * t := by simp only [A]; ring
+  have hA : A * t = ‖D.hermitianPart‖ * R * t + r * t := by simp only [A]; ring
   have key : π * c * t ^ 2 / 2 = 2 * (c' * t ^ 2) := by simp only [c']; ring
   simp only [add_re, sub_re]
   linarith [hA, key]
 
+
+/-! ### Deformed Poincaré series
+
+For a real linear map `Q` of `V` close to the identity, the terms
+`χ (l)⁻¹ exp (-(B (l, y) + B (l, Q l) / 2) + B₁ (y + Q l, y + Q l) / 2 + ξ (y + Q l))`
+are those of the Poincaré series (`TauCeti.AppellHumbertData.factor_inv_mul_exp_eq`) times the
+exponential of a correction that is `O (‖Q - 1‖ (‖l‖² + ‖l‖))`, so they are still dominated by a
+Gaussian. Such terms arise when the lattice and the form are moved by `Q`, as for the members of
+an analytic family of theta tori. -/
+
+/-- The exponent of a deformed term, split into the exponent of the Poincaré series
+(`TauCeti.AppellHumbertData.factor_inv_mul_exp_eq`) and a correction that vanishes for
+`Q = 1`. -/
+private theorem deformedExponent_eq (ξ : V →L[ℂ] ℂ) (Q : V →L[ℝ] V) (y m : V) :
+    -(D.form m y + D.form m (Q m) / 2) +
+        (D.complexBilinearPart (y + Q m) (y + Q m) / 2 + ξ (y + Q m)) =
+      D.complexBilinearPart y y / 2 + ξ y +
+          (-D.hermitianPart m y - D.hermitianPart m m / 2 + ξ m) +
+        (-(D.form m ((Q - 1) m) / 2) + D.complexBilinearPart y ((Q - 1) m) +
+          D.complexBilinearPart m ((Q - 1) m) +
+          D.complexBilinearPart ((Q - 1) m) ((Q - 1) m) / 2 + ξ ((Q - 1) m)) := by
+  have hQ : Q m = m + (Q - 1) m := by simp
+  rw [hQ]
+  simp only [map_add, _root_.add_apply, hermitianPart_apply, D.complexBilinearPart_comm m y,
+    D.complexBilinearPart_comm ((Q - 1) m) y, D.complexBilinearPart_comm ((Q - 1) m) m]
+  ring
+
+/-- The correction of `deformedExponent_eq` is at most `δ (M ‖m‖² + (‖B₁‖ R + ‖ξ‖) ‖m‖)`,
+`M = ‖B‖ + 2 ‖B₁‖`, when `‖Q - 1‖ ≤ δ ≤ 1` and `‖y‖ ≤ R`. -/
+private theorem norm_correction_le (ξ : V →L[ℂ] ℂ) {Q : V →L[ℝ] V} {δ R : ℝ} (hδ : δ ≤ 1)
+    (hQ : ‖Q - 1‖ ≤ δ) {y : V} (hy : ‖y‖ ≤ R) (m : V) :
+    ‖-(D.form m ((Q - 1) m) / 2) + D.complexBilinearPart y ((Q - 1) m) +
+        D.complexBilinearPart m ((Q - 1) m) +
+        D.complexBilinearPart ((Q - 1) m) ((Q - 1) m) / 2 + ξ ((Q - 1) m)‖ ≤
+      δ * ((‖D.form‖ + 2 * ‖D.complexBilinearPart‖) * ‖m‖ ^ 2 +
+        (‖D.complexBilinearPart‖ * R + ‖ξ‖) * ‖m‖) := by
+  set d := (Q - 1) m
+  set B₁ := D.complexBilinearPart
+  have hd : ‖d‖ ≤ δ * ‖m‖ := (Q - 1).le_opNorm m |>.trans (by gcongr)
+  have h0 : 0 ≤ δ := (norm_nonneg _).trans hQ
+  have hB := norm_nonneg D.form
+  have hB₁ := norm_nonneg B₁
+  have hm := norm_nonneg m
+  have hdd : ‖d‖ * ‖d‖ ≤ δ * ‖m‖ ^ 2 := calc
+    ‖d‖ * ‖d‖ ≤ (δ * ‖m‖) * (δ * ‖m‖) := mul_le_mul hd hd (norm_nonneg _) (by positivity)
+    _ = δ * δ * ‖m‖ ^ 2 := by ring
+    _ ≤ 1 * δ * ‖m‖ ^ 2 := by gcongr
+    _ = δ * ‖m‖ ^ 2 := by ring
+  have e1 : ‖D.form m d‖ ≤ δ * ‖D.form‖ * ‖m‖ ^ 2 :=
+    ((D.form m).le_opNorm d).trans <| (mul_le_mul_of_nonneg_right (D.form.le_opNorm m)
+      (norm_nonneg _)).trans (by nlinarith [mul_le_mul_of_nonneg_left hd (mul_nonneg hB hm)])
+  have e2 : ‖B₁ y d‖ ≤ δ * (‖B₁‖ * R) * ‖m‖ := (B₁.le_opNorm₂ y d).trans (by
+    nlinarith [mul_le_mul_of_nonneg_left hd (mul_nonneg hB₁ (norm_nonneg y)),
+      mul_le_mul_of_nonneg_left hy (mul_nonneg hB₁ (mul_nonneg h0 hm))])
+  have e3 : ‖B₁ m d‖ ≤ δ * ‖B₁‖ * ‖m‖ ^ 2 :=
+    (B₁.le_opNorm₂ m d).trans (by nlinarith [mul_le_mul_of_nonneg_left hd (mul_nonneg hB₁ hm)])
+  have e4 : ‖B₁ d d‖ ≤ δ * ‖B₁‖ * ‖m‖ ^ 2 :=
+    (B₁.le_opNorm₂ d d).trans (by nlinarith [mul_le_mul_of_nonneg_left hdd hB₁])
+  have e5 : ‖ξ d‖ ≤ δ * ‖ξ‖ * ‖m‖ :=
+    (ξ.le_opNorm d).trans (by nlinarith [mul_le_mul_of_nonneg_left hd (norm_nonneg ξ)])
+  calc _ ≤ ‖D.form m d‖ / 2 + ‖B₁ y d‖ + ‖B₁ m d‖ + ‖B₁ d d‖ / 2 + ‖ξ d‖ := by
+        have t1 := norm_add_le (-(D.form m d / 2) + B₁ y d + B₁ m d + B₁ d d / 2) (ξ d)
+        have t2 := norm_add_le (-(D.form m d / 2) + B₁ y d + B₁ m d) (B₁ d d / 2)
+        have t3 := norm_add_le (-(D.form m d / 2) + B₁ y d) (B₁ m d)
+        have t4 := norm_add_le (-(D.form m d / 2)) (B₁ y d)
+        simp only [norm_neg, norm_div, RCLike.norm_ofNat] at t1 t2 t3 t4
+        linarith
+    _ ≤ _ := by
+        nlinarith [mul_nonneg (mul_nonneg h0 hB) (sq_nonneg ‖m‖),
+          mul_nonneg (mul_nonneg h0 hB₁) (sq_nonneg ‖m‖)]
+
+/-- **Gaussian bound for deformed Poincaré series.** For a positive datum there are `c, δ > 0`
+such that, for every `R`, the terms
+`χ (l)⁻¹ exp (-(B (l, y) + B (l, Q l) / 2) + B₁ (y + Q l, y + Q l) / 2 + ξ (y + Q l))`
+are at most `K exp (-c ‖l‖²)` for all real linear `Q` with `‖Q - 1‖ ≤ δ` and all `‖y‖ ≤ R`.
+For `Q = 1` these are the terms of the Poincaré series `P_ξ`. -/
+theorem IsPositive.exists_norm_semichar_inv_mul_exp_le [FiniteDimensional ℂ V] (hD : D.IsPositive)
+    (ξ : V →L[ℂ] ℂ) :
+    ∃ c > 0, ∃ δ > 0, ∀ R : ℝ, ∃ K : ℝ, ∀ Q : V →L[ℝ] V, ‖Q - 1‖ ≤ δ → ∀ y : V, ‖y‖ ≤ R →
+      ∀ l : L, ‖(D.semichar l : ℂ)⁻¹ * exp (-(D.form l y + D.form l (Q l) / 2) +
+        (D.complexBilinearPart (y + Q l) (y + Q l) / 2 + ξ (y + Q l)))‖ ≤
+          K * Real.exp (-c * ‖(l : V)‖ ^ 2) := by
+  obtain ⟨c, hc, hK⟩ := hD.exists_norm_factor_inv_mul_exp_le
+  set M := ‖D.form‖ + 2 * ‖D.complexBilinearPart‖
+  set δ := min 1 (c / (2 * (M + 1))) with hδ
+  have hδ0 : 0 < δ := lt_min one_pos (by positivity)
+  have hδ1 : δ ≤ 1 := min_le_left _ _
+  have hδM : δ * M ≤ c / 2 := by
+    have h := min_le_right 1 (c / (2 * (M + 1)))
+    rw [← hδ, le_div_iff₀ (by positivity)] at h
+    nlinarith
+  refine ⟨c / 4, by positivity, δ, hδ0, fun R ↦ ?_⟩
+  obtain ⟨K, hK⟩ := hK ‖ξ‖ R
+  set a := ‖D.complexBilinearPart‖ * R + ‖ξ‖
+  refine ⟨K * Real.exp (a ^ 2 / c), fun Q hQ y hy l ↦ ?_⟩
+  -- The deformed term is the Poincaré term times `exp` of the correction.
+  have h0 := hK ξ le_rfl y (mem_closedBall_zero_iff.mpr hy) l
+  rw [factor_inv_mul_exp_eq] at h0
+  have hK0 : 0 ≤ K := (mul_nonneg_iff_of_pos_right (Real.exp_pos _)).mp ((norm_nonneg _).trans h0)
+  have hcorr :=
+    (re_le_norm _).trans (norm_correction_le (D := D) ξ hδ1 hQ hy (l : V))
+  rw [deformedExponent_eq (D := D), exp_add, ← mul_assoc, norm_mul, norm_exp]
+  have ht := norm_nonneg (l : V)
+  have ha0 : 0 ≤ a :=
+    add_nonneg (mul_nonneg (norm_nonneg D.complexBilinearPart) ((norm_nonneg y).trans hy))
+      (norm_nonneg ξ)
+  have hexp : -c * ‖(l : V)‖ ^ 2 + δ * (M * ‖(l : V)‖ ^ 2 + a * ‖(l : V)‖) ≤
+      a ^ 2 / c + -(c / 4) * ‖(l : V)‖ ^ 2 := by
+    have h1 := mul_le_mul_of_nonneg_right hδM (sq_nonneg ‖(l : V)‖)
+    have h2 := mul_le_of_le_one_left (mul_nonneg ha0 ht) hδ1
+    have h3 : a * ‖(l : V)‖ ≤ c / 4 * ‖(l : V)‖ ^ 2 + a ^ 2 / c := by
+      rw [← sub_nonneg]
+      have : c / 4 * ‖(l : V)‖ ^ 2 + a ^ 2 / c - a * ‖(l : V)‖ =
+          (c * ‖(l : V)‖ / 2 - a) ^ 2 / c := by
+        field_simp
+        ring
+      rw [this]
+      positivity
+    nlinarith
+  calc _ ≤ K * Real.exp (-c * ‖(l : V)‖ ^ 2) *
+        Real.exp (δ * (M * ‖(l : V)‖ ^ 2 + a * ‖(l : V)‖)) :=
+      mul_le_mul h0 (Real.exp_le_exp.mpr hcorr) (Real.exp_pos _).le
+        (mul_nonneg hK0 (Real.exp_pos _).le)
+    _ ≤ _ := by
+      rw [mul_assoc, mul_assoc, ← Real.exp_add, ← Real.exp_add]
+      exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hexp) hK0
 
 /-- A term of the Poincaré series is an entire function of `y`. -/
 theorem differentiable_factor_inv_mul_exp (ξ : V →L[ℂ] ℂ) (l : L) :
@@ -201,10 +338,11 @@ variable [FiniteDimensional ℂ V] [DiscreteTopology L]
 theorem IsPositive.summable_factor_inv_mul_exp (hD : D.IsPositive) (ξ : V →L[ℂ] ℂ) (y : V) :
     Summable fun l : L ↦
       (D.factor l y)⁻¹ * exp (D.complexBilinearPart (y + l) (y + l) / 2 + ξ (y + l)) := by
-  obtain ⟨c, hc, K, hK⟩ := hD.exists_norm_factor_inv_mul_exp_le ξ ‖y‖
+  obtain ⟨c, hc, hK⟩ := hD.exists_norm_factor_inv_mul_exp_le
+  obtain ⟨K, hK⟩ := hK ‖ξ‖ ‖y‖
   refine Summable.of_norm_bounded ((ZLattice.summable_exp_neg_mul_norm_add_sq L hc 0).mul_left K)
     fun l ↦ ?_
-  simpa using hK y (by simp) l
+  simpa using hK ξ le_rfl y (by simp) l
 
 /-- **The Poincaré series is a theta function.** For a positive datum and every linear form `ξ`,
 the series `P_ξ` converges to an entire function with `P_ξ (y + l) = e_l (y) P_ξ (y)`. -/
@@ -212,17 +350,40 @@ theorem IsPositive.poincareSeries_mem_thetaSpace (hD : D.IsPositive) (ξ : V →
     D.poincareSeries ξ ∈ D.thetaSpace := by
   refine (mem_thetaSpace_iff _).mpr ⟨fun y₀ ↦ ?_, fun m y ↦ D.poincareSeries_add ξ y m⟩
   -- On a ball round `y₀` the series converges uniformly, by the Gaussian bound.
-  obtain ⟨c, hc, K, hK⟩ := hD.exists_norm_factor_inv_mul_exp_le ξ (‖y₀‖ + 1)
+  obtain ⟨c, hc, hK⟩ := hD.exists_norm_factor_inv_mul_exp_le
+  obtain ⟨K, hK⟩ := hK ‖ξ‖ (‖y₀‖ + 1)
   have hu : Summable fun l : L ↦ K * Real.exp (-c * ‖(l : V)‖ ^ 2) := by
     simpa using (ZLattice.summable_exp_neg_mul_norm_add_sq L hc 0).mul_left K
   have htend := tendstoUniformlyOn_tsum hu (s := ball (0 : V) (‖y₀‖ + 1))
     (f := fun l y ↦
       (D.factor l y)⁻¹ * exp (D.complexBilinearPart (y + l) (y + l) / 2 + ξ (y + l)))
-    fun l y hy ↦ hK y (ball_subset_closedBall hy) l
+    fun l y hy ↦ hK ξ le_rfl y (ball_subset_closedBall hy) l
   have hdiff : DifferentiableOn ℂ (D.poincareSeries ξ) (ball (0 : V) (‖y₀‖ + 1)) :=
     htend.differentiableOn (.of_forall fun t ↦ (Differentiable.fun_sum fun l _ ↦
       D.differentiable_factor_inv_mul_exp ξ l).differentiableOn) isOpen_ball
   exact hdiff.differentiableAt (isOpen_ball.mem_nhds (by simp))
+
+/-- For a positive datum the Poincaré series `P_ξ (y)` is jointly continuous in `ξ` and `y`. -/
+theorem IsPositive.continuous_poincareSeries (hD : D.IsPositive) :
+    Continuous fun p : (V →L[ℂ] ℂ) × V ↦ D.poincareSeries p.1 p.2 := by
+  refine continuous_iff_continuousAt.mpr fun p₀ ↦ ?_
+  -- On a product of balls round `p₀` the series converges uniformly, by the Gaussian bound.
+  obtain ⟨c, hc, hK⟩ := hD.exists_norm_factor_inv_mul_exp_le
+  obtain ⟨K, hK⟩ := hK (‖p₀.1‖ + 1) (‖p₀.2‖ + 1)
+  have hu : Summable fun l : L ↦ K * Real.exp (-c * ‖(l : V)‖ ^ 2) := by
+    simpa using (ZLattice.summable_exp_neg_mul_norm_add_sq L hc 0).mul_left K
+  have hterm (l : L) : Continuous fun p : (V →L[ℂ] ℂ) × V ↦ (D.factor l p.2)⁻¹ *
+      exp (D.complexBilinearPart (p.2 + l) (p.2 + l) / 2 + p.1 (p.2 + l)) := by
+    simp only [factor_def, mul_inv, ← exp_neg]
+    fun_prop
+  have hcont : ContinuousOn (fun p : (V →L[ℂ] ℂ) × V ↦ D.poincareSeries p.1 p.2)
+      (ball p₀.1 1 ×ˢ ball 0 (‖p₀.2‖ + 1)) := by
+    simp only [poincareSeries_def]
+    exact continuousOn_tsum (fun l ↦ (hterm l).continuousOn) hu fun l p hp ↦
+      hK p.1 (norm_le_of_mem_closedBall (ball_subset_closedBall hp.1)) p.2
+        (ball_subset_closedBall hp.2) l
+  exact hcont.continuousAt ((isOpen_ball.prod isOpen_ball).mem_nhds
+    ⟨mem_ball_self one_pos, by simp⟩)
 
 /-- For a positive datum the Fourier coefficients `χ (l)⁻¹ exp (-(B - B₁) (l, l) / 2)` of the
 Poincaré series on the diagonal are absolutely summable. -/
@@ -235,16 +396,11 @@ theorem IsPositive.summable_norm_semichar_inv_mul_exp (hD : D.IsPositive) :
     div_ofNat_re, re_hermitianPart_self]
   exact Real.exp_le_exp.mpr (by nlinarith [hle l, Real.pi_pos])
 
-/-- **A positive datum has a nonzero theta function.** If the Riemann form of `D` is positive, some
-theta function of `D` does not vanish identically. -/
-theorem IsPositive.exists_mem_thetaSpace_ne_zero [IsZLattice ℝ L] (hD : D.IsPositive) :
-    ∃ f ∈ D.thetaSpace, f ≠ 0 := by
-  -- The Poincaré series `P_ξ` at `ξ = (B - B₁) (y, ·)` is, on the diagonal, a Fourier series on
-  -- the torus `V ⧸ L` with constant coefficient `1`, so it does not vanish at some `y`.
-  -- It suffices that `P_ξ (y) ≠ 0` for some `y`, with `ξ = (B - B₁) (y, ·)`.
-  suffices ∃ y : V, D.poincareSeries (D.hermitianPart y) y ≠ 0 by
-    obtain ⟨y, hy⟩ := this
-    exact ⟨_, hD.poincareSeries_mem_thetaSpace _, fun h ↦ hy (congrFun h y)⟩
+/-- **The Poincaré series does not vanish on the diagonal.** For a positive datum,
+`P_ξ (y) ≠ 0` for some `y`, with `ξ = (B - B₁) (y, ·)`: on the diagonal the series is a Fourier
+series on the torus `V ⧸ L` with constant coefficient `1`. -/
+theorem IsPositive.exists_poincareSeries_hermitianPart_ne_zero [IsZLattice ℝ L]
+    (hD : D.IsPositive) : ∃ y : V, D.poincareSeries (D.hermitianPart y) y ≠ 0 := by
   by_contra! h_zero
   set a : L → ℂ := fun l ↦ (D.semichar l : ℂ)⁻¹ * exp (-(D.hermitianPart l l / 2))
   have h_sum (y : V) : ∑' l : L, a l * exp (2 * π * I * D.riemannForm l y) = 0 := by
@@ -291,5 +447,13 @@ theorem IsPositive.exists_mem_thetaSpace_ne_zero [IsZLattice ℝ L] (hD : D.IsPo
   rw [show (fun z ↦ ∑' m, c m • UnitAddTorus.mFourier m z) = 0 from funext hF,
     UnitAddTorus.mFourierCoeff_zero, ← hn_zero, hc_n] at h_coeff
   simp [a] at h_coeff
+
+/-- **A positive datum has a nonzero theta function.** If the Riemann form of `D` is positive, some
+theta function of `D` does not vanish identically. -/
+theorem IsPositive.exists_mem_thetaSpace_ne_zero [IsZLattice ℝ L] (hD : D.IsPositive) :
+    ∃ f ∈ D.thetaSpace, f ≠ 0 := by
+  -- The Poincaré series `P_ξ` at `ξ = (B - B₁) (y, ·)` does not vanish at some `y`.
+  obtain ⟨y, hy⟩ := hD.exists_poincareSeries_hermitianPart_ne_zero
+  exact ⟨_, hD.poincareSeries_mem_thetaSpace _, fun h ↦ hy (congrFun h y)⟩
 
 end TauCeti.AppellHumbertData

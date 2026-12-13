@@ -500,6 +500,25 @@ theorem L_mul (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) :
     Pi.single_eq_of_ne zero_ne_one, Pi.add_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
+/-! ### Almost everywhere congruence of `Γ` -/
+
+/-- On `A₀`, `Γ(f, g)` depends only on the almost everywhere class of `g`. -/
+theorem Γ_congr_ae_right (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) (hh : h ∈ T.A₀) (hgh : g =ᵐ[T.μ] h) :
+    T.Γ f g =ᵐ[T.μ] T.Γ f h := by
+  have hfgh : f * g =ᵐ[T.μ] f * h := hgh.mono fun x hx ↦ by simp only [Pi.mul_apply, hx]
+  filter_upwards [L_mul hf hg, L_mul hf hh, L_congr_ae (mul_mem hf hg) (mul_mem hf hh) hfgh,
+    L_congr_ae hg hh hgh, hgh] with x h₁ h₂ h₃ h₄ h₅
+  simp only [Pi.add_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul] at h₁ h₂
+  rw [h₃, h₂, h₄, h₅] at h₁
+  linarith
+
+/-- On `A₀`, `Γ(f, g)` depends only on the almost everywhere class of `f`. -/
+theorem Γ_congr_ae_left (hf : f ∈ T.A₀) (hh : h ∈ T.A₀) (hg : g ∈ T.A₀) (hfh : f =ᵐ[T.μ] h) :
+    T.Γ f g =ᵐ[T.μ] T.Γ h g := by
+  filter_upwards [T.Γ_comm f hf g hg, Γ_congr_ae_right hg hf hh hfh, T.Γ_comm g hg h hh]
+    with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃]
+
 /-! ### The Cauchy–Schwarz inequality -/
 
 private theorem Γ_add_smul_self (c : ℝ) (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) :

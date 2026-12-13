@@ -7,7 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
-public import TauCeti.RingTheory.NovikovSeries.ParityComplex.Torsion
+public import TauCeti.RingTheory.NovikovSeries.ParityComplex.SignRefined
+import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
 
 /-!
 # Graded changes of basis of the parity complex and handle slides
@@ -52,6 +53,17 @@ in the reduced Artinian `Λ`-algebra `Q` in which the torsion is read. For the t
   (`TauCeti.NovikovSeries.parityComplexTorsion_diagonal_mulSingle_of_even`) and by `v⁻¹` when it
   has odd degree (`TauCeti.NovikovSeries.parityComplexTorsion_diagonal_mulSingle_of_odd`).
 
+The **sign-refined parity torsion** `τ'(D)`
+(`TauCeti.NovikovSeries.signRefinedParityComplexTorsion`) is `(-1) ^ (r₀ r₁)` times the parity
+torsion in each residue field, for the ranks `r₀` and `r₁` of the two differentials there. An
+isomorphism of based complexes does not change these ranks, so `τ'` obeys the same
+change-of-basis formula (`TauCeti.NovikovSeries.signRefinedParityComplexTorsion_mul_mul_mul_det`):
+a Type I slide does not change it
+(`TauCeti.NovikovSeries.signRefinedParityComplexTorsion_transvection_mul_mul_transvection`), and a
+Type II slide by `v` multiplies it by `v` or by `v⁻¹`
+(`TauCeti.NovikovSeries.signRefinedParityComplexTorsion_diagonal_mulSingle_of_even`,
+`TauCeti.NovikovSeries.signRefinedParityComplexTorsion_diagonal_mulSingle_of_odd`), with no sign.
+
 ## Main definitions
 
 * `TauCeti.NovikovSeries.parityBasisChange`: the parity change of basis of a degree-preserving
@@ -70,11 +82,18 @@ in the reduced Artinian `Λ`-algebra `Q` in which the torsion is read. For the t
 * `TauCeti.NovikovSeries.parityComplexTorsion_diagonal_mulSingle_of_even`,
   `TauCeti.NovikovSeries.parityComplexTorsion_diagonal_mulSingle_of_odd`: a Type II slide by `v`
   multiplies the parity torsion by `v` or by `v⁻¹`.
+* `TauCeti.NovikovSeries.signRefinedParityComplexTorsion_mul_mul_mul_det`,
+  `TauCeti.NovikovSeries.signRefinedParityComplexTorsion_transvection_mul_mul_transvection`,
+  `TauCeti.NovikovSeries.signRefinedParityComplexTorsion_diagonal_mulSingle_of_even`,
+  `TauCeti.NovikovSeries.signRefinedParityComplexTorsion_diagonal_mulSingle_of_odd`: the same
+  formulas for the sign-refined parity torsion.
 
 ## References
 
 * M. Hutchings, *Reidemeister torsion in generalized Morse theory*, Forum Math. 14 (2002)
   (handle slides of Types I and II and their effect on the torsion).
+* V. Turaev, *Introduction to combinatorial torsions*, Birkhäuser 2001, §I.18 (sign-refined
+  torsions).
 * Y.-J. Lee, *Reidemeister torsion in Floer–Novikov theory and counting pseudo-holomorphic tori,
   I*, J. Symplectic Geom. 3 (2005), §2 (the two-periodic Floer–Novikov complex and its torsion).
 -/
@@ -278,6 +297,34 @@ theorem parityBasisChange_transvection (a b : ι) (c : NovikovSeries R H N) :
 
 end Ring
 
+/-! ### Reading the change-of-basis formula of a Type II slide -/
+
+section TypeII
+
+variable {S T : Type*} [CommRing S] [CommRing T] [Algebra S T] {v w : S} {p : ZMod 2} {τ τ' : T}
+
+/-- The change-of-basis formula of a Type II slide at a generator of even parity `p = 0`, in the
+form `τ' · 1 = τ · v` that it takes, says `τ' = τ · v`. -/
+private theorem eq_mul_algebraMap_of_mul_ite_eq_of_eq_zero (hp : p = 0)
+    (h : τ' * algebraMap S T (if p = 1 then v else 1) =
+      τ * algebraMap S T (if p = 0 then v else 1)) :
+    τ' = τ * algebraMap S T v := by
+  simpa [hp] using h
+
+/-- The change-of-basis formula of a Type II slide at a generator of odd parity `p = 1`, in the
+form `τ' · v = τ · 1` that it takes, says `τ' = τ · w` for the inverse `w` of `v`. -/
+private theorem eq_mul_algebraMap_of_mul_ite_eq_of_eq_one (hvw : v * w = 1) (hp : p = 1)
+    (h : τ' * algebraMap S T (if p = 1 then v else 1) =
+      τ * algebraMap S T (if p = 0 then v else 1)) :
+    τ' = τ * algebraMap S T w := by
+  simp only [hp, ite_true, one_ne_zero, ite_false, _root_.map_one, mul_one] at h
+  have hvw' : algebraMap S T v * algebraMap S T w = 1 := by
+    rw [← _root_.map_mul, hvw, _root_.map_one]
+  -- Multiply `h` by `w`, which cancels `v`.
+  linear_combination algebraMap S T w * h - τ' * hvw'
+
+end TypeII
+
 section ParityComplex
 
 open HomologicalComplex
@@ -370,16 +417,26 @@ private theorem det_map_parityComplexBasisChangeIso (a : ZMod 2) :
     simp [toSquareBlock_def]
   rw [Basis.det_apply, h, det_reindex_self, det_transpose]
 
+omit [IsArtinianRing Q] [IsReduced Q] in
 include hP hP' hPP' in
-/-- **The change-of-basis formula for the parity torsion.** Let `P` be a degree-preserving matrix
-with inverse `P'`, and let `B₀` and `B₁` be the blocks of its parity change of basis on the
-generators of even and of odd degree. Then the parity torsions of `P * D * P'` and of `D` satisfy
-`τ(P D P') · det B₁ = τ(D) · det B₀`. -/
-theorem parityComplexTorsion_mul_mul_mul_det :
-    parityComplexTorsion ψ g deg (P * D * P') hg hψ hD' hDD' Q *
+/-- The change-of-basis formula for any torsion `T` of based two-periodic complexes that is
+unchanged by transporting the bases along an isomorphism (`hmap`) and is multiplied by the
+determinants of a change of bases (`hdet`), as the parity torsion and the sign-refined parity
+torsion are: `T(P D P') · det B₁ = T(D) · det B₀`. -/
+private theorem mul_mul_mul_det_of_map_of_eq_mul_det
+    (T : ∀ (C : HomologicalComplex (ModuleCat (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)))
+      (ComplexShape.up (ZMod 2))) {n : ZMod 2 → ℕ},
+      (∀ a, Basis (Fin (n a)) (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) (C.X a)) → Q)
+    (hmap : ∀ {C C'} {n : ZMod 2 → ℕ} (c : ∀ a, Basis (Fin (n a)) _ (C.X a)) (e : C ≅ C'),
+      T C' (fun a ↦ (c a).map (Hom.isoApp e a).toLinearEquiv) = T C c)
+    (hdet : ∀ {C} {n : ZMod 2 → ℕ} (c c' : ∀ a, Basis (Fin (n a)) _ (C.X a)),
+      T C c' = T C c * (algebraMap _ Q ((c 0).det (c' 0)) * algebraMap _ Q ((c' 1).det (c 1)))) :
+    T (parityComplex ψ g deg (P * D * P') hg hψ hD' hDD')
+        (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (Fintype.equivFin _)) *
         algebraMap _ Q ((parityBasisChange ψ g deg P).toSquareBlock
           (fun i ↦ ((deg i : ℤ) : ZMod 2)) 1).det =
-      parityComplexTorsion ψ g deg D hg hψ hD hDD Q *
+      T (parityComplex ψ g deg D hg hψ hD hDD)
+          (fun a ↦ (gradedMatrixComplexBasis _ _ _ _ a).reindex (Fintype.equivFin _)) *
         algebraMap _ Q ((parityBasisChange ψ g deg P).toSquareBlock
           (fun i ↦ ((deg i : ℤ) : ZMod 2)) 0).det := by
   let e := parityComplexBasisChangeIso ψ (hg := hg) (hψ := hψ) (hP := hP) (hP' := hP') (hD := hD)
@@ -395,10 +452,46 @@ theorem parityComplexTorsion_mul_mul_mul_det :
   have h₁ : (c' 1).det (c 1) * (c 1).det (c' 1) = 1 := by
     rw [Basis.det_mul_det, Basis.det_self]
   -- Transport the generator bases along `e`, then compare them with the generator bases.
-  rw [parityComplexTorsion_def, ← componentwiseParityTorsion_map (c := fun a ↦
-      (gradedMatrixComplexBasis _ _ _ _ a).reindex (Fintype.equivFin _)) (f := algebraMap _ Q) e,
-    componentwiseParityTorsion_eq_mul_det (c := c) c', ← parityComplexTorsion_def, ← hx 0,
-    ← hx 1, mul_assoc, mul_assoc, ← _root_.map_mul, h₁, _root_.map_one, mul_one]
+  rw [← hmap _ e, hdet c c', ← hx 0, ← hx 1, mul_assoc, mul_assoc, ← _root_.map_mul, h₁,
+    _root_.map_one, mul_one]
+
+include hP hP' hPP' in
+/-- **The change-of-basis formula for the parity torsion.** Let `P` be a degree-preserving matrix
+with inverse `P'`, and let `B₀` and `B₁` be the blocks of its parity change of basis on the
+generators of even and of odd degree. Then the parity torsions of `P * D * P'` and of `D` satisfy
+`τ(P D P') · det B₁ = τ(D) · det B₀`. -/
+theorem parityComplexTorsion_mul_mul_mul_det :
+    parityComplexTorsion ψ g deg (P * D * P') hg hψ hD' hDD' Q *
+        algebraMap _ Q ((parityBasisChange ψ g deg P).toSquareBlock
+          (fun i ↦ ((deg i : ℤ) : ZMod 2)) 1).det =
+      parityComplexTorsion ψ g deg D hg hψ hD hDD Q *
+        algebraMap _ Q ((parityBasisChange ψ g deg P).toSquareBlock
+          (fun i ↦ ((deg i : ℤ) : ZMod 2)) 0).det := by
+  rw [parityComplexTorsion_def, parityComplexTorsion_def]
+  exact mul_mul_mul_det_of_map_of_eq_mul_det ψ hg hψ hD hDD Q hP hP' hPP'
+    (fun C _ c ↦ C.componentwiseParityTorsion c (algebraMap _ Q))
+    (fun c e ↦ componentwiseParityTorsion_map (c := c) e)
+    (fun c c' ↦ componentwiseParityTorsion_eq_mul_det (c := c) c')
+
+include hP hP' hPP' in
+/-- **The change-of-basis formula for the sign-refined parity torsion.** Let `P` be a
+degree-preserving matrix with inverse `P'`, and let `B₀` and `B₁` be the blocks of its parity
+change of basis on the generators of even and of odd degree. Then the sign-refined parity torsions
+of `P * D * P'` and of `D` satisfy `τ'(P D P') · det B₁ = τ'(D) · det B₀`, the same formula as for
+the parity torsion: a change of basis does not change the ranks of the differentials behind the
+sign (`HomologicalComplex.componentwiseSignRefinedParityTorsion_eq_mul_det`). -/
+theorem signRefinedParityComplexTorsion_mul_mul_mul_det :
+    signRefinedParityComplexTorsion ψ g deg (P * D * P') hg hψ hD' hDD' Q *
+        algebraMap _ Q ((parityBasisChange ψ g deg P).toSquareBlock
+          (fun i ↦ ((deg i : ℤ) : ZMod 2)) 1).det =
+      signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q *
+        algebraMap _ Q ((parityBasisChange ψ g deg P).toSquareBlock
+          (fun i ↦ ((deg i : ℤ) : ZMod 2)) 0).det := by
+  rw [signRefinedParityComplexTorsion_def, signRefinedParityComplexTorsion_def]
+  exact mul_mul_mul_det_of_map_of_eq_mul_det ψ hg hψ hD hDD Q hP hP' hPP'
+    (fun C _ c ↦ C.componentwiseSignRefinedParityTorsion c (algebraMap _ Q))
+    (fun c e ↦ componentwiseSignRefinedParityTorsion_map (c := c) e)
+    (fun c c' ↦ componentwiseSignRefinedParityTorsion_eq_mul_det (c := c) c')
 
 end BasisChange
 
@@ -419,9 +512,37 @@ theorem parityComplexTorsion_transvection_mul_mul_transvection {a b : ι} (hab :
       parityComplexTorsion ψ g deg D hg hψ hD hDD Q := by
   have h := parityComplexTorsion_mul_mul_mul_det ψ hg hψ hD hDD Q
     (transvection_apply_mem_gradeBy ψ hc) (transvection_apply_mem_gradeBy ψ (neg_mem hc))
-    (by rw [transvection_mul_transvection_same _ _ hab, add_neg_cancel, transvection_zero])
+    (TransvectionStruct.mul_inv ⟨a, b, hab, c⟩)
     (hD' := hD') (hDD' := hDD')
   simpa [parityBasisChange_transvection, det_toSquareBlock_transvection hab] using h
+
+/-- **Type I slides do not change the sign-refined parity torsion.** Sliding a generator `a` over
+a different generator `b`, the change of basis `a ↦ a + c • b` by an entry `c` of degree
+`deg a - deg b`, which replaces `D` by `transvection a b c * D * transvection a b (-c)`, does not
+change the sign-refined parity torsion. -/
+theorem signRefinedParityComplexTorsion_transvection_mul_mul_transvection {a b : ι} (hab : a ≠ b)
+    {c : NovikovSeries R H N} (hc : c ∈ gradeBy R N ψ (deg a - deg b))
+    {hD' : ∀ i k, (transvection a b c * D * transvection a b (-c)) i k ∈
+      gradeBy R N ψ (deg i + 1 - deg k)}
+    {hDD' : transvection a b c * D * transvection a b (-c) *
+      (transvection a b c * D * transvection a b (-c)) = 0} :
+    signRefinedParityComplexTorsion ψ g deg (transvection a b c * D * transvection a b (-c)) hg hψ
+        hD' hDD' Q =
+      signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q := by
+  have h := signRefinedParityComplexTorsion_mul_mul_mul_det ψ hg hψ hD hDD Q
+    (transvection_apply_mem_gradeBy ψ hc) (transvection_apply_mem_gradeBy ψ (neg_mem hc))
+    (TransvectionStruct.mul_inv ⟨a, b, hab, c⟩)
+    (hD' := hD') (hDD' := hDD')
+  simpa [parityBasisChange_transvection, det_toSquareBlock_transvection hab] using h
+
+variable {ψ} in
+/-- Multiplying a generator `a` by a series `v` on `ker ψ` and by an inverse `w` of `v` cancel. -/
+private theorem diagonal_mulSingle_algebraMap_mul_eq_one (a : ι)
+    {v w : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)} (hvw : v * w = 1) :
+    diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) v)) *
+      diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) w)) = 1 := by
+  rw [← rowScale, ← rowScale, rowScale_mul_rowScale, ← _root_.map_mul, hvw, _root_.map_one,
+    rowScale_one]
 
 variable {v w : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)} (hvw : v * w = 1) {a : ι}
   {hD' : ∀ i k, (diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) v)) * D *
@@ -446,10 +567,25 @@ private theorem parityComplexTorsion_diagonal_mulSingle_mul_det :
   have h := parityComplexTorsion_mul_mul_mul_det ψ hg hψ hD hDD Q
     (diagonal_mulSingle_algebraMap_apply_mem_gradeBy a v)
     (diagonal_mulSingle_algebraMap_apply_mem_gradeBy a w)
-    (by
-      rw [diagonal_mul_diagonal, ← Pi.mul_def, ← Pi.mulSingle_mul, ← _root_.map_mul, hvw,
-        _root_.map_one, Pi.mulSingle_one]
-      exact diagonal_one) (hD' := hD') (hDD' := hDD')
+    (diagonal_mulSingle_algebraMap_mul_eq_one a hvw) (hD' := hD') (hDD' := hDD')
+  rwa [parityBasisChange_diagonal_mulSingle_algebraMap, det_toSquareBlock_diagonal_mulSingle,
+    det_toSquareBlock_diagonal_mulSingle] at h
+
+include hvw in
+/-- The change-of-basis formula for the sign-refined parity torsion when a generator `a` is
+multiplied by a unit `v` with inverse `w`: the determinant `v` appears on the side of the parity
+of `a`. -/
+private theorem signRefinedParityComplexTorsion_diagonal_mulSingle_mul_det :
+    signRefinedParityComplexTorsion ψ g deg
+        (diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) v)) * D *
+          diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) w))) hg hψ
+        hD' hDD' Q * algebraMap _ Q (if ((deg a : ℤ) : ZMod 2) = 1 then v else 1) =
+      signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q *
+        algebraMap _ Q (if ((deg a : ℤ) : ZMod 2) = 0 then v else 1) := by
+  have h := signRefinedParityComplexTorsion_mul_mul_mul_det ψ hg hψ hD hDD Q
+    (diagonal_mulSingle_algebraMap_apply_mem_gradeBy a v)
+    (diagonal_mulSingle_algebraMap_apply_mem_gradeBy a w)
+    (diagonal_mulSingle_algebraMap_mul_eq_one a hvw) (hD' := hD') (hDD' := hDD')
   rwa [parityBasisChange_diagonal_mulSingle_algebraMap, det_toSquareBlock_diagonal_mulSingle,
     det_toSquareBlock_diagonal_mulSingle] at h
 
@@ -462,10 +598,9 @@ theorem parityComplexTorsion_diagonal_mulSingle_of_even (ha : Even (deg a)) :
         (diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) v)) * D *
           diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) w))) hg hψ
         hD' hDD' Q =
-      parityComplexTorsion ψ g deg D hg hψ hD hDD Q * algebraMap _ Q v := by
-  have ha' : ((deg a : ℤ) : ZMod 2) = 0 := (ZMod.intCast_eq_zero_iff_even).2 ha
-  simpa [ha'] using parityComplexTorsion_diagonal_mulSingle_mul_det ψ hg hψ hD hDD Q hvw
-    (hD' := hD') (hDD' := hDD')
+      parityComplexTorsion ψ g deg D hg hψ hD hDD Q * algebraMap _ Q v :=
+  eq_mul_algebraMap_of_mul_ite_eq_of_eq_zero ((ZMod.intCast_eq_zero_iff_even).2 ha)
+    (parityComplexTorsion_diagonal_mulSingle_mul_det ψ hg hψ hD hDD Q hvw)
 
 include hvw in
 /-- **Type II slides at a generator of odd degree.** Multiplying a generator `a` of odd degree by a
@@ -476,15 +611,37 @@ theorem parityComplexTorsion_diagonal_mulSingle_of_odd (ha : Odd (deg a)) :
         (diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) v)) * D *
           diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) w))) hg hψ
         hD' hDD' Q =
-      parityComplexTorsion ψ g deg D hg hψ hD hDD Q * algebraMap _ Q w := by
-  have ha' : ((deg a : ℤ) : ZMod 2) = 1 := (ZMod.intCast_eq_one_iff_odd).2 ha
-  have h := parityComplexTorsion_diagonal_mulSingle_mul_det ψ hg hψ hD hDD Q hvw
-    (hD' := hD') (hDD' := hDD')
-  simp only [ha', ite_true, one_ne_zero, ite_false, _root_.map_one, mul_one] at h
-  have hvw' : algebraMap _ Q v * algebraMap _ Q w = 1 := by
-    rw [← _root_.map_mul, hvw, _root_.map_one]
-  -- Multiply `h` by `w`, which cancels `v`.
-  linear_combination algebraMap _ Q w * h - parityComplexTorsion ψ g deg _ hg hψ hD' hDD' Q * hvw'
+      parityComplexTorsion ψ g deg D hg hψ hD hDD Q * algebraMap _ Q w :=
+  eq_mul_algebraMap_of_mul_ite_eq_of_eq_one hvw ((ZMod.intCast_eq_one_iff_odd).2 ha)
+    (parityComplexTorsion_diagonal_mulSingle_mul_det ψ hg hψ hD hDD Q hvw)
+
+include hvw in
+/-- **Type II slides and the sign-refined torsion, even degree.** Multiplying a generator `a` of
+even degree by a unit `v` of the Novikov series on `ker ψ`, with inverse `w`, such as the
+self-slide series `1 + s` with `s` of positive period, multiplies the sign-refined parity torsion
+by `v`, exactly as it multiplies the parity torsion. -/
+theorem signRefinedParityComplexTorsion_diagonal_mulSingle_of_even (ha : Even (deg a)) :
+    signRefinedParityComplexTorsion ψ g deg
+        (diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) v)) * D *
+          diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) w))) hg hψ
+        hD' hDD' Q =
+      signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q * algebraMap _ Q v :=
+  eq_mul_algebraMap_of_mul_ite_eq_of_eq_zero ((ZMod.intCast_eq_zero_iff_even).2 ha)
+    (signRefinedParityComplexTorsion_diagonal_mulSingle_mul_det ψ hg hψ hD hDD Q hvw)
+
+include hvw in
+/-- **Type II slides and the sign-refined torsion, odd degree.** Multiplying a generator `a` of
+odd degree by a unit `v` of the Novikov series on `ker ψ`, with inverse `w`, such as the
+self-slide series `1 + s` with `s` of positive period, multiplies the sign-refined parity torsion
+by `w = v⁻¹`, exactly as it multiplies the parity torsion. -/
+theorem signRefinedParityComplexTorsion_diagonal_mulSingle_of_odd (ha : Odd (deg a)) :
+    signRefinedParityComplexTorsion ψ g deg
+        (diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) v)) * D *
+          diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) w))) hg hψ
+        hD' hDD' Q =
+      signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q * algebraMap _ Q w :=
+  eq_mul_algebraMap_of_mul_ite_eq_of_eq_one hvw ((ZMod.intCast_eq_one_iff_odd).2 ha)
+    (signRefinedParityComplexTorsion_diagonal_mulSingle_mul_det ψ hg hψ hD hDD Q hvw)
 
 end Slides
 

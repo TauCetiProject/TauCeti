@@ -128,7 +128,7 @@ private theorem coindBot_ρ_inv_sub_character (g : G)
   apply (coindBotEquivPi ℤ G (AddCircle (1 : ℚ))).injective
   rw [map_sub, map_neg]
   funext h
-  rw [Pi.sub_apply, Pi.neg_apply, coindBotEquivPi_apply, Representation.coind_apply_coe_apply,
+  rw [Pi.sub_apply, Pi.neg_apply, coindBotEquivPi_apply, Representation.coe_coind_apply,
     coindBotEquivPi_apply, coindBotEquivPi_apply, coindBotUnit_hom_apply_coe]
   simp only [coindBotEquivPi_symm_apply_coe, Representation.trivial_apply]
   rw [map_mul, ofMul_mul, map_add, map_inv, ofMul_inv, map_neg]
@@ -222,7 +222,7 @@ theorem map_leftUnitor_cup_characterConnectingClass (σ : Additive (Group.Abelia
     (tateCohomologyFunctor 0).map (λ_ (Rep.trivial ℤ G ℤ)).hom
         (cup (Rep.trivial ℤ G ℤ) (Rep.trivial ℤ G ℤ) (-2) 2 0 (by omega)
           (HNegTwoAddEquivAbelianization.symm σ) (characterConnectingClass G χ)) =
-      (-k) • trivialTateHZeroOne G := by
+      (-k) • trivialOne (k := ℤ) (G := G) ℤ := by
   rw [Nat.card_eq_fintype_card] at hk
   erw [cup_characterConnectingClass_eq_tateδ]
   rw [cup_character_eq_HNegOneπ]
@@ -238,7 +238,7 @@ theorem map_leftUnitor_cup_characterConnectingClass (σ : Additive (Group.Abelia
     ⟨(1 : ℤ) ⊗ₜ[ℤ] (-k), fun _ ↦ by simp [Representation.tprod_apply]⟩ ?_
   · erw [hδ, H0π_comp_tateCohomologyFunctor_map_apply]
     apply (H0LinearEquivTrivialIntZModCard G).injective
-    rw [map_zsmul, H0LinearEquivTrivialIntZModCard_trivialTateHZeroOne]
+    rw [map_zsmul, H0LinearEquivTrivialIntZModCard_trivialOne]
     erw [H0LinearEquivTrivialIntZModCard_H0π]
     rw [zsmul_one]
     exact congrArg Int.cast (one_smul ℤ (-k))
@@ -275,7 +275,7 @@ theorem toRatAddCircle_map_leftUnitor_cup_characterConnectingClass
   obtain ⟨k, rfl⟩ := ZMod.intCast_surjective z
   have hk : (((k : ℚ) / Nat.card G : ℚ) : AddCircle (1 : ℚ)) = χ σ := by simpa using hz
   rw [map_leftUnitor_cup_characterConnectingClass G σ χ k hk, map_zsmul,
-    H0LinearEquivTrivialIntZModCard_trivialTateHZeroOne]
+    H0LinearEquivTrivialIntZModCard_trivialOne]
   calc
     ZMod.toRatAddCircle (Nat.card G) ((-k : ℤ) • (1 : ZMod (Nat.card G))) =
         -ZMod.toRatAddCircle (Nat.card G) ((k : ℤ) • (1 : ZMod (Nat.card G))) := by

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.Algebra.Polynomial.HasseDeriv
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.Minpoly.Basic
 public import TauCeti.LinearAlgebra.Matrix.JordanBlock.Basic
 import Mathlib.Algebra.Polynomial.Taylor
@@ -35,6 +36,9 @@ index of `μ`, its multiplicity as a root of the minimal polynomial, is `k`.
   coefficients on the superdiagonals.
 * `TauCeti.aeval_jordanBlock_apply_hasseDeriv`, `TauCeti.aeval_jordanBlock`: a polynomial at a
   Jordan block is the Toeplitz matrix of its Hasse, or normalized, derivatives.
+* `TauCeti.aeval_eq_aeval_iff_eval_iterate_derivative_eq`: over an algebraically closed field of
+  characteristic zero, `p(A) = q(A)` exactly when `p` and `q` have the same derivatives below the
+  index at every eigenvalue of `A`.
 * `TauCeti.minpoly_jordanBlock`: the minimal polynomial of `J_k(μ)` is `(X - μ)ᵏ`.
 * `TauCeti.spectrum_jordanBlock`: over a field, for `k > 0`, the spectrum of `J_k(μ)` is `{μ}`
   and the index of `μ` is `k`.
@@ -138,6 +142,42 @@ theorem jordanIndex_pos_iff [Field K] {n : Type*} [Fintype n] [DecidableEq n]
 theorem jordanIndex_eq_zero_iff [Field K] {n : Type*} [Fintype n] [DecidableEq n]
     (A : Matrix n n K) (μ : K) : jordanIndex A μ = 0 ↔ μ ∉ spectrum K A := by
   rw [← jordanIndex_pos_iff, Nat.pos_iff_ne_zero, not_not]
+
+/-- When the minimal polynomial of `B` divides that of `A`, every index for `B` is at most the
+corresponding index for `A`. -/
+theorem jordanIndex_le_of_minpoly_dvd [CommRing R] [Nontrivial R] {n m : Type*} [Fintype n]
+    [DecidableEq n] [Fintype m] [DecidableEq m] {A : Matrix n n R} {B : Matrix m m R}
+    (h : minpoly R B ∣ minpoly R A) (μ : R) : jordanIndex B μ ≤ jordanIndex A μ :=
+  rootMultiplicity_le_rootMultiplicity_of_dvd (minpoly.ne_zero (Matrix.isIntegral A)) h μ
+
+/-- Over an algebraically closed field of characteristic zero, `p(A) = 0` exactly when the
+derivatives of `p` of order below the index vanish at every eigenvalue of `A`. -/
+theorem aeval_eq_zero_iff_eval_iterate_derivative_eq_zero [Field K] [IsAlgClosed K] [CharZero K]
+    {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n K} {p : K[X]} :
+    aeval A p = 0 ↔ ∀ μ ∈ spectrum K A, ∀ j < jordanIndex A μ, (derivative^[j] p).eval μ = 0 := by
+  classical
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  have hm : minpoly K A ≠ 0 := minpoly.ne_zero (Matrix.isIntegral A)
+  rw [← minpoly.dvd_iff, IsAlgClosed.dvd_iff_roots_le_roots hm hp, Multiset.le_iff_count]
+  simp only [count_roots, ← jordanIndex_def]
+  refine forall_congr' fun μ ↦ ⟨fun h _ j hj ↦ isRoot_iterate_derivative_of_lt_rootMultiplicity
+    (hj.trans_le h), fun h ↦ ?_⟩
+  rcases Nat.eq_zero_or_pos (jordanIndex A μ) with h0 | h0
+  · simp [h0]
+  · have := lt_rootMultiplicity_of_isRoot_iterate_derivative hp (n := jordanIndex A μ - 1)
+      fun j hj ↦ h ((jordanIndex_pos_iff A μ).1 h0) j (by omega)
+    omega
+
+/-- Over an algebraically closed field of characteristic zero, `p(A) = q(A)` exactly when `p` and
+`q` have the same derivatives of order below the index at every eigenvalue of `A`. -/
+theorem aeval_eq_aeval_iff_eval_iterate_derivative_eq [Field K] [IsAlgClosed K] [CharZero K]
+    {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n K} {p q : K[X]} :
+    aeval A p = aeval A q ↔ ∀ μ ∈ spectrum K A, ∀ j < jordanIndex A μ,
+      (derivative^[j] p).eval μ = (derivative^[j] q).eval μ := by
+  simp only [← sub_eq_zero (a := aeval A p), ← map_sub,
+    aeval_eq_zero_iff_eval_iterate_derivative_eq_zero, iterate_derivative_sub, eval_sub,
+    sub_eq_zero]
 
 /-- The minimal polynomial of the Jordan block `J_k(μ)` is `(X - μ)ᵏ`. -/
 @[simp]

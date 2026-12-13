@@ -10,7 +10,7 @@ public import TauCeti.GroupTheory.TitsSystem.Coxeter
 public import Mathlib.GroupTheory.IsPerfect
 import Mathlib.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.QuotientGroup.Simple
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
 
 /-!
 # Normal subgroups of a group with a Tits system, and Tits's simplicity theorem

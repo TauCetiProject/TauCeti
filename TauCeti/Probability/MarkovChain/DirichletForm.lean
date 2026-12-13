@@ -8,10 +8,13 @@ module
 public import TauCeti.Probability.Kernel.Lazy
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Topology.MetricSpace.Lipschitz
+import Mathlib.Probability.Kernel.Composition.MeasureComp
 import Mathlib.Basic.Real.Pointwise
 import Mathlib.Topology.Order.Compact
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Kernel.Invariance
+import TauCeti.Probability.Kernel.Matrix.Spectral
+import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -44,10 +47,16 @@ reversible chain and Cheeger's inequality.
 * `ProbabilityTheory.Kernel.spectralGap`: the spectral gap `γ`.
 * `ProbabilityTheory.Kernel.Invariant.dirichletForm_eq_sum_sub_sum_mulVec`: for an invariant `π`,
   `E(f) = ⟨f, f⟩_π - ⟨f, P f⟩_π`.
+* `ProbabilityTheory.Kernel.IsReversible.dirichletForm_sub`: for a reversible `π`,
+  `E(g - u) = E(g) - 2 ⟨u - P u, g⟩_π + E(u)`.
+* `ProbabilityTheory.Kernel.Invariant.dirichletForm_eq_zero_of_ae_eq_const`: an observable
+  that is almost everywhere constant under an invariant measure has zero Dirichlet form.
 * `ProbabilityTheory.Kernel.spectralGap_mul_variance_le_dirichletForm`: the Poincaré inequality
   `γ Var_π f ≤ E(f)`.
 * `ProbabilityTheory.Kernel.exists_dirichletForm_div_variance_eq_spectralGap`: the infimum
   defining `γ` is attained.
+* `ProbabilityTheory.Kernel.dirichletForm_le_of_offDiag_le`: a kernel that moves between distinct
+  states at least as often as another has the larger Dirichlet form.
 * `ProbabilityTheory.Kernel.dirichletForm_comp_le`: a `1`-Lipschitz map does not increase the
   Dirichlet form.
 * `ProbabilityTheory.Kernel.dirichletForm_posPart_add_dirichletForm_negPart_le`: splitting `f`
@@ -102,6 +111,27 @@ theorem dirichletForm_nonneg : 0 ≤ κ.dirichletForm π f := by
   rw [dirichletForm_def]
   exact div_nonneg (Finset.sum_nonneg fun x _ => Finset.sum_nonneg fun y _ => by positivity)
     zero_le_two
+
+/-- Domination by a multiple of an identically zero Dirichlet form forces zero energy. -/
+theorem dirichletForm_eq_zero_of_forall_eq_zero_of_le_mul
+    {κ κ' : Kernel S S} {μ ν : Measure S} {a : ℝ}
+    (hE : ∀ f, κ'.dirichletForm ν f ≤ a * κ.dirichletForm μ f)
+    (hform : ∀ f, κ.dirichletForm μ f = 0) :
+    ∀ f, κ'.dirichletForm ν f = 0 := by
+  intro f
+  exact le_antisymm (by simpa [hform f] using hE f) (κ'.dirichletForm_nonneg ν f)
+
+/-- A negative domination coefficient forces both Dirichlet forms to vanish identically. -/
+theorem dirichletForms_eq_zero_of_neg {κ κ' : Kernel S S} {μ ν : Measure S}
+    {a : ℝ} (ha : a < 0)
+    (hE : ∀ f, κ'.dirichletForm ν f ≤ a * κ.dirichletForm μ f) :
+    (∀ f, κ.dirichletForm μ f = 0) ∧ (∀ f, κ'.dirichletForm ν f = 0) := by
+  have hform (f : S → ℝ) : κ.dirichletForm μ f = 0 := by
+    apply le_antisymm _ (κ.dirichletForm_nonneg μ f)
+    by_contra h
+    have hneg := mul_neg_of_neg_of_pos ha (lt_of_not_ge h)
+    exact (not_lt_of_ge (κ'.dirichletForm_nonneg ν f)) ((hE f).trans_lt hneg)
+  exact ⟨hform, dirichletForm_eq_zero_of_forall_eq_zero_of_le_mul hE hform⟩
 
 /-- The Dirichlet form vanishes exactly when each of its terms `(f x - f y)² π {x} κ x {y}`
 does. -/
@@ -159,6 +189,19 @@ theorem dirichletForm_of_apply_eq_sum_smul {ι : Type*}
 theorem dirichletForm_neg : κ.dirichletForm π (-f) = κ.dirichletForm π f := by
   simpa using dirichletForm_smul κ π f (-1)
 
+/-- The Dirichlet form only sees the moves between distinct states: if `κ₂` moves from `x` to `y`
+at most as often as `κ₁` whenever `x ≠ y`, then `E₂(f) ≤ E₁(f)` for every `f`, where `E₁` and `E₂`
+are the Dirichlet forms of `κ₁` and `κ₂` with respect to the same measure. -/
+theorem dirichletForm_le_of_offDiag_le {κ₁ κ₂ : Kernel S S}
+    (h : ∀ x y, x ≠ y → (κ₂ x).real {y} ≤ (κ₁ x).real {y}) :
+    κ₂.dirichletForm π f ≤ κ₁.dirichletForm π f := by
+  rw [dirichletForm_def, dirichletForm_def]
+  refine div_le_div_of_nonneg_right
+    (Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ => ?_) zero_le_two
+  rcases eq_or_ne x y with rfl | hxy
+  · simp
+  · exact mul_le_mul_of_nonneg_left (h x y hxy) (by positivity)
+
 /-- A `1`-Lipschitz map `φ` does not increase the Dirichlet form: `E(φ ∘ f) ≤ E(f)`. -/
 theorem dirichletForm_comp_le {φ : ℝ → ℝ} (hφ : LipschitzWith 1 φ) :
     κ.dirichletForm π (φ ∘ f) ≤ κ.dirichletForm π f := by
@@ -211,6 +254,24 @@ end DirichletForm
 
 section Invariant
 
+/-- An observable that is almost everywhere constant under an invariant measure has zero
+Dirichlet form. No normalization or Markov property is needed. -/
+theorem Invariant.dirichletForm_eq_zero_of_ae_eq_const
+    {κ : Kernel S S} {π : Measure S} (hπ : κ.Invariant π) {f : S → ℝ} {c : ℝ}
+    (hf : f =ᵐ[π] fun _ => c) : κ.dirichletForm π f = 0 := by
+  have hconst := ae_iff_of_countable.mp hf
+  have htargets : ∀ᵐ x ∂π, ∀ᵐ y ∂κ x, f y = c :=
+    Measure.ae_ae_of_ae_comp (by rw [hπ.def]; exact hf)
+  have htarget := ae_iff_of_countable.mp htargets
+  rw [dirichletForm_eq_zero_iff]
+  intro x y
+  by_cases hx : π {x} = 0
+  · simp [measureReal_def, hx]
+  by_cases hy : κ x {y} = 0
+  · simp [measureReal_def, hy]
+  · have hfy : f y = c := ae_iff_of_countable.mp (htarget x hx) y hy
+    simp [hconst x hx, hfy]
+
 variable [MeasurableSingletonClass S] {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S}
   [IsFiniteMeasure π]
 
@@ -234,6 +295,27 @@ theorem Invariant.dirichletForm_eq_sum_sub_sum_mulVec (hπ : κ.Invariant π) (f
   rw [dirichletForm_def, hexp, sum_sum_mul_measureReal_left, hπ.sum_sum_mul_measureReal_right, h₃]
   simp only [sq]
   ring
+
+/-- For a Markov kernel reversible with respect to `π`, the Dirichlet form is the quadratic form
+of the self-adjoint operator `1 - P` on `ℓ²(π)`, so
+`E(g - u) = E(g) - 2 ⟨u - P u, g⟩_π + E(u)`. -/
+theorem IsReversible.dirichletForm_sub (hrev : κ.IsReversible π) (g u : S → ℝ) :
+    κ.dirichletForm π (g - u) = κ.dirichletForm π g -
+      2 * ∑ x, π.real {x} * (u x - (κ.transitionMatrix *ᵥ u) x) * g x +
+        κ.dirichletForm π u := by
+  have hπ := hrev.invariant
+  -- Expanding the three Dirichlet forms through `E(f) = ⟨f, f⟩_π - ⟨f, P f⟩_π`, the two sides
+  -- differ by `⟨u, P g⟩_π - ⟨P u, g⟩_π`, which vanishes as `P` is self-adjoint on `ℓ²(π)`.
+  have hd : κ.dirichletForm π (g - u) - (κ.dirichletForm π g -
+      2 * ∑ x, π.real {x} * (u x - (κ.transitionMatrix *ᵥ u) x) * g x +
+        κ.dirichletForm π u) =
+      ∑ x, u x * (κ.transitionMatrix *ᵥ g) x * π.real {x} -
+        ∑ x, (κ.transitionMatrix *ᵥ u) x * g x * π.real {x} := by
+    rw [hπ.dirichletForm_eq_sum_sub_sum_mulVec, hπ.dirichletForm_eq_sum_sub_sum_mulVec,
+      hπ.dirichletForm_eq_sum_sub_sum_mulVec, Matrix.mulVec_sub]
+    simp only [Pi.sub_apply, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun x _ => by ring
+  linear_combination hd - hrev.sum_transitionMatrix_mulVec_mul u g
 
 /-- For a Markov kernel with invariant finite measure `π`, the Dirichlet form is at most twice
 the variance: `E(f) ≤ 2 Var_π f`. -/
@@ -349,6 +431,15 @@ theorem spectralGap_eq_zero_of_forall_variance_eq_zero (h : ∀ f : S → ℝ, V
   have hempty : {f : S → ℝ | Var[f; π] ≠ 0} = ∅ :=
     Set.eq_empty_of_forall_notMem fun f hf => hf (h f)
   rw [spectralGap_def, hempty, Set.image_empty, Real.sInf_empty]
+
+/-- The spectral gap of a subsingleton probability space is zero. -/
+@[simp]
+theorem spectralGap_eq_zero_of_subsingleton [Subsingleton S] [IsProbabilityMeasure π] :
+    κ.spectralGap π = 0 :=
+  spectralGap_eq_zero_of_forall_variance_eq_zero fun f => by
+    obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure π
+    rw [show f = fun _ => f x from funext fun y => congrArg f (Subsingleton.elim y x)]
+    simp [variance_eq_sub (memLp_const _)]
 
 /-- If the Dirichlet form vanishes identically, so does the spectral gap. -/
 theorem spectralGap_eq_zero_of_forall_dirichletForm_eq_zero
@@ -466,20 +557,24 @@ theorem spectralGap_lazyKernel [MeasurableSingletonClass S] :
     ← spectralGap_def, inv_mul_eq_div]
 
 /-- **Comparison of spectral gaps.** Let `π` be invariant for the Markov kernel `κ`, and let `π'`
-be a probability measure charging every state. If `E'(f) ≤ a E(f)` for every `f`, where `E` and
+be a probability measure with `π` absolutely continuous with respect to `π'`.
+If `E'(f) ≤ a E(f)` for every `f`, where `E` and
 `E'` are the Dirichlet forms of `(κ, π)` and `(κ', π')`, then
 `γ' ≤ (max_x π {x} / π' {x}) · a · γ`. -/
 theorem spectralGap_le_of_dirichletForm_le [MeasurableSingletonClass S] [IsMarkovKernel κ]
     [IsProbabilityMeasure π] (hπ : κ.Invariant π) {κ' : Kernel S S} {π' : Measure S}
-    [IsProbabilityMeasure π'] (hπ' : ∀ x, π' {x} ≠ 0) {a : ℝ}
+    [IsProbabilityMeasure π'] (hππ' : π ≪ π') {a : ℝ}
     (hE : ∀ f, κ'.dirichletForm π' f ≤ a * κ.dirichletForm π f) :
     κ'.spectralGap π' ≤ (⨆ x, π.real {x} / π'.real {x}) * a * κ.spectralGap π := by
+  rcases le_or_gt 0 a with ha | ha
+  swap
+  · obtain ⟨hform, hform'⟩ := dirichletForms_eq_zero_of_neg ha hE
+    rw [spectralGap_eq_zero_of_forall_dirichletForm_eq_zero hform,
+      spectralGap_eq_zero_of_forall_dirichletForm_eq_zero hform', mul_zero]
   set M := ⨆ x, π.real {x} / π'.real {x}
-  -- The variance under `π` is at most `M` times the variance under `π'`, as `π {x} ≤ M π' {x}`.
   have hVar (f : S → ℝ) : Var[f; π] ≤ M * Var[f; π'] :=
-    TauCeti.variance_le_mul_variance_of_measureReal_le (fun x =>
-      (div_le_iff₀ (ENNReal.toReal_pos (hπ' x) (measure_ne_top _ _))).1
-        (le_ciSup (f := fun z => π.real {z} / π'.real {z}) (Set.finite_range _).bddAbove x)) f
+    TauCeti.variance_le_mul_variance_of_measureReal_le
+      (π.measureReal_singleton_le_iSup_div_mul π' hππ') f
   by_cases h : ∃ f : S → ℝ, Var[f; π] ≠ 0
   · -- Test `γ'` on a function `f` attaining `γ`.
     obtain ⟨f, hf, hγ⟩ := exists_dirichletForm_div_variance_eq_spectralGap (κ := κ) h
@@ -489,23 +584,17 @@ theorem spectralGap_le_of_dirichletForm_le [MeasurableSingletonClass S] [IsMarko
     refine (spectralGap_le_dirichletForm_div_variance hV'.ne').trans ?_
     rw [← hγ, div_le_iff₀ hV']
     have hE₀ := dirichletForm_nonneg κ π f
-    have hE'₀ := dirichletForm_nonneg κ' π' f
-    rcases le_or_gt 0 a with ha | ha
-    · calc κ'.dirichletForm π' f ≤ a * κ.dirichletForm π f := hE f
-        _ ≤ a * κ.dirichletForm π f * (M * Var[f; π'] / Var[f; π]) :=
-            le_mul_of_one_le_right (mul_nonneg ha hE₀) ((one_le_div hV).2 (hVar f))
-        _ = M * a * (κ.dirichletForm π f / Var[f; π]) * Var[f; π'] := by ring
-    · -- For `a < 0` both Dirichlet forms vanish at `f`.
-      have h₀ : κ.dirichletForm π f = 0 := by nlinarith [hE f]
-      have h₀' : κ'.dirichletForm π' f = 0 := le_antisymm (by simpa [h₀] using hE f) hE'₀
-      simp [h₀, h₀']
+    calc κ'.dirichletForm π' f ≤ a * κ.dirichletForm π f := hE f
+      _ ≤ a * κ.dirichletForm π f * (M * Var[f; π'] / Var[f; π]) :=
+          le_mul_of_one_le_right (mul_nonneg ha hE₀) ((one_le_div hV).2 (hVar f))
+      _ = M * a * (κ.dirichletForm π f / Var[f; π]) * Var[f; π'] := by ring
   · -- If every function has `π`-variance `0`, then `E ≤ 2 Var_π = 0`, so `E' = 0` and `γ' = 0`.
     push Not at h
     rw [spectralGap_eq_zero_of_forall_variance_eq_zero h, mul_zero]
-    refine (spectralGap_eq_zero_of_forall_dirichletForm_eq_zero fun f => ?_).le
-    have h₀ : κ.dirichletForm π f = 0 := le_antisymm
+    have h₀ (f : S → ℝ) : κ.dirichletForm π f = 0 := le_antisymm
       (by simpa [h f] using hπ.dirichletForm_le_two_mul_variance f) (dirichletForm_nonneg κ π f)
-    exact le_antisymm (by simpa [h₀] using hE f) (dirichletForm_nonneg κ' π' f)
+    exact (spectralGap_eq_zero_of_forall_dirichletForm_eq_zero
+      (dirichletForm_eq_zero_of_forall_eq_zero_of_le_mul hE h₀)).le
 
 end SpectralGap
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Duality
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Precomp
-public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp.Basic
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 
 /-!

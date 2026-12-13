@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Orthogonal
@@ -29,7 +30,8 @@ points. These are shared by its Łojasiewicz inequality
 (`TauCeti.exists_mul_abs_sub_pow_three_le_norm_fderiv_pow_four`) and its minimal degeneracy
 (`TauCeti.morseIndex_norm_add_sum_smul_sq` and the surrounding results).
 
-* **The derivatives.** The differential of `p` is `v ↦ 2 ⟪u, v.1 + ∑ 2 ⟪zᵢ, vᵢ⟫ wᵢ⟫`
+* **The derivatives.** The polynomial `p` is smooth (`TauCeti.contDiff_norm_add_sum_smul_sq`). The
+  differential of `p` is `v ↦ 2 ⟪u, v.1 + ∑ 2 ⟪zᵢ, vᵢ⟫ wᵢ⟫`
   (`TauCeti.fderiv_norm_add_sum_smul_sq_apply`), and its second derivative along `v` is
   `2 ‖v.1 + ∑ 2 ⟪zᵢ, vᵢ⟫ wᵢ‖² + 4 ∑ ‖vᵢ‖² ⟪u, wᵢ⟫`
   (`TauCeti.fderiv_fderiv_norm_add_sum_smul_sq_apply`).
@@ -144,6 +146,12 @@ private theorem inner_residual_sub_residual {c : E} (hc : c ∈ Wᗮ) (x y : W �
   simp only [real_inner_smul_right]
 
 /-! ### The derivatives -/
+
+/-- The norm square `p(η, z) = ‖u(η, z)‖²` of a weight moment map, with residual
+`u(η, z) = ν + η + ∑ ‖zᵢ‖² wᵢ`, is smooth. -/
+theorem contDiff_norm_add_sum_smul_sq {n : WithTop ℕ∞} :
+    ContDiff ℝ n fun x : W × (ι → ℂ) ↦ ‖ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i‖ ^ 2 :=
+  (contDiff_norm_sq ℝ).comp (contDiff_residual W ν w)
 
 /-- **The derivative of the norm square of a weight moment map.** The differential of
 `p(η, z) = ‖u(η, z)‖²`, with residual `u(η, z) = ν + η + ∑ ‖zᵢ‖² wᵢ`, is

@@ -40,8 +40,6 @@ defines the same spaces as using finitely generated ideal sheaves.
 * `TauCeti.IsComplexAnalyticSpace`: the local-model condition on locally ringed spaces over
   `Spec (ULift ℂ)`.
 * `TauCeti.ComplexAnalyticSpace`: the category of complex analytic spaces in universe `u`.
-* `TauCeti.ComplexAnalyticSpace.ofClosedAnalyticSubspace J hJ`: the local model cut out by a
-  finitely generated ideal `J`, as a complex analytic space.
 * `TauCeti.closedAnalyticSubspace.mapOver hf h`: the morphism of local models induced by an
   analytic map (`TauCeti.closedAnalyticSubspace.map`), as a morphism over `Spec (ULift ℂ)`.
 
@@ -62,7 +60,6 @@ defines the same spaces as using finitely generated ideal sheaves.
   is local, through open immersions of complex analytic spaces over `Spec (ULift ℂ)`.
 * `TauCeti.closedAnalyticSubspace.uliftMap_comp_toOver_hom`: a morphism of closed analytic
   subspaces preserving constant functions lies over `Spec (ULift ℂ)`.
-* `TauCeti.isComplexAnalyticSpace_toOver`: each local model is a complex analytic space.
 
 ## References
 
@@ -446,34 +443,5 @@ theorem isComplexAnalyticSpace_iff_forall_exists_isOpenImmersion
     (isComplexAnalyticSpace_iff_exists_isOpenImmersion Y.obj).mp Y.property y
   exact ⟨n, U, J, hJ, g ≫ f, inferInstanceAs (LocallyRingedSpace.IsOpenImmersion (g.left ≫ f.left)),
     z, rfl⟩
-
-/-- **The local models are complex analytic spaces.** The closed analytic subspace cut out by a
-finitely generated ideal of holomorphic functions on an open subset of `ℂⁿ`, at every universe,
-satisfies the local-model condition, with the whole space as the neighbourhood of every point. -/
-theorem isComplexAnalyticSpace_toOver {n : ℕ} {U : Opens (Fin n → ℂ)}
-    {J : Ideal ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) U).presheaf.obj (op ⊤))}
-    (hJ : J.FG) : IsComplexAnalyticSpace (closedAnalyticSubspace.toOver.{u} J) :=
-  -- The morphism underlying `restrictTopIso` is `ofRestrict`, so it commutes with the structure
-  -- morphisms by definition.
-  (isComplexAnalyticSpace_iff _).mpr fun _ ↦
-    ⟨⊤, trivial, n, U, J, hJ, ⟨Over.isoMk (LocallyRingedSpace.restrictTopIso _) rfl⟩⟩
-
-namespace ComplexAnalyticSpace
-
-/-- The local model cut out by a finitely generated ideal `J` of holomorphic functions on an open
-subset `U` of `ℂⁿ`, as a complex analytic space in universe `u`. -/
-def ofClosedAnalyticSubspace {n : ℕ} {U : Opens (Fin n → ℂ)}
-    (J : Ideal ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) U).presheaf.obj (op ⊤)))
-    (hJ : J.FG) : ComplexAnalyticSpace.{u} :=
-  ⟨closedAnalyticSubspace.toOver.{u} J, isComplexAnalyticSpace_toOver hJ⟩
-
-/-- The underlying object of the closed analytic model over the complex base. -/
-@[simp]
-theorem ofClosedAnalyticSubspace_obj {n : ℕ} {U : Opens (Fin n → ℂ)}
-    (J : Ideal ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) U).presheaf.obj (op ⊤)))
-    (hJ : J.FG) : (ofClosedAnalyticSubspace.{u} J hJ).obj = closedAnalyticSubspace.toOver.{u} J :=
-  (rfl)
-
-end ComplexAnalyticSpace
 
 end TauCeti

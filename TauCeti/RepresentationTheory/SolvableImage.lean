@@ -8,7 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.GroupTheory.Solvable
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
 import TauCeti.LinearAlgebra.ExtensionBasis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Solvable
 import TauCeti.RepresentationTheory.Subrepresentation

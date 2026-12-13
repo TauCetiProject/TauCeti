@@ -58,6 +58,8 @@ which is the form in which it meets cubical fundamental chains.
   is `∂[X, ∂X]`.
 * `TauCeti.HomologicalOrientation.boundary_neg`: reversing the orientation of the interior reverses
   the boundary orientation.
+* `TauCeti.HomologicalOrientation.boundary_congr`: the boundary orientation does not depend on the
+  collared map presenting the boundary.
 * `TauCeti.HomologicalOrientation.uliftIntSingularHomologyIso_hom_coe_boundary_apply`: the same
   description of the local orientation, read with coefficients `ℤ`.
 * `TauCeti.HomologicalOrientation.coe_boundary_apply_eq_localHomologySuccIso`: the boundary
@@ -137,6 +139,14 @@ theorem boundary_neg : (-o).boundary (F := F) hn hι hιf hf hnm = -o.boundary h
     rw [neg_apply, LocalOrientation.coe_neg, coe_boundary_apply, coe_boundary_apply,
       fundamentalClassRel_neg]
     exact (congrArg (singularHomologyToLocalHomology _ z m) (map_neg _ _)).trans (map_neg _ _)
+
+/-- The boundary orientation does not depend on the collared map `f` presenting the boundary
+`∂X = X ∖ ι(M)`, only on the boundary itself. -/
+theorem boundary_congr {N' : Type*} [TopologicalSpace N'] {f' : N' → X}
+    (hιf' : range ι = (range f')ᶜ) (hf' : IsCollared f') :
+    o.boundary (F := F) hn hι hιf' hf' hnm = o.boundary hn hι hιf hf hnm :=
+  ext fun z ↦ Subtype.ext <| by
+    rw [coe_boundary_apply, coe_boundary_apply, o.fundamentalClassRel_congr hn hι hιf hf hιf' hf']
 
 /-- **The boundary orientation with coefficients `ℤ`.** Read with coefficients `ℤ`, the local
 orientation of the boundary orientation at `z` is the image of the boundary `∂[X, ∂X]` of the

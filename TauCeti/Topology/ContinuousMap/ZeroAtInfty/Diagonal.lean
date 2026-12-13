@@ -43,6 +43,8 @@ the entries are units the range is moreover dense.
 * `ZeroAtInftyContinuousMap.matrixCoeff_diagonalCLM`: the matrix is `Matrix.diagonal d`.
 * `ZeroAtInftyContinuousMap.diagonalCLM_one`, `ZeroAtInftyContinuousMap.diagonalCLM_mul`:
   the constant family `1` gives the identity, and products of families give composites.
+* `ZeroAtInftyContinuousMap.aeval_diagonalCLM_apply`: over a commutative ring, a polynomial `P`
+  in the diagonal operator of `d` multiplies the `i`-th coordinate by `P (d i)`.
 * `ZeroAtInftyContinuousMap.not_isFiniteRank_diagonalCLM`: over a ring with the strong rank
   condition, unit entries at infinitely many indices rule out finite rank.
 * `ZeroAtInftyContinuousMap.diagonalCLM_injective_iff`: a diagonal operator is injective exactly
@@ -158,6 +160,13 @@ dictated by multiplication on the right. -/
 theorem diagonalCLM_mul (d e : I →ᵇ R) : diagonalCLM (d * e) = diagonalCLM e * diagonalCLM d := by
   ext; simp [mul_assoc]
 
+/-- Powers of a diagonal operator are the diagonal operators of the powers of the family. -/
+@[simp]
+theorem diagonalCLM_pow (d : I →ᵇ R) (n : ℕ) : diagonalCLM (d ^ n) = diagonalCLM d ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, diagonalCLM_mul, ih, pow_succ']
+
 /-- **Diagonal operators of infinite rank**: over a ring with the strong rank condition, a
 diagonal operator whose entries are units at infinitely many indices does not have finite rank. -/
 theorem not_isFiniteRank_diagonalCLM [StrongRankCondition R] {d : I →ᵇ R}
@@ -204,6 +213,21 @@ theorem mem_closure_range_diagonalCLM_toBCF (d : C₀(I, R)) :
     ⟨∑ i ∈ s, single i 1, by simp [map_sum]⟩
 
 end SeminormedRing
+
+section SeminormedCommRing
+
+variable [SeminormedCommRing R]
+
+/-- A polynomial `P` in a diagonal operator acts coordinatewise: it multiplies the `i`-th
+coordinate by `P (d i)`. -/
+@[simp]
+theorem aeval_diagonalCLM_apply (d : I →ᵇ R) (P : Polynomial R) (x : C₀(I, R)) (i : I) :
+    Polynomial.aeval (diagonalCLM d) P x i = x i * P.eval (d i) := by
+  induction P using Polynomial.induction_on' with
+  | add p q hp hq => simp [hp, hq, mul_add]
+  | monomial n a => simp [← diagonalCLM_pow, mul_left_comm]
+
+end SeminormedCommRing
 
 section NormedRing
 

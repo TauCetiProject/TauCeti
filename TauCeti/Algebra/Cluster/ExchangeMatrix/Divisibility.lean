@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Factorization
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Basic
 
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Order.Ring.PosPart.Int
 
 /-!
 # Column divisibility under matrix mutation
@@ -39,7 +41,10 @@ namespace TauCeti
 open Matrix
 
 variable {I K : Type*} [DecidableEq I] [DecidableEq K]
-  {row : K ↪ I} {B : Matrix I K ℤ} {d : ℤ} {j : K}
+
+section
+
+variable {row : K ↪ I} {B : Matrix I K ℤ} {d : ℤ} {j : K}
 
 /-- Every common divisor of a column divides every entry of the same column after mutation.
 The divisor can be zero or negative. -/
@@ -99,12 +104,10 @@ theorem matrixMutation_ediv_apply (r : K → ℤ) (hr : ∀ j, 0 < r j)
       if i = row k ∨ j = k then -(B i j / r j)
       else B i j / r j + r k * (B i k / r k)⁺ * (B (row k) j / r j)⁺ -
         r k * (B i k / r k)⁻ * (B (row k) j / r j)⁻ := by
-  have hp (a : I) (b : K) : (B a b)⁺ = r b * (B a b / r b)⁺ := by
-    simp only [posPart_def, mul_max_of_nonneg _ _ (hr b).le, mul_zero,
-      Int.mul_ediv_cancel' (h a b)]
-  have hn (a : I) (b : K) : (B a b)⁻ = r b * (B a b / r b)⁻ := by
-    simp only [negPart_def, mul_max_of_nonneg _ _ (hr b).le, mul_zero,
-      mul_neg, Int.mul_ediv_cancel' (h a b)]
+  have hp (a : I) (b : K) : (B a b)⁺ = r b * (B a b / r b)⁺ :=
+    posPart_eq_mul_ediv (hr b).le (h a b)
+  have hn (a : I) (b : K) : (B a b)⁻ = r b * (B a b / r b)⁻ :=
+    negPart_eq_mul_ediv (hr b).le (h a b)
   rw [matrixMutation_apply]
   split
   · exact Int.neg_ediv_of_dvd (h i j)
@@ -112,6 +115,39 @@ theorem matrixMutation_ediv_apply (r : K → ℤ) (hr : ∀ j, 0 < r j)
     rw [hp i k, hp (row k) j, hn i k, hn (row k) j]
     have hij := Int.ediv_mul_cancel (h i j)
     linear_combination -hij
+
+/-- The left mutation factor sends a mutated divided column to an integral combination
+of the original divided columns when the selected mutable diagonal entry is zero. -/
+theorem matrixMutationLeft_mulVec_dividedColumn [Fintype I] (r : K → ℤ)
+    (hr : ∀ j, 0 < r j) (hdvd : ∀ i j, r j ∣ B i j) (k j : K) (hkk : B (row k) k = 0) :
+    matrixMutationLeft row B k 1 *ᵥ (fun i ↦ matrixMutation row B k i j / r j) =
+      if j = k then -(fun i ↦ B i j / r j)
+      else (fun i ↦ B i j / r j) +
+        (r k * (B (row k) j / r j)⁺) • (fun i ↦ B i k / r k) := by
+  ext i
+  rw [matrixMutationLeft_mulVec_apply]
+  rw [matrixMutation_ediv_apply r hr hdvd k i j]
+  by_cases hi : i = row k
+  · subst i
+    by_cases hj : j = k
+    · subst j
+      simp [hkk]
+    · simp [hj, hkk]
+  by_cases hj : j = k
+  · subst j
+    rw [matrixMutation_ediv_apply r hr hdvd k (row k) k]
+    simp [hi, hkk]
+  rw [matrixMutation_ediv_apply r hr hdvd k (row k) j]
+  simp only [hi, hj, false_or, true_or, ite_false, ite_true, Pi.add_apply, Pi.smul_apply,
+    smul_eq_mul, neg_one_mul, posPart_neg]
+  have hn : (B i k)⁻ = r k * (B i k / r k)⁻ :=
+    negPart_eq_mul_ediv (hr k).le (hdvd i k)
+  rw [hn]
+  linear_combination
+    r k * (B (row k) j / r j)⁺ * posPart_sub_negPart (B i k / r k) +
+    r k * (B i k / r k)⁻ * posPart_sub_negPart (B (row k) j / r j)
+
+end
 
 /-! Unequal degrees `(3, 2)` and a frozen row give a nonzero correction, distinguishing the
 mutation degree from the degree of the output column. -/

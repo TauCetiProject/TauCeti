@@ -17,9 +17,10 @@ valuation at a torsion point `x ∈ L.torsionPoints` is `thetaSize L v D.form f 
 (`TauCeti.AppellHumbertData.thetaSize_eq_valuation_torsionValue`).
 
 This file proves the multiplicativity of `torsionValue` under addition and `ℕ`-scaling of
-Appell–Humbert data (`torsionValue_add_mul`, `torsionValue_nsmul_pow`) and its Heisenberg
-transformation law under twisted translation (`torsionValue_twistedTranslate`), and its pull-back
-along a complex linear endomorphism pulling one form back to the other (`torsionValue_comp`).
+Appell–Humbert data (`torsionValue_add_mul`, `torsionValue_nsmul_pow`, `torsionValue_nsmul`) and
+its Heisenberg transformation law under twisted translation (`torsionValue_twistedTranslate`), and
+its pull-back along a complex linear endomorphism pulling one form back to the other
+(`torsionValue_comp`).
 Combined with `thetaSize_eq_valuation_torsionValue`, the invariance of valuations of torsion values
 under twisted translation by a torsion point is
 `TauCeti.AppellHumbertData.thetaSize_twistedTranslate`.
@@ -68,6 +69,16 @@ for `D`. -/
 theorem torsionValue_nsmul_pow (D : AppellHumbertData L) (k : ℕ) (f : V → ℂ) (u : V) :
     (k • D).torsionValue (f ^ k) u = D.torsionValue f u ^ k := by
   simpa only [torsionValue_def, Pi.pow_apply] using congrFun (D.twistedTranslate_pow u f k) 0
+
+/-- Scaling the datum by `n` multiplies the torsion value of `f` at `u` by the `n`-th power of the
+torsion value of the constant function `1`. -/
+theorem torsionValue_nsmul (D : AppellHumbertData L) (n : ℕ) (f : V → ℂ) (u : V) :
+    (n • D).torsionValue f u = D.torsionValue 1 u ^ n * f u := by
+  simp only [torsionValue_eq, form_nsmul, _root_.smul_apply, Pi.one_apply, mul_one,
+    ← exp_natCast_mul]
+  simp only [nsmul_eq_mul]
+  congr 2
+  ring
 
 /-- Twisting `f` by `v` shifts the torsion value at `u` to `u + v` up to the Heisenberg phase
 `exp (-(π * I * D.riemannForm u v))`. -/

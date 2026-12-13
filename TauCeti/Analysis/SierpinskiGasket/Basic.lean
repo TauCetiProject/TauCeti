@@ -8,14 +8,16 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Affine.AddTorsor
 public import Mathlib.LinearAlgebra.AffineSpace.MidpointZero
+public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Basic
 
 /-!
 # Corner contractions of the Sierpiński gasket
 
 `corner` gives the three vertices of a unit equilateral triangle in `Plane`.
-The half-scale similitudes `cellMap` form the iterated function system whose attractor
-is the Sierpiński gasket. This file records their exact distance scaling, Lipschitz bound,
-injectivity, fixed corners, and agreement at shared edge midpoints.
+The half-scale similitudes `cellMap` form the iterated function system `sierpinskiIFS` whose
+attractor is the Sierpiński gasket. This file records their exact distance scaling, Lipschitz
+bound, injectivity, fixed corners, and agreement at shared edge midpoints; the fixed corners lie
+in every attractor of the system (`corner_mem_of_isAttractor`).
 -/
 
 public section
@@ -92,5 +94,29 @@ theorem isFixedPt_cellMap (i : Fin 3) : Function.IsFixedPt (cellMap i) (corner i
 /-- The two maps send each other’s corners to the same edge midpoint. -/
 theorem cellMap_corner_comm (i j : Fin 3) : cellMap i (corner j) = cellMap j (corner i) := by
   simpa only [cellMap_apply] using midpoint_comm (R := ℝ) (corner i) (corner j)
+
+/-- The Sierpiński system: the three maps `cellMap i`, each with ratio `1 / 2`. -/
+def sierpinskiIFS : IFS (Fin 3) Plane where
+  toFun := cellMap
+  ratio _ := 1 / 2
+  ratio_pos _ := by norm_num
+  ratio_lt_one _ := by norm_num
+  lipschitz := lipschitzWith_cellMap
+
+/-- The maps of the Sierpiński system are the cell maps. -/
+@[simp]
+theorem sierpinskiIFS_apply (i : Fin 3) : sierpinskiIFS i = cellMap i :=
+  (rfl)
+
+/-- Every map of the Sierpiński system has ratio `1 / 2`. -/
+@[simp]
+theorem sierpinskiIFS_ratio (i : Fin 3) : sierpinskiIFS.ratio i = 1 / 2 :=
+  (rfl)
+
+/-- Each corner lies in every attractor of the Sierpiński system, as the fixed point of its
+cell map. -/
+theorem corner_mem_of_isAttractor {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K)
+    (i : Fin 3) : corner i ∈ K :=
+  hK.mem_of_isFixedPt (i := i) (isFixedPt_cellMap i)
 
 end TauCeti.SierpinskiGasket

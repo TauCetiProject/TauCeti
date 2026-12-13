@@ -64,7 +64,8 @@ characteristic-two counterpart of the signed tensor differential of
 * `TauCeti.IsUngradedDGAlgebra.isUngradedDGRightModule`: an ungraded differential algebra is an
   ungraded differential right module over itself.
 * `TauCeti.IsNonUnitalDGAlgebra.isUngradedDGAlgebra`: in characteristic two, the differential of a
-  `ℤ`-graded nonunital DG algebra is an ungraded differential.
+  `ℤ`-graded nonunital DG algebra is an ungraded differential, and
+  `TauCeti.IsDGRightModule.isUngradedDGRightModule`: so is that of a `ℤ`-graded DG right module.
 * `TauCeti.IsUngradedDGRightModule.mappingCone`: in characteristic two, the mapping cone of an
   equivariant chain map of differential right modules is a differential right module.
 * `TauCeti.IsUngradedDGAlgebra.map_mul_matrix`: `d (F * G) = d F * G + F * d G` for matrices.
@@ -176,6 +177,33 @@ theorem isUngradedDGAlgebra [CharP R 2] (h : IsNonUnitalDGAlgebra 𝒜 d) :
   map_map := h.sq_zero
 
 end IsNonUnitalDGAlgebra
+
+namespace IsDGRightModule
+
+variable [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
+  {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A} {h : IsDGAlgebra 𝒜 d}
+  {ℳ : ℤ → Submodule R M} [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
+  [DirectSum.Decomposition ℳ] {dM : M →ₗ[R] M}
+
+/-- **Forgetting the grading of a DG right module in characteristic two.** Over a ring of
+characteristic two, the differential of a `ℤ`-graded DG right module is an ungraded differential
+over the underlying ungraded differential algebra: the Koszul sign `(-1) ^ q` of the graded
+Leibniz rule `dM (x * a) = dM x * a + (-1) ^ q x * d a`, for `x` of degree `q`, is `1`, and both
+sides of the ungraded Leibniz rule are additive in `x`, which is a sum of homogeneous elements. -/
+theorem isUngradedDGRightModule [CharP R 2] (hM : IsDGRightModule h ℳ dM) :
+    IsUngradedDGRightModule d dM where
+  map_smul a m := by
+    induction m using DirectSum.Decomposition.inductionOn ℳ with
+    | zero => simp
+    | homogeneous m =>
+      rw [hM.leibniz m.property a,
+        negOnePow_smul_eq_self_of_neg_one_eq_one (R := R) (CharTwo.neg_eq 1)]
+    | add m m' hm hm' =>
+      rw [smul_add, map_add, hm, hm', map_add, smul_add, smul_add]
+      abel
+  map_map := hM.sq_zero
+
+end IsDGRightModule
 
 
 namespace IsUngradedDGRightModule

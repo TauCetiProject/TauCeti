@@ -10,11 +10,13 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Analysis.SpecialFunctions.Appell.Domains
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
-import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Data.Nat.Choose.Cast
+import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Complex.DoublePowerSeries
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Data.Nat.Choose.Bounds
 import TauCeti.RingTheory.Polynomial.Pochhammer
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Horn's series `G₂` and `G₃`
@@ -301,19 +303,14 @@ theorem summable_hornG2 {a a' b b' x y : ℂ} (h : (x, y) ∈ appellBidisc) :
       pochZ b ((p.2 : ℤ) - p.1) * pochZ b' ((p.1 : ℤ) - p.2) * x ^ p.1 * y ^ p.2 /
         (p.1 ! * p.2 ! : ℂ)‖ := by
   rw [mem_appellBidisc] at h
-  have hev : ∀ t : ℝ, t < 1 → ∀ᶠ σ in 𝓝[>] (1 : ℝ), σ ^ 3 * t < 1 := fun t ht =>
-    nhdsWithin_le_nhds ((((continuous_pow 3).mul continuous_const).tendsto' 1 t
-      (by simp)).eventually (gt_mem_nhds ht))
-  obtain ⟨σ, ⟨hσx, hσy⟩, hσ⟩ := ((hev _ h.1).and (hev _ h.2)).and self_mem_nhdsWithin |>.exists
+  obtain ⟨σ, hσ, hσt⟩ := TauCeti.exists_one_lt_pow_mul_lt (max_lt h.1 h.2) 3
+  have hσx : σ ^ 3 * ‖x‖ < 1 := lt_of_le_of_lt (by gcongr; exact le_max_left _ _) hσt
+  have hσy : σ ^ 3 * ‖y‖ < 1 := lt_of_le_of_lt (by gcongr; exact le_max_right _ _) hσt
   obtain ⟨A, hA, hA'⟩ := exists_norm_ascPochhammer_eval_le a hσ
   obtain ⟨B, hB, hB'⟩ := exists_norm_ascPochhammer_eval_le a' hσ
   obtain ⟨C, hC, hC'⟩ := exists_norm_pochZ_mul_pochZ_neg_le b b' hσ
-  have hg : Summable fun p : ℕ × ℕ => (σ ^ 3 * ‖x‖) ^ p.1 * (σ ^ 3 * ‖y‖) ^ p.2 :=
-    (summable_geometric_of_lt_one (by positivity) hσx).mul_of_nonneg
-      (summable_geometric_of_lt_one (by positivity) hσy) (fun _ => by positivity)
-      fun _ => by positivity
-  refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun ⟨m, n⟩ => ?_)
-    (hg.mul_left (A * B * C))
+  refine TauCeti.summable_norm_of_norm_le_mul_pow_mul_pow (C := A * B * C)
+    (by positivity) hσx (by positivity) hσy fun m n => ?_
   have hk : ‖pochZ b ((n : ℤ) - m)‖ * ‖pochZ b' ((m : ℤ) - n)‖ ≤ C * σ ^ (2 * (m + n)) := by
     rw [← norm_mul, ← neg_sub (n : ℤ)]
     refine (hC' _).trans (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hσ.le ?_) hC)
@@ -369,20 +366,11 @@ theorem summable_hornG3 {a a' x y : ℂ} (h : (x, y) ∈ hornG3Domain) :
     Summable fun p : ℕ × ℕ => ‖pochZ a (2 * (p.2 : ℤ) - p.1) * pochZ a' (2 * (p.1 : ℤ) - p.2) *
       x ^ p.1 * y ^ p.2 / (p.1 ! * p.2 ! : ℂ)‖ := by
   rw [mem_hornG3Domain] at h
-  have hev : ∀ᶠ σ in 𝓝[>] (1 : ℝ), 4 * σ ^ 3 * (‖x‖ + ‖y‖) < 1 :=
-    nhdsWithin_le_nhds ((((continuous_const.mul (continuous_pow 3)).mul
-      continuous_const).tendsto' 1 (4 * 1 ^ 3 * (‖x‖ + ‖y‖)) rfl).eventually
-        (gt_mem_nhds (by linarith)))
-  obtain ⟨σ, hσt, hσ⟩ := (hev.and self_mem_nhdsWithin).exists
+  obtain ⟨σ, hσ, hσt⟩ := TauCeti.exists_one_lt_pow_mul_lt (show 4 * (‖x‖ + ‖y‖) < 1 by linarith) 3
+  replace hσt : 4 * σ ^ 3 * (‖x‖ + ‖y‖) < 1 := by linarith
   obtain ⟨C, hC, hC'⟩ := exists_norm_pochZ_mul_pochZ_le a a' hσ
-  have hg : Summable fun p : ℕ × ℕ =>
-      (4 * σ ^ 3 * (‖x‖ + ‖y‖)) ^ p.1 * (4 * σ ^ 3 * (‖x‖ + ‖y‖)) ^ p.2 :=
-    (summable_geometric_of_lt_one (by positivity) hσt).mul_of_nonneg
-      (summable_geometric_of_lt_one (by positivity) hσt) (fun _ => by positivity)
-      fun _ => by positivity
-  refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun ⟨m, n⟩ => ?_) (hg.mul_left C)
-  have hf : ((m + n)! : ℝ) = (m + n).choose m * m ! * n ! := by
-    rw [Nat.choose_symm_add]; exact_mod_cast (Nat.add_choose_mul_factorial_mul_factorial m n).symm
+  refine TauCeti.summable_norm_of_norm_le_mul_pow_mul_pow (C := C)
+    (by positivity) hσt (by positivity) hσt fun m n => ?_
   have hb := TauCeti.choose_mul_pow_mul_pow_le_add_pow (u := 4 * σ ^ 3 * ‖x‖) (v := 4 * σ ^ 3 * ‖y‖)
     (by positivity) (by positivity) m n
   calc _ = ‖pochZ a (2 * (n : ℤ) - m) * pochZ a' (2 * (m : ℤ) - n)‖ * ‖x‖ ^ m * ‖y‖ ^ n /
@@ -392,7 +380,7 @@ theorem summable_hornG3 {a a' x y : ℂ} (h : (x, y) ∈ hornG3Domain) :
         gcongr
         exact hC' m n
     _ = C * ((m + n).choose m * (4 * σ ^ 3 * ‖x‖) ^ m * (4 * σ ^ 3 * ‖y‖) ^ n) := by
-        rw [hf]; field_simp; ring
+        rw [Nat.cast_add_choose]; field_simp; ring
     _ ≤ C * ((4 * σ ^ 3 * ‖x‖ + 4 * σ ^ 3 * ‖y‖) ^ (m + n)) := by gcongr
     _ = _ := by ring
 

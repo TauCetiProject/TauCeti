@@ -12,6 +12,7 @@ public import Mathlib.Basic.Real.Star
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.Orbit
 import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.CoordinateRotation
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 
 /-!
 # Special orthogonal group of the standard sum-of-squares form
@@ -54,7 +55,7 @@ def matrixSpecialOrthogonalEquivWeightedSumSquaresOne
   (TauCeti.standardSpecialOrthogonalGroupEquiv
       ((isUnit_of_invertible (2 : ℝ)).isSMulRegular ℝ)).symm.trans
     (MulEquiv.subgroupCongr (by
-      rw [weightedSumSquares_eq_toQuadraticForm_diagonal, Matrix.diagonal_one']))
+      rw [← Matrix.toQuadraticForm'_diagonal, Matrix.diagonal_one']))
 
 /-- The coordinate equivalence acts by matrix-vector multiplication. -/
 @[simp]

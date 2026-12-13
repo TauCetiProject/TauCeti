@@ -254,21 +254,16 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum
   have hlb := hb (lam b) left_mem_uIcc
   rw [hidx, domainSpectralFlow_sub_smul_comp_eq_finsum_sub_finsum hι hSymm (hab.1.trans hab.2)
     hlam.continuousOn hla hlb]
-  -- There are no eigenvalues between `λ a` and `c₋` or between `λ b` and `c₊`.
-  have hz {x y : ℝ} (h : ∀ c ∈ uIcc x y, (B - c • ι).IsInvertible) :
-      ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ) = 0 ∧
-        ∑ᶠ c ∈ Ioo y x, (finrank ℝ (B - c • ι).ker : ℤ) = 0 :=
-    ⟨finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
-      ker_sub_smul_eq_bot (h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc hc)),
-    finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
-      ker_sub_smul_eq_bot (h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc' hc))⟩
   -- The signed count from `λ a` to `λ b` splits at `c₋` and `c₊`.
   have h₁ := finsum_mem_Ioo_finrank_ker_sub_smul_sub_finsum_eq_add hι hBbot
     (ker_sub_smul_eq_bot hla) (ker_sub_smul_eq_bot hBbot) (ker_sub_smul_eq_bot hlb)
   have h₂ := finsum_mem_Ioo_finrank_ker_sub_smul_sub_finsum_eq_add hι hBbot
     (ker_sub_smul_eq_bot hBbot) (ker_sub_smul_eq_bot hBtop) (ker_sub_smul_eq_bot hlb)
-  rw [(hz ha).1, (hz ha).2] at h₁
-  rw [(hz hb).1, (hz hb).2] at h₂
+  -- There are no eigenvalues between `λ a` and `c₋` or between `λ b` and `c₊`.
+  rw [(finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero ha).1,
+    (finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero ha).2] at h₁
+  rw [(finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero hb).1,
+    (finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero hb).2] at h₂
   linarith
 
 /-- **Crossing a single eigenvalue.** Let `λ` be a continuous slope with limits `c₋` at `-∞` and

@@ -35,6 +35,8 @@ preserves both the centre and the derived algebra, and hence commutes with the p
 * `LieAlgebra.centerProjection_lie`, `LieAlgebra.lie_centerProjection`: `p_𝔷` kills brackets and
   its values are central.
 * `LieAlgebra.centerProjection_map`: `p_𝔷` commutes with every Lie algebra automorphism.
+* `LieAlgebra.apply_centerProjection_of_forall_apply_lie_eq_zero`: a linear map killing brackets
+  takes the same value on `x` and on `p_𝔷 x`.
 
 ## References
 
@@ -92,6 +94,22 @@ theorem centerProjection_lie (x y : L) : centerProjection h ⁅x, y⁆ = 0 :=
 @[simp]
 theorem lie_centerProjection (x y : L) : ⁅x, centerProjection h y⁆ = 0 :=
   (LieModule.mem_maxTrivSubmodule R _ _ _).1 (centerProjection_apply_mem_center h y) x
+
+/-- **A linear map killing brackets only sees the central part**: if `f ⁅x, y⁆ = 0` for all `x`
+and `y`, then `f (p_𝔷 x) = f x`, since `x - p_𝔷 x` lies in the derived algebra, which is spanned
+by brackets. -/
+theorem apply_centerProjection_of_forall_apply_lie_eq_zero {M : Type*} [AddCommGroup M]
+    [Module R M] {f : L →ₗ[R] M} (hf : ∀ x y : L, f ⁅x, y⁆ = 0) (x : L) :
+    f (centerProjection h x) = f x := by
+  have hle : (derivedSeries R L 1 : Submodule R L) ≤ LinearMap.ker f := by
+    rw [coe_derivedSeries_one_eq, Submodule.span_le]
+    rintro _ ⟨y, z, rfl⟩
+    exact hf y z
+  have hx : x - centerProjection h x ∈ derivedSeries R L 1 :=
+    (centerProjection_apply_eq_zero_iff h).1 <| by
+      rw [map_sub, centerProjection_centerProjection, sub_self]
+  rw [eq_comm, ← sub_eq_zero, ← map_sub]
+  exact hle hx
 
 /-- **The projection onto the centre commutes with Lie algebra automorphisms**,
 `p_𝔷 (e x) = e (p_𝔷 x)`: an automorphism preserves both the centre and the derived algebra. -/

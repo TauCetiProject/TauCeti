@@ -72,8 +72,17 @@ is smooth along `Q`. The induced metric and the tangential part
 the ambient extension in the coisotropic embedding theorem
 (`TauCeti.SmoothEmbedding.exists_diffeomorph_opens_of_isCoisotropicMap`).
 
+The ambient extension is also available on its own, for any smooth factor `c`
+(`TauCeti.SmoothEmbedding.exists_ambientExtension_of_isHorizontalMap`). On the Levi orthogonal
+its value `C s + dj (P l - P' (C s))` involves neither `α` nor `β`. So extensions built from
+different contact forms agree there, which is what gluing them along a contact structure without a
+global contact form requires (`TauCeti.Geometry.Contact.Isotropic.Distribution`).
+
 ## Main results
 
+* `TauCeti.SmoothEmbedding.exists_ambientExtension_of_isHorizontalMap`:
+  smooth first-order data carrying `α` to `c α` and `dα` to `c dα` on `ker α`, with values on the
+  Levi orthogonal independent of `α` and `β`.
 * `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_of_isHorizontalMap`:
   isotropic embeddings whose Levi orthogonals are related by a smooth conformal map have
   neighbourhood germs related by a partial diffeomorphism pulling `β` back to a
@@ -809,6 +818,55 @@ private theorem contMDiff_isotropicExtension (hc : ContMDiff J 𝓘(ℝ) ∞ c)
   exact ((h₁.add_sectionAlong (contMDiff_leviExtension_leviPart hα hC)).add_sectionAlong
     (contMDiff_transverseExtension_transverseCoeff hα hβ hc)).congr fun p ↦
     congrArg (TotalSpace.mk (j p.proj)) (isotropicExtension_apply' gM gN i j α β c C p.proj _)
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
+include hi in
+/-- On the Levi orthogonal of the tangent image, the ambient extension is the Levi extension. -/
+private theorem isotropicExtension_apply_of_mem {q : Q} {v : TangentSpace I (i q)}
+    (hv : α.val (i q) ![v] = 0) (hv' : ∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, v] = 0) :
+    isotropicExtension gM gN i j α β c C q v = leviExtension gM gN i j C q v := by
+  have ht : transverseCoeff gM i α q v = 0 := (transverseCoeff_eq_zero_iff hi q v).2 fun t ↦ by
+    rw [twoFormL_swap, twoFormL_apply, hv', neg_zero]
+  rw [isotropicExtension_apply, leviPart_apply']
+  simp [hv, ht]
+
+variable (gM gN) in
+include hi hj hα hβ hCL hCω in
+/-- **First-order data along isotropic embeddings with conformal Levi orthogonals.** Let `i` and
+`j` be isotropic embeddings, `i^* α = 0` and `j^* β = 0`, with `α` contact along `i(Q)` and `β`
+contact along `j(Q)`, and let `C q : T_(i q) M → T_(j q) N` be smooth linear maps which map the
+Levi orthogonal `L_q = {v | α(v) = 0, dα(di_q ·, v) = 0}` of the tangent image of `i` into that of
+`j`, conformally for a smooth function `c`: `dβ(C q v, C q w) = c q dα(v, w)` on `L_q`. Then there
+are linear maps `A q : T_(i q) M → T_(j q) N`, smooth in tangent coordinates, with
+`A q ∘ di_q = dj_q`, `β(A q v) = c q α(v)`, and `dβ(A q v, A q w) = c q dα(v, w)` on the contact
+hyperplane `ker α`. On `L_q` they are given by a formula in `C` and the metrics `gM` and `gN`
+alone: `A q l = C s + dj_q (P l - P' (C s))`, where `s = l - di_q (P l)` is the `gM`-normal part of
+`l`, and `P` and `P'` are the tangential parts along `i` and `j` for `gM` and `gN`. In particular
+these values do not depend on `α` and `β`, so the maps obtained from different contact forms
+agree on `L_q`. -/
+theorem exists_ambientExtension_of_isHorizontalMap
+    (hc : ContMDiff J 𝓘(ℝ) ∞ c)
+    (hC : ContMDiff (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) ∞
+      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle K N))) :
+    ∃ A : ∀ q, TangentSpace I (i q) →L[ℝ] TangentSpace K (j q),
+      (∀ q, ContMDiffAt J 𝓘(ℝ, E →L[ℝ] F) ∞ (inTangentCoordinates I K i j A q) q) ∧
+      (∀ q, (A q).comp (mfderiv J I i q) = mfderiv J K j q) ∧
+      (∀ q v, β.val (j q) ![A q v] = c q * α.val (i q) ![v]) ∧
+      (∀ q v w, α.val (i q) ![v] = 0 → α.val (i q) ![w] = 0 →
+        mextDeriv β.val (j q) ![A q v, A q w] = c q * mextDeriv α.val (i q) ![v, w]) ∧
+      ∀ q v, α.val (i q) ![v] = 0 → (∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, v] = 0) →
+        A q v = C q (i.normalPart gM q v) + mfderiv J K j q (i.tangentialPart gM q v) -
+          mfderiv J K j q (j.tangentialPart gN q (C q (i.normalPart gM q v))) := by
+  refine ⟨isotropicExtension gM gN i j α β c C, fun q ↦ ?_,
+    fun q ↦ ContinuousLinearMap.ext (isotropicExtension_mfderiv hi q),
+    apply_isotropicExtension hi hj hα hβ hCL, fun q v w hv hw ↦ ?_, fun q v hv hv' ↦ ?_⟩
+  · exact Bundle.Pullback.contMDiffAt_inCoordinates_of_contMDiffAt i
+      (⟨j, j.contMDiff.continuous⟩ : C(Q, N)) (j.contMDiff q) _
+      fun _ ↦ contMDiff_isotropicExtension hα hβ hc hC _
+  · rw [← twoFormL_apply, ← twoFormL_apply]
+    exact twoFormL_isotropicExtension hi hj hα hβ hCL hCω hv hw
+  · rw [isotropicExtension_apply_of_mem hi hv hv', leviExtension_apply]
 
 end Extension
 

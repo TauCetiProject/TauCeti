@@ -57,7 +57,10 @@ It also establishes faithfulness and epimorphism preservation for the base-chang
 * `CategoryTheory.Over.preservesEpimorphisms_star`: `Over.star X` preserves epimorphisms whenever
   `X ⨯ -` does (in particular when epimorphisms in `C` are stable under base change).
 
-For a monomorphism `g`, the unit of `Over.map g ⊣ Over.pullback g` is an isomorphism
+The underlying morphism of the transpose along `Over.map s ⊣ Over.pullback s` of a morphism into a
+base change is its composite with the first pullback projection
+(`CategoryTheory.Over.mapPullbackAdj_homEquiv_symm_left`). For a monomorphism `g`, the unit of
+`Over.map g ⊣ Over.pullback g` is an isomorphism
 (`CategoryTheory.Over.isIso_mapPullbackAdj_unit_app`). Base change along `f` is bijective on
 morphisms out of `A` exactly when precomposition with the counit of `Over.map f ⊣ Over.pullback f`
 at `A` is (`CategoryTheory.Over.bijective_pullback_map_iff_bijective_counit_comp`).
@@ -323,6 +326,15 @@ theorem pullback_map_eq_map_iff {X Y : C} (f : X ⟶ Y) [HasPullbacksAlong f]
     apply pullback.hom_ext
     · simpa using h
     · simp
+
+/-- The underlying morphism of the inverse pullback-adjunction equivalence is postcomposition with
+the first pullback projection. -/
+@[simp]
+theorem mapPullbackAdj_homEquiv_symm_left {X Y : C} (s : Y ⟶ X) [HasPullbacksAlong s]
+    (G : Over X) (T : Over Y) (p : T ⟶ (pullback s).obj G) :
+    (((mapPullbackAdj s).homEquiv T G).symm p).left = p.left ≫ pullback.fst G.hom s := by
+  rw [Adjunction.homEquiv_counit]
+  simp
 
 /-- Base change `Over.pullback f : Over Y ⥤ Over X` preserves epimorphisms whenever `Over.forget Y`
 does and epimorphisms in `C` are stable under base change. -/

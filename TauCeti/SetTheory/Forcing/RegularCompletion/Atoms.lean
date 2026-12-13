@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Atoms
+public import TauCeti.SetTheory.Forcing.Atomless
 public import TauCeti.SetTheory.Forcing.RegularCompletion
 
 /-!
@@ -15,8 +16,8 @@ The atoms of a Boolean algebra `B` into which a preorder `P` of forcing conditio
 map `e` are read off from `P`. A condition `p` has an atom `e p` as image exactly when any two
 strengthenings of `p` are compatible, and every atom of `B` is such an image. Consequently:
 
-* `B` has no atoms exactly when `P` is atomless in the forcing sense: every condition has two
-  incompatible strengthenings.
+* `B` has no atoms exactly when `P` is atomless in the forcing sense
+  (`TauCeti.Forcing.IsAtomless`): every condition has two incompatible strengthenings.
 * `B` is atomic exactly when every condition can be strengthened to one whose strengthenings are
   pairwise compatible.
 
@@ -77,8 +78,8 @@ theorem exists_isAtom_iff :
 include e in
 /-- There are no atoms exactly when every condition has two incompatible strengthenings: atomless
 forcing has an atomless completion, and conversely. -/
-theorem forall_not_isAtom_iff :
-    (∀ b : B, ¬IsAtom b) ↔ ∀ p : P, ∃ q ≤ p, ∃ r ≤ p, ¬∃ s, s ≤ q ∧ s ≤ r := by
+theorem forall_not_isAtom_iff : (∀ b : B, ¬IsAtom b) ↔ IsAtomless P := by
+  rw [isAtomless_iff]
   refine ⟨fun h p ↦ by_contra fun hp ↦ h (e p) (e.isAtom_apply_iff.2 fun q hq r hr ↦
     by_contra fun hqr ↦ hp ⟨q, hq, r, hr, hqr⟩), fun h b hb ↦ ?_⟩
   obtain ⟨p, hp⟩ := e.exists_isAtom_iff.1 ⟨b, hb⟩
@@ -118,8 +119,7 @@ theorem exists_isAtom_regularCompletion_iff :
 /-- Atomless forcing has an atomless completion: `RO(P)` has no atoms exactly when every condition
 has two incompatible strengthenings. -/
 theorem forall_not_isAtom_regularCompletion_iff :
-    (∀ b : RegularCompletion P, ¬IsAtom b) ↔
-      ∀ p : P, ∃ q ≤ p, ∃ r ≤ p, ¬∃ s, s ≤ q ∧ s ≤ r :=
+    (∀ b : RegularCompletion P, ¬IsAtom b) ↔ IsAtomless P :=
   regularCompletionMap.forall_not_isAtom_iff
 
 /-- `RO(P)` is atomic exactly when every condition has a strengthening whose strengthenings are

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Curves.Basic
+import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 
@@ -29,6 +30,8 @@ regular curve need not be smooth.
 
 * `AlgebraicGeometry.Scheme.IsCurveOver.of_smooth`: an integral proper scheme smooth of relative
   dimension one over `k` is a curve over `k`.
+* `AlgebraicGeometry.Scheme.IsCurveOver.of_smooth_of_connected`: a connected proper scheme smooth
+  of relative dimension one over `k` is a curve over `k`.
 * `AlgebraicGeometry.Scheme.IsCurveOver.smoothOfRelativeDimension_one_of_perfectField`: a regular
   curve over a perfect field is smooth of relative dimension one.
 -/
@@ -48,6 +51,18 @@ variable (k X) in
 theorem IsCurveOver.of_smooth [IsIntegral X] [IsProper (X ↘ Spec (.of k))]
     [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))] : X.IsCurveOver k :=
   ⟨topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k))⟩
+
+variable (k X) in
+/-- A connected proper scheme smooth of relative dimension one over a field is a curve. -/
+theorem IsCurveOver.of_smooth_of_connected [IsProper (X ↘ Spec (.of k))]
+    [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))] [ConnectedSpace X] :
+    X.IsCurveOver k := by
+  have : Smooth (X ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 1 _
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+  have : ∀ x : X, IsRegularLocalRing (X.presheaf.stalk x) :=
+    isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
+  have : IsIntegral X := isIntegral_of_connected_of_isRegularLocalRing_stalk X
+  exact IsCurveOver.of_smooth k X
 
 variable (k X) in
 /-- **A regular curve over a perfect field is smooth**: if the local rings of a curve `X` over a

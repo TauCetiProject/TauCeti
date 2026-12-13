@@ -64,6 +64,9 @@ the branch node of the diagram is `α₄`, and `α₂` is the short arm.
 * `TauCeti.IntegralLattice.typeE₈CoordinateEquiv`: integer simple-root coordinates
   `ℤ⁸ ≃ₗ[ℤ] E₈`, in which the integral form is the Cartan form
   (`TauCeti.IntegralLattice.integralForm_typeE₈CoordinateEquiv`).
+* `TauCeti.IntegralLattice.typeE₈SimpleRootBasis`: the simple roots as a `ℤ`-basis of `E₈`, in which
+  the integral form is the Cartan matrix
+  (`TauCeti.IntegralLattice.integralForm_typeE₈SimpleRootBasis`).
 * `TauCeti.IntegralLattice.isEven_typeE₆RootLattice` and its analogues: the lattices are even.
 * `TauCeti.IntegralLattice.isPosDef_typeE₆RootLattice` and its analogues: they are positive
   definite.
@@ -797,6 +800,46 @@ theorem integralForm_typeE₈CoordinateEquiv (u w : Fin 8 → ℤ) :
   apply Int.cast_injective (α := ℚ)
   rw [integralForm_cast, coe_typeE₈CoordinateEquiv_apply, coe_typeE₈CoordinateEquiv_apply]
   exact form_typeE₈RootLattice_intCast u w
+
+/-- The simple roots, as a `ℤ`-basis of the type `E₈` root lattice. -/
+noncomputable def typeE₈SimpleRootBasis : Module.Basis (Fin 8) ℤ typeE₈RootLattice :=
+  ofGramMatrix.basis (Pi.basisFun ℚ (Fin 8)) (CartanMatrix.E 8) (CartanMatrix.E_isSymm 8)
+
+/-- The simple-root basis agrees with the ambient simple roots. -/
+@[simp]
+theorem coe_typeE₈SimpleRootBasis_apply (i : Fin 8) :
+    (typeE₈SimpleRootBasis i : Fin 8 → ℚ) = typeE₈SimpleRoot i :=
+  ofGramMatrix.coe_basis _ _ _ i
+
+/-- The `i`-th simple-root basis vector of type `E₈` has simple-root coordinates
+`Pi.single i 1`. -/
+theorem typeE₈SimpleRootBasis_apply (i : Fin 8) :
+    typeE₈SimpleRootBasis i = typeE₈CoordinateEquiv (Pi.single i 1) := by
+  apply Subtype.ext
+  rw [coe_typeE₈SimpleRootBasis_apply, coe_typeE₈CoordinateEquiv_apply]
+  ext j
+  simp [typeE₈SimpleRoot_apply, Pi.single_apply]
+
+/-- The Gram matrix in the simple-root basis is the type `E₈` Cartan matrix. -/
+@[simp]
+theorem gramMatrix_typeE₈SimpleRootBasis :
+    typeE₈RootLattice.gramMatrix typeE₈SimpleRootBasis = CartanMatrix.E 8 :=
+  gramMatrix_ofGramMatrix _ _ _
+
+/-- The simple roots of type `E₈` pair by the Cartan matrix. -/
+@[simp]
+theorem integralForm_typeE₈SimpleRootBasis (i j : Fin 8) :
+    typeE₈RootLattice.integralForm (typeE₈SimpleRootBasis i) (typeE₈SimpleRootBasis j) =
+      CartanMatrix.E 8 i j := by
+  rw [← gramMatrix_apply, gramMatrix_typeE₈SimpleRootBasis]
+
+/-- Each simple-root basis vector of type `E₈` has squared norm `2`. -/
+@[simp]
+theorem integralNorm_typeE₈SimpleRootBasis (i : Fin 8) :
+    typeE₈RootLattice.integralNorm (typeE₈SimpleRootBasis i) = 2 := by
+  rw [integralNorm_apply, integralForm_typeE₈SimpleRootBasis]
+  revert i
+  decide
 
 /-- **The type `E₈` root lattice is positive definite**, its Gram matrix being the positive
 definite Cartan matrix of the type. -/

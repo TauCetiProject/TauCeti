@@ -191,20 +191,6 @@ theorem coe_mapEquiv_comp_coe_mapEquiv_symm (P : IntegralPointsPresentation n I 
   funext g
   simp only [Function.comp_apply, mapEquiv_apply, map_map_symm, id_eq]
 
-/-- The inverse induced point equivalence cancels the forward equivalence. -/
-@[simp↓]
-theorem mapEquiv_symm_apply_apply (P : IntegralPointsPresentation n I A)
-    (Q : IntegralPointsPresentation n I B) (e : A ≃+* B) (g : P.val) :
-    (P.mapEquiv Q e).symm (P.mapEquiv Q e g) = g :=
-  (P.mapEquiv Q e).symm_apply_apply g
-
-/-- The forward induced point equivalence cancels the inverse equivalence. -/
-@[simp↓]
-theorem mapEquiv_apply_symm_apply (P : IntegralPointsPresentation n I A)
-    (Q : IntegralPointsPresentation n I B) (e : A ≃+* B) (g : Q.val) :
-    P.mapEquiv Q e ((P.mapEquiv Q e).symm g) = g :=
-  (P.mapEquiv Q e).apply_symm_apply g
-
 /-- The identity ring equivalence induces the identity on points. -/
 @[simp]
 theorem mapEquiv_refl (P : IntegralPointsPresentation n I A) :

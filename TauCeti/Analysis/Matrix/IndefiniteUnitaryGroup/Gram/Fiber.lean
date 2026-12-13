@@ -20,6 +20,7 @@ import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Polar
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
 # Measures below the Gram fiber
@@ -338,8 +339,6 @@ theorem isLeFiberMeasure_gramBlocks_mconv [Fintype m] [Fintype k]
       fun_prop)
     hblock.measurable heq
   rw [hpush] at hsecond
-  let : SecondCountableTopology (unitaryGroupOf J) :=
-    (isClosedEmbedding_val hJu).isEmbedding.secondCountableTopology
   let : MeasurableMul₂ (unitaryGroupOf J) := ⟨continuous_mul.measurable⟩
   have hconv := Measure.map_mconv_smul_prod_of_ae_smul_eq μ (x := E₁) (y := E₂) ha₁ hact hfix
   simp only [Subgroup.smul_def, GeneralLinearGroup.smul_def] at hconv

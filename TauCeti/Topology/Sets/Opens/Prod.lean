@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import Mathlib.Topology.Sets.Opens
 public import Mathlib.Topology.Separation.Hausdorff
 
@@ -23,6 +24,7 @@ instance, as Mathlib does for `Closeds`, `Clopens`, `Compacts` and `CompactOpens
   as an open set of `X × X`, with `coe_diagonalCompl` and `mem_diagonalCompl`.
 * `TopologicalSpace.Opens.coe_top_prod`: the whole open set of `X × Y` is the product of the
   whole open sets.
+* `TauCeti.prodIooOpens`: the product of a space with an open real interval.
 -/
 
 @[expose] public section
@@ -65,3 +67,19 @@ theorem coe_top_prod :
   simp
 
 end TopologicalSpace.Opens
+
+namespace TauCeti
+
+open Set
+
+/-- The product of a space with an open real interval, as an open subset of the product. -/
+def prodIooOpens (M : Type*) [TopologicalSpace M] (a b : ℝ) : TopologicalSpace.Opens (M × ℝ) :=
+  ⟨univ ×ˢ Ioo a b, isOpen_univ.prod isOpen_Ioo⟩
+
+/-- Membership in a product strip depends only on the real coordinate. -/
+@[simp]
+theorem mem_prodIooOpens {M : Type*} [TopologicalSpace M] {a b : ℝ} {p : M × ℝ} :
+    p ∈ prodIooOpens M a b ↔ a < p.2 ∧ p.2 < b := by
+  simp [prodIooOpens]
+
+end TauCeti

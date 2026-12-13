@@ -63,7 +63,7 @@ variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
 subdomain of `Sp A`, then `B` is flat over `A`. Nilpotents are allowed in `A`. -/
 theorem flat {B : Type u} [CommRing B] [Algebra K B] {φ : A →ₐ[K] B}
     {U : Set (MaximalSpectrum A)} (h : IsAffinoidSubdomainMap φ U) (hA : IsAffinoidAlgebra K A) :
-    φ.toRingHom.Flat := by
+    (φ : A →+* B).Flat := by
   have := hA.isNoetherianRing
   have := h.isAffinoidAlgebra.isNoetherianRing
   refine RingHom.Flat.of_bijective_quotientMap_pow fun n hn k ↦ ?_
@@ -76,12 +76,10 @@ theorem flat {B : Type u} [CommRing B] [Algebra K B] {φ : A →ₐ[K] B}
     exact MaximalSpectrum.ext
       (IsAffinoidAlgebra.maximalSpectrumComap_asIdeal h.isAffinoidAlgebra φ ⟨n, hn⟩).symm
   have he : ⇑(h.quotientPowAlgEquiv hA hx k) =
-      Ideal.quotientMap ((n.comap φ ^ k).map φ) φ.toRingHom Ideal.le_comap_map := by
+      Ideal.quotientMap _ (φ : A →+* B) Ideal.le_comap_map := by
     ext q
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
     rw [quotientPowAlgEquiv_mk]
-    -- The two sides differ only by `Ideal.map φ = Ideal.map φ.toRingHom`, which holds by `rfl`
-    -- (`Ideal.map_coe`).
     exact (Ideal.quotientMap_mk ..).symm
   exact he ▸ (h.quotientPowAlgEquiv hA hx k).bijective
 

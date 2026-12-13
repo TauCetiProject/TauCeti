@@ -24,7 +24,8 @@ Differentiating this symmetry at `t = 1` gives the reciprocal-polynomial identit
 connected oriented genus-`g` surface on its first cohomology (which preserves the cup product
 pairing, hence is symplectic in a symplectic basis), the Lefschetz zeta function of `φ` is
 `p (t) / (1 - t) ^ 2`. Its coefficients in degrees `a ≥ 2 g - 1` are therefore
-`det (1 - P) (a + 1 - g)`.
+`det (1 - P) (a + 1 - g)`. In lower degrees the self-reciprocity of `p` pairs the coefficients
+`c_a` and `c_b` with `a + b = 2 g - 2`, and `c_a - c_b = det (1 - P) (a + 1 - g)`.
 
 ## Main results
 
@@ -35,6 +36,9 @@ pairing, hence is symplectic in a symplectic basis), the Lefschetz zeta function
 * `SymplecticGroup.derivative_eval_one_charpolyRev`: `p' (1) = g det (1 - P)`.
 * `SymplecticGroup.coeff_coe_charpolyRev_mul_mk_one_sq`: the coefficient of `t ^ a`
   in `det (1 - t P) / (1 - t) ^ 2` is `det (1 - P) (a + 1 - g)` for `a ≥ 2 g - 1`.
+* `SymplecticGroup.coeff_coe_charpolyRev_mul_mk_one_sq_sub_coeff_coe_charpolyRev_mul_mk_one_sq`:
+  the coefficients of `t ^ a` and `t ^ b` in `det (1 - t P) / (1 - t) ^ 2`, for
+  `a + b = 2 g - 2`, differ by `det (1 - P) (a + 1 - g)`.
 -/
 
 public section
@@ -90,6 +94,21 @@ theorem coeff_coe_charpolyRev_mul_mk_one_sq
     (natDegree_charpolyRev_le A).trans (by simpa [two_mul] using ha)
   rw [coeff_coe_mul_mk_one_sq _ hdeg, derivative_eval_one_charpolyRev hA,
     eval_one_charpolyRev]
+  ring
+
+/-- **Reflected coefficients.** For a `2 g × 2 g` symplectic matrix `P` and degrees `a`, `b` with
+`a + b = 2 g - 2`, the coefficients of `t ^ a` and `t ^ b` in
+`det (1 - t P) / (1 - t) ^ 2 = det (1 - t P) (∑ tⁿ) ^ 2` differ by `det (1 - P) (a + 1 - g)`. -/
+theorem coeff_coe_charpolyRev_mul_mk_one_sq_sub_coeff_coe_charpolyRev_mul_mk_one_sq
+    {A : Matrix (l ⊕ l) (l ⊕ l) R} (hA : A ∈ symplecticGroup l R) {a b : ℕ}
+    (hab : a + b + 2 = 2 * Fintype.card l) :
+    PowerSeries.coeff a ((A.charpolyRev : PowerSeries R) * PowerSeries.mk 1 ^ 2) -
+        PowerSeries.coeff b ((A.charpolyRev : PowerSeries R) * PowerSeries.mk 1 ^ 2) =
+      (1 - A).det * (a + 1 - Fintype.card l) := by
+  have hdeg : A.charpolyRev.natDegree ≤ a + b + 2 := by
+    simpa [hab, two_mul] using natDegree_charpolyRev_le A
+  rw [coeff_coe_mul_mk_one_sq_sub_coeff_coe_mul_mk_one_sq_of_reflect_eq hdeg
+    (hab ▸ reflect_charpolyRev hA), derivative_eval_one_charpolyRev hA, eval_one_charpolyRev]
   ring
 
 end SymplecticGroup

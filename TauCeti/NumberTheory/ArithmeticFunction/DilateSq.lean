@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
+import TauCeti.Data.Nat.Interval
 
 /-!
 # Dilating an arithmetic function by squares
@@ -26,6 +27,8 @@ summatory functions of the Liouville and Möbius functions.
 * `ArithmeticFunction.dilateSq`: the dilation `f_□` of `f` by squares.
 * `ArithmeticFunction.dilateSq_mul`, `ArithmeticFunction.dilateSq_one`: dilation respects the
   Dirichlet product and fixes `1`.
+* `ArithmeticFunction.support_dilateSq_subset`: dilation keeps the support in a set of indices
+  closed under squaring.
 * `ArithmeticFunction.mul_dilateSq_apply`: `(f * g_□)(n) = ∑_{d² ∣ n} f(n / d²) g(d)`.
 * `ArithmeticFunction.sum_Ioc_dilateSq_mul`:
   `∑_{0 < n ≤ N} (g_□ * f)(n) = ∑_{0 < d ≤ √N} g(d) ∑_{0 < k ≤ N / d²} f(k)`.
@@ -59,6 +62,11 @@ theorem dilateSq_apply (n : ℕ) : f.dilateSq n = if IsSquare n then f n.sqrt el
 theorem dilateSq_apply_sq (m : ℕ) : f.dilateSq (m ^ 2) = f m := by
   simp [dilateSq_apply, sq, Nat.sqrt_eq]
 
+/-- The dilation keeps the value at `1 = 1²`. -/
+@[simp]
+theorem dilateSq_apply_one : f.dilateSq 1 = f 1 := by
+  simpa only [one_pow] using f.dilateSq_apply_sq 1
+
 theorem dilateSq_apply_of_not_isSquare {n : ℕ} (hn : ¬IsSquare n) : f.dilateSq n = 0 := by
   simp [dilateSq_apply, hn]
 
@@ -70,23 +78,25 @@ theorem exists_eq_sq_of_dilateSq_apply_ne_zero {n : ℕ} (hn : f.dilateSq n ≠ 
   rintro ⟨m, rfl⟩
   exact h ⟨m, (sq m).symm⟩
 
+variable {f} in
+/-- **Dilation by squares keeps supports closed under squaring.** The dilation `f_□` vanishes off
+the squares `m²` of the indices `m` with `f(m) ≠ 0`. -/
+theorem support_dilateSq_subset {T : Set ℕ} (hT : ∀ m ∈ T, m ^ 2 ∈ T)
+    (hf : Function.support f ⊆ T) : Function.support f.dilateSq ⊆ T := fun n hn ↦ by
+  obtain ⟨m, rfl⟩ := f.exists_eq_sq_of_dilateSq_apply_ne_zero hn
+  rw [Function.mem_support, dilateSq_apply_sq] at hn
+  exact hT m (hf hn)
+
 end Zero
 
 /-- The summatory function of a dilated function is a sum over `d ≤ √N`:
 `∑_{0 < m ≤ N} g_□(m) = ∑_{0 < d ≤ √N} g(d)`. -/
 theorem sum_Ioc_dilateSq [AddCommMonoid R] (g : ArithmeticFunction R) (N : ℕ) :
     ∑ m ∈ Ioc 0 N, g.dilateSq m = ∑ d ∈ Ioc 0 N.sqrt, g d := by
-  have himg : (Ioc 0 N.sqrt).image (· ^ 2) ⊆ Ioc 0 N := fun m hm ↦ by
-    obtain ⟨d, hd, rfl⟩ := mem_image.1 hm
-    rw [mem_Ioc] at hd ⊢
-    exact ⟨pow_pos hd.1 2, Nat.le_sqrt'.1 hd.2⟩
-  rw [← sum_subset himg fun m hmN hm ↦ ?_,
-    sum_image fun a _ b _ h ↦ Nat.pow_left_injective two_ne_zero h]
-  · exact sum_congr rfl fun d _ ↦ g.dilateSq_apply_sq d
-  refine g.dilateSq_apply_of_not_isSquare fun ⟨r, hr⟩ ↦ hm (mem_image.2 ⟨r, ?_, by rw [hr, sq]⟩)
-  rw [mem_Ioc] at hmN ⊢
-  subst hr
-  exact ⟨Nat.pos_of_ne_zero (by rintro rfl; simp at hmN), Nat.le_sqrt.2 hmN.2⟩
+  simp only [← Icc_add_one_left_eq_Ioc, zero_add]
+  rw [← sum_filter_of_ne fun n _ hn ↦ by_contra fun h ↦ hn (g.dilateSq_apply_of_not_isSquare h),
+    Nat.sum_Icc_filter_isSquare_eq]
+  exact sum_congr rfl fun d _ ↦ g.dilateSq_apply_sq d
 
 section Semiring
 

@@ -316,6 +316,16 @@ theorem dgMorseComplexDirectHom_def (𝓕 : DGLocalSystem Y y₀ R) :
           𝓕 :=
   (rfl)
 
+/-- The direct map is the comparison with pulled-back coefficients
+(`dgMorseComplexPullbackCollapseHom`) followed by the continuation map along `φ`. -/
+theorem dgMorseComplexDirectHom_eq_comp (𝓕 : DGLocalSystem Y y₀ R) :
+    hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
+        T 𝓕 =
+      hX₀.dgMorseComplexPullbackCollapseHom hf₀ hdense₀ hc₀ hθ₀ g hg hθφ H Tm 𝓕 ≫
+        hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ T
+          𝓕 := by
+  rw [dgMorseComplexDirectHom_def, dgMorseComplexPullbackCollapseHom_def, Category.assoc]
+
 /-- **The direct map is natural in the coefficients**: for a morphism `ψ : 𝓕 ⟶ 𝓖` of DG local
 systems on `(Y, y₀)`, the direct map commutes with the morphism of DG Morse complexes induced by
 `ψ` on the target and by its pullback `g^* ψ` on the source. -/
@@ -477,10 +487,10 @@ theorem loopChainMap_morseContinuationCocycle_ν (x : criticalPoints 𝓘(ℝ, E
     (y : criticalPoints 𝓘(ℝ, E') f₁) :
     loopChainMap R g' hg'
         ((hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ
-          T).ν x y) =
+          (θ.comp φ) (fun _ ↦ rfl) T).ν x y) =
       (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ (θ := g'.comp θ)
         (comp_apply_criticalPoints_eq (θ := θ.comp φ) hθφ g' hg')
-        (comp_apply_criticalPoints_eq hθ g' hg') T).ν x y := by
+        (comp_apply_criticalPoints_eq hθ g' hg') ((g'.comp θ).comp φ) (fun _ ↦ rfl) T).ν x y := by
   rw [morseContinuationCocycle_ν, morseContinuationCocycle_ν, loopChainMap_cubicalChainSumMap,
     hX₀.morseContinuationEvaluation_comp φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ g' hg']
 

@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.Normed.Group.Continuity
+import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
+import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import Mathlib.Analysis.Normed.Group.Indicator
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.MetricSpace.Bounded
 
@@ -22,10 +25,14 @@ three times the sum of their squared norms. The extended norm satisfies the tria
 extended-norm bound, and `‖x‖ₑ < ENNReal.ofReal r` exactly when `‖x‖ < r`. For `g > 0`, a radius
 `r ≥ 0` is at most `ENNReal.ofReal g / ‖ψ‖ₑ` exactly when `r * ‖ψ‖ ≤ g`. Through the point
 `b`, a bound `c ‖a - b‖² ≤ r` with `c > 0` bounds `‖a‖²` by `2 / c * r + 2 ‖b‖²`. The
-reciprocal transform `(1 + ‖x - a‖²)⁻¹` of a squared distance is at most `1`.
+reciprocal transform `(1 + ‖x - a‖²)⁻¹` of a squared distance is at most `1`. Bounds
+`‖b‖² ≤ r² T` and `‖a - b‖² ≤ s² T` give `‖a‖² ≤ (r + s)² T`
+(`TauCeti.norm_sq_le_of_norm_sq_le_of_norm_sub_sq_le`).
 
 A bound `α ‖u_h - v‖ ≤ c + K ‖u - v‖` with `α > 0` gives a bound on `‖u - u_h‖`
 by the triangle inequality (`TauCeti.norm_sub_le_of_mul_norm_sub_le`).
+An inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0`
+(`TauCeti.eq_zero_of_mul_norm_le_norm`).
 
 An unbounded set stays unbounded after removing a closed ball, since a closed ball is bounded.
 
@@ -57,6 +64,9 @@ The points at which a map comes within `ε` of a set form the preimage of the un
 
 A point off a finite set stays farther than `ε` from all of its points for every small enough
 `ε > 0`.
+
+Over a pairwise disjoint family of sets `Aᵢ`, a finite sum `∑ᵢ 𝟙_{Aᵢ} cᵢ` is bounded in norm by
+any bound on its coefficients (`Pairwise.norm_sum_indicator_le`).
 
 A fixed point `v` of a map `T` with `‖T v‖ ≤ R + γ ‖v‖` and `γ < 1` has norm at most
 `R / (1 - γ)`.
@@ -157,6 +167,11 @@ theorem norm_sub_le_of_mul_norm_sub_le {V : Type*} [SeminormedAddCommGroup V]
     _ ≤ ‖u - v‖ + (K / α * ‖u - v‖ + c / α) := by gcongr
     _ = (1 + K / α) * ‖u - v‖ + c / α := by ring
 
+/-- An inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0`. -/
+theorem eq_zero_of_mul_norm_le_norm {E F : Type*} [NormedAddGroup E] [SeminormedAddGroup F]
+    {c : ℝ} (hc : 0 < c) {x : E} {y : F} (h : c * ‖x‖ ≤ ‖y‖) (hy : y = 0) : x = 0 :=
+  norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right (by simpa [hy] using h) hc)
+
 /-- **Squared triangle inequality.** The squared distance from `a` to `b` is at most twice the sum
 of the squared distances from `a` and from `b` to an intermediate point `c`. -/
 theorem norm_sub_sq_le_two_mul {E : Type*} [SeminormedAddCommGroup E] (a b c : E) :
@@ -210,6 +225,44 @@ theorem norm_sq_le_of_mul_norm_sub_sq_le {E : Type*} [SeminormedAddGroup E] {a b
   have htri := (pow_le_pow_left₀ (norm_nonneg a) (norm_le_norm_sub_add a b) 2).trans add_sq_le
   rw [div_mul_eq_mul_div, mul_div_assoc]
   linarith
+
+/-- If `‖b‖² ≤ r² T` and `‖a - b‖² ≤ s² T` with `r, s ≥ 0`, then `‖a‖² ≤ (r + s)² T`: the
+triangle inequality through `b`, in squared form with a common scale `T`. Adapted from
+https://github.com/TauCetiProject/TauCeti/pull/50830 (sqrt-of-2). -/
+theorem norm_sq_le_of_norm_sq_le_of_norm_sub_sq_le {E : Type*} [SeminormedAddGroup E] {a b : E}
+    {r s T : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) (hb : ‖b‖ ^ 2 ≤ r ^ 2 * T)
+    (hab : ‖a - b‖ ^ 2 ≤ s ^ 2 * T) :
+    ‖a‖ ^ 2 ≤ (r + s) ^ 2 * T := by
+  rcases lt_or_ge T 0 with hT | hT
+  · -- For `T < 0` both hypotheses force norm `0`, and then `r ^ 2 * T = s ^ 2 * T = 0`.
+    have hrT : r ^ 2 * T = 0 :=
+      le_antisymm (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg r) hT.le)
+        ((sq_nonneg _).trans hb)
+    have hsT : s ^ 2 * T = 0 :=
+      le_antisymm (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg s) hT.le)
+        ((sq_nonneg _).trans hab)
+    have hr₀ : r = 0 := pow_eq_zero_iff two_ne_zero |>.mp
+      ((mul_eq_zero.mp hrT).resolve_right hT.ne)
+    have hs₀ : s = 0 := pow_eq_zero_iff two_ne_zero |>.mp
+      ((mul_eq_zero.mp hsT).resolve_right hT.ne)
+    have hb₀ : ‖b‖ = 0 := pow_eq_zero_iff two_ne_zero |>.mp
+      (le_antisymm (hb.trans_eq hrT) (sq_nonneg _))
+    have hab₀ : ‖a - b‖ = 0 := pow_eq_zero_iff two_ne_zero |>.mp
+      (le_antisymm (hab.trans_eq hsT) (sq_nonneg _))
+    have ha₀ : ‖a‖ = 0 :=
+      le_antisymm ((norm_le_norm_sub_add a b).trans_eq (by rw [hab₀, hb₀, add_zero]))
+        (norm_nonneg _)
+    simp [ha₀, hr₀, hs₀]
+  have hM : Real.sqrt T ^ 2 = T := Real.sq_sqrt hT
+  have hM₀ : 0 ≤ Real.sqrt T := Real.sqrt_nonneg T
+  have h₁ : ‖b‖ ≤ r * Real.sqrt T :=
+    (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hr hM₀)).mp (by rwa [mul_pow, hM])
+  have h₂ : ‖a - b‖ ≤ s * Real.sqrt T :=
+    (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hs hM₀)).mp (by rwa [mul_pow, hM])
+  have h₃ : ‖a‖ ≤ (r + s) * Real.sqrt T := (norm_le_norm_sub_add a b).trans (by linarith)
+  calc
+    ‖a‖ ^ 2 ≤ ((r + s) * Real.sqrt T) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h₃ 2
+    _ = (r + s) ^ 2 * T := by rw [mul_pow, hM]
 
 /-- The reciprocal transform `(1 + ‖x - a‖²)⁻¹` of the squared distance is at most `1`. -/
 theorem inv_one_add_norm_sub_sq_le_one {E : Type*} [SeminormedAddCommGroup E] (x a : E) :
@@ -424,3 +477,18 @@ theorem exists_isPeak {X E : Type*} [NormedAddGroup E] {F : X → E}
     exact ⟨y, norm_pos_iff.mpr hy⟩
 
 end TauCeti
+
+/-- Over a pairwise disjoint family of sets `Aᵢ`, a finite sum `∑ᵢ 𝟙_{Aᵢ} cᵢ` of indicators of
+constants is bounded in norm by any nonnegative bound on the coefficients. -/
+theorem Pairwise.norm_sum_indicator_le {ι α E : Type*} [SeminormedAddCommGroup E]
+    {A : ι → Set α} (hd : Pairwise (Function.onFun Disjoint A)) {s : Finset ι} {c : ι → E}
+    {C : ℝ} (hC : 0 ≤ C) (hc : ∀ i ∈ s, ‖c i‖ ≤ C) (x : α) :
+    ‖∑ i ∈ s, (A i).indicator (fun _ => c i) x‖ ≤ C := by
+  calc ‖∑ i ∈ s, (A i).indicator (fun _ => c i) x‖
+      ≤ ∑ i ∈ s, (A i).indicator (fun _ => C) x := by
+        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i hi => ?_)
+        rw [norm_indicator_eq_indicator_norm]
+        exact Set.indicator_le_indicator (hc i hi)
+    _ = (⋃ i ∈ s, A i).indicator (fun _ => C) x :=
+        (Finset.indicator_biUnion_apply s A (fun i _ j _ hij => hd hij) x).symm
+    _ ≤ C := Set.indicator_apply_le' (fun _ => le_rfl) fun _ => hC

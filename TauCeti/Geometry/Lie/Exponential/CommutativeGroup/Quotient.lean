@@ -61,6 +61,8 @@ formula `[Λ_ℤ(G') : df(Λ_ℤ(G))] = [ker f : exp(ker df)]`
   lattice of the target when `ker f` is connected.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.periodLattice_inf_eq_map_lieMapSubtypeVal`: the period
   lattice of a closed subgroup is the part of the ambient period lattice in its Lie algebra.
+* `TauCeti.Lie.EmbeddedLieSubgroupData.span_periodLattice_inf`: the Lie algebra of a compact
+  subgroup is spanned by the part of the ambient period lattice that it contains.
 * `Subgroup.relIndex_map_lieMap_quotientMkSmoothHom_periodLattice`,
   `Subgroup.map_lieMap_quotientMkSmoothHom_periodLattice`,
   `Subgroup.periodLattice_inf_ker_lieMap_quotientMkSmoothHom`: the same statements for the
@@ -210,6 +212,24 @@ theorem periodLattice_inf_eq_map_lieMapSubtypeVal (d : EmbeddedLieSubgroupData I
     refine ⟨?_, d.range_lieMapSubtypeVal_eq ▸ LieHom.mem_range_self _ _⟩
     rw [mem_periodLattice] at hY ⊢
     rw [← map_smul, d.lieExp_lieMapSubtypeVal, hY, OneMemClass.coe_one]
+
+/-- **The Lie algebra of a compact subgroup is rational.** For a compact embedded Lie subgroup `N`
+of a commutative Lie group `G`, the Lie algebra `𝔫` of `N` is spanned by the elements of the period
+lattice `Λ_ℤ(G)` that it contains: `𝔫 = span_ℝ (Λ_ℤ(G) ∩ 𝔫)`. Indeed `Λ_ℤ(G) ∩ 𝔫` is the image
+under `dι` of the period lattice of the compact commutative Lie group `N`, which spans the Lie
+algebra of `N`. -/
+theorem span_periodLattice_inf (d : EmbeddedLieSubgroupData I N E') [CompactSpace N] :
+    Submodule.span ℝ ((periodLattice I G ⊓
+        (lieSubalgebraOfSubgroup (I := I) N).toSubmodule.toAddSubgroup : AddSubgroup _) :
+        Set (LeftInvariantDerivation I G)) =
+      (lieSubalgebraOfSubgroup (I := I) N).toSubmodule := by
+  let _ := d.chartedSpace
+  let _ := d.lieGroup
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : IsMulCommutative N := ⟨⟨fun a b ↦ Subtype.ext (IsMulCommutative.is_comm.comm (a : G) b)⟩⟩
+  rw [d.periodLattice_inf_eq_map_lieMapSubtypeVal, AddSubgroup.coe_map,
+    LinearMap.toAddMonoidHom_coe, Submodule.span_image, span_periodLattice_eq_top,
+    Submodule.map_top, ← LieHom.range_toSubmodule, d.range_lieMapSubtypeVal_eq]
 
 end TauCeti.Lie.EmbeddedLieSubgroupData
 

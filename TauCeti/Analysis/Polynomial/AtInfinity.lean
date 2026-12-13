@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Polynomial.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Polynomial.L1Norm
 import TauCeti.MeasureTheory.Integral.Asymptotics
 
 /-!
@@ -50,15 +51,16 @@ The polynomial input is Mathlib's `Polynomial.isEquivalent_cobounded_leading_mon
   `n ≤ deg Q` whose coefficients tend to zero are bounded by `δ (1 + ‖Q‖)` everywhere, with
   `δ → 0`.
 * `Polynomial.exists_tendsto_eventually_abs_norm_eval_sub_le`: if the coefficients of `P i`
-  converge to those of a nonconstant `Q`, with eventually `deg P i ≤ deg Q`, then
+  converge to those of `Q`, with eventual degree bounds for both values and derivatives, then
   `|‖P i‖ - ‖Q‖| ≤ δ (1 + ‖Q‖)` and `|‖P i'‖ - ‖Q'‖| ≤ δ (1 + ‖Q'‖)` everywhere, with `δ → 0`.
 * `Polynomial.exists_tendsto_eventually_norm_eval_sub_le`: if the coefficients of `P i` converge
   to those of `Q`, with eventually `deg P i ≤ deg Q`, then `‖P i - Q‖ ≤ δ (1 + ‖Q‖)` and
   `‖P i' - Q'‖ ≤ δ (1 + ‖Q‖)` everywhere, with `δ → 0`.
 
-These six hold over normed rings `R` with multiplicative norm; the last four assume `R` proper,
-and the last three also nontrivial; `Polynomial.exists_tendsto_eventually_abs_norm_eval_sub_le`
-assumes characteristic zero as well.
+These six hold over normed rings `R` with multiplicative norm, including the zero ring.
+The absolute norm comparison uses an explicit degree bound on the derivatives; over
+characteristic zero this follows from the degree bound on the original polynomials.
+None of these six requires properness.
 
 For complex polynomials, `Polynomial.exists_norm_eval_le_mul_three_add_abs_im_rpow` bounds `P` on
 a vertical strip `|Re s| ≤ B` by `K (3 + |Im s|) ^ (deg P)`, and
@@ -285,35 +287,49 @@ theorem isBigO_cobounded_eval_norm_pow_of_natDegree_le {Q : Polynomial R} {n : �
   simpa only [norm_pow] using
     ((isBigO_cobounded_pow_natDegree Q).trans (isBigO_pow_pow_cobounded_of_le hQ)).norm_right
 
-variable [ProperSpace R]
-
 /-- A polynomial `A` of degree at most that of `Q` is bounded by a multiple of `1 + ‖Q‖`
 everywhere. -/
 theorem exists_norm_eval_le_mul_one_add_norm_eval {A Q : Polynomial R}
     (h : A.degree ≤ Q.degree) : ∃ C : ℝ, 0 ≤ C ∧ ∀ z, ‖A.eval z‖ ≤ C * (1 + ‖Q.eval z‖) := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · refine ⟨0, le_rfl, fun z ↦ ?_⟩
+    have hz : A.eval z = 0 := Subsingleton.elim _ _
+    simp [hz]
+  have := NormMulClass.toNormOneClass (α := R)
   obtain ⟨c, hc, hO⟩ := (isBigO_cobounded_of_degree_le h).exists_pos
   obtain ⟨r, -, hr⟩ :=
     (Metric.hasBasis_cobounded_compl_closedBall (0 : R)).eventually_iff.mp hO.bound
-  obtain ⟨C₁, hC₁⟩ := (isCompact_closedBall (0 : R) r).exists_bound_of_continuousOn
-    A.continuous.continuousOn
-  refine ⟨max c (max C₁ 0), by positivity, fun z ↦ ?_⟩
+  let B := A.l1Norm * max 1 r ^ A.natDegree
+  have hB : 0 ≤ B := mul_nonneg A.l1Norm_nonneg (by positivity)
+  refine ⟨max c B, by positivity, fun z ↦ ?_⟩
   have hQ : 0 ≤ ‖Q.eval z‖ := norm_nonneg _
   by_cases hz : z ∈ Metric.closedBall (0 : R) r
-  · calc ‖A.eval z‖ ≤ max C₁ 0 := (hC₁ z hz).trans (le_max_left _ _)
-      _ ≤ max c (max C₁ 0) * (1 + ‖Q.eval z‖) := by
-        nlinarith [le_max_right c (max C₁ 0), le_max_right C₁ 0]
+  · have hz0 : ‖z‖ ≤ r := by simpa [Metric.mem_closedBall, dist_zero_right] using hz
+    have hzB : ‖A.eval z‖ ≤ B := by
+      exact (norm_eval_le_l1Norm_mul A z).trans (by
+        dsimp only [B]
+        exact mul_le_mul_of_nonneg_left
+          (pow_le_pow_left₀ (by positivity) (max_le_max le_rfl hz0) _) A.l1Norm_nonneg)
+    calc ‖A.eval z‖ ≤ B := hzB
+      _ ≤ max c B * (1 + ‖Q.eval z‖) := by
+        nlinarith [le_max_right c B]
   · calc ‖A.eval z‖ ≤ c * ‖Q.eval z‖ := hr hz
-      _ ≤ max c (max C₁ 0) * (1 + ‖Q.eval z‖) :=
+      _ ≤ max c B * (1 + ‖Q.eval z‖) :=
         mul_le_mul (le_max_left _ _) (by linarith) hQ (by positivity)
 
 /-- If the polynomials `A i` eventually have degree at most `n`, where `n` is at most the degree
 of `Q`, and their coefficients tend to zero, then `‖A i‖ ≤ δ i (1 + ‖Q‖)` everywhere for some
 nonnegative `δ i → 0`. -/
-theorem exists_tendsto_eventually_forall_norm_eval_le [Nontrivial R] {ι : Type*} {l : Filter ι}
+theorem exists_tendsto_eventually_forall_norm_eval_le {ι : Type*} {l : Filter ι}
     {A : ι → Polynomial R} {Q : Polynomial R} {n : ℕ} (hn : (n : WithBot ℕ) ≤ Q.degree)
     (hA : ∀ᶠ i in l, (A i).natDegree ≤ n) (hc : ∀ k, Tendsto (fun i ↦ (A i).coeff k) l (𝓝 0)) :
     ∃ δ : ι → ℝ, (∀ i, 0 ≤ δ i) ∧ Tendsto δ l (𝓝 0) ∧
       ∀ᶠ i in l, ∀ z, ‖(A i).eval z‖ ≤ δ i * (1 + ‖Q.eval z‖) := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · refine ⟨fun _ ↦ 0, fun _ ↦ le_rfl, tendsto_const_nhds,
+      Filter.Eventually.of_forall fun i z ↦ ?_⟩
+    have hzero : ∀ a : R, a = 0 := fun _ ↦ Subsingleton.elim _ _
+    simp [hzero]
   -- Each monomial `z ^ k`, `k ≤ n`, is bounded by a multiple `C k` of `1 + ‖Q‖`.
   have hX : ∀ k : Fin (n + 1), ∃ C : ℝ, 0 ≤ C ∧
       ∀ z, ‖((X : Polynomial R) ^ (k : ℕ)).eval z‖ ≤ C * (1 + ‖Q.eval z‖) := fun k ↦
@@ -332,52 +348,20 @@ theorem exists_tendsto_eventually_forall_norm_eval_le [Nontrivial R] {ι : Type*
     refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
     simpa [mul_comm, eval_X_pow] using hC k z
 
-/-- If the coefficients of the polynomials `P i` converge to those of a polynomial `Q` of
-positive degree, and eventually `deg P i ≤ deg Q`, then for some nonnegative `δ i → 0`,
-eventually `|‖P i‖ - ‖Q‖| ≤ δ i (1 + ‖Q‖)` and `|‖P i'‖ - ‖Q'‖| ≤ δ i (1 + ‖Q'‖)` everywhere. -/
-theorem exists_tendsto_eventually_abs_norm_eval_sub_le [Nontrivial R] [CharZero R] {ι : Type*}
-    {l : Filter ι} {P : ι → Polynomial R} {Q : Polynomial R} (hQ : 0 < Q.natDegree)
-    (hdeg : ∀ᶠ i in l, (P i).natDegree ≤ Q.natDegree)
-    (hcoeff : ∀ k, Tendsto (fun i ↦ (P i).coeff k) l (𝓝 (Q.coeff k))) :
-    ∃ δ : ι → ℝ, (∀ i, 0 ≤ δ i) ∧ Tendsto δ l (𝓝 0) ∧ ∀ᶠ i in l, ∀ z,
-      |‖(P i).eval z‖ - ‖Q.eval z‖| ≤ δ i * (1 + ‖Q.eval z‖) ∧
-      |‖(P i).derivative.eval z‖ - ‖Q.derivative.eval z‖| ≤
-        δ i * (1 + ‖Q.derivative.eval z‖) := by
-  have hQ0 : Q ≠ 0 := by rintro rfl; simp at hQ
-  -- Closeness of the values.
-  obtain ⟨δ₁, hδ₁0, hδ₁, hP₁⟩ :=
-    exists_tendsto_eventually_forall_norm_eval_le (A := fun i ↦ P i - Q)
-    (Q := Q) (n := Q.natDegree) (degree_eq_natDegree hQ0).ge
-    (hdeg.mono fun i hi ↦ (natDegree_sub_le _ _).trans (max_le hi le_rfl))
-    fun k ↦ by simpa using (hcoeff k).sub_const (Q.coeff k)
-  -- Closeness of the derivatives.
-  obtain ⟨δ₂, hδ₂0, hδ₂, hP₂⟩ := exists_tendsto_eventually_forall_norm_eval_le
-    (A := fun i ↦ derivative (P i - Q)) (Q := derivative Q)
-    (n := Q.natDegree - 1) (degree_derivative hQ.ne').ge
-    (hdeg.mono fun i hi ↦ (natDegree_derivative_le _).trans
-      (Nat.sub_le_sub_right ((natDegree_sub_le _ _).trans (max_le hi le_rfl)) 1))
-    fun k ↦ by
-      simpa [coeff_derivative, sub_mul] using
-        ((hcoeff (k + 1)).sub_const (Q.coeff (k + 1))).mul_const ((k : R) + 1)
-  refine ⟨fun i ↦ δ₁ i + δ₂ i, fun i ↦ add_nonneg (hδ₁0 i) (hδ₂0 i),
-    by simpa using hδ₁.add hδ₂, ?_⟩
-  filter_upwards [hP₁, hP₂] with i h₁ h₂ z
-  refine ⟨(abs_norm_sub_norm_le _ _).trans (le_trans (by simpa using h₁ z :
-      ‖(P i).eval z - Q.eval z‖ ≤ δ₁ i * (1 + ‖Q.eval z‖)) ?_),
-    (abs_norm_sub_norm_le _ _).trans (le_trans (by simpa using h₂ z :
-      ‖(P i).derivative.eval z - Q.derivative.eval z‖ ≤ δ₂ i * (1 + ‖Q.derivative.eval z‖)) ?_)⟩
-  · exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (hδ₂0 i)) (by positivity)
-  · exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (hδ₁0 i)) (by positivity)
-
 /-- If the coefficients of the polynomials `P i` converge to those of `Q`, and eventually
 `deg P i ≤ deg Q`, then for some nonnegative `δ i → 0`, eventually `‖P i - Q‖ ≤ δ i (1 + ‖Q‖)`
 and `‖P i' - Q'‖ ≤ δ i (1 + ‖Q‖)` everywhere. -/
-theorem exists_tendsto_eventually_norm_eval_sub_le [Nontrivial R] {ι : Type*} {l : Filter ι}
+theorem exists_tendsto_eventually_norm_eval_sub_le {ι : Type*} {l : Filter ι}
     {P : ι → Polynomial R} {Q : Polynomial R} (hdeg : ∀ᶠ i in l, (P i).natDegree ≤ Q.natDegree)
     (hcoeff : ∀ k, Tendsto (fun i ↦ (P i).coeff k) l (𝓝 (Q.coeff k))) :
     ∃ δ : ι → ℝ, (∀ i, 0 ≤ δ i) ∧ Tendsto δ l (𝓝 0) ∧ ∀ᶠ i in l, ∀ z,
       ‖(P i).eval z - Q.eval z‖ ≤ δ i * (1 + ‖Q.eval z‖) ∧
       ‖(P i).derivative.eval z - Q.derivative.eval z‖ ≤ δ i * (1 + ‖Q.eval z‖) := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · refine ⟨fun _ ↦ 0, fun _ ↦ le_rfl, tendsto_const_nhds,
+      Filter.Eventually.of_forall fun i z ↦ ?_⟩
+    have hzero : ∀ a : R, a = 0 := fun _ ↦ Subsingleton.elim _ _
+    simp [hzero]
   classical
   -- Compare with `Q` itself, or with the constant `1` when `Q = 0`.
   set S : Polynomial R := if Q = 0 then 1 else Q
@@ -414,6 +398,31 @@ theorem exists_tendsto_eventually_norm_eval_sub_le [Nontrivial R] {ι : Type*} {
   rw [eval_sub] at e₁
   rw [derivative_sub, eval_sub] at e₂
   constructor <;> linarith
+
+/-- If the coefficients of `P i` converge to those of `Q`, and both the polynomials and their
+derivatives eventually have natural degree at most those of `Q` and its derivative respectively,
+then for some nonnegative `δ i → 0`, their absolute norm differences are bounded everywhere by
+`δ i (1 + ‖Q‖)` and `δ i (1 + ‖Q'‖)` respectively. -/
+theorem exists_tendsto_eventually_abs_norm_eval_sub_le {ι : Type*} {l : Filter ι}
+    {P : ι → Polynomial R} {Q : Polynomial R}
+    (hdeg : ∀ᶠ i in l, (P i).natDegree ≤ Q.natDegree)
+    (hder : ∀ᶠ i in l, (P i).derivative.natDegree ≤ Q.derivative.natDegree)
+    (hcoeff : ∀ k, Tendsto (fun i ↦ (P i).coeff k) l (𝓝 (Q.coeff k))) :
+    ∃ δ : ι → ℝ, (∀ i, 0 ≤ δ i) ∧ Tendsto δ l (𝓝 0) ∧ ∀ᶠ i in l, ∀ z,
+      |‖(P i).eval z‖ - ‖Q.eval z‖| ≤ δ i * (1 + ‖Q.eval z‖) ∧
+      |‖(P i).derivative.eval z‖ - ‖Q.derivative.eval z‖| ≤
+        δ i * (1 + ‖Q.derivative.eval z‖) := by
+  obtain ⟨δ₁, hδ₁0, hδ₁, hP₁⟩ := exists_tendsto_eventually_norm_eval_sub_le hdeg hcoeff
+  obtain ⟨δ₂, hδ₂0, hδ₂, hP₂⟩ := exists_tendsto_eventually_norm_eval_sub_le
+    (P := fun i ↦ derivative (P i)) (Q := derivative Q) hder
+    (fun k ↦ by simpa [coeff_derivative] using (hcoeff (k + 1)).mul_const ((k : R) + 1))
+  refine ⟨fun i ↦ δ₁ i + δ₂ i, fun i ↦ add_nonneg (hδ₁0 i) (hδ₂0 i),
+    by simpa using hδ₁.add hδ₂, ?_⟩
+  filter_upwards [hP₁, hP₂] with i h₁ h₂ z
+  refine ⟨(abs_norm_sub_norm_le _ _).trans ((h₁ z).1.trans ?_),
+    (abs_norm_sub_norm_le _ _).trans ((h₂ z).1.trans ?_)⟩
+  · exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (hδ₂0 i)) (by positivity)
+  · exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (hδ₁0 i)) (by positivity)
 
 end NormedRing
 
