@@ -24,10 +24,10 @@ transpositions gives the polynomial presentation `TauCeti.swapWordPresentation m
 `TauCeti.swapWord l`; choosing a word for `σ` gives `Equiv.Perm.permRefactorPresentation σ n K` and
 `Equiv.Perm.permRefactor σ`. The chosen word determines `permRefactorPresentation`'s Zariski-open
 domain, which contains diagonal tuples with pairwise disjoint spectra, and
-`permRefactor_eq_swapWord` identifies `σ.permRefactor X` with `swapWord l X` on any word `l`
-representing `σ` whose domain contains `X` when the characteristic polynomials are pairwise
-coprime. On the stated domains, `Equiv.Perm.permRefactor` satisfies uniqueness, composition,
-inversion, conjugation, and block-diagonal compatibility.
+`permRefactor_eq_swapWord` identifies `σ.permRefactor X` with `swapWord l X` for any word `l`
+representing `σ` when `X` lies in both presentation domains and its characteristic polynomials
+are pairwise coprime. On the stated domains, `Equiv.Perm.permRefactor` satisfies uniqueness,
+composition, inversion, conjugation, and block-diagonal compatibility.
 
 ## References
 
@@ -95,6 +95,17 @@ theorem eq_of_linearFactorProd_eq_of_charpoly_eq {d : ℕ} {A B : Fin d → Matr
     (hchar : ∀ i, (A i).charpoly = (B i).charpoly)
     (hcop : Pairwise fun i j : Fin d ↦ IsCoprime (A i).charpoly (A j).charpoly) : A = B :=
   eq_of_linearFactorProd_eq hprod fun i j hij ↦ by rw [← hchar j]; exact hcop hij.ne
+
+private theorem eq_of_linearFactorProd_eq_of_charpoly_eq_perm {d : ℕ}
+    {A B X : Fin d → Matrix n n R} (σ : Equiv.Perm (Fin d))
+    (hprod : linearFactorProd A = linearFactorProd B)
+    (hA : ∀ i, (A i).charpoly = (X (σ i)).charpoly)
+    (hB : ∀ i, (B i).charpoly = (X (σ i)).charpoly)
+    (hcop : Pairwise fun i j ↦ IsCoprime (X i).charpoly (X j).charpoly) : A = B := by
+  refine eq_of_linearFactorProd_eq_of_charpoly_eq hprod (fun i ↦ (hA i).trans (hB i).symm) ?_
+  intro i j hij
+  rw [hA i, hA j]
+  exact hcop (σ.injective.ne hij)
 
 end Prod
 
@@ -402,14 +413,14 @@ theorem swapWord_eq_of_prod_eq {m : ℕ} {l₁ l₂ : List (Fin m)}
     (h1 : tuplePointEquiv X ∈ (swapWordPresentation m n K l₁).dom)
     (h2 : tuplePointEquiv X ∈ (swapWordPresentation m n K l₂).dom)
     (hcop : Pairwise fun i j ↦ IsCoprime (X i).charpoly (X j).charpoly) :
-    swapWord l₁ X = swapWord l₂ X :=
-  eq_of_linearFactorProd_eq_of_charpoly_eq
+    swapWord l₁ X = swapWord l₂ X := by
+  let σ := (l₂.map fun k ↦ Equiv.swap k.castSucc k.succ).prod
+  have hchar (i : Fin (m + 1)) : (swapWord l₁ X i).charpoly = (X (σ i)).charpoly :=
+    (charpoly_swapWord l₁ h1 i).trans (congrArg (fun π : Equiv.Perm (Fin (m + 1)) ↦
+      (X (π i)).charpoly) hl)
+  exact eq_of_linearFactorProd_eq_of_charpoly_eq_perm (X := X) σ
     ((linearFactorProd_swapWord l₁ h1).trans (linearFactorProd_swapWord l₂ h2).symm)
-    (fun i ↦ by rw [charpoly_swapWord l₁ h1 i, charpoly_swapWord l₂ h2 i, hl])
-    fun i j hij ↦ by
-      dsimp only
-      rw [charpoly_swapWord l₁ h1 i, charpoly_swapWord l₁ h1 j]
-      exact hcop ((Equiv.injective _).ne hij)
+    hchar (charpoly_swapWord l₂ h2) hcop
 
 private theorem swapWordPresentation_conj_aux {m : ℕ} (l : List (Fin m)) (G : (Matrix n n K)ˣ)
     {X : Fin (m + 1) → Matrix n n K} :
@@ -433,13 +444,25 @@ private theorem swapWordPresentation_conj_aux {m : ℕ} (l : List (Fin m)) (G : 
     obtain ⟨hx0, hcan⟩ := (mem_dom_swapWordPresentation_append l k).1 hx
     rw [swapWord_append l k hx', swapWord_append l k hx, ih.2 hx0, adjacentSwap_conj k G _ hcan]
 
-private theorem swapWord_conj {m : ℕ} (l : List (Fin m)) (G : (Matrix n n K)ˣ)
+/-- Simultaneous conjugation preserves the domain of a swap word's presentation. -/
+theorem mem_dom_swapWordPresentation_conj_iff {m : ℕ} (l : List (Fin m))
+    (G : (Matrix n n K)ˣ) {X : Fin (m + 1) → Matrix n n K} :
+    tuplePointEquiv (fun i ↦ (G : Matrix n n K) * X i * (↑G⁻¹ : Matrix n n K)) ∈
+        (swapWordPresentation m n K l).dom ↔
+      tuplePointEquiv X ∈ (swapWordPresentation m n K l).dom :=
+  (swapWordPresentation_conj_aux l G).1
+
+/-- A swap word commutes with simultaneous conjugation on its presentation's domain. -/
+theorem swapWord_conj {m : ℕ} (l : List (Fin m)) (G : (Matrix n n K)ˣ)
     {X : Fin (m + 1) → Matrix n n K} (hx : tuplePointEquiv X ∈ (swapWordPresentation m n K l).dom) :
     swapWord l (fun i ↦ (G : Matrix n n K) * X i * (↑G⁻¹ : Matrix n n K)) =
       fun i ↦ (G : Matrix n n K) * swapWord l X i * (↑G⁻¹ : Matrix n n K) :=
   (swapWordPresentation_conj_aux l G).2 hx
 
-private theorem eval_swapWordPresentation_fromBlocks {p : Type*} [Fintype p] [DecidableEq p]
+/-- If both block tuples lie in the domain of a swap word and the combined matrices have pairwise
+coprime characteristic polynomials, the block-diagonal tuple lies in the domain and the word acts
+blockwise. -/
+theorem swapWord_fromBlocks {p : Type*} [Fintype p] [DecidableEq p]
     {m : ℕ} (l : List (Fin m)) {X₁ : Fin (m + 1) → Matrix n n K} {X₂ : Fin (m + 1) → Matrix p p K}
     (hcop : Pairwise fun i j ↦ IsCoprime
       (fromBlocks (X₁ i) 0 0 (X₂ i)).charpoly (fromBlocks (X₁ j) 0 0 (X₂ j)).charpoly)
@@ -466,7 +489,9 @@ private theorem eval_swapWordPresentation_fromBlocks {p : Type*} [Fintype p] [De
     exact ⟨hdom, by rw [swapWord_append l k hdom, hev,
       adjacentSwap_fromBlocks k _ _ hc1 hc2 hsyl, swapWord_append l k h1, swapWord_append l k h2]⟩
 
-private theorem eval_swapWordPresentation_diagonal {m : ℕ} (l : List (Fin m))
+/-- Diagonal tuples with pairwise disjoint spectra lie in the domain of every swap word, which
+acts on such a tuple by permuting its factors. -/
+theorem swapWord_diagonal {m : ℕ} (l : List (Fin m))
     (a : Fin (m + 1) → n → K) (ha : ∀ i j, i ≠ j → ∀ r s, a i r ≠ a j s) :
     tuplePointEquiv (fun i ↦ diagonal (a i)) ∈ (swapWordPresentation m n K l).dom ∧
       swapWord l (fun i ↦ diagonal (a i)) =
@@ -494,17 +519,19 @@ open TauCeti
 section PermRefactor
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
 
-/-- Choose the empty word for the identity and a one-letter word for an adjacent transposition. -/
-private noncomputable def swapWordOf {m : ℕ} (σ : Perm (Fin (m + 1))) : List (Fin m) := by
+/-- The adjacent-swap word used by `permRefactorPresentation` for `σ`. The identity uses the empty
+word and an adjacent transposition uses a one-letter word. -/
+noncomputable def permRefactorWord {m : ℕ} (σ : Perm (Fin (m + 1))) : List (Fin m) := by
   classical
   exact if σ = 1 then []
     else if h : ∃ k : Fin m, σ = Equiv.swap k.castSucc k.succ then [Classical.choose h]
     else (Classical.choose (exists_freeMonoid_lift_swap_castSucc_succ_eq σ)).toList
 
-private theorem swapWordOf_prod {m : ℕ} (σ : Perm (Fin (m + 1))) :
-    ((swapWordOf σ).map fun k ↦ Equiv.swap k.castSucc k.succ).prod = σ := by
+/-- The product of the adjacent transpositions in `σ.permRefactorWord` is `σ`. -/
+theorem permRefactorWord_prod {m : ℕ} (σ : Perm (Fin (m + 1))) :
+    (σ.permRefactorWord.map fun k ↦ Equiv.swap k.castSucc k.succ).prod = σ := by
   classical
-  unfold swapWordOf
+  unfold permRefactorWord
   split_ifs with h₁ h₂
   · simpa using h₁.symm
   · simpa using (Classical.choose_spec h₂).symm
@@ -519,17 +546,19 @@ noncomputable def permRefactorPresentation {d : ℕ} (σ : Equiv.Perm (Fin d))
     RationalMapPresentation (Fin d × n × n) (Fin d × n × n) K :=
   match d with
   | 0 => RationalMapPresentation.id _ K
-  | m + 1 => swapWordPresentation m n K (swapWordOf σ)
+  | m + 1 => swapWordPresentation m n K σ.permRefactorWord
 
-private theorem permRefactorPresentation_succ {m : ℕ} (σ : Perm (Fin (m + 1)))
+/-- For a nonempty tuple, the permutation presentation is the presentation of its chosen word.
+Use `TauCeti.mem_dom_swapWordPresentation_append` to check its domain one swap at a time. -/
+theorem permRefactorPresentation_succ {m : ℕ} (σ : Perm (Fin (m + 1)))
     (n K : Type*) [Fintype n] [DecidableEq n] [Field K] :
-    σ.permRefactorPresentation n K = swapWordPresentation m n K (swapWordOf σ) := rfl
+    σ.permRefactorPresentation n K = swapWordPresentation m n K σ.permRefactorWord := (rfl)
 
 /-- The identity permutation has the identity rational presentation, with domain all tuples. -/
 @[simp] theorem permRefactorPresentation_one (d : ℕ) (n K : Type*) [Fintype n] [DecidableEq n]
     [Field K] :
     (1 : Perm (Fin d)).permRefactorPresentation n K = RationalMapPresentation.id _ K := by
-  cases d <;> simp [permRefactorPresentation, swapWordOf]
+  cases d <;> simp [permRefactorPresentation, permRefactorWord]
 
 /-- An adjacent transposition uses the single-swap rational presentation, whose domain is
 characterized by `TauCeti.mem_dom_adjacentSwapPresentation_iff`. -/
@@ -542,7 +571,7 @@ characterized by `TauCeti.mem_dom_adjacentSwapPresentation_iff`. -/
     fun h ↦ Fin.castSucc_lt_succ.ne (Equiv.swap_eq_refl_iff.mp h)
   have h : ∃ i : Fin m, Equiv.swap k.castSucc k.succ = Equiv.swap i.castSucc i.succ := ⟨k, rfl⟩
   have hk : Classical.choose h = k := swap_castSucc_succ_injective (Classical.choose_spec h).symm
-  simp [permRefactorPresentation, swapWordOf, hne, h, hk, swapWordPresentation]
+  simp [permRefactorPresentation, permRefactorWord, hne, h, hk, swapWordPresentation]
 
 /-- Reorder a tuple of `n × n` matrices by a permutation `σ` using `permRefactorPresentation`. -/
 noncomputable def permRefactor {d : ℕ} (σ : Equiv.Perm (Fin d))
@@ -561,7 +590,7 @@ theorem permRefactor_def {d : ℕ} (σ : Equiv.Perm (Fin d)) (X : Fin d → Matr
   simp [permRefactor_def]
 
 private theorem permRefactor_succ {m : ℕ} (σ : Perm (Fin (m + 1)))
-    (X : Fin (m + 1) → Matrix n n K) : σ.permRefactor X = swapWord (swapWordOf σ) X := (rfl)
+    (X : Fin (m + 1) → Matrix n n K) : σ.permRefactor X = swapWord σ.permRefactorWord X := (rfl)
 
 /-- On any word `l` with product `σ`, `σ.permRefactor X` equals `swapWord l X` whenever `X` lies
 in both domains and its characteristic polynomials are pairwise coprime. -/
@@ -574,7 +603,7 @@ theorem permRefactor_eq_swapWord {m : ℕ} (σ : Equiv.Perm (Fin (m + 1))) (l : 
     σ.permRefactor X = swapWord l X := by
   rw [permRefactor_succ]
   rw [permRefactorPresentation_succ] at hxσ
-  exact swapWord_eq_of_prod_eq ((swapWordOf_prod σ).trans hl.symm) hxσ hxl hcop
+  exact swapWord_eq_of_prod_eq (σ.permRefactorWord_prod.trans hl.symm) hxσ hxl hcop
 
 /-- Any tuple of diagonal matrices with pairwise disjoint spectra
 (`∀ i j, i ≠ j → ∀ r s, a i r ≠ a j s`) lies in the Zariski-open domain of
@@ -586,7 +615,7 @@ theorem mem_dom_permRefactorPresentation_diagonal {d : ℕ} (σ : Equiv.Perm (Fi
   | zero => simp [permRefactorPresentation]
   | succ m =>
     rw [permRefactorPresentation_succ]
-    exact (eval_swapWordPresentation_diagonal _ a ha).1
+    exact (swapWord_diagonal _ a ha).1
 
 /-- On diagonal matrices with pairwise disjoint spectra (`∀ i j, i ≠ j → ∀ r s, a i r ≠ a j s`),
 `σ.permRefactor` simply permutes the diagonal factors according to `σ`. -/
@@ -597,7 +626,7 @@ theorem permRefactor_diagonal {d : ℕ} (σ : Equiv.Perm (Fin d)) (a : Fin d →
   | zero => funext i; exact i.elim0
   | succ m =>
     rw [permRefactor_succ]
-    simpa only [swapWordOf_prod] using (eval_swapWordPresentation_diagonal (swapWordOf σ) a ha).2
+    simpa only [permRefactorWord_prod] using (swapWord_diagonal σ.permRefactorWord a ha).2
 
 /-- Whenever `tuplePointEquiv X ∈ (σ.permRefactorPresentation n K).dom`, `σ.permRefactor X`
 preserves the ordered linear-factor product `linearFactorProd X`. -/
@@ -621,7 +650,7 @@ theorem charpoly_permRefactor {d : ℕ} (σ : Equiv.Perm (Fin d)) {X : Fin d →
   | succ m =>
     rw [permRefactor_succ]
     rw [permRefactorPresentation_succ] at hx
-    simpa only [swapWordOf_prod] using charpoly_swapWord _ hx i
+    simpa only [permRefactorWord_prod] using charpoly_swapWord _ hx i
 
 /-- When `tuplePointEquiv X ∈ (σ.permRefactorPresentation n K).dom` and the characteristic
 polynomials of `X` are pairwise coprime, `σ.permRefactor X` is the unique tuple with the same
@@ -632,10 +661,8 @@ theorem existsUnique_permRefactor_of_mem_dom {d : ℕ} (σ : Equiv.Perm (Fin d))
     ∃! Y : Fin d → Matrix n n K,
       linearFactorProd Y = linearFactorProd X ∧ ∀ i, (Y i).charpoly = (X (σ i)).charpoly :=
   ⟨σ.permRefactor X, ⟨σ.linearFactorProd_permRefactor hx, σ.charpoly_permRefactor hx⟩,
-    fun Y ⟨hp, hc⟩ ↦ eq_of_linearFactorProd_eq_of_charpoly_eq
-      (hp.trans (σ.linearFactorProd_permRefactor hx).symm)
-      (fun i ↦ (hc i).trans (σ.charpoly_permRefactor hx i).symm)
-      fun i j hij ↦ by dsimp only; rw [hc i, hc j]; exact hcop (σ.injective.ne hij)⟩
+    fun Y ⟨hp, hc⟩ ↦ eq_of_linearFactorProd_eq_of_charpoly_eq_perm (A := Y) (X := X) σ
+      (hp.trans (σ.linearFactorProd_permRefactor hx).symm) hc (σ.charpoly_permRefactor hx) hcop⟩
 
 /-- Compatibility of `permRefactor` with permutation multiplication, assuming `X`,
 `σ.permRefactor X`, and `X` lie in the respective domains of `σ`, `τ`, and `σ * τ` and the
@@ -646,14 +673,12 @@ theorem permRefactor_permRefactor {d : ℕ} (σ τ : Equiv.Perm (Fin d)) {X : Fi
     (hxστ : tuplePointEquiv X ∈ ((σ * τ).permRefactorPresentation n K).dom)
     (hcop : Pairwise fun i j ↦ IsCoprime (X i).charpoly (X j).charpoly) :
     τ.permRefactor (σ.permRefactor X) = (σ * τ).permRefactor X :=
-  eq_of_linearFactorProd_eq_of_charpoly_eq
+  eq_of_linearFactorProd_eq_of_charpoly_eq_perm (X := X) (σ * τ)
     (by rw [τ.linearFactorProd_permRefactor hxτ, σ.linearFactorProd_permRefactor hxσ,
       (σ * τ).linearFactorProd_permRefactor hxστ])
-    (fun i ↦ by rw [τ.charpoly_permRefactor hxτ i, σ.charpoly_permRefactor hxσ (τ i),
-      (σ * τ).charpoly_permRefactor hxστ i, Equiv.Perm.mul_apply])
-    fun i j hij ↦ by dsimp only; rw [τ.charpoly_permRefactor hxτ i,
-      σ.charpoly_permRefactor hxσ (τ i), τ.charpoly_permRefactor hxτ j,
-      σ.charpoly_permRefactor hxσ (τ j)]; exact hcop (σ.injective.ne (τ.injective.ne hij))
+    (fun i ↦ by simp only [τ.charpoly_permRefactor hxτ, σ.charpoly_permRefactor hxσ,
+      Equiv.Perm.mul_apply])
+    ((σ * τ).charpoly_permRefactor hxστ) hcop
 
 /-- Inversion law for `permRefactor`: when `X` is in the domain of `σ`, `σ.permRefactor X` is in
 the domain of `σ⁻¹`, and the characteristic polynomials of `X` are pairwise coprime, applying `σ⁻¹`
@@ -663,12 +688,10 @@ theorem inv_permRefactor_permRefactor {d : ℕ} (σ : Equiv.Perm (Fin d)) {X : F
     (hxinv : tuplePointEquiv (σ.permRefactor X) ∈ (σ⁻¹.permRefactorPresentation n K).dom)
     (hcop : Pairwise fun i j ↦ IsCoprime (X i).charpoly (X j).charpoly) :
     σ⁻¹.permRefactor (σ.permRefactor X) = X :=
-  eq_of_linearFactorProd_eq_of_charpoly_eq
+  eq_of_linearFactorProd_eq_of_charpoly_eq_perm (X := X) 1
     (by rw [σ⁻¹.linearFactorProd_permRefactor hxinv, σ.linearFactorProd_permRefactor hxσ])
     (fun i ↦ by simp [σ⁻¹.charpoly_permRefactor hxinv i, σ.charpoly_permRefactor hxσ])
-    fun i j hij ↦ by dsimp only; rw [σ⁻¹.charpoly_permRefactor hxinv i,
-      σ.charpoly_permRefactor hxσ, σ⁻¹.charpoly_permRefactor hxinv j,
-      σ.charpoly_permRefactor hxσ]; simp [hcop hij]
+    (fun i ↦ by simp) hcop
 
 /-- On `tuplePointEquiv X ∈ (σ.permRefactorPresentation n K).dom`, `σ.permRefactor` commutes with
 simultaneous conjugation by `G : (Matrix n n K)ˣ`. -/
@@ -702,7 +725,7 @@ theorem permRefactor_fromBlocks {p : Type*} [Fintype p] [DecidableEq p] {d : ℕ
   | succ m =>
     rw [permRefactorPresentation_succ, permRefactor_succ, permRefactor_succ, permRefactor_succ]
     rw [permRefactorPresentation_succ] at h1 h2
-    exact eval_swapWordPresentation_fromBlocks _ hcop h1 h2
+    exact swapWord_fromBlocks _ hcop h1 h2
 
 end PermRefactor
 

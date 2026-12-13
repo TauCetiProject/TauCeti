@@ -41,6 +41,9 @@ Over a field the reordering therefore exists exactly where `det Λ ≠ 0`.
 * `Matrix.charmatrix_mul_charmatrix_eq_add_inv`, `Matrix.charpoly_add_inv`,
   `Matrix.charpoly_sub_inv`: the reordering identity and the exchange of characteristic
   polynomials.
+* `Matrix.eq_and_eq_of_mul_charmatrix_eq`: uniqueness of a right linear factor with an arbitrary
+  left cofactor when the cofactor determinant is coprime to the other right factor's characteristic
+  polynomial.
 * `Matrix.eq_and_eq_of_charmatrix_mul_charmatrix_eq`: uniqueness of the reordered factors.
 * `Matrix.exists_charmatrix_mul_charmatrix_eq_iff_isUnit`: a reordering with exchanged
   characteristic polynomials exists if and only if the Sylvester solution `Λ` is invertible.
