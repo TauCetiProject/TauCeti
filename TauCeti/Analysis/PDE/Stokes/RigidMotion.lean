@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Stokes.CoordinateFree
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
+import TauCeti.Analysis.InnerProductSpace.Trace.FDeriv
 
 /-!
 # Covariance of Stokes flow under rigid motions
@@ -44,16 +45,17 @@ on `G`; for `G = F` this is a rigid motion of `F`. With the coordinate-free stre
 `TauCeti.Stokes.stressOperator`, and conjugation `A ↦ O A O⁻¹` written
 `LinearIsometryEquiv.conjStarAlgEquiv`:
 
-* `TauCeti.Stokes.stressOperator_rigidMotion`: `σ(u',p') (T x) = O σ(u,p)(x) O⁻¹`, with the
-  traction law `TauCeti.Stokes.stressOperator_rigidMotion_apply`;
-* `TauCeti.Stokes.traceL_fderiv_rigidMotion`: in finite dimension, the divergence
+* `LinearIsometryEquiv.stressOperator_rigidMotion`: `σ(u',p') (T x) = O σ(u,p)(x) O⁻¹`, with the
+  traction law `LinearIsometryEquiv.stressOperator_rigidMotion_apply`;
+* `LinearIsometryEquiv.traceL_fderiv_rigidMotion` (in
+  `TauCeti.Analysis.InnerProductSpace.Trace.FDeriv`): in finite dimension, the divergence
   `TauCeti.traceL (fderiv ℝ σ x)` of an operator field `σ` is covariant, with no regularity
   assumption; in particular `Div σ(u',p') (T x) = O Div σ(u,p)(x)`
-  (`TauCeti.Stokes.traceL_fderiv_stressOperator_rigidMotion`).
+  (`LinearIsometryEquiv.traceL_fderiv_stressOperator_rigidMotion`).
 
 The chain rule behind all of these is `ContinuousLinearEquiv.fderiv_comp_comp_symm_sub`, and the
 pointwise frame laws are `TauCeti.Stokes.newtonianStress_mul_mul_transpose` and
-`TauCeti.Stokes.newtonianStressOperator_conjStarAlgEquiv`.
+`LinearIsometryEquiv.newtonianStressOperator_conjStarAlgEquiv`.
 
 ## References
 
@@ -212,51 +214,29 @@ variable {F G : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [NormedA
 /-- **Covariance of the coordinate-free stress.** For a linear isometric equivalence `O`, the
 stress of the velocity `y ↦ O u(O⁻¹ (y - c))` and pressure `y ↦ p(O⁻¹ (y - c))` at `O x + c` is
 the conjugate `O σ(u,p)(x) O⁻¹`. No regularity is needed. -/
-theorem stressOperator_rigidMotion [CompleteSpace F] [CompleteSpace G] (O : F ≃ₗᵢ[ℝ] G) (μ : ℝ)
-    (u : F → F) (p : F → ℝ) (c : G) (x : F) :
+theorem _root_.LinearIsometryEquiv.stressOperator_rigidMotion [CompleteSpace F] [CompleteSpace G]
+    (O : F ≃ₗᵢ[ℝ] G) (μ : ℝ) (u : F → F) (p : F → ℝ) (c : G) (x : F) :
     stressOperator μ (fun y => O (u (O.symm (y - c)))) (fun y => p (O.symm (y - c))) (O x + c) =
       O.conjStarAlgEquiv (stressOperator μ u p x) := by
   have h := O.toContinuousLinearEquiv.fderiv_comp_comp_symm_sub O.toContinuousLinearEquiv u c x
   simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv,
     ← LinearIsometryEquiv.toContinuousLinearEquiv_symm] at h
   rw [stressOperator_def, h, add_sub_cancel_right, O.symm_apply_apply, stressOperator_def,
-    ← newtonianStressOperator_conjStarAlgEquiv, LinearIsometryEquiv.conjStarAlgEquiv_apply]
+    ← O.newtonianStressOperator_conjStarAlgEquiv, LinearIsometryEquiv.conjStarAlgEquiv_apply]
 
 /-- **Covariance of the coordinate-free traction.** At `O x + c`, the transported stress acting on
 the normal `O ν` is `O (σ(u,p)(x) ν)`. -/
-theorem stressOperator_rigidMotion_apply [CompleteSpace F] [CompleteSpace G] (O : F ≃ₗᵢ[ℝ] G)
-    (μ : ℝ) (u : F → F) (p : F → ℝ) (c : G) (x ν : F) :
+theorem _root_.LinearIsometryEquiv.stressOperator_rigidMotion_apply [CompleteSpace F]
+    [CompleteSpace G] (O : F ≃ₗᵢ[ℝ] G) (μ : ℝ) (u : F → F) (p : F → ℝ) (c : G) (x ν : F) :
     stressOperator μ (fun y => O (u (O.symm (y - c)))) (fun y => p (O.symm (y - c))) (O x + c)
         (O ν) = O (stressOperator μ u p x ν) := by
-  rw [stressOperator_rigidMotion, LinearIsometryEquiv.conjStarAlgEquiv_apply_apply,
+  rw [O.stressOperator_rigidMotion, LinearIsometryEquiv.conjStarAlgEquiv_apply_apply,
     O.symm_apply_apply]
-
-/-- **Covariance of the divergence of an operator field.** For an operator field `σ` on a
-finite-dimensional space, the transported field `y ↦ O σ(O⁻¹ (y - c)) O⁻¹` has divergence
-`O (TauCeti.traceL (fderiv ℝ σ x))` at `O x + c`. No regularity of `σ` is needed. -/
-theorem traceL_fderiv_rigidMotion [FiniteDimensional ℝ F] [FiniteDimensional ℝ G]
-    (O : F ≃ₗᵢ[ℝ] G) (σ : F → F →L[ℝ] F) (c : G) (x : F) :
-    traceL (fderiv ℝ (fun y => O.conjStarAlgEquiv (σ (O.symm (y - c)))) (O x + c)) =
-      O (traceL (fderiv ℝ σ x)) := by
-  let e := O.toContinuousLinearEquiv
-  have hσ : (fun y => O.conjStarAlgEquiv (σ (O.symm (y - c)))) =
-      fun y => e.arrowCongr e (σ (e.symm (y - c))) := by
-    funext y
-    ext ν
-    simp [e]
-  have h := e.fderiv_comp_comp_symm_sub (e.arrowCongr e) σ c x
-  simp only [e, LinearIsometryEquiv.coe_toContinuousLinearEquiv] at h
-  -- Compute both traces as sums over an orthonormal basis `b` and its image under `O⁻¹`.
-  let b := stdOrthonormalBasis ℝ G
-  rw [hσ, h, ContinuousLinearMap.traceL_apply_eq_sum _ b,
-    ContinuousLinearMap.traceL_apply_eq_sum _ (b.map O.symm), map_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  simp
 
 /-- **Covariance of the coordinate-free stress divergence.** The stress of the transported velocity
 and pressure has divergence `O (Div σ(u,p))(x)` at `O x + c`, with no regularity assumption. -/
-theorem traceL_fderiv_stressOperator_rigidMotion [FiniteDimensional ℝ F] [FiniteDimensional ℝ G]
-    (O : F ≃ₗᵢ[ℝ] G) (μ : ℝ) (u : F → F) (p : F → ℝ) (c : G) (x : F) :
+theorem _root_.LinearIsometryEquiv.traceL_fderiv_stressOperator_rigidMotion [FiniteDimensional ℝ F]
+    [FiniteDimensional ℝ G] (O : F ≃ₗᵢ[ℝ] G) (μ : ℝ) (u : F → F) (p : F → ℝ) (c : G) (x : F) :
     traceL (fderiv ℝ
         (stressOperator μ (fun y => O (u (O.symm (y - c)))) (fun y => p (O.symm (y - c))))
         (O x + c)) =
@@ -265,8 +245,8 @@ theorem traceL_fderiv_stressOperator_rigidMotion [FiniteDimensional ℝ F] [Fini
       fun y => O.conjStarAlgEquiv (stressOperator μ u p (O.symm (y - c))) := by
     funext y
     have hy : O (O.symm (y - c)) + c = y := by rw [O.apply_symm_apply, sub_add_cancel]
-    simpa only [hy] using stressOperator_rigidMotion O μ u p c (O.symm (y - c))
-  rw [hσ, traceL_fderiv_rigidMotion]
+    simpa only [hy] using O.stressOperator_rigidMotion μ u p c (O.symm (y - c))
+  rw [hσ, O.traceL_fderiv_rigidMotion]
 
 end CoordinateFree
 
