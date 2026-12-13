@@ -290,18 +290,11 @@ theorem exists_mdifferentiable_lp_injective_mfderiv_isProperMap_norm [SecondCoun
       fun y hyC ↦ ?_
     have hy : ‖G y‖ ≤ c := hc hyC
     by_contra hyK
-    have hfind : N + 2 ≤ K.find y := by
-      by_contra hlt
-      exact hyK (K.mem_iff_find_le.2 (by omega))
-    have hshell : y ∈ K (K.find y - 2 + 2) \ interior (K (K.find y - 2 + 1)) := by
-      refine ⟨by rw [Nat.sub_add_cancel (by omega : 2 ≤ K.find y)]; exact K.mem_find y,
-        fun hy' ↦ ?_⟩
-      have := K.mem_iff_find_le.1 (interior_subset hy')
-      omega
-    obtain ⟨i, hi⟩ := hHL _ y hshell
-    have hle := lp.norm_apply_le_norm (by norm_num) (G y) (ι ⟨_, Fin.castAdd _ i⟩)
+    obtain ⟨n, hNn, hshell⟩ := K.exists_le_mem_diff_interior_of_notMem hyK
+    obtain ⟨i, hi⟩ := hHL n y hshell
+    have hle := lp.norm_apply_le_norm (by norm_num) (G y) (ι ⟨n, Fin.castAdd _ i⟩)
     rw [hGH] at hle
-    have hNle : (N : ℝ) ≤ (K.find y - 2 : ℕ) := by exact_mod_cast (by omega)
+    have hNle : (N : ℝ) ≤ n := mod_cast hNn
     linarith
 
 /-- **Strictly plurisubharmonic exhaustions of Stein manifolds.** A second-countable Stein
