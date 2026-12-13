@@ -24,8 +24,8 @@ interpolatory quadrature rule with weights `∫ x in a..b, ℓᵢ x` is exact on
   gives `p b - p a`.
 * `Lagrange.sum_pow_card_mul_integral_basis`: the rule applied to `x ^ #s` gives
   `∫ x in a..b, x ^ #s - ∫ x in a..b, ω x`, where `ω = Lagrange.nodal s v` is the node polynomial.
-* `Lagrange.eval_nodal_range_nonneg`: the node polynomial of the nodes `0, ..., k - 1` is
-  nonnegative on `[k - 1, ∞)`.
+* `Lagrange.eval_nodal_nonneg_of_forall_le`: the node polynomial is nonnegative at and above all
+  the nodes; `Lagrange.eval_nodal_range_nonneg` is the case of the nodes `0, ..., k - 1`.
 -/
 
 public section
@@ -33,6 +33,19 @@ public section
 open Finset Polynomial
 
 namespace Lagrange
+
+section Order
+
+variable {R ι : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R] {s : Finset ι} {v : ι → R}
+  {c : R}
+
+/-- At a point `c` at or above all the nodes, the nodal polynomial `∏ i ∈ s, (X - v i)` is
+nonnegative. -/
+theorem eval_nodal_nonneg_of_forall_le (hc : ∀ i ∈ s, v i ≤ c) : 0 ≤ (nodal s v).eval c := by
+  rw [eval_nodal]
+  exact prod_nonneg fun i hi ↦ sub_nonneg.2 (hc i hi)
+
+end Order
 
 variable {ι : Type*} [DecidableEq ι] {s : Finset ι} {v : ι → ℝ}
 
@@ -69,10 +82,9 @@ theorem sum_pow_card_mul_integral_basis (hvs : Set.InjOn v s) (a b : ℝ) :
 /-- The node polynomial `∏ i < k, (X - i)` of the nodes `0, ..., k - 1` is nonnegative at each
 `x ≥ k - 1`. -/
 theorem eval_nodal_range_nonneg {k : ℕ} {x : ℝ} (hx : (k : ℝ) - 1 ≤ x) :
-    0 ≤ (nodal (range k) (fun i : ℕ ↦ (i : ℝ))).eval x := by
-  rw [eval_nodal]
-  refine prod_nonneg fun i hi ↦ sub_nonneg.2 ?_
-  have hi' : (i : ℝ) + 1 ≤ k := by exact_mod_cast mem_range.1 hi
-  linarith
+    0 ≤ (nodal (range k) (fun i : ℕ ↦ (i : ℝ))).eval x :=
+  eval_nodal_nonneg_of_forall_le fun i hi ↦ by
+    have hi' : (i : ℝ) + 1 ≤ k := by exact_mod_cast mem_range.1 hi
+    linarith
 
 end Lagrange

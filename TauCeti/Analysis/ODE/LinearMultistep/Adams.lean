@@ -216,7 +216,7 @@ private theorem not_adamsMoulton_orderConditions_add_two {k : ℕ} (hk : 0 < k) 
   simp only [eval_neg, intervalIntegral.integral_neg] at hneg
   push_cast at hq
   have h2 : (k : ℝ) + 1 + 1 = k + 2 := by ring
-  rw [h2, show k + 1 + 1 = k + 2 from rfl, mul_sub, mul_div_cancel₀ _ (by positivity)] at hq
+  rw [h2, show k + 1 + 1 = k + 2 by omega, mul_sub, mul_div_cancel₀ _ (by positivity)] at hq
   have := mul_pos (by positivity : (0 : ℝ) < k + 2) hneg
   linarith
 
