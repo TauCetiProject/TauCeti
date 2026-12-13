@@ -58,7 +58,7 @@ namespace TauCeti.PadicAlgCl
 Ports `PadicAlgCl.countable_finiteDimensional` from TauCetiProject/TauCeti#43004 by chrisflav. -/
 theorem countable_setOf_finiteDimensional (p : ℕ) [Fact p.Prime] :
     {E : IntermediateField ℚ_[p] (PadicAlgCl p) | FiniteDimensional ℚ_[p] E}.Countable :=
-  (IntermediateField.countable_setOf_finiteDimensional_of_denseRange
+  (IntermediateField.countable_setOf_finiteDimensional_and_isSeparable_of_denseRange
     (Ω := PadicAlgCl p) (Padic.denseRange_ratCast p)).mono fun E h ↦ by
     rw [Set.mem_ofPred_eq] at h ⊢
     exact ⟨h, inferInstance⟩
