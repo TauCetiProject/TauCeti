@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Spherical.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Hankel
 public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
+import TauCeti.Algebra.CharZero.IntCast
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
@@ -29,9 +30,10 @@ half-odd order (DLMF 10.47.5, 10.47.6 and 10.47.9):
 the last one because `sin((n + 1/2)π) = (−1)ⁿ`, so that `K_{n+1/2}` is
 `(−1)ⁿ (π/2) (I_{−n−1/2} − I_{n+1/2})`.
 
-The relations between the seven functions at `±z` and `iz` (DLMF §10.47(iv) and §10.47(v)) are
-read off the series: the arguments of `𝐅` only involve `(z/2)²`, and the power prefactors
-`(z/2)ⁿ`, `(z/2)^{−n−1}` pick up `cⁿ`, `c^{−n−1}` under `z ↦ c z`. The spherical Bessel equation
+The relations of `h⁽¹⁾_n`, `h⁽²⁾_n` and `k_n` at `−z` and `iz` (DLMF §10.47(iv) and §10.47(v))
+follow algebraically from the reflection formulas and the relations at `iz` for `j_n`, `y_n`,
+`i⁽¹⁾_n`, `i⁽²⁾_n` (`Complex.sphericalBesselJ_neg`, `Complex.sphericalBesselJ_I_mul`, ...). Their
+analyticity off `0` is that of the four constituents. The spherical Bessel equation
 for `h⁽¹⁾_n`, `h⁽²⁾_n` (DLMF 10.47.1) and the modified equation for `k_n` (DLMF 10.47.2) follow
 from the equations for `j_n`, `y_n`, `i⁽¹⁾_n`, `i⁽²⁾_n` by linearity, at every point of `ℂ`: at
 `z = 0` they reduce to `n(n + 1) w(0) = 0`.
@@ -51,13 +53,12 @@ from the equations for `j_n`, `y_n`, `i⁽¹⁾_n`, `i⁽²⁾_n` by linearity, 
   `Complex.modifiedSphericalBesselK_zero_eq_exp_neg_div`: `h⁽¹⁾₀(z) = −i e^{iz}/z`,
   `h⁽²⁾₀(z) = i e^{−iz}/z`
   and `k₀(z) = (π/2) e^{−z}/z` (DLMF 10.49.6, 10.49.7 and 10.49.13 at order zero);
-* `Complex.sphericalBesselJ_I_mul`, `Complex.sphericalBesselY_I_mul`,
-  `Complex.modifiedSphericalBesselK_eq_sphericalHankelH1`,
+* `Complex.modifiedSphericalBesselK_eq_sphericalHankelH1`,
   `Complex.modifiedSphericalBesselK_eq_sphericalHankelH2`: the interrelations at `iz`;
-* `Complex.sphericalBesselJ_neg`, `Complex.sphericalBesselY_neg`, `Complex.sphericalHankelH1_neg`,
-  `Complex.sphericalHankelH2_neg`, `Complex.modifiedSphericalBesselI1_neg`,
-  `Complex.modifiedSphericalBesselI2_neg`, `Complex.modifiedSphericalBesselK_neg`: the
-  reflection formulas;
+* `Complex.sphericalHankelH1_neg`, `Complex.sphericalHankelH2_neg`,
+  `Complex.modifiedSphericalBesselK_neg`: the reflection formulas;
+* `Complex.analyticAt_sphericalHankelH1`, `Complex.analyticAt_sphericalHankelH2`,
+  `Complex.analyticAt_modifiedSphericalBesselK`: analyticity off zero;
 * `Complex.sphericalHankelH1_ode`, `Complex.sphericalHankelH2_ode`: DLMF 10.47.1;
 * `Complex.modifiedSphericalBesselK_ode`: DLMF 10.47.2.
 
@@ -137,10 +138,8 @@ theorem modifiedSphericalBesselK_eq_besselK (n : ℕ) {z : ℂ} (hz : z ∈ slit
       (π / (2 * z)) ^ (1 / 2 : ℂ) * besselK ((n : ℂ) + 1 / 2) z := by
   have hsin : sin (((n : ℂ) + 1 / 2) * π) = (-1) ^ n := by
     simpa using sin_intCast_add_one_half_mul_pi n
-  have hν : ∀ k : ℤ, (n : ℂ) + 1 / 2 ≠ k := fun k hk => by
-    have h := sin_int_mul_pi k
-    rw [← hk, hsin] at h
-    exact pow_ne_zero n (neg_ne_zero.2 one_ne_zero) h
+  have hν : ∀ k : ℤ, (n : ℂ) + 1 / 2 ≠ k := fun k => by
+    exact_mod_cast TauCeti.intCast_add_one_half_ne_intCast (n : ℤ) k
   rw [besselK_eq_div_sin hν, hsin, div_eq_mul_inv _ ((-1 : ℂ) ^ n), ← inv_pow, inv_neg_one,
     modifiedSphericalBesselK_def, modifiedSphericalBesselI1_eq_besselI n hz,
     modifiedSphericalBesselI2_eq_besselI n hz]
