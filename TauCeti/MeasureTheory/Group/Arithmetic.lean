@@ -2,9 +2,6 @@
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
-* `MeasurableEquiv.piUnits`: for any family of monoids with measurable spaces, `MulEquiv.piUnits`
-  as a measurable equivalence `(Π i, M i)ˣ ≃ᵐ Π i, (M i)ˣ`, the units carrying Mathlib's
-  σ-algebra pulled back along `Units.val`.
 -/
 module
 
@@ -27,7 +24,8 @@ a jointly measurable action to an invariant subset (a `SubMulAction`) is jointly
 the diagonal action on a product of spaces with measurable constant scalar multiplications has
 measurable constant scalar multiplications. An action on configurations `I → S` by reindexing,
 `m • ω = ω ∘ σ m`, such as one induced by an action on the index set,
-`(g • ω) i = ω (g⁻¹ • i)`, is by measurable maps.
+`(g • ω) i = ω (g⁻¹ • i)`, is by measurable maps. The units of a product of monoids are
+measurably the product of their units (`MeasurableEquiv.piUnits`).
 
 ## Main declarations
 
@@ -55,6 +53,10 @@ measurable constant scalar multiplications. An action on configurations `I → S
 * `TauCeti.measurableConstSMul_of_smul_apply`, `TauCeti.measurableConstVAdd_of_vadd_apply`: an
   action on `I → S` given by `(g • ω) i = ω (g⁻¹ • i)` has measurable constant scalar
   multiplications, and likewise for additive actions.
+* `MeasurableEquiv.piUnits`, with `MeasurableEquiv.coe_piUnits` and
+  `MeasurableEquiv.coe_piUnits_symm`: for any family of monoids with measurable spaces,
+  `MulEquiv.piUnits` as a measurable equivalence `(Π i, M i)ˣ ≃ᵐ Π i, (M i)ˣ`, the units carrying
+  Mathlib's σ-algebra pulled back along `Units.val`.
 -/
 
 public section

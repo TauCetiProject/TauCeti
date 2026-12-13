@@ -27,7 +27,7 @@ multiple `Measure.haarScalarFactor μ (unitsPiMultHaar Φ) • unitsPiMultHaar �
 ## Main results
 
 * `TauCeti.measurePreserving_piUnits`: the measurable equivalence `MeasurableEquiv.piUnits`
-  (from `TauCeti.MeasureTheory.Group.Units`) is measure preserving from
+  (from `TauCeti.MeasureTheory.Group.Arithmetic`) is measure preserving from
   `unitsPiMultHaar Φ` to the product measure, so integrals, integrability and almost-everywhere
   statements transfer along it with Mathlib's `MeasurePreserving` API.
 

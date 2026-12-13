@@ -49,9 +49,10 @@ gamma integral is positive, and it is real-analytic in `x`.
   `TauCeti.integrable_complexUnitsGammaWeight_mul_rpow_of_le` and
   `TauCeti.analyticOnNhd_ofReal_complexUnitsGammaIntegral_of_le`: the same for `x > -k`, where
   `k ≤ m_τ` for every `τ`; the analyticity statement is the complex-valued one.
-* `TauCeti.integral_units_pi_gamma` and `TauCeti.integrable_units_pi_gamma`: on the units of
-  `Φ → ℂ` (through `MulEquiv.piUnits`), the gamma integral against any left-invariant measure `μ`
-  finite on compacts is `Measure.haarScalarFactor μ (unitsPiMultHaar Φ)` times
+* `TauCeti.integral_complexUnitsGammaWeight_piUnits_mul_rpow` and
+  `TauCeti.integrable_complexUnitsGammaWeight_piUnits_mul_rpow`: on the units of `Φ → ℂ`
+  (through `MulEquiv.piUnits`), the gamma integral against any left-invariant measure `μ` finite
+  on compacts is `Measure.haarScalarFactor μ (unitsPiMultHaar Φ)` times
   `complexUnitsGammaIntegral m x` (for `μ = unitsPiMultHaar Φ` the factor is `1`, by
   `Measure.haarScalarFactor_self`), and the integrand is integrable when `0 < m_τ + x` for every
   `τ`.
@@ -224,8 +225,8 @@ variable (Φ) (m : Φ → ℕ)
 finite on compacts, the integral of the gamma integrand, read through `MulEquiv.piUnits`, is
 `complexUnitsGammaIntegral m x` times `Measure.haarScalarFactor μ (unitsPiMultHaar Φ)`, which
 depends only on `μ` (and is positive when `μ` is a Haar measure). -/
-theorem integral_units_pi_gamma (μ : Measure (Φ → ℂ)ˣ) [IsFiniteMeasureOnCompacts μ]
-    [μ.IsMulLeftInvariant] (x : ℝ) :
+theorem integral_complexUnitsGammaWeight_piUnits_mul_rpow (μ : Measure (Φ → ℂ)ˣ)
+    [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] (x : ℝ) :
     ∫ a : (Φ → ℂ)ˣ, complexUnitsGammaWeight m (MulEquiv.piUnits a) *
       (∏ τ, ‖(MulEquiv.piUnits a τ : ℂ)‖ ^ 2) ^ x ∂μ =
         Measure.haarScalarFactor μ (unitsPiMultHaar Φ) * complexUnitsGammaIntegral m x := by
@@ -237,8 +238,8 @@ theorem integral_units_pi_gamma (μ : Measure (Φ → ℂ)ˣ) [IsFiniteMeasureOn
 
 /-- The gamma integrand on `(Φ → ℂ)ˣ` is integrable against every left-invariant measure that is
 finite on compacts, when `0 < m_τ + x` for every `τ`. -/
-theorem integrable_units_pi_gamma (μ : Measure (Φ → ℂ)ˣ) [IsFiniteMeasureOnCompacts μ]
-    [μ.IsMulLeftInvariant] {x : ℝ} (hx : ∀ τ, 0 < (m τ : ℝ) + x) :
+theorem integrable_complexUnitsGammaWeight_piUnits_mul_rpow (μ : Measure (Φ → ℂ)ˣ)
+    [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] {x : ℝ} (hx : ∀ τ, 0 < (m τ : ℝ) + x) :
     Integrable (fun a : (Φ → ℂ)ˣ ↦ complexUnitsGammaWeight m (MulEquiv.piUnits a) *
       (∏ τ, ‖(MulEquiv.piUnits a τ : ℂ)‖ ^ 2) ^ x) μ := by
   rw [Measure.isMulLeftInvariant_eq_smul μ (unitsPiMultHaar Φ)]
