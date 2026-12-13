@@ -213,6 +213,34 @@ theorem singletonFunctor_mapIso_associator {a b c d : O}
 
 variable (R)
 
+/-- Shared isomorphism-level normalization for the left- and right-unit reductions: cancels the
+trivial path-identity transport and moves `Iso.symm` inside `(D.singletonFunctor a b).mapIso`. -/
+private theorem unitor_reduction_of_mapIso {a b : O} {f g : @Quiver.Hom O H a b}
+    {u : @Iso ((⟨a⟩ : R.GeneratorBicategory) ⟶ ⟨b⟩) inferInstance g f}
+    {p : D.HorizontalGlobular a b}
+    {e₁ : (⟨@Quiver.Hom.toPath O H a b f⟩ : D.HorizontalGlobular a b) ≅ p}
+    {e₂ : p ≅ ⟨@Quiver.Hom.toPath O H a b g⟩}
+    {hp : (⟨@Quiver.Hom.toPath O H a b f⟩ : D.HorizontalGlobular a b) =
+      ⟨@Quiver.Hom.toPath O H a b f⟩}
+    (h : (D.singletonFunctor a b).mapIso u = e₂.symm ≪≫ e₁.symm ≪≫ eqToIso hp) :
+    e₁ ≪≫ e₂ = (D.singletonFunctor a b).mapIso u.symm := by
+  have hsymm : (D.singletonFunctor a b).mapIso u.symm =
+      ((D.singletonFunctor a b).mapIso u).symm :=
+    (D.singletonFunctor a b).mapIso_symm u
+  rw [hsymm, h, eqToIso_refl, Iso.trans_refl, Iso.trans_symm, Iso.symm_symm_eq, Iso.symm_symm_eq]
+
+/-- Isomorphism-level normalization for the length-three associator reduction: cancels the trivial
+path-associativity transport and reassociates the left- and right-associated binary reductions. -/
+private theorem associator_reduction_of_mapIso {a d : O} {f₁ f₂ : @Quiver.Hom O H a d}
+    {u : @Iso ((⟨a⟩ : R.GeneratorBicategory) ⟶ ⟨d⟩) inferInstance f₁ f₂}
+    {W X Z : D.HorizontalGlobular a d}
+    {e₁ : W ≅ X} {e₂ : X ≅ ⟨@Quiver.Hom.toPath O H a d f₁⟩}
+    {e₃ : W ≅ Z} {e₄ : Z ≅ ⟨@Quiver.Hom.toPath O H a d f₂⟩}
+    {hp : W = W}
+    (h : (D.singletonFunctor a d).mapIso u = e₂.symm ≪≫ e₁.symm ≪≫ eqToIso hp ≪≫ e₃ ≪≫ e₄) :
+    (e₁ ≪≫ e₂).symm ≪≫ (e₃ ≪≫ e₄) = (D.singletonFunctor a d).mapIso u := by
+  rw [h, eqToIso_refl, Iso.refl_trans, Iso.trans_symm, Iso.trans_assoc]
+
 /-- Reducing the left-identity path `[] ++ [f]` through the nullary and binary comparisons
 equals the inverse of the induced left unitor on generators. -/
 theorem hWhiskerRight_unitIso_trans_mulIso {a b : O} (f : @Quiver.Hom O H a b) :
@@ -220,14 +248,9 @@ theorem hWhiskerRight_unitIso_trans_mulIso {a b : O} (f : @Quiver.Hom O H a b) :
         R.mulIso (R.unit a) f =
       (D.singletonFunctor a b).mapIso
         (@Bicategory.leftUnitor R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).symm := by
-  -- `GeneratorBicategory`'s hom-category is definitionally `D.HorizontalGenerator`.
-  erw [Functor.mapIso_symm]
-  rw [R.singletonFunctor_mapIso_leftUnitor]
-  -- `hWhiskerRight.obj` and `Category.id_comp` on singleton paths reduce at default transparency.
-  erw [eqToIso_refl, Iso.trans_refl, D.hCompIso_refl_right, Functor.mapIso_symm,
-    Iso.trans_symm, Iso.symm_symm_eq, Iso.symm_symm_eq]
-  -- Both sides agree definitionally up to `hWhiskerRight.obj` reduction.
-  rfl
+  have h := R.singletonFunctor_mapIso_leftUnitor f
+  rw [D.hCompIso_refl_right, Functor.mapIso_symm] at h
+  exact R.unitor_reduction_of_mapIso h
 
 /-- Reducing the right-identity path `[f] ++ []` through the nullary and binary comparisons
 equals the inverse of the induced right unitor on generators. -/
@@ -236,14 +259,9 @@ theorem hWhiskerLeft_unitIso_trans_mulIso {a b : O} (f : @Quiver.Hom O H a b) :
         R.mulIso f (R.unit b) =
       (D.singletonFunctor a b).mapIso
         (@Bicategory.rightUnitor R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f).symm := by
-  -- `GeneratorBicategory`'s hom-category is definitionally `D.HorizontalGenerator`.
-  erw [Functor.mapIso_symm]
-  rw [R.singletonFunctor_mapIso_rightUnitor]
-  -- `hWhiskerLeft.obj` and `Category.comp_id` on singleton paths reduce at default transparency.
-  erw [eqToIso_refl, Iso.trans_refl, D.hCompIso_refl_left, Functor.mapIso_symm,
-    Iso.trans_symm, Iso.symm_symm_eq, Iso.symm_symm_eq]
-  -- Both sides agree definitionally up to `hWhiskerLeft.obj` reduction.
-  rfl
+  have h := R.singletonFunctor_mapIso_rightUnitor f
+  rw [D.hCompIso_refl_left, Functor.mapIso_symm] at h
+  exact R.unitor_reduction_of_mapIso h
 
 /-- Comparing the left-associated and right-associated binary reductions of `[f, g, h]`
 recovers the induced associator of `R.GeneratorBicategory`. -/
@@ -253,14 +271,10 @@ theorem repIso_triple_symm_trans_rightReductionIso {a b c d : O} (f : @Quiver.Ho
         R.rightReductionIso f g h =
       (D.singletonFunctor a d).mapIso
         (@Bicategory.associator R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h) := by
-  rw [R.singletonFunctor_mapIso_associator, R.repIso_triple, R.rightReductionIso_def]
-  -- `hWhiskerRight.obj`, `hWhiskerLeft.obj`, and `Category.assoc` on singleton paths reduce at
-  -- default transparency.
-  erw [D.hCompIso_refl_right, D.hCompIso_refl_left, eqToIso_refl, Iso.refl_trans,
-    Iso.trans_symm, Functor.mapIso_symm]
-  -- `Iso.trans_assoc` closes the remaining reassociation up to `hWhiskerRight/Left.obj`.
-  erw [Iso.trans_assoc]
-  rfl
+  rw [R.repIso_triple, R.rightReductionIso_def]
+  have hassoc := R.singletonFunctor_mapIso_associator f g h
+  rw [D.hCompIso_refl_right, D.hCompIso_refl_left, Functor.mapIso_symm] at hassoc
+  exact R.associator_reduction_of_mapIso hassoc
 
 /-- Changing a length-three top path via `repIso` and then the induced associator agrees with
 changing it via `rightReductionIso`. -/
