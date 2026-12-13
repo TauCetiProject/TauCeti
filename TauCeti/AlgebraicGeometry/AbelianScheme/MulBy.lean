@@ -96,6 +96,13 @@ lemma mulBy_eq_zpow (n : ℤ) : A.mulBy n = 𝟙 A.toOver ^ n :=
 lemma comp_mulBy {X : Over S} (x : X ⟶ A.toOver) (n : ℤ) : x ≫ A.mulBy n = x ^ n := by
   rw [mulBy_eq_zpow, GrpObj.comp_zpow, Category.comp_id]
 
+/-- Multiplication by `n` fixes the zero section. -/
+@[reassoc (attr := simp)]
+lemma zeroSection_comp_mulBy_left (n : ℤ) : A.zeroSection ≫ (A.mulBy n).left = A.zeroSection := by
+  have h : η[A.toOver] ≫ A.mulBy n = η[A.toOver] := by
+    rw [comp_mulBy, MonObj.one_eq_one, one_zpow]
+  simpa only [Over.comp_left] using congrArg Over.Hom.left h
+
 /-- `[0]` is the constant morphism through the zero section, the unit of the group law on
 morphisms into `A`. -/
 @[simp]

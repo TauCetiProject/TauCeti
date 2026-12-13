@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import Mathlib.AlgebraicGeometry.Morphisms.IsIso
@@ -45,7 +47,10 @@ morphisms into an unramified scheme that agree after a surjective morphism are e
 If the target is also separated, two morphisms that agree after a dominant morphism are
 equal (`ext_of_isDominant_of_isSeparated_of_formallyUnramified`). Unlike Mathlib's
 `ext_of_isDominant_of_isSeparated`, whose equalizer argument this follows, this does not
-require a reduced source: the equalizer is open as well as closed.
+require a reduced source: the equalizer is open as well as closed. Over a connected base the
+same clopen equalizer shows that two such morphisms out of a universally open and universally
+closed scheme, for instance a finite étale one, agree as soon as they agree after base change to
+some nonempty scheme over the base (`ext_of_pullback_fst_comp_eq`).
 
 For the same reason, a morphism formally unramified and locally of finite type is a monomorphism
 exactly when it is universally injective
@@ -265,6 +270,54 @@ theorem ext_of_isDominant_of_isSeparated_of_formallyUnramified {W Z : Scheme.{u}
   have : IsIso (equalizer.ι f' g').left :=
     (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, inferInstance⟩
   rw [← cancel_epi (equalizer.ι f' g').left]
+  exact congrArg (fun k ↦ k.left) (equalizer.condition f' g')
+
+/-- **Morphisms into a separated unramified scheme are determined over one point of a connected
+base.** Let `q : X ⟶ S` be universally open and universally closed over a connected scheme `S`,
+for instance finite étale, and let `f g : X ⟶ Y` be morphisms over `S` into a scheme `Y`
+separated, formally unramified and locally of finite type over `S`. If `f` and `g` agree after
+base change along a morphism `p : T ⟶ S` from a nonempty scheme, then `f = g`.
+
+The set where `f` and `g` agree is open and closed in `X`, so its complement has open and closed
+image in `S`. That image misses the image of `p`, hence is empty. -/
+theorem ext_of_pullback_fst_comp_eq {S T : Scheme.{u}} [ConnectedSpace S] {q : X ⟶ S}
+    [UniversallyOpen q] [UniversallyClosed q] (s : Y ⟶ S) [IsSeparated s] [FormallyUnramified s]
+    [LocallyOfFiniteType s] {f g : X ⟶ Y} (hf : f ≫ s = q) (hg : g ≫ s = q) (p : T ⟶ S)
+    [Nonempty T] (h : pullback.fst q p ≫ f = pullback.fst q p ≫ g) : f = g := by
+  let X' : Over S := Over.mk q
+  let Y' : Over S := Over.mk s
+  let f' : X' ⟶ Y' := Over.homMk f hf
+  let g' : X' ⟶ Y' := Over.homMk g hg
+  have : IsSeparated Y'.hom := ‹IsSeparated s›
+  have : FormallyUnramified Y'.hom := ‹FormallyUnramified s›
+  have : LocallyOfFiniteType Y'.hom := ‹LocallyOfFiniteType s›
+  let e := (equalizer.ι f' g').left
+  have hE : IsClopen (Set.range e) :=
+    ⟨e.isClosedEmbedding.isClosed_range, IsOpenImmersion.isOpen_range e⟩
+  -- every point of `X` over the image of `p` lies in the equalizer
+  have hp : q ⁻¹' Set.range p ⊆ Set.range e := by
+    rw [← Scheme.Pullback.range_fst]
+    intro x ⟨y, hy⟩
+    let W : Over S := Over.mk (pullback.fst q p ≫ q)
+    let l := equalizer.lift (f := f') (g := g') (Over.homMk (pullback.fst q p) : W ⟶ X')
+      (by ext1; exact h)
+    have hl : l.left ≫ e = pullback.fst q p := by
+      rw [← Over.comp_left, equalizer.lift_ι]
+      -- `Over.homMk_left`, which `rw` cannot apply here because of the default argument
+      rfl
+    exact ⟨l.left y, by rw [← hy, ← hl, Scheme.Hom.comp_apply]⟩
+  -- the complement of the equalizer has open and closed image, which misses the image of `p`
+  have hc : q '' (Set.range e)ᶜ = ∅ := by
+    refine ((isClopen_iff.mp ⟨q.isClosedMap _ hE.isOpen.isClosed_compl,
+      q.isOpenMap _ hE.isClosed.isOpen_compl⟩).resolve_right fun hu ↦ ?_)
+    obtain ⟨t⟩ := ‹Nonempty T›
+    obtain ⟨x, hx, hxt⟩ := hu.symm ▸ Set.mem_univ (p t)
+    exact hx (hp ⟨t, hxt.symm⟩)
+  have : Surjective e := ⟨fun x ↦ by
+    by_contra hx
+    exact (Set.image_eq_empty.mp hc).subset hx⟩
+  have : IsIso e := (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, inferInstance⟩
+  rw [← cancel_epi e]
   exact congrArg (fun k ↦ k.left) (equalizer.condition f' g')
 
 /-- Morphisms into an unramified scheme agree if they agree after precomposition with a
