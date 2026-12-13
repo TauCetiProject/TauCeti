@@ -187,6 +187,18 @@ theorem _root_.AlgebraicGeometry.Scheme.toPlaceResidueFieldAlgEquiv_mk (X : Sche
   apply Subtype.ext
   exact (Scheme.coe_stalkToPlaceIntegersAlgEquiv (k := k) X x a).symm
 
+/-- The residue-field equivalence sends the residue at `x` of a germ to its residue at the
+associated place. This is `Scheme.toPlaceResidueFieldAlgEquiv_mk` for the scheme residue map
+`X.residue x`, which is by definition the quotient map by the maximal ideal of the stalk. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.toPlaceResidueFieldAlgEquiv_residue (X : Scheme.{u})
+    [IsIntegral X] [X.Over (Spec (.of k))] (x : X)
+    [IsDiscreteValuationRing (X.presheaf.stalk x)] (a : X.presheaf.stalk x) :
+    X.toPlaceResidueFieldAlgEquiv (k := k) x (X.residue x a) =
+      IsLocalRing.residue (X.toPlace (k := k) x).integers
+        (X.stalkToPlaceIntegersAlgEquiv (k := k) x a) :=
+  X.toPlaceResidueFieldAlgEquiv_mk x a
+
 /-- The degree of the place attached to `x` is the degree of the scheme-theoretic residue field
 `κ(x)` over the base field. -/
 theorem _root_.AlgebraicGeometry.Scheme.toPlace_degree (X : Scheme.{u}) [IsIntegral X]
