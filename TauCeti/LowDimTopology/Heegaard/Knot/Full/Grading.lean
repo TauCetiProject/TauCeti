@@ -126,7 +126,7 @@ noncomputable def fullGradedPiece (q : ℚ) :
 
 /-- The grading of the full multi-pointed complex by a grading `gr` of the generators, in which
 the chain `X^m x = ∏_b X_b ^ m b · x` has degree `gr(x) - 2 ∑_b m b`: the grading of its
-`𝔽₂`-basis of these chains by these degrees. -/
+basis of these chains over `R[X_b : b]` by these degrees. -/
 noncomputable def fullGrading :
     InternalGrading R (H.Generator →₀ MvPolynomial Basepoint R) ℚ where
   piece := H.fullGradedPiece R gr
