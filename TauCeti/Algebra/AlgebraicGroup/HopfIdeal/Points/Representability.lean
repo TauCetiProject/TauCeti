@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import Mathlib.RingTheory.Flat.Basic
+import TauCeti.RingTheory.Flat.TensorProduct
 
 /-!
 # A pointwise criterion for an ideal to be a Hopf ideal
@@ -108,23 +109,14 @@ theorem comul_mem_of_convMul_comp_eq_zero {A : Type*} [CommRing A] [Algebra R A]
     {x : H} (hx : (toConv (ι₁.comp p) * toConv (ι₂.comp p)) x = 0) :
     Coalgebra.comul (R := R) x ∈
       Ideal.leftTensorIdeal R H (RingHom.ker p) ⊔ Ideal.rightTensorIdeal R H (RingHom.ker p) := by
-  let q := Ideal.Quotient.mkₐ R (RingHom.ker p)
-  have hq : RingHom.ker q = RingHom.ker p := by
-    rw [← RingHom.ker_coe_toRingHom]
-    exact Ideal.Quotient.mkₐ_ker R _
-  rw [← hq, ← AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal q q
-    (Ideal.Quotient.mkₐ_surjective R _) (Ideal.Quotient.mkₐ_surjective R _), RingHom.mem_ker]
-  let e := Ideal.kerLiftAlg p
-  have he : Function.Injective (Algebra.TensorProduct.map e e) :=
-    TensorProduct.map_injective_of_flat_flat e.toLinearMap e.toLinearMap
-      (Ideal.kerLiftAlg_injective p) (Ideal.kerLiftAlg_injective p)
   have key : (Algebra.TensorProduct.lift ι₁ ι₂ fun _ _ => .all _ _).comp
-      ((Algebra.TensorProduct.map e e).comp (Algebra.TensorProduct.map q q)) =
+      (Algebra.TensorProduct.map p p) =
         Algebra.TensorProduct.lift (ι₁.comp p) (ι₂.comp p) fun _ _ => .all _ _ := by
-    ext y <;> simp [q, e]
-  refine (hinj.comp he) ?_
-  simp only [Function.comp_apply, map_zero]
-  rw [← hx, AlgHom.convMul_apply, ← key]
-  rfl
+    ext y <;> simp
+  have hmem : Coalgebra.comul (R := R) x ∈ RingHom.ker (Algebra.TensorProduct.map p p) := by
+    refine RingHom.mem_ker.mpr (hinj ?_)
+    rw [map_zero, ← AlgHom.comp_apply, key, ← hx, AlgHom.convMul_apply]
+  simpa only [Algebra.TensorProduct.map_ker_of_flat_flat, Ideal.leftTensorIdeal_def,
+    Ideal.rightTensorIdeal_def, AlgHom.coe_ideal_map, AlgHom.toRingHom_eq_coe] using hmem
 
 end TauCeti.HopfIdeal
