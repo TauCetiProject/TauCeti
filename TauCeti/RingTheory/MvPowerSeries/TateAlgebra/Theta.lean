@@ -67,9 +67,9 @@ theorem exists_factor_eq_mul_moebiusDenom_pow (γ : sigma0Submonoid I hI) :
     dsimp only [dInv]
     ring
   have hsub : restrictedPDeriv i
-      (restrictedAnalyticSubst (factorArg σ γ) (norm_factorArg_le hσI γ) p) = 0 := by
-    rw [restrictedPDeriv_restrictedAnalyticSubst_of_eq_zero (i := i)
-      (fun j hj ↦ by simp [factorArg_apply, restrictedPDeriv_X_of_ne hj]), hp, map_zero, zero_mul]
+      (restrictedAnalyticSubst (factorArg σ γ) (norm_factorArg_le hσI γ) p) = 0 :=
+    restrictedPDeriv_restrictedAnalyticSubst_eq_zero_of_eq_zero
+      (fun j hj ↦ by simp [factorArg_apply, restrictedPDeriv_X_of_ne hj]) hp
   refine ⟨κ.char (sigma0LowerRightUnit γ) •
     (restrictedAnalyticSubst (factorArg σ γ) (norm_factorArg_le hσI γ) p *
       algebraMap R _ dInv ^ n), ?_, ?_⟩

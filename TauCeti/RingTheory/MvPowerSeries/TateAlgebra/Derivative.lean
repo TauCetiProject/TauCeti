@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPowerSeries.HasseDeriv.GaussNorm
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Affine
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Partial derivatives of restricted power series and the chain rule
@@ -116,6 +117,15 @@ theorem continuous_restrictedPDeriv (i : σ) :
     Continuous (restrictedPDeriv (R := R) (c := c) i) :=
   AddMonoidHomClass.continuous_of_bound _ _ (norm_restrictedPDeriv_le i)
 
+/-- If `∂ᵢ` kills each `f j` for `j ≠ i`, it kills any product of powers of those series. -/
+theorem restrictedPDeriv_prod_erase_pow_eq_zero [Fintype σ] [DecidableEq σ] {i : σ}
+    {f : σ → IsRestricted.subring (R := R) c} {e : σ → ℕ}
+    (h : ∀ j, j ≠ i → restrictedPDeriv i (f j) = 0) :
+    restrictedPDeriv i (∏ j ∈ Finset.univ.erase i, f j ^ e j) = 0 := by
+  rw [Derivation.leibniz_prod]
+  exact Finset.sum_eq_zero fun j hj ↦ by
+    simp [Derivation.leibniz_pow, h j (Finset.ne_of_mem_erase hj)]
+
 end PDeriv
 
 section ChainRule
@@ -173,6 +183,15 @@ theorem restrictedPDeriv_restrictedAnalyticSubst_of_eq_zero {i : Fin k}
       restrictedAnalyticSubst v hv (restrictedPDeriv i f) * restrictedPDeriv a (v i) := by
   rw [restrictedPDeriv_restrictedAnalyticSubst, Finset.sum_eq_single i
     (fun j _ hj ↦ by rw [h j hj, mul_zero]) (by simp)]
+
+/-- If `∂ᵢ f = 0` and `∂ₐ` kills every substituted coordinate except possibly the `i`-th,
+then `∂ₐ` kills the substituted series. -/
+theorem restrictedPDeriv_restrictedAnalyticSubst_eq_zero_of_eq_zero {i : Fin k}
+    {v : Fin k → IsRestricted.subring (R := R) s} {hv : ∀ l, ‖v l‖ ≤ r l} {a : τ}
+    (h : ∀ j, j ≠ i → restrictedPDeriv a (v j) = 0)
+    {f : IsRestricted.subring (R := R) r} (hf : restrictedPDeriv i f = 0) :
+    restrictedPDeriv a (restrictedAnalyticSubst v hv f) = 0 := by
+  rw [restrictedPDeriv_restrictedAnalyticSubst_of_eq_zero h, hf, map_zero, zero_mul]
 
 /-- Iterated partial derivatives under an affine substitution. The scale factor is on
 the pullback of the derivative, so the formula also applies to nonunit scales. -/

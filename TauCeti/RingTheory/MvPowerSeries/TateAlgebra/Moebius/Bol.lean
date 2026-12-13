@@ -129,8 +129,7 @@ private theorem bol_mul_X_pow (hi : w i = moebius i g)
         (moebiusDenom i g ^ n * restrictedAnalyticSubst w hw (p * Xᵢ ^ m)) =
       algebraMap R _ g.det ^ (n + 1) * Ring.inverse (moebiusDenom i g) ^ (n + 2) *
         restrictedAnalyticSubst w hw ((restrictedPDeriv i)^[n + 1] (p * Xᵢ ^ m)) := by
-  have hp' : restrictedPDeriv i (restrictedAnalyticSubst w hw p) = 0 := by
-    rw [restrictedPDeriv_restrictedAnalyticSubst_of_eq_zero h, hp, map_zero, zero_mul]
+  have hp' := restrictedPDeriv_restrictedAnalyticSubst_eq_zero_of_eq_zero (hv := hw) h hp
   dsimp only
   rw [map_mul, mul_left_comm, Derivation.iterate_apply_mul_of_apply_eq_zero _ hp',
     Derivation.iterate_apply_mul_of_apply_eq_zero _ hp,
@@ -166,10 +165,9 @@ theorem iterate_restrictedPDeriv_moebiusDenom_pow_mul_restrictedAnalyticSubst
     rw [mk_monomial_eq_algebraMap_mul_prod, Finsupp.prod_pow,
       ← Finset.prod_erase_mul Finset.univ _ (Finset.mem_univ i), ← mul_assoc]
     apply bol_mul_X_pow hi h
-    rw [Derivation.leibniz, Derivation.leibniz_prod, Finset.sum_eq_zero
-      (fun j hj ↦ by simp [Derivation.leibniz_pow, restrictedPDeriv_X_of_ne
-        (Finset.ne_of_mem_erase hj)])]
-    simp
+    rw [Derivation.leibniz, restrictedPDeriv_prod_erase_pow_eq_zero]
+    · simp
+    · exact fun _ hj ↦ restrictedPDeriv_X_of_ne hj
 
 end Substitution
 
@@ -275,7 +273,6 @@ theorem iterate_restrictedPDeriv_moebiusAutomorphyFactor_slash [NormOneClass R]
     (moebiusAutomorphyFactor_subst m γ i) (u := ∏ j ∈ Finset.univ.erase i,
       moebiusDenom j (γ j : Matrix (Fin 2) (Fin 2) R) ^ m j) ?_ ?_ f
   · rw [moebiusAutomorphyFactor_factor, Finset.prod_erase_mul _ _ (Finset.mem_univ i)]
-  · rw [Derivation.leibniz_prod]
-    exact Finset.sum_eq_zero fun j hj ↦ by simp [Derivation.leibniz_pow, Finset.ne_of_mem_erase hj]
+  · exact restrictedPDeriv_prod_erase_pow_eq_zero fun _ hj ↦ restrictedPDeriv_moebiusDenom_of_ne hj
 
 end TauCeti.MvPowerSeries
