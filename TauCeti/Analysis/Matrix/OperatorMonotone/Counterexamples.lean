@@ -41,18 +41,19 @@ theorem not_isMatrixConvexOn_cube : ¬ IsMatrixConvexOn 2 (fun x : ℝ ↦ x ^ 3
     simpa only [star_one] using posSemidef_vecMulVec_star_self (1 : Fin 2 → ℂ)
   have hD : D.PosSemidef := by simp [D, Fin.forall_fin_two]
   have hB : (A + D).PosSemidef := hA.add hD
-  have hM : ((1 - 1 / 2 : ℝ) • A + (1 / 2 : ℝ) • (A + D)).IsHermitian :=
+  have hM : ((1 / 2 : ℝ) • A + (1 / 2 : ℝ) • (A + D)).IsHermitian :=
     (hA.isHermitian.smul (.all _)).add (hB.isHermitian.smul (.all _))
-  have hcube : ((1 - 1 / 2 : ℝ) • A + (1 / 2 : ℝ) • (A + D)) ^ 3 ≤
-      (1 - 1 / 2 : ℝ) • A ^ 3 + (1 / 2 : ℝ) • (A + D) ^ 3 := by
-    simpa only [cfc_pow_id _ _ hM.isSelfAdjoint, cfc_pow_id _ _ hA.isHermitian.isSelfAdjoint,
+  have hcube : ((1 / 2 : ℝ) • A + (1 / 2 : ℝ) • (A + D)) ^ 3 ≤
+      (1 / 2 : ℝ) • A ^ 3 + (1 / 2 : ℝ) • (A + D) ^ 3 := by
+    simpa only [sub_half, cfc_pow_id _ _ hM.isSelfAdjoint,
+      cfc_pow_id _ _ hA.isHermitian.isSelfAdjoint,
       cfc_pow_id _ _ hB.isHermitian.isSelfAdjoint] using
       isMatrixConvexOn_iff.mp hf hA.isHermitian hB.isHermitian
         (fun _ hx ↦ spectrum_nonneg_of_nonneg hA.nonneg hx)
         (fun _ hx ↦ spectrum_nonneg_of_nonneg hB.nonneg hx)
         (show (1 / 2 : ℝ) ∈ Icc 0 1 by norm_num)
-  have hgap : (1 - 1 / 2 : ℝ) • A ^ 3 + (1 / 2 : ℝ) • (A + D) ^ 3 -
-      ((1 - 1 / 2 : ℝ) • A + (1 / 2 : ℝ) • (A + D)) ^ 3 = !![6, 1; 1, 0] := by
+  have hgap : (1 / 2 : ℝ) • A ^ 3 + (1 / 2 : ℝ) • (A + D) ^ 3 -
+      ((1 / 2 : ℝ) • A + (1 / 2 : ℝ) • (A + D)) ^ 3 = !![6, 1; 1, 0] := by
     ext i j
     fin_cases i <;> fin_cases j <;>
       norm_num [A, D, pow_succ, Matrix.mul_apply, Fin.sum_univ_two, Matrix.diagonal_apply,
