@@ -33,8 +33,8 @@ equation and by the Morrey gains of the data, as in the interior. For
 `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ` with bounded measurable `‖b‖ ≤ β`, `|c| ≤ γ`, `c ≥ 0`,
 `f ∈ L² ∩ Lʳ(U ∩ H)`, `r > 1`, `r > n/2`, and `F ∈ L² ∩ L^q(U ∩ H; ℝⁿ)`, `q > 2`, `q > n`, every
 `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q` is a Hölder exponent of `u` up to the flat
-part, on scales `R` with `βR/λ` bounded
-(`exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_lowerOrder_of_memLp`).
+part, on scales `R` with `βR/λ` bounded, by
+`exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_lowerOrder_add_divergence`.
 The cases without lower-order terms are the theorems for the datum `f + ∂ᵢFⁱ`
 (`exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_of_memLp_add_divergence`),
 for `f` alone
@@ -251,7 +251,8 @@ dimensionless `βR/λ` and `γR²/λ`, each datum enters with its own Morrey gai
 De Giorgi's exponent `α₀`, which depends neither on `r`, `q` nor `σ`, are the only limits on the
 Hölder exponent, exactly as in the interior theorem
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence`. -/
-theorem exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_lowerOrder_of_memLp
+theorem
+  exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_lowerOrder_add_divergence
     [Nonempty ι] {lam Lam : ℝ} :
     ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
     2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ (σ : ℝ) {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
@@ -361,7 +362,8 @@ The set `K` may meet the hyperplane, so this is an estimate up to the flat part 
 of `U ∩ H`, on which `u` vanishes. Each datum enters with its own Morrey gain, `2 - n/r` and
 `1 - n/q`, and these gains and De Giorgi's exponent `α₀` are the only limits on the Hölder
 exponent. This is the case `b = 0`, `c = 0` of
-`exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_lowerOrder_of_memLp`. -/
+`exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_lowerOrder_add_divergence`.
+-/
 theorem
     exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_of_memLp_add_divergence
     [Nonempty ι] {lam Lam : ℝ} :
@@ -390,18 +392,17 @@ theorem
               (eLpNorm f r (mu.restrict (U ⊓ H))).toReal + R ^ (1 - (Fintype.card ι : ℝ) / q) *
                 (eLpNorm F q (mu.restrict (U ⊓ H))).toReal) / lam)).toNNReal α
           (preciseRepresentative mu
-            (W1p.value (u - W1p.compHyperplaneReflectionL ENNReal.ofNat_ne_top ν c₀ hU u))) K := by
-  obtain ⟨α₀, hα₀, hα₀1, hhol⟩ :=
-    exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_lowerOrder_of_memLp
-      (mu := mu) (lam := lam) (Lam := Lam)
-  refine ⟨α₀, hα₀, hα₀1, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
-  obtain ⟨C, hC, hhol⟩ := hhol hr hrn hq hqn 0 hα hαα₀ hαr hαq
-  refine ⟨C, hC, fun hν hH hU ha ham hf2 hfr hF2 hFq hu0 hu hR hRK => ?_⟩
-  have h := hhol (b := 0) (c := 0) (beta := 0) (gamma := 0) hν hH hU ha ham
-    aestronglyMeasurable_const aestronglyMeasurable_const (fun _ _ => by simp)
-    (fun _ _ => by simp) (fun _ _ => le_rfl) hf2 hfr hF2 hFq hu0 hu hR hRK (by simp)
-  simp only [zero_mul, zero_div, add_zero, mul_one] at h
-  exact h
+            (W1p.value (u - W1p.compHyperplaneReflectionL ENNReal.ofNat_ne_top ν c₀ hU u))) K :=
+  (exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_lowerOrder_add_divergence
+    (mu := mu) (lam := lam) (Lam := Lam)).imp fun _ ⟨hα₀, hα₀1, hhol⟩ => by
+      refine ⟨hα₀, hα₀1, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
+      obtain ⟨C, hC, hhol⟩ := hhol hr hrn hq hqn 0 hα hαα₀ hαr hαq
+      refine ⟨C, hC, fun hν hH hU ha ham hf2 hfr hF2 hFq hu0 hu hR hRK => ?_⟩
+      have h := hhol (b := 0) (c := 0) (beta := 0) (gamma := 0) hν hH hU ha ham
+        aestronglyMeasurable_const aestronglyMeasurable_const (fun _ _ => by simp)
+        (fun _ _ => by simp) (fun _ _ => le_rfl) hf2 hfr hF2 hFq hu0 hu hR hRK (by simp)
+      simp only [zero_mul, zero_div, add_zero, mul_one] at h
+      exact h
 
 /-- **De Giorgi's theorem with a right-hand side up to a flat boundary.** Let `n ≥ 1` be the
 dimension. There is an exponent `α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and the
