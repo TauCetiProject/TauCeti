@@ -30,6 +30,8 @@ the geometric representability and local-constancy theorems and is not asserted 
 * `TauCeti.AlgebraicGeometry.relativePicardDegreeZeroToFppfSheaf`: its sheafification map;
 * `TauCeti.AlgebraicGeometry.relativePicardDegreeZeroToFppfSheafOfMul`: the same map on the
   underlying multiplicatively written degree-zero Picard functor;
+* `TauCeti.AlgebraicGeometry.relativePicardDegreeZeroToFppfSheafAddHom`: the same map as an
+  additive homomorphism on sections of the multiplicatively written degree-zero presheaf;
 * `TauCeti.AlgebraicGeometry.relativePicardDegreeZeroFppfSheafι`: the monomorphism from the
   degree-zero sheaf to the relative Picard fppf sheaf, compatible with the sheafification maps;
 * `TauCeti.AlgebraicGeometry.relativePicardDegreeZeroFppfSheafHomEquiv`: the universal property
@@ -189,6 +191,34 @@ theorem relativePicardDegreeZeroToFppfSheaf_eq :
         eqToHom (relativePicardDegreeZeroFppfSheaf_obj f).symm := by
   rw [relativePicardDegreeZeroToFppfSheaf]
 
+/-- The additive homomorphism taking a degree-zero Picard class to its fppf sheafification. -/
+def relativePicardDegreeZeroToFppfSheafAddHom (T : (Over S)ᵒᵖ) :
+    Additive ((relativePicardDegreeZeroFunctor f).obj T) →+
+      (relativePicardDegreeZeroFppfSheaf f).obj.obj T :=
+  ((relativePicardDegreeZeroToFppfSheaf f).app T).hom.comp
+    (relativePicardDegreeZeroAddPresheafAddEquiv f T).toAddMonoidHom
+
+/-- The additive homomorphism is the Picard presheaf's sheafification map on sections. -/
+@[simp]
+lemma relativePicardDegreeZeroToFppfSheafAddHom_apply (T : (Over S)ᵒᵖ)
+    (c : Additive ((relativePicardDegreeZeroFunctor f).obj T)) :
+    relativePicardDegreeZeroToFppfSheafAddHom f T c =
+      (relativePicardDegreeZeroToFppfSheaf f).app T
+        (relativePicardDegreeZeroAddPresheafAddEquiv f T c) := by
+  simp only [relativePicardDegreeZeroToFppfSheafAddHom, AddMonoidHom.comp_apply,
+    AddEquiv.coe_toAddMonoidHom]
+
+/-- Degree-zero Picard classes with equal images in the Picard presheaf have equal
+images under fppf sheafification. -/
+lemma relativePicardDegreeZeroToFppfSheafAddHom_eq_of_ι_eq {T : (Over S)ᵒᵖ}
+    {a b : (relativePicardDegreeZeroFunctor f).obj T}
+    (h : (relativePicardDegreeZeroFunctorι f).app T a =
+      (relativePicardDegreeZeroFunctorι f).app T b) :
+    relativePicardDegreeZeroToFppfSheafAddHom f T (Additive.ofMul a) =
+      relativePicardDegreeZeroToFppfSheafAddHom f T (Additive.ofMul b) :=
+  congrArg (fun c ↦ relativePicardDegreeZeroToFppfSheafAddHom f T (Additive.ofMul c))
+    (relativePicardDegreeZeroFunctorι_app_injective f T h)
+
 /-- The canonical map from the multiplicatively written degree-zero Picard presheaf to the
 underlying presheaf of sets of its additive fppf sheafification. It sends a section `c` to the
 sheafification image of `Additive.ofMul c`. -/
@@ -196,8 +226,7 @@ def relativePicardDegreeZeroToFppfSheafOfMul :
     relativePicardDegreeZeroFunctor f ⋙ forget CommGrpCat ⟶
       (relativePicardDegreeZeroFppfSheaf f).obj ⋙ forget AddCommGrpCat where
   app T := TypeCat.ofHom fun c ↦
-    (relativePicardDegreeZeroToFppfSheaf f).app T
-      (relativePicardDegreeZeroAddPresheafAddEquiv f T (Additive.ofMul c))
+    relativePicardDegreeZeroToFppfSheafAddHom f T (Additive.ofMul c)
   naturality T T' φ := by
     ext c
     -- Expose the pointwise form hidden by the two forgetful-functor composites.
