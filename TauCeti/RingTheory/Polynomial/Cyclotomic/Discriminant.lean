@@ -8,7 +8,9 @@ module
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 import TauCeti.Analysis.Complex.ConjugatePairs
+import TauCeti.Analysis.RCLike.Polynomial
 import TauCeti.NumberTheory.NumberField.Index.Discriminant
+import TauCeti.RingTheory.RootsOfUnity.Complex.Im
 
 /-!
 # Discriminants of cyclotomic polynomials and the sign of their resultants

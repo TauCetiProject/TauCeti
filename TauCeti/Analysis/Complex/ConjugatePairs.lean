@@ -5,9 +5,7 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import Mathlib.Analysis.RCLike.Lemmas
-public import Mathlib.RingTheory.RootsOfUnity.Complex
-import Mathlib.RingTheory.Polynomial.Tower
+public import Mathlib.Analysis.Complex.Basic
 
 /-!
 # Products over complex-conjugate pairs
@@ -16,15 +14,13 @@ A finite set of complex numbers that is stable under conjugation and contains no
 splits into conjugate pairs `z, conj z` with `0 < z.im`. If `f` commutes with conjugation, the
 product of `f` over such a set is therefore the product of the squared absolute values
 `normSq (f z)` over the points with positive imaginary part, a nonnegative real number. This
-applies to the values of an integer polynomial at the primitive `n`-th roots of unity, `n ≥ 3`,
-which are not real.
+applies to the values of an integer polynomial (`Polynomial.aeval_conj_int`) at the primitive
+`n`-th roots of unity, `n ≥ 3`, which are not real (`IsPrimitiveRoot.im_ne_zero`).
 
 ## Main results
 
 * `Complex.prod_eq_ofReal_prod_normSq`: the product over a conjugation-stable set without real
   points of a function commuting with conjugation.
-* `Polynomial.aeval_conj_int`: conjugation commutes with evaluating an integer polynomial.
-* `IsPrimitiveRoot.im_ne_zero`: a primitive `n`-th root of unity in `ℂ` with `n ≥ 3` is not real.
 
 ## References
 
@@ -62,27 +58,3 @@ theorem prod_eq_ofReal_prod_normSq {s : Finset ℂ} (hs : ∀ z ∈ s, conj z �
   exact Finset.prod_congr rfl fun z _ ↦ mul_conj (f z)
 
 end Complex
-
-namespace Polynomial
-
-/-- Conjugation commutes with evaluating an integer polynomial: `g(conj z) = conj (g z)`. -/
-theorem aeval_conj_int {K : Type*} [RCLike K] (g : ℤ[X]) (z : K) :
-    aeval (conj z) g = conj (aeval z g) := by
-  simpa only [aeval_map_algebraMap] using aeval_conj (g.map (algebraMap ℤ ℝ)) z
-
-end Polynomial
-
-namespace IsPrimitiveRoot
-
-/-- A primitive `n`-th root of unity in `ℂ` with `2 < n` is not real. -/
-theorem im_ne_zero {ζ : ℂ} {n : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn : 2 < n) : ζ.im ≠ 0 := by
-  intro him
-  have h1 := hζ.norm'_eq_one (by omega)
-  -- With `ζ.im = 0`, `ζ` is the real number `ζ.re` of absolute value `1`, so `ζ ^ 2 = 1`.
-  have h2 : ζ = (ζ.re : ℂ) := Complex.ext rfl (by simp [him])
-  rw [h2, Complex.norm_real, Real.norm_eq_abs] at h1
-  have h3 : ζ ^ 2 = 1 := by rw [h2, ← Complex.ofReal_pow, ← sq_abs, h1, one_pow, Complex.ofReal_one]
-  have := Nat.le_of_dvd two_pos (hζ.dvd_of_pow_eq_one 2 h3)
-  omega
-
-end IsPrimitiveRoot
