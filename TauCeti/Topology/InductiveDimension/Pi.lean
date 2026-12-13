@@ -14,9 +14,9 @@ import Mathlib.Topology.Clopen
 
 A product of zero-dimensional spaces, over an arbitrary index type, is zero-dimensional: the
 basic open sets of the product topology, finite products of clopen sets of the factors, are
-clopen. Mathlib provides zero-dimensionality for discrete spaces and for compact Hausdorff totally
-disconnected spaces; the product instance covers spaces such as Baire space `ℕ → ℕ`, which is
-neither discrete nor locally compact.
+clopen. Mathlib provides zero-dimensionality for discrete spaces, for countable completely regular
+spaces and for locally compact Hausdorff totally disconnected spaces; the product instance covers
+spaces such as Baire space `ℕ → ℕ`, which is neither discrete, countable nor locally compact.
 
 ## Main results
 

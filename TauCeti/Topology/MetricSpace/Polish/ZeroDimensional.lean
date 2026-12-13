@@ -8,9 +8,9 @@ module
 public import Mathlib.Topology.InductiveDimension.Classes
 public import Mathlib.Topology.MetricSpace.Polish
 
-import Mathlib.Topology.Clopen
 import Mathlib.Topology.InductiveDimension.Functions
 import TauCeti.Topology.InductiveDimension.Pi
+import TauCeti.Topology.Separation.DisjointCover
 
 /-!
 # Zero-dimensional Polish spaces are the closed subspaces of Baire space
@@ -22,10 +22,11 @@ statements about closed subsets of `ℕ → ℕ` transfer to every zero-dimensio
 such an embedding.
 
 The embedding is assembled from countable clopen partitions of small mesh. In a second countable
-pseudometric zero-dimensional space, the clopen sets of diameter less than `ε` cover the space and
-countably many of them suffice, and removing from each one the earlier ones gives a partition into
-countably many clopen pieces. Recording the index of the piece containing a point is a continuous
-map to `ℕ` whose fibres have diameter less than `ε` (`TauCeti.exists_continuous_nat_dist_lt`).
+pseudometric zero-dimensional space, the cover by balls of radius `ε / 2` is refined by a partition
+into countably many clopen pieces
+(`TopologicalSpace.IsOpenCover.exists_continuous_nat_subordinate`). Recording the index of the piece
+containing a point is a continuous map to `ℕ` such that any two points in the same fibre are at
+distance less than `ε` (`TauCeti.exists_continuous_nat_dist_lt`).
 For a complete metric, the maps for `ε = 1 / (n + 1)` are the coordinates of a closed embedding into
 `ℕ → ℕ` (`TauCeti.exists_isClosedEmbedding_nat_nat`): points with the same `n`-th coordinate are
 `1 / (n + 1)`-close, so a sequence whose images converge is Cauchy. No refinement between the
@@ -34,7 +35,8 @@ partitions at different scales is needed.
 ## Main results
 
 * `TauCeti.exists_continuous_nat_dist_lt`: a second countable zero-dimensional pseudometric space
-  has, for each `ε > 0`, a continuous map to `ℕ` whose fibres have diameter less than `ε`.
+  has, for each `ε > 0`, a continuous map to `ℕ` such that any two points in the same fibre are at
+  distance less than `ε`.
 * `TauCeti.exists_isClosedEmbedding_nat_nat`: a zero-dimensional Polish space admits a closed
   embedding into `ℕ → ℕ`.
 * `TauCeti.exists_isClosedEmbedding_baire_iff`: a space admits a closed embedding into `ℕ → ℕ` if
@@ -59,38 +61,15 @@ less than `ε`. -/
 theorem exists_continuous_nat_dist_lt {X : Type*} [PseudoMetricSpace X]
     [SecondCountableTopology X] [ZeroDimensionalSpace X] {ε : ℝ} (hε : 0 < ε) :
     ∃ c : X → ℕ, Continuous c ∧ ∀ x y, c x = c y → dist x y < ε := by
-  classical
-  rcases isEmpty_or_nonempty X with hX | hX
-  · exact ⟨fun _ => 0, continuous_const, fun x => isEmptyElim x⟩
-  -- The clopen sets of diameter less than `ε` cover `X`; countably many `e 0, e 1, …` do.
-  set S : Set (Set X) := {U | IsClopen U ∧ ∀ x ∈ U, ∀ y ∈ U, dist x y < ε}
-  have hcover : ⋃₀ S = univ := by
-    refine eq_univ_of_forall fun x => ?_
-    obtain ⟨V, hV, hxV, hVball⟩ := exists_isClopen_mem_of_isOpen Metric.isOpen_ball
-      (Metric.mem_ball_self (x := x) (half_pos hε))
-    refine ⟨V, ⟨hV, fun y hy z hz => ?_⟩, hxV⟩
-    calc dist y z ≤ dist y x + dist x z := dist_triangle y x z
-      _ < ε / 2 + ε / 2 :=
-        add_lt_add (Metric.mem_ball.1 (hVball hy)) (Metric.mem_ball'.1 (hVball hz))
-      _ = ε := add_halves ε
-  obtain ⟨T, hTc, hTS, hT⟩ := isOpen_sUnion_countable S fun U hU => hU.1.isOpen
-  replace hT : ⋃₀ T = univ := hT.trans hcover
-  obtain ⟨e, rfl⟩ := hTc.exists_eq_range <| by
-    obtain ⟨x⟩ := hX
-    obtain ⟨U, hU, -⟩ := mem_sUnion.1 (hT ▸ mem_univ x)
-    exact ⟨U, hU⟩
-  have he : ∀ i, e i ∈ S := fun i => hTS (mem_range_self i)
-  have hmem : ∀ x, ∃ i, x ∈ e i := fun x => mem_iUnion.1 (by rw [← sUnion_range, hT]; trivial)
-  -- The index of the first `e i` containing a point is the required map.
-  refine ⟨fun x => Nat.find (hmem x), continuous_discrete_rng.2 fun i => ?_, fun x y h => ?_⟩
-  · have : (fun x => Nat.find (hmem x)) ⁻¹' {i} = e i \ ⋃ j ∈ Iio i, e j := by
-      ext x
-      simp [Nat.find_eq_iff]
-    rw [this]
-    exact (he i).1.isOpen.sdiff ((finite_Iio i).isClosed_biUnion fun j _ => (he j).1.isClosed)
-  · refine (he _).2 x (Nat.find_spec (hmem x)) y ?_
-    rw [show Nat.find (hmem x) = Nat.find (hmem y) from h]
-    exact Nat.find_spec (hmem y)
+  -- Refine the cover by balls of radius `ε / 2`.
+  have hU := IsOpenCover.of_sets (fun x : X => Metric.isOpen_ball)
+    (iUnion_eq_univ_iff.2 fun x => ⟨x, Metric.mem_ball_self (half_pos hε)⟩)
+  obtain ⟨c, hc, hcU⟩ := hU.exists_continuous_nat_subordinate
+  refine ⟨c, hc, fun x y h => ?_⟩
+  obtain ⟨z, hz⟩ := hcU x
+  calc dist x y ≤ dist x z + dist z y := dist_triangle x z y
+    _ < ε / 2 + ε / 2 := add_lt_add (Metric.mem_ball.1 (hz rfl)) (Metric.mem_ball'.1 (hz h.symm))
+    _ = ε := add_halves ε
 
 variable {X : Type*} [TopologicalSpace X]
 
