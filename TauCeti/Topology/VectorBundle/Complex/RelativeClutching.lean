@@ -42,7 +42,7 @@ The relative clutching number has the laws of a relative first Chern number:
   (`TauCeti.relativeClutchingNumber_eq_of_homotopy`), and it only depends on the map and on the
   values of the boundary frame in the total space (`TauCeti.relativeClutchingNumber_eq_of_eq`);
 * **reparametrization:** it does not change under a reparametrization `(s, t) ↦ (φ s, t)` of the
-  square with `φ 0 = 0` and `φ 1 = 1` (`TauCeti.relativeClutchingNumber_eq_of_apply_eq`);
+  square with `φ 0 = 0` and `φ 1 = 1` (`TauCeti.relativeClutchingNumber_reparam`);
 * **subdivision:** cutting the square along the vertical segment `s = 1/2`, along which `τ` is also
   continuous, writes it as the sum of the relative clutching numbers of the two halves
   (`TauCeti.relativeClutchingNumber_eq_add`). This is the excision law: relative first Chern
@@ -236,27 +236,12 @@ theorem relativeClutchingNumber_eq_of_homotopy (H : C(I × (Fin 2 → I), X))
   exact squareBoundaryDegree_eq_of_homotopy
     (continuousOn_normalizedDet_trans_symm hΘ.continuousOn hT)
 
-omit [TopologicalSpace X] [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
-  [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)]
-  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
-  [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)] in
-/-- Reparametrizing the first coordinate of the square by a map fixing `0` and `1` keeps the
-boundary of the square in the boundary. -/
-theorem vecCons_mem_boundary {g : I → I} (hg₀ : g 0 = 0) (hg₁ : g 1 = 1) {y : Fin 2 → I}
-    (hy : y ∈ Cube.boundary (Fin 2)) : ![g (y 0), y 1] ∈ Cube.boundary (Fin 2) := by
-  obtain ⟨i, hi⟩ := hy
-  fin_cases i
-  · rcases hi with hi | hi
-    · exact ⟨0, Or.inl (by simp [show y 0 = 0 from hi, hg₀])⟩
-    · exact ⟨0, Or.inr (by simp [show y 0 = 1 from hi, hg₁])⟩
-  · exact ⟨1, by simpa using hi⟩
-
 /-- **Reparametrization.** Let `φ : I → I` be continuous with `φ 0 = 0` and `φ 1 = 1`, and let `u'`
 be the reparametrization `(s, t) ↦ u (φ s, t)` of a map `u` of the square. Relative to a boundary
 frame `τ'` along `u'` with the values of a boundary frame `τ` along `u` at the reparametrized
 points, the relative clutching number of `u'` is that of `u` relative to `τ`: the straight-line
 homotopy from `φ` to the identity moves the boundary of the square in itself. -/
-theorem relativeClutchingNumber_eq_of_apply_eq {u u' : C(Fin 2 → I, X)} (φ : C(I, I))
+theorem relativeClutchingNumber_reparam {u u' : C(Fin 2 → I, X)} (φ : C(I, I))
     (hφ₀ : φ 0 = 0) (hφ₁ : φ 1 = 1) (hu' : ∀ y, u' y = u ![φ (y 0), y 1])
     {τ : ∀ y, F ≃L[ℂ] E (u y)} {τ' : ∀ y, F ≃L[ℂ] E (u' y)}
     (hτ : ContinuousOn (fun q : (Fin 2 → I) × F ↦ TotalSpace.mk' F (u q.1) (τ q.1 q.2))
@@ -265,9 +250,8 @@ theorem relativeClutchingNumber_eq_of_apply_eq {u u' : C(Fin 2 → I, X)} (φ : 
       TotalSpace.mk' F (u ![φ (y 0), y 1]) (τ ![φ (y 0), y 1] v)) :
     relativeClutchingNumber u' τ' = relativeClutchingNumber u τ := by
   have hmk {y y' : Fin 2 → I} (h : y = y') (v : F) :
-      TotalSpace.mk' F (u y) (τ y v) = TotalSpace.mk' F (u y') (τ y' v) := by
-    subst h
-    rfl
+      TotalSpace.mk' F (u y) (τ y v) = TotalSpace.mk' F (u y') (τ y' v) :=
+    congrArg (fun y ↦ TotalSpace.mk' F (u y) (τ y v)) h
   -- The straight-line homotopy from `φ` to the identity, in the first coordinate.
   let g : I → I → I := fun r s ↦ ⟨(1 - r) * φ s + r * s,
     by nlinarith [(φ s).property.1, s.property.1, r.property.1, r.property.2],
@@ -287,7 +271,7 @@ theorem relativeClutchingNumber_eq_of_apply_eq {u u' : C(Fin 2 → I, X)} (φ : 
   let H : C(I × (Fin 2 → I), X) := ⟨fun q ↦ u (K q.1 q.2), u.continuous.comp hK⟩
   have key := relativeClutchingNumber_eq_of_homotopy H (T := fun q ↦ τ (K q.1 q.2))
     (hτ.comp (hK.prodMap continuous_id).continuousOn fun q hq ↦
-      ⟨vecCons_mem_boundary (g := g q.1.1) (Subtype.ext (by simp [g, hφ₀]))
+      ⟨Cube.vecCons_comp_mem_boundary (g := g q.1.1) (Subtype.ext (by simp [g, hφ₀]))
         (Subtype.ext (by simp [g, hφ₁])) hq.1.2, mem_univ _⟩)
   refine (relativeClutchingNumber_eq_of_eq (u := H.curry 0) (ContinuousMap.ext fun y ↦ ?_)
     fun y hy v ↦ ?_).trans (key.trans (relativeClutchingNumber_eq_of_eq (u' := H.curry 1) (u := u)

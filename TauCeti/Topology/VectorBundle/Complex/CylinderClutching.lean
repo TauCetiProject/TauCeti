@@ -66,7 +66,7 @@ first Chern number:
   `s = 1`, minus the angle it sweeps along the end `s = 0`
   (`TauCeti.cylinderClutchingNumber_mul_two_pi_eq_of_continuous`);
 * **reparametrization:** it does not change under a reparametrization `(s, t) ↦ (φ s, t)` along
-  the cylinder with `φ 0 = 0` and `φ 1 = 1` (`TauCeti.cylinderClutchingNumber_eq_of_apply_eq`);
+  the cylinder with `φ 0 = 0` and `φ 1 = 1` (`TauCeti.cylinderClutchingNumber_reparam`);
 * **excision:** cutting the cylinder along the loop `s = 1/2` with a frame along it writes the
   relative first Chern number as the sum of those of the two halves
   (`TauCeti.cylinderClutchingNumber_eq_add`);
@@ -98,7 +98,7 @@ first Chern number:
   `TauCeti.cylinderClutchingNumber_eq_zero_of_apply_eq`: extension and the trivial cylinder.
 * `TauCeti.cylinderClutchingNumber_mul_two_pi_eq_of_continuous`: the relative first Chern number
   from a frame over the whole cylinder.
-* `TauCeti.cylinderClutchingNumber_eq_of_apply_eq`: invariance under reparametrization along the
+* `TauCeti.cylinderClutchingNumber_reparam`: invariance under reparametrization along the
   cylinder.
 * `TauCeti.cylinderClutchingNumber_eq_add`: excision along the middle loop.
 * `TauCeti.cylinderClutchingNumber_eq_torusClutchingNumber`: comparison with the torus.
@@ -433,7 +433,7 @@ theorem cylinderClutchingNumber_mul_two_pi_eq_of_continuous {Φ : ∀ y, F ≃L[
 /-- **Reparametrization.** Let `φ : I → I` be continuous with `φ 0 = 0` and `φ 1 = 1`. The
 relative first Chern number of a map `u` of the cylinder is that of its reparametrization
 `(s, t) ↦ u (φ s, t)` along the cylinder, relative to the same end frames. -/
-theorem cylinderClutchingNumber_eq_of_apply_eq {u' : C(Fin 2 → I, X)} (φ : C(I, I))
+theorem cylinderClutchingNumber_reparam {u' : C(Fin 2 → I, X)} (φ : C(I, I))
     (hφ₀ : φ 0 = 0) (hφ₁ : φ 1 = 1) (hu' : ∀ y, u' y = u ![φ (y 0), y 1])
     (hu : ∀ s, u ![s, 1] = u ![s, 0]) (h₀ : IsLoopFrame (fun t ↦ u ![0, t]) τ₀)
     (h₁ : IsLoopFrame (fun t ↦ u ![1, t]) τ₁)
@@ -443,9 +443,8 @@ theorem cylinderClutchingNumber_eq_of_apply_eq {u' : C(Fin 2 → I, X)} (φ : C(
     cylinderClutchingNumber u' ρ₀ ρ₁ = cylinderClutchingNumber u τ₀ τ₁ := by
   obtain ⟨τ, hτ, hτ₀, hτ₁⟩ := exists_isCylinderBoundaryFrame hu h₀ h₁
   have hmk {y y' : Fin 2 → I} (h : y = y') (v : F) :
-      TotalSpace.mk' F (u y) (τ y v) = TotalSpace.mk' F (u y') (τ y' v) := by
-    subst h
-    rfl
+      TotalSpace.mk' F (u y) (τ y v) = TotalSpace.mk' F (u y') (τ y' v) :=
+    congrArg (fun y ↦ TotalSpace.mk' F (u y) (τ y v)) h
   -- The boundary frame of the reparametrized cylinder read off from `τ`.
   let τ' : ∀ y, F ≃L[ℂ] E (u' y) := fun y ↦ (τ ![φ (y 0), y 1]).trans (fiberCast (hu' y).symm)
   have hτ'mk (y : Fin 2 → I) (v : F) :
@@ -455,7 +454,7 @@ theorem cylinderClutchingNumber_eq_of_apply_eq {u' : C(Fin 2 → I, X)} (φ : C(
     refine ⟨(hτ.continuousOn.comp (by fun_prop : Continuous fun q : (Fin 2 → I) × F ↦
       ((![φ (q.1 0), q.1 1] : Fin 2 → I), q.2)).continuousOn
         fun q (hq : q ∈ Cube.boundary (Fin 2) ×ˢ univ) ↦
-          ⟨vecCons_mem_boundary hφ₀ hφ₁ hq.1, mem_univ _⟩).congr fun q _ ↦ hτ'mk q.1 q.2,
+          ⟨Cube.vecCons_comp_mem_boundary hφ₀ hφ₁ hq.1, mem_univ _⟩).congr fun q _ ↦ hτ'mk q.1 q.2,
       fun s v ↦ ?_⟩
     rw [hτ'mk, hτ'mk]
     exact ((hmk (by simp) v).trans (hτ.top_eq_bottom (φ s) v)).trans (hmk (by simp) v)
@@ -469,7 +468,7 @@ theorem cylinderClutchingNumber_eq_of_apply_eq {u' : C(Fin 2 → I, X)} (φ : C(
   rw [hτ'.cylinderClutchingNumber_eq (fun t ↦ hend hφ₀ (hρ₀ t) (hτ₀ t))
       (fun t ↦ hend hφ₁ (hρ₁ t) (hτ₁ t)),
     hτ.cylinderClutchingNumber_eq hτ₀ hτ₁]
-  exact relativeClutchingNumber_eq_of_apply_eq φ hφ₀ hφ₁ hu' hτ.continuousOn fun y _ v ↦ hτ'mk y v
+  exact relativeClutchingNumber_reparam φ hφ₀ hφ₁ hu' hτ.continuousOn fun y _ v ↦ hτ'mk y v
 
 /-- **The trivial cylinder.** Let `u` be constant along the cylinder, `u (s, t) = u (0, t)`, the
 trivial cylinder over the loop `t ↦ u (0, t)`, and let `τ₀` be a frame along this loop and `τ₁` the

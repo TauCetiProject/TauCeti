@@ -79,6 +79,8 @@ quarter turn, as the arguments of the corners `(±1 ± i) / 2` show.
 * `TauCeti.SingularCube.squareSwap_mem_boundary`: the transposition `(s, t) ↦ (t, s)` of the
   square preserves its boundary.
 * `TauCeti.SingularCube.squareReflect_mem_boundary`: so does the reflection `(s, t) ↦ (1 - s, t)`.
+* `TauCeti.Cube.vecCons_comp_mem_boundary`: so does a reparametrization `(s, t) ↦ (g s, t)` with
+  `g 0 = 0` and `g 1 = 1`.
 * `TauCeti.mapsTo_cubeLeftHalf`, `TauCeti.mapsTo_cubeRightHalf`: the affine maps onto the two
   halves send the boundary of the square into the boundary and the segment `s = 1/2`.
 * `TauCeti.squareBoundaryDegree_mul_two_pi_eq`: the degree read from continuous lifts of `Γ`
@@ -555,6 +557,17 @@ theorem SingularCube.squareReflect_mem_boundary {y : Fin 2 → I} :
     · exact ⟨0, by rcases hi with hi | hi <;> simp_all⟩
     · exact ⟨1, by simpa using hi⟩
   exact ⟨fun hy ↦ squareReflect_squareReflect y ▸ h _ hy, h y⟩
+
+/-- A reparametrization `(s, t) ↦ (g s, t)` of the square with `g 0 = 0` and `g 1 = 1` sends its
+boundary into its boundary. -/
+theorem Cube.vecCons_comp_mem_boundary {g : I → I} (hg₀ : g 0 = 0) (hg₁ : g 1 = 1)
+    {y : Fin 2 → I} (hy : y ∈ Cube.boundary (Fin 2)) :
+    ![g (y 0), y 1] ∈ Cube.boundary (Fin 2) := by
+  rw [Cube.boundary_fin_two_iff] at hy ⊢
+  rcases hy with hy | hy | hy
+  · simp [hy, hg₀]
+  · simp [hy, hg₁]
+  · simp [hy]
 
 open SingularCube in
 /-- **The reflection of the square reverses the degree.** For `Γ` on the square, the degree of

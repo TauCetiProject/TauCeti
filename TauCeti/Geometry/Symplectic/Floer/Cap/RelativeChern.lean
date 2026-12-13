@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Chern
 public import TauCeti.Topology.VectorBundle.Complex.CylinderClutching
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.LoopFrame
 
 /-!
 # The first Chern number of a capped cylinder
@@ -47,7 +48,7 @@ over it, constant on its edges (`TauCeti.Floer.IsSmoothBasedCap.exists_frame_eq_
 * The left half of the square of `W` is the cylinder `w` reparametrized along `s`, and over it `χ`
   is a frame over the whole cylinder. So `2π c₁^χ(w)` is the angle swept by `det k₂` minus the
   angle swept by `det k` (`TauCeti.cylinderClutchingNumber_mul_two_pi_eq_of_continuous`,
-  `TauCeti.cylinderClutchingNumber_eq_of_apply_eq`).
+  `TauCeti.cylinderClutchingNumber_reparam`).
 * The right half of the square of `W` is `u₂` reparametrized along `s`, and over it both `χ` and
   `χ₂` are frames over the whole cylinder, constant at its end `s = 1`, the centre of `u₂`. So the
   determinant of `k₂` sweeps no angle.
@@ -83,52 +84,36 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ E = 2 * finrank ℂ G)]
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] [Fact (finrank ℝ E = 2 * finrank ℂ G)] in
-/-- A complex frame has the values of the real frame it comes from. -/
-private theorem complexFrame_apply_eq {b : M} (χ : G ≃L[ℝ] TangentSpace I b)
-    (hχ : ∀ v, χ (Complex.I • v) = J.toContMDiff 0 b (χ v)) (v : G) :
-    ((J.toContMDiff 0).complexFrame χ hχ v : E) = χ v := by
-  rw [ContMDiffAlmostComplexStructure.complexFrame_apply,
-    Bundle.ContinuousComplexStructure.fiberEquiv_symm_apply]
-
-omit [FiniteDimensional ℝ E] [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ E = 2 * finrank ℂ G)] in
-/-- Points of the total space of `(TM, J)` over equal points with equal values are equal. -/
-private theorem mk'_eq_mk' {b b' : M} (hb : b = b')
-    {v : (J.toContMDiff 0).toContinuousComplexStructure.Fiber b}
-    {v' : (J.toContMDiff 0).toContinuousComplexStructure.Fiber b'} (hv : (v : E) = (v' : E)) :
-    TotalSpace.mk' G b v = TotalSpace.mk' G b' v' := by
-  subst hb
-  exact congrArg _ hv
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] [Fact (finrank ℝ E = 2 * finrank ℂ G)] in
-/-- A real frame complex linear for `J` at a point is complex linear for `J` at an equal point. -/
-private theorem apply_I_smul_of_eq {b b' : M} (hb : b' = b) {χ : G ≃L[ℝ] TangentSpace I b}
-    (hχ : ∀ v, χ (Complex.I • v) = J b (χ v)) (v : G) :
-    (χ : G ≃L[ℝ] TangentSpace I b') (Complex.I • v) = J.toContMDiff 0 b' (χ v) := by
-  subst hb
-  rw [SmoothAlmostComplexStructure.toContMDiff_apply]
-  exact hχ v
-
-/-- A continuous real frame `χ` along a map `u` of the plane, complex linear for `J`, read along a
-map `f = u ∘ g`, is a continuous frame of `(TM, J)` along `f`. -/
-private theorem continuous_complexFrame_comp {Y : Type*} [TopologicalSpace Y] {u : ℝ × ℝ → M}
-    {χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z)}
-    (hχ : Continuous fun q : (ℝ × ℝ) × G ↦ (⟨u q.1, χ q.1 q.2⟩ : TangentBundle I M))
-    (hχJ : ∀ z v, χ z (Complex.I • v) = J (u z) (χ z v)) {g : Y → ℝ × ℝ} (hg : Continuous g)
-    {f : Y → M} (hf : ∀ y, f y = u (g y)) :
-    Continuous fun q : Y × G ↦ TotalSpace.mk' G (f q.1)
-      ((J.toContMDiff 0).complexFrame (b := f q.1) (χ (g q.1))
-        (apply_I_smul_of_eq (hf q.1) (hχJ (g q.1))) q.2) := by
-  refine (J.toContMDiff 0).continuous_complexFrame (f := f)
-    (χ := fun y ↦ (χ (g y) : G ≃L[ℝ] TangentSpace I (f y)))
-    ((hχ.comp ((hg.comp continuous_fst).prodMk continuous_snd)).congr fun q ↦ ?_)
-    fun y v ↦ apply_I_smul_of_eq (hf y) (hχJ (g y)) v
-  exact TotalSpace.ext (hf q.1).symm HEq.rfl
-
+/-- Values of a frame along a map `u` at equal points agree in the model space `E`. -/
+private theorem frame_apply_congr {Z : Type*} {u : Z → M} (χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z))
+    {z z' : Z} (hz : z = z') (v : G) : (χ z v : E) = χ z' v := by
+  subst hz
+  rfl
 
 variable [T2Space M] [SigmaCompactSpace M] {σ : SmoothTwoForm I M} {x : M} {γ γ₁ γ₂ : Ω M x}
   {u w u₁ u₂ : ℝ × ℝ → M}
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M] [SigmaCompactSpace M] in
+/-- On a frame `χ` over a cap, constant on the edges `t = 0` and `t = 1`, the values there agree. -/
+private theorem apply_eq_of_eq_on_edges {χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z)}
+    (hχ₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
+      χ (s, t) v = χ (1, 0) v) {s s' t t' : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (hs' : s' ∈ Icc (0 : ℝ) 1)
+    (ht : t = 0 ∨ t = 1) (ht' : t' = 0 ∨ t' = 1) (v : G) : χ (s, t) v = χ (s', t') v :=
+  (hχ₀ s t hs (by rcases ht with rfl | rfl <;> simp) (Or.inr ht) v).trans
+    (hχ₀ s' t' hs' (by rcases ht' with rfl | rfl <;> simp) (Or.inr ht') v).symm
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M] [SigmaCompactSpace M] in
+/-- On a frame `χ` over a cap, constant on its edges, the values along the edge `s = 1` agree. -/
+private theorem apply_eq_of_fst_eq_one {χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z)}
+    (hχ₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
+      χ (s, t) v = χ (1, 0) v) {t t' : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) (ht' : t' ∈ Icc (0 : ℝ) 1)
+    (v : G) : χ (1, t) v = χ (1, t') v :=
+  (hχ₀ 1 t ⟨zero_le_one, le_rfl⟩ ht (Or.inl rfl) v).trans
+    (hχ₀ 1 t' ⟨zero_le_one, le_rfl⟩ ht' (Or.inl rfl) v).symm
 
 omit [T2Space M] [SigmaCompactSpace M] in
 /-- Real frames along the loop of a smooth based cap which agree with a frame over the cap,
@@ -142,20 +127,42 @@ private theorem IsSmoothBasedCap.isLoopFrame_complexFrame (hu : IsSmoothBasedCap
     {ρ : ∀ t, G ≃L[ℝ] TangentSpace I (f t)}
     (hρJ : ∀ t v, ρ t (Complex.I • v) = J.toContMDiff 0 (f t) (ρ t v))
     (hρ : ∀ t v, ρ t v = χ (0, t) v) :
-    IsLoopFrame f fun t ↦ (J.toContMDiff 0).complexFrame (ρ t) (hρJ t) where
-  continuous := (J.toContMDiff 0).continuous_complexFrame
-    ((hχ.comp (by fun_prop :
-      Continuous fun q : unitInterval × G ↦ (((0 : ℝ), (q.1 : ℝ)), q.2))).congr
-      fun q ↦ TotalSpace.ext (hf q.1).symm (heq_of_eq (hρ q.1 q.2).symm)) hρJ
-  one_eq_zero v := by
-    have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
-    have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
-    refine mk'_eq_mk' ?_ ?_
-    · rw [hf, hf]
-      simpa using (hu.apply_seam_one 0).trans (hu.apply_seam 0).symm
-    · rw [complexFrame_apply_eq, complexFrame_apply_eq, hρ, hρ]
-      simp only [Icc.coe_one, Icc.coe_zero]
-      rw [hχ₀ 0 1 h0 h1 (Or.inr (Or.inr rfl)), hχ₀ 0 0 h0 h0 (Or.inr (Or.inl rfl))]
+    IsLoopFrame f fun t ↦ (J.toContMDiff 0).complexFrame (ρ t) (hρJ t) := by
+  have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
+  refine (J.toContMDiff 0).isLoopFrame_complexFrame ?_ ((hχ.comp (by fun_prop :
+    Continuous fun q : unitInterval × G ↦ (((0 : ℝ), (q.1 : ℝ)), q.2))).congr
+      fun q ↦ TotalSpace.ext (hf q.1).symm (heq_of_eq (hρ q.1 q.2).symm)) hρJ fun v ↦ ?_
+  · rw [hf, hf]
+    simpa using (hu.apply_seam_one 0).trans (hu.apply_seam 0).symm
+  · rw [hρ, hρ]
+    exact apply_eq_of_eq_on_edges hχ₀ h0 h0 (by simp) (by simp) v
+
+omit [T2Space M] [SigmaCompactSpace M] in
+/-- A frame `χ` over a smooth based cap, constant on its edges, read along a strip
+`g : I² → ℝ × ℝ` of the cap which keeps the coordinate `t` and stays in `0 ≤ s ≤ 1`, takes the
+same values in the total space of `(TM, J)` on the top and bottom edges of the square. -/
+private theorem IsSmoothBasedCap.mk_complexFrame_top_eq_bottom (hu : IsSmoothBasedCap I γ u)
+    {χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z)}
+    (hχJ : ∀ z v, χ z (Complex.I • v) = J.toContMDiff 0 (u z) (χ z v))
+    (hχ₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
+      χ (s, t) v = χ (1, 0) v)
+    {g : (Fin 2 → unitInterval) → ℝ × ℝ} (hg₁ : ∀ y, (g y).1 ∈ Icc (0 : ℝ) 1)
+    (hg₂ : ∀ y, (g y).2 = y 1) {f : (Fin 2 → unitInterval) → M} (hf : ∀ y, f y = u (g y))
+    (s : unitInterval) (v : G) :
+    TotalSpace.mk' G (f ![s, 1]) ((J.toContMDiff 0).complexFrame (b := f ![s, 1])
+        (χ (g ![s, 1])) ((J.toContMDiff 0).apply_I_smul_of_eq (hf _) (hχJ _)) v) =
+      TotalSpace.mk' G (f ![s, 0]) ((J.toContMDiff 0).complexFrame (b := f ![s, 0])
+        (χ (g ![s, 0])) ((J.toContMDiff 0).apply_I_smul_of_eq (hf _) (hχJ _)) v) := by
+  have hg (i : unitInterval) : g ![s, i] = ((g ![s, i]).1, (i : ℝ)) :=
+    Prod.ext rfl (by simpa using hg₂ ![s, i])
+  refine (J.toContMDiff 0).mk_complexFrame_eq_mk_complexFrame _ _
+    (TotalSpace.ext ?_ (heq_of_eq ?_))
+  · rw [hf, hf, hg 1, hg 0]
+    simpa using (hu.apply_seam_one ⟨_, hg₁ _⟩).trans (hu.apply_seam ⟨_, hg₁ _⟩).symm
+  · exact (frame_apply_congr χ (hg 1) v).trans ((apply_eq_of_eq_on_edges hχ₀
+      (s := (g ![s, 1]).1) (s' := (g ![s, 0]).1) (t := ((1 : unitInterval) : ℝ))
+      (t' := ((0 : unitInterval) : ℝ)) (hg₁ _) (hg₁ _) (by simp) (by simp) v).trans
+        (frame_apply_congr χ (hg 0) v).symm)
 
 /-- The first Chern number of the sphere bounded by two smooth caps, from frames over them which
 differ along the loop by complex automorphisms `k t`: `2π` times it is minus the angle swept by the
@@ -185,13 +192,36 @@ private theorem IsSmoothBasedCap.firstChernHom_mul_two_pi_eq_neg_sweptAngle
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M] [SigmaCompactSpace M] in
-/-- On a frame `χ` over a cap, constant on the edges `t = 0` and `t = 1`, the values there agree. -/
-private theorem apply_eq_of_eq_on_edges {u : ℝ × ℝ → M} {χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z)}
-    (hχ₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
-      χ (s, t) v = χ (1, 0) v) {s s' t t' : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (hs' : s' ∈ Icc (0 : ℝ) 1)
-    (ht : t = 0 ∨ t = 1) (ht' : t' = 0 ∨ t' = 1) (v : G) : χ (s, t) v = χ (s', t') v :=
-  (hχ₀ s t hs (by rcases ht with rfl | rfl <;> simp) (Or.inr ht) v).trans
-    (hχ₀ s' t' hs' (by rcases ht' with rfl | rfl <;> simp) (Or.inr ht') v).symm
+/-- The left half of the square of the cap glued from a smooth based homotopy `w` and a smooth based
+cap `u₂` reparametrizes `w` along `s`. -/
+private theorem IsSmoothBasedHomotopy.exists_rectangleTrans_left
+    (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w) (hu₂ : IsSmoothBasedCap I γ₂ u₂) :
+    ∃ φ : C(unitInterval, unitInterval), φ 0 = 0 ∧ φ 1 = 1 ∧ ∀ y : Fin 2 → unitInterval,
+      _root_.TauCeti.rectangleTrans w u₂ ((y 0 : ℝ) / 2, y 1) = w (φ (y 0), y 1) :=
+  ⟨⟨fun s ↦ ⟨Real.smoothTransition (3 * ((s : ℝ) / 2)), Real.smoothTransition.nonneg _,
+      Real.smoothTransition.le_one _⟩,
+      (Real.smoothTransition.continuous.comp (by fun_prop)).subtype_mk _⟩,
+    Subtype.ext (by simp), Subtype.ext (by
+      simpa using Real.smoothTransition.one_of_one_le (by norm_num : (1 : ℝ) ≤ 3 * 2⁻¹)),
+    fun y ↦ rectangleTrans_eq_left (hw.apply_one_eq_apply_zero hu₂)
+      (by simp only; linarith [(y 0).property.2])⟩
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ E = 2 * finrank ℂ G)] [T2Space M] [SigmaCompactSpace M] in
+/-- The right half of the square of the cap glued from a smooth based homotopy `w` and a smooth
+based cap `u₂` reparametrizes `u₂` along a strip `g` which keeps the coordinate `t`, stays in
+`0 ≤ s ≤ 1`, and runs from `s = 0` to `s = 1`. -/
+private theorem IsSmoothBasedHomotopy.exists_rectangleTrans_right
+    (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w) (hu₂ : IsSmoothBasedCap I γ₂ u₂) :
+    ∃ g : (Fin 2 → unitInterval) → ℝ × ℝ, Continuous g ∧ (∀ y, (g y).1 ∈ Icc (0 : ℝ) 1) ∧
+      (∀ y, (g y).2 = y 1) ∧ (∀ t, g ![0, t] = (0, (t : ℝ))) ∧ (∀ t, g ![1, t] = (1, (t : ℝ))) ∧
+      ∀ y, _root_.TauCeti.rectangleTrans w u₂ (((y 0 : ℝ) + 1) / 2, y 1) = u₂ (g y) :=
+  ⟨fun y ↦ (Real.smoothTransition (3 * (((y 0 : ℝ) + 1) / 2) - 2), y 1),
+    (Real.smoothTransition.continuous.comp (by fun_prop)).prodMk (by fun_prop),
+    fun _ ↦ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩, fun _ ↦ rfl,
+    fun _ ↦ by norm_num [Real.smoothTransition.zero_of_nonpos], fun _ ↦ by norm_num,
+    fun y ↦ rectangleTrans_eq_right (hw.apply_one_eq_apply_zero hu₂)
+      (by simp only; linarith [(y 0).property.1])⟩
 
 omit [T2Space M] [SigmaCompactSpace M] in
 /-- **The left half of a capped cylinder.** Let `W` be the cap glued from a smooth based homotopy
@@ -206,7 +236,8 @@ private theorem IsSmoothBasedHomotopy.cylinderClutchingNumber_mul_two_pi_eq
     {χ : ∀ z, G ≃L[ℝ] TangentSpace I (_root_.TauCeti.rectangleTrans w u₂ z)}
     (hχ : Continuous fun q : (ℝ × ℝ) × G ↦
       (⟨_root_.TauCeti.rectangleTrans w u₂ q.1, χ q.1 q.2⟩ : TangentBundle I M))
-    (hχJ : ∀ z v, χ z (Complex.I • v) = J (_root_.TauCeti.rectangleTrans w u₂ z) (χ z v))
+    (hχJ : ∀ z v,
+      χ z (Complex.I • v) = J.toContMDiff 0 (_root_.TauCeti.rectangleTrans w u₂ z) (χ z v))
     (hχ₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
       χ (s, t) v = χ (1, 0) v)
     {c : C(Fin 2 → unitInterval, M)} (hc : ∀ y, c y = w (y 0, y 1))
@@ -224,78 +255,52 @@ private theorem IsSmoothBasedHomotopy.cylinderClutchingNumber_mul_two_pi_eq
       Circle.sweptAngle (fun t ↦ (k₂ t).normalizedDet) -
         Circle.sweptAngle fun t ↦ (k t).normalizedDet := by
   have hW : IsSmoothBasedCap I γ₁ (_root_.TauCeti.rectangleTrans w u₂) := hw.rectangleTrans hu₂
-  have hχz {z z' : ℝ × ℝ} (hz : z = z') (v : G) : χ z v = χ z' v := by
-    subst hz
-    rfl
   -- The left half `L` of the square of the cap reparametrizes the cylinder `c`.
-  let φL : C(unitInterval, unitInterval) :=
-    ⟨fun s ↦ ⟨Real.smoothTransition (3 * ((s : ℝ) / 2)), Real.smoothTransition.nonneg _,
-      Real.smoothTransition.le_one _⟩,
-      (Real.smoothTransition.continuous.comp (by fun_prop)).subtype_mk _⟩
-  have hφL₀ : φL 0 = 0 := Subtype.ext (by simp [φL])
-  have hφL₁ : φL 1 = 1 := Subtype.ext (by
-    simpa [φL] using Real.smoothTransition.one_of_one_le (by norm_num : (1 : ℝ) ≤ 3 * 2⁻¹))
+  obtain ⟨φL, hφL₀, hφL₁, hφL⟩ := hw.exists_rectangleTrans_left hu₂
   let L : C(Fin 2 → unitInterval, M) :=
     ⟨fun y ↦ _root_.TauCeti.rectangleTrans w u₂ ((y 0 : ℝ) / 2, y 1),
       hW.contMDiff.continuous.comp (by fun_prop)⟩
   have hL (y : Fin 2 → unitInterval) : L y = c ![φL (y 0), y 1] := by
     rw [hc]
-    refine (rectangleTrans_eq_left (hw.apply_one_eq_apply_zero hu₂)
-      (by simp only; linarith [(y 0).property.2])).trans ?_
-    simp [φL]
+    exact (hφL y).trans (by simp)
   have hL₀ (t : unitInterval) : L ![0, t] = c ![0, t] := by
     simpa [hφL₀] using hL ![0, t]
   have hL₁ (t : unitInterval) : L ![1, t] = c ![1, t] := by simpa [hφL₁] using hL ![1, t]
   -- The end frames read along `L`, and the frame `χ` over `L`.
   let τL₀ : ∀ t, G ≃L[ℂ] (J.toContMDiff 0).toContinuousComplexStructure.Fiber (L ![0, t]) :=
-    fun t ↦ (J.toContMDiff 0).complexFrame (b := L ![0, t]) (ρ₀ t) fun v ↦ by
-      rw [hL₀]
-      exact hρ₀J t v
+    fun t ↦ (J.toContMDiff 0).complexFrame (b := L ![0, t]) (ρ₀ t)
+      ((J.toContMDiff 0).apply_I_smul_of_eq (hL₀ t) (hρ₀J t))
   let τL₁ : ∀ t, G ≃L[ℂ] (J.toContMDiff 0).toContinuousComplexStructure.Fiber (L ![1, t]) :=
-    fun t ↦ (J.toContMDiff 0).complexFrame (b := L ![1, t]) (ρ₁ t) fun v ↦ by
-      rw [hL₁]
-      exact hρ₁J t v
+    fun t ↦ (J.toContMDiff 0).complexFrame (b := L ![1, t]) (ρ₁ t)
+      ((J.toContMDiff 0).apply_I_smul_of_eq (hL₁ t) (hρ₁J t))
   have hτL₀ (t : unitInterval) (v : G) : TotalSpace.mk' G (L ![0, t]) (τL₀ t v) =
       TotalSpace.mk' G (c ![0, t]) ((J.toContMDiff 0).complexFrame (ρ₀ t) (hρ₀J t) v) :=
-    mk'_eq_mk' (hL₀ t) ((complexFrame_apply_eq _ _ v).trans (complexFrame_apply_eq _ _ v).symm)
+    (J.toContMDiff 0).mk_complexFrame_eq_mk_complexFrame _ _ (TotalSpace.ext (hL₀ t) HEq.rfl)
   have hτL₁ (t : unitInterval) (v : G) : TotalSpace.mk' G (L ![1, t]) (τL₁ t v) =
       TotalSpace.mk' G (c ![1, t]) ((J.toContMDiff 0).complexFrame (ρ₁ t) (hρ₁J t) v) :=
-    mk'_eq_mk' (hL₁ t) ((complexFrame_apply_eq _ _ v).trans (complexFrame_apply_eq _ _ v).symm)
+    (J.toContMDiff 0).mk_complexFrame_eq_mk_complexFrame _ _ (TotalSpace.ext (hL₁ t) HEq.rfl)
   let ΦL : ∀ y, G ≃L[ℂ] (J.toContMDiff 0).toContinuousComplexStructure.Fiber (L y) :=
     fun y ↦ (J.toContMDiff 0).complexFrame (b := L y) (χ ((y 0 : ℝ) / 2, y 1))
-      (apply_I_smul_of_eq rfl (hχJ _))
-  have hΦLT (s : unitInterval) (v : G) : TotalSpace.mk' G (L ![s, 1]) (ΦL ![s, 1] v) =
-      TotalSpace.mk' G (L ![s, 0]) (ΦL ![s, 0] v) := by
-    have hs : (s : ℝ) / 2 ∈ Icc (0 : ℝ) 1 :=
-      ⟨by linarith [s.property.1], by linarith [s.property.2]⟩
-    refine mk'_eq_mk'
-      (by simpa [L] using (hW.apply_seam_one ⟨_, hs⟩).trans (hW.apply_seam ⟨_, hs⟩).symm)
-      ((complexFrame_apply_eq _ _ v).trans ((apply_eq_of_eq_on_edges hχ₀
-        (s := ((![s, 1] 0 : unitInterval) : ℝ) / 2) (s' := ((![s, 0] 0 : unitInterval) : ℝ) / 2)
-        (t := ((![s, 1] 1 : unitInterval) : ℝ)) (t' := ((![s, 0] 1 : unitInterval) : ℝ))
-        (by simpa using hs) (by simpa using hs) (by simp) (by simp) v).trans
-          (complexFrame_apply_eq _ _ v).symm))
-  have hTL := cylinderClutchingNumber_mul_two_pi_eq_of_continuous
-    (continuous_complexFrame_comp hχ hχJ (g := fun y : Fin 2 → unitInterval ↦ ((y 0 : ℝ) / 2, y 1))
-      (by fun_prop) (f := L) fun _ ↦ rfl) hΦLT (hτ₀.of_totalSpaceMk'_eq hτL₀)
-      (hτ₁.of_totalSpaceMk'_eq hτL₁)
+      ((J.toContMDiff 0).apply_I_smul_of_eq rfl (hχJ _))
+  have hTL := cylinderClutchingNumber_mul_two_pi_eq_of_continuous (Φ := ΦL)
+    ((J.toContMDiff 0).continuous_complexFrame_comp hχ hχJ
+      (g := fun y : Fin 2 → unitInterval ↦ ((y 0 : ℝ) / 2, y 1)) (by fun_prop) (f := L)
+      fun _ ↦ rfl)
+    (hW.mk_complexFrame_top_eq_bottom hχJ hχ₀ (g := fun y ↦ ((y 0 : ℝ) / 2, y 1))
+      (fun y ↦ ⟨by linarith [(y 0).property.1], by linarith [(y 0).property.2]⟩) (fun _ ↦ rfl)
+      (f := L) fun _ ↦ rfl)
+    (hτ₀.of_totalSpaceMk'_eq hτL₀) (hτ₁.of_totalSpaceMk'_eq hτL₁)
   -- Along the ends of `L`, the end frames read in `χ` are `k` and `k₂`.
-  have hk₀ (t : unitInterval) : (τL₀ t).trans (ΦL ![0, t]).symm = k t := by
-    ext v
-    rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_eq]
-    exact (complexFrame_apply_eq _ _ v).trans ((hρ₀k t v).trans ((hχz (z := (0, t))
-      (z' := (((![0, t] 0 : unitInterval) : ℝ) / 2, ((![0, t] 1 : unitInterval) : ℝ))) (by simp)
-        _).trans (complexFrame_apply_eq _ _ _).symm))
-  have hk₂ (t : unitInterval) : (τL₁ t).trans (ΦL ![1, t]).symm = k₂ t := by
-    ext v
-    rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_eq]
-    exact (complexFrame_apply_eq _ _ v).trans ((hρ₁k t v).trans ((hχz (z := (1 / 2, t))
-      (z' := (((![1, t] 0 : unitInterval) : ℝ) / 2, ((![1, t] 1 : unitInterval) : ℝ))) (by simp)
-        _).trans (complexFrame_apply_eq _ _ _).symm))
+  have hk₀ (t : unitInterval) : (τL₀ t).trans (ΦL ![0, t]).symm = k t :=
+    (J.toContMDiff 0).complexFrame_trans_complexFrame_symm _ _ fun v ↦
+      (hρ₀k t v).trans (frame_apply_congr χ (by simp) _)
+  have hk₂ (t : unitInterval) : (τL₁ t).trans (ΦL ![1, t]).symm = k₂ t :=
+    (J.toContMDiff 0).complexFrame_trans_complexFrame_symm _ _ fun v ↦
+      (hρ₁k t v).trans (frame_apply_congr χ (by simp) _)
   have hcT (s : unitInterval) : c ![s, 1] = c ![s, 0] := by
     rw [hc, hc]
     simpa using (hw.apply_seam_one s).trans (hw.apply_seam s).symm
-  rw [← cylinderClutchingNumber_eq_of_apply_eq φL hφL₀ hφL₁ hL hcT hτ₀ hτ₁ hτL₀ hτL₁, hTL]
+  rw [← cylinderClutchingNumber_reparam φL hφL₀ hφL₁ hL hcT hτ₀ hτ₁ hτL₀ hτL₁, hTL]
   simp only [hk₀, hk₂]
 
 omit [T2Space M] [SigmaCompactSpace M] in
@@ -310,103 +315,67 @@ private theorem IsSmoothBasedHomotopy.sweptAngle_eq_zero
     {χ : ∀ z, G ≃L[ℝ] TangentSpace I (_root_.TauCeti.rectangleTrans w u₂ z)}
     (hχ : Continuous fun q : (ℝ × ℝ) × G ↦
       (⟨_root_.TauCeti.rectangleTrans w u₂ q.1, χ q.1 q.2⟩ : TangentBundle I M))
-    (hχJ : ∀ z v, χ z (Complex.I • v) = J (_root_.TauCeti.rectangleTrans w u₂ z) (χ z v))
+    (hχJ : ∀ z v,
+      χ z (Complex.I • v) = J.toContMDiff 0 (_root_.TauCeti.rectangleTrans w u₂ z) (χ z v))
     (hχ₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
       χ (s, t) v = χ (1, 0) v)
     {χ₂ : ∀ z, G ≃L[ℝ] TangentSpace I (u₂ z)}
     (hχ₂ : Continuous fun q : (ℝ × ℝ) × G ↦ (⟨u₂ q.1, χ₂ q.1 q.2⟩ : TangentBundle I M))
-    (hχ₂J : ∀ z v, χ₂ z (Complex.I • v) = J (u₂ z) (χ₂ z v))
+    (hχ₂J : ∀ z v, χ₂ z (Complex.I • v) = J.toContMDiff 0 (u₂ z) (χ₂ z v))
     (hχ₂₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
       χ₂ (s, t) v = χ₂ (1, 0) v)
     {k₂ : unitInterval → G ≃L[ℂ] G}
     (hk₂ : ∀ (t : unitInterval) v, χ₂ (0, t) v = χ (1 / 2, t) (k₂ t v)) :
     Circle.sweptAngle (fun t ↦ (k₂ t).normalizedDet) = 0 := by
   have hW : IsSmoothBasedCap I γ₁ (_root_.TauCeti.rectangleTrans w u₂) := hw.rectangleTrans hu₂
-  have hχz {z z' : ℝ × ℝ} (hz : z = z') (v : G) : χ z v = χ z' v := by
-    subst hz
-    rfl
-  have hχ₂z {z z' : ℝ × ℝ} (hz : z = z') (v : G) : χ₂ z v = χ₂ z' v := by
-    subst hz
-    rfl
   -- The right half `R` of the square of the cap reparametrizes `u₂`.
-  let gR : (Fin 2 → unitInterval) → ℝ × ℝ := fun y ↦
-    (Real.smoothTransition (3 * (((y 0 : ℝ) + 1) / 2) - 2), y 1)
-  have hgR (y : Fin 2 → unitInterval) : (gR y).1 ∈ Icc (0 : ℝ) 1 :=
-    ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
+  obtain ⟨gR, hgRc, hgR, hgR₂, hgR₀, hgR₁, hR⟩ := hw.exists_rectangleTrans_right hu₂
   let R : C(Fin 2 → unitInterval, M) :=
     ⟨fun y ↦ _root_.TauCeti.rectangleTrans w u₂ (((y 0 : ℝ) + 1) / 2, y 1),
       hW.contMDiff.continuous.comp (by fun_prop)⟩
-  have hR (y : Fin 2 → unitInterval) : R y = u₂ (gR y) :=
-    rectangleTrans_eq_right (hw.apply_one_eq_apply_zero hu₂)
-      (by simp only; linarith [(y 0).property.1])
-  have hRx {y : Fin 2 → unitInterval} (hy : y 1 = 0 ∨ y 1 = 1) : R y = x := by
-    rw [hR]
-    rcases hy with hy | hy
-    · simpa [gR, hy] using hu₂.apply_seam ⟨_, hgR y⟩
-    · simpa [gR, hy] using hu₂.apply_seam_one ⟨_, hgR y⟩
   -- The frames `χ` and `χ₂` over `R`.
   let ΦR : ∀ y, G ≃L[ℂ] (J.toContMDiff 0).toContinuousComplexStructure.Fiber (R y) :=
     fun y ↦ (J.toContMDiff 0).complexFrame (b := R y) (χ (((y 0 : ℝ) + 1) / 2, y 1))
-      (apply_I_smul_of_eq rfl (hχJ _))
+      ((J.toContMDiff 0).apply_I_smul_of_eq rfl (hχJ _))
   let ΨR : ∀ y, G ≃L[ℂ] (J.toContMDiff 0).toContinuousComplexStructure.Fiber (R y) :=
     fun y ↦ (J.toContMDiff 0).complexFrame (b := R y) (χ₂ (gR y))
-      (apply_I_smul_of_eq (hR y) (hχ₂J _))
-  have hΨR := continuous_complexFrame_comp hχ₂ hχ₂J (g := gR)
-    ((Real.smoothTransition.continuous.comp (by fun_prop)).prodMk (by fun_prop)) hR
-  have hΦRT (s : unitInterval) (v : G) : TotalSpace.mk' G (R ![s, 1]) (ΦR ![s, 1] v) =
-      TotalSpace.mk' G (R ![s, 0]) (ΦR ![s, 0] v) := by
-    have hs : ((s : ℝ) + 1) / 2 ∈ Icc (0 : ℝ) 1 :=
-      ⟨by linarith [s.property.1], by linarith [s.property.2]⟩
-    refine mk'_eq_mk' ((hRx (by simp)).trans (hRx (by simp)).symm)
-      ((complexFrame_apply_eq _ _ v).trans ((apply_eq_of_eq_on_edges hχ₀
-        (s := (((![s, 1] 0 : unitInterval) : ℝ) + 1) / 2)
-        (s' := (((![s, 0] 0 : unitInterval) : ℝ) + 1) / 2)
-        (t := ((![s, 1] 1 : unitInterval) : ℝ)) (t' := ((![s, 0] 1 : unitInterval) : ℝ))
-        (by simpa using hs) (by simpa using hs) (by simp) (by simp) v).trans
-          (complexFrame_apply_eq _ _ v).symm))
-  have hΨRT (s : unitInterval) (v : G) : TotalSpace.mk' G (R ![s, 1]) (ΨR ![s, 1] v) =
-      TotalSpace.mk' G (R ![s, 0]) (ΨR ![s, 0] v) :=
-    mk'_eq_mk' ((hRx (by simp)).trans (hRx (by simp)).symm)
-      ((complexFrame_apply_eq _ _ v).trans ((apply_eq_of_eq_on_edges hχ₂₀
-        (s := (gR ![s, 1]).1) (s' := (gR ![s, 0]).1) (t := (gR ![s, 1]).2) (t' := (gR ![s, 0]).2)
-        (hgR _) (hgR _) (by simp [gR]) (by simp [gR]) v).trans
-          (complexFrame_apply_eq (b := R ![s, 0]) (χ₂ (gR ![s, 0])) _ v).symm))
+      ((J.toContMDiff 0).apply_I_smul_of_eq (hR y) (hχ₂J _))
+  have hΨR := (J.toContMDiff 0).continuous_complexFrame_comp hχ₂ hχ₂J (f := R) hgRc hR
+  have hΨRT := hu₂.mk_complexFrame_top_eq_bottom hχ₂J hχ₂₀ hgR hgR₂ (f := R) hR
   have hΨR' : IsCylinderBoundaryFrame R ΨR := ⟨hΨR.continuousOn, hΨRT⟩
-  have hTR := cylinderClutchingNumber_mul_two_pi_eq_of_continuous
-    (continuous_complexFrame_comp hχ hχJ
+  have hTR := cylinderClutchingNumber_mul_two_pi_eq_of_continuous (Φ := ΦR)
+    ((J.toContMDiff 0).continuous_complexFrame_comp hχ hχJ
       (g := fun y : Fin 2 → unitInterval ↦ (((y 0 : ℝ) + 1) / 2, y 1)) (by fun_prop) (f := R)
-      fun _ ↦ rfl) hΦRT hΨR'.isLoopFrame_left hΨR'.isLoopFrame_right
+      fun _ ↦ rfl)
+    (hW.mk_complexFrame_top_eq_bottom hχJ hχ₀ (g := fun y ↦ (((y 0 : ℝ) + 1) / 2, y 1))
+      (fun y ↦ ⟨by linarith [(y 0).property.1], by linarith [(y 0).property.2]⟩) (fun _ ↦ rfl)
+      (f := R) fun _ ↦ rfl)
+    hΨR'.isLoopFrame_left hΨR'.isLoopFrame_right
   rw [cylinderClutchingNumber_eq_zero_of_continuous hΨR hΨRT (fun _ ↦ rfl) fun _ ↦ rfl] at hTR
   -- At the end `s = 1`, the centre of `u₂`, both frames are constant.
   have hconst (t : unitInterval) : (ΨR ![1, t]).trans (ΦR ![1, t]).symm =
       (ΨR ![1, 0]).trans (ΦR ![1, 0]).symm := by
-    have hg1 (i : unitInterval) : gR ![1, i] = ((1 : ℝ), (i : ℝ)) := by norm_num [gR]
-    have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
-    have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
-    have hR1 (i : unitInterval) : R ![1, i] = x := by
-      rw [hR, hg1]
-      simpa using hu₂.apply_one i
-    refine frame_trans_symm_eq_of_totalSpaceMk'_eq (fun v ↦ mk'_eq_mk' ((hR1 t).trans (hR1 0).symm)
-      ?_) fun v ↦ mk'_eq_mk' ((hR1 t).trans (hR1 0).symm) ?_
-    · exact (complexFrame_apply_eq _ _ v).trans <| (hχ₂z (hg1 t) v).trans <|
-        (hχ₂₀ 1 t h1 t.property (Or.inl rfl) v).trans <|
-          (hχ₂₀ 1 0 h1 h0 (Or.inl rfl) v).symm.trans <|
-          (hχ₂z (hg1 0) v).symm.trans (complexFrame_apply_eq (b := R ![1, 0]) _ _ v).symm
-    · exact (complexFrame_apply_eq _ _ v).trans <|
-        (hχ₀ ((((![1, t] 0 : unitInterval) : ℝ) + 1) / 2) ((![1, t] 1 : unitInterval) : ℝ)
-          (by norm_num) (by simp) (Or.inl (by norm_num)) v).trans <|
-        (hχ₀ ((((![1, 0] 0 : unitInterval) : ℝ) + 1) / 2) ((![1, 0] 1 : unitInterval) : ℝ)
-          (by norm_num) (by simp) (Or.inl (by norm_num)) v).symm.trans
-            (complexFrame_apply_eq (b := R ![1, 0]) _ _ v).symm
+    have hW1 (i : unitInterval) :
+        ((((![1, i] 0 : unitInterval) : ℝ) + 1) / 2, ((![1, i] 1 : unitInterval) : ℝ)) =
+          ((1 : ℝ), (i : ℝ)) := by norm_num
+    have hR1 (i : unitInterval) : R ![1, i] = x :=
+      (hR _).trans (by simpa [hgR₁] using hu₂.apply_one i)
+    refine frame_trans_symm_eq_of_totalSpaceMk'_eq
+      (fun v ↦ (J.toContMDiff 0).mk_complexFrame_eq_mk_complexFrame _ _
+        (TotalSpace.ext ((hR1 t).trans (hR1 0).symm) (heq_of_eq ?_)))
+      fun v ↦ (J.toContMDiff 0).mk_complexFrame_eq_mk_complexFrame _ _
+        (TotalSpace.ext ((hR1 t).trans (hR1 0).symm) (heq_of_eq ?_))
+    · exact (frame_apply_congr χ₂ (hgR₁ t) v).trans ((apply_eq_of_fst_eq_one hχ₂₀ t.property
+        (0 : unitInterval).property v).trans (frame_apply_congr χ₂ (hgR₁ 0) v).symm)
+    · exact (frame_apply_congr χ (hW1 t) v).trans ((apply_eq_of_fst_eq_one hχ₀ t.property
+        (0 : unitInterval).property v).trans (frame_apply_congr χ (hW1 0) v).symm)
   -- At the end `s = 0`, along `γ₂`, the transition is `k₂`.
-  have hk (t : unitInterval) : (ΨR ![0, t]).trans (ΦR ![0, t]).symm = k₂ t := by
-    ext v
-    rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_eq]
-    refine (complexFrame_apply_eq _ _ v).trans ((hχ₂z (z := gR ![0, t]) (z' := (0, t))
-      (by norm_num [gR, Real.smoothTransition.zero_of_nonpos]) v).trans ((hk₂ t v).trans
-        ((hχz (z := (1 / 2, t)) (z' := ((((![0, t] 0 : unitInterval) : ℝ) + 1) / 2,
-          ((![0, t] 1 : unitInterval) : ℝ))) (by norm_num) _).trans
-            (complexFrame_apply_eq _ _ _).symm)))
+  have hk (t : unitInterval) : (ΨR ![0, t]).trans (ΦR ![0, t]).symm = k₂ t :=
+    (J.toContMDiff 0).complexFrame_trans_complexFrame_symm _ _ fun v ↦
+      (frame_apply_congr χ₂ (hgR₀ t) v).trans ((hk₂ t v).trans
+          (frame_apply_congr χ (z := (1 / 2, t))
+            (z' := ((((![0, t] 0 : unitInterval) : ℝ) + 1) / 2, ((![0, t] 1 : unitInterval) : ℝ)))
+            (by norm_num) _))
   simpa [hconst, hk] using hTR
 
 /-- **The first Chern number of a capped cylinder.** Let `w` be a smooth based homotopy from a loop
@@ -469,11 +438,16 @@ theorem IsSmoothBasedHomotopy.firstChernHom_comp_vsub_eq_cylinderClutchingNumber
   have hc₁ (t : unitInterval) : c ![1, t] = u₂ (0, t) := by
     rw [hc]
     simpa using hw.apply_one_eq_apply_zero hu₂ t
-  have key := hw.cylinderClutchingNumber_mul_two_pi_eq hu₂ hχ hχJ hχ₀ hc hρ₀J hρ₁J
+  -- The frames over `W` and `u₂` are complex linear for `J` read at regularity `0`.
+  have hJ₀ {u : ℝ × ℝ → M} {χ : ∀ z, G ≃L[ℝ] TangentSpace I (u z)}
+      (h : ∀ z v, χ z (Complex.I • v) = J (u z) (χ z v)) (z : ℝ × ℝ) (v : G) :
+      χ z (Complex.I • v) = J.toContMDiff 0 (u z) (χ z v) :=
+    (h z v).trans (J.toContMDiff_apply 0 _ _).symm
+  have key := hw.cylinderClutchingNumber_mul_two_pi_eq hu₂ hχ (hJ₀ hχJ) hχ₀ hc hρ₀J hρ₁J
     (hu₁.isLoopFrame_complexFrame hχ₁ hχ₁₀ hc₀ hρ₀J hρ₀)
     (hu₂.isLoopFrame_complexFrame hχ₂ hχ₂₀ hc₁ hρ₁J hρ₁)
     (fun t v ↦ (hρ₀ t v).trans (hχk t v)) fun t v ↦ (hρ₁ t v).trans (hχk₂ t v)
-  rw [hw.sweptAngle_eq_zero hu₂ hχ hχJ hχ₀ hχ₂ hχ₂J hχ₂₀ hχk₂, zero_sub,
+  rw [hw.sweptAngle_eq_zero hu₂ hχ (hJ₀ hχJ) hχ₀ hχ₂ (hJ₀ hχ₂J) hχ₂₀ hχk₂, zero_sub,
     ← hu₁.firstChernHom_mul_two_pi_eq_neg_sweptAngle h hJ hW hχ₁ hχ hχ₁J hχJ hχ₁₀ hχ₀ hk hχk]
     at key
   exact_mod_cast (mul_right_cancel₀ (by positivity : (2 * Real.pi : ℝ) ≠ 0) key).symm
