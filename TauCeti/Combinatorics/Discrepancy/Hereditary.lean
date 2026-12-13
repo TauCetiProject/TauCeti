@@ -297,10 +297,12 @@ theorem exists_forall_abs_sum_mul_sub_add_div_two_le_hereditaryDiscrepancy [Fini
       if a j ≠ b j then A i j * ((y j : ℤ) : ℝ) else 0 := by
     by_cases hab : a j = b j
     · simp [hab]
-    · simp only [hab, ite_false, ne_eq, not_false_eq_true, ite_true]
-      rw [Int.units_ne_iff_eq_neg.1 hab]
-      push_cast
-      ring
+    · -- the opposite signs `a j = -b j` cancel in the midpoint
+      have hsum : ((a j : ℤ) : ℝ) + ((b j : ℤ) : ℝ) = 0 := by
+        rw [Int.units_ne_iff_eq_neg.1 hab]
+        push_cast
+        ring
+      simp [hab, hsum]
   rw [Finset.sum_congr rfl fun j _ ↦ hterm j, ← Finset.sum_filter]
   exact hy i
 
@@ -348,9 +350,11 @@ private theorem exists_forall_abs_sum_mul_sub_div_two_pow_le [Finite ι] [Fintyp
       rw [pow_succ, abs_le] at hmj
       rw [abs_le]
       by_cases h : 0 ≤ m j
-      · simp only [y, h, ite_true, Units.val_one, one_mul]
+      · have hyj : (y j : ℤ) = 1 := by simp [y, h]
+        rw [hyj]
         constructor <;> linarith
-      · simp only [y, h, ite_false, Units.val_neg, Units.val_one, neg_mul, one_mul]
+      · have hyj : (y j : ℤ) = -1 := by simp [y, h]
+        rw [hyj]
         constructor <;> linarith
     obtain ⟨x', hx'⟩ := ih (fun j ↦ m j - (y j : ℤ) * 2 ^ q) hy
     obtain ⟨x, hx⟩ :=
