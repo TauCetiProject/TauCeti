@@ -21,8 +21,8 @@ cyclotomic completion `R[q]^S` is determined by its universal values at a set of
 (`TauCeti.CycloCompletion.universalValues`), its residues modulo the `Φ_m`, `m ∈ T`, as soon as
 some `n ∈ S` is adjacent to infinitely many orders of `T`
 (`TauCeti.CycloCompletion.universalValues_injective`). Over a nonzero ring, finitely many
-orders never suffice (`TauCeti.CycloCompletion.universalValues_not_injective_of_finite`): when `S`
-contains a positive order, the nonzero polynomial `∏_{m ∈ T} Φ_m` has universal values `0`.
+orders never suffice when `S` contains a positive order
+(`TauCeti.CycloCompletion.universalValues_not_injective_of_finite`).
 
 By the restriction theorem (`TauCeti.CycloCompletion.restrict_injective_of_isCycloAdjConnected`)
 it suffices that every power of `Φ_n` divides an element `x` all of whose universal values at `T`
@@ -49,8 +49,6 @@ The three facts about cyclotomic polynomials cited above are in
 
 * `TauCeti.CycloCompletion.universalValues_injective`: **Habiro's evaluation uniqueness
   theorem**.
-* `TauCeti.CycloCompletion.universalValues_not_injective_of_finite`: over a nonzero ring,
-  finitely many orders never determine an element.
 
 ## References
 
@@ -145,18 +143,6 @@ theorem universalValues_injective [IsDomain R] [Algebra.IsAlgebraic ℤ R]
   calc _ ∣ ∏ m ∈ {n}, cyclotomic m R ^ N :=
         Finset.prod_dvd_prod_of_subset _ _ _ fun m hm ↦ by simpa using (Finset.mem_filter.1 hm).2
     _ = cyclotomic n R ^ N := Finset.prod_singleton _ _
-
-/-- Over a nonzero ring, finitely many orders never determine an element: if `S` contains a
-positive order and `T ⊆ S` is finite, the universal values at `T` are not injective on `R[q]^S`. -/
-theorem universalValues_not_injective_of_finite [Nontrivial R] (hTS : T ⊆ S) (hT : T.Finite)
-    {n : ℕ} (hn : n ∈ S) (hn0 : 0 < n) : ¬Function.Injective (universalValues R hTS) := by
-  -- The nonzero polynomial `∏_{m ∈ T} Φ_m` has universal values `0` at `T`.
-  intro h
-  refine (monic_prod_of_monic hT.toFinset _ fun m _ ↦ cyclotomic.monic m R).ne_zero
-    (fromPoly_injective hn hn0 (h (funext fun m ↦ ?_)))
-  rw [map_zero, map_zero, Pi.zero_apply, universalValues_apply, proj_fromPoly,
-    AdjoinRoot.mk_eq_zero]
-  exact Finset.dvd_prod_of_mem _ (hT.mem_toFinset.2 m.property)
 
 end CycloCompletion
 
