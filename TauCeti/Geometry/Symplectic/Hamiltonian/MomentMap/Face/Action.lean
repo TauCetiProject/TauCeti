@@ -149,8 +149,8 @@ the differential of `exp ξ` for every `ξ ∈ span {i (u j) | j ∈ s}`, and on
 `σ|_{μ⁻¹(F_s)}` is symplectic and carries Hamiltonian torus data with moment map `μ|_{μ⁻¹(F_s)}`.
 
 The kernel of this action is the subtorus `T_s` of the face
-(`TauCeti.SmoothTwoForm.HamiltonianTorusData.coe_ker_toPermHom_preimage_facetFace`), of dimension
-`#s`, and its moment image is `F_s` (`TauCeti.SmoothTwoForm.IsMomentMap.image_preimage_facetFace`).
+(`TauCeti.SmoothTwoForm.HamiltonianTorusData.coe_ker_toPermHom_preimage_facetFace`), and its
+moment image is `F_s` (`TauCeti.SmoothTwoForm.IsMomentMap.image_preimage_facetFace`).
 -/
 theorem exists_hamiltonianTorusData_preimage_facetFace (h : σ.HamiltonianTorusData μ)
     (hσ : σ.IsSymplectic) (hdim : finrank ℝ E' = 2 * finrank ℝ E)
