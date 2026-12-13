@@ -163,6 +163,17 @@ theorem ringEquivGerm_algebraMap (f : meromorphicGerms 𝕜 0) :
     AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     RingEquiv.apply_symm_apply]
 
+/-- For degree `1`, viewing a base germ in the ramified coordinate returns the same germ. -/
+theorem ringEquivGerm_one_algebraMap (f : meromorphicGerms 𝕜 0) :
+    ringEquivGerm 𝕜 1 (algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 1) f) = f := by
+  simp only [ringEquivGerm_algebraMap, pullbackPow_one, AlgHom.id_apply]
+
+/-- For degree `1`, embedding the underlying germ of a ramified element recovers it. -/
+@[simp]
+theorem algebraMap_ringEquivGerm_one (f : Ramified 𝕜 1) :
+    algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 1) (ringEquivGerm 𝕜 1 f) = f :=
+  (ringEquivGerm 𝕜 1).injective (ringEquivGerm_one_algebraMap 𝕜 _)
+
 /-- The coordinate `u` of the ramified field. -/
 def parameter : Ramified 𝕜 d := (ringEquivGerm 𝕜 d).symm (coordinate 0)
 
@@ -177,6 +188,11 @@ theorem parameter_pow :
     parameter 𝕜 d ^ (d : ℕ) = algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) (coordinate 0) := by
   apply (ringEquivGerm 𝕜 d).injective
   simp
+
+/-- The ramified coordinate `u` is nonzero. -/
+@[simp]
+theorem parameter_ne_zero : parameter 𝕜 d ≠ 0 := fun h ↦ by
+  simpa [coordinate_ne_zero] using congrArg (ringEquivGerm 𝕜 d) h
 
 /-- Laurent expansion into the formal field in the same ramified coordinate. -/
 def toLaurentLevel : Ramified 𝕜 d →+* LaurentSeries.Level 𝕜 d :=
@@ -296,6 +312,32 @@ theorem finrank : Module.finrank (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) = d
 instance : FiniteDimensional (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) :=
   Module.Finite.of_basis (basis 𝕜 d)
 
+/-- The zeroth basis coordinate of `u ^ i * u ^ j` is `1` when `i + j = 0`,
+`coordinate 0` when `i + j = d`, and `0` otherwise. -/
+theorem basis_coord_zero_mul_basis (i j : Fin d) :
+    (basis 𝕜 d).coord 0 (basis 𝕜 d i * basis 𝕜 d j) =
+      if (i : ℕ) + (j : ℕ) = 0 then (1 : meromorphicGerms 𝕜 0)
+      else if (i : ℕ) + (j : ℕ) = d then coordinate 0 else 0 := by
+  have hj0 : ∀ k : Fin d, k ≠ 0 → (basis 𝕜 d).coord 0 (basis 𝕜 d k) = 0 := fun k hk ↦ by
+    rw [Module.Basis.coord_apply, (basis 𝕜 d).repr_self, Finsupp.single_eq_of_ne hk.symm]
+  have hc1 : (basis 𝕜 d).coord 0 1 = 1 := by
+    rw [show (1 : Ramified 𝕜 d) = basis 𝕜 d 0 by simp [basis_apply],
+      Module.Basis.coord_apply, (basis 𝕜 d).repr_self, Finsupp.single_eq_same]
+  rw [basis_apply, basis_apply, ← pow_add]
+  by_cases h0 : (i : ℕ) + (j : ℕ) = 0
+  · simp [h0, hc1]
+  · simp only [h0, ↓reduceIte]
+    by_cases hr : (i : ℕ) + (j : ℕ) = d
+    · simp [hr, parameter_pow, Algebra.algebraMap_eq_smul_one, map_smul, hc1]
+    · simp only [hr, ↓reduceIte]
+      by_cases hlt : (i : ℕ) + (j : ℕ) < (d : ℕ)
+      · rw [← basis_apply 𝕜 d ⟨_, hlt⟩]
+        exact hj0 _ fun h ↦ h0 (congrArg Fin.val h)
+      · rw [show (i : ℕ) + (j : ℕ) = (d : ℕ) + ((i : ℕ) + (j : ℕ) - d) from by omega, pow_add,
+          parameter_pow, ← Algebra.smul_def,
+          ← basis_apply 𝕜 d ⟨(i : ℕ) + (j : ℕ) - d, by omega⟩, map_smul,
+          hj0 _ fun h ↦ by simp only [Fin.ext_iff, Fin.val_zero] at h; omega, smul_zero]
+
 end Complete
 
 /-- The shift on the ramified field induced by `u ↦ p * u` for a unit `p`. -/
@@ -335,6 +377,45 @@ theorem rescale_algebraMap (p : 𝕜ˣ) (f : meromorphicGerms 𝕜 0) :
         (meromorphicGerms.rescale (p ^ (d : ℕ)) f) := by
   apply (ringEquivGerm 𝕜 d).injective
   simp
+
+/-- As ring homomorphisms, `algebraMap` intertwines `meromorphicGerms.rescale q` and
+`Ramified.rescale 𝕜 d p` whenever `p ^ d = q`. -/
+theorem algebraMap_comp_rescale {q : 𝕜ˣ} (p : 𝕜ˣ) (hp : p ^ (d : ℕ) = q) :
+    (algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 d)).comp
+        ((meromorphicGerms.rescale q).toRingEquiv :
+          meromorphicGerms 𝕜 0 →+* meromorphicGerms 𝕜 0) =
+      ((rescale 𝕜 d p : Ramified 𝕜 d ≃+* Ramified 𝕜 d) :
+          Ramified 𝕜 d →+* Ramified 𝕜 d).comp
+        (algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 d)) := by
+  refine RingHom.ext fun f ↦ ?_
+  simp only [RingHom.comp_apply, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
+    rescale_algebraMap, hp]
+
+/-- Rescaling the ramified coordinate by `p` rescales the `j`-th basis coordinate by `p ^ d`
+and multiplies it by `p ^ j`. -/
+theorem basis_coord_rescale [CompleteSpace 𝕜] (p : 𝕜ˣ) (w : Ramified 𝕜 d) (j : Fin d) :
+    (basis 𝕜 d).coord j (rescale 𝕜 d p w) =
+      (p : 𝕜) ^ (j : ℕ) • meromorphicGerms.rescale (p ^ (d : ℕ)) ((basis 𝕜 d).coord j w) := by
+  let b := basis 𝕜 d
+  conv_lhs => rw [← b.sum_repr w]
+  rw [map_sum, map_sum]
+  have hterm : ∀ k : Fin d, b.coord j (rescale 𝕜 d p (b.repr w k • b k)) =
+      if k = j then (p : 𝕜) ^ (j : ℕ) • meromorphicGerms.rescale (p ^ (d : ℕ)) (b.repr w j)
+      else 0 := fun k ↦ by
+    rw [show rescale 𝕜 d p (b.repr w k • b k) =
+        (meromorphicGerms.rescale (p ^ (d : ℕ)) (b.repr w k) *
+          algebraMap 𝕜 (meromorphicGerms 𝕜 0) ((p : 𝕜) ^ (k : ℕ))) • b k by
+      rw [Algebra.smul_def, map_mul, rescale_algebraMap, basis_apply, map_pow (rescale 𝕜 d p),
+        rescale_parameter, mul_pow, ← map_pow, ← map_pow, Algebra.smul_def, map_mul]
+      ring, map_smul]
+    by_cases hk : k = j
+    · subst hk
+      rw [Module.Basis.coord_apply, b.repr_self, Finsupp.single_eq_same, smul_eq_mul, mul_one,
+        ite_eq_left_iff.mpr (fun h ↦ absurd rfl h), Algebra.smul_def, mul_comm]
+    · rw [Module.Basis.coord_apply, b.repr_self, Finsupp.single_eq_of_ne (Ne.symm hk),
+        smul_zero, ite_eq_right_iff.mpr (fun h ↦ absurd h hk)]
+  dsimp only [b] at hterm ⊢
+  simp only [hterm, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Module.Basis.coord_apply]
 
 /-- A `d`-th root of unity acts by rescaling the ramified coordinate and fixes the base field. -/
 def kummer : rootsOfUnity (d : ℕ) 𝕜 →* Gal(Ramified 𝕜 d/meromorphicGerms 𝕜 0) where
@@ -387,13 +468,11 @@ theorem kummer_injective : Function.Injective (kummer 𝕜 d) := by
   intro η ζ he
   have hp := DFunLike.congr_fun he (parameter 𝕜 d)
   rw [kummer_parameter, kummer_parameter] at hp
-  have hu : parameter 𝕜 d ≠ 0 := fun h ↦ by
-    simpa [coordinate_ne_zero] using congrArg (ringEquivGerm 𝕜 d) h
   apply Subtype.ext
   apply Units.ext
   apply (algebraMap 𝕜 (meromorphicGerms 𝕜 0)).injective
   apply (algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 d)).injective
-  exact mul_right_cancel₀ hu hp
+  exact mul_right_cancel₀ (parameter_ne_zero 𝕜 d) hp
 
 variable [CompleteSpace 𝕜] [HasEnoughRootsOfUnity 𝕜 (d : ℕ)]
 
@@ -430,6 +509,21 @@ theorem galEquivRootsOfUnity_symm_apply (η : rootsOfUnity (d : ℕ) 𝕜) :
 theorem galEquivRootsOfUnity_kummer (η : rootsOfUnity (d : ℕ) 𝕜) :
     galEquivRootsOfUnity 𝕜 d (kummer 𝕜 d η) = η := by
   rw [← galEquivRootsOfUnity_symm_apply, MulEquiv.apply_symm_apply]
+
+/-- The `meromorphicGerms 𝕜 0`-algebra endomorphisms of `Ramified 𝕜 d` identify with the
+`d`-th roots of unity, with inverse sending `η` to `kummer 𝕜 d η`. -/
+def algHomEquivRootsOfUnity :
+    (Ramified 𝕜 d →ₐ[meromorphicGerms 𝕜 0] Ramified 𝕜 d) ≃ rootsOfUnity (d : ℕ) 𝕜 :=
+  (Normal.algHomEquivAut (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) (Ramified 𝕜 d)).trans
+    (galEquivRootsOfUnity 𝕜 d).toEquiv
+
+/-- The inverse of `algHomEquivRootsOfUnity` sends a root of unity to its deck
+transformation. -/
+@[simp]
+theorem algHomEquivRootsOfUnity_symm_apply (η : rootsOfUnity (d : ℕ) 𝕜) :
+    (algHomEquivRootsOfUnity 𝕜 d).symm η = (kummer 𝕜 d η).toAlgHom := by
+  ext x
+  simp [algHomEquivRootsOfUnity]
 
 end Ramified
 
