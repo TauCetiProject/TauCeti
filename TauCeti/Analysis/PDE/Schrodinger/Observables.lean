@@ -338,8 +338,8 @@ theorem variance_eq_eLpNorm_sq [NormedSpace ℝ F] (f : Lp F 2 (volume : Measure
 /-- The variance is finite exactly when `‖x‖ f ∈ L²`. -/
 theorem variance_ne_top_iff_memLp [NormedSpace ℝ F] (f : Lp F 2 (volume : Measure E)) :
     variance f ≠ ∞ ↔ MemLp (fun x ↦ ‖x‖ • f x) 2 volume := by
-  rw [variance_eq_eLpNorm_sq, ENNReal.pow_ne_top_iff, or_iff_left two_ne_zero, memLp_iff,
-    lt_top_iff_ne_top]
+  rw [variance_eq_eLpNorm_sq, ENNReal.pow_ne_top_iff, or_iff_left two_ne_zero,
+    memLp_iff_eLpNorm_of_ne_zero two_ne_zero, lt_top_iff_ne_top]
 
 /-- The variance is quadratic: `V(c f) = ‖c‖² V(f)`. -/
 @[simp]

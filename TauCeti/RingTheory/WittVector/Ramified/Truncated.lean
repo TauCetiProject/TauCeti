@@ -271,8 +271,8 @@ theorem _root_.TauCeti.TruncatedRamifiedWittVector.one_coeff (i : Fin n) :
 
 /-- The kernel of the truncation consists of the vectors whose first `n` coordinates vanish. -/
 theorem mem_ker_truncate (x : W A) :
-    x ∈ RingHom.ker (truncate (π := π) n) ↔ ∀ i < n, x.coeff i = 0 := by
-  rw [RingHom.mem_ker]
+    x ∈ RingHom.ker (truncate (π := π) (A := A) n : W A →+* TW n A) ↔ ∀ i < n, x.coeff i = 0 := by
+  rw [RingHom.mem_ker, RingHom.coe_coe]
   constructor
   · intro h i hi
     simpa using congrArg (fun y ↦ y.coeff ⟨i, hi⟩) h

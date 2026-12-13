@@ -20,6 +20,9 @@ The polynomials with coefficients in the image of `ℕ` are the finite sums of m
 coefficient `1`, repetitions allowed (`MvPolynomial.exists_eq_sum_monomial_one_of_mem_range_map`);
 over `ℤ` they are the polynomials with nonnegative coefficients
 (`MvPolynomial.mem_range_map_natCast_iff`).
+
+Evaluation at coefficient images simplifies to the coefficient image of evaluation, using
+Mathlib's `MvPolynomial.eval₂_comp` in reverse.
 -/
 
 public section
@@ -27,6 +30,15 @@ public section
 namespace MvPolynomial
 
 variable {σ R S : Type*} [CommSemiring R] [CommSemiring S]
+
+/-- Evaluation at coefficient images is the coefficient image of evaluation.
+
+This is Mathlib's `eval₂_comp` in reverse, with a lambda in place of function composition so
+that `simp` can match the expression produced by `eval_map`. -/
+@[simp]
+theorem eval₂_hom_apply (q : R →+* S) (g : σ → R) (p : MvPolynomial σ R) :
+    eval₂ q (fun i => q (g i)) p = q (eval g p) :=
+  (eval₂_comp q g p).symm
 
 variable (σ) in
 /-- `MvPolynomial.map f` on the polynomials in the variables `σ`, as an `f`-semilinear map. -/

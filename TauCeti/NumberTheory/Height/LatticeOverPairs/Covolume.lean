@@ -108,4 +108,25 @@ theorem CovolumeLE.norm_map_det_gram_le (hy : L.CovolumeLE y c) (σ : ℂ ≃+* 
   rw [L.gram_lift_eq]
   exact (L.covolumeLE_iff.mp hy).norm_map_det_conjTranspose_mul_mul_le L.posDef_gram.posSemidef σ
 
+/-- A family whose distinguished coordinates are the rational columns `Y` has covolume at most
+`c` exactly when its rational Gram determinant is at most `exp c`. -/
+theorem covolumeLE_iff_det_le {Y : Matrix C n ℚ}
+    (hY : ∀ i j, L.coord (L.lift 1 (y j)) i = Y i j) :
+    L.CovolumeLE y c ↔ ((Yᵀ * L.gram * Y).det : ℝ) ≤ Real.exp c := by
+  have hA : L.liftCoordMatrix y = Y.map (algebraMap ℚ ℂ) := by
+    ext i j
+    simp [hY]
+  rw [covolumeLE_iff, hA, Matrix.covolumeLE_map_algebraMap_iff, abs_of_nonneg
+    (by exact_mod_cast Matrix.det_transpose_mul_mul_nonneg L.posDef_gram.posSemidef Y)]
+
+/-- A family with rational coordinates `Y` and nonzero Gram determinant has covolume at most `c`
+exactly when the logarithm of its Gram determinant is at most `c`. -/
+theorem covolumeLE_iff_log_det_le {Y : Matrix C n ℚ}
+    (hY : ∀ i j, L.coord (L.lift 1 (y j)) i = Y i j) (hdet : (Yᵀ * L.gram * Y).det ≠ 0) :
+    L.CovolumeLE y c ↔ Real.log (Yᵀ * L.gram * Y).det ≤ c := by
+  have hpos : (0 : ℝ) < (Yᵀ * L.gram * Y).det := by
+    exact_mod_cast (Matrix.det_transpose_mul_mul_nonneg L.posDef_gram.posSemidef Y).lt_of_ne'
+      hdet
+  rw [covolumeLE_iff_det_le hY, Real.log_le_iff_le_exp hpos]
+
 end TauCeti.TwistedLattice
