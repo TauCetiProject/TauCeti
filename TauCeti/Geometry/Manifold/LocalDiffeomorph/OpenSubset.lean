@@ -52,7 +52,8 @@ on any open subset of the domain, a diffeomorphism onto an open subset of the ta
 * `PartialDiffeomorph.toDiffeomorphSourceTarget`: a partial diffeomorphism as a diffeomorphism
   between its open source and its open target.
 * `PartialDiffeomorph.subtypeVal`: the inclusion of a nonempty open subset as a partial
-  diffeomorphism.
+  diffeomorphism. Its underlying open partial homeomorphism is Mathlib's
+  `TopologicalSpace.Opens.openPartialHomeomorphSubtypeCoe`.
 * `PartialDiffeomorph.exists_ambient_of_opens`: a partial diffeomorphism out of a nonempty open
   subset lifts to a partial diffeomorphism out of the ambient manifold with the same target and
   the image of its source.
@@ -61,6 +62,8 @@ on any open subset of the domain, a diffeomorphism onto an open subset of the ta
   values (`PartialDiffeomorph.liftOpens_comp_subtypeVal`) and the differentials
   (`PartialDiffeomorph.mfderiv_liftOpens_apply_coe`) of the original one. Inversion commutes with
   lifting (`PartialDiffeomorph.liftOpens_symm`), so the same formulas apply to the inverse.
+  For equalities of bundled maps, `PartialDiffeomorph.liftOpens_def` gives the full composition
+  with the two inclusions, including the values outside the open subsets.
 * `PartialDiffeomorph.mfderiv_trans_liftOpens_eq`: precomposing a partial diffeomorphism with a
   lifted correction that fixes a point to first order preserves the differential there.
 * `Diffeomorph.ofTop`: an open subset equal to `⊤` is diffeomorphic to the ambient manifold.
@@ -296,6 +299,12 @@ noncomputable def subtypeVal (I : ModelWithCorners 𝕜 E H) (n : WithTop ℕ∞
   contMDiffOn_invFun := (TauCeti.ContMDiffOn.subtypeVal_comp_iff U _ _).1 <|
     contMDiffOn_id.congr fun _ hz ↦ (U.openPartialHomeomorphSubtypeCoe hU).right_inv hz
 
+/-- The underlying open partial homeomorphism of the inclusion of `U` is Mathlib's inclusion. -/
+@[simp]
+theorem subtypeVal_toOpenPartialHomeomorph (U : TopologicalSpace.Opens M) (hU : Nonempty U) :
+    (subtypeVal I n U hU).toOpenPartialHomeomorph = U.openPartialHomeomorphSubtypeCoe hU :=
+  (rfl)
+
 @[simp]
 theorem coe_subtypeVal (U : TopologicalSpace.Opens M) (hU : Nonempty U) :
     ⇑(subtypeVal I n U hU) = Subtype.val :=
@@ -357,10 +366,16 @@ noncomputable def liftOpens {U : TopologicalSpace.Opens M} {V : TopologicalSpace
 variable {U : TopologicalSpace.Opens M} {V : TopologicalSpace.Opens N}
   (Ψ : PartialDiffeomorph I J U V n) (hU : Nonempty U)
 
+/-- The ambient lift first applies the partial inverse of the inclusion of `U`, then `Ψ`, then
+the inclusion of `V`. This determines both total maps even outside `U` and `V`. -/
+theorem liftOpens_def :
+    Ψ.liftOpens hU = (subtypeVal I n U hU).symm.trans (Ψ.trans (subtypeVal J n V (hU.map Ψ))) :=
+  (rfl)
+
 /-- On `U`, the lift of `Ψ` is `Ψ`. -/
 @[simp]
 theorem liftOpens_apply_coe (x : U) : ⇑(Ψ.liftOpens ⟨x⟩) x = Ψ x := by
-  simp only [liftOpens, coe_trans, Function.comp_apply, PartialDiffeomorph.symm_toPartialEquiv,
+  simp only [liftOpens_def, coe_trans, Function.comp_apply, symm_toPartialEquiv,
     subtypeVal_symm_apply_coe, coe_subtypeVal]
 
 /-- The lift of `Ψ` restricts to `Ψ` on `U`. -/
@@ -399,7 +414,7 @@ theorem mfderiv_trans_liftOpens_eq (Ψ : PartialDiffeomorph I J M N n)
 @[simp]
 theorem liftOpens_symm : (Ψ.liftOpens hU).symm = Ψ.symm.liftOpens (hU.map Ψ) := by
   apply toPartialEquiv_injective
-  simp only [liftOpens, symm_toPartialEquiv, trans_toPartialEquiv,
+  simp only [liftOpens_def, symm_toPartialEquiv, trans_toPartialEquiv,
     OpenPartialHomeomorph.trans_toPartialEquiv,
     toOpenPartialHomeomorph_toPartialHomeomorph_toPartialEquiv,
     PartialEquiv.trans_symm_eq_symm_trans_symm, PartialEquiv.symm_symm, PartialEquiv.trans_assoc]
@@ -412,7 +427,7 @@ theorem liftOpens_symm_apply_coe (y : V) :
 
 @[simp]
 theorem liftOpens_source : (Ψ.liftOpens hU).source = Subtype.val '' Ψ.source := by
-  simp only [liftOpens, trans_source, subtypeVal_source, preimage_univ, inter_univ]
+  simp only [liftOpens_def, trans_source, subtypeVal_source, preimage_univ, inter_univ]
   exact ((subtypeVal I n U hU).toPartialEquiv.image_eq_target_inter_inv_preimage
     (subset_univ Ψ.source)).symm
 
