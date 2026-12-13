@@ -35,7 +35,7 @@ and over an infinite domain both numbers are `0`
 
 * S. K. Chebolu and J. Mináč, *Counting irreducible polynomials over finite fields using the
   inclusion-exclusion principle*, arXiv:1001.0409v6; Mathematics Magazine 84 (2011), 369-371.
-  Cited for the formula `∑_{d ∣ n} d N(d) = q ^ n` of the polynomial count.
+  Cited for Gauss's formula for the number of monic irreducible polynomials.
 -/
 
 public section

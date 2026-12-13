@@ -175,7 +175,7 @@ both sides are `0` by convention (`ncard` of an infinite set and `Nat.card R` ar
 
 /-- Over an infinite domain `R`, the set of monic irreducible polynomials of degree `d` is empty
 or infinite, so its `ncard` is `0`. -/
-theorem ncard_monicIrreduciblesOfDegree_eq_zero_of_infinite [Infinite R] (d : ℕ) :
+@[simp] theorem ncard_monicIrreduciblesOfDegree_eq_zero_of_infinite [Infinite R] (d : ℕ) :
     (monicIrreduciblesOfDegree R d).ncard = 0 := by
   rcases (monicIrreduciblesOfDegree R d).eq_empty_or_nonempty with h | ⟨f, hf⟩
   · simp [h]
