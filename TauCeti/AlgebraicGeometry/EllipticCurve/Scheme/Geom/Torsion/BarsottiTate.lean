@@ -42,6 +42,7 @@ noncomputable def barsottiTate : BarsottiTate S p 2 :=
   BarsottiTate.ofTorsion E.toCommGrp p 2 (E.finrank_torsionTower_obj_hom p)
 
 /-- The levels of `E[p^∞]` have the torsion subgroups `E[p ^ v]` as underlying group objects. -/
+@[simp]
 theorem grpMk_barsottiTate_level (v : ℕ) :
     Grp.mk ((E.barsottiTate p).level v).toOver = GroupScheme.torsion E.toCommGrp ((p : ℤ) ^ v) :=
   BarsottiTate.grpMk_ofTorsion_level _ v
