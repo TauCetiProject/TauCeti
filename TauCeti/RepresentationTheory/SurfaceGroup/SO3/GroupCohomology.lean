@@ -44,10 +44,11 @@ the dimension formulas for self-dual representations of surface groups give
 commutator product of the lift is `1` or `-1`; the tuples whose lifts have commutator product `-1`
 form the class `TauCeti.relationSetSO3 (-1) g` of the flat `SO(3)`-bundle with second
 Stiefel–Whitney class `w₂ ≠ 0`. For such a tuple the invariants vanish
-(`TauCeti.SpecialOrthogonalDeformation.invariants_adjointRepresentation_eq_bot`). Indeed, the
-rotation of an element `g` of `SU(2)` fixes `u ∈ ℝ³` exactly when `g` commutes with the traceless
-Hermitian matrix `pauli u` (`TauCeti.SU2.toSO3_mulVec_eq_self_iff`), and a traceless matrix
-commuting with every entry of a lift with commutator product `-1` is zero
+(`invariants_adjointRepresentation_eq_bot_of_mem_relationSetSO3`, in the namespace
+`TauCeti.SpecialOrthogonalDeformation`).
+Indeed, the rotation of an element `g` of `SU(2)` fixes `u ∈ ℝ³` exactly when `g` commutes with
+the traceless Hermitian matrix `pauli u` (`TauCeti.SU2.toSO3_mulVec_eq_self_iff`), and a traceless
+matrix commuting with every entry of a lift with commutator product `-1` is zero
 (`TauCeti.eq_zero_of_commute_relationSet_of_trace_eq_zero`). Hence every flat `SO(3)`-connection
 in the class `w₂ ≠ 0` is irreducible in the infinitesimal sense, and
 
@@ -76,7 +77,8 @@ All declarations are in the namespace `TauCeti.SpecialOrthogonalDeformation`.
 * `isInvariantForm_adjointRepresentation_soThreeForm`: the dot product on `so(3)` is invariant.
 * `finrank_cocycles₁_adjointRepresentation_add_three`,
   `finrank_H1_adjointRepresentation_add_six`: the dimensions of `Z¹` and `H¹` for `SO(3)`.
-* `invariants_adjointRepresentation_eq_bot`: in the class `w₂ ≠ 0` the invariants vanish.
+* `invariants_adjointRepresentation_eq_bot_of_mem_relationSetSO3`: in the class `w₂ ≠ 0` the
+  invariants vanish.
 * `finrank_cocycles₁_adjointRepresentation_of_mem_relationSetSO3`,
   `finrank_H1_adjointRepresentation_of_mem_relationSetSO3`: in the class `w₂ ≠ 0`,
   `dim Z¹ = 6g - 3` and `dim H¹ = 6g - 6`.
@@ -114,8 +116,8 @@ noncomputable def adjointRepresentation
     (y : Fin g → specialOrthogonalGroup n R × specialOrthogonalGroup n R)
     (hy : commutatorProduct g y = 1) : Representation R (Orientable g 0) (so n R) :=
   (specialOrthogonalAdjointRepresentation n R).comp <|
-    Orientable.lift (fun j ↦ (y j).1⁻¹) (fun j ↦ (y j).2⁻¹) Fin.elim0 <| by
-      simpa [orientableWord_def, commutatorProduct_apply, commutatorElement_def] using hy
+    Orientable.lift (fun j ↦ (y j).1⁻¹) (fun j ↦ (y j).2⁻¹) Fin.elim0 <|
+      (orientableWord_inv_eq_commutatorProduct y).trans hy
 
 variable (y : Fin g → specialOrthogonalGroup n R × specialOrthogonalGroup n R)
   (hy : commutatorProduct g y = 1)
@@ -149,8 +151,7 @@ theorem adjointRepresentation_inv_b (j : Fin g) :
   simp [adjointRepresentation]
 
 /-- **The invariants of `so(n)_(Ad ρ)`** are the elements of `so(n)` fixed by the adjoint action
-of every entry of the tuple: `H⁰(π, so(n)_(Ad ρ))` is the Lie algebra of the centralizer of the
-holonomy. -/
+of every entry of the tuple. -/
 theorem mem_invariants_adjointRepresentation_iff (X : so n R) :
     X ∈ (adjointRepresentation y hy).invariants ↔
       ∀ j, specialOrthogonalAdjointRepresentation n R (y j).1 X = X ∧
@@ -231,7 +232,8 @@ variable {g : ℕ} {y : Fin g → specialOrthogonalGroup (Fin 3) ℝ × specialO
 /-- **Flat `SO(3)`-connections in the class `w₂ ≠ 0` are infinitesimally irreducible**: if the
 lifts of `y` to `SU(2)` have commutator product `-1`, then no nonzero element of `so(3)` is fixed
 by the adjoint action of every entry of `y`. -/
-theorem invariants_adjointRepresentation_eq_bot (h : y ∈ relationSetSO3 (-1) g) :
+theorem invariants_adjointRepresentation_eq_bot_of_mem_relationSetSO3
+    (h : y ∈ relationSetSO3 (-1) g) :
     (adjointRepresentation y hy).invariants = ⊥ := by
   refine (Submodule.eq_bot_iff _).mpr fun X hX ↦ ?_
   obtain ⟨u, rfl⟩ := (soThreeEquiv ℝ).surjective X
@@ -249,7 +251,7 @@ theorem finrank_cocycles₁_adjointRepresentation_of_mem_relationSetSO3
     (h : y ∈ relationSetSO3 (-1) g) :
     finrank ℝ (cocycles₁ (Rep.of (adjointRepresentation y hy))) = 6 * g - 3 := by
   have := finrank_cocycles₁_adjointRepresentation_add_three y hy
-  rw [invariants_adjointRepresentation_eq_bot hy h, finrank_bot] at this
+  rw [invariants_adjointRepresentation_eq_bot_of_mem_relationSetSO3 hy h, finrank_bot] at this
   omega
 
 /-- **The deformation space in the class `w₂ ≠ 0` has dimension `6g - 6`**:
@@ -259,7 +261,7 @@ theorem finrank_H1_adjointRepresentation_of_mem_relationSetSO3
     (h : y ∈ relationSetSO3 (-1) g) :
     finrank ℝ (H1 (Rep.of (adjointRepresentation y hy))) = 6 * g - 6 := by
   have := finrank_H1_adjointRepresentation_add_six y hy
-  rw [invariants_adjointRepresentation_eq_bot hy h, finrank_bot] at this
+  rw [invariants_adjointRepresentation_eq_bot_of_mem_relationSetSO3 hy h, finrank_bot] at this
   omega
 
 end SecondStiefelWhitney
