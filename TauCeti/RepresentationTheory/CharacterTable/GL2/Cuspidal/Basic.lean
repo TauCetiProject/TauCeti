@@ -192,7 +192,7 @@ induced characters doing so. -/
 @[simp]
 theorem GL2CuspidalVirtualCharacter_apply_diagGL (θ : Eˣ →* ℂˣ) (ψ : AddChar F ℂ)
     {t : Fin 2 → Fˣ} (ht : t 0 ≠ t 1) :
-    (GL2CuspidalVirtualCharacter F E θ ψ).val (diagGL t) = 0 := by
+    (GL2CuspidalVirtualCharacter F E θ ψ).val (GeneralLinearGroup.diagonal t) = 0 := by
   rw [GL2CuspidalVirtualCharacter_apply, character_GL2ScalarUnipotentInduction_diagGL _ _ ht,
     character_GL2EllipticInduction_diagGL _ _ _ ht, sub_zero]
 

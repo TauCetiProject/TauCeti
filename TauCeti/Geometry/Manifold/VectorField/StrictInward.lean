@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.Cone.StrictInward
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Strictly inward tangent vectors and vector fields
