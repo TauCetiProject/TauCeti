@@ -83,11 +83,12 @@ private def torusDiag : Rˣ →* (Fin 3 → Rˣ) where
 
 private def torusSL : Rˣ →* SpecialLinearGroup (Fin 3) R :=
   Matrix.SpecialLinearGroup.toGLKerEquiv.symm.toMonoidHom.comp
-    ((diagGL.comp (torusDiag R σ)).codRestrict _ fun t => by
+    ((GeneralLinearGroup.diagonal.comp (torusDiag R σ)).codRestrict _ fun t => by
       simp [MonoidHom.mem_ker, det_diagGL, torusDiag, Fin.prod_univ_three, mul_comm])
 
 private theorem toGL_torusSL (t : Rˣ) :
-    Matrix.SpecialLinearGroup.toGL (torusSL R σ t) = diagGL (torusDiag R σ t) := by
+    Matrix.SpecialLinearGroup.toGL (torusSL R σ t) = GeneralLinearGroup.diagonal
+        (torusDiag R σ t) := by
   rw [← Matrix.SpecialLinearGroup.toGLKerEquiv_apply_coe]
   simp [torusSL]
 
@@ -107,14 +108,15 @@ theorem coe_torusHom (hσ : Function.Involutive σ) (t : Rˣ) :
     ((torusHom R σ hσ t : SpecialLinearGroup (Fin 3) R) : Matrix (Fin 3) (Fin 3) R) =
       diagonal ![(t : R), σ (t : R) * ↑t⁻¹, σ (↑t⁻¹ : R)] := by
   simp only [torusHom, MonoidHom.codRestrict_apply, Subgroup.coe_mk]
-  rw [← Matrix.SpecialLinearGroup.coe_GL_coe_matrix, toGL_torusSL, diagGL_coe]
+  rw [← Matrix.SpecialLinearGroup.coe_GL_coe_matrix, toGL_torusSL,
+      GeneralLinearGroup.coe_diagonal_apply]
   congr 1
   funext i
   fin_cases i <;> simp [torusDiag]
 
 private theorem toGL_torusHom (hσ : Function.Involutive σ) (t : Rˣ) :
     Matrix.SpecialLinearGroup.toGL (torusHom R σ hσ t : SpecialLinearGroup (Fin 3) R) =
-      diagGL (torusDiag R σ t) := by
+      GeneralLinearGroup.diagonal (torusDiag R σ t) := by
   simpa only [torusHom, MonoidHom.codRestrict_apply, Subgroup.coe_mk] using
     toGL_torusSL R σ t
 
@@ -217,7 +219,7 @@ theorem torus_eq_range_torusHom (hσ : Function.Involutive σ) :
     have hfixed := (mem_group_iff R σ g.val).mp g.property
     rw [← hd, map_diagGL, typeAGraphAutomorphism_diagGL] at hfixed
     have h2 : d 2 = (Units.map σ.toMonoidHom (d 0))⁻¹ :=
-      (congrFun (diagGL_injective hfixed) 2).symm
+      (congrFun (GeneralLinearGroup.diagonal_injective hfixed) 2).symm
     have h1 : d 1 = Units.map σ.toMonoidHom (d 0) * (d 0)⁻¹ := by
       calc
         d 1 = (d 0)⁻¹ * (d 0 * d 1 * d 2) * (d 2)⁻¹ := by group

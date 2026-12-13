@@ -17,7 +17,7 @@ The lens space `TauCeti.LensSpace m ℓ` is the orbit space of the unit sphere `
 the free action of the finite lens group `TauCeti.lensGroup m ℓ`
 (`TauCeti.AlgebraicTopology.UniversalCover.LensSpace.Basic`). The lens group consists of linear
 isometries, so it acts on the sphere by analytic diffeomorphisms, and the orbit space is an
-analytic manifold of dimension `2k + 1` by `TauCeti.instIsManifoldQuotient`. The projection from
+analytic manifold of dimension `2k + 1` by `MulAction.instIsManifoldQuotient`. The projection from
 the sphere is an analytic local diffeomorphism.
 
 As for Mathlib's spheres (`EuclideanSpace.instChartedSpaceSphere`), the manifold structure is
