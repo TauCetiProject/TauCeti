@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.Torsion.TateModule.Snake
 import TauCeti.RingTheory.AdicCompletion.FiniteGroup
-import all TauCeti.Algebra.Module.Torsion.TateModule.Snake
 
 /-!
 # The cokernel of the Tate map of a surjection with divisible source
@@ -77,7 +76,7 @@ theorem surjective_tateModuleLevelδ (hp : Surjective fun x : M₂ ↦ (p : ℤ)
     rw [Nat.cast_pow, ← smul_iterate]
     exact hp.iterate n
   -- the level map is `torsionByδ` followed by an isomorphism
-  simp only [tateModuleLevelδ, AddMonoidHom.coe_comp, LinearMap.toAddMonoidHom_coe]
+  rw [coe_tateModuleLevelδ]
   exact (LinearEquiv.surjective _).comp (surjective_torsionByδ hfg hf hg hn)
 
 /-- **Exactness at `M₃[pⁿ]`.** The kernel of the level map `M₃[pⁿ] → M₁ ⧸ (p)ⁿM₁` is the image
@@ -85,7 +84,7 @@ of `M₂[pⁿ]`: this is `TauCeti.exact_torsionByMap_torsionByδ`. -/
 theorem exact_levelMap_tateModuleLevelδ (n : ℕ) :
     Exact (TateModule.levelMap (p := p) g.toAddMonoidHom n) (tateModuleLevelδ p hfg hf hg n) := by
   -- the level map is `torsionByδ` followed by an isomorphism, and `levelMap` is `torsionByMap`
-  simp only [tateModuleLevelδ, AddMonoidHom.coe_comp, LinearMap.toAddMonoidHom_coe]
+  rw [coe_tateModuleLevelδ]
   refine Exact.comp_injective _ (fun x ↦ ?_) (LinearEquiv.injective _) (map_zero _)
   refine (exact_torsionByMap_torsionByδ hfg hf hg x).trans (exists_congr fun y ↦ ?_)
   simp only [Subtype.ext_iff, TateModule.levelMap_apply, coe_torsionByMap_apply,

@@ -43,6 +43,8 @@ ideal `(p)` of `ℤ`. For prime `p` the map to the completion is semilinear alon
 
 ## Main statements
 
+* `TauCeti.coe_tateModuleLevelδ`: the level map is `TauCeti.torsionByδ` for `pⁿ`, followed by
+  the identification `M₁ ⧸ pⁿM₁ = M₁ ⧸ (p)ⁿM₁`.
 * `TauCeti.tateModuleLevelδ_eq`: if `g y = x` and `f z = pⁿ y`, the class of `x` goes to the class
   of `z`.
 * `TauCeti.tateModuleLevelδ_transition`: multiplication by `p` on torsion corresponds to reduction.
@@ -74,6 +76,16 @@ def tateModuleLevelδ (n : ℕ) :
       rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
         Nat.cast_pow])).toAddMonoidHom.comp
     (torsionByδ ((p ^ n : ℕ) : ℤ) hfg hf hg).toAddMonoidHom
+
+/-- The level map is the connecting map `TauCeti.torsionByδ` for `pⁿ`, followed by the
+identification of `M₁ ⧸ pⁿM₁` with `M₁ ⧸ (p)ⁿM₁`. -/
+theorem coe_tateModuleLevelδ (n : ℕ) :
+    ⇑(tateModuleLevelδ p hfg hf hg n) =
+      Submodule.quotEquivOfEq _ _ ((Submodule.ideal_span_singleton_smul _ _).symm.trans
+        (congrArg (· • ⊤) ((congrArg (fun r : ℤ ↦ Ideal.span {r}) (Nat.cast_pow p n)).trans
+          (Ideal.span_singleton_pow _ n).symm))) ∘ torsionByδ ((p ^ n : ℕ) : ℤ) hfg hf hg := by
+  simp only [tateModuleLevelδ, AddMonoidHom.coe_comp, LinearMap.toAddMonoidHom_coe,
+    LinearEquiv.coe_toLinearMap]
 
 /-- The level map sends `g y` with `pⁿ y = f z` to the class of `z`. -/
 theorem tateModuleLevelδ_eq {n : ℕ} (x : TateModuleLevel p M₃ n) {y : M₂} (hy : g y = x)
