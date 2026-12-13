@@ -32,6 +32,8 @@ although its multiplier is `-1`. In genus one the multiplier is the determinant,
 ## Main definitions
 
 * `TauCeti.GSpPos l R`: the positive similitudes, as a subgroup of `GL (l ⊕ l) R`.
+* `TauCeti.GSpPos.multiplier l R : GSpPos l R →* Rˣ`: the multiplier `μ`, with
+  `γ J γᵀ = μ(γ) • J`.
 
 ## Main results
 
@@ -43,6 +45,8 @@ although its multiplier is `-1`. In genus one the multiplier is the determinant,
 * `TauCeti.GSpPos.siegelCocharacter_mem_iff`: `diag(1, c)` is a positive similitude exactly when
   `c > 0`.
 * `TauCeti.GSpPos.eq_GLPos`: in genus one, `GSp⁺(2, R) = GL⁺(2, R)`.
+* `TauCeti.GSpPos.multiplier_pos` and `TauCeti.GSpPos.ker_multiplier`: the multiplier is
+  positive, and its kernel is the symplectic group.
 
 ## References
 
@@ -124,6 +128,55 @@ variable (l R) in
 /-- Symplectic matrices are positive similitudes, with multiplier `1`. -/
 theorem GLSymplectic_le_GSpPos : GLSymplectic l R ≤ GSpPos l R :=
   fun _ hM ↦ ⟨1, one_pos, by rw [Units.val_one, one_smul]; exact GLSymplectic.mem_iff.1 hM⟩
+
+section Multiplier
+
+variable [Nonempty l]
+
+variable (l R) in
+/-- The **multiplier** `μ : GSp⁺ →* Rˣ` of a positive similitude, characterized by
+`γ J γᵀ = μ(γ) • J` (`TauCeti.GSpPos.mul_J_mul_transpose`); it is the similitude multiplier
+`TauCeti.GSp.multiplier` restricted to `GSp⁺`, so it is positive
+(`TauCeti.GSpPos.multiplier_pos`), and its kernel is the symplectic group
+(`TauCeti.GSpPos.ker_multiplier`). -/
+noncomputable def multiplier : GSpPos l R →* Rˣ :=
+  (GSp.multiplier l R).comp (Subgroup.inclusion (le_GSp l R))
+
+/-- The multiplier of a positive similitude is its multiplier as a similitude. -/
+theorem multiplier_apply (γ : GSpPos l R) :
+    multiplier l R γ = GSp.multiplier l R (Subgroup.inclusion (le_GSp l R) γ) :=
+  (rfl)
+
+/-- **The defining identity of the multiplier**: `γ J γᵀ = μ(γ) • J`. -/
+theorem mul_J_mul_transpose (γ : GSpPos l R) :
+    ((γ : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) * J l R *
+        ((γ : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R)ᵀ =
+      (multiplier l R γ : R) • J l R :=
+  GSp.mul_J_mul_transpose (Subgroup.inclusion (le_GSp l R) γ)
+
+/-- **The multiplier of a positive similitude is positive.** -/
+theorem multiplier_pos (γ : GSpPos l R) : 0 < (multiplier l R γ : R) :=
+  mem_iff_multiplier_pos.1 γ.property
+
+/-- A positive similitude is symplectic exactly when its multiplier is `1`. -/
+theorem mem_GLSymplectic_iff (γ : GSpPos l R) :
+    (γ : GL (l ⊕ l) R) ∈ GLSymplectic l R ↔ multiplier l R γ = 1 :=
+  GSp.mem_GLSymplectic_iff (Subgroup.inclusion (le_GSp l R) γ)
+
+variable (l R) in
+/-- **The kernel of the multiplier on `GSp⁺` is the symplectic group.** -/
+theorem ker_multiplier :
+    (multiplier l R).ker = (GLSymplectic l R).subgroupOf (GSpPos l R) := by
+  ext γ
+  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, mem_GLSymplectic_iff]
+
+/-- A symplectic matrix, read as a positive similitude, has multiplier `1`. -/
+@[simp]
+theorem multiplier_inclusion (γ : GLSymplectic l R) :
+    multiplier l R (Subgroup.inclusion (GLSymplectic_le_GSpPos l R) γ) = 1 :=
+  (mem_GLSymplectic_iff _).1 γ.property
+
+end Multiplier
 
 end GSpPos
 
