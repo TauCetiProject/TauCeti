@@ -79,6 +79,20 @@ section Fintype
 
 variable [Fintype K]
 
+/-- The form of `Polynomial.eval_modByMonic_X_pow_card_sub_X` with `Fintype.card K`, the simp
+normal form of `Nat.card K` when `K` has a `Fintype` instance. -/
+@[simp]
+theorem eval_modByMonic_X_pow_fintypeCard_sub_X (f : K[X]) (c : K) :
+    (f %ₘ (X ^ Fintype.card K - X)).eval c = f.eval c := by
+  simpa only [Nat.card_eq_fintype_card] using eval_modByMonic_X_pow_card_sub_X f c
+
+/-- The form of `Polynomial.isPermutationPolynomial_modByMonic_iff` with `Fintype.card K`, the
+simp normal form of `Nat.card K` when `K` has a `Fintype` instance. -/
+@[simp]
+theorem isPermutationPolynomial_modByMonic_fintypeCard_iff {f : K[X]} :
+    IsPermutationPolynomial (f %ₘ (X ^ Fintype.card K - X)) ↔ IsPermutationPolynomial f := by
+  simpa only [Nat.card_eq_fintype_card] using isPermutationPolynomial_modByMonic_iff (f := f)
+
 /-- Over a finite field `K` with `q` elements, the sum `∑ c, g(c)` is minus the coefficient of
 `X ^ (q - 1)` in the remainder of `g` modulo `X ^ q - X`. -/
 theorem sum_eval_eq_neg_coeff_modByMonic (g : K[X]) :
