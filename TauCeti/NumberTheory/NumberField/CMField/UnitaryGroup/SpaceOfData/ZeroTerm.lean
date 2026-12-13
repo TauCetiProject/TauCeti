@@ -190,9 +190,7 @@ theorem kMean_dataHeisenbergRep_coreVec_rationalVectors (γ : n₀ → E) (f : W
 
 /-- For a right-invariant measure, the mean along the frame `k` is invariant along `k`:
 `ℓ_D(ϱ(x⁻¹ k b) f) = ℓ_D(f)`. -/
-theorem kMean_dataHeisenbergRep_kVec
-    [MeasurableAdd (((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) ⧸
-      (FramedHermitianSpace.standard E p).rationalVectors.range)] [μ.IsAddRightInvariant]
+theorem kMean_dataHeisenbergRep_kVec [μ.IsAddRightInvariant]
     (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
     D.kMean W μ hθ (W.dataHeisenbergRep s (D.kVec b) f) = D.kMean W μ hθ f :=
   HeisenbergDatum.Representation.isotropicMean_apply_map _ _ _ _ b f
@@ -200,7 +198,6 @@ theorem kMean_dataHeisenbergRep_kVec
 /-! ### Uniqueness and existence of the zero term -/
 
 variable {ν₀ : Measure (((n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) ⧸ V₀.rationalVectors.range)}
-  [MeasurableAdd (((n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) ⧸ V₀.rationalVectors.range)]
   [ν₀.IsAddRightInvariant] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   (hθ₀ : IsThetaFunctional V₀.rationalVectors ν₀ θ₀)
 
@@ -356,9 +353,7 @@ theorem zeroTerm_dataHeisenbergRep_coreVec (w : (n₀ → InfiniteAdeleRing E) �
 
 /-- The zero term is invariant along the frame `k`: `ev_D(ϱ(x⁻¹ k b) f) = ev_D f`, for a
 right-invariant measure `μ`. -/
-theorem zeroTerm_dataHeisenbergRep_kVec
-    [MeasurableAdd (((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) ⧸
-      (FramedHermitianSpace.standard E p).rationalVectors.range)] [μ.IsAddRightInvariant]
+theorem zeroTerm_dataHeisenbergRep_kVec [μ.IsAddRightInvariant]
     (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
     D.zeroTerm W μ θ θ₀ (W.dataHeisenbergRep s (D.kVec b) f) = D.zeroTerm W μ θ θ₀ f := by
   refine hθ₀.injective_apply_dataHeisenbergRep (funext fun y ↦ ?_)
@@ -371,9 +366,7 @@ theorem zeroTerm_dataHeisenbergRep_kVec
 include h₄ h₇ hθ hθ₀ in
 /-- **The slices have the mixed law**: for a right-invariant measure `μ`,
 `(ϱ(x⁻¹(l a + ι x₀ w + k b)) f)[x] = ψ(½ j · b*(2x + a)) · ϱ(w) f[x + a]`. -/
-theorem isMixedLaw_slice
-    [MeasurableAdd (((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) ⧸
-      (FramedHermitianSpace.standard E p).rationalVectors.range)] [μ.IsAddRightInvariant] :
+theorem isMixedLaw_slice [μ.IsAddRightInvariant] :
     D.IsMixedLaw W (D.slice W μ θ θ₀) := by
   intro x a w b f
   set ϱ := W.dataHeisenbergRep s
