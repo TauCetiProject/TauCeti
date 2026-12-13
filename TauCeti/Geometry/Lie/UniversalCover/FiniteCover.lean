@@ -351,9 +351,10 @@ theorem finite_torusProdDerivedCover_preimage (x : G) :
 a real vector space (`IsZLattice.finite_iff_subsingleton`). -/
 theorem finite_deckLattice_iff : Finite (deckLattice I G) ↔ Subsingleton (centerFactor I G) := by
   rw [← IsZLattice.finite_iff_subsingleton (K := ℝ) (deckLattice I G).toAddSubgroup'.toIntSubmodule]
-  refine (Equiv.subtypeEquiv Multiplicative.toAdd fun z ↦ ?_).finite_iff
-  rw [← SetLike.mem_coe (p := AddSubgroup.toIntSubmodule _), AddSubgroup.coe_toIntSubmodule,
-    SetLike.mem_coe, Subgroup.mem_toAddSubgroup', ofAdd_toAdd]
+  -- `toAddSubgroup'` and `toIntSubmodule` keep the carrier set, so membership in
+  -- `(deckLattice I G).toAddSubgroup'.toIntSubmodule` is membership in `deckLattice I G`
+  -- by definition.
+  exact (Equiv.subtypeEquiv Multiplicative.toAdd fun _ ↦ Iff.rfl).finite_iff
 
 /-- **The kernel `Γ` of `𝔷 × K → G` is finite exactly when the centre `𝔷` is zero.** -/
 theorem finite_ker_centerProdDerivedProjHom_iff :
@@ -393,6 +394,7 @@ instance subsingleton_derivedFactor [IsMulCommutative G] : Subsingleton (derived
   -- commutative; it then equals its finite centre, and is a point, being connected and Hausdorff.
   have : IsLieAbelian (LeftInvariantDerivation I (UniversalCover (1 : G))) :=
     (lieEquivProjHom I G).injective.isLieAbelian inferInstance
+  -- `D.X` is `derivedFactor I G` by definition, and `D.I'` is its model with corners.
   let D := (derivedSeries ℝ (LeftInvariantDerivation I (UniversalCover (1 : G))) 1 :
     LieSubalgebra ℝ (LeftInvariantDerivation I (UniversalCover (1 : G)))).integralLeafSubgroupData
       (I := I)
@@ -400,10 +402,9 @@ instance subsingleton_derivedFactor [IsMulCommutative G] : Subsingleton (derived
     (Lie.ImmersedLieSubgroupData.injective_lieMap_toContMDiffMonoidMorphism D).isLieAbelian
       inferInstance
   have : IsMulCommutative (derivedFactor I G) := Lie.isMulCommutative_of_isLieAbelian D.I'
-  have : Finite (derivedFactor I G) :=
-    Finite.of_injective (fun k ↦ (⟨k, Subgroup.mem_center_iff.mpr fun g ↦
-      Std.Commutative.comm g k⟩ : Subgroup.center (derivedFactor I G))) fun _ _ ↦
-        congrArg Subtype.val
+  have : Finite (Subgroup.center (derivedFactor I G)) := inferInstance
+  rw [Subgroup.center_eq_top] at this
+  have : Finite (derivedFactor I G) := .of_equiv _ Subgroup.topEquiv.toEquiv
   exact subsingleton_of_preconnected_totallyDisconnected
 
 /-- **The group `K` is trivial exactly when `G` is commutative**, that is, for a compact connected
