@@ -819,24 +819,13 @@ theorem Conjoint.unit_vcomp_iff_vcomp_counit
         vcomp (unitCell u) F₂.unit rfl (Category.comp_id u) ↔
       vcomp α F₂.counit (Category.comp_id v) rfl =
         vcomp F₁.counit (unitCell v) (Category.id_comp v) hsq := by
-  constructor
-  · intro h
-    refine IsOpcartesianCell.vcomp_ext F₁.unit hsq (Category.id_comp (u ≫ g)) ?_
-    rw [← PseudoDoubleCategory.vcomp_assoc F₁.unit α F₂.counit
-        (f₁₂ := u ≫ g) (g₁₂ := u) (f₁₂₃ := u ≫ g) (g₁₂₃ := u ≫ g),
-      h,
-      PseudoDoubleCategory.vcomp_assoc (unitCell u) F₂.unit F₂.counit
-        (f₂₃ := g) (g₂₃ := g) (f₁₂₃ := u ≫ g) (g₁₂₃ := u ≫ g),
-      F₂.unit_vcomp_counit,
-      PseudoDoubleCategory.unitCell_comp u g rfl,
-      ← PseudoDoubleCategory.unitCell_comp f v hsq,
-      F₁.unit_vcomp_counit_assoc]
-  · intro h
-    refine IsCartesianCell.vcomp_ext F₂.counit (Category.comp_id (u ≫ g)) rfl ?_
-    rw [F₁.unit_vcomp_vcomp_counit_of_counit F₂ hsq α h,
-      PseudoDoubleCategory.vcomp_assoc (unitCell u) F₂.unit F₂.counit
-        (f₂₃ := g) (g₂₃ := g) (f₁₂₃ := u ≫ g) (g₁₂₃ := u ≫ g),
-      F₂.unit_vcomp_counit, PseudoDoubleCategory.unitCell_comp u g rfl]
+  have h := Companion.unit_vcomp_iff_vcomp_counit
+    ((Companion.looseOpEquivConjoint f).symm F₁)
+    ((Companion.looseOpEquivConjoint g).symm F₂)
+    (congrArg LooseOp.lopHom hsq)
+    (LooseOp.Cell.lop α)
+  exact ⟨fun hu => congrArg LooseOp.Cell.unlop (h.mp (LooseOp.cell_ext hu)),
+    fun hc => congrArg LooseOp.Cell.unlop (h.mpr (LooseOp.cell_ext hc))⟩
 
 /-- Package a companion `F` of `f : a ⟶ b` as a restriction of `looseId b` along `(f, 𝟙 b)`.
 Exposed so `loose` and `cell` types reduce definitionally. -/
