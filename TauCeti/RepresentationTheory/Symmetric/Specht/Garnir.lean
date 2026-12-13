@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Module
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.ScalarExtension
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # The Garnir relations
@@ -398,14 +399,11 @@ theorem asAlgebraHom_antisymmetrizerOn_polytabloid_eq_card_nsmul_sum_garnirShuff
       simp only [garnirShuffleTerm_mk, MonoidHom.coe_comp, Function.comp_apply,
         Units.coeHom_apply, coe_signLinearCharacter_apply, polytabloid_relabel]
     _ = _ := by
-      rw [H.sum_eq_sum_leftCosets]
-      have hmk (q : G ⧸ H) (h : H) : QuotientGroup.mk (q.out * h) = q := by
-        rw [QuotientGroup.mk_mul_of_mem _ h.property, QuotientGroup.out_eq']
-      simp only [hmk, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card,
-        Finset.sum_nsmul]
-      -- The coset decomposition's `univ` and the caller's `univ` contain the same shuffles.
-      congr 1
-      exact Finset.sum_congr (by ext; simp) fun _ _ => rfl
+      -- Identify `G` with `G ⧸ ⊥` to use the multiplicity formula for `G ⧸ ⊥ → G ⧸ H`.
+      rw [← H.relIndex_bot_left, ← Subgroup.sum_comp_quotientMapOfLE (bot_le : ⊥ ≤ H)]
+      refine Fintype.sum_bijective _ (QuotientGroup.quotientBot (G := G)).symm.bijective _ _
+        fun g => ?_
+      rw [QuotientGroup.quotientBot_symm_apply, Subgroup.quotientMapOfLE_apply_mk]
 
 /-- **The unscaled Garnir relation.** If `X` has more labels than the rows available to them,
 the signed sum over the shuffles vanishes over any commutative ring. The subgroup order is
