@@ -12,6 +12,7 @@ public import Mathlib.NumberTheory.Real.GoldenRatio
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 
 /-!
 # The adjacency spectrum of the path
@@ -36,7 +37,6 @@ exhaust the spectrum.
   `2 cos (π / (n + 1))`.
 - `SimpleGraph.strictAntiOn_pathSpectrum` : the eigenvalue parametrization is strictly
   antitone on its index range.
-- `SimpleGraph.le_two_mul_cos_two_pi_div_of_mem_adjSpectrum` : the second eigenvalue bound.
 - `SimpleGraph.largestEigenvalue_pathGraph_four` : the largest eigenvalue of `P₄` is the golden
   ratio.
 
@@ -146,28 +146,24 @@ theorem adjSpectrum_pathGraph (n : ℕ) :
   exact hmem (Multiset.mem_range.1 hj)
 
 /-- The eigenvalue parametrization of the path is strictly antitone on its index range:
-`j ↦ 2 cos (π (j + 1) / (n + 1))` decreases strictly for `j ≤ n`, since the angles
-`π (j + 1) / (n + 1)` lie in `[0, π]` where `cos` is strictly antitone
-(`Real.strictAntiOn_cos`). This is the ordering step behind
-`largestEigenvalue_pathGraph` and `le_two_mul_cos_two_pi_div_of_mem_adjSpectrum`. -/
+`j ↦ 2 cos (π (j + 1) / (n + 1))` decreases strictly for `j ≤ n`. The angles are the
+Chebyshev nodes `Polynomial.Chebyshev.node (n + 1) (j + 1)`, whose ordering is
+`Polynomial.Chebyshev.node_lt`. This is the ordering step behind
+`largestEigenvalue_pathGraph`. -/
 theorem strictAntiOn_pathSpectrum (n : ℕ) :
     StrictAntiOn (fun j : ℕ => 2 * cos (π * ((j : ℝ) + 1) / (n + 1))) {j | j ≤ n} := by
   intro a ha b hb hab
   simp only [Set.mem_ofPred_eq] at ha hb
-  have hn : (0 : ℝ) < n + 1 := by positivity
-  have hangle : π * ((a : ℝ) + 1) / (n + 1) < π * ((b : ℝ) + 1) / (n + 1) := by
-    have hab' : (a : ℝ) < b := by exact_mod_cast hab
-    gcongr
-  have hmem : ∀ j : ℕ, j ≤ n → π * ((j : ℝ) + 1) / (n + 1) ∈ Set.Icc (0 : ℝ) π := by
-    intro j hj
-    constructor
-    · positivity
-    · rw [div_le_iff₀ hn]
-      have : (j : ℝ) + 1 ≤ n + 1 := by exact_mod_cast Nat.succ_le_succ hj
-      nlinarith [pi_pos]
-  have hcos := Real.strictAntiOn_cos (hmem a ha) (hmem b hb) hangle
+  have hnode := Polynomial.Chebyshev.node_lt (n := n + 1) (i := a + 1) (j := b + 1)
+    (Nat.succ_le_succ hb) (Nat.succ_lt_succ hab)
+  simp only [Polynomial.Chebyshev.node] at hnode
+  push_cast at hnode
+  have e : ∀ j : ℕ, π * ((j : ℝ) + 1) / (n + 1) = ((j : ℝ) + 1) * π / (n + 1) := by
+    intro j
+    ring
   dsimp only
-  linarith
+  rw [e a, e b]
+  exact mul_lt_mul_of_pos_left hnode (by norm_num)
 
 /-- **The largest eigenvalue of the path** is `2 cos (π / (n + 1))`, the eigenvalue at `j = 1`. -/
 theorem largestEigenvalue_pathGraph (n : ℕ) [Nonempty (Fin n)] :
@@ -190,30 +186,6 @@ theorem largestEigenvalue_pathGraph (n : ℕ) [Nonempty (Fin n)] :
   · apply le_largestEigenvalue_of_mem_adjSpectrum
     rw [adjSpectrum_pathGraph]
     exact Multiset.mem_map.2 ⟨0, Multiset.mem_range.2 h0, by simp⟩
-
-/-- For `2 ≤ N`, `2 cos (2π / (N + 1))` is the greatest eigenvalue of `A(P_N)` strictly below
-`λ₁(P_N)`: every eigenvalue `μ < λ₁(P_N)` satisfies `μ ≤ 2 cos (2π / (N + 1))`. The
-eigenvalue list is `adjSpectrum_pathGraph` and the ordering is
-`strictAntiOn_pathSpectrum`. -/
-theorem le_two_mul_cos_two_pi_div_of_mem_adjSpectrum {N : ℕ} [Nonempty (Fin N)] {μ : ℝ}
-    (hμ : μ ∈ (SimpleGraph.pathGraph N).adjSpectrum)
-    (hlt : μ < (SimpleGraph.pathGraph N).largestEigenvalue) :
-    μ ≤ 2 * cos (2 * π / (N + 1)) := by
-  rw [adjSpectrum_pathGraph] at hμ
-  obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.1 hμ
-  have hj_lt : j < N := Multiset.mem_range.1 hj
-  rcases Nat.eq_zero_or_pos j with rfl | hj0
-  · rw [largestEigenvalue_pathGraph] at hlt
-    simp at hlt
-  · have hanti := (strictAntiOn_pathSpectrum N).antitoneOn
-      (show (1 : ℕ) ≤ N by omega) (show j ≤ N by omega) hj0
-    have h1 : (2 : ℝ) * cos (π * (((1 : ℕ) : ℝ) + 1) / (N + 1)) =
-        2 * cos (2 * π / (N + 1)) := by
-      congr 2
-      push_cast
-      ring
-    rw [h1] at hanti
-    exact hanti
 
 /-- **The largest eigenvalue of `P₄` is the golden ratio**: `2 cos (π / 5) = (1 + √5) / 2`. -/
 theorem largestEigenvalue_pathGraph_four : (pathGraph 4).largestEigenvalue = Real.goldenRatio := by
