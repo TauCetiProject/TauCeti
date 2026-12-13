@@ -25,7 +25,9 @@ If `D` is stable under raising the degree of the first column at `τ`, the first
 one family `v`, linearly independent over a subfield `L` containing all entries of `z`, they
 determine `z γ`, and the ultrametric Stone–Weierstrass theorem for modules applies: a continuous
 function constant on the fibers of `z` is in the closure of the submodule if, on each fiber, some
-member equals `1`.
+member equals `1`. Over a field this holds as soon as every `z γ τ` is invertible and some `w` in
+a dual Weyl module of a degree in `D` does not vanish at `y`: the member is
+`γ ↦ w (z γ * (z a)⁻¹ * y) / w y`.
 
 ## Main definitions
 
@@ -35,6 +37,9 @@ member equals `1`.
 ## Main results
 
 * `ContinuousMap.evalMulLeft_X_mem_leftOrder`: the first-column entries are multipliers.
+* `ContinuousMap.exists_evalMulLeft_eq_one`: if every `z γ τ` is invertible and some member of a
+  dual Weyl module of a degree in `D` does not vanish at `y`, then on every fiber of `z` some
+  member of the submodule equals `1`.
 * `ContinuousMap.mem_topologicalClosure_evalMulLeftSubmodule`: the density criterion.
 
 ## References
@@ -107,22 +112,53 @@ theorem evalMulLeft_X_mem_leftOrder [NeZero n]
 
 end Eval
 
+section Field
+
+variable [Field k] [TopologicalSpace k] [IsTopologicalSemiring k] [DecidableEq Φ]
+
+/-- **A member equal to `1` on a fiber.** If every `z γ τ` is invertible and `w` lies in the dual
+Weyl module of a degree `d ∈ D` with `w y ≠ 0`, then on the fiber of `z` through any `a` the
+function `γ ↦ w (z γ * (z a)⁻¹ * y) / w y` of `z.evalMulLeftSubmodule y D` equals `1`. -/
+theorem exists_evalMulLeft_eq_one (z : C(X, Φ → Matrix (Fin N) (Fin N) k))
+    (y : Φ → Matrix (Fin N) (Fin n) k) {D : Set (Φ → Fin n → ℕ)}
+    (hz : ∀ γ τ, IsUnit (z γ τ)) {d : Φ → Fin n → ℕ} (hd : d ∈ D)
+    {w : MvPolynomial (Σ _ : Φ, Fin N × Fin n) k} (hw : w ∈ multiDualWeylModule k (fun _ ↦ N) d)
+    (hyw : MvPolynomial.eval (fun p ↦ y p.1 p.2.1 p.2.2) w ≠ 0) (a : X) :
+    ∃ u ∈ z.evalMulLeftSubmodule y D, ∀ x, z x = z a → u x = 1 := by
+  let F := Matrix.prodMvPolynomialMulLeft (fun τ ↦ (z a τ)⁻¹) w
+  have hF : F ∈ ⨆ d ∈ D, multiDualWeylModule k (fun _ ↦ N) d :=
+    Submodule.mem_iSup_of_mem d <| Submodule.mem_iSup_of_mem hd <|
+      DualWeylModule.prodMvPolynomialMulLeft_mem_multiDualWeylModule _ hw
+  refine ⟨(MvPolynomial.eval (fun p ↦ y p.1 p.2.1 p.2.2) w)⁻¹ • z.evalMulLeft y F,
+    Submodule.smul_mem _ _ (evalMulLeft_mem_evalMulLeftSubmodule hF), fun x hx ↦ ?_⟩
+  -- on the fiber, `z x * (z a)⁻¹ = 1`, so `F` is carried back to `w`
+  have hw' : Matrix.prodMvPolynomialMulLeft (z x) F = w := by
+    rw [← AlgHom.comp_apply, ← Matrix.prodMvPolynomialMulLeft_mul, hx]
+    simp only [fun τ ↦ Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).1 (hz a τ)),
+      Matrix.prodMvPolynomialMulLeft_one, AlgHom.id_apply]
+  rw [smul_apply, evalMulLeft_apply, hw', smul_eq_mul, inv_mul_cancel₀ hyw]
+
+end Field
+
 section Density
 
 variable [CompactSpace X] [NormedField k] [IsUltrametricDist k] [DecidableEq Φ] [NeZero n]
 
 /-- **Density criterion.** Let `k` be an ultrametric normed field, `X` compact, `L` a subfield of
 `k` containing every entry of `z`, and `v` a family linearly independent over `L` that is the first
-column of every `y τ`. Suppose `D` is stable under raising the degree of the first column, and on
-every fiber of `z` some member of `z.evalMulLeftSubmodule y D` equals `1`. Then every continuous `φ`
-that is constant on the fibers of `z` lies in the closure of `z.evalMulLeftSubmodule y D`. -/
+column of every `y τ`. Suppose `D` is stable under raising the degree of the first column, every
+`z γ τ` is invertible, and some `w` in the dual Weyl module of a degree in `D` does not vanish at
+`y`. Then every continuous `φ` that is constant on the fibers of `z` lies in the closure of
+`z.evalMulLeftSubmodule y D`. -/
 theorem mem_topologicalClosure_evalMulLeftSubmodule (z : C(X, Φ → Matrix (Fin N) (Fin N) k))
     (y : Φ → Matrix (Fin N) (Fin n) k) {D : Set (Φ → Fin n → ℕ)}
     (hD : ∀ d ∈ D, ∀ τ, d + Pi.single τ (Pi.single 0 1) ∈ D) {L : Subfield k}
     (hL : ∀ γ τ i j, z γ τ i j ∈ L) {v : Fin N → k} (hv : LinearIndependent L v)
     (hy : ∀ τ b, y τ b 0 = v b) (φ : C(X, k))
     (hφ : ∀ x a, z x = z a → φ x = φ a)
-    (hone : ∀ a, ∃ u ∈ z.evalMulLeftSubmodule y D, ∀ x, z x = z a → u x = 1) :
+    (hz : ∀ γ τ, IsUnit (z γ τ)) {d : Φ → Fin n → ℕ} (hd : d ∈ D)
+    {w : MvPolynomial (Σ _ : Φ, Fin N × Fin n) k} (hw : w ∈ multiDualWeylModule k (fun _ ↦ N) d)
+    (hyw : MvPolynomial.eval (fun p ↦ y p.1 p.2.1 p.2.2) w ≠ 0) :
     φ ∈ (z.evalMulLeftSubmodule y D).topologicalClosure := by
   -- the rows of `z` over `L`, indexed by a place and a row
   let zL : X → Matrix (Φ × Fin N) (Fin N) L := fun γ p b ↦ ⟨z γ p.1 p.2 b, hL γ p.1 p.2 b⟩
@@ -130,12 +166,12 @@ theorem mem_topologicalClosure_evalMulLeftSubmodule (z : C(X, Φ → Matrix (Fin
     (fun p ↦ ⟨_, evalMulLeft_X_mem_leftOrder z y p.1 (fun d hd ↦ hD d hd p.1) p.2, fun γ ↦ ?_⟩)
     φ fun a ↦ ?_
   · simp [zL, Matrix.mul_apply, hy]
-  · obtain ⟨u, hu, h⟩ := hone a
+  · obtain ⟨u, hu, h⟩ := exists_evalMulLeft_eq_one z y hz hd hw hyw a
     refine ⟨φ a • u, Submodule.smul_mem _ _ hu, fun x hx ↦ ?_⟩
     -- equal matrices over `L` have equal entries in `k`
-    have hz : z x = z a := funext fun τ ↦ Matrix.ext fun i j ↦
+    have hza : z x = z a := funext fun τ ↦ Matrix.ext fun i j ↦
       congrArg Subtype.val (congrFun (congrFun hx (τ, i)) j)
-    simp [hφ x a hz, h x hz]
+    simp [hφ x a hza, h x hza]
 
 end Density
 
