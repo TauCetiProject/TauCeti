@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
 public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.HilbertBasis
 public import TauCeti.RepresentationTheory.SU11.PrincipalSeries
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.RCLike.Basic
 
@@ -91,21 +92,14 @@ theorem principalMultiplier_mul_zpow (τ : ℂ) (e : Fin 2) (g : SU11) (θ : �
   rw [hA, hB, hC, cpow_def_of_ne_zero hu0, cpow_def_of_ne_zero hc0, log_conj u harg,
     ← exp_add, ← exp_add, ← exp_add]
   congr 1
-  obtain ⟨x, y, hxy⟩ : ∃ x y : ℝ, log u = x + y * I := ⟨_, _, (re_add_im _).symm⟩
-  rw [hxy]
-  simp only [map_add, map_mul, conj_ofReal, conj_I, add_re, mul_re, ofReal_re, ofReal_im, I_re,
-    I_im]
-  push_cast
+  rw [re_eq_add_conj (log u)]
   ring
 
 /-- On the boost `b_t` the denominator at `e^{ix}` is `A_t(x) = cosh(t/2) + sinh(t/2) e^{ix}`. -/
 theorem circleDenominator_boost_fourier (t x : ℝ) :
     circleDenominator (boost t) (AddCircle.fourier 1 (x : 𝕋)) = boostFactor t x := by
-  rw [circleDenominator_def, entryA_boost, entryB_boost, conj_ofReal, AddCircle.fourier_coe_apply,
-    boostFactor_def, add_comm]
-  congr 3
-  push_cast
-  field_simp
+  rw [circleDenominator_def, entryA_boost, entryB_boost, conj_ofReal, AddCircle.fourier_one,
+    coe_toCircle_coe_eq_circleMap, circleMap_zero, ofReal_one, one_mul, boostFactor_def, add_comm]
 
 /-- The integrand of the boost matrix element: on the circle, `conj (e^{in'θ}) T(b_t) e^{inθ}` is
 `e^{-i(n' - n)θ} (conj u)^{τ + m} u^{τ - m}` with `u = A_t(θ)` and `m = n - e/2`. -/
@@ -119,14 +113,11 @@ private theorem conj_fourier_mul_principalAction_boost (τ : ℂ) (e : Fin 2) (n
     induction θ using QuotientAddGroup.induction_on with
     | H x => rw [circleDenominator_boost_fourier]; exact boostFactor_mem_slitPlane t x
   have hz : ‖(AddCircle.fourier 1 θ : ℂ)‖ = 1 := norm_fourier_apply 1 θ
-  have hz0 : (AddCircle.fourier 1 θ : ℂ) ≠ 0 :=
-    norm_ne_zero_iff.1 (by rw [hz]; exact one_ne_zero)
   have hpow (k : ℤ) (x : 𝕋) : AddCircle.fourier k x = AddCircle.fourier 1 x ^ k := by
     rw [fourier_apply_eq_coe_toCircle_zpow, ← AddCircle.fourier_one]
   rw [principalAction_def, hpow n, fourier_circleAct, diskAct_eq_mul_conj_div (boost t) hz,
-    mul_zpow, ← AddCircle.fourier_neg, hpow (-n'), hpow (-(n' - n)),
-    show -(n' - n) = -n' + n by ring,
-    zpow_add₀ hz0, mul_comm (conj _ ^ _), ← principalMultiplier_mul_zpow τ e (boost t) θ n hu]
+    mul_zpow, neg_sub, AddCircle.fourier_sub, hpow n, mul_comm (conj _ ^ _),
+    ← principalMultiplier_mul_zpow τ e (boost t) θ n hu]
   ring
 
 /-- **Boost matrix elements of the principal series.** With `m' = n' - e/2` and `m = n - e/2`,
@@ -153,14 +144,16 @@ theorem principalSeries_matrixElement_boost (τ : ℂ) (e : Fin 2) (n' n : ℤ) 
     simp only [m]
     push_cast
     simp only [smul_eq_mul]
-  rw [hint, show (n' : ℝ) - (e : ℕ) / 2 = m + ((n' - n : ℤ) : ℝ) by push_cast; ring,
-    ← fourierCoeffOn_boostFactor_cpow_mul, AddCircle.fourierCoeffOn_eq_integral,
-    AddCircle.fourierCoeff_eq_intervalIntegral _ _ 0, zero_add]
-  simp only [sub_zero]
+  -- the weight `m'` written as `m + k` with `k = n' - n`, the form of
+  -- `fourierCoeffOn_boostFactor_cpow_mul`
+  have hm' : (n' : ℝ) - (e : ℕ) / 2 = m + ((n' - n : ℤ) : ℝ) := by
+    push_cast
+    ring
+  rw [hint, hm', ← fourierCoeffOn_boostFactor_cpow_mul, fourierCoeff_eq_fourierCoeffOn 0]
+  simp only [zero_add]
   congr 1
-  refine intervalIntegral.integral_congr fun x _ ↦ ?_
+  funext x
   rw [circleDenominator_boost_fourier, conj_boostFactor]
-  simp only [AddCircle.fourier_coe_apply, sub_zero]
 
 /-- **Euler factorization of matrix elements.** With `e_m = e^{inθ}`, `m = n - e/2`,
 `D_{m'm}(g(α, t, γ)) = e^{im'α} D_{m'm}(b_t) e^{imγ}`. -/
