@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Data.Finsupp.WellFounded
+import TauCeti.Algebra.Order.Antidiag.Finsupp.Multiples
 
 /-!
 # Monoid homomorphisms, `invOfUnit` and geometric series
@@ -149,12 +150,13 @@ section GeometricSeries
 
 open Finset
 
-variable {A : Type*} [CommRing A]
+variable {A : Type*}
 
 /-- **The inverse of `1 - Xᵉ` is the geometric series `∑ₙ Xⁿᵉ`**: for a nonzero exponent `e`, a
 power series `g` satisfies `g (1 - Xᵉ) = 1` exactly when its coefficient is `1` at the multiples of
 `e` and `0` elsewhere. -/
-theorem mul_one_sub_monomial_eq_one_iff {e : σ →₀ ℕ} (he : e ≠ 0) {g : MvPowerSeries σ A} :
+theorem mul_one_sub_monomial_eq_one_iff [Ring A] {e : σ →₀ ℕ} (he : e ≠ 0)
+    {g : MvPowerSeries σ A} :
     g * (1 - monomial e 1) = 1 ↔
       ∀ u, coeff u g = if u ∈ AddSubmonoid.multiples e then 1 else 0 := by
   classical
@@ -179,42 +181,20 @@ theorem mul_one_sub_monomial_eq_one_iff {e : σ →₀ ℕ} (he : e ≠ 0) {g : 
       · rintro ⟨hle, n, hn⟩
         exact ⟨n + 1, by rw [succ_nsmul, hn, tsub_add_cancel_of_le hle]⟩
     by_cases hle : e ≤ u <;> simp [key, hle, hu]
-  -- `1 - Xᵉ` is a unit, so its inverse is unique.
-  rw [← Eq.congr_right hgeom, (IsUnit.of_mul_eq_one_right _ hgeom).mul_left_inj,
-    MvPowerSeries.ext_iff]
+  -- `1 - Xᵉ` has constant coefficient `1`, so it is a unit and its inverse is unique.
+  have hunit : IsUnit (1 - monomial e (1 : A)) :=
+    isUnit_iff_constantCoeff.mpr <| by
+      rw [map_sub, map_one, ← coeff_zero_eq_constantCoeff_apply, coeff_monomial_ne he.symm,
+        sub_zero]
+      exact isUnit_one
+  rw [← Eq.congr_right hgeom, hunit.mul_left_inj, MvPowerSeries.ext_iff]
   simp only [hc]
-
-/-- The decompositions `t = ∑ₖ mₖ eₖ` match the families of multiples of the `eₖ` summing to `t`,
-by `m ↦ (mₖ eₖ)ₖ`. -/
-private theorem natCard_eq_card_filter_finsuppAntidiag {ι : Type*} [Fintype ι] [DecidableEq ι]
-    [DecidableEq σ] {e : ι → σ →₀ ℕ} (he : ∀ k, e k ≠ 0) (t : σ →₀ ℕ) :
-    Nat.card {m : ι → ℕ // ∑ k, m k • e k = t} =
-      #{l ∈ univ.finsuppAntidiag t | ∀ k, l k ∈ AddSubmonoid.multiples (e k)} := by
-  rw [← Nat.card_eq_finsetCard]
-  refine Nat.card_eq_of_bijective
-    (fun m => ⟨Finsupp.equivFunOnFinite.symm fun k => m.val k • e k,
-      by simp [mem_finsuppAntidiag, m.property, AddSubmonoid.mem_multiples_iff]⟩)
-    ⟨fun m m' h => ?_, fun l => ?_⟩
-  · ext k
-    have := congrArg (fun l : ι →₀ σ →₀ ℕ => l k) (congrArg Subtype.val h)
-    obtain ⟨s, hs⟩ := Finsupp.ne_iff.mp (he k)
-    have hks := DFunLike.congr_fun this s
-    simp only [Finsupp.coe_equivFunOnFinite_symm, Finsupp.smul_apply, smul_eq_mul] at hks
-    exact Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hs) hks
-  · obtain ⟨l, hl⟩ := l
-    simp only [mem_filter, mem_finsuppAntidiag, AddSubmonoid.mem_multiples_iff] at hl
-    choose m hm using hl.2
-    refine ⟨⟨m, ?_⟩, ?_⟩
-    · rw [← hl.1.1]
-      simp [hm]
-    · ext k : 2
-      simp [hm]
 
 /-- **The inverse of a product of factors `1 - Xᵉ`**: for finitely many nonzero exponents `eₖ`, a
 power series `g` satisfies `g ∏ₖ (1 - X^(eₖ)) = 1` exactly when its coefficient at `t` is the number
 of families `(mₖ)` of natural numbers with `∑ₖ mₖ eₖ = t`. -/
-theorem mul_prod_one_sub_monomial_eq_one_iff {ι : Type*} [Fintype ι] {e : ι → σ →₀ ℕ}
-    (he : ∀ k, e k ≠ 0) {g : MvPowerSeries σ A} :
+theorem mul_prod_one_sub_monomial_eq_one_iff [CommRing A] {ι : Type*} [Fintype ι]
+    {e : ι → σ →₀ ℕ} (he : ∀ k, e k ≠ 0) {g : MvPowerSeries σ A} :
     g * ∏ k, (1 - monomial (e k) 1) = 1 ↔
       ∀ t, coeff t g = Nat.card {m : ι → ℕ // ∑ k, m k • e k = t} := by
   classical
@@ -230,7 +210,7 @@ theorem mul_prod_one_sub_monomial_eq_one_iff {ι : Type*} [Fintype ι] {e : ι �
       coeff t (∏ k, geom k) = Nat.card {m : ι → ℕ // ∑ k, m k • e k = t} := by
     rw [coeff_prod]
     simp only [hc, prod_boole, mem_univ, forall_const, sum_boole]
-    rw [natCard_eq_card_filter_finsuppAntidiag he]
+    rw [Finset.natCard_eq_card_filter_finsuppAntidiag he]
   -- `∏ₖ (1 - X^(eₖ))` is a unit, so its inverse is unique.
   rw [← Eq.congr_right hgeom, (IsUnit.of_mul_eq_one_right _ hgeom).mul_left_inj,
     MvPowerSeries.ext_iff]

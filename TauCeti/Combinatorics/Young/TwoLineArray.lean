@@ -78,7 +78,7 @@ theorem twoLineArrayEquivMatrix_apply (ws : {ws : List (α × β) // (ws.map toL
 
 /-- The two-line array of a matrix `A` contains the pair `(i, j)` exactly `A i j` times. -/
 @[simp]
-theorem count_twoLineArrayEquivMatrix_symm (A : Matrix α β ℕ) (i : α) (j : β) :
+theorem _root_.Matrix.count_twoLineArrayEquivMatrix_symm (A : Matrix α β ℕ) (i : α) (j : β) :
     (twoLineArrayEquivMatrix.symm A).val.count (i, j) = A i j := by
   rw [← twoLineArrayEquivMatrix_apply, Equiv.apply_symm_apply]
 
