@@ -46,6 +46,11 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
 def blockCyclotomicRelations : Submodule (QuiverHeckeAlgebra P m) (QuiverHeckeAlgebra P m) :=
   Submodule.span _ (blockMap P a n m h '' (cyclotomicIdeal P n Λ : Set _))
 
+/-- The partial relations are the left span of the placed cyclotomic ideal. -/
+theorem blockCyclotomicRelations_def :
+    blockCyclotomicRelations P Λ a n m h =
+      Submodule.span _ (blockMap P a n m h '' (cyclotomicIdeal P n Λ : Set _)) := (rfl)
+
 /-- A block cyclotomic ideal element is one of the partial quotient relations. -/
 theorem blockMap_mem_blockCyclotomicRelations {z : QuiverHeckeAlgebra P n}
     (hz : z ∈ cyclotomicIdeal P n Λ) :
@@ -93,6 +98,34 @@ theorem mul_disjoint_blockMap_mem_blockCyclotomicRelations {x : QuiverHeckeAlgeb
     exact Submodule.smul_mem _ _ (blockMap_mem_blockCyclotomicRelations P Λ a n m h hw)
   exact hp hx
 
+/-- Right multiplication by a dot preserves the partial relations. -/
+theorem mul_y_mem_blockCyclotomicRelations {x : QuiverHeckeAlgebra P m}
+    (hx : x ∈ blockCyclotomicRelations P Λ a n m h) (s : Fin m) :
+    x * y s ∈ blockCyclotomicRelations P Λ a n m h := by
+  by_cases hs : a ≤ (s : ℕ) ∧ (s : ℕ) < a + n
+  · have hy := mul_blockMap_mem_blockCyclotomicRelations P Λ a n m h hx (y ⟨s - a, by omega⟩)
+    have hs' : (⟨a + (s - a), by omega⟩ : Fin m) = s := Fin.ext (by simp; omega)
+    rwa [blockMap_y, hs'] at hy
+  · have hy := mul_disjoint_blockMap_mem_blockCyclotomicRelations P Λ a n m h hx (b := s)
+      (l := 1) (by omega) (by omega) (y 0)
+    have hs' : (⟨s + (0 : Fin 1), by omega⟩ : Fin m) = s := Fin.ext (by simp)
+    rwa [blockMap_y, hs'] at hy
+
+/-- Right multiplication by a polynomial in the dots preserves the partial relations. -/
+theorem mul_orderedProdEval_y_mem_blockCyclotomicRelations {x : QuiverHeckeAlgebra P m}
+    (hx : x ∈ blockCyclotomicRelations P Λ a n m h) (p : MvPolynomial (Fin m) k) :
+    x * orderedProdEval y p ∈ blockCyclotomicRelations P Λ a n m h := by
+  induction p using MvPolynomial.induction_on with
+  | C c =>
+    rw [orderedProdEval_C, ← Algebra.commutes]
+    exact Submodule.smul_mem _ _ hx
+  | add p q hp hq =>
+    rw [map_add, mul_add]
+    exact add_mem hp hq
+  | mul_X p s hp =>
+    rw [orderedProdEval_y_mul, orderedProdEval_X, ← mul_assoc]
+    exact mul_y_mem_blockCyclotomicRelations P Λ a n m h hp s
+
 /-- The initial-block relations are killed by the full cyclotomic quotient. -/
 theorem mkAlgHom_eq_zero_of_mem_blockCyclotomicRelations {n m : ℕ} (h : 0 + n ≤ m)
     {x : QuiverHeckeAlgebra P m} (hx : x ∈ blockCyclotomicRelations P Λ 0 n m h) :
@@ -105,6 +138,46 @@ theorem mkAlgHom_eq_zero_of_mem_blockCyclotomicRelations {n m : ℕ} (h : 0 + n 
   | zero => simp
   | add x y _ _ hx hy => simp [hx, hy]
   | smul r x _ hx => simp [smul_eq_mul, hx]
+
+end TauCeti.KLR.QuiverHeckeAlgebra
+
+namespace TauCeti.KLR.QuiverHeckeAlgebra
+
+open scoped TensorProduct
+
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+  {A : SymmetrizableDatum I} {P : Parameters A k} {Λ : I → ℕ} {n m : ℕ}
+
+/-- Right multiplication by the image of concatenation preserves the relations imposed on the
+initial block. -/
+theorem mul_concat_mem_blockCyclotomicRelations {s : QuiverHeckeAlgebra P (n + m)}
+    (hs : s ∈ blockCyclotomicRelations P Λ 0 n (n + m) (by omega))
+    (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    s * concat P n m x ∈ blockCyclotomicRelations P Λ 0 n (n + m) (by omega) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul z w =>
+    rw [concat_tmul, ← mul_assoc]
+    exact mul_disjoint_blockMap_mem_blockCyclotomicRelations P Λ 0 n (n + m) _
+      (mul_blockMap_mem_blockCyclotomicRelations P Λ 0 n (n + m) _ hs z) (b := n) (l := m) _
+      (.inl (by omega)) w
+  | add x x' hx hx' =>
+    rw [map_add, mul_add]
+    exact add_mem hx hx'
+
+variable (P Λ) in
+/-- On at least one block strand, the cyclotomic factor is one of the initial-block relations. -/
+theorem cyclotomicFactor_mem_blockCyclotomicRelations (hn : 0 < n) :
+    cyclotomicFactor P Λ n ∈ blockCyclotomicRelations P Λ 0 n (n + 1) (by omega) := by
+  rw [cyclotomicFactor_def]
+  refine sum_mem fun i _ ↦ ?_
+  have h : y 0 ^ Λ (i 0) * e i = e i * blockMap P 0 n (n + 1) (by omega)
+      (y ⟨0, hn⟩ ^ Λ (i ⟨0, by omega⟩) * e fun r : Fin n ↦ i ⟨r, by omega⟩) := by
+    rw [map_mul, map_pow, blockMap_y, ← mul_assoc, ← ((commute_y_e _ i).pow_left _).eq,
+      mul_assoc, e_mul_blockMap_e]
+    simp
+  rw [h]
+  exact Submodule.smul_mem _ _ (blockMap_mem_blockCyclotomicRelations P Λ 0 n (n + 1) _
+    (y_pow_mul_e_mem_cyclotomicIdeal Λ ⟨0, hn⟩ rfl fun r : Fin n ↦ i ⟨r, by omega⟩))
 
 end TauCeti.KLR.QuiverHeckeAlgebra
 
@@ -129,6 +202,10 @@ variable (P : Parameters A k) (Λ : I → ℕ) (a n m : ℕ) (h : a + n ≤ m)
 def mk : QuiverHeckeAlgebra P m →ₗ[QuiverHeckeAlgebra P m]
     BlockCyclotomicModule P Λ a n m h :=
   (blockCyclotomicRelations P Λ a n m h).mkQ
+
+/-- The projection is the canonical quotient class. -/
+theorem mk_def :
+    mk P Λ a n m h = (blockCyclotomicRelations P Λ a n m h).mkQ := (rfl)
 
 /-- Every partial cyclotomic class has an algebra representative. -/
 theorem mk_surjective : Function.Surjective (mk P Λ a n m h) :=

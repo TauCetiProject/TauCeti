@@ -162,6 +162,19 @@ theorem jumpNorm_rpow (f : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : s ≠ 0) 
     jumpNorm f N s ω ^ s = ‖f 0 ω‖ₑ ^ s + ∑ j ∈ range N, ‖f (j + 1) ω - f j ω‖ₑ ^ s := by
   rw [jumpNorm_def, one_div, ENNReal.rpow_inv_rpow hs]
 
+/-- If every succeeding jump has norm at least `δ`, the jump norm is at least
+`(N * δ ^ s) ^ (1 / s)`. The initial value can only increase this lower bound. -/
+theorem rpow_le_jumpNorm_of_le_jumps (f : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 0 < s)
+    {δ : ℝ≥0∞} (ω : Ω) (hδ : ∀ j < N, δ ≤ ‖f (j + 1) ω - f j ω‖ₑ) :
+    ((N : ℝ≥0∞) * δ ^ s) ^ (1 / s) ≤ jumpNorm f N s ω := by
+  rw [jumpNorm_def]
+  apply ENNReal.rpow_le_rpow _ (by positivity)
+  have hsum := (range N).card_nsmul_le_sum
+    (fun j ↦ ‖f (j + 1) ω - f j ω‖ₑ ^ s) (δ ^ s)
+    (fun j hj ↦ ENNReal.rpow_le_rpow (hδ j (mem_range.mp hj)) hs.le)
+  refine le_trans ?_ le_add_self
+  simpa only [card_range, nsmul_eq_mul] using hsum
+
 /-- With exponent `1` the jump norm is the sum of the norms of the initial value and of the
 differences. -/
 @[simp]
@@ -305,6 +318,24 @@ theorem jumpMax_le_jumpNorm (f : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 0 <
     _ ≤ (∑ i ∈ range (N + 1), jumpTerm f ω i ^ s) ^ (1 / s) :=
         ENNReal.rpow_le_rpow
           (single_le_sum (f := fun i ↦ jumpTerm f ω i ^ s) (fun _ _ ↦ zero_le) hj) (by positivity)
+
+/-- Integrability of a positive-exponent jump norm implies integrability of every earlier
+level of an a.e. strongly measurable process. No martingale or filtration is needed. -/
+theorem _root_.MeasureTheory.MemLp.of_jumpNorm [MeasurableSpace Ω] {μ : Measure Ω}
+    {f : ℕ → Ω → E} {N j : ℕ} {s : ℝ} {p : ℝ≥0∞}
+    (hf : MemLp (jumpNorm f N s) p μ) (hs : 0 < s)
+    (hm : ∀ k ≤ N, AEStronglyMeasurable (f k) μ) (hj : j ≤ N) : MemLp (f j) p μ := by
+  induction j with
+  | zero =>
+    exact hf.mono'_eNorm (hm 0 (Nat.zero_le N)) (.of_forall fun ω ↦ by
+      simpa only [jumpTerm_zero] using
+        (jumpTerm_le_jumpMax f (Nat.zero_le N) ω).trans (jumpMax_le_jumpNorm f N hs ω))
+  | succ j ih =>
+    have hd : MemLp (f (j + 1) - f j) p μ :=
+      hf.mono'_eNorm ((hm _ hj).sub (hm _ (Nat.le_of_succ_le hj))) (.of_forall fun ω ↦ by
+        simpa only [jumpTerm_succ, Pi.sub_apply] using
+          (jumpTerm_le_jumpMax f hj ω).trans (jumpMax_le_jumpNorm f N hs ω))
+    simpa only [add_sub_cancel] using (ih (Nat.le_of_succ_le hj)).add hd
 
 /-- The maximal jump of a.e. strongly measurable functions is a.e. measurable. -/
 theorem aemeasurable_jumpMax [MeasurableSpace Ω] {μ : Measure Ω} {f : ℕ → Ω → E} {N : ℕ}

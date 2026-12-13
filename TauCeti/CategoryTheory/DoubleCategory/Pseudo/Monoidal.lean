@@ -302,6 +302,40 @@ theorem associatorInv_def {a b c d : MonoidalDouble.{u} C}
     associatorInv m n p = (α_ (m : C) (n : C) (p : C)).inv :=
   (rfl)
 
+/-- A cell in `MonoidalDouble C` over invertible tight frames is invertible iff its underlying
+morphism in `C` is an isomorphism. -/
+theorem isIsoCell_iff {a b c d : MonoidalDouble.{u} C} {m : Loose a b} {n : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} [IsIso f] [IsIso g] (α : Cell m n f g) :
+    IsIsoCell α ↔ IsIso (α : (m : C) ⟶ n) := by
+  constructor
+  · rintro ⟨⟨β, h₁, h₂⟩⟩
+    rw [vcomp_def, cellId_def] at h₁ h₂
+    exact ⟨⟨β, h₁, h₂⟩⟩
+  · rintro ⟨β, h₁, h₂⟩
+    refine ⟨⟨β, ?_, ?_⟩⟩
+    · rwa [vcomp_def, cellId_def]
+    · rwa [vcomp_def, cellId_def]
+
+/-- Convert an invertible cell in `MonoidalDouble C` to an isomorphism in `C`. -/
+def cellIsoToIso {a b c d : MonoidalDouble.{u} C} {m : Loose a b} {n : Loose c d}
+    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂) : (m : C) ≅ (n : C) where
+  hom := α.hom
+  inv := α.inv
+  hom_inv_id := by simpa only [vcomp_def, cellId_def] using α.hom_inv_id
+  inv_hom_id := by simpa only [vcomp_def, cellId_def] using α.inv_hom_id
+
+@[simp]
+theorem cellIsoToIso_hom {a b c d : MonoidalDouble.{u} C} {m : Loose a b} {n : Loose c d}
+    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂) :
+    (cellIsoToIso α).hom = (α.hom : (m : C) ⟶ n) :=
+  (rfl)
+
+@[simp]
+theorem cellIsoToIso_inv {a b c d : MonoidalDouble.{u} C} {m : Loose a b} {n : Loose c d}
+    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂) :
+    (cellIsoToIso α).inv = (α.inv : (n : C) ⟶ m) :=
+  (rfl)
+
 end PseudoDoubleCategory
 
 /-! ### Loose bicategory comparison with `MonoidalSingleObj` -/

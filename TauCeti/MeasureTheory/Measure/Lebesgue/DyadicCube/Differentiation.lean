@@ -58,9 +58,8 @@ theorem _root_.MeasureTheory.LocallyIntegrable.ae_tendsto_setAverage_shiftedDyad
       fun n => ⟨n.toNat, Int.self_le_toNat n⟩, iSup_shiftedDyadicFiltration]
   -- `f` is integrable on the cubes of side one, the fibres of the level at time `0`.
   have hu : SigmaIntegrable (ℱ 0) f μ := by
-    simp only [ℱ, Filtration.comp_apply, Nat.cast_zero, shiftedDyadicFiltration_eq_comap, neg_zero]
-    exact sigmaIntegrable_comap_iff.2 fun m => by
-      simpa using hf.integrableOn_shiftedDyadicCube a 0 m
+    simp only [ℱ, Filtration.comp_apply, Nat.cast_zero]
+    exact hf.sigmaIntegrable_shiftedDyadicFiltration a 0
   have hlim : IsRelativeCondExp (iSup_le ℱ.le) μ f f :=
     (hu.mono_measurableSpace (le_iSup ℱ 0)).isRelativeCondExp_self
       (by rw [hgen]; exact hf.aestronglyMeasurable)

@@ -95,10 +95,28 @@ theorem parabolicLimitToLeviCoordinateMap_comp_quotientMapOfLe
     (l : H →ₐc[R] LaurentPolynomial R) :
     parabolicLimitToLeviCoordinateMap l ≫
         CommHopfAlgCat.quotientMapOfLe (_root_.CommHopfAlgCat.of R H)
-          (by rw [leviDefiningHopfIdeal_def]; exact le_sup_left) = 𝟙 _ := by
+          (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l) = 𝟙 _ := by
   apply CommHopfAlgCat.mkQuotient_hom_ext
   rw [← Category.assoc, mkQuotient_comp_parabolicLimitToLeviCoordinateMap,
     parabolicLimitCoordinateMap_comp_quotientMapOfLe, Category.comp_id]
+
+/-- Restricting to the dynamic Levi a function pulled back along the limit morphism
+`P(λ) → Z(λ)` gives the function back: the Levi inclusion is a section of the limit morphism. -/
+@[simp↓]
+theorem quotientMapOfLe_parabolicLimitToLeviCoordinateMap_apply
+    (l : H →ₐc[R] LaurentPolynomial R)
+    (z : CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H) (leviDefiningHopfIdeal l)) :
+    (CommHopfAlgCat.quotientMapOfLe (_root_.CommHopfAlgCat.of R H)
+        (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).hom
+      ((parabolicLimitToLeviCoordinateMap l).hom z) = z := by
+  rw [← _root_.CommHopfAlgCat.comp_apply, parabolicLimitToLeviCoordinateMap_comp_quotientMapOfLe,
+    _root_.CommHopfAlgCat.id_apply]
+
+/-- The coordinate map `O(Z(λ)) → O(P(λ))` of the limit morphism of the dynamic parabolic is
+injective: the limit morphism has the Levi inclusion as a section. -/
+theorem parabolicLimitToLeviCoordinateMap_injective (l : H →ₐc[R] LaurentPolynomial R) :
+    Function.Injective (parabolicLimitToLeviCoordinateMap l).hom :=
+  Function.LeftInverse.injective (quotientMapOfLe_parabolicLimitToLeviCoordinateMap_apply l)
 
 /-- The kernel of the Levi-valued dynamic limit is the dynamic unipotent subgroup,
 with its defining ideal transported into the parabolic coordinate algebra. -/
@@ -152,14 +170,12 @@ instance isIso_kernelFppfQuotientHom_parabolicLimitToLeviCoordinateMap
         (parabolicDefiningHopfIdeal l) ⟶
       CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H) (leviDefiningHopfIdeal l) :=
     CommHopfAlgCat.quotientMapOfLe (_root_.CommHopfAlgCat.of R H)
-      (by rw [leviDefiningHopfIdeal_def]; exact le_sup_left)
+      (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)
   refine ⟨A, 𝟙 A, y.comp s.hom.toAlgHom, ?_, ?_, ?_⟩
   · exact RingHom.FaithfullyFlat.of_bijective Function.bijective_id
   · exact RingHom.FinitePresentation.id A
   · ext x
-    have hx := congrArg (fun f ↦ f.hom x)
-      (parabolicLimitToLeviCoordinateMap_comp_quotientMapOfLe l)
-    exact congrArg y hx
+    exact congrArg y (quotientMapOfLe_parabolicLimitToLeviCoordinateMap_apply l x)
 
 private theorem parabolicUnipotentKernel_eq (l : H →ₐc[R] LaurentPolynomial R) :
     (⟨l.unipotentDefiningHopfIdeal.map

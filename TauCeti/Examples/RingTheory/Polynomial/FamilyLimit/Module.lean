@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Module.Basic
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Module
 
+import TauCeti.Algebra.Polynomial.Module.Regular
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -23,7 +24,10 @@ Over `ℤ`, for the polynomial module `ℤ[q]` of `M = ℤ` and the powers `(q -
   jet `q - 1` at `(q - 1) ^ 2`, although all its root values agree;
 * in the action of the limit of the rings `ℤ[q]/(q - 1) ^ n` on the limit of the modules, the
   image of the polynomial constant `2` under `PolyFamilyLimit.fromPoly` sends the image of the
-  constant vector `3` to the image of `6`.
+  constant vector `3` to the image of `6`;
+* an element of the limit whose coordinate modulo `(q - 1) ^ n` vanishes is `(q - 1) ^ n` times an
+  element of the limit, as the product of two powers is a power and the monic `(q - 1) ^ n` acts
+  injectively on `ℤ[q]`.
 
 For any family, `simp`, given the divisibility `g i ∣ g j`, computes the reduction of the
 coordinate at `j` of a scalar multiple `a • x` as the product of the coordinates of `a` and `x` at
@@ -143,6 +147,15 @@ example : PolyFamilyLimit.fromPoly (fun n : ℕ ↦ ((X - 1) ^ n : ℤ[X])) 2 �
   apply equivPolynomialSelf.injective
   rw [_root_.map_smul]
   norm_num
+
+/-- Along the powers of `q - 1`, an element of the limit whose coordinate modulo `(q - 1) ^ n`
+vanishes is `(q - 1) ^ n` times an element of the limit. -/
+example (n : ℕ)
+    (x : PolyFamilyLimitModule (fun n : ℕ ↦ ((X - 1) ^ n : ℤ[X])) (PolynomialModule ℤ ℤ))
+    (hx : PolyFamilyLimitModule.proj n x = 0) : ∃ y, ((X - 1) ^ n : ℤ[X]) • y = x :=
+  (PolyFamilyLimitModule.proj_eq_zero_iff_of_isSMulRegular (fun m ↦ ⟨n + m, pow_add _ _ _⟩)
+    (PolynomialModule.isSMulRegular_of_monic <| by simpa using (monic_X_sub_C (1 : ℤ)).pow n)
+    x).1 hx
 
 /-- Reducing the coordinate of `a • x` at `j` modulo `g i ∣ g j` gives the product of the
 coordinates of `a` and `x` at `i`. The simplifier needs the divisibility, which the reduction map
