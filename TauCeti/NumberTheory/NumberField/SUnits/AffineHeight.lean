@@ -92,7 +92,7 @@ theorem exists_forall_logHeightAff_smul_le (S : Finset (HeightOneSpectrum (𝓞 
   refine ⟨(Fintype.card (InfinitePlace K) + #S) * R, fun {ι} _ x hx ↦ ?_⟩
   have hx0 := hx.ne_zero
   set h := logHeight x with hh_def
-  have hh0 : 0 ≤ h := logHeight_nonneg x
+  have _hh0 : 0 ≤ h := logHeight_nonneg x
   -- the logarithmic height of `x` is the sum of the logarithms of its local sup norms
   have hh : h = ∑ w : InfinitePlace K, (w.mult : ℝ) * log (⨆ j, w (x j)) +
       ∑ v ∈ S, log (⨆ j, FinitePlace.mk v (x j)) := by

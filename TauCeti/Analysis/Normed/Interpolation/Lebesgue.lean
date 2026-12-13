@@ -190,7 +190,8 @@ theorem ofReal_kFunctional_lebesgue_le_eLpNorm_add_mul {v : (lebesgue 𝕜 E μ 
   by_cases hfin : eLpNorm f₀ p₀ μ + ENNReal.ofReal t * eLpNorm f₁ p₁ μ = ∞
   · rw [hfin]
     exact le_top
-  obtain ⟨h₀, h₁⟩ := memLp_of_eLpNorm_add_mul_ne_top ht hfin
+  obtain ⟨h₀, h₁⟩ := memLp_of_eLpNorm_add_mul_ne_top
+    (zero_lt_one.trans_le Fact.out).ne' (zero_lt_one.trans_le Fact.out).ne' ht hfin
   have hdec : (lebesgue 𝕜 E μ p₀ p₁).fstToSum (h₀.toLp f₀) +
       (lebesgue 𝕜 E μ p₀ p₁).sndToSum (h₁.toLp f₁) = v := by
     refine (lebesgue 𝕜 E μ p₀ p₁).sumSpaceEmbed_injective (L1AddLinfty.toAEEqFun_injective ?_)
@@ -249,7 +250,8 @@ def lpToLebesgueSum (h₀ : p₀ ≤ p) (h₁ : p ≤ p₁) :
     Lp E p μ →L[𝕜] (lebesgue 𝕜 E μ p₀ p₁).SumSpace :=
   (lebesgue 𝕜 E μ p₀ p₁).toSum (L1AddLinfty.ofLp : Lp E p μ →L[𝕜] L1AddLinfty 𝕜 E μ) 2
     fun f => by
-      obtain ⟨g, h, hgh, hg, hh⟩ := Lp.exists_add_ae_eq_of_le_of_le f h₀ h₁
+      obtain ⟨g, h, hgh, hg, hh⟩ :=
+        Lp.exists_add_ae_eq_of_le_of_le f (zero_lt_one.trans_le Fact.out).ne' h₀ h₁
       refine ⟨(lebesgue 𝕜 E μ p₀ p₁).fstToSum g + (lebesgue 𝕜 E μ p₀ p₁).sndToSum h, ?_,
         (norm_fstToSum_add_sndToSum_le _ _ _).trans (by linarith)⟩
       apply (l1Linfty 𝕜 E μ).sumSpace_ext

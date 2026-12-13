@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.Filtration.Comp
+import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import TauCeti.Probability.Moments.CondVar
@@ -44,7 +45,9 @@ Together they show that a position chosen at `r`, times the change of a martinga
 A martingale can be moved to another measure space: a process on the target of a measurable map
 `π` that is adapted to a filtration whose pullback along `π` lies in the original one, and
 whose composition with `π` is a martingale, is a martingale for the image measure
-(`MeasureTheory.Martingale.map`). Scaling the measure by a finite constant preserves
+(`MeasureTheory.Martingale.map`). Conversely, a martingale for `μ` restricted to a measurable set
+`s` of finite measure is a martingale on the subtype `s` for the pulled back filtration and measure
+(`MeasureTheory.Martingale.comp_subtypeVal`). Scaling the measure by a finite constant preserves
 σ-finiteness relative to a filtration (an instance) and martingales on σ-finite filtrations
 (`MeasureTheory.Martingale.smul_measure`). Combining these, a martingale for
 a finite measure whose levels up to time `n` take finitely many values factors, up to time `n`,
@@ -81,7 +84,9 @@ Shorter increments with the same starting date inherit deterministic norm bounds
 inherit Lᵖ integrability for `p ≥ 1` from the containing increment
 (`MeasureTheory.Martingale.memLp_sub_of_le`).
 Nonnegative submartingale values inherit Lᵖ
-integrability from later values for `p ≥ 1` (`MeasureTheory.Submartingale.memLp_of_le`).
+integrability from later values for `p ≥ 1` (`MeasureTheory.Submartingale.memLp_of_le`), and
+their norms have nondecreasing set integrals over earlier events
+(`MeasureTheory.Submartingale.setLIntegral_eNorm_le`).
 
 If `V / N` is a martingale under `Q` for a real process `N`, then `V` is recovered from its value
 at a later date `j` as `V i = N i * Q[V j / N j | ℱ i]` wherever `N i` does not vanish
@@ -202,6 +207,29 @@ theorem Martingale.map [SigmaFiniteFiltration μ ℱ] {𝒢 : Filtration ι m'} 
         integral_congr_ae (ae_restrict_of_ae (hYX i))
     _ = ∫ ω in π ⁻¹' A, X j ω ∂μ := hX.setIntegral_eq hij (h𝒢 i _ ⟨A, hA, rfl⟩)
     _ = ∫ ω in π ⁻¹' A, Y j (π ω) ∂μ := (integral_congr_ae (ae_restrict_of_ae (hYX j))).symm
+
+/-- **Restricting a martingale to a subtype.** A martingale for `μ` restricted to a measurable set
+`s` of finite measure is a martingale on the subtype `s`, for the pulled back filtration and
+measure. The filtration `𝒢` on `s` is any filtration with `𝒢 i = (ℱ i).comap (↑)`. -/
+theorem Martingale.comp_subtypeVal {s : Set Ω} (hX : Martingale X ℱ (μ.restrict s))
+    (hs : MeasurableSet s) (hμs : μ s ≠ ∞) {𝒢 : Filtration ι (inferInstance : MeasurableSpace s)}
+    (h𝒢 : ∀ i, 𝒢 i = (ℱ i).comap Subtype.val) :
+    Martingale (fun i (x : s) ↦ X i x) 𝒢 (μ.comap Subtype.val) := by
+  have : IsFiniteMeasure (μ.restrict s) := ⟨by simpa using hμs.lt_top⟩
+  have : IsFiniteMeasure (μ.comap Subtype.val) :=
+    ⟨by rw [comap_subtypeVal_apply hs, Set.image_univ, Subtype.range_coe]; exact hμs.lt_top⟩
+  have hval (i : ι) : Measurable[𝒢 i, ℱ i] (Subtype.val : s → Ω) := by
+    rw [h𝒢]
+    exact comap_measurable _
+  refine (StronglyAdapted.martingale_iff_setIntegral_eq (X := fun i (x : s) ↦ X i x)
+    (fun i ↦ (hX.stronglyAdapted i).comp_measurable (hval i))
+    fun i ↦ (integrableOn_iff_comap_subtypeVal hs).1 (hX.integrable i)).2 fun i j hij A hA ↦ ?_
+  rw [h𝒢] at hA
+  obtain ⟨B, hB, rfl⟩ := hA
+  have he := MeasurableEmbedding.subtypeVal hs
+  rw [← he.setIntegral_map (μ := μ.comap Subtype.val),
+    ← he.setIntegral_map (μ := μ.comap Subtype.val), map_comap_subtypeVal hs]
+  exact hX.setIntegral_eq hij hB
 
 /-- A martingale on a σ-finite filtration stays a martingale when the measure is scaled by a
 constant. -/
@@ -397,6 +425,24 @@ theorem _root_.ContinuousLinearMap.martingale_comp {F : Type*} [NormedAddCommGro
     (T.comp_condExp_comm (hX.integrable t)).symm.trans
       ((hX.condExp_ae_eq hst).mono fun ω hω ↦ by simp only [Function.comp_apply, hω])⟩
 
+/-- A martingale whose joint range spans a finite-dimensional subspace is a martingale in
+that subspace, with exactly the same values after inclusion. In particular, this applies to
+finite time and sample types, without any restriction on the measure.
+
+This is the finite-dimensional reduction used in Hytönen–van Neerven–Veraar–Weis,
+*Analysis in Banach Spaces I*, §4.3, pp. 307–309. -/
+theorem Martingale.exists_finiteDimensional_martingale {𝕜 : Type*} [RCLike 𝕜]
+    [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E] (hX : Martingale X ℱ μ)
+    [FiniteDimensional 𝕜 (Submodule.span 𝕜 (Set.range fun z : ι × Ω ↦ X z.1 z.2))] :
+    ∃ (S : Submodule 𝕜 E) (_ : FiniteDimensional 𝕜 S) (g : ι → Ω → S),
+      Martingale g ℱ μ ∧ ∀ i ω, (g i ω : E) = X i ω := by
+  let S := Submodule.span 𝕜 (Set.range fun z : ι × Ω ↦ X z.1 z.2)
+  have hmem (i : ι) (ω : Ω) : X i ω ∈ S := Submodule.subset_span ⟨(i, ω), rfl⟩
+  obtain ⟨P, hP⟩ := Submodule.ClosedComplemented.of_finiteDimensional S
+  refine ⟨S, inferInstance, fun i ω ↦ P (X i ω),
+    (P.restrictScalars ℝ).martingale_comp hX, fun i ω ↦ ?_⟩
+  exact congrArg Subtype.val (hP ⟨X i ω, hmem i ω⟩)
+
 /-- A martingale value inherits Lᵖ integrability from a later value for `p ≥ 1`. -/
 theorem Martingale.memLp_of_le (hX : Martingale X ℱ μ) {i j : ι} (hij : i ≤ j)
     {p : ℝ≥0∞} (hp : 1 ≤ p) (hj : MemLp (X j) p μ) : MemLp (X i) p μ :=
@@ -545,6 +591,19 @@ theorem Submartingale.setLIntegral_ofReal_le [SigmaFiniteFiltration μ ℱ]
     exact lintegral_congr fun ω ↦ by simp [posPart_def]
   rw [h, h]
   exact ENNReal.ofReal_le_ofReal (hpos.setIntegral_le hij hs)
+
+/-- **Norms of a nonnegative submartingale in set integrals.** On a σ-finite filtration, if a real
+submartingale is almost everywhere nonnegative at time `i`, then the nonnegative integral of its
+norm over a set measurable at time `i` does not decrease from time `i` to a later time `j`. -/
+theorem Submartingale.setLIntegral_eNorm_le [SigmaFiniteFiltration μ ℱ]
+    (hY : Submartingale Y ℱ μ) {i j : ι} (hij : i ≤ j) (hnn : 0 ≤ᵐ[μ] Y i) {s : Set Ω}
+    (hs : MeasurableSet[ℱ i] s) :
+    ∫⁻ ω in s, ‖Y i ω‖ₑ ∂μ ≤ ∫⁻ ω in s, ‖Y j ω‖ₑ ∂μ := by
+  calc
+    _ = ∫⁻ ω in s, ENNReal.ofReal (Y i ω) ∂μ :=
+      lintegral_congr_ae <| ae_restrict_of_ae <| hnn.mono fun ω h ↦ Real.eNorm_of_nonneg h
+    _ ≤ ∫⁻ ω in s, ENNReal.ofReal (Y j ω) ∂μ := hY.setLIntegral_ofReal_le hij hs
+    _ ≤ _ := lintegral_mono fun ω ↦ Real.ofReal_le_eNorm _
 
 omit [CompleteSpace E] in
 /-- The integral of a predictable height times a later martingale increment is zero.

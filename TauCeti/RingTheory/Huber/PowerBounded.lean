@@ -743,7 +743,7 @@ bundled form of `TauCeti.Huber.isPowerBounded_ringEquiv_iff`. -/
 theorem map_powerBoundedSubring (e : A ≃+* B) (he : Continuous e) (he' : Continuous e.symm) :
     (powerBoundedSubring A).map (e : A →+* B) = powerBoundedSubring B := by
   apply SetLike.coe_injective
-  simpa only [Subring.coe_map, coe_powerBoundedSubring, RingEquiv.coe_toRingHom] using
+  simpa only [Subring.coe_map, coe_powerBoundedSubring, RingHom.coe_coe] using
     image_ringEquiv_setOf_isPowerBounded e he he'
 
 /-- A topological ring isomorphism restricts to an isomorphism `A° ≃+* B°`. -/
