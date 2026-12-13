@@ -114,9 +114,10 @@ theorem exists_unitary_mul_unit {S : Set (HeightOneSpectrum (𝓞 E))}
   -- `u = b / a` has `u conj u = (b conj b) / (a conj a) = 1`.
   set a' : 𝔸ᶠ[E] := (ha_unit.unit⁻¹ : (integralAdeles (𝓞 E) E)ˣ).val.val
   have haa' : a * a' = 1 := congrArg Subtype.val ha_unit.mul_val_inv
+  have hs : star a * star a' = 1 := by rw [← star_mul', haa', star_one]
   have hu : b * a' * star (b * a') = 1 := by
-    rw [star_mul', mul_mul_mul_comm, ← ha_norm, mul_comm (star a), mul_mul_mul_comm, haa',
-      ← star_mul', haa', star_one, one_mul]
+    rw [star_mul']
+    linear_combination (-(a' * star a')) * ha_norm + (star a * star a') * haa' + hs
   refine ⟨⟨b * a', Unitary.mem_iff.mpr ⟨(mul_comm _ _).trans hu, hu⟩⟩, ha_unit.unit, ?_, ?_⟩
   · simp only [IsUnit.unit_spec, mul_assoc, mul_comm a', haa', mul_one]
   · have h₁ : indicatorOne S * e = indicatorOne S := by
