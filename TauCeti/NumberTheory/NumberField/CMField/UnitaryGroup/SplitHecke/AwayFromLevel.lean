@@ -151,12 +151,13 @@ theorem restrict_splitHeckeOperator_mem_heckeAlgebraAwayFromLevel (hv : IsSplitO
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (v.adicCompletionIntegers E)
   let π := Units.mk0 (algebraMap _ (v.adicCompletion E) ϖ)
     ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hϖ.ne_zero)
+  have hπ : algebraMap _ (v.adicCompletion E) ϖ = π := (Units.val_mk0 _).symm
   refine Subgroup.mem_heckeAlgebraAwayFromLevel_iff.mpr ⟨⟨doubleCosetSum hv (minusculeDiag π n j),
     ?_⟩, fun k ↦ LinearMap.ext fun x ↦ Subtype.ext ?_⟩
   · refine Subgroup.mem_sphericalSubalgebra_iff_forall.mpr fun _ _ _ ρ' x hx ↦ ?_
-    rw [asAlgebraHom_doubleCosetSum hv hϖ rfl]
+    rw [asAlgebraHom_doubleCosetSum hv hϖ hπ]
     exact hv.splitHeckeOperator_apply_mem_invariants ρ' j hx
-  · rw [Subgroup.coe_sphericalAction_apply, asAlgebraHom_doubleCosetSum hv hϖ rfl,
+  · rw [Subgroup.coe_sphericalAction_apply, asAlgebraHom_doubleCosetSum hv hϖ hπ,
       LinearMap.coe_restrict_apply]
 
 /-- The conjugate of a place split off the level is split off the level. -/
@@ -233,14 +234,15 @@ theorem mem_splitHeckeEigenPart_iff {k : κ} {p : HeightOneSpectrum (𝓞 E) × 
     y ∈ splitHeckeEigenPart H ρ k p ↔ ∀ x, (splitHeckeAwayFromLevel H ρ x).val k y = p x • y := by
   simp only [splitHeckeEigenPart, Submodule.mem_iInf, End.mem_eigenspace_iff]
 
-variable [IsDomain R] [∀ k, IsTorsionFree R (V k)]
+variable [IsDomain R]
 
 /-- The eigenparts are independent. -/
-theorem iSupIndep_splitHeckeEigenPart (k : κ) : iSupIndep (splitHeckeEigenPart H ρ k) :=
+theorem iSupIndep_splitHeckeEigenPart (k : κ) [IsTorsionFree R (V k)] :
+    iSupIndep (splitHeckeEigenPart H ρ k) :=
   iSupIndep_iInf_eigenspace fun x ↦ (splitHeckeAwayFromLevel H ρ x).val k
 
 /-- On a noetherian level space only finitely many eigenparts are nonzero. -/
-theorem finite_setOf_splitHeckeEigenPart_ne_bot (k : κ)
+theorem finite_setOf_splitHeckeEigenPart_ne_bot (k : κ) [IsTorsionFree R (V k)]
     [IsNoetherian R (invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype))] :
     {p | splitHeckeEigenPart H ρ k p ≠ ⊥}.Finite :=
   Submodule.finite_ne_bot_of_iSupIndep (iSupIndep_splitHeckeEigenPart H ρ k)
@@ -251,7 +253,7 @@ variable {𝕜 : Type*} [Field 𝕜] {V : κ → Type*} [∀ k, AddCommGroup (V 
   (ρ : ∀ k, Representation 𝕜 (finiteAdelicUnitaryGroup E (Fin n)) (V k))
 
 /-- **The eigenparts span** a finite-dimensional level space over an algebraically closed field if
-`ρ` preserves a sesquilinear form `B` definite on it: `T_{(v, j)}` has adjoint `T_{(conj v, j)}`. -/
+`ρ` preserves a sesquilinear form `B` that is anisotropic on it. -/
 theorem iSup_splitHeckeEigenPart_eq_top [StarRing 𝕜] [IsAlgClosed 𝕜] (k : κ)
     [FiniteDimensional 𝕜 (invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype))]
     (B : V k →ₗ⋆[𝕜] V k →ₗ[𝕜] 𝕜)
