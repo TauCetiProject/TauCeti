@@ -163,12 +163,14 @@ theorem taylor_neg_taylor {R : Type*} [Ring R] (r : R) (p : R[X]) :
       C_mul_X_pow_eq_monomial]
 
 /-- Translating the variable does not change the degree: `deg f(X + r) = deg f`. -/
+@[simp]
 theorem natDegree_comp_X_add_C {R : Type*} [Semiring R] (f : R[X]) (r : R) :
     (f.comp (X + C r)).natDegree = f.natDegree := by
   rw [← taylor_apply, natDegree_taylor]
 
 /-- Two translates of the variable compose to one: `f(X + a)(X + b) = f(X + (a + b))`. This is
 the composition form of Mathlib's `Polynomial.taylor_taylor`. -/
+@[simp]
 theorem comp_X_add_C_comp_X_add_C {R : Type*} [CommSemiring R] (f : R[X]) (a b : R) :
     (f.comp (X + C a)).comp (X + C b) = f.comp (X + C (a + b)) := by
   rw [← taylor_apply, ← taylor_apply, taylor_taylor, add_comm, taylor_apply]
