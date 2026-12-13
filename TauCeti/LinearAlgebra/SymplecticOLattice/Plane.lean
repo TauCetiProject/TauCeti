@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.SymplecticOLattice.Basic
+public import TauCeti.LinearAlgebra.SymplecticOLattice.PolarizationType
 public import Mathlib.LinearAlgebra.BilinearForm.Hom
 
 /-!
@@ -14,8 +14,9 @@ public import Mathlib.LinearAlgebra.BilinearForm.Hom
 The lattice `ℤ²` in `ℚ²` with pairing `d (x₁y₂ - x₂y₁)` is a symplectic
 integer lattice for each nonzero integer `d`. Its dual consists exactly of vectors
 whose coordinates become integral after multiplication by `d`. In particular the
-principal plane is self-dual. This also supplies nonprincipal examples without
-requiring the integral pairing to be perfect.
+principal plane is self-dual (`SymplecticOLattice.dual_plane_one`). This also supplies
+nonprincipal examples without requiring the integral pairing to be perfect: the plane of
+weight `d` has rank two, polarization type `(|d|)` and dual index `d²`.
 -/
 
 public section
@@ -105,9 +106,76 @@ theorem dual_plane_one : (plane 1 one_ne_zero).dual = (plane 1 one_ne_zero).toSu
   ext x
   simp only [mem_plane_dual, mem_plane, Int.cast_one, one_mul]
 
-/-- The principal symplectic plane has dual index one. -/
+/-- The `ℤ`-linear parametrization `(a, b) ↦ (a, sign(d) b)` of the integral plane, indexed by
+`Fin 1 ⊕ Fin 1` as in the elementary divisor normal form. -/
+private def planeParam (d : ℤ) (hd : d ≠ 0) :
+    ((Fin 1 ⊕ Fin 1) → ℤ) →ₗ[ℤ] (plane d hd).lattice where
+  toFun c := ⟨((c (.inl 0) : ℚ), ((d.sign * c (.inr 0) : ℤ) : ℚ)),
+    (plane d hd).mem_lattice.mpr (mem_plane.mpr
+      ⟨Submodule.mem_one.mpr ⟨_, rfl⟩, Submodule.mem_one.mpr ⟨_, rfl⟩⟩)⟩
+  map_add' c c' := by
+    ext <;> simp [mul_add]
+  map_smul' a c := by
+    ext <;> simp [mul_left_comm]
+
+private theorem planeParam_bijective (d : ℤ) (hd : d ≠ 0) :
+    Function.Bijective (planeParam d hd) := by
+  have hs : d.sign * d.sign = 1 := by
+    rcases hd.lt_or_gt with h | h <;> simp [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h]
+  refine ⟨fun c c' h ↦ ?_, fun x ↦ ?_⟩
+  · have h₁ := congrArg (fun x : (plane d hd).lattice ↦ (x : ℚ × ℚ).1) h
+    have h₂ := congrArg (fun x : (plane d hd).lattice ↦ (x : ℚ × ℚ).2) h
+    simp only [planeParam, LinearMap.coe_mk, AddHom.coe_mk, Int.cast_inj] at h₁ h₂
+    have h₂' : c (.inr 0) = c' (.inr 0) := by
+      simpa [← mul_assoc, hs] using congrArg (d.sign * ·) h₂
+    ext i
+    rcases i with i | i <;> obtain rfl := Subsingleton.elim i 0
+    exacts [h₁, h₂']
+  · obtain ⟨a, ha⟩ := Submodule.mem_one.mp ((plane d hd).mem_lattice.mp x.property).1
+    obtain ⟨b, hb⟩ := Submodule.mem_one.mp ((plane d hd).mem_lattice.mp x.property).2
+    have hsQ : (d.sign : ℚ) * d.sign = 1 := by exact_mod_cast hs
+    refine ⟨Sum.elim (fun _ ↦ a) (fun _ ↦ d.sign * b), Subtype.ext (Prod.ext ?_ ?_)⟩
+    · simpa [planeParam] using ha
+    · simpa [planeParam, ← mul_assoc, hsQ] using hb
+
+/-- The basis `e = (1, 0)`, `f = (0, sign d)` of the integral plane of weight `d`, in which the
+pairing has the normal form `⟨e, f⟩ = |d|`. -/
+private def planeBasis (d : ℤ) (hd : d ≠ 0) : Module.Basis (Fin 1 ⊕ Fin 1) ℤ (plane d hd).lattice :=
+  (Pi.basisFun ℤ (Fin 1 ⊕ Fin 1)).map
+    (LinearEquiv.ofBijective (planeParam d hd) (planeParam_bijective d hd))
+
+/-- The integral plane has rank two. -/
 @[simp]
-theorem dualIndex_plane_one : (plane 1 one_ne_zero).dualIndex = 1 :=
-  (plane 1 one_ne_zero).dualIndex_eq_one_iff.mpr dual_plane_one
+theorem finrank_lattice_plane (d : ℤ) (hd : d ≠ 0) :
+    Module.finrank ℤ (plane d hd).lattice = 2 := by
+  simp [Module.finrank_eq_card_basis (planeBasis d hd)]
+
+private theorem toMatrix_planeBasis (d : ℤ) (hd : d ≠ 0) :
+    LinearMap.BilinForm.toMatrix (planeBasis d hd) (plane d hd).integralPairing =
+      Matrix.fromBlocks 0 (Matrix.diagonal fun _ ↦ |d|) (-Matrix.diagonal fun _ ↦ |d|) 0 := by
+  have habs : (d : ℚ) * d.sign = |(d : ℚ)| := by
+    exact_mod_cast (mul_comm d d.sign).trans (Int.sign_mul_self_eq_abs d)
+  ext i j
+  apply Int.cast_injective (α := ℚ)
+  rcases i with i | i <;> rcases j with j | j <;>
+    obtain rfl := Subsingleton.elim i 0 <;> obtain rfl := Subsingleton.elim j 0 <;>
+    simp [LinearMap.BilinForm.toMatrix_apply, planeBasis, planeParam, habs]
+
+/-- **The plane of weight `d` has polarization type `(|d|)`.** -/
+@[simp]
+theorem polarizationType_plane (d : ℤ) (hd : d ≠ 0) :
+    (plane d hd).polarizationType = fun _ ↦ |d| := by
+  have hg : Module.finrank ℤ (plane d hd).lattice / 2 = 1 := by simp
+  rw [(plane d hd).polarizationType_eq hg (fun _ ↦ abs_nonneg d) (fun _ _ _ ↦ dvd_rfl)
+    (toMatrix_planeBasis d hd)]
+  rfl
+
+/-- **The plane of weight `d` has dual index `d²`.** -/
+@[simp]
+theorem dualIndex_plane (d : ℤ) (hd : d ≠ 0) : (plane d hd).dualIndex = d.natAbs ^ 2 := by
+  have h := (plane d hd).dualIndex_eq_prod_polarizationType_sq
+  simp only [polarizationType_plane, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
+    finrank_lattice_plane, Nat.reduceDiv, pow_one, sq_abs] at h
+  exact_mod_cast h.trans (Int.natAbs_sq d).symm
 
 end TauCeti.SymplecticOLattice
