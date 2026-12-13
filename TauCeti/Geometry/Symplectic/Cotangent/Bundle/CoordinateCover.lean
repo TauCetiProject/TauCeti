@@ -85,7 +85,8 @@ theorem coordinateCover_snd_apply {q : (ι → ℝ) × B}
     (hκ : MDifferentiableAt J 𝓘(ℝ, ι → ℝ) κ q.2) (u : TangentSpace J q.2) :
     (coordinateCover J κ q).snd u = q.1 ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) κ q.2 u := by
   have hd (j : ι) : mvfderiv J (κ · j) q.2 u = mfderiv J 𝓘(ℝ, ι → ℝ) κ q.2 u j := by
-    rw [mvfderiv_apply hκ j, ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_mfderiv_apply]
+    rw [mvfderiv_apply hκ j, ContinuousLinearMap.comp_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
     -- The `j`-th coordinate projection, read on the tangent space `ι → ℝ` of `ℝ^ι`.
     rfl
   -- Read `u` as a tangent vector at `q.2`, so that `sum_apply` applies to the covectors on

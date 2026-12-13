@@ -7,11 +7,14 @@ module
 
 public import Mathlib.Algebra.Order.Floor.Semifield
 public import Mathlib.Topology.EMetricSpace.Basic
+public import Mathlib.Topology.EMetricSpace.Weak
+import Mathlib.Topology.MetricSpace.Isometry
 
 /-!
 # Basic extended-metric inequalities
 
-Elementary triangle-inequality bounds in weak extended pseudometric spaces:
+This file collects bounds in weak extended pseudometric spaces and a comparison of distance
+kernels in pseudometric spaces.
 
 * The polygon inequality `edist_le_Ico_sum_edist` of Mathlib bounds the distance between two terms
   of a sequence by the sum of the steps between them when the first index is the smaller. Here the
@@ -20,8 +23,13 @@ Elementary triangle-inequality bounds in weak extended pseudometric spaces:
 * Two points lying in open extended balls `Metric.eball p r₁` and `Metric.eball p r₂` about a
   common center `p` have extended distance strictly less than `r₁ + r₂` (and strictly less than
   `2 * r` when `r₁ = r₂ = r`).
+* In pseudometric spaces, the extended distance between two `edist` values equals the extended
+  distance between the corresponding real `dist` values.
 
 ## Main results
+
+* `TauCeti.edist_edist_edist_eq_edist_dist`: the real and extended distance kernels have the
+  same pairwise discrepancy.
 
 * `TauCeti.edist_le_Ico_min_max_sum_edist`: the distance between two terms of a sequence is at most
   the sum of the steps taken between them, whichever index is larger.
@@ -76,5 +84,12 @@ theorem edist_lt_two_mul_of_mem_eball {p x y : X} {r : ℝ≥0∞}
     (hx : x ∈ Metric.eball p r) (hy : y ∈ Metric.eball p r) :
     edist x y < 2 * r :=
   (edist_lt_add_of_mem_eball hx hy).trans_eq (two_mul r).symm
+
+/-- Real and extended distance kernels have the same pairwise discrepancy. -/
+theorem edist_edist_edist_eq_edist_dist {A B : Type*} [PseudoMetricSpace A] [PseudoMetricSpace B]
+    (x x' : A) (y y' : B) : edist (edist x x') (edist y y') =
+      edist (dist x x') (dist y y') := by
+  rw [← coe_nnreal_ennreal_nnDist x x', ← coe_nnreal_ennreal_nnDist y y', ENNReal.edist_coe]
+  simpa only [coe_nnDist] using (NNReal.isometry_coe (nnDist x x') (nnDist y y')).symm
 
 end TauCeti

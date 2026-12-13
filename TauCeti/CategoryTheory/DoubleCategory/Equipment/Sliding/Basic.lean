@@ -29,6 +29,8 @@ sliding `f` and `g` to the top or bottom via their companions and conjoints:
 
 All four bijections are natural in `m` and `n` with respect to globular cells. On the canonical
 identity companions and conjoints they recover the original globular cell up to unitors.
+On arbitrary identity companions, `TauCeti.slideCompanionEquiv_globular` inserts the canonical
+comparisons `Companion.idIso`.
 On `unitCell f`, the two-companion and two-conjoint slides give the canonical comparison
 `uniqueUpToIso` between the chosen companions (resp. conjoints), framed by unitors;
 the mixed slides give the adjunction unit and counit up to unitors, as proved in
@@ -717,6 +719,36 @@ theorem slideCompanionEquiv_congr {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     ← PseudoDoubleCategory.interchange (hf := Category.id_comp f) (hg := Category.id_comp g)
       (hh := Category.id_comp (𝟙 d)),
     PseudoDoubleCategory.id_vcomp, Companion.uniqueUpToIso_hom_vcomp_counit]
+
+section
+
+open scoped CategoryTheory.Bicategory
+
+/-- Sliding along arbitrary identity companions inserts their canonical comparisons. -/
+theorem slideCompanionEquiv_globular {a b : D} {m n : Loose a b}
+    (F₀ : Companion (𝟙 a)) (G₀ : Companion (𝟙 b)) (φ : Globular m n) :
+    let a' : LooseBicat D := ⟨a⟩
+    let b' : LooseBicat D := ⟨b⟩
+    let m' : a' ⟶ b' := m
+    let n' : a' ⟶ b' := n
+    let f₀ : a' ⟶ a' := F₀.loose
+    let g₀ : b' ⟶ b' := G₀.loose
+    (slideCompanionEquiv F₀ G₀ φ : m' ≫ g₀ ⟶ f₀ ≫ n') =
+      m' ◁ (Companion.idIso G₀).hom ≫ (ρ_ m').hom ≫ φ ≫ (λ_ n').inv ≫
+        (Companion.idIso F₀).inv ▷ n' := by
+  intro a' b' m' n'
+  have hs := slideCompanionEquiv_id_globular φ
+  rw [slideCompanionEquiv_congr (Companion.id a) F₀ (Companion.id b) G₀ φ, hs,
+    LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def]
+  -- Unfold `LooseBicat` hom projections to `Globular` cells before simplifying unitors.
+  dsimp only [Quiver.Hom, CategoryStruct.comp, Bicategory.homCategory, LooseHom.category,
+    a', b', m', n']
+  simp only [Companion.id_loose, LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_hom,
+    Globular.comp_def, Globular.whiskerLeft_def, Globular.whiskerRight_def, Companion.idIso_hom,
+    Companion.idIso_inv, Companion.uniqueUpToIso_inv]
+  simp only [PseudoDoubleCategory.globular_vcomp_vcomp]
+
+end
 
 /-- Changing companion and conjoint along `uniqueUpToIso` transforms `slideRestrictionEquiv`. -/
 theorem slideRestrictionEquiv_congr {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}

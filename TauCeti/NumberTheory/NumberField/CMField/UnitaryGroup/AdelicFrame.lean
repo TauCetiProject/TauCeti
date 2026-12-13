@@ -91,6 +91,8 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_injective`: `γ ↦ x⁻¹ γ x` is injective.
 * `TauCeti.FramedHermitianSpace.rationalPoints_smul`: `Γ_{V·g} = g⁻¹ Γ_V g`, and
   `TauCeti.FramedHermitianSpace.finiteRationalPoints_smul`: `Γ_{V·g, f} = g_f⁻¹ Γ_{V,f} g_f`.
+* `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_standard_iff`: `Γ_{I_n,f}` consists of
+  the elements of `G_f` with entries in `E` (adapted from grh-lean `New.mem_stdRatPoints_iff`).
 * `TauCeti.FramedHermitianSpace.mem_lattice_standard_iff`: the lattice of `I_n` is `𝓞_E^n`.
 * `TauCeti.FramedHermitianSpace.forall_col_mem_lattice_iff`: the columns of a (possibly
   rectangular) matrix `Y` lie in `Λ_V` exactly when all entries of `x_f⁻¹ Y` are integral finite
@@ -706,6 +708,25 @@ theorem gram_standard : (standard E ι).gram = 1 :=
 @[simp]
 theorem frame_standard : (standard E ι).frame = 1 :=
   (rfl)
+
+/-- **The rational points of the standard space** are the elements of `G_f` whose entries lie in
+`E`. -/
+theorem mem_finiteRationalPoints_standard_iff {g : finiteAdelicUnitaryGroup E ι} :
+    g ∈ (standard E ι).finiteRationalPoints ↔
+      ∀ i j, ((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) i j ∈ (algebraMap E 𝔸ᶠ[E]).range := by
+  rw [← GeneralLinearGroup.mem_range_map_iff, mem_finiteRationalPoints_iff]
+  simp only [frame_standard, Prod.snd_one, inv_one, one_mul, mul_one]
+  refine ⟨fun ⟨γ, hγ⟩ ↦ ⟨γ, hγ⟩, fun ⟨γ, hγ⟩ ↦ ⟨⟨γ, ?_⟩, hγ⟩⟩
+  -- `γ` preserves the standard form, as its image `g` does.
+  have hγ' : (γ : Matrix ι ι E).map (algebraMap E 𝔸ᶠ[E]) = (g : GL ι 𝔸ᶠ[E]) :=
+    congrArg Units.val hγ
+  have hg := mem_unitaryGroupOf_iff.1 (unitaryGroupOf_one.ge g.property)
+  rw [← hγ'] at hg
+  rw [gram_standard, mem_unitaryGroupOf_iff]
+  refine Matrix.map_injective (FiniteAdeleRing.algebraMap_injective E
+    (RingOfIntegers.not_isField E)) ?_
+  simpa only [Matrix.map_mul, star_eq_conjTranspose, Matrix.map_one _ (map_zero _) (map_one _),
+    conjTranspose_map _ fun x ↦ algebraMap_star_comm x] using hg
 
 /-- **The lattice of the standard space is `𝓞_E^n`.** -/
 theorem mem_lattice_standard_iff {y : ι → E} :

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Comparison
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Graded.Injective.Model
-public import TauCeti.CategoryTheory.Abelian.Injective.Dimension
+public import TauCeti.CategoryTheory.Abelian.Injective.Dimension.Basic
 
 /-!
 # Coincidence of curved acyclic classes in finite graded global dimension
