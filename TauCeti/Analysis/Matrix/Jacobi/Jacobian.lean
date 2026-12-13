@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.Data.Fin.Sum
 import TauCeti.LinearAlgebra.Matrix.ConfluentVandermonde
 
 /-!
@@ -219,33 +220,27 @@ private theorem deriv_spectralMomentMap_weight (n : ℕ) (lam : Fin (n + 1) → 
 
 /-- Splitting `Fin (2 * n + 2)` into jet pairs `(k, 1)` for `c < n + 1` and `(k, 0)` for
 `c ≥ n + 1`. -/
-private def splitHalfEquiv (n : ℕ) : Fin (2 * n + 2) ≃ (_ : Fin (n + 1)) × Fin 2 where
-  toFun c :=
-    if h : c.val < n + 1 then ⟨⟨c.val, h⟩, (1 : Fin 2)⟩
-    else ⟨⟨c.val - (n + 1), by omega⟩, (0 : Fin 2)⟩
-  invFun x := if x.2.val = 1 then ⟨x.1.val, by omega⟩ else ⟨n + 1 + x.1.val, by omega⟩
-  left_inv c := by
-    by_cases h : c.val < n + 1
-    · dsimp only
-      rw [dite_eq_left h]
-      simp
-    · dsimp only
-      rw [dite_eq_right h]
-      ext; simp; omega
-  right_inv x := by
-    rcases x with ⟨k, d⟩
-    fin_cases d
-    · dsimp only
-      have h01 : (0 : ℕ) ≠ 1 := by decide
-      rw [ite_eq_right h01]
-      have h : ¬(n + 1 + k.val < n + 1) := by omega
-      rw [dite_eq_right h]
-      refine Sigma.ext (Fin.ext (by simp)) (by simp)
-    · dsimp only
-      rw [ite_eq_left (rfl : (1 : ℕ) = 1)]
-      have h : k.val < n + 1 := k.isLt
-      rw [dite_eq_left h]
-      rfl
+private def splitHalfEquiv (n : ℕ) : Fin (2 * n + 2) ≃ (_ : Fin (n + 1)) × Fin 2 :=
+  (finCongr (show 2 * n + 2 = (n + 1) + (n + 1) by omega)).trans
+    ((finSumFinEquiv : Fin (n + 1) ⊕ Fin (n + 1) ≃ Fin ((n + 1) + (n + 1))).symm.trans
+      ((Equiv.sumComm _ _).trans
+        ((sumEquivProdFinTwo _).trans (Equiv.sigmaEquivProd _ _).symm)))
+
+private theorem splitHalfEquiv_apply (n : ℕ) (c : Fin (2 * n + 2)) :
+    splitHalfEquiv n c =
+      if h : c.val < n + 1 then ⟨⟨c.val, h⟩, (1 : Fin 2)⟩
+      else ⟨⟨c.val - (n + 1), by omega⟩, (0 : Fin 2)⟩ := by
+  by_cases h : c.val < n + 1
+  · have hc : (finCongr (show 2 * n + 2 = (n + 1) + (n + 1) by omega) c) =
+        Fin.castAdd (n + 1) ⟨c.val, h⟩ := Fin.ext rfl
+    rw [dite_eq_left h]
+    simp only [splitHalfEquiv, Equiv.trans_apply, hc, finSumFinEquiv_symm_apply_castAdd]
+    simp
+  · have hc : (finCongr (show 2 * n + 2 = (n + 1) + (n + 1) by omega) c) =
+        Fin.natAdd (n + 1) ⟨c.val - (n + 1), by omega⟩ := Fin.ext (by simp; omega)
+    rw [dite_eq_right h]
+    simp only [splitHalfEquiv, Equiv.trans_apply, hc, finSumFinEquiv_symm_apply_natAdd]
+    simp
 
 /-- Column permutation sending derivative columns `0, …, n` to jets `⟨k, 1⟩` and value columns
 `n + 1, …, 2 * n + 1` to jets `⟨k, 0⟩` of `Matrix.confluentVandermonde lam (fun _ => 2)`. -/
@@ -332,8 +327,8 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
     have hem : (e.symm m).val = m.val := rfl
     by_cases h1 : c.val < n + 1
     · have hnot : ¬(n + 1 ≤ c.val ∧ c.val < n + 1 + n) := by omega
-      dsimp only [B, A, Matrix.of_apply, confluentColEquiv, Equiv.trans_apply, splitHalfEquiv,
-        Equiv.coe_fn_mk, w]
+      dsimp only [B, A, Matrix.of_apply, confluentColEquiv, Equiv.trans_apply, w]
+      rw [splitHalfEquiv_apply]
       rw [ite_eq_right hnot, dite_eq_left h1, dite_eq_left h1, dite_eq_left h1,
         Matrix.confluentVandermonde_finSigmaFinEquiv, Fin.val_one, hem]
       ring
@@ -341,8 +336,8 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
       · have hmem : n + 1 ≤ c.val ∧ c.val < n + 1 + n := by omega
         have hlast1 : ¬((Fin.last (2 * n + 1)).val < n + 1) := by simp; omega
         have hlast2 : ¬((Fin.last (2 * n + 1)).val < 2 * n + 1) := by simp
-        dsimp only [B, A, Matrix.of_apply, confluentColEquiv, Equiv.trans_apply, splitHalfEquiv,
-          Equiv.coe_fn_mk, w]
+        dsimp only [B, A, Matrix.of_apply, confluentColEquiv, Equiv.trans_apply, w]
+        rw [splitHalfEquiv_apply]
         rw [ite_eq_left hmem, dite_eq_right h1, dite_eq_left h2, dite_eq_right hlast1,
           dite_eq_right hlast2, dite_eq_right h1, dite_eq_right h1,
           Matrix.confluentVandermonde_finSigmaFinEquiv, Fin.val_zero, Nat.choose_zero_right,
@@ -350,8 +345,8 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
       · have hnot : ¬(n + 1 ≤ c.val ∧ c.val < n + 1 + n) := by omega
         have hclast : (⟨c.val - (n + 1), by omega⟩ : Fin (n + 1)) = Fin.last n := by
           ext; simp; omega
-        dsimp only [B, A, Matrix.of_apply, confluentColEquiv, Equiv.trans_apply, splitHalfEquiv,
-          Equiv.coe_fn_mk, w]
+        dsimp only [B, A, Matrix.of_apply, confluentColEquiv, Equiv.trans_apply, w]
+        rw [splitHalfEquiv_apply]
         rw [ite_eq_right hnot, dite_eq_right h1, dite_eq_right h2, dite_eq_right h1,
           dite_eq_right h1, Matrix.confluentVandermonde_finSigmaFinEquiv, Fin.val_zero,
           Nat.choose_zero_right, Nat.cast_one, Nat.sub_zero, one_mul, mul_one, hem, hclast]

@@ -17,6 +17,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.MeasureTheory.Constructions.Pi
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Matrix.Jacobi.Reconstruction
 
 /-!
@@ -455,17 +456,6 @@ private theorem symmJacobi_pow_step_down_eq {n : ℕ}
         (fun j hj => hb j (by dsimp only at hj; omega))).symm]
   · rw [dite_eq_right h, dite_eq_right h]
 
-private theorem prod_jacobi_subdiagonal_split {n : ℕ} (b : Fin n → ℝ)
-    (i k : ℕ) (hin : i < n) (hik : i < k) :
-    ∏ j ∈ Finset.univ.filter (fun j : Fin n => i ≤ j.val ∧ j.val < k), b j =
-      b ⟨i, hin⟩ * ∏ j ∈ Finset.univ.filter (fun j : Fin n => i + 1 ≤ j.val ∧ j.val < k),
-        b j := by
-  rw [← Finset.prod_insert (a := (⟨i, hin⟩ : Fin n)) (by simp)]
-  refine Finset.prod_congr ?_ fun _ _ => rfl
-  ext j
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
-  omega
-
 /-- Leading linear dependence of `(J ^ m) i 0` on `a k` when `m + i = 2 * k + 1` and `i ≤ k`. -/
 private theorem symmJacobi_pow_sub_even {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b b' : Fin n → ℝ}
     (k : Fin (n + 1)) (m : ℕ) (i : Fin (n + 1))
@@ -511,7 +501,7 @@ private theorem symmJacobi_pow_sub_even {n : ℕ} {a a' : Fin (n + 1) → ℝ} {
         have hai : a' i = a i := (ha i hilt).symm
         have hbi : b' ⟨i.val, hin⟩ = b ⟨i.val, hin⟩ := (hb ⟨i.val, hin⟩ hilt).symm
         have hih := ih ⟨i.val + 1, by omega⟩ (by simp; omega) (by simp; omega)
-        have hsplit := prod_jacobi_subdiagonal_split b i.val k.val hin hilt
+        have hsplit := Fin.prod_filter_val_interval_succ b i.val k.val hin hilt
         rw [dite_eq_left hin, dite_eq_left hin, hprev, hai, hbi, hdn, hsplit]
         calc _ = b ⟨i.val, hin⟩ * ((symmJacobi a' b' ^ m) ⟨i.val + 1, by omega⟩ 0 -
               (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0) := by ring
@@ -568,7 +558,7 @@ private theorem symmJacobi_pow_sub_odd {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b
       · have hilt : i.val < k.val := by omega
         have hbi : b' ⟨i.val, hin⟩ = b ⟨i.val, hin⟩ := (hb ⟨i.val, hin⟩ hilt).symm
         have hih := ih ⟨i.val + 1, by omega⟩ (by simp; omega) (by simp; omega)
-        have hsplit := prod_jacobi_subdiagonal_split b i.val k.val hin hilt
+        have hsplit := Fin.prod_filter_val_interval_succ b i.val k.val hin hilt
         rw [dite_eq_left hin, dite_eq_left hin, hprev, hai, hbi, hdn, hsplit]
         calc _ = b ⟨i.val, hin⟩ * ((symmJacobi a' b' ^ m) ⟨i.val + 1, by omega⟩ 0 -
               (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0) := by ring
@@ -677,53 +667,6 @@ theorem differentiable_jacobiMomentMap (n : ℕ) : Differentiable ℝ (jacobiMom
   intro r
   exact differentiable_symmJacobi_pow_entry n (r.val + 1) 0 0
 
-/-- Product-of-prefixes algebraic identity for the lower-triangular diagonal product of `DΦ`. -/
-private theorem prod_jacobi_diagonal (n : ℕ) (b : Fin n → ℝ) :
-    (∏ k : Fin (n + 1), (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2) *
-      (∏ k : Fin n,
-        2 * (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 * b k) =
-      2 ^ n * ∏ j : Fin n, b j ^ (4 * (n - j.val) - 1) := by
-  have h1 : ∏ k : Fin (n + 1),
-      (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 =
-      ∏ j : Fin n, b j ^ (2 * (n - j.val)) := by
-    simp_rw [← Finset.prod_pow, Finset.prod_filter]
-    rw [Finset.prod_comm]
-    refine Finset.prod_congr rfl fun j _ => ?_
-    rw [← Finset.prod_filter, Finset.prod_const, ← pow_mul]
-    congr 1
-    have hbij : (Finset.univ.filter (fun k : Fin (n + 1) => j.val < k.val)) =
-        Finset.Ioi j.castSucc := by
-      ext k; simp [Fin.lt_def]
-    rw [hbij, Fin.card_Ioi]
-    simp [mul_comm]
-  have h2 : ∏ k : Fin n,
-      (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 =
-      ∏ j : Fin n, b j ^ (2 * (n - 1 - j.val)) := by
-    simp_rw [← Finset.prod_pow, Finset.prod_filter]
-    rw [Finset.prod_comm]
-    refine Finset.prod_congr rfl fun j _ => ?_
-    rw [← Finset.prod_filter, Finset.prod_const, ← pow_mul]
-    congr 1
-    have hbij : (Finset.univ.filter (fun k : Fin n => j.val < k.val)) = Finset.Ioi j := by
-      ext k; simp
-    rw [hbij, Fin.card_Ioi, mul_comm]
-  have hsplit : ∏ k : Fin n,
-      (2 * (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 * b k) =
-      2 ^ n * (∏ k : Fin n, (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2) *
-        ∏ k : Fin n, b k := by
-    simp_rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-  rw [hsplit, h1, h2]
-  calc (∏ j : Fin n, b j ^ (2 * (n - j.val))) *
-        (2 ^ n * (∏ j : Fin n, b j ^ (2 * (n - 1 - j.val))) * ∏ j : Fin n, b j)
-      = 2 ^ n * ((∏ j : Fin n, b j ^ (2 * (n - j.val))) *
-          (∏ j : Fin n, b j ^ (2 * (n - 1 - j.val))) * ∏ j : Fin n, b j) := by ring
-    _ = 2 ^ n * ∏ j : Fin n, b j ^ (4 * (n - j.val) - 1) := by
-        congr 1
-        rw [← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
-        refine Finset.prod_congr rfl fun j _ => ?_
-        rw [← pow_add, ← pow_succ]
-        congr 1; omega
-
 /-- **Jacobian determinant of the Jacobi moment map**: at `x = jacobiCoordEquiv n (a, b)`, the
 Fréchet derivative is lower triangular with determinant `2 ^ n * ∏ j, b j ^ (4 * (n - j) - 1)`. -/
 theorem det_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
@@ -813,7 +756,7 @@ theorem det_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin 
       finSuccSumFinInterleaveEquiv n (.inr k) = ⟨2 * k.val + 1, by omega⟩ :=
     Fin.ext (val_finSuccSumFinInterleaveEquiv_inr k)
   simp only [heven, hodd, hdiag_even, hdiag_odd]
-  exact prod_jacobi_diagonal n b
+  exact Fin.prod_prefix_sq_mul n 2 b
 
 /-! ### Bijectivity of the spectral chart and injectivity of the spectral moment map -/
 

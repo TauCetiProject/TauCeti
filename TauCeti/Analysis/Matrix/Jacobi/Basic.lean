@@ -14,6 +14,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 import TauCeti.Analysis.Matrix.SpectralMeasure.Vector
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 
 /-!
@@ -483,19 +484,7 @@ private theorem mulVec_pow_jacobiEigenvectorBasis (a : Fin (n + 1) → ℝ) (b :
     (k : Fin (n + 1)) (r : ℕ) :
     (symmJacobi a b ^ r) *ᵥ ⇑(jacobiEigenvectorBasis a b k) =
       jacobiEigenvalues a b k ^ r • ⇑(jacobiEigenvectorBasis a b k) := by
-  have heig : (symmJacobi a b).toEuclideanLin (jacobiEigenvectorBasis a b k) =
-      jacobiEigenvalues a b k • jacobiEigenvectorBasis a b k := by
-    apply PiLp.ext
-    intro i
-    simpa only [Matrix.toLpLin_apply, WithLp.ofLp_smul] using
-      congrFun (mulVec_jacobiEigenvectorBasis a b k) i
-  have hv : Module.End.HasEigenvector (symmJacobi a b).toEuclideanLin
-      (jacobiEigenvalues a b k) (jacobiEigenvectorBasis a b k) :=
-    Module.End.hasEigenvector_iff.mpr
-      ⟨Module.End.mem_eigenspace_iff.mpr heig, (jacobiEigenvectorBasis a b).orthonormal.ne_zero k⟩
-  have hp := hv.pow_apply r
-  rw [← Matrix.toLpLin_pow] at hp
-  simpa only [Matrix.toLpLin_apply, WithLp.ofLp_smul] using congrArg WithLp.ofLp hp
+  exact Matrix.pow_mulVec_eq_pow_smul (mulVec_jacobiEigenvectorBasis a b k) r
 
 /-- Each ordered Jacobi eigenvalue has a unit eigenvector. -/
 theorem exists_mulVec_eq_smul_jacobiEigenvalues (a : Fin (n + 1) → ℝ)
