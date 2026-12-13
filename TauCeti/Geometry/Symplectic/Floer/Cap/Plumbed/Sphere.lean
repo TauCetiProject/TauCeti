@@ -85,7 +85,8 @@ inserted halves, and to the fixed limits of the loops of `u μ` along their othe
 (`TauCeti.Floer.tendsto_plumbedReceivingMap_endChart_self_family`,
 `TauCeti.Floer.tendsto_plumbedInsertedMap_endChart_inf_family` and their companions). So the cap
 classes glued along the inserted halves are the classes of a continuous family of paths of loops
-from the moving neck loops (`TauCeti.Floer.exists_continuous_plumbedInsertedCap_family`), and
+from the moving neck loops
+(`TauCeti.Floer.exists_continuous_transportAlong_pantsGlue_plumbedInsertedMap_family`), and
 gluing them with the cap of the remaining input along the receiving halves gives a constant cap
 (`TauCeti.Floer.RawCap.transportAlong_pantsGlue_eq_of_continuous`). This is the counterpart for
 the associativity family of the constancy of the class of a pair of pants,
@@ -121,8 +122,9 @@ here.
   `TauCeti.Floer.SphericalCapClass.pantsGlue_plumbedReceivingHomRight`: gluing caps along the
   seamed pairs of pants of the halves is lifting them along the input ends, gluing them side by
   side and lifting the result along the core and output end.
-* `TauCeti.Floer.exists_continuous_plumbedInsertedCap_family`: the caps glued along the inserted
-  halves of a continuous family of maps form a continuous family of paths of loops.
+* `TauCeti.Floer.exists_continuous_transportAlong_pantsGlue_plumbedInsertedMap_family`: the caps
+  glued along the inserted halves of a continuous family of maps form a continuous family of paths
+  of loops.
 * `TauCeti.Floer.SphericalCapClass.glue₃_plumbedSphereHomLeft_eq_of_continuous`,
   `TauCeti.Floer.SphericalCapClass.glue₃_plumbedSphereHomRight_eq_of_continuous`: gluing caps
   along the seamed four-holed sphere, and so the class of the map, is constant along a continuous
@@ -249,19 +251,6 @@ private theorem mapsTo_realChart_radialClamp_receiving (hq : q ≠ inf) (hL : 2 
   exact radialClamp_mem_plumbedSphere hq ((q.endRadius_le_endRadius_iff).2 (by linarith))
     ((q.endRadius_lt_endRadius_iff).2 (by linarith)) (endRadius_lt_half hq (by linarith))
     (mem_thricePuncturedSphereReal_iff.1 hz)
-
-/-- The real chart of the clamped plumbing map of the inserted half is continuous. -/
-theorem continuous_realChart_radialClamp_plumbingMap (q : Puncture) (L : ℝ) :
-    Continuous (realChart (radialClamp q.endCenter (q.endRadius (L / 2))
-      (q.endRadius (L / 2 + 1)) ∘ q.plumbingMap L)) := by
-  have hab := (q.endRadius_lt_endRadius_iff (x := L / 2 + 1) (y := L / 2)).2 (by linarith)
-  have hclamp := continuous_radialClamp q.endCenter (q.endRadius_pos (L / 2 + 1)) hab
-  have hψ : Continuous (q.plumbingMap L) :=
-    ((q.contDiff_plumbingMap L (n := 0)).restrict_scalars ℝ).continuous
-  -- the real chart of the clamped plumbing map is a composition of continuous maps
-  exact (Complex.equivRealProdCLM.continuous.comp ((hclamp.comp hψ).comp
-    Complex.equivRealProdCLM.symm.continuous)).congr fun z ↦
-      (TauCeti.Complex.realChart_apply _ z).symm
 
 /-- The plumbing map followed by the radial clamp of the inserted half maps the pair of pants into
 the plumbed sphere. -/
@@ -578,7 +567,7 @@ constant loops. Lifting their raw caps along the input ends of the inserted half
 them side by side and lifting the result along its core and output end gives the class of a path
 `e μ` from the neck loop of `u μ` to the constant loop, continuous jointly in the member and its
 two variables. The neck loops move with the member, and so do the glued caps. -/
-theorem exists_continuous_plumbedInsertedCap_family
+theorem exists_continuous_transportAlong_pantsGlue_plumbedInsertedMap_family
     (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ {z : ℝ × ℝ |
       (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
         Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}))
@@ -1216,10 +1205,10 @@ theorem glue₃_plumbedSphereHomLeft_eq_of_continuous {u : I → ℝ × ℝ → 
   induction D₁ using Path.Homotopic.Quotient.ind with | mk d₁ =>
   induction D₂ using Path.Homotopic.Quotient.ind with | mk d₂ =>
   induction D₃ using Path.Homotopic.Quotient.ind with | mk d₃ =>
-  -- The caps glued along the inserted halves are the classes of a continuous family of paths of
-  -- loops from the moving neck loops.
-  obtain ⟨e, he, hE⟩ := exists_continuous_plumbedInsertedCap_family hU hu hq hL hγ₁ Hγ₁ hγ₂ Hγ₂
-    d₁ d₂
+  -- The caps glued along the inserted halves form a continuous family of paths of loops.
+  obtain ⟨e, he, hE⟩ :=
+    exists_continuous_transportAlong_pantsGlue_plumbedInsertedMap_family hU hu hq hL hγ₁ Hγ₁
+      hγ₂ Hγ₂ d₁ d₂
   rw [hE 0, hE 1]
   -- Glued with the cap of the remaining input along the receiving halves, they give one cap.
   exact RawCap.transportAlong_pantsGlue_eq_of_continuous
@@ -1326,10 +1315,10 @@ theorem glue₃_plumbedSphereHomRight_eq_of_continuous {u : I → ℝ × ℝ →
   induction D₁ using Path.Homotopic.Quotient.ind with | mk d₁ =>
   induction D₂ using Path.Homotopic.Quotient.ind with | mk d₂ =>
   induction D₃ using Path.Homotopic.Quotient.ind with | mk d₃ =>
-  -- The caps glued along the inserted halves are the classes of a continuous family of paths of
-  -- loops from the moving neck loops.
-  obtain ⟨e, he, hE⟩ := exists_continuous_plumbedInsertedCap_family hU hu hq hL hγ₂ Hγ₂ hγ₃ Hγ₃
-    d₂ d₃
+  -- The caps glued along the inserted halves form a continuous family of paths of loops.
+  obtain ⟨e, he, hE⟩ :=
+    exists_continuous_transportAlong_pantsGlue_plumbedInsertedMap_family hU hu hq hL hγ₂ Hγ₂
+      hγ₃ Hγ₃ d₂ d₃
   rw [hE 0, hE 1]
   -- Glued with the cap of the remaining input along the receiving halves, they give one cap.
   exact RawCap.transportAlong_pantsGlue_eq_of_continuous
