@@ -86,12 +86,13 @@ theorem mult_dvd_mult_of_liesOver (w : InfinitePlace L) (v : InfinitePlace K) [w
   rcases v.isReal_or_isComplex with hv | hv
   · rw [hv.mult_eq_one]
     exact one_dvd _
-  · -- `w` is complex, since a real place restricts to a real place.
-    have hw : w.IsComplex := not_isReal_iff_isComplex.mp fun hw ↦ by
-      have := hw.comap (algebraMap K L)
-      rw [LiesOver.comap_eq w v] at this
-      exact not_isReal_iff_isComplex.mpr hv this
-    rw [hv.mult_eq_two, hw.mult_eq_two]
+  · rw [hv.mult_eq_two, (LiesOver.isComplex_of_isComplex_under w hv).mult_eq_two]
+
+/-- The local degree `m_w / m_v` of an infinite place `w` over `v` recovers `m_w` when multiplied
+by `m_v`. -/
+theorem mult_mul_div_mult_of_liesOver (w : InfinitePlace L) (v : InfinitePlace K)
+    [w.LiesOver v] : v.mult * (w.mult / v.mult) = w.mult :=
+  Nat.mul_div_cancel' (mult_dvd_mult_of_liesOver w v)
 
 /-! ### Infinite places above a place of an arbitrary field -/
 

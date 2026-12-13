@@ -134,14 +134,14 @@ theorem liesOver_of_mem_extendArch {v : AbsoluteValue K ℝ} {u : AbsoluteValue 
   obtain ⟨w, hw, rfl⟩ := (mem_extendArch_iff L hv).mp hu
   infer_instance
 
-open Classical in
 /-- For an infinite place `w` of `L` above the infinite place `v₀` of an archimedean `v`, the
 absolute value `AbsoluteValue.archExtension hv w` occurs in `extendArch L v` with multiplicity the
 local degree `m_w / m_{v₀}`. -/
-theorem count_extendArch {v : AbsoluteValue K ℝ} (hv : ¬ IsNonarchimedean v) (w : InfinitePlace L)
-    [w.LiesOver (v.infinitePlace hv)] :
+theorem count_extendArch [DecidableEq (AbsoluteValue L ℝ)] {v : AbsoluteValue K ℝ}
+    (hv : ¬ IsNonarchimedean v) (w : InfinitePlace L) [w.LiesOver (v.infinitePlace hv)] :
     (extendArch L v).count (archExtension hv w) = w.mult / (v.infinitePlace hv).mult := by
   rw [extendArch_of_not_isNonarchimedean L hv, Multiset.count_bind, ← Finset.sum_eq_multiset_sum]
+  classical
   simp [Multiset.count_replicate, Finset.sum_ite_eq', ‹w.LiesOver (v.infinitePlace hv)›]
 
 /-- The local degrees `m_w / m_{v₀}` of the infinite places `w` above the infinite place `v₀` of an
@@ -157,7 +157,7 @@ theorem card_extendArch {v : AbsoluteValue K ℝ} (hv : ¬ IsNonarchimedean v) :
   rw [Finset.mul_sum, ← InfinitePlace.sum_mult_eq_mult_mul_finrank L v₀]
   exact Finset.sum_congr rfl fun w hw ↦ by
     have : w.LiesOver v₀ := by simpa using hw
-    exact Nat.mul_div_cancel' (InfinitePlace.mult_dvd_mult_of_liesOver w v₀)
+    exact InfinitePlace.mult_mul_div_mult_of_liesOver w v₀
 
 /-- **The norm formula at an archimedean place.** The absolute values of `L` above an archimedean
 `v`, counted with their local degrees, multiply at `y` to `v (N_{L/K} y)`. -/
@@ -176,7 +176,7 @@ theorem prod_map_extendArch {v : AbsoluteValue K ℝ} (hv : ¬ IsNonarchimedean 
   rw [← Finset.prod_eq_multiset_prod, ← Finset.prod_pow]
   refine Finset.prod_congr rfl fun w hw ↦ ?_
   have : w.LiesOver v₀ := by simpa using hw
-  rw [← pow_mul, mul_comm, Nat.mul_div_cancel' (InfinitePlace.mult_dvd_mult_of_liesOver w v₀)]
+  rw [← pow_mul, mul_comm, InfinitePlace.mult_mul_div_mult_of_liesOver w v₀]
 
 /-! ### Nonarchimedean places -/
 
@@ -232,7 +232,8 @@ theorem finite_mulSupport_extendNonarch {y : L} (hy : y ≠ 0) :
     fun v _ ↦ ?_).subset ?_
   · have : IsArtinianRing (v.val.Completion ⊗[K] L) := .of_finite v.val.Completion _
     refine (Set.finite_range (Sigma.mk v)).subset ?_
-    rintro ⟨v', P⟩ (rfl : v' = v)
+    rintro ⟨v', P⟩ h
+    obtain rfl := Set.mem_singleton_iff.mp h
     exact ⟨P, rfl⟩
   -- Away from these members, every place of `L` above `v` is at most `1` at `y` and at `y⁻¹`.
   rintro ⟨v, P⟩ hne
@@ -265,7 +266,11 @@ theorem extendNonarch_injective : Injective (extendNonarch (K := K) (L := L)) :=
     rw [← pow_le_pow_iff_left₀ (v.val.nonneg a) (v.val.nonneg b) hP.ne', hK a, hK b,
       pow_le_pow_iff_left₀ (v'.val.nonneg a) (v'.val.nonneg b) hP'.ne']
   subst hvv
-  obtain rfl := normalizedExtension_injective (isNonarchimedean _ v.property) h
+  have hP : normalizedExtension (isNonarchimedean _ v.property) P =
+      normalizedExtension (isNonarchimedean _ v.property) P' := by
+    ext y
+    simpa only [extendNonarch_apply] using DFunLike.congr_fun h y
+  obtain rfl := normalizedExtension_injective (isNonarchimedean _ v.property) hP
   rfl
 
 /-- **The norm formula at the nonarchimedean places.** At a nonzero `y ∈ L`, the product of the
@@ -304,7 +309,8 @@ def extendAbsValues : AdmissibleAbsValues L where
     let e := Equiv.ofInjective _ (extendNonarch_injective (K := K) L)
     refine Set.Finite.of_preimage ?_ e.surjective
     rw [← mulSupport_comp_eq_preimage]
-    exact finite_mulSupport_extendNonarch L hy
+    simpa only [Function.comp_def, e, Equiv.ofInjective_apply] using
+      finite_mulSupport_extendNonarch L hy
   product_formula {y} hy := by
     let e := Equiv.ofInjective _ (extendNonarch_injective (K := K) L)
     have hN : Algebra.norm K y ≠ 0 := Algebra.norm_ne_zero_iff.mpr hy
