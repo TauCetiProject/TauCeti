@@ -185,9 +185,8 @@ private theorem map_rankSum_apply {S : Set ℝ} (hS : MeasurableSet S) :
   rw [Measure.map_apply (measurable_of_finite _) hS, hpre, ← sum_measure_singleton, ← nsmul_eq_mul,
     ← Finset.sum_const]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
-  rw [Measure.pi_singleton, ENNReal.inv_pow,
-    show ((2 : ℝ≥0∞)⁻¹) ^ n = ∏ _i : Fin n, (2 : ℝ≥0∞)⁻¹ by simp]
-  exact Finset.prod_congr rfl fun j _ ↦ fairCoin_singleton (c j)
+  rw [Measure.pi_singleton]
+  simp [fairCoin_singleton, ENNReal.inv_pow]
 
 /-- **The null law of the Wilcoxon signed-rank statistic**: under a symmetric law with null
 singletons, `W⁺` has the law of `∑ j, (j + 1) B j` for independent Bernoulli variables
