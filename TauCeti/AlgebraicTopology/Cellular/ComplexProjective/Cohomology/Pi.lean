@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.Pr
 public import TauCeti.AlgebraicTopology.Cohomology.Point
 public import TauCeti.RingTheory.MvPolynomial.RestrictDegree
 import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Topology.Homeomorph.Pi
 
 /-!
@@ -147,9 +148,10 @@ private def consIso (m : ℕ) :
 
 private theorem consIso_hom_apply (m : ℕ) (x : Fin (m + 1) → ComplexProjectiveSpace n) :
     (consIso m).hom.hom x = (Fin.tail x, x 0) := by
+  -- Unfold the `TopCat.isoOfHomeo` wrapper and `Homeomorph.trans`: the target of the composite
+  -- carries the carrier of `⊗` in `TopCat`, so `Homeomorph.trans_apply` does not match it.
   change Homeomorph.prodComm _ _ ((Fin.consHomeomorph _).symm x) = _
-  rw [Fin.consHomeomorph_symm_apply]
-  rfl
+  rw [Fin.consHomeomorph_symm_apply, Homeomorph.coe_prodComm, Prod.swap_prod_mk]
 
 /-- Under the splitting, the classes of the first factor `(CPⁿ)^m` become `p_{j+1}^* c`, and the
 class of the factor `CPⁿ` becomes `p₀^* c`. -/
@@ -160,7 +162,10 @@ private theorem evenAlgEquiv_consIso_fst (m : ℕ) (c : H K n 1) (j : Fin m) :
   rw [TopCat.evenSingularCohomologyAlgEquiv_apply, ← AlgHom.comp_apply,
     ← TopCat.evenSingularCohomologyAlgHom_comp]
   exact evenSingularCohomologyAlgHom_piClass c (by
-    ext x; simp only [TopCat.hom_comp, ContinuousMap.comp_apply]; rw [consIso_hom_apply]; rfl)
+    ext x; simp only [TopCat.hom_comp, ContinuousMap.comp_apply]; rw [consIso_hom_apply]
+    -- The carrier of `⊗` in `TopCat` is not reducibly a product, so `simp` and `rw` cannot
+    -- apply `TopCat.fst_apply`; `exact` uses it up to unfolding `Fin.tail x j = x j.succ`.
+    exact congrArg _ (TopCat.fst_apply _))
 
 private theorem evenAlgEquiv_consIso_snd (m : ℕ) (c : H K n 1) :
     TopCat.evenSingularCohomologyAlgEquiv (consIso m) (TopCat.evenSingularCohomologyAlgHom
@@ -169,7 +174,9 @@ private theorem evenAlgEquiv_consIso_snd (m : ℕ) (c : H K n 1) :
   rw [TopCat.evenSingularCohomologyAlgEquiv_apply, piClass, ← AlgHom.comp_apply,
     ← TopCat.evenSingularCohomologyAlgHom_comp]
   exact congrArg (fun f ↦ TopCat.evenSingularCohomologyAlgHom f _) (by
-    ext x; simp only [TopCat.hom_comp, ContinuousMap.comp_apply]; rw [consIso_hom_apply]; rfl)
+    ext x; simp only [TopCat.hom_comp, ContinuousMap.comp_apply]; rw [consIso_hom_apply]
+    -- As above, `simp` and `rw` cannot apply `TopCat.snd_apply` on the carrier of `⊗`.
+    exact TopCat.snd_apply _)
 
 /-- Evaluating a polynomial in the variables `X_{j+1}` at the classes of `(CPⁿ)^{m+1}` is
 evaluating it at those of `(CPⁿ)^m`, then pulling back along the first projection and the
