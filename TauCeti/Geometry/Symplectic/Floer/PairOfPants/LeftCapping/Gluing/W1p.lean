@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Gluing
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.W1p
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 
 /-!
@@ -97,7 +98,7 @@ theorem memLp_areaTransferCoeff_cappedBandChart_endCutoff (hp : 2 ≤ p) {T : �
     MemLp (cappedBandChart.areaTransferCoeff (V := V) p cappedCylindricalWeight
       (endCutoff one T)) ∞ stripMeasure :=
   cappedBandChart.memLp_areaTransferCoeff_of_le
-    (cappedDomain_def ▸ isWeight_cappedCylindricalWeight) hp
+    hasBoundedGeometry_cappedCylindricalWeight.isWeight hp
     (memLp_transferCoeff_cappedBandChart_endCutoff hT) two_pi_pos
     (ae_of_all _ two_pi_le_cappedBandChart_scale_mul_sqrt)
 
@@ -121,7 +122,7 @@ capped surface (`TauCeti.ConformalBandChart.transferW1p`). -/
 def cappedFarEndTransferW1p (hp : 2 ≤ p) (hpt : p ≠ ∞) :
     CylinderSobolev.W1p V p →L[ℝ]
       ConformalSobolev.W1p V cappedDomain cappedCylindricalWeight p :=
-  cappedBandChart.transferW1p (cappedDomain_def ▸ isWeight_cappedCylindricalWeight) hpt
+  cappedBandChart.transferW1p hasBoundedGeometry_cappedCylindricalWeight.isWeight hpt
     contDiffAt_comp_cappedBandChart_bandCoord (contDiff_endCutoff one 1)
     (fun _ _ hz ↦ ne_cappedBandChart_center_iff.1 hz)
     (memLp_areaTransferCoeff_cappedBandChart_endCutoff hp le_rfl)
@@ -132,7 +133,7 @@ transfer along its chart with the end cutoff at the height `1`. -/
 theorem coe_cappedFarEndTransferW1p (hp : 2 ≤ p) (hpt : p ≠ ∞) (x : CylinderSobolev.W1p V p) :
     (cappedFarEndTransferW1p hp hpt x : Lp (V × V × V) p
         (ConformalSobolev.areaMeasure cappedDomain cappedCylindricalWeight)) =
-      cappedBandChart.areaTransfer (cappedDomain_def ▸ isWeight_cappedCylindricalWeight) hpt
+      cappedBandChart.areaTransfer hasBoundedGeometry_cappedCylindricalWeight.isWeight hpt
         (endCutoff one 1) (x : Lp (V × V × V) p stripMeasure) :=
   ConformalBandChart.coe_transferW1p _ _ _ _ _ _ _ x
 
@@ -211,7 +212,7 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_cappedEndGluing_w1p
               Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
   obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_cappedBandChart_endCutoff_le (V := V)
   have ha := cappedBandChart.isLpScale_areaScale
-    (cappedDomain_def ▸ isWeight_cappedCylindricalWeight)
+    hasBoundedGeometry_cappedCylindricalWeight.isWeight
     (zero_lt_one.trans_le Fact.out).ne' hpt
   simpa only [cappedBandChart_chart, cappedBandChart_bandCoord, endBandCoord_apply] using
     ha.exists_forall_ge_exists_rightInverse_jetOperator_endGluing
