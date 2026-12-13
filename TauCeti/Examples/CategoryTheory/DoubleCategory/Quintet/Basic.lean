@@ -135,48 +135,17 @@ noncomputable def swapCat : Cat.{0, 0} ≃ Cat.{0, 0} :=
 private theorem swapCat_functor_comp_inverse :
     (Equivalence.induced swapCat).functor ⋙ (Equivalence.induced swapCat).inverse =
       𝟭 (InducedCategory Cat.{0, 0} swapCat) := by
-  refine CategoryTheory.Functor.ext (fun X ↦ ?_) (fun X Y f ↦ ?_)
-  · exact @Equiv.symm_apply_apply _ _ swapCat X
-  · apply InducedCategory.hom_ext
-    dsimp only [Functor.comp_obj, Functor.comp_map, Equivalence.induced,
-      inducedFunctor_obj, inducedFunctor_map, InducedCategory.homMk_hom,
-      Functor.id_obj, Functor.id_map]
-    rw [InducedCategory.comp_hom, InducedCategory.comp_hom]
-    simp only [InducedCategory.homMk_hom]
-    -- Unfold `Functor.comp_obj` inside the `eqToHom` endpoints.
-    erw [InducedCategory.eqToHom_hom, InducedCategory.eqToHom_hom]
+  refine CategoryTheory.Functor.ext (fun X ↦ by simp [Equivalence.induced]) (fun X Y f ↦ ?_)
+  apply InducedCategory.hom_ext
+  rw [InducedCategory.comp_hom, InducedCategory.comp_hom,
+    InducedCategory.eqToHom_hom, InducedCategory.eqToHom_hom]
+  simp [Equivalence.induced]
 
 private theorem swapCat_inverse_comp_functor :
     (Equivalence.induced swapCat).inverse ⋙ (Equivalence.induced swapCat).functor =
       𝟭 Cat.{0, 0} := by
-  refine CategoryTheory.Functor.ext (fun X ↦ ?_) (fun X Y f ↦ ?_)
-  · exact @Equiv.apply_symm_apply _ _ swapCat X
-  · dsimp only [Functor.comp_obj, Functor.comp_map, Equivalence.induced,
-      inducedFunctor_obj, inducedFunctor_map, InducedCategory.homMk_hom,
-      Functor.id_obj, Functor.id_map]
-    apply eq_of_heq
-    exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).trans
-      ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm
-
-private theorem swapCat_hvFG {a b : InducedCategory Cat.{0, 0} swapCat} (f : a ⟶ b) :
-    edgeCast (inferInstance : Category (InducedCategory Cat.{0, 0} swapCat))
-      (congrArg (fun K ↦ K.obj a) swapCat_functor_comp_inverse)
-      (congrArg (fun K ↦ K.obj b) swapCat_functor_comp_inverse)
-      ((Equivalence.induced swapCat).inverse.map ((Equivalence.induced swapCat).functor.map f)) =
-      f :=
-  (Quiver.Hom.cast_eq_iff_heq _ _ _ _).2
-    (congr_arg_heq (fun K : InducedCategory Cat.{0, 0} swapCat ⥤
-      InducedCategory Cat.{0, 0} swapCat ↦ K.map f) swapCat_functor_comp_inverse)
-
-private theorem swapCat_hvGF {a b : Cat.{0, 0}}
-    (f : Edge (StrictBicategory.category Cat.{0, 0}) a b) :
-    edgeCast (StrictBicategory.category Cat.{0, 0})
-      (congrArg (fun K ↦ K.obj a) swapCat_inverse_comp_functor)
-      (congrArg (fun K ↦ K.obj b) swapCat_inverse_comp_functor)
-      ((Equivalence.induced swapCat).functor.map ((Equivalence.induced swapCat).inverse.map f)) =
-      f :=
-  (Quiver.Hom.cast_eq_iff_heq _ _ _ _).2
-    (congr_arg_heq (fun K : Cat.{0, 0} ⥤ Cat.{0, 0} ↦ K.map f) swapCat_inverse_comp_functor)
+  refine CategoryTheory.Functor.ext (fun X ↦ by simp [Equivalence.induced]) (fun X Y f ↦ ?_)
+  simp [Equivalence.induced]
 
 /-- The quintet double category pulled back along the non-identity bijection `swapCat`. -/
 noncomputable abbrev swapQuintet :
@@ -198,27 +167,19 @@ noncomputable def swapIso : StrictDoubleIso swapQuintet (quintet Cat.{0, 0}) :=
     (Equivalence.induced swapCat).inverse
     swapCat_functor_comp_inverse swapCat_inverse_comp_functor
     (fun f ↦ (Equivalence.induced swapCat).inverse.map f)
-    swapCat_hvFG swapCat_hvGF
+    (edgeCast_functor_map swapCat_functor_comp_inverse)
+    (edgeCast_functor_map swapCat_inverse_comp_functor)
 
 /-- `swapIso` moves `natCategory` to `emptyCat`, so it is not the identity on objects. -/
 theorem swapIso_hom_obj_natCategory :
     swapIso.hom.obj (natCategory : InducedCategory Cat.{0, 0} swapCat) = emptyCat := by
-  have hhom : swapIso.hom = (quintet Cat.{0, 0}).comapProjection
-      (Equivalence.induced swapCat).functor
-      (fun f ↦ (Equivalence.induced swapCat).functor.map f)
-      (Equivalence.induced swapCat).functor.map_id
-      (Equivalence.induced swapCat).functor.map_comp :=
-    comapIso_hom (quintet Cat.{0, 0}) (Equivalence.induced swapCat).functor
-      (fun f ↦ (Equivalence.induced swapCat).functor.map f)
-      (Equivalence.induced swapCat).functor.map_id
-      (Equivalence.induced swapCat).functor.map_comp
-      (Equivalence.induced swapCat).inverse
-      swapCat_functor_comp_inverse swapCat_inverse_comp_functor
-      (fun f ↦ (Equivalence.induced swapCat).inverse.map f)
-      swapCat_hvFG swapCat_hvGF
-  rw [hhom, comapProjection_obj]
-  dsimp only [Equivalence.induced, inducedFunctor_obj, swapCat]
-  exact @Equiv.swap_apply_left _ (Classical.decEq _) natCategory emptyCat
+  rw [swapIso]
+  -- `StrictBicategory.category Cat` and `Cat.category` are definitionally equal, not reducible.
+  erw [comapIso_hom, comapProjection_obj]
+  · simp [Equivalence.induced, swapCat]
+  · exact (Equivalence.induced swapCat).functor.map_comp
+  · exact edgeCast_functor_map swapCat_functor_comp_inverse
+  · exact edgeCast_functor_map swapCat_inverse_comp_functor
 
 /-- `swapIso` acts nontrivially on `natCategory`. -/
 theorem swapIso_hom_obj_ne :

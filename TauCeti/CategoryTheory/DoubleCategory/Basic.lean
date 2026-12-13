@@ -51,8 +51,12 @@ equalities.
 ## Main declarations
 
 * `TauCeti.DoubleCategoryStruct`: boundary-indexed cells with identities and both pastings.
+* `TauCeti.StrictDoubleCategory.edgeCast`: transport of an edge along equalities of its
+  endpoints.
 * `TauCeti.DoubleCategoryStruct.Cell.cast`: transport of a cell along equalities of its
   boundary edges.
+* `TauCeti.DoubleCategoryStruct.Cell.castObj`: transport of a cell along equalities of its four
+  corner objects and four boundary edges.
 * `TauCeti.StrictDoubleCategory`: the laws of a strict double category, including
   `TauCeti.StrictDoubleCategory.interchange` and `TauCeti.StrictDoubleCategory.hId_id`.
 
@@ -100,6 +104,12 @@ abbrev edgeCast {O : Type u} (C : Category.{h} O) {a b a' b' : O} (ha : a = a') 
     (f : Edge C a b) : Edge C a' b' :=
   @Quiver.Hom.cast O C.toCategoryStruct.toQuiver a b a' b' ha hb f
 
+/-- Transporting an edge along reflexive endpoint equalities is the identity. -/
+@[simp]
+theorem edgeCast_rfl {O : Type u} (C : Category.{h} O) {a b : O} (f : Edge C a b) :
+    edgeCast C rfl rfl f = f :=
+  @Quiver.Hom.cast_rfl_rfl O C.toCategoryStruct.toQuiver a b f
+
 /-- Transporting an identity edge along equalities of its endpoints yields the identity edge. -/
 @[simp]
 theorem edgeCast_edgeId {O : Type u} (C : Category.{h} O) {a a' : O} (ha : a = a') :
@@ -129,6 +139,12 @@ theorem eq_edgeCast_iff {O : Type u} (C : Category.{h} O) {a b a' b' : O}
     g = edgeCast C ha hb f ↔ edgeCast C ha.symm hb.symm g = f := by
   subst ha hb
   rfl
+
+/-- Equality with an endpoint transport of an edge characterizes heterogeneous equality. -/
+theorem edgeCast_eq_iff_heq {O : Type u} (C : Category.{h} O) {a b a' b' : O}
+    (ha : a = a') (hb : b = b') (f : Edge C a b) (g : Edge C a' b') :
+    edgeCast C ha hb f = g ↔ f ≍ g :=
+  @Quiver.Hom.cast_eq_iff_heq O C.toCategoryStruct.toQuiver a b a' b' ha hb f g
 
 /-- Transport of edges along equalities of endpoints is injective. -/
 @[simp]
@@ -282,7 +298,8 @@ theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_rfl_obj
     (hp : p = p') (hq : q = q') (hl : l = l') (hr : r = r')
     (α : D.Cell p q l r) :
     α.castObj (rfl : a = a) (rfl : b = b) (rfl : c = c) (rfl : d = d)
-        (by exact hp) (by exact hq) (by exact hl) (by exact hr) =
+        ((edgeCast_rfl H p).trans hp) ((edgeCast_rfl H q).trans hq)
+        ((edgeCast_rfl V l).trans hl) ((edgeCast_rfl V r).trans hr) =
       α.cast hp hq hl hr := by
   subst hp hq hl hr
   rfl

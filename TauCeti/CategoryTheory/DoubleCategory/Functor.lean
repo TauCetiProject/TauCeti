@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Functor.Basic
 public import TauCeti.Combinatorics.Quiver.Prefunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Transpose
+import Mathlib.CategoryTheory.EqToHom
 
 /-!
 # Strict double functors and double isomorphisms
@@ -25,6 +26,9 @@ isomorphism is a pair of strict double functors whose two composites are equal t
 double functors; its inverse laws are equalities of double functors, not equivalences of
 categories of cells. Applied to an object, an edge or a cell, these inverse laws say that a
 double isomorphism followed by its inverse returns it after the stated boundary transports.
+Both strict double functors and double isomorphisms transpose between transposed double
+categories (`TauCeti.StrictDoubleFunctor.transpose` and `TauCeti.StrictDoubleIso.transpose`),
+exchanging the horizontal and vertical directions.
 
 `TauCeti.StrictDoubleIso.ofCellEquiv` constructs a double isomorphism between two strict double
 categories on the same edge categories, which is the identity on objects and on edges, from a
@@ -33,12 +37,13 @@ family of equivalences of cell types preserving identity cells and pastings.
 ## Main declarations
 
 * `TauCeti.StrictDoubleFunctor`, with `TauCeti.StrictDoubleFunctor.id`,
-  `TauCeti.StrictDoubleFunctor.comp` and `TauCeti.StrictDoubleFunctor.hext`;
+  `TauCeti.StrictDoubleFunctor.comp`, `TauCeti.StrictDoubleFunctor.ext`,
+  `TauCeti.StrictDoubleFunctor.hext` and `TauCeti.StrictDoubleFunctor.transpose`;
 * `TauCeti.StrictDoubleFunctor.hFunctor` and `TauCeti.StrictDoubleFunctor.vFunctor`: the edge
   functors in each direction;
 * `TauCeti.StrictDoubleIso`, with `TauCeti.StrictDoubleIso.refl`,
-  `TauCeti.StrictDoubleIso.symm`, `TauCeti.StrictDoubleIso.trans` and
-  `TauCeti.StrictDoubleIso.ofCellEquiv`.
+  `TauCeti.StrictDoubleIso.symm`, `TauCeti.StrictDoubleIso.trans`,
+  `TauCeti.StrictDoubleIso.transpose` and `TauCeti.StrictDoubleIso.ofCellEquiv`.
 -/
 
 @[expose] public section
@@ -48,6 +53,19 @@ universe s₁ s₂ s₃ s₄ u₁ u₂ u₃ u₄ h₁ h₂ h₃ h₄ v₁ v₂ v
 namespace TauCeti
 
 open CategoryTheory StrictDoubleCategory DoubleCategoryStruct
+
+namespace StrictDoubleCategory
+
+/-- Equal functors between explicitly supplied edge categories agree on morphisms after
+transporting endpoints along the induced object equalities. -/
+theorem edgeCast_functor_map {O₁ : Type u₁} {H₁ : Category.{h₁} O₁}
+    {O₂ : Type u₂} {H₂ : Category.{h₂} O₂}
+    {F G : @Functor O₁ H₁ O₂ H₂} (h : F = G) {a b : O₁} (f : Edge H₁ a b) :
+    edgeCast H₂ (congrArg (fun K ↦ K.obj a) h) (congrArg (fun K ↦ K.obj b) h) (F.map f) =
+      G.map f :=
+  (edgeCast_eq_iff_heq H₂ _ _ _ _).2 (@Functor.hcongr_hom O₁ H₁ O₂ H₂ F G h a b f)
+
+end StrictDoubleCategory
 
 variable {O₁ : Type u₁} {H₁ : Category.{h₁} O₁} {V₁ : Category.{v₁} O₁}
   {O₂ : Type u₂} {H₂ : Category.{h₂} O₂} {V₂ : Category.{v₂} O₂}
@@ -233,11 +251,9 @@ theorem ext {F G : StrictDoubleFunctor D₁ D₂} (h_obj : ∀ a, F.obj a = G.ob
         (h_hMap p) (h_hMap q) (h_vMap l) (h_vMap r) = G.map α) : F = G := by
   refine hext h_obj ?_ ?_ ?_
   · intro a b f
-    let : Category O₂ := H₂
-    exact (Quiver.Hom.cast_eq_iff_heq (h_obj a) (h_obj b) (F.hMap f) (G.hMap f)).1 (h_hMap f)
+    exact (edgeCast_eq_iff_heq H₂ (h_obj a) (h_obj b) (F.hMap f) (G.hMap f)).1 (h_hMap f)
   · intro a b f
-    let : Category O₂ := V₂
-    exact (Quiver.Hom.cast_eq_iff_heq (h_obj a) (h_obj b) (F.vMap f) (G.vMap f)).1 (h_vMap f)
+    exact (edgeCast_eq_iff_heq V₂ (h_obj a) (h_obj b) (F.vMap f) (G.vMap f)).1 (h_vMap f)
   · intro a b c d p q l r α
     exact (Cell.castObj_eq_iff_heq (h_obj a) (h_obj b) (h_obj c) (h_obj d)
       (h_hMap p) (h_hMap q) (h_vMap l) (h_vMap r) (F.map α) (G.map α)).1 (h_map α)
@@ -287,16 +303,14 @@ theorem hcongr_map {F G : StrictDoubleFunctor D₁ D₂} (h : F = G) {a b c d : 
 /-- Equal strict double functors agree on horizontal edges after endpoint transport. -/
 theorem congr_hMap {F G : StrictDoubleFunctor D₁ D₂} (h : F = G) {a b : O₁}
     (f : Edge H₁ a b) :
-    edgeCast H₂ (congr_obj h a) (congr_obj h b) (F.hMap f) = G.hMap f := by
-  let : Category O₂ := H₂
-  exact (Quiver.Hom.cast_eq_iff_heq _ _ _ _).2 (hcongr_hMap h f)
+    edgeCast H₂ (congr_obj h a) (congr_obj h b) (F.hMap f) = G.hMap f :=
+  (edgeCast_eq_iff_heq H₂ _ _ _ _).2 (hcongr_hMap h f)
 
 /-- Equal strict double functors agree on vertical edges after endpoint transport. -/
 theorem congr_vMap {F G : StrictDoubleFunctor D₁ D₂} (h : F = G) {a b : O₁}
     (f : Edge V₁ a b) :
-    edgeCast V₂ (congr_obj h a) (congr_obj h b) (F.vMap f) = G.vMap f := by
-  let : Category O₂ := V₂
-  exact (Quiver.Hom.cast_eq_iff_heq _ _ _ _).2 (hcongr_vMap h f)
+    edgeCast V₂ (congr_obj h a) (congr_obj h b) (F.vMap f) = G.vMap f :=
+  (edgeCast_eq_iff_heq V₂ _ _ _ _).2 (hcongr_vMap h f)
 
 /-- Equal strict double functors agree on cells after boundary transport. -/
 theorem congr_map {F G : StrictDoubleFunctor D₁ D₂} (h : F = G) {a b c d : O₁}
