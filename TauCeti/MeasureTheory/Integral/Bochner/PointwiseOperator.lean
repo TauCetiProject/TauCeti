@@ -28,8 +28,9 @@ measurable space. It is characterized by its values: a bounded operator `T` with
 `pointwiseIntegral μ F x = ∫ F y x dμ(y)`
 (`ContinuousLinearMap.pointwiseIntegral_apply_of_exists`). Such a `T` exists when `X` is complete
 and all the integrands are integrable (`ContinuousLinearMap.pointwiseIntegral_apply`). When
-instead `μ` is finite and the orbits are bounded by `C ‖x‖` almost everywhere, such a `T` exists
-without completeness of the domain `X`, since no closed graph theorem is needed
+instead `μ` is finite and every orbit `y ↦ F y x` is integrable and bounded by `C ‖x‖` almost
+everywhere, such a `T` exists without completeness of the domain `X`, since no closed graph
+theorem is needed
 (`ContinuousLinearMap.pointwiseIntegral_apply_of_bound`), and then the pointwise integral has
 norm at most `C μ(univ)` (`ContinuousLinearMap.norm_pointwiseIntegral_le`). A bounded operator
 commutes with the pointwise integral (`ContinuousLinearMap.map_pointwiseIntegral`).
@@ -100,8 +101,9 @@ variable (μ : Measure Y) (F : Y → X →L[𝕜] Z) in
 /-- The **pointwise (strong) integral** `∫ F y dμ(y)` of a family of bounded operators: when some
 bounded operator sends each `x` to `∫ F y x dμ(y)`, this is that operator
 (`pointwiseIntegral_eq_of_apply_eq`). Such an operator exists when `X` is complete and all the
-integrands are integrable (`pointwiseIntegral_apply`), when `μ` is finite and the integrands are
-uniformly bounded (`pointwiseIntegral_apply_of_bound`), or when `Z` is not complete
+integrands are integrable (`pointwiseIntegral_apply`), when `μ` is finite and every integrand
+`y ↦ F y x` is integrable and almost everywhere bounded by `C ‖x‖`
+(`pointwiseIntegral_apply_of_bound`), or when `Z` is not complete
 (`pointwiseIntegral_apply_of_not_completeSpace`). Otherwise the value is unspecified. -/
 noncomputable def pointwiseIntegral : X →L[𝕜] Z :=
   Function.invFun (fun T : X →L[𝕜] Z ↦ (T : X → Z)) fun x ↦ ∫ y, F y x ∂μ
