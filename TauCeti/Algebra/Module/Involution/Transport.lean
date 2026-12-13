@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Involution.Dual
+public import TauCeti.Algebra.Module.Involution.FormDual
 
 /-!
 # Transporting coefficient duality to the opposite ring
 
 Write `P* = Hom_R(P, R)` for the ordinary right dual of a left module and
 `D P = Hom_R(P, M)` for the left dual with coefficients in a module with involution `J` on
-`M`. The two actions on `M` play different roles. The first defines linearity of a functional
-and the second defines scalar multiplication on `D P`. Evaluation into `D (D P)` therefore
-applies `J` to the value of a functional.
+`M`, as in `TauCeti.Algebra.Module.Involution.FormDual`.
 
 For an invertible coefficient and finite projective `P`, the ordinary right dual transports
 this duality to the duality with coefficient `M*` over the opposite ring. The comparison
@@ -25,7 +24,6 @@ and full faithfulness of the ordinary dual `TauCeti.opDual_lcomp_bijective`.
 
 ## Main results
 
-* `formDualEvalEquiv` identifies a finite projective with its coefficient bidual.
 * `oppositeDualityEquiv` compares the two orders of dualization. The comparison is natural
   and respects evaluation (`oppositeDualityComparison_formDual`).
 * `transportFormEquiv` takes a pairing on `P` and `Q` to a pairing on `(D P)*` and `(D Q)*`.
@@ -47,201 +45,10 @@ open MulOpposite
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
   (J : ModuleWithInvolution R M)
 
--- The compiler needs the type synonym exposed to reuse the linear map instances.
--- The index selects the scalar action even though the underlying additive monoid ignores it.
-/-- The coefficient dual `Hom_R(P, M)`, a left module via the second action on `M`. -/
-@[expose] def FormDual (_J : ModuleWithInvolution R M) (P : Type*) [AddCommMonoid P] [Module R P] :=
-  P →ₗ[R] M
-
 variable {P Q U : Type*} [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q]
   [AddCommMonoid U] [Module R U]
 
-namespace FormDual
-
-instance : AddCommMonoid (J.FormDual P) := inferInstanceAs (AddCommMonoid (P →ₗ[R] M))
-
-instance {N : Type*} [AddCommGroup N] [Module R N] (K : ModuleWithInvolution R N) :
-    AddCommGroup (K.FormDual P) := inferInstanceAs (AddCommGroup (P →ₗ[R] N))
-
-instance : Module R (J.FormDual P) :=
-  Module.compHom (P →ₗ[R] M) J.secondAction
-
-instance : FunLike (J.FormDual P) P M := inferInstanceAs (FunLike (P →ₗ[R] M) P M)
-
-instance : LinearMapClass (J.FormDual P) R P M :=
-  inferInstanceAs (LinearMapClass (P →ₗ[R] M) R P M)
-
-variable {J}
-
-@[ext]
-theorem ext {f g : J.FormDual P} (h : ∀ x, f x = g x) : f = g :=
-  DFunLike.ext f g h
-
-variable (J) in
-/-- Regard an ordinary linear map into `M` as a member of the coefficient dual. -/
-def ofLinearMap : (P →ₗ[R] M) ≃+ J.FormDual P := AddEquiv.refl _
-
-@[simp]
-theorem ofLinearMap_apply (f : P →ₗ[R] M) (x : P) : ofLinearMap J f x = f x :=
-  (rfl)
-
-@[simp]
-theorem ofLinearMap_symm_apply (f : J.FormDual P) (x : P) : (ofLinearMap J).symm f x = f x :=
-  (rfl)
-
-instance : IsZeroApply (J.FormDual P) where
-instance : IsAddApply (J.FormDual P) where
-
-instance {N : Type*} [AddCommGroup N] [Module R N] (K : ModuleWithInvolution R N) :
-    IsNegApply (K.FormDual P) where
-
-instance {N : Type*} [AddCommGroup N] [Module R N] (K : ModuleWithInvolution R N) :
-    IsSubApply (K.FormDual P) where
-
-@[simp]
-theorem smul_apply (r : R) (f : J.FormDual P) (x : P) :
-    (r • f) x = J.secondAction r (f x) := (rfl)
-
-end FormDual
-
 open FormDual
-
-/-- Precomposition on the coefficient dual. -/
-def formDualMap (u : P →ₗ[R] Q) : J.FormDual Q →ₗ[R] J.FormDual P where
-  toFun f := ofLinearMap J (((ofLinearMap J).symm f).comp u)
-  map_add' _ _ := by ext; simp
-  map_smul' _ _ := by ext; simp
-
-@[simp]
-theorem formDualMap_apply (u : P →ₗ[R] Q) (f : J.FormDual Q) (x : P) :
-    J.formDualMap u f x = f (u x) := (rfl)
-
-@[simp]
-theorem formDualMap_id : J.formDualMap (LinearMap.id : P →ₗ[R] P) = LinearMap.id := by
-  ext; simp
-
-@[simp]
-theorem formDualMap_comp (v : Q →ₗ[R] U) (u : P →ₗ[R] Q) :
-    J.formDualMap (v ∘ₗ u) = J.formDualMap u ∘ₗ J.formDualMap v := by
-  ext; simp
-
-/-- Evaluation into the coefficient bidual, with the involution interchanging the actions. -/
-def formDualEval (P : Type*) [AddCommMonoid P] [Module R P] :
-    P →ₗ[R] J.FormDual (J.FormDual P) where
-  toFun x := ofLinearMap J
-    { toFun f := J (f x)
-      map_add' _ _ := by simp
-      map_smul' _ _ := by simp }
-  map_add' _ _ := by ext; simp
-  map_smul' _ _ := by ext; simp
-
-@[simp]
-theorem formDualEval_apply (x : P) (f : J.FormDual P) :
-    J.formDualEval P x f = J (f x) := (rfl)
-
-/-- Evaluation commutes with dualizing twice. -/
-theorem formDualEval_naturality (u : P →ₗ[R] Q) :
-    J.formDualEval Q ∘ₗ u = J.formDualMap (J.formDualMap u) ∘ₗ J.formDualEval P := by
-  ext; simp
-
-/-- The triangle identity for coefficient duality. -/
-@[simp]
-theorem formDualMap_formDualEval_comp_formDualEval :
-    J.formDualMap (J.formDualEval P) ∘ₗ J.formDualEval (J.FormDual P) = LinearMap.id := by
-  ext; simp
-
-/-- An ordinary functional `ψ` gives a linear family of rank-one coefficient functionals
-`m ↦ (x ↦ ψ x • J m)`. -/
-def formDualRankOne (ψ : Module.Dual R P) : M →ₗ[R] J.FormDual P where
-  toFun m := ofLinearMap J (ψ.smulRight (J m))
-  map_add' _ _ := by ext; simp [smul_add]
-  map_smul' _ _ := by ext; simp
-
-@[simp]
-theorem formDualRankOne_apply (ψ : Module.Dual R P) (m : M) (x : P) :
-    J.formDualRankOne ψ m x = ψ x • J m := (rfl)
-
-section FiniteProjective
-
-variable {n : ℕ} {b : Fin n → P} {ψ : Fin n → Module.Dual R P}
-
-/-- A dual basis for `P` expands every coefficient functional into rank-one terms. -/
-theorem sum_formDualRankOne_eq (hb : ∀ x, ∑ i, ψ i x • b i = x) (f : J.FormDual P) :
-    ∑ i, J.formDualRankOne (ψ i) (J (f (b i))) = f := by
-  ext x
-  simpa using congrArg f (hb x)
-
-variable [Module.Finite R P] [Module.Projective R P]
-
-/-- Linear maps out of a finite projective module's coefficient dual are determined on
-rank-one functionals. -/
-theorem formDual_hom_ext {u v : J.FormDual P →ₗ[R] Q}
-    (h : ∀ (φ : Module.Dual R P) (m : M), u (J.formDualRankOne φ m) = v (J.formDualRankOne φ m)) :
-    u = v := by
-  obtain ⟨_, _, _, hb⟩ := exists_sum_dual_smul_eq (R := R) (M := P)
-  ext f
-  conv_lhs => rw [← J.sum_formDualRankOne_eq hb f, map_sum]
-  simp_rw [h, ← map_sum, J.sum_formDualRankOne_eq hb]
-
-private theorem exists_formDual_retract :
-    ∃ (n : ℕ) (i : J.FormDual P →ₗ[R] (Fin n → M)) (p : (Fin n → M) →ₗ[R] J.FormDual P),
-      p ∘ₗ i = LinearMap.id := by
-  obtain ⟨n, b, ψ, hb⟩ := exists_sum_dual_smul_eq (R := R) (M := P)
-  refine ⟨n, LinearMap.pi fun j ↦ (ofLinearMap J).symm (J.formDualEval P (b j)),
-    ∑ j, J.formDualRankOne (ψ j) ∘ₗ LinearMap.proj j, ?_⟩
-  apply LinearMap.ext
-  intro f
-  simpa only [LinearMap.comp_apply, LinearMap.sum_apply, LinearMap.proj_apply,
-    LinearMap.pi_apply, ofLinearMap_symm_apply, formDualEval_apply, LinearMap.id_apply]
-    using J.sum_formDualRankOne_eq hb f
-
--- The compiler needs the type synonym exposed to reuse the linear map instances.
--- The index selects the scalar action even though the underlying additive monoid ignores it.
-/-- The coefficient dual of a finite projective is finite for any finite coefficient. -/
-instance FormDual.finite [Module.Finite R M] : Module.Finite R (J.FormDual P) :=
-  have ⟨_, i, p, hp⟩ := J.exists_formDual_retract (P := P)
-  .of_surjective p (LinearMap.surjective_of_comp_eq_id i p hp)
-
--- The compiler needs the type synonym exposed to reuse the linear map instances.
--- The index selects the scalar action even though the underlying additive monoid ignores it.
-/-- The coefficient dual of a finite projective is projective for any projective coefficient. -/
-instance FormDual.projective [Module.Projective R M] : Module.Projective R (J.FormDual P) :=
-  have ⟨_, i, p, hp⟩ := J.exists_formDual_retract (P := P)
-  .of_split i p hp
-
-/-- **Coefficient biduality.** For finite projective `P`, evaluation into the coefficient
-bidual is bijective as soon as the second action identifies `R` with `End_R(M)`. -/
-theorem formDualEval_bijective (h : Function.Bijective J.secondAction) :
-    Function.Bijective (J.formDualEval P) := by
-  obtain ⟨n, b, ψ, hb⟩ := exists_sum_dual_smul_eq (R := R) (M := P)
-  constructor
-  · intro x y e
-    have he (i : Fin n) : ψ i x = ψ i y := by
-      apply h.injective
-      ext m
-      simpa using DFunLike.congr_fun e (J.formDualRankOne (ψ i) m)
-    rw [← hb x, ← hb y]
-    simp_rw [he]
-  · intro F
-    choose r hr using fun i ↦ h.surjective
-      ((ofLinearMap J).symm F ∘ₗ J.formDualRankOne (ψ i))
-    refine ⟨∑ i, r i • b i, ?_⟩
-    ext f
-    have hf := congrArg F (J.sum_formDualRankOne_eq hb f)
-    simp only [map_sum] at hf
-    rw [← hf]
-    simp [hr]
-
-/-- Evaluation identifies a finite projective with its coefficient bidual. -/
-noncomputable def formDualEvalEquiv (h : Function.Bijective J.secondAction) :
-    P ≃ₗ[R] J.FormDual (J.FormDual P) :=
-  LinearEquiv.ofBijective (J.formDualEval P) (J.formDualEval_bijective h)
-
-@[simp]
-theorem formDualEvalEquiv_apply (h : Function.Bijective J.secondAction) (x : P) :
-    J.formDualEvalEquiv h x = J.formDualEval P x := (rfl)
-
-end FiniteProjective
 
 /-! ### Comparison with the dual coefficient -/
 
@@ -260,13 +67,10 @@ noncomputable def oppositeDualityComparison (P : Type*) [AddCommMonoid P] [Modul
     Module.Dual R (J.FormDual P) →ₗ[Rᵐᵒᵖ] (J.dual h).FormDual (Module.Dual R P) where
   toFun f := ofLinearMap (J.dual h)
     { toFun ψ := J.dual h (f ∘ₗ J.formDualRankOne ψ)
-      map_add' ψ χ := by
-        have ha : J.formDualRankOne (ψ + χ) = J.formDualRankOne ψ + J.formDualRankOne χ := by
-          ext; simp [add_smul]
-        simp [ha, LinearMap.comp_add]
+      map_add' _ _ := by simp [LinearMap.comp_add]
       map_smul' r ψ := by
-        rw [J.formDualRankOne_smul, ← LinearMap.comp_assoc, ← secondAction_dual_apply
-          (h := h) (r := r), apply_secondAction, RingHom.id_apply] }
+        ext m
+        simp [formDualRankOne_smul, ← LinearMap.comp_assoc, smul_eq_mul_unop] }
   map_add' f g := by
     apply FormDual.ext
     intro ψ
@@ -279,18 +83,15 @@ noncomputable def oppositeDualityComparison (P : Type*) [AddCommMonoid P] [Modul
 @[simp]
 theorem oppositeDualityComparison_apply (f : Module.Dual R (J.FormDual P))
     (ψ : Module.Dual R P) :
-    J.oppositeDualityComparison h P f ψ = J.dual h (f ∘ₗ J.formDualRankOne ψ) := (rfl)
+    J.oppositeDualityComparison h P f ψ = J.dual h (f ∘ₗ J.formDualRankOne ψ) := by
+  simp [oppositeDualityComparison]
 
 /-- Naturality in the left module. Both sides are covariant, with two dualizations. -/
 theorem oppositeDualityComparison_naturality (u : P →ₗ[R] Q) :
     J.oppositeDualityComparison h Q ∘ₗ (J.formDualMap u).lcomp Rᵐᵒᵖ R =
       (J.dual h).formDualMap (u.lcomp Rᵐᵒᵖ R) ∘ₗ J.oppositeDualityComparison h P := by
-  apply LinearMap.ext
-  intro f
-  apply FormDual.ext
-  intro ψ
-  simp only [LinearMap.comp_apply, oppositeDualityComparison_apply, formDualMap_apply]
-  congr 1
+  refine LinearMap.ext fun f ↦ FormDual.ext fun ψ ↦ ?_
+  simp [LinearMap.lcomp_apply', LinearMap.comp_assoc]
 
 variable [Module.Finite R P] [Module.Projective R P]
 
@@ -330,18 +131,31 @@ noncomputable def oppositeDualityEquiv :
 theorem oppositeDualityEquiv_apply (f : Module.Dual R (J.FormDual P)) :
     J.oppositeDualityEquiv h f = J.oppositeDualityComparison h P f := (rfl)
 
+/-- The inverse comparison restricts on a rank-one family to the dual involution. -/
+@[simp]
+theorem oppositeDualityEquiv_symm_apply_comp_formDualRankOne
+    (F : (J.dual h).FormDual (Module.Dual R P)) (ψ : Module.Dual R P) :
+    (J.oppositeDualityEquiv h).symm F ∘ₗ J.formDualRankOne ψ = J.dual h (F ψ) := by
+  apply (J.dual h).apply_injective
+  simpa only [oppositeDualityEquiv_apply, oppositeDualityComparison_apply, apply_apply] using
+    DFunLike.congr_fun ((J.oppositeDualityEquiv h).apply_symm_apply F) ψ
+
+@[simp]
+theorem oppositeDualityEquiv_symm_apply_formDualRankOne
+    (F : (J.dual h).FormDual (Module.Dual R P)) (ψ : Module.Dual R P) (m : M) :
+    (J.oppositeDualityEquiv h).symm F (J.formDualRankOne ψ m) = J.dual h (F ψ) m :=
+  LinearMap.congr_fun (J.oppositeDualityEquiv_symm_apply_comp_formDualRankOne h F ψ) m
+
 /-- The vector corresponding by biduality to the rank-one functional `g ↦ f g • J m`
 represents the functional `ψ ↦ (oppositeDualityComparison f ψ) m` on the right dual. -/
 theorem oppositeDualityComparison_apply_apply (f : Module.Dual R (J.FormDual P))
     (ψ : Module.Dual R P) (m : M) :
     J.oppositeDualityComparison h P f ψ m =
       ψ ((J.formDualEvalEquiv h).symm (J.formDualRankOne f m)) := by
-  obtain ⟨x, hx⟩ := (J.formDualEval_bijective h (P := P)).surjective (J.formDualRankOne f m)
-  rw [← hx, ← formDualEvalEquiv_apply J h, LinearEquiv.symm_apply_apply,
-    oppositeDualityComparison_apply, dual_apply]
+  rw [oppositeDualityComparison_apply, dual_apply]
   apply smulRightPairing_eq_iff.mpr
-  ext y
-  simpa using DFunLike.congr_fun hx (J.formDualRankOne ψ y)
+  rw [secondAction_apply_formDualEvalEquiv_symm]
+  ext; simp
 
 /-- **Compatibility with biduality.** Writing `α` for the comparison and `e`, `e'` for the
 two evaluation maps, `α_(D P) = D'(α_P) ∘ e'_(P*) ∘ (e_P)*`. This fixes the involution in
@@ -350,64 +164,18 @@ theorem oppositeDualityComparison_formDual :
     J.oppositeDualityComparison h (J.FormDual P) =
       (J.dual h).formDualMap (J.oppositeDualityComparison h P) ∘ₗ
         (J.dual h).formDualEval (Module.Dual R P) ∘ₗ (J.formDualEval P).lcomp Rᵐᵒᵖ R := by
-  apply LinearMap.ext
-  intro φ
-  apply FormDual.ext
-  intro f
-  rw [oppositeDualityComparison_apply, LinearMap.comp_apply, formDualMap_apply,
-    LinearMap.comp_apply, formDualEval_apply, apply_inj]
+  refine LinearMap.ext fun φ ↦ FormDual.ext fun f ↦ ?_
+  simp only [LinearMap.comp_apply, formDualMap_apply, formDualEval_apply]
+  rw [oppositeDualityComparison_apply, apply_inj]
   ext m
-  simp only [oppositeDualityComparison_apply_apply, LinearMap.lcomp_apply', LinearMap.comp_apply,
-    ← formDualEvalEquiv_apply J h, LinearEquiv.apply_symm_apply]
+  simp [oppositeDualityComparison_apply_apply, LinearMap.lcomp_apply',
+    -oppositeDualityComparison_apply]
 
 /-! ### Transport of forms -/
 
 section Forms
 
 omit [Module.Finite R P] [Module.Projective R P]
-
-/-- Transpose a coefficient pairing by exchanging its arguments and applying the involution. -/
-def formTranspose : (P →ₗ[R] J.FormDual Q) ≃+ (Q →ₗ[R] J.FormDual P) where
-  toFun B := J.formDualMap B ∘ₗ J.formDualEval Q
-  invFun B := J.formDualMap B ∘ₗ J.formDualEval P
-  left_inv _ := by ext; simp
-  right_inv _ := by ext; simp
-  map_add' _ _ := by ext; simp
-
-theorem formTranspose_def (B : P →ₗ[R] J.FormDual Q) :
-    J.formTranspose B = J.formDualMap B ∘ₗ J.formDualEval Q := (rfl)
-
-@[simp]
-theorem formTranspose_apply (B : P →ₗ[R] J.FormDual Q) (y : Q) (x : P) :
-    J.formTranspose B y x = J (B x y) := (rfl)
-
-@[simp]
-theorem formTranspose_symm :
-    (J.formTranspose (P := P) (Q := Q)).symm = J.formTranspose := (rfl)
-
-@[simp]
-theorem formTranspose_formTranspose (B : P →ₗ[R] J.FormDual Q) :
-    J.formTranspose (J.formTranspose B) = B := by
-  ext; simp
-
-/-- Full faithfulness of coefficient duality on maps into a reflexive module. -/
-theorem formDualMap_bijective (he : Function.Bijective (J.formDualEval Q)) :
-    Function.Bijective (J.formDualMap (P := P) (Q := Q)) := by
-  let e := LinearEquiv.ofBijective _ he
-  let a : (P →ₗ[R] Q) ≃+ (P →ₗ[R] J.FormDual (J.FormDual Q)) :=
-    (LinearEquiv.refl R P).arrowCongrAddEquiv e
-  have ha (u : P →ₗ[R] Q) : J.formDualMap u = J.formTranspose (a u) := by
-    ext
-    simp [a, e]
-  rw [funext ha]
-  exact J.formTranspose.bijective.comp a.bijective
-
-/-- Dualizing an isomorphism gives an isomorphism, for any coefficient. -/
-theorem formDualMap_bijective_of_bijective {u : P →ₗ[R] Q} (hu : Function.Bijective u) :
-    Function.Bijective (J.formDualMap u) := by
-  let e := LinearEquiv.ofBijective u hu
-  let a : (Q →ₗ[R] M) ≃+ (P →ₗ[R] M) := e.symm.arrowCongrAddEquiv (LinearEquiv.refl R M)
-  exact (ofLinearMap J).bijective.comp (a.bijective.comp (ofLinearMap J).symm.bijective)
 
 /-- Transport a coefficient pairing to the right modules `(D P)*` and `(D Q)*`.
 It is the comparison `(D P)* → D' (P*)` followed by precomposition with `B*`. -/
@@ -418,20 +186,16 @@ noncomputable def transportForm :
   toFun B := (J.dual h).formDualMap (B.lcomp Rᵐᵒᵖ R) ∘ₗ J.oppositeDualityComparison h P
   map_zero' := by
     refine LinearMap.ext fun f ↦ FormDual.ext fun g ↦ ?_
-    simp only [LinearMap.comp_apply, formDualMap_apply, LinearMap.lcomp_apply',
-      LinearMap.comp_zero, map_zero, LinearMap.zero_apply, zero_apply]
+    simp [LinearMap.lcomp_apply', -oppositeDualityComparison_apply]
   map_add' _ _ := by
-    apply LinearMap.ext
-    intro f
-    apply FormDual.ext
-    intro g
-    simp only [LinearMap.comp_apply, formDualMap_apply, LinearMap.lcomp_apply',
-      LinearMap.add_apply, add_apply, LinearMap.comp_add, map_add]
+    refine LinearMap.ext fun f ↦ FormDual.ext fun g ↦ ?_
+    simp [LinearMap.lcomp_apply', LinearMap.comp_add, -oppositeDualityComparison_apply]
 
 @[simp]
 theorem transportForm_apply (B : P →ₗ[R] J.FormDual Q)
     (f : Module.Dual R (J.FormDual P)) (g : Module.Dual R (J.FormDual Q)) :
-    J.transportForm h B f g = J.oppositeDualityComparison h P f (g ∘ₗ B) := (rfl)
+    J.transportForm h B f g = J.oppositeDualityComparison h P f (g ∘ₗ B) := by
+  simp [transportForm, LinearMap.lcomp_apply']
 
 /-- Transport commutes with pulling back a pairing along maps in both variables.
 The induced map on a transported module is the ordinary dual of the coefficient dual map. -/
@@ -450,7 +214,7 @@ theorem transportForm_comp {V : Type*} [AddCommMonoid V] [Module R V]
 end Forms
 
 /-- Nonsingular forms remain nonsingular after transport. -/
-theorem bijective_transportForm_of_bijective {B : P →ₗ[R] J.FormDual Q}
+theorem transportForm_bijective_of_bijective {B : P →ₗ[R] J.FormDual Q}
     (hB : Function.Bijective B) :
     Function.Bijective (J.transportForm h B) := by
   have hb : Function.Bijective (B.lcomp Rᵐᵒᵖ R) :=
@@ -465,17 +229,12 @@ symmetric forms for the dual involution. -/
 theorem transportForm_formTranspose [Module.Finite R Q] [Module.Projective R Q]
     (B : P →ₗ[R] J.FormDual Q) :
     J.transportForm h (J.formTranspose B) = (J.dual h).formTranspose (J.transportForm h B) := by
-  apply LinearMap.ext
-  intro g
-  apply FormDual.ext
-  intro f
+  refine LinearMap.ext fun g ↦ FormDual.ext fun f ↦ ?_
   have hn := DFunLike.congr_fun
     (LinearMap.congr_fun (J.oppositeDualityComparison_naturality h B) f) g
   rw [J.oppositeDualityComparison_formDual h] at hn
-  simp only [LinearMap.comp_apply, formDualMap_apply, formDualEval_apply,
-    LinearMap.lcomp_apply'] at hn
-  rw [transportForm_apply, formTranspose_apply, transportForm_apply]
-  rw [← hn, apply_apply, formTranspose_def, LinearMap.comp_assoc]
+  simpa [LinearMap.lcomp_apply', formTranspose_def, LinearMap.comp_assoc,
+    -oppositeDualityComparison_apply] using congrArg (J.dual h) hn
 
 variable [Module.Finite R Q] [Module.Projective R Q] (hJ : J.IsInvertible)
 
@@ -507,5 +266,34 @@ noncomputable def transportFormEquiv :
 @[simp]
 theorem transportFormEquiv_apply (B : P →ₗ[R] J.FormDual Q) :
     J.transportFormEquiv hJ B = J.transportForm hJ.bijective_secondAction B := (rfl)
+
+/-- Recover the original pairing at `x` by undoing the comparison, transposing back through
+coefficient biduality, and applying ordinary biduality on `D Q`. -/
+theorem transportFormEquiv_symm_apply
+    (C : Module.Dual R (J.FormDual P) →ₗ[Rᵐᵒᵖ]
+      (J.dual hJ.bijective_secondAction).FormDual (Module.Dual R (J.FormDual Q))) (x : P) :
+    (J.transportFormEquiv hJ).symm C x =
+      letI := hJ.finite
+      letI := hJ.projective
+      let K := J.dual hJ.bijective_secondAction
+      (opDualEvalEquiv R (J.FormDual Q)).symm
+        (opDualEval R P x ∘ₗ
+          (K.formDualEvalEquiv (J.isInvertible_dual hJ).bijective_secondAction).symm.toLinearMap ∘ₗ
+          K.formTranspose
+            (C ∘ₗ (J.oppositeDualityEquiv hJ.bijective_secondAction).symm.toLinearMap)) := by
+  have := hJ.finite
+  have := hJ.projective
+  let K := J.dual hJ.bijective_secondAction
+  let e := J.oppositeDualityEquiv (P := P) hJ.bijective_secondAction
+  obtain ⟨B, rfl⟩ := (J.transportFormEquiv hJ).surjective C
+  have ht (g : Module.Dual R (J.FormDual Q)) :
+      K.formTranspose (J.transportFormEquiv hJ B ∘ₗ e.symm.toLinearMap) g =
+        K.formDualEvalEquiv (J.isInvertible_dual hJ).bijective_secondAction (g ∘ₗ B) := by
+    refine FormDual.ext fun F ↦ ?_
+    simp [e, K]
+  apply (opDualEvalEquiv R (J.FormDual Q)).injective
+  ext g
+  dsimp [K, e] at ht
+  simp [ht, -transportFormEquiv_apply, -formDualEvalEquiv_apply]
 
 end TauCeti.ModuleWithInvolution
