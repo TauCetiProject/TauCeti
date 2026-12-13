@@ -15,27 +15,31 @@ finite measures on `[0, ∞)` and satisfies a strong Markov identity expressed t
 measure operations (Duquesne–Le Gall, *Random Trees, Lévy Processes and Spatial Branching
 Processes*, §1.2, pp. 26–28):
 
-* `TauCeti.Probability.topHeight`: the supremum of the support of a measure on `[0, ∞)`, defined
+* `MeasureTheory.Measure.topHeight`: the supremum of the support of a measure on `[0, ∞)`, defined
   as `sInf {h : ℝ | 0 ≤ h ∧ μ (Ioi h) = 0}`, with `topHeight 0 = 0` and junk value `0` if no
   upper tail is null;
-* `TauCeti.Probability.killTop`: the erasure operator `k_a μ` removing total mass `a` from the
-  top of `μ`, characterized for every finite measure `μ` and every `a : ℝ` by
+* `MeasureTheory.Measure.killTop`: the erasure operator `k_a μ` removing total mass `a` from the
+  top of a finite measure `μ` (returning `0` on infinite measures for `a > 0`), characterized for
+  every finite measure `μ` and every `a : ℝ` by
   `killTop a μ (Iic x) = min (μ (Iic x)) (μ univ - ENNReal.ofReal a)`;
-* `TauCeti.Probability.concatMeasure`: concatenation `[μ, ν] = μ + ν.map (· + topHeight μ)`
+* `MeasureTheory.Measure.concatMeasure`: concatenation `[μ, ν] = μ + ν.map (· + topHeight μ)`
   shifting `ν` on top of `μ`.
 
 ## Main results
 
-* `TauCeti.Probability.measure_Ioi_topHeight` and `TauCeti.Probability.topHeight_le_iff`: when `μ`
-  has a null upper tail, `topHeight μ` is the least nonnegative height above which `μ` vanishes.
-* `TauCeti.Probability.topHeight_add` and `TauCeti.Probability.topHeight_map_add_const`: behavior
-  of `topHeight` under addition and nonnegative translation.
-* `TauCeti.Probability.killTop_Iic`: the defining cumulative-mass identity of `killTop`.
-* `TauCeti.Probability.killTop_le` and `TauCeti.Probability.killTop_univ`: erasure is dominated
+* `MeasureTheory.Measure.measure_Ioi_topHeight` and `MeasureTheory.Measure.topHeight_le_iff`: when
+  `μ` has a null upper tail, `topHeight μ` is the least nonnegative height above which `μ` vanishes.
+* `MeasureTheory.Measure.topHeight_add` and `MeasureTheory.Measure.topHeight_map_add_const`:
+  behavior of `topHeight` under addition and nonnegative translation.
+* `MeasureTheory.Measure.nonempty_and_bddBelow_le_toReal_Iic`,
+  `MeasureTheory.Measure.toReal_Iio_sInf_le`, and `MeasureTheory.Measure.le_toReal_Iic_sInf`:
+  quantile cut-point bounds for finite measures on `ℝ`.
+* `MeasureTheory.Measure.killTop_Iic`: the defining cumulative-mass identity of `killTop`.
+* `MeasureTheory.Measure.killTop_le` and `MeasureTheory.Measure.killTop_univ`: erasure is dominated
   by the original measure and reduces total mass by `ENNReal.ofReal a`.
-* `TauCeti.Probability.killTop_killTop`: the semigroup property
+* `MeasureTheory.Measure.killTop_killTop`: the semigroup property
   `killTop b (killTop a μ) = killTop (a + b) μ` for `0 ≤ a` and `0 ≤ b`.
-* `TauCeti.Probability.topHeight_concatMeasure` and `TauCeti.Probability.concatMeasure_assoc`:
+* `MeasureTheory.Measure.topHeight_concatMeasure` and `MeasureTheory.Measure.concatMeasure_assoc`:
   additivity of `topHeight` under concatenation and associativity of `concatMeasure`.
 
 ## References
@@ -51,7 +55,7 @@ noncomputable section
 open Filter MeasureTheory Set
 open scoped ENNReal Topology
 
-namespace TauCeti.Probability
+namespace MeasureTheory.Measure
 
 /-! ### Top height -/
 
@@ -165,9 +169,10 @@ theorem topHeight_map_add_const {μ : Measure ℝ}
 
 /-! ### Erasure (`killTop`) -/
 
-/-- The erasure operator `k_a μ` of Duquesne–Le Gall (p. 28), removing mass `a` from the top of
-`μ`. The branch `a ≤ 0` returns `μ` so that measures of unbounded support are preserved at
-`a = 0`. -/
+/-- The erasure operator `k_a μ` of Duquesne–Le Gall (p. 28). For a finite measure `μ` and `a > 0`,
+it removes mass `a` from the top of `μ` (returning `0` if `μ univ ≤ ENNReal.ofReal a`). The branch
+`a ≤ 0` returns `μ` so that arbitrary measures are preserved at `a = 0`, while for an infinite
+measure `μ` (`(μ univ).toReal = 0`) every `a > 0` returns `0`. -/
 def killTop (a : ℝ) (μ : Measure ℝ) : Measure ℝ :=
   let m := (μ univ).toReal - a
   let r := sInf {r : ℝ | m ≤ (μ (Iic r)).toReal}
@@ -203,10 +208,13 @@ theorem killTop_of_mass_le {a : ℝ} {μ : Measure ℝ} (ha : 0 < a) (h : (μ un
     killTop a μ = 0 := by
   rw [killTop_def, ite_eq_right ha.not_ge, ite_eq_left (sub_nonpos.mpr h)]
 
-private theorem killTop_cut_nonempty_bddBelow {μ : Measure ℝ} [IsFiniteMeasure μ] {m : ℝ}
+/-- For a measure `μ` on `ℝ` and a threshold `0 < m < (μ univ).toReal`, the upper level set
+`{r | m ≤ (μ (Iic r)).toReal}` is nonempty and bounded below. -/
+theorem nonempty_and_bddBelow_le_toReal_Iic {μ : Measure ℝ} {m : ℝ}
     (hm0 : 0 < m) (hm1 : m < (μ univ).toReal) :
     {r : ℝ | m ≤ (μ (Iic r)).toReal}.Nonempty ∧
       BddBelow {r : ℝ | m ≤ (μ (Iic r)).toReal} := by
+  have : IsFiniteMeasure μ := ⟨lt_top_iff_ne_top.mpr fun h ↦ by simp [h] at hm1; linarith⟩
   have hunion : (⋃ n : ℕ, Iic (n : ℝ)) = univ := by
     ext x; simp only [mem_iUnion, mem_Iic, mem_univ, iff_true]; exact exists_nat_ge x
   have htend_top : Tendsto (fun n : ℕ ↦ μ (Iic (n : ℝ))) atTop (𝓝 (μ univ)) := by
@@ -245,11 +253,15 @@ private theorem killTop_cut_nonempty_bddBelow {μ : Measure ℝ} [IsFiniteMeasur
     exact (hmx.trans hle).not_gt hn
   exact ⟨hne, hbdd⟩
 
-private theorem killTop_cut_Iio_le {μ : Measure ℝ} [IsFiniteMeasure μ] {m : ℝ}
+/-- At the quantile cut point `r = sInf {r | m ≤ (μ (Iic r)).toReal}` for `0 < m < (μ univ).toReal`,
+the strict left ray has mass `(μ (Iio r)).toReal ≤ m` and every `x < r` has
+`(μ (Iic x)).toReal < m`. -/
+theorem toReal_Iio_sInf_le {μ : Measure ℝ} {m : ℝ}
     (hm0 : 0 < m) (hm1 : m < (μ univ).toReal) :
     let r := sInf {r : ℝ | m ≤ (μ (Iic r)).toReal}
     (μ (Iio r)).toReal ≤ m ∧ ∀ x < r, (μ (Iic x)).toReal < m := by
-  obtain ⟨_, hbdd⟩ := killTop_cut_nonempty_bddBelow hm0 hm1
+  have : IsFiniteMeasure μ := ⟨lt_top_iff_ne_top.mpr fun h ↦ by simp [h] at hm1; linarith⟩
+  obtain ⟨_, hbdd⟩ := nonempty_and_bddBelow_le_toReal_Iic hm0 hm1
   set r := sInf {r : ℝ | m ≤ (μ (Iic r)).toReal}
   have hlt_m : ∀ x < r, (μ (Iic x)).toReal < m := fun x hx ↦
     not_le.mp fun hmx ↦ (csInf_le hbdd hmx).not_gt hx
@@ -278,10 +290,13 @@ private theorem killTop_cut_Iio_le {μ : Measure ℝ} [IsFiniteMeasure μ] {m : 
   refine ⟨?_, hlt_m⟩
   rwa [← ENNReal.ofReal_le_ofReal_iff hm0.le, ENNReal.ofReal_toReal (measure_ne_top μ _)]
 
-private theorem killTop_cut_le_Iic {μ : Measure ℝ} [IsFiniteMeasure μ] {m : ℝ}
+/-- At the quantile cut point `r = sInf {r | m ≤ (μ (Iic r)).toReal}` for `0 < m < (μ univ).toReal`,
+the closed left ray achieves the threshold: `m ≤ (μ (Iic r)).toReal`. -/
+theorem le_toReal_Iic_sInf {μ : Measure ℝ} {m : ℝ}
     (hm0 : 0 < m) (hm1 : m < (μ univ).toReal) :
     m ≤ (μ (Iic (sInf {r : ℝ | m ≤ (μ (Iic r)).toReal}))).toReal := by
-  obtain ⟨hne, _⟩ := killTop_cut_nonempty_bddBelow hm0 hm1
+  have : IsFiniteMeasure μ := ⟨lt_top_iff_ne_top.mpr fun h ↦ by simp [h] at hm1; linarith⟩
+  obtain ⟨hne, _⟩ := nonempty_and_bddBelow_le_toReal_Iic hm0 hm1
   set r := sInf {r : ℝ | m ≤ (μ (Iic r)).toReal}
   have hinter : Iic r = ⋂ n : ℕ, Iic (r + 1 / (n + 1 : ℝ)) := by
     ext x; simp only [mem_Iic, mem_iInter]
@@ -331,8 +346,8 @@ theorem killTop_Iic (a : ℝ) (μ : Measure ℝ) [IsFiniteMeasure μ] (x : ℝ) 
     rw [tsub_eq_zero_of_le hle, min_eq_right zero_le]
   have hm0 : 0 < m := not_le.mp hm
   have hm1 : m < (μ univ).toReal := by linarith
-  obtain ⟨hIio, hlt_m⟩ := killTop_cut_Iio_le hm0 hm1
-  have hIic := killTop_cut_le_Iic hm0 hm1
+  obtain ⟨hIio, hlt_m⟩ := toReal_Iio_sInf_le hm0 hm1
+  have hIic := le_toReal_Iic_sInf hm0 hm1
   set r := sInf {r : ℝ | m ≤ (μ (Iic r)).toReal}
   have hm_eq : μ univ - ENNReal.ofReal a = ENNReal.ofReal m := by
     rw [← ENNReal.ofReal_toReal (measure_ne_top μ univ), ENNReal.ofReal_sub _ ha'.le]
@@ -369,7 +384,7 @@ theorem killTop_le (a : ℝ) (μ : Measure ℝ) : killTop a μ ≤ μ := by
   by_cases hm : m ≤ 0
   · rw [killTop_of_mass_le ha' (sub_nonpos.mp hm)]
     exact Measure.zero_le μ
-  have hIic := killTop_cut_le_Iic (not_le.mp hm) (by linarith)
+  have hIic := le_toReal_Iic_sInf (not_le.mp hm) (by linarith)
   set r := sInf {r : ℝ | m ≤ (μ (Iic r)).toReal}
   have hatom : ENNReal.ofReal (m - (μ (Iio r)).toReal) ≤ μ {r} := by
     have hsplit : μ (Iic r) = μ (Iio r) + μ {r} := by
@@ -401,25 +416,19 @@ instance isFiniteMeasure_killTop (a : ℝ) (μ : Measure ℝ) [IsFiniteMeasure �
 /-- Total mass after erasing `a` from a finite measure `μ`. -/
 theorem killTop_univ (a : ℝ) (μ : Measure ℝ) [IsFiniteMeasure μ] :
     killTop a μ univ = μ univ - ENNReal.ofReal a := by
-  by_cases ha : a ≤ 0
-  · rw [killTop_of_nonpos ha, ENNReal.ofReal_eq_zero.mpr ha, tsub_zero]
-  have ha' : 0 < a := not_le.mp ha
-  set m := (μ univ).toReal - a
-  by_cases hm : m ≤ 0
-  · rw [killTop_of_mass_le ha' (sub_nonpos.mp hm), FunLike.coe_zero, Pi.zero_apply]
-    have hle : μ univ ≤ ENNReal.ofReal a := by
-      rw [← ENNReal.ofReal_toReal (measure_ne_top μ univ)]
-      exact ENNReal.ofReal_le_ofReal (sub_nonpos.mp hm)
-    exact (tsub_eq_zero_of_le hle).symm
-  obtain ⟨hIio, _⟩ := killTop_cut_Iio_le (not_le.mp hm) (by linarith)
-  set r := sInf {r : ℝ | m ≤ (μ (Iic r)).toReal}
-  have hsum : μ (Iio r) + ENNReal.ofReal (m - (μ (Iio r)).toReal) = ENNReal.ofReal m := by
-    nth_rw 1 [← ENNReal.ofReal_toReal (measure_ne_top μ (Iio r))]
-    rw [← ENNReal.ofReal_add ENNReal.toReal_nonneg (sub_nonneg.mpr hIio), add_sub_cancel]
-  rw [killTop_def, ite_eq_right ha, ite_eq_right hm, add_apply,
-    Measure.restrict_apply MeasurableSet.univ, univ_inter, smul_apply, smul_eq_mul,
-    Measure.dirac_apply' _ MeasurableSet.univ, indicator_of_mem (mem_univ r), Pi.one_apply, mul_one,
-    hsum, ← ENNReal.ofReal_toReal (measure_ne_top μ univ), ENNReal.ofReal_sub _ ha'.le]
+  have hunion : (⋃ n : ℕ, Iic (n : ℝ)) = univ := by
+    ext x; simp only [mem_iUnion, mem_Iic, mem_univ, iff_true]; exact exists_nat_ge x
+  have hmono : Monotone fun n : ℕ ↦ Iic (n : ℝ) :=
+    fun _ _ h ↦ Iic_subset_Iic.mpr (Nat.cast_le.mpr h)
+  have ht₁ : Tendsto (fun n : ℕ ↦ killTop a μ (Iic (n : ℝ))) atTop (𝓝 (killTop a μ univ)) := by
+    rw [← hunion]; exact tendsto_measure_iUnion_atTop hmono
+  have ht₂ : Tendsto (fun n : ℕ ↦ μ (Iic (n : ℝ))) atTop (𝓝 (μ univ)) := by
+    rw [← hunion]; exact tendsto_measure_iUnion_atTop hmono
+  have ht₃ : Tendsto (fun n : ℕ ↦ min (μ (Iic (n : ℝ))) (μ univ - ENNReal.ofReal a)) atTop
+      (𝓝 (min (μ univ) (μ univ - ENNReal.ofReal a))) :=
+    ht₂.min tendsto_const_nhds
+  simp_rw [← killTop_Iic a μ] at ht₃
+  rw [tendsto_nhds_unique ht₁ ht₃, min_eq_right tsub_le_self]
 
 /-- Semigroup property of erasure (Duquesne–Le Gall, p. 28): erasing `a ≥ 0` and then `b ≥ 0`
 equals erasing `a + b`. -/
@@ -518,4 +527,4 @@ theorem concatMeasure_assoc {μ ν : Measure ℝ}
     linarith
   rw [hcomp]
 
-end TauCeti.Probability
+end MeasureTheory.Measure
