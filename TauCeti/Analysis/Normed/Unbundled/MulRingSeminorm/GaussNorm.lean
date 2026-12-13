@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Polynomial.GaussNorm
 public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.Ker
 
+import TauCeti.RingTheory.Polynomial.Gauss.Norm
+
 /-!
 # The Gauss seminorm of a nonarchimedean multiplicative seminorm
 
@@ -26,6 +28,8 @@ radius `r` of the analytic affine line over that point.
 
 ## Main definitions and results
 
+* `MulRingSeminorm.gaussNorm_map_mk_kerLift`: the Gauss norm of a polynomial for `p` is that of
+  its reduction modulo `p.ker` for `p.kerLift`.
 * `MulRingSeminorm.gaussNorm`: the Gauss seminorm of radius `r`.
 * `MulRingSeminorm.gaussNorm_C`, `MulRingSeminorm.gaussNorm_X`: it extends `p` and gives `X` the
   value `r`.
@@ -48,7 +52,7 @@ variable {R : Type*} [CommRing R] (p : MulRingSeminorm R)
 
 /-- The Gauss norm of a polynomial for `p` is that of its reduction modulo `p.ker` for the
 absolute value `p.kerLift`. -/
-private theorem gaussNorm_map_mk {c : ℝ} (hc : 0 ≤ c) (f : R[X]) :
+theorem gaussNorm_map_mk_kerLift {c : ℝ} (hc : 0 ≤ c) (f : R[X]) :
     (f.map (Ideal.Quotient.mk p.ker)).gaussNorm p.kerLift c = f.gaussNorm p c := by
   rw [← Polynomial.gaussNorm_coe_powerSeries _ _ hc, ← Polynomial.gaussNorm_coe_powerSeries _ _ hc,
     PowerSeries.gaussNorm_eq, PowerSeries.gaussNorm_eq]
@@ -66,7 +70,7 @@ noncomputable def gaussNorm (hp : IsNonarchimedean p) (r : ℝ) (hr : 0 < r) :
     simp [← Polynomial.gaussNorm_coe_powerSeries _ _ hr.le, PowerSeries.gaussNorm_eq]
   map_one' := by simpa using Polynomial.gaussNorm_C p r 1
   map_mul' f g := by
-    simp only [← gaussNorm_map_mk p hr.le, Polynomial.map_mul]
+    simp only [← gaussNorm_map_mk_kerLift p hr.le, Polynomial.map_mul]
     exact Polynomial.gaussNorm_mul (isNonarchimedean_kerLift p hp) hr _ _
 
 variable {p}
@@ -85,8 +89,7 @@ theorem gaussNorm_C (hp : IsNonarchimedean p) {r : ℝ} (hr : 0 < r) (a : R) :
 @[simp]
 theorem gaussNorm_X (hp : IsNonarchimedean p) {r : ℝ} (hr : 0 < r) :
     p.gaussNorm hp r hr X = r := by
-  rw [gaussNorm_apply, ← monomial_one_one_eq_X, Polynomial.gaussNorm_monomial, map_one, one_mul,
-    pow_one]
+  simp [gaussNorm_apply]
 
 /-- A polynomial has Gauss seminorm zero exactly when all its coefficients lie in the kernel
 of `p`. -/

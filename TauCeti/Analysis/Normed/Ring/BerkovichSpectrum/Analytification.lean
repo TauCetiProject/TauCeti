@@ -276,6 +276,7 @@ theorem preimage_toPrimeSpectrum_basicOpen (f : A) :
   simp
 
 /-- The kernel map commutes with the maps induced by a `k`-algebra homomorphism. -/
+@[simp]
 theorem toPrimeSpectrum_comap (f : A →ₐ[k] B) (x : AffineAnalytification k B) :
     toPrimeSpectrum (comap f x) = PrimeSpectrum.comap f.toRingHom (toPrimeSpectrum x) :=
   PrimeSpectrum.ext <| Ideal.ext fun a => by simp
@@ -385,27 +386,37 @@ theorem localizationHomeomorph_symm_apply_mk'
     (localizationHomeomorph M S).symm x (IsLocalization.mk' S a m) = x.val a / x.val m :=
   MulRingSeminorm.localization_mk' _ S _ a m
 
+@[simp]
+theorem localizationHomeomorph_symm_apply_algebraMap
+    (x : {x : AffineAnalytification k A // ∀ m ∈ M, x m ≠ 0}) (a : A) :
+    (localizationHomeomorph M S).symm x (algebraMap A S a) = x.val a :=
+  MulRingSeminorm.localization_algebraMap _ S _ a
+
+/-- The homeomorphism `localizationHomeomorph`, followed by the inclusion of the subspace, is the
+map of analytifications induced by `A → S`. -/
+theorem val_comp_localizationHomeomorph :
+    Subtype.val ∘ localizationHomeomorph M S = comap (k := k) (IsScalarTower.toAlgHom k A S) :=
+  funext (coe_localizationHomeomorph_apply M S)
+
 include M in
 /-- For a localization `S` of `A`, the map of analytifications induced by `A → S` is an
 embedding. -/
 theorem isEmbedding_comap_of_isLocalization :
     IsEmbedding (comap (k := k) (IsScalarTower.toAlgHom k A S)) := by
-  convert IsEmbedding.subtypeVal.comp (localizationHomeomorph M S).isEmbedding
-  exact funext fun y => (coe_localizationHomeomorph_apply M S y).symm
+  rw [← val_comp_localizationHomeomorph M S]
+  exact IsEmbedding.subtypeVal.comp (localizationHomeomorph M S).isEmbedding
 
 include M in
 /-- For a localization `S` of `A` at `M`, the image of the analytification of `Spec S` consists
 of the points of the analytification of `Spec A` that do not vanish on `M`. -/
 theorem range_comap_of_isLocalization :
     range (comap (k := k) (IsScalarTower.toAlgHom k A S)) = {x | ∀ m ∈ M, x m ≠ 0} := by
-  have : ⇑(comap (k := k) (IsScalarTower.toAlgHom k A S)) =
-      Subtype.val ∘ localizationHomeomorph M S :=
-    funext fun y => (coe_localizationHomeomorph_apply M S y).symm
-  rw [this, range_comp, (localizationHomeomorph M S).range_coe, image_univ,
-    Subtype.range_coe_subtype]
+  rw [← val_comp_localizationHomeomorph M S, range_comp, (localizationHomeomorph M S).range_coe,
+    image_univ, Subtype.range_coe_subtype]
 
-/-- For the localization `S = A_f` of `A` at an element `f`, the map of analytifications induced by
-`A → A_f` is an open embedding onto the points lying over the principal open set `D(f)`. -/
+/-- For the localization `S = A_f` of `A` at an element `f`, the image of the analytification
+of `Spec A_f` consists of the points lying over the principal open set `D(f)`, those not
+vanishing at `f`. -/
 theorem range_comap_of_isLocalization_away (f : A) [IsLocalization.Away f S] :
     range (comap (k := k) (IsScalarTower.toAlgHom k A S)) =
       toPrimeSpectrum ⁻¹' (PrimeSpectrum.basicOpen f : Set (PrimeSpectrum A)) := by
