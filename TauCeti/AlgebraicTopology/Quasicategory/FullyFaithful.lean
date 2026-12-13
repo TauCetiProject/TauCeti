@@ -97,12 +97,12 @@ namespace rightMappingSpace
 
 open Limits MorphismProperty
 
--- The inclusion of a right mapping space into its slice, used in the base-change square.
-private noncomputable def fiberToSlice (x y : X _⦋0⦌) :
+/-- Inclusion of the right mapping space as the fibre of the slice projection. -/
+noncomputable def fiberToSlice (x y : X _⦋0⦌) :
     (X.rightMappingSpace x y : SSet.{u}) ⟶ slice (yonedaEquiv.symm y) :=
   (sliceFiberIso x y).inv ≫ (fiber (slice.π (yonedaEquiv.symm y)) x).ι
 
-private instance (x y : X _⦋0⦌) : Mono (fiberToSlice x y) := by
+instance (x y : X _⦋0⦌) : Mono (fiberToSlice x y) := by
   dsimp only [fiberToSlice]
   infer_instance
 
@@ -117,8 +117,8 @@ private instance (p : X ⟶ Y) (x y : X _⦋0⦌) : Mono (mappedFiberToSlice p x
   dsimp only [mappedFiberToSlice]
   infer_instance
 
--- Constant at `x` in the first component and the fibre inclusion in the second component.
-private noncomputable def slicePullbackMap (p : X ⟶ Y) (x y : X _⦋0⦌) :
+/-- Constant at `x` in the first component and the fibre inclusion in the second. -/
+noncomputable def slicePullbackMap (p : X ⟶ Y) (x y : X _⦋0⦌) :
     (Y.rightMappingSpace (p.app _ x) (p.app _ y) : SSet.{u}) ⟶
       pullback (slice.map (𝟙 _) p (by simp) :
           slice ((⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι ≫ yonedaEquiv.symm y) ⟶
@@ -136,12 +136,40 @@ private noncomputable def slicePullbackMap (p : X ⟶ Y) (x y : X _⦋0⦌) :
   simp only [mappedFiberToSlice, fiberToSlice, Category.assoc, slice.map_π,
     Category.comp_id, fiber.ι_comp, comp_const]
 
+/-- Each vertex of the target of relative slice restriction along the empty diagram
+comes from a target mapping space, with source prescribed by the first projection. -/
+lemma exists_slicePullbackMap_app (p : X ⟶ Y) (y : X _⦋0⦌) (z) :
+    ∃ x t, (slicePullbackMap p x y).app (op ⦋0⦌) t = z := by
+  have : IsIso (slice.π ((⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι ≫ yonedaEquiv.symm y)) :=
+    slice.isIso_π _ (by rintro ⟨⟨_, ⟨⟩⟩⟩)
+  let f := yonedaEquiv.symm z
+  let x := yonedaEquiv (f ≫ pullback.fst _ _ ≫ slice.π _)
+  have hx : f ≫ pullback.fst _ _ ≫ slice.π _ = const x := by
+    exact yonedaEquiv.injective (yonedaEquiv_const x).symm
+  let e : slice (yonedaEquiv.symm y ≫ p) ⟶ slice (yonedaEquiv.symm (p.app _ y)) :=
+    slice.map (𝟙 _) (𝟙 Y) (by simp)
+  have h : (f ≫ pullback.snd _ _ ≫ e) ≫ slice.π _ = const (p.app _ x) := by
+    have hh := (f ≫= pullback.condition) =≫ slice.π _
+    simp only [Category.assoc, slice.map_π, Category.comp_id] at hh
+    dsimp only [e]
+    rw [Category.assoc, Category.assoc, slice.map_π,
+      Category.comp_id, ← hh, ← Category.assoc (pullback.fst _ _), ← Category.assoc f,
+      hx, const_comp]
+  let t := fiber.lift _ _ _ h ≫ (sliceFiberIso (p.app _ x) (p.app _ y)).hom
+  have ht : t ≫ slicePullbackMap p x y = f := by
+    apply pullback.hom_ext
+    · rw [← cancel_mono (slice.π _)]
+      simp only [slicePullbackMap, Category.assoc, pullback.lift_fst_assoc, IsIso.inv_hom_id,
+        Category.comp_id, comp_const, hx]
+    · simp [t, slicePullbackMap, mappedFiberToSlice, fiberToSlice, e]
+  exact ⟨x, yonedaEquiv t, by rw [← yonedaEquiv_comp, ht, Equiv.apply_symm_apply]⟩
+
 /-- **The map of right mapping spaces is a base change of a relative slice map.** For a map
 `p : X ⟶ Y` and vertices `x` and `y` of `X`, the map `Hom^R_X(x, y) ⟶ Hom^R_Y(p x, p y)` is,
 through `SSet.rightMappingSpace.sliceFiberIso`, the base change of the relative slice map
 `X_{/y} ⟶ X_{/∅} ×_{Y_{/∅}} Y_{/p y}` along the empty diagram. The bottom map is constant
 at `x` in `X_{/∅} ≅ X` and includes `Hom^R_Y(p x, p y)` as the fibre of `Y_{/p y}` over `p x`. -/
-private lemma isPullback_map (p : X ⟶ Y) (x y : X _⦋0⦌) :
+lemma isPullback_map (p : X ⟶ Y) (x y : X _⦋0⦌) :
     IsPullback (fiberToSlice x y) (map x y p)
       (slice.restrictionMap (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι p (yonedaEquiv.symm y))
       (slicePullbackMap p x y) := by
