@@ -74,7 +74,7 @@ theorem isFourierSymbol_intervalProjectionSymbol (a b : ℝ) :
 
 /-- An interval projection is half the difference of two modulated Hilbert transforms,
 multiplied by `i`. The identity holds away from the interval endpoints. -/
-theorem intervalProjectionSymbol_eq_hilbert_ae {a b : ℝ} (hab : a ≤ b) :
+theorem intervalProjectionSymbol_ae_eq_smul_sub_rieszSymbol {a b : ℝ} (hab : a ≤ b) :
     intervalProjectionSymbol X a b =ᵐ[volume]
       fun ξ ↦ (Complex.I / 2) •
         (rieszSymbol (1 : ℝ) (ξ - a) • ContinuousLinearMap.id ℂ X -
@@ -93,23 +93,41 @@ theorem intervalProjectionSymbol_eq_hilbert_ae {a b : ℝ} (hab : a ≤ b) :
   · simp [hb.not_gt, Real.sign_of_pos (sub_pos.mpr ha),
       Real.sign_of_pos (sub_pos.mpr hb)]
 
+/-- Signed expanding interval symbols converge pointwise in operator norm to the Hilbert
+symbol, including at the origin where both sides vanish. -/
+theorem tendsto_smul_sub_intervalProjectionSymbol (ξ : ℝ) :
+    Tendsto (fun n : ℕ ↦ -Complex.I •
+      (intervalProjectionSymbol X 0 (n + 1) ξ -
+        intervalProjectionSymbol X (-(n + 1)) 0 ξ)) atTop
+      (𝓝 (rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X)) := by
+  apply tendsto_const_nhds.congr'
+  filter_upwards [((tendsto_natCast_atTop_atTop :
+    Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop)).eventually (eventually_gt_atTop |ξ|)]
+    with n hn
+  have hleft : -(n + 1 : ℝ) < ξ := by linarith [neg_abs_le ξ]
+  have hright : ξ < n + 1 := by linarith [le_abs_self ξ]
+  rcases lt_trichotomy ξ 0 with hξ | rfl | hξ
+  · simp only [intervalProjectionSymbol_apply,
+      hleft, hright, hξ, hξ.not_gt, and_true, ite_true, ite_false,
+      rieszSymbol_real, Real.sign_of_neg hξ]
+    simp
+  · simp [intervalProjectionSymbol_apply]
+  · simp only [intervalProjectionSymbol_apply,
+      hright, hξ, hξ.not_gt, rieszSymbol_real, Real.sign_of_pos hξ]
+    simp
+
 variable [CompleteSpace X] {p : ℝ≥0∞} {C : ℝ≥0}
 
-private theorem interval_bound_of_estimate (hp : p ≠ 0) (a b : ℝ)
-    (h : ∀ g : ℝ → X, Integrable g → MemLp (𝓕⁻ g) p volume →
-      eLpNorm (𝓕⁻ fun ξ ↦ intervalProjectionSymbol X a b ξ (g ξ)) p volume ≤
-        C * eLpNorm (𝓕⁻ g) p volume) :
-    FourierMultiplierBound p (intervalProjectionSymbol X a b) C := by
-  refine ⟨isFourierSymbol_intervalProjectionSymbol a b, fun {g} hg hgp ↦ ?_⟩
-  have hle := h g hg hgp
-  exact ⟨(memLp_iff_eLpNorm_of_ne_zero hp).2
-    (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hgp.eLpNorm_lt_top)), hle⟩
-
-/-- A bound for one nondegenerate interval projection is a bound for every such projection. -/
+/-- A bound for one nondegenerate interval projection bounds every bounded interval projection,
+including empty intervals. -/
 theorem FourierMultiplierBound.intervalProjection
-    {a b c d : ℝ} (h : FourierMultiplierBound p (intervalProjectionSymbol X a b) C)
-    (hp : p ≠ 0) (hab : a < b) (hcd : c < d) :
+    {a b : ℝ} (h : FourierMultiplierBound p (intervalProjectionSymbol X a b) C)
+    (hp : p ≠ 0) (hab : a < b) (c d : ℝ) :
     FourierMultiplierBound p (intervalProjectionSymbol X c d) C := by
+  by_cases hcd : c < d
+  swap
+  · simpa only [intervalProjectionSymbol_eq_zero (le_of_not_gt hcd)] using
+      (fourierMultiplierBound_zero (p := p) (V := ℝ) (X := X) (Y := X) (C := C))
   let r := (b - a) / (d - c)
   have hr : 0 < r := div_pos (sub_pos.mpr hab) (sub_pos.mpr hcd)
   have heq : intervalProjectionSymbol X c d =
@@ -122,7 +140,7 @@ theorem FourierMultiplierBound.intervalProjection
         (a < r * (ξ - (c - a / r)) ∧ r * (ξ - (c - a / r)) < b) := by
       constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> nlinarith
     simp only [hiff]
-  apply interval_bound_of_estimate hp
+  apply FourierMultiplierBound.of_eLpNorm_le hp (isFourierSymbol_intervalProjectionSymbol c d)
   intro g hg hgp
   rw [heq]
   exact eLpNorm_fourierInv_symbol_comp_sub_const_le
@@ -137,9 +155,9 @@ theorem fourierMultiplierNorm_intervalProjectionSymbol_eq {a b c d : ℝ}
       fourierMultiplierNorm p (intervalProjectionSymbol X c d) := by
   apply le_antisymm
   · exact le_fourierMultiplierNorm_iff.mpr fun _ h ↦
-      (h.intervalProjection hp hcd hab).norm_le
+      (h.intervalProjection hp hcd a b).norm_le
   · exact le_fourierMultiplierNorm_iff.mpr fun _ h ↦
-      (h.intervalProjection hp hab hcd).norm_le
+      (h.intervalProjection hp hab c d).norm_le
 
 /-- A Hilbert multiplier bound controls every bounded interval projection with the same
 constant. No UMD or Hilbert-space hypothesis on the fibre is required. -/
@@ -152,39 +170,27 @@ theorem FourierMultiplierBound.intervalProjection_of_hilbert
   swap
   · simpa only [intervalProjectionSymbol_eq_zero (le_of_not_gt hab)] using
       (fourierMultiplierBound_zero (p := p) (V := ℝ) (X := X) (Y := X) (C := C))
-  apply interval_bound_of_estimate (zero_lt_one.trans_le hp).ne'
-  intro g hg hgp
-  let f (t : ℝ) : ℝ → X := fun ξ ↦ rieszSymbol (1 : ℝ) (ξ - t) • g ξ
-  have hi (t : ℝ) : Integrable (f t) := by
-    exact hg.bdd_smul 1
-      (((measurable_rieszSymbol (1 : ℝ)).comp (measurable_id.sub_const t)).aestronglyMeasurable)
-      (.of_forall fun ξ ↦ (norm_rieszSymbol_le (1 : ℝ) (ξ - t)).trans_eq (by simp))
-  have hb (t : ℝ) : eLpNorm (𝓕⁻ (f t)) p volume ≤ C * eLpNorm (𝓕⁻ g) p volume := by
-    exact eLpNorm_fourierInv_symbol_comp_sub_const_le
-      (fun v hv hvp ↦ (h.memLp_and_eLpNorm_le hv hvp).2) t hg hgp
-  have heq : 𝓕⁻ (fun ξ ↦ intervalProjectionSymbol X a b ξ (g ξ)) =
-      (Complex.I / 2) • (𝓕⁻ (f a) - 𝓕⁻ (f b)) := by
-    calc
-      _ = 𝓕⁻ ((Complex.I / 2) • (f a - f b)) := by
-        apply funext
-        apply Real.fourierInv_congr_ae
-        filter_upwards [intervalProjectionSymbol_eq_hilbert_ae (X := X) hab.le] with ξ hξ
-        rw [hξ]
-        simp [f]
-      _ = _ := by rw [Real.fourierInv_const_smul, (hi a).fourierInv_sub (hi b)]
-  rw [heq, eLpNorm_const_smul]
-  calc
-    _ ≤ ‖Complex.I / 2‖ₑ *
-        (eLpNorm (𝓕⁻ (f a)) p volume + eLpNorm (𝓕⁻ (f b)) p volume) := by
-      gcongr
-      exact eLpNorm_sub_le hp
-    _ ≤ ‖Complex.I / 2‖ₑ * (C * eLpNorm (𝓕⁻ g) p volume +
-        C * eLpNorm (𝓕⁻ g) p volume) := by
-      gcongr
-      · exact hb a
-      · exact hb b
-    _ = _ := by
-      norm_num [eNorm_eq_nnNorm, nnNorm_div, ← two_mul, ← mul_assoc, ENNReal.inv_mul_cancel]
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have ht (t : ℝ) : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) (ξ - t) • ContinuousLinearMap.id ℂ X) C := by
+    apply FourierMultiplierBound.of_eLpNorm_le hp0
+    · refine isFourierSymbol_iff.mpr ⟨⟨1, .of_forall fun ξ ↦ ?_⟩, fun x ↦ ?_⟩
+      · calc
+          _ ≤ ‖rieszSymbol (1 : ℝ) (ξ - t)‖ * ‖ContinuousLinearMap.id ℂ X‖ :=
+            norm_smul_le _ _
+          _ ≤ 1 * 1 := mul_le_mul
+            ((norm_rieszSymbol_le (1 : ℝ) (ξ - t)).trans_eq (by simp))
+            ContinuousLinearMap.norm_id_le (norm_nonneg _) zero_le_one
+          _ = 1 := one_mul 1
+      · simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply,
+          Function.comp_apply, id_eq] using
+          (((measurable_rieszSymbol (1 : ℝ)).comp
+            (measurable_id.sub_const t)).aestronglyMeasurable.smul_const x)
+    · exact fun g hg hgp ↦ eLpNorm_fourierInv_symbol_comp_sub_const_le
+        (fun v hv hvp ↦ (h.memLp_and_eLpNorm_le hv hvp).2) t hg hgp
+  have hbound := (((ht a).sub (ht b) hp).smul (Complex.I / 2)).congr
+    (intervalProjectionSymbol_ae_eq_smul_sub_rieszSymbol hab.le).symm
+  simpa [nnNorm_div, ← two_mul, ← mul_assoc] using hbound
 
 /-- A bound for one nondegenerate interval projection controls the Hilbert transform with
 twice that constant. Expanding positive and negative intervals recover the Hilbert symbol. -/
@@ -193,37 +199,22 @@ theorem FourierMultiplierBound.hilbert_of_intervalProjection {a b : ℝ}
     (hp : 1 ≤ p) (hab : a < b) :
     FourierMultiplierBound p
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) (C + C) := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
   let M (n : ℕ) : ℝ → X →L[ℂ] X :=
     -Complex.I • (intervalProjectionSymbol X 0 (n + 1) -
       intervalProjectionSymbol X (-(n + 1)) 0)
   have hM (n : ℕ) : FourierMultiplierBound p (M n) (C + C) := by
-    have hpos := h.intervalProjection (zero_lt_one.trans_le hp).ne' hab
-      (show (0 : ℝ) < n + 1 by positivity)
-    have hneg := h.intervalProjection (zero_lt_one.trans_le hp).ne' hab
-      (show -(n + 1 : ℝ) < 0 from neg_neg_of_pos (by positivity))
+    have hpos := h.intervalProjection hp0 hab 0 (n + 1)
+    have hneg := h.intervalProjection hp0 hab (-(n + 1)) 0
     simpa [M] using (hpos.sub hneg hp).smul (-Complex.I)
-  refine FourierMultiplierBound.of_ae_tendsto (zero_lt_one.trans_le hp).ne'
+  refine FourierMultiplierBound.of_ae_tendsto hp0
     (M := M) (fun n ↦ ?_) hM ?_
   · exact ((stronglyMeasurable_intervalProjectionSymbol 0 (n + 1)).sub
       (stronglyMeasurable_intervalProjectionSymbol (-(n + 1)) 0)).const_smul
         (-Complex.I) |>.aestronglyMeasurable
-  · apply ae_of_all
-    intro ξ x
-    apply tendsto_const_nhds.congr'
-    filter_upwards [((tendsto_natCast_atTop_atTop :
-      Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop)).eventually (eventually_gt_atTop |ξ|)]
-      with n hn
-    have hleft : -(n + 1 : ℝ) < ξ := by linarith [neg_abs_le ξ]
-    have hright : ξ < n + 1 := by linarith [le_abs_self ξ]
-    rcases lt_trichotomy ξ 0 with hξ | rfl | hξ
-    · simp only [M, Pi.smul_apply, Pi.sub_apply, intervalProjectionSymbol_apply,
-        hleft, hright, hξ, hξ.not_gt, and_true, ite_true, ite_false,
-        rieszSymbol_real, Real.sign_of_neg hξ]
-      simp
-    · simp [M, intervalProjectionSymbol_apply]
-    · simp only [M, Pi.smul_apply, Pi.sub_apply, intervalProjectionSymbol_apply,
-        hright, hξ, hξ.not_gt, rieszSymbol_real, Real.sign_of_pos hξ]
-      simp
+  · exact ae_of_all _ fun ξ x ↦
+      ((ContinuousLinearMap.apply ℂ X x).continuous.tendsto _).comp
+        (tendsto_smul_sub_intervalProjectionSymbol (X := X) ξ)
 
 /-- The optimal norm of an interval projection is at most the Hilbert multiplier norm,
 including when the latter is infinite. -/
