@@ -105,11 +105,9 @@ theorem exists_comp_eq_X_of_natDegree_eq_one {K : Type*} [Field K] {l : K[X]}
     (hl : l.natDegree = 1) : ∃ l' : K[X], l'.natDegree = 1 ∧ l.comp l' = X ∧ l'.comp l = X := by
   obtain ⟨a, ha, b, rfl⟩ := natDegree_eq_one.mp hl
   have h₁ : (C a * X + C b).comp (C a⁻¹ * (X - C b)) = X := by
-    simp only [add_comp, mul_comp, C_comp, X_comp, ← mul_assoc, ← C_mul, mul_inv_cancel₀ ha, C_1,
-      one_mul, sub_add_cancel]
+    simp [← mul_assoc, ← C_mul, ha]
   have h₂ : (C a⁻¹ * (X - C b)).comp (C a * X + C b) = X := by
-    simp only [mul_comp, sub_comp, C_comp, X_comp, add_sub_cancel_right, ← mul_assoc, ← C_mul,
-      inv_mul_cancel₀ ha, C_1, one_mul]
+    simp [← mul_assoc, ← C_mul, ha]
   refine ⟨_, ?_, h₁, h₂⟩
   have hdeg := congrArg natDegree h₂
   rwa [natDegree_comp, hl, mul_one, natDegree_X] at hdeg

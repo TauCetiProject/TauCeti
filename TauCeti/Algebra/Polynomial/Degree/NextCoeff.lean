@@ -35,6 +35,10 @@ while the formula below gives `2`. The formula is the computation behind centred
 
 A. Schinzel, *Polynomials with special regard to reducibility*, Encyclopedia of Mathematics and
 its Applications 77, Cambridge University Press, 2000, §1.3.
+
+B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>, commit `41d413c`), file
+`POLY/Composition/CommutingCenter.lean`, is a prior formalization of the subleading coefficient
+of a composite and of centred decompositions, in other forms.
 -/
 
 public section
@@ -86,15 +90,19 @@ theorem nextCoeff_comp (A : R[X]) {B : R[X]} (hB : 2 ≤ B.natDegree) :
   have hlow : (A.eraseLead.comp B).natDegree < d * e - 1 := by
     rw [natDegree_comp]
     have hlt : (d - 1) * e < d * e - 1 := by
-      obtain ⟨k, hk⟩ : ∃ k, d = k + 1 := ⟨d - 1, by omega⟩
-      rw [hk, Nat.add_sub_cancel, add_mul, one_mul]
+      rw [Nat.sub_one_mul]
+      have := Nat.le_mul_of_pos_left e hA
       omega
     exact lt_of_le_of_lt (Nat.mul_le_mul_right e A.eraseLead_natDegree_le) hlt
-  have hpow : (B ^ d).natDegree = d * e := natDegree_pow B d
   have hde : 0 < d * e := Nat.mul_pos hA (by omega)
-  rw [nextCoeff_of_natDegree_pos (by rwa [natDegree_comp]), natDegree_comp, hsplit, coeff_add,
-    coeff_C_mul, coeff_eq_zero_of_natDegree_lt hlow, add_zero, ← hpow,
-    ← nextCoeff_of_natDegree_pos (hpow ▸ hde), nextCoeff_pow]
+  -- The subleading coefficient of `B ^ d` sits in degree `d * e - 1`.
+  have hlead : (B ^ d).nextCoeff = (B ^ d).coeff (d * e - 1) := by
+    rw [nextCoeff_of_natDegree_pos (by rwa [natDegree_pow]), natDegree_pow]
+  -- Only the leading term `C (lc A) * B ^ d` of `A.comp B` reaches degree `d * e - 1`.
+  have hcomp : (A.comp B).nextCoeff = A.leadingCoeff * (B ^ d).nextCoeff := by
+    rw [nextCoeff_of_natDegree_pos (by rwa [natDegree_comp]), natDegree_comp, hsplit, hlead,
+      coeff_add, coeff_C_mul, coeff_eq_zero_of_natDegree_lt hlow, add_zero]
+  rw [hcomp, nextCoeff_pow]
   ring
 
 end CommSemiring

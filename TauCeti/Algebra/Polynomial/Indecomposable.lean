@@ -32,8 +32,8 @@ any two complete decompositions of `f` have the same length and the same degrees
 
 ## Main results
 
-* `Polynomial.natDegree_compList`: over a domain, the degree of a composite is the product of
-  the degrees.
+* `Polynomial.natDegree_compList`: over a nontrivial ring without zero divisors, the degree of a
+  composite is the product of the degrees.
 * `Polynomial.indecomposable_of_natDegree_prime`: over a domain, a polynomial of prime degree is
   indecomposable.
 * `Polynomial.exists_isCompleteDecomposition`: over a domain, every polynomial of degree at
@@ -45,15 +45,20 @@ any two complete decompositions of `f` have the same length and the same degrees
 
 A. Schinzel, *Polynomials with special regard to reducibility*, Encyclopedia of Mathematics and
 its Applications 77, Cambridge University Press, 2000, §1.3 (Definition 1 and Corollary 2).
+
+B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>, commit `41d413c`), file
+`POLY/Composition/Basic.lean`, is a prior formalization of indecomposability, composites of
+lists, complete decompositions and their existence, and invariance under linear composition, in
+other forms.
 -/
 
 public section
 
 namespace Polynomial
 
-section CommRing
+section CommSemiring
 
-variable {R : Type*} [CommRing R] {f g h : R[X]}
+variable {R : Type*} [CommSemiring R] {f g h : R[X]}
 
 /-- A polynomial is **indecomposable** if it has degree at least `2` and in every decomposition
 `f = g.comp h` one of `g`, `h` has degree at most `1`. Over a field this is Schinzel's definition
@@ -70,8 +75,8 @@ theorem Indecomposable.two_le_natDegree (hf : Indecomposable f) : 2 ≤ f.natDeg
   hf.1
 
 /-- In a decomposition of an indecomposable polynomial one factor has degree at most `1`. -/
-theorem Indecomposable.natDegree_le_one_or (hf : Indecomposable f) (hgh : f = g.comp h) :
-    g.natDegree ≤ 1 ∨ h.natDegree ≤ 1 :=
+theorem Indecomposable.natDegree_le_one_or_natDegree_le_one (hf : Indecomposable f)
+    (hgh : f = g.comp h) : g.natDegree ≤ 1 ∨ h.natDegree ≤ 1 :=
   hf.2 g h hgh
 
 /-- A polynomial of degree at least `2` is decomposable exactly when it is a composite of two
@@ -111,9 +116,10 @@ theorem compList_append (l₁ l₂ : List R[X]) :
   | nil => simp
   | cons g l ih => simp [ih, comp_assoc]
 
-/-- Over a domain, the degree of a composite is the product of the degrees. -/
+/-- Over a nontrivial ring without zero divisors, the degree of a composite is the product of the
+degrees. Nontriviality is needed for the empty composite `X`. -/
 @[simp]
-theorem natDegree_compList [IsDomain R] (l : List R[X]) :
+theorem natDegree_compList [NoZeroDivisors R] [Nontrivial R] (l : List R[X]) :
     (compList l).natDegree = (l.map natDegree).prod := by
   induction l with
   | nil => simp
@@ -167,7 +173,7 @@ theorem exists_isCompleteDecomposition [NoZeroDivisors R] (hf : 2 ≤ f.natDegre
     obtain ⟨lh, hlh⟩ := ih h.natDegree (by subst hn; nlinarith) hh rfl
     exact ⟨lg ++ lh, hlg.append hlh⟩
 
-end CommRing
+end CommSemiring
 
 section Field
 
@@ -180,7 +186,7 @@ private theorem Indecomposable.comp_left (hf : Indecomposable f) (hl : l.natDegr
   obtain ⟨l', hl', -, hl'l⟩ := exists_comp_eq_X_of_natDegree_eq_one hl
   refine ⟨by simpa [natDegree_comp, hl] using hf.two_le_natDegree, fun g h hgh ↦ ?_⟩
   have hf' : f = (l'.comp g).comp h := by rw [comp_assoc, ← hgh, ← comp_assoc, hl'l, X_comp]
-  simpa [natDegree_comp, hl'] using hf.natDegree_le_one_or hf'
+  simpa [natDegree_comp, hl'] using hf.natDegree_le_one_or_natDegree_le_one hf'
 
 /-- Over a field, composing an indecomposable polynomial on the right with a polynomial of degree
 one keeps it indecomposable. -/
@@ -189,7 +195,7 @@ private theorem Indecomposable.comp_right (hf : Indecomposable f) (hl : l.natDeg
   obtain ⟨l', hl', hll', -⟩ := exists_comp_eq_X_of_natDegree_eq_one hl
   refine ⟨by simpa [natDegree_comp, hl] using hf.two_le_natDegree, fun g h hgh ↦ ?_⟩
   have hf' : f = g.comp (h.comp l') := by rw [← comp_assoc, ← hgh, comp_assoc, hll', comp_X]
-  simpa [natDegree_comp, hl'] using hf.natDegree_le_one_or hf'
+  simpa [natDegree_comp, hl'] using hf.natDegree_le_one_or_natDegree_le_one hf'
 
 /-- Over a field, `l.comp f` with `l` of degree one is indecomposable exactly when `f` is
 (Schinzel, §1.3, Corollary 2). -/
