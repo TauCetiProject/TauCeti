@@ -84,6 +84,16 @@ theorem sphereRoundMetricOfRadius_inner (hr : 0 < r) (p : sphere (0 : E) 1)
   rw [sphereRoundMetricOfRadius, ContMDiffRiemannianMetric.rescale_inner,
     ContMDiffRiemannianMetric.ofLE_inner, sphereRoundMetric_inner, inner_tangentSpace_sphere]
 
+/-- Multiplying the round metric of radius `r` by the constant `c²` gives the round metric of
+radius `c * r`. -/
+theorem rescale_sphereRoundMetricOfRadius {c : ℝ} (hr : 0 < r) (hc : 0 < c) :
+    (sphereRoundMetricOfRadius (E := E) (n := n) r hr).rescale (fun _ ↦ c ^ 2) contMDiff_const
+        (fun _ ↦ pow_pos hc 2) =
+      sphereRoundMetricOfRadius (c * r) (mul_pos hc hr) := by
+  ext p v w
+  rw [ContMDiffRiemannianMetric.rescale_inner, sphereRoundMetricOfRadius_inner,
+    sphereRoundMetricOfRadius_inner, ← mul_assoc, ← mul_pow]
+
 /-- The round metric of radius `r` is the metric induced by the embedding `p ↦ r • p` of the unit
 sphere into `E`, whose image is the sphere of radius `r`. -/
 theorem sphereRoundMetricOfRadius_inner_eq_inner_mvfderiv_smul (hr : 0 < r)

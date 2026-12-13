@@ -132,18 +132,11 @@ theorem exists_pos_forall_concordant_sphereMetric (hU : StarConvex ℝ 0 (U : Se
   have ht : t ∈ Icc (0 : ℝ) 1 := ⟨by positivity, htt₀.le.trans (min_le_right _ _)⟩
   have hPt := h.rescale_sphereMetric_blowUp (n := n) hU ⟨t, ht⟩ (by positivity) hr.ne' hrU
     (by simpa only [htr] using hρU)
-  have hround : (sphereRoundMetricOfRadius (E := V) (n := n) (ε / 2) hr).rescale
-      (fun _ ↦ t ^ 2) contMDiff_const (fun _ ↦ by positivity) =
-        sphereRoundMetricOfRadius ρ hρ := by
-    ext u ξ ζ
-    rw [rescale_inner, sphereRoundMetricOfRadius_inner, sphereRoundMetricOfRadius_inner,
-      ← mul_assoc, ← mul_pow, htr]
   -- Multiply the concordance given by the isotopy by `t²`.
   have key := ((hpath ⟨t, ht⟩ (htt₀.trans_le (min_le_left _ _))).concordant.symm).rescale_const
     (c := t ^ 2) (by positivity)
-  rw [hPt, hround] at key
-  convert key using 2
-  exact htr.symm
+  rw [hPt, rescale_sphereRoundMetricOfRadius hr (by positivity)] at key
+  convert key using 2 <;> exact htr.symm
 
 end Bundle.ContMDiffRiemannianMetric
 
