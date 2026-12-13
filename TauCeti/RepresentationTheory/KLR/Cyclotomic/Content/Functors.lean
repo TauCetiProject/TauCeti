@@ -200,6 +200,7 @@ instance : Limits.PreservesFiniteColimits (restriction P Λ β ν) := by
 section Graded
 
 open GradedModuleCat
+open scoped Pointwise
 
 /-- The graded counterpart of `restriction`: restrict a graded fixed-content cyclotomic module to
 its initial content block, keeping the grading. Its degree-`p` piece is `e(β,ν)Mₚ`. The grading of
@@ -353,6 +354,40 @@ theorem gradedRestrictionInclusion_gradedRestrictionObjLinearEquiv_symm
     (y : (restriction P Λ β ν).obj (toModuleCat.obj M)) :
     gradedRestrictionInclusion P Λ β ν M ((gradedRestrictionObjLinearEquiv P Λ β ν M).symm y) =
       restrictionInclusion P Λ β ν _ y :=
+  (rfl)
+
+/-- The graded restriction of `M` is the fixed part `e(β,ν) • ⊤` of `M` inflated along the
+total-content compression, without changing underlying vectors. This lets constructions on
+idempotent images, such as `TauCeti.smulTopPiLinearEquiv`, be applied to graded restriction
+outside this module. -/
+def gradedRestrictionObjAddEquivSmulTop :
+    (gradedRestriction P Λ β ν).obj M ≃+ ↥(concatIdempotent P Λ β.degree ν.degree β ν •
+      (⊤ : Submodule k ((restrictScalars
+        ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+          (isMulCentral_mkAlgHom_contentIdempotent (β + ν)))
+        (fun _ _ ha ↦ compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece
+          P Λ _ ha)).obj M))) :=
+  -- The carrier of graded restriction is this idempotent image.
+  AddEquiv.refl _
+
+/-- The comparison with the idempotent image does not change the underlying vector. -/
+@[simp]
+theorem coe_gradedRestrictionObjAddEquivSmulTop_apply (x : (gradedRestriction P Λ β ν).obj M) :
+    Subtype.val (gradedRestrictionObjAddEquivSmulTop P Λ β ν M x) =
+      gradedRestrictionInclusion P Λ β ν M x :=
+  (rfl)
+
+/-- The inverse comparison with the idempotent image does not change the underlying vector. -/
+@[simp]
+theorem gradedRestrictionInclusion_gradedRestrictionObjAddEquivSmulTop_symm_apply
+    (y : ↥(concatIdempotent P Λ β.degree ν.degree β ν •
+      (⊤ : Submodule k ((restrictScalars
+        ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+          (isMulCentral_mkAlgHom_contentIdempotent (β + ν)))
+        (fun _ _ ha ↦ compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece
+          P Λ _ ha)).obj M)))) :
+    gradedRestrictionInclusion P Λ β ν M ((gradedRestrictionObjAddEquivSmulTop P Λ β ν M).symm y) =
+      Subtype.val y :=
   (rfl)
 
 /-- Graded restriction followed by forgetting the grading is ungraded restriction. -/
