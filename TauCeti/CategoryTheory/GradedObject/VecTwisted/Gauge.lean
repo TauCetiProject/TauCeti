@@ -51,6 +51,11 @@ def gaugeFunctor (g : GradedObject.TwistingCocycle.Gauge c d) :
   (objects R G d).lift (forget c ⋙ g.functor (ModuleCat R)) fun X ↦
     (objects_iff d _).mpr ((objects_iff c _).mp X.property)
 
+/-- The reflexive gauge acts by the identity functor on finite projective graded modules. -/
+@[simp]
+theorem gaugeFunctor_refl (c : GradedObject.TwistingCocycle (Additive G) R) :
+    gaugeFunctor (.refl c) = 𝟭 (VecTwisted R G c) := (rfl)
+
 /-- Changing the associator leaves the underlying graded module unchanged. -/
 @[simp]
 theorem gaugeFunctor_obj_obj (g : GradedObject.TwistingCocycle.Gauge c d)

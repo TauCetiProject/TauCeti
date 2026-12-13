@@ -74,7 +74,7 @@ section Character
 
 /-- The natural automorphism of the identity multiplying the component in degree `g` by `χ g`. -/
 private def characterNatIso (χ : G →* Rˣ) : 𝟭 (VecTwisted R G c) ≅ 𝟭 (VecTwisted R G c) :=
-  -- The reflexive gauge functor is definitionally the identity on the full subcategory.
+  -- Use the definitional equality recorded by gaugeFunctor_refl to avoid transporting components.
   gaugeNatIso (.refl c) (.refl c) fun n ↦ χ n.toMul
 
 private theorem characterNatIso_hom_app (χ : G →* Rˣ) (X : VecTwisted R G c) :
