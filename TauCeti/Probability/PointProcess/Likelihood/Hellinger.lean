@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.Hellinger.Basic
 public import TauCeti.Probability.PointProcess.Finite.Poisson.Density
 import TauCeti.Data.ENNReal.Sqrt
+import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 
 /-!
 # The Hellinger affinity of two Poisson laws on a window
@@ -16,8 +17,8 @@ For intensity functions `ρ₀, ρ₁ : S → ℝ≥0` against a reference measu
 a window `W` with intensities `ρ₀ · μ` and `ρ₁ · μ` have the Hellinger affinity
 `exp (-½ ∫_W (√ρ₁ - √ρ₀)² dμ)`, provided `μ(W) < ∞`, `μ` has no atoms in `W`, and both `ρ₀` and
 `ρ₁` have finite integral over `W`. The identity `∫ √(f₀ f₁) dπ = exp (-½ ∫_W (√ρ₁ - √ρ₀)² dμ)`
-in `ℝ≥0∞` for the Poisson densities `fᵢ` needs only `ρ₀` to have finite integral over `W` and
-does not require `W` to be measurable. The affinity is therefore `1` exactly when `ρ₀ = ρ₁`
+in `ℝ≥0∞` for the Poisson densities `fᵢ` needs only `ρ₀` to have finite integral over `W`.
+Neither formula requires `W` to be measurable. The affinity is therefore `1` exactly when `ρ₀ = ρ₁`
 almost everywhere on `W`, and it decays with the
 `L²(μ|W)` distance of the square roots of the intensities. It is the quantity behind the
 large-deviation bounds for Poisson likelihoods, and on pieces of finite mass it drives the
@@ -136,11 +137,11 @@ theorem lintegral_sqrt_poissonConfigDensity_mul [MeasurableEq S]
   rw [lintegral_poissonConfigDensity_eq_one μ hW hg hgW, mul_one]
 
 /-- **The Hellinger affinity of two Poisson laws**, for `TauCeti.hellingerAffinity`. For a
-reference measure `μ` with `μ(W) < ∞` and no atoms in the measurable window `W`, and measurable
+reference measure `μ` with `μ(W) < ∞` and no atoms in the window `W`, and measurable
 intensity functions `ρ₀, ρ₁` with finite integrals over `W`, the Poisson laws on `W` with
 intensities `ρ₀ · μ` and `ρ₁ · μ` have Hellinger affinity `exp (-½ ∫_W (√ρ₁ - √ρ₀)² dμ)`. -/
 theorem hellingerAffinity_poissonConfigLaw [MeasurableEq S]
-    [NullSingletonClass (μ.restrict W)] (hWm : MeasurableSet W) (hW : μ W ≠ ∞)
+    [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞)
     (hρ₀ : Measurable ρ₀) (hρ₁ : Measurable ρ₁) (hρ₀W : ∫⁻ u in W, ρ₀ u ∂μ ≠ ∞)
     (hρ₁W : ∫⁻ u in W, ρ₁ u ∂μ ≠ ∞) :
     hellingerAffinity (poissonConfigLaw (μ.withDensity fun u ↦ (ρ₀ u : ℝ≥0∞)) W)
@@ -148,11 +149,11 @@ theorem hellingerAffinity_poissonConfigLaw [MeasurableEq S]
       Real.exp (-(1 / 2) * ∫ u in W, (√(ρ₁ u : ℝ) - √(ρ₀ u : ℝ)) ^ 2 ∂μ) := by
   have := isProbabilityMeasure_poissonConfigLaw μ hW
   have := isProbabilityMeasure_poissonConfigLaw (μ.withDensity fun u ↦ (ρ₀ u : ℝ≥0∞))
-    (W := W) (by rwa [withDensity_apply _ hWm])
+    (W := W) ((withDensity_apply_of_ne_top _ hW).trans_ne hρ₀W)
   have := isProbabilityMeasure_poissonConfigLaw (μ.withDensity fun u ↦ (ρ₁ u : ℝ≥0∞))
-    (W := W) (by rwa [withDensity_apply _ hWm])
-  rw [hellingerAffinity_eq_integral_of_eq_withDensity (poissonConfigLaw_withDensity_eq μ hWm hW hρ₀)
-    (poissonConfigLaw_withDensity_eq μ hWm hW hρ₁) (by fun_prop) (by fun_prop),
+    (W := W) ((withDensity_apply_of_ne_top _ hW).trans_ne hρ₁W)
+  rw [hellingerAffinity_eq_integral_of_eq_withDensity (poissonConfigLaw_withDensity_eq μ hW hρ₀)
+    (poissonConfigLaw_withDensity_eq μ hW hρ₁) (by fun_prop) (by fun_prop),
     integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ Real.sqrt_nonneg _) (by fun_prop)]
   -- Both densities are finite, so `√(f₀ f₁)` agrees with its `ℝ≥0∞`-valued counterpart.
   have hcongr (x : Finset S) :

@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 
 import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 import TauCeti.Probability.Independence.InfinitePi
 
 /-!
@@ -109,13 +110,13 @@ private theorem poissonConfigDensity_toConfig_of_injective (μ : Measure S) (W :
 `W` is `poissonConfigDensity μ W ρ · poissonConfigLaw μ W`. When `∫_W ρ dμ = ∞` both sides
 are zero. -/
 theorem poissonConfigLaw_withDensity_eq [MeasurableEq S] (μ : Measure S) {W : Set S}
-    [NullSingletonClass (μ.restrict W)] (hWm : MeasurableSet W) (hW : μ W ≠ ∞)
+    [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞)
     {ρ : S → ℝ≥0} (hρ : Measurable ρ) :
     poissonConfigLaw (μ.withDensity fun u ↦ (ρ u : ℝ≥0∞)) W =
       (poissonConfigLaw μ W).withDensity (poissonConfigDensity μ W ρ) := by
   set ρ' : S → ℝ≥0∞ := fun u ↦ (ρ u : ℝ≥0∞)
   have hρ' : Measurable ρ' := measurable_coe_nnreal_ennreal.comp hρ
-  have hνW : (μ.withDensity ρ') W = ∫⁻ u in W, ρ u ∂μ := withDensity_apply _ hWm
+  have hνW : (μ.withDensity ρ') W = ∫⁻ u in W, ρ u ∂μ := withDensity_apply_of_ne_top _ hW
   -- An intensity of infinite mass on `W` makes both sides vanish.
   by_cases hρW : ∫⁻ u in W, ρ u ∂μ = ∞
   · have h0 : poissonConfigDensity μ W ρ = 0 := by
@@ -125,9 +126,13 @@ theorem poissonConfigLaw_withDensity_eq [MeasurableEq S] (μ : Measure S) {W : S
   have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
   have : IsFiniteMeasure ((μ.restrict W).withDensity ρ') := isFiniteMeasure_withDensity hρW
   -- The tuple measures of the left side are the tuple measures of `μ` weighted by `∏ ρ(xᵢ)`.
+  have hr : (μ.withDensity ρ').restrict W = (μ.restrict W).withDensity ρ' := by
+    ext t ht
+    rw [Measure.restrict_apply ht, withDensity_apply _ ht, Measure.restrict_restrict ht,
+      withDensity_apply_of_ne_top _ (ne_top_of_le_ne_top hW (measure_mono Set.inter_subset_right))]
   have hpi (n : ℕ) : (Measure.pi fun _ : Fin n ↦ (μ.withDensity ρ').restrict W) =
       (Measure.pi fun _ : Fin n ↦ μ.restrict W).withDensity fun x ↦ ∏ i, ρ' (x i) := by
-    simp_rw [restrict_withDensity hWm]
+    simp_rw [hr]
     exact pi_withDensity _ fun _ ↦ hρ'
   -- The normalising constants cancel against the Poisson weights.
   have hexp := ENNReal.ofReal_exp_toReal_mul_expNeg_self hW
@@ -160,20 +165,10 @@ theorem lintegral_poissonConfigDensity_eq_one [MeasurableEq S] (μ : Measure S) 
     [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞) {ρ : S → ℝ≥0} (hρ : Measurable ρ)
     (hρW : ∫⁻ u in W, ρ u ∂μ ≠ ∞) :
     ∫⁻ x, poissonConfigDensity μ W ρ x ∂poissonConfigLaw μ W = 1 := by
-  -- Replace the window by a measurable hull, which changes neither the law nor the density.
-  set T := toMeasurable μ W
-  have hr : μ.restrict T = μ.restrict W := Measure.restrict_toMeasurable hW
-  have hTW : μ T = μ W := measure_toMeasurable W
-  have : NullSingletonClass (μ.restrict T) := by rwa [hr]
-  have hd : poissonConfigDensity μ T ρ = poissonConfigDensity μ W ρ := by
-    ext x
-    rw [poissonConfigDensity_def, poissonConfigDensity_def, hTW, hr]
-  have hν : (μ.withDensity fun u ↦ (ρ u : ℝ≥0∞)) T ≠ ∞ := by
-    rwa [withDensity_apply _ (measurableSet_toMeasurable μ W), hr]
+  have hν : (μ.withDensity fun u ↦ (ρ u : ℝ≥0∞)) W ≠ ∞ :=
+    (withDensity_apply_of_ne_top _ hW).trans_ne hρW
   have h := (isProbabilityMeasure_poissonConfigLaw _ hν).measure_univ
-  rw [poissonConfigLaw_withDensity_eq μ (measurableSet_toMeasurable μ W) (hTW ▸ hW) hρ,
-    poissonConfigLaw_toMeasurable, hd, withDensity_apply _ MeasurableSet.univ,
+  rwa [poissonConfigLaw_withDensity_eq μ hW hρ, withDensity_apply _ MeasurableSet.univ,
     Measure.restrict_univ] at h
-  exact h
 
 end TauCeti
