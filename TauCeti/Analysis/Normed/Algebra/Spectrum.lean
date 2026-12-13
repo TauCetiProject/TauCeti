@@ -37,6 +37,8 @@ zero-character characterizations for `NonUnitalAlgHom.toStrongDual`.
   spectral radii.
 * `spectrum.eventually_disjoint_of_isClosed`: upper hemicontinuity for closed sets avoiding the
   spectrum.
+* `spectrum.eventually_subset_resolventSet`: a closed subset of the resolvent set of `a` lies in
+  the resolvent sets of all elements near `a`.
 * `spectrum.norm_sub_one_le_of_mem`: `‖t - 1‖ ≤ ‖k - 1‖` for `t ∈ spectrum 𝕜 k`.
 * `spectrum.norm_sub_two_le_of_mem_add_star`: `‖t - 2‖ ≤ 2 * ‖a - 1‖` for
   `t ∈ spectrum 𝕜 (a + star a)`.
@@ -123,6 +125,18 @@ theorem spectrum.eventually_disjoint_of_isClosed {𝕜 A : Type*} [NormedField �
   have hmem : Fᶜ ∈ 𝓝ˢ (spectrum 𝕜 a) := hF.isOpen_compl.mem_nhdsSet.2 h.subset_compl_left
   filter_upwards [(upperHemicontinuous_spectrum 𝕜 A).upperHemicontinuousAt a _ hmem] with b hb
   exact Set.subset_compl_iff_disjoint_left.mp (subset_of_mem_nhdsSet hb)
+
+open Topology in
+/-- If a closed set lies in the resolvent set of an element of a normed algebra with summable
+geometric series (for instance a complete one), it lies in the resolvent sets of all nearby
+elements. In particular, along a sequence converging in norm, a compact subset of the resolvent set
+of the limit eventually lies in the resolvent sets of the terms: there are no spurious modes. -/
+theorem spectrum.eventually_subset_resolventSet {𝕜 A : Type*} [NormedField 𝕜] [ProperSpace 𝕜]
+    [NormedRing A] [NormedAlgebra 𝕜 A] [HasSummableGeomSeries A] {F : Set 𝕜} (hF : IsClosed F)
+    {a : A} (h : F ⊆ resolventSet 𝕜 a) : ∀ᶠ b in 𝓝 a, F ⊆ resolventSet 𝕜 b := by
+  filter_upwards [spectrum.eventually_disjoint_of_isClosed hF
+    (Set.disjoint_compl_right_iff_subset.2 h)] with b hb
+  exact Set.disjoint_compl_right_iff_subset.1 hb
 
 /-- The spectrum of an element `k` of a normed algebra with summable geometric series (for instance
 a complete one) lies within `‖k - 1‖` of `1`. -/
