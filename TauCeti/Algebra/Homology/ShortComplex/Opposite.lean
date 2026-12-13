@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.Homology
-public import Mathlib.CategoryTheory.Preadditive.Opposite
 
 /-!
 # The homology class map of an opposite short complex
@@ -56,12 +55,15 @@ end
 
 section
 
-variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+variable {C D : Type*} [Category* C] [Category* D] [Limits.HasZeroMorphisms C]
+  [Limits.HasZeroMorphisms D]
 
 /-- Mapping a short complex in `Cᵒᵖ` along `F.op` and then unopposing agrees with unopposing and
-then mapping along `F`. The functor is additive so that `F.op` preserves zero morphisms. -/
+then mapping along `F`. Both `F` and `F.op` are assumed to preserve zero morphisms, as the two
+maps require; for an additive functor both instances are found automatically. -/
 @[simp]
-lemma unop_map_op {F : C ⥤ D} [F.Additive] (S : ShortComplex Cᵒᵖ) :
+lemma unop_map_op {F : C ⥤ D} [F.PreservesZeroMorphisms] [F.op.PreservesZeroMorphisms]
+    (S : ShortComplex Cᵒᵖ) :
     (S.map F.op).unop = S.unop.map F :=
   rfl
 
