@@ -6,17 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Control.TransferFunction
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.Lyapunov
 
 /-!
 # Transfer error in balanced truncation
 
-A projection discarding states associated with a single Hankel singular value `σ` changes
-the transfer matrix on the imaginary axis by at most `2 * σ` in the Euclidean operator norm,
-regardless of multiplicity. The estimate uses both Lyapunov equations at the same frequency.
-For the error `L` and a residual pairing `U`, they give
+At imaginary frequencies where the full and reduced pencils are invertible, discarding states
+associated with a single Hankel singular value `σ` changes the transfer matrix by at most
+`2 * σ` in the Euclidean operator norm, regardless of multiplicity. For the error `L` and a
+residual pairing `U`, the two Lyapunov equations give
 
 * `Lᴴ * L = Uᴴ + U`,
 * `Uᴴ * U = σ ^ 2 • (Lᴴ * L)`.
@@ -25,15 +25,19 @@ Thus `‖L‖² ≤ 2 ‖U‖ = 2 σ ‖L‖`, even for singular Gramians.
 `Matrix.norm_transferFunction_sub_reducedTransfer_le` uses the trial and test spaces of
 `Matrix.reducedTransfer`; its test map is the ordinary transpose.
 
-In balanced coordinates, `Matrix.norm_transferFunction_sub_truncation_le` adds these bounds
-one coordinate at a time. An intermediate pencil can be singular at the desired frequency.
-The proof works off the finite set of poles and takes a limit using only the two endpoint
-transfer functions.
+In balanced coordinates, `Matrix.norm_transferFunction_sub_transferFunction_submatrix_castLE_le`
+adds these bounds one coordinate at a time. An intermediate pencil can be singular at the
+desired frequency. The proof works off the finite set of poles and takes a limit using only
+the two endpoint transfer functions.
 
 ## References
 
 * P. Benner, S. Gugercin and K. Willcox, *A survey of projection-based model reduction
   methods for parametric dynamical systems*, SIAM Review 57 (2015), p. 501.
+* L. Grüne, *Complexity Reduction in Control*, University of Bayreuth lecture notes,
+  summer semester 2021, Theorem 4.12, p. 30. Grüne sums over distinct discarded
+  singular values at a cut between blocks. Here the residual identities give a
+  pointwise estimate, and the coordinate sum allows a cut within a block.
 -/
 
 public section
@@ -65,30 +69,9 @@ private theorem dual_energy (hP : P.IsHermitian) (hc : K * P + P * Kᴴ = B * B�
     rw [add_comm (K * P)] at h
     simpa only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc, conjTranspose_mul,
       conjTranspose_conjTranspose, hP.eq] using h
-  rw [he, ht, Matrix.mul_smul, conjTranspose_smul, star_trivial, smul_add,
-    conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_mul,
-    conjTranspose_conjTranspose]
-
-/-- Energy identities for a response `X` and approximation `Y` at the pencil `K`.
-The residual `R` is orthogonal to `Y` for the `Q` form and lies in the `σ²`
-eigenspace of `P Q`. No inverse of a Gramian is needed. -/
-theorem transfer_error_energy (hP : P.IsHermitian) (hQ : Q.IsHermitian)
-    (hc : K * P + P * Kᴴ = B * Bᴴ) (ho : Kᴴ * Q + Q * K = Cᴴ * C)
-    (hx : K * X = B) (hd : K * (X - Y) = R) (ht : Kᴴ * T = Q * R)
-    (hr : P * Q * R = σ ^ 2 • R) (he : Yᴴ * Q * R = 0) :
-    let U := Xᴴ * Q * R
-    let L := C * (X - Y)
-    Lᴴ * L = Uᴴ + U ∧ Uᴴ * U = σ ^ 2 • (Lᴴ * L) := by
-  have h₁ := output_energy hQ ho hd he
-  have h₂ := dual_energy hP hc (T := T)
-    (show P * (Kᴴ * T) = σ ^ 2 • R by rw [ht, ← Matrix.mul_assoc, hr])
-  have hb : Bᴴ * T = Xᴴ * Q * R := by
-    rw [← hx, conjTranspose_mul, Matrix.mul_assoc, ht, Matrix.mul_assoc]
-  have hr' : Rᴴ * T = Xᴴ * Q * R := by
-    conv_lhs => rw [← hd, conjTranspose_mul, Matrix.mul_assoc, ht, ← Matrix.mul_assoc]
-    rw [conjTranspose_sub, Matrix.sub_mul, Matrix.sub_mul, he, sub_zero]
-  rw [hb, hr', ← h₁] at h₂
-  exact ⟨h₁, h₂⟩
+  rw [he, ht]
+  simp only [Matrix.mul_smul, conjTranspose_smul, star_trivial, smul_add,
+    conjTranspose_mul, conjTranspose_conjTranspose]
 
 variable [DecidableEq m]
 
@@ -107,20 +90,6 @@ private theorem norm_le_of_energy {L : Matrix p m ℂ} {U : Matrix m m ℂ} (hσ
 
 variable [DecidableEq n]
 
-omit [DecidableEq m] in
-private theorem lyapunov_pencil (hs : star s = -s)
-    (hc : A * P + P * Aᴴ + B * Bᴴ = 0) (ho : Aᴴ * Q + Q * A + Cᴴ * C = 0) :
-    let K := s • (1 : Matrix n n ℂ) - A
-    K * P + P * Kᴴ = B * Bᴴ ∧ Kᴴ * Q + Q * K = Cᴴ * C := by
-  simp only [conjTranspose_sub, conjTranspose_smul, conjTranspose_one, hs, neg_smul,
-    Matrix.sub_mul, Matrix.mul_sub, Matrix.neg_mul, Matrix.mul_neg, Matrix.smul_mul,
-    Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one]
-  constructor
-  · rw [eq_neg_of_add_eq_zero_right hc]
-    abel
-  · rw [eq_neg_of_add_eq_zero_right ho]
-    abel
-
 private theorem norm_le_of_residual (hσ : 0 ≤ σ) (hP : P.IsHermitian) (hQ : Q.IsHermitian)
     (hp : K * P + P * Kᴴ = B * Bᴴ) (hq : Kᴴ * Q + Q * K = Cᴴ * C)
     (hK : IsUnit K.det) (hr : P * Q * (B - K * Y) = σ ^ 2 • (B - K * Y))
@@ -137,8 +106,20 @@ private theorem norm_le_of_residual (hσ : 0 ≤ σ) (hP : P.IsHermitian) (hQ : 
     unfold T
     rw [← Matrix.mul_assoc, ← conjTranspose_mul, nonsing_inv_mul _ hK,
       conjTranspose_one, Matrix.one_mul]
-  exact norm_le_of_energy (L := C * (X - Y)) (U := Xᴴ * Q * R) hσ
-    (transfer_error_energy hP hQ hp hq hx hd ht hr he)
+  -- Restate the residual hypotheses with the local abbreviation R, so the same expression
+  -- occurs in the primal and dual identities before rewriting.
+  have hσR : P * Q * R = σ ^ 2 • R := hr
+  have hYR : Yᴴ * Q * R = 0 := he
+  have h₁ := output_energy hQ hq hd hYR
+  have h₂ := dual_energy hP hp (T := T)
+    (show P * (Kᴴ * T) = σ ^ 2 • R by rw [ht, ← Matrix.mul_assoc, hσR])
+  have hb : Bᴴ * T = Xᴴ * Q * R := by
+    rw [← hx, conjTranspose_mul, Matrix.mul_assoc, ht, Matrix.mul_assoc]
+  have hr' : Rᴴ * T = Xᴴ * Q * R := by
+    conv_lhs => rw [← hd, conjTranspose_mul, Matrix.mul_assoc, ht, ← Matrix.mul_assoc]
+    rw [conjTranspose_sub, Matrix.sub_mul, Matrix.sub_mul, hYR, sub_zero]
+  rw [hb, hr', ← h₁] at h₂
+  exact norm_le_of_energy (L := C * (X - Y)) (U := Xᴴ * Q * R) hσ ⟨h₁, h₂⟩
 
 variable [Fintype r] [DecidableEq r] {V W : Matrix n r ℂ}
 
@@ -158,24 +139,33 @@ theorem norm_transferFunction_sub_reducedTransfer_le (hs : star s = -s) (hσ : 0
   let Y := V * J
   let R := B - K * Y
   have hR : Wᵀ * R = 0 := by
-    unfold R Y J
-    rw [Matrix.mul_sub, ← Matrix.mul_assoc, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-      mul_nonsing_inv _ hKr, Matrix.one_mul, sub_self]
-  have hu (j : m) := hker (fun i => R i j) (funext fun i => congrFun (congrFun hR i) j)
-  have hr : (P * Q) * R = σ ^ 2 • R := by ext i j : 1; exact congrFun (hu j).1 i
+    have hj : Wᵀ * K * V * J = Wᵀ * B := by
+      unfold J
+      rw [← Matrix.mul_assoc, mul_nonsing_inv _ hKr, Matrix.one_mul]
+    simpa only [R, Y, Matrix.mul_sub, Matrix.mul_assoc, sub_eq_zero] using hj.symm
+  have hu (j : m) := hker (R.col j) (by
+    rw [← col_mul_eq_mulVec_col, hR, col_zero, Pi.zero_apply])
+  have hr : (P * Q) * R = σ ^ 2 • R := by
+    apply ext_col
+    intro j
+    rw [col_mul_eq_mulVec_col, col_smul, Pi.smul_apply]
+    exact (hu j).1
   have he : Yᴴ * Q * R = 0 := by
-    have ha : Vᴴ * Q * R = 0 := by ext i j : 1; exact congrFun (hu j).2 i
-    unfold Y
-    rw [conjTranspose_mul, Matrix.mul_assoc Jᴴ, Matrix.mul_assoc Jᴴ, ha, Matrix.mul_zero]
+    have ha : Vᴴ * Q * R = 0 := by
+      apply ext_col
+      intro j
+      rw [col_mul_eq_mulVec_col, col_zero, Pi.zero_apply]
+      exact (hu j).2
+    simpa only [Y, conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_zero] using
+      congrArg (fun Z => Jᴴ * Z) ha
   obtain ⟨hp, hq⟩ := lyapunov_pencil hs hc ho
-  rw [transferFunction_def, reducedTransfer_eq, Matrix.mul_assoc C, Matrix.mul_assoc C V,
-    Matrix.mul_assoc C, Matrix.mul_assoc V, ← Matrix.mul_sub]
-  exact norm_le_of_residual (Y := Y) hσ hP hQ hp hq hK hr he
+  simpa only [transferFunction_def, reducedTransfer_eq, Y, J, K, Matrix.mul_sub,
+    Matrix.mul_assoc] using norm_le_of_residual (Y := Y) hσ hP hQ hp hq hK hr he
 
 omit [Fintype r] [DecidableEq r] in
 private theorem select_mulVec (e : r → n) (x : n → ℂ) (i : r) :
-    (((1 : Matrix n n ℂ).submatrix e id) *ᵥ x) i = x (e i) :=
-  congrFun (one_mulVec x) (e i)
+    (((1 : Matrix n n ℂ).submatrix e id) *ᵥ x) i = x (e i) := by
+  simpa using congrFun (submatrix_mulVec_equiv (1 : Matrix n n ℂ) x e (Equiv.refl n)) i
 
 omit [Fintype r] [DecidableEq r] in
 private theorem diagonal_kernel (e : r → n) {η : n → ℝ}
@@ -183,7 +173,8 @@ private theorem diagonal_kernel (e : r → n) {η : n → ℝ}
     (x : n → ℂ) (hx : (1 : Matrix n n ℂ).submatrix e id *ᵥ x = 0) :
     let S := diagonal fun i => (η i : ℂ)
     (S * S) *ᵥ x = σ ^ 2 • x ∧ ((1 : Matrix n n ℂ).submatrix e id * S) *ᵥ x = 0 := by
-  have he (i : r) : x (e i) = 0 := by rw [← select_mulVec e x, hx]; rfl
+  have he (i : r) : x (e i) = 0 := by
+    rw [← select_mulVec e x, hx, Pi.zero_apply]
   simp only [← mulVec_mulVec]
   constructor
   · funext j
@@ -193,12 +184,13 @@ private theorem diagonal_kernel (e : r → n) {η : n → ℝ}
       simp [he i]
     · rw [hσ j hj, Complex.real_smul, Complex.ofReal_pow, sq, mul_assoc]
   · funext i
-    rw [select_mulVec, mulVec_diagonal, he, mul_zero]
-    rfl
+    rw [select_mulVec, mulVec_diagonal, he, mul_zero, Pi.zero_apply]
 
-/-- In balanced coordinates one may discard any set of coordinates with a common
-value `σ`. Its multiplicity does not enter the bound. -/
-theorem norm_transferFunction_sub_submatrix_le (e : r → n) (hinj : Function.Injective e)
+/-- At an imaginary frequency `s` where the full and retained pencils are invertible,
+discarding coordinates of common diagonal value `σ` changes the transfer matrix by at
+most `2 * σ` in the Euclidean operator norm, regardless of multiplicity. -/
+theorem norm_transferFunction_sub_transferFunction_submatrix_le (e : r → n)
+    (hinj : Function.Injective e)
     {η : n → ℝ} (hs : star s = -s) (hσ : 0 ≤ σ) (hdisc : ∀ j, j ∉ Set.range e → η j = σ)
     (hc : A * diagonal (fun i => (η i : ℂ)) + diagonal (fun i => (η i : ℂ)) * Aᴴ + B * Bᴴ = 0)
     (ho : Aᴴ * diagonal (fun i => (η i : ℂ)) + diagonal (fun i => (η i : ℂ)) * A + Cᴴ * C = 0)
@@ -241,49 +233,22 @@ private theorem regular_eventually (A : Matrix n n ℂ) (ω : ℝ) :
     ∀ᶠ t : ℝ in 𝓝[≠] ω, IsUnit ((t * Complex.I) • (1 : Matrix n n ℂ) - A).det := by
   have hi : Function.Injective (fun t : ℝ => (t : ℂ) * Complex.I) :=
     fun _ _ h => Complex.ofReal_injective (mul_right_cancel₀ Complex.I_ne_zero h)
-  have hf := A.finite_spectrum.preimage hi.injOn
-  have h : ∀ᶠ t : ℝ in 𝓝[≠] ω, (t : ℂ) * Complex.I ∉ spectrum ℂ A :=
-    nhdsNE_le_cofinite ω (Set.Finite.compl_mem_cofinite hf)
-  filter_upwards [h] with t ht
-  rw [spectrum.mem_iff, not_not, Algebra.algebraMap_eq_smul_one] at ht
-  exact (isUnit_iff_isUnit_det _).mp ht
+  exact (hi.tendsto_cofinite.mono_left (nhdsNE_le_cofinite ω)).eventually
+    A.eventually_isUnit_det_smul_one_sub
 
 omit [Fintype m] [Fintype p] [DecidableEq m] in
 private theorem transfer_continuous_at (B : Matrix n m ℂ) (C : Matrix p n ℂ) {ω : ℝ}
     (hk : IsUnit ((ω * Complex.I) • (1 : Matrix n n ℂ) - A).det) :
     ContinuousAt (fun t : ℝ => transferFunction 1 A B C (t * Complex.I)) ω := by
-  have hc : Continuous fun t : ℝ => (t * Complex.I) • (1 : Matrix n n ℂ) - A := by fun_prop
-  have hi := continuousAt_matrix_inv ((ω * Complex.I) • (1 : Matrix n n ℂ) - A)
-    (by rw [Ring.inverse_eq_inv']; exact continuousAt_inv₀ hk.ne_zero)
-  have hm : Continuous fun D : Matrix n n ℂ => C * D * B := by fun_prop
-  have hinv : ContinuousAt (fun t : ℝ => ((t * Complex.I) • (1 : Matrix n n ℂ) - A)⁻¹) ω :=
-    hi.comp (f := fun t : ℝ => (t * Complex.I) • (1 : Matrix n n ℂ) - A) hc.continuousAt
-  simp only [transferFunction_def]
-  exact hm.continuousAt.comp hinv
-
-omit [DecidableEq m] in
-private theorem balanced_restrict (e : r → n) {η : n → ℝ}
-    (hc : A * diagonal (fun i => (η i : ℂ)) + diagonal (fun i => (η i : ℂ)) * Aᴴ + B * Bᴴ = 0)
-    (ho : Aᴴ * diagonal (fun i => (η i : ℂ)) + diagonal (fun i => (η i : ℂ)) * A + Cᴴ * C = 0) :
-    let D := A.submatrix e e
-    let S := diagonal fun i => (η (e i) : ℂ)
-    D * S + S * Dᴴ + B.submatrix e id * (B.submatrix e id)ᴴ = 0 ∧
-    Dᴴ * S + S * D + (C.submatrix id e)ᴴ * C.submatrix id e = 0 := by
-  constructor
-  · ext i j : 1
-    have h := congrFun (congrFun hc (e i)) (e j)
-    rw [Matrix.add_apply, Matrix.add_apply, mul_diagonal, diagonal_mul] at h ⊢
-    exact h
-  · ext i j : 1
-    have h := congrFun (congrFun ho (e i)) (e j)
-    rw [Matrix.add_apply, Matrix.add_apply, mul_diagonal, diagonal_mul] at h ⊢
-    exact h
+  have hi : Continuous fun t : ℝ => (t : ℂ) * Complex.I := by fun_prop
+  exact (continuousAt_transferFunction B C hk).comp
+    (f := fun t : ℝ => (t : ℂ) * Complex.I) hi.continuousAt
 
 /-- **Balanced truncation error bound.** At any regular imaginary frequency, dropping
 the last coordinates costs at most twice the sum of the discarded diagonal values in
 the Euclidean operator norm. Only the full and final pencils must be regular there.
 The values need not be ordered, strictly positive or distinct. -/
-theorem norm_transferFunction_sub_truncation_le {N k : ℕ} (hk : k ≤ N)
+theorem norm_transferFunction_sub_transferFunction_submatrix_castLE_le {N k : ℕ} (hk : k ≤ N)
     {A : Matrix (Fin N) (Fin N) ℂ} {B : Matrix (Fin N) m ℂ} {C : Matrix p (Fin N) ℂ}
     {η : Fin N → ℝ} (hη : ∀ j : Fin N, k ≤ j.val → 0 ≤ η j)
     (hc : A * diagonal (fun i => (η i : ℂ)) + diagonal (fun i => (η i : ℂ)) * Aᴴ + B * Bᴴ = 0)
@@ -311,7 +276,7 @@ theorem norm_transferFunction_sub_truncation_le {N k : ℕ} (hk : k ≤ N)
       (show 𝓝[≠] ω ≤ 𝓝 ω from nhdsWithin_le_nhds)) ?_
     filter_upwards [regular_eventually A ω, regular_eventually (A.submatrix e e) ω,
       regular_eventually (A.submatrix f f) ω] with t ht hu hv
-    have h₁ := norm_transferFunction_sub_submatrix_le e (Fin.castSucc_injective l)
+    have h₁ := norm_transferFunction_sub_transferFunction_submatrix_le e (Fin.castSucc_injective l)
       (s := t * Complex.I) (by simp) (hη (Fin.last l) hl) hlast hc ho ht hu
     have h₂ := ih (η := η ∘ e) (fun i hi => hη (e i) hi) hp hq t hu hv
     rw [Pi.sub_apply]

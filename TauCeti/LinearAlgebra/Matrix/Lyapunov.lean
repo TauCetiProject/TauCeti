@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.SylvesterMap
+import Mathlib.Tactic.Abel
 
 /-!
 # The Lyapunov operator on matrices
@@ -30,6 +31,9 @@ transpose solves the same equation.
   all `μ` and `ν` in the spectrum of `A`.
 * `Matrix.isHermitian_of_lyapunov`: if the Lyapunov operator of `A` is injective, `C` is Hermitian
   and `A * X + X * Aᴴ = C`, then `X` is Hermitian.
+* `Matrix.lyapunov_pencil`: at a skew-adjoint shift, the control and observation equations
+  give identities for the shifted pencil.
+* `Matrix.balanced_restrict`: common diagonal solutions restrict to principal submatrices.
 
 ## References
 
@@ -66,7 +70,42 @@ theorem isHermitian_of_lyapunov {A X C : Matrix n n R}
       congrArg conjTranspose hX
   exact hA (by simp only [sylvesterMap_neg_conjTranspose_apply, hXH, hX])
 
+/-- For a skew-adjoint scalar `s`, the shift terms cancel in both Lyapunov equations
+for the pencil `s • 1 - A`. -/
+theorem lyapunov_pencil {m p : Type*} [Fintype m] [Fintype p] [DecidableEq n]
+    {A P Q : Matrix n n R} {B : Matrix n m R} {C : Matrix p n R} {s : R}
+    (hs : star s = -s)
+    (hc : A * P + P * Aᴴ + B * Bᴴ = 0) (ho : Aᴴ * Q + Q * A + Cᴴ * C = 0) :
+    (s • (1 : Matrix n n R) - A) * P + P * (s • (1 : Matrix n n R) - A)ᴴ = B * Bᴴ ∧
+    (s • (1 : Matrix n n R) - A)ᴴ * Q + Q * (s • (1 : Matrix n n R) - A) = Cᴴ * C := by
+  simp only [conjTranspose_sub, conjTranspose_smul, conjTranspose_one, hs, neg_smul,
+    Matrix.sub_mul, Matrix.mul_sub, Matrix.neg_mul, Matrix.mul_neg, Matrix.smul_mul,
+    Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one]
+  constructor
+  · rw [eq_neg_of_add_eq_zero_right hc]
+    abel
+  · rw [eq_neg_of_add_eq_zero_right ho]
+    abel
+
 end CommRing
+
+/-- Restrict a common diagonal solution of the two Lyapunov equations to a principal
+submatrix. The state indices can be repeated because the diagonal factors collapse
+each sum over the state space to a single entry. -/
+theorem balanced_restrict {S m p r : Type*} [Semiring S] [StarRing S] [DecidableEq n]
+    [Fintype m] [Fintype p] [Fintype r] [DecidableEq r]
+    {A : Matrix n n S} {B : Matrix n m S} {C : Matrix p n S} (e : r → n) {d : n → S}
+    (hc : A * diagonal d + diagonal d * Aᴴ + B * Bᴴ = 0)
+    (ho : Aᴴ * diagonal d + diagonal d * A + Cᴴ * C = 0) :
+    A.submatrix e e * diagonal (d ∘ e) + diagonal (d ∘ e) * (A.submatrix e e)ᴴ +
+      B.submatrix e id * (B.submatrix e id)ᴴ = 0 ∧
+    (A.submatrix e e)ᴴ * diagonal (d ∘ e) + diagonal (d ∘ e) * A.submatrix e e +
+      (C.submatrix id e)ᴴ * C.submatrix id e = 0 := by
+  constructor <;> ext i j : 1 <;>
+    [have h := congrFun (congrFun hc (e i)) (e j); have h := congrFun (congrFun ho (e i)) (e j)] <;>
+    rw [Matrix.add_apply, Matrix.add_apply, mul_diagonal, diagonal_mul] at h ⊢ <;>
+    simpa only [conjTranspose_apply, Matrix.mul_apply, submatrix_apply, Function.comp_apply,
+      id_eq, Matrix.zero_apply] using h
 
 variable {K : Type*} [Field K] [IsAlgClosed K] [StarRing K] [DecidableEq n]
 
