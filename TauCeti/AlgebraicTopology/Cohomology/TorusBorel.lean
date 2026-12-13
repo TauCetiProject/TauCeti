@@ -30,13 +30,15 @@ inclusions `CPⁿ → CPⁿ⁺¹` (`TauCeti.ComplexProjectiveSpace.isNConnected_
 of subspaces gives an `n`-connected inclusion of total spaces
 (`TauCeti.TopCat.isNConnected_inclusion_preimage`).
 
-Consequently, for every commutative ring `R` and every module `A` of coefficients, restriction
+Consequently, for every ring `R` and every module `A` of coefficients, restriction
 along the stage inclusion is an isomorphism `Hᵐ(ETₙ₊₁ ×_T M; A) ≅ Hᵐ(ETₙ ×_T M; A)` for `m ≤ 2n`
 (`TauCeti.ComplexProjectiveSpace.isIso_singularCohomologyMap_torusBorelInclusion`), and injective
 for `m = 2n + 1` (`TauCeti.ComplexProjectiveSpace.mono_singularCohomologyMap_torusBorelInclusion`).
 So in each degree `m` the cohomology of the finite Borel constructions is constant from the stage
-`n` with `m ≤ 2n` on: this common value is the equivariant cohomology `H_Tᵐ(M; A)` of `M`. Every
-`M` is allowed, with no hypothesis on its cohomology or on the action.
+`n` with `m ≤ 2n` on. This common value is the standard model of the equivariant cohomology
+`H_Tᵐ(M; A)` of `M`; this file neither defines `H_T^*` nor compares it with the cohomology of a
+colimit or of `ET ×_T M`. Every `M` is allowed, with no hypothesis on its cohomology or on the
+action.
 
 ## Main results
 
@@ -74,21 +76,9 @@ its range. -/
 private theorem isNConnected_inclusion_range_piMap_inclusion :
     (ContinuousMap.inclusion (subset_univ (range
       (ContinuousMap.piMap fun _ : ι ↦ inclusion n)))).IsNConnected (2 * n + 1) := by
-  let g := ContinuousMap.piMap fun _ : ι ↦ inclusion n
-  -- `g` is the inclusion of its range, preceded by the homeomorphism of `(CPⁿ)^ι` onto the range
-  -- and followed by the homeomorphism of `univ` with `(CPⁿ⁺¹)^ι`.
-  have hg : g.IsNConnected (2 * n + 1) :=
-    ContinuousMap.IsNConnected.piMap fun _ ↦ isNConnected_inclusion n
-  have hge : IsEmbedding g :=
-    (IsClosedEmbedding.piMap fun _ : ι ↦ isClosedEmbedding_inclusion n).isEmbedding
-  have he : g = (Homeomorph.Set.univ _).toContinuousMap.comp
-      ((ContinuousMap.inclusion (subset_univ (range g))).comp
-        hge.toHomeomorph.toContinuousMap) := by
-    ext1 b
-    simp
-  rw [he, (Homeomorph.isWeakHomotopyEquivalence _).isNConnected_comp_iff,
-    (Homeomorph.isWeakHomotopyEquivalence _).isNConnected_comp_iff'] at hg
-  exact hg
+  refine (ContinuousMap.isNConnected_iff_isNConnected_inclusion
+    (IsClosedEmbedding.piMap fun _ : ι ↦ isClosedEmbedding_inclusion n).isEmbedding rfl _ rfl).1 ?_
+  exact ContinuousMap.IsNConnected.piMap fun _ ↦ isNConnected_inclusion n
 
 variable (ι n M) in
 /-- **The stage inclusions of the finite Borel constructions are `(2n + 1)`-connected.** The
@@ -103,27 +93,10 @@ theorem isNConnected_torusBorelInclusion :
   -- The part of `ETₙ₊₁ ×_T M` over `S` is `(2n + 1)`-connected in the whole Borel construction.
   have h := TauCeti.TopCat.isNConnected_inclusion_preimage hp (subset_univ S)
     isNConnected_inclusion_range_piMap_inclusion
-  -- The stage inclusion is a homeomorphism onto the part over `S`.
-  let e : TotalSpace M (TorusBorel ι n M) ≃ₜ TotalSpace.proj ⁻¹' S :=
-    isClosedEmbedding_torusBorelInclusion.isEmbedding.toHomeomorph.trans
-      (Homeomorph.setCongr (range_torusBorelInclusion (ι := ι) (n := n) (M := M)))
-  -- The preimage of `univ` is the whole Borel construction.
-  let u : (TotalSpace.proj ⁻¹' univ : Set (TotalSpace M (TorusBorel ι (n + 1) M))) ≃ₜ
-      TotalSpace M (TorusBorel ι (n + 1) M) :=
-    (Homeomorph.setCongr preimage_univ).trans (Homeomorph.Set.univ _)
-  have he : (⟨torusBorelInclusion ι n M, continuous_torusBorelInclusion⟩ :
-      C(TotalSpace M (TorusBorel ι n M), TotalSpace M (TorusBorel ι (n + 1) M))) =
-      u.toContinuousMap.comp
-        ((ContinuousMap.inclusion (preimage_mono (subset_univ S))).comp e.toContinuousMap) := by
-    ext1 z
-    simp only [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap, Homeomorph.trans_apply,
-      e, u]
-    -- `Homeomorph.setCongr` and the inclusions of subspaces do not move points, and Mathlib has no
-    -- evaluation lemma for `Homeomorph.setCongr`.
-    rfl
-  rw [he, (Homeomorph.isWeakHomotopyEquivalence _).isNConnected_comp_iff,
-    (Homeomorph.isWeakHomotopyEquivalence _).isNConnected_comp_iff']
-  exact h
+  -- The stage inclusion is an embedding onto the part over `S`.
+  exact (ContinuousMap.isNConnected_iff_isNConnected_inclusion
+    isClosedEmbedding_torusBorelInclusion.isEmbedding range_torusBorelInclusion _
+    preimage_univ).2 h
 
 variable {R : Type u} [Ring R] {k : Type*} [Ring k] [Linear k (ModuleCat.{u} R)]
   {A : ModuleCat.{u} R}

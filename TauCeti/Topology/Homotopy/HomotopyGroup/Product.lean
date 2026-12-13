@@ -35,6 +35,8 @@ circle computes the higher homotopy groups of a torus.
   product of the induced maps.
 * `HomotopyGroup.map_piMap`: the map induced by a product of continuous maps is the product of the
   induced maps.
+* `HomotopyGroup.map_piMap_pi`: the map induced by a product of continuous maps sends an indexed
+  product of homotopy classes to the product of their images.
 * `HomotopyGroup.map_prodMk_const_map_fst`: if the homotopy group of `Y` is trivial, every
   homotopy class of `X × Y` comes from a slice `X × {y}`.
 -/
@@ -358,6 +360,19 @@ theorem map_piMap (f : ∀ i, C(X' i, Y' i)) (x : ∀ i, X' i) :
         Pi.map (fun i ↦ map (N := N) (f i) (rfl : f i (x i) = _)) ∘ piEquiv x := by
   funext a
   rw [Function.comp_apply, Function.comp_apply, Equiv.eq_symm_apply, piEquiv_map_piMap]
+  rfl
+
+/-- The map induced by a product of maps `∏ᵢ fᵢ` sends an indexed product of homotopy classes to
+the indexed product of their images under the `fᵢ`. -/
+@[simp]
+theorem map_piMap_pi (f : ∀ i, C(X' i, Y' i)) {x : ∀ i, X' i}
+    (a : ∀ i, HomotopyGroup N (X' i) (x i)) :
+    map (ContinuousMap.piMap f) rfl (pi a) = pi fun i ↦ map (f i) rfl (a i) := by
+  rw [map_piMap, Function.comp_apply, Function.comp_apply, piEquiv_symm_apply]
+  congr 1
+  funext i
+  rw [Pi.map_apply, piEquiv_apply, map_eval_pi]
+  -- The two sides differ only in how the base point `fᵢ (xᵢ)` is written.
   rfl
 
 end PiMap
