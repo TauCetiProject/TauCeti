@@ -52,6 +52,8 @@ Nothing here proves or assumes it; every statement below is conditional on a cov
 ## Main results
 
 * `TauCeti.isProjectiveCover_id`: a projective module is its own projective cover.
+* `TauCeti.IsProjectiveCover.comp_linearEquiv`: precomposing a projective cover with a linear
+  equivalence gives a projective cover.
 * `TauCeti.isProjectiveCover_iff_forall_surjective`: a surjection from a projective module that is
   an additive group is a projective cover exactly when it is an essential epimorphism.
 * `TauCeti.IsProjectiveCover.exists_surjective`: every surjection onto `M` from a projective module
@@ -128,6 +130,18 @@ theorem isProjectiveCover_id [Module.Projective R M] :
   isSuperfluous_ker := by
     rw [LinearMap.ker_id]
     exact isSuperfluous_bot
+
+/-- Precomposing a projective cover with a linear equivalence gives a projective cover. -/
+theorem IsProjectiveCover.comp_linearEquiv {Q : Type w'} [AddCommMonoid Q] [Module R Q]
+    {f : P →ₗ[R] M} (hf : IsProjectiveCover f) (e : Q ≃ₗ[R] P) :
+    IsProjectiveCover (f ∘ₗ e.toLinearMap) where
+  projective := by
+    have := hf.projective
+    exact Module.Projective.of_equiv e.symm
+  surjective := hf.surjective.comp e.surjective
+  isSuperfluous_ker := by
+    rw [LinearMap.ker_comp, Submodule.comap_equiv_eq_map_symm, isSuperfluous_map_equiv_iff]
+    exact hf.isSuperfluous_ker
 
 end Semiring
 
@@ -251,9 +265,7 @@ theorem IsProjectiveCover.exists_isProjectiveCover_comp_subtype {Q' : Type*} [Ad
     simp [e, ← hh, hx]
   refine ⟨LinearMap.range s, ?_⟩
   rw [hge]
-  refine ⟨Module.Projective.of_equiv e, hf.surjective.comp e.symm.surjective, ?_⟩
-  rw [LinearMap.ker_comp, Submodule.comap_equiv_eq_map_symm, LinearEquiv.symm_symm]
-  exact (isSuperfluous_map_equiv_iff e).mpr hf.isSuperfluous_ker
+  exact hf.comp_linearEquiv e.symm
 
 end AddCommGroup
 
