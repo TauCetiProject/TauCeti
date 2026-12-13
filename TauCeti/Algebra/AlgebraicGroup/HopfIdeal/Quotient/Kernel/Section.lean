@@ -91,9 +91,9 @@ theorem toConv_productMap_comp_sectionProductAlgHom (i : G ⟶ N) (s : G →ₐ[
     (n : N →ₐ[R] A) (g : Q →ₐ[R] A) :
     toConv ((Algebra.TensorProduct.productMap n g).comp (sectionProductAlgHom i s)) =
       BialgHom.mapDomain i.hom (toConv n) * toConv (g.comp s) := by
-  rw [AlgHom.convMul_def, sectionProductAlgHom_def, Algebra.TensorProduct.productMap_eq_comp_map,
-    BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv, ofConv_toConv, AlgHom.comp_assoc,
-    ← AlgHom.comp_assoc (Algebra.TensorProduct.map n g), ← Algebra.TensorProduct.map_comp]
+  simp only [AlgHom.convMul_def, sectionProductAlgHom_def,
+    Algebra.TensorProduct.productMap_eq_comp_map, BialgHom.mapDomain_apply,
+    Algebra.TensorProduct.map_comp, AlgHom.comp_assoc]
 
 /-- On points, the morphism with coordinate map `sectionProductAlgHom i s` sends a point `f` of
 `N × Q` to the product of its first coordinate with the section at its second coordinate. -/
@@ -122,14 +122,6 @@ section Points
 
 variable {A : Type w} [CommRing A] [Algebra R A]
 
-include h in
-/-- The points of the closed subgroup `N` of a short exact sequence map to the identity of the
-quotient `Q`. -/
-theorem mapDomain_hom_mapDomain_hom (n : WithConv (N →ₐ[R] A)) :
-    BialgHom.mapDomain p.hom (BialgHom.mapDomain i.hom n) = 1 :=
-  MonoidHom.mem_ker.mp <|
-    (h.ker_mapPointsFunctor_app_eq_range (CommAlgCat.of R A)).ge ⟨n, rfl⟩
-
 include h hs in
 /-- For a short exact sequence `1 → N → G → Q → 1` with a regular section `s`, the map
 `N(A) × Q(A) → G(A)`, `(n, g) ↦ n · s(g)`, is bijective for every commutative algebra `A`. -/
@@ -142,8 +134,7 @@ theorem bijective_mapDomain_mul_toConv_comp :
         BialgHom.mapDomain i.hom n' * toConv (g'.ofConv.comp s) := heq
     -- Applying the quotient map recovers the second coordinate.
     have hg := congrArg (BialgHom.mapDomain p.hom) heq'
-    rw [map_mul, map_mul, h.mapDomain_hom_mapDomain_hom, h.mapDomain_hom_mapDomain_hom, one_mul,
-      one_mul, mapDomain_hom_toConv_comp s hs, mapDomain_hom_toConv_comp s hs, toConv_ofConv,
+    simp only [map_mul, h.mapDomain_hom_mapDomain_hom, one_mul, mapDomain_hom_toConv_comp s hs,
       toConv_ofConv] at hg
     -- The first coordinates then agree, since `N(A) → G(A)` is injective.
     rw [hg, mul_left_inj] at heq'

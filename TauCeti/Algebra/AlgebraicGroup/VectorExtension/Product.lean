@@ -52,7 +52,8 @@ The hypothesis on the conjugation action is stated as in
 * `vectorProductPointsEquiv_eq_toConv_comp_sectionProductAlgHom` in the same namespace: the
   bijection is induced by the isomorphism of schemes `V × Q ≅ G`.
 * `TauCeti.CommHopfAlgCat.IsShortExact.mapValue_vectorProductPointsEquiv`: naturality in `A`.
-* `TauCeti.CommHopfAlgCat.IsShortExact.vectorProductPointsEquiv_mul`: **the twisted product law.**
+* `TauCeti.CommHopfAlgCat.IsShortExact.vectorProductPointsEquiv_mul_vectorProductPointsEquiv`:
+  **the twisted product law.**
 * `TauCeti.CommHopfAlgCat.IsShortExact.vectorProductPointsEquiv_eq_of_mapDomain_mul_eq`: the
   change of coordinates between two regular sections.
 * `TauCeti.CommHopfAlgCat.IsShortExact.vectorProductPointsEquiv_zero_one` and
@@ -85,7 +86,8 @@ variable {R : Type u} [CommRing R] {D E : _root_.CommHopfAlgCat.{u} R}
 vector group `V = Spec (Sym P)` with a regular section `s`, the points of `G` over a commutative
 algebra `A` are the pairs of a vector `x` in `A ⊗[R] P*` and a point `g` of `Q`, through
 `(x, g) ↦ i(x) · s(g)`. This is a bijection of sets; the group law it transports is the twisted
-product law `TauCeti.CommHopfAlgCat.IsShortExact.vectorProductPointsEquiv_mul`. -/
+product law
+`TauCeti.CommHopfAlgCat.IsShortExact.vectorProductPointsEquiv_mul_vectorProductPointsEquiv`. -/
 noncomputable def vectorProductPointsEquiv (A : CommAlgCat.{u} R) :
     (A ⊗[R] Module.Dual R P) × WithConv (D →ₐ[R] A) ≃ WithConv (E →ₐ[R] A) :=
   (Equiv.prodCongr (Multiplicative.ofAdd.trans (AdditiveGroup.tensorPointsMulEquiv P A).toEquiv)
@@ -97,8 +99,10 @@ theorem vectorProductPointsEquiv_apply (A : CommAlgCat.{u} R)
     h.vectorProductPointsEquiv s hs A q =
       (h.vectorPointsExtension s hs A).inl (Multiplicative.ofAdd q.1) *
         h.vectorPointsSection s hs A q.2 := by
-  rw [vectorPointsExtension_inl, vectorPointsSection_apply]
-  exact h.sectionProductPointsEquiv_apply s hs _
+  -- Unfold the composite of equivalences defining the product coordinates, one layer at a time.
+  rw [vectorProductPointsEquiv, Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_apply,
+    Equiv.trans_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, Equiv.refl_apply,
+    sectionProductPointsEquiv_apply, vectorPointsExtension_inl, vectorPointsSection_apply]
 
 /-- The isomorphism of schemes `V × Q ≅ G` of
 `TauCeti.CommHopfAlgCat.IsShortExact.sectionProductAlgEquiv`, with coordinate map
@@ -199,8 +203,8 @@ include hact
 the group law of an extension `1 → V → G → Q → 1` by a vector group on which `Q` acts linearly is
 `(x, g) (y, j) = (x + g • y + c(g, j), g j)`, where `c` is the regular factor set of the
 section. -/
-theorem vectorProductPointsEquiv_mul (A : CommAlgCat.{u} R) (x y : A ⊗[R] Module.Dual R P)
-    (g j : WithConv (D →ₐ[R] A)) :
+theorem vectorProductPointsEquiv_mul_vectorProductPointsEquiv (A : CommAlgCat.{u} R)
+    (x y : A ⊗[R] Module.Dual R P) (g j : WithConv (D →ₐ[R] A)) :
     h.vectorProductPointsEquiv s hs A (x, g) * h.vectorProductPointsEquiv s hs A (y, j) =
       h.vectorProductPointsEquiv s hs A
         (x + Comodule.endOfPoint (Module.Dual R P) g.ofConv y +
@@ -225,11 +229,12 @@ theorem inv_vectorProductPointsEquiv
   have hg (z : A ⊗[R] Module.Dual R P) :
       Comodule.endOfPoint (Module.Dual R P) g.ofConv
         (Comodule.endOfPoint (Module.Dual R P) g⁻¹.ofConv z) = z := by
-    rw [← Comodule.pointsRepresentation_apply, ← Comodule.pointsRepresentation_apply,
-      ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
+    simp only [← Comodule.pointsRepresentation_apply, ← mul_apply_eq_comp, ← map_mul,
+      mul_inv_cancel, map_one, one_apply_eq_self]
   -- The right-hand side is a right inverse, by the twisted product law.
   refine inv_eq_of_mul_eq_one_right ?_
-  rw [h.vectorProductPointsEquiv_mul s hs hact, ← h.vectorProductPointsEquiv_zero_one s hs hunit A]
+  rw [h.vectorProductPointsEquiv_mul_vectorProductPointsEquiv s hs hact,
+    ← h.vectorProductPointsEquiv_zero_one s hs hunit A]
   refine congrArg _ (congrArg₂ Prod.mk ?_ (mul_inv_cancel g))
   rw [map_neg, hg]
   abel
