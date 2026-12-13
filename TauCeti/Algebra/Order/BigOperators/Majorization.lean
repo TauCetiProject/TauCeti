@@ -46,6 +46,7 @@ majorized by every vector.
 * `TauCeti.majorizes_comp_equiv_iff`, `TauCeti.majorizes_comp_perm_left_iff`,
   `TauCeti.majorizes_comp_perm_right_iff`, and the same for `TauCeti.WeaklyMajorizes`:
   invariance under reindexing and under permuting either vector.
+* `TauCeti.WeaklyMajorizes.sup_le_sup`: weak majorization bounds the largest coordinate.
 * `TauCeti.Majorizes.smul`, `TauCeti.WeaklyMajorizes.smul`: scaling both vectors by a
   nonnegative scalar.
 * `TauCeti.WeaklyMajorizes.mono_left`, `TauCeti.WeaklyMajorizes.mono_right`,
@@ -200,6 +201,21 @@ theorem weaklyMajorizes_comp_perm_left_iff (σ : Equiv.Perm ι) :
 theorem weaklyMajorizes_comp_perm_right_iff (σ : Equiv.Perm ι) :
     WeaklyMajorizes a (b ∘ σ) ↔ WeaklyMajorizes a b := by
   simp only [weaklyMajorizes_iff, maxSubsetSum_comp_perm, Function.comp_apply, Equiv.sum_comp σ]
+
+/-- The largest coordinate of a weakly majorized vector is at most that of the larger vector. -/
+theorem WeaklyMajorizes.sup_le_sup [OrderBot M] (h : WeaklyMajorizes a b) :
+    univ.sup a ≤ univ.sup b := by
+  refine Finset.sup_le fun i _ ↦ ?_
+  rcases Nat.lt_or_ge 1 (Fintype.card ι) with hc | hc
+  · -- With two or more coordinates, compare the largest sums of one coordinate.
+    have h1 := h.sums ⟨1, hc⟩
+    rw [maxSubsetSum_of_val_eq_one rfl, maxSubsetSum_of_val_eq_one rfl] at h1
+    exact (le_sup' a (mem_univ i)).trans (h1.trans (sup'_le _ _ fun j _ ↦ le_sup (mem_univ j)))
+  · -- With one coordinate, compare the totals.
+    have : Subsingleton ι := Fintype.card_le_one_iff_subsingleton.1 hc
+    have hs := h.sum_le
+    rw [Fintype.sum_subsingleton _ i, Fintype.sum_subsingleton _ i] at hs
+    exact hs.trans (le_sup (mem_univ i))
 
 section Ordered
 
