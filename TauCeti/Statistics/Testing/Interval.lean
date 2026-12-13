@@ -27,10 +27,11 @@ theorem makes equal to its overall average.
 
 Optimality is the generalized Neyman–Pearson lemma with the two constraints at `η₁` and `η₂`. At
 an alternative `η₁ < η < η₂`, a positive combination of `exp (η₁ t)` and `exp (η₂ t)` lies below
-`exp (η t)` exactly on `[c₁, c₂]`, so the interval test maximizes the power at `η` among tests of
-size at most `α` at `η₁` and `η₂`. At a null parameter `η < η₁` or `η > η₂` the roles of the three
-exponentials are exchanged: the complementary test maximizes the power at `η` among tests with the
-same sizes at `η₁` and `η₂`, and comparison with the constant test `1 - α` gives the level.
+`exp (η t)` on `[c₁, c₂]` and above it outside `(c₁, c₂)`, so the interval test maximizes the power
+at `η` among tests of size at most `α` at `η₁` and `η₂`. At a null parameter `η < η₁` or `η > η₂`
+the roles of the three exponentials are exchanged: the complementary test maximizes the power at
+`η` among tests with the same sizes at `η₁` and `η₂`, and comparison with the constant test
+`1 - α` gives the level.
 
 ## Main results
 
@@ -61,6 +62,14 @@ variable {X : Type*} [MeasurableSpace X] {ν : Measure X} {T : X → ℝ}
 private lemma integrable_exp_mul_of_mem {η : ℝ} (hη : η ∈ naturalParameterSpace ν T) :
     Integrable (fun x ↦ exp (η * T x)) ν := by
   rwa [naturalParameterSpace_eq_integrableExpSet] at hη
+
+/-- Off the natural parameter space, `P_η` is the zero measure, so every integral against it
+vanishes. -/
+private lemma integral_exponentialFamilyMeasure_of_notMem {η : ℝ}
+    (hη : η ∉ naturalParameterSpace ν T) (g : X → ℝ) :
+    ∫ x, g x ∂exponentialFamilyMeasure ν T η = 0 := by
+  rw [mem_naturalParameterSpace] at hη
+  rw [exponentialFamilyMeasure_def, tilted_of_not_integrable hη, integral_zero_measure]
 
 omit [MeasurableSpace X] in
 /-- If `F ≤ G` on `[c₁, c₂]` and `G ≤ F` outside `(c₁, c₂)`, an interval test is `1` where
@@ -108,16 +117,12 @@ private lemma integral_le_of_threshold_alternative [NeZero ν] {η₁ η₂ η :
     ∫ x, ψ x ∂exponentialFamilyMeasure ν T η ≤ ∫ x, φ x ∂exponentialFamilyMeasure ν T η := by
   by_cases hη : η ∈ naturalParameterSpace ν T
   swap
-  · rw [mem_naturalParameterSpace] at hη
-    rw [exponentialFamilyMeasure_def, tilted_of_not_integrable hη]
-    simp
+  · simp only [integral_exponentialFamilyMeasure_of_notMem hη, le_refl]
   have e₁ := integrable_exp_mul_of_mem hη₁
   have e₂ := integrable_exp_mul_of_mem hη₂
-  have hZ₁ : 0 < mgf T ν η₁ := integral_exp_pos e₁
-  have hZ₂ : 0 < mgf T ν η₂ := integral_exp_pos e₂
   simp only [integral_exponentialFamilyMeasure_eq_div_mgf] at h₁ h₂ ⊢
-  rw [div_le_div_iff_of_pos_right hZ₁] at h₁
-  rw [div_le_div_iff_of_pos_right hZ₂] at h₂
+  rw [div_le_div_iff_of_pos_right (mgf_pos_iff.2 e₁)] at h₁
+  rw [div_le_div_iff_of_pos_right (mgf_pos_iff.2 e₂)] at h₂
   refine div_le_div_of_nonneg_right ?_ mgf_nonneg
   refine integral_le_of_generalized_neyman_pearson ν (fun x ↦ exp (η * T x))
     ![fun x ↦ exp (η₁ * T x), fun x ↦ exp (η₂ * T x)] ![k₁, k₂] (integrable_exp_mul_of_mem hη)
@@ -141,18 +146,15 @@ private lemma integral_le_of_threshold_null [NeZero ν] {η₁ η₂ η α : ℝ
     ∫ x, φ x ∂exponentialFamilyMeasure ν T η ≤ α := by
   by_cases hη : η ∈ naturalParameterSpace ν T
   swap
-  · rw [mem_naturalParameterSpace] at hη
-    rw [exponentialFamilyMeasure_def, tilted_of_not_integrable hη]
-    simpa using hα.1
+  · rw [integral_exponentialFamilyMeasure_of_notMem hη]
+    exact hα.1
   have e₁ := integrable_exp_mul_of_mem hη₁
   have e₂ := integrable_exp_mul_of_mem hη₂
   have e := integrable_exp_mul_of_mem hη
-  have hZ₁ : 0 < mgf T ν η₁ := integral_exp_pos e₁
-  have hZ₂ : 0 < mgf T ν η₂ := integral_exp_pos e₂
-  have hZ : 0 < mgf T ν η := integral_exp_pos e
+  have hZ : 0 < mgf T ν η := mgf_pos_iff.2 e
   simp only [integral_exponentialFamilyMeasure_eq_div_mgf] at h₁ h₂ ⊢
-  rw [div_eq_iff hZ₁.ne'] at h₁
-  rw [div_eq_iff hZ₂.ne'] at h₂
+  rw [div_eq_iff (mgf_pos_iff.2 e₁).ne'] at h₁
+  rw [div_eq_iff (mgf_pos_iff.2 e₂).ne'] at h₂
   rw [div_le_iff₀ hZ]
   -- The integrals of the complementary test `1 - φ` against the three weights.
   have hsub {f : X → ℝ} (hf : Integrable f ν) :

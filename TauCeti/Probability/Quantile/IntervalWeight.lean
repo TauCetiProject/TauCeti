@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Quantile
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.WindowContinuity
 
 /-!
 # Interval weights and windows of levels
@@ -28,7 +29,6 @@ uniformly most powerful between two parameters of a one-parameter exponential fa
 
 ## Main statements
 
-* `MeasureTheory.Measure.setIntegral_comp_quantile_eq_integral`: `∫_{(0, 1)} f (Q u) du = ∫ f dμ`.
 * `MeasureTheory.Measure.exists_integral_mul_eq_setIntegral_Ioo_quantile`: interval weights
   exist.
 * `MeasureTheory.Measure.exists_setIntegral_Ioo_add_quantile_eq_mul`: a window of levels of
@@ -48,14 +48,6 @@ open MeasureTheory ProbabilityTheory Set Filter
 namespace MeasureTheory.Measure
 
 variable (μ : Measure ℝ) [IsProbabilityMeasure μ]
-
-/-- **Integrals over the levels.** The integral over the levels `(0, 1)` of a function composed
-with the quantile function is its integral against `μ`. -/
-theorem setIntegral_comp_quantile_eq_integral {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : ℝ → E} (hf : AEStronglyMeasurable f μ) :
-    ∫ u in Ioo 0 1, f (μ.quantile u) = ∫ t, f t ∂μ := by
-  rw [← integral_map (measurable_quantile μ).aemeasurable
-    (by rwa [map_quantile_volume_Ioo]), map_quantile_volume_Ioo]
 
 /-- Under a finite measure, the indicator of `F` scaled by the fraction of `F` lying in `S` has
 the same integral as the indicator of `F ∩ S`. -/
@@ -93,11 +85,11 @@ private lemma integral_mul_eq_setIntegral_Ioo_quantile_of_comp {a b : ℝ} (ha :
     ((integrable_const _).indicator ((hfib c).inter measurableSet_Ioo))
   have hD0 (c u : ℝ) (h : Q u ≠ c) : D c u = 0 := by simp [D, h]
   have hD1 (u : ℝ) : D (Q u) u = r (Q u) - (Ioo a b).indicator (fun _ ↦ (1 : ℝ)) u := by
-    simp only [D, indicator_of_mem (show u ∈ Q ⁻¹' {Q u} from rfl), sub_right_inj]
+    simp only [D, indicator_of_mem (mem_preimage.2 (mem_singleton (Q u))), sub_right_inj]
     by_cases h : u ∈ Ioo a b
-    · rw [indicator_of_mem h, indicator_of_mem (show u ∈ Q ⁻¹' {Q u} ∩ Ioo a b from ⟨rfl, h⟩)]
+    · rw [indicator_of_mem h, indicator_of_mem (mem_inter (mem_preimage.2 (mem_singleton (Q u))) h)]
     · rw [indicator_of_notMem h,
-        indicator_of_notMem (show u ∉ Q ⁻¹' {Q u} ∩ Ioo a b from fun h' ↦ h h'.2)]
+        indicator_of_notMem fun h' : u ∈ Q ⁻¹' {Q u} ∩ Ioo a b ↦ h h'.2]
   -- On the levels, `w ∘ Q` is the indicator of the window corrected on the fibres over `s`.
   have hsum (u : ℝ) : ∑ c ∈ s, D c u = if Q u ∈ s then D (Q u) u else 0 := by
     split_ifs with hu
@@ -268,29 +260,6 @@ private lemma setIntegral_Ioo_zero_one_eq_add {g : ℝ → ℝ} (hg : Integrable
     (hgI.mono_set (uIcc_subset_Icc (left_mem_Icc.2 zero_le_one) hβ)).intervalIntegrable
     (hgI.mono_set (uIcc_subset_Icc hβ (right_mem_Icc.2 zero_le_one))).intervalIntegrable).symm
 
-/-- The integral of a function integrable on `(0, 1)` over the window `(a, a + α)` is continuous
-in `a ∈ [0, 1 - α]`. -/
-private lemma continuousOn_setIntegral_Ioo_add {g : ℝ → ℝ} (hg : IntegrableOn g (Ioo 0 1))
-    {α : ℝ} (hα : 0 ≤ α) :
-    ContinuousOn (fun a ↦ ∫ u in Ioo a (a + α), g u) (Icc 0 (1 - α)) := by
-  have hgI : IntegrableOn g (Icc 0 1) := by rwa [integrableOn_Icc_iff_integrableOn_Ioo]
-  have h01 : uIcc (0 : ℝ) 1 = Icc 0 1 := uIcc_of_le zero_le_one
-  have hG : ContinuousOn (fun x ↦ ∫ u in (0 : ℝ)..x, g u) (Icc 0 1) := by
-    rw [← h01]
-    exact intervalIntegral.continuousOn_primitive_interval (by rwa [h01])
-  have hii {x y : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) (hy : y ∈ Icc (0 : ℝ) 1) :
-      IntervalIntegrable g volume x y :=
-    (hgI.mono_set (uIcc_subset_Icc hx hy)).intervalIntegrable
-  refine ((hG.comp (continuous_id.add continuous_const).continuousOn
-    fun a (ha : a ∈ Icc 0 (1 - α)) ↦ ⟨add_nonneg ha.1 hα, (by linarith [ha.2] : a + α ≤ 1)⟩).sub
-      (hG.mono fun a (ha : a ∈ Icc 0 (1 - α)) ↦ ⟨ha.1, by linarith [ha.2]⟩)).congr
-        fun a ha ↦ ?_
-  simp only [Pi.sub_apply, Pi.add_apply, Function.comp_apply, id_eq]
-  rw [intervalIntegral.integral_interval_sub_left
-    (hii (left_mem_Icc.2 zero_le_one) ⟨by linarith [ha.1], by linarith [ha.2]⟩)
-    (hii (left_mem_Icc.2 zero_le_one) ⟨ha.1, by linarith [ha.2]⟩),
-    intervalIntegral.integral_of_le (by linarith), integral_Ioc_eq_integral_Ioo]
-
 /-- **A window of levels with the overall average.** Let `μ` be a probability measure on `ℝ`
 that is not a point mass, `h` a strictly increasing `μ`-integrable function and `0 < α < 1`. Some
 window `(a, a + α)` strictly inside `(0, 1)` carries the fraction `α` of the integral of `h`:
@@ -307,7 +276,7 @@ theorem exists_setIntegral_Ioo_add_quantile_eq_mul (hμ : ∀ c, ¬ ∀ᵐ t ∂
   have hs₁ := setIntegral_Ioo_zero_one_eq_add hg ⟨hα₀.le, hα₁.le⟩
   have hs₂ := setIntegral_Ioo_zero_one_eq_add hg ⟨(sub_pos.2 hα₁).le, sub_le_self 1 hα₀.le⟩
   obtain ⟨a, ha, hFa⟩ := intermediate_value_Ioo (by linarith : (0 : ℝ) ≤ 1 - α)
-    (continuousOn_setIntegral_Ioo_add hg hα₀.le)
+    (TauCeti.continuousOn_setIntegral_Ioo_add hg α)
     (show (α * ∫ u in Ioo 0 1, h (μ.quantile u)) ∈ Ioo _ _ from
       ⟨by rw [zero_add, hs₁]; linarith, by rw [sub_add_cancel, hs₂]; linarith⟩)
   exact ⟨a, ha.1, by linarith [ha.2], hFa⟩

@@ -133,14 +133,11 @@ private lemma exists_chord_mul_exp_add_mul_exp_of_lt {x y : ℝ} (hx : x < 0) (h
     div_pos (sub_pos.2 (exp_lt_exp.2 (by nlinarith))) hD
   set G : ℝ → ℝ := fun t ↦ (q₂ - q₁) / (p₁ * q₂ - q₁ * p₂) * exp (x * t) +
     (p₁ - p₂) / (p₁ * q₂ - q₁ * p₂) * exp (y * t)
-  have hG₁ : G c₁ = 1 := by
-    simp only [G, ← hp₁, ← hq₁]
-    rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, div_eq_one_iff_eq hD.ne']
-    ring
-  have hG₂ : G c₂ = 1 := by
-    simp only [G, ← hp₂, ← hq₂]
-    rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, div_eq_one_iff_eq hD.ne']
-    ring
+  have hG : G c₁ = 1 ∧ G c₂ = 1 := by
+    constructor <;>
+    · simp only [G, ← hp₁, ← hq₁, ← hp₂, ← hq₂]
+      rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, div_eq_one_iff_eq hD.ne']
+      ring
   have hconvx : ConvexOn ℝ Set.univ fun t ↦ exp (x * t) :=
     convexOn_exp.comp_linearMap (LinearMap.lsmul ℝ ℝ x)
   have hconvy : ConvexOn ℝ Set.univ fun t ↦ exp (y * t) :=
@@ -154,20 +151,22 @@ private lemma exists_chord_mul_exp_add_mul_exp_of_lt {x y : ℝ} (hx : x < 0) (h
       · exact hconv.secant_mono_aux1 (Set.mem_univ u) (Set.mem_univ w) huv hvw
       · nlinarith
     · nlinarith
-  refine ⟨_, _, hA, hB, fun t ↦ ⟨fun h₁ h₂ ↦ ?_, fun h ↦ ?_⟩⟩
-  · have := h3 h₁ h₂ hc
-    rw [hG₁, hG₂] at this
-    simp only [G] at this
-    nlinarith
-  · rcases h with h | h
+  -- Three-point convexity with `G = 1` at `c₁` and `c₂`, divided by `c₂ - c₁ > 0`.
+  have hc' : 0 < c₂ - c₁ := sub_pos.2 hc
+  have hin (t : ℝ) (h₁ : c₁ ≤ t) (h₂ : t ≤ c₂) : G t ≤ 1 := by
+    have := h3 h₁ h₂ hc
+    rw [hG.1, hG.2] at this
+    exact le_of_mul_le_mul_left (by linarith) hc'
+  have hout (t : ℝ) (h : t ≤ c₁ ∨ c₂ ≤ t) : 1 ≤ G t := by
+    refine le_of_mul_le_mul_left ?_ hc'
+    rcases h with h | h
     · have := h3 h hc.le (h.trans_lt hc)
-      rw [hG₁, hG₂] at this
-      simp only [G] at this
-      nlinarith
+      rw [hG.1, hG.2] at this
+      linarith
     · have := h3 hc.le h (hc.trans_le h)
-      rw [hG₁, hG₂] at this
-      simp only [G] at this
-      nlinarith
+      rw [hG.1, hG.2] at this
+      linarith
+  exact ⟨_, _, hA, hB, fun t ↦ ⟨hin t, hout t⟩⟩
 
 /-- The two-exponential chord for `x < 0 < y` at a double point `c`: the combination
 `A exp (x t) + B exp (y t)` with minimum `1` at `c`. -/
@@ -196,9 +195,7 @@ private lemma exists_chord_mul_exp_add_mul_exp_self {x y : ℝ} (hx : x < 0) (hy
 
 /-- **Chord of a positive combination of two exponentials.** For exponents `a < b < c` and
 `c₁ ≤ c₂` there are `A, B > 0` such that `A exp (a t) + B exp (c t)` lies below `exp (b t)` on
-`[c₁, c₂]` and above it outside `(c₁, c₂)`. Dividing by `exp (b t)`, the convex function
-`A exp ((a - b) t) + B exp ((c - b) t)` takes the value `1` at both endpoints when `c₁ < c₂`, and
-has its minimum `1` at `c₁` when `c₁ = c₂`. -/
+`[c₁, c₂]` and above it outside `(c₁, c₂)`. -/
 theorem exists_chord_mul_exp_add_mul_exp {a b c : ℝ} (hab : a < b) (hbc : b < c) {c₁ c₂ : ℝ}
     (hc : c₁ ≤ c₂) :
     ∃ A B : ℝ, 0 < A ∧ 0 < B ∧ ∀ t,
@@ -207,6 +204,9 @@ theorem exists_chord_mul_exp_add_mul_exp {a b c : ℝ} (hab : a < b) (hbc : b < 
   obtain ⟨A, B, hA, hB, h⟩ : ∃ A B : ℝ, 0 < A ∧ 0 < B ∧ ∀ t,
       (c₁ ≤ t → t ≤ c₂ → A * exp ((a - b) * t) + B * exp ((c - b) * t) ≤ 1) ∧
       (t ≤ c₁ ∨ c₂ ≤ t → 1 ≤ A * exp ((a - b) * t) + B * exp ((c - b) * t)) := by
+    -- Divided by `exp (b t)`, the convex function `A exp ((a - b) t) + B exp ((c - b) t)` takes
+    -- the value `1` at both endpoints when `c₁ < c₂`, and has its minimum `1` at `c₁` when
+    -- `c₁ = c₂`.
     rcases hc.lt_or_eq with hc | rfl
     · exact exists_chord_mul_exp_add_mul_exp_of_lt (sub_neg.2 hab) (sub_pos.2 hbc) hc
     · exact exists_chord_mul_exp_add_mul_exp_self (sub_neg.2 hab) (sub_pos.2 hbc) c₁
