@@ -36,14 +36,15 @@ orthonormal, so the matrix of `s(x, ξ)†` is not the adjoint of the matrix `B`
 `K_E⁻¹ B† K_F` for the Gram operators `K_E`, `K_F` of the frames, which depend smoothly on `x`.
 
 **The modulus.** If `s` is injective at every nonzero covector, the Gram symbol `s† s` is
-positive and injective there (`TauCeti.isPositive_and_injective_sectionSymbolAdjoint_comp`), so
+positive and injective there (`TauCeti.isPositive_and_injective_sectionSymbolAdjoint_comp_self`), so
 its real powers (`TauCeti.sectionSymbolRpow`) are smooth homogeneous symbols, `(s† s) ^ z` of
 degree `2 m z`
-(`TauCeti.sectionSymbolRpow_adjoint_comp_self_mem_sectionHomogeneousCotangentSymbols`). The
-square root is the fibrewise modulus `|s(x, ξ)|` (`LinearMap.operatorAbs`) at nonzero covectors
-(`TauCeti.sectionSymbolRpow_adjoint_comp_self_half`). So, when `s` is injective at nonzero
-covectors and the Hermitian structures are smooth, the square root `(s† s) ^ (1/2)` is a smooth
-homogeneous symbol of degree `m` that agrees with `|s(x, ξ)|` at nonzero covectors.
+(`TauCeti.sectionSymbolRpow_sectionSymbolAdjoint_comp_self_mem_sectionHomogeneousCotangentSymbols`).
+The square root is the fibrewise modulus `|s(x, ξ)|` (`LinearMap.operatorAbs`) at nonzero covectors
+(`TauCeti.sectionSymbolRpow_sectionSymbolAdjoint_comp_self_half_eq_operatorAbs`). So, when `s` is
+injective at nonzero covectors and the Hermitian structures are smooth, the square root
+`(s† s) ^ (1/2)` is a smooth homogeneous symbol of degree `m` that agrees with `|s(x, ξ)|` at
+nonzero covectors.
 
 ## Main definitions
 
@@ -53,10 +54,10 @@ homogeneous symbol of degree `m` that agrees with `|s(x, ξ)|` at nonzero covect
 
 * `TauCeti.sectionSymbolAdjoint_mem_sectionHomogeneousCotangentSymbols`: adjoints of smooth
   homogeneous symbols.
-* `TauCeti.sectionSymbolRpow_adjoint_comp_self_mem_sectionHomogeneousCotangentSymbols`: the real
-  powers of the Gram symbol `s† s` are smooth homogeneous symbols.
-* `TauCeti.sectionSymbolRpow_adjoint_comp_self_half`: the square root of the Gram symbol is the
-  modulus.
+* `TauCeti.sectionSymbolRpow_sectionSymbolAdjoint_comp_self_mem_sectionHomogeneousCotangentSymbols`:
+  the real powers of the Gram symbol `s† s` are smooth homogeneous symbols.
+* `TauCeti.sectionSymbolRpow_sectionSymbolAdjoint_comp_self_half_eq_operatorAbs`: the square root
+  of the Gram symbol is the modulus.
 
 ## References
 
@@ -310,7 +311,7 @@ end Smooth
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- Where `s(x, ξ)` is injective, the Gram symbol `s(x, ξ)† s(x, ξ)` is positive and injective. -/
-theorem isPositive_and_injective_sectionSymbolAdjoint_comp {x : M}
+theorem isPositive_and_injective_sectionSymbolAdjoint_comp_self {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hinj : Function.Injective (s x ξ)) :
     (sectionSymbolAdjoint V W s x ξ ∘ₗ s x ξ).IsPositive ∧
       Function.Injective (sectionSymbolAdjoint V W s x ξ ∘ₗ s x ξ) := by
@@ -322,7 +323,7 @@ theorem isPositive_and_injective_sectionSymbolAdjoint_comp {x : M}
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The modulus.** At a nonzero covector, the square root `(s† s) ^ (1/2)` of the Gram symbol is
 the modulus `|s(x, ξ)| = √(s(x, ξ)† s(x, ξ))` (`LinearMap.operatorAbs`). -/
-theorem sectionSymbolRpow_adjoint_comp_self_half {x : M}
+theorem sectionSymbolRpow_sectionSymbolAdjoint_comp_self_half_eq_operatorAbs {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     [FiniteDimensional ℂ (E x)] [FiniteDimensional ℂ (F x)] :
     sectionSymbolRpow V (fun x ξ ↦ sectionSymbolAdjoint V W s x ξ ∘ₗ s x ξ) (1 / 2) x ξ =
@@ -342,8 +343,8 @@ complex vector bundles with Hermitian fibres depending smoothly on the base poin
 positively homogeneous `Hom(E, F)`-valued symbol `s` of degree `m` is injective at every nonzero
 covector, the real powers `(s† s) ^ z` of its Gram symbol form a smooth positively homogeneous
 `Hom(E, E)`-valued symbol of degree `2 m z`. For `z = 1/2` this is the modulus `|s|`
-(`TauCeti.sectionSymbolRpow_adjoint_comp_self_half`). -/
-theorem sectionSymbolRpow_adjoint_comp_self_mem_sectionHomogeneousCotangentSymbols
+(`TauCeti.sectionSymbolRpow_sectionSymbolAdjoint_comp_self_half_eq_operatorAbs`). -/
+theorem sectionSymbolRpow_sectionSymbolAdjoint_comp_self_mem_sectionHomogeneousCotangentSymbols
     (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
     (hinj : ∀ x ξ, ξ ≠ 0 → Function.Injective (s x ξ))
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
@@ -356,7 +357,7 @@ theorem sectionSymbolRpow_adjoint_comp_self_mem_sectionHomogeneousCotangentSymbo
   exact sectionSymbolRpow_mem_sectionHomogeneousCotangentSymbols
     (comp_mem_sectionHomogeneousCotangentSymbols
       (sectionSymbolAdjoint_mem_sectionHomogeneousCotangentSymbols hs hE hF) hs)
-    (fun x ξ hξ ↦ isPositive_and_injective_sectionSymbolAdjoint_comp (hinj x ξ hξ)) hE z
+    (fun x ξ hξ ↦ isPositive_and_injective_sectionSymbolAdjoint_comp_self (hinj x ξ hξ)) hE z
 
 end Smooth
 
