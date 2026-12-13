@@ -56,7 +56,7 @@ the rate `h = ε / 2` gives a lower Johnson-Lindenstrauss bound with the exponen
 public section
 
 open MeasureTheory Real
-open scoped ENNReal NNReal
+open scoped NNReal
 
 /-- For `ε ≥ 0`,
 `ε (1 - ε) / 2 + log (1 - ε / 2 + 3 ε ^ 2 / 8) ≤ -(ε ^ 2 / 2 - ε ^ 3 / 3) / 2`: the exponent of
