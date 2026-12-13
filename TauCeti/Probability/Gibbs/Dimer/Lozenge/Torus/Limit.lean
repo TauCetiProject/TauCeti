@@ -10,7 +10,6 @@ public import TauCeti.Probability.Gibbs.Dimer.Lozenge.LocalLimit
 public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Boltzmann
 public import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Window
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Basic
 
 /-!
 # Torus limits are translation-invariant Gibbs measures
@@ -94,6 +93,33 @@ private theorem exists_eventually_mem_box {ι : Type*} {l : Filter ι} {n₁ n�
   have := hR e he
   omega
 
+/-- A local limit of measures `μ k` with torus sizes `n₁ k`, `n₂ k` tending to infinity is a
+translation-invariant lozenge Gibbs measure if the `μ k` are translation invariant, eventually
+probability measures, carried by plane tilings, and satisfy the cylinder identities of lozenge Gibbs
+measures on windows in a box `[c, c + n₁ k − 1) × [d, d + n₂ k − 1)`. -/
+private theorem mem_lozengeGibbsInvariant_of_localConvergence_of_cylinder_eq {ι : Type*}
+    {l : Filter ι} [l.NeBot] {n₁ n₂ : ι → ℕ} (hn₁ : Tendsto n₁ l atTop)
+    (hn₂ : Tendsto n₂ l atTop) {μ : ι → Measure (TriEdge → Bool)}
+    [∀ k, VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) (μ k)]
+    (hprob : ∀ᶠ k in l, IsProbabilityMeasure (μ k))
+    (htil : ∀ k, μ k {ω | ¬IsTiling univ {e | ω e = true}} = 0)
+    (hcyl : ∀ k {F E : Finset TriEdge} {ω ω' : TriEdge → Bool},
+      IsTiling univ {e | ω e = true} → IsTiling univ {e | ω' e = true} →
+      (∀ e ∉ F, ω e = ω' e) →
+      (∀ e ∈ F, ∀ (f : TriFace) (e' : TriEdge), e ∈ f.edges → e' ∈ f.edges → e' ∈ E) →
+      ∀ {c d : ℤ},
+        (∀ e ∈ E, c ≤ e.v.1 ∧ e.v.1 < c + n₁ k - 1 ∧ d ≤ e.v.2 ∧ e.v.2 < d + n₂ k - 1) →
+        μ k {η | ∀ e ∈ E, η e = ω e} = μ k {η | ∀ e ∈ E, η e = ω' e})
+    {ν : Measure (TriEdge → Bool)} (hν : LocalConvergence l μ (fun _ => 0) ν) :
+    ν ∈ lozengeGibbsInvariant := by
+  have hG : IsLozengeGibbs ν := by
+    refine isLozengeGibbs_of_localConvergence_of_eventually hprob (.of_forall htil)
+      (fun F E ω ω' hω hω' hF hE => ?_) hν
+    obtain ⟨c, d, hbox⟩ := exists_eventually_mem_box hn₁ hn₂ E
+    exact hbox.mono fun k hk => hcyl k hω hω' hF hE hk
+  have := hG.isProbabilityMeasure
+  exact mem_lozengeGibbsInvariant_iff.2 ⟨hG, vaddInvariantMeasure_of_localConvergence hν⟩
+
 /-- **Torus limits are invariant lozenge Gibbs measures.** If the torus sizes `n₁`, `n₂` tend to
 infinity, the height changes `(a, b)` are eventually attainable, and the torus measures
 `μ^{(a,b)}_{n₁,n₂}` converge locally around the origin to `ν`, then `ν` is a translation-invariant
@@ -105,17 +131,11 @@ theorem mem_lozengeGibbsInvariant_of_localConvergence_torusHeightMeasure {ι : T
     (hν : LocalConvergence l (fun k => torusHeightMeasure (n₁ k) (n₂ k) (a k) (b k))
       (fun _ => 0) ν) :
     ν ∈ lozengeGibbsInvariant := by
-  have hG : IsLozengeGibbs ν := by
-    refine isLozengeGibbs_of_localConvergence_of_eventually ?_
-      (Eventually.of_forall fun k => torusHeightMeasure_setOf_not_isTiling _ _ _ _)
-      (fun F E ω ω' hω hω' hF hE => ?_) hν
-    · filter_upwards [hab, hn₁.eventually_gt_atTop 0, hn₂.eventually_gt_atTop 0]
-        with k hk h₁ h₂
-      exact isProbabilityMeasure_torusHeightMeasure h₁ h₂ hk
-    · obtain ⟨c, d, hbox⟩ := exists_eventually_mem_box hn₁ hn₂ E
-      exact hbox.mono fun k hk => torusHeightMeasure_cylinder_eq hω hω' hF hE hk
-  have := hG.isProbabilityMeasure
-  exact mem_lozengeGibbsInvariant_iff.2 ⟨hG, vaddInvariantMeasure_of_localConvergence hν⟩
+  refine mem_lozengeGibbsInvariant_of_localConvergence_of_cylinder_eq hn₁ hn₂ ?_
+    (fun k => torusHeightMeasure_setOf_not_isTiling _ _ _ _)
+    (fun _ => torusHeightMeasure_cylinder_eq) hν
+  filter_upwards [hab, hn₁.eventually_gt_atTop 0, hn₂.eventually_gt_atTop 0] with k hk h₁ h₂
+  exact isProbabilityMeasure_torusHeightMeasure h₁ h₂ hk
 
 /-- **Torus limits of slope `(s, t)` are invariant lozenge Gibbs measures.** For `(s, t)` in the
 closed slope triangle, a `φ` tending to infinity along a filter `l`, and a measure `ν` to which
@@ -156,6 +176,20 @@ theorem lozengeSlope_eq_of_localConvergence_torusMeasure {s t : ℝ} (hs : 0 ≤
 
 /-! ### Weak limit points -/
 
+/-- A weak limit point `ν` of probability measures `μ k` along `l` that eventually equal the
+measures `m k` is a local limit around the origin of the `m k` along an ultrafilter finer than `l`,
+since cylinders are clopen. -/
+private theorem exists_ultrafilter_localConvergence_of_mapClusterPt {ι : Type*} {l : Filter ι}
+    {μ : ι → ProbabilityMeasure (TriEdge → Bool)} {m : ι → Measure (TriEdge → Bool)}
+    (hμ : ∀ᶠ k in l, (μ k : Measure (TriEdge → Bool)) = m k)
+    {ν : ProbabilityMeasure (TriEdge → Bool)} (hν : MapClusterPt ν l μ) :
+    ∃ U : Ultrafilter ι, ↑U ≤ l ∧ LocalConvergence (U : Filter ι) m (fun _ => 0) ν := by
+  obtain ⟨U, hU, hT⟩ := mapClusterPt_iff_ultrafilter.1 hν
+  have hloc := localConvergence_zero_iff.1 (localConvergence_zero_iff_tendsto.2 hT)
+  refine ⟨U, hU, localConvergence_zero_iff.2 fun E σ => (hloc E σ).congr' ?_⟩
+  filter_upwards [hμ.filter_mono hU] with k hk
+  rw [hk]
+
 /-- **Weak limit points of torus measures are invariant Gibbs measures of slope `(s, t)`.** For
 `(s, t)` in the closed slope triangle, let `μ_n` be probability measures equal to `μ^{s,t}_n` for
 all large `n`. Every weak limit point `ν` of `(μ_n)_n` is a translation-invariant lozenge Gibbs
@@ -167,19 +201,8 @@ theorem mem_lozengeGibbsInvariant_and_lozengeSlope_eq_of_mapClusterPt_torusMeasu
     {ν : ProbabilityMeasure (TriEdge → Bool)} (hν : MapClusterPt ν atTop μ) :
     (ν : Measure (TriEdge → Bool)) ∈ lozengeGibbsInvariant ∧
       lozengeSlope (ν : Measure (TriEdge → Bool)) = (s, t) := by
-  obtain ⟨U, hU, hT⟩ := mapClusterPt_iff_ultrafilter.1 hν
+  obtain ⟨U, hU, hloc⟩ := exists_ultrafilter_localConvergence_of_mapClusterPt hμ hν
   have hφ : Tendsto (fun n : ℕ => n) (U : Filter ℕ) atTop := tendsto_id.mono_left hU
-  have hcyl : ∀ (E : Finset TriEdge) (ω : TriEdge → Bool),
-      Tendsto (fun n => torusMeasure n s t (FullShift.cylinder E ω)) (U : Filter ℕ)
-        (𝓝 ((ν : Measure (TriEdge → Bool)) (FullShift.cylinder E ω))) := fun E ω => by
-    have hE : IsClopen (FullShift.cylinder E ω) :=
-      ⟨FullShift.isClosed_cylinder E ω, FullShift.isOpen_cylinder E ω⟩
-    refine (((ProbabilityMeasure.continuous_measure_of_isClopen hE).tendsto ν).comp
-      hT).congr' ?_
-    filter_upwards [hμ.filter_mono hU] with n hn
-    simp [hn]
-  have hloc : LocalConvergence (U : Filter ℕ) (fun n => torusMeasure n s t) (fun _ => 0) ν :=
-    localConvergence_zero_iff.2 hcyl
   exact ⟨mem_lozengeGibbsInvariant_of_localConvergence_torusMeasure hs ht hst hφ hloc,
     lozengeSlope_eq_of_localConvergence_torusMeasure hs ht hst hφ hloc⟩
 
@@ -202,25 +225,6 @@ theorem exists_mem_lozengeGibbsInvariant_lozengeSlope_eq {s t : ℝ} (hs : 0 ≤
 
 /-! ### Weighted torus limits -/
 
-/-- Local limits of type-weight torus Boltzmann measures that are eventually probability measures
-are invariant lozenge Gibbs measures. -/
-private theorem mem_lozengeGibbsInvariant_of_localConvergence_torusBoltzmannMeasure_of_eventually
-    {ι : Type*} {l : Filter ι} [l.NeBot] {n₁ n₂ : ι → ℕ} [∀ k, NeZero (n₁ k)]
-    [∀ k, NeZero (n₂ k)] (hn₁ : Tendsto n₁ l atTop) (hn₂ : Tendsto n₂ l atTop) {t : Fin 3 → ℝ}
-    (hprob : ∀ᶠ k in l, IsProbabilityMeasure (torusBoltzmannMeasure (n₁ k) (n₂ k) fun e => t e.k))
-    {ν : Measure (TriEdge → Bool)}
-    (hν : LocalConvergence l (fun k => torusBoltzmannMeasure (n₁ k) (n₂ k) fun e => t e.k)
-      (fun _ => 0) ν) :
-    ν ∈ lozengeGibbsInvariant := by
-  have hG : IsLozengeGibbs ν := by
-    refine isLozengeGibbs_of_localConvergence_of_eventually hprob
-      (.of_forall fun k => torusBoltzmannMeasure_setOf_not_isTiling _)
-      (fun F E ω ω' hω hω' hF hE => ?_) hν
-    obtain ⟨c, d, hbox⟩ := exists_eventually_mem_box hn₁ hn₂ E
-    exact hbox.mono fun k hk => torusBoltzmannMeasure_cylinder_eq t hω hω' hF hE hk
-  have := hG.isProbabilityMeasure
-  exact mem_lozengeGibbsInvariant_iff.2 ⟨hG, vaddInvariantMeasure_of_localConvergence hν⟩
-
 /-- **Torus Boltzmann limits are invariant lozenge Gibbs measures.** For positive type weights `t`,
 torus sizes `n₁`, `n₂` tending to infinity along a non-trivial filter `l`, and a measure `ν` to
 which the Boltzmann measures `μ^w_{n₁,n₂}` of the weight `w(e) = t(e.k)` converge locally around the
@@ -232,9 +236,11 @@ theorem mem_lozengeGibbsInvariant_of_localConvergence_torusBoltzmannMeasure {ι 
     (hν : LocalConvergence l (fun k => torusBoltzmannMeasure (n₁ k) (n₂ k) fun e => t e.k)
       (fun _ => 0) ν) :
     ν ∈ lozengeGibbsInvariant :=
-  mem_lozengeGibbsInvariant_of_localConvergence_torusBoltzmannMeasure_of_eventually hn₁ hn₂
+  mem_lozengeGibbsInvariant_of_localConvergence_of_cylinder_eq hn₁ hn₂
     (.of_forall fun _ => isProbabilityMeasure_torusBoltzmannMeasure (fun e => (ht e.k).le)
-      (torusPartitionFunction_pos (NeZero.pos _) (NeZero.pos _) fun e => ht e.k)) hν
+      (torusPartitionFunction_pos (NeZero.pos _) (NeZero.pos _) fun e => ht e.k))
+    (fun _ => torusBoltzmannMeasure_setOf_not_isTiling _)
+    (fun _ => torusBoltzmannMeasure_cylinder_eq t) hν
 
 /-- **Weak limit points of torus Boltzmann measures are invariant lozenge Gibbs measures.** For type
 weights `t` and torus sizes `n₁`, `n₂` tending to infinity along a filter `l`, let `μ_k` be
@@ -249,14 +255,12 @@ theorem mem_lozengeGibbsInvariant_of_mapClusterPt_torusBoltzmannMeasure {ι : Ty
       torusBoltzmannMeasure (n₁ k) (n₂ k) fun e => t e.k)
     {ν : ProbabilityMeasure (TriEdge → Bool)} (hν : MapClusterPt ν l μ) :
     (ν : Measure (TriEdge → Bool)) ∈ lozengeGibbsInvariant := by
-  obtain ⟨U, hU, hT⟩ := mapClusterPt_iff_ultrafilter.1 hν
-  have hloc := localConvergence_zero_iff.1 (localConvergence_zero_iff_tendsto.2 hT)
-  refine mem_lozengeGibbsInvariant_of_localConvergence_torusBoltzmannMeasure_of_eventually
-    (hn₁.mono_left hU) (hn₂.mono_left hU) ((hμ.filter_mono hU).mono fun k hk => by
+  obtain ⟨U, hU, hloc⟩ := exists_ultrafilter_localConvergence_of_mapClusterPt hμ hν
+  refine mem_lozengeGibbsInvariant_of_localConvergence_of_cylinder_eq (hn₁.mono_left hU)
+    (hn₂.mono_left hU) ((hμ.filter_mono hU).mono fun k hk => by
       rw [← hk]
       infer_instance)
-    (localConvergence_zero_iff.2 fun E σ => (hloc E σ).congr' ?_)
-  filter_upwards [hμ.filter_mono hU] with k hk
-  rw [hk]
+    (fun _ => torusBoltzmannMeasure_setOf_not_isTiling _)
+    (fun _ => torusBoltzmannMeasure_cylinder_eq t) hloc
 
 end TauCeti

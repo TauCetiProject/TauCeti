@@ -202,7 +202,7 @@ theorem torusTilingWeight_eq_pow_heightChange [NeZero n₁] [NeZero n₂] {ω : 
         t 1 ^ (n₁ * (heightChange n₁ n₂ {e | ω e = true}).2) *
           t 2 ^ (n₁ * n₂ - n₂ * (heightChange n₁ n₂ {e | ω e = true}).1 -
             n₁ * (heightChange n₁ n₂ {e | ω e = true}).2) := by
-  have hM : IsTorusTiling n₁ n₂ {e | ω e = true} := hω
+  have hM := mem_torusTilingConfigurations.1 hω
   -- The number of white faces of the fundamental domain picking the direction `k` is the number
   -- of edges of direction `k` of the tiling at the white faces of the fundamental domain.
   have hcard : ∀ k : Fin 3,
@@ -389,20 +389,18 @@ private theorem sum_filter_heightChange_eq (t : Fin 3 → ℝ) (A : Set (TriEdge
   rw [hfib]
   simp only [Set.indicator_apply, Finset.sum_ite, Finset.sum_const_zero, add_zero,
     Finset.sum_const, nsmul_eq_mul]
-  rw [hcard, smul_apply, smul_eq_mul,
-    ← ofReal_measureReal (μ := torusHeightMeasure n₁ n₂ ab.1 ab.2), torusHeightMeasure_real_apply,
-    ← ENNReal.ofReal_mul' (by positivity), ← ENNReal.ofReal_natCast,
-    ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
-  congr 1
+  rw [hcard, smul_apply, ← ofReal_measureReal, torusHeightMeasure_real_apply]
   -- When there is no torus tiling with height change `(a, b)` both sides vanish.
   rcases Nat.eq_zero_or_pos T.ncard with h | h
   · have : (T ∩ A).ncard = 0 :=
       Nat.eq_zero_of_le_zero (h ▸ Set.ncard_le_ncard Set.inter_subset_left hT)
-    simp [this, h]
+    simp [T, this, h]
   · have hN : (T.ncard : ℝ) ≠ 0 := Nat.cast_ne_zero.2 h.ne'
+    rw [smul_eq_mul, ← ENNReal.ofReal_mul' (by positivity), ← ENNReal.ofReal_natCast,
+      ← ENNReal.ofReal_mul (by positivity)]
+    congr 1
     simp only [T] at hN ⊢
-    rw [div_mul_div_comm, mul_right_comm φ, mul_div_mul_right _ _ hN]
-    ring
+    field_simp
 
 /-- **For type weights the torus Boltzmann measure is a mixture of the torus measures
 `μ^{(a,b)}_{n₁,n₂}`.** All torus tilings with height change `(a, b)` have the same weight
@@ -427,8 +425,9 @@ theorem torusBoltzmannMeasure_typeWeight_eq_sum (t : Fin 3 → ℝ) :
   rw [← Finset.sum_fiberwise_of_maps_to (g := fun ω => heightChange n₁ n₂ {e | ω e = true})
     (t := Finset.range (n₁ + 1) ×ˢ Finset.range (n₂ + 1)) fun ω hω => ?_]
   · exact Finset.sum_congr rfl fun ab _ => sum_filter_heightChange_eq t A ab
-  have hle := ((finite_torusTilingConfigurations (NeZero.pos n₁) (NeZero.pos n₂)).mem_toFinset.1
-    hω : IsTorusTiling n₁ n₂ {e | ω e = true}).heightChange_le
+  have hle := (mem_torusTilingConfigurations.1
+    ((finite_torusTilingConfigurations (NeZero.pos n₁) (NeZero.pos n₂)).mem_toFinset.1
+      hω)).heightChange_le
   simp only [Finset.mem_product, Finset.mem_range]
   constructor <;> nlinarith [NeZero.pos n₁, NeZero.pos n₂]
 
