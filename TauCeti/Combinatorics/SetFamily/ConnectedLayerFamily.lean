@@ -147,7 +147,7 @@ theorem exists_isConnectedLayerFamily_length_sub {n d : ℕ} (hd₀ : 0 < d) (hd
   have hmem : ∀ i (x : Fin n), x ∈ W i ↔ i ≤ (x : ℕ) ∧ (x : ℕ) < i + d := fun _ _ => by
     simp [hW]
   have hself : ∀ i (hi : i ≤ n - d), (⟨i, by omega⟩ : Fin n) ∈ W i := fun i _ =>
-    (hmem i _).2 ⟨le_rfl, by simp only; omega⟩
+    (hmem i _).2 ⟨le_rfl, Nat.lt_add_of_pos_right hd₀⟩
   refine ⟨fun i => {W i}, fun i _ => singleton_nonempty _, fun i hi => ?_, ?_, ?_⟩
   · have hmap : (W i).map Fin.valEmbedding = Ico i (i + d) := by
       ext m
@@ -159,12 +159,8 @@ theorem exists_isConnectedLayerFamily_length_sub {n d : ℕ} (hd₀ : 0 < d) (hd
     exact ⟨subset_univ _, by omega⟩
   · intro A i hi j hj hAi hAj
     have hij : W i = W j := (mem_singleton.1 hAi).symm.trans (mem_singleton.1 hAj)
-    have h1 := hself i hi
-    have h2 := hself j hj
-    rw [hij] at h1
-    rw [← hij] at h2
-    rw [hmem] at h1 h2
-    simp only at h1 h2
+    have h1 : j ≤ i ∧ i < j + d := (hmem j _).1 (hij ▸ hself i hi)
+    have h2 : i ≤ j ∧ j < i + d := (hmem i _).1 (hij ▸ hself j hj)
     omega
   · rintro S i j k hij hjk - ⟨A, hA, hSA⟩ ⟨C, hC, hSC⟩
     rw [mem_singleton] at hA hC
