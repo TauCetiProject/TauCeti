@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FiniteMultiplier
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FockUnitary
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
 
 /-!
 # The adelic multiplier of Weil data
@@ -22,7 +23,8 @@ sign `−1`.
 The **adelic multiplier** of `g ∈ G(s)` is `Δ(g) = ∏_w Δ_∞(g_w) · Δ_f(g_f)`
 (`TauCeti.WeilData.weilMultiplier`), where `Δ_f` is the finite multiplier
 (`TauCeti.WeilData.finMultiplier`). It is `1` at `1`, satisfies `Δ(g⁻¹) = conj Δ(g)`, and
-restricts to `Δ_f` on `G_f` and to `∏_w Δ_∞` on `G_∞(s)`.
+restricts to `Δ_f` on `G_f` and to `∏_w Δ_∞` on `G_∞(s)`. It is invariant under reindexing the
+coordinates and multiplicative on block-diagonal elements.
 
 The adelic multiplier is the scalar normalisation of the Weil representation of `G(s)` on the
 space of data: there `g` acts by `ω(g) = Δ(g)⁻¹ ∏_w ω_∞(g_w) ⊗ ω_f(g_f)`, the factors at the
@@ -44,6 +46,10 @@ Fock multipliers and `Δ_f` do not vanish, neither does `Δ`
   `|Δ(g)| ≤ ∏_w ‖Φ_w g_w‖^{|ι|} · [Ô^ι : Ô^ι ∩ g_f⁻¹ Ô^ι]^{1/2}`.
 * `TauCeti.WeilData.weilMultiplier_ofFinite`, `TauCeti.WeilData.weilMultiplier_ofInfinite`: the
   restrictions of `Δ` to `G_f` and to `G_∞(s)`.
+* `TauCeti.WeilData.weilMultiplier_reindexEquiv`, `TauCeti.WeilData.weilMultiplier_sumHom`: `Δ` is
+  invariant under reindexing and multiplicative on block-diagonal elements,
+  `Δ(diag(g, g′)) = Δ(g) Δ(g′)`; for the Fock multipliers this is
+  `TauCeti.Fock.det_negBlock_submatrix` and `TauCeti.Fock.det_negBlock_fromBlocks`.
 
 ## Attribution
 
@@ -52,7 +58,10 @@ community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There the infinite component of an element of
 the adelic unitary group is already a family of complex matrices; here it is read through the
-embeddings of the CM type.
+embeddings of the CM type. `TauCeti.WeilData.weilMultiplier_reindexEquiv` and
+`TauCeti.WeilData.weilMultiplier_sumHom` together give `New.weilMultiplier_fromBlocks` in
+`src/Lib/Weil/Construction/ProductsAndTransport.lean` of the same repository, which states the
+two at once for a block-diagonal element along a bijection of the coordinates.
 -/
 
 public section
@@ -65,6 +74,43 @@ namespace TauCeti
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι]
+
+namespace Fock
+
+/-- Reindexing a matrix along `e` and the signs along `e` does not change the determinant of the
+block on the indices of sign `-1`. -/
+theorem det_negBlock_submatrix {ε : ι → ℤˣ} {κ : Type*} [Fintype κ] [DecidableEq κ] (e : ι ≃ κ)
+    (u : Matrix ι ι ℂ) :
+    (negBlock (ε ∘ e.symm) (u.submatrix e.symm e.symm)).det = (negBlock ε u).det := by
+  have h_block : negBlock (ε ∘ e.symm) (u.submatrix e.symm e.symm) =
+      (negBlock ε u).submatrix (e.symm.subtypeEquiv fun _ ↦ Iff.rfl)
+        (e.symm.subtypeEquiv fun _ ↦ Iff.rfl) := by
+    ext i j
+    simp
+  rw [h_block, det_submatrix_equiv_self]
+
+/-- The block on the indices of sign `-1` of a block-diagonal matrix `diag(A, D)`, for the
+concatenated signs, has determinant `det A₋₋ · det D₋₋`. -/
+theorem det_negBlock_fromBlocks {ε : ι → ℤˣ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {ε' : κ → ℤˣ} (A : Matrix ι ι ℂ) (D : Matrix κ κ ℂ) :
+    (negBlock (Sum.elim ε ε') (fromBlocks A 0 0 D)).det =
+      (negBlock ε A).det * (negBlock ε' D).det := by
+  -- The indices of sign `-1` of `ι ⊕ κ` are those of `ι` followed by those of `κ`.
+  let f : {i // Sum.elim ε ε' i = -1} ≃ {i // ε i = -1} ⊕ {i // ε' i = -1} :=
+    { toFun := fun
+        | ⟨.inl i, h⟩ => .inl ⟨i, h⟩
+        | ⟨.inr i, h⟩ => .inr ⟨i, h⟩
+      invFun := fun
+        | .inl i => ⟨.inl i, i.property⟩
+        | .inr i => ⟨.inr i, i.property⟩
+      left_inv := by rintro ⟨i | i, h⟩ <;> rfl
+      right_inv := by rintro (i | i) <;> rfl }
+  have h_block : negBlock (Sum.elim ε ε') (fromBlocks A 0 0 D) =
+      (fromBlocks (negBlock ε A) 0 0 (negBlock ε' D)).submatrix f f := by
+    ext ⟨i | i, hi⟩ ⟨j | j, hj⟩ <;> simp [f]
+  rw [h_block, det_submatrix_equiv_self, det_fromBlocks_zero₂₁]
+
+end Fock
 
 namespace WeilData
 
@@ -158,6 +204,30 @@ theorem weilMultiplier_ofInfinite (g : infiniteAdelicUnitaryGroup E s) :
         conj (Fock.negBlock s ((Φ.unitaryAt w s g : GL ι ℂ) : Matrix ι ι ℂ)).det := by
   simp [weilMultiplier_def, adelicUnitaryGroup.infinitePart_ofInfinite,
     adelicUnitaryGroup.finitePart_ofInfinite]
+
+/-- The adelic multiplier is invariant under reindexing: the reindexing
+`TauCeti.adelicUnitaryGroup.reindexEquiv` of `g ∈ G(s)` along `e` has the multiplier `Δ(g)`. -/
+@[simp]
+theorem weilMultiplier_reindexEquiv {κ : Type*} [Fintype κ] [DecidableEq κ] (e : ι ≃ κ)
+    (g : adelicUnitaryGroup E s) :
+    W.weilMultiplier (adelicUnitaryGroup.reindexEquiv E e s g) = W.weilMultiplier g := by
+  simp only [weilMultiplier_def, CMType.coe_unitaryAt, adelicUnitaryGroup.coe_infinitePart,
+    adelicUnitaryGroup.coe_finitePart, adelicUnitaryGroup.coe_reindexEquiv, Equiv.coe_reindexGL,
+    ← submatrix_map, Fock.det_negBlock_submatrix, finMultiplier_reindexGL]
+
+/-- The adelic multiplier is multiplicative on block-diagonal elements:
+`Δ(diag(g, g′)) = Δ(g) Δ(g′)` for the block-diagonal embedding
+`TauCeti.adelicUnitaryGroup.sumHom`. -/
+@[simp]
+theorem weilMultiplier_sumHom {κ : Type*} [Fintype κ] [DecidableEq κ] {s' : κ → ℤˣ}
+    (g : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    W.weilMultiplier (adelicUnitaryGroup.sumHom E s s' g) =
+      W.weilMultiplier g.1 * W.weilMultiplier g.2 := by
+  simp only [weilMultiplier_def, CMType.coe_unitaryAt, adelicUnitaryGroup.coe_infinitePart,
+    adelicUnitaryGroup.coe_finitePart, adelicUnitaryGroup.coe_sumHom, coe_fromBlocksGL,
+    fromBlocks_map, Matrix.map_zero, map_zero, Fock.det_negBlock_fromBlocks, map_mul,
+    finMultiplier_fromBlocksGL, Finset.prod_mul_distrib]
+  ring
 
 end WeilData
 
