@@ -184,7 +184,8 @@ theorem isFredholm_floerConformalSobolevOperator_exchangePerturbation_of_comp_po
   -- The output end recentred at `c` lies in `S`, so `u` is differentiable there.
   have hduinf (z : ℝ × ℝ) (hz : 1 ≤ (positiveEndCoord inf z).1) :
       DifferentiableAt ℝ u (z + (c, 0)) := by
-    have hzS := positiveEndChart_inf_add_mem_thricePuncturedSphereReal hcabs hz
+    have hzS := positiveEndChart_inf_add_mem_thricePuncturedSphereReal hcabs
+      (ζ := positiveEndCoord inf z) (by linarith)
     rw [positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord (by linarith)] at hzS
     exact huS _ hzS
   have hlim (q : Puncture) (hq : q ≠ inf) := tendstoUniformly_and_sliceDefect_of_forall_le_eq
@@ -282,12 +283,17 @@ theorem index_floerConformalSobolevOperator_exchangePerturbation_eq_sum_orbitCon
   -- Its pair-of-pants operator has the index of the formula.
   have hind₀ :=
     (isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_sub hH hHs
-    hX hy hyp hnd (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (R := T)
-    (fun _ _ ↦ contDiffAt_const) (fun _ _ ↦ hi.tames) (fun _ _ _ _ ↦ rfl) (fun _ _ _ ↦ hi) hu₀
-    hu₀r hKs₀ hKt₀ (fun _ _ _ _ ↦ ⟨rfl, rfl⟩)).2
+    hX hy hyp hnd (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+    (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (R := T)
+    (fun _ _ ↦ contDiffAt_const) (fun _ _ ↦ hi.tames) (fun _ ↦ contDiff_const) (fun _ _ _ ↦ rfl)
+    (fun _ _ ↦ hi) (hu₀.of_le (by norm_num)) hu₀r hKs₀ hKt₀ (fun _ _ _ _ ↦ ⟨rfl, rfl⟩)).2
   obtain ⟨hF₀, hux₀, hδ₀⟩ :=
     isComplexLinearMap_perturbedFDeriv_and_tendstoUniformlyOn_of_comp_positiveEndChart_eq hH hHs₂
-      hy h2T (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) (hu₀.of_le (by norm_num)) hu₀r
+      hy (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+      (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) h2T (fun _ _ _ ↦ rfl)
+      (fun _ _ _ _ ↦ ⟨rfl, rfl⟩)
+      (fun z hz ↦ (hu₀.differentiableOn (by norm_num) z hz).differentiableAt
+        (isOpen_thricePuncturedSphereReal.mem_nhds hz)) hu₀r
   -- Near the input ends `u₀` is `u`, and far out on the output end it is `u` translated by `c`.
   have huu (q : Puncture) (hq : q ≠ inf) (z : ℝ × ℝ) (_ : z ∈ thricePuncturedSphereReal)
       (hz : T + 1 ≤ (positiveEndCoord q z).1) : u z = u₀ z := by

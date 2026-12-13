@@ -67,6 +67,16 @@ gives a function `F`, smooth on a ball, with gradient `θ` on its part in the or
 of `F` is then a smooth map `k` on the ball which agrees with `θ` on the orthant, where the values
 of `s` lie.
 
+**In moment-map coordinates.** For weights `α_i ∈ 𝔱*` such that `ξ ↦ (α_i(ξ))_i` maps `𝔱` onto
+`ℝ^ι`, the moment map of the action of `𝔱` is `μ = weightMomentMap α = -Σ_i s_i α_i`, and the
+covectors `b_j` dual to `α` read `s` off `μ`. So the classification applies to maps defined over
+the preimage of an open set of `𝔱*`, which commute with the action of `𝔱` and preserve `μ`: near
+every point `Φ x = weightRotation (α (k (μ x))) x` with `k : 𝔱* → 𝔱` the gradient of a smooth
+function (`TauCeti.exists_hasFDerivAt_eq_weightRotation_weightMomentMap`). The preimages under `μ`
+of the neighbourhoods of `0 ∈ 𝔱*` are small near `0 ∈ ℂ^ι`
+(`TauCeti.exists_isOpen_preimage_weightMomentMap_subset`), so this applies near the origin of a
+weight chart.
+
 ## Main results
 
 * `TauCeti.stdSymplecticForm_fderiv_weightRotation_halfSqRadii`: the pullback of `ω` by a rotation
@@ -79,6 +89,8 @@ of `s` lie.
   preserving the half squared radii are, near every point, rotations by smooth angles.
 * `TauCeti.exists_hasFDerivAt_eq_weightRotation_halfSqRadii`: equivariant symplectomorphisms
   preserving the half squared radii are, near every point, rotations by gradients.
+* `TauCeti.exists_hasFDerivAt_eq_weightRotation_weightMomentMap`: the same in the coordinates of
+  the moment map of linearly independent weights.
 
 ## References
 
@@ -477,7 +489,7 @@ theorem exists_hasFDerivAt_eq_weightRotation_halfSqRadii (hW : IsOpen W)
       stdSymplecticForm (fderiv ℝ Φ x v) (fderiv ℝ Φ x w) = stdSymplecticForm v w)
     {x₀ : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} (hx₀ : x₀ ∈ halfSqRadii ⁻¹' W) :
     ∃ (V : Set (ι → ℝ)) (k : (ι → ℝ) → ι → ℝ) (F : (ι → ℝ) → ℝ), IsOpen V ∧ Convex ℝ V ∧
-      halfSqRadii x₀ ∈ V ∧ V ⊆ W ∧ ContDiffOn ℝ ∞ k V ∧
+      halfSqRadii x₀ ∈ V ∧ V ⊆ W ∧ ContDiffOn ℝ ∞ k V ∧ ContDiffOn ℝ ∞ F V ∧
       (∀ c ∈ V, HasFDerivAt F (∑ j, k c j • (proj j : (ι → ℝ) →L[ℝ] ℝ)) c) ∧
       ∀ x, halfSqRadii x ∈ V → Φ x = weightRotation (k (halfSqRadii x)) x := by
   classical
@@ -503,7 +515,7 @@ theorem exists_hasFDerivAt_eq_weightRotation_halfSqRadii (hW : IsOpen W)
   refine ⟨Metric.ball (halfSqRadii x₀) ρ, fun c j ↦ fderiv ℝ S c (Pi.single j 1), S,
     Metric.isOpen_ball, convex_ball _ ρ, Metric.mem_ball_self hρ, fun c hc ↦ (hball c hc).2,
     contDiffOn_pi.2 fun j ↦ (hS.fderiv_of_isOpen Metric.isOpen_ball (by simp)).clm_apply
-      contDiffOn_const, fun c hc ↦ ?_, fun x hx ↦ ?_⟩
+      contDiffOn_const, hS, fun c hc ↦ ?_, fun x hx ↦ ?_⟩
   · convert (hSd c hc).hasFDerivAt using 1
     exact sum_apply_single_smul_proj _
   · rw [heq x hx]
@@ -512,5 +524,86 @@ theorem exists_hasFDerivAt_eq_weightRotation_halfSqRadii (hW : IsOpen W)
     simp [(hSθ _ ⟨hx, halfSqRadii_nonneg x⟩).fderiv, Pi.single_apply]
 
 end Classification
+
+/-! ### The classification in moment-map coordinates -/
+
+section MomentCoordinates
+
+variable {𝔱 : Type*} [NormedAddCommGroup 𝔱] [NormedSpace ℝ 𝔱] {α : ι → StrongDual ℝ 𝔱}
+  {U : Set (StrongDual ℝ 𝔱)}
+  {Φ : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
+
+/-- **Automorphisms of the weight model are rotations by gradients, in moment-map coordinates.**
+Let the weights `α_i ∈ 𝔱*` be linearly independent, in the form that `ξ ↦ (α_i(ξ))_i` maps `𝔱`
+onto `ℝ^ι`, and let `μ = weightMomentMap α` be the moment map of the action of `𝔱` on `ℂ^ι`. Let
+`Φ` be a smooth map, on the points of `ℂ^ι` whose moment value lies in an open set `U ⊆ 𝔱*`, which
+commutes with the action of every `ξ ∈ 𝔱`, preserves `μ` and preserves the standard symplectic
+form. Then near every such point `x₀` there are an open set `V ∋ μ x₀` and a smooth function `F`
+on `V` with differential `dF_c = (b ↦ b (k c))` for a smooth `k : 𝔱* → 𝔱`, such that
+
+`Φ x = weightRotation (α (k (μ x))) x` whenever `μ x ∈ V`,
+
+that is, `Φ` moves `x` by the action of `k (μ x) = ∇F (μ x)`. -/
+theorem exists_hasFDerivAt_eq_weightRotation_weightMomentMap
+    (hα : Function.Surjective (LinearMap.pi fun j ↦ (α j : 𝔱 →ₗ[ℝ] ℝ))) (hU : IsOpen U)
+    (hΦ : ContDiffOn ℝ ∞ Φ (weightMomentMap α ⁻¹' U))
+    (hrot : ∀ ξ, ∀ x ∈ weightMomentMap α ⁻¹' U,
+      Φ (weightRotation (fun j ↦ α j ξ) x) = weightRotation (fun j ↦ α j ξ) (Φ x))
+    (hμ : ∀ x ∈ weightMomentMap α ⁻¹' U, weightMomentMap α (Φ x) = weightMomentMap α x)
+    (hsympl : ∀ x ∈ weightMomentMap α ⁻¹' U, ∀ v w,
+      stdSymplecticForm (fderiv ℝ Φ x v) (fderiv ℝ Φ x w) = stdSymplecticForm v w)
+    {x₀ : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} (hx₀ : x₀ ∈ weightMomentMap α ⁻¹' U) :
+    ∃ (V : Set (StrongDual ℝ 𝔱)) (k : StrongDual ℝ 𝔱 → 𝔱) (F : StrongDual ℝ 𝔱 → ℝ), IsOpen V ∧
+      weightMomentMap α x₀ ∈ V ∧ V ⊆ U ∧ ContDiffOn ℝ ∞ k V ∧ ContDiffOn ℝ ∞ F V ∧
+      (∀ c ∈ V, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ 𝔱 (k c)) c) ∧
+      ∀ x, weightMomentMap α x ∈ V →
+        Φ x = weightRotation (fun j ↦ α j (k (weightMomentMap α x))) x := by
+  classical
+  -- A family `b` dual to the weights, `α_i (b_j) = δ_ij`.
+  choose b hb using fun j ↦ hα (Pi.single j 1)
+  have hαbi (i j : ι) : α j (b i) = (Pi.single i (1 : ℝ) : ι → ℝ) j := by
+    simpa using congrFun (hb i) j
+  have hαb (v : ι → ℝ) (j : ι) : α j (∑ i, v i • b i) = v j := by
+    simp [hαbi, Pi.single_apply]
+  -- The coordinates `c ↦ (-c (b_j))_j` read the half squared radii off the moment map.
+  let T : StrongDual ℝ 𝔱 →L[ℝ] ι → ℝ :=
+    ContinuousLinearMap.pi fun j ↦ -ContinuousLinearMap.apply ℝ ℝ (b j)
+  have hT (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+      T (weightMomentMap α x) = halfSqRadii x := by
+    ext j
+    simp [T, weightMomentMap_def, halfSqRadii_apply, hαbi, Pi.single_apply]
+    ring
+  -- The preimage of `U` is the set of points whose half squared radii lie in an open set.
+  have hpre : weightMomentMap α ⁻¹' U =
+      halfSqRadii ⁻¹' (⇑(Fintype.linearCombination ℝ (-α)) ⁻¹' U) := by
+    rw [weightMomentMap_eq_linearCombination_comp_halfSqRadii, Set.preimage_comp]
+  have hx₀U : weightMomentMap α x₀ ∈ U := Set.mem_preimage.1 hx₀
+  rw [hpre] at hΦ hrot hμ hsympl hx₀
+  obtain ⟨V₀, k₀, F₀, hV₀, -, hx₀V₀, -, hk₀, hF₀s, hF₀, hΦk₀⟩ :=
+    exists_hasFDerivAt_eq_weightRotation_halfSqRadii
+      (hU.preimage (Fintype.linearCombination ℝ (-α)).continuous_of_finiteDimensional) hΦ
+      (fun θ x hx ↦ by simpa only [hαb] using hrot (∑ i, θ i • b i) x hx)
+      (fun x hx ↦ by rw [← hT, ← hT, hμ x hx]) hsympl hx₀
+  -- Transport `k₀` and `F₀` to `𝔱*` along the coordinates `T`.
+  set k : StrongDual ℝ 𝔱 → 𝔱 := fun c ↦ ∑ j, k₀ (T c) j • b j with hk
+  have hkd : ∀ c ∈ T ⁻¹' V₀, HasFDerivAt (fun c ↦ -F₀ (T c))
+      (NormedSpace.inclusionInDoubleDual ℝ 𝔱 (k c)) c := fun c hc ↦ by
+    refine ((hF₀ (T c) hc).comp c T.hasFDerivAt).neg.congr_fderiv (ContinuousLinearMap.ext
+      fun b' ↦ ?_)
+    simp [T, hk, map_sum, mul_comm]
+  have hkc : ContDiffOn ℝ ∞ k (T ⁻¹' V₀) := ContDiffOn.sum fun j _ ↦
+    ((contDiffOn_pi.1 hk₀ j).comp T.contDiff.contDiffOn fun _ hc ↦ hc).smul contDiffOn_const
+  refine ⟨T ⁻¹' V₀ ∩ U, k, fun c ↦ -F₀ (T c), ?_, ?_,
+    Set.inter_subset_right, hkc.mono fun _ hc ↦ hc.1, ?_, fun c hc ↦ hkd c hc.1,
+    fun x hx ↦ ?_⟩
+  · exact (hV₀.preimage T.continuous).inter hU
+  · exact ⟨by rw [Set.mem_preimage, hT]; exact hx₀V₀, hx₀U⟩
+  · exact (hF₀s.comp T.contDiff.contDiffOn fun _ (hc : _ ∈ T ⁻¹' V₀ ∩ U) ↦ hc.1).neg
+  · rw [hΦk₀ x (by rw [← hT]; exact hx.1)]
+    congr 2
+    funext j
+    rw [hk, hαb, hT]
+
+end MomentCoordinates
 
 end TauCeti

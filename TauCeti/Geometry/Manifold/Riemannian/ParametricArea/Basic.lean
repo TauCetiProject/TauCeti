@@ -19,6 +19,8 @@ of the Riemannian Jacobian. Its Dirichlet energy density is half the squared Fro
 norm of its manifold derivative. In dimension two area is at most energy. Area only depends on
 the germs of the map at almost every point of the carrier, vanishes for constant maps, and is
 invariant under linear changes of parameters.
+The estimate `parametricAreaOn_le_mul_volume_of_directional_bound` bounds area in domain
+dimension `n + 1` by a directional bound times a uniform bound to the power `n` times volume.
 
 ## References
 
@@ -32,7 +34,7 @@ public section
 noncomputable section
 
 open Bundle MeasureTheory Set
-open scoped Bundle ENNReal InnerProductSpace Manifold
+open scoped Bundle ENNReal InnerProductSpace Manifold NNReal
 
 namespace TauCeti
 
@@ -218,6 +220,29 @@ for `c ≠ 0` and pulling the carrier back along it gives the same area. -/
 theorem parametricAreaOn_comp_smul {c : ℝ} (hc : c ≠ 0) (f : F → M) (s : Set F) :
     parametricAreaOn I (fun x ↦ f (c • x)) ((c • ·) ⁻¹' s) = parametricAreaOn I f s :=
   parametricAreaOn_comp_continuousLinearEquiv (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc)) f s
+
+/-- Pointwise bounds for a unit-direction derivative and the full derivative bound the
+area by the directional bound times the full bound to the power of the remaining
+dimension, multiplied by the volume of the parameter set. -/
+theorem parametricAreaOn_le_mul_volume_of_directional_bound
+    {n : ℕ} (hdim : Module.finrank ℝ F = n + 1) (f : F → M) {s : Set F}
+    {A B : ℝ≥0} (hf : ∀ x ∈ s, ∃ v : F, ‖v‖ = 1 ∧
+      ‖mfderiv 𝓘(ℝ, F) I f x v‖ ≤ (A : ℝ) ∧
+      ∀ w : F, ‖w‖ = 1 → ‖mfderiv 𝓘(ℝ, F) I f x w‖ ≤ (B : ℝ)) :
+    parametricAreaOn I f s ≤ (A : ℝ≥0∞) * (B : ℝ≥0∞) ^ n * volume s := by
+  let b := (stdOrthonormalBasis ℝ F).reindex (finCongr hdim)
+  simp only [parametricAreaOn_eq_lintegral b, riemannianJacobian_eq_normDet]
+  calc
+    _ ≤ ∫⁻ _ in s, (A : ℝ≥0∞) * (B : ℝ≥0∞) ^ n := by
+      refine setLIntegral_mono measurable_const fun x hx ↦ ?_
+      obtain ⟨v, hv, hA, hB⟩ := hf x hx
+      let D : F →ₗ[ℝ] TangentSpace I (f x) := (mfderiv 𝓘(ℝ, F) I f x).toLinearMap
+      have hD : D.normDet ≤ (A : ℝ) * (B : ℝ) ^ n :=
+        (D.normDet_le_norm_apply_mul_of_norm_eq_one hdim hv hB).trans
+          (mul_le_mul_of_nonneg_right hA (pow_nonneg B.coe_nonneg _))
+      simpa [ENNReal.ofReal_mul A.coe_nonneg, ENNReal.ofReal_pow B.coe_nonneg] using
+        ENNReal.ofReal_le_ofReal hD
+    _ = _ := by simp
 
 variable (I) in
 /-- The Dirichlet energy of a manifold-valued map over its parameter set. -/

@@ -34,10 +34,11 @@ If a member of an exact pairing has scalar endomorphisms over a commutative semi
 finite-dimensional endomorphisms over an algebraically closed field), Frobenius reciprocity shows
 that every morphism from the paired tensor product to the unit is a scalar multiple of the
 evaluation. Both choices of the member are available; they control the two categorical trace
-pairings. In a finite semisimple category, a nonzero morphism `η : 𝟙_ C ⟶ Y ⊗ X` is split on some
-simple summand of the unit, and the retraction there is a scalar multiple of the evaluation, so
-composing `η` with the evaluation gives a nonzero endomorphism of the unit. The unit need not be
-simple; when it is, this endomorphism is invertible by Schur's lemma.
+pairings, and the two members have scalar endomorphisms together. In a finite semisimple
+category, a nonzero morphism `η : 𝟙_ C ⟶ Y ⊗ X` is split on some simple summand of the unit,
+and the retraction there is a scalar multiple of the evaluation, so composing `η` with the
+evaluation gives a nonzero endomorphism of the unit. The unit need not be simple; when it is,
+this endomorphism is invertible by Schur's lemma.
 
 ## References
 
@@ -135,6 +136,23 @@ theorem hom_tensorUnit_eq_smul_evaluation_of_surjective_left {R : Type*} [CommSe
   simp only [e, LinearEquiv.trans_apply, Linear.homCongr_apply, Iso.refl_inv,
     Category.id_comp, tensorLeftHomLinearEquiv_apply]
   simp [tensorLeftHomEquiv, ExactPairing.evaluation_coevaluation]
+
+/-- The two members of an exact pairing have scalar endomorphisms together: if every
+endomorphism of `X` is a scalar, every endomorphism `f` of `Y` is one too, because `f` is
+determined by the morphism `f ▷ X ≫ ε_ X Y`, a scalar multiple of the evaluation. -/
+theorem surjective_algebraMap_end_left_iff_right {R : Type*} [CommSemiring R]
+    [Preadditive C] [MonoidalPreadditive C] [Linear R C] [MonoidalLinear R C]
+    {X Y : C} [ExactPairing X Y] :
+    Function.Surjective (algebraMap R (End X)) ↔ Function.Surjective (algebraMap R (End Y)) := by
+  refine ⟨fun hX g ↦ ?_, fun hY g ↦ ?_⟩
+  · obtain ⟨c, hc⟩ :=
+      hom_tensorUnit_eq_smul_evaluation_of_surjective_left hX (g.asHom ▷ X ≫ ε_ X Y)
+    refine ⟨c, End.ext (ExactPairing.rightHom_ext (X := X) ?_)⟩
+    simp [hc]
+  · obtain ⟨c, hc⟩ :=
+      hom_tensorUnit_eq_smul_evaluation_of_surjective_right hY (Y ◁ g.asHom ≫ ε_ X Y)
+    refine ⟨c, End.ext (ExactPairing.leftDualHom_ext (Y := Y) ?_)⟩
+    simp [hc]
 
 section FiniteSemisimple
 

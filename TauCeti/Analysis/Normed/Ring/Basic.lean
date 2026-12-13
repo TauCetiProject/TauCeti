@@ -397,6 +397,15 @@ theorem norm_prod_le_prod_norm {ι R : Type*} [SeminormedCommRing R] [NormOneCla
   · simp
   · exact norm_prod_le_prod_norm_of_nonempty hs f
 
+/-- Multiplying each factor on the right by a unit-ball element does not increase the
+product of the factorwise norm bounds `B i`. -/
+theorem _root_.Finset.norm_prod_mul_le_prod_of_norm_le_one {ι R : Type*} [SeminormedCommRing R]
+    [NormOneClass R] (s : Finset ι) {a u : ι → R} {B : ι → ℝ}
+    (ha : ∀ i ∈ s, ‖a i‖ ≤ B i) (hu : ∀ i ∈ s, ‖u i‖ ≤ 1) :
+    ‖∏ i ∈ s, a i * u i‖ ≤ ∏ i ∈ s, B i :=
+  (norm_prod_le_prod_norm s _).trans (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i hi ↦
+    (norm_mul_le_of_norm_le_one_right (hu i hi) (a i)).trans (ha i hi))
+
 /-- **A finite product of unit-ball elements lies in the unit ball**, over a seminormed
 commutative ring with `‖1‖ = 1`. -/
 theorem norm_prod_le_one {ι R : Type*} [SeminormedCommRing R] [NormOneClass R] {s : Finset ι}

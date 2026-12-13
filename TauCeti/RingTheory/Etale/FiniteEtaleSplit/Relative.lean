@@ -48,7 +48,8 @@ If `B` is a totally split `K`-algebra, flat over the `K`-algebra `A`, then the
 `ker χ` of `A`. -/
 theorem card_algHom_comp_eq_rankAtStalk [IsFiniteSplit K B] [Module.Flat A B] (χ : A →ₐ[K] K) :
     Nat.card {ψ : B →ₐ[K] K // ψ.comp (IsScalarTower.toAlgHom K A B) = χ} =
-      Module.rankAtStalk (R := A) B ⟨RingHom.ker χ, RingHom.ker_isPrime χ⟩ := by
+      Module.rankAtStalk (R := A) B
+        ⟨RingHom.ker (χ : A →+* K), RingHom.ker_isPrime (χ : A →+* K)⟩ := by
   have : Module.Finite A B := .of_restrictScalars_finite K A B
   -- View `K` as an `A`-algebra through `χ`, and let `K ⊗[A] B` be the fibre of `B` at `χ`.
   let : Algebra A K := χ.toAlgebra
@@ -59,7 +60,8 @@ theorem card_algHom_comp_eq_rankAtStalk [IsFiniteSplit K B] [Module.Flat A B] (�
     of_surjective ((Algebra.TensorProduct.includeRight (R := A) (A := K)).restrictScalars K)
       (Algebra.TensorProduct.includeRight_surjective B hχ)
   have hrank : Module.finrank K (K ⊗[A] B) =
-      Module.rankAtStalk (R := A) B ⟨RingHom.ker χ, RingHom.ker_isPrime χ⟩ := by
+      Module.rankAtStalk (R := A) B
+        ⟨RingHom.ker (χ : A →+* K), RingHom.ker_isPrime (χ : A →+* K)⟩ := by
     have := congr_fun (Module.rankAtStalk_eq_finrank_of_free (R := K) (M := K ⊗[A] B)) ⊥
     rw [Pi.natCast_apply, Nat.cast_id] at this
     -- The prime of `A` below the zero ideal of `K` is `ker χ`.

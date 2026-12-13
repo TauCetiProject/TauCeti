@@ -85,8 +85,9 @@ theorem beurlingLp_toLp_conjWirtingerDerivCLM {p : ℝ≥0∞} [Fact (1 ≤ p)] 
       (SchwartzMap.wirtingerDerivCLM F u).toLp p := by
   apply Lp.ext
   filter_upwards [beurlingLp_toLp hp hp_top (SchwartzMap.conjWirtingerDerivCLM F u),
-    (SchwartzMap.wirtingerDerivCLM F u).coeFn_toLp 2 volume,
-    (SchwartzMap.wirtingerDerivCLM F u).coeFn_toLp p volume] with z h₁ h₂ h₃
+    (SchwartzMap.wirtingerDerivCLM F u).coeFn_toLp two_ne_zero volume,
+    (SchwartzMap.wirtingerDerivCLM F u).coeFn_toLp
+      (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' volume] with z h₁ h₂ h₃
   rw [h₁, beurlingL2_toLp_conjWirtingerDerivCLM, h₂, h₃]
 
 /-! ### The Wirtinger derivative of the Cauchy transform -/
@@ -120,15 +121,15 @@ private theorem eLpNorm_beurlingL2_sub_wirtingerDeriv_le {C : ℝ≥0}
     g.toLp 2 volume - (SchwartzMap.conjWirtingerDerivCLM F φ).toLp 2 volume
   have hvae : ⇑v =ᵐ[volume] fun x ↦ g x - conjWirtingerDeriv (⇑φ) x 1 := by
     filter_upwards [Lp.coeFn_sub (g.toLp 2 volume)
-      ((SchwartzMap.conjWirtingerDerivCLM F φ).toLp 2 volume), g.coeFn_toLp 2 volume,
-      (SchwartzMap.conjWirtingerDerivCLM F φ).coeFn_toLp 2 volume] with x h₁ h₂ h₃
+      ((SchwartzMap.conjWirtingerDerivCLM F φ).toLp 2 volume), g.coeFn_toLp two_ne_zero volume,
+      (SchwartzMap.conjWirtingerDerivCLM F φ).coeFn_toLp two_ne_zero volume] with x h₁ h₂ h₃
     rw [h₁, Pi.sub_apply, h₂, h₃, SchwartzMap.conjWirtingerDerivCLM_apply]
   have hBae : ⇑(beurlingL2 F v) =ᵐ[volume]
       fun x ↦ beurlingL2 F (g.toLp 2 volume) x - wirtingerDeriv (⇑φ) x 1 := by
     rw [map_sub, beurlingL2_toLp_conjWirtingerDerivCLM]
     filter_upwards [Lp.coeFn_sub (beurlingL2 F (g.toLp 2 volume))
       ((SchwartzMap.wirtingerDerivCLM F φ).toLp 2 volume),
-      (SchwartzMap.wirtingerDerivCLM F φ).coeFn_toLp 2 volume] with x h₁ h₂
+      (SchwartzMap.wirtingerDerivCLM F φ).coeFn_toLp two_ne_zero volume] with x h₁ h₂
     rw [h₁, Pi.sub_apply, h₂, SchwartzMap.wirtingerDerivCLM_apply]
   rw [← eLpNorm_congr_ae hBae, ← eLpNorm_congr_ae hvae]
   exact hC v
@@ -199,7 +200,7 @@ theorem _root_.HasCompactSupport.wirtingerDeriv_cauchyTransform_ae_eq_beurlingL2
     (hc : HasCompactSupport f) (hf : ContDiff ℝ ∞ f) :
     (fun w ↦ wirtingerDeriv (cauchyTransform f) w 1) =ᵐ[volume]
       beurlingL2 F ((hf.continuous.memLp_of_hasCompactSupport hc).toLp f) := by
-  rw [← hc.toSchwartzMap_toLp hf]
+  rw [← hc.toSchwartzMap_toLp hf two_ne_zero]
   set G := beurlingL2 F ((hc.toSchwartzMap hf).toLp 2 volume)
   set u := cauchyTransform f
   -- The support radius `r` and the decay constant `M`.
@@ -267,7 +268,8 @@ theorem _root_.HasCompactSupport.wirtingerDeriv_cauchyTransform_ae_eq_beurlingLp
     (fun w ↦ wirtingerDeriv (cauchyTransform f) w 1) =ᵐ[volume]
       beurlingLp p hp hp_top ((hf.continuous.memLp_of_hasCompactSupport hc).toLp f) := by
   have h := hc.wirtingerDeriv_cauchyTransform_ae_eq_beurlingL2 hf
-  rw [← hc.toSchwartzMap_toLp hf] at h ⊢
+  rw [← hc.toSchwartzMap_toLp hf two_ne_zero] at h
+  rw [← hc.toSchwartzMap_toLp hf (zero_lt_one.trans hp).ne']
   exact h.trans (beurlingLp_toLp hp hp_top _).symm
 
 /-- For `1 < p < ∞` the Wirtinger derivative `∂ (T f)` of the Cauchy transform of smooth
