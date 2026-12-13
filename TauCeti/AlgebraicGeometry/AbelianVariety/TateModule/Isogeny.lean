@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Basic
-public import Mathlib.LinearAlgebra.TensorProduct.Tower
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Tate modules of isogenies
@@ -22,7 +22,8 @@ by `d`. Since `T_ℓ A` is torsion-free over `ℤ_ℓ`, this gives:
   bijective, and `AbelianVariety.IsIsogeny.tateEquiv` is the resulting `ℤ_ℓ`-linear equivalence
   `T_ℓ A ≃ T_ℓ B`;
 * `AbelianVariety.IsIsogeny.tateMap_baseChange_bijective_of_isUnit`: `T_ℓ f` becomes bijective
-  after extending scalars to any `ℤ_ℓ`-algebra in which `d` is a unit;
+  after extending scalars to any (not necessarily commutative) `ℤ_ℓ`-algebra in which `d`
+  is a unit;
 * `AbelianVariety.IsIsogeny.tateMap_baseChange_bijective`: in particular, for every isogeny, the
   induced map `V_ℓ A → V_ℓ B` on the rational Tate modules `V_ℓ = ℚ_ℓ ⊗ T_ℓ` is bijective.
 
@@ -76,11 +77,9 @@ theorem IsIsogeny.nsmul_mem_range_tateMap {f : A ⟶ B} (hf : IsIsogeny f)
 theorem IsIsogeny.tateMap_bijective {f : A ⟶ B} (hf : IsIsogeny f) (hℓ : ¬ ℓ ∣ deg f) :
     Function.Bijective (tateMap ℓ f) := by
   refine ⟨hf.tateMap_injective ℓ, fun y ↦ ?_⟩
-  have hu : IsUnit (deg f : ℤ_[ℓ]) := PadicInt.isUnit_iff.2 <|
-    PadicInt.norm_natCast_eq_one_iff.2 <| (Nat.Prime.coprime_iff_not_dvd Fact.out).2 hℓ
-  obtain ⟨x, hx⟩ := hf.nsmul_mem_range_tateMap ℓ (hu.unit⁻¹ • y)
-  refine ⟨x, ?_⟩
-  rw [hx, ← Nat.cast_smul_eq_nsmul ℤ_[ℓ], Units.smul_def, smul_smul, IsUnit.mul_val_inv, one_smul]
+  have hu : IsUnit (deg f : ℤ_[ℓ]) := PadicInt.isUnit_natCast_iff.mpr hℓ
+  apply (Submodule.smul_mem_iff_of_isUnit (LinearMap.range (tateMap ℓ f)) hu).mp
+  simpa only [Nat.cast_smul_eq_nsmul] using hf.nsmul_mem_range_tateMap ℓ y
 
 /-- The `ℤ_ℓ`-linear equivalence of integral Tate modules induced by an isogeny of degree prime
 to `ℓ`. -/
@@ -91,36 +90,45 @@ noncomputable def IsIsogeny.tateEquiv {f : A ⟶ B} (hf : IsIsogeny f) (hℓ : �
 /-- The equivalence induced by an isogeny of degree prime to `ℓ` is its Tate map. -/
 @[simp]
 theorem IsIsogeny.tateEquiv_apply {f : A ⟶ B} (hf : IsIsogeny f) (hℓ : ¬ ℓ ∣ deg f)
-    (x : A.tateModule ℓ) : hf.tateEquiv ℓ hℓ x = tateMap ℓ f x :=
-  (rfl)
+    (x : A.tateModule ℓ) : hf.tateEquiv ℓ hℓ x = tateMap ℓ f x := by
+  rw [tateEquiv, LinearEquiv.ofBijective_apply]
 
 /-- The underlying linear map of the equivalence induced by an isogeny of degree prime to `ℓ` is
 its Tate map. -/
 @[simp]
 theorem IsIsogeny.toLinearMap_tateEquiv {f : A ⟶ B} (hf : IsIsogeny f) (hℓ : ¬ ℓ ∣ deg f) :
     (hf.tateEquiv ℓ hℓ).toLinearMap = tateMap ℓ f :=
-  (rfl)
+  LinearMap.ext (hf.tateEquiv_apply ℓ hℓ)
+
+/-- If `ψ ∘ φ` is multiplication by `n`, then so is the composite of the base changes. -/
+private theorem baseChange_comp_apply_of_comp_eq_nsmul {M N : Type*} [AddCommGroup M]
+    [Module ℤ_[ℓ] M] [AddCommGroup N] [Module ℤ_[ℓ] N] (R : Type*) [Semiring R]
+    [Algebra ℤ_[ℓ] R] {φ : M →ₗ[ℤ_[ℓ]] N} {ψ : N →ₗ[ℤ_[ℓ]] M} {n : ℕ}
+    (h : ψ ∘ₗ φ = n • LinearMap.id) (x : R ⊗[ℤ_[ℓ]] M) :
+    ψ.baseChange R (φ.baseChange R x) = (n : R) • x := by
+  rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, h, ← Nat.cast_smul_eq_nsmul ℤ_[ℓ],
+    LinearMap.baseChange_smul, LinearMap.baseChange_id, LinearMap.smul_apply, LinearMap.id_apply]
+  simp only [Nat.cast_smul_eq_nsmul]
 
 /-- The Tate map of an isogeny becomes bijective after extending scalars to any `ℤ_ℓ`-algebra in
 which the degree of the isogeny is a unit. -/
 theorem IsIsogeny.tateMap_baseChange_bijective_of_isUnit {f : A ⟶ B} (hf : IsIsogeny f)
-    (R : Type*) [CommRing R] [Algebra ℤ_[ℓ] R] (hu : IsUnit (deg f : R)) :
+    (R : Type*) [Semiring R] [Algebra ℤ_[ℓ] R] (hu : IsUnit (deg f : R)) :
     Function.Bijective ((tateMap ℓ f).baseChange R) := by
   obtain ⟨g, hgf, hfg⟩ := hf.exists_tateMap_comp_eq_nsmul ℓ
-  -- The base change of `g`, divided by the degree, is a two-sided inverse.
-  refine (LinearEquiv.ofLinearMap (re₁₂ := .ids) (re₂₁ := .ids) ((tateMap ℓ f).baseChange R)
-    ((hu.unit⁻¹ : Rˣ) • (tateMap ℓ g).baseChange R) ?_ ?_).bijective
-  all_goals
-    simp only [LinearMap.comp_smul, LinearMap.smul_comp, ← LinearMap.baseChange_comp, hfg, hgf,
-      ← Nat.cast_smul_eq_nsmul ℤ_[ℓ], LinearMap.baseChange_smul, LinearMap.baseChange_id]
-    rw [Units.smul_def, ← algebraMap_smul R (deg f : ℤ_[ℓ]), smul_smul, map_natCast,
-      IsUnit.val_inv_mul, one_smul]
+  -- Both composites of the base changes of `T_ℓ f` and `T_ℓ g` are multiplication by `deg f`.
+  have hgf' := baseChange_comp_apply_of_comp_eq_nsmul ℓ R hgf
+  have hfg' := baseChange_comp_apply_of_comp_eq_nsmul ℓ R hfg
+  refine ⟨fun x y hxy ↦ hu.smul_left_cancel.1 ?_, fun y ↦ ?_⟩
+  · rw [← hgf', ← hgf', hxy]
+  · obtain ⟨z, rfl⟩ := hu.smul_bijective.surjective y
+    exact ⟨(tateMap ℓ g).baseChange R z, hfg' z⟩
 
 /-- **An isogeny induces an isomorphism of rational Tate modules.** The map
-`F ⊗ T_ℓ A → F ⊗ T_ℓ B` induced by an isogeny is bijective for every field `F` of characteristic
-zero over `ℤ_ℓ`; for `F = ℚ_ℓ` this is the map `V_ℓ A → V_ℓ B`. -/
+`F ⊗ T_ℓ A → F ⊗ T_ℓ B` induced by an isogeny is bijective for every division ring `F` of
+characteristic zero over `ℤ_ℓ`; for `F = ℚ_ℓ` this is the map `V_ℓ A → V_ℓ B`. -/
 theorem IsIsogeny.tateMap_baseChange_bijective {f : A ⟶ B} (hf : IsIsogeny f)
-    (F : Type*) [Field F] [CharZero F] [Algebra ℤ_[ℓ] F] :
+    (F : Type*) [DivisionRing F] [CharZero F] [Algebra ℤ_[ℓ] F] :
     Function.Bijective ((tateMap ℓ f).baseChange F) :=
   hf.tateMap_baseChange_bijective_of_isUnit ℓ F <|
     (Nat.cast_ne_zero.2 (deg_pos hf).ne').isUnit

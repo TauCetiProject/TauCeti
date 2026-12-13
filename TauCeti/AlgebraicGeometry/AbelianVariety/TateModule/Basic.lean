@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.Torsion.TateModule
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
-public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import Mathlib.FieldTheory.SeparableClosure
 
 /-!

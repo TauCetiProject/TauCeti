@@ -398,10 +398,12 @@ theorem isIso_torsionMap_of_comp_eq_intCast (f : G ⟶ H) (g : H ⟶ G) {d n : �
     (hfg : f ≫ g = (d : End G).asHom) (hgf : g ≫ f = (d : End H).asHom) (h : IsCoprime d n) :
     IsIso (torsionMap f n) := by
   obtain ⟨a, b, hab⟩ := h
+  -- Bézout: `d * a ≡ 1` modulo `n`.
+  have hda : d * a = 1 - b * n := by linear_combination hab
   -- On any `n`-torsion, multiplication by `d` and then by `a` is the identity.
   have key {X : CommGrp (Over S)} : (𝟙 (torsion X n).X ^ d) ^ a = 𝟙 _ := by
-    rw [← zpow_mul, show d * a = 1 - b * n by linear_combination hab, zpow_sub, zpow_one,
-      zpow_mul, torsion_zpow_eq_one, inv_one, _root_.mul_one]
+    rw [← zpow_mul, hda, zpow_sub, zpow_one, zpow_mul, torsion_zpow_eq_one, inv_one,
+      _root_.mul_one]
   refine ⟨torsionMap g n ^ a, ?_, ?_⟩
   · rw [GrpObj.comp_zpow, ← torsionMap_comp, hfg, torsionMap_intCast, key]
   · rw [GrpObj.zpow_comp, ← torsionMap_comp, hgf, torsionMap_intCast, key]
