@@ -28,6 +28,8 @@ Let `ψ₀` be a character of `𝔸_f` for which `Ô` is self-dual, such as the 
 * `TauCeti.ReadsAt O A π`: `π` reads the components at `A`.
 * `TauCeti.ReadsAt.lift`: the additive section `σ` with `σ (π x) = e_A x`.
 * `TauCeti.ReadsAt.addChar`: the character `ψ_F = ψ₀ ∘ σ` of `F`.
+* `IsDedekindDomain.FiniteAdeleRing.extendByZero`: extension by zero from the finite adeles away
+  from a finite set `S`, the section of `restrictAway` used by `TauCeti.readsAt_restrictAway`.
 
 ## Main results
 
@@ -136,12 +138,56 @@ theorem forall_addChar_mul_eq_one_iff
 
 end ReadsAt
 
-variable {S : Set (HeightOneSpectrum R)} (hS : S.Finite)
+end TauCeti
+
+namespace IsDedekindDomain.FiniteAdeleRing
+
+variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K] {S : Set (HeightOneSpectrum R)} (hS : S.Finite)
 
 /-- Extending by zero the restriction away from a finite set `S` multiplies by `e_{Sᶜ}`. -/
+@[simp]
 theorem awayEquiv_symm_zero_restrictAway (x : FiniteAdeleRing R K) :
-    (awayEquiv R K hS).symm (0, FiniteAdeleRing.restrictAway K S x) = indicatorOne Sᶜ * x :=
+    (awayEquiv R K hS).symm (0, restrictAway K S x) = indicatorOne Sᶜ * x :=
   ext K fun v ↦ by by_cases hv : v ∈ S <;> simp [hv]
+
+/-- Extension by zero `𝔸_f^S → 𝔸_f`, `y ↦ (awayEquiv R K hS).symm (0, y)`, as an additive map. -/
+noncomputable def extendByZero : Away R K S →+ FiniteAdeleRing R K :=
+  AddMonoidHom.mk' (fun y ↦ (awayEquiv R K hS).symm (0, y)) fun y z ↦ by
+    rw [← map_add, Prod.mk_add_mk, add_zero]
+
+/-- `extendByZero hS` is the map `y ↦ (awayEquiv R K hS).symm (0, y)`. -/
+theorem coe_extendByZero :
+    ⇑(extendByZero (K := K) hS) = fun y ↦ (awayEquiv R K hS).symm (0, y) := by
+  rw [extendByZero, AddMonoidHom.mk'_apply]
+
+/-- The defining formula `extendByZero hS y = (awayEquiv R K hS).symm (0, y)`. -/
+@[simp]
+theorem extendByZero_apply (y : Away R K S) :
+    extendByZero hS y = (awayEquiv R K hS).symm (0, y) := by
+  rw [coe_extendByZero]
+
+/-- Extension by zero is continuous. -/
+@[fun_prop]
+theorem continuous_extendByZero : Continuous (extendByZero (K := K) hS) := by
+  rw [coe_extendByZero]
+  fun_prop
+
+/-- Extension by zero is a section of `restrictAway`. -/
+theorem restrictAway_extendByZero (y : Away R K S) : restrictAway K S (extendByZero hS y) = y := by
+  rw [extendByZero_apply, ← awayEquiv_apply_snd R K hS, ContinuousAlgEquiv.apply_symm_apply]
+
+/-- Extending by zero the restriction away from `S` multiplies by `e_{Sᶜ}`. -/
+theorem extendByZero_restrictAway (x : FiniteAdeleRing R K) :
+    extendByZero hS (restrictAway K S x) = indicatorOne Sᶜ * x := by
+  rw [extendByZero_apply, awayEquiv_symm_zero_restrictAway]
+
+end IsDedekindDomain.FiniteAdeleRing
+
+namespace TauCeti
+
+variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K] {S : Set (HeightOneSpectrum R)} (hS : S.Finite)
 
 include hS in
 /-- Forgetting the places of a finite set `S` reads the places outside `S`, with extension by zero
@@ -149,14 +195,11 @@ as section. -/
 theorem readsAt_restrictAway : ReadsAt Away.integers Sᶜ
     (FiniteAdeleRing.restrictAway K S : FiniteAdeleRing R K →+* Away R K S) where
   mem_iff x := by
-    rw [← awayEquiv_symm_zero_restrictAway hS x, awayEquiv_symm_zero_mem_integralAdeles_iff]
-    rfl
+    rw [RingHom.coe_coe, ← awayEquiv_symm_zero_restrictAway hS x,
+      awayEquiv_symm_zero_mem_integralAdeles_iff]
   continuous := (FiniteAdeleRing.restrictAway K S).continuous
-  exists_section := ⟨(awayEquiv R K hS).symm.toAlgEquiv.toRingEquiv.toAddMonoidHom.comp
-      (AddMonoidHom.inr _ _),
-    (awayEquiv R K hS).symm.continuous.comp (continuous_const.prodMk continuous_id),
-    fun y ↦ (awayEquiv_apply_snd R K hS ((awayEquiv R K hS).symm (0, y))).symm.trans
-      (congrArg Prod.snd ((awayEquiv R K hS).apply_symm_apply (0, y))),
-    awayEquiv_symm_zero_restrictAway hS⟩
+  exists_section := ⟨extendByZero hS, continuous_extendByZero hS,
+    fun y ↦ by rw [RingHom.coe_coe, restrictAway_extendByZero],
+    fun x ↦ by rw [RingHom.coe_coe, extendByZero_restrictAway]⟩
 
 end TauCeti

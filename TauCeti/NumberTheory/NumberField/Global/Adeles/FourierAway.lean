@@ -38,8 +38,7 @@ zero, with a multiplicative shift by the finite idele `t`. -/
 noncomputable def shiftedFiniteAdeleAddCharAway (hS : S.Finite)
     (t : (FiniteAdeleRing (𝓞 K) K)ˣ) : AddChar (Away (𝓞 K) K S) Circle :=
   ((finiteAdeleAddChar K).mulShift (t : FiniteAdeleRing (𝓞 K) K)).compAddMonoidHom
-    ((awayEquiv (𝓞 K) K hS).symm.toAlgEquiv.toRingEquiv.toAddMonoidHom.comp
-      (AddMonoidHom.inr _ _))
+    (extendByZero hS)
 
 /-- Evaluation of the away character is evaluation of the shifted character at the extension
 by zero. -/
@@ -47,7 +46,9 @@ theorem shiftedFiniteAdeleAddCharAway_apply (hS : S.Finite)
     (t : (FiniteAdeleRing (𝓞 K) K)ˣ) (x : Away (𝓞 K) K S) :
     shiftedFiniteAdeleAddCharAway hS t x =
       finiteAdeleAddChar K ((t : FiniteAdeleRing (𝓞 K) K) *
-        (awayEquiv (𝓞 K) K hS).symm (0, x)) := (rfl)
+        (awayEquiv (𝓞 K) K hS).symm (0, x)) := by
+  rw [shiftedFiniteAdeleAddCharAway, AddChar.compAddMonoidHom_apply, AddChar.mulShift_apply,
+    extendByZero_apply]
 
 /-- The away character is the character `TauCeti.ReadsAt.addChar` of the restriction away from
 `S`, read through extension by zero. -/
@@ -55,11 +56,8 @@ theorem shiftedFiniteAdeleAddCharAway_eq_addChar (hS : S.Finite) (t : (FiniteAde
     shiftedFiniteAdeleAddCharAway hS t =
       (readsAt_restrictAway hS).addChar ((finiteAdeleAddChar K).mulShift t) := by
   rw [shiftedFiniteAdeleAddCharAway]
-  exact (readsAt_restrictAway hS).compAddMonoidHom_eq_addChar _
-    ((awayEquiv (𝓞 K) K hS).symm.toAlgEquiv.toRingEquiv.toAddMonoidHom.comp
-      (AddMonoidHom.inr _ _)) fun x ↦ by
-    simp only [AddMonoidHom.coe_comp, Function.comp_apply, AddMonoidHom.inr_apply]
-    exact awayEquiv_symm_zero_restrictAway hS x
+  exact (readsAt_restrictAway hS).compAddMonoidHom_eq_addChar _ (extendByZero hS) fun x ↦ by
+    rw [RingHom.coe_coe, extendByZero_restrictAway]
 
 /-- Extending the away coordinates by zero gives a continuous character. -/
 @[fun_prop] theorem continuous_shiftedFiniteAdeleAddCharAway (hS : S.Finite)
