@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Divisibility
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Etale
-public import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified
+import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Pullback
 import TauCeti.AlgebraicGeometry.GroupScheme.CentralIsogeny.BaseChange
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
@@ -26,18 +26,18 @@ The key step is `TauCeti.AlgebraicGeometry.AbelianScheme.comp_eq_one_of_baseChan
 homomorphism which kills the `n`-torsion of `A_T` already kills the `n`-torsion of `A`. The
 scheme-theoretic torsion `A[n]` and `B[n]` are finite étale over `S` because `n` is invertible
 (`TauCeti.AlgebraicGeometry.AbelianScheme.etale_pullback_snd_mulBy_left_zeroSection`), so the
-restriction of `ψ` to `A[n] ⟶ B[n]` and the zero map are morphisms out of a universally open and
-closed scheme into an unramified separated one. They agree after base change to `T`, hence
-everywhere, since `S` is connected (`AlgebraicGeometry.ext_of_pullback_fst_comp_eq`). Torsion then
-detects divisibility of `ψ`
+restriction of `ψ` to `A[n] ⟶ B[n]` and the zero map are morphisms of finite étale schemes over
+`S`. They agree after base change to `T`, hence everywhere, since base change of finite étale
+schemes to a nonempty scheme over a connected base is faithful
+(`TauCeti.FiniteEtaleScheme.faithful_pullback_of_preconnectedSpace`). Torsion then detects
+divisibility of `ψ`
 (`TauCeti.AlgebraicGeometry.AbelianScheme.existsUnique_comp_mulBy_eq_iff_of_isUnit`), and `χ`
 restricts to `φ` because homomorphisms over `T` have no `n`-torsion either.
 
 Over a base where every nonzero integer is invertible, for instance a scheme over `ℚ`, the
 cokernel of restriction is therefore torsion-free. Invertibility of `n` is used through the
 étaleness of `A[n]` and `B[n]`: in residue characteristic `p`, multiplication by `p` on a
-positive-dimensional fibre is not étale, and the locus where two maps out of `A[p]` agree need not
-be open.
+positive-dimensional fibre is not étale, so `A[p]` is not finite étale over `S`.
 
 ## Main results
 
@@ -106,6 +106,53 @@ private lemma zpow_eq_one_of_lift {X : Over S} (x : X ⟶ A.toOver)
   rw [Over.comp_left, Over.Hom.one_left, ← hz, Category.assoc, pullback.condition,
     ← Category.assoc, hzq]
 
+/-- Under the identification of points of `A_T` with values in `Y` with points of `A` with values
+in `Y` viewed over `S`, the base change of a homomorphism `ψ : A ⟶ B` acts as `ψ`. -/
+private lemma baseChangePointMulEquiv_symm_comp_toOverHom (p : T ⟶ S) (ψ : A ⟶ B) (Y : Over T)
+    (x : (Over.map p).obj Y ⟶ A.toOver) :
+    (GroupScheme.baseChangePointMulEquiv p (Grp.mk A.toOver) Y).symm x ≫
+        toOverHom ((baseChangeFunctor p).map ψ) =
+      (GroupScheme.baseChangePointMulEquiv p (Grp.mk B.toOver) Y).symm (x ≫ toOverHom ψ) := by
+  rw [GroupScheme.baseChangePointMulEquiv_symm_apply,
+    GroupScheme.baseChangePointMulEquiv_symm_apply, toOverHom_baseChangeFunctor_map]
+  exact ((Over.mapPullbackAdj p).homEquiv_naturality_right x (toOverHom ψ)).symm
+
+/-- Over a connected base on which `n` is invertible, the restriction `A[n] ⟶ B[n]` of a
+homomorphism `ψ` is zero once it is zero after base change along a morphism `p : T ⟶ S` from a
+nonempty scheme: `A[n]` and `B[n]` are finite étale, and base change of finite étale schemes to
+`T` is faithful. -/
+private lemma torsionMap_eq_torsionOne [ConnectedSpace S] (hn : IsUnit (n : Γ(S, ⊤)))
+    (p : T ⟶ S) [Nonempty T] (ψ : A ⟶ B)
+    (h : pullback.fst (pullback.snd (A.mulBy n).left A.zeroSection) p ≫ torsionMap ψ =
+      pullback.fst _ p ≫ torsionOne A B n) :
+    torsionMap ψ = torsionOne A B n := by
+  have hB (s : S) : (n : S.residueField s) ≠ 0 ∨ B.relativeDimension s = 0 :=
+    .inl (S.intCast_residueField_ne_zero_of_isUnit hn s)
+  have hA (s : S) : (n : S.residueField s) ≠ 0 ∨ A.relativeDimension s = 0 :=
+    .inl (S.intCast_residueField_ne_zero_of_isUnit hn s)
+  have := etale_pullback_snd_mulBy_left_zeroSection hB
+  have := isFinite_pullback_snd_mulBy_left_zeroSection hB
+  have := etale_pullback_snd_mulBy_left_zeroSection hA
+  have := isFinite_pullback_snd_mulBy_left_zeroSection hA
+  let EA : FiniteEtaleScheme S := ⟨Over.mk (pullback.snd (A.mulBy n).left A.zeroSection),
+    (finiteEtaleSchemeProperty_iff _).mpr
+      ⟨inferInstanceAs (IsFinite (pullback.snd _ _)), inferInstanceAs (Etale (pullback.snd _ _))⟩⟩
+  let EB : FiniteEtaleScheme S := ⟨Over.mk (pullback.snd (B.mulBy n).left B.zeroSection),
+    (finiteEtaleSchemeProperty_iff _).mpr
+      ⟨inferInstanceAs (IsFinite (pullback.snd _ _)), inferInstanceAs (Etale (pullback.snd _ _))⟩⟩
+  let a : EA ⟶ EB := ObjectProperty.homMk
+    (Over.homMk (torsionMap ψ) (pullback.lift_snd _ _ _ |>.trans (Category.comp_id _)))
+  let b : EA ⟶ EB := ObjectProperty.homMk (Over.homMk (torsionOne A B n) (pullback.lift_snd _ _ _))
+  have hab : a = b := by
+    refine (FiniteEtaleScheme.pullback p).map_injective (ObjectProperty.hom_ext _ ?_)
+    rw [FiniteEtaleScheme.pullback_map_hom, FiniteEtaleScheme.pullback_map_hom]
+    ext1
+    simp only [Over.pullback_map_left]
+    refine pullback.hom_ext ?_ (by rw [pullback.lift_snd, pullback.lift_snd])
+    rw [pullback.lift_fst, pullback.lift_fst]
+    exact h
+  exact congrArg (fun k ↦ k.hom.left) hab
+
 /-- **Killing torsion descends from one point of a connected base.** Let `S` be connected, `n` be
 invertible on `S`, and `p : T ⟶ S` be a morphism from a nonempty scheme. If the base change to `T`
 of a homomorphism `ψ : A ⟶ B` kills every point `y` of `A_T` with `y ^ n = 1`, then `ψ` kills every
@@ -115,29 +162,13 @@ theorem comp_eq_one_of_baseChange [ConnectedSpace S] (hn : IsUnit (n : Γ(S, ⊤
     (hψ : ∀ (X : Over T) (y : X ⟶ (A.baseChange p).toOver), y ^ n = 1 →
       y ≫ toOverHom ((baseChangeFunctor p).map ψ) = 1)
     {X : Over S} (x : X ⟶ A.toOver) (hx : x ^ n = 1) : x ≫ toOverHom ψ = 1 := by
-  have hres (s : S) : (n : S.residueField s) ≠ 0 ∨ B.relativeDimension s = 0 :=
-    .inl (S.intCast_residueField_ne_zero_of_isUnit hn s)
-  have hres' (s : S) : (n : S.residueField s) ≠ 0 ∨ A.relativeDimension s = 0 :=
-    .inl (S.intCast_residueField_ne_zero_of_isUnit hn s)
-  have := etale_pullback_snd_mulBy_left_zeroSection hres
-  have := isFinite_pullback_snd_mulBy_left_zeroSection hres
-  have := etale_pullback_snd_mulBy_left_zeroSection hres'
-  have := isFinite_pullback_snd_mulBy_left_zeroSection hres'
   let q := pullback.snd (A.mulBy n).left A.zeroSection
   -- points of `A_T` with values in `Y` are points of `A` with values in `Y` viewed over `S`
   have hψ' (Y : Over T) (x : (Over.map p).obj Y ⟶ A.toOver) (hx : x ^ n = 1) :
       x ≫ toOverHom ψ = 1 := by
-    let eA := GroupScheme.baseChangePointMulEquiv p (Grp.mk A.toOver) Y
-    let eB := GroupScheme.baseChangePointMulEquiv p (Grp.mk B.toOver) Y
-    have hn' : eA.symm x ^ n = 1 := (map_zpow eA.symm x n).symm.trans
-      ((congrArg eA.symm hx).trans (map_one _))
-    have h := (congrArg eB (hψ Y (eA.symm x) hn')).trans (map_one eB)
-    refine Eq.trans ?_ h
-    have := GroupScheme.baseChangePointMulEquiv_pointMap p (toGrpFunctor.map ψ) Y (eA.symm x)
-    simp only [GroupScheme.pointMap_apply] at this
-    -- `this` is stated for `toGrpFunctor`, which is definitionally `Grp.mk` and `toOverHom`
-    exact (congrArg (· ≫ toOverHom ψ) (eA.apply_symm_apply x)).symm.trans
-      (this.symm.trans (congrArg eB (GroupScheme.pointMap_apply _ _ _)))
+    refine (GroupScheme.baseChangePointMulEquiv p (Grp.mk B.toOver) Y).symm.map_eq_one_iff.mp ?_
+    rw [← baseChangePointMulEquiv_symm_comp_toOverHom]
+    exact hψ Y _ ((map_zpow _ x n).symm.trans ((congrArg _ hx).trans (map_one _)))
   -- over `T`, the restriction of `ψ` to `A[n]` is zero
   have hT : pullback.fst q p ≫ pullback.fst _ _ ≫ (toOverHom ψ).left =
       pullback.fst q p ≫ q ≫ B.zeroSection := by
@@ -153,13 +184,10 @@ theorem comp_eq_one_of_baseChange [ConnectedSpace S] (hn : IsUnit (n : Γ(S, ⊤
     exact (Category.assoc _ _ _).symm.trans (h.trans ((Category.assoc _ _ _).trans
       (pullback.condition_assoc (f := q) (g := p) _).symm))
   -- hence it is zero everywhere, since `S` is connected
-  have hq : torsionMap (n := n) ψ = torsionOne A B n := by
-    refine ext_of_pullback_fst_comp_eq (q := q) (pullback.snd _ _) ?_ ?_ p ?_
-    · exact pullback.lift_snd _ _ _ |>.trans (Category.comp_id _)
-    · exact pullback.lift_snd _ _ _
-    · rw [← cancel_mono (pullback.fst (B.mulBy n).left B.zeroSection), Category.assoc,
-        Category.assoc, torsionMap, torsionOne, pullback.lift_fst, pullback.lift_fst]
-      exact hT
+  have hq := torsionMap_eq_torsionOne hn p ψ (by
+    rw [← cancel_mono (pullback.fst (B.mulBy n).left B.zeroSection), Category.assoc,
+      Category.assoc, torsionMap, torsionOne, pullback.lift_fst, pullback.lift_fst]
+    exact hT)
   refine comp_eq_one_of_torsion ψ ?_ x hx
   have := congrArg (· ≫ pullback.fst (B.mulBy n).left B.zeroSection) hq
   simpa only [torsionMap, torsionOne, pullback.lift_fst] using this
@@ -179,19 +207,20 @@ theorem existsUnique_comp_mulBy_eq_and_baseChange_eq [ConnectedSpace S]
   -- `ψ` kills the `n`-torsion of `A`, since its base change `n • φ` kills that of `A_T`
   obtain ⟨χ, hχ, huniq⟩ := (existsUnique_comp_mulBy_eq_iff_of_isUnit hn ψ).mpr fun X x hx ↦
     comp_eq_one_of_baseChange hn p ψ (fun Y y hy ↦ by
+      -- the unit of `(baseChangeFunctor p).obj B`, which is `B.baseChange p`
+      change _ = (1 : Y ⟶ (B.baseChange p).toOver)
       refine (congrArg (y ≫ ·) hφ).symm.trans ?_
-      rw [← mulBy_comp, ← Category.assoc, comp_mulBy, hy, MonObj.one_comp]
-      -- the two units are those of `A.baseChange p` and of its definitional unfolding
-      rfl) x hx
+      rw [← mulBy_comp, ← Category.assoc, comp_mulBy, hy, MonObj.one_comp]) x hx
   refine ⟨χ, ⟨hχ, ?_⟩, fun χ' hχ' ↦ huniq χ' hχ'.1⟩
   have hnT : IsUnit (n : Γ(T, ⊤)) := by
     rw [← map_intCast p.appTop.hom]
     exact hn.map _
   let χT : A.baseChange p ⟶ B.baseChange p := (baseChangeFunctor p).map χ
   -- the base change of `χ` is `φ` up to `n`-torsion, which homomorphisms over `T` do not have
-  have h : toOverHom χT ≫ (B.baseChange p).mulBy n = toOverHom φ ≫ (B.baseChange p).mulBy n :=
-    ((congrArg ((Over.pullback p).map (toOverHom χ) ≫ ·) (pullback_map_mulBy B p n)).symm.trans
-      (((Over.pullback p).map_comp _ _).symm.trans (congrArg _ hχ))).trans hφ.symm
+  have h : toOverHom χT ≫ (B.baseChange p).mulBy n = toOverHom φ ≫ (B.baseChange p).mulBy n := by
+    rw [toOverHom_baseChangeFunctor_map] at hφ
+    rw [hφ, ← pullback_map_mulBy, ← hχ, Functor.map_comp]
+    exact congrArg (· ≫ _) (toOverHom_baseChangeFunctor_map p χ)
   rw [comp_mulBy, comp_mulBy] at h
   exact toOverHom_injective
     ((zpow_left_inj_of_isUnit (h := toOverHom χT) (h' := toOverHom φ) hnT).mp h)
