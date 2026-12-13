@@ -95,7 +95,8 @@ theorem adjoin_simple_eq_top_of_rank_le {p : ℕ} [Fact p.Prime] {E k : Type*}
     (by rw [Fintype.card_fin, Module.finrank_eq_of_rank_eq hp])
   rw [eq_top_iff]
   intro y _
-  have hy : y ∈ Submodule.span E (Set.range fun n : Fin p ↦ x ^ (n : ℕ)) := hspan ▸ trivial
+  have hy : y ∈ Submodule.span E (Set.range fun n : Fin p ↦ x ^ (n : ℕ)) :=
+    hspan ▸ Submodule.mem_top
   refine Submodule.span_le (p := E⟮x⟯.toSubalgebra.toSubmodule) |>.2 ?_ hy
   rintro _ ⟨n, rfl⟩
   exact pow_mem (IntermediateField.mem_adjoin_simple_self E x) _
