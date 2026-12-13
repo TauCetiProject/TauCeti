@@ -7,9 +7,18 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpL2
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
+import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Orthogonality of Hilbert-valued martingale differences
+
+A martingale indexed by any preorder has increments with integrable inner product against every
+essentially bounded, almost everywhere strongly measurable coefficient at the earlier time.
+That inner product has integral zero
+(`MeasureTheory.Martingale.integrable_inner_increment_and_integral_eq_zero`). This uses
+`TauCeti.IsRelativeCondExp.integral_inner_sub_eq_zero` and requires sigma-finiteness of the
+measure trimmed to that conditioning level.
 
 For a square-integrable martingale with values in a Hilbert space over `𝕜` each difference
 `f (j + 1) - f j` has vanishing conditional expectation given `ℱ j`, so it is orthogonal to the
@@ -36,6 +45,25 @@ open Finset
 open scoped ENNReal
 
 namespace MeasureTheory
+
+/-- A Hilbert-valued martingale increment paired with an essentially bounded coefficient
+almost everywhere strongly measurable at the earlier time is integrable and has integral zero.
+The time index may be any preorder. The measure trimmed to that earlier conditioning level
+must be sigma-finite. -/
+theorem Martingale.integrable_inner_increment_and_integral_eq_zero
+    {Ω E ι : Type*} [Preorder ι] {m : MeasurableSpace Ω} {μ : Measure Ω}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {F : Filtration ι m} {u : ι → Ω → E} (hu : Martingale u F μ) {i j : ι} (hij : i ≤ j)
+    [SigmaFinite (μ.trim (F.le i))] {a : Ω → E}
+    (ha : AEStronglyMeasurable[F i] a μ) (ha_top : MemLp a ∞ μ) :
+    Integrable (fun ω ↦ inner ℝ (a ω) (u j ω - u i ω)) μ ∧
+      ∫ ω, inner ℝ (a ω) (u j ω - u i ω) ∂μ = 0 := by
+  have hint := ha_top.integrable_inner_of_holderConjugate (𝕜 := ℝ)
+    (memLp_one_iff_integrable.2 ((hu.integrable j).sub (hu.integrable i)))
+  have hce := ((hu.integrable j).isRelativeCondExp_condExp (hm := F.le i)).congr_right
+    (hu.condExp_ae_eq hij)
+  exact ⟨hint, hce.integral_inner_sub_eq_zero (𝕜 := ℝ)
+    (hu.integrable j).sigmaIntegrable ha⟩
 
 variable {Ω H : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
   (𝕜 : Type*) [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [NormedSpace ℝ H]

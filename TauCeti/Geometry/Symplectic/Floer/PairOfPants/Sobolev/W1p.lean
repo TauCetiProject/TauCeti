@@ -70,14 +70,9 @@ theorem hasBoundedGeometry_cylindricalWeight :
     obtain ⟨h₀, h₁⟩ := mem_thricePuncturedSphereReal_iff.1 hz
     set w := Complex.equivRealProdCLM.symm z
     set w' := Complex.equivRealProdCLM.symm y
-    -- The complex distance is at most twice the distance in the sup norm of `ℝ × ℝ`.
-    have hd : ‖w' - w‖ ≤ 2 * ‖y - z‖ := by
-      rw [← map_sub]
-      exact norm_equivRealProdCLM_symm_le_two_mul _
-    have hyz : 2 * ‖y - z‖ ≤ (√(cylindricalWeight z))⁻¹ / 2 := by
-      have h := mem_ball_iff_norm.1 hy
-      have h4 : (1 : ℝ) / 4 / √(cylindricalWeight z) = (√(cylindricalWeight z))⁻¹ / 4 := by ring
-      linarith
+    -- The complex distance between the two points is at most `(√(ρ z))⁻¹ / 2`.
+    have hd : ‖w' - w‖ ≤ (√(cylindricalWeight z))⁻¹ / 2 :=
+      (norm_equivRealProdCLM_symm_sub_lt_two_mul_of_mem_ball hy).le.trans_eq (by ring)
     have hr₀ : (√(cylindricalWeight z))⁻¹ ≤ ‖w‖ := by
       simpa only [endCenter_zero, sub_zero] using
         inv_sqrt_cylindricalWeight_le_norm_sub_endCenter zero (z := z)

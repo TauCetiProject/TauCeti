@@ -13,12 +13,15 @@ import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 # Spectral resonances of matrix intertwiners
 
 A nonzero intertwiner between a scalar multiple of the source and the target exists exactly
-when their spectra meet. For a dilation of infinite order, invertibility of the source restricts
-the integer powers at which this can occur to a finite set. This bounds the degrees of
-horizontal maps between constant difference systems. Over a normed field, if every eigenvalue
-of `C` lies in the annulus `‖q‖ < ‖a‖ ≤ 1`, then no positive power of `q` is resonant for `C`:
-the operators `X ↦ q ^ m • (X * C) - C * X` with `m > 0` are bijective
-(`Matrix.bijective_smul_mul_sub_mul_of_spectrum_norm_mem_Ioc`).
+when their spectra meet (`Matrix.exists_ne_zero_smul_mul_eq_mul_iff`), and the signed scaled
+Sylvester operator `X ↦ c • (X * B) - A * X` is bijective exactly when no scaled eigenvalue of
+`B` lies in the spectrum of `A` (`Matrix.bijective_neg_sylvesterMap_smul_iff`). For a dilation of
+infinite order, invertibility of the source restricts the integer powers at which this can occur to
+a finite set. This bounds the degrees of horizontal maps between constant difference systems.
+
+Over a normed field, if every eigenvalue of `C` lies in the annulus `‖q‖ < ‖a‖ ≤ 1`, then no
+positive power of `q` is resonant for `C`. The operators `X ↦ q ^ m • (X * C) - C * X` with
+`m > 0` are bijective (`Matrix.bijective_smul_mul_sub_mul_of_spectrum_norm_mem_Ioc`).
 
 ## References
 
@@ -62,6 +65,29 @@ theorem exists_ne_zero_smul_mul_eq_mul_iff [IsAlgClosed K] (c : Kˣ)
   push Not
   simp only [hkernel, and_comm]
 
+/-- Over an algebraically closed field, the scaled signed Sylvester operator
+`X ↦ c • (X * B) - A * X` (that is, `-Matrix.sylvesterMap A ((c : K) • B)`) is bijective if and
+only if no eigenvalue of `B` scaled by `c` is an eigenvalue of `A`. -/
+theorem bijective_neg_sylvesterMap_smul_iff [IsAlgClosed K] (c : Kˣ)
+    (A : Matrix m m K) (B : Matrix n n K) :
+    Function.Bijective (-sylvesterMap A ((c : K) • B)) ↔
+      ∀ α ∈ spectrum K A, ∀ β ∈ spectrum K B, (c : K) * β ≠ α := by
+  have hneg : ⇑(-sylvesterMap A ((c : K) • B)) =
+      ⇑(Equiv.neg _) ∘ ⇑(sylvesterMap A ((c : K) • B)) :=
+    funext fun X ↦ by simp only [Function.comp_apply, LinearMap.neg_apply, Equiv.neg_apply]
+  have hinj : Function.Injective (sylvesterMap A ((c : K) • B)) ↔
+      Function.Bijective (sylvesterMap A ((c : K) • B)) :=
+    ⟨fun h ↦ ⟨h, LinearMap.surjective_of_injective h⟩, Function.Bijective.injective⟩
+  have hkernel (X : Matrix m n K) :
+      sylvesterMap A ((c : K) • B) X = 0 ↔ (c : K) • (X * B) = A * X := by
+    rw [sylvesterMap_apply, Matrix.mul_smul, sub_eq_zero, eq_comm]
+  rw [hneg, (Equiv.neg _).bijective.of_comp_iff', ← hinj, ← LinearMap.ker_eq_bot,
+    LinearMap.ker_eq_bot', ← not_iff_not]
+  push Not
+  simp_rw [hkernel]
+  rw [exists_congr fun _ ↦ and_comm, exists_ne_zero_smul_mul_eq_mul_iff c B A]
+  exact ⟨fun ⟨β, hβ, hα⟩ ↦ ⟨_, hα, β, hβ, rfl⟩, fun ⟨_, hα, β, hβ, heq⟩ ↦ ⟨β, hβ, heq ▸ hα⟩⟩
+
 /-- For an infinite-order dilation and an invertible source matrix, only finitely many
 integer powers of the dilation can take a source eigenvalue to a target eigenvalue. -/
 theorem finite_resonantExponents (q : Kˣ) (hq : ¬ IsOfFinOrder q)
@@ -90,24 +116,20 @@ theorem bijective_smul_mul_sub_mul_of_spectrum_norm_mem_Ioc {q : Kˣ} {C : Matri
     (hC : ∀ a ∈ spectrum K C, ‖a‖ ∈ Set.Ioc ‖(q : K)‖ 1)
     {m : ℕ} (hm : 0 < m) :
     Function.Bijective (fun X : Matrix ι ι K ↦ (q : K) ^ m • (X * C) - C * X) := by
-  have hdisj : Disjoint (spectrum K C) (spectrum K ((q ^ m : Kˣ) • C)) := by
-    rw [Set.disjoint_left, spectrum.unit_smul_eq_smul]
-    rintro _ hb ⟨a, ha, rfl⟩
-    have hq : ‖(q : K)‖ < 1 := (hC _ hb).1.trans_le (hC _ hb).2
-    have hq₀ : 0 ≤ ‖(q : K)‖ := norm_nonneg _
-    have hqm : ‖(q : K)‖ ^ m ≤ ‖(q : K)‖ := by
-      simpa using pow_le_pow_of_le_one hq₀ hq.le hm
-    have hnorm : ‖(q ^ m : Kˣ) • a‖ ≤ ‖(q : K)‖ := by
-      simp only [Units.smul_def, Units.val_pow_eq_pow_val, smul_eq_mul, norm_mul, norm_pow]
-      exact (mul_le_mul_of_nonneg_right hqm (norm_nonneg a)).trans
-        (by simpa using mul_le_of_le_one_right hq₀ (hC a ha).2)
-    exact (hC _ hb).1.not_ge hnorm
-  have hbij := (bijective_sylvesterMap_iff C ((q ^ m : Kˣ) • C)).mpr hdisj
   have heq : (fun X : Matrix ι ι K ↦ (q : K) ^ m • (X * C) - C * X) =
-      Neg.neg ∘ sylvesterMap C ((q ^ m : Kˣ) • C) := by
-    ext X i j
-    simp [sylvesterMap_apply, Units.smul_def]
-  rw [heq]
-  exact neg_involutive.bijective.comp hbij
+      ⇑(-sylvesterMap C (((q ^ m : Kˣ) : K) • C)) := by
+    funext X
+    simp only [LinearMap.neg_apply, sylvesterMap_apply, Matrix.mul_smul, neg_sub,
+      Units.val_pow_eq_pow_val]
+  rw [heq, bijective_neg_sylvesterMap_smul_iff]
+  intro b hb a ha h
+  have hq : ‖(q : K)‖ < 1 := (hC b hb).1.trans_le (hC b hb).2
+  have hq₀ : 0 ≤ ‖(q : K)‖ := norm_nonneg _
+  have hqm : ‖(q : K)‖ ^ m ≤ ‖(q : K)‖ := by
+    simpa using pow_le_pow_of_le_one hq₀ hq.le hm
+  apply (hC b hb).1.not_ge
+  rw [← h, norm_mul, Units.val_pow_eq_pow_val, norm_pow]
+  exact (mul_le_mul_of_nonneg_right hqm (norm_nonneg a)).trans
+    (by simpa using mul_le_of_le_one_right hq₀ (hC a ha).2)
 
 end Matrix
