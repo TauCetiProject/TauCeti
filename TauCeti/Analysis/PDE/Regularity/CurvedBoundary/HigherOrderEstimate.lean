@@ -45,7 +45,8 @@ the weak solution `u ∈ H¹₀(Ω)` of the Dirichlet problem for
 
 `‖u‖_{W^{m+2,2}(Ω)} ≤ C (‖u‖_{L²(Ω)} + ‖F‖_{W^{m,2}(Ω)})`,
 
-with `C` depending only on `Ω`, `m`, `λ`, `Λ`, `A` and `B`.
+with `C` depending only on `Ω`, an open set `W ⊇ closure Ω` on which the entries of `a` are
+`C^{m+1}`, `m`, `λ`, `Λ`, `A` and `B`.
 
 The case `m = 0`, for a `C^{1,1}` boundary and Lipschitz coefficients, is
 `TauCeti.PDE.exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_graph`.
