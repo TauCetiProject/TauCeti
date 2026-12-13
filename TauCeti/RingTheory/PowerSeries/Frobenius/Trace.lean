@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
-import Mathlib.Algebra.Group.Fin.Basic
 import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -61,28 +60,12 @@ theorem continuous_frobeniusAssembly : Continuous (frobeniusAssembly R p) := by
 
 section Coordinates
 
-open Fin.NatCast
-
 variable [Fact p.Prime] [IsAdicComplete (Ideal.span {(p : R)}) R]
   (hp : IsSMulRegular R (p : R))
 
 local notation "coords" =>
   @Module.Basis.repr _ _ _ _ _ (@Algebra.toModule _ _ _ _ (frobeniusAlgebra R p))
     (frobeniusBasis R p hp)
-
-/-- A power of `1 + X` has one possibly nonzero Frobenius coordinate, indexed by the
-remainder of its exponent modulo `p`. -/
-@[simp]
-theorem frobeniusBasis_repr_one_add_X_pow (n : ℕ) (i : Fin p) :
-    coords ((1 + X) ^ n) i =
-      if (n : Fin p) = i then (1 + X) ^ (n / p) else 0 := by
-  have hpow : (1 + X : R⟦X⟧) ^ n =
-      frobeniusSubst R p ((1 + X) ^ (n / p)) * frobeniusBasis R p hp (n : Fin p) := by
-    rw [map_pow, frobeniusSubst_one_add_X, frobeniusBasis_apply, Fin.val_natCast,
-      ← pow_mul, ← pow_add, Nat.div_add_mod]
-  let : Module R⟦X⟧ R⟦X⟧ := (frobeniusAlgebra R p).toModule
-  rw [hpow, frobeniusBasis_repr_frobeniusSubst_mul, Module.Basis.repr_self_apply]
-  simp [mul_ite]
 
 /-- Entry `(i, j)` of multiplication by `f` in the Frobenius basis. Column `j` gives the
 coordinates of `f * (1 + X) ^ j`, and addition of indices takes place in `Fin p`. -/
