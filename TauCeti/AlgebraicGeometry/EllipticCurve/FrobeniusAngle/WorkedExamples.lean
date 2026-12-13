@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.FrobeniusAngle
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.WorkedExamples.X3SubXAddOne.Basic
 import Mathlib.Tactic.NormNum.Prime
-import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.WorkedExamples.X3SubXAddOne.Torsion
+import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.WorkedExamples.X3SubXAddOne.PointCount
 
 /-!
 # Frobenius angles of `y² = x³ - x + 1` at `5` and `7`
@@ -26,8 +26,9 @@ through the definitions `WeierstrassCurve.goodReductionPrimes` and
 * In both cases the trace is negative, so the angle lies above `π/2`.
 
 The angles are computed through `WeierstrassCurve.cos_frobeniusAngle_baseChange_of_not_dvd`, which
-reads `a_p` off the integral equation modulo `p`, and the point counts modulo `p` are evaluated by
-the kernel.
+reads `a_p` off the integral equation modulo `p`. The point counts modulo `5` and `7` are
+`TauCeti.WorkedExamples.card_point_curveX3SubXAddOne_zmod_five` and
+`TauCeti.WorkedExamples.card_point_curveX3SubXAddOne_zmod_seven`, evaluated by the kernel.
 
 The second half treats the isomorphic equation `E' : y² = x³ - 625x + 15625`, obtained by
 `x' = 25x`, `y' = 125y`. Its discriminant is `5¹² · (-368)`, and the reduction of the displayed
@@ -40,9 +41,7 @@ equation without minimizing would get both wrong.
 * `TauCeti.WorkedExamples.seven_mem_goodReductionPrimes_curveX3SubXAddOne`,
   `TauCeti.WorkedExamples.seven_notMem_goodReductionPrimes_curveX3SubXAddOne_six` and
   `TauCeti.WorkedExamples.twentyThree_notMem_goodReductionPrimes_curveX3SubXAddOne`: `7` is a good
-  prime from the bound `7` on, and `23` is bad.
-* `TauCeti.WorkedExamples.card_point_curveX3SubXAddOne_zmod_seven`: the reduction modulo `7` has
-  `12` points.
+  prime at the bound `7` but not at the bound `6`, and `23` is bad at every bound.
 * `TauCeti.WorkedExamples.cos_frobeniusAngle_curveX3SubXAddOne_five` and
   `TauCeti.WorkedExamples.cos_frobeniusAngle_curveX3SubXAddOne_seven`: `cos θ₅ = -1/√5` and
   `cos θ₇ = -2/√7`, so both angles exceed `π/2`
@@ -66,13 +65,6 @@ open WeierstrassCurve
 
 namespace TauCeti.WorkedExamples
 
-private instance prime_seven : Fact (Nat.Prime 7) := ⟨Nat.prime_seven⟩
-
-private instance elliptic_zmod_seven :
-    (curveX3SubXAddOne.map (Int.castRingHom (ZMod 7))).IsElliptic := by
-  rw [isElliptic_iff]
-  decide
-
 /-! ### The good prime `7` and the bad prime `23` -/
 
 /-- `7` is a good prime of `y² = x³ - x + 1` up to the bound `7`. -/
@@ -93,14 +85,6 @@ theorem twentyThree_notMem_goodReductionPrimes_curveX3SubXAddOne (x : ℕ) :
   fun h ↦ ((hasGoodReductionAt_baseChange_iff_not_dvd _ _
     (by rw [Δ_curveX3SubXAddOne]; norm_num)).1 ((mem_goodReductionPrimes _).1 h).2)
     (by rw [Δ_curveX3SubXAddOne]; norm_num)
-
-/-! ### The point count modulo `7` -/
-
-/-- The reduction of `y² = x³ - x + 1` modulo `7` has `12` points, including infinity. -/
-theorem card_point_curveX3SubXAddOne_zmod_seven :
-    Nat.card (curveX3SubXAddOne.map (Int.castRingHom (ZMod 7))).toAffine.Point = 12 := by
-  rw [card_point_curveX3SubXAddOne_zmod]
-  decide
 
 /-! ### Frobenius angles and Frobenius roots -/
 
@@ -136,19 +120,15 @@ theorem cos_frobeniusAngle_curveX3SubXAddOne_seven :
 
 /-- The Frobenius angle of `y² = x³ - x + 1` at `5` lies above `π/2`, since `a₅ = -2 < 0`. -/
 theorem pi_div_two_lt_frobeniusAngle_curveX3SubXAddOne_five :
-    Real.pi / 2 < (curveX3SubXAddOne.baseChange ℚ).frobeniusAngle ⟨5, Nat.prime_five⟩ := by
-  refine (Real.pi_div_two_lt_arccos.2 ?_).trans_eq
-    (Real.arccos_cos (frobeniusAngle_nonneg _ _) (frobeniusAngle_le_pi _ _))
-  rw [cos_frobeniusAngle_curveX3SubXAddOne_five]
-  exact div_neg_of_neg_of_pos (by norm_num) (by positivity)
+    Real.pi / 2 < (curveX3SubXAddOne.baseChange ℚ).frobeniusAngle ⟨5, Nat.prime_five⟩ :=
+  (pi_div_two_lt_frobeniusAngle_iff _ _).2 <| cos_frobeniusAngle_curveX3SubXAddOne_five ▸
+    div_neg_of_neg_of_pos (by norm_num) (by positivity)
 
 /-- The Frobenius angle of `y² = x³ - x + 1` at `7` lies above `π/2`, since `a₇ = -4 < 0`. -/
 theorem pi_div_two_lt_frobeniusAngle_curveX3SubXAddOne_seven :
-    Real.pi / 2 < (curveX3SubXAddOne.baseChange ℚ).frobeniusAngle ⟨7, Nat.prime_seven⟩ := by
-  refine (Real.pi_div_two_lt_arccos.2 ?_).trans_eq
-    (Real.arccos_cos (frobeniusAngle_nonneg _ _) (frobeniusAngle_le_pi _ _))
-  rw [cos_frobeniusAngle_curveX3SubXAddOne_seven]
-  exact div_neg_of_neg_of_pos (by norm_num) (by positivity)
+    Real.pi / 2 < (curveX3SubXAddOne.baseChange ℚ).frobeniusAngle ⟨7, Nat.prime_seven⟩ :=
+  (pi_div_two_lt_frobeniusAngle_iff _ _).2 <| cos_frobeniusAngle_curveX3SubXAddOne_seven ▸
+    div_neg_of_neg_of_pos (by norm_num) (by positivity)
 
 /-- **The Frobenius root of `y² = x³ - x + 1` at `5` is `-1 + 2i`**: the root of
 `X² + 2X + 5` with nonnegative imaginary part, of squared modulus `5`. -/

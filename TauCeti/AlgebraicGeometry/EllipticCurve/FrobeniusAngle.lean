@@ -47,6 +47,8 @@ no Frobenius interpretation is asserted there.
 ## Main results
 
 * `WeierstrassCurve.frobeniusAngle_def`: the defining formula of the angle, at every prime.
+* `WeierstrassCurve.pi_div_two_lt_frobeniusAngle_iff`: the angle exceeds `π/2` exactly when its
+  cosine is negative.
 * `WeierstrassCurve.cos_frobeniusAngle`: at a good prime, `cos θ_p = a_p / (2√p)`.
 * `WeierstrassCurve.map_localPolynomial_eq_mul`: at a good prime, the local polynomial
   `1 - a_p T + p T²` of `E` factors over `ℂ` as `(1 - α T)(1 - conj α T)` with
@@ -56,9 +58,10 @@ no Frobenius interpretation is asserted there.
 * `WeierstrassCurve.frobeniusAngle_smul`: isomorphic elliptic curves have the same angles.
 * `WeierstrassCurve.card_point_reduction_minimal_baseChange` and
   `WeierstrassCurve.frobeniusTrace_reduction_minimal_baseChange`: for an integral equation `W`
-  minimal at `p`, the minimal reduction has as many points as `W` read modulo `p`, so at a good
-  prime the trace `a_p` entering the angle is `p + 1 - #W(ZMod p)`. This is how the angles of an
-  explicit curve are computed.
+  whose discriminant is not divisible by `p ^ 12` (so it is minimal at `p`), the minimal reduction
+  has as many points as `W` read modulo `p`; if moreover `p` does not divide the discriminant, the
+  trace `a_p` entering the angle is `p + 1 - #W(ZMod p)`. This is how the angles of an explicit
+  curve are computed.
 * `WeierstrassCurve.cos_frobeniusAngle_baseChange_of_not_dvd` and
   `WeierstrassCurve.sqrt_mul_exp_frobeniusAngle_baseChange_of_not_dvd`: `cos θ_p` and the Frobenius
   root of an integral equation at a good prime, in terms of its point count modulo `p`.
@@ -103,6 +106,13 @@ theorem frobeniusAngle_nonneg (p : Nat.Primes) : 0 ≤ E.frobeniusAngle p :=
 /-- The Frobenius angle is at most `π`. -/
 theorem frobeniusAngle_le_pi (p : Nat.Primes) : E.frobeniusAngle p ≤ Real.pi :=
   Real.arccos_le_pi _
+
+/-- The Frobenius angle exceeds `π/2` exactly when its cosine is negative, since it lies in
+`[0, π]`. At a good prime this says that the trace of Frobenius `a_p` is negative. -/
+theorem pi_div_two_lt_frobeniusAngle_iff (p : Nat.Primes) :
+    Real.pi / 2 < E.frobeniusAngle p ↔ Real.cos (E.frobeniusAngle p) < 0 := by
+  rw [← Real.pi_div_two_lt_arccos,
+    Real.arccos_cos (E.frobeniusAngle_nonneg p) (E.frobeniusAngle_le_pi p)]
 
 /-- **`a_p = 2√p cos θ_p`**: at a prime of good reduction, the cosine of the Frobenius angle is the
 trace of Frobenius of the minimal reduction divided by `2√p`. The Hasse bound `a_p² ≤ 4p` puts this
