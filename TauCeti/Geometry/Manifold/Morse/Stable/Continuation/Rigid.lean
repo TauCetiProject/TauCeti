@@ -76,10 +76,11 @@ and at the ends it does not rise
 (`IsParametrizedMorseSmaleMap.exists_mem_unstableSet_and_mem_stableSet` in the namespace
 `TauCeti.IsAdaptedPseudoGradient`).
 So the parametrized space from `p` to `r` is empty when `ind p + 1 < ind r`, and when
-`ind p + 1 ≤ ind r` none of its configurations lies at an end of the homotopy or is broken; it is
-then discrete and finite. Counted with signs, its points are the coefficients of the chain homotopy
-between the direct maps `(Φ 0)_*` and `(Φ 1)_*`; the parametrized spaces of dimension zero are the
-spaces of lowest dimension of a parametrized chain system (`TauCeti.ParametrizedChainSystem`).
+`ind p + 1 ≤ ind r` none of its configurations lies at an end of the homotopy or is broken. If
+moreover `uncurry Ψ : ℝ × M → M'` is of class `C¹`, the space is then discrete and finite. Counted
+with signs, its points are the coefficients of the chain homotopy between the direct maps
+`(Φ 0)_*` and `(Φ 1)_*`; the parametrized spaces of dimension zero are the spaces of lowest
+dimension of a parametrized chain system (`TauCeti.ParametrizedChainSystem`).
 
 ## Main results
 
