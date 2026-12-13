@@ -130,7 +130,8 @@ theorem hessian_comp_coe_sphere [CompleteSpace E] {F : E → ℝ} {p : sphere (0
     (contMDiff_coe_sphere (m := 1) p).mdifferentiableAt one_ne_zero
   rw [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient, ← hVp,
     (isLeviCivitaConnection_leviCivitaConnection (I := 𝓡 n)).inner_apply_eq_inner_mvfderiv
-      (contMDiff_coe_sphere (m := 2) p) inner_tangentSpace_sphere hV hY,
+      (contMDiff_coe_sphere (m := 2) p)
+      (Filter.Eventually.of_forall inner_tangentSpace_sphere) hV hY,
     hVp, hev.mvfderiv_eq, mvfderiv_comp_apply_of_differentiableAt hG.differentiableAt hι, hG.fderiv]
   simp only [sub_apply, add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
     ContinuousLinearMap.id_apply, inner_sub_left, inner_add_left, real_inner_smul_left,

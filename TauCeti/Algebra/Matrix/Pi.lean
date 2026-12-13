@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Subalgebra.Center
+public import TauCeti.Algebra.Subalgebra.Center.Basic
 public import TauCeti.RingTheory.TensorProduct.Pi
 public import Mathlib.Algebra.Central.Matrix
 public import Mathlib.LinearAlgebra.Dimension.Constructions

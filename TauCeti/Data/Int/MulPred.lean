@@ -34,10 +34,14 @@ the binomial coefficient `n.choose 2`.
 
 * `Int.zero_le_mul_sub_one` : `0 ≤ t * (t - 1)`.
 * `Int.zero_le_mul_sub_of_abs_le_one` : `0 ≤ s * (s - δ)` whenever `|δ| ≤ 1`.
+* `Int.mul_sub_le_mul_sub_of_between` : between a minimum `m` or `m + 1` of
+  `s ↦ s * (s - (2 m + 1))` and an integer `b`, the function is at most its value at `b`.
 * `Int.two_dvd_sq_sub_self` : `2 ∣ c ^ 2 - c`.
 * `Int.even_sum_sq_iff` : `∑ c i ^ 2` is even exactly when `∑ c i` is.
 * `Int.two_mul_mul_sub_one_ediv_two` : `n * (n - 1) / 2` is an exact quotient.
 * `Int.add_mul_add_sub_one_ediv_two` : the addition law for `n * (n - 1) / 2`.
+* `Int.mul_add_one_ediv_two_add_mul_sub_one_ediv_two` : the adjacent halved products sum to `n²`.
+* `Int.mul_add_one_ediv_two_eq` : the adjacent halved products differ by `n`.
 * `Int.mul_sub_one_ediv_two_ne_zero` : `n * (n - 1) / 2 ≠ 0` for `n ∉ {0, 1}`.
 * `Int.one_sub_mul_one_sub_sub_one_ediv_two` : the reflection `n ↦ 1 - n` fixes `n * (n - 1) / 2`.
 * `Int.natCast_choose_two` : `n.choose 2 = n * (n - 1) / 2` for a natural number `n`.
@@ -64,6 +68,19 @@ theorem zero_le_mul_sub_of_abs_le_one {δ : ℤ} (hδ : |δ| ≤ 1) (s : ℤ) : 
   · -- for `δ = -1`, `s * (s + 1)` is the consecutive product `-s * (-s - 1)`
     linear_combination zero_le_mul_sub_one (-s)
 
+/-- On the integers, `s ↦ s * (s - (2 m + 1))` is minimal at `m` and `m + 1`; between either
+minimum `a` and an integer `b` it is at most its value at `b`. Over `ℝ` this fails, since the real
+minimum is at `m + 1 / 2`. -/
+theorem mul_sub_le_mul_sub_of_between (m : ℤ) {a b s : ℤ} (ha : a = m ∨ a = m + 1)
+    (h₁ : min a b ≤ s) (h₂ : s ≤ max a b) :
+    s * (s - (2 * m + 1)) ≤ b * (b - (2 * m + 1)) := by
+  have hcases : s = b ∨ (s ≤ b ∧ 2 * m + 1 ≤ b + s) ∨ (b ≤ s ∧ b + s ≤ 2 * m + 1) := by
+    rcases ha with rfl | rfl <;> omega
+  rcases hcases with rfl | ⟨h3, h4⟩ | ⟨h3, h4⟩
+  · exact le_rfl
+  · nlinarith [mul_nonneg (sub_nonneg.mpr h3) (by linarith : (0 : ℤ) ≤ b + s - 2 * m - 1)]
+  · nlinarith [mul_nonneg (sub_nonneg.mpr h3) (by linarith : (0 : ℤ) ≤ 2 * m + 1 - b - s)]
+
 /-- Every integer satisfies `c ^ 2 ≡ c` modulo `2`, since `c * (c - 1)` is even. -/
 theorem two_dvd_sq_sub_self (c : ℤ) : (2 : ℤ) ∣ c ^ 2 - c := by
   rw [sq, ← mul_sub_one]
@@ -87,6 +104,19 @@ theorem add_mul_add_sub_one_ediv_two (n k : ℤ) :
     (n + k) * (n + k - 1) / 2 = n * (n - 1) / 2 + k * (k - 1) / 2 + n * k := by
   refine mul_left_cancel₀ two_ne_zero ?_
   simp only [mul_add, two_mul_mul_sub_one_ediv_two]
+  ring
+
+/-- The halved products `n (n + 1) / 2` and `n (n - 1) / 2` sum to the square of `n`. -/
+theorem mul_add_one_ediv_two_add_mul_sub_one_ediv_two (n : ℤ) :
+    n * (n + 1) / 2 + n * (n - 1) / 2 = n ^ 2 := by
+  refine mul_left_cancel₀ two_ne_zero ?_
+  rw [mul_add, two_mul_ediv_two_of_even (even_mul_succ_self n), two_mul_mul_sub_one_ediv_two]
+  ring
+
+/-- The halved products `n (n + 1) / 2` and `n (n - 1) / 2` differ by `n`. -/
+theorem mul_add_one_ediv_two_eq (n : ℤ) : n * (n + 1) / 2 = n * (n - 1) / 2 + n := by
+  refine mul_left_cancel₀ two_ne_zero ?_
+  rw [mul_add 2, two_mul_ediv_two_of_even (even_mul_succ_self n), two_mul_mul_sub_one_ediv_two]
   ring
 
 /-- The halved product `n (n - 1) / 2` of consecutive integers vanishes only at `n = 0` and

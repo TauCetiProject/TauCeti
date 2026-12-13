@@ -11,7 +11,6 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.NumberTheory.LSeries.Injectivity
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.Analysis.Meromorphic.Order
-import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
 /-!
 # Regularity, meromorphy, and poles of continued Dirichlet `L`-functions
@@ -39,12 +38,10 @@ function `χ.LFunction`, without going through completed `L`-functions or Gamma 
   of `χ.LFunction` away from that pole.
 * `DirichletCharacter.LFunctionTrivChar₁_apply_of_ne_one`,
   `DirichletCharacter.LFunctionTrivChar₁_one_apply_of_ne_one`,
-  `DirichletCharacter.LFunctionTrivChar₁_one_ne_zero`,
-  `DirichletCharacter.LFunctionTrivChar₁_one_apply_one`, and
-  `DirichletCharacter.analyticOrderAt_LFunctionTrivChar₁_one`: the values of the pole-removed
+  `DirichletCharacter.LFunctionTrivChar₁_one_ne_zero`, and
+  `DirichletCharacter.LFunctionTrivChar₁_one_apply_one`: the values of the pole-removed
   function `LFunctionTrivChar₁ N`, which is `(s - 1) L(s)` away from `s = 1` and, for `N = 1`,
-  `(s - 1) ζ(s)` away from `1` and `1` at `1`; it is nonzero wherever `ζ` is, and its analytic
-  orders agree with those of `ζ` everywhere.
+  `(s - 1) ζ(s)` away from `1` and `1` at `1`; it is nonzero wherever `ζ` is.
 * `DirichletCharacter.entireLFunction`, with `DirichletCharacter.entireLFunction_one` and
   `DirichletCharacter.entireLFunction_of_ne_one`: the entire function `E_χ`, which is `χ.LFunction`
   for `χ ≠ 1` and `LFunctionTrivChar₁ N` for `χ = 1`.
@@ -62,6 +59,9 @@ function `χ.LFunction`, without going through completed `L`-functions or Gamma 
   simple pole `(s = 1, χ = 1)` satisfies `s.re < 1`.
 * `DirichletCharacter.eq_of_LFunction_eq`: a Dirichlet character is determined by its
   `L`-function on `Re s > 1`.
+* `DirichletCharacter.LFunction_ringHomComp_natCast_eq_of_hasSum`: for an integer-valued
+  character `χ` and a natural number `k > 1`, if the real series `∑ χ(n) / nᵏ` sums to `a`, then
+  `L(k, χ) = a`.
 
 ## References
 
@@ -120,22 +120,6 @@ theorem LFunctionTrivChar₁_one_ne_zero {s : ℂ} (hζ : riemannZeta s ≠ 0) :
 /-- At `s = 1`, the pole-removed zeta function takes the value `1`, the residue of `ζ`. -/
 theorem LFunctionTrivChar₁_one_apply_one : LFunctionTrivChar₁ 1 1 = 1 := by
   simp [LFunctionTrivChar₁]
-
-/-- The analytic orders of `LFunctionTrivChar₁ 1` (the entire extension of `(s - 1) ζ(s)`) and of
-`ζ` agree everywhere; at `s = 1` both are `0`, since `LFunctionTrivChar₁ 1 1 = 1` and `ζ` is not
-analytic at `1`. -/
-theorem analyticOrderAt_LFunctionTrivChar₁_one {ρ : ℂ} :
-    analyticOrderAt (LFunctionTrivChar₁ 1) ρ = analyticOrderAt riemannZeta ρ := by
-  rcases eq_or_ne ρ 1 with rfl | hρ
-  · rw [analyticOrderAt_of_not_analyticAt TauCeti.not_analyticAt_riemannZeta_one,
-      ((differentiable_LFunctionTrivChar₁ 1).analyticAt 1).analyticOrderAt_eq_zero.mpr
-        (by simp)]
-  · have hev : LFunctionTrivChar₁ 1 =ᶠ[𝓝 ρ] (fun z ↦ z - 1) * riemannZeta :=
-      Filter.mem_of_superset (isOpen_ne.mem_nhds hρ) fun z hz ↦
-        LFunctionTrivChar₁_one_apply_of_ne_one hz
-    have hlin : AnalyticAt ℂ (fun z : ℂ ↦ z - 1) ρ := by fun_prop
-    rw [analyticOrderAt_congr hev, analyticOrderAt_mul hlin (analyticOn_riemannZeta ρ hρ),
-      hlin.analyticOrderAt_eq_zero.mpr (sub_ne_zero.mpr hρ), zero_add]
 
 /-- The **entire `L`-function** `E_χ` of a Dirichlet character `χ`: its `L`-function if `χ` is
 not principal, and the entire continuation `DirichletCharacter.LFunctionTrivChar₁ N` of
@@ -336,5 +320,23 @@ theorem eq_of_LFunction_eq {ψ : DirichletCharacter ℂ N}
   have ha : ((a.val + N : ℕ) : ZMod N) = a := by simp
   rw [← ha]
   exact hcoef _ (by have := NeZero.pos N; omega)
+
+end DirichletCharacter
+
+namespace DirichletCharacter
+
+/-- If the real Dirichlet series `∑ χ(n) / nᵏ` of an integer-valued Dirichlet character sums to
+`a` at a natural number `k > 1`, then the `L`-function of `χ` (viewed as complex-valued) takes the
+value `a` at `s = k`. -/
+theorem LFunction_ringHomComp_natCast_eq_of_hasSum {N : ℕ} [NeZero N]
+    {χ : DirichletCharacter ℤ N} {k : ℕ} (hk : 1 < k) {a : ℝ}
+    (h : HasSum (fun n : ℕ ↦ (χ n : ℝ) / (n : ℝ) ^ k) a) :
+    LFunction (χ.ringHomComp (Int.castRingHom ℂ)) k = a := by
+  rw [LFunction_eq_LSeries _ (by simpa using hk)]
+  refine LSeriesHasSum.LSeries_eq ?_
+  refine ((Complex.hasSum_ofReal).mpr h).congr_fun fun n ↦ ?_
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [Nat.pos_iff_ne_zero.mp (zero_lt_one.trans hk)]
+  · simp [LSeries.term_of_ne_zero hn]
 
 end DirichletCharacter

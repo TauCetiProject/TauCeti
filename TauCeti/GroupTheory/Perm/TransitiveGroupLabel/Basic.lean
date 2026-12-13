@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupAction.FinRotate
 public import TauCeti.GroupTheory.Perm.PermCongr
-public import TauCeti.GroupTheory.Solvable
+public import TauCeti.GroupTheory.Solvable.Basic
 public import Mathlib.GroupTheory.Perm.Cycle.Concrete
 public import Mathlib.GroupTheory.Perm.List
 public import Mathlib.GroupTheory.SpecificGroups.Alternating.KleinFour

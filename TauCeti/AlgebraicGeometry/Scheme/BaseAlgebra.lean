@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
+public import Mathlib.FieldTheory.Separable
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 
@@ -29,6 +30,11 @@ the base, stalk, and function-field algebra structures form a scalar tower.
 * `Scheme.germToFunctionField_baseRingToStructurePresheaf_app`: a scalar, seen as a section over a
   nonempty open, has germ the scalar in the function field.
 * `Scheme.baseRingToStalk`: the canonical map from the base ring to a stalk.
+* `Scheme.functionFieldBaseAlgebra_toSpecΓ`: the function-field algebra induced by the
+  canonical map to the spectrum of global functions is induced by taking the generic germ.
+* `Scheme.isSeparable_globalSections_of_isSeparable_residueField`: when the global
+  functions form a field they embed in each residue field, and are separable over the
+  ground field if any residue field is separable over it.
 * `Scheme.fromSpecStalk_comp_over`: the spectrum of a stalk maps to `X` over the affine base.
 * `Scheme.fromSpecResidueField_comp_over`: the spectrum of a residue field maps to `X` over the
   affine base.
@@ -246,22 +252,30 @@ instance baseStalkFunctionFieldIsScalarTower [IsIntegral X]
   simp only [Scheme.baseRingToFunctionField, Scheme.baseRingToStalk, RingHom.comp_apply]
   exact (X.algebraMap_germ_eq_germToFunctionField (U := ⊤) (x := x) trivial _).symm
 
+/-- The algebra structure induced by the canonical map to the spectrum of global functions
+is the algebra structure given by taking the generic germ of a global function. -/
+theorem functionFieldBaseAlgebra_toSpecΓ (X : Scheme.{u}) [IsIntegral X] :
+    letI : X.Over (Spec (.of Γ(X, ⊤))) := ⟨X.toSpecΓ⟩
+    letI : Nonempty (⊤ : X.Opens) := ⟨⟨genericPoint X, trivial⟩⟩
+    Scheme.functionFieldBaseAlgebra Γ(X, ⊤) X = (X.germToFunctionField ⊤).hom.toAlgebra := by
+  let _ : X.Over (Spec (.of Γ(X, ⊤))) := ⟨X.toSpecΓ⟩
+  let _ : Nonempty (⊤ : X.Opens) := ⟨⟨genericPoint X, trivial⟩⟩
+  apply Algebra.algebra_ext
+  intro r
+  rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
+    Scheme.baseRingToFunctionField_apply, RingHom.algebraMap_toAlgebra]
+  apply congrArg (X.germToFunctionField ⊤)
+  simpa only [Category.id_comp, Scheme.Hom.id_appTop, CommRingCat.id_apply] using!
+    Scheme.Hom.baseRingToGlobalSections_eq_appTop (𝟙 X) r
+
 /-- The canonical morphism from the spectrum of a stalk to a scheme over `Spec k` is a morphism
 over `Spec k`; on rings, its composite with the structure morphism is the algebra map from `k`
 to the stalk. -/
 theorem fromSpecStalk_comp_over (x : X) :
     X.fromSpecStalk x ≫ (X ↘ Spec (.of k)) =
       Spec.map (CommRingCat.ofHom (algebraMap k (X.presheaf.stalk x))) := by
-  have hbase : X ↘ Spec (.of k) = X.toSpecΓ ≫
-      Spec.map (CommRingCat.ofHom (Scheme.Modules.baseRingToGlobalSections k X)) := by
-    have hring : CommRingCat.ofHom (Scheme.Modules.baseRingToGlobalSections k X) =
-        (Scheme.ΓSpecIso (.of k)).inv ≫ (X ↘ Spec (.of k)).appTop := by
-      ext c
-      exact Scheme.Modules.baseRingToGlobalSections_apply k X c
-    rw [hring, Spec.map_comp, ← Category.assoc, ← Scheme.toSpecΓ_naturality,
-      ← SpecMap_ΓSpecIso_hom, Category.assoc, ← Spec.map_comp, Iso.inv_hom_id,
-      Spec.map_id, Category.comp_id]
-  rw [hbase, ← Category.assoc, Scheme.fromSpecStalk_toSpecΓ, ← Spec.map_comp, Spec.map_inj,
+  rw [← X.toSpecΓ_SpecMap_baseRingToGlobalSections k, ← Category.assoc,
+    Scheme.fromSpecStalk_toSpecΓ, ← Spec.map_comp, Spec.map_inj,
     Scheme.algebraMap_stalk_eq_baseRingToStalk, Scheme.baseRingToStalk,
     CommRingCat.ofHom_comp, CommRingCat.ofHom_hom]
 
@@ -322,6 +336,27 @@ theorem residueDegree_over_eq_finrank {k : Type u} [Field k] (X : Scheme.{u})
     (X ↘ Spec (.of k)).residueDegree x = Module.finrank k (X.residueField x) := by
   rw [X.residueFieldBaseAlgebra_eq_compHom k x]
   exact (X ↘ Spec (.of k)).residueDegree_eq_finrank x
+
+section Field
+
+variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+
+/-- The field of global functions of a scheme over `k` is separable over `k` if a point has
+separable residue field. -/
+theorem isSeparable_globalSections_of_isSeparable_residueField (X : Scheme.{u})
+    [X.Over (Spec (.of k))] (x : X) (h : IsField Γ(X, ⊤))
+    [Algebra.IsSeparable k (X.residueField x)] :
+    letI := h.toField
+    letI : Algebra k Γ(X, ⊤) := (Modules.baseRingToGlobalSections k X).toAlgebra
+    Algebra.IsSeparable k Γ(X, ⊤) := by
+  let _ := h.toField
+  let _ : Algebra k Γ(X, ⊤) := (Modules.baseRingToGlobalSections k X).toAlgebra
+  let g : Γ(X, ⊤) →ₐ[k] X.residueField x :=
+    { (X.Γevaluation x).hom with
+      commutes' := fun c ↦ (X.residue_baseRingToStalk k x c).symm }
+  exact Algebra.IsSeparable.of_algHom k (X.residueField x) g
+
+end Field
 
 end AlgebraicGeometry.Scheme
 

@@ -54,6 +54,8 @@ discrete valuation:
 * `LinearMap.HasNewtonSlopes.of_linearEquiv`: Newton slopes are invariant under isomorphisms of
   semilinear maps, such as `σ`-conjugation of the matrix of `Φ`.
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
+* `LinearMap.HasNewtonSlopes.exists_basis_iterate_mul`: if `σ` fixes `π`, the period of a decent
+  basis may be replaced by any multiple.
 * `LinearMap.repr_iterate`, `LinearMap.repr_eq_zero_of_iterate_eq`: if `Φ ^ r` is diagonal on a
   basis `e` with entries `π ^ a i`, it acts on the coordinates by `σ ^ r` followed by
   multiplication by `π ^ a i`, and a vector with `Φ ^ r x = π ^ c • x` has no coordinate at the
@@ -195,6 +197,16 @@ private theorem iterate_mul_basis (hπ : π ≠ 0) (hσπ : σ π = π)
     congr 2
     push_cast
     ring
+
+/-- **Multiples of a decent period.** If `σ` fixes `π ≠ 0`, Newton slopes `s` of `Φ` are computed
+by a basis `f` and a period `n` that may be replaced by any multiple: with `b i = n * s i`, the
+iterate `Φ ^ (n * m)` acts on `f` by `π ^ (b i * m)` for every `m`. -/
+theorem HasNewtonSlopes.exists_basis_iterate_mul (hπ : π ≠ 0) (hσπ : σ π = π) {s : ι → ℚ}
+    (h : Φ.HasNewtonSlopes π s) :
+    ∃ (f : Basis ι L V) (n : ℕ) (b : ι → ℤ), 0 < n ∧ (∀ i, (b i : ℚ) = n * s i) ∧
+      ∀ m i, Φ^[n * m] (f i) = π ^ (b i * m) • f i := by
+  obtain ⟨f, n, b, hn, hb, hf⟩ := h
+  exact ⟨f, n, b, hn, hb, iterate_mul_basis hπ hσπ hf⟩
 
 end Coordinates
 

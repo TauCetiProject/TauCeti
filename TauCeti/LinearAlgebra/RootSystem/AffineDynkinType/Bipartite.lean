@@ -147,7 +147,10 @@ private theorem adj_reverseDFun {n : ℕ} (hn : 4 ≤ n) {i j : Fin (D n).nodes}
   have hadj (u v : Fin (D n).nodes) := graph_D_adj hn (i := u) (j := v)
   rw [hadj] at h
   rw [hadj, val_reverseDFun, val_reverseDFun]
-  rcases h with h | h | h | h | h | h <;> split_ifs <;> omega
+  -- `grind` decides the case analysis once the node numbers are plain natural numbers.
+  generalize (i : ℕ) = a at *
+  generalize (j : ℕ) = b at *
+  grind
 
 /-- **The reversal of `Dₙ`**: the graph automorphism reversing the path `0 - 1 - ⋯ - (n-2)` and
 exchanging the leaf `n - 1` at node `1` with the leaf `n` at node `n - 3`. It exchanges the two

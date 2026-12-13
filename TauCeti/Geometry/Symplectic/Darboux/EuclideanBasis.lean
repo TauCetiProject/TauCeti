@@ -41,6 +41,8 @@ Euclidean model.
   `EuclideanSpace ℝ ι × EuclideanSpace ℝ ι` in which `stdSymplecticForm` has matrix `Matrix.J`.
 * `TauCeti.stdDarbouxBasis`: the standard `Fin n × Fin 2`-indexed Darboux basis of
   `EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)`.
+* `TauCeti.stdDarbouxBasisReal`: the standard basis `((1, 0), (0, 1))` of the plane `ℝ × ℝ`,
+  a Darboux basis of `stdSymplecticForm` with one plane.
 * `TauCeti.fact_finrank_euclideanSpace_prod`: the instance recording that
   `EuclideanSpace ℝ ι × EuclideanSpace ℝ ι` has dimension `2 * Fintype.card ι`.
 * `Module.Basis.euclideanBasisEquiv` /
@@ -155,6 +157,36 @@ theorem stdDarbouxBasis_repr_one {n : ℕ}
 theorem isDarbouxBasis_stdDarbouxBasis (n : ℕ) :
     (stdSymplecticForm (V := EuclideanSpace ℝ (Fin n))).IsDarbouxBasis (stdDarbouxBasis n) :=
   SymplecticForm.isDarbouxBasis_reindex_symm_iff.2 toMatrix_stdSymplecticBasis
+
+/-- The standard basis `(∂_q, ∂_p) = ((1, 0), (0, 1))` of the plane `ℝ × ℝ`, indexed as a Darboux
+basis with one plane. -/
+noncomputable def stdDarbouxBasisReal : Basis (Fin 1 × Fin 2) ℝ (ℝ × ℝ) :=
+  (Basis.finTwoProd ℝ).reindex (Equiv.uniqueProd (Fin 2) (Fin 1)).symm
+
+@[simp]
+theorem stdDarbouxBasisReal_zero (i : Fin 1) : stdDarbouxBasisReal (i, 0) = (1, 0) := by
+  simp [stdDarbouxBasisReal]
+
+@[simp]
+theorem stdDarbouxBasisReal_one (i : Fin 1) : stdDarbouxBasisReal (i, 1) = (0, 1) := by
+  simp [stdDarbouxBasisReal]
+
+@[simp]
+theorem stdDarbouxBasisReal_repr_zero (u : ℝ × ℝ) (i : Fin 1) :
+    stdDarbouxBasisReal.repr u (i, 0) = u.1 := by
+  simp [stdDarbouxBasisReal]
+
+@[simp]
+theorem stdDarbouxBasisReal_repr_one (u : ℝ × ℝ) (i : Fin 1) :
+    stdDarbouxBasisReal.repr u (i, 1) = u.2 := by
+  simp [stdDarbouxBasisReal]
+
+/-- `stdDarbouxBasisReal` is a Darboux basis of the area form `dq ∧ dp` on `ℝ × ℝ`. -/
+theorem isDarbouxBasis_stdDarbouxBasisReal :
+    (stdSymplecticForm (V := ℝ)).IsDarbouxBasis stdDarbouxBasisReal where
+  apply_fst_fst i j := by simp
+  apply_snd_snd i j := by simp
+  apply_fst_snd i j := by simp [Subsingleton.elim i j]
 
 /-- `EuclideanSpace ℝ ι × EuclideanSpace ℝ ι` has dimension `2 * |ι|`, so it is a model space for
 symplectic manifolds of dimension `2 * |ι|`. -/

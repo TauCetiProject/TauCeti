@@ -33,7 +33,11 @@ variable: the difference `Φ (p, y) - Φ (p, 0)` is `∑ i, b.repr y i • G i (
 jointly `C^k` when `Φ` is `C^(k + 1)` (`ContDiff.exists_contDiff_sub_eq_sum_smul`). For `D = ℝ`
 this reads `Φ (p, h) - Φ (p, 0) = h • D (p, h)` (`ContDiff.exists_contDiff_sub_eq_smul`); after
 the substitution `τ = b² - h`, a function of `(τ, b)` vanishing on the parabola `τ = b²` is
-`(b² - τ) • Q (τ, b)` (`ContDiff.exists_contDiff_eq_sq_sub_smul`).
+`(b² - τ) • Q (τ, b)` (`ContDiff.exists_contDiff_eq_sq_sub_smul`). On `ℝ^ι`, a function
+vanishing on the face `c i = 0` of the closed orthant near a point is `c i • H c` on the orthant
+there, with `H` smooth near that point (`ContDiff.exists_eventually_eq_smul_of_eventually_eq_zero`);
+this is how smooth invariant functions of the squared moduli of complex coordinates are divided by
+one of them.
 
 Its higher-order analogue is `TauCeti.taylorRemainderFactor n f x y`, the averaged `(n + 1)`-st
 derivative of `f` along the segment from `x` to `y` with the weight of Taylor's integral remainder.
@@ -261,6 +265,51 @@ theorem ContDiff.exists_contDiff_sub_eq_smul [CompleteSpace F]
     ∃ D : P × ℝ → F, ContDiff ℝ k D ∧ ∀ p h, Φ (p, h) - Φ (p, 0) = h • D (p, h) := by
   obtain ⟨G, hG, hΦG⟩ := hΦ.exists_contDiff_sub_eq_sum_smul (Module.Basis.singleton Unit ℝ)
   exact ⟨G (), hG (), fun p h ↦ by simpa using hΦG p h⟩
+
+/-- **Hadamard division by a coordinate on the closed orthant.** Let `G : ℝ^ι → F` be
+`C^(k + 1)` and let `c₀ : ℝ^ι`. If `G` vanishes at the points of the closed orthant near `c₀`
+whose `i`-th coordinate is zero, then near `c₀` on the closed orthant
+`G c = c i • H c` for a function `H` which is `C^k` near `c₀`. -/
+theorem ContDiff.exists_eventually_eq_smul_of_eventually_eq_zero [CompleteSpace F]
+    {ι : Type*} [Fintype ι] {k : ℕ∞} {G : (ι → ℝ) → F}
+    (hG : ContDiff ℝ (k + 1 : ℕ∞) G) {c₀ : ι → ℝ} (i : ι)
+    (hvan : ∀ᶠ c in 𝓝 c₀, 0 ≤ c → c i = 0 → G c = 0) :
+    ∃ H : (ι → ℝ) → F, (∀ᶠ c in 𝓝 c₀, ContDiffAt ℝ k H c) ∧
+      ∀ᶠ c in 𝓝 c₀, 0 ≤ c → G c = c i • H c := by
+  classical
+  rcases ne_or_eq (c₀ i) 0 with hne | hz
+  · -- Away from the hyperplane `c i = 0`, divide by `c i`.
+    have hev : ∀ᶠ c in 𝓝 c₀, c i ≠ 0 := (continuous_apply i).continuousAt.eventually_ne hne
+    refine ⟨fun c ↦ (c i)⁻¹ • G c, ?_, ?_⟩
+    · filter_upwards [hev] with c hc
+      exact (((contDiff_apply ℝ (fun _ : ι ↦ ℝ) i).contDiffAt).inv hc).smul
+        ((hG.of_le (by exact_mod_cast le_self_add)).contDiffAt)
+    · filter_upwards [hev] with c hc _
+      rw [smul_smul, mul_inv_cancel₀ hc, one_smul]
+  · -- Near the face, divide by `c i` with Hadamard's lemma in the `i`-th coordinate.
+    have hupd : ContDiff ℝ ⊤ fun q : (ι → ℝ) × ℝ ↦ Function.update q.1 i q.2 := by
+      refine contDiff_pi.2 fun j ↦ ?_
+      rcases eq_or_ne j i with rfl | hj
+      · simpa using contDiff_snd
+      · simp only [Function.update_of_ne hj]
+        fun_prop
+    obtain ⟨D, hD, hGD⟩ := (hG.comp (hupd.of_le le_top)).exists_contDiff_sub_eq_smul
+    have ht : Filter.Tendsto (fun c ↦ Function.update c i 0) (𝓝 c₀) (𝓝 c₀) := by
+      have h := (hupd.continuous.comp
+        (continuous_id.prodMk (continuous_const (y := (0 : ℝ))))).tendsto c₀
+      have hc : Function.update c₀ i 0 = c₀ := by
+        rw [← hz]
+        exact Function.update_eq_self i c₀
+      simpa [Function.comp_def, hc] using h
+    have hvan' := ht.eventually hvan
+    refine ⟨fun c ↦ D (c, c i), Filter.Eventually.of_forall fun c ↦
+      (hD.comp (contDiff_id.prodMk (contDiff_apply ℝ (fun _ : ι ↦ ℝ) i))).contDiffAt, ?_⟩
+    filter_upwards [hvan'] with c hc hc0
+    have h0 : G (Function.update c i 0) = 0 := hc (fun j ↦ by
+      rcases eq_or_ne j i with rfl | hj
+      · simp
+      · simpa [Function.update_of_ne hj] using hc0 j) (by simp)
+    simpa [h0] using hGD c (c i)
 
 /-- **Hadamard division by `b² - τ`.** A `C^(m + 1)` function of `(τ, b)` that vanishes on the
 parabola `τ = b²` for `b` near `0` is `(b² - τ) • Q(τ, b)` for `b` near `0`, with `Q` of class

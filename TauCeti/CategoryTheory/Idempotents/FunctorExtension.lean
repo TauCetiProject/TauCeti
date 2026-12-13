@@ -14,6 +14,13 @@ public import TauCeti.CategoryTheory.ObjectProperty.Retract
 A fully faithful functor to an idempotent-complete category extends to a fully faithful functor
 on the Karoubi envelope. Its essential image consists of retracts of objects in the original
 essential image.
+
+A natural transformation between functors out of `Karoubi C` is determined by its components at
+the objects of `C` (`CategoryTheory.Idempotents.natTrans_ext`). The extension `functorExtension₂`
+of functors to Karoubi envelopes is compatible with identities and composites:
+`CategoryTheory.Idempotents.functorExtension₂Id` identifies the extension of
+`𝟭 C` with `𝟭 (Karoubi C)`, and `CategoryTheory.Idempotents.functorExtension₂Comp` identifies
+the extension of `F ⋙ G` with the composite of the extensions. Both have identity components.
 -/
 
 public section
@@ -69,5 +76,51 @@ theorem essImage_functorExtension [IsIdempotentComplete D] (hF : F.FullyFaithful
     exact ⟨(toKaroubi C).obj X, ⟨e.app X ≪≫ i⟩⟩
 
 end Functor.FullyFaithful
+
+namespace Idempotents
+
+variable {E : Type*} [Category* E]
+
+/-- A natural transformation between functors out of `Karoubi C` is determined by its components
+at the objects `(X : Karoubi C)` of `C`. -/
+theorem natTrans_ext {G₁ G₂ : Karoubi C ⥤ E} {φ ψ : G₁ ⟶ G₂}
+    (h : ∀ X : C, φ.app X = ψ.app X) : φ = ψ := by
+  ext P : 2
+  rw [natTrans_eq φ, natTrans_eq ψ, h]
+
+variable (C) in
+/-- The extension of the identity functor of `C` to the idempotent completion is the identity
+functor. -/
+def functorExtension₂Id : (functorExtension₂ C C).obj (𝟭 C) ≅ 𝟭 (Karoubi C) :=
+  NatIso.ofComponents (fun P ↦ Iso.refl P)
+
+@[simp]
+theorem functorExtension₂Id_hom_app (P : Karoubi C) :
+    (functorExtension₂Id C).hom.app P = 𝟙 P :=
+  (rfl)
+
+@[simp]
+theorem functorExtension₂Id_inv_app (P : Karoubi C) :
+    (functorExtension₂Id C).inv.app P = 𝟙 P :=
+  (rfl)
+
+/-- The extension to the idempotent completions of a composite of functors is the composite of
+their extensions. -/
+def functorExtension₂Comp (F : C ⥤ D) (G : D ⥤ E) :
+    (functorExtension₂ C E).obj (F ⋙ G) ≅
+      (functorExtension₂ C D).obj F ⋙ (functorExtension₂ D E).obj G :=
+  NatIso.ofComponents (fun P ↦ Iso.refl _)
+
+@[simp]
+theorem functorExtension₂Comp_hom_app (F : C ⥤ D) (G : D ⥤ E) (P : Karoubi C) :
+    (functorExtension₂Comp F G).hom.app P = 𝟙 _ :=
+  (rfl)
+
+@[simp]
+theorem functorExtension₂Comp_inv_app (F : C ⥤ D) (G : D ⥤ E) (P : Karoubi C) :
+    (functorExtension₂Comp F G).inv.app P = 𝟙 _ :=
+  (rfl)
+
+end Idempotents
 
 end CategoryTheory

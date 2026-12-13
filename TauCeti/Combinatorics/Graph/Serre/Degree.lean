@@ -21,10 +21,11 @@ degree one.
 
 The degree is characterized by the number of darts issuing from the vertex: it vanishes exactly
 when there is none, is one exactly when there is a unique one, and is at least two (or three)
-exactly when there are two (or three) distinct ones. A morphism injective on darts does not
-decrease degrees, and one bijective on darts and injective on vertices preserves them, as does
-an isomorphism. In a restriction or a subgraph, the degree counts the retained darts, and in the
-Serre graph of a simple graph it is the number of neighbours.
+exactly when there are two (or three) distinct ones. In a preconnected graph with at least two
+vertices no vertex has degree zero (`SerreGraph.Preconnected.degree_ne_zero`). A morphism
+injective on darts does not decrease degrees, and one bijective on darts and injective on vertices
+preserves them, as does an isomorphism. In a restriction or a subgraph, the degree counts the
+retained darts, and in the Serre graph of a simple graph it is the number of neighbours.
 
 ## References
 
@@ -82,6 +83,15 @@ theorem three_le_degree_iff :
 /-- In a graph without darts every vertex has degree zero. -/
 @[simp] theorem degree_of_isEmpty [IsEmpty Γ.E] (a : Γ.V) : Γ.degree a = 0 :=
   degree_eq_zero_iff.mpr fun e => isEmptyElim e
+
+/-- **No isolated vertices.** In a preconnected graph with a vertex other than `a`, some dart issues
+from `a`. -/
+theorem Preconnected.degree_ne_zero (h : Γ.Preconnected) {b : Γ.V} (hb : b ≠ a) :
+    Γ.degree a ≠ 0 := by
+  obtain ⟨p⟩ := (preconnected_iff Γ).1 h b a
+  cases p with
+  | nil => exact absurd rfl hb
+  | cons _ g => exact degree_eq_zero_iff.not.2 fun hg => hg (Γ.rev g.val) (by simp [g.property.2])
 
 /-- A morphism injective on darts does not decrease degrees. -/
 theorem Hom.degree_le_degree_mapV {Δ : SerreGraph} (f : Γ.Hom Δ) (hf : Function.Injective f.mapE)

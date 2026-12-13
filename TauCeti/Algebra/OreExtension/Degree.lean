@@ -17,7 +17,10 @@ The degree filtration of an Ore extension is preserved by multiplication. At the
 the skew derivation contributes nothing: the coefficient of degree `m + n` in a product with
 degree bounds `m` and `n` is `coeff p m * σ^[m] (coeff q n)`. Consequently an Ore extension
 over a semiring without zero divisors has no zero divisors when its coefficient endomorphism is
-injective. This is the leading-term calculation used in iterated Ore presentations.
+injective. This is the leading-term calculation used in iterated Ore presentations. It also gives
+right division by a monic Ore polynomial (`TauCeti.OreExtension.exists_eq_mul_add_of_coeff_eq_one`):
+the coefficient of `a Xᵐ * P` in degree `m + deg P` is `a σᵐ(1) = a`, so subtracting such a
+multiple of `P` lowers the degree.
 
 The convention `natDegree 0 = 0` agrees with ordinary polynomials.
 
@@ -230,6 +233,18 @@ theorem coeff_mul_degree_add_degree (p q : OreExtension σ δ) :
       p.leadingCoeff * (σ : R → R)^[p.natDegree] q.leadingCoeff :=
   coeff_mul_add_eq_of_natDegree_le le_rfl le_rfl
 
+/-- An Ore polynomial with no coefficients in degrees `n` and above is the sum of its monomials of
+degree less than `n`. -/
+theorem eq_sum_fin_monomial {B : OreExtension σ δ} {n : ℕ} (hB : ∀ i, n ≤ i → coeff B i = 0) :
+    B = ∑ i : Fin n, monomial (i : ℕ) (coeff B i) := by
+  ext j
+  rw [finsetSum_coeff]
+  simp only [coeff_monomial]
+  rw [Fin.sum_univ_eq_sum_range (fun i ↦ if i = j then coeff B i else 0), Finset.sum_ite_eq']
+  split_ifs with hj
+  · rfl
+  · exact hB j (by simpa using hj)
+
 section NoZeroDivisors
 
 variable [NoZeroDivisors R]
@@ -267,6 +282,46 @@ theorem noZeroDivisors (hσ : Function.Injective σ) : NoZeroDivisors (OreExtens
       ((hσ.iterate _).eq_iff.mp (hq.trans (iterate_map_zero σ _).symm))
 
 end NoZeroDivisors
+
+section Division
+
+variable {S : Type*} [Ring S] [Algebra k S] {τ : S →ₐ[k] S} {ε : SigmaDerivation τ}
+
+/-- **Right division by a monic Ore polynomial.** If `P` has degree at most `n` and coefficient
+`1` in degree `n`, then every Ore polynomial is `A * P + B` with `B` of degree less than `n`. -/
+theorem exists_eq_mul_add_of_coeff_eq_one {P : OreExtension τ ε} {n : ℕ} (hP : P.natDegree ≤ n)
+    (hPn : coeff P n = 1) (Q : OreExtension τ ε) :
+    ∃ A B : OreExtension τ ε, Q = A * P + B ∧ ∀ i, n ≤ i → coeff B i = 0 := by
+  -- Induction on a strict degree bound `m` for `Q`: when `m > n`, subtracting
+  -- `(coeff Q (m - 1)) X^(m - 1 - n) * P` lowers the bound by one.
+  suffices h : ∀ m (Q : OreExtension τ ε), (∀ i, m ≤ i → coeff Q i = 0) →
+      ∃ A B : OreExtension τ ε, Q = A * P + B ∧ ∀ i, n ≤ i → coeff B i = 0 from
+    h _ Q fun i hi ↦ coeff_eq_zero_of_natDegree_lt (Nat.lt_of_succ_le hi)
+  intro m
+  induction m with
+  | zero => exact fun Q hQ ↦ ⟨0, Q, by simp, fun i _ ↦ hQ i (Nat.zero_le i)⟩
+  | succ m ih =>
+    intro Q hQ
+    by_cases hm : m < n
+    · exact ⟨0, Q, by simp, fun i hi ↦ hQ i (by omega)⟩
+    have hdeg : (monomial (m - n) (coeff Q m) * P).natDegree ≤ m := by
+      have := natDegree_monomial_le (σ := τ) (δ := ε) (m - n) (coeff Q m)
+      exact (natDegree_mul_le _ _).trans (by omega)
+    have htop : coeff (monomial (m - n) (coeff Q m) * P) m = coeff Q m := by
+      have := coeff_mul_add_eq_of_natDegree_le (natDegree_monomial_le (σ := τ) (δ := ε)
+        (m - n) (coeff Q m)) hP
+      rw [Nat.sub_add_cancel (not_lt.mp hm), hPn, Function.iterate_fixed (map_one τ),
+        mul_one] at this
+      simpa using this
+    obtain ⟨A, B, hAB, hB⟩ := ih (Q - monomial (m - n) (coeff Q m) * P) fun i hi ↦ by
+      rw [coeff_sub]
+      obtain rfl | hi := hi.eq_or_lt
+      · rw [htop, sub_self]
+      · rw [hQ i hi, coeff_eq_zero_of_natDegree_lt (hdeg.trans_lt hi), sub_zero]
+    exact ⟨A + monomial (m - n) (coeff Q m), B, by rw [add_mul, add_right_comm, ← hAB,
+      sub_add_cancel], hB⟩
+
+end Division
 
 /-- An Ore extension of a domain by an injective endomorphism is a domain. -/
 theorem isDomain {S : Type*} [Ring S] [Algebra k S] {τ : S →ₐ[k] S}

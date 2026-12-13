@@ -33,7 +33,9 @@ target over the arrows with source `x` depends only on the isomorphism class of 
 (`Quiver.Total.finsum_mem_preimage_left_singleton_eq_of_iso`). Such sums define the cutoff
 functions of étale groupoids. In a groupoid, inverting arrows turns it into the sum of the same
 function of the source over the arrows `Quiver.Costar x` with target `x`
-(`Quiver.Total.finsum_costar_eq_finsum_mem_preimage_left_singleton`).
+(`Quiver.Total.finsum_costar_eq_finsum_mem_preimage_left_singleton`), or over the total arrows
+with target `x`
+(`Quiver.Total.finsum_mem_preimage_right_singleton_eq_finsum_mem_preimage_left_singleton`).
 
 The component `α.app x` of a natural transformation `α : F ⟶ G` at `x` is the total arrow
 `CategoryTheory.NatTrans.totalApp α x` from `F.obj x` to `G.obj x`, so the components of `α` form
@@ -124,6 +126,20 @@ theorem finsum_costar_eq_finsum_mem_preimage_left_singleton [IsGroupoid C] {M : 
   let := Groupoid.ofIsGroupoid (C := C)
   exact (finsum_comp_equiv (Equiv.sigmaCongrRight fun _ ↦ Groupoid.invEquiv)
     (f := fun b : Quiver.Costar x ↦ g b.1)).symm
+
+/-- In a groupoid, inverting arrows identifies the total arrows with target `x` with those with
+source `x`, exchanging sources and targets. So the sum of a function of the source over the total
+arrows with target `x` is the sum of the same function of the target over the total arrows with
+source `x`. -/
+theorem finsum_mem_preimage_right_singleton_eq_finsum_mem_preimage_left_singleton [IsGroupoid C]
+    {M : Type*} [AddCommMonoid M] (g : C → M) (x : C) :
+    ∑ᶠ a ∈ Quiver.Total.right ⁻¹' {x}, g a.left = ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {x}, g a.right := by
+  let e (a : Quiver.Total C) : Quiver.Total C := ⟨a.right, a.left, inv a.hom⟩
+  have he (a : Quiver.Total C) : e (e a) = a := by
+    obtain ⟨y, z, f⟩ := a
+    simp [e]
+  exact finsum_mem_eq_of_bijOn e ⟨fun _ ha ↦ ha, fun a _ b _ h ↦ by rw [← he a, h, he b],
+    fun b hb ↦ ⟨e b, hb, he b⟩⟩ fun _ _ ↦ rfl
 
 /-- The composite of total arrows `a` and `b` of a category with the target of `a` equal to the
 source of `b`: the first arrow is followed by the second. -/

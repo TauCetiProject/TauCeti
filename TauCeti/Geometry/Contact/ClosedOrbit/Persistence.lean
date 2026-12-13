@@ -63,11 +63,14 @@ private theorem eventually_forall_isNondegenerateOrbit_period_le
     (A : ℝ) {a₀ : N}
     (hnd : ∀ γ : Flow.ClosedOrbit ((hα a₀).reebFlow
       (hα a₀).isCompleteVectorField_reebVectorField), γ.period ≤ A →
-      (hα a₀).IsNondegenerateOrbit (hα a₀).isCompleteVectorField_reebVectorField γ) :
+      (hα a₀).isStableHamiltonian.IsNondegenerateOrbit _ γ) :
     ∀ᶠ a in 𝓝 a₀, ∀ γ : Flow.ClosedOrbit ((hα a).reebFlow
       (hα a).isCompleteVectorField_reebVectorField), γ.period ≤ A →
-      (hα a).IsNondegenerateOrbit (hα a).isCompleteVectorField_reebVectorField γ := by
+      (hα a).isStableHamiltonian.IsNondegenerateOrbit _ γ := by
   let hc (a : N) := (hα a).isCompleteVectorField_reebVectorField
+  have hc' (a : N) :
+      IsCompleteVectorField ((α a).characteristicVectorField (mextDerivₗ I 1 (α a))) :=
+    characteristicVectorField_mextDerivₗ (α a) ▸ hc a
   -- The uniform period bound supplies the lower endpoint for compact-window persistence.
   obtain ⟨ε, hε, hbound⟩ :=
     exists_pos_eventually_period_le_of_isCompact_param
@@ -78,23 +81,28 @@ private theorem eventually_forall_isNondegenerateOrbit_period_le
       ContMDiffAt I 𝓘(ℝ) 1 g z.2 ∧ mvfderiv I g z.2 ((α a₀).reebVectorField z.2) ≠ 0 ∧
       ¬(returnDerivative (α a₀).reebVectorField g z.1 z.2).HasEigenvalue 1 := by
     rintro ⟨t, x⟩ ⟨⟨htε, htA⟩, _⟩ hp
-    let δ := (hα a₀).reebTrajectory (hc a₀) x (hε.trans_le htε)
-      (by rwa [(hα a₀).reebFlow_apply])
-    have hδ := hnd (Flow.ClosedOrbit.mk δ)
-      (by simpa only [Flow.ClosedOrbit.period_mk, δ, (hα a₀).period_reebTrajectory] using htA)
+    let δ := (hα a₀).isStableHamiltonian.characteristicTrajectory (hc' a₀) x (hε.trans_le htε)
+      (by rwa [IsStableHamiltonian.characteristicFlow_apply, characteristicVectorField_mextDerivₗ])
+    have hδ := hnd (Flow.ClosedOrbit.mk δ) (by simpa only [Flow.ClosedOrbit.period_mk, δ,
+      IsStableHamiltonian.period_characteristicTrajectory] using htA)
     have hsection :=
-      ((hα a₀).isNondegenerateOrbit_mk_iff_exists_not_hasEigenvalue_returnDerivative
-        (hc a₀) δ).mp hδ
-    rwa [(hα a₀).point_reebTrajectory, (hα a₀).period_reebTrajectory] at hsection
+      (IsStableHamiltonian.isNondegenerateOrbit_mk_iff_exists_not_hasEigenvalue_returnDerivative
+        _ (hc' a₀) δ).mp hδ
+    rwa [IsStableHamiltonian.point_characteristicTrajectory,
+      IsStableHamiltonian.period_characteristicTrajectory, characteristicVectorField_mextDerivₗ]
+      at hsection
   have hpersist := eventually_subset_flowDomain_and_forall_not_hasEigenvalue_returnDerivative
     (v := fun a ↦ (α a).reebVectorField) hv
     (isCompact_Icc.prod isCompact_univ) (fun z _ ↦ (hc a₀).mem_flowDomain z.1 z.2) hsections
   filter_upwards [hbound, hpersist] with a ha hpa γ hγ
   induction γ using Flow.ClosedOrbit.ind with | h δ => ?_
   rw [Flow.ClosedOrbit.period_mk] at hγ
-  rw [(hα a).isNondegenerateOrbit_mk_iff_exists_not_hasEigenvalue_returnDerivative]
-  have hp : flowOf (α a).reebVectorField δ.period δ.point = δ.point := by
-    rw [← (hα a).reebFlow_apply]; exact δ.apply_period
+  refine (IsStableHamiltonian.isNondegenerateOrbit_mk_iff_exists_not_hasEigenvalue_returnDerivative
+    _ _ δ).2 ?_
+  rw [characteristicVectorField_mextDerivₗ]
+  have hp : flowOf (α a).reebVectorField δ.period δ.point = δ.point :=
+    characteristicVectorField_mextDerivₗ (α a) ▸
+      (hα a).isStableHamiltonian.flowOf_period_point _ δ
   exact hpa.2 (δ.period, δ.point)
     ⟨⟨(ha.self_of_nhdsSet δ.point (mem_univ _)) δ.period δ.period_pos
         ((hc a).mem_flowDomain _ _) hp, hγ⟩,
@@ -111,7 +119,7 @@ theorem isOpen_setOf_forall_isNondegenerateOrbit_period_le
     (A : ℝ) :
     IsOpen {a | ∀ γ : Flow.ClosedOrbit ((hα a).reebFlow
       (hα a).isCompleteVectorField_reebVectorField), γ.period ≤ A →
-      (hα a).IsNondegenerateOrbit (hα a).isCompleteVectorField_reebVectorField γ} :=
+      (hα a).isStableHamiltonian.IsNondegenerateOrbit _ γ} :=
   isOpen_iff_mem_nhds.2 fun _ ha ↦ eventually_forall_isNondegenerateOrbit_period_le hα hv A ha
 
 /-- For a family of contact forms on a compact boundaryless phase manifold, parametrized by a
@@ -123,13 +131,13 @@ theorem isGδ_setOf_forall_isNondegenerateOrbit
       (fun z : N × M ↦ (⟨z.2, (α z.1).reebVectorField z.2⟩ : TangentBundle I M))) :
     IsGδ {a | ∀ γ : Flow.ClosedOrbit ((hα a).reebFlow
       (hα a).isCompleteVectorField_reebVectorField),
-      (hα a).IsNondegenerateOrbit (hα a).isCompleteVectorField_reebVectorField γ} := by
+      (hα a).isStableHamiltonian.IsNondegenerateOrbit _ γ} := by
   have heq : {a | ∀ γ : Flow.ClosedOrbit ((hα a).reebFlow
       (hα a).isCompleteVectorField_reebVectorField),
-      (hα a).IsNondegenerateOrbit (hα a).isCompleteVectorField_reebVectorField γ} =
+      (hα a).isStableHamiltonian.IsNondegenerateOrbit _ γ} =
       ⋂ n : ℕ, {a | ∀ γ : Flow.ClosedOrbit ((hα a).reebFlow
         (hα a).isCompleteVectorField_reebVectorField), γ.period ≤ (n : ℝ) →
-        (hα a).IsNondegenerateOrbit (hα a).isCompleteVectorField_reebVectorField γ} := by
+        (hα a).isStableHamiltonian.IsNondegenerateOrbit _ γ} := by
     ext a
     simp only [mem_ofPred_eq, mem_iInter]
     constructor
@@ -155,7 +163,7 @@ theorem isOpen_setOf_forall_isNondegenerateOrbit_period_le_mpullback_prodMk
     (A : ℝ) :
     IsOpen {a | ∀ γ : Flow.ClosedOrbit ((hα a).reebFlow
       (hα a).isCompleteVectorField_reebVectorField), γ.period ≤ A →
-      (hα a).IsNondegenerateOrbit (hα a).isCompleteVectorField_reebVectorField γ} := by
+      (hα a).isStableHamiltonian.IsNondegenerateOrbit _ γ} := by
   have hv := (contMDiff_reebVectorField_mpullback_prodMk α hα).of_le (m := 1) (by simp)
   exact isOpen_setOf_forall_isNondegenerateOrbit_period_le hα hv A
 
@@ -167,7 +175,7 @@ theorem isGδ_setOf_forall_isNondegenerateOrbit_mpullback_prodMk
     (hα : ∀ a, (mpullback (Prod.mk a) (contMDiff_const.prodMk contMDiff_id) α).IsContactForm) :
     IsGδ {a | ∀ γ : Flow.ClosedOrbit ((hα a).reebFlow
       (hα a).isCompleteVectorField_reebVectorField),
-      (hα a).IsNondegenerateOrbit (hα a).isCompleteVectorField_reebVectorField γ} := by
+      (hα a).isStableHamiltonian.IsNondegenerateOrbit _ γ} := by
   have hv := (contMDiff_reebVectorField_mpullback_prodMk α hα).of_le (m := 1) (by simp)
   exact isGδ_setOf_forall_isNondegenerateOrbit hα hv
 

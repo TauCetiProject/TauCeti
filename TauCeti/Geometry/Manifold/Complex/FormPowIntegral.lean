@@ -42,6 +42,8 @@ opposite orientation would make it negative.
 
 * `TauCeti.SmoothTwoForm.Tames.wedgePow_apply_pos`: a taming `κ` has `κ^n` positive on positively
   oriented tangent bases.
+* `TauCeti.SmoothTwoForm.Tames.wedgePow_apply_ne_zero`: a taming `κ` has `κ^n` nonzero at every
+  point.
 * `TauCeti.formPowIntegral_zero`, `TauCeti.formPowIntegral_const_mul`,
   `TauCeti.formPowIntegral_neg`, `TauCeti.formPowIntegral_add`, `TauCeti.formPowIntegral_sub`:
   linearity in `g`, additivity on continuous `g` on a compact manifold.
@@ -98,6 +100,24 @@ theorem Compatible.wedgePow_apply_pos {κ : SmoothTwoForm 𝓘(ℝ, E) X}
     (hb : b.orientation = (complexManifoldOrientation E X).orientationAt x) :
     0 < (SmoothForm.wedgePow κ (finrank ℂ E)).val x b :=
   hκ.tames.wedgePow_apply_pos b hb
+
+/-- **The top power of a taming form vanishes nowhere.** If a smooth two-form `κ` on a complex
+manifold tames its complex structure, then at every point its top power `κ^n`,
+`n = finrank ℂ E`, is a nonzero alternating form. -/
+theorem Tames.wedgePow_apply_ne_zero {κ : SmoothTwoForm 𝓘(ℝ, E) X}
+    (hκ : κ.Tames (SmoothAlmostComplexStructure.ofComplexManifold E X)) (x : X) :
+    (κ.val x).wedgePow (finrank ℂ E) ≠ 0 := by
+  rw [← SmoothForm.wedgePow_apply, wedgePow_eq_factorial_smul_volumeForm, Submodule.coe_smul,
+    Pi.smul_apply]
+  exact smul_ne_zero (by positivity)
+    (hκ.isNondegenerate.volumeForm_apply_ne_zero (finrank_real_of_complex E) x)
+
+/-- A Hermitian metric, a two-form compatible with the complex structure, has top power `κ^n`
+nonzero at every point. -/
+theorem Compatible.wedgePow_apply_ne_zero {κ : SmoothTwoForm 𝓘(ℝ, E) X}
+    (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X)) (x : X) :
+    (κ.val x).wedgePow (finrank ℂ E) ≠ 0 :=
+  hκ.tames.wedgePow_apply_ne_zero x
 
 end SmoothTwoForm
 

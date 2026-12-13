@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Geometry.Manifold.ContMDiff.AddSmul
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.ShrinkingAffineImage
@@ -38,12 +39,14 @@ rescaled maps can only bubble in the closed unit disc.
   (`IsNondegenerate.exists_pos_forall_eventually_le_setIntegral_floerEnergyDensity_ball`),
   which depends neither on `w₀` nor on the centres and scales.
 * **No bubbling outside the unit disc** (in the namespace `TauCeti.SmoothTwoForm`,
-  `IsNondegenerate.exists_pos_forall_exists_eventually_floerEnergyDensity_rescale_le`). If
-  eventually the energy of `uᵢ` on `Ω` outside the disc `B_{εᵢ}(zᵢ)` is less than this threshold,
-  as the soft rescaling arranges when the mass at `z₀` minus the energy kept in the unit disc is
-  small, then near every point `w₀` with `‖w₀‖ > 1` the rescaled energy densities
+  `IsNondegenerate.exists_pos_forall_exists_eventually_floerEnergyDensity_rescale_le`). If for
+  every `R` the energy of `uᵢ` on the annulus `B_{εᵢ R}(zᵢ) \ B_{εᵢ}(zᵢ)` is eventually less than
+  this threshold, as the soft rescaling arranges when the mass at `z₀` minus the energy kept in the
+  unit disc is small, then near every point `w₀` with `‖w₀‖ > 1` the rescaled energy densities
   `εᵢ² ρᵢ(zᵢ + εᵢ v)` are eventually bounded. The disc `B_r(w₀)` with `r = ‖w₀‖ - 1` is carried by
-  the rescaling into `Ω` outside `B_{εᵢ}(zᵢ)`, where there is not enough energy for a bubble.
+  the rescaling into the annulus with `R = 2 ‖w₀‖`, where there is not enough energy for a bubble.
+  Only annuli of radii comparable to `εᵢ` enter, so this applies equally at a bubbling point of an
+  already rescaled sequence.
 
 ## References
 
@@ -297,15 +300,19 @@ hypotheses of
 there is a threshold `δ > 0` with the following property. Let `uₙ` be `C³` solutions of the Floer
 equation for `K_{pₙ}` and `J_{pₙ}` on an open set `Ω ⊆ D` containing `z₀`, with integrable energy
 densities `ρₙ` and parameters `pₙ → p₀`, and rescale them at centres `zₙ → z₀` by scales
-`εₙ → 0⁺`. If eventually the energy of `uₙ` on `Ω` outside the disc `B_{εₙ}(zₙ)` is less than
-`δ`, then every point `w₀` with `‖w₀‖ > 1` has a neighbourhood `B_r(w₀)` on which the energy
-densities `εₙ² ρₙ(zₙ + εₙ v)` of the rescaled maps are eventually bounded.
+`εₙ → 0⁺`. Suppose that for every `R` the energy of `uₙ` on the annulus
+`B_{εₙ R}(zₙ) \ B_{εₙ}(zₙ)` is eventually less than `δ`. Then every point `w₀` with `‖w₀‖ > 1`
+has a neighbourhood `B_r(w₀)` on which the energy densities `εₙ² ρₙ(zₙ + εₙ v)` of the rescaled
+maps are eventually bounded.
 
-The soft rescaling (`TauCeti.exists_setIntegral_ball_inter_eq_and_le_of_tendsto_setIntegral_ball`)
-provides such centres and scales when the mass `m` at `z₀` and the part `a < m` of it kept in the
-unit disc leave less than `δ` outside: the energy of `B_δ'(z₀) \ B_{εₙ}(zₙ)` tends to `m - a`
-plus the energy of the limit on the punctured disc. So the bubbling points of the softly rescaled
-maps lie in the closed unit disc. -/
+The hypothesis only concerns discs of radius comparable to `εₙ`, so it holds when the energy of
+`uₙ` on `Ω` outside `B_{εₙ}(zₙ)` is eventually less than `δ`, and also at a bubbling point of an
+already rescaled sequence, where the rest of `Ω` may carry far more energy. The soft rescaling
+(`TauCeti.exists_setIntegral_ball_inter_eq_and_le_of_tendsto_setIntegral_ball`) provides such
+centres and scales when the mass `m` at `z₀` and the part `a < m` of it kept in the unit disc
+leave less than `δ` outside: the energy of `B_δ'(z₀) \ B_{εₙ}(zₙ)` tends to `m - a` plus the
+energy of the limit on the punctured disc. So the bubbling points of the softly rescaled maps lie
+in the closed unit disc. -/
 theorem IsNondegenerate.exists_pos_forall_exists_eventually_floerEnergyDensity_rescale_le
     (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
     (he_inj : Injective e) {W : Set (P × (ℝ × ℝ))} {C : Set P} {D : Set (ℝ × ℝ)} {p₀ : P}
@@ -328,8 +335,8 @@ theorem IsNondegenerate.exists_pos_forall_exists_eventually_floerEnergyDensity_r
         (ω.perturbedMFDeriv (Ks (p n)) (Kt (p n)) (u n) y).toLinearMap) →
       (∀ n, IntegrableOn (ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n)) Ω) →
       Tendsto p atTop (𝓝 p₀) → Tendsto z atTop (𝓝 z₀) → Tendsto ε atTop (𝓝[>] 0) →
-      (∀ᶠ n in atTop,
-        ∫ y in Ω \ ball (z n) (ε n), ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) y < δ) →
+      (∀ R, ∀ᶠ n in atTop, ∫ y in ball (z n) (ε n * R) \ ball (z n) (ε n),
+        ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) y < δ) →
       ∀ w₀ : ℝ × ℝ, 1 < ‖w₀‖ → ∃ r > 0, ∃ A, ∀ᶠ n in atTop, ∀ v ∈ ball w₀ r,
         ε n ^ 2 * ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) (z n + ε n • v) ≤ A := by
   obtain ⟨δ, hδ, h⟩ := hω.exists_pos_forall_eventually_le_setIntegral_floerEnergyDensity_rescale
@@ -349,32 +356,28 @@ theorem IsNondegenerate.exists_pos_forall_exists_eventually_floerEnergyDensity_r
   have hkey := h hΩ hz₀ (fun k ↦ hu (φ k)) (fun k ↦ hfl (φ k)) (hp.comp hφt) (hz.comp hφt)
     (hε.comp hφt) hvw (tendsto_atTop_mono (fun k ↦ (hvA k).le) tendsto_natCast_atTop_atTop)
     (‖w₀‖ - 1) (by linarith)
-  obtain ⟨k, hk, hEk, hεk, hpk, hmemk⟩ := (hkey.and ((hφt.eventually hE).and
+  -- The annulus of outer radius `εₙ 2 ‖w₀‖` eventually lies in `Ω`.
+  obtain ⟨η, hη, hηΩ⟩ := Metric.isOpen_iff.1 hΩ z₀ hz₀
+  obtain ⟨k, hk, hEk, hεk, hpk, hballk⟩ := (hkey.and ((hφt.eventually (hE (2 * ‖w₀‖))).and
     ((hφt.eventually (tendsto_nhdsWithin_iff.1 hε).2).and ((hφt.eventually (hp.eventually hC)).and
-      ((isCompact_closedBall (0 : ℝ × ℝ) (2 * ‖w₀‖)).eventually_forall_add_smul_mem_of_tendsto
-        (hz.comp hφt) ((tendsto_nhdsWithin_iff.1 hε).1.comp hφt) (hΩ.mem_nhds hz₀)))))).exists
-  -- The rescaling carries `B_{‖w₀‖ - 1}(w₀)` into `Ω` outside `B_{εₙ}(zₙ)`.
-  have hsub : MapsTo (fun y ↦ z (φ k) + ε (φ k) • y) (ball w₀ (‖w₀‖ - 1))
-      (Ω \ ball (z (φ k)) (ε (φ k))) := by
-    intro y hy
-    have hy' : ‖y - w₀‖ < ‖w₀‖ - 1 := mem_ball_iff_norm.1 hy
-    have hy₁ : 1 < ‖y‖ := by linarith [norm_sub_norm_le w₀ y, norm_sub_rev w₀ y]
-    refine ⟨hmemk y (mem_closedBall_zero_iff.2 (by linarith [norm_le_insert' y w₀])),
-      fun hb ↦ ?_⟩
-    rw [mem_ball_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
-      abs_of_pos (mem_Ioi.1 hεk)] at hb
-    nlinarith [mul_lt_mul_of_pos_left hy₁ (mem_Ioi.1 hεk)]
-  -- Changing variables, that energy is at most the energy of `uₙ` on `Ω \ B_{εₙ}(zₙ)`.
+      (eventually_ball_add_smul_subset_ball hη ((tendsto_nhdsWithin_iff.1 hε).1.comp hφt)
+        (hz.comp hφt) 0 (2 * ‖w₀‖)))))).exists
+  simp only [Function.comp_apply, smul_zero, add_zero] at hballk
+  -- The rescaling carries `B_{‖w₀‖ - 1}(w₀)` into the annulus, which lies in `Ω`.
+  have hann : ball (z (φ k)) (ε (φ k) * (2 * ‖w₀‖)) \ ball (z (φ k)) (ε (φ k)) ⊆ Ω :=
+    fun y hy ↦ hηΩ (hballk hy.1)
+  -- Changing variables, that energy is at most the energy of `uₙ` on the annulus.
   have hle : ∫ y in ball w₀ (‖w₀‖ - 1), ε (φ k) ^ 2 * ρ (φ k) (z (φ k) + ε (φ k) • y) ≤
-      ∫ y in Ω \ ball (z (φ k)) (ε (φ k)), ρ (φ k) y := by
+      ∫ y in ball (z (φ k)) (ε (φ k) * (2 * ‖w₀‖)) \ ball (z (φ k)) (ε (φ k)), ρ (φ k) y := by
     calc _ = ∫ y in (fun y ↦ z (φ k) + ε (φ k) • y) '' ball w₀ (‖w₀‖ - 1), ρ (φ k) y := by
           simpa only [ω.floerEnergyDensity_rescale] using
             ω.setIntegral_floerEnergyDensity_rescale (Ks := Ks (p (φ k))) (Kt := Kt (p (φ k)))
               (u := u (φ k)) (c := z (φ k)) (ε := ε (φ k)) (ball w₀ (‖w₀‖ - 1))
-      _ ≤ _ := setIntegral_mono_set ((hint (φ k)).mono_set sdiff_subset)
-          ((ae_restrict_iff' (hΩ.measurableSet.diff measurableSet_ball)).2 <| .of_forall
-            fun y hy ↦ floerEnergyDensity_nonneg hω (hJt _ hpk _ (hΩD hy.1) _) (hfl _ y hy.1))
-          (MapsTo.image_subset hsub).eventuallySubset
+      _ ≤ _ := setIntegral_mono_set ((hint (φ k)).mono_set hann)
+          ((ae_restrict_iff' (measurableSet_ball.diff measurableSet_ball)).2 <| .of_forall
+            fun y hy ↦ floerEnergyDensity_nonneg hω (hJt _ hpk _ (hΩD (hann hy)) _)
+              (hfl _ y (hann hy)))
+          ((mapsTo_add_smul_ball_norm_sub_one hεk w₀).image_subset).eventuallySubset
   exact (hk.trans hle).not_gt hEk
 
 end TauCeti.SmoothTwoForm

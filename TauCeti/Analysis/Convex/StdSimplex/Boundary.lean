@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Convex.ConvexSpace.Topology
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Order.Compact
 public import TauCeti.Geometry.Convex.ConvexSpace.Defs
@@ -31,6 +32,8 @@ boundary is compact.
   weights) and its open facets (one vanishing coordinate, all others positive).
 * `TauCeti.mem_openStdSimplex_iff_sum_eq_one`: for finitely many coordinates, the open standard
   simplex consists of the vectors with positive coordinates summing to one.
+* `TauCeti.isOpen_preimage_openStdSimplex`: for finitely many vertices, the points of the standard
+  simplex with positive weights form an open subset of it.
 -/
 
 public section
@@ -140,6 +143,19 @@ theorem openStdSimplex_of_unique [PartialOrder R] [AddCommMonoid R] [One R] [Zer
     mem_singleton_iff, and_iff_left_iff_imp]
   rintro rfl _
   exact zero_lt_one
+
+/-- The points of the standard simplex lying in the open standard simplex, those with all weights
+positive, form an open subset of the simplex when there are finitely many vertices. -/
+theorem isOpen_preimage_openStdSimplex [Finite ι] [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    [TopologicalSpace R] [IsTopologicalRing R] [OrderClosedTopology R] :
+    IsOpen ((fun t : StdSimplex R ι => ⇑t.weights) ⁻¹' openStdSimplex R ι) := by
+  have : (fun t : StdSimplex R ι => ⇑t.weights) ⁻¹' openStdSimplex R ι =
+      ⋂ i, {t | 0 < t.weights i} := by
+    ext t
+    simp [mem_openStdSimplex_iff]
+  rw [this]
+  exact isOpen_iInter_of_finite fun i =>
+    isOpen_lt continuous_const (StdSimplex.continuous_weights_apply R i)
 
 variable (R) in
 /-- The `i`-th open facet of the standard simplex over `R`: the weight vectors of

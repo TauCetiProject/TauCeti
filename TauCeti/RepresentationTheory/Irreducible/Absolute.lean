@@ -18,7 +18,9 @@ import TauCeti.RepresentationTheory.Irreducible
 
 `Representation.IsAbsolutelyIrreducible` expresses absolute irreducibility by Burnside's
 span criterion, avoiding extension of scalars. In finite dimension, the criterion is equivalent
-to irreducibility after extending scalars to an algebraic closure, an equivalence not proved here.
+to irreducibility after extending scalars to an algebraic closure; for matrix representations this
+is `Representation.isAbsolutelyIrreducible_ofGL_iff_isIrreducible_map`, in
+`TauCeti.RepresentationTheory.Irreducible.Absolute.OfGL`.
 `Representation.isAbsolutelyIrreducible_of_finrank_eq_one` shows that every representation
 on a one-dimensional space is absolutely irreducible. An absolutely irreducible representation is
 finite-dimensional, its monoid algebra maps onto its endomorphisms

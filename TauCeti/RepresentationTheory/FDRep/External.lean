@@ -9,10 +9,10 @@ public import TauCeti.CategoryTheory.Action.Monoidal
 public import TauCeti.RepresentationTheory.Tensor.External
 
 /-!
-# The external tensor product of finite-dimensional representations as a tensor product
+# The external tensor product of finitely generated representations as a tensor product
 
-For monoids `G` and `H` over a field `k`, the external tensor product `V ⊠ W` of a
-finite-dimensional representation `V` of `G` and a representation `W` of `H` is the representation
+For monoids `G` and `H` over a commutative ring `k`, the external tensor product `V ⊠ W` of
+finitely generated representations `V` of `G` and `W` of `H` is the representation
 of `G × H` on `V ⊗ W` in which `(g, h)` acts by `ρ_V g ⊗ ρ_W h`
 (`Representation.externalTensor`). This file identifies it, in the monoidal category
 `FDRep k (G × H)`, with the tensor product of the restrictions of `V` and `W` along the two
@@ -37,7 +37,7 @@ namespace FDRep
 
 universe u v v'
 
-variable {k : Type u} [Field k] {G : Type v} {H : Type v'} [Monoid G] [Monoid H]
+variable {k : Type u} [CommRing k] {G : Type v} {H : Type v'} [Monoid G] [Monoid H]
 
 /-- **The external tensor product as a tensor product over `G × H`**: the tensor product of the
 restrictions of `V` and `W` along the two projections of `G × H` is the external tensor product
@@ -56,13 +56,19 @@ noncomputable def externalTensorIso (V : FDRep k G) (W : FDRep k H) :
     rw [FDRep.of_ρ', Representation.externalTensor_apply]
 
 /-- The isomorphism `FDRep.externalTensorIso` is the identity of `V ⊗ W`. -/
+@[simp]
 theorem externalTensorIso_hom_apply (V : FDRep k G) (W : FDRep k H)
-    (x : TensorProduct k V W) : (externalTensorIso V W).hom.hom.hom x = x :=
+    (x : TensorProduct k V W) :
+    (externalTensorIso V W).hom.hom.hom.hom
+      (A := V.V.obj ⊗ W.V.obj) (B := ModuleCat.of k (TensorProduct k V W)) x = x :=
   (rfl)
 
 /-- The inverse of `FDRep.externalTensorIso` is the identity of `V ⊗ W`. -/
+@[simp]
 theorem externalTensorIso_inv_apply (V : FDRep k G) (W : FDRep k H)
-    (x : TensorProduct k V W) : (externalTensorIso V W).inv.hom.hom x = x :=
+    (x : TensorProduct k V W) :
+    (externalTensorIso V W).inv.hom.hom.hom
+      (A := ModuleCat.of k (TensorProduct k V W)) (B := V.V.obj ⊗ W.V.obj) x = x :=
   (rfl)
 
 end FDRep

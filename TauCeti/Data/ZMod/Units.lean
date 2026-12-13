@@ -121,6 +121,8 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `TauCeti/NumberTheory/NumberField/Cyclotomic/CMDyadicSplitting.lean`.
 * `ZMod.natCast_val_intCast_mul_eq` and `ZMod.castHom_unitsMap`: reducing `((ε * u).val : ℕ)` and
   `ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u)` to `ZMod m` along a divisibility `m ∣ n`.
+* `ZMod.castHom_unit_val`: `ZMod.castHom` applied to the value of a unit is the value of its
+  image under `ZMod.unitsMap`.
 -/
 
 public section
@@ -334,6 +336,17 @@ theorem ZMod.unitsMap_neg {m n : ℕ} (hmn : m ∣ n) (u : (ZMod n)ˣ) :
     ZMod.unitsMap hmn (-u) = -ZMod.unitsMap hmn u := by
   rw [ZMod.unitsMap_def, Units.map_neg]
 
+/-- For `m ∣ n` and `a` prime to `n`, the class of `-a` reduces to a sign modulo `m` exactly
+when `a ≡ ±1 (mod m)`. -/
+theorem ZMod.unitsMap_neg_unitOfCoprime_eq_one_or_neg_one_iff {m n : ℕ} (hmn : m ∣ n) {a : ℕ}
+    (ha : Nat.Coprime a n) :
+    (ZMod.unitsMap hmn (-ZMod.unitOfCoprime a ha) = 1 ∨
+        ZMod.unitsMap hmn (-ZMod.unitOfCoprime a ha) = -1) ↔
+      (a : ZMod m) = 1 ∨ (a : ZMod m) = -1 := by
+  rw [ZMod.unitsMap_neg, ZMod.unitsMap_unitOfCoprime, Units.ext_iff, Units.ext_iff]
+  simp only [Units.val_neg, ZMod.coe_unitOfCoprime, Units.val_one, neg_eq_iff_eq_neg, neg_neg,
+    or_comm]
+
 /-- For `m ∣ n`, the class of a natural number `a` prime to `n` lies in the kernel of the reduction
 `ZMod.unitsMap : (ZMod n)ˣ →* (ZMod m)ˣ` exactly when `a ≡ 1 (mod m)`. -/
 theorem ZMod.unitOfCoprime_mem_ker_unitsMap_iff {m n : ℕ} (hmn : m ∣ n) {a : ℕ}
@@ -462,3 +475,9 @@ theorem ZMod.castHom_unitsMap {n k m : ℕ} (hmk : m ∣ k) (hkn : k ∣ n) (u :
     ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u : ZMod k) =
       (ZMod.unitsMap (hmk.trans hkn) u : ZMod m) := by
   rw [ZMod.castHom_apply, ← ZMod.unitsMap_val hmk, ← MonoidHom.comp_apply, ZMod.unitsMap_comp]
+
+/-- Applying `ZMod.castHom` to the value of a unit agrees with the value of its image under
+`ZMod.unitsMap`. -/
+theorem ZMod.castHom_unit_val {m n : ℕ} (h : n ∣ m) (u : (ZMod m)ˣ) :
+    ZMod.castHom h (ZMod n) (u : ZMod m) = (ZMod.unitsMap h u : ZMod n) := by
+  rw [ZMod.castHom_apply, ZMod.unitsMap_val]

@@ -82,9 +82,8 @@ theorem even_natCard_iff_SU2_center_le (H : Subgroup SU2) [Finite H] :
       ((SU2.mem_center_iff.mp hxc).resolve_left fun h ↦ hx1 (Subtype.ext h))
   · intro h
     -- The center contains `-1 = diag (-1, -1)`, an element of order two.
-    have hcoe : (torusHom (-1) : Matrix (Fin 2) (Fin 2) ℂ) = -1 := by
-      rw [coe_torusHom, torusMatrix_neg, torusMatrix_one]
-    have hneg : torusHom (-1) ∈ center SU2 := SU2.mem_center_iff.mpr (Or.inr hcoe)
+    have hneg : torusHom (-1) ∈ center SU2 :=
+      SU2.mem_center_iff.mpr (Or.inr coe_torusHom_neg_one)
     have hdvd := H.orderOf_dvd_natCard (h hneg)
     rwa [orderOf_torusHom_neg_one] at hdvd
 

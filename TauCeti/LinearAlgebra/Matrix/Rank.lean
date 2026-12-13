@@ -103,6 +103,7 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.rank_conjTranspose_of_field` and
   `Matrix.rank_mul_conjTranspose_self_sub_mul_conjTranspose_self_le`: over a field with a star ring
   structure, the conjugate transpose preserves the rank and `rank (X Xᴴ - Y Yᴴ) ≤ 2 * rank (X - Y)`.
+* `Matrix.rank_eq_zero_iff`: over a field, a matrix has rank zero exactly when it is zero.
 * `Matrix.exists_eq_mul_fin_rank`: a rectangular matrix factors through `Fin A.rank`.
 * `Matrix.exists_eq_mul_of_rank_le` and `Matrix.rank_le_iff_exists_eq_mul`: a matrix has rank at
   most `r` exactly when it factors through `Fin r`.
@@ -330,6 +331,18 @@ theorem rank_le_iff_forall_det_submatrix_eq_zero {K : Type*} [Field K] [Finite m
     A.rank ≤ p ↔ ∀ (r : Fin (p + 1) ↪ m) (c : Fin (p + 1) ↪ n), (A.submatrix r c).det = 0 := by
   rw [← not_lt, Nat.lt_iff_add_one_le, le_rank_iff_exists_det_submatrix_ne_zero]
   simp only [not_exists, ne_eq, not_not]
+
+omit [Fintype m] [DecidableEq m] [Finite n] in
+/-- Mapping the entries of a matrix into a field can only decrease its rank compared to a
+field-valued coefficient map with a smaller kernel. -/
+theorem rank_map_le_rank_map_of_ker_le {K L : Type*} [CommRing R] [Field K] [Field L]
+    [Finite m] [Finite n] (A : Matrix m n R) (f : R →+* K) (g : R →+* L)
+    (hker : RingHom.ker g ≤ RingHom.ker f) : (A.map f).rank ≤ (A.map g).rank := by
+  refine rank_le_iff_forall_det_submatrix_eq_zero.mpr fun r c => ?_
+  have h := rank_le_iff_forall_det_submatrix_eq_zero.mp le_rfl r c
+  rw [← g.map_det_submatrix] at h
+  rw [← f.map_det_submatrix]
+  exact RingHom.mem_ker.mp (hker (RingHom.mem_ker.mpr h))
 
 omit [Fintype m] [DecidableEq m] [Finite n] in
 /-- The rank of a matrix over a field is unchanged by applying a homomorphism to another field to
@@ -567,6 +580,14 @@ theorem rank_mul_eq_right_of_rank_eq_card {R m r o : Type*} [CommRing R] [IsDoma
   have h := rank_mul_ge A B
   omega
 
+/-- Right multiplication by a full-row-rank matrix preserves matrix rank. -/
+theorem rank_mul_eq_left_of_rank_eq_card {R m r o : Type*} [CommRing R] [IsDomain R]
+    [Fintype r] [Finite o] (A : Matrix m r R) (B : Matrix r o R)
+    (hB : B.rank = Fintype.card r) : (A * B).rank = A.rank := by
+  apply le_antisymm (rank_mul_le_left A B)
+  have h := rank_mul_ge A B
+  omega
+
 section ExactRankFactorRange
 
 variable {𝕜 m n : Type*} [Field 𝕜] [Fintype n]
@@ -715,6 +736,13 @@ theorem rank_add_le (A B : Matrix m n K) : (A + B).rank ≤ A.rank + B.rank := b
     (Submodule.finrank_add_le_finrank_add_finrank (LinearMap.range A.mulVecLin)
       (LinearMap.range B.mulVecLin))
   exact LinearMap.range_add_le A.mulVecLin B.mulVecLin
+
+/-- Over a field, a matrix has rank zero exactly when it is zero. -/
+@[simp]
+theorem rank_eq_zero_iff {A : Matrix m n K} : A.rank = 0 ↔ A = 0 := by
+  have := Fintype.ofFinite n
+  rw [← finrank_range_mulVecLin, Submodule.finrank_eq_zero, LinearMap.range_eq_bot,
+    ← mulVecLin_zero, mulVecLin_inj]
 
 /-- Over a field, if `P + e + Q = 1` then the ranks of `P`, `e` and `Q` add up to at least the
 size of the matrices. -/

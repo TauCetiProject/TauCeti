@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import Mathlib.LinearAlgebra.RootSystem.Chain
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 
@@ -44,6 +45,9 @@ weight-space vectors.
   which the source root pairing takes values.
 * `RootPairing.Hom.pairingIn_indexEquiv`: the index bijection preserves pairings valued in a
   coefficient ring.
+* `RootPairing.Base.map_equiv_cartanMatrixIn`: pushing a base forward along an equivalence of root
+  pairings reindexes its `S`-valued Cartan matrix (defined via Mathlib's chosen `S`-valued lifts)
+  without requiring `S → R` to be injective.
 * `RootPairing.Hom.indexEquiv_reflectionPerm`: it commutes with `RootPairing.reflectionPerm`, and
   therefore with the negation of an index, which is `RootPairing.reflectionPerm i i` by definition
   and is rewritten to that form by the `simp` lemma `RootPairing.indexNeg_neg`.
@@ -255,6 +259,20 @@ theorem Equiv.map_corootKer (e : P.Equiv P₂) :
     exact e.weightMap_mem_corootKer_iff.mpr hx
   · rw [← e.weightMap_mem_corootKer_iff, e.weightMap_weightEquiv_symm]
     exact hy
+
+/-- Pushing a base forward along an equivalence of root pairings reindexes its `S`-valued Cartan
+matrix, without requiring `S → R` to be injective: `RootPairing.pairingIn` is chosen solely from
+the pairing in `R`, which `e` preserves (`RootPairing.Hom.pairingIn_indexEquiv`). When `S → R` is
+not injective this transports Mathlib's chosen `S`-valued lifts rather than a uniquely determined
+integral Cartan matrix. -/
+theorem Base.map_equiv_cartanMatrixIn (S : Type*) [CommRing S] [Algebra S R]
+    [P.IsValuedIn S] [P₂.IsValuedIn S] [DecidableEq ι₂] (b : P.Base) (e : P.Equiv P₂) :
+    (b.map e).cartanMatrixIn S =
+      (b.cartanMatrixIn S).reindex (b.supportMapEquiv e) (b.supportMapEquiv e) := by
+  ext i j
+  simp only [Base.cartanMatrixIn_def, Matrix.reindex_apply, Matrix.submatrix_apply,
+    Base.supportMapEquiv_symm_apply_coe]
+  simpa using e.toHom.pairingIn_indexEquiv S (e.indexEquiv.symm i) (e.indexEquiv.symm j)
 
 end Equiv
 

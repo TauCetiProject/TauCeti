@@ -74,7 +74,7 @@ theorem orbitAlgHom_apply (b : A) (g : G) : orbitAlgHom R A G h b g = g • b :=
 @[simp]
 theorem tensorToLocallyConstant_tmul (a b : A) (g : G) :
     tensorToLocallyConstant R A G h (a ⊗ₜ b) g = a * g • b := by
-  rw [tensorToLocallyConstant, Algebra.TensorProduct.lift_tmul, LocallyConstant.mul_apply,
+  rw [tensorToLocallyConstant, Algebra.TensorProduct.lift_tmul, mul_apply,
     LocallyConstant.constₐ_apply_apply, orbitAlgHom_apply]
 
 /-- As functions on `G`, the values of the locally constant Galois map are those of

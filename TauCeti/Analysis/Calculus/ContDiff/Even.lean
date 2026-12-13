@@ -34,7 +34,8 @@ birth–death point, where a pair of critical points near `±r` exists for the p
 An odd function `g` of class `C^{k + 1}` vanishes at `0`, so Hadamard division
 (`ContDiff.exists_contDiff_sub_eq_smul`) writes it as `g x = x • D x` with `D` of class `C^k`,
 and `D` is even, since `x • D (-x) = x • D x` for `x ≠ 0`
-(`Function.Odd.exists_contDiff_eq_smul`).
+(`Function.Odd.exists_contDiff_eq_smul`). The same holds with smooth dependence on a parameter
+(`ContDiff.exists_contDiff_eq_smul_of_odd`).
 
 For an even `e` of class `C^{2k + 2}`, the derivative `e'` is odd, so `e' x = x • D x` with `D`
 even of class `C^{2k}`. By induction `D x / 2 = G (x²)` for some `G` of class `C^k`, and
@@ -47,6 +48,8 @@ start of the induction is `E = e ∘ √`, using `√(x²) = |x|` and the evenne
 
 ## Main results
 
+* `ContDiff.exists_contDiff_eq_smul_of_odd`: a `C^{k + 1}` function `g (p, x)` odd in `x` is
+  `x • D (p, x)` with `D` even in `x` and `C^k`.
 * `Function.Odd.exists_contDiff_eq_smul`: an odd `C^{k + 1}` function is `x • D x` with `D` even
   and `C^k`.
 * `Function.Even.exists_contDiff_apply_sq_eq`: an even `C^{2k}` function is `E (x²)` with `E` of
@@ -67,22 +70,33 @@ open Real
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
+/-- **Hadamard division of an odd function, with parameters.** A function `g (p, x)` of class
+`C^{k + 1}` which is odd in the real variable `x` is `x • D (p, x)` for a function `D` of class
+`C^k` which is even in `x`, for every `k : ℕ∞`. -/
+theorem ContDiff.exists_contDiff_eq_smul_of_odd {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {k : ℕ∞} {g : P × ℝ → F} (hg : ContDiff ℝ (k + 1 : ℕ∞) g)
+    (hodd : ∀ p x, g (p, -x) = -g (p, x)) :
+    ∃ D : P × ℝ → F, ContDiff ℝ k D ∧ (∀ p x, D (p, -x) = D (p, x)) ∧
+      ∀ p x, g (p, x) = x • D (p, x) := by
+  have : HasUniqueDiv F := .of_isTorsionFree ℝ F
+  obtain ⟨D, hD, hdiv⟩ := hg.exists_contDiff_sub_eq_smul
+  have hg0 : ∀ p, g (p, 0) = 0 := fun p ↦ Function.Odd.map_zero (f := fun x ↦ g (p, x)) (hodd p)
+  have hgD : ∀ p x, g (p, x) = x • D (p, x) := fun p x ↦ by simpa [hg0] using hdiv p x
+  refine ⟨D, hD, fun p x ↦ ?_, hgD⟩
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · refine smul_right_injective F (neg_ne_zero.2 hx) ?_
+    dsimp only
+    rw [← hgD, hodd, hgD, neg_smul]
+
 /-- An odd function of class `C^{k + 1}` is `x • D x` for an even function `D` of class `C^k`,
 for every `k : ℕ∞`. -/
 theorem Function.Odd.exists_contDiff_eq_smul {k : ℕ∞} {g : ℝ → F} (hodd : g.Odd)
     (hg : ContDiff ℝ (k + 1 : ℕ∞) g) :
     ∃ D : ℝ → F, ContDiff ℝ k D ∧ D.Even ∧ ∀ x, g x = x • D x := by
-  have : HasUniqueDiv F := .of_isTorsionFree ℝ F
-  have hg0 : g 0 = 0 := hodd.map_zero
-  obtain ⟨D₀, hD₀, hdiv⟩ := ContDiff.exists_contDiff_sub_eq_smul (P := ℝ) (k := k)
-    (Φ := g ∘ Prod.snd) (by simpa using hg.comp contDiff_snd)
-  have hD : ∀ x, g x = x • D₀ (0, x) := fun x ↦ by simpa [hg0] using hdiv 0 x
-  refine ⟨fun x ↦ D₀ (0, x), hD₀.comp (by fun_prop), fun x ↦ ?_, hD⟩
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  · refine smul_right_injective F (neg_ne_zero.2 hx) ?_
-    dsimp only
-    rw [← hD, hodd, hD, neg_smul]
+  obtain ⟨D, hD, hDeven, hdiv⟩ := ContDiff.exists_contDiff_eq_smul_of_odd (P := ℝ) (k := k)
+    (g := g ∘ Prod.snd) (by simpa using hg.comp contDiff_snd) fun _ x ↦ hodd x
+  exact ⟨fun x ↦ D (0, x), hD.comp (by fun_prop), fun x ↦ hDeven 0 x, fun x ↦ hdiv 0 x⟩
 
 /-- **Whitney's theorem on even functions.** An even function `e : ℝ → F` of class `C^{2k}` is a
 function of `x²` of class `C^k`: `e x = E (x ^ 2)` for some `E` of class `C^k`. -/

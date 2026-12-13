@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Distributions.ChiSquared.Basic
 public import TauCeti.Probability.Distributions.Multinomial.Basic
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 
 import TauCeti.Geometry.Convex.ConvexSpace.NNReal
 import TauCeti.Probability.Distributions.Gaussian.Affine

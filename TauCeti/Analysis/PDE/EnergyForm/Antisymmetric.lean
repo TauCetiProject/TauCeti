@@ -57,10 +57,14 @@ its symmetric part `aₛ = (a + aᵀ) / 2` with the row divergence of `a - aₛ`
 `H¹(Ω) × H¹₀(Ω)` (`TauCeti.PDE.energyFormH1_add_const_eq_of_transpose_eq_neg`); without
 lower-order terms this is `TauCeti.PDE.energyFormH1_const_coefficientSymmetricPart`. The test
 functions must vanish on the boundary: on `H¹(Ω) × H¹(Ω)` the antisymmetric part contributes
-boundary terms. These are absent when `K` vanishes near `∂Ω`: for `K` with compact support inside
-`Ω` the identity holds for all `u, v ∈ H¹(Ω)`
-(`TauCeti.PDE.energyFormH1_eq_of_transpose_eq_neg_of_hasCompactSupport`), and adding `K` to the
-principal coefficient is adding `g` to the drift on all of `H¹(Ω) × H¹(Ω)`
+boundary terms. For two functions with constant gradients `p` and `q`, a constant matrix `A` added
+to the principal coefficient adds `|Ω| qᵀ A p` to the energy form
+(`TauCeti.PDE.energyFormH1_add_const_eq_add_of_gradient_ae_eq`), so on a nonempty bounded open set
+every nonzero constant `A`, antisymmetric or not, changes the energy form on `H¹(Ω) × H¹(Ω)`
+(`TauCeti.PDE.exists_energyFormH1_add_const_ne`). These boundary terms are absent when `K`
+vanishes near `∂Ω`: for `K` with compact support inside `Ω` the identity holds for all
+`u, v ∈ H¹(Ω)` (`TauCeti.PDE.energyFormH1_eq_of_transpose_eq_neg_of_hasCompactSupport`), and
+adding `K` to the principal coefficient is adding `g` to the drift on all of `H¹(Ω) × H¹(Ω)`
 (`TauCeti.PDE.energyFormH1_add_eq_of_transpose_eq_neg_of_hasCompactSupport`).
 
 In the plane, with `J = !![0, -1; 1, 0]`, the constant coefficient `1 + k J` has the energy form
@@ -125,6 +129,11 @@ All in the `TauCeti.PDE` namespace, except
   coefficient field is measurable, as `exists_energyFormH1_eq_coefficientSymmetricPart` requires.
 * `energyFormH1_add_const_eq_of_transpose_eq_neg`: adding a constant antisymmetric matrix to the
   principal coefficient does not change the energy form on `H¹(Ω) × H¹₀(Ω)`.
+* `energyFormH1_const_zero_zero_of_gradient_ae_eq` and
+  `energyFormH1_add_const_eq_add_of_gradient_ae_eq`: a constant principal coefficient `A`
+  contributes `|Ω| qᵀ A p` to the energy form of two functions with constant gradients `p` and `q`.
+* `exists_energyFormH1_add_const_ne`: on `H¹(Ω) × H¹(Ω)` a nonzero constant matrix added to the
+  principal coefficient changes the energy form, even when it is antisymmetric.
 * `energyFormH1_eq_of_transpose_eq_neg_of_hasCompactSupport` and
   `energyFormH1_add_eq_of_transpose_eq_neg_of_hasCompactSupport`: the same two statements on all of
   `H¹(Ω) × H¹(Ω)`, for `K` with compact support inside `Ω`.
@@ -582,6 +591,65 @@ theorem energyFormH1_add_const_eq_of_transpose_eq_neg {a : EuclideanSpace ℝ ι
     (ae_of_all _ fun _ _ ↦ by simp) (fun _ _ ↦ le_rfl)
     (ae_of_all _ fun _ ↦ (norm_zero (E := EuclideanSpace ℝ ι)).le) u v
   rwa [add_zero] at h
+
+/-! ### The boundary term on `H¹(Ω) × H¹(Ω)` -/
+
+omit [DecidableEq ι] in
+/-- With a constant principal coefficient `A` and no lower-order terms, the energy form of two
+functions whose weak gradients are the constants `p` and `q` on `Ω` is `|Ω| qᵀ A p`. -/
+theorem energyFormH1_const_zero_zero_of_gradient_ae_eq (A : Matrix ι ι ℝ) {u v : W1p mu Ω 2}
+    {p q : EuclideanSpace ℝ ι} (hu : W1p.gradient u =ᵐ[mu.restrict Ω] fun _ ↦ p)
+    (hv : W1p.gradient v =ᵐ[mu.restrict Ω] fun _ ↦ q) :
+    energyFormH1 (fun _ ↦ A) 0 0 u v = mu.real Ω * matrixBilinearForm A q p := by
+  rw [energyFormH1_def, ← smul_eq_mul, ← setIntegral_const]
+  refine integral_congr_ae ?_
+  filter_upwards [hu, hv] with x hux hvx
+  simp [jetField_apply, hux, hvx]
+
+omit [DecidableEq ι] in
+/-- Adding a constant matrix `A` to the principal coefficient of a bounded coefficient triple adds
+`|Ω| qᵀ A p` to the energy form of two functions whose weak gradients are the constants `p` and `q`
+on `Ω`. The added term is `∫_Ω ∇v · A ∇u`; for antisymmetric `A` this integral vanishes whenever
+`v ∈ H¹₀(Ω)` (`TauCeti.PDE.energyFormH1_add_const_eq_of_transpose_eq_neg`), so it is a boundary
+term. -/
+theorem energyFormH1_add_const_eq_add_of_gradient_ae_eq {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
+    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Ω))
+    (A : Matrix ι ι ℝ) {u v : W1p mu Ω 2} {p q : EuclideanSpace ℝ ι}
+    (hu : W1p.gradient u =ᵐ[mu.restrict Ω] fun _ ↦ p)
+    (hv : W1p.gradient v =ᵐ[mu.restrict Ω] fun _ ↦ q) :
+    energyFormH1 (fun x ↦ a x + A) b c u v =
+      energyFormH1 a b c u v + mu.real Ω * matrixBilinearForm A q p := by
+  have h := energyFormH1_add (a' := fun _ ↦ A) (b' := 0) (c' := 0) hcoeff
+    (memLp_energyIntegrand_const_zero_zero A) u v
+  rw [add_zero, add_zero, energyFormH1_const_zero_zero_of_gradient_ae_eq A hu hv] at h
+  exact h
+
+omit [DecidableEq ι] in
+/-- **A constant antisymmetric part is seen on `H¹(Ω) × H¹(Ω)`.** On a nonempty bounded open set,
+adding a nonzero constant matrix `A` to the principal coefficient of a bounded coefficient triple
+changes the energy form on `H¹(Ω) × H¹(Ω)`: if `Aᵢⱼ ≠ 0`, the coordinate functions `xⱼ` and `xᵢ`
+pick up the extra term `|Ω| Aᵢⱼ`. For antisymmetric `A` the energy form is unchanged on
+`H¹(Ω) × H¹₀(Ω)` (`TauCeti.PDE.energyFormH1_add_const_eq_of_transpose_eq_neg`), so there the
+restriction of the second argument to `H¹₀(Ω)` cannot be dropped. -/
+theorem exists_energyFormH1_add_const_ne
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι)))
+    (hne : (Ω : Set (EuclideanSpace ℝ ι)).Nonempty) {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
+    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Ω))
+    {A : Matrix ι ι ℝ} (hA : A ≠ 0) :
+    ∃ u v : W1p mu Ω 2, energyFormH1 (fun x ↦ a x + A) b c u v ≠ energyFormH1 a b c u v := by
+  classical
+  obtain ⟨i, j, hij⟩ : ∃ i j, A i j ≠ 0 := by
+    by_contra! h
+    exact hA (Matrix.ext h)
+  obtain ⟨u, -, hu⟩ := W1p.exists_value_gradient_ae_eq_apply (mu := mu) (p := 2) hΩ j
+  obtain ⟨v, -, hv⟩ := W1p.exists_value_gradient_ae_eq_apply (mu := mu) (p := 2) hΩ i
+  refine ⟨u, v, ?_⟩
+  rw [energyFormH1_add_const_eq_add_of_gradient_ae_eq hcoeff A hu hv, ne_eq, add_eq_left]
+  have hpos : 0 < mu.real Ω :=
+    ENNReal.toReal_pos (Ω.isOpen.measure_ne_zero mu hne) hΩ.measure_lt_top.ne
+  simpa [hpos.ne'] using hij
 
 /-! ### Compactly supported antisymmetric parts -/
 

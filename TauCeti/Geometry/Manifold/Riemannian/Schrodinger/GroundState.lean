@@ -18,7 +18,8 @@ On a nonempty closed smooth Riemannian manifold a smooth real potential has a sm
 at the bottom of its Rayleigh quotient
 (`TauCeti.Manifold.exists_lowest_smoothSchrodingerEigenpair`). The weak minimum is attained by
 compact embedding, and elliptic regularity applies with the eigenvalue absorbed into the
-potential.
+potential: a weak eigenfunction, tested against smooth functions, is smooth
+(`TauCeti.Manifold.exists_ofSmooth_of_weakSchrodingerEigenfunction`).
 
 On a closed connected manifold the lowest eigenvalue `μ` of `Δ⁺ + q`, `Δ⁺ = -Δ`, is simple and
 has an eigenfunction which is positive everywhere
@@ -54,17 +55,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [T2Space M] [MeasurableSpace M] [BorelSpace M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-private theorem exists_ofSmooth_of_weakSchrodingerEigenfunction {V : M → ℝ}
+/-- **Elliptic regularity for Schrödinger eigenfunctions.** On a closed manifold, let `V` be a
+smooth potential with `L^∞` class `pV`. If `w ∈ H¹(M)` weakly solves `Δ⁺ w + V w = lam w` against
+smooth test functions, that is `D(w, φ) + P_V(w, φ) = lam ⟪w, φ⟫_{L²}` for every smooth `φ`, then
+`w` is a smooth function `u` with `-Δ u + V u = lam u` everywhere. -/
+theorem exists_ofSmooth_of_weakSchrodingerEigenfunction {V : M → ℝ}
     (hV : ContMDiff I 𝓘(ℝ) ∞ V) (pV : Lp ℝ ∞ (riemannianVolume I M))
     (hrepV : pV =ᵐ[riemannianVolume I M] V)
     {lam : ℝ} {w : SobolevH1 I M}
-    (hw : ∀ v, dirichletForm w v + potentialForm pV w v = lam * ⟪toLp w, toLp v⟫_ℝ) :
+    (hw : ∀ φ : C^∞⟮I, M; ℝ⟯, dirichletForm w (ofSmooth φ) + potentialForm pV w (ofSmooth φ) =
+      lam * ⟪toLp w, toLp (ofSmooth φ)⟫_ℝ) :
     ∃ u : C^∞⟮I, M; ℝ⟯, w = ofSmooth u ∧
       ∀ x, -laplaceBeltrami I u x + V x * u x = lam * u x := by
   have heq (φ : C^∞⟮I, M; ℝ⟯) :
       dirichletForm w (ofSmooth φ) + ∫ x, (V x - lam) * toLp w x * φ x ∂riemannianVolume I M =
         ∫ x, (0 : ℝ) * φ x ∂riemannianVolume I M := by
-    have h := hw (ofSmooth φ)
+    have h := hw φ
     rw [potentialForm_ofSmooth_right, inner_toLp_ofSmooth_right] at h
     have hrep : ∫ x, pV x * toLp w x * φ x ∂riemannianVolume I M =
         ∫ x, V x * toLp w x * φ x ∂riemannianVolume I M :=
@@ -109,7 +115,7 @@ theorem exists_lowest_smoothSchrodingerEigenpair [Nonempty M]
   let pV := hmem.toLp V
   have hrep : pV =ᵐ[riemannianVolume I M] V := hmem.coeFn_toLp
   obtain ⟨lam, w, hw₀, hw, hbound⟩ := exists_lowest_weakSchrodingerEigenpair pV
-  obtain ⟨u, hu, hΔ⟩ := exists_ofSmooth_of_weakSchrodingerEigenfunction hV pV hrep hw
+  obtain ⟨u, hu, hΔ⟩ := exists_ofSmooth_of_weakSchrodingerEigenfunction hV pV hrep fun _ ↦ hw _
   refine ⟨lam, u, fun hu₀ ↦ hw₀ (by rw [hu, hu₀, map_zero]), hΔ, ?_, fun v ↦ ?_⟩
   · have h := hw w
     rw [hu, real_inner_self_eq_norm_sq, dirichletForm_add_potentialForm_ofSmooth_self
@@ -147,7 +153,7 @@ private theorem exists_abs_eigenfunction [PreconnectedSpace M] {V : M → ℝ}
     le_antisymm (by rw [hP, hN, ← hE]; linarith) (hμ w')
   -- Hence `|g|` is a weak, and by elliptic regularity a smooth, eigenfunction.
   obtain ⟨ψ, rfl, hψ⟩ := exists_ofSmooth_of_weakSchrodingerEigenfunction hV pV hrepV
-    (dirichletForm_add_potentialForm_eq_mul_inner_of_eq pV hμ hmin)
+    fun _ ↦ dirichletForm_add_potentialForm_eq_mul_inner_of_eq pV hμ hmin _
   have hψg : (ψ : M → ℝ) = fun x ↦ |g x| :=
     ((map_continuous ψ).ae_eq_iff_eq (riemannianVolume I M)
       (map_continuous g).abs).1 ((toLp_ofSmooth_ae_eq ψ).symm.trans
@@ -177,7 +183,7 @@ theorem exists_pos_eigenfunction_neg_laplaceBeltrami_add [ConnectedSpace M] {q :
   set pV := hmem.toLp q
   have hrep : pV =ᵐ[riemannianVolume I M] q := hmem.coeFn_toLp
   obtain ⟨μ, w, hw₀, hw, hμ⟩ := exists_lowest_weakSchrodingerEigenpair pV
-  obtain ⟨u, rfl, hu⟩ := exists_ofSmooth_of_weakSchrodingerEigenfunction hq pV hrep hw
+  obtain ⟨u, rfl, hu⟩ := exists_ofSmooth_of_weakSchrodingerEigenfunction hq pV hrep fun _ ↦ hw _
   have hu₀ : ∃ p, u p ≠ 0 := by
     by_contra! h
     exact hw₀ (by rw [show u = 0 from ContMDiffMap.ext h, map_zero])

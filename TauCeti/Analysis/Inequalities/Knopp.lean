@@ -15,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 
 /-!
 # Knopp's inequality
@@ -195,11 +196,9 @@ theorem knopp_lt {f : ℝ → ℝ} (hf : ∀ x, 0 < x → 0 < f x) (hfi : Integr
   have hfin : ENNReal.ofReal (Real.exp 1) * ∫⁻ x in Ioi 0, ENNReal.ofReal (f x) ≠ ⊤ :=
     ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfi.lintegral_lt_top.ne
   -- `x ↦ ∫⁻ t in Ioc 0 x, t f t` is monotone, hence measurable.
-  have hmono : Monotone fun x : ℝ ↦ ∫⁻ t in Ioc 0 x, ENNReal.ofReal (t * f t) :=
-    fun a b hab ↦ lintegral_mono_set (Ioc_subset_Ioc_right hab)
   have hG : Measurable fun x ↦ ENNReal.ofReal (Real.exp 1) * G x :=
     ((by fun_prop : Measurable fun x : ℝ ↦ ENNReal.ofReal ((x ^ 2)⁻¹)).mul
-      hmono.measurable).const_mul _
+      (monotone_setLIntegral_Ioc (fun t ↦ ENNReal.ofReal (t * f t)) 0).measurable).const_mul _
   rw [← hRHS]
   refine lintegral_strict_mono (by simp [Measure.restrict_eq_zero]) hG.aemeasurable ?_
     (ae_restrict_of_forall_mem measurableSet_Ioi hlt)

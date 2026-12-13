@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 import Mathlib.NumberTheory.RamificationInertia.Galois
 import Mathlib.RingTheory.Ideal.Int
+import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.RamificationInertia.Tower
 
 /-!
@@ -58,17 +59,6 @@ namespace NumberField
 
 variable {K : Type*} [Field K] [NumberField K] {p : ℕ}
 
-/-- The pointwise action of a `ℚ`-algebra automorphism of `K` on the ideals of `𝓞 K` is the
-pushforward along any ring automorphism of `𝓞 K` restricting it. -/
-private theorem smul_ideal_eq_map {f : K ≃ₐ[ℚ] K} {σ : 𝓞 K ≃+* 𝓞 K}
-    (hσ : ∀ x : 𝓞 K, (σ x : K) = f x) (I : Ideal (𝓞 K)) :
-    f • I = Ideal.map σ I := by
-  have hhom : MulSemiringAction.toRingHom (K ≃ₐ[ℚ] K) (𝓞 K) f = (σ : 𝓞 K →+* 𝓞 K) := by
-    refine RingHom.ext fun x ↦ RingOfIntegers.coe_injective ?_
-    rw [RingHom.coe_coe]
-    exact (hσ x).symm
-  rw [Ideal.pointwise_smul_def, hhom, Ideal.map_coe]
-
 /-- An ideal of `𝓞 K` fixed by the nontrivial automorphism of a quadratic number field is fixed by
 every automorphism: the stabilizer is a nontrivial subgroup of a group of prime order. -/
 private theorem smul_eq_self_of_map_eq_self (hK : finrank ℚ K = 2) {f : K ≃ₐ[ℚ] K} (hf : f ≠ 1)
@@ -79,8 +69,10 @@ private theorem smul_eq_self_of_map_eq_self (hK : finrank ℚ K = 2) {f : K ≃�
     rw [IsGalois.card_aut_eq_finrank, hK]
   have hsq : f ^ 2 = 1 := by rw [← hcard]; exact pow_card_eq_one'
   have hle : Subgroup.zpowers f ≤ MulAction.stabilizer (K ≃ₐ[ℚ] K) I := by
-    rw [Subgroup.zpowers_le]
-    exact (smul_ideal_eq_map hσ I).trans hfix
+    rw [Subgroup.zpowers_le, MulAction.mem_stabilizer_iff, smul_ideal_eq_map_mapRingEquiv,
+      show RingOfIntegers.mapRingEquiv (f : K ≃+* K) = σ from
+        RingEquiv.ext fun x ↦ RingOfIntegers.ext (by simp [hσ])]
+    exact hfix
   have htop : Subgroup.zpowers f = ⊤ :=
     Subgroup.eq_top_of_card_eq _ (by rw [Nat.card_zpowers, orderOf_eq_prime hsq hf, hcard])
   exact hle (htop ▸ Subgroup.mem_top τ)

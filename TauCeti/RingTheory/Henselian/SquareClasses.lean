@@ -7,14 +7,16 @@ module
 
 public import TauCeti.RingTheory.Henselian.Basic
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.Group.Even
 
 /-!
 # Unit square classes in a Henselian local ring
 
 When two is invertible, a unit of a Henselian local ring is a square exactly when its residue
 is a square. With finite residue field, any nonsquare unit represents the only nontrivial unit
-square class. These are the square tests used to select the two unimodular bilinear forms of
-each positive rank.
+square class, so a product of two units is a square exactly when both or neither of them is.
+These are the square tests used to select the two unimodular bilinear forms of each positive
+rank.
 
 The root lifting uses `TauCeti.HenselianLocalRing.exists_pow_eq_of_residue_pow_eq`; the finite
 field calculation uses Mathlib's `FiniteField.isSquare_iff` and `FiniteField.pow_dichotomy`.
@@ -68,5 +70,17 @@ theorem isSquare_mul_iff_of_not_isSquare [Finite (ResidueField R)]
     isSquare_iff_residue_isSquare h2 ha, FiniteField.isSquare_iff hchar ha0]
   rcases FiniteField.pow_dichotomy hchar ha0 with h | h <;>
     simp [h, Ring.neg_one_ne_one_of_char_ne_two hchar]
+
+/-- With finite residue field of odd characteristic, the unit square classes form a group of order
+two: a product of two units is a square exactly when both or neither of them is a square. -/
+theorem isSquare_mul_iff [Finite (ResidueField R)] (h2 : IsUnit (2 : R)) {a b : R}
+    (ha : IsUnit a) (hb : IsUnit b) : IsSquare (a * b) ↔ (IsSquare a ↔ IsSquare b) := by
+  by_cases hbsq : IsSquare b
+  · obtain ⟨c, rfl⟩ := hbsq
+    have hc : IsUnit c := isUnit_of_mul_isUnit_left hb
+    rw [mul_comm, ← sq, hc.isSquare_sq_mul_iff]
+    exact ⟨fun h ↦ iff_of_true h (.sq c), fun h ↦ h.mpr (.sq c)⟩
+  · rw [isSquare_mul_iff_of_not_isSquare h2 ha hb hbsq]
+    tauto
 
 end TauCeti.HenselianLocalRing

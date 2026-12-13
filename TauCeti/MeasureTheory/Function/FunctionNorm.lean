@@ -295,6 +295,22 @@ def space : Submodule ℝ (α →ₘ[μ] ℝ) where
 theorem mem_space_iff {f : α →ₘ[μ] ℝ} : f ∈ ρ.space ↔ ρ.eNormOf f < ∞ :=
   Iff.rfl
 
+/-- A nonnegative extended-real class of finite function norm is represented by a
+nonnegative element of the real function space, with the same function norm. -/
+theorem exists_mem_space_of_map_lt_top (hf : ρ f < ∞) :
+    ∃ v : ρ.space, (∀ᵐ x ∂μ, 0 ≤ v.val x) ∧ (fun x ↦ ‖v.val x‖ₑ) =ᵐ[μ] f ∧
+      ρ.eNormOf v.val = ρ f := by
+  let v : α →ₘ[μ] ℝ := AEEqFun.mk (fun x ↦ (f x).toReal)
+    f.aemeasurable.ennreal_toReal.aestronglyMeasurable
+  have hv : ⇑v =ᵐ[μ] fun x ↦ (f x).toReal := AEEqFun.coeFn_mk _ _
+  have hnorm : (fun x ↦ ‖v x‖ₑ) =ᵐ[μ] f := by
+    filter_upwards [hv, ae_lt_top hf.ne] with x hx hfin
+    simp only [hx, Real.eNorm_toReal hfin.ne]
+  have he : ρ.eNormOf v = ρ f := by
+    rw [eNormOf_def, AEEqFun.ext ((coeFn_comp_eNorm v).trans hnorm)]
+  exact ⟨⟨v, mem_space_iff.2 (he.symm ▸ hf)⟩,
+    hv.mono (fun _ hx ↦ hx ▸ ENNReal.toReal_nonneg), hnorm, he⟩
+
 theorem mem_space_of_ae_norm_le_add {f g h : α →ₘ[μ] ℝ} (hg : g ∈ ρ.space) (hh : h ∈ ρ.space)
     (hfgh : ∀ᵐ x ∂μ, ‖f x‖ ≤ ‖g x‖ + ‖h x‖) : f ∈ ρ.space :=
   (eNormOf_le_add_of_ae hfgh).trans_lt (ENNReal.add_lt_top.2 ⟨hg, hh⟩)

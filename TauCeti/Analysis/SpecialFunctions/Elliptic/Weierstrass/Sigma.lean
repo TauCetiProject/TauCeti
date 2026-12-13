@@ -40,6 +40,9 @@ complex torus.
 ## Main definitions
 
 * `PeriodPair.weierstrassSigma`: the Weierstrass `σ` function of `L`.
+* `PeriodPair.halfPeriodSigma`: Weierstrass's function
+  `σ_{W,t} (z) = exp (-ζ (t) z) σ (z + t) / σ (t)` at a point `t`; at the half-periods these are
+  the classical `σ₁`, `σ₂`, `σ₃`.
 
 ## Main results
 
@@ -48,6 +51,9 @@ complex torus.
 * `PeriodPair.differentiable_weierstrassSigma`, `PeriodPair.continuous_weierstrassSigma`: `σ` is
   entire, hence continuous.
 * `PeriodPair.weierstrassSigma_eq_zero_iff`: `σ(z) = 0` exactly when `z ∈ Λ`.
+* `PeriodPair.differentiable_halfPeriodSigma`, `PeriodPair.halfPeriodSigma_zero`,
+  `PeriodPair.halfPeriodSigma_eq_zero_iff`: `σ_{W,t}` is entire; for `t ∉ Λ`,
+  `σ_{W,t} (0) = 1` and it vanishes exactly on `-t + Λ`.
 * `PeriodPair.analyticOrderAt_weierstrassSigma_coe`: these zeros are simple.
 * `PeriodPair.weierstrassSigma_neg`, `PeriodPair.hasDerivAt_weierstrassSigma_zero`: `σ` is odd
   and `σ'(0) = 1`.
@@ -58,6 +64,8 @@ complex torus.
   the quasi-periodicity of `σ`.
 * `PeriodPair.weierstrassSigma_eq_of_lattice_eq`: `σ` depends only on the lattice, not on the
   chosen basis.
+* `PeriodPair.halfPeriodSigma_add_of_mem`, `PeriodPair.halfPeriodSigma_eq_of_lattice_eq`:
+  `σ_{W,t}` depends only on `t` modulo `Λ` and on the lattice.
 * `PeriodPair.weierstrassSigma_smul`: `σ_{c • Λ}(c z) = c σ_Λ(z)` for `c : ℂˣ`
   (lattice-homothety scaling).
 
@@ -147,6 +155,40 @@ theorem weierstrassSigma_eq_zero_iff {z : ℂ} : L.weierstrassSigma z = 0 ↔ z 
 /-- `σ` does not vanish off the lattice. -/
 theorem weierstrassSigma_ne_zero {z : ℂ} (hz : z ∉ L.lattice) : L.weierstrassSigma z ≠ 0 :=
   fun h ↦ hz (L.weierstrassSigma_eq_zero_iff.mp h)
+
+/-- **Weierstrass's function at a point `t`**:
+`σ_{W,t} (z) = exp (-ζ (t) z) σ (z + t) / σ (t)`. At the half-periods of the lattice
+these are the classical functions `σ₁`, `σ₂`, `σ₃`; for `t ∈ Λ` it is identically zero. -/
+def halfPeriodSigma (t z : ℂ) : ℂ :=
+  exp (-(L.weierstrassZeta t * z)) * (L.weierstrassSigma (z + t) / L.weierstrassSigma t)
+
+/-- The defining formula `σ_{W,t} (z) = exp (-ζ (t) z) σ (z + t) / σ (t)`. -/
+theorem halfPeriodSigma_def (t z : ℂ) :
+    L.halfPeriodSigma t z =
+      exp (-(L.weierstrassZeta t * z)) * (L.weierstrassSigma (z + t) / L.weierstrassSigma t) :=
+  (rfl)
+
+/-- For `t ∈ Λ`, `σ (t) = 0`, so `σ_{W,t}` is identically zero. -/
+@[simp] theorem halfPeriodSigma_eq_zero_of_mem {t : ℂ} (ht : t ∈ L.lattice) (z : ℂ) :
+    L.halfPeriodSigma t z = 0 := by
+  simp [halfPeriodSigma_def, L.weierstrassSigma_eq_zero_iff.mpr ht]
+
+/-- For `t ∉ Λ`, `σ_{W,t}` is normalised by `σ_{W,t} (0) = 1`. -/
+@[simp] theorem halfPeriodSigma_zero {t : ℂ} (ht : t ∉ L.lattice) :
+    L.halfPeriodSigma t 0 = 1 := by
+  simp [halfPeriodSigma_def, L.weierstrassSigma_ne_zero ht]
+
+/-- For `t ∉ Λ`, the zeros of `σ_{W,t}` are the points of `-t + Λ`. -/
+@[simp] theorem halfPeriodSigma_eq_zero_iff {t : ℂ} (ht : t ∉ L.lattice) {z : ℂ} :
+    L.halfPeriodSigma t z = 0 ↔ z + t ∈ L.lattice := by
+  simp [halfPeriodSigma_def, exp_ne_zero, L.weierstrassSigma_ne_zero ht,
+    L.weierstrassSigma_eq_zero_iff]
+
+/-- `σ_{W,t}` is entire (also when `t ∈ Λ`). -/
+@[fun_prop] theorem differentiable_halfPeriodSigma (t : ℂ) :
+    Differentiable ℂ (L.halfPeriodSigma t) := by
+  rw [funext (L.halfPeriodSigma_def t)]
+  fun_prop
 
 private theorem tprod_weierstrassFactor_two_div_ne_zero {z : ℂ} (hz : z ∉ L.lattice) :
     ∏' l : L.lattice, weierstrassFactor 2 (z / l) ≠ 0 := by
@@ -378,6 +420,37 @@ theorem weierstrassSigma_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L
     L.weierstrassSigma = L'.weierstrassSigma := by
   ext z
   rw [weierstrassSigma_def, weierstrassSigma_def, h]
+
+/-- `σ_{W,t}` depends only on `t` modulo `Λ`: `σ_{W,t + l} = σ_{W,t}` for `l ∈ Λ`. -/
+@[simp]
+theorem halfPeriodSigma_add_of_mem {t l : ℂ} (hl : l ∈ L.lattice) :
+    L.halfPeriodSigma (t + l) = L.halfPeriodSigma t := by
+  ext z
+  obtain ⟨ε, hε, h⟩ := L.exists_weierstrassSigma_add_coe ⟨l, hl⟩
+  rw [halfPeriodSigma_def, halfPeriodSigma_def, ← add_assoc, h, h,
+    L.weierstrassZeta_add_coe t ⟨l, hl⟩]
+  by_cases ht : L.weierstrassSigma t = 0
+  · simp [ht]
+  have hε₀ : ε ≠ 0 := by
+    rintro rfl
+    simp at hε
+  set η := L.quasiPeriod ⟨l, hl⟩
+  -- `exp (η (l) z)` cancels the shift `ζ (t + l) = ζ (t) + η (l)`
+  have hexp : cexp (-((L.weierstrassZeta t + η) * z)) * cexp (η * (z + t + l / 2)) =
+      cexp (-(L.weierstrassZeta t * z)) * cexp (η * (t + l / 2)) := by
+    rw [← exp_add, ← exp_add]
+    congr 1
+    ring
+  field_simp
+  ring_nf at hexp ⊢
+  linear_combination L.weierstrassSigma (z + t) * hexp
+
+/-- `σ_{W,t}` depends only on the lattice, not on the chosen pair of periods. -/
+theorem halfPeriodSigma_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'.lattice) :
+    L.halfPeriodSigma = L'.halfPeriodSigma := by
+  ext t z
+  rw [halfPeriodSigma_def, halfPeriodSigma_def, weierstrassSigma_eq_of_lattice_eq h,
+    weierstrassZeta_eq_of_lattice_eq h]
 
 /-- **Homothety scaling of Weierstrass sigma**: `(c • L).weierstrassSigma (c * z) =
 c * L.weierstrassSigma z` for every `c : ℂˣ` and `z : ℂ`. -/

@@ -16,6 +16,8 @@ public import TauCeti.Algebra.Group.Equiv.Pi
 A family of pairs `x : ∀ i, M i × N i` is the pair of families `(fun i ↦ (x i).1, fun i ↦ (x i).2)`.
 This is the additive equivalence `TauCeti.AddEquiv.arrowProdEquivProdArrow`, which is also linear:
 `(∀ i, M i × N i) ≃ₗ[R] (∀ i, M i) × (∀ i, N i)` (`TauCeti.LinearEquiv.arrowProdEquivProdArrow`).
+It sends a one-point family of pairs to the pair of one-point families
+(`TauCeti.LinearEquiv.arrowProdEquivProdArrow_single`).
 
 Similarly, a function on a product `Y × X` is a function of `x` with values functions of `y`:
 `φ ↦ fun x y ↦ φ (y, x)` is the linear equivalence `LinearEquiv.curryProdComm`, Mathlib's
@@ -46,6 +48,16 @@ theorem arrowProdEquivProdArrow_apply (x : (i : ι) → M i × N i) :
 theorem arrowProdEquivProdArrow_symm_apply (y : ((i : ι) → M i) × ((i : ι) → N i)) :
     (arrowProdEquivProdArrow R M N).symm y = fun i ↦ (y.1 i, y.2 i) := by
   simp [arrowProdEquivProdArrow]
+
+/-- A one-point family of pairs is the pair of one-point families. This is not a simp lemma:
+`TauCeti.LinearEquiv.arrowProdEquivProdArrow_apply` already rewrites its left-hand side. -/
+theorem arrowProdEquivProdArrow_single [DecidableEq ι] (i : ι) (m : M i) (n : N i) :
+    arrowProdEquivProdArrow R M N (Pi.single i (m, n)) = (Pi.single i m, Pi.single i n) := by
+  refine Prod.ext (funext fun j ↦ ?_) (funext fun j ↦ ?_) <;>
+    · by_cases hj : j = i
+      · subst hj
+        simp
+      · simp [hj]
 
 variable (R M N) in
 @[simp]

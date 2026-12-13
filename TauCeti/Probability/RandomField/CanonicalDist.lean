@@ -35,8 +35,11 @@ from it is therefore the one for second-order fields.
 * `TauCeti.IsSecondOrderField.canonicalDist_triangle`: the triangle inequality.
 * `TauCeti.IsSecondOrderField.canonicalDist_sq_eq_variance_add`: under a probability measure,
   `d(s, t)² = Var(f s − f t) + (E f s − E f t)²`.
-* `TauCeti.IsSecondOrderField.canonicalDist_sq_of_integral_eq`: for equal means,
-  `d(s, t)² = C(s, s) + C(t, t) − 2 C(s, t)` with `C` the covariance kernel.
+* `TauCeti.IsSecondOrderField.canonicalDist_sq_eq_covariance_add`: under a probability measure,
+  `d(s, t)² = C(s, s) + C(t, t) − 2 C(s, t) + (E f s − E f t)²` with `C` the covariance kernel,
+  and `TauCeti.IsSecondOrderField.canonicalDist_sq_of_integral_eq`, its form for equal means.
+* `TauCeti.IsSecondOrderField.abs_integral_sub_integral_le_canonicalDist`: under a probability
+  measure, `|E f s − E f t| ≤ d(s, t)`.
 
 ## References
 
@@ -125,15 +128,32 @@ theorem canonicalDist_sq_eq_variance_add [IsProbabilityMeasure P] (hf : IsSecond
   rw [integral_sub ((hf.memLp s).integrable one_le_two) ((hf.memLp t).integrable one_le_two)]
   ring
 
+/-- Under a probability measure, the squared canonical distance of a second-order field is
+`d(s, t)² = C(s, s) + C(t, t) − 2 C(s, t) + (E f s − E f t)²`, with `C` the covariance kernel. -/
+theorem canonicalDist_sq_eq_covariance_add [IsProbabilityMeasure P] (hf : IsSecondOrderField f P)
+    (s t : T) :
+    canonicalDist f P s t ^ 2 =
+      cov[f s, f s; P] + cov[f t, f t; P] - 2 * cov[f s, f t; P] + (P[f s] - P[f t]) ^ 2 := by
+  rw [hf.canonicalDist_sq_eq_variance_add, variance_sub (hf.memLp s) (hf.memLp t),
+    covariance_self (hf.memLp s).aemeasurable, covariance_self (hf.memLp t).aemeasurable]
+  ring
+
 /-- For a second-order field under a probability measure and two indices with equal means, in
 particular for a centred field, the squared canonical distance is
 `d(s, t)² = C(s, s) + C(t, t) − 2 C(s, t)`, with `C` the covariance kernel. -/
 theorem canonicalDist_sq_of_integral_eq [IsProbabilityMeasure P] (hf : IsSecondOrderField f P)
     {s t : T} (hst : P[f s] = P[f t]) :
     canonicalDist f P s t ^ 2 = cov[f s, f s; P] + cov[f t, f t; P] - 2 * cov[f s, f t; P] := by
-  rw [hf.canonicalDist_sq_eq_variance_add, hst, sub_self, variance_sub (hf.memLp s) (hf.memLp t),
-    covariance_self (hf.memLp s).aemeasurable, covariance_self (hf.memLp t).aemeasurable]
+  rw [hf.canonicalDist_sq_eq_covariance_add, hst, sub_self]
   ring
+
+/-- Under a probability measure, the means of a second-order field are `1`-Lipschitz for the
+canonical distance: `|E f s − E f t| ≤ d(s, t)`. -/
+theorem abs_integral_sub_integral_le_canonicalDist [IsProbabilityMeasure P]
+    (hf : IsSecondOrderField f P) (s t : T) :
+    |P[f s] - P[f t]| ≤ canonicalDist f P s t := by
+  rw [canonicalDist_def, ← canonicalDist_sq, hf.canonicalDist_sq_eq_variance_add]
+  exact Real.abs_le_sqrt <| le_add_of_nonneg_left <| variance_nonneg _ _
 
 end IsSecondOrderField
 

@@ -89,6 +89,12 @@ variable {d p}
     e ∈ positivePartnerExponents d p ↔ e ∈ partnerExponents d p ∧ 0 < e := by
   rw [positivePartnerExponents, Set.mem_ofPred_eq]
 
+/-- If `I_p°` is not empty, then `1 < p`. -/
+theorem one_lt_of_mem_partnerExponents {e : ℕ} (he : e ∈ partnerExponents d p) : 1 < p := by
+  rcases mem_partnerExponents_iff.mp he with rfl | ⟨h, -⟩
+  · exact (Fact.out : p.Prime).one_lt
+  · exact two_le_of_legendreSym_eq_neg_one h
+
 /-- `I_p° = ∅` when `p ≠ d` and `(p / d) ≠ -1`. -/
 theorem partnerExponents_of_ne_of_legendreSym_ne_neg_one (h₁ : p ≠ d)
     (h₂ : legendreSym d p ≠ -1) : partnerExponents d p = ∅ := by

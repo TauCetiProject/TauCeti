@@ -116,7 +116,7 @@ theorem isEigenvalueEnumeration_iff_charpoly_eq_prod {A : Matrix n n R} {α : n 
   rw [isEigenvalueEnumeration_iff_isRootEnumeration]
   simpa only [Algebra.algebraMap_self, RingHom.id_apply, Function.comp_def] using
     A.charpoly_monic.isRootEnumeration_algebraMap_comp_iff
-      A.charpoly_natDegree_eq_dim (Function.injective_id : Function.Injective (algebraMap R R))
+      A.charpoly_natDegree_eq_dim.le (Function.injective_id : Function.Injective (algebraMap R R))
       (d := α)
 
 /-- Every entry of an eigenvalue enumeration is a root of the characteristic polynomial. -/

@@ -134,8 +134,9 @@ private theorem flat_hypotheses_of_isChangeOfVariables
   refine ⟨fun i j => contDiffOn_pullbackPrincipal_apply (hΦ.mono one_le_two) (hΨ.mono one_le_two)
       hΨΦ hΦΨ hBU' hBW ((hΦ2.mono hBU').of_le one_le_two)
       (by exact_mod_cast hΨ.contDiffOn) ha i j,
-    exists_uniformlyEllipticOn_pullbackPrincipal (hΦ.mono one_le_two) (hΨ.mono one_le_two) hΨΦ
-      hΦΨ hBU' ⟨y₀, mem_ball_self hr⟩ hBW hell,
+    let ⟨lam', Lam', hpull⟩ := exists_uniformlyEllipticOn_pullbackPrincipal (hΦ.mono one_le_two)
+      (hΨ.mono one_le_two) hΨΦ hΦΨ hBU' ⟨y₀, mem_ball_self hr⟩ hBW lam Lam
+    ⟨lam', Lam', hpull hell⟩,
     fun x hx => ?_, ?_⟩
   · -- `D²Ψ` is `α`-Hölder on a ball about `Φ x` inside `U`.
     obtain ⟨ρ, hρ, hρU⟩ := Metric.isOpen_iff.1 U.isOpen (Φ x) (hΦ.mapsTo (hBU' hx))

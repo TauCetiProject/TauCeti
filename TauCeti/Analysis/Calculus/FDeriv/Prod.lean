@@ -54,7 +54,9 @@ lines.
 The derivative of the reflected map `(s, t) ↦ u(-s, t)` is the derivative of `u` at the
 reflected point precomposed with the reflection `LinearIsometryEquiv.negFst`
 (`TauCeti.fderiv_comp_neg_fst`); in particular the reflection negates the derivative along the
-first factor and keeps the one along the second.
+first factor and keeps the one along the second, and it keeps the distance of the derivative to
+the derivative `(s, t) ↦ t • v` of a map constant along the first factor
+(`TauCeti.norm_fderiv_comp_neg_fst_sub_snd_smulRight`).
 
 The product `η (t) * u (t, x)` of a function of the first variable alone and a function on the
 product, with values in a normed commutative algebra, has the expected derivative, with a norm
@@ -155,6 +157,8 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   function of two variables is continuous in both variables.
 * `TauCeti.tsupport_fderiv_slice_right_subset`: the derivatives of the second-variable slices
   are supported in the topological support of the function.
+* `TauCeti.tsupport_deriv_slice_fst_subset`: a common closed support for nearby slices
+  also supports the derivative in the scalar first variable.
 * `TauCeti.fderiv_apply_mk_one_zero`: the derivative of a function in a scalar first variable,
   applied to `(1, 0)`, is the derivative of its first-variable slice.
 * `HasFDerivAt.comp_graph`, `TauCeti.fderiv_comp_graph_apply`: the chain rule along a graph
@@ -180,10 +184,14 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
 * `TauCeti.fderiv_comp_neg_fst`, `TauCeti.fderiv_comp_neg_fst_apply_mk_zero`,
   `TauCeti.fderiv_comp_neg_fst_apply_zero_mk`: the derivative of the reflected map
   `(s, t) ↦ u(-s, t)` and its derivatives along the two factors.
+* `TauCeti.norm_fderiv_comp_neg_fst_sub_snd_smulRight`: the reflection keeps the distance of the
+  derivative to that of a map constant along the first factor.
 * `TauCeti.hasFDerivAt_prodMk_fst_mul_snd`, `TauCeti.fderiv_prodMk_fst_mul_snd`: the derivative
   of the fibre rescaling `(y, w) ↦ (y, f y * w)`.
 * `TauCeti.fderiv_clm_apply_comp_inr`: the derivative of `(z, v) ↦ g z v` along the second factor
   is `g x`.
+* `HasFDerivAt.clm_comp_fst_apply`, `HasStrictFDerivAt.clm_comp_fst_apply`: the derivative of
+  `v ↦ π v.1 (S v)` for a family `π` of continuous linear maps depending on the first variable.
 -/
 
 public section
@@ -756,6 +764,18 @@ theorem tsupport_fderiv_slice_right_subset {E : Type*} [TopologicalSpace E] (f :
       (continuous_const.prodMk continuous_id).continuousAt
   simp [h.fderiv_eq]
 
+open scoped Topology in
+/-- A spatial support bound shared by nearby slices also bounds the support of the
+derivative in the scalar parameter. -/
+theorem tsupport_deriv_slice_fst_subset {P : Type*} [TopologicalSpace P]
+    {f : 𝕜 → P → G} {t : 𝕜} {K : Set P} (hK : IsClosed K)
+    (hzero : ∀ᶠ s in 𝓝 t, ∀ x ∉ K, f s x = 0) :
+    tsupport (fun x ↦ deriv (fun s ↦ f s x) t) ⊆ K := by
+  refine closure_minimal (fun x hx ↦ by_contra fun hxK ↦ hx ?_) hK
+  have h : (fun s ↦ f s x) =ᶠ[𝓝 t] fun _ ↦ 0 :=
+    hzero.mono fun s hs ↦ hs x hxK
+  simpa only [deriv_const] using h.deriv_eq
+
 /-- The derivative in the second variable of a first partial derivative `fderiv 𝕜 u · v` is the
 second derivative of `u` in the direction `(0, 1)`. -/
 theorem hasDerivAt_fderiv_apply_snd {u : E × 𝕜 → G} {a : E} {t : 𝕜}
@@ -892,6 +912,27 @@ theorem fderiv_clm_apply_comp_inr {g : E → F →L[𝕜] G} {x : E} (hg : Diffe
   ext w
   simp [hd]
 
+/-- The derivative of `v ↦ π v.1 (S v)` at `u`, for a family `π : E → F →L[𝕜] G` of continuous
+linear maps with derivative `π'` at `u.1` and `S : E × X → F` with derivative `S'` at `u`:
+`π u.1 ∘ S' + (v ↦ π' v.1 (S u))`. -/
+theorem _root_.HasFDerivAt.clm_comp_fst_apply {π : E → F →L[𝕜] G} {π' : E →L[𝕜] F →L[𝕜] G}
+    {S : E × X → F} {S' : E × X →L[𝕜] F} {u : E × X} (hπ : HasFDerivAt π π' u.1)
+    (hS : HasFDerivAt S S' u) :
+    HasFDerivAt (fun v ↦ π v.1 (S v))
+      (π u.1 ∘L S' + π'.flip (S u) ∘L ContinuousLinearMap.fst 𝕜 E X) u :=
+  (HasFDerivAt.clm_apply (hπ.comp u hasFDerivAt_fst) hS).congr_fderiv (by ext <;> simp)
+
+/-- The strict derivative of `v ↦ π v.1 (S v)` at `u`, for a family `π : E → F →L[𝕜] G` of
+continuous linear maps with strict derivative `π'` at `u.1` and `S : E × X → F` with strict
+derivative `S'` at `u`: `π u.1 ∘ S' + (v ↦ π' v.1 (S u))`. -/
+theorem _root_.HasStrictFDerivAt.clm_comp_fst_apply {π : E → F →L[𝕜] G}
+    {π' : E →L[𝕜] F →L[𝕜] G} {S : E × X → F} {S' : E × X →L[𝕜] F} {u : E × X}
+    (hπ : HasStrictFDerivAt π π' u.1) (hS : HasStrictFDerivAt S S' u) :
+    HasStrictFDerivAt (fun v ↦ π v.1 (S v))
+      (π u.1 ∘L S' + π'.flip (S u) ∘L ContinuousLinearMap.fst 𝕜 E X) u :=
+  (HasStrictFDerivAt.clm_apply (hπ.comp u hasStrictFDerivAt_fst) hS).congr_fderiv
+    (by ext <;> simp)
+
 end FstClmApplySnd
 
 /-- The product `η (t) * u (t, x)` of a function of the first variable alone and a function on the
@@ -1024,6 +1065,18 @@ the second factor is that of `u` at `(-z.1, z.2)`. -/
 theorem fderiv_comp_neg_fst_apply_zero_mk {z : E × F} (y : F) :
     fderiv 𝕜 (fun w ↦ u (-w.1, w.2)) z (0, y) = fderiv 𝕜 u (-z.1, z.2) (0, y) := by
   simp [fderiv_comp_neg_fst]
+
+/-- The reflection `(s, t) ↦ (-s, t)` keeps the operator-norm distance of the derivative of a map
+`u : E × 𝕜 → G` to the derivative `(s, t) ↦ t • v` of a map constant along the first factor, such
+as a stationary cylinder: the distance for `w ↦ u(-w.1, w.2)` at `z` equals that for `u` at
+`(-z.1, z.2)`. -/
+theorem norm_fderiv_comp_neg_fst_sub_snd_smulRight {u : E × 𝕜 → G} {z : E × 𝕜} (v : G) :
+    ‖fderiv 𝕜 (fun w ↦ u (-w.1, w.2)) z - (ContinuousLinearMap.snd 𝕜 E 𝕜).smulRight v‖ =
+      ‖fderiv 𝕜 u (-z.1, z.2) - (ContinuousLinearMap.snd 𝕜 E 𝕜).smulRight v‖ := by
+  -- The reflection fixes `snd.smulRight v` and preserves operator norms.
+  rw [fderiv_comp_neg_fst, ← ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ (negFst 𝕜 E 𝕜)]
+  congr 1
+  ext <;> simp
 
 end Reflection
 

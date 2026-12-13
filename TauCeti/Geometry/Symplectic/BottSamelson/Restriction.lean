@@ -75,6 +75,8 @@ the pseudoholomorphic inclusion of a complex submanifold is Kähler
 
 * `TauCeti.BottSamelson.ambientPoint`: the map `([v₁], [m], [v]) ↦ ([v₁], [conj m], [v])` from
   `ℙ ℂ (Fin 3 → ℂ)³` to the ambient model `CP² × CP² × CP²`.
+* `TauCeti.BottSamelson.ambientPointInv`: its smooth inverse
+  (`TauCeti.BottSamelson.contMDiff_ambientPointInv`).
 * `TauCeti.BottSamelson.kahlerAmbientForm`: the form `2π (a ω_FS ⊕ b ω_FS ⊕ c ω_FS)` on
   `ℙ ℂ (Fin 3 → ℂ)³`.
 * `TauCeti.BottSamelson.varietyForm`: the restriction of `a σ₁ + b σ₂ + c σ₁` to `X`.
@@ -151,6 +153,44 @@ theorem contMDiff_ambientPoint :
   (contMDiff_homeomorphProjectivization_symm_real 2 ∞).prodMap
     ((contMDiff_conjugation.comp (contMDiff_homeomorphProjectivization_symm_real 2 ∞)).prodMap
       (contMDiff_homeomorphProjectivization_symm_real 2 ∞))
+
+/-- The **inverse of the ambient point**: the map `(L₁, P^⊥, L) ↦ (L₁, P, L)` from the ambient model
+`CP² × CP² × CP²` back to triples of points of `ℙ ℂ (Fin 3 → ℂ)`. It reads each factor through the
+identification `CP² ≃ ℙ ℂ (Fin 3 → ℂ)`, after conjugation on the plane factor. -/
+def ambientPointInv
+    (y : ComplexProjectiveSpace 2 × ComplexProjectiveSpace 2 × ComplexProjectiveSpace 2) :
+    ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) :=
+  Prod.map (homeomorphProjectivization 2)
+    (Prod.map (homeomorphProjectivization 2 ∘ conjugation 2) (homeomorphProjectivization 2)) y
+
+/-- The inverse of the ambient point, factor by factor. -/
+@[simp]
+theorem ambientPointInv_apply
+    (y : ComplexProjectiveSpace 2 × ComplexProjectiveSpace 2 × ComplexProjectiveSpace 2) :
+    ambientPointInv y =
+      (homeomorphProjectivization 2 y.1, homeomorphProjectivization 2 (conjugation 2 y.2.1),
+        homeomorphProjectivization 2 y.2.2) :=
+  (rfl)
+
+/-- The inverse of the ambient point undoes it. -/
+theorem ambientPointInv_ambientPoint
+    (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)) :
+    ambientPointInv (ambientPoint x) = x := by
+  simp
+
+/-- The ambient point undoes its inverse. -/
+theorem ambientPoint_ambientPointInv
+    (y : ComplexProjectiveSpace 2 × ComplexProjectiveSpace 2 × ComplexProjectiveSpace 2) :
+    ambientPoint (ambientPointInv y) = y := by
+  simp
+
+/-- The inverse of the ambient point is smooth for the underlying real manifolds. -/
+theorem contMDiff_ambientPointInv :
+    ContMDiff (𝓘(ℝ, Fin 2 → ℂ).prod (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 2 → ℂ)))
+      (𝓘(ℝ, Fin 2 → ℂ).prod (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 2 → ℂ))) ∞ ambientPointInv :=
+  (contMDiff_homeomorphProjectivization_real 2 ∞).prodMap
+    (((contMDiff_homeomorphProjectivization_real 2 ∞).comp contMDiff_conjugation).prodMap
+      (contMDiff_homeomorphProjectivization_real 2 ∞))
 
 /-- The ambient point is surjective, since the identification `ℙ ℂ (Fin 3 → ℂ) ≃ CP²` is a
 homeomorphism and conjugation is an involution. -/

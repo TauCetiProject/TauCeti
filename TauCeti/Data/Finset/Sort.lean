@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Data.Finset.Sort
+public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.List.Rotate
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import Mathlib.Order.Fin.Tuple
@@ -34,6 +35,11 @@ pairs.
 
 The `m`-th element of a finset `s` in increasing order, `s.orderEmbOfFin h m`, has exactly `m`
 elements of `s` below it.
+
+For a finset `s` of `k` elements of a linear order, the increasing pairs with both endpoints in `s`
+are the images of the increasing pairs of `Fin k` under the increasing enumeration of `s`
+(`Finset.mem_map_prodMap_orderEmbOfFin_iff`). This restricts a function of the entries `i < j` of
+a matrix to a principal minor.
 
 Deleting the elements of a finset `S` of `Fin n` and renumbering the remaining ones in increasing
 order renumbers the positions `0, …, n` by `Finset.collapse S`, the number of remaining elements
@@ -66,6 +72,12 @@ The differences of consecutive elements of the sorted list of a finset `s`, clos
 `c`, form the image of `s` under any map giving the distance to the next element of `s`, and the
 distance to `c` from the largest element
 (`Finset.coe_zipWith_sub_sort_tail_append_singleton_eq_map`).
+
+In a linear order, the sorted list of `T` splits at any `a` into the sorted elements below `a`
+followed by the sorted elements at least `a` (`Finset.sort_eq_sort_filter_lt_append`); when
+`a ∈ T`, the latter list is `a` followed by the sorted elements above `a`
+(`Finset.sort_filter_le_eq_cons`), and if `b > a` is the next element of `T` after `a`, the
+elements above `a` are those at least `b` (`Finset.filter_lt_eq_filter_le`).
 
 Sorting the interval `[a, b)` of natural numbers lists `a, a + 1, …, b - 1`, `Nat.sort_Ico`.
 
@@ -354,6 +366,24 @@ theorem val_le_val_orderEmbOfFin {n : ℕ} (s : Finset (Fin n)) {k : ℕ} (h : #
     _ ≤ #(Iio (s.orderEmbOfFin h m)) := card_le_card fun _ hx ↦ mem_Iio.2 (mem_filter.1 hx).2
     _ = s.orderEmbOfFin h m := Fin.card_Iio _
 
+/-- **The increasing pairs of a finset.** The images of the pairs `i < j` in `Fin k` under the
+increasing enumeration of a finset `s` of `k` elements of a linear order are the pairs `a < b`
+with both endpoints in `s`. -/
+theorem mem_map_prodMap_orderEmbOfFin_iff (s : Finset α) {k : ℕ} (h : #s = k) {p : α × α} :
+    p ∈ ({q | q.1 < q.2} : Finset (Fin k × Fin k)).map
+        ((s.orderEmbOfFin h).toEmbedding.prodMap (s.orderEmbOfFin h).toEmbedding) ↔
+      p.1 < p.2 ∧ p.1 ∈ s ∧ p.2 ∈ s := by
+  constructor
+  · rintro hp
+    obtain ⟨q, hq, rfl⟩ := mem_map.1 hp
+    simpa using hq
+  · rintro ⟨hlt, h₁, h₂⟩
+    obtain ⟨i, hi⟩ : p.1 ∈ Set.range (s.orderEmbOfFin h) := by simpa using h₁
+    obtain ⟨j, hj⟩ : p.2 ∈ Set.range (s.orderEmbOfFin h) := by simpa using h₂
+    refine mem_map.2 ⟨(i, j), ?_, ?_⟩
+    · simpa [← hi, ← hj] using hlt
+    · simp [hi, hj]
+
 section Collapse
 
 variable {n : ℕ}
@@ -513,6 +543,44 @@ theorem removeNth_orderEmbOfFin_symm_eq {I : Type*} [LinearOrder I]
     exact mem_erase.mpr ⟨fun h ↦ k.succAbove_ne j (e.injective (h.trans hek.symm)),
       orderEmbOfFin_mem s hsCard _⟩
   · exact e.strictMono.comp (Fin.strictMono_succAbove k)
+
+/-- Sorting a finset splits it at any element. -/
+theorem sort_eq_sort_filter_lt_append (T : Finset α) (a : α) :
+    T.sort = (T.filter (· < a)).sort ++ (T.filter (a ≤ ·)).sort := by
+  refine (Finset.sortedLT_sort T).eq_of_mem_iff ?_ fun x ↦ ?_
+  · refine List.sortedLT_append.mpr ⟨Finset.sortedLT_sort _, Finset.sortedLT_sort _,
+      fun x hx y hy ↦ ?_⟩
+    simp only [Finset.mem_sort, Finset.mem_filter] at hx hy
+    exact hx.2.trans_le hy.2
+  · simp only [Finset.mem_sort, List.mem_append, Finset.mem_filter]
+    constructor
+    · intro hx
+      rcases lt_or_ge x a with h | h
+      exacts [Or.inl ⟨hx, h⟩, Or.inr ⟨hx, h⟩]
+    · rintro (⟨hx, -⟩ | ⟨hx, -⟩) <;> exact hx
+
+/-- The sorted elements at least `a ∈ T` are `a` followed by those larger than `a`. -/
+theorem sort_filter_le_eq_cons (T : Finset α) {a : α} (ha : a ∈ T) :
+    (T.filter (a ≤ ·)).sort = a :: (T.filter (a < ·)).sort := by
+  have : T.filter (a ≤ ·) = insert a (T.filter (a < ·)) := by
+    ext c
+    simp only [Finset.mem_filter, Finset.mem_insert]
+    constructor
+    · rintro ⟨hc, hac⟩
+      rcases hac.lt_or_eq with h | rfl
+      exacts [Or.inr ⟨hc, h⟩, Or.inl rfl]
+    · rintro (rfl | ⟨hc, hac⟩)
+      exacts [⟨ha, le_rfl⟩, ⟨hc, hac.le⟩]
+  rw [this, Finset.sort_insert]
+  · exact fun c hc ↦ (Finset.mem_filter.mp hc).2.le
+  · exact fun h ↦ lt_irrefl a (Finset.mem_filter.mp h).2
+
+/-- The elements larger than `a` are those at least its successor `b`. -/
+theorem filter_lt_eq_filter_le (T : Finset α) {a b : α} (hab : a < b)
+    (hnext : ∀ c ∈ T, a < c → b ≤ c) : T.filter (a < ·) = T.filter (b ≤ ·) := by
+  ext c
+  simp only [Finset.mem_filter]
+  exact ⟨fun ⟨hc, h⟩ ↦ ⟨hc, hnext c hc h⟩, fun ⟨hc, h⟩ ↦ ⟨hc, hab.trans_le h⟩⟩
 
 end LinearOrder
 

@@ -9,16 +9,27 @@ public import Mathlib.Algebra.Order.Floor.Ring
 public import Mathlib.Algebra.Order.Interval.Finset.Basic
 public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Data.Int.Interval
+public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Set.Card
+public import Mathlib.Order.Lattice.Nat
 import Mathlib.Algebra.Order.Group.Defs
 import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Data.Finset.Max
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Positivity
 
 /-!
 # Integer intervals: translation boundaries and absolute-value balls
 
 The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`), and
 every member `k` of `[c - n, c + n]` satisfies `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
+Likewise the window `[k - L, k + L)` has `2 L` elements (`Int.card_Ico_sub_add`), each at distance
+at most `L` from `k` (`Int.abs_sub_le_of_mem_Ico`).
+For `0 < n`, reduction modulo `n` lands in `[0, n)` (`Int.mapsTo_emod_Ico`). For `0 < d`, the
+indices `k : ℕ` of the terms `x - k d` of a descending progression that lie in a set bounded below
+have a greatest element whenever there is one (`Int.isGreatest_sSup_sub_mul_mem`), and the term
+with that greatest index is the least element of the set in its residue class modulo `d`
+(`Int.isLeast_sub_sSup_mul_mem`).
 Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of its elements.
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
@@ -90,6 +101,59 @@ theorem natAbs_le_of_mem_Icc_sub_add {n : ℕ} {c k : ℤ}
   obtain ⟨hlo, hhi⟩ := Finset.mem_Icc.1 hk
   have h₁ := neg_abs_le c
   have h₂ := le_abs_self c
+  omega
+
+/-- The window `[k - L, k + L)` of integers has `2 L` elements. -/
+theorem card_Ico_sub_add (k : ℤ) (L : ℕ) : #(Ico (k - L) (k + L)) = 2 * L := by
+  rw [card_Ico]
+  omega
+
+/-- A member `j` of `Finset.Ico (k - L) (k + L)` satisfies `|j - k| ≤ L`. -/
+theorem abs_sub_le_of_mem_Ico {L : ℕ} {k j : ℤ} (hj : j ∈ Ico (k - L) (k + L)) :
+    |j - k| ≤ L := by
+  rw [mem_Ico] at hj
+  rw [abs_sub_le_iff]
+  omega
+
+/-- For a positive modulus `n`, reduction modulo `n` maps every set of integers into the interval
+`[0, n)` of canonical representatives. -/
+theorem mapsTo_emod_Ico {n : ℤ} (hn : 0 < n) (s : Set ℤ) : Set.MapsTo (· % n) s (Set.Ico 0 n) :=
+  fun b _ => ⟨emod_nonneg b hn.ne', emod_lt_of_pos b hn⟩
+
+/-- For `0 < d` and a set `A` of integers bounded below, if some term `x - k d` with `k : ℕ` lies
+in `A`, then the supremum of these `k` is the greatest of them. -/
+theorem isGreatest_sSup_sub_mul_mem {A : Set ℤ} {d x : ℤ} (hd : 0 < d) (hbdd : BddBelow A)
+    (hne : {k : ℕ | x - k * d ∈ A}.Nonempty) :
+    IsGreatest {k : ℕ | x - k * d ∈ A} (sSup {k : ℕ | x - k * d ∈ A}) := by
+  obtain ⟨L, hL⟩ := hbdd
+  have hbdd' : BddAbove {k : ℕ | x - k * d ∈ A} := by
+    refine ⟨(x - L).toNat, fun k hk => ?_⟩
+    have h1 := hL hk
+    have h2 : (k : ℤ) ≤ k * d := le_mul_of_one_le_right (by positivity) hd
+    omega
+  exact ⟨Nat.sSup_mem hne hbdd', fun _ hk => le_csSup hbdd' hk⟩
+
+/-- For `0 < d` and a set `A` of integers bounded below, if some term `x - k d` with `k : ℕ` lies
+in `A`, then the term with the greatest such `k` is the least element of `A` in its residue class
+modulo `d`. -/
+theorem isLeast_sub_sSup_mul_mem {A : Set ℤ} {d x : ℤ} (hd : 0 < d) (hbdd : BddBelow A)
+    (hne : {k : ℕ | x - k * d ∈ A}.Nonempty) :
+    IsLeast {y ∈ A | y ≡ x - sSup {k : ℕ | x - k * d ∈ A} * d [ZMOD d]}
+      (x - sSup {k : ℕ | x - k * d ∈ A} * d) := by
+  obtain ⟨hk, hmax⟩ := isGreatest_sSup_sub_mul_mem hd hbdd hne
+  set k := sSup {k : ℕ | x - k * d ∈ A}
+  refine ⟨⟨hk, ModEq.rfl⟩, fun y ⟨hy, hmod⟩ => ?_⟩
+  -- An element of `A` below `x - k d` in its class would be `x - (k + j) d` with `0 < j`.
+  by_contra! hlt
+  obtain ⟨j, hj⟩ := modEq_iff_dvd.mp hmod
+  have hj0 : 0 < j := pos_of_mul_pos_right (hj ▸ sub_pos.mpr hlt) hd.le
+  have hy' : x - ((k + j.toNat : ℕ) : ℤ) * d = y := by
+    push_cast
+    rw [toNat_of_nonneg hj0.le]
+    linear_combination hj
+  have hjk : k + j.toNat ∈ {k : ℕ | x - k * d ∈ A} := by
+    simpa only [Set.mem_ofPred_eq, hy'] using hy
+  have := hmax hjk
   omega
 
 end Int

@@ -29,7 +29,8 @@ pointwise multiplication, with the estimate
 
 for a constant `C` depending only on `E`, `k` and `p` (`TauCeti.Wkp.exists_norm_mul_le`).
 Multiplication is then a bounded bilinear map `W^{k,p}(E) × W^{k,p}(E) → W^{k,p}(E)`
-(`TauCeti.Wkp.mulOfFinrankLtL`). For
+(`TauCeti.Wkp.mulOfFinrankLtL`), and finite nonempty products of its elements again lie in
+`W^{k,p}(E)` (`TauCeti.Wkp.exists_value_ae_eq_prod_of_finrank_lt_mul`). For
 `p > n` this holds at every order `k ≥ 1` (`TauCeti.Wkp.mulL`), since then every factor of positive
 order is bounded, and the two multiplications agree where both are defined
 (`TauCeti.Wkp.mulOfFinrankLtL_eq_mulL`). The content here is the range `1 ≤ p ≤ n` with
@@ -413,6 +414,23 @@ theorem mulOfFinrankLtL_eq_mulL {q : ℝ≥0} [Fact (1 ≤ (q : ℝ≥0∞))]
     mulOfFinrankLtL hk = mulL (mu := (volume : Measure E)) hq j := by
   ext u v
   exact (eq_mulL_iff hq).2 (value_mulOfFinrankLtL_ae hk u v)
+
+/-- **Finite products in `W^{k,p}(E)` for `k p > dim E`.** For a nonempty finite set `s` of
+indices and `u l ∈ W^{k,p}(E)`, the pointwise product of the values of the `u l`, `l ∈ s`, is the
+value of an element of `W^{k,p}(E)`. The empty product, the constant `1`, is excluded: it does not
+lie in `Lᵖ(E)` for `p < ∞` unless `E = 0`. -/
+theorem exists_value_ae_eq_prod_of_finrank_lt_mul (hk : (finrank ℝ E : ℝ) < k * p.toReal)
+    {ι : Type*} {s : Finset ι} (hs : s.Nonempty) (u : ι → Wkp (volume : Measure E) ⊤ p k) :
+    ∃ w : Wkp (volume : Measure E) ⊤ p k,
+      (value k w : E → ℝ) =ᵐ[volume] fun x ↦ ∏ l ∈ s, value k (u l) x := by
+  classical
+  induction hs using Finset.Nonempty.cons_induction with
+  | singleton a => exact ⟨u a, .of_forall fun x ↦ by simp⟩
+  | cons a t hat _ ih =>
+    obtain ⟨v, hv⟩ := ih
+    refine ⟨mulOfFinrankLtL hk (u a) v, ?_⟩
+    filter_upwards [value_mulOfFinrankLtL_ae hk (u a) v, hv] with x h₁ h₂
+    rw [h₁, h₂, Finset.prod_cons]
 
 end Wkp
 

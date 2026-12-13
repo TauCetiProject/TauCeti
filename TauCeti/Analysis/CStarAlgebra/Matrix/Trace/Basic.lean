@@ -16,6 +16,7 @@ import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 import TauCeti.Analysis.CStarAlgebra.Matrix.LinearMap
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
+import TauCeti.LinearAlgebra.Matrix.HomMultiplicity
 
 /-!
 # The normalized trace and 2-norm on matrix algebras
@@ -63,6 +64,8 @@ norm come from the C⋆-order: `y⋆(x⋆x)y ≤ ‖x‖² y⋆y` and the trace 
   for a positive contraction `h`.
 * `CStarMatrix.normalizedTwoNorm_map_mul_sub_le_of_normalizedTwoNorm_sub_le`: contractive maps
   into `M_k` that are close in `‖·‖₂` have close multiplicativity defects.
+* `CStarMatrix.normalizedTrace_map_eq_mul`: `tr_l(f x) = tr_l(f 1) tr_k(x)` for every linear
+  multiplicative map `f : M_k → M_l`, such as a corner embedding.
 * `CStarMatrix.normalizedTrace_reindexₐ`, `CStarMatrix.normalizedTwoNorm_reindexₐ`: `tr_k` and
   `‖·‖₂` do not depend on the labelling of the index type, so the statements below over `n ⊕ m`
   and `n × m` give those over `Fin (k + l)` and `Fin (k * l)`.
@@ -550,6 +553,37 @@ theorem normalizedTrace_comp_reindexₐ (e : n ≃ m) :
     normalizedTrace.comp (.ofClass (reindexₐ ℂ ℂ e)) = normalizedTrace := by
   ext x
   simp
+
+/-- **The normalized trace along a homomorphism of matrix algebras.** For a linear multiplicative
+map `f : M_k → M_l`, not necessarily unital (for instance the embedding of `M_k` as a corner of
+`M_l`), `tr_l(f x) = tr_l(f 1) tr_k(x)`. -/
+theorem normalizedTrace_map_eq_mul [DecidableEq m] {F : Type*}
+    [FunLike F (CStarMatrix m m ℂ) (CStarMatrix n n ℂ)]
+    [NonUnitalAlgHomClass F ℂ (CStarMatrix m m ℂ) (CStarMatrix n n ℂ)] (f : F)
+    (x : CStarMatrix m m ℂ) :
+    normalizedTrace (f x) = normalizedTrace (f 1) * normalizedTrace x := by
+  classical
+  -- transport `f` to plain matrices, where its trace is a multiple of the trace
+  let g : Matrix m m ℂ →ₙₐ[ℂ] Matrix n n ℂ :=
+    { toFun y := (ofMatrixStarAlgEquiv (A := ℂ)).symm (f (ofMatrixStarAlgEquiv y))
+      map_smul' c y := by simp
+      map_zero' := by simp
+      map_add' y z := by simp
+      map_mul' y z := by simp }
+  have hgf (y : CStarMatrix m m ℂ) : g (ofMatrix.symm y) = ofMatrix.symm (f y) := by
+    apply (ofMatrixStarAlgEquiv (n := n) (A := ℂ)).injective
+    simp [g, ← ofMatrix_eq_ofMatrixStarAlgEquiv]
+  have hg (y : CStarMatrix m m ℂ) : (ofMatrix.symm (f y)).trace =
+      Matrix.homMultiplicity g * (ofMatrix.symm y).trace := by
+    rw [← hgf]
+    exact Matrix.trace_map_eq_homMultiplicity_mul g (ofMatrix.symm y)
+  cases isEmpty_or_nonempty m
+  · rw [show x = 0 from CStarMatrix.ext fun i _ ↦ isEmptyElim i]
+    simp
+  · have hm : (Fintype.card m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+    rw [normalizedTrace_apply, normalizedTrace_apply, normalizedTrace_apply, hg, hg,
+      ofMatrix_symm_one, Matrix.trace_one]
+    field_simp
 
 /-- The normalized 2-norm does not depend on the labelling of the index type. -/
 @[simp]

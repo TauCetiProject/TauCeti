@@ -26,7 +26,9 @@ dual of `H1c`: the coboundary and the dual coboundary are adjoint up to sign
 (`linearCombination_comp_compactlySupportedCoboundary`), and for a commutative ring `R`,
 `H1cDualEquivLinearMap` identifies `H1cDual R M h` with the `R`-linear maps from `H1c R R h`
 to `M`. Any abelian group `M` is a `ℤ`-module, so taking `R = ℤ` identifies the kernel with the
-`ℤ`-linear maps from `H1c ℤ ℤ h` to `M`.
+`ℤ`-linear maps from `H1c ℤ ℤ h` to `M`. The dual coboundary commutes with additive maps of
+coefficients (`dualCoboundary_map`), so such a map carries `H1cDual` with coefficients `M` into
+`H1cDual` with coefficients `N` (`comp_mem_H1cDual`).
 
 See Colmez, Dospinescu and Nizioł, *Cohomologie des courbes analytiques p-adiques*, §1.2.
 -/
@@ -229,6 +231,23 @@ theorem mem_H1cDual_iff {φ : G.Edge → M} :
           (if G.tgt? e = some v then φ e else 0) := by
   simp only [LinearMap.mem_ker, funext_iff, dualCoboundary_apply, Finset.sum_sub_distrib,
     Pi.zero_apply, sub_eq_zero]
+
+/-- The dual coboundary commutes with additive maps of coefficients. -/
+theorem dualCoboundary_map {N F : Type*} [AddCommGroup N] [Module R N] [FunLike F M N]
+    [AddMonoidHomClass F M N] (f : F) (φ : G.Edge → M) :
+    G.dualCoboundary R N h (f ∘ φ) = f ∘ G.dualCoboundary R M h φ := by
+  classical
+  ext v
+  simp [map_sum, apply_ite f]
+
+/-- Edge cochains with zero divergence are carried to edge cochains with zero divergence by
+additive maps of coefficients. -/
+theorem comp_mem_H1cDual {N F : Type*} [AddCommGroup N] [Module R N] [FunLike F M N]
+    [AddMonoidHomClass F M N] (f : F) {φ : G.Edge → M} (hφ : φ ∈ G.H1cDual R M h) :
+    f ∘ φ ∈ G.H1cDual R N h := by
+  rw [LinearMap.mem_ker, dualCoboundary_map, LinearMap.mem_ker.mp hφ]
+  ext v
+  simp
 
 end DualCoboundary
 

@@ -72,7 +72,8 @@ its witness, which is the quantifier case.
   `substBounds_iInf_mem_iff`: a Skolem template respects the connectives on instances.
 * `FirstOrder.Language.EMTemplate.IsSkolemTemplate.substBounds_all_mem_iff`: a Skolem template
   declares an instance of a universal member true exactly when it declares true the instance of its
-  body at the witness.
+  body at the witness, and `substBounds_snoc_mem_of_all_mem`: then it declares true the instance
+  of its body at every term.
 
 ## References
 
@@ -119,6 +120,14 @@ theorem substBounds_mem_substInstances {ψ : L.BoundedFormulaω Empty n} (hψ : 
 /-- Every member is a substitution instance of itself, at the bound variables. -/
 theorem subset_substInstances : (A : Set (Σ n, L.BoundedFormulaω Empty n)) ⊆ A.substInstances :=
   fun p hp ↦ ⟨p, hp, fun i ↦ Term.var (Sum.inr i), substBounds_var p.2⟩
+
+/-- If `A` contains the equation `x₀ = x₁`, every equation between terms in bound positions is a
+substitution instance. -/
+theorem equal_mem_substInstances
+    (hEq : (⟨2, equal (Term.var (Sum.inr 0)) (Term.var (Sum.inr 1))⟩ :
+      Σ n, L.BoundedFormulaω Empty n) ∈ A)
+    (t₁ t₂ : L.Term (Empty ⊕ Fin n)) : ⟨n, equal t₁ t₂⟩ ∈ A.substInstances := by
+  simpa [substBounds_equal] using substBounds_mem_substInstances hEq ![t₁, t₂]
 
 theorem substInstances_mono (h : A ≤ B) : A.substInstances ⊆ B.substInstances :=
   fun _ ⟨q, hq, τ, hτ⟩ ↦ ⟨q, h hq, τ, hτ⟩
@@ -373,6 +382,28 @@ theorem substBounds_all_mem_iff (hΦ : IsSkolemTemplate.{_, _, w} Γ wit Φ)
     funext x
     rcases x with e | j
     exacts [e.elim, rfl]
+  | cast j => simp only [Fin.snoc_castSucc]
+
+/-- **Universal instantiation.** If a Skolem template declares an instance `∀y ψ(τ, y)` of a
+universal member true, it declares true the instance `ψ(τ, σ)` of its body at every term `σ`. -/
+theorem substBounds_snoc_mem_of_all_mem (hΦ : IsSkolemTemplate.{_, _, w} Γ wit Φ)
+    {ψ : L.BoundedFormulaω Empty (n + 1)} (h : ⟨n, ψ.all⟩ ∈ Γ)
+    (τ : Fin n → L.Term (Empty ⊕ Fin m)) (σ : L.Term (Empty ⊕ Fin m))
+    (hmem : ψ.all.substBounds τ ∈ Φ.formulas m) :
+    ψ.substBounds (Fin.snoc τ σ) ∈ Φ.formulas m := by
+  obtain ⟨N, _, -, b, hb⟩ := hΦ.exists_realize_iff m
+    {ψ.all.substBounds τ, ψ.substBounds (Fin.snoc τ σ)} (Set.toFinite _) <| by
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+      rintro _ (rfl | rfl)
+      exacts [substBounds_mem_substInstances h τ,
+        substBounds_mem_substInstances (Γ.all_mem h) _]
+  rw [← hb _ (by simp)]
+  have := (hb _ (by simp)).2 hmem
+  rw [realize_substBounds, realize_all] at this
+  rw [realize_substBounds]
+  convert this (σ.realize (Sum.elim Empty.elim b)) using 2 with i
+  induction i using Fin.lastCases with
+  | last => simp only [Fin.snoc_last]
   | cast j => simp only [Fin.snoc_castSucc]
 
 end IsSkolemTemplate

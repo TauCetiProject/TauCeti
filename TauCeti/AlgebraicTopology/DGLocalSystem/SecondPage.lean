@@ -106,6 +106,10 @@ cocycle acting through the representation of the fundamental group
 * `TauCeti.DGRightModuleCat.cohomologyLocalSystem`,
   `TauCeti.DGRightModuleCat.cohomologyLocalSystemMonodromyEquiv`: the classical local system
   `H^k(𝓕)` and the identification of its fibre with `H^k(𝓕)` as a representation.
+* `TauCeti.DGRightModuleCat.cohomologyLocalSystemMap`,
+  `TauCeti.DGRightModuleCat.cohomologyLocalSystemFunctor`: `𝓕 ↦ H^k(𝓕)` as a functor to classical
+  local systems; a quasi-isomorphism induces isomorphisms of it
+  (`TauCeti.DGRightModuleCat.isIso_cohomologyLocalSystemMap`).
 
 ## References
 
@@ -476,6 +480,78 @@ theorem coe_op_smul_cohomologyLocalSystem (p : ℤ) (a : loopChainAlgebra X x R)
   -- A chain acts on the classical DG local system by `classicalAction` on its fibre, and
   -- `cohomologyLocalSystemMonodromyEquiv` is the identity, both by definition.
   exact M.isDGRightModule.coe_apply_classicalAction_op (M.cohomologyLocalSystemMonodromyEquiv p) a v
+
+/-- The local system `H^p(𝓕)` is zero exactly when `H^p(𝓕) = 0`. -/
+theorem isZero_cohomologyLocalSystem_iff (p : ℤ) :
+    IsZero (M.cohomologyLocalSystem p) ↔ M.isDGRightModule.cohomologyGrading p = ⊥ := by
+  rw [Functor.isZero_iff]
+  simp_rw [cohomologyLocalSystem_obj, ModuleCat.isZero_of_iff_subsingleton,
+    Submodule.subsingleton_iff_eq_bot]
+  exact ⟨fun h ↦ h (FundamentalGroupoid.mk x), fun h _ ↦ h⟩
+
+/-! #### Functoriality -/
+
+variable {M} {N P : DGLocalSystem.{uM} X x R}
+
+/-- **The morphism of local systems of homology** `H^p(f) : H^p(𝓕) ⟶ H^p(𝓖)` induced by a
+morphism `f` of DG local systems: on every fibre it is the map induced by `f` on `H^p`. -/
+def cohomologyLocalSystemMap (f : M ⟶ N) (p : ℤ) :
+    M.cohomologyLocalSystem p ⟶ N.cohomologyLocalSystem p :=
+  LocalCoefficientSystem.ofRepresentationMap x (cohomologyGradingIntertwiningMap f p)
+
+/-- On every fibre, `H^p(f)` is the map induced by `f` on `H^p`. -/
+@[simp]
+theorem cohomologyLocalSystemMap_app_apply (f : M ⟶ N) (p : ℤ) (y : FundamentalGroupoid X)
+    (v : M.isDGRightModule.cohomologyGrading p) :
+    ((cohomologyLocalSystemMap f p).app y).hom v = DGRightModuleHom.cohomologyGradingMap f p v :=
+  (LocalCoefficientSystem.ofRepresentationMap_app_apply x _ y v).trans
+    (cohomologyGradingIntertwiningMap_apply f p v)
+
+@[simp]
+theorem cohomologyLocalSystemMap_id (p : ℤ) :
+    cohomologyLocalSystemMap (𝟙 M) p = 𝟙 (M.cohomologyLocalSystem p) := by
+  rw [cohomologyLocalSystemMap, cohomologyGradingIntertwiningMap_id]
+  exact LocalCoefficientSystem.ofRepresentationMap_id x
+
+@[simp]
+theorem cohomologyLocalSystemMap_comp (f : M ⟶ N) (g : N ⟶ P) (p : ℤ) :
+    cohomologyLocalSystemMap (f ≫ g) p =
+      cohomologyLocalSystemMap f p ≫ cohomologyLocalSystemMap g p := by
+  rw [cohomologyLocalSystemMap, cohomologyGradingIntertwiningMap_comp]
+  exact LocalCoefficientSystem.ofRepresentationMap_comp x _ _
+
+variable (R x) in
+/-- **The local system of homology in degree `p`, as a functor** from DG local systems on a
+path-connected space to classical local systems: `𝓕 ↦ H^p(𝓕)`. -/
+-- Exposed so that its values are `cohomologyLocalSystem` by definition downstream.
+@[expose] def cohomologyLocalSystemFunctor (p : ℤ) :
+    DGLocalSystem.{uM} X x R ⥤ LocalCoefficientSystem.{u, u, uM} R X where
+  obj M := M.cohomologyLocalSystem p
+  map f := cohomologyLocalSystemMap f p
+  map_id _ := cohomologyLocalSystemMap_id p
+  map_comp f g := cohomologyLocalSystemMap_comp f g p
+
+@[simp]
+theorem cohomologyLocalSystemFunctor_obj (p : ℤ) :
+    (cohomologyLocalSystemFunctor R x p).obj M = M.cohomologyLocalSystem p :=
+  (rfl)
+
+@[simp]
+theorem cohomologyLocalSystemFunctor_map (f : M ⟶ N) (p : ℤ) :
+    (cohomologyLocalSystemFunctor R x p).map f = cohomologyLocalSystemMap f p :=
+  (rfl)
+
+/-- **A quasi-isomorphism induces an isomorphism of the local systems of homology** in every
+degree. -/
+theorem isIso_cohomologyLocalSystemMap {f : M ⟶ N} (hf : IsQuasiIso f) (p : ℤ) :
+    IsIso (cohomologyLocalSystemMap f p) := by
+  have (y : FundamentalGroupoid X) : IsIso ((cohomologyLocalSystemMap f p).app y) := by
+    have e : ⇑(ConcreteCategory.hom ((cohomologyLocalSystemMap f p).app y)) =
+        ⇑(DGRightModuleHom.cohomologyGradingMap f p) :=
+      funext fun v ↦ cohomologyLocalSystemMap_app_apply f p y v
+    rw [ConcreteCategory.isIso_iff_bijective, e]
+    exact DGRightModuleHom.IsQuasiIso.bijective_cohomologyGradingMap hf p
+  exact NatIso.isIso_of_isIso_app _
 
 end DGRightModuleCat
 

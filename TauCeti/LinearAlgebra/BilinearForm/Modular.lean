@@ -529,7 +529,7 @@ theorem exists_basis_toMatrix_mul_eq_of_isInternal [Module.Free R M] [Module.Fin
     rcases (hle i).lt_or_eq with hij | hij
     · exact ((h2.trans (dvd_pow_self π (by omega)))).mul_right _
     · -- A summand of scale `π ^ j` is even, and so is the inverse of its rescaled Gram matrix.
-      refine dvd_mul_of_dvd_right ((hUs i).two_dvd_inv_apply_self (hUdet i) (fun a ↦ ?_) a) _
+      refine dvd_mul_of_dvd_right ((hUs i).two_dvd_inv_apply_self (fun a ↦ ?_) a) _
       obtain ⟨c, hc⟩ := heven i hij (d i a) (d i a).property
       refine ⟨c, (mul_cancel_left_mem_nonZeroDivisors (pow_mem hπ' (e i))).mp ?_⟩
       simp only [U, toMatrix_apply]

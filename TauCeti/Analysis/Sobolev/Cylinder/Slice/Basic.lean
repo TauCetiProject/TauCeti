@@ -82,10 +82,10 @@ theorem slice_re_inner_ae_eq_zero_of_dense_span [FiniteDimensional ℂ F] {η : 
   let Λ : C(AddCircle (1 : ℝ), F) →L[ℝ] ℝ := LinearMap.mkContinuous
     { toFun := fun χ ↦ ∫ z, (inner ℂ (φ z.1 • χ z.2) (η z)).re ∂stripMeasure
       map_add' := fun χ χ' ↦ by
-        simp only [ContinuousMap.add_apply, smul_add, inner_add_left, add_re]
+        simp only [add_apply, smul_add, inner_add_left, add_re]
         exact integral_add (hint χ) (hint χ')
       map_smul' := fun c χ ↦ by
-        simp only [ContinuousMap.smul_apply, RingHom.id_apply, smul_eq_mul, smul_comm (φ _) c,
+        simp only [smul_apply, RingHom.id_apply, smul_eq_mul, smul_comm (φ _) c,
           inner_smul_left_eq_smul, Complex.smul_re]
         exact integral_const_mul _ _ }
     (∫ z, |φ z.1| * ‖η z‖ ∂stripMeasure) fun χ ↦ by

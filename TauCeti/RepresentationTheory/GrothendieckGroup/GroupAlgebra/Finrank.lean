@@ -14,8 +14,9 @@ import TauCeti.RepresentationTheory.AsModule
 /-!
 # Dimension and induction in the Grothendieck group of a group algebra
 
-For a finite group `G` over a field `k`, dimension sends the unit of `G₀(k[G])` to one.
-Induction from a subgroup `S` multiplies dimension by the index `[G : S]`. In particular,
+For a finite monoid `G` over a field `k`, dimension sends the unit of `G₀(k[G])` to one
+and preserves its tensor product multiplication. For a finite group, induction from a
+subgroup `S` multiplies dimension by the index `[G : S]`. In particular,
 every class induced from `S` has dimension divisible by this index, even for virtual classes
 of negative dimension and in characteristic dividing the group order.
 
@@ -30,6 +31,7 @@ These dimension constraints detect necessary multipliers in induction theorems.
 
 public section
 
+open CategoryTheory MonoidalCategory
 open scoped MonoidAlgebra
 
 namespace TauCeti
@@ -57,6 +59,21 @@ theorem finrankK0_fdRepK0RingEquiv_of (V : FDRep k G) :
   -- `finrankK0_of` uses the scalar structure supplied by the bundled module, so the
   -- dimension comparison must use the bundled-module transport rather than `asModuleEquiv`.
   exact_mod_cast Representation.finrank_moduleCat_asModule V.ρ
+
+/-- Dimension is multiplicative for the tensor product of virtual representation classes. -/
+@[simp]
+theorem finrankK0_mul (x y : ExactK0 (finiteModulesExactStructure k[G])) :
+    finrankK0 k k[G] (x * y) = finrankK0 k k[G] x * finrankK0 k k[G] y := by
+  refine (AddMonoidHom.map_mul_iff (finrankK0 k k[G])).2
+    (fdRepK0RingEquiv_hom_ext₂ fun V W ↦ ?_) x y
+  simp only [AddMonoidHom.compr₂_apply, AddMonoidHom.compl₂_apply, AddMonoidHom.coe_comp,
+    Function.comp_apply, AddMonoidHom.mul_apply]
+  rw [← map_mul, ExactK0.of_mul_of, finrankK0_fdRepK0RingEquiv_of,
+    finrankK0_fdRepK0RingEquiv_of, finrankK0_fdRepK0RingEquiv_of]
+  -- The bundled `FDRep` tensor product has carrier `TensorProduct k V W`; expose it
+  -- so that Mathlib's tensor-product dimension formula applies to the inherited module.
+  change (Module.finrank k (TensorProduct k V W) : ℤ) = _
+  rw [Module.finrank_tensorProduct, Nat.cast_mul]
 
 end Monoid
 

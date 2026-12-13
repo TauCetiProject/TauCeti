@@ -20,7 +20,8 @@ packaging pointwise almost-everywhere measurability together with weak convergen
 index filter, congruence under eventual equality of pushforward laws (allowing different sample
 spaces), eventual almost-everywhere congruence along the filter, and the sequential
 characterization for countably generated index filters. It also records that random variables
-converging in distribution are bounded in probability, and the mapping theorem: convergence in
+converging in distribution are bounded in probability, the portmanteau theorem for sets whose
+frontier the limit avoids, and the mapping theorem: convergence in
 distribution is preserved by maps continuous at almost every point of the limit law.
 
 ## Main statements
@@ -38,6 +39,9 @@ distribution is preserved by maps continuous at almost every point of the limit 
 * `MeasureTheory.TendstoInDistribution.comp_of_ae_continuousAt` — the mapping theorem: along a
   countably generated filter, `g ∘ Xᵢ → g ∘ Z` in distribution when `g` is almost everywhere
   measurable for the laws of the `Xᵢ` and continuous at almost every point for the law of `Z`.
+* `MeasureTheory.TendstoInDistribution.tendsto_measure_preimage_of_null_frontier` — the
+  portmanteau theorem: `μᵢ {Xᵢ ∈ s} → μ' {Z ∈ s}` when `Z` almost surely avoids the frontier of
+  `s`.
 * `MeasureTheory.TendstoInDistribution.exists_measure_nnnorm_ge_le` — convergence in distribution
   implies boundedness in probability: for every `ε > 0` some radius `R` eventually has
   `μᵢ {‖Xᵢ‖ ≥ R} ≤ ε`.
@@ -150,6 +154,39 @@ theorem TendstoInDistribution.comp_of_ae_continuousAt [HasOuterApproxClosed E] {
     (fun i ↦ by simpa using hmeas i) (by simpa using hcont)
   rw [hZ] at hlim
   exact hlim.congr hX
+
+/-- **The portmanteau theorem for convergence in distribution.** If `X i` converges in distribution
+to `Z` and the limit almost surely avoids the frontier of a set `s`, then the probability that
+`X i` lies in `s` converges to the probability that `Z` lies in `s`. The set `s` need not be
+measurable. -/
+theorem TendstoInDistribution.tendsto_measure_preimage_of_null_frontier [HasOuterApproxClosed E]
+    {l : Filter ι} {X : (i : ι) → Ω i → E} {Z : Ω' → E} (h : TendstoInDistribution X l Z μ μ')
+    {s : Set E} (hs : μ' (Z ⁻¹' frontier s) = 0) :
+    Tendsto (fun i ↦ μ i (X i ⁻¹' s)) l (𝓝 (μ' (Z ⁻¹' s))) := by
+  -- The measurable case, applied to the interior and to the closure of `s`.
+  have key (t : Set E) (ht : MeasurableSet t) (hts : frontier t ⊆ frontier s) :
+      Tendsto (fun i ↦ μ i (X i ⁻¹' t)) l (𝓝 (μ' (Z ⁻¹' t))) := by
+    have h0 : ((μ'.map Z).toProbabilityMeasure : Measure E) (frontier t) = 0 := by
+      rw [Measure.coe_toProbabilityMeasure,
+        Measure.map_apply_of_aemeasurable h.aemeasurable_limit measurableSet_frontier]
+      exact measure_mono_null (Set.preimage_mono hts) hs
+    simpa only [Measure.coe_toProbabilityMeasure,
+      Measure.map_apply_of_aemeasurable (h.forall_aemeasurable _) ht,
+      Measure.map_apply_of_aemeasurable h.aemeasurable_limit ht] using
+      ProbabilityMeasure.tendsto_measure_of_null_frontier_of_tendsto' h.tendsto h0
+  have hle : μ' (Z ⁻¹' closure s) ≤ μ' (Z ⁻¹' interior s) := by
+    rw [closure_eq_interior_union_frontier, Set.preimage_union]
+    exact (measure_union_le _ _).trans_eq (by rw [hs, add_zero])
+  have hint : μ' (Z ⁻¹' interior s) = μ' (Z ⁻¹' s) :=
+    le_antisymm (measure_mono (Set.preimage_mono interior_subset))
+      ((measure_mono (Set.preimage_mono subset_closure)).trans hle)
+  have hcl : μ' (Z ⁻¹' closure s) = μ' (Z ⁻¹' s) :=
+    le_antisymm (hle.trans_eq hint) (measure_mono (Set.preimage_mono subset_closure))
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le
+    (hint ▸ key _ isOpen_interior.measurableSet frontier_interior_subset)
+    (hcl ▸ key _ isClosed_closure.measurableSet frontier_closure_subset)
+    (fun i ↦ measure_mono (Set.preimage_mono interior_subset))
+    (fun i ↦ measure_mono (Set.preimage_mono subset_closure))
 
 section BoundedInProbability
 

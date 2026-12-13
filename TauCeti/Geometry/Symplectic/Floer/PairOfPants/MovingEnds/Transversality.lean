@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Fredholm
 
@@ -150,20 +151,10 @@ theorem topologicalClosure_range_sup_span_hamiltonianVariationsOn_eq_top_of_movi
         (movingEndsWeight c) (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).range ⊔
       Submodule.span ℝ (ω.hamiltonianVariationsOn {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
         u W)).topologicalClosure = ⊤ := by
-  -- The sphere minus the centers is the plane minus finitely many points, so it is connected.
-  have hS : {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} =
-      (range fun i ↦ Complex.equivRealProdCLM (c i))ᶜ := by
-    ext z
-    simp only [mem_ofPred_eq, mem_compl_iff, mem_range, not_exists]
-    exact forall_congr' fun i ↦ not_congr (by rw [ContinuousLinearEquiv.symm_apply_eq, eq_comm])
-  have hconn : IsConnected {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
-    rw [hS]
-    refine (finite_range _).countable.isConnected_compl_of_one_lt_rank ?_
-    rw [rank_prod', Module.rank_self, one_add_one_eq_two]
-    exact Cardinal.one_lt_two
   exact
     topologicalClosure_range_floerConformalSobolevOperator_sup_span_hamiltonianVariationsOn_eq_top
-      (isWeight_movingEndsWeight c) hconn.isPreconnected hJ
+      (isWeight_movingEndsWeight c)
+      (isConnected_setOf_forall_equivRealProdCLM_symm_ne c).isPreconnected hJ
       (fun z _ ↦ ContinuousLinearMap.ext fun v ↦ by simp) hKs hKt hu
       (ω.memLp_floerConformalJetCoeff_of_movingEnds hH hHs hHout hHouts ha hsep hout hx hJe hxout
         hJout hJeq hJoutq hK hKout (fun z hz ↦ (hJ z hz).of_le one_le_two)

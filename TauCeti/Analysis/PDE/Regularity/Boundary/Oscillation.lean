@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.EnergyForm.Restriction
 public import TauCeti.Analysis.PDE.Regularity.Oscillation
 public import TauCeti.Analysis.Sobolev.W1p.Truncation
 import TauCeti.Algebra.Order.Ring.MaxOneMul
+import TauCeti.Analysis.PDE.Ellipticity.Extension
 import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.Basic
 import TauCeti.Analysis.SpecificLimits.DecayIteration
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -457,27 +458,13 @@ private theorem exists_uniformlyEllipticOn_top_extendByZeroL_posPart
         (Omega : Set (EuclideanSpace ℝ ι)).indicator (fun y => max (W1p.value u y) 0) x := by
   classical
   have hOm : MeasurableSet (Omega : Set (EuclideanSpace ℝ ι)) := Omega.isOpen.measurableSet
-  set a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ :=
-    (Omega : Set (EuclideanSpace ℝ ι)).piecewise a fun _ => lam • (1 : Matrix ι ι ℝ)
-  have hI := uniformlyEllipticOn_const_smul_one (n := ι) (univ : Set (EuclideanSpace ℝ ι))
-    h.pos le_rfl h.le
+  -- The extension of `a` to the whole space, elliptic with the same constants.
+  obtain ⟨a', h'0, ha'0, heq⟩ := h.exists_aestronglyMeasurable_eqOn (mu := mu) ha
   have h' : UniformlyEllipticOn (((⊤ : Opens (EuclideanSpace ℝ ι)) :
-      Set (EuclideanSpace ℝ ι))) a' lam Lam := by
-    refine UniformlyEllipticOn.of_bounds h.pos h.le (fun x _ ξ => ?_) (fun x _ η ξ => ?_)
-    · by_cases hx : x ∈ (Omega : Set (EuclideanSpace ℝ ι))
-      · rw [show a' x = a x from piecewise_eq_of_mem _ _ _ hx]
-        exact h.lower_bound hx ξ
-      · rw [show a' x = lam • 1 from piecewise_eq_of_notMem _ _ _ hx]
-        exact hI.lower_bound (mem_univ x) ξ
-    · by_cases hx : x ∈ (Omega : Set (EuclideanSpace ℝ ι))
-      · rw [show a' x = a x from piecewise_eq_of_mem _ _ _ hx]
-        exact h.upper_bound hx η ξ
-      · rw [show a' x = lam • 1 from piecewise_eq_of_notMem _ _ _ hx]
-        exact hI.upper_bound (mem_univ x) η ξ
+      Set (EuclideanSpace ℝ ι))) a' lam Lam := by rwa [Opens.coe_top]
   have ha' : AEStronglyMeasurable a' (mu.restrict ((⊤ : Opens (EuclideanSpace ℝ ι)) :
       Set (EuclideanSpace ℝ ι))) := by
-    rw [Opens.coe_top, Measure.restrict_univ]
-    exact ha.piecewise hOm.nullMeasurableSet aestronglyMeasurable_const
+    rwa [Opens.coe_top, Measure.restrict_univ]
   set ub : W1p mu ⊤ 2 :=
     ((W1p0.extendByZeroL le_top ⟨_, hboundary⟩ : W1p0 mu ⊤ 2) : W1p mu ⊤ 2)
   -- The values of the extension: `u⁺` on `Ω` and `0` off `Ω`.
@@ -495,7 +482,7 @@ private theorem exists_uniformlyEllipticOn_top_extendByZeroL_posPart
         indicator_of_mem hxO]
     · rw [indicator_of_notMem hxO, hx, indicator_of_notMem hxO]
   exact ⟨a', h', ha', ub, fun v hv hfv => energyFormH1_extendByZeroL_posPart_le_setIntegral le_top
-    (piecewise_eqOn _ _ _) h ha hboundary hu hv hfv, hval⟩
+    heq h ha hboundary hu hv hfv, hval⟩
 
 /-- Splitting off the right-hand side of a whole-space subsolution on an open set `U` of finite
 measure. If `ū ∈ H¹(ℝⁿ)` satisfies `a'(ū, v) ≤ ∫ g v` for every nonnegative `v ∈ H¹(ℝⁿ)` with

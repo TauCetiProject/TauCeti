@@ -45,6 +45,8 @@ The charted total space of a fibre bundle of manifolds is locally connected
 
 * `TauCeti.PrincipalBundle.exists_op_smul_mem_connectedComponent`: over a preconnected base, every
   point of the total space has a right translate in the component of `x₀`.
+* `TauCeti.PrincipalBundle.componentStabilizer_eq_top_iff`: over a preconnected base, the component
+  stabilizer is the whole group exactly when the total space is connected.
 * `TauCeti.PrincipalBundle.exists_isLocallyConstant_apply_eq_of_op_smul_mem_connectedComponent`:
   a function on `G` invariant under the component stabilizer of `x₀` defines a locally constant
   function on the total space.
@@ -96,6 +98,23 @@ theorem exists_op_smul_mem_connectedComponent [PreconnectedSpace B]
     · simpa [smul_smul, ← op_mul] using hg
   have hx₀ : f x₀ := ⟨1, by simpa using mem_connectedComponent⟩
   exact (ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq hlc hfib y x₀).mpr hx₀
+
+/-- **The component stabilizer is the whole group exactly when the total space is connected**,
+over a preconnected base and for a locally connected total space. If every `g` preserves the
+component of `x₀`, then a point `y` with a translate `y · g` in that component lies in it itself,
+since `y = (y · g) · g⁻¹`; and every point has such a translate
+(`TauCeti.PrincipalBundle.exists_op_smul_mem_connectedComponent`). -/
+theorem componentStabilizer_eq_top_iff [PreconnectedSpace B]
+    [LocallyConnectedSpace (ManifoldTotalSpace G P)] (x₀ : ManifoldTotalSpace G P) :
+    componentStabilizer G x₀ = ⊤ ↔ PreconnectedSpace (ManifoldTotalSpace G P) := by
+  refine ⟨fun h ↦ ⟨?_⟩, fun _ ↦ componentStabilizer_eq_top x₀⟩
+  have hall : connectedComponent x₀ = Set.univ := Set.eq_univ_of_forall fun y ↦ by
+    obtain ⟨g, hg⟩ := exists_op_smul_mem_connectedComponent x₀ y
+    have hinv := mem_componentStabilizer_iff.1 (h ▸ Subgroup.mem_top g⁻¹ :
+      g⁻¹ ∈ componentStabilizer G x₀)
+    simpa [smul_smul, ← op_mul] using (smul_mem_connectedComponent_iff hg (op g⁻¹)).2 hinv
+  rw [← hall]
+  exact isPreconnected_connectedComponent
 
 /-- **A function on `G` invariant under the component stabilizer of `x₀` defines a locally constant
 function on the total space**, over a preconnected base and for a locally connected total space.

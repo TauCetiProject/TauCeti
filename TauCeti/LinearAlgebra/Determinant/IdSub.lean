@@ -18,7 +18,8 @@ Likewise, when `P` and `Q` are inverse to each other, `id - Q` and `id - P` have
 so `φ` and `φ⁻¹` have the same coinvariants `H ⧸ (1 - φ_*)`.
 
 For the second iterate of any endomorphism `f`, the factorization `1 - f ∘ₗ f = (1 - f) ∘ₗ (1 + f)`
-gives `det (1 - f ∘ₗ f) = det (1 - f) * det (1 + f)`.
+gives `det (1 - f ∘ₗ f) = det (1 - f) * det (1 + f)`. For every power, `1 - f` divides
+`1 - f ^ n`, so `det (1 - f)` divides `det (1 - f ^ n)`.
 
 ## Main results
 
@@ -27,6 +28,7 @@ gives `det (1 - f ∘ₗ f) = det (1 - f) * det (1 + f)`.
 * `LinearMap.range_id_sub_eq_of_comp_eq_id`: if `P` and `Q` are inverse to each other, then
   `id - Q` and `id - P` have the same image.
 * `LinearMap.det_one_sub_comp_self`: `det (1 - f ∘ₗ f) = det (1 - f) * det (1 + f)`.
+* `LinearMap.det_one_sub_dvd_det_one_sub_pow`: `det (1 - f)` divides `det (1 - f ^ n)`.
 -/
 
 public section
@@ -62,5 +64,11 @@ theorem det_id_sub_ne_zero_iff_of_comp_eq_id {P Q : M →ₗ[R] M} (hQP : Q ∘�
 theorem det_one_sub_comp_self (f : M →ₗ[R] M) :
     (1 - f ∘ₗ f).det = (1 - f).det * (1 + f).det := by
   rw [← Module.End.mul_eq_comp, ← map_mul, mul_add, mul_one, sub_mul, one_mul, sub_add_sub_cancel]
+
+/-- The determinant of `1 - f` divides that of `1 - f ^ n`, since `1 - f` divides `1 - f ^ n`
+(`one_sub_dvd_one_sub_pow`). In particular `1 - f` is nondegenerate when `1 - f ^ n` is. -/
+theorem det_one_sub_dvd_det_one_sub_pow (f : M →ₗ[R] M) (n : ℕ) :
+    (1 - f).det ∣ (1 - f ^ n).det :=
+  map_dvd LinearMap.det (one_sub_dvd_one_sub_pow f n)
 
 end LinearMap

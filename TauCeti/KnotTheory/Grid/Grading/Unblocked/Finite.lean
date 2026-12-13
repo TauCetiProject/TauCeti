@@ -134,7 +134,8 @@ theorem finite_ker_unblockedDifferential_alexanderChainMinusPiece (R : Type*) [C
   rw [G.alexanderChainMinusPiece_eq_monomialDegreePiece, ← monomialDegreeSupported_singleton]
   exact G.finite_ker_unblockedDifferential_monomialDegreeSupported R
     (fun x e ↦ G.alexanderℤ x - (e.degree : ℤ)) {a} <|
-      by simpa only [Set.mem_singleton_iff] using G.finite_state_exponent_of_alexander_eq a
+      by simpa only [Set.mem_singleton_iff] using
+        GridChainMinus.finite_state_exponent_of_sub_degree_eq G.alexanderℤ a
 
 end CharacteristicTwoCycles
 
