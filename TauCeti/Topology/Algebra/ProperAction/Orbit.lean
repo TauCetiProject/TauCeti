@@ -27,9 +27,9 @@ the **orbit map** `g ↦ g • x` is itself proper (`ProperSMul.isProperMap_smul
 * the elements moving a small neighbourhood `W` of `x` to meet itself shrink into any
   neighbourhood of the stabilizer, and every such set is a neighbourhood of the stabilizer
   (`ProperSMul.mem_nhdsSet_stabilizer_iff`). This uses that `(g, y) ↦ (g • y, y)` is closed.
-* on a locally compact space, if the support of `β` meets the preimage of every compact set of
-  orbits in a compact set, then near each point `x₀` the functions `a ↦ β (a • x)` all vanish
-  outside one compact set of `G`
+* on a weakly locally compact space, if the support of `β` meets the preimage of every compact
+  set of orbits in a compact set, then near each point `x₀` the functions `a ↦ β (a • x)` all
+  vanish outside one compact set of `G`
   (`ProperSMul.exists_isCompact_eventually_forall_notMem_eq_zero`). This is what makes averages
   `x ↦ ∫ β (a • x) • φ (a • x) da` along the orbits of a proper action depend smoothly on `x`.
 
@@ -144,15 +144,15 @@ theorem mem_nhdsSet_stabilizer_iff {x : X} {V : Set G} :
     exact mem_interior_iff_mem_nhds.mpr hW
 
 /-- **Orbitwise compactly supported functions vanish off one compact set near each point.** On a
-locally compact space with a proper action, if the support of `β` meets the preimage of every
-compact set of orbits in a compact set, then near each point `x₀` the functions `a ↦ β (a • x)`
-all vanish outside one compact set of `G`. -/
+weakly locally compact space with a proper action, if the support of `β` meets the preimage of
+every compact set of orbits in a compact set, then near each point `x₀` the functions
+`a ↦ β (a • x)` all vanish outside one compact set of `G`. -/
 @[to_additive /-- **Orbitwise compactly supported functions vanish off one compact set near each
-point.** On a locally compact space with a proper additive action, if the support of `β` meets the
-preimage of every compact set of orbits in a compact set, then near each point `x₀` the functions
-`a ↦ β (a +ᵥ x)` all vanish outside one compact set of `G`. -/]
-theorem exists_isCompact_eventually_forall_notMem_eq_zero [LocallyCompactSpace X] {R : Type*}
-    [Zero R] {β : X → R}
+point.** On a weakly locally compact space with a proper additive action, if the support of `β`
+meets the preimage of every compact set of orbits in a compact set, then near each point `x₀` the
+functions `a ↦ β (a +ᵥ x)` all vanish outside one compact set of `G`. -/]
+theorem exists_isCompact_eventually_forall_notMem_eq_zero [WeaklyLocallyCompactSpace X]
+    {R : Type*} [Zero R] {β : X → R}
     (hβ : ∀ ⦃L : Set (MulAction.orbitRel.Quotient G X)⦄, IsCompact L →
       IsCompact (tsupport β ∩ Quotient.mk (MulAction.orbitRel G X) ⁻¹' L)) (x₀ : X) :
     ∃ K : Set G, IsCompact K ∧ ∀ᶠ x in 𝓝 x₀, ∀ a ∉ K, β (a • x) = 0 := by
