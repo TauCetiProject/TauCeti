@@ -136,6 +136,8 @@ of a completed group algebra attached to two topological generators.
   gives a difference `X ^ m * s` with `s(0) = f₁ r(0)`.
 * `PowerSeries.coe_inv_eq_subst_of_coe_eq_subst`: if a unit `u` is `f (a)` for a unit `f`, then
   `u⁻¹ = f⁻¹ (a)`.
+* `PowerSeries.subst_map_algebraMap`: mapping the coefficients of `f` to `S` before substituting
+  a series over `S` does not change `f (a)`.
 * `PowerSeries.algHom_eq_substAlgHom`: an algebra map `R⟦X⟧ → S⟦X⟧` sending `X` to a
   substitutable series is a substitution.
 * `PowerSeries.subst_add_of_sq_eq_zero`: `f (a + h) = f (a) + h f' (a)` when `h ^ 2 = 0`, and
@@ -439,6 +441,12 @@ theorem coe_inv_eq_subst_of_coe_eq_subst {a : S⟦X⟧} (ha : HasSubst a) {f : R
     ((u⁻¹ : S⟦X⟧ˣ) : S⟦X⟧) = ((f⁻¹ : R⟦X⟧ˣ) : R⟦X⟧).subst a := by
   refine Units.inv_eq_of_mul_eq_one_right ?_
   rw [hu, ← coe_substAlgHom ha, ← map_mul, Units.mul_inv, map_one]
+
+/-- Substituting into series over an `R`-algebra `S`, a series over `R` may first have its
+coefficients mapped to `S`. -/
+theorem subst_map_algebraMap {a : S⟦X⟧} (ha : HasSubst a) (f : R⟦X⟧) :
+    (map (algebraMap R S) f).subst a = f.subst a := by
+  rw [map_algebraMap_eq_subst_X, subst_comp_subst_apply HasSubst.X' ha, subst_X ha]
 
 /-- An `R`-algebra map `σ : R⟦X⟧ → S⟦X⟧` such that `σ X` can be substituted is the
 substitution `f ↦ f (σ X)`. No continuity hypothesis is needed. -/

@@ -58,6 +58,9 @@ finite measures are additive.
   a point measure in a window with compact closure consists of the points of positive mass there.
 * `TauCeti.PointMeasure.measurable_iff_count`: a family of point measures, with the measurable
   structure inherited from measure evaluation, is measurable exactly when its counts are.
+* `TauCeti.MarkedPointMeasure.measurable_iff`: a family of marked point measures, with the
+  measurable structure inherited from measure evaluation, is measurable exactly when its
+  underlying measures are.
 
 ## References
 
@@ -341,6 +344,12 @@ theorem natCast_toNat_count (ξ : PointMeasure S) {A : Set S} (hA : IsCompact (c
     ((ξ.count A).toNat : ℝ≥0∞) = ξ.count A := by
   rw [← ENat.natCast_toNat (ξ.count_lt_top hA).ne, ENat.toNat_natCast, ENat.toENNReal_coe]
 
+/-- The powers of the count of a relatively compact set, read as a real number through its
+natural-number value, are the powers of the count in `ℝ≥0∞`. -/
+theorem ofReal_toNat_count_pow (ξ : PointMeasure S) {A : Set S} (hA : IsCompact (closure A))
+    (n : ℕ) : ENNReal.ofReal (((ξ.count A).toNat : ℝ) ^ n) = (ξ.count A : ℝ≥0∞) ^ n := by
+  rw [← ξ.natCast_toNat_count hA, ← Nat.cast_pow, ENNReal.ofReal_natCast, Nat.cast_pow]
+
 /-- Counting occurrences in a measurable set is a measurable operation. -/
 @[fun_prop]
 theorem measurable_count {A : Set S} (hA : MeasurableSet A) :
@@ -351,6 +360,13 @@ theorem measurable_count {A : Set S} (hA : MeasurableSet A) :
   ext ξ
   simp only [mem_preimage, mem_singleton_iff, Function.comp_apply, count_eq_iff,
     ENat.toENNReal_coe]
+
+/-- Any function of the natural-number value of the count of a measurable set is a measurable
+function of the point measure. -/
+theorem measurable_comp_toNat_count {β : Type*} [MeasurableSpace β] {A : Set S}
+    (hA : MeasurableSet A) (f : ℕ → β) :
+    Measurable fun ξ : PointMeasure S ↦ f (ξ.count A).toNat :=
+  (Measurable.of_discrete (f := fun a : ℕ∞ ↦ f a.toNat)).comp (measurable_count hA)
 
 /-- A family of point measures is measurable exactly when its counts on measurable sets are. -/
 theorem measurable_iff_count {Ω : Type*} [MeasurableSpace Ω] {N : Ω → PointMeasure S} :
@@ -679,6 +695,23 @@ theorem ground_add (ξ η : MarkedPointMeasure S E) : (ξ + η).ground = ξ.grou
 @[simp]
 theorem ground_nsmul (n : ℕ) (ξ : MarkedPointMeasure S E) : (n • ξ).ground = n • ξ.ground :=
   PointMeasure.ext (by simp)
+
+/-! ### Measurable structure -/
+
+/-- Marked point measures inherit their measurable structure from measure evaluation. -/
+instance : MeasurableSpace (MarkedPointMeasure S E) :=
+  MeasurableSpace.comap toMeasure inferInstance
+
+/-- Measurability of a family of marked point measures is tested on its underlying measures. -/
+theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {N : Ω → MarkedPointMeasure S E} :
+    Measurable N ↔ Measurable fun ω ↦ (N ω : Measure (S × E)) :=
+  measurable_comap_iff
+
+/-- Forgetting the marked point measure structure is measurable. -/
+@[fun_prop]
+theorem measurable_toMeasure :
+    Measurable (fun ξ : MarkedPointMeasure S E ↦ (ξ : Measure (S × E))) :=
+  comap_measurable _
 
 end MarkedPointMeasure
 

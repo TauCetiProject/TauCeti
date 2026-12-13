@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RepresentationTheory.Semisimple
 public import Mathlib.Topology.Algebra.Ring.Basic
+public import TauCeti.RepresentationTheory.BaseChange
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.RepresentationTheory.Submodule
@@ -17,7 +18,9 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Topology.Algebra.GroupWithZero
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.LinearAlgebra.Trace.Idempotent
+import TauCeti.RepresentationTheory.BaseChange.Semisimple
 import TauCeti.RepresentationTheory.Semisimple
 import TauCeti.RingTheory.Pseudocharacter.Realization
 
@@ -40,6 +43,12 @@ representation over that same field.
   trace is moreover continuous, the representation can be taken with continuous matrix entries.
 * `Representation.nonempty_equiv_of_character_eq_of_odd_involution`: two semisimple
   representations on planes with the same character, vanishing at an involution, are equivalent.
+* `Representation.isSemisimpleRepresentation_baseChange_of_odd_involution`: such a representation
+  stays semisimple after extending scalars to any field.
+* `Representation.nonempty_equiv_baseChange_of_character_eq_of_odd_involution`: the descent is
+  compatible with change of coefficients. For a field extension `L / K`, the extension of scalars
+  of the representation descended from `T` is the representation descended from the image of `T`
+  in `L`.
 
 ## Implementation notes
 
@@ -56,6 +65,12 @@ as `diag(1, 0)` in a suitable basis. In that basis the diagonal entries are `a` 
 products of the off-diagonal entries are given by `x`. When `x` is nonzero this determines the
 matrices up to conjugation by `diag(1, t)`; when `x` vanishes, semisimplicity forces both
 off-diagonal entries to vanish.
+
+Compatibility with change of coefficients needs semisimplicity to survive extension of scalars,
+which can fail for a semisimple representation over an imperfect field. Here it holds because the
+involution acts with the eigenvalue `1` without being `1`, which makes an irreducible plane
+absolutely irreducible
+(`Representation.isSemisimpleRepresentation_baseChange_of_hasEigenvalue_of_finrank_eq_two`).
 
 ## References
 
@@ -525,5 +540,45 @@ public theorem nonempty_equiv_of_character_eq_of_odd_involution (ρ : Representa
       rw [hN₂, hN₂, ← hx]; exact hx₀ y z
     simp only [hN₁, hN₂] at hd₁ hd₂
     exact ⟨1, one_ne_zero, fun u => by simp [(hd₁ u).1, (hd₁ u).2, (hd₂ u).1, (hd₂ u).2]⟩
+
+/-- **Odd-involution field descent: semisimplicity under coefficient change.** Over a field with
+`2 ≠ 0`, a semisimple representation on a plane whose character vanishes at an involution `c`
+stays semisimple after extending scalars to any field `L`, perfect or not. -/
+public theorem isSemisimpleRepresentation_baseChange_of_odd_involution (ρ : Representation K G V)
+    [ρ.IsSemisimpleRepresentation] (hV : finrank K V = 2) (h2 : (2 : K) ≠ 0) {c : G}
+    (hc : c * c = 1) (h_odd : ρ.character c = 0) (L : Type*) [Field L] [Algebra K L] :
+    (ρ.baseChange L).IsSemisimpleRepresentation := by
+  have := Module.finite_of_finrank_eq_succ hV
+  have hcc : ρ c * ρ c = 1 := by rw [← map_mul, hc, map_one]
+  have hinv : Function.Involutive (ρ c) := LinearMap.congr_fun hcc
+  -- `ρ c` is neither `1` nor `-1`, whose traces are `2` and `-2`.
+  have h₁ : ρ c ≠ 1 := fun h => h2 (by simpa [character, h, hV] using h_odd)
+  have h₂ : ρ c ≠ -1 := fun h => h2 (by simpa [character, h, hV] using h_odd)
+  -- So the involution `ρ c` has the eigenvalue `1` without being `1`.
+  refine isSemisimpleRepresentation_baseChange_of_hasEigenvalue_of_finrank_eq_two (L := L) ρ hV
+    (g := c) (a := 1) (Module.End.hasEigenvalue_iff.mpr fun hb => h₂ ?_) (by simpa using h₁)
+  simpa using Module.End.eq_neg_smul_one_of_eigenspace_eq_bot hinv (one_mul 1) hb
+
+/-- **Odd-involution field descent: coefficient change.** Let `ρ` be a semisimple representation
+on a plane over a field `K` with `2 ≠ 0`, whose character vanishes at an involution `c`, and let
+`L` be a field extension of `K`. Every semisimple representation on a plane over `L` whose
+character is that of `ρ` read in `L` is equivalent to the extension of scalars of `ρ`. So the
+representation descended from a trace `T` over `K` becomes, after extension of scalars, the
+representation descended from the image of `T` in `L`. -/
+public theorem nonempty_equiv_baseChange_of_character_eq_of_odd_involution {L U : Type*} [Field L]
+    [Algebra K L] [AddCommGroup U] [Module L U] (ρ : Representation K G V)
+    (σ : Representation L G U) [ρ.IsSemisimpleRepresentation] [σ.IsSemisimpleRepresentation]
+    (hV : finrank K V = 2) (hU : finrank L U = 2) (h : σ.character = algebraMap K L ∘ ρ.character)
+    (h2 : (2 : K) ≠ 0) {c : G} (hc : c * c = 1) (h_odd : ρ.character c = 0) :
+    Nonempty ((ρ.baseChange L).Equiv σ) := by
+  have := ρ.isSemisimpleRepresentation_baseChange_of_odd_involution hV h2 hc h_odd L
+  have hchar : (ρ.baseChange L).character = σ.character := by
+    ext g
+    rw [h, character_baseChange, Function.comp_apply]
+  refine nonempty_equiv_of_character_eq_of_odd_involution _ σ
+    (by rw [Module.finrank_baseChange, hV]) hU hchar ?_ hc
+    (by rw [character_baseChange, h_odd, map_zero])
+  rw [← map_ofNat (algebraMap K L)]
+  exact (map_ne_zero (algebraMap K L)).mpr h2
 
 end Representation

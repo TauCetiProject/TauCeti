@@ -307,7 +307,8 @@ theorem isZariskiLocallyZero_kernel_relFreeMap (ι : C ⥤ CommRingCat.{w'})
 
 /-- **Zariski excision for relative functor cohomology.** If `Subfunctor.range u ⊔ U` and
 `Subfunctor.sameClassLocus u U` are Zariski-locally everything, then `Subfunctor.relFreeMap u U`
-is an `Ext`-equivalence for every coefficient functor `F` with Zariski descent. -/
+is an `Ext`-equivalence for every coefficient functor `F` with Zariski descent. This is the map of
+`Subfunctor.IsDenseFor.isExtEquivFor_relativeFreeMap` (`relativeFreeMap_preimage_eq_relFreeMap`). -/
 theorem isExtEquivFor_relFreeMap_of_isZariskiLocallyTop (ι : C ⥤ CommRingCat.{w'})
     [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
     {F : C ⥤ AddCommGrpCat.{max u v w}} (hF : HasZariskiDescent.{t} ι F)

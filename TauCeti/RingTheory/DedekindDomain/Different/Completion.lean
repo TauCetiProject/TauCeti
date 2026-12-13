@@ -182,8 +182,9 @@ yields the product of the completed different ideals above `v`. -/
 theorem differentIdeal_adicCompletionIntegersSemilocal :
     haveI : Module.Finite R B := IsIntegralClosure.finite R K L B
     ((differentIdeal R B).map
-        (Algebra.TensorProduct.includeRight : B →ₐ[R] v.adicCompletionIntegers K ⊗[R] B)).map
-        (v.adicCompletionIntegersSemilocalEquiv K B L) =
+        (Algebra.TensorProduct.includeRight :
+          B →ₐ[R] v.adicCompletionIntegers K ⊗[R] B).toRingHom).map
+        (v.adicCompletionIntegersSemilocalEquiv K B L).toRingEquiv.toRingHom =
       Ideal.pi fun u ↦
         differentIdeal (v.adicCompletionIntegers K) (u.val.adicCompletionIntegers L) := by
   have : Module.Finite R B := IsIntegralClosure.finite R K L B
@@ -192,8 +193,10 @@ theorem differentIdeal_adicCompletionIntegersSemilocal :
     (v.adicCompletionIntegersSemilocalEquiv K B L).toRingEquiv.toRingHom.comp
       (Algebra.TensorProduct.includeRight : B →ₐ[R] _).toRingHom
   have hf : ((differentIdeal R B).map
-      (Algebra.TensorProduct.includeRight : B →ₐ[R] v.adicCompletionIntegers K ⊗[R] B)).map
-      (v.adicCompletionIntegersSemilocalEquiv K B L) = (differentIdeal R B).map f :=
+      (Algebra.TensorProduct.includeRight :
+        B →ₐ[R] v.adicCompletionIntegers K ⊗[R] B).toRingHom).map
+      (v.adicCompletionIntegersSemilocalEquiv K B L).toRingEquiv.toRingHom =
+        (differentIdeal R B).map f :=
     Ideal.map_map (Algebra.TensorProduct.includeRight : B →ₐ[R] _).toRingHom
       (v.adicCompletionIntegersSemilocalEquiv K B L).toRingEquiv.toRingHom
   rw [hf]

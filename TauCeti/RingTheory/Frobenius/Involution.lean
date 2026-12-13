@@ -72,7 +72,7 @@ theorem of_involutive [Q.IsPrime] [_root_.Finite (R ⧸ Q.under R)] (hσ : Funct
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective c
     rw [Ideal.Quotient.algebraMap_mk_of_liesOver, Ideal.Quotient.eq] at hc
     have := hQ hc
-    rw [Ideal.mem_comap, map_sub, AlgHom.commutes] at this
+    rw [Ideal.mem_comap, RingHom.coe_coe, map_sub, AlgHom.commutes] at this
     simpa only [sub_sub_sub_cancel_left] using Q.sub_mem hc this
   · -- otherwise `θ ^ q` is the other root of `X ^ 2 - (x + σ x) X + x σ x`, whose coefficients
     -- come from `R`, namely `σ x`
