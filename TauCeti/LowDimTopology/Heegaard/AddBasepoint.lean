@@ -615,10 +615,7 @@ variable {r₀} in
 /-- **Adding a basepoint keeps nonnegative domains of nonpositive index trivial.** Suppose that
 `r₀` contains a basepoint and that the zero domain is the only nonnegative domain of nonpositive
 Maslov index between two generators avoiding the basepoints. Then the same holds in the diagram
-with a basepoint added in `r₀`. The restriction of such a domain to the old regions has Maslov
-index at most that of the domain, so it vanishes; the domain then has the Maslov index
-`D(C_α) + D(C_β)` of its crescents, which must therefore vanish, and it vanishes on the remainder
-of `r₀` and on the lens, which contain basepoints. -/
+with a basepoint added in `r₀`. -/
 theorem eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_addBasepoint {χ : Region → ℤ}
     (hr₀ : r₀ ∈ Set.range H.basepoint)
     (h : ∀ x y E, H.IsDomainBetween x y E → (∀ z, E (H.basepoint z) = 0) → 0 ≤ E →
