@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.VectorBundle.Riemannian
-public import TauCeti.Analysis.InnerProductSpace.Complex
+public import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support

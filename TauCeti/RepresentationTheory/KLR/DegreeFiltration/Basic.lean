@@ -206,26 +206,38 @@ theorem iSup_degreeFiltration : ⨆ d, degreeFiltration P n d = ⊤ := by
   obtain ⟨d, hd⟩ := exists_mem_degreeFiltration a
   exact Submodule.mem_iSup_of_mem d hd
 
-/-- A dot polynomial on a fixed sequence summand has at most its weighted polynomial degree.
+/-! ### Degree bounds for dot polynomials
+
+The bounds hold in every monotone multiplicative filtration containing the sequence idempotent
+`e(i)` in degree zero and the coloured dots `y_r e(i)` in their degrees. -/
+
+section Bounds
+
+variable (F : ℤ → Submodule k (QuiverHeckeAlgebra P n)) [SetLike.GradedMonoid F]
+  (hF : Monotone F) {i : Fin n → I} (he : e i ∈ F 0)
+  (hy : ∀ r, y r * e i ∈ F (2 * A.symmetrizer (i r)))
+
+include hF he hy
+
+/-- A dot polynomial on a fixed sequence summand has at most its weighted polynomial degree, in
+any monotone multiplicative filtration bounding the sequence idempotent and the coloured dots.
 Repeated or omitted variables in `σ` are allowed. -/
-theorem orderedProdEval_y_mul_e_mem_degreeFiltration {m D : ℕ} (σ : Fin m → Fin n)
-    (i : Fin n → I) {p : MvPolynomial (Fin m) k}
+theorem orderedProdEval_y_mul_e_mem {m D : ℕ} (σ : Fin m → Fin n) {p : MvPolynomial (Fin m) k}
     (hp : p ∈ MvPolynomial.weightFiltration k (fun r => 2 * A.symmetrizer (i (σ r))) D) :
-    orderedProdEval (fun r => y (σ r)) p * e (P := P) i ∈ degreeFiltration P n D := by
-  apply orderedProdEval_mul_mem_of_weight_le (degreeFiltration P n) (degreeFiltration_mono P n)
-    (isIdempotentElem_e P n i) (e_mem_degreeFiltration i)
-    (fun r => commute_y_e (σ r) i) (fun r => y_mul_e_mem_degreeFiltration (σ r) i)
+    orderedProdEval (fun r => y (σ r)) p * e (P := P) i ∈ F D := by
+  apply orderedProdEval_mul_mem_of_weight_le F hF (isIdempotentElem_e P n i) he
+    (fun r => commute_y_e (σ r) i) (fun r => hy (σ r))
   intro a ha
   have h := MvPolynomial.mem_weightFiltration_iff.mp hp a ha
   simp only [Finsupp.weight_eq_sum, nsmul_eq_mul] at h ⊢
   exact_mod_cast h
 
 /-- For filtered parameters, the quadratic correction on a sequence summand obeys its
-prescribed degree bound. -/
-theorem orderedProdEval_Q_mul_e_mem_degreeFiltration (hP : P.IsFiltered)
-    (r : Fin (n - 1)) (i : Fin n → I) :
+prescribed degree bound, in any monotone multiplicative filtration bounding the sequence
+idempotent and the coloured dots. -/
+theorem orderedProdEval_Q_mul_e_mem (hP : P.IsFiltered) (r : Fin (n - 1)) :
     orderedProdEval ![y ⟨r, by omega⟩, y ⟨r + 1, by omega⟩]
-      (P.Q (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) * e i ∈ degreeFiltration P n
+      (P.Q (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) * e i ∈ F
         ((2 * A.symmetrizer (i ⟨r, by omega⟩) * edgeDegree A (i ⟨r, by omega⟩)
           (i ⟨r + 1, by omega⟩) : ℕ) : ℤ) := by
   have hw : (fun t : Fin 2 => 2 * A.symmetrizer
@@ -234,15 +246,55 @@ theorem orderedProdEval_Q_mul_e_mem_degreeFiltration (hP : P.IsFiltered)
         2 * A.symmetrizer (i ⟨r + 1, by omega⟩)] := by
     ext t
     fin_cases t <;> rfl
-  have hy : (fun t : Fin 2 => y (P := P) (n := n) (![⟨r, by omega⟩, ⟨r + 1, by omega⟩] t)) =
+  have hy' : (fun t : Fin 2 => y (P := P) (n := n) (![⟨r, by omega⟩, ⟨r + 1, by omega⟩] t)) =
       ![y ⟨r, by omega⟩, y ⟨r + 1, by omega⟩] := by
     ext t
     fin_cases t <;> rfl
-  simpa only [hy] using
-    orderedProdEval_y_mul_e_mem_degreeFiltration (P := P)
-      ![⟨r, by omega⟩, ⟨r + 1, by omega⟩] i (by
-        rw [hw]
-        exact hP.Q_mem_weightFiltration (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩))
+  simpa only [hy'] using
+    orderedProdEval_y_mul_e_mem F hF he hy ![⟨r, by omega⟩, ⟨r + 1, by omega⟩] (by
+      rw [hw]
+      exact hP.Q_mem_weightFiltration (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩))
+
+/-- For filtered parameters, the braid correction obeys its degree bound when the outer
+colours agree, in any monotone multiplicative filtration bounding the sequence idempotent and
+the coloured dots. The two outer variables may be any strands of that colour. -/
+theorem orderedProdEval_braidPolynomial_mul_e_mem (hP : P.IsFiltered) (a b c : Fin n)
+    (hab : i a = i b) :
+    orderedProdEval ![y a, y b, y c] (P.braidPolynomial (i a) (i c)) * e i ∈
+      F ((2 * A.symmetrizer (i a) * (edgeDegree A (i a) (i c) - 1) : ℕ) : ℤ) := by
+  have hw : (fun t : Fin 3 => 2 * A.symmetrizer (i (![a, b, c] t))) =
+      ![2 * A.symmetrizer (i a), 2 * A.symmetrizer (i a), 2 * A.symmetrizer (i c)] := by
+    ext t
+    fin_cases t <;> simp [hab]
+  have hy' : (fun t : Fin 3 => y (P := P) (n := n) (![a, b, c] t)) = ![y a, y b, y c] := by
+    ext t
+    fin_cases t <;> rfl
+  simpa only [hy'] using
+    orderedProdEval_y_mul_e_mem F hF he hy ![a, b, c] (by
+      rw [hw]
+      exact hP.braidPolynomial_mem_weightFiltration (i a) (i c))
+
+end Bounds
+
+/-- A dot polynomial on a fixed sequence summand has at most its weighted polynomial degree.
+Repeated or omitted variables in `σ` are allowed. -/
+theorem orderedProdEval_y_mul_e_mem_degreeFiltration {m D : ℕ} (σ : Fin m → Fin n)
+    (i : Fin n → I) {p : MvPolynomial (Fin m) k}
+    (hp : p ∈ MvPolynomial.weightFiltration k (fun r => 2 * A.symmetrizer (i (σ r))) D) :
+    orderedProdEval (fun r => y (σ r)) p * e (P := P) i ∈ degreeFiltration P n D :=
+  orderedProdEval_y_mul_e_mem _ (degreeFiltration_mono P n) (e_mem_degreeFiltration i)
+    (fun r => y_mul_e_mem_degreeFiltration r i) σ hp
+
+/-- For filtered parameters, the quadratic correction on a sequence summand obeys its
+prescribed degree bound. -/
+theorem orderedProdEval_Q_mul_e_mem_degreeFiltration (hP : P.IsFiltered)
+    (r : Fin (n - 1)) (i : Fin n → I) :
+    orderedProdEval ![y ⟨r, by omega⟩, y ⟨r + 1, by omega⟩]
+      (P.Q (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) * e i ∈ degreeFiltration P n
+        ((2 * A.symmetrizer (i ⟨r, by omega⟩) * edgeDegree A (i ⟨r, by omega⟩)
+          (i ⟨r + 1, by omega⟩) : ℕ) : ℤ) :=
+  orderedProdEval_Q_mul_e_mem _ (degreeFiltration_mono P n) (e_mem_degreeFiltration i)
+    (fun r => y_mul_e_mem_degreeFiltration r i) hP r
 
 /-- For filtered parameters, the braid correction obeys its degree bound when the outer
 colours agree. The two outer variables may be any strands of that colour. -/
@@ -250,17 +302,8 @@ theorem orderedProdEval_braidPolynomial_mul_e_mem_degreeFiltration (hP : P.IsFil
     (a b c : Fin n) (i : Fin n → I) (hab : i a = i b) :
     orderedProdEval ![y a, y b, y c] (P.braidPolynomial (i a) (i c)) * e i ∈
       degreeFiltration P n
-        ((2 * A.symmetrizer (i a) * (edgeDegree A (i a) (i c) - 1) : ℕ) : ℤ) := by
-  have hw : (fun t : Fin 3 => 2 * A.symmetrizer (i (![a, b, c] t))) =
-      ![2 * A.symmetrizer (i a), 2 * A.symmetrizer (i a), 2 * A.symmetrizer (i c)] := by
-    ext t
-    fin_cases t <;> simp [hab]
-  have hy : (fun t : Fin 3 => y (P := P) (n := n) (![a, b, c] t)) = ![y a, y b, y c] := by
-    ext t
-    fin_cases t <;> rfl
-  simpa only [hy] using
-    orderedProdEval_y_mul_e_mem_degreeFiltration (P := P) ![a, b, c] i (by
-      rw [hw]
-      exact hP.braidPolynomial_mem_weightFiltration (i a) (i c))
+        ((2 * A.symmetrizer (i a) * (edgeDegree A (i a) (i c) - 1) : ℕ) : ℤ) :=
+  orderedProdEval_braidPolynomial_mul_e_mem _ (degreeFiltration_mono P n)
+    (e_mem_degreeFiltration i) (fun r => y_mul_e_mem_degreeFiltration r i) hP a b c hab
 
 end TauCeti.KLR.QuiverHeckeAlgebra
