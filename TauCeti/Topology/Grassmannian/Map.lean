@@ -48,6 +48,16 @@ theorem continuous_map [TopologicalSpace 𝕜]
     (hfc : Continuous f) : Continuous (map (r := r) f hf) :=
   (continuous_pi fun i ↦ hfc.comp ((continuous_apply i).comp continuous_subtypeVal)).subtype_mk _
 
+/-- The blocks of a frame with coordinates reindexed along `e : Fin M ≃ Fin N` are the blocks of
+the original frame in the reindexed columns. -/
+theorem submatrix_map_funCongrLeft {s : ℕ} (e : Fin M ≃ Fin N) (f : finiteFullRankFrame 𝕜 r N)
+    (g : Fin s → Fin M) :
+    Matrix.submatrix (map (LinearEquiv.funCongrLeft 𝕜 𝕜 e).toLinearMap
+      (LinearEquiv.injective _) f).val id g = Matrix.submatrix f.val id (e ∘ g) := by
+  funext i j
+  simp only [Matrix.submatrix, Matrix.of_apply, coe_map, Function.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply, id]
+
 end finiteFullRankFrame
 
 namespace finiteGrassmannian
@@ -97,6 +107,15 @@ theorem continuous_map [TopologicalSpace 𝕜]
   exact (continuous_frameSpan.comp (finiteFullRankFrame.continuous_map f hf hfc)).congr
     fun v ↦ frameSpan_map f hf v
 
+/-- Mapping a plane by a linear equivalence and then by its inverse gives back the plane. -/
+@[simp]
+theorem map_symm_map (f : (Fin N → 𝕜) ≃ₗ[𝕜] (Fin M → 𝕜)) (V : finiteGrassmannian 𝕜 r N) :
+    map f.symm.toLinearMap f.symm.injective (map f.toLinearMap f.injective V) = V := by
+  rw [← map_comp]
+  convert map_id V
+  ext v
+  simp
+
 /-- Reindexing the coordinates along `e : Fin M ≃ Fin N`, `v ↦ v ∘ e`, as a homeomorphism of
 finite Grassmannians; its inverse reindexes along `e.symm`. -/
 noncomputable def reindex [TopologicalSpace 𝕜] (e : Fin M ≃ Fin N) :
@@ -104,15 +123,11 @@ noncomputable def reindex [TopologicalSpace 𝕜] (e : Fin M ≃ Fin N) :
   toFun := map (LinearEquiv.funCongrLeft 𝕜 𝕜 e).toLinearMap (LinearEquiv.injective _)
   invFun := map (LinearEquiv.funCongrLeft 𝕜 𝕜 e.symm).toLinearMap (LinearEquiv.injective _)
   left_inv V := by
-    rw [← map_comp]
-    convert map_id V
-    ext v i
-    simp [LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
+    simpa only [LinearEquiv.funCongrLeft_symm] using
+      map_symm_map (LinearEquiv.funCongrLeft 𝕜 𝕜 e) V
   right_inv V := by
-    rw [← map_comp]
-    convert map_id V
-    ext v i
-    simp [LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
+    simpa only [LinearEquiv.funCongrLeft_symm, Equiv.symm_symm] using
+      map_symm_map (LinearEquiv.funCongrLeft 𝕜 𝕜 e.symm) V
   continuous_toFun := continuous_map _ _ (continuous_pi fun i ↦ continuous_apply (e i))
   continuous_invFun := continuous_map _ _ (continuous_pi fun i ↦ continuous_apply (e.symm i))
 
