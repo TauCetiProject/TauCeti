@@ -102,7 +102,7 @@ theorem isBigO_measureReal_le_abs_of_tail_le_mul
     · have hy0 : 0 < y := hx₁0.trans_le hy.1
       have hpow : y ^ a ≤ x₁ ^ a + (C * x₁) ^ a := by
         rcases le_total 0 a with ha | ha
-        · exact (rpow_le_rpow hy0.le hy.2 ha).trans (le_add_of_nonneg_left (by positivity))
+        · exact (rpow_le_rpow hy0.le hy.2.le ha).trans (le_add_of_nonneg_left (by positivity))
         · exact (rpow_le_rpow_of_nonpos hx₁0 hy.1 ha).trans
             (le_add_of_nonneg_right (by positivity))
       exact mul_le_mul hpow (measureReal_mono (subset_univ _)) measureReal_nonneg
