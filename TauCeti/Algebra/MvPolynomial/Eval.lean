@@ -173,6 +173,24 @@ theorem pow_mul_eval_mem {s : subS} {p : MvPolynomial σ S} (hp : ∀ m, p.coeff
   rw [h]
   exact mul_mem (mul_mem (pow_mem hc _) (hp m)) (prod_mem fun i _ ↦ pow_mem (hx i) _)
 
+/-- Clearing separate denominators for coefficients and coordinates. If `b` clears the
+mapped coefficients and `c` clears the coordinates, a polynomial of total degree at most
+`T` has value in the subsemiring after multiplication by `b * c ^ T`. -/
+theorem mul_pow_mul_eval₂_mem {R : Type*} [CommSemiring R] {s : subS} {f : R →+* S}
+    {p : MvPolynomial σ R} {b : S} (hb : ∀ m ∈ p.support, b * f (p.coeff m) ∈ s)
+    {T : ℕ} (hT : p.totalDegree ≤ T) {c : S} (hc : c ∈ s) {x : σ → S}
+    (hx : ∀ i, c * x i ∈ s) : b * c ^ T * eval₂ f x p ∈ s := by
+  let q := b • p.map f
+  have hq : ∀ m, q.coeff m ∈ s := by
+    intro m
+    by_cases hm : m ∈ p.support
+    · simpa only [q, smul_eq_C_mul, coeff_C_mul, coeff_map] using hb m hm
+    · simp [q, smul_eq_C_mul, coeff_map, notMem_support_iff.mp hm]
+  have hdeg : q.totalDegree ≤ T :=
+    (totalDegree_smul_le _ _).trans ((Finset.sup_mono (support_map_subset ..)).trans hT)
+  rw [mul_comm b, mul_assoc, eval₂_eq_eval_map]
+  simpa only [q, smul_eq_C_mul, map_mul, eval_C] using pow_mul_eval_mem hq hdeg hc hx
+
 /-- A ring homomorphism commutes with evaluating an integer polynomial: the version of Mathlib's
 `MvPolynomial.comp_aeval_apply` for ring homomorphisms, which are automatically `ℤ`-linear. -/
 theorem comp_aeval_apply_int {A B : Type*} [CommRing A] [CommRing B] (φ : A →+* B) (y : σ → A)
