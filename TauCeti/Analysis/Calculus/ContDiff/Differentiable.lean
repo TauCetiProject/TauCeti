@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 
 /-!
@@ -32,6 +33,8 @@ notions agree.
   eventually in `𝓝 x`.
 * `ContDiffAt.differentiableAt_deriv_two`: the derivative of a function of one variable that is
   `C²` at `x` is differentiable at `x`.
+* `ContDiffAt.hasDerivAt_deriv_two`: the derivative of a function of one variable that is `C²`
+  at `x` has derivative `iteratedDeriv 2 f x` at `x`.
 * `ContDiffAt.continuousAt_deriv`: the derivative of a function of one variable that is `C^n` at
   `x`, with `n ≠ 0`, is continuous at `x`.
 * `ContDiffOn.differentiableOn_iteratedFDeriv_of_isOpen`: a map `C^n` on an open set has
@@ -40,6 +43,8 @@ notions agree.
   differentiability `s` of a `C¹` map on `s ∩ O`, for `O` open, is continuous on `s ∩ O`.
 * `ContDiffOn.exists_eventually_norm_fderiv_le`: a `C¹` map on a set of unique differentiability
   `s` has a locally bounded derivative at the interior points of `s`.
+* `ContDiffOn.exists_norm_fderiv_le_of_isCompact`: a `C¹` map on a compact set of unique
+  differentiability `s` has a bounded derivative at the interior points of `s`.
 * `HasStrictFDerivAt.continuousAt_of_eventually_hasFDerivAt`: a derivative field that is the
   strict derivative at `x` is continuous at `x`.
 * `TauCeti.contDiff_one_of_forall_hasStrictFDerivAt`: a map that is strictly differentiable at
@@ -71,6 +76,13 @@ theorem ContDiffAt.eventually_differentiableAt (hf : ContDiffAt 𝕜 n f x) (hn 
 theorem ContDiffAt.differentiableAt_deriv_two {f : 𝕜 → F} {x : 𝕜} (hf : ContDiffAt 𝕜 2 f x) :
     DifferentiableAt 𝕜 (deriv f) x :=
   (hf.derivWithin (m := 1) (by norm_num)).differentiableAt (by norm_num)
+
+/-- The derivative of a function of one variable that is `C²` at `x` has derivative
+`iteratedDeriv 2 f x` at `x`. -/
+theorem ContDiffAt.hasDerivAt_deriv_two {f : 𝕜 → F} {x : 𝕜} (hf : ContDiffAt 𝕜 2 f x) :
+    HasDerivAt (deriv f) (iteratedDeriv 2 f x) x := by
+  rw [iteratedDeriv_succ, iteratedDeriv_one]
+  exact hf.differentiableAt_deriv_two.hasDerivAt
 
 /-- The derivative of a function of one variable that is `C^n` at `x`, with `n ≠ 0`, is continuous
 at `x`. -/
@@ -108,6 +120,16 @@ theorem ContDiffOn.exists_eventually_norm_fderiv_le (hf : ContDiffOn 𝕜 n f s)
   refine ⟨((hf.contDiffAt hsy).of_le hn).differentiableAt_one, ?_⟩
   rw [← fderivWithin_of_mem_nhds hsy]
   exact hy.le
+
+/-- A map `C^n` (`1 ≤ n`) on a compact set of unique differentiability `s` has a bounded
+derivative at the interior points of `s`. -/
+theorem ContDiffOn.exists_norm_fderiv_le_of_isCompact (hf : ContDiffOn 𝕜 n f s)
+    (hs : UniqueDiffOn 𝕜 s) (hn : 1 ≤ n) (hK : IsCompact s) :
+    ∃ B, ∀ y ∈ interior s, ‖fderiv 𝕜 f y‖ ≤ B := by
+  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn (hf.continuousOn_fderivWithin hs hn)
+  refine ⟨B, fun y hy ↦ ?_⟩
+  rw [← fderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.1 hy)]
+  exact hB y (interior_subset hy)
 
 /-- **A strict derivative is continuous at its point.** If `f` has derivative `f' x` at every `x`
 near `x₀`, and `f' x₀` is its strict derivative at `x₀`, then `f'` is continuous at `x₀`. -/
