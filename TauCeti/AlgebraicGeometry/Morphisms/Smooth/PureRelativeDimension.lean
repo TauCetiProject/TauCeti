@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 public import TauCeti.AlgebraicGeometry.Restrict
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Restrict
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Descent
@@ -142,6 +143,29 @@ instance smoothOfRelativeDimension_smoothLocus_ι_comp {n : ℕ} {X Y : Scheme.{
     SmoothOfRelativeDimension n (f.smoothLocus.ι ≫ f) :=
   (TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension
     _).mpr ⟨inferInstance, inferInstance⟩
+
+/-- Smooth relative dimensions on neighbourhoods of a point and its image along an étale
+morphism agree. -/
+theorem smoothOfRelativeDimension_eq_of_etale {Y X S : Scheme.{u}} {n₁ n₂ : ℕ}
+    (u : Y ⟶ X) (g : X ⟶ S) [Etale u] {U₁ : X.Opens} {W₂ : Y.Opens}
+    (hn₁ : SmoothOfRelativeDimension n₁ (U₁.ι ≫ g))
+    (hn₂ : SmoothOfRelativeDimension n₂ (W₂.ι ≫ u ≫ g)) {z : Y} (hzW : z ∈ W₂)
+    (hzU : u z ∈ U₁) : n₁ = n₂ := by
+  let W := W₂ ⊓ u ⁻¹ᵁ U₁
+  have : Nonempty W := ⟨⟨z, hzW, hzU⟩⟩
+  have hnW2 : SmoothOfRelativeDimension n₂ (W.ι ≫ u ≫ g) :=
+    (u ≫ g).smoothOfRelativeDimension_ι_comp_of_le inf_le_left hn₂
+  have hcomp : u.resLE U₁ W inf_le_right ≫ U₁.ι ≫ g = W.ι ≫ u ≫ g := by
+    simp [Scheme.Hom.resLE_comp_ι_assoc]
+  have : SmoothOfRelativeDimension 0 (u.resLE U₁ W inf_le_right) :=
+    u.smoothOfRelativeDimension_resLE_of_ι_comp U₁ W inf_le_right
+      (IsZariskiLocalAtSource.comp (inferInstanceAs (SmoothOfRelativeDimension 0 u)) W.ι)
+  have h0 : SmoothOfRelativeDimension (0 + n₁) (u.resLE U₁ W inf_le_right ≫ U₁.ι ≫ g) :=
+    inferInstance
+  have hnW1 : SmoothOfRelativeDimension n₁ (W.ι ≫ u ≫ g) := by
+    rw [← hcomp, ← zero_add n₁]
+    exact h0
+  exact TauCeti.AlgebraicGeometry.PureRelativeDimension.unique (W.ι ≫ u ≫ g)
 
 end AlgebraicGeometry.Scheme.Hom
 

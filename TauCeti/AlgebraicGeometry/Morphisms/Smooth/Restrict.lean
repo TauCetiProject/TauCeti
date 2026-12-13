@@ -54,6 +54,24 @@ end AlgebraicGeometry.Scheme.Opens
 
 namespace AlgebraicGeometry.Scheme.Hom
 
+/-- Restricting the source from `U` to a smaller open `V` preserves smoothness of relative
+dimension `n`. -/
+theorem smoothOfRelativeDimension_ι_comp_of_le {X S : Scheme.{u}} (f : X ⟶ S)
+    {U V : X.Opens} {n : ℕ} (hVU : V ≤ U) (hn : SmoothOfRelativeDimension n (U.ι ≫ f)) :
+    SmoothOfRelativeDimension n (V.ι ≫ f) := by
+  rw [← X.homOfLE_ι hVU, Category.assoc]
+  exact IsZariskiLocalAtSource.comp hn _
+
+/-- If the composite of an open inclusion with `u` is smooth of relative dimension `n`,
+its factorization through an open of the target has the same relative dimension. -/
+theorem smoothOfRelativeDimension_resLE_of_ι_comp {Y X : Scheme.{u}} {n : ℕ}
+    (u : Y ⟶ X) (U : X.Opens) (W : Y.Opens) (hWU : W ≤ u ⁻¹ᵁ U)
+    (hn : SmoothOfRelativeDimension n (W.ι ≫ u)) :
+    SmoothOfRelativeDimension n (u.resLE U W hWU) := by
+  have h : IsPullback (𝟙 W.toScheme) (u.resLE U W hWU) (W.ι ≫ u) U.ι :=
+    IsPullback.of_horiz_isIso_mono ⟨by rw [Category.id_comp, u.resLE_comp_ι hWU]⟩
+  exact MorphismProperty.of_isPullback h hn
+
 /-- The original residue-field fibre of a morphism over a point of an open where the morphism
 is smooth of relative dimension `d` is smooth of relative dimension `d`. -/
 theorem smoothOfRelativeDimension_fiberToSpecResidueField_of_restrict {X Y : Scheme.{u}}

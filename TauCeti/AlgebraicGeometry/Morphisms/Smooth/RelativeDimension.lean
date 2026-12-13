@@ -10,9 +10,16 @@ public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.RingTheory.Smooth.KrullDimension
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Fibers.Dimension
+import TauCeti.AlgebraicGeometry.Morphisms.Generalizing.Dimension
+import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
+import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dimension
+import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Restrict
+import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 
 /-!
 # The relative dimension of smooth morphisms
@@ -64,7 +71,7 @@ subsets of a Jacobson scheme, so they contain closed points.
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry Order RingHom
+open CategoryTheory Limits AlgebraicGeometry Order RingHom Topology
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -189,6 +196,25 @@ theorem smoothOfRelativeDimension_one_of_isFunctionField [X.Over (Spec (.of k))]
 
 end Field
 
+/-- On a scheme smooth of relative dimension `n` over a field, the codimension of any point
+plus the transcendence degree of its residue field equals `n`. -/
+theorem coheight_add_trdeg_eq_of_smoothOfRelativeDimension {k : Type u} [Field k]
+    {F : Scheme.{u}} [F.Over (Spec (.of k))] (n : ℕ)
+    [SmoothOfRelativeDimension n (F ↘ Spec (.of k))] (x : F) :
+    coheight x + (Algebra.trdeg k (F.residueField x)).toNat = n := by
+  have hsm : Smooth (F ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth n _
+  have huniv : (F ↘ Spec (.of k)) ⁻¹' {(F ↘ Spec (.of k)) x} = Set.univ :=
+    Set.eq_univ_of_forall fun z ↦ Subsingleton.elim _ _
+  have hPure : IsPureDimensional n F :=
+    ((Homeomorph.Set.univ F).symm.trans
+      (Homeomorph.setCongr huniv.symm)).isPureDimensional_iff.mpr
+      (TauCeti.AlgebraicGeometry.PureRelativeDimension.isPureDimensional_preimage
+        (f := F ↘ Spec (.of k)) ((F ↘ Spec (.of k)) x))
+  have hdim := topologicalKrullDimAt_eq_ringKrullDim_stalk_add_toNat_trdeg_residueField k x
+  rw [topologicalKrullDimAt_eq_of_isPureDimensional k hPure x,
+    ringKrullDim_stalk_eq_coheight] at hdim
+  exact_mod_cast hdim.symm
+
 end TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Hom
@@ -250,6 +276,98 @@ theorem smoothOfRelativeDimension_of_smooth_comp_toField {k : Type u} [Field k]
   obtain ⟨V, e, hy, he, hV⟩ := localDim y
   obtain rfl : e = m - n := by omega
   exact ⟨V, hy, hV⟩
+
+/-- For a closed immersion between schemes smooth over the same base in relative dimensions
+`m` and `n = m + k`, coheight in the ambient scheme exceeds coheight in the closed subscheme
+by `k`. -/
+theorem coheight_eq_add_of_smoothOfRelativeDimension {Z X S : Scheme.{u}}
+    (ι : Z ⟶ X) (f : X ⟶ S) [IsClosedImmersion ι] [IsLocallyNoetherian S] {n m k : ℕ}
+    [SmoothOfRelativeDimension n f] [SmoothOfRelativeDimension m (ι ≫ f)] (hnm : n = m + k)
+    (y : Z) : coheight (ι y) = coheight y + k := by
+  have : Smooth f := SmoothOfRelativeDimension.smooth n f
+  have : Smooth (ι ≫ f) := SmoothOfRelativeDimension.smooth m (ι ≫ f)
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  have : IsLocallyNoetherian Z := LocallyOfFiniteType.isLocallyNoetherian (ι ≫ f)
+  have hfX := f.coheight_eq_coheight_add_coheight_preimage (Flat.generalizingMap f) (ι y)
+  have hfZ := (ι ≫ f).coheight_eq_coheight_add_coheight_preimage (Flat.generalizingMap _) y
+  rw [f.coheight_fiber_asFiber (ι y)] at hfX
+  rw [(ι ≫ f).coheight_fiber_asFiber y] at hfZ
+  let K := S.residueField (f (ι y))
+  let F := f.fiber (f (ι y))
+  let F' := (ι ≫ f).fiber ((ι ≫ f) y)
+  let : F.Over (Spec (.of K)) := ⟨f.fiberToSpecResidueField (f (ι y))⟩
+  let : F'.Over (Spec (.of K)) := ⟨(ι ≫ f).fiberToSpecResidueField ((ι ≫ f) y)⟩
+  have : SmoothOfRelativeDimension n (F ↘ Spec (.of K)) :=
+    MorphismProperty.of_isPullback (IsPullback.of_hasPullback f (S.fromSpecResidueField _)) ‹_›
+  have : SmoothOfRelativeDimension m (F' ↘ Spec (.of K)) :=
+    MorphismProperty.of_isPullback (IsPullback.of_hasPullback (ι ≫ f) _) ‹_›
+  have hdX :=
+    coheight_add_trdeg_eq_of_smoothOfRelativeDimension (k := K) (F := F) n (f.asFiber (ι y))
+  have hdZ :=
+    coheight_add_trdeg_eq_of_smoothOfRelativeDimension (k := K) (F := F') m ((ι ≫ f).asFiber y)
+  let j : F' ⟶ F := pullback.lift ((ι ≫ f).fiberι _ ≫ ι) (F' ↘ Spec (.of K))
+    (by rw [Category.assoc]; exact (ι ≫ f).fiber_fac _)
+  have hj_fst : j ≫ f.fiberι _ = (ι ≫ f).fiberι _ ≫ ι := pullback.lift_fst _ _ _
+  have : j.IsOver (Spec (.of K)) := ⟨pullback.lift_snd _ _ _⟩
+  have : SurjectiveOnStalks j :=
+    have : SurjectiveOnStalks (j ≫ f.fiberι _) := hj_fst ▸ inferInstance
+    SurjectiveOnStalks.of_comp j (f.fiberι _)
+  have hj_apply : j ((ι ≫ f).asFiber y) = f.asFiber (ι y) := (f.fiberι _).isEmbedding.injective <|
+    by rw [← Scheme.Hom.comp_apply, hj_fst, Scheme.Hom.comp_apply,
+      Scheme.Hom.fiberι_asFiber, Scheme.Hom.fiberι_asFiber]
+  have htr : Algebra.trdeg K (F'.residueField ((ι ≫ f).asFiber y)) =
+      Algebra.trdeg K (F.residueField (f.asFiber (ι y))) :=
+    hj_apply ▸ j.trdeg_residueField_eq_of_isIso_residueFieldMap ((ι ≫ f).asFiber y)
+  have hfib : coheight (f.asFiber (ι y)) = coheight ((ι ≫ f).asFiber y) + k := by
+    refine ENat.add_left_injective_of_ne_top
+      (ENat.natCast_ne_top (Algebra.trdeg K (F.residueField (f.asFiber (ι y)))).toNat) ?_
+    dsimp only
+    rw [htr] at hdZ
+    rw [hdX, add_right_comm, hdZ, hnm]
+    norm_cast
+  -- The two points map to the same point of the base by evaluation of the composite.
+  rw [hfX, hfZ, hfib, add_assoc]
+  exact congrArg (fun x : S ↦ coheight x + (coheight ((ι ≫ f).asFiber y) + k))
+    (Scheme.Hom.comp_apply ι f y).symm
+
+/-- Over a field, a codimension difference of `c` at a point of a closed immersion gives
+a difference of `c` between the smooth relative dimensions on neighbourhoods of the point
+and its image. -/
+theorem smoothOfRelativeDimension_eq_add_of_stalk {k : Type u} [Field k] {Z : Scheme.{u}}
+    (ι : Z ⟶ X) (f : X ⟶ Spec (.of k))
+    [IsClosedImmersion ι] {U₁ : X.Opens} {V₁ : Z.Opens} {n m card : ℕ} (y : Z)
+    (hyU₁ : ι y ∈ U₁) (hyV₁ : y ∈ V₁) (hn : SmoothOfRelativeDimension n (U₁.ι ≫ f))
+    (hm : SmoothOfRelativeDimension m (V₁.ι ≫ ι ≫ f))
+    (hdim : ringKrullDim (X.presheaf.stalk (ι y)) = ringKrullDim (Z.presheaf.stalk y) + card) :
+    n = m + card := by
+  let : X.Over (Spec (.of k)) := ⟨f⟩
+  let : Z.Over (Spec (.of k)) := ⟨ι ≫ f⟩
+  have : ι.IsOver (Spec (.of k)) := ⟨rfl⟩
+  have : U₁.ι.IsOver (Spec (.of k)) := ⟨rfl⟩
+  have : V₁.ι.IsOver (Spec (.of k)) := ⟨rfl⟩
+  have : SmoothOfRelativeDimension n (U₁.toScheme ↘ Spec (.of k)) := hn
+  have : SmoothOfRelativeDimension m (V₁.toScheme ↘ Spec (.of k)) := hm
+  let x₁ : U₁.toScheme := ⟨ι y, hyU₁⟩
+  let y₁ : V₁.toScheme := ⟨y, hyV₁⟩
+  have hn' := coheight_add_trdeg_eq_of_smoothOfRelativeDimension (F := U₁.toScheme) (k := k) n x₁
+  have hm' := coheight_add_trdeg_eq_of_smoothOfRelativeDimension (F := V₁.toScheme) (k := k) m y₁
+  have hcoX := (coheight_eq_of_isOpenImmersion U₁.ι (x := x₁)).symm
+  have hcoZ := (coheight_eq_of_isOpenImmersion V₁.ι (x := y₁)).symm
+  have : IsIso (U₁.ι.residueFieldMap x₁) :=
+    Scheme.Hom.isIso_residueFieldMap_of_surjectiveOnStalks U₁.ι x₁
+  have : IsIso (V₁.ι.residueFieldMap y₁) :=
+    Scheme.Hom.isIso_residueFieldMap_of_surjectiveOnStalks V₁.ι y₁
+  have htrU := U₁.ι.trdeg_residueField_eq_of_isIso_residueFieldMap (k := k) x₁
+  have htrV := V₁.ι.trdeg_residueField_eq_of_isIso_residueFieldMap (k := k) y₁
+  have htrι := ι.trdeg_residueField_eq_of_isIso_residueFieldMap (k := k) y
+  rw [ringKrullDim_stalk_eq_coheight, ringKrullDim_stalk_eq_coheight] at hdim
+  have hcoh : coheight (ι y) = coheight y + card := by exact_mod_cast hdim
+  rw [hcoX, htrU, Scheme.Opens.ι_apply, hcoh] at hn'
+  rw [hcoZ, htrV, Scheme.Opens.ι_apply, htrι] at hm'
+  have : (n : ℕ∞) = (m + card : ℕ) := by
+    rw [← hn', add_right_comm, hm']
+    norm_cast
+  exact_mod_cast this
 
 end AlgebraicGeometry.Scheme.Hom
 
