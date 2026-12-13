@@ -35,6 +35,8 @@ near `0`. Evenness is what makes the quantization of a real symbol self-adjoint.
 * `TauCeti.IsQuantizationCutoff.mono`: a cutoff in `U` is a cutoff in every `U' ⊇ U`.
 * `TauCeti.IsQuantizationCutoff.mul`, `TauCeti.convex_setOf_isQuantizationCutoff`: products and
   convex combinations of cutoffs are cutoffs.
+* `TauCeti.IsQuantizationCutoff.comp_continuousLinearEquiv`: a cutoff composed with a linear
+  automorphism `A` is a cutoff in every set containing `A ⁻¹' tsupport χ`.
 * `TauCeti.isQuantizationCutoff_iff_of_subsingleton`: on the zero space the only cutoff is the
   constant `1`, and only when `0 ∈ U`.
 * `TauCeti.not_isQuantizationCutoff_one`: on a nonzero space the constant `1` is not a cutoff.
@@ -122,6 +124,19 @@ theorem mul (h₁ : IsQuantizationCutoff U χ₁) (h₂ : IsQuantizationCutoff U
   eventuallyEq_one := by
     filter_upwards [h₁.eventuallyEq_one, h₂.eventuallyEq_one] with x hx₁ hx₂
     simp [hx₁, hx₂]
+
+/-- **Transport of a cutoff by a linear automorphism**: if `χ` is a cutoff and `A` is a continuous
+linear automorphism, then `χ ∘ A` is a cutoff in every set containing its support
+`A ⁻¹' tsupport χ`. With `A = Ad(g)⁻¹` this is the cutoff `g · χ` of the covariance of the
+quantization, a cutoff in `U'` as soon as `Ad(g)` carries the support of `χ` into `U'`. -/
+theorem comp_continuousLinearEquiv (h : IsQuantizationCutoff U χ) (A : E ≃L[ℝ] E)
+    (hA : A ⁻¹' tsupport χ ⊆ U') : IsQuantizationCutoff U' (χ ∘ A) where
+  contDiff := h.contDiff.comp A.contDiff
+  hasCompactSupport := h.hasCompactSupport.comp_homeomorph A.toHomeomorph
+  tsupport_subset := (tsupport_comp_eq_preimage χ A.toHomeomorph).trans_subset hA
+  even x := by simp only [Function.comp_apply, map_neg, h.even (A x)]
+  mem_Icc x := h.mem_Icc (A x)
+  eventuallyEq_one := h.eventuallyEq_one.comp_tendsto (by simpa using A.continuous.tendsto 0)
 
 end IsQuantizationCutoff
 

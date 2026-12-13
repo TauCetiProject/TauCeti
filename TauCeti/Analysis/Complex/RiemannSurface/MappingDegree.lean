@@ -66,6 +66,9 @@ pseudoholomorphic maps as well.
   map of the Riemann sphere has mapping degree one exactly when it is a Möbius transformation.
 * `Matrix.ProjectiveSpecialLinearGroup.degree_reindex_complexManifoldOrientation_smul`: a Möbius
   transformation of `PSL(2, ℂ)` has mapping degree one.
+* `Matrix.ProjectiveSpecialLinearGroup.degree_reindex_complexManifoldOrientation_comp_smul`:
+  precomposing a smooth map from the Riemann sphere with a Möbius transformation preserves its
+  mapping degree.
 
 ## References
 
@@ -237,3 +240,23 @@ theorem Matrix.ProjectiveSpecialLinearGroup.degree_reindex_complexManifoldOrient
     |>.degree_reindex_complexManifoldOrientation_eq_one_iff_exists_smul).2 ?_
   induction g using QuotientGroup.induction_on with
   | H s => exact ⟨s, funext fun z ↦ OnePoint.pslMk_smul s z⟩
+
+open scoped MatrixGroups in
+/-- **Möbius reparametrization preserves the mapping degree.** For a smooth map `f` from the
+Riemann sphere, with its canonical orientation, to a connected oriented boundaryless surface `P`,
+precomposing `f` with a Möbius transformation does not change its mapping degree. -/
+theorem Matrix.ProjectiveSpecialLinearGroup.degree_reindex_complexManifoldOrientation_comp_smul
+    {E H P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace P] [ChartedSpace H P]
+    [IsManifold I ∞ P] [BoundarylessManifold I P] [T2Space P] [SigmaCompactSpace P]
+    [ConnectedSpace P] (o : TauCeti.Manifold.Orientation I P (Fin 2)) {f : OnePoint ℂ → P}
+    (hf : ContMDiff 𝓘(ℝ, ℂ) I ∞ f) (g : PSL(2, ℂ)) :
+    TauCeti.degree ((TauCeti.complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
+        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex))) o
+      (f ∘ (g • ·)) =
+      TauCeti.degree ((TauCeti.complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
+        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex))) o f := by
+  have hg : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (g • · : OnePoint ℂ → OnePoint ℂ) :=
+    contMDiff_const_smul g
+  rw [TauCeti.degree_comp _ _ _ hg hf hg.continuous.isProperMap hf.continuous.isProperMap,
+    degree_reindex_complexManifoldOrientation_smul, mul_one]

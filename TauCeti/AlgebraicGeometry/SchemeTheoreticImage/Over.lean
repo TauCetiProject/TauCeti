@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
 import TauCeti.CategoryTheory.Comma.Over
 
@@ -114,13 +115,8 @@ private noncomputable def imageOverPullbackIsoScheme :
     hi.isoPullback.symm, ?_⟩
   rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Category.assoc, Category.assoc,
     IsPullback.isoPullback_inv_snd, Scheme.Hom.imagePullbackIso_hom_snd,
-    imageιOver_left]
-  have comp_eq {Y : Scheme.{u}} {I J : Y.IdealSheafData} (h : I = J) :
-      (eqToIso (congrArg Scheme.IdealSheafData.subscheme h)).hom ≫ J.subschemeι =
-        I.subschemeι := by
-    subst J
-    simp
-  exact comp_eq he
+    imageιOver_left, eqToIso.hom]
+  exact Scheme.IdealSheafData.eqToHom_subschemeι he
 
 /-- A quasi-compact morphism's scheme-theoretic image commutes with flat base change over `S`. -/
 noncomputable def imageOverPullbackIso :

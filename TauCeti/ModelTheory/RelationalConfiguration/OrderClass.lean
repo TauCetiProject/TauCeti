@@ -237,19 +237,15 @@ theorem isoSetoid_iff_type_eq {c d : RelationalConfiguration Language.order V}
     isoSetoid Language.order V c d ↔
       @Ordinal.type V (codeRel leSymb c) (mem_wellOrderClass.1 hc) =
         @Ordinal.type V (codeRel leSymb d) (mem_wellOrderClass.1 hd) := by
+  refine ⟨type_eq_of_isoSetoid hc hd, fun h => isoSetoid_iff_exists_perm_smul_eq.2 ?_⟩
   have := mem_wellOrderClass.1 hc
   have := mem_wellOrderClass.1 hd
-  rw [isoSetoid_iff_exists_perm_smul_eq]
-  constructor
-  · rintro ⟨σ, rfl⟩
-    exact RelIso.ordinalType_congr ⟨σ, fun {x y} => by simp⟩
-  · intro h
-    obtain ⟨f⟩ := Ordinal.type_eq.1 h
-    have hrel : codeRel leSymb (f.toEquiv • c) = codeRel leSymb d := by
-      ext x y
-      rw [codeRel_perm_smul, ← f.map_rel_iff, ← RelIso.coe_fn_toEquiv, Equiv.apply_symm_apply,
-        Equiv.apply_symm_apply]
-    exact ⟨f.toEquiv, (ofRel_codeRel _).symm.trans ((congrArg ofRel hrel).trans (ofRel_codeRel d))⟩
+  obtain ⟨f⟩ := Ordinal.type_eq.1 h
+  have hrel : codeRel leSymb (f.toEquiv • c) = codeRel leSymb d := by
+    ext x y
+    rw [codeRel_perm_smul, ← f.map_rel_iff, ← RelIso.coe_fn_toEquiv, Equiv.apply_symm_apply,
+      Equiv.apply_symm_apply]
+  exact ⟨f.toEquiv, (ofRel_codeRel _).symm.trans ((congrArg ofRel hrel).trans (ofRel_codeRel d))⟩
 
 /-! ### Coded trees -/
 

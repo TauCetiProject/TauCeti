@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Smoothing
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 
 /-!
 # Uniformly smoothing symbols

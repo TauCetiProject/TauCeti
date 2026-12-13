@@ -14,7 +14,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GL2.PrincipalSeries.Pa
 -- `TauCeti.GL2CuspidalVirtualCharacter`, its values and its irreducibility.
 public import TauCeti.RepresentationTheory.CharacterTable.GL2.Cuspidal.Irreducible
 -- Non-public: `TauCeti.card_conjClasses_GL2` counts the conjugacy classes of `GL₂(𝔽_q)`.
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes
 -- Non-public: `FDRep.nonempty_iso_of_character_eq` recovers an isomorphism from a character
 -- identity.
 import TauCeti.RepresentationTheory.CharacterTable.Determined

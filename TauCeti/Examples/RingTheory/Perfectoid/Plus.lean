@@ -42,9 +42,9 @@ example {S : Subring ℂ_[p]} (hS : IsRingOfIntegralElements S) (ϖ : S)
 
 -- Roots modulo `ϖ p` have their error quotient in the actual plus ring.
 example {S : Subring ℂ_[p]} (hS : IsRingOfIntegralElements S) (ϖ : S)
-    (hϖ : IsPseudoUniformizer (ϖ : ℂ_[p])) (hdvd : ϖ ^ p ∣ (p : S)) (x : S) :
+    (hdvd : ϖ ^ p ∣ (p : S)) (x : S) :
     ∃ y z : S, x - y ^ p = ϖ * p * z :=
-  hS.exists_mul_natCast_dvd_sub_pow hϖ hdvd x
+  hS.exists_mul_natCast_dvd_sub_pow hdvd x
 
 -- Feed the result straight into Mathlib's Fontaine surjectivity theorem.
 example {S : Subring ℂ_[p]} (hS : IsRingOfIntegralElements S) :

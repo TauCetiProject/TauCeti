@@ -110,6 +110,21 @@ theorem neg_sum_mul_log_den_le_log_abs_eval {Q : MvPolynomial σ ℤ} {r : σ �
 
 /-! ### The upper bound -/
 
+/-- If `D ≤ d j h j` for every `j` with `0 ≤ D`, then a multi-index `μ ≤ d` of weight
+`∑ j, μ j / d j ≥ t` has `t D ≤ ∑ j, μ j h j`. -/
+theorem mul_le_sum_mul_of_le_sum_div {d : σ → ℕ} {h : σ → ℝ} {t D : ℝ} (hD : 0 ≤ D)
+    (hDh : ∀ j, D ≤ d j * h j) {μ : σ →₀ ℕ} (hμd : ∀ j, μ j ≤ d j)
+    (hμt : t ≤ ∑ j, (μ j : ℝ) / d j) : t * D ≤ ∑ j, μ j * h j := by
+  calc t * D ≤ (∑ j, (μ j : ℝ) / d j) * D := mul_le_mul_of_nonneg_right hμt hD
+    _ = ∑ j, (μ j : ℝ) / d j * D := sum_mul ..
+    _ ≤ ∑ j, μ j * h j := sum_le_sum fun j _ ↦ by
+        rcases (Nat.zero_le (d j)).eq_or_lt with h₀ | h₀
+        · have : μ j = 0 := Nat.le_zero.1 (h₀ ▸ hμd j)
+          simp [this]
+        · rw [div_mul_eq_mul_div, div_le_iff₀ (by exact_mod_cast h₀)]
+          have := mul_le_mul_of_nonneg_left (hDh j) (Nat.cast_nonneg (μ j))
+          linarith
+
 /-- **Smallness of a high-weight monomial in the approximation errors.** If `β ∈ ℚ^σ` satisfies
 `|βᵢ - aᵢ| ≤ H(βᵢ) ^ (-κ)` and `D ≤ rᵢ h(βᵢ)` for all `i`, with `κ, D ≥ 0`, then every
 multi-index `d ≤ r` of weight `∑ᵢ dᵢ / rᵢ ≥ t` has `∏ᵢ |βᵢ - aᵢ| ^ dᵢ ≤ exp(-κ D t)`. -/
@@ -122,16 +137,7 @@ theorem prod_abs_sub_pow_le_exp {r : σ → ℕ} {a : σ → ℝ} {β : σ → �
     rw [Real.rpow_def_of_pos (mulHeight₁_pos _), logHeight₁_eq_log_mulHeight₁]
     ring_nf
   -- `D t ≤ ∑ᵢ dᵢ D / rᵢ ≤ ∑ᵢ dᵢ h(βᵢ)`, using `dᵢ = 0` whenever `rᵢ = 0`.
-  have hsum : D * t ≤ ∑ i, (d i : ℝ) * logHeight₁ (β i) := by
-    refine (mul_le_mul_of_nonneg_left ht hD).trans ?_
-    rw [mul_sum]
-    refine sum_le_sum fun i _ ↦ ?_
-    rcases Nat.eq_zero_or_pos (r i) with h | h
-    · have : d i = 0 := Nat.le_zero.1 (h ▸ hdr i)
-      simp [this]
-    · have hri : (0 : ℝ) < r i := Nat.cast_pos.2 h
-      rw [mul_div_assoc', div_le_iff₀ hri, mul_comm D, mul_assoc]
-      exact mul_le_mul_of_nonneg_left (by linarith [hr i]) (Nat.cast_nonneg _)
+  have hsum := mul_le_sum_mul_of_le_sum_div hD hr hdr ht
   calc ∏ i, |(β i : ℝ) - a i| ^ d i
       ≤ ∏ i, Real.exp (-(κ * logHeight₁ (β i))) ^ d i :=
         prod_le_prod₀ (fun i _ ↦ by positivity) fun i _ ↦
@@ -143,7 +149,7 @@ theorem prod_abs_sub_pow_le_exp {r : σ → ℕ} {a : σ → ℝ} {β : σ → �
         exact sum_congr rfl fun i _ ↦ by ring
     _ ≤ Real.exp (-(κ * D * t)) := by
         rw [Real.exp_le_exp, mul_assoc]
-        exact neg_le_neg (mul_le_mul_of_nonneg_left hsum hκ)
+        exact neg_le_neg (mul_le_mul_of_nonneg_left (by simpa only [mul_comm t D] using hsum) hκ)
 
 /-- **Upper bound for an auxiliary polynomial at a rational point.** Let `P` be a real polynomial
 with partial degrees `degreeOf i P ≤ r i`, coefficients bounded by `B`, and weighted index at

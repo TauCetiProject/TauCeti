@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
 public import TauCeti.Analysis.Convex.Polyhedron.Homogenization
 -- Proof-only: compactness of the convex hull of a finite set, continuity of linear functionals
 -- in finite dimension, the cone form of the Minkowski–Weyl theorem, and slices of finitely
 -- generated cones.
-import Mathlib.Analysis.Convex.Topology
-import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Geometry.Convex.Cone.MinkowskiWeyl
 import TauCeti.Geometry.Convex.Cone.Slice
 
@@ -136,14 +134,8 @@ theorem isConvexPolyhedron_and_isBounded_iff_convexHull {V : Type*} [NormedAddCo
     -- A nonzero direction `d` would put the unbounded ray `p + t • d` inside the set.
     suffices hD : PointedCone.hull ℝ (D : Set V) = ⊥ by simp [hD]
     refine (Submodule.eq_bot_iff _).2 fun d hd => by_contra fun hne => ?_
-    obtain ⟨r, hr⟩ := isBounded_iff_forall_norm_le.1 hb
-    have hd0 : 0 < ‖d‖ := norm_pos_iff.2 hne
-    have hp0 : ‖p‖ ≤ r := hr p (by simpa using add_mem_add hp (zero_mem (PointedCone.hull ℝ _)))
-    have ht : 0 ≤ (r + ‖p‖ + 1) / ‖d‖ := div_nonneg (by linarith [norm_nonneg p]) hd0.le
-    have hmem := hr _ (add_mem_add hp (PointedCone.smul_mem _ ht hd))
-    have htri := norm_sub_le (p + ((r + ‖p‖ + 1) / ‖d‖) • d) p
-    rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht, div_mul_cancel₀ _ hd0.ne'] at htri
-    linarith
+    obtain ⟨t, ht, hts⟩ := hb.exists_pos_add_smul_notMem p (norm_ne_zero_iff.2 hne)
+    exact hts (add_mem_add hp (PointedCone.smul_mem _ ht.le hd))
   · rintro ⟨P, rfl⟩
     exact ⟨P.finite_toSet.isConvexPolyhedron_convexHull,
       (P.finite_toSet.isCompact_convexHull (𝕜 := ℝ)).isBounded⟩

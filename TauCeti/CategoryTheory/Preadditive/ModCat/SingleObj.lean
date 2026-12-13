@@ -6,13 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.FinitePresentation
+public import Mathlib.CategoryTheory.Subobject.NoetherianObject
+public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
 public import TauCeti.CategoryTheory.Preadditive.SingleObj
 public import TauCeti.Logic.Small.Opposite
 
+import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
+import TauCeti.Algebra.Category.ModuleCat.Noetherian
+import TauCeti.CategoryTheory.Subobject.Equivalence
 
 /-!
 # Rings as preadditive categories with one object
@@ -38,14 +44,19 @@ through the source as in `CategoryTheory.AdditiveFunctor.sourceLinear`. If `A` i
 (`TauCeti/Logic/Small/Opposite.lean`).
 
 The equivalence transfers the notions of `TauCeti.ModCat`: projectivity, exactness of short
-complexes, finite generation and finite presentation. For the last two, a finite free module
-`Aⁿ` corresponds to the finite sum of `n` copies of `Hom(-, ∗)`.
+complexes, finite generation, finite presentation and the Noetherian property. For finite
+generation and presentation, a finite free module `Aⁿ` corresponds to the finite sum of `n`
+copies of `Hom(-, ∗)`. In particular `A` is left Noetherian exactly when the representable module
+`Hom(-, ∗)` is a Noetherian object (`TauCeti.ModCat.isNoetherianObject_yoneda_obj_singleObj_iff`).
 
 ## Main definitions
 
 * `TauCeti.moduleCatEquivModCat A : ModuleCat.{v} A ≌ ModCat.{v} (SingleObj Aᵐᵒᵖ)`.
 * `TauCeti.moduleCatMulOppositeEquivModCatOp A :
   ModuleCat.{v} Aᵐᵒᵖ ≌ ModCat.{v} (SingleObj Aᵐᵒᵖ)ᵒᵖ`.
+* `TauCeti.moduleCatEquivModCatSmallModel A` and
+  `TauCeti.moduleCatMulOppositeEquivModCatSmallModelOp A`: for `A` small in the universe `v`, the
+  same equivalences with `SingleObj Aᵐᵒᵖ` replaced by its small model in `v`.
 * `TauCeti.ModCat.singleObjToEnd A F : A →+* End (F(∗))`: the action of `A` on the
   value at `∗` of a module over `SingleObj Aᵐᵒᵖ`.
 * `TauCeti.moduleCatEquivModCatFreeIso A J`: for finite `J`, the free module `J → A` corresponds
@@ -56,12 +67,15 @@ complexes, finite generation and finite presentation. For the last two, a finite
 ## Main results
 
 * `TauCeti.moduleCatEquivModCatSelfIso A`: `A` corresponds to `Hom(-, ∗)`.
+* `TauCeti.dualAddEquivHomYoneda A P`: linear forms on `P` correspond to morphisms from the image
+  of `P` to `Hom(-, ∗)`.
 * `TauCeti.moduleCatMulOppositeEquivModCatOpSelfIso A`: the regular right module corresponds to
   `Hom(∗, -)`.
 * `ModuleCat.projective_moduleCatEquivModCat_functor_obj_iff`,
   `CategoryTheory.ShortComplex.exact_map_moduleCatEquivModCat_functor_iff`,
   `ModuleCat.isFinitelyGeneratedFunctor_moduleCatEquivModCat_iff`,
-  `ModuleCat.isFinitelyPresentedFunctor_moduleCatEquivModCat_iff`: the transfer lemmas.
+  `ModuleCat.isFinitelyPresentedFunctor_moduleCatEquivModCat_iff`,
+  `ModuleCat.isNoetherianObject_moduleCatEquivModCat_iff`: the transfer lemmas.
 
 ## References
 
@@ -268,6 +282,65 @@ theorem moduleCatEquivModCatSelfIso_inv_hom_app_hom_apply (X : (SingleObj Aᵐ�
       MulOpposite.unop a :=
   (rfl)
 
+/-- Under `moduleCatEquivModCatSelfIso A`, right multiplication by `b` on `A` becomes
+postcomposition with `op b` on the representable module `Hom(-, ∗)`. -/
+@[reassoc]
+theorem moduleCatEquivModCat_functor_map_toSpanSingleton_comp_moduleCatEquivModCatSelfIso_hom
+    (b : A) :
+    (moduleCatEquivModCat.{u} A).functor.map (ModuleCat.ofHom (LinearMap.toSpanSingleton A A b)) ≫
+        (moduleCatEquivModCatSelfIso A).hom =
+      (moduleCatEquivModCatSelfIso A).hom ≫
+        (ModCat.yoneda (SingleObj Aᵐᵒᵖ)).map (MulOpposite.op b : Aᵐᵒᵖ) := by
+  -- On elements, `moduleCatEquivModCatSelfIso A` is `MulOpposite.op` by definition, so the left
+  -- side sends `x` to `op (x * b)` and the right side to the composite `op x ≫ op b`, which is
+  -- `op b * op x` in `SingleObj Aᵐᵒᵖ`.
+  ext X x
+  exact MulOpposite.op_mul (α := A) x b
+
+/-- Linear forms on a left `A`-module `P` are the morphisms from the corresponding module over
+`SingleObj Aᵐᵒᵖ` to the representable module `Hom(-, ∗)`: a form `φ : P → A` goes to its image
+under `moduleCatEquivModCat A`, followed by the identification `moduleCatEquivModCatSelfIso A` of
+the regular module with `Hom(-, ∗)`. -/
+noncomputable def dualAddEquivHomYoneda (P : ModuleCat.{u} A) :
+    Module.Dual A P ≃+ ((moduleCatEquivModCat A).functor.obj P ⟶
+      (ModCat.yoneda (SingleObj Aᵐᵒᵖ)).obj (SingleObj.star Aᵐᵒᵖ)) where
+  toFun φ := (moduleCatEquivModCat A).functor.map (ModuleCat.ofHom φ) ≫
+    (moduleCatEquivModCatSelfIso A).hom
+  invFun g := ((moduleCatEquivModCat A).functor.preimage
+    (g ≫ (moduleCatEquivModCatSelfIso A).inv)).hom
+  left_inv φ := by simp
+  right_inv g := by simp
+  map_add' φ ψ := by simp
+
+/-- The image of a linear form `φ` sends `p` to `op (φ p)`. -/
+theorem dualAddEquivHomYoneda_apply_hom_app_apply (P : ModuleCat.{u} A) (φ : Module.Dual A P)
+    (X : (SingleObj Aᵐᵒᵖ)ᵒᵖ) (p : ((moduleCatEquivModCat A).functor.obj P).obj.obj X) :
+    ((dualAddEquivHomYoneda A P φ).hom.app X).hom p = MulOpposite.op (φ p) := by
+  simp only [dualAddEquivHomYoneda, AddEquiv.coe_mk, Equiv.coe_fn_mk,
+    ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    moduleCatEquivModCat_functor_map_hom_app]
+  exact moduleCatEquivModCatSelfIso_hom_hom_app_hom_apply A X (φ p)
+
+/-- The right action of `b : Aᵐᵒᵖ` on linear forms, `(b • φ)(p) = φ(p) b`, corresponds to
+postcomposition with `b : ∗ ⟶ ∗` on the representable module `Hom(-, ∗)`. -/
+theorem dualAddEquivHomYoneda_smul (P : ModuleCat.{u} A) (b : Aᵐᵒᵖ) (φ : Module.Dual A P) :
+    dualAddEquivHomYoneda A P (b • φ) = dualAddEquivHomYoneda A P φ ≫
+      (ModCat.yoneda (SingleObj Aᵐᵒᵖ)).map (X := SingleObj.star Aᵐᵒᵖ) (Y := SingleObj.star Aᵐᵒᵖ)
+        b := by
+  ext X p
+  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, AddCommGrpCat.hom_comp,
+    AddMonoidHom.comp_apply, dualAddEquivHomYoneda_apply_hom_app_apply]
+  -- Both sides are `op (φ p * unop b)`: the right action of `Aᵐᵒᵖ` on `A` and composition in
+  -- `SingleObj Aᵐᵒᵖ` are both multiplication in `Aᵐᵒᵖ`, definitionally.
+  rfl
+
+/-- The image of a composite `φ ∘ u` is the image of `φ` precomposed with the image of `u`. -/
+theorem dualAddEquivHomYoneda_comp {P Q : ModuleCat.{u} A} (u : P ⟶ Q) (φ : Module.Dual A Q) :
+    dualAddEquivHomYoneda A P (φ ∘ₗ u.hom) =
+      (moduleCatEquivModCat A).functor.map u ≫ dualAddEquivHomYoneda A Q φ := by
+  simp only [dualAddEquivHomYoneda, AddEquiv.coe_mk, Equiv.coe_fn_mk, ModuleCat.ofHom_comp,
+    ModuleCat.ofHom_hom, Functor.map_comp, Category.assoc]
+
 /-- **Right `A`-modules are covariant additive functors on `SingleObj Aᵐᵒᵖ`**: a right
 `A`-module, that is, a left `Aᵐᵒᵖ`-module, is a module over `SingleObj Aᵐᵒᵖᵐᵒᵖ` by
 `moduleCatEquivModCat Aᵐᵒᵖ`, and `SingleObj Aᵐᵒᵖᵐᵒᵖ ≌ (SingleObj Aᵐᵒᵖ)ᵒᵖ`. -/
@@ -371,6 +444,30 @@ theorem moduleCatMulOppositeEquivModCatOpSelfIso_inv_hom_app_hom_apply
   (rfl)
 
 end OneObject
+
+section SmallModel
+
+open scoped SmallModel
+
+variable (A : Type u) [Ring A] [Small.{v} A]
+
+/-- Left `A`-modules in a universe `v` in which `A` is small are modules over the small model in
+`v` of the one-object category `SingleObj Aᵐᵒᵖ`. -/
+noncomputable abbrev moduleCatEquivModCatSmallModel :
+    ModuleCat.{v} A ≌ ModCat.{v} (SmallModel.{v} (SingleObj Aᵐᵒᵖ)) :=
+  (moduleCatEquivModCat.{v} A).trans (ModCat.restrictSmallModel.{v} (SingleObj Aᵐᵒᵖ))
+
+/-- Right `A`-modules in a universe `v` in which `A` is small are right modules over the small
+model in `v` of the one-object category `SingleObj Aᵐᵒᵖ`. -/
+noncomputable abbrev moduleCatMulOppositeEquivModCatSmallModelOp :
+    ModuleCat.{v} Aᵐᵒᵖ ≌ ModCat.{v} (SmallModel.{v} (SingleObj Aᵐᵒᵖ))ᵒᵖ :=
+  (moduleCatMulOppositeEquivModCatOp.{v} A).trans
+    (equivSmallModel.{v} (SingleObj Aᵐᵒᵖ)).symm.op.restrictModCat
+
+instance : (moduleCatEquivModCatSmallModel.{v} A).functor.Additive :=
+  inferInstanceAs ((moduleCatEquivModCat.{v} A).functor ⋙ _).Additive
+
+end SmallModel
 
 section FreeIso
 
@@ -556,7 +653,53 @@ theorem isFinitelyPresentedFunctor_moduleCatEquivModCat_iff (M : ModuleCat.{u} A
       (epi_moduleCatEquivModCatFreeIso_inv_comp_iff (ModuleCat.ofHom f)).2 hf,
       (exact_moduleCatEquivModCatFreeIso_iff _ _ h₀ h).2 (LinearMap.exact_iff.1 hgf).symm⟩
 
+/-- **Transfer of the Noetherian property**: a left `A`-module is Noetherian exactly when the
+corresponding module over `SingleObj Aᵐᵒᵖ` is a Noetherian object. -/
+theorem isNoetherianObject_moduleCatEquivModCat_iff (M : ModuleCat.{v} A) :
+    IsNoetherianObject ((moduleCatEquivModCat A).functor.obj M) ↔ IsNoetherian A M :=
+  ((moduleCatEquivModCat A).isNoetherianObject_functor_obj_iff M).trans (isNoetherianObject_iff M)
+
 end ModuleCat
+
+namespace TauCeti
+
+variable {A : Type u} [Ring A] [Small.{v} A]
+
+/-- **Transfer of projectivity**, for a module type: a left `A`-module is projective exactly when
+the corresponding module over `SingleObj Aᵐᵒᵖ` is. -/
+theorem Module.projective_iff_projective_singleObj {M : Type v} [AddCommGroup M] [Module A M] :
+    Module.Projective A M ↔
+      Projective ((moduleCatEquivModCat A).functor.obj (ModuleCat.of A M)) := by
+  rw [ModuleCat.projective_moduleCatEquivModCat_functor_obj_iff, IsProjective.iff_projective]
+
+/-- **Transfer of projectivity**, from the side of `SingleObj Aᵐᵒᵖ`: a module over `SingleObj Aᵐᵒᵖ`
+is projective exactly when the corresponding left `A`-module is. -/
+theorem ModCat.projective_moduleCatEquivModCat_inverse_obj_iff (F : ModCat.{v} (SingleObj Aᵐᵒᵖ)) :
+    Module.Projective A ((moduleCatEquivModCat A).inverse.obj F) ↔ Projective F :=
+  (IsProjective.iff_projective _).trans ((moduleCatEquivModCat A).symm.map_projective_iff F)
+
+end TauCeti
+
+namespace TauCeti.ModCat
+
+variable (A : Type u) [Ring A]
+
+/-- A ring `A` is left Noetherian exactly when the representable module `Hom(-, ∗)` over
+`SingleObj Aᵐᵒᵖ`, which corresponds to the left `A`-module `A`, is a Noetherian object. -/
+theorem isNoetherianObject_yoneda_obj_singleObj_iff (X : SingleObj Aᵐᵒᵖ) :
+    IsNoetherianObject ((yoneda (SingleObj Aᵐᵒᵖ)).obj X) ↔ IsNoetherianRing A := by
+  obtain rfl : X = SingleObj.star Aᵐᵒᵖ := Quiver.SingleObj.ext
+  let e := moduleCatEquivModCatSelfIso A
+  refine Iff.trans ?_ (ModuleCat.isNoetherianObject_moduleCatEquivModCat_iff (ModuleCat.of A A))
+  exact ⟨fun _ ↦ isNoetherianObject_of_mono e.hom, fun _ ↦ isNoetherianObject_of_mono e.inv⟩
+
+/-- Over a left Noetherian ring `A`, the representable modules over `SingleObj Aᵐᵒᵖ` are
+Noetherian objects. -/
+instance [IsNoetherianRing A] (X : SingleObj Aᵐᵒᵖ) :
+    IsNoetherianObject ((yoneda (SingleObj Aᵐᵒᵖ)).obj X) :=
+  (isNoetherianObject_yoneda_obj_singleObj_iff A X).2 inferInstance
+
+end TauCeti.ModCat
 
 namespace CategoryTheory.ShortComplex
 

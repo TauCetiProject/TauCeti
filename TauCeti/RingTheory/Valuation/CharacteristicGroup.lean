@@ -49,6 +49,8 @@ formalised here.
 
 ## Main results
 
+* `Valuation.CofinalValue.exists_pow_lt` : some power of a cofinal value lies below every
+  nonzero value `v b`.
 * `Valuation.exists_pow_lt_of_forall_cofinalValue` : one exponent serves finitely many
   cofinal values.
 * `Valuation.mem_characteristicSubgroup_iff` : Membership in `cΓ_v` is bounding by a
@@ -94,6 +96,13 @@ theorem cofinalValue_iff {v : Valuation A Γ₀} {a : A} :
     CofinalValue v a ↔ ∀ γ : v.ValueGroup₀, 0 < γ → ∃ n : ℕ, v.restrict a ^ n < γ :=
   Iff.rfl
 
+/-- Some power of a cofinal value `v a` lies strictly below every nonzero value `v b`, read in
+`Γ₀` rather than in the value group of `v`. -/
+theorem CofinalValue.exists_pow_lt {v : Valuation A Γ₀} {a : A} (hcof : CofinalValue v a)
+    {b : A} (hb : v b ≠ 0) : ∃ n : ℕ, v a ^ n < v b := by
+  obtain ⟨n, hn⟩ := hcof (v.restrict b) (by simpa using pos_iff_ne_zero.mpr hb)
+  exact ⟨n, by simpa only [map_pow, embedding_restrict] using ValueGroup₀.embedding_strictMono hn⟩
+
 /-- **A uniform exponent for finitely many cofinal values.** If every member of a finite set has
 cofinal value, then a single exponent works for all of them at once.
 
@@ -108,7 +117,7 @@ theorem exists_pow_lt_of_forall_cofinalValue {v : Valuation A Γ₀} (S : Finset
     exact not_lt.mp fun h ↦ absurd hn (not_lt.mpr (one_le_pow₀ h.le))
   choose! f hf using fun a (ha : a ∈ S) ↦ hcof a ha γ hγ
   exact ⟨S.sup f, fun a ha ↦
-    (pow_le_pow_right_of_le_one' (hle a ha) (Finset.le_sup ha)).trans_lt (hf a ha)⟩
+    (pow_le_pow_right_of_le_one (hle a ha) (Finset.le_sup ha)).trans_lt (hf a ha)⟩
 
 /-- Cofinality transports along an equivalence of valuations, through the ordered
 isomorphism of their value groups. -/
@@ -359,7 +368,7 @@ theorem hasFullCharacteristicGroup_iff_characteristicSubgroup_eq_top {v : Valuat
     have h1g : (1 : v.valueGroup) ≤ valueGroup.mk (v : A →*₀ Γ₀) 1 a (by simp) h0 := by
       rcases le_total 1 (valueGroup.mk (v : A →*₀ Γ₀) 1 a (by simp) h0) with h | h
       · exact h
-      · exact (one_le_inv'.mpr h).trans (hinv.trans hle)
+      · exact (one_le_inv.mpr h).trans (hinv.trans hle)
     have hmem := mem_characteristicSubgroup_of_restrict h1g hga
     exact (characteristicSubgroup v).convex (inv_mem hmem) hmem hinv hle
   · intro hv γ hγ

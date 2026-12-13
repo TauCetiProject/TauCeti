@@ -35,9 +35,15 @@ scalar (`Matrix.mem_range_scalar_of_commute_sp`), and a scalar symplectic matrix
 
 * `TauCeti.quaternionicUnitaryGram p q`: the Hermitian Gram matrix `K = fromBlocks D 0 0 D`.
 * `TauCeti.quaternionicUnitaryLieAlgebra p q`: the real Lie algebra `𝔰𝔭(p, q)`.
+* `TauCeti.quaternionicUnitaryWeight`: the diagonal of `K`.
 
 ## Main results
 
+* `TauCeti.mem_quaternionicUnitaryLieAlgebra_iff_forall`: membership in `𝔰𝔭(p, q)` entrywise: the
+  blocks `B` and `C` of `X = [[A, B], [C, D]]` are symmetric, `D = -Aᵀ`, and
+  `conj X_(α, β) k_α = -k_β X_(β, α)` for the diagonal `k` of `K`.
+* `TauCeti.apply_eq_zero_of_mem_quaternionicUnitaryLieAlgebra_of_isHermitian`: the entries of a
+  Hermitian element of `𝔰𝔭(p, q)` between two indices of the same weight vanish.
 * `TauCeti.conjTranspose_mem_quaternionicUnitaryLieAlgebra`: `𝔰𝔭(p, q)` is closed under conjugate
   transpose.
 * `TauCeti.center_quaternionicUnitaryLieAlgebra_eq_bot`: the centre of `𝔰𝔭(p, q)` is trivial.
@@ -180,6 +186,76 @@ theorem conjTranspose_mem_quaternionicUnitaryLieAlgebra
     _ = -(quaternionicUnitaryGram p q * Xᴴ) := by
         rw [Matrix.mul_assoc, Matrix.mul_assoc, quaternionicUnitaryGram_mul_quaternionicUnitaryGram,
           Matrix.mul_one]
+
+section Weight
+
+omit [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
+
+/-- The diagonal of the Gram matrix `K` of `𝔰𝔭(p, q)`: `1` on the indices from `p` and `-1` on
+those from `q`, in both copies of `p ⊕ q`. -/
+def quaternionicUnitaryWeight : (p ⊕ q) ⊕ (p ⊕ q) → ℂ :=
+  Sum.elim (Sum.elim (fun _ ↦ 1) fun _ ↦ -1) (Sum.elim (fun _ ↦ 1) fun _ ↦ -1)
+
+@[simp]
+theorem quaternionicUnitaryWeight_inl_inl (a : p) :
+    quaternionicUnitaryWeight (p := p) (q := q) (.inl (.inl a)) = 1 :=
+  (rfl)
+
+@[simp]
+theorem quaternionicUnitaryWeight_inl_inr (a : q) :
+    quaternionicUnitaryWeight (p := p) (q := q) (.inl (.inr a)) = -1 :=
+  (rfl)
+
+@[simp]
+theorem quaternionicUnitaryWeight_inr_inl (a : p) :
+    quaternionicUnitaryWeight (p := p) (q := q) (.inr (.inl a)) = 1 :=
+  (rfl)
+
+@[simp]
+theorem quaternionicUnitaryWeight_inr_inr (a : q) :
+    quaternionicUnitaryWeight (p := p) (q := q) (.inr (.inr a)) = -1 :=
+  (rfl)
+
+end Weight
+
+omit [Fintype p] [Fintype q] in
+/-- The Gram matrix `K` of `𝔰𝔭(p, q)` is diagonal. -/
+theorem quaternionicUnitaryGram_eq_diagonal :
+    quaternionicUnitaryGram p q = diagonal quaternionicUnitaryWeight := by
+  rw [quaternionicUnitaryGram_def, indefiniteDiagonal, fromBlocks_diagonal]
+  refine congrArg diagonal (funext fun α ↦ ?_)
+  rcases α with (_ | _) | (_ | _) <;> simp
+
+/-- **Membership in `𝔰𝔭(p, q)`, entrywise**: the blocks `B` and `C` of `X = [[A, B], [C, D]]` are
+symmetric, `D = -Aᵀ`, and `conj X_(α, β) k_α = -k_β X_(β, α)` for the diagonal `k` of the Gram
+matrix `K`. -/
+theorem mem_quaternionicUnitaryLieAlgebra_iff_forall
+    {X : Matrix ((p ⊕ q) ⊕ (p ⊕ q)) ((p ⊕ q) ⊕ (p ⊕ q)) ℂ} :
+    X ∈ quaternionicUnitaryLieAlgebra p q ↔
+      (∀ a b, X (.inl a) (.inr b) = X (.inl b) (.inr a)) ∧
+      (∀ a b, X (.inr a) (.inl b) = X (.inr b) (.inl a)) ∧
+      (∀ a b, X (.inr a) (.inr b) = -X (.inl b) (.inl a)) ∧
+      ∀ α β, star (X α β) * quaternionicUnitaryWeight α =
+        -(quaternionicUnitaryWeight β * X β α) := by
+  rw [mem_quaternionicUnitaryLieAlgebra_iff, mem_symplecticLieAlgebra_iff, and_assoc, and_assoc,
+    quaternionicUnitaryGram_eq_diagonal]
+  simp only [← Matrix.ext_iff, Matrix.neg_apply, conjTranspose_apply, mul_diagonal, diagonal_mul]
+  exact Iff.rfl.and (Iff.rfl.and (Iff.rfl.and ⟨fun h α β ↦ h β α, fun h β α ↦ h α β⟩))
+
+/-- A Hermitian element of `𝔰𝔭(p, q)` anticommutes with the Gram matrix `K`, so its entries
+between two indices of the same weight vanish. -/
+theorem apply_eq_zero_of_mem_quaternionicUnitaryLieAlgebra_of_isHermitian
+    {X : Matrix ((p ⊕ q) ⊕ (p ⊕ q)) ((p ⊕ q) ⊕ (p ⊕ q)) ℂ}
+    (hX : X ∈ quaternionicUnitaryLieAlgebra p q) (hXh : X.IsHermitian) (α β)
+    (h : quaternionicUnitaryWeight α = quaternionicUnitaryWeight β) : X α β = 0 := by
+  have h2 := (mem_quaternionicUnitaryLieAlgebra_iff_forall.mp hX).2.2.2 β α
+  rw [hXh.apply α β, ← h] at h2
+  have h3 : (quaternionicUnitaryWeight α + quaternionicUnitaryWeight α) * X α β = 0 := by
+    linear_combination h2
+  rcases α with (_ | _) | (_ | _) <;>
+    simp only [quaternionicUnitaryWeight_inl_inl, quaternionicUnitaryWeight_inl_inr,
+      quaternionicUnitaryWeight_inr_inl, quaternionicUnitaryWeight_inr_inr, mul_eq_zero,
+      add_self_eq_zero, neg_eq_zero, one_ne_zero, false_or] at h3 <;> exact h3
 
 /-- A matrix commuting with every element of `𝔰𝔭(p, q)` commutes with every element of the
 complex symplectic Lie algebra `𝔰𝔭_{2(p+q)}(ℂ)`. -/

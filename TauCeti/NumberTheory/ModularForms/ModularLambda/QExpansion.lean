@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Basic
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Coordinate
-import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.Complex.Periodic
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 import TauCeti.RingTheory.MvPowerSeries.Inverse
@@ -47,7 +47,7 @@ private theorem modularLambda_div_sixteen_eq_euler {τ : ℂ} (hτ : 0 < τ.im) 
         (eulerFunction (cexp (Real.pi * I * τ) ^ 2))⁻¹ ^ 3) ^ 8 := by
   rw [modularLambda_eq_mul_tprod hτ]
   set q := cexp (Real.pi * I * τ)
-  have hq : ‖q‖ < 1 := UpperHalfPlane.norm_exp_pi_I_mul_lt_one_iff.mpr hτ
+  have hq : ‖q‖ < 1 := TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr hτ
   have hq₂ := norm_pow_lt_one hq two_ne_zero
   have hq₄ := norm_pow_lt_one hq₂ two_ne_zero
   have hne : eulerFunction (q ^ 2) ≠ 0 := by

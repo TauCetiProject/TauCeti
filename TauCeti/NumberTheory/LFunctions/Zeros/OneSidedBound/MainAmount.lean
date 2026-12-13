@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetSize
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Remainder
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Bounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrimeSumBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Bounds
 
 /-!
@@ -56,9 +56,8 @@ theorem le_mul_directionAmount_of_primeWeight {ι : Type*} [DecidableEq ι] (d :
     exact_mod_cast (hκ i).2.trans ((Nat.le_mul_of_pos_left b hx).trans hmul)
   have hP (i : ι) : (∑ n ∈ Ioc 0 (x * b),
       primeWeight d 1 n * max (κ i / (n : ℝ) - κ (next i n)) 0) ≤ κ i * log b := by
-    have h := sum_prime_weight_mul_max_mem_Icc (y := (κ i : ℝ)) (X := (X : ℝ))
-      (N := x * b) (w := fun n ↦ (κ (next i n) : ℝ)) (Nat.cast_nonneg _) (by exact_mod_cast hX)
-      (fun n _ ↦ ⟨primeWeight_nonneg d 1 n, primeWeight_le_two_mul_vonMangoldt d 1 n⟩)
+    have h := sum_primeWeight_mul_max_mem_Icc d 1 (N := x * b)
+      (w := fun n ↦ (κ (next i n) : ℝ)) (Nat.cast_nonneg _) (by exact_mod_cast hX)
       (fun n _ ↦ hcap i (next i n))
     refine h.2.trans ?_
     calc

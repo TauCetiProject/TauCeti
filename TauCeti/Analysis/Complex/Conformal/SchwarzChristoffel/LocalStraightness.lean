@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.ClosedEdge
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Compactification
 import TauCeti.Topology.MetricSpace.Embedding
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # Local straightness of a simple Schwarz--Christoffel boundary

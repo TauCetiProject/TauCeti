@@ -13,8 +13,8 @@ import TauCeti.Algebra.Order.BigOperators.Sum.LtSum
 /-!
 # The Garnir element and the straightening algorithm
 
-The Garnir relation of `TauCeti/RepresentationTheory/Symmetric/Specht/Garnir.lean` says that the
-signed sum
+The Garnir relation of `TauCeti/RepresentationTheory/Symmetric/Specht/Garnir.lean` says that over
+any commutative ring the signed sum
 
 `∑_{σ} sgn(σ) e_{σt} = 0`
 
@@ -37,11 +37,10 @@ equal to `e_t` on the nose.  A column permutation `q` scales the polytabloid by 
 
 `N · e_t + ∑_{σ ∉ colSubgroup t} sgn(σ) e_{σt} = 0`,
 
-where `N` counts the permutations supported in `X` that preserve the columns of `t`; `N` is
-positive because the identity is one of them, so `e_t` is `-1/N` times the second sum.  This is the
-classical passage from the antisymmetrizer of `X` to the *Garnir element*, a signed sum over a
-transversal of the internal permutations, written here without choosing a transversal: the terms
-are constant on the cosets, so counting them suffices.
+where `N` counts the permutations supported in `X` that preserve the columns of `t`.  This identity
+holds over any commutative ring: it retains the multiplicity `N` and sums over all noninternal
+permutations, not over coset representatives.  Since the identity permutation is internal, `N` is
+positive.  Over `ℚ` we can therefore divide by `N` to express `e_t` as `-1/N` times the second sum.
 
 ## Which permutations are internal
 
@@ -116,43 +115,32 @@ column of `μ` with at most `r` cells, and `X` having more than `r` elements -- 
 supported in `X` that preserve the columns of `t` contribute one copy of `e_t` each, so the
 relation reads as a multiple of `e_t` cancelling against the remaining terms.
 
-This is the form the straightening algorithm uses: the multiplicity `N` of `e_t` is the number of
-internal permutations, and it is positive, the identity being one of them. -/
-theorem card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero (t : YoungTableau μ)
-    {X : Finset (Fin μ.card)} {r : ℕ} (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r)
-    (hcard : r < X.card)
+The multiplicity is a natural scalar; it need not be invertible in the coefficient ring. -/
+theorem card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero
+    {R : Type*} [CommRing R] (t : YoungTableau μ) {X : Finset (Fin μ.card)} {r : ℕ}
+    (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r) (hcard : r < X.card)
     [DecidablePred fun σ : Equiv.Perm (Fin μ.card) => ∀ k ∉ X, σ k = k] :
     ({σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ X, σ k = k) ∧ σ ∈ colSubgroup t} :
-        Finset (Equiv.Perm (Fin μ.card))).card • polytabloid (R := ℚ) t +
+        Finset (Equiv.Perm (Fin μ.card))).card • polytabloid (R := R) t +
       ∑ σ ∈ ({σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ X, σ k = k) ∧ σ ∉ colSubgroup t} :
           Finset (Equiv.Perm (Fin μ.card))),
-        ((Equiv.Perm.sign σ : ℤ) : ℚ) • polytabloid (R := ℚ) (relabel σ t) = 0 := by
-  have hsplit := Finset.sum_filter_add_sum_filter_not
-    ({σ : Equiv.Perm (Fin μ.card) | ∀ k ∉ X, σ k = k} : Finset (Equiv.Perm (Fin μ.card)))
-    (fun σ => σ ∈ colSubgroup t)
-    (fun σ => ((Equiv.Perm.sign σ : ℤ) : ℚ) • polytabloid (R := ℚ) (relabel σ t))
-  rw [sum_sign_smul_polytabloid_relabel_eq_zero t hX hcard, Finset.filter_filter,
-    Finset.filter_filter] at hsplit
-  -- an internal permutation scales `e_t` by its sign twice over, so contributes `e_t`
-  have hconst : ∀ σ ∈ ({σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ X, σ k = k) ∧ σ ∈ colSubgroup t} :
-      Finset (Equiv.Perm (Fin μ.card))),
-      ((Equiv.Perm.sign σ : ℤ) : ℚ) • polytabloid (R := ℚ) (relabel σ t) = polytabloid (R := ℚ)
-        t := by
-    intro σ hσ
-    have hsq : ((Equiv.Perm.sign σ : ℤ) : ℚ) * ((Equiv.Perm.sign σ : ℤ) : ℚ) = 1 := by
-      rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
-    rw [polytabloid_relabel_of_mem_colSubgroup (Finset.mem_filter.mp hσ).2.2, smul_smul, hsq,
-      one_smul]
-  rw [Finset.sum_congr rfl hconst, Finset.sum_const] at hsplit
-  exact hsplit
+        ((Equiv.Perm.sign σ : ℤ) : R) • polytabloid (R := R) (relabel σ t) = 0 := by
+  rw [← sum_sign_smul_polytabloid_relabel_eq_zero (R := R) t hX hcard,
+    ← Finset.sum_filter_add_sum_filter_not
+      ({σ : Equiv.Perm (Fin μ.card) | ∀ k ∉ X, σ k = k} : Finset _) (fun σ => σ ∈ colSubgroup t),
+    Finset.filter_filter, Finset.filter_filter]
+  congr 1
+  rw [← Finset.sum_const]
+  refine Finset.sum_congr rfl fun σ hσ => ?_
+  rw [polytabloid_relabel_of_mem_colSubgroup (Finset.mem_filter.mp hσ).2.2, smul_smul,
+    ← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one, one_smul]
 
 /-- **The straightening step, in the abstract.**  Under the hypotheses of the Garnir relation, the
 polytabloid of `t` lies in the rational span of the polytabloids of the relabelings `σt` for the
 permutations `σ` that are supported in `X` and do **not** preserve the columns of `t`.
 
-This is the division-free reading of
-`TauCeti.YoungTableau.card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero`, whose
-multiple of `e_t` is nonzero. -/
+Here the positive number of internal permutations is invertible in `ℚ`, so we can cancel it in
+`TauCeti.YoungTableau.card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero`. -/
 theorem polytabloid_mem_span_polytabloid_relabel (t : YoungTableau μ) {X : Finset (Fin μ.card)}
     {r : ℕ} (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r) (hcard : r < X.card) :
     polytabloid (R := ℚ) t ∈ Submodule.span ℚ
@@ -165,7 +153,7 @@ theorem polytabloid_mem_span_polytabloid_relabel (t : YoungTableau μ) {X : Fins
       Finset (Equiv.Perm (Fin μ.card))).card : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hpos.ne'
   refine (Submodule.smul_mem_iff _ hne).mp ?_
   rw [Nat.cast_smul_eq_nsmul, eq_neg_of_add_eq_zero_left
-    (card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero t hX hcard)]
+    (card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero (R := ℚ) t hX hcard)]
   refine neg_mem (Submodule.sum_mem _ fun σ hσ => Submodule.smul_mem _ _ ?_)
   exact Submodule.subset_span ⟨σ, (Finset.mem_filter.mp hσ).2, rfl⟩
 

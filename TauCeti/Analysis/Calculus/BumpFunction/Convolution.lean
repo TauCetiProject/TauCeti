@@ -14,7 +14,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Holder
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Uniform approximation by normalized bumps
@@ -52,6 +52,8 @@ normalized forms reduce to one kernel (`ContDiffBump.integral_shrinking_normed_m
 Integrating a function `H` on a product `X × G` against these bumps in the second variable
 tends to the integral of `H (·, 0)` when `H` is continuous near `X × {0}` and vanishes for the
 first variable outside a compact set (`ContDiffBump.tendsto_integral_shrinking_normed_smul`).
+Averages `∫ ρ_n (c - t) • g t dt` of a locally integrable function `g` against these bumps tend to
+`g c` at every point `c` of continuity (`ContDiffBump.tendsto_integral_shrinking_normed_sub_smul`).
 Mollifying a continuous function `h` with `‖h‖ ≤ M` along these bumps approximates it in `L¹` of
 any finite measure by smooth functions with `‖ψ‖ ≤ M`, supported in a given closed thickening of
 the support of `h` (`Continuous.exists_contDiff_norm_le_lintegral_sub_le`).
@@ -159,6 +161,22 @@ theorem tsupport_normed_convolution_subset [IsLocallyFiniteMeasure μ] [μ.IsOpe
       (Set.add_subset_add (ρ.support_normed_eq.subset.trans ball_subset_closedBall) subset_closure)
   · exact (isClosed_tsupport g).add_left_of_isCompact (isCompact_closedBall _ _)
 
+/-- Shrinking normalized-bump convolutions and the original function have a common compact
+support inside any open set containing the original support. -/
+theorem _root_.HasCompactSupport.exists_shrinking_normed_convolution_tsupport_subset
+    [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
+    (hg : HasCompactSupport g) {U : Set G} (hU : IsOpen U) (hgU : tsupport g ⊆ U) :
+    ∃ (δ : ℝ) (hδ : 0 < δ) (K : Set G), IsCompact K ∧ K ⊆ U ∧ tsupport g ⊆ K ∧
+      ∀ n : ℕ, tsupport ((shrinking (c := (0 : G)) hδ n).normed μ ⋆[lsmul ℝ ℝ, μ] g) ⊆ K := by
+  obtain ⟨δ, hδ, hδU⟩ := hg.isCompact.exists_cthickening_subset_open hU hgU
+  let K := closedBall (0 : G) δ + tsupport g
+  have hKU : K ⊆ U := by
+    simpa only [K, hg.isCompact.closedBall_add hδ.le, zero_vadd] using hδU
+  refine ⟨δ, hδ, K, (isCompact_closedBall _ _).add hg.isCompact, hKU, ?_, fun n ↦ ?_⟩
+  · exact fun x hx ↦ ⟨0, mem_closedBall_self hδ.le, x, hx, zero_add x⟩
+  · exact (shrinking hδ n).tsupport_normed_convolution_subset.trans
+      (Set.add_subset_add (closedBall_subset_closedBall (rOut_shrinking_le hδ n)) Set.Subset.rfl)
+
 /-- Mollifying a locally integrable function by a normalized bump gives a smooth function. -/
 theorem contDiff_normed_convolution [μ.IsAddHaarMeasure] (ρ : ContDiffBump (0 : G))
     (hg : LocallyIntegrable g μ) {n : ℕ∞} : ContDiff ℝ n (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) :=
@@ -245,6 +263,19 @@ theorem tendsto_integral_shrinking_normed_smul {X : Type*} [TopologicalSpace X] 
   by_cases hy : (ρ n).normed μ y = 0
   · simp [hy]
   · simp [g₀, g, Set.indicator_of_mem (hsupp y hy)]
+
+/-- Averages against the normalized bumps `ρ_n` of `ContDiffBump.shrinking hR`, centred at `c`,
+recover the value at `c` of a locally integrable function continuous at `c`:
+`∫ ρ_n (c - t) • g t dt → g c`. -/
+theorem tendsto_integral_shrinking_normed_sub_smul {R : ℝ} (hR : 0 < R)
+    (hg : LocallyIntegrable g μ) {c : G} (hc : ContinuousAt g c) :
+    Tendsto (fun n ↦ ∫ t, (shrinking (c := (0 : G)) hR n).normed μ (c - t) • g t ∂μ) atTop
+      (𝓝 (g c)) := by
+  have := convolution_tendsto_right (μ := μ) (g := fun _ ↦ g) (k := fun _ ↦ c)
+    (φ := shrinking hR) (tendsto_rOut_shrinking hR)
+    (Eventually.of_forall fun _ ↦ hg.aestronglyMeasurable) (hc.tendsto.comp tendsto_snd)
+    tendsto_const_nhds
+  simpa [convolution_eq_swap] using this
 
 /-- Normalized bumps of shrinking radius approximate a function uniformly on a set `s` when the
 function is uniformly continuous on a `δ`-neighbourhood of `s`. Only the values on that

@@ -12,7 +12,7 @@ import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Topology.Instances.ENNReal
 

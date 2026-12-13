@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Compact.PeterWeyl
 public import TauCeti.RepresentationTheory.Continuous.Transport
 public import TauCeti.RepresentationTheory.SU2.Exhaustion
+public import TauCeti.RingTheory.MvPolynomial.BinaryMonomial
 import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Form
 import TauCeti.RepresentationTheory.Continuous.Unitary.Equivalence
 import TauCeti.RepresentationTheory.SU2.Polynomial
@@ -37,6 +38,7 @@ on `e_i` by `e^{2imθ}`, and the models `d ↦ unitaryModel d` form a skeleton o
 * `TauCeti.SU2.magneticWeight`: the magnetic quantum number `m = i - d / 2`.
 * `TauCeti.SU2.monomialNorm`: the invariant norm `√(i! (d - i)!)` of `z₁^i z₂^{d-i}`.
 * `TauCeti.SU2.monomialScale`: the diagonal rescaling `e_i ↦ √(i! (d - i)!) e_i` of `ℂ^{d+1}`.
+* `TauCeti.SU2.toBinaryForm`: the model space `ℂ^{d+1}` read as binary forms of degree `d`.
 * `TauCeti.SU2.unitaryModel`: `TauCeti.SU2.symPowerModel d` transported by `monomialScale d`.
 * `TauCeti.SU2.irrepModel`: the unitary model as a `TauCeti.IrrepModel`.
 
@@ -45,6 +47,8 @@ on `e_i` by `e^{2imθ}`, and the models `d ↦ unitaryModel d` form a skeleton o
 * `TauCeti.SU2.isUnitary_unitaryModel`: the unitary model is unitary.
 * `TauCeti.SU2.isIrreducible_unitaryModel`: it is irreducible.
 * `TauCeti.SU2.unitaryModel_torusExp_single`: the torus acts on `e_i` by `e^{2imθ}`.
+* `TauCeti.SU2.unitaryModel_torusExp_pi`: the centre element `torusExp π = -1` acts by the
+  scalar `(-1)^d`.
 * `TauCeti.SU2.isIrrepSkeleton_irrepModel`: the unitary models form a skeleton of the
   continuous unitary irreducible representations of `SU(2)`.
 
@@ -140,7 +144,7 @@ theorem monomialScale_symm_single (i : Fin (d + 1)) (a : ℂ) :
 
 /-- The model space read as binary forms of degree `d`: the `i`-th standard vector is the monomial
 `z₁^i z₂^{d-i}`. -/
-private noncomputable def toForm :
+noncomputable def toBinaryForm :
     EuclideanSpace ℂ (Fin (d + 1)) →ₗ[ℂ] MvPolynomial (Fin 2) ℂ :=
   (homogeneousSubmodule (Fin 2) ℂ d).subtype ∘ₗ
     (symPowerRepEquivPolynomialRep ℂ 2 d).toLinearEquiv.toLinearMap ∘ₗ
@@ -149,24 +153,40 @@ private noncomputable def toForm :
 /-- The `i`-th weight vector is the monomial `z₁^i z₂^{d-i}`, which is
 `TauCeti.polynomialMonomial ℂ d (d - i)` in the convention `x ^ (d - j) * y ^ j` of that
 declaration. -/
-private theorem toForm_single (i : Fin (d + 1)) :
-    toForm d (EuclideanSpace.single i 1) = polynomialMonomial ℂ d (d - i) := by
+@[simp]
+theorem toBinaryForm_single (i : Fin (d + 1)) :
+    toBinaryForm d (EuclideanSpace.single i 1) = polynomialMonomial ℂ d (d - i) := by
   have hs : Sym.ofFn (fun l : Fin d ↦ if (l : ℕ) < d - (d - i) then (0 : Fin 2) else 1) =
       (symFinTwoEquiv d).symm i := by
     rw [Equiv.eq_symm_apply, Fin.ext_iff, coe_symFinTwoEquiv_apply, Sym.count_coe_ofFn]
     simp only [ite_eq_left_iff, Fin.one_eq_zero_iff, OfNat.ofNat_ne_one, imp_false, not_not]
     rw [Fin.card_filter_val_lt]
     omega
-  simp only [toForm, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+  simp only [toBinaryForm, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     Submodule.coe_subtype, weightEquiv_symm_single, weightBasis_apply, ← hs,
     Module.Basis.symmetricPower_apply, SymmetricPower.tprodOfSym_ofFn, Pi.basisFun_apply]
   exact coe_symPowerRepEquivPolynomialRep_tprod_ite (Nat.sub_le d i)
 
+/-- The `i`-th coordinate of a vector of the model space is the coefficient of `z₁^i z₂^{d-i}` in
+the corresponding binary form. -/
+theorem coeff_toBinaryForm (x : EuclideanSpace ℂ (Fin (d + 1))) (i : Fin (d + 1)) :
+    (toBinaryForm d x).coeff (Finsupp.single 0 (i : ℕ) + Finsupp.single 1 (d - i)) = x i := by
+  have hd : ∀ j : Fin (d + 1), d - (d - (j : ℕ)) = j := fun j ↦ Nat.sub_sub_self j.is_le
+  conv_lhs => rw [← (EuclideanSpace.basisFun _ ℂ).sum_repr x]
+  simp only [map_sum, map_smul, EuclideanSpace.basisFun_apply, EuclideanSpace.basisFun_repr,
+    toBinaryForm_single, MvPolynomial.coeff_sum, smul_eq_C_mul, coeff_C_mul,
+    coeff_polynomialMonomial, hd, mul_ite, mul_one, mul_zero]
+  rw [Finset.sum_eq_single i (fun j _ hj ↦ ite_eq_right_iff.2 fun h ↦ (hj ?_).elim) (by simp)]
+  · simp
+  · have h0 := DFunLike.congr_fun h.2 0
+    simp only [Finsupp.add_apply, Finsupp.single_apply] at h0
+    simpa [Fin.ext_iff] using h0
+
 /-- In binary forms the weight-basis model acts by substitution. -/
-private theorem toForm_symPowerModel (g : SU2) (x : EuclideanSpace ℂ (Fin (d + 1))) :
-    toForm d (symPowerModel d g x) =
-      polynomialAction (g : Matrix (Fin 2) (Fin 2) ℂ) (toForm d x) := by
-  simp only [toForm, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+theorem toBinaryForm_symPowerModel (g : SU2) (x : EuclideanSpace ℂ (Fin (d + 1))) :
+    toBinaryForm d (symPowerModel d g x) =
+      polynomialAction (g : Matrix (Fin 2) (Fin 2) ℂ) (toBinaryForm d x) := by
+  simp only [toBinaryForm, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     Submodule.coe_subtype, symPowerModel_apply, LinearEquiv.symm_apply_apply]
   exact coe_symPowerRepEquivPolynomialRep_symPower g _
 
@@ -174,11 +194,11 @@ private theorem toForm_symPowerModel (g : SU2) (x : EuclideanSpace ℂ (Fin (d +
 Bombieri–Weyl form of the corresponding binary forms. -/
 private theorem inner_monomialScale_monomialScale (x y : EuclideanSpace ℂ (Fin (d + 1))) :
     ⟪monomialScale d x, monomialScale d y⟫_ℂ =
-      (d ! : ℂ) * polynomialForm d (toForm d x) (toForm d y) := by
+      (d ! : ℂ) * polynomialForm d (toBinaryForm d x) (toBinaryForm d y) := by
   -- both sides are sesquilinear, so it suffices to compare them on the standard basis
   have key :
       ((innerₛₗ ℂ).comp (monomialScale d).toLinearMap).compl₂ (monomialScale d).toLinearMap =
-        (d ! : ℂ) • ((polynomialForm d).comp (toForm d)).compl₂ (toForm d) := by
+        (d ! : ℂ) • ((polynomialForm d).comp (toBinaryForm d)).compl₂ (toBinaryForm d) := by
     refine LinearMap.ext_basis (EuclideanSpace.basisFun _ ℂ).toBasis
       (EuclideanSpace.basisFun _ ℂ).toBasis fun i j ↦ ?_
     have hij : d - (i : ℕ) = d - j ↔ i = j := by
@@ -187,7 +207,7 @@ private theorem inner_monomialScale_monomialScale (x y : EuclideanSpace ℂ (Fin
     -- both entries vanish off the diagonal, so only the diagonal entries need comparing
     suffices (if i = j then (monomialNorm d j : ℂ) * monomialNorm d i else 0) =
         if i = j then (d ! : ℂ) * (d.choose (d - i) : ℂ)⁻¹ else 0 by
-      simpa [monomialScale_single, toForm_single, polynomialForm_polynomialMonomial,
+      simpa [monomialScale_single, toBinaryForm_single, polynomialForm_polynomialMonomial,
         EuclideanSpace.inner_single_left, hij, -Complex.coe_smul] using this
     refine if_ctx_congr Iff.rfl (fun h ↦ ?_) fun _ ↦ rfl
     subst h
@@ -222,7 +242,7 @@ theorem isUnitary_unitaryModel : (unitaryModel d).IsUnitary :=
   (ContRepresentation.isUnitary_iff_norm_map _).2 fun g ↦
     (LinearMap.norm_map_iff_inner_map_map (unitaryModel d g)).2 fun x y ↦ by
       rw [unitaryModel_apply, unitaryModel_apply, inner_monomialScale_monomialScale,
-        toForm_symPowerModel, toForm_symPowerModel,
+        toBinaryForm_symPowerModel, toBinaryForm_symPowerModel,
         polynomialForm_polynomialAction_polynomialAction
           (Matrix.mem_specialUnitaryGroup_iff.1 g.property).1,
         ← inner_monomialScale_monomialScale, ContinuousLinearEquiv.apply_symm_apply,
@@ -254,6 +274,25 @@ theorem unitaryModel_torusExp_single (θ : ℝ) (i : Fin (d + 1)) :
     monomialScale_single, smul_smul, ← hz]
   congr 1
   field_simp
+
+/-- `exp (2 m π i) = (-1)^d` for the magnetic quantum number `m = i - d / 2`. -/
+theorem exp_two_mul_magneticWeight_mul_pi_mul_I (i : Fin (d + 1)) :
+    Complex.exp (2 * magneticWeight d i * Real.pi * Complex.I) = (-1) ^ d := by
+  have h : (2 * magneticWeight d i * Real.pi * Complex.I : ℂ) =
+      (i : ℕ) * (2 * Real.pi * Complex.I) - d * (Real.pi * Complex.I) := by
+    rw [magneticWeight_def]
+    push_cast
+    ring
+  rw [h, Complex.exp_sub, Complex.exp_natCast_mul, Complex.exp_natCast_mul]
+  simp [Complex.exp_two_pi_mul_I, Complex.exp_pi_mul_I, ← inv_pow]
+
+/-- `torusExp π = -1` acts on the unitary model of spin `d / 2` as the scalar `(-1)^d`. -/
+theorem unitaryModel_torusExp_pi :
+    unitaryModel d (torusExp Real.pi) = ((-1 : ℂ) ^ d) • ContinuousLinearMap.id ℂ _ := by
+  refine ContinuousLinearMap.coe_injective ((EuclideanSpace.basisFun _ ℂ).toBasis.ext fun k ↦ ?_)
+  simp only [OrthonormalBasis.coe_toBasis, EuclideanSpace.basisFun_apply,
+    ContinuousLinearMap.coe_coe, smul_apply, ContinuousLinearMap.id_apply,
+    unitaryModel_torusExp_single, exp_two_mul_magneticWeight_mul_pi_mul_I]
 
 /-- **The unitary model of `Symᵈ(ℂ²)` as a chosen model** of an irreducible unitary
 representation, of dimension `d + 1`. The definition is exposed so that the carrier

@@ -11,6 +11,9 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.List
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.List.Induction
+import Mathlib.Data.Set.Card
+import Mathlib.Data.Set.Finite.Lemmas
+import Mathlib.Order.WellFounded
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -47,6 +50,11 @@ for fractional covers then gives the bound.
 * `TauCeti.isGreedy_append_singleton_iff`: `l ++ [i]` is greedy exactly when `l` is and `i` is a
   greedy choice after `l`.
 * `TauCeti.IsGreedy.nodup`: a greedy list has no repeated entry.
+* `TauCeti.IsGreedy.exists_append_singleton_of_gain_pos`: if finitely many indices have
+  positive gain, at least one does, and zero-gain indices have nonnegative costs, the greedy list
+  admits a further greedy step.
+* `TauCeti.IsGreedy.exists_extension_cover`: if finitely many indices have positive gain and costs
+  are nonnegative, a greedy list extends to a greedy list after which every gain is zero.
 * `TauCeti.IsGreedy.exists_price`: the prices of a greedy list.
 * `TauCeti.IsGreedy.sum_cost_le_harmonic_mul`: the harmonic bound against fractional covers.
 * `TauCeti.IsGreedy.sum_cost_le_harmonic_mul_finsum`: the harmonic bound against covers.
@@ -168,6 +176,45 @@ theorem IsGreedy.nodup (hl : IsGreedy c S l) : l.Nodup := by
     obtain ⟨hl, hi, -⟩ := isGreedy_append_singleton_iff.1 hl
     rw [← List.concat_eq_append, List.nodup_concat]
     exact ⟨fun h ↦ (gain_eq_zero_of_mem h).not_gt hi, ih hl⟩
+
+/-- If finitely many indices have positive gain after a greedy list `l`, at least one does,
+and every zero-gain index has nonnegative cost, then `l` admits a further greedy step. -/
+theorem IsGreedy.exists_append_singleton_of_gain_pos (hl : IsGreedy c S l)
+    (hfin : {j : ι | 0 < gain S l j}.Finite)
+    (hc : ∀ j, gain S l j = 0 → 0 ≤ c j) (hpos : ∃ j, 0 < gain S l j) :
+    ∃ i, IsGreedy c S (l ++ [i]) := by
+  obtain ⟨i, hi, hmin⟩ :=
+    Set.exists_min_image {j | 0 < gain S l j} (fun j ↦ c j / gain S l j) hfin hpos
+  have hiPos : 0 < gain S l i := hi
+  refine ⟨i, isGreedy_append_singleton_iff.mpr ⟨hl, hiPos, fun j ↦ ?_⟩⟩
+  by_cases hj : 0 < gain S l j
+  · exact (div_le_div_iff₀ (Nat.cast_pos.mpr hiPos) (Nat.cast_pos.mpr hj)).mp (hmin j hj)
+  · have hjzero : gain S l j = 0 := Nat.eq_zero_of_not_pos hj
+    rw [hjzero, Nat.cast_zero, mul_zero]
+    exact mul_nonneg (hc j hjzero) (Nat.cast_nonneg _)
+
+/-- If finitely many indices have positive gain after a greedy list `l` and all costs `c` are
+nonnegative, then `l` is a prefix of a greedy list after which every gain is zero, so its entries
+cover every element of the family `S`. -/
+theorem IsGreedy.exists_extension_cover (hl : IsGreedy c S l)
+    (hfin : {j : ι | 0 < gain S l j}.Finite) (hc : ∀ j, 0 ≤ c j) :
+    ∃ L : List ι, l <+: L ∧ IsGreedy c S L ∧ ∀ j, gain S L j = 0 := by
+  classical
+  let choices (L : List ι) : Set ι := {j | 0 < gain S L j}
+  let candidates : Set (List ι) := {L | l <+: L ∧ IsGreedy c S L ∧ (choices L).Finite}
+  have hnonempty : candidates.Nonempty := ⟨l, List.prefix_refl l, hl, hfin⟩
+  obtain ⟨L, ⟨hp, hL, hfinite⟩, hmin⟩ :=
+    (measure fun L ↦ (choices L).ncard).wf.has_min candidates hnonempty
+  refine ⟨L, hp, hL, fun j ↦ Nat.eq_zero_of_not_pos fun hj ↦ ?_⟩
+  obtain ⟨i, hi⟩ := hL.exists_append_singleton_of_gain_pos hfinite (fun k _ ↦ hc k) ⟨j, hj⟩
+  have hsub : choices (L ++ [i]) ⊆ choices L :=
+    fun _ hk ↦ lt_of_lt_of_le hk gain_append_singleton_le
+  have hiMem : i ∈ choices L := (isGreedy_append_singleton_iff.mp hi).2.1
+  have hiZero : gain S (L ++ [i]) i = 0 := gain_eq_zero_of_mem (by simp)
+  have hssub : choices (L ++ [i]) ⊂ choices L :=
+    (Set.ssubset_iff_of_subset hsub).2 ⟨i, hiMem, fun h ↦ (Nat.ne_of_gt h) hiZero⟩
+  exact hmin (L ++ [i]) ⟨hp.trans (List.prefix_append L [i]), hi, hfinite.subset hsub⟩
+    (Set.ncard_lt_ncard hssub hfinite)
 
 /-- The price of the elements newly covered at a greedy step, compared with the cost of the set
 `S j`. If the entry has cost `a` and gain `g`, and `S j` loses `r - r'` of its `r` uncovered

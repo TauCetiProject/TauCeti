@@ -177,13 +177,18 @@ theorem detContinuousMonoidHom_apply (x : spinCGroup Q hQ) :
 theorem ofCircleContinuousMonoidHom_apply (z : Circle) :
     ofCircleContinuousMonoidHom Q hQ z = ofCircle Q hQ z := (rfl)
 
+/-- The bundled central inclusion has the weight-one circle inclusion as its underlying function. -/
+@[simp]
+theorem coe_ofCircleContinuousMonoidHom :
+    ⇑(ofCircleContinuousMonoidHom Q hQ) = ofCircle Q hQ := (rfl)
+
 /-- The determinant restricted to the central circle is the square character. -/
 @[simp]
 theorem detContinuousMonoidHom_comp_ofCircleContinuousMonoidHom :
     (detContinuousMonoidHom Q hQ).comp (ofCircleContinuousMonoidHom Q hQ) =
       (ContinuousMonoidHom.id Circle) ^ 2 := by
   ext z
-  simp [ContinuousMonoidHom.pow_apply, det_ofCircle]
+  simp [pow_apply, det_ofCircle]
 
 /-- **`Spinᶜ(Q)` is compact** for a positive- or negative-definite form on a finite-dimensional
 real space, such as `Q v = -‖v‖²`: it is a quotient of `Spin(Q) × U(1)`, and `Spin(Q)` is

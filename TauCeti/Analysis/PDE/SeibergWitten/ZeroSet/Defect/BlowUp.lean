@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.Energy
+import TauCeti.Analysis.PDE.SeibergWitten.Rescaling
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
@@ -75,11 +76,6 @@ namespace TauCeti.SeibergWitten
 variable {E F G H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedAddCommGroup G]
   [NormedAddCommGroup H] {μ : Measure E} [μ.IsAddHaarMeasure]
-
-/-- The parameter `r` is positive when `h ^ 2 * r = 1 / 2`. -/
-private theorem pos_of_sq_mul_eq {r h : ℝ} (hr : h ^ 2 * r = 1 / 2) : 0 < r := by
-  by_contra! hr0
-  nlinarith [sq_nonneg h]
 
 /-- **The defect energy in blown-up coordinates.** Pull a field back along the blow-up
 `z ↦ x₀ + h • z` at the scale `h ≠ 0` of the parameter `r`, `h² r = 1 / 2`. Over the preimage of

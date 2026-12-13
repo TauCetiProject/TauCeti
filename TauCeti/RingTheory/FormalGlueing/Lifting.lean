@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.FormalGlueing.Detection
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.LinearAlgebra.TensorProduct.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Pi
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.RingTheory.Flat.Amitsur.Basic
 
 /-!

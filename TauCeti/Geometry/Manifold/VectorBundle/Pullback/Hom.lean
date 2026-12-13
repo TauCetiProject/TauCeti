@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Topology.VectorBundle.Pullback.Hom
 
 /-!
 # Pulling back commutes with the Hom bundle
@@ -19,10 +20,12 @@ between the fibres of the pullbacks `f *ᵖ E₁` and `f *ᵖ E₂` are exactly 
 of the Hom bundle `fun b ↦ E₁ b →L[𝕜] E₂ b` (`Bundle.Pullback.homEquiv`). When `f` is `C^n`, this
 fibrewise identification is a `C^n` diffeomorphism of total spaces
 (`Bundle.Pullback.homDiffeomorph`): in the preferred trivializations both sides have the same
-coordinates, by `ContinuousLinearMap.inCoordinates_pullback_of_mem`.
+coordinates, by `Bundle.Pullback.eventually_inCoordinates_pullback_eq`.
 
 A smooth covector field `ε` of a real vector bundle `V` of finite rank pulls back along a smooth
-map `f` to the smooth covector field `x ↦ ε (f x)` of `f*V` (`Bundle.Pullback.contMDiff_dual_comp`).
+map `f` to the smooth covector field `x ↦ ε (f x)` of `f*V` (`Bundle.Pullback.contMDiff_dual_comp`),
+and a smooth bundle map `A : V → W` pulls back to the smooth bundle map `x ↦ A (f x)` from `f*V`
+to `f*W` (`Bundle.Pullback.contMDiff_hom_comp`).
 
 The fibres of the pullback `id*V` along the identity are those of `V`
 (`Bundle.Pullback.idEquiv`), and for smooth maps `f : X → Y` and `g : Y → Z` the fibres of the
@@ -77,23 +80,6 @@ theorem homEquiv_symm_apply (f : K) (x : B')
     (homEquiv (E₁ := E₁) (E₂ := E₂) f x).symm ℓ = ℓ :=
   (rfl)
 
-omit [∀ x, IsTopologicalAddGroup (E₂ x)] [∀ x, ContinuousSMul 𝕜 (E₂ x)] in
-/-- Near each point, Hom-bundle coordinates between pullbacks are the original Hom-bundle
-coordinates at the image points. -/
-private theorem eventually_inCoordinates_pullback_eq (f : K)
-    (hf : Continuous f) (x₀ : B') :
-    ∀ᶠ y in 𝓝 x₀, ∀ ℓ : E₁ (f y) →L[𝕜] E₂ (f y),
-      ContinuousLinearMap.inCoordinates F₁ ((f : B' → B) *ᵖ E₁) F₂ ((f : B' → B) *ᵖ E₂)
-          x₀ y x₀ y ℓ =
-        ContinuousLinearMap.inCoordinates F₁ E₁ F₂ E₂ (f x₀) (f y) (f x₀) (f y) ℓ := by
-  filter_upwards [hf.continuousAt.preimage_mem_nhds
-      ((trivializationAt F₁ E₁ (f x₀)).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt F₁ E₁ (f x₀))),
-    hf.continuousAt.preimage_mem_nhds
-      ((trivializationAt F₂ E₂ (f x₀)).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt F₂ E₂ (f x₀)))] with y h₁ h₂ ℓ
-  exact ContinuousLinearMap.inCoordinates_pullback_of_mem f f x₀ y ℓ h₁ h₂
-
 /-- The pullback Hom identification is `C^n` on total spaces when `f` is. -/
 theorem contMDiff_homEquiv (f : K) (hf : ContMDiff IB' IB n f) :
     ContMDiff (IB'.prod 𝓘(𝕜, F₁ →L[𝕜] F₂)) (IB'.prod 𝓘(𝕜, F₁ →L[𝕜] F₂)) n
@@ -106,8 +92,8 @@ theorem contMDiff_homEquiv (f : K) (hf : ContMDiff IB' IB n f) :
     (hf.comp (contMDiff_proj _)) contMDiff_id fun p ↦ ?_
   filter_upwards [(FiberBundle.continuous_proj (F₁ →L[𝕜] F₂)
     (fun x ↦ ((f : B' → B) *ᵖ E₁) x →L[𝕜] ((f : B' → B) *ᵖ E₂) x)).continuousAt.eventually
-    (eventually_inCoordinates_pullback_eq (𝕜 := 𝕜) (F₁ := F₁) (F₂ := F₂) (E₁ := E₁) (E₂ := E₂) f
-      hf.continuous p.proj)] with q hq
+    (eventually_inCoordinates_pullback_eq (𝕜 := 𝕜) (F := F₁) (G := F₂) (V := E₁) (W := E₂) f
+      p.proj)] with q hq
   simp only [hom_trivializationAt_apply, homEquiv_apply, id]
   exact (hq q.snd).symm
 
@@ -122,8 +108,8 @@ theorem contMDiff_homEquiv_symm (f : K) (hf : ContMDiff IB' IB n f) :
     (contMDiff_proj _) (contMDiff_lift f hf) fun p ↦ ?_
   filter_upwards [(FiberBundle.continuous_proj (F₁ →L[𝕜] F₂)
     ((f : B' → B) *ᵖ (fun b ↦ E₁ b →L[𝕜] E₂ b))).continuousAt.eventually
-    (eventually_inCoordinates_pullback_eq (𝕜 := 𝕜) (F₁ := F₁) (F₂ := F₂) (E₁ := E₁) (E₂ := E₂) f
-      hf.continuous p.proj)] with q hq
+    (eventually_inCoordinates_pullback_eq (𝕜 := 𝕜) (F := F₁) (G := F₂) (V := E₁) (W := E₂) f
+      p.proj)] with q hq
   simp only [hom_trivializationAt_apply, Pullback.lift_proj, Pullback.lift_snd, homEquiv_symm_apply]
   exact hq q.snd
 
@@ -188,6 +174,31 @@ theorem contMDiff_dual_comp [FiniteDimensional ℝ E] [T2Space X] (f : C^∞⟮I
     ((contMDiff_iff (ContinuousMap.ofClass f) f.contMDiff).1 hσ).2
   exact (Bundle.Trivial.contMDiff_mk_iff.1
     ((hε.comp f.contMDiff).clm_bundle_apply hσ')).2
+
+/-- **A bundle map pulled back along a smooth map.** If `A` is a smooth section of the Hom bundle
+`Hom(V, W)` of two vector bundles over `Y` and `f : X → Y` is smooth, then `x ↦ A (f x)` is a
+smooth section of the Hom bundle `Hom(f*V, f*W)` of their pullbacks. -/
+theorem contMDiff_hom_comp [FiniteDimensional ℝ E] [T2Space X] (f : C^∞⟮I, X; J, Y⟯)
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {W : Y → Type*} [TopologicalSpace (TotalSpace G W)]
+    [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)] [∀ y, TopologicalSpace (W y)]
+    [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)]
+    [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W J]
+    {A : ∀ y, V y →L[ℝ] W y}
+    (hA : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun y ↦ V y →L[ℝ] W y) y (A y))) :
+    ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G)
+        (E := fun x ↦ ((ContinuousMap.ofClass f) *ᵖ V) x →L[ℝ] ((ContinuousMap.ofClass f) *ᵖ W) x)
+        x (A (f x))) := by
+  refine (TauCeti.Manifold.contMDiff_hom_iff (V := (ContinuousMap.ofClass f) *ᵖ V)
+    (W := (ContinuousMap.ofClass f) *ᵖ W) _).2 fun σ hσ ↦ ?_
+  -- Read in `V` and `W`, the sections `σ` of `f*V` and `x ↦ A (f x) (σ x)` of `f*W` are smooth
+  -- maps along `f`.
+  have hσ' : ContMDiff I (J.prod 𝓘(ℝ, F)) ∞ (fun x ↦ TotalSpace.mk' F (E := V) (f x) (σ x)) :=
+    ((contMDiff_iff (ContinuousMap.ofClass f) f.contMDiff).1 hσ).2
+  exact (contMDiff_iff (ContinuousMap.ofClass f) f.contMDiff).2
+    ⟨contMDiff_id, (hA.comp f.contMDiff).clm_bundle_apply hσ'⟩
 
 variable (V) in
 /-- The fibre `(id*V) y` of the pullback of `V` along the identity of `Y` is `V y`. -/

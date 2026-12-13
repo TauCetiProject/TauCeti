@@ -14,6 +14,7 @@ public import Mathlib.Topology.MetricSpace.Contracting
 -- only inside the proofs below.
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Topology.ContinuousMap.Bounded.Normed
 
@@ -147,8 +148,8 @@ theorem apply_lyapunovPerronIntegral_zero (hP : IsIdempotentElem P) (hAP : Commu
     · rw [← P.integral_comp_comm hint]
       refine integral_eq_zero_of_ae (ae_of_all _ fun s ↦ ?_)
       dsimp only [Pi.zero_apply]
-      rw [← mul_apply_eq_comp, ((hAP.symm.smul_right _).exp_right).eq, mul_apply_eq_comp, map_sub,
-        ← mul_apply_eq_comp P P, hP.eq, sub_self, map_zero]
+      exact SemiconjBy.apply_eq_zero ((hAP.smul_left _).exp_left) <| by
+        rw [map_sub, ← mul_apply_eq_comp P P, hP.eq, sub_self]
     · rw [integral_undef hint, map_zero]
   · rw [integral_of_not_completeSpace hX, map_zero]
 
@@ -428,9 +429,8 @@ theorem eq_zero_of_norm_exp_smul_apply_le
   have hα' : (0 : ℝ) < α := NNReal.coe_pos.2 hα
   -- Pulling `exp (t A) v` back by `exp (-t A)` bounds `‖v‖` by `K C exp (-α t)` for all `t ≥ 0`.
   have hbound (t : ℝ) (ht : 0 ≤ t) : ‖v‖ ≤ K * C * Real.exp (-(α * t)) := by
-    have hPexp : P (exp (t • A) v) = 0 := by
-      rw [← mul_apply_eq_comp P, ((hAP.symm.smul_right t).exp_right).eq, mul_apply_eq_comp,
-        hv, map_zero]
+    have hPexp : P (exp (t • A) v) = 0 :=
+      SemiconjBy.apply_eq_zero ((hAP.smul_left t).exp_left) hv
     have hback : exp ((-t) • A) (exp (t • A) v - P (exp (t • A) v)) = v := by
       rw [hPexp, sub_zero, ← ContinuousLinearMap.exp_add_smul_apply, neg_add_cancel,
         zero_smul, exp_zero, one_apply_eq_self]

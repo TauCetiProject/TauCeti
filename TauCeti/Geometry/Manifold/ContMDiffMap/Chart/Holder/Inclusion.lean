@@ -179,6 +179,12 @@ theorem toContMDiffMap_inclusionL (hβα : β ≤ α) (f : A.CkHolderSpace k α 
     toContMDiffMap A k β F (inclusionL A k F hβα f) = toContMDiffMap A k α F f := by
   simp [inclusionL]
 
+/-- The inclusion of Hölder spaces sends a constant map to the same constant map. -/
+@[simp]
+theorem inclusionL_const (hβα : β ≤ α) (v : F) :
+    inclusionL A k F hβα (const A k α v) = const A k β v :=
+  ext fun _ ↦ by simp
+
 /-- The inclusion of Hölder spaces has norm at most `2 N + 1`, for `N` the number of pieces of the
 atlas. -/
 theorem norm_inclusionL_le (hβα : β ≤ α) :

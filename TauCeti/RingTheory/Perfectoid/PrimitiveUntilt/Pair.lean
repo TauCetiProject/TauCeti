@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Subring
 public import TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Map
 public import TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Perfectoid
-public import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair
+public import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair.Basic
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Theta
 
 import TauCeti.RingTheory.Huber.OpenIdeal
@@ -102,7 +102,7 @@ private noncomputable def liftToTiltPowerBounded [hξ : Fact ξ.IsPrimitive] :
   ((tiltEquiv (p := p) (P := P) (ξ := ξ)).symm.toRingHom.comp P.plus.subtype).codRestrict _
     fun a ↦ uniformTilt.mem_plusSubring_iff_coeff_zero.mpr <|
       untiltPlus_le_powerBoundedSubring <| by
-        rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+        rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
           Subring.coe_subtype, coeff_tiltEquiv_symm, iterateFrobeniusEquiv_symm_zero_apply]
         exact sharp_mem_untiltPlus a
 
@@ -110,7 +110,7 @@ private theorem tiltEquiv_liftToTiltPowerBounded [Fact ξ.IsPrimitive] (a : P.pl
     tiltEquiv (p := p) (P := P) (ξ := ξ)
       ((liftToTiltPowerBounded (p := p) (P := P) (ξ := ξ) a : _)) = (a : R) := by
   dsimp only [liftToTiltPowerBounded, RingHom.codRestrict_apply, RingHom.comp_apply,
-    RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, Subring.coe_subtype]
+    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, Subring.coe_subtype]
   exact (tiltEquiv (p := p) (P := P) (ξ := ξ)).apply_symm_apply _
 
 private theorem theta_map_liftToTiltPowerBounded [hξ : Fact ξ.IsPrimitive]
@@ -442,8 +442,8 @@ private theorem map_ker_eq_span_of_comp_map_symm {S : Type*} [CommRing S]
     RingHom.ext fun w ↦ (WittVector.mapEquiv_apply e w).symm
   have hsymm : (eW.symm : WittVector p P.plus →+* WittVector p S) =
       WittVector.map e.symm.toRingHom :=
-    RingHom.ext fun w ↦ by simp [eW, WittVector.mapEquiv_apply]
-  rw [hmap, Ideal.map_comap_of_equiv eW, ← Ideal.comap_coe, RingHom.comap_ker, hsymm, hf,
+    RingHom.ext fun w ↦ by simp [eW]
+  rw [hmap, Ideal.map_comap_of_equiv eW, RingHom.comap_ker, hsymm, hf,
     RingHom.ker_comp_of_injective _ (quotientEquivUntiltPlus hξ).injective, Ideal.mk_ker]
 
 /-- **Fontaine's `θ_A` coincides with the quotient map `𝕎 R⁺ → A⁺`** under `A♭⁺ ≃+* R⁺`, when
@@ -457,9 +457,9 @@ theorem theta_comp_map_tiltPlusEquiv_symm [hξ : Fact ξ.IsPrimitive]
     (isTopologicallyNilpotent_natCast hξ.out)
   refine WittVector.ringHom_ext_teichmuller fun a ↦ Subtype.ext ?_
   rw [RingHom.comp_apply, WittVector.map_teichmuller, uniformTilt.theta_teichmuller,
-    uniformTilt.coe_plusSharp, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    uniformTilt.coe_plusSharp, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     coe_tiltPlusEquiv_symm, coeff_tiltEquiv_symm, iterateFrobeniusEquiv_symm_zero_apply,
-    RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     quotientEquivUntiltPlus_mk_teichmuller]
 
 /-- The kernel of `θ_A ∘ 𝕎 (tiltPlusEquiv.symm)` is `(ξ)`, when `A` is nontrivial. -/

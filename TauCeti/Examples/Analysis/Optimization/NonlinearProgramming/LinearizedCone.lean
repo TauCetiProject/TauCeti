@@ -59,9 +59,8 @@ example :
 /-- The linearized cone of `{x : ℝ | x ^ 2 ≤ 0}` at `0` is all of `ℝ`, since the derivative of
 `x ^ 2` vanishes at `0`. -/
 example :
-    linearizedCone (fun _ : Unit ↦ fun x : ℝ ↦ x ^ 2) (Empty.elim : Empty → ℝ → ℝ) 0 = univ := by
-  ext d
-  simp
+    linearizedCone (fun _ : Unit ↦ fun x : ℝ ↦ x ^ 2) (Empty.elim : Empty → ℝ → ℝ) 0 = ⊤ :=
+  linearizedCone_eq_top_iff.2 ⟨fun _ _ ↦ ContinuousLinearMap.ext fun _ ↦ by simp, isEmptyElim⟩
 
 /-! ### The cusp -/
 
@@ -71,7 +70,7 @@ linearized cone at `0` is the line `{d | d.2 = 0}` (the gradients of the active 
 `{d | 0 ≤ d.1 ∧ d.2 = 0}`. -/
 example (g : Fin 3 → ℝ × ℝ → ℝ)
     (hg : g = ![fun x ↦ x.2 - x.1 ^ 3, fun x ↦ x.1 ^ 5 - x.2, fun x ↦ -x.2]) :
-    linearizedCone g (Empty.elim : Empty → ℝ × ℝ → ℝ) 0 = {d | d.2 = 0} ∧
+    (linearizedCone g (Empty.elim : Empty → ℝ × ℝ → ℝ) 0 : Set (ℝ × ℝ)) = {d | d.2 = 0} ∧
       posTangentConeAt (feasibleSet g (Empty.elim : Empty → ℝ × ℝ → ℝ)) 0 =
         {d | 0 ≤ d.1 ∧ d.2 = 0} := by
   subst hg
@@ -79,10 +78,11 @@ example (g : Fin 3 → ℝ × ℝ → ℝ)
       fun x ↦ -x.2] (Empty.elim : Empty → ℝ × ℝ → ℝ) ↔
         x.2 ≤ x.1 ^ 3 ∧ x.1 ^ 5 ≤ x.2 ∧ 0 ≤ x.2 := by
     simp [Fin.forall_fin_succ]
-  have hL : linearizedCone ![fun x ↦ x.2 - x.1 ^ 3, fun x ↦ x.1 ^ 5 - x.2, fun x ↦ -x.2]
-      (Empty.elim : Empty → ℝ × ℝ → ℝ) 0 = {d | d.2 = 0} := by
+  have hL : (linearizedCone ![fun x ↦ x.2 - x.1 ^ 3, fun x ↦ x.1 ^ 5 - x.2, fun x ↦ -x.2]
+      (Empty.elim : Empty → ℝ × ℝ → ℝ) 0 : Set (ℝ × ℝ)) = {d | d.2 = 0} := by
     ext d
-    simp only [mem_linearizedCone, Fin.forall_fin_succ, IsEmpty.forall_iff, and_true]
+    simp only [SetLike.mem_coe, mem_linearizedCone, Fin.forall_fin_succ, IsEmpty.forall_iff,
+      and_true]
     simp (disch := first | fun_prop | simp) [fderiv_fun_sub, fderiv_fun_pow, fderiv_snd,
       ← le_antisymm_iff]
   refine ⟨hL, Subset.antisymm (fun d hd ↦ ⟨?_, ?_⟩) fun d ⟨hd₁, hd₂⟩ ↦ ?_⟩

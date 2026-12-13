@@ -55,6 +55,8 @@ arbitrary `z` produces all the others, and those differences span.
   `1` being the character of the trivial quotient of `k[α]` by the standard subrepresentation.
 * `TauCeti.char_standardRepresentation_fin_three`: for `α = Fin 3` the character is `2` at the
   identity, `0` at the transpositions and `-1` at the three-cycles, over every field.
+* `TauCeti.not_nonempty_equiv_trivial_standardRepresentation`: unless `|α| = 2`, the standard
+  representation is not equivalent to the trivial line.
 * `TauCeti.standardRepresentation_injective`: over a nontrivial ring, the standard representation
   is faithful when `|α| ≥ 3`.
 
@@ -310,6 +312,17 @@ end Irreducible
 theorem isIrreducible_standardRepresentation_fin_three {k : Type*} [Field k]
     (h : (3 : k) ≠ 0) : (standardRepresentation k (Fin 3)).IsIrreducible :=
   isIrreducible_standardRepresentation (by decide) (Or.inr (by simpa using h))
+
+/-- **The trivial line and the standard representation are not equivalent unless `|α| = 2`**:
+over any nontrivial commutative ring they have ranks `1` and `|α| - 1`. -/
+theorem not_nonempty_equiv_trivial_standardRepresentation {k : Type*} [CommRing k]
+    [Nontrivial k] {α : Type*} [Fintype α] (h : Fintype.card α ≠ 2) :
+    ¬ Nonempty
+      ((Representation.trivial k (Equiv.Perm α) k).Equiv (standardRepresentation k α)) := by
+  rintro ⟨φ⟩
+  have h' := φ.toLinearEquiv.finrank_eq
+  rw [Module.finrank_self, finrank_augmentationSubrepresentation] at h'
+  omega
 
 section Faithful
 

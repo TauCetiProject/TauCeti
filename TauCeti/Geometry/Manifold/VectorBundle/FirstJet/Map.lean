@@ -29,7 +29,10 @@ sends first jets of sections to first jets of their images, it covers `Φ` on va
 kernel `Hom(TₓM, Vₓ)` of the value map, so it is a morphism of the first-jet exact sequences
 `0 → Hom(TM, V) → J¹V → V → 0`, it is functorial, and it is a `C^n` bundle morphism when `Φ` is
 `C^(n+1)`. In particular, by functoriality, a vector bundle isomorphism `Φ` that is
-differentiable in both directions induces isomorphisms `J¹Vₓ ≃ J¹Wₓ` of the fibres.
+differentiable in both directions induces isomorphisms `J¹Vₓ ≃ J¹Wₓ` of the fibres. Acting
+fibrewise, `J¹Φ` is also a map `J¹V → J¹W` of total spaces over the identity of `M`, which is `C^n`
+when `Φ` is `C^(n+1)`, and a smooth bundle isomorphism induces a diffeomorphism of the total
+spaces.
 
 ## Main definitions and results
 
@@ -49,6 +52,14 @@ differentiable in both directions induces isomorphisms `J¹Vₓ ≃ J¹Wₓ` of 
 * `TauCeti.FirstJetBundle.contMDiffAt_map`, `TauCeti.FirstJetBundle.contMDiffOn_map` and
   `TauCeti.FirstJetBundle.contMDiff_map`: the prolongation of a `C^(n+1)` bundle morphism (at a
   point, on an open set, or everywhere) is a `C^n` section of `Hom(J¹V, J¹W)` there.
+* `TauCeti.FirstJetBundle.totalSpaceMap`: the prolongation `J¹Φ` as a map of total spaces, with
+  functoriality `TauCeti.FirstJetBundle.totalSpaceMap_id` and
+  `TauCeti.FirstJetBundle.totalSpaceMap_comp`.
+* `TauCeti.FirstJetBundle.contMDiffAt_totalSpaceMap` and
+  `TauCeti.FirstJetBundle.contMDiff_totalSpaceMap`: the prolongation of a `C^(n+1)` bundle
+  morphism is `C^n` on total spaces.
+* `TauCeti.FirstJetBundle.totalSpaceDiffeomorph`: the diffeomorphism of total spaces induced by a
+  smooth bundle isomorphism.
 * `TauCeti.FirstJetBundle.map_trivial`: for trivial bundles over a model space,
   `J¹φ (v, A) = (φ x v, φ x ∘ A + dφ(x)(·) v)`.
 
@@ -140,7 +151,7 @@ theorem localRep_apply_localRep_extChartAt (Φ : ∀ y, V y →L[𝕜] W y) (s :
 
 /-- At the base point, the local representative of `Φ` is `Φ` read in the trivializations, so
 on values it is `Φ` itself. -/
-private theorem symm_localRep_extChartAt_apply (Φ : ∀ y, V y →L[𝕜] W y) {x : M} (v : F) :
+theorem symm_localRep_extChartAt_apply (Φ : ∀ y, V y →L[𝕜] W y) {x : M} (v : F) :
     (trivializationAt G W x).symm x (localRep I (F →L[𝕜] G) Φ x (extChartAt I x x) v) =
       Φ x ((trivializationAt F V x).symm x v) := by
   have hV := mem_baseSet_trivializationAt F V x
@@ -506,6 +517,168 @@ theorem contMDiff_map {n : ℕ∞ω} [IsManifold I (n + 1) M] [ContMDiffVectorBu
         (E := fun y ↦ FirstJetBundle I F V y →L[𝕜] FirstJetBundle I G W y) y
         (map I F G Φ y) :=
   fun x₀ ↦ contMDiffAt_map (hΦ x₀)
+
+/-! ### The prolongation on total spaces -/
+
+section
+
+variable [IsManifold I 1 M] [ContMDiffVectorBundle 1 F V I] [ContMDiffVectorBundle 1 G W I]
+
+variable (I F G) in
+-- The body is exposed so that the base point of `J¹Φ j` is `j.proj` by definition: statements such
+-- as the naturality of the Cartan form (`Cartan/Map.lean`) compare a value in `W (J¹Φ j).proj`
+-- with one in `W j.proj`.
+/-- The first-jet prolongation `J¹Φ` of a family of fibre maps `Φ y : V y →L[𝕜] W y`, as a map of
+the total spaces of the first-jet bundles: it sends a first jet `j` over `x` to `J¹Φₓ j`, again
+over `x`. -/
+@[expose] def totalSpaceMap (Φ : ∀ y, V y →L[𝕜] W y)
+    (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) :
+    TotalSpace (G × (E →L[𝕜] G)) (FirstJetBundle I G W) :=
+  ⟨j.proj, map I F G Φ j.proj j.snd⟩
+
+/-- The prolongation lies over the identity of the base. -/
+@[simp]
+theorem proj_totalSpaceMap (Φ : ∀ y, V y →L[𝕜] W y)
+    (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) :
+    (totalSpaceMap I F G Φ j).proj = j.proj :=
+  (rfl)
+
+/-- On the fibre over `x`, the prolongation is `J¹Φₓ`. -/
+@[simp]
+theorem snd_totalSpaceMap (Φ : ∀ y, V y →L[𝕜] W y)
+    (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) :
+    (totalSpaceMap I F G Φ j).snd = map I F G Φ j.proj j.snd :=
+  (rfl)
+
+/-- The prolongation sends `⟨x, j⟩` to `⟨x, J¹Φₓ j⟩`. -/
+@[simp]
+theorem totalSpaceMap_mk (Φ : ∀ y, V y →L[𝕜] W y) (x : M) (j : FirstJetBundle I F V x) :
+    totalSpaceMap I F G Φ ⟨x, j⟩ = ⟨x, map I F G Φ x j⟩ :=
+  (rfl)
+
+/-- The prolongation of the identity is the identity. -/
+@[simp]
+theorem totalSpaceMap_id [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)] :
+    totalSpaceMap I F F (fun y ↦ ContinuousLinearMap.id 𝕜 (V y)) = id := by
+  funext j
+  simp only [totalSpaceMap, map_id, ContinuousLinearMap.id_apply, id_eq]
+
+/-- **Functoriality of the prolongation on total spaces**: the prolongation of a composite of
+differentiable bundle morphisms is the composite of their prolongations. -/
+theorem totalSpaceMap_comp [ContMDiffVectorBundle 1 G' W' I]
+    [∀ x, IsTopologicalAddGroup (W' x)] [∀ x, ContinuousSMul 𝕜 (W' x)]
+    {Φ : ∀ y, V y →L[𝕜] W y} {Ψ : ∀ y, W y →L[𝕜] W' y}
+    (hΦ : ∀ y, MDifferentiableAt I (I.prod 𝓘(𝕜, F →L[𝕜] G))
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun y ↦ V y →L[𝕜] W y) y (Φ y)) y)
+    (hΨ : ∀ y, MDifferentiableAt I (I.prod 𝓘(𝕜, G →L[𝕜] G'))
+      (fun y ↦ TotalSpace.mk' (G →L[𝕜] G') (E := fun y ↦ W y →L[𝕜] W' y) y (Ψ y)) y) :
+    totalSpaceMap I F G' (fun y ↦ (Ψ y).comp (Φ y)) =
+      totalSpaceMap I G G' Ψ ∘ totalSpaceMap I F G Φ := by
+  funext j
+  simp only [totalSpaceMap, map_comp (hΦ j.proj) (hΨ j.proj), ContinuousLinearMap.comp_apply,
+    Function.comp_apply]
+  -- The base point of `J¹Φ j` is `j.proj` by definition.
+  rfl
+
+end
+
+/-- **The prolongation of a bundle morphism that is `C^(n+1)` at a point is `C^n` over it**: if
+`Φ` is a `C^(n+1)` section of `Hom(V, W)` at `x₀`, then `J¹Φ : J¹V → J¹W` is `C^n` at every first
+jet over `x₀`. -/
+theorem contMDiffAt_totalSpaceMap {n : ℕ∞ω} [IsManifold I (n + 1) M]
+    [ContMDiffVectorBundle (n + 1) F V I] [ContMDiffVectorBundle (n + 1) G W I]
+    {Φ : ∀ y, V y →L[𝕜] W y} {x₀ : M}
+    (hΦ : ContMDiffAt I (I.prod 𝓘(𝕜, F →L[𝕜] G)) (n + 1)
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun y ↦ V y →L[𝕜] W y) y (Φ y)) x₀) :
+    haveI : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
+    haveI : ContMDiffVectorBundle 1 F V I := .of_le (n := n + 1) le_add_self
+    haveI : ContMDiffVectorBundle 1 G W I := .of_le (n := n + 1) le_add_self
+    ∀ j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V), j.proj = x₀ →
+      ContMDiffAt (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (I.prod 𝓘(𝕜, G × (E →L[𝕜] G))) n
+        (totalSpaceMap I F G Φ) j := by
+  have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
+  have : ContMDiffVectorBundle 1 F V I := .of_le (n := n + 1) le_add_self
+  have : ContMDiffVectorBundle 1 G W I := .of_le (n := n + 1) le_add_self
+  rintro j rfl
+  exact ((contMDiffAt_map hΦ).comp j (contMDiffAt_proj _)).clm_bundle_apply contMDiffAt_id
+
+/-- **The prolongation of a `C^(n+1)` bundle morphism is `C^n` on total spaces**: if `Φ` is a
+`C^(n+1)` section of `Hom(V, W)`, then `J¹Φ : J¹V → J¹W` is `C^n`. -/
+theorem contMDiff_totalSpaceMap {n : ℕ∞ω} [IsManifold I (n + 1) M]
+    [ContMDiffVectorBundle (n + 1) F V I] [ContMDiffVectorBundle (n + 1) G W I]
+    {Φ : ∀ y, V y →L[𝕜] W y}
+    (hΦ : ContMDiff I (I.prod 𝓘(𝕜, F →L[𝕜] G)) (n + 1)
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun y ↦ V y →L[𝕜] W y) y (Φ y))) :
+    haveI : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
+    haveI : ContMDiffVectorBundle 1 F V I := .of_le (n := n + 1) le_add_self
+    haveI : ContMDiffVectorBundle 1 G W I := .of_le (n := n + 1) le_add_self
+    ContMDiff (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (I.prod 𝓘(𝕜, G × (E →L[𝕜] G))) n
+      (totalSpaceMap I F G Φ) :=
+  fun j ↦ contMDiffAt_totalSpaceMap (hΦ j.proj) j rfl
+
+/-! ### Bundle isomorphisms -/
+
+section Diffeomorph
+
+variable [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ F V I] [ContMDiffVectorBundle ∞ G W I]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)]
+
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)] in
+/-- The prolongation of a smooth bundle morphism is smooth on total spaces. -/
+private theorem contMDiff_totalSpaceMap_of_smooth {Φ : ∀ y, V y →L[𝕜] W y}
+    (hΦ : ContMDiff I (I.prod 𝓘(𝕜, F →L[𝕜] G)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun y ↦ V y →L[𝕜] W y) y (Φ y))) :
+    ContMDiff (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (I.prod 𝓘(𝕜, G × (E →L[𝕜] G))) ∞
+      (totalSpaceMap I F G Φ) := by
+  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  have : ContMDiffVectorBundle (∞ + 1) F V I := by
+    simpa using (inferInstance : ContMDiffVectorBundle ∞ F V I)
+  have : ContMDiffVectorBundle (∞ + 1) G W I := by
+    simpa using (inferInstance : ContMDiffVectorBundle ∞ G W I)
+  exact contMDiff_totalSpaceMap (n := ∞) (by simpa using hΦ)
+
+variable (I F G) in
+/-- **A smooth bundle isomorphism induces a diffeomorphism of first-jet bundles.** If the fibre
+maps `Φ y : V y ≃L[𝕜] W y` and their inverses are smooth sections of `Hom(V, W)` and `Hom(W, V)`,
+the prolongations of `Φ` and of its inverse are mutually inverse smooth maps between the total
+spaces of `J¹V` and `J¹W`. -/
+def totalSpaceDiffeomorph (Φ : ∀ y, V y ≃L[𝕜] W y)
+    (hΦ : ContMDiff I (I.prod 𝓘(𝕜, F →L[𝕜] G)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun y ↦ V y →L[𝕜] W y) y
+        (Φ y : V y →L[𝕜] W y)))
+    (hΦ' : ContMDiff I (I.prod 𝓘(𝕜, G →L[𝕜] F)) ∞
+      (fun y ↦ TotalSpace.mk' (G →L[𝕜] F) (E := fun y ↦ W y →L[𝕜] V y) y
+        ((Φ y).symm : W y →L[𝕜] V y))) :
+    TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V) ≃ₘ⟮I.prod 𝓘(𝕜, F × (E →L[𝕜] F)),
+      I.prod 𝓘(𝕜, G × (E →L[𝕜] G))⟯ TotalSpace (G × (E →L[𝕜] G)) (FirstJetBundle I G W) where
+  toFun := totalSpaceMap I F G fun y ↦ (Φ y : V y →L[𝕜] W y)
+  invFun := totalSpaceMap I G F fun y ↦ ((Φ y).symm : W y →L[𝕜] V y)
+  left_inv j := by
+    rw [← Function.comp_apply (f := totalSpaceMap I G F _), ← totalSpaceMap_comp
+      (fun y ↦ (hΦ y).mdifferentiableAt (by simp)) (fun y ↦ (hΦ' y).mdifferentiableAt (by simp))]
+    simp only [ContinuousLinearEquiv.coe_symm_comp_coe, totalSpaceMap_id, id_eq]
+  right_inv j := by
+    rw [← Function.comp_apply (f := totalSpaceMap I F G _), ← totalSpaceMap_comp
+      (fun y ↦ (hΦ' y).mdifferentiableAt (by simp)) (fun y ↦ (hΦ y).mdifferentiableAt (by simp))]
+    simp only [ContinuousLinearEquiv.coe_comp_coe_symm, totalSpaceMap_id, id_eq]
+  contMDiff_toFun := contMDiff_totalSpaceMap_of_smooth hΦ
+  contMDiff_invFun := contMDiff_totalSpaceMap_of_smooth hΦ'
+
+/-- The diffeomorphism induced by a bundle isomorphism acts as its prolongation. -/
+@[simp]
+theorem coe_totalSpaceDiffeomorph (Φ : ∀ y, V y ≃L[𝕜] W y) (hΦ hΦ') :
+    ⇑(totalSpaceDiffeomorph I F G Φ hΦ hΦ') = totalSpaceMap I F G fun y ↦ (Φ y : V y →L[𝕜] W y) :=
+  (rfl)
+
+/-- The inverse of the diffeomorphism induced by a bundle isomorphism acts as the prolongation of
+the inverse isomorphism. -/
+@[simp]
+theorem coe_symm_totalSpaceDiffeomorph (Φ : ∀ y, V y ≃L[𝕜] W y) (hΦ hΦ') :
+    ⇑(totalSpaceDiffeomorph I F G Φ hΦ hΦ').symm =
+      totalSpaceMap I G F fun y ↦ ((Φ y).symm : W y →L[𝕜] V y) :=
+  (rfl)
+
+end Diffeomorph
 
 /-! ### Trivial bundles -/
 

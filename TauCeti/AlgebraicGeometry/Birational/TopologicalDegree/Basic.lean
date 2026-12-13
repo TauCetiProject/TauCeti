@@ -27,6 +27,8 @@ with the junk value.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_eq_finrank`: the topological degree is
+  the rank `[K(X) : K(Y)]` for an algebra structure given by `f^*`.
 * `AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_id` and
   `AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_comp`: `e(id) = 1` and
   `e(g ∘ f) = e(f)·e(g)`.
@@ -62,6 +64,16 @@ noncomputable def RationalMap.topologicalDegree (f : X ⤏ Y) [f.IsDominant] : �
 theorem RationalMap.topologicalDegree_def (f : X ⤏ Y) [f.IsDominant] :
     f.topologicalDegree = Module.finrank f.functionFieldMap.hom.fieldRange X.functionField := by
   rw [topologicalDegree]
+
+/-- The topological degree is the rank of `K(X)` over `K(Y)` for any algebra structure acting
+through the pullback of rational functions `f^*`. -/
+theorem RationalMap.topologicalDegree_eq_finrank (f : X ⤏ Y) [f.IsDominant]
+    [Algebra Y.functionField X.functionField]
+    (h : algebraMap Y.functionField X.functionField = f.functionFieldMap.hom) :
+    f.topologicalDegree = Module.finrank Y.functionField X.functionField := by
+  rw [topologicalDegree_def, ← Algebra.finrank_eq_of_equiv_equiv
+    f.functionFieldMap.hom.rangeRestrictFieldEquiv (.refl _)
+    (by ext; simp [Subfield.algebraMap_ofSubfield, h])]
 
 /-- Equal dominant rational maps have equal topological degrees, whatever the `IsDominant`
 instances: rewriting along `f = g` is blocked by the instance argument. -/

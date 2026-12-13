@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Probability.MarkovChain.Absorbing
-public import TauCeti.Probability.MarkovChain.MeanHittingTime
+public import TauCeti.Probability.MarkovChain.MeanHittingTime.LinearSystem
 
 /-!
 # Examples: mean hitting times and the first-step equations
@@ -21,6 +21,9 @@ obtained from the first-step equations alone.
 * With `p = 1/2`, `E_false τ_{true} = 2`, the mean of a geometric law with parameter `1/2`. Both
   `h false = 2` and `h false = ⊤` solve the equation `h false = 1 + h false / 2`; the mean
   hitting time is the least solution, which selects `2`.
+* For every `p < 1` the absorbing state is reachable from both states, so the real mean hitting
+  time is the unique real solution of the first-step equations:
+  `E_false τ_{true} = 1 / (1 - p)`, the mean of a geometric law with parameter `1 - p`.
 
 ## References
 
@@ -95,5 +98,24 @@ example : (absorbingChain p).meanHittingTime (Measure.dirac false) {true} = 2 :=
   simp [he2]
 
 end Half
+
+-- For `p < 1` the absorbing state `true` is reachable in one step from both states, so the real
+-- mean hitting time of `true` is the unique real solution of the first-step equations,
+-- `h true = 0` and `h false = 1 + p * h false`, which is `h false = 1 / (1 - p)`.
+example (p : unitInterval) (hp : (p : ℝ) < 1) :
+    ((absorbingChain p).meanHittingTime (Measure.dirac false) {true}).toReal = 1 / (1 - p) := by
+  have hp' : (0 : ℝ) < 1 - p := sub_pos.2 hp
+  have hreach (x : Bool) : ∃ n : ℕ, 0 < (absorbingChain p ^ n) x {true} := by
+    refine ⟨1, ?_⟩
+    rw [pow_one]
+    cases x <;> simp [← NNReal.coe_pos, hp']
+  have hsol := (Kernel.eq_toReal_meanHittingTime_iff hreach (h := fun b => if b then 0 else
+    1 / (1 - p))).2 ⟨fun a ha => by simp_all, fun x hx => ?_⟩
+  · simpa using (congrFun hsol false).symm
+  obtain rfl : x = false := by simpa using hx
+  -- The first-step equation at `false` reads `1 / (1 - p) = 1 + p * (1 / (1 - p))`.
+  suffices (1 - (p : ℝ))⁻¹ = 1 + p * (1 - (p : ℝ))⁻¹ by simpa [absorbingChain_false]
+  field_simp
+  ring
 
 end TauCeti.Examples.MeanHittingTime

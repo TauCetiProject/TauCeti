@@ -26,7 +26,7 @@ import TauCeti.MeasureTheory.Integral.MeanInequalities
 # The `W^{2,p}` estimate up to a flat boundary for coefficients of small mean oscillation
 
 Let `H = {x | c₀ < ⟪x, ν⟫}` be an open half-space of `ℝ^{n+1}` and let `u ∈ W^{2,s}(H)`,
-`1 < s < ∞`, have zero boundary values, in the sense that its first-order part lies in
+`1 < s ≤ ∞`, have zero boundary values, in the sense that its first-order part lies in
 `W^{1,s}_0(H)`, and solve the non-divergence-form equation
 
 `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere in `H`.
@@ -411,8 +411,7 @@ private theorem setAverage_norm_iteratedGradient_sub_setAverage_rpow_le {s : ℝ
       (lam⁻¹ ^ γ)) (ae_of_all _ fun x => by positivity) hpt
   rw [average_const_mul, average_const_mul] at hXMavg
   -- The oscillation of the frozen right-hand side is at most `2^γ` times its size.
-  have hFosc := setAverage_norm_sub_setAverage_rpow_le ((Matrix.contraction A).integrable_comp
-    hXint) hγ (c := 0) (hF.integrableOn_norm_sub_rpow_of_subset hγ0 le_rfl subset_rfl hSf 0)
+  have hFosc := setAverage_norm_sub_setAverage_rpow_le hF.aestronglyMeasurable hγ 0
   simp only [sub_zero] at hFosc
   refine hXMavg.trans ?_
   gcongr
@@ -654,7 +653,7 @@ private theorem exists_boundary_step {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) {�
       {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
       {f G : E → ℝ} {g : E → V} {w ν : E} {τ : Fin (n + 1) → E} {c₀ : ℝ} {p : ℝ≥0∞} {z : E}
       {ρ r δ q q' : ℝ},
-      s ≠ ⊤ → ENNReal.ofReal γ ≤ s → UniformlyEllipticOn H a lam Lam →
+      ENNReal.ofReal γ ≤ s → UniformlyEllipticOn H a lam Lam →
       AEStronglyMeasurable a (volume.restrict H) →
       (∀ᵐ x ∂volume.restrict H, ∑ i, ∑ j, a x i j *
         ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
@@ -675,7 +674,7 @@ private theorem exists_boundary_step {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) {�
                 (⨍ x in ball z r ∩ H, ‖g x‖ ^ (γ * q)) ^ q⁻¹) := by
   -- For `Λ < 0` no matrix is uniformly elliptic with constants `λ, Λ`.
   rcases lt_or_ge Lam 0 with hLam | hLam
-  · exact ⟨1, one_pos, fun _ _ ha => absurd (ha.pos.le.trans ha.le) hLam.not_ge⟩
+  · exact ⟨1, one_pos, fun _ ha => absurd (ha.pos.le.trans ha.le) hLam.not_ge⟩
   have hγ0 : 0 < γ := zero_lt_one.trans hγ
   obtain ⟨C₉, hC₉, h9⟩ :=
     exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_le_of_sum_mul_inner_eq
@@ -688,7 +687,7 @@ private theorem exists_boundary_step {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) {�
   have hK₂ : 0 ≤ K₂ := mul_nonneg hB₀ (add_nonneg (by positivity)
     (frozenConst_nonneg n hlam hLam γ))
   refine ⟨K₁ + K₂ + 1, by positivity, ?_⟩
-  intro s _ H u a A f G g w ν τ c₀ p z ρ r δ q q' hs_top hγs ha ham heq hw hτ hτ2 hτν hν hH hu0
+  intro s _ H u a A f G g w ν τ c₀ p z ρ r δ q q' hγs ha ham heq hw hτ hτ2 hτν hν hH hu0
     hgH hGH hgp hGp hq hqp hz hρ hρr hA hδ
   have hr : 0 < r := hρ.trans_le hρr
   have hSf (t : ℝ) : volume (ball z t ∩ (H : Set E)) ≠ ⊤ :=
@@ -712,7 +711,7 @@ private theorem exists_boundary_step {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) {�
             (⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ γ) +
           C₉ * (r / ρ) ^ (n + 1) * ‖τ j‖ ^ γ *
             ⨍ x in ball z r ∩ H, ‖Matrix.contraction A (Wkp.iteratedGradient 1 u x)‖ ^ γ :=
-    h9 (F := fun x => Matrix.contraction A (Wkp.iteratedGradient 1 u x)) hs_top hγs hA hν hH hz
+    h9 (F := fun x => Matrix.contraction A (Wkp.iteratedGradient 1 u x)) hγs hA hν hH hz
       (hτν j) hu0 (ae_of_all _ fun x => (Matrix.contraction_apply A _).symm) hρ hρr
   choose t ht using hcolj
   refine ⟨WithLp.toLp 2 fun j => t j • ν, ?_, ?_⟩
@@ -803,7 +802,7 @@ private theorem eLpNorm_iteratedGradient_le {s : ℝ≥0∞} [Fact (1 ≤ s)] {H
   exact Measure.restrict_le_self
 
 /-- **The `W^{2,p}` estimate up to a flat boundary for coefficients of small mean oscillation.**
-Let `1 < p < ∞`, `1 < s < ∞` and `0 < λ ≤ Λ`. There are constants `C` and `δ > 0`, depending only
+Let `1 < p < ∞`, `1 < s ≤ ∞` and `0 < λ ≤ Λ`. There are constants `C` and `δ > 0`, depending only
 on `n`, `p`, `s`, `λ` and `Λ`, with the following property. Let `H = {x | c₀ < ⟪x, ν⟫}` with
 `ν ≠ 0`, and let `a` be a measurable coefficient matrix, uniformly elliptic with constants `λ, Λ`
 on `H`, of small mean oscillation on the half-balls: for every ball `B` centred in the closed
@@ -817,7 +816,7 @@ with `D²u ∈ Lᵖ(H)`. Then
 Neither continuity nor symmetry of `a` is assumed, and the frozen matrices `A` need not be
 invariant under the reflection in the boundary hyperplane. For `u ∈ W^{2,p}(H)` take `s = p`. -/
 theorem exists_eLpNorm_iteratedGradient_le_of_setAverage_inter_le {p s : ℝ≥0∞} [Fact (1 ≤ s)]
-    (hp : 1 < p) (hp_top : p ≠ ∞) (hs : 1 < s) (hs_top : s ≠ ∞) (lam Lam : ℝ) :
+    (hp : 1 < p) (hp_top : p ≠ ∞) (hs : 1 < s) (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
       ∀ {H : Opens E} {ν : E} {c₀ : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
         ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
@@ -880,7 +879,7 @@ theorem exists_eLpNorm_iteratedGradient_le_of_setAverage_inter_le {p s : ℝ≥0
         hA hδA)
     (fun q q' hq hqp z ρ r hz hρ hρr => by
       obtain ⟨A, hA, hδA⟩ := hosc z r hz.ge (hρ.trans_le hρr)
-      exact hbdry hs_top hγs ha ham heq hw hτ hτ2 hτν hν hH hu0 hgH (fun x hx => hGH hx) hgp hGp
+      exact hbdry hγs ha ham heq hw hτ hτ2 hτν hν hH hu0 hgH (fun x hx => hGH hx) hgp hGp
         hq hqp hz hρ hρr hA hδA)
   have hD := eLpNorm_iteratedGradient_le u hp1 ha heq hw hτ hgH hgp hfp hD2
   have hfin : ‖κ‖ₑ * (2 * C) + ‖lam⁻¹‖ₑ ≠ ⊤ :=

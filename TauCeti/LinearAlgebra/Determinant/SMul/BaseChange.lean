@@ -39,6 +39,9 @@ reflex norm of a CM type this is Milne's `N_{k,Φ} : (k ⊗_ℚ R)ˣ → (E ⊗_
   finite rank over `E`.
 * `TauCeti.smulDetBaseChange_map`: it is natural in `R`, for `V` free of finite rank over `E`: an
   `F`-algebra homomorphism `R → S` intertwines the determinants over `R` and over `S`.
+* `TauCeti.map_smulDetBaseChange_of_map_smulMatrixEntry`: an `F`-algebra homomorphism `E → E'`
+  carrying the matrices of the action on `V` to those on `V'` carries the determinant on `V` to
+  that on `V'`.
 * `TauCeti.smulDetBaseChange_prod`: on a product `V × W` of free modules of finite rank it is the
   product of the determinants on `V` and on `W`.
 * `TauCeti.smulDetBaseChange_eq_map_symm_of_map_smul`: twisting the action of `E` by an
@@ -199,6 +202,36 @@ theorem smulDetBaseChange_map [Module.Free E V] [Module.Finite E V]
   rw [smulDetBaseChange_apply, smulDetBaseChange_apply, ← LinearMap.det_toMatrix bR,
     ← LinearMap.det_toMatrix bS, AlgHom.map_det, hM]
 
+/-- **Change of the ring `E` through matrices.** Let `ψ : E → E'` be an `F`-algebra homomorphism,
+`b` a basis of `V` over `E` and `b'` a basis of an `E'`-module `V'` over `E'` with the same finite
+index type. If `ψ` sends the matrix of every `a ∈ k` on `V` in `b` to its matrix on `V'` in `b'`,
+then `(ψ ⊗ id)(N_V(a)) = N_{V'}(a)` for every `a ∈ k ⊗_F R`, where `N` is the determinant of the
+scalar action after base change to `R`. -/
+theorem map_smulDetBaseChange_of_map_smulMatrixEntry {E' V' : Type*} [CommRing E'] [Algebra F E']
+    [AddCommGroup V'] [Module E' V'] [Module k V'] [SMulCommClass E' k V'] [Module F V']
+    [IsScalarTower F E' V'] [IsScalarTower F k V'] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (ψ : E →ₐ[F] E') (b : Module.Basis ι E V) (b' : Module.Basis ι E' V')
+    (hb : ∀ (x : k) (i j : ι),
+      ψ (smulMatrixEntry F E k V b i j x) = smulMatrixEntry F E' k V' b' i j x)
+    (a : k ⊗[F] R) :
+    Algebra.TensorProduct.map ψ (AlgHom.id F R) (smulDetBaseChange F E k V R a) =
+      smulDetBaseChange F E' k V' R a := by
+  simp only [smulMatrixEntry_apply] at hb
+  let bR := Algebra.TensorProduct.basis (E ⊗[F] R) b
+  let bR' := Algebra.TensorProduct.basis (E' ⊗[F] R) b'
+  rw [smulDetBaseChange_apply, smulDetBaseChange_apply, ← LinearMap.det_toMatrix bR,
+    ← LinearMap.det_toMatrix bR', AlgHom.map_det]
+  congr 1
+  -- In the bases `1 ⊗ b_i` and `1 ⊗ b'_i`, both sides are additive in `a`, and they agree on
+  -- `x ⊗ r` by the matrix formula.
+  induction a with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul x r =>
+    rw [toMatrix_baseChangeSMulAlgHom_tmul, toMatrix_baseChangeSMulAlgHom_tmul]
+    ext i j
+    simp [← hb, Matrix.mul_apply, Matrix.scalar_apply, Matrix.diagonal_apply,
+      Algebra.TensorProduct.algebraMap_apply]
+
 /-- **The determinant after base change on a product.** For `V` and `W` free of finite rank over
 `E`, the determinant of `a ∈ k ⊗_F R` on `(E ⊗_F R) ⊗_E (V × W)` is the product of its
 determinants on `(E ⊗_F R) ⊗_E V` and `(E ⊗_F R) ⊗_E W`. -/
@@ -253,20 +286,12 @@ theorem smulDetBaseChange_eq_map_symm_of_map_smul {V' : Type*} [AddCommGroup V']
   let b := Module.Free.chooseBasis E V
   let b' := b.mapₛₗ eE
   -- The matrix of `x ∈ k` on `V'` in `b'` is that on `V` in `b`, with `σ⁻¹` applied.
-  have hM (x : k) : LinearMap.toMatrix b' b' (Algebra.lsmul F E V' x) =
-      (LinearMap.toMatrix b b (Algebra.lsmul F E V x)).map τ.symm := by
-    ext i j
-    simp [LinearMap.toMatrix_apply, b', ← hk]
-  let bR := Algebra.TensorProduct.basis (E ⊗[F] R) b
-  let bR' := Algebra.TensorProduct.basis (E ⊗[F] R) b'
-  rw [smulDetBaseChange_apply, smulDetBaseChange_apply, ← LinearMap.det_toMatrix bR',
-    ← LinearMap.det_toMatrix bR, AlgHom.map_det]
-  congr 1
-  induction a with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul x r =>
-    rw [toMatrix_baseChangeSMulAlgHom_tmul, toMatrix_baseChangeSMulAlgHom_tmul, hM]
-    ext i j
-    simp [Matrix.mul_apply, Matrix.scalar_apply, Matrix.diagonal_apply, τ]
+  refine (map_smulDetBaseChange_of_map_smulMatrixEntry _ b b' (fun x i j ↦ ?_) a).symm
+  -- `b'_j = e⁻¹ (b_j)` and `e⁻¹` commutes with `x`, so the coordinates of `x • b'_j` in `b'` are
+  -- `σ⁻¹` of those of `x • b_j` in `b`. The `mapₛₗ` lemmas go through `rw`, as `simp` does not
+  -- fire them here; `simp [τ]` then identifies `σ⁻¹` with `τ⁻¹`.
+  simp only [smulMatrixEntry_apply, LinearMap.toMatrix_apply, Algebra.lsmul_coe]
+  rw [Module.Basis.mapₛₗ_apply, ← hk, Module.Basis.mapₛₗ_repr, LinearEquiv.symm_apply_apply]
+  simp [τ]
 
 end TauCeti

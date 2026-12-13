@@ -1,0 +1,265 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Order.Group.ConvexSubgroup
+public import TauCeti.RingTheory.Valuation.Composite.Basic
+
+/-!
+# The value group of a composite valuation subring
+
+Let `A` be a valuation subring of a field `K`, `U` a valuation subring of its residue field `κ(A)`
+and `C = A.comapResidue U` their composite. Writing `Γ_B` for the group of units of
+`B.ValueGroup`, the value groups form a short exact sequence
+`1 → Γ_U → Γ_C → Γ_A → 1` of ordered groups whose kernel is a convex subgroup of `Γ_C`. The
+second map is Mathlib's `ValuationSubring.mapOfLE`, which exists for every coarsening `C ≤ A`;
+its kernel is convex because `mapOfLE` is monotone. The first map comes from the valuation that
+`C` induces on `κ(A)`: the residue of a unit `a` of `A` has the value of `a` in `Γ_C`. This
+valuation has valuation subring `U`, so it is equivalent to the valuation of `U`, and the
+resulting map `Γ_U → Γ_C` is an order embedding onto the kernel.
+
+## Main definitions and results
+
+* `ValuationSubring.unitsMapOfLE`: `mapOfLE` on the groups of units, as an ordered group
+  homomorphism; `ValuationSubring.unitsMapOfLE_surjective`: it is surjective.
+* `ValuationSubring.convexKerMapOfLE`: its kernel, as a convex subgroup.
+* `ValuationSubring.comapResidueValuation`: the valuation on `κ(A)` induced by the composite,
+  with valuation subring `U` (`ValuationSubring.comapResidueValuation_le_one_iff`).
+* `ValuationSubring.valueGroupToComapResidue`: the induced map of value groups with zero, strictly
+  monotone (`ValuationSubring.strictMono_valueGroupToComapResidue`).
+* `ValuationSubring.mem_convexKerMapOfLE_comapResidue_iff`: an element of `Γ_C` lies in the kernel
+  of `Γ_C → Γ_A` exactly when it comes from `Γ_U`.
+* `ValuationSubring.unitsValueGroupEquivConvexKer`: `Γ_U` is isomorphic, as an ordered group, to
+  that kernel.
+
+## References
+
+* M. Temkin, *Tame distillation and desingularization by p-alterations*, Ann. of Math. 186
+  (2017), §2.6.1.
+-/
+
+public section
+
+open IsLocalRing TauCeti
+
+namespace ValuationSubring
+
+variable {K : Type*} [Field K]
+
+section MapOfLE
+
+variable (R S : ValuationSubring K) (h : R ≤ S)
+
+/-- The map `ValuationSubring.mapOfLE` of value groups along a coarsening `R ≤ S`, restricted to
+the groups of units, as an ordered group homomorphism. -/
+noncomputable def unitsMapOfLE : R.ValueGroupˣ →*o S.ValueGroupˣ where
+  __ := Units.map (R.mapOfLE S h : R.ValueGroup →* S.ValueGroup)
+  monotone' _ _ hγ := Units.val_le_val.mp (R.monotone_mapOfLE S h (Units.val_le_val.mpr hγ))
+
+@[simp]
+theorem coe_unitsMapOfLE_apply (γ : R.ValueGroupˣ) :
+    (unitsMapOfLE R S h γ : S.ValueGroup) = R.mapOfLE S h γ :=
+  (rfl)
+
+/-- Every element of `Γ_S` is the image of an element of `Γ_R` along a coarsening `R ≤ S`. -/
+theorem unitsMapOfLE_surjective : Function.Surjective (unitsMapOfLE R S h) := by
+  intro γ
+  obtain ⟨x, hx⟩ := S.valuation_surjective γ
+  have hx0 : x ≠ 0 := (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero)
+  refine ⟨Units.mk0 (R.valuation x) (by simpa using hx0), Units.ext ?_⟩
+  simp [hx]
+
+/-- The kernel of the map `Γ_R → Γ_S` of groups of units of value groups along a coarsening
+`R ≤ S`, as a convex subgroup of `Γ_R`. -/
+noncomputable def convexKerMapOfLE : ConvexSubgroup R.ValueGroupˣ :=
+  ConvexSubgroup.comap (unitsMapOfLE R S h) ⊥
+
+variable {R S h} in
+@[simp]
+theorem mem_convexKerMapOfLE {γ : R.ValueGroupˣ} :
+    γ ∈ convexKerMapOfLE R S h ↔ R.mapOfLE S h γ = 1 := by
+  simp [convexKerMapOfLE, ConvexSubgroup.mem_bot, Units.ext_iff]
+
+end MapOfLE
+
+variable {A : ValuationSubring K} (U : ValuationSubring (ResidueField A))
+
+/-- Two elements of `A` with the same nonzero residue have quotient in the composite. -/
+private theorem div_mem_comapResidue {a b : A} (hb : residue A b ≠ 0)
+    (h : residue A a = residue A b) : (a : K) / b ∈ A.comapResidue U := by
+  have hbu : IsUnit b := (residue_ne_zero_iff_isUnit b).mp hb
+  have hb' : (b : K)⁻¹ ∈ A := A.mem_of_valuation_le_one _ (by
+    rw [map_inv₀, (valuation_eq_one_iff A b).mp hbu, inv_one])
+  have hab : (a : K) / b ∈ A := div_eq_mul_inv (a : K) b ▸ A.mul_mem _ _ a.property hb'
+  refine A.mem_of_le_of_residue_eq comapResidue_le hab (one_mem _) ?_
+  have hmul : (⟨(a : K) / b, hab⟩ : A) = a * ⟨(b : K)⁻¹, hb'⟩ :=
+    Subtype.ext (div_eq_mul_inv (a : K) b)
+  rw [hmul, map_mul, residue_inv A b.property hb', h, mul_inv_cancel₀ hb]
+  exact (map_one (residue A)).symm
+
+/-- Two elements of `A` with the same nonzero residue have the same value in the composite. -/
+private theorem valuation_eq_of_residue_eq {a b : A} (hb : residue A b ≠ 0)
+    (h : residue A a = residue A b) :
+    (A.comapResidue U).valuation a = (A.comapResidue U).valuation b := by
+  have h₁ := (A.comapResidue U).valuation_le_one ⟨_, div_mem_comapResidue U hb h⟩
+  have h₂ := (A.comapResidue U).valuation_le_one ⟨_, div_mem_comapResidue U (h ▸ hb) h.symm⟩
+  simp only [map_div₀] at h₁ h₂
+  have hva : (A.comapResidue U).valuation a ≠ 0 := by simpa using ne_zero_of_map (h ▸ hb)
+  have hvb : (A.comapResidue U).valuation b ≠ 0 := by simpa using ne_zero_of_map hb
+  exact le_antisymm ((div_le_one₀ (pos_iff_ne_zero.mpr hvb)).mp h₁)
+    ((div_le_one₀ (pos_iff_ne_zero.mpr hva)).mp h₂)
+
+open Classical in
+/-- The function underlying `ValuationSubring.comapResidueValuation`: a nonzero `y` gets the value
+in the composite of a chosen lift of `y` to `A`. -/
+private noncomputable def comapResidueValuationFun (y : ResidueField A) :
+    (A.comapResidue U).ValueGroup :=
+  if y = 0 then 0 else (A.comapResidue U).valuation (residue_surjective y).choose
+
+private theorem comapResidueValuationFun_zero : comapResidueValuationFun U 0 = 0 := by
+  simp [comapResidueValuationFun]
+
+/-- The value of a nonzero residue does not depend on the chosen lift. -/
+private theorem comapResidueValuationFun_residue {a : A} (ha : residue A a ≠ 0) :
+    comapResidueValuationFun U (residue A a) = (A.comapResidue U).valuation a := by
+  simp only [comapResidueValuationFun, ha, ↓reduceIte]
+  exact valuation_eq_of_residue_eq U ha (residue_surjective _).choose_spec
+
+/-- The valuation on the residue field `κ(A)` induced by the composite `A.comapResidue U`, with
+values in its value group: the residue of a unit `a` of `A` has the value of `a` in the composite.
+Its valuation subring is `U` (`ValuationSubring.comapResidueValuation_le_one_iff`). -/
+noncomputable def comapResidueValuation :
+    Valuation (ResidueField A) (A.comapResidue U).ValueGroup where
+  toFun := comapResidueValuationFun U
+  map_zero' := comapResidueValuationFun_zero U
+  map_one' := by
+    rw [← map_one (residue A), comapResidueValuationFun_residue U (by simp)]
+    simp
+  map_mul' y z := by
+    obtain ⟨a, rfl⟩ := residue_surjective y
+    obtain ⟨b, rfl⟩ := residue_surjective z
+    by_cases ha : residue A a = 0
+    · simp [ha, comapResidueValuationFun_zero]
+    by_cases hb : residue A b = 0
+    · simp [hb, comapResidueValuationFun_zero]
+    rw [← map_mul, comapResidueValuationFun_residue U (by rw [map_mul]; exact mul_ne_zero ha hb),
+      comapResidueValuationFun_residue U ha, comapResidueValuationFun_residue U hb]
+    simp
+  map_add_le_max' y z := by
+    obtain ⟨a, rfl⟩ := residue_surjective y
+    obtain ⟨b, rfl⟩ := residue_surjective z
+    by_cases hab : residue A (a + b) = 0
+    · simp [← map_add, hab, comapResidueValuationFun_zero]
+    by_cases ha : residue A a = 0
+    · simp [ha, comapResidueValuationFun_zero]
+    by_cases hb : residue A b = 0
+    · simp [hb, comapResidueValuationFun_zero]
+    rw [← map_add, comapResidueValuationFun_residue U hab, comapResidueValuationFun_residue U ha,
+      comapResidueValuationFun_residue U hb]
+    simp
+
+/-- The residue of an element `a` of `A` with nonzero residue has the value of `a` in the
+composite. -/
+theorem comapResidueValuation_residue {a : A} (ha : residue A a ≠ 0) :
+    comapResidueValuation U (residue A a) = (A.comapResidue U).valuation a :=
+  comapResidueValuationFun_residue U ha
+
+/-- The valuation subring of the valuation induced on `κ(A)` by the composite `A.comapResidue U`
+is `U`. -/
+@[simp]
+theorem comapResidueValuation_le_one_iff {y : ResidueField A} :
+    comapResidueValuation U y ≤ 1 ↔ y ∈ U := by
+  obtain ⟨a, rfl⟩ := residue_surjective y
+  by_cases ha : residue A a = 0
+  · simp [ha]
+  rw [comapResidueValuation_residue U ha, valuation_le_one_iff, coe_mem_comapResidue_iff]
+
+theorem isEquiv_comapResidueValuation : (comapResidueValuation U).IsEquiv U.valuation :=
+  Valuation.isEquiv_of_val_le_one fun _ ↦ by
+    rw [comapResidueValuation_le_one_iff, valuation_le_one_iff]
+
+private theorem comapResidueValuation_surjInv (y : ResidueField A) :
+    comapResidueValuation U (Function.surjInv U.valuation_surjective (U.valuation y)) =
+      comapResidueValuation U y :=
+  (Valuation.IsEquiv.eq_iff (isEquiv_comapResidueValuation U)).mpr
+    (Function.surjInv_eq U.valuation_surjective _)
+
+/-- The map `U.ValueGroup →*₀ (A.comapResidue U).ValueGroup` of value groups with zero from `U` to
+the composite `C = A.comapResidue U`, which induces `Γ_U → Γ_C` on units: it sends the value of `y`
+under `U` to its value under `ValuationSubring.comapResidueValuation`. -/
+noncomputable def valueGroupToComapResidue : U.ValueGroup →*₀ (A.comapResidue U).ValueGroup where
+  toFun γ := comapResidueValuation U (Function.surjInv U.valuation_surjective γ)
+  map_zero' := by
+    rw [← map_zero U.valuation, comapResidueValuation_surjInv U _, map_zero]
+  map_one' := by
+    rw [← map_one U.valuation, comapResidueValuation_surjInv U _, map_one]
+  map_mul' γ δ := by
+    obtain ⟨y, rfl⟩ := U.valuation_surjective γ
+    obtain ⟨z, rfl⟩ := U.valuation_surjective δ
+    simp only [comapResidueValuation_surjInv U _, ← map_mul]
+
+@[simp]
+theorem valueGroupToComapResidue_valuation (y : ResidueField A) :
+    valueGroupToComapResidue U (U.valuation y) = comapResidueValuation U y :=
+  comapResidueValuation_surjInv U _
+
+/-- The map of value groups from `U` to the composite is strictly monotone, hence an order
+embedding. -/
+theorem strictMono_valueGroupToComapResidue : StrictMono (valueGroupToComapResidue U) := by
+  intro γ δ hγδ
+  obtain ⟨y, rfl⟩ := U.valuation_surjective γ
+  obtain ⟨z, rfl⟩ := U.valuation_surjective δ
+  simpa only [valueGroupToComapResidue_valuation,
+    Valuation.IsEquiv.lt_iff_lt (isEquiv_comapResidueValuation U)] using hγδ
+
+/-- An element of `Γ_C`, for the composite `C = A.comapResidue U`, maps to `1` in `Γ_A` exactly
+when it is the image of an element of `Γ_U`. -/
+theorem mem_convexKerMapOfLE_comapResidue_iff {γ : (A.comapResidue U).ValueGroupˣ} :
+    γ ∈ convexKerMapOfLE _ _ comapResidue_le ↔
+      ∃ δ : U.ValueGroupˣ, valueGroupToComapResidue U δ = γ := by
+  rw [mem_convexKerMapOfLE]
+  constructor
+  · intro hγ
+    obtain ⟨x, hx⟩ := (A.comapResidue U).valuation_surjective γ
+    rw [← hx, mapOfLE_valuation_apply] at hγ
+    have hxA : x ∈ A := A.mem_of_valuation_le_one x hγ.le
+    have hres : residue A ⟨x, hxA⟩ ≠ 0 :=
+      (residue_ne_zero_iff_isUnit _).mpr ((valuation_eq_one_iff A _).mpr hγ)
+    refine ⟨Units.mk0 (U.valuation (residue A ⟨x, hxA⟩)) (by simpa using hres), ?_⟩
+    simp [comapResidueValuation_residue U hres, hx]
+  · rintro ⟨δ, hδ⟩
+    rw [← hδ]
+    obtain ⟨y, hy⟩ := U.valuation_surjective δ
+    have hy0 : y ≠ 0 := (Valuation.ne_zero_iff _).mp (hy ▸ δ.ne_zero)
+    obtain ⟨a, rfl⟩ := residue_surjective y
+    have hau : IsUnit a := (residue_ne_zero_iff_isUnit a).mp hy0
+    rw [← hy, valueGroupToComapResidue_valuation, comapResidueValuation_residue U hy0,
+      mapOfLE_valuation_apply]
+    exact (valuation_eq_one_iff A a).mp hau
+
+/-- The group of units `Γ_U` of the value group of `U` is isomorphic, as an ordered group, to the
+kernel of the map `Γ_C → Γ_A` for the composite `C = A.comapResidue U`. -/
+noncomputable def unitsValueGroupEquivConvexKer :
+    U.ValueGroupˣ ≃*o convexKerMapOfLE _ _ (comapResidue_le (U := U)) :=
+  let f : U.ValueGroupˣ →* (A.comapResidue U).ValueGroupˣ :=
+    Units.map (valueGroupToComapResidue U : U.ValueGroup →* (A.comapResidue U).ValueGroup)
+  have hf (δ : U.ValueGroupˣ) : f δ ∈ convexKerMapOfLE _ _ (comapResidue_le (U := U)) :=
+    (mem_convexKerMapOfLE_comapResidue_iff U).mpr ⟨δ, rfl⟩
+  { MulEquiv.ofBijective (f.codRestrict _ hf)
+      ⟨(f.injective_codRestrict _ hf).mpr
+          (Units.map_injective (strictMono_valueGroupToComapResidue U).injective),
+        fun γ ↦ by
+          obtain ⟨δ, hδ⟩ := (mem_convexKerMapOfLE_comapResidue_iff U).mp γ.property
+          exact ⟨δ, Subtype.ext (Units.ext hδ)⟩⟩ with
+    map_le_map_iff' := (strictMono_valueGroupToComapResidue U).le_iff_le }
+
+@[simp]
+theorem coe_unitsValueGroupEquivConvexKer_apply (δ : U.ValueGroupˣ) :
+    ((unitsValueGroupEquivConvexKer U δ : (A.comapResidue U).ValueGroupˣ) :
+      (A.comapResidue U).ValueGroup) = valueGroupToComapResidue U δ :=
+  (rfl)
+
+end ValuationSubring

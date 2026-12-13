@@ -235,7 +235,7 @@ theorem semilinearCentralizer_le_centralizer_iterate {σ : E →+* E}
       (Subalgebra.centralizer E {φ.linearIterate hn}).restrictScalars F := by
   intro f hf
   rw [Subalgebra.mem_restrictScalars, Subalgebra.mem_centralizer_iff, Set.forall_mem_singleton]
-  have h : Function.Commute f φ := mem_semilinearCentralizer_iff.mp hf
+  have h : Function.Commute f φ := fun v ↦ mem_semilinearCentralizer_iff.mp hf v
   apply LinearMap.ext
   intro v
   simpa only [mul_apply_eq_comp, LinearMap.linearIterate_apply] using
@@ -247,7 +247,9 @@ theorem mem_centralizer_linearIterate_iff_conj_iterate {R M : Type*} [CommSemiri
     [AddCommMonoid M] [Module R M] {σ τ : R →+* R} [RingHomInvPair σ τ] [RingHomInvPair τ σ]
     (e : M ≃ₛₗ[σ] M) {n : ℕ} (hn : (σ : R → R)^[n] = id) (f : Module.End R M) :
     f ∈ Subalgebra.centralizer R {e.toLinearMap.linearIterate hn} ↔ e.conj^[n] f = f := by
-  rw [e.coe_conj_eq_conjRingEquiv, e.conjRingEquiv_iterate_eq_self_iff,
+  have hconj : (e.conjRingEquiv : Module.End R M → Module.End R M) = e.conj :=
+    funext e.conjRingEquiv_apply_eq_conj
+  rw [← hconj, e.conjRingEquiv_iterate_eq_self_iff,
     Subalgebra.mem_centralizer_iff, Set.forall_mem_singleton]
   simp only [LinearMap.ext_iff, mul_apply_eq_comp, LinearMap.linearIterate_apply]
   exact forall_congr' fun _ ↦ eq_comm
@@ -365,9 +367,9 @@ theorem bijective_liftEquiv_semilinearCentralizer_inclusion (hσ : IsOfFinOrder 
   · rw [← LinearMap.range_eq_top, LinearMap.range_liftBaseChange]
     refine eq_top_iff.mpr (span_fixed_conj_eq_top σ φ hσ ▸ Submodule.span_mono ?_)
     intro f hf
-    have h₁ : φ.conj^[1] (f : Module.End E V) = f := by
-      simpa only [Set.mem_ofPred_eq, Function.iterate_one] using hf
-    exact ⟨⟨f, (φ.conjRingEquiv_iterate_eq_self_iff 1 f).mp h₁⟩, rfl⟩
+    refine ⟨⟨f, mem_semilinearCentralizer_iff_comp.mpr ?_⟩, rfl⟩
+    rw [← φ.eq_conjRingEquiv_apply_iff, φ.conjRingEquiv_apply_eq_conj]
+    exact (Set.mem_setOf.mp hf).symm
 
 /-- For a bijective semilinear map with finite-order twist, scalar extension from any
 commutative semiring whose image is the fixed field identifies the semilinear centralizer

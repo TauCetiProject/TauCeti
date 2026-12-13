@@ -27,7 +27,7 @@ separate-variable independence used to build auxiliary functions in transcendenc
 series `q` transcendental over `K`, then the products `∏ s, q(X_s)^{k_s} f_{i_s}(X_s)` are
 linearly independent over `K`. In the arithmetic algebraicity theorem of Calegari, Dimitrov and
 Tang, `q` is the Taylor expansion at `0` of a nonconstant rational function `p`, which is
-transcendental by `RatFunc.transcendental_coe`. Any nonzero rational coefficient vector then
+transcendental by `TauCeti.RatFunc.transcendental_coe`. Any nonzero rational coefficient vector then
 gives a nonzero auxiliary function.
 
 Independence over `K(q)` rather than over `K` is essential: `1` and `q` are independent over `K`,
@@ -168,5 +168,5 @@ example {p : RatFunc ℚ} (hp : ¬∃ c, p = RatFunc.C c) {pSeries : PowerSeries
     LinearIndependent ℚ fun j : Fin d → Fin m × ℕ ↦
       ∏ s, (f (j s).1).toMvPowerSeries s * pSeries.toMvPowerSeries s ^ (j s).2 :=
   ((transcendental_algebraMap_iff HahnSeries.ofPowerSeries_injective).mp
-    (hreg ▸ RatFunc.transcendental_coe hp)).linearIndependent_prod_toMvPowerSeries_mul_pow
+    (hreg ▸ TauCeti.RatFunc.transcendental_coe hp)).linearIndependent_prod_toMvPowerSeries_mul_pow
     (by rwa [hreg]) (Fin d)

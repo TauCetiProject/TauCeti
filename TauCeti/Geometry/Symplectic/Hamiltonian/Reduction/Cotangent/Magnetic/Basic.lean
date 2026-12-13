@@ -42,7 +42,9 @@ made for a map `ρ : Q → B` with the properties of the orbit projection that t
   directions (`TauCeti.CotangentBundle.momentMap_eq_iff_of_ker_eq`).
 * **Fibres and image.** On `μ⁻¹(ν)` the map `Φ` is invariant under `G`, its fibres are exactly the
   `G`-orbits (`TauCeti.CotangentBundle.magneticReductionMap_eq_magneticReductionMap_iff`), and it
-  is onto `T*B` (`TauCeti.CotangentBundle.exists_momentMap_eq_and_magneticReductionMap_eq`).
+  is onto `T*B` (`TauCeti.CotangentBundle.exists_momentMap_eq_and_magneticReductionMap_eq`). For a
+  one-form `α` that is not invariant, moving the covector by `g` amounts to replacing `α` by
+  `(g • ·)^* α` (`TauCeti.CotangentBundle.magneticReductionMap_smul_eq_mpullback`).
 * **The reduced form.** The fibre translation pulls the canonical symplectic form `ω_Q` back to
   `ω_Q - π^* dα`, so along a smooth family `f` in `μ⁻¹(ν)`,
   `(Φ ∘ f)^* ω_B = f^* ω_Q - (π ∘ f)^* dα`
@@ -407,6 +409,38 @@ theorem exists_momentMap_eq_and_magneticReductionMap_eq
   exact ⟨z, hz, hzw⟩
 
 variable [ContMDiffConstSMul I ∞ G Q]
+
+omit [CompleteSpace EG] [TopologicalSpace G] [LieGroup IG ∞ G] [CompleteSpace E]
+  [ContMDiffSMul IG I ∞ G Q] in
+/-- **The magnetic reduction map under the cotangent-lifted action.** Let `ρ` be invariant under
+`g` and differentiable at `g • q`, with differentials having continuous right inverses, and let
+`(g • p) + α` vanish on the vertical tangent vectors of `ρ` at `g • q`. Then the magnetic reduced
+covector of `g • (q, p)` for `α` is the magnetic reduced covector of `(q, p)` for the pulled-back
+one-form `(g • ·)^* α`: moving the covector by `g` amounts to moving the shift `α` back along `g`.
+No invariance of `α` is assumed. -/
+theorem magneticReductionMap_smul_eq_mpullback {g : G} (hinv : ∀ q, ρ (g • q) = ρ q)
+    (hρ : ∀ q, (mfderiv I IB ρ q).HasRightInverse) {z : CotangentBundle I Q}
+    (hρd : MDifferentiableAt I IB ρ (g • z).proj)
+    (hz : ∀ v, mfderiv I IB ρ (g • z).proj v = 0 → (g • z).snd v + α.val (g • z).proj ![v] = 0) :
+    magneticReductionMap I IB ρ α (g • z) =
+      magneticReductionMap I IB ρ
+        (SmoothForm.mpullback (fun x : Q ↦ g • x) (contMDiff_const_smul g) α) z := by
+  refine eq_magneticReductionMap_of_snd_apply_mfderiv (hρ z.proj)
+    (by rw [proj_magneticReductionMap, proj_smul, hinv]) fun v ↦ ?_
+  -- Since `ρ ∘ (g • ·) = ρ`, the vector `dρ_q v` is `dρ_(g • q)` of `d(g • ·)_q v`.
+  have hd : mfderiv I IB ρ z.proj v =
+      mfderiv I IB ρ (g • z).proj (mfderiv I I (fun x : Q ↦ g • x) z.proj v) := by
+    have hcomp : (ρ ∘ fun x : Q ↦ g • x) = ρ := funext hinv
+    rw [proj_smul] at hρd ⊢
+    rw [← mfderiv_comp_apply z.proj hρd
+      ((contMDiff_const_smul (I := I) (n := ∞) g).mdifferentiableAt (by simp)), hcomp]
+  -- The base points `(g • z).proj` and `g • z.proj` agree only propositionally, so the
+  -- tangent vector `w = d(g • ·)_q v` is moved between them by `congrArg`, not by `rw`.
+  set w : E := mfderiv I I (fun x : Q ↦ g • x) z.proj v
+  refine (congrArg _ hd).trans ((magneticReductionMap_snd_apply_mfderiv (hρ _) hz w).trans
+    (congrArg₂ (· + ·) (smul_snd_apply_mfderiv g z v) ?_))
+  exact (congrArg (fun y : Q ↦ α.val y ![w]) (proj_smul g z)).trans
+    (SmoothForm.mpullback_apply_one _ _ α z.proj v).symm
 
 /-- **The magnetic reduction map is invariant on the level under one element.** For a `G`-invariant
 map `ρ` whose differentials have continuous right inverses and whose vertical tangent vectors are

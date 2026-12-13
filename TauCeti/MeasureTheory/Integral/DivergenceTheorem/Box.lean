@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 public import TauCeti.Analysis.BoxIntegral.Integrability
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -22,8 +23,8 @@ integration theory.
 
 This file provides the algebraic and geometric calculus of `boxBoundarySum`:
 * vanishing on constant fields and on degenerate boxes with `a k = b k`;
-* scalar multiplication, negation, additivity, rescaling to the unit cube
-  (`boxBoundarySum_eq_boxBoundarySum_zero_one`) and face-volume norm bounds;
+* scalar multiplication, negation, additivity over pairs and finite families, rescaling to
+  the unit cube (`boxBoundarySum_eq_boxBoundarySum_zero_one`) and face-volume norm bounds;
 * rectangular subdivision additivity (`boxBoundarySum_update_add_boxBoundarySum_update`,
   `boxBoundarySum_update_add_boxBoundarySum_update_of_continuousOn`) when a box is split along
   `x k = t`, with cancellation of the paired internal facets;
@@ -185,6 +186,30 @@ theorem boxBoundarySum_add_of_continuousOn {a b : Fin (n + 1) → ℝ} (hab : a 
     (fun i ↦ (hG i).integrableOn_insertNth_Icc i (right_mem_Icc.mpr (hab i)))
     (fun i ↦ (hG i).integrableOn_insertNth_Icc i (left_mem_Icc.mpr (hab i)))
 
+/-- `boxBoundarySum` commutes with finite sums of field families integrable on every face. -/
+theorem boxBoundarySum_finsetSum {κ : Type*} (a b : Fin (n + 1) → ℝ) {s : Finset κ}
+    {F : κ → Fin (n + 1) → (Fin (n + 1) → ℝ) → E}
+    (hFb : ∀ k ∈ s, ∀ i, IntegrableOn (fun x ↦ F k i (i.insertNth (b i) x))
+      (Icc (a ∘ i.succAbove) (b ∘ i.succAbove)))
+    (hFa : ∀ k ∈ s, ∀ i, IntegrableOn (fun x ↦ F k i (i.insertNth (a i) x))
+      (Icc (a ∘ i.succAbove) (b ∘ i.succAbove))) :
+    boxBoundarySum a b (fun i x ↦ ∑ k ∈ s, F k i x) = ∑ k ∈ s, boxBoundarySum a b (F k) := by
+  simp only [boxBoundarySum_def]
+  conv_rhs => rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [integral_finsetSum s fun k hk ↦ hFb k hk i, integral_finsetSum s fun k hk ↦ hFa k hk i,
+    Finset.sum_sub_distrib]
+
+/-- `boxBoundarySum` commutes with finite sums of field families continuous on the closed box
+`Set.Icc a b`. -/
+theorem boxBoundarySum_finsetSum_of_continuousOn {κ : Type*} {a b : Fin (n + 1) → ℝ}
+    (hab : a ≤ b) {s : Finset κ} {F : κ → Fin (n + 1) → (Fin (n + 1) → ℝ) → E}
+    (hF : ∀ k ∈ s, ∀ i, ContinuousOn (F k i) (Icc a b)) :
+    boxBoundarySum a b (fun i x ↦ ∑ k ∈ s, F k i x) = ∑ k ∈ s, boxBoundarySum a b (F k) :=
+  boxBoundarySum_finsetSum a b
+    (fun k hk i ↦ (hF k hk i).integrableOn_insertNth_Icc i (right_mem_Icc.mpr (hab i)))
+    (fun k hk i ↦ (hF k hk i).integrableOn_insertNth_Icc i (left_mem_Icc.mpr (hab i)))
+
 /-- Norm bound on `boxBoundarySum` from uniform bounds `M i` on the components `F i` along each
 front and back face: each pair of opposite `i`-faces contributes at most `2 * M i` times the
 `n`-dimensional face volume. No integrability hypothesis is needed. -/
@@ -246,10 +271,14 @@ theorem boxBoundarySum_update_add_boxBoundarySum_update {a b : Fin (n + 1) → �
     have htr : t ∈ Icc ((a ∘ i.succAbove) r) ((b ∘ i.succAbove) r) := by
       simpa only [Function.comp_apply, hr] using ht
     simp only [Function.update_of_ne hik, hcomp]
+    have hd : AEDisjoint (volume : Measure (Fin n → ℝ))
+        (Icc (a ∘ i.succAbove) (Function.update (b ∘ i.succAbove) r t))
+        (Icc (Function.update (a ∘ i.succAbove) r t) (b ∘ i.succAbove)) :=
+      aeDisjoint_Icc_update (a ∘ i.succAbove) (b ∘ i.succAbove) r t
     rw [sub_add_sub_comm,
-      setIntegral_Icc_update_add_setIntegral_Icc_update r htr
+      setIntegral_Icc_update_add_setIntegral_Icc_update r htr hd
         (f := fun x ↦ F i (i.insertNth (b i) x)) (hFb i hik),
-      setIntegral_Icc_update_add_setIntegral_Icc_update r htr
+      setIntegral_Icc_update_add_setIntegral_Icc_update r htr hd
         (f := fun x ↦ F i (i.insertNth (a i) x)) (hFa i hik)]
 
 /-- Rectangular subdivision additivity of `boxBoundarySum` for fields continuous on

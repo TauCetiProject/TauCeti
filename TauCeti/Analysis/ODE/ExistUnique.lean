@@ -5,6 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Analysis.ODE.ExistUnique
 public import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Topology.Order.IntermediateValue
@@ -33,6 +34,8 @@ time set `I` once they agree at some `c ∈ I`.
 * `ContDiffAt.ode_eventuallyEq_nhdsWithin`: C¹ local uniqueness.
 * `IsPreconnected.ode_eqOn`: locally Lipschitz uniqueness on a preconnected parameter set.
 * `IsPreconnected.ode_eqOn_of_contDiffAt`: the C¹ specialization.
+* `IsIntegralCurveOn.eqOn_of_contDiffAt`: its form for an autonomous field and Mathlib's
+  `IsIntegralCurveOn`, on any preconnected set of times such as `[0, T]` or `[0, ∞)`.
 * `LocallyLipschitz.eqOn_Icc_of_hasDerivWithinAt`: solutions of an autonomous locally Lipschitz
   ODE on `[a, b]` are determined by their value at `a`.
 * `LocallyLipschitzOn.eqOn_of_isPreconnected_of_hasDerivAt_interior`: uniqueness on any
@@ -150,6 +153,17 @@ theorem IsPreconnected.ode_eqOn_of_contDiffAt (hI : IsPreconnected I)
   obtain ⟨K, s, hs, hL⟩ := (hV t ht).exists_lipschitzOnWith
   refine ⟨K, s, hs, fun r x hx y hy ↦ ?_⟩
   simpa only [Prod.edist_eq, edist_self, zero_max] using hL hx hy
+
+/-- **Uniqueness for an autonomous field.** Two solutions of `γ' = v ∘ γ` on a preconnected set of
+times `s`, in the sense of `IsIntegralCurveOn` (so with one-sided derivatives at the ends of `s`
+that belong to it), which agree at one time of `s` agree on all of `s`, as soon as `v` is
+continuously differentiable at every point of the first solution. -/
+theorem IsIntegralCurveOn.eqOn_of_contDiffAt {v : E → E} {γ δ : ℝ → E} {s : Set ℝ} {t₀ : ℝ}
+    (hγ : IsIntegralCurveOn γ (fun _ ↦ v) s) (hδ : IsIntegralCurveOn δ (fun _ ↦ v) s)
+    (hs : IsPreconnected s) (hv : ∀ t ∈ s, ContDiffAt ℝ 1 v (γ t)) (ht₀ : t₀ ∈ s)
+    (h : γ t₀ = δ t₀) : Set.EqOn γ δ s :=
+  hs.ode_eqOn_of_contDiffAt (V := fun p ↦ v p.2) (fun t ht ↦ (hv t ht).comp (t, γ t) contDiffAt_snd)
+    ht₀ h hγ hδ
 
 /-- **Uniqueness for a locally Lipschitz field.** Two solutions of the autonomous ODE `x' = v x`
 on `[a, b]`, for a locally Lipschitz field `v`, which agree at `a` agree on `[a, b]`. -/

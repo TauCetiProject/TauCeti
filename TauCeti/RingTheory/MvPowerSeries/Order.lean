@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPowerSeries.Order
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
+public import TauCeti.RingTheory.MvPowerSeries.Equiv
 -- Proof-only: coefficients of a difference of substitutions.
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 
@@ -22,6 +23,14 @@ import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 If a series has order at least `p`, the degree-`n * p` homogeneous component of its `n`-th power
 is the `n`-th power of its degree-`p` component, and similarly for finite products. This reduces
 lowest-degree coefficient computations for powers to homogeneous series, over arbitrary semirings.
+As an application, if series `G j` with zero constant coefficient have linear parts spanning
+`s x • X x`, a polynomial in the `G j` realizes the coefficient `constantCoeff F * ∏ s x ^ d x` of
+`F` times it at a multidegree `d`
+(`MvPowerSeries.exists_coeff_mul_aeval_eq_of_mem_span_homogeneousComponent_one`,
+adapted from TauCetiProject/TauCeti#49073 by sqrt-of-2, after
+`New.CMLattice.leastValLE_zero_of_span` in
+`grh/src/New/Derivatives/Sharpness/LeastValuation.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean), revision `72fead1`).
 
 The same holds for substitution: if `f` has order at least `p` and the series `a i` have zero
 constant coefficient, the degree-`p` component of `f(a)` only depends on the degree-`p` component
@@ -68,7 +77,9 @@ if `f` and `g` have zero constant coefficient and `k ≥ 2`, then the order of `
 least one more than that of `f - g`, hence strictly larger unless `f = g`, when both differences
 are `0` (`MvPowerSeries.order_sub_add_one_le_order_pow_sub_pow`).
 The degree-zero component of a series is its constant term
-(`MvPowerSeries.homogeneousComponent_zero`), a constant series has no component in positive degree
+(`MvPowerSeries.homogeneousComponent_zero`), in finitely many variables the degree-one component is
+`∑ⱼ cⱼ Xⱼ` with `cⱼ` the coefficient of `Xⱼ` (`MvPowerSeries.homogeneousComponent_one_eq_sum`),
+a constant series has no component in positive degree
 (`MvPowerSeries.homogeneousComponent_C_of_ne_zero`), over a nontrivial semiring every coordinate
 variable has order one (`MvPowerSeries.order_X`), and over a nontrivial semiring without zero
 divisors `weightedOrder` and `order` multiply by `n` on `n`-th powers
@@ -81,6 +92,16 @@ order at least two (`MvPowerSeries.two_le_order_of_killCompl_sum_eq_zero`), usin
 `MvPowerSeries.coeff_killCompl`. Over a commutative ring, whatever the constant coefficient of `f`,
 the linear part of `f(x, y)` is the sum of the linear parts of `x` and `y` whenever `x` and `y`
 have zero constant coefficient (`MvPowerSeries.homogeneousComponent_one_subst_pair`).
+
+For a separate-variable substitution `F(φ(X_1), φ(X_2), …)` with `φ = a X + O(X²)`, the linear
+part of `φ(X_i)` is `a X_i` (`PowerSeries.homogeneousComponent_one_toMvPowerSeries`), so the
+degree-`p` component of the substitution is `aᵖ` times that of `F` when `p ≤ ord F`
+(`MvPowerSeries.homogeneousComponent_subst_toMvPowerSeries`,
+`MvPowerSeries.coeff_subst_toMvPowerSeries_of_le_order`). For a tangent coordinate `a = 1` these
+components are unchanged
+(`MvPowerSeries.homogeneousComponent_subst_toMvPowerSeries_of_coeff_one_eq_one`), and if `a` is
+not a zero divisor and `R → S` is injective, the substitution preserves the order
+(`MvPowerSeries.order_subst_toMvPowerSeries`).
 -/
 
 public section
@@ -176,20 +197,28 @@ theorem homogeneousComponent_one_X (i : σ) :
   rw [coeff_homogeneousComponent, coeff_X]
   split_ifs with h₁ h₂ h₂ <;> simp_all
 
+/-- In finitely many variables, the degree-one homogeneous component of `f` is `∑ⱼ cⱼ Xⱼ`, where
+`cⱼ` is the coefficient of `Xⱼ` in `f`. -/
+theorem homogeneousComponent_one_eq_sum [Fintype σ] (f : MvPowerSeries σ R) :
+    homogeneousComponent 1 f = ∑ j, C (coeff (Finsupp.single j 1) f) * X j := by
+  classical
+  refine ext fun d ↦ ?_
+  simp only [coeff_homogeneousComponent, map_sum, coeff_C_mul, coeff_X, mul_ite, mul_one,
+    mul_zero]
+  split_ifs with hd
+  · obtain ⟨j, rfl⟩ := (Set.ext_iff.mp Finsupp.range_single_one d).mpr hd
+    simp [Finsupp.single_left_inj one_ne_zero]
+  · refine (Finset.sum_eq_zero fun j _ ↦ ?_).symm
+    have hj : d ≠ Finsupp.single j 1 := by
+      rintro rfl
+      simp at hd
+    simp [hj]
+
 /-- In one variable, the degree-one homogeneous component of `f` is `c X`, where `c` is the
 coefficient of `X` in `f`. -/
 theorem homogeneousComponent_one_eq_C_mul_X (f : MvPowerSeries Unit R) :
     homogeneousComponent 1 f = C (coeff (Finsupp.single () 1) f) * X () := by
-  classical
-  refine ext fun d ↦ ?_
-  rw [coeff_homogeneousComponent, coeff_C_mul, coeff_X]
-  by_cases h : d = Finsupp.single () 1
-  · subst h
-    simp
-  · have hd : d.degree ≠ 1 := fun hd ↦ h <| by
-      ext
-      simpa [Finsupp.degree_eq_sum] using hd
-    simp [h, hd]
+  simpa using homogeneousComponent_one_eq_sum f
 
 /-- A homogeneous component of positive degree has no constant coefficient. -/
 @[simp]
@@ -299,6 +328,44 @@ theorem homogeneousComponent_degree_prod_pow {ι : Type*} {a : ι → MvPowerSer
   · exact Finset.prod_congr rfl fun i _ ↦
       homogeneousComponent_pow_of_constantCoeff_eq_zero (ha₀ i) _
   · simpa using le_order_pow_of_constantCoeff_eq_zero (d i) (ha₀ i)
+
+/-- Let the series `G j` have zero constant coefficient, and suppose their linear parts span
+`s x • X x` over `A` for each variable `x` occurring in `d`. Then some polynomial `P` over `A`,
+evaluated at the `G j`, makes `F * P(G)` have coefficient `constantCoeff F * ∏ x, s x ^ d x` at
+the multidegree `d`. -/
+theorem exists_coeff_mul_aeval_eq_of_mem_span_homogeneousComponent_one {A ι : Type*}
+    [CommSemiring A] [Algebra A R] (F : MvPowerSeries σ R) {G : ι → MvPowerSeries σ R}
+    (hG : ∀ j, constantCoeff (G j) = 0) (d : σ →₀ ℕ) {s : σ → R}
+    (hspan : ∀ x ∈ d.support,
+      s x • X x ∈ Submodule.span A (Set.range fun j ↦ homogeneousComponent 1 (G j))) :
+    ∃ P : MvPolynomial ι A,
+      coeff d (F * MvPolynomial.aeval G P) = constantCoeff F * d.prod fun x k ↦ s x ^ k := by
+  classical
+  choose a ha using fun x hx ↦ Finsupp.mem_span_range_iff_exists_finsupp.mp (hspan x hx)
+  -- `L x` is a linear form in the `G j` whose linear part is `s x • X x` when `x ∈ d.support`
+  let c (x : σ) : ι →₀ A := if hx : x ∈ d.support then a x hx else 0
+  let L (x : σ) : MvPolynomial ι A := (c x).sum fun j b ↦ b • MvPolynomial.X j
+  have hL (x : σ) : MvPolynomial.aeval G (L x) = (c x).sum fun j b ↦ b • G j := by
+    simp [L, Finsupp.sum]
+  have hL₀ (x : σ) : constantCoeff (MvPolynomial.aeval G (L x)) = 0 := by
+    simp [hL, Finsupp.sum, algebra_compatible_smul R, hG]
+  have hL₁ (x : σ) (hx : x ∈ d.support) :
+      homogeneousComponent 1 (MvPolynomial.aeval G (L x)) = s x • X x := by
+    rw [hL, show c x = a x hx from dite_eq_left hx]
+    simpa [Finsupp.sum, algebra_compatible_smul R] using ha x hx
+  refine ⟨d.prod fun x k ↦ L x ^ k, ?_⟩
+  have hP : MvPolynomial.aeval G (d.prod fun x k ↦ L x ^ k) =
+      d.prod fun x k ↦ MvPolynomial.aeval G (L x) ^ k := by
+    simp [Finsupp.prod]
+  -- the product has order at least `|d|`, and its degree-`|d|` part is the monomial
+  have hcomp : homogeneousComponent d.degree (F * MvPolynomial.aeval G (d.prod fun x k ↦ L x ^ k)) =
+      C (constantCoeff F) * monomial d (d.prod fun x k ↦ s x ^ k) := by
+    rw [hP, ← Nat.zero_add d.degree,
+      homogeneousComponent_mul_of_le_order (by simp) (degree_le_order_prod_pow hL₀ d),
+      homogeneousComponent_zero, homogeneousComponent_degree_prod_pow hL₀, monomial_eq d s]
+    congr 1
+    exact Finsupp.prod_congr fun x hx ↦ by rw [hL₁ x hx]
+  simpa [coeff_homogeneousComponent, coeff_C_mul] using congrArg (coeff d) hcomp
 
 end Products
 
@@ -712,14 +779,7 @@ variable {R : Type*} {f : MvPowerSeries (Fin 2) R}
 theorem homogeneousComponent_one_eq_X_add_X [Semiring R]
     (hX : coeff (single 0 1) f = 1) (hY : coeff (single 1 1) f = 1) :
     homogeneousComponent 1 f = X 0 + X 1 := by
-  ext d
-  rw [coeff_homogeneousComponent]
-  by_cases hdeg : d.degree = 1
-  · obtain ⟨j, rfl⟩ := (Set.ext_iff.mp range_single_one d).mpr hdeg
-    fin_cases j <;> simp [hX, hY, coeff_X, single_eq_single_iff]
-  · have hX' : d ≠ single 0 1 := fun h ↦ hdeg (by simp [h])
-    have hY' : d ≠ single 1 1 := fun h ↦ hdeg (by simp [h])
-    simp [hdeg, coeff_X, hX', hY']
+  simpa [Fin.sum_univ_two, hX, hY] using homogeneousComponent_one_eq_sum f
 
 section Ring
 
@@ -781,5 +841,84 @@ theorem homogeneousComponent_one_subst_pair
   simp
 
 end CommRing
+
+end MvPowerSeries
+
+namespace PowerSeries
+
+variable {σ R : Type*} [CommSemiring R]
+
+/-- The linear part of a one-variable power series placed in the variable `i` is its linear
+coefficient times `X i`. -/
+theorem homogeneousComponent_one_toMvPowerSeries (φ : R⟦X⟧) (i : σ) :
+    MvPowerSeries.homogeneousComponent 1 (φ.toMvPowerSeries i) =
+      MvPowerSeries.C (coeff 1 φ) * MvPowerSeries.X i := by
+  rw [toMvPowerSeries_apply, ← MvPowerSeries.rename_homogeneousComponent,
+    MvPowerSeries.homogeneousComponent_one_eq_C_mul_X, map_mul, MvPowerSeries.rename_C,
+    MvPowerSeries.rename_X, coeff_def Finsupp.single_eq_same]
+
+end PowerSeries
+
+namespace MvPowerSeries
+
+variable {σ R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+
+/-- **The lowest jet under a separate-variable substitution.** If `F` has order at least `p` and
+`φ` has no constant term, the degree-`p` component of `F(φ(X_1), φ(X_2), …)` is `φ'(0)ᵖ` times the
+degree-`p` component of `F`. -/
+theorem homogeneousComponent_subst_toMvPowerSeries {F : MvPowerSeries σ R} {p : ℕ}
+    (hp : p ≤ F.order) {φ : PowerSeries S} (hφ : PowerSeries.constantCoeff φ = 0) :
+    homogeneousComponent p (F.subst fun i ↦ φ.toMvPowerSeries i) =
+      PowerSeries.coeff 1 φ ^ p • (homogeneousComponent p F).map (algebraMap R S) := by
+  have ha : HasSubst fun i ↦ φ.toMvPowerSeries (σ := σ) i := HasSubst.toMvPowerSeries hφ
+  have ha₀ (i : σ) : constantCoeff (φ.toMvPowerSeries i) = 0 := by simpa using hφ
+  have hlin : (fun i ↦ homogeneousComponent 1 (φ.toMvPowerSeries (σ := σ) i)) =
+      Function.const σ (PowerSeries.coeff 1 φ) • X := by
+    ext1 i
+    simp only [PowerSeries.homogeneousComponent_one_toMvPowerSeries, Pi.smul_apply',
+      Function.const_apply, smul_eq_C_mul]
+  rw [homogeneousComponent_subst_of_le_order hp ha ha₀, hlin, ← substAlgHom_apply
+    (HasSubst.smul_X _), substAlgHom_apply_eq_subst_map, ← rescale_eq_subst]
+  refine rescale_homogeneous_eq_smul fun d hd ↦ ?_
+  by_contra hne
+  have h0 : coeff d ((homogeneousComponent p F).map (algebraMap R S)) = 0 := by
+    rw [coeff_map, coeff_homogeneousComponent, ite_eq_right hne, map_zero]
+  exact hd h0
+
+/-- Up to the order of `F`, the coefficients of `F(φ(X_1), φ(X_2), …)` are those of `F`, multiplied
+by `φ'(0)` to the power of the total degree. -/
+theorem coeff_subst_toMvPowerSeries_of_le_order {F : MvPowerSeries σ R} {d : σ →₀ ℕ}
+    (hd : (d.degree : ℕ∞) ≤ F.order) {φ : PowerSeries S} (hφ : PowerSeries.constantCoeff φ = 0) :
+    coeff d (F.subst fun i ↦ φ.toMvPowerSeries i) =
+      PowerSeries.coeff 1 φ ^ d.degree * algebraMap R S (coeff d F) := by
+  have h := congrArg (coeff d) (homogeneousComponent_subst_toMvPowerSeries hd hφ)
+  rwa [coeff_homogeneousComponent, ite_eq_left rfl, coeff_smul, coeff_map,
+    coeff_homogeneousComponent, ite_eq_left rfl] at h
+
+/-- For a tangent coordinate `χ = X + O(X²)`, the components of `F(χ(X_1), χ(X_2), …)` up to the
+order of `F` are those of `F`. -/
+theorem homogeneousComponent_subst_toMvPowerSeries_of_coeff_one_eq_one
+    {F : MvPowerSeries σ R} {p : ℕ} (hp : p ≤ F.order) {χ : PowerSeries R}
+    (hχ₀ : PowerSeries.constantCoeff χ = 0) (hχ₁ : PowerSeries.coeff 1 χ = 1) :
+    homogeneousComponent p (F.subst fun i ↦ χ.toMvPowerSeries i) = homogeneousComponent p F := by
+  rw [homogeneousComponent_subst_toMvPowerSeries hp hχ₀, hχ₁, one_pow, one_smul,
+    Algebra.algebraMap_self, map_id, RingHom.id_apply]
+
+/-- If `algebraMap R S` is injective and the linear coefficient of `φ` is not a zero divisor,
+substituting `φ(X_i)` for every variable `X_i` preserves the order. -/
+theorem order_subst_toMvPowerSeries [FaithfulSMul R S] (F : MvPowerSeries σ R)
+    {φ : PowerSeries S} (hφ₀ : PowerSeries.constantCoeff φ = 0)
+    (hφ₁ : PowerSeries.coeff 1 φ ∈ nonZeroDivisors S) :
+    (F.subst fun i ↦ φ.toMvPowerSeries i).order = F.order := by
+  have ha₀ (i : σ) : constantCoeff (φ.toMvPowerSeries i) = 0 := by simpa using hφ₀
+  refine le_antisymm ?_ (order_le_order_subst (HasSubst.toMvPowerSeries hφ₀) ha₀ F)
+  rcases eq_or_ne F 0 with rfl | hF
+  · simp
+  obtain ⟨d, hd, hdeg⟩ := exists_coeff_ne_zero_and_order (ne_zero_iff_order_finite.mp hF)
+  rw [← hdeg]
+  refine order_le fun h ↦ hd ?_
+  rwa [coeff_subst_toMvPowerSeries_of_le_order hdeg.le hφ₀,
+    mul_left_mem_nonZeroDivisors_eq_zero_iff (pow_mem hφ₁ _),
+    map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective R S)] at h
 
 end MvPowerSeries

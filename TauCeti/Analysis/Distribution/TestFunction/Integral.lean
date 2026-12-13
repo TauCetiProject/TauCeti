@@ -61,6 +61,9 @@ by these integrals.
 * `TestFunction.exists_nonneg_integral_eq_one`: a nonnegative integral-one test supported in any
   nonempty open subset of the domain.
 
+* `TestFunction.exists_integral_eq`: every vector of a Banach space is the integral of such a
+  test function.
+
 * `TestFunction.setIntegral_sq_pos`: `0 < ∫_Ω φ²` for a nonzero real test function `φ`.
 
 * `TestFunction.norm_integral_le_measureReal_mul_norm`: `‖∫ φ dν‖ ≤ ν(K) ‖φ‖_∞` for a test
@@ -318,6 +321,16 @@ theorem exists_nonneg_integral_eq_one {U : Set E} (hU : IsOpen U) (hne : U.Nonem
   · exact fun y ↦ mul_nonneg (inv_nonneg.mpr hpos.le) (hf0 y)
   · simp only [_root_.smul_apply, smul_eq_mul, φ, coe_mk, integral_const_mul]
     exact inv_mul_cancel₀ hpos.ne'
+
+/-- Every vector of a Banach space is the integral of a test function supported in any nonempty
+open subset of the domain: a nonnegative test function of integral one times the vector. -/
+theorem exists_integral_eq [CompleteSpace F] {U : Set E} (hU : IsOpen U) (hne : U.Nonempty)
+    (hUΩ : U ⊆ Ω) (a : F) : ∃ φ : 𝓓^{n}(Ω, F), tsupport φ ⊆ U ∧ ∫ x, φ x ∂μ = a := by
+  obtain ⟨χ, hχU, -, hχ⟩ := exists_nonneg_integral_eq_one (n := n) (μ := μ) hU hne hUΩ
+  refine ⟨postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ a) χ, ?_, ?_⟩
+  · simpa only [postcompCLM_apply] using (tsupport_comp_subset (map_zero _) χ).trans hχU
+  · simp only [postcompCLM_apply, Function.comp_apply, ContinuousLinearMap.toSpanSingleton_apply]
+    rw [integral_smul_const, hχ, one_smul]
 
 end IntegralOne
 

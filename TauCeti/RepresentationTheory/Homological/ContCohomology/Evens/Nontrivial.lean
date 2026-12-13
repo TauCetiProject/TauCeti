@@ -29,9 +29,6 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
-local instance continuousSMul_trivialF2_nontrivial : ContinuousSMul G (trivialF2 G).V :=
-  (isSmoothDiscrete_trivialF2 G).continuousSMul
-
 /-- If an involution detected by a character is fixed by conjugation by an element outside an
 index-two subgroup, its choice-free Evens graph class is nonzero. -/
 theorem explicitGraphClass_ne_zero_of_involution_of_conj (U : OpenSubgroup G)

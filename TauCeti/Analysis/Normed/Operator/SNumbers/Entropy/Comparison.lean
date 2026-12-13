@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Operator.SNumbers.Approximation
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Entropy.Hilbert
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Gelfand
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Kolmogorov
+public import TauCeti.Analysis.Normed.Operator.SNumbers.MaxDifference
 public import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Normed.Operator.SNumbers.Compact
 import TauCeti.Data.Fin.Tuple.Basic
@@ -22,7 +24,9 @@ Kolmogorov, approximation and Hilbert numbers from above, up to an explicit fact
 * `c_{2^n}(T) ≤ 2 eₙ(T)` and `d_{2^n}(T) ≤ eₙ(T)` on all seminormed spaces, the latter over any
   densely normed field;
 * `aₙ(T) ≤ 2 eₙ(T)` between inner product spaces;
-* `hₙ(T) ≤ 2 eₙ(T)` on all seminormed spaces.
+* `hₙ(T) ≤ 2 eₙ(T)` on all seminormed spaces;
+* `aₙ(T) ≤ 2e (n + 1) eₙ(T)` on all seminormed spaces, and hence `sₙ(T) ≤ 2e (n + 1) eₙ(T)` for
+  every s-number sequence `s`.
 
 The first pair rests on *triangular families*. If `γ < dₙ(T)`, there are `x₀, …, xₙ` in the closed
 unit ball such that each `T xⱼ` keeps distance more than `γ` from the span of the earlier images
@@ -39,7 +43,8 @@ The bounds for approximation and Hilbert numbers are proved in
 `TauCeti.Analysis.Normed.Operator.SNumbers.Entropy.Hilbert`, which this file re-exports: below
 `aₙ(T)`, the scalar factorization `B ∘L T ∘L A = c • id` through contractions combines with the
 ideal inequality for entropy numbers and the lower bound `1 / 2 ≤ eₙ(id)`. The Hilbert numbers
-inherit the bound from their compressions.
+inherit the bound from their compressions. Chaining `hₙ(T) ≤ 2 eₙ(T)` with the maximal difference
+theorem `aₙ(T) ≤ e (n + 1) hₙ(T)` and the bound `sₙ(T) ≤ aₙ(T)` gives the last pair.
 
 ## Main declarations
 
@@ -56,6 +61,9 @@ inherit the bound from their compressions.
 * `ContinuousLinearMap.singularValue_le_two_mul_entropyNumber`: `aₙ(T) ≤ 2 eₙ(T)` between inner
   product spaces, and `ContinuousLinearMap.hilbertNumber_le_two_mul_entropyNumber`:
   `hₙ(T) ≤ 2 eₙ(T)`, from `Entropy.Hilbert`.
+* `ContinuousLinearMap.singularValue_le_two_exp_mul_entropyNumber`: `aₙ(T) ≤ 2e (n + 1) eₙ(T)`.
+* `TauCeti.SNumbers.IsSNumberSequence.le_two_exp_mul_entropyNumber`: every s-number sequence
+  satisfies `sₙ(T) ≤ 2e (n + 1) eₙ(T)`.
 
 ## References
 
@@ -63,6 +71,8 @@ inherit the bound from their compressions.
   12.3.2 for the Gelfand and Kolmogorov bounds, and Chapter 12 for the dyadic comparisons.
 * B. Carl and I. Stephani, *Entropy, Compactness and the Approximation of Operators*, Cambridge
   Tracts in Mathematics 98, Cambridge University Press (1990), Chapter 2.
+* M. Ullrich, *On bounds between all s-numbers and widths of convex sets*, arXiv:2608.05024
+  (2026), for the bound of every s-number sequence by the entropy numbers.
 * M. Ullrich, Lean-SNumbers (Apache-2.0), <https://github.com/mario-ullrich/Lean-SNumbers>,
   `SNumbers/EntropyBounds.lean`: an earlier Lean formalization of these comparisons.
 -/
@@ -71,6 +81,8 @@ public section
 
 open Cardinal Metric Set
 open scoped NNReal
+
+universe u
 
 namespace ContinuousLinearMap
 
@@ -253,6 +265,17 @@ theorem gelfandNumber_two_pow_le_two_mul_entropyNumber (T : E →L[𝕜] F) (n :
   obtain ⟨N, hcard, hN⟩ := exists_isCover_of_entropyNumber_lt ha'
   exact (T.gelfandNumber_le_two_mul_of_isCover hcard hN).trans_eq (mul_div_cancel₀ _ two_ne_zero)
 
+/-- **Approximation numbers against entropy numbers.** `aₙ(T) ≤ 2e (n + 1) eₙ(T)` for every
+bounded operator `T` between seminormed spaces over `ℝ` or `ℂ`. -/
+theorem singularValue_le_two_exp_mul_entropyNumber (T : E →L[𝕜] F) (n : ℕ) :
+    (T.singularValue n : ℝ) ≤ 2 * Real.exp 1 * ((n : ℝ) + 1) * T.entropyNumber n := by
+  calc (T.singularValue n : ℝ) ≤ Real.exp 1 * ((n : ℝ) + 1) * T.hilbertNumber n :=
+        T.singularValue_le_exp_mul_hilbertNumber n
+    _ ≤ Real.exp 1 * ((n : ℝ) + 1) * (2 * T.entropyNumber n) := by
+        gcongr
+        exact_mod_cast T.hilbertNumber_le_two_mul_entropyNumber n
+    _ = 2 * Real.exp 1 * ((n : ℝ) + 1) * T.entropyNumber n := by ring
+
 end ContinuousLinearMap
 
 namespace ContinuousLinearMap
@@ -269,3 +292,17 @@ theorem kolmogorovNumber_two_pow_le_entropyNumber (T : E →L[𝕜] F) (n : ℕ)
     T.kolmogorovNumber_le_of_isCover hcard hN
 
 end ContinuousLinearMap
+
+namespace TauCeti.SNumbers.IsSNumberSequence
+
+variable {𝕜 : Type u} [RCLike 𝕜] {s : SNumberFamily 𝕜} {X Y : Type u}
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+
+/-- **Entropy numbers bound every s-number sequence.** Over `ℝ` or `ℂ`, every s-number sequence
+`s` satisfies `sₙ(T) ≤ 2e (n + 1) eₙ(T)` for every bounded operator `T` and every `n`. -/
+theorem le_two_exp_mul_entropyNumber (hs : IsSNumberSequence s) (T : X →L[𝕜] Y) (n : ℕ) :
+    (s T n : ℝ) ≤ 2 * Real.exp 1 * ((n : ℝ) + 1) * T.entropyNumber n :=
+  (NNReal.coe_le_coe.mpr (hs.le_singularValue T n)).trans
+    (T.singularValue_le_two_exp_mul_entropyNumber n)
+
+end TauCeti.SNumbers.IsSNumberSequence

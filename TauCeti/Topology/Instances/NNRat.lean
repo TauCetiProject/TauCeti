@@ -12,7 +12,8 @@ public import Mathlib.Topology.MetricSpace.Isometry
 # Metric coercions from `ℚ≥0` into `ℝ≥0` and `ℝ`
 
 The canonical coercions `ℚ≥0 → ℝ≥0` and `ℚ≥0 → ℝ` are isometries, and hence preserve `dist`,
-`nndist`, and `edist`.
+`nndist`, and `edist`. The coercion `ℚ≥0 → ℝ≥0` has dense range, so two continuous functions on
+`ℝ≥0` that agree at nonnegative rationals are equal.
 
 ## Main results
 
@@ -22,6 +23,7 @@ The canonical coercions `ℚ≥0 → ℝ≥0` and `ℚ≥0 → ℝ` are isometri
   preservation under `ℚ≥0 → ℝ≥0`.
 * `NNRat.dist_cast_real`, `NNRat.nndist_cast_real`, `NNRat.edist_cast_real`: metric preservation
   under `ℚ≥0 → ℝ`.
+* `NNRat.denseRange_cast_nnreal`: the coercion `ℚ≥0 → ℝ≥0` has dense range.
 -/
 
 public section
@@ -79,5 +81,16 @@ theorem nndist_cast_real (x y : ℚ≥0) : nnDist (x : ℝ) (y : ℝ) = nnDist x
 @[norm_cast, simp]
 theorem edist_cast_real (x y : ℚ≥0) : edist (x : ℝ) (y : ℝ) = edist x y :=
   isometry_cast_real.edist_eq x y
+
+/-- The coercion `ℚ≥0 → ℝ≥0` has dense range. -/
+theorem denseRange_cast_nnreal : DenseRange ((↑) : ℚ≥0 → ℝ≥0) := by
+  refine dense_of_exists_between fun a b hab ↦ ?_
+  obtain ⟨q, hq, haq, hqb⟩ := (NNReal.lt_iff_exists_rat_btwn a b).1 hab
+  have hcast : (q.toNNRat : ℝ≥0) = Real.toNNReal q := by
+    ext
+    rw [Real.coe_toNNReal _ (Rat.cast_nonneg.2 hq)]
+    conv_rhs => rw [← Rat.coe_toNNRat q hq]
+    norm_cast
+  exact ⟨_, Set.mem_range_self q.toNNRat, by rwa [hcast], by rwa [hcast]⟩
 
 end NNRat

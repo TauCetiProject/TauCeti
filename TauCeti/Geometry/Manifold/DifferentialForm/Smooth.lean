@@ -618,6 +618,14 @@ theorem IsSmoothForm.of_le [IsManifold I 1 M] {m n : WithTop ℕ∞} {φ : Rough
     (hφ : IsSmoothForm I n φ) (hmn : m ≤ n) : IsSmoothForm I m φ :=
   (isSmoothForm_def m φ).mpr (hφ.contMDiff.of_le hmn)
 
+/-- Transporting a rough form along an equality of degrees preserves its regularity. -/
+theorem RoughForm.isSmoothForm_cast_iff [IsManifold I 1 M] {m n : ℕ} (h : m = n)
+    {r : WithTop ℕ∞} {φ : RoughForm I M F m} :
+    IsSmoothForm I r (LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M F q) h φ) ↔
+      IsSmoothForm I r φ := by
+  subst h
+  rfl
+
 /-- Multiplying a `C^n` form by a continuous scalar function gives a continuous (`C^0`) form. -/
 theorem IsSmoothForm.fun_smul_of_continuous [IsManifold I 1 M] {n : WithTop ℕ∞}
     {φ : RoughForm I M F k} (hφ : IsSmoothForm I n φ) {f : M → ℝ} (hf : Continuous f) :
@@ -711,7 +719,7 @@ theorem mdifferentiableAt_apply_vectorField (φ : SmoothForm I M F k)
     (hV : ∀ i, MDifferentiableAt I I.tangent (fun y ↦ (V i y : TangentBundle I M)) x) :
     MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ φ.val y (V · y)) x := by
   have h := (φ.mdifferentiableAt x).continuousAlternatingMap_bundle_apply (b := id) hV
-  simpa using ((mdifferentiableAt_totalSpace _ _).1 h).2
+  simpa using ((mdifferentiableAt_totalSpace_iff _ _).1 h).2
 
 /-- The smooth section underlying a fixed-coefficient smooth form. -/
 def toContMDiffSection {k : ℕ} (φ : SmoothForm I M F k) :
@@ -821,6 +829,13 @@ pointwise product. -/
 theorem coe_funSMulₗ {k : ℕ} (g : C^∞⟮I, M; ℝ⟯) (φ : SmoothForm I M F k) :
     (funSMulₗ g φ : RoughForm I M F k) = fun x ↦ g x • φ.val x :=
   (rfl)
+
+/-- The product `g φ` of a smooth form with a smooth function is supported in the support of
+`g`. -/
+theorem tsupport_funSMulₗ_subset_left {k : ℕ} (g : C^∞⟮I, M; ℝ⟯) (φ : SmoothForm I M F k) :
+    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) (funSMulₗ g φ).val ⊆ _root_.tsupport g := by
+  rw [coe_funSMulₗ]
+  exact tsupport_smul_subset_left _ _
 
 /-- Multiplying twice by the members of a partition by squares, `∑ₐ Jₐ² = 1`, and summing gives
 back the form: `∑ₐ Jₐ (Jₐ φ) = φ`. -/

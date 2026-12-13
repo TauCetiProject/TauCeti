@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Fredholm.UniversalLevelSet
 public import TauCeti.Analysis.Sobolev.Cylinder.Density
 public import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Analysis.Sobolev.Strip.Stabilizer
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -284,10 +285,8 @@ theorem exists_le_smoothSectionLp_isTopCompl_range {X : Type*} [AddCommGroup X] 
   obtain ⟨S, hSD, hSfin, hS, hsurj, hker⟩ := hD.exists_le_isTopCompl_range_of_dense hdense
   -- `S` is finitely generated, hence a compact element of the lattice of submodules, so it lies
   -- below one member of the directed family `smoothSectionLp W T`.
-  obtain ⟨_, ⟨T, rfl⟩, hT⟩ := (isCompactElement_iff_le_of_directed_sSup_le _).1
-    ((Submodule.fg_iff_compact S).1 ((Submodule.fg_iff_finiteDimensional S).2 hSfin))
-    (range (smoothSectionLp W)) (range_nonempty _)
-    smoothSectionLp_mono.directed_le.directedOn_range (by rwa [sSup_range])
+  obtain ⟨T, hT⟩ := ((Submodule.fg_iff_finiteDimensional S).2 hSfin).exists_le_of_le_iSup
+    smoothSectionLp_mono.directed_le hSD
   exact ⟨T, S, hT, hSfin, hS, hsurj, hker⟩
 
 /-- **Smooth stabilizers of two Fredholm operators with a common support.** For Fredholm operators

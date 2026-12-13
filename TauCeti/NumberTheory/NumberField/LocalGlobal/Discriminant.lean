@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LocalField.Discriminant.Basic
+public import TauCeti.NumberTheory.LocalField.Discriminant.Normalized
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 public import TauCeti.RingTheory.DedekindDomain.Discriminant.Basic
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Different.Exponent
@@ -26,7 +26,10 @@ decomposition group `D_w`. Conjugate places have isomorphic completions over `K_
 coefficient of the relative discriminant at `v` is `[Gal(L/K) : D_w] · δ(L_w/K_v)`
 (`IsDedekindDomain.HeightOneSpectrum.multiplicity_relDiscr_eq_index_mul_discriminantExponent`).
 This is the form in which local discriminant formulas, such as the local conductor–discriminant
-formula, pass to number fields.
+formula, pass to number fields. Since `D_w` has order `[L_w : K_v]`, its index is
+`[L : K] / [L_w : K_v]`, and the same coefficient is `[L : K]` times the normalized different
+`d(L_w/K_v) / e(L_w/K_v)` of the completion (`TauCeti.localRootDiscrExp`)
+(`IsDedekindDomain.HeightOneSpectrum.multiplicity_relDiscr_eq_finrank_mul_localRootDiscrExp`).
 
 ## Main results
 
@@ -35,6 +38,9 @@ formula, pass to number fields.
 * `IsDedekindDomain.HeightOneSpectrum.multiplicity_relDiscr_eq_index_mul_discriminantExponent`:
   for `L/K` Galois, the coefficient of the relative discriminant at `v` is the index of the
   decomposition group of `w` times the discriminant exponent of `L_w/K_v`.
+* `IsDedekindDomain.HeightOneSpectrum.multiplicity_relDiscr_eq_finrank_mul_localRootDiscrExp`:
+  for `L/K` Galois, the coefficient of the relative discriminant at `v` is `[L : K]` times the
+  normalized different of `L_w/K_v`.
 
 ## References
 
@@ -89,5 +95,23 @@ theorem multiplicity_relDiscr_eq_index_mul_discriminantExponent [IsGalois K L] :
   dsimp only
   rw [← hw', ← discriminantExponent_adicCompletion v w']
   exact (TauCeti.discriminantExponent_eq_of_algEquiv _ _ _ (completionCongr v σ hw')).symm
+
+/-- **The relative discriminant of a Galois extension from the normalized different.** For `L/K`
+Galois and a finite place `w` of `L` above the finite place `v` of `K`, the coefficient at `v` of
+the relative discriminant of `L/K` is `[L : K]` times the normalized different
+`d(L_w/K_v) / e(L_w/K_v)` of the completion. -/
+theorem multiplicity_relDiscr_eq_finrank_mul_localRootDiscrExp [IsGalois K L] :
+    (multiplicity v.asIdeal (TauCeti.relDiscr (𝓞 K) (𝓞 L)) : ℚ) =
+      Module.finrank K L *
+        TauCeti.localRootDiscrExp (v.adicCompletion K) (w.adicCompletion L) := by
+  -- The index of the decomposition group times its order, the local degree, is `[L : K]`.
+  have hindex := (MulAction.stabilizer Gal(L/K) w.asIdeal).index_mul_card
+  rw [IsGalois.card_aut_eq_finrank, card_stabilizer_eq_finrank_adicCompletion v w] at hindex
+  have hpos : (Module.finrank (v.adicCompletion K) (w.adicCompletion L) : ℚ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr Module.finrank_pos.ne'
+  rw [multiplicity_relDiscr_eq_index_mul_discriminantExponent v w,
+    TauCeti.localRootDiscrExp_def, ← hindex]
+  push_cast
+  field_simp
 
 end IsDedekindDomain.HeightOneSpectrum

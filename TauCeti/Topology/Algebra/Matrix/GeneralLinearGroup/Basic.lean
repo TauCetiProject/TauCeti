@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
@@ -31,11 +32,15 @@ Reindexing rows and columns along an equivalence `e : m ≃ n` is an isomorphism
 groups `GL m A ≃ₜ* GL n A` (`Matrix.GeneralLinearGroup.reindexContinuousMulEquiv`), the continuous
 version of `Matrix.GeneralLinearGroup.reindex`: it is `Units.map` of the reindexing of matrices,
 which is continuous, and so is its inverse. Hence reindexing along `Equiv.reindexGL` carries
-closed subgroups to closed subgroups.
+closed subgroups to closed subgroups. Likewise transpose is an isomorphism of topological groups
+`GL n A ≃ₜ* (GL n A)ᵐᵒᵖ` (`Matrix.GeneralLinearGroup.transposeContinuousMulEquiv`), the continuous
+version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
 
 ## Main definitions
 
 * `Matrix.GeneralLinearGroup.reindexContinuousMulEquiv`: `Matrix.GeneralLinearGroup.reindex` as an
+  isomorphism of topological groups.
+* `Matrix.GeneralLinearGroup.transposeContinuousMulEquiv`: transpose `GL n A ≃ₜ* (GL n A)ᵐᵒᵖ` as an
   isomorphism of topological groups.
 
 ## Main results
@@ -44,6 +49,10 @@ closed subgroups to closed subgroups.
 * `Equiv.isClosed_map_reindexGL`: the reindexed image of a closed subgroup is closed.
 * `MonoidHom.continuous_iff_continuous_matrix_elem`: continuity of a homomorphism into `GL n A`
   through its matrix entries.
+* `Continuous.generalLinearGroup_mkOfDetNeZero`: a continuous family of matrices over a field with
+  nonvanishing determinant is a continuous family in `GL n K`.
+* `Matrix.GeneralLinearGroup.continuous_of_mul_eq_one_of_mul_eq_mul`: a retract `r` of a
+  continuous family `R` of invertible matrices (`Q * P = 1`, `R x * P = P * r x`) is continuous.
 * `Topology.IsOpenEmbedding.generalLinearGroup_map`: `GL n R → GL n S` is an open embedding when
   `f` is.
 * `TauCeti.continuous_prodEquivGL`, `TauCeti.continuous_prodEquivGL_symm`: the isomorphism
@@ -61,6 +70,17 @@ theorem MonoidHom.continuous_iff_continuous_matrix_elem {G n A : Type*} [Group G
     [TopologicalSpace A] (ρ : G →* GL n A) :
     Continuous ρ ↔ ∀ i j, Continuous fun g => (ρ g : Matrix n n A) i j :=
   ρ.continuous_iff_continuous_val.trans ⟨fun h i j => h.matrix_elem i j, continuous_matrix⟩
+
+/-- **A continuous family of matrices with nonzero determinant is continuous into `GL n K`.**
+Over a topological field `K` with continuous inversion, the inverse matrices
+`(A x)⁻¹ = (det A x)⁻¹ • adj (A x)` depend continuously on `x` as well. -/
+theorem Continuous.generalLinearGroup_mkOfDetNeZero {X n K : Type*} [TopologicalSpace X]
+    [Fintype n] [DecidableEq n] [Field K] [TopologicalSpace K] [IsTopologicalRing K]
+    [ContinuousInv₀ K] {A : X → Matrix n n K} (hA : Continuous A) (hdet : ∀ x, (A x).det ≠ 0) :
+    Continuous fun x ↦ Matrix.GeneralLinearGroup.mkOfDetNeZero (A x) (hdet x) := by
+  refine Units.continuous_iff.2 ⟨hA, ?_⟩
+  simp only [Matrix.coe_units_inv, Matrix.inv_def, Ring.inverse_eq_inv']
+  exact (hA.matrix_det.inv₀ hdet).smul hA.matrix_adjugate
 
 /-- **Change of scalars along an open embedding is an open embedding** `GL n R → GL n S`, for a
 ring homomorphism `f : R →+* S` that is an open embedding. It is an embedding as `f` is one, and its
@@ -108,6 +128,32 @@ theorem TauCeti.continuous_prodEquivGL {n A B : Type*} [Fintype n] [DecidableEq 
       (continuous_id.matrix_map continuous_snd))).congr fun w ↦
     Prod.ext (prodEquivGL_apply_fst w).symm (prodEquivGL_apply_snd w).symm
 
+/-- **Retracts of continuous families of invertible matrices are continuous.** If `Q * P = 1` and
+`R x * P = P * r x` for every `x`, then `r x = Q * R x * P` and, multiplying by the inverses,
+`(r x)⁻¹ = Q * (R x)⁻¹ * P`; so `r` is continuous for the units topology when `R` is. -/
+theorem Matrix.GeneralLinearGroup.continuous_of_mul_eq_one_of_mul_eq_mul {X m n K : Type*}
+    [TopologicalSpace X] [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [Semiring K]
+    [TopologicalSpace K] [IsTopologicalSemiring K] {R : X → GL n K} {r : X → GL m K}
+    {P : Matrix n m K} {Q : Matrix m n K} (hQP : Q * P = 1)
+    (hRP : ∀ x, (R x : Matrix n n K) * P = P * (r x : Matrix m m K)) (hR : Continuous R) :
+    Continuous r := by
+  have key {A : X → Matrix n n K} {B : X → Matrix m m K} (h : ∀ x, A x * P = P * B x)
+      (hA : Continuous A) : Continuous B := by
+    have hB : B = fun x ↦ Q * A x * P := funext fun x ↦ by
+      rw [Matrix.mul_assoc, h, ← Matrix.mul_assoc, hQP, Matrix.one_mul]
+    rw [hB]
+    exact (continuous_const.matrix_mul hA).matrix_mul continuous_const
+  have hinv (x : X) : (((R x)⁻¹ : GL n K) : Matrix n n K) * P =
+      P * (((r x)⁻¹ : GL m K) : Matrix m m K) :=
+    calc (((R x)⁻¹ : GL n K) : Matrix n n K) * P
+        = (((R x)⁻¹ : GL n K) : Matrix n n K) * (P * (r x : Matrix m m K)) *
+            (((r x)⁻¹ : GL m K) : Matrix m m K) := by
+          rw [Matrix.mul_assoc, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+      _ = P * (((r x)⁻¹ : GL m K) : Matrix m m K) := by
+          rw [← hRP, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
+  exact Units.continuous_iff.2
+    ⟨key hRP (Units.continuous_val.comp hR), key hinv (Units.continuous_coe_inv.comp hR)⟩
+
 namespace Matrix.GeneralLinearGroup
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
@@ -141,6 +187,42 @@ theorem symm_reindexContinuousMulEquiv (e : m ≃ n) :
 theorem coe_reindexContinuousMulEquiv (e : m ≃ n) :
     ⇑(reindexContinuousMulEquiv A e) = e.reindexGL A :=
   funext fun g ↦ Units.ext <| by simp
+
+section Transpose
+
+variable (n)
+
+/-- Transposing an invertible matrix is continuous for the units topology: its matrix is `gᵀ` and
+its inverse matrix is `(g⁻¹)ᵀ`. -/
+theorem continuous_unop_transposeMulEquiv :
+    Continuous fun g : GL n A ↦ (transposeMulEquiv n g).unop := by
+  refine Units.continuous_iff.2 ⟨Units.continuous_val.matrix_transpose, ?_⟩
+  simp only [← MulOpposite.unop_inv, ← map_inv, coe_unop_transposeMulEquiv]
+  exact Units.continuous_coe_inv.matrix_transpose
+
+/-- **Transpose as an isomorphism of topological groups** `GL n A ≃ₜ* (GL n A)ᵐᵒᵖ`, for the
+units topology: the continuous version of `Matrix.GeneralLinearGroup.transposeMulEquiv`. Since
+`(g h)ᵀ = hᵀ gᵀ`, transpose is an anti-automorphism of `GL n A`, hence an isomorphism onto the
+opposite group. -/
+def transposeContinuousMulEquiv : GL n A ≃ₜ* (GL n A)ᵐᵒᵖ where
+  toMulEquiv := transposeMulEquiv n
+  continuous_toFun := MulOpposite.continuous_op.comp (continuous_unop_transposeMulEquiv n)
+  continuous_invFun := (continuous_unop_transposeMulEquiv n).comp MulOpposite.continuous_unop
+
+/-- As a map, `transposeContinuousMulEquiv n` is `Matrix.GeneralLinearGroup.transposeMulEquiv n`. -/
+@[simp]
+theorem transposeContinuousMulEquiv_apply (g : GL n A) :
+    transposeContinuousMulEquiv n g = transposeMulEquiv n g := by
+  rfl
+
+/-- The inverse of `transposeContinuousMulEquiv n` is the inverse of
+`Matrix.GeneralLinearGroup.transposeMulEquiv n`, transpose again. -/
+@[simp]
+theorem transposeContinuousMulEquiv_symm_apply (g : (GL n A)ᵐᵒᵖ) :
+    (transposeContinuousMulEquiv n).symm g = (transposeMulEquiv n).symm g := by
+  rfl
+
+end Transpose
 
 end Matrix.GeneralLinearGroup
 

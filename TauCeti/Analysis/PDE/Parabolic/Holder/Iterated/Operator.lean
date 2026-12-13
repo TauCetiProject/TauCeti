@@ -13,6 +13,7 @@ public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.LowOrder
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.Restriction
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Operator
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Matrix.Contraction
 
 /-!
 # Second-order parabolic operators on the parabolic Hölder spaces of every order
@@ -76,7 +77,9 @@ is the order-`k` form of `TauCeti.ParabolicC2HolderSpace.initialDataL`.
   (`TauCeti.ParabolicCkHolderSpace.equivHolderSpace_euclideanParabolicOperatorL`), bounded by the
   norms of the scalar coefficients
   (`TauCeti.ParabolicCkHolderSpace.norm_euclideanSecondOrderCoeff_le` and its first- and
-  zeroth-order analogues) and linear in them.
+  zeroth-order analogues), linear in them, and continuous in them
+  (`TauCeti.ParabolicCkHolderSpace.continuous_euclideanSecondOrderCoeff` and its first- and
+  zeroth-order analogues).
 
 ## References
 
@@ -314,7 +317,7 @@ theorem initialDataL_def :
 /-- The data of a function consist of its forcing and its initial spatial trace. -/
 theorem initialDataL_apply (u : ParabolicCkHolderSpace (k + 2) α E F hab) :
     initialDataL hα A B C u =
-      (parabolicOperatorL hα A B C u, u.spatialTrace ⟨a, left_mem_Icc.2 hab.le⟩) := by
+      (parabolicOperatorL hα A B C u, spatialTraceL ⟨a, left_mem_Icc.2 hab.le⟩ u) := by
   simp [initialDataL_def]
 
 /-- The first data component is the parabolic operator. -/
@@ -326,7 +329,7 @@ theorem initialDataL_fst (u : ParabolicCkHolderSpace (k + 2) α E F hab) :
 /-- The second data component is the initial spatial trace. -/
 @[simp]
 theorem initialDataL_snd (u : ParabolicCkHolderSpace (k + 2) α E F hab) :
-    (initialDataL hα A B C u).2 = u.spatialTrace ⟨a, left_mem_Icc.2 hab.le⟩ := by
+    (initialDataL hα A B C u).2 = spatialTraceL ⟨a, left_mem_Icc.2 hab.le⟩ u := by
   simp [initialDataL_def]
 
 /-- The data operator has the same coefficient bound as its parabolic component. -/
@@ -480,9 +483,9 @@ theorem inclusionOfLEL_parabolicOperatorL (hα : α ≤ 1) {m : ℕ} (h : m ≤ 
     _root_.sub_apply, inclusionOfLEL_timeDerivL, inclusionOfLEL_spatialOperatorL]
 
 /-- Reading a map at a lower order keeps its spatial traces. -/
-theorem coe_spatialTrace_inclusionOfLEL (hα : α ≤ 1) {m n : ℕ} (h : m ≤ n)
+theorem coe_spatialTraceL_inclusionOfLEL (hα : α ≤ 1) {m n : ℕ} (h : m ≤ n)
     (u : ParabolicCkHolderSpace n α E F hab) (t : Icc a b) :
-    ⇑((inclusionOfLEL hα h u).spatialTrace t) = ⇑(u.spatialTrace t) :=
+    ⇑(spatialTraceL t (inclusionOfLEL hα h u)) = ⇑(spatialTraceL t u) :=
   funext fun x ↦ by simp
 
 /-- Reading `u` and the coefficients at a lower order `m` reads the forcing of the initial data at
@@ -506,7 +509,7 @@ theorem coe_initialDataL_inclusionOfLEL_snd (hα : α ≤ 1) {m : ℕ} (h : m �
     ⇑(initialDataL hα (inclusionOfLEL hα h A) (inclusionOfLEL hα h B) (inclusionOfLEL hα h C)
         (inclusionOfLEL hα (Nat.add_le_add_right h 2) u)).2 =
       ⇑(initialDataL hα A B C u).2 := by
-  rw [initialDataL_snd, initialDataL_snd, coe_spatialTrace_inclusionOfLEL]
+  rw [initialDataL_snd, initialDataL_snd, coe_spatialTraceL_inclusionOfLEL]
 
 /-! ### Coordinate coefficients on Euclidean space
 
@@ -656,6 +659,50 @@ theorem euclideanZerothOrderCoeff_sub
       euclideanZerothOrderCoeff c - euclideanZerothOrderCoeff c' :=
   ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by
     simp [sub_mul]
+
+/-- The second-order coefficient field depends continuously on the scalar coefficients. -/
+@[fun_prop]
+theorem continuous_euclideanSecondOrderCoeff :
+    Continuous (euclideanSecondOrderCoeff :
+      (ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ ht) → _) := by
+  unfold euclideanSecondOrderCoeff
+  fun_prop
+
+/-- The first-order coefficient field depends continuously on the scalar coefficients. -/
+@[fun_prop]
+theorem continuous_euclideanFirstOrderCoeff :
+    Continuous (euclideanFirstOrderCoeff :
+      (ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ ht) → _) := by
+  unfold euclideanFirstOrderCoeff
+  fun_prop
+
+omit [DecidableEq ι] in
+/-- The zeroth-order coefficient field depends continuously on the scalar coefficient. -/
+@[fun_prop]
+theorem continuous_euclideanZerothOrderCoeff :
+    Continuous (euclideanZerothOrderCoeff :
+      ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ ht → _) :=
+  (compLeftL _).continuous
+
+/-- The second-order coefficient field of the zero coefficients vanishes. -/
+@[simp]
+theorem euclideanSecondOrderCoeff_zero :
+    euclideanSecondOrderCoeff
+      (0 : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ ht) = 0 :=
+  ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by simp
+
+/-- The first-order coefficient field of the zero coefficients vanishes. -/
+@[simp]
+theorem euclideanFirstOrderCoeff_zero :
+    euclideanFirstOrderCoeff (0 : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ ht) = 0 :=
+  ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by simp
+
+omit [DecidableEq ι] in
+/-- The zeroth-order coefficient field of the zero coefficient vanishes. -/
+@[simp]
+theorem euclideanZerothOrderCoeff_zero :
+    euclideanZerothOrderCoeff (0 : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ ht) = 0 :=
+  ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by simp
 
 /-- Reading the second-order coefficient field at a lower order reads its scalar coefficients at
 that order. -/

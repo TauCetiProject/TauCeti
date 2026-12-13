@@ -88,19 +88,11 @@ variable {K : Type*} [Field K] {g : GL (Fin 2) K}
 `trace g ≠ 0`, Cayley–Hamilton exhibits `g` as the scalar `(c + det g) / trace g`. -/
 theorem trace_eq_zero_of_mk_sq_eq_one (hsq : mk g ^ 2 = 1) (hne : mk g ≠ 1) :
     (g : Matrix (Fin 2) (Fin 2) K).trace = 0 := by
-  rw [← map_pow, mk_eq_one, GeneralLinearGroup.mem_center_iff_val_mem_range_scalar] at hsq
-  obtain ⟨c, hc⟩ := hsq
+  rw [← map_pow, mk_eq_one, GeneralLinearGroup.mem_center_iff_val_mem_range_scalar,
+    Units.val_pow_eq_pow_val] at hsq
   by_contra htr
-  have hg2 : (g : Matrix (Fin 2) (Fin 2) K) ^ 2 = c • 1 := by
-    simpa [smul_one_eq_diagonal] using hc.symm
-  -- Cayley–Hamilton with `g ^ 2 = c • 1` exhibits `trace g • g` as a scalar.
-  have hCH : (g : Matrix (Fin 2) (Fin 2) K).trace • (g : Matrix (Fin 2) (Fin 2) K) =
-      (c + (g : Matrix (Fin 2) (Fin 2) K).det) • 1 := by
-    rw [add_smul, ← hg2, sq_eq_trace_smul_sub_det_smul_one_fin_two, sub_add_cancel]
-  refine hne (mk_eq_one.2 (GeneralLinearGroup.mem_center_iff_val_mem_range_scalar.2
-    ⟨(g : Matrix (Fin 2) (Fin 2) K).trace⁻¹ * (c + (g : Matrix (Fin 2) (Fin 2) K).det), ?_⟩))
-  rw [scalar_apply, ← smul_one_eq_diagonal, mul_smul, ← hCH]
-  simp [smul_smul, htr]
+  exact hne (mk_eq_one.2 (GeneralLinearGroup.mem_center_iff_val_mem_range_scalar.2
+    (mem_range_scalar_of_sq_mem_range_scalar_of_trace_ne_zero_fin_two htr hsq)))
 
 /-- When `2 ≠ 0`, the class of an invertible `2 × 2` matrix in `PGL(2, K)` has order two exactly
 when the matrix is traceless. -/

@@ -112,7 +112,7 @@ theorem exists_norm_le_of_eq_exp_mul (hα₀ : 0 < α) (hα₁ : α < 1) {lam La
               (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
             ∑ i, b i (slabMk x t) * fderiv ℝ (fun y ↦ u y t) x (EuclideanSpace.single i 1) +
             c (slabMk x t) * u x t) = exp (ℓ x) * g (slabMk x t)) →
-        ‖v‖ ≤ C * (‖g‖ + ‖v.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖) := by
+        ‖v‖ ≤ C * (‖g‖ + ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ v‖) := by
   -- A bound `K'` on the norms of the conjugated coefficients `a`, `b_w` and `c_w`.
   set n : ℝ := ((Fintype.card ι : ℕ) : ℝ)
   set K' : ℝ := K + n * (2 * K * L) + n * (n * (K * (L + L * L))) + n * (K * L)

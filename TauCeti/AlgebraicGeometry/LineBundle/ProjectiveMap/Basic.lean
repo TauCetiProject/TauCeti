@@ -433,6 +433,13 @@ theorem projectiveMap_toSpecCoeff :
   simp only [Scheme.Opens.ι_appTop, Scheme.Opens.topIso_inv]
   exact X.presheaf.map_map_apply _ _ _ (c r)
 
+/-- With the coefficient map induced by a morphism `f : X ⟶ Spec R`, the projective map lies
+over `f`. -/
+theorem projectiveMap_appTop_toSpecCoeff (f : X ⟶ Spec (.of R)) :
+    L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hcover ≫
+      Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule I R) = f := by
+  simp [Spec.map_comp, ← Scheme.toSpecΓ_naturality_assoc]
+
 end Morphism
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

@@ -7,15 +7,24 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import Mathlib.CategoryTheory.Retract
-public import Mathlib.RepresentationTheory.Rep.Basic
+public import Mathlib.RepresentationTheory.Rep.Iso
 
 /-!
-# Projective representations are retracts of free representations
+# Free representations: retracts and group-algebra bases
 
 The canonical morphism `Rep.freeLift id : free k G A ⟶ A`, sending the generator at `a : A` to
 `a`, is an epimorphism (`Rep.epi_freeLift_id`). Splitting it gives, for a projective
 representation `A`, a retraction of the free representation on the underlying type of `A` onto `A`
 (`Rep.retractFree`), whose retraction is `freeLift id` (`Rep.retractFree_r`).
+
+An isomorphism `e : V ≅ free k G α` makes the `k[G]`-module of `V`, its image under
+`Rep.toModuleMonoidAlgebra`, free, with basis `Rep.asModuleBasisOfIsoFree e` indexed by `α`: the
+basis vector at `a` corresponds to the generator `single a (single 1 1)`, and the coordinates of a
+vector are its image under `e` in `α →₀ k[G]`. The `k[G]`-linear map attached to a morphism of
+representations then sends a basis vector to the vector whose coordinates are read off in the free
+representations (`Rep.asModuleBasisOfIsoFree_repr_toModuleMonoidAlgebra_map`). This is how a complex
+of free representations, such as the cellular chains of a regular cover, becomes a based complex
+over the group algebra.
 -/
 
 public section
@@ -46,5 +55,49 @@ noncomputable def retractFree (A : Rep.{max u v} k G) [Projective A] :
 theorem retractFree_r (A : Rep.{max u v} k G) [Projective A] :
     (retractFree A).r = freeLift k G A id := by
   rw [retractFree]
+
+section Basis
+
+open Finsupp
+
+variable {k G : Type u} [CommRing k] [Monoid G] {α β : Type (max v u)}
+  {V W : Rep.{max v u} k G}
+
+/-- An isomorphism of a representation `V` with the free representation on `α` gives a basis
+indexed by `α` of the `k[G]`-module of `V` (whose underlying module is `V.ρ.asModule`): the basis
+vector at `a` corresponds under `e` to the generator `single a (single 1 1)`. -/
+noncomputable def asModuleBasisOfIsoFree (e : V ≅ free k G α) :
+    Module.Basis α (MonoidAlgebra k G) (toModuleMonoidAlgebra.obj V) :=
+  (Representation.freeAsModuleBasis k G α).map
+    (toModuleMonoidAlgebra.mapIso e).toLinearEquiv.symm
+
+/-- The basis vector of `Rep.asModuleBasisOfIsoFree e` at `a` is the vector of `V` that `e` sends
+to the generator `single a (single 1 1)`. -/
+@[simp]
+theorem asModuleEquiv_asModuleBasisOfIsoFree (e : V ≅ free k G α) (a : α) :
+    V.ρ.asModuleEquiv (asModuleBasisOfIsoFree e a) = e.inv.hom (single a (.single 1 1)) :=
+  (rfl)
+
+/-- The coordinates of a vector in the basis `Rep.asModuleBasisOfIsoFree e` are its image under `e`
+in `α →₀ k[G]`. -/
+@[simp]
+theorem asModuleBasisOfIsoFree_repr (e : V ≅ free k G α) (x : toModuleMonoidAlgebra.obj V) :
+    (asModuleBasisOfIsoFree e).repr x = e.hom.hom (V.ρ.asModuleEquiv x) :=
+  (rfl)
+
+/-- **The coordinates of the image of a basis vector.** For isomorphisms of `V` and `W` with free
+representations, the `k[G]`-linear map attached to a morphism `f : V ⟶ W` sends the basis vector
+of `Rep.asModuleBasisOfIsoFree eV` at `a` to the vector whose coordinates in
+`Rep.asModuleBasisOfIsoFree eW` are the image under `eW` of the image under `f` of the vector
+corresponding to the generator at `a`. For a commutative monoid `G`, these are the columns of the
+matrix of that map (`LinearMap.toMatrix_apply`). -/
+theorem asModuleBasisOfIsoFree_repr_toModuleMonoidAlgebra_map (eV : V ≅ free k G α)
+    (eW : W ≅ free k G β) (f : V ⟶ W) (a : α) :
+    (asModuleBasisOfIsoFree eW).repr
+        ((toModuleMonoidAlgebra.map f).hom (asModuleBasisOfIsoFree eV a)) =
+      eW.hom.hom (f.hom (eV.inv.hom (single a (.single 1 1)))) :=
+  (rfl)
+
+end Basis
 
 end Rep

@@ -61,7 +61,11 @@ Over `ℝ`, the eigenvalues of the pencil `B x = c ι x`, the `c` at which `B - 
 kernel, are finitely many in a bounded set
 (`ContinuousLinearMap.finite_inter_support_finrank_ker_sub_smul`), so the number of eigenvalues in
 a bounded open interval, counted with multiplicity, is a finite sum. It vanishes on an interval
-without eigenvalues (`ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero`) and is
+without eigenvalues (`ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero`, and in
+either order between two points joined by invertible shifts,
+`ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero`), is the
+multiplicity of the only eigenvalue on an interval with one
+(`ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_finrank`), and is
 additive at a point that is not an eigenvalue
 (`ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_add`), and so is the signed count
 from one point to another
@@ -245,25 +249,26 @@ compact and injective and `LinearMap.domainOperator ι A hι` has a resolvent po
 meets every bounded set in finitely many points. -/
 theorem finite_inter_spectrum_domainOperator [CompleteSpace D] [CompleteSpace H]
     (hcpt : IsCompactOperator ι) {hι : Injective ι}
-    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).resolventSet.Nonempty) {s : Set 𝕜}
-    (hs : Bornology.IsBounded s) :
+    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).continuousResolventSet.Nonempty)
+    {s : Set 𝕜} (hs : Bornology.IsBounded s) :
     (s ∩ (ι.toLinearMap.domainOperator A.toLinearMap hι).spectrum).Finite := by
   obtain ⟨c₀, hc₀⟩ := h₀
   refine (finite_inter_setOf_not_isInvertible_smul_sub hcpt
-    (mem_resolventSet_domainOperator_iff.1 hc₀) hs).subset fun c ⟨hcs, hc⟩ ↦ ⟨hcs, fun h ↦ ?_⟩
-  exact (LinearPMap.mem_spectrum_iff _ c).1 hc (mem_resolventSet_domainOperator_iff.2 h)
+    (mem_continuousResolventSet_domainOperator_iff.1 hc₀) hs).subset
+      fun c ⟨hcs, hc⟩ ↦ ⟨hcs, fun h ↦ ?_⟩
+  exact (LinearPMap.mem_spectrum_iff _ c).1 hc (mem_continuousResolventSet_domainOperator_iff.2 h)
 
 /-- **The spectrum of an operator on a compactly embedded domain consists of eigenvalues.** If `ι`
 is compact and injective and `LinearMap.domainOperator ι A hι` has a resolvent point, then `c` lies
 in its spectrum exactly when it is an eigenvalue: the kernel of the shift by `c` is nonzero. -/
 theorem mem_spectrum_domainOperator_iff [CompleteSpace D] [CompleteSpace H]
     (hcpt : IsCompactOperator ι) {hι : Injective ι}
-    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).resolventSet.Nonempty) :
+    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).continuousResolventSet.Nonempty) :
     c ∈ (ι.toLinearMap.domainOperator A.toLinearMap hι).spectrum ↔
       ((ι.toLinearMap.domainOperator A.toLinearMap hι).subScalar c).ker ≠ ⊥ := by
   obtain ⟨c₀, hc₀⟩ := h₀
-  rw [LinearPMap.mem_spectrum_iff, mem_resolventSet_domainOperator_iff,
-    isInvertible_smul_sub_iff_injective hcpt (mem_resolventSet_domainOperator_iff.1 hc₀)]
+  rw [LinearPMap.mem_spectrum_iff, mem_continuousResolventSet_domainOperator_iff,
+    isInvertible_smul_sub_iff_injective hcpt (mem_continuousResolventSet_domainOperator_iff.1 hc₀)]
   refine not_congr ⟨fun hinj ↦ (Submodule.eq_bot_iff _).2 fun y hy ↦ ?_, fun hker ↦ ?_⟩
   · -- An eigenvector `ι x` gives `(c • ι - A) x = 0`, so `x = 0`.
     obtain ⟨hy, hAy⟩ := LinearPMap.mem_ker_subScalar_iff.1 hy
@@ -367,6 +372,29 @@ theorem finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero {x y : ℝ}
     (h : ∀ c ∈ Ioo x y, (B - c • ι).ker = ⊥) :
     ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ) = 0 :=
   finsum_mem_eq_zero_of_forall_eq_zero fun c hc ↦ finrank_ker_sub_smul_eq_zero (h c hc)
+
+/-- There are no eigenvalues of the pencil `B x = c ι x` strictly between `x` and `y`, in either
+order, if every shift `B - c ι` with `c` between `x` and `y` is invertible. -/
+theorem finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero {x y : ℝ}
+    (h : ∀ c ∈ uIcc x y, (B - c • ι).IsInvertible) :
+    ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ) = 0 ∧
+      ∑ᶠ c ∈ Ioo y x, (finrank ℝ (B - c • ι).ker : ℤ) = 0 :=
+  ⟨finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
+      LinearMap.ker_eq_bot.2 (h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc hc)).injective,
+    finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
+      LinearMap.ker_eq_bot.2 (h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc' hc)).injective⟩
+
+/-- **A single eigenvalue in an interval.** If `c ∈ (x, y)` is the only possible eigenvalue of the
+pencil `B x = c ι x` in `(x, y)`, the number of eigenvalues in `(x, y)`, counted with multiplicity,
+is the multiplicity of `c`. -/
+theorem finsum_mem_Ioo_finrank_ker_sub_smul_eq_finrank {x y c : ℝ} (hc : c ∈ Ioo x y)
+    (h : ∀ c' ∈ Ioo x y, c' ≠ c → (B - c' • ι).ker = ⊥) :
+    ∑ᶠ c' ∈ Ioo x y, (finrank ℝ (B - c' • ι).ker : ℤ) = finrank ℝ (B - c • ι).ker := by
+  rw [finsum_mem_inter_support_eq' _ _ {c} fun c' hc' ↦ ⟨fun hc'I ↦ ?_, fun h' ↦ ?_⟩,
+    finsum_mem_singleton]
+  · by_contra hne
+    exact hc' (finrank_ker_sub_smul_eq_zero (h c' hc'I fun hcc ↦ hne (mem_singleton_iff.2 hcc)))
+  · rwa [mem_singleton_iff.1 h']
 
 variable [CompleteSpace D]
 

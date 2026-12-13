@@ -54,6 +54,8 @@ to a Néron model using the group law.
 ## Main results
 
 * `Model.hom_ext`: morphisms from a test object are determined by their marked restrictions.
+* `Model.existsUnique_extend`: each morphism from the base change of a test object to `A` is the
+  marked restriction of exactly one morphism to the model.
 * `Model.extend_comp_extend`: extension into one model followed by the extension of a morphism
   `φ : A ⟶ B` into a second model is extension into the second model; for a weak Néron model and
   a Néron model this compares extensions along the canonical morphism between them.
@@ -242,6 +244,12 @@ theorem extend_unique {Y : Over S} {hY : P Y.hom} {f : (Over.pullback j).obj Y �
     {g : Y ⟶ M.model} (hg : (Over.pullback j).map g ≫ M.genericIso.hom = f) :
     g = M.extend Y hY f :=
   M.eq_extend_iff.2 hg
+
+/-- Every morphism from the base change of a test object `Y` to `A` is the marked restriction
+of exactly one `S`-morphism `Y ⟶ M.model` (Bosch–Lütkebohmert–Raynaud, §1.2, Proposition 2). -/
+theorem existsUnique_extend {Y : Over S} (hY : P Y.hom) (f : (Over.pullback j).obj Y ⟶ A) :
+    ∃! g : Y ⟶ M.model, (Over.pullback j).map g ≫ M.genericIso.hom = f := by
+  simpa using (M.homEquiv Y hY).bijective.existsUnique f
 
 /-- Extending the marked restriction of an `S`-morphism returns that morphism. -/
 @[simp]

@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Factorial
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
 import TauCeti.RingTheory.MvPolynomial.JetPairing.Rescale
 import TauCeti.RingTheory.MvPowerSeries.Rescale

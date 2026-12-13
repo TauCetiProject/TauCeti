@@ -610,6 +610,33 @@ theorem norm_apply_le_iteratedFDeriv_zero (f : CkHolderSpaceOn k α Ω F) (x : �
   rw [← norm_iteratedFDeriv_zero]
   exact (f.iteratedFDeriv 0).norm_coe_le_norm x
 
+/-- **The norm of a constant.** On a nonempty open set, an element of `C^{k,α}(Ω)` with constant
+value `c` has norm `‖c‖`: its value field has supremum norm `‖c‖`, its higher derivative fields
+vanish, and the Hölder seminorm of its `k`-th field is `0`. -/
+theorem norm_eq_norm_of_forall_apply_eq [Nonempty Ω] {f : CkHolderSpaceOn k α Ω F} {c : F}
+    (hf : ∀ x, f x = c) : ‖f‖ = ‖c‖ := by
+  have hfield (i : Fin (k + 1)) (x : Ω) :
+      f.iteratedFDeriv i x = _root_.iteratedFDeriv ℝ i (fun _ : E ↦ c) x :=
+    (f.iteratedFDeriv_eq (fun y ↦ (hf y).symm) i x).symm
+  -- Every derivative field is constant on `Ω`, and those of positive order vanish.
+  have hconst (i : Fin (k + 1)) (x y : Ω) : f.iteratedFDeriv i x = f.iteratedFDeriv i y := by
+    rw [hfield, hfield]
+    rcases eq_or_ne (i : ℕ) 0 with hi | hi
+    · rw [hi, iteratedFDeriv_zero_eq_comp, Function.comp_apply, Function.comp_apply]
+    · rw [iteratedFDeriv_const_of_ne hi, Pi.zero_apply, Pi.zero_apply]
+  have hzero (i : Fin k) : f.iteratedFDeriv i.succ = 0 := by
+    ext1 x
+    rw [hfield, iteratedFDeriv_const_of_ne (by simp), Pi.zero_apply, zero_apply]
+  have h0 : ‖f.iteratedFDeriv 0‖ = ‖c‖ := by
+    have hx (x : Ω) : ‖f.iteratedFDeriv 0 x‖ = ‖c‖ := by rw [norm_iteratedFDeriv_zero, hf]
+    obtain ⟨x₀⟩ := ‹Nonempty Ω›
+    exact le_antisymm ((BoundedContinuousFunction.norm_le (norm_nonneg c)).2 fun x ↦ (hx x).le)
+      ((hx x₀).symm.trans_le ((f.iteratedFDeriv 0).norm_coe_le_norm x₀))
+  have hsemi : nnHolderNorm α (f.iteratedFDeriv (Fin.last k) : Ω → E [×k]→L[ℝ] F) = 0 :=
+    f.memHolder_iteratedFDeriv.nnHolderNorm_eq_zero.2 (hconst _)
+  simp only [norm_eq, hsemi, NNReal.coe_zero, add_zero, Fin.sum_univ_succ, hzero, norm_zero,
+    Finset.sum_const_zero, h0]
+
 /-- The iterated derivatives through order `k` of a function that agrees with an element of
 `C^{k,α}(Ω)` on `Ω` are controlled on `Ω` by the `C^{k,α}(Ω)` norm. -/
 theorem norm_iteratedFDeriv_apply_le (f : CkHolderSpaceOn k α Ω F) {g : E → F}

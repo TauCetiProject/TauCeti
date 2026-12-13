@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Presentable.Basic
 public import Mathlib.CategoryTheory.Simple
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Principal
 public import TauCeti.RingTheory.SimpleModule.Socle
+public import TauCeti.SetTheory.Cardinal.AlephOne
 
-import Mathlib.Algebra.Category.ModuleCat.Subobject
+import TauCeti.Algebra.Category.ModuleCat.Equivalence
 import TauCeti.CategoryTheory.Preadditive.ModCat.Bass
-import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Colimits
-import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 
 /-!
 # The descending chain condition and right modules
@@ -21,15 +22,19 @@ import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 When principal right ideals satisfy the descending chain condition, each nonzero right module
 contains a simple subobject. One may choose a minimal principal right ideal among those whose
 generators send a fixed element to a nonzero element. The image of that generator then spans
-a simple submodule. Specializing to a one-object category gives the nonzero socle result
-of Bass, *Finitistic dimension and a homological generalization of semi-primary rings*,
-Theorem P, (6) implying (7).
+a simple submodule. A right module over a ring has a nonzero socle exactly when the
+corresponding module over the one-object category has a simple subobject
+(`TauCeti.socle_ne_bot_iff_exists_simple_subobject`, and
+`TauCeti.socle_inverse_obj_ne_bot_iff_exists_simple_subobject` from the side of the category), so
+specializing to a one-object category gives the nonzero socle result of Bass, *Finitistic
+dimension and a homological generalization of semi-primary rings*, Theorem P, (6) implying (7).
 
-Projectivity of flat left modules implies the descending chain condition by applying it to
-Bass modules, which are sequential colimits of representables. This is the argument of
-Bass's Theorem P, (5) implying (6),
-and the flat-projective implication of Simson, *On pure global dimension of locally finitely
-presented Grothendieck categories*, Theorem 5.4 (1) to (5) with arrows reversed.
+Projectivity of countably (`ℵ₁`-)presentable flat left modules implies the descending chain
+condition by applying it to Bass modules, which are sequential colimits of representables with a
+countable presentation. This is the argument of Bass's Theorem P, (5) implying (6), which only
+uses the countably presented modules of Lemma 1.1 there, and of the flat-projective implication of
+Simson, *On pure global dimension of locally finitely presented Grothendieck categories*,
+Theorem 5.4 (1) to (5) with arrows reversed.
 -/
 
 public section
@@ -45,15 +50,17 @@ open RightMorphismIdeal
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-/-- If all flat left modules are projective, the principal right ideals at every object satisfy
-the descending chain condition. -/
+attribute [local instance] TauCeti.fact_isRegular_aleph_one in
+/-- If all `ℵ₁`-presentable flat left modules are projective, the principal right ideals at every
+object satisfy the descending chain condition. In particular this holds when all flat left
+modules are projective. -/
 theorem wellFoundedLT_principalAt_of_flat_projective
-    (h : ∀ M : ModCat.{v} C, M.Flat → Projective M) (X : C) :
+    (h : ∀ M : ModCat.{v} C, M.Flat → IsCardinalPresentable M (Cardinal.aleph.{v} 1) →
+      Projective M) (X : C) :
     WellFoundedLT {I : RightMorphismIdeal C // I.IsPrincipalAt X} :=
-  (wellFoundedLT_principalAt_iff.2 fun c f ↦ by
-    have hflat (i : ℕ) : ((bassDiagram c f).obj i).Flat := flat_yoneda_obj (c i)
-    have := h (bassModule c f) (Flat.of_isColimit (colimit.isColimit (bassDiagram c f)))
-    exact isFactorizable_of_projective_bassModule c f) X
+  (wellFoundedLT_principalAt_iff.2 fun c f ↦
+    have := h (bassModule c f) inferInstance inferInstance
+    isFactorizable_of_projective_bassModule c f) X
 
 -- A minimal principal ideal whose generator acts nontrivially on x gives an atom.
 private theorem exists_isAtom_of_ne_zero (N : ModCat.{w} Cᵒᵖ) {X : C}
@@ -104,29 +111,41 @@ theorem exists_simple_subobject_of_wellFoundedLT_principalAt
 
 end ModCat
 
+/-- **Socles of right modules over the one-object category.** A right module over a ring has a
+nonzero socle exactly when the corresponding module over `(SingleObj Aᵐᵒᵖ)ᵒᵖ` has a simple
+subobject: both say that the module has a simple submodule. -/
+theorem socle_ne_bot_iff_exists_simple_subobject {A : Type u} [Ring A] (M : Type w)
+    [AddCommGroup M] [Module Aᵐᵒᵖ M] :
+    socle Aᵐᵒᵖ M ≠ ⊥ ↔ ∃ S : Subobject ((moduleCatMulOppositeEquivModCatOp.{w} A).functor.obj
+      (ModuleCat.of Aᵐᵒᵖ M)), Simple (S : ModCat.{w} (SingleObj Aᵐᵒᵖ)ᵒᵖ) := by
+  -- Submodules of `M` are the subobjects of the corresponding module, atoms matching atoms.
+  let φ := (moduleCatMulOppositeEquivModCatOp.{w} A).submoduleOrderIsoSubobject
+    (ModuleCat.of Aᵐᵒᵖ M)
+  simp_rw [socle_ne_bot_iff_exists_isAtom, subobject_simple_iff_isAtom, φ.surjective.exists,
+    φ.isAtom_iff]
+
+/-- **Socles of right modules over the one-object category**, from the side of the category. A
+module over `(SingleObj Aᵐᵒᵖ)ᵒᵖ` has a simple subobject exactly when the corresponding right module
+over the ring has a nonzero socle. -/
+theorem socle_inverse_obj_ne_bot_iff_exists_simple_subobject {A : Type u} [Ring A]
+    (F : ModCat.{w} (SingleObj Aᵐᵒᵖ)ᵒᵖ) :
+    socle Aᵐᵒᵖ ((moduleCatMulOppositeEquivModCatOp.{w} A).inverse.obj F) ≠ ⊥ ↔
+      ∃ S : Subobject F, Simple (S : ModCat.{w} (SingleObj Aᵐᵒᵖ)ᵒᵖ) := by
+  -- Subobjects of `F` are the submodules of the corresponding right module, atoms matching atoms.
+  let φ := ((moduleCatMulOppositeEquivModCatOp.{w} A).subobjectOrderIsoSubmodule F).symm
+  simp_rw [socle_ne_bot_iff_exists_isAtom, subobject_simple_iff_isAtom, φ.surjective.exists,
+    φ.isAtom_iff]
+
 /-- DCC on principal right ideals forces the socle of every nonzero right module
 over the ring to be nonzero. -/
 theorem socle_ne_bot_of_wellFoundedLT_principal {A : Type u} [Ring A]
     [WellFoundedLT {I : Submodule Aᵐᵒᵖ A // I.IsPrincipal}]
     (M : Type w) [AddCommGroup M] [Module Aᵐᵒᵖ M] [Nontrivial M] :
     socle Aᵐᵒᵖ M ≠ ⊥ := by
-  let E := moduleCatMulOppositeEquivModCatOp.{w} A
-  let N := ModuleCat.of Aᵐᵒᵖ M
-  have hN : ¬ IsZero (E.functor.obj N) := by
-    intro hz
-    have hz' := (E.inverse.map_isZero hz).of_iso (E.unitIso.app N)
-    exact not_subsingleton M (ModuleCat.isZero_iff_subsingleton.1 hz')
-  obtain ⟨S, hS⟩ := ModCat.exists_simple_subobject_of_wellFoundedLT_principalAt
-    (C := SingleObj Aᵐᵒᵖ) (fun ⟨⟩ ↦ (RightMorphismIdeal.wellFoundedLT_principal_singleObj_iff A).1
-      inferInstance) _ hN
-  have := simple_obj E.inverse (S : ModCat.{w} (SingleObj Aᵐᵒᵖ)ᵒᵖ)
-  let g := E.inverse.map S.arrow ≫ (E.unitIso.app N).inv
-  have : Mono g := mono_comp _ _
-  let P : Subobject N := Subobject.mk g
-  have hP : IsAtom P := (subobject_simple_iff_isAtom P).1
-    (Simple.of_iso (Subobject.underlyingIso g))
-  let e := ModuleCat.subobjectModule N
-  have hQ := (e.isAtom_iff P).2 hP
-  exact ne_bot_of_le_ne_bot hQ.ne_bot (le_socle (isSimpleModule_iff_isAtom.2 hQ))
+  have hN := ((moduleCatMulOppositeEquivModCatOp.{w} A).submoduleOrderIsoSubobject
+    (ModuleCat.of Aᵐᵒᵖ M)).symm.nontrivial_iff_not_isZero.1 inferInstance
+  exact (socle_ne_bot_iff_exists_simple_subobject M).2 <|
+    ModCat.exists_simple_subobject_of_wellFoundedLT_principalAt (C := SingleObj Aᵐᵒᵖ)
+      (fun ⟨⟩ ↦ (RightMorphismIdeal.wellFoundedLT_principal_singleObj_iff A).1 inferInstance) _ hN
 
 end TauCeti

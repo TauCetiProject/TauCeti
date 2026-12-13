@@ -20,7 +20,8 @@ continuous linear automorphism `A` is a `C¹` diffeomorphism (`A.toContDiffDiffe
 derivative is `A` at every point. The fixed point `0` is a hyperbolic set when `F` splits into
 `A`-invariant complementary subspaces on which the forward and backward iterates of `A` contract at
 a uniform exponential rate
-(`ContinuousLinearEquiv.isHyperbolicSet_singleton_zero_toContDiffDiffeomorph`).
+(`ContinuousLinearEquiv.isHyperbolicSet_singleton_zero_toContDiffDiffeomorph`, with the explicit
+splitting `ContinuousLinearEquiv.hyperbolicSplittingSingletonZero`).
 No nonempty set is hyperbolic when `A` has a real eigenvalue `±1`
 (`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_smul`): the orbit
 of an eigenvector under `A` and `A⁻¹` has constant norm. For every hyperbolic splitting of a set
@@ -102,40 +103,59 @@ theorem mem_unstable_iff_exists_bound_norm_iterate (A : F ≃L[ℝ] F) {Λ : Set
     (by rwa [coe_toContDiffDiffeomorph_symm]),
     norm_mfderiv_iterate_toContDiffDiffeomorph_symm_apply]
 
+/-- **The hyperbolic splitting of a linear fixed point.** If `F` splits into complementary
+`A`-invariant subspaces `E^s` and `E^u` with `‖Aⁿ v‖ ≤ C λⁿ ‖v‖` on `E^s` and
+`‖A⁻ⁿ v‖ ≤ C λⁿ ‖v‖` on `E^u`, for some `C > 0` and `0 < λ < 1`, these subspaces form a
+hyperbolic splitting of the fixed point `0` of `A` with constant `C` and rate `λ`. -/
+@[expose, simps]
+def hyperbolicSplittingSingletonZero (A : F ≃L[ℝ] F) {S U : Submodule ℝ F} (hSU : IsCompl S U)
+    (hS : S.map (A : F →ₗ[ℝ] F) = S) (hU : U.map (A : F →ₗ[ℝ] F) = U) {C r : ℝ} (hC : 0 < C)
+    (hr0 : 0 < r) (hr1 : r < 1)
+    (hs : ∀ n : ℕ, ∀ v ∈ S, ‖(⇑A)^[n] v‖ ≤ C * r ^ n * ‖v‖)
+    (hu : ∀ n : ℕ, ∀ v ∈ U, ‖(⇑A.symm)^[n] v‖ ≤ C * r ^ n * ‖v‖) :
+    HyperbolicSplitting 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0} where
+  C := C
+  rate := r
+  stable _ := S
+  unstable _ := U
+  mapsTo := by simp [MapsTo]
+  C_pos := hC
+  rate_pos := hr0
+  rate_lt_one := hr1
+  isCompl _ := hSU
+  map_stable x := by rw [mfderiv_toContDiffDiffeomorph]; exact hS
+  map_unstable x := by rw [mfderiv_toContDiffDiffeomorph]; exact hU
+  norm_stable_le x n v hv := by
+    rw [norm_mfderiv_iterate_toContDiffDiffeomorph_apply, norm_tangentSpace_vectorSpace,
+      NormedSpace.fromTangentSpace_apply]
+    exact hs n v hv
+  norm_unstable_le x n v hv := by
+    rw [norm_mfderiv_iterate_toContDiffDiffeomorph_symm_apply, norm_tangentSpace_vectorSpace,
+      NormedSpace.fromTangentSpace_apply]
+    exact hu n v hv
+
+/-- A hyperbolic splitting of the fixed point `0` of `A` makes `{0}` a hyperbolic set of `A`. -/
+theorem isHyperbolicSet_singleton_zero_of_hyperbolicSplitting (A : F ≃L[ℝ] F)
+    (S : HyperbolicSplitting 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0}) :
+    IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0} :=
+  -- The canonical metric of `F` is analytic (`IsContMDiffRiemannianBundle.vectorSpace`), hence
+  -- continuous.
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, F)) (n := ω)
+    (F := F) (V := fun x : F ↦ TangentSpace 𝓘(ℝ, F) x)
+  .mk isCompact_singleton (by simp) S
+
 /-- **Hyperbolic linear fixed points.** If `F` splits into complementary `A`-invariant subspaces
 `E^s` and `E^u` with `‖Aⁿ v‖ ≤ C λⁿ ‖v‖` on `E^s` and `‖A⁻ⁿ v‖ ≤ C λⁿ ‖v‖` on `E^u`, for some
-`C > 0` and `0 < λ < 1`, then the fixed point `0` is a hyperbolic set of `A`. -/
+`C > 0` and `0 < λ < 1`, then the fixed point `0` is a hyperbolic set of `A`.
+`ContinuousLinearEquiv.hyperbolicSplittingSingletonZero` gives the explicit splitting. -/
 theorem isHyperbolicSet_singleton_zero_toContDiffDiffeomorph (A : F ≃L[ℝ] F)
     {S U : Submodule ℝ F} (hSU : IsCompl S U) (hS : S.map (A : F →ₗ[ℝ] F) = S)
     (hU : U.map (A : F →ₗ[ℝ] F) = U) {C r : ℝ} (hC : 0 < C) (hr0 : 0 < r) (hr1 : r < 1)
     (hs : ∀ n : ℕ, ∀ v ∈ S, ‖(⇑A)^[n] v‖ ≤ C * r ^ n * ‖v‖)
     (hu : ∀ n : ℕ, ∀ v ∈ U, ‖(⇑A.symm)^[n] v‖ ≤ C * r ^ n * ‖v‖) :
-    IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0} := by
-  -- The canonical metric of `F` is analytic (`IsContMDiffRiemannianBundle.vectorSpace`), hence
-  -- continuous.
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, F)) (n := ω)
-    (F := F) (V := fun x : F ↦ TangentSpace 𝓘(ℝ, F) x)
-  refine .mk isCompact_singleton (by simp) ?_
-  exact
-    { C := C
-      rate := r
-      stable _ := S
-      unstable _ := U
-      mapsTo := by simp [MapsTo]
-      C_pos := hC
-      rate_pos := hr0
-      rate_lt_one := hr1
-      isCompl _ := hSU
-      map_stable x := by rw [mfderiv_toContDiffDiffeomorph]; exact hS
-      map_unstable x := by rw [mfderiv_toContDiffDiffeomorph]; exact hU
-      norm_stable_le x n v hv := by
-        rw [norm_mfderiv_iterate_toContDiffDiffeomorph_apply, norm_tangentSpace_vectorSpace,
-          NormedSpace.fromTangentSpace_apply]
-        exact hs n v hv
-      norm_unstable_le x n v hv := by
-        rw [norm_mfderiv_iterate_toContDiffDiffeomorph_symm_apply, norm_tangentSpace_vectorSpace,
-          NormedSpace.fromTangentSpace_apply]
-        exact hu n v hv }
+    IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0} :=
+  A.isHyperbolicSet_singleton_zero_of_hyperbolicSplitting
+    (A.hyperbolicSplittingSingletonZero hSU hS hU hC hr0 hr1 hs hu)
 
 /-- **A bounded two-sided orbit prevents hyperbolicity.** If some `v ≠ 0` has
 `‖Aⁿ v‖ ≤ B` and `‖A⁻ⁿ v‖ ≤ B` for every `n`, then no nonempty set is a hyperbolic set of `A`: at

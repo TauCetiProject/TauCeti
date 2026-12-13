@@ -10,13 +10,16 @@ public import Mathlib.Order.KrullDimension
 /-!
 # Krull dimension of products, intervals, unions of upper sets and strictly monotone maps
 
-Four facts about Krull dimension that hold in every preorder. The height of a pair is at
+Five facts about Krull dimension that hold in every preorder. The height of a pair is at
 most the sum of the heights of its components, so the Krull dimension of a product is at most the
 sum of the Krull dimensions of the factors. In the other direction, for `a ≤ b ≤ c` a strict chain
 in `[a, b]` and one in `[b, c]` concatenate to a strict chain in `[a, c]`, so the Krull dimension of
 `[a, c]` is at least the sum of those of `[a, b]` and `[b, c]`. In a modular lattice the two
 combine into additivity of Krull dimension on intervals
 (`Order.krullDim_Icc_eq_krullDim_Icc_add_krullDim_Icc`).
+
+Similarly, a strict chain ending at the first element of a strict chain `p` followed by `p` is a
+strict chain ending at the last element of `p`, so heights grow at least by the length along `p`.
 
 Next, a strict chain in a union of two upper sets lies entirely in the set that contains its
 first element, so the Krull dimension of the union is the larger of the two Krull dimensions. In a
@@ -36,6 +39,8 @@ extended above its last element. In topology this gives `dim Z + 1 ≤ dim Y` fo
 * `Order.krullDim_prod_le`: `dim (α × β) ≤ dim α + dim β`.
 * `Order.krullDim_Icc_add_krullDim_Icc_le`: `dim [a, b] + dim [b, c] ≤ dim [a, c]` for
   `a ≤ b ≤ c`.
+* `Order.height_head_add_length_le_height_last`: the last element of a strict chain `p` has
+  height at least the height of its first element plus the length of `p`.
 * `Order.krullDim_union_of_isUpperSet`: the Krull dimension of a union of two upper sets is the
   larger of their Krull dimensions.
 * `Order.krullDim_add_one_le_of_strictMono`: `dim α + 1 ≤ dim β` for a strictly monotone
@@ -120,6 +125,17 @@ theorem krullDim_Icc_add_krullDim_Icc_le {a b c : α} (hab : a ≤ b) (hbc : b �
   refine (add_le_add h₁ h₂).trans ?_
   rw [krullDim_eq_iSup_height_add_coheight_of_nonempty, ← WithBot.coe_add, WithBot.coe_le_coe]
   exact le_iSup (fun x ↦ height x + coheight x) b'
+
+/-- **Heights add along a strict chain**: the last element of a strict chain `p` has height at
+least the height of its first element plus the length of `p`, since a strict chain ending at
+`p.head` followed by `p` is a strict chain ending at `p.last`. -/
+theorem height_head_add_length_le_height_last (p : LTSeries α) :
+    height p.head + p.length ≤ height p.last := by
+  cases h : height p.head with
+  | top => rw [top_add, ← h]; exact height_mono p.head_le_last
+  | coe n =>
+    obtain ⟨q, hq, hlen⟩ := exists_series_of_height_eq_coe p.head h
+    simpa [hlen] using length_le_height_last (p := q.smash p hq)
 
 /-- The Krull dimension of a union of two upper sets is the larger of their Krull dimensions. -/
 theorem krullDim_union_of_isUpperSet {s t : Set α} (hs : IsUpperSet s) (ht : IsUpperSet t) :

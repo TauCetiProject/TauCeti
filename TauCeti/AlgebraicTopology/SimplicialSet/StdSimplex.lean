@@ -12,7 +12,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
 public import Mathlib.AlgebraicTopology.SimplicialSet.StdSimplexOne
 public import Mathlib.Data.Finset.Sort
-public import TauCeti.AlgebraicTopology.SimplexCategory.JoinVertex
+public import TauCeti.AlgebraicTopology.SimplexCategory.Basic
 import Mathlib.CategoryTheory.Functor.KanExtension.DenseAtYoneda
 import TauCeti.Order.Fin.Basic
 
@@ -34,6 +34,10 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
   simplices.
 * `SSet.stdSimplex.const_app_apply`: the constant map at a vertex of `Δ[n]` sends every simplex
   to the constant simplex at that vertex.
+* `SSet.stdSimplex.eq_const_of_forall_yonedaEquiv_apply` recognizes a constant map between
+  standard simplices from its values on vertices.
+* `SSet.stdSimplex.eq_const_of_yonedaEquiv_zero_eq_last` recognizes the constant map at the last
+  vertex from the image of the first vertex alone.
 * `SSet.stdSimplex.map_const`: simplicial operators fix the constant simplices of `Δ[n]`.
 * `SSet.stdSimplex.asOrderHom_monotone_functor_eq_const`: a simplex of `Δ[n]` all of whose
   vertices are `b` is, as a functor of finite linear orders, the constant functor at `b`.
@@ -235,6 +239,21 @@ simplex of `Δ[n]`. -/
 lemma yonedaEquiv_eq_app_id {X : SSet.{u}} {n : ℕ} (f : Δ[n] ⟶ X) :
     yonedaEquiv f = f.app _ (yonedaEquiv (𝟙 Δ[n])) := by
   rw [← yonedaEquiv_comp, Category.id_comp]
+
+/-- A map between standard simplices that sends every vertex to `e` is the constant map at `e`. -/
+lemma eq_const_of_forall_yonedaEquiv_apply {m n : ℕ} {q : (Δ[m] : SSet.{u}) ⟶ Δ[n]}
+    {e : Fin (n + 1)} (h : ∀ v, yonedaEquiv q v = e) :
+    q = SSet.const (stdSimplex.const n e _) := by
+  refine yonedaEquiv.injective (ext _ _ fun v ↦ (h v).trans ?_)
+  rw [yonedaEquiv_eq_app_id, const_app_apply]
+
+/-- A map between standard simplices that sends the first vertex to the last target vertex
+is constant at that vertex. -/
+lemma eq_const_of_yonedaEquiv_zero_eq_last {m n : ℕ} {q : (Δ[m] : SSet.{u}) ⟶ Δ[n]}
+    (h : yonedaEquiv q 0 = Fin.last n) : q = SSet.const (stdSimplex.const n (Fin.last n) _) := by
+  refine eq_const_of_forall_yonedaEquiv_apply fun j ↦ le_antisymm (Fin.le_last _) ?_
+  rw [← h]
+  exact monotone_apply _ (Fin.zero_le j)
 
 /-- A map of standard simplices `g : Δ[d'] ⟶ Δ[d]` sends the vertex `j` of `Δ[d']` to the vertex
 `yonedaEquiv g j` of `Δ[d]`. -/

@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ZMod.Defs
+public import Mathlib.Algebra.Group.AddChar
+public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.Circulant
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import TauCeti.Data.ZMod.Units
 
 /-!
-# The commutant of the cyclic shift
+# The cyclic shift and the circulant matrices
 
 For an additive group `n` and `k : n`, the matrix `circulant (Pi.single k 1)` is the permutation
 matrix of the left translation by `k`: it sends the basis vector at `j` to the basis vector at
@@ -19,7 +20,9 @@ matrix of the left translation by `k`: it sends the basis vector at `j` to the b
 the matrices commuting with the cyclic shift are exactly the circulant matrices. The vector
 `circulant v *ᵥ x` is the cyclic convolution of `v` and `x`. Thus, for `N ≠ 0` and a commutative
 semiring `α` such as `ℂ`, the `α`-linear maps of `ZMod N → α` that commute with the cyclic shift
-are exactly the convolutions.
+are exactly the convolutions. Conversely, every circulant matrix is a linear combination of the
+powers of the cyclic shift, and every circulant matrix multiplies each additive character by a
+scalar.
 
 The commutant results hold over any `NonAssocSemiring`, the entry lemmas over any
 `NonUnitalNonAssocSemiring`, and the characterization of circulant matrices needs no hypothesis on
@@ -31,6 +34,16 @@ is needed.
 * `Matrix.mul_circulant_single_apply`, `Matrix.circulant_single_mul_apply`: multiplying by
   `circulant (Pi.single k a)` on the right or on the left translates the column index by `k` or
   the row index by `-k`, and multiplies by `a`.
+* `Matrix.one_add_circulant_single_apply`: the entries of the identity plus
+  `circulant (Pi.single k 1)`.
+* `Matrix.circulant_single_mul_circulant_single`, `Matrix.circulant_single_one_pow`: the
+  translation matrices multiply as the translations compose.
+* `Matrix.circulant_eq_sum_smul_circulant_single`: a circulant matrix is the linear combination
+  of the translation matrices with the entries of its first column as coefficients.
+* `Matrix.circulant_eq_sum_smul_shift_pow`: for `N ≠ 0`, a circulant matrix indexed by `ZMod N`
+  is a polynomial in the cyclic shift, `circulant a = ∑ₖ a k • circulant (Pi.single 1 1) ^ k.val`.
+* `Matrix.circulant_mulVec_addChar`: `circulant v` multiplies an additive character `ψ` by
+  `∑ m, v m * ψ (-m)`.
 * `Matrix.exists_eq_circulant_iff`: a matrix is circulant exactly when its entries are invariant
   under the simultaneous right translation of both indices by the same element.
 * `Matrix.commute_circulant_single_iff_apply_add_add`: a matrix commutes with
@@ -73,7 +86,69 @@ theorem circulant_single_mul_apply (M : Matrix n m α) (k : n) (a : α) (i : n) 
     exact if_congr (by rw [sub_eq_iff_eq_add, ← neg_add_eq_iff_eq_add, eq_comm]) rfl rfl
   rw [mul_apply', hrow, single_dotProduct]
 
+/-- The translation matrices multiply as the translations compose: the product of
+`circulant (Pi.single k a)` and `circulant (Pi.single l b)` is
+`circulant (Pi.single (k + l) (a * b))`. -/
+@[simp]
+theorem circulant_single_mul_circulant_single (k l : n) (a b : α) :
+    circulant (Pi.single k a) * circulant (Pi.single l b) =
+      circulant (Pi.single (k + l) (a * b)) := by
+  ext i j
+  simp only [circulant_single_mul_apply, circulant_apply, Pi.single_apply, add_sub_assoc,
+    neg_add_eq_iff_eq_add, mul_ite, mul_zero]
+
 end Apply
+
+/-- A circulant matrix is the linear combination of the translation matrices
+`circulant (Pi.single k 1)` with the entries of its first column as coefficients. -/
+theorem circulant_eq_sum_smul_circulant_single [NonAssocSemiring α] [Fintype n] [DecidableEq n]
+    [Sub n] (v : n → α) :
+    circulant v = ∑ k, v k • circulant (Pi.single k 1) := by
+  ext i j
+  simp [Matrix.sum_apply, Pi.single_apply]
+
+section Pow
+
+variable [Semiring α] [Fintype n] [DecidableEq n] [AddGroup n]
+
+/-- The `m`-th power of the translation matrix `circulant (Pi.single k 1)` is the translation
+matrix of `m • k`. -/
+@[simp]
+theorem circulant_single_one_pow (k : n) (m : ℕ) :
+    circulant (Pi.single k (1 : α)) ^ m = circulant (Pi.single (m • k) 1) := by
+  induction m with
+  | zero => simp
+  | succ m ih => rw [pow_succ, ih, circulant_single_mul_circulant_single, mul_one, succ_nsmul]
+
+/-- For `N ≠ 0`, a circulant matrix indexed by `ZMod N` is a polynomial in the cyclic shift
+`circulant (Pi.single 1 1)`: `circulant a = ∑ₖ a k • circulant (Pi.single 1 1) ^ k.val`. See
+Plonka, Potts, Steidl and Tasche, *Numerical Fourier Analysis*, §3.3, (3.50). -/
+theorem circulant_eq_sum_smul_shift_pow {N : ℕ} [NeZero N] (a : ZMod N → α) :
+    circulant a = ∑ k : ZMod N, a k • circulant (Pi.single (1 : ZMod N) (1 : α)) ^ k.val := by
+  simp only [circulant_single_one_pow, nsmul_eq_mul, mul_one, ZMod.natCast_zmod_val]
+  exact circulant_eq_sum_smul_circulant_single a
+
+end Pow
+
+/-- The circulant with first column `v` multiplies every additive character `ψ`, viewed as a
+vector, by `∑ m, v m * ψ (-m)`. Over a nontrivial semiring `ψ` is nonzero, since `ψ 0 = 1`, so it
+is an eigenvector. -/
+theorem circulant_mulVec_addChar [Semiring α] [Fintype n] [AddGroup n] (v : n → α)
+    (ψ : AddChar n α) :
+    circulant v *ᵥ ⇑ψ = (∑ m, v m * ψ (-m)) • ⇑ψ := by
+  ext i
+  simp only [mulVec, dotProduct, circulant_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_mul]
+  refine Fintype.sum_equiv (Equiv.subLeft i) _ _ fun j ↦ ?_
+  rw [Equiv.subLeft_apply, mul_assoc, ← AddChar.map_add_eq_mul, neg_sub, sub_add_cancel]
+
+/-- The entries of the identity plus `circulant (Pi.single k 1)`: the entry in row `i` and column
+`j` is the sum of the indicators of `i = j` and `i = j + k`. -/
+theorem one_add_circulant_single_apply [Zero α] [One α] [Add α] [AddCommGroup n] [DecidableEq n]
+    (k i j : n) :
+    (1 + circulant (Pi.single k 1) : Matrix n n α) i j =
+      (if i = j then 1 else 0) + if i = j + k then 1 else 0 := by
+  simp only [Matrix.add_apply, Matrix.one_apply, circulant_apply, Pi.single_apply,
+    sub_eq_iff_eq_add']
 
 /-- A matrix indexed by an additive group is circulant exactly when its entries are invariant
 under the simultaneous right translation of both indices by the same element. The vector is then

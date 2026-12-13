@@ -74,6 +74,8 @@ Public formalization references:
   shell about the origin in polar coordinates.
 * `TauCeti.integrableOn_fun_norm_sub_addHaar`: a function of the distance to a point `c` is
   integrable on a ball about `c` if and only if its radial integrand is integrable.
+* `TauCeti.setIntegral_ball_fun_norm_addHaar`: the integral of a radial function over a ball about
+  the origin in polar coordinates.
 * `MeasureTheory.LocallyIntegrable.locallyIntegrableOn_Ioi_of_comp_norm`: the profile of a
   locally integrable radial function is locally integrable on `(0, ∞)`.
 * `TauCeti.integrable_iff_integrableOn_Ioi_of_radial`,
@@ -403,6 +405,19 @@ theorem integrableOn_fun_norm_sub_addHaar {f : ℝ → F} {c : E} {r : ℝ} :
       (measurableEmbedding_addRight c), preimage_add_right_ball, sub_self]
   simp only [Function.comp_def, add_sub_cancel_right]
 
+/-- **A radial function over a ball in polar coordinates.** The integral of `x ↦ f ‖x‖` over
+`ball 0 R` is `d μ(ball 0 1) ∫_{(0, R)} r ^ (d - 1) f r dr`. No integrability is assumed. This
+restricts Mathlib's `MeasureTheory.integral_fun_norm_addHaar` to a ball. -/
+theorem setIntegral_ball_fun_norm_addHaar (f : ℝ → F) (R : ℝ) :
+    ∫ x in ball (0 : E) R, f ‖x‖ ∂μ = Module.finrank ℝ E • μ.real (ball (0 : E) 1) •
+      ∫ r in Ioo 0 R, r ^ (Module.finrank ℝ E - 1) • f r := by
+  have hind : (ball (0 : E) R).indicator (fun x ↦ f ‖x‖) = fun x ↦ (Iio R).indicator f ‖x‖ := by
+    ext x
+    simp only [indicator, mem_ball_zero_iff, mem_Iio]
+  rw [← integral_indicator measurableSet_ball, hind, integral_fun_norm_addHaar μ]
+  simp_rw [← indicator_smul_apply (Iio R) (fun r : ℝ ↦ r ^ (Module.finrank ℝ E - 1)) f]
+  rw [setIntegral_indicator measurableSet_Iio, Ioi_inter_Iio]
+
 /-- The profile of a locally integrable radial function is locally integrable on `(0, ∞)`. -/
 theorem _root_.MeasureTheory.LocallyIntegrable.locallyIntegrableOn_Ioi_of_comp_norm {V : ℝ → F}
     (hw : LocallyIntegrable (fun x : E ↦ V ‖x‖) μ) : LocallyIntegrableOn V (Ioi 0) := by
@@ -599,6 +614,12 @@ theorem toSphere_singleton [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure]
   rw [Set.smul_singleton]
   rintro _ ⟨r, -, rfl⟩
   exact Submodule.smul_mem _ r (Submodule.mem_span_singleton_self _)
+
+/-- In a nontrivial space, the unit sphere has positive surface measure. -/
+theorem toSphere_real_univ_pos [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] [Nontrivial E] :
+    0 < μ.toSphere.real univ := by
+  have : NeZero μ.toSphere := ⟨μ.toSphere_ne_zero⟩
+  exact measureReal_univ_pos
 
 end MeasureTheory.Measure
 

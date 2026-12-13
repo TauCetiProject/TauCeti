@@ -9,7 +9,6 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.Submersion
 public import Mathlib.Topology.Algebra.ProperAction.Basic
-public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.Algebra.GroupAction.TypeTags
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.Algebra.TypeTags
@@ -20,9 +19,9 @@ import TauCeti.Geometry.Manifold.GroupAction.Orbit
 import TauCeti.Geometry.Manifold.GroupAction.Slice.Chart
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.Submersion.Basic
-import TauCeti.Geometry.Manifold.Submersion.Diffeomorph
 import TauCeti.Geometry.Manifold.Submersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.LinearAlgebra.LinearMap.Comp
@@ -36,11 +35,9 @@ finite-dimensional boundaryless smooth manifold `M`. The **quotient manifold the
 the orbit space `M ⧸ G` (with its quotient topology) is a smooth manifold of dimension
 `dim M - dim G` for which the orbit projection `π : M → M ⧸ G` is a smooth submersion with fibre
 complement `E` (the model space of `G`) and vertical tangent space `ker dπ_x = 𝔤 · x`. This file
-proves it, together with its smooth descent, universal property, uniqueness up to canonical
-diffeomorphism, equivariant functoriality, and additive Lie group counterpart (for actions on
-`AddAction.orbitRel.Quotient G M`, such as tori `(ℝ / 2πℤ)^k`). Quotients of this kind are the
-reduced spaces of symplectic reduction, Delzant quotients, and the homogeneous spaces of Lie
-groups.
+proves the theorem for both multiplicative and additive Lie group actions. The additive version
+applies, for example, to a torus `(ℝ / 2πℤ)^k` acting freely and properly on `M`. Examples of
+orbit manifolds include symplectic reduced spaces, Delzant quotients and homogeneous spaces.
 
 The charts come from transverse slices. At `x : M`, choose a complement `W` of the orbit tangent
 space `𝔤 · x` in the model space `E'` of `M` and a linear isomorphism `e` of `ℝ^(dim M - dim G)`
@@ -74,16 +71,9 @@ nonempty `dim G ≤ dim M` (`TauCeti.finrank_le_of_properSMul_of_isCancelSMul`,
 
 * `ProperSMul.QuotientModelSpace`: the model space `EuclideanSpace ℝ (Fin (dim E' - dim E))`.
 * `ProperSMul.orbitRelQuotientChartedSpace`: the slice charts on `M ⧸ G`.
-* `ProperSMul.diffeomorphOfOrbitSubmersion`: for a free proper smooth Lie group action and `m ≤ ∞`,
-  the canonical `C^m` diffeomorphism `(M ⧸ G) ≃ₘ^m Q` induced by any surjective `C^m` submersion
-  `p : M → Q` whose fibres are the `G`-orbits.
-* `ProperSMul.orbitRelQuotientDiffeomorph`: the `C^m` diffeomorphism of orbit manifolds induced by
-  an equivariant `C^m` diffeomorphism (`m ≤ ∞`).
-* `ProperVAdd.orbitRelQuotientChartedSpace`,
-  `ProperVAdd.orbitRelQuotientDiffeomorphMultiplicative`,
-  `ProperVAdd.diffeomorphOfOrbitSubmersion`,
-  `ProperVAdd.orbitRelQuotientDiffeomorph`: the additive Lie group counterparts on
-  `AddAction.orbitRel.Quotient G M`, pulled back from `Multiplicative G`.
+* `ProperVAdd.orbitRelQuotientChartedSpace` and
+  `ProperVAdd.orbitRelQuotientDiffeomorphMultiplicative`: the additive orbit manifold and its
+  identification with the orbit manifold for `Multiplicative G`.
 
 ## Main results
 
@@ -104,16 +94,11 @@ nonempty `dim G ≤ dim M` (`TauCeti.finrank_le_of_properSMul_of_isCancelSMul`,
   differential of the orbit projection at `y` is the orbit tangent space `𝔤 · y`.
 * `ProperSMul.isLocalDiffeomorphAt_smul_section`: a smooth local section `s` of the orbit
   projection is a transverse slice, so `(g, q) ↦ g • s q` is a local diffeomorphism.
-* `ProperSMul.contMDiffAt_orbitRelQuotientLift_iff`,
-  `ProperSMul.contMDiff_orbitRelQuotientLift_iff`,
-  `ProperSMul.existsUnique_contMDiff_comp_quotientMk_eq`,
-  `ProperSMul.contMDiff_orbitRelQuotientMap` (and their `ProperVAdd.*` counterparts): smooth
-  descent, universal property, and functoriality for `m ≤ ∞`.
-* `ProperSMul.isSubmersion_orbitRelQuotientMap`, `ProperVAdd.isSubmersion_orbitRelQuotientMap`: an
-  equivariant `C^m` submersion descends to a `C^m` submersion of orbit spaces, for `1 ≤ m ≤ ∞`.
-* `ProperSMul.contMDiffSMul_orbitRelQuotient`, `ProperSMul.contMDiffConstSMul_orbitRelQuotient`
-  (and their `ProperVAdd.*` counterparts): a smooth action commuting with that of `G`, or an action
-  by smooth maps commuting with it, descends to one on `M ⧸ G`.
+
+Smooth descent and equivariant maps are developed in
+`TauCeti.Geometry.Manifold.GroupAction.Quotient.Descent`. The canonical identification with the
+target of any surjective submersion with orbit fibres is in
+`TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion`.
 
 ## References
 
@@ -222,16 +207,6 @@ private theorem isLocalDiffeomorphAt_smul_slice {x : M}
     ((Diffeomorph.refl I G ∞).isLocalDiffeomorph 1).prodMap (e.toDiffeomorph.isLocalDiffeomorph 0))
 
 omit [IsCancelSMul G M] in
-/-- The slice through `x` is smooth where `φ x + e v` lies in the target of `φ`. -/
-private theorem contMDiffOn_slice {x : M} (hx : _root_.MulAction.stabilizer G x = ⊥) :
-    ContMDiffOn 𝓘(ℝ, QuotientModelSpace E E') I' ∞ (slice I G I' hx)
-      ((fun v ↦ extChartAt I' x x + (sliceEquiv I G I' hx v : E')) ⁻¹'
-        (extChartAt I' x).target) :=
-  (contMDiffOn_extChartAt_symm x).comp
-    (contDiff_const.add ((sliceComplement I G I' x).subtypeL.contDiff.comp
-      (sliceEquiv I G I' hx).contDiff)).contMDiff.contMDiffOn fun _ hv ↦ hv
-
-omit [IsCancelSMul G M] in
 /-- Properness and trivial stabilizer at `x` give an open neighbourhood `U` of `0` on which the
 slice through `x` is smooth and over which the slice map is injective and a local diffeomorphism on
 all of `G × U`. -/
@@ -244,13 +219,13 @@ private theorem exists_sliceDomain {x : M} (hx : _root_.MulAction.stabilizer G x
   have hloc := isLocalDiffeomorphAt_smul_slice (I := I) (G := G) (I' := I') hx
   obtain ⟨U₁, hU₁, h0U₁, hinj, hlocOn⟩ :=
     hloc.exists_isOpen_smul_slice (by rwa [slice_zero])
-  set B := (fun v ↦ extChartAt I' x x + (sliceEquiv I G I' hx v : E')) ⁻¹'
-    (extChartAt I' x).target
-  have hB : IsOpen B := (isOpen_extChartAt_target x).preimage (continuous_const.add
-    (continuous_subtypeVal.comp (sliceEquiv I G I' hx).continuous))
-  have h0B : (0 : QuotientModelSpace E E') ∈ B := by simp [B]
-  exact ⟨U₁ ∩ B, hU₁.inter hB, ⟨h0U₁, h0B⟩,
-    (contMDiffOn_slice hx).mono inter_subset_right,
+  -- The slice through `x` is the chart slice in the direction of `ι ∘ e`, for the linear
+  -- coordinates `e` on the complement and its inclusion `ι` into the model space.
+  let L := (sliceComplement I G I' x).subtypeL.comp (sliceEquiv I G I' hx).toContinuousLinearMap
+  exact ⟨U₁ ∩ {v | extChartAt I' x x + L v ∈ (extChartAt I' x).target},
+    hU₁.inter (isOpen_setOf_extChartAt_add_mem_target x L),
+    ⟨h0U₁, zero_mem_setOf_extChartAt_add_mem_target x L⟩,
+    (contMDiffOn_extChartAt_symm_add x L).mono inter_subset_right,
     hinj.mono (prod_mono_right inter_subset_left),
     fun ⟨⟨g, v⟩, _, hv⟩ ↦ hlocOn ⟨(g, v), mem_univ _, hv.1⟩⟩
 
@@ -663,275 +638,6 @@ theorem exists_orbitRelQuotient_isSubmersion
   exact ⟨orbitRelQuotientChartedSpace I G I' M, instIsManifoldOrbitRelQuotient,
     isSubmersion_quotientMk (I := I) (G := G)⟩
 
-/-! ### Smooth descent, universal property and equivariant maps -/
-
-section Descent
-
-variable {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
-  {IN : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N]
-  {m : ℕ∞ω}
-
-/-- For a free proper smooth Lie group action and `m ≤ ∞`, the descent
-`TauCeti.MulAction.orbitRelQuotientLift f hf` of a `G`-invariant map `f : M → N` is `C^m` at `[x]`
-exactly when `f` is `C^m` at `x`. -/
-theorem contMDiffAt_orbitRelQuotientLift_iff (hm : m ≤ ∞) {f : M → N}
-    {hf : ∀ (g : G) (x : M), f (g • x) = f x} {x : M} :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    ContMDiffAt 𝓘(ℝ, QuotientModelSpace E E') IN m
-      (TauCeti.MulAction.orbitRelQuotientLift f hf)
-      (Quotient.mk (_root_.MulAction.orbitRel G M) x) ↔
-      ContMDiffAt I' IN m f x := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  rw [← (((isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)).isSubmersionAt
-    x).contMDiffAt_comp_iff hm), TauCeti.MulAction.orbitRelQuotientLift_comp_mk]
-
-/-- **Smooth descent to the orbit space.** For a free proper smooth Lie group action and `m ≤ ∞`,
-the descent `TauCeti.MulAction.orbitRelQuotientLift f hf` of a `G`-invariant map `f : M → N` is
-`C^m` on `M ⧸ G` exactly when `f` is `C^m` on `M`. -/
-theorem contMDiff_orbitRelQuotientLift_iff (hm : m ≤ ∞) {f : M → N}
-    {hf : ∀ (g : G) (x : M), f (g • x) = f x} :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    ContMDiff 𝓘(ℝ, QuotientModelSpace E E') IN m
-      (TauCeti.MulAction.orbitRelQuotientLift f hf) ↔
-      ContMDiff I' IN m f := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  rw [← ((isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)).contMDiff_comp_iff
-    Quotient.mk_surjective hm), TauCeti.MulAction.orbitRelQuotientLift_comp_mk]
-
-/-- **Universal property of the quotient manifold.** For a free proper smooth Lie group action,
-every `G`-invariant `C^m` map (`m ≤ ∞`) `f : M → N` factors uniquely through
-`Quotient.mk (MulAction.orbitRel G M)` as a `C^m` map on `M ⧸ G`. -/
-theorem existsUnique_contMDiff_comp_quotientMk_eq (hm : m ≤ ∞) {f : M → N}
-    (hf_diff : ContMDiff I' IN m f) (hf_inv : ∀ (g : G) (x : M), f (g • x) = f x) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    ∃! f' : _root_.MulAction.orbitRel.Quotient G M → N,
-      ContMDiff 𝓘(ℝ, QuotientModelSpace E E') IN m f' ∧
-        f' ∘ Quotient.mk (_root_.MulAction.orbitRel G M) = f := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  refine (isSubmersion_quotientMk (I := I) (G := G) (I' := I')
-    (M := M)).existsUnique_contMDiff_comp_eq Quotient.mk_surjective hm hf_diff ?_
-  rintro x y hxy
-  obtain ⟨g, rfl⟩ := _root_.MulAction.orbitRel_apply.1 (Quotient.exact hxy)
-  exact hf_inv g y
-
-/-- **Commuting actions descend smoothly to the orbit manifold.** For a free proper smooth Lie
-group action of `G` on `M` and `m ≤ ∞`, a `C^m` action of `L` on `M` commuting with that of `G`
-induces a `C^m` action `l • [x] = [l • x]` on `M ⧸ G`
-(`MulAction.orbitRel.Quotient.instSMulOfSMulCommClass`), for a manifold `L` with boundaryless
-model. -/
-theorem contMDiffSMul_orbitRelQuotient (hm : m ≤ ∞) {EL HL L : Type*} [NormedAddCommGroup EL]
-    [NormedSpace ℝ EL] [TopologicalSpace HL] {IL : ModelWithCorners ℝ EL HL} [IL.Boundaryless]
-    [TopologicalSpace L] [ChartedSpace HL L] [IsManifold IL ∞ L] [SMul L M]
-    [SMulCommClass L G M] [ContMDiffSMul IL I' m L M] :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    ContMDiffSMul IL 𝓘(ℝ, QuotientModelSpace E E') m L
-      (_root_.MulAction.orbitRel.Quotient G M) := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  have hπ := isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)
-  refine ⟨((IsSubmersion.id.prodMap hπ).contMDiff_comp_iff
-    (surjective_id.prodMap Quotient.mk_surjective) hm).1 ?_⟩
-  rw [_root_.MulAction.orbitRel.Quotient.smul_comp_prodMap_mk]
-  exact (hπ.contMDiff.of_le hm).comp ContMDiffSMul.contMDiff_smul
-
-/-- **Commuting actions by smooth maps descend to the orbit manifold.** For a free proper smooth Lie
-group action of `G` on `M` and `m ≤ ∞`, an action of `L` on `M` by `C^m` maps commuting with that
-of `G` induces an action `l • [x] = [l • x]` on `M ⧸ G` by `C^m` maps. No topology on `L` is
-needed. -/
-theorem contMDiffConstSMul_orbitRelQuotient (hm : m ≤ ∞) {L : Type*} [SMul L M]
-    [SMulCommClass L G M] [ContMDiffConstSMul I' m L M] :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    ContMDiffConstSMul 𝓘(ℝ, QuotientModelSpace E E') m L
-      (_root_.MulAction.orbitRel.Quotient G M) := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  have hπ := isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)
-  refine ⟨fun l ↦ (hπ.contMDiff_comp_iff Quotient.mk_surjective hm).1 ?_⟩
-  rw [_root_.MulAction.orbitRel.Quotient.smul_comp_mk]
-  exact (hπ.contMDiff.of_le hm).comp (contMDiff_const_smul l)
-
-variable (I) in
-/-- **Canonical `C^m` diffeomorphism with any `C^m` orbit submersion.** For a free proper smooth
-Lie group action of `G` on a boundaryless manifold `M` and `m ≤ ∞`, if `p : M → Q` is a surjective
-`C^m` submersion whose fibres are the `G`-orbits (`p x = p y ↔ ∃ g : G, g • y = x`), then `p`
-descends to a `C^m` diffeomorphism `(M ⧸ G) ≃ₘ^m Q` sending `[x]` to `p x`. -/
-def diffeomorphOfOrbitSubmersion
-    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
-    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
-    (hm : m ≤ ∞) (p : M → Q) (hp : IsSubmersion I' JQ m p) (hp_surj : Surjective p)
-    (hfib : ∀ x y : M, p x = p y ↔ ∃ g : G, g • y = x) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    _root_.MulAction.orbitRel.Quotient G M ≃ₘ^m⟮𝓘(ℝ, QuotientModelSpace E E'), JQ⟯ Q :=
-  letI := orbitRelQuotientChartedSpace I G I' M
-  let e : _root_.MulAction.orbitRel.Quotient G M ≃ Q :=
-    (Quotient.congrRight fun x y ↦
-      (_root_.MulAction.orbitRel_apply.trans _root_.MulAction.mem_orbit_iff).trans
-        (hfib x y).symm).trans
-      (Setoid.quotientKerEquivOfSurjective p hp_surj)
-  e.diffeomorphOfSubmersions
-    ((isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)).of_le hm)
-    Quotient.mk_surjective hp (funext fun _ ↦ rfl)
-
-variable (I) in
-/-- `diffeomorphOfOrbitSubmersion` sends the orbit `[x]` to `p x`. -/
-@[simp]
-theorem diffeomorphOfOrbitSubmersion_mk
-    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
-    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
-    (hm : m ≤ ∞) (p : M → Q) (hp : IsSubmersion I' JQ m p) (hp_surj : Surjective p)
-    (hfib : ∀ x y : M, p x = p y ↔ ∃ g : G, g • y = x) (x : M) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    diffeomorphOfOrbitSubmersion I hm p hp hp_surj hfib
-      (Quotient.mk (_root_.MulAction.orbitRel G M) x) = p x := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  rw [diffeomorphOfOrbitSubmersion, Equiv.diffeomorphOfSubmersions_apply]
-  -- Both `Quotient.congrRight` and `Setoid.quotientKerEquivOfSurjective` compute on `Quotient.mk`
-  -- by `Quot.lift_beta`, so `(e ∘ Quotient.mk _) x` is definitionally `p x`.
-  rfl
-
-variable (I) in
-/-- Composing `diffeomorphOfOrbitSubmersion` with the orbit projection recovers `p`. -/
-@[simp]
-theorem diffeomorphOfOrbitSubmersion_comp_mk
-    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
-    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
-    (hm : m ≤ ∞) (p : M → Q) (hp : IsSubmersion I' JQ m p) (hp_surj : Surjective p)
-    (hfib : ∀ x y : M, p x = p y ↔ ∃ g : G, g • y = x) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    ⇑(diffeomorphOfOrbitSubmersion I hm p hp hp_surj hfib) ∘
-      Quotient.mk (_root_.MulAction.orbitRel G M) = p := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  ext x
-  exact diffeomorphOfOrbitSubmersion_mk I hm p hp hp_surj hfib x
-
-variable (I) in
-/-- The inverse of `diffeomorphOfOrbitSubmersion` sends `p x` back to `[x]`. -/
-@[simp]
-theorem diffeomorphOfOrbitSubmersion_symm_apply
-    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
-    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
-    (hm : m ≤ ∞) (p : M → Q) (hp : IsSubmersion I' JQ m p) (hp_surj : Surjective p)
-    (hfib : ∀ x y : M, p x = p y ↔ ∃ g : G, g • y = x) (x : M) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    (diffeomorphOfOrbitSubmersion I hm p hp hp_surj hfib).symm (p x) =
-      Quotient.mk (_root_.MulAction.orbitRel G M) x := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  exact (diffeomorphOfOrbitSubmersion I hm p hp hp_surj hfib).symm_apply_eq.2
-    (diffeomorphOfOrbitSubmersion_mk I hm p hp hp_surj hfib x).symm
-
-section Equivariant
-
-variable {E₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂]
-  {H₂ : Type*} [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂}
-  {G₂ : Type*} [TopologicalSpace G₂] [ChartedSpace H₂ G₂] [Group G₂] [LieGroup I₂ ∞ G₂]
-  {E₂' : Type*} [NormedAddCommGroup E₂'] [NormedSpace ℝ E₂'] [FiniteDimensional ℝ E₂']
-  {H₂' : Type*} [TopologicalSpace H₂'] {I₂' : ModelWithCorners ℝ E₂' H₂'} [I₂'.Boundaryless]
-  {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace H₂' M₂] [IsManifold I₂' ∞ M₂] [MulAction G₂ M₂]
-  [ContMDiffSMul I₂ I₂' ∞ G₂ M₂] [ProperSMul G₂ M₂] [IsCancelSMul G₂ M₂]
-
-/-- **Smoothness of equivariant maps on orbit spaces.** For `m ≤ ∞`, a `C^m` map `φ : M →ₑ[σ] M₂`
-between two free proper smooth Lie group actions descends to a `C^m` map `M ⧸ G → M₂ ⧸ G₂`. -/
-theorem contMDiff_orbitRelQuotientMap (hm : m ≤ ∞) {σ : G → G₂} {φ : M →ₑ[σ] M₂}
-    (hφ : ContMDiff I' I₂' m φ) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-    ContMDiff 𝓘(ℝ, QuotientModelSpace E E') 𝓘(ℝ, QuotientModelSpace E₂ E₂') m
-      (MulActionHom.orbitRelQuotientMap φ) := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  let _ := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-  rw [← (isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)).contMDiff_comp_iff
-    Quotient.mk_surjective hm, MulActionHom.orbitRelQuotientMap_comp_mk]
-  exact ((contMDiff_quotientMk (I := I₂) (G := G₂) (I' := I₂') (M := M₂)).of_le hm).comp hφ
-
-/-- **Submersions on orbit spaces.** For `1 ≤ m ≤ ∞`, a `C^m` submersion `φ : M →ₑ[σ] M₂` between
-two free proper smooth Lie group actions descends to a `C^m` submersion `M ⧸ G → M₂ ⧸ G₂`. -/
-theorem isSubmersion_orbitRelQuotientMap (hm : m ≤ ∞) (hm₁ : 1 ≤ m) {σ : G → G₂}
-    {φ : M →ₑ[σ] M₂} (hφ : IsSubmersion I' I₂' m φ) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-    IsSubmersion 𝓘(ℝ, QuotientModelSpace E E') 𝓘(ℝ, QuotientModelSpace E₂ E₂') m
-      (MulActionHom.orbitRelQuotientMap φ) := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  let _ := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-  have : IsManifold I' m M := .of_le hm
-  have : IsManifold 𝓘(ℝ, QuotientModelSpace E E') m (_root_.MulAction.orbitRel.Quotient G M) :=
-    .of_le hm
-  have : IsManifold 𝓘(ℝ, QuotientModelSpace E₂ E₂') m
-      (_root_.MulAction.orbitRel.Quotient G₂ M₂) := .of_le hm
-  have hq := (isSubmersion_quotientMk (I := I₂) (G := G₂) (I' := I₂') (M := M₂)).of_le hm
-  refine IsSubmersion.of_comp ?_ ((contMDiff_quotientMk (I := I) (G := G)).of_le hm)
-    Quotient.mk_surjective (contMDiff_orbitRelQuotientMap hm hφ.contMDiff) hm₁
-  rw [MulActionHom.orbitRelQuotientMap_comp_mk]
-  exact hq.comp hφ hm₁
-
-variable (I I₂) in
-/-- **An equivariant `C^m` diffeomorphism induces a `C^m` diffeomorphism of orbit manifolds.**
-For `m ≤ ∞`, if `e : M ≃ₘ^m⟮I', I₂'⟯ M₂` intertwines two free proper smooth Lie group actions
-along a group isomorphism `φ : G ≃* G₂`, then
-`TauCeti.MulAction.orbitRelQuotientCongr φ e.toEquiv he` is a `C^m` diffeomorphism
-`(M ⧸ G) ≃ₘ^m (M₂ ⧸ G₂)`. No smoothness assumption on `φ` is needed. -/
-def orbitRelQuotientDiffeomorph (hm : m ≤ ∞) (φ : G ≃* G₂) (e : M ≃ₘ^m⟮I', I₂'⟯ M₂)
-    (he : ∀ (g : G) (x : M), e (g • x) = φ g • e x) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-    _root_.MulAction.orbitRel.Quotient G M ≃ₘ^m⟮𝓘(ℝ, QuotientModelSpace E E'),
-      𝓘(ℝ, QuotientModelSpace E₂ E₂')⟯ _root_.MulAction.orbitRel.Quotient G₂ M₂ :=
-  letI := orbitRelQuotientChartedSpace I G I' M
-  letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-  { toEquiv := TauCeti.MulAction.orbitRelQuotientCongr φ e.toEquiv he
-    contMDiff_toFun :=
-      ((isSubmersion_quotientMk (I := I) (G := G)).contMDiff_comp_iff
-        Quotient.mk_surjective hm).1 <|
-        (((contMDiff_quotientMk (I := I₂) (G := G₂)).of_le hm).comp e.contMDiff).congr fun x ↦
-          TauCeti.MulAction.orbitRelQuotientCongr_mk φ e.toEquiv he x
-    contMDiff_invFun :=
-      ((isSubmersion_quotientMk (I := I₂) (G := G₂)).contMDiff_comp_iff
-        Quotient.mk_surjective hm).1 <|
-        (((contMDiff_quotientMk (I := I) (G := G)).of_le hm).comp e.symm.contMDiff).congr fun y ↦
-          TauCeti.MulAction.orbitRelQuotientCongr_symm_mk φ e.toEquiv he y }
-
-variable (I I₂) in
-/-- The underlying equivalence of `orbitRelQuotientDiffeomorph` is
-`TauCeti.MulAction.orbitRelQuotientCongr`. -/
-@[simp]
-theorem orbitRelQuotientDiffeomorph_toEquiv (hm : m ≤ ∞) (φ : G ≃* G₂)
-    (e : M ≃ₘ^m⟮I', I₂'⟯ M₂) (he : ∀ (g : G) (x : M), e (g • x) = φ g • e x) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-    (orbitRelQuotientDiffeomorph I I₂ hm φ e he).toEquiv =
-      TauCeti.MulAction.orbitRelQuotientCongr φ e.toEquiv he :=
-  (rfl)
-
-variable (I I₂) in
-/-- `orbitRelQuotientDiffeomorph` sends `[x]` to `[e x]`. -/
-@[simp]
-theorem orbitRelQuotientDiffeomorph_mk (hm : m ≤ ∞) (φ : G ≃* G₂)
-    (e : M ≃ₘ^m⟮I', I₂'⟯ M₂) (he : ∀ (g : G) (x : M), e (g • x) = φ g • e x) (x : M) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-    orbitRelQuotientDiffeomorph I I₂ hm φ e he
-      (Quotient.mk (_root_.MulAction.orbitRel G M) x) =
-      Quotient.mk (_root_.MulAction.orbitRel G₂ M₂) (e x) := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  let _ := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-  exact TauCeti.MulAction.orbitRelQuotientCongr_mk φ e.toEquiv he x
-
-variable (I I₂) in
-/-- The inverse of `orbitRelQuotientDiffeomorph` sends `[y]` to `[e.symm y]`. -/
-@[simp]
-theorem orbitRelQuotientDiffeomorph_symm_mk (hm : m ≤ ∞) (φ : G ≃* G₂)
-    (e : M ≃ₘ^m⟮I', I₂'⟯ M₂) (he : ∀ (g : G) (x : M), e (g • x) = φ g • e x) (y : M₂) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-    (orbitRelQuotientDiffeomorph I I₂ hm φ e he).symm
-      (Quotient.mk (_root_.MulAction.orbitRel G₂ M₂) y) =
-      Quotient.mk (_root_.MulAction.orbitRel G M) (e.symm y) := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  let _ := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-  exact TauCeti.MulAction.orbitRelQuotientCongr_symm_mk φ e.toEquiv he y
-
-end Equivariant
-
-end Descent
-
 end ProperSMul
 
 /-! ### Additive Lie group actions -/
@@ -1158,259 +864,5 @@ theorem exists_orbitRelQuotient_isSubmersion
   let _ : IsCancelVAdd G M := isCancelVAdd_iff_eq_zero_of_vadd_eq.2 hfree
   exact ⟨orbitRelQuotientChartedSpace I G I' M, instIsManifoldOrbitRelQuotient,
     isSubmersion_quotientMk (I := I) (G := G)⟩
-
-section Descent
-
-variable {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
-  {IN : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N]
-  {m : ℕ∞ω}
-
-/-- Pointwise smooth descent (`m ≤ ∞`) for a `G`-invariant map out of a free proper smooth additive
-Lie group action. -/
-theorem contMDiffAt_orbitRelQuotientLift_iff (hm : m ≤ ∞) {f : M → N}
-    {hf : ∀ (g : G) (x : M), f (g +ᵥ x) = f x} {x : M} :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    ContMDiffAt 𝓘(ℝ, QuotientModelSpace E E') IN m
-      (TauCeti.AddAction.orbitRelQuotientLift f hf)
-      (Quotient.mk (_root_.AddAction.orbitRel G M) x) ↔
-      ContMDiffAt I' IN m f x := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  rw [← (((isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)).isSubmersionAt
-    x).contMDiffAt_comp_iff hm), TauCeti.AddAction.orbitRelQuotientLift_comp_mk]
-
-/-- Smooth descent (`m ≤ ∞`) for a `G`-invariant map out of a free proper smooth additive Lie group
-action. -/
-theorem contMDiff_orbitRelQuotientLift_iff (hm : m ≤ ∞) {f : M → N}
-    {hf : ∀ (g : G) (x : M), f (g +ᵥ x) = f x} :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    ContMDiff 𝓘(ℝ, QuotientModelSpace E E') IN m
-      (TauCeti.AddAction.orbitRelQuotientLift f hf) ↔
-      ContMDiff I' IN m f := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  rw [← ((isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)).contMDiff_comp_iff
-    Quotient.mk_surjective hm), TauCeti.AddAction.orbitRelQuotientLift_comp_mk]
-
-/-- Universal property of the additive quotient manifold (`m ≤ ∞`). -/
-theorem existsUnique_contMDiff_comp_quotientMk_eq (hm : m ≤ ∞) {f : M → N}
-    (hf_diff : ContMDiff I' IN m f) (hf_inv : ∀ (g : G) (x : M), f (g +ᵥ x) = f x) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    ∃! f' : _root_.AddAction.orbitRel.Quotient G M → N,
-      ContMDiff 𝓘(ℝ, QuotientModelSpace E E') IN m f' ∧
-        f' ∘ Quotient.mk (_root_.AddAction.orbitRel G M) = f := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  refine (isSubmersion_quotientMk (I := I) (G := G) (I' := I')
-    (M := M)).existsUnique_contMDiff_comp_eq Quotient.mk_surjective hm hf_diff ?_
-  rintro x y hxy
-  obtain ⟨g, rfl⟩ := _root_.AddAction.orbitRel_apply.1 (Quotient.exact hxy)
-  exact hf_inv g y
-
-/-- For a free proper smooth additive Lie group action of `G` on `M` and `m ≤ ∞`, a `C^m` additive
-action of `L` on `M` commuting with that of `G` induces a `C^m` additive action
-`l +ᵥ [x] = [l +ᵥ x]` on `M ⧸ G`, for a manifold `L` with boundaryless model. -/
-theorem contMDiffVAdd_orbitRelQuotient (hm : m ≤ ∞) {EL HL L : Type*} [NormedAddCommGroup EL]
-    [NormedSpace ℝ EL] [TopologicalSpace HL] {IL : ModelWithCorners ℝ EL HL} [IL.Boundaryless]
-    [TopologicalSpace L] [ChartedSpace HL L] [IsManifold IL ∞ L] [VAdd L M]
-    [VAddCommClass L G M] [ContMDiffVAdd IL I' m L M] :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    ContMDiffVAdd IL 𝓘(ℝ, QuotientModelSpace E E') m L
-      (_root_.AddAction.orbitRel.Quotient G M) := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  have hπ := isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)
-  refine ⟨((IsSubmersion.id.prodMap hπ).contMDiff_comp_iff
-    (surjective_id.prodMap Quotient.mk_surjective) hm).1 ?_⟩
-  rw [_root_.AddAction.orbitRel.Quotient.vadd_comp_prodMap_mk]
-  exact (hπ.contMDiff.of_le hm).comp ContMDiffVAdd.contMDiff_vadd
-
-/-- For a free proper smooth additive Lie group action of `G` on `M` and `m ≤ ∞`, an additive
-action of `L` on `M` by `C^m` maps commuting with that of `G` induces an additive action
-`l +ᵥ [x] = [l +ᵥ x]` on `M ⧸ G` by `C^m` maps. No topology on `L` is needed. -/
-theorem contMDiffConstVAdd_orbitRelQuotient (hm : m ≤ ∞) {L : Type*} [VAdd L M]
-    [VAddCommClass L G M] [ContMDiffConstVAdd I' m L M] :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    ContMDiffConstVAdd 𝓘(ℝ, QuotientModelSpace E E') m L
-      (_root_.AddAction.orbitRel.Quotient G M) := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  have hπ := isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)
-  refine ⟨fun l ↦ (hπ.contMDiff_comp_iff Quotient.mk_surjective hm).1 ?_⟩
-  rw [_root_.AddAction.orbitRel.Quotient.vadd_comp_mk]
-  exact (hπ.contMDiff.of_le hm).comp (contMDiff_const_vadd l)
-
-variable (I) in
-/-- For a free proper smooth action of an additive Lie group `G` on a boundaryless manifold `M` and
-`m ≤ ∞`, the canonical `C^m` diffeomorphism between `AddAction.orbitRel.Quotient G M` and the
-target of any surjective `C^m` submersion `p : M → Q` whose fibres are the additive `G`-orbits. -/
-def diffeomorphOfOrbitSubmersion
-    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
-    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
-    (hm : m ≤ ∞) (p : M → Q) (hp : IsSubmersion I' JQ m p) (hp_surj : Surjective p)
-    (hfib : ∀ x y : M, p x = p y ↔ ∃ g : G, g +ᵥ y = x) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    _root_.AddAction.orbitRel.Quotient G M ≃ₘ^m⟮𝓘(ℝ, QuotientModelSpace E E'), JQ⟯ Q :=
-  letI := orbitRelQuotientChartedSpace I G I' M
-  letI := ProperSMul.orbitRelQuotientChartedSpace I (Multiplicative G) I' M
-  (orbitRelQuotientDiffeomorphMultiplicative I G I' M m).trans
-    (ProperSMul.diffeomorphOfOrbitSubmersion I (G := Multiplicative G) hm p hp hp_surj
-      fun x y ↦ (hfib x y).trans Multiplicative.ofAdd.exists_congr_left)
-
-variable (I) in
-/-- `diffeomorphOfOrbitSubmersion` sends the additive orbit `[x]` to `p x`. -/
-@[simp]
-theorem diffeomorphOfOrbitSubmersion_mk
-    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
-    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
-    (hm : m ≤ ∞) (p : M → Q) (hp : IsSubmersion I' JQ m p) (hp_surj : Surjective p)
-    (hfib : ∀ x y : M, p x = p y ↔ ∃ g : G, g +ᵥ y = x) (x : M) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    diffeomorphOfOrbitSubmersion I hm p hp hp_surj hfib
-      (Quotient.mk (_root_.AddAction.orbitRel G M) x) = p x := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  simp [diffeomorphOfOrbitSubmersion]
-
-variable (I) in
-/-- Composing `diffeomorphOfOrbitSubmersion` with the additive orbit projection recovers `p`. -/
-@[simp]
-theorem diffeomorphOfOrbitSubmersion_comp_mk
-    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
-    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
-    (hm : m ≤ ∞) (p : M → Q) (hp : IsSubmersion I' JQ m p) (hp_surj : Surjective p)
-    (hfib : ∀ x y : M, p x = p y ↔ ∃ g : G, g +ᵥ y = x) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    ⇑(diffeomorphOfOrbitSubmersion I hm p hp hp_surj hfib) ∘
-      Quotient.mk (_root_.AddAction.orbitRel G M) = p := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  ext x
-  exact diffeomorphOfOrbitSubmersion_mk I hm p hp hp_surj hfib x
-
-variable (I) in
-/-- The inverse of `diffeomorphOfOrbitSubmersion` sends `p x` back to `[x]`. -/
-@[simp]
-theorem diffeomorphOfOrbitSubmersion_symm_apply
-    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
-    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
-    (hm : m ≤ ∞) (p : M → Q) (hp : IsSubmersion I' JQ m p) (hp_surj : Surjective p)
-    (hfib : ∀ x y : M, p x = p y ↔ ∃ g : G, g +ᵥ y = x) (x : M) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    (diffeomorphOfOrbitSubmersion I hm p hp hp_surj hfib).symm (p x) =
-      Quotient.mk (_root_.AddAction.orbitRel G M) x := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  exact (diffeomorphOfOrbitSubmersion I hm p hp hp_surj hfib).symm_apply_eq.2
-    (diffeomorphOfOrbitSubmersion_mk I hm p hp hp_surj hfib x).symm
-
-section Equivariant
-
-variable {E₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂]
-  {H₂ : Type*} [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂}
-  {G₂ : Type*} [TopologicalSpace G₂] [ChartedSpace H₂ G₂] [AddGroup G₂] [LieAddGroup I₂ ∞ G₂]
-  {E₂' : Type*} [NormedAddCommGroup E₂'] [NormedSpace ℝ E₂'] [FiniteDimensional ℝ E₂']
-  {H₂' : Type*} [TopologicalSpace H₂'] {I₂' : ModelWithCorners ℝ E₂' H₂'} [I₂'.Boundaryless]
-  {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace H₂' M₂] [IsManifold I₂' ∞ M₂] [AddAction G₂ M₂]
-  [ContMDiffVAdd I₂ I₂' ∞ G₂ M₂] [ProperVAdd G₂ M₂] [IsCancelVAdd G₂ M₂]
-
-/-- **Smoothness of equivariant maps on additive orbit spaces.** For `m ≤ ∞`, a `C^m` equivariant
-map `φ : AddActionHom σ M M₂` between two free proper smooth additive Lie group actions descends to
-a `C^m` map of additive orbit spaces. -/
-theorem contMDiff_orbitRelQuotientMap (hm : m ≤ ∞) {σ : G → G₂} {φ : AddActionHom σ M M₂}
-    (hφ : ContMDiff I' I₂' m φ) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-    ContMDiff 𝓘(ℝ, QuotientModelSpace E E') 𝓘(ℝ, QuotientModelSpace E₂ E₂') m
-      (AddActionHom.orbitRelQuotientMap φ) := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  let _ := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-  rw [← (isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)).contMDiff_comp_iff
-    Quotient.mk_surjective hm, AddActionHom.orbitRelQuotientMap_comp_mk]
-  exact ((contMDiff_quotientMk (I := I₂) (G := G₂) (I' := I₂') (M := M₂)).of_le hm).comp hφ
-
-/-- **Submersions on additive orbit spaces.** For `1 ≤ m ≤ ∞`, a `C^m` submersion
-`φ : AddActionHom σ M M₂` between two free proper smooth additive Lie group actions descends to a
-`C^m` submersion of additive orbit spaces. -/
-theorem isSubmersion_orbitRelQuotientMap (hm : m ≤ ∞) (hm₁ : 1 ≤ m) {σ : G → G₂}
-    {φ : AddActionHom σ M M₂} (hφ : IsSubmersion I' I₂' m φ) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-    IsSubmersion 𝓘(ℝ, QuotientModelSpace E E') 𝓘(ℝ, QuotientModelSpace E₂ E₂') m
-      (AddActionHom.orbitRelQuotientMap φ) := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  let _ := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-  have : IsManifold I' m M := .of_le hm
-  have : IsManifold 𝓘(ℝ, QuotientModelSpace E E') m (_root_.AddAction.orbitRel.Quotient G M) :=
-    .of_le hm
-  have : IsManifold 𝓘(ℝ, QuotientModelSpace E₂ E₂') m
-      (_root_.AddAction.orbitRel.Quotient G₂ M₂) := .of_le hm
-  have hq := (isSubmersion_quotientMk (I := I₂) (G := G₂) (I' := I₂') (M := M₂)).of_le hm
-  refine IsSubmersion.of_comp ?_ ((contMDiff_quotientMk (I := I) (G := G)).of_le hm)
-    Quotient.mk_surjective (contMDiff_orbitRelQuotientMap hm hφ.contMDiff) hm₁
-  rw [AddActionHom.orbitRelQuotientMap_comp_mk]
-  exact hq.comp hφ hm₁
-
-variable (I I₂) in
-/-- **An equivariant `C^m` diffeomorphism induces a `C^m` diffeomorphism of additive orbit
-manifolds.** For `m ≤ ∞`, if `e : M ≃ₘ^m⟮I', I₂'⟯ M₂` intertwines two free proper smooth additive
-Lie group actions along an additive group isomorphism `φ : G ≃+ G₂`, then
-`TauCeti.AddAction.orbitRelQuotientCongr φ e.toEquiv he` is a `C^m` diffeomorphism of additive
-orbit spaces. No smoothness assumption on `φ` is needed. -/
-def orbitRelQuotientDiffeomorph (hm : m ≤ ∞) (φ : G ≃+ G₂) (e : M ≃ₘ^m⟮I', I₂'⟯ M₂)
-    (he : ∀ (g : G) (x : M), e (g +ᵥ x) = φ g +ᵥ e x) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-    _root_.AddAction.orbitRel.Quotient G M ≃ₘ^m⟮𝓘(ℝ, QuotientModelSpace E E'),
-      𝓘(ℝ, QuotientModelSpace E₂ E₂')⟯ _root_.AddAction.orbitRel.Quotient G₂ M₂ :=
-  letI := orbitRelQuotientChartedSpace I G I' M
-  letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-  { toEquiv := TauCeti.AddAction.orbitRelQuotientCongr φ e.toEquiv he
-    contMDiff_toFun :=
-      ((isSubmersion_quotientMk (I := I) (G := G)).contMDiff_comp_iff
-        Quotient.mk_surjective hm).1 <|
-        (((contMDiff_quotientMk (I := I₂) (G := G₂)).of_le hm).comp e.contMDiff).congr fun x ↦
-          TauCeti.AddAction.orbitRelQuotientCongr_mk φ e.toEquiv he x
-    contMDiff_invFun :=
-      ((isSubmersion_quotientMk (I := I₂) (G := G₂)).contMDiff_comp_iff
-        Quotient.mk_surjective hm).1 <|
-        (((contMDiff_quotientMk (I := I) (G := G)).of_le hm).comp e.symm.contMDiff).congr fun y ↦
-          TauCeti.AddAction.orbitRelQuotientCongr_symm_mk φ e.toEquiv he y }
-
-variable (I I₂) in
-/-- The underlying equivalence of `orbitRelQuotientDiffeomorph` is
-`TauCeti.AddAction.orbitRelQuotientCongr`. -/
-@[simp]
-theorem orbitRelQuotientDiffeomorph_toEquiv (hm : m ≤ ∞) (φ : G ≃+ G₂)
-    (e : M ≃ₘ^m⟮I', I₂'⟯ M₂) (he : ∀ (g : G) (x : M), e (g +ᵥ x) = φ g +ᵥ e x) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-    (orbitRelQuotientDiffeomorph I I₂ hm φ e he).toEquiv =
-      TauCeti.AddAction.orbitRelQuotientCongr φ e.toEquiv he :=
-  (rfl)
-
-variable (I I₂) in
-/-- `orbitRelQuotientDiffeomorph` sends `[x]` to `[e x]`. -/
-@[simp]
-theorem orbitRelQuotientDiffeomorph_mk (hm : m ≤ ∞) (φ : G ≃+ G₂)
-    (e : M ≃ₘ^m⟮I', I₂'⟯ M₂) (he : ∀ (g : G) (x : M), e (g +ᵥ x) = φ g +ᵥ e x) (x : M) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-    orbitRelQuotientDiffeomorph I I₂ hm φ e he
-      (Quotient.mk (_root_.AddAction.orbitRel G M) x) =
-      Quotient.mk (_root_.AddAction.orbitRel G₂ M₂) (e x) := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  let _ := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-  exact TauCeti.AddAction.orbitRelQuotientCongr_mk φ e.toEquiv he x
-
-variable (I I₂) in
-/-- The inverse of `orbitRelQuotientDiffeomorph` sends `[y]` to `[e.symm y]`. -/
-@[simp]
-theorem orbitRelQuotientDiffeomorph_symm_mk (hm : m ≤ ∞) (φ : G ≃+ G₂)
-    (e : M ≃ₘ^m⟮I', I₂'⟯ M₂) (he : ∀ (g : G) (x : M), e (g +ᵥ x) = φ g +ᵥ e x) (y : M₂) :
-    letI := orbitRelQuotientChartedSpace I G I' M
-    letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-    (orbitRelQuotientDiffeomorph I I₂ hm φ e he).symm
-      (Quotient.mk (_root_.AddAction.orbitRel G₂ M₂) y) =
-      Quotient.mk (_root_.AddAction.orbitRel G M) (e.symm y) := by
-  let _ := orbitRelQuotientChartedSpace I G I' M
-  let _ := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-  exact TauCeti.AddAction.orbitRelQuotientCongr_symm_mk φ e.toEquiv he y
-
-end Equivariant
-
-end Descent
 
 end ProperVAdd

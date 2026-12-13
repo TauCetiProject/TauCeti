@@ -12,10 +12,13 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 -- `Mathlib.MeasureTheory.Function.SpecialFunctions.Basic` are imported privately: they supply the
 -- continuity and measurability of `x ↦ x ^ q` on `ℝ≥0∞` inside the proof of
 -- `TauCeti.lintegral_rpow_le_of_forall_le`. `TauCeti.MeasureTheory.Integral.Prod.Basic` supplies
--- the measurability of set integrals along a jointly measurable relation.
+-- the measurability of set integrals along a jointly measurable relation, and
+-- `TauCeti.MeasureTheory.Integral.Lebesgue.Indicator` the `q`-th power of an indicator.
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
@@ -109,7 +112,7 @@ theorem lintegral_enorm_rpow_eq_setLIntegral {E : Type*} [TopologicalSpace E]
   rw [← lintegral_indicator hR]
   refine lintegral_congr_ae ?_
   filter_upwards [hg] with x hx
-  by_cases hxR : x ∈ R <;> simp [hx, hxR, ENNReal.zero_rpow_of_pos hq]
+  rw [hx, eNorm_indicator_rpow R f hq]
 
 /-- The case of `TauCeti.lintegral_rpow_le_of_forall_le` for a measurable `G`: the truncations
 `min G N`, cut off outside the `N`-th spanning set of `μ`, have finite `∫⁻ φ ^ q` and increase to
@@ -166,16 +169,11 @@ theorem lintegral_rpow_le_of_forall_le [SigmaFinite μ] {G : α → ℝ≥0∞} 
     {C : ℝ≥0∞} (h : ∀ φ : α → ℝ≥0∞, Measurable φ → (∀ x, φ x ≤ G x) →
       ∫⁻ x, φ x ^ q ∂μ ≠ ∞ → ∫⁻ x, φ x ^ q ∂μ ≤ C) :
     ∫⁻ x, G x ^ q ∂μ ≤ C := by
-  -- `G ^ q` has a measurable minorant `g` with the same integral, and `g ^ (1 / q)` is a
-  -- measurable minorant of `G`.
-  obtain ⟨g, hgm, hgG, hint⟩ := exists_measurable_le_lintegral_eq μ (fun x ↦ G x ^ q)
-  have hgG' (x : α) : g x ^ q⁻¹ ≤ G x :=
-    (ENNReal.rpow_le_rpow (hgG x) (inv_nonneg.2 hq.le)).trans_eq (ENNReal.rpow_rpow_inv hq.ne' _)
+  -- `G` has a measurable minorant `g` with the same integral of the `q`-th power.
+  obtain ⟨g, hgm, hgG, hint⟩ := exists_measurable_le_lintegral_rpow_eq (μ := μ) G hq.le
   rw [hint]
-  calc ∫⁻ x, g x ∂μ = ∫⁻ x, (g x ^ q⁻¹) ^ q ∂μ := by
-        simp_rw [ENNReal.rpow_inv_rpow hq.ne']
-    _ ≤ C := lintegral_rpow_le_of_forall_le_of_measurable (hgm.pow_const _) hq
-        (fun φ hφ hφg => h φ hφ fun x => (hφg x).trans (hgG' x))
+  exact lintegral_rpow_le_of_forall_le_of_measurable hgm hq
+    (fun φ hφ hφg => h φ hφ fun x => (hφg x).trans (hgG x))
 
 /-- The weighted upper truncated integral of `f ^ q` is measurable in the height: it is the product
 of a measurable function and a monotone or antitone one. -/

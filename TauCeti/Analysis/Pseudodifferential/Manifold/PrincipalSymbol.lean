@@ -50,6 +50,8 @@ depends on the cutoffs only through their values at the point.
 * `TauCeti.classicalPrincipalSymbol_smul_covector` and
   `TauCeti.classicalPrincipalSymbol_zero_covector`: `σ_m(P)(x, ·)` is positively homogeneous of
   degree `m` and vanishes at the zero covector.
+* `TauCeti.classicalPrincipalSymbol_eq_zero_of_subsingleton`: in dimension zero every principal
+  symbol vanishes.
 * `TauCeti.classicalPrincipalSymbol_add`, `TauCeti.classicalPrincipalSymbol_smul`: the principal
   symbol is linear in the operator.
 * `TauCeti.classicalPrincipalSymbol_neg`, `TauCeti.classicalPrincipalSymbol_sub`: the principal
@@ -542,6 +544,16 @@ theorem classicalPrincipalSymbol_zero_covector (x : M) :
     classicalPrincipalSymbol m P x 0 = 0 := by
   unfold classicalPrincipalSymbol
   split_ifs <;> simp
+
+/-- In dimension zero every covector vanishes, so every principal symbol vanishes. -/
+theorem classicalPrincipalSymbol_eq_zero_of_subsingleton [Subsingleton (CoordinateSpace n)] (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    classicalPrincipalSymbol m P x ξ = 0 := by
+  -- The tangent space at `x` is `ℝ⁰`.
+  have : Subsingleton (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
+    inferInstanceAs (Subsingleton (CoordinateSpace n))
+  rw [show ξ = 0 from ContinuousLinearMap.ext fun v ↦ by simp [Subsingleton.elim v 0]]
+  exact classicalPrincipalSymbol_zero_covector x
 
 /-- **Homogeneity.** The principal symbol of order `m` is positively homogeneous of degree `m` in
 the covector: `σ_m(P)(x, t ξ) = t ^ m σ_m(P)(x, ξ)` for `t > 0`. -/
@@ -1055,7 +1067,8 @@ theorem classicalPrincipalSymbol_complexifyLinearMap {m : ℕ}
   have hmv : (innerSL ℝ η).comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) e x) =
       (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x) := by
     ext v
-    exact congrArg (innerSL ℝ η) (mvfderiv_apply_eq_mfderiv_apply _ x v).symm
+    exact congrArg (innerSL ℝ η) ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ x v).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).symm
   rw [e.left_inv hx, hmv] at h₂
   rw [h₁, hηξ, hχ] at h₂
   have h := congrArg (fun L : ℂ →L[ℂ] ℂ ↦ L 1) h₂

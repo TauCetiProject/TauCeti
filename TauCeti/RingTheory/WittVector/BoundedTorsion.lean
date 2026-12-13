@@ -43,6 +43,8 @@ Witt sheaves agree has geometrically connected fibres.
 
 ## Main results
 
+* `WittVector.forall_nsmul_mem_ideal_iff`: in characteristic `p`, a nonzero `e` carries `W(J)`
+  into `W(I)` iff `a ^ p ^ k ∈ I` for every `a ∈ J`, where `p ^ k` is the `p`-part of `e`.
 * `WittVector.forall_mul_p_pow_mem_range_map_iff`: in characteristic `p`, `p ^ c` carries `W(B)`
   into the image of `W(f)` iff `b ^ p ^ c ∈ f(A)` for every `b ∈ B`.
 * `WittVector.monoModSerre_isBoundedTorsion_map_iff`: `W(f)` is a monomorphism up to bounded
@@ -122,6 +124,22 @@ private theorem surjective_nsmul_ker_map [CharP A p] (f : A →+* B) {m : ℕ} (
       map_mul] at hx ⊢
     rw [hx, mul_zero]
   · simp only [AddSubgroup.coe_nsmul, nsmul_eq_mul, ← mul_assoc, hu, one_mul]
+
+/-- **Witt ideals up to bounded torsion.** In characteristic `p`, a nonzero natural number `e`
+carries `W(J)` into `W(I)` exactly when `a ^ p ^ k ∈ I` for every `a ∈ J`, where `p ^ k` is the
+largest power of `p` dividing `e`. For `I = 0`, `e` kills `W(J)` exactly when `a ^ p ^ k = 0` for
+every `a ∈ J`. -/
+theorem forall_nsmul_mem_ideal_iff [CharP A p] {I J : Ideal A} {e : ℕ} (he : e ≠ 0) :
+    (∀ x ∈ ideal p J, e • x ∈ ideal p I) ↔ ∀ a ∈ J, a ^ p ^ e.factorization p ∈ I := by
+  -- Split `e = p ^ k * m`; the factor `m` is prime to `p`, hence a unit of `W(A)`.
+  obtain ⟨u, hu⟩ := (isUnit_natCast_iff (p := p) (R := A)).mpr (Nat.not_dvd_ordCompl hp.out he)
+  have key (x : 𝕎 A) : e • x = (u : 𝕎 A) * (x * (p : 𝕎 A) ^ e.factorization p) := by
+    rw [hu, nsmul_eq_mul]
+    conv_lhs => rw [← Nat.ordProj_mul_ordCompl_eq_self e p]
+    push_cast
+    ring
+  simp_rw [key, Ideal.unit_mul_mem_iff_mem _ u.isUnit]
+  exact forall_mem_ideal_mul_p_pow_mem_ideal_iff
 
 /-- For a map `f : A →+* B` with `A` of characteristic `p`, the map `W(f)` of abelian groups is a
 monomorphism modulo the Serre class of bounded-torsion groups, that is, its kernel is killed by a

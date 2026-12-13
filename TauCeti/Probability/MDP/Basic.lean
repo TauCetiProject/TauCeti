@@ -162,6 +162,13 @@ theorem abs_expect_sub_le (v w : BoundedFn S) (s : S) (a : A) :
   rw [← M.expect_sub (M.integrable_trans v s a) (M.integrable_trans w s a), ← lp.coeFn_sub]
   exact M.abs_expect_le (v - w) s a
 
+/-- The expected next value is `1`-Lipschitz in the bounded value function. -/
+theorem lipschitzWith_expect (s : S) (a : A) :
+    LipschitzWith 1 fun v : BoundedFn S ↦ M.expect v s a :=
+  LipschitzWith.of_dist_le_mul fun v w ↦ by
+    simpa only [NNReal.coe_one, one_mul, dist_eq_norm, Real.norm_eq_abs] using
+      M.abs_expect_sub_le v w s a
+
 end Countable
 
 /-- On a finite state space, the expected next value is the weighted sum of the values. -/

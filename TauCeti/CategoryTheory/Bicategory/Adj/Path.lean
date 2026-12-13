@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Bicategory.Adj.Strict
 public import TauCeti.CategoryTheory.Bicategory.Adj.Hom
 public import TauCeti.CategoryTheory.Bicategory.Adj.Mate
 public import TauCeti.CategoryTheory.Bicategory.Path.Eval
@@ -120,6 +121,32 @@ theorem evalAdjunction_cons_cons (p : @Path B (adjunctionQuiver B) a b)
       (@cons B (adjunctionQuiver B) _ _ _ p f) g).evalAdjunction =
       Adj.Hom.mk ((@cons B (adjunctionQuiver B) _ _ _ p f).evalAdjunction.adj.comp g.adj) := (rfl)
 
+/-- Evaluating the concatenation of two singleton adjunction paths composes the specified
+adjunctions. -/
+-- Not `@[simp]`: `Quiver.Path.comp_toPath_eq_cons` simplifies the left-hand side.
+theorem evalAdjunction_toPath_comp_toPath (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    (@comp B (adjunctionQuiver B) _ _ _
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) a b f)
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) b c g)).evalAdjunction =
+      (f : (⟨a⟩ : Adj B) ⟶ ⟨b⟩) ≫ g := (rfl)
+
+/-- In a strict bicategory, composing specified adjunction edges agrees with path
+evaluation, including the full unit and counit data. -/
+theorem composePath_eq_evalAdjunction [Bicategory.Strict B]
+    (p : @Path B (adjunctionQuiver B) a b) :
+    @composePath B (adjunctionCategory B) _ _ p = p.evalAdjunction := by
+  induction p with
+  | nil => rfl
+  | cons p f ih =>
+    cases p with
+    | nil => exact Adj.id_comp f
+    | cons p g =>
+      -- The explicit edge category uses composition in the bicategory of adjunctions.
+      change (@composePath B (adjunctionCategory B) _ _
+        (@Path.cons B (adjunctionQuiver B) _ _ _ p g) ≫ f : (⟨a⟩ : Adj B) ⟶ _) = _
+      rw [ih]
+      rfl
+
 /-- Evaluation of the left-adjoint path is the left adjoint of the evaluated specified
 adjunction. The singleton case retains the original adjunction without composing an identity. -/
 @[simp]
@@ -183,6 +210,14 @@ theorem evalAdjunctionComp_cons_toPath (p : @Path B (adjunctionQuiver B) a b)
   dsimp only [evalAdjunctionComp]
   erw [eqToIso_refl, Iso.refl_trans, evalComp_toPath, evalCons_cons]
   rfl
+
+/-- Concatenating two singleton adjunction paths needs no comparison isomorphism. -/
+@[simp]
+theorem evalAdjunctionComp_toPath_toPath (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    evalAdjunctionComp
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) a b f)
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) b c g) = Iso.refl _ :=
+  evalAdjunctionComp_cons_toPath (@nil B (adjunctionQuiver B) a) f g
 
 /-- The specified unit of an evaluated concatenation is the composite unit transported
 along both adjoint comparisons. -/
@@ -277,6 +312,20 @@ theorem evalAdjunctionComp_assoc_hom (p : @Path B (adjunctionQuiver B) a b)
         adjunctionInclusion _ _ q)
       (@Prefunctor.mapPath B (adjunctionQuiver B) (Adj B) inferInstance
         adjunctionInclusion _ _ r)).symm
+
+/-- Comparing a singleton with a two-generator path gives the adjunction associator. -/
+@[simp]
+theorem evalAdjunctionComp_toPath_cons_toPath {a b c d : B}
+    (F₁ : Adj.Hom a b) (F₂ : Adj.Hom b c) (F₃ : Adj.Hom c d) :
+    Path.evalAdjunctionComp
+      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₁)
+      (@Path.cons B (adjunctionQuiver B) _ _ _
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ F₂) F₃) =
+      @CategoryTheory.Bicategory.associator (Adj B) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ F₁ F₂ F₃ := by
+  dsimp only [evalAdjunctionComp]
+  erw [eqToIso_refl, Iso.refl_trans, evalComp_cons_toPath_cons]
+  -- The singleton path evaluation computes to F₁ definitionally in Adj B.
+  rfl
 
 section LeftComponent
 
