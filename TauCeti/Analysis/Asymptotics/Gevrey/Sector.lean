@@ -130,6 +130,24 @@ theorem isExpFlat_iff {k : ℝ} {f : ℂ → E} {α β ρ : ℝ} :
         ‖f ζ‖ ≤ K * Real.exp (-A * Real.exp (-k * ζ.re)) :=
   Iff.rfl
 
+/-- The Gevrey bound of `IsGevreyAsymp.exists_bound` with `0 ≤ C`, `1 ≤ A` and `|x|^N` written as
+`(exp (Re ζ))^N`. -/
+private theorem IsGevreyAsymp.exists_bound_nonneg {s : ℝ} {a : ℕ → E} {f : ℂ → E} {α β ρ : ℝ}
+    (h : IsGevreyAsymp s a f α β ρ) {α' β' ρ' : ℝ} (hα : α < α') (hβ : β' < β) (hρ' : 0 < ρ')
+    (hρ : ρ' < ρ) :
+    ∃ C A : ℝ, 0 ≤ C ∧ 1 ≤ A ∧ ∀ (N : ℕ) (ζ : ℂ), ζ.re ≤ Real.log ρ' → ζ.im ∈ Icc α' β' →
+      ‖f ζ - ∑ n ∈ Finset.range N, cexp (n * ζ) • a n‖ ≤
+        C * A ^ N * (N ! : ℝ) ^ s * Real.exp ζ.re ^ N := by
+  obtain ⟨C, A, hCA⟩ := h.exists_bound hα hβ hρ' hρ
+  refine ⟨|C|, max |A| 1, abs_nonneg C, le_max_right _ _, fun N ζ hre him ↦ ?_⟩
+  have hCA' : C * A ^ N ≤ |C| * max |A| 1 ^ N := by
+    calc C * A ^ N ≤ |C| * |A| ^ N := (le_abs_self _).trans_eq (by rw [abs_mul, abs_pow])
+      _ ≤ |C| * max |A| 1 ^ N := by gcongr; exact le_max_left _ _
+  calc _ ≤ C * A ^ N * (N ! : ℝ) ^ s * Real.exp (N * ζ.re) := hCA N ζ hre him
+    _ = C * A ^ N * ((N ! : ℝ) ^ s * Real.exp ζ.re ^ N) := by rw [Real.exp_natCast_mul]; ring
+    _ ≤ |C| * max |A| 1 ^ N * ((N ! : ℝ) ^ s * Real.exp ζ.re ^ N) := by gcongr
+    _ = _ := by ring
+
 /-- Optimal truncation for `s ≤ 0`: then `⌊|x|^(−1/s)⌋` is bounded on a proper subsector, and so
 is the remainder. -/
 private theorem IsGevreyAsymp.optimal_truncation_of_nonpos {s α β ρ : ℝ} (hs : s ≤ 0)
@@ -138,38 +156,28 @@ private theorem IsGevreyAsymp.optimal_truncation_of_nonpos {s α β ρ : ℝ} (h
     ∃ C : ℝ, ∀ ζ : ℂ, ζ.re ≤ Real.log ρ' → ζ.im ∈ Icc α' β' →
       ‖f ζ - ∑ n ∈ Finset.range ⌊(1 * Real.exp ζ.re) ^ (-1 / s)⌋₊, cexp (n * ζ) • a n‖ ≤
         C * Real.exp (-(1 * Real.exp ζ.re) ^ (-1 / s)) := by
-  obtain ⟨C, A, hCA⟩ := h.exists_bound hα hβ hρ' hρ
+  obtain ⟨C, A, hC, hA, hCA⟩ := h.exists_bound_nonneg hα hβ hρ' hρ
   have he : 0 ≤ -1 / s := div_nonneg_of_nonpos (by norm_num) hs
   set M := ⌊ρ' ^ (-1 / s)⌋₊
-  set D := max |A| 1 * max ρ' 1
-  have hD : 1 ≤ D := one_le_mul_of_one_le_of_one_le (le_max_right _ _) (le_max_right _ _)
-  refine ⟨|C| * D ^ M * Real.exp (ρ' ^ (-1 / s)), fun ζ hre him ↦ ?_⟩
+  set D := A * max ρ' 1
+  have hD : 1 ≤ D := one_le_mul_of_one_le_of_one_le hA (le_max_right _ _)
+  have hCD : 0 ≤ C * D ^ M := mul_nonneg hC (pow_nonneg (zero_le_one.trans hD) M)
+  refine ⟨C * D ^ M * Real.exp (ρ' ^ (-1 / s)), fun ζ hre him ↦ ?_⟩
   rw [one_mul]
   set r := Real.exp ζ.re
   have hr : r ≤ ρ' := (Real.exp_le_exp.2 hre).trans_eq (Real.exp_log hρ')
   set N := ⌊r ^ (-1 / s)⌋₊
   have hNM : N ≤ M := Nat.floor_le_floor (Real.rpow_le_rpow (Real.exp_pos _).le hr he)
-  calc _ ≤ C * A ^ N * (N ! : ℝ) ^ s * Real.exp (N * ζ.re) := hCA N ζ hre him
-    _ ≤ |C| * (|A| ^ N * (1 * max ρ' 1 ^ N)) := by
-        rw [Real.exp_natCast_mul]
-        refine (le_abs_self _).trans ?_
-        rw [abs_mul, abs_mul, abs_mul, abs_pow, abs_of_nonneg (by positivity : (0 : ℝ) ≤ _ ^ s),
-          abs_of_nonneg (by positivity : (0 : ℝ) ≤ r ^ N), mul_assoc, mul_assoc]
-        have h1 : (N ! : ℝ) ^ s ≤ 1 :=
-          Real.rpow_le_one_of_one_le_of_nonpos (Nat.one_le_cast.2 N.factorial_pos) hs
-        have h2 : r ^ N ≤ max ρ' 1 ^ N :=
-          pow_le_pow_left₀ (Real.exp_pos _).le (hr.trans (le_max_left _ _)) N
-        exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-          (mul_le_mul h1 h2 (by positivity) zero_le_one) (by positivity)) (abs_nonneg _)
-    _ ≤ |C| * D ^ M := by
-        gcongr
-        rw [one_mul, ← mul_pow]
-        calc (|A| * max ρ' 1) ^ N ≤ D ^ N :=
-            pow_le_pow_left₀ (by positivity)
-              (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)) N
-          _ ≤ D ^ M := pow_le_pow_right₀ hD hNM
-    _ ≤ |C| * D ^ M * Real.exp (ρ' ^ (-1 / s) - r ^ (-1 / s)) := by
-        refine le_mul_of_one_le_right (by positivity) (Real.one_le_exp (sub_nonneg.2 ?_))
+  have h1 : (N ! : ℝ) ^ s ≤ 1 :=
+    Real.rpow_le_one_of_one_le_of_nonpos (Nat.one_le_cast.2 N.factorial_pos) hs
+  have h2 : r ^ N ≤ max ρ' 1 ^ N :=
+    pow_le_pow_left₀ (Real.exp_pos _).le (hr.trans (le_max_left _ _)) N
+  calc _ ≤ C * A ^ N * (N ! : ℝ) ^ s * r ^ N := hCA N ζ hre him
+    _ ≤ C * A ^ N * 1 * max ρ' 1 ^ N := by gcongr
+    _ = C * D ^ N := by rw [mul_one, mul_assoc, ← mul_pow]
+    _ ≤ C * D ^ M := mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hD hNM) hC
+    _ ≤ C * D ^ M * Real.exp (ρ' ^ (-1 / s) - r ^ (-1 / s)) := by
+        refine le_mul_of_one_le_right hCD (Real.one_le_exp (sub_nonneg.2 ?_))
         exact Real.rpow_le_rpow (Real.exp_pos _).le hr he
     _ = _ := by rw [sub_eq_add_neg, Real.exp_add]; ring
 
@@ -187,13 +195,11 @@ theorem IsGevreyAsymp.optimal_truncation {s α β ρ : ℝ} {a : ℕ → E} {f :
   rcases le_or_gt s 0 with hs | hs
   · obtain ⟨C, hC⟩ := h.optimal_truncation_of_nonpos hs α' β' ρ' hα hβ hρ' hρ
     exact ⟨C, 1, one_pos, hC⟩
-  obtain ⟨C, A, hCA⟩ := h.exists_bound hα hβ hρ' hρ
-  -- replace `C` by `|C|` and `A` by `max |A| 1`
-  set A₀ := max |A| 1
-  have hA₀ : 0 < A₀ := lt_max_of_lt_right one_pos
-  refine ⟨|C| * Real.exp 1, Real.exp 1 * A₀, by positivity, fun ζ hre him ↦ ?_⟩
+  obtain ⟨C, A₀, hC, hA₀1, hCA⟩ := h.exists_bound_nonneg hα hβ hρ' hρ
+  have hA₀ : 0 < A₀ := zero_lt_one.trans_le hA₀1
+  refine ⟨C * Real.exp 1, Real.exp 1 * A₀, mul_pos (Real.exp_pos 1) hA₀, fun ζ hre him ↦ ?_⟩
   set B := Real.exp 1 * A₀ * Real.exp ζ.re
-  have hB : 0 < B := by positivity
+  have hB : 0 < B := mul_pos (mul_pos (Real.exp_pos 1) hA₀) (Real.exp_pos _)
   set t := B ^ (-1 / s)
   set N := ⌊t⌋₊
   -- `N^s B ≤ t^s B = 1`
@@ -201,19 +207,12 @@ theorem IsGevreyAsymp.optimal_truncation {s α β ρ : ℝ} {a : ℕ → E} {f :
     have hts : t ^ s = B⁻¹ := by
       rw [← Real.rpow_mul hB.le, div_mul_cancel₀ _ hs.ne', Real.rpow_neg_one]
     calc (N : ℝ) ^ s * B ≤ t ^ s * B := by
-          gcongr; exact Nat.floor_le (by positivity)
+          gcongr; exact Nat.floor_le (Real.rpow_nonneg hB.le _)
       _ = 1 := by rw [hts, inv_mul_cancel₀ hB.ne']
-  calc _ ≤ C * A ^ N * (N ! : ℝ) ^ s * Real.exp (N * ζ.re) := hCA N ζ hre him
-    _ ≤ |C| * A₀ ^ N * (N ! : ℝ) ^ s * Real.exp ζ.re ^ N := by
-        rw [Real.exp_natCast_mul]
-        refine (le_abs_self _).trans ?_
-        rw [abs_mul, abs_mul, abs_mul, abs_pow, abs_of_nonneg (by positivity : (0 : ℝ) ≤ _ ^ s),
-          abs_of_nonneg (by positivity : (0 : ℝ) ≤ Real.exp ζ.re ^ N)]
-        gcongr
-        exact le_max_left |A| 1
-    _ = |C| * (A₀ ^ N * (N ! : ℝ) ^ s * Real.exp ζ.re ^ N) := by ring
-    _ ≤ |C| * Real.exp (1 - t) := by
-        refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+  calc _ ≤ C * A₀ ^ N * (N ! : ℝ) ^ s * Real.exp ζ.re ^ N := hCA N ζ hre him
+    _ = C * (A₀ ^ N * (N ! : ℝ) ^ s * Real.exp ζ.re ^ N) := by ring
+    _ ≤ C * Real.exp (1 - t) := by
+        refine mul_le_mul_of_nonneg_left ?_ hC
         refine (pow_mul_factorial_rpow_mul_pow_le_exp hs.le hA₀.le (Real.exp_pos _).le hN).trans ?_
         exact Real.exp_le_exp.2 (by linarith [Nat.lt_floor_add_one t])
     _ = _ := by rw [sub_eq_add_neg, Real.exp_add]; ring
@@ -232,7 +231,9 @@ theorem isGevreyAsymp_zero_iff {s α β ρ : ℝ} (hs : 0 < s) {f : ℂ → E} :
     have hrw : (B * Real.exp ζ.re) ^ (-1 / s) = B ^ (-1 / s) * Real.exp (-(1 / s) * ζ.re) := by
       rw [Real.mul_rpow hB.le (Real.exp_pos _).le, ← Real.exp_mul]
       congr 2; ring
-    simpa [hrw] using hCB ζ hre him
+    have hC := hCB ζ hre him
+    simp only [smul_zero, Finset.sum_const_zero, sub_zero] at hC
+    rwa [hrw, ← neg_mul] at hC
   · rintro ⟨hf, hflat⟩
     refine ⟨hf, fun α' β' ρ' hα hβ hρ' hρ ↦ ?_⟩
     obtain ⟨K, A, hA, hKA⟩ := hflat α' β' ρ' hα hβ hρ' hρ

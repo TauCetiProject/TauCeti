@@ -380,7 +380,9 @@ theorem exp_neg_mul_le_factorial_rpow_mul {s A : ℝ} (hs : 0 < s) (hA : 0 < A) 
     _ = (N ! : ℝ) ^ s * ((s / A) ^ s) ^ N * Real.exp (N * x) := by
         have hu : (A / s) ^ s * Real.exp (-x) = ((s / A) ^ s * Real.exp x)⁻¹ := by
           rw [mul_inv, Real.exp_neg, ← Real.inv_rpow (by positivity), inv_div]
-        rw [h3, hu, inv_pow, div_inv_eq_mul, mul_pow, Real.exp_natCast_mul, mul_assoc]
+        -- dividing by the `N`th power of an inverse is multiplying by the `N`th power
+        rw [h3, hu, inv_pow, div_inv_eq_mul, Real.exp_natCast_mul]
+        ring
 
 /-- For `0 < δ` and `|t - t₀| ≤ δ`, `|b * exp (a + t * b)|` is at most `δ⁻¹` times the sum of
 `exp (a + (t₀ + 2 * δ) * b)` and `exp (a + (t₀ - 2 * δ) * b)`. This bound, uniform in `t` near
