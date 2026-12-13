@@ -615,6 +615,18 @@ theorem paleyWalshProcess_eq_comp_bitPrefix {E : Type*} [AddCommMonoid E] [Neg E
     funext fun _ ↦ by simp
   simp only [paleyWalshIncrement_apply, bitPrefix_apply, hk]
 
+/-- A zero-start cube with scalar-multiplied amplitudes is the sum of its coordinate
+increments with those scalar coefficients. -/
+theorem paleyWalshCube_zero_smul_eq_sum {S E : Type*} [AddCommGroup E] [DistribSMul S E]
+    (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → E) (a : ℕ → S) :
+    paleyWalshCube 0 (fun k e ↦ a k • v k e) n =
+      (fun ω ↦ ∑ i : Fin n, a i • paleyWalshIncrement (finiteWordBits n) v i ω) := by
+  have h := paleyWalshProcess_zero_smul_eq_sum (finiteWordBits n) v a n
+  funext ω
+  simpa only [paleyWalshProcess_eq_comp_bitPrefix, Int.toNat_natCast,
+    Function.comp_def, bitPrefix_finiteWordBits, Finset.sum_apply, Pi.smul_apply] using
+    congrFun h ω
+
 /-- At natural time `n`, a Paley–Walsh process factors through its first `n` bits. -/
 theorem exists_paleyWalshProcess_natCast_eq_comp_bitPrefix {E : Type*}
     [AddCommMonoid E] [Neg E] (r : ℕ → Ω → Bool) (x : E)
