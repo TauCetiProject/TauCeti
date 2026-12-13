@@ -40,6 +40,10 @@ in `α`, and the residual `r = ‖K R_α y - y‖` is at least `‖y‖ - ‖K�
 * `TauCeti.IsSingularSystem.hasSum_tikhonov`: the Tikhonov filter in a singular system for `α > 0`.
 * `ContinuousLinearMap.norm_sub_sq_add_mul_norm_sq_eq`: the Tikhonov functional around a
   solution of the normal equation `α x + K* K x = K* y`.
+* `ContinuousLinearMap.mul_norm_le_of_smul_add_adjoint_apply_eq`: a solution of
+  `α u + K* K u = v` satisfies `α ‖u‖ ≤ ‖v‖`, for every real `α`.
+* `ContinuousLinearMap.norm_sub_sq_le_of_smul_add_adjoint_apply_eq`: the solutions `u`, `v` of
+  `β u + K* K u = x` and `α v + K* K v = x` for `0 < β < α` satisfy `‖u - v‖² ≤ ‖u‖² - ‖v‖²`.
 
 ## References
 
@@ -101,6 +105,42 @@ theorem mul_norm_sq_add_norm_sq_eq_re_inner {α : ℝ} {x : X} {y : Y}
     α * ‖x‖ ^ 2 + ‖K x‖ ^ 2 = RCLike.re ⟪y, K x⟫_𝕜 := by
   have := K.re_inner_smul_add_adjoint_apply α x x
   rwa [h, adjoint_inner_left, inner_self_eq_norm_sq, inner_self_eq_norm_sq, eq_comm] at this
+
+/-- A solution of `α u + K* K u = v` satisfies `α ‖u‖ ≤ ‖v‖`, for every real `α`. -/
+theorem mul_norm_le_of_smul_add_adjoint_apply_eq {α : ℝ} {u v : X}
+    (h : (α : 𝕜) • u + adjoint K (K u) = v) : α * ‖u‖ ≤ ‖v‖ := by
+  have key := K.re_inner_smul_add_adjoint_apply α u u
+  rw [h, inner_self_eq_norm_sq, inner_self_eq_norm_sq] at key
+  have hle : RCLike.re ⟪v, u⟫_𝕜 ≤ ‖v‖ * ‖u‖ :=
+    (RCLike.re_le_norm _).trans (norm_inner_le_norm _ _)
+  rcases (norm_nonneg u).eq_or_lt with h0 | h0
+  · rw [← h0, mul_zero]
+    exact norm_nonneg v
+  · have h1 : α * ‖u‖ * ‖u‖ ≤ ‖v‖ * ‖u‖ := by nlinarith [sq_nonneg ‖K u‖]
+    exact le_of_mul_le_mul_right h1 h0
+
+/-- The solutions of `β u + K* K u = x` and `α v + K* K v = x` for `0 < β < α` satisfy
+`‖u - v‖² ≤ ‖u‖² - ‖v‖²`. -/
+theorem norm_sub_sq_le_of_smul_add_adjoint_apply_eq {α β : ℝ} (hβ : 0 < β)
+    (hβα : β < α) {u v x : X} (hu : (β : 𝕜) • u + adjoint K (K u) = x)
+    (hv : (α : 𝕜) • v + adjoint K (K v) = x) : ‖u - v‖ ^ 2 ≤ ‖u‖ ^ 2 - ‖v‖ ^ 2 := by
+  have hTd : adjoint K (K (u - v)) = (α : 𝕜) • v - (β : 𝕜) • u := by
+    rw [map_sub, map_sub, eq_sub_of_add_eq' hu, eq_sub_of_add_eq' hv]
+    abel
+  have hpos : 0 ≤ RCLike.re ⟪adjoint K (K (u - v)), u - v⟫_𝕜 := by
+    rw [adjoint_inner_left]
+    exact inner_self_nonneg
+  rw [hTd] at hpos
+  simp only [inner_sub_left, inner_sub_right, inner_smul_left, RCLike.conj_ofReal, map_sub,
+    RCLike.re_ofReal_mul, inner_self_eq_norm_sq] at hpos
+  rw [inner_re_symm (𝕜 := 𝕜) v u] at hpos
+  have hD := norm_sub_sq (𝕜 := 𝕜) u v
+  have hD0 := sq_nonneg ‖u - v‖
+  set r := RCLike.re ⟪u, v⟫_𝕜
+  have h2r : 2 * r ≤ ‖u‖ ^ 2 + ‖v‖ ^ 2 := by linarith
+  have hUV : ‖v‖ ^ 2 ≤ ‖u‖ ^ 2 := by
+    nlinarith [mul_le_mul_of_nonneg_left h2r (by linarith : (0 : ℝ) ≤ α + β)]
+  nlinarith [mul_le_mul_of_nonneg_left hUV hβ.le]
 
 end ContinuousLinearMap
 
