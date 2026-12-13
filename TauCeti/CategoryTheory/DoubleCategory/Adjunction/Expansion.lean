@@ -360,6 +360,98 @@ theorem expandOrdinaryIso_symm_trans_representedMates_trans :
   rw [representedMates_trans_expandOrdinaryIso, ← RepresentedImplicitDoubleIso.trans_assoc,
     RepresentedImplicitDoubleIso.symm_trans_self, RepresentedImplicitDoubleIso.refl_trans]
 
+section CellComparison
+
+variable {B} {a b c d : B} {p : Path a b} {q : Path c d}
+  {l : @Path B (adjunctionQuiver B) a c} {r : @Path B (adjunctionQuiver B) b d}
+
+/-- On any path boundary, comparing the forward represented mate with the ordinary mate via
+`expandOrdinaryIso` is an equality of expanded cells. -/
+theorem expandOrdinaryIso_hom_map_representedMates_map
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    (rightAdjointDoubleCategory.expandOrdinaryIso B).hom.map
+        ((representedMatesDoubleIso B).hom.map α) =
+      (ordinaryMatesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory.expandOrdinaryIso B).hom.map α) := by
+  have hc := StrictDoubleFunctor.hcongr_map
+    (congrArg (fun e ↦ e.hom.toStrictDoubleFunctor) (representedMates_trans_expandOrdinaryIso B)) α
+  apply eq_of_heq
+  refine HEq.trans ?_ (hc.trans ?_)
+  · erw [RepresentedImplicitDoubleIso.trans_hom,
+      RepresentedImplicitDoubleFunctor.comp_toImplicitDoubleFunctor]
+    rfl
+  · erw [RepresentedImplicitDoubleIso.trans_hom,
+      RepresentedImplicitDoubleFunctor.comp_toImplicitDoubleFunctor,
+      StrictDoubleIso.expandRepresented_hom,
+      StrictDoubleFunctor.expandRepresented_toImplicitDoubleFunctor,
+      StrictDoubleFunctor.comp_map, StrictDoubleFunctor.expand_map]
+    exact DoubleCategoryStruct.Cell.cast_heq ..
+
+/-- On any path boundary, comparing the inverse represented mate with the inverse ordinary mate
+via `expandOrdinaryIso` is an equality of expanded cells. -/
+theorem expandOrdinaryIso_hom_map_representedMates_inv_map
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    (leftAdjointDoubleCategory.expandOrdinaryIso B).hom.map
+        ((representedMatesDoubleIso B).inv.map β) =
+      (ordinaryMatesDoubleIso B).inv.map
+        ((rightAdjointDoubleCategory.expandOrdinaryIso B).hom.map β) := by
+  have h := expandOrdinaryIso_hom_map_representedMates_map
+    ((representedMatesDoubleIso B).inv.map β)
+  have hβ : (representedMatesDoubleIso B).hom.map ((representedMatesDoubleIso B).inv.map β) = β :=
+    eq_of_heq ((representedMatesDoubleIso B).toStrictDoubleIso.hom_map_inv_map_heq β)
+  rw [hβ] at h
+  exact ((congrArg (ordinaryMatesDoubleIso B).inv.map h).trans
+    (ordinaryRightAdjointDoubleCategory.mates_inv_map_map _)).symm
+
+/-- Taking represented mates after the inverse expansion comparison agrees with applying the
+ordinary mates isomorphism followed by the inverse right-adjoint comparison. -/
+theorem representedMates_map_expandOrdinaryIso_inv_map
+    (α : (ordinaryLeftAdjointDoubleCategory B).expand.Cell p q l r) :
+    (representedMatesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory.expandOrdinaryIso B).inv.map α) =
+      (rightAdjointDoubleCategory.expandOrdinaryIso B).inv.map
+        ((ordinaryMatesDoubleIso B).hom.map α) := by
+  have h := expandOrdinaryIso_hom_map_representedMates_map
+    ((leftAdjointDoubleCategory.expandOrdinaryIso B).inv.map α)
+  dsimp only [leftAdjointDoubleCategory.expandOrdinaryIso] at h ⊢
+  erw [(leftAdjointDoubleCategory.representation B).expandIso_hom_map_inv_map
+    (leftAdjointDoubleCategory.extractOrdinaryIso B)
+    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)] at h
+  dsimp only [rightAdjointDoubleCategory.expandOrdinaryIso]
+  have h' := congrArg ((rightAdjointDoubleCategory.representation B).expandIso
+    (rightAdjointDoubleCategory.extractOrdinaryIso B)
+    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)).inv.map h
+  erw [(rightAdjointDoubleCategory.representation B).expandIso_inv_map_hom_map
+    (rightAdjointDoubleCategory.extractOrdinaryIso B)
+    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)] at h'
+  exact h'
+
+/-- Taking inverse represented mates after the inverse right-adjoint expansion comparison
+agrees with applying the inverse ordinary mates isomorphism followed by the inverse
+left-adjoint comparison. -/
+theorem representedMates_inv_map_expandOrdinaryIso_inv_map
+    (β : (ordinaryRightAdjointDoubleCategory B).expand.Cell p q l r) :
+    (representedMatesDoubleIso B).inv.map
+        ((rightAdjointDoubleCategory.expandOrdinaryIso B).inv.map β) =
+      (leftAdjointDoubleCategory.expandOrdinaryIso B).inv.map
+        ((ordinaryMatesDoubleIso B).inv.map β) := by
+  have h := expandOrdinaryIso_hom_map_representedMates_inv_map
+    ((rightAdjointDoubleCategory.expandOrdinaryIso B).inv.map β)
+  dsimp only [rightAdjointDoubleCategory.expandOrdinaryIso] at h ⊢
+  erw [(rightAdjointDoubleCategory.representation B).expandIso_hom_map_inv_map
+    (rightAdjointDoubleCategory.extractOrdinaryIso B)
+    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)] at h
+  dsimp only [leftAdjointDoubleCategory.expandOrdinaryIso]
+  have h' := congrArg ((leftAdjointDoubleCategory.representation B).expandIso
+    (leftAdjointDoubleCategory.extractOrdinaryIso B)
+    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)).inv.map h
+  erw [(leftAdjointDoubleCategory.representation B).expandIso_inv_map_hom_map
+    (leftAdjointDoubleCategory.extractOrdinaryIso B)
+    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)] at h'
+  exact h'
+
+end CellComparison
+
 end Strict
 
 end TauCeti.Bicategory
