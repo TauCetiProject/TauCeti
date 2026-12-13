@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Comp
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Functor
 public import TauCeti.CategoryTheory.FiberedCategory.Cocleavage
 
 /-!
@@ -14,8 +15,9 @@ public import TauCeti.CategoryTheory.FiberedCategory.Cocleavage
 The chosen restriction and extension cells of an equipment determine a cleavage and a
 cocleavage of its source–target functor. Under the equivalence between its fibers and the
 globular hom-categories, their pullback and pushforward actions are the usual restriction
-and extension of loose arrows and globular cells. The composition comparisons are identified
-with `restrictCompIso` and `extendCompIso` on these canonical fiber objects.
+and extension of loose arrows and globular cells. The identity and composition comparisons are
+identified with `restrictFunctorIdIso`, `extendFunctorIdIso`, `restrictCompIso`, and
+`extendCompIso` on these canonical fiber objects.
 
 ## References
 
@@ -144,6 +146,39 @@ theorem srcTgtCocleavage_pushforward_map {a b c d : D} (f : a ⟶ c) (g : b ⟶ 
   exact ((mk_comp_mk_eq_mk_iff (Category.id_comp f) (Category.id_comp g)).mpr rfl).trans
     ((mk_comp_mk_eq_mk_iff (Category.comp_id f) (Category.comp_id g)).mpr
       (extendCell_vcomp_extendMap f g α)).symm
+
+/-- The identity comparison of the restriction cleavage is the canonical identity restriction
+isomorphism on canonical fiber objects. -/
+@[simp]
+theorem srcTgtCleavage_pullbackId_app (a b : D) (n : LooseHom a b) :
+    (srcTgtCleavage.pullbackId (a, b)).app ((looseHomToFiber a b).obj n) =
+      (looseHomToFiber a b).mapIso ((restrictFunctorIdIso a b).app n) := by
+  apply Iso.ext
+  apply Functor.Fiber.hom_ext
+  rw [Iso.app_hom, Functor.Cleavage.fiberInclusion_map_pullbackId_hom_app]
+  -- `(restrictFunctorIdIso a b).app n` is definitionally `toGlobularIso.toIso`, and
+  -- `looseHomToFiber` sends `hom` to the same underlying `Globular` cell.
+  erw [Functor.mapIso_hom, Iso.app_hom, looseHomToFiber_map, restrictFunctorIdIso_hom_app]
+  rfl
+
+/-- The identity comparison of the extension cocleavage is the inverse of the canonical identity
+extension isomorphism on canonical fiber objects. -/
+@[simp]
+theorem srcTgtCocleavage_pushforwardId_app (a b : D) (m : LooseHom a b) :
+    (srcTgtCocleavage.pushforwardId (a, b)).app ((looseHomToFiber a b).obj m) =
+      (looseHomToFiber a b).mapIso ((extendFunctorIdIso a b).app m).symm := by
+  have hinv :
+      ((srcTgtCocleavage.pushforwardId (a, b)).app ((looseHomToFiber a b).obj m)).symm =
+        ((looseHomToFiber a b).mapIso ((extendFunctorIdIso a b).app m).symm).symm := by
+    apply Iso.ext
+    apply Functor.Fiber.hom_ext
+    rw [Iso.symm_hom, Iso.app_inv, Functor.Cocleavage.fiberInclusion_map_pushforwardId_inv_app]
+    -- `(extendFunctorIdIso a b).app m` is definitionally `toGlobularIso.toIso`, matching
+    -- `looseHomToFiber_map` on the inverse cell.
+    erw [Iso.symm_hom, Functor.mapIso_inv, Iso.symm_inv, Iso.app_hom, looseHomToFiber_map,
+      extendFunctorIdIso_hom_app]
+    rfl
+  exact congrArg Iso.symm hinv
 
 /-- The composition comparison of the restriction cleavage is the canonical comparison
 between composite and iterated restriction. -/

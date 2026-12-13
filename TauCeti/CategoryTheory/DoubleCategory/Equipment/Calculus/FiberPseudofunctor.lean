@@ -70,33 +70,6 @@ private theorem srcTgtCocleavage_pushforward_map' {a b c d : D} (f : (a, b) ⟶ 
   rcases f with ⟨f₁, f₂⟩
   exact srcTgtCocleavage_pushforward_map f₁ f₂ α
 
-private theorem srcTgtCleavage_pullbackId_app (a b : D) (n : LooseHom a b) :
-    (srcTgtCleavage.pullbackId (a, b)).app ((looseHomToFiber a b).obj n) =
-      (looseHomToFiber a b).mapIso ((restrictFunctorIdIso a b).app n) := by
-  apply Iso.ext
-  apply Functor.Fiber.hom_ext
-  rw [Iso.app_hom, Functor.Cleavage.fiberInclusion_map_pullbackId_hom_app]
-  -- `(restrictFunctorIdIso a b).app n` is definitionally `toGlobularIso.toIso`, and
-  -- `looseHomToFiber` sends `hom` to the same underlying `Globular` cell.
-  erw [Functor.mapIso_hom, Iso.app_hom, looseHomToFiber_map, restrictFunctorIdIso_hom_app]
-  rfl
-
-private theorem srcTgtCocleavage_pushforwardId_app (a b : D) (m : LooseHom a b) :
-    (srcTgtCocleavage.pushforwardId (a, b)).app ((looseHomToFiber a b).obj m) =
-      (looseHomToFiber a b).mapIso ((extendFunctorIdIso a b).app m).symm := by
-  have hinv :
-      ((srcTgtCocleavage.pushforwardId (a, b)).app ((looseHomToFiber a b).obj m)).symm =
-        ((looseHomToFiber a b).mapIso ((extendFunctorIdIso a b).app m).symm).symm := by
-    apply Iso.ext
-    apply Functor.Fiber.hom_ext
-    rw [Iso.symm_hom, Iso.app_inv, Functor.Cocleavage.fiberInclusion_map_pushforwardId_inv_app]
-    -- `(extendFunctorIdIso a b).app m` is definitionally `toGlobularIso.toIso`, matching
-    -- `looseHomToFiber_map` on the inverse cell.
-    erw [Iso.symm_hom, Functor.mapIso_inv, Iso.symm_inv, Iso.app_hom, looseHomToFiber_map,
-      extendFunctorIdIso_hom_app]
-    rfl
-  exact congrArg Iso.symm hinv
-
 omit [IsEquipment D] in
 private theorem isEquivalence_uliftDown_looseHomToFiber (a b : D) :
     (ULiftHom.down.{x, max w u, v} ⋙ ULift.downFunctor.{x, w, u} ⋙
@@ -226,32 +199,17 @@ noncomputable def restrictPseudofunctorToSrcTgtCleavage :
   Pseudofunctor.StrongTrans.mkOfEq
     restrictLiftApp
     (fun {_ _} f X => restrictLiftApp_obj_map f X)
-    (fun {_ _} f {_ _} α =>
-      -- Endpoints of `restrictLiftApp_obj_map` agree definitionally, so each `eqToHom` is `𝟙 _`.
-      (congrArg (_ ≫ ·) (eqToHom_refl _ rfl)).trans <| (Category.comp_id _).trans <|
-        (restrictPseudofunctorLift_map_toFiber f α).trans <|
-          (Category.id_comp _).symm.trans (congrArg (· ≫ _) (eqToHom_refl _ rfl).symm))
-    (fun R X =>
-      -- Endpoints of `restrictLiftApp_obj_map` at `𝟙 R` agree definitionally.
-      (congrArg (· ≫ _) (eqToHom_refl _ rfl)).trans <|
-        (Category.id_comp _).trans (restrictPseudofunctorLift_mapId_toFiber R X))
-    (fun {_ _ _} f g X =>
-      -- Endpoints of `restrictLiftApp_obj_map` agree definitionally, so each `eqToHom` is `𝟙 _`.
-      have hright :
-          eqToHom (restrictLiftApp_obj_map g _) ≫
-            ((srcTgtCleavage (D := D)).pseudofunctor.map g).toFunctor.map
-              (eqToHom (restrictLiftApp_obj_map f X)) = 𝟙 _ :=
-        (congrArg (· ≫ _) (eqToHom_refl _ rfl)).trans <|
-          (Category.id_comp _).trans <|
-            (congrArg ((srcTgtCleavage (D := D)).pseudofunctor.map g).toFunctor.map
-              (eqToHom_refl _ rfl)).trans
-              (CategoryTheory.Functor.map_id _ _)
-      (congrArg (· ≫ _) (eqToHom_refl _ rfl)).trans <| (Category.id_comp _).trans <|
-        (restrictPseudofunctorLift_mapComp_toFiber f g X).trans <|
-          ((congrArg
-              ((restrictLiftApp _).toFunctor.map
-                (((restrictPseudofunctorLift D).mapComp f g).hom.toNatTrans.app X) ≫ ·)
-              hright).trans (Category.comp_id _)).symm)
+    -- Endpoints of `restrictLiftApp_obj_map` agree definitionally, so `eqToHom`s reduce to `𝟙`.
+    (fun {_ _} f {_ _} α => by
+      erw [eqToHom_refl, eqToHom_refl, Category.comp_id, Category.id_comp]
+      exact restrictPseudofunctorLift_map_toFiber f α)
+    (fun R X => by
+      erw [eqToHom_refl, Category.id_comp]
+      exact restrictPseudofunctorLift_mapId_toFiber R X)
+    (fun {_ _ _} f g X => by
+      erw [eqToHom_refl, eqToHom_refl, eqToHom_refl, Category.id_comp, Functor.map_id,
+        Category.comp_id, Category.comp_id]
+      exact restrictPseudofunctorLift_mapComp_toFiber f g X)
 
 /-- On components, `restrictPseudofunctorToSrcTgtCleavage` forgets the universe lifts and embeds
 `LooseHom` into the fiber of `srcTgt D`. -/
@@ -463,32 +421,17 @@ noncomputable def extendPseudofunctorToSrcTgtCocleavage :
   Pseudofunctor.StrongTrans.mkOfEq
     extendLiftApp
     (fun {_ _} f X => extendLiftApp_obj_map f X)
-    (fun {_ _} f {_ _} α =>
-      -- Endpoints of `extendLiftApp_obj_map` agree definitionally, so each `eqToHom` is `𝟙 _`.
-      (congrArg (_ ≫ ·) (eqToHom_refl _ rfl)).trans <| (Category.comp_id _).trans <|
-        (extendPseudofunctorLift_map_toFiber f α).trans <|
-          (Category.id_comp _).symm.trans (congrArg (· ≫ _) (eqToHom_refl _ rfl).symm))
-    (fun R X =>
-      -- Endpoints of `extendLiftApp_obj_map` at `𝟙 R` agree definitionally.
-      (congrArg (· ≫ _) (eqToHom_refl _ rfl)).trans <|
-        (Category.id_comp _).trans (extendPseudofunctorLift_mapId_toFiber R X))
-    (fun {_ _ _} f g X =>
-      -- Endpoints of `extendLiftApp_obj_map` agree definitionally, so each `eqToHom` is `𝟙 _`.
-      have hright :
-          eqToHom (extendLiftApp_obj_map g _) ≫
-            ((srcTgtCocleavage (D := D)).pseudofunctor.map g).toFunctor.map
-              (eqToHom (extendLiftApp_obj_map f X)) = 𝟙 _ :=
-        (congrArg (· ≫ _) (eqToHom_refl _ rfl)).trans <|
-          (Category.id_comp _).trans <|
-            (congrArg ((srcTgtCocleavage (D := D)).pseudofunctor.map g).toFunctor.map
-              (eqToHom_refl _ rfl)).trans
-              (CategoryTheory.Functor.map_id _ _)
-      (congrArg (· ≫ _) (eqToHom_refl _ rfl)).trans <| (Category.id_comp _).trans <|
-        (extendPseudofunctorLift_mapComp_toFiber f g X).trans <|
-          ((congrArg
-              ((extendLiftApp _).toFunctor.map
-                (((extendPseudofunctorLift D).mapComp f g).hom.toNatTrans.app X) ≫ ·)
-              hright).trans (Category.comp_id _)).symm)
+    -- Endpoints of `extendLiftApp_obj_map` agree definitionally, so `eqToHom`s reduce to `𝟙`.
+    (fun {_ _} f {_ _} α => by
+      erw [eqToHom_refl, eqToHom_refl, Category.comp_id, Category.id_comp]
+      exact extendPseudofunctorLift_map_toFiber f α)
+    (fun R X => by
+      erw [eqToHom_refl, Category.id_comp]
+      exact extendPseudofunctorLift_mapId_toFiber R X)
+    (fun {_ _ _} f g X => by
+      erw [eqToHom_refl, eqToHom_refl, eqToHom_refl, Category.id_comp, Functor.map_id,
+        Category.comp_id, Category.comp_id]
+      exact extendPseudofunctorLift_mapComp_toFiber f g X)
 
 /-- On components, `extendPseudofunctorToSrcTgtCocleavage` forgets the universe lifts and embeds
 `LooseHom` into the fiber of `srcTgt D`. -/

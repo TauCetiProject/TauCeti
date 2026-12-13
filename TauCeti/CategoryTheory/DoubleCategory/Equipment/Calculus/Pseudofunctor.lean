@@ -79,6 +79,26 @@ theorem restrictFunctorCompIso'_eq {R S T : D × D} (h : T ⟶ S) (f : S ⟶ R) 
     restrictFunctorCompIso' h f (h ≫ f) rfl = restrictFunctorCompIso h.1 f.1 h.2 f.2 := by
   simp only [restrictFunctorCompIso', eqToIso_refl, Iso.refl_trans]
 
+/-- Component formula for `(restrictFunctorCompIso' h f hf eq).hom` for `h ≫ f = hf`. -/
+theorem restrictFunctorCompIso'_hom_app_eq {R S T : D × D}
+    (h : T ⟶ S) (f : S ⟶ R) (hf : T ⟶ R) (eq : h ≫ f = hf) (n : LooseHom R.1 R.2) :
+    (restrictFunctorCompIso' h f hf eq).hom.app n =
+      eqToHom (C := LooseHom T.1 T.2) (by rw [← eq]; rfl) ≫
+        (restrictCompIso h.1 f.1 n h.2 f.2).hom := by
+  subst eq
+  simp only [restrictFunctorCompIso'_eq, restrictFunctorCompIso_hom_app, GlobularIso.toIso_hom]
+  exact (Category.id_comp (obj := LooseHom T.1 T.2) _).symm
+
+/-- Component formula for `(restrictFunctorCompIso' h f hf eq).inv` for `h ≫ f = hf`. -/
+theorem restrictFunctorCompIso'_inv_app_eq {R S T : D × D}
+    (h : T ⟶ S) (f : S ⟶ R) (hf : T ⟶ R) (eq : h ≫ f = hf) (n : LooseHom R.1 R.2) :
+    (restrictFunctorCompIso' h f hf eq).inv.app n =
+      (restrictCompIso h.1 f.1 n h.2 f.2).inv ≫
+        eqToHom (C := LooseHom T.1 T.2) (by rw [← eq]; rfl) := by
+  subst eq
+  simp only [restrictFunctorCompIso'_eq, restrictFunctorCompIso_inv_app, GlobularIso.toIso_inv]
+  exact (Category.comp_id (obj := LooseHom T.1 T.2) _).symm
+
 /-- Pasting the component of `restrictFunctorCompIso'` on top of the two-step restriction cells
 recovers the composite restriction cell. -/
 theorem restrictFunctorCompIso'_hom_app_vcomp {R S T : D × D}
@@ -217,18 +237,6 @@ private theorem restrictCompIso_assoc_hom {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b�
   apply IsCartesianCell.vcomp_ext (restrictCell h n h') rfl rfl
   exact (restrictCompIso_assoc_lhs_vcomp f g h f' g' h' n).trans
     (restrictCompIso_assoc_rhs_vcomp f g h f' g' h' n).symm
-
-private theorem restrictFunctorCompIso'_hom_app_eq {R S T : D × D}
-    (h : T ⟶ S) (f : S ⟶ R) (hf : T ⟶ R) (eq : h ≫ f = hf) (n : LooseHom R.1 R.2) :
-    (restrictFunctorCompIso' h f hf eq).hom.app n =
-      eqToHom (C := LooseHom T.1 T.2) (by rw [← eq]; rfl :
-        (restrictFunctor hf.1 hf.2).obj n =
-          (restrictFunctor (h.1 ≫ f.1) (h.2 ≫ f.2)).obj n) ≫
-        (restrictCompIso h.1 f.1 n h.2 f.2).hom := by
-  subst eq
-  rw [restrictFunctorCompIso'_eq, restrictFunctorCompIso_hom_app, GlobularIso.toIso_hom]
-  exact (Category.id_comp _).symm.trans
-    (congrArg (· ≫ _) (eqToHom_refl (C := LooseHom T.1 T.2) _ rfl).symm)
 
 private theorem restrictFunctorCompIso'_rfl_hom_app {R S T : D × D}
     (h : T ⟶ S) (f : S ⟶ R) (n : LooseHom R.1 R.2) :
@@ -499,6 +507,26 @@ theorem extendFunctorCompIso'_eq {R S T : D × D} (f : R ⟶ S) (h : S ⟶ T) :
     extendFunctorCompIso' f h (f ≫ h) rfl = extendFunctorCompIso f.1 h.1 f.2 h.2 := by
   simp only [extendFunctorCompIso', eqToIso_refl, Iso.refl_trans]
 
+/-- Component formula for `(extendFunctorCompIso' f h fh eq).hom` for `f ≫ h = fh`. -/
+theorem extendFunctorCompIso'_hom_app_eq {R S T : D × D}
+    (f : R ⟶ S) (h : S ⟶ T) (fh : R ⟶ T) (eq : f ≫ h = fh) (m : LooseHom R.1 R.2) :
+    (extendFunctorCompIso' f h fh eq).hom.app m =
+      eqToHom (C := LooseHom T.1 T.2) (by rw [← eq]; rfl) ≫
+        (extendCompIso f.1 h.1 m f.2 h.2).hom := by
+  subst eq
+  simp only [extendFunctorCompIso'_eq, extendFunctorCompIso_hom_app, GlobularIso.toIso_hom]
+  exact (Category.id_comp (obj := LooseHom T.1 T.2) _).symm
+
+/-- Component formula for `(extendFunctorCompIso' f h fh eq).inv` for `f ≫ h = fh`. -/
+theorem extendFunctorCompIso'_inv_app_eq {R S T : D × D}
+    (f : R ⟶ S) (h : S ⟶ T) (fh : R ⟶ T) (eq : f ≫ h = fh) (m : LooseHom R.1 R.2) :
+    (extendFunctorCompIso' f h fh eq).inv.app m =
+      (extendCompIso f.1 h.1 m f.2 h.2).inv ≫
+        eqToHom (C := LooseHom T.1 T.2) (by rw [← eq]; rfl) := by
+  subst eq
+  simp only [extendFunctorCompIso'_eq, extendFunctorCompIso_inv_app, GlobularIso.toIso_inv]
+  exact (Category.comp_id (obj := LooseHom T.1 T.2) _).symm
+
 /-- Pasting the two-step extension cells on top of the component of `extendFunctorCompIso'`
 recovers the composite extension cell. -/
 theorem extendCell_vcomp_extendFunctorCompIso'_hom_app {R S T : D × D}
@@ -632,18 +660,6 @@ private theorem extendCompIso_assoc_hom {a₀ a₁ a₂ a₃ b₀ b₁ b₂ b₃
     (Category.comp_id _) (Category.comp_id _)
   exact (extendCompIso_assoc_lhs_vcomp f g h f' g' h' m).trans
     (extendCompIso_assoc_rhs_vcomp f g h f' g' h' m).symm
-
-private theorem extendFunctorCompIso'_hom_app_eq {R S T : D × D}
-    (f : R ⟶ S) (h : S ⟶ T) (fh : R ⟶ T) (eq : f ≫ h = fh) (m : LooseHom R.1 R.2) :
-    (extendFunctorCompIso' f h fh eq).hom.app m =
-      eqToHom (C := LooseHom T.1 T.2) (by rw [← eq]; rfl :
-        (extendFunctor fh.1 fh.2).obj m =
-          (extendFunctor (f.1 ≫ h.1) (f.2 ≫ h.2)).obj m) ≫
-        (extendCompIso f.1 h.1 m f.2 h.2).hom := by
-  subst eq
-  rw [extendFunctorCompIso'_eq, extendFunctorCompIso_hom_app, GlobularIso.toIso_hom]
-  exact (Category.id_comp _).symm.trans
-    (congrArg (· ≫ _) (eqToHom_refl (C := LooseHom T.1 T.2) _ rfl).symm)
 
 private theorem extendFunctorCompIso'_rfl_hom_app {R S T : D × D}
     (f : R ⟶ S) (h : S ⟶ T) (m : LooseHom R.1 R.2) :
