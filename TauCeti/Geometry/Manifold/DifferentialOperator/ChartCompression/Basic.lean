@@ -323,17 +323,11 @@ theorem exists_tsupport_subset_eq_one
     (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {O : Set M} (hO : IsOpen O)
     (hψO : e.symm '' tsupport ψ ⊆ O) :
     ∃ ρ : C^∞⟮𝓘(ℝ, E), M; ℝ⟯, tsupport ρ ⊆ O ∧ ∀ y ∈ tsupport ψ, ρ (e.symm y) = 1 := by
-  by_cases hE : FiniteDimensional ℝ E
-  swap
-  · exact ⟨0, by simp, by simp [TestFunction.eq_zero_of_not_finiteDimensional ψ hE]⟩
-  -- A cutoff `χ` in the chart, equal to `1` near the support of `ψ` and supported in
-  -- `e(O ∩ e.source)`, read on `M`.
-  obtain ⟨χ, -, hχ, hχO⟩ := TestFunction.exists_cutoff_tsupport_subset
-    (Ω := ⟨e.target, e.open_target⟩) (n := ⊤) ψ.hasCompactSupport.isCompact
+  obtain ⟨χ, -, hχ, hχO⟩ := ψ.exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤)
     ((e.isOpen_inter_preimage_symm hO).mem_nhdsSet.2 fun y hy ↦
-      ⟨ψ.tsupport_subset hy, hψO (mem_image_of_mem _ hy)⟩) ψ.tsupport_subset
+      ⟨ψ.tsupport_subset hy, hψO (mem_image_of_mem _ hy)⟩)
   refine ⟨e.cutoffPullback he χ 1, (e.tsupport_cutoffPullback_subset he χ 1).trans
-    (image_subset_iff.2 fun y hy ↦ (hχO hy).2), fun y hy ↦ ?_⟩
+    (image_subset_iff.2 fun y hy ↦ (subset_of_mem_nhdsSet hχO hy).2), fun y hy ↦ ?_⟩
   have hyt : y ∈ e.target := ψ.tsupport_subset hy
   rw [cutoffPullback_one_apply_of_mem he _ (e.map_target hyt), e.right_inv hyt]
   exact hχ.self_of_nhdsSet y hy

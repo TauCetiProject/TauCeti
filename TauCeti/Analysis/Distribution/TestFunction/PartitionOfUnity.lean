@@ -22,10 +22,13 @@ map on test functions that vanishes locally vanishes globally, even without cont
 
 ## Choosing cutoffs
 
-Two test functions on `Ω` have a common cutoff equal to one near the union of their supports
+Given a neighbourhood `W` of the support of a test `φ`, one can choose a cutoff equal to one
+near its support whose own support still has `W` as a neighbourhood
+(`TestFunction.exists_cutoff_of_mem_nhdsSet_tsupport`). Two tests on `Ω` have a common cutoff
+equal to one near the union of their supports
 (`TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union`). A family of tests on different
 open sets admits a family of cutoffs equal to one on the respective supports
-(`TestFunction.exists_forall_eq_one_of_mem_tsupport`). Both results hold in infinite dimension
+(`TestFunction.exists_forall_eq_one_of_mem_tsupport`). These results hold in infinite dimension
 because every test function is then zero (`TestFunction.eq_zero_of_not_finiteDimensional`).
 
 In finite dimension, let `K ⊆ Ω` be compact and `W` any neighbourhood of `K`. The following
@@ -298,6 +301,20 @@ section SupportCutoffs
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E} {n : ℕ∞}
 
+/-- A test function `φ` has a real cutoff of any order, equal to one near its support and
+taking values in `[0, 1]`. Any given neighbourhood `W` of the support of `φ` can be kept as a
+neighbourhood of the support of the cutoff, so cutoffs can be nested. -/
+theorem exists_cutoff_of_mem_nhdsSet_tsupport {m : ℕ∞} (φ : 𝓓^{m}(Ω, F)) {W : Set E}
+    (hW : W ∈ 𝓝ˢ (tsupport φ)) :
+    ∃ χ : 𝓓^{n}(Ω, ℝ), (∀ x, χ x ∈ Icc 0 1) ∧ (∀ᶠ x in 𝓝ˢ (tsupport φ), χ x = 1) ∧
+      W ∈ 𝓝ˢ (tsupport χ) := by
+  by_cases hE : FiniteDimensional ℝ E
+  · obtain ⟨χ, hχ01, hχ1, hχW⟩ := exists_cutoff_tsupport_subset (n := n)
+      φ.hasCompactSupport.isCompact (isOpen_interior.mem_nhdsSet.2
+        (subset_interior_iff_mem_nhdsSet.2 hW)) φ.tsupport_subset
+    exact ⟨χ, hχ01, hχ1, subset_interior_iff_mem_nhdsSet.1 hχW⟩
+  · exact ⟨0, by simp [eq_zero_of_not_finiteDimensional φ hE]⟩
+
 /-- Two test functions on `Ω` have a common cutoff test function on `Ω` equal to one on a
 neighbourhood of the union of their supports. -/
 theorem exists_eventually_eq_one_nhdsSet_tsupport_union {G : Type*} [NormedAddCommGroup G]
@@ -315,11 +332,9 @@ to one on the supports of the `ψᵢ`. -/
 theorem exists_forall_eq_one_of_mem_tsupport {ι : Type*} {Ω : ι → Opens E} {m : ℕ∞}
     (ψ : ∀ i, 𝓓^{m}(Ω i, F)) :
     ∃ χ : ∀ i, 𝓓^{n}(Ω i, ℝ), ∀ i, ∀ y ∈ tsupport (ψ i), χ i y = 1 := by
-  by_cases hE : FiniteDimensional ℝ E
-  · choose χ hχ using fun i ↦
-      exists_eventually_eq_one (n := n) (ψ i).hasCompactSupport.isCompact (ψ i).tsupport_subset
-    exact ⟨χ, fun i y hy ↦ (hχ i).1.self_of_nhdsSet y hy⟩
-  · exact ⟨0, fun i y hy ↦ by simp [eq_zero_of_not_finiteDimensional (ψ i) hE] at hy⟩
+  choose χ _ hχ _ using fun i ↦
+    (ψ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := n) Filter.univ_mem
+  exact ⟨χ, fun i ↦ (hχ i).self_of_nhdsSet⟩
 
 /-- A test function `ψ` is a test-function multiple of any `C^n` function `φ` that is nonzero
 on the closed support of `ψ`. The quotient `ψ / φ` vanishes near every zero of `φ`. -/
