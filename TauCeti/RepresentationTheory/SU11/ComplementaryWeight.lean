@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import TauCeti.Algebra.CharZero.IntCast
 import TauCeti.Algebra.Order.Field.Basic
 
 /-!
@@ -75,14 +76,8 @@ theorem complementaryWeight_ne_zero {τ : ℝ} (hτ : ∀ m : ℤ, τ ≠ m) (n 
     (Gamma_ne_zero fun m h ↦ hτ (n - m - 1) (by push_cast; linarith))
     (Gamma_ne_zero fun m h ↦ hτ (m - n) (by push_cast; linarith))
 
-/-- A point of `(-1, 0)` is not an integer. -/
-private theorem ne_intCast_of_mem_Ioo_neg_one_zero {τ : ℝ} (hτ : τ ∈ Set.Ioo (-1) 0) :
-    ∀ m : ℤ, τ ≠ m := by
-  simpa only [neg_neg] using
-    neg_ne_intCast_of_mem_Ioo_zero_one (δ := -τ) ⟨by linarith [hτ.2], by linarith [hτ.1]⟩
-
 /-- **Evenness.** For `τ` not an integer, `w(-n) = w(n)`. -/
-theorem complementaryWeight_neg {τ : ℝ} (hτ : ∀ m : ℤ, τ ≠ m) (n : ℤ) :
+@[simp] theorem complementaryWeight_neg {τ : ℝ} (hτ : ∀ m : ℤ, τ ≠ m) (n : ℤ) :
     complementaryWeight τ (-n) = complementaryWeight τ n := by
   -- `Γ(a) Γ(1 - a) = Γ(b) Γ(1 - b)` for `a = τ - n + 1`, `b = -τ - n`, since `a + b = 1 - 2n`
   have hsin : sin (π * (-τ - n)) = sin (π * (τ - n + 1)) := by
@@ -128,13 +123,12 @@ theorem complementaryWeight_add_one (τ : ℝ) (n : ℤ) :
     mul_div_mul_left _ _ (mul_ne_zero h₃ h₂)]
 
 /-- At `τ = -1/2` all weights equal `1`. -/
-theorem complementaryWeight_neg_one_half (n : ℤ) : complementaryWeight (-1 / 2) n = 1 := by
+@[simp] theorem complementaryWeight_neg_one_half (n : ℤ) :
+    complementaryWeight (-1 / 2) n = 1 := by
   -- at `τ = -1/2` the two Gamma arguments coincide
   rw [complementaryWeight_def, show (-1 / 2 : ℝ) - n + 1 = -(-1 / 2) - n by ring]
   refine div_self (Gamma_ne_zero fun m h ↦ ?_)
-  have h' : ((2 * (n - m) : ℤ) : ℝ) = ((1 : ℤ) : ℝ) := by push_cast; linarith
-  have := Int.cast_injective h'
-  omega
+  exact intCast_add_one_half_ne_intCast (K := ℝ) (-n) (-(m : ℤ)) (by push_cast; linarith)
 
 /-- **Complementary weights.** For `-1 < τ < 0` the weights `w(n)` are positive and even in `n`;
 at `τ = -1/2` they all equal `1`. -/
