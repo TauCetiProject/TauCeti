@@ -132,10 +132,24 @@ open scoped ContDiff Distributions ENNReal NNReal SchwartzMap Topology BesselPot
 
 namespace TauCeti.Symbol.HasNearDiagonalKernel
 
+/-- In the basis `1` of `ℂ` the coordinate functional is the identity. -/
+private lemma coord_singleton_toContinuousLinearMap (i : Unit) :
+    ((Module.Basis.singleton Unit ℂ).coord i).toContinuousLinearMap =
+      ContinuousLinearMap.id ℂ ℂ := by
+  ext
+  simp
+
 variable {n : ℕ} {m R : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {φ ψ χ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ)}
 
 /-! ### Regularity -/
+
+/-- If `ψ = 1` near the support of `φ` and `χ = 1` on the closed `R`-neighbourhood of the support
+of `ψ`, then `χ = 1` on the support of `φ`. -/
+private lemma eq_one_of_mem_tsupport (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1)
+    (hχ : ∀ y ∈ cthickening R (tsupport ψ), χ y = 1) : ∀ y ∈ tsupport φ, χ y = 1 :=
+  fun y hy ↦ hχ y (self_subset_cthickening _
+    (tsupport_subset_tsupport_of_forall_eq_one (fun y hy ↦ hψ.self_of_nhdsSet y hy) hy))
 
 /-- **Interior elliptic regularity on distributions, with cutoffs.** Let `1 < p < ∞`, let `Op(a)`
 have order `m` and kernel supported within distance `R` of the diagonal, and let `a` have a formal
@@ -156,8 +170,7 @@ theorem memSobolev_cutoffTempered_of_memSobolev_cutoffTempered_quantizeDistribut
   rw [← quantizeTempered_cutoffTempered ha hc.isUniform
     (fun x ξ ↦ coefficient_smulLeft ψ.contDiff a (x, ξ)) hχ T] at hPT
   have h := memSobolev_smulLeftCLM_of_memSobolev_quantizeTempered hab hφSc hc hca hp hp_top hT hPT
-  rwa [hφS, smulLeftCLM_cutoffTempered T fun y hy ↦ hχ y (self_subset_cthickening _
-    (tsupport_subset_tsupport_of_forall_eq_one (fun y hy ↦ hψ.self_of_nhdsSet y hy) hy))] at h
+  rwa [hφS, smulLeftCLM_cutoffTempered T (eq_one_of_mem_tsupport hψ hχ)] at h
 
 /-! ### The estimate -/
 
@@ -206,8 +219,7 @@ theorem exists_norm_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution
   · -- Coordinate by coordinate, `φ u` is `φ T`.
     refine PointwiseConvergenceCLM.ext_postcomp_coord bV fun j ↦ ?_
     rw [← BesselPotentialSpace.toDistr_postcomp, hv j, hφS,
-      postcomp_smulLeftCLM_toDistr bV T (fun y hy ↦ hχ y (self_subset_cthickening _
-        (tsupport_subset_tsupport_of_forall_eq_one (fun y hy ↦ hψ.self_of_nhdsSet y hy) hy))) u hu]
+      postcomp_smulLeftCLM_toDistr bV T (eq_one_of_mem_tsupport hψ hχ) u hu]
 
 end Vector
 
@@ -238,17 +250,13 @@ theorem exists_norm_le_of_toDistr_eq_cutoffTempered_quantizeDistribution {a : Sy
         f.toDistr = (quantizeDistribution ha T).cutoffTempered ψ →
         v.toDistr = T.cutoffTempered φ →
           ‖v‖ ≤ C * (‖f‖ + ‖u‖) := by
-  -- In the basis `1` of `ℂ` the coordinate functional is the identity.
   set e := Module.Basis.singleton Unit ℂ
-  have he : (e.coord ()).toContinuousLinearMap = ContinuousLinearMap.id ℂ ℂ := by
-    ext
-    simp [e]
   obtain ⟨C, hC⟩ :=
     exists_norm_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution ha e e hab hψ hχ hp
       hp_top r s
   refine ⟨C, fun T u f v hu hf hv ↦ hC T u f v (fun _ ↦ ?_) (fun _ ↦ ?_) (fun _ ↦ ?_)⟩ <;>
-    simpa only [he, BesselPotentialSpace.postcomp_id, ContinuousLinearMap.id_apply,
-      mapCLM_restrictScalars_eq_smul, one_smul]
+    simpa only [e, coord_singleton_toContinuousLinearMap, BesselPotentialSpace.postcomp_id,
+      ContinuousLinearMap.id_apply, mapCLM_restrictScalars_eq_smul, one_smul]
 
 /-! ### Besov and Hölder spaces -/
 
@@ -306,8 +314,7 @@ theorem exists_norm_besov_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistri
   · -- Coordinate by coordinate, `φ w` is `φ T`.
     refine PointwiseConvergenceCLM.ext_postcomp_coord bV fun j ↦ ?_
     rw [← BesovSpace.toDistr_postcomp, hv j, hφS,
-      postcomp_smulLeftCLM_toDistr bV T (fun y hy ↦ hχ y (self_subset_cthickening _
-        (tsupport_subset_tsupport_of_forall_eq_one (fun y hy ↦ hψ.self_of_nhdsSet y hy) hy))) w hw]
+      postcomp_smulLeftCLM_toDistr bV T (eq_one_of_mem_tsupport hψ hχ) w hw]
 
 /-- **Interior Schauder estimate for systems on distributions.** Let `a` be a symbol of order `m`
 with values in `V →L[ℂ] W`, for finite-dimensional complex inner product spaces `V` and `W`, whose
@@ -417,17 +424,13 @@ theorem exists_norm_besov_le_of_toDistr_eq_cutoffTempered_quantizeDistribution
         f.toDistr = (quantizeDistribution ha T).cutoffTempered ψ →
         v.toDistr = T.cutoffTempered φ →
           ‖v‖ ≤ C * (‖f‖ + ‖u‖) := by
-  -- In the basis `1` of `ℂ` the coordinate functional is the identity.
   set e := Module.Basis.singleton Unit ℂ
-  have he : (e.coord ()).toContinuousLinearMap = ContinuousLinearMap.id ℂ ℂ := by
-    ext
-    simp [e]
   obtain ⟨C, hC⟩ :=
     exists_norm_besov_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution (β := β)
       (p := p) (q := q) ha e e hab hψ hχ r s
   refine ⟨C, fun T u f v hu hf hv ↦ hC T u f v (fun _ ↦ ?_) (fun _ ↦ ?_) (fun _ ↦ ?_)⟩ <;>
-    simpa only [he, BesovSpace.postcomp_id, ContinuousLinearMap.id_apply,
-      mapCLM_restrictScalars_eq_smul, one_smul]
+    simpa only [e, coord_singleton_toContinuousLinearMap, BesovSpace.postcomp_id,
+      ContinuousLinearMap.id_apply, mapCLM_restrictScalars_eq_smul, one_smul]
 
 /-- **Interior Schauder estimate on distributions.** Let `Op(a)` have order `m` and kernel
 supported within distance `R` of the diagonal, and let `a` have a formal left parametrix `b`,
@@ -460,17 +463,14 @@ theorem exists_norm_ckHolderSpace_le_of_toLpTop_eq_cutoffTempered_quantizeDistri
         BoundedContinuousFunction.toLpTop volume ℂ v.toBoundedContinuousFunction =
           T.cutoffTempered φ →
           ‖v‖ ≤ C * (‖f‖ + ‖u‖) := by
-  -- In the basis `1` of `ℂ` the coordinate functional is the identity.
   set e := Module.Basis.singleton Unit ℂ
-  have he : (e.coord ()).toContinuousLinearMap = ContinuousLinearMap.id ℂ ℂ := by
-    ext
-    simp [e]
   obtain ⟨C, hC⟩ :=
     exists_norm_ckHolderSpace_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution
       (β := β) ha e e hab hψ hχ hα0 hα1 hkl r
   refine ⟨C, fun T u f v hu hf hv ↦ hC T u f v (fun _ ↦ ?_) (fun _ ↦ ?_) (fun _ ↦ ?_)⟩ <;>
-    simpa only [he, BesovSpace.postcomp_id, PointwiseConvergenceCLM.postcomp_id,
-      ContinuousLinearMap.id_apply, mapCLM_restrictScalars_eq_smul, one_smul]
+    simpa only [e, coord_singleton_toContinuousLinearMap, BesovSpace.postcomp_id,
+      PointwiseConvergenceCLM.postcomp_id, ContinuousLinearMap.id_apply,
+      mapCLM_restrictScalars_eq_smul, one_smul]
 
 end Besov
 
