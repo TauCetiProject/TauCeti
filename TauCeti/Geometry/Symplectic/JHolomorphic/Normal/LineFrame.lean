@@ -79,8 +79,8 @@ theorem isRealCauchyRiemannOperator_lineFrameOperator_normalCauchyRiemannOperato
       MDifferentiable 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (fun y ↦ TotalSpace.mk' ℂ y (e y)) →
       IsRealCauchyRiemannOperator ℂ j (V := Trivial S ℂ)
         (lineFrameOperator e he (f.normalCauchyRiemannOperator P hn j J hdim hJ)) :=
-  fun _ hes ↦ (isRealCauchyRiemannOperator_normalCauchyRiemannOperator P ℂ
-    (by simp : (2 : ℕ∞ω) ≤ ∞) hdim hf).lineFrameOperator hes
+  fun he hes ↦ (isRealCauchyRiemannOperator_normalCauchyRiemannOperator P ℂ
+    (by simp : (2 : ℕ∞ω) ≤ ∞) hdim hf).lineFrameOperator he hes
 
 /-- **The normal operator in a smooth frame is smooth.** For a smooth pseudoholomorphic embedding
 `f` of a Riemann surface and a smooth nowhere vanishing section `e` of its complex normal line, the
@@ -94,12 +94,12 @@ theorem contMDiffCovariantDerivativeOn_lineFrameOperator_normalCauchyRiemannOper
       ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (fun y ↦ TotalSpace.mk' ℂ y (e y)) →
       ContMDiffCovariantDerivativeOn ℂ ∞ (V := Trivial S ℂ)
         (lineFrameOperator e he (f.normalCauchyRiemannOperator P hn j J hdim hJ)) univ := by
-  intro _ _ hes
+  intro _ he hes
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
   have := f.contMDiffVectorBundle_normalComplexStructure hn J ℂ (m := ∞) (by simp) hdim hJ
   exact (contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator f J hn hdim hJ
-    hf).lineFrameOperator hes
+    hf).lineFrameOperator he hes
 
 end TauCeti.SmoothEmbedding

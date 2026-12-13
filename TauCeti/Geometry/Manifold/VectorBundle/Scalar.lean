@@ -125,6 +125,20 @@ theorem MDifferentiableAt.smul_totalSpace {a : M → 𝕜'} {g : M → TotalSpac
   mdifferentiableWithinAt_univ.mp
     (ha.mdifferentiableWithinAt.smul_totalSpace hg.mdifferentiableWithinAt)
 
+/-- Multiplying a bundle-valued map by a scalar-valued map preserves differentiability on a set. -/
+theorem MDifferentiableOn.smul_totalSpace {a : M → 𝕜'} {g : M → TotalSpace F V} {s : Set M}
+    (ha : MDifferentiableOn J 𝓘(𝕜, 𝕜') a s) (hg : MDifferentiableOn J (I.prod 𝓘(𝕜, F)) g s) :
+    MDifferentiableOn J (I.prod 𝓘(𝕜, F))
+      (fun y => (⟨(g y).proj, a y • (g y).snd⟩ : TotalSpace F V)) s :=
+  fun x hx => (ha x hx).smul_totalSpace (hg x hx)
+
+/-- Multiplying a bundle-valued map by a scalar-valued map preserves differentiability. -/
+theorem MDifferentiable.smul_totalSpace {a : M → 𝕜'} {g : M → TotalSpace F V}
+    (ha : MDifferentiable J 𝓘(𝕜, 𝕜') a) (hg : MDifferentiable J (I.prod 𝓘(𝕜, F)) g) :
+    MDifferentiable J (I.prod 𝓘(𝕜, F))
+      (fun y => (⟨(g y).proj, a y • (g y).snd⟩ : TotalSpace F V)) :=
+  fun x => (ha x).smul_totalSpace (hg x)
+
 /-- Multiplying a section of a `𝕜'`-linear vector bundle by a constant of `𝕜'` preserves
 differentiability at a point, where differentiability is taken over `𝕜`. -/
 theorem MDifferentiableAt.const_smul_section {σ : Π b, V b} {x : B} (hσ : MDiffAt (T% σ) x)

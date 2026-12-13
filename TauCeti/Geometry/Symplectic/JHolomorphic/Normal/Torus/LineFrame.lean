@@ -88,7 +88,7 @@ variable (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ (ℂ ⧸ �
 include hD hes
 
 /-- **A real Cauchy–Riemann operator on a line bundle over a torus in a frame.** In a
-differentiable frame `e`, `D (σ e) = (∂bar σ + ν + μ conj σ) e` at every point where `σ` is
+differentiable frame `e`, `D (σ e) = (∂bar σ + ν σ + μ conj σ) e` at every point where `σ` is
 differentiable, with the coefficients `ν` and `μ` of the operator `D_e` read in the frame. -/
 theorem apply_smul_eq_torusCauchyRiemannOperator_smul {σ : ℂ ⧸ Λ → ℂ} {x : ℂ ⧸ Λ}
     (hσ : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) σ x) (v : TangentSpace 𝓘(ℝ, ℂ) x) :
@@ -96,7 +96,7 @@ theorem apply_smul_eq_torusCauchyRiemannOperator_smul {σ : ℂ ⧸ Λ → ℂ} 
       torusCauchyRiemannOperator Λ (torusLinearCoeff (TauCeti.lineFrameOperator e he D))
         (torusConjCoeff (TauCeti.lineFrameOperator e he D)) σ x v • e x := by
   rw [apply_smul_eq_lineFrameOperator_smul e he,
-    (hD.lineFrameOperator hes).apply_eq_torusCauchyRiemannOperator hσ]
+    (hD.lineFrameOperator he hes).apply_eq_torusCauchyRiemannOperator hσ]
 
 /-- In the frame `g e`, the operator `D_(g e)` agrees on constants with the model operator whose
 coefficients are those of `D_e` changed by `g`. -/
@@ -112,8 +112,8 @@ private theorem lineFrameOperator_const_of_eq_smul {e' : Π x, V x} {he' : ∀ x
   obtain rfl : e' = fun y ↦ g y • e y := funext hge
   have hgc : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (fun y ↦ g y * c) x :=
     (hg x).mul mdifferentiableAt_const
-  rw [lineFrameOperator_smul_frame D hg₀,
-    (hD.lineFrameOperator hes).apply_eq_torusCauchyRiemannOperator hgc,
+  rw [lineFrameOperator_smul_frame (he := he) D hg₀,
+    (hD.lineFrameOperator he hes).apply_eq_torusCauchyRiemannOperator hgc,
     torusCauchyRiemannOperator_mul hg hg₀ (fun _ ↦ rfl) (fun _ ↦ rfl)
       (w := fun _ ↦ c) mdifferentiable_const x,
     smul_smul, inv_mul_cancel₀ (hg₀ x), one_smul]
@@ -159,13 +159,13 @@ theorem torusTwistSign_lineFrameOperator_eq
     {e' : Π x, V x} {he' : ∀ x, e' x ≠ 0}
     (he's : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ fun y ↦ TotalSpace.mk' ℂ y (e' y))
     (hp : 1 < p) (hp_top : p ≠ ⊤) :
-    torusTwistSign A ((hDs.lineFrameOperator (he := he') he's).contMDiff_torusLinearCoeff)
-        ((hDs.lineFrameOperator (he := he') he's).contMDiff_torusConjCoeff) hp hp_top =
-      torusTwistSign A ((hDs.lineFrameOperator (he := he) hes).contMDiff_torusLinearCoeff)
-        ((hDs.lineFrameOperator (he := he) hes).contMDiff_torusConjCoeff) hp hp_top := by
+    torusTwistSign A ((hDs.lineFrameOperator he' he's).contMDiff_torusLinearCoeff)
+        ((hDs.lineFrameOperator he' he's).contMDiff_torusConjCoeff) hp hp_top =
+      torusTwistSign A ((hDs.lineFrameOperator he hes).contMDiff_torusLinearCoeff)
+        ((hDs.lineFrameOperator he hes).contMDiff_torusConjCoeff) hp hp_top := by
   -- The coordinate function `g` of `e'` in the frame `e`, with `e' = g e`.
   set g : ℂ ⧸ Λ → ℂ := fun y ↦ (lineFrameEquiv (e y) (he y)).symm (e' y)
-  have hg : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g := contMDiff_lineFrameEquiv_symm_apply hes he's
+  have hg : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g := contMDiff_lineFrameEquiv_symm_apply he hes he's
   have hg₀ (x : ℂ ⧸ Λ) : g x ≠ 0 := by simpa [g] using he' x
   have hge (x : ℂ ⧸ Λ) : e' x = g x • e x := (lineFrameEquiv_symm_apply_smul _ _ _).symm
   have hesd := hes.mdifferentiable (by simp)

@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
-import Mathlib.Geometry.Manifold.Notation
 
 /-!
 # Real Cauchy–Riemann operators on a complex line bundle read in a frame
@@ -96,9 +95,9 @@ theorem lineFrameEquiv_symm_self : (lineFrameEquiv v hv).symm v = 1 := by
 times its coordinate in the frame of `v`. -/
 theorem lineFrameEquiv_smul_symm_apply {c : ℂ} (hc : c ≠ 0) (w : V x) :
     (lineFrameEquiv (c • v) (smul_ne_zero hc hv)).symm w = c⁻¹ * (lineFrameEquiv v hv).symm w := by
-  rw [ContinuousLinearEquiv.symm_apply_eq, lineFrameEquiv_apply, smul_smul, mul_right_comm,
-    inv_mul_cancel₀ hc, one_mul, ← lineFrameEquiv_apply v hv,
-    ContinuousLinearEquiv.apply_symm_apply]
+  rw [ContinuousLinearEquiv.symm_apply_eq, lineFrameEquiv_apply, smul_smul]
+  field_simp
+  simp
 
 end Equiv
 
@@ -110,7 +109,7 @@ variable [∀ x, Module ℝ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
 variable (e he) in
 /-- **An operator read in a frame.** For an operator `D` from sections of a complex line bundle `V`
 to `V`-valued one-forms and a nowhere vanishing section `e`, the operator `D_e σ = e⁻¹ D (σ e)` on
-complex functions: the transport of `D` along the frame isomorphisms `V x ≃ ℂ` of `e`
+complex functions: the transport of `D` along the inverse frame isomorphisms `V x ≃ ℂ` of `e`
 (`TauCeti.sectionTransport`). -/
 def lineFrameOperator (D : (Π x : M, V x) → Π x : M, TangentSpace I x →L[ℝ] V x) :
     (M → ℂ) → Π x : M, TangentSpace I x →L[ℝ] ℂ :=
@@ -155,18 +154,7 @@ variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [IsManifold I ∞ M] {j : SmoothAlmostComplexStructure I M}
   {D : (Π x : M, V x) → Π x : M, TangentSpace I x →L[ℝ] V x}
 
-omit [∀ x, Module ℝ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, IsTopologicalAddGroup (V x)]
-  [∀ x, ContinuousSMul ℝ (V x)] [IsManifold I ∞ M] in
-/-- Multiplying a function differentiable at `x` by a section differentiable at `x` gives a section
-differentiable at `x`: the inverse of the frame isomorphisms of a differentiable frame preserves
-differentiability of sections. -/
-theorem mdifferentiableAt_lineFrameEquiv_apply {σ : M → ℂ} {x : M}
-    (hσ : MDifferentiableAt I 𝓘(ℝ, ℂ) σ x)
-    (hex : MDifferentiableAt I (I.prod 𝓘(ℝ, ℂ)) (fun y ↦ TotalSpace.mk' ℂ y (e y)) x) :
-    MDifferentiableAt I (I.prod 𝓘(ℝ, ℂ))
-      (fun y ↦ TotalSpace.mk' ℂ y (lineFrameEquiv (e y) (he y) (σ y))) x := by
-  simp only [lineFrameEquiv_apply]
-  exact hσ.smul_totalSpace hex
+variable (he)
 
 /-- **A real Cauchy–Riemann operator in a differentiable frame** is a real Cauchy–Riemann
 operator on the trivial line. -/
@@ -174,8 +162,7 @@ theorem IsRealCauchyRiemannOperator.lineFrameOperator (hD : IsRealCauchyRiemannO
     (hes : MDifferentiable I (I.prod 𝓘(ℝ, ℂ)) fun y ↦ TotalSpace.mk' ℂ y (e y)) :
     IsRealCauchyRiemannOperator ℂ j (V := Trivial M ℂ) (lineFrameOperator e he D) :=
   hD.transport fun _ x hσ ↦ by
-    simpa using mdifferentiableAt_lineFrameEquiv_apply (e := e) (he := he)
-      (Trivial.mdifferentiableAt_section_iff.1 hσ) (hes x)
+    simpa using (Trivial.mdifferentiableAt_section_iff.1 hσ).smul_totalSpace (hes x)
 
 /-- The frame isomorphisms `ℂ ≃ V x` of a smooth frame form a smooth section of the bundle of
 homomorphisms from the trivial line to `V`. -/
@@ -201,7 +188,7 @@ theorem contMDiff_lineFrameEquiv_symm [FiniteDimensional ℝ E] [T2Space M] [Vec
         x ((lineFrameEquiv (e x) (he x)).symm.restrictScalars' ℝ : V x →L[ℝ] ℂ) := by
   have h := ContMDiff.clm_bundle_equiv_symm (b := fun x : M ↦ x) (E₁ := Trivial M ℂ) (E₂ := V)
     (Φ := fun x ↦ (lineFrameEquiv (e x) (he x)).restrictScalars' ℝ)
-    (contMDiff_lineFrameEquiv (he := he) hes)
+    (contMDiff_lineFrameEquiv he hes)
   simpa only [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars',
     ContinuousLinearEquiv.restrictScalars'_symm] using h
 
@@ -211,7 +198,7 @@ theorem contMDiff_lineFrameEquiv_symm_apply [FiniteDimensional ℝ E] [T2Space M
     (hes : ContMDiff I (I.prod 𝓘(ℝ, ℂ)) ∞ fun y ↦ TotalSpace.mk' ℂ y (e y)) {s : Π x, V x}
     (hs : ContMDiff I (I.prod 𝓘(ℝ, ℂ)) ∞ fun y ↦ TotalSpace.mk' ℂ y (s y)) :
     ContMDiff I 𝓘(ℝ, ℂ) ∞ fun y ↦ (lineFrameEquiv (e y) (he y)).symm (s y) := by
-  have h := (contMDiff_lineFrameEquiv_symm (he := he) hes).clm_bundle_apply hs
+  have h := (contMDiff_lineFrameEquiv_symm he hes).clm_bundle_apply hs
   simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'] at h
   exact (Trivial.contMDiff_mk_iff.1 h).2
 
@@ -222,7 +209,7 @@ theorem _root_.ContMDiffCovariantDerivativeOn.lineFrameOperator [FiniteDimension
     (hDs : ContMDiffCovariantDerivativeOn ℂ k D u)
     (hes : ContMDiff I (I.prod 𝓘(ℝ, ℂ)) ∞ fun y ↦ TotalSpace.mk' ℂ y (e y)) :
     ContMDiffCovariantDerivativeOn ℂ k (V := Trivial M ℂ) (TauCeti.lineFrameOperator e he D) u :=
-  hDs.sectionTransport_of_contMDiff (contMDiff_lineFrameEquiv_symm (he := he) hes)
+  hDs.sectionTransport_of_contMDiff (contMDiff_lineFrameEquiv_symm he hes)
 
 end CauchyRiemann
 
