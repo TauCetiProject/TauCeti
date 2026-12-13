@@ -179,7 +179,7 @@ theorem isBakerPade_exp_padeNum_padeDen (k m : ℕ) :
   refine PowerSeries.isBakerPade_iff.2 ⟨natDegree_padeNum_le k m, natDegree_padeDen_le k m,
     eval_zero_padeDen k m, PowerSeries.X_pow_dvd_iff.2 fun n hn ↦ ?_⟩
   have hn : n ≤ k + m := Nat.lt_succ_iff.1 hn
-  rw [map_sub, Polynomial.coeff_coe, mul_comm, PowerSeries.coeff_coe_mul_exp, sub_eq_zero,
+  rw [map_sub, Polynomial.coeff_coe, mul_comm, Polynomial.coeff_coe_mul_exp, sub_eq_zero,
     coeff_padeNum_eq_choose hn, ← Nat.sum_range_neg_one_pow_mul_choose_mul_choose hn,
     Finset.sum_div]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
@@ -215,7 +215,7 @@ private theorem iteratedDeriv_eval_mul_exp_sub_eval (p q : ℂ[X]) (i : ℕ) :
     rw [Polynomial.iteratedDeriv_eval_zero, iteratedDeriv_eq_iterate, iter_deriv_exp, exp_zero,
       mul_one]
   -- the coefficients of `q · exp - p`
-  rw [hcalc, map_sub, PowerSeries.coeff_coe_mul_exp, Polynomial.coeff_coe, mul_sub, Finset.mul_sum]
+  rw [hcalc, map_sub, Polynomial.coeff_coe_mul_exp, Polynomial.coeff_coe, mul_sub, Finset.mul_sum]
   congr 1
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   have hj : j ≤ i := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
