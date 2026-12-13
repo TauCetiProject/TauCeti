@@ -8,7 +8,7 @@ module
 public import TauCeti.LowDimTopology.Bordered.Torus.KnotComplement.Staircase
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Summand
 public import TauCeti.Algebra.Matrix.Grading
-import TauCeti.LinearAlgebra.Matrix.Block.Labelled
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LowDimTopology.Bordered.Torus.Grading
 import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Maslov
 
@@ -714,6 +714,32 @@ private def staircaseAlexander (j : ℕ) : ℤ :=
     ∑ l ∈ Finset.range (j / 2), (stepLength s l + stepLength s (m - 1 - l)) -
       (j % 2 : ℕ) * stepLength s (j / 2)
 
+/-- The Maslov grading of `x_{2i}` in the staircase. -/
+private theorem staircaseMaslov_two_mul (i : ℕ) :
+    staircaseMaslov s (2 * i) = -2 * ∑ l ∈ Finset.range i, stepLength s l := by
+  simp [staircaseMaslov]
+
+/-- The Maslov grading of `x_{2i+1}` in the staircase. -/
+private theorem staircaseMaslov_two_mul_add_one (i : ℕ) :
+    staircaseMaslov s (2 * i + 1) =
+      -2 * ∑ l ∈ Finset.range i, stepLength s l - (2 * stepLength s i - 1) := by
+  rw [staircaseMaslov, show (2 * i + 1) / 2 = i by omega, show (2 * i + 1) % 2 = 1 by omega,
+    Nat.cast_one, one_mul]
+
+/-- The Alexander grading of `x_{2i}` in the staircase. -/
+private theorem staircaseAlexander_two_mul (i : ℕ) :
+    staircaseAlexander s (2 * i) =
+      ∑ k, ((s k : ℕ) : ℤ) - ∑ l ∈ Finset.range i, (stepLength s l + stepLength s (m - 1 - l)) := by
+  simp [staircaseAlexander]
+
+/-- The Alexander grading of `x_{2i+1}` in the staircase. -/
+private theorem staircaseAlexander_two_mul_add_one (i : ℕ) :
+    staircaseAlexander s (2 * i + 1) =
+      ∑ k, ((s k : ℕ) : ℤ) - ∑ l ∈ Finset.range i, (stepLength s l + stepLength s (m - 1 - l)) -
+        stepLength s i := by
+  rw [staircaseAlexander, show (2 * i + 1) / 2 = i by omega, show (2 * i + 1) % 2 = 1 by omega,
+    Nat.cast_one, one_mul]
+
 private theorem stepLength_val (i : Fin m) : stepLength s i = ((s i : ℕ) : ℤ) := by
   simp [stepLength]
 
@@ -742,46 +768,29 @@ def staircaseGrading : (staircase R s).Grading where
   horizMaslov j := staircaseMaslov s j
   horizAlexander j := staircaseAlexander s j
   maslov_vertTarget i := by
-    simp only [staircaseMaslov, val_staircase_vertTarget, val_staircase_vertSource]
-    rw [show (2 * (i : ℕ) + 2) / 2 = i + 1 by omega, show (2 * (i : ℕ) + 1) / 2 = i by omega,
-      show (2 * (i : ℕ) + 2) % 2 = 0 by omega, show (2 * (i : ℕ) + 1) % 2 = 1 by omega,
-      Finset.sum_range_succ]
-    push_cast
+    simp only [val_staircase_vertTarget, val_staircase_vertSource, ← mul_add_one,
+      staircaseMaslov_two_mul, staircaseMaslov_two_mul_add_one, Finset.sum_range_succ]
     ring
   alexander_vertTarget i := by
-    simp only [staircaseAlexander, val_staircase_vertTarget, val_staircase_vertSource,
-      staircase_vertLength]
-    rw [show (2 * (i : ℕ) + 2) / 2 = i + 1 by omega, show (2 * (i : ℕ) + 1) / 2 = i by omega,
-      show (2 * (i : ℕ) + 2) % 2 = 0 by omega, show (2 * (i : ℕ) + 1) % 2 = 1 by omega,
+    simp only [val_staircase_vertTarget, val_staircase_vertSource, staircase_vertLength,
+      ← mul_add_one, staircaseAlexander_two_mul, staircaseAlexander_two_mul_add_one,
       Finset.sum_range_succ, stepLength_rev]
-    push_cast
     ring
   horizMaslov_horizTarget i := by
-    simp only [staircaseMaslov, val_staircase_horizTarget, val_staircase_horizSource,
-      staircase_horizLength]
-    rw [show 2 * (i : ℕ) / 2 = i by omega, show (2 * (i : ℕ) + 1) / 2 = i by omega,
-      show 2 * (i : ℕ) % 2 = 0 by omega, show (2 * (i : ℕ) + 1) % 2 = 1 by omega,
-      stepLength_val]
-    push_cast
+    simp only [val_staircase_horizTarget, val_staircase_horizSource, staircase_horizLength,
+      staircaseMaslov_two_mul, staircaseMaslov_two_mul_add_one, stepLength_val]
     ring
   horizAlexander_horizTarget i := by
-    simp only [staircaseAlexander, val_staircase_horizTarget, val_staircase_horizSource,
-      staircase_horizLength]
-    rw [show 2 * (i : ℕ) / 2 = i by omega, show (2 * (i : ℕ) + 1) / 2 = i by omega,
-      show 2 * (i : ℕ) % 2 = 0 by omega, show (2 * (i : ℕ) + 1) % 2 = 1 by omega,
-      stepLength_val]
-    push_cast
+    simp only [val_staircase_horizTarget, val_staircase_horizSource, staircase_horizLength,
+      staircaseAlexander_two_mul, staircaseAlexander_two_mul_add_one, stepLength_val]
     ring
   maslov_vertUnpaired := by simp [staircaseMaslov]
   alexander_vertUnpaired := by simp [staircaseAlexander]
   horizMaslov_horizUnpaired := by
-    simp only [staircaseMaslov, staircase_horizUnpaired, Fin.val_last, staircase_tau]
-    rw [show 2 * m / 2 = m by omega, show 2 * m % 2 = 0 by omega, sum_range_stepLength]
-    simp
+    simp [staircase_horizUnpaired, staircaseMaslov_two_mul, sum_range_stepLength]
   horizAlexander_horizUnpaired := by
-    simp only [staircaseAlexander, staircase_horizUnpaired, Fin.val_last, staircase_tau]
-    rw [show 2 * m / 2 = m by omega, show 2 * m % 2 = 0 by omega, Finset.sum_add_distrib,
-      Finset.sum_range_reflect (stepLength s) m, sum_range_stepLength]
+    simp only [staircase_horizUnpaired, Fin.val_last, staircase_tau, staircaseAlexander_two_mul]
+    rw [Finset.sum_add_distrib, Finset.sum_range_reflect (stepLength s) m, sum_range_stepLength]
     simp
   basisChange_eq_zero c b h := by
     rw [staircase_basisChange, Units.val_one]
