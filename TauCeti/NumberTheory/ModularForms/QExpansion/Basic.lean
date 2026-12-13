@@ -58,6 +58,8 @@ expanded through: one multiplies by `q` and divides the expansion of the product
 * `TauCeti.ModularForm.qExpansionLinearMap`.
 * `ModularForm.qExpansion_zsmul` (at root, so dot notation on `ModularForm` elaborates): the
   `q`-expansion commutes with integer multiples.
+* `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_of_hasSum_qParam`: a convergent series in
+  nonnegative powers of the `q`-parameter gives an analytic cusp function at `0`.
 * `TauCeti.UpperHalfPlane.hasFPowerSeriesAt_cuspFunction`: the `q`-expansion of a raw function
   is the power series of its cusp function at `0`.
 * `CuspForm.qExpansionCoeffₗ` (at root, so dot notation on `CuspForm` elaborates): the `n`-th
@@ -316,6 +318,29 @@ theorem UpperHalfPlane.qExpansion_of_nonpos (hh : h ≤ 0) (f : ℍ → ℂ) :
   simpa only [UpperHalfPlane.cuspFunction_const] using
     (UpperHalfPlane.cuspFunction_eventuallyEq_const_of_nonpos hh f).filter_mono
       nhdsWithin_le_nhds
+
+open Function.Periodic in
+/-- If a function on the upper half-plane is given by a convergent series in nonnegative powers
+of the `q`-parameter, its cusp function is analytic at zero. For nonpositive width the cusp
+function is already constant near zero. -/
+theorem UpperHalfPlane.analyticAt_cuspFunction_of_hasSum_qParam {a : ℕ → ℂ}
+    (ha : ∀ z : ℍ, HasSum (fun m ↦ a m • qParam h z ^ m) (f z)) :
+    AnalyticAt ℂ (cuspFunction h f) 0 := by
+  rcases le_or_gt h 0 with hh | hh
+  · exact analyticAt_const.congr (cuspFunction_eventuallyEq_const_of_nonpos hh f).symm
+  let p := FormalMultilinearSeries.ofScalars ℂ a
+  -- Convergence at one nonzero parameter gives a positive radius.
+  have hr : 0 < p.radius := by
+    refine lt_of_lt_of_le ?_ (p.le_radius_of_tendsto (r := ‖qParam h ρ‖₊) (l := 0) ?_)
+    · simpa using norm_pos_iff.mpr (qParam_ne_zero (ρ : ℂ) (h := h))
+    · simpa [p, FormalMultilinearSeries.ofScalars_norm] using
+        (ha ρ).summable.tendsto_atTop_zero.norm
+  have hp := (p.hasFPowerSeriesOnBall hr).hasFPowerSeriesAt.analyticAt
+  have hf : f = fun z : ℍ ↦ p.sum (qParam h z) := by
+    funext z
+    exact ((FormalMultilinearSeries.ofScalars_sum_eq a _).trans (ha z).tsum_eq).symm
+  rw [hf]
+  exact hp.congr (cuspFunction_comp_qParam_eventuallyEq hh hp.continuousAt).symm
 
 /-- The cusp function of `1` is `1`. -/
 @[simp]

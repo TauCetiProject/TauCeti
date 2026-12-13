@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Growth
 public import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 public import Mathlib.RingTheory.LaurentSeries
+import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
 # Laurent expansions at a Fuchsian cusp
@@ -251,30 +252,8 @@ theorem laurentQExpansion_coeff_unique (D : Γ.CuspDatum) (k : ℤ) (f : ℍ →
       simp only [F, cuspTwist_inv_smul, smul_eq_mul]
       rw [mul_comm (Periodic.qParam D.width z ^ k)]
       exact (hasSum_mul_zpow_natCast_sub_iff (Periodic.qParam_ne_zero z) k).mp hreindexed
-    refine UpperHalfPlane.qExpansion_coeff_unique D.width_pos ?_ ha n
-    -- Convergence at a single nonzero q-parameter gives a positive radius of convergence.
-    let p := FormalMultilinearSeries.ofScalars ℂ a
-    have hr : 0 < p.radius := by
-      refine lt_of_lt_of_le ?_ (p.le_radius_of_tendsto (r := ‖Periodic.qParam D.width ρ‖₊)
-        (l := 0) ?_)
-      · simpa using norm_pos_iff.mpr (Periodic.qParam_ne_zero (ρ : ℂ) (h := D.width))
-      · simpa [p, FormalMultilinearSeries.ofScalars_norm] using
-          (ha ρ).summable.tendsto_atTop_zero.norm
-    have hp := (p.hasFPowerSeriesOnBall hr).hasFPowerSeriesAt.analyticAt
-    -- On the punctured disc the series agrees with the cusp function, hence also at its limit.
-    have he : p.sum =ᶠ[𝓝[≠] 0] UpperHalfPlane.cuspFunction D.width F := by
-      rw [eventuallyEq_nhdsWithin_iff]
-      filter_upwards [Metric.ball_mem_nhds (0 : ℂ) one_pos] with q hq hne
-      have him := Periodic.im_invQParam_pos_of_norm_lt_one D.width_pos
-        (mem_ball_zero_iff.mp hq) hne
-      rw [UpperHalfPlane.cuspFunction, Periodic.cuspFunction_eq_of_ne_zero _ _ hne,
-        Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos him]
-      have hs := ha ⟨_, him⟩
-      simp only [Periodic.qParam_right_inv D.width_pos.ne' hne] at hs
-      exact (FormalMultilinearSeries.ofScalars_sum_eq a q).trans hs.tsum_eq
-    refine hp.congr (eventuallyEq_nhds_of_eventuallyEq_nhdsNE he ?_)
-    rw [UpperHalfPlane.cuspFunction, Periodic.cuspFunction_zero_eq_limUnder_nhds_ne]
-    exact (hp.continuousAt.continuousWithinAt.tendsto.congr' he).limUnder_eq.symm
+    exact UpperHalfPlane.qExpansion_coeff_unique D.width_pos
+      (UpperHalfPlane.analyticAt_cuspFunction_of_hasSum_qParam ha) ha n
 
 /-- Increasing a valid exponential growth rate does not change the Laurent q-expansion. -/
 theorem laurentQExpansion_eq_of_le (D : Γ.CuspDatum) {k k' : ℤ} (f : ℍ → ℂ)
