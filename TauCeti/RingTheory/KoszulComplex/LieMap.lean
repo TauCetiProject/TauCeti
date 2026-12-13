@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.ExteriorPower
 public import TauCeti.RingTheory.KoszulComplex.Basic
+import TauCeti.LinearAlgebra.CliffordAlgebra.Derivation
 
 /-!
 # Leibniz rules for exterior multiplication and the Koszul differential
@@ -17,7 +18,8 @@ a module over a commutative ring satisfies Leibniz rules with exterior multiplic
 (`TauCeti.koszulDifferential`):
 
 * `exteriorPower.lieMap_wedgeLeft`: `D (m ∧ x) = f m ∧ x + m ∧ D x`;
-* `exteriorPower.lieMap_koszulDifferential`: `D (ι_φ y) = ι_φ (D y) - ι_{φ ∘ f} y`.
+* `exteriorPower.lieMap_koszulDifferential`: `D (ι_φ y) = ι_φ (D y) - ι_{φ ∘ f} y`, the
+  exterior-power case of `CliffordAlgebra.derivation_contractLeft`.
 -/
 
 public section
@@ -49,15 +51,5 @@ theorem exteriorPower.lieMap_koszulDifferential {R M : Type*} [CommRing R] [AddC
   refine Subtype.ext ?_
   simp only [← ExteriorAlgebra.derivationOfEnd_apply_coe,
     TauCeti.coe_koszulDifferential_apply, Submodule.coe_sub]
-  -- the identity holds on the whole exterior algebra, by induction on `ι m * x`
-  generalize (y : ExteriorAlgebra R M) = x
-  induction x using CliffordAlgebra.left_induction with
-  | algebraMap r => simp [CliffordAlgebra.contractLeft_algebraMap]
-  | add x y hx hy =>
-    simp only [map_add, hx, hy]
-    abel
-  | ι_mul x m hx =>
-    simp only [CliffordAlgebra.contractLeft_ι_mul, map_sub, map_smul,
-      TauCeti.derivationLieAlgebra.leibniz, ExteriorAlgebra.derivationOfEnd_ι, map_add, hx,
-      LinearMap.comp_apply, mul_sub]
-    abel
+  exact CliffordAlgebra.derivation_contractLeft (ExteriorAlgebra.derivationOfEnd R M f)
+    (ExteriorAlgebra.derivationOfEnd_ι f) φ _
