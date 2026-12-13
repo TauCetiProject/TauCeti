@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 public import TauCeti.AlgebraicTopology.Singular.Torus.Lattice
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
+import TauCeti.Algebra.Module.Equiv.IntLinear
 import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
@@ -51,6 +52,8 @@ type in `Type`.
   a homomorphism evaluated on a loop is the homomorphism evaluated on its period displacement.
 * `AddSubgroup.orbitRelQuotientFirstCohomologyEquiv_singularCohomologyMap`: naturality in
   lattice-preserving maps.
+* `AddSubgroup.apply_mem_of_orbitRelQuotient_mk`: an additive map inducing a map of orbit spaces
+  carries the lattices into each other.
 * `AddSubgroup.orbitRelQuotientFirstCohomologyEquiv_singularCohomologyMap_of_le`: pullback to a
   covering restricts homomorphisms to the sublattice.
 * `AddSubgroup.natCard_orbitRelQuotient_singularCohomology_one`: the order of `H¹(E / L; M)`.
@@ -73,6 +76,20 @@ attribute [local instance 1100] ModuleCat.instLinear
 
 namespace AddSubgroup
 
+/-- A map `φ : E / L → E' / L'` of orbit spaces induced by an additive map `f : E → E'` forces `f`
+to carry `L` into `L'`: for `l ∈ L`, `f l` and `f 0 = 0` have the same image `φ [l] = φ [0]`. -/
+theorem apply_mem_of_orbitRelQuotient_mk {E E' : Type*} [AddGroup E] [AddGroup E']
+    {L : AddSubgroup E} {L' : AddSubgroup E'} (f : E →+ E')
+    (φ : AddAction.orbitRel.Quotient L E → AddAction.orbitRel.Quotient L' E')
+    (hφ : ∀ v, φ (_root_.Quotient.mk _ v) = _root_.Quotient.mk (AddAction.orbitRel L' E') (f v))
+    {l : E} (hl : l ∈ L) : f l ∈ L' := by
+  have h : _root_.Quotient.mk (AddAction.orbitRel L E) l = _root_.Quotient.mk _ 0 :=
+    Quotient.sound ⟨⟨l, hl⟩, add_zero l⟩
+  obtain ⟨g, hg : g +ᵥ f 0 = f l⟩ :=
+    Quotient.exact ((hφ l).symm.trans ((congrArg φ h).trans (hφ 0)))
+  rw [← hg, map_zero, AddSubgroup.vadd_def, vadd_eq_add, add_zero]
+  exact g.property
+
 variable {E : Type} [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [SimplyConnectedSpace E] (L : AddSubgroup E) [DiscreteTopology L] (M : ModuleCat.{0} ℤ)
 
@@ -82,12 +99,6 @@ private def firstHomologyEquiv :
     ((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ _)).obj
       (TopCat.of (AddAction.orbitRel.Quotient L E)) ≃ₗ[ℤ] L :=
   L.orbitRelQuotientFirstHomologyEquiv
-
-/-- An additive map into `M` as a `ℤ`-linear map for the module structure of `M`. -/
-private def toLinearMap (χ : L →+ M) : L →ₗ[ℤ] M where
-  toFun := χ
-  map_add' := χ.map_add
-  map_smul' n l := by simpa using map_intCast_smul χ ℤ ℤ n l
 
 /-- **The first cohomology of a lattice quotient.** For a discrete additive subgroup `L` of a
 simply connected topological additive commutative group `E` and an abelian group `M`, the first
@@ -99,22 +110,26 @@ def orbitRelQuotientFirstCohomologyEquiv :
   toFun α := (((TopCat.of (AddAction.orbitRel.Quotient L E)).singularKronecker ℤ 1 α).hom ∘ₗ
     (firstHomologyEquiv L).symm.toLinearMap).toAddMonoidHom
   invFun χ := ((TopCat.of (AddAction.orbitRel.Quotient L E)).singularKroneckerEquivOne M).symm
-    (ModuleCat.ofHom (toLinearMap L M χ ∘ₗ (firstHomologyEquiv L).toLinearMap))
+    (ModuleCat.ofHom (intLinearMapAddEquivAddMonoidHom.symm χ ∘ₗ
+      (firstHomologyEquiv L).toLinearMap))
   left_inv α := ((TopCat.of (AddAction.orbitRel.Quotient L E)).singularKroneckerEquivOne
       M).injective <| by
     refine (LinearEquiv.apply_symm_apply _ _).trans ?_
     rw [TopCat.singularKroneckerEquivOne_apply]
     ext c
-    exact congrArg ((TopCat.of (AddAction.orbitRel.Quotient L E)).singularKronecker ℤ 1 α).hom
-      ((firstHomologyEquiv L).symm_apply_apply c)
+    exact (intLinearMapAddEquivAddMonoidHom_symm_apply_apply _ _).trans
+      (congrArg ((TopCat.of (AddAction.orbitRel.Quotient L E)).singularKronecker ℤ 1 α).hom
+        ((firstHomologyEquiv L).symm_apply_apply c))
   right_inv χ := by
     ext l
     have h := congr(ModuleCat.Hom.hom $(LinearEquiv.apply_symm_apply
       ((TopCat.of (AddAction.orbitRel.Quotient L E)).singularKroneckerEquivOne M)
-      (ModuleCat.ofHom (toLinearMap L M χ ∘ₗ (firstHomologyEquiv L).toLinearMap)))
+      (ModuleCat.ofHom (intLinearMapAddEquivAddMonoidHom.symm χ ∘ₗ
+        (firstHomologyEquiv L).toLinearMap)))
       ((firstHomologyEquiv L).symm l))
     rw [TopCat.singularKroneckerEquivOne_apply] at h
-    exact h.trans (congrArg χ ((firstHomologyEquiv L).apply_symm_apply l))
+    exact h.trans ((intLinearMapAddEquivAddMonoidHom_symm_apply_apply χ _).trans
+      (congrArg χ ((firstHomologyEquiv L).apply_symm_apply l)))
   map_add' α β := by
     ext l
     simp
@@ -158,13 +173,13 @@ theorem singularKronecker_orbitRelQuotientFirstCohomologyEquiv_symm_loopClass (�
   exact Subtype.ext ((L.orbitRelQuotientFirstHomologyEquiv_loopClass γ Γ hΓ).trans hl.symm)
 
 /-- **Naturality.** Let `f : E → E'` be a continuous additive map and `φ : E / L → E' / L'` a
-continuous map induced by `f`, so that `f` carries `L` into `L'`. Pulling a class of
+continuous map induced by `f`, so that `f` carries `L` into `L'`
+(`AddSubgroup.apply_mem_of_orbitRelQuotient_mk`). Pulling a class of
 `H¹(E' / L'; M)` back along `φ` composes its homomorphism `L' → M` with the restriction
 `L → L'` of `f`. -/
 theorem orbitRelQuotientFirstCohomologyEquiv_singularCohomologyMap {E' : Type} [AddCommGroup E']
     [TopologicalSpace E'] [IsTopologicalAddGroup E'] [SimplyConnectedSpace E']
     (L' : AddSubgroup E') [DiscreteTopology L'] (f : E →+ E') (hf : Continuous f)
-    (hfL : ∀ l ∈ L, f l ∈ L')
     (φ : C(AddAction.orbitRel.Quotient L E, AddAction.orbitRel.Quotient L' E'))
     (hφ : ∀ v, φ (_root_.Quotient.mk _ v) = _root_.Quotient.mk (AddAction.orbitRel L' E') (f v))
     (α : (TopCat.of (AddAction.orbitRel.Quotient L' E')).singularCohomology
@@ -172,7 +187,8 @@ theorem orbitRelQuotientFirstCohomologyEquiv_singularCohomologyMap {E' : Type} [
     L.orbitRelQuotientFirstCohomologyEquiv M
         (TopCat.singularCohomologyMap (TopCat.ofHom φ) 1 α) =
       (L'.orbitRelQuotientFirstCohomologyEquiv M α).comp
-        ((f.comp L.subtype).codRestrict L' fun l ↦ hfL l l.property) := by
+        ((f.comp L.subtype).codRestrict L' fun l ↦
+          apply_mem_of_orbitRelQuotient_mk f φ hφ l.property) := by
   ext l
   rw [orbitRelQuotientFirstCohomologyEquiv_apply, TopCat.singularKronecker_naturality,
     AddMonoidHom.comp_apply, orbitRelQuotientFirstCohomologyEquiv_apply]
@@ -195,7 +211,7 @@ theorem orbitRelQuotientFirstCohomologyEquiv_singularCohomologyMap_of_le {L' : A
     L'.orbitRelQuotientFirstCohomologyEquiv M (TopCat.singularCohomologyMap (TopCat.ofHom π) 1 α) =
       (L.orbitRelQuotientFirstCohomologyEquiv M α).comp (AddSubgroup.inclusion h) := by
   rw [L'.orbitRelQuotientFirstCohomologyEquiv_singularCohomologyMap M L (AddMonoidHom.id E)
-    continuous_id (fun _ hl ↦ h hl) π hπ]
+    continuous_id π hπ]
   -- the restriction of the identity of `E` to `L' → L` is the inclusion
   rfl
 

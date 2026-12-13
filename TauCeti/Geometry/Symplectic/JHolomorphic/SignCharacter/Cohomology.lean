@@ -20,7 +20,7 @@ real line is determined by its holonomy, a character `π₁(C) → {±1}`, equiv
 of `C`. This file identifies these with the classes of
 `H¹(C; ℤ / 2)` for a torus `C = E / Λ`, through the isomorphism
 `H¹(E / Λ; ℤ / 2) ≃ (Λ →+ ℤ / 2)` (`AddSubgroup.orbitRelQuotientFirstCohomologyEquiv`), and
-restates the label and the cover signs in terms of these classes.
+restates the twist index and the cover signs in terms of these classes.
 
 * **The twist index.** The twist index counts the nonzero classes of `H¹(C; ℤ / 2)` whose twisted
   sign is negative (`TauCeti.twistIndex_eq_natCard_singularCohomology`). A torus has `2 ^ 2 = 4`
