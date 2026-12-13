@@ -43,6 +43,8 @@ non-unital homomorphisms. For `e = 1` it recovers extension of scalars
 * `IsIdempotentElem.Induction.functor he φ`: induction as a functor `ModuleCat A ⥤ ModuleCat B`.
 * `IsIdempotentElem.Induction.adjunction he φ`: induction is left adjoint to
   `he.cornerFunctor ⋙ ModuleCat.restrictScalars φ`.
+* `IsIdempotentElem.Induction.baseModule`: the `k`-module structure of `Be ⊗_A N` through
+  `algebraMap k B`, for a `k`-algebra `B`.
 * `IsIdempotentElem.Induction.spanSingletonEquiv he φ hf`: the module induced from the left
   ideal `Af` of an idempotent `f` is the left ideal `B φ(f)`.
 
@@ -454,6 +456,23 @@ theorem adjunction_homEquiv_symm_apply_tmul {N : ModuleCat.{max u₂ v} A}
     ((adjunction.{u₁, u₂, v} he φ).homEquiv N M).symm g (tmul he φ b n) = b • (g n).val := by
   rw [adjunction, Adjunction.mkOfHomEquiv_homEquiv]
   exact adjunctionHomEquiv_symm_apply_tmul he φ g b n
+
+section BaseModule
+
+variable (k : Type*) [CommSemiring k] [Algebra k B]
+
+/-- The `k`-module structure of the induced module `Be ⊗_A N`, through the left action of `B`.
+It is not an instance: for `k = ℤ` it would compete with the additive group structure. -/
+abbrev baseModule (N : Type*) [AddCommGroup N] [Module A N] : Module k (he.Induction φ N) :=
+  Module.compHom _ (algebraMap k B)
+
+attribute [local instance] baseModule in
+/-- `k` acts on `Be ⊗_A N` through `B`. -/
+theorem baseModule_isScalarTower (N : Type*) [AddCommGroup N] [Module A N] :
+    IsScalarTower k B (he.Induction φ N) :=
+  IsScalarTower.of_compHom k B _
+
+end BaseModule
 
 /-! ### Induction of principal idempotent ideals -/
 
