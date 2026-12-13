@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Monoidal.Closed.Types
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Cat
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Comparison
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Expansion
-public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Extraction.Cat
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Extraction.Basic
 
 /-!
 # The Kelly–Street isomorphism on currying adjunctions
