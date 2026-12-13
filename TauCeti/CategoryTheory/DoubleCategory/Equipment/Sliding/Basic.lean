@@ -1037,11 +1037,19 @@ theorem slideConjointEquiv_eq_uniqueUpToIso_iff
         |>.uniqueUpToIso (((Companion.looseOpEquivConjoint u).symm Ta).comp
           ((Companion.looseOpEquivConjoint g).symm F₂))).hom.unlop =
         (((F₁.comp Tb).cast hsq).uniqueUpToIso (Ta.comp F₂)).hom := by
-    rw [Companion.uniqueUpToIso_hom_def, Conjoint.uniqueUpToIso_hom_def,
-      LooseOp.unlop_vcomp, LooseOp.unlop_vcomp, LooseOp.unlop_leftUnitorInv,
-      LooseOp.unlop_rightUnitor, LooseOp.unlop_hcomp,
-      Companion.cast_counit, Conjoint.cast_counit, LooseOp.unlop_cast]
-    rfl
+    refine Conjoint.eq_uniqueUpToIso_hom_of_counit ((F₁.comp Tb).cast hsq) (Ta.comp F₂) _ ?_
+    have hc := congrArg LooseOp.Cell.unlop (Companion.uniqueUpToIso_hom_vcomp_counit
+      ((((Companion.looseOpEquivConjoint f).symm F₁).comp
+        ((Companion.looseOpEquivConjoint v).symm Tb)).cast hsq_lop)
+      (((Companion.looseOpEquivConjoint u).symm Ta).comp
+        ((Companion.looseOpEquivConjoint g).symm F₂)))
+    rw [LooseOp.unlop_vcomp, Companion.cast_counit, LooseOp.unlop_cast,
+      Companion.comp_counit, Companion.comp_counit,
+      LooseOp.unlop_vcomp, LooseOp.unlop_vcomp, LooseOp.unlop_vcomp, LooseOp.unlop_vcomp,
+      LooseOp.unlop_hcomp, LooseOp.unlop_hcomp, LooseOp.unlop_cellId, LooseOp.unlop_cellId,
+      LooseOp.unlop_leftUnitor, LooseOp.unlop_leftUnitor] at hc
+    rw [Conjoint.cast_counit, Conjoint.comp_counit, Conjoint.comp_counit]
+    exact hc
   rw [slideConjointEquiv_eq_unlop_slideCompanionEquiv, ← hcmp]
   exact ⟨fun hs => congrArg LooseOp.Cell.unlop (h.mp (LooseOp.cell_ext hs)),
     fun hc => congrArg LooseOp.Cell.unlop (h.mpr (LooseOp.cell_ext hc))⟩
