@@ -189,25 +189,28 @@ theorem MonoidAlgebra.isSMulRegular_one_add_single_of_uniqueProds {M : Type*} [M
     simpa [p, d, mul_sub, sub_eq_zero] using hfg
   by_contra hd
   classical
+  have coeff_p (a : M) : p.coeff a = if 1 = a then 1 else if g = a then r else 0 := by
+    by_cases h : 1 = a
+    · subst a
+      simp [p, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, hg]
+    · simp [p, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, Finsupp.single_apply, h]
   have hp : p.coeff.support.Nonempty :=
-    ⟨1, by simp [p, Finsupp.mem_support_iff, MonoidAlgebra.one_def,
-      MonoidAlgebra.coeff_single, hg.symm]⟩
+    ⟨1, by simp [Finsupp.mem_support_iff, coeff_p]⟩
   obtain ⟨a, ha, b, hb, hu⟩ := UniqueProds.uniqueMul_of_nonempty hp
     (Finsupp.support_nonempty_iff.mpr (mt MonoidAlgebra.coeff_eq_zero.mp hd))
   have hcoeff : p.coeff a * d.coeff b = 0 := by
     rw [← MonoidAlgebra.coeff_mul_mul_of_uniqueMul hu, hd0]
     simp
   apply Finsupp.mem_support_iff.mp hb
-  by_cases ha1 : a = 1
+  by_cases ha1 : 1 = a
   · subst a
-    simpa [p, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, hg.symm] using hcoeff
-  · have hag : a = g := by
+    simpa [coeff_p] using hcoeff
+  · have hag : g = a := by
       by_contra hne
-      exact Finsupp.mem_support_iff.mp ha (by
-        simp [p, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, ha1, hne])
+      exact Finsupp.mem_support_iff.mp ha (by simp [coeff_p, ha1, hne])
     subst a
     apply hr
-    simpa [p, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, hg] using hcoeff
+    simpa [coeff_p, hg.symm] using hcoeff
 
 variable (R) in
 /-- **Torsion gives zero divisors.** If the monoid algebra `MonoidAlgebra R M` over a nontrivial

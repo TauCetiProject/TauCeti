@@ -157,6 +157,20 @@ theorem comap_binomialIdeal (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
       (Ideal.span {binomial R hi hv m hmv c σ}))
     (binomialIdeal_trans R hi hv m hmv c) σ
 
+/-- Reversing the ray generator preserves the binomial ideal sheaf. -/
+theorem comap_binomialIdeal_finiteFanSchemeOppositeRaysNegIso_inv (m : N →+ ℤ)
+    (hmv : m v = 0) (c : Rˣ) :
+    (binomialIdeal R hi hv.neg m (by simp [hmv]) c).comap
+        (finiteFanSchemeOppositeRaysNegIso R hi hv).inv = binomialIdeal R hi hv m hmv c := by
+  refine Scheme.IdealSheafData.ext_of_comap_iSup_opensRange_eq_top
+    ((oppositeRays hi hv).affineChartι R) ?_ fun σ ↦ ?_
+  · apply top_unique
+    intro x _
+    obtain ⟨σ, y, rfl⟩ := (oppositeRays hi hv).exists_affineChartι_apply_eq R x
+    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨σ, ⟨y, rfl⟩⟩
+  · rw [← Scheme.IdealSheafData.comap_comp, affineChartι_finiteFanSchemeOppositeRaysNegIso_inv,
+      comap_binomialIdeal, comap_binomialIdeal, binomial_def, binomial_def]
+
 /-- For `m ≠ 0`, the binomial `1 + c z^m` is a nonzerodivisor on every affine chart of
 `oppositeRays hi hv`. -/
 theorem isSMulRegular_binomial (m : N →+ ℤ) (hmv : m v = 0) (hm : m ≠ 0) (c : Rˣ)
@@ -351,24 +365,8 @@ theorem comap_centerIdealPos_finiteFanSchemeOppositeRaysNegIso_inv (m : N →+ �
     (hmv : m v = 0) (c : Rˣ) :
     (centerIdealPos R hi hv.neg m (by simp [hmv]) c).comap
         (finiteFanSchemeOppositeRaysNegIso R hi hv).inv = centerIdealNeg R hi hv m hmv c := by
-  rw [centerIdealPos, Scheme.IdealSheafData.comap_sup, ← boundaryIdealNeg, centerIdealNeg]
-  congr 1
-  refine Scheme.IdealSheafData.ext_of_comap_openCover
-    ((oppositeRays hi hv).affineChartOpenCover R) fun σ ↦ ?_
-  let σ' : (oppositeRays hi hv).cones := ⟨σ.val, σ.property⟩
-  let σNeg : (oppositeRays hi hv.neg).cones := ⟨σ.val, (oppositeRays_neg hi hv).symm ▸ σ.property⟩
-  have hf : ((oppositeRays hi hv).affineChartOpenCover R).f σ =
-      (oppositeRays hi hv).affineChartι R σ' :=
-    (oppositeRays hi hv).affineChartOpenCover_f R σ'
-  have hcomp : ((oppositeRays hi hv).affineChartOpenCover R).f σ ≫
-      (finiteFanSchemeOppositeRaysNegIso R hi hv).inv =
-      (oppositeRays hi hv.neg).affineChartι R σNeg :=
-    (congrArg (· ≫ _) hf).trans (affineChartι_finiteFanSchemeOppositeRaysNegIso_inv R hi hv σ')
-  refine (Scheme.IdealSheafData.comap_comp _ _ _).symm.trans ?_
-  refine (congrArg (Scheme.IdealSheafData.comap _) hcomp).trans ?_
-  refine Eq.trans ?_ (congrArg (Scheme.IdealSheafData.comap _) hf.symm)
-  exact (comap_binomialIdeal R hi hv.neg m (by simp [hmv]) c σNeg).trans
-    (comap_binomialIdeal R hi hv m hmv c σ').symm
+  rw [centerIdealPos, Scheme.IdealSheafData.comap_sup, ← boundaryIdealNeg,
+    comap_binomialIdeal_finiteFanSchemeOppositeRaysNegIso_inv, centerIdealNeg]
 
 /-- Restriction of `centerIdealNeg` to the positive ray chart `U_+` is trivial (`⊤`). -/
 @[simp]
