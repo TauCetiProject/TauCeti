@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Form
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.InvariantPrimitive
 
 /-!
 # The reduced classes of an exact Hamiltonian space

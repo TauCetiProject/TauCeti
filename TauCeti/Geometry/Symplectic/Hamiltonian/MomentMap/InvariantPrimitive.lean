@@ -68,9 +68,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {σ : SmoothTwoForm J M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
   {θ : SmoothForm J M ℝ 1}
 
-/-- **The moment map of an exact action differs from the contracted primitive by a constant.** Let
-`σ = dθ` for a `G`-invariant one-form `θ`, with moment map `μ` for the fundamental vector fields.
-On a preconnected manifold, `μ_ξ + θ(ξ_M)` takes the same value at any two points. -/
+/-- **The moment map of an exact action differs from minus the contracted primitive by a constant.**
+Let `σ = dθ` for a `G`-invariant one-form `θ`, with moment map `μ` for the fundamental vector
+fields. On a preconnected manifold, `μ_ξ + θ(ξ_M)` takes the same value at any two points. -/
 theorem apply_add_apply_fundamentalVectorField_eq [PreconnectedSpace M]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ)
     (hθ : mextDeriv θ.val = σ.val)
