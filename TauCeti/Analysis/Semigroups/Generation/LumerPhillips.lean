@@ -66,8 +66,8 @@ theorem yosidaLimitSemigroup_generator (hA : IsMDissipative A)
     (hA.yosidaLimitSemigroup hdense).toStronglyContinuousSemigroup.generator = A := by
   let S := (hA.yosidaLimitSemigroup hdense).toStronglyContinuousSemigroup
   apply S.generator_eq_of_yosidaApproximation (lambda := 1)
-    (hA.mem_resolventSet one_pos)
-    ((ContractionSemigroup.isMDissipative_generator _).mem_resolventSet one_pos)
+    (hA.mem_continuousResolventSet one_pos)
+    ((ContractionSemigroup.isMDissipative_generator _).mem_continuousResolventSet one_pos)
   · exact hA.tendsto_yosidaApproximation_apply_atTop hdense
   · intro x t ht
     have hx := hA.tendsto_yosidaLimit hdense ht (x : X)

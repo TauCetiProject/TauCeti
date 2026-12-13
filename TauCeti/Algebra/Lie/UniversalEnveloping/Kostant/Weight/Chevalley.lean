@@ -373,7 +373,8 @@ noncomputable def chevalleyTorusMatrix {A : Type*} [CommRing A] [Algebra ℤ A] 
 /-- In the Chevalley weight basis, a torus point is diagonal with its weight characters. -/
 @[simp] theorem chevalleyTorusMatrix_apply {A : Type*} [CommRing A] [Algebra ℤ A]
     (s : Weight ℚ H L → Aˣ) :
-    hx.chevalleyTorusMatrix s = diagGL fun i => torusCharacter s (rootCorootWeightFin x i) := by
+    hx.chevalleyTorusMatrix s = Matrix.GeneralLinearGroup.diagonal fun i =>
+        torusCharacter s (rootCorootWeightFin x i) := by
   exact UniversalEnvelopingAlgebra.kostantTorusMatrix_apply _ _ _ s
 
 end Torus
