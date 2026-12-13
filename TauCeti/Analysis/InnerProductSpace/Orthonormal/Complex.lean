@@ -49,6 +49,9 @@ the real orthonormal basis `b.complexToReal`, whose underlying basis is `b.toBas
   real orthonormal.
 * `OrthonormalBasis.complexToReal_apply`, `OrthonormalBasis.complexToReal_repr_apply`: the vectors
   and coordinates of `b.complexToReal`.
+* `EuclideanSpace.basisFun_complexToReal_reindex_repr_symm_apply`: a real coordinate vector `w`,
+  read in the real orthonormal basis `(eⱼ, I • eⱼ)` of `EuclideanSpace ℂ ι` reindexed by `e`, is the
+  complex vector with coordinates `w (e (j, 0)) + w (e (j, 1)) * I`.
 -/
 
 public section
@@ -166,3 +169,20 @@ theorem complexToReal_repr_apply (b : OrthonormalBasis ι ℂ E) (x : E) (i : ι
 end OrthonormalBasis
 
 end ComplexToReal
+
+/-- The vector of `EuclideanSpace ℂ ι` with real coordinates `w` in the real orthonormal basis
+`(eⱼ, I • eⱼ)`, reindexed along `e`, has complex coordinates `w (e (j, 0)) + w (e (j, 1)) * I`. -/
+@[simp]
+theorem EuclideanSpace.basisFun_complexToReal_reindex_repr_symm_apply {ι κ : Type*} [Fintype ι]
+    [Fintype κ] (e : ι × Fin 2 ≃ κ) (w : EuclideanSpace ℝ κ) (j : ι) :
+    ((EuclideanSpace.basisFun ι ℂ).complexToReal.reindex e).repr.symm w j =
+      w (e (j, 0)) + w (e (j, 1)) * Complex.I := by
+  classical
+  have h (k : Fin 2) : Complex.basisOneI.repr
+      (((EuclideanSpace.basisFun ι ℂ).complexToReal.reindex e).repr.symm w j) k = w (e (j, k)) := by
+    rw [← EuclideanSpace.basisFun_repr, ← OrthonormalBasis.complexToReal_repr_apply,
+      ← Equiv.symm_apply_apply e (j, k), ← OrthonormalBasis.repr_reindex,
+      LinearIsometryEquiv.apply_symm_apply, Equiv.apply_symm_apply]
+  apply Complex.ext
+  · simpa using h 0
+  · simpa using h 1

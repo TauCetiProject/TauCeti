@@ -647,8 +647,8 @@ theorem projectiveMomentCell_eq_image (ε : ℝ) (m : Fin (n + 1)) :
 
 /-! ### Milnor's cell attachment at the level `m` -/
 
-/-- For `2ε < 1`, the only critical point of the moment function in the band `f⁻¹[m - ε, m + ε]`
-is `[eₘ]`, which lies in the Morse chart at `[eₘ]`. -/
+/-- For `2ε < 1`, every critical point of the moment function in the band `f⁻¹[m - ε, m + ε]` lies
+in the source of the Morse chart at `[eₘ]` (in fact it is `[eₘ]`). -/
 theorem criticalPoints_inter_preimage_Icc_subset_projectiveMomentCellChart_source
     (m : Fin (n + 1)) {ε : ℝ} (hε : 2 * ε < 1) :
     criticalPoints 𝓘(ℝ, Fin n → ℂ) (projectiveMomentFunction ℂ fun i ↦ ((i : ℕ) : ℝ)) ∩

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Complex
 public import TauCeti.Geometry.Manifold.Morse.Cell.Homology
-public import TauCeti.Geometry.Manifold.Morse.Projectivization.CellChart
+public import TauCeti.Geometry.Manifold.Morse.Projectivization.Cell.Chart
 
 /-!
 # The Morse cell at `[eₘ]` on `ℂℙⁿ` is homotopic to the standard `2m`-cell
@@ -46,8 +46,10 @@ and the Morse characteristic map carries the relative homology across the level
 the standard `2m`-cell induces an isomorphism
 `H_{2m}(D^{2m}, S^{2m-1}; R) ≅ H_{2m}({f ≤ m + ε}, {f ≤ m - ε}; R)`
 (`TauCeti.isIso_singularHomologyMap_projectiveMomentCellPairMap`). So the characteristic map of
-the standard `2m`-cell, which gives the cellular chains of `ℂℙⁿ` in degree `2m`, also gives the
-relative homology across the critical level `m`.
+the standard `2m`-cell, with `D^{2m}` read in the interleaved real coordinates, gives the relative
+homology across the critical level `m`. The cellular chains of `ℂℙⁿ` read the disc through
+`TauCeti.diskHomeomorphClosedBall` instead; comparing the two still needs the permutation of
+coordinates between these readings, which changes the generator by its sign.
 
 ## Main results
 
@@ -155,24 +157,8 @@ private theorem continuous_momentCellPath (ε : ℝ) (m : ℕ) :
 private theorem momentCellPath_zero (ε : ℝ) (m : ℕ) (w : EuclideanSpace ℝ (Fin (2 * m))) :
     momentCellPath ε m 0 w = projectiveMomentCellScaling ε m w := by
   ext j
-  -- The real and imaginary parts of the coordinate `j` of `momentCellInterleave m w` are the
-  -- coordinates `(j, 0)` and `(j, 1)` of `w` in the interleaved basis.
-  have h (a : Fin 2) : Complex.basisOneI.repr (momentCellInterleave m w j) a =
-      w (complexRealIndexEquiv m (j, a)) := by
-    have := OrthonormalBasis.repr_reindex
-      (EuclideanSpace.basisFun (Fin m) ℂ).complexToReal (complexRealIndexEquiv m)
-      (momentCellInterleave m w) (complexRealIndexEquiv m (j, a))
-    rw [LinearIsometryEquiv.apply_symm_apply, Equiv.symm_apply_apply,
-      OrthonormalBasis.complexToReal_repr_apply, EuclideanSpace.basisFun_repr] at this
-    exact this.symm
-  have h0 := h 0
-  have h1 := h 1
-  rw [Complex.coe_basisOneI_repr, complexRealIndexEquiv_apply_zero] at h0
-  rw [Complex.coe_basisOneI_repr, complexRealIndexEquiv_apply_one] at h1
-  simp only [momentCellPath, momentCellCoeff, PiLp.toLp_apply, projectiveMomentCellScaling_apply,
-    sub_zero, one_mul, add_zero]
-  congr 1
-  apply Complex.ext <;> simp_all
+  simp [momentCellPath, momentCellCoeff, projectiveMomentCellScaling_apply,
+    complexRealIndexEquiv_apply_zero, complexRealIndexEquiv_apply_one]
 
 private theorem momentCellPath_one (ε : ℝ) (m : ℕ) (w : EuclideanSpace ℝ (Fin (2 * m))) :
     momentCellPath ε m 1 w = momentCellInterleave m w := by
@@ -245,13 +231,24 @@ private abbrev cellHomotopyMap (ε : ℝ) (m : Fin (n + 1)) (t : ℝ)
     (w : EuclideanSpace ℝ (Fin (2 * m))) : ℙ ℂ (Fin (n + 1) → ℂ) :=
   standardCellPoint m (momentCellPath ε m t w)
 
-private theorem continuousOn_cellHomotopyMap {ε : ℝ} (hε₁ : ε ≤ 1)
-    (m : Fin (n + 1)) :
-    ContinuousOn (fun p : ℝ × EuclideanSpace ℝ (Fin (2 * m)) ↦ cellHomotopyMap ε m p.1 p.2)
-      (Icc 0 1 ×ˢ closedBall 0 1) :=
-  (continuousOn_standardCellPoint m).comp (continuous_momentCellPath ε m).continuousOn
-    fun p hp ↦ mem_closedBall_zero_iff.2 ((norm_momentCellPath_le hε₁ hp.1 p.2).trans
-      (mem_closedBall_zero_iff.1 hp.2))
+/-- The homotopy is continuous along continuous times in `[0, 1]` and points of the disc. -/
+private theorem continuous_cellHomotopyMap_comp {ε : ℝ} (hε₁ : ε ≤ 1) (m : Fin (n + 1))
+    {X : Type*} [TopologicalSpace X] {t : X → ℝ} {w : X → EuclideanSpace ℝ (Fin (2 * m))}
+    (ht : Continuous t) (hw : Continuous w) (ht₁ : ∀ x, t x ∈ Icc (0 : ℝ) 1)
+    (hw₁ : ∀ x, ‖w x‖ ≤ 1) :
+    Continuous fun x ↦ cellHomotopyMap ε m (t x) (w x) :=
+  (continuousOn_standardCellPoint m).comp_continuous
+    ((continuous_momentCellPath ε m).comp (ht.prodMk hw))
+    fun x ↦ mem_closedBall_zero_iff.2 ((norm_momentCellPath_le hε₁ (ht₁ x) (w x)).trans (hw₁ x))
+
+/-- At time `0`, the homotopy is the Morse cell map of `TauCeti.projectiveMomentCellChart m` on the
+disc. -/
+private theorem cellHomotopyMap_zero {ε : ℝ} (hε₁ : ε < 1) (m : Fin (n + 1))
+    {w : EuclideanSpace ℝ (Fin (2 * m))} (hw : ‖w‖ ≤ 1) :
+    cellHomotopyMap ε m 0 w = (projectiveMomentCellChart m).toOpenPartialHomeomorph.morseCellMap
+      (Nat.mul_le_mul_left 2 m.is_le) ε w :=
+  (congrArg (standardCellPoint m) (momentCellPath_zero ε m w)).trans
+    (morseCellMap_projectiveMomentCellChart m hε₁ hw).symm
 
 /-- Along the homotopy, the disc stays in the sublevel `{f ≤ m}`. -/
 private theorem projectiveMomentFunction_cellHomotopyMap_le {ε : ℝ} (hε₁ : ε ≤ 1)
@@ -296,16 +293,15 @@ def projectiveMomentCellPairMap (m : Fin (n + 1)) {ε : ℝ} (hε : 0 ≤ ε) (h
       { toFun w := ⟨cellHomotopyMap ε m 1 w.down, (projectiveMomentFunction_cellHomotopyMap_le
           hε₁ m (right_mem_Icc.2 zero_le_one) (mem_closedBall_zero_iff.1 w.down.property)).trans
             (le_add_of_nonneg_right hε)⟩
-        continuous_toFun := ((continuousOn_cellHomotopyMap hε₁ m).comp_continuous
-          (continuous_const.prodMk (continuous_subtypeVal.comp continuous_uliftDown))
-          fun w ↦ ⟨right_mem_Icc.2 zero_le_one, w.down.property⟩).subtype_mk _ })
+        continuous_toFun := (continuous_cellHomotopyMap_comp hε₁ m continuous_const
+          (continuous_subtypeVal.comp continuous_uliftDown) (fun _ ↦ right_mem_Icc.2 zero_le_one)
+          fun w ↦ mem_closedBall_zero_iff.1 w.down.property).subtype_mk _ })
     (TopCat.ofHom
       { toFun s := ⟨cellHomotopyMap ε m 1 s.down, projectiveMomentFunction_cellHomotopyMap_le_sub
           hε hε₁ m (right_mem_Icc.2 zero_le_one) (mem_sphere_zero_iff_norm.1 s.down.property)⟩
-        continuous_toFun := ((continuousOn_cellHomotopyMap hε₁ m).comp_continuous
-          (continuous_const.prodMk (continuous_subtypeVal.comp continuous_uliftDown))
-          fun s ↦ ⟨right_mem_Icc.2 zero_le_one,
-            sphere_subset_closedBall s.down.property⟩).subtype_mk _ })
+        continuous_toFun := (continuous_cellHomotopyMap_comp hε₁ m continuous_const
+          (continuous_subtypeVal.comp continuous_uliftDown) (fun _ ↦ right_mem_Icc.2 zero_le_one)
+          fun s ↦ (mem_sphere_zero_iff_norm.1 s.down.property).le).subtype_mk _ })
     (by
       ext s
       exact Subtype.ext (congrArg (cellHomotopyMap ε m 1)
@@ -348,11 +344,12 @@ it sends `w` to the point of the standard cell over `(cⱼ(t) (w₂ⱼ + w₂ⱼ
 `cⱼ(t) = (1 - t) √(ε / (m - j)) + t`. In particular, its restriction to the boundary spheres is a
 homotopy in `{f ≤ m - ε}` from the Morse attaching map to the attaching map of the standard
 cell. -/
-def projectiveMomentCellPairHomotopy (m : Fin (n + 1)) {ε : ℝ} (hε : 0 ≤ ε) (hε₁ : ε < 1)
-    (hdisc : closedBall 0 √ε ∩ {y | ∀ j : Fin (2 * n), 2 * (m : ℕ) ≤ j.val → y j = 0} ⊆
-      (projectiveMomentCellChart m).toOpenPartialHomeomorph.target) :
+def projectiveMomentCellPairHomotopy (m : Fin (n + 1)) {ε : ℝ} (hε : 0 ≤ ε) (hε₁ : ε < 1) :
     TopPair.Homotopy
-      ((projectiveMomentCellChart m).toOpenPartialHomeomorph.morseCharacteristicPairMap hdisc
+      ((projectiveMomentCellChart m).toOpenPartialHomeomorph.morseCharacteristicPairMap
+        (inter_subset_left.trans
+        (closedBall_subset_projectiveMomentCellChart_target m ((Real.sqrt_lt' one_pos).2
+          (by rwa [one_pow]))))
         (fun _ hy ↦ projectiveMomentFunction_eq_of_mem_projectiveMomentCellChart_source m hy)
         (Nat.mul_le_mul_left 2 m.is_le) hε)
       (projectiveMomentCellPairMap m hε hε₁.le) where
@@ -360,32 +357,29 @@ def projectiveMomentCellPairHomotopy (m : Fin (n + 1)) {ε : ℝ} (hε : 0 ≤ �
     { toFun p := ⟨cellHomotopyMap ε m p.1 p.2.down, (projectiveMomentFunction_cellHomotopyMap_le
         hε₁.le m p.1.property (mem_closedBall_zero_iff.1 p.2.down.property)).trans
           (le_add_of_nonneg_right hε)⟩
-      continuous_toFun := ((continuousOn_cellHomotopyMap hε₁.le m).comp_continuous
-        ((continuous_subtypeVal.comp continuous_fst).prodMk
-          (continuous_subtypeVal.comp (continuous_uliftDown.comp continuous_snd)))
-        fun p ↦ ⟨p.1.property, p.2.down.property⟩).subtype_mk _
+      continuous_toFun := (continuous_cellHomotopyMap_comp hε₁.le m
+        (continuous_subtypeVal.comp continuous_fst)
+        (continuous_subtypeVal.comp (continuous_uliftDown.comp continuous_snd))
+        (fun p ↦ p.1.property) fun p ↦ mem_closedBall_zero_iff.1 p.2.down.property).subtype_mk _
       map_zero_left w := Subtype.ext <|
-        (congrArg (standardCellPoint m) (momentCellPath_zero ε m w.down)).trans <|
-          (morseCellMap_projectiveMomentCellChart m hε₁
-            (mem_closedBall_zero_iff.1 w.down.property)).symm.trans <|
+        (cellHomotopyMap_zero hε₁ m (mem_closedBall_zero_iff.1 w.down.property)).trans
           ((congrArg Subtype.val (ConcreteCategory.congr_hom
-            (OpenPartialHomeomorph.morseCharacteristicPairMap_fst hdisc _ _ hε) w)).trans
-            (OpenPartialHomeomorph.coe_morseCharacteristicMap_apply hdisc _ _ hε w)).symm
+            (OpenPartialHomeomorph.morseCharacteristicPairMap_fst _ _ _ hε) w)).trans
+            (OpenPartialHomeomorph.coe_morseCharacteristicMap_apply _ _ _ hε w)).symm
       map_one_left w := rfl }
   snd :=
     { toFun p := ⟨cellHomotopyMap ε m p.1 p.2.down, projectiveMomentFunction_cellHomotopyMap_le_sub
         hε hε₁.le m p.1.property (mem_sphere_zero_iff_norm.1 p.2.down.property)⟩
-      continuous_toFun := ((continuousOn_cellHomotopyMap hε₁.le m).comp_continuous
-        ((continuous_subtypeVal.comp continuous_fst).prodMk
-          (continuous_subtypeVal.comp (continuous_uliftDown.comp continuous_snd)))
-        fun p ↦ ⟨p.1.property, sphere_subset_closedBall p.2.down.property⟩).subtype_mk _
+      continuous_toFun := (continuous_cellHomotopyMap_comp hε₁.le m
+        (continuous_subtypeVal.comp continuous_fst)
+        (continuous_subtypeVal.comp (continuous_uliftDown.comp continuous_snd))
+        (fun p ↦ p.1.property)
+        fun p ↦ (mem_sphere_zero_iff_norm.1 p.2.down.property).le).subtype_mk _
       map_zero_left s := Subtype.ext <|
-        (congrArg (standardCellPoint m) (momentCellPath_zero ε m s.down)).trans <|
-          (morseCellMap_projectiveMomentCellChart m hε₁
-            (mem_sphere_zero_iff_norm.1 s.down.property).le).symm.trans <|
+        (cellHomotopyMap_zero hε₁ m (mem_sphere_zero_iff_norm.1 s.down.property).le).trans
           ((congrArg Subtype.val (ConcreteCategory.congr_hom
-            (OpenPartialHomeomorph.morseCharacteristicPairMap_snd hdisc _ _ hε) s)).trans
-            (OpenPartialHomeomorph.coe_morseAttachingMap_apply hdisc _ _ hε s)).symm
+            (OpenPartialHomeomorph.morseCharacteristicPairMap_snd _ _ _ hε) s)).trans
+            (OpenPartialHomeomorph.coe_morseAttachingMap_apply _ _ _ hε s)).symm
       map_one_left s := rfl }
   w := by
     ext x
@@ -397,10 +391,8 @@ point of the standard `2m`-cell over `(cⱼ(t) vⱼ)ⱼ`, where `v` is `w` in th
 coordinates of `ℂᵐ` and `cⱼ(t) = (1 - t) √(ε / (m - j)) + t`. -/
 theorem coe_projectiveMomentCellPairHomotopy_fst_apply (m : Fin (n + 1)) {ε : ℝ} (hε : 0 ≤ ε)
     (hε₁ : ε < 1)
-    (hdisc : closedBall 0 √ε ∩ {y | ∀ j : Fin (2 * n), 2 * (m : ℕ) ≤ j.val → y j = 0} ⊆
-      (projectiveMomentCellChart m).toOpenPartialHomeomorph.target)
     (t : I) (w : TopCat.disk.{0} (2 * m)) :
-    ((projectiveMomentCellPairHomotopy m hε hε₁ hdisc).fst (t, w)).val =
+    ((projectiveMomentCellPairHomotopy m hε hε₁).fst (t, w)).val =
       ComplexProjectiveSpace.homeomorphProjectivization n (ComplexProjectiveSpace.cellMap m rfl
         ((complexEuclideanRealCoords rfl).unitBallHomeomorph (WithLp.toLp 2 fun j : Fin m ↦
           (((1 - t) * √(ε / (m - j)) + t : ℝ) : ℂ) *
@@ -413,10 +405,8 @@ same formula as on the disc (`TauCeti.coe_projectiveMomentCellPairHomotopy_fst_a
 values in `{f ≤ m - ε}`. -/
 theorem coe_projectiveMomentCellPairHomotopy_snd_apply (m : Fin (n + 1)) {ε : ℝ} (hε : 0 ≤ ε)
     (hε₁ : ε < 1)
-    (hdisc : closedBall 0 √ε ∩ {y | ∀ j : Fin (2 * n), 2 * (m : ℕ) ≤ j.val → y j = 0} ⊆
-      (projectiveMomentCellChart m).toOpenPartialHomeomorph.target)
     (t : I) (s : TopCat.diskBoundary.{0} (2 * m)) :
-    ((projectiveMomentCellPairHomotopy m hε hε₁ hdisc).snd (t, s)).val =
+    ((projectiveMomentCellPairHomotopy m hε hε₁).snd (t, s)).val =
       ComplexProjectiveSpace.homeomorphProjectivization n (ComplexProjectiveSpace.cellMap m rfl
         ((complexEuclideanRealCoords rfl).unitBallHomeomorph (WithLp.toLp 2 fun j : Fin m ↦
           (((1 - t) * √(ε / (m - j)) + t : ℝ) : ℂ) *
@@ -430,17 +420,18 @@ singular homology, as they are homotopic maps of pairs
 (`TauCeti.projectiveMomentCellPairHomotopy`). -/
 theorem singularHomologyMap_morseCharacteristicPairMap_projectiveMomentCellChart
     (m : Fin (n + 1)) {ε : ℝ} (hε : 0 ≤ ε) (hε₁ : ε < 1)
-    (hdisc : closedBall 0 √ε ∩ {y | ∀ j : Fin (2 * n), 2 * (m : ℕ) ≤ j.val → y j = 0} ⊆
-      (projectiveMomentCellChart m).toOpenPartialHomeomorph.target)
     {A : Type v} [Category.{w} A] [Preadditive A] [HasCoproducts.{0} A] [CategoryWithHomology A]
     (R : A) (d : ℕ) :
     (diskBoundaryPair.{0} (2 * m)).singularHomologyMap
-        ((projectiveMomentCellChart m).toOpenPartialHomeomorph.morseCharacteristicPairMap hdisc
+        ((projectiveMomentCellChart m).toOpenPartialHomeomorph.morseCharacteristicPairMap
+          (inter_subset_left.trans
+          (closedBall_subset_projectiveMomentCellChart_target m ((Real.sqrt_lt' one_pos).2
+            (by rwa [one_pow]))))
           (fun _ hy ↦ projectiveMomentFunction_eq_of_mem_projectiveMomentCellChart_source m hy)
           (Nat.mul_le_mul_left 2 m.is_le) hε) R d =
       (diskBoundaryPair.{0} (2 * m)).singularHomologyMap
         (projectiveMomentCellPairMap m hε hε₁.le) R d :=
-  (projectiveMomentCellPairHomotopy m hε hε₁ hdisc).congr_singularHomologyMap R d
+  (projectiveMomentCellPairHomotopy m hε hε₁).congr_singularHomologyMap R d
 
 /-- **The standard `2m`-cell carries the relative homology across the level `m`.** For the moment
 function `f` with the standard weights on `ℂℙⁿ` and `0 < ε < 1/2`, the characteristic map
@@ -480,7 +471,7 @@ theorem isIso_singularHomologyMap_projectiveMomentCellPairMap (m : Fin (n + 1)) 
     rw [← coproductUniqueIso_inv]
     infer_instance
   rw [← singularHomologyMap_morseCharacteristicPairMap_projectiveMomentCellChart m hε.le
-    (by linarith) (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul hball), ← hι]
+    (by linarith), ← hι]
   exact IsIso.comp_isIso' this h
 
 end TauCeti
