@@ -14,6 +14,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Ample
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
+import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Affine
 
 /-!
@@ -23,20 +24,19 @@ Let `G` be a proper geometrically integral group scheme over a field `K`, for in
 variety, and `c` a line-bundle class on `G`. The rational points `a` of `G` with `t_a^*c = c` form
 the subgroup `K(c)(K)` of the points of `G`
 (`TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernel`). This file proves that it is finite
-when `c` is ample and `K` is perfect (`TauCeti.GroupScheme.finite_pairingKernel_of_isAmple`), and
-that for an arbitrary `K` the group of points of `K(c)` with values in a perfect field over `K`,
-such as an algebraic closure, is finite
-(`TauCeti.GroupScheme.finite_pairingKernel_of_isAmple_of_perfectField`). This is the finiteness of
-`K(L)` for ample `L` in Mumford's §6, which makes the Mumford map `φ_L` of an ample line bundle on
-an abelian variety an isogeny onto the dual abelian variety.
+when `c` is ample (`TauCeti.GroupScheme.finite_pairingKernel_of_isAmple`), and more generally that
+the group of points of `K(c)` with values in a perfect field over `K`, such as an algebraic closure,
+is finite (`TauCeti.GroupScheme.finite_pairingKernel_of_isAmple_of_perfectField`). This is the
+finiteness of `K(L)` for ample `L` in Mumford's §6, which makes the Mumford map `φ_L` of an ample
+line bundle on an abelian variety an isogeny onto the dual abelian variety.
 
-The proof follows Mumford. Let `Z ⊆ G` be the reduced Zariski closure of `K(c)(K)`, a reduced
-closed subgroup scheme (`TauCeti.ClosedSubgroupScheme.ofPointSubgroup`). On `Z ×_K G` consider
-the pairing `⟨i ∘ pr₁, pr₂⟩_c` of the inclusion `i : Z ⟶ G` with the tautological point. It is
-trivial on the fibre over each point of `K(c)(K)`, and these points are dense in `Z`
-(`TauCeti.ClosedSubgroupScheme.dense_pointValue_ofPointSubgroup`). The locus of points of `Z` over
-whose fibre a line bundle is trivial is closed, so the pairing is trivial on every fibre, and it is
-trivial along the unit section of `G`. The seesaw principle then makes it trivial
+The proof follows Mumford, first for perfect `K`. Let `Z ⊆ G` be the reduced Zariski closure of
+`K(c)(K)`, a reduced closed subgroup scheme (`TauCeti.ClosedSubgroupScheme.ofPointSubgroup`). On
+`Z ×_K G` consider the pairing `⟨i ∘ pr₁, pr₂⟩_c` of the inclusion `i : Z ⟶ G` with the
+tautological point. It is trivial on the fibre over each point of `K(c)(K)`, and these points are
+dense in `Z` (`TauCeti.ClosedSubgroupScheme.dense_pointValue_ofPointSubgroup`). The locus of points
+of `Z` over whose fibre a line bundle is trivial is closed, so the pairing is trivial on every
+fibre, and it is trivial along the unit section of `G`. The seesaw principle then makes it trivial
 (`TauCeti.AlgebraicGeometry.LineBundleClass.eq_one_of_dense_setOf_pullback_fiberι_eq_one`): `i`
 lies in `K(c)(Z)`, so the whole of `Z` lies in `K(c)`
 (`TauCeti.GroupScheme.ofPointSubgroup_pairingKernel_arrow_mem_pairingKernel`). This step needs
@@ -52,7 +52,9 @@ scheme over a field has finitely many rational points
 The perfectness of `K` gives the reduced closure of a subgroup of rational points the structure of
 a subgroup scheme. Over an arbitrary field the statement for points with values in a perfect
 extension `L` follows by base change to `L`, since `K(c)` commutes with base change
-(`TauCeti.AlgebraicGeometry.LineBundleClass.mem_pairingKernel_pullback_fst_iff`).
+(`TauCeti.AlgebraicGeometry.LineBundleClass.mem_pairingKernel_pullback_fst_iff`). Finally the
+`K`-points inject into the points with values in an algebraic closure of `K`, since the spectrum of
+a field extension is an epimorphism of schemes.
 
 ## Main results
 
@@ -60,8 +62,8 @@ extension `L` follows by base change to `L`, since `K(c)` commutes with base cha
   closure of `K(c)(K)` lies in `K(c)`.
 * `TauCeti.GroupScheme.isFinite_ofPointSubgroup_pairingKernel`: for ample `c` this closure is
   finite over `K`.
-* `TauCeti.GroupScheme.finite_pairingKernel_of_isAmple`: for ample `c` and perfect `K`, the group
-  `K(c)(K)` is finite.
+* `TauCeti.GroupScheme.finite_pairingKernel_of_isAmple`: for ample `c` and any field `K`, the
+  group `K(c)(K)` is finite.
 * `TauCeti.GroupScheme.finite_pairingKernel_of_isAmple_of_perfectField`: for ample `c` and any
   field `K`, the group of points of `K(c)` with values in a perfect field over `K` is finite.
 
@@ -150,11 +152,10 @@ theorem isFinite_ofPointSubgroup_pairingKernel {c : LineBundleClass G.left}
   GroupScheme.isFinite_hom_of_isAmple_of_mem_pairingKernel _ hc
     (ofPointSubgroup_pairingKernel_arrow_mem_pairingKernel G c)
 
-/-- **`K(L)` is finite for ample `L`.** For an ample class `c` on a proper geometrically integral
-group scheme `G` over a perfect field `K`, such as an abelian variety, the group `K(c)(K)` of
-rational points `a` of `G` with `t_a^*c = c` is finite. Over an algebraically closed field this is
-the finiteness of the kernel of the Mumford map `φ_L`. -/
-theorem finite_pairingKernel_of_isAmple {c : LineBundleClass G.left} (hc : c.IsAmple) :
+/-- For an ample class `c` on a proper geometrically integral group scheme `G` over a perfect
+field `K`, the group `K(c)(K)` of rational points `a` of `G` with `t_a^*c = c` is finite. -/
+private theorem finite_pairingKernel_of_isAmple_of_perfect {c : LineBundleClass G.left}
+    (hc : c.IsAmple) :
     Finite (pairingKernel c (𝟙_ (Over (Spec (.of K))))) := by
   set H := pairingKernel c (𝟙_ (Over (Spec (.of K))))
   set P := ofPointSubgroup (G := Grp.mk G) H
@@ -189,7 +190,7 @@ theorem finite_pairingKernel_of_isAmple_of_perfectField {K : Type u} [Field K]
     inferInstanceAs (IsProper (Limits.pullback.snd G.hom s))
   have : GeometricallyIntegral ((Over.pullback s).obj G).hom :=
     inferInstanceAs (GeometricallyIntegral (Limits.pullback.snd G.hom s))
-  have := finite_pairingKernel_of_isAmple ((Over.pullback s).obj G)
+  have := finite_pairingKernel_of_isAmple_of_perfect ((Over.pullback s).obj G)
     (hc.pullback (Limits.pullback.fst G.hom s))
   -- The `L`-points of `G` over `K` are the rational points of the base change of `G` to `L`.
   let e : (Over.map s).obj (𝟙_ (Over (Spec (.of L)))) ≅ Over.mk s :=
@@ -203,5 +204,22 @@ theorem finite_pairingKernel_of_isAmple_of_perfectField {K : Type u} [Field K]
   refine .of_injective φ fun a b hab ↦ Subtype.ext ?_
   have h := ((Over.mapPullbackAdj s).homEquiv _ G).injective (congrArg Subtype.val hab)
   exact (cancel_epi e.hom).mp h
+
+/-- **`K(L)` is finite for ample `L`.** For an ample class `c` on a proper geometrically integral
+group scheme `G` over a field `K`, such as an abelian variety, the group `K(c)(K)` of rational
+points `a` of `G` with `t_a^*c = c` is finite. Over an algebraically closed field this is the
+finiteness of the kernel of the Mumford map `φ_L`. -/
+theorem finite_pairingKernel_of_isAmple {K : Type u} [Field K] (G : Over (Spec (.of K)))
+    [GrpObj G] [IsProper G.hom] [GeometricallyIntegral G.hom] {c : LineBundleClass G.left}
+    (hc : c.IsAmple) : Finite (pairingKernel c (𝟙_ (Over (Spec (.of K))))) := by
+  set s := Spec.map (CommRingCat.ofHom (algebraMap K (AlgebraicClosure K)))
+  have := finite_pairingKernel_of_isAmple_of_perfectField G hc (AlgebraicClosure K)
+  -- A rational point is determined by the `AlgebraicClosure K`-point it induces, since `s` is an
+  -- epimorphism of schemes.
+  refine .of_injective (fun a ↦ (⟨toUnit (Over.mk s) ≫ a.val,
+    comp_mem_pairingKernel a.property _⟩ : pairingKernel c (Over.mk s))) fun a b hab ↦ ?_
+  have h := congrArg (fun x : pairingKernel c (Over.mk s) ↦ x.val.left) hab
+  simp only [Over.comp_left, Over.toUnit_left, Over.mk_hom] at h
+  exact Subtype.ext (Over.OverMorphism.ext ((cancel_epi s).mp h))
 
 end TauCeti.GroupScheme
