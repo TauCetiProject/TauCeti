@@ -198,23 +198,6 @@ private theorem IsCodeg.sum_abs_degree_sub_le
   rw [card_univ, Real.sqrt_mul' _ (by positivity), Real.sqrt_sq hn.le] at this
   linarith
 
-omit [DecidableEq V] in
-/-- The DISC deviation of `(X, Y)` is controlled by the deviations of the numbers of neighbours in
-`Y`: `(e(X, Y) - p |X| |Y|)² ≤ n ∑ x, (|N(x) ∩ Y| - p |Y|)²`. -/
-private theorem sq_card_interedges_sub_le (G : SimpleGraph V) [DecidableRel G.Adj] (p : I)
-    (X Y : Finset V) :
-    ((#(G.interedges X Y) : ℝ) - p * #X * #Y) ^ 2 ≤
-      Fintype.card V * ∑ x, ((#{y ∈ Y | G.Adj x y} : ℝ) - p * #Y) ^ 2 := by
-  have he : (#(G.interedges X Y) : ℝ) - p * #X * #Y =
-      ∑ x ∈ X, ((#{y ∈ Y | G.Adj x y} : ℝ) - p * #Y) := by
-    rw [sum_sub_distrib, sum_const, nsmul_eq_mul, card_interedges_eq_sum]
-    push_cast
-    ring
-  rw [he]
-  refine (sq_sum_le_card_mul_sum_sq).trans (mul_le_mul (Nat.cast_le.2 (card_le_univ X))
-    (sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _) (sum_nonneg fun _ _ ↦ sq_nonneg _)
-    (Nat.cast_nonneg _))
-
 /-- Under CODEG with tolerance `δ` and the edge-density hypothesis, the numbers of neighbours in a
 vertex set `Y` deviate from `p |Y|` with sum of squares at most `(δ + 2√(3δ)) n³`. -/
 private theorem IsCodeg.sum_sq_card_filter_adj_sub_le
@@ -267,7 +250,7 @@ theorem isDisc_of_isCodeg (G : SimpleGraph V) [DecidableRel G.Adj] {p : I} {δ :
   rw [← Real.sqrt_sq (by positivity : (0 : ℝ) ≤ (Fintype.card V : ℝ) ^ 2), ← Real.sqrt_mul'
     _ (by positivity), show (δ + 2 * √(3 * δ)) * ((Fintype.card V : ℝ) ^ 2) ^ 2 =
       Fintype.card V * ((δ + 2 * √(3 * δ)) * Fintype.card V ^ 3) by ring]
-  refine Real.abs_le_sqrt ((sq_card_interedges_sub_le G p X Y).trans ?_)
+  refine Real.abs_le_sqrt ((G.sq_card_interedges_sub_le p X Y).trans ?_)
   exact mul_le_mul_of_nonneg_left (h.sum_sq_card_filter_adj_sub_le h₂ Y) hn
 
 end SimpleGraph

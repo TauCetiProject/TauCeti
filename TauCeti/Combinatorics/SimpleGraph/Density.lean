@@ -11,6 +11,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Order.Partition.Finpartition
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 
 /-!
@@ -26,7 +27,9 @@ under relabelling the vertices along an equivalence (`SimpleGraph.edgeDensity_co
 edge count from `s` to `t` is the sum over `x ∈ s` of the number of points of `t` related to `x`
 (`Rel.card_interedges_eq_sum`), and the edge count of a finset with itself is even
 (`SimpleGraph.even_card_interedges_self`). The edge count of the whole vertex type with itself is
-twice the number of edges (`SimpleGraph.card_interedges_univ_univ`), and in the complete graph the
+twice the number of edges (`SimpleGraph.card_interedges_univ_univ`). By Cauchy–Schwarz, the
+deviation of the edge count from `p |s| |t|` is controlled by the deviations of the numbers of
+neighbours in `t` (`SimpleGraph.sq_card_interedges_sub_le`). In the complete graph the
 edge count between `s` and `t` misses from `#s * #t` exactly the diagonal pairs, of which there
 are `#(s ∩ t)` (`SimpleGraph.card_interedges_top_add_card_inter`).
 
@@ -197,6 +200,22 @@ theorem card_interedges_univ_univ [Fintype V] :
     #(G.interedges univ univ) = 2 * #G.edgeFinset := by
   rw [card_interedges_eq_sum, ← sum_degrees_eq_twice_card_edges]
   simp_rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
+
+/-- **Cauchy–Schwarz for edge counts.** On a finite vertex type with `n` vertices, the deviation of
+the edge count between `X` and `Y` from `p |X| |Y|` is controlled by the deviations of the numbers
+of neighbours in `Y`: `(e(X, Y) - p |X| |Y|)² ≤ n ∑ x, (|N(x) ∩ Y| - p |Y|)²`. -/
+theorem sq_card_interedges_sub_le [Fintype V] (p : ℝ) (X Y : Finset V) :
+    ((#(G.interedges X Y) : ℝ) - p * #X * #Y) ^ 2 ≤
+      Fintype.card V * ∑ x, ((#{y ∈ Y | G.Adj x y} : ℝ) - p * #Y) ^ 2 := by
+  have he : (#(G.interedges X Y) : ℝ) - p * #X * #Y =
+      ∑ x ∈ X, ((#{y ∈ Y | G.Adj x y} : ℝ) - p * #Y) := by
+    rw [sum_sub_distrib, sum_const, nsmul_eq_mul, card_interedges_eq_sum]
+    push_cast
+    ring
+  rw [he]
+  refine (sq_sum_le_card_mul_sum_sq).trans (mul_le_mul (Nat.cast_le.2 (card_le_univ X))
+    (sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _) (sum_nonneg fun _ _ ↦ sq_nonneg _)
+    (Nat.cast_nonneg _))
 
 /-- **Edge counts are invariant under relabelling.** Relabelling the vertices along `e`, the graph
 as `G.comap e.symm` and both finsets by mapping along `e`, leaves the number of edges between them
