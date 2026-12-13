@@ -128,6 +128,15 @@ theorem indefiniteDiagonal_of_isEmpty [IsEmpty q] : indefiniteDiagonal p q R = 1
   · rfl
   · exact isEmptyElim i
 
+/-- With no positive coordinates, the Gram matrix of the indefinite form is minus the identity. -/
+theorem indefiniteDiagonal_eq_neg_one_of_isEmpty [IsEmpty p] :
+    indefiniteDiagonal p q R = -1 := by
+  rw [indefiniteDiagonal, ← diagonal_one, diagonal_neg]
+  congr 1
+  ext (i | i)
+  · exact isEmptyElim i
+  · rfl
+
 /-- Each diagonal entry of the Gram matrix of the indefinite form is `1` or `-1`. -/
 theorem indefiniteDiagonal_apply_self_eq_one_or_eq_neg_one (i : p ⊕ q) :
     indefiniteDiagonal p q R i i = 1 ∨ indefiniteDiagonal p q R i i = -1 := by

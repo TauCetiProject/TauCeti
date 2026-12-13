@@ -293,7 +293,10 @@ private theorem exists_orbitDirections (hdim : finrank ℝ E' = 2 * finrank ℝ 
     fun ξ η ↦ ?_⟩
   · rw [hA]
     exact coord_mfderiv_fundamentalVectorField_eq_zero (G := G) hβ hx hequiv hfix hk ξ
-  · rw [hA, hA, ← mvfderiv_apply_eq_mfderiv_apply, ← mvfderiv_apply_eq_mfderiv_apply, ← hform]
+  · rw [hA, hA, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply,
+      mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply, ← hform]
     exact horbit ξ η
 
 omit [I.Boundaryless] in
@@ -534,9 +537,8 @@ theorem eventually_exists_smul_eq [PreconnectedSpace M] (h : σ.HamiltonianTorus
     hL ((MonoidHom.groupLieAlgebraMap_eq_zero_of_forall_weight_eq_zero _ hφ
       (fun k z ↦ Subgroup.smul_def k z) hgen ⟨x, hxc⟩ hη).trans L.map_zero.symm)
   refine h.toIsMomentMap.eventually_exists_smul_eq_of_weightChart h.apply_smul_eq hdim (F := F)
-    (ι := L) hL hrange hβ hxc hcx (fun g y hy ↦ (hequiv g y hy).2) (fun g g' ↦ by
-      rw [Subgroup.smul_def, smul_smul, mul_comm, mul_smul,
-        MulAction.mem_stabilizer_iff.1 g.property]) (hform x hxc) hμc hweight fun ξ η ↦ ?_
+    (ι := L) hL hrange hβ hxc hcx (fun g y hy ↦ (hequiv g y hy).2) (fun g g' ↦
+      MulAction.le_stabilizer_smul_right g' x g.property) (hform x hxc) hμc hweight fun ξ η ↦ ?_
   -- The orbit of `x` is isotropic: the cocycle of `μ` vanishes on a compact manifold.
   simpa [InfinitesimalAction.fundamental_apply, trivial_lie_zero] using
     momentCocycle_eq_zero_iff.1 (h.momentCocycle_eq_zero_of_isLieAbelian hσ.isClosed x) ξ η

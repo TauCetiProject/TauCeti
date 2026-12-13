@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Index
 public import TauCeti.Dynamics.PeriodicPts.Finite
 public import TauCeti.LinearAlgebra.End.AdicLocallyFinite
-public import TauCeti.LinearAlgebra.End.ProfiniteOrdinaryProjection
+public import TauCeti.LinearAlgebra.End.Profinite.OrdinaryProjection
 public import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!

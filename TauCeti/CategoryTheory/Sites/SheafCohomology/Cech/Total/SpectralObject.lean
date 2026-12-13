@@ -45,7 +45,13 @@ is the pagewise filtered colimit of the fixed-family spectral sequences.
 ## Main definitions
 
 * `TauCeti.CategoryTheory.presheafStupidFiltration P`: the filtration of a presheaf of complexes
-  by internal degree.
+  by internal degree, whose piece at `n : ℤ` vanishes in the degrees `< -n`
+  (`TauCeti.CategoryTheory.isZero_presheafStupidFiltration_obj_obj_X`).
+* `TauCeti.CategoryTheory.presheafStupidFiltrationι P a`: the inclusion of a piece of that
+  filtration into `P`, an isomorphism in the degrees `≥ -a`
+  (`TauCeti.CategoryTheory.isIso_presheafStupidFiltrationι_app_f`).
+* `TauCeti.CategoryTheory.cokernelPresheafStupidFiltrationEvalIso P q`: the graded piece
+  `σ^{≥ -q-1} P / σ^{≥ -q} P` of that filtration has the degree `-q-1` terms of `P`.
 * `TauCeti.CategoryTheory.cechTotalSpectralObject Φ U`: the spectral object of the total Čech
   complexes of the diagram `Φ` on the family `U`.
 * `TauCeti.CategoryTheory.cechTotalSpectralObjectDiagram Φ E hE`: the diagram of these spectral
@@ -57,6 +63,9 @@ is the pagewise filtered colimit of the fixed-family spectral sequences.
 
 ## Main results
 
+* `TauCeti.CategoryTheory.isZero_cokernel_presheafStupidFiltration_map_obj_X`: the graded piece
+  `σ^{≥ -q-1} P / σ^{≥ -q} P` of the filtration by internal degree vanishes outside the degree
+  `-q-1`.
 * `TauCeti.CategoryTheory.cechTotalSpectralObjectMap_eq`: the morphism of spectral objects induced
   by a raw refinement does not depend on it.
 * `TauCeti.CategoryTheory.cechTotalSpectralObjectMap_hom_app_abutmentIso_hom`: the
@@ -100,6 +109,152 @@ lemma isZero_presheafStupidFiltration_obj_bot (P : Cᵒᵖ ⥤ CochainComplex A 
     IsZero ((presheafStupidFiltration P).obj ⊥) :=
   Functor.isZero _ fun X ↦
     CochainComplex.isZero_filtrationFunctor_obj_bot _ (P.obj X).monotone_stupidFiltration
+
+omit [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] in
+/-- The transition maps of the filtration of a presheaf of complexes by internal degree are
+monomorphisms. -/
+instance mono_presheafStupidFiltration_map (P : Cᵒᵖ ⥤ CochainComplex A ℤ) {a b : EInt}
+    (f : a ⟶ b) : Mono ((presheafStupidFiltration P).map f) :=
+  have (X : Cᵒᵖ) : Mono (((presheafStupidFiltration P).map f).app X) := by
+    simp only [Functor.flip_map_app, Functor.comp_obj]
+    -- `stupidFiltrationFunctor_obj` cannot rewrite the object under `.map f`, whose type depends
+    -- on it, so its definitional equality (it holds by `rfl`) is used through `inferInstanceAs`
+    exact inferInstanceAs (Mono ((CochainComplex.filtrationFunctor _ _).map f))
+  NatTrans.mono_of_mono_app _
+
+/-- The inclusion `X ↦ ((presheafStupidFiltration P).obj a).obj X ⟶ P(X)` of the piece at
+`a : EInt` of the filtration of a presheaf of complexes by internal degree into the presheaf: at
+`a = n : ℤ` it is the inclusion `σ^{≥ -n} P(X) ⟶ P(X)`, at `⊥` the zero map and at `⊤` an
+isomorphism. -/
+def presheafStupidFiltrationι (P : Cᵒᵖ ⥤ CochainComplex A ℤ) (a : EInt) :
+    (presheafStupidFiltration P).obj a ⟶ P where
+  app X := CochainComplex.filtrationFunctorArrow _ (P.obj X).monotone_stupidFiltration a
+  naturality _ _ g := by
+    rw [Functor.flip_obj_map, Functor.comp_map, CochainComplex.stupidFiltrationFunctor_map]
+    exact (CochainComplex.filtrationFunctorMap_app_comp (P.map g) _ a).trans
+      (Category.assoc _ _ _).symm
+
+omit [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] in
+@[simp]
+lemma presheafStupidFiltrationι_app (P : Cᵒᵖ ⥤ CochainComplex A ℤ) (a : EInt) (X : Cᵒᵖ) :
+    (presheafStupidFiltrationι P a).app X =
+      CochainComplex.filtrationFunctorArrow _ (P.obj X).monotone_stupidFiltration a :=
+  (rfl)
+
+omit [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] in
+/-- The inclusions of the pieces of the filtration by internal degree commute with its transition
+maps. -/
+@[reassoc (attr := simp)]
+lemma presheafStupidFiltration_map_comp_presheafStupidFiltrationι
+    (P : Cᵒᵖ ⥤ CochainComplex A ℤ) {a b : EInt} (f : a ⟶ b) :
+    (presheafStupidFiltration P).map f ≫ presheafStupidFiltrationι P b =
+      presheafStupidFiltrationι P a := by
+  ext X : 2
+  exact CochainComplex.filtrationFunctor_map_comp_arrow _ _ f
+
+omit [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] in
+/-- In the degrees `i ≥ -n`, the inclusion of `σ^{≥ -n} P(X)` into `P(X)` is an isomorphism. -/
+lemma isIso_presheafStupidFiltrationι_app_f (P : Cᵒᵖ ⥤ CochainComplex A ℤ) (X : Cᵒᵖ)
+    {n i : ℤ} (hi : -n ≤ i) : IsIso (((presheafStupidFiltrationι P n).app X).f i) := by
+  rw [presheafStupidFiltrationι_app, CochainComplex.filtrationFunctorArrow_coe,
+    HomologicalComplex.comp_f]
+  exact IsIso.comp_isIso' ((HomologicalComplex.eval A _ i).map_isIso (eqToHom _))
+    (CochainComplex.isIso_stupidFiltration_arrow_f (K := P.obj X) hi)
+
+omit [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] in
+/-- In the degrees `i < -n`, the piece `σ^{≥ -n} P(X)` of the filtration by internal degree
+vanishes. -/
+lemma isZero_presheafStupidFiltration_obj_obj_X (P : Cᵒᵖ ⥤ CochainComplex A ℤ) (X : Cᵒᵖ)
+    {n i : ℤ} (hi : i < -n) : IsZero ((((presheafStupidFiltration P).obj n).obj X).X i) :=
+  (CochainComplex.isZero_stupidFiltration_X (K := P.obj X) hi).of_iso
+    ((HomologicalComplex.eval A _ i).mapIso
+      (eqToIso (CochainComplex.filtrationFunctor_obj_coe _ _ n)))
+
+/-! ### The graded pieces of the filtration by internal degree -/
+
+section Stupid
+
+variable (P : Cᵒᵖ ⥤ CochainComplex A ℤ) (q : ℤ)
+
+omit [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A]
+
+/-- The cokernel sequence `σ^{≥ -q} P ⟶ σ^{≥ -q-1} P ⟶ σ^{≥ -q-1} P / σ^{≥ -q} P` is short exact
+at every object and in every degree. -/
+private lemma shortExact_cokernelSequence_presheafStupidFiltration_map (X : Cᵒᵖ) (i : ℤ) :
+    ((ShortComplex.cokernelSequence ((presheafStupidFiltration P).map
+      (TauCeti.eIntHomOfLE (lt_add_one q).le))).map
+        ((evaluation Cᵒᵖ (CochainComplex A ℤ)).obj X ⋙
+          HomologicalComplex.eval A (ComplexShape.up ℤ) i)).ShortExact :=
+  (TauCeti.cokernelSequence_shortExact _).map_of_exact _
+
+/-- The graded piece `σ^{≥ -q-1} P / σ^{≥ -q} P` of the filtration of a presheaf of complexes by
+internal degree vanishes outside the degree `-q-1`. -/
+lemma isZero_cokernel_presheafStupidFiltration_map_obj_X (X : Cᵒᵖ) {i : ℤ} (hi : i ≠ -(q + 1)) :
+    IsZero (((cokernel ((presheafStupidFiltration P).map
+      (TauCeti.eIntHomOfLE (lt_add_one q).le))).obj X).X i) := by
+  have hS := shortExact_cokernelSequence_presheafStupidFiltration_map P q X i
+  rcases lt_or_gt_of_ne hi with hi | hi
+  · -- below the degree `-q-1`, the middle term `σ^{≥ -q-1} P(X)` vanishes
+    have := hS.epi_g
+    exact IsZero.of_epi (((cokernel.π ((presheafStupidFiltration P).map
+      (TauCeti.eIntHomOfLE (lt_add_one q).le))).app X).f i)
+      (isZero_presheafStupidFiltration_obj_obj_X P X (n := q + 1) hi)
+  · -- above it, both pieces are `P(X)`, so the first map is an isomorphism
+    refine hS.isIso_f_iff.1 ?_
+    have h₁ := isIso_presheafStupidFiltrationι_app_f P X (n := q) (i := i) (by lia)
+    have h₂ := isIso_presheafStupidFiltrationι_app_f P X (n := q + 1) (i := i) (by lia)
+    have w := congrArg (fun φ ↦ (φ.app X).f i)
+      (presheafStupidFiltration_map_comp_presheafStupidFiltrationι P
+        (TauCeti.eIntHomOfLE (lt_add_one q).le))
+    rw [NatTrans.comp_app, HomologicalComplex.comp_f] at w
+    rw [← w] at h₁
+    exact IsIso.of_isIso_comp_right
+      ((((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one q).le)).app X).f i)
+      (((presheafStupidFiltrationι P (q + 1 : ℤ)).app X).f i)
+
+/-- In the degree `-q-1`, the projection of `σ^{≥ -q-1} P` onto the graded piece
+`σ^{≥ -q-1} P / σ^{≥ -q} P` is an isomorphism, since `σ^{≥ -q} P` vanishes there. -/
+instance isIso_whiskerRight_cokernel_π_presheafStupidFiltration_map :
+    IsIso (Functor.whiskerRight (cokernel.π ((presheafStupidFiltration P).map
+      (TauCeti.eIntHomOfLE (lt_add_one q).le))) (HomologicalComplex.eval A _ (-(q + 1)))) :=
+  have (X : Cᵒᵖ) : IsIso ((Functor.whiskerRight (cokernel.π ((presheafStupidFiltration P).map
+      (TauCeti.eIntHomOfLE (lt_add_one q).le))) (HomologicalComplex.eval A _ (-(q + 1)))).app X) :=
+    (shortExact_cokernelSequence_presheafStupidFiltration_map P q X (-(q + 1))).isIso_g_iff.2
+      (isZero_presheafStupidFiltration_obj_obj_X P X (n := q) (by lia))
+  NatIso.isIso_of_isIso_app _
+
+/-- In the degree `-q-1`, the inclusion of `σ^{≥ -q-1} P` into `P` is an isomorphism. -/
+instance isIso_whiskerRight_presheafStupidFiltrationι :
+    IsIso (Functor.whiskerRight (presheafStupidFiltrationι P (q + 1 : ℤ))
+      (HomologicalComplex.eval A _ (-(q + 1)))) :=
+  have (X : Cᵒᵖ) : IsIso ((Functor.whiskerRight (presheafStupidFiltrationι P (q + 1 : ℤ))
+      (HomologicalComplex.eval A _ (-(q + 1)))).app X) :=
+    isIso_presheafStupidFiltrationι_app_f P X le_rfl
+  NatIso.isIso_of_isIso_app _
+
+/-- The presheaf of degree `-q-1` terms of the graded piece `σ^{≥ -q-1} P / σ^{≥ -q} P` of the
+filtration by internal degree is the presheaf of degree `-q-1` terms of `P`. -/
+def cokernelPresheafStupidFiltrationEvalIso :
+    cokernel ((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one q).le)) ⋙
+        HomologicalComplex.eval A (ComplexShape.up ℤ) (-(q + 1)) ≅
+      P ⋙ HomologicalComplex.eval A (ComplexShape.up ℤ) (-(q + 1)) :=
+  (asIso (Functor.whiskerRight (cokernel.π ((presheafStupidFiltration P).map
+      (TauCeti.eIntHomOfLE (lt_add_one q).le))) (HomologicalComplex.eval A _ (-(q + 1))))).symm ≪≫
+    asIso (Functor.whiskerRight (presheafStupidFiltrationι P (q + 1 : ℤ))
+      (HomologicalComplex.eval A _ (-(q + 1))))
+
+/-- The identification `cokernelPresheafStupidFiltrationEvalIso` sends the projection of
+`σ^{≥ -q-1} P` onto the graded piece to the inclusion `σ^{≥ -q-1} P ⟶ P`, in degree `-q-1`. -/
+@[reassoc (attr := simp)]
+lemma whiskerRight_cokernel_π_comp_cokernelPresheafStupidFiltrationEvalIso_hom :
+    Functor.whiskerRight (cokernel.π ((presheafStupidFiltration P).map
+        (TauCeti.eIntHomOfLE (lt_add_one q).le))) (HomologicalComplex.eval A _ (-(q + 1))) ≫
+      (cokernelPresheafStupidFiltrationEvalIso P q).hom =
+    Functor.whiskerRight (presheafStupidFiltrationι P (q + 1 : ℤ))
+      (HomologicalComplex.eval A _ (-(q + 1))) := by
+  simp [cokernelPresheafStupidFiltrationEvalIso]
+
+end Stupid
 
 /-! ### Spectral objects -/
 

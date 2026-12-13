@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Mass
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Wedge
+import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
 
 /-!
 # Limits of large-parameter solutions losing the mass of their cutoff currents
@@ -256,25 +257,6 @@ theorem integral_le_mul_integral_of_tendsto_setIntegral_norm_cutoffCurrent {ι :
       (fun x hx ↦ hFi x (hψS hx))
   exact le_of_tendsto_of_tendsto hν
     (by simpa using hF0.add_const ((K / 2 + √2 * N / 2) * ∫ x, ψ x ∂μ)) hfin
-
-/-- Taubes's coarse bounds `|α|² ≤ 1 + C / r` and `|β|² ≤ (C / r) w₊ + C / r²` give
-`|α|² + |β|² ≤ 1 + 3 C' / r` for `r ≥ 1` and `C ≤ C'`, `0 ≤ C'`. -/
-private theorem add_le_one_add_three_mul_div {a d r C C' : ℝ} (ha : 0 ≤ a) (hr : 1 ≤ r)
-    (hCC : C ≤ C') (hC' : 0 ≤ C') (haC : a ≤ 1 + C / r)
-    (hdC : d ≤ C / r * max (1 - a) 0 + C / r ^ 2) : a + d ≤ 1 + 3 * C' / r := by
-  have hm1 : max (1 - a) 0 ≤ 1 := max_le (by linarith) zero_le_one
-  have h1 : C / r ≤ C' / r := by gcongr
-  have h2 : C / r * max (1 - a) 0 ≤ C' / r := by
-    calc C / r * max (1 - a) 0 ≤ C' / r * max (1 - a) 0 := by gcongr
-      _ ≤ C' / r * 1 := by gcongr
-      _ = C' / r := mul_one _
-  have h3 : C / r ^ 2 ≤ C' / r := by
-    calc C / r ^ 2 ≤ C' / r ^ 2 := by gcongr
-      _ ≤ C' / r := by
-        gcongr
-        nlinarith
-  have h4 : 3 * C' / r = C' / r + C' / r + C' / r := by ring
-  linarith
 
 include h₀ h₂₃ hQ he in
 /-- **Limits of defect measures losing the mass of their cutoff currents have quartic upper

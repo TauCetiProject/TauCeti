@@ -11,7 +11,9 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Polynomial.RingDivision
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.Analysis.Matrix.Spectrum
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Neg
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 
@@ -43,20 +45,13 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableR
 polynomial over any commutative ring. -/
 theorem IsBipartite.charpoly_neg_adjMatrix (h : G.IsBipartite) (R : Type*) [CommRing R] :
     (-(G.adjMatrix R)).charpoly = (G.adjMatrix R).charpoly := by
-  obtain ⟨ε, hε, hpm⟩ := h.exists_sign (R := R)
-  have hsquare (v : V) : ε v * ε v = 1 := by
-    rcases hpm v with hv | hv <;> simp [hv]
-  let D := diagonal ε
-  have hD : D * D = 1 := by
-    rw [diagonal_mul_diagonal, ← diagonal_one]
-    congr 1
-    exact funext hsquare
+  obtain ⟨ε, hε, -⟩ := h.exists_sign (R := ℤˣ)
+  let D : Matrix V V R := diagonal fun v ↦ (ε v : R)
+  have hD : D * D = 1 := TauCeti.diagonal_intCast_units_mul_self ε
   have hconj : D * G.adjMatrix R * D = -G.adjMatrix R := by
-    ext u v
-    rw [mul_diagonal, diagonal_mul]
-    by_cases hadj : G.Adj u v
-    · simp [adjMatrix_apply, hadj, hε hadj, hsquare]
-    · simp [adjMatrix_apply, hadj]
+    rw [G.diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal fun v w hvw ↦ by
+        rw [hε hvw, Units.val_neg, Int.cast_neg],
+      Matrix.neg_mul, mul_assoc, hD, mul_one]
   rw [← hconj, charpoly_mul_comm, ← mul_assoc, hD, one_mul]
 
 /-- Over a characteristic-zero commutative ring, the adjacency matrix has the same

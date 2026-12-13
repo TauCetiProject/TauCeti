@@ -32,6 +32,9 @@ on the spectrum of `a`; matrices with the `ℓ²` operator norm are a special ca
 * `TauCeti.isGreatest_richardsonEta`: `η₀(ν)` is the greatest value of `x (1 - x) ^ ν` on
   `[0, 1]`.
 * `TauCeti.tendsto_richardsonEta`: `η₀(ν) → 0` as `ν → ∞`.
+* `TauCeti.exists_abs_richardsonEta_sub_le`: `η₀(ν) = 1 / (e ν) + O(ν⁻²)`.
+* `TauCeti.norm_mul_one_sub_pow_le_of_le`: if `0 ≤ a ≤ Γ • 1`, then
+  `‖a (1 - a) ^ ν‖ ≤ max (η₀(ν), Γ |1 - Γ| ^ ν)`.
 * `TauCeti.norm_mul_one_sub_pow_le`: if `0 ≤ a ≤ 1`, then `‖a (1 - a) ^ ν‖ ≤ η₀(ν)`.
 * `Matrix.PosSemidef.norm_mul_one_sub_pow_le`: if `X` and `I - X` are positive semidefinite, then
   the `ℓ²` operator norm of `X (I - X) ^ ν` is at most `η₀(ν)`.
@@ -41,8 +44,9 @@ on the spectrum of `a`; matrices with the `ℓ²` operator norm are a special ca
 ## References
 
 * Wolfgang Hackbusch, *Iterative Solution of Large Sparse Systems of Equations*, second edition,
-  Applied Mathematical Sciences 95, Springer, 2016: (11.56) and Lemma 11.23(a), p. 294, and
-  Theorem 11.27, p. 294, for the smoothing estimate.
+  Applied Mathematical Sciences 95, Springer, 2016: (11.56) and Lemma 11.23(a,b), p. 294, and
+  Theorem 11.27, p. 294, for the smoothing estimate; Lemma 11.48, p. 307, for the polynomial
+  bound with a general upper spectral bound.
 -/
 
 public section
@@ -130,6 +134,88 @@ theorem tendsto_richardsonEta : Tendsto richardsonEta atTop (𝓝 0) :=
   squeeze_zero (fun ν ↦ (richardsonEta_pos ν).le) richardsonEta_le_inv
     (by simpa only [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
 
+/-- For every natural number `ν`, the smoothing function is at least `1 / (e (ν + 1))`. -/
+theorem inv_exp_one_div_add_one_le_richardsonEta (ν : ℕ) :
+    (Real.exp 1)⁻¹ / ((ν : ℝ) + 1) ≤ richardsonEta ν := by
+  rcases ν.eq_zero_or_pos with rfl | hν
+  · simpa using inv_le_one_of_one_le₀ (Real.one_le_exp (by norm_num : (0 : ℝ) ≤ 1))
+  have hn : (0 : ℝ) < ν := Nat.cast_pos.2 hν
+  have hb : 1 + (ν : ℝ)⁻¹ = ((ν : ℝ) + 1) / ν := by field_simp [hn.ne']
+  calc
+    (Real.exp 1)⁻¹ / ((ν : ℝ) + 1) ≤
+        ((1 + (ν : ℝ)⁻¹) ^ ν)⁻¹ / ((ν : ℝ) + 1) := by
+      gcongr
+      exact Real.one_add_inv_pow_le_exp
+    _ = richardsonEta ν := by
+      rw [hb, richardsonEta_def]
+      simp only [div_pow, inv_div, pow_succ]
+      field_simp
+
+/-- For every positive natural number `ν`, the smoothing function is at most `1 / (e ν)`. -/
+theorem richardsonEta_le_one_div_exp_mul {ν : ℕ} (hν : 1 ≤ ν) :
+    richardsonEta ν ≤ 1 / (Real.exp 1 * ν) := by
+  have hn : (0 : ℝ) < ν := Nat.cast_pos.2 (by omega)
+  have hb : 1 - 1 / ((ν : ℝ) + 1) = (ν : ℝ) / (ν + 1) := by field_simp; ring
+  have h := Real.one_sub_div_pow_le_exp_neg (n := ν + 1) (t := 1) (by simp)
+  rw [Nat.cast_succ, hb, div_pow, Real.exp_neg] at h
+  calc
+    richardsonEta ν ≤ (Real.exp 1)⁻¹ / ν := by
+      rw [le_div_iff₀ hn, richardsonEta_def, div_mul_eq_mul_div, ← pow_succ]
+      exact h
+    _ = 1 / (Real.exp 1 * ν) := by ring
+
+/-- For positive `ν`, the error in approximating `η₀(ν)` by `1 / (e ν)` is at most
+`1 / (e ν²)`. -/
+theorem abs_richardsonEta_sub_le {ν : ℕ} (hν : 1 ≤ ν) :
+    |richardsonEta ν - 1 / (Real.exp 1 * ν)| ≤ (Real.exp 1)⁻¹ / (ν : ℝ) ^ 2 := by
+  have hn : (0 : ℝ) < ν := Nat.cast_pos.2 (by omega)
+  rw [abs_of_nonpos (sub_nonpos.2 (richardsonEta_le_one_div_exp_mul hν)), neg_sub]
+  calc
+    1 / (Real.exp 1 * ν) - richardsonEta ν ≤
+        1 / (Real.exp 1 * ν) - (Real.exp 1)⁻¹ / ((ν : ℝ) + 1) :=
+      sub_le_sub_left (inv_exp_one_div_add_one_le_richardsonEta ν) _
+    _ = (Real.exp 1)⁻¹ / ((ν : ℝ) * (ν + 1)) := by field_simp; ring
+    _ ≤ (Real.exp 1)⁻¹ / (ν : ℝ) ^ 2 := by
+      gcongr
+      nlinarith
+
+/-- **Richardson asymptotics** (Hackbusch, Lemma 11.23(b)):
+`η₀(ν) = 1 / (e ν) + O(ν⁻²)`, with a uniform bound for every positive natural number `ν`. -/
+theorem exists_abs_richardsonEta_sub_le :
+    ∃ C : ℝ, ∀ ν : ℕ, 1 ≤ ν → |richardsonEta ν - 1 / (Real.exp 1 * ν)| ≤ C / (ν : ℝ) ^ 2 :=
+  ⟨(Real.exp 1)⁻¹, fun _ hν ↦ abs_richardsonEta_sub_le hν⟩
+
+/-- On the interval `[0, Γ]`, the absolute value of the Richardson polynomial is bounded by
+the larger of its maximum on `[0, 1]` and its absolute value at `Γ`. -/
+theorem abs_mul_one_sub_pow_le {x Γ : ℝ} (hx : 0 ≤ x) (hΓ : x ≤ Γ) (ν : ℕ) :
+    |x * (1 - x) ^ ν| ≤ max (richardsonEta ν) (Γ * |1 - Γ| ^ ν) := by
+  by_cases h : x ≤ 1
+  · rw [abs_of_nonneg (mul_nonneg hx (pow_nonneg (sub_nonneg.2 h) ν))]
+    exact (mul_one_sub_pow_le_richardsonEta h ν).trans (le_max_left _ _)
+  · have hx1 : 1 ≤ x := le_of_not_ge h
+    simp only [abs_mul, abs_of_nonneg hx, abs_pow, abs_of_nonpos (sub_nonpos.2 hx1),
+      abs_of_nonpos (sub_nonpos.2 (hx1.trans hΓ))]
+    exact (mul_le_mul hΓ (pow_le_pow_left₀ (by linarith) (by linarith) ν)
+      (pow_nonneg (by linarith) ν) (hx.trans hΓ)).trans (le_max_right _ _)
+
+/-- For a nonnegative element bounded above by `Γ • 1` in a real normed star algebra with
+isometric continuous functional calculus, the Richardson polynomial is bounded in norm by
+the larger of `η₀(ν)` and `Γ |1 - Γ| ^ ν`. -/
+theorem norm_mul_one_sub_pow_le_of_le {A : Type*} [NormedRing A] [StarRing A] [NormedAlgebra ℝ A]
+    [PartialOrder A] [StarOrderedRing A] [IsometricContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
+    [NonnegSpectrumClass ℝ A] {a : A} {Γ : ℝ} (h0 : 0 ≤ a) (hΓ : a ≤ algebraMap ℝ A Γ)
+    (ν : ℕ) :
+    ‖a * (1 - a) ^ ν‖ ≤ max (richardsonEta ν) (Γ * |1 - Γ| ^ ν) := by
+  have ha : IsSelfAdjoint a := IsSelfAdjoint.of_nonneg h0
+  have hΓ' := (le_algebraMap_iff_spectrum_le (r := Γ) ha).1 hΓ
+  have hcfc := cfc_polynomial (Polynomial.X * (1 - Polynomial.X) ^ ν : Polynomial ℝ) a
+  simp only [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_one,
+    Polynomial.eval_X, map_mul, map_pow, map_sub, map_one, Polynomial.aeval_X] at hcfc
+  rw [← hcfc]
+  refine norm_cfc_le ((richardsonEta_pos ν).le.trans (le_max_left _ _)) fun x hx ↦ ?_
+  rw [Real.norm_eq_abs]
+  exact abs_mul_one_sub_pow_le (spectrum_nonneg_of_nonneg h0 hx) (hΓ' x hx) ν
+
 /-- **The matrix polynomial bound** (Hackbusch, Lemma 11.23(a)), for an element `a` of a normed
 algebra with an isometric continuous functional calculus for self-adjoint elements, such as a
 C⋆-algebra: if `0 ≤ a ≤ 1`, then `‖a (1 - a) ^ ν‖ ≤ η₀(ν)`. -/
@@ -137,17 +223,10 @@ theorem norm_mul_one_sub_pow_le {A : Type*} [NormedRing A] [StarRing A] [NormedA
     [PartialOrder A] [StarOrderedRing A] [IsometricContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
     [NonnegSpectrumClass ℝ A] {a : A} (h0 : 0 ≤ a) (h1 : a ≤ 1) (ν : ℕ) :
     ‖a * (1 - a) ^ ν‖ ≤ richardsonEta ν := by
-  have ha : IsSelfAdjoint a := IsSelfAdjoint.of_nonneg h0
-  have h1' : ∀ x ∈ spectrum ℝ a, x ≤ 1 :=
-    (le_algebraMap_iff_spectrum_le (r := (1 : ℝ))).1 (by simpa using h1)
-  have hcfc := cfc_polynomial (Polynomial.X * (1 - Polynomial.X) ^ ν : Polynomial ℝ) a
-  simp only [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_one,
-    Polynomial.eval_X, map_mul, map_pow, map_sub, map_one, Polynomial.aeval_X] at hcfc
-  rw [← hcfc]
-  refine norm_cfc_le (richardsonEta_pos ν).le fun x hx ↦ ?_
-  have hx0 : 0 ≤ x := spectrum_nonneg_of_nonneg h0 hx
-  rw [Real.norm_of_nonneg (mul_nonneg hx0 (pow_nonneg (sub_nonneg.2 (h1' x hx)) ν))]
-  exact mul_one_sub_pow_le_richardsonEta (h1' x hx) ν
+  have h := norm_mul_one_sub_pow_le_of_le h0 (Γ := 1) (by simpa using h1) ν
+  cases ν with
+  | zero => simpa using h
+  | succ ν => simpa [max_eq_left (richardsonEta_pos (ν + 1)).le] using h
 
 end TauCeti
 

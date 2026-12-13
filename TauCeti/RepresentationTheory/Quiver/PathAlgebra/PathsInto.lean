@@ -195,11 +195,6 @@ theorem ofPath_mem_pathsInto_of_length {s j : R} {n : ℕ} (p : Path s j)
     (hp : p.length = n) : (ofPath ⟨s, j, p⟩ : pathAlgebra k R) ∈ pathsInto k n j :=
   hp ▸ ofPath_mem_pathsInto p
 
-private theorem ofArrow_mem_pathsInto {i j : R} (b : i ⟶ j) :
-    (ofArrow b : pathAlgebra k R) ∈ pathsInto k 1 j := by
-  rw [ofArrow_eq_ofPath]
-  exact ofPath_mem_pathsInto_of_length _ (Path.length_toPath b)
-
 /-- The paths of length `n` into `j` span a subspace of the degree-`n` part of the path algebra. -/
 theorem pathsInto_le_grade (n : ℕ) (j : R) : pathsInto k n j ≤ grade k R n := by
   refine Submodule.span_le.2 ?_
@@ -314,10 +309,6 @@ theorem mul_mem_pathsInto {a c : ℕ} {i j : R} {x y : pathAlgebra k R}
   | zero => rw [zero_mul]; exact zero_mem _
   | add x z _ _ hx hz => rw [add_mul]; exact add_mem hx hz
   | smul r x _ hx => rw [smul_mul_assoc]; exact Submodule.smul_mem _ r hx
-
-private theorem ofArrow_mul_mem_pathsInto {n : ℕ} {i j : R} (b : i ⟶ j) {x : pathAlgebra k R}
-    (hx : x ∈ pathsInto k n i) : ofArrow b * x ∈ pathsInto k (n + 1) j :=
-  mul_mem_pathsInto (ofArrow_mem_pathsInto b) hx
 
 /-- **Last-arrow decomposition.** An element of the span of the paths of length `n + 1` into `j`
 is a sum, over the arrows `b : i ⟶ j`, of `b` times an element of the span of the paths of length

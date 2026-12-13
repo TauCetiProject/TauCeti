@@ -75,7 +75,7 @@ variable {X : TopCat.{w}} {C : Type u} [Category.{v} C] (K : Compacts X)
 them. The third K-sheaf axiom at `K` compares this colimit with the value at `K`
 (`TopCat.KPresheaf.colimNhdsHom`). -/
 noncomputable abbrev colimNhds : KPresheaf C X ⥤ C :=
-  (Functor.whiskeringLeft _ _ C).obj (Set.mono_coe K.compactNhds).functor.op ⋙ colim
+  (Functor.whiskeringLeft _ _ C).obj (Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ colim
 
 /-- The comparison maps from the colimits over the compact neighbourhoods of `K` to the values
 at `K`, on the three terms of a short complex of K-presheaves. Each component is the map
