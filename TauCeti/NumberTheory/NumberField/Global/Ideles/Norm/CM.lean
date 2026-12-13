@@ -38,7 +38,10 @@ character. This is the compatibility condition in `New.AutChar.exists_hasWeight_
 in `Lib/ClassField/HeckeCharacter/Basic.lean` of lsernau/grh-lean (revision `72fead1`).
 
 The kernel of the idele norm to the maximal real subfield consists of the ideles satisfying
-`x * conj(x) = 1`. These are the adelic points of the norm-one torus. Division by the conjugate
+`x * conj(x) = 1`. These are the adelic points of the norm-one torus. An infinite or finite idele
+`a` with `a · conj(a) = 1`, extended by `1` at the other places, lies in the kernel
+(`TauCeti.GlobalNumberFields.ofInfiniteIdele_mem_ker_ideleNormMap`,
+`TauCeti.GlobalNumberFields.ofFiniteIdele_mem_ker_ideleNormMap`). Division by the conjugate
 is a continuous surjection onto this kernel, so pullback distinguishes characters of the torus,
 and it is a quotient map (`TauCeti.GlobalNumberFields.isQuotientMap_ideleDivConj`), so continuous
 characters of the ideles trivial on its kernel descend to the torus.
@@ -145,6 +148,26 @@ theorem ofFiniteIdele_mem_ker_ideleNormMap {a : (FiniteAdeleRing (𝓞 E) E)ˣ}
     ← map_mul, ha, map_one]
 
 end FiniteIdele
+
+section InfiniteIdele
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+
+/-- An infinite idele `a` with `a · conj(a) = 1`, extended by `1` at the finite places, has norm
+one to the maximal real subfield. -/
+theorem ofInfiniteIdele_mem_ker_ideleNormMap {a : (InfiniteAdeleRing E)ˣ}
+    (ha : a * star a = 1) : IdeleGroup.ofInfiniteIdele (𝓞 E) E a ∈
+      MonoidHom.ker (ContinuousMonoidHom.toMonoidHom (ideleNormMap (maximalRealSubfield E) E)) := by
+  refine MonoidHom.mem_ker.2
+    ((ideleNormMap_eq_one_iff_mul_smul_eq_one (complexConj_ne_one E) _).2 (Units.ext ?_))
+  rw [Units.val_mul, coe_idele_smul]
+  refine Prod.ext ?_ ?_
+  · rw [Prod.fst_mul, adeleGaloisAction_fst, IdeleGroup.coe_ofInfiniteIdele,
+      infiniteAdeleGaloisAction_apply, ← infiniteAdeleConj_def, infiniteAdeleConj_apply]
+    exact congrArg Units.val ha
+  · simp
+
+end InfiniteIdele
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 

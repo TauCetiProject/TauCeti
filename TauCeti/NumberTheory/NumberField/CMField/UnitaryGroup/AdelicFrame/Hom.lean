@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.Topology.Instances.Matrix
 
@@ -40,6 +41,8 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
 * `TauCeti.adelicUnitaryGroup.coe_onHom_fst`, `TauCeti.adelicUnitaryGroup.coe_onHom_snd`: the
   components of `onHom (g, h)` are `h_∞ ⊗ (g_∞⁻¹)ᵀ` and `h_f ⊗ (g_f⁻¹)ᵀ`.
 * `TauCeti.adelicUnitaryGroup.continuous_onHom`: the action is continuous.
+* `TauCeti.adelicUnitaryGroup.det_onHom`: the determinant of `x ↦ h x g⁻¹` is
+  `(det h)^{|n|} (det g)^{-|n′|}`.
 * `TauCeti.adelicUnitaryGroup.mul_mul_inv_apply_eq_sum_onHom_fst`,
   `TauCeti.adelicUnitaryGroup.mul_mul_inv_apply_eq_sum_onHom_snd`: on matrices read as vectors
   indexed by `n′ × n`, these components act as `X ↦ h X g⁻¹`.
@@ -52,12 +55,18 @@ Adapted from `New.homSigns`, `New.stdForm_homSigns`, `New.G.onHom` and `New.Spac
 Apache 2.0, Copyright 2026 Anthropic, PBC), expressed over TauCeti's
 `TauCeti.FramedHermitianSpace`, `TauCeti.adelicUnitaryGroup` and
 `Matrix.kroneckerHom_mem_unitaryGroupOf`.
+
+`TauCeti.adelicUnitaryGroup.continuous_onHom` and `TauCeti.adelicUnitaryGroup.det_onHom` are
+ported from `New.G.continuous_onHom` and `New.G.det_onHom` in
+`src/Lib/Weil/DualPair/WeilAction.lean` of the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from https://github.com/lsernau/grh-lean).
 -/
 
 public section
 noncomputable section
 
-open IsDedekindDomain Matrix NumberField NumberField.IsCMField
+open IsDedekindDomain Matrix NumberField NumberField.IsCMField TauCeti.GlobalNumberFields
 open scoped Kronecker NumberField.AdeleRing
 
 namespace TauCeti
@@ -193,46 +202,60 @@ theorem coe_onHom_snd (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
         (((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2⁻¹ : GL n _) : Matrix n n _)ᵀ := by
   rw [coe_onHom, GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose]
 
+/-- On invertible matrices over a topological ring, `(A, B) ↦ A ⊗ (B⁻¹)ᵀ` is continuous: its
+values and their inverses `A⁻¹ ⊗ Bᵀ` are Kronecker products of continuous matrices. -/
+private theorem continuous_kroneckerHom_inverseTranspose {R X : Type*} [CommRing R]
+    [TopologicalSpace R] [IsTopologicalRing R] [TopologicalSpace X] {f : X → GL n' R}
+    {g : X → GL n R} (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun x ↦
+      GeneralLinearGroup.kroneckerHom (f x, GeneralLinearGroup.inverseTranspose (g x)) := by
+  refine Units.continuous_iff.2 ⟨?_, ?_⟩
+  · simp only [Function.comp_def, GeneralLinearGroup.coe_kroneckerHom,
+      GeneralLinearGroup.coe_inverseTranspose]
+    exact (Units.continuous_val.comp hf).matrix_kronecker
+      (Units.continuous_coe_inv.comp hg).matrix_transpose
+  · simp only [← map_inv, Prod.inv_mk, GeneralLinearGroup.coe_kroneckerHom,
+      GeneralLinearGroup.coe_inverseTranspose, inv_inv]
+    exact (Units.continuous_coe_inv.comp hf).matrix_kronecker
+      (Units.continuous_val.comp hg).matrix_transpose
+
 /-- The homomorphism `(g, h) ↦ (x ↦ h x g⁻¹)` from `G(s) × G(s′)` to `G(pairSigns s′ s)` is
 continuous. -/
 @[fun_prop]
 theorem continuous_onHom : Continuous (onHom E s s') := by
-  -- The components of `onHom p` are Kronecker products of components of `p` and of their
-  -- inverses; those of `(onHom p)⁻¹ = onHom p⁻¹` follow by composing with inversion.
+  -- Both components of `onHom (g, h)` are `h ⊗ (g⁻¹)ᵀ`, at the infinite and the finite places.
   have h₁ : Continuous fun p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' ↦
       (p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]) := continuous_subtypeVal.comp continuous_fst
   have h₂ : Continuous fun p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' ↦
       (p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]) := continuous_subtypeVal.comp continuous_snd
-  have hval : Continuous fun p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' ↦
-      ((((onHom E s s' p : GL (n' × n) (InfiniteAdeleRing E) × GL (n' × n) 𝔸ᶠ[E]).1 :
-          GL (n' × n) (InfiniteAdeleRing E)) : Matrix (n' × n) (n' × n) (InfiniteAdeleRing E)),
-        (((onHom E s s' p : GL (n' × n) (InfiniteAdeleRing E) × GL (n' × n) 𝔸ᶠ[E]).2 :
-          GL (n' × n) 𝔸ᶠ[E]) : Matrix (n' × n) (n' × n) 𝔸ᶠ[E])) := by
-    simp only [coe_onHom_fst, coe_onHom_snd]
-    exact ((Units.continuous_val.comp h₂.fst).matrix_kronecker
-        (Units.continuous_coe_inv.comp h₁.fst).matrix_transpose).prodMk
-      ((Units.continuous_val.comp h₂.snd).matrix_kronecker
-        (Units.continuous_coe_inv.comp h₁.snd).matrix_transpose)
-  -- `(onHom p)⁻¹ = onHom p⁻¹`, whose components are Kronecker products of `h⁻¹` and `gᵀ`.
-  have hinv : Continuous fun p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' ↦
-      ((((onHom E s s' p : GL (n' × n) (InfiniteAdeleRing E) × GL (n' × n) 𝔸ᶠ[E]).1⁻¹ :
-          GL (n' × n) (InfiniteAdeleRing E)) : Matrix (n' × n) (n' × n) (InfiniteAdeleRing E)),
-        (((onHom E s s' p : GL (n' × n) (InfiniteAdeleRing E) × GL (n' × n) 𝔸ᶠ[E]).2⁻¹ :
-          GL (n' × n) 𝔸ᶠ[E]) : Matrix (n' × n) (n' × n) 𝔸ᶠ[E])) := by
-    have h (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
-        (onHom E s s' p : GL (n' × n) (InfiniteAdeleRing E) × GL (n' × n) 𝔸ᶠ[E])⁻¹ =
-          onHom E s s' p⁻¹ := by
-      rw [map_inv, Subgroup.coe_inv]
-    simp only [← Prod.fst_inv (G := GL (n' × n) (InfiniteAdeleRing E)) (H := GL (n' × n) 𝔸ᶠ[E]),
-      ← Prod.snd_inv (G := GL (n' × n) (InfiniteAdeleRing E)) (H := GL (n' × n) 𝔸ᶠ[E]), h,
-      coe_onHom_fst, coe_onHom_snd, Prod.fst_inv, Prod.snd_inv, Subgroup.coe_inv, inv_inv]
-    exact ((Units.continuous_coe_inv.comp h₂.fst).matrix_kronecker
-        (Units.continuous_val.comp h₁.fst).matrix_transpose).prodMk
-      ((Units.continuous_coe_inv.comp h₂.snd).matrix_kronecker
-        (Units.continuous_val.comp h₁.snd).matrix_transpose)
-  refine Continuous.subtype_mk (Continuous.prodMk ?_ ?_) _ <;>
-    refine Units.continuous_iff.2 ⟨?_, ?_⟩
-  exacts [hval.fst, hinv.fst, hval.snd, hinv.snd]
+  exact Continuous.subtype_mk
+    ((continuous_kroneckerHom_inverseTranspose h₂.fst h₁.fst).prodMk
+      (continuous_kroneckerHom_inverseTranspose h₂.snd h₁.snd)) _
+
+/-- The determinant of `x ↦ h x g⁻¹` on `n′ × n` matrices is `(det h)^{|n|} (det g)^{-|n′|}`. -/
+theorem det_onHom (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    det E (pairSigns s' s) (onHom E s s' p) =
+      det E s' p.2 ^ Fintype.card n * (det E s p.1)⁻¹ ^ Fintype.card n' := by
+  -- Compare the infinite and the finite components, where `det (A ⊗ B) = det A ^ |n| det B ^ |n′|`.
+  rw [← map_inv]
+  have h₁ : Units.map (MonoidHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E])
+      (det E (pairSigns s' s) (onHom E s s' p) : IdeleGroup (𝓞 E) E) =
+        Units.map (MonoidHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E])
+          ((det E s' p.2 ^ Fintype.card n * det E s p.1⁻¹ ^ Fintype.card n' :
+            normOneIdeles (maximalRealSubfield E) E) : IdeleGroup (𝓞 E) E) := by
+    simp only [Subgroup.coe_mul, SubgroupClass.coe_pow, map_mul, map_pow, units_map_fst_det]
+    ext1
+    simp [coe_onHom_fst, det_kronecker, det_transpose]
+  have h₂ : IdeleGroup.toFiniteIdele (𝓞 E) E
+      (det E (pairSigns s' s) (onHom E s s' p) : IdeleGroup (𝓞 E) E) =
+        IdeleGroup.toFiniteIdele (𝓞 E) E
+          ((det E s' p.2 ^ Fintype.card n * det E s p.1⁻¹ ^ Fintype.card n' :
+            normOneIdeles (maximalRealSubfield E) E) : IdeleGroup (𝓞 E) E) := by
+    simp only [Subgroup.coe_mul, SubgroupClass.coe_pow, map_mul, map_pow, toFiniteIdele_det]
+    ext1
+    simp [coe_onHom_snd, det_kronecker, det_transpose]
+  refine Subtype.ext (Units.ext (Prod.ext (congrArg Units.val h₁) ?_))
+  rw [← IdeleGroup.coe_toFiniteIdele, ← IdeleGroup.coe_toFiniteIdele, h₂]
 
 /-- At the infinite places, `onHom (g, h)` acts on an `n′ × n` matrix `X`, read as the vector
 `(i, j) ↦ X i j`, as `X ↦ h_∞ X g_∞⁻¹`. -/
