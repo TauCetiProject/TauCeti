@@ -23,11 +23,9 @@ the rank-one forms is `dualTensorHom_tmul_eq_smulRight`. This gives an induction
 Contracting a vector with the dual factor of a dual tensor evaluates its associated linear map,
 as recorded by `TensorProduct.lid_contractRight_rTensor_assoc_symm`.
 
-The file also records dinaturality of `(dualTensorHomEquiv R M M).symm LinearMap.id`
-(`LinearMap.lTensor_dualTensorHomEquiv_symm_id`) and how evaluating dual factors interacts with
-rearranging a fourfold tensor product: `TensorProduct.map_lTensor_eval_tensorTensorTensorComm_tmul`
-evaluates the dual factors of `tensorTensorTensorComm ((a ⊗ b) ⊗ ψ)` at `x` and `y`, giving
-`dualDistrib ψ (x ⊗ y) • (a ⊗ b)`.
+The file also records how evaluating dual factors interacts with rearranging a fourfold tensor
+product: `TensorProduct.map_lTensor_eval_tensorTensorTensorComm_tmul` evaluates the dual factors
+of `tensorTensorTensorComm ((a ⊗ b) ⊗ ψ)` at `x` and `y`, giving `dualDistrib ψ (x ⊗ y) • (a ⊗ b)`.
 -/
 
 public section
@@ -83,20 +81,6 @@ theorem induction_on_smulRight {P : (M →ₗ[R] N) → Prop} (f : M →ₗ[R] N
         dualTensorHom_tmul_eq_smulRight]
     exact smulRight φ n
   | add x y hx hy => simpa using add _ _ hx hy
-
-/-- **Dinaturality of the canonical tensor `(dualTensorHomEquiv R M M).symm id`.** Applying
-`f : M →ₗ[R] N` on the vector factor equals applying `f.dualMap` on the dual factor of the
-target's canonical tensor. -/
-theorem lTensor_dualTensorHomEquiv_symm_id [Module.Finite R N] [Module.Projective R N]
-    (f : M →ₗ[R] N) :
-    f.lTensor (Dual R M) ((dualTensorHomEquiv R M M).symm LinearMap.id) =
-      f.dualMap.rTensor N ((dualTensorHomEquiv R N N).symm LinearMap.id) := by
-  apply (dualTensorHomEquiv R M N).injective
-  rw [← LinearEquiv.coe_toLinearMap, toLinearMap_dualTensorHomEquiv,
-    ← LinearMap.comp_apply, dualTensorHom_comp_lTensor,
-    ← LinearMap.comp_apply, dualTensorHom_comp_rTensor_dualMap]
-  ext
-  simp
 
 end LinearMap
 

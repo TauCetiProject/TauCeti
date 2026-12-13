@@ -22,8 +22,8 @@ precomposition with the inverse shrinking equivalence; it uses the antipode acti
 Together these comparisons retain the tensor and right-dual data under universe reduction.
 
 The construction specializes `BialgebraModule.dualCongr` and its coevaluation transport
-`BialgebraModule.tensorMap_comp_dualCoeval`, which uses dinaturality of `dualTensorHomEquiv`
-(`LinearMap.lTensor_dualTensorHomEquiv_symm_id`).
+`BialgebraModule.tensorMap_comp_dualCoeval`, which uses dinaturality of the coevaluation tensor
+(`LinearMap.rTensor_coevaluationTensor`).
 -/
 
 public noncomputable section

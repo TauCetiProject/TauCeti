@@ -10,19 +10,61 @@ public import Mathlib.LinearAlgebra.Coevaluation
 /-!
 # Dinaturality of coevaluation
 
-For a finite-dimensional vector space `V`, the coevaluation `coevaluation K V : K → V ⊗ V*`
-sends `1` to the canonical tensor `∑ i, b i ⊗ b^i`. This element is balanced: for a linear map
-`f : V → W` between finite-dimensional spaces, `(f ⊗ 1) ∘ coev_V = (1 ⊗ fᵀ) ∘ coev_W` as maps
-`K → W ⊗ V*`. Equivalently, both sides correspond to `f` under the identification
-`W ⊗ V* ≃ Hom(V, W)`.
+For a finite projective module `M` over a commutative semiring `R`, the identity endomorphism
+determines a canonical element `TensorProduct.coevaluationTensor R M` of `M ⊗ M*`. In a finite
+basis it is `∑ i, b i ⊗ b^i`. Over a field it is Mathlib's `coevaluation K V` applied to `1`.
 
-This is the identity used to show that coevaluation is invariant for the antipode-twisted
-contragredient action of a Hopf algebra.
+For a linear map `f : M → N` between such modules, applying `f` on the vector factor at `M`
+equals applying its transpose on the dual factor at `N` (`LinearMap.rTensor_coevaluationTensor`).
+Both tensors correspond to `f` under the identification `N ⊗ M* ≃ Hom(M, N)`. This is the
+dinaturality used to prove invariance under the contragredient action of a Hopf algebra.
 -/
 
 public section
 
 open TensorProduct
+
+section FiniteProjective
+
+variable (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module R M]
+  [Module.Finite R M] [Module.Projective R M]
+
+/-- The tensor corresponding to the identity endomorphism, with the vector factor first. -/
+noncomputable def TensorProduct.coevaluationTensor : M ⊗[R] Module.Dual R M :=
+  TensorProduct.comm R _ _ ((dualTensorHomEquiv R M M).symm LinearMap.id)
+
+/-- Contracting the dual factor of the coevaluation tensor recovers the identity. -/
+@[simp]
+theorem dualTensorHom_comm_coevaluationTensor :
+    dualTensorHom R M M (TensorProduct.comm R _ _ (coevaluationTensor R M)) = LinearMap.id := by
+  simp [coevaluationTensor]
+
+variable {R M}
+
+/-- In any finite basis, the coevaluation tensor pairs each vector with its coordinate map. -/
+theorem TensorProduct.coevaluationTensor_eq_sum {ι : Type*} [Fintype ι] (b : Module.Basis ι R M) :
+    coevaluationTensor R M = ∑ i, b i ⊗ₜ[R] b.coord i := by
+  apply (TensorProduct.comm R M (Module.Dual R M)).injective
+  apply (dualTensorHomEquiv R M M).injective
+  ext m
+  simp [coevaluationTensor, b.sum_repr m]
+
+/-- Applying a map to the vector factor of the source coevaluation tensor agrees with
+applying its transpose to the dual factor of the target coevaluation tensor. -/
+theorem LinearMap.rTensor_coevaluationTensor {N : Type*} [AddCommMonoid N] [Module R N]
+    [Module.Finite R N] [Module.Projective R N] (f : M →ₗ[R] N) :
+    f.rTensor (Module.Dual R M) (coevaluationTensor R M) =
+      f.dualMap.lTensor N (coevaluationTensor R N) := by
+  rw [coevaluationTensor, coevaluationTensor, LinearMap.rTensor_comm, LinearMap.lTensor_comm]
+  congr 1
+  apply (dualTensorHomEquiv R M N).injective
+  rw [← LinearEquiv.coe_toLinearMap, toLinearMap_dualTensorHomEquiv,
+    ← LinearMap.comp_apply, dualTensorHom_comp_lTensor,
+    ← LinearMap.comp_apply, dualTensorHom_comp_rTensor_dualMap]
+  ext
+  simp
+
+end FiniteProjective
 
 variable {K : Type*} [Field K] {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
   {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
@@ -33,13 +75,7 @@ coevaluation tensor of its target. -/
 theorem LinearMap.rTensor_comp_coevaluation (f : V →ₗ[K] W) :
     f.rTensor (Module.Dual K V) ∘ₗ coevaluation K V =
       f.dualMap.lTensor W ∘ₗ coevaluation K W := by
-  -- Compare both tensors after the injective identification `W ⊗ V* ≃ Hom(V, W)`.
-  let Ψ := (TensorProduct.comm K W (Module.Dual K V)).trans (dualTensorHomEquiv K V W)
   apply LinearMap.ext_ring
-  apply Ψ.injective
-  ext v
-  let b := Module.Basis.ofVectorSpace K V
-  let c := Module.Basis.ofVectorSpace K W
-  have hf : ∑ i, b.repr v i • f (b i) = f v := by
-    simp_rw [← map_smul, ← map_sum, b.sum_repr]
-  simpa [Ψ, coevaluation_apply_one, b, c] using hf.trans (c.sum_repr (f v)).symm
+  simpa only [LinearMap.comp_apply, coevaluation_apply_one,
+    coevaluationTensor_eq_sum (Module.Basis.ofVectorSpace K V),
+    coevaluationTensor_eq_sum (Module.Basis.ofVectorSpace K W)] using f.rTensor_coevaluationTensor
