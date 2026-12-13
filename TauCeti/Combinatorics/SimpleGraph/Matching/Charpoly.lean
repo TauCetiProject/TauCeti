@@ -178,8 +178,8 @@ private theorem sign_smul_prod_ite (σ : Perm V) :
     have := card_filter_add_card_filter_not (s := univ) fun i ↦ σ i = i
     rw [card_univ, hsupp] at this
     omega
-  rw [prod_ite, prod_const, prod_const, hfix, hsupp, Units.smul_def, smul_eq_C_mul, C_mul,
-    C_pow, C_neg, C_1]
+  rw [prod_ite, prod_const, prod_const, hfix, hsupp]
+  simp [Units.smul_def, smul_eq_C_mul]
   ring
 
 /-- The term of a permutation running along a matching with `k` edges in the expansion of the
@@ -380,11 +380,14 @@ private theorem isCycle_of_forall_card_supportFinset_le {σ : Perm V}
   obtain ⟨i, hi, hne⟩ : ∃ i, σ i ≠ i ∧ σ (σ i) ≠ i := by
     by_contra! h
     exact hσ fun j hj ↦ ⟨hadj j hj, h j hj⟩
+  -- The cycle of `σ` through `i` agrees with `σ` at every point it moves.
+  have hmoved (j : V) (hj : σ.cycleOf i j ≠ j) : σ.cycleOf i j = σ j := by
+    by_cases hij : σ.SameCycle i j
+    · exact hij.cycleOf_apply
+    · exact absurd (cycleOf_apply_of_not_sameCycle hij) hj
   have hc_adj (j : V) (hj : σ.cycleOf i j ≠ j) : G.Adj (σ.cycleOf i j) j := by
-    rw [cycleOf_apply] at hj ⊢
-    split_ifs at hj ⊢
-    · exact hadj j hj
-    · exact absurd rfl hj
+    rw [hmoved j hj]
+    exact hadj j (hmoved j hj ▸ hj)
   have hc : ¬IsMatchingPerm G (σ.cycleOf i) := fun h ↦ hne <| by
     simpa only [cycleOf_apply_self, cycleOf_apply_apply_self] using h.apply_apply i
   have hsupp : (σ.cycleOf i).supportFinset = σ.supportFinset :=
@@ -392,11 +395,9 @@ private theorem isCycle_of_forall_card_supportFinset_le {σ : Perm V}
   have hcσ : σ.cycleOf i = σ := by
     ext j
     by_cases hj : σ.cycleOf i j = j
-    · rw [hj, eq_comm, ← notMem_supportFinset_iff, ← hsupp, notMem_supportFinset_iff, hj]
-    · rw [cycleOf_apply] at hj ⊢
-      split_ifs at hj ⊢
-      · rfl
-      · exact absurd rfl hj
+    · -- A point fixed by the cycle is fixed by `σ`, since both move the same points.
+      simpa [hj, eq_comm] using congrArg (j ∈ ·) hsupp
+    · exact hmoved j hj
   exact hcσ ▸ isCycle_cycleOf σ hi
 
 /-- The characteristic polynomial of the adjacency matrix of a finite graph with a cycle is not its

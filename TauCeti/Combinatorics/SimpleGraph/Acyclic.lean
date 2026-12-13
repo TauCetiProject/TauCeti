@@ -236,10 +236,8 @@ theorem isAcyclic_iff_forall_involutive {V : Type*} {G : SimpleGraph V} [Finite 
       simpa using c.adj_getVert_succ (i := 0) (by omega)
   -- The rotation sends `l[0]` to `l[2] ≠ l[0]` in two steps.
   have h2 := h l.formPerm hadj (l[0]'(by omega))
-  rw [List.formPerm_apply_getElem _ hnd, List.formPerm_apply_getElem _ hnd,
-    hnd.getElem_inj_iff, Nat.mod_eq_of_lt (by omega : 0 + 1 < l.length),
-    Nat.mod_eq_of_lt (by omega : 1 + 1 < l.length)] at h2
-  omega
+  have hlt : 2 < l.length := by omega
+  simp [List.formPerm_apply_getElem _ hnd, hnd.getElem_inj_iff, Nat.mod_eq_of_lt, hlt] at h2
 
 /-- In an acyclic graph, an off-path neighbour `x` of the start of a path is not adjacent to any
 later vertex of the path. -/
