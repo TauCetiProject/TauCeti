@@ -89,8 +89,8 @@ the endomorphism `v ↦ ∑_{r ∈ U ⧸ c(U)} ρ(r) (A v)` of the `U`-invariant
 (`Representation.coe_contractionTransfer_apply_eq_sum_of_bijective`). -/
 noncomputable def contractionTransfer (hA : ∀ u x, A (ρ u x) = ρ (c u) (A x)) :
     ρ.invariants →ₗ[R] ρ.invariants :=
-  (relNorm ρ c.range ∘ₗ A).restrict fun _ hv ↦ (mem_invariants ρ _).2
-    (relNorm_apply_eq_self ρ (apply_apply_eq_of_mem_invariants ρ hA hv))
+  relNormInvariants ρ c.range ∘ₗ
+    A.restrict fun _ hv ↦ (mem_invariants _ _).2 (apply_apply_eq_of_mem_invariants ρ hA hv)
 
 variable (hA : ∀ u x, A (ρ u x) = ρ (c u) (A x))
 
@@ -98,7 +98,7 @@ variable (hA : ∀ u x, A (ρ u x) = ρ (c u) (A x))
 @[simp]
 theorem coe_contractionTransfer_apply (v : ρ.invariants) :
     (contractionTransfer ρ c A hA v : V) = relNorm ρ c.range (A v) :=
-  (rfl)
+  coe_relNormInvariants ρ c.range _
 
 /-- **The transfer does not depend on the coset representatives.** For any family `f` whose
 classes exhaust `U ⧸ c(U)` bijectively, `T_c(A) v = ∑ i, ρ(f i) (A v)`. -/
@@ -144,10 +144,8 @@ theorem contractionTransfer_comp_contractionTransfer {d : U →* U} [Fintype (U 
   ext v
   have hf := Subgroup.mk_out_mul_map_out_bijective hc d.range
   rw [← MonoidHom.range_comp] at hf
-  rw [LinearMap.comp_apply, coe_contractionTransfer_apply, coe_contractionTransfer_apply,
-    coe_contractionTransfer_apply_eq_sum_of_bijective ρ _ _ hf, Fintype.sum_prod_type,
-    relNorm_apply, relNorm_apply]
-  simp [map_sum, hA]
+  rw [coe_contractionTransfer_apply_eq_sum_of_bijective ρ _ _ hf, Fintype.sum_prod_type_right]
+  simp [relNorm_apply, map_sum, hA]
 
 /-- **Intertwining maps commute with the transfer.** If `F : ρ → σ` intertwines the
 representations and `F ∘ A = B ∘ F`, then on invariants `F ∘ T_c(A) = T_c(B) ∘ F`. -/
