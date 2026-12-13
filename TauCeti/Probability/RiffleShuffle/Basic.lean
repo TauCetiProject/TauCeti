@@ -33,9 +33,10 @@ The permutations `Equiv.Perm (Fin n)` carry a measurable structure given by inst
 
 ## References
 
-* R. P. Stanley, *Generalized riffle shuffles and quasisymmetric functions*, Annals of
-  Combinatorics 5 (2001), 479-491.
-* J. Fulman, *The combinatorics of biased riffle shuffles*, Combinatorica 18 (1998), 173-184.
+* R. P. Stanley, *Generalized riffle shuffles and quasisymmetric functions*,
+  arXiv:math/9912025v4; Annals of Combinatorics 5 (2001), 479-491.
+* J. Fulman, *The combinatorics of biased riffle shuffles*, arXiv:math/9712240v1;
+  Combinatorica 18 (1998), 173-184.
 -/
 
 public section
@@ -66,11 +67,10 @@ theorem riffleShuffle_eq_map_uniformOn (q n : ℕ) [MeasurableSpace (Equiv.Perm 
     riffleShuffle q n = (uniformOn (Set.univ : Set (Fin n → Fin q))).map standardize := by
   rw [riffleShuffle_def, ← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset]
 
-open scoped Classical in
 /-- The `q`-shuffle gives a measurable set `s` of permutations the mass
 `#{i | standardize i ∈ s} / q ^ n`. -/
 theorem riffleShuffle_apply [MeasurableSpace (Equiv.Perm (Fin n))] (q : ℕ)
-    {s : Set (Equiv.Perm (Fin n))} (hs : MeasurableSet s) :
+    {s : Set (Equiv.Perm (Fin n))} [DecidablePred (· ∈ s)] (hs : MeasurableSet s) :
     riffleShuffle q n s = #{i : Fin n → Fin q | standardize i ∈ s} / (q : ENNReal) ^ n := by
   rw [riffleShuffle_def, Measure.map_apply .of_discrete hs, Measure.uniformOfFinset_apply]
   simp
@@ -88,15 +88,18 @@ private def wordsProdEquiv (a b n : ℕ) :
   right_inv m := funext fun x ↦ by
     simp only [Equiv.symm_apply_apply, Prod.mk.eta, Equiv.apply_symm_apply]
 
+private theorem wordsProdEquiv_apply (a b : ℕ) (p : (Fin n → Fin a) × (Fin n → Fin b))
+    (x : Fin n) : wordsProdEquiv a b n p x = finProdFinEquiv (p.1 (standardize p.2 x), p.2 x) :=
+  rfl
+
 /-- The standardization of the word `wordsProdEquiv a b n (i, j)` is the product of the
 standardizations of `i` and `j`. -/
 private theorem standardize_wordsProdEquiv (a b : ℕ) (p : (Fin n → Fin a) × (Fin n → Fin b)) :
     standardize (wordsProdEquiv a b n p) = standardize p.1 * standardize p.2 := by
   rw [standardize_mul_standardize,
     ← standardize_comp_of_strictMono strictMono_finProdFinEquiv_ofLex]
-  -- Both words are `x ↦ finProdFinEquiv (p.1 (standardize p.2 x), p.2 x)`, since
-  -- `ofLex (toLex z) = z` holds by definition.
-  rfl
+  refine congrArg standardize (funext fun x ↦ ?_)
+  simp only [wordsProdEquiv_apply, Function.comp_apply, ofLex_toLex]
 
 /-- **Shuffles compose by multiplying the number of piles.** The convolution of the `a`-shuffle
 and the `b`-shuffle is the `a * b`-shuffle. -/

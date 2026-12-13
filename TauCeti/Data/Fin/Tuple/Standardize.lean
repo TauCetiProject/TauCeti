@@ -32,8 +32,8 @@ are ranked from left to right. It is the inverse of Mathlib's stable sort `Tuple
 
 ## References
 
-* R. P. Stanley, *Generalized riffle shuffles and quasisymmetric functions*, Annals of
-  Combinatorics 5 (2001), 479-491.
+* R. P. Stanley, *Generalized riffle shuffles and quasisymmetric functions*,
+  arXiv:math/9912025v4; Annals of Combinatorics 5 (2001), 479-491.
 -/
 
 public section
