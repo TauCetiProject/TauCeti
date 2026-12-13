@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 
 /-!
 # Randomized Lᵖ seminorms of finite families
@@ -119,14 +120,8 @@ theorem rademacherELpNorm_const_smul {𝕜 F : Type*} [SeminormedAddCommGroup F]
       c • (fun ω ↦ ∑ i, ε i • f i ω) := by
     ext ω
     simp [Finset.smul_sum, smul_comm (ε _) c]
-  have hnorm (g : Ω → F) : eLpNorm (c • g) p μ = ‖c‖ₑ * eLpNorm g p μ := by
-    obtain rfl | hc := eq_or_ne c 0
-    · simp
-    refine le_antisymm eLpNorm_const_smul_le' <| ENNReal.mul_le_of_le_div' ?_
-    simpa [eNorm_inv, hc, ENNReal.div_eq_inv_mul]
-      using (eLpNorm_const_smul_le' (c := c⁻¹) (f := c • g) (p := p) (μ := μ))
   rw [rademacherELpNorm_def, rademacherELpNorm_def]
-  simp_rw [h, hnorm]
+  simp_rw [h, eLpNorm_const_smul']
   exact eLpNorm_const_mul_ennreal StronglyMeasurable.of_discrete.aestronglyMeasurable
 
 /-- Almost-everywhere equality of every summand preserves the randomized seminorm. -/
