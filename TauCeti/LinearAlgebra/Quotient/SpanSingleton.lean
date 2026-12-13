@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.RingTheory.Ideal.Lattice
 
 /-!
@@ -71,5 +72,40 @@ theorem exact_quotSpanSingletonMulRight_factor (f g : A) :
   · rintro ⟨x, rfl⟩
     obtain ⟨a, rfl⟩ := mkQ_surjective _ x
     simpa [Quotient.mk_eq_zero] using smul_mem _ a (mem_span_singleton_self g)
+
+section Evaluation
+
+variable (K V : Type*) [Semiring K] [AddCommGroup V] [Module A V] [Module K V]
+  [SMulCommClass A K V]
+
+/-- Evaluation at the class of one identifies maps out of the cyclic module presented by
+the relation `δ` with the kernel of its action. The action need only commute with the
+auxiliary scalars `K`. -/
+def quotSpanSingletonLinearMapEquivKer (δ : A) :
+    ((A ⧸ span A {δ}) →ₗ[A] V) ≃ₗ[K] LinearMap.ker (DistribSMul.toLinearMap K V δ) where
+  toFun f := ⟨f (Quotient.mk 1), by
+    rw [LinearMap.mem_ker, DistribSMul.toLinearMap_apply, ← map_smul, ← Quotient.mk_smul,
+      smul_eq_mul, mul_one, (Quotient.mk_eq_zero _).2 (mem_span_singleton_self δ), map_zero]⟩
+  invFun v := (span A {δ}).liftQ (LinearMap.toSpanSingleton A V v.val) (by
+    rw [span_singleton_le_iff_mem, LinearMap.mem_ker, LinearMap.toSpanSingleton_apply]
+    exact v.property)
+  left_inv f := by
+    refine LinearMap.ext fun x ↦ ?_
+    obtain ⟨a, rfl⟩ := mkQ_surjective _ x
+    simp [← map_smul, ← Quotient.mk_smul]
+  right_inv v := Subtype.ext (by simp)
+  map_add' _ _ := Subtype.ext (by simp)
+  map_smul' _ _ := Subtype.ext (by simp)
+
+@[simp]
+theorem quotSpanSingletonLinearMapEquivKer_apply (δ : A) (f : (A ⧸ span A {δ}) →ₗ[A] V) :
+    (quotSpanSingletonLinearMapEquivKer K V δ f).val = f (Quotient.mk 1) := (rfl)
+
+@[simp]
+theorem quotSpanSingletonLinearMapEquivKer_symm_apply_mk (δ : A)
+    (v : LinearMap.ker (DistribSMul.toLinearMap K V δ)) (a : A) :
+    (quotSpanSingletonLinearMapEquivKer K V δ).symm v (Quotient.mk a) = a • v.val := (rfl)
+
+end Evaluation
 
 end Submodule
