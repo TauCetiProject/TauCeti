@@ -13,6 +13,7 @@ import Mathlib.Data.List.ModifyLast
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
+import TauCeti.Data.List.Modify
 
 /-!
 # Dimension sequences and rank-two branch systems
@@ -449,36 +450,17 @@ theorem IsDimensionSequence.reverse {s : List ℕ} (h : IsDimensionSequence s) :
     simpa [List.reverse_append, List.reverse_cons, List.append_assoc] using
       IsDimensionSequence.insert r.reverse l.reverse b a h'
 
-private theorem modifyHead_append_cons (l r : List ℕ) (a : ℕ) :
-    (l ++ a :: r).modifyHead (· + 1) =
-      l.modifyHead (· + 1) ++ (a + if l = [] then 1 else 0) :: r := by
-  cases l <;> simp [List.modifyHead_cons]
-
-private theorem modifyLast_cons_add (a : ℕ) (r : List ℕ) :
-    (a :: r).modifyLast (· + 1) =
-      (a + if r = [] then 1 else 0) :: r.modifyLast (· + 1) := by
-  cases r with
-  | nil =>
-    have hempty : ([] : List ℕ).modifyLast (· + 1) = [] := by decide
-    simpa only [List.nil_append, ite_true, hempty] using List.modifyLast_concat (· + 1) a []
-  | cons b r =>
-    simpa only [List.cons_append, List.nil_append, List.cons_ne_nil, ite_false, Nat.add_zero] using
-      List.modifyLast_append_of_right_ne_nil (· + 1) [a] (b :: r) (List.cons_ne_nil _ _)
-
 /-- Insert between the last and first entries, placing the new entry first. -/
 private theorem IsDimensionSequence.insertAtEnds {s : List ℕ} (h : IsDimensionSequence s) :
     IsDimensionSequence (1 :: (s.modifyHead (· + 1)).modifyLast (· + 1)) := by
   induction h with
   | base =>
-    simp only [List.modifyHead_cons, Nat.zero_add]
-    have hlast : ([1, 0] : List ℕ).modifyLast (· + 1) = [1, 1] :=
-      List.modifyLast_concat (· + 1) 0 [1]
-    rw [hlast]
-    exact IsDimensionSequence.insert [] [] 0 0 IsDimensionSequence.base
+    simpa [List.modifyHead_cons, List.modifyLast_cons] using
+      IsDimensionSequence.insert [] [] 0 0 IsDimensionSequence.base
   | insert l r a b _ ih =>
-    simp (disch := simp) only [modifyHead_append_cons, List.modifyLast_append_of_right_ne_nil,
-      modifyLast_cons_add, List.cons_ne_nil, ite_false, Nat.add_zero] at ih ⊢
-    simpa only [List.cons_append, Nat.add_right_comm _ 1] using
+    simp (disch := simp) only [List.modifyHead_append_cons, List.modifyLast_append_of_right_ne_nil,
+      List.modifyLast_cons, List.cons_ne_nil, ite_false] at ih ⊢
+    simpa only [List.cons_append, ite_add] using
       IsDimensionSequence.insert (1 :: l.modifyHead (· + 1)) (r.modifyLast (· + 1)) _ _ ih
 
 /-- A single left rotation preserves dimension sequences. -/
