@@ -242,7 +242,7 @@ theorem exact_dualMap_mk {S Q₀ Q₁ : Type*} [CommRing S]
     Function.Exact p.dualMap ((mk p).restrictScalars S) := by
   rw [LinearMap.exact_iff, LinearMap.ker_restrictScalars, ker_mk]
   ext φ
-  simp [LinearMap.mem_range, LinearMap.dualMap_eq_lcomp, LinearMap.lcomp_apply']
+  simp [LinearMap.dualMap_eq_lcomp, LinearMap.lcomp_apply']
 
 /-- Over a commutative ring `S`, the Auslander--Reiten transpose of `p : Q₁ →ₗ[S] Q₀` is
 `S`-linearly equivalent to the cokernel of `p.dualMap`. -/

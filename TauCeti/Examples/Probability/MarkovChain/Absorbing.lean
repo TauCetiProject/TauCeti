@@ -49,7 +49,7 @@ include hp
 
 -- The return probability to `false` is `1/2`, so `false` is transient.
 example : markovChainLaw (Measure.dirac false) (absorbingChain p)
-    {ω | hittingAfter (fun n ω => ω n) {false} 1 ω ≠ ⊤} = 2⁻¹ ∧
+    {ω | Function.hittingAfter ω {false} 1 ≠ ⊤} = 2⁻¹ ∧
     (absorbingChain p).IsTransient false := by
   refine ⟨by rw [absorbingChain_return_probability, coe_toNNReal_eq_inv_two hp],
     (absorbingChain_isTransient_false_iff p).mpr fun h => ?_⟩
@@ -84,7 +84,7 @@ end Half
 -- The state `false` is transient with return probability `0`.
 example : (absorbingChain 0).IsTransient false ∧
     markovChainLaw (Measure.dirac false) (absorbingChain 0)
-      {ω | hittingAfter (fun n ω => ω n) {false} 1 ω ≠ ⊤} = 0 := by
+      {ω | Function.hittingAfter ω {false} 1 ≠ ⊤} = 0 := by
   refine ⟨(absorbingChain_isTransient_false_iff 0).mpr zero_ne_one, ?_⟩
   simp [absorbingChain_return_probability]
 

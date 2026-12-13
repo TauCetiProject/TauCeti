@@ -299,7 +299,8 @@ private theorem hasFDerivAt_cubicMap (R : ℝ) :
   rintro ⟨δu, δζ, δη⟩
   apply Subtype.ext
   ext z
-  simp [cubicLinearCLM_apply_coe, x₀, ← Nat.cast_smul_eq_nsmul ℂ]
+  rw [cubicLinearCLM_apply_coe, add_apply, sub_apply, add_apply]
+  simp [x₀, ← Nat.cast_smul_eq_nsmul ℂ]
 
 /-- Choose radii `δ, R > 0` so that `F` is jointly analytic on `ball 0 δ ×ˢ closedBall 0 R` and
 `F(0, s) = s ^ 3 / 3` on `closedBall 0 R`. -/

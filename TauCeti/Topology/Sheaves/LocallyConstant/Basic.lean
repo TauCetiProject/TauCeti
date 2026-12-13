@@ -107,14 +107,14 @@ theorem isSheaf_locallyConstantRingCatPresheaf : (locallyConstantRingCatPresheaf
     exact DFunLike.congr_fun (F := LocallyConstant ↥(U (hmem x).choose ⊓ U i) R) h
       ⟨x, (hmem x).choose_spec, hx⟩
   have hj (i : ι) : Topology.IsOpenEmbedding
-      (Set.inclusion (Opens.leSupr U i).le : U i → ↥(iSup U)) :=
+      (Set.inclusion (Opens.leISup U i).le : U i → ↥(iSup U)) :=
     .inclusion _ ((U i).isOpen.preimage continuous_subtypeVal)
   have hgc : IsLocallyConstant g := by
     refine (IsLocallyConstant.iff_eventually_eq g).mpr fun x ↦ ?_
     obtain ⟨i, hx⟩ := hmem x
     -- Write `x` as the image of the point `⟨x, hx⟩` of `U i`, to transport neighbourhoods along
     -- the open embedding `hj i`.
-    rw [← Set.inclusion_right (Opens.leSupr U i).le x hx, ← (hj i).map_nhds_eq,
+    rw [← Set.inclusion_right (Opens.leISup U i).le x hx, ← (hj i).map_nhds_eq,
       Filter.eventually_map]
     filter_upwards [(IsLocallyConstant.iff_eventually_eq _).mp (sf i).isLocallyConstant
       ⟨x, hx⟩] with z hz
@@ -122,7 +122,7 @@ theorem isSheaf_locallyConstantRingCatPresheaf : (locallyConstantRingCatPresheaf
     exact hz
   refine ⟨(⟨g, hgc⟩ : LocallyConstant ↥(iSup U) R), fun i ↦ ?_, fun t ht ↦ ?_⟩
   · refine LocallyConstant.ext fun x ↦ ?_
-    exact hg i ⟨x.val, (Opens.leSupr U i).le x.property⟩ x.property
+    exact hg i ⟨x.val, (Opens.leISup U i).le x.property⟩ x.property
   · refine LocallyConstant.ext fun x ↦ ?_
     obtain ⟨i, hx⟩ := hmem x
     have h := DFunLike.congr_fun (F := LocallyConstant (U i) R) (ht i) ⟨x, hx⟩

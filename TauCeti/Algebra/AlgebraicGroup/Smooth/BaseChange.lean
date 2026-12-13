@@ -30,6 +30,10 @@ along the faithfully flat extension by Mathlib's
   equivalent to smoothness of its faithfully flat base change.
 * `TauCeti.FiniteTypeCommHopfAlgCat.smooth_baseChange_obj`: smoothness of `baseChange H` gives
   smoothness of `K ⊗[k] H.obj`.
+* `TauCeti.FiniteTypeCommHopfAlgCat.smooth_baseChange_of_obj`: conversely, smoothness of
+  `K ⊗[k] H.obj` gives smoothness of `baseChange H`.
+* `TauCeti.FiniteTypeCommHopfAlgCat.smooth_baseChange_iff`: smoothness of a finite-type affine
+  group scheme is equivalent to smoothness of its faithfully flat base change.
 
 ## References
 
@@ -86,6 +90,22 @@ theorem smooth_baseChange_obj {H : FiniteTypeCommHopfAlgCat.{u, v} k}
     Algebra.Smooth K (K ⊗[k] H.obj) := by
   let _ : Algebra.Smooth K (CommHopfAlgCat.baseChange (K := K) H.obj) := hH
   exact Algebra.Smooth.of_equiv (CommHopfAlgCat.baseChangeAlgEquiv (K := K) H.obj)
+
+/-- Smoothness of the underlying tensor-product `K`-algebra `K ⊗[k] H.obj` gives smoothness of the
+bundled finite-type base change `K ⊗[k] H`. -/
+theorem smooth_baseChange_of_obj {H : FiniteTypeCommHopfAlgCat.{u, v} k}
+    (hH : Algebra.Smooth K (K ⊗[k] H.obj)) :
+    Algebra.Smooth K (baseChange (K := K) H) := by
+  let _ : Algebra.Smooth K (K ⊗[k] H.obj) := hH
+  exact Algebra.Smooth.of_equiv (CommHopfAlgCat.baseChangeAlgEquiv (K := K) H.obj).symm
+
+/-- Smoothness of a finite-type affine group scheme is preserved and reflected by faithfully flat
+extension of the base ring, in particular by every extension of a base field. -/
+theorem smooth_baseChange_iff [Module.FaithfullyFlat k K] {H : FiniteTypeCommHopfAlgCat.{u, v} k} :
+    Algebra.Smooth K (baseChange (K := K) H) ↔ Algebra.Smooth k H := by
+  refine ⟨fun hH ↦ ?_, fun _ ↦ smooth_baseChange_of_obj (Algebra.Smooth.baseChange k H.obj K)⟩
+  let _ : Algebra.Smooth K (K ⊗[k] H.obj) := smooth_baseChange_obj hH
+  exact Algebra.Smooth.of_smooth_tensorProduct_of_faithfullyFlat (R := k) (S := H.obj) K
 
 end FiniteTypeCommHopfAlgCat
 

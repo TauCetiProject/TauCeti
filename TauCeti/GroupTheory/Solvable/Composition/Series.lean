@@ -15,6 +15,10 @@ The length of any supplied composition series bounds the derived length of its g
 For a solvable group, each simple factor contributes at most one derived-series step.
 Non-solvable groups have derived length zero, so the bound needs no solvability hypothesis
 or finiteness assumption. The Jordan–Hölder API is not required.
+
+The factors of a composition series of a solvable group are cyclic
+(`TauCeti.GroupCompositionSeries.isCyclic_quotient`): each is simple and solvable, hence
+commutative.
 -/
 
 public section
@@ -51,5 +55,15 @@ theorem GroupCompositionSeries.derivedLength_le_length {G : Type*} [Group G]
       (hterm (Fin.last s.length))
   · rw [derivedLength_eq_zero_of_not_isSolvable hsolv]
     exact Nat.zero_le _
+
+/-- Each factor of a composition series of a solvable group is cyclic: it is simple and
+solvable, hence commutative. -/
+theorem GroupCompositionSeries.isCyclic_quotient {G : Type*} [Group G] [Group.IsSolvable G]
+    (s : GroupCompositionSeries G) (i : Fin s.length) :
+    IsCyclic (s i.succ ⧸ (s i.castSucc).subgroupOf (s i.succ)) := by
+  have := s.isSimpleGroup_quotient i
+  let : CommGroup (s i.succ ⧸ (s i.castSucc).subgroupOf (s i.succ)) :=
+    { mul_comm := IsSimpleGroup.comm_iff_isSolvable.2 inferInstance }
+  exact IsSimpleGroup.isCyclic
 
 end TauCeti
