@@ -121,8 +121,9 @@ theorem existsUnique_lift_of_isAdicComplete (hdepth : 2 ≤ depth (ModuleCat.of 
     ext x
     exact congr($h x)
   -- `q` is `i.appTop` viewed as an `A`-algebra map, so it has the same kernel.
-  have hq : RingHom.ker q = J := hJ
-  have : IsAdicComplete (RingHom.ker q) Γ(T, ⊤) := hq ▸ inferInstance
+  have hq : RingHom.ker (q : Γ(T, ⊤) →+* Γ(T₀, ⊤)) = J := hJ
+  have : IsAdicComplete (RingHom.ker (q : Γ(T, ⊤) →+* Γ(T₀, ⊤))) Γ(T, ⊤) :=
+    hq ▸ inferInstance
   obtain ⟨G, hG, hGuniq⟩ := AlgHom.existsUnique_lift_of_isAdicComplete q hi (fun n ↦ by
     rw [hq]
     exact (isWeaklyRegular_map_algebraMap_iff Γ(T, ⊤) _ [a, b]).mp (hab n)) g₀'

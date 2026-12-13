@@ -1,0 +1,92 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Axel Delaval, Jie Xu, Shitan Xu
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
+public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
+public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Thickening
+
+/-!
+# Formal unramifiedness of a group scheme homomorphism
+
+A group scheme homomorphism is formally unramified precisely when its scheme-theoretic
+kernel is formally unramified over the base. The difference of two lifts with the same image
+is a point of the kernel. Its reduction is the unit, so uniqueness of the lift in the kernel
+forces the original lifts to be equal.
+For a commutative group scheme this identifies formal unramifiedness of integer
+multiplication with formal unramifiedness of the corresponding torsion scheme over the base.
+-/
+
+public section
+
+open AlgebraicGeometry CategoryTheory Limits MonObj
+
+universe u
+
+namespace CategoryTheory.Grp
+
+open TauCeti.AlgebraicGeometry (IsFirstOrderThickening)
+
+variable {S : Scheme.{u}} {G H : Grp (Over S)}
+
+/-- Formal unramifiedness of a group scheme homomorphism is equivalent to formal
+unramifiedness of its kernel over the base. -/
+theorem formallyUnramified_iff_formallyUnramified_kernel (f : G ⟶ H) :
+    FormallyUnramified f.hom.hom.left ↔ FormallyUnramified (kernel f).X.hom := by
+  constructor
+  · exact MorphismProperty.of_isPullback (P := @FormallyUnramified)
+      (TauCeti.GroupScheme.isPullback_kernel_left f)
+  · intro h
+    refine FormallyUnramified.of_hom_ext _ fun R R₀ φ hφ hker x y hxy hcomp ↦ ?_
+    let i := Spec.map φ
+    have : IsFirstOrderThickening i := (IsFirstOrderThickening.SpecMap_iff φ hφ).2
+      (by rwa [← pow_two])
+    let t := y ≫ G.X.hom
+    let X := Over.mk t
+    let x' : X ⟶ G.X := Over.homMk x (by
+      simp only [X, Over.mk_hom, t]
+      calc
+        x ≫ G.X.hom = (x ≫ f.hom.hom.left) ≫ H.X.hom := by rw [Category.assoc, Over.w]
+        _ = y ≫ G.X.hom := by rw [hcomp, Category.assoc, Over.w])
+    let y' : X ⟶ G.X := Over.homMk y rfl
+    have hf : x' ≫ f.hom.hom = y' ≫ f.hom.hom := Over.OverMorphism.ext hcomp
+    let k := TauCeti.GroupScheme.kernelLift (x' / y')
+      (by rw [GrpObj.div_comp, hf, div_self'])
+    let e : X ⟶ (kernel f).X := 1
+    let a : Over.mk (i ≫ t) ⟶ X := Over.homMk i rfl
+    have har : a ≫ x' = a ≫ y' := Over.OverMorphism.ext hxy
+    have hk : a ≫ k = a ≫ e := by
+      apply TauCeti.GroupScheme.kernel_hom_ext
+      rw [Category.assoc, TauCeti.GroupScheme.kernelLift_ι,
+        Category.assoc, MonObj.one_comp, GrpObj.comp_div, har, div_self', MonObj.comp_one]
+    have hke : k = e := Over.OverMorphism.ext
+      (FormallyUnramified.hom_ext i (IsFirstOrderThickening.isNilpotent_ker i) (kernel f).X.hom
+        (congrArg Over.Hom.left hk) ((Over.w k).trans (Over.w e).symm))
+    have hd : x' / y' = 1 := by
+      calc
+        x' / y' = k ≫ (kernel.ι f).hom.hom := (TauCeti.GroupScheme.kernelLift_ι _ _).symm
+        _ = 1 := by rw [hke, MonObj.one_comp]
+    exact congrArg Over.Hom.left (div_eq_one.mp hd)
+
+end CategoryTheory.Grp
+
+namespace TauCeti.GroupScheme
+
+open scoped CategoryTheory.MonObj
+
+/-- Multiplication by an integer on a commutative group scheme is formally unramified
+exactly when its torsion scheme is formally unramified over the base. -/
+theorem formallyUnramified_zpow_iff_formallyUnramified_torsion_hom
+    {S : Scheme.{u}} (G : CommGrp (Over S)) (n : ℤ) :
+    FormallyUnramified (𝟙 G.X ^ n).left ↔ FormallyUnramified (torsion G n).X.hom := by
+  have h := Grp.formallyUnramified_iff_formallyUnramified_kernel
+    ((CommGrp.forget₂Grp (Over S)).map (n : End G).asHom)
+  rw [CommGrp.forget₂Grp_map_hom, CommGrp.intCast_hom_hom_hom] at h
+  rw [torsion_eq_kernel]
+  exact h
+
+end TauCeti.GroupScheme

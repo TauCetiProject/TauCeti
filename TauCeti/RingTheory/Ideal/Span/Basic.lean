@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.Subring.Defs
 public import Mathlib.Data.SubtypeNeLift
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Span
+public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.Module.Submodule.EqLocus
 
 /-!
@@ -37,6 +38,8 @@ a ring homomorphism out of `O` with kernel `ϖ O` vanishes at `x` exactly when `
   every `x ∈ T`, then `s = t`.
 * `Ideal.span_range_subtypeNeLift_one_eq_top`: extending a family by `1` at one index generates the
   unit ideal.
+* `Ideal.span_range_sq_sub_self_eq_top_of_natCard_ne_two`: in a division ring with more than two
+  elements, the elements `v ^ 2 - v` generate the unit ideal.
 * `Ideal.span_singleton_le_comap_span_singleton`: `(a) ≤ f⁻¹ (f a)` for a ring homomorphism `f`.
 * `Submodule.eq_of_forall_smul_eq_of_span_eq_top`: if `T` generates the unit ideal and
   `x • m = x • m'` for every `x ∈ T`, then `m = m'`.
@@ -84,6 +87,21 @@ theorem span_range_subtypeNeLift_one_eq_top {R ι : Type*} [Semiring R] [Decidab
     (x : {j : ι // j ≠ i} → R) :
     span (Set.range (Function.subtypeNeLift i x (1 : R))) = ⊤ :=
   eq_top_of_isUnit_mem _ (subset_span ⟨i, by simp⟩) isUnit_one
+
+/-- In a division ring with more than two elements, the elements `v ^ 2 - v` generate the unit
+ideal: some `v` is neither `0` nor `1`, and then `v ^ 2 - v = v * (v - 1)` is a unit. -/
+theorem span_range_sq_sub_self_eq_top_of_natCard_ne_two {K : Type*} [DivisionRing K]
+    (hK : Nat.card K ≠ 2) : span (Set.range fun v : K ↦ v ^ 2 - v) = ⊤ := by
+  obtain ⟨v, hv0, hv1⟩ : ∃ v : K, v ≠ 0 ∧ v ≠ 1 := by
+    by_contra! h
+    refine hK (Nat.card_eq_two_iff.mpr ⟨0, 1, zero_ne_one, Set.eq_univ_of_forall fun v ↦ ?_⟩)
+    by_cases hv : v = 0
+    · exact Or.inl hv
+    · exact Or.inr (h v hv)
+  have hv : v ^ 2 - v ≠ 0 := by
+    rw [pow_two, ← mul_sub_one]
+    exact mul_ne_zero hv0 (sub_ne_zero.mpr hv1)
+  exact eq_top_of_isUnit_mem _ (subset_span ⟨v, rfl⟩) (IsUnit.mk0 _ hv)
 
 /-- A ring homomorphism `f` maps the principal ideal `(a)` into `(f a)`, so `(a)` lies in the
 preimage of `(f a)`. This is the inclusion needed to form `Ideal.quotientMap (span {f a}) f`. -/

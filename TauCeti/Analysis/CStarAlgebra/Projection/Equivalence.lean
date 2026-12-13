@@ -217,14 +217,14 @@ theorem murrayVonNeumannEquiv_self_iff : MurrayVonNeumannEquiv p p ↔ IsStarPro
 are the initial and final projections of some partial isometry. -/
 theorem murrayVonNeumannEquiv_iff_exists_partialIsometry {q : CStarMatrix m m A} :
     MurrayVonNeumannEquiv p q ↔
-      ∃ v : CStarMatrix m m A, TauCeti.IsPartialIsometry v ∧ star v * v = p ∧
+      ∃ v : CStarMatrix m m A, IsStarPartialIsometry v ∧ star v * v = p ∧
         v * star v = q := by
   constructor
   · intro h
     obtain ⟨v, hv, hv', hvp⟩ := h.exists_matrix_mul_eq_self
     simp only [← star_eq_conjTranspose] at hv hv'
     refine ⟨v, ?_, hv, hv'⟩
-    rw [TauCeti.isPartialIsometry_iff, mul_assoc, hv]
+    rw [isStarPartialIsometry_iff, mul_assoc, hv]
     exact hvp
   · rintro ⟨v, hv, rfl, rfl⟩
     exact ⟨hv.isStarProjection_star_mul_self, hv.isStarProjection_mul_star_self, v,

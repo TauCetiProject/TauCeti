@@ -29,8 +29,9 @@ For an involution, the spectral parameter of the power is the power of the spect
 `TauCeti.secondEigenvalue_rotationPower_le` holds for every `t`: on vectors of coordinate sum
 zero, `Mᵗ` has operator norm at most `λ(R)ᵗ`, where `M` is the normalized adjacency matrix. The
 lower bound applies `Mᵗ` to an eigenvector of coordinate sum zero whose eigenvalue has absolute
-value `λ(R)` (`TauCeti.isGreatest_secondEigenvalue`). Neither inequality holds without
-involutivity: for the directed triangle `(v, 0) ↦ (v + 1, 0)`, `λ(R) = λ(R²) = 1/2`.
+value `λ(R)` (`TauCeti.isGreatest_secondEigenvalue`). The upper bound fails without
+involutivity: for the directed triangle `(v, 0) ↦ (v + 1, 0)`, `λ(R) = λ(R²) = 1/2`, so
+`λ(R²) > λ(R)²`.
 
 ## References
 

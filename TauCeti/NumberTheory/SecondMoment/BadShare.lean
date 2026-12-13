@@ -30,6 +30,8 @@ tuples carry almost all of that weight
 
 ## Main results
 
+* `TauCeti.SecondMoment.re_coeff_one_sub_sum_tupleIdempotent_le_one_sub_card_mul`: the
+  coefficient bound in terms of the number of tuples in a given family of labels.
 * `TauCeti.SecondMoment.re_coeff_one_sub_sum_tupleIdempotent_le`: for `M ≠ 0`, `0 < r`,
   `(1 + M + 2r) / q ≤ ε ≤ 1` and `2r (2r log q + 1) L ≤ f`, the real part of the coefficient at
   the identity of `1 - Σ_{good tuples} e_(c)` is at most `f ε + exp(-L)`.
@@ -53,6 +55,33 @@ namespace TauCeti.SecondMoment
 variable {ι : Type*} [Fintype ι] {k K : ι → Type*} [∀ w, Field (k w)] [∀ w, Finite (k w)]
   [∀ w, Field (K w)] [∀ w, Algebra (k w) (K w)]
 
+/-- For a finset `s` of tuples of labels of degree `r`, split in the chosen extensions, the
+real identity coefficient of `1 - ∑ c ∈ s, tupleIdempotent T n c` is at most one minus the
+size of `s` times the uniform per-tuple weight `((1 - r / q) / q ^ r) ^ Fintype.card ι`.
+Here `r = Fintype.card n`, `q` is the common base field size, and `r / q ≤ 1`. -/
+theorem re_coeff_one_sub_sum_tupleIdempotent_le_one_sub_card_mul
+    (T : ∀ w, MulChar (K w) ℂ) (n : Type*) [Fintype n] [DecidableEq n] {q : ℕ}
+    (hk : ∀ w, Nat.card (k w) = q) (hrq : Fintype.card n / (q : ℝ) ≤ 1)
+    (s : Finset (∀ w, (k w)[X]))
+    (hs : ∀ c ∈ s, ∀ w, IsLabel (c w) ∧ (c w).natDegree = Fintype.card n)
+    (hsplit : ∀ c ∈ s, ∀ w, ((c w).map (algebraMap (k w) (K w))).Splits) :
+    ((1 - ∑ c ∈ s, tupleIdempotent T n c).coeff 1).re ≤
+      1 - s.card * ((1 - Fintype.card n / (q : ℝ)) / (q : ℝ) ^ Fintype.card n) ^
+        Fintype.card ι := by
+  let wt : ℝ := (1 - Fintype.card n / (q : ℝ)) / (q : ℝ) ^ Fintype.card n
+  have hwt : 0 ≤ wt := div_nonneg (sub_nonneg.mpr hrq) (by positivity)
+  have htuple (c : ∀ w, (k w)[X]) (hc : c ∈ s) :
+      wt ^ Fintype.card ι ≤ ((tupleIdempotent T n c).coeff 1).re := by
+    rw [re_coeff_one_tupleIdempotent T (hsplit c hc), ← Finset.card_univ, ← Finset.prod_const]
+    refine Finset.prod_le_prod₀ (fun _ _ ↦ hwt) fun w _ ↦ ?_
+    simpa only [wt, hk w] using one_sub_div_div_pow_le_labelIdempotent_coeff_one_re (T w)
+      (hs c hc w).1 (hs c hc w).2 (hsplit c hc w)
+  have hsum := Finset.card_nsmul_le_sum s _ _ htuple
+  rw [nsmul_eq_mul] at hsum
+  simpa only [wt, MonoidAlgebra.coeff_sub_apply, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+    MonoidAlgebra.coeff_one_one, Complex.sub_re, Complex.one_re, Complex.re_sum,
+    sub_le_sub_iff_left] using hsum
+
 /-- **The bad share.** Let `k w`, for `w` in a finite set `ι` with `f` elements, be finite fields
 with `q` elements, let `n` have `r` elements, and let `s` be the finite set of good tuples
 `(c w)_w` of degree `r` for `M`: every `c w` is an allowed label of degree `r` and some `c w` is
@@ -69,27 +98,16 @@ theorem re_coeff_one_sub_sum_tupleIdempotent_le (T : ∀ w, MulChar (K w) ℂ) (
     (hsplit : ∀ c ∈ s, ∀ w, ((c w).map (algebraMap (k w) (K w))).Splits) :
     ((1 - ∑ c ∈ s, tupleIdempotent T n c).coeff 1).re ≤ Fintype.card ι * ε + Real.exp (-L) := by
   subst hn
-  set wt : ℝ := (1 - Fintype.card n / q) / (q : ℝ) ^ Fintype.card n
-  have hwt : 0 ≤ wt :=
-    div_nonneg (sub_nonneg.mpr ((div_le_div_of_nonneg_right (by linarith) q.cast_nonneg).trans
-      (hε.trans hε1))) (by positivity)
-  -- Each good tuple contributes at least `wt ^ f` to the coefficient at the identity.
-  have htuple (c : ∀ w, (k w)[X]) (hc : c ∈ s) :
-      wt ^ Fintype.card ι ≤ ((tupleIdempotent T n c).coeff 1).re := by
-    obtain ⟨hdeg, hgood⟩ := (hs c).mp hc
-    rw [re_coeff_one_tupleIdempotent T (hsplit c hc), ← Finset.card_univ, ← Finset.prod_const]
-    refine Finset.prod_le_prod₀ (fun _ _ ↦ hwt) fun w _ ↦ ?_
-    simpa only [wt, hk w] using one_sub_div_div_pow_le_labelIdempotent_coeff_one_re (T w)
-      (isAllowedLabel_iff.mp ((isGoodTuple_iff.mp hgood).1 w)).1 (hdeg w) (hsplit c hc w)
-  have hsum := Finset.card_nsmul_le_sum s _ _ htuple
+  have hrq : Fintype.card n / (q : ℝ) ≤ 1 :=
+    (div_le_div_of_nonneg_right (by linarith) q.cast_nonneg).trans (hε.trans hε1)
   have hset : {c : ∀ w, (k w)[X] | (∀ w, (c w).natDegree = Fintype.card n) ∧ IsGoodTuple M c} =
-      ↑s :=
-    Set.ext fun c ↦ (hs c).symm
+      ↑s := Set.ext fun c ↦ (hs c).symm
   have hcount := one_sub_ncard_isGoodTuple_mul_le hk hM hr hε hε1 hL
   rw [hset, Set.ncard_coe_finset] at hcount
-  rw [nsmul_eq_mul] at hsum
-  simp only [MonoidAlgebra.coeff_sub_apply, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
-    MonoidAlgebra.coeff_one_one, Complex.sub_re, Complex.one_re, Complex.re_sum]
-  linarith only [hcount, hsum]
+  refine le_trans
+    (re_coeff_one_sub_sum_tupleIdempotent_le_one_sub_card_mul T n hk hrq s ?_ hsplit) hcount
+  intro c hc w
+  obtain ⟨hdeg, hgood⟩ := (hs c).mp hc
+  exact ⟨(isAllowedLabel_iff.mp ((isGoodTuple_iff.mp hgood).1 w)).1, hdeg w⟩
 
 end TauCeti.SecondMoment

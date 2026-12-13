@@ -182,6 +182,19 @@ theorem signlessLapMatrix_def (R : Type*) [AddMonoidWithOne R] :
     G.signlessLapMatrix R = G.degMatrix R + G.adjMatrix R :=
   (rfl)
 
+section Sum
+
+variable {W : Type*} [Fintype W] [DecidableEq W] (H : SimpleGraph W)
+  [DecidableRel H.Adj] [DecidableRel (G ⊕g H).Adj]
+
+/-- The signless Laplacian of a disjoint union is block diagonal. -/
+theorem signlessLapMatrix_sum (R : Type*) [AddMonoidWithOne R] :
+    (G ⊕g H).signlessLapMatrix R =
+      fromBlocks (G.signlessLapMatrix R) 0 0 (H.signlessLapMatrix R) := by
+  simp only [signlessLapMatrix_def, adjMatrix_sum, degMatrix_sum, fromBlocks_add, add_zero]
+
+end Sum
+
 variable {W : Type*} [Fintype W] [DecidableEq W] {G} {H : SimpleGraph W} [DecidableRel H.Adj] in
 /-- An isomorphism carries the signless Laplacian to the signless Laplacian. -/
 theorem Iso.reindex_signlessLapMatrix {R : Type*} [AddMonoidWithOne R] (e : G ≃g H) :

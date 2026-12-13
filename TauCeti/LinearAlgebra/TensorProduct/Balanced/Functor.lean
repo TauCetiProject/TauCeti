@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.ChangeBase
 
 /-!
@@ -26,7 +27,10 @@ underlying abelian group of `M ⊗_A N` is the balanced tensor product formed ov
 (`TauCeti.BalancedTensorProduct.tensorObjForgetIntIso`). Consequently, any bifunctor to abelian
 groups whose values are identified with these `ℤ`-forms, naturally in both modules, is the
 abelian-group-valued balanced tensor product bifunctor
-(`TauCeti.BalancedTensorProduct.functorForgetIsoOfIntIso`).
+(`TauCeti.BalancedTensorProduct.functorForgetIsoOfIntIso`). More generally, for a map `R → R'` of
+commutative rings over which `A` is an algebra compatibly, restricting the scalars of the bifunctor
+formed over `R'` gives the bifunctor formed over `R`
+(`TauCeti.BalancedTensorProduct.functorRestrictScalarsIso`).
 
 Deriving this bifunctor in the left-module variable gives `Tor` over `A`
 (C. A. Weibel, *An Introduction to Homological Algebra*, Theorem 2.7.2, p. 58).
@@ -352,5 +356,130 @@ theorem functorForgetIsoOfIntIso_inv_app_app (M : ModuleCat.{v} Aᵐᵒᵖ) (N :
   (rfl)
 
 end OfIntIso
+
+section ChangeBase
+
+variable (R' : Type*) [CommRing R'] [Algebra R R'] [Algebra R' A] [IsScalarTower R R' A]
+
+/-- On a right `A`-module, the action of `R` through `A` factors through the action of `R'`. -/
+theorem isScalarTower_moduleRight_moduleRight (M : ModuleCat.{v} Aᵐᵒᵖ) :
+    letI := moduleRight R M
+    letI := moduleRight R' M
+    IsScalarTower R R' M :=
+  letI := moduleRight R M
+  letI := moduleRight R' M
+  IsScalarTower.of_algebraMap_smul fun r m ↦ by
+    rw [moduleRight_smul, moduleRight_smul, ← IsScalarTower.algebraMap_apply]
+
+/-- On a left `A`-module, the action of `R` through `A` factors through the action of `R'`. -/
+theorem isScalarTower_moduleLeft_moduleLeft (N : ModuleCat.{v} A) :
+    letI := moduleLeft R N
+    letI := moduleLeft R' N
+    IsScalarTower R R' N :=
+  letI := moduleLeft R N
+  letI := moduleLeft R' N
+  IsScalarTower.of_algebraMap_smul fun r n ↦ by
+    rw [moduleLeft_smul, moduleLeft_smul, ← IsScalarTower.algebraMap_apply]
+
+/-- Changing the ground ring along `R → R'`: restricting the scalars of `M ⊗_A N` formed over `R'`
+gives `M ⊗_A N` formed over `R`. The isomorphism sends a pure tensor to the pure tensor of the same
+factors. -/
+noncomputable def tensorObjRestrictScalarsIso (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) :
+    (ModuleCat.restrictScalars.{v} (algebraMap R R')).obj (tensorObj R' M N) ≅
+      tensorObj R M N :=
+  letI := moduleRight R M
+  letI := moduleRight R' M
+  letI := moduleLeft R N
+  letI := moduleLeft R' N
+  haveI := isScalarTower_moduleRight_moduleRight R R' M
+  haveI := isScalarTower_moduleLeft_moduleLeft R R' N
+  haveI := isScalarTower_moduleRight R' M
+  haveI := isScalarTower_moduleLeft R' N
+  (algebraMap R R').restrictScalarsIsoOfAddEquiv
+    ((RestrictScalars.addEquiv R R' _).symm.trans (changeBaseLinearEquiv R R').symm.toAddEquiv)
+    fun r z ↦ by
+      rw [AddEquiv.trans_apply, RestrictScalars.addEquiv_symm_map_algebraMap_smul]
+      exact (changeBaseLinearEquiv R R').symm.map_smul r _
+
+/-- The ground-ring comparison `tensorObjRestrictScalarsIso` preserves pure tensors. -/
+@[simp↓]
+theorem tensorObjRestrictScalarsIso_hom_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A)
+    (m : M) (n : N) :
+    letI := moduleRight R M
+    letI := moduleRight R' M
+    letI := moduleLeft R N
+    letI := moduleLeft R' N
+    (tensorObjRestrictScalarsIso R R' M N).hom (tmul R' A m n) = tmul R A m n := by
+  let := moduleRight R M
+  let := moduleRight R' M
+  let := moduleLeft R N
+  let := moduleLeft R' N
+  have := isScalarTower_moduleRight_moduleRight R R' M
+  have := isScalarTower_moduleLeft_moduleLeft R R' N
+  have := isScalarTower_moduleRight R' M
+  have := isScalarTower_moduleLeft R' N
+  refine (RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ _).trans ?_
+  simp
+
+/-- The inverse ground-ring comparison `tensorObjRestrictScalarsIso` preserves pure tensors. -/
+@[simp↓]
+theorem tensorObjRestrictScalarsIso_inv_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A)
+    (m : M) (n : N) :
+    letI := moduleRight R M
+    letI := moduleRight R' M
+    letI := moduleLeft R N
+    letI := moduleLeft R' N
+    (tensorObjRestrictScalarsIso R R' M N).inv (tmul R A m n) = tmul R' A m n := by
+  rw [← tensorObjRestrictScalarsIso_hom_tmul R R' M N m n]
+  exact (tensorObjRestrictScalarsIso R R' M N).hom_inv_id_apply _
+
+/-- The ground-ring comparison `tensorObjRestrictScalarsIso` is natural in both modules. -/
+@[reassoc]
+theorem tensorObjRestrictScalarsIso_hom_naturality {M M' : ModuleCat.{v} Aᵐᵒᵖ}
+    {N N' : ModuleCat.{v} A} (f : M ⟶ M') (g : N ⟶ N') :
+    (ModuleCat.restrictScalars.{v} (algebraMap R R')).map (tensorHom R' f g) ≫
+        (tensorObjRestrictScalarsIso R R' M' N').hom =
+      (tensorObjRestrictScalarsIso R R' M N).hom ≫ tensorHom R f g := by
+  rw [← cancel_epi (tensorObjRestrictScalarsIso R R' M N).inv, Iso.inv_hom_id_assoc]
+  refine tensorObj_hom_ext R fun m n ↦ ?_
+  let := moduleRight R M
+  let := moduleRight R' M
+  let := moduleLeft R N
+  let := moduleLeft R' N
+  let := moduleRight R M'
+  let := moduleRight R' M'
+  let := moduleLeft R N'
+  let := moduleLeft R' N'
+  rw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.restrictScalars.map_apply,
+    tensorObjRestrictScalarsIso_inv_tmul,
+    tensorHom_tmul, tensorObjRestrictScalarsIso_hom_tmul, tensorHom_tmul]
+
+/-- **Change of the ground ring.** For a map `R → R'` of commutative rings and an `R'`-algebra `A`
+that is an `R`-algebra compatibly, restricting the scalars of the balanced tensor product
+bifunctor formed over `R'` gives the one formed over `R`. -/
+noncomputable def functorRestrictScalarsIso :
+    functor.{v} R' A ⋙
+        (Functor.whiskeringRight _ _ _).obj (ModuleCat.restrictScalars.{v} (algebraMap R R')) ≅
+      functor.{v} R A :=
+  NatIso.ofComponents
+    (fun M ↦ NatIso.ofComponents (fun N ↦ tensorObjRestrictScalarsIso R R' M N)
+      fun g ↦ tensorObjRestrictScalarsIso_hom_naturality R R' (𝟙 M) g)
+    fun f ↦ by
+      ext N : 2
+      exact tensorObjRestrictScalarsIso_hom_naturality R R' f (𝟙 N)
+
+@[simp]
+theorem functorRestrictScalarsIso_hom_app_app (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) :
+    ((functorRestrictScalarsIso R R').hom.app M).app N =
+      (tensorObjRestrictScalarsIso R R' M N).hom :=
+  (rfl)
+
+@[simp]
+theorem functorRestrictScalarsIso_inv_app_app (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) :
+    ((functorRestrictScalarsIso R R').inv.app M).app N =
+      (tensorObjRestrictScalarsIso R R' M N).inv :=
+  (rfl)
+
+end ChangeBase
 
 end TauCeti.BalancedTensorProduct
