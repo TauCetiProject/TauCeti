@@ -39,8 +39,14 @@ comparison of integer coefficients with the complex case.
 
 ## References
 
-K. Conrad, *Gauss and Jacobi sums on finite fields and Z/mZ*, Appendix (A.6), p. 19, states the
-product formula; the proof here goes through Jacobi sums.
+K. Conrad, *Gauss and Jacobi sums on finite fields and Z/mZ*, Appendix, p. 19, states the
+duplication formula as (A.5) and the product formula as (A.6).
+
+The proof combines the relation `g(χ) g(λ) = J(χ, λ) g(χλ)` between Gauss and Jacobi sums
+(K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*, 2nd ed., GTM 84,
+Ch. 8) with `χ(4) J(χ, χ) = J(χ, η)`. Over a prime field, the second identity is Theorem 2.1.4 of
+B. C. Berndt, R. J. Evans and K. S. Williams, *Gauss and Jacobi Sums*, Wiley, New York, 1998, as
+H.-L. Wu and H. Pan, arXiv:2512.21177, Lemma 4.3, quote it.
 -/
 
 public section

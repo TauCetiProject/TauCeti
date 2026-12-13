@@ -23,8 +23,14 @@ nontrivial multiplicative character of `F` with values in an integral domain. Th
 
 ## References
 
-The identity is a step toward the case `m = 2` of the Hasse–Davenport product formula, which
-K. Conrad states in *Gauss and Jacobi sums on finite fields and Z/mZ*, Appendix (A.6), p. 19.
+Over a prime field `𝔽_p`, the identity is Lemma 4.3 of H.-L. Wu and H. Pan, *On new identities of
+Jacobi sums and related cyclotomic matrices*, arXiv:2512.21177, which refers for it to
+B. C. Berndt, R. J. Evans and K. S. Williams, *Gauss and Jacobi Sums*, Wiley, New York, 1998,
+Theorem 2.1.4. This file proves it over every finite field of odd characteristic.
+
+The identity is a step toward the duplication formula, which K. Conrad states in *Gauss and
+Jacobi sums on finite fields and Z/mZ*, Appendix, (A.5), p. 19, as the case `n = 2` of the
+Hasse-Davenport product relation (A.6).
 -/
 
 public section
