@@ -177,13 +177,8 @@ theorem exists_holderOnWith_christoffelSecondKindWithin [CompleteSpace E] {s t :
   have hu : u ∈ 𝓝[s] x := inter_mem (inter_mem (inter_mem ht hV) (hJ.preimage_mem_nhdsWithin hU))
     (mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds x one_pos))
   -- On the bounded set `u` the Lipschitz map `g` is `α`-Hölder, and so is the first jet.
-  have hbdd : ∀ y ∈ u, ∀ z ∈ u, edist y z ≤ (2 : ℝ≥0) := fun y hy z hz ↦ by
-    rw [edist_dist, ← ENNReal.ofReal_coe_nnreal]
-    refine ENNReal.ofReal_le_ofReal ((dist_triangle_right y z x).trans ?_)
-    have := Metric.mem_ball.1 hy.2
-    have := Metric.mem_ball.1 hz.2
-    push_cast
-    linarith
+  have hbdd : ∀ y ∈ u, ∀ z ∈ u, edist y z ≤ (2 : ℝ≥0) := fun y hy z hz ↦
+    Metric.edist_le_of_ediam_le hy.2 hz.2 (Metric.ediam_ball_le.trans (by simp))
   have hgα := (holderOnWith_one.2 (hgL.mono fun _ (hy : _ ∈ u) ↦ hy.1.1.2)).of_le hbdd hα₁
   have hJα := hgα.prodMk (hDg.mono fun _ (hy : _ ∈ u) ↦ hy.1.1.1)
   have h := (holderOnWith_one.2 hΦ).comp hJα fun _ (hy : _ ∈ u) ↦ hy.1.2
