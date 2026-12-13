@@ -65,7 +65,7 @@ weights `d` by `d ∘ e`.
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
-* `Matrix.transposeStarMulEquiv`: transpose as a star ring equivalence to the opposite.
+* `Matrix.transposeStarRingEquiv`: transpose as a star ring equivalence to the opposite.
 * `Matrix.isStarOrtho_transpose_transpose_iff`: transposing two matrices preserves and reflects
   star orthogonality over commutative coefficients.
 * `Matrix.conjTranspose_mul_inv_mul_mul_mul_inv`: for invertible `b` with
@@ -121,7 +121,7 @@ theorem star_submatrix {l m α : Type*} [Star α] (M : Matrix m m α) (e : l →
   conjTranspose_submatrix M e e
 
 /-- Matrix transpose is a star ring equivalence to the opposite over commutative coefficients. -/
-def transposeStarMulEquiv (n R : Type*) [Fintype n] [AddCommMonoid R] [CommMagma R] [Star R] :
+def transposeStarRingEquiv (n R : Type*) [Fintype n] [AddCommMonoid R] [CommMagma R] [Star R] :
     Matrix n n R ≃⋆+* (Matrix n n R)ᵐᵒᵖ where
   __ := transposeRingEquiv n R
   map_star' x := by
@@ -132,15 +132,15 @@ def transposeStarMulEquiv (n R : Type*) [Fintype n] [AddCommMonoid R] [CommMagma
 
 /-- The star ring equivalence acts by taking the opposite of the transpose. -/
 @[simp]
-theorem transposeStarMulEquiv_apply {n R : Type*} [Fintype n] [AddCommMonoid R] [CommMagma R]
-    [Star R] (p : Matrix n n R) : transposeStarMulEquiv n R p = MulOpposite.op pᵀ :=
+theorem transposeStarRingEquiv_apply {n R : Type*} [Fintype n] [AddCommMonoid R] [CommMagma R]
+    [Star R] (p : Matrix n n R) : transposeStarRingEquiv n R p = MulOpposite.op pᵀ :=
   -- The underlying function is inherited from `Matrix.transposeRingEquiv`.
   (rfl)
 
 /-- The inverse star ring equivalence transposes the underlying matrix. -/
 @[simp]
-theorem transposeStarMulEquiv_symm_apply {n R : Type*} [Fintype n] [AddCommMonoid R] [CommMagma R]
-    [Star R] (p : (Matrix n n R)ᵐᵒᵖ) : (transposeStarMulEquiv n R).symm p = p.unopᵀ :=
+theorem transposeStarRingEquiv_symm_apply {n R : Type*} [Fintype n] [AddCommMonoid R] [CommMagma R]
+    [Star R] (p : (Matrix n n R)ᵐᵒᵖ) : (transposeStarRingEquiv n R).symm p = p.unopᵀ :=
   -- The inverse function is inherited from `Matrix.transposeRingEquiv`.
   (rfl)
 
@@ -150,8 +150,8 @@ star orthogonality. -/
 theorem isStarOrtho_transpose_transpose_iff {n R : Type*} [Fintype n]
     [NonUnitalCommSemiring R] [StarRing R] (p q : Matrix n n R) :
     IsStarOrtho pᵀ qᵀ ↔ IsStarOrtho p q := by
-  simpa only [transposeStarMulEquiv_apply, IsStarOrtho.op_iff] using
-    IsStarOrtho.map_iff (f := transposeStarMulEquiv n R) (EquivLike.injective _) (p := p) (q := q)
+  simpa only [transposeStarRingEquiv_apply, IsStarOrtho.op_iff] using
+    IsStarOrtho.map_iff (f := transposeStarRingEquiv n R) (EquivLike.injective _) (p := p) (q := q)
 
 variable {l m α : Type*} [CommSemiring α] [StarRing α]
 
