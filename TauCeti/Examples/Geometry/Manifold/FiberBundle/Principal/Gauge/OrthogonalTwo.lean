@@ -47,7 +47,7 @@ is `O(2)` exactly when the total space of `P` is connected
 **The orientation character.** An orientation of `P` is a locally constant `ε : P → ℝˣ` with
 `ε(y · g) = ε(y) det g`; it trivializes the orientation character of `P`, the determinant
 `O(2) → {±1}` read through the bundle. An orientation exists exactly when the determinant is `1` on
-the component stabilizer (`TauCeti.PrincipalBundle.exists_isLocallyConstant_op_smul_eq_mul_iff`),
+the component stabilizer (`MonoidHom.exists_isLocallyConstant_op_smul_eq_mul_iff`),
 that is, when `S = SO(2)`. So `P` is orientable exactly when its total space is disconnected, and
 its orientation character is nontrivial exactly when its total space is connected
 (`exists_isLocallyConstant_op_smul_eq_mul_det_iff_not_preconnectedSpace`, in the namespace
@@ -152,7 +152,7 @@ theorem centralizer_componentStabilizer_of_not_preconnectedSpace
 disconnected.** An orientation is a locally constant `ε : P → ℝˣ` with `ε(y · g) = ε(y) det g`,
 that is, a trivialization of the orientation character of `P`. Such an `ε` exists exactly when
 the determinant is trivial on the component stabilizer
-(`TauCeti.PrincipalBundle.exists_isLocallyConstant_op_smul_eq_mul_iff`). The component stabilizer
+(`MonoidHom.exists_isLocallyConstant_op_smul_eq_mul_iff`). The component stabilizer
 is `O(2)` for a connected total space, which contains a reflection, and `SO(2)` otherwise
 (`TauCeti.Examples.OrthogonalTwo.coe_componentStabilizer_of_not_preconnectedSpace`). So the
 orientation character of `P` is nontrivial exactly when the total space is connected. -/
@@ -164,7 +164,7 @@ theorem exists_isLocallyConstant_op_smul_eq_mul_det_iff_not_preconnectedSpace
         ε (op g • y) = ε y * GeneralLinearGroup.det (g : GL (Fin 2) ℝ)) ↔
       ¬PreconnectedSpace (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P) := by
   obtain ⟨x₀⟩ := ‹Nonempty (ManifoldTotalSpace (unitarySubgroup (GL (Fin 2) ℝ)) P)›
-  refine (exists_isLocallyConstant_op_smul_eq_mul_iff
+  refine (MonoidHom.exists_isLocallyConstant_op_smul_eq_mul_iff
     (GeneralLinearGroup.det.comp (unitarySubgroup (GL (Fin 2) ℝ)).subtype) x₀).trans
     ⟨fun hle hP ↦ ?_, fun hP g hg ↦ ?_⟩
   · -- For a connected total space the reflection `diag(1, -1)`, of determinant `-1`, lies in the

@@ -29,7 +29,7 @@ preconnected (`TauCeti.componentStabilizer_eq_top`).
 
 A locally constant function `ε : X → D` into a monoid which is equivariant along a homomorphism
 `χ : G →* D`, `ε(x · g) = ε(x) χ(g)`, bounds the component stabilizer: `χ` is trivial on it
-(`TauCeti.componentStabilizer_le_ker_of_isLocallyConstant`), since `ε` is constant on the component
+(`IsLocallyConstant.componentStabilizer_le_ker`), since `ε` is constant on the component
 of `x₀`. For instance, a principal bundle with structure group `O(n)` and an orientation
 `ε(x · g) = ε(x) det g` has component stabilizers inside `SO(n)`.
 
@@ -46,7 +46,7 @@ of `x₀`. For instance, a principal bundle with structure group `O(n)` and an o
   component of `x₀`, then `g` lies in the component stabilizer of `x₀`.
 * `TauCeti.connectedComponent_one_subset_componentStabilizer`: for a jointly continuous action,
   the identity component of `G` lies in the component stabilizer.
-* `TauCeti.componentStabilizer_le_ker_of_isLocallyConstant`: a homomorphism `χ` along which some
+* `IsLocallyConstant.componentStabilizer_le_ker`: a homomorphism `χ` along which some
   locally constant function is equivariant is trivial on every component stabilizer.
 -/
 
@@ -118,7 +118,7 @@ constant function `ε : X → D` into a left-cancellative monoid satisfies `ε(x
 for a homomorphism `χ : G →* D`, then `χ` is trivial on the component stabilizer of every point
 `x₀`: for `g` in it, `x₀ · g` lies in the component of `x₀`, on which `ε` is constant, so
 `ε(x₀) χ(g) = ε(x₀)`. -/
-theorem componentStabilizer_le_ker_of_isLocallyConstant {D : Type*} [LeftCancelMonoid D]
+theorem _root_.IsLocallyConstant.componentStabilizer_le_ker {D : Type*} [LeftCancelMonoid D]
     {χ : G →* D} {ε : X → D} (hε : IsLocallyConstant ε)
     (hεχ : ∀ x (g : G), ε (op g • x) = ε x * χ g) (x₀ : X) :
     componentStabilizer G x₀ ≤ χ.ker := fun g hg ↦ by
