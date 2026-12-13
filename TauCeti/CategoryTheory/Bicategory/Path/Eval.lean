@@ -48,7 +48,8 @@ unitors are the `eqToHom`s along `Quiver.Path.comp_assoc`, `Quiver.Path.nil_comp
 * `Quiver.Path.whiskerLeftEval`, `Quiver.Path.whiskerRightEval`: whiskering of `2`-morphisms
   between evaluations by paths, with the laws of a strict `2`-category
   (`Quiver.Path.comp_whiskerLeftEval`, `Quiver.Path.whiskerRightEval_comp`,
-  `Quiver.Path.whiskerRightEval_whiskerLeftEval`, …).
+  `Quiver.Path.whiskerRightEval_whiskerLeftEval`, …) and naturality of `Quiver.Path.evalComp`
+  (`Quiver.Path.evalComp_hom_naturality_left`, `Quiver.Path.evalComp_hom_naturality_right`).
 
 ## References
 
@@ -124,7 +125,7 @@ lemma evalCons_cons (p : Path a b) (g : b ⟶ c) (f : c ⟶ d) :
     evalCons (p.cons g) f = Iso.refl _ := (rfl)
 
 /-- `Quiver.Path.evalCons` is compatible with equalities of paths. -/
-private lemma evalCons_hom_congr {P P' : Path a b} (h : P = P') (f : b ⟶ c) :
+lemma evalCons_hom_congr {P P' : Path a b} (h : P = P') (f : b ⟶ c) :
     (evalCons P f).hom = eqToHom (congrArg (fun P => (P.cons f).eval) h) ≫ (evalCons P' f).hom ≫
       eqToHom (congrArg eval h.symm) ▷ f := by
   subst h; simp
@@ -215,6 +216,16 @@ lemma evalComp_cons_toPath_cons {e : B} (p : Path a b) (f : b ⟶ c) (g : c ⟶ 
   apply Iso.ext
   simp [evalComp_cons, evalCons_nil, Quiver.Hom.toPath]
 
+example (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    evalComp f.toPath (g.toPath.cons h) = α_ f g h :=
+  evalComp_cons_toPath_cons nil f g h
+
+/-- Splitting two singleton paths evaluates to the identity isomorphism. -/
+-- Not `@[simp]`: `evalComp_toPath` already rewrites the left-hand side to `evalCons f.toPath g`.
+lemma evalComp_toPath_toPath (f : a ⟶ b) (g : b ⟶ c) :
+    evalComp f.toPath g.toPath = Iso.refl (f ≫ g) :=
+  (evalComp_toPath f.toPath g).trans (evalCons_cons nil f g)
+
 /-- Left whiskering of a `2`-morphism between evaluations by a path, conjugated by the
 comparisons `Quiver.Path.evalComp`. -/
 def whiskerLeftEval (p : Path a b) {q q' : Path b c} (θ : q.eval ⟶ q'.eval) :
@@ -232,6 +243,30 @@ lemma whiskerLeftEval_def (p : Path a b) {q q' : Path b c} (θ : q.eval ⟶ q'.e
 
 lemma whiskerRightEval_def {p p' : Path a b} (θ : p.eval ⟶ p'.eval) (q : Path b c) :
     whiskerRightEval θ q = (evalComp p q).hom ≫ θ ▷ q.eval ≫ (evalComp p' q).inv := (rfl)
+
+/-- Naturality of `(evalComp p q).hom` with respect to right whiskering. -/
+@[reassoc]
+lemma evalComp_hom_naturality_left {p p' : Path a b} (η : p.eval ⟶ p'.eval) (q : Path b c) :
+    whiskerRightEval η q ≫ (evalComp p' q).hom = (evalComp p q).hom ≫ η ▷ q.eval := by
+  simp [whiskerRightEval]
+
+/-- Naturality of `(evalComp p q).hom` with respect to left whiskering. -/
+@[reassoc]
+lemma evalComp_hom_naturality_right (p : Path a b) {q q' : Path b c} (θ : q.eval ⟶ q'.eval) :
+    p.whiskerLeftEval θ ≫ (evalComp p q').hom = (evalComp p q).hom ≫ p.eval ◁ θ := by
+  simp [whiskerLeftEval]
+
+/-- Naturality of `(evalComp p q).inv` with respect to right whiskering. -/
+@[reassoc]
+lemma evalComp_inv_naturality_left {p p' : Path a b} (η : p.eval ⟶ p'.eval) (q : Path b c) :
+    η ▷ q.eval ≫ (evalComp p' q).inv = (evalComp p q).inv ≫ whiskerRightEval η q := by
+  simp [whiskerRightEval]
+
+/-- Naturality of `(evalComp p q).inv` with respect to left whiskering. -/
+@[reassoc]
+lemma evalComp_inv_naturality_right (p : Path a b) {q q' : Path b c} (θ : q.eval ⟶ q'.eval) :
+    p.eval ◁ θ ≫ (evalComp p q').inv = (evalComp p q).inv ≫ p.whiskerLeftEval θ := by
+  simp [whiskerLeftEval]
 
 @[simp]
 lemma whiskerLeftEval_id (p : Path a b) (q : Path b c) :
