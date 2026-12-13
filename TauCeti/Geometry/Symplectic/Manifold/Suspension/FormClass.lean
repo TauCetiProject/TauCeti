@@ -53,14 +53,21 @@ periods of `Ω = ds ∧ dt + ω_v` are those of `t + L pr₂^* v`
 
 Since a real cohomology class is determined by its values on integral homology, this is the
 identity `[Ω] = t + L v` of real cohomology classes, read in `Hom(H₂(X_φ; ℤ), ℝ)`. By
-`TauCeti.SmoothMappingTorus.fiberPeriodHom_singularHomologyMap_fiberInclusion_intFundamentalClass`,
+`TauCeti.SmoothMappingTorus.`
+`fiberPeriodHom_singularHomologyMap_fiberInclusion_intFundamentalClass_eq_neg_integralTopForm`,
 `L = -∫_M σ`: periods on the integral fundamental class of an oriented surface are minus
 integrals. For a class `v` pairing to `-1` with `ι_*[M]_ℤ`, that is to one with the opposite
 fibre class `-ι_*[M]_ℤ`, on which `σ` has period `∫_M σ`, this reads `[Ω] = t + (∫_M σ) v`
 (`TauCeti.SmoothMappingTorus.`
-`closedFormHomologyPeriod_suspensionClosedForm_of_singularKronecker_eq_neg_one`), the
-normalization in which the line labels and chambers of `X_φ` are computed in
-`TauCeti.Geometry.Symplectic.Manifold.Suspension.Chamber`.
+`closedFormHomologyPeriod_suspensionClosedForm_of_singularKronecker_eq_neg_one`).
+
+**Signs.** The two normalizations of `v` are not interchangeable. For `v` pairing to one with
+`ι_*[M]_ℤ`, the canonical class is `κ = (2g - 2) pr₂^* v` modulo torsion
+(`TauCeti.SmoothMappingTorus.isOfFinAddOrder_suspensionCanonicalClass_sub_smul`), but
+`L = -∫_M σ` is negative for an area form `σ`. For `v` pairing to `-1`, the coefficient `∫_M σ` is
+positive, but then `κ = -(2g - 2) pr₂^* v` modulo torsion. So with these sign conventions no single
+`v` gives both `κ = (2g - 2) v` and a positive coefficient, as the chamber computations of
+`TauCeti.Geometry.Symplectic.Manifold.Suspension.Chamber` assume together.
 
 ## Main definitions
 
@@ -308,6 +315,12 @@ theorem closedFormHomologyPeriod_verticalForm_mul_singularKronecker
   rw [hω, closedFormHomologyPeriod_mpullback, ← fiberPeriodHom_apply hσ hσc,
     fiberPeriodHom_mul_singularKronecker hX hσ hσc hφ hdet, hk,
     ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map]
+  -- The two sides differ only in how `pr₂` is written: `TopCat.ofHom ⟨Prod.snd, _⟩` on
+  -- `TopCat.of (ℝ / ℤ × Y_φ)` versus `CartesianMonoidalCategory.snd` on the tensor product
+  -- `TopCat.of (ℝ / ℤ) ⊗ TopCat.of Y_φ`. Mathlib's cartesian monoidal structure on `TopCat` is
+  -- built from the binary product cone `TopCat.prodBinaryFan`, so the tensor product is
+  -- definitionally `TopCat.of (ℝ / ℤ × Y_φ)` and its `snd` is definitionally `Prod.snd`, as in
+  -- Mathlib's own `TopCat.ι₀_snd`.
   rfl
 
 include hφ hdet in
@@ -359,8 +372,9 @@ theorem closedFormHomologyPeriod_suspensionClosedForm_of_singularKronecker_eq_ne
           (TopCat.of UnitAddCircle ⊗ TopCat.of (SmoothMappingTorus φ)).singularKronecker ℤ 2
             (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ _) 2 v) y := by
   have h := closedFormHomologyPeriod_verticalForm_mul_singularKronecker hφ hX hdet hσ hσc v y
-  rw [hv, fiberPeriodHom_singularHomologyMap_fiberInclusion_intFundamentalClass, Int.cast_neg,
-    Int.cast_one, mul_neg_one, neg_mul, neg_inj] at h
+  rw [hv,
+    fiberPeriodHom_singularHomologyMap_fiberInclusion_intFundamentalClass_eq_neg_integralTopForm,
+    Int.cast_neg, Int.cast_one, mul_neg_one, neg_mul, neg_inj] at h
   rw [suspensionClosedForm_eq_add, closedFormHomologyPeriod_add, AddMonoidHom.add_apply,
     closedFormHomologyPeriod_wedgeTimeForm, h]
 
