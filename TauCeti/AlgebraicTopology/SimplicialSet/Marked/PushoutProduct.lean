@@ -44,28 +44,6 @@ open CategoryTheory Limits MonoidalCategory MorphismProperty Simplicial
 
 universe u
 
-namespace SSet
-
-/-- An inner anodyne extension is surjective on vertices, by lifting against the
-inclusion of the full subcategory on its image. -/
-theorem innerAnodyneExtensions.surjective_app_zero {A B : SSet.{u}} {f : A ⟶ B}
-    (hf : innerAnodyneExtensions f) : Function.Surjective (f.app (Opposite.op ⦋0⦌)) := by
-  let P : B _⦋0⦌ → Prop := fun b ↦ b ∈ Set.range (f.app _)
-  let C := B.fullEnhancedSubcategory P
-  have h : Subcomplex.range f ≤ C :=
-    (range_le_fullEnhancedSubcategory_iff P f).2 fun a ↦ ⟨a, rfl⟩
-  have sq : CommSq (Subcomplex.lift f h) f C.ι (𝟙 _) := ⟨by simp⟩
-  have := hf C.ι ((innerFibration_iff C.ι).1 inferInstance)
-  intro x
-  have hx : x ∈ C.obj _ := by
-    have H := (sq.lift.app _ x).property
-    change C.ι.app _ (sq.lift.app _ x) ∈ C.obj _ at H
-    rw [← NatTrans.comp_app_apply, sq.fac_right] at H
-    exact H
-  exact (mem_fullEnhancedSubcategory_obj_zero_iff P x).1 hx
-
-end SSet
-
 namespace TauCeti.MarkedSSet
 
 variable {A B C D X Y : MarkedSSet.{u}} {i : A ⟶ B} {j : C ⟶ D}
@@ -91,7 +69,12 @@ theorem mono_pushoutObjObjι (sq : (curriedTensor _).PushoutObjObj i j) [Mono i]
   have : Mono j.hom := forget.map_mono j
   let r := forgetPushoutObjObj sq
   apply forget.mono_of_mono_map
+  -- Express the domain as the underlying pushout object, so the composite
+  -- below is typed in the simplicial category throughout.
   change Mono r.ι
+  -- Use the adhesive monomorphism instance for the canonical pushout. Its
+  -- arrow has underlying map `s.ι`. This avoids repeating Mathlib's proof
+  -- that the square of the two whiskerings is a pullback.
   let s := Functor.PushoutObjObj.ofHasPushout (curriedTensor _) i.hom j.hom
   have : Mono (Arrow.mk i.hom).hom := ‹Mono i.hom›
   have : Mono (Arrow.mk j.hom).hom := ‹Mono j.hom›
@@ -101,25 +84,6 @@ theorem mono_pushoutObjObjι (sq : (curriedTensor _).PushoutObjObj i j) [Mono i]
     apply r.hom_ext <;> simp [e]
   rw [h]
   infer_instance
-
-/-- An underlying inner anodyne extension that adds no marked edges is marked
-anodyne. -/
-theorem markedAnodyneExtensions.of_innerAnodyneExtensions
-    (hi : SSet.innerAnodyneExtensions i.hom)
-    (h : ∀ b ∈ B.marked, ∃ a ∈ A.marked, i.hom.app _ a = b) :
-    markedAnodyneExtensions i := by
-  rw [markedAnodyneExtensions_eq_llp_rlp]
-  intro X Y p hp
-  rw [← rlp_markedAnodyneExtensions] at hp
-  have := hi p.hom ((SSet.innerFibration_iff _).1
-    (innerFibration_hom_of_rlp_markedAnodyneExtensions hp))
-  refine ⟨fun {a b} sq ↦ ?_⟩
-  have s : CommSq a.hom i.hom p.hom b.hom := ⟨congrArg Hom.hom sq.w⟩
-  refine ⟨⟨⟨⟨s.lift, ?_⟩, hom_ext s.fac_left, hom_ext s.fac_right⟩⟩⟩
-  intro e he
-  obtain ⟨x, hx, rfl⟩ := h e he
-  rw [← NatTrans.comp_app_apply, s.fac_left]
-  exact map_mem_marked a hx
 
 /-- The pushout product with a monomorphism preserves underlying inner anodyne
 extensions which add no marked edges. -/
@@ -134,8 +98,9 @@ theorem markedAnodyneExtensions.pushoutObjObjι_of_innerAnodyneExtensions
   rintro ⟨b, d⟩ ⟨hb, hd⟩
   obtain ⟨a, ha, rfl⟩ := h b hb
   refine ⟨sq.inr.hom.app _ (a, d), map_mem_marked sq.inr ⟨ha, hd⟩, ?_⟩
-  erw [← NatTrans.comp_app_apply, ← hom_comp, sq.inr_ι]
-  rfl
+  have hι : sq.inr.hom ≫ sq.ι.hom = i.hom ▷ D.toSSet :=
+    congrArg Hom.hom sq.inr_ι
+  exact congrArg (fun f ↦ f.app _ (a, d)) hι
 
 /-- In particular, a minimally marked inner anodyne extension has marked
 anodyne pushout product with any monomorphism. -/
@@ -147,22 +112,14 @@ theorem markedAnodyneExtensions.pushoutObjObjι_flat {K L : SSet.{u}} {f : K ⟶
   obtain ⟨y, rfl⟩ := hf.surjective_app_zero x
   exact ⟨K.σ 0 y, ⟨y, rfl⟩, SSet.σ_naturality_apply f 0 y⟩
 
-/-- Reparametrizing a marked edge by an endomorphism of the interval gives
-a marked edge. -/
-lemma mem_marked_map_edge {a : A.toSSet _⦋1⦌} (ha : a ∈ A.marked) (f : ⦋1⦌ ⟶ ⦋1⦌) :
-    A.toSSet.map f.op a ∈ A.marked := by
-  obtain ⟨k, hk⟩ | rfl := SimplexCategory.eq_of_one_to_one f
-  · have h : ⦋1⦌.const ⦋0⦌ 0 = SimplexCategory.σ 0 := Subsingleton.elim _ _
-    rw [hk, SimplexCategory.const_fac_thru_zero, h, op_comp, Functor.map_comp]
-    exact A.σ_mem_marked _
-  · simpa
-
 open SSet in
 private lemma triangle_mem_marked {a : A.toSSet _⦋1⦌} {b : B.toSSet _⦋1⦌}
     (ha : a ∈ A.marked) (hb : b ∈ B.marked) (z : Δ[2] _⦋1⦌) :
     (SSet.yonedaEquiv.symm ((A.toSSet.σ 1 a, B.toSSet.σ 0 b) : (A ⊗ B).toSSet _⦋2⦌)).app _ z
       ∈ (A ⊗ B).marked := by
+  -- Forget the markings on the tensor to use the simplicial Yoneda formula.
   erw [SSet.yonedaEquiv_symm_app]
+  -- The simplicial operators of the product act coordinatewise.
   refine ⟨?_, ?_⟩
   · change A.toSSet.map (stdSimplex.objEquiv z).op (A.toSSet.σ 1 a) ∈ A.marked
     rw [SimplicialObject.σ_def, ← Functor.map_comp_apply, ← op_comp]
@@ -172,9 +129,16 @@ private lemma triangle_mem_marked {a : A.toSSet _⦋1⦌} {b : B.toSSet _⦋1⦌
     exact mem_marked_map_edge hb _
 
 open SSet in
+private lemma triangle_face {K L : SSet.{u}} (σ : K _⦋2⦌) (l : K ⟶ L) (k : Fin 3) :
+    (SSet.yonedaEquiv.symm σ ≫ l).app _ (SSet.yonedaEquiv (stdSimplex.δ k)) =
+      l.app _ (K.δ k σ) := by
+  rw [NatTrans.comp_app_apply, ← SSet.yonedaEquiv_comp (stdSimplex.δ k)
+    (SSet.yonedaEquiv.symm σ), stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply]
+
+open SSet in
 /-- If a map over a marked base preserves the markings in each variable separately,
 lifting against the spine ensures it preserves product markings. -/
-theorem mem_marked_tensor_of_mem_marked {p : X ⟶ Y}
+theorem map_mem_marked_tensor_of_hasLiftingProperty_spine {p : X ⟶ Y}
     (hp : HasLiftingProperty spineMarkedToSharp p)
     (l : A.toSSet ⊗ B.toSSet ⟶ X.toSSet)
     (hl : ∀ e ∈ (A ⊗ B).marked, (l ≫ p.hom).app _ e ∈ Y.marked)
@@ -194,32 +158,18 @@ theorem mem_marked_tensor_of_mem_marked {p : X ⟶ Y}
   have hd : (A.toSSet ⊗ B.toSSet).δ 1 σ = (a, b) :=
     Prod.ext (δ_comp_σ_self_apply 1 a) (δ_comp_σ_succ_apply 0 b)
   let t : spineMarked ⟶ X := ofEdgesHom (yonedaEquiv.symm σ ≫ l) (by
-    rintro _ (rfl | rfl) <;>
-      simp only [NatTrans.comp_app_apply,
-        ← SSet.yonedaEquiv_comp (stdSimplex.δ _) (SSet.yonedaEquiv.symm σ),
-        stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply, hh, hv] <;> assumption)
+    rintro _ (rfl | rfl) <;> rw [triangle_face] <;> simp only [hh, hv] <;> assumption)
+  have ht_face (k : Fin 3) :
+      t.hom.app _ (SSet.yonedaEquiv (stdSimplex.δ k)) = l.app _ ((A.toSSet ⊗ B.toSSet).δ k σ) :=
+    by
+      simp only [t, ofEdgesHom_hom]
+      exact triangle_face σ l k
   have ht (z : Δ[2] _⦋1⦌) : p.hom.app _ (t.hom.app _ z) ∈ Y.marked := by
     simp only [t, ofEdgesHom_hom]
     exact hl _ (triangle_mem_marked ha hb z)
   have H := (hasLiftingProperty_iff_of_hom_eq_id spineMarkedToSharp spineMarkedToSharp_hom
     p).1 hp t ht (SSet.yonedaEquiv (stdSimplex.δ 1))
-  simpa only [t, ofEdgesHom_hom, NatTrans.comp_app_apply,
-    ← SSet.yonedaEquiv_comp (stdSimplex.δ _) (SSet.yonedaEquiv.symm σ),
-    stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply, hd] using H
-
-/-- For maps that are epimorphisms on underlying simplicial sets, lifting
-controls the markings of every underlying lift by uniqueness. -/
-theorem mem_marked_of_lift_of_epi [Epi i.hom] {p : X ⟶ Y} (h : HasLiftingProperty i p)
-    (l : B.toSSet ⟶ X.toSSet)
-    (ha : ∀ a ∈ A.marked, l.app _ (i.hom.app _ a) ∈ X.marked)
-    (hb : ∀ b ∈ B.marked, (l ≫ p.hom).app _ b ∈ Y.marked) :
-    ∀ b ∈ B.marked, l.app _ b ∈ X.marked := by
-  let a : A ⟶ X := ⟨i.hom ≫ l, ha⟩
-  let b : B ⟶ Y := ⟨l ≫ p.hom, hb⟩
-  have sq : CommSq a i p b := ⟨hom_ext (Category.assoc i.hom l p.hom)⟩
-  have H : l = sq.lift.hom := (cancel_epi i.hom).1 (congrArg Hom.hom sq.fac_left.symm)
-  rw [H]
-  exact fun _ he ↦ map_mem_marked _ he
+  rwa [ht_face, hd] at H
 
 private lemma marked_product_of_epi [Epi i.hom] {p : X ⟶ Y}
     (hi : HasLiftingProperty i p) (hp : HasLiftingProperty spineMarkedToSharp p)
@@ -227,13 +177,13 @@ private lemma marked_product_of_epi [Epi i.hom] {p : X ⟶ Y}
     (ha : ∀ a ∈ A.marked, ∀ d ∈ D.marked, l.app _ (i.hom.app _ a, d) ∈ X.marked)
     (hb : ∀ b ∈ (B ⊗ D).marked, (l ≫ p.hom).app _ b ∈ Y.marked) :
     ∀ b ∈ (B ⊗ D).marked, l.app _ b ∈ X.marked := by
-  refine mem_marked_tensor_of_mem_marked hp l hb ?_ ?_
+  refine map_mem_marked_tensor_of_hasLiftingProperty_spine hp l hb ?_ ?_
   · intro b h x
     let k := lift (𝟙 B.toSSet) (SSet.const x)
     have H (e : B.toSSet _⦋1⦌) : k.app _ e = (e, D.toSSet.σ 0 x) :=
       SSet.lift_id_const_app_one x e
     rw [← H, ← NatTrans.comp_app_apply]
-    apply mem_marked_of_lift_of_epi hi _ _ _ b h
+    apply map_mem_marked_of_hasLiftingProperty_of_epi hi _ _ _ b h
     · intro a h'
       rw [NatTrans.comp_app_apply, H]
       exact ha a h' _ (D.σ_mem_marked x)
@@ -252,6 +202,8 @@ theorem markedAnodyneExtensions.pushoutObjObjι_of_isIso
     (sq : (curriedTensor _).PushoutObjObj i j) [IsIso i.hom] (hi : markedAnodyneExtensions i) :
     markedAnodyneExtensions sq.ι := by
   let s := forgetPushoutObjObj sq
+  -- The horizontal sides of the curried tensor square are the images of
+  -- `i.hom` under right tensoring by the source and target of `j.hom`.
   have : IsIso s.inr := s.isPushout.isIso_inr_of_isIso (inferInstanceAs
     (IsIso ((tensorRight C.toSSet).map i.hom)))
   have : IsIso (s.inr ≫ s.ι) := by
@@ -271,7 +223,6 @@ theorem markedAnodyneExtensions.pushoutObjObjι_of_isIso
     rw [hom_comp, ← u.fac_left, ← Category.assoc, ← hom_comp, sq.inr_ι] at h
     exact h
   · intro e he
-    erw [u.fac_right]
-    exact map_mem_marked b he
+    exact (congrArg (fun f ↦ f.app _ e) u.fac_right).symm ▸ map_mem_marked b he
 
 end TauCeti.MarkedSSet
