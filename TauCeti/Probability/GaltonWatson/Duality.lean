@@ -68,6 +68,14 @@ namespace MeasureTheory.Measure
 
 variable {ν : Measure ℕ} [IsProbabilityMeasure ν]
 
+/-- The extinction event on path space, the paths that reach `0`, is measurable: it is the event
+that the coordinate process enters `{0}`. -/
+private theorem measurableSet_setOf_exists_eq_zero :
+    MeasurableSet {x : ℕ → ℕ | ∃ n, x n = 0} := by
+  simpa only [ne_eq, Function.hittingAfter_eq_top_iff, zero_le, forall_const,
+    Set.mem_singleton_iff, not_forall, not_not] using
+    measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton (0 : ℕ)) 0
+
 /-- Since `0` is absorbing, almost every path of a Galton–Watson chain reaches `0` exactly when the
 path seen from time `n` does. -/
 private theorem setOf_exists_eq_zero_ae_eq_preimage_shift_iterate (ρ : Measure ℕ) (n : ℕ) :

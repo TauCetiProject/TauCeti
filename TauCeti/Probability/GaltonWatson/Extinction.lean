@@ -87,12 +87,6 @@ theorem tendsto_markovChainLaw_gwKernel_setOf_eq_zero (ρ : Measure ℕ) :
       (𝓝 (markovChainLaw ρ ν.gwKernel {x | ∃ n, x n = 0})) :=
   Kernel.tendsto_markovChainLaw_setOf_eq_of_absorbing gwKernel_zero ρ
 
-/-- The paths that reach `0`, the extinction event on path space, form a measurable set. -/
-theorem _root_.TauCeti.Probability.measurableSet_setOf_exists_eq_zero :
-    MeasurableSet {x : ℕ → ℕ | ∃ n, x n = 0} := by
-  rw [ofPred_exists]
-  exact .iUnion fun n => measurableSet_eq_fun (measurable_pi_apply n) measurable_const
-
 /-- The **extinction probability** of the Galton–Watson process with offspring law `ν`: the
 probability that the chain with kernel `ν.gwKernel` started from one individual reaches `0`. -/
 def extinctionProb (ν : Measure ℕ) [IsProbabilityMeasure ν] : ℝ :=
@@ -225,8 +219,11 @@ theorem IsGaltonWatson.measureReal_pos_pos (h : IsGaltonWatson ν Z μ)
 /-- A Galton–Watson process dies out with probability `ν.extinctionProb`. -/
 theorem IsGaltonWatson.measureReal_exists_eq_zero (h : IsGaltonWatson ν Z μ) :
     μ.real {ω | ∃ n, Z n ω = 0} = ν.extinctionProb := by
+  have measurableSet_exists_apply_eq_zero : MeasurableSet {x : ℕ → ℕ | ∃ n, x n = 0} := by
+    rw [ofPred_exists]
+    exact .iUnion fun n => measurableSet_eq_fun (measurable_pi_apply n) measurable_const
   rw [isGaltonWatson_iff.1 h |>.measureReal_eq (p := fun x => ∃ n, x n = 0)
-    measurableSet_setOf_exists_eq_zero, extinctionProb_def]
+    measurableSet_exists_apply_eq_zero, extinctionProb_def]
 
 /-- The probabilities that a Galton–Watson process has died out by generation `n` increase to its
 extinction probability. -/
