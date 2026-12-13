@@ -216,6 +216,14 @@ theorem trivializationAt_mk_inv_smul_snd {b' b : B}
         ⟨b, mk G p ((trivializationAt G P b' ⟨b, p⟩).2⁻¹ • v)⟩).2 = v := by
   rw [trivializationAt_mk_snd hb, smul_inv_smul]
 
+/-- In the preferred trivialization at `b'`, the class `[p, v]` has coordinate `v` when `p` is the
+point of `P` with coordinate `1` in the preferred trivialization of `P` at `b'`. -/
+theorem trivializationAt_mk_symm_one_snd [∀ b, Nonempty (P b)] {b' b : B}
+    (hb : b ∈ (trivializationAt G P b').baseSet) (v : F) :
+    (trivializationAt F (AssociatedBundle G P F) b'
+        ⟨b, mk G ((trivializationAt G P b').symm b 1) v⟩).2 = v := by
+  rw [trivializationAt_mk_snd hb, (trivializationAt G P b').apply_mk_symm hb, one_smul]
+
 /-- **The classes are the orbits of the action.** The classes of `(p • g, v)` and of
 `(p, g • v)` agree. -/
 @[simp]

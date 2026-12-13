@@ -165,9 +165,9 @@ theorem inCoordinates_apply_eq [∀ b, Nonempty (P b)] {b' b : B}
   rw [Trivialization.symmL_apply _ hb₁]
   -- The inverse chart sends `v` to `[p, v]`, since `p` has coordinate `1`.
   have h₁ : (trivializationAt F₁ (AssociatedBundle G P F₁) b').symm b v = mk G p v := by
-    conv_rhs => rw [← (trivializationAt F₁ (AssociatedBundle G P F₁) b').symm_apply_apply_mk hb₁
-      (mk G p v)]
-    rw [trivializationAt_mk_snd hb, (trivializationAt G P b').apply_mk_symm hb, one_smul]
+    have h :=
+      (trivializationAt F₁ (AssociatedBundle G P F₁) b').symm_apply_apply_mk hb₁ (mk G p v)
+    rwa [trivializationAt_mk_symm_one_snd hb] at h
   rw [h₁, ContinuousLinearEquiv.eq_symm_apply, mkContinuousLinearEquiv_apply]
   exact mk_symm_one_trivializationAt_snd hb _
 

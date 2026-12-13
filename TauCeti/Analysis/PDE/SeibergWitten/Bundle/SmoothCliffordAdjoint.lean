@@ -172,14 +172,10 @@ private theorem trivializationAt_twoFormEquiv_cliffordRestrictionAdjoint_snd
           |>.conjContinuousAlgEquiv).symm T := by
     ext w
     simp
-  -- In the preferred chart of `Λ²_s` at `x₀`, the class `[p, α]` reads `α`.
-  have hchart (α : TwoFormModel hQ b) :
-      (trivializationAt (TwoFormModel hQ b) (s.twoFormBundle hQ b) x₀
-        ⟨x, AssociatedBundle.mk SpinC p α⟩).2 = α := by
-    rw [AssociatedBundle.trivializationAt_mk_snd hx,
-      (trivializationAt SpinC s.P x₀).apply_mk_symm hx, one_smul]
-  -- Read `τ_x (T)` in the frame `p`, and `T` in the preferred charts.
-  rw [twoFormEquiv_apply s p, coe_cliffordRestrictionAdjoint_eq s p, hchart, hcoord, hM, hconj]
+  -- Read `τ_x (T)` in the frame `p`, and `T` in the preferred charts; in the preferred chart of
+  -- `Λ²_s` at `x₀`, the class `[p, α]` reads `α`.
+  rw [twoFormEquiv_apply s p, coe_cliffordRestrictionAdjoint_eq s p,
+    AssociatedBundle.trivializationAt_mk_symm_one_snd hx, hcoord, hM, hconj]
   -- Both sides are the model adjoint of `T` read in the frame `p`, up to the frame change.
   rw [LinearIsometryEquiv.toLinearEquiv_symm, exteriorPower.map_map_symm]
 
