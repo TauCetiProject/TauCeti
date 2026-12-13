@@ -266,6 +266,25 @@ end
 
 end OneSimplex
 
+/-- The simplicial map classifying a continuous map from the topological simplex. -/
+noncomputable def singularSimplex {X : TopCat.{u}} {m : ℕ}
+    (f : C(StdSimplex ℝ (Fin (m + 1)), X)) : Δ[m] ⟶ TopCat.toSSet.obj X :=
+  SSet.yonedaEquiv.symm ((X.toSSetObjEquiv _).symm f)
+
+/-- The continuous map underlying the classifying simplex of `f` is `f`. -/
+@[simp]
+lemma toSSetObjEquiv_yonedaEquiv_singularSimplex {X : TopCat.{u}} {m : ℕ}
+    (f : C(StdSimplex ℝ (Fin (m + 1)), X)) :
+    X.toSSetObjEquiv _ (SSet.yonedaEquiv (singularSimplex f)) = f := by
+  simp [singularSimplex]
+
+/-- Postcomposition of a classified simplex acts on the underlying continuous map. -/
+lemma toSSetObjEquiv_yonedaEquiv_comp_toSSet_map {X Y : TopCat.{u}} {m : ℕ}
+    (σ : Δ[m] ⟶ TopCat.toSSet.obj X) (p : X ⟶ Y) :
+    Y.toSSetObjEquiv _ (SSet.yonedaEquiv (σ ≫ TopCat.toSSet.map p)) =
+      (ConcreteCategory.hom p).comp (X.toSSetObjEquiv _ (SSet.yonedaEquiv σ)) := by
+  rw [SSet.yonedaEquiv_comp, toSSetObjEquiv_toSSet_map_app]
+
 /-- A morphism from a standard simplex to the singular simplicial set of a space is determined by
 the continuous map underlying the corresponding singular simplex. -/
 lemma hom_ext_stdSimplex {X : TopCat.{u}} {m : ℕ} {f g : Δ[m] ⟶ TopCat.toSSet.obj X}
