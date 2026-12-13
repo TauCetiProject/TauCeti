@@ -394,9 +394,10 @@ theorem eNorm_integral_le_eLpNorm_sub (hf : MartingaleOnCover f ℱ μ)
 
 end MartingaleOnCover
 
-/-- **Finite tests are not dense in `L¹` on a purely infinite tail.** If every tail event has
-measure `0` or `∞`, every element of the `L¹` closure of the levels of martingales on a cover that
-are almost everywhere constant up to some time has integral zero. -/
+/-- **The `L¹` closure of finite tests has integral zero on a purely infinite tail.** If every
+tail event has measure `0` or `∞`, every element of the `L¹` closure of the levels of martingales
+on a cover that are almost everywhere constant up to some time has integral zero. Hence these
+tests are not dense in `L¹` as soon as some `L¹` function has nonzero integral. -/
 theorem closure_setOf_ae_eq_subset_setOf_integral_eq_zero
     (hS : ∀ A, MeasurableSet[⨅ j, ℱ j] A → μ A = 0 ∨ μ A = ∞) :
     closure {u : Lp E 1 μ | ∃ (f : ι → Ω → E) (a n : ι), MartingaleOnCover f ℱ μ ∧
