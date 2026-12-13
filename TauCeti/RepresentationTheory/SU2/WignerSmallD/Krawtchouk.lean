@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Krawtchouk
 public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Basic
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Data.Nat.Choose.Sum
 
 /-!
 # Krawtchouk polynomials and Wigner's small `d`-functions

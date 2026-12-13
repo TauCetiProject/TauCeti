@@ -27,7 +27,8 @@ Its classical parameter range is `s ≤ N` and `p ≠ 0`.
 
 ## Main results
 
-* `TauCeti.krawtchoukPolynomial_zero`, `TauCeti.krawtchoukPolynomial_one`: degrees zero and one.
+* `TauCeti.krawtchoukPolynomial_degree_zero`, `TauCeti.krawtchoukPolynomial_degree_one`: degrees
+  zero and one.
 * `TauCeti.krawtchoukPolynomial_zero_right`: normalization at `x = 0`.
 * `TauCeti.krawtchoukPolynomial_comm`: `K_s(x) = K_x(s)` for natural `s`, `x`.
 * `TauCeti.choose_mul_krawtchoukPolynomial`: for `s ≤ N`,
@@ -64,12 +65,13 @@ theorem krawtchoukPolynomial_def (N s : ℕ) (p x : ℝ) :
 
 /-- `K_0(x) = 1`. -/
 @[simp]
-theorem krawtchoukPolynomial_zero (N : ℕ) (p x : ℝ) : krawtchoukPolynomial N 0 p x = 1 := by
+theorem krawtchoukPolynomial_degree_zero (N : ℕ) (p x : ℝ) :
+    krawtchoukPolynomial N 0 p x = 1 := by
   simp [krawtchoukPolynomial_def]
 
 /-- `K_1(x; p, N) = 1 - x / (N p)`, including the totalized cases `N = 0` and `p = 0`. -/
 @[simp]
-theorem krawtchoukPolynomial_one (N : ℕ) (p x : ℝ) :
+theorem krawtchoukPolynomial_degree_one (N : ℕ) (p x : ℝ) :
     krawtchoukPolynomial N 1 p x = 1 - x / (N * p) := by
   simp [krawtchoukPolynomial_def, sum_range_succ, div_mul_eq_div_mul_one_div]
   ring
@@ -140,25 +142,5 @@ theorem choose_mul_krawtchoukPolynomial (N s x : ℕ) (hs : s ≤ N) (p : ℝ) :
     linear_combination (s.choose j : ℝ) * p⁻¹ ^ j * hmul
   · rw [ascPochhammer_eval_neg_natCast_of_lt (n := j) (k := x) (by omega)]
     simp
-
-/-- The coefficient sum of `TauCeti.choose_mul_krawtchoukPolynomial` at row `k + n`, column `k` and
-`N = k + e`, reindexed by `l = k - t` and extended to the range `t ≤ k + e`. -/
-theorem sum_antidiagonal_choose_mul_pow {R : Type*} [CommSemiring R] (k n e : ℕ) (a : R) :
-    ∑ lr ∈ antidiagonal (k + n), (k.choose lr.1 : R) * a ^ lr.1 * (e.choose lr.2 : R) =
-      ∑ t ∈ range (k + e + 1), (k.choose t * e.choose (t + n) : ℕ) * a ^ (k - t) := by
-  rw [Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-    ← sum_subset (range_subset_range.2 (by omega : k + 1 ≤ k + n + 1)) fun l _ hl ↦ by
-      rw [mem_range, not_lt] at hl
-      rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, zero_mul, zero_mul],
-    ← sum_subset (range_subset_range.2 (by omega : k + 1 ≤ k + e + 1)) fun t _ ht ↦ by
-      rw [mem_range, not_lt] at ht
-      rw [Nat.choose_eq_zero_of_lt (by omega), zero_mul, Nat.cast_zero, zero_mul],
-    ← sum_range_reflect]
-  refine sum_congr rfl fun t ht ↦ ?_
-  have ht : t ≤ k := Nat.lt_succ_iff.1 (mem_range.1 ht)
-  rw [show k + 1 - 1 - t = k - t by omega, show k + n - (k - t) = t + n by omega,
-    Nat.choose_symm ht]
-  push_cast
-  ring
 
 end TauCeti
