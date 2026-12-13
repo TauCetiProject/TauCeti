@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.ChangeOfVariables
-public import TauCeti.Analysis.Fourier.Multiplier.Norm
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fourier.Continuous
@@ -24,9 +23,9 @@ before constructing bounded extensions and do not require spatial integrability 
 For uniformly essentially bounded symbols, integrability of `m g` follows from strong
 measurability on vectors. The statements themselves need no regularity of the symbol. In particular,
 they apply to discontinuous interval symbols. Translating and dilating such symbols is the
-operation used to compare norms of interval projections. Frequency reflection also preserves
-`FourierMultiplierBound` and `fourierMultiplierNorm` at every exponent, retaining the
-`Lᵖ` membership clause even at exponent zero.
+operation used to compare norms of interval projections. The full multiplier bounds and optimal
+norms, including frequency reflection, are transported in
+`TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables`.
 
 ## References
 
@@ -122,43 +121,5 @@ theorem eLpNorm_fourierInv_symbol_comp_smul_le_iff (m : V → X →L[ℂ] Y) {c 
       eLpNorm_fourierInv_symbol_comp_smul_le hm (inv_ne_zero hc) hg hgp
   · intro hm g hg hgp
     exact eLpNorm_fourierInv_symbol_comp_smul_le hm hc hg hgp
-
-section Reflection
-
-variable [CompleteSpace X] [CompleteSpace Y] {D : ℝ≥0}
-
-/-- Reflecting the frequency variable preserves every full-core multiplier bound. -/
-theorem FourierMultiplierBound.comp_neg (h : FourierMultiplierBound p m D) :
-    FourierMultiplierBound p (fun ξ ↦ m (-ξ)) D := by
-  have hneg := Measure.measurePreserving_neg (volume : Measure V)
-  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp h.isFourierSymbol).1
-  have hs : IsFourierSymbol volume (fun ξ ↦ m (-ξ)) := isFourierSymbol_iff.mpr
-    ⟨⟨B, hneg.quasiMeasurePreserving.ae hB⟩, fun x ↦
-      ((isFourierSymbol_iff.mp h.isFourierSymbol).2 x).comp_measurePreserving hneg⟩
-  refine ⟨hs, fun {a} ha hap ↦ ?_⟩
-  have hFi : 𝓕⁻ (fun ξ ↦ a (-ξ)) = fun x ↦ 𝓕⁻ a (-x) :=
-    funext (Real.fourierInv_comp_linearIsometry (LinearIsometryEquiv.neg ℝ) a)
-  obtain ⟨hout, _⟩ := h.memLp_and_eLpNorm_le ha.comp_neg
-    (hFi.symm ▸ hap.comp_measurePreserving hneg)
-  have hFo : 𝓕⁻ (fun ξ ↦ m (-ξ) (a ξ)) =
-      fun x ↦ 𝓕⁻ (fun ξ ↦ m ξ (a (-ξ))) (-x) := by
-    simpa only [Function.comp_def, LinearIsometryEquiv.coe_neg, neg_neg] using
-      funext (Real.fourierInv_comp_linearIsometry (LinearIsometryEquiv.neg ℝ)
-        (fun ξ ↦ m ξ (a (-ξ))))
-  refine ⟨hFo.symm ▸ hout.comp_measurePreserving hneg, ?_⟩
-  simpa only [neg_one_smul] using eLpNorm_fourierInv_symbol_comp_smul_le
-    (fun _ hv hvp ↦ (h.memLp_and_eLpNorm_le hv hvp).2) (c := -1) (by norm_num) ha hap
-
-/-- Frequency reflection preserves the optimal multiplier norm at every exponent. -/
-@[simp]
-theorem fourierMultiplierNorm_comp_neg (m : V → X →L[ℂ] Y) :
-    fourierMultiplierNorm p (fun ξ ↦ m (-ξ)) = fourierMultiplierNorm p m := by
-  apply le_antisymm
-  · exact le_fourierMultiplierNorm_iff.mpr fun D h ↦ h.comp_neg.norm_le
-  · apply le_fourierMultiplierNorm_iff.mpr
-    intro D h
-    simpa only [neg_neg] using h.comp_neg.norm_le
-
-end Reflection
 
 end TauCeti

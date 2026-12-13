@@ -14,7 +14,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fourier.CharacterAnnihilator
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.Analysis.InnerProductSpace.Adjoint
+public import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Integral.Bochner.Star
@@ -123,6 +123,16 @@ theorem _root_.ContinuousLinearEquiv.fourierInv_comp (A : E ≃L[ℝ] E) (f : E 
       𝓕⁻ f (ContinuousLinearMap.adjoint (A.symm : E →L[ℝ] E) y) := by
   simp only [Real.fourierInv_eq_fourier_neg, A.fourier_comp, map_neg]
 
+/-- The inverse Fourier transform after a linear change of coordinates, as a function:
+precompose by the inverse adjoint and multiply by the inverse absolute determinant. -/
+theorem _root_.ContinuousLinearEquiv.fourierInv_comp_eq_smul_comp_adjointEquiv
+    (A : E ≃L[ℝ] E) (f : E → F) :
+    𝓕⁻ (f ∘ A) = |LinearMap.det (A : E →ₗ[ℝ] E)|⁻¹ •
+      (𝓕⁻ f ∘ A.symm.adjointEquiv) := by
+  ext x
+  simp only [A.fourierInv_comp, Pi.smul_apply, Function.comp_apply,
+    ContinuousLinearEquiv.adjointEquiv_apply]
+
 /-- Composing frequency data with a real linear automorphism multiplies the inverse Fourier
 `Lᵖ` seminorm by `|det A| ^ (1 / p - 1)`. This holds for arbitrary complex normed fibres and
 both extended endpoints, using `(1 / p).toReal = 0` at `p = 0` and `p = ∞`. -/
@@ -135,12 +145,8 @@ theorem _root_.ContinuousLinearEquiv.eLpNorm_fourierInv_comp (A : E ≃L[ℝ] E)
     (LinearEquiv.isUnit_det' A.toLinearEquiv).ne_zero
   have hsym : LinearMap.det (A.symm : E →ₗ[ℝ] E) =
       (LinearMap.det (A : E →ₗ[ℝ] E))⁻¹ := LinearEquiv.det_coe_symm A.toLinearEquiv
-  have hfun : 𝓕⁻ (f ∘ A) = |LinearMap.det (A : E →ₗ[ℝ] E)|⁻¹ •
-      (𝓕⁻ f ∘ A.symm.adjointEquiv) := by
-    ext x
-    simp only [A.fourierInv_comp, Pi.smul_apply, Function.comp_apply,
-      ContinuousLinearEquiv.adjointEquiv_apply]
-  rw [hfun, eLpNorm_const_smul, Measure.eLpNorm_comp_continuousLinearEquiv, ← mul_assoc]
+  rw [A.fourierInv_comp_eq_smul_comp_adjointEquiv, eLpNorm_const_smul,
+    Measure.eLpNorm_comp_continuousLinearEquiv, ← mul_assoc]
   congr 1
   simp only [ContinuousLinearEquiv.det_adjointEquiv, star_trivial, hsym, inv_inv]
   rw [← ofReal_norm, norm_inv, Real.norm_eq_abs, abs_abs,
@@ -350,13 +356,9 @@ theorem _root_.MeasureTheory.MemLp.fourierInv_comp_affine {f : E → F} {p : ℝ
     rw [heq]
     exact hf.congr_norm (hphase.aestronglyMeasurable.smul hf.aestronglyMeasurable)
       (.of_forall fun x ↦ (Circle.norm_smul _ _).symm)
-  have heq : (𝓕⁻ fun ξ ↦ f (A ξ + b)) =
-      |LinearMap.det (A : E →ₗ[ℝ] E)|⁻¹ •
-        (𝓕⁻ (fun ξ ↦ f (ξ + b)) ∘ A.symm.adjointEquiv) := by
-    ext x
-    simpa only [Pi.smul_apply, Function.comp_def, ContinuousLinearEquiv.adjointEquiv_apply]
-      using A.fourierInv_comp (fun ξ ↦ f (ξ + b)) x
-  rw [heq]
+  -- Expose the linear precomposition so the function-valued transform formula can rewrite it.
+  rw [show (fun ξ ↦ f (A ξ + b)) = (fun ξ ↦ f (ξ + b)) ∘ A from rfl,
+    A.fourierInv_comp_eq_smul_comp_adjointEquiv]
   exact (ht.comp_continuousLinearEquiv A.symm.adjointEquiv).const_smul _
 
 /-- Translating and dilating frequency data by `ξ ↦ R⁻¹ • (ξ - a)`, for `R > 0`,

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Multiplier.LinearChangeOfVariables
 public import TauCeti.Analysis.Fourier.Multiplier.ChangeOfVariables
+public import TauCeti.Analysis.Fourier.Multiplier.Norm
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 
@@ -51,16 +52,12 @@ theorem FourierMultiplierBound.comp_affine (h : FourierMultiplierBound p m C)
   have hA := MeasureTheory.Measure.LinearMap.quasiMeasurePreserving volume
     (A : V →ₗ[ℝ] V) A.toLinearEquiv.isUnit_det'.ne_zero
   have hq := (measurePreserving_add_right (volume : Measure V) b).quasiMeasurePreserving.comp hA
-  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp h.isFourierSymbol).1
-  have hs : IsFourierSymbol volume (fun ξ ↦ m (A ξ + b)) :=
-    isFourierSymbol_iff.mpr ⟨⟨B, hq.ae hB⟩, fun x ↦
-      ((isFourierSymbol_iff.mp h.isFourierSymbol).2 x).comp_quasiMeasurePreserving hq⟩
   have ht : ∀ g : V → X, Integrable g → MemLp (𝓕⁻ g) p volume →
       eLpNorm (𝓕⁻ fun ξ ↦ m (ξ + b) (g ξ)) p volume ≤ C * eLpNorm (𝓕⁻ g) p volume := by
     intro g hg hgp
     simpa only [sub_neg_eq_add] using eLpNorm_fourierInv_symbol_comp_sub_const_le
       (fun _ hv hvp ↦ (h.memLp_and_eLpNorm_le hv hvp).2) (-b) hg hgp
-  refine ⟨hs, fun {g} hg hgp ↦ ?_⟩
+  refine ⟨h.isFourierSymbol.comp_quasiMeasurePreserving hq, fun {g} hg hgp ↦ ?_⟩
   have hb := eLpNorm_fourierInv_symbol_comp_continuousLinearEquiv_le ht A hg hgp
   let v : V → X := fun ξ ↦ g (A.symm (ξ - b))
   have hv : Integrable v := (memLp_one_iff_integrable.1
@@ -88,5 +85,16 @@ theorem fourierMultiplierNorm_comp_affine (m : V → X →L[ℂ] Y)
     (A : V ≃L[ℝ] V) (b : V) :
     fourierMultiplierNorm p (fun ξ ↦ m (A ξ + b)) = fourierMultiplierNorm p m := by
   simp only [fourierMultiplierNorm_def, iInf_subtype, fourierMultiplierBound_comp_affine_iff]
+
+/-- Reflecting the frequency variable preserves every full-core multiplier bound. -/
+theorem FourierMultiplierBound.comp_neg (h : FourierMultiplierBound p m C) :
+    FourierMultiplierBound p (fun ξ ↦ m (-ξ)) C := by
+  simpa using h.comp_affine (ContinuousLinearEquiv.neg ℝ) 0
+
+/-- Frequency reflection preserves the optimal multiplier norm at every exponent. -/
+@[simp]
+theorem fourierMultiplierNorm_comp_neg (m : V → X →L[ℂ] Y) :
+    fourierMultiplierNorm p (fun ξ ↦ m (-ξ)) = fourierMultiplierNorm p m := by
+  simpa using fourierMultiplierNorm_comp_affine (p := p) m (ContinuousLinearEquiv.neg ℝ) 0
 
 end TauCeti
