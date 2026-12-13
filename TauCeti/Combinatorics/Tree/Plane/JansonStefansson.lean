@@ -98,7 +98,7 @@ def jsExpand : PlaneTree α → PlaneTree α
 recurse on the white grandchildren below the first black child, and on the tree left
 after removing that child and its descendants. -/
 @[elab_as_elim]
-theorem jsWhite_induction {P : PlaneTree α → Prop} (t : PlaneTree α)
+theorem jsWhite_induction_on {P : PlaneTree α → Prop} (t : PlaneTree α)
     (nil : ∀ a, P (node a []))
     (cons : ∀ a b ws bs, (∀ w ∈ ws, P w) → P (node a bs) → P (node a (node b ws :: bs))) :
     P t := by
@@ -108,7 +108,7 @@ theorem jsWhite_induction {P : PlaneTree α → Prop} (t : PlaneTree α)
   | case3 b ws bs a hw hb => exact cons a b ws bs hw hb
 
 @[simp] theorem jsExpand_jsWhite (t : PlaneTree α) : t.jsWhite.jsExpand = t := by
-  induction t using jsWhite_induction with
+  induction t using jsWhite_induction_on with
   | nil => simp [leaf_def]
   | cons a b ws bs hw hb =>
     have hs : (ws.map jsWhite).map jsExpand = ws := by
@@ -155,7 +155,7 @@ theorem jsWhite_bijective : Function.Bijective (jsWhite : PlaneTree α → Plane
 
 /-- The multiset of labels is unchanged by the Janson–Stefánsson transformation. -/
 theorem labels_jsWhite_perm (t : PlaneTree α) : t.jsWhite.labels.Perm t.labels := by
-  induction t using jsWhite_induction with
+  induction t using jsWhite_induction_on with
   | nil => simp [leaf_def]
   | cons a b ws bs hw hb =>
     rw [jsWhite_node, PlaneForest.jsChain_cons, label_node, children_node, ← jsWhite_node]
@@ -205,7 +205,7 @@ theorem degrees_jsWhite_perm (t : PlaneTree α) :
     t.jsWhite.degrees.Perm (t.vertices.map fun u ↦
       if u.length % 2 = 0 then 0 else t.degreeAt u + 1) := by
   suffices t.jsWhite.degrees.Perm (jsDegrees t 0) by simpa [jsDegrees] using this
-  induction t using jsWhite_induction with
+  induction t using jsWhite_induction_on with
   | nil => simp [jsDegrees_node]
   | cons a b ws bs hw hb =>
     rw [jsWhite_node, PlaneForest.jsChain_cons, label_node, children_node, ← jsWhite_node]
