@@ -110,13 +110,17 @@ private theorem rCoeff_ascent {u w : W} {i : B} (hw : cs.IsRightDescent w i)
   generalize cs.length (w * cs.simple i) = n
   generalize invCoeff cs (u * cs.simple i) (w * cs.simple i) = a
   generalize invCoeff cs u (w * cs.simple i) = b
-  have e₁ : ((n + 1 : ℕ) : ℤ) - m = ((n : ℤ) - m) + 1 := by push_cast; ring
-  have e₂ : (n : ℤ) - ((m + 1 : ℕ) : ℤ) = ((n : ℤ) - m) + -1 := by push_cast; ring
-  have hinv : (T 1 * T (-1) : ℤ[T;T⁻¹]) = 1 := by rw [← T_add]; simp
-  have hT2 : (T 2 : ℤ[T;T⁻¹]) = T 1 * T 1 := by rw [← T_add]; norm_num
-  rw [e₁, e₂, T_add, T_add, hT2]
-  linear_combination (-1 : ℤ[T;T⁻¹]) ^ (m + n) * T ((n : ℤ) - m) *
-    (a * T 1 - T 1 * T 1 * b + b * (T 1 * T 1 - 1)) * hinv
+  -- The monomial identities behind the recursion coefficients `v ^ 2` and `v ^ 2 - 1`.
+  have h₁ : (T 2 * T ((n : ℤ) - (m + 1 : ℕ)) : ℤ[T;T⁻¹]) = T (((n + 1 : ℕ) : ℤ) - m) := by
+    rw [← T_add]; congr 1; push_cast; ring
+  have h₂ : (T 2 * T ((n : ℤ) - m) : ℤ[T;T⁻¹]) = T (((n + 1 : ℕ) : ℤ) - m) * T 1 := by
+    simp only [← T_add]; congr 1; push_cast; ring
+  have h₃ : (T ((n : ℤ) - m) : ℤ[T;T⁻¹]) = T (((n + 1 : ℕ) : ℤ) - m) * T (-1) := by
+    rw [← T_add]; congr 1; push_cast; ring
+  calc _ = (-1) ^ (m + n + 1) * (T 2 * T ((n : ℤ) - (m + 1 : ℕ))) * a +
+        (-1) ^ (m + n) * (T 2 * T ((n : ℤ) - m) - T ((n : ℤ) - m)) * b := by
+          rw [h₁, h₂, h₃]; ring
+    _ = _ := by ring
 
 private theorem exists_toLaurent_expand_eq_rCoeff (u w : W) :
     ∃ p : ℤ[X], toLaurent (expand ℤ 2 p) = rCoeff cs u w := by
@@ -171,8 +175,11 @@ theorem basisTw_repr_inverse_Tw_inv (u w : W) :
   have hT : T ((cs.length u : ℤ) - cs.length w) * T ((cs.length w : ℤ) - cs.length u) =
       (1 : ℤ[T;T⁻¹]) := by
     rw [← T_add]; simp
-  generalize invCoeff cs u w = a
-  linear_combination (-a * (-1 : ℤ[T;T⁻¹]) ^ (k + k)) * hT - a * hsign
+  calc invCoeff cs u w = ((-1) ^ k * (-1) ^ k) *
+        (T ((cs.length u : ℤ) - cs.length w) * T ((cs.length w : ℤ) - cs.length u)) *
+          invCoeff cs u w := by
+        rw [← pow_add, hsign, hT, one_mul, one_mul]
+    _ = _ := by ring
 
 /-- **Existence of the R-polynomials**: `TauCeti.rPolynomial` satisfies the defining support,
 normalization and right-descent conditions, for every choice of right descent. -/

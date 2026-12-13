@@ -217,10 +217,10 @@ theorem basisTw_repr_inverse_Tw_inv_of_isRightDescent {w : W} {i : B}
       (basisTw c cs).repr (Ring.inverse (Tw c cs (w * cs.simple i)⁻¹)) (u * cs.simple i) -
         if cs.IsRightDescent u i then 0
         else c * (basisTw c cs).repr (Ring.inverse (Tw c cs (w * cs.simple i)⁻¹)) u := by
-  rw [inverse_Tw_inv_of_isRightDescent h]
-  simp only [mul_inv_rev, inv_simple, mul_sub, ← Algebra.commutes, ← Algebra.smul_def, map_sub,
-    map_smul, Finsupp.coe_sub, Finsupp.coe_smul, Pi.sub_apply, basisTw_repr_mul_T, Pi.smul_apply,
-    smul_eq_mul]
+  rw [inverse_Tw_inv_of_isRightDescent h, mul_sub, ← Algebra.commutes, ← Algebra.smul_def]
+  -- Take the `u`-th coordinate, which is linear, then expand the generator term.
+  rw [← (basisTw c cs).coord_apply, map_sub, map_smul, (basisTw c cs).coord_apply,
+    (basisTw c cs).coord_apply, basisTw_repr_mul_T, smul_eq_mul]
   split_ifs <;> ring
 
 end Ring
