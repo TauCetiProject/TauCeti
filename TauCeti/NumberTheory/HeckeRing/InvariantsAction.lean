@@ -159,25 +159,27 @@ namespace HeckeCoset
 
 variable {Γ₁ Γ₂ Γ₃ : Subgroup G}
 
-/-- **The Hecke operator of a double coset in the opposite convention.** For a Hecke triple
-`(Γ₁, Δ, Γ₂)` and a double coset `D = Γ₁ g Γ₂ = ⊔ᵢ Γ₁ aᵢ`, the operator from `Γ₁`-invariants to
-`Γ₂`-invariants sending `v` to `∑ᵢ ρ(aᵢ⁻¹) v`
-(`HeckeCoset.invariantsHeckeOpposite_eq_sum_of_rightCosets`). It is the operator
+/-- **The Hecke operator of a double coset in the opposite convention.** For a double coset
+`D = Γ₁ g Γ₂ = ⊔ᵢ Γ₁ aᵢ` that is a finite union of right cosets of `Γ₁` (as it is for a Hecke
+triple `(Γ₁, Δ, Γ₂)`), the operator from `Γ₁`-invariants to `Γ₂`-invariants sending `v` to
+`∑ᵢ ρ(aᵢ⁻¹) v` (`HeckeCoset.invariantsHeckeOpposite_eq_sum_of_rightCosets`). It is the operator
 `HeckeCoset.invariantsHecke` of the inverted double coset `Γ₂ g⁻¹ Γ₁` of `Δ⁻¹`. -/
-noncomputable def invariantsHeckeOpposite [IsHeckeTriple Δ Γ₁ Γ₂] (D : HeckeCoset Δ Γ₁ Γ₂) :
+noncomputable def invariantsHeckeOpposite (D : HeckeCoset Δ Γ₁ Γ₂)
+    [Finite (DecompQuotient Γ₂ Γ₁ ((invEquiv D).rep : G))] :
     invariants (ρ.comp Γ₁.subtype) →ₗ[R] invariants (ρ.comp Γ₂.subtype) :=
   (invEquiv D).invariantsHecke ρ
 
 /-- The opposite action of `D` is the action of the inverted double coset. -/
-theorem invariantsHeckeOpposite_def [IsHeckeTriple Δ Γ₁ Γ₂] (D : HeckeCoset Δ Γ₁ Γ₂) :
+theorem invariantsHeckeOpposite_def (D : HeckeCoset Δ Γ₁ Γ₂)
+    [Finite (DecompQuotient Γ₂ Γ₁ ((invEquiv D).rep : G))] :
     D.invariantsHeckeOpposite ρ = (invEquiv D).invariantsHecke ρ :=
   (rfl)
 
 /-- **The opposite action through right cosets.** If the right cosets `Γ₁ aᵢ` are pairwise
 distinct and cover `D = Γ₁ g Γ₂`, then `D` acts on a `Γ₁`-invariant vector `v` by
 `∑ᵢ ρ(aᵢ⁻¹) v`. -/
-theorem invariantsHeckeOpposite_eq_sum_of_rightCosets [IsHeckeTriple Δ Γ₁ Γ₂]
-    (D : HeckeCoset Δ Γ₁ Γ₂) {ι : Type*} [Fintype ι] {a : ι → G}
+theorem invariantsHeckeOpposite_eq_sum_of_rightCosets (D : HeckeCoset Δ Γ₁ Γ₂)
+    [Finite (DecompQuotient Γ₂ Γ₁ ((invEquiv D).rep : G))] {ι : Type*} [Fintype ι] {a : ι → G}
     (hcover : doubleCoset (D.rep : G) Γ₁ Γ₂ = ⋃ i, MulOpposite.op (a i) • (Γ₁ : Set G))
     (hinj : Function.Injective fun i ↦ MulOpposite.op (a i) • (Γ₁ : Set G))
     (v : invariants (ρ.comp Γ₁.subtype)) :
@@ -188,7 +190,8 @@ theorem invariantsHeckeOpposite_eq_sum_of_rightCosets [IsHeckeTriple Δ Γ₁ Γ
 
 /-- The opposite action of `D` is the sum over the inverses of the chosen right-coset
 representatives `HeckeCoset.rightCosetRep`. -/
-theorem invariantsHeckeOpposite_apply [IsHeckeTriple Δ Γ₁ Γ₂] (D : HeckeCoset Δ Γ₁ Γ₂)
+theorem invariantsHeckeOpposite_apply (D : HeckeCoset Δ Γ₁ Γ₂)
+    [Finite (DecompQuotient Γ₂ Γ₁ ((invEquiv D).rep : G))]
     [Fintype (DecompQuotient Γ₂ Γ₁ (D.out : G)⁻¹)] (v : invariants (ρ.comp Γ₁.subtype)) :
     (D.invariantsHeckeOpposite ρ v : V) =
       ∑ w : DecompQuotient Γ₂ Γ₁ (D.out : G)⁻¹, ρ (rightCosetRep D w)⁻¹ (v : V) := by
@@ -199,8 +202,9 @@ theorem invariantsHeckeOpposite_apply [IsHeckeTriple Δ Γ₁ Γ₂] (D : HeckeC
 variable {ρ} in
 /-- An intertwining map `φ` commutes with the opposite actions of a double coset on the
 invariants of its source and target. -/
-theorem invariantsHeckeOpposite_map [IsHeckeTriple Δ Γ₁ Γ₂] (D : HeckeCoset Δ Γ₁ Γ₂)
-    {W : Type*} [AddCommGroup W] [Module R W] {σ : Representation R G W}
+theorem invariantsHeckeOpposite_map (D : HeckeCoset Δ Γ₁ Γ₂)
+    [Finite (DecompQuotient Γ₂ Γ₁ ((invEquiv D).rep : G))] {W : Type*} [AddCommGroup W]
+    [Module R W] {σ : Representation R G W}
     (φ : ρ.IntertwiningMap σ) :
     (φ.res Γ₂.subtype).invariantsMap ∘ₗ D.invariantsHeckeOpposite ρ =
       D.invariantsHeckeOpposite σ ∘ₗ (φ.res Γ₁.subtype).invariantsMap :=
