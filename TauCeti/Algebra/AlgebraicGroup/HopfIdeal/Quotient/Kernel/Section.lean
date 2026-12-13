@@ -134,8 +134,8 @@ theorem bijective_mapDomain_mul_toConv_comp :
         BialgHom.mapDomain i.hom n' * toConv (g'.ofConv.comp s) := heq
     -- Applying the quotient map recovers the second coordinate.
     have hg := congrArg (BialgHom.mapDomain p.hom) heq'
-    simp only [map_mul, h.mapDomain_hom_mapDomain_hom, one_mul, mapDomain_hom_toConv_comp s hs,
-      toConv_ofConv] at hg
+    simp only [map_mul, h.mapDomain_hom_mapDomain_hom_eq_one, one_mul,
+      mapDomain_hom_toConv_comp s hs, toConv_ofConv] at hg
     -- The first coordinates then agree, since `N(A) → G(A)` is injective.
     rw [hg, mul_left_inj] at heq'
     rw [BialgHom.mapDomain_injective_of_surjective i.hom h.surjective heq', hg]
@@ -171,7 +171,7 @@ theorem sectionProductPointsEquiv_symm_apply_snd (e : WithConv (G →ₐ[R] A)) 
     ((h.sectionProductPointsEquiv s hs A).symm e).2 = BialgHom.mapDomain p.hom e := by
   have he := congrArg (BialgHom.mapDomain p.hom)
     ((h.sectionProductPointsEquiv s hs A).apply_symm_apply e)
-  rw [sectionProductPointsEquiv_apply, map_mul, h.mapDomain_hom_mapDomain_hom, one_mul,
+  rw [sectionProductPointsEquiv_apply, map_mul, h.mapDomain_hom_mapDomain_hom_eq_one, one_mul,
     mapDomain_hom_toConv_comp s hs, toConv_ofConv] at he
   exact he
 
@@ -254,7 +254,7 @@ theorem sectionProductAlgHom_comp_hom :
   have hid := toConv_comp_sectionProductAlgHom i s (AlgHom.id R (N ⊗[R] Q))
   rw [AlgHom.id_comp, AlgHom.id_comp, AlgHom.id_comp] at hid
   have hp := congrArg (BialgHom.mapDomain p.hom) hid
-  rw [map_mul, h.mapDomain_hom_mapDomain_hom, one_mul, mapDomain_hom_toConv_comp s hs,
+  rw [map_mul, h.mapDomain_hom_mapDomain_hom_eq_one, one_mul, mapDomain_hom_toConv_comp s hs,
     BialgHom.mapDomain_apply, ofConv_toConv] at hp
   exact toConv_injective hp
 
