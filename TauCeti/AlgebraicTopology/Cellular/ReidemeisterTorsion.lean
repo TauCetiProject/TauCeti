@@ -20,8 +20,10 @@ homomorphism `f : R[G] →+* Q` into a reduced Artinian ring, such as the total 
 `ℤ[G]` for a finitely generated `G`, its **cellular Reidemeister torsion**
 `TauCeti.cellularReidemeisterTorsion` is the componentwise torsion of this based complex along
 `f` (`HomologicalComplex.componentwiseReidemeisterTorsion`): its component in each residue field
-of `Q` is the torsion of the cellular complex with coefficients in that field, and is `0` exactly
-when that complex is not acyclic.
+of `Q` is the torsion of the cellular complex with coefficients in that field. When `C` has cells
+in only finitely many dimensions, a component is `0` exactly when that complex is not acyclic;
+when `C` has cells in infinitely many dimensions, the torsion is `0`
+(`HomologicalComplex.componentwiseReidemeisterTorsion_of_not_finite`).
 
 The lifts are determined only up to the action of `G`. Translating each lift `s n i` by
 `g n i ∈ G` multiplies the basis vector of the lifted cell by the deck monomial `[g n i]` of
@@ -37,7 +39,8 @@ So the torsion is well defined modulo signs and the images of deck monomials
 this class is the **cellular torsion class** `TauCeti.cellularTorsionClass` of the cover, defined
 with no choice of lifts or numberings (`TauCeti.mk_cellularReidemeisterTorsion`), and in particular
 its zero pattern in the residue fields of `Q` does not depend on these choices
-(`TauCeti.TorsionClass.map_eq_zero_iff_of_mk_eq_mk`). A ring homomorphism `g : Q →+* Q'` between
+(`TauCeti.TorsionClass.map_eq_zero_iff_of_mk_eq_mk`). If `C` has cells in infinitely many
+dimensions, the class is that of `0`. A ring homomorphism `g : Q →+* Q'` between
 reduced Artinian rings carries the class along `f` to the class along `g ∘ f`
 (`TauCeti.map_cellularTorsionClass`); this is how the cellular torsion of a cover with deck group
 `H`, read in the total ring of fractions of `ℤ[H]`, is compared with a torsion read in a total ring
@@ -98,8 +101,9 @@ variable (s : ∀ n, cell C n → letI := cwComplexPreimage C hG.isCoveringMap; 
 numbered by `e n`, and a ring homomorphism `f : R[G] →+* Q` into a reduced Artinian ring, the
 componentwise torsion along `f` of the cellular chain complex of the lift `p ⁻¹' C`, based by the
 lifted cells over the group ring `R[G]`. Its component in each residue field of `Q` is the torsion
-of the cellular complex with coefficients in that field, and is `0` exactly when that complex is
-not acyclic. -/
+of the cellular complex with coefficients in that field. When `C` has cells in only finitely many
+dimensions, a component is `0` exactly when that complex is not acyclic; when `C` has cells in
+infinitely many dimensions, the torsion is `0`. -/
 def cellularReidemeisterTorsion (f : MonoidAlgebra R G →+* Q) : Q :=
   (cellularChainComplexGroupRing C hG R).componentwiseReidemeisterTorsion
     (cellularChainComplexGroupRingBasis C hG R s hs e) f
@@ -172,15 +176,13 @@ theorem cellularReidemeisterTorsion_eq_mul_of_eq_smul
     congr 1
     exact Units.ext (det_cellularChainComplexGroupRingBasis_natCast_of_eq_smul hss' n)
   have hF_neg (i : ℤ) (hi : i < 0) : F i = 1 := by
-    obtain ⟨j, rfl⟩ := Int.exists_eq_neg_ofNat hi.le
-    obtain _ | j := j
-    · simp at hi
+    obtain ⟨j, rfl⟩ := Int.eq_negSucc_of_lt_zero hi
     have hdet : ((cellularChainComplexGroupRingBasis C hG R s hs e (Int.negSucc j)).isUnit_det
         (cellularChainComplexGroupRingBasis C hG R s' hs' e (Int.negSucc j))).unit = 1 :=
       Units.ext <| by
         rw [IsUnit.unit_spec, Basis.det_isEmpty, AlternatingMap.constOfIsEmpty_apply,
           Function.const_apply, Units.val_one]
-    simp only [F, show -((j + 1 : ℕ) : ℤ) = Int.negSucc j from rfl, hdet, one_zpow]
+    simp only [F, hdet, one_zpow]
   -- The factors of positive degree are finitely many.
   have hΓ : (Function.mulSupport Γ).Finite := by
     refine (hn.preimage Nat.cast_injective.injOn).subset fun n hΓn ↦ ?_
@@ -237,7 +239,8 @@ variable [RelCWComplex.FiniteType C]
 dimension and a ring homomorphism `f : R[G] →+* Q` into a reduced Artinian ring, the class of the
 cellular torsion `TauCeti.cellularReidemeisterTorsion` modulo signs and the images under `f` of the
 deck monomials. It does not depend on the lifts and numberings of the cells used to compute it
-(`TauCeti.mk_cellularReidemeisterTorsion`). -/
+(`TauCeti.mk_cellularReidemeisterTorsion`). If `C` has cells in infinitely many dimensions, it is
+the class of `0`, as the torsion is then `0`. -/
 def cellularTorsionClass (f : MonoidAlgebra R G →+* Q) :
     TorsionClass ((Units.map (f : MonoidAlgebra R G →* Q)).comp
       (MonoidAlgebra.of R G).toHomUnits) :=

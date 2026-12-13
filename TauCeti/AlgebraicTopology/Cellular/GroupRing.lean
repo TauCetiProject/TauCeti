@@ -258,20 +258,15 @@ theorem cellularChainComplexGroupRingBasis_natCast_apply_of_eq_smul
   refine (cellularChainComplexGroupRingBasis C hG R s hs e n).repr.injective <|
     Finsupp.ext fun j' ↦ MonoidAlgebra.coeff_injective <| Finsupp.ext fun h ↦ ?_
   rw [coeff_cellularChainComplexGroupRingBasis_repr,
-    cellularChainComplexGroupRingBasis_natCast_apply, Basis.repr_self, LinearEquiv.map_smul,
-    Basis.repr_self, Finsupp.smul_apply, Finsupp.single_apply, Finsupp.single_apply, smul_eq_mul,
+    cellularChainComplexGroupRingBasis_natCast_apply]
+  simp only [Basis.repr_self, map_smul, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul,
     MonoidAlgebra.of_apply]
   -- The lifted cell `s' n i` is `h • s n i'` exactly when `i' = i` and `h = g n i`.
   have hcell : ∀ i i' : cell C n, s' n i = h • s n i' ↔ i = i' ∧ g n i = h := by
     intro i i'
     rw [hss']
-    refine ⟨fun hgh ↦ ?_, fun ⟨hii', hgh⟩ ↦ by rw [← hii', hgh]⟩
-    have hii' : i = i' := by
-      have := congrArg (fun c ↦ (cellPreimageEquiv C hG.isCoveringMap n c).1) hgh
-      simpa only [cellPreimageEquiv_smul_fst, hs] using this
-    subst hii'
-    have := isCancelSMul_cellPreimage C hG (n := n)
-    exact ⟨rfl, IsCancelSMul.right_cancel _ _ _ hgh⟩
+    simpa only [sigmaSMulLiftEquiv_apply, Sigma.mk.inj_iff, heq_iff_eq] using
+      (sigmaSMulLiftEquiv C hG (s n) (hs n)).injective.eq_iff (a := ⟨i, g n i⟩) (b := ⟨i', h⟩)
   by_cases hj : e n ((e' n).symm j) = j'
   · subst hj
     simp only [Equiv.symm_apply_apply, ite_true]
