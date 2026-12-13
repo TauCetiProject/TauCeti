@@ -109,6 +109,26 @@ theorem mem_posRootCone_iff [Fintype I] {φ : Dual K H} :
     φ ∈ R.posRootCone ↔ ∃ c : I → ℕ, ∑ i, c i • R.root i = φ :=
   Submodule.mem_span_range_iff_exists_fun ℕ
 
+/-- An element of the root lattice is an integral combination of the simple roots, written with
+coefficients in `K`. -/
+theorem exists_linearCombination_intCast_eq {φ : Dual K H} (hφ : φ ∈ R.rootLattice) :
+    ∃ f : I →₀ ℤ,
+      Finsupp.linearCombination K R.root (f.mapRange (Int.cast : ℤ → K) Int.cast_zero) = φ := by
+  obtain ⟨f, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp (R.rootLattice_def ▸ hφ)
+  refine ⟨f, ?_⟩
+  rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp)]
+  exact Finsupp.sum_congr fun k _ ↦ Int.cast_smul_eq_zsmul K _ _
+
+/-- An element of the positive root cone is a nonnegative integral combination of the simple roots,
+written with coefficients in `K`. -/
+theorem exists_linearCombination_natCast_eq {φ : Dual K H} (hφ : φ ∈ R.posRootCone) :
+    ∃ f : I →₀ ℕ,
+      Finsupp.linearCombination K R.root (f.mapRange (Nat.cast : ℕ → K) Nat.cast_zero) = φ := by
+  obtain ⟨f, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp (R.posRootCone_def ▸ hφ)
+  refine ⟨f, ?_⟩
+  rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp)]
+  exact Finsupp.sum_congr fun k _ ↦ Nat.cast_smul_eq_nsmul K _ _
+
 /-- The positive root cone lies in the root lattice. -/
 theorem posRootCone_le_rootLattice : R.posRootCone ≤ R.rootLattice.restrictScalars ℕ :=
   Submodule.span_le_restrictScalars ℕ ℤ _

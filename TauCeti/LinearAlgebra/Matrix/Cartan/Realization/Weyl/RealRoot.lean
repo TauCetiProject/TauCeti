@@ -76,6 +76,13 @@ def realRoots : Set (Dual K H) := {β | ∃ (w : R.weylGroup hA) (i : I), w • 
 def inversionSet (w : R.weylGroup hA) : Set (Dual K H) :=
   {β | β ∈ R.realRoots hA ∧ β ∈ R.posRootCone ∧ -(w • β) ∈ R.posRootCone}
 
+theorem realRoots_def :
+    R.realRoots hA = {β | ∃ (w : R.weylGroup hA) (i : I), w • R.root i = β} := (rfl)
+
+theorem inversionSet_def (w : R.weylGroup hA) :
+    R.inversionSet hA w =
+      {β | β ∈ R.realRoots hA ∧ β ∈ R.posRootCone ∧ -(w • β) ∈ R.posRootCone} := (rfl)
+
 variable {R hA}
 
 theorem mem_realRoots_iff {β : Dual K H} :
@@ -138,26 +145,6 @@ variable {A : Matrix I I ℤ} (R : CartanRealization (A.map (Int.cast : ℤ → 
 theorem realRoots_subset_rootLattice : R.realRoots hA ⊆ R.rootLattice := by
   rintro _ ⟨w, i, rfl⟩
   exact (R.apply_mem_rootLattice_iff_of_mem_weylGroup hA w.property).mpr (R.root_mem_rootLattice i)
-
-/-- An element of the root lattice is an integral combination of the simple roots, written with
-coefficients in `K`. -/
-private theorem exists_linearCombination_intCast_eq {φ : Dual K H} (hφ : φ ∈ R.rootLattice) :
-    ∃ f : I →₀ ℤ,
-      Finsupp.linearCombination K R.root (f.mapRange (Int.cast : ℤ → K) Int.cast_zero) = φ := by
-  obtain ⟨f, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp (R.rootLattice_def ▸ hφ)
-  refine ⟨f, ?_⟩
-  rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp)]
-  exact Finsupp.sum_congr fun k _ ↦ Int.cast_smul_eq_zsmul K _ _
-
-/-- An element of the positive root cone is a nonnegative integral combination of the simple roots,
-written with coefficients in `K`. -/
-private theorem exists_linearCombination_natCast_eq {φ : Dual K H} (hφ : φ ∈ R.posRootCone) :
-    ∃ f : I →₀ ℕ,
-      Finsupp.linearCombination K R.root (f.mapRange (Nat.cast : ℕ → K) Nat.cast_zero) = φ := by
-  obtain ⟨f, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp (R.posRootCone_def ▸ hφ)
-  refine ⟨f, ?_⟩
-  rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp)]
-  exact Finsupp.sum_congr fun k _ ↦ Nat.cast_smul_eq_nsmul K _ _
 
 variable [CharZero K]
 
