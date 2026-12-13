@@ -273,7 +273,7 @@ theorem iSup_splitHeckeEigenPart_eq_top [StarRing 𝕜] [IsAlgClosed 𝕜] (k : 
       splitHeckeOperator_adjoint hv.conjPlace_ne B j (hv.mem_splitSphericalVectors y.property)
         (hv.mem_splitSphericalVectors z.property) fun g ↦ hρ _
   · simp [T, hv, splitHeckeAwayFromLevel_eq_zero_of_not_isSplitOffLevel (v := v.conjPlace)
-      fun h ↦ hv (by simpa using h.conjPlace)]
+      (isSplitOffLevel_conjPlace_iff.not.mpr hv)]
 
 open scoped Classical in
 /-- **A Hecke element separating an eigenpart.** For an eigensystem `q` and a finite set `F` of
