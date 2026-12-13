@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.MonoidAlgebra.ScalarExtension
 public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 public import TauCeti.RepresentationTheory.Symmetric.PermutationModule.Form
@@ -63,6 +64,8 @@ here do not require characteristic zero.
 * `TauCeti.YoungTableau.tabloid_eq_iff_rowIndex_eq`: two tableaux have the same tabloid exactly when
   they put every label in the same row.
 * `TauCeti.YoungTableau.polytabloid_relabel`: relabeling translates the polytabloid.
+* `TauCeti.YoungTableau.monoidAlgebraScalarMap_polytabloid`: mapping the tabloid coefficients
+  preserves the polytabloid of each tableau.
 * `TauCeti.YoungTableau.polytabloid_eq_single_of_colSubgroup_eq_bot`: with nothing to
   antisymmetrize over, the polytabloid is the bare tabloid.
 * `TauCeti.YoungTableau.polytabloid_coeff_eq_zero_of_forall_ne`: only the tabloids reachable from
@@ -210,6 +213,15 @@ theorem polytabloid_eq_sum (t : YoungTableau μ) :
           MonoidAlgebra.single ((q : Equiv.Perm (Fin μ.card)) • tabloid t) (1 : R) := by
   rw [polytabloid, columnAntisymmetrizer_def]
   simp [MonoidAlgebra.of_apply, Representation.asAlgebraHom_single]
+
+/-- Mapping the coefficients of a polytabloid sends it to the polytabloid of the same tableau:
+the signs in its tabloid expansion are integers. -/
+@[simp]
+theorem monoidAlgebraScalarMap_polytabloid {S : Type*} [CommRing S] [Algebra R S]
+    (t : YoungTableau μ) :
+    monoidAlgebraScalarMap R S _ (polytabloid (R := R) t) = polytabloid (R := S) t := by
+  simp only [polytabloid_eq_sum, Int.cast_smul_eq_zsmul, map_sum, map_zsmul,
+    monoidAlgebraScalarMap_single, map_one]
 
 /-- Relabeling a tableau translates its polytabloid: `e_{σt} = σ · e_t`. -/
 @[simp]

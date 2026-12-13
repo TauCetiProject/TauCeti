@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Module
 import TauCeti.Algebra.MonoidAlgebra.Basic
-import TauCeti.Algebra.MonoidAlgebra.ScalarExtension
 import TauCeti.GroupTheory.Coset.Basic
 
 /-!
@@ -416,9 +415,14 @@ theorem sum_garnirShuffleTerm_eq_zero (t : YoungTableau μ) {X : Finset (Fin μ.
   have h := asAlgebraHom_antisymmetrizerOn_polytabloid_eq_zero (R := ℤ) t hX hcard
   rw [asAlgebraHom_antisymmetrizerOn_polytabloid_eq_card_nsmul_sum_garnirShuffleTerm] at h
   have hℤ := (nsmul_eq_zero_iff_right (Nat.card_pos (α := (colSubgroup t).subgroupOf G)).ne').mp h
-  simpa only [garnirShuffleTerm, polytabloid_eq_sum, Int.cast_smul_eq_zsmul, map_sum, map_zsmul,
-    monoidAlgebraScalarMap_single, map_one, map_zero] using
-    congrArg (monoidAlgebraScalarMap ℤ R _) hℤ
+  have hmap (q : GarnirShuffle t X) :
+      monoidAlgebraScalarMap ℤ R _ (garnirShuffleTerm (R := ℤ) t X q) =
+        garnirShuffleTerm (R := R) t X q := by
+    induction q using QuotientGroup.induction_on with
+    | H g =>
+      simp only [garnirShuffleTerm_mk, Int.cast_smul_eq_zsmul, map_zsmul,
+        monoidAlgebraScalarMap_polytabloid]
+  simpa only [map_sum, hmap, map_zero] using congrArg (monoidAlgebraScalarMap ℤ R _) hℤ
 
 /-- At a Garnir set the identity coset has coefficient one, so the polytabloid is the negative
 sum of the remaining shuffles, with integral coefficients. -/
