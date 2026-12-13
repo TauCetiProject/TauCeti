@@ -98,14 +98,19 @@ namespace Ideal.Filtration
 
 variable (F : I.Filtration M)
 
-variable {F} in
-/-- The monomial `m tⁿ` lies in the Rees module of `F` when `m ∈ F.N n`. -/
-theorem single_mem_submodule {n : ℕ} {m : M} (hm : m ∈ F.N n) : single R n m ∈ F.submodule := by
-  intro i
+/-- For a family of submodules `P`, every coefficient of the monomial `m tⁿ` with `m ∈ P n` lies in
+the corresponding member of the family. -/
+private theorem coeff_single_mem {P : ℕ → Submodule R M} {n : ℕ} {m : M} (hm : m ∈ P n) (i : ℕ) :
+    (single R n m).coeff i ∈ P i := by
   rw [coeff_single, Finsupp.single_apply]
   split_ifs with h
   · exact h ▸ hm
   · exact zero_mem _
+
+variable {F} in
+/-- The monomial `m tⁿ` lies in the Rees module of `F` when `m ∈ F.N n`. -/
+theorem single_mem_submodule {n : ℕ} {m : M} (hm : m ∈ F.N n) : single R n m ∈ F.submodule :=
+  coeff_single_mem hm
 
 /-- The monomial `m tⁿ` of the Rees module, as a linear function of `m ∈ F.N n`. -/
 private noncomputable def singleLinear (n : ℕ) : ↥(F.N n) →ₗ[R] F.submodule.restrictScalars R where
@@ -160,9 +165,13 @@ noncomputable def toAssociatedGraded : F.submodule.restrictScalars R →ₗ[R] F
         refine (em _).imp_right fun h ↦ ?_
         rw [Finset.mem_val, Finsupp.notMem_support_iff] at h
         simp [h]⟩ }
-  -- Both sides agree degreewise, where the quotient map is additive and `R`-linear.
-  map_add' _ _ := DFinsupp.ext fun _ ↦ (rfl)
-  map_smul' _ _ := DFinsupp.ext fun _ ↦ (rfl)
+  -- Degreewise, the `n`-th coefficient is additive and `R`-linear, and so is the quotient map.
+  map_add' f g := DFinsupp.ext fun n ↦
+    (congrArg Submodule.Quotient.mk (Subtype.ext (Finsupp.add_apply _ _ n))).trans
+      (Submodule.Quotient.mk_add _)
+  map_smul' r f := DFinsupp.ext fun n ↦
+    (congrArg Submodule.Quotient.mk (Subtype.ext (Finsupp.smul_apply r _ n))).trans
+      (Submodule.Quotient.mk_smul _ r _)
 
 variable {F}
 
@@ -232,6 +241,30 @@ theorem toAssociatedGraded_smul (r : reesAlgebra I) (f : F.submodule.restrictSca
         reesAlgebra.toAssociatedGraded_monomial ha, AssociatedGraded.mk_smul_mk]
     | add f g hf hg => rw [smul_add, map_add, hf, hg, map_add, smul_add]
 
+/-- The monomial `m tⁿ` of the Rees module, for `m ∈ I • F.N n`, lies in `I R_F(M)`, the action of
+the degree-zero part `I` of the Rees algebra. -/
+theorem single_mem_map_algebraMap_smul_top {n : ℕ} {m : M} (hm : m ∈ I • F.N n) :
+    (⟨single R n m, single_mem_submodule (Submodule.smul_le_right hm)⟩ :
+        F.submodule.restrictScalars R) ∈
+      (I.map (algebraMap R (reesAlgebra I)) • ⊤ :
+        Submodule (reesAlgebra I) (F.submodule.restrictScalars R)) := by
+  -- Each `m` is a sum of `a • m'` with `a ∈ I`, and `(a • m') tⁿ` is `a` acting on `m' tⁿ`.
+  induction hm using Submodule.smul_induction_on' with
+  | smul a ha m hm =>
+    have h : (⟨single R n (a • m), single_mem_submodule (Submodule.smul_mem _ a hm)⟩ :
+        F.submodule.restrictScalars R) =
+        algebraMap R (reesAlgebra I) a • ⟨single R n m, single_mem_submodule hm⟩ :=
+      Subtype.ext ((single_smul n a m).trans (algebraMap_smul (reesAlgebra I) a _).symm)
+    exact h ▸ Submodule.smul_mem_smul (Ideal.mem_map_of_mem _ ha) Submodule.mem_top
+  | add m₁ hm₁ m₂ hm₂ ih₁ ih₂ =>
+    have h : (⟨single R n (m₁ + m₂), single_mem_submodule
+        (add_mem (Submodule.smul_le_right hm₁) (Submodule.smul_le_right hm₂))⟩ :
+        F.submodule.restrictScalars R) =
+        ⟨single R n m₁, single_mem_submodule (Submodule.smul_le_right hm₁)⟩ +
+          ⟨single R n m₂, single_mem_submodule (Submodule.smul_le_right hm₂)⟩ :=
+      Subtype.ext (single_add n m₁ m₂)
+    exact h ▸ add_mem ih₁ ih₂
+
 /-- For the `I`-adic filtration `Iⁿ N`, a Rees polynomial lies in `I R_I(N)` exactly when its
 `n`-th coefficient lies in `Iⁿ⁺¹ N` for every `n`. -/
 theorem mem_map_algebraMap_smul_top_stableFiltration_iff {N : Submodule R M}
@@ -246,28 +279,9 @@ theorem mem_map_algebraMap_smul_top_stableFiltration_iff {N : Submodule R M}
     · rw [← reesAlgebra.ker_toAssociatedGraded] at ha
       rw [toAssociatedGraded_smul, RingHom.mem_ker.mp ha, zero_smul]
     · rw [map_add, hg, hg', add_zero]
-  · -- Write `f` as the sum of its monomials, and each coefficient as a sum of `a • m`, `a ∈ I`.
-    have hsingle (n : ℕ) {m : M} (hm : m ∈ I • (I.stableFiltration N).N n)
-        (hm' : single R n m ∈ (I.stableFiltration N).submodule.restrictScalars R) :
-        (⟨single R n m, hm'⟩ : (I.stableFiltration N).submodule.restrictScalars R) ∈
-          (I.map (algebraMap R (reesAlgebra I)) • ⊤ :
-            Submodule (reesAlgebra I) ((I.stableFiltration N).submodule.restrictScalars R)) := by
-      induction hm using Submodule.smul_induction_on' with
-      | smul a ha m hm =>
-        have h : (⟨single R n (a • m), hm'⟩ :
-            (I.stableFiltration N).submodule.restrictScalars R) =
-            algebraMap R (reesAlgebra I) a • ⟨single R n m, single_mem_submodule hm⟩ :=
-          Subtype.ext ((single_smul n a m).trans (algebraMap_smul (reesAlgebra I) a _).symm)
-        exact h ▸ Submodule.smul_mem_smul (Ideal.mem_map_of_mem _ ha) Submodule.mem_top
-      | add m₁ hm₁ m₂ hm₂ ih₁ ih₂ =>
-        have h : (⟨single R n (m₁ + m₂), hm'⟩ :
-            (I.stableFiltration N).submodule.restrictScalars R) =
-            ⟨single R n m₁, single_mem_submodule (Submodule.smul_le_right hm₁)⟩ +
-              ⟨single R n m₂, single_mem_submodule (Submodule.smul_le_right hm₂)⟩ :=
-          Subtype.ext (single_add n m₁ m₂)
-        exact h ▸ add_mem (ih₁ _) (ih₂ _)
+  · -- Write `f` as the sum of its monomials, each lying in `I R_I(N)`.
     rw [← sum_single_coeff f]
-    refine Submodule.sum_mem _ fun n _ ↦ hsingle n ?_ _
+    refine Submodule.sum_mem _ fun n _ ↦ single_mem_map_algebraMap_smul_top ?_
     rw [stableFiltration_N, ← Submodule.mul_smul, ← pow_succ']
     exact h n
 
@@ -327,11 +341,7 @@ theorem quotientMk_eq_zero_iff (f : (I.stableFiltration N).submodule.restrictSca
 theorem mk_eq_zero_iff {n : ℕ} (x : ↥((I.stableFiltration N).N n)) :
     mk I N n x = 0 ↔ (x : M) ∈ (I.stableFiltration N).N (n + 1) := by
   rw [mk_apply, quotientMk_eq_zero_iff]
-  refine ⟨fun h ↦ by simpa using h n, fun h i ↦ ?_⟩
-  rw [coeff_single, Finsupp.single_apply]
-  split_ifs with hi
-  · exact hi ▸ h
-  · exact zero_mem _
+  exact ⟨fun h ↦ by simpa using h n, Filtration.coeff_single_mem (P := fun i ↦ I ^ (i + 1) • N)⟩
 
 /-- The kernel of the degree-`n` class map is `Iⁿ⁺¹ N`, inside `Iⁿ N`. -/
 theorem ker_mk (n : ℕ) :
