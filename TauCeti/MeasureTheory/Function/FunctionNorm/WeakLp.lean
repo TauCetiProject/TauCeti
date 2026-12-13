@@ -15,6 +15,12 @@ import Mathlib.Tactic.Ring
 For every `p`, the power Marcinkiewicz norm of a real weak `Lᵖ` class equals its weak
 Lebesgue norm. When `1 < p`, the spaces also have the same a.e. representatives,
 so this identification gives a linear isometric equivalence.
+
+## References
+
+* P. van den Bosch, *The Grothendieck property of Weak Lp spaces and Marcinkiewicz spaces*,
+  master's thesis, TU Delft, 2019, Definition 3.6 and Lemmas 3.14 and 3.20.
+* B. de Pagter and F. Sukochev, <https://arxiv.org/abs/1912.01162>, §5 and Corollary 6.4.
 -/
 
 public noncomputable section
