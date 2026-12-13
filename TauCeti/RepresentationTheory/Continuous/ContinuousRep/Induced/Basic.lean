@@ -387,7 +387,7 @@ theorem finsum_ind_indSingle [H.FiniteIndex] (φ : indV H σ) :
   have := Fintype.ofFinite (Γ ⧸ H)
   rw [finsum_eq_sum_of_fintype]
   refine Subtype.ext (ContinuousMap.ext fun x => ?_)
-  rw [Submodule.coe_sum, ContinuousMap.sum_apply,
+  rw [Submodule.coe_sum, sum_apply,
     Finset.sum_eq_single_of_mem ((x⁻¹ : Γ) : Γ ⧸ H) (Finset.mem_univ _)]
   · have hmem : x * Quotient.out ((x⁻¹ : Γ) : Γ ⧸ H) ∈ H := by
       simpa using QuotientGroup.eq.1 (QuotientGroup.out_eq' ((x⁻¹ : Γ) : Γ ⧸ H)).symm
