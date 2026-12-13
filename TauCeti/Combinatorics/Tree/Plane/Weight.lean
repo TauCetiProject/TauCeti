@@ -76,6 +76,39 @@ theorem partitionFunction_def (w : ℕ → ℝ≥0∞) (n : ℕ) :
     ⟨fun t => Nat.ne_of_gt t.val.size_pos t.property⟩
   simp [partitionFunction_def]
 
+/-- Reindex a weighted sum over admissible degree lists as one over finite degree words. -/
+private theorem tsum_list_prod_eq_tsum_fin_prod (w : ℕ → ℝ≥0∞) (n : ℕ) :
+    (∑' x : {x : List ℕ // x.length = n ∧ x.sum + 1 = n}, (x.val.map w).prod) =
+      ∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, ∏ i, w (x.val i) := by
+  have hlist (x : Fin n → ℕ) :
+      ((Equiv.vectorEquivFin ℕ n).symm x).val = List.ofFn x := by
+    -- This pin has no `vectorEquivFin_symm_apply`; the inverse is definitionally `ofFn`.
+    have hvec : (Equiv.vectorEquivFin ℕ n).symm x = List.Vector.ofFn x := rfl
+    rw [hvec]
+    exact List.Vector.toList_ofFn x
+  let toVector := (Equiv.vectorEquivFin ℕ n).symm.subtypeEquiv
+    (p := fun x => (∑ i, x i) + 1 = n) (q := fun x => x.val.sum + 1 = n)
+    (fun x => by rw [hlist, List.sum_ofFn])
+  let toList := Equiv.subtypeSubtypeEquivSubtypeInter
+    (fun x : List ℕ => x.length = n) (fun x => x.sum + 1 = n)
+  let degreeWordEquiv := toVector.trans toList
+  have degreeWordEquiv_apply (x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}) :
+      (degreeWordEquiv x).val = List.ofFn x.val := by
+    calc
+      _ = (toList (toVector x)).val :=
+        congrArg Subtype.val (Equiv.trans_apply toVector toList x)
+      _ = (toVector x).val.val :=
+        Equiv.subtypeSubtypeEquivSubtypeInter_apply_coe
+          (fun l : List ℕ => l.length = n) (fun l => l.sum + 1 = n) (toVector x)
+      _ = List.ofFn x.val := by
+        have hv : (toVector x).val = (Equiv.vectorEquivFin ℕ n).symm x.val := by
+          rw [Equiv.subtypeEquiv_apply]
+        rw [hv, hlist]
+  symm
+  simpa only [degreeWordEquiv_apply, List.map_ofFn, List.prod_ofFn,
+    Function.comp_apply] using
+    (Equiv.tsum_eq degreeWordEquiv (fun x => (x.val.map w).prod))
+
 /-- `(n : ℝ≥0∞) * partitionFunction w n` equals
 `∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, ∏ i, w (x.val i)`.
 When `n = 0`, the admissible degree-word subtype is empty. The conclusion applies to arbitrary
@@ -96,31 +129,7 @@ theorem mul_partitionFunction_eq_tsum_prod (w : ℕ → ℝ≥0∞) (n : ℕ) :
         List.prod_rotate] using
         (Equiv.tsum_eq (markedTreeEquivRotatedDegrees n)
           (fun x : {x : List ℕ // x.length = n ∧ x.sum + 1 = n} => (x.val.map w).prod))
-    _ = ∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, ∏ i, w (x.val i) := by
-      have hlist (x : Fin n → ℕ) :
-          ((Equiv.vectorEquivFin ℕ n).symm x).val = List.ofFn x := by
-        have hvec : (Equiv.vectorEquivFin ℕ n).symm x = List.Vector.ofFn x := rfl
-        rw [hvec]
-        exact List.Vector.toList_ofFn x
-      let toVector := (Equiv.vectorEquivFin ℕ n).symm.subtypeEquiv
-        (p := fun x => (∑ i, x i) + 1 = n) (q := fun x => x.val.sum + 1 = n)
-        (fun x => by rw [hlist, List.sum_ofFn])
-      let toList := Equiv.subtypeSubtypeEquivSubtypeInter
-        (fun x : List ℕ => x.length = n) (fun x => x.sum + 1 = n)
-      have apply_toList (x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}) :
-          ((toVector.trans toList) x).val = List.ofFn x.val := by
-        calc
-          _ = (toList (toVector x)).val :=
-            congrArg Subtype.val (Equiv.trans_apply toVector toList x)
-          _ = (toVector x).val.val :=
-            Equiv.subtypeSubtypeEquivSubtypeInter_apply_coe
-              (fun l : List ℕ => l.length = n) (fun l => l.sum + 1 = n) (toVector x)
-          _ = List.ofFn x.val := by
-            have hv : (toVector x).val = (Equiv.vectorEquivFin ℕ n).symm x.val := rfl
-            rw [hv, hlist]
-      symm
-      simpa only [apply_toList, List.map_ofFn, List.prod_ofFn,
-        Function.comp_apply] using
-        (Equiv.tsum_eq (toVector.trans toList) (fun x => (x.val.map w).prod))
+    _ = ∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, ∏ i, w (x.val i) :=
+      tsum_list_prod_eq_tsum_fin_prod w n
 
 end TauCeti.PlaneTree
