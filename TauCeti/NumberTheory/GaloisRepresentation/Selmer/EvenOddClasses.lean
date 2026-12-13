@@ -13,6 +13,7 @@ import TauCeti.Algebra.Module.ZMod.Dual
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Even and odd classes in the Tate twists of a CM field
@@ -51,8 +52,10 @@ Let `z` be a cocycle with the local conditions of the even classes and `c` an in
 part `z + z ∘ (g ↦ g^c)` is an even class, and its odd part `z − z ∘ (g ↦ g^c)` is an odd class
 when `S = ∅` and `e ≠ 0`. The two parts add up to `2 • z`, not to `z`: only when `2` is invertible
 on the coefficients, for instance when `ℓ` is odd, do their halves split `z` into an even and an odd
-cocycle. Finally, the additive maps `u : O/ℓ^ν → ℤ/ℓ^ν` turn a cocycle for `cyc^{−e}` into
-cocycles for `cyc^{−e} mod ℓ^ν`, and they detect the elements of `O/ℓ^ν`.
+cocycle. Finally, the additive maps `u : O/ℓ^ν → ℤ_ℓ/ℓ^ν`, where `ℤ_ℓ/ℓ^ν` is `ℤ/ℓ^ν`, separate
+the points of `O/ℓ^ν`, and each of them commutes with the action of `ℤ_ℓ`, so composition with it
+is a map `u_* : Ev_e(O, S, ν) → Ev_e(ℤ_ℓ, S, ν)`, with `(u_* z)(g) = u(z(g))`. This reduces
+statements about the values of even classes to the coefficients `ℤ_ℓ`.
 
 ## Main definitions
 
@@ -79,9 +82,11 @@ cocycles for `cyc^{−e} mod ℓ^ν`, and they detect the elements of `O/ℓ^ν`
   local conditions of `Ev_e(O, S, ν)` is an even class.
 * `TauCeti.GaloisRep.sub_comp_algAutCongr_mem_shaOdd`: for `e ≠ 0`, the odd part of a cocycle
   unramified outside `ℓ` with the local condition above `ℓ` is an odd class.
-* `TauCeti.GaloisRep.eq_zero_of_forall_cocycle_comp_apply_eq_zero`: for a cocycle `z` in
-  `(O/ℓ^ν)(−e)`, an element of `O/ℓ^ν` killed by every additive `u : O/ℓ^ν → ℤ/ℓ^ν` for which
-  `u ∘ z` is a cocycle for `cyc^{−e} mod ℓ^ν` is zero.
+* `TauCeti.GaloisRep.comp_mem_evenClasses`: for `ℤ_ℓ`-algebras `O`, `O'`, composition with an
+  additive map `u : O/ℓ^ν → O'/ℓ^ν` maps `Ev_e(O, S, ν)` to `Ev_e(O', S, ν)`; for `O' = ℤ_ℓ` this
+  is the map `u_*`.
+* `TauCeti.GaloisRep.eq_zero_of_forall_addMonoidHom_apply_eq_zero`: the additive maps
+  `u : O/ℓ^ν → ℤ_ℓ/ℓ^ν` separate the points of `O/ℓ^ν`.
 
 ## References
 
@@ -103,7 +108,8 @@ Apache 2.0, Copyright 2026 Anthropic, PBC). **Adapted, not copied**: here `Ω` i
 containing `E` and the roots of unity of `ℓ`-power order, `c` any ring automorphism of `Ω`
 restricting to the conjugation of `E`, `O` any `ℤ_ℓ`-algebra, the parity conditions are relations
 of a Selmer module of cocycles, the even part needs no condition on `e`, and the detection
-statement holds for any cocycle.
+statement is split into the separation of points by the additive maps `u` and the maps `u_*` they
+induce on the even classes.
 -/
 
 public section
@@ -176,8 +182,7 @@ theorem algAutCongr_mem_cyclotomicKerAbove {c : Ω ≃+* Ω} {τ : E ≃+* E}
     (hg : g ∈ cyclotomicKerAbove ℓ E Ω) : τ.algAutCongr c hc g ∈ cyclotomicKerAbove ℓ E Ω := by
   refine ⟨mem_decompositionAbove_of_semiconj hc (fun v hv ↦ ?_) (τ.semiconj_algAutCongr c hc g)
     hg.1, (TauCeti.cyclotomicCharacter_algAutCongr ℓ τ c hc g).trans hg.2⟩
-  rw [Set.mem_ofPred_eq, HeightOneSpectrum.asIdeal_equivOfRingEquiv]
-  simpa using (Ideal.apply_mem_of_equiv_iff (f := RingOfIntegers.mapRingEquiv τ)).mpr hv
+  exact (HeightOneSpectrum.natCast_mem_asIdeal_equivOfRingEquiv_iff _ v ℓ).mpr hv
 
 end LocalSet
 
@@ -185,20 +190,6 @@ section Classes
 
 variable {ℓ : ℕ} [Fact ℓ.Prime] {E Ω : Type*} [Field E] [NumberField E] [IsCMField E] [Field Ω]
   [Algebra E Ω] [∀ i, HasEnoughRootsOfUnity Ω (ℓ ^ i)] {c : Ω ≃+* Ω}
-
-omit [Fact ℓ.Prime] in
-/-- Conjugation of finite places maps the places outside `ℓ`, `S` and `conj S` to themselves. -/
-private theorem mapsTo_conjPlace_compl (S : Set (HeightOneSpectrum (𝓞 E))) :
-    Set.MapsTo HeightOneSpectrum.conjPlace
-      ({v | (ℓ : 𝓞 E) ∈ v.asIdeal} ∪ S ∪ HeightOneSpectrum.conjPlace '' S)ᶜ
-      ({v | (ℓ : 𝓞 E) ∈ v.asIdeal} ∪ S ∪ HeightOneSpectrum.conjPlace '' S)ᶜ := by
-  intro v hv
-  simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_ofPred_eq, Set.mem_image, not_or,
-    not_exists, not_and] at hv ⊢
-  obtain ⟨⟨hℓ, hS⟩, hS'⟩ := hv
-  refine ⟨⟨by rwa [HeightOneSpectrum.natCast_mem_asIdeal_conjPlace_iff],
-    fun h ↦ hS' _ h (HeightOneSpectrum.conjPlace_conjPlace v)⟩, fun w hw hwv ↦ hS ?_⟩
-  rwa [← HeightOneSpectrum.conjPlace_conjPlace v, ← hwv, HeightOneSpectrum.conjPlace_conjPlace]
 
 variable (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (complexConj E x))
 
@@ -210,11 +201,18 @@ private theorem mapsTo_algAutCongr (S : Set (HeightOneSpectrum (𝓞 E))) :
         cyclotomicKerAbove ℓ E Ω)
       (inertiaAbove E Ω ({v | (ℓ : 𝓞 E) ∈ v.asIdeal} ∪ S ∪ HeightOneSpectrum.conjPlace '' S)ᶜ ∪
         cyclotomicKerAbove ℓ E Ω) := by
+  -- conjugation of places preserves the places above `ℓ` and `S ∪ conj S`, hence the complement
+  have hT : HeightOneSpectrum.conjPlace ⁻¹'
+      ({v | (ℓ : 𝓞 E) ∈ v.asIdeal} ∪ S ∪ HeightOneSpectrum.conjPlace '' S)ᶜ =
+      ({v | (ℓ : 𝓞 E) ∈ v.asIdeal} ∪ S ∪ HeightOneSpectrum.conjPlace '' S)ᶜ := by
+    rw [Set.preimage_compl, Set.union_assoc, Set.preimage_union,
+      HeightOneSpectrum.preimage_conjPlace_setOf_natCast_mem,
+      HeightOneSpectrum.preimage_conjPlace_union_image]
   rintro g (hg | hg)
-  · refine Or.inl (mem_inertiaAbove_of_semiconj (τ := (complexConj E).toRingEquiv) hc
-      (fun v hv ↦ ?_) ((complexConj E).toRingEquiv.semiconj_algAutCongr c hc g) hg)
+  · refine Or.inl (mem_inertiaAbove_of_semiconj (τ := (complexConj E).toRingEquiv) hc ?_
+      ((complexConj E).toRingEquiv.semiconj_algAutCongr c hc g) hg)
     rw [HeightOneSpectrum.coe_equivOfRingEquiv_complexConj]
-    exact mapsTo_conjPlace_compl S hv
+    exact Set.mapsTo_iff_subset_preimage.2 hT.ge
   · exact Or.inr (algAutCongr_mem_cyclotomicKerAbove (τ := (complexConj E).toRingEquiv) hc hg)
 
 variable (ℓ) (O : Type*) [CommRing O] [Algebra ℤ_[ℓ] O]
@@ -290,6 +288,22 @@ theorem evenClasses_mono {S' : Set (HeightOneSpectrum (𝓞 E))} (hS : S ⊆ S')
     Set.compl_subset_compl.mpr <| Set.union_subset_union (Set.union_subset_union_right _ hS)
       (Set.image_mono hS)) le_rfl
 
+/-- **Change of coefficients of the even classes.** For `ℤ_ℓ`-algebras `O` and `O'`, an additive
+map `u : O/ℓ^ν → O'/ℓ^ν` commutes with the action of `ℤ_ℓ`, both sides being killed by `ℓ^ν`
+(`PadicInt.map_smul_of_pow_smul_eq_zero`), so composition with `u` maps `Ev_e(O, S, ν)` to
+`Ev_e(O', S, ν)`. For `O' = ℤ_ℓ`, whose `ℤ_ℓ/ℓ^ν` is `ℤ/ℓ^ν` (`PadicInt.quotientSpanPowEquivZMod`),
+this is the map `u_* : Ev_e(O, S, ν) → Ev_e(ℤ_ℓ, S, ν)` with `(u_* z)(g) = u(z(g))`. -/
+theorem comp_mem_evenClasses {O' : Type*} [CommRing O'] [Algebra ℤ_[ℓ] O']
+    (u : (O ⧸ Ideal.span {(ℓ : O) ^ ν}) →+ O' ⧸ Ideal.span {(ℓ : O') ^ ν})
+    (hz : z ∈ evenClasses ℓ hc O e ν S) : u ∘ z ∈ evenClasses ℓ hc O' e ν S := by
+  obtain ⟨hlc, hcoc, hI, hK, hconj⟩ := (mem_evenClasses_iff hc).mp hz
+  refine (mem_evenClasses_iff hc).mpr ⟨hlc.comp u, fun g h ↦ ?_, fun g hg ↦ by simp [hI g hg],
+    fun g hg ↦ by simp [hK g hg], fun g ↦ by simp [hconj g]⟩
+  have hkill (x : O ⧸ Ideal.span {(ℓ : O) ^ ν}) : (ℓ : ℤ_[ℓ]) ^ ν • x = 0 :=
+    Ideal.Quotient.smul_eq_zero_of_algebraMap_mem (by simp) x
+  simp only [Function.comp_apply, hcoc, map_add, tateTwistChar_apply, algebraMap_smul]
+  rw [PadicInt.map_smul_of_pow_smul_eq_zero u _ (hkill _)]
+
 /-- **The odd classes of exponent `0`** are the everywhere unramified homomorphisms: the locally
 constant additive maps `z` with `z (g * h) = z g + z h` vanishing on the inertia groups at all the
 finite places. -/
@@ -351,44 +365,24 @@ end Classes
 
 section Detection
 
-variable {ℓ : ℕ} [Fact ℓ.Prime] {E Ω : Type*} [Field E] [Field Ω] [Algebra E Ω]
-  [∀ i, HasEnoughRootsOfUnity Ω (ℓ ^ i)] {O : Type*} [CommRing O] [Algebra ℤ_[ℓ] O] {ν : ℕ}
+variable {ℓ : ℕ} [Fact ℓ.Prime] {O : Type*} [CommRing O] [Algebra ℤ_[ℓ] O] {ν : ℕ}
 
-/-- `ℓ ^ ν` kills `O/ℓ^ν`, for the action of `ℤ_ℓ`. -/
-private theorem pow_smul_quotient_eq_zero (x : O ⧸ Ideal.span {(ℓ : O) ^ ν}) :
-    (ℓ : ℤ_[ℓ]) ^ ν • x = 0 := by
-  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [← algebraMap_smul O, map_pow, map_natCast, Algebra.smul_def, Ideal.Quotient.algebraMap_eq,
-    ← map_mul, Ideal.Quotient.eq_zero_iff_mem]
-  exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
-
-/-- An additive map `u : O/ℓ^ν → ℤ/ℓ^ν` commutes with the action of `ℤ_ℓ` through `ℤ/ℓ^ν`. -/
-private theorem map_smul_quotient (u : (O ⧸ Ideal.span {(ℓ : O) ^ ν}) →+ ZMod (ℓ ^ ν)) (a : ℤ_[ℓ])
-    (x : O ⧸ Ideal.span {(ℓ : O) ^ ν}) :
-    u (algebraMap ℤ_[ℓ] O a • x) = PadicInt.toZModPow ν a * u x := by
-  rw [algebraMap_smul, a.smul_eq_appr_nsmul (pow_smul_quotient_eq_zero x), map_nsmul,
-    nsmul_eq_mul, PadicInt.toZModPow_eq_natCast_appr]
-
-/-- **Additive maps to `ℤ/ℓ^ν` detect the elements of `O/ℓ^ν`.** Let `z` be a cocycle
-`Gal(Ω/E) → (O/ℓ^ν)(−e)`, for instance an even class. If `b ∈ O/ℓ^ν` is killed by every additive
-`u : O/ℓ^ν → ℤ/ℓ^ν` for which `u ∘ z` is a cocycle for `cyc^{−e} mod ℓ^ν`, then `b = 0`. Every
-additive `u` qualifies, since it commutes with the action of `ℤ_ℓ` through `ℤ/ℓ^ν`, and these maps
-separate the points of `O/ℓ^ν`, which is killed by `ℓ^ν`. -/
-theorem eq_zero_of_forall_cocycle_comp_apply_eq_zero {e : ℕ}
-    {z : (Ω ≃ₐ[E] Ω) → O ⧸ Ideal.span {(ℓ : O) ^ ν}}
-    (hz : ∀ g h, z (g * h) = z g + tateTwistChar ℓ E Ω O e g • z h)
-    {b : O ⧸ Ideal.span {(ℓ : O) ^ ν}}
-    (hb : ∀ u : (O ⧸ Ideal.span {(ℓ : O) ^ ν}) →+ ZMod (ℓ ^ ν),
-      (∀ g h, u (z (g * h)) = u (z g) +
-        PadicInt.toZModPow ν ↑((cyclotomicCharacter Ω ℓ g.toRingEquiv)⁻¹ ^ e) * u (z h)) →
+/-- **Additive maps to `ℤ_ℓ/ℓ^ν` separate the points of `O/ℓ^ν`**, for a `ℤ_ℓ`-algebra `O`: an
+element of `O/ℓ^ν` killed by every additive `u : O/ℓ^ν → ℤ_ℓ/ℓ^ν` is `0`. Here `ℤ_ℓ/ℓ^ν` is
+`ℤ/ℓ^ν` (`PadicInt.quotientSpanPowEquivZMod`), and the additive maps to `ℤ/ℓ^ν` separate the points
+of a group killed by `ℓ^ν` (`TauCeti.exists_addMonoidHom_zmod_apply_ne_zero`). These `u` induce
+the maps `u_*` of even classes (`TauCeti.GaloisRep.comp_mem_evenClasses`). -/
+theorem eq_zero_of_forall_addMonoidHom_apply_eq_zero {b : O ⧸ Ideal.span {(ℓ : O) ^ ν}}
+    (hb : ∀ u : (O ⧸ Ideal.span {(ℓ : O) ^ ν}) →+ ℤ_[ℓ] ⧸ Ideal.span {(ℓ : ℤ_[ℓ]) ^ ν},
       u b = 0) :
     b = 0 := by
   by_contra hb0
   have hkill (x : O ⧸ Ideal.span {(ℓ : O) ^ ν}) : (ℓ ^ ν) • x = 0 := by
-    rw [← Nat.cast_smul_eq_nsmul ℤ_[ℓ], Nat.cast_pow, pow_smul_quotient_eq_zero]
+    rw [← Nat.cast_smul_eq_nsmul ℤ_[ℓ], Nat.cast_pow]
+    exact Ideal.Quotient.smul_eq_zero_of_algebraMap_mem (by simp) x
   obtain ⟨u, hu⟩ := TauCeti.exists_addMonoidHom_zmod_apply_ne_zero hkill hb0
-  refine hu (hb u fun g h ↦ ?_)
-  rw [hz, map_add, tateTwistChar_apply, map_smul_quotient]
+  have := hb ((PadicInt.quotientSpanPowEquivZMod (p := ℓ) ν).symm.toAddMonoidHom.comp u)
+  exact hu (by simpa using this)
 
 end Detection
 

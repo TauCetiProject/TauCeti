@@ -60,9 +60,12 @@ in that at `c • A`. So conjugation by `c` maps `I_T` into `I_{T'}` and `D_T` i
   above a place of `T` lies in `I_T`.
 * `TauCeti.GaloisRep.inertiaAbove_mono`, `TauCeti.GaloisRep.inertiaAbove_empty`,
   `TauCeti.GaloisRep.inertiaAbove_union`: `I_T` is monotone in `T`, and a union over `T`.
-* `TauCeti.GaloisRep.mem_decompositionAbove_iff`, `TauCeti.GaloisRep.decompositionAbove_mono`,
-  `TauCeti.GaloisRep.inertiaAbove_subset_decompositionAbove`: membership in `D_T`, monotonicity,
-  and `I_T ⊆ D_T`.
+* `TauCeti.GaloisRep.mem_decompositionAbove_iff`,
+  `TauCeti.GaloisRep.decompositionSubgroup_subset_decompositionAbove`: membership in `D_T`, and
+  the decomposition group of a place of `Ω` above a place of `T` lies in `D_T`.
+* `TauCeti.GaloisRep.decompositionAbove_mono`, `TauCeti.GaloisRep.decompositionAbove_empty`,
+  `TauCeti.GaloisRep.decompositionAbove_union`: `D_T` is monotone in `T`, and a union over `T`.
+* `TauCeti.GaloisRep.inertiaAbove_subset_decompositionAbove`: `I_T ⊆ D_T`.
 * `ValuationSubring.IsCenteredAt.ringEquiv_smul_equivOfRingEquiv`: a ring automorphism `c` of `Ω`
   restricting to `τ` on `E` moves the places of `Ω` above `v` to places above `τ(v)`.
 * `TauCeti.GaloisRep.mem_inertiaAbove_of_semiconj`,
@@ -146,9 +149,25 @@ theorem mem_decompositionAbove_iff :
       σ ∈ A.decompositionSubgroup E := by
   simp only [decompositionAbove, Set.mem_iUnion, SetLike.mem_coe, exists_prop]
 
+/-- The decomposition group of a place of `Ω` above a place of `T` lies in `D_T`. -/
+theorem decompositionSubgroup_subset_decompositionAbove {v : HeightOneSpectrum (𝓞 E)} (hv : v ∈ T)
+    {A : ValuationSubring Ω} (hA : A.IsCenteredAt v.asIdeal) :
+    (A.decompositionSubgroup E : Set (Ω ≃ₐ[E] Ω)) ⊆ decompositionAbove E Ω T :=
+  fun _ hσ ↦ mem_decompositionAbove_iff.mpr ⟨v, hv, A, hA, hσ⟩
+
 /-- `D_T` is monotone in `T`. -/
 theorem decompositionAbove_mono : Monotone (decompositionAbove E Ω) :=
   fun _ _ h ↦ Set.biUnion_subset_biUnion_left h
+
+/-- Above no places there is no decomposition group. -/
+@[simp]
+theorem decompositionAbove_empty : decompositionAbove E Ω ∅ = ∅ := by
+  simp [decompositionAbove]
+
+/-- `D_{T ∪ T'} = D_T ∪ D_{T'}`. -/
+theorem decompositionAbove_union :
+    decompositionAbove E Ω (T ∪ T') = decompositionAbove E Ω T ∪ decompositionAbove E Ω T' :=
+  Set.biUnion_union T T' _
 
 /-- The inertia above `T` lies in the decomposition above `T`: `I_T ⊆ D_T`. -/
 theorem inertiaAbove_subset_decompositionAbove : inertiaAbove E Ω T ⊆ decompositionAbove E Ω T :=

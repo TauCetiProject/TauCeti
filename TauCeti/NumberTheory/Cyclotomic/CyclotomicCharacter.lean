@@ -108,15 +108,6 @@ theorem cyclotomicCharacter_eq_of_forall_pow_eq_one {g h : A ≃+* A}
   cyclotomicCharacter_eq_of_injective p (f := RingHom.id A) injective_id
     (fun n t ht ↦ by simpa only [RingHom.id_apply] using hgh n t ht) id
 
-/-- **The cyclotomic character is invariant under transport of automorphisms.** An isomorphism
-`e : A ≃ₐ[R] B` of domains carries an automorphism `σ` of `A` to the automorphism `e ∘ σ ∘ e⁻¹`
-of `B`, which has the same cyclotomic character. -/
-theorem cyclotomicCharacter_autCongr {R : Type*} [CommSemiring R] [Algebra R A] [Algebra R B]
-    (e : A ≃ₐ[R] B) (σ : A ≃ₐ[R] A) :
-    cyclotomicCharacter B p (e.autCongr σ).toRingEquiv = cyclotomicCharacter A p σ.toRingEquiv :=
-  cyclotomicCharacter_eq_of_injective p (f := (e : A →+* B)) e.injective (fun _ _ _ ↦ by simp)
-    fun hB i ↦ let ⟨ζ, hζ⟩ := hB i; ⟨e.symm ζ, hζ.map_of_injective e.symm.injective⟩
-
 /-- **The cyclotomic character is invariant under semilinear transport of automorphisms.** Ring
 isomorphisms `e : R ≃+* R'` and `eL : A ≃+* B` compatible with the algebra maps carry an
 automorphism `σ` of `A` over `R` to the automorphism `eL ∘ σ ∘ eL⁻¹` of `B` over `R'`
@@ -130,6 +121,16 @@ theorem cyclotomicCharacter_algAutCongr {R R' : Type*} [CommSemiring R] [CommSem
       cyclotomicCharacter A p σ.toRingEquiv :=
   cyclotomicCharacter_eq_of_injective p (f := (eL : A →+* B)) eL.injective (fun _ _ _ ↦ by simp)
     fun hB i ↦ let ⟨ζ, hζ⟩ := hB i; ⟨eL.symm ζ, hζ.map_of_injective eL.symm.injective⟩
+
+/-- **The cyclotomic character is invariant under transport of automorphisms.** An isomorphism
+`e : A ≃ₐ[R] B` of domains carries an automorphism `σ` of `A` to the automorphism `e ∘ σ ∘ e⁻¹`
+of `B`, which has the same cyclotomic character. This is the case `R = R'` of
+`TauCeti.cyclotomicCharacter_algAutCongr`. -/
+theorem cyclotomicCharacter_autCongr {R : Type*} [CommSemiring R] [Algebra R A] [Algebra R B]
+    (e : A ≃ₐ[R] B) (σ : A ≃ₐ[R] A) :
+    cyclotomicCharacter B p (e.autCongr σ).toRingEquiv = cyclotomicCharacter A p σ.toRingEquiv := by
+  rw [← RingEquiv.algAutCongr_refl_toRingEquiv e fun c ↦ by simp]
+  exact cyclotomicCharacter_algAutCongr p _ _ _ σ
 
 /-- **An automorphism has trivial cyclotomic character exactly when it fixes the roots of unity of
 `p`-power order**, for a domain `A` containing all of them. -/
